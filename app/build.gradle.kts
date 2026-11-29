@@ -84,7 +84,18 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = releaseSigning
+            // No META-INF/version-control-info.textproto (commit hash of the build machine's
+            // checkout): it told nothing a tag does not, and made builds differ between machines.
+            vcsInfo { include = false }
         }
+    }
+
+    // No "Dependency metadata" block in the APK signing block or the bundle: it is a list of the
+    // Maven dependencies encrypted with a Google key, which nobody else can read. F-Droid's APK scan counts it as a
+    // problem (fdroidserver/scanner.py, signing block 0x504b4453).
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     externalNativeBuild {
