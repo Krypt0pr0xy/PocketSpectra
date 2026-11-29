@@ -654,7 +654,7 @@ object Radio : UsbConnector.Listener {
         NativeSdr.setDeemphasis(if (s.deemph75) 75f else 50f)
         NativeSdr.setVolume(1f) // no in-app volume: the phone buttons set the level
         NativeSdr.setNoiseReduction(_analog.value.nr)
-        NativeSdr.setAfc(_analog.value.afc)
+        if (_function.value != Function.VDL2) NativeSdr.setAfc(_analog.value.afc)  // VDL2 runs without AFC
     }
 
     /** Changes settings from the UI, stores them and applies them right away if connected. */
