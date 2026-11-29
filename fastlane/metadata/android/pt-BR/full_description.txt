@@ -1,0 +1,33 @@
+O Pocket Spectra é um receptor de rádio para sticks RTL-SDR. O app reúne um receptor analógico com espectro e cascata, DAB+ e vários decodificadores de sinais digitais. Os drivers estão incluídos. O app só recebe: não pode transmitir.
+
+Requisitos
+• Um stick RTL-SDR (RTL2832U) na porta USB com um adaptador USB OTG, ou um stick em outro computador da rede com um servidor rtl_tcp
+• Android 9 ou mais recente, celular ou tablet, em retrato e paisagem
+• Para ondas longas, médias e curtas: um stick compatível com ondas curtas (RTL-SDR Blog V4 ou amostragem direta)
+• Uma antena adequada à banda; o app tem uma calculadora de antenas
+
+Funções
+• Analógico: WFM estéreo com RDS, NFM, AM, AM síncrona, USB, LSB, CW, DSB
+• Espectro e cascata com plano de bandas e zoom com dois dedos
+• Canais de memória com grupos, exportação e importação
+• Scanner do espectro visível, de memórias, bandas e faixas com squelch automático
+• Squelch CTCSS e DCS, redução de ruído, sintonia fina automática e calibração do stick
+• DAB+: busca de emissoras, favoritos, radiotexto, imagens
+• ADS-B em 1090 MHz: aviões no mapa com rastros, visão de radar, códigos de emergência
+• 433 / 868 / 315 / 915 MHz: sensores e outros dispositivos conhecidos pelo rtl_433 (mais de 250 tipos) e análise de sinal
+• Satélites meteorológicos: previsão de passagens, imagens NOAA APT e Meteor LRPT
+• SSTV com detecção de modo e galeria
+• AIS: navios no mapa
+• APRS: posições de radioamadores no mapa
+• Radiossondas (Vaisala RS41): posição, altitude e trajetória de balões meteorológicos
+• Outros decodificadores: paging POCSAG e FLEX, voz digital DMR e dPMR (chamadas criptografadas ficam mudas), enlace de dados aeronáutico ACARS e VDL2
+• Plano de bandas, calculadora de antenas, gravações de áudio (WAV) e de sinal bruto (cu8)
+• Interface em inglês, alemão, espanhol, francês, português e chinês
+
+Internet
+A recepção e a decodificação funcionam sem internet. Sem conta, sem anúncios, sem estatísticas; os dados recebidos ficam no aparelho. Com internet, o app pode carregar blocos de mapa (tile.openstreetmap.org), dados orbitais de satélites (CelesTrak), mapas de ruas offline a pedido (download.mapsforge.org) e, para um avião recebido, tipo, matrícula, rota e foto (adsbdb.com, airport-data.com). Essa consulta envia o código de transponder e o indicativo do avião e pode ser desativada.
+
+Aviso legal
+A radiodifusão e o radioamadorismo são destinados a todos. A recepção de transmissões que não se destinam ao público é restrita ou proibida em muitos países, e o que é recebido muitas vezes não pode ser gravado nem repassado. Você é responsável por cumprir a lei do lugar onde usa o app.
+
+O Pocket Spectra é software livre e de código aberto.

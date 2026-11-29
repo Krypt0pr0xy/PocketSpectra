@@ -1,0 +1,34 @@
+Pocket Spectra is a radio receiver app for RTL-SDR sticks. It combines an analogue receiver with spectrum and waterfall, DAB+ and a set of decoders for digital signals in one app. The drivers are built in. The app is receive-only: it cannot transmit.
+
+What you need
+• An RTL-SDR stick (RTL2832U) on the USB port with a USB OTG adapter, or a stick on another computer in the network that runs an rtl_tcp server
+• Android 9 or newer, phone or tablet, portrait and landscape
+• For long, medium and short wave: a stick that can receive short wave (RTL-SDR Blog V4 or direct sampling)
+• An antenna that fits the band; the app has an antenna calculator
+
+Functions
+• Analogue: WFM stereo with RDS (station name, radio text, programme type, traffic flag, time, alternative frequencies), NFM, AM, synchronous AM, USB, LSB, CW, DSB
+• Spectrum and waterfall with band plan strip and pinch zoom, large spectrum in landscape
+• Memory channels with groups, export and import
+• Scanner for the visible spectrum, memories, bands and ranges with automatic squelch
+• CTCSS (50 tones) and DCS (104 codes) squelch, noise reduction, automatic fine tuning, stick calibration on FM (RDS) and DAB+
+• DAB+: station scan for 5A–13F, favourites, search, radio text, slideshow
+• ADS-B on 1090 MHz: aircraft on a map with tracks, radar view, emergency codes
+• 433 / 868 / 315 / 915 MHz: sensors and other devices known to rtl_433 (over 250 types), and a signal analysis with modulation, pulse widths and level
+• Weather satellites: pass prediction, NOAA APT and Meteor LRPT images, automatic reception at a pass
+• SSTV: Robot, Martin, Scottie, PD and Wraase with mode detection and a gallery
+• AIS: ships on both channels with name, type, course and destination on a map
+• APRS: amateur radio positions on a map
+• Radiosondes (Vaisala RS41): position, altitude and flight path of weather balloons
+• Further decoders: POCSAG and FLEX paging, DMR and dPMR digital voice (encrypted calls stay silent), ACARS and VDL2 aeronautical data link
+• Band plan, antenna calculator (dipole, monopole, 5/8 λ, V dipole, J-pole, coax λ/4)
+• Recordings: audio as WAV, raw signal as cu8; a raw recording can be played back as if the stick were connected
+• Interface in English, German, Spanish, French, Portuguese and Chinese
+
+Internet
+Reception and decoding work without internet. No account, no ads, no statistics; received data stays on the device. With internet the app can load map tiles (tile.openstreetmap.org), satellite orbit data (CelesTrak), offline street maps on request (download.mapsforge.org) and, for a received aircraft, its type, registration, route and photo (adsbdb.com, airport-data.com). That lookup sends the aircraft's transponder code and callsign and can be switched off.
+
+Legal notice
+Broadcast and amateur radio are meant for everyone. Receiving transmissions that are not intended for the public is restricted or forbidden in many countries, and what you receive may often not be recorded or passed on. You are responsible for following the law where you use the app.
+
+Pocket Spectra is free and open-source software. It uses librtlsdr, welle.io, rtl_433, dump1090, multimon-ng, Robot36, meteor_demod, meteor_decode, osmdroid and mapsforge.

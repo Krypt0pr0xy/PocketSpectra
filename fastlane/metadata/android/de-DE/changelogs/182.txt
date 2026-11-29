@@ -1,0 +1,2 @@
+Rauschsperre (Squelch) auch für UKW-Radio (WFM): Sie stummt schwache oder verrauschte Sender, z. B. beim Durchstimmen. Sie hat einen eigenen gespeicherten Wert, getrennt von NFM/AM, und blendet ohne Knacken über.
+ADS-B: Das SNR wird jetzt auch ohne empfangene Flugzeuge angezeigt (0 dB statt leer).
