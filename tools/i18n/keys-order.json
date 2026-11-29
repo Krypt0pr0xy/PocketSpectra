@@ -3950,5 +3950,73 @@
 [
 "Von hier lädt eine geöffnete Karte ihre Kacheln, solange Internet da ist. Leer: tile.openstreetmap.org. Eigener Server: Adresse mit https:// und den Platzhaltern {z}, {x} und {y}. Gilt ab dem nächsten Öffnen einer Karte.",
 "ui/SettingsSheet.kt:175"
+],
+[
+"Kartenkacheln",
+"ui/About.kt:69"
+],
+[
+"Solange eine Karte geöffnet ist und Internet da ist. Übertragen wird der angezeigte Kartenausschnitt. Anderer Server: Einstellungen → Karten.",
+"ui/About.kt:70"
+],
+[
+"Satelliten-Bahndaten",
+"ui/About.kt:73"
+],
+[
+"Beim Öffnen von Digital → Satelliten, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, und über „Abgleichen“. Übertragen werden die Katalognummern der sechs Satelliten.",
+"ui/About.kt:74"
+],
+[
+"Flugzeugtyp, Kennzeichen, Route",
+"ui/About.kt:77"
+],
+[
+"Ausgeschaltet, bis du es im Tab ADS-B einschaltest. Dann für jedes empfangene Flugzeug, auch im Hintergrund. Übertragen werden Transpondercode und Rufzeichen.",
+"ui/About.kt:78"
+],
+[
+"Nur bei eingeschalteter Flugzeugabfrage, wenn du die Details eines Flugzeugs mit Foto öffnest.",
+"ui/About.kt:82"
+],
+[
+"Offline-Straßenkarten",
+"ui/About.kt:85"
+],
+[
+"Wenn du die Liste der Offline-Karten öffnest (Dateigrößen) und wenn du eine Karte herunterlädst.",
+"ui/About.kt:86"
+],
+[
+"Pulsanzeige der Signalanalyse",
+"ui/About.kt:89"
+],
+[
+"Nur wenn du „Pulse online“ antippst: der Browser öffnet die Seite, die Pulsdaten stehen in der Adresse.",
+"ui/About.kt:90"
+],
+[
+"Stick im Netzwerk",
+"ui/About.kt:93"
+],
+[
+"Nur der Server, den du in den Einstellungen einträgst.",
+"ui/About.kt:94"
+],
+[
+"Internetzugriffe",
+"ui/About.kt:144"
+],
+[
+"Die App nutzt das Internet nur für das Folgende und nur dann, wenn die genannte Ansicht offen ist oder du es auslöst. Der jeweilige Dienst sieht dabei deine IP-Adresse.",
+"ui/About.kt:146"
+],
+[
+"Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät. Was die App aus dem Internet abruft und was sie dabei sendet, steht oben unter „Internetzugriffe“; die Flugzeugabfrage ist ausgeschaltet, bis du sie einschaltest. Der Standort für die Satellitenvorhersage bleibt auf dem Gerät.",
+"ui/About.kt:159"
+],
+[
+"Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, solange eine Karte offen ist; aktuelle Bahndaten, wenn du Digital → Satelliten öffnest; Typ, Route und Foto von Flugzeugen nur, wenn du das im Tab ADS-B einschaltest. Alle Dienste: Einstellungen → Über.",
+"ui/Onboarding.kt:98"
 ]
 ]

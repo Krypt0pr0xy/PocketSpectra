@@ -2297,6 +2297,84 @@ es Datos orbitales de satélites: CelesTrak
 fr Données orbitales des satellites : CelesTrak
 pt Dados orbitais de satélites: CelesTrak
 zh 卫星轨道数据：CelesTrak
+@ Kartenkacheln
+en Map tiles
+es Teselas de mapa
+fr Tuiles de carte
+pt Blocos de mapa
+zh 地图瓦片
+@ Solange eine Karte geöffnet ist und Internet da ist. Übertragen wird der angezeigte Kartenausschnitt. Anderer Server: Einstellungen → Karten.
+en While a map is open and there is internet. The map area shown is transmitted. Other server: Settings → Maps.
+es Mientras haya un mapa abierto y haya internet. Se transmite la zona del mapa mostrada. Otro servidor: Ajustes → Mapas.
+fr Tant qu’une carte est ouverte et qu’il y a Internet. La zone de carte affichée est transmise. Autre serveur : Paramètres → Cartes.
+pt Enquanto um mapa estiver aberto e houver internet. A área do mapa exibida é transmitida. Outro servidor: Configurações → Mapas.
+zh 地图打开且有网络时。会传输所显示的地图范围。其他服务器：设置 → 地图。
+@ Satelliten-Bahndaten
+en Satellite orbit data
+es Datos orbitales de satélites
+fr Données orbitales des satellites
+pt Dados orbitais de satélites
+zh 卫星轨道数据
+@ Beim Öffnen von Digital → Satelliten, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, und über „Abgleichen“. Übertragen werden die Katalognummern der sechs Satelliten.
+en When Digital → Satellites is opened and the stored orbit data is older than 12 hours, and with “Update”. The catalogue numbers of the six satellites are transmitted.
+es Al abrir Digital → Satélites, si los datos orbitales guardados tienen más de 12 horas, y con «Actualizar». Se transmiten los números de catálogo de los seis satélites.
+fr À l’ouverture de Numérique → Satellites, si les données orbitales enregistrées ont plus de 12 heures, et avec « Mettre à jour ». Les numéros de catalogue des six satellites sont transmis.
+pt Ao abrir Digital → Satélites, se os dados orbitais guardados tiverem mais de 12 horas, e com “Atualizar”. São transmitidos os números de catálogo dos seis satélites.
+zh 打开“数字 → 卫星”且已保存的轨道数据超过 12 小时时，以及点按“更新”时。会传输六颗卫星的编目号。
+@ Flugzeugtyp, Kennzeichen, Route
+en Aircraft type, registration, route
+es Tipo de avión, matrícula, ruta
+fr Type d’avion, immatriculation, route
+pt Tipo de avião, matrícula, rota
+zh 机型、注册号、航线
+@ Ausgeschaltet, bis du es im Tab ADS-B einschaltest. Dann für jedes empfangene Flugzeug, auch im Hintergrund. Übertragen werden Transpondercode und Rufzeichen.
+en Off until you turn it on in the ADS-B tab. Then for every received aircraft, also in the background. The transponder code and callsign are transmitted.
+es Desactivado hasta que lo actives en la pestaña ADS-B. Después, para cada avión recibido, también en segundo plano. Se transmiten el código del transpondedor y el indicativo.
+fr Désactivé jusqu’à ce que vous l’activiez dans l’onglet ADS-B. Ensuite pour chaque avion reçu, aussi en arrière-plan. Le code transpondeur et l’indicatif sont transmis.
+pt Desligado até você ligar na aba ADS-B. Depois, para cada avião recebido, também em segundo plano. São transmitidos o código do transponder e o indicativo.
+zh 默认关闭，直到你在 ADS-B 标签页中开启。之后对收到的每架飞机都会查询，后台运行时也是如此。会传输应答机代码和呼号。
+@ Nur bei eingeschalteter Flugzeugabfrage, wenn du die Details eines Flugzeugs mit Foto öffnest.
+en Only with the aircraft lookup turned on, when you open the details of an aircraft that has a photo.
+es Solo con la consulta de aviones activada, cuando abres los detalles de un avión con foto.
+fr Uniquement lorsque la recherche d’avions est activée, quand vous ouvrez les détails d’un avion avec photo.
+pt Só com a consulta de aviões ligada, quando você abre os detalhes de um avião com foto.
+zh 仅在开启飞机查询后，打开带照片的飞机详情时。
+@ Offline-Straßenkarten
+en Offline street maps
+es Mapas de calles sin conexión
+fr Cartes routières hors ligne
+pt Mapas de ruas offline
+zh 离线街道地图
+@ Wenn du die Liste der Offline-Karten öffnest (Dateigrößen) und wenn du eine Karte herunterlädst.
+en When you open the list of offline maps (file sizes) and when you download a map.
+es Cuando abres la lista de mapas sin conexión (tamaños de archivo) y cuando descargas un mapa.
+fr Quand vous ouvrez la liste des cartes hors ligne (tailles des fichiers) et quand vous téléchargez une carte.
+pt Quando você abre a lista de mapas offline (tamanhos dos arquivos) e quando baixa um mapa.
+zh 打开离线地图列表（文件大小）时，以及下载地图时。
+@ Pulsanzeige der Signalanalyse
+en Pulse view of the signal analysis
+es Vista de pulsos del análisis de señal
+fr Affichage des impulsions de l’analyse du signal
+pt Visualização de pulsos da análise de sinal
+zh 信号分析的脉冲视图
+@ Nur wenn du „Pulse online“ antippst: der Browser öffnet die Seite, die Pulsdaten stehen in der Adresse.
+en Only when you tap “Pulses online”: the browser opens the page, the pulse data is in the address.
+es Solo cuando tocas «Pulsos en línea»: el navegador abre la página, los datos de los pulsos van en la dirección.
+fr Uniquement quand vous touchez « Impulsions en ligne » : le navigateur ouvre la page, les données des impulsions figurent dans l’adresse.
+pt Só quando você toca em “Pulsos online”: o navegador abre a página, os dados dos pulsos vão no endereço.
+zh 仅在点按“在线查看脉冲”时：浏览器打开该页面，脉冲数据包含在地址中。
+@ Stick im Netzwerk
+en Stick on the network
+es Stick en la red
+fr Clé sur le réseau
+pt Stick na rede
+zh 网络中的接收棒
+@ Nur der Server, den du in den Einstellungen einträgst.
+en Only the server you enter in the settings.
+es Solo el servidor que introduces en los ajustes.
+fr Uniquement le serveur que vous saisissez dans les paramètres.
+pt Só o servidor que você informa nas configurações.
+zh 仅限你在设置中填写的服务器。
 @ Version {0}
 en Version {0}
 es Versión {0}
@@ -2345,18 +2423,30 @@ es Datos y servicios
 fr Données et services
 pt Dados e serviços
 zh 数据与服务
+@ Internetzugriffe
+en Internet access
+es Accesos a internet
+fr Accès à Internet
+pt Acessos à internet
+zh 联网访问
+@ Die App nutzt das Internet nur für das Folgende und nur dann, wenn die genannte Ansicht offen ist oder du es auslöst. Der jeweilige Dienst sieht dabei deine IP-Adresse.
+en The app uses the internet only for the following, and only while the view named is open or when you start it. The service in question sees your IP address.
+es La app usa internet solo para lo siguiente, y solo mientras la vista indicada está abierta o cuando tú lo inicias. El servicio correspondiente ve tu dirección IP.
+fr L’appli n’utilise Internet que pour ce qui suit, et seulement tant que la vue indiquée est ouverte ou quand vous le déclenchez. Le service concerné voit votre adresse IP.
+pt O app usa a internet só para o que segue, e só enquanto a tela indicada está aberta ou quando você inicia. O serviço em questão vê seu endereço IP.
+zh 应用仅在以下情况使用网络，并且只在所述界面打开或由你触发时。相应的服务会看到你的 IP 地址。
 @ Datenschutz
 en Privacy
 es Privacidad
 fr Confidentialité
 pt Privacidade
 zh 隐私
-@ Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät. Mit Internet werden nur Kartenkacheln, Bahndaten und – abschaltbar – zu einem Flugzeug dessen öffentlicher Transpondercode und Rufzeichen abgefragt. Der Standort für die Satellitenvorhersage bleibt auf dem Gerät.
-en Pocket Spectra has no account, no ads and no statistics. Received data stays on the device. With internet, only map tiles, orbit data and – can be switched off – an aircraft’s public transponder code and callsign are queried. The location for the satellite forecast stays on the device.
-es Pocket Spectra no tiene cuenta, ni publicidad, ni estadísticas. Los datos recibidos se quedan en el dispositivo. Con internet solo se consultan teselas de mapa, datos orbitales y – desactivable – el código de transpondedor público y el indicativo de un avión. La ubicación para la previsión de satélites se queda en el dispositivo.
-fr Pocket Spectra n’a ni compte, ni publicité, ni statistiques. Les données reçues restent sur l’appareil. Avec internet, seuls les tuiles de carte, les données orbitales et – désactivable – le code transpondeur public et l’indicatif d’un avion sont interrogés. La position pour la prévision des satellites reste sur l’appareil.
-pt O Pocket Spectra não tem conta, anúncios nem estatísticas. Os dados recebidos ficam no aparelho. Com internet, só são consultados blocos de mapa, dados orbitais e – desativável – o código de transponder público e o indicativo de um avião. A localização para a previsão de satélites fica no aparelho.
-zh Pocket Spectra 无需账号，没有广告，也不做统计。接收的数据只保存在设备上。联网时仅查询地图瓦片、轨道数据，以及（可关闭）飞机公开的应答机代码和呼号。用于卫星预报的位置只保存在设备上。
+@ Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät. Was die App aus dem Internet abruft und was sie dabei sendet, steht oben unter „Internetzugriffe“; die Flugzeugabfrage ist ausgeschaltet, bis du sie einschaltest. Der Standort für die Satellitenvorhersage bleibt auf dem Gerät.
+en Pocket Spectra has no account, no ads and no statistics. Received data stays on the device. What the app fetches from the internet and what it sends is listed above under “Internet access”; the aircraft lookup is off until you turn it on. The location for the satellite forecast stays on the device.
+es Pocket Spectra no tiene cuenta, ni publicidad, ni estadísticas. Los datos recibidos se quedan en el dispositivo. Lo que la app descarga de internet y lo que envía figura arriba en «Accesos a internet»; la consulta de aviones está desactivada hasta que la actives. La ubicación para la previsión de satélites se queda en el dispositivo.
+fr Pocket Spectra n’a ni compte, ni publicité, ni statistiques. Les données reçues restent sur l’appareil. Ce que l’appli récupère sur Internet et ce qu’elle envoie figure ci-dessus sous « Accès à Internet » ; la recherche d’avions est désactivée jusqu’à ce que vous l’activiez. La position pour la prévision des satellites reste sur l’appareil.
+pt O Pocket Spectra não tem conta, anúncios nem estatísticas. Os dados recebidos ficam no aparelho. O que o app busca na internet e o que envia está acima em “Acessos à internet”; a consulta de aviões fica desligada até você ligar. A localização para a previsão de satélites fica no aparelho.
+zh Pocket Spectra 无需账号，没有广告，也不做统计。接收的数据只保存在设备上。应用从网络获取什么、发送什么，见上方“联网访问”；飞机查询默认关闭，直到你开启。用于卫星预报的位置只保存在设备上。
 @ Rechtliches
 en Legal
 es Aviso legal
@@ -3906,12 +3996,12 @@ es Sin conexión y privacidad
 fr Hors ligne et confidentialité
 pt Offline e privacidade
 zh 离线与隐私
-@ Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, Flugzeugfotos und -routen, aktuelle Satelliten-Bahndaten.
-en Everything works without internet. With internet you also get: map tiles, aircraft photos and routes, current satellite orbit data.
-es Todo funciona sin internet. Con internet se añaden: teselas de mapa, fotos y rutas de aviones, datos orbitales actuales de satélites.
-fr Tout fonctionne sans internet. Avec internet s’ajoutent : tuiles de carte, photos et routes d’avions, données orbitales actuelles des satellites.
-pt Tudo funciona sem internet. Com internet vêm também: blocos de mapa, fotos e rotas de aviões, dados orbitais atuais de satélites.
-zh 所有功能都可离线使用。联网后还可获得：地图瓦片、飞机照片和航线、最新卫星轨道数据。
+@ Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, solange eine Karte offen ist; aktuelle Bahndaten, wenn du Digital → Satelliten öffnest; Typ, Route und Foto von Flugzeugen nur, wenn du das im Tab ADS-B einschaltest. Alle Dienste: Einstellungen → Über.
+en Everything works without internet. With internet you also get: map tiles while a map is open; current orbit data when you open Digital → Satellites; type, route and photo of aircraft only if you turn that on in the ADS-B tab. All services: Settings → About.
+es Todo funciona sin internet. Con internet se añaden: teselas de mapa mientras haya un mapa abierto; datos orbitales actuales al abrir Digital → Satélites; tipo, ruta y foto de los aviones solo si lo activas en la pestaña ADS-B. Todos los servicios: Ajustes → Acerca de.
+fr Tout fonctionne sans internet. Avec internet s’ajoutent : tuiles de carte tant qu’une carte est ouverte ; données orbitales actuelles à l’ouverture de Numérique → Satellites ; type, route et photo des avions seulement si vous l’activez dans l’onglet ADS-B. Tous les services : Paramètres → À propos.
+pt Tudo funciona sem internet. Com internet vêm também: blocos de mapa enquanto um mapa está aberto; dados orbitais atuais ao abrir Digital → Satélites; tipo, rota e foto dos aviões só se você ligar isso na aba ADS-B. Todos os serviços: Configurações → Sobre.
+zh 所有功能都可离线使用。联网后还可获得：地图打开时的地图瓦片；打开“数字 → 卫星”时的最新轨道数据；飞机的机型、航线和照片仅在你于 ADS-B 标签页中开启后才会获取。全部服务：设置 → 关于。
 @ Für unterwegs kannst du Straßenkarten für dein Bundesland herunterladen (Karte → „Karten“).
 en For travelling you can download street maps for your region (Map → “Maps”).
 es Para salir puedes descargar mapas de calles de tu región (Mapa → «Mapas»).

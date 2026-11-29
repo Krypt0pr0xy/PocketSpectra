@@ -46,7 +46,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | A-06 | Hochformat, Querformat, Tablet, große Schrift (130 %) | überall | `junit:GalleryTest` | ja |
 | A-07 | Update von älteren Versionen: Einstellungen, ppm und Speicher bleiben erhalten | – | `junit:UpdateTest` | ja |
 | A-08 | Protokoll und Fehlerbericht ohne Standort, Serveradresse und Nachrichten | Einstellungen | `junit:AppLogTest` `ui:A-08` | – |
-| A-09 | „Über“: Version, Lizenzen, Datenquellen, Datenschutz | Einstellungen | `ui:A-09` `galerie:g24_ueber` | – |
+| A-09 | „Über“: Version, Lizenzen, Datenquellen, Internetzugriffe (Dienst, Zweck, wann und was gesendet wird), Datenschutz | Einstellungen | `ui:A-09` `galerie:g24_ueber` | – |
 | A-10 | Einführung beim ersten Start, erneut aufrufbar | Einführung | `galerie:g21_einfuehrung_1` `ui:A-01` | ja |
 
 ## V – Voice: Analog

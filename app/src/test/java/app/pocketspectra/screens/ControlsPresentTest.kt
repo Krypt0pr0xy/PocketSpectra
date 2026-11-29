@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import app.pocketspectra.data.Demod
@@ -199,6 +200,11 @@ class ControlsPresentTest {
         see("A-08", "Fehlerbericht teilen")
         see("A-09", "Über")
         see("A-01", "Einführung")
+        compose.onAllNodes(hasText("Über Pocket Spectra", substring = true) and hasClickAction())[0]
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)   // below the visible part of the sheet
+        compose.waitForIdle()
+        see("A-09", "Internetzugriffe")
+        for (host in listOf("tile.openstreetmap.org", "celestrak.org", "adsbdb.com", "airport-data.com", "download.mapsforge.org")) see("A-09", host)
         done()
     }
 

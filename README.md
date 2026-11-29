@@ -31,7 +31,7 @@ Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md) · Alle Fu
 | **Stick-Anschluss** | USB-Stick am Handy oder Stick an einem anderen Rechner im LAN/WLAN (rtl_tcp), mit automatischem Wiederverbinden | eigener rtl_tcp-Client (C++) |
 | **Hilfe** | Einführung beim ersten Start, automatisches Wiederverbinden, Fehlerbericht zum Teilen | |
 
-**Offline:** Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, Flugzeugfotos, -typ und -route sowie aktuelle Satelliten-Bahndaten. Einmal geladene Daten bleiben auf dem Gerät.
+**Offline:** Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, solange eine Karte offen ist (tile.openstreetmap.org oder ein eigener Kachelserver), aktuelle Satelliten-Bahndaten beim Öffnen der Satellitenseite (celestrak.org) und – nur wenn eingeschaltet – Flugzeugtyp, -route und -foto (adsbdb.com, airport-data.com). Die vollständige Liste steht in der App unter Einstellungen → Über und in `docs/THIRD_PARTY.md`. Einmal geladene Daten bleiben auf dem Gerät.
 
 ## Projektordner
 
