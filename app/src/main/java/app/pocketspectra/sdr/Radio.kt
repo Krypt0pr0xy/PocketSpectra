@@ -1177,6 +1177,9 @@ object Radio : UsbConnector.Listener {
         val a = _analog.value
         NativeSdr.setDemod(a.demod.id, a.bandwidth)
         NativeSdr.setSquelch(a.squelch)
+        // noise reduction and AFC may have been changed while another function was running
+        NativeSdr.setNoiseReduction(a.nr)
+        NativeSdr.setAfc(a.afc)
         applyTone()
         tune(a.freq)
     }
@@ -1241,8 +1244,11 @@ object Radio : UsbConnector.Listener {
         prefs.lastDemod = d
         prefs.step = d.defaultStep
         _analog.update { it.copy(demod = d, bandwidth = bw, step = d.defaultStep, squelch = prefs.squelchFor(d)) }
-        NativeSdr.setDemod(d.id, bw)
-        NativeSdr.setSquelch(_analog.value.squelch)
+        // the other functions share this receiver with their own settings: startRadio() applies it later
+        if (_function.value == Function.RADIO) {
+            NativeSdr.setDemod(d.id, bw)
+            NativeSdr.setSquelch(_analog.value.squelch)
+        }
     }
 
     /** Channel filter width in Hz (remembered per demodulator). */
@@ -1250,7 +1256,7 @@ object Radio : UsbConnector.Listener {
         val d = _analog.value.demod
         prefs.setBandwidthFor(d, bw)
         _analog.update { it.copy(bandwidth = bw) }
-        NativeSdr.setDemod(d.id, bw)
+        if (_function.value == Function.RADIO) NativeSdr.setDemod(d.id, bw)
     }
 
     /** Tuning step in Hz for the arrow buttons and the tuning knob. */
@@ -1264,7 +1270,7 @@ object Radio : UsbConnector.Listener {
     fun setAfc(on: Boolean) {
         prefs.afc = on
         _analog.update { it.copy(afc = on) }
-        NativeSdr.setAfc(on)
+        if (_function.value == Function.RADIO) NativeSdr.setAfc(on)
         if (!on) _ppmSuggestion.value = null
     }
 
@@ -1389,7 +1395,7 @@ object Radio : UsbConnector.Listener {
     fun setNoiseReduction(level: Int) {
         prefs.noiseReduction = level
         _analog.update { it.copy(nr = level) }
-        NativeSdr.setNoiseReduction(level)
+        if (_function.value == Function.RADIO) NativeSdr.setNoiseReduction(level)
     }
 
     /** Squelch level (WFM keeps its own value). */
