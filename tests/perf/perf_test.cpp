@@ -27,7 +27,7 @@ static std::vector<uint8_t> makeSignal(double fs, double off, double dev, double
     double ph = 0;
     for (size_t i = 0; i < n; i++) {
         double t = i / fs;
-        double m = 0.5 * std::sin(2 * M_PI * 440 * t) + 0.3 * std::sin(2 * M_PI * 1700 * t) + 0.1 * std::cos(2 * M_PI * 19000 * t);
+        double m = 0.5 * std::sin(2 * M_PI * 440 * t) + 0.3 * std::sin(2 * M_PI * 1700 * t) + 0.1 * std::sin(2 * M_PI * 19000 * t);
         ph += 2 * M_PI * (off + dev * m) / fs;
         b[2 * i] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (0.5 * std::cos(ph) + nd(rng))), 0, 255);
         b[2 * i + 1] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (0.5 * std::sin(ph) + nd(rng))), 0, 255);

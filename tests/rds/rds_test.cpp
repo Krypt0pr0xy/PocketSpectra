@@ -82,7 +82,7 @@ int main(int argc, char** argv) {
       smooth += (v - smooth) * 0.03;  // gentle lowpass of the biphase symbols
       rds = smooth;
     }
-    double mpx = 0.8 * ((L + R) / 2 + (L - R) / 2 * cos(2 * p)) + 0.09 * cos(p) + inj * rds * cos(3 * p);
+    double mpx = 0.8 * ((L + R) / 2 + (L - R) / 2 * sin(2 * p)) + 0.09 * sin(p) + inj * rds * cos(3 * p);
     ph += 2 * M_PI * (off + terr + 75000 * mpx) / fs;
     if (ph > 2 * M_PI) ph -= 2 * M_PI;
     static double hist[64]; static int hp = 0; hist[hp] = ph; int echo = (hp + 64 - 10) % 64; hp = (hp + 1) % 64;  // 5 us echo

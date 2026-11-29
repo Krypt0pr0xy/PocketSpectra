@@ -366,9 +366,11 @@ void AnalogRx::processWfm(const cf* in, size_t n) {
         if (pllPhase_ > 2 * kPi) pllPhase_ -= 2 * kPi;
         pilotLevel_ += 2e-5f * (x * c - pilotLevel_);
         pilotPower_ += 2e-5f * (x * x - pilotPower_);
-        // cos(2*phase) = c^2 - s^2. The gain compensates the high-frequency roll-off of the
-        // discriminator at 192 kHz (boxcar) and the channel filter around 38 kHz (measured).
-        diffIn_[i] = x * (2.f * kSubcarrierGain) * (c * c - s * s);
+        // The PLL locks with the pilot as cos(phase). By the standard (ITU-R BS.450) the 38 kHz
+        // subcarrier is sin(2θ) for a pilot sin(θ), i.e. -sin(2*phase) = -2*s*c here. The gain
+        // compensates the high-frequency roll-off of the discriminator at 192 kHz (boxcar) and the
+        // channel filter around 38 kHz (measured).
+        diffIn_[i] = x * (2.f * kSubcarrierGain) * (-2.f * s * c);
     }
     // stereo only with a clear pilot (in-phase pilot component vs. total MPX power)
     bool locked = pilotLevel_ > 0.04f * std::sqrt(pilotPower_ + 1e-9f) && pilotLevel_ > 0.01f;

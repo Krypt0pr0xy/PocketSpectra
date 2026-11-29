@@ -66,7 +66,7 @@ static Result run(const Scene& sc, int bw, bool stereoOn = true, bool blend = tr
             double t = (pos + i) / kFs;
             double L = std::sin(2 * M_PI * 1000 * t), R = sc.leftOnly ? 0 : L;
             double p = 2 * M_PI * 19000 * t;
-            double mpx = sc.level * ((L + R) / 2 + (L - R) / 2 * std::cos(2 * p)) + (sc.pilot ? 0.1 * std::cos(p) : 0);
+            double mpx = sc.level * ((L + R) / 2 + (L - R) / 2 * std::sin(2 * p)) + (sc.pilot ? 0.1 * std::sin(p) : 0);
             ph += 2 * M_PI * (kOff + sc.offErr + 75000 * mpx) / kFs;
             std::complex<double> c = sc.amp * std::polar(1.0, ph);
             for (size_t k = 0; k < sc.nb.size(); k++) {
