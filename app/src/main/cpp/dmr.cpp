@@ -352,7 +352,10 @@ void DmrDecoder::feed(const float* x, size_t n) {
                     call_[s] = Call();
                     endChain(s);
                     std::lock_guard<std::mutex> l(mtx_);
-                    out_.push_back({Event::VoiceEnd, s});
+                    Event e;
+                    e.kind = Event::VoiceEnd;
+                    e.slot = s;
+                    out_.push_back(e);
                 }
             }
         }
@@ -885,7 +888,10 @@ void DmrDecoder::voiceBurst(long se, int slot) {
     if (!inCall_[slot]) {
         inCall_[slot] = true;
         std::lock_guard<std::mutex> l(mtx_);
-        out_.push_back({Event::VoiceStart, slot});
+        Event e;
+        e.kind = Event::VoiceStart;
+        e.slot = slot;
+        out_.push_back(e);
     }
     // an encrypted call: the frames are no speech without the key
     if (sink_ && !call_[slot].encrypted()) {
