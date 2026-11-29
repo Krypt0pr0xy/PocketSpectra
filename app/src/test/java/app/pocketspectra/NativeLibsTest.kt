@@ -39,6 +39,19 @@ class NativeLibsTest {
         }
     }
 
+    /** SHA256SUMS (written by scripts/build_tools.sh) lists every program with its checksum. */
+    @Test fun checksumsMatch() {
+        val sums = File("src/main/jniLibs/SHA256SUMS").readLines().filter { it.isNotBlank() }
+            .associate { l -> l.substringAfter("  ").trim() to l.substringBefore("  ").trim() }
+        val md = { f: File -> java.security.MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) } }
+        for (f in libs) {
+            val rel = f.relativeTo(File("src/main/jniLibs")).path
+            assertTrue("$rel fehlt in SHA256SUMS (scripts/build_tools.sh)", rel in sums)
+            assertTrue("$rel passt nicht zu SHA256SUMS: neu gebaut ohne build_tools.sh?", sums[rel] == md(f))
+        }
+        assertTrue("SHA256SUMS nennt Dateien, die es nicht gibt", sums.keys.all { File("src/main/jniLibs/$it").isFile })
+    }
+
     /** p_align of every PT_LOAD program header (ELF32 and ELF64, little endian). */
     private fun loadAlignments(b: ByteArray): List<Long> {
         val bb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN)

@@ -338,7 +338,7 @@
       "version": "2.17 (2af2390)",
       "url": "https://github.com/xdsopl/robot36",
       "kind": "app",
-      "path": "third_party/robot36",
+      "path": "app/src/main/java/xdsopl/robot36",
       "license": "0BSD",
       "copyright": [
         "Copyright (C) 2024 by Ahmet Inan <xdsopl@gmail.com>",

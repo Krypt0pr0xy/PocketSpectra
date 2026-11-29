@@ -1,0 +1,36 @@
+# Every push and pull request: decoder programs rebuilt from third_party/ (must give the
+# committed files bit for bit), JUnit, lint, release build (unsigned) and the host signal tests.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Werkzeuge
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cmake ninja-build pkg-config build-essential python3-numpy python3-scipy python3-pil
+      - name: Android NDK und CMake
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1" >/dev/null
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+      - name: Decoder-Programme neu bauen und vergleichen
+        run: |
+          bash scripts/build_tools.sh
+          git diff --stat --exit-code app/src/main/jniLibs
+      - name: JUnit, Lint, Release-Build
+        run: ./gradlew --no-daemon lintDebug testDebugUnitTest assembleRelease
+      - name: Signaltests
+        run: PERF_SECS=60 bash tests/run_all.sh

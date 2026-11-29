@@ -152,7 +152,13 @@ for t in $TESTS; do
       cmake -S $T/dab -B $D/b -G Ninja -DSTAGE=$D >/dev/null && cmake --build $D/b >/dev/null
       $D/b/dabtest $T/data/dab_melbourne_9A_2048k.cu8 2>/dev/null | grep -E "^t=|^audio|^slides" ;
       $D/b/dabtest $T/data/dab_melbourne_9A_2048k.cu8 2>/dev/null | grep STATE | python3 -I -c "
-import sys,json; s=json.loads(sys.stdin.read()[6:]); print('ensemble:',s['ensemble'],'| services:',len(s['services']),'| sync:',s['sync'],'| snr: %.1f'%s['snr'],'| mode:',s['mode'],'| Frequenzkorrektur:',s['corr'],'Hz')"
+import sys,json; s=json.loads(sys.stdin.read()[6:]); print('ensemble:',s['ensemble'],'| services:',len(s['services']),'| sync:',s['sync'],'| snr: %.1f'%s['snr'],'| mode:',s['mode'],'| Frequenzkorrektur:',s['corr'],'Hz')
+ok=s['ensemble'].strip()=='DAB Melbourne 1' and len(s['services'])>=20 and s['sync']==1 and 'HE-AAC' in s['mode']
+print('   OK   Ensemble, 20+ Sender, Sync, HE-AAC-Ton' if ok else '   FAIL DAB: Ensemble, Sender, Sync oder Tonformat falsch'); sys.exit(0 if ok else 1)"
+      $D/b/dabtest $T/data/dab_melbourne_9A_2048k.cu8 2>/dev/null | python3 -I -c "
+import sys,re; t=sys.stdin.read(); m=re.search(r'audio frames=(\d+).*rms=(\d+)', t)
+ok=m and int(m.group(1))>100000 and int(m.group(2))>100
+print('   OK   Ton dekodiert (%s Abtastwerte, RMS %s)'%(m.group(1),m.group(2)) if ok else '   FAIL DAB: kein Ton'); sys.exit(0 if ok else 1)"
       # calibration source: the recording shifted by +2500 Hz must show 2500 Hz more correction
       C0=$($D/b/dabtest $T/data/dab_melbourne_9A_2048k.cu8 2>/dev/null | grep STATE | sed 's/.*"corr":\(-*[0-9]*\).*/\1/')
       C1=$($D/b/dabtest $T/data/dab_melbourne_9A_2048k.cu8 2500 2>/dev/null | grep STATE | sed 's/.*"corr":\(-*[0-9]*\).*/\1/')
@@ -168,7 +174,13 @@ import sys,json; s=json.loads(sys.stdin.read()[6:]); print('ensemble:',s['ensemb
       python3 -I -c "
 import json,sys
 for l in open(sys.argv[1]):
-  o=json.loads(l); print('  ',{k:o[k] for k in o if k in ('model','id','channel','temperature_C','humidity','wind_avg_km_h','battery_ok')})" $D/out.json ;;
+  o=json.loads(l); print('  ',{k:o[k] for k in o if k in ('model','id','channel','temperature_C','humidity','wind_avg_km_h','battery_ok')})" $D/out.json
+      python3 -I -c "
+import json,sys
+got=[json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+want=[('Nexus-TH',201,'temperature_C',29.4),('Acurite-3n1',7992,'temperature_C',-0.944)]
+miss=[w for w in want if not any(o.get('model')==w[0] and o.get('id')==w[1] and abs(o.get(w[2],1e9)-w[3])<0.05 for o in got)]
+print('   OK   beide Sensoren mit Kennung und Temperatur' if not miss else '   FAIL fehlt: %s'%miss); sys.exit(1 if miss else 0)" $D/out.json ;;
     adsb)
       host_tools
       D=$H/adsb; mkdir -p $D/json; rm -rf $D/json/* $D/fifo; mkfifo $D/fifo
@@ -176,7 +188,9 @@ for l in open(sys.argv[1]):
       sleep 0.3; python3 -I $T/adsb_pace.py $T/data/adsb_modes1_2400k.cu8 $D/fifo 4800000 & sleep 2
       python3 -I -c "
 import json,sys; a=json.load(open(sys.argv[1]))
-for x in a['aircraft']: print('  ',{k:x.get(k) for k in ('hex','flight','alt_baro','gs','track','lat','lon')})" $D/json/aircraft.json; wait ;;
+for x in a['aircraft']: print('  ',{k:x.get(k) for k in ('hex','flight','alt_baro','gs','track','lat','lon')})
+ok=any(x.get('hex')=='4d2023' and (x.get('flight') or '').strip()=='AMC421' and abs(x.get('lat',0)-36.956)<0.01 and abs(x.get('lon',0)-13.858)<0.01 for x in a['aircraft'])
+print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit Position nicht dekodiert'); sys.exit(0 if ok else 1)" $D/json/aircraft.json; wait ;;
     aprs)
       host_tools
       D=$H/aprs; mkdir -p $D
@@ -242,6 +256,8 @@ for x in a['aircraft']: print('  ',{k:x.get(k) for k in ('hex','flight','alt_bar
         $H/multimon/multimon-ng -q -t raw -a POCSAG512 -a POCSAG1200 -a POCSAG2400 -a FLEX -e -u -C DE $D/fifo > $D/out$baud.txt 2>&1 &
         sleep 0.2; $D/tap $D/p$baud.cu8 $D/fifo 250000 2>/dev/null; wait
         echo "   $(cat $D/out$baud.txt)"
-      done ;;
+        grep -q "Address: 1234567 .*Hallo Pocket Spectra $baud Baud" $D/out$baud.txt || { echo "   FAIL POCSAG $baud: Text nicht empfangen"; exit 1; }
+      done
+      echo "   OK   POCSAG 512/1200/2400: Adresse und Text" ;;
   esac
 done

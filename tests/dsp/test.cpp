@@ -13,10 +13,12 @@ static double rms(const std::vector<float>& x, size_t skip){ double s=0; for(siz
 template<class G> std::vector<uint8_t> gen(double secs, double fs, G g){
   size_t n=secs*fs; std::vector<uint8_t> b(2*n); std::mt19937 rng(1); std::normal_distribution<float> nd(0,0.01f);
   for(size_t i=0;i<n;i++){ auto c=g(i/fs); b[2*i]=std::clamp((int)lrint(127.4+100*(c.real()+nd(rng))),0,255); b[2*i+1]=std::clamp((int)lrint(127.4+100*(c.imag()+nd(rng))),0,255);} return b; }
+static int g_fail = 0;
 static void stereo(double aL,double aR,double lev){ const double fs=1920000, off=300000; AudioOut ao; AnalogRx rx(ao); rx.setOffset(off); rx.setDemod(Demod::WFM,180000);
  double ph=0,last=0; auto b=gen(2.5,fs,[&](double t){ double L=aL*sin(2*M_PI*1000*t), R=aR*sin(2*M_PI*1000*t); double p=2*M_PI*19000*t; double mpx=lev*((L+R)/2 + (L-R)/2*sin(2*p)) + 0.1*sin(p); double dt=t-last; last=t; ph+=2*M_PI*(off+75000*mpx)*dt; return std::complex<float>(cos(ph),sin(ph)); });
  for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
- double l=tonePower(ao.L,1000,48000,48000), r=tonePower(ao.R,1000,48000,48000); printf("  aL=%.0f aR=%.0f level=%.2f: L=%.3f R=%.3f sep=%.1f dB\n",aL,aR,lev,l,r,20*log10(std::max(l,r)/std::min(l,r))); }
+ double l=tonePower(ao.L,1000,48000,48000), r=tonePower(ao.R,1000,48000,48000); double sep=20*log10(std::max(l,r)/std::min(l,r)); printf("  aL=%.0f aR=%.0f level=%.2f: L=%.3f R=%.3f sep=%.1f dB\n",aL,aR,lev,l,r,sep);
+ bool right = (aL>aR) == (l>r); if (sep < 30 || !right) { printf("FAIL Stereo-Trennung %.1f dB%s\n", sep, right?"":", Seiten vertauscht"); g_fail++; } }
 int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
   const double fs=1920000, off=300000;
   // ---- WFM stereo: 1 kHz only on left channel
@@ -62,12 +64,15 @@ int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
     for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
     double s=tonePower(ao.L,800,48000,48000), tot=rms(ao.L,48000)*sqrt(2);
     printf("DSB: 800Hz=%.3f total=%.3f purity=%.0f%%\n", s, tot, 100*s/tot); }
+  double usbTone[2] = {0, 0};
   // ---- USB: carrier at offset, tone 1200 Hz above -> 1200 Hz audio; a tone 1200 Hz BELOW must be rejected
   for (int lower=0; lower<2; lower++){ AudioOut ao; AnalogRx rx(ao); rx.setOffset(200000); rx.setDemod(Demod::USB,2700);
     double f = 200000 + (lower? -1200: 1200);
     auto b=gen(1.0,fs,[&](double t){ double w=2*M_PI*f*t; return std::complex<float>(0.3*cos(w),0.3*sin(w)); });
     for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
-    printf("USB tone %s: 1200Hz=%.3f rms=%.4f\n", lower?"below (should be ~0)":"above", tonePower(ao.L,1200,48000,24000), rms(ao.L,24000)); }
+    double p=tonePower(ao.L,1200,48000,24000); usbTone[lower]=p;
+    printf("USB tone %s: 1200Hz=%.3f rms=%.4f\n", lower?"below (should be ~0)":"above", p, rms(ao.L,24000)); }
+  if (!(usbTone[0] > 0.05 && usbTone[1] < usbTone[0] * 0.03)) { printf("FAIL USB: Gegenseite nicht unterdrückt (%.3f / %.3f)\n", usbTone[1], usbTone[0]); g_fail++; }
   // ---- squelch: noise only, threshold -40 -> closed
   { AudioOut ao; AnalogRx rx(ao); rx.setOffset(200000); rx.setDemod(Demod::NFM,12500); rx.setSquelch(-40);
     auto b=gen(0.5,fs,[&](double){ return std::complex<float>(0,0); });
@@ -82,5 +87,6 @@ int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
     for (float v : ao.L) if (!std::isfinite(v)) { bad++; break; }
   }
   printf("%s Filterbreite 0 in NFM/AM/USB/LSB/CW: %d Betriebsarten mit NaN\n", bad ? "FAIL" : "OK  ", bad);
-  return bad ? 1 : 0;
+  if (!g_fail && !bad) printf("OK   Stereo-Trennung über 30 dB, Seiten richtig; USB unterdrückt die Gegenseite\n");
+  return (bad || g_fail) ? 1 : 0;
 }

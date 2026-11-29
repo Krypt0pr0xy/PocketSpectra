@@ -1,4 +1,4 @@
-==> third_party/robot36/LICENSE
+==> app/src/main/java/xdsopl/robot36/LICENSE-robot36.txt
 
 Copyright (C) 2024 by Ahmet Inan <xdsopl@gmail.com>
 

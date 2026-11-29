@@ -1,0 +1,3 @@
+Gebaut mit scripts/build_tools.sh aus third_party/ (Stände: docs/THIRD_PARTY.md)
+NDK 27.0.12077973 (linux-x86_64), API 28, cmake version 3.22.1-g37088a8
+Flags: -ffile-prefix-map=<Repository>=., -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384, CMake Release

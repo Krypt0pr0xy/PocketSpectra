@@ -9,11 +9,23 @@
 # Usage: scripts/build_tools.sh [rtl_433|dump1090|multimon ...]   (default: all)
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-NDK=${ANDROID_NDK:-/opt/android-sdk/ndk/27.0.12077973}
-CMAKE=${CMAKE:-/opt/android-sdk/cmake/3.22.1/bin/cmake}
-NINJA=/opt/android-sdk/cmake/3.22.1/bin/ninja
+# SDK from ANDROID_HOME / ANDROID_SDK_ROOT / local.properties, else /opt/android-sdk; NDK version as
+# in app/build.gradle.kts. Each one can be given directly (ANDROID_NDK, CMAKE, NINJA).
+SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$(sed -n 's/^sdk\.dir=//p' "$ROOT/local.properties" 2>/dev/null)}}
+SDK=${SDK:-/opt/android-sdk}
+NDK_VERSION=$(sed -n 's/.*ndkVersion = "\(.*\)".*/\1/p' "$ROOT/app/build.gradle.kts")
+NDK=${ANDROID_NDK:-$SDK/ndk/$NDK_VERSION}
+CMAKE=${CMAKE:-$SDK/cmake/3.22.1/bin/cmake}
+NINJA=${NINJA:-$SDK/cmake/3.22.1/bin/ninja}
 API=28
-TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin
+case "$(uname -s)" in
+  Darwin) HOST_TAG=darwin-x86_64 ;;  # also Apple silicon (the NDK ships universal binaries there)
+  *)      HOST_TAG=linux-x86_64 ;;
+esac
+TC=$NDK/toolchains/llvm/prebuilt/$HOST_TAG/bin
+for x in "$TC/clang" "$CMAKE" "$NINJA"; do
+  [ -x "$x" ] || { echo "nicht gefunden: $x (ANDROID_HOME, ANDROID_NDK, CMAKE oder NINJA setzen)"; exit 1; }
+done
 TOOLS=${*:-rtl_433 dump1090 multimon meteor_demod meteor_decode}
 # __FILE__ relative to the repository: no build machine path in the binaries
 PREFIX_MAP="-ffile-prefix-map=$ROOT=."
@@ -48,15 +60,21 @@ for ABI in $ABIS; do
   for T in $TOOLS; do
     case $T in
       rtl_433)
+        # built from a copy outside the repository: rtl_433's CMake would otherwise stamp the
+        # app's own git commit and the build time into the program (not reproducible)
+        if [ -z "$RTL433_SRC" ]; then RTL433_SRC=$(mktemp -d); trap 'rm -rf "${RTL433_SRC:?}"' EXIT; fi
+        SRC=$RTL433_SRC
+        [ -f "$SRC/CMakeLists.txt" ] || cp -r "$ROOT/third_party/rtl_433/." "$SRC/"
         B=$ROOT/build/rtl433-$ABI
-        cmake_build $ROOT/third_party/rtl_433 $B $ABI rtl_433 \
+        rm -rf "${B:?}"
+        PREFIX_MAP="-ffile-prefix-map=$SRC=./third_party/rtl_433" cmake_build "$SRC" $B $ABI rtl_433 \
           -DENABLE_RTLSDR=OFF -DENABLE_SOAPYSDR=OFF -DENABLE_OPENSSL=OFF -DBUILD_TESTING=OFF -DBUILD_DOCUMENTATION=OFF
         install_bin $B/src/rtl_433 $ABI rtl_433 ;;
       dump1090)
         # in-tree Makefile build -> work on a copy per ABI
         B=$ROOT/build/dump1090-$ABI
         mkdir -p $ROOT/build && rm -rf $B && cp -r $ROOT/third_party/dump1090 $B
-        make -C $B -j$(nproc) dump1090 CC="$CC" UNAME=Linux ARCH=$ARCH \
+        make -C $B -j"$(getconf _NPROCESSORS_ONLN)" dump1090 CC="$CC" UNAME=Linux ARCH=$ARCH \
           RTLSDR=no BLADERF=no HACKRF=no LIMESDR=no SOAPYSDR=no DUMP1090_VERSION=pocketspectra \
           CPPFLAGS="$PREFIX_MAP -I$ROOT/scripts/android_stubs -DHWCAP_ARM_NEON=4096 -DHWCAP_ARM_VFPv4=65536" DUMP1090_CFLAGS="-std=c11 -fno-common -w" \
           LDFLAGS="$PAGE_LD" LIBS="-lm" LIBS_CURSES= >/dev/null
@@ -72,3 +90,16 @@ for ABI in $ABIS; do
     esac
   done
 done
+
+# Provenance of the committed programs: checksums and the tools they were built with
+# (NativeLibsTest checks that the files match SHA256SUMS).
+(
+  cd "$ROOT/app/src/main/jniLibs"
+  find . -name '*.so' | sort | xargs sha256sum | sed 's| \./| |' > SHA256SUMS
+  {
+    echo "Gebaut mit scripts/build_tools.sh aus third_party/ (Stände: docs/THIRD_PARTY.md)"
+    echo "NDK $NDK_VERSION ($HOST_TAG), API $API, $("$CMAKE" --version | head -1)"
+    echo "Flags: -ffile-prefix-map=<Repository>=., $PAGE_LD, CMake Release"
+  } > BUILD-INFO.txt
+)
+echo "  SHA256SUMS, BUILD-INFO.txt"
