@@ -43,6 +43,9 @@ constexpr int kSyncSigns = 20;
 //   + sync bursts moved by half their error          1.09 / 3.06 %   0.75 / 2.7 %
 // (all of the error instead of half: no better anywhere, worse at 0 ppm), and Voice LC headers
 // verified of 693 / 477 found at noise 0.04 / 0.05: 627 / 252 without, 651 / 294 with it.
+// (That was before the receive filter. With it the same holds at 2.5 times the noise: bit
+// errors at 0.075 / 0.10 without any of these steps 0.40 / 1.99 %, with them 0.31 / 1.79 %,
+// and none instead of a few at +-100 ppm without noise.)
 constexpr float kTimingGain = 0.5f, kDriftGain = 0.1f;
 // parity patterns (4 bits, MSB = first parity bit) of each data bit, from the generator matrices
 // (ETSI TS 102 361-1 tables B.15, B.17, B.14)
@@ -283,7 +286,44 @@ const DmrDecoder::Signs DmrDecoder::kSign = [] {
     return s;
 }();
 
+// Receive filter, ETSI TS 102 361-1 clause 10.2.2.2: the transmitter shapes its symbols with a
+// square root raised cosine filter (flat to 1920 Hz, zero from 2880 Hz: roll-off 0.2 at 4800
+// Bd), and the other root is the receiver's: it "rejects noise" and only after it do the
+// symbols sit at their levels without disturbing each other. Here as FIR over +-kFirSpan
+// symbols at 10 samples per symbol, gain 1 at 0 Hz so that levels and DC offset stay what
+// they are. Everything else (sync search, burst positions, levels, timing) works on the
+// filtered samples, so the filter's delay of kFirDelay samples is the same for all of it; only
+// the times given out (Burst::syncEnd) are put back by it.
+// Chosen by measurement (tests/dmr/dmr_test --measure, standard pulses, 2 x 20 s per cell; bit
+// errors of the voice at noise 0.04 / 0.06 on the discriminator and, through AnalogRx NFM
+// 12.5 kHz, at I/Q noise 0.22 / 0.26 for a carrier of 0.5; headers verified of 300 at 0.07):
+//   no filter                   3.2 / 8.6 %    3.5 / 5.5 %    4
+//   mean of 3 samples           0.54 / 2.8 %   1.9 / 3.5 %    193
+//   mean of 5                   0.10 / 1.0 %   0.44 / 1.06 %  282
+//   mean of 7                   0.01 / 0.39 %  0.02 / 0.10 %  295
+//   mean of 10 (one symbol)     0.01 / 0.30 %  0.00 / 0.01 %  299
+//   root raised cosine, +-2     0.01 / 0.18 %  0 / 0          300
+//   root raised cosine, +-3     0.00 / 0.06 %  0 / 0          300
+//   root raised cosine, +-4     0.00 / 0.04 %  0 / 0          300
+//   root raised cosine, +-6     0.00 / 0.04 %  0 / 0          300
+// 81 multiplications per sample at 48 kHz are nothing against the channel filters before it.
+namespace {
+constexpr int kFirSpan = 4, kFirDelay = kFirSpan * kSps, kFirTaps = 2 * kFirDelay + 1;
+// root raised cosine of roll-off a, t in symbols
+double rrc(double t, double a) {
+    const double pi = 3.14159265358979323846;
+    if (std::fabs(t) < 1e-9) return 1 - a + 4 * a / pi;
+    if (std::fabs(std::fabs(t) - 1 / (4 * a)) < 1e-9) return a / std::sqrt(2.0) * ((1 + 2 / pi) * std::sin(pi / (4 * a)) + (1 - 2 / pi) * std::cos(pi / (4 * a)));
+    return (std::sin(pi * t * (1 - a)) + 4 * a * t * std::cos(pi * t * (1 + a))) / (pi * t * (1 - 16 * a * a * t * t));
+}
+}  // namespace
+
 void DmrDecoder::reset() {
+    fir_.resize(kFirTaps);
+    double sum = 0;
+    for (int n = 0; n < kFirTaps; n++) sum += rrc((double)(n - kFirDelay) / kSps, 0.2);
+    for (int n = 0; n < kFirTaps; n++) fir_[(size_t)n] = (float)(rrc((double)(n - kFirDelay) / kSps, 0.2) / sum);
+    memset(raw_, 0, sizeof raw_);
     hist_.assign(kHist, 0.f);
     head_ = 0;
     dc_ = 0;
@@ -324,7 +364,10 @@ int DmrDecoder::dibitAt(long pos) const {
 void DmrDecoder::feed(const float* x, size_t n) {
     if (hist_.empty()) reset();
     for (size_t i = 0; i < n; i++) {
-        hist_[(size_t)(head_ % kHist)] = x[i];
+        raw_[head_ & 127] = x[i];
+        float y = 0;
+        for (int k = 0; k < kFirTaps; k++) y += fir_[(size_t)k] * raw_[(head_ - k) & 127];
+        hist_[(size_t)(head_ % kHist)] = y;
         long end = head_;
         head_++;
         // no sync before a whole burst and its CACH are in the history: after reset() the reads
@@ -526,7 +569,7 @@ void DmrDecoder::processBurst(const Pending& q) {
     // none, a random slot for every burst.)
     const int slot = type < 0 ? q.slot : slotOf(se, type);
     if (type >= 0) mu_ += kTimingGain * timingError(se);
-    Burst tr{Burst::Voice, se, type, q.origin, slot};
+    Burst tr{Burst::Voice, se - kFirDelay, type, q.origin, slot};
     auto done = [&](Burst::Result r) { tr.result = r; if (trace_) trace_(tr); };
     if (q.voice) {
         // Voice chain: a burst A with a found sync starts a superframe as ever, and its bursts
@@ -555,7 +598,7 @@ void DmrDecoder::processBurst(const Pending& q) {
         } else if (index == 0) {
             ch.synced = false;
             confirmed = expectedSync(n);
-            tr.syncEnd = n.syncEnd;
+            tr.syncEnd = n.syncEnd - kFirDelay;
             dc_ = n.dc;
             level_ = n.level;
             mu_ = n.mu;

@@ -1,6 +1,6 @@
 // DMR host test: own repeater transmitter (BS downlink, CACH, two time slots). Slot 1 carries a
 // call (Voice LC header x2, five voice superframes A-F with random AMBE frames, terminator),
-// slot 2 only idle data bursts. 4FSK 4800 Bd, raised cosine, at 1.92 MS/s -> AnalogRx NFM ->
+// slot 2 only idle data bursts. 4FSK 4800 Bd, root raised cosine pulses, at 1.92 MS/s -> AnalogRx NFM ->
 // DmrDecoder. The bursts follow ETSI TS 102 361-1: slot type with Golay(20,8) parity, Full LC with
 // the RS(12,9) checksum under the data type mask, BPTC(196,96), CACH with the TACT word, voice
 // bursts B-F with the EMB field and the embedded LC (QR(16,7,6), BPTC with Hamming(16,11,4)
@@ -320,23 +320,47 @@ static std::vector<int> bsSymbols(const std::vector<std::vector<int>>& slot1, co
     return sym;
 }
 
-// dibit -> deviation in Hz at `sps` samples per symbol, raised cosine (alpha 0.2, +-6 symbols)
-static std::vector<double> shape(const std::vector<int>& sym, double sps) {
-    size_t ns = (size_t)(sym.size() * sps);
+// Pulse of the transmitter. ETSI TS 102 361-1 clause 10.2.2.2: the impulses of the symbols go
+// through a square root raised cosine filter (formula 14: flat to 1920 Hz, zero from 2880 Hz,
+// i.e. roll-off 0.2 at 4800 Bd) before the frequency modulator; the other root is the
+// receiver's. gPulse = 1 sends the whole raised cosine instead, as this test did before the
+// decoder had its filter (a signal that needs no receive filter; dmr_test --measure n rc).
+static int gPulse = 0;
+// root raised cosine of roll-off a, t in symbols; its own convolution is the raised cosine with peak 1
+static double rrc(double t, double a = 0.2) {
+    if (std::fabs(t) < 1e-9) return 1 - a + 4 * a / M_PI;
+    if (std::fabs(std::fabs(t) - 1 / (4 * a)) < 1e-9)
+        return a / std::sqrt(2.0) * ((1 + 2 / M_PI) * sin(M_PI / (4 * a)) + (1 - 2 / M_PI) * cos(M_PI / (4 * a)));
+    return (sin(M_PI * t * (1 - a)) + 4 * a * t * cos(M_PI * t * (1 + a))) / (M_PI * t * (1 - 16 * a * a * t * t));
+}
+// dibit -> deviation in Hz at `sps` samples per symbol (pulses of +-8 symbols); `lead` and
+// `trail` symbols without deviation around them
+static std::vector<double> shape(const std::vector<int>& sym, double sps, int lead = 0, int trail = 0) {
+    size_t ns = (size_t)((sym.size() + lead + trail) * sps);
     std::vector<double> dev(ns, 0.0);
     for (size_t s = 0; s < sym.size(); s++) {
         static const double lv[4] = {1, 3, -1, -3};
-        double c = (s + 0.5) * sps;
-        for (long i = (long)(c - 6 * sps); i <= (long)(c + 6 * sps); i++) {
+        double c = (s + lead + 0.5) * sps;
+        for (long i = (long)(c - 8 * sps); i <= (long)(c + 8 * sps); i++) {
             if (i < 0 || i >= (long)ns) continue;
-            double t = (i - c) / sps, a = 0.2;
-            double sinc = std::fabs(t) < 1e-9 ? 1 : sin(M_PI * t) / (M_PI * t);
-            double den = 1 - 4 * a * a * t * t;
-            double rc = std::fabs(den) < 1e-6 ? M_PI / 4 * sinc : sinc * cos(M_PI * a * t) / den;
-            dev[i] += lv[sym[s]] * 648.0 * rc;
+            double t = (i - c) / sps, a = 0.2, p;
+            if (gPulse == 0) {
+                p = rrc(t);
+            } else {
+                double sinc = std::fabs(t) < 1e-9 ? 1 : sin(M_PI * t) / (M_PI * t);
+                double den = 1 - 4 * a * a * t * t;
+                p = std::fabs(den) < 1e-6 ? M_PI / 4 * sinc : sinc * cos(M_PI * a * t) / den;
+            }
+            dev[i] += lv[sym[s]] * 648.0 * p;
         }
     }
     return dev;
+}
+// the same straight for the decoder, without noise: +-3 = +-1
+static std::vector<float> baseband(const std::vector<int>& sym, int lead = 0, int trail = 0) {
+    std::vector<float> x;
+    for (double d : shape(sym, 10, lead, trail)) x.push_back((float)(d / 1944));
+    return x;
 }
 
 // what the NFM discriminator of AnalogRx delivers at 48 kHz for these symbols (1.0 = 10 kHz)
@@ -521,6 +545,11 @@ static std::vector<int> otherCodeWord(int cc, int dt, uint32_t dst, uint32_t src
 // type has five bit errors; `tail` = random symbols sent after the last voice burst instead
 // of a terminator and idle bursts (the transmitter has gone, another signal is on the channel).
 // Every voice burst the decoder hands out is matched to the burst sent at that time.
+// gIq = true: the same call as u8 I/Q at 240 kS/s through AnalogRx NFM (12.5 kHz) as on a fixed
+// channel in the app, `noise` then on I and Q (carrier 0.5): the discriminator noise is what
+// the channel filter and the FM demodulator make of it, not white.
+static bool gIq = false;
+static float gNoise = 1;  // dmr_test --measure: factor on every noise level
 struct Quality {
     int bursts = 0, lost = 0;     // voice bursts sent / of them not handed out
     long bits = 0, errors = 0;    // AMBE bits handed out / of them wrong
@@ -536,6 +565,7 @@ struct Quality {
     double ber() const { return 100.0 * errors / std::max(bits, 1L); }
 };
 static Quality quality(int superframes, double ppm, float noise, const std::vector<int>& noSync = {}, const std::vector<int>& data = {}, int tail = 0, unsigned tailSeed = 1) {
+    noise *= gNoise;
     const bool header = true;
     const Emb e = {5, lc9(0, 262, 2621234), true};
     std::vector<std::vector<int>> slot1, slot2;
@@ -553,13 +583,15 @@ static Quality quality(int superframes, double ppm, float noise, const std::vect
     std::vector<int> sym = bsSymbols(slot1, slot2);
     std::mt19937 tr(tailSeed);
     for (int i = 0; i < tail; i++) sym.push_back((int)(tr() & 3));
-    const std::vector<float> x = discriminator(sym, noise, ppm);
     const double sps = 10 * (1 + ppm * 1e-6);
     Quality q;
+    AudioOut ao;
+    AnalogRx rx(ao);
+    DmrDecoder own;
+    DmrDecoder& dec = gIq ? rx.dmr : own;
     q.bursts = 6 * superframes - (int)data.size();
     std::vector<char> got(6 * superframes, 0);
     for (int n : data) got[n] = 1;
-    DmrDecoder dec;
     long at = -1;
     int nth = 0;
     dec.setTrace([&](const DmrDecoder::Burst& b) {
@@ -582,22 +614,64 @@ static Quality quality(int superframes, double ppm, float noise, const std::vect
         }
         q.bits += 72;
     });
-    dec.reset();
-    for (size_t i = 0; i < x.size(); i += 480) {
-        dec.feed(x.data() + i, std::min<size_t>(480, x.size() - i));
+    auto events = [&] {
         for (auto& ev : dec.poll()) {
             q.headers += ev.kind == DmrDecoder::Event::Header && ev.dst == 262 && ev.src == 2621234;
             q.ends += ev.kind == DmrDecoder::Event::VoiceEnd;
+        }
+    };
+    if (gIq) {
+        const double fs = AnalogRx::kNarrowRate, off = -50000;
+        std::normal_distribution<float> nd(0, noise);
+        std::vector<uint8_t> cu8;
+        double ph = 0;
+        for (double d : shape(sym, 5 * sps)) {
+            ph += 2 * M_PI * (off + 300 + d) / fs;
+            cu8.push_back((uint8_t)std::clamp((int)lrint(127.4 + 100 * (0.5 * cos(ph) + nd(rng))), 0, 255));
+            cu8.push_back((uint8_t)std::clamp((int)lrint(127.4 + 100 * (0.5 * sin(ph) + nd(rng))), 0, 255));
+        }
+        rx.setInputRate(AnalogRx::kNarrowRate);
+        rx.setOffset(off);
+        rx.setDemod(Demod::NFM, 12500);
+        rx.setSquelch(-200.f);
+        rx.setDmrDecoder(true);
+        for (size_t i = 0; i < cu8.size(); i += 16384) {
+            rx.onSamples(cu8.data() + i, std::min<size_t>(16384, cu8.size() - i));
+            ao.L.clear(); ao.R.clear();
+            events();
+        }
+    } else {
+        const std::vector<float> x = discriminator(sym, noise, ppm);
+        dec.reset();
+        for (size_t i = 0; i < x.size(); i += 480) {
+            dec.feed(x.data() + i, std::min<size_t>(480, x.size() - i));
+            events();
         }
     }
     for (char g : got) q.lost += !g;
     return q;
 }
 
-// dmr_test --measure [calls]: table of lost voice bursts and bit error rate of 20 s calls
-// against noise and transmitter clock offset (not a pass/fail test; to compare two decoders)
+// dmr_test --measure [calls [rrc|rc [noise factor]]]: table of lost voice bursts and bit error
+// rate of 20 s calls against noise and transmitter clock offset, through AnalogRx and straight
+// into the decoder (not a pass/fail test; to compare two decoders)
 static int measureTable(int calls) {
-    printf("%d x 20 s call (55 superframes, 330 voice bursts): lost bursts %% / bit errors in the others %%\n", calls);
+    printf("%s pulses. %d x 20 s call (55 superframes, 330 voice bursts): lost bursts %% / bit errors in the others %%\n", gPulse ? "Raised cosine" : "Root raised cosine", calls);
+    // through AnalogRx: noise on I and Q for a carrier of 0.5
+    gIq = true;
+    printf("%-8s", "I/Q");
+    for (int ppm : {0, 50, -50, 100, -100}) printf("  %+4d ppm      ", ppm);
+    printf("  (I/Q at 240 kS/s through AnalogRx NFM 12.5 kHz)\n");
+    for (float noise : {0.021f, 0.10f, 0.14f, 0.18f, 0.22f, 0.26f}) {
+        printf("%-8.3f", noise);
+        for (int ppm : {0, 50, -50, 100, -100}) {
+            Quality q;
+            for (int i = 0; i < calls; i++) q += quality(55, ppm, noise);
+            printf("  %5.1f / %5.2f ", q.lostPct(), q.ber());
+        }
+        printf("\n");
+    }
+    gIq = false;
     printf("%-8s", "noise");
     for (int ppm : {0, 50, -50, 100, -100}) printf("  %+4d ppm      ", ppm);
     printf("\n");
@@ -614,7 +688,7 @@ static int measureTable(int calls) {
     for (float noise : {0.03f, 0.04f, 0.05f, 0.06f, 0.07f}) {
         std::vector<std::vector<int>> slot1, slot2;
         for (int i = 0; i < 300 * calls; i++) { slot1.push_back(dataBurst(5, 1, 262, 2621234, false)); slot2.push_back(dataBurst(5, 9, 0, 0, false)); }
-        Heard h = hear(discriminator(bsSymbols(slot1, slot2), noise));
+        Heard h = hear(discriminator(bsSymbols(slot1, slot2), noise * gNoise));
         int found = 0;
         for (auto& b : h.tr) found += b.slot == 1 && b.sync == 0;
         printf("  %.2f: %d / %d", noise, found / calls, h.headers(5, 262, 2621234).right / calls);
@@ -638,8 +712,8 @@ static int measureTable(int calls) {
 //       slot 2 a second call (TG 9 from 2635678) that starts while the first one runs
 //   dmr_late_entry.f32  the same repeater heard from the middle of the first call's first
 //       superframe on: no header of that call
-//   dmr_weak_100ppm.f32  a repeater call of 6 s (TG 262 from 2621234) with noise 0.04 on the
-//       discriminator and a transmitter clock 100 ppm off: a third of the sync words is not
+//   dmr_weak_100ppm.f32  a repeater call of 6 s (TG 262 from 2621234) with noise 0.125 on the
+//       discriminator and a transmitter clock 100 ppm off: some of the sync words are not
 //       found by the search
 //   dmr_alias_gps.f32  a repeater call (TG 262 from 2621234) whose superframes carry in turn the
 //       group call LC, the talker alias "DL1ABC Erika Mustermann" (header and two blocks) and
@@ -701,7 +775,7 @@ static int writeSamples(const std::string& dir) {
         for (auto& b : voiceCall(16, sent, 1, &e1)) s1.push_back(b);
         s1.push_back(dataBurst(5, 2, 262, 2621234, false));
         for (size_t i = 0; i < s1.size(); i++) s2.push_back(idle());
-        std::vector<float> y = discriminator(bsSymbols(s1, s2), 0.04f, 100);
+        std::vector<float> y = discriminator(bsSymbols(s1, s2), 0.125f, 100);
         f = fopen((dir + "/dmr_weak_100ppm.f32").c_str(), "wb");
         if (!f) return 1;
         fwrite(y.data(), 4, y.size(), f);
@@ -743,7 +817,11 @@ static int writeSamples(const std::string& dir) {
 
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--samples") return writeSamples(argv[2]);
-    if (argc >= 2 && std::string(argv[1]) == "--measure") return measureTable(argc > 2 ? atoi(argv[2]) : 1);
+    if (argc >= 2 && std::string(argv[1]) == "--measure") {
+        gPulse = argc > 3 && std::string(argv[3]) == "rc";
+        if (argc > 4) gNoise = (float)atof(argv[4]);
+        return measureTable(argc > 2 ? atoi(argv[2]) : 1);
+    }
     for (int variant = 0; variant < 4; variant++) {
         // variant 2: reduced input (240 kS/s, AnalogRx::kNarrowRate) as used on a fixed channel;
         // same SNR in the channel as variant 1 (noise per sample / sqrt(8));
@@ -883,9 +961,7 @@ int main(int argc, char** argv) {
         sym.insert(sym.end(), 100, 0);
         for (int d : voiceBurst(true, f[3], f[4], f[5])) sym.push_back(d);
         sym.insert(sym.end(), 30, 0);
-        std::vector<float> x;
-        static const float lv[4] = {1 / 3.f, 1, -1 / 3.f, -1};
-        for (int d : sym) x.insert(x.end(), 10, lv[d]);
+        std::vector<float> x = baseband(sym);
         DmrDecoder dec;
         std::vector<Frame> got;
         dec.setVoiceSink([&](int, const char fr[4][24]) {
@@ -994,16 +1070,13 @@ int main(int argc, char** argv) {
         }
         long syncs1 = rx.dmr.syncs();
         Listener l;
-        static const float lv[4] = {1 / 3.f, 1, -1 / 3.f, -1};
         const int kBursts = 20000;
         for (int n = 0; n < kBursts; n++) {
             std::vector<int> sym;
             for (int i = 0; i < 12 + 54; i++) sym.push_back((int)(rng() & 3));
             for (int d : syncDibits(0)) sym.push_back(d);
             for (int i = 0; i < 54; i++) sym.push_back((int)(rng() & 3));
-            std::vector<float> x;
-            for (int d : sym) x.insert(x.end(), 10, lv[d]);
-            l.feed(x);
+            l.feed(baseband(sym));
         }
         int ids = 0;
         for (auto& e : l.h.ev) ids += e.kind != DmrDecoder::Event::VoiceStart;
@@ -1089,17 +1162,10 @@ int main(int argc, char** argv) {
         // the embedded signalling, in TDMA direct mode, straight into the decoder: never an ID.
         // A colour code may come up: of random bits one EMB in 512 is a code word.
         Listener l;
-        static const float lv[4] = {1 / 3.f, 1, -1 / 3.f, -1};
         std::vector<Frame> sent;
         l.feed(std::vector<float>(1000, 0.f));  // the first burst not right after the reset
-        for (int sf = 0; sf < 3000; sf++) {
-            std::vector<float> x;
-            for (auto& b : voiceCall(1, sent, 5)) {
-                for (int d : b) x.insert(x.end(), 10, lv[d]);
-                x.insert(x.end(), 1560, 0.f);
-            }
-            l.feed(x);
-        }
+        for (int sf = 0; sf < 3000; sf++)
+            for (auto& b : voiceCall(1, sent, 5)) l.feed(baseband(b, 8, 148));  // one burst per 60 ms
         int ids = 0, cc = 0;
         for (auto& e : l.h.ev) if (e.kind == DmrDecoder::Event::Header) (e.src || e.dst ? ids : cc)++;
         using B = DmrDecoder::Burst;
@@ -1236,15 +1302,17 @@ int main(int argc, char** argv) {
         // The transmitter's clock against the receiver's: +-50 and +-100 ppm, 20 s, first
         // nearly without noise (every bit must be right), then with noise.
         for (int ppm : {50, -50, 100, -100}) {
-            Quality clean = quality(55, ppm, 0.003f), noisy = quality(55, ppm, 0.03f);
-            CHECK(clean.lost == 0 && clean.errors == 0 && noisy.lostPct() <= 1.5 && noisy.ber() < 1.3,
-                  "Sendertakt %+d ppm, 20 s: ohne Rauschen %d Bursts verloren, %ld Bitfehler; Rauschen 0.03: %.1f %% der Bursts verloren, %.2f %% Bitfehler",
+            Quality clean = quality(55, ppm, 0.003f), noisy = quality(55, ppm, 0.075f);
+            CHECK(clean.lost == 0 && clean.errors == 0 && noisy.lostPct() <= 1.5 && noisy.ber() < 0.6,
+                  "Sendertakt %+d ppm, 20 s: ohne Rauschen %d Bursts verloren, %ld Bitfehler; Rauschen 0.075: %.1f %% der Bursts verloren, %.2f %% Bitfehler",
                   ppm, clean.lost, clean.errors, noisy.lostPct(), noisy.ber());
         }
-        // Noise at which a third of the sync words fails the search (0 ppm): the superframes
-        // are read all the same.
-        Quality n4 = quality(55, 0, 0.04f);
-        CHECK(n4.lostPct() <= 3 && n4.lcs >= 25, "Rauschen 0.04, 20 s: %.1f %% der Bursts verloren, %.2f %% Bitfehler, %d von 55 eingebetteten LC", n4.lostPct(), n4.ber(), n4.lcs);
+        // Noise at which sync words fail the search and the speech has 4 % bit errors (0 ppm):
+        // the superframes are read all the same. (The noise levels of these checks were 0.03
+        // and 0.04 before the decoder had its receive filter; it now stands about 2.5 times
+        // the noise for the same bit errors.)
+        Quality n4 = quality(55, 0, 0.125f);
+        CHECK(n4.lostPct() <= 3 && n4.lcs >= 10, "Rauschen 0.125, 20 s: %.1f %% der Bursts verloren, %.2f %% Bitfehler, %d von 55 eingebetteten LC", n4.lostPct(), n4.ber(), n4.lcs);
         // A data burst with a broken slot type in place of burst D of the second superframe:
         // bursts E and F of that superframe still come.
         Quality d = quality(4, 0, 0.003f, {}, {6 + 3});
@@ -1418,6 +1486,21 @@ int main(int argc, char** argv) {
             rs &= (uint8_t)(gfMul(gfMul(gfMul(a, a), a), 1) ^ gfMul(gfMul(a, a), g[0]) ^ gfMul(a, g[1]) ^ g[2]) == 0;
         CHECK(sync && dmin == 8 && by4 && rs, "Tabellen des Senders gegen die Norm: Sync-Wörter %s, Golay(20,8) Mindestabstand %d, RS(12,9) %s",
               sync ? "ja" : "nein", dmin, rs ? "ja" : "nein");
+        // The pulse (clause 10.2.2.3): the symbol stream +3 +3 -3 -3 ... must come out of the
+        // transmit filter as a 1.2 kHz sine wave with a peak deviation of sqrt(2) x 1944 Hz
+        // = 2749 Hz, and through the other root raised cosine (here +-8 symbols) every symbol
+        // must sit at its 1944 Hz again.
+        std::vector<int> test;
+        for (int i = 0; i < 200; i++) test.push_back(i % 4 < 2 ? 1 : 3);
+        const std::vector<double> dev = shape(test, 10);
+        double peak = 0, worst = 0;
+        for (size_t i = 500; i < 1500; i++) peak = std::max(peak, std::fabs(dev[i]));
+        for (int k = 50; k < 150; k++) {
+            double v = 0;
+            for (int n = -80; n <= 80; n++) v += dev[(size_t)(10 * k + 5 + n)] * rrc(n / 10.0) / 10;
+            worst = std::max(worst, std::fabs(std::fabs(v) - 1944));
+        }
+        CHECK(std::fabs(peak - 2749) < 40 && worst < 20, "Sendeimpuls nach der Norm (Wurzel-Kosinus, 0,2): Prüfsignal mit %.0f Hz Spitzenhub (Soll 2749), nach dem Empfangsfilter höchstens %.0f Hz neben 1944 Hz", peak, worst);
     }
     printf(fails ? "DMR TEST FAILED (%d)\n" : "dmr: all checks passed\n", fails);
     return fails ? 1 : 0;

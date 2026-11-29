@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // DMR (ETSI TS 102 361, digital radio used by amateur repeaters and professional users) decoder:
 // 4FSK 4800 Bd on the NFM discriminator at 48 kHz (10 samples per symbol).
+//   - receive filter: root raised cosine of roll-off 0.2, the counterpart of the transmitter's
+//     (TS 102 361-1 clause 10.2.2.2),
 //   - finds the 24-symbol sync words (repeater BS, handheld MS, direct mode TS1/TS2; voice and
 //     data), symbol timing and the +-3/+-1 levels come from the sync itself, the timing then
 //     also from the symbols of the burst,
@@ -170,7 +172,9 @@ private:
     int slotOf(long syncEnd, int type);
     int cachSlot(long syncEnd, bool* clean) const;  // 1/2 from the TC bit of the CACH before the burst
 
-    std::vector<float> hist_;
+    std::vector<float> hist_;    // the samples after the receive filter
+    std::vector<float> fir_;     // receive filter (root raised cosine), see reset()
+    float raw_[128];             // the last samples fed (ring)
     long head_ = 0;
     float dc_ = 0, level_ = 1, mu_ = 0;  // of the burst being read (Pending)
     float corrAt(long end, int type) const;
