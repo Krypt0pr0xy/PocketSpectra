@@ -1,7 +1,10 @@
 // DMR host test: own repeater transmitter (BS downlink, CACH, two time slots). Slot 1 carries a
-// call (Voice LC header x2, two voice superframes A-F with random AMBE frames, terminator),
+// call (Voice LC header x2, five voice superframes A-F with random AMBE frames, terminator),
 // slot 2 only idle data bursts. 4FSK 4800 Bd, raised cosine, at 1.92 MS/s -> AnalogRx NFM ->
-// DmrDecoder. Checks talk group / source / colour code, call start and end, and that every AMBE
+// DmrDecoder. The bursts follow ETSI TS 102 361-1: slot type with Golay(20,8) parity, Full LC with
+// the RS(12,9) checksum under the data type mask, BPTC(196,96), CACH with the TACT word. Not to
+// the standard: the 48 bits between the halves of voice bursts B-F are random (no EMB, no
+// embedded LC; the decoder does not read them) and the idle bursts carry zeros. Checks talk group / source / colour code, call start and end, and that every AMBE
 // frame arrives bit-exact in the right slot.
 // Speech output (voice_out.h): every received frame becomes a synthetic 8 kHz "speech" frame
 // (two tones under a syllable envelope, continuous across frames) and goes through
@@ -48,23 +51,65 @@ static std::vector<uint8_t> bptc(const uint8_t data[96]) {
     return out;
 }
 
-static std::vector<int> dataBurst(int cc, int dt, uint32_t dst, uint32_t src, bool errors) {
-    uint8_t lc[96] = {0};
-    uint8_t bytes[9] = {0x00, 0x00, 0x00, (uint8_t)(dst >> 16), (uint8_t)(dst >> 8), (uint8_t)dst, (uint8_t)(src >> 16), (uint8_t)(src >> 8), (uint8_t)src};
-    for (int b = 0; b < 9; b++) for (int i = 0; i < 8; i++) lc[8 * b + i] = (bytes[b] >> (7 - i)) & 1;
-    auto info = bptc(lc);
-    if (errors) { info[17] ^= 1; info[120] ^= 1; }  // two bit errors, BPTC corrects them
-    std::vector<int> st;  // slot type: cc, data type, parity (not checked by the receiver)
+// Golay(20,8,7) generator matrix, ETSI TS 102 361-1 table B.11 (8 data bits, 12 parity bits)
+static const char* const kGolay[8] = {
+    "10000000001111011010", "01000000110110011001", "00100000011011001101", "00010000001101100111",
+    "00001000110111000110", "00000100101010010111", "00000010100100111110", "00000001100011101011",
+};
+// slot type: colour code, data type and their Golay parity (table 9.4), first bit first
+static std::vector<int> slotType(int cc, int dt) {
+    std::vector<int> st(20, 0);
     int v = cc << 4 | dt;
-    for (int i = 7; i >= 0; i--) st.push_back((v >> i) & 1);
-    while (st.size() < 20) st.push_back(0);
+    for (int i = 0; i < 8; i++)
+        if ((v >> (7 - i)) & 1) for (int j = 0; j < 20; j++) st[j] ^= kGolay[i][j] - '0';
+    return st;
+}
+
+// GF(2^8) with x^8 + x^4 + x^3 + x^2 + 1 (TS 102 361-1 formula B.14)
+static uint8_t gfMul(uint8_t a, uint8_t b) {
+    uint8_t r = 0;
+    for (int i = 0; i < 8; i++) {
+        if (b & 1) r ^= a;
+        b >>= 1;
+        a = (uint8_t)((a << 1) ^ ((a & 0x80) ? 0x1D : 0));
+    }
+    return r;
+}
+// parity columns of the Reed-Solomon (12,9) generator matrix, table B.18
+static const uint8_t kRs[9][3] = {{0x1C, 0xBC, 0xFD}, {0x89, 0x31, 0x08}, {0xAD, 0x41, 0x36}, {0x7D, 0x71, 0x16}, {0xF3, 0xA6, 0x3A},
+                                  {0x08, 0x83, 0x7B}, {0x3F, 0x6F, 0x02}, {0x6C, 0x0D, 0xA7}, {0x0E, 0x38, 0x40}};
+// Data Type CRC Mask of the LC checksum, table B.21 (0 = this test sends no checksum for the type)
+static uint8_t crcMask(int dt) { return dt == 1 ? 0x96 : dt == 2 ? 0x99 : 0; }
+
+// Full LC (TS 102 361-2 tables 7.1/7.2: FLCO, FID 0, service options 0, target, source) with the
+// RS(12,9) checksum under the data type's mask, as 96 bits
+static void fullLc(int dt, int flco, uint32_t dst, uint32_t src, uint8_t lc[96]) {
+    uint8_t bytes[12] = {(uint8_t)flco, 0x00, 0x00, (uint8_t)(dst >> 16), (uint8_t)(dst >> 8), (uint8_t)dst, (uint8_t)(src >> 16), (uint8_t)(src >> 8), (uint8_t)src, 0, 0, 0};
+    if (crcMask(dt))
+        for (int j = 0; j < 3; j++) {
+            for (int i = 0; i < 9; i++) bytes[9 + j] ^= gfMul(bytes[i], kRs[i][j]);
+            bytes[9 + j] ^= crcMask(dt);
+        }
+    for (int b = 0; b < 12; b++) for (int i = 0; i < 8; i++) lc[8 * b + i] = (bytes[b] >> (7 - i)) & 1;
+}
+
+// general data burst (TS 102 361-1 clause 6.2): info 98 bits | slot type 10 | sync 48 | slot type 10 | info 98
+static std::vector<int> dataBits(const std::vector<uint8_t>& info, const std::vector<int>& st, int sync) {
     std::vector<int> b;
     for (int j = 0; j < 98; j += 2) b.push_back(info[j] << 1 | info[j + 1]);
     for (int j = 0; j < 10; j += 2) b.push_back(st[j] << 1 | st[j + 1]);
-    for (int d : syncDibits(0)) b.push_back(d);
+    for (int d : syncDibits(sync)) b.push_back(d);
     for (int j = 10; j < 20; j += 2) b.push_back(st[j] << 1 | st[j + 1]);
     for (int j = 98; j < 196; j += 2) b.push_back(info[j] << 1 | info[j + 1]);
     return b;
+}
+
+static std::vector<int> dataBurst(int cc, int dt, uint32_t dst, uint32_t src, bool errors, int sync = 0) {
+    uint8_t lc[96];
+    fullLc(dt, 0, dst, src, lc);
+    auto info = bptc(lc);
+    if (errors) { info[17] ^= 1; info[120] ^= 1; }  // two bit errors, BPTC corrects them
+    return dataBits(info, slotType(cc, dt), sync);
 }
 
 static Frame randomFrame() {
@@ -275,6 +320,49 @@ int main() {
         dec.feed(x.data(), x.size());
         CHECK(got.size() == 3 && got[0] == f[3] && got[1] == f[4] && got[2] == f[5],
               "Burst direkt nach dem Reset ausgelassen, der nächste bitgenau (%zu Sprachrahmen, %ld Sync)", got.size(), dec.syncs());
+    }
+    {
+        // The constants of this transmitter against the standard (ETSI TS 102 361-1): sync words
+        // of table 9.2 as hex, the minimum distance of the Golay(20,8) matrix (table B.11: 8, as it
+        // is cut from the extended (24,12,8) code; three bit errors can be corrected), and
+        // the RS(12,9) matrix (table B.18) as remainders of x^(11-i) by g(x) = x^3 + 0e x^2 + 38 x + 40
+        // (formula B.10), whose roots are alpha, alpha^2, alpha^3 (B.9).
+        static const char* const hex[8] = {"DFF57D75DF5D", "755FD7DF75F7", "D5D7F77FD757", "7F7D5DD57DFD",
+                                           "F7FDD5DDFD55", "5D577F7757FF", "D7557F5FF7F5", "7DFFD5F55D5F"};
+        bool sync = true;
+        for (int t = 0; t < 8; t++)
+            for (int k = 0; k < 24; k++) {
+                int nib = (int)strtol(std::string(1, hex[t][k / 2]).c_str(), nullptr, 16);
+                int dibit = (nib >> (k % 2 ? 0 : 2)) & 3;  // 01 = +3, 11 = -3
+                sync &= dibit == (DmrDecoder::kSync[t][k] == '1' ? 1 : 3);
+            }
+        int dmin = 20;
+        bool by4 = true;  // rows of the extended Golay(24,12,8) code: every weight is a multiple of 4
+        for (int v = 1; v < 256; v++) {
+            int w = 0;
+            for (int b : slotType(v >> 4, v & 15)) w += b;
+            dmin = std::min(dmin, w);
+            by4 &= w % 4 == 0;
+        }
+        const uint8_t g[3] = {0x0E, 0x38, 0x40};
+        bool rs = true;
+        for (int i = 0; i < 9; i++) {
+            uint8_t r[3] = {0, 0, 0};  // remainder of x^(11-i), highest power first
+            uint8_t poly[12] = {0};
+            poly[i] = 1;
+            for (int k = 0; k < 9; k++) {
+                uint8_t f = poly[k];
+                if (!f) continue;
+                poly[k] = 0;
+                for (int j = 0; j < 3; j++) poly[k + 1 + j] ^= gfMul(f, g[j]);
+            }
+            for (int j = 0; j < 3; j++) r[j] = poly[9 + j];
+            rs &= r[0] == kRs[i][0] && r[1] == kRs[i][1] && r[2] == kRs[i][2];
+        }
+        for (uint8_t a = 2, k = 0; k < 3; k++, a = gfMul(a, 2))
+            rs &= (uint8_t)(gfMul(gfMul(gfMul(a, a), a), 1) ^ gfMul(gfMul(a, a), g[0]) ^ gfMul(a, g[1]) ^ g[2]) == 0;
+        CHECK(sync && dmin == 8 && by4 && rs, "Tabellen des Senders gegen die Norm: Sync-Wörter %s, Golay(20,8) Mindestabstand %d, RS(12,9) %s",
+              sync ? "ja" : "nein", dmin, rs ? "ja" : "nein");
     }
     printf(fails ? "DMR TEST FAILED (%d)\n" : "dmr: all checks passed\n", fails);
     return fails ? 1 : 0;
