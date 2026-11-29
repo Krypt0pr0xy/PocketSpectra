@@ -172,9 +172,12 @@ class Prefs(context: Context) {
         get() = p.getInt("satMinEl", 10)
         set(v) = p.edit().putInt("satMinEl", v).apply()
 
-    var adsbOnline: Boolean  // look up type, photo and route on adsbdb.com
-        get() = p.getBoolean("adsbOnline", true)
+    /** Look up type, route and photo online (adsbdb.com, airport-data.com): off until the user turns it on. */
+    var adsbOnline: Boolean
+        get() = p.getBoolean("adsbOnline", false)
         set(v) = p.edit().putBoolean("adsbOnline", v).apply()
+    /** True once the user has answered (hint on the flights screen or the switch): the hint is shown until then. */
+    val adsbOnlineChosen: Boolean get() = p.contains("adsbOnline")
     var adsbView: Int  // 0 = map, 1 = radar + list
         get() = p.getInt("adsbView", 0)
         set(v) = p.edit().putInt("adsbView", v).apply()

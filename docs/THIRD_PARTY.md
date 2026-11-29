@@ -34,7 +34,7 @@ Alle Quellen liegen vollständig in `third_party/` (vendored), damit das Projekt
 - **CelesTrak** (celestrak.org) für aktuelle Satelliten-Bahndaten (TLE): beim Öffnen der Satellitenseite, wenn die gespeicherten älter als 12 Stunden sind, und über „Abgleichen“; nie beim App-Start. Gesendet werden die Katalognummern der sechs Satelliten. Eingebaute Bahndaten dienen als Offline-Rückfall.
 - **download.mapsforge.org** für Offline-Straßenkarten, nur auf Wunsch des Nutzers.
 - **triq.org**: Die Signalanalyse (433 MHz) zeigt einen Link auf den Pulse-Viewer von rtl_433. Er öffnet sich nur, wenn du darauf tippst.
-- **adsbdb.com** für Flugzeugtyp, Kennzeichen, Route und Foto-URL (Fotos von airport-data.com). Gesendet werden nur der ICAO-Transpondercode und das Rufzeichen. In der Radar-Ansicht abschaltbar.
+- **adsbdb.com** für Flugzeugtyp, Kennzeichen, Route und Foto-URL (Fotos von airport-data.com). Ausgeschaltet, bis du es auf der Flugseite einschaltest (Hinweis beim ersten Öffnen oder Schalter in der Radar-Ansicht). Dann werden ICAO-Transpondercode und Rufzeichen jedes empfangenen Flugzeugs gesendet.
 
 ## Eingebaute Daten (offline)
 

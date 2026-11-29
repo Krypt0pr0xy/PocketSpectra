@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.data
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import app.pocketspectra.sdr.AircraftDb
+import app.pocketspectra.sdr.AircraftInfo
+import app.pocketspectra.sdr.shownInfos
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * The online lookup of aircraft (adsbdb.com, airport-data.com) is opt-in: off on a new
+ * installation, a stored choice of an earlier version stays, and no photo is loaded while it is off.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
+class OnlineLookupTest {
+    private lateinit var ctx: Context
+    private fun stored() = ctx.getSharedPreferences("pocketspectra", Context.MODE_PRIVATE)
+
+    @Before fun clean() {
+        ctx = ApplicationProvider.getApplicationContext()
+        stored().edit().clear().commit()
+    }
+
+    @Test fun newInstallationIsOffAndNotYetAnswered() {
+        val p = Prefs(ctx)
+        assertFalse(p.adsbOnline)
+        assertFalse(p.adsbOnlineChosen)
+    }
+
+    @Test fun choiceStoredByAnEarlierVersionStays() {
+        stored().edit().putBoolean("adsbOnline", true).commit()
+        assertTrue(Prefs(ctx).adsbOnline)
+        assertTrue(Prefs(ctx).adsbOnlineChosen)   // no hint for someone who has used the switch
+        stored().edit().putBoolean("adsbOnline", false).commit()
+        assertFalse(Prefs(ctx).adsbOnline)
+        assertTrue(Prefs(ctx).adsbOnlineChosen)
+    }
+
+    @Test fun answerIsRemembered() {
+        Prefs(ctx).adsbOnline = false   // "Nicht jetzt"
+        assertTrue(Prefs(ctx).adsbOnlineChosen)
+        assertFalse(Prefs(ctx).adsbOnline)
+        Prefs(ctx).adsbOnline = true
+        assertTrue(Prefs(ctx).adsbOnline)
+    }
+
+    @Test fun lookupIsOffUntilTheStoredChoiceTurnsItOn() {
+        val scope = CoroutineScope(Job())
+        try {
+            val db = AircraftDb(ctx, scope)
+            assertFalse(db.enabled)
+            db.request("3c6444", "DLH4AB")
+            assertTrue(db.infos.value.isEmpty())
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test fun noPhotoWhileTheLookupIsOff() {
+        val info = AircraftInfo("D-AILU", "Airbus A319 114", "A319", "Lufthansa", "Germany", "https://example.org/p.jpg", "https://example.org/t.jpg")
+        val infos = mapOf("3c6444" to info, "4ca7b1" to null)
+        assertEquals(infos, shownInfos(infos, online = true))
+        val off = shownInfos(infos, online = false)
+        assertNull(off["3c6444"]!!.photoUrl)
+        assertNull(off["3c6444"]!!.thumbUrl)
+        assertEquals("D-AILU", off["3c6444"]!!.registration)   // details stored earlier stay
+        assertTrue(off.containsKey("4ca7b1"))
+    }
+}

@@ -135,7 +135,7 @@ Die Senderliste löschst du unter Einstellungen → Gespeicherte Daten.
 Flugzeuge senden auf 1090 MHz Position, Höhe, Geschwindigkeit und Rufzeichen. Antenne: ca. 7 cm pro Element.
 
 - **Start** tippen. Die Flugzeuge erscheinen auf der Karte, farbig nach Flughöhe, mit Flugspur.
-- Ein Flugzeug **antippen**: Unten erscheint eine Kurzinfo. Der **Pfeil ▲** öffnet Foto, Typ, Kennzeichen, Airline und Route (Foto, Typ und Route nur mit Internet), **▼** klappt wieder zu.
+- Ein Flugzeug **antippen**: Unten erscheint eine Kurzinfo. Der **Pfeil ▲** öffnet Foto, Typ, Kennzeichen, Airline und Route (Foto, Typ und Route nur mit Internet und wenn „Fotos & Details online“ eingeschaltet ist; die App fragt beim ersten Öffnen der Flugseite), **▼** klappt wieder zu.
 - **Radar** zeigt die Flugzeuge rund um deinen Standort mit Entfernung und Richtung.
 - Notfall-Codes (7500, 7600, 7700) werden rot hervorgehoben.
 - **SNR** oben neben dem App-Namen: mittlerer Pegel der empfangenen Nachrichten über dem Rauschen, in dB (ab etwa 10 dB kommen die Nachrichten sicher an). Ohne Flugzeug in Reichweite steht dort 0 dB. Die Kurzinfo eines Flugzeugs zeigt sein eigenes SNR neben dem Pegel.

@@ -27,6 +27,10 @@ data class AircraftInfo(
     val thumbUrl: String?,
 )
 
+/** What the screen shows: with the lookup off, details stored earlier stay but no photo is loaded. */
+fun shownInfos(infos: Map<String, AircraftInfo?>, online: Boolean): Map<String, AircraftInfo?> =
+    if (online) infos else infos.mapValues { it.value?.copy(photoUrl = null, thumbUrl = null) }
+
 /** Planned route for a callsign (scheduled flights only). */
 data class RouteInfo(
     val airline: String?,
@@ -37,7 +41,8 @@ data class RouteInfo(
 /**
  * Looks aircraft up online, one request at a time, and caches the answers:
  * airframes on disk (they practically never change), routes for the session.
- * Only the public ICAO address / callsign is sent.
+ * Only when the user has turned the lookup on; the ICAO address and callsign of every received
+ * aircraft are sent.
  */
 class AircraftDb(private val ctx: Context, private val scope: CoroutineScope) {
     private val dir = File(ctx.filesDir, "aircraft_db").apply { mkdirs() }
@@ -47,7 +52,7 @@ class AircraftDb(private val ctx: Context, private val scope: CoroutineScope) {
     val routes: StateFlow<Map<String, RouteInfo?>> = _routes
     private val queue = Channel<Pair<String, String?>>(Channel.UNLIMITED)
     private val requested = HashSet<String>()
-    @Volatile var enabled = true
+    @Volatile var enabled = false   // set from the stored choice (Radio.init, Radio.setAdsbOnline)
 
     init {
         scope.launch(Dispatchers.IO) {

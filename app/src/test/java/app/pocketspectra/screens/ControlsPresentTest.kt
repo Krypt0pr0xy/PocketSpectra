@@ -141,6 +141,8 @@ class ControlsPresentTest {
     @Test fun adsbFeatures() {
         start(Function.IDLE, Demod.WFM, 2)
         see("F-01", "Empfang starten")
+        see("F-03", "Flugzeugdetails online nachschlagen?")   // off until answered
+        see("F-03", "Einschalten")
         see("F-02", "Karte")
         see("F-07", "Karten")
         see("F-04", "Radar")

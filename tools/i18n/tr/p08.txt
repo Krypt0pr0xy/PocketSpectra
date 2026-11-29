@@ -1,0 +1,34 @@
+#981
+en Sends the transponder code and callsign of every received aircraft to adsbdb.com (type, registration, route); photos from airport-data.com
+es Envía el código del transpondedor y el indicativo de cada avión recibido a adsbdb.com (tipo, matrícula, ruta); fotos de airport-data.com
+fr Envoie le code transpondeur et l’indicatif de chaque avion reçu à adsbdb.com (type, immatriculation, route) ; photos d’airport-data.com
+pt Envia o código do transponder e o indicativo de cada avião recebido para adsbdb.com (tipo, matrícula, rota); fotos de airport-data.com
+zh 将收到的每架飞机的应答机代码和呼号发送到 adsbdb.com（机型、注册号、航线）；照片来自 airport-data.com
+
+#982
+en Look up aircraft details online?
+es ¿Consultar los detalles de los aviones en línea?
+fr Rechercher les détails des avions en ligne ?
+pt Consultar detalhes dos aviões online?
+zh 在线查询飞机详情？
+
+#983
+en When off, the app shows only what the aircraft transmit themselves. When on, the transponder code and callsign of every received aircraft are sent to adsbdb.com to look up type, registration and route; photos come from airport-data.com. Can be changed later: Radar → “Photos & details online”.
+es Desactivado, la app solo muestra lo que emiten los propios aviones. Activado, el código del transpondedor y el indicativo de cada avión recibido se envían a adsbdb.com para consultar tipo, matrícula y ruta; las fotos proceden de airport-data.com. Se puede cambiar después: Radar → «Fotos y detalles en línea».
+fr Désactivé, l’appli n’affiche que ce que les avions émettent eux-mêmes. Activé, le code transpondeur et l’indicatif de chaque avion reçu sont envoyés à adsbdb.com pour rechercher le type, l’immatriculation et la route ; les photos viennent d’airport-data.com. Modifiable plus tard : Radar → « Photos et détails en ligne ».
+pt Desligado, o app mostra só o que os próprios aviões transmitem. Ligado, o código do transponder e o indicativo de cada avião recebido são enviados para adsbdb.com para consultar tipo, matrícula e rota; as fotos vêm de airport-data.com. Pode ser alterado depois: Radar → “Fotos e detalhes online”.
+zh 关闭时，应用只显示飞机自身发送的内容。开启后，收到的每架飞机的应答机代码和呼号会发送到 adsbdb.com，用于查询机型、注册号和航线；照片来自 airport-data.com。以后可更改：雷达 →“在线照片和详情”。
+
+#984
+en Not now
+es Ahora no
+fr Pas maintenant
+pt Agora não
+zh 暂不
+
+#985
+en Turn on
+es Activar
+fr Activer
+pt Ativar
+zh 开启

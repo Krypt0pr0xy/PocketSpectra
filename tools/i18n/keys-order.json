@@ -3922,5 +3922,25 @@
 [
 "NW||Himmelsrichtung",
 "sat/Passes.kt:135"
+],
+[
+"Sendet Transpondercode und Rufzeichen jedes empfangenen Flugzeugs an adsbdb.com (Typ, Kennzeichen, Route); Fotos von airport-data.com",
+"ui/AdsbScreen.kt:154"
+],
+[
+"Flugzeugdetails online nachschlagen?",
+"ui/AdsbScreen.kt:351"
+],
+[
+"Ausgeschaltet zeigt die App nur, was die Flugzeuge selbst senden. Eingeschaltet werden Transpondercode und Rufzeichen jedes empfangenen Flugzeugs an adsbdb.com gesendet, um Typ, Kennzeichen und Route nachzuschlagen; die Fotos kommen von airport-data.com. Später änderbar: Radar → „Fotos & Details online“.",
+"ui/AdsbScreen.kt:353"
+],
+[
+"Nicht jetzt",
+"ui/AdsbScreen.kt:357"
+],
+[
+"Einschalten",
+"ui/AdsbScreen.kt:358"
 ]
 ]
