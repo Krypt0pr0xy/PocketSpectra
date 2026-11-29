@@ -20,9 +20,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -65,6 +70,8 @@ private val DATA get() = listOf(
 @Composable
 fun AboutDialog(onDismiss: () -> Unit) {
     val ctx = LocalContext.current
+    val lic = rememberLicenses()
+    var licenses by remember { mutableStateOf(false) }
     val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: ""
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(color = Bg, modifier = Modifier.fillMaxSize()) {
@@ -85,10 +92,8 @@ fun AboutDialog(onDismiss: () -> Unit) {
                         fontSize = Type.Body,
                     )
                     SectionTitle(tr("Lizenz"))
-                    Text(
-                        tr("Freie Software unter der GNU General Public License, Version 2 oder später (GPL-2.0-or-later). Du darfst die App nutzen, weitergeben und verändern; der Quellcode gehört dazu. Sie wird ohne jede Gewährleistung bereitgestellt."),
-                        fontSize = Type.Label, color = TextDim,
-                    )
+                    Text(appLicenseSentence(lic), fontSize = Type.Label, color = TextDim)
+                    OutlinedButton(onClick = { licenses = true }) { Text(tr("Lizenzen und Quellcode")) }
                     Text(
                         tr("Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS-Auswertung, Radiosonden (RS41), DMR, dPMR, NOAA-APT, rtl_tcp-Anbindung und der Antennenrechner. Als Vorlage für Konstanten und Rahmenaufbau dienten dumpvdl2 und dsd-fme (beide nur gelesen, nicht enthalten)."),
                         fontSize = Type.Label, color = TextDim,
@@ -122,4 +127,5 @@ fun AboutDialog(onDismiss: () -> Unit) {
             }
         }
     }
+    if (licenses) LicensesDialog { licenses = false }
 }

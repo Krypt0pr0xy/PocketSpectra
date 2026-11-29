@@ -3922,5 +3922,57 @@
 [
 "NW||Himmelsrichtung",
 "sat/Passes.kt:135"
+],
+[
+"Lizenzen und Quellcode",
+"ui/About.kt:96"
+],
+[
+"In der App enthalten",
+"ui/Licenses.kt:71"
+],
+[
+"Mitgelieferte Programme",
+"ui/Licenses.kt:72"
+],
+[
+"Bibliotheken",
+"ui/Licenses.kt:73"
+],
+[
+"Lizenzen",
+"ui/Licenses.kt:113"
+],
+[
+"Der eigene Code von Pocket Spectra steht unter GPL-2.0-or-later. Die enthaltenen Komponenten haben eigene Lizenzen, einige GPL-3.0-or-later; sie stehen unten einzeln.",
+"ui/Licenses.kt:118"
+],
+[
+"Quellcode",
+"ui/Licenses.kt:121"
+],
+[
+"Der vollständige Quellcode zu dieser App liegt in diesem Repository – auch der der mitgelieferten Programme rtl_433, dump1090, multimon-ng, meteor_demod und meteor_decode und die Skripte zum Bauen:",
+"ui/Licenses.kt:123"
+],
+[
+"Tippe auf einen Eintrag für Hinweise und Lizenztext.",
+"ui/Licenses.kt:132"
+],
+[
+"Die Liste der Komponenten fehlt in dieser Version.",
+"ui/Licenses.kt:135"
+],
+[
+"Hinweise der Komponente",
+"ui/Licenses.kt:184"
+],
+[
+"Lizenztext {0}",
+"ui/Licenses.kt:193"
+],
+[
+"Freie Software unter der GNU General Public License, Version {0} oder später ({1}). Du darfst die App nutzen, weitergeben und verändern; der Quellcode gehört dazu. Sie wird ohne jede Gewährleistung bereitgestellt.",
+"ui/Licenses.kt:64"
 ]
 ]

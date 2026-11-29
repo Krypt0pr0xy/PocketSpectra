@@ -1,0 +1,517 @@
+{
+  "_comment": [
+    "Everything that is compiled or packaged into the APK, with its licence. Read by the licences screen",
+    "(ui/Licenses.kt) and checked by LicensesTest against CMakeLists.txt, scripts/build_tools.sh,",
+    "app/build.gradle.kts and the notices in third_party/.",
+    "license: SPDX expression. Every identifier in it needs an entry in 'texts' (file in LICENSES/),",
+    "except LicenseRef-* (no licence text exists; the notice says why).",
+    "kind: app = linked into libpocketspectra.so or the dex code, tool = separate program started by the app,",
+    "library = Maven dependency, data = bundled data.",
+    "copyright: lines as they stand in the built source files; for Maven libraries without such lines,",
+    "the developers named in the POM.",
+    "noticeFile: verbatim excerpts of the component's own notice (assets/notices/), each under '==> source path'."
+  ],
+  "project": {
+    "name": "Pocket Spectra",
+    "license": "GPL-2.0-or-later",
+    "source": "https://github.com/Krypt0pr0xy/PocketSpectra"
+  },
+  "texts": {
+    "GPL-2.0-or-later": "GPL-2.0-or-later.txt",
+    "GPL-2.0-only": "GPL-2.0-or-later.txt",
+    "GPL-3.0-or-later": "GPL-3.0-or-later.txt",
+    "LGPL-2.1-or-later": "LGPL-2.1-or-later.txt",
+    "LGPL-2.1-only": "LGPL-2.1-or-later.txt",
+    "LGPL-3.0-or-later": "LGPL-3.0-or-later.txt",
+    "LGPL-3.0-only": "LGPL-3.0-or-later.txt",
+    "Apache-2.0": "Apache-2.0.txt",
+    "LLVM-exception": "LLVM-exception.txt",
+    "MPL-2.0": "MPL-2.0.txt",
+    "MIT": "MIT.txt",
+    "ISC": "ISC.txt",
+    "BSD-2-Clause": "BSD-2-Clause.txt",
+    "BSD-3-Clause": "BSD-3-Clause.txt",
+    "0BSD": "0BSD.txt",
+    "MirOS": "MirOS.txt",
+    "Unlicense": "Unlicense.txt",
+    "ODbL-1.0": "ODbL-1.0.txt"
+  },
+  "components": [
+    {
+      "id": "libusb",
+      "name": "libusb",
+      "version": "1.0.30 (a46f434)",
+      "url": "https://github.com/libusb/libusb",
+      "kind": "app",
+      "path": "third_party/libusb",
+      "license": "LGPL-2.1-or-later",
+      "copyright": [
+        "Copyright © 2001 Johannes Erdfelt <johannes@erdfelt.com>",
+        "Copyright © 2007-2009 Daniel Drake <dsd@gentoo.org>",
+        "Copyright © 2010 Peter Stuge <peter@stuge.se>",
+        "Copyright © 2011 Peter Stuge <peter@stuge.se>",
+        "Copyright © 2011 Vitali Lovich <vlovich@aliph.com>",
+        "Copyright © 2012 Pete Batard <pete@akeo.ie>",
+        "Copyright © 2012-2013 Peter Stuge <peter@stuge.se>",
+        "Copyright © 2012-2013 Hans de Goede <hdegoede@redhat.com>",
+        "Copyright © 2012-2021 Nathan Hjelm <hjelmn@mac.com>",
+        "Copyright © 2012-2023 Nathan Hjelm <hjelmn@cs.unm.edu>",
+        "Copyright © 2014-2020 Chris Dickens <christopher.a.dickens@gmail.com>",
+        "Copyright © 2019-2022 Google LLC. All rights reserved."
+      ]
+    },
+    {
+      "id": "rtl-sdr",
+      "name": "librtlsdr (rtl-sdr, Osmocom)",
+      "version": "797f814",
+      "url": "https://gitea.osmocom.org/sdr/rtl-sdr",
+      "kind": "app",
+      "path": "third_party/rtl-sdr",
+      "license": "GPL-2.0-or-later",
+      "copyright": [
+        "Copyright (C) 2012-2014 by Steve Markgraf <steve@steve-m.de>",
+        "Copyright (C) 2012 by Dimitri Stolnikov <horiz0n@gmx.net>",
+        "Copyright (C) 2012 by Hoernchen <la@tfc-server.de>",
+        "(C) 2011-2012 by Harald Welte <laforge@gnumonks.org>",
+        "(C) 2012 by Sylvain Munaut <tnt@246tNt.com>",
+        "Copyright (C) 2012 Hans-Frieder Vogt <hfvogt@gmx.net>",
+        "Copyright (C) 2010 Fitipower Integrated Technology Inc",
+        "Copyright (C) 2013 Mauro Carvalho Chehab <mchehab@redhat.com>"
+      ],
+      "notice": "Modified for Pocket Spectra: src/librtlsdr.c and include/rtl-sdr.h (rtlsdr_open_fd, rtlsdr_mark_lost, retry of the first control transfer). Details: docs/THIRD_PARTY.md."
+    },
+    {
+      "id": "welle.io",
+      "name": "welle.io (DAB/DAB+ backend)",
+      "version": "2.7 (512558d)",
+      "url": "https://github.com/AlbrechtL/welle.io",
+      "kind": "app",
+      "path": "third_party/welle.io",
+      "license": "GPL-2.0-or-later AND GPL-3.0-or-later",
+      "copyright": [
+        "Copyright (C) 2008-2017 Jan van Katwijk (J.vanKatwijk@gmail.com), Lazy Chair Computing",
+        "Copyright (C) 2017, 2018 Albrecht Lohofener (albrechtloh@gmx.de)",
+        "Copyright (C) 2018-2020 Matthias P. Braendli (matthias.braendli@mpb.li)",
+        "Copyright (C) 2015-2019 Stefan Pöschel (DABlin)",
+        "and the other authors named in the source files"
+      ],
+      "notice": "GPL-3.0-or-later: the files taken from DABlin (backend/dab_decoder, dabplus_decoder, pad_decoder, mot_manager, tools, subchannel_sink). All other files: GPL-2.0-or-later."
+    },
+    {
+      "id": "faad2",
+      "name": "FAAD2 (AAC decoder, in welle.io)",
+      "version": "2.7",
+      "url": "https://github.com/knik0/faad2",
+      "kind": "app",
+      "path": "third_party/welle.io/src/libs/faad2",
+      "license": "GPL-2.0-or-later",
+      "copyright": [
+        "Copyright (C) 2003-2005 M. Bakker, Nero AG, http://www.nero.com"
+      ],
+      "notice": "Code from FAAD2 is copyright (c) Nero AG, www.nero.com",
+      "noticeFile": "notices/faad2.txt"
+    },
+    {
+      "id": "mpg123",
+      "name": "libmpg123 (MPEG audio decoder, in welle.io)",
+      "version": "1.25.10",
+      "url": "https://www.mpg123.de",
+      "kind": "app",
+      "path": "third_party/welle.io/src/libs/mpg123",
+      "license": "LGPL-2.1-only AND MirOS",
+      "copyright": [
+        "Copyright (c) 1995-2013 by Michael Hipp and others, free software under the terms of the LGPL v2.1",
+        "Copyright (c) 2008 Thorsten Glaser <tg@mirbsd.org> (icy2utf8.c, MirOS licence)"
+      ],
+      "noticeFile": "notices/mpg123.txt"
+    },
+    {
+      "id": "kiss_fft",
+      "name": "KISS FFT (in welle.io)",
+      "version": "1.3.0",
+      "url": "https://github.com/mborgerding/kissfft",
+      "kind": "app",
+      "path": "third_party/welle.io/src/libs/kiss_fft",
+      "license": "BSD-3-Clause",
+      "copyright": [
+        "Copyright (c) 2003-2010 Mark Borgerding"
+      ],
+      "noticeFile": "notices/kiss_fft.txt"
+    },
+    {
+      "id": "fec",
+      "name": "libfec Reed-Solomon codec (KA9Q, in welle.io)",
+      "version": "–",
+      "url": "https://github.com/Opendigitalradio/ka9q-fec",
+      "kind": "app",
+      "path": "third_party/welle.io/src/libs/fec",
+      "license": "LGPL-2.1-or-later",
+      "copyright": [
+        "Copyright 2002 Phil Karn, KA9Q",
+        "Copyright 2003 Phil Karn, KA9Q",
+        "Copyright 2004 Phil Karn, KA9Q"
+      ],
+      "notice": "The file headers say \"GNU Lesser General Public License (LGPL)\" without a version; the README of the folder names version 2.1.",
+      "noticeFile": "notices/fec.txt"
+    },
+    {
+      "id": "portaudio-ringbuffer",
+      "name": "PortAudio ring buffer (in welle.io)",
+      "version": "–",
+      "url": "http://www.portaudio.com",
+      "kind": "app",
+      "path": "third_party/welle.io/src/various",
+      "license": "MIT",
+      "copyright": [
+        "Copyright (c) 1999-2000 Ross Bencina and Phil Burk"
+      ],
+      "noticeFile": "notices/portaudio-ringbuffer.txt"
+    },
+    {
+      "id": "mbelib",
+      "name": "mbelib (AMBE/IMBE speech decoder)",
+      "version": "1.3.0 (34adf9f)",
+      "url": "https://github.com/lwvmobile/mbelib",
+      "kind": "app",
+      "path": "third_party/mbelib",
+      "license": "ISC",
+      "copyright": [
+        "Copyright (C) 2010 mbelib Author"
+      ],
+      "notice": "Patent notice of mbelib: see the text below.",
+      "noticeFile": "notices/mbelib.txt"
+    },
+    {
+      "id": "libcxx",
+      "name": "LLVM libc++ (libc++_shared.so, Android NDK 27.0.12077973)",
+      "version": "NDK r27",
+      "url": "https://libcxx.llvm.org",
+      "kind": "app",
+      "license": "Apache-2.0 WITH LLVM-exception AND MIT",
+      "copyright": [
+        "Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT"
+      ],
+      "notice": "The LLVM Project is under the Apache License v2.0 with LLVM Exceptions. Older libc++ code is dual licensed under the University of Illinois/NCSA licence and the MIT licence; it is used here under the MIT licence."
+    },
+    {
+      "id": "rtl_433",
+      "name": "rtl_433",
+      "version": "3962dd9",
+      "url": "https://github.com/merbanan/rtl_433",
+      "kind": "tool",
+      "path": "third_party/rtl_433",
+      "license": "GPL-2.0-or-later",
+      "copyright": [
+        "Copyright (C) 2012 by Benjamin Larsson <benjamin@southpole.se>",
+        "Copyright (C) 2015 Tommy Vestermark",
+        "Copyright (C) 2017-2026 Christian W. Zuckschwerdt <zany@triq.net>",
+        "and the authors of the device decoders, named in the source files and in AUTHORS"
+      ],
+      "notice": "Separate program (librtl_433.so), started by the app. It contains Mongoose, which is under GPL version 2 only. Modified for Pocket Spectra: src/output_rtltcp.c (no pthread_cancel on Android)."
+    },
+    {
+      "id": "mongoose",
+      "name": "Mongoose (in rtl_433)",
+      "version": "6.16",
+      "url": "https://github.com/cesanta/mongoose",
+      "kind": "tool",
+      "path": "third_party/rtl_433/src",
+      "license": "GPL-2.0-only AND Apache-2.0 AND BSD-3-Clause",
+      "copyright": [
+        "Copyright (c) 2004-2013 Sergey Lyubka",
+        "Copyright (c) 2013-2015 Cesanta Software Limited",
+        "Copyright (c) 2014-2019 Cesanta Software Limited",
+        "Copyright (c) 1991, 1993 The Regents of the University of California. All rights reserved."
+      ],
+      "notice": "GNU General Public License version 2 (not \"or later\"). Some parts of mongoose.c are marked Apache-2.0 by Cesanta; queue.h is BSD-3-Clause; the MD5 and SHA-1 code is in the public domain.",
+      "noticeFile": "notices/mongoose.txt"
+    },
+    {
+      "id": "jsmn",
+      "name": "jsmn (in rtl_433)",
+      "version": "–",
+      "url": "https://github.com/zserge/jsmn",
+      "kind": "tool",
+      "path": "third_party/rtl_433/src",
+      "license": "MIT",
+      "copyright": [
+        "Copyright (c) 2010 Serge A. Zaitsev"
+      ],
+      "notice": "The copies in rtl_433 (src/jsmn.c, include/jsmn.h) carry no licence header; licence and copyright line are those of the jsmn repository."
+    },
+    {
+      "id": "microtar",
+      "name": "microtar (in rtl_433)",
+      "version": "–",
+      "url": "https://github.com/rxi/microtar",
+      "kind": "tool",
+      "path": "third_party/rtl_433/src",
+      "license": "MIT",
+      "copyright": [
+        "Copyright (c) 2017 rxi",
+        "modified 2023 by Christian Zuckschwerdt"
+      ],
+      "noticeFile": "notices/microtar.txt"
+    },
+    {
+      "id": "dump1090",
+      "name": "dump1090-fa (FlightAware)",
+      "version": "465e063",
+      "url": "https://github.com/flightaware/dump1090",
+      "kind": "tool",
+      "path": "third_party/dump1090",
+      "license": "GPL-2.0-or-later AND BSD-2-Clause AND BSD-3-Clause",
+      "copyright": [
+        "Copyright (c) 2014-2017 Oliver Jowett <oliver@mutability.co.uk>",
+        "Copyright (c) 2017-2021 FlightAware, LLC",
+        "Copyright (c) 2026 FlightAware All rights reserved.",
+        "Copyright (C) 2012 by Salvatore Sanfilippo <antirez@gmail.com>",
+        "Copyright (c) 2006-2012, Salvatore Sanfilippo <antirez at gmail dot com>"
+      ],
+      "notice": "Separate program (libdump1090.so), started by the app.",
+      "noticeFile": "notices/dump1090.txt"
+    },
+    {
+      "id": "multimon-ng",
+      "name": "multimon-ng",
+      "version": "1.6.2 (10c0aeb)",
+      "url": "https://github.com/EliasOenal/multimon-ng",
+      "kind": "tool",
+      "path": "third_party/multimon-ng",
+      "license": "GPL-2.0-or-later AND GPL-3.0-or-later AND Unlicense",
+      "copyright": [
+        "Copyright (C) 1996, 1997 Thomas Sailer (sailer@ife.ee.ethz.ch, hb9jnx@hb9w.che.eu)",
+        "Copyright (C) 2012-2026 Elias Oenal (multimon-ng@eliasoenal.com)",
+        "Copyright 2004,2006,2010 Free Software Foundation, Inc.",
+        "Copyright (C) 2015 Craig Shelley (craig@microtron.org.uk)",
+        "Copyright (C) 2024 Jason Lingohr (jason@lucid.net.au)",
+        "Copyright (C) 2026 Vasyl Samoilov (vasyl.samoilov@gmail.com)",
+        "and the other authors named in the source files"
+      ],
+      "notice": "Separate program (libmultimon.so), started by the app. GPL-3.0-or-later: the FLEX decoders demod_flex.c and demod_flex_next.c (adapted from GNU Radio). Public domain (Unlicense): bch.c; demod_morse.c, demod_dumpcsv.c and demod_x10.c were placed into the public domain by their authors. All other files: GPL-2.0-or-later.",
+      "noticeFile": "notices/multimon-ng.txt"
+    },
+    {
+      "id": "cjson",
+      "name": "cJSON (in multimon-ng)",
+      "version": "1.7.18",
+      "url": "https://github.com/DaveGamble/cJSON",
+      "kind": "tool",
+      "path": "third_party/multimon-ng",
+      "license": "MIT",
+      "copyright": [
+        "Copyright (c) 2009-2017 Dave Gamble and cJSON contributors"
+      ],
+      "noticeFile": "notices/cjson.txt"
+    },
+    {
+      "id": "meteor_demod",
+      "name": "meteor_demod",
+      "version": "1.0 (bf8f6eb)",
+      "url": "https://github.com/dbdexter-dev/meteor_demod",
+      "kind": "tool",
+      "path": "third_party/meteor_demod",
+      "license": "MIT",
+      "copyright": [
+        "Copyright © 2021 dbdexter-dev"
+      ],
+      "notice": "Separate program (libmeteor_demod.so), started by the app. Modified for Pocket Spectra: CMakeLists.txt.",
+      "noticeFile": "notices/meteor.txt"
+    },
+    {
+      "id": "meteor_decode",
+      "name": "meteor_decode",
+      "version": "1.1.2 (e7ca456)",
+      "url": "https://github.com/dbdexter-dev/meteor_decode",
+      "kind": "tool",
+      "path": "third_party/meteor_decode",
+      "license": "MIT",
+      "copyright": [
+        "Copyright © 2021 dbdexter-dev"
+      ],
+      "notice": "Separate program (libmeteor_decode.so), started by the app. Modified for Pocket Spectra: CMakeLists.txt.",
+      "noticeFile": "notices/meteor.txt"
+    },
+    {
+      "id": "robot36",
+      "name": "Robot36 (SSTV decoder)",
+      "version": "2.17 (2af2390)",
+      "url": "https://github.com/xdsopl/robot36",
+      "kind": "app",
+      "path": "third_party/robot36",
+      "license": "0BSD",
+      "copyright": [
+        "Copyright (C) 2024 by Ahmet Inan <xdsopl@gmail.com>",
+        "Copyright 2025 Ahmet Inan <xdsopl@gmail.com>",
+        "Copyright 2025 Marek Ossowski <marek0ossowski@gmail.com>"
+      ],
+      "notice": "The decoder classes are in app/src/main/java/xdsopl/robot36, unchanged; SstvBridge.java was added for Pocket Spectra.",
+      "noticeFile": "notices/robot36.txt"
+    },
+    {
+      "id": "androidx",
+      "name": "AndroidX and Jetpack Compose",
+      "version": "Compose BOM 2024.09.03, core-ktx 1.13.1, activity 1.9.2, lifecycle 2.8.6",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "kind": "library",
+      "maven": ["androidx.*"],
+      "license": "Apache-2.0",
+      "copyright": [
+        "The Android Open Source Project"
+      ]
+    },
+    {
+      "id": "kotlin",
+      "name": "Kotlin standard library, kotlinx.coroutines, JetBrains annotations",
+      "version": "2.0.20, 1.8.1, 23.0.0",
+      "url": "https://github.com/JetBrains/kotlin",
+      "kind": "library",
+      "maven": ["org.jetbrains.kotlin:*", "org.jetbrains.kotlinx:*", "org.jetbrains:annotations"],
+      "license": "Apache-2.0",
+      "copyright": [
+        "JetBrains s.r.o. and contributors (developers named in the POM files: Kotlin Team, JetBrains Team)"
+      ]
+    },
+    {
+      "id": "osmdroid",
+      "name": "osmdroid",
+      "version": "6.1.20",
+      "url": "https://github.com/osmdroid/osmdroid",
+      "kind": "library",
+      "maven": ["org.osmdroid:osmdroid-android"],
+      "license": "Apache-2.0",
+      "copyright": [
+        "osmdroid developers (named in the POM file: Neil Boyd, kurtzmarc, Alex O'Ree, Matt Kergall)"
+      ]
+    },
+    {
+      "id": "osmdroid-mapsforge",
+      "name": "osmdroid-mapsforge",
+      "version": "6.1.20",
+      "url": "https://github.com/osmdroid/osmdroid",
+      "kind": "library",
+      "maven": ["org.osmdroid:osmdroid-mapsforge"],
+      "license": "LGPL-3.0-only",
+      "copyright": [
+        "osmdroid developers (named in the POM file: Neil Boyd, kurtzmarc, Alex O'Ree, Matt Kergall)"
+      ],
+      "notice": "This library is used by Pocket Spectra and is covered by the GNU Lesser General Public License. The POM file says \"LGPLv3\" without \"or later\"."
+    },
+    {
+      "id": "mapsforge",
+      "name": "mapsforge (core, map, map-android, map-reader, themes)",
+      "version": "0.21.0",
+      "url": "https://github.com/mapsforge/mapsforge",
+      "kind": "library",
+      "maven": ["org.mapsforge:*"],
+      "license": "LGPL-3.0-or-later",
+      "copyright": [
+        "Copyright 2010, 2011, 2012, 2013 mapsforge.org",
+        "Copyright 2015-2022 devemux86",
+        "and the other authors named in the source files"
+      ],
+      "notice": "This library is used by Pocket Spectra and is covered by the GNU Lesser General Public License, version 3 or later."
+    },
+    {
+      "id": "androidsvg",
+      "name": "AndroidSVG (used by mapsforge)",
+      "version": "1.4",
+      "url": "https://github.com/BigBadaboom/androidsvg",
+      "kind": "library",
+      "maven": ["com.caverock:androidsvg"],
+      "license": "Apache-2.0",
+      "copyright": [
+        "Paul LeBeau (developer named in the POM file)"
+      ]
+    },
+    {
+      "id": "coil",
+      "name": "Coil",
+      "version": "2.7.0",
+      "url": "https://github.com/coil-kt/coil",
+      "kind": "library",
+      "maven": ["io.coil-kt:*"],
+      "license": "Apache-2.0",
+      "copyright": [
+        "Coil Contributors"
+      ]
+    },
+    {
+      "id": "okhttp",
+      "name": "OkHttp and Okio (used by Coil)",
+      "version": "4.12.0, 3.9.0",
+      "url": "https://github.com/square/okhttp",
+      "kind": "library",
+      "maven": ["com.squareup.okhttp3:okhttp", "com.squareup.okio:*"],
+      "license": "Apache-2.0",
+      "copyright": [
+        "Square, Inc."
+      ]
+    },
+    {
+      "id": "publicsuffix",
+      "name": "Public Suffix List (in OkHttp)",
+      "version": "as in OkHttp 4.12.0",
+      "url": "https://publicsuffix.org",
+      "kind": "data",
+      "license": "MPL-2.0",
+      "copyright": [],
+      "notice": "Note that publicsuffixes.gz is compiled from The Public Suffix List: https://publicsuffix.org/list/public_suffix_list.dat It is subject to the terms of the Mozilla Public License, v. 2.0: https://mozilla.org/MPL/2.0/"
+    },
+    {
+      "id": "accompanist",
+      "name": "Accompanist Drawable Painter (used by Coil)",
+      "version": "0.32.0",
+      "url": "https://github.com/google/accompanist",
+      "kind": "library",
+      "maven": ["com.google.accompanist:accompanist-drawablepainter"],
+      "license": "Apache-2.0",
+      "copyright": [
+        "Google (developer named in the POM file)"
+      ]
+    },
+    {
+      "id": "listenablefuture",
+      "name": "Guava ListenableFuture (used by AndroidX)",
+      "version": "1.0",
+      "url": "https://github.com/google/guava",
+      "kind": "library",
+      "maven": ["com.google.guava:listenablefuture"],
+      "license": "Apache-2.0",
+      "copyright": []
+    },
+    {
+      "id": "openflights",
+      "name": "OpenFlights airline database (airlines.tsv)",
+      "version": "–",
+      "url": "https://openflights.org/data",
+      "kind": "data",
+      "path": "app/src/main/assets/airlines.tsv",
+      "license": "ODbL-1.0",
+      "copyright": [],
+      "notice": "Contains information from the OpenFlights Airline Database, which is made available under the Open Database License (ODbL), https://opendatacommons.org/licenses/odbl/1-0/. Any rights in individual contents of the database are licensed under the Database Contents License, https://opendatacommons.org/licenses/dbcl/1-0/. OpenFlights adds that airline data derived from Wikipedia may be subject to the GNU Free Documentation License. The file is an extract (ICAO code, name, country) made with scripts/make_airlines.py."
+    },
+    {
+      "id": "naturalearth",
+      "name": "Natural Earth (base map, basemap.bin)",
+      "version": "1:10m and 1:50m",
+      "url": "https://www.naturalearthdata.com",
+      "kind": "data",
+      "path": "app/src/main/assets/basemap.bin",
+      "license": "LicenseRef-PublicDomain",
+      "copyright": [],
+      "notice": "Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com. The data is in the public domain. Converted with scripts/make_basemap.py."
+    },
+    {
+      "id": "celestrak",
+      "name": "CelesTrak orbital elements (tle.txt)",
+      "version": "–",
+      "url": "https://celestrak.org",
+      "kind": "data",
+      "path": "app/src/main/assets/tle.txt",
+      "license": "LicenseRef-NoLicenceStated",
+      "copyright": [],
+      "notice": "Two-line element sets of a few weather satellites and the ISS from CelesTrak, as an offline fallback. CelesTrak makes the data freely available and states no licence."
+    }
+  ]
+}

@@ -316,6 +316,15 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         shot("g18b_einstellungen_netzwerk") { app.pocketspectra.ui.SettingsSheet {} }
     }
     @Test fun about() { demo(); shot("g24_ueber") { app.pocketspectra.ui.AboutDialog {} } }
+    @Test fun licenses() { demo(); shot("g24b_lizenzen") { app.pocketspectra.ui.LicensesDialog {} } }
+    @Test fun licenseOfComponent() {
+        demo()
+        // opened directly: a dialog on top of a dialog is not captured
+        shot("g24c_lizenz_komponente") {
+            val l = app.pocketspectra.ui.rememberLicenses()!!
+            app.pocketspectra.ui.ComponentDialog(l, l.component("mbelib")!!) {}
+        }
+    }
     @Test fun offlineMaps() { demo(); shot("g19_offline_karten") { app.pocketspectra.ui.OfflineMapsSheet {} } }
     // ---------------------------------------------------------------- 1.6: missing states
 

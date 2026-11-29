@@ -2321,12 +2321,12 @@ es Licencia
 fr Licence
 pt Licença
 zh 许可证
-@ Freie Software unter der GNU General Public License, Version 2 oder später (GPL-2.0-or-later). Du darfst die App nutzen, weitergeben und verändern; der Quellcode gehört dazu. Sie wird ohne jede Gewährleistung bereitgestellt.
-en Free software under the GNU General Public License, version 2 or later (GPL-2.0-or-later). You may use, share and modify the app; the source code is part of it. It is provided without any warranty.
-es Software libre bajo la GNU General Public License, versión 2 o posterior (GPL-2.0-or-later). Puedes usar, compartir y modificar la app; el código fuente forma parte de ella. Se ofrece sin ninguna garantía.
-fr Logiciel libre sous licence GNU General Public License, version 2 ou ultérieure (GPL-2.0-or-later). Vous pouvez utiliser, partager et modifier l’application ; le code source en fait partie. Elle est fournie sans aucune garantie.
-pt Software livre sob a GNU General Public License, versão 2 ou posterior (GPL-2.0-or-later). Você pode usar, compartilhar e modificar o app; o código-fonte faz parte dele. Ele é fornecido sem nenhuma garantia.
-zh 自由软件，采用 GNU 通用公共许可证第 2 版或更高版本（GPL-2.0-or-later）。你可以使用、分发和修改本应用，源代码随附。本应用不提供任何担保。
+@ Lizenzen und Quellcode
+en Licences and source code
+es Licencias y código fuente
+fr Licences et code source
+pt Licenças e código-fonte
+zh 许可证与源代码
 @ Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS-Auswertung, Radiosonden (RS41), DMR, dPMR, NOAA-APT, rtl_tcp-Anbindung und der Antennenrechner. Als Vorlage für Konstanten und Rahmenaufbau dienten dumpvdl2 und dsd-fme (beide nur gelesen, nicht enthalten).
 en Own decoders in the app: radio DSP with RDS, automatic FM bandwidth, stereo blending, noise reduction, auto fine tuning and stick calibration, AIS, ACARS, VDL2, APRS parsing, radiosondes (RS41), DMR, dPMR, NOAA APT, rtl_tcp connection and the antenna calculator. dumpvdl2 and dsd-fme served as a reference for constants and frame layout (both only read, not included).
 es Decodificadores propios de la app: DSP de radio con RDS, ancho de banda FM automático, transición estéreo, reducción de ruido, sintonía fina automática y calibración del stick, AIS, ACARS, VDL2, análisis APRS, radiosondas (RS41), DMR, dPMR, NOAA APT, conexión rtl_tcp y la calculadora de antenas. dumpvdl2 y dsd-fme sirvieron de referencia para constantes y estructura de tramas (solo leídos, no incluidos).
@@ -3522,6 +3522,84 @@ es hace {0} h
 fr il y a {0} h
 pt há {0} h
 zh {0} 小时前
+@ Freie Software unter der GNU General Public License, Version {0} oder später ({1}). Du darfst die App nutzen, weitergeben und verändern; der Quellcode gehört dazu. Sie wird ohne jede Gewährleistung bereitgestellt.
+en Free software under the GNU General Public License, version {0} or later ({1}). You may use, share and modify the app; the source code is part of it. It is provided without any warranty.
+es Software libre bajo la GNU General Public License, versión {0} o posterior ({1}). Puedes usar, compartir y modificar la app; el código fuente forma parte de ella. Se ofrece sin ninguna garantía.
+fr Logiciel libre sous licence GNU General Public License, version {0} ou ultérieure ({1}). Vous pouvez utiliser, partager et modifier l’application ; le code source en fait partie. Elle est fournie sans aucune garantie.
+pt Software livre sob a GNU General Public License, versão {0} ou posterior ({1}). Você pode usar, compartilhar e modificar o app; o código-fonte faz parte dele. Ele é fornecido sem nenhuma garantia.
+zh 自由软件，采用 GNU 通用公共许可证第 {0} 版或更高版本（{1}）。你可以使用、分发和修改本应用，源代码随附。本应用不提供任何担保。
+@ In der App enthalten
+en Included in the app
+es Incluido en la app
+fr Inclus dans l’application
+pt Incluído no app
+zh 应用内包含
+@ Mitgelieferte Programme
+en Bundled programs
+es Programas incluidos
+fr Programmes fournis
+pt Programas incluídos
+zh 随附的程序
+@ Bibliotheken
+en Libraries
+es Bibliotecas
+fr Bibliothèques
+pt Bibliotecas
+zh 库
+@ Daten
+en Data
+es Datos
+fr Données
+pt Dados
+zh 数据
+@ Lizenzen
+en Licences
+es Licencias
+fr Licences
+pt Licenças
+zh 许可证
+@ Der eigene Code von Pocket Spectra steht unter GPL-2.0-or-later. Die enthaltenen Komponenten haben eigene Lizenzen, einige GPL-3.0-or-later; sie stehen unten einzeln.
+en Pocket Spectra's own code is under GPL-2.0-or-later. The included components have their own licences, some of them GPL-3.0-or-later; they are listed one by one below.
+es El código propio de Pocket Spectra está bajo GPL-2.0-or-later. Los componentes incluidos tienen sus propias licencias, algunos GPL-3.0-or-later; se enumeran uno a uno más abajo.
+fr Le code propre à Pocket Spectra est sous GPL-2.0-or-later. Les composants inclus ont leurs propres licences, certains GPL-3.0-or-later ; ils sont listés un par un ci-dessous.
+pt O código próprio do Pocket Spectra está sob GPL-2.0-or-later. Os componentes incluídos têm licenças próprias, alguns GPL-3.0-or-later; eles estão listados um a um abaixo.
+zh Pocket Spectra 自有的代码采用 GPL-2.0-or-later。所含组件各有自己的许可证，其中一些为 GPL-3.0-or-later；下面逐一列出。
+@ Quellcode
+en Source code
+es Código fuente
+fr Code source
+pt Código-fonte
+zh 源代码
+@ Der vollständige Quellcode zu dieser App liegt in diesem Repository – auch der der mitgelieferten Programme rtl_433, dump1090, multimon-ng, meteor_demod und meteor_decode und die Skripte zum Bauen:
+en The complete source code of this app is in this repository – including that of the bundled programs rtl_433, dump1090, multimon-ng, meteor_demod and meteor_decode, and the build scripts:
+es El código fuente completo de esta app está en este repositorio, también el de los programas incluidos rtl_433, dump1090, multimon-ng, meteor_demod y meteor_decode, y los scripts de compilación:
+fr Le code source complet de cette application se trouve dans ce dépôt, y compris celui des programmes fournis rtl_433, dump1090, multimon-ng, meteor_demod et meteor_decode, ainsi que les scripts de compilation :
+pt O código-fonte completo deste app está neste repositório, inclusive o dos programas incluídos rtl_433, dump1090, multimon-ng, meteor_demod e meteor_decode, e os scripts de compilação:
+zh 本应用的完整源代码位于此仓库，包括随附程序 rtl_433、dump1090、multimon-ng、meteor_demod 和 meteor_decode 的源代码以及构建脚本：
+@ Tippe auf einen Eintrag für Hinweise und Lizenztext.
+en Tap an entry for its notices and licence text.
+es Toca una entrada para ver sus avisos y el texto de la licencia.
+fr Touchez une entrée pour voir ses mentions et le texte de la licence.
+pt Toque em um item para ver os avisos e o texto da licença.
+zh 点按条目可查看其声明和许可证全文。
+@ Die Liste der Komponenten fehlt in dieser Version.
+en The list of components is missing in this version.
+es Falta la lista de componentes en esta versión.
+fr La liste des composants manque dans cette version.
+pt A lista de componentes está ausente nesta versão.
+zh 此版本缺少组件列表。
+@ Hinweise der Komponente
+en Notices of the component
+es Avisos del componente
+fr Mentions du composant
+pt Avisos do componente
+zh 组件的声明
+@ Lizenztext {0}
+en Licence text {0}
+es Texto de la licencia {0}
+fr Texte de la licence {0}
+pt Texto da licença {0}
+zh 许可证全文 {0}
 @ {0} importiert
 en {0} imported
 es {0} importados
@@ -5691,12 +5769,6 @@ es Acuse de recibo
 fr Accusé de réception
 pt Confirmação
 zh 确认
-@ Daten
-en Data
-es Datos
-fr Données
-pt Dados
-zh 数据
 @ Adresse {0}
 en Address {0}
 es Dirección {0}
