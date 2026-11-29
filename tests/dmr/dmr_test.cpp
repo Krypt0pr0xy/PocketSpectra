@@ -498,7 +498,7 @@ struct Quality {
     double lostPct() const { return 100.0 * lost / std::max(bursts, 1); }
     double ber() const { return 100.0 * errors / std::max(bits, 1L); }
 };
-static Quality quality(int superframes, double ppm, float noise, const std::vector<int>& noSync = {}, const std::vector<int>& data = {}, int tail = 0) {
+static Quality quality(int superframes, double ppm, float noise, const std::vector<int>& noSync = {}, const std::vector<int>& data = {}, int tail = 0, unsigned tailSeed = 1) {
     const bool header = true;
     const Emb e = {5, lc9(0, 262, 2621234), true};
     std::vector<std::vector<int>> slot1, slot2;
@@ -514,7 +514,8 @@ static Quality quality(int superframes, double ppm, float noise, const std::vect
     if (!tail) slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
     for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(dataBurst(5, 9, 0, 0, false));
     std::vector<int> sym = bsSymbols(slot1, slot2);
-    for (int i = 0; i < tail; i++) sym.push_back((int)(rng() & 3));
+    std::mt19937 tr(tailSeed);
+    for (int i = 0; i < tail; i++) sym.push_back((int)(tr() & 3));
     const std::vector<float> x = discriminator(sym, noise, ppm);
     const double sps = 10 * (1 + ppm * 1e-6);
     Quality q;
@@ -1122,11 +1123,13 @@ int main(int argc, char** argv) {
         Quality d = quality(4, 0, 0.003f, {}, {6 + 3});
         CHECK(d.lost == 0 && d.errors == 0 && d.lcs == 3 && d.ends == 1, "Daten-Burst mit kaputtem Slot-Typ an Stelle eines Sprachbursts: %d der übrigen %d Sprachbursts fehlen, %d eingebettete LC", d.lost, d.bursts, d.lcs);
         // The transmitter goes without terminator, random symbols follow for 2 s: the chain
-        // gives up after six unconfirmed bursts, nothing of the tail is handed out, the call
-        // ends once.
-        Quality t = quality(3, 0, 0.003f, {}, {}, 9600);
-        CHECK(t.lost == 0 && t.errors == 0 && t.extra == 0 && t.dropped == 6 && t.ends == 1,
-              "Sender weg ohne Endekennung, danach 2 s Zufallssymbole: %d Bursts danach gelesen und verworfen, %d ausgegeben, %d Ende", t.dropped, t.extra, t.ends);
+        // gives up after six unconfirmed bursts, the call ends once. 100 such endings: a burst
+        // of the tail is handed out only where random bits make a readable EMB with the
+        // call's colour code (1.7 % of them; then the chain also reads on).
+        Quality t;
+        for (unsigned seed = 1; seed <= 100; seed++) t += quality(1, 0, 0.003f, {}, {}, 9600, seed);
+        CHECK(t.lost == 0 && t.errors == 0 && t.extra <= 20 && t.dropped >= 600 - t.extra && t.dropped <= 600 + 6 * t.extra && t.ends == 100,
+              "100-mal Sender weg ohne Endekennung, danach 2 s Zufallssymbole: %d Bursts danach gelesen und verworfen, %d ausgegeben, %d Enden", t.dropped, t.extra, t.ends);
     }
     // ---- Encrypted calls (privacy): Privacy bit of the service options (TS 102 361-2 table 7.11)
     // and PI header (TS 102 361-1 clause 5.1.2.1). Announced as encrypted, no voice frames handed out.
