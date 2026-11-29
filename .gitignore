@@ -6,6 +6,8 @@ local.properties
 *.iml
 .idea/
 .kotlin/
+__pycache__/
+*.pyc
 
 # APKs are distributed via releases, not stored in git
 releases/*.apk
