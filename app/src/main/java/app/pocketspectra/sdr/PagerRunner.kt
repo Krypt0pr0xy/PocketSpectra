@@ -52,17 +52,18 @@ class PagerRunner(private val ctx: Context) {
             listOf(
                 "-q", "-t", "raw",
                 "-a", "POCSAG512", "-a", "POCSAG1200", "-a", "POCSAG2400", "-a", "FLEX",
-                "-e", "-u", "-C", "DE", fifo,
+                "-e", "-u", "-C", pagerCharset(), fifo,
             ),
             onStdout = ::handleLine,
+            onExit = { msg -> if (msg != null) _error.value = msg },
         )
         if (_error.value == null) NativeSdr.setPcmTap(fifo)
     }
 
     /** Ends multimon-ng. */
     fun stop() {
+        tool.stop()  // first: its end is then not taken for a crash
         NativeSdr.setPcmTap(null)
-        tool.stop()
     }
 
     /** Deletes all messages including the local log. */
@@ -124,4 +125,14 @@ class PagerRunner(private val ctx: Context) {
             }.getOrNull()
         }.reversed()
     }.getOrDefault(emptyList())
+}
+
+/**
+ * Character set of the 7-bit pager texts in multimon-ng: networks map [\]{|}~ to their national
+ * letters. Taken from the app language (German: ÄÖÜäöüß, French: àéùè…), otherwise plain ASCII.
+ */
+internal fun pagerCharset(lang: String = app.pocketspectra.i18n.I18n.locale.language): String = when (lang) {
+    "de" -> "DE"
+    "fr" -> "FR"
+    else -> "US"
 }

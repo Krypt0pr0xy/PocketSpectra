@@ -99,7 +99,7 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
             "--write-json", dir.absolutePath, "--write-json-every", "1", "--json-stats-every", "1", "--quiet",
         )
         home?.let { (lat, lon) -> args += listOf("--lat", "%.4f".format(java.util.Locale.US, lat), "--lon", "%.4f".format(java.util.Locale.US, lon)) }
-        _error.value = tool.start(args)
+        _error.value = tool.start(args, onExit = { msg -> if (msg != null) _error.value = msg })
         if (_error.value != null) return
         NativeSdr.rawSetFifo(fifo)
 
@@ -112,31 +112,37 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
             var logged = false
             while (isActive) {
                 delay(1000)
-                readSnr(stats)
-                if (!logged && System.currentTimeMillis() - t0 > 10_000) {
-                    logged = true
-                    app.pocketspectra.AppLog.i("ADS-B: stats.json ${if (stats.exists()) "da" else "fehlt"}, SNR=${_snr.value}, Rauschen=$noiseDbfs dBFS")
+                try {
+                    readSnr(stats)
+                    if (!logged && System.currentTimeMillis() - t0 > 10_000) {
+                        logged = true
+                        app.pocketspectra.AppLog.i("ADS-B: stats.json ${if (stats.exists()) "da" else "fehlt"}, SNR=${_snr.value}, Rauschen=$noiseDbfs dBFS")
+                    }
+                    if (!file.exists()) continue
+                    val o = runCatching { JSONObject(file.readText()) }.getOrNull() ?: continue
+                    val msgs = o.optLong("messages")
+                    val now = System.currentTimeMillis()
+                    if (lastMsgs >= 0 && now > lastT) _msgRate.value = (msgs - lastMsgs) * 1000.0 / (now - lastT)
+                    lastMsgs = msgs
+                    lastT = now
+                    _messages.value = msgs
+                    val list = parse(o)
+                    _aircraft.value = list
+                    updateTracks(list)
+                    onAircraft?.invoke(list)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    app.pocketspectra.AppLog.w("ADS-B: Auswertung fehlgeschlagen: ${e.message}")  // next second again
                 }
-                if (!file.exists()) continue
-                val o = runCatching { JSONObject(file.readText()) }.getOrNull() ?: continue
-                val msgs = o.optLong("messages")
-                val now = System.currentTimeMillis()
-                if (lastMsgs >= 0 && now > lastT) _msgRate.value = (msgs - lastMsgs) * 1000.0 / (now - lastT)
-                lastMsgs = msgs
-                lastT = now
-                _messages.value = msgs
-                val list = parse(o)
-                _aircraft.value = list
-                updateTracks(list)
-                onAircraft?.invoke(list)
             }
         }
     }
 
     /** Ends dump1090 and the JSON polling. */
     fun stop() {
+        tool.stop()  // first: its end is then not taken for a crash
         NativeSdr.rawSetFifo(null)
-        tool.stop()
         poll?.cancel()
         poll = null
         _msgRate.value = 0.0

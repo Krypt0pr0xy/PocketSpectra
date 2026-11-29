@@ -101,6 +101,7 @@ class Rtl433Runner(private val ctx: Context) {
             args, cwd,
             onStdout = { if (it.startsWith("{")) handleJson(it) },
             onStderr = { if (analyze) handleAnalyzer(it) },
+            onExit = { msg -> if (msg != null) _error.value = msg },
         )
         if (_error.value == null) NativeSdr.rawSetFifo(fifo)
         pruneOldCaptures()
@@ -108,8 +109,8 @@ class Rtl433Runner(private val ctx: Context) {
 
     /** Ends rtl_433. */
     fun stop() {
+        tool.stop()  // first: its end is then not taken for a crash
         NativeSdr.rawSetFifo(null)  // EOF makes rtl_433 exit
-        tool.stop()
         finishBlock(null)
     }
 
@@ -146,7 +147,8 @@ class Rtl433Runner(private val ctx: Context) {
                 key, model, id, channel, fields,
                 firstSeen = old?.firstSeen ?: now, lastSeen = now, count = (old?.count ?: 0) + 1,
             )
-            listOf(dev) + list.filter { it.key != key }
+            // newest first, at most 300 (tyre pressure sensors next to a road add new ones all day)
+            (listOf(dev) + list.filter { it.key != key }).take(300)
         }
     }
 

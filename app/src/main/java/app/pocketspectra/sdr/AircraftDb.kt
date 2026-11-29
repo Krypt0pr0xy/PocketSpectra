@@ -52,6 +52,7 @@ class AircraftDb(private val ctx: Context, private val scope: CoroutineScope) {
     val routes: StateFlow<Map<String, RouteInfo?>> = _routes
     private val queue = Channel<Pair<String, String?>>(Channel.UNLIMITED)
     private val requested = HashSet<String>()
+    @Volatile private var pauseUntil = 0L
     @Volatile var enabled = false   // set from the stored choice (Radio.init, Radio.setAdsbOnline)
 
     init {
@@ -63,8 +64,12 @@ class AircraftDb(private val ctx: Context, private val scope: CoroutineScope) {
                     synchronized(this@AircraftDb) { requested.remove("$hex|${callsign ?: ""}") }
                     continue
                 }
-                if (!_infos.value.containsKey(hex)) loadInfo(hex)
-                if (callsign != null && !_routes.value.containsKey(callsign)) loadRoute(callsign)
+                val wait = pauseUntil - System.currentTimeMillis()
+                if (wait > 0) delay(wait)  // the service asked for a break (429) or had trouble (5xx)
+                val ok = (_infos.value.containsKey(hex) || loadInfo(hex)) &&
+                    (callsign == null || _routes.value.containsKey(callsign) || loadRoute(callsign))
+                // not answered (network, 429, 5xx): may be asked again the next time it is seen
+                if (!ok) synchronized(this@AircraftDb) { requested.remove("$hex|${callsign ?: ""}") }
                 delay(250)  // be gentle with a free service
             }
         }
@@ -87,19 +92,28 @@ class AircraftDb(private val ctx: Context, private val scope: CoroutineScope) {
     }
 
     /** Fetches airframe data by ICAO address (adsbdb.com) and stores it in the disk cache. */
-    private fun loadInfo(hex: String) {
-        val (code, body) = get("https://api.adsbdb.com/v0/aircraft/$hex") ?: return
+    private fun loadInfo(hex: String): Boolean {
+        val (code, body) = get("https://api.adsbdb.com/v0/aircraft/${enc(hex)}") ?: return false
         val info = when (code) {
             200 -> runCatching { JSONObject(body).getJSONObject("response").getJSONObject("aircraft") }.getOrNull()
                 ?.let { o -> runCatching { File(dir, "$hex.json").writeText(o.toString()) }; parseInfo(o) }
-            else -> null  // unknown airframe (military, new, ...): remember that, do not ask again
+            404 -> null  // unknown airframe (military, new, ...): remember that, do not ask again
+            else -> { backOff(code); return false }
         }
-        _infos.update { it + (hex to info) }
+        _infos.update { capped(it + (hex to info)) }
+        return true
+    }
+
+    /** 429 (too many requests) and server errors: no requests for a minute, nothing is cached. */
+    private fun backOff(code: Int) {
+        AppLog.w("Flugzeugdaten: HTTP $code, Pause 60 s")
+        pauseUntil = System.currentTimeMillis() + 60_000
     }
 
     /** Fetches the route for a callsign (adsbdb.com); cached for the session only. */
-    private fun loadRoute(callsign: String) {
-        val (code, body) = get("https://api.adsbdb.com/v0/callsign/$callsign") ?: return
+    private fun loadRoute(callsign: String): Boolean {
+        val (code, body) = get("https://api.adsbdb.com/v0/callsign/${enc(callsign)}") ?: return false
+        if (code != 200 && code != 404) { backOff(code); return false }
         val route = if (code == 200) runCatching {
             val r = JSONObject(body).getJSONObject("response").getJSONObject("flightroute")
             val o = r.optJSONObject("origin")
@@ -110,8 +124,16 @@ class AircraftDb(private val ctx: Context, private val scope: CoroutineScope) {
                 d?.optString("iata_code")?.ifEmpty { null }, d?.optString("municipality")?.ifEmpty { null },
             )
         }.getOrNull() else null
-        _routes.update { it + (callsign to route) }
+        _routes.update { capped(it + (callsign to route)) }
+        return true
     }
+
+    /** A received call sign goes into the URL path: only as an encoded path segment. */
+    private fun enc(s: String) = java.net.URLEncoder.encode(s.trim(), "UTF-8").replace("+", "%20")
+
+    /** At most 3000 entries in memory (a day near an airport); the oldest go first. */
+    private fun <V> capped(m: Map<String, V>): Map<String, V> =
+        if (m.size <= 3000) m else m.entries.drop(m.size - 3000).associate { it.key to it.value }
 
     /** Reads registration, type, operator and photo URL from the adsbdb answer. */
     private fun parseInfo(o: JSONObject): AircraftInfo {

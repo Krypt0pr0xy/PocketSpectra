@@ -1,1 +1,0 @@
-Decodes Slow Scan Television images from audio

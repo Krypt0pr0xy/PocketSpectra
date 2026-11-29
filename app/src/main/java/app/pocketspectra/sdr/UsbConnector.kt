@@ -34,9 +34,6 @@ class UsbConnector(private val ctx: Context, private val listener: Listener) {
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, intent: Intent) {
             when (intent.action) {
-                ACTION_PERMISSION -> listener.onPermissionResult(
-                    intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false),
-                )
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
                     val d = intentDevice(intent)
                     if (d != null && (d.vendorId to d.productId) in knownIds) listener.onAttached()
@@ -49,13 +46,23 @@ class UsbConnector(private val ctx: Context, private val listener: Listener) {
         }
     }
 
+    private val permissionReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, intent: Intent) {
+            if (intent.action == ACTION_PERMISSION)
+                listener.onPermissionResult(intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false))
+        }
+    }
+
     init {
-        val f = IntentFilter().apply {
-            addAction(ACTION_PERMISSION)
+        // USB attach/detach come from the system and need an exported receiver. The permission
+        // answer comes through our own PendingIntent: a receiver that is not exported, so no
+        // other app can send a fake "denied" that would cancel a reconnect.
+        val sys = IntentFilter().apply {
             addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
             addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
         }
-        ContextCompat.registerReceiver(ctx, receiver, f, ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(ctx, receiver, sys, ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(ctx, permissionReceiver, IntentFilter(ACTION_PERMISSION), ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     /** Known RTL2832U vendor/product IDs from res/xml/device_filter.xml. */

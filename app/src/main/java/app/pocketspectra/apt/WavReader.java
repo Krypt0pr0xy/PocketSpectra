@@ -43,6 +43,9 @@ public final class WavReader implements AutoCloseable {
             }
         }
         if (rate <= 0 || ch <= 0) throw new IOException("WAV-Kopf unvollständig");
+        // a damaged or crafted header (billions of samples per second) would make the decoder
+        // build a filter of millions of taps; nothing real is above the stick's 3.2 MS/s
+        if (rate > 3_200_000 || ch > 8) throw new IOException("WAV-Abtastrate oder Kanalzahl unplausibel");
         sampleRate = rate;
         channels = ch;
         bits = b;

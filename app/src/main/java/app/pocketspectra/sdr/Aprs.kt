@@ -88,7 +88,27 @@ object AprsParser {
     }
 
     /** Decodes the information field (position, Mic-E, object, item, status) of one packet. */
-    fun parse(src: String, dest: String, path: String, info: String): AprsPacket? {
+    fun parse(src: String, dest: String, path: String, info: String): AprsPacket? =
+        runCatching { decode(src, dest, path, info) }.getOrNull()?.let(::plausible)
+
+    /**
+     * Values a radio could send: a position only within ±90° / ±180° (both or none), speed below
+     * 2000 km/h, course 1-360, altitude -500 to 50000 m. A damaged or crafted packet otherwise
+     * puts a station at NaN or "Infinity km/h" on the map.
+     */
+    internal fun plausible(p: AprsPacket): AprsPacket {
+        val posOk = p.lat != null && p.lon != null && p.lat.isFinite() && p.lon.isFinite() &&
+            p.lat in -90.0..90.0 && p.lon in -180.0..180.0
+        return p.copy(
+            lat = if (posOk) p.lat else null,
+            lon = if (posOk) p.lon else null,
+            speedKmh = p.speedKmh?.takeIf { it.isFinite() && it in 0.0..2000.0 },
+            course = p.course?.takeIf { it in 1..360 },
+            altitudeM = p.altitudeM?.takeIf { it in -500..50_000 },
+        )
+    }
+
+    private fun decode(src: String, dest: String, path: String, info: String): AprsPacket? {
         if (info.isEmpty()) return null
         val base = AprsPacket(src, src, path, null, null, '/', ' ', "")
         return when (info[0]) {
@@ -164,7 +184,7 @@ object AprsParser {
         val t = s.replace(' ', '0')
         val deg = t.substring(0, degDigits).toIntOrNull() ?: return null
         val min = t.substring(degDigits).toDoubleOrNull() ?: return null
-        if (min >= 60) return null
+        if (!min.isFinite() || min < 0 || min >= 60) return null
         return deg + min / 60.0
     }
 
@@ -273,14 +293,17 @@ class AprsRunner(ctx: Context) {
             _error.value = tr("FIFO konnte nicht angelegt werden: {0}", e.message)
             return null
         }
-        _error.value = tool.start(listOf("-q", "-t", "raw", "-A", fifo), onStdout = ::handleLine)
+        _error.value = tool.start(
+            listOf("-q", "-t", "raw", "-A", fifo), onStdout = ::handleLine,
+            onExit = { msg -> if (msg != null) _error.value = msg },
+        )
         return if (_error.value == null) fifo else null
     }
 
     /** Stops the decoder process. */
     fun stop() {
+        tool.stop()  // first: its end is then not taken for a crash
         NativeSdr.setPcmTap(null)
-        tool.stop()
     }
 
     /** Forgets all stations and tracks. */
@@ -314,7 +337,11 @@ class AprsRunner(ctx: Context) {
         if (p.lat != null && p.lon != null) {
             val t = _tracks.value
             val list = t[st.call].orEmpty()
-            if (list.lastOrNull() != (p.lat to p.lon)) _tracks.value = t + (st.call to (list + (p.lat to p.lon)).takeLast(100))
+            if (list.lastOrNull() != (p.lat to p.lon)) {
+                // tracks only of the stations still in the list (at most 500)
+                val calls = _stations.value.mapTo(HashSet()) { it.call }
+                _tracks.value = (t + (st.call to (list + (p.lat to p.lon)).takeLast(100))).filterKeys { it in calls }
+            }
         }
     }
 }

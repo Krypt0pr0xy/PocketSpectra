@@ -19,6 +19,19 @@ class AppLogTest {
     }
 
     @Test
+    fun serverNameAndIpv6AreRemoved() {
+        AppLog.serverHost = "radio.example.org"
+        try {
+            assertFalse(AppLog.redact("Server radio.example.org nicht erreichbar").contains("example"))
+            assertFalse(AppLog.redact("connect to [fd00::12]:1234 failed").contains("fd00"))
+            AppLog.serverHost = "fd00::12"
+            assertFalse(AppLog.redact("Server fd00::12 nicht erreichbar").contains("fd00"))
+        } finally {
+            AppLog.serverHost = null
+        }
+    }
+
+    @Test
     fun otherTextStays() {
         val s = "UKW 100,400 MHz · Pegel -42 dB · Version 1.6.0"
         assertEquals(s, AppLog.redact(s))

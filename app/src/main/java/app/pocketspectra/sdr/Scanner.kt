@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
 
 /** One channel to scan. */
 data class ScanChannel(val freq: Long, val demod: Demod, val bandwidth: Int, val name: String = "")
@@ -109,21 +111,40 @@ class Scanner(private val scope: CoroutineScope) {
         if (squelch.auto != auto || (!auto)) squelch = AutoSquelch(auto, thresholdDb)
         _state.update { it.copy(running = true, status = tr("Starte …"), current = null, hold = false, channels = sorted.size, auto = auto) }
         AppLog.i("Scanner: ${countOf(sorted.size, "Kanal", "Kanäle")}, Schwelle ${if (auto) "automatisch" else "$thresholdDb dB"}, Nachlauf $hangMs ms")
+        val stopped = java.util.concurrent.atomic.AtomicBoolean(false)
+        stopFlag = stopped
+        this.host = host
         job = scope.launch {
             try {
                 run(sorted, thresholdDb, hangMs, host)
             } finally {
-                NativeSdr.setAudioMuted(false)
                 _state.update { it.copy(running = false, current = null, hold = false, status = tr("Gestoppt")) }
-                host.onScanStopped()
+                // ended by itself: restore here. Ended by stop(): stop() already did it, and by now
+                // another function may run that must not be unmuted or retuned
+                if (!stopped.get()) {
+                    NativeSdr.setAudioMuted(false)
+                    host.onScanStopped()
+                }
             }
         }
     }
 
-    /** Stops the scan; Host.onScanStopped() restores normal listening. */
+    private var stopFlag: java.util.concurrent.atomic.AtomicBoolean? = null
+    private var host: Host? = null
+
+    /**
+     * Stops the scan at once: unmutes and calls Host.onScanStopped() (normal listening) on the
+     * caller's thread, so the next function starts from a clean state; the scan coroutine ends
+     * without touching the receiver again.
+     */
     fun stop() {
-        job?.cancel()
+        val j = job ?: return
         job = null
+        if (stopFlag?.getAndSet(true) == false && j.isActive) {
+            j.cancel()
+            NativeSdr.setAudioMuted(false)
+            host?.onScanStopped()
+        } else j.cancel()
     }
 
     /** "Weiter": leaves the current channel and continues scanning. */
@@ -168,6 +189,8 @@ class Scanner(private val scope: CoroutineScope) {
     private fun plan(channels: List<ScanChannel>, rate: Int): List<Window> {
         val edge = (rate * 0.40).toLong() - 101_000   // same limits as Engine::analogTune
         val hole = 151_000L
+        // below about 630 kS/s no channel fits between hole and edge: the loop would never end
+        require(edge > hole + 1_000) { "Abtastrate $rate zu klein für den Suchlauf" }
         val remaining = channels.toMutableList()
         val out = mutableListOf<Window>()
         while (remaining.isNotEmpty()) {
@@ -277,6 +300,7 @@ class Scanner(private val scope: CoroutineScope) {
             }
 
             val before = NativeSdr.peekSpectrum(spec)
+            currentCoroutineContext().ensureActive()  // stopped meanwhile: do not retune
             NativeSdr.setHwFrequency(w.center)
             host.onWindow(w.center)
             _state.update {
@@ -342,6 +366,7 @@ class Scanner(private val scope: CoroutineScope) {
         skipReq = false
         val start = System.currentTimeMillis()
         var quietSeen = false
+        currentCoroutineContext().ensureActive()
         NativeSdr.setDemod(ch.demod.id, ch.bandwidth)
         NativeSdr.analogTune(ch.freq)
         host.onListen(ch, center)

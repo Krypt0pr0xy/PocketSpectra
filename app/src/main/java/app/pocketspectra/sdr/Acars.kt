@@ -129,7 +129,8 @@ class AcarsRunner(private val scope: CoroutineScope) {
             i += 13 + len
         }
         if (add.isEmpty()) return
-        add.forEach { AppLog.i("ACARS ${it.registration} ${it.flight ?: ""} ${it.label}: ${it.text.take(60).replace('\n', ' ')}") }
+        // only the count: registrations and message texts do not belong in a shareable log
+        if (add.isNotEmpty()) AppLog.i("ACARS: ${add.size} neue Meldung(en)")
         _messages.value = (add.reversed() + _messages.value).take(500)
     }
 }

@@ -16,6 +16,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** Live status of meteor_demod: carrier offset, QPSK lock, signal quality. */
@@ -40,6 +42,7 @@ class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, pr
     private var soft: File? = null
     private var title = ""
     private var interleaved = false
+    private var progress: Job? = null
 
     private val statusLine = Regex("Carrier:\\s*([+-]?[\\d.]+) Hz.*Locked:\\s*(\\w+)")
 
@@ -65,6 +68,7 @@ class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, pr
             args,
             onStdout = { line -> parse(line) },
             onStderr = { AppLog.w("meteor_demod: $it") },
+            onExit = { msg -> if (msg != null) _status.update { it.copy(running = false, message = msg) } },
         )
         if (err != null) {
             _status.value = LrptStatus(message = err)
@@ -72,10 +76,18 @@ class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, pr
         }
         NativeSdr.rawSetFifo(fifo)
         AppLog.i("LRPT-Empfang gestartet: $name, $symRate sym/s${if (oqpsk) " OQPSK" else ""}")
-        // file size as progress indicator
-        scope.launch {
+        // file size as progress indicator; a pass gives about 100 MB, a forgotten reception would
+        // fill the storage (about 0.5 GB per hour), so it ends at 400 MB
+        progress?.cancel()
+        progress = scope.launch {
             while (_status.value.running) {
-                _status.value = _status.value.copy(softBytes = out.length())
+                val n = out.length()
+                _status.update { it.copy(softBytes = n) }
+                if (n > 400L shl 20) {
+                    AppLog.w("LRPT: 400 MB erreicht, Empfang beendet")
+                    stop()
+                    break
+                }
                 delay(1000)
             }
         }
@@ -84,20 +96,24 @@ class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, pr
     /** Reads carrier frequency and lock state from a status line of meteor_demod. */
     private fun parse(line: String) {
         val m = statusLine.find(line) ?: return
-        _status.value = _status.value.copy(
-            carrierHz = m.groupValues[1].toDoubleOrNull(),
-            locked = m.groupValues[2].startsWith("Y", ignoreCase = true),
-            message = if (m.groupValues[2].startsWith("Y", true)) tr("Eingerastet, empfange Daten") else tr("Suche Träger …"),
-        )
+        _status.update {
+            it.copy(
+                carrierHz = m.groupValues[1].toDoubleOrNull(),
+                locked = m.groupValues[2].startsWith("Y", ignoreCase = true),
+                message = if (m.groupValues[2].startsWith("Y", true)) tr("Eingerastet, empfange Daten") else tr("Suche Träger …"),
+            )
+        }
     }
 
     /** Stops reception; with [decode] the recorded symbols are turned into a picture. */
     fun stop(decode: Boolean = true) {
         if (!_status.value.running) return
+        demod.stop()  // first: its end is then not taken for a crash
         NativeSdr.rawSetFifo(null)  // EOF ends meteor_demod
-        demod.stop()
+        progress?.cancel()
+        progress = null
         val s = soft
-        _status.value = _status.value.copy(running = false, message = if (decode) tr("Dekodiere …") else "")
+        _status.update { it.copy(running = false, message = if (decode) tr("Dekodiere …") else "") }
         if (decode && s != null) scope.launch(Dispatchers.IO) {
             delay(2000)  // let meteor_demod flush its output
             decodeFile(s)
@@ -122,7 +138,7 @@ class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, pr
             if (ok && bmp.exists() && bmp.length() > 10_000) {
                 val image = BitmapFactory.decodeFile(bmp.absolutePath)
                 if (image != null && image.height >= 8) {
-                    val png = File(File(ctx.filesDir, "wx"), "${s.nameWithoutExtension}-${title.replace(' ', '_')}.png")
+                    val png = File(File(ctx.filesDir, "wx"), "${s.nameWithoutExtension}-${title.replace(Regex("[^A-Za-z0-9äöüÄÖÜ._-]"), "_").take(40)}.png")
                     png.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
                     apt.addPicture(png, title)
                     _status.value = LrptStatus(message = tr("Bild fertig: {0}×{1}", image.width, image.height) + if (v.isNotEmpty()) tr(" (differenziell)") else "")

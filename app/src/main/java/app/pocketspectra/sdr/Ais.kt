@@ -78,7 +78,7 @@ object AisParser {
         fun u(start: Int, len: Int): Long {
             var v = 0L
             for (i in start until start + len) {
-                if (i >= size) return v shl (start + len - i - 1)  // short message: pad with zeros
+                if (i >= size) return v shl (start + len - i)  // short message: the missing bits are zeros
                 v = (v shl 1) or ((b[i / 8].toInt() shr (7 - i % 8)) and 1).toLong()
             }
             return v
@@ -141,11 +141,14 @@ object AisParser {
                 lengthM = (b.u(271, 9) + b.u(280, 9)).toInt().takeIf { it > 0 }, widthM = (b.u(289, 6) + b.u(295, 6)).toInt().takeIf { it > 0 },
             )
             21 -> if (b.size < 219) null else AisMessage(type, mmsi, name = b.text(43, 20), lat = lat(b.s(192, 27)), lon = lon(b.s(164, 28)))
-            24 -> if (b.u(38, 2) == 0L) AisMessage(type, mmsi, name = b.text(40, 20))
-            else AisMessage(
+            24 -> when (b.u(38, 2)) {  // part number: 0 = A (name), 1 = B (type, call sign, size), 2/3 not defined
+                0L -> AisMessage(type, mmsi, name = b.text(40, 20))
+                1L -> AisMessage(
                 type, mmsi, shipType = b.u(40, 8).toInt(), callsign = b.text(90, 7),
                 lengthM = (b.u(132, 9) + b.u(141, 9)).toInt().takeIf { it > 0 }, widthM = (b.u(150, 6) + b.u(156, 6)).toInt().takeIf { it > 0 },
-            )
+                )
+                else -> AisMessage(type, mmsi)
+            }
             27 -> if (b.size < 96) null else AisMessage(
                 type, mmsi, status = b.u(40, 4).toInt(),
                 lon = (b.s(44, 18) / 600.0).takeIf { it in -180.0..180.0 }, lat = (b.s(62, 17) / 600.0).takeIf { it in -90.0..90.0 },
@@ -292,8 +295,10 @@ class AisRunner(private val scope: CoroutineScope) {
             m.mmsi.toString().startsWith("111") -> Ship.Kind.SAR
             else -> old.kind
         }
-        val lat = m.lat ?: old.lat
-        val lon = m.lon ?: old.lon
+        // a position is taken whole: a message with only one valid coordinate keeps the old pair
+        val fresh = m.lat != null && m.lon != null
+        val lat = if (fresh) m.lat else old.lat
+        val lon = if (fresh) m.lon else old.lon
         val s = old.copy(
             name = m.name ?: old.name, callsign = m.callsign ?: old.callsign, imo = m.imo ?: old.imo,
             shipType = m.shipType?.takeIf { it > 0 } ?: old.shipType, lat = lat, lon = lon,
@@ -304,7 +309,6 @@ class AisRunner(private val scope: CoroutineScope) {
             classB = old.classB || m.type in listOf(18, 19, 24), kind = kind, lastSeen = now, messages = old.messages + 1,
             levelDb = level, distanceKm = if (lat != null && lon != null) home?.let { distKm(it.first, it.second, lat, lon) } else old.distanceKm,
         )
-        if (old.name == null && s.name != null) AppLog.i("AIS: ${s.name} (${s.mmsi})")
         map[m.mmsi] = s
         if (m.lat != null && m.lon != null) {
             val t = trackMap.getOrPut(m.mmsi) { ArrayList() }

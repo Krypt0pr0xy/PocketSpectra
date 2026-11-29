@@ -19,6 +19,7 @@ import java.util.List;
 public final class AptDecoder {
     public static final int WORD_RATE = 4160;
     public static final int LINE = 2080;
+    public static final int MAX_LINES = 4800;  // 2 lines/s
     public static final int IMAGE_A = 39 + 47;            // first pixel of image A
     public static final int IMAGE_B = 1040 + 39 + 47;     // first pixel of image B
     public static final int IMAGE_WIDTH = 909;
@@ -174,6 +175,9 @@ public final class AptDecoder {
 
     /** Locked: take one line, then look for the next sync near the expected position. */
     private void emitLine() {
+        // at most MAX_LINES (40 min, longer than any pass): a reception left running must not
+        // fill the memory; the image then is the last 40 minutes
+        if (lines.size() >= MAX_LINES) lines.remove(0);
         lines.add(Arrays.copyOfRange(words, lineStart, lineStart + LINE));
         int expect = lineStart + LINE;
         int best = expect;

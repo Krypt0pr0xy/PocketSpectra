@@ -22,8 +22,17 @@ object AppLog {
      * Removes the rtl_tcp server address ("rtl_tcp 192.168.1.20:1234" -> "rtl_tcp (Server)") from
      * everything that can end up in the shared error report.
      */
-    fun redact(s: String): String = s.replace(Regex("rtl_tcp [^,\\s)]+"), "rtl_tcp (Server)")
-        .replace(Regex("\\b\\d{1,3}(\\.\\d{1,3}){3}(:\\d+)?\\b"), "(Adresse)")  // also lines of older versions
+    fun redact(s: String): String {
+        var r = s.replace(Regex("rtl_tcp [^,\\s)]+"), "rtl_tcp (Server)")
+            .replace(Regex("\\b\\d{1,3}(\\.\\d{1,3}){3}(:\\d+)?\\b"), "(Adresse)")  // also lines of older versions
+            .replace(Regex("\\[[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*\\](:\\d+)?"), "(Adresse)")  // IPv6 in brackets
+        // the configured server by name (DNS name, bare IPv6), wherever it appears
+        serverHost?.takeIf { it.length >= 3 }?.let { r = r.replace(it, "(Server)", ignoreCase = true) }
+        return r
+    }
+
+    /** Host of the rtl_tcp server in the settings, removed from every line (see [redact]). */
+    @Volatile var serverHost: String? = null
 
     /** Opens the log file in the app's files folder and tells the native engine to log into it as well. */
     fun init(ctx: Context) {

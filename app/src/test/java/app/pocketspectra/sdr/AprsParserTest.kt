@@ -83,4 +83,22 @@ class AprsParserTest {
         assertNull(AprsParser.parseLine("APRS: kaputt"))
         assertNull(AprsParser.lineOrNull("AFSK1200: fm X"))
     }
+
+    // Review 1.8.2 C7: damaged or crafted packets must not put a station at NaN or out of range
+    @Test fun outOfRangePositionsAreDropped() {
+        val tooFar = AprsParser.parseLine("APRS: X1>APRS:!9959.99N/07201.75W-zu weit")!!
+        assertNull(tooFar.lat); assertNull(tooFar.lon)
+        val nan = AprsParser.parseLine("APRS: X2>APRS:!49NaN.0N/07201.75W-nan")
+        assertTrue(nan == null || (nan.lat == null && nan.lon == null))
+        val lonTooFar = AprsParser.parseLine("APRS: X3>APRS:!4903.50N/19901.75W-lon")!!
+        assertNull(lonTooFar.lat); assertNull(lonTooFar.lon)
+    }
+
+    @Test fun plausibleKeepsGoodAndDropsBadValues() {
+        val p = AprsPacket("A", "A", "", 48.0, 9.0, '/', '>', "", speedKmh = Double.POSITIVE_INFINITY, course = 999, altitudeM = 1_000_000)
+        val q = AprsParser.plausible(p)
+        assertEquals(48.0, q.lat!!, 0.0)
+        assertNull(q.speedKmh); assertNull(q.course); assertNull(q.altitudeM)
+        assertNull(AprsParser.plausible(p.copy(lat = Double.NaN)).lon)
+    }
 }

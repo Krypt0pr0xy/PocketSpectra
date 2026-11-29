@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra
 
+import app.pocketspectra.i18n.tr
+
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
@@ -140,7 +142,7 @@ object Diagnostics {
             .putExtra(Intent.EXTRA_STREAM, uri)
             .putExtra(Intent.EXTRA_SUBJECT, "Pocket Spectra Fehlerbericht")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        ctx.startActivity(Intent.createChooser(send, "Fehlerbericht teilen").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        ctx.startActivity(Intent.createChooser(send, tr("Fehlerbericht teilen")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         markExitSeen()
     }
 
