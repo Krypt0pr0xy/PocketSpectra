@@ -13,7 +13,8 @@
 // signalling), embedded LCs that fail a check, voice bursts without embedded signalling;
 // calls announced as encrypted (Privacy bit, PI header): flagged, no voice frames; 20 s calls
 // with a burst A that cannot be found, a transmitter clock 50 and 100 ppm off, noise, a data
-// burst in place of a voice burst, a transmitter that goes without terminator.
+// burst in place of a voice burst, a transmitter that goes without terminator; talker alias
+// in its four formats and GPS Info in the embedded LC.
 // dmr_test --measure [calls] prints lost bursts and bit error rate against noise and clock
 // offset (to compare two versions of the decoder).
 // dmr_test --samples <dir> writes sample recordings for dmr_file.cpp instead of testing.
@@ -214,7 +215,40 @@ struct Emb {
     bool rc = false;
     int csOff = 0;        // added to the checksum of the embedded LC
     bool single = false;  // bursts B-E: single fragments (LCSS 0) with random payload instead of the LC
+    // further LCs sent in turn with `lc`, one per superframe (talker alias, GPS Info): the
+    // first superframe carries `lc`, the next more[0] ...
+    std::vector<Lc9> more;
 };
+// Talker alias LCs (TS 102 361-2 tables 7.4, 7.5): header with format, length in code units
+// and the first data bits, then as many blocks as the code units need; `units` are 7-bit
+// characters (format 0), octets (1 = ISO 8859, 2 = UTF-8) or 16-bit units (3 = UTF-16BE)
+static std::vector<Lc9> aliasLcs(int format, const std::vector<unsigned>& units) {
+    std::vector<uint8_t> bits;
+    auto put = [&](unsigned v, int n) { for (int i = n - 1; i >= 0; i--) bits.push_back((v >> i) & 1); };
+    put((unsigned)format, 2);
+    put((unsigned)units.size(), 5);
+    if (format != 0) put(0, 1);  // reserved
+    for (unsigned u : units) put(u, format == 0 ? 7 : format == 3 ? 16 : 8);
+    while (bits.size() % 56) bits.push_back(0);
+    std::vector<Lc9> out;
+    for (size_t p = 0; p < bits.size() / 56; p++) {
+        Lc9 lc = {(uint8_t)(4 + p), 0};
+        for (int i = 0; i < 56; i++) lc[2 + i / 8] |= (uint8_t)(bits[56 * p + i] << (7 - i % 8));
+        out.push_back(lc);
+    }
+    return out;
+}
+static std::vector<unsigned> unitsOf(const std::string& s) {
+    std::vector<unsigned> u;
+    for (char ch : s) u.push_back((uint8_t)ch);
+    return u;
+}
+// GPS Info LC (table 7.3): position error (table 7.24), longitude in 360/2^25 degrees, latitude
+// in 180/2^24 degrees, two's complement
+static Lc9 gpsLc(int error, double lat, double lon) {
+    const uint32_t lo = (uint32_t)lround(lon / 360 * 33554432) & 0x1FFFFFF, la = (uint32_t)lround(lat / 180 * 16777216) & 0xFFFFFF;
+    return {8, 0, (uint8_t)(error << 1 | lo >> 24), (uint8_t)(lo >> 16), (uint8_t)(lo >> 8), (uint8_t)lo, (uint8_t)(la >> 16), (uint8_t)(la >> 8), (uint8_t)la};
+}
 static Emb emb(int cc, uint32_t dst, uint32_t src, int flco = 0, uint8_t options = 0) { return {cc, lc9(flco, dst, src, options)}; }
 
 // `centre` = the 24 dibits in place of the sync; without it they are random (no valid EMB)
@@ -247,7 +281,10 @@ static std::vector<std::vector<int>> voiceCall(int superframes, std::vector<Fram
                 static const int kLcss[6] = {0, 1, 3, 3, 2, 0};  // table 9.20
                 if (b == 5) c = centre(e->cc, e->rc, 0, e->rc ? rnd : nullptr);
                 else if (e->single) c = centre(e->cc, 0, 0, rnd);
-                else c = centre(e->cc, 0, kLcss[b], embLc(e->lc, e->csOff).data() + 32 * (b - 1));
+                else {
+                    const size_t turn = (size_t)sf % (1 + e->more.size());
+                    c = centre(e->cc, 0, kLcss[b], embLc(turn ? e->more[turn - 1] : e->lc, e->csOff).data() + 32 * (b - 1));
+                }
             }
             bursts.push_back(voiceBurst(b == 0, x, y, z, syncType, e && b > 0 ? &c : nullptr));
         }
@@ -604,6 +641,9 @@ static int measureTable(int calls) {
 //   dmr_weak_100ppm.f32  a repeater call of 6 s (TG 262 from 2621234) with noise 0.04 on the
 //       discriminator and a transmitter clock 100 ppm off: a third of the sync words is not
 //       found by the search
+//   dmr_alias_gps.f32  a repeater call (TG 262 from 2621234) whose superframes carry in turn the
+//       group call LC, the talker alias "DL1ABC Erika Mustermann" (header and two blocks) and
+//       GPS Info (52.52 N, 13.405 E)
 //   dmr_encrypted.f32  a repeater: slot 1 a call announced as encrypted (Privacy bit in the LC
 //       and a PI header; TG 262 from 2621234), then an open one; slot 2 an open call (TG 9)
 //   PS_DIGIVOICE_438450000_240000_438400000_20260101-120000.cu8  raw I/Q as the app records it:
@@ -663,6 +703,21 @@ static int writeSamples(const std::string& dir) {
         for (size_t i = 0; i < s1.size(); i++) s2.push_back(idle());
         std::vector<float> y = discriminator(bsSymbols(s1, s2), 0.04f, 100);
         f = fopen((dir + "/dmr_weak_100ppm.f32").c_str(), "wb");
+        if (!f) return 1;
+        fwrite(y.data(), 4, y.size(), f);
+        fclose(f);
+    }
+    {
+        std::vector<std::vector<int>> s1, s2;
+        Emb ea = e1;
+        ea.more = aliasLcs(0, unitsOf("DL1ABC Erika Mustermann"));
+        ea.more.push_back(gpsLc(1, 52.52, 13.405));
+        s1.push_back(dataBurst(5, 1, 262, 2621234, false));
+        for (auto& b : voiceCall(7, sent, 1, &ea)) s1.push_back(b);
+        s1.push_back(dataBurst(5, 2, 262, 2621234, false));
+        for (size_t i = 0; i < s1.size(); i++) s2.push_back(idle());
+        std::vector<float> y = discriminator(bsSymbols(s1, s2));
+        f = fopen((dir + "/dmr_alias_gps.f32").c_str(), "wb");
         if (!f) return 1;
         fwrite(y.data(), 4, y.size(), f);
         fclose(f);
@@ -1097,6 +1152,78 @@ int main(int argc, char** argv) {
               DmrDecoder::embLcDecode(embLc(lc, 1).data(), out) == 2 && null,
               "Codes der eingebetteten Signalisierung: QR(16,7,6) Mindestabstand %d, %ld Fehlermuster bis 2 Bit korrigiert, %ld mit 3 Bit abgelehnt; Hamming(16,11,4) Mindestabstand %d; eingebettete LC mit %ld Mustern bis 2 Bitfehler richtig, %ld abgelehnt, %ld falsch",
               dmin, fixed, refused, hmin, lcOk, lcRefused, lcBad);
+    }
+    // ---- Talker alias and position in the embedded LC (TS 102 361-2 clauses 5.4.3, 7.1.1.3-7.1.1.5)
+    {
+        // A repeater call whose superframes carry in turn: the group call LC, the talker alias
+        // (header and blocks) and GPS Info. `drop` = this LC of the first round is sent with a
+        // wrong checksum; `from` = the receiver is switched on at this superframe.
+        struct Case { const char* name; int format; std::vector<unsigned> units; std::string want; int drop, from; };
+        const double lat = 52.52, lon = -13.405;  // west: negative
+        for (const Case& k : {
+                 Case{"7-Bit-ASCII, 23 Zeichen (Kopf + 2 Blöcke)", 0, unitsOf("DL1ABC Erika Mustermann"), "DL1ABC Erika Mustermann", -1, 0},
+                 Case{"7-Bit-ASCII, 31 Zeichen (Kopf + 3 Blöcke)", 0, unitsOf("DL1ABC Erika Mustermann Berlin1"), "DL1ABC Erika Mustermann Berlin1", -1, 0},
+                 Case{"ISO 8859-1", 1, {'J', 0xF6, 'r', 'g', ' ', 'M', 0xFC, 'l', 'l', 'e', 'r'}, "J\u00f6rg M\u00fcller", -1, 0},
+                 Case{"UTF-8", 2, unitsOf("Zo\u00eb \u6771\u4eac DB0XYZ"), "Zo\u00eb \u6771\u4eac DB0XYZ", -1, 0},
+                 Case{"UTF-16BE", 3, {'Z', 'o', 0xEB, ' ', 0x6771, 0x4EAC, ' ', 'D', 'B', '0'}, "Zo\u00eb \u6771\u4eac DB0", -1, 0},
+                 Case{"UTF-8 mit Steuerzeichen, Trennzeichen und kaputter Folge", 2, {'A', '|', 'B', 0x07, 'C', 0xE6, 'D', 0xC3}, "A B C?D?", -1, 0},
+                 Case{"Block 1 in der ersten Runde mit falscher Prüfsumme", 0, unitsOf("DL1ABC Erika Mustermann"), "DL1ABC Erika Mustermann", 2, 0},
+                 Case{"Einstieg beim letzten Block", 0, unitsOf("DL1ABC Erika Mustermann"), "DL1ABC Erika Mustermann", -1, 3}}) {
+            Emb e = {5, lc9(0, 262, 2621234), true};
+            e.more = aliasLcs(k.format, k.units);
+            e.more.push_back(gpsLc(1, lat, lon));
+            const int round = 1 + (int)e.more.size();
+            std::vector<std::vector<int>> slot1, slot2;
+            std::vector<Frame> sent;
+            slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+            for (auto& b : voiceCall(3 * round, sent, 1, &e)) slot1.push_back(b);
+            if (k.drop >= 0) {
+                // the same LC with a checksum one too high in place of the right one
+                const auto wrong = embLc(e.more[k.drop - 1], 1);
+                for (int b = 1; b <= 4; b++)
+                    for (int i = 0; i < 16; i++) slot1[1 + 6 * k.drop + b][58 + i] = wrong[32 * (b - 1) + 2 * i] << 1 | wrong[32 * (b - 1) + 2 * i + 1];
+            }
+            slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
+            for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(idle());
+            Heard h = hear(discriminator(bsSymbols(slot1, slot2)), k.from ? bsBurstAt(1 + 6 * k.from) - 200 : 0);
+            // Header events: the alias, once complete, as wanted and never anything else; the position
+            int aliasOk = 0, aliasBad = 0, pos = 0, posBad = 0, ids = 0;
+            long firstAlias = -1;
+            std::string last;
+            for (size_t i = 0; i < h.ev.size(); i++) {
+                const auto& ev = h.ev[i];
+                if (ev.kind != DmrDecoder::Event::Header) continue;
+                ids += ev.src != 2621234 && ev.src != 0;
+                if (!ev.alias.empty()) { (ev.alias == k.want ? aliasOk : aliasBad)++; if (firstAlias < 0) firstAlias = h.at[i]; }
+                if (ev.position) (std::fabs(ev.latitude - lat) < 180.0 / 16777216 && std::fabs(ev.longitude - lon) < 360.0 / 33554432 ? pos : posBad)++;
+                last = ev.alias;
+            }
+            // superframe in which the alias was complete: the last of its LCs in round 1, or the
+            // one missed in round 1 when it comes again in round 2
+            const int need = (int)e.more.size() - 1;
+            const int at = k.drop >= 0 ? round + k.drop : k.from ? round + k.from - 1 : need;
+            const long start = h.first(DmrDecoder::Event::VoiceStart);
+            const long sf = firstAlias < 0 ? -1 : (firstAlias - start + (k.from ? 6 * 2880 * (long)k.from : 0)) / (6 * 2880);
+            CHECK(aliasOk >= 1 && aliasBad == 0 && last == k.want && pos >= 1 && posBad == 0 && ids == 0 && sf == at && h.traced(DmrDecoder::Burst::EmbLcChecksum) == (k.drop >= 0 ? 1 : 0),
+                  "Sprecher-Alias %s: «%s» im %ld. Superrahmen (erwartet im %d.), %d Meldungen mit anderem Alias, Position %s",
+                  k.name, last.c_str(), sf + 1, at + 1, aliasBad, pos && !posBad ? "richtig" : "falsch");
+        }
+        // No alias from a header alone when its length asks for blocks that never come, none
+        // without the header, no position when the radio says it does not know it (error 7).
+        Emb e = {5, lc9(0, 262, 2621234), true};
+        const auto parts = aliasLcs(0, unitsOf("DL1ABC Erika Mustermann"));
+        e.more = {parts[0], parts[2], gpsLc(7, 52.52, 13.405)};
+        std::vector<std::vector<int>> slot1, slot2;
+        std::vector<Frame> sent;
+        slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+        for (auto& b : voiceCall(8, sent, 1, &e)) slot1.push_back(b);
+        slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
+        for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(idle());
+        Heard h = hear(discriminator(bsSymbols(slot1, slot2)));
+        int alias = 0, pos = 0;
+        for (auto& ev : h.ev) { alias += !ev.alias.empty(); pos += ev.position; }
+        CHECK(alias == 0 && pos == 0 && h.traced(DmrDecoder::Burst::EmbLc) == 8 && h.exact(1, sent) == (int)sent.size(),
+              "Sprecher-Alias ohne Block 1, Position «unbekannt»: %d Meldungen mit Alias, %d mit Position, %d eingebettete LC gelesen", alias, pos, h.traced(DmrDecoder::Burst::EmbLc));
     }
     // ---- A voice transmission is followed from superframe to superframe (20 s calls on a repeater)
     {

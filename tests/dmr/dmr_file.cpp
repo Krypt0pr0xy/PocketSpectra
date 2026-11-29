@@ -24,7 +24,9 @@
 //               embedded signalling of the voice bursts (late entry), with the colour code
 //               alone (tg=0 src=0) or with the IDs of the embedded LC. "encrypted": the call
 //               is announced as encrypted (Privacy bit of an LC or a PI header); its voice
-//               frames are not handed out, so there are no VOICE lines for it
+//               frames are not handed out, so there are no VOICE lines for it. alias="...",
+//               position=latitude,longitude: talker alias and GPS Info of the embedded LC
+//               (EMB-LC lines with flco 4-7 and 8)
 //   VOICE       a run of voice bursts in one slot without a gap (60 ms apart)
 //   LC          header / terminator that passed all checks: sync, slot, colour code, FLCO, FID,
 //               target, source, "privacy" if the Privacy bit of the service options is set
@@ -129,7 +131,12 @@ struct Report {
 #ifdef DMR_DECODER_PRIVACY
         if (e.encrypted && !compare) enc = " encrypted";
 #endif
-        add(t, "EVENT      %s slot=%d cc=%d %s=%u src=%u%s%s", e.kind == DmrDecoder::Event::Header ? "Header" : "VoiceEnd", e.slot, e.colorCode, e.group ? "tg" : "to", e.dst, e.src, from, enc);
+        std::string more;
+#ifdef DMR_DECODER_ALIAS
+        if (!compare && !e.alias.empty()) more += " alias=\"" + e.alias + "\"";
+        if (!compare && e.position) { char b[64]; snprintf(b, sizeof b, " position=%.5f,%.5f", e.latitude, e.longitude); more += b; }
+#endif
+        add(t, "EVENT      %s slot=%d cc=%d %s=%u src=%u%s%s%s", e.kind == DmrDecoder::Event::Header ? "Header" : "VoiceEnd", e.slot, e.colorCode, e.group ? "tg" : "to", e.dst, e.src, from, enc, more.c_str());
     }
 
 #ifdef DMR_DECODER_TRACE

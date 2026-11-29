@@ -138,14 +138,18 @@ JNIEXPORT jbyteArray JNICALL FN(vdl2Poll)(JNIEnv* env, jobject) {
 }
 JNIEXPORT void JNICALL FN(setDmrDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setDmrDecoder(on); }
 JNIEXPORT void JNICALL FN(setDpmrDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setDpmrDecoder(on); }
-/** Digital voice events, one per line. DMR: D|kind(H/V/E)|slot|cc|src|dst|group|encrypted  dPMR: P|kind(V/I/E)|called|calling */
+/** Digital voice events, one per line. DMR: D|kind(H/V/E)|slot|cc|src|dst|group|encrypted|latitude|longitude|talker alias
+ *  (position in degrees or two empty fields; the alias is the last field and holds no '|')  dPMR: P|kind(V/I/E)|called|calling */
 JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
     std::string s;
     char line[160];
     for (auto& e : E().analog.dmr.poll()) {
         char k = e.kind == DmrDecoder::Event::Header ? 'H' : e.kind == DmrDecoder::Event::VoiceStart ? 'V' : 'E';
-        snprintf(line, sizeof line, "D|%c|%d|%d|%u|%u|%d|%d\n", k, e.slot, e.colorCode, e.src, e.dst, e.group ? 1 : 0, e.encrypted ? 1 : 0);
+        snprintf(line, sizeof line, "D|%c|%d|%d|%u|%u|%d|%d|", k, e.slot, e.colorCode, e.src, e.dst, e.group ? 1 : 0, e.encrypted ? 1 : 0);
         s += line;
+        if (e.position) snprintf(line, sizeof line, "%.5f|%.5f|", e.latitude, e.longitude);
+        s += e.position ? line : "||";
+        s += e.alias + "\n";
     }
     for (auto& e : E().analog.dpmr.poll()) {
         char k = e.kind == DpmrDecoder::Event::VoiceStart ? 'V' : e.kind == DpmrDecoder::Event::Ids ? 'I' : 'E';

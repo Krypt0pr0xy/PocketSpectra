@@ -34,7 +34,10 @@
 //     7.11) and the PI header burst (data type 0, TS 102 361-1 clause 5.1.2.1, tables 6.1 and
 //     B.21). Either one, verified, marks the call as encrypted; its voice frames are then not
 //     handed out (they would be noise). Nothing is decrypted. The PI bit of the EMB is not a
-//     privacy flag (table 9.19: pre-emption and power control indicator).
+//     privacy flag (table 9.19: pre-emption and power control indicator),
+//   - talker alias and position: embedded LCs with FLCO 4-7 (alias header and blocks 1-3) and
+//     FLCO 8 (GPS Info), TS 102 361-2 clauses 5.4.3, 7.1.1.3-7.1.1.5, 7.2.15-7.2.19. An alias
+//     is given out when its header and all blocks its length asks for are there.
 // Tables and code layout of the voice frames follow the DSD/dsd-fme sources (read as
 // reference); the Golay and Reed-Solomon parts and all of the embedded signalling are written
 // from ETSI TS 102 361-1 V2.7.1 (clauses 6.1, 7.1.3, 9.1.2, 9.3.2-9.3.4, annexes B, D and E)
@@ -50,6 +53,7 @@
 #define DMR_DECODER_TRACE 1  // DmrDecoder::setTrace exists (dmr_file also builds against older decoders)
 #define DMR_DECODER_EMB 1    // EMB and embedded LC are read; Burst and Event carry their results
 #define DMR_DECODER_PRIVACY 1  // PI headers and the Privacy bit are read: Event::encrypted, Burst::privacy
+#define DMR_DECODER_ALIAS 1  // talker alias and GPS Info of the embedded LC: Event::alias, Event::position
 #define DMR_DECODER_CHAIN 1  // superframes are read without a found burst A: Burst::dropped, index 0 with sync -1
 
 class DmrDecoder {
@@ -67,6 +71,11 @@ public:
         bool embedded = false;
         // Header, VoiceEnd: the call is announced as encrypted; no voice frames are handed out
         bool encrypted = false;
+        // Header from embedded signalling: talker alias (UTF-8, "" = none or not complete) and
+        // position of the talking radio in degrees (north and east positive)
+        std::string alias;
+        bool position = false;
+        double latitude = 0, longitude = 0;
     };
     using VoiceSink = std::function<void(int slot, const char frame[4][24])>;
 
@@ -121,6 +130,9 @@ public:
     // The 128 bits of four embedded LC fragments in the order sent -> 9 octets of Full LC.
     // 0 = accepted, 1 = BPTC not a code word after correction, 2 = checksum wrong.
     static int embLcDecode(const uint8_t in[128], uint8_t lc[9]);
+    // Octets 2-8 of the talker alias LCs (header, blocks 1-3; bit i of `have` = part i is
+    // there) -> the alias as UTF-8, "" while a part its length asks for is missing
+    static std::string talkerAlias(const uint8_t parts[4][7], unsigned have);
 
 private:
     float sampleAt(long pos) const;
@@ -176,6 +188,11 @@ private:
         bool group = true;
         uint32_t src = 0, dst = 0;
         bool encLc = false;       // Privacy bit of that LC
+        uint8_t ta[4][7];         // talker alias header and blocks 1-3 (octets 2-8 of their LCs)
+        unsigned taHave = 0;      // which of them are there (bit mask)
+        std::string alias;        // the alias once complete
+        bool position = false;    // GPS Info received
+        double latitude = 0, longitude = 0;
         long piAt = -1;           // sample of the call's PI header (-1: none)
         bool encrypted() const { return encLc || piAt >= 0; }
         long headerAt = -1;       // sample of the last Voice LC header or PI header (-1: none)

@@ -677,6 +677,57 @@ void DmrDecoder::processBurst(const Pending& q) {
     }
 }
 
+// Talker alias (TS 102 361-2 clause 5.4.3, tables 7.4, 7.5, 7.25, 7.26). The header LC
+// carries format (2 bits), length in code units (5) and 49 bits of data, each block 56 bits
+// more: one bit stream. Format 0: 7-bit ASCII from the first data bit. Formats 1-3 (ISO 8859,
+// taken as part 1; UTF-8; UTF-16BE): the first data bit is reserved, code units of 8 or 16
+// bits follow. The result is UTF-8 for the app: control characters and the field separator
+// of the JNI record become spaces, what is not a character of the basic plane a question
+// mark, the text ends at a NUL.
+std::string DmrDecoder::talkerAlias(const uint8_t ta[4][7], unsigned have) {
+    if (!(have & 1)) return "";
+    const int format = ta[0][0] >> 6, len = (ta[0][0] >> 1) & 31;
+    const int unit = format == 0 ? 7 : format == 3 ? 16 : 8, first = format == 0 ? 7 : 8;
+    const int parts = (first + unit * len + 55) / 56;
+    if (len == 0 || parts > 4) return "";
+    for (int i = 0; i < parts; i++) if (!(have >> i & 1)) return "";
+    std::vector<unsigned> u;
+    for (int n = 0; n < len; n++) {
+        unsigned v = 0;
+        for (int k = 0; k < unit; k++) {
+            const int i = first + n * unit + k;
+            v = v << 1 | ((ta[i / 56][i % 56 / 8] >> (7 - i % 8)) & 1u);
+        }
+        u.push_back(v);
+    }
+    std::string out;
+    auto put = [&](unsigned cp) {
+        if (cp < 0x20 || (cp >= 0x7F && cp < 0xA0) || cp == '|') cp = ' ';
+        if (cp > 0xFFFF || (cp >= 0xD800 && cp < 0xE000)) cp = '?';
+        if (cp < 0x80) out += (char)cp;
+        else if (cp < 0x800) { out += (char)(0xC0 | cp >> 6); out += (char)(0x80 | (cp & 63)); }
+        else { out += (char)(0xE0 | cp >> 12); out += (char)(0x80 | (cp >> 6 & 63)); out += (char)(0x80 | (cp & 63)); }
+    };
+    for (size_t i = 0; i < u.size() && u[i] != 0; i++) {
+        unsigned cp = u[i];
+        if (format == 2 && cp >= 0x80) {
+            // UTF-8: lead octet and its continuation octets, or a question mark
+            const int more = cp >= 0xF0 ? 3 : cp >= 0xE0 ? 2 : cp >= 0xC0 ? 1 : -1;
+            cp = more < 0 ? 0x110000 : cp & (0x3Fu >> more);
+            for (int k = 0; k < more; k++) {
+                if (i + 1 < u.size() && (u[i + 1] & 0xC0) == 0x80) cp = cp << 6 | (u[++i] & 63);
+                else { cp = 0x110000; break; }
+            }
+        } else if (format == 3 && cp >= 0xD800 && cp < 0xDC00 && i + 1 < u.size() && u[i + 1] >= 0xDC00 && u[i + 1] < 0xE000) {
+            cp = 0x110000;  // a pair of surrogates: one character outside the basic plane
+            i++;
+        }
+        put(cp);
+    }
+    while (!out.empty() && out.back() == ' ') out.pop_back();
+    return out;
+}
+
 // Embedded signalling of a voice burst B-F (TS 102 361-1 clause 6.1, figure 6.4, table E.6):
 // the 48 bits where burst A has its sync are EMB (8 bits) | embedded signalling (32) | EMB (8).
 // EMB (table 9.3): colour code (4), PI (1), LCSS (2), QR(16,7,6) parity (9).
@@ -690,7 +741,10 @@ void DmrDecoder::processBurst(const Pending& q) {
 //     privacy information of a manufacturer) and PI = 1 reverse channel signalling for the
 //     other slot (table 9.19): both are left out and end a started LC.
 //   - Full LC (TS 102 361-2 tables 7.1, 7.2): FLCO 0 = group call, 3 = unit to unit, with
-//     target and source in octets 3-5 and 6-8; other LCs carry no IDs.
+//     target and source in octets 3-5 and 6-8; other LCs carry no IDs. With FID 0: FLCO 4-7
+//     talker alias header and blocks (see talkerAlias), FLCO 8 GPS Info (table 7.3: 4 bits
+//     reserved, position error, longitude in 360/2^25 degrees and latitude in 180/2^24
+//     degrees, both two's complement, clauses 7.2.15-7.2.17; error 7 = position not known).
 bool DmrDecoder::embedded(long se, int slot, Burst& tr) {
     Call& c = call_[slot];
     uint8_t b[48];
@@ -719,7 +773,7 @@ bool DmrDecoder::embedded(long se, int slot, Burst& tr) {
         c.ccOther = -1;
     } else if (c.cc < 0 || cc == c.ccOther) {
         news = true;
-        if (c.cc >= 0) { c.lc = c.encLc = false; c.src = c.dst = 0; c.group = true; c.piAt = -1; }
+        if (c.cc >= 0) { c.lc = c.encLc = false; c.src = c.dst = 0; c.group = true; c.piAt = -1; c.taHave = 0; c.alias.clear(); c.position = false; }
         c.cc = cc;
         c.ccOther = -1;
     } else {
@@ -751,10 +805,36 @@ bool DmrDecoder::embedded(long se, int slot, Burst& tr) {
         }
     }
     if (trace_) trace_(t);
-    // IDs only of a call LC, with the colour code the call has, and not the all-zero block
-    if (bad || cc != c.cc || (t.flco != 0 && t.flco != 3) || (t.src == 0 && t.dst == 0)) return news;
+    if (bad || cc != c.cc) return news;  // only with the colour code the call has
+    if (t.fid == 0 && t.flco >= 4 && t.flco <= 7) {
+        const int part = t.flco - 4;
+        if (part == 0 && (c.taHave & 1) && memcmp(c.ta[0], lc + 2, 7)) c.taHave = 0;  // another alias begins
+        memcpy(c.ta[part], lc + 2, 7);
+        c.taHave |= 1u << part;
+        const std::string alias = talkerAlias(c.ta, c.taHave);
+        if (!alias.empty() && alias != c.alias) { c.alias = alias; news = true; }
+        return news;
+    }
+    if (t.fid == 0 && t.flco == 8) {
+        if ((lc[2] >> 1 & 7) == 7) return news;
+        const int32_t lon = (int32_t)((uint32_t)(lc[2] & 1) << 31 | (uint32_t)lc[3] << 23 | (uint32_t)lc[4] << 15 | (uint32_t)lc[5] << 7) >> 7;
+        const int32_t lat = (int32_t)((uint32_t)lc[6] << 24 | (uint32_t)lc[7] << 16 | (uint32_t)lc[8] << 8) >> 8;
+        const double longitude = lon * (360.0 / 33554432), latitude = lat * (180.0 / 16777216);
+        if (!c.position || longitude != c.longitude || latitude != c.latitude) news = true;
+        c.position = true;
+        c.longitude = longitude;
+        c.latitude = latitude;
+        return news;
+    }
+    // IDs only of a call LC, and not the all-zero block
+    if ((t.flco != 0 && t.flco != 3) || (t.src == 0 && t.dst == 0)) return news;
     const bool group = t.flco == 0;
     if (!c.lc || c.src != t.src || c.dst != t.dst || c.group != group || c.encLc != t.privacy) news = true;
+    if (c.lc && c.src != t.src) {  // another radio talks: alias and position were not its
+        c.taHave = 0;
+        c.alias.clear();
+        c.position = false;
+    }
     c.lc = true;
     c.group = group;
     c.src = t.src;
@@ -776,6 +856,10 @@ void DmrDecoder::tell(int slot, bool embedded) {
     e.dst = c.dst;
     e.embedded = embedded;
     e.encrypted = c.encrypted();
+    e.alias = c.alias;
+    e.position = c.position;
+    e.latitude = c.latitude;
+    e.longitude = c.longitude;
     std::lock_guard<std::mutex> l(mtx_);
     out_.push_back(e);
 }

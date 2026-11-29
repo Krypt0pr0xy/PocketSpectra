@@ -45,6 +45,20 @@ class DigitalVoiceRunnerTest {
         assertTrue(r.calls.value.first { it.running }.encrypted)
     }
 
+    @Test fun dmrAliasAndPosition() {
+        val r = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined))
+        r.handle("D|H|1|5|2621234|262|1|0|||", now = 1000)
+        r.handle("D|V|1|0|0|0|1|0|||", now = 1100)
+        assertEquals("", r.calls.value.single().alias)
+        r.handle("D|H|1|5|2621234|262|1|0|||DL1ABC Erika", now = 1900)
+        r.handle("D|H|1|5|2621234|262|1|0|52.52000|13.40500|DL1ABC Erika", now = 2300)
+        r.handle("D|E|1|5|2621234|262|1|0|||", now = 3000)
+        val c = r.calls.value.single()
+        assertEquals("DL1ABC Erika", c.alias)
+        assertEquals("52.52000, 13.40500", c.position)
+        assertEquals("2621234", c.source)
+    }
+
     @Test fun dmrSlotsSeparate() {
         val r = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined))
         r.handle("D|V|1|0|0|0|1", now = 1000)

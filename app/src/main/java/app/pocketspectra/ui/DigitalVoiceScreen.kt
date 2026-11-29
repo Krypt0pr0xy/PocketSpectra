@@ -275,6 +275,8 @@ private fun CallCard(c: VoiceCall, highlight: Boolean) {
             }
             Text(
                 listOfNotNull(
+                    c.alias.ifEmpty { null },
+                    c.position.ifEmpty { null },
                     callTime.format(Date(c.start)),
                     if (c.freq > 0) formatMhz(c.freq, 4) else null,
                     "${c.seconds} s",
