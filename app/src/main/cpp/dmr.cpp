@@ -19,6 +19,31 @@ constexpr long kHeaderAge = 3 * 48000;
 // Privacy bit of the service options, octet 2 of a call LC (TS 102 361-2 table 7.11: Emergency,
 // Privacy, 2 reserved, Broadcast, OVCM, 2 bits priority)
 constexpr uint8_t kPrivacy = 0x40;
+// A voice transmission is followed along its 60 ms rhythm until this many bursts in a row
+// were not confirmed (burst A: its sync; B-F: a readable EMB with the call's colour code). Six
+// is one whole superframe: the five EMBs and the sync of a transmitter that is still there
+// cannot all fail unless the signal is useless (an EMB is unreadable in 7 % of the bursts at
+// 6 % bit errors, where the speech is already broken), and every superframe brings one sync
+// the normal search can find again. It is also less than the 0.5 s after which a call
+// without voice ends, so a transmitter that left without terminator is given up before that.
+constexpr int kMaxMisses = 6;
+// An expected burst A counts as found if this many of its 24 sync symbols have the right
+// sign (of random symbols 0.08 % do; the data sync words are the inverted voice ones: none).
+constexpr int kSyncSigns = 20;
+// Symbol timing. Each burst is moved by this share of the timing error measured on its own
+// 132 symbols (timingError: at most +-1 sample, so +-0.05 symbols per burst): bursts with a
+// sync after the estimate from the sync word, bursts B-F after the timing of the burst before.
+// The clock offset between transmitter and receiver (samples per burst, from burst A to burst
+// A) is the mean of its first measurements and then follows with kDriftGain.
+// Measured with tests/dmr/dmr_test --measure (bit errors of the voice bursts handed out, 5
+// calls of 20 s per cell, noise 0.03 / 0.04 on the discriminator; 0 and +-100 ppm):
+//   sync word alone, B-F at 60 ms steps (as before)  1.30 / 3.86 %   3.0 / 5.4 %
+//   + B-F moved by half their error                  1.09 / 3.15 %   1.3 / 3.5 %
+//   + clock offset                                   1.14 / 3.20 %   0.9 / 2.9 %
+//   + sync bursts moved by half their error          1.09 / 3.06 %   0.75 / 2.7 %
+// (all of the error instead of half: no better anywhere, worse at 0 ppm), and Voice LC headers
+// verified of 693 / 477 found at noise 0.04 / 0.05: 627 / 252 without, 651 / 294 with it.
+constexpr float kTimingGain = 0.5f, kDriftGain = 0.1f;
 // parity patterns (4 bits, MSB = first parity bit) of each data bit, from the generator matrices
 // (ETSI TS 102 361-1 tables B.15, B.17, B.14)
 const uint8_t kP1511[11] = {0b1001, 0b1101, 0b1111, 0b1110, 0b0111, 0b1010, 0b0101, 0b1011, 0b1100, 0b0110, 0b0011};
@@ -267,7 +292,7 @@ void DmrDecoder::reset() {
     bestCorr_ = 0;
     pending_.clear();
     slotRef_[0] = slotRef_[1] = -1;
-    for (int s = 0; s < 3; s++) { voiceLeft_[s] = 0; inCall_[s] = false; call_[s] = Call(); }
+    for (int s = 0; s < 3; s++) { chain_[s] = Chain(); inCall_[s] = false; call_[s] = Call(); }
     std::lock_guard<std::mutex> l(mtx_);
     out_.clear();
 }
@@ -325,6 +350,7 @@ void DmrDecoder::feed(const float* x, size_t n) {
                 if (inCall_[s] && end - lastVoice_[s] > 24000) {
                     inCall_[s] = false;
                     call_[s] = Call();
+                    endChain(s);
                     std::lock_guard<std::mutex> l(mtx_);
                     out_.push_back({Event::VoiceEnd, s});
                 }
@@ -341,30 +367,29 @@ void DmrDecoder::checkSync(long end) {
         int type = bestType_;
         bestEnd_ = -1;
         bestCorr_ = 0;
-        // fractional peak of the correlation (parabola through the three best samples)
-        float cm = corrAt(se - 1, type), c0 = corrAt(se, type), cp = corrAt(se + 1, type);
-        float den = cm - 2 * c0 + cp;
-        float mu = std::fabs(den) > 1e-9f ? std::clamp(0.5f * (cm - cp) / den, -0.5f, 0.5f) : 0.f;
-        // levels from the sync symbols
-        float sp = 0, ss = 0, spp = 0, sps = 0;
-        for (int k = 0; k < 24; k++) {
-            float p = kSync[type][k] == '1' ? 1.f : -1.f;
-            float s = sampleAt(se - (23 - k) * kSps);
-            sp += p; ss += s; spp += p * p; sps += p * s;
-        }
-        float L = (sps - sp * ss / 24) / (spp - sp * sp / 24);
-        if (L < 1e-6f) return;
-        float dc = (ss - L * sp) / 24;
+        float dc, L, mu;
+        if (!measureSync(se, type, &dc, &L, &mu)) return;
         // every sync symbol must really sit at +3 or -3 (rejects payload that only correlates)
         for (int k = 0; k < 24; k++) {
             float p = kSync[type][k] == '1' ? 1.f : -1.f;
             if (std::fabs(sampleAt(se - (23 - k) * kSps) - dc - L * p) > 0.6f * L) return;
         }
         syncs_++;
-        // a real sync replaces a scheduled voice burst at the same place
-        pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Pending& q) { return std::labs(q.syncEnd - se) < 100; }),
-                       pending_.end());
-        pending_.push_back({se + 54 * kSps + 5, se, type, (type & 1) != 0, 0, type, 0, dc, L, mu});
+        const long due = se + 54 * kSps + 5;
+        if (type & 1) {
+            // a voice sync replaces a scheduled voice burst at the same place: burst A
+            pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Pending& q) { return std::labs(q.syncEnd - se) < 100; }),
+                           pending_.end());
+        } else {
+            // A data sync where a voice burst is expected: the data burst is read first. If it
+            // is a verified header or terminator it ends the voice there; if not, the place
+            // counts as a missed voice burst and the transmission is followed on.
+            pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Pending& q) { return q.type >= 0 && std::labs(q.syncEnd - se) < 100; }),
+                           pending_.end());
+            for (auto& q : pending_)
+                if (q.type < 0 && std::labs(q.syncEnd - se) < 100) { q.shadow = true; q.due = std::max(q.due, due + 1); }
+        }
+        pending_.push_back({due, se, type, (type & 1) != 0, 0, type, 0, false, dc, L, mu});
         return;
     }
     if (bestEnd_ < 0 && !pending_.empty()) {
@@ -389,6 +414,81 @@ void DmrDecoder::checkSync(long end) {
             bestType_ = t;
         }
     }
+}
+
+// Timing and levels of the sync word `type` ending at sample `se`: fractional peak of the
+// correlation (parabola through three samples), DC offset and level of +-3 by a line fit
+// through the 24 symbols. False if the level comes out below nothing.
+bool DmrDecoder::measureSync(long se, int type, float* dc, float* level, float* mu) const {
+    float cm = corrAt(se - 1, type), c0 = corrAt(se, type), cp = corrAt(se + 1, type);
+    float den = cm - 2 * c0 + cp;
+    *mu = std::fabs(den) > 1e-9f ? std::clamp(0.5f * (cm - cp) / den, -0.5f, 0.5f) : 0.f;
+    float sp = 0, ss = 0, spp = 0, sps = 0;
+    for (int k = 0; k < 24; k++) {
+        float p = kSync[type][k] == '1' ? 1.f : -1.f;
+        float s = sampleAt(se - (23 - k) * kSps);
+        sp += p; ss += s; spp += p * p; sps += p * s;
+    }
+    float L = (sps - sp * ss / 24) / (spp - sp * sp / 24);
+    if (L < 1e-6f) return false;
+    *level = L;
+    *dc = (ss - L * sp) / 24;
+    return true;
+}
+
+// Burst A of a transmission that is being followed, where the search found no sync (it wants
+// every symbol within 0.6 of its level: at a noise that still lets the speech through, a
+// third of the sync words fail that). Looked for only within two samples of the expected
+// place: the best correlation there counts if kSyncSigns of the 24 symbols have the right sign
+// against the DC offset so far and the level fits. Then timing and levels are taken from it
+// as from a found sync.
+bool DmrDecoder::expectedSync(Pending& q) {
+    long best = q.syncEnd;
+    float bc = -1e30f;
+    for (long d = -2; d <= 2; d++) {
+        float c = corrAt(q.syncEnd + d, q.origin);
+        if (c > bc) { bc = c; best = q.syncEnd + d; }
+    }
+    int signs = 0;
+    for (int k = 0; k < 24; k++) signs += (sampleAt(best - (23 - k) * kSps) > q.dc) == (kSync[q.origin][k] == '1');
+    float dc, L, mu;
+    if (signs < kSyncSigns || !measureSync(best, q.origin, &dc, &L, &mu) || L < 0.5f * q.level || L > 2 * q.level) return false;
+    q.syncEnd = best;
+    q.dc = dc;
+    q.level = L;
+    q.mu = mu;
+    return true;
+}
+
+// How far (in samples, + = later) the symbols of the burst around `se` are from where dc_,
+// level_ and mu_ put them: the squared distance of all 132 symbols from their nearest level,
+// taken one sample early, in place and one sample late, and the minimum of the parabola
+// through the three. Within +-1 sample (a tenth of a symbol).
+float DmrDecoder::timingError(long se) const {
+    float J[3] = {0, 0, 0};
+    for (int o = 0; o < 3; o++)
+        for (int j = 0; j < 132; j++) {
+            const long pos = se + (j - 77) * kSps + (o - 1);
+            const float a = sampleAt(pos), b = mu_ >= 0 ? sampleAt(pos + 1) : sampleAt(pos - 1);
+            const float v = std::fabs((a + (b - a) * std::fabs(mu_) - dc_) / level_);
+            const float e = v - (v > 2.f / 3 ? 1.f : 1.f / 3);
+            J[o] += e * e;
+        }
+    const float den = J[0] - 2 * J[1] + J[2];
+    return den > 1e-9f ? std::clamp(0.5f * (J[0] - J[2]) / den, -1.f, 1.f) : 0.f;
+}
+
+// Stops following the voice transmission of a slot
+void DmrDecoder::endChain(int slot) {
+    chain_[slot] = Chain();
+    pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Pending& q) { return q.slot == slot && q.type < 0; }), pending_.end());
+}
+
+// Schedules the voice burst that follows `from` in its slot 60 ms later
+void DmrDecoder::expect(const Pending& from, int slot, int origin, int index) {
+    const double t = (double)from.syncEnd + from.mu + kSlotPeriod + chain_[slot].drift;
+    const long se = lround(t);
+    pending_.push_back({se + 54 * kSps + 8, se, -1, true, slot, origin, index, false, from.dc, from.level, (float)(t - (double)se)});
 }
 
 // Time slot of a burst with a sync (TS 102 361-1 clauses 4.2 and 4.5, table 9.2):
@@ -422,24 +522,73 @@ void DmrDecoder::processBurst(const Pending& q) {
     // superframe. (Reading a CACH for them gave MS sourced and direct mode voice, which have
     // none, a random slot for every burst.)
     const int slot = type < 0 ? q.slot : slotOf(se, type);
+    if (type >= 0) mu_ += kTimingGain * timingError(se);
     Burst tr{Burst::Voice, se, type, q.origin, slot};
     auto done = [&](Burst::Result r) { tr.result = r; if (trace_) trace_(tr); };
     if (q.voice) {
-        if (type >= 0) voiceLeft_[slot] = 5;  // superframe start (burst A)
+        // Voice chain: a burst A with a found sync starts a superframe as ever, and its bursts
+        // B-F are taken at their time and handed out whatever they hold. But the transmission
+        // is followed beyond that superframe: the next burst A is expected 60 ms after burst
+        // F, and where its sync is not found (expectedSync) the superframe is read all the
+        // same. Of such a superframe only confirmed bursts are handed out: burst A by its sync
+        // symbols, B-F by an EMB that is readable (QR code) and carries the call's colour
+        // code. kMaxMisses unconfirmed bursts in a row end it.
+        Chain& ch = chain_[slot];
+        Call& c = call_[slot];
         tr.index = q.index;
         // a header of a call that was not heard says nothing about this one
-        Call& c = call_[slot];
         if (!inCall_[slot] && c.headerAt >= 0 && se - c.headerAt > kHeaderAge) c = Call();
-        const bool news = type < 0 && embedded(se, slot, tr);
+        Pending n = q;  // timing and levels as this burst is read: the next one starts from them
+        bool confirmed = true, news = false;
+        int index = q.index;
+        if (type >= 0) {
+            ch.synced = true;
+            n.mu = mu_;
+        } else if (q.shadow) {
+            // a data burst sits here (and did not end the call): no voice burst
+            ch.sinceA++;
+            if (++ch.misses >= kMaxMisses) return endChain(slot);
+            return expect(n, slot, q.origin, index == 0 ? 0 : (index + 1) % 6);
+        } else if (index == 0) {
+            ch.synced = false;
+            confirmed = expectedSync(n);
+            tr.syncEnd = n.syncEnd;
+            dc_ = n.dc;
+            level_ = n.level;
+            mu_ = n.mu;
+        } else {
+            // the timing moves on with the burst only if its EMB confirms it
+            mu_ += kTimingGain * timingError(se);
+            news = embedded(se, slot, tr);
+            confirmed = tr.emb >= Burst::EmbFixed && (c.cc < 0 || tr.embCc == c.cc);
+            if (confirmed) {
+                n.mu = mu_;
+                // the LC starts on burst B and ends on burst E (clause 7.1.3): puts a
+                // superframe right that is being read without its burst A
+                if (!ch.synced && tr.embPi == 0 && (tr.lcss == 1 || tr.lcss == 2)) tr.index = index = tr.lcss == 1 ? 1 : 4;
+            } else {
+                mu_ = q.mu;
+            }
+        }
+        if (index == 0 && confirmed) {
+            // the clock offset, from burst A to burst A
+            const double t = (double)n.syncEnd + n.mu;
+            if (ch.lastA >= 0 && ch.sinceA >= 6 && ch.sinceA <= 18) {
+                const float d = std::clamp((float)((t - ch.lastA) / ch.sinceA - kSlotPeriod), -0.5f, 0.5f);
+                ch.drift += std::max(kDriftGain, 1.f / (float)++ch.nDrift) * (d - ch.drift);
+            }
+            ch.lastA = t;
+            ch.sinceA = 0;
+        }
+        ch.sinceA++;
+        tr.dropped = !confirmed && !ch.synced;
         tr.privacy = c.encrypted();
         done(Burst::Voice);
-        voiceBurst(se, slot);
+        if (!tr.dropped) voiceBurst(n.syncEnd, slot);
         if (news) tell(slot, true);
-        if (voiceLeft_[slot] > 0) {
-            voiceLeft_[slot]--;
-            long next = se + kSlotPeriod;
-            pending_.push_back({next + 54 * kSps + 5, next, -1, true, slot, q.origin, q.index + 1, q.dc, q.level, q.mu});
-        }
+        if (confirmed) ch.misses = 0;
+        else if (++ch.misses >= kMaxMisses) return endChain(slot);
+        expect(n, slot, type >= 0 ? type : q.origin, (index + 1) % 6);
         return;
     }
     // data burst: slot type + BPTC info
@@ -477,6 +626,8 @@ void DmrDecoder::processBurst(const Pending& q) {
         c.cc = cc;
         c.piAt = c.headerAt = se;
         tell(slot, false);
+        endChain(slot);
+        expect(q, slot, type + 1, 0);  // voice follows
         return;
     }
     // Full LC: 9 octets and the RS(12,9) checksum under the mask of the data type (table B.21)
@@ -513,9 +664,11 @@ void DmrDecoder::processBurst(const Pending& q) {
         c.headerAt = se;
         e.kind = Event::Header;
         out_.push_back(e);
+        // the voice follows: its first burst A is expected even if its sync is not found
+        endChain(slot);
+        expect(q, slot, type + 1, 0);
     } else {
-        voiceLeft_[slot] = 0;
-        pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Pending& q) { return q.slot == slot && q.type < 0; }), pending_.end());
+        endChain(slot);
         if (inCall_[slot]) {
             inCall_[slot] = false;
             e.kind = Event::VoiceEnd;

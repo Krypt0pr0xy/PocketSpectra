@@ -2,11 +2,16 @@
 // DMR (ETSI TS 102 361, digital radio used by amateur repeaters and professional users) decoder:
 // 4FSK 4800 Bd on the NFM discriminator at 48 kHz (10 samples per symbol).
 //   - finds the 24-symbol sync words (repeater BS, handheld MS, direct mode TS1/TS2; voice and
-//     data), symbol timing and the +-3/+-1 levels come from the sync itself,
+//     data), symbol timing and the +-3/+-1 levels come from the sync itself, the timing then
+//     also from the symbols of the burst,
 //   - burst = 132 symbols: 54 payload | 24 sync or embedded signalling | 54 payload; bursts of
 //     the same time slot follow every 60 ms (288 symbols), voice superframes A-F where only A
 //     carries a sync, so B-F are taken at the expected time, in the slot and with the levels
-//     and timing of their burst A,
+//     of their burst A, each moved a little to where its symbols sit (clock offset),
+//   - a voice transmission is followed from superframe to superframe: a burst A whose sync is
+//     not found is looked for at its place, and its superframe is read by the EMB fields
+//     (QR code and colour code) until six bursts in a row fail; a data burst that fails its
+//     checks in between costs one burst,
 //   - time slot: from the sync word in TDMA direct mode, from the CACH before the burst for a
 //     repeater, from the 60 ms rhythm for handhelds (no CACH there),
 //   - voice burst: 3 AMBE+2 frames of 72 bits, de-interleaved into the 4x24 layout of mbelib
@@ -45,6 +50,7 @@
 #define DMR_DECODER_TRACE 1  // DmrDecoder::setTrace exists (dmr_file also builds against older decoders)
 #define DMR_DECODER_EMB 1    // EMB and embedded LC are read; Burst and Event carry their results
 #define DMR_DECODER_PRIVACY 1  // PI headers and the Privacy bit are read: Event::encrypted, Burst::privacy
+#define DMR_DECODER_CHAIN 1  // superframes are read without a found burst A: Burst::dropped, index 0 with sync -1
 
 class DmrDecoder {
 public:
@@ -93,6 +99,9 @@ public:
         enum Emb { NoEmb, EmbBad, EmbFixed, EmbClean } emb = NoEmb;  // not read / no code word within 2 bits / corrected / as sent
         int embCc = -1, embPi = -1, lcss = -1;  // EmbFixed, EmbClean
         bool privacy = false;  // Lc, EmbLc: Privacy bit of the service options; Voice: frames withheld
+        // Voice: a burst of a superframe whose burst A was not found, itself not confirmed (see
+        // voice chain in dmr.cpp): its frames are not handed out
+        bool dropped = false;
     };
     void setTrace(std::function<void(const Burst&)> t) { trace_ = std::move(t); }
 
@@ -124,8 +133,24 @@ private:
         int slot;            // B-F: slot of their burst A
         int origin;          // sync type of the burst that started the superframe (= type for a sync)
         int index;           // voice: place in the superframe, 0 = A ... 5 = F
+        bool shadow;         // B-F / expected A: a data sync was found at this place
         float dc, level, mu; // from that sync; mu: fractional timing (samples)
     };
+    // The voice transmission of a slot, followed along its 60 ms rhythm (see processBurst)
+    struct Chain {
+        bool synced = false;   // the superframe being read started with a found sync
+        int misses = 0;        // bursts in a row that were not confirmed
+        double lastA = -1;     // time (samples) of the last burst A measured, -1: none
+        int sinceA = 0;        // bursts since then
+        float drift = 0;       // samples per burst the transmitter's clock is off
+        int nDrift = 0;        // measurements in it
+    };
+    Chain chain_[3];
+    void endChain(int slot);
+    void expect(const Pending& from, int slot, int origin, int index);
+    bool measureSync(long se, int type, float* dc, float* level, float* mu) const;
+    bool expectedSync(Pending& q);
+    float timingError(long se) const;
     void processBurst(const Pending& q);
     void voiceBurst(long syncEnd, int slot);
     bool embedded(long syncEnd, int slot, Burst& tr);  // true: the call has news to tell
@@ -143,7 +168,6 @@ private:
     int bestType_ = -1;
     std::vector<Pending> pending_;
     long slotRef_[2] = {-1, -1};  // a burst position of slot 1: repeater / handheld timing
-    int voiceLeft_[3] = {0, 0, 0};  // remaining B-F bursts per slot
     // What is known of the call in a slot: only data that passed its checks.
     struct Call {
         int cc = -1;              // colour code

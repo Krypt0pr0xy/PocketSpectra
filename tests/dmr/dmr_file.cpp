@@ -34,8 +34,10 @@
 //               whose BPTC block is not a code word or whose 5-bit checksum is wrong
 //   EMB-LC      embedded LC of voice bursts B-E that passed all checks: slot, colour code of
 //               the EMB, FLCO, FID, target, source
-//   SUPERFRAME  voice superframe: sync of its burst A, slot, bursts decoded of 6, EMB fields
-//               read (as a code word or corrected) of the bursts B-F decoded
+//   SUPERFRAME  voice superframe: sync of its burst A, slot, bursts handed out of 6, EMB fields
+//               read (as a code word or corrected) of its bursts B-F. "sync-not-found": the
+//               search did not find its burst A; it was read at its expected time, and of
+//               its bursts only those confirmed (sync symbols, EMB) are handed out
 //   SUMMARY     totals. "played / dropped": the app plays the slot that talks first and drops
 //               the frames of the other one meanwhile (AnalogRx::voicePcm).
 // LC, REJECT, SUPERFRAME and their totals need a decoder with DmrDecoder::setTrace.
@@ -131,15 +133,17 @@ struct Report {
     }
 
 #ifdef DMR_DECODER_TRACE
-    struct Sf { long start = -1; int sync = 0, bursts = 0, emb = 0; } sf[3];
+    struct Sf { long start = -1; int sync = 0, bursts = 0, emb = 0, read = 0; bool found = true; } sf[3];
+    long sfNotFound = 0, droppedBursts = 0;
     long emb[4] = {0, 0, 0, 0}, embLc[3] = {0, 0, 0}, pi = 0, rejCrc = 0, withheld = 0;
     long sfStarted = 0, sfComplete = 0, lcOk[3] = {0, 0, 0}, rejSlotType = 0, rejBptc = 0, rejRs = 0;
     std::map<int, long> otherData;
     void closeSf(int s) {
         Sf& f = sf[s];
-        if (f.start >= 0) {
+        if (f.start >= 0 && f.bursts > 0) {  // (nothing handed out: the transmission had ended)
 #ifdef DMR_DECODER_EMB
-            add(f.start / 48000.0, "SUPERFRAME slot=%d sync=%s bursts=%d/6 emb=%d/%d", s, kSyncName[f.sync], f.bursts, f.emb, f.bursts - 1);
+            add(f.start / 48000.0, "SUPERFRAME slot=%d sync=%s bursts=%d/6 emb=%d/%d%s", s, kSyncName[f.sync], f.bursts, f.emb, f.read - 1, f.found ? "" : " sync-not-found");
+            sfNotFound += !f.found;
 #else
             add(f.start / 48000.0, "SUPERFRAME slot=%d sync=%s bursts=%d/6", s, kSyncName[f.sync], f.bursts);
 #endif
@@ -159,6 +163,11 @@ struct Report {
         switch (b.result) {
             case DmrDecoder::Burst::Voice:
                 if (b.sync >= 0) { closeSf(b.slot); sf[b.slot].start = b.syncEnd; sf[b.slot].sync = b.sync; }
+#ifdef DMR_DECODER_CHAIN
+                if (b.sync < 0 && b.index == 0) { closeSf(b.slot); sf[b.slot].start = b.syncEnd; sf[b.slot].sync = b.origin; sf[b.slot].found = false; }
+                if (b.dropped) { droppedBursts++; sf[b.slot].bursts--; }
+#endif
+                sf[b.slot].read++;
                 sf[b.slot].bursts++;
 #ifdef DMR_DECODER_EMB
                 emb[b.emb]++;
@@ -209,6 +218,9 @@ struct Report {
 #endif
 #ifdef DMR_DECODER_PRIVACY
         printf("SUMMARY privacy: pi-headers=%ld rejected-crc=%ld voice-bursts-withheld=%ld\n", pi, rejCrc, withheld);
+#endif
+#ifdef DMR_DECODER_CHAIN
+        printf("SUMMARY superframes read without a found sync=%ld voice bursts not confirmed and dropped=%ld\n", sfNotFound, droppedBursts);
 #endif
 #endif
     }

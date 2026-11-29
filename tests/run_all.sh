@@ -14,8 +14,9 @@
 #   afc    automatic fine tuning: AM, AM-Sync, NFM, CW off-frequency, noise, neighbour channel
 #   sonde  own RS41 radiosonde transmitter (GFSK, scrambled frames, GPS) -> AnalogRx NFM -> Rs41Decoder
 #   vdl2   own VDL2 transmitter (AVLC/ACARS, HDLC, RS interleave, header FEC, scrambler, D8PSK) -> Vdl2Decoder
-#   dmr    own DMR repeater transmitter (two slots, LC header/terminator, voice superframes) -> DmrDecoder,
-#          also at 240 kS/s; speech output (voice_out.h): gaps, clicks, images against the former output
+#   dmr    own DMR repeater transmitter (two slots, LC header/terminator, voice superframes with EMB and
+#          embedded LC) -> DmrDecoder, also at 240 kS/s; late entry, encrypted calls, 20 s calls with clock
+#          offset and noise; speech output (voice_out.h): gaps, clicks, images against the former output
 #   dpmr   own dPMR transmitter (FS2 frames, CCH with IDs, AMBE frames) -> DpmrDecoder
 #   aprs   AFSK1200 test transmitter -> multimon-ng -A (APRS mode) at two noise levels
 #   engine USB ring buffer, stall watchdog, hung-stick close and reconnect (fake driver), rtl_tcp source (fake server), raw recording + playback, WAV

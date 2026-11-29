@@ -11,7 +11,11 @@
 // sourced, TDMA direct mode in either slot and in both at once, carrier only during the bursts),
 // a CACH with bit errors; late entry (no header: colour code and IDs from the embedded
 // signalling), embedded LCs that fail a check, voice bursts without embedded signalling;
-// calls announced as encrypted (Privacy bit, PI header): flagged, no voice frames.
+// calls announced as encrypted (Privacy bit, PI header): flagged, no voice frames; 20 s calls
+// with a burst A that cannot be found, a transmitter clock 50 and 100 ppm off, noise, a data
+// burst in place of a voice burst, a transmitter that goes without terminator.
+// dmr_test --measure [calls] prints lost bursts and bit error rate against noise and clock
+// offset (to compare two versions of the decoder).
 // dmr_test --samples <dir> writes sample recordings for dmr_file.cpp instead of testing.
 // Speech output (voice_out.h): every received frame becomes a synthetic 8 kHz "speech" frame
 // (two tones under a syllable envelope, continuous across frames) and goes through
@@ -299,10 +303,11 @@ static std::vector<double> shape(const std::vector<int>& sym, double sps) {
 }
 
 // what the NFM discriminator of AnalogRx delivers at 48 kHz for these symbols (1.0 = 10 kHz)
-static std::vector<float> discriminator(const std::vector<int>& sym, float noise = 0.003f) {
+// `ppm`: the transmitter's symbol clock against the receiver's sample clock (+ = slower symbols)
+static std::vector<float> discriminator(const std::vector<int>& sym, float noise = 0.003f, double ppm = 0) {
     std::normal_distribution<float> nd(0, noise);
     std::vector<float> x;
-    for (double d : shape(sym, 10)) x.push_back((float)(d / 10000) + nd(rng));
+    for (double d : shape(sym, 10 * (1 + ppm * 1e-6))) x.push_back((float)(d / 10000) + nd(rng));
     return x;
 }
 
@@ -472,6 +477,122 @@ static std::vector<int> otherCodeWord(int cc, int dt, uint32_t dst, uint32_t src
     return dataBits(info, slotType(cc, dt), 0);
 }
 
+// How well a long call comes through: a repeater call of `superframes` (slot 2 idle) with the
+// transmitter clock `ppm` off, discriminator noise `noise`; `noSync` = these superframes are
+// sent with a burst A whose sync word has 6 of its 24 symbols wrong (not found by the decoder);
+// `data` = these voice bursts (counted from the first) are replaced by a data burst whose slot
+// type has five bit errors; `tail` = random symbols sent after the last voice burst instead
+// of a terminator and idle bursts (the transmitter has gone, another signal is on the channel).
+// Every voice burst the decoder hands out is matched to the burst sent at that time.
+struct Quality {
+    int bursts = 0, lost = 0;     // voice bursts sent / of them not handed out
+    long bits = 0, errors = 0;    // AMBE bits handed out / of them wrong
+    int headers = 0, lcs = 0;     // Header events with the right IDs, embedded LCs accepted
+    int extra = 0;                // bursts handed out where none was sent
+    int dropped = 0, ends = 0;    // bursts read but not handed out (not confirmed), VoiceEnd events
+    Quality& operator+=(const Quality& o) {
+        bursts += o.bursts; lost += o.lost; bits += o.bits; errors += o.errors; headers += o.headers; lcs += o.lcs; extra += o.extra;
+        dropped += o.dropped; ends += o.ends;
+        return *this;
+    }
+    double lostPct() const { return 100.0 * lost / std::max(bursts, 1); }
+    double ber() const { return 100.0 * errors / std::max(bits, 1L); }
+};
+static Quality quality(int superframes, double ppm, float noise, const std::vector<int>& noSync = {}, const std::vector<int>& data = {}, int tail = 0) {
+    const bool header = true;
+    const Emb e = {5, lc9(0, 262, 2621234), true};
+    std::vector<std::vector<int>> slot1, slot2;
+    std::vector<Frame> sent;
+    if (header) slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+    const int lead = (int)slot1.size();
+    for (auto& b : voiceCall(superframes, sent, 1, &e)) slot1.push_back(b);
+    for (int sf : noSync) for (int k : {1, 5, 9, 13, 17, 21}) slot1[lead + 6 * sf][54 + k] ^= 2;
+    for (int n : data) {
+        slot1[lead + n] = dataBurst(5, 9, 0, 0, false);
+        for (int b : {0, 3, 9, 15, 17}) flipSlotType(slot1[lead + n], b);
+    }
+    if (!tail) slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
+    for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(dataBurst(5, 9, 0, 0, false));
+    std::vector<int> sym = bsSymbols(slot1, slot2);
+    for (int i = 0; i < tail; i++) sym.push_back((int)(rng() & 3));
+    const std::vector<float> x = discriminator(sym, noise, ppm);
+    const double sps = 10 * (1 + ppm * 1e-6);
+    Quality q;
+    q.bursts = 6 * superframes - (int)data.size();
+    std::vector<char> got(6 * superframes, 0);
+    for (int n : data) got[n] = 1;
+    DmrDecoder dec;
+    long at = -1;
+    int nth = 0;
+    dec.setTrace([&](const DmrDecoder::Burst& b) {
+        if (b.result == DmrDecoder::Burst::Voice) { at = b.syncEnd; nth = 0; }
+#ifdef DMR_DECODER_CHAIN
+        q.dropped += b.result == DmrDecoder::Burst::Voice && b.dropped;
+#endif
+        q.lcs += b.result == DmrDecoder::Burst::EmbLc && b.dst == 262 && b.src == 2621234;
+    });
+    dec.setVoiceSink([&](int slot, const char fr[4][24]) {
+        // sync end of voice burst n of slot 1: symbol 300 + 288 (lead + n) + 12 + 78
+        const long n = lround((at / sps - 390) / 288) - lead;
+        const int f = nth++;
+        if (slot != 1 || n < 0 || n >= (long)got.size()) { q.extra += f == 0; return; }
+        got[n] = 1;
+        const Frame& want = sent[3 * n + f];
+        for (int t = 0; t < 36; t++) {
+            q.errors += fr[DmrDecoder::rW[t]][DmrDecoder::rX[t]] != want[DmrDecoder::rW[t]][DmrDecoder::rX[t]];
+            q.errors += fr[DmrDecoder::rY[t]][DmrDecoder::rZ[t]] != want[DmrDecoder::rY[t]][DmrDecoder::rZ[t]];
+        }
+        q.bits += 72;
+    });
+    dec.reset();
+    for (size_t i = 0; i < x.size(); i += 480) {
+        dec.feed(x.data() + i, std::min<size_t>(480, x.size() - i));
+        for (auto& ev : dec.poll()) {
+            q.headers += ev.kind == DmrDecoder::Event::Header && ev.dst == 262 && ev.src == 2621234;
+            q.ends += ev.kind == DmrDecoder::Event::VoiceEnd;
+        }
+    }
+    for (char g : got) q.lost += !g;
+    return q;
+}
+
+// dmr_test --measure [calls]: table of lost voice bursts and bit error rate of 20 s calls
+// against noise and transmitter clock offset (not a pass/fail test; to compare two decoders)
+static int measureTable(int calls) {
+    printf("%d x 20 s call (55 superframes, 330 voice bursts): lost bursts %% / bit errors in the others %%\n", calls);
+    printf("%-8s", "noise");
+    for (int ppm : {0, 50, -50, 100, -100}) printf("  %+4d ppm      ", ppm);
+    printf("\n");
+    for (float noise : {0.003f, 0.02f, 0.03f, 0.04f, 0.05f, 0.06f}) {
+        printf("%-8.3f", noise);
+        for (int ppm : {0, 50, -50, 100, -100}) {
+            Quality q;
+            for (int i = 0; i < calls; i++) q += quality(55, ppm, noise);
+            printf("  %5.1f / %5.2f ", q.lostPct(), q.ber());
+        }
+        printf("\n");
+    }
+    printf("300 Voice LC headers each (found by their sync / verified):");
+    for (float noise : {0.03f, 0.04f, 0.05f, 0.06f, 0.07f}) {
+        std::vector<std::vector<int>> slot1, slot2;
+        for (int i = 0; i < 300 * calls; i++) { slot1.push_back(dataBurst(5, 1, 262, 2621234, false)); slot2.push_back(dataBurst(5, 9, 0, 0, false)); }
+        Heard h = hear(discriminator(bsSymbols(slot1, slot2), noise));
+        int found = 0;
+        for (auto& b : h.tr) found += b.slot == 1 && b.sync == 0;
+        printf("  %.2f: %d / %d", noise, found / calls, h.headers(5, 262, 2621234).right / calls);
+    }
+    printf("\n");
+    printf("burst A of every third superframe without a findable sync (18 of 55), 0 ppm\n");
+    std::vector<int> third;
+    for (int sf = 1; sf < 55; sf += 3) third.push_back(sf);
+    for (float noise : {0.003f, 0.03f, 0.04f}) {
+        Quality q;
+        for (int i = 0; i < calls; i++) q += quality(55, 0, noise, third);
+        printf("%-8.3f  %5.1f / %5.2f   embedded LCs %d of %d\n", noise, q.lostPct(), q.ber(), q.lcs, 55 * calls);
+    }
+    return 0;
+}
+
 // Sample recordings for tests/dmr/dmr_file.cpp, written into `dir`:
 //   dmr_repeater.f32 / .wav  discriminator audio (48 kHz mono, float32 / 16 bit) of a repeater:
 //       slot 1 a call (TG 262 from 2621234) whose second header has 30 bit errors, with a burst
@@ -479,6 +600,9 @@ static std::vector<int> otherCodeWord(int cc, int dt, uint32_t dst, uint32_t src
 //       slot 2 a second call (TG 9 from 2635678) that starts while the first one runs
 //   dmr_late_entry.f32  the same repeater heard from the middle of the first call's first
 //       superframe on: no header of that call
+//   dmr_weak_100ppm.f32  a repeater call of 6 s (TG 262 from 2621234) with noise 0.04 on the
+//       discriminator and a transmitter clock 100 ppm off: a third of the sync words is not
+//       found by the search
 //   dmr_encrypted.f32  a repeater: slot 1 a call announced as encrypted (Privacy bit in the LC
 //       and a PI header; TG 262 from 2621234), then an open one; slot 2 an open call (TG 9)
 //   PS_DIGIVOICE_438450000_240000_438400000_20260101-120000.cu8  raw I/Q as the app records it:
@@ -530,6 +654,18 @@ static int writeSamples(const std::string& dir) {
         fwrite(y.data(), 4, y.size(), f);
         fclose(f);
     }
+    {
+        std::vector<std::vector<int>> s1, s2;
+        s1.push_back(dataBurst(5, 1, 262, 2621234, false));
+        for (auto& b : voiceCall(16, sent, 1, &e1)) s1.push_back(b);
+        s1.push_back(dataBurst(5, 2, 262, 2621234, false));
+        for (size_t i = 0; i < s1.size(); i++) s2.push_back(idle());
+        std::vector<float> y = discriminator(bsSymbols(s1, s2), 0.04f, 100);
+        f = fopen((dir + "/dmr_weak_100ppm.f32").c_str(), "wb");
+        if (!f) return 1;
+        fwrite(y.data(), 4, y.size(), f);
+        fclose(f);
+    }
     f = fopen((dir + "/dmr_repeater.wav").c_str(), "wb");
     if (!f) return 1;
     const uint32_t bytes = (uint32_t)(2 * x.size()), hdr[11] = {0x46464952, 36 + bytes, 0x45564157, 0x20746d66, 16, 0x00010001, 48000, 96000, 0x00100002, 0x61746164, bytes};
@@ -551,6 +687,7 @@ static int writeSamples(const std::string& dir) {
 
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--samples") return writeSamples(argv[2]);
+    if (argc >= 2 && std::string(argv[1]) == "--measure") return measureTable(argc > 2 ? atoi(argv[2]) : 1);
     for (int variant = 0; variant < 4; variant++) {
         // variant 2: reduced input (240 kS/s, AnalogRx::kNarrowRate) as used on a fixed channel;
         // same SNR in the channel as variant 1 (noise per sample / sqrt(8));
@@ -959,6 +1096,37 @@ int main(int argc, char** argv) {
               DmrDecoder::embLcDecode(embLc(lc, 1).data(), out) == 2 && null,
               "Codes der eingebetteten Signalisierung: QR(16,7,6) Mindestabstand %d, %ld Fehlermuster bis 2 Bit korrigiert, %ld mit 3 Bit abgelehnt; Hamming(16,11,4) Mindestabstand %d; eingebettete LC mit %ld Mustern bis 2 Bitfehler richtig, %ld abgelehnt, %ld falsch",
               dmin, fixed, refused, hmin, lcOk, lcRefused, lcBad);
+    }
+    // ---- A voice transmission is followed from superframe to superframe (20 s calls on a repeater)
+    {
+        // Burst A of superframes 3, 6 and 9 of 12 has a sync word the decoder cannot find (6
+        // of 24 symbols wrong). Only those three bursts may be missing, and the embedded LC of
+        // every superframe is read. (Before: the whole superframe went with its burst A.)
+        Quality q = quality(12, 0, 0.003f, {2, 5, 8});
+        CHECK(q.lost == 3 && q.errors == 0 && q.lcs == 12 && q.extra == 0,
+              "Burst A von 3 der 12 Superrahmen ohne auffindbaren Sync: %d von %d Sprachbursts fehlen, %ld Bitfehler, %d eingebettete LC", q.lost, q.bursts, q.errors, q.lcs);
+        // The transmitter's clock against the receiver's: +-50 and +-100 ppm, 20 s, first
+        // nearly without noise (every bit must be right), then with noise.
+        for (int ppm : {50, -50, 100, -100}) {
+            Quality clean = quality(55, ppm, 0.003f), noisy = quality(55, ppm, 0.03f);
+            CHECK(clean.lost == 0 && clean.errors == 0 && noisy.lostPct() <= 1.5 && noisy.ber() < 1.3,
+                  "Sendertakt %+d ppm, 20 s: ohne Rauschen %d Bursts verloren, %ld Bitfehler; Rauschen 0.03: %.1f %% der Bursts verloren, %.2f %% Bitfehler",
+                  ppm, clean.lost, clean.errors, noisy.lostPct(), noisy.ber());
+        }
+        // Noise at which a third of the sync words fails the search (0 ppm): the superframes
+        // are read all the same.
+        Quality n4 = quality(55, 0, 0.04f);
+        CHECK(n4.lostPct() <= 3 && n4.lcs >= 25, "Rauschen 0.04, 20 s: %.1f %% der Bursts verloren, %.2f %% Bitfehler, %d von 55 eingebetteten LC", n4.lostPct(), n4.ber(), n4.lcs);
+        // A data burst with a broken slot type in place of burst D of the second superframe:
+        // bursts E and F of that superframe still come.
+        Quality d = quality(4, 0, 0.003f, {}, {6 + 3});
+        CHECK(d.lost == 0 && d.errors == 0 && d.lcs == 3 && d.ends == 1, "Daten-Burst mit kaputtem Slot-Typ an Stelle eines Sprachbursts: %d der übrigen %d Sprachbursts fehlen, %d eingebettete LC", d.lost, d.bursts, d.lcs);
+        // The transmitter goes without terminator, random symbols follow for 2 s: the chain
+        // gives up after six unconfirmed bursts, nothing of the tail is handed out, the call
+        // ends once.
+        Quality t = quality(3, 0, 0.003f, {}, {}, 9600);
+        CHECK(t.lost == 0 && t.errors == 0 && t.extra == 0 && t.dropped == 6 && t.ends == 1,
+              "Sender weg ohne Endekennung, danach 2 s Zufallssymbole: %d Bursts danach gelesen und verworfen, %d ausgegeben, %d Ende", t.dropped, t.extra, t.ends);
     }
     // ---- Encrypted calls (privacy): Privacy bit of the service options (TS 102 361-2 table 7.11)
     // and PI header (TS 102 361-1 clause 5.1.2.1). Announced as encrypted, no voice frames handed out.
