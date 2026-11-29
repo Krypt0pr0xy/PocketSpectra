@@ -48,7 +48,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | A-08 | Protokoll und Fehlerbericht ohne Standort, Serveradresse und Nachrichten | Einstellungen | `junit:AppLogTest` `ui:A-08` | – |
 | A-09 | „Über“: Version, Lizenzen, Datenquellen, Datenschutz | Einstellungen | `ui:A-09` `galerie:g24_ueber` | – |
 | A-10 | Einführung beim ersten Start, erneut aufrufbar | Einführung | `galerie:g21_einfuehrung_1` `ui:A-01` | ja |
-| A-11 | „Lizenzen“: jede Komponente der App mit Version, Lizenz, Urheberzeilen und Hinweisen, Lizenztexte im Volltext, Link zum Quellcode | Einstellungen → Über | `galerie:g24b_lizenzen` `galerie:g24c_lizenz_komponente` | – |
+| A-11 | „Lizenzen“: jede Komponente der App mit Version, Lizenz, Urheberzeilen und Hinweisen, Lizenztexte im Volltext, Link zum Quellcode | Einstellungen → Über | `junit:LicensesTest` `galerie:g24b_lizenzen` `galerie:g24c_lizenz_komponente` | – |
 
 ## V – Voice: Analog
 
