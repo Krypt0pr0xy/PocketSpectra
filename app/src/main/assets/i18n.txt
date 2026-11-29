@@ -2208,6 +2208,12 @@ es Tiempo de espera …
 fr Temporisation …
 pt Tempo de espera …
 zh 延时中 …
+@ {0} (mit {1})
+en {0} (with {1})
+es {0} (con {1})
+fr {0} (avec {1})
+pt {0} (com {1})
+zh {0}（含 {1}）
 @ librtlsdr (Osmocom)
 @ Treiber für RTL2832U-Sticks
 en Driver for RTL2832U sticks
@@ -2221,12 +2227,6 @@ es Acceso USB
 fr Accès USB
 pt Acesso USB
 zh USB 访问
-@ welle.io (mit faad2, mpg123, kiss_fft)
-en welle.io (with faad2, mpg123, kiss_fft)
-es welle.io (con faad2, mpg123, kiss_fft)
-fr welle.io (avec faad2, mpg123, kiss_fft)
-pt welle.io (com faad2, mpg123, kiss_fft)
-zh welle.io（含 faad2、mpg123、kiss_fft）
 @ Funksensoren, Signalanalyse
 en Radio sensors, signal analysis
 es Sensores de radio, análisis de señal
@@ -2243,16 +2243,24 @@ es Decodificación de voz DMR/dPMR (AMBE+2)
 fr Décodage de la voix DMR/dPMR (AMBE+2)
 pt Decodificação de voz DMR/dPMR (AMBE+2)
 zh DMR/dPMR 语音解码（AMBE+2）
-@ osmdroid, mapsforge
-@ Apache-2.0 / LGPL-3.0
-@ Karten, Offline-Straßenkarten
-en Maps, offline street maps
-es Mapas, mapas de calles sin conexión
-fr Cartes, cartes routières hors ligne
-pt Mapas, mapas de ruas offline
-zh 地图、离线街道地图
-@ Coil
-@ Apache-2.0
+@ C++-Laufzeitbibliothek
+en C++ runtime library
+es Biblioteca de ejecución de C++
+fr Bibliothèque d’exécution C++
+pt Biblioteca de execução C++
+zh C++ 运行时库
+@ Karten
+en Maps
+es Mapas
+fr Cartes
+pt Mapas
+zh 地图
+@ Offline-Karten
+en Offline maps
+es Mapas sin conexión
+fr Cartes hors ligne
+pt Mapas offline
+zh 离线地图
 @ Flugzeugfotos
 en Aircraft photos
 es Fotos de aviones
@@ -2284,7 +2292,12 @@ es Mapa base: Natural Earth (dominio público)
 fr Fond de carte : Natural Earth (domaine public)
 pt Mapa base: Natural Earth (domínio público)
 zh 底图：Natural Earth（公有领域）
-@ Airlines: OpenFlights (ODbL)
+@ Airlines: OpenFlights (Open Database License 1.0, opendatacommons.org/licenses/odbl/1-0)
+en Airlines: OpenFlights (Open Database License 1.0, opendatacommons.org/licenses/odbl/1-0)
+es Aerolíneas: OpenFlights (Open Database License 1.0, opendatacommons.org/licenses/odbl/1-0)
+fr Compagnies aériennes : OpenFlights (Open Database License 1.0, opendatacommons.org/licenses/odbl/1-0)
+pt Companhias aéreas: OpenFlights (Open Database License 1.0, opendatacommons.org/licenses/odbl/1-0)
+zh 航空公司：OpenFlights（Open Database License 1.0，opendatacommons.org/licenses/odbl/1-0）
 @ Flugzeugtyp, Kennzeichen, Route: adsbdb.com; Fotos: airport-data.com
 en Aircraft type, registration, route: adsbdb.com; photos: airport-data.com
 es Tipo de avión, matrícula, ruta: adsbdb.com; fotos: airport-data.com
@@ -2663,12 +2676,6 @@ es sin posición
 fr sans position
 pt sem posição
 zh 无位置
-@ Karten
-en Maps
-es Mapas
-fr Cartes
-pt Mapas
-zh 地图
 @ AIS · Schiffe
 en AIS · Ships
 es AIS · Barcos
@@ -3696,12 +3703,6 @@ es Exportar canales
 fr Exporter les canaux
 pt Exportar canais
 zh 导出频道
-@ Offline-Karten
-en Offline maps
-es Mapas sin conexión
-fr Cartes hors ligne
-pt Mapas offline
-zh 离线地图
 @ Straßenkarten mit Gebäuden für die Nutzung ohne Internet (Mapsforge, © OpenStreetMap-Mitwirkende). Einmal laden, danach offline. Belegt: {0}.
 en Street maps with buildings for use without internet (Mapsforge, © OpenStreetMap contributors). Load once, then offline. Used: {0}.
 es Mapas de calles con edificios para usar sin internet (Mapsforge, © colaboradores de OpenStreetMap). Se cargan una vez y luego funcionan sin conexión. Ocupado: {0}.

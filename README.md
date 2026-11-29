@@ -96,4 +96,6 @@ Die externen Decoder laufen als eigene Prozesse. Stürzt einer ab, läuft die Ap
 
 ## Lizenz
 
-GPL-2.0-or-later, Lizenztext in [LICENSE](LICENSE) (wegen librtlsdr, welle.io, rtl_433, dump1090, multimon-ng). Übersicht der enthaltenen Software und Datenquellen: [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md), in der App unter Einstellungen → „Über Pocket Spectra“.
+GPL-2.0-or-later, Lizenztext in [LICENSE](LICENSE).
+
+Die enthaltene Software hat eigene Lizenzen: librtlsdr, rtl_433 und dump1090 GPL-2.0-or-later; welle.io und multimon-ng GPL-2.0-or-later mit Teilen unter GPL-3.0-or-later (die DABlin-Dateien in welle.io, die FLEX-Decoder in multimon-ng); Mongoose in rtl_433 GPL-2.0-only; libusb, mpg123 und libfec LGPL-2.1; mapsforge LGPL-3.0; AndroidX, Compose, Kotlin, osmdroid, Coil Apache-2.0; dazu MIT, ISC, BSD und 0BSD. Die Tabelle steht in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md), die vollständige Liste mit Urheberzeilen in [app/src/main/assets/licenses.json](app/src/main/assets/licenses.json), die Lizenztexte in [LICENSES/](LICENSES). In der App: Einstellungen → „Über Pocket Spectra“ → „Lizenzen und Quellcode“.

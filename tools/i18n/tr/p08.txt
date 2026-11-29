@@ -88,3 +88,24 @@ es Software libre bajo la GNU General Public License, versión {0} o posterior (
 fr Logiciel libre sous licence GNU General Public License, version {0} ou ultérieure ({1}). Vous pouvez utiliser, partager et modifier l’application ; le code source en fait partie. Elle est fournie sans aucune garantie.
 pt Software livre sob a GNU General Public License, versão {0} ou posterior ({1}). Você pode usar, compartilhar e modificar o app; o código-fonte faz parte dele. Ele é fornecido sem nenhuma garantia.
 zh 自由软件，采用 GNU 通用公共许可证第 {0} 版或更高版本（{1}）。你可以使用、分发和修改本应用，源代码随附。本应用不提供任何担保。
+
+#994
+en {0} (with {1})
+es {0} (con {1})
+fr {0} (avec {1})
+pt {0} (com {1})
+zh {0}（含 {1}）
+
+#995
+en C++ runtime library
+es Biblioteca de ejecución de C++
+fr Bibliothèque d’exécution C++
+pt Biblioteca de execução C++
+zh C++ 运行时库
+
+#996
+en Airlines: OpenFlights (Open Database License 1.0, opendatacommons.org/licenses/odbl/1-0)
+es Aerolíneas: OpenFlights (Open Database License 1.0, opendatacommons.org/licenses/odbl/1-0)
+fr Compagnies aériennes : OpenFlights (Open Database License 1.0, opendatacommons.org/licenses/odbl/1-0)
+pt Companhias aéreas: OpenFlights (Open Database License 1.0, opendatacommons.org/licenses/odbl/1-0)
+zh 航空公司：OpenFlights（Open Database License 1.0，opendatacommons.org/licenses/odbl/1-0）

@@ -2,21 +2,39 @@
 
 Alle Quellen liegen vollständig in `third_party/` (vendored), damit das Projekt ohne Internet baubar ist.
 
-| Bibliothek | Upstream | Commit | Lizenz | Zweck |
+| Bibliothek | Upstream | Commit / Version | Lizenz (SPDX) | Zweck |
 |---|---|---|---|---|
-| libusb | https://github.com/libusb/libusb.git | a46f434 | LGPL-2.1 | USB-Zugriff |
-| rtl-sdr | https://gitea.osmocom.org/sdr/rtl-sdr.git | 797f814 | GPL-2.0 | RTL2832U-Treiber |
-| welle.io | https://github.com/AlbrechtL/welle.io.git | 512558d | GPL-2.0 | DAB/DAB+ (inkl. faad2, mpg123, kiss_fft) |
-| rtl_433 | https://github.com/merbanan/rtl_433.git | 3962dd9 | GPL-2.0 | 433/868-MHz-Sensoren, Signalanalyse |
-| dump1090 | https://github.com/flightaware/dump1090.git | 465e063 | GPL-2.0+ | ADS-B (dump1090-fa) |
-| multimon-ng | https://github.com/EliasOenal/multimon-ng.git | 10c0aeb | GPL-2.0 | POCSAG/FLEX |
-| meteor_demod | https://github.com/dbdexter-dev/meteor_demod.git | bf8f6eb | MIT | Meteor-LRPT QPSK-Demodulator |
-| meteor_decode | https://github.com/dbdexter-dev/meteor_decode.git | e7ca456 | MIT | Meteor-LRPT-Decoder (Bild als BMP) |
-| Robot36 | https://github.com/xdsopl/robot36.git | 2af2390 | 0BSD | SSTV-Decoder (Java, Klassen in `app/src/main/java/xdsopl/robot36/`) |
-| mbelib | https://github.com/lwvmobile/mbelib.git | 34adf9f | ISC | AMBE+2-Sprachsynthese für DMR/dPMR (in `libpocketspectra` gelinkt). Hinweis: Das AMBE-Verfahren ist patentrechtlich belastet; für den privaten Gebrauch, vor einer öffentlichen Verteilung prüfen bzw. entfernen |
+| libusb | https://github.com/libusb/libusb.git | a46f434 (1.0.30) | LGPL-2.1-or-later | USB-Zugriff |
+| rtl-sdr | https://gitea.osmocom.org/sdr/rtl-sdr.git | 797f814 | GPL-2.0-or-later | RTL2832U-Treiber |
+| welle.io | https://github.com/AlbrechtL/welle.io.git | 512558d (2.7) | GPL-2.0-or-later, die aus DABlin übernommenen Dateien (`dab_decoder`, `dabplus_decoder`, `pad_decoder`, `mot_manager`, `tools`, `subchannel_sink`) GPL-3.0-or-later | DAB/DAB+ |
+| – FAAD2 | in welle.io, `src/libs/faad2` | 2.7 | GPL-2.0-or-later, mit dem Hinweis „Code from FAAD2 is copyright (c) Nero AG, www.nero.com“ | AAC-Decoder (DAB+) |
+| – mpg123 | in welle.io, `src/libs/mpg123` | 1.25.10 | LGPL-2.1-only, `icy2utf8.c` MirOS | MP2-Decoder (DAB) |
+| – KISS FFT | in welle.io, `src/libs/kiss_fft` | 1.3.0 | BSD-3-Clause | FFT |
+| – libfec (KA9Q) | in welle.io, `src/libs/fec` | – | LGPL-2.1-or-later (Dateiköpfe: „LGPL“ ohne Version, README: 2.1) | Reed-Solomon |
+| – PortAudio-Ringpuffer | in welle.io, `src/various/ringbuffer.h` | – | MIT | Ringpuffer |
+| rtl_433 | https://github.com/merbanan/rtl_433.git | 3962dd9 | GPL-2.0-or-later | 433/868-MHz-Sensoren, Signalanalyse |
+| – Mongoose | in rtl_433, `src/mongoose.c` | 6.16 | **GPL-2.0-only** (Teile Apache-2.0, `queue.h` BSD-3-Clause) | Netzwerk-Ausgaben von rtl_433 (von der App nicht benutzt) |
+| – jsmn, microtar | in rtl_433, `src/jsmn.c`, `src/microtar.c` | – | MIT | JSON, tar |
+| dump1090 | https://github.com/flightaware/dump1090.git | 465e063 | GPL-2.0-or-later, mit Teilen unter BSD-2-Clause (antirez, FlightAware) und BSD-3-Clause (`anet.c`) | ADS-B (dump1090-fa) |
+| multimon-ng | https://github.com/EliasOenal/multimon-ng.git | 10c0aeb (1.6.2) | GPL-2.0-or-later, die FLEX-Decoder `demod_flex.c` und `demod_flex_next.c` GPL-3.0-or-later, `bch.c` Unlicense | POCSAG/FLEX |
+| – cJSON | in multimon-ng, `cJSON.c` | 1.7.18 | MIT | JSON |
+| meteor_demod | https://github.com/dbdexter-dev/meteor_demod.git | bf8f6eb (1.0) | MIT | Meteor-LRPT QPSK-Demodulator |
+| meteor_decode | https://github.com/dbdexter-dev/meteor_decode.git | e7ca456 (1.1.2) | MIT | Meteor-LRPT-Decoder (Bild als BMP) |
+| Robot36 | https://github.com/xdsopl/robot36.git | 2af2390 (2.17) | 0BSD | SSTV-Decoder (Java, Klassen in `app/src/main/java/xdsopl/robot36/`) |
+| mbelib | https://github.com/lwvmobile/mbelib.git | 34adf9f (1.3.0) | ISC | AMBE+2-Sprachsynthese für DMR/dPMR (in `libpocketspectra` gelinkt). Hinweis: Das AMBE-Verfahren ist patentrechtlich belastet; für den privaten Gebrauch, vor einer öffentlichen Verteilung prüfen bzw. entfernen |
+| LLVM libc++ | Android NDK 27.0.12077973 (`libc++_shared.so`) | – | Apache-2.0 WITH LLVM-exception, ältere Teile MIT | C++-Laufzeitbibliothek |
+| AndroidX, Jetpack Compose | Maven `androidx.*` (Compose BOM 2024.09.03) | – | Apache-2.0 | Oberfläche |
+| Kotlin, kotlinx.coroutines | Maven `org.jetbrains.kotlin`, `org.jetbrains.kotlinx` | – | Apache-2.0 | Sprache, Nebenläufigkeit |
 | osmdroid | Maven `org.osmdroid:osmdroid-android:6.1.20` | – | Apache-2.0 | OpenStreetMap-Karte |
-| osmdroid-mapsforge + mapsforge | Maven `org.osmdroid:osmdroid-mapsforge:6.1.20`, mapsforge 0.21.0 | – | Apache-2.0 / LGPL-3.0 | Offline-Straßenkarten |
+| osmdroid-mapsforge | Maven `org.osmdroid:osmdroid-mapsforge:6.1.20` | – | LGPL-3.0-only (POM: „LGPLv3“) | Offline-Straßenkarten |
+| mapsforge | Maven `org.mapsforge:mapsforge-*:0.21.0` | – | LGPL-3.0-or-later | Offline-Straßenkarten |
+| AndroidSVG | Maven `com.caverock:androidsvg:1.4` (über mapsforge) | – | Apache-2.0 | Kartensymbole |
 | Coil | Maven `io.coil-kt:coil-compose:2.7.0` | – | Apache-2.0 | Flugzeugfotos laden |
+| OkHttp, Okio, Accompanist | Maven, über Coil | – | Apache-2.0; die Public Suffix List in OkHttp MPL-2.0 | Netzwerk für Coil |
+
+Die vollständige Liste mit Urheberzeilen und Hinweisen ist `app/src/main/assets/licenses.json`; die App zeigt sie unter Einstellungen → „Über Pocket Spectra“ → „Lizenzen und Quellcode“. Die Lizenztexte liegen in `LICENSES/` (Dateiname = SPDX-Kennung) und werden beim Bauen als Assets in die App gepackt; die Hinweistexte der Komponenten stehen wörtlich in `app/src/main/assets/notices/`. `LicensesTest` prüft, dass jedes Verzeichnis, aus dem `app/src/main/cpp/CMakeLists.txt` und `scripts/build_tools.sh` bauen, und jede Abhängigkeit aus `app/build.gradle.kts` in der Liste steht.
+
+Die fünf Programme rtl_433, dump1090, multimon-ng, meteor_demod und meteor_decode sind eigene ausführbare Dateien, die die App startet. In `libpocketspectra.so` gelinkt sind libusb, rtl-sdr, welle.io mit seinen Bibliotheken und mbelib.
 
 ## Lokale Änderungen
 
@@ -39,7 +57,7 @@ Alle Quellen liegen vollständig in `third_party/` (vendored), damit das Projekt
 ## Eingebaute Daten (offline)
 
 - **Natural Earth** (gemeinfrei, https://www.naturalearthdata.com): Küsten, Grenzen, Regionen, Seen, Städte, Flughäfen als Offline-Grundkarte `app/src/main/assets/basemap.bin`, erzeugt mit `scripts/make_basemap.py` (Europa 1:10 Mio., Welt 1:50 Mio.). Den geschlossenen Flughafen TXL ersetzt das Skript durch BER.
-- **OpenFlights Airlines** (ODbL, https://openflights.org/data): ICAO-Kürzel → Airline als `app/src/main/assets/airlines.tsv`, erzeugt mit `scripts/make_airlines.py`.
+- **OpenFlights Airlines** (Open Database License 1.0, https://opendatacommons.org/licenses/odbl/1-0/, Text in `LICENSES/ODbL-1.0.txt`; Inhalte: Database Contents License; Quelle https://openflights.org/data): ICAO-Kürzel → Airline als `app/src/main/assets/airlines.tsv`, erzeugt mit `scripts/make_airlines.py`.
 - **Mapsforge-Karten** (download.mapsforge.org, © OpenStreetMap-Mitwirkende, ODbL): werden auf Wunsch des Nutzers pro Region heruntergeladen und offline gerendert.
 
 ## Testaufnahmen (`tests/data`, nur für die Signaltests, nicht in der App)
