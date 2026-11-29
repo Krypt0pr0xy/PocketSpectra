@@ -45,8 +45,13 @@ void FileRecorder::loop() {
     for (;;) {
         size_t n = ring_.read(buf.data(), buf.size());
         if (n) {
-            fwrite(buf.data(), 1, n, f_);
-            written_.fetch_add(n, std::memory_order_relaxed);
+            size_t w = fwrite(buf.data(), 1, n, f_);
+            written_.fetch_add(w, std::memory_order_relaxed);
+            if (w < n) {  // storage full or gone: the recording ends here, stop() closes the file
+                LOGW("recording: write failed after %llu bytes, stopped", (unsigned long long)written_.load());
+                active_.store(false);
+                break;
+            }
             continue;
         }
         if (quit_.load()) break;
@@ -101,7 +106,8 @@ void WavRecorder::writeHeader(FILE* f) {
 void WavRecorder::finish(FILE* f) {
     uint8_t h[44];
     int r = rate_.load();
-    header(h, (uint32_t)(r > 0 ? r : 48000), (uint32_t)std::min<uint64_t>(bytes(), 0xFFFFFFF0u));
+    // at most 4 GB - 36 (whole frames): the RIFF size is the data size + 36 and has 32 bits too
+    header(h, (uint32_t)(r > 0 ? r : 48000), (uint32_t)std::min<uint64_t>(bytes(), 0xFFFFFFD8u));
     fseek(f, 0, SEEK_SET);
     fwrite(h, 1, sizeof h, f);
 }
