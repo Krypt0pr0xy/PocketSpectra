@@ -1,0 +1,6 @@
+#1021
+en ENCRYPTED
+es CIFRADA
+fr CHIFFRÉ
+pt CRIPTOGRAFADA
+zh 已加密

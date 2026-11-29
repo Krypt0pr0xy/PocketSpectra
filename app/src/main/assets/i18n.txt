@@ -3289,6 +3289,12 @@ es de
 fr de 
 pt de 
 zh 来自 
+@ VERSCHLÜSSELT
+en ENCRYPTED
+es CIFRADA
+fr CHIFFRÉ
+pt CRIPTOGRAFADA
+zh 已加密
 @ Zeitschlitz {0}
 en Time slot {0}
 es Intervalo {0}
