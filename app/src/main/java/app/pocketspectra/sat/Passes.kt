@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.sat
 
+import app.pocketspectra.i18n.N
+import app.pocketspectra.i18n.tr
 import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -128,8 +130,17 @@ fun skyTrack(tle: Tle, obs: Observer, pass: Pass, stepSec: Int = 15): List<LookA
     return out
 }
 
-/** Compass direction (N, NO, O, ...) for an azimuth in degrees. */
-fun compass(deg: Double): String {
-    val dirs = listOf("N", "NO", "O", "SO", "S", "SW", "W", "NW")
-    return dirs[(((deg % 360) + 360) % 360 / 45.0 + 0.5).toInt() % 8]
-}
+private val COMPASS = listOf(
+    N("N||Himmelsrichtung"), N("NO||Himmelsrichtung"), N("O||Himmelsrichtung"), N("SO||Himmelsrichtung"),
+    N("S||Himmelsrichtung"), N("SW||Himmelsrichtung"), N("W||Himmelsrichtung"), N("NW||Himmelsrichtung"),
+)
+
+/** Compass direction (N, NO, O, ... in German; translated) for an azimuth in degrees. */
+fun compass(deg: Double): String = tr(COMPASS[(((deg % 360) + 360) % 360 / 45.0 + 0.5).toInt() % 8])
+
+/** Position as "47.400° N, 8.500° O": the hemisphere letter instead of the sign. */
+fun formatPosition(latDeg: Double, lonDeg: Double, locale: java.util.Locale): String = String.format(
+    locale, "%.3f° %s, %.3f° %s",
+    kotlin.math.abs(latDeg), compass(if (latDeg < 0) 180.0 else 0.0),
+    kotlin.math.abs(lonDeg), compass(if (lonDeg < 0) 270.0 else 90.0),
+)

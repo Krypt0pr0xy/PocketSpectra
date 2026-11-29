@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.pocketspectra.sat.compass
 import app.pocketspectra.sdr.AdsbRunner
 import app.pocketspectra.sdr.Aircraft
 import app.pocketspectra.sdr.Function
@@ -223,7 +224,7 @@ private fun Radar(list: List<Aircraft>, home: Pair<Double, Double>?, rangeKm: In
         }
         drawLine(GridLineDim, Offset(c.x, c.y - r), Offset(c.x, c.y + r))
         drawLine(GridLineDim, Offset(c.x - r, c.y), Offset(c.x + r, c.y))
-        drawText(measurer.measure("N", TextStyle(color = Accent, fontSize = Type.Caption, fontWeight = FontWeight.Bold)), topLeft = Offset(c.x - 4f, 4f))
+        drawText(measurer.measure(compass(0.0), TextStyle(color = Accent, fontSize = Type.Caption, fontWeight = FontWeight.Bold)), topLeft = Offset(c.x - 4f, 4f))
         if (home != null) drawCircle(Accent, 5.dp.toPx(), c)
 
         for ((a, x, y) in points) {
@@ -307,12 +308,6 @@ private fun Value(label: String, value: String) {
         Text(value, fontSize = Type.Body, fontWeight = FontWeight.SemiBold)
         Text(label, color = TextDim, fontSize = Type.Hint)
     }
-}
-
-/** Compass direction for a heading in degrees. */
-private fun compass(deg: Double): String {
-    val dirs = listOf("N", "NO", "O", "SO", "S", "SW", "W", "NW")
-    return dirs[((deg + 22.5) / 45).toInt() % 8]
 }
 
 /** Map with a pull-up list of aircraft; tapping in the list selects and centres the aircraft. */

@@ -66,6 +66,7 @@ import app.pocketspectra.sat.SatMode
 import app.pocketspectra.sat.Sgp4
 import app.pocketspectra.sat.compass
 import app.pocketspectra.sat.findPasses
+import app.pocketspectra.sat.formatPosition
 import app.pocketspectra.sat.lookAngle
 import app.pocketspectra.sat.skyTrack
 import app.pocketspectra.sdr.Radio
@@ -263,7 +264,7 @@ fun SatelliteScreen() {
                 Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 4.dp)) {
                     Text(tr("Standort"), color = TextDim, fontSize = Type.Hint)
                     Text(
-                        location?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%.3f° N, %.3f° O", it.first, it.second) } ?: tr("unbekannt"),
+                        location?.let { formatPosition(it.first, it.second, app.pocketspectra.i18n.I18n.locale) } ?: tr("unbekannt"),
                         fontWeight = FontWeight.SemiBold,
                     )
                     Row {
@@ -492,10 +493,10 @@ private fun PassDetailDialog(sp: SatPass, loc: Pair<Double, Double>, tle: app.po
                     drawLine(GridLineDim, Offset(c.x, c.y - r), Offset(c.x, c.y + r))
                     drawLine(GridLineDim, Offset(c.x - r, c.y), Offset(c.x + r, c.y))
                     val st = TextStyle(color = TextDim, fontSize = Type.Hint)
-                    drawText(measurer.measure("N", st), topLeft = Offset(c.x - 4, c.y - r - 14))
-                    drawText(measurer.measure("S", st), topLeft = Offset(c.x - 4, c.y + r))
-                    drawText(measurer.measure("O", st), topLeft = Offset(c.x + r + 2, c.y - 7))
-                    drawText(measurer.measure("W", st), topLeft = Offset(c.x - r - 14, c.y - 7))
+                    drawText(measurer.measure(compass(0.0), st), topLeft = Offset(c.x - 4, c.y - r - 14))
+                    drawText(measurer.measure(compass(180.0), st), topLeft = Offset(c.x - 4, c.y + r))
+                    drawText(measurer.measure(compass(90.0), st), topLeft = Offset(c.x + r + 2, c.y - 7))
+                    drawText(measurer.measure(compass(270.0), st), topLeft = Offset(c.x - r - 14, c.y - 7))
                     fun pos(az: Double, el: Double): Offset {
                         val d = r * (90 - el.coerceAtLeast(0.0)) / 90.0
                         val a = Math.toRadians(az)

@@ -1131,6 +1131,54 @@ es Señal en bruto
 fr Signal brut
 pt Sinal bruto
 zh 原始信号
+@ N||Himmelsrichtung
+en N
+es N
+fr N
+pt N
+zh 北
+@ NO||Himmelsrichtung
+en NE
+es NE
+fr NE
+pt NE
+zh 东北
+@ O||Himmelsrichtung
+en E
+es E
+fr E
+pt L
+zh 东
+@ SO||Himmelsrichtung
+en SE
+es SE
+fr SE
+pt SE
+zh 东南
+@ S||Himmelsrichtung
+en S
+es S
+fr S
+pt S
+zh 南
+@ SW||Himmelsrichtung
+en SW
+es SO
+fr SO
+pt SO
+zh 西南
+@ W||Himmelsrichtung
+en W
+es O
+fr O
+pt O
+zh 西
+@ NW||Himmelsrichtung
+en NW
+es NO
+fr NO
+pt NO
+zh 西北
 @ analoges Wetterbild (NOAA)
 en analogue weather image (NOAA)
 es imagen meteorológica analógica (NOAA)
@@ -1786,11 +1834,11 @@ fr Ordinateur portable
 pt Notebook
 zh 笔记本电脑
 @ Nachricht an 
-en Message to
-es Mensaje a
-fr Message à
-pt Mensagem para
-zh 消息发给
+en Message to 
+es Mensaje a 
+fr Message à 
+pt Mensagem para 
+zh 消息发给 
 @ Lese {0} …
 en Reading {0} …
 es Leyendo {0} …
@@ -2008,17 +2056,17 @@ fr Reconnexion à la clé …
 pt Reconectando ao stick …
 zh 正在重新连接接收器 …
 @ Signalanalyse · 
-en Signal analysis ·
-es Análisis de señal ·
-fr Analyse du signal ·
-pt Análise de sinal ·
-zh 信号分析 ·
+en Signal analysis · 
+es Análisis de señal · 
+fr Analyse du signal · 
+pt Análise de sinal · 
+zh 信号分析 · 
 @ Sensoren · 
-en Sensors ·
-es Sensores ·
-fr Capteurs ·
-pt Sensores ·
-zh 传感器 ·
+en Sensors · 
+es Sensores · 
+fr Capteurs · 
+pt Sensores · 
+zh 传感器 · 
 @ Flugzeuge
 en Aircraft
 es Aviones
@@ -2137,11 +2185,11 @@ fr Démarrage …
 pt Iniciando …
 zh 正在启动 …
 @ Suche {0} – 
-en Searching {0} –
-es Buscando {0} –
-fr Recherche {0} –
-pt Procurando {0} –
-zh 正在搜索 {0} –
+en Searching {0} – 
+es Buscando {0} – 
+fr Recherche {0} – 
+pt Procurando {0} – 
+zh 正在搜索 {0} – 
 @ Prüfe …
 en Checking …
 es Comprobando …
@@ -3109,17 +3157,17 @@ fr Démarrer la réception et la recherche
 pt Iniciar recepção e busca
 zh 开始接收并搜索
 @ an 
-en to
-es a
-fr à
-pt para
-zh 至
+en to 
+es a 
+fr à 
+pt para 
+zh 至 
 @ von 
-en from
-es de
-fr de
-pt de
-zh 来自
+en from 
+es de 
+fr de 
+pt de 
+zh 来自 
 @ Zeitschlitz {0}
 en Time slot {0}
 es Intervalo {0}
@@ -4018,10 +4066,10 @@ fr Bande passante
 pt Largura de banda
 zh 带宽
 @ Squelch: 
-en Squelch:
-es Squelch:
-fr Squelch :
-pt Squelch:
+en Squelch: 
+es Squelch: 
+fr Squelch : 
+pt Squelch: 
 zh 静噪：
 @ aus
 en off
@@ -4349,11 +4397,11 @@ fr Alarme
 pt Alarme
 zh 警报
 @ Senderzeit 
-en Station time
-es Hora de la emisora
-fr Heure de la station
-pt Hora da estação
-zh 电台时间
+en Station time 
+es Hora de la emisora 
+fr Heure de la station 
+pt Hora da estação 
+zh 电台时间 
 @ Aufnehmen
 en Record
 es Grabar
@@ -4560,11 +4608,11 @@ pt A imagem é salva automaticamente após a passagem.
 zh 过境结束后图像会自动保存。
 @ Meteor LRPT
 @ Träger %+.0f Hz · 
-en Carrier %+.0f Hz ·
-es Portadora %+.0f Hz ·
-fr Porteuse %+.0f Hz ·
-pt Portadora %+.0f Hz ·
-zh 载波 %+.0f Hz ·
+en Carrier %+.0f Hz · 
+es Portadora %+.0f Hz · 
+fr Porteuse %+.0f Hz · 
+pt Portadora %+.0f Hz · 
+zh 载波 %+.0f Hz · 
 @ %.1f MB Daten
 en %.1f MB data
 es %.1f MB de datos
@@ -4608,11 +4656,11 @@ fr vieilles de %.1f jours
 pt de %.1f dias atrás
 zh 已 %.1f 天
 @  · Abgleich 
-en  · updated
-es  · actualizado
-fr  · mis à jour
-pt  · atualizado
-zh  · 更新于
+en  · updated 
+es  · actualizado 
+fr  · mis à jour 
+pt  · atualizado 
+zh  · 更新于 
 @  · eingebaut
 en  · built in
 es  · integrados
@@ -5464,11 +5512,11 @@ fr Batterie %.1f V
 pt Bateria %.1f V
 zh 电池 %.1f V
 @ zuletzt 
-en last
-es último
-fr dernier
-pt último
-zh 最近
+en last 
+es último 
+fr dernier 
+pt último 
+zh 最近 
 @ Landung ca. in {0} min
 en Landing in about {0} min
 es Aterrizaje en unos {0} min

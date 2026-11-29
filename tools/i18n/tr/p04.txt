@@ -620,10 +620,10 @@ fr Bande passante
 pt Largura de banda
 zh 带宽
 #686
-en Squelch:
-es Squelch:
-fr Squelch :
-pt Squelch:
+en Squelch: 
+es Squelch: 
+fr Squelch : 
+pt Squelch: 
 zh 静噪：
 #687
 en Auto fine tuning
