@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AssistChip
@@ -68,6 +69,7 @@ fun PagerScreen() {
     var keypad by rememberSaveable { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf(false) }  // only text messages
     val shown = if (filter) msgs.filter { it.text.isNotBlank() } else msgs
+    val keys = uniqueKeys(shown) { "${it.time}-${it.address}-${it.text.hashCode()}" }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
@@ -137,7 +139,7 @@ fun PagerScreen() {
                 )
             }
         }
-        items(shown, key = { "${it.time}-${it.address}-${it.text.hashCode()}" }) { m -> MessageCard(m) }
+        itemsIndexed(shown, key = { i, _ -> keys[i] }) { _, m -> MessageCard(m) }
         item {
             Text(
                 tr("Hinweis: Nachrichten, die nicht für dich bestimmt sind, dürfen nach dem Fernmeldegeheimnis (§ 5 TDDDG) weder aufgezeichnet noch weitergegeben werden. Die Nachrichten bleiben nur auf diesem Gerät."),

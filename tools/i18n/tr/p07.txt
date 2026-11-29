@@ -81,6 +81,62 @@ pt Silencia emissoras fracas ou com ruído, p. ex. ao sintonizar. FM tem seu pr�
 zh 静音弱台或噪声大的电台，例如调台时。调频广播有单独的设置值。
 
 #973
+en N
+es N
+fr N
+pt N
+zh 北
+
+#974
+en NE
+es NE
+fr NE
+pt NE
+zh 东北
+
+#975
+en E
+es E
+fr E
+pt L
+zh 东
+
+#976
+en SE
+es SE
+fr SE
+pt SE
+zh 东南
+
+#977
+en S
+es S
+fr S
+pt S
+zh 南
+
+#978
+en SW
+es SO
+fr SO
+pt SO
+zh 西南
+
+#979
+en W
+es O
+fr O
+pt O
+zh 西
+
+#980
+en NW
+es NO
+fr NO
+pt NO
+zh 西北
+
+#981
 en ENCRYPTED
 es CIFRADA
 fr CHIFFRÉ

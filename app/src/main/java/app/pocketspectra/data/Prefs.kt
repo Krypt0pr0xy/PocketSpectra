@@ -140,9 +140,9 @@ class Prefs(context: Context) {
     /** Remembers the filter width chosen for a mode. */
     fun setBandwidthFor(d: Demod, bw: Int) = p.edit().putInt("bw_${d.name}", bw).apply()
 
-    /** Stored channels (memory list with groups). */
+    /** Stored channels (memory list with groups). An entry that cannot be read is left out, the others stay. */
     var memories: List<Memory>
-        get() = runCatching { memoriesFromJson(p.getString("memories", "[]")!!) }.getOrDefault(emptyList())
+        get() = runCatching { memoriesFromJson(p.getString("memories", "[]")!!, skipBad = true) }.getOrDefault(emptyList())
         set(v) = p.edit().putString("memories", memoriesToJson(v)).apply()
 
     var sstvFreq: Long
@@ -206,12 +206,14 @@ class Prefs(context: Context) {
     var dabStations: List<DabStation>
         get() = runCatching {
             val a = JSONArray(p.getString("dabStations", "[]"))
-            (0 until a.length()).map {
-                val o = a.getJSONObject(it)
-                DabStation(
-                    o.getInt("sid"), o.getString("label"), o.optString("ensemble"),
-                    o.getString("channel"), o.optInt("bitrate"), o.optBoolean("plus", true),
-                )
+            (0 until a.length()).mapNotNull {
+                runCatching {
+                    val o = a.getJSONObject(it)
+                    DabStation(
+                        o.getInt("sid"), o.getString("label"), o.optString("ensemble"),
+                        o.getString("channel"), o.optInt("bitrate"), o.optBoolean("plus", true),
+                    )
+                }.getOrNull()
             }
         }.getOrDefault(emptyList())
         set(v) {
@@ -238,16 +240,23 @@ fun memoriesToJson(list: List<Memory>): String {
     return a.toString(1)
 }
 
-/** Reads memory channels from JSON (throws on malformed input; missing fields get defaults). */
-fun memoriesFromJson(json: String): List<Memory> {
+/**
+ * Reads memory channels from JSON (throws on malformed input; missing fields get defaults).
+ * With [skipBad] a malformed entry is left out instead; text that is no JSON list still throws.
+ */
+fun memoriesFromJson(json: String, skipBad: Boolean = false): List<Memory> {
     val a = JSONArray(json)
-    return (0 until a.length()).map {
-        val o = a.getJSONObject(it)
-        val d = Demod.byId(o.optInt("demod", 1))
-        Memory(
-            o.optLong("id", System.nanoTime() + it), o.optString("name", ""), o.getLong("freq"), d,
-            o.optInt("bw", d.defaultBandwidth), o.optString("group", Memory.DEFAULT_GROUP).ifBlank { Memory.DEFAULT_GROUP },
-            o.optBoolean("scan", true),
-        )
+    return (0 until a.length()).mapNotNull {
+        try {
+            val o = a.getJSONObject(it)
+            val d = Demod.byId(o.optInt("demod", 1))
+            Memory(
+                o.optLong("id", System.nanoTime() + it), o.optString("name", ""), o.getLong("freq"), d,
+                o.optInt("bw", d.defaultBandwidth), o.optString("group", Memory.DEFAULT_GROUP).ifBlank { Memory.DEFAULT_GROUP },
+                o.optBoolean("scan", true),
+            )
+        } catch (e: Exception) {
+            if (skipBad) null else throw e
+        }
     }
 }

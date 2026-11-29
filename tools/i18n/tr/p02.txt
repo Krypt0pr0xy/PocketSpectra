@@ -131,11 +131,11 @@ fr Ordinateur portable
 pt Notebook
 zh 笔记本电脑
 #302
-en Message to
-es Mensaje a
-fr Message à
-pt Mensagem para
-zh 消息发给
+en Message to 
+es Mensaje a 
+fr Message à 
+pt Mensagem para 
+zh 消息发给 
 #303
 en Reading {0} …
 es Leyendo {0} …
@@ -353,17 +353,17 @@ fr Reconnexion à la clé …
 pt Reconectando ao stick …
 zh 正在重新连接接收器 …
 #339
-en Signal analysis ·
-es Análisis de señal ·
-fr Analyse du signal ·
-pt Análise de sinal ·
-zh 信号分析 ·
+en Signal analysis · 
+es Análisis de señal · 
+fr Analyse du signal · 
+pt Análise de sinal · 
+zh 信号分析 · 
 #340
-en Sensors ·
-es Sensores ·
-fr Capteurs ·
-pt Sensores ·
-zh 传感器 ·
+en Sensors · 
+es Sensores · 
+fr Capteurs · 
+pt Sensores · 
+zh 传感器 · 
 #341
 en Aircraft
 es Aviones
@@ -482,11 +482,11 @@ fr Démarrage …
 pt Iniciando …
 zh 正在启动 …
 #364
-en Searching {0} –
-es Buscando {0} –
-fr Recherche {0} –
-pt Procurando {0} –
-zh 正在搜索 {0} –
+en Searching {0} – 
+es Buscando {0} – 
+fr Recherche {0} – 
+pt Procurando {0} – 
+zh 正在搜索 {0} – 
 #365
 en Checking …
 es Comprobando …

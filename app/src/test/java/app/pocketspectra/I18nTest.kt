@@ -4,6 +4,8 @@ package app.pocketspectra
 import app.pocketspectra.data.countOf
 import app.pocketspectra.i18n.I18n
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.sat.compass
+import app.pocketspectra.sat.formatPosition
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -22,6 +24,8 @@ class I18nTest {
         assertEquals("Kanal 7 · 3 Sender gefunden", tr("Kanal {0} · {1} Sender gefunden", "7", 3))
         assertEquals("Nachrichten", tr("Nachrichten||PTY"))
         assertEquals("3 Kanäle", countOf(3, tr("Kanal"), tr("Kanäle")))
+        assertEquals("O", compass(90.0))
+        assertEquals("47,400° N, 8,500° O", formatPosition(47.4, 8.5, I18n.locale))
     }
 
     @Test fun englishWithArguments() {
@@ -33,6 +37,8 @@ class I18nTest {
         assertEquals("3 channels", countOf(3, tr("Kanal"), tr("Kanäle")))
         assertEquals("Rise 12:00 in the N (3°)\nHighest point 12:05: 40° in the E\nSet 12:10 in the S (2°)\n",
             tr("Aufgang {0} im {1} ({2}°)\nHöchster Punkt {3}: {4}° im {5}\nUntergang {6} im {7} ({8}°)\n", "12:00", "N", 3, "12:05", 40, "E", "12:10", "S", 2))
+        assertEquals("E", compass(90.0))
+        assertEquals("33.900° S, 70.600° W", formatPosition(-33.9, -70.6, I18n.locale))
         // unknown text (a name) stays as it is
         assertEquals("NAVTEX", tr("NAVTEX"))
         assertEquals(java.util.Locale.UK, I18n.locale)
@@ -44,7 +50,13 @@ class I18nTest {
         for (l in I18n.LANGUAGES.filter { it.code != "de" }) {
             val t = I18n.parse(file, l.code)
             assertEquals("${l.code}: same texts as English", en, t.keys)
-            t.forEach { (k, v) -> assertTrue("${l.code}: empty translation of $k", v.isNotBlank()) }
+            t.forEach { (k, v) ->
+                assertTrue("${l.code}: empty translation of $k", v.isNotBlank())
+                // "zuletzt " + time: the space stays, except next to full-width punctuation ("静噪：")
+                val g = k.substringBefore("||")
+                assertTrue("${l.code}: space at the start of '$k'", v.first() in "（" || v.startsWith(" ") == g.startsWith(" "))
+                assertTrue("${l.code}: space at the end of '$k'", v.last() in "）：" || v.endsWith(" ") == g.endsWith(" "))
+            }
         }
     }
 

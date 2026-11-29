@@ -60,11 +60,11 @@ fr Alarme
 pt Alarme
 zh 警报
 #741
-en Station time
-es Hora de la emisora
-fr Heure de la station
-pt Hora da estação
-zh 电台时间
+en Station time 
+es Hora de la emisora 
+fr Heure de la station 
+pt Hora da estação 
+zh 电台时间 
 #742
 en Record
 es Grabar
@@ -271,11 +271,11 @@ pt A imagem é salva automaticamente após a passagem.
 zh 过境结束后图像会自动保存。
 #776 =
 #777
-en Carrier %+.0f Hz ·
-es Portadora %+.0f Hz ·
-fr Porteuse %+.0f Hz ·
-pt Portadora %+.0f Hz ·
-zh 载波 %+.0f Hz ·
+en Carrier %+.0f Hz · 
+es Portadora %+.0f Hz · 
+fr Porteuse %+.0f Hz · 
+pt Portadora %+.0f Hz · 
+zh 载波 %+.0f Hz · 
 #778
 en %.1f MB data
 es %.1f MB de datos
@@ -313,11 +313,11 @@ fr vieilles de %.1f jours
 pt de %.1f dias atrás
 zh 已 %.1f 天
 #784
-en  · updated
-es  · actualizado
-fr  · mis à jour
-pt  · atualizado
-zh  · 更新于
+en  · updated 
+es  · actualizado 
+fr  · mis à jour 
+pt  · atualizado 
+zh  · 更新于 
 #785
 en  · built in
 es  · integrados

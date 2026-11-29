@@ -28,7 +28,7 @@
 #   acars  own ACARS transmitter (ARINC 618 frames, MSK on AM, both tone conventions) -> AcarsRx
 #   pager  synthetic POCSAG 512/1200/2400 -> AnalogRx NFM + PCM tap -> multimon-ng
 # Usage: tests/run_all.sh [dsp dab ism adsb pager]
-set -e
+set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
 TESTS=${*:-dsp wfm snr tone scan perf nr afc sonde vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt}
@@ -39,6 +39,12 @@ stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
   mkdir -p $d/android; cp $T/android/log.h $d/android/
   for f in "$@"; do cp $APP/$f $d/; done
   echo $d
+}
+
+report() { # label command... -> prints the label and the command's output, fails when the command does
+  local l=$1 out rc=0; shift
+  out=$("$@") || rc=$?
+  echo "   $l$out"; return $rc
 }
 
 host_tools() {
@@ -127,12 +133,12 @@ for t in $TESTS; do
       D=$(stage ais dsp.h dsp.cpp ais_rx.h ais_rx.cpp common.h)
       cp $T/ais/ais_test.cpp $D/
       g++ -O2 -std=c++17 -I$D -o $D/t $D/ais_test.cpp $D/dsp.cpp $D/ais_rx.cpp -pthread
-      for c in "0.01 0" "0.05 3000" "0.15 -4000" "0.25 2000"; do set -- $c; echo -n "   Rauschen $1, Frequenzfehler $2 Hz: "; $D/t $1 $2 || true; done ;;
+      for c in "0.01 0" "0.05 3000" "0.15 -4000" "0.25 2000"; do set -- $c; echo -n "   Rauschen $1, Frequenzfehler $2 Hz: "; $D/t $1 $2; done ;;
     acars)
       D=$(stage acars dsp.h dsp.cpp acars_rx.h acars_rx.cpp common.h)
       cp $T/acars/acars_test.cpp $D/
       g++ -O2 -std=c++17 -I$D -o $D/t $D/acars_test.cpp $D/dsp.cpp $D/acars_rx.cpp -pthread
-      for c in "0.01 0 0" "0.01 1 0" "0.15 1 -200" "0.5 0 200"; do set -- $c; echo -n "   Rauschen $1, Konvention $2, Bitrate $3 ppm: "; $D/t $1 $2 $3 || true; done ;;
+      for c in "0.01 0 0" "0.01 1 0" "0.15 1 -200" "0.5 0 200"; do set -- $c; echo -n "   Rauschen $1, Konvention $2, Bitrate $3 ppm: "; $D/t $1 $2 $3; done ;;
     engine)
       D=$(stage engine engine.h engine.cpp sdr_device.h sdr_device.cpp recorder.h recorder.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp ais_rx.h ais_rx.cpp acars_rx.h acars_rx.cpp dsp.h dsp.cpp spectrum.h spectrum.cpp fifo_writer.h fifo_writer.cpp common.h)
       cp $T/engine/*.h $T/engine/*.cpp $D/
@@ -196,7 +202,7 @@ for x in a['aircraft']: print('  ',{k:x.get(k) for k in ('hex','flight','alt_bar
         for mod in fm usb; do
           $D/tap $D/$m.f32 $D/$m-$mod.f32 $mod 25
           r=$(java -cp $D/java/out SstvTest $D/$m-$mod.f32 $D/$m-$mod.ppm)
-          echo "   $m über $mod: $r · $(python3 -I $T/sstv/compare.py $D/${m}_ref.png $D/$m-$mod.ppm)"
+          report "$m über $mod: $r · " python3 -I $T/sstv/compare.py $D/${m}_ref.png $D/$m-$mod.ppm
         done
       done ;;
     apt)
@@ -206,10 +212,10 @@ for x in a['aircraft']: print('  ',{k:x.get(k) for k in ('hex','flight','alt_bar
       python3 -I $T/apt/gen_apt.py $D 240
       mkdir -p $D/java
       javac -nowarn -d $D/java $ROOT/app/src/main/java/app/pocketspectra/apt/*.java $T/apt/AptTest.java
-      echo "   WAV 11025 Hz: $(java -cp $D/java AptTest $D/apt_11025.wav $D/refA.pgm $D/refB.pgm $D/dec_wav.pgm)"
+      report "WAV 11025 Hz: " java -cp $D/java AptTest $D/apt_11025.wav $D/refA.pgm $D/refB.pgm $D/dec_wav.pgm
       for snr in 30 15; do
         $D/tap $D/apt_48k.f32 $D/apt_fm$snr.f32 fmw $snr
-        echo "   FM ±17 kHz, SNR $snr dB: $(java -cp $D/java AptTest $D/apt_fm$snr.f32 $D/refA.pgm $D/refB.pgm $D/dec_fm$snr.pgm)"
+        report "FM ±17 kHz, SNR $snr dB: " java -cp $D/java AptTest $D/apt_fm$snr.f32 $D/refA.pgm $D/refB.pgm $D/dec_fm$snr.pgm
       done ;;
     lrpt)
       M=$ROOT/third_party/meteor_decode

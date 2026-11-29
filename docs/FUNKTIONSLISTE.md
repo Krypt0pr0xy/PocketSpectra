@@ -115,7 +115,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 
 | Nr | Funktion | Wo | Automatisch geprüft | Gerätetest |
 |---|---|---|---|---|
-| G-01 | Pager POCSAG 512/1200/2400 und FLEX | Digital → Pager | `host:pager` `ui:G-01` `galerie:g11_digital_pager` | ja |
+| G-01 | Pager POCSAG 512/1200/2400 und FLEX | Digital → Pager | `host:pager` `junit:UniqueKeysTest` `ui:G-01` `galerie:g11_digital_pager` | ja |
 | G-02 | Liste bekannter Pager-Kanäle (DAPNET, e*Message, P2000) | Digital → Pager | `ui:G-02` | ja |
 | G-03 | SSTV mit automatischer Moduserkennung, Galerie | Digital → SSTV | `host:sstv` `ui:G-03` `galerie:g12_sstv` | ja |
 | G-04 | Satelliten: Standort, Überflüge (SGP4), Bahndaten | Digital → Satelliten | `junit:Sgp4Test` `ui:G-04` `galerie:g13_satelliten` | ja |
@@ -123,10 +123,10 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-06 | Meteor-Wetterbilder (LRPT) | Digital → Satelliten | `host:lrpt` `ui:G-06` | ja |
 | G-07 | Empfang am Überflug: startet rechtzeitig, stoppt selbst | Digital → Satelliten | `ui:G-07` | ja |
 | G-08 | AIS-Schiffe auf der Karte | Digital → AIS | `host:ais` `junit:AisParserTest` `ui:G-08` `galerie:g14_ais` | ja |
-| G-09 | ACARS, vier Kanäle gleichzeitig, Suche, Filter je Flugzeug | Digital → ACARS | `host:acars` `junit:AcarsParserTest` `ui:G-09` `galerie:g15_acars` | ja |
+| G-09 | ACARS, vier Kanäle gleichzeitig, Suche, Filter je Flugzeug | Digital → ACARS | `host:acars` `junit:AcarsParserTest` `junit:UniqueKeysTest` `ui:G-09` `galerie:g15_acars` | ja |
 | G-10 | APRS mit allen Formaten (auch Mic-E), Karte mit Spur | Digital → APRS | `host:aprs` `junit:AprsParserTest` `ui:G-10` `galerie:g15b_aprs` | ja |
 | G-11 | Radiosonden RS41: Position, Höhe, Flugbahn, Landeplatz | Digital → Sonden | `host:sonde` `junit:SondeRunnerTest` `ui:G-11` `galerie:g15c_sonden` | ja |
-| G-12 | VDL2 mit ACARS-Inhalt, „Nur ACARS“ | Digital → VDL2 | `host:vdl2` `junit:Vdl2RunnerTest` `ui:G-12` `galerie:g15d_vdl2` | ja |
+| G-12 | VDL2 mit ACARS-Inhalt, „Nur ACARS“ | Digital → VDL2 | `host:vdl2` `junit:Vdl2RunnerTest` `junit:UniqueKeysTest` `ui:G-12` `galerie:g15d_vdl2` | ja |
 | G-13 | Laufende Funktion im Reiter markiert | Digital | `galerie:g15f_digital_reiter` | – |
 
 ## E – Einstellungen

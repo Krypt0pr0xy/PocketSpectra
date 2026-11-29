@@ -71,6 +71,24 @@ class UpdateTest {
         assertEquals(Demod.AM, m.demod)
     }
 
+    /** One unreadable entry (no frequency, not an object) must not empty the stored list. */
+    @Test fun badEntryDoesNotWipeTheStoredList() {
+        val json = """[{"id":1,"name":"SWR3","freq":100400000,"demod":0},{"id":2,"name":"kaputt"},7,{"id":3,"name":"Tower","freq":118800000,"demod":2}]"""
+        ctx.getSharedPreferences("pocketspectra", Context.MODE_PRIVATE).edit().putString("memories", json).commit()
+        assertEquals(listOf("SWR3", "Tower"), Prefs(ctx).memories.map { it.name })
+        assertEquals(listOf("SWR3", "Tower"), memoriesFromJson(json, skipBad = true).map { it.name })
+    }
+
+    @Test fun storedTextThatIsNoListReadsAsEmpty() {
+        ctx.getSharedPreferences("pocketspectra", Context.MODE_PRIVATE).edit().putString("memories", "kein JSON").commit()
+        assertTrue(Prefs(ctx).memories.isEmpty())
+    }
+
+    @Test(expected = Exception::class)
+    fun badEntryInAnExportIsRejected() {
+        memoriesFromJson("""[{"name":"Tower","freq":118800000},{"name":"kaputt"}]""")
+    }
+
     @Test(expected = Exception::class)
     fun brokenFileIsRejected() {
         memoriesFromJson("das ist kein Export")

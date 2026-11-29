@@ -76,5 +76,6 @@ public class AptTest {
         boolean ok = lines >= refA.length - 4 && bestA > 0.95 && bestB > 0.95;
         System.out.printf("%d Zeilen (Soll %d), Korrelation Kanal A %.3f, Kanal B %.3f, Sync %.2f %s%n",
             lines, refA.length, bestA, bestB, dec.syncQuality(), ok ? "OK" : "FAIL");
+        if (!ok) System.exit(1);
     }
 }

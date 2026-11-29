@@ -265,11 +265,11 @@ fr Batterie %.1f V
 pt Bateria %.1f V
 zh 电池 %.1f V
 #926
-en last
-es último
-fr dernier
-pt último
-zh 最近
+en last 
+es último 
+fr dernier 
+pt último 
+zh 最近 
 #927
 en Landing in about {0} min
 es Aterrizaje en unos {0} min

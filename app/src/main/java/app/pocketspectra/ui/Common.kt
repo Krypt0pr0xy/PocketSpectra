@@ -30,6 +30,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
+ * Keys for a LazyColumn built from the items' content. Two equal items (the same message decoded
+ * twice within a millisecond) would give the same key, which LazyColumn answers with a crash,
+ * so every repetition of a key gets a counter appended.
+ */
+fun <T> uniqueKeys(items: List<T>, key: (T) -> String): List<String> {
+    val seen = HashMap<String, Int>()
+    return items.map {
+        val k = key(it)
+        val n = seen[k] ?: 0
+        seen[k] = n + 1
+        if (n == 0) k else "$k#$n"
+    }
+}
+
+/**
  * The same head for every receiving screen: icon, title, one-sentence description, the
  * screen's own settings ([options]) and the start/stop button with a status line.
  */
