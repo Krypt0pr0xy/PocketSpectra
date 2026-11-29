@@ -1131,6 +1131,54 @@ es Señal en bruto
 fr Signal brut
 pt Sinal bruto
 zh 原始信号
+@ N||Himmelsrichtung
+en N
+es N
+fr N
+pt N
+zh 北
+@ NO||Himmelsrichtung
+en NE
+es NE
+fr NE
+pt NE
+zh 东北
+@ O||Himmelsrichtung
+en E
+es E
+fr E
+pt L
+zh 东
+@ SO||Himmelsrichtung
+en SE
+es SE
+fr SE
+pt SE
+zh 东南
+@ S||Himmelsrichtung
+en S
+es S
+fr S
+pt S
+zh 南
+@ SW||Himmelsrichtung
+en SW
+es SO
+fr SO
+pt SO
+zh 西南
+@ W||Himmelsrichtung
+en W
+es O
+fr O
+pt O
+zh 西
+@ NW||Himmelsrichtung
+en NW
+es NO
+fr NO
+pt NO
+zh 西北
 @ analoges Wetterbild (NOAA)
 en analogue weather image (NOAA)
 es imagen meteorológica analógica (NOAA)
