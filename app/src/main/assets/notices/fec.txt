@@ -1,0 +1,22 @@
+==> third_party/welle.io/src/libs/fec/README.md
+
+FEC routines from KA9Q's libfec
+===============================
+
+This folder contains part of the libfec library by KA9Q. Only the
+char-sized Reed-Solomon encoder and decoder is here.
+
+The files have been copied from the libfec fork at
+https://github.com/Opendigitalradio/ka9q-fec
+
+Original code is at http://www.ka9q.net/code/fec/
+
+All files in this folder are licenced under the LGPL v2.1, please see LICENCE
+
+==> third_party/welle.io/src/libs/fec/fec.h
+
+Main header for reduced libfec.
+
+The FEC code in this folder is
+Copyright 2003 Phil Karn, KA9Q
+May be used under the terms of the GNU Lesser General Public License (LGPL)

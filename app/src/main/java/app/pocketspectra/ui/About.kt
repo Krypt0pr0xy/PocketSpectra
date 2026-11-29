@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
+import app.pocketspectra.data.Licenses
 import app.pocketspectra.i18n.tr
 
 import androidx.compose.foundation.layout.Arrangement
@@ -20,9 +21,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,30 +39,44 @@ import androidx.compose.ui.window.DialogProperties
 
 // "Über" dialog: version, purpose, privacy notes and the list of third-party components with licences.
 
-private data class Component(val name: String, val license: String, val use: String)
+/** A row of the short list: entries of assets/licenses.json (the first one gives the name), what the app uses them for. */
+private data class Component(val ids: List<String>, val name: String, val use: String)
 
-/** Third-party code shipped in the app (sources in third_party/, see docs/THIRD_PARTY.md). */
+private fun with(name: String, parts: String) = tr("{0} (mit {1})", name, parts)
+
+/**
+ * Third-party code shipped in the app (sources in third_party/, see docs/THIRD_PARTY.md), in short.
+ * The licence tags come from assets/licenses.json; "Lizenzen und Quellcode" shows every entry in full.
+ */
 private val COMPONENTS get() = listOf(
-    Component(tr("librtlsdr (Osmocom)"), "GPL-2.0", tr("Treiber für RTL2832U-Sticks")),
-    Component("libusb", "LGPL-2.1", tr("USB-Zugriff")),
-    Component(tr("welle.io (mit faad2, mpg123, kiss_fft)"), "GPL-2.0", "DAB+"),
-    Component("rtl_433", "GPL-2.0", tr("Funksensoren, Signalanalyse")),
-    Component(tr("dump1090-fa (FlightAware)"), "GPL-2.0+", "ADS-B"),
-    Component("multimon-ng", "GPL-2.0", "POCSAG, FLEX"),
-    Component(tr("meteor_demod, meteor_decode"), "MIT", tr("Meteor-LRPT")),
-    Component(tr("Robot36 (xdsopl)"), "0BSD", "SSTV"),
-    Component("mbelib", "ISC", tr("Sprachdekodierung DMR/dPMR (AMBE+2)")),
-    Component(tr("osmdroid, mapsforge"), tr("Apache-2.0 / LGPL-3.0"), tr("Karten, Offline-Straßenkarten")),
-    Component(tr("Coil"), tr("Apache-2.0"), tr("Flugzeugfotos")),
-    Component(tr("AndroidX, Jetpack Compose, Kotlin"), tr("Apache-2.0"), tr("Oberfläche")),
+    Component(listOf("rtl-sdr"), tr("librtlsdr (Osmocom)"), tr("Treiber für RTL2832U-Sticks")),
+    Component(listOf("libusb"), "libusb", tr("USB-Zugriff")),
+    Component(listOf("welle.io", "faad2", "mpg123", "kiss_fft", "fec", "portaudio-ringbuffer"), with("welle.io", "FAAD2, mpg123, KISS FFT, libfec"), "DAB+"),
+    Component(listOf("rtl_433", "mongoose", "jsmn", "microtar"), with("rtl_433", "Mongoose, jsmn, microtar"), tr("Funksensoren, Signalanalyse")),
+    Component(listOf("dump1090"), tr("dump1090-fa (FlightAware)"), "ADS-B"),
+    Component(listOf("multimon-ng", "cjson"), with("multimon-ng", "cJSON"), "POCSAG, FLEX"),
+    Component(listOf("meteor_demod", "meteor_decode"), tr("meteor_demod, meteor_decode"), tr("Meteor-LRPT")),
+    Component(listOf("robot36"), tr("Robot36 (xdsopl)"), "SSTV"),
+    Component(listOf("mbelib"), "mbelib", tr("Sprachdekodierung DMR/dPMR (AMBE+2)")),
+    Component(listOf("libcxx"), "LLVM libc++", tr("C++-Laufzeitbibliothek")),
+    Component(listOf("osmdroid"), "osmdroid", tr("Karten")),
+    Component(listOf("osmdroid-mapsforge", "mapsforge", "androidsvg"), with("osmdroid-mapsforge, mapsforge", "AndroidSVG"), tr("Offline-Karten")),
+    Component(listOf("coil", "okhttp", "accompanist"), with("Coil", "OkHttp, Okio, Accompanist"), tr("Flugzeugfotos")),
+    Component(listOf("androidx", "kotlin", "listenablefuture"), tr("AndroidX, Jetpack Compose, Kotlin"), tr("Oberfläche")),
 )
+
+/** Licence tag of a row: the SPDX expression of a single entry, or every licence of the entries named. */
+private fun Component.license(l: Licenses?): String {
+    val c = ids.mapNotNull { l?.component(it) }
+    return if (c.size == 1) c[0].license else c.flatMap { it.licenseIds }.distinct().joinToString(", ")
+}
 
 /** External data and services (shown with their licence/attribution). */
 private val DATA get() = listOf(
     tr("Karten © OpenStreetMap-Mitwirkende (ODbL), Kacheln von tile.openstreetmap.org"),
     tr("Offline-Straßenkarten: download.mapsforge.org (© OpenStreetMap-Mitwirkende)"),
     tr("Grundkarte: Natural Earth (gemeinfrei)"),
-    tr("Airlines: OpenFlights (ODbL)"),
+    tr("Airlines: OpenFlights (Open Database License 1.0, opendatacommons.org/licenses/odbl/1-0)"),
     tr("Flugzeugtyp, Kennzeichen, Route: adsbdb.com; Fotos: airport-data.com"),
     tr("Satelliten-Bahndaten: CelesTrak"),
 )
@@ -99,6 +119,8 @@ private val SERVICES get() = listOf(
 @Composable
 fun AboutDialog(onDismiss: () -> Unit) {
     val ctx = LocalContext.current
+    val lic = rememberLicenses()
+    var licenses by remember { mutableStateOf(false) }
     val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: ""
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(color = Bg, modifier = Modifier.fillMaxSize()) {
@@ -119,10 +141,8 @@ fun AboutDialog(onDismiss: () -> Unit) {
                         fontSize = Type.Body,
                     )
                     SectionTitle(tr("Lizenz"))
-                    Text(
-                        tr("Freie Software unter der GNU General Public License, Version 2 oder später (GPL-2.0-or-later). Du darfst die App nutzen, weitergeben und verändern; der Quellcode gehört dazu. Sie wird ohne jede Gewährleistung bereitgestellt."),
-                        fontSize = Type.Label, color = TextDim,
-                    )
+                    Text(appLicenseSentence(lic), fontSize = Type.Label, color = TextDim)
+                    OutlinedButton(onClick = { licenses = true }) { Text(tr("Lizenzen und Quellcode")) }
                     Text(
                         tr("Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS-Auswertung, Radiosonden (RS41), DMR, dPMR, NOAA-APT, rtl_tcp-Anbindung und der Antennenrechner. Als Vorlage für Konstanten und Rahmenaufbau dienten dumpvdl2 und dsd-fme (beide nur gelesen, nicht enthalten)."),
                         fontSize = Type.Label, color = TextDim,
@@ -130,12 +150,11 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     SectionTitle(tr("Enthaltene Software"))
                     COMPONENTS.forEach { c ->
                         Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
-                            Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(c.name, fontSize = Type.Body, fontWeight = FontWeight.SemiBold)
-                                    Text(c.use, fontSize = Type.Caption, color = TextDim)
-                                }
-                                Text(c.license, fontSize = Type.Caption, color = Accent, modifier = Modifier.padding(start = 8.dp))
+                            // the licence under the name: several tags do not fit beside it
+                            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                Text(c.name, fontSize = Type.Body, fontWeight = FontWeight.SemiBold)
+                                Text(c.use, fontSize = Type.Caption, color = TextDim)
+                                Text(c.license(lic), fontSize = Type.Caption, color = Accent)
                             }
                         }
                     }
@@ -169,4 +188,5 @@ fun AboutDialog(onDismiss: () -> Unit) {
             }
         }
     }
+    if (licenses) LicensesDialog { licenses = false }
 }
