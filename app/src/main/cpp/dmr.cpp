@@ -12,6 +12,7 @@ constexpr long kHist = 16384;
 // more sample for the interpolation in dibitAt().
 constexpr long kLookBack = (12 + 77) * kSps + 1;
 constexpr int kSlotPeriod = 2880; // 288 symbols = 60 ms: next burst of the same slot
+constexpr long kSlotRefAge = 48000;  // the 60 ms rhythm of a transmission is trusted for 1 s
 // parity patterns (4 bits, MSB = first parity bit) of each data bit, from the generator matrices
 // (ETSI TS 102 361-1 tables B.15, B.17, B.14)
 const uint8_t kP1511[11] = {0b1001, 0b1101, 0b1111, 0b1110, 0b0111, 0b1010, 0b0101, 0b1011, 0b1100, 0b0110, 0b0011};
@@ -74,6 +75,7 @@ bool rs129Ok(const uint8_t c[12]) {
 }
 }  // namespace
 
+// ETSI TS 102 361-1 table 9.2
 const char* const DmrDecoder::kSync[8] = {
     "313333111331131131331131",  // BS data
     "131111333113313313113313",  // BS voice
@@ -98,8 +100,10 @@ void DmrDecoder::hamming74(const uint8_t* d, uint8_t* p) {
 }
 
 // The 12 CACH symbols before a repeater burst carry the TACT word (AT, TC = time slot of this
-// burst, LCSS) protected by Hamming(7,4).
-int DmrDecoder::cachSlot(long se) const {
+// burst, LCSS; TS 102 361-1 tables 9.5, 9.24) protected by Hamming(7,4). That code is perfect:
+// every 7-bit word is a code word or one bit away from one, so two bit errors come back as a
+// "corrected" wrong slot. `clean` tells whether the word arrived as a code word.
+int DmrDecoder::cachSlot(long se, bool* clean) const {
     uint8_t c[24];
     for (int i = 0; i < 12; i++) {
         int d = dibitAt(se + (i - 12 - 77) * kSps);
@@ -109,12 +113,8 @@ int DmrDecoder::cachSlot(long se) const {
     uint8_t p[3];
     hamming74(c, p);
     int syn = (p[0] ^ c[4]) << 2 | (p[1] ^ c[5]) << 1 | (p[2] ^ c[6]);
-    if (syn) {  // single error: in data (flip) or parity (ignore)
-        int bad = -1;
-        for (int i = 0; i < 4; i++) if (kP74[i] == syn) bad = i;
-        if (bad < 0 && syn != 4 && syn != 2 && syn != 1) return 0;
-        if (bad >= 0) c[bad] ^= 1;
-    }
+    *clean = syn == 0;
+    if (syn == kP74[1]) c[1] ^= 1;  // single error in the TC bit; elsewhere it does not matter here
     return c[1] + 1;
 }
 
@@ -173,6 +173,7 @@ void DmrDecoder::reset() {
     bestEnd_ = -1;
     bestCorr_ = 0;
     pending_.clear();
+    slotRef_[0] = slotRef_[1] = -1;
     for (int s = 0; s < 3; s++) { voiceLeft_[s] = 0; inCall_[s] = false; }
     std::lock_guard<std::mutex> l(mtx_);
     out_.clear();
@@ -215,7 +216,12 @@ void DmrDecoder::feed(const float* x, size_t n) {
             if (pending_[p].due <= end) {
                 Pending q = pending_[p];
                 pending_.erase(pending_.begin() + (long)p);
-                processBurst(q.syncEnd, q.type, q.voice, q.slot);
+                // levels and timing of the sync this burst belongs to (the other slot may carry
+                // another transmitter)
+                dc_ = q.dc;
+                level_ = q.level;
+                mu_ = q.mu;
+                processBurst(q);
             } else {
                 p++;
             }
@@ -260,15 +266,11 @@ void DmrDecoder::checkSync(long end) {
             float p = kSync[type][k] == '1' ? 1.f : -1.f;
             if (std::fabs(sampleAt(se - (23 - k) * kSps) - dc - L * p) > 0.6f * L) return;
         }
-        invert_ = false;
-        level_ = L;
-        dc_ = dc;
-        mu_ = mu;
         syncs_++;
         // a real sync replaces a scheduled voice burst at the same place
         pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Pending& q) { return std::labs(q.syncEnd - se) < 100; }),
                        pending_.end());
-        pending_.push_back({se + 54 * kSps + 5, se, type, (type & 1) != 0, 0});
+        pending_.push_back({se + 54 * kSps + 5, se, type, (type & 1) != 0, 0, type, dc, L, mu});
         return;
     }
     if (bestEnd_ < 0 && !pending_.empty()) {
@@ -295,28 +297,44 @@ void DmrDecoder::checkSync(long end) {
     }
 }
 
-void DmrDecoder::processBurst(long se, int type, bool scheduledVoice, int slotHint) {
-    // time slot: given in direct mode, otherwise from the 60 ms rhythm of the bursts
-    int slot = 1;
-    int cs = (type < 2) ? cachSlot(se) : 0;  // repeater bursts (and scheduled voice) have a CACH
-    if (type < 0) slot = cs ? cs : slotHint;
-    else if (type == 6 || type == 7) slot = 2;
-    else if (cs) slot = cs;
-    else if (type < 4) {
-        long d = slotRef_ < 0 ? 0 : ((se - slotRef_) % kSlotPeriod + kSlotPeriod) % kSlotPeriod;
-        slot = (d > kSlotPeriod / 4 && d < 3 * kSlotPeriod / 4) ? 2 : 1;
-        slotRef_ = slot == 1 ? se : se - kSlotPeriod / 2;  // follows a slow clock drift
+// Time slot of a burst with a sync (TS 102 361-1 clauses 4.2 and 4.5, table 9.2):
+//   - TDMA direct mode: the sync word itself says slot 1 or 2,
+//   - repeater (BS sourced): the TC bit of the CACH before the burst. A TACT word that needed
+//     correction is only believed if it agrees with the 60 ms rhythm of the bursts before it,
+//   - handheld (MS sourced): there is no CACH, the 2.5 ms before the burst are guard time. The
+//     first transmitter heard is called slot 1, one that sends 30 ms beside it slot 2.
+int DmrDecoder::slotOf(long se, int type) {
+    if (type >= 4) return type < 6 ? 1 : 2;
+    long& ref = slotRef_[type < 2 ? 0 : 1];
+    int byTime = 0;  // 0 = no rhythm known
+    if (ref >= 0 && se - ref < kSlotRefAge) {
+        long d = ((se - ref) % kSlotPeriod + kSlotPeriod) % kSlotPeriod;
+        byTime = (d > kSlotPeriod / 4 && d < 3 * kSlotPeriod / 4) ? 2 : 1;
     }
-    if (scheduledVoice || (type & 1)) {
-        if (type >= 0) {          // superframe start (burst A)
-            voiceSync_[slot] = se;
-            voiceLeft_[slot] = 5;
-        }
+    int slot = byTime ? byTime : 1;
+    bool sure = true;
+    if (type < 2) {
+        int tc = cachSlot(se, &sure);
+        if (sure || !byTime) slot = tc;
+    }
+    if (sure) ref = slot == 1 ? se : se - kSlotPeriod / 2;  // follows a slow clock drift
+    return slot;
+}
+
+void DmrDecoder::processBurst(const Pending& q) {
+    const long se = q.syncEnd;
+    const int type = q.type;
+    // Voice bursts B-F carry no sync: they are in the slot of the burst A that started their
+    // superframe. (Reading a CACH for them gave MS sourced and direct mode voice, which have
+    // none, a random slot for every burst.)
+    const int slot = type < 0 ? q.slot : slotOf(se, type);
+    if (q.voice) {
+        if (type >= 0) voiceLeft_[slot] = 5;  // superframe start (burst A)
         voiceBurst(se, slot);
         if (voiceLeft_[slot] > 0) {
             voiceLeft_[slot]--;
             long next = se + kSlotPeriod;
-            pending_.push_back({next + 54 * kSps + 5, next, -1, true, slot});
+            pending_.push_back({next + 54 * kSps + 5, next, -1, true, slot, q.origin, q.dc, q.level, q.mu});
         }
         return;
     }

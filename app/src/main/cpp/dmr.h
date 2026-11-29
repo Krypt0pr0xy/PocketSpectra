@@ -5,7 +5,10 @@
 //     data), symbol timing and the +-3/+-1 levels come from the sync itself,
 //   - burst = 132 symbols: 54 payload | 24 sync or embedded signalling | 54 payload; bursts of
 //     the same time slot follow every 60 ms (288 symbols), voice superframes A-F where only A
-//     carries a sync, so B-F are taken at the expected time,
+//     carries a sync, so B-F are taken at the expected time, in the slot and with the levels
+//     and timing of their burst A,
+//   - time slot: from the sync word in TDMA direct mode, from the CACH before the burst for a
+//     repeater, from the 60 ms rhythm for handhelds (no CACH there),
 //   - voice burst: 3 AMBE+2 frames of 72 bits, de-interleaved into the 4x24 layout of mbelib
 //     (tables rW/rX/rY/rZ as in DSD); the frames are handed to a callback (speech synthesis
 //     with mbelib in the app),
@@ -59,23 +62,30 @@ private:
     float sampleAt(long pos) const;
     int dibitAt(long pos) const;
     void checkSync(long end);
-    void processBurst(long syncEnd, int type, bool scheduledVoice, int slotHint);
+    struct Pending {
+        long due, syncEnd;
+        int type;            // index into kSync, -1 = voice burst B-F taken at its expected time
+        bool voice;
+        int slot;            // B-F: slot of their burst A
+        int origin;          // sync type of the burst that started the superframe (= type for a sync)
+        float dc, level, mu; // from that sync; mu: fractional timing (samples)
+    };
+    void processBurst(const Pending& q);
     void voiceBurst(long syncEnd, int slot);
-    int cachSlot(long syncEnd) const;  // 1/2 from the TC bit of the CACH before the burst, 0 = unreadable
+    int slotOf(long syncEnd, int type);
+    int cachSlot(long syncEnd, bool* clean) const;  // 1/2 from the TC bit of the CACH before the burst
 
     std::vector<float> hist_;
     long head_ = 0;
-    float dc_ = 0, level_ = 1, mu_ = 0;  // mu_: fractional timing of the last sync (samples)
+    float dc_ = 0, level_ = 1, mu_ = 0;  // of the burst being read (Pending)
     float corrAt(long end, int type) const;
     bool invert_ = false;
     float bestCorr_ = 0;
     long bestEnd_ = -1;
     int bestType_ = -1;
-    struct Pending { long due, syncEnd; int type; bool voice; int slot; };
     std::vector<Pending> pending_;
-    long slotRef_ = -1;  // a burst position of slot 1 (repeater/handheld timing)
+    long slotRef_[2] = {-1, -1};  // a burst position of slot 1: repeater / handheld timing
     int voiceLeft_[3] = {0, 0, 0};  // remaining B-F bursts per slot
-    long voiceSync_[3] = {0, 0, 0};
     bool inCall_[3] = {false, false, false};
     long lastVoice_[3] = {0, 0, 0};
     VoiceSink sink_;

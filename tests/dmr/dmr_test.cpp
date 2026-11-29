@@ -6,6 +6,9 @@
 // the standard: the 48 bits between the halves of voice bursts B-F are random (no EMB, no
 // embedded LC; the decoder does not read them) and the idle bursts carry zeros. Checks talk group / source / colour code, call start and end, and that every AMBE
 // frame arrives bit-exact in the right slot.
+// Further cases: headers and terminators with bit errors, noise, handhelds without CACH (MS
+// sourced, TDMA direct mode in either slot and in both at once, carrier only during the bursts),
+// a CACH with bit errors.
 // Speech output (voice_out.h): every received frame becomes a synthetic 8 kHz "speech" frame
 // (two tones under a syllable envelope, continuous across frames) and goes through
 // AnalogRx::voicePcm like mbelib's output in the app. Checked on the 48 kHz audio: no gaps during
@@ -157,14 +160,17 @@ static void cach(std::vector<int>& sym, int slot, unsigned flip = 0) {
 }
 
 // repeater downlink: 300 random symbols, then CACH + slot 1 burst + CACH + slot 2 burst for every
-// pair, 300 random symbols
-static std::vector<int> bsSymbols(const std::vector<std::vector<int>>& slot1, const std::vector<std::vector<int>>& slot2) {
+// pair, 300 random symbols; `flip2` = pair -> TACT bits sent wrong in the CACH before its slot 2 burst
+static std::vector<int> bsSymbols(const std::vector<std::vector<int>>& slot1, const std::vector<std::vector<int>>& slot2,
+                                  const std::vector<std::pair<size_t, unsigned>>& flip2 = {}) {
     std::vector<int> sym;
     for (int i = 0; i < 300; i++) sym.push_back((int)(rng() & 3));  // carrier with noise data
     for (size_t i = 0; i < slot1.size(); i++) {
         cach(sym, 1);
         for (int d : slot1[i]) sym.push_back(d);
-        cach(sym, 2);
+        unsigned flip = 0;
+        for (auto& f : flip2) if (f.first == i) flip = f.second;
+        cach(sym, 2, flip);
         for (int d : slot2[i]) sym.push_back(d);
     }
     for (int i = 0; i < 300; i++) sym.push_back((int)(rng() & 3));
@@ -240,6 +246,73 @@ static Heard hear(const std::vector<float>& x) {
     Listener l;
     l.feed(x);
     return l.h;
+}
+
+// Handhelds (MS sourced or TDMA direct mode) as u8 I/Q: each sends one burst of 132 symbols per
+// 60 ms frame in its 30 ms time slot, with 1.25 ms guard time before and after it (TS 102 361-1
+// figure 4.4), and no carrier in between. There is no CACH. `slot` = 1: first, 2: second half of
+// the frame.
+struct Handheld {
+    std::vector<std::vector<int>> bursts;
+    int slot;
+    double ferr, amp;
+};
+static std::vector<uint8_t> keyed(const std::vector<Handheld>& hh, double fs, double off, float noise) {
+    const double sps = fs / 4800;
+    size_t frames = 0;
+    for (auto& h : hh) frames = std::max(frames, h.bursts.size());
+    const size_t nsym = 60 + frames * 288 + 60, ns = (size_t)(nsym * sps);
+    std::vector<std::complex<double>> iq(ns);
+    for (auto& h : hh) {
+        std::vector<int> sym(nsym, 0);
+        std::vector<double> gate(ns, 0.0);
+        for (size_t f = 0; f < h.bursts.size(); f++) {
+            size_t at = 60 + f * 288 + (h.slot - 1) * 144 + 6;
+            for (int k = 0; k < 132; k++) sym[at + k] = h.bursts[f][k];
+            // power on 4 symbols before the burst and off 4 after it, raised cosine ramps of 2 symbols
+            for (long i = (long)((at - 4) * sps); i < (long)((at + 136) * sps); i++) {
+                double in = (i - (at - 4) * sps) / (2 * sps), out = ((at + 136) * sps - i) / (2 * sps);
+                double e = std::min(1.0, std::min(in, out));
+                gate[i] = 0.5 - 0.5 * cos(M_PI * e);
+            }
+        }
+        std::vector<double> dev = shape(sym, sps);
+        double ph = 0;
+        for (size_t i = 0; i < ns; i++) {
+            ph += 2 * M_PI * (off + h.ferr + dev[i]) / fs;
+            iq[i] += h.amp * gate[i] * std::polar(1.0, ph);
+        }
+    }
+    std::normal_distribution<float> nd(0, noise);
+    std::vector<uint8_t> cu8(2 * ns);
+    for (size_t i = 0; i < ns; i++) {
+        cu8[2 * i] = std::clamp((int)lrint(127.4 + 100 * (iq[i].real() + nd(rng))), 0, 255);
+        cu8[2 * i + 1] = std::clamp((int)lrint(127.4 + 100 * (iq[i].imag() + nd(rng))), 0, 255);
+    }
+    return cu8;
+}
+
+// u8 I/Q at 240 kS/s -> AnalogRx NFM as on a fixed channel in the app -> its decoder
+static Heard hearIq(const std::vector<uint8_t>& cu8, double off) {
+    AudioOut ao;
+    AnalogRx rx(ao);
+    rx.setInputRate(AnalogRx::kNarrowRate);
+    rx.setOffset(off);
+    rx.setDemod(Demod::NFM, 12500);
+    rx.setSquelch(-200.f);
+    Heard h;
+    rx.dmr.setVoiceSink([&](int slot, const char fr[4][24]) {
+        Frame y{};
+        for (int r = 0; r < 4; r++) for (int c = 0; c < 24; c++) y[r][c] = fr[r][c];
+        h.frames.push_back({slot, y});
+    });
+    rx.setDmrDecoder(true);
+    for (size_t i = 0; i < cu8.size(); i += 16384) {
+        rx.onSamples(cu8.data() + i, std::min<size_t>(16384, cu8.size() - i));
+        for (auto& e : rx.dmr.poll()) h.ev.push_back(e);
+    }
+    h.syncs = rx.dmr.syncs();
+    return h;
 }
 
 // bit `bit` (0-195) of the BPTC block / (0-19) of the slot type of a data burst, sent wrong
@@ -532,6 +605,66 @@ int main() {
         CHECK(events1 == 0 && l.h.syncs == kBursts && ids == 0 && l.h.frames.empty(),
               "Nur Rauschen, 60 s: %ld Sync, %d Meldungen; %d Bursts mit Daten-Sync und Zufallsinhalt: %ld Sync, %d Köpfe/Enden",
               syncs1, events1, kBursts, l.h.syncs, ids);
+    }
+    // ---- Handhelds: no CACH. Voice bursts B-F belong to the slot of their burst A.
+    {
+        // call of one handheld: header, three superframes, terminator; `dataSync` = index of its
+        // data sync word in DmrDecoder::kSync (voice = the next one)
+        struct Call { Handheld hh; std::vector<Frame> sent; uint32_t tg, id; };
+        auto call = [](int dataSync, int slot, uint32_t tg, uint32_t id, double ferr, double amp) {
+            Call c{{{}, slot, ferr, amp}, {}, tg, id};
+            c.hh.bursts.push_back(dataBurst(7, 1, tg, id, false, dataSync));
+            for (auto& b : voiceCall(3, c.sent, dataSync + 1)) c.hh.bursts.push_back(b);
+            c.hh.bursts.push_back(dataBurst(7, 2, tg, id, false, dataSync));
+            return c;
+        };
+        // every frame of the call bit-exact in `slot` and nowhere else, header, one start, one end
+        auto good = [](const Heard& h, const Call& c, int slot) {
+            int hdr = 0, start = 0, end = 0;
+            for (auto& e : h.ev) {
+                if (e.slot != slot) continue;
+                hdr += e.kind == DmrDecoder::Event::Header && e.dst == c.tg && e.src == c.id && e.colorCode == 7 && e.group;
+                start += e.kind == DmrDecoder::Event::VoiceStart;
+                end += e.kind == DmrDecoder::Event::VoiceEnd && e.src == c.id;
+            }
+            return h.exact(slot, c.sent) == (int)c.sent.size() && h.inSlot(slot) == (int)c.sent.size() && hdr == 1 && start == 1 && end == 1;
+        };
+        const double fs = AnalogRx::kNarrowRate, off = -50000;
+        const float noise = 0.06f / std::sqrt(8.f);
+        struct Mode { const char* name; int dataSync, slot; };
+        for (const Mode& m : {Mode{"Handfunkgerät (MS-Sync)", 2, 1}, Mode{"TDMA-Direktmodus Zeitschlitz 1", 4, 1}, Mode{"TDMA-Direktmodus Zeitschlitz 2", 6, 2}}) {
+            Call c = call(m.dataSync, m.slot, 9, 2621234, 300, 0.5);
+            Heard h = hearIq(keyed({c.hh}, fs, off, noise), off);
+            CHECK(good(h, c, m.slot) && h.inSlot(3 - m.slot) == 0 && (int)h.ev.size() == 3,
+                  "%s, Träger nur während der Bursts: %d von %zu AMBE-Rahmen bitgenau in Zeitschlitz %d, %d im anderen, %zu Meldungen",
+                  m.name, h.exact(m.slot, c.sent), c.sent.size(), m.slot, h.inSlot(3 - m.slot), h.ev.size());
+        }
+        // two handhelds at once, one per slot: 6 dB apart in level, 900 Hz apart in frequency
+        Call a = call(4, 1, 9, 2621234, 400, 0.5), b = call(6, 2, 20, 2635678, -500, 0.25);
+        Heard h = hearIq(keyed({a.hh, b.hh}, fs, off, noise), off);
+        CHECK(good(h, a, 1) && good(h, b, 2) && (int)h.ev.size() == 6,
+              "TDMA-Direktmodus, zwei Geräte (6 dB und 900 Hz auseinander): %d von %zu in Zeitschlitz 1, %d von %zu in Zeitschlitz 2 bitgenau, %zu Meldungen",
+              h.exact(1, a.sent), a.sent.size(), h.exact(2, b.sent), b.sent.size(), h.ev.size());
+    }
+    {
+        // Repeater: call in slot 1, slot 2 sends terminators (hang time of another call). The
+        // TACT word before one of them has two bit errors (AT and a parity bit) and "corrects"
+        // into slot 1. The rhythm of the bursts says slot 2: the call in slot 1 must go on.
+        std::vector<std::vector<int>> slot1, slot2;
+        std::vector<Frame> sent;
+        slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+        for (auto& b : voiceCall(2, sent)) slot1.push_back(b);
+        slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
+        for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(dataBurst(5, 2, 20, 2635678, false));
+        Heard h = hear(discriminator(bsSymbols(slot1, slot2, {{3, 1u << 0 | 1u << 5}})));
+        int foreign = 0, ends = 0;
+        for (auto& e : h.ev) {
+            foreign += e.src == 2635678;
+            ends += e.kind == DmrDecoder::Event::VoiceEnd && e.slot == 1 && e.src == 2621234;
+        }
+        CHECK(h.exact(1, sent) == (int)sent.size() && h.inSlot(2) == 0 && foreign == 0 && ends == 1 && h.count(DmrDecoder::Event::VoiceStart) == 1,
+              "Ende im anderen Zeitschlitz, CACH davor mit 2 Bitfehlern: %d von %zu AMBE-Rahmen bitgenau, %d Meldungen mit fremder Kennung, %d Beginn, %d Ende",
+              h.exact(1, sent), sent.size(), foreign, h.count(DmrDecoder::Event::VoiceStart), ends);
     }
     {
         // The constants of this transmitter against the standard (ETSI TS 102 361-1): sync words
