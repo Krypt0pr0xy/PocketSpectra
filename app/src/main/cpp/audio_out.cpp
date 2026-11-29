@@ -72,8 +72,13 @@ void AudioOut::write(const float* stereo, size_t frames) {
     if (fill > high && frames > 1) {
         frames--;  // drop one frame: stick clock is faster than audio clock
     }
+    // Only whole frames: the ring holds an odd number of samples and write() takes what fits, so
+    // a full ring would take half a frame and swap left and right until the next underrun.
+    size_t room = (ring_.capacity() - ring_.available()) / 2;
+    if (frames > room) frames = room;
+    if (frames == 0) return;
     ring_.write(stereo, frames * 2);
-    if (fill < low && !prebuffering_) {
+    if (fill < low && !prebuffering_ && room > frames) {
         ring_.write(stereo + (frames - 1) * 2, 2);  // repeat one frame
     }
 }

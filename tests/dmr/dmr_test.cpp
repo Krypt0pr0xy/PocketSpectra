@@ -251,6 +251,31 @@ int main() {
                   nw.gaps, nw.click, nw.image, nw.delayMs, rx.voiceUnderruns());
         }
     }
+    {
+        // A burst right after reset(): its sync is found before a whole burst with CACH is in the
+        // history, so the decoder would read before sample 0. It must be left out; the same
+        // burst later is decoded. Discriminator samples straight into the decoder (10 per symbol).
+        Frame f[6];
+        for (auto& x : f) x = randomFrame();
+        std::vector<int> sym = voiceBurst(true, f[0], f[1], f[2]);
+        sym.insert(sym.end(), 100, 0);
+        for (int d : voiceBurst(true, f[3], f[4], f[5])) sym.push_back(d);
+        sym.insert(sym.end(), 30, 0);
+        std::vector<float> x;
+        static const float lv[4] = {1 / 3.f, 1, -1 / 3.f, -1};
+        for (int d : sym) x.insert(x.end(), 10, lv[d]);
+        DmrDecoder dec;
+        std::vector<Frame> got;
+        dec.setVoiceSink([&](int, const char fr[4][24]) {
+            Frame y{};
+            for (int r = 0; r < 4; r++) for (int c = 0; c < 24; c++) y[r][c] = fr[r][c];
+            got.push_back(y);
+        });
+        dec.reset();
+        dec.feed(x.data(), x.size());
+        CHECK(got.size() == 3 && got[0] == f[3] && got[1] == f[4] && got[2] == f[5],
+              "Burst direkt nach dem Reset ausgelassen, der nächste bitgenau (%zu Sprachrahmen, %ld Sync)", got.size(), dec.syncs());
+    }
     printf(fails ? "DMR TEST FAILED (%d)\n" : "dmr: all checks passed\n", fails);
     return fails ? 1 : 0;
 }

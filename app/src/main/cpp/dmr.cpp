@@ -8,6 +8,9 @@
 namespace {
 constexpr int kSps = 10;          // 48 kHz / 4800 Bd
 constexpr long kHist = 16384;
+// Longest look-back from a sync end: the first CACH symbol (12 + 77 symbols before it) and one
+// more sample for the interpolation in dibitAt().
+constexpr long kLookBack = (12 + 77) * kSps + 1;
 constexpr int kSlotPeriod = 2880; // 288 symbols = 60 ms: next burst of the same slot
 // parity patterns (4 bits, MSB = first parity bit) of each data bit, from the generator matrices
 const uint8_t kP1511[11] = {0b1001, 0b1101, 0b1111, 0b1110, 0b0111, 0b1010, 0b0101, 0b1011, 0b1100, 0b0110, 0b0011};
@@ -158,7 +161,9 @@ void DmrDecoder::feed(const float* x, size_t n) {
         hist_[(size_t)(head_ % kHist)] = x[i];
         long end = head_;
         head_++;
-        if (end >= 24 * kSps) checkSync(end);
+        // no sync before a whole burst and its CACH are in the history: after reset() the reads
+        // before the sync would otherwise go below sample 0 (outside hist_)
+        if (end >= kLookBack) checkSync(end);
         for (size_t p = 0; p < pending_.size();) {
             if (pending_[p].due <= end) {
                 Pending q = pending_[p];
