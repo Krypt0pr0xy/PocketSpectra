@@ -194,6 +194,7 @@ class ControlsPresentTest {
         see("E-04", "Deemphasis")
         see("E-05", "Bias-T")
         see("E-06", "Direct Sampling")
+        see("E-08", "Kachelserver")
         see("E-07", "DAB+-Senderliste")
         see("A-08", "Fehlerbericht teilen")
         see("A-09", "Über")

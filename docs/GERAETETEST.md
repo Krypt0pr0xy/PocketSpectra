@@ -86,6 +86,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **E-04** Stereo aus: MONO
 - [ ] **E-05** Bias-T an mit aktivem Verstärker: Empfang besser
 - [ ] **E-06** V3 mit Direct Sampling: Kurzwelle hörbar
+- [ ] **E-08** Karten → Kachelserver: eigene Adresse eintragen, Karte neu öffnen: Kacheln kommen von dort; Feld leeren: wieder OpenStreetMap
 
 **Extras**
 - [ ] **X-01** Bandplan-Eintrag antippen: Radio stellt das Band ein

@@ -158,6 +158,36 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 s.directSampling,
             ) { v -> Radio.updateSettings { it.copy(directSampling = v) } }
 
+            SectionTitle(tr("Karten"))
+            var tiles by rememberSaveable { mutableStateOf(Radio.prefs.tileServer) }
+            val tilesOk = tiles.isEmpty() || app.pocketspectra.data.validTileServer(tiles)
+            // the field appears on "Bearbeiten": a text field in the sheet would take the focus when it opens
+            var editTiles by rememberSaveable { mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Kachelserver"), fontSize = Type.Lead)
+                    Text(Radio.prefs.tileServer.ifEmpty { "tile.openstreetmap.org" }.takeUnless { editTiles } ?: "", color = TextDim, fontSize = Type.Caption)
+                }
+                androidx.compose.material3.TextButton(onClick = { editTiles = !editTiles }) { Text(if (editTiles) tr("Schließen") else tr("Bearbeiten")) }
+            }
+            if (editTiles) {
+                OutlinedTextField(
+                    value = tiles,
+                    onValueChange = { v -> tiles = v.trim(); if (v.isBlank() || app.pocketspectra.data.validTileServer(v.trim())) Radio.prefs.tileServer = v.trim() },
+                    placeholder = { Text("https://tile.openstreetmap.org/{z}/{x}/{y}.png") },
+                    singleLine = true,
+                    isError = !tilesOk,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    tr("Von hier lädt eine geöffnete Karte ihre Kacheln, solange Internet da ist. Leer: tile.openstreetmap.org. Eigener Server: Adresse mit https:// und den Platzhaltern {z}, {x} und {y}. Gilt ab dem nächsten Öffnen einer Karte."),
+                    color = if (tilesOk) TextDim else Bad,
+                    fontSize = Type.Caption,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+
             SectionTitle(tr("Gespeicherte Daten"))
             var confirmDab by remember { mutableStateOf(false) }
             val dabCount = Radio.dab.collectAsState().value.stations.size

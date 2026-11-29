@@ -3942,5 +3942,13 @@
 [
 "Einschalten",
 "ui/AdsbScreen.kt:358"
+],
+[
+"Kachelserver",
+"ui/SettingsSheet.kt:167"
+],
+[
+"Von hier lädt eine geöffnete Karte ihre Kacheln, solange Internet da ist. Leer: tile.openstreetmap.org. Eigener Server: Adresse mit https:// und den Platzhaltern {z}, {x} und {y}. Gilt ab dem nächsten Öffnen einer Karte.",
+"ui/SettingsSheet.kt:175"
 ]
 ]

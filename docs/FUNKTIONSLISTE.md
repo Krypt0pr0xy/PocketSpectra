@@ -140,6 +140,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | E-05 | Bias-T | Einstellungen | `ui:E-05` | ja |
 | E-06 | Direct Sampling (Kurzwelle mit V3) | Einstellungen | `ui:E-06` | ja |
 | E-07 | DAB+-Senderliste löschen | Einstellungen | `ui:E-07` | – |
+| E-08 | Karten: eigener Kachelserver statt tile.openstreetmap.org (https, {z}/{x}/{y}) | Einstellungen | `junit:TileServerTest` `ui:E-08` | ja |
 
 ## X – Extras
 

@@ -5221,6 +5221,18 @@ es Para RTL-SDR Blog V3 por debajo de 24 MHz. El V4 recibe onda corta sin esta o
 fr Pour le RTL-SDR Blog V3 sous 24 MHz. Le V4 reçoit les ondes courtes sans cette option.
 pt Para RTL-SDR Blog V3 abaixo de 24 MHz. O V4 recebe ondas curtas sem esta opção.
 zh 适用于 RTL-SDR Blog V3 接收 24 MHz 以下。V4 无需此选项即可接收短波。
+@ Kachelserver
+en Tile server
+es Servidor de teselas
+fr Serveur de tuiles
+pt Servidor de blocos de mapa
+zh 瓦片服务器
+@ Von hier lädt eine geöffnete Karte ihre Kacheln, solange Internet da ist. Leer: tile.openstreetmap.org. Eigener Server: Adresse mit https:// und den Platzhaltern {z}, {x} und {y}. Gilt ab dem nächsten Öffnen einer Karte.
+en An open map loads its tiles from here while there is internet. Empty: tile.openstreetmap.org. Your own server: address with https:// and the placeholders {z}, {x} and {y}. Applies the next time a map is opened.
+es Un mapa abierto carga sus teselas desde aquí mientras haya internet. Vacío: tile.openstreetmap.org. Servidor propio: dirección con https:// y los marcadores {z}, {x} e {y}. Se aplica la próxima vez que se abra un mapa.
+fr Une carte ouverte charge ses tuiles depuis cette adresse tant qu’il y a Internet. Vide : tile.openstreetmap.org. Votre propre serveur : adresse avec https:// et les paramètres {z}, {x} et {y}. S’applique à la prochaine ouverture d’une carte.
+pt Um mapa aberto carrega seus blocos daqui enquanto houver internet. Vazio: tile.openstreetmap.org. Servidor próprio: endereço com https:// e os marcadores {z}, {x} e {y}. Vale a partir da próxima abertura de um mapa.
+zh 有网络时，打开的地图从这里加载瓦片。留空：tile.openstreetmap.org。自己的服务器：以 https:// 开头并包含占位符 {z}、{x} 和 {y} 的地址。下次打开地图时生效。
 @ Gespeicherte Daten
 en Stored data
 es Datos guardados
