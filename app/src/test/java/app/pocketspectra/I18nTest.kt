@@ -44,7 +44,13 @@ class I18nTest {
         for (l in I18n.LANGUAGES.filter { it.code != "de" }) {
             val t = I18n.parse(file, l.code)
             assertEquals("${l.code}: same texts as English", en, t.keys)
-            t.forEach { (k, v) -> assertTrue("${l.code}: empty translation of $k", v.isNotBlank()) }
+            t.forEach { (k, v) ->
+                assertTrue("${l.code}: empty translation of $k", v.isNotBlank())
+                // "zuletzt " + time: the space stays, except next to full-width punctuation ("静噪：")
+                val g = k.substringBefore("||")
+                assertTrue("${l.code}: space at the start of '$k'", v.first() in "（" || v.startsWith(" ") == g.startsWith(" "))
+                assertTrue("${l.code}: space at the end of '$k'", v.last() in "）：" || v.endsWith(" ") == g.endsWith(" "))
+            }
         }
     }
 

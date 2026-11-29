@@ -606,17 +606,17 @@ fr Démarrer la réception et la recherche
 pt Iniciar recepção e busca
 zh 开始接收并搜索
 #532
-en to
-es a
-fr à
-pt para
-zh 至
+en to 
+es a 
+fr à 
+pt para 
+zh 至 
 #533
-en from
-es de
-fr de
-pt de
-zh 来自
+en from 
+es de 
+fr de 
+pt de 
+zh 来自 
 #534
 en Time slot {0}
 es Intervalo {0}
