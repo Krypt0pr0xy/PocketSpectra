@@ -13,20 +13,64 @@ constexpr long kHist = 16384;
 constexpr long kLookBack = (12 + 77) * kSps + 1;
 constexpr int kSlotPeriod = 2880; // 288 symbols = 60 ms: next burst of the same slot
 // parity patterns (4 bits, MSB = first parity bit) of each data bit, from the generator matrices
+// (ETSI TS 102 361-1 tables B.15, B.17, B.14)
 const uint8_t kP1511[11] = {0b1001, 0b1101, 0b1111, 0b1110, 0b0111, 0b1010, 0b0101, 0b1011, 0b1100, 0b0110, 0b0011};
 const uint8_t kP74[4] = {0b101, 0b111, 0b110, 0b011};
 const uint8_t kP139[9] = {0b1111, 0b1110, 0b0111, 0b1010, 0b0101, 0b1011, 0b1100, 0b0110, 0b0011};
 
-// single error correction of an (n, n-4) Hamming word given the parity patterns
+// Single error correction of an (n, n-4) Hamming word given the parity patterns. True if the
+// word was a code word as received; a corrected word only says that it is one bit away from
+// some code word (with Hamming(15,11) that holds for every word).
 bool hammingFix(uint8_t* w, int k, const uint8_t* pat) {
     uint8_t calc = 0, rx = 0;
     for (int i = 0; i < k; i++) if (w[i]) calc ^= pat[i];
     for (int j = 0; j < 4; j++) rx |= (uint8_t)(w[k + j] << (3 - j));
     uint8_t syn = calc ^ rx;
     if (!syn) return true;
-    for (int i = 0; i < k; i++) if (pat[i] == syn) { w[i] ^= 1; return true; }
-    for (int j = 0; j < 4; j++) if (syn == (1 << (3 - j))) { w[k + j] ^= 1; return true; }
+    for (int i = 0; i < k; i++) if (pat[i] == syn) { w[i] ^= 1; return false; }
+    for (int j = 0; j < 4; j++) if (syn == (1 << (3 - j))) { w[k + j] ^= 1; return false; }
     return false;
+}
+
+// Golay(20,8): the 12 parity bits (first one = MSB) of each of the 8 slot type bits, generator
+// matrix of ETSI TS 102 361-1 table B.11
+const uint16_t kGolay[8] = {0b001111011010, 0b110110011001, 0b011011001101, 0b001101100111,
+                            0b110111000110, 0b101010010111, 0b100100111110, 0b100011101011};
+
+// The 8 data bits of the code word next to the 20 received bits (first bit = bit 19), -1 if none
+// is within three bit errors. The matrix is cut from the extended Golay(24,12,8) code, so its
+// code words differ in at least 8 bits: up to three errors are corrected, four always noticed.
+int golayDecode(uint32_t rx) {
+    for (uint32_t d = 0; d < 256; d++) {
+        uint32_t cw = d << 12;
+        for (int i = 0; i < 8; i++) if (d & (0x80u >> i)) cw ^= kGolay[i];
+        if (__builtin_popcount(cw ^ rx) <= 3) return (int)d;
+    }
+    return -1;
+}
+
+// GF(2^8) with x^8 + x^4 + x^3 + x^2 + 1 (TS 102 361-1 formula B.14)
+uint8_t gfMul(uint8_t a, uint8_t b) {
+    uint8_t r = 0;
+    for (int i = 0; i < 8; i++) {
+        if (b & 1) r ^= a;
+        b >>= 1;
+        a = (uint8_t)((a << 1) ^ ((a & 0x80) ? 0x1D : 0));
+    }
+    return r;
+}
+
+// Reed-Solomon (12,9) of the Full LC: generator (x + a)(x + a^2)(x + a^3) with a = 02 (formula
+// B.9), so a code word (first octet = highest power) is zero at a, a^2 and a^3. Detection only:
+// the BPTC below has already corrected what it can, and a checksum that also "corrects" would
+// let one in 5000 random blocks through instead of one in 16 million.
+bool rs129Ok(const uint8_t c[12]) {
+    for (uint8_t a = 2, j = 0; j < 3; j++, a = gfMul(a, 2)) {
+        uint8_t syn = 0;
+        for (int i = 0; i < 12; i++) syn = gfMul(syn, a) ^ c[i];
+        if (syn) return false;
+    }
+    return true;
 }
 }  // namespace
 
@@ -86,29 +130,32 @@ void DmrDecoder::hamming139(const uint8_t* d, uint8_t* p) {
     for (int j = 0; j < 4; j++) p[j] = (v >> (3 - j)) & 1;
 }
 
-// BPTC(196,96): de-interleave (bit i goes to 13*i mod 196), 13x15 matrix after the first
-// reserved bit, rows Hamming(15,11), columns Hamming(13,9), two passes.
+// BPTC(196,96), ETSI TS 102 361-1 clause B.1.1: de-interleave (bit i goes to 13*i mod 196, the
+// inverse of formula B.1), 13x15 matrix after the first reserved bit, rows Hamming(15,11),
+// columns Hamming(13,9). Rows and columns are corrected in turn; the block counts only when a
+// whole pass finds every row and every column a code word. (The reserved bits R(0)-R(3), zero
+// in the standard, are not looked at: the LC checksum follows, and a radio that sets them
+// should not lose its headers.)
 bool DmrDecoder::bptcDecode(const uint8_t in[196], uint8_t out[96]) {
     uint8_t d[196];
     for (int i = 0; i < 196; i++) d[(13 * i) % 196] = in[i] & 1;
     uint8_t m[13][15];
     for (int k = 1, r = 0; r < 13; r++) for (int c = 0; c < 15; c++) m[r][c] = d[k++];
-    bool ok = true;
-    for (int pass = 0; pass < 2; pass++) {
-        ok = true;
-        for (int r = 0; r < 13; r++) ok &= hammingFix(m[r], 11, kP1511);
+    bool clean = false;
+    for (int pass = 0; pass < 4 && !clean; pass++) {
+        clean = true;
+        for (int r = 0; r < 13; r++) clean &= hammingFix(m[r], 11, kP1511);
         for (int c = 0; c < 15; c++) {
             uint8_t col[13];
             for (int r = 0; r < 13; r++) col[r] = m[r][c];
-            ok &= hammingFix(col, 9, kP139);
+            clean &= hammingFix(col, 9, kP139);
             for (int r = 0; r < 13; r++) m[r][c] = col[r];
         }
-        if (ok) break;
     }
     int k = 0;
     for (int c = 3; c < 11; c++) out[k++] = m[0][c];
     for (int r = 1; r < 9; r++) for (int c = 0; c < 11; c++) out[k++] = m[r][c];
-    return ok;
+    return clean;
 }
 
 // sync words as +1/-1 (built once from kSync)
@@ -286,19 +333,33 @@ void DmrDecoder::processBurst(long se, int type, bool scheduledVoice, int slotHi
     bits(78, 83, st);
     bits(0, 49, info);
     bits(83, 132, info);
-    int cc = st[0] << 3 | st[1] << 2 | st[2] << 1 | st[3];
-    int dt = st[4] << 3 | st[5] << 2 | st[6] << 1 | st[7];
-    if (dt != 1 && dt != 2) return;  // only Voice LC header / terminator with LC
+    // slot type (TS 102 361-1 table 9.4): colour code and data type, protected by Golay(20,8)
+    uint32_t rx = 0;
+    for (int i = 0; i < 20; i++) rx = rx << 1 | st[i];
+    int ccdt = golayDecode(rx);
+    if (ccdt < 0) return;
+    int cc = ccdt >> 4, dt = ccdt & 15;
+    if (dt != 1 && dt != 2) return;  // only Voice LC header / terminator with LC (table 6.1)
     uint8_t lc[96];
     if (!bptcDecode(info.data(), lc)) return;
-    auto byte = [&](int b) { int v = 0; for (int i = 0; i < 8; i++) v = v << 1 | lc[8 * b + i]; return v; };
+    // Full LC: 9 octets and the RS(12,9) checksum under the mask of the data type (table B.21)
+    uint8_t b[12];
+    for (int i = 0; i < 12; i++) { b[i] = 0; for (int j = 0; j < 8; j++) b[i] = (uint8_t)(b[i] << 1 | lc[8 * i + j]); }
+    for (int i = 9; i < 12; i++) b[i] ^= dt == 1 ? 0x96 : 0x99;
+    if (!rs129Ok(b)) return;
     Event e;
     e.slot = slot;
     e.colorCode = cc;
-    int flco = byte(0) & 0x3F;
+    // TS 102 361-2 tables 7.1/7.2: FLCO 0 = group call, 3 = unit to unit; target and source ID
+    // follow in octets 3-5 and 6-8. Other LCs have another layout: no IDs taken from them.
+    int flco = b[0] & 0x3F;
     e.group = flco == 0;
-    e.dst = (uint32_t)(byte(3) << 16 | byte(4) << 8 | byte(5));
-    e.src = (uint32_t)(byte(6) << 16 | byte(7) << 8 | byte(8));
+    if (flco == 0 || flco == 3) {
+        e.dst = (uint32_t)(b[3] << 16 | b[4] << 8 | b[5]);
+        e.src = (uint32_t)(b[6] << 16 | b[7] << 8 | b[8]);
+    } else if (dt == 1) {
+        return;
+    }
     std::lock_guard<std::mutex> l(mtx_);
     if (dt == 1) {
         e.kind = Event::Header;

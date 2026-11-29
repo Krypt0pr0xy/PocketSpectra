@@ -121,16 +121,151 @@ static Frame randomFrame() {
     return f;
 }
 
-static std::vector<int> voiceBurst(bool sync, const Frame& a, const Frame& b, const Frame& c) {
+static std::vector<int> voiceBurst(bool sync, const Frame& a, const Frame& b, const Frame& c, int syncType = 1) {
     auto enc = [](const Frame& f, int t) { return f[DmrDecoder::rW[t]][DmrDecoder::rX[t]] << 1 | f[DmrDecoder::rY[t]][DmrDecoder::rZ[t]]; };
     std::vector<int> v;
     for (int t = 0; t < 36; t++) v.push_back(enc(a, t));
     for (int t = 0; t < 18; t++) v.push_back(enc(b, t));
-    if (sync) for (int d : syncDibits(1)) v.push_back(d);
+    if (sync) for (int d : syncDibits(syncType)) v.push_back(d);
     else for (int i = 0; i < 24; i++) v.push_back((int)(rng() & 3));  // embedded signalling
     for (int t = 18; t < 36; t++) v.push_back(enc(b, t));
     for (int t = 0; t < 36; t++) v.push_back(enc(c, t));
     return v;
+}
+
+// voice superframes A-F with random AMBE frames; the frames are appended to `sent`
+static std::vector<std::vector<int>> voiceCall(int superframes, std::vector<Frame>& sent, int syncType = 1) {
+    std::vector<std::vector<int>> bursts;
+    for (int sf = 0; sf < superframes; sf++)
+        for (int b = 0; b < 6; b++) {
+            Frame x = randomFrame(), y = randomFrame(), z = randomFrame();
+            sent.push_back(x); sent.push_back(y); sent.push_back(z);
+            bursts.push_back(voiceBurst(b == 0, x, y, z, syncType));
+        }
+    return bursts;
+}
+
+// CACH (TS 102 361-1 clause 6.3): TACT (AT, TC = slot of the following burst, LCSS, Hamming(7,4))
+// + 17 random payload bits; `flip` = TACT bits sent wrong (bit 0 = AT ... bit 6 = last parity bit)
+static void cach(std::vector<int>& sym, int slot, unsigned flip = 0) {
+    uint8_t c[24];
+    for (auto& v : c) v = rng() & 1;
+    c[0] = 1; c[1] = (uint8_t)(slot - 1); c[2] = 0; c[3] = 0;
+    DmrDecoder::hamming74(c, &c[4]);
+    for (int i = 0; i < 7; i++) c[i] ^= (flip >> i) & 1;
+    for (int i = 0; i < 12; i++) sym.push_back(c[DmrDecoder::kCachInterleave[2 * i]] << 1 | c[DmrDecoder::kCachInterleave[2 * i + 1]]);
+}
+
+// repeater downlink: 300 random symbols, then CACH + slot 1 burst + CACH + slot 2 burst for every
+// pair, 300 random symbols
+static std::vector<int> bsSymbols(const std::vector<std::vector<int>>& slot1, const std::vector<std::vector<int>>& slot2) {
+    std::vector<int> sym;
+    for (int i = 0; i < 300; i++) sym.push_back((int)(rng() & 3));  // carrier with noise data
+    for (size_t i = 0; i < slot1.size(); i++) {
+        cach(sym, 1);
+        for (int d : slot1[i]) sym.push_back(d);
+        cach(sym, 2);
+        for (int d : slot2[i]) sym.push_back(d);
+    }
+    for (int i = 0; i < 300; i++) sym.push_back((int)(rng() & 3));
+    return sym;
+}
+
+// dibit -> deviation in Hz at `sps` samples per symbol, raised cosine (alpha 0.2, +-6 symbols)
+static std::vector<double> shape(const std::vector<int>& sym, double sps) {
+    size_t ns = (size_t)(sym.size() * sps);
+    std::vector<double> dev(ns, 0.0);
+    for (size_t s = 0; s < sym.size(); s++) {
+        static const double lv[4] = {1, 3, -1, -3};
+        double c = (s + 0.5) * sps;
+        for (long i = (long)(c - 6 * sps); i <= (long)(c + 6 * sps); i++) {
+            if (i < 0 || i >= (long)ns) continue;
+            double t = (i - c) / sps, a = 0.2;
+            double sinc = std::fabs(t) < 1e-9 ? 1 : sin(M_PI * t) / (M_PI * t);
+            double den = 1 - 4 * a * a * t * t;
+            double rc = std::fabs(den) < 1e-6 ? M_PI / 4 * sinc : sinc * cos(M_PI * a * t) / den;
+            dev[i] += lv[sym[s]] * 648.0 * rc;
+        }
+    }
+    return dev;
+}
+
+// what the NFM discriminator of AnalogRx delivers at 48 kHz for these symbols (1.0 = 10 kHz)
+static std::vector<float> discriminator(const std::vector<int>& sym, float noise = 0.003f) {
+    std::normal_distribution<float> nd(0, noise);
+    std::vector<float> x;
+    for (double d : shape(sym, 10)) x.push_back((float)(d / 10000) + nd(rng));
+    return x;
+}
+
+// what a decoder makes of discriminator samples
+struct Heard {
+    std::vector<std::pair<int, Frame>> frames;
+    std::vector<DmrDecoder::Event> ev;
+    long syncs = 0;
+    // frames of `slot` that are, in their order, the sent ones
+    int exact(int slot, const std::vector<Frame>& sent) const {
+        int match = 0;
+        size_t j = 0;
+        for (auto& g : frames) {
+            if (g.first != slot) continue;
+            if (j < sent.size() && g.second == sent[j]) match++;
+            j++;
+        }
+        return match;
+    }
+    int inSlot(int slot) const { int n = 0; for (auto& g : frames) n += g.first == slot; return n; }
+    int count(DmrDecoder::Event::Kind k) const { int n = 0; for (auto& e : ev) n += e.kind == k; return n; }
+};
+struct Listener {
+    DmrDecoder dec;
+    Heard h;
+    Listener() {
+        dec.setVoiceSink([this](int slot, const char fr[4][24]) {
+            Frame y{};
+            for (int r = 0; r < 4; r++) for (int c = 0; c < 24; c++) y[r][c] = fr[r][c];
+            h.frames.push_back({slot, y});
+        });
+        dec.reset();
+    }
+    void feed(const std::vector<float>& x) {
+        for (size_t i = 0; i < x.size(); i += 4800) {
+            dec.feed(x.data() + i, std::min<size_t>(4800, x.size() - i));
+            for (auto& e : dec.poll()) h.ev.push_back(e);
+        }
+        h.syncs = dec.syncs();
+    }
+};
+static Heard hear(const std::vector<float>& x) {
+    Listener l;
+    l.feed(x);
+    return l.h;
+}
+
+// bit `bit` (0-195) of the BPTC block / (0-19) of the slot type of a data burst, sent wrong
+static void flipInfo(std::vector<int>& burst, int bit) { burst[(bit < 98 ? 0 : 34) + bit / 2] ^= bit % 2 ? 1 : 2; }
+static void flipSlotType(std::vector<int>& burst, int bit) { burst[(bit < 10 ? 49 : 73) + bit / 2] ^= bit % 2 ? 1 : 2; }
+// `n` different info bits sent wrong, chosen by `seed`
+static void garble(std::vector<int>& burst, unsigned seed, int n) {
+    std::mt19937 r(seed);
+    std::vector<int> bits(196);
+    for (int i = 0; i < 196; i++) bits[i] = i;
+    for (int i = 0; i < n; i++) {
+        std::swap(bits[i], bits[i + r() % (196 - i)]);
+        flipInfo(burst, bits[i]);
+    }
+}
+// A header or terminator whose BPTC block is a code word, but of an LC with another source ID
+// (last bit sent wrong) than the checksum was made for: what a few bit errors at the wrong
+// places turn a block into. Only the RS(12,9) checksum can tell.
+static std::vector<int> otherCodeWord(int cc, int dt, uint32_t dst, uint32_t src, int* errors = nullptr) {
+    uint8_t lc[96];
+    fullLc(dt, 0, dst, src, lc);
+    auto good = bptc(lc);
+    lc[71] ^= 1;
+    auto info = bptc(lc);
+    if (errors) { *errors = 0; for (int i = 0; i < 196; i++) *errors += good[i] != info[i]; }
+    return dataBits(info, slotType(cc, dt), 0);
 }
 
 int main() {
@@ -147,46 +282,12 @@ int main() {
         std::vector<Frame> sent;
         slot1.push_back(dataBurst(5, 1, 262, 2621234, variant == 1));
         slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
-        for (int sf = 0; sf < 5; sf++)
-            for (int b = 0; b < 6; b++) {
-                Frame x = randomFrame(), y = randomFrame(), z = randomFrame();
-                sent.push_back(x); sent.push_back(y); sent.push_back(z);
-                slot1.push_back(voiceBurst(b == 0, x, y, z));
-            }
+        for (auto& b : voiceCall(5, sent)) slot1.push_back(b);
         slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
         for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(dataBurst(5, 9, 0, 0, false));
-        std::vector<int> sym;
-        for (int i = 0; i < 300; i++) sym.push_back((int)(rng() & 3));  // carrier with noise data
-        // CACH: TACT (AT, TC = slot of the next burst, LCSS, Hamming(7,4)) + 17 random bits
-        auto cach = [&](int slot) {
-            uint8_t c[24];
-            for (auto& v : c) v = rng() & 1;
-            c[0] = 1; c[1] = (uint8_t)(slot - 1); c[2] = 0; c[3] = 0;
-            DmrDecoder::hamming74(c, &c[4]);
-            for (int i = 0; i < 12; i++) sym.push_back(c[DmrDecoder::kCachInterleave[2 * i]] << 1 | c[DmrDecoder::kCachInterleave[2 * i + 1]]);
-        };
-        for (size_t i = 0; i < slot1.size(); i++) {
-            cach(1);
-            for (int d : slot1[i]) sym.push_back(d);
-            cach(2);
-            for (int d : slot2[i]) sym.push_back(d);
-        }
-        for (int i = 0; i < 300; i++) sym.push_back((int)(rng() & 3));
-        // dibit -> deviation, raised cosine (alpha 0.2, +-6 symbols)
-        size_t ns = (size_t)(sym.size() * sps);
-        std::vector<double> dev(ns, 0.0);
-        for (size_t s = 0; s < sym.size(); s++) {
-            static const double lv[4] = {1, 3, -1, -3};
-            double c = (s + 0.5) * sps;
-            for (long i = (long)(c - 6 * sps); i <= (long)(c + 6 * sps); i++) {
-                if (i < 0 || i >= (long)ns) continue;
-                double t = (i - c) / sps, a = 0.2;
-                double sinc = std::fabs(t) < 1e-9 ? 1 : sin(M_PI * t) / (M_PI * t);
-                double den = 1 - 4 * a * a * t * t;
-                double rc = std::fabs(den) < 1e-6 ? M_PI / 4 * sinc : sinc * cos(M_PI * a * t) / den;
-                dev[i] += lv[sym[s]] * 648.0 * rc;
-            }
-        }
+        std::vector<int> sym = bsSymbols(slot1, slot2);
+        std::vector<double> dev = shape(sym, sps);
+        size_t ns = dev.size();
         std::normal_distribution<float> nd(0, noise);
         std::vector<uint8_t> cu8(2 * ns);
         double ph = 0;
@@ -320,6 +421,117 @@ int main() {
         dec.feed(x.data(), x.size());
         CHECK(got.size() == 3 && got[0] == f[3] && got[1] == f[4] && got[2] == f[5],
               "Burst direkt nach dem Reset ausgelassen, der nächste bitgenau (%zu Sprachrahmen, %ld Sync)", got.size(), dec.syncs());
+    }
+    // ---- Headers and terminators only with the protocol's error checks (decoder alone, fed with
+    // discriminator samples; repeater downlink, call in slot 1, idle bursts in slot 2)
+    const auto idle = [] { return dataBurst(5, 9, 0, 0, false); };
+    {
+        // Both headers and the terminator hit by 30 bit errors each (of 196, far beyond what the
+        // BPTC corrects). The patterns are ones where every column of the block still looked
+        // correctable: seeds 1 and 14 fail the check of the corrected block, seed 20 corrects
+        // into a foreign code word that only the RS checksum exposes. The call must appear
+        // without IDs and end by the timeout, not with made-up IDs.
+        std::vector<std::vector<int>> slot1, slot2;
+        std::vector<Frame> sent;
+        slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+        garble(slot1.back(), 1, 30);
+        slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+        garble(slot1.back(), 20, 30);
+        for (auto& b : voiceCall(2, sent)) slot1.push_back(b);
+        slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
+        garble(slot1.back(), 14, 30);
+        for (int i = 0; i < 12; i++) slot1.push_back(idle());  // 0.7 s: the call times out
+        for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(idle());
+        Heard h = hear(discriminator(bsSymbols(slot1, slot2)));
+        int ids = 0;
+        for (auto& e : h.ev) ids += e.src != 0 || e.dst != 0;
+        CHECK(h.count(DmrDecoder::Event::Header) == 0 && ids == 0 && h.count(DmrDecoder::Event::VoiceStart) == 1 && h.count(DmrDecoder::Event::VoiceEnd) == 1 &&
+              h.exact(1, sent) == (int)sent.size() && h.inSlot(2) == 0,
+              "Kopf, Kopf und Ende mit je 30 Bitfehlern: %d Köpfe, %d Meldungen mit Kennungen, %d Beginn, %d Ende, %d von %zu AMBE-Rahmen bitgenau",
+              h.count(DmrDecoder::Event::Header), ids, h.count(DmrDecoder::Event::VoiceStart), h.count(DmrDecoder::Event::VoiceEnd), h.exact(1, sent), sent.size());
+    }
+    {
+        // First header and a burst before the real terminator are BPTC code words of an LC with
+        // another source ID than their checksum belongs to (a handful of bit errors at the
+        // wrong places). Neither may be believed: the header comes from the second, intact
+        // burst, the call ends with the real terminator and the right IDs.
+        std::vector<std::vector<int>> slot1, slot2;
+        std::vector<Frame> sent;
+        int errors = 0;
+        slot1.push_back(otherCodeWord(5, 1, 262, 2621234, &errors));
+        slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+        for (auto& b : voiceCall(2, sent)) slot1.push_back(b);
+        slot1.push_back(otherCodeWord(5, 2, 262, 2621234));
+        slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
+        for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(idle());
+        Heard h = hear(discriminator(bsSymbols(slot1, slot2)));
+        int right = 0, wrong = 0, ends = 0;
+        for (auto& e : h.ev) {
+            if (e.kind == DmrDecoder::Event::VoiceStart) continue;
+            bool ok = e.slot == 1 && e.dst == 262 && e.src == 2621234 && e.colorCode == 5;
+            (ok ? right : wrong)++;
+            ends += e.kind == DmrDecoder::Event::VoiceEnd;
+        }
+        CHECK(right == 2 && wrong == 0 && ends == 1 && h.exact(1, sent) == (int)sent.size(),
+              "Kopf und Ende als fremdes BPTC-Codewort (%d Bitfehler, Prüfsumme falsch): %d Meldungen mit richtigen, %d mit falschen Kennungen, %d Ende, %d von %zu AMBE-Rahmen bitgenau",
+              errors, right, wrong, ends, h.exact(1, sent), sent.size());
+    }
+    {
+        // Slot type with three bit errors, one of them in the colour code (5 read as 4 without
+        // the Golay code), and one with five bit errors: the first is corrected, the second
+        // burst is left out although its BPTC block is intact.
+        std::vector<std::vector<int>> slot1, slot2;
+        std::vector<Frame> sent;
+        slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+        for (int b : {3, 9, 15}) flipSlotType(slot1.back(), b);
+        slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+        for (int b : {0, 3, 9, 15, 17}) flipSlotType(slot1.back(), b);
+        for (auto& b : voiceCall(1, sent)) slot1.push_back(b);
+        slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
+        for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(idle());
+        Heard h = hear(discriminator(bsSymbols(slot1, slot2)));
+        int cc5 = 0, other = 0;
+        for (auto& e : h.ev) if (e.kind == DmrDecoder::Event::Header) (e.colorCode == 5 && e.src == 2621234 ? cc5 : other)++;
+        CHECK(cc5 == 1 && other == 0, "Slot-Typ mit 3 und mit 5 Bitfehlern: %d Kopf mit Farbcode 5, %d andere Köpfe", cc5, other);
+    }
+    {
+        // Nothing from noise. (1) 60 s without any signal through AnalogRx at 240 kS/s: the time
+        // of 2000 bursts. (2) 20000 bursts (10 minutes of one slot) with a perfect data sync but
+        // random slot type and payload, as a foreign or collided signal delivers them.
+        AudioOut ao;
+        AnalogRx rx(ao);
+        rx.setInputRate(AnalogRx::kNarrowRate);
+        rx.setOffset(-50000);
+        rx.setDemod(Demod::NFM, 12500);
+        rx.setSquelch(-200.f);
+        rx.setDmrDecoder(true);
+        std::normal_distribution<float> nd(0, 0.06f);
+        std::vector<uint8_t> cu8(65536);
+        int events1 = 0;
+        for (long left = 60L * AnalogRx::kNarrowRate * 2; left > 0; left -= (long)cu8.size()) {
+            for (auto& v : cu8) v = (uint8_t)std::clamp((int)lrint(127.4 + 100 * nd(rng)), 0, 255);
+            rx.onSamples(cu8.data(), cu8.size());
+            events1 += (int)rx.dmr.poll().size();
+            ao.L.clear(); ao.R.clear();
+        }
+        long syncs1 = rx.dmr.syncs();
+        Listener l;
+        static const float lv[4] = {1 / 3.f, 1, -1 / 3.f, -1};
+        const int kBursts = 20000;
+        for (int n = 0; n < kBursts; n++) {
+            std::vector<int> sym;
+            for (int i = 0; i < 12 + 54; i++) sym.push_back((int)(rng() & 3));
+            for (int d : syncDibits(0)) sym.push_back(d);
+            for (int i = 0; i < 54; i++) sym.push_back((int)(rng() & 3));
+            std::vector<float> x;
+            for (int d : sym) x.insert(x.end(), 10, lv[d]);
+            l.feed(x);
+        }
+        int ids = 0;
+        for (auto& e : l.h.ev) ids += e.kind != DmrDecoder::Event::VoiceStart;
+        CHECK(events1 == 0 && l.h.syncs == kBursts && ids == 0 && l.h.frames.empty(),
+              "Nur Rauschen, 60 s: %ld Sync, %d Meldungen; %d Bursts mit Daten-Sync und Zufallsinhalt: %ld Sync, %d Köpfe/Enden",
+              syncs1, events1, kBursts, l.h.syncs, ids);
     }
     {
         // The constants of this transmitter against the standard (ETSI TS 102 361-1): sync words

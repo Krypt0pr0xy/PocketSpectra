@@ -9,9 +9,13 @@
 //   - voice burst: 3 AMBE+2 frames of 72 bits, de-interleaved into the 4x24 layout of mbelib
 //     (tables rW/rX/rY/rZ as in DSD); the frames are handed to a callback (speech synthesis
 //     with mbelib in the app),
-//   - data burst: slot type (colour code, data type) and BPTC(196,96) with Hamming(15,11)/(13,9)
-//     correction; Voice LC header / terminator give talk group (or target) and source ID.
-// Tables and code layout follow the DSD/dsd-fme sources (read as reference).
+//   - data burst: slot type (colour code, data type) with Golay(20,8) correction and BPTC(196,96)
+//     with Hamming(15,11)/(13,9) correction; Voice LC header / terminator give talk group (or
+//     target) and source ID. A header or terminator counts only if the slot type is within
+//     three bit errors of a code word, the BPTC block is a code word after correction and the
+//     Reed-Solomon (12,9) checksum of the LC fits.
+// Tables and code layout follow the DSD/dsd-fme sources (read as reference); the Golay and
+// Reed-Solomon parts are written from ETSI TS 102 361-1 annex B.
 #pragma once
 #include <array>
 #include <cstdint>
@@ -47,7 +51,7 @@ public:
     static const int rW[36], rX[36], rY[36], rZ[36];
     static void hamming1511(const uint8_t* d, uint8_t* p);  // 11 data -> 4 parity
     static void hamming139(const uint8_t* d, uint8_t* p);   // 9 data -> 4 parity
-    static bool bptcDecode(const uint8_t in[196], uint8_t out[96]);  // false = uncorrectable
+    static bool bptcDecode(const uint8_t in[196], uint8_t out[96]);  // false = not a code word after correction
     static const int kCachInterleave[24];
     static void hamming74(const uint8_t* d, uint8_t* p);    // 4 data -> 3 parity (CACH TACT)
 
