@@ -1,0 +1,2 @@
+Squelch for FM broadcast (WFM) as well: it mutes weak or noisy stations, for example while tuning. It has its own stored value, separate from NFM/AM, and fades without clicks.
+ADS-B: the SNR is now shown even when no aircraft are received (0 dB instead of empty).

@@ -1,0 +1,33 @@
+Pocket Spectra est un récepteur radio pour clés RTL-SDR. L’application réunit un récepteur analogique avec spectre et cascade, le DAB+ et plusieurs décodeurs de signaux numériques. Les pilotes sont intégrés. L’application ne fait que recevoir : elle ne peut pas émettre.
+
+Ce qu’il faut
+• Une clé RTL-SDR (RTL2832U) sur le port USB avec un adaptateur USB OTG, ou une clé sur un autre ordinateur du réseau avec un serveur rtl_tcp
+• Android 9 ou plus récent, téléphone ou tablette, en portrait et en paysage
+• Pour les ondes longues, moyennes et courtes : une clé compatible ondes courtes (RTL-SDR Blog V4 ou échantillonnage direct)
+• Une antenne adaptée à la bande ; l’application contient un calculateur d’antenne
+
+Fonctions
+• Analogique : WFM stéréo avec RDS, NFM, AM, AM synchrone, USB, LSB, CW, DSB
+• Spectre et cascade avec plan de bandes et zoom à deux doigts
+• Canaux mémoire avec groupes, export et import
+• Scanner du spectre visible, des mémoires, des bandes et des plages avec squelch automatique
+• Squelch CTCSS et DCS, réduction du bruit, accord fin automatique et calibrage de la clé
+• DAB+ : recherche des stations, favoris, radiotexte, images
+• ADS-B sur 1090 MHz : avions sur la carte avec traces, vue radar, codes d’urgence
+• 433 / 868 / 315 / 915 MHz : capteurs et autres appareils connus de rtl_433 (plus de 250 types) et analyse de signal
+• Satellites météo : prévision des passages, images NOAA APT et Meteor LRPT
+• SSTV avec détection du mode et galerie
+• AIS : navires sur la carte
+• APRS : positions radioamateurs sur la carte
+• Radiosondes (Vaisala RS41) : position, altitude et trajectoire des ballons-sondes
+• Autres décodeurs : radiomessagerie POCSAG et FLEX, phonie numérique DMR et dPMR, liaison de données aéronautique ACARS et VDL2
+• Plan de bandes, calculateur d’antenne, enregistrements audio (WAV) et du signal brut (cu8)
+• Interface en anglais, allemand, espagnol, français, portugais et chinois
+
+Internet
+La réception et le décodage fonctionnent sans internet. Ni compte, ni publicité, ni statistiques ; les données reçues restent sur l’appareil. Avec internet, l’application peut charger des tuiles de carte (tile.openstreetmap.org), les données orbitales des satellites (CelesTrak), des cartes routières hors ligne sur demande (download.mapsforge.org) et, pour un avion reçu, son type, son immatriculation, sa route et une photo (adsbdb.com, airport-data.com). Cette requête envoie le code transpondeur et l’indicatif de l’avion et peut être désactivée.
+
+Mention légale
+La radiodiffusion et le radioamateurisme sont destinés à tous. La réception d’émissions qui ne sont pas destinées au public est restreinte ou interdite dans de nombreux pays, et ce qui est reçu ne doit souvent être ni enregistré ni transmis. Vous êtes responsable du respect de la loi là où vous utilisez l’application.
+
+Pocket Spectra est un logiciel libre et open source.
