@@ -52,9 +52,10 @@ val SATELLITES = listOf(
 )
 
 /**
- * Orbital elements: bundled in the app (assets/tle.txt), replaced by a fresh download from
- * CelesTrak when online (at most once every 12 h). Offline the stored ones are used; predictions
- * slowly get less accurate (roughly a few seconds per day of age).
+ * Orbital elements: bundled in the app (assets/tle.txt), with the last download from CelesTrak
+ * laid over them. Fresh ones are fetched when the satellite screen is opened and the stored ones
+ * are older than 12 h, or on its "Abgleichen" button; never at app start. Offline the stored ones
+ * are used; predictions slowly get less accurate (roughly a few seconds per day of age).
  */
 class SatelliteStore(private val ctx: Context, private val scope: CoroutineScope) {
     private val file = File(ctx.filesDir, "tle.txt")
@@ -65,18 +66,17 @@ class SatelliteStore(private val ctx: Context, private val scope: CoroutineScope
     private val _lastSync = MutableStateFlow(if (file.exists()) file.lastModified() else 0L)
     val lastSync: StateFlow<Long> = _lastSync
 
-    /** Stored elements (last download) or the bundled ones. */
-    private fun load(): Map<Int, Tle> {
-        val text = runCatching { if (file.exists()) file.readText() else null }.getOrNull()
-            ?: ctx.assets.open("tle.txt").bufferedReader().readText()
-        return Tle.parseAll(text).associateBy { it.catalog }
-    }
+    /** Bundled elements with the stored ones (last download) laid over them. */
+    private fun load(): Map<Int, Tle> = mergeTles(
+        ctx.assets.open("tle.txt").bufferedReader().use { it.readText() },
+        runCatching { if (file.exists()) file.readText() else null }.getOrNull(),
+    )
 
     /** Age of the oldest element set in days (shown to the user). */
     fun ageDays(now: Long = System.currentTimeMillis()): Double =
         _tles.value.values.maxOfOrNull { it.ageDays(now) } ?: 999.0
 
-    /** Downloads fresh elements if online and the stored ones are older than [maxAgeHours]. */
+    /** Downloads fresh elements if online and the stored ones are older than [maxAgeHours] (one request per satellite). */
     fun syncIfNeeded(force: Boolean = false, maxAgeHours: Int = 12) {
         if (_syncing.value) return
         val stale = System.currentTimeMillis() - _lastSync.value > maxAgeHours * 3_600_000L
@@ -94,9 +94,11 @@ class SatelliteStore(private val ctx: Context, private val scope: CoroutineScope
                 if (fresh.isNotEmpty()) {
                     // keep old elements for satellites the download did not return
                     val merged = _tles.value + fresh.associateBy { it.catalog }
-                    file.writeText(merged.values.joinToString("\n") { "${it.name}\n${it.line1}\n${it.line2}" } + "\n")
                     _tles.value = merged
-                    _lastSync.value = System.currentTimeMillis()
+                    // not stored (disk full): the next opening of the screen tries again
+                    runCatching { writeAtomic(file, merged.values.joinToString("\n") { "${it.name}\n${it.line1}\n${it.line2}" } + "\n") }
+                        .onSuccess { _lastSync.value = System.currentTimeMillis() }
+                        .onFailure { AppLog.w("Bahndaten nicht gespeichert: ${it.message}") }
                     AppLog.i("Bahndaten aktualisiert: ${countOf(fresh.size, "Satellit", "Satelliten")}")
                 }
             } finally {
@@ -117,4 +119,27 @@ class SatelliteStore(private val ctx: Context, private val scope: CoroutineScope
             c.disconnect()
         }
     }.onFailure { AppLog.w("Bahndaten nicht abrufbar: ${it.message}") }.getOrNull()
+}
+
+/**
+ * The [bundled] elements with the [stored] ones laid over them; per satellite the newer epoch wins.
+ * A satellite added in an app update has elements before the first download, a damaged or empty
+ * stored file leaves the bundled set, and an update with newer bundled elements is not held back.
+ */
+internal fun mergeTles(bundled: String, stored: String?): Map<Int, Tle> {
+    val out = Tle.parseAll(bundled).associateBy { it.catalog }.toMutableMap()
+    for (t in Tle.parseAll(stored ?: "")) {
+        if (t.epochJd >= (out[t.catalog]?.epochJd ?: 0.0)) out[t.catalog] = t
+    }
+    return out
+}
+
+/** Writes [text] to a file next to [file] and renames it: a kill during the write leaves the old file. */
+internal fun writeAtomic(file: File, text: String) {
+    val tmp = File(file.parentFile, file.name + ".tmp")
+    tmp.writeText(text)
+    if (!tmp.renameTo(file)) {
+        tmp.delete()
+        throw java.io.IOException("rename to ${file.name} failed")
+    }
 }

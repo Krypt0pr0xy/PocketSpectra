@@ -118,7 +118,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-01 | Pager POCSAG 512/1200/2400 und FLEX | Digital → Pager | `host:pager` `ui:G-01` `galerie:g11_digital_pager` | ja |
 | G-02 | Liste bekannter Pager-Kanäle (DAPNET, e*Message, P2000) | Digital → Pager | `ui:G-02` | ja |
 | G-03 | SSTV mit automatischer Moduserkennung, Galerie | Digital → SSTV | `host:sstv` `ui:G-03` `galerie:g12_sstv` | ja |
-| G-04 | Satelliten: Standort, Überflüge (SGP4), Bahndaten | Digital → Satelliten | `junit:Sgp4Test` `ui:G-04` `galerie:g13_satelliten` | ja |
+| G-04 | Satelliten: Standort, Überflüge (SGP4), Bahndaten eingebaut; Abgleich mit CelesTrak nur beim Öffnen der Satellitenseite (höchstens alle 12 h) und über „Abgleichen“, nie beim App-Start | Digital → Satelliten | `junit:Sgp4Test` `junit:TleStoreTest` `ui:G-04` `galerie:g13_satelliten` | ja |
 | G-05 | NOAA-Wetterbilder (APT), auch aus WAV | Digital → Satelliten | `host:apt` `ui:G-05` | ja |
 | G-06 | Meteor-Wetterbilder (LRPT) | Digital → Satelliten | `host:lrpt` `ui:G-06` | ja |
 | G-07 | Empfang am Überflug: startet rechtzeitig, stoppt selbst | Digital → Satelliten | `ui:G-07` | ja |
