@@ -78,6 +78,15 @@ data class Memory(
 ) {
     companion object {
         const val DEFAULT_GROUP = "Allgemein"
+        /** Group of channels saved from the scanner; stored in German like DEFAULT_GROUP. */
+        const val SCAN_GROUP = "Scanner-Funde"
+
+        /** The built-in group names are stored in German and shown in the app language. */
+        fun groupLabel(g: String): String = when (g) {
+            DEFAULT_GROUP -> app.pocketspectra.i18n.tr("Allgemein")
+            SCAN_GROUP -> app.pocketspectra.i18n.tr("Scanner-Funde")
+            else -> g
+        }
     }
 }
 

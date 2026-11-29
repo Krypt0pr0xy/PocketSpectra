@@ -56,7 +56,7 @@ val BAND_PLAN: List<Band> = listOf(
     Band(N("2200-m-Band"), 135_700, 137_800, BandCategory.AMATEUR, Demod.CW, 10, 250, noteDe = N("Amateurfunk Langwelle")),
     Band(N("Langwelle"), 148_500, 283_500, BandCategory.BROADCAST, Demod.AM, 9_000, 8_000, 153_000, N("AM-Rundfunk (9-kHz-Raster)")),
     Band(N("630-m-Band"), 472_000, 479_000, BandCategory.AMATEUR, Demod.CW, 10, 500),
-    Band("NAVTEX", 517_500, 518_500, BandCategory.MARINE, Demod.USB, 10, 500, 517_000, N("Seewetter/Navigationswarnungen (FSK)")),
+    Band("NAVTEX", 516_500, 518_500, BandCategory.MARINE, Demod.USB, 10, 500, 517_000, N("Seewetter/Navigationswarnungen (FSK)")),
     Band(N("Mittelwelle"), 526_500, 1_606_500, BandCategory.BROADCAST, Demod.AM, 9_000, 8_000, 531_000, N("AM-Rundfunk, abends Fernempfang")),
     Band(N("160-m-Band"), 1_810 * k, 2_000 * k, BandCategory.AMATEUR, Demod.LSB, 100, 2_700, 1_840 * k),
     // ---- short wave broadcast (meter bands)

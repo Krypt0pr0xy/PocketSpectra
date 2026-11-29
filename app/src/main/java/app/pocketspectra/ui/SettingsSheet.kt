@@ -71,7 +71,7 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
             SectionTitle(tr("Sprache") + if (app.pocketspectra.i18n.I18n.lang != "en") " · Language" else "")
             LanguagePicker()
             (dev as? DeviceState.Connected)?.let {
-                Text(it.info, color = TextDim, fontSize = Type.Label, modifier = Modifier.padding(top = 4.dp))
+                Text(it.shown, color = TextDim, fontSize = Type.Label, modifier = Modifier.padding(top = 4.dp))
             }
 
             StickSource(dev)

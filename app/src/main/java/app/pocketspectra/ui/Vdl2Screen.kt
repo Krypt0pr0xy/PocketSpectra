@@ -130,7 +130,7 @@ fun Vdl2Screen() {
     }
 }
 
-private val vdlTime = SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale)
+private val vdlTime get() = SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale)  // per use: language may change
 
 /** One VDL2 frame: aircraft, direction, kind and (ACARS) the text. */
 @Composable

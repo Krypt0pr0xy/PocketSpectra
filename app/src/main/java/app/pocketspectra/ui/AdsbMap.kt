@@ -172,7 +172,7 @@ fun AircraftMap(
                 mv.controller.animateTo(GeoPoint(focus.first, focus.second))
             }
             if (!state.centered) {
-                val c = home ?: aircraft.firstOrNull { it.lat != null }?.let { it.lat!! to it.lon!! }
+                val c = home ?: aircraft.firstOrNull { it.lat != null && it.lon != null }?.let { it.lat!! to it.lon!! }
                 if (c != null) {
                     mv.controller.setCenter(GeoPoint(c.first, c.second))
                     state.centered = true
@@ -370,7 +370,8 @@ private class AircraftOverlay(private val density: Float) : Overlay() {
         var bestD = 36 * density
         for (a in aircraft) {
             val lat = a.lat ?: continue
-            proj.toPixels(GeoPoint(lat, a.lon!!), pt)
+            val lon = a.lon ?: continue  // a position is used only whole
+            proj.toPixels(GeoPoint(lat, lon), pt)
             val d = hypot(pt.x - e.x, pt.y - e.y)
             if (d < bestD) { bestD = d; best = a }
         }

@@ -130,13 +130,16 @@ private fun FrequencyDigits(freqHz: Long, onDelta: (Long) -> Unit, onTap: () -> 
 
 /** Phone-style keypad dialog for entering a frequency. */
 @Composable
-fun FrequencyKeypadDialog(initialHz: Long, onDismiss: () -> Unit, onConfirm: (Long) -> Unit) {
+fun FrequencyKeypadDialog(
+    initialHz: Long,
+    onDismiss: () -> Unit,
+    range: LongRange = app.pocketspectra.sdr.MIN_FREQ_HZ..app.pocketspectra.sdr.MAX_FREQ_HZ,
+    onConfirm: (Long) -> Unit,
+) {
     var text by rememberSaveable { mutableStateOf("") }
     var unitMhz by rememberSaveable { mutableStateOf(true) }
-    val parsed: Long? = remember(text, unitMhz) {
-        text.replace(',', '.').toDoubleOrNull()?.let { (it * if (unitMhz) 1e6 else 1e3).toLong() }
-    }
-    val valid = parsed != null && parsed in 500_000L..1_766_000_000L
+    val parsed: Long? = remember(text, unitMhz) { parseFrequency(text, if (unitMhz) 6 else 3) }
+    val valid = parsed != null && parsed in range
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -188,7 +191,7 @@ fun FrequencyKeypadDialog(initialHz: Long, onDismiss: () -> Unit, onConfirm: (Lo
                 }
                 if (text.isNotEmpty() && !valid) {
                     Text(
-                        tr("Bereich: 0,5 – 1766 MHz"),
+                        tr("Bereich: {0} – {1} MHz", rangeMhz(range.first), rangeMhz(range.last)),
                         color = Warn,
                         fontSize = Type.Label,
                         modifier = Modifier.padding(top = 6.dp),
@@ -233,3 +236,17 @@ fun Badge(text: String, color: Color) {
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
+
+/**
+ * A typed frequency in Hz, exactly: [text] in MHz ([shift] 6) or kHz ([shift] 3), comma or point.
+ * Through a Double, "1.005" MHz came out as 1 004 999 Hz and missed the stored channel.
+ */
+internal fun parseFrequency(text: String, shift: Int): Long? = runCatching {
+    java.math.BigDecimal(text.trim().replace(',', '.')).movePointRight(shift)
+        .setScale(0, java.math.RoundingMode.HALF_UP).longValueExact()
+}.getOrNull()
+
+/** "0,01" / "1766" for the range hint. */
+private fun rangeMhz(hz: Long): String =
+    java.math.BigDecimal(hz).movePointLeft(6).stripTrailingZeros().toPlainString().replace('.', ',')
+

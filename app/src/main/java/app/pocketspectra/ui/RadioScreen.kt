@@ -366,10 +366,12 @@ fun RadioScreen() {
             Text(tr("Mit dem Stern speicherst du die aktuelle Frequenz samt Modulation."), color = TextDim, fontSize = Type.Label)
         } else {
             val groups = Radio.memoryGroups.filter { g -> memories.any { it.group == g } }
+            // a remembered filter whose group is now empty (last channel moved) would hide everything
+            if (memGroup != null && (memGroup !in groups || groups.size <= 1)) memGroup = null
             if (groups.size > 1) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(selected = memGroup == null, onClick = { memGroup = null }, label = { Text(tr("Alle"), maxLines = 1, softWrap = false) })
-                    groups.forEach { g -> FilterChip(selected = memGroup == g, onClick = { memGroup = g }, label = { Text(g, maxLines = 1, softWrap = false) }) }
+                    groups.forEach { g -> FilterChip(selected = memGroup == g, onClick = { memGroup = g }, label = { Text(app.pocketspectra.data.Memory.groupLabel(g), maxLines = 1, softWrap = false) }) }
                 }
             }
             FlowRow(
@@ -557,7 +559,7 @@ internal fun RdsPanel(r: app.pocketspectra.sdr.RdsState) {
                     modifier = Modifier.weight(1f),
                 )
                 PTY_NAMES.getOrNull(r.pty)?.takeIf { it.isNotEmpty() }?.let { Badge(it, Accent) }
-                if (r.tp) Badge(if (r.ta) "VERKEHR" else "TP", if (r.ta) Warn else TextDim)
+                if (r.tp) Badge(if (r.ta) tr("VERKEHR") else "TP", if (r.ta) Warn else TextDim)
                 Badge("RDS", if (!r.synced) TextDim else if (r.quality > 0.8f) Good else Warn)
             }
             if (r.rt.isNotEmpty()) Text(r.rt, fontSize = Type.Label, maxLines = 2, modifier = Modifier.padding(top = 2.dp))

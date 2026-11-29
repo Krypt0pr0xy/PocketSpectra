@@ -203,7 +203,7 @@ private fun RecordingRow(
             Column(Modifier.weight(1f)) {
                 val title = r.title
                 Text(title, fontSize = Type.Lead, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val kind = if (r.isRaw) tr("Rohsignal") else tr("Ton")
+                val kind = if (r.isRaw) tr("Rohsignal") else tr("Ton||Aufnahme")
                 Text(
                     "$kind · $date · ${formatDuration(r.seconds)} · ${formatBytes(r.sizeBytes)}" + if (recording) tr(" · läuft") else "",
                     color = if (recording) Bad else TextDim, fontSize = Type.Caption,

@@ -48,11 +48,13 @@ fun OfflineMapsSheet(onDismiss: () -> Unit) {
     val downloads by store.downloads.collectAsState()
     val sizes by store.sizes.collectAsState()
     var wifiOnly by remember { mutableStateOf(true) }
+    var noSpace by remember { mutableStateOf<String?>(null) }
     val online = remember { isOnline(ctx) }
     LaunchedEffect(Unit) {
         store.loadSizes()
         while (true) {
-            store.refresh()
+            // DownloadManager query and folder scan: not on the main thread
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { store.refresh() }
             delay(1000)
         }
     }
@@ -64,6 +66,7 @@ fun OfflineMapsSheet(onDismiss: () -> Unit) {
                 color = TextDim,
                 fontSize = Type.Caption,
             )
+            noSpace?.let { Text(tr("Zu wenig freier Speicher für die Karte {0}.", it), color = Bad, fontSize = Type.Caption) }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                 Text(tr("Nur über WLAN laden"), modifier = Modifier.weight(1f))
                 Switch(checked = wifiOnly, onCheckedChange = { wifiOnly = it })
@@ -102,7 +105,9 @@ fun OfflineMapsSheet(onDismiss: () -> Unit) {
                             when {
                                 have -> TextButton(onClick = { store.delete(r) }) { Text(tr("Löschen"), color = Bad) }
                                 dl != null && !dl.failed -> TextButton(onClick = { store.cancel(r) }) { Text(tr("Abbrechen")) }
-                                else -> TextButton(onClick = { store.download(r, wifiOnly) }) { Text(tr("Laden")) }
+                                else -> TextButton(onClick = {
+                                    if (!store.download(r, wifiOnly)) noSpace = r.name
+                                }) { Text(tr("Laden")) }
                             }
                         }
                         if (dl != null && !dl.failed && dl.total > 0) {

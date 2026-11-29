@@ -177,7 +177,10 @@ fun SpectrumWaterfall(
     // visible window: normally inside the tuned band, centred on the marker if zoomed in
     val viewSpan = (spanHz / zoom.coerceIn(1f, MAX_ZOOM)).toInt().coerceAtLeast(1000)
     val bandStart = centerHz - spanHz / 2
-    val viewCenter = (markerHz ?: centerHz).coerceIn(bandStart + viewSpan / 2, bandStart + spanHz - viewSpan / 2)
+    // a band narrower than the smallest view (spanHz < 1000) would give coerceIn an empty range
+    val vLo = bandStart + viewSpan / 2
+    val vHi = bandStart + spanHz - viewSpan / 2
+    val viewCenter = if (vLo <= vHi) (markerHz ?: centerHz).coerceIn(vLo, vHi) else centerHz
     val normalStart = viewCenter - viewSpan / 2
     // frozen while dragging, then animated back (settle = offset to the normal position in Hz)
     var dragging by remember { mutableStateOf(false) }
@@ -300,7 +303,7 @@ fun SpectrumWaterfall(
                 val lo = floor - 5f
                 val path = Path()
                 val fill = Path()
-                val b0 = ((visLo - dataStart) / binHz).toInt().coerceIn(0, N - 1)
+                val b0 = ((visLo - dataStart) / binHz).toInt().coerceIn(0, N - 2)  // room for b1 = b0 + 1
                 val b1 = ((visHi - dataStart) / binHz).toInt().coerceIn(b0 + 1, N - 1)
                 var lastX = 0f
                 for (b in b0..b1) {

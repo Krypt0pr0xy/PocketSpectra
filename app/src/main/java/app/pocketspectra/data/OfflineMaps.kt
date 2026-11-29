@@ -64,6 +64,10 @@ class OfflineMapStore(private val ctx: Context, private val scope: CoroutineScop
     private val _sizes = MutableStateFlow<Map<String, Long>>(emptyMap())
     val sizes: StateFlow<Map<String, Long>> = _sizes
 
+    // regions whose last download failed: shown until the next try (the DownloadManager entry is gone);
+    // declared before init, which calls refresh()
+    private val failed = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) = refresh()
     }
@@ -78,8 +82,22 @@ class OfflineMapStore(private val ctx: Context, private val scope: CoroutineScop
     /** Installed map files. */
     private fun scan(): List<File> = dir.listFiles { f -> f.name.endsWith(".map") }?.sortedBy { it.name } ?: emptyList()
 
-    /** Starts the download of a region (optionally only over Wi-Fi). */
-    fun download(r: MapRegion, wifiOnly: Boolean) {
+    /**
+     * Starts the download of a region (optionally only over Wi-Fi). False when the storage is too
+     * small for it (size from the server plus 50 MB room), then nothing is started.
+     */
+    fun download(r: MapRegion, wifiOnly: Boolean): Boolean {
+        val need = _sizes.value[r.id]
+        // what the system can make free for us (includes caches it may clear), not just what is free now
+        val free = runCatching {
+            val sm = ctx.getSystemService(android.os.storage.StorageManager::class.java)
+            sm.getAllocatableBytes(sm.getUuidForPath(dir))
+        }.getOrElse { dir.usableSpace }
+        if (need != null && free < need + (50L shl 20)) {
+            AppLog.w("Offline-Karte ${r.name}: zu wenig Speicher (${free shr 20} MB frei, ${need shr 20} MB nötig)")
+            return false
+        }
+        failed.remove(r.id)
         File(dir, "${r.id}.map.part").delete()
         val req = DownloadManager.Request(Uri.parse(BASE + r.path))
             .setTitle(tr("Offline-Karte {0}", r.name))
@@ -92,12 +110,14 @@ class OfflineMapStore(private val ctx: Context, private val scope: CoroutineScop
         prefs.edit().putLong(r.id, id).apply()
         AppLog.i("Offline-Karte ${r.name}: Download gestartet")
         refresh()
+        return true
     }
 
     /** Cancels a running download and removes the partial file. */
     fun cancel(r: MapRegion) {
         val id = prefs.getLong(r.id, -1)
         if (id >= 0) dm.remove(id)
+        failed.remove(r.id)
         prefs.edit().remove(r.id).apply()
         File(dir, "${r.id}.map.part").delete()
         refresh()
@@ -110,6 +130,7 @@ class OfflineMapStore(private val ctx: Context, private val scope: CoroutineScop
     }
 
     /** Updates progress of running downloads and installs finished ones. */
+    @Synchronized  // from the sheet (IO), the download receiver and the UI
     fun refresh() {
         val out = HashMap<String, MapDownload>()
         for (r in MAP_REGIONS) {
@@ -131,13 +152,17 @@ class OfflineMapStore(private val ctx: Context, private val scope: CoroutineScop
                         AppLog.i("Offline-Karte ${r.name} installiert")
                     }
                     DownloadManager.STATUS_FAILED -> {
-                        out[r.id] = MapDownload(r.id, done, total, failed = true)
+                        AppLog.w("Offline-Karte ${r.name}: Download fehlgeschlagen")
+                        failed.add(r.id)
+                        dm.remove(id)
+                        File(dir, "${r.id}.map.part").delete()
                         prefs.edit().remove(r.id).apply()
                     }
                     else -> out[r.id] = MapDownload(r.id, done, total)
                 }
             }
         }
+        for (id in failed) if (id !in out) out[id] = MapDownload(id, 0, 0, failed = true)
         _downloads.value = out
         _installed.value = scan()
     }

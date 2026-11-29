@@ -154,7 +154,7 @@ fun SaveMemoryDialog(freq: Long, defaultGroup: String, onDismiss: () -> Unit) {
         containerColor = Surface1,
         title = { Text(tr("Kanal speichern")) },
         text = { MemoryFields(name, { name = it }, group, { group = it }, scan, { scan = it }) },
-        confirmButton = { TextButton(onClick = { Radio.saveMemory(name, group, scan); onDismiss() }) { Text(tr("Speichern")) } },
+        confirmButton = { TextButton(onClick = { Radio.saveMemory(name, group, scan, freq); onDismiss() }) { Text(tr("Speichern")) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) } },
     )
 }
@@ -204,7 +204,7 @@ private fun MemoryFields(
         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Radio.memoryGroups.forEach { g ->
-                FilterChip(selected = g == group, onClick = { onGroup(g) }, label = { Text(g, fontSize = Type.Caption, maxLines = 1, softWrap = false) })
+                FilterChip(selected = g == group, onClick = { onGroup(g) }, label = { Text(Memory.groupLabel(g), fontSize = Type.Caption, maxLines = 1, softWrap = false) })
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {

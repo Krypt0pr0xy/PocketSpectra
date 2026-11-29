@@ -167,9 +167,10 @@ fun SondeScreen() {
         }
     }
     if (mapsSheet) OfflineMapsSheet { mapsSheet = false }
-    if (keypad) FrequencyKeypadDialog(freq, onDismiss = { keypad = false }) {
+    // radiosondes send between 400 and 406.1 MHz: the dialog says so instead of ignoring the input
+    if (keypad) FrequencyKeypadDialog(freq, onDismiss = { keypad = false }, range = 400_000_000L..406_100_000L) {
         keypad = false
-        if (it in 400_000_000L..406_100_000L) Radio.setSondeFreq(it)
+        Radio.setSondeFreq(it)
     }
 }
 
@@ -273,7 +274,8 @@ private class SondeOverlay(private val density: Float) : Overlay() {
         var bestD = 32 * density
         for (s in sondes) {
             val lat = s.lat ?: continue
-            proj.toPixels(GeoPoint(lat, s.lon!!), pt)
+            val lon = s.lon ?: continue  // a position is used only whole
+            proj.toPixels(GeoPoint(lat, lon), pt)
             val d = hypot(pt.x - e.x, pt.y - e.y)
             if (d < bestD) { bestD = d; best = s }
         }

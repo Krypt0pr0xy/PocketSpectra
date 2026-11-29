@@ -49,6 +49,9 @@ object I18n {
         table = if (l.code == "de") emptyMap()
         else runCatching { context.assets.open(FILE).bufferedReader().use { parse(it.readText(), l.code) } }.getOrDefault(emptyMap())
         locale = l.locale
+        // also the JVM default: Compose hands it to TalkBack (spoken in the app language) and
+        // formats without an explicit locale follow the app language
+        Locale.setDefault(l.locale)
         current.value = l.code
     }
 

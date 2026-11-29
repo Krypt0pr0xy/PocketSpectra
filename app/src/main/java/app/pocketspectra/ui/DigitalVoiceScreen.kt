@@ -215,7 +215,7 @@ private fun VoiceSquelch(active: Boolean, scanning: Boolean) {
     )
 }
 
-private val callTime = SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale)
+private val callTime get() = SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale)  // per use: language may change
 
 /** Channel scan: band choice, start/stop, what it does right now, "Weiter" and "Hier bleiben". */
 @Composable

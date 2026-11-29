@@ -277,7 +277,8 @@ private class AprsOverlay(private val density: Float) : Overlay() {
         var bestD = 32 * density
         for (s in stations) {
             val lat = s.lat ?: continue
-            proj.toPixels(GeoPoint(lat, s.lon!!), pt)
+            val lon = s.lon ?: continue  // a position is used only whole
+            proj.toPixels(GeoPoint(lat, lon), pt)
             val d = hypot(pt.x - e.x, pt.y - e.y)
             if (d < bestD) { bestD = d; best = s }
         }

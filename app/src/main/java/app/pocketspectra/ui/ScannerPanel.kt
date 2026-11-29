@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
+import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
 
 import app.pocketspectra.data.countOf
@@ -51,7 +52,11 @@ import java.util.Date
 import java.util.Locale
 
 /** What to scan: the visible spectrum, stored channels, a band from the band plan or a free range. */
-private enum class ScanSource(val label: String) { SPECTRUM(tr("Spektrum")), MEMORY(tr("Speicher")), BAND(tr("Band")), RANGE(tr("Bereich")) }
+// the label is looked up at use: an enum is built once per process, before a language switch
+private enum class ScanSource(private val key: String) {
+    SPECTRUM(N("Spektrum")), MEMORY(N("Speicher")), BAND(N("Band")), RANGE(N("Bereich"));
+    val label: String get() = tr(key)
+}
 
 /** Bands that make sense to scan (channelised, not a single frequency, not digital-only). */
 private val SCAN_BANDS = BAND_PLAN.filter {
@@ -107,7 +112,7 @@ fun ScannerPanel() {
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             FilterChip(selected = group == null, onClick = { group = null }, label = { Text(tr("Alle"), maxLines = 1, softWrap = false) }, enabled = !st.running)
                             Radio.memoryGroups.filter { g -> memories.any { it.group == g } }.forEach { g ->
-                                FilterChip(selected = group == g, onClick = { group = g }, label = { Text(g, maxLines = 1, softWrap = false) }, enabled = !st.running)
+                                FilterChip(selected = group == g, onClick = { group = g }, label = { Text(app.pocketspectra.data.Memory.groupLabel(g), maxLines = 1, softWrap = false) }, enabled = !st.running)
                             }
                         }
                         Text(
@@ -212,10 +217,10 @@ fun ScannerPanel() {
                                     ScanSource.MEMORY -> Radio.memoryChannels(group)
                                     ScanSource.BAND -> SCAN_BANDS[bandIdx].let { b -> Radio.rangeChannels(b.start, b.end, b.step, b.demod, b.bandwidth) }
                                     ScanSource.RANGE -> {
-                                        val s = startMhz.replace(',', '.').toDoubleOrNull()
-                                        val e = endMhz.replace(',', '.').toDoubleOrNull()
+                                        val s = parseFrequency(startMhz, 6)
+                                        val e = parseFrequency(endMhz, 6)
                                         if (s == null || e == null) emptyList()
-                                        else Radio.rangeChannels((s * 1e6).toLong(), (e * 1e6).toLong(), step, a.demod, a.bandwidth)
+                                        else Radio.rangeChannels(s, e, step, a.demod, a.bandwidth)
                                     }
                                 }
                                 Radio.startScan(ch)
@@ -278,7 +283,7 @@ fun ScannerPanel() {
             }
         }
     }
-    saveHit?.let { f -> SaveMemoryDialog(f, tr("Scanner-Funde"), onDismiss = { saveHit = null }) }
+    saveHit?.let { f -> SaveMemoryDialog(f, app.pocketspectra.data.Memory.SCAN_GROUP, onDismiss = { saveHit = null }) }
 }
 
 /** Compact scanner controls shown right under the spectrum while a scan runs. */

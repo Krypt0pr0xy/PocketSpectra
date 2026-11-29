@@ -49,6 +49,10 @@ for k in live:
     for l in LANGS:
         if l in b and sig(b[l].replace('\\n', '\n')) != ks:
             errors.append(f'#{i} {l} placeholders differ: {k!r} -> {b[l]!r}')
+        # a format string (String.format) must not get a bare '%' in the translation ("50 %"):
+        # at run time it throws; a literal percent sign is "%%"
+        if l in b and ks[1] and '%' in re.sub(r'%%|%[-+ 0,#]*\d*(?:\.\d+)?[a-zA-Z]', '', b[l]):
+            errors.append(f'#{i} {l} stray % in a format string (use %%): {k!r} -> {b[l]!r}')
         if l in b and b[l].strip() and edges(b[l]) != edges(esc.split('||')[0], b[l].strip()):
             errors.append(f'#{i} {l} spaces at the start or end differ: {k!r} -> {b[l]!r}')
     out.append('@ ' + esc)

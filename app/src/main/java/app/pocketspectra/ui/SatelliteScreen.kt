@@ -283,7 +283,7 @@ fun SatelliteScreen() {
                         Text(tr("Bahndaten"), color = TextDim, fontSize = Type.Hint)
                         Text(
                             String.format(app.pocketspectra.i18n.I18n.locale, tr("%.1f Tage alt"), age) +
-                                if (lastSync > 0) tr(" · Abgleich ") + SimpleDateFormat("dd.MM. HH:mm", app.pocketspectra.i18n.I18n.locale).format(Date(lastSync)) else tr(" · eingebaut"),
+                                if (lastSync > 0) tr(" · Abgleich ") + localFmt("ddMMHHmm").format(Date(lastSync)) else tr(" · eingebaut"),
                             fontWeight = FontWeight.SemiBold,
                             color = when {
                                 age > 14 -> Bad
@@ -376,7 +376,7 @@ fun SatelliteScreen() {
                         modifier = Modifier.fillMaxWidth().aspectRatio(3f).clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)),
                     )
                     Text(
-                        "${img.title} · ${SimpleDateFormat("dd.MM.yyyy HH:mm", app.pocketspectra.i18n.I18n.locale).format(Date(img.time))}",
+                        "${img.title} · ${localFmt("ddMMyyyyHHmm").format(Date(img.time))}",
                         fontSize = Type.Caption,
                         modifier = Modifier.padding(8.dp),
                     )
@@ -418,8 +418,10 @@ fun SatelliteScreen() {
     detail?.let { sp -> PassDetailDialog(sp, location!!, tles[sp.sat.catalog]!!) { detail = null } }
 }
 
-private val dayFmt = SimpleDateFormat("EE dd.MM.", app.pocketspectra.i18n.I18n.locale)
-private val timeFmt = SimpleDateFormat("HH:mm", app.pocketspectra.i18n.I18n.locale)
+// per use, in the date order of the language (the language may change while the app runs)
+private val dayFmt get() = localFmt("EEEddMM")
+private val timeFmt get() = SimpleDateFormat("HH:mm", app.pocketspectra.i18n.I18n.locale)
+private fun localFmt(skeleton: String) = app.pocketspectra.i18n.I18n.locale.let { SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(it, skeleton), it) }
 
 /** One pass: time, maximum elevation, direction; highlighted while it is being received. */
 @Composable

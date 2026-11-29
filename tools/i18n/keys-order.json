@@ -4086,5 +4086,37 @@
 [
 "VERSCHLÜSSELT",
 "ui/DigitalVoiceScreen.kt:273"
+],
+[
+"Wiedergabe {0}",
+"sdr/Radio.kt:77"
+],
+[
+"Tuner unbekannt",
+"sdr/Radio.kt:78"
+],
+[
+"{0} konnte nicht gestartet werden: {1}",
+"sdr/ToolProcess.kt:46"
+],
+[
+"{0} hat sich beendet (Code {1})",
+"sdr/ToolProcess.kt:61"
+],
+[
+"Bereich: {0} – {1} MHz",
+"ui/FrequencyInput.kt:194"
+],
+[
+"Zu wenig freier Speicher für die Karte {0}.",
+"ui/OfflineMapsSheet.kt:69"
+],
+[
+"VERKEHR",
+"ui/RadioScreen.kt:562"
+],
+[
+"Ton||Aufnahme",
+"ui/RecordingsScreen.kt:206"
 ]
 ]

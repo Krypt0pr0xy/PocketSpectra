@@ -132,7 +132,7 @@ fun AcarsScreen() {
     }
 }
 
-private val timeFmt = SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale)
+private val timeFmt get() = SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale)  // per use: language may change
 
 /** One ACARS message: flight, registration (tap filters to this aircraft), label meaning and text. */
 @Composable
