@@ -20,7 +20,7 @@ Funciones
 • AIS: barcos en el mapa
 • APRS: posiciones de radioaficionados en el mapa
 • Radiosondas (Vaisala RS41): posición, altitud y trayectoria de globos sonda
-• Otros decodificadores: radiobúsqueda POCSAG y FLEX, voz digital DMR y dPMR (las llamadas cifradas quedan en silencio), enlace de datos aeronáutico ACARS y VDL2
+• Otros decodificadores: radiobúsqueda POCSAG y FLEX, voz digital DMR y dPMR, enlace de datos aeronáutico ACARS y VDL2
 • Plan de bandas, calculadora de antenas, grabaciones de audio (WAV) y de señal en bruto (cu8)
 • Interfaz en inglés, alemán, español, francés, portugués y chino
 

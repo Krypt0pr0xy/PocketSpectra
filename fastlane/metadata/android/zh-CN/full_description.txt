@@ -20,7 +20,7 @@ Pocket Spectra 是一款用于 RTL-SDR 接收器的无线电接收应用，集�
 • AIS：地图上的船舶
 • APRS：地图上的业余无线电位置
 • 探空仪（Vaisala RS41）：探空气球的位置、高度和轨迹
-• 其他解码器：POCSAG 和 FLEX 寻呼、DMR 和 dPMR 数字语音（加密通话保持静音）、航空数据链 ACARS 和 VDL2
+• 其他解码器：POCSAG 和 FLEX 寻呼、DMR 和 dPMR 数字语音、航空数据链 ACARS 和 VDL2
 • 频段规划、天线计算器、音频录音（WAV）和原始信号录制（cu8）
 • 界面语言：英语、德语、西班牙语、法语、葡萄牙语和中文
 
