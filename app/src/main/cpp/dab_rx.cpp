@@ -144,7 +144,7 @@ std::string DabRx::stateJson() {
     }
     std::lock_guard<std::mutex> sl(stateMtx_);
     o << "],\"ensemble\":\"" << jsonEscape(trim(ensembleLabel_)) << "\",\"eid\":" << ensembleId_
-      << ",\"signal\":" << signal_ << ",\"sync\":" << sync_ << ",\"snr\":" << snr_ << ",\"corr\":" << corrHz_.load()
+      << ",\"signal\":" << signal_ << ",\"sync\":" << sync_ << ",\"snr\":" << (std::isfinite(snr_) ? snr_ : 0.f) << ",\"corr\":" << corrHz_.load()
       << ",\"dls\":\"" << jsonEscape(dls_) << "\",\"mode\":\"" << jsonEscape(audioMode_)
       << "\",\"playing\":" << playingSid_ << ",\"slideId\":" << slideId_
       << ",\"frameErrors\":" << frameErrors_.load() << ",\"aacErrors\":" << aacErrors_.load() << '}';

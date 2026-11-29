@@ -40,10 +40,11 @@ public:
     WavRecorder audioRec;
     FileRecorder iqRec;
     void close();
-    bool isNetwork() const { return dev_ && dev_->isNetwork(); }
+    // The getters below take mtx_: close() destroys dev_ under it while the poll loop asks.
+    bool isNetwork() const { std::lock_guard<std::recursive_mutex> l(mtx_); return dev_ && dev_->isNetwork(); }
     // Bytes received from the rtl_tcp server so far (0 for USB).
-    uint64_t netBytes() const { return dev_ ? dev_->bytesReceived() : 0; }
-    bool isOpen() const { return dev_ != nullptr; }
+    uint64_t netBytes() const { std::lock_guard<std::recursive_mutex> l(mtx_); return dev_ ? dev_->bytesReceived() : 0; }
+    bool isOpen() const { std::lock_guard<std::recursive_mutex> l(mtx_); return dev_ != nullptr; }
     std::string info();
     std::vector<int> gains();
 
@@ -80,7 +81,7 @@ public:
     int msSinceData() const;
     // bytes dropped because processing could not keep up (USB reading never waits for DSP)
     uint64_t overruns() const { return overrun_.load(); }
-    bool isLost() const { return dev_ && (lost_.load() || !dev_->alive()); }
+    bool isLost() const { std::lock_guard<std::recursive_mutex> l(mtx_); return dev_ && (lost_.load() || !dev_->alive()); }
 
 private:
     // Installs an opened device (caller holds mtx_).
@@ -95,7 +96,7 @@ private:
     // Sample callback on the USB/network thread: only copies into ring_ (counts overruns when full).
     static void rtlCallback(unsigned char* buf, uint32_t len, void* ctx);
 
-    std::recursive_mutex mtx_;
+    mutable std::recursive_mutex mtx_;
     std::unique_ptr<SdrDevice> dev_;
     std::thread thread_;
     std::atomic<SampleSink*> sink_{nullptr};
@@ -111,10 +112,11 @@ private:
     std::atomic<bool> procRun_{false};
     std::thread procThread_;
     std::atomic<uint64_t> overrun_{0};
-    Mode mode_ = Mode::Idle;
-    int64_t center_ = 100000000;
+    // read without mtx_ by mode(), centerFrequency(), sampleRate() (poll loop, recorder)
+    std::atomic<Mode> mode_{Mode::Idle};
+    std::atomic<int64_t> center_{100000000};
     int64_t analogTuned_ = 0;
-    uint32_t rate_ = 1920000;
+    std::atomic<uint32_t> rate_{1920000};
     bool analogNarrow_ = false;
     uint32_t bufLen_ = 65536;
     bool directSampling_ = false;

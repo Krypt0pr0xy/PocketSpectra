@@ -57,7 +57,7 @@ void DpmrDecoder::reset() {
     bestCorr_ = 0;
     pending_.clear();
     inCall_ = false;
-    for (int i = 0; i < 4; i++) idOk_[i] = false;
+    for (int i = 0; i < 4; i++) { idOk_[i] = false; idCand_[i] = -1; }
     called_.clear();
     calling_.clear();
     std::lock_guard<std::mutex> l(mtx_);
@@ -96,7 +96,7 @@ void DpmrDecoder::feed(const float* x, size_t n) {
         if (inCall_ && end - lastFrame_ > 48000 / 2 + (long)kFrameSyms * kSps) {
             inCall_ = false;
             std::lock_guard<std::mutex> l(mtx_);
-            out_.push_back({Event::VoiceEnd, called_, calling_});
+            pushOut({Event::VoiceEnd, called_, calling_});
         }
     }
 }
@@ -204,6 +204,10 @@ void DpmrDecoder::processFrame(long se) {
         int fn;
         uint32_t id;
         if (decodeCch(c, fn, id)) {
+            if (idCand_[fn] != (int64_t)id) {  // first time: remember, confirm next time
+                idCand_[fn] = id;
+                continue;
+            }
             if (!idOk_[fn] || idPart_[fn] != id) changed = true;
             idPart_[fn] = id;
             idOk_[fn] = true;
@@ -215,9 +219,9 @@ void DpmrDecoder::processFrame(long se) {
         std::lock_guard<std::mutex> l(mtx_);
         if (!inCall_) {
             inCall_ = true;
-            out_.push_back({Event::VoiceStart, called_, calling_});
+            pushOut({Event::VoiceStart, called_, calling_});
         } else if (changed && !called_.empty()) {
-            out_.push_back({Event::Ids, called_, calling_});
+            pushOut({Event::Ids, called_, calling_});
         }
     }
     lastFrame_ = se;

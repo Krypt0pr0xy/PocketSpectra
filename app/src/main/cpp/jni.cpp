@@ -2,6 +2,7 @@
 // JNI bridge: every external function of app.pocketspectra.sdr.NativeSdr (Kotlin) maps to one
 // function here. Data structures are flattened into byte records or delimited strings so the
 // Kotlin side can parse them without JNI object handling.
+#include <cstring>
 #include <csignal>
 #include <jni.h>
 #include <string>
@@ -43,6 +44,36 @@ static void captureStderr() {
 
 // Builds the JNI symbol name: Java_<package>_<class>_<method>.
 #define FN(name) Java_app_pocketspectra_sdr_NativeSdr_##name
+
+namespace {
+// A Java string from bytes that came over the air or from a file name. NewStringUTF wants
+// modified UTF-8 and aborts the app on anything else, so invalid sequences, NUL and 4-byte
+// characters (emojis) become '?'.
+jstring javaString(JNIEnv* env, const std::string& in) {
+    std::string s;
+    s.reserve(in.size());
+    const auto* b = reinterpret_cast<const unsigned char*>(in.data());
+    size_t n = in.size();
+    for (size_t i = 0; i < n;) {
+        unsigned c = b[i];
+        size_t len = c < 0x80 ? 1 : (c >> 5) == 6 ? 2 : (c >> 4) == 14 ? 3 : 0;
+        bool ok = c != 0 && len > 0 && i + len <= n;
+        for (size_t k = 1; ok && k < len; k++) ok = (b[i + k] & 0xC0) == 0x80;
+        if (ok && len == 2) ok = c >= 0xC2;                                          // no overlong
+        if (ok && len == 3) ok = !(c == 0xE0 && b[i + 1] < 0xA0) && !(c == 0xED && b[i + 1] >= 0xA0);  // no overlong, no surrogates
+        if (ok) { s.append(in, i, len); i += len; }
+        else { s += '?'; i++; }
+    }
+    return env->NewStringUTF(s.c_str());
+}
+// A field of a record the Kotlin side splits at the given separators: they become spaces.
+std::string field(const std::string& in, const char* seps) {
+    std::string s = in;
+    for (auto& c : s)
+        if ((unsigned char)c < 0x20 || std::strchr(seps, c)) c = ' ';
+    return s;
+}
+}  // namespace
 static Engine& E() { return Engine::get(); }
 
 extern "C" {
@@ -85,6 +116,7 @@ JNIEXPORT jboolean JNICALL FN(recordIq)(JNIEnv* env, jobject, jstring path) { re
 JNIEXPORT jlongArray JNICALL FN(recordBytes)(JNIEnv* env, jobject) {
     jlong v[3] = {(jlong)E().audioRec.bytes(), (jlong)E().iqRec.bytes(), (jlong)(E().audioRec.dropped() + E().iqRec.dropped())};
     jlongArray a = env->NewLongArray(3);
+    if (!a) return nullptr;  // out of memory: exception pending in Java
     env->SetLongArrayRegion(a, 0, 3, v);
     return a;
 }
@@ -94,11 +126,12 @@ JNIEXPORT jint JNICALL FN(msSinceData)(JNIEnv*, jobject) { return E().msSinceDat
 JNIEXPORT jboolean JNICALL FN(isLost)(JNIEnv*, jobject) { return E().isLost(); }
 JNIEXPORT jlong JNICALL FN(overruns)(JNIEnv*, jobject) { return (jlong)E().overruns(); }
 
-JNIEXPORT jstring JNICALL FN(info)(JNIEnv* env, jobject) { return env->NewStringUTF(E().info().c_str()); }
+JNIEXPORT jstring JNICALL FN(info)(JNIEnv* env, jobject) { return javaString(env, E().info()); }
 
 JNIEXPORT jintArray JNICALL FN(gains)(JNIEnv* env, jobject) {
     auto g = E().gains();
     jintArray a = env->NewIntArray((jsize)g.size());
+    if (!a) return nullptr;  // out of memory: exception pending in Java
     env->SetIntArrayRegion(a, 0, (jsize)g.size(), g.data());
     return a;
 }
@@ -113,11 +146,11 @@ JNIEXPORT jstring JNICALL FN(sondePoll)(JNIEnv* env, jobject) {
     std::string s;
     char line[256];
     for (auto& f : E().analog.sonde.poll()) {
-        snprintf(line, sizeof line, "%s|%d|%.6f|%.6f|%.1f|%.2f|%.2f|%.2f|%d|%.1f|%d\n", f.serial.c_str(), f.frame,
+        snprintf(line, sizeof line, "%s|%d|%.6f|%.6f|%.1f|%.2f|%.2f|%.2f|%d|%.1f|%d\n", field(f.serial, "|").c_str(), f.frame,
                  f.lat, f.lon, f.alt, f.vE, f.vN, f.vU, f.sats, f.batteryV, f.hasPos ? 1 : 0);
         s += line;
     }
-    return env->NewStringUTF(s.c_str());
+    return javaString(env, s);
 }
 JNIEXPORT void JNICALL FN(setVdl2Decoder)(JNIEnv*, jobject, jboolean on) { E().analog.setVdl2Decoder(on); }
 /** VDL2 messages, records separated by 0x1E, fields by 0x1F:
@@ -128,11 +161,15 @@ JNIEXPORT jbyteArray JNICALL FN(vdl2Poll)(JNIEnv* env, jobject) {
     for (auto& m : E().analog.vdl2.poll()) {
         snprintf(num, sizeof num, "%06X\x1f%d\x1f%06X\x1f%d\x1f%c\x1f%d\x1f", m.src, m.srcType, m.dst, m.dstType, m.kind, m.acars ? 1 : 0);
         s += num;
-        s += m.reg + "\x1f" + m.label + "\x1f" + m.flight + "\x1f" + m.text + "\x1f";
+        const char* sep = "\x1e\x1f";
+        s += field(m.reg, sep) + "\x1f" + field(m.label, sep) + "\x1f" + field(m.flight, sep) + "\x1f";
+        for (char c : m.text) s += (c == 0x1e || c == 0x1f) ? ' ' : c;  // text keeps its line breaks
+        s += "\x1f";
         snprintf(num, sizeof num, "%.1f\x1e", m.levelDb);
         s += num;
     }
     jbyteArray a = env->NewByteArray((jsize)s.size());
+    if (!a) return nullptr;  // out of memory: exception pending in Java
     env->SetByteArrayRegion(a, 0, (jsize)s.size(), reinterpret_cast<const jbyte*>(s.data()));
     return a;
 }
@@ -149,13 +186,13 @@ JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
         s += line;
         if (e.position) snprintf(line, sizeof line, "%.5f|%.5f|", e.latitude, e.longitude);
         s += e.position ? line : "||";
-        s += e.alias + "\n";
+        s += field(e.alias, "|") + "\n";
     }
     for (auto& e : E().analog.dpmr.poll()) {
         char k = e.kind == DpmrDecoder::Event::VoiceStart ? 'V' : e.kind == DpmrDecoder::Event::Ids ? 'I' : 'E';
-        s += std::string("P|") + k + "|" + e.called + "|" + e.calling + "\n";
+        s += std::string("P|") + k + "|" + field(e.called, "|") + "|" + field(e.calling, "|") + "\n";
     }
-    return env->NewStringUTF(s.c_str());
+    return javaString(env, s);
 }
 JNIEXPORT void JNICALL FN(setNoiseReduction)(JNIEnv*, jobject, jint level) { E().analog.setNoiseReduction(level); }
 JNIEXPORT void JNICALL FN(setBiasTee)(JNIEnv*, jobject, jboolean on) { E().setBiasTee(on); }
@@ -171,6 +208,7 @@ JNIEXPORT void JNICALL FN(setToneSquelch)(JNIEnv*, jobject, jint mode, jint valu
 JNIEXPORT jintArray JNICALL FN(toneHeard)(JNIEnv* env, jobject) {
     jint v[2] = {E().analog.heardCtcss(), E().analog.heardDcs()};
     jintArray r = env->NewIntArray(2);
+    if (!r) return nullptr;  // out of memory: exception pending in Java
     env->SetIntArrayRegion(r, 0, 2, v);
     return r;
 }
@@ -191,6 +229,7 @@ JNIEXPORT jfloatArray JNICALL FN(scanDetect)(JNIEnv* env, jobject) {
     const auto& d = E().analog.detector();
     float v[4] = {d.quality(), d.present() ? 1.f : 0.f, d.modulated() ? 1.f : 0.f, (float)d.seq()};
     jfloatArray r = env->NewFloatArray(4);
+    if (!r) return nullptr;  // out of memory: exception pending in Java
     env->SetFloatArrayRegion(r, 0, 4, v);
     return r;
 }
@@ -201,6 +240,7 @@ JNIEXPORT jfloatArray JNICALL FN(wfmStatus)(JNIEnv* env, jobject) {
     float v[7] = {(float)a.wfmBandwidth(), a.stereoShare(), a.wfmCnrDb(), a.wfmAdjDb(), a.wfmNearDb(),
                   a.wfmCarrierHz(), (float)a.wfmCarrierSeq()};
     jfloatArray r = env->NewFloatArray(7);
+    if (!r) return nullptr;  // out of memory: exception pending in Java
     env->SetFloatArrayRegion(r, 0, 7, v);
     return r;
 }
@@ -218,6 +258,7 @@ JNIEXPORT jbyteArray JNICALL FN(aisPoll)(JNIEnv* env, jobject) {
         o.insert(o.end(), f.bytes.begin(), f.bytes.end());
     }
     jbyteArray a = env->NewByteArray((jsize)o.size());
+    if (!a) return nullptr;  // out of memory: exception pending in Java
     if (!o.empty()) env->SetByteArrayRegion(a, 0, (jsize)o.size(), (const jbyte*)o.data());
     return a;
 }
@@ -240,12 +281,14 @@ JNIEXPORT jbyteArray JNICALL FN(acarsPoll)(JNIEnv* env, jobject) {
         o.insert(o.end(), m.bytes.begin(), m.bytes.end());
     }
     jbyteArray a = env->NewByteArray((jsize)o.size());
+    if (!a) return nullptr;  // out of memory: exception pending in Java
     if (!o.empty()) env->SetByteArrayRegion(a, 0, (jsize)o.size(), (const jbyte*)o.data());
     return a;
 }
 JNIEXPORT jfloatArray JNICALL FN(acarsLevels)(JNIEnv* env, jobject) {
     auto v = E().acars.levels();
     jfloatArray a = env->NewFloatArray((jsize)v.size());
+    if (!a) return nullptr;  // out of memory: exception pending in Java
     if (!v.empty()) env->SetFloatArrayRegion(a, 0, (jsize)v.size(), v.data());
     return a;
 }
@@ -254,10 +297,10 @@ JNIEXPORT jstring JNICALL FN(rdsInfo)(JNIEnv* env, jobject) {
     auto i = E().analog.rdsInfo();
     std::string s = std::to_string(i.synced ? 1 : 0) + "\x1f" + std::to_string(i.quality) + "\x1f" +
                     std::to_string(i.pi) + "\x1f" + std::to_string(i.pty) + "\x1f" + (i.tp ? "1" : "0") + "\x1f" +
-                    (i.ta ? "1" : "0") + "\x1f" + i.ps + "\x1f" + i.rt + "\x1f" + i.ct + "\x1f";
+                    (i.ta ? "1" : "0") + "\x1f" + field(i.ps, "") + "\x1f" + field(i.rt, "") + "\x1f" + field(i.ct, "") + "\x1f";
     for (int k = 0; k < i.afCount; k++) s += (k ? "," : "") + std::to_string(i.af[k]);
-    s += "\x1f" + i.rtPartial + "\x1f" + std::to_string(i.blocks) + "\x1f" + std::to_string(i.goodBlocks);
-    return env->NewStringUTF(s.c_str());
+    s += "\x1f" + field(i.rtPartial, "") + "\x1f" + std::to_string(i.blocks) + "\x1f" + std::to_string(i.goodBlocks);
+    return javaString(env, s);
 }
 
 JNIEXPORT void JNICALL FN(setAudioTap)(JNIEnv*, jobject, jboolean on) { E().analog.setAudioTap(on); }
@@ -298,6 +341,7 @@ JNIEXPORT jbyteArray JNICALL FN(dabState)(JNIEnv* env, jobject) {
     // returned as UTF-8 bytes: NewStringUTF rejects 4-byte sequences (emojis in DLS)
     std::string s = E().dab.stateJson();
     jbyteArray a = env->NewByteArray((jsize)s.size());
+    if (!a) return nullptr;  // out of memory: exception pending in Java
     env->SetByteArrayRegion(a, 0, (jsize)s.size(), reinterpret_cast<const jbyte*>(s.data()));
     return a;
 }
@@ -305,6 +349,7 @@ JNIEXPORT jbyteArray JNICALL FN(dabSlide)(JNIEnv* env, jobject) {
     int id = 0;
     auto d = E().dab.slide(&id);
     jbyteArray a = env->NewByteArray((jsize)d.size());
+    if (!a) return nullptr;  // out of memory: exception pending in Java
     env->SetByteArrayRegion(a, 0, (jsize)d.size(), reinterpret_cast<const jbyte*>(d.data()));
     return a;
 }

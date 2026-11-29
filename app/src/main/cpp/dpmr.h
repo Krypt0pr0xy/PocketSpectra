@@ -56,9 +56,14 @@ private:
     long lastFrame_ = 0;
     uint32_t idPart_[4] = {0, 0, 0, 0};
     bool idOk_[4] = {false, false, false, false};
+    // a part counts only once the same value came twice: one CRC-7 pass alone lets about 1 in
+    // 128 damaged blocks through
+    int64_t idCand_[4] = {-1, -1, -1, -1};
     std::string called_, calling_;
     VoiceSink sink_;
     std::mutex mtx_;
     std::vector<Event> out_;
+    // events wait here until poll(); at most 256 (nobody polling must not grow it without end)
+    void pushOut(const Event& e) { if (out_.size() >= 256) out_.erase(out_.begin()); out_.push_back(e); }
     long syncs_ = 0;
 };

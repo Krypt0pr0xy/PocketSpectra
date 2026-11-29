@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Waterfall/scanner spectrum: 1024-point FFT with window, power averaged over several frames.
 #pragma once
+#include <atomic>
 #include "common.h"
 #include <mutex>
 
@@ -35,6 +36,7 @@ private:
     uint32_t frameId_ = 0;
     std::atomic<int> flushReq_{-1};
     std::atomic<int64_t> pendingTag_{0};
-    int64_t curTag_ = 0, frontTag_ = 0, gotTag_ = 0;
+    int64_t curTag_ = 0, frontTag_ = 0;
+    std::atomic<int64_t> gotTag_{0};  // read by lastCenter() from the JNI thread
     std::mutex mtx_;
 };

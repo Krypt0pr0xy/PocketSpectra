@@ -58,26 +58,31 @@ public:
     // of the channel, at most half the filter width. Reset by every setOffset() (new station).
     void setAfc(bool on) { afcOn_.store(on); }
     float afcHz() const { return afcHz_.load(); }
+    // The decoder switches below reset the decoder under mtx_: onSamples() feeds them under the
+    // same lock, so a reset never meets a feed() half way.
     // Radiosonde decoder on the NFM discriminator (RS41); frames are taken with sonde.poll().
-    void setSondeDecoder(bool on) { if (on && !sondeOn_.load()) sonde.reset(); sondeOn_.store(on); }
+    void setSondeDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !sondeOn_.load()) sonde.reset(); sondeOn_.store(on); }
     Rs41Decoder sonde;
     // VDL2 decoder on the complex channel samples (use with an AM 25 kHz channel filter).
-    void setVdl2Decoder(bool on) { if (on && !vdl2On_.load()) vdl2.reset(); vdl2On_.store(on); }
+    void setVdl2Decoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !vdl2On_.load()) vdl2.reset(); vdl2On_.store(on); }
     Vdl2Decoder vdl2;
     // Decoded digital speech (160 samples at 8 kHz) of time slot [slot] for the output; the
     // slot that talks first is played until it has been quiet for 0.5 s.
     void voicePcm(int slot, const float* pcm8k);
     long voiceUnderruns() const { return voiceOut_.underruns(); }
     // DMR decoder on the NFM discriminator; voice frames go to dmr's voice sink.
-    void setDmrDecoder(bool on) { if (on && !dmrOn_.load()) dmr.reset(); dmrOn_.store(on); }
+    void setDmrDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !dmrOn_.load()) dmr.reset(); dmrOn_.store(on); }
     DmrDecoder dmr;
     // dPMR decoder (PMR446 digital), same voice path as DMR
-    void setDpmrDecoder(bool on) { if (on && !dpmrOn_.load()) dpmr.reset(); dpmrOn_.store(on); }
+    void setDpmrDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !dpmrOn_.load()) dpmr.reset(); dpmrOn_.store(on); }
     DpmrDecoder dpmr;
     // Audio tap for decoders running in Kotlin/Java (SSTV): demodulated 48 kHz mono audio,
     // taken before squelch and mute. Read with readAudioTap() from one consumer thread.
     void setAudioTap(bool on);
-    size_t readAudioTap(float* out, size_t max) { return audioTap_.read(out, max); }
+    size_t readAudioTap(float* out, size_t max) {
+        if (audioTapClear_.exchange(false)) audioTap_.clear();  // consumer side: start empty
+        return audioTap_.read(out, max);
+    }
     float signalDb() const { return signalDb_.load(); }
     bool stereoLocked() const { return stereoLocked_.load(); }
     // WFM: filter width in use (also when automatic), stereo share 0..1 of the blend,
@@ -105,7 +110,7 @@ public:
     // Scanner's automatic squelch: is there a real (and modulated) signal in the channel?
     // NFM via noise quieting, AM/AM-Sync via carrier coherence; other modes: quality -1.
     const SignalDetector& detector() const { return det_; }
-    void rdsReset() { rds_.reset(); }
+    void rdsReset() { std::lock_guard<std::mutex> l(mtx_); rds_.reset(); }
 
 private:
     // Recomputes filters and decimators after a change of demodulator, bandwidth or deemphasis.
@@ -195,6 +200,7 @@ private:
     void feedTap(size_t n);
 
     SpscRing<float> audioTap_{kAudioRate * 8};  // 8 s
+    std::atomic<bool> audioTapClear_{false};  // set by setAudioTap(true), done by the reader
     std::atomic<bool> audioTapOn_{false};
     std::vector<float> audioTapTmp_;
 

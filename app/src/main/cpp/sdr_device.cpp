@@ -91,16 +91,25 @@ int FileSdr::readAsync(SampleCallback cb, void* ctx, uint32_t bufLen) {
     auto next = clock::now();
     while (!stop_.load()) {
         size_t got = 0;
-        while (got < bufLen) {
+        int empty = 0;  // reads in a row that gave nothing
+        while (got < bufLen && !stop_.load()) {
             size_t n = fread(buf.data() + got, 1, bufLen - got, f_);
             if (n == 0) {  // end of file: loop (an odd file length must not swap I and Q)
+                // a read error or a file that became empty (deleted, truncated) would loop here
+                // forever: end the playback instead
+                if (ferror(f_) || ++empty > 2) {
+                    LOGW("playback: file unreadable or empty, stopped");
+                    return -1;
+                }
                 fseek(f_, 0, SEEK_SET);
                 pos_.store(0);
                 if (got & 1) got--;
                 continue;
             }
+            empty = 0;
             got += n;
         }
+        if (got < bufLen) break;  // stopped while reading
         pos_.store((uint64_t)ftello(f_));
         cb(buf.data(), bufLen, ctx);
         next += tick;

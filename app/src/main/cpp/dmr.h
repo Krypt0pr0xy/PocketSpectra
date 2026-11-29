@@ -212,5 +212,7 @@ private:
     std::function<void(const Burst&)> trace_;
     std::mutex mtx_;
     std::vector<Event> out_;
+    // events wait here until poll(); at most 256 (nobody polling must not grow it without end)
+    void pushOut(const Event& e) { if (out_.size() >= 256) out_.erase(out_.begin()); out_.push_back(e); }
     long syncs_ = 0;
 };

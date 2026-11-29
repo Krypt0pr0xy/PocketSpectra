@@ -134,9 +134,10 @@ std::string Engine::info() {
     static const char* names[] = {"Unbekannt", "E4000", "FC0012", "FC0013", "FC2580", "R820T", "R828D"};
     int t = dev_->tunerType();
     std::string s = dev_->describe();
-    if (dev_->fixedCenter()) return s;  // playback: no tuner
-    s += ", Tuner ";
-    s += (t >= 0 && t <= 6) ? names[t] : "?";
+    if (!dev_->fixedCenter()) {  // playback: no tuner
+        s += ", Tuner ";
+        s += (t >= 0 && t <= 6) ? names[t] : "?";
+    }
     for (auto& c : s)
         if ((unsigned char)c < 0x20 || (unsigned char)c > 0x7e) c = ' ';  // ASCII only for JNI
     return s;
@@ -349,6 +350,11 @@ void Engine::stopStream() {
         for (int i = 1; !readerDone_.load(); i++) {
             usleep(1000);
             if (i % 10 == 0) dev_->cancel();
+            if (i == 3000) {  // 3 s without the reader leaving: the stick hangs, stop waiting for it
+                LOGW("stopStream: reader still busy after 3 s, stick marked lost");
+                lost_.store(true);
+                dev_->markLost();
+            }
         }
         thread_.join();
     }

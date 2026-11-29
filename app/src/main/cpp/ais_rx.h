@@ -36,6 +36,7 @@ private:
         bool inFrame = false;
         int ones = 0;
         std::vector<uint8_t> bits;
+        long startSample = 0, startStrong = 0;  // channel counters when the frame began
     };
     struct Channel {
         char name;
@@ -50,6 +51,7 @@ private:
         Slicer slicers[5];
         int phase = 0;
         long sampleNo = 0;
+        long strongSamples = 0;  // samples clearly above the noise floor (see runChannel)
     };
     void runChannel(Channel& c, const cf* in, size_t n);
     void slicerBit(Channel& c, Slicer& s, int level);

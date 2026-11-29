@@ -50,6 +50,7 @@ void AisRx::runChannel(Channel& c, const cf* in, size_t n) {
         if (c.pwr < c.noise) c.noise += 0.01f * (c.pwr - c.noise);
         else c.noise += 2e-6f * (c.pwr - c.noise);
         bool strong = c.pwr > 6.f * c.noise;
+        if (strong) c.strongSamples++;
 
         cf d = z * std::conj(c.last);
         c.last = z;
@@ -79,11 +80,17 @@ void AisRx::slicerBit(Channel& c, Slicer& s, int level) {
     s.prevLevel = level;
     s.shift = (uint8_t)((s.shift >> 1) | (b << 7));
     if (s.shift == 0x7E) {
-        if (s.inFrame && s.bits.size() >= 7 + 8 * 8) {
+        // A frame counts only if the channel was mostly above the noise floor while it came in:
+        // ten slicers on pure noise find a frame with a matching CRC-16 now and then.
+        long len = c.sampleNo - s.startSample;
+        bool carried = len > 0 && 2 * (c.strongSamples - s.startStrong) >= len;
+        if (s.inFrame && s.bits.size() >= 7 + 8 * 8 && carried) {
             s.bits.resize(s.bits.size() - 7);  // the closing flag's first bits went into the buffer
             frameDone(c, s.bits);
         }
         s.inFrame = true;
+        s.startSample = c.sampleNo;
+        s.startStrong = c.strongSamples;
         s.bits.clear();
         s.ones = 0;
         return;

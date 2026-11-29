@@ -17,7 +17,23 @@ static std::vector<uint8_t> armour(const std::string& p, int fill) {
   return out;
 }
 
+// Pure noise for a long time: no frame may come out (ten slicers find CRC-16 matches in noise
+// now and then; only frames carried by a signal above the noise floor count).
+static int noiseOnly(double secs) {
+  std::mt19937 rng(7); std::normal_distribution<float> nd(0, 0.3f);
+  AisRx rx; std::vector<uint8_t> u8(2 * 16384 / 2);
+  size_t n = (size_t)(secs * 288000), got = 0;
+  for (size_t done = 0; done < n; done += u8.size() / 2) {
+    for (auto& v : u8) v = (uint8_t)std::clamp((int)lrint(127.4 + 100 * nd(rng)), 0, 255);
+    rx.onSamples(u8.data(), u8.size());
+    got += rx.poll().size();
+  }
+  printf("%.0f s nur Rauschen: %zu Meldungen, CRC-Fehler %ld\n", secs, got, rx.badCrc());
+  return got == 0 ? 0 : 1;
+}
+
 int main(int argc, char** argv) {
+  if (argc > 2 && std::string(argv[1]) == "noise") return noiseOnly(atof(argv[2]));
   double sigma = atof(argv[1]), ferr = atof(argv[2]);
   std::vector<std::vector<uint8_t>> msgs = {
     armour("177KQJ5000G?tO`K>RA1wUbN0TKH", 0),

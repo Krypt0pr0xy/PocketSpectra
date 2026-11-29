@@ -73,4 +73,14 @@ int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
     auto b=gen(0.5,fs,[&](double){ return std::complex<float>(0,0); });
     for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
     printf("Squelch on noise: open=%d level=%.1f dB rms=%.5f\n", rx.squelchOpen(), rx.signalDb(), rms(ao.L,4800)); }
+  // ---- filter width 0 in a narrow mode (a stored or imported value): audio must stay finite
+  int bad = 0;
+  for (Demod d : {Demod::NFM, Demod::AM, Demod::USB, Demod::LSB, Demod::CW}) {
+    AudioOut ao; AnalogRx rx(ao); rx.setOffset(200000); rx.setDemod(d, 0);
+    auto b=gen(0.3,fs,[&](double t){ double w=2*M_PI*200500*t; return std::complex<float>(0.3*cos(w),0.3*sin(w)); });
+    for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
+    for (float v : ao.L) if (!std::isfinite(v)) { bad++; break; }
+  }
+  printf("%s Filterbreite 0 in NFM/AM/USB/LSB/CW: %d Betriebsarten mit NaN\n", bad ? "FAIL" : "OK  ", bad);
+  return bad ? 1 : 0;
 }

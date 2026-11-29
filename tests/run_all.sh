@@ -93,7 +93,7 @@ for t in $TESTS; do
       D=$(stage perf dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp ais_rx.h ais_rx.cpp acars_rx.h acars_rx.cpp spectrum.h spectrum.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/perf/audio_out.h $T/perf/perf_test.cpp $D/
       KF=$ROOT/third_party/welle.io/src/libs/kiss_fft
-      g++ -O3 -ffast-math -std=c++17 -I$D -I$KF -o $D/t $D/perf_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/ais_rx.cpp $D/acars_rx.cpp $D/spectrum.cpp $D/fifo_writer.cpp $KF/kiss_fft.c -pthread
+      g++ -O3 -ffast-math -fno-finite-math-only -std=c++17 -I$D -I$KF -o $D/t $D/perf_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/ais_rx.cpp $D/acars_rx.cpp $D/spectrum.cpp $D/fifo_writer.cpp $KF/kiss_fft.c -pthread
       $D/t ${PERF_SECS:-600} ;;
     afc)
       D=$(stage afc dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
@@ -133,7 +133,8 @@ for t in $TESTS; do
       D=$(stage ais dsp.h dsp.cpp ais_rx.h ais_rx.cpp common.h)
       cp $T/ais/ais_test.cpp $D/
       g++ -O2 -std=c++17 -I$D -o $D/t $D/ais_test.cpp $D/dsp.cpp $D/ais_rx.cpp -pthread
-      for c in "0.01 0" "0.05 3000" "0.15 -4000" "0.25 2000"; do set -- $c; echo -n "   Rauschen $1, Frequenzfehler $2 Hz: "; $D/t $1 $2; done ;;
+      for c in "0.01 0" "0.05 3000" "0.15 -4000" "0.25 2000"; do set -- $c; echo -n "   Rauschen $1, Frequenzfehler $2 Hz: "; $D/t $1 $2; done
+      echo -n "   "; $D/t noise 300 ;;
     acars)
       D=$(stage acars dsp.h dsp.cpp acars_rx.h acars_rx.cpp common.h)
       cp $T/acars/acars_test.cpp $D/

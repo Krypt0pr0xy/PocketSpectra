@@ -398,7 +398,7 @@ void DmrDecoder::feed(const float* x, size_t n) {
                     Event e;
                     e.kind = Event::VoiceEnd;
                     e.slot = s;
-                    out_.push_back(e);
+                    pushOut(e);
                 }
             }
         }
@@ -709,7 +709,7 @@ void DmrDecoder::processBurst(const Pending& q) {
         c.piAt = piAt;
         c.headerAt = se;
         e.kind = Event::Header;
-        out_.push_back(e);
+        pushOut(e);
         // the voice follows: its first burst A is expected even if its sync is not found
         endChain(slot);
         expect(q, slot, type + 1, 0);
@@ -718,7 +718,7 @@ void DmrDecoder::processBurst(const Pending& q) {
         if (inCall_[slot]) {
             inCall_[slot] = false;
             e.kind = Event::VoiceEnd;
-            out_.push_back(e);
+            pushOut(e);
         }
     }
 }
@@ -907,7 +907,7 @@ void DmrDecoder::tell(int slot, bool embedded) {
     e.latitude = c.latitude;
     e.longitude = c.longitude;
     std::lock_guard<std::mutex> l(mtx_);
-    out_.push_back(e);
+    pushOut(e);
 }
 
 void DmrDecoder::voiceBurst(long se, int slot) {
@@ -934,7 +934,7 @@ void DmrDecoder::voiceBurst(long se, int slot) {
         Event e;
         e.kind = Event::VoiceStart;
         e.slot = slot;
-        out_.push_back(e);
+        pushOut(e);
     }
     // an encrypted call: the frames are no speech without the key
     if (sink_ && !call_[slot].encrypted()) {

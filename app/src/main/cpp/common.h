@@ -70,9 +70,12 @@ class SpscRing {
 public:
     explicit SpscRing(size_t capacity = 0) { resize(capacity); }
 
+    // Room for at least capacity - 1 elements (one slot stays empty): a power of two is taken as
+    // it is instead of doubled (1 << 21 floats are 8 MB, not 16 MB).
     void resize(size_t capacity) {
         size_t c = 1;
-        while (c < capacity + 1) c <<= 1;
+        while (c < capacity) c <<= 1;
+        if (c < 2) c = 2;
         buf_.assign(c, T{});
         mask_ = c - 1;
         head_.store(0);

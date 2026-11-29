@@ -103,7 +103,9 @@ void AnalogRx::setInputRate(int rate) {
 
 void AnalogRx::setAudioTap(bool on) {
     std::lock_guard<std::mutex> l(mtx_);
-    if (on && !audioTapOn_.load()) audioTap_.resize(kAudioRate * 8);  // start empty
+    // start empty: the reader clears the ring (it may be inside readAudioTap right now, and only
+    // the consumer may move the tail)
+    if (on && !audioTapOn_.load()) audioTapClear_.store(true);
     audioTapOn_.store(on);
 }
 
@@ -240,7 +242,9 @@ void AnalogRx::rebuild() {
     const float fs = kAudioRate;
     std::vector<cf> taps;
     int ntaps = 127;
-    float bw = (float)bandwidth_;
+    // narrow modes: at least 500 Hz (0 or less would give a filter with tap sum 0 -> NaN audio);
+    // WFM uses 0 for "automatic"
+    float bw = demod_ == Demod::WFM ? (float)bandwidth_ : (float)std::max(bandwidth_, 500);
     switch (demod_) {
         case Demod::USB:
         case Demod::LSB: {

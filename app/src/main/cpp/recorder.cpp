@@ -42,11 +42,21 @@ void FileRecorder::write(const void* data, size_t n) {
 
 void FileRecorder::loop() {
     std::vector<uint8_t> buf(256 * 1024);
+    uint64_t lastHeader = 0;
     for (;;) {
         size_t n = ring_.read(buf.data(), buf.size());
         if (n) {
             size_t w = fwrite(buf.data(), 1, n, f_);
             written_.fetch_add(w, std::memory_order_relaxed);
+            // every 1 MB the header gets the sizes so far: a recording cut off by a killed app
+            // still opens in strict players with all but the last moments
+            if (w == n && written_.load() - lastHeader >= (1u << 20)) {
+                lastHeader = written_.load();
+                long end = ftell(f_);
+                finish(f_);
+                fseek(f_, end, SEEK_SET);
+                fflush(f_);
+            }
             if (w < n) {  // storage full or gone: the recording ends here, stop() closes the file
                 LOGW("recording: write failed after %llu bytes, stopped", (unsigned long long)written_.load());
                 active_.store(false);
