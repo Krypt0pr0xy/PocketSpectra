@@ -1,6 +1,6 @@
 # Pocket Spectra – Bedienungsanleitung
 
-Version 1.0 · Android 9 oder neuer · RTL-SDR-Stick mit RTL2832U-Chip
+Version 1.8 · Android 9 oder neuer · RTL-SDR-Stick mit RTL2832U-Chip
 
 Pocket Spectra macht ein Android-Handy oder -Tablet mit einem RTL-SDR-USB-Stick zum Funkempfänger. Die App braucht keinen zusätzlichen Treiber und funktioniert vollständig ohne Internet.
 

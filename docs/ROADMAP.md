@@ -1,6 +1,6 @@
 # Projektplan Pocket Spectra
 
-Stand: 22.11.2026 · aktuelle Version 1.0.0
+Stand: 29.11.2026 · aktuelle Version 1.8.2 (Review-Korrekturen für 1.8.3 in Arbeit)
 
 Grundsätze für jede Etappe:
 1. **Offline zuerst.** Jede Funktion muss ohne Internet laufen. Online-Daten (Kartenkacheln, Bahndaten, Fotos) sind ein Zusatz, werden gespeichert und bei Verbindung aufgefrischt.
@@ -230,6 +230,21 @@ Nutzermeldung 28.11.2026: Bei Voice fehlt der Squelch, bei ADS-B das SNR.
 |---|---|---|
 | 11.6 | DMR/dPMR: Rauschsperre mit Pegelanzeige (eigene Schwelle, gespeichert); stummt nur den Ton, der Decoder und die Gesprächsliste laufen weiter; Kanalsuche unverändert. Host-Test `dmr` prüft: Sperre zu = stumm, alle Sprachrahmen dekodiert | ✅ 1.8.1 |
 | 11.7 | ADS-B: SNR in der Titelleiste aus dump1090 `stats.json` (mittlerer Nachrichtenpegel minus Rauschboden, jede Sekunde), je Flugzeug Pegel minus Rauschboden; JUnit `AdsbTest` | ✅ 1.8.1 |
+
+## Phase 12 – Review 1.8.2 (Ziel 1.8.3)
+
+Externes Review vom 29.11.2026 (Code, Lizenzen, F-Droid, Recht). Die elf Pull Requests aus dem Review sind übernommen. Danach folgen die übrigen Punkte, jeder mit Test, wo es einen geben kann.
+
+| Schritt | Inhalt | Status |
+|---|---|---|
+| 12.1 | Pull Requests #1–#11 (Radio-Bedienung, Oberfläche, Übersetzungen, Build-Pfade, Native, DMR-Neubau, Store-Texte, unsigniertes Release, keine Netzanfragen ohne Nachfrage, Lizenzen und GPL-3.0-or-later) | ✅ |
+| 12.2 | Decoder-Programme für 16-KB-Speicherseiten, ohne Build-Pfade; `NativeLibsTest` (A3, P2) | ✅ |
+| 12.3 | UKW-Stereo: Hilfsträgerphase nach ITU-R BS.450, Testsender korrigiert (B1) | ✅, Gerätetest offen |
+| 12.4 | Native: Wettläufe, Endlosschleifen, Speicher, Eingaben aus der Luft (B2, B5–B8) | ✅ |
+| 12.5 | Kotlin: Hintergrundschleifen, Programmende, Wiederverbinden, USB-Meldung, APRS-Bereiche, Speichergrenzen, Aufnahme, Datenschutz, Kleinigkeiten (C1-Teile, C2–C9, C11) | ✅ |
+| 12.6 | Oberfläche: Tastenfeld, Karten-Download, Sprache, Spektrum, 8,33-kHz-Raster (D3–D6-Teile) | ✅ |
+| 12.7 | Build und Tests: Prüfsummen und reproduzierbares rtl_433, portable Skripte, CI, prüfende Signaltests, Gradle-Prüfsumme, Doku, `third_party` gekürzt (E1–E7-Teile) | ✅ |
+| 12.8 | Offen: `Radio.kt` aufteilen und ein serieller Dispatcher (C1/C10), faad2/mpg123 aktualisieren (B9), Barrierefreiheit und Leistung (D6), Dienst-Typ `connectedDevice`, Abhängigkeiten aktualisieren (E5), rechtlicher Hinweis (A4), Tablets und Autoradios (F) | ⏳ |
 
 ### 1.6.1 – RDS schneller, globale SNR-Anzeige
 

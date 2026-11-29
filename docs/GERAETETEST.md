@@ -97,6 +97,22 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 **Technik**
 - [ ] **T-01** 30 Minuten UKW im Hintergrund: keine Aussetzer, Akku normal
 
+## Korrekturen aus dem Review (nach 1.8.2)
+
+Was sich nur am Gerät prüfen lässt:
+
+- [ ] UKW-Stereo: Sender mit deutlichem Links/Rechts-Jingle hören (Kopfhörer). Links und rechts sind klar getrennt und nicht vertauscht. Vorher war es trotz Stereo-Anzeige fast Mono.
+- [ ] Anruf während Radio oder DAB+: der Ton ist während des Gesprächs stumm und kommt danach zurück. Eine Navigationsansage macht ihn nur leiser.
+- [ ] Stick abziehen, wieder anstecken, die USB-Erlaubnis **ablehnen**: Meldung „USB-Zugriff wurde verweigert“, die Benachrichtigung verschwindet.
+- [ ] Während „Verbinde neu …“ auf Stopp tippen: „Verbinden abgebrochen“, kein Ton, keine Benachrichtigung. Mit rtl_tcp: Der Server ist danach wieder frei.
+- [ ] Scanner läuft, dann direkt zu Digital → APRS wechseln: kein Pfeifen der APRS-Töne aus dem Lautsprecher.
+- [ ] Scanner läuft, dann auf eine Frequenz tippen: die App bleibt auf der getippten Frequenz.
+- [ ] Rohsignal aufnehmen und dabei einmal weit wegstimmen: die Aufnahme endet von selbst.
+- [ ] Offline-Karte mit schlechtem Netz laden und abbrechen lassen: „Download fehlgeschlagen“ bleibt stehen, bis neu geladen wird.
+- [ ] Frequenz 1,005 MHz eintippen und als Kanal speichern, dann neu eintippen: der Stern zeigt „gespeichert“.
+- [ ] Sprache auf Englisch: Gruppe „General“ statt „Allgemein“, Datumsformat im Satelliten-Tab englisch. TalkBack liest Englisch.
+- [ ] Flugfunk ab 118,000 MHz mit 8,33-kHz-Schritt dreimal weiter: genau 118,025 MHz, auch nach vielen Schritten kein Versatz.
+
 ## Neu gebaute Decoder-Programme (16-KB-Speicherseiten, nach dem Review vom 29.11.2026)
 
 Die fünf mitgelieferten Programme wurden neu gebaut (16 KB ausgerichtet, ohne Build-Pfade). Auf dem PC lassen sie sich nicht starten, deshalb hier kurz jedes einmal:
@@ -261,5 +277,5 @@ Die fünf mitgelieferten Programme wurden neu gebaut (16 KB ausgerichtet, ohne B
 - [ ] **(neu)** Alle Texte gut lesbar (kein dunkler Text auf dunklem Grund), auch quer
 - [ ] **(neu)** Untere Leiste: 6 Symbole gleichmäßig, Beschriftungen mittig und vollständig, auch mit großer Systemschrift
 - [ ] **(neu)** Knöpfe „Speicher“/„Scanner“ und die Scanner-Leiste einzeilig
-- [ ] **(neu)** Einstellungen → „Über Pocket Spectra“ zeigt Version 1.3.0 und Lizenzen
+- [ ] **(neu)** Einstellungen → „Über Pocket Spectra“ zeigt die installierte Version (wie im Dateinamen der APK) und „Lizenzen und Quellcode“
 - [ ] **(neu)** Pager, SSTV, 433 MHz und ACARS haben oben die gleiche Kopfkarte mit Startknopf

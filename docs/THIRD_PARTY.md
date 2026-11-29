@@ -46,6 +46,15 @@ Die fünf Programme rtl_433, dump1090, multimon-ng, meteor_demod und meteor_deco
 - **meteor_demod / meteor_decode** `CMakeLists.txt`: `-march=native` nur noch außerhalb von Android, bei meteor_demod `pthread` unter Android nicht extra gelinkt (steckt in der bionic libc).
 - **Robot36**: nur die Decoder-Klassen (ohne Activity/Audioquellen) übernommen, unverändert. Neu ist `SstvBridge.java` als öffentliche Schnittstelle, weil die Decoder-Klassen paketintern sind.
 
+## Gekürzt (nicht gebaut, nicht getestet)
+
+Die Quellbäume entsprechen dem Upstream-Stand der Tabelle, ohne diese Teile (Repository 32 MB kleiner):
+
+- welle.io: `src/welle-gui` (Qt-Oberfläche mit Symbolarchiv)
+- dump1090: `public_html` (Web-Karte), `bladerf` (FPGA-Datei), `tools` (Flugzeug-Datenbank als CSV, Hilfsskripte), `debian` (Paketierung)
+- multimon-ng: `demo`, `test` (Beispielaufnahmen)
+- Robot36: der ganze Baum; die benutzten Decoder-Klassen liegen unverändert in `app/src/main/java/xdsopl/robot36/` (mit `LICENSE-robot36.txt`)
+
 ## Online-Dienste
 
 - **OpenStreetMap**-Kacheln (tile.openstreetmap.org) für die Karten (Flugzeuge, Schiffe, APRS, Sonden), nur während eine Karte geöffnet ist und Internet da ist, mit Cache auf dem Gerät und Quellenangabe. Unter Einstellungen → Karten lässt sich stattdessen ein eigener Kachelserver eintragen.
