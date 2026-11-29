@@ -12,6 +12,19 @@ val signing = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
+// -PallowDebugSigning signs a release build with the debug key. For trying a release build on
+// your own device only: such a build cannot be updated by one signed with the release key.
+val allowDebugSigning = providers.gradleProperty("allowDebugSigning").map { it != "false" }.getOrElse(false)
+
+gradle.taskGraph.whenReady {
+    if (allTasks.any { it.project == project && it.name in setOf("assembleRelease", "bundleRelease") }) {
+        when {
+            signing.isNotEmpty() -> {}
+            allowDebugSigning -> logger.lifecycle("Release signing: no keystore.properties, signed with the DEBUG key (-PallowDebugSigning). Do not publish this build.")
+            else -> logger.lifecycle("Release signing: no keystore.properties, the release build is UNSIGNED (-PallowDebugSigning signs it with the debug key for local testing).")
+        }
+    }
+}
 
 android {
     namespace = "app.pocketspectra"
@@ -22,6 +35,11 @@ android {
         applicationId = "app.pocketspectra"
         minSdk = 28
         targetSdk = 35
+        // Both are literals on purpose: F-Droid finds new versions by reading this file at each
+        // tag with regular expressions, it does not run Gradle. From the release after 1.8.2:
+        // versionCode = major * 10000 + minor * 100 + patch (1.8.3 -> 10803). VersionCodeTest
+        // fails when the two disagree. A store changelog (changelogs/<versionCode>.txt) is named
+        // after the versionCode.
         versionCode = 182
         versionName = "1.8.2"
         ndk {
@@ -45,6 +63,22 @@ android {
         }
     }
 
+    // Which key signs the release build:
+    //   keystore.properties present  -> the release key
+    //   -PallowDebugSigning          -> the debug key (local testing)
+    //   otherwise                    -> none, the build is unsigned
+    // F-Droid signs the app itself or copies the developer's signature onto its own build, and
+    // needs an unsigned build for both. Before building, fdroidserver deletes the signingConfigs
+    // block above and every line of the form "signingConfig = <one word>" from this file
+    // (remove_signing_keys in fdroidserver/common.py). That leaves "release" unknown here, hence
+    // findByName, and a release build type without signing config, which is also unsigned.
+    // Keep the assignment in the release block a single word, or the stripper misses it.
+    val releaseSigning = when {
+        signing.isNotEmpty() -> signingConfigs.findByName("release")
+        allowDebugSigning -> signingConfigs.findByName("debug")
+        else -> null
+    }
+
     buildTypes {
         debug {
             // native DSP needs optimisation even in debug builds, otherwise WFM stutters
@@ -54,9 +88,19 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // own release key; without keystore.properties (e.g. a fresh checkout) the debug key is used
-            signingConfig = if (signing.isNotEmpty()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            signingConfig = releaseSigning
+            // No META-INF/version-control-info.textproto (commit hash of the build machine's
+            // checkout): it told nothing a tag does not, and made builds differ between machines.
+            vcsInfo { include = false }
         }
+    }
+
+    // No "Dependency metadata" block in the APK signing block or the bundle: it is a list of the
+    // Maven dependencies encrypted with a Google key, which nobody else can read. F-Droid's APK scan counts it as a
+    // problem (fdroidserver/scanner.py, signing block 0x504b4453).
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     externalNativeBuild {
