@@ -9,6 +9,7 @@
 // Further cases: headers and terminators with bit errors, noise, handhelds without CACH (MS
 // sourced, TDMA direct mode in either slot and in both at once, carrier only during the bursts),
 // a CACH with bit errors.
+// dmr_test --samples <dir> writes sample recordings for dmr_file.cpp instead of testing.
 // Speech output (voice_out.h): every received frame becomes a synthetic 8 kHz "speech" frame
 // (two tones under a syllable envelope, continuous across frames) and goes through
 // AnalogRx::voicePcm like mbelib's output in the app. Checked on the 48 kHz audio: no gaps during
@@ -341,7 +342,56 @@ static std::vector<int> otherCodeWord(int cc, int dt, uint32_t dst, uint32_t src
     return dataBits(info, slotType(cc, dt), 0);
 }
 
-int main() {
+// Sample recordings for tests/dmr/dmr_file.cpp, written into `dir`:
+//   dmr_repeater.f32 / .wav  discriminator audio (48 kHz mono, float32 / 16 bit) of a repeater:
+//       slot 1 a call (TG 262 from 2621234) whose second header has 30 bit errors, with a burst
+//       before the terminator that is a foreign BPTC code word and one with a broken slot type;
+//       slot 2 a second call (TG 9 from 2635678) that starts while the first one runs
+//   PS_DIGIVOICE_438450000_240000_438400000_20260101-120000.cu8  raw I/Q as the app records it:
+//       one handheld (MS sourced, TG 9 from 2621234), carrier only during its bursts
+static int writeSamples(const std::string& dir) {
+    const auto idle = [] { return dataBurst(5, 9, 0, 0, false); };
+    std::vector<std::vector<int>> slot1, slot2;
+    std::vector<Frame> sent;
+    slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+    slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+    garble(slot1.back(), 1, 30);
+    for (auto& b : voiceCall(2, sent)) slot1.push_back(b);
+    slot1.push_back(otherCodeWord(5, 2, 262, 2621234));
+    slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
+    for (int b : {0, 3, 9, 15, 17}) flipSlotType(slot1.back(), b);
+    slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
+    for (int i = 0; i < 6; i++) slot2.push_back(idle());
+    slot2.push_back(dataBurst(5, 1, 9, 2635678, false));
+    for (auto& b : voiceCall(1, sent)) slot2.push_back(b);
+    slot2.push_back(dataBurst(5, 2, 9, 2635678, false));
+    while (slot2.size() < slot1.size()) slot2.push_back(idle());
+    std::vector<float> x = discriminator(bsSymbols(slot1, slot2));
+    FILE* f = fopen((dir + "/dmr_repeater.f32").c_str(), "wb");
+    if (!f) return 1;
+    fwrite(x.data(), 4, x.size(), f);
+    fclose(f);
+    f = fopen((dir + "/dmr_repeater.wav").c_str(), "wb");
+    if (!f) return 1;
+    const uint32_t bytes = (uint32_t)(2 * x.size()), hdr[11] = {0x46464952, 36 + bytes, 0x45564157, 0x20746d66, 16, 0x00010001, 48000, 96000, 0x00100002, 0x61746164, bytes};
+    fwrite(hdr, 4, 11, f);
+    for (float v : x) { int16_t w = (int16_t)lrintf(v * 3 * 32767); fwrite(&w, 2, 1, f); }
+    fclose(f);
+    Handheld hh{{}, 1, 300, 0.5};
+    hh.bursts.push_back(dataBurst(7, 1, 9, 2621234, false, 2));
+    for (auto& b : voiceCall(2, sent, 3)) hh.bursts.push_back(b);
+    hh.bursts.push_back(dataBurst(7, 2, 9, 2621234, false, 2));
+    std::vector<uint8_t> cu8 = keyed({hh}, AnalogRx::kNarrowRate, -50000, 0.06f / std::sqrt(8.f));
+    cu8.resize(std::max<size_t>(cu8.size(), 2 * AnalogRx::kNarrowRate), 127);  // the app plays files from 65536 bytes
+    f = fopen((dir + "/PS_DIGIVOICE_438450000_240000_438400000_20260101-120000.cu8").c_str(), "wb");
+    if (!f) return 1;
+    fwrite(cu8.data(), 1, cu8.size(), f);
+    fclose(f);
+    return 0;
+}
+
+int main(int argc, char** argv) {
+    if (argc == 3 && std::string(argv[1]) == "--samples") return writeSamples(argv[2]);
     for (int variant = 0; variant < 4; variant++) {
         // variant 2: reduced input (240 kS/s, AnalogRx::kNarrowRate) as used on a fixed channel;
         // same SNR in the channel as variant 1 (noise per sample / sqrt(8));

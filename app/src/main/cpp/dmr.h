@@ -27,6 +27,8 @@
 #include <string>
 #include <vector>
 
+#define DMR_DECODER_TRACE 1  // DmrDecoder::setTrace exists (dmr_file also builds against older decoders)
+
 class DmrDecoder {
 public:
     struct Event {
@@ -46,6 +48,20 @@ public:
     // header/voice/end events since the last call (thread-safe)
     std::vector<Event> poll();
     long syncs() const { return syncs_; }
+
+    // What became of one burst: for host tools that replay recordings (tests/dmr/dmr_file.cpp);
+    // the app does not use it. Called from feed().
+    struct Burst {
+        enum Result { Voice, Lc, OtherData, SlotTypeBad, BptcBad, RsBad } result;
+        long syncEnd;   // sample (48 kHz, counted from reset()) after the sync field of the burst
+        int sync;       // index into kSync, -1 = voice burst B-F taken at its expected time
+        int origin;     // sync of the burst that started the superframe (= sync if that is >= 0)
+        int slot;
+        int colorCode = -1, dataType = -1;  // data bursts with a readable slot type
+        int flco = -1, fid = -1;            // result Lc: the Full LC
+        uint32_t src = 0, dst = 0;
+    };
+    void setTrace(std::function<void(const Burst&)> t) { trace_ = std::move(t); }
 
     // shared with the host test transmitter
     static const char* const kSync[8];  // sync words as dibit strings ('1' = +3, '3' = -3)
@@ -89,6 +105,7 @@ private:
     bool inCall_[3] = {false, false, false};
     long lastVoice_[3] = {0, 0, 0};
     VoiceSink sink_;
+    std::function<void(const Burst&)> trace_;
     std::mutex mtx_;
     std::vector<Event> out_;
     long syncs_ = 0;

@@ -328,8 +328,11 @@ void DmrDecoder::processBurst(const Pending& q) {
     // superframe. (Reading a CACH for them gave MS sourced and direct mode voice, which have
     // none, a random slot for every burst.)
     const int slot = type < 0 ? q.slot : slotOf(se, type);
+    Burst tr{Burst::Voice, se, type, q.origin, slot};
+    auto done = [&](Burst::Result r) { tr.result = r; if (trace_) trace_(tr); };
     if (q.voice) {
         if (type >= 0) voiceLeft_[slot] = 5;  // superframe start (burst A)
+        done(Burst::Voice);
         voiceBurst(se, slot);
         if (voiceLeft_[slot] > 0) {
             voiceLeft_[slot]--;
@@ -355,29 +358,30 @@ void DmrDecoder::processBurst(const Pending& q) {
     uint32_t rx = 0;
     for (int i = 0; i < 20; i++) rx = rx << 1 | st[i];
     int ccdt = golayDecode(rx);
-    if (ccdt < 0) return;
-    int cc = ccdt >> 4, dt = ccdt & 15;
-    if (dt != 1 && dt != 2) return;  // only Voice LC header / terminator with LC (table 6.1)
+    if (ccdt < 0) return done(Burst::SlotTypeBad);
+    int cc = tr.colorCode = ccdt >> 4, dt = tr.dataType = ccdt & 15;
+    if (dt != 1 && dt != 2) return done(Burst::OtherData);  // only Voice LC header / terminator with LC (table 6.1)
     uint8_t lc[96];
-    if (!bptcDecode(info.data(), lc)) return;
+    if (!bptcDecode(info.data(), lc)) return done(Burst::BptcBad);
     // Full LC: 9 octets and the RS(12,9) checksum under the mask of the data type (table B.21)
     uint8_t b[12];
     for (int i = 0; i < 12; i++) { b[i] = 0; for (int j = 0; j < 8; j++) b[i] = (uint8_t)(b[i] << 1 | lc[8 * i + j]); }
     for (int i = 9; i < 12; i++) b[i] ^= dt == 1 ? 0x96 : 0x99;
-    if (!rs129Ok(b)) return;
+    if (!rs129Ok(b)) return done(Burst::RsBad);
     Event e;
     e.slot = slot;
     e.colorCode = cc;
     // TS 102 361-2 tables 7.1/7.2: FLCO 0 = group call, 3 = unit to unit; target and source ID
     // follow in octets 3-5 and 6-8. Other LCs have another layout: no IDs taken from them.
-    int flco = b[0] & 0x3F;
+    int flco = tr.flco = b[0] & 0x3F;
+    tr.fid = b[1];
     e.group = flco == 0;
     if (flco == 0 || flco == 3) {
-        e.dst = (uint32_t)(b[3] << 16 | b[4] << 8 | b[5]);
-        e.src = (uint32_t)(b[6] << 16 | b[7] << 8 | b[8]);
-    } else if (dt == 1) {
-        return;
+        tr.dst = e.dst = (uint32_t)(b[3] << 16 | b[4] << 8 | b[5]);
+        tr.src = e.src = (uint32_t)(b[6] << 16 | b[7] << 8 | b[8]);
     }
+    done(Burst::Lc);
+    if (flco != 0 && flco != 3 && dt == 1) return;
     std::lock_guard<std::mutex> l(mtx_);
     if (dt == 1) {
         e.kind = Event::Header;
