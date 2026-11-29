@@ -135,7 +135,7 @@ Die Senderliste löschst du unter Einstellungen → Gespeicherte Daten.
 Flugzeuge senden auf 1090 MHz Position, Höhe, Geschwindigkeit und Rufzeichen. Antenne: ca. 7 cm pro Element.
 
 - **Start** tippen. Die Flugzeuge erscheinen auf der Karte, farbig nach Flughöhe, mit Flugspur.
-- Ein Flugzeug **antippen**: Unten erscheint eine Kurzinfo. Der **Pfeil ▲** öffnet Foto, Typ, Kennzeichen, Airline und Route (Foto, Typ und Route nur mit Internet), **▼** klappt wieder zu.
+- Ein Flugzeug **antippen**: Unten erscheint eine Kurzinfo. Der **Pfeil ▲** öffnet Foto, Typ, Kennzeichen, Airline und Route (Foto, Typ und Route nur mit Internet und wenn „Fotos & Details online“ eingeschaltet ist; die App fragt beim ersten Öffnen der Flugseite), **▼** klappt wieder zu.
 - **Radar** zeigt die Flugzeuge rund um deinen Standort mit Entfernung und Richtung.
 - Notfall-Codes (7500, 7600, 7700) werden rot hervorgehoben.
 - **SNR** oben neben dem App-Namen: mittlerer Pegel der empfangenen Nachrichten über dem Rauschen, in dB (ab etwa 10 dB kommen die Nachrichten sicher an). Ohne Flugzeug in Reichweite steht dort 0 dB. Die Kurzinfo eines Flugzeugs zeigt sein eigenes SNR neben dem Pegel.
@@ -246,9 +246,12 @@ Der **Verkürzungsfaktor** berücksichtigt, dass Strom in einem Leiter langsamer
 
 Der Empfang von Funk ist in Deutschland erlaubt. Nachrichten, die nicht für dich bestimmt sind, darfst du nach § 5 TDDDG weder aufzeichnen noch an andere weitergeben. Das gilt z. B. für Pager, Flugfunk, ACARS und Betriebsfunk. Ausnahmen sind Rundfunk und Amateurfunk.
 
-Pocket Spectra hat kein Benutzerkonto, keine Werbung und keine Nutzungsstatistik. Alle empfangenen Daten bleiben auf dem Gerät. Mit Internet werden nur abgerufen:
-- Kartenkacheln,
-- Satelliten-Bahndaten,
-- abschaltbar: zu einem Flugzeug dessen öffentlicher Transpondercode und Rufzeichen (für Foto, Typ und Route).
+Pocket Spectra hat kein Benutzerkonto, keine Werbung und keine Nutzungsstatistik. Alle empfangenen Daten bleiben auf dem Gerät. Mit Internet wird nur abgerufen:
+- Kartenkacheln von tile.openstreetmap.org, solange eine Karte geöffnet ist (anderer Server: Einstellungen → Karten),
+- Satelliten-Bahndaten von celestrak.org beim Öffnen der Satellitenseite (höchstens alle 12 Stunden) und über „Abgleichen“,
+- nur wenn du es auf der Flugseite einschaltest: Typ, Kennzeichen und Route von adsbdb.com und Fotos von airport-data.com; dafür werden Transpondercode und Rufzeichen jedes empfangenen Flugzeugs gesendet,
+- Offline-Straßenkarten von download.mapsforge.org, wenn du die Kartenliste öffnest oder eine Karte lädst.
+
+Die Liste steht auch in der App unter Einstellungen → Über („Internetzugriffe“).
 
 Pocket Spectra ist freie Software unter der GPL-2.0-or-later.

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import app.pocketspectra.data.Demod
@@ -141,6 +142,8 @@ class ControlsPresentTest {
     @Test fun adsbFeatures() {
         start(Function.IDLE, Demod.WFM, 2)
         see("F-01", "Empfang starten")
+        see("F-03", "Flugzeugdetails online nachschlagen?")   // off until answered
+        see("F-03", "Einschalten")
         see("F-02", "Karte")
         see("F-07", "Karten")
         see("F-04", "Radar")
@@ -192,10 +195,16 @@ class ControlsPresentTest {
         see("E-04", "Deemphasis")
         see("E-05", "Bias-T")
         see("E-06", "Direct Sampling")
+        see("E-08", "Kachelserver")
         see("E-07", "DAB+-Senderliste")
         see("A-08", "Fehlerbericht teilen")
         see("A-09", "Über")
         see("A-01", "Einführung")
+        compose.onAllNodes(hasText("Über Pocket Spectra", substring = true) and hasClickAction())[0]
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)   // below the visible part of the sheet
+        compose.waitForIdle()
+        see("A-09", "Internetzugriffe")
+        for (host in listOf("tile.openstreetmap.org", "celestrak.org", "adsbdb.com", "airport-data.com", "download.mapsforge.org")) see("A-09", host)
         done()
     }
 

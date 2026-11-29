@@ -46,7 +46,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | A-06 | Hochformat, Querformat, Tablet, große Schrift (130 %) | überall | `junit:GalleryTest` | ja |
 | A-07 | Update von älteren Versionen: Einstellungen, ppm und Speicher bleiben erhalten | – | `junit:UpdateTest` | ja |
 | A-08 | Protokoll und Fehlerbericht ohne Standort, Serveradresse und Nachrichten | Einstellungen | `junit:AppLogTest` `ui:A-08` | – |
-| A-09 | „Über“: Version, Lizenzen, Datenquellen, Datenschutz | Einstellungen | `ui:A-09` `galerie:g24_ueber` | – |
+| A-09 | „Über“: Version, Lizenzen, Datenquellen, Internetzugriffe (Dienst, Zweck, wann und was gesendet wird), Datenschutz | Einstellungen | `ui:A-09` `galerie:g24_ueber` | – |
 | A-10 | Einführung beim ersten Start, erneut aufrufbar | Einführung | `galerie:g21_einfuehrung_1` `ui:A-01` | ja |
 
 ## V – Voice: Analog
@@ -97,7 +97,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 |---|---|---|---|---|
 | F-01 | Empfang mit dump1090, Liste der Flugzeuge, Nachrichtenrate | ADS-B | `host:adsb` `ui:F-01` `galerie:g08_fluege` | ja |
 | F-02 | Karte mit Flugspur, Farbe nach Höhe, eingebaute Grundkarte offline | ADS-B | `ui:F-02` `galerie:g08_fluege` | ja |
-| F-03 | Foto, Typ, Kennzeichen, Route online (abschaltbar) | ADS-B | `ui:F-03` | ja |
+| F-03 | Foto, Typ, Kennzeichen, Route online (adsbdb.com, airport-data.com): aus, bis es eingeschaltet wird; einmaliger Hinweis mit „Einschalten“ auf der Flugseite, Schalter in der Radar-Ansicht | ADS-B | `junit:OnlineLookupTest` `ui:F-03` | ja |
 | F-04 | Radar mit Entfernung und Richtung | ADS-B | `ui:F-04` | ja |
 | F-05 | Notfall-Codes 7500/7600/7700 rot | ADS-B | `junit:AdsbTest` | – |
 | F-06 | SNR in der Titelleiste und je Flugzeug | ADS-B | `junit:AdsbTest` `ui:F-06` | ja |
@@ -118,7 +118,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-01 | Pager POCSAG 512/1200/2400 und FLEX | Digital → Pager | `host:pager` `junit:UniqueKeysTest` `ui:G-01` `galerie:g11_digital_pager` | ja |
 | G-02 | Liste bekannter Pager-Kanäle (DAPNET, e*Message, P2000) | Digital → Pager | `ui:G-02` | ja |
 | G-03 | SSTV mit automatischer Moduserkennung, Galerie | Digital → SSTV | `host:sstv` `ui:G-03` `galerie:g12_sstv` | ja |
-| G-04 | Satelliten: Standort, Überflüge (SGP4), Bahndaten | Digital → Satelliten | `junit:Sgp4Test` `ui:G-04` `galerie:g13_satelliten` | ja |
+| G-04 | Satelliten: Standort, Überflüge (SGP4), Bahndaten eingebaut; Abgleich mit CelesTrak nur beim Öffnen der Satellitenseite (höchstens alle 12 h) und über „Abgleichen“, nie beim App-Start | Digital → Satelliten | `junit:Sgp4Test` `junit:TleStoreTest` `ui:G-04` `galerie:g13_satelliten` | ja |
 | G-05 | NOAA-Wetterbilder (APT), auch aus WAV | Digital → Satelliten | `host:apt` `ui:G-05` | ja |
 | G-06 | Meteor-Wetterbilder (LRPT) | Digital → Satelliten | `host:lrpt` `ui:G-06` | ja |
 | G-07 | Empfang am Überflug: startet rechtzeitig, stoppt selbst | Digital → Satelliten | `ui:G-07` | ja |
@@ -140,6 +140,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | E-05 | Bias-T | Einstellungen | `ui:E-05` | ja |
 | E-06 | Direct Sampling (Kurzwelle mit V3) | Einstellungen | `ui:E-06` | ja |
 | E-07 | DAB+-Senderliste löschen | Einstellungen | `ui:E-07` | – |
+| E-08 | Karten: eigener Kachelserver statt tile.openstreetmap.org (https, {z}/{x}/{y}) | Einstellungen | `junit:TileServerTest` `ui:E-08` | ja |
 
 ## X – Extras
 

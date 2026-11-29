@@ -86,13 +86,16 @@ fun AdsbScreen() {
     val tracks by Radio.adsb.tracks.collectAsState()
     val rate by Radio.adsb.messageRate.collectAsState()
     val error by Radio.adsb.error.collectAsState()
-    val infos by Radio.aircraftDb.infos.collectAsState()
+    val allInfos by Radio.aircraftDb.infos.collectAsState()
     val routes by Radio.aircraftDb.routes.collectAsState()
     val active = fn == Function.ADSB
     var rangeIdx by rememberSaveable { mutableIntStateOf(2) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var view by rememberSaveable { mutableIntStateOf(Radio.prefs.adsbView) }
     var online by rememberSaveable { mutableStateOf(Radio.prefs.adsbOnline) }
+    var chosen by rememberSaveable { mutableStateOf(Radio.prefs.adsbOnlineChosen) }
+    val setOnline: (Boolean) -> Unit = { online = it; chosen = true; Radio.setAdsbOnline(it) }
+    val infos = remember(allInfos, online) { app.pocketspectra.sdr.shownInfos(allInfos, online) }
     val home = Radio.adsb.home
     val sel = aircraft.firstOrNull { it.hex == selected }
 
@@ -118,6 +121,7 @@ fun AdsbScreen() {
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
         )
         error?.let { Text(it, color = Bad, modifier = Modifier.padding(horizontal = 16.dp)) }
+        if (!chosen) OnlineLookupHint(onEnable = { setOnline(true) }, onDismiss = { setOnline(false) })
 
         if (view == 0) {
             MapView(aircraft, tracks, home, active, selected, infos, routes) { selected = it }
@@ -147,9 +151,9 @@ fun AdsbScreen() {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(tr("Fotos & Details online"), fontSize = Type.Body)
-                            Text(tr("Typ, Kennzeichen, Route und Foto von adsbdb.com (sendet nur den Transpondercode)"), color = TextDim, fontSize = Type.Hint)
+                            Text(tr("Sendet Transpondercode und Rufzeichen jedes empfangenen Flugzeugs an adsbdb.com (Typ, Kennzeichen, Route); Fotos von airport-data.com"), color = TextDim, fontSize = Type.Hint)
                         }
-                        Switch(checked = online, onCheckedChange = { online = it; Radio.setAdsbOnline(it) })
+                        Switch(checked = online, onCheckedChange = setOnline)
                     }
                 }
                 item { SectionTitle(tr("Flugzeuge ({0})", aircraft.size)) }
@@ -335,6 +339,24 @@ private fun AircraftSummary(a: Aircraft, route: app.pocketspectra.sdr.RouteInfo?
                 ).joinToString(" · ") + tr("  · Pfeil ▲ für Foto und Details"),
                 color = TextDim, fontSize = Type.Caption, maxLines = 1,
             )
+        }
+    }
+}
+
+/** Shown until answered: the online lookup is off and nothing is sent unless the user turns it on here or in the radar view. */
+@Composable
+private fun OnlineLookupHint(onEnable: () -> Unit, onDismiss: () -> Unit) {
+    Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp)) {
+            Text(tr("Flugzeugdetails online nachschlagen?"), fontSize = Type.Body, fontWeight = FontWeight.SemiBold)
+            Text(
+                tr("Ausgeschaltet zeigt die App nur, was die Flugzeuge selbst senden. Eingeschaltet werden Transpondercode und Rufzeichen jedes empfangenen Flugzeugs an adsbdb.com gesendet, um Typ, Kennzeichen und Route nachzuschlagen; die Fotos kommen von airport-data.com. Später änderbar: Radar → „Fotos & Details online“."),
+                color = TextDim, fontSize = Type.Hint,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                androidx.compose.material3.TextButton(onClick = onDismiss) { Text(tr("Nicht jetzt")) }
+                androidx.compose.material3.TextButton(onClick = onEnable) { Text(tr("Einschalten")) }
+            }
         }
     }
 }

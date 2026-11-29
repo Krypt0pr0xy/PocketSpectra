@@ -61,6 +61,40 @@ private val DATA get() = listOf(
     tr("Satelliten-Bahndaten: CelesTrak"),
 )
 
+private data class Service(val host: String, val use: String, val contacted: String)
+
+/** Every internet access of the app: host, purpose, and when it happens and what is sent. */
+private val SERVICES get() = listOf(
+    Service(
+        "tile.openstreetmap.org", tr("Kartenkacheln"),
+        tr("Solange eine Karte geöffnet ist und Internet da ist. Übertragen wird der angezeigte Kartenausschnitt. Anderer Server: Einstellungen → Karten."),
+    ),
+    Service(
+        "celestrak.org", tr("Satelliten-Bahndaten"),
+        tr("Beim Öffnen von Digital → Satelliten, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, und über „Abgleichen“. Übertragen werden die Katalognummern der sechs Satelliten."),
+    ),
+    Service(
+        "adsbdb.com", tr("Flugzeugtyp, Kennzeichen, Route"),
+        tr("Ausgeschaltet, bis du es im Tab ADS-B einschaltest. Dann für jedes empfangene Flugzeug, auch im Hintergrund. Übertragen werden Transpondercode und Rufzeichen."),
+    ),
+    Service(
+        "airport-data.com", tr("Flugzeugfotos"),
+        tr("Nur bei eingeschalteter Flugzeugabfrage, wenn du die Details eines Flugzeugs mit Foto öffnest."),
+    ),
+    Service(
+        "download.mapsforge.org", tr("Offline-Straßenkarten"),
+        tr("Wenn du die Liste der Offline-Karten öffnest (Dateigrößen) und wenn du eine Karte herunterlädst."),
+    ),
+    Service(
+        "triq.org", tr("Pulsanzeige der Signalanalyse"),
+        tr("Nur wenn du „Pulse online“ antippst: der Browser öffnet die Seite, die Pulsdaten stehen in der Adresse."),
+    ),
+    Service(
+        "rtl_tcp", tr("Stick im Netzwerk"),
+        tr("Nur der Server, den du in den Einstellungen einträgst."),
+    ),
+)
+
 /** "Über Pocket Spectra": version, licence, components, data sources, privacy. */
 @Composable
 fun AboutDialog(onDismiss: () -> Unit) {
@@ -107,9 +141,22 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     }
                     SectionTitle(tr("Daten und Dienste"))
                     DATA.forEach { Text("• $it", fontSize = Type.Label, color = TextDim) }
+                    SectionTitle(tr("Internetzugriffe"))
+                    Text(
+                        tr("Die App nutzt das Internet nur für das Folgende und nur dann, wenn die genannte Ansicht offen ist oder du es auslöst. Der jeweilige Dienst sieht dabei deine IP-Adresse."),
+                        fontSize = Type.Label, color = TextDim,
+                    )
+                    SERVICES.forEach { s ->
+                        Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                Text("${s.host} · ${s.use}", fontSize = Type.Body, fontWeight = FontWeight.SemiBold)
+                                Text(s.contacted, fontSize = Type.Caption, color = TextDim)
+                            }
+                        }
+                    }
                     SectionTitle(tr("Datenschutz"))
                     Text(
-                        tr("Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät. Mit Internet werden nur Kartenkacheln, Bahndaten und – abschaltbar – zu einem Flugzeug dessen öffentlicher Transpondercode und Rufzeichen abgefragt. Der Standort für die Satellitenvorhersage bleibt auf dem Gerät."),
+                        tr("Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät. Was die App aus dem Internet abruft und was sie dabei sendet, steht oben unter „Internetzugriffe“; die Flugzeugabfrage ist ausgeschaltet, bis du sie einschaltest. Der Standort für die Satellitenvorhersage bleibt auf dem Gerät."),
                         fontSize = Type.Label, color = TextDim,
                     )
                     SectionTitle(tr("Rechtliches"))

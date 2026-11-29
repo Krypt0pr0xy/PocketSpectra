@@ -55,7 +55,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 **ADS-B**
 - [ ] **F-01** ADS-B starten: Flugzeuge in der Liste
 - [ ] **F-02** Karte mit Flugspur; ohne Internet Grundkarte
-- [ ] **F-03** Flugzeug antippen, ▲: Foto und Route (mit Internet)
+- [ ] **F-03** Hinweis „Flugzeugdetails online nachschlagen?“ → „Einschalten“; Flugzeug antippen, ▲: Foto und Route (mit Internet). Ausgeschaltet: kein Foto, keine Route
 - [ ] **F-04** Radar zeigt Entfernung und Richtung
 - [ ] **F-06** ADS-B: oben SNR (ohne Flugzeuge 0 dB); Flugzeug-Details mit SNR
 - [ ] **F-07** Karten → Offline-Straßenkarte laden, danach ohne Netz sichtbar
@@ -86,6 +86,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **E-04** Stereo aus: MONO
 - [ ] **E-05** Bias-T an mit aktivem Verstärker: Empfang besser
 - [ ] **E-06** V3 mit Direct Sampling: Kurzwelle hörbar
+- [ ] **E-08** Karten → Kachelserver: eigene Adresse eintragen, Karte neu öffnen: Kacheln kommen von dort; Feld leeren: wieder OpenStreetMap
 
 **Extras**
 - [ ] **X-01** Bandplan-Eintrag antippen: Radio stellt das Band ein

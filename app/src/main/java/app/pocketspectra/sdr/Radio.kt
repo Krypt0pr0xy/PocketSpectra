@@ -376,7 +376,7 @@ object Radio : UsbConnector.Listener {
         pager = PagerRunner(app)
         aircraftDb = AircraftDb(app, scope).apply { enabled = prefs.adsbOnline }
         sstv = SstvRunner(app, scope)
-        satellites = SatelliteStore(app, scope).also { it.syncIfNeeded() }
+        satellites = SatelliteStore(app, scope)  // no download here: the satellite screen asks for it
         apt = AptRunner(app, scope)
         lrpt = LrptRunner(app, scope, apt)
         offlineMaps = OfflineMapStore(app, scope)

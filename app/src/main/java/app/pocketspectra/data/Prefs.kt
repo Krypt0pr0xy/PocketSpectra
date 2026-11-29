@@ -172,9 +172,16 @@ class Prefs(context: Context) {
         get() = p.getInt("satMinEl", 10)
         set(v) = p.edit().putInt("satMinEl", v).apply()
 
-    var adsbOnline: Boolean  // look up type, photo and route on adsbdb.com
-        get() = p.getBoolean("adsbOnline", true)
+    /** Look up type, route and photo online (adsbdb.com, airport-data.com): off until the user turns it on. */
+    var adsbOnline: Boolean
+        get() = p.getBoolean("adsbOnline", false)
         set(v) = p.edit().putBoolean("adsbOnline", v).apply()
+    /** True once the user has answered (hint on the flights screen or the switch): the hint is shown until then. */
+    val adsbOnlineChosen: Boolean get() = p.contains("adsbOnline")
+    /** Own map tile server ("https://…/{z}/{x}/{y}.png"); empty = tile.openstreetmap.org. */
+    var tileServer: String
+        get() = p.getString("tileServer", "") ?: ""
+        set(v) = p.edit().putString("tileServer", v).apply()
     var adsbView: Int  // 0 = map, 1 = radar + list
         get() = p.getInt("adsbView", 0)
         set(v) = p.edit().putInt("adsbView", v).apply()
@@ -227,6 +234,14 @@ class Prefs(context: Context) {
             p.edit().putString("dabStations", a.toString()).apply()
         }
 }
+
+/** A tile server address the app can use: https (Android blocks plain http) and the three placeholders. */
+fun validTileServer(s: String): Boolean =
+    s.startsWith("https://") && s.length > 8 && s.none { it.isWhitespace() } && listOf("{z}", "{x}", "{y}").all { it in s }
+
+/** Address of one map tile on the server [template]. */
+fun tileUrl(template: String, z: Int, x: Int, y: Int): String =
+    template.replace("{z}", z.toString()).replace("{x}", x.toString()).replace("{y}", y.toString())
 
 /** Memory channels as JSON (export file and storage format). */
 fun memoriesToJson(list: List<Memory>): String {

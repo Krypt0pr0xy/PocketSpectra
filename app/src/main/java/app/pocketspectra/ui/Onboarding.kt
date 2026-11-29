@@ -95,7 +95,7 @@ fun OnboardingDialog(onDone: () -> Unit) {
             Para(tr("Am Fenster oder draußen ist der Empfang viel besser als im Raum. Ein USB-Verlängerungskabel hilft, den Stick vom Handy wegzubringen (weniger Störungen)."))
         },
         Page(Icons.Default.CloudOff, tr("Offline und Datenschutz")) {
-            Para(tr("Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, Flugzeugfotos und -routen, aktuelle Satelliten-Bahndaten."))
+            Para(tr("Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, solange eine Karte offen ist; aktuelle Bahndaten, wenn du Digital → Satelliten öffnest; Typ, Route und Foto von Flugzeugen nur, wenn du das im Tab ADS-B einschaltest. Alle Dienste: Einstellungen → Über."))
             Para(tr("Für unterwegs kannst du Straßenkarten für dein Bundesland herunterladen (Karte → „Karten“)."))
             Para(tr("Empfangene Nachrichten (Pager, ACARS) bleiben auf dem Gerät. Nachrichten, die nicht für dich bestimmt sind, dürfen nicht weitergegeben werden."))
             Para(tr("Bei Problemen: Einstellungen → „Fehlerbericht teilen“. Den Bericht verschickst nur du selbst."))

@@ -45,6 +45,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.pocketspectra.data.OfflineBaseMap
 import app.pocketspectra.data.isOnline
+import app.pocketspectra.data.tileUrl
+import app.pocketspectra.data.validTileServer
 import app.pocketspectra.sdr.Aircraft
 import app.pocketspectra.sdr.AircraftInfo
 import app.pocketspectra.sdr.RouteInfo
@@ -58,6 +60,7 @@ import kotlinx.coroutines.withContext
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
@@ -85,10 +88,11 @@ fun AircraftMap(
     val state = remember { object { var centered = false; var focusKey = 0 } }
     var online by remember { mutableStateOf(isOnline(ctx)) }
     var mode by remember { mutableStateOf("") }
+    val tiles = remember { onlineTiles(app.pocketspectra.sdr.Radio.prefs.tileServer) }
     val map = remember {
         configureOsmdroid(ctx)
         MapView(ctx).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
+            setTileSource(tiles)
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             minZoomLevel = 3.0
@@ -126,7 +130,7 @@ fun AircraftMap(
                 )
             }.onFailure { app.pocketspectra.AppLog.w("Offline-Karte nicht lesbar: ${it.message}") }
         } else {
-            map.setTileProvider(org.osmdroid.tileprovider.MapTileProviderBasic(ctx, TileSourceFactory.MAPNIK))
+            map.setTileProvider(org.osmdroid.tileprovider.MapTileProviderBasic(ctx, tiles))
             map.setUseDataConnection(online)
         }
         base.show = !online && offlineMaps.isEmpty()
@@ -247,6 +251,14 @@ private class BaseMapOverlay(private val density: Float) : Overlay() {
             c.drawCircle(pt.x.toFloat(), pt.y.toFloat(), 2 * density, dot)
             c.drawText(p.name, pt.x + 4 * density, pt.y - 3 * density, if (p.airport) airport else city)
         }
+    }
+}
+
+/** Online tiles: tile.openstreetmap.org, or the server from the settings (own cache folder per server). */
+private fun onlineTiles(server: String): org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase {
+    if (!validTileServer(server)) return TileSourceFactory.MAPNIK
+    return object : org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase("tiles-" + Integer.toHexString(server.hashCode()), 0, 19, 256, ".png", arrayOf(server)) {
+        override fun getTileURLString(i: Long) = tileUrl(server, MapTileIndex.getZoom(i), MapTileIndex.getX(i), MapTileIndex.getY(i))
     }
 }
 
