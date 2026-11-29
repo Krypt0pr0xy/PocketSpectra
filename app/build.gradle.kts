@@ -12,6 +12,19 @@ val signing = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
+// -PallowDebugSigning signs a release build with the debug key. For trying a release build on
+// your own device only: such a build cannot be updated by one signed with the release key.
+val allowDebugSigning = providers.gradleProperty("allowDebugSigning").map { it != "false" }.getOrElse(false)
+
+gradle.taskGraph.whenReady {
+    if (allTasks.any { it.project == project && it.name in setOf("assembleRelease", "bundleRelease") }) {
+        when {
+            signing.isNotEmpty() -> {}
+            allowDebugSigning -> logger.lifecycle("Release signing: no keystore.properties, signed with the DEBUG key (-PallowDebugSigning). Do not publish this build.")
+            else -> logger.lifecycle("Release signing: no keystore.properties, the release build is UNSIGNED (-PallowDebugSigning signs it with the debug key for local testing).")
+        }
+    }
+}
 
 android {
     namespace = "app.pocketspectra"
@@ -45,6 +58,22 @@ android {
         }
     }
 
+    // Which key signs the release build:
+    //   keystore.properties present  -> the release key
+    //   -PallowDebugSigning          -> the debug key (local testing)
+    //   otherwise                    -> none, the build is unsigned
+    // F-Droid signs the app itself or copies the developer's signature onto its own build, and
+    // needs an unsigned build for both. Before building, fdroidserver deletes the signingConfigs
+    // block above and every line of the form "signingConfig = <one word>" from this file
+    // (remove_signing_keys in fdroidserver/common.py). That leaves "release" unknown here, hence
+    // findByName, and a release build type without signing config, which is also unsigned.
+    // Keep the assignment in the release block a single word, or the stripper misses it.
+    val releaseSigning = when {
+        signing.isNotEmpty() -> signingConfigs.findByName("release")
+        allowDebugSigning -> signingConfigs.findByName("debug")
+        else -> null
+    }
+
     buildTypes {
         debug {
             // native DSP needs optimisation even in debug builds, otherwise WFM stutters
@@ -54,8 +83,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // own release key; without keystore.properties (e.g. a fresh checkout) the debug key is used
-            signingConfig = if (signing.isNotEmpty()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            signingConfig = releaseSigning
         }
     }
 

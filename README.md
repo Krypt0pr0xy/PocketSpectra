@@ -59,10 +59,10 @@ Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md) · Alle Fu
 ```
 scripts/setup_toolchain.sh    # einmalig: JDK, Android SDK/NDK
 scripts/build_tools.sh        # nur nach Änderungen an rtl_433 / dump1090 / multimon-ng / meteor
-./gradlew assembleRelease     # -> app/build/outputs/apk/release/app-release.apk
+./gradlew assembleRelease     # -> app/build/outputs/apk/release/app-release.apk (ohne keystore.properties: app-release-unsigned.apk)
 ```
 
-**Signatur:** Release-APKs werden mit dem eigenen Schlüssel `keystore/pocketspectra-release.jks` signiert. Passwörter stehen in `keystore.properties`. Beide liegen nicht in Git und müssen sicher aufbewahrt werden: Ohne sie lassen sich keine Updates mehr ausliefern, die über eine installierte Version passen. Fehlt `keystore.properties`, wird mit dem Debug-Schlüssel signiert.
+**Signatur:** Release-APKs werden mit dem eigenen Schlüssel `keystore/pocketspectra-release.jks` signiert. Passwörter stehen in `keystore.properties`. Beide liegen nicht in Git und müssen sicher aufbewahrt werden: Ohne sie lassen sich keine Updates mehr ausliefern, die über eine installierte Version passen. Fehlt `keystore.properties`, ist das Release-APK unsigniert (`app-release-unsigned.apk`) und lässt sich so nicht installieren; der Build sagt das in einer Zeile. Das ist Absicht: Ein versehentlich mit dem Debug-Schlüssel signiertes Release ließe sich später nicht aktualisieren, und F-Droid braucht einen unsignierten Build. Nur zum Ausprobieren am eigenen Gerät signiert `./gradlew assembleRelease -PallowDebugSigning` mit dem Debug-Schlüssel.
 
 ## Tests
 
