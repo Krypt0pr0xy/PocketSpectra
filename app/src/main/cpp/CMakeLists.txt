@@ -5,8 +5,12 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(TP ${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party)
 
+get_filename_component(REPO_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../../../.. ABSOLUTE)
+
 if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_compile_options(-O3 -ffast-math)
+    # __FILE__ and friends relative to the repository: no build machine path in the release libraries
+    add_compile_options(-ffile-prefix-map=${REPO_ROOT}=.)
 endif()
 
 # ---------------------------------------------------------------- libusb

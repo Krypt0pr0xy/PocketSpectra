@@ -15,13 +15,16 @@ NINJA=/opt/android-sdk/cmake/3.22.1/bin/ninja
 API=28
 TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin
 TOOLS=${*:-rtl_433 dump1090 multimon meteor_demod meteor_decode}
+# __FILE__ relative to the repository: no build machine path in the binaries
+PREFIX_MAP="-ffile-prefix-map=$ROOT=."
 ABIS=${ABIS:-arm64-v8a armeabi-v7a x86_64}
 
 cmake_build() { # src builddir abi target extra...
   local src=$1 b=$2 abi=$3 target=$4; shift 4
   $CMAKE -S $src -B $b -G Ninja -DCMAKE_MAKE_PROGRAM=$NINJA \
     -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake \
-    -DANDROID_ABI=$abi -DANDROID_PLATFORM=android-$API -DCMAKE_BUILD_TYPE=Release "$@" >/dev/null
+    -DANDROID_ABI=$abi -DANDROID_PLATFORM=android-$API -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_C_FLAGS="$PREFIX_MAP" "$@" >/dev/null
   $CMAKE --build $b --target $target >/dev/null
 }
 
@@ -52,7 +55,7 @@ for ABI in $ABIS; do
         mkdir -p $ROOT/build && rm -rf $B && cp -r $ROOT/third_party/dump1090 $B
         make -C $B -j$(nproc) dump1090 CC="$CC" UNAME=Linux ARCH=$ARCH \
           RTLSDR=no BLADERF=no HACKRF=no LIMESDR=no SOAPYSDR=no DUMP1090_VERSION=pocketspectra \
-          CPPFLAGS="-I$ROOT/scripts/android_stubs -DHWCAP_ARM_NEON=4096 -DHWCAP_ARM_VFPv4=65536" DUMP1090_CFLAGS="-std=c11 -fno-common -w" \
+          CPPFLAGS="$PREFIX_MAP -I$ROOT/scripts/android_stubs -DHWCAP_ARM_NEON=4096 -DHWCAP_ARM_VFPv4=65536" DUMP1090_CFLAGS="-std=c11 -fno-common -w" \
           LIBS="-lm" LIBS_CURSES= >/dev/null
         install_bin $B/dump1090 $ABI dump1090 ;;
       multimon)
