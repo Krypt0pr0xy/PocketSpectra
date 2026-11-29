@@ -10,7 +10,7 @@ try:
     dec = Image.open(sys.argv[2]).convert("RGB").resize(ref.size)
 except Exception:
     print("FAIL no picture")
-    sys.exit(0)
+    sys.exit(1)
 
 
 def psnr(a, b):
@@ -20,4 +20,6 @@ def psnr(a, b):
 
 
 best = max((psnr(ref, ImageChops.offset(dec, s, 0)), s) for s in range(-4, 5))
-print(f"PSNR {best[0]:.1f} dB (Versatz {best[1]:+d} px) " + ("OK" if best[0] > 20 else "FAIL"))
+ok = best[0] > 20
+print(f"PSNR {best[0]:.1f} dB (Versatz {best[1]:+d} px) " + ("OK" if ok else "FAIL"))
+sys.exit(0 if ok else 1)

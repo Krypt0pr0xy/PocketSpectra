@@ -12,3 +12,4 @@ good = len(ok) >= 10
 print(f"   {sys.argv[2]}: {len(rows)} Statuszeilen, {len(ok)} mit RS-Erfolg, {len(seqs)} VCDU-Nummern, Viterbi {vit:.0f} " + ("OK" if good else "FAIL"))
 if not rows:
     print("   (keine Statuszeilen erkannt, Ausgabe: " + text.strip().replace("\n", " | ")[:300] + ")")
+sys.exit(0 if good else 1)
