@@ -96,6 +96,8 @@ Die externen Decoder laufen als eigene Prozesse. Stürzt einer ab, läuft die Ap
 
 ## Lizenz
 
-GPL-2.0-or-later, Lizenztext in [LICENSE](LICENSE).
+Die App als Ganzes steht unter **GPL-3.0-or-later**, Lizenztext in [LICENSE](LICENSE). Der Grund: In `libpocketspectra.so` sind Dateien aus welle.io gelinkt, die unter GPL-3.0-or-later stehen, und die Bibliotheken unter Apache-2.0 und LGPL-3.0 vertragen sich mit GPLv3, aber nicht mit GPLv2.
+
+Der eigene Code von Pocket Spectra (alle Dateien mit `SPDX-License-Identifier: GPL-2.0-or-later`) bleibt unter GPL-2.0-or-later: Wer nur diese Dateien übernimmt, darf sie weiterhin nach GPL Version 2 oder später verwenden. Der Text der GPLv2 liegt in [LICENSES/GPL-2.0-or-later.txt](LICENSES/GPL-2.0-or-later.txt).
 
 Die enthaltene Software hat eigene Lizenzen: librtlsdr, rtl_433 und dump1090 GPL-2.0-or-later; welle.io und multimon-ng GPL-2.0-or-later mit Teilen unter GPL-3.0-or-later (die DABlin-Dateien in welle.io, die FLEX-Decoder in multimon-ng); Mongoose in rtl_433 GPL-2.0-only; libusb, mpg123 und libfec LGPL-2.1; mapsforge LGPL-3.0; AndroidX, Compose, Kotlin, osmdroid, Coil Apache-2.0; dazu MIT, ISC, BSD und 0BSD. Die Tabelle steht in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md), die vollständige Liste mit Urheberzeilen in [app/src/main/assets/licenses.json](app/src/main/assets/licenses.json), die Lizenztexte in [LICENSES/](LICENSES). In der App: Einstellungen → „Über Pocket Spectra“ → „Lizenzen und Quellcode“.
