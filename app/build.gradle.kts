@@ -47,7 +47,8 @@ android {
         }
         externalNativeBuild {
             cmake {
-                arguments += listOf("-DANDROID_STL=c++_shared")
+                // ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES: 16 KB aligned LOAD segments (Android 15+, Google Play)
+                arguments += listOf("-DANDROID_STL=c++_shared", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
             }
         }
     }

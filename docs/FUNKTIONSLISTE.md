@@ -162,6 +162,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | T-04 | Diese Liste stimmt mit den Tests überein | – | `junit:FeatureListTest` | – |
 | T-05 | Bedienelemente in der echten Handy-Oberfläche erreichbar | – | `junit:ControlsPresentTest` | – |
 | T-06 | Versionsnummer: versionCode und versionName stehen für F-Droid lesbar in der Build-Datei und passen zusammen (ab 1.8.3: Haupt × 10000 + Neben × 100 + Patch) | – | `junit:VersionCodeTest` | – |
+| T-07 | Decoder-Programme laufen auf Geräten mit 16-KB-Speicherseiten (Android 15+, Google Play) und enthalten keine Pfade des Build-Rechners | – | `junit:NativeLibsTest` | – |
 
 ## Entfernt
 

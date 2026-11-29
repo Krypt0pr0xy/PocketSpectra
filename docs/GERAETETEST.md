@@ -97,6 +97,16 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 **Technik**
 - [ ] **T-01** 30 Minuten UKW im Hintergrund: keine Aussetzer, Akku normal
 
+## Neu gebaute Decoder-Programme (16-KB-Speicherseiten, nach dem Review vom 29.11.2026)
+
+Die fünf mitgelieferten Programme wurden neu gebaut (16 KB ausgerichtet, ohne Build-Pfade). Auf dem PC lassen sie sich nicht starten, deshalb hier kurz jedes einmal:
+
+- [ ] ADS-B starten: Flugzeuge erscheinen (dump1090)
+- [ ] 433 MHz starten: Sensoren oder die Signalanalyse zeigen etwas (rtl_433)
+- [ ] Digital → Pager starten: Meldungen kommen an (multimon-ng)
+- [ ] Digital → APRS starten (144,800 MHz): Stationen erscheinen (multimon-ng)
+- [ ] Digital → Satelliten → Meteor: Empfang startet ohne Fehlermeldung „Programm nicht startbar“ (meteor_demod, meteor_decode)
+
 ## Installation (neu in 1.0)
 - [ ] 1.0 installiert, App heißt „Pocket Spectra“, Kanäle per Import zurückgeholt
 

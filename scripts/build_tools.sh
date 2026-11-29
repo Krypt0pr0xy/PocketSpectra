@@ -17,6 +17,8 @@ TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin
 TOOLS=${*:-rtl_433 dump1090 multimon meteor_demod meteor_decode}
 # __FILE__ relative to the repository: no build machine path in the binaries
 PREFIX_MAP="-ffile-prefix-map=$ROOT=."
+# 16 KB page size (Android 15+ devices, required by Google Play): LOAD segments aligned to 16 KB
+PAGE_LD="-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
 ABIS=${ABIS:-arm64-v8a armeabi-v7a x86_64}
 
 cmake_build() { # src builddir abi target extra...
@@ -24,7 +26,8 @@ cmake_build() { # src builddir abi target extra...
   $CMAKE -S $src -B $b -G Ninja -DCMAKE_MAKE_PROGRAM=$NINJA \
     -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake \
     -DANDROID_ABI=$abi -DANDROID_PLATFORM=android-$API -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_C_FLAGS="$PREFIX_MAP" "$@" >/dev/null
+    -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON -DCMAKE_C_FLAGS="$PREFIX_MAP" -DCMAKE_CXX_FLAGS="$PREFIX_MAP" \
+    -DCMAKE_EXE_LINKER_FLAGS="$PAGE_LD" "$@" >/dev/null
   $CMAKE --build $b --target $target >/dev/null
 }
 
@@ -56,7 +59,7 @@ for ABI in $ABIS; do
         make -C $B -j$(nproc) dump1090 CC="$CC" UNAME=Linux ARCH=$ARCH \
           RTLSDR=no BLADERF=no HACKRF=no LIMESDR=no SOAPYSDR=no DUMP1090_VERSION=pocketspectra \
           CPPFLAGS="$PREFIX_MAP -I$ROOT/scripts/android_stubs -DHWCAP_ARM_NEON=4096 -DHWCAP_ARM_VFPv4=65536" DUMP1090_CFLAGS="-std=c11 -fno-common -w" \
-          LIBS="-lm" LIBS_CURSES= >/dev/null
+          LDFLAGS="$PAGE_LD" LIBS="-lm" LIBS_CURSES= >/dev/null
         install_bin $B/dump1090 $ABI dump1090 ;;
       multimon)
         B=$ROOT/build/multimon-$ABI
