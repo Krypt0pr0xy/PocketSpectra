@@ -13,6 +13,9 @@ constexpr long kHist = 16384;
 constexpr long kLookBack = (12 + 77) * kSps + 1;
 constexpr int kSlotPeriod = 2880; // 288 symbols = 60 ms: next burst of the same slot
 constexpr long kSlotRefAge = 48000;  // the 60 ms rhythm of a transmission is trusted for 1 s
+// A Voice LC header belongs to the voice that starts within 3 s of it (DigitalVoice.kt keeps
+// it as long); an older one is of a call that was not heard.
+constexpr long kHeaderAge = 3 * 48000;
 // parity patterns (4 bits, MSB = first parity bit) of each data bit, from the generator matrices
 // (ETSI TS 102 361-1 tables B.15, B.17, B.14)
 const uint8_t kP1511[11] = {0b1001, 0b1101, 0b1111, 0b1110, 0b0111, 0b1010, 0b0101, 0b1011, 0b1100, 0b0110, 0b0011};
@@ -73,7 +76,82 @@ bool rs129Ok(const uint8_t c[12]) {
     }
     return true;
 }
+
+// Quadratic residue (16,7,6): the 9 parity bits (first one = MSB) of each of the 7 EMB data
+// bits, generator matrix of ETSI TS 102 361-1 table B.12
+const uint16_t kQr[7] = {0b001001111, 0b100011110, 0b110110111, 0b111100010, 0b111001001, 0b011100101, 0b001110011};
+
+// Hamming(16,11,4): the 5 parity bits (first one = MSB) of each data bit, table B.16. All are
+// of odd weight: a single bit error gives a syndrome of odd weight (corrected), two bit
+// errors one of even weight (noticed).
+const uint8_t kP1611[11] = {0b10011, 0b11010, 0b11111, 0b11100, 0b01110, 0b10101, 0b01011, 0b10110, 0b11001, 0b01101, 0b00111};
+
+// One row of the embedded LC block. 0 = code word as received, 1 = one bit corrected,
+// 2 = two bit errors (left as it is).
+int hamming1611Fix(uint8_t* w) {
+    uint8_t syn = 0;
+    for (int i = 0; i < 11; i++) if (w[i]) syn ^= kP1611[i];
+    for (int j = 0; j < 5; j++) syn ^= (uint8_t)(w[11 + j] << (4 - j));
+    if (!syn) return 0;
+    for (int i = 0; i < 11; i++) if (kP1611[i] == syn) { w[i] ^= 1; return 1; }
+    for (int j = 0; j < 5; j++) if (syn == (1 << (4 - j))) { w[11 + j] ^= 1; return 1; }
+    return 2;
+}
 }  // namespace
+
+// The code has minimum distance 6: up to two bit errors are corrected, three always noticed.
+// Of all 16-bit words 27 % are within two bits of a code word, so a "corrected" EMB alone
+// proves little; see embedded().
+int DmrDecoder::embDecode(uint16_t rx, int* errors) {
+    for (int d = 0; d < 128; d++) {
+        uint16_t cw = (uint16_t)(d << 9);
+        for (int i = 0; i < 7; i++) if (d & (0x40 >> i)) cw ^= kQr[i];
+        int e = __builtin_popcount((unsigned)(cw ^ rx));
+        if (e <= 2) { *errors = e; return d; }
+    }
+    return -1;
+}
+
+// Embedded LC, ETSI TS 102 361-1 clause B.2.1 and figure B.3: the 128 bits of bursts B-E fill
+// a matrix of 8 rows x 16 columns column by column (top to bottom, left to right). Rows 1-7:
+// 11 information bits and Hamming(16,11,4) parity; row 8: even parity of each column.
+// Information: LC(71)-LC(50) in rows 1-2, then 10 LC bits and one bit of the 5-bit checksum
+// per row. Rows are corrected by one bit each; one row with two bit errors is repaired where
+// the column parity names exactly its two columns; one odd column with every row a code word
+// is a bit error in the parity row. Anything else is not a code word. (The code has minimum
+// distance 8; this takes back at most three bit errors, so a wrong block needs five or more.)
+// Checksum: sum of the 9 LC octets mod 31 (formula B.26).
+int DmrDecoder::embLcDecode(const uint8_t in[128], uint8_t lc[9]) {
+    uint8_t m[8][16];
+    for (int c = 0; c < 16; c++) for (int r = 0; r < 8; r++) m[r][c] = in[8 * c + r] & 1;
+    int two = -1, nTwo = 0;
+    for (int r = 0; r < 7; r++) if (hamming1611Fix(m[r]) == 2) { two = r; nTwo++; }
+    int odd[16], nOdd = 0;
+    for (int c = 0; c < 16; c++) {
+        int par = 0;
+        for (int r = 0; r < 8; r++) par ^= m[r][c];
+        if (par) odd[nOdd++] = c;
+    }
+    if (nTwo == 1 && nOdd == 2) {
+        m[two][odd[0]] ^= 1;
+        m[two][odd[1]] ^= 1;
+        if (hamming1611Fix(m[two]) != 0) return 1;
+    } else if (nTwo || nOdd > 1) {
+        return 1;
+    }
+    uint8_t bits[72];
+    int k = 0, cs = 0, sum = 0;
+    for (int r = 0; r < 7; r++) {
+        for (int c = 0; c < (r < 2 ? 11 : 10); c++) bits[k++] = m[r][c];
+        if (r >= 2) cs = cs << 1 | m[r][10];
+    }
+    for (int i = 0; i < 9; i++) {
+        lc[i] = 0;
+        for (int j = 0; j < 8; j++) lc[i] = (uint8_t)(lc[i] << 1 | bits[8 * i + j]);
+        sum += lc[i];
+    }
+    return sum % 31 == cs ? 0 : 2;
+}
 
 // ETSI TS 102 361-1 table 9.2
 const char* const DmrDecoder::kSync[8] = {
@@ -174,7 +252,7 @@ void DmrDecoder::reset() {
     bestCorr_ = 0;
     pending_.clear();
     slotRef_[0] = slotRef_[1] = -1;
-    for (int s = 0; s < 3; s++) { voiceLeft_[s] = 0; inCall_[s] = false; }
+    for (int s = 0; s < 3; s++) { voiceLeft_[s] = 0; inCall_[s] = false; call_[s] = Call(); }
     std::lock_guard<std::mutex> l(mtx_);
     out_.clear();
 }
@@ -231,6 +309,7 @@ void DmrDecoder::feed(const float* x, size_t n) {
             for (int s = 0; s < 3; s++) {
                 if (inCall_[s] && end - lastVoice_[s] > 24000) {
                     inCall_[s] = false;
+                    call_[s] = Call();
                     std::lock_guard<std::mutex> l(mtx_);
                     out_.push_back({Event::VoiceEnd, s});
                 }
@@ -270,7 +349,7 @@ void DmrDecoder::checkSync(long end) {
         // a real sync replaces a scheduled voice burst at the same place
         pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Pending& q) { return std::labs(q.syncEnd - se) < 100; }),
                        pending_.end());
-        pending_.push_back({se + 54 * kSps + 5, se, type, (type & 1) != 0, 0, type, dc, L, mu});
+        pending_.push_back({se + 54 * kSps + 5, se, type, (type & 1) != 0, 0, type, 0, dc, L, mu});
         return;
     }
     if (bestEnd_ < 0 && !pending_.empty()) {
@@ -332,12 +411,18 @@ void DmrDecoder::processBurst(const Pending& q) {
     auto done = [&](Burst::Result r) { tr.result = r; if (trace_) trace_(tr); };
     if (q.voice) {
         if (type >= 0) voiceLeft_[slot] = 5;  // superframe start (burst A)
+        tr.index = q.index;
+        // a header of a call that was not heard says nothing about this one
+        Call& c = call_[slot];
+        if (!inCall_[slot] && c.headerAt >= 0 && se - c.headerAt > kHeaderAge) c = Call();
+        const bool news = type < 0 && embedded(se, slot, tr);
         done(Burst::Voice);
         voiceBurst(se, slot);
+        if (news) tell(slot);
         if (voiceLeft_[slot] > 0) {
             voiceLeft_[slot]--;
             long next = se + kSlotPeriod;
-            pending_.push_back({next + 54 * kSps + 5, next, -1, true, slot, q.origin, q.dc, q.level, q.mu});
+            pending_.push_back({next + 54 * kSps + 5, next, -1, true, slot, q.origin, q.index + 1, q.dc, q.level, q.mu});
         }
         return;
     }
@@ -383,7 +468,15 @@ void DmrDecoder::processBurst(const Pending& q) {
     done(Burst::Lc);
     if (flco != 0 && flco != 3 && dt == 1) return;
     std::lock_guard<std::mutex> l(mtx_);
+    Call& c = call_[slot];
+    c = Call();
     if (dt == 1) {
+        c.cc = cc;
+        c.lc = true;
+        c.group = e.group;
+        c.src = e.src;
+        c.dst = e.dst;
+        c.headerAt = se;
         e.kind = Event::Header;
         out_.push_back(e);
     } else {
@@ -395,6 +488,105 @@ void DmrDecoder::processBurst(const Pending& q) {
             out_.push_back(e);
         }
     }
+}
+
+// Embedded signalling of a voice burst B-F (TS 102 361-1 clause 6.1, figure 6.4, table E.6):
+// the 48 bits where burst A has its sync are EMB (8 bits) | embedded signalling (32) | EMB (8).
+// EMB (table 9.3): colour code (4), PI (1), LCSS (2), QR(16,7,6) parity (9).
+//   - Colour code: a call whose colour code is not known takes it from the first EMB received
+//     as a code word (of random bits one word in 512 is one). A known colour code changes only
+//     with two such EMBs in a row that agree, and then the IDs known so far are dropped: it is
+//     another transmitter.
+//   - Embedded LC (clause 7.1.3): LCSS (table 9.20) 1 = first, 3 = continuation, 2 = last
+//     fragment, on four voice bursts in a row, each with a readable EMB of the same colour code
+//     and PI = 0. LCSS 0 is a single fragment (Null message of annex D.1, reverse channel,
+//     privacy information of a manufacturer) and PI = 1 reverse channel signalling for the
+//     other slot (table 9.19): both are left out and end a started LC.
+//   - Full LC (TS 102 361-2 tables 7.1, 7.2): FLCO 0 = group call, 3 = unit to unit, with
+//     target and source in octets 3-5 and 6-8; other LCs carry no IDs.
+bool DmrDecoder::embedded(long se, int slot, Burst& tr) {
+    Call& c = call_[slot];
+    uint8_t b[48];
+    for (int j = 0; j < 24; j++) {
+        int d = dibitAt(se + (j - 23) * kSps);
+        b[2 * j] = (uint8_t)((d >> 1) & 1);
+        b[2 * j + 1] = (uint8_t)(d & 1);
+    }
+    unsigned rx = 0;
+    for (int i = 0; i < 8; i++) rx = rx << 1 | b[i];
+    for (int i = 40; i < 48; i++) rx = rx << 1 | b[i];
+    int errors = 0;
+    const int emb = embDecode((uint16_t)rx, &errors);
+    if (emb < 0) {
+        tr.emb = Burst::EmbBad;
+        c.nFrag = 0;
+        c.ccOther = -1;
+        return false;
+    }
+    const int cc = tr.embCc = emb >> 3, pi = tr.embPi = (emb >> 2) & 1, lcss = tr.lcss = emb & 3;
+    tr.emb = errors ? Burst::EmbFixed : Burst::EmbClean;
+    bool news = false;
+    if (cc == c.cc) {
+        c.ccOther = -1;
+    } else if (errors) {
+        c.ccOther = -1;
+    } else if (c.cc < 0 || cc == c.ccOther) {
+        news = true;
+        if (c.cc >= 0) { c.lc = false; c.src = c.dst = 0; c.group = true; }
+        c.cc = cc;
+        c.ccOther = -1;
+    } else {
+        c.ccOther = cc;
+    }
+    const bool next = c.nFrag > 0 && cc == c.fragCc && std::labs(se - c.fragAt - kSlotPeriod) < kSps;
+    if (pi || lcss == 0 || (lcss != 1 && !next) || (lcss == 3 && c.nFrag > 2) || (lcss == 2 && c.nFrag != 3)) {
+        c.nFrag = 0;
+        return news;
+    }
+    if (lcss == 1) c.nFrag = 0;
+    memcpy(c.frag + 32 * c.nFrag, b + 8, 32);
+    c.fragCc = cc;
+    c.fragAt = se;
+    if (++c.nFrag < 4) return news;
+    c.nFrag = 0;
+    uint8_t lc[9];
+    const int bad = embLcDecode(c.frag, lc);
+    Burst t = tr;
+    t.result = bad == 0 ? Burst::EmbLc : bad == 1 ? Burst::EmbLcBptc : Burst::EmbLcChecksum;
+    if (!bad) {
+        t.colorCode = cc;
+        t.flco = lc[0] & 0x3F;
+        t.fid = lc[1];
+        if (t.flco == 0 || t.flco == 3) {
+            t.dst = (uint32_t)(lc[3] << 16 | lc[4] << 8 | lc[5]);
+            t.src = (uint32_t)(lc[6] << 16 | lc[7] << 8 | lc[8]);
+        }
+    }
+    if (trace_) trace_(t);
+    // IDs only of a call LC, with the colour code the call has, and not the all-zero block
+    if (bad || cc != c.cc || (t.flco != 0 && t.flco != 3) || (t.src == 0 && t.dst == 0)) return news;
+    const bool group = t.flco == 0;
+    if (!c.lc || c.src != t.src || c.dst != t.dst || c.group != group) news = true;
+    c.lc = true;
+    c.group = group;
+    c.src = t.src;
+    c.dst = t.dst;
+    return news;
+}
+
+// Header event with what the embedded signalling told of the call in `slot`
+void DmrDecoder::tell(int slot) {
+    const Call& c = call_[slot];
+    Event e;
+    e.kind = Event::Header;
+    e.slot = slot;
+    e.colorCode = c.cc;
+    e.group = c.group;
+    e.src = c.src;
+    e.dst = c.dst;
+    e.embedded = true;
+    std::lock_guard<std::mutex> l(mtx_);
+    out_.push_back(e);
 }
 
 void DmrDecoder::voiceBurst(long se, int slot) {

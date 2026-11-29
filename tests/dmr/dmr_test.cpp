@@ -2,13 +2,15 @@
 // call (Voice LC header x2, five voice superframes A-F with random AMBE frames, terminator),
 // slot 2 only idle data bursts. 4FSK 4800 Bd, raised cosine, at 1.92 MS/s -> AnalogRx NFM ->
 // DmrDecoder. The bursts follow ETSI TS 102 361-1: slot type with Golay(20,8) parity, Full LC with
-// the RS(12,9) checksum under the data type mask, BPTC(196,96), CACH with the TACT word. Not to
-// the standard: the 48 bits between the halves of voice bursts B-F are random (no EMB, no
-// embedded LC; the decoder does not read them) and the idle bursts carry zeros. Checks talk group / source / colour code, call start and end, and that every AMBE
-// frame arrives bit-exact in the right slot.
+// the RS(12,9) checksum under the data type mask, BPTC(196,96), CACH with the TACT word, voice
+// bursts B-F with the EMB field and the embedded LC (QR(16,7,6), BPTC with Hamming(16,11,4)
+// rows, 5-bit checksum). Not to the standard: the idle bursts carry zeros, the CACH payload
+// and the reverse channel payload of burst F are random. Checks talk group / source / colour
+// code, call start and end, and that every AMBE frame arrives bit-exact in the right slot.
 // Further cases: headers and terminators with bit errors, noise, handhelds without CACH (MS
 // sourced, TDMA direct mode in either slot and in both at once, carrier only during the bursts),
-// a CACH with bit errors.
+// a CACH with bit errors; late entry (no header: colour code and IDs from the embedded
+// signalling), embedded LCs that fail a check, voice bursts without embedded signalling.
 // dmr_test --samples <dir> writes sample recordings for dmr_file.cpp instead of testing.
 // Speech output (voice_out.h): every received frame becomes a synthetic 8 kHz "speech" frame
 // (two tones under a syllable envelope, continuous across frames) and goes through
@@ -125,26 +127,101 @@ static Frame randomFrame() {
     return f;
 }
 
-static std::vector<int> voiceBurst(bool sync, const Frame& a, const Frame& b, const Frame& c, int syncType = 1) {
+// ---- Embedded signalling of voice bursts B-F (TS 102 361-1 clauses 6.1, 7.1.3)
+// Quadratic residue (16,7,6) generator matrix, table B.12 (7 EMB bits, 9 parity bits)
+static const char* const kQr[7] = {"1000000001001111", "0100000100011110", "0010000110110111", "0001000111100010",
+                                   "0000100111001001", "0000010011100101", "0000001001110011"};
+// Hamming (16,11,4) generator matrix, table B.16
+static const char* const kH1611[11] = {"1000000000010011", "0100000000011010", "0010000000011111", "0001000000011100",
+                                       "0000100000001110", "0000010000010101", "0000001000001011", "0000000100010110",
+                                       "0000000010011001", "0000000001001101", "0000000000100111"};
+// the 16 EMB bits (table 9.3): colour code, PI, LCSS and their parity, first bit first
+static std::vector<int> embBits(int cc, int pi, int lcss) {
+    std::vector<int> e(16, 0);
+    int v = cc << 3 | pi << 2 | lcss;
+    for (int i = 0; i < 7; i++)
+        if ((v >> (6 - i)) & 1) for (int j = 0; j < 16; j++) e[j] ^= kQr[i][j] - '0';
+    return e;
+}
+// 9 octets of Full LC (TS 102 361-2 tables 7.1/7.2): FLCO, FID 0, service options, target, source
+using Lc9 = std::array<uint8_t, 9>;
+static Lc9 lc9(int flco, uint32_t dst, uint32_t src, uint8_t options = 0) {
+    return {(uint8_t)flco, 0, options, (uint8_t)(dst >> 16), (uint8_t)(dst >> 8), (uint8_t)dst, (uint8_t)(src >> 16), (uint8_t)(src >> 8), (uint8_t)src};
+}
+// Embedded LC (clause B.2.1, figure B.3): 72 LC bits and the 5-bit checksum (formula B.26, plus
+// `csOff` to send a wrong one) in 7 rows with Hamming(16,11,4) parity, a row of column parity,
+// read out column by column: 128 bits, 32 per burst B-E
+static std::array<uint8_t, 128> embLc(const Lc9& lc, int csOff = 0) {
+    int sum = 0;
+    uint8_t bits[72], m[8][16] = {};
+    for (int i = 0; i < 9; i++) { sum += lc[i]; for (int j = 0; j < 8; j++) bits[8 * i + j] = (lc[i] >> (7 - j)) & 1; }
+    const int cs = (sum % 31 + csOff) % 32;
+    for (int r = 0, k = 0; r < 7; r++) {
+        uint8_t info[11];
+        for (int c = 0; c < 11; c++) info[c] = (r >= 2 && c == 10) ? (cs >> (6 - r)) & 1 : bits[k++];
+        for (int c = 0; c < 11; c++) if (info[c]) for (int j = 0; j < 16; j++) m[r][j] ^= kH1611[c][j] - '0';
+    }
+    for (int c = 0; c < 16; c++) for (int r = 0; r < 7; r++) m[7][c] ^= m[r][c];
+    std::array<uint8_t, 128> out;
+    for (int c = 0; c < 16; c++) for (int r = 0; r < 8; r++) out[8 * c + r] = m[r][c];
+    return out;
+}
+// the 24 dibits between the halves of a voice burst: EMB (8 bits) | payload (32) | EMB (8), figure 6.4
+static std::vector<int> centre(int cc, int pi, int lcss, const uint8_t* payload) {
+    std::vector<int> e = embBits(cc, pi, lcss), bits(e.begin(), e.begin() + 8), d;
+    for (int i = 0; i < 32; i++) bits.push_back(payload ? payload[i] : 0);
+    bits.insert(bits.end(), e.begin() + 8, e.end());
+    for (int i = 0; i < 48; i += 2) d.push_back(bits[i] << 1 | bits[i + 1]);
+    return d;
+}
+// bit `bit` (0-47) of the centre field of a voice burst sent wrong: 0-7 and 40-47 EMB, 8-39 payload
+static void flipCentre(std::vector<int>& burst, int bit) { burst[54 + bit / 2] ^= bit % 2 ? 1 : 2; }
+
+// What the voice bursts of a call carry where burst A has its sync
+struct Emb {
+    int cc;
+    Lc9 lc;
+    // Burst F: false = Null message (annex D.1; MS sourced, clause 7.1.3.2), true = reverse
+    // channel signalling for the other slot (PI = 1, random payload; BS sourced, 7.1.3.1)
+    bool rc = false;
+    int csOff = 0;        // added to the checksum of the embedded LC
+    bool single = false;  // bursts B-E: single fragments (LCSS 0) with random payload instead of the LC
+};
+static Emb emb(int cc, uint32_t dst, uint32_t src, int flco = 0, uint8_t options = 0) { return {cc, lc9(flco, dst, src, options)}; }
+
+// `centre` = the 24 dibits in place of the sync; without it they are random (no valid EMB)
+static std::vector<int> voiceBurst(bool sync, const Frame& a, const Frame& b, const Frame& c, int syncType = 1, const std::vector<int>* centre = nullptr) {
     auto enc = [](const Frame& f, int t) { return f[DmrDecoder::rW[t]][DmrDecoder::rX[t]] << 1 | f[DmrDecoder::rY[t]][DmrDecoder::rZ[t]]; };
     std::vector<int> v;
     for (int t = 0; t < 36; t++) v.push_back(enc(a, t));
     for (int t = 0; t < 18; t++) v.push_back(enc(b, t));
     if (sync) for (int d : syncDibits(syncType)) v.push_back(d);
-    else for (int i = 0; i < 24; i++) v.push_back((int)(rng() & 3));  // embedded signalling
+    else for (int i = 0; i < 24; i++) { int r = (int)(rng() & 3); v.push_back(centre ? (*centre)[i] : r); }  // embedded signalling
     for (int t = 18; t < 36; t++) v.push_back(enc(b, t));
     for (int t = 0; t < 36; t++) v.push_back(enc(c, t));
     return v;
 }
 
-// voice superframes A-F with random AMBE frames; the frames are appended to `sent`
-static std::vector<std::vector<int>> voiceCall(int superframes, std::vector<Frame>& sent, int syncType = 1) {
+// Voice superframes A-F with random AMBE frames; the frames are appended to `sent`. With `e`
+// bursts B-E carry the embedded LC and burst F a single fragment; without it the 48 bits are
+// random as in a transmitter that sends no embedded signalling at all.
+static std::vector<std::vector<int>> voiceCall(int superframes, std::vector<Frame>& sent, int syncType = 1, const Emb* e = nullptr) {
     std::vector<std::vector<int>> bursts;
+    std::mt19937 r2(77);  // payload of single fragments: not from rng, the frames stay those of the earlier tests
     for (int sf = 0; sf < superframes; sf++)
         for (int b = 0; b < 6; b++) {
             Frame x = randomFrame(), y = randomFrame(), z = randomFrame();
             sent.push_back(x); sent.push_back(y); sent.push_back(z);
-            bursts.push_back(voiceBurst(b == 0, x, y, z, syncType));
+            std::vector<int> c;
+            if (e && b > 0) {
+                uint8_t rnd[32];
+                for (auto& v : rnd) v = r2() & 1;
+                static const int kLcss[6] = {0, 1, 3, 3, 2, 0};  // table 9.20
+                if (b == 5) c = centre(e->cc, e->rc, 0, e->rc ? rnd : nullptr);
+                else if (e->single) c = centre(e->cc, 0, 0, rnd);
+                else c = centre(e->cc, 0, kLcss[b], embLc(e->lc, e->csOff).data() + 32 * (b - 1));
+            }
+            bursts.push_back(voiceBurst(b == 0, x, y, z, syncType, e && b > 0 ? &c : nullptr));
         }
     return bursts;
 }
@@ -209,7 +286,27 @@ static std::vector<float> discriminator(const std::vector<int>& sym, float noise
 struct Heard {
     std::vector<std::pair<int, Frame>> frames;
     std::vector<DmrDecoder::Event> ev;
+    std::vector<long> at;                // sample (48 kHz) by which each event had come, in 10 ms steps
+    std::vector<DmrDecoder::Burst> tr;   // the decoder's trace
     long syncs = 0;
+    int traced(DmrDecoder::Burst::Result r) const { int n = 0; for (auto& b : tr) n += b.result == r; return n; }
+    int embs(DmrDecoder::Burst::Emb e) const { int n = 0; for (auto& b : tr) n += b.result == DmrDecoder::Burst::Voice && b.emb == e; return n; }
+    // Header events: with these IDs and colour code / with other IDs / with the colour code alone
+    struct Headers { int right = 0, wrong = 0, ccOnly = 0; long firstCc = -1, firstIds = -1; };
+    Headers headers(int cc, uint32_t dst, uint32_t src) const {
+        Headers n;
+        for (size_t i = 0; i < ev.size(); i++) {
+            const auto& e = ev[i];
+            if (e.kind != DmrDecoder::Event::Header) continue;
+            if (e.colorCode == cc && n.firstCc < 0) n.firstCc = at[i];
+            if (e.src == 0 && e.dst == 0) { (e.colorCode == cc ? n.ccOnly : n.wrong)++; continue; }
+            const bool ok = e.colorCode == cc && e.dst == dst && e.src == src;
+            (ok ? n.right : n.wrong)++;
+            if (ok && n.firstIds < 0) n.firstIds = at[i];
+        }
+        return n;
+    }
+    long first(DmrDecoder::Event::Kind k) const { for (size_t i = 0; i < ev.size(); i++) if (ev[i].kind == k) return at[i]; return -1; }
     // frames of `slot` that are, in their order, the sent ones
     int exact(int slot, const std::vector<Frame>& sent) const {
         int match = 0;
@@ -233,21 +330,28 @@ struct Listener {
             for (int r = 0; r < 4; r++) for (int c = 0; c < 24; c++) y[r][c] = fr[r][c];
             h.frames.push_back({slot, y});
         });
+        dec.setTrace([this](const DmrDecoder::Burst& b) { h.tr.push_back(b); });
         dec.reset();
     }
-    void feed(const std::vector<float>& x) {
-        for (size_t i = 0; i < x.size(); i += 4800) {
-            dec.feed(x.data() + i, std::min<size_t>(4800, x.size() - i));
-            for (auto& e : dec.poll()) h.ev.push_back(e);
+    long fed = 0;
+    void feed(const std::vector<float>& x, size_t from = 0) {
+        for (size_t i = from; i < x.size(); i += 480) {
+            const size_t n = std::min<size_t>(480, x.size() - i);
+            dec.feed(x.data() + i, n);
+            fed += (long)n;
+            for (auto& e : dec.poll()) { h.ev.push_back(e); h.at.push_back(fed); }
         }
         h.syncs = dec.syncs();
     }
 };
-static Heard hear(const std::vector<float>& x) {
+// `from`: the receiver is switched on at this sample
+static Heard hear(const std::vector<float>& x, size_t from = 0) {
     Listener l;
-    l.feed(x);
+    l.feed(x, from);
     return l.h;
 }
+// first sample of burst `i` of slot 1 in what discriminator(bsSymbols()) delivers
+static size_t bsBurstAt(size_t i) { return (300 + 288 * i + 12) * 10; }
 
 // Handhelds (MS sourced or TDMA direct mode) as u8 I/Q: each sends one burst of 132 symbols per
 // 60 ms frame in its 30 ms time slot, with 1.25 ms guard time before and after it (TS 102 361-1
@@ -269,6 +373,7 @@ static std::vector<uint8_t> keyed(const std::vector<Handheld>& hh, double fs, do
         std::vector<double> gate(ns, 0.0);
         for (size_t f = 0; f < h.bursts.size(); f++) {
             size_t at = 60 + f * 288 + (h.slot - 1) * 144 + 6;
+            if (h.bursts[f].empty()) continue;  // not sent
             for (int k = 0; k < 132; k++) sym[at + k] = h.bursts[f][k];
             // power on 4 symbols before the burst and off 4 after it, raised cosine ramps of 2 symbols
             for (long i = (long)((at - 4) * sps); i < (long)((at + 136) * sps); i++) {
@@ -313,6 +418,7 @@ static Heard hearIq(const std::vector<uint8_t>& cu8, double off) {
         for (auto& e : rx.dmr.poll()) h.ev.push_back(e);
     }
     h.syncs = rx.dmr.syncs();
+    h.at.assign(h.ev.size(), 0);
     return h;
 }
 
@@ -347,6 +453,8 @@ static std::vector<int> otherCodeWord(int cc, int dt, uint32_t dst, uint32_t src
 //       slot 1 a call (TG 262 from 2621234) whose second header has 30 bit errors, with a burst
 //       before the terminator that is a foreign BPTC code word and one with a broken slot type;
 //       slot 2 a second call (TG 9 from 2635678) that starts while the first one runs
+//   dmr_late_entry.f32  the same repeater heard from the middle of the first call's first
+//       superframe on: no header of that call
 //   PS_DIGIVOICE_438450000_240000_438400000_20260101-120000.cu8  raw I/Q as the app records it:
 //       one handheld (MS sourced, TG 9 from 2621234), carrier only during its bursts
 static int writeSamples(const std::string& dir) {
@@ -356,20 +464,25 @@ static int writeSamples(const std::string& dir) {
     slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
     slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
     garble(slot1.back(), 1, 30);
-    for (auto& b : voiceCall(2, sent)) slot1.push_back(b);
+    const Emb e1 = {5, lc9(0, 262, 2621234), true}, e2 = {5, lc9(0, 9, 2635678), true}, e3 = emb(7, 9, 2621234);
+    for (auto& b : voiceCall(2, sent, 1, &e1)) slot1.push_back(b);
     slot1.push_back(otherCodeWord(5, 2, 262, 2621234));
     slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
     for (int b : {0, 3, 9, 15, 17}) flipSlotType(slot1.back(), b);
     slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
     for (int i = 0; i < 6; i++) slot2.push_back(idle());
     slot2.push_back(dataBurst(5, 1, 9, 2635678, false));
-    for (auto& b : voiceCall(1, sent)) slot2.push_back(b);
+    for (auto& b : voiceCall(1, sent, 1, &e2)) slot2.push_back(b);
     slot2.push_back(dataBurst(5, 2, 9, 2635678, false));
     while (slot2.size() < slot1.size()) slot2.push_back(idle());
     std::vector<float> x = discriminator(bsSymbols(slot1, slot2));
     FILE* f = fopen((dir + "/dmr_repeater.f32").c_str(), "wb");
     if (!f) return 1;
     fwrite(x.data(), 4, x.size(), f);
+    fclose(f);
+    f = fopen((dir + "/dmr_late_entry.f32").c_str(), "wb");
+    if (!f) return 1;
+    fwrite(x.data() + bsBurstAt(2 + 3), 4, x.size() - bsBurstAt(2 + 3), f);
     fclose(f);
     f = fopen((dir + "/dmr_repeater.wav").c_str(), "wb");
     if (!f) return 1;
@@ -379,7 +492,7 @@ static int writeSamples(const std::string& dir) {
     fclose(f);
     Handheld hh{{}, 1, 300, 0.5};
     hh.bursts.push_back(dataBurst(7, 1, 9, 2621234, false, 2));
-    for (auto& b : voiceCall(2, sent, 3)) hh.bursts.push_back(b);
+    for (auto& b : voiceCall(2, sent, 3, &e3)) hh.bursts.push_back(b);
     hh.bursts.push_back(dataBurst(7, 2, 9, 2621234, false, 2));
     std::vector<uint8_t> cu8 = keyed({hh}, AnalogRx::kNarrowRate, -50000, 0.06f / std::sqrt(8.f));
     cu8.resize(std::max<size_t>(cu8.size(), 2 * AnalogRx::kNarrowRate), 127);  // the app plays files from 65536 bytes
@@ -405,7 +518,8 @@ int main(int argc, char** argv) {
         std::vector<Frame> sent;
         slot1.push_back(dataBurst(5, 1, 262, 2621234, variant == 1));
         slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
-        for (auto& b : voiceCall(5, sent)) slot1.push_back(b);
+        const Emb e5 = {5, lc9(0, 262, 2621234), true};
+        for (auto& b : voiceCall(5, sent, 1, &e5)) slot1.push_back(b);
         slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
         for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(dataBurst(5, 9, 0, 0, false));
         std::vector<int> sym = bsSymbols(slot1, slot2);
@@ -548,12 +662,14 @@ int main(int argc, char** argv) {
     // ---- Headers and terminators only with the protocol's error checks (decoder alone, fed with
     // discriminator samples; repeater downlink, call in slot 1, idle bursts in slot 2)
     const auto idle = [] { return dataBurst(5, 9, 0, 0, false); };
+    const Emb e5 = {5, lc9(0, 262, 2621234), true};  // repeater: burst F with reverse channel signalling
     {
         // Both headers and the terminator hit by 30 bit errors each (of 196, far beyond what the
         // BPTC corrects). The patterns are ones where every column of the block still looked
         // correctable: seeds 1 and 14 fail the check of the corrected block, seed 20 corrects
         // into a foreign code word that only the RS checksum exposes. The call must appear
-        // without IDs and end by the timeout, not with made-up IDs.
+        // without IDs and end by the timeout, not with made-up IDs. (The voice bursts carry
+        // random bits in place of the embedded signalling: no EMB, no embedded LC.)
         std::vector<std::vector<int>> slot1, slot2;
         std::vector<Frame> sent;
         slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
@@ -583,7 +699,7 @@ int main(int argc, char** argv) {
         int errors = 0;
         slot1.push_back(otherCodeWord(5, 1, 262, 2621234, &errors));
         slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
-        for (auto& b : voiceCall(2, sent)) slot1.push_back(b);
+        for (auto& b : voiceCall(2, sent, 1, &e5)) slot1.push_back(b);
         slot1.push_back(otherCodeWord(5, 2, 262, 2621234));
         slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
         for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(idle());
@@ -609,7 +725,7 @@ int main(int argc, char** argv) {
         for (int b : {3, 9, 15}) flipSlotType(slot1.back(), b);
         slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
         for (int b : {0, 3, 9, 15, 17}) flipSlotType(slot1.back(), b);
-        for (auto& b : voiceCall(1, sent)) slot1.push_back(b);
+        for (auto& b : voiceCall(1, sent, 1, &e5)) slot1.push_back(b);
         slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
         for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(idle());
         Heard h = hear(discriminator(bsSymbols(slot1, slot2)));
@@ -656,6 +772,148 @@ int main(int argc, char** argv) {
               "Nur Rauschen, 60 s: %ld Sync, %d Meldungen; %d Bursts mit Daten-Sync und Zufallsinhalt: %ld Sync, %d Köpfe/Enden",
               syncs1, events1, kBursts, l.h.syncs, ids);
     }
+    // ---- Late entry: EMB and embedded LC of the voice bursts (TS 102 361-1 clauses 6.1, 7.1.3, B.2.1)
+    {
+        // The receiver is switched on in the middle of the third superframe of a call: no
+        // header. Voice starts with the next burst A; the colour code must be there one burst
+        // later (EMB of burst B) and talk group and source after bursts B-E of that superframe.
+        std::vector<std::vector<int>> slot1, slot2;
+        std::vector<Frame> sent;
+        slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+        slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+        for (auto& b : voiceCall(5, sent, 1, &e5)) slot1.push_back(b);
+        slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
+        for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(idle());
+        Heard h = hear(discriminator(bsSymbols(slot1, slot2)), bsBurstAt(2 + 2 * 6 + 3));
+        const std::vector<Frame> rest(sent.begin() + 3 * 18, sent.end());
+        const Heard::Headers n = h.headers(5, 262, 2621234);
+        const long start = h.first(DmrDecoder::Event::VoiceStart);
+        CHECK(h.exact(1, rest) == (int)rest.size() && start >= 0 && n.wrong == 0 && n.firstCc >= 0 && n.firstCc - start <= 2880 + 480 && n.right == 1 &&
+              n.firstIds - start <= 4 * 2880 + 480 && h.count(DmrDecoder::Event::VoiceEnd) == 1,
+              "Späteinstieg mitten im Gespräch (kein Kopf): Farbcode %ld ms nach Sprachbeginn, TG 262/ID 2621234 nach %ld ms, %d Meldungen mit falschen Angaben, %d von %zu AMBE-Rahmen bitgenau",
+              n.firstCc < 0 ? -1 : (n.firstCc - start) / 48, n.firstIds < 0 ? -1 : (n.firstIds - start) / 48, n.wrong, h.exact(1, rest), rest.size());
+    }
+    {
+        // Both headers destroyed as in the check further up (30 bit errors each), but the voice
+        // bursts carry the embedded LC: the IDs come from there.
+        std::vector<std::vector<int>> slot1, slot2;
+        std::vector<Frame> sent;
+        slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+        garble(slot1.back(), 1, 30);
+        slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+        garble(slot1.back(), 20, 30);
+        for (auto& b : voiceCall(2, sent, 1, &e5)) slot1.push_back(b);
+        slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
+        for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(idle());
+        Heard h = hear(discriminator(bsSymbols(slot1, slot2)));
+        const Heard::Headers n = h.headers(5, 262, 2621234);
+        CHECK(n.right == 1 && n.ccOnly == 1 && n.wrong == 0 && h.traced(DmrDecoder::Burst::EmbLc) == 2 && h.exact(1, sent) == (int)sent.size(),
+              "Beide Köpfe mit 30 Bitfehlern, eingebettete LC: %d Meldung nur mit Farbcode, %d mit TG 262/ID 2621234, %d mit falschen Angaben, %d eingebettete LC gelesen",
+              n.ccOnly, n.right, n.wrong, h.traced(DmrDecoder::Burst::EmbLc));
+    }
+    {
+        // Nothing may be shown that failed a check. A call without header whose first four
+        // superframes carry an embedded LC with another source ID (1111111), each spoilt in
+        // another way; only the fifth and sixth carry the real one:
+        //   1  EMB of burst C with three bit errors (QR code: not correctable)
+        //   2  two rows of the BPTC with two bit errors each (not a code word)
+        //   3  a valid BPTC block whose 5-bit checksum is one too high
+        //   4  bursts B-E as single fragments (LCSS 0) with random payload
+        //   5  the real LC with what can be corrected: every EMB with two bit errors, six rows
+        //      of the BPTC with one bit error and the seventh with two
+        //   6  the real LC as it is
+        // Burst F carries reverse channel signalling (PI = 1) throughout.
+        std::vector<std::vector<int>> slot1, slot2;
+        std::vector<Frame> sent;
+        Emb bad = {5, lc9(0, 262, 1111111), true}, sum = bad, single = bad;
+        sum.csOff = 1;
+        single.single = true;
+        for (const Emb* e : std::initializer_list<const Emb*>{&bad, &bad, &sum, &single, &e5, &e5})
+            for (auto& b : voiceCall(1, sent, 1, e)) slot1.push_back(b);
+        for (int bit : {0, 5, 44}) flipCentre(slot1[2], bit);
+        for (int bit : {0, 8, 1, 9}) flipCentre(slot1[6 + 1], 8 + bit);
+        for (int b = 1; b <= 4; b++) for (int bit : {1, 41}) flipCentre(slot1[24 + b], bit);
+        for (int bit : {0, 9, 18, 27}) flipCentre(slot1[24 + 1], 8 + bit);    // rows 1-4, columns 1-4
+        for (int bit : {4, 13, 22, 30}) flipCentre(slot1[24 + 2], 8 + bit);   // rows 5, 6, 7 and 7 again, columns 5-8
+        slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
+        for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(idle());
+        Heard h = hear(discriminator(bsSymbols(slot1, slot2)));
+        const Heard::Headers n = h.headers(5, 262, 2621234);
+        using B = DmrDecoder::Burst;
+        CHECK(n.right == 1 && n.ccOnly == 1 && n.wrong == 0 && h.embs(B::EmbBad) == 1 && h.embs(B::EmbFixed) == 4 && h.traced(B::EmbLcBptc) == 1 &&
+              h.traced(B::EmbLcChecksum) == 1 && h.traced(B::EmbLc) == 2 && h.exact(1, sent) == (int)sent.size(),
+              "Eingebettete LC mit Fehlern: %d EMB nicht korrigierbar, %d BPTC kein Codewort, %d Prüfsumme falsch, %d angenommen (davon 1 mit korrigierten Fehlern); Meldungen: %d mit TG 262/ID 2621234, %d mit anderen Angaben",
+              h.embs(B::EmbBad), h.traced(B::EmbLcBptc), h.traced(B::EmbLcChecksum), h.traced(B::EmbLc), n.right, n.wrong);
+    }
+    {
+        // 3000 superframes (18 minutes) of a transmitter that sends random bits in place of
+        // the embedded signalling, in TDMA direct mode, straight into the decoder: never an ID.
+        // A colour code may come up: of random bits one EMB in 512 is a code word.
+        Listener l;
+        static const float lv[4] = {1 / 3.f, 1, -1 / 3.f, -1};
+        std::vector<Frame> sent;
+        l.feed(std::vector<float>(1000, 0.f));  // the first burst not right after the reset
+        for (int sf = 0; sf < 3000; sf++) {
+            std::vector<float> x;
+            for (auto& b : voiceCall(1, sent, 5)) {
+                for (int d : b) x.insert(x.end(), 10, lv[d]);
+                x.insert(x.end(), 1560, 0.f);
+            }
+            l.feed(x);
+        }
+        int ids = 0, cc = 0;
+        for (auto& e : l.h.ev) if (e.kind == DmrDecoder::Event::Header) (e.src || e.dst ? ids : cc)++;
+        using B = DmrDecoder::Burst;
+        CHECK(ids == 0 && cc <= 2 && l.h.traced(B::EmbLc) == 0 && l.h.exact(1, sent) == (int)sent.size(),
+              "15000 Sprachbursts mit Zufallsbits statt EMB: %d EMB als Codewort, %d korrigiert, %d verworfen; %d eingebettete LC, %d Meldungen mit Kennungen, %d mit Farbcode",
+              l.h.embs(B::EmbClean), l.h.embs(B::EmbFixed), l.h.embs(B::EmbBad), l.h.traced(B::EmbLc), ids, cc);
+    }
+    {
+        // The codes of the embedded signalling, transmitter tables (B.12, B.16) against the
+        // decoder: every EMB word with every pattern of up to two bit errors is corrected,
+        // every pattern of three is refused; the embedded LC block survives every pattern of
+        // one and of two bit errors (but two in the row of column parity, which is refused),
+        // and the Null message (annex D.1) is all zeros.
+        int dmin = 16, hmin = 16;
+        for (int v = 1; v < 128; v++) { int w = 0; for (int b : embBits(v >> 3, (v >> 2) & 1, v & 3)) w += b; dmin = std::min(dmin, w); }
+        for (int v = 1; v < 2048; v++) {
+            int w = 0;
+            for (int j = 0; j < 16; j++) { int b = 0; for (int i = 0; i < 11; i++) if ((v >> i) & 1) b ^= kH1611[i][j] - '0'; w += b; }
+            hmin = std::min(hmin, w);
+        }
+        long fixed = 0, refused = 0, embBad = 0;
+        for (int v = 0; v < 128; v++) {
+            uint16_t cw = 0;
+            for (int b : embBits(v >> 3, (v >> 2) & 1, v & 3)) cw = (uint16_t)(cw << 1 | b);
+            int e = -1;
+            embBad += DmrDecoder::embDecode(cw, &e) != v || e != 0;
+            for (int i = 0; i < 16; i++) for (int j = i; j < 16; j++) {
+                const uint16_t rx = (uint16_t)(cw ^ 1u << i ^ (j > i ? 1u << j : 0));
+                (DmrDecoder::embDecode(rx, &e) == v && e == (j > i ? 2 : 1) ? fixed : embBad)++;
+                for (int k = j + 1; j > i && k < 16; k++) (DmrDecoder::embDecode((uint16_t)(rx ^ 1u << k), &e) < 0 ? refused : embBad)++;
+            }
+        }
+        const Lc9 lc = lc9(3, 0xABCDEF, 0x123456, 0x40);
+        auto block = embLc(lc);
+        long lcOk = 0, lcRefused = 0, lcBad = 0;
+        uint8_t out[9];
+        for (int i = 0; i < 128; i++) for (int j = i; j < 128; j++) {
+            auto rx = block;
+            rx[i] ^= 1;
+            if (j > i) rx[j] ^= 1;
+            const int r = DmrDecoder::embLcDecode(rx.data(), out);
+            const bool parityRow = j > i && i % 8 == 7 && j % 8 == 7;  // both in the row of column parity: refused
+            (r == 0 && !memcmp(out, lc.data(), 9) && !parityRow ? lcOk : r == 1 && parityRow ? lcRefused : lcBad)++;
+        }
+        bool null = true;
+        for (int d : centre(0, 0, 0, nullptr)) null &= d == 0;
+        uint8_t zero[128] = {0};
+        null &= DmrDecoder::embLcDecode(zero, out) == 0 && out[0] == 0 && out[8] == 0;
+        CHECK(dmin == 6 && hmin == 4 && embBad == 0 && fixed == 128 * 136 && refused == 128 * 560 && lcBad == 0 && lcOk == 128 * 129 / 2 - 120 && lcRefused == 120 &&
+              DmrDecoder::embLcDecode(embLc(lc, 1).data(), out) == 2 && null,
+              "Codes der eingebetteten Signalisierung: QR(16,7,6) Mindestabstand %d, %ld Fehlermuster bis 2 Bit korrigiert, %ld mit 3 Bit abgelehnt; Hamming(16,11,4) Mindestabstand %d; eingebettete LC mit %ld Mustern bis 2 Bitfehler richtig, %ld abgelehnt, %ld falsch",
+              dmin, fixed, refused, hmin, lcOk, lcRefused, lcBad);
+    }
     // ---- Handhelds: no CACH. Voice bursts B-F belong to the slot of their burst A.
     {
         // call of one handheld: header, three superframes, terminator; `dataSync` = index of its
@@ -664,7 +922,8 @@ int main(int argc, char** argv) {
         auto call = [](int dataSync, int slot, uint32_t tg, uint32_t id, double ferr, double amp) {
             Call c{{{}, slot, ferr, amp}, {}, tg, id};
             c.hh.bursts.push_back(dataBurst(7, 1, tg, id, false, dataSync));
-            for (auto& b : voiceCall(3, c.sent, dataSync + 1)) c.hh.bursts.push_back(b);
+            const Emb e = emb(7, tg, id);
+            for (auto& b : voiceCall(3, c.sent, dataSync + 1, &e)) c.hh.bursts.push_back(b);
             c.hh.bursts.push_back(dataBurst(7, 2, tg, id, false, dataSync));
             return c;
         };
@@ -689,6 +948,16 @@ int main(int argc, char** argv) {
                   "%s, Träger nur während der Bursts: %d von %zu AMBE-Rahmen bitgenau in Zeitschlitz %d, %d im anderen, %zu Meldungen",
                   m.name, h.exact(m.slot, c.sent), c.sent.size(), m.slot, h.inSlot(3 - m.slot), h.ev.size());
         }
+        {
+            // the same handheld heard without its header (through AnalogRx): colour code and
+            // IDs from the embedded signalling
+            Call c = call(2, 1, 9, 2621234, 300, 0.5);
+            c.hh.bursts[0].clear();
+            Heard h = hearIq(keyed({c.hh}, fs, off, noise), off);
+            const Heard::Headers n = h.headers(7, 9, 2621234);
+            CHECK(n.right == 1 && n.ccOnly == 1 && n.wrong == 0 && h.exact(1, c.sent) == (int)c.sent.size() && (int)h.ev.size() == 4,
+                  "Handfunkgerät ohne Kopf: %d Meldung nur mit Farbcode 7, %d mit TG 9/ID 2621234, %d mit falschen Angaben, %zu Meldungen", n.ccOnly, n.right, n.wrong, h.ev.size());
+        }
         // two handhelds at once, one per slot: 6 dB apart in level, 900 Hz apart in frequency
         Call a = call(4, 1, 9, 2621234, 400, 0.5), b = call(6, 2, 20, 2635678, -500, 0.25);
         Heard h = hearIq(keyed({a.hh, b.hh}, fs, off, noise), off);
@@ -703,7 +972,7 @@ int main(int argc, char** argv) {
         std::vector<std::vector<int>> slot1, slot2;
         std::vector<Frame> sent;
         slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
-        for (auto& b : voiceCall(2, sent)) slot1.push_back(b);
+        for (auto& b : voiceCall(2, sent, 1, &e5)) slot1.push_back(b);
         slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
         for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(dataBurst(5, 2, 20, 2635678, false));
         Heard h = hear(discriminator(bsSymbols(slot1, slot2, {{3, 1u << 0 | 1u << 5}})));

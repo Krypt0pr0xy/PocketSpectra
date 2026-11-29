@@ -16,9 +16,18 @@
 //     with Hamming(15,11)/(13,9) correction; Voice LC header / terminator give talk group (or
 //     target) and source ID. A header or terminator counts only if the slot type is within
 //     three bit errors of a code word, the BPTC block is a code word after correction and the
-//     Reed-Solomon (12,9) checksum of the LC fits.
-// Tables and code layout follow the DSD/dsd-fme sources (read as reference); the Golay and
-// Reed-Solomon parts are written from ETSI TS 102 361-1 annex B.
+//     Reed-Solomon (12,9) checksum of the LC fits,
+//   - late entry: voice bursts B-F carry, where burst A has its sync, the EMB field (colour
+//     code, PI, LCSS under the quadratic residue (16,7,6) code) around 32 bits of embedded
+//     signalling; the four fragments of bursts B-E are the Full LC again (BPTC with Hamming
+//     (16,11,4) rows and column parity, 5-bit checksum). A call joined after its header gets
+//     its colour code from the first EMB received as a code word and talk group / source after
+//     one whole superframe. Shown is only what passed the QR code and, for the LC, the BPTC as
+//     a code word and the checksum.
+// Tables and code layout of the voice frames follow the DSD/dsd-fme sources (read as
+// reference); the Golay and Reed-Solomon parts and all of the embedded signalling are written
+// from ETSI TS 102 361-1 V2.7.1 (clauses 6.1, 7.1.3, 9.1.2, 9.3.2-9.3.4, annexes B, D and E)
+// and TS 102 361-2 V2.5.1 (clause 7).
 #pragma once
 #include <array>
 #include <cstdint>
@@ -28,6 +37,7 @@
 #include <vector>
 
 #define DMR_DECODER_TRACE 1  // DmrDecoder::setTrace exists (dmr_file also builds against older decoders)
+#define DMR_DECODER_EMB 1    // EMB and embedded LC are read; Burst and Event carry their results
 
 class DmrDecoder {
 public:
@@ -37,6 +47,11 @@ public:
         int colorCode = -1;
         uint32_t src = 0, dst = 0;
         bool group = true;     // group call (FLCO 0) or private call (FLCO 3)
+        // Header only: from the embedded signalling of the voice bursts (late entry) instead of
+        // a Voice LC header. It tells all that is known of the running call by then: the colour
+        // code alone (src = dst = 0) or with the IDs of the embedded LC. Sent only when that
+        // differs from what the last Header of the call said.
+        bool embedded = false;
     };
     using VoiceSink = std::function<void(int slot, const char frame[4][24])>;
 
@@ -52,7 +67,10 @@ public:
     // What became of one burst: for host tools that replay recordings (tests/dmr/dmr_file.cpp);
     // the app does not use it. Called from feed().
     struct Burst {
-        enum Result { Voice, Lc, OtherData, SlotTypeBad, BptcBad, RsBad } result;
+        // Voice ... RsBad: one per burst. EmbLc ... EmbLcChecksum: in addition, before the Voice
+        // record of the burst that completed an embedded LC (accepted / BPTC not a code word
+        // after correction / 5-bit checksum wrong).
+        enum Result { Voice, Lc, OtherData, SlotTypeBad, BptcBad, RsBad, EmbLc, EmbLcBptc, EmbLcChecksum } result;
         long syncEnd;   // sample (48 kHz, counted from reset()) after the sync field of the burst
         int sync;       // index into kSync, -1 = voice burst B-F taken at its expected time
         int origin;     // sync of the burst that started the superframe (= sync if that is >= 0)
@@ -60,6 +78,10 @@ public:
         int colorCode = -1, dataType = -1;  // data bursts with a readable slot type
         int flco = -1, fid = -1;            // result Lc: the Full LC
         uint32_t src = 0, dst = 0;
+        // voice bursts: place in the superframe (0 = A ... 5 = F) and, for B-F, the EMB field
+        int index = -1;
+        enum Emb { NoEmb, EmbBad, EmbFixed, EmbClean } emb = NoEmb;  // not read / no code word within 2 bits / corrected / as sent
+        int embCc = -1, embPi = -1, lcss = -1;  // EmbFixed, EmbClean
     };
     void setTrace(std::function<void(const Burst&)> t) { trace_ = std::move(t); }
 
@@ -73,6 +95,12 @@ public:
     static bool bptcDecode(const uint8_t in[196], uint8_t out[96]);  // false = not a code word after correction
     static const int kCachInterleave[24];
     static void hamming74(const uint8_t* d, uint8_t* p);    // 4 data -> 3 parity (CACH TACT)
+    // EMB as received (first bit = bit 15) -> the 7 data bits (CC, PI, LCSS) of the code word
+    // within two bit errors, -1 if there is none; *errors = bits corrected
+    static int embDecode(uint16_t rx, int* errors);
+    // The 128 bits of four embedded LC fragments in the order sent -> 9 octets of Full LC.
+    // 0 = accepted, 1 = BPTC not a code word after correction, 2 = checksum wrong.
+    static int embLcDecode(const uint8_t in[128], uint8_t lc[9]);
 
 private:
     float sampleAt(long pos) const;
@@ -84,10 +112,13 @@ private:
         bool voice;
         int slot;            // B-F: slot of their burst A
         int origin;          // sync type of the burst that started the superframe (= type for a sync)
+        int index;           // voice: place in the superframe, 0 = A ... 5 = F
         float dc, level, mu; // from that sync; mu: fractional timing (samples)
     };
     void processBurst(const Pending& q);
     void voiceBurst(long syncEnd, int slot);
+    bool embedded(long syncEnd, int slot, Burst& tr);  // true: the call has news to tell
+    void tell(int slot);
     int slotOf(long syncEnd, int type);
     int cachSlot(long syncEnd, bool* clean) const;  // 1/2 from the TC bit of the CACH before the burst
 
@@ -102,6 +133,20 @@ private:
     std::vector<Pending> pending_;
     long slotRef_[2] = {-1, -1};  // a burst position of slot 1: repeater / handheld timing
     int voiceLeft_[3] = {0, 0, 0};  // remaining B-F bursts per slot
+    // What is known of the call in a slot: only data that passed its checks.
+    struct Call {
+        int cc = -1;              // colour code
+        int ccOther = -1;         // colour code of the last EMB, received as a code word, that differed from cc
+        bool lc = false;          // group/src/dst are those of a verified Full LC
+        bool group = true;
+        uint32_t src = 0, dst = 0;
+        long headerAt = -1;       // sample of the last Voice LC header (-1: none)
+        uint8_t frag[128];        // embedded LC fragments collected so far
+        int nFrag = 0;            // 0-3
+        int fragCc = -1;          // colour code of their EMBs
+        long fragAt = 0;          // burst of the last fragment
+    };
+    Call call_[3];
     bool inCall_[3] = {false, false, false};
     long lastVoice_[3] = {0, 0, 0};
     VoiceSink sink_;
