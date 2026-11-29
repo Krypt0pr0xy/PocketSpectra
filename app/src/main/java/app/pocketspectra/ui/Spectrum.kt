@@ -170,6 +170,7 @@ fun SpectrumWaterfall(
     val curOnDrag by rememberUpdatedState(onDrag)
     val curOnZoom by rememberUpdatedState(onZoom)
     val curZoom by rememberUpdatedState(zoom)
+    val curSnap by rememberUpdatedState(snapHz)
     val curSnapSignal by rememberUpdatedState(snapToSignal)
     val curSnapRange by rememberUpdatedState(max(markerWidthHz, snapHz).toLong())
 
@@ -204,7 +205,7 @@ fun SpectrumWaterfall(
                     val (vs, span) = curView
                     var hz = vs + (pos.x / size.width * span).toLong()
                     if (curSnapSignal) peakNear(hz, curSnapRange, curDataStart, curSpan, smooth, floor)?.let { hz = it }
-                    curOnTap?.invoke(snap(hz, snapHz))
+                    curOnTap?.invoke(snap(hz, curSnap))
                 }
             }
             .pointerInput(Unit) {
@@ -231,7 +232,7 @@ fun SpectrumWaterfall(
                     acc += dx
                     val (_, span) = curView
                     val hz = (acc / size.width * span).toLong()
-                    val step = max(snapHz.toLong(), 1L)
+                    val step = max(curSnap.toLong(), 1L)
                     if (abs(hz) >= step) {
                         val steps = hz / step
                         curOnDrag?.invoke(steps * step)

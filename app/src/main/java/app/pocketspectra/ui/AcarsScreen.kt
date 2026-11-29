@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Message
@@ -62,6 +62,7 @@ fun AcarsScreen() {
             (q.isEmpty() || m.registration.uppercase().contains(q) || (m.flight ?: "").uppercase().contains(q) ||
                 m.text.uppercase().contains(q) || m.label.uppercase() == q)
     }
+    val keys = uniqueKeys(shown) { "${it.time}-${it.freq}-${it.registration}-${it.label}-${it.text.hashCode()}" }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
         item {
@@ -125,7 +126,7 @@ fun AcarsScreen() {
                 )
             }
         }
-        items(shown, key = { "${it.time}-${it.freq}-${it.registration}-${it.label}-${it.text.hashCode()}" }) { m ->
+        itemsIndexed(shown, key = { i, _ -> keys[i] }) { _, m ->
             MessageCard(m) { query = m.registration }
         }
     }
