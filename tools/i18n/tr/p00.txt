@@ -1,0 +1,755 @@
+#0
+en Voice
+es Voz
+fr Voix
+pt Voz
+zh 语音
+#1
+en Digital
+es Digital
+fr Numérique
+pt Digital
+zh 数字
+#2
+en Extras
+es Extras
+fr Extras
+pt Extras
+zh 工具
+#3
+en Settings
+es Ajustes
+fr Paramètres
+pt Configurações
+zh 设置
+#4
+en {0} The error report helps to find the cause.
+es {0} El informe de errores ayuda a encontrar la causa.
+fr {0} Le rapport d’erreur aide à en trouver la cause.
+pt {0} O relatório de erros ajuda a encontrar a causa.
+zh {0} 错误报告有助于找到原因。
+#5
+en Share report
+es Compartir informe
+fr Partager le rapport
+pt Compartilhar relatório
+zh 分享报告
+#6
+en Hide
+es Ocultar
+fr Masquer
+pt Ocultar
+zh 隐藏
+#7
+en Network stick selected: enter the address of the rtl_tcp server in the settings.
+es Stick de red seleccionado: introduce la dirección del servidor rtl_tcp en los ajustes.
+fr Clé réseau choisie : saisissez l’adresse du serveur rtl_tcp dans les paramètres.
+pt Stick de rede selecionado: informe o endereço do servidor rtl_tcp nas configurações.
+zh 已选择网络接收器：请在设置中输入 rtl_tcp 服务器地址。
+#8
+en Not connected to the rtl_tcp server {0}.
+es No conectado al servidor rtl_tcp {0}.
+fr Non connecté au serveur rtl_tcp {0}.
+pt Não conectado ao servidor rtl_tcp {0}.
+zh 未连接到 rtl_tcp 服务器 {0}。
+#9
+en Connect
+es Conectar
+fr Connecter
+pt Conectar
+zh 连接
+#10
+en No RTL-SDR stick found. Plug the stick in with a USB OTG adapter.
+es No se encontró ningún stick RTL-SDR. Conecta el stick con un adaptador USB OTG.
+fr Aucune clé RTL-SDR trouvée. Branchez la clé avec un adaptateur USB OTG.
+pt Nenhum stick RTL-SDR encontrado. Conecte o stick com um adaptador USB OTG.
+zh 未找到 RTL-SDR 接收器。请通过 USB OTG 转接头连接。
+#11
+en Search again
+es Buscar de nuevo
+fr Rechercher à nouveau
+pt Procurar novamente
+zh 重新搜索
+#12
+en Connecting to the rtl_tcp server {0} …
+es Conectando con el servidor rtl_tcp {0} …
+fr Connexion au serveur rtl_tcp {0} …
+pt Conectando ao servidor rtl_tcp {0} …
+zh 正在连接 rtl_tcp 服务器 {0} …
+#13
+en Cancel
+es Cancelar
+fr Annuler
+pt Cancelar
+zh 取消
+#14
+en Please allow access to the USB stick in the system dialog.
+es Permite el acceso al stick USB en el diálogo del sistema.
+fr Veuillez autoriser l’accès à la clé USB dans la boîte de dialogue du système.
+pt Permita o acesso ao stick USB na janela do sistema.
+zh 请在系统对话框中允许访问 USB 接收器。
+#15
+en Request access
+es Solicitar acceso
+fr Demander l’accès
+pt Solicitar acesso
+zh 请求访问
+#16
+en Reconnect
+es Reconectar
+fr Reconnecter
+pt Reconectar
+zh 重新连接
+#17
+en {0} – reconnecting automatically
+es {0} – reconectando automáticamente
+fr {0} – reconnexion automatique
+pt {0} – reconectando automaticamente
+zh {0} – 正在自动重新连接
+#18
+en  (attempt {0})
+es  (intento {0})
+fr  (tentative {0})
+pt  (tentativa {0})
+zh （第 {0} 次尝试）
+#19
+en Playing the recording “{0}” ({1} %) instead of the stick.
+es Reproduciendo la grabación «{0}» ({1} %) en lugar del stick.
+fr Lecture de l’enregistrement « {0} » ({1} %) à la place de la clé.
+pt Reproduzindo a gravação “{0}” ({1} %) em vez do stick.
+zh 正在播放录音“{0}”（{1} %），而非接收器。
+#20
+en Stop
+es Terminar
+fr Arrêter
+pt Encerrar
+zh 结束
+#21
+en Wi-Fi too slow: %.0f of %.0f Mbit/s arrive, sound and data drop out. Move closer to the router or connect the server by cable.
+es Wi-Fi demasiado lenta: llegan %.0f de %.0f Mbit/s, el sonido y los datos se cortan. Acércate al router o conecta el servidor por cable.
+fr Wi-Fi trop lent : %.0f sur %.0f Mbit/s arrivent, le son et les données coupent. Rapprochez-vous du routeur ou reliez le serveur par câble.
+pt Wi-Fi lento demais: chegam %.0f de %.0f Mbit/s, som e dados falham. Aproxime-se do roteador ou conecte o servidor por cabo.
+zh Wi-Fi 太慢：仅收到 %.0f / %.0f Mbit/s，声音和数据会中断。请靠近路由器，或用网线连接服务器。
+#22
+en Stick ready
+es Stick listo
+fr Clé prête
+pt Stick pronto
+zh 接收器就绪
+#23
+en Permission…
+es Permiso…
+fr Autorisation…
+pt Permissão…
+zh 授权中…
+#24
+en Connecting…
+es Conectando…
+fr Connexion…
+pt Conectando…
+zh 连接中…
+#25
+en No stick
+es Sin stick
+fr Pas de clé
+pt Sem stick
+zh 无接收器
+#26
+en Reception
+es Recepción
+fr Réception
+pt Recepção
+zh 接收
+#27
+en Shows that the SDR stick is active
+es Indica que el stick SDR está activo
+fr Indique que la clé SDR est active
+pt Indica que o stick SDR está ativo
+zh 显示 SDR 接收器正在工作
+#28
+en Stop
+es Detener
+fr Arrêt
+pt Parar
+zh 停止
+#29
+en Quieter
+es Bajar volumen
+fr Moins fort
+pt Mais baixo
+zh 减小音量
+#30
+en Previous station
+es Emisora anterior
+fr Station précédente
+pt Estação anterior
+zh 上一个电台
+#31
+en Next station
+es Emisora siguiente
+fr Station suivante
+pt Próxima estação
+zh 下一个电台
+#32
+en Louder
+es Subir volumen
+fr Plus fort
+pt Mais alto
+zh 增大音量
+#33
+en RG-58 / RG-213 (solid PE)
+es RG-58 / RG-213 (PE sólido)
+fr RG-58 / RG-213 (PE plein)
+pt RG-58 / RG-213 (PE sólido)
+zh RG-58 / RG-213（实心绝缘）
+#34
+en Foam (e.g. H155, Aircell)
+es Espuma (p. ej. H155, Aircell)
+fr Mousse (p. ex. H155, Aircell)
+pt Espuma (ex.: H155, Aircell)
+zh 发泡（如 H155、Aircell）
+#35
+en Dipole (λ/2)
+es Dipolo (λ/2)
+fr Dipôle (λ/2)
+pt Dipolo (λ/2)
+zh 偶极子（λ/2）
+#36
+en Total length
+es Longitud total
+fr Longueur totale
+pt Comprimento total
+zh 总长度
+#37
+en Each element
+es Cada elemento
+fr Chaque élément
+pt Cada elemento
+zh 每个振子
+#38
+en Two elements of equal length, cable in the middle. Vertical for airband, amateur radio, AIS and DAB+; FM broadcast is often transmitted horizontally.
+es Dos elementos de igual longitud, cable en el centro. Vertical para banda aérea, radioaficionados, AIS y DAB+; la FM suele emitirse en horizontal.
+fr Deux éléments de même longueur, câble au milieu. Vertical pour la bande aviation, le radioamateurisme, l’AIS et le DAB+ ; la FM est souvent émise en horizontal.
+pt Dois elementos de mesmo comprimento, cabo no meio. Vertical para banda aérea, radioamador, AIS e DAB+; a FM costuma ser transmitida na horizontal.
+zh 两个等长振子，馈线接在中间。航空、业余无线电、AIS 和 DAB+ 用垂直极化；FM 广播常为水平极化。
+#39
+en Monopole / ground plane (λ/4)
+es Monopolo / plano de tierra (λ/4)
+fr Monopôle / ground plane (λ/4)
+pt Monopolo / plano de terra (λ/4)
+zh 单极子 / 地网天线（λ/4）
+#40
+en Radiator
+es Radiador
+fr Brin rayonnant
+pt Irradiante
+zh 辐射体
+#41
+en 4 radials each
+es 4 radiales de
+fr 4 radians de
+pt 4 radiais de
+zh 4 根地网，每根
+#42
+en Radiator vertical, radials sloping downwards (about 45°). On a car roof or metal sheet the surface replaces the radials.
+es Radiador vertical, radiales inclinados hacia abajo (unos 45°). Sobre el techo de un coche o una chapa, la superficie sustituye a los radiales.
+fr Brin vertical, radians inclinés vers le bas (env. 45°). Sur un toit de voiture ou une tôle, la surface remplace les radians.
+pt Irradiante vertical, radiais inclinados para baixo (cerca de 45°). Sobre o teto de um carro ou uma chapa, a superfície substitui os radiais.
+zh 辐射体垂直，地网向下倾斜（约 45°）。装在车顶或金属板上时，金属面可代替地网。
+#43
+en 5/8-λ monopole
+es Monopolo 5/8 λ
+fr Monopôle 5/8 λ
+pt Monopolo 5/8 λ
+zh 5/8 λ 单极子
+#44
+en Lower radiation angle than λ/4, but needs a matching coil at the feed point and radials.
+es Ángulo de radiación más bajo que λ/4, pero necesita una bobina de adaptación en la base y radiales.
+fr Angle de rayonnement plus bas que λ/4, mais nécessite une bobine d’adaptation à la base et des radians.
+pt Ângulo de irradiação mais baixo que λ/4, mas precisa de uma bobina de casamento na base e de radiais.
+zh 辐射仰角比 λ/4 低，但馈电点需要匹配线圈和地网。
+#45
+en V dipole (weather satellites)
+es Dipolo en V (satélites meteorológicos)
+fr Dipôle en V (satellites météo)
+pt Dipolo em V (satélites meteorológicos)
+zh V 形偶极子（气象卫星）
+#46
+en Both elements horizontal at an angle of 120°, the opening points north or south.
+es Ambos elementos horizontales en un ángulo de 120°, la abertura apunta al norte o al sur.
+fr Les deux éléments à l’horizontale avec un angle de 120°, l’ouverture vers le nord ou le sud.
+pt Os dois elementos na horizontal com ângulo de 120°, a abertura voltada para o norte ou o sul.
+zh 两个振子水平放置，夹角 120°，开口朝南或朝北。
+#47 =
+#48
+en Long element
+es Elemento largo
+fr Élément long
+pt Elemento longo
+zh 长振子
+#49
+en Short element
+es Elemento corto
+fr Élément court
+pt Elemento curto
+zh 短振子
+#50
+en Both elements parallel and joined at the bottom, spacing about 2–5 cm. Connect the cable about λ/20 above the joint and move it for the best SWR.
+es Ambos elementos paralelos y unidos abajo, separación de unos 2–5 cm. Conecta el cable a unos λ/20 sobre la unión y desplázalo para obtener la mejor ROE.
+fr Les deux éléments parallèles et reliés en bas, écart d’env. 2–5 cm. Raccordez le câble env. λ/20 au-dessus de la liaison et déplacez-le pour le meilleur ROS.
+pt Os dois elementos paralelos e unidos embaixo, afastamento de cerca de 2–5 cm. Ligue o cabo cerca de λ/20 acima da união e desloque-o para a melhor ROE.
+zh 两个振子平行，底部相连，间距约 2–5 cm。馈线接在连接处上方约 λ/20 处，移动位置以获得最佳驻波比。
+#51
+en Coax quarter wave (sleeve/stub)
+es Cuarto de onda coaxial (manguito/stub)
+fr Quart d’onde coaxial (manchon/stub)
+pt Quarto de onda coaxial (manga/stub)
+zh 同轴四分之一波长（扼流套/短截线）
+#52
+en Length for cable; the velocity factor of the cable replaces that of the antenna here.
+es Longitud para cable; aquí el factor de velocidad del cable sustituye al de la antena.
+fr Longueur pour câble ; ici le coefficient de vélocité du câble remplace celui de l’antenne.
+pt Comprimento para cabo; aqui o fator de velocidade do cabo substitui o da antena.
+zh 电缆长度；此处用电缆的速度因子代替天线的缩短系数。
+#53
+en Broadcast
+es Radiodifusión
+fr Radiodiffusion
+pt Radiodifusão
+zh 广播
+#54
+en Amateur radio
+es Radioaficionados
+fr Radioamateur
+pt Radioamador
+zh 业余无线电
+#55
+en Airband
+es Banda aérea
+fr Bande aviation
+pt Banda aérea
+zh 航空通信
+#56
+en Marine radio
+es Radio marítima
+fr Radio maritime
+pt Rádio marítimo
+zh 海事通信
+#57
+en Licence-free radio
+es Radio de uso libre
+fr Radio libre
+pt Rádio de uso livre
+zh 免执照对讲
+#58
+en Business/public services
+es Radio profesional/servicios públicos
+fr Radio professionnelle/services publics
+pt Rádio profissional/serviços públicos
+zh 专业/公共服务通信
+#59
+en Satellites
+es Satélites
+fr Satellites
+pt Satélites
+zh 卫星
+#60
+en Digital / sensors
+es Digital / sensores
+fr Numérique / capteurs
+pt Digital / sensores
+zh 数字 / 传感器
+#61
+en Time & weather
+es Hora y tiempo
+fr Heure et météo
+pt Hora e tempo
+zh 时间与天气
+#62
+en Time signal DCF77
+es Señal horaria DCF77
+fr Signal horaire DCF77
+pt Sinal horário DCF77
+zh 授时信号 DCF77
+#63
+en Radio clock transmitter Mainflingen (second pulses)
+es Emisor horario de Mainflingen (pulsos de segundo)
+fr Émetteur horaire de Mainflingen (impulsions de seconde)
+pt Transmissor horário de Mainflingen (pulsos de segundo)
+zh 美因夫林根授时台（秒脉冲）
+#64
+en 2200 m band
+es Banda de 2200 m
+fr Bande des 2200 m
+pt Banda de 2200 m
+zh 2200 米波段
+#65
+en Amateur radio long wave
+es Radioaficionados onda larga
+fr Radioamateur ondes longues
+pt Radioamador onda longa
+zh 业余无线电长波
+#66
+en Long wave
+es Onda larga
+fr Grandes ondes
+pt Onda longa
+zh 长波
+#67
+en AM broadcast (9 kHz raster)
+es Radiodifusión AM (canalización de 9 kHz)
+fr Radiodiffusion AM (pas de 9 kHz)
+pt Radiodifusão AM (canalização de 9 kHz)
+zh AM 广播（9 kHz 间隔）
+#68
+en 630 m band
+es Banda de 630 m
+fr Bande des 630 m
+pt Banda de 630 m
+zh 630 米波段
+#69
+en Marine weather/navigation warnings (FSK)
+es Meteorología marítima/avisos a la navegación (FSK)
+fr Météo marine/avis aux navigateurs (FSK)
+pt Meteorologia marítima/avisos à navegação (FSK)
+zh 海上气象/航行警告（FSK）
+#70
+en Medium wave
+es Onda media
+fr Ondes moyennes
+pt Onda média
+zh 中波
+#71
+en AM broadcast, long-distance reception in the evening
+es Radiodifusión AM, de noche recepción lejana
+fr Radiodiffusion AM, réception lointaine le soir
+pt Radiodifusão AM, à noite recepção distante
+zh AM 广播，晚间可远程接收
+#72
+en 160 m band
+es Banda de 160 m
+fr Bande des 160 m
+pt Banda de 160 m
+zh 160 米波段
+#73
+en SW 120 m
+es OC 120 m
+fr OC 120 m
+pt OC 120 m
+zh 短波 120 米
+#74
+en SW 90 m
+es OC 90 m
+fr OC 90 m
+pt OC 90 m
+zh 短波 90 米
+#75
+en 80 m band
+es Banda de 80 m
+fr Bande des 80 m
+pt Banda de 80 m
+zh 80 米波段
+#76
+en busy in the evening
+es animada por la noche
+fr animée le soir
+pt movimentada à noite
+zh 晚间活跃
+#77
+en SW 75 m
+es OC 75 m
+fr OC 75 m
+pt OC 75 m
+zh 短波 75 米
+#78 =
+#79
+en Aviation weather (voice)
+es Meteorología aeronáutica (voz)
+fr Météo aéronautique (voix)
+pt Meteorologia aeronáutica (voz)
+zh 航空气象（语音）
+#80
+en SW 60 m
+es OC 60 m
+fr OC 60 m
+pt OC 60 m
+zh 短波 60 米
+#81
+en 60 m band
+es Banda de 60 m
+fr Bande des 60 m
+pt Banda de 60 m
+zh 60 米波段
+#82
+en SW 49 m
+es OC 49 m
+fr OC 49 m
+pt OC 49 m
+zh 短波 49 米
+#83
+en most popular SW broadcast band
+es la banda de OC más popular
+fr la bande OC la plus populaire
+pt a banda de OC mais popular
+zh 最热门的短波广播波段
+#84
+en 40 m band
+es Banda de 40 m
+fr Bande des 40 m
+pt Banda de 40 m
+zh 40 米波段
+#85
+en SW 41 m
+es OC 41 m
+fr OC 41 m
+pt OC 41 m
+zh 短波 41 米
+#86
+en SW 31 m
+es OC 31 m
+fr OC 31 m
+pt OC 31 m
+zh 短波 31 米
+#87
+en 30 m band
+es Banda de 30 m
+fr Bande des 30 m
+pt Banda de 30 m
+zh 30 米波段
+#88
+en SW 25 m
+es OC 25 m
+fr OC 25 m
+pt OC 25 m
+zh 短波 25 米
+#89
+en SW 22 m
+es OC 22 m
+fr OC 22 m
+pt OC 22 m
+zh 短波 22 米
+#90
+en 20 m band
+es Banda de 20 m
+fr Bande des 20 m
+pt Banda de 20 m
+zh 20 米波段
+#91
+en worldwide contacts
+es contactos en todo el mundo
+fr liaisons dans le monde entier
+pt contatos no mundo inteiro
+zh 全球通联
+#92
+en SW 19 m
+es OC 19 m
+fr OC 19 m
+pt OC 19 m
+zh 短波 19 米
+#93
+en SW 16 m
+es OC 16 m
+fr OC 16 m
+pt OC 16 m
+zh 短波 16 米
+#94
+en 17 m band
+es Banda de 17 m
+fr Bande des 17 m
+pt Banda de 17 m
+zh 17 米波段
+#95
+en SW 15 m
+es OC 15 m
+fr OC 15 m
+pt OC 15 m
+zh 短波 15 米
+#96
+en 15 m band
+es Banda de 15 m
+fr Bande des 15 m
+pt Banda de 15 m
+zh 15 米波段
+#97
+en SW 13 m
+es OC 13 m
+fr OC 13 m
+pt OC 13 m
+zh 短波 13 米
+#98
+en 12 m band
+es Banda de 12 m
+fr Bande des 12 m
+pt Banda de 12 m
+zh 12 米波段
+#99
+en SW 11 m
+es OC 11 m
+fr OC 11 m
+pt OC 11 m
+zh 短波 11 米
+#100
+en CB radio
+es Banda ciudadana (CB)
+fr CB
+pt Faixa do cidadão (PX)
+zh CB 民用波段
+#101
+en 80 channels, FM/AM; channel 9 emergency
+es 80 canales, FM/AM; canal 9 emergencias
+fr 80 canaux, FM/AM ; canal 9 urgence
+pt 80 canais, FM/AM; canal 9 emergência
+zh 80 个信道，FM/AM；9 信道为紧急呼叫
+#102
+en 10 m band
+es Banda de 10 m
+fr Bande des 10 m
+pt Banda de 10 m
+zh 10 米波段
+#103
+en FM above 29.5 MHz
+es FM por encima de 29,5 MHz
+fr FM au-dessus de 29,5 MHz
+pt FM acima de 29,5 MHz
+zh 29.5 MHz 以上为 FM
+#104
+en 6 m band
+es Banda de 6 m
+fr Bande des 6 m
+pt Banda de 6 m
+zh 6 米波段
+#105
+en 4 m band
+es Banda de 4 m
+fr Bande des 4 m
+pt Banda de 4 m
+zh 4 米波段
+#106
+en FM broadcast
+es Radio FM
+fr Radio FM
+pt Rádio FM
+zh FM 广播
+#107 =
+#108
+en Air navigation
+es Radionavegación aérea
+fr Radionavigation aérienne
+pt Radionavegação aérea
+zh 航空导航
+#109
+en VOR/ILS beacons (Morse identifier)
+es Radiofaros VOR/ILS (identificación Morse)
+fr Balises VOR/ILS (indicatif Morse)
+pt Radiofaróis VOR/ILS (identificação Morse)
+zh VOR/ILS 信标（莫尔斯识别码）
+#110
+en Voice, 121.5 MHz emergency frequency
+es Voz, 121,5 MHz frecuencia de emergencia
+fr Phonie, 121,5 MHz fréquence de détresse
+pt Voz, 121,5 MHz frequência de emergência
+zh 话音，121.5 MHz 为紧急频率
+#111
+en Weather satellites
+es Satélites meteorológicos
+fr Satellites météo
+pt Satélites meteorológicos
+zh 气象卫星
+#112
+en Meteor-M LRPT 137.1/137.9 MHz
+es Meteor-M LRPT 137,1/137,9 MHz
+fr Meteor-M LRPT 137,1/137,9 MHz
+pt Meteor-M LRPT 137,1/137,9 MHz
+zh Meteor-M LRPT 137.1/137.9 MHz
+#113
+en 2 m band
+es Banda de 2 m
+fr Bande des 2 m
+pt Banda de 2 m
+zh 2 米波段
+#114
+en Repeaters 145.6–145.8; SSB below 144.4
+es Repetidores 145,6–145,8; BLU por debajo de 144,4
+fr Relais 145,6–145,8 ; BLU sous 144,4
+pt Repetidoras 145,6–145,8; SSB abaixo de 144,4
+zh 中继 145.6–145.8；144.4 以下为单边带
+#115
+en Space station: voice/SSTV
+es Estación espacial: voz/SSTV
+fr Station spatiale : phonie/SSTV
+pt Estação espacial: voz/SSTV
+zh 空间站：话音/SSTV
+#116
+en Business radio 2 m
+es Radio profesional 2 m
+fr Radio professionnelle 2 m
+pt Rádio profissional 2 m
+zh 专业对讲 2 米
+#117
+en Taxi, companies, railway (partly digital)
+es Taxis, empresas, ferrocarril (en parte digital)
+fr Taxis, entreprises, chemin de fer (en partie numérique)
+pt Táxi, empresas, ferrovia (em parte digital)
+zh 出租车、企业、铁路（部分为数字）
+#118 =
+#119
+en 6 channels, licence-free
+es 6 canales, sin licencia
+fr 6 canaux, sans licence
+pt 6 canais, sem licença
+zh 6 个信道，免执照
+#120
+en Channel 16 = 156.800 MHz (calling/distress)
+es Canal 16 = 156,800 MHz (llamada/socorro)
+fr Canal 16 = 156,800 MHz (appel/détresse)
+pt Canal 16 = 156,800 MHz (chamada/socorro)
+zh 16 信道 = 156.800 MHz（呼叫/遇险）
+#121 =
+#122
+en Digital radio (DAB+ tab)
+es Radio digital (pestaña DAB+)
+fr Radio numérique (onglet DAB+)
+pt Rádio digital (aba DAB+)
+zh 数字广播（DAB+ 页）
+#123
+en Military airband
+es Banda aérea militar
+fr Bande aviation militaire
+pt Banda aérea militar
+zh 军用航空通信
+#124
+en 243.0 MHz emergency frequency
+es 243,0 MHz frecuencia de emergencia
+fr 243,0 MHz fréquence de détresse
+pt 243,0 MHz frequência de emergência
+zh 243.0 MHz 紧急频率
+#125
+en Emergency services digital (TETRA)
+es Servicios de emergencia digital (TETRA)
+fr Services de secours numérique (TETRA)
+pt Serviços de emergência digital (TETRA)
+zh 应急服务数字通信（TETRA）
+#126
+en encrypted, only noise audible
+es cifrado, solo se oye ruido
+fr chiffré, on n’entend que du bruit
+pt criptografado, só se ouve ruído
+zh 已加密，只能听到噪声
+#127
+en 70 cm band
+es Banda de 70 cm
+fr Bande des 70 cm
+pt Banda de 70 cm
+zh 70 厘米波段
+#128
+en Repeaters 438.6–439.4
+es Repetidores 438,6–439,4
+fr Relais 438,6–439,4
+pt Repetidoras 438,6–439,4
+zh 中继 438.6–439.4
+#129
+en Amateur satellites
+es Satélites de radioaficionados
+fr Satellites amateurs
+pt Satélites de radioamador
+zh 业余卫星

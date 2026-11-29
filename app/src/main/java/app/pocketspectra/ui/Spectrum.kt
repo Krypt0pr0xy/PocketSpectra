@@ -1,0 +1,427 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.ui
+
+import app.pocketspectra.i18n.tr
+
+import android.graphics.Bitmap
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import app.pocketspectra.data.bandsIn
+import app.pocketspectra.sdr.NativeSdr
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+
+// bins per spectrum line, rows kept in the waterfall, dB range from noise floor to top of the scale
+// Spectrum and waterfall view: draws the engine's FFT frames at the frequency they were measured at,
+// with band plan stripe, channel marker, tap-to-tune, drag (frozen while dragging) and pinch zoom.
+
+private const val N = NativeSdr.SPECTRUM_BINS
+private const val WF_ROWS = 200
+private const val DB_RANGE = 50f
+/** Largest zoom: 1.92 MHz / 16 = 120 kHz visible. */
+const val MAX_ZOOM = 16f
+
+/** "2×", "2,5×" for the zoom button. */
+fun formatZoom(z: Float): String =
+    if (kotlin.math.abs(z - z.roundToInt()) < 0.05f) "${z.roundToInt()}×" else String.format(app.pocketspectra.i18n.I18n.locale, "%.1f×", z)
+
+/** Waterfall colour palette: black -> blue -> cyan -> yellow -> red -> white */
+private val PALETTE: IntArray = IntArray(256) { i ->
+    val stops = floatArrayOf(0f, 0.25f, 0.5f, 0.7f, 0.88f, 1f)
+    val cols = arrayOf(
+        intArrayOf(8, 10, 18), intArrayOf(20, 40, 140), intArrayOf(30, 170, 200),
+        intArrayOf(240, 220, 60), intArrayOf(230, 70, 40), intArrayOf(255, 255, 255),
+    )
+    val t = i / 255f
+    var k = 0
+    while (k < stops.size - 2 && t > stops[k + 1]) k++
+    val f = ((t - stops[k]) / (stops[k + 1] - stops[k])).coerceIn(0f, 1f)
+    val r = (cols[k][0] + (cols[k + 1][0] - cols[k][0]) * f).toInt()
+    val g = (cols[k][1] + (cols[k + 1][1] - cols[k][1]) * f).toInt()
+    val b = (cols[k][2] + (cols[k + 1][2] - cols[k][2]) * f).toInt()
+    (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+}
+
+/**
+ * Live spectrum + waterfall. Tap to tune, drag horizontally to fine-tune.
+ * @param zoom visible span = sample rate / zoom, centred on the marker if possible
+ * @param onZoom called with the new zoom while two fingers pinch (1 ... [MAX_ZOOM]); null = no pinch
+ * @param snapToSignal a tap next to a signal tunes to the signal's channel (strongest peak
+ *   within one channel width around the tap, at least 8 dB above the noise)
+ *
+ * Every spectrum is drawn at the frequency it was really taken at (tag from the engine), not at
+ * [centerHz]: after a retune the old picture would otherwise jump to the new centre for a moment.
+ * The waterfall is shifted along on a retune. While the finger drags, the visible window stays
+ * where it was (the marker follows the finger, even when the stick retunes underneath) and
+ * slides back to the normal position when the finger lifts.
+ */
+@Composable
+fun SpectrumWaterfall(
+    modifier: Modifier,
+    active: Boolean,
+    centerHz: Long,
+    spanHz: Int,
+    markerHz: Long? = null,
+    markerWidthHz: Int = 0,
+    zoom: Float = 1f,
+    snapHz: Int = 1,
+    showBands: Boolean = false,
+    onTap: ((Long) -> Unit)? = null,
+    onDrag: ((Long) -> Unit)? = null,
+    onZoom: ((Float) -> Unit)? = null,
+    snapToSignal: Boolean = false,
+) {
+    val bins = remember { FloatArray(N) }
+    val smooth = remember { FloatArray(N) { -120f } }
+    val pixels = remember { IntArray(N * WF_ROWS) { PALETTE[0] } }
+    val bitmap = remember { Bitmap.createBitmap(N, WF_ROWS, Bitmap.Config.ARGB_8888) }
+    val image = remember(bitmap) { bitmap.asImageBitmap() }
+    val sorted = remember { FloatArray(N) }
+    var floor by remember { mutableFloatHolder(-100f) }
+    var frame by remember { mutableIntStateOf(0) }
+    val measurer = rememberTextMeasurer()
+    // centre frequency and span of what bins/smooth/pixels currently show (0 = nothing yet)
+    var dataCenter by remember { mutableLongStateOf(0L) }
+    var dataSpan by remember { mutableIntStateOf(0) }
+    val curCenter by rememberUpdatedState(centerHz)
+    val curSpan by rememberUpdatedState(spanHz)
+
+    LaunchedEffect(active) {
+        if (!active || !NativeSdr.loaded) return@LaunchedEffect
+        while (true) {
+            withFrameMillis { }
+            if (!NativeSdr.getSpectrum(bins)) continue
+            val tag = NativeSdr.spectrumCenter().takeIf { it > 0 } ?: curCenter
+            if (curSpan != dataSpan) {
+                // other mode/sample rate: old rows do not fit any more
+                java.util.Arrays.fill(pixels, PALETTE[0])
+                System.arraycopy(bins, 0, smooth, 0, N)
+                dataSpan = curSpan
+                dataCenter = tag
+            } else if (tag != dataCenter) {
+                // retuned: move the waterfall with the frequency, start the line fresh
+                if (dataCenter != 0L) shiftRows(pixels, ((tag - dataCenter).toDouble() / curSpan * N).roundToInt())
+                System.arraycopy(bins, 0, smooth, 0, N)
+                dataCenter = tag
+            }
+            // noise floor estimate (20th percentile), smoothed
+            System.arraycopy(bins, 0, sorted, 0, N)
+            sorted.sort()
+            val f = sorted[N / 5]
+            floor = if (floor < -150f) f else floor + 0.05f * (f - floor)
+            for (i in 0 until N) smooth[i] = 0.5f * smooth[i] + 0.5f * bins[i]
+            // scroll waterfall down by one row and draw the newest line on top
+            System.arraycopy(pixels, 0, pixels, N, N * (WF_ROWS - 1))
+            val lo = floor - 5f
+            for (i in 0 until N) {
+                val v = ((bins[i] - lo) / DB_RANGE * 255f).toInt().coerceIn(0, 255)
+                pixels[i] = PALETTE[v]
+            }
+            bitmap.setPixels(pixels, 0, N, 0, 0, N, WF_ROWS)
+            frame++
+        }
+    }
+
+    val curOnTap by rememberUpdatedState(onTap)
+    val curOnDrag by rememberUpdatedState(onDrag)
+    val curOnZoom by rememberUpdatedState(onZoom)
+    val curZoom by rememberUpdatedState(zoom)
+    val curSnapSignal by rememberUpdatedState(snapToSignal)
+    val curSnapRange by rememberUpdatedState(max(markerWidthHz, snapHz).toLong())
+
+    // visible window: normally inside the tuned band, centred on the marker if zoomed in
+    val viewSpan = (spanHz / zoom.coerceIn(1f, MAX_ZOOM)).toInt().coerceAtLeast(1000)
+    val bandStart = centerHz - spanHz / 2
+    val viewCenter = (markerHz ?: centerHz).coerceIn(bandStart + viewSpan / 2, bandStart + spanHz - viewSpan / 2)
+    val normalStart = viewCenter - viewSpan / 2
+    // frozen while dragging, then animated back (settle = offset to the normal position in Hz)
+    var dragging by remember { mutableStateOf(false) }
+    var frozenStart by remember { mutableLongStateOf(0L) }
+    val settle = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val viewStart = if (dragging) frozenStart else normalStart + settle.value.toLong()
+    val curView by rememberUpdatedState(Pair(viewStart, viewSpan))
+    val curNormalStart by rememberUpdatedState(normalStart)
+
+    // the spectrum data in view coordinates
+    val dCenter = if (dataCenter != 0L && dataSpan == spanHz) dataCenter else centerHz
+    val dataStart = dCenter - spanHz / 2
+    val binHz = spanHz.toDouble() / N
+    val curDataStart by rememberUpdatedState(dataStart)
+    val visLo = max(viewStart, dataStart)
+    val visHi = minOf(viewStart + viewSpan, dataStart + spanHz)
+
+    Box(
+        modifier
+            .clip(RoundedCornerShape(Corner.M))
+            .background(CanvasBg)
+            .pointerInput(Unit) {
+                detectTapGestures { pos ->
+                    val (vs, span) = curView
+                    var hz = vs + (pos.x / size.width * span).toLong()
+                    if (curSnapSignal) peakNear(hz, curSnapRange, curDataStart, curSpan, smooth, floor)?.let { hz = it }
+                    curOnTap?.invoke(snap(hz, snapHz))
+                }
+            }
+            .pointerInput(Unit) {
+                var acc = 0f
+                val release = {
+                    scope.launch {
+                        settle.snapTo((frozenStart - curNormalStart).toFloat())
+                        dragging = false
+                        settle.animateTo(0f, tween(300))
+                    }
+                    Unit
+                }
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        acc = 0f
+                        frozenStart = curView.first
+                        dragging = true
+                    },
+                    onDragEnd = release,
+                    onDragCancel = release,
+                ) { change, dx ->
+                    if (change.isConsumed) return@detectHorizontalDragGestures  // pinch has it
+                    change.consume()
+                    acc += dx
+                    val (_, span) = curView
+                    val hz = (acc / size.width * span).toLong()
+                    val step = max(snapHz.toLong(), 1L)
+                    if (abs(hz) >= step) {
+                        val steps = hz / step
+                        curOnDrag?.invoke(steps * step)
+                        acc -= (steps * step).toFloat() / span * size.width
+                    }
+                }
+            }
+            // two fingers: pinch to zoom. Comes after the drag detector, so it sees the events
+            // first and consumes them; the one-finger drag then stops.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val event = awaitPointerEvent()
+                        val fingers = event.changes.count { it.pressed }
+                        if (fingers >= 2 && curOnZoom != null) {
+                            val z = event.calculateZoom()
+                            if (z != 1f) curOnZoom?.invoke((curZoom * z).coerceIn(1f, MAX_ZOOM))
+                            event.changes.forEach { it.consume() }
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
+            },
+    ) {
+        Canvas(Modifier.matchParentSize()) {
+            if (frame < 0) return@Canvas  // reading `frame` makes this redraw on every new spectrum
+            val w = size.width
+            val specH = size.height * 0.45f
+            val wfTop = specH
+            val wfH = size.height - specH
+
+            // waterfall image: the part of the data band that lies in the view
+            if (visHi > visLo) {
+                val src0 = ((visLo - dataStart) / binHz).roundToInt().coerceIn(0, N - 1)
+                val srcW = ((visHi - visLo) / binHz).roundToInt().coerceIn(1, N - src0)
+                val dst0 = ((visLo - viewStart).toFloat() / viewSpan * w).roundToInt()
+                val dstW = ((visHi - visLo).toFloat() / viewSpan * w).roundToInt().coerceAtLeast(1)
+                drawImage(
+                    image,
+                    srcOffset = IntOffset(src0, 0),
+                    srcSize = IntSize(srcW, WF_ROWS),
+                    dstOffset = IntOffset(dst0, wfTop.toInt()),
+                    dstSize = IntSize(dstW, wfH.toInt()),
+                    filterQuality = FilterQuality.Low,
+                )
+            }
+
+            // frequency grid
+            val tick = niceTick(viewSpan)
+            var t = ((viewStart / tick) + 1) * tick
+            val labelStyle = TextStyle(color = ScaleText, fontSize = Type.Tiny)
+            while (t < viewStart + viewSpan) {
+                val x = ((t - viewStart).toFloat() / viewSpan) * w
+                drawLine(GridLine, Offset(x, 0f), Offset(x, specH), 1f)
+                val label = formatTick(t, tick)
+                val layout = measurer.measure(label, labelStyle)
+                // centred on the grid line, but kept inside the view at both edges
+                val lx = (x - layout.size.width / 2f).coerceIn(0f, max(0f, w - layout.size.width))
+                drawText(layout, topLeft = Offset(lx, specH - layout.size.height - 2f))
+                t += tick
+            }
+
+            // spectrum line
+            if (active && visHi > visLo) {
+                val lo = floor - 5f
+                val path = Path()
+                val fill = Path()
+                val b0 = ((visLo - dataStart) / binHz).toInt().coerceIn(0, N - 1)
+                val b1 = ((visHi - dataStart) / binHz).toInt().coerceIn(b0 + 1, N - 1)
+                var lastX = 0f
+                for (b in b0..b1) {
+                    val x = ((dataStart + b * binHz - viewStart) / viewSpan * w).toFloat()
+                    val norm = ((smooth[b] - lo) / (DB_RANGE + 10f)).coerceIn(0f, 1f)
+                    val y = specH - 14f - norm * (specH - 18f)
+                    if (b == b0) {
+                        path.moveTo(x, y); fill.moveTo(x, specH)
+                        fill.lineTo(x, y)
+                    } else {
+                        path.lineTo(x, y); fill.lineTo(x, y)
+                    }
+                    lastX = x
+                }
+                fill.lineTo(lastX, specH); fill.close()
+                drawPath(fill, Brush.verticalGradient(listOf(Accent.copy(alpha = 0.35f), Color.Transparent), 0f, specH))
+                drawPath(path, Accent, style = Stroke(width = 1.5.dp.toPx()))
+            }
+
+            // band plan strip along the top edge
+            if (showBands) {
+                val stripH = 15.dp.toPx()
+                val bandStyle = TextStyle(color = BandText, fontSize = Type.Tiny)
+                bandsIn(viewStart, viewStart + viewSpan).forEach { b ->
+                    val x0 = ((b.start - viewStart).toFloat() / viewSpan * w).coerceIn(0f, w)
+                    val x1 = ((b.end - viewStart).toFloat() / viewSpan * w).coerceIn(0f, w)
+                    if (x1 - x0 < 1f) return@forEach
+                    drawRect(b.category.color.copy(alpha = 0.45f), Offset(x0, 0f), Size(x1 - x0, stripH))
+                    drawLine(b.category.color, Offset(x0, stripH), Offset(x1, stripH), 2f)
+                    val layout = measurer.measure(b.name, bandStyle, maxLines = 1)
+                    if (layout.size.width + 6 < x1 - x0) {
+                        drawText(layout, topLeft = Offset(x0 + (x1 - x0 - layout.size.width) / 2f, (stripH - layout.size.height) / 2f))
+                    }
+                }
+            }
+
+            // tuning marker
+            if (markerHz != null) {
+                val x = ((markerHz - viewStart).toFloat() / viewSpan) * w
+                val bwPx = max(markerWidthHz.toFloat() / viewSpan * w, 2f)
+                drawRect(ChannelMarker, Offset(x - bwPx / 2, 0f), Size(bwPx, size.height))
+                drawLine(TuneLine, Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx())
+            }
+            drawLine(ChannelMarker, Offset(0f, specH), Offset(w, specH), 1f)
+        }
+        if (!active) {
+            Text(
+                tr("Spektrum erscheint, sobald der Empfang läuft"),
+                color = TextDim,
+                fontSize = Type.Label,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                // in the waterfall half, clear of the frequency scale in the middle; on its own
+                // background so the tuning marker does not run through the text
+                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 20.dp)
+                    .background(CanvasBg.copy(alpha = 0.9f), RoundedCornerShape(Corner.S))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Frequency of the strongest spectrum bin within +-[range] Hz of [hz], if it stands at least
+ * 8 dB above the noise floor; null = no signal there (the tap is used as it is).
+ */
+private fun peakNear(hz: Long, range: Long, dataStart: Long, span: Int, bins: FloatArray, floor: Float): Long? {
+    val binHz = span.toDouble() / N
+    val lo = ((hz - range - dataStart) / binHz).toInt().coerceIn(0, N - 1)
+    val hi = ((hz + range - dataStart) / binHz).toInt().coerceIn(0, N - 1)
+    if (hi <= lo) return null
+    var best = lo
+    for (b in lo..hi) if (bins[b] > bins[best]) best = b
+    if (bins[best] < floor + 8f) return null
+    return dataStart + (best * binHz).toLong()
+}
+
+/** Moves every waterfall row by [d] bins (positive: content to the left), empty space stays dark. */
+private fun shiftRows(px: IntArray, d: Int) {
+    if (d == 0) return
+    for (r in 0 until WF_ROWS) {
+        val o = r * N
+        when {
+            abs(d) >= N -> java.util.Arrays.fill(px, o, o + N, PALETTE[0])
+            d > 0 -> {
+                System.arraycopy(px, o + d, px, o, N - d)
+                java.util.Arrays.fill(px, o + N - d, o + N, PALETTE[0])
+            }
+            else -> {
+                System.arraycopy(px, o, px, o - d, N + d)
+                java.util.Arrays.fill(px, o, o - d, PALETTE[0])
+            }
+        }
+    }
+}
+
+/** Rounds a frequency to the tuning step. */
+private fun snap(hz: Long, step: Int): Long = if (step <= 1) hz else Math.round(hz.toDouble() / step) * step
+
+/** Tick distance for the frequency scale (1-2-5 steps) for the visible span. */
+private fun niceTick(span: Int): Long {
+    val target = span / 5.0
+    val steps = longArrayOf(1_000, 2_000, 5_000, 10_000, 20_000, 25_000, 50_000, 100_000, 200_000, 250_000, 500_000, 1_000_000)
+    return steps.firstOrNull { it >= target } ?: 1_000_000
+}
+
+/** Tick label with only as many decimals as the tick distance needs. */
+private fun formatTick(hz: Long, tick: Long): String {
+    val decimals = when {
+        tick >= 1_000_000 -> 0
+        tick >= 100_000 -> 1
+        tick >= 10_000 -> 2
+        else -> 3
+    }
+    return String.format(app.pocketspectra.i18n.I18n.locale, "%.${decimals}f", hz / 1e6)
+}
+
+/** tiny helper so we can keep a float in remember without boxing churn */
+private class FloatHolder(var value: Float)
+
+private fun mutableFloatHolder(v: Float) = FloatHolder(v)
+
+private operator fun FloatHolder.getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>): Float = value
+private operator fun FloatHolder.setValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>, v: Float) {
+    value = v
+}

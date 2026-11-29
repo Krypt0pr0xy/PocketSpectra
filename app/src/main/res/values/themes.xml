@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.PocketSpectra" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+    </style>
+    <color name="bg">#0E1116</color>
+    <color name="ic_bg">#12324A</color>
+</resources>

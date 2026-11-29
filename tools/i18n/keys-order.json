@@ -1,0 +1,3894 @@
+[
+[
+"Voice",
+"MainActivity.kt:131"
+],
+[
+"Digital",
+"MainActivity.kt:135"
+],
+[
+"Extras",
+"MainActivity.kt:136"
+],
+[
+"Einstellungen",
+"MainActivity.kt:177"
+],
+[
+"{0} Der Fehlerbericht hilft, die Ursache zu finden.",
+"MainActivity.kt:335"
+],
+[
+"Bericht teilen",
+"MainActivity.kt:337"
+],
+[
+"Ausblenden",
+"MainActivity.kt:339"
+],
+[
+"Netzwerk-Stick gewählt: Trage in den Einstellungen die Adresse des rtl_tcp-Servers ein.",
+"MainActivity.kt:350"
+],
+[
+"Nicht mit dem rtl_tcp-Server {0} verbunden.",
+"MainActivity.kt:351"
+],
+[
+"Verbinden",
+"MainActivity.kt:352"
+],
+[
+"Kein RTL-SDR-Stick gefunden. Stecke den Stick über einen USB-OTG-Adapter an.",
+"MainActivity.kt:355"
+],
+[
+"Erneut suchen",
+"MainActivity.kt:356"
+],
+[
+"Verbinde mit dem rtl_tcp-Server {0} …",
+"MainActivity.kt:358"
+],
+[
+"Abbrechen",
+"MainActivity.kt:358"
+],
+[
+"Bitte erlaube den Zugriff auf den USB-Stick im Systemdialog.",
+"MainActivity.kt:360"
+],
+[
+"Zugriff anfragen",
+"MainActivity.kt:361"
+],
+[
+"Erneut verbinden",
+"MainActivity.kt:363"
+],
+[
+"{0} – verbinde automatisch neu",
+"MainActivity.kt:365"
+],
+[
+" (Versuch {0})",
+"MainActivity.kt:365"
+],
+[
+"Wiedergabe der Aufnahme „{0}“ ({1} %) statt des Sticks.",
+"MainActivity.kt:373"
+],
+[
+"Beenden",
+"MainActivity.kt:373"
+],
+[
+"WLAN zu langsam: %.0f von %.0f Mbit/s kommen an, Ton und Daten setzen aus. Näher an den Router gehen oder den Server per Kabel anschließen.",
+"MainActivity.kt:381"
+],
+[
+"Stick bereit",
+"MainActivity.kt:407"
+],
+[
+"Freigabe…",
+"MainActivity.kt:408"
+],
+[
+"Verbinde…",
+"MainActivity.kt:409"
+],
+[
+"Kein Stick",
+"MainActivity.kt:410"
+],
+[
+"Empfang",
+"RadioService.kt:40"
+],
+[
+"Zeigt an, dass der SDR-Stick aktiv ist",
+"RadioService.kt:41"
+],
+[
+"Stopp",
+"RadioService.kt:155"
+],
+[
+"Leiser",
+"RadioService.kt:157"
+],
+[
+"Sender zurück",
+"RadioService.kt:158"
+],
+[
+"Sender weiter",
+"RadioService.kt:160"
+],
+[
+"Lauter",
+"RadioService.kt:161"
+],
+[
+"RG-58 / RG-213 (Vollisolation)",
+"data/Antenna.kt:22"
+],
+[
+"Schaumstoff (z. B. H155, Aircell)",
+"data/Antenna.kt:22"
+],
+[
+"Dipol (λ/2)",
+"data/Antenna.kt:33"
+],
+[
+"Gesamtlänge",
+"data/Antenna.kt:34"
+],
+[
+"Jedes Element",
+"data/Antenna.kt:34"
+],
+[
+"Zwei gleich lange Elemente, Kabel in der Mitte. Senkrecht für Flugfunk, Amateurfunk, AIS und DAB+; UKW-Rundfunk wird oft waagrecht abgestrahlt.",
+"data/Antenna.kt:35"
+],
+[
+"Monopol / Groundplane (λ/4)",
+"data/Antenna.kt:38"
+],
+[
+"Strahler",
+"data/Antenna.kt:39"
+],
+[
+"4 Radiale je",
+"data/Antenna.kt:39"
+],
+[
+"Strahler senkrecht, Radiale schräg nach unten (ca. 45°). Auf einem Autodach oder Blech ersetzt die Fläche die Radiale.",
+"data/Antenna.kt:40"
+],
+[
+"5/8-λ-Monopol",
+"data/Antenna.kt:43"
+],
+[
+"Flacherer Abstrahlwinkel als λ/4, braucht aber eine Anpassspule am Fußpunkt und Radiale.",
+"data/Antenna.kt:45"
+],
+[
+"V-Dipol (Wettersatelliten)",
+"data/Antenna.kt:48"
+],
+[
+"Beide Elemente waagrecht im Winkel von 120°, die Öffnung zeigt nach Norden oder Süden.",
+"data/Antenna.kt:50"
+],
+[
+"J-Pole",
+"data/Antenna.kt:53"
+],
+[
+"Langes Element",
+"data/Antenna.kt:54"
+],
+[
+"Kurzes Element",
+"data/Antenna.kt:54"
+],
+[
+"Beide Elemente parallel und unten verbunden, Abstand ca. 2–5 cm. Kabel ca. λ/20 über der Verbindung anschließen und für bestes SWR verschieben.",
+"data/Antenna.kt:55"
+],
+[
+"Koax-Viertelwelle (Sperrtopf/Stub)",
+"data/Antenna.kt:58"
+],
+[
+"Länge für Kabel; der Verkürzungsfaktor des Kabels ersetzt hier den der Antenne.",
+"data/Antenna.kt:60"
+],
+[
+"Rundfunk",
+"data/BandPlan.kt:11"
+],
+[
+"Amateurfunk",
+"data/BandPlan.kt:12"
+],
+[
+"Flugfunk",
+"data/BandPlan.kt:13"
+],
+[
+"Seefunk",
+"data/BandPlan.kt:14"
+],
+[
+"Jedermannfunk",
+"data/BandPlan.kt:15"
+],
+[
+"Betriebs-/Behördenfunk",
+"data/BandPlan.kt:16"
+],
+[
+"Satelliten",
+"data/BandPlan.kt:17"
+],
+[
+"Digital / Sensoren",
+"data/BandPlan.kt:18"
+],
+[
+"Zeit & Wetter",
+"data/BandPlan.kt:19"
+],
+[
+"Zeitzeichen DCF77",
+"data/BandPlan.kt:55"
+],
+[
+"Funkuhr-Sender Mainflingen (Sekundentakt)",
+"data/BandPlan.kt:55"
+],
+[
+"2200-m-Band",
+"data/BandPlan.kt:56"
+],
+[
+"Amateurfunk Langwelle",
+"data/BandPlan.kt:56"
+],
+[
+"Langwelle",
+"data/BandPlan.kt:57"
+],
+[
+"AM-Rundfunk (9-kHz-Raster)",
+"data/BandPlan.kt:57"
+],
+[
+"630-m-Band",
+"data/BandPlan.kt:58"
+],
+[
+"Seewetter/Navigationswarnungen (FSK)",
+"data/BandPlan.kt:59"
+],
+[
+"Mittelwelle",
+"data/BandPlan.kt:60"
+],
+[
+"AM-Rundfunk, abends Fernempfang",
+"data/BandPlan.kt:60"
+],
+[
+"160-m-Band",
+"data/BandPlan.kt:61"
+],
+[
+"KW 120 m",
+"data/BandPlan.kt:63"
+],
+[
+"KW 90 m",
+"data/BandPlan.kt:64"
+],
+[
+"80-m-Band",
+"data/BandPlan.kt:65"
+],
+[
+"abends lebhaft",
+"data/BandPlan.kt:65"
+],
+[
+"KW 75 m",
+"data/BandPlan.kt:66"
+],
+[
+"VOLMET Shannon",
+"data/BandPlan.kt:67"
+],
+[
+"Flugwetter (Sprache)",
+"data/BandPlan.kt:67"
+],
+[
+"KW 60 m",
+"data/BandPlan.kt:68"
+],
+[
+"60-m-Band",
+"data/BandPlan.kt:69"
+],
+[
+"KW 49 m",
+"data/BandPlan.kt:71"
+],
+[
+"beliebtestes KW-Rundfunkband",
+"data/BandPlan.kt:71"
+],
+[
+"40-m-Band",
+"data/BandPlan.kt:72"
+],
+[
+"KW 41 m",
+"data/BandPlan.kt:73"
+],
+[
+"KW 31 m",
+"data/BandPlan.kt:75"
+],
+[
+"30-m-Band",
+"data/BandPlan.kt:76"
+],
+[
+"KW 25 m",
+"data/BandPlan.kt:77"
+],
+[
+"KW 22 m",
+"data/BandPlan.kt:79"
+],
+[
+"20-m-Band",
+"data/BandPlan.kt:80"
+],
+[
+"weltweite Verbindungen",
+"data/BandPlan.kt:80"
+],
+[
+"KW 19 m",
+"data/BandPlan.kt:81"
+],
+[
+"KW 16 m",
+"data/BandPlan.kt:82"
+],
+[
+"17-m-Band",
+"data/BandPlan.kt:83"
+],
+[
+"KW 15 m",
+"data/BandPlan.kt:84"
+],
+[
+"15-m-Band",
+"data/BandPlan.kt:85"
+],
+[
+"KW 13 m",
+"data/BandPlan.kt:86"
+],
+[
+"12-m-Band",
+"data/BandPlan.kt:87"
+],
+[
+"KW 11 m",
+"data/BandPlan.kt:88"
+],
+[
+"CB-Funk",
+"data/BandPlan.kt:89"
+],
+[
+"80 Kanäle, FM/AM; Kanal 9 Notruf",
+"data/BandPlan.kt:89"
+],
+[
+"10-m-Band",
+"data/BandPlan.kt:90"
+],
+[
+"oberhalb 29,5 MHz FM",
+"data/BandPlan.kt:90"
+],
+[
+"6-m-Band",
+"data/BandPlan.kt:92"
+],
+[
+"4-m-Band",
+"data/BandPlan.kt:93"
+],
+[
+"UKW-Rundfunk",
+"data/BandPlan.kt:94"
+],
+[
+"Stereo, RDS",
+"data/BandPlan.kt:94"
+],
+[
+"Flugnavigation",
+"data/BandPlan.kt:95"
+],
+[
+"VOR/ILS-Funkfeuer (Morsekennung)",
+"data/BandPlan.kt:95"
+],
+[
+"Sprechfunk, 121,5 MHz Notfrequenz",
+"data/BandPlan.kt:96"
+],
+[
+"Wettersatelliten",
+"data/BandPlan.kt:97"
+],
+[
+"Meteor-M LRPT 137,1/137,9 MHz",
+"data/BandPlan.kt:97"
+],
+[
+"2-m-Band",
+"data/BandPlan.kt:98"
+],
+[
+"Relais 145,6–145,8; SSB unter 144,4",
+"data/BandPlan.kt:98"
+],
+[
+"Raumstation: Sprechfunk/SSTV",
+"data/BandPlan.kt:99"
+],
+[
+"Betriebsfunk 2 m",
+"data/BandPlan.kt:100"
+],
+[
+"Taxi, Firmen, Bahn (teils digital)",
+"data/BandPlan.kt:100"
+],
+[
+"Freenet",
+"data/BandPlan.kt:101"
+],
+[
+"6 Kanäle, anmeldefrei",
+"data/BandPlan.kt:101"
+],
+[
+"Kanal 16 = 156,800 MHz (Anruf/Notruf)",
+"data/BandPlan.kt:102"
+],
+[
+"DAB+ Band III",
+"data/BandPlan.kt:103"
+],
+[
+"Digitalradio (Bereich DAB+)",
+"data/BandPlan.kt:103"
+],
+[
+"Militär-Flugfunk",
+"data/BandPlan.kt:104"
+],
+[
+"243,0 MHz Notfrequenz",
+"data/BandPlan.kt:104"
+],
+[
+"BOS digital (TETRA)",
+"data/BandPlan.kt:105"
+],
+[
+"verschlüsselt, nur Rauschen hörbar",
+"data/BandPlan.kt:105"
+],
+[
+"70-cm-Band",
+"data/BandPlan.kt:107"
+],
+[
+"Relais 438,6–439,4",
+"data/BandPlan.kt:107"
+],
+[
+"Amateursatelliten",
+"data/BandPlan.kt:108"
+],
+[
+"69 Kanäle, Funkgeräte",
+"data/BandPlan.kt:109"
+],
+[
+"Wettersensoren, Fernbedienungen (Bereich 433 MHz)",
+"data/BandPlan.kt:110"
+],
+[
+"DAPNET Funkruf",
+"data/BandPlan.kt:111"
+],
+[
+"POCSAG (Digital → Pager)",
+"data/BandPlan.kt:111"
+],
+[
+"Betriebsfunk 70 cm",
+"data/BandPlan.kt:112"
+],
+[
+"16 Kanäle, Handfunkgeräte",
+"data/BandPlan.kt:113"
+],
+[
+"Digitalfernsehen (nicht hörbar)",
+"data/BandPlan.kt:114"
+],
+[
+"Sensoren, Smart Home, LoRa",
+"data/BandPlan.kt:115"
+],
+[
+"Flugzeug-Transponder (Bereich Flüge)",
+"data/BandPlan.kt:116"
+],
+[
+"23-cm-Band",
+"data/BandPlan.kt:117"
+],
+[
+"Inmarsat",
+"data/BandPlan.kt:118"
+],
+[
+"Satellitenkommunikation, braucht Patchantenne + LNA",
+"data/BandPlan.kt:118"
+],
+[
+"UKW-Rundfunk (Breitband-FM, Stereo)",
+"data/Models.kt:17"
+],
+[
+"Funkgeräte, Amateur-, See- und Betriebsfunk; 40 kHz für Wettersatelliten",
+"data/Models.kt:18"
+],
+[
+"Flugfunk, Lang-, Mittel- und Kurzwelle",
+"data/Models.kt:19"
+],
+[
+"Synchron-AM: Kurzwelle mit Fading, weniger Verzerrung",
+"data/Models.kt:20"
+],
+[
+"Oberes Seitenband: Amateurfunk über 10 MHz, Flugfunk/Wetter auf KW",
+"data/Models.kt:21"
+],
+[
+"Unteres Seitenband: Amateurfunk unter 10 MHz",
+"data/Models.kt:22"
+],
+[
+"Morsetelegrafie (700-Hz-Ton)",
+"data/Models.kt:23"
+],
+[
+"Doppelseitenband ohne Träger",
+"data/Models.kt:24"
+],
+[
+"UKW-Radio",
+"data/Models.kt:52"
+],
+[
+"Kanal 1",
+"data/Models.kt:54"
+],
+[
+"Kanal 16",
+"data/Models.kt:58"
+],
+[
+"Kanal 9",
+"data/Models.kt:60"
+],
+[
+"Kurzwelle 49 m",
+"data/Models.kt:63"
+],
+[
+"Kurzwelle 31 m",
+"data/Models.kt:64"
+],
+[
+"Amateurfunk SSB",
+"data/Models.kt:65"
+],
+[
+"Auto",
+"data/Models.kt:140"
+],
+[
+"Baden-Württemberg",
+"data/OfflineMaps.kt:35"
+],
+[
+"Bayern",
+"data/OfflineMaps.kt:35"
+],
+[
+"Berlin",
+"data/OfflineMaps.kt:35"
+],
+[
+"Brandenburg",
+"data/OfflineMaps.kt:36"
+],
+[
+"Bremen",
+"data/OfflineMaps.kt:36"
+],
+[
+"Hamburg",
+"data/OfflineMaps.kt:36"
+],
+[
+"Hessen",
+"data/OfflineMaps.kt:36"
+],
+[
+"Mecklenburg-Vorpommern",
+"data/OfflineMaps.kt:37"
+],
+[
+"Niedersachsen",
+"data/OfflineMaps.kt:37"
+],
+[
+"Nordrhein-Westfalen",
+"data/OfflineMaps.kt:38"
+],
+[
+"Rheinland-Pfalz",
+"data/OfflineMaps.kt:38"
+],
+[
+"Saarland",
+"data/OfflineMaps.kt:39"
+],
+[
+"Sachsen",
+"data/OfflineMaps.kt:39"
+],
+[
+"Sachsen-Anhalt",
+"data/OfflineMaps.kt:39"
+],
+[
+"Schleswig-Holstein",
+"data/OfflineMaps.kt:40"
+],
+[
+"Thüringen",
+"data/OfflineMaps.kt:40"
+],
+[
+"Deutschland",
+"data/OfflineMaps.kt:41"
+],
+[
+"Österreich",
+"data/OfflineMaps.kt:42"
+],
+[
+"Schweiz",
+"data/OfflineMaps.kt:42"
+],
+[
+"Liechtenstein",
+"data/OfflineMaps.kt:42"
+],
+[
+"Luxemburg",
+"data/OfflineMaps.kt:43"
+],
+[
+"Niederlande",
+"data/OfflineMaps.kt:43"
+],
+[
+"Belgien",
+"data/OfflineMaps.kt:43"
+],
+[
+"Dänemark",
+"data/OfflineMaps.kt:44"
+],
+[
+"Tschechien",
+"data/OfflineMaps.kt:44"
+],
+[
+"Polen",
+"data/OfflineMaps.kt:44"
+],
+[
+"Nachbarländer",
+"data/OfflineMaps.kt:45"
+],
+[
+"Offline-Karte {0}",
+"data/OfflineMaps.kt:85"
+],
+[
+"Pocket Spectra · © OpenStreetMap-Mitwirkende",
+"data/OfflineMaps.kt:86"
+],
+[
+"Audio",
+"data/Recordings.kt:72"
+],
+[
+"Radio",
+"data/Recordings.kt:79"
+],
+[
+"Flüge",
+"data/Recordings.kt:82"
+],
+[
+"Pager",
+"data/Recordings.kt:83"
+],
+[
+"Wettersatellit",
+"data/Recordings.kt:85"
+],
+[
+"Meteor",
+"data/Recordings.kt:86"
+],
+[
+"Radiosonde",
+"data/Recordings.kt:90"
+],
+[
+"DMR/dPMR",
+"data/Recordings.kt:92"
+],
+[
+"Rohsignal",
+"data/Recordings.kt:93"
+],
+[
+"analoges Wetterbild (NOAA)",
+"sat/Satellites.kt:23"
+],
+[
+"digitales Wetterbild (Meteor)",
+"sat/Satellites.kt:24"
+],
+[
+"Sprechfunk / SSTV",
+"sat/Satellites.kt:25"
+],
+[
+"seit 13.08.2025 abgeschaltet",
+"sat/Satellites.kt:48"
+],
+[
+"seit 19.08.2025 abgeschaltet",
+"sat/Satellites.kt:49"
+],
+[
+"seit 06.06.2025 abgeschaltet",
+"sat/Satellites.kt:50"
+],
+[
+"SSTV-Aktionen und Sprechfunk",
+"sat/Satellites.kt:51"
+],
+[
+"Leermeldung (Verbindung halten)",
+"sdr/Acars.kt:63"
+],
+[
+"Verbindungstest",
+"sdr/Acars.kt:64"
+],
+[
+"Kennung der Bodenstation",
+"sdr/Acars.kt:65"
+],
+[
+"Systemmeldung (Datenlink-Status)",
+"sdr/Acars.kt:66"
+],
+[
+"Bordsystem / Crew-Nachricht",
+"sdr/Acars.kt:67"
+],
+[
+"Airline-Nachricht",
+"sdr/Acars.kt:68"
+],
+[
+"Nachricht an das Cockpit",
+"sdr/Acars.kt:69"
+],
+[
+"Flugsicherung (ADS-C)",
+"sdr/Acars.kt:70"
+],
+[
+"Flugsicherung (ADS-C-Anfrage)",
+"sdr/Acars.kt:71"
+],
+[
+"ATIS-Anfrage",
+"sdr/Acars.kt:72"
+],
+[
+"Flugsicherung (CPDLC)",
+"sdr/Acars.kt:73"
+],
+[
+"Entführung",
+"sdr/AdsbRunner.kt:43"
+],
+[
+"Funkausfall",
+"sdr/AdsbRunner.kt:44"
+],
+[
+"Notfall",
+"sdr/AdsbRunner.kt:45"
+],
+[
+"FIFO konnte nicht angelegt werden: {0}",
+"sdr/AdsbRunner.kt:88"
+],
+[
+"Fischereifahrzeug",
+"sdr/Ais.kt:161"
+],
+[
+"Schlepper",
+"sdr/Ais.kt:162"
+],
+[
+"Baggerschiff",
+"sdr/Ais.kt:163"
+],
+[
+"Taucherschiff",
+"sdr/Ais.kt:164"
+],
+[
+"Militär",
+"sdr/Ais.kt:165"
+],
+[
+"Segelboot",
+"sdr/Ais.kt:166"
+],
+[
+"Sportboot",
+"sdr/Ais.kt:167"
+],
+[
+"Lotsenboot",
+"sdr/Ais.kt:168"
+],
+[
+"Such- und Rettungsschiff",
+"sdr/Ais.kt:169"
+],
+[
+"Hafenschlepper",
+"sdr/Ais.kt:170"
+],
+[
+"Umweltschutz",
+"sdr/Ais.kt:171"
+],
+[
+"Behördenschiff",
+"sdr/Ais.kt:172"
+],
+[
+"Sanitätsschiff",
+"sdr/Ais.kt:173"
+],
+[
+"Bodeneffektfahrzeug",
+"sdr/Ais.kt:174"
+],
+[
+"Schnellfähre",
+"sdr/Ais.kt:175"
+],
+[
+"Passagierschiff",
+"sdr/Ais.kt:176"
+],
+[
+"Frachtschiff",
+"sdr/Ais.kt:177"
+],
+[
+"Tanker",
+"sdr/Ais.kt:178"
+],
+[
+"Sonstiges Schiff",
+"sdr/Ais.kt:179"
+],
+[
+"unter Maschine",
+"sdr/Ais.kt:185"
+],
+[
+"vor Anker",
+"sdr/Ais.kt:186"
+],
+[
+"manövrierunfähig",
+"sdr/Ais.kt:187"
+],
+[
+"eingeschränkt manövrierfähig",
+"sdr/Ais.kt:188"
+],
+[
+"auf Grund gelaufen",
+"sdr/Ais.kt:191"
+],
+[
+"beim Fischen",
+"sdr/Ais.kt:192"
+],
+[
+"Küstenstation",
+"sdr/Ais.kt:203"
+],
+[
+"Schweden",
+"sdr/Ais.kt:210"
+],
+[
+"Norwegen",
+"sdr/Ais.kt:210"
+],
+[
+"Finnland",
+"sdr/Ais.kt:210"
+],
+[
+"Estland",
+"sdr/Ais.kt:210"
+],
+[
+"Lettland",
+"sdr/Ais.kt:210"
+],
+[
+"Litauen",
+"sdr/Ais.kt:211"
+],
+[
+"Russland",
+"sdr/Ais.kt:211"
+],
+[
+"Frankreich",
+"sdr/Ais.kt:211"
+],
+[
+"Großbritannien",
+"sdr/Ais.kt:211"
+],
+[
+"Irland",
+"sdr/Ais.kt:212"
+],
+[
+"Spanien",
+"sdr/Ais.kt:212"
+],
+[
+"Portugal",
+"sdr/Ais.kt:212"
+],
+[
+"Madeira",
+"sdr/Ais.kt:212"
+],
+[
+"Italien",
+"sdr/Ais.kt:212"
+],
+[
+"Kroatien",
+"sdr/Ais.kt:212"
+],
+[
+"Griechenland",
+"sdr/Ais.kt:213"
+],
+[
+"Türkei",
+"sdr/Ais.kt:213"
+],
+[
+"Zypern",
+"sdr/Ais.kt:213"
+],
+[
+"Malta",
+"sdr/Ais.kt:213"
+],
+[
+"Gibraltar",
+"sdr/Ais.kt:214"
+],
+[
+"Liberia",
+"sdr/Ais.kt:215"
+],
+[
+"Marshallinseln",
+"sdr/Ais.kt:215"
+],
+[
+"Panama",
+"sdr/Ais.kt:215"
+],
+[
+"Hongkong",
+"sdr/Ais.kt:215"
+],
+[
+"Singapur",
+"sdr/Ais.kt:216"
+],
+[
+"Bahamas",
+"sdr/Ais.kt:216"
+],
+[
+"Antigua und Barbuda",
+"sdr/Ais.kt:216"
+],
+[
+"Barbados",
+"sdr/Ais.kt:216"
+],
+[
+"China",
+"sdr/Ais.kt:217"
+],
+[
+"Japan",
+"sdr/Ais.kt:217"
+],
+[
+"Südkorea",
+"sdr/Ais.kt:217"
+],
+[
+"Kanada",
+"sdr/Ais.kt:217"
+],
+[
+"Digipeater",
+"sdr/Aprs.kt:34"
+],
+[
+"Gateway",
+"sdr/Aprs.kt:35"
+],
+[
+"Wetterstation",
+"sdr/Aprs.kt:36"
+],
+[
+"Polizei",
+"sdr/Aprs.kt:42"
+],
+[
+"Telefon",
+"sdr/Aprs.kt:42"
+],
+[
+"Kleinflugzeug",
+"sdr/Aprs.kt:42"
+],
+[
+"Haus",
+"sdr/Aprs.kt:43"
+],
+[
+"Motorrad",
+"sdr/Aprs.kt:43"
+],
+[
+"Zug",
+"sdr/Aprs.kt:43"
+],
+[
+"Ballon",
+"sdr/Aprs.kt:43"
+],
+[
+"Wohnmobil",
+"sdr/Aprs.kt:43"
+],
+[
+"Bus",
+"sdr/Aprs.kt:44"
+],
+[
+"Hubschrauber",
+"sdr/Aprs.kt:44"
+],
+[
+"Fußgänger",
+"sdr/Aprs.kt:44"
+],
+[
+"Flugzeug",
+"sdr/Aprs.kt:44"
+],
+[
+"Krankenwagen",
+"sdr/Aprs.kt:45"
+],
+[
+"Fahrrad",
+"sdr/Aprs.kt:45"
+],
+[
+"Feuerwehr",
+"sdr/Aprs.kt:45"
+],
+[
+"Geländewagen",
+"sdr/Aprs.kt:45"
+],
+[
+"Lkw",
+"sdr/Aprs.kt:46"
+],
+[
+"Relais",
+"sdr/Aprs.kt:46"
+],
+[
+"Schiff",
+"sdr/Aprs.kt:46"
+],
+[
+"Transporter",
+"sdr/Aprs.kt:46"
+],
+[
+"Haus mit Antenne",
+"sdr/Aprs.kt:46"
+],
+[
+"Antenne",
+"sdr/Aprs.kt:47"
+],
+[
+"Laptop",
+"sdr/Aprs.kt:47"
+],
+[
+"Nachricht an ",
+"sdr/Aprs.kt:106"
+],
+[
+"Lese {0} …",
+"sdr/AptRunner.kt:101"
+],
+[
+"Das ist eine IQ-Aufnahme ({0} kHz, Stereo). Benötigt wird das FM-demodulierte Audio.",
+"sdr/AptRunner.kt:106"
+],
+[
+"Dekodiere {0} … {1}",
+"sdr/AptRunner.kt:114"
+],
+[
+"Zeile",
+"sdr/AptRunner.kt:114"
+],
+[
+"Zeilen",
+"sdr/AptRunner.kt:114"
+],
+[
+"Kein APT-Bild gefunden ({0}).",
+"sdr/AptRunner.kt:117"
+],
+[
+"Fertig: {0}",
+"sdr/AptRunner.kt:121"
+],
+[
+"Datei nicht lesbar: {0}",
+"sdr/AptRunner.kt:125"
+],
+[
+"FIFO-Fehler: {0}",
+"sdr/LrptRunner.kt:54"
+],
+[
+"Warte auf Signal …",
+"sdr/LrptRunner.kt:63"
+],
+[
+"Eingerastet, empfange Daten",
+"sdr/LrptRunner.kt:90"
+],
+[
+"Suche Träger …",
+"sdr/LrptRunner.kt:90"
+],
+[
+"Dekodiere …",
+"sdr/LrptRunner.kt:100"
+],
+[
+"Zu wenig Daten empfangen ({0} KB), kein Bild.",
+"sdr/LrptRunner.kt:110"
+],
+[
+"Bild fertig: {0}×{1}",
+"sdr/LrptRunner.kt:128"
+],
+[
+" (differenziell)",
+"sdr/LrptRunner.kt:128"
+],
+[
+"Kein Bild dekodierbar. Signal zu schwach oder anderer Modus (72k/80k).",
+"sdr/LrptRunner.kt:137"
+],
+[
+"Ton",
+"sdr/PagerRunner.kt:79"
+],
+[
+"Text",
+"sdr/PagerRunner.kt:83"
+],
+[
+"Ziffern",
+"sdr/PagerRunner.kt:83"
+],
+[
+"Verbinde mit {0}",
+"sdr/Radio.kt:427"
+],
+[
+"Stick antwortet nicht",
+"sdr/Radio.kt:447"
+],
+[
+"Warte auf Stick …",
+"sdr/Radio.kt:551"
+],
+[
+"Unter {0} antwortet kein rtl_tcp-Server. Stimmt der Port?",
+"sdr/Radio.kt:577"
+],
+[
+"rtl_tcp unter {0} ist belegt: Ein anderes Gerät ist schon verbunden.",
+"sdr/Radio.kt:578"
+],
+[
+"Server {0} nicht erreichbar. Läuft rtl_tcp dort und ist das Handy im selben Netz?",
+"sdr/Radio.kt:579"
+],
+[
+"Verbindung zum Stick verloren. Stick ab- und wieder anstecken.",
+"sdr/Radio.kt:585"
+],
+[
+"USB-Zugriff wurde verweigert",
+"sdr/Radio.kt:601"
+],
+[
+"Stick wurde getrennt",
+"sdr/Radio.kt:611"
+],
+[
+"Aufnahme {0} lässt sich nicht abspielen",
+"sdr/Radio.kt:777"
+],
+[
+"Verbinden abgebrochen",
+"sdr/Radio.kt:970"
+],
+[
+"Server liefert keine Daten",
+"sdr/Radio.kt:1007"
+],
+[
+"Netzwerkverbindung unterbrochen",
+"sdr/Radio.kt:1008"
+],
+[
+"USB-Übertragung gestört",
+"sdr/Radio.kt:1009"
+],
+[
+"Stick liefert keine Daten",
+"sdr/Radio.kt:1010"
+],
+[
+"Verbinde neu mit dem Stick …",
+"sdr/Radio.kt:1067"
+],
+[
+"Signalanalyse · ",
+"sdr/Radio.kt:1070"
+],
+[
+"Sensoren · ",
+"sdr/Radio.kt:1070"
+],
+[
+"Flugzeuge",
+"sdr/Radio.kt:1071"
+],
+[
+"Pager · {0}",
+"sdr/Radio.kt:1072"
+],
+[
+"Wettersatellit · {0} · {1}",
+"sdr/Radio.kt:1074"
+],
+[
+"Meteor LRPT · {0}",
+"sdr/Radio.kt:1075"
+],
+[
+"Schiffe",
+"sdr/Radio.kt:1076"
+],
+[
+"Nachricht",
+"sdr/Radio.kt:1077"
+],
+[
+"Nachrichten",
+"sdr/Radio.kt:1077"
+],
+[
+"Station",
+"sdr/Radio.kt:1078"
+],
+[
+"Stationen",
+"sdr/Radio.kt:1078"
+],
+[
+"Radiosonde · {0}",
+"sdr/Radio.kt:1079"
+],
+[
+"Gestoppt",
+"sdr/Radio.kt:1082"
+],
+[
+"Keine DAB-Sender gefunden. Antenne prüfen.",
+"sdr/Radio.kt:1600"
+],
+[
+"Diesmal keine Sender gefunden, die gespeicherte Liste bleibt erhalten.",
+"sdr/Radio.kt:1601"
+],
+[
+"Verbinde mit {0} …",
+"sdr/Radio.kt:1620"
+],
+[
+"Sender nicht empfangbar. Antenne prüfen oder Suchlauf wiederholen.",
+"sdr/Radio.kt:1640"
+],
+[
+"cu8:{0}",
+"sdr/Rtl433Runner.kt:88"
+],
+[
+"PPM (Pulsabstand)",
+"sdr/Rtl433Runner.kt:214"
+],
+[
+"PWM (Pulsbreite)",
+"sdr/Rtl433Runner.kt:215"
+],
+[
+"Manchester",
+"sdr/Rtl433Runner.kt:216"
+],
+[
+"Unmoduliert (Präambel?)",
+"sdr/Rtl433Runner.kt:218"
+],
+[
+"Einzelpuls (FSK oder Rauschen?)",
+"sdr/Rtl433Runner.kt:219"
+],
+[
+"Unbekannt",
+"sdr/Rtl433Runner.kt:220"
+],
+[
+"Starte …",
+"sdr/Scanner.kt:110"
+],
+[
+"Suche {0} – ",
+"sdr/Scanner.kt:285"
+],
+[
+"Prüfe …",
+"sdr/Scanner.kt:351"
+],
+[
+"Gehalten",
+"sdr/Scanner.kt:388"
+],
+[
+"Nachlauf …",
+"sdr/Scanner.kt:388"
+],
+[
+"librtlsdr (Osmocom)",
+"ui/About.kt:40"
+],
+[
+"Treiber für RTL2832U-Sticks",
+"ui/About.kt:40"
+],
+[
+"USB-Zugriff",
+"ui/About.kt:41"
+],
+[
+"welle.io (mit faad2, mpg123, kiss_fft)",
+"ui/About.kt:42"
+],
+[
+"Funksensoren, Signalanalyse",
+"ui/About.kt:43"
+],
+[
+"dump1090-fa (FlightAware)",
+"ui/About.kt:44"
+],
+[
+"meteor_demod, meteor_decode",
+"ui/About.kt:46"
+],
+[
+"Meteor-LRPT",
+"ui/About.kt:46"
+],
+[
+"Robot36 (xdsopl)",
+"ui/About.kt:47"
+],
+[
+"Sprachdekodierung DMR/dPMR (AMBE+2)",
+"ui/About.kt:48"
+],
+[
+"osmdroid, mapsforge",
+"ui/About.kt:49"
+],
+[
+"Apache-2.0 / LGPL-3.0",
+"ui/About.kt:49"
+],
+[
+"Karten, Offline-Straßenkarten",
+"ui/About.kt:49"
+],
+[
+"Coil",
+"ui/About.kt:50"
+],
+[
+"Apache-2.0",
+"ui/About.kt:50"
+],
+[
+"Flugzeugfotos",
+"ui/About.kt:50"
+],
+[
+"AndroidX, Jetpack Compose, Kotlin",
+"ui/About.kt:51"
+],
+[
+"Oberfläche",
+"ui/About.kt:51"
+],
+[
+"Karten © OpenStreetMap-Mitwirkende (ODbL), Kacheln von tile.openstreetmap.org",
+"ui/About.kt:56"
+],
+[
+"Offline-Straßenkarten: download.mapsforge.org (© OpenStreetMap-Mitwirkende)",
+"ui/About.kt:57"
+],
+[
+"Grundkarte: Natural Earth (gemeinfrei)",
+"ui/About.kt:58"
+],
+[
+"Airlines: OpenFlights (ODbL)",
+"ui/About.kt:59"
+],
+[
+"Flugzeugtyp, Kennzeichen, Route: adsbdb.com; Fotos: airport-data.com",
+"ui/About.kt:60"
+],
+[
+"Satelliten-Bahndaten: CelesTrak",
+"ui/About.kt:61"
+],
+[
+"Version {0}",
+"ui/About.kt:79"
+],
+[
+"Schließen",
+"ui/About.kt:81"
+],
+[
+"Funkempfänger für RTL-SDR-Sticks: Radio, DAB+, Flugzeuge, Funksensoren, Pager, SSTV, Wettersatelliten, Schiffe, ACARS, VDL2, APRS, Wetterballons und DMR/dPMR – am USB-Anschluss oder im Netzwerk. Funktioniert ohne Internet.",
+"ui/About.kt:84"
+],
+[
+"Lizenz",
+"ui/About.kt:87"
+],
+[
+"Freie Software unter der GNU General Public License, Version 2 oder später (GPL-2.0-or-later). Du darfst die App nutzen, weitergeben und verändern; der Quellcode gehört dazu. Sie wird ohne jede Gewährleistung bereitgestellt.",
+"ui/About.kt:89"
+],
+[
+"Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS-Auswertung, Radiosonden (RS41), DMR, dPMR, NOAA-APT, rtl_tcp-Anbindung und der Antennenrechner. Als Vorlage für Konstanten und Rahmenaufbau dienten dumpvdl2 und dsd-fme (beide nur gelesen, nicht enthalten).",
+"ui/About.kt:93"
+],
+[
+"Enthaltene Software",
+"ui/About.kt:96"
+],
+[
+"Daten und Dienste",
+"ui/About.kt:108"
+],
+[
+"Datenschutz",
+"ui/About.kt:110"
+],
+[
+"Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät. Mit Internet werden nur Kartenkacheln, Bahndaten und – abschaltbar – zu einem Flugzeug dessen öffentlicher Transpondercode und Rufzeichen abgefragt. Der Standort für die Satellitenvorhersage bleibt auf dem Gerät.",
+"ui/About.kt:112"
+],
+[
+"Rechtliches",
+"ui/About.kt:115"
+],
+[
+"Der Empfang von Funk ist in Deutschland erlaubt. Nachrichten, die nicht für dich bestimmt sind (z. B. Pager, Flugfunk, ACARS), darfst du nach § 5 TDDDG weder aufzeichnen noch weitergeben.",
+"ui/About.kt:117"
+],
+[
+"Textnachrichten zwischen Flugzeugen und Boden, alle vier europäischen Kanäle gleichzeitig. Antenne für ca. 130 MHz (etwa 55 cm), Reichweite bis ca. 200 km.",
+"ui/AcarsScreen.kt:71"
+],
+[
+"Empfang starten",
+"ui/AcarsScreen.kt:73"
+],
+[
+"Nachrichten leeren",
+"ui/AcarsScreen.kt:77"
+],
+[
+"{0} Nachr.",
+"ui/AcarsScreen.kt:93"
+],
+[
+"Kennzeichen, Flug oder Text suchen",
+"ui/AcarsScreen.kt:102"
+],
+[
+"Suche löschen",
+"ui/AcarsScreen.kt:104"
+],
+[
+"Leermeldungen und Bodenkennungen ausblenden",
+"ui/AcarsScreen.kt:107"
+],
+[
+"Nachrichten ({0} von {1})",
+"ui/AcarsScreen.kt:113"
+],
+[
+"Starte den Empfang. Nachrichten kommen unregelmäßig, oft im Abstand von Sekunden bis Minuten.",
+"ui/AcarsScreen.kt:120"
+],
+[
+"Warte auf Nachrichten …",
+"ui/AcarsScreen.kt:121"
+],
+[
+"Keine passende Nachricht.",
+"ui/AcarsScreen.kt:122"
+],
+[
+"↑ vom Flugzeug",
+"ui/AcarsScreen.kt:148"
+],
+[
+"↓ vom Boden",
+"ui/AcarsScreen.kt:148"
+],
+[
+"Nur dieses Flugzeug zeigen",
+"ui/AcarsScreen.kt:150"
+],
+[
+"Label {0}",
+"ui/AcarsScreen.kt:156"
+],
+[
+"Fortsetzung folgt",
+"ui/AcarsScreen.kt:157"
+],
+[
+"{0} Zeichen gestört",
+"ui/AcarsScreen.kt:158"
+],
+[
+"Offline-Straßenkarte",
+"ui/AdsbMap.kt:135"
+],
+[
+"Offline-Grundkarte (Straßenkarten unter „Karten“ laden)",
+"ui/AdsbMap.kt:136"
+],
+[
+"Boden",
+"ui/AdsbMap.kt:343"
+],
+[
+"Foto {0}",
+"ui/AdsbMap.kt:381"
+],
+[
+"Foto: airport-data.com",
+"ui/AdsbMap.kt:386"
+],
+[
+"Höhe",
+"ui/AdsbMap.kt:425"
+],
+[
+"Tempo",
+"ui/AdsbMap.kt:430"
+],
+[
+"Kurs",
+"ui/AdsbMap.kt:431"
+],
+[
+"Steigt",
+"ui/AdsbMap.kt:432"
+],
+[
+"Sinkt",
+"ui/AdsbMap.kt:432"
+],
+[
+"Entfernung",
+"ui/AdsbMap.kt:433"
+],
+[
+"Squawk",
+"ui/AdsbMap.kt:434"
+],
+[
+"Karte",
+"ui/AdsbScreen.kt:110"
+],
+[
+"Radar",
+"ui/AdsbScreen.kt:112"
+],
+[
+"1090 MHz · ADS-B · Antenne ca. 7 cm, frei am Fenster",
+"ui/AdsbScreen.kt:115"
+],
+[
+"Ohne Standort: Ansicht um die Flugzeuge zentriert",
+"ui/AdsbScreen.kt:130"
+],
+[
+"Fotos & Details online",
+"ui/AdsbScreen.kt:148"
+],
+[
+"Typ, Kennzeichen, Route und Foto von adsbdb.com (sendet nur den Transpondercode)",
+"ui/AdsbScreen.kt:149"
+],
+[
+"Flugzeuge ({0})",
+"ui/AdsbScreen.kt:154"
+],
+[
+"Warte auf Flugzeuge …",
+"ui/AdsbScreen.kt:158"
+],
+[
+"Starte den Empfang, um Flugzeuge in der Nähe zu sehen.",
+"ui/AdsbScreen.kt:158"
+],
+[
+"am Boden",
+"ui/AdsbScreen.kt:275"
+],
+[
+"Steigen",
+"ui/AdsbScreen.kt:282"
+],
+[
+"Position %.4f, %.4f",
+"ui/AdsbScreen.kt:289"
+],
+[
+"Pegel %.1f dBFS",
+"ui/AdsbScreen.kt:290"
+],
+[
+"zuletzt vor %.0f s",
+"ui/AdsbScreen.kt:292"
+],
+[
+"%.0f km entfernt",
+"ui/AdsbScreen.kt:338"
+],
+[
+"  · Pfeil ▲ für Foto und Details",
+"ui/AdsbScreen.kt:339"
+],
+[
+"Empfang starten, um Flugzeuge zu sehen",
+"ui/AdsbScreen.kt:376"
+],
+[
+"Liste einklappen",
+"ui/AdsbScreen.kt:388"
+],
+[
+"Liste und Details aufklappen",
+"ui/AdsbScreen.kt:388"
+],
+[
+"ohne Position",
+"ui/AdsbScreen.kt:425"
+],
+[
+"Karten",
+"ui/AdsbScreen.kt:447"
+],
+[
+"AIS · Schiffe",
+"ui/AisScreen.kt:100"
+],
+[
+"{0} Meldungen/min · 161,975 und 162,025 MHz",
+"ui/AisScreen.kt:106"
+],
+[
+"161,975 / 162,025 MHz · Antenne ca. 46 cm senkrecht, möglichst hoch",
+"ui/AisScreen.kt:106"
+],
+[
+"Warte auf Schiffe … (Reichweite meist 20–40 km)",
+"ui/AisScreen.kt:123"
+],
+[
+"Empfang starten, um Schiffe zu sehen",
+"ui/AisScreen.kt:123"
+],
+[
+"  · Pfeil ▲ für Details",
+"ui/AisScreen.kt:146"
+],
+[
+"AIS-Landstation",
+"ui/AisScreen.kt:211"
+],
+[
+"Seezeichen",
+"ui/AisScreen.kt:212"
+],
+[
+"SAR-Luftfahrzeug",
+"ui/AisScreen.kt:213"
+],
+[
+"Klasse B (Sportboot u. a.)",
+"ui/AisScreen.kt:214"
+],
+[
+"Rufzeichen",
+"ui/AisScreen.kt:247"
+],
+[
+"Fahrt",
+"ui/AisScreen.kt:249"
+],
+[
+"Steuerkurs",
+"ui/AisScreen.kt:251"
+],
+[
+"Ziel",
+"ui/AisScreen.kt:252"
+],
+[
+"Ankunft (UTC)",
+"ui/AisScreen.kt:253"
+],
+[
+"Größe",
+"ui/AisScreen.kt:254"
+],
+[
+"Tiefgang",
+"ui/AisScreen.kt:255"
+],
+[
+"Zuletzt",
+"ui/AisScreen.kt:257"
+],
+[
+" · {0} Meldungen",
+"ui/AisScreen.kt:257"
+],
+[
+"144,800 (Europa)",
+"ui/AprsScreen.kt:64"
+],
+[
+"Paket",
+"ui/AprsScreen.kt:108"
+],
+[
+"Pakete",
+"ui/AprsScreen.kt:108"
+],
+[
+"APRS · Amateurfunk-Positionen",
+"ui/AprsScreen.kt:108"
+],
+[
+"Warte auf Stationen … Antenne ca. 50 cm senkrecht",
+"ui/AprsScreen.kt:129"
+],
+[
+"Empfang starten, um Stationen zu sehen",
+"ui/AprsScreen.kt:129"
+],
+[
+"{0} · zuletzt gehört zuerst",
+"ui/AprsScreen.kt:130"
+],
+[
+"{0} m Höhe",
+"ui/AprsScreen.kt:200"
+],
+[
+"%.1f km entfernt",
+"ui/AprsScreen.kt:201"
+],
+[
+"über {0}",
+"ui/AprsScreen.kt:203"
+],
+[
+"Vereinfachter Bandplan für Deutschland / IARU Region 1. Tippen stellt Frequenz und Modulation im Radio ein.",
+"ui/BandPlanList.kt:54"
+],
+[
+"Alle",
+"ui/BandPlanList.kt:62"
+],
+[
+"Braucht einen KW-fähigen Stick (V4 oder Direct Sampling)",
+"ui/BandPlanList.kt:101"
+],
+[
+"Mithören",
+"ui/Common.kt:81"
+],
+[
+"ändern",
+"ui/Common.kt:91"
+],
+[
+"Sendersuchlauf …",
+"ui/DabScreen.kt:71"
+],
+[
+"Kanal {0} · {1} Sender gefunden",
+"ui/DabScreen.kt:73"
+],
+[
+"Sender ({0})",
+"ui/DabScreen.kt:94"
+],
+[
+"Suchlauf",
+"ui/DabScreen.kt:99"
+],
+[
+"Noch keine DAB+-Sender gespeichert",
+"ui/DabScreen.kt:111"
+],
+[
+"Der Suchlauf prüft alle Kanäle von 5A bis 13F und dauert etwa 1–2 Minuten. Gefundene Sender bleiben gespeichert, ein neuer Suchlauf ergänzt die Liste. Eine Antenne für ca. 200 MHz (Band III) bringt den besten Empfang.",
+"ui/DabScreen.kt:117"
+],
+[
+"Suchlauf starten",
+"ui/DabScreen.kt:122"
+],
+[
+"Sender suchen",
+"ui/DabScreen.kt:135"
+],
+[
+"Favoriten",
+"ui/DabScreen.kt:147"
+],
+[
+"Alle Sender",
+"ui/DabScreen.kt:149"
+],
+[
+"Kein Sender gefunden für „{0}“",
+"ui/DabScreen.kt:155"
+],
+[
+"Kanal {0}",
+"ui/DabScreen.kt:177"
+],
+[
+"Aus Favoriten entfernen",
+"ui/DabScreen.kt:185"
+],
+[
+"Zu Favoriten",
+"ui/DabScreen.kt:185"
+],
+[
+"Slideshow",
+"ui/DabScreen.kt:209"
+],
+[
+"Synchron",
+"ui/DabScreen.kt:239"
+],
+[
+"Kein Sync",
+"ui/DabScreen.kt:239"
+],
+[
+"Sonden",
+"ui/DigitalScreen.kt:28"
+],
+[
+"DMR / dPMR",
+"ui/DigitalVoiceScreen.kt:85"
+],
+[
+"Digitaler Sprechfunk: Amateurfunk-Relais (DMR, meist 438–439 MHz) und digitales PMR446 (dPMR, 446,1–446,2 MHz). Verschlüsselte Gespräche bleiben stumm.",
+"ui/DigitalVoiceScreen.kt:86"
+],
+[
+"Gespräch läuft",
+"ui/DigitalVoiceScreen.kt:91"
+],
+[
+"Warte auf Gespräch …",
+"ui/DigitalVoiceScreen.kt:91"
+],
+[
+"Liste leeren",
+"ui/DigitalVoiceScreen.kt:92"
+],
+[
+"Filter",
+"ui/DigitalVoiceScreen.kt:111"
+],
+[
+"Auto: {0} kHz, am besten für {1}. Schmaler hilft gegen einen starken Nachbarkanal, breiter bei einem Sender neben der Frequenz.",
+"ui/DigitalVoiceScreen.kt:120"
+],
+[
+"Gilt sofort und auch für die Kanalsuche.",
+"ui/DigitalVoiceScreen.kt:121"
+],
+[
+"PMR446-Kanal",
+"ui/DigitalVoiceScreen.kt:125"
+],
+[
+"Kanalsuche: Stick empfängt 1,92 MHz auf einmal",
+"ui/DigitalVoiceScreen.kt:148"
+],
+[
+"Fester Kanal: Stick nur 240 kHz breit (spart Akku und Rechenleistung). Antippen wählt einen Kanal.",
+"ui/DigitalVoiceScreen.kt:149"
+],
+[
+"Gefundene Kanäle ({0})",
+"ui/DigitalVoiceScreen.kt:157"
+],
+[
+"{0} · zuletzt {1}",
+"ui/DigitalVoiceScreen.kt:167"
+],
+[
+"Mal",
+"ui/DigitalVoiceScreen.kt:167"
+],
+[
+"Gespräche",
+"ui/DigitalVoiceScreen.kt:174"
+],
+[
+"Gespräche ({0})",
+"ui/DigitalVoiceScreen.kt:174"
+],
+[
+"Warte auf ein Gespräch … Ein Relais in der Nähe findest du z. B. auf repeatermap.de.",
+"ui/DigitalVoiceScreen.kt:178"
+],
+[
+"Frequenz oben antippen, Betriebsart wählen und Empfang starten.",
+"ui/DigitalVoiceScreen.kt:178"
+],
+[
+"Kanalsuche",
+"ui/DigitalVoiceScreen.kt:202"
+],
+[
+"Sucht im gewählten Bereich Kanäle mit {0}-Signalen, bleibt bei Gesprächen stehen und macht 2 s nach dem Ende weiter.",
+"ui/DigitalVoiceScreen.kt:204"
+],
+[
+"Kanal",
+"ui/DigitalVoiceScreen.kt:213"
+],
+[
+"Kanäle",
+"ui/DigitalVoiceScreen.kt:213"
+],
+[
+"Weiter",
+"ui/DigitalVoiceScreen.kt:222"
+],
+[
+"Hier bleiben",
+"ui/DigitalVoiceScreen.kt:223"
+],
+[
+"Suche starten",
+"ui/DigitalVoiceScreen.kt:227"
+],
+[
+"Empfang und Suche starten",
+"ui/DigitalVoiceScreen.kt:227"
+],
+[
+"an ",
+"ui/DigitalVoiceScreen.kt:242"
+],
+[
+"von ",
+"ui/DigitalVoiceScreen.kt:245"
+],
+[
+"Zeitschlitz {0}",
+"ui/DigitalVoiceScreen.kt:255"
+],
+[
+"Farbcode {0}",
+"ui/DigitalVoiceScreen.kt:256"
+],
+[
+"Bandplan",
+"ui/ExtrasScreen.kt:55"
+],
+[
+"Antennen",
+"ui/ExtrasScreen.kt:56"
+],
+[
+"Aufnahmen",
+"ui/ExtrasScreen.kt:57"
+],
+[
+"UKW",
+"ui/ExtrasScreen.kt:69"
+],
+[
+"Wettersat.",
+"ui/ExtrasScreen.kt:69"
+],
+[
+"0,95 Draht",
+"ui/ExtrasScreen.kt:73"
+],
+[
+"0,97 Rohr",
+"ui/ExtrasScreen.kt:73"
+],
+[
+"1,00 ideal",
+"ui/ExtrasScreen.kt:73"
+],
+[
+"Frequenz eingeben, die Längen werden sofort berechnet.",
+"ui/ExtrasScreen.kt:91"
+],
+[
+"Frequenz",
+"ui/ExtrasScreen.kt:96"
+],
+[
+"0,1 bis 3000 MHz",
+"ui/ExtrasScreen.kt:99"
+],
+[
+"Aktuelle Radiofrequenz übernehmen ({0} MHz)",
+"ui/ExtrasScreen.kt:111"
+],
+[
+"Verkürzungsfaktor (dünner Draht 0,95, Rohr oder Teleskop 0,97)",
+"ui/ExtrasScreen.kt:112"
+],
+[
+"Wellenlänge λ",
+"ui/ExtrasScreen.kt:121"
+],
+[
+"Richtwerte: Etwas länger zuschneiden und dann kürzen. Die Teleskopantenne des Sticks ist ein Dipol – jedes Element auf die Länge „Jedes Element“ ausziehen.",
+"ui/ExtrasScreen.kt:132"
+],
+[
+"Frequenz eingeben",
+"ui/FrequencyInput.kt:143"
+],
+[
+"Löschen",
+"ui/FrequencyInput.kt:183"
+],
+[
+"Bereich: 0,5 – 1766 MHz",
+"ui/FrequencyInput.kt:191"
+],
+[
+"Abstimmen",
+"ui/FrequencyInput.kt:200"
+],
+[
+"Signalanalyse",
+"ui/IsmScreen.kt:72"
+],
+[
+"Funksensoren",
+"ui/IsmScreen.kt:72"
+],
+[
+"Analysiert jedes Funksignal: Modulation, Pulsbreiten, Pegel, Frequenzversatz. Unbekannte Signale werden als Rohdaten gespeichert.",
+"ui/IsmScreen.kt:73"
+],
+[
+"Erkennt Funk-Thermometer, Wetterstationen, Funkschalter, Reifendrucksensoren und über 250 weitere Gerätetypen.",
+"ui/IsmScreen.kt:74"
+],
+[
+"Signal",
+"ui/IsmScreen.kt:79"
+],
+[
+"Signale",
+"ui/IsmScreen.kt:79"
+],
+[
+"Telegramm",
+"ui/IsmScreen.kt:79"
+],
+[
+"Telegramme",
+"ui/IsmScreen.kt:79"
+],
+[
+"Geräte erkennen",
+"ui/IsmScreen.kt:82"
+],
+[
+"Signale ({0})",
+"ui/IsmScreen.kt:105"
+],
+[
+"Warte auf Signale … Drücke z. B. eine Funkfernbedienung in der Nähe.",
+"ui/IsmScreen.kt:112"
+],
+[
+"Starte den Empfang, um Funksignale zu analysieren.",
+"ui/IsmScreen.kt:113"
+],
+[
+"Geräte ({0})",
+"ui/IsmScreen.kt:123"
+],
+[
+"Warte auf Funksignale … Viele Sensoren senden nur alle 30–60 Sekunden.",
+"ui/IsmScreen.kt:130"
+],
+[
+"Starte den Empfang, um Geräte in der Umgebung zu finden.",
+"ui/IsmScreen.kt:131"
+],
+[
+"Temperatur",
+"ui/IsmScreen.kt:203"
+],
+[
+"Temperatur 1",
+"ui/IsmScreen.kt:204"
+],
+[
+"Temperatur 2",
+"ui/IsmScreen.kt:205"
+],
+[
+"Luftfeuchte",
+"ui/IsmScreen.kt:206"
+],
+[
+"Luftdruck",
+"ui/IsmScreen.kt:207"
+],
+[
+"Druck",
+"ui/IsmScreen.kt:208"
+],
+[
+"Wind",
+"ui/IsmScreen.kt:209"
+],
+[
+"Böen",
+"ui/IsmScreen.kt:211"
+],
+[
+"Windrichtung",
+"ui/IsmScreen.kt:212"
+],
+[
+"Regen",
+"ui/IsmScreen.kt:213"
+],
+[
+"Licht",
+"ui/IsmScreen.kt:215"
+],
+[
+"Bodenfeuchte",
+"ui/IsmScreen.kt:216"
+],
+[
+"Zustand",
+"ui/IsmScreen.kt:217"
+],
+[
+"Befehl",
+"ui/IsmScreen.kt:218"
+],
+[
+"Taste",
+"ui/IsmScreen.kt:219"
+],
+[
+"Ereignis",
+"ui/IsmScreen.kt:220"
+],
+[
+"Batterie",
+"ui/IsmScreen.kt:221"
+],
+[
+"Schwach",
+"ui/IsmScreen.kt:221"
+],
+[
+"Pegel",
+"ui/IsmScreen.kt:222"
+],
+[
+"gerade eben",
+"ui/IsmScreen.kt:230"
+],
+[
+"vor {0} s",
+"ui/IsmScreen.kt:231"
+],
+[
+"vor {0} min",
+"ui/IsmScreen.kt:232"
+],
+[
+"vor {0} h",
+"ui/IsmScreen.kt:233"
+],
+[
+"{0} importiert",
+"ui/MemorySheet.kt:76"
+],
+[
+"Datei konnte nicht gelesen werden",
+"ui/MemorySheet.kt:76"
+],
+[
+"Speicherkanäle",
+"ui/MemorySheet.kt:82"
+],
+[
+"Alle ({0})",
+"ui/MemorySheet.kt:89"
+],
+[
+"Noch keine Kanäle. Mit „+“ speicherst du die aktuelle Frequenz samt Modulation.",
+"ui/MemorySheet.kt:104"
+],
+[
+"Bearbeiten",
+"ui/MemorySheet.kt:127"
+],
+[
+"☑ = beim Speicher-Scan dabei",
+"ui/MemorySheet.kt:133"
+],
+[
+"Import",
+"ui/MemorySheet.kt:134"
+],
+[
+"Export",
+"ui/MemorySheet.kt:135"
+],
+[
+"Kanal speichern",
+"ui/MemorySheet.kt:155"
+],
+[
+"Speichern",
+"ui/MemorySheet.kt:157"
+],
+[
+"Name",
+"ui/MemorySheet.kt:196"
+],
+[
+"Gruppe",
+"ui/MemorySheet.kt:200"
+],
+[
+"Beim Scannen dabei",
+"ui/MemorySheet.kt:211"
+],
+[
+"Pocket Spectra Speicherkanäle",
+"ui/MemorySheet.kt:225"
+],
+[
+"Kanäle exportieren",
+"ui/MemorySheet.kt:227"
+],
+[
+"Offline-Karten",
+"ui/OfflineMapsSheet.kt:61"
+],
+[
+"Straßenkarten mit Gebäuden für die Nutzung ohne Internet (Mapsforge, © OpenStreetMap-Mitwirkende). Einmal laden, danach offline. Belegt: {0}.",
+"ui/OfflineMapsSheet.kt:63"
+],
+[
+"Nur über WLAN laden",
+"ui/OfflineMapsSheet.kt:68"
+],
+[
+"Keine Internetverbindung – Downloads starten, sobald eine besteht.",
+"ui/OfflineMapsSheet.kt:71"
+],
+[
+"installiert, {0}",
+"ui/OfflineMapsSheet.kt:92"
+],
+[
+"Download fehlgeschlagen",
+"ui/OfflineMapsSheet.kt:93"
+],
+[
+"lädt {0} von {1}",
+"ui/OfflineMapsSheet.kt:94"
+],
+[
+"Größe unbekannt",
+"ui/OfflineMapsSheet.kt:96"
+],
+[
+"Laden",
+"ui/OfflineMapsSheet.kt:105"
+],
+[
+"UKW-Radio (88–108 MHz)",
+"ui/Onboarding.kt:54"
+],
+[
+"ca. 75 cm",
+"ui/Onboarding.kt:54"
+],
+[
+"Flugfunk, ACARS (118–137 MHz)",
+"ui/Onboarding.kt:55"
+],
+[
+"ca. 55 cm",
+"ui/Onboarding.kt:55"
+],
+[
+"Wettersatelliten (137 MHz)",
+"ui/Onboarding.kt:56"
+],
+[
+"ca. 53 cm, V-Dipol",
+"ui/Onboarding.kt:56"
+],
+[
+"2-m-Band, ISS, Pager (145 MHz)",
+"ui/Onboarding.kt:57"
+],
+[
+"ca. 50 cm",
+"ui/Onboarding.kt:57"
+],
+[
+"AIS Schiffe (162 MHz)",
+"ui/Onboarding.kt:58"
+],
+[
+"ca. 46 cm",
+"ui/Onboarding.kt:58"
+],
+[
+"ca. 37 cm",
+"ui/Onboarding.kt:59"
+],
+[
+"433 MHz Sensoren",
+"ui/Onboarding.kt:60"
+],
+[
+"ca. 17 cm",
+"ui/Onboarding.kt:60"
+],
+[
+"868 MHz Sensoren",
+"ui/Onboarding.kt:61"
+],
+[
+"ca. 9 cm",
+"ui/Onboarding.kt:61"
+],
+[
+"ADS-B Flugzeuge (1090 MHz)",
+"ui/Onboarding.kt:62"
+],
+[
+"ca. 7 cm",
+"ui/Onboarding.kt:62"
+],
+[
+"Willkommen bei Pocket Spectra",
+"ui/Onboarding.kt:70"
+],
+[
+"Pocket Spectra macht dein Handy mit einem RTL-SDR-Stick zum Funkempfänger:",
+"ui/Onboarding.kt:72"
+],
+[
+"UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR und dPMR",
+"ui/Onboarding.kt:73"
+],
+[
+"Digitalradio mit Senderliste, Favoriten und Slideshow",
+"ui/Onboarding.kt:74"
+],
+[
+"Flugzeuge auf der Karte mit Foto und Route",
+"ui/Onboarding.kt:75"
+],
+[
+"Funksensoren erkennen und Signale analysieren",
+"ui/Onboarding.kt:76"
+],
+[
+"Pager, SSTV-Bilder, Wettersatelliten, Schiffe (AIS), ACARS, VDL2, APRS, Wetterballons",
+"ui/Onboarding.kt:77"
+],
+[
+"Bandplan und Antennenrechner – auch ohne Stick",
+"ui/Onboarding.kt:78"
+],
+[
+"Tipp: Halte das Handy im Radio quer – dann siehst du das Spektrum groß.",
+"ui/Onboarding.kt:79"
+],
+[
+"Stick anschließen",
+"ui/Onboarding.kt:81"
+],
+[
+"Den Stick über einen USB-OTG-Adapter (USB-C auf USB-A) anstecken. Beim ersten Mal fragt Android, ob Pocket Spectra den Stick benutzen darf – mit „OK“ bestätigen.",
+"ui/Onboarding.kt:82"
+],
+[
+"Manche Handys schalten OTG in den Einstellungen ab oder nach einigen Minuten automatisch aus (z. B. Ulefone, Oppo, Realme). Dann unter Einstellungen → Weitere Verbindungen → OTG einschalten.",
+"ui/Onboarding.kt:83"
+],
+[
+"Der Empfang läuft im Hintergrund weiter. Bricht die Verbindung kurz ab, verbindet die App selbst neu.",
+"ui/Onboarding.kt:84"
+],
+[
+"Unterstützt werden RTL2832U-Sticks, z. B. RTL-SDR Blog V3/V4 und Nooelec. Für Kurzwelle unter 24 MHz brauchst du einen V4 oder Direct Sampling beim V3.",
+"ui/Onboarding.kt:85"
+],
+[
+"Die richtige Antenne",
+"ui/Onboarding.kt:87"
+],
+[
+"Die mitgelieferte Teleskopantenne funktioniert, wenn du sie auf die Frequenz einstellst. Jedes Element des Dipols etwa so lang (genau für jede Frequenz: Extras → Antennenrechner):",
+"ui/Onboarding.kt:88"
+],
+[
+"Am Fenster oder draußen ist der Empfang viel besser als im Raum. Ein USB-Verlängerungskabel hilft, den Stick vom Handy wegzubringen (weniger Störungen).",
+"ui/Onboarding.kt:95"
+],
+[
+"Offline und Datenschutz",
+"ui/Onboarding.kt:97"
+],
+[
+"Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, Flugzeugfotos und -routen, aktuelle Satelliten-Bahndaten.",
+"ui/Onboarding.kt:98"
+],
+[
+"Für unterwegs kannst du Straßenkarten für dein Bundesland herunterladen (Karte → „Karten“).",
+"ui/Onboarding.kt:99"
+],
+[
+"Empfangene Nachrichten (Pager, ACARS) bleiben auf dem Gerät. Nachrichten, die nicht für dich bestimmt sind, dürfen nicht weitergegeben werden.",
+"ui/Onboarding.kt:100"
+],
+[
+"Bei Problemen: Einstellungen → „Fehlerbericht teilen“. Den Bericht verschickst nur du selbst.",
+"ui/Onboarding.kt:101"
+],
+[
+"Überspringen",
+"ui/Onboarding.kt:112"
+],
+[
+"Zurück",
+"ui/Onboarding.kt:138"
+],
+[
+"Los geht’s",
+"ui/Onboarding.kt:143"
+],
+[
+"Amateurfunk-Funkruf · DE, AT, CH",
+"ui/PagerScreen.kt:50"
+],
+[
+"e*Message 1",
+"ui/PagerScreen.kt:51"
+],
+[
+"Funkruf Deutschland (früher Cityruf)",
+"ui/PagerScreen.kt:51"
+],
+[
+"e*Message 2",
+"ui/PagerScreen.kt:52"
+],
+[
+"Funkruf Deutschland",
+"ui/PagerScreen.kt:52"
+],
+[
+"e*Message 3",
+"ui/PagerScreen.kt:53"
+],
+[
+"Rettungsdienste Niederlande",
+"ui/PagerScreen.kt:54"
+],
+[
+"Funkrufe nach POCSAG (512/1200/2400 Baud) und FLEX, mit deutschem Zeichensatz.",
+"ui/PagerScreen.kt:77"
+],
+[
+"Dekodieren",
+"ui/PagerScreen.kt:79"
+],
+[
+"Signal %.0f dB · %d Funkrufe",
+"ui/PagerScreen.kt:82"
+],
+[
+"Bekannte Kanäle",
+"ui/PagerScreen.kt:101"
+],
+[
+"Andere Kanäle (z. B. die Alarmierung von Feuerwehr und Rettungsdienst, je nach Region verschieden) oben bei der Frequenz eintippen.",
+"ui/PagerScreen.kt:120"
+],
+[
+"Nachrichten ({0})",
+"ui/PagerScreen.kt:126"
+],
+[
+"Nur Text",
+"ui/PagerScreen.kt:127"
+],
+[
+"Warte auf Funkrufe …",
+"ui/PagerScreen.kt:134"
+],
+[
+"Starte die Dekodierung, um Funkrufe zu empfangen.",
+"ui/PagerScreen.kt:134"
+],
+[
+"Hinweis: Nachrichten, die nicht für dich bestimmt sind, dürfen nach dem Fernmeldegeheimnis (§ 5 TDDDG) weder aufgezeichnet noch weitergegeben werden. Die Nachrichten bleiben nur auf diesem Gerät.",
+"ui/PagerScreen.kt:143"
+],
+[
+"Verkleinern",
+"ui/RadioProScreen.kt:126"
+],
+[
+"Vergrößern",
+"ui/RadioProScreen.kt:128"
+],
+[
+"Frequenz runter",
+"ui/RadioProScreen.kt:144"
+],
+[
+"Start",
+"ui/RadioProScreen.kt:149"
+],
+[
+"Frequenz hoch",
+"ui/RadioProScreen.kt:150"
+],
+[
+"Speicher",
+"ui/RadioProScreen.kt:166"
+],
+[
+"Scanner",
+"ui/RadioProScreen.kt:173"
+],
+[
+"Modulation",
+"ui/RadioProScreen.kt:177"
+],
+[
+"Bandbreite",
+"ui/RadioProScreen.kt:184"
+],
+[
+"Squelch: ",
+"ui/RadioProScreen.kt:193"
+],
+[
+"Auto-Feinabstimmung",
+"ui/RadioProScreen.kt:201"
+],
+[
+"Rauschunterdrückung: {0}",
+"ui/RadioProScreen.kt:207"
+],
+[
+"Spektrum: tippen = abstimmen, ziehen = verschieben. Bandplan unter „Extras“.",
+"ui/RadioProScreen.kt:212"
+],
+[
+"{0} empfohlen",
+"ui/RadioScreen.kt:172"
+],
+[
+"Außerhalb bekannter Bänder",
+"ui/RadioScreen.kt:176"
+],
+[
+"Unter 24 MHz empfängt nur ein RTL-SDR Blog V4 oder ein V3 mit Direct Sampling (Einstellungen).",
+"ui/RadioScreen.kt:181"
+],
+[
+"Tippen zum Eingeben · Ziffern hoch/runter wischen",
+"ui/RadioScreen.kt:190"
+],
+[
+"Auto wird bei einem starken Nachbarsender oder sehr schwachem Empfang schmaler und blendet bei Störungen weich auf Mono.",
+"ui/RadioScreen.kt:291"
+],
+[
+"Schmale Filter unterdrücken Nachbarsender, verzerren aber laute Stellen. 110 und 80 kHz sind Mono.",
+"ui/RadioScreen.kt:292"
+],
+[
+"Rauschsperre (Squelch)",
+"ui/RadioScreen.kt:299"
+],
+[
+"Aus",
+"ui/RadioScreen.kt:308"
+],
+[
+"Zieht den Sender genau in die Mitte und rastet beim Antippen im Spektrum auf das Signal ein.",
+"ui/RadioScreen.kt:319"
+],
+[
+"Rauschunterdrückung",
+"ui/RadioScreen.kt:325"
+],
+[
+"Schnellwahl",
+"ui/RadioScreen.kt:334"
+],
+[
+" · KW-Stick",
+"ui/RadioScreen.kt:345"
+],
+[
+"Alle verwalten",
+"ui/RadioScreen.kt:357"
+],
+[
+"Mit dem Stern speicherst du die aktuelle Frequenz samt Modulation.",
+"ui/RadioScreen.kt:360"
+],
+[
+"Schritt {0}",
+"ui/RadioScreen.kt:409"
+],
+[
+"Dein Stick liegt etwa {0} ppm daneben (gemessen an {1} Sendern). Korrektur übernehmen? Dann stimmen alle Frequenzen genauer.",
+"ui/RadioScreen.kt:444"
+],
+[
+"Übernehmen",
+"ui/RadioScreen.kt:448"
+],
+[
+"Nein danke",
+"ui/RadioScreen.kt:449"
+],
+[
+"Leicht",
+"ui/RadioScreen.kt:456"
+],
+[
+"Mittel",
+"ui/RadioScreen.kt:456"
+],
+[
+"Stark",
+"ui/RadioScreen.kt:456"
+],
+[
+"Aktuelles",
+"ui/RadioScreen.kt:530"
+],
+[
+"Information",
+"ui/RadioScreen.kt:530"
+],
+[
+"Sport",
+"ui/RadioScreen.kt:530"
+],
+[
+"Bildung",
+"ui/RadioScreen.kt:530"
+],
+[
+"Hörspiel",
+"ui/RadioScreen.kt:530"
+],
+[
+"Kultur",
+"ui/RadioScreen.kt:530"
+],
+[
+"Wissenschaft",
+"ui/RadioScreen.kt:531"
+],
+[
+"Unterhaltung",
+"ui/RadioScreen.kt:531"
+],
+[
+"Pop",
+"ui/RadioScreen.kt:531"
+],
+[
+"Rock",
+"ui/RadioScreen.kt:531"
+],
+[
+"Unterhaltungsmusik",
+"ui/RadioScreen.kt:531"
+],
+[
+"Leichte Klassik",
+"ui/RadioScreen.kt:531"
+],
+[
+"Klassik",
+"ui/RadioScreen.kt:531"
+],
+[
+"Andere Musik",
+"ui/RadioScreen.kt:531"
+],
+[
+"Wetter",
+"ui/RadioScreen.kt:532"
+],
+[
+"Wirtschaft",
+"ui/RadioScreen.kt:532"
+],
+[
+"Kinder",
+"ui/RadioScreen.kt:532"
+],
+[
+"Soziales",
+"ui/RadioScreen.kt:532"
+],
+[
+"Religion",
+"ui/RadioScreen.kt:532"
+],
+[
+"Anrufsendung",
+"ui/RadioScreen.kt:532"
+],
+[
+"Reisen",
+"ui/RadioScreen.kt:532"
+],
+[
+"Freizeit",
+"ui/RadioScreen.kt:532"
+],
+[
+"Jazz",
+"ui/RadioScreen.kt:533"
+],
+[
+"Country",
+"ui/RadioScreen.kt:533"
+],
+[
+"Landesmusik",
+"ui/RadioScreen.kt:533"
+],
+[
+"Oldies",
+"ui/RadioScreen.kt:533"
+],
+[
+"Folk",
+"ui/RadioScreen.kt:533"
+],
+[
+"Dokumentation",
+"ui/RadioScreen.kt:533"
+],
+[
+"Alarmtest",
+"ui/RadioScreen.kt:533"
+],
+[
+"Alarm",
+"ui/RadioScreen.kt:533"
+],
+[
+"Senderzeit ",
+"ui/RadioScreen.kt:558"
+],
+[
+"Aufnehmen",
+"ui/RecordingsScreen.kt:97"
+],
+[
+"Gespeicherte Aufnahmen",
+"ui/RecordingsScreen.kt:100"
+],
+[
+"Noch keine Aufnahmen.",
+"ui/RecordingsScreen.kt:102"
+],
+[
+"Rohsignale (.cu8) lassen sich in der App abspielen, als wäre ein Stick angeschlossen – ideal zum Vorführen ohne Antenne – und auch mit rtl_433, SDR++ oder SDR# öffnen. Sie sind groß: Radio etwa 230 MB pro Minute, 433 MHz etwa 30 MB pro Minute.",
+"ui/RecordingsScreen.kt:117"
+],
+[
+"Aufnahme löschen?",
+"ui/RecordingsScreen.kt:126"
+],
+[
+"Starte zuerst eine Funktion (Voice, DAB+, 433 MHz, ADS-B …), dann kannst du sie hier aufnehmen.",
+"ui/RecordingsScreen.kt:153"
+],
+[
+" Ton stoppen",
+"ui/RecordingsScreen.kt:161"
+],
+[
+" Ton (WAV)",
+"ui/RecordingsScreen.kt:161"
+],
+[
+" Rohsignal stoppen",
+"ui/RecordingsScreen.kt:166"
+],
+[
+" Rohsignal",
+"ui/RecordingsScreen.kt:166"
+],
+[
+"Ton {0}",
+"ui/RecordingsScreen.kt:172"
+],
+[
+"Rohsignal {0}",
+"ui/RecordingsScreen.kt:173"
+],
+[
+"Speicher reicht noch für etwa {0}",
+"ui/RecordingsScreen.kt:180"
+],
+[
+"Speicher zu langsam: {0} verloren",
+"ui/RecordingsScreen.kt:182"
+],
+[
+"Während der Wiedergabe einer Aufnahme kann kein Rohsignal aufgenommen werden.",
+"ui/RecordingsScreen.kt:184"
+],
+[
+" · läuft",
+"ui/RecordingsScreen.kt:207"
+],
+[
+"Wiedergabe beenden",
+"ui/RecordingsScreen.kt:213"
+],
+[
+"Abspielen",
+"ui/RecordingsScreen.kt:213"
+],
+[
+"Teilen",
+"ui/RecordingsScreen.kt:217"
+],
+[
+"Aufnahme teilen",
+"ui/RecordingsScreen.kt:233"
+],
+[
+"Aufnahme stoppen",
+"ui/RecordingsScreen.kt:246"
+],
+[
+"Ton aufnehmen",
+"ui/RecordingsScreen.kt:246"
+],
+[
+"Wann welcher Satellit über dir ist. Wettersatelliten senden auf 137 MHz, am besten mit V-Dipol oder QFH-Antenne im Freien.",
+"ui/SatelliteScreen.kt:158"
+],
+[
+"Satellit wählen und sofort empfangen (Stopp von Hand). Beim Überflug unten startet der Knopf am Überflug und stoppt danach von selbst.",
+"ui/SatelliteScreen.kt:170"
+],
+[
+"Satellit wählen",
+"ui/SatelliteScreen.kt:188"
+],
+[
+"{0} empfangen",
+"ui/SatelliteScreen.kt:188"
+],
+[
+" · Überflug läuft gerade",
+"ui/SatelliteScreen.kt:195"
+],
+[
+" · gerade kein Überflug, Empfang nur bei Sicht zum Satelliten",
+"ui/SatelliteScreen.kt:195"
+],
+[
+"Empfange {0}",
+"ui/SatelliteScreen.kt:210"
+],
+[
+"{0} · Sync {1} %",
+"ui/SatelliteScreen.kt:212"
+],
+[
+" · Stopp {0}",
+"ui/SatelliteScreen.kt:213"
+],
+[
+"Wetterbild",
+"ui/SatelliteScreen.kt:222"
+],
+[
+"Warte auf Signal … (Sync-Muster werden gesucht)",
+"ui/SatelliteScreen.kt:226"
+],
+[
+"Das Bild wird nach dem Überflug automatisch gespeichert.",
+"ui/SatelliteScreen.kt:227"
+],
+[
+"Meteor LRPT",
+"ui/SatelliteScreen.kt:239"
+],
+[
+"Träger %+.0f Hz · ",
+"ui/SatelliteScreen.kt:245"
+],
+[
+"%.1f MB Daten",
+"ui/SatelliteScreen.kt:246"
+],
+[
+"Standort",
+"ui/SatelliteScreen.kt:264"
+],
+[
+"Bestimmen",
+"ui/SatelliteScreen.kt:270"
+],
+[
+"Eingeben",
+"ui/SatelliteScreen.kt:271"
+],
+[
+"Bahndaten",
+"ui/SatelliteScreen.kt:282"
+],
+[
+"%.1f Tage alt",
+"ui/SatelliteScreen.kt:284"
+],
+[
+" · Abgleich ",
+"ui/SatelliteScreen.kt:285"
+],
+[
+" · eingebaut",
+"ui/SatelliteScreen.kt:285"
+],
+[
+"wird aktualisiert …",
+"ui/SatelliteScreen.kt:295"
+],
+[
+"Offline: gespeicherte Bahndaten, Zeiten werden mit dem Alter ungenauer",
+"ui/SatelliteScreen.kt:296"
+],
+[
+"Bitte aktualisieren, Vorhersage wird ungenau",
+"ui/SatelliteScreen.kt:297"
+],
+[
+"Vorhersage genau (± wenige Sekunden)",
+"ui/SatelliteScreen.kt:298"
+],
+[
+"Abgleichen",
+"ui/SatelliteScreen.kt:304"
+],
+[
+"alle Höhen",
+"ui/SatelliteScreen.kt:315"
+],
+[
+"ab {0}°",
+"ui/SatelliteScreen.kt:315"
+],
+[
+"abgeschaltete NOAA",
+"ui/SatelliteScreen.kt:326"
+],
+[
+"Für die Vorhersage wird dein ungefährer Standort gebraucht. „Bestimmen“ nutzt das GPS (geht auch offline), „Eingeben“ erlaubt Koordinaten von Hand.",
+"ui/SatelliteScreen.kt:333"
+],
+[
+"Berechne Überflüge …",
+"ui/SatelliteScreen.kt:340"
+],
+[
+"Nächste Überflüge ({0})",
+"ui/SatelliteScreen.kt:342"
+],
+[
+"Wetterbilder ({0})",
+"ui/SatelliteScreen.kt:348"
+],
+[
+"WAV dekodieren",
+"ui/SatelliteScreen.kt:349"
+],
+[
+"Noch keine Bilder. APT-Bilder entstehen beim Überflug (Knopf im Überflug) oder aus WAV-Aufnahmen (FM-demoduliertes Audio, z. B. 11025 Hz).",
+"ui/SatelliteScreen.kt:363"
+],
+[
+"Standort eingeben",
+"ui/SatelliteScreen.kt:394"
+],
+[
+"Breite (z. B. 52.52)",
+"ui/SatelliteScreen.kt:397"
+],
+[
+"Länge (z. B. 13.40)",
+"ui/SatelliteScreen.kt:399"
+],
+[
+" – kein Signal",
+"ui/SatelliteScreen.kt:448"
+],
+[
+"Jetzt empfangen",
+"ui/SatelliteScreen.kt:451"
+],
+[
+"Empfang starten (wartet auf Aufgang)",
+"ui/SatelliteScreen.kt:451"
+],
+[
+"in {0} min",
+"ui/SatelliteScreen.kt:460"
+],
+[
+"max. Höhe",
+"ui/SatelliteScreen.kt:461"
+],
+[
+"Aufgang {0} im {1} ({2}°)\nHöchster Punkt {3}: {4}° im {5}\nUntergang {6} im {7} ({8}°)\n",
+"ui/SatelliteScreen.kt:511"
+],
+[
+"Doppler: %+.1f kHz beim Aufgang, %+.1f kHz beim Untergang",
+"ui/SatelliteScreen.kt:512"
+],
+[
+"Für SSTV einstellen",
+"ui/SatelliteScreen.kt:531"
+],
+[
+"APT empfangen",
+"ui/SatelliteScreen.kt:532"
+],
+[
+"LRPT empfangen",
+"ui/SatelliteScreen.kt:533"
+],
+[
+"Kanal A",
+"ui/SatelliteScreen.kt:555"
+],
+[
+"Kanal B",
+"ui/SatelliteScreen.kt:555"
+],
+[
+"Kanal A: meist sichtbares Licht (tagsüber), Kanal B: Infrarot (auch nachts).",
+"ui/SatelliteScreen.kt:567"
+],
+[
+"Drehen",
+"ui/SatelliteScreen.kt:572"
+],
+[
+"Wetterbild teilen",
+"ui/SatelliteScreen.kt:608"
+],
+[
+"Spektrum",
+"ui/ScannerPanel.kt:53"
+],
+[
+"Band",
+"ui/ScannerPanel.kt:53"
+],
+[
+"Bereich",
+"ui/ScannerPanel.kt:53"
+],
+[
+"Der Scanner läuft – Bedienung direkt unter dem Spektrum.",
+"ui/ScannerPanel.kt:84"
+],
+[
+"Kein Bereich sichtbar.",
+"ui/ScannerPanel.kt:98"
+],
+[
+"Sichtbarer Bereich um {0}: {1} – {2} · {3} im {4}-Raster · {5}",
+"ui/ScannerPanel.kt:99"
+],
+[
+"Mit Zwei-Finger-Zoom im Spektrum wird der Bereich kleiner.",
+"ui/ScannerPanel.kt:102"
+],
+[
+"Keine Speicherkanäle mit Scan-Haken. Speichere zuerst Kanäle.",
+"ui/ScannerPanel.kt:113"
+],
+[
+"{0} im {1}-Raster",
+"ui/ScannerPanel.kt:137"
+],
+[
+"von MHz",
+"ui/ScannerPanel.kt:145"
+],
+[
+"bis MHz",
+"ui/ScannerPanel.kt:150"
+],
+[
+"Modulation: {0} (oben wählbar)",
+"ui/ScannerPanel.kt:160"
+],
+[
+"Schwelle",
+"ui/ScannerPanel.kt:166"
+],
+[
+"Von Hand",
+"ui/ScannerPanel.kt:169"
+],
+[
+"Nachlauf",
+"ui/ScannerPanel.kt:184"
+],
+[
+"Auto: Die Schwelle folgt dem Rauschen. Bei NFM und AM prüft der Scanner jeden Fund wie ein Funkgerät (Rauschsperre) und lernt unmodulierte Störträger.",
+"ui/ScannerPanel.kt:194"
+],
+[
+"Schwelle = wie weit ein Signal über dem Rauschen liegen muss. Kleiner = empfindlicher, aber mehr Fehlalarme.",
+"ui/ScannerPanel.kt:195"
+],
+[
+"Scannen",
+"ui/ScannerPanel.kt:203"
+],
+[
+"Sperren aufheben ({0})",
+"ui/ScannerPanel.kt:226"
+],
+[
+"Letzter Scan: {0} verworfen",
+"ui/ScannerPanel.kt:230"
+],
+[
+"Fehlalarm",
+"ui/ScannerPanel.kt:230"
+],
+[
+"Fehlalarme",
+"ui/ScannerPanel.kt:230"
+],
+[
+", {0} Störträger gesperrt",
+"ui/ScannerPanel.kt:231"
+],
+[
+"Treffer",
+"ui/ScannerPanel.kt:240"
+],
+[
+"Leeren",
+"ui/ScannerPanel.kt:241"
+],
+[
+"Störträger (unmoduliert) · gesperrt",
+"ui/ScannerPanel.kt:259"
+],
+[
+"{0}× · zuletzt {1} · max. {2} dB · {3}",
+"ui/ScannerPanel.kt:260"
+],
+[
+"Freigeben",
+"ui/ScannerPanel.kt:266"
+],
+[
+"Tippen = hinhören (stoppt den Scanner)",
+"ui/ScannerPanel.kt:276"
+],
+[
+"Scanner-Funde",
+"ui/ScannerPanel.kt:280"
+],
+[
+" · Durchlauf %.1f s",
+"ui/ScannerPanel.kt:302"
+],
+[
+" · {0} gesperrt",
+"ui/ScannerPanel.kt:303"
+],
+[
+" · Auto {0} dB",
+"ui/ScannerPanel.kt:304"
+],
+[
+"Lösen",
+"ui/ScannerPanel.kt:310"
+],
+[
+"Halten",
+"ui/ScannerPanel.kt:310"
+],
+[
+"Sperren",
+"ui/ScannerPanel.kt:311"
+],
+[
+"Sprache",
+"ui/SettingsSheet.kt:71"
+],
+[
+"Verstärkung (Gain)",
+"ui/SettingsSheet.kt:79"
+],
+[
+"Automatisch",
+"ui/SettingsSheet.kt:80"
+],
+[
+"Empfohlen für den Anfang",
+"ui/SettingsSheet.kt:80"
+],
+[
+"Zu viel Gain übersteuert (viele Geistersignale), zu wenig macht leise Sender unhörbar.",
+"ui/SettingsSheet.kt:100"
+],
+[
+"Frequenzkorrektur",
+"ui/SettingsSheet.kt:106"
+],
+[
+"Wird pro Stick gespeichert. Sticks mit TCXO brauchen meist 0.",
+"ui/SettingsSheet.kt:117"
+],
+[
+"Automatisch kalibrieren",
+"ui/SettingsSheet.kt:125"
+],
+[
+"Misst die Abweichung des Sticks nebenbei an UKW-Sendern mit RDS und an DAB+ und korrigiert sie",
+"ui/SettingsSheet.kt:126"
+],
+[
+"Stereo",
+"ui/SettingsSheet.kt:139"
+],
+[
+"Stereo-Dekodierung bei gutem Empfang",
+"ui/SettingsSheet.kt:139"
+],
+[
+"Deemphasis",
+"ui/SettingsSheet.kt:142"
+],
+[
+"50 µs (Europa)",
+"ui/SettingsSheet.kt:144"
+],
+[
+"75 µs (USA)",
+"ui/SettingsSheet.kt:146"
+],
+[
+"Hardware",
+"ui/SettingsSheet.kt:149"
+],
+[
+"Bias-T (Antennenstrom)",
+"ui/SettingsSheet.kt:151"
+],
+[
+"Versorgt aktive Antennen/LNAs mit 4,5 V. Nur einschalten, wenn die Antenne das braucht!",
+"ui/SettingsSheet.kt:152"
+],
+[
+"Kurzwelle per Direct Sampling",
+"ui/SettingsSheet.kt:156"
+],
+[
+"Für RTL-SDR Blog V3 unter 24 MHz. Der V4 empfängt Kurzwelle ohne diese Option.",
+"ui/SettingsSheet.kt:157"
+],
+[
+"Gespeicherte Daten",
+"ui/SettingsSheet.kt:161"
+],
+[
+"DAB+-Senderliste",
+"ui/SettingsSheet.kt:166"
+],
+[
+"{0} Sender inkl. Favoriten. Ein neuer Suchlauf ergänzt die Liste nur.",
+"ui/SettingsSheet.kt:167"
+],
+[
+"DAB+-Senderliste löschen?",
+"ui/SettingsSheet.kt:177"
+],
+[
+"Alle {0} gespeicherten Sender und Favoriten werden entfernt. Danach ist ein neuer Suchlauf nötig.",
+"ui/SettingsSheet.kt:178"
+],
+[
+"Hilfe",
+"ui/SettingsSheet.kt:184"
+],
+[
+"Einführung anzeigen (Stick, Antennen, Offline)",
+"ui/SettingsSheet.kt:185"
+],
+[
+"Hilfe bei Problemen",
+"ui/SettingsSheet.kt:187"
+],
+[
+"Stürzt die App ab oder hängt der Stick? Der Fehlerbericht enthält das App-Log, die letzten Abstürze sowie Handy- und Stickmodell – keine Standortdaten und keine empfangenen Nachrichten. Du entscheidest selbst, wem du ihn schickst.",
+"ui/SettingsSheet.kt:189"
+],
+[
+"Über",
+"ui/SettingsSheet.kt:195"
+],
+[
+"Über Pocket Spectra, Lizenzen, Datenschutz",
+"ui/SettingsSheet.kt:196"
+],
+[
+"Stick-Anschluss",
+"ui/SettingsSheet.kt:212"
+],
+[
+"USB am Handy",
+"ui/SettingsSheet.kt:214"
+],
+[
+"Netzwerk (rtl_tcp)",
+"ui/SettingsSheet.kt:219"
+],
+[
+"IP-Adresse oder Name",
+"ui/SettingsSheet.kt:227"
+],
+[
+"Port",
+"ui/SettingsSheet.kt:237"
+],
+[
+"Verbunden · %.1f von %.1f Mbit/s",
+"ui/SettingsSheet.kt:249"
+],
+[
+"Verbunden",
+"ui/SettingsSheet.kt:250"
+],
+[
+"Verbinde …",
+"ui/SettingsSheet.kt:251"
+],
+[
+"Neu verbinden",
+"ui/SettingsSheet.kt:257"
+],
+[
+"Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Handy und Rechner müssen im selben Netz sein. 433 MHz, Meteor und ACARS laufen auch über schwaches WLAN; Voice, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden.",
+"ui/SettingsSheet.kt:264"
+],
+[
+"Fehlerbericht teilen",
+"ui/SettingsSheet.kt:285"
+],
+[
+"Erstelle Bericht …",
+"ui/SettingsSheet.kt:301"
+],
+[
+"Noch keine Messung. Hör kurz einen UKW-Sender mit RDS oder ein DAB+-Programm.",
+"ui/SettingsSheet.kt:306"
+],
+[
+"Stick stimmt",
+"ui/SettingsSheet.kt:308"
+],
+[
+"Zuletzt {0}{1} ppm korrigiert",
+"ui/SettingsSheet.kt:308"
+],
+[
+"{0} · gemessen an {1}",
+"ui/SettingsSheet.kt:309"
+],
+[
+"Pulse",
+"ui/SignalAnalysis.kt:79"
+],
+[
+"Dauer",
+"ui/SignalAnalysis.kt:80"
+],
+[
+"Versatz",
+"ui/SignalAnalysis.kt:82"
+],
+[
+"Erkannt als {0}",
+"ui/SignalAnalysis.kt:85"
+],
+[
+"Unbekanntes Signal · Rohdaten gespeichert",
+"ui/SignalAnalysis.kt:86"
+],
+[
+"Frequenzverlauf",
+"ui/SignalAnalysis.kt:113"
+],
+[
+"Pulsdiagramm",
+"ui/SignalAnalysis.kt:113"
+],
+[
+"Vorschlag für Decoder",
+"ui/SignalAnalysis.kt:117"
+],
+[
+"rtl_433 -X '{0}'",
+"ui/SignalAnalysis.kt:119"
+],
+[
+"Als rtl_433-Befehl kopieren",
+"ui/SignalAnalysis.kt:119"
+],
+[
+"Analysebericht",
+"ui/SignalAnalysis.kt:121"
+],
+[
+"Pulse online",
+"ui/SignalAnalysis.kt:137"
+],
+[
+"Lade …",
+"ui/SignalAnalysis.kt:155"
+],
+[
+"Gesamtdauer {0} ms · seitlich scrollen",
+"ui/SignalAnalysis.kt:185"
+],
+[
+"Rohsignal teilen",
+"ui/SignalAnalysis.kt:237"
+],
+[
+"Signal-Rausch-Abstand {0} dB",
+"ui/SnrBadge.kt:40"
+],
+[
+"1 Sonde",
+"ui/SondeScreen.kt:102"
+],
+[
+"Sonde",
+"ui/SondeScreen.kt:102"
+],
+[
+"Radiosonden",
+"ui/SondeScreen.kt:102"
+],
+[
+"Wetterballons, Vaisala RS41 · Frequenz antippen zum Ändern",
+"ui/SondeScreen.kt:108"
+],
+[
+"Warte auf eine Sonde … Die Frequenz steht z. B. auf radiosondy.info oder sondehub.org; Starts meist um 0, 6, 12 und 18 Uhr (UTC).",
+"ui/SondeScreen.kt:124"
+],
+[
+"Frequenz oben antippen, dann Empfang starten. Antenne ca. 17 cm senkrecht.",
+"ui/SondeScreen.kt:125"
+],
+[
+"fällt",
+"ui/SondeScreen.kt:191"
+],
+[
+"nach {0}°",
+"ui/SondeScreen.kt:193"
+],
+[
+"Satellit",
+"ui/SondeScreen.kt:195"
+],
+[
+"Batterie %.1f V",
+"ui/SondeScreen.kt:196"
+],
+[
+"zuletzt ",
+"ui/SondeScreen.kt:197"
+],
+[
+"Landung ca. in {0} min",
+"ui/SondeScreen.kt:203"
+],
+[
+", %.0f km von dir",
+"ui/SondeScreen.kt:204"
+],
+[
+" (grob, ohne Gelände)",
+"ui/SondeScreen.kt:205"
+],
+[
+"Spektrum erscheint, sobald der Empfang läuft",
+"ui/Spectrum.kt:350"
+],
+[
+"Bilder per Slow-Scan-TV (Robot, Martin, Scottie, PD, Wraase), Modus wird erkannt. Die ISS sendet zu besonderen Anlässen auf 145,800 MHz.",
+"ui/SstvScreen.kt:94"
+],
+[
+"Empfangen",
+"ui/SstvScreen.kt:96"
+],
+[
+"warte auf Bild …",
+"ui/SstvScreen.kt:99"
+],
+[
+"SSTV-Bild",
+"ui/SstvScreen.kt:144"
+],
+[
+"Empfangene Bilder ({0})",
+"ui/SstvScreen.kt:155"
+],
+[
+"Noch keine Bilder. Sie werden automatisch gespeichert.",
+"ui/SstvScreen.kt:157"
+],
+[
+"SSTV-Bild teilen",
+"ui/SstvScreen.kt:220"
+],
+[
+"Squelch-Typ",
+"ui/ToneSquelchControls.kt:56"
+],
+[
+"Rauschen",
+"ui/ToneSquelchControls.kt:58"
+],
+[
+"Empfangen: {0}",
+"ui/ToneSquelchControls.kt:71"
+],
+[
+"Der Lautsprecher öffnet nur bei Stationen mit diesem {0} (z. B. PMR446-Kanal mit Unterkanal, Relais). Der Ton selbst wird herausgefiltert.",
+"ui/ToneSquelchControls.kt:78"
+],
+[
+"Pilotton",
+"ui/ToneSquelchControls.kt:78"
+],
+[
+"Code",
+"ui/ToneSquelchControls.kt:78"
+],
+[
+"CTCSS-Ton",
+"ui/ToneSquelchControls.kt:93"
+],
+[
+"DCS-Code",
+"ui/ToneSquelchControls.kt:93"
+],
+[
+"Digitaler Datenfunk der Flugzeuge, Nachfolger von ACARS. Antenne für ca. 137 MHz (etwa 52 cm), Reichweite bis ca. 200 km.",
+"ui/Vdl2Screen.kt:75"
+],
+[
+"{0} Rahmen · {1} Teilnehmer",
+"ui/Vdl2Screen.kt:80"
+],
+[
+"Kennzeichen, Flug, Adresse oder Text",
+"ui/Vdl2Screen.kt:104"
+],
+[
+"Nur ACARS-Nachrichten (ohne Verbindungsrahmen)",
+"ui/Vdl2Screen.kt:109"
+],
+[
+"Starte den Empfang. Auf 136,975 MHz ist fast immer Betrieb, wenn Flugzeuge in Reichweite sind.",
+"ui/Vdl2Screen.kt:118"
+],
+[
+"Warte auf Rahmen …",
+"ui/Vdl2Screen.kt:119"
+],
+[
+" Schalte „Nur ACARS“ aus, um alle Rahmen zu sehen.",
+"ui/Vdl2Screen.kt:120"
+],
+[
+"Verbindungsverwaltung",
+"ui/Vdl2Screen.kt:151"
+],
+[
+"Quittung",
+"ui/Vdl2Screen.kt:151"
+],
+[
+"Daten",
+"ui/Vdl2Screen.kt:151"
+],
+[
+"Adresse {0}",
+"ui/Vdl2Screen.kt:152"
+],
+[
+"Analog",
+"ui/VoiceScreen.kt:33"
+],
+[
+"Auto · {0} kHz",
+"ui/WfmLabels.kt:26"
+],
+[
+"Nachrichten||PTY",
+"ui/RadioScreen.kt:530"
+],
+[
+"tiefgangbehindert",
+"sdr/Ais.kt:189"
+],
+[
+"festgemacht",
+"sdr/Ais.kt:190"
+],
+[
+"segelnd",
+"sdr/Ais.kt:193"
+],
+[
+"aus",
+"ui/RadioProScreen.kt:193"
+],
+[
+"unbekannt",
+"ui/SatelliteScreen.kt:266"
+],
+[
+"jetzt",
+"ui/SatelliteScreen.kt:459"
+],
+[
+"weniger",
+"ui/SettingsSheet.kt:109"
+],
+[
+"mehr",
+"ui/SettingsSheet.kt:113"
+],
+[
+"steigt",
+"ui/SondeScreen.kt:191"
+],
+[
+"invertiert",
+"ui/ToneSquelchControls.kt:64"
+],
+[
+"Signal unter der Schwelle: Ton stumm, die Gesprächsliste läuft weiter.",
+"ui/DigitalVoiceScreen.kt:212"
+],
+[
+"Schaltet den Ton bei schwachen, verstümmelten Signalen ab. Die Kanalsuche hat ihre eigene Erkennung.",
+"ui/DigitalVoiceScreen.kt:213"
+],
+[
+"Stummt schwache oder verrauschte Sender, z. B. beim Durchstimmen. UKW hat einen eigenen Wert.",
+"ui/RadioScreen.kt:315"
+]
+]

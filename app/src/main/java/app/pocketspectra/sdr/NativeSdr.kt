@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.sdr
+
+/** JNI bridge to the native engine (librtlsdr + DSP + welle.io). */
+object NativeSdr {
+    /** False only on the PC (UI screenshot tests), where the native engine does not exist. */
+    val loaded: Boolean = try {
+        System.loadLibrary("pocketspectra")
+        true
+    } catch (e: UnsatisfiedLinkError) {
+        false
+    }
+
+    const val MODE_IDLE = 0
+    const val MODE_ANALOG = 1
+    const val MODE_DAB = 2
+    const val MODE_ISM = 3
+    const val MODE_ADSB = 4
+    const val MODE_AIS = 5
+    const val MODE_ACARS = 6
+
+    const val SPECTRUM_BINS = 1024
+    /** analog input: normal and reduced (one narrow channel, AnalogRx::kNarrowRate) */
+    const val RATE_ANALOG = 1_920_000
+    const val RATE_NARROW = 240_000
+
+    external fun open(fd: Int): Int
+    /**
+     * Connects to an rtl_tcp server (blocks up to [timeoutMs]: never on the main thread).
+     * Returns the tuner type (>= 0), -1 no connection, -2 the address is not an rtl_tcp server,
+     * -3 the server is busy (another client is connected).
+     */
+    external fun openTcp(host: String, port: Int, timeoutMs: Int): Int
+    external fun close()
+    /** Plays a raw cu8 recording as sample source. 0 = ok, < 0 = cannot open. */
+    external fun openFile(path: String, rate: Int, centerHz: Long): Int
+    /** Position 0..1 in the played recording, -1 when no recording is playing. */
+    external fun playbackProgress(): Float
+    /** WAV recording of what is heard; null stops. False = file could not be created. */
+    external fun recordAudio(path: String?): Boolean
+    /** Raw sample recording (cu8); null stops. */
+    external fun recordIq(path: String?): Boolean
+    /** [audio bytes, raw bytes, dropped bytes] of the running recordings. */
+    external fun recordBytes(): LongArray
+    /** Bytes received from the rtl_tcp server so far (0 with the USB stick). */
+    external fun netBytes(): Long
+    external fun isStreamError(): Boolean
+    /** ms since the stick delivered data, -1 when not streaming. */
+    external fun msSinceData(): Int
+    external fun overruns(): Long
+    /** The stick stopped answering register accesses. */
+    external fun isLost(): Boolean
+    external fun setLogFile(path: String)
+    external fun info(): String
+    external fun gains(): IntArray
+    external fun setGain(tenthDb: Int)
+    external fun setPpm(ppm: Int)
+    external fun setBiasTee(on: Boolean)
+    external fun setDirectSampling(on: Boolean)
+    external fun setMode(mode: Int)
+    external fun setVolume(v: Float)
+
+    external fun analogTune(hz: Long): Long
+    /** Analog mode at 240 kS/s for one narrow channel ([restart]: switch a running stream now). */
+    external fun setAnalogNarrow(on: Boolean, restart: Boolean)
+    /** NFM tone squelch: [mode] 0 noise, 1 CTCSS ([value] = tone index), 2 DCS ([value] = code, negative = inverted) */
+    external fun setToneSquelch(mode: Int, value: Int)
+    /** heard signalling: [CTCSS tone index or -1, DCS code (negative = inverted) or 0] */
+    external fun toneHeard(): IntArray
+    /** DMR + dPMR sync words found so far (channel scan) */
+    external fun voiceSyncs(): Long
+    external fun setHwFrequency(hz: Long)
+    external fun centerFrequency(): Long
+    external fun sampleRate(): Int
+
+    external fun setDemod(demod: Int, bandwidthHz: Int)
+    external fun setSquelch(db: Float)
+    /** 0 off, 1 light, 2 medium, 3 strong; NFM/AM/SSB/CW only. */
+    external fun setNoiseReduction(level: Int)
+    /** RS41 radiosonde decoder on the NFM receiver. */
+    external fun setSondeDecoder(on: Boolean)
+    /** VDL2 decoder on the AM channel (25 kHz). */
+    external fun setVdl2Decoder(on: Boolean)
+    /** DMR / dPMR decoders on the NFM discriminator; their speech replaces the FM audio. */
+    external fun setDmrDecoder(on: Boolean)
+    external fun setDpmrDecoder(on: Boolean)
+    /** Events, one per line. DMR: D|H/V/E|slot|cc|src|dst|group  dPMR: P|V/I/E|called|calling */
+    external fun digitalVoicePoll(): String
+    /** VDL2 frames: records 0x1E, fields 0x1F: src|srcType|dst|dstType|kind|acars|reg|label|flight|text|level */
+    external fun vdl2Poll(): ByteArray
+    /** Decoded sonde frames, one per line: serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos */
+    external fun sondePoll(): String
+    /** Automatic fine tuning for AM, AM-Sync, NFM, CW (follows the carrier within half the filter). */
+    external fun setAfc(on: Boolean)
+    /** Current AFC correction in Hz (0 when off). */
+    external fun afcHz(): Float
+    external fun setStereo(on: Boolean)
+    external fun setDeemphasis(us: Float)
+    external fun signalDb(): Float
+    external fun stereoLocked(): Boolean
+    /** UKW: [width Hz, stereo share, CNR dB, neighbour 200k dB, neighbour 100k dB, carrier Hz (NaN), counter] */
+    external fun wfmStatus(): FloatArray
+    /** SNR of the analog channel in dB, every mode; NaN right after tuning or a mode change */
+    external fun channelSnr(): Float
+    /** Scanner squelch: [quality 0..1 or -1, present, modulated, decision counter] */
+    external fun scanDetect(): FloatArray
+    external fun squelchOpen(): Boolean
+    /** AIS frames since the last call: [channel][level dB][len u16 LE][payload]... */
+    external fun aisPoll(): ByteArray
+    external fun acarsSetChannels(center: Long, freqs: LongArray)
+    /** ACARS messages: [freq i64 LE][level i8][parity errors][more][len u16 LE][text]... */
+    external fun acarsPoll(): ByteArray
+    /** Carrier level above noise per channel (dB). */
+    external fun acarsLevels(): FloatArray
+    /** RDS state, fields separated by 0x1F (see jni.cpp). */
+    external fun rdsInfo(): String
+
+    external fun getSpectrum(out: FloatArray): Boolean
+    /** Centre frequency the spectrum of the last [getSpectrum] was taken at (0 = unknown). */
+    external fun spectrumCenter(): Long
+    /** Latest spectrum without consuming it; returns the frame number. */
+    external fun peekSpectrum(out: FloatArray): Int
+    /** 48 kHz demodulated audio (before squelch/mute) for decoders in Kotlin/Java. */
+    external fun setAudioTap(on: Boolean)
+    external fun readAudioTap(out: FloatArray): Int
+
+    external fun dabTune(hz: Long, scan: Boolean)
+    external fun dabPlay(sid: Int): Boolean
+    external fun dabStopAudio()
+    external fun dabState(): ByteArray
+    external fun dabSlide(): ByteArray
+
+    /** Raw cu8 samples into a FIFO (rtl_433, dump1090). null closes it. */
+    external fun rawSetFifo(path: String?)
+    /** NFM discriminator as 22050 Hz s16 PCM into a FIFO (multimon-ng). null/"" disables. */
+    external fun setPcmTap(path: String?)
+    external fun setAudioMuted(muted: Boolean)
+}

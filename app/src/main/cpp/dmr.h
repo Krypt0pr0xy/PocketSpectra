@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// DMR (ETSI TS 102 361, digital radio used by amateur repeaters and professional users) decoder:
+// 4FSK 4800 Bd on the NFM discriminator at 48 kHz (10 samples per symbol).
+//   - finds the 24-symbol sync words (repeater BS, handheld MS, direct mode TS1/TS2; voice and
+//     data), symbol timing and the +-3/+-1 levels come from the sync itself,
+//   - burst = 132 symbols: 54 payload | 24 sync or embedded signalling | 54 payload; bursts of
+//     the same time slot follow every 60 ms (288 symbols), voice superframes A-F where only A
+//     carries a sync, so B-F are taken at the expected time,
+//   - voice burst: 3 AMBE+2 frames of 72 bits, de-interleaved into the 4x24 layout of mbelib
+//     (tables rW/rX/rY/rZ as in DSD); the frames are handed to a callback (speech synthesis
+//     with mbelib in the app),
+//   - data burst: slot type (colour code, data type) and BPTC(196,96) with Hamming(15,11)/(13,9)
+//     correction; Voice LC header / terminator give talk group (or target) and source ID.
+// Tables and code layout follow the DSD/dsd-fme sources (read as reference).
+#pragma once
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <mutex>
+#include <string>
+#include <vector>
+
+class DmrDecoder {
+public:
+    struct Event {
+        enum Kind { VoiceStart, VoiceEnd, Header } kind;
+        int slot = 0;          // 1 or 2 (0 = unknown)
+        int colorCode = -1;
+        uint32_t src = 0, dst = 0;
+        bool group = true;     // group call (FLCO 0) or private call (FLCO 3)
+    };
+    using VoiceSink = std::function<void(int slot, const char frame[4][24])>;
+
+    // clears sync, slots and pending events
+    void reset();
+    void setVoiceSink(VoiceSink s) { sink_ = std::move(s); }
+    // discriminator samples at 48 kHz
+    void feed(const float* x, size_t n);
+    // header/voice/end events since the last call (thread-safe)
+    std::vector<Event> poll();
+    long syncs() const { return syncs_; }
+
+    // shared with the host test transmitter
+    static const char* const kSync[8];  // sync words as dibit strings ('1' = +3, '3' = -3)
+    using Signs = std::array<std::array<float, 24>, 8>;
+    static const Signs kSign;
+    static const int rW[36], rX[36], rY[36], rZ[36];
+    static void hamming1511(const uint8_t* d, uint8_t* p);  // 11 data -> 4 parity
+    static void hamming139(const uint8_t* d, uint8_t* p);   // 9 data -> 4 parity
+    static bool bptcDecode(const uint8_t in[196], uint8_t out[96]);  // false = uncorrectable
+    static const int kCachInterleave[24];
+    static void hamming74(const uint8_t* d, uint8_t* p);    // 4 data -> 3 parity (CACH TACT)
+
+private:
+    float sampleAt(long pos) const;
+    int dibitAt(long pos) const;
+    void checkSync(long end);
+    void processBurst(long syncEnd, int type, bool scheduledVoice, int slotHint);
+    void voiceBurst(long syncEnd, int slot);
+    int cachSlot(long syncEnd) const;  // 1/2 from the TC bit of the CACH before the burst, 0 = unreadable
+
+    std::vector<float> hist_;
+    long head_ = 0;
+    float dc_ = 0, level_ = 1, mu_ = 0;  // mu_: fractional timing of the last sync (samples)
+    float corrAt(long end, int type) const;
+    bool invert_ = false;
+    float bestCorr_ = 0;
+    long bestEnd_ = -1;
+    int bestType_ = -1;
+    struct Pending { long due, syncEnd; int type; bool voice; int slot; };
+    std::vector<Pending> pending_;
+    long slotRef_ = -1;  // a burst position of slot 1 (repeater/handheld timing)
+    int voiceLeft_[3] = {0, 0, 0};  // remaining B-F bursts per slot
+    long voiceSync_[3] = {0, 0, 0};
+    bool inCall_[3] = {false, false, false};
+    long lastVoice_[3] = {0, 0, 0};
+    VoiceSink sink_;
+    std::mutex mtx_;
+    std::vector<Event> out_;
+    long syncs_ = 0;
+};

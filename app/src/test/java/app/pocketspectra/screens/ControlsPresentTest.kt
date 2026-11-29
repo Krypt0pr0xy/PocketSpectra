@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.screens
+
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.core.app.ApplicationProvider
+import app.pocketspectra.data.Demod
+import app.pocketspectra.sdr.AnalogState
+import app.pocketspectra.sdr.DeviceState
+import app.pocketspectra.sdr.Function
+import app.pocketspectra.sdr.Radio
+import app.pocketspectra.sdr.ScanState
+import app.pocketspectra.ui.PocketSpectraTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * The controls the user relies on are reachable in the real app layout (phone, portrait).
+ * Every check carries the number of its feature in docs/FUNKTIONSLISTE.md ("ui:V-05" there);
+ * FeatureListTest keeps both in step.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w360dp-h780dp-xxhdpi")
+class ControlsPresentTest {
+    @get:Rule val compose = createComposeRule()
+
+    companion object { private var ready = false }
+
+    private fun set(owner: Any, name: String, value: Any?) {
+        var c: Class<*>? = owner.javaClass
+        while (c != null) {
+            c.declaredFields.firstOrNull { it.name == name }?.let { f ->
+                f.isAccessible = true
+                @Suppress("UNCHECKED_CAST")
+                (f.get(owner) as kotlinx.coroutines.flow.MutableStateFlow<Any?>).value = value
+                return
+            }
+            c = c.superclass
+        }
+        error("no $name")
+    }
+
+    private fun start(fn: Function, demod: Demod, tab: Int, bandwidth: Int = 12_500) {
+        if (!ready) {
+            app.pocketspectra.Diagnostics.install(ApplicationProvider.getApplicationContext())
+            Radio.init(ApplicationProvider.getApplicationContext())
+            ready = true
+        }
+        app.pocketspectra.i18n.I18n.setForTest("de", emptyMap())
+        Radio.prefs.onboardingDone = true
+        Radio.prefs.lastTab = tab
+        set(Radio, "_device", DeviceState.Connected("RTL-SDR Blog V4", listOf(0, 90, 200, 496)))
+        set(Radio, "_function", fn)
+        set(Radio, "_analog", AnalogState(145_500_000, demod, bandwidth, 12_500, -60f))
+        set(Radio.scanner, "_state", ScanState())
+        compose.setContent { PocketSpectraTheme { app.pocketspectra.App() } }
+        compose.waitForIdle()
+    }
+
+    private fun scrollTo(text: String) =
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text, substring = true, ignoreCase = true))
+
+    private fun exists(text: String) = check(compose.onAllNodes(hasText(text, substring = true, ignoreCase = true)).fetchSemanticsNodes().isNotEmpty()) { "missing: $text" }
+
+    private val missing = mutableListOf<String>()
+
+    /** Looks for [text] on the screen, scrolling every scrollable container; notes [id] when it is not there. */
+    private fun see(id: String, text: String, icon: Boolean = false) {
+        val m = if (icon) hasContentDescription(text, substring = true, ignoreCase = true) else hasText(text, substring = true, ignoreCase = true)
+        compose.waitForIdle()
+        if (compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()) return
+        val scrollers = compose.onAllNodes(hasScrollAction())
+        for (i in scrollers.fetchSemanticsNodes().indices) {
+            if (runCatching { scrollers[i].performScrollToNode(m) }.isSuccess) return
+        }
+        missing += "$id: $text"
+    }
+
+    private fun click(text: String) {
+        compose.onAllNodes(hasText(text, substring = true, ignoreCase = true) and hasClickAction())[0].performClick()
+        compose.waitForIdle()
+    }
+
+    private fun done() = check(missing.isEmpty()) { "missing in the app:\n" + missing.joinToString("\n") }
+
+    @Test fun voiceAnalogFeatures() {
+        start(Function.RADIO, Demod.NFM, 0)
+        see("V-01", "Tippen zum Eingeben")
+        see("V-02", "1×")
+        for (d in listOf("WFM", "NFM", "AM", "AM-Sync", "USB", "LSB", "CW", "DSB")) see("V-03", d)
+        see("V-05", "Rauschsperre (Squelch)")
+        see("V-06", "CTCSS")
+        see("V-06", "DCS")
+        see("V-08", "Auto-Feinabstimmung")
+        see("V-09", "Rauschunterdrückung")
+        see("V-12", "Speicherkanäle")
+        see("V-16", "Schnellwahl")
+        see("V-11", "Ton aufnehmen", icon = true)
+        click("Scanner")
+        for (src in listOf("Spektrum", "Speicher", "Band", "Bereich")) see("V-13", src)
+        see("V-14", "Von Hand")
+        see("V-14", "Nachlauf")
+        done()
+    }
+
+    @Test fun voiceWfmFeatures() {
+        start(Function.RADIO, Demod.WFM, 0, bandwidth = 0)
+        see("V-05", "UKW hat einen eigenen Wert")
+        see("V-07", "Auto wird bei einem starken Nachbarsender")
+        done()
+    }
+
+    @Test fun dmrFeatures() {
+        start(Function.DIGIVOICE, Demod.NFM, 0)
+        compose.onAllNodesWithText("DMR / dPMR", substring = true)[0].performClick()
+        see("D-01", "DMR")
+        see("D-02", "dPMR")
+        see("D-03", "Filter")
+        see("D-04", "Rauschsperre (Squelch)")
+        see("D-05", "Kanalsuche")
+        see("D-06", "Gespräche")
+        done()
+    }
+
+    @Test fun dabFeatures() {
+        start(Function.IDLE, Demod.WFM, 1)
+        see("B-01", "Suchlauf")
+        done()
+    }
+
+    @Test fun adsbFeatures() {
+        start(Function.IDLE, Demod.WFM, 2)
+        see("F-01", "Empfang starten")
+        see("F-02", "Karte")
+        see("F-07", "Karten")
+        see("F-04", "Radar")
+        click("Radar")
+        see("F-03", "Fotos & Details online")
+        done()
+    }
+
+    @Test fun ismFeatures() {
+        start(Function.IDLE, Demod.WFM, 3)
+        see("I-01", "Geräte erkennen")
+        see("I-02", "433,92")
+        see("I-02", "868,3")
+        see("I-03", "Signalanalyse")
+        done()
+    }
+
+    @Test fun digitalFeatures() {
+        start(Function.IDLE, Demod.WFM, 4)
+        see("G-01", "Pager")
+        see("G-02", "Bekannte Kanäle")
+        click("SSTV"); see("G-03", "SSTV")
+        click("Satelliten"); see("G-04", "Standort"); see("G-07", "Beim Überflug"); see("G-05", "NOAA"); see("G-06", "Meteor")
+        click("AIS"); see("G-08", "Schiffe")
+        click("ACARS"); see("G-09", "ACARS")
+        click("APRS"); see("G-10", "APRS")
+        click("Sonden"); see("G-11", "Radiosonden")
+        click("VDL2"); see("G-12", "VDL2")
+        done()
+    }
+
+    @Test fun extrasFeatures() {
+        start(Function.IDLE, Demod.WFM, 5)
+        see("X-01", "Bandplan")
+        click("Antennen"); see("X-02", "Wellenlänge"); see("X-02", "Dipol"); see("X-02", "J-Pole")
+        click("Aufnahmen"); see("X-03", "Aufnahmen")
+        done()
+    }
+
+    @Test fun settingsFeatures() {
+        start(Function.IDLE, Demod.WFM, 0)
+        compose.onAllNodes(hasContentDescription("Einstellungen") and hasClickAction())[0].performClick()
+        compose.waitForIdle()
+        see("A-01", "Sprache")
+        see("A-03", "Netzwerk (rtl_tcp)")
+        see("E-01", "Verstärkung")
+        see("E-02", "Frequenzkorrektur")
+        see("E-03", "Automatisch kalibrieren")
+        see("E-04", "Deemphasis")
+        see("E-05", "Bias-T")
+        see("E-06", "Direct Sampling")
+        see("E-07", "DAB+-Senderliste")
+        see("A-08", "Fehlerbericht teilen")
+        see("A-09", "Über")
+        see("A-01", "Einführung")
+        done()
+    }
+
+    @Test fun analogNfmHasSquelchAndScannerAuto() {
+        start(Function.RADIO, Demod.NFM, 0)
+        scrollTo("Rauschsperre (Squelch)")
+        exists("Rauschsperre (Squelch)")
+        scrollTo("Squelch-Typ")
+        compose.onAllNodesWithText("Scanner")[0].performClick()
+        compose.waitForIdle()
+        scrollTo("Von Hand")
+        exists("Von Hand")
+        compose.onAllNodesWithText("Auto").fetchSemanticsNodes().let { check(it.isNotEmpty()) { "no Auto chip" } }
+    }
+
+    /** UKW radio (WFM) has a squelch too (user wish 28.11.2026) */
+    @Test fun analogWfmHasSquelch() {
+        start(Function.RADIO, Demod.WFM, 0)
+        scrollTo("Rauschsperre (Squelch)")
+        exists("Rauschsperre (Squelch)")
+        exists("UKW hat einen eigenen Wert")
+    }
+
+    @Test fun dmrHasSquelch() {
+        start(Function.DIGIVOICE, Demod.NFM, 0)
+        compose.onAllNodesWithText("DMR / dPMR", substring = true)[0].performClick()
+        compose.waitForIdle()
+        scrollTo("Rauschsperre (Squelch)")
+        exists("Rauschsperre (Squelch)")
+    }
+
+    @Test fun adsbShowsSnrInTitle() {
+        start(Function.ADSB, Demod.NFM, 2)
+        set(Radio, "_snr", 17f)
+        see("F-06", "SNR 17 dB")
+        done()
+    }
+}

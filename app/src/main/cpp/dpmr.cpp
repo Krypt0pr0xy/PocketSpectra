@@ -1,0 +1,233 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// dPMR decoder, see dpmr.h.
+#include "dpmr.h"
+#include "dmr.h"  // AMBE interleave tables (identical in dPMR)
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+
+namespace {
+constexpr int kSps = 20;  // 48 kHz / 2400 Bd
+constexpr long kHist = 16384;
+constexpr int kFrameSyms = 372;  // symbols after the sync until the next sync
+const uint8_t kP128[8] = {0b1110, 0b0111, 0b1010, 0b0101, 0b1011, 0b1100, 0b0110, 0b0011};
+}  // namespace
+
+const char* const DpmrDecoder::kSyncFs2 = "113333131331";
+
+void DpmrDecoder::hamming128(const uint8_t* d, uint8_t* p) {
+    uint8_t v = 0;
+    for (int i = 0; i < 8; i++) if (d[i]) v ^= kP128[i];
+    for (int j = 0; j < 4; j++) p[j] = (v >> (3 - j)) & 1;
+}
+
+// CRC x^7 + x^3 + 1, register starts at 0
+uint8_t DpmrDecoder::crc7(const uint8_t* b, int n) {
+    uint8_t r = 0;
+    for (int i = 0; i < n; i++) r = (((r >> 6) & 1) ^ b[i]) ? (uint8_t)(((r << 1) ^ 0x09) & 0x7F) : (uint8_t)((r << 1) & 0x7F);
+    return r;
+}
+
+void DpmrDecoder::scramble(uint8_t* b, int n) {
+    uint8_t s[9];
+    for (auto& v : s) v = 1;
+    for (int i = 0; i < n; i++) {
+        b[i] ^= s[0];
+        uint8_t t = s[4] ^ s[0];
+        memmove(s, s + 1, 8);
+        s[8] = t;
+    }
+}
+
+std::string DpmrDecoder::idString(uint32_t id) {
+    static const uint32_t div[7] = {1464100, 146410, 14641, 1331, 121, 11, 1};
+    std::string s;
+    for (uint32_t d : div) {
+        uint32_t digit = id / d;
+        id %= d;
+        s += digit == 10 ? '*' : (char)('0' + std::min<uint32_t>(digit, 9));
+    }
+    return s;
+}
+
+void DpmrDecoder::reset() {
+    hist_.assign(kHist, 0.f);
+    head_ = 0;
+    bestEnd_ = -1;
+    bestCorr_ = 0;
+    pending_.clear();
+    inCall_ = false;
+    for (int i = 0; i < 4; i++) idOk_[i] = false;
+    called_.clear();
+    calling_.clear();
+    std::lock_guard<std::mutex> l(mtx_);
+    out_.clear();
+}
+
+float DpmrDecoder::sampleAt(double pos) const {
+    long i = (long)std::floor(pos);
+    float f = (float)(pos - i);
+    return hist_[(size_t)(i % kHist)] * (1 - f) + hist_[(size_t)((i + 1) % kHist)] * f;
+}
+
+int DpmrDecoder::dibitAt(long sym) const {
+    float v = (sampleAt(syncEnd_ + mu_ + sym * kSps) - dc_) / level_;
+    if (v > 2.f / 3) return 1;
+    if (v > 0) return 0;
+    if (v > -2.f / 3) return 2;
+    return 3;
+}
+
+void DpmrDecoder::feed(const float* x, size_t n) {
+    if (hist_.empty()) reset();
+    for (size_t i = 0; i < n; i++) {
+        hist_[(size_t)(head_ % kHist)] = x[i];
+        long end = head_++;
+        if (end >= 12 * kSps + 2) checkSync(end);
+        for (size_t p = 0; p < pending_.size();) {
+            if (pending_[p] + (long)kFrameSyms * kSps + 2 <= end) {
+                long se = pending_[p];
+                pending_.erase(pending_.begin() + (long)p);
+                processFrame(se);
+            } else {
+                p++;
+            }
+        }
+        if (inCall_ && end - lastFrame_ > 48000 / 2 + (long)kFrameSyms * kSps) {
+            inCall_ = false;
+            std::lock_guard<std::mutex> l(mtx_);
+            out_.push_back({Event::VoiceEnd, called_, calling_});
+        }
+    }
+}
+
+// FS2: 12 symbols of +-3; gate on the normalised correlation, time on the raw one, refine by a
+// parabola, then each symbol must sit at +-3 (12 symbols alone would match payload too often).
+void DpmrDecoder::checkSync(long end) {
+    auto corr = [&](long e, float* norm) {
+        float c = 0, a = 0, mean = 0;
+        for (int k = 0; k < 12; k++) mean += hist_[(size_t)((e - (11 - k) * kSps) % kHist)];
+        mean /= 12;
+        for (int k = 0; k < 12; k++) {
+            float s = hist_[(size_t)((e - (11 - k) * kSps) % kHist)];
+            c += kSyncFs2[k] == '1' ? s : -s;
+            a += std::fabs(s - mean);
+        }
+        if (norm) *norm = a > 1e-9f ? (c - 0) / a : 0;
+        return c;
+    };
+    if (bestEnd_ >= 0 && end - bestEnd_ > 3) {
+        long se = bestEnd_;
+        bestEnd_ = -1;
+        bestCorr_ = 0;
+        float cm = corr(se - 1, nullptr), c0 = corr(se, nullptr), cp = corr(se + 1, nullptr);
+        float den = cm - 2 * c0 + cp;
+        float mu = std::fabs(den) > 1e-9f ? std::clamp(0.5f * (cm - cp) / den, -0.5f, 0.5f) : 0.f;
+        float sp = 0, ss = 0, spp = 0, sps = 0;
+        for (int k = 0; k < 12; k++) {
+            float p = kSyncFs2[k] == '1' ? 1.f : -1.f;
+            float s = hist_[(size_t)((se - (11 - k) * kSps) % kHist)];
+            sp += p; ss += s; spp += p * p; sps += p * s;
+        }
+        float L = (sps - sp * ss / 12) / (spp - sp * sp / 12);
+        if (L < 1e-6f) return;
+        float dc = (ss - L * sp) / 12;
+        for (int k = 0; k < 12; k++) {
+            float p = kSyncFs2[k] == '1' ? 1.f : -1.f;
+            if (std::fabs(hist_[(size_t)((se - (11 - k) * kSps) % kHist)] - dc - L * p) > 0.45f * L) return;
+        }
+        // not inside a frame that is already being received
+        for (long q : pending_) if (se > q && se < q + (long)kFrameSyms * kSps - 40) return;
+        syncs_++;
+        pending_.push_back(se);
+        // levels and timing belong to this frame: store with it (frames do not overlap)
+        level_ = L;
+        dc_ = dc;
+        mu_ = mu;
+        return;
+    }
+    float norm;
+    float c = corr(end, &norm);
+    if (norm > 0.9f && c > bestCorr_) {
+        bestCorr_ = c;
+        bestEnd_ = end;
+    }
+}
+
+bool DpmrDecoder::decodeCch(const uint8_t raw[72], int& frameNo, uint32_t& id12) {
+    uint8_t b[72], d[72], data[48];
+    memcpy(b, raw, 72);
+    scramble(b, 72);
+    for (int k = 0, i = 0; i < 12; i++) for (int j = 0; j < 6; j++) d[j * 12 + i] = b[k++];  // 6x12 de-interleave
+    for (int w = 0; w < 6; w++) {
+        uint8_t* cw = &d[w * 12];
+        uint8_t p[4];
+        hamming128(cw, p);
+        int syn = (p[0] ^ cw[8]) << 3 | (p[1] ^ cw[9]) << 2 | (p[2] ^ cw[10]) << 1 | (p[3] ^ cw[11]);
+        if (syn) for (int i = 0; i < 8; i++) if (kP128[i] == syn) cw[i] ^= 1;
+        memcpy(&data[w * 8], cw, 8);
+    }
+    uint8_t crc = 0;
+    for (int i = 41; i < 48; i++) crc = (uint8_t)(crc << 1 | data[i]);
+    if (crc7(data, 41) != crc) return false;
+    frameNo = data[0] << 1 | data[1];
+    id12 = 0;
+    for (int i = 2; i < 14; i++) id12 = id12 << 1 | data[i];
+    return true;
+}
+
+void DpmrDecoder::processFrame(long se) {
+    syncEnd_ = se;
+    // symbol k after the sync end: k = 1 is the first symbol of CCH1
+    auto bits = [&](int from, int count, uint8_t* out) {
+        for (int i = 0; i < count; i++) {
+            int dbt = dibitAt(from + i);
+            out[2 * i] = (uint8_t)((dbt >> 1) & 1);
+            out[2 * i + 1] = (uint8_t)(dbt & 1);
+        }
+    };
+    auto tch = [&](int from) {
+        char f[4][24];
+        memset(f, 0, sizeof f);
+        for (int t = 0; t < 36; t++) {
+            int dbt = dibitAt(from + t);
+            f[DmrDecoder::rW[t]][DmrDecoder::rX[t]] = (char)((dbt >> 1) & 1);
+            f[DmrDecoder::rY[t]][DmrDecoder::rZ[t]] = (char)(dbt & 1);
+        }
+        if (sink_) sink_(1, f);
+    };
+    uint8_t cch1[72], cch2[72];
+    bits(1, 36, cch1);
+    bits(1 + 36 + 144 + 12, 36, cch2);
+    bool changed = false;
+    for (auto* c : {cch1, cch2}) {
+        int fn;
+        uint32_t id;
+        if (decodeCch(c, fn, id)) {
+            if (!idOk_[fn] || idPart_[fn] != id) changed = true;
+            idPart_[fn] = id;
+            idOk_[fn] = true;
+        }
+    }
+    if (idOk_[0] && idOk_[1]) called_ = idString(idPart_[0] << 12 | idPart_[1]);
+    if (idOk_[2] && idOk_[3]) calling_ = idString(idPart_[2] << 12 | idPart_[3]);
+    {
+        std::lock_guard<std::mutex> l(mtx_);
+        if (!inCall_) {
+            inCall_ = true;
+            out_.push_back({Event::VoiceStart, called_, calling_});
+        } else if (changed && !called_.empty()) {
+            out_.push_back({Event::Ids, called_, calling_});
+        }
+    }
+    lastFrame_ = se;
+    for (int k = 0; k < 4; k++) tch(1 + 36 + 36 * k);
+    for (int k = 0; k < 4; k++) tch(1 + 36 + 144 + 12 + 36 + 36 * k);
+}
+
+std::vector<DpmrDecoder::Event> DpmrDecoder::poll() {
+    std::lock_guard<std::mutex> l(mtx_);
+    std::vector<Event> r;
+    r.swap(out_);
+    return r;
+}

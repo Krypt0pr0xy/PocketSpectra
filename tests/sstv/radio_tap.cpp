@@ -1,0 +1,79 @@
+// Puts SSTV audio on a radio carrier (FM like the ISS, or USB like shortwave), receives it with
+// the app's AnalogRx at 1.92 MS/s and writes what the audio tap delivers (48 kHz float32).
+// Usage: radio_tap <in.f32> <out.f32> <fm|fmw|usb> [snr_db]   (fmw = wide FM, 17 kHz deviation, like NOAA APT)
+#include "analog_rx.h"
+#include <cmath>
+#include <fstream>
+#include <random>
+
+int main(int argc, char** argv) {
+    std::ifstream f(argv[1], std::ios::binary);
+    std::vector<float> audio;
+    float v;
+    while (f.read((char*)&v, 4)) audio.push_back(v);
+    const std::string mode = argv[3];
+    const bool wide = mode == "fmw";
+    const bool fm = mode == "fm" || wide;
+    const double dev = wide ? 17000.0 : 3000.0;
+    const double snrDb = argc > 4 ? atof(argv[4]) : 30;
+    const double fs = 1920000, off = 200000, up = fs / 48000;  // x40
+
+    // analytic audio for USB (Hilbert FIR, Blackman window)
+    std::vector<std::complex<float>> ana(audio.size());
+    if (!fm) {
+        const int L = 201;
+        std::vector<float> h(L);
+        for (int i = 0; i < L; i++) {
+            int n = i - L / 2;
+            double w = 0.42 - 0.5 * cos(2 * M_PI * i / (L - 1)) + 0.08 * cos(4 * M_PI * i / (L - 1));
+            h[i] = (n % 2) ? (float)(2.0 / (M_PI * n) * w) : 0.f;
+        }
+        for (size_t t = 0; t < audio.size(); t++) {
+            float q = 0;
+            for (int i = 0; i < L; i++) {
+                long k = (long)t - i + L / 2;
+                if (k >= 0 && k < (long)audio.size()) q += h[i] * audio[k];
+            }
+            ana[t] = {audio[t], q};
+        }
+    }
+
+    std::mt19937 rng(7);
+    const double sigAmp = 0.35, noise = sigAmp / std::pow(10.0, snrDb / 20) * std::sqrt(up / 2);
+    std::normal_distribution<float> nd(0.f, (float)noise);
+    AudioOut ao;
+    AnalogRx rx(ao);
+    rx.setOffset(off);
+    rx.setDemod(fm ? Demod::NFM : Demod::USB, wide ? 40000 : fm ? 12500 : 3000);
+    rx.setAudioTap(true);
+    std::ofstream o(argv[2], std::ios::binary);
+    std::vector<uint8_t> buf;
+    std::vector<float> tap(48000);
+    double ph = 0, carrier = 0;
+    const size_t total = (size_t)(audio.size() * up);
+    for (size_t s = 0; s < total; s++) {
+        double pos = s / up;
+        size_t k = (size_t)pos;
+        double fr = pos - k;
+        std::complex<double> iq;
+        if (fm) {
+            double a = k + 1 < audio.size() ? audio[k] * (1 - fr) + audio[k + 1] * fr : 0;
+            ph += 2 * M_PI * (off + dev * a / 0.8) / fs;  // deviation at full scale
+            iq = std::polar(sigAmp, ph);
+        } else {
+            std::complex<double> a = k + 1 < ana.size()
+                ? std::complex<double>(ana[k]) * (1 - fr) + std::complex<double>(ana[k + 1]) * fr
+                : std::complex<double>(0, 0);
+            carrier += 2 * M_PI * off / fs;
+            iq = a * sigAmp * std::polar(1.0, carrier);
+        }
+        buf.push_back((uint8_t)std::clamp(std::lround(127.5 + 127 * (iq.real() + nd(rng))), 0L, 255L));
+        buf.push_back((uint8_t)std::clamp(std::lround(127.5 + 127 * (iq.imag() + nd(rng))), 0L, 255L));
+        if (buf.size() == 65536 || s + 1 == total) {
+            rx.onSamples(buf.data(), buf.size());
+            buf.clear();
+            size_t n;
+            while ((n = rx.readAudioTap(tap.data(), tap.size())) > 0) o.write((char*)tap.data(), n * 4);
+        }
+    }
+}

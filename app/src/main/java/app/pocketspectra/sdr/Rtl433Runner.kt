@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.sdr
+
+import app.pocketspectra.i18n.tr
+
+import android.content.Context
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import org.json.JSONObject
+
+/** A sensor/remote seen by rtl_433, keyed by model + id + channel. */
+data class IsmDevice(
+    val key: String,
+    val model: String,
+    val id: String?,
+    val channel: String?,
+    val fields: Map<String, Any>,
+    val firstSeen: Long,
+    val lastSeen: Long,
+    val count: Int,
+)
+
+/** One burst examined by the rtl_433 pulse analyzer (-A). */
+data class SignalCapture(
+    val id: Int,
+    val time: Long,
+    val freqHz: Long,
+    val modulation: String,        // "OOK" or "FSK"
+    val pulses: Int = 0,
+    val durationMs: Double = 0.0,
+    val rssi: Double? = null,
+    val snr: Double? = null,
+    val freqOffsetKhz: Double? = null,
+    val guess: String = "",
+    val flex: String? = null,      // suggested rtl_433 flex decoder
+    val triqUrl: String? = null,   // pulse viewer link
+    val file: File? = null,        // saved raw signal (cu8, 250 kS/s) for unknown signals
+    val report: String = "",       // full analyzer text
+    val decodedAs: String? = null, // model name if a decoder recognised it
+)
+
+/**
+ * rtl_433 as child process. The native engine writes raw samples into a FIFO that rtl_433
+ * reads with "-r cu8:<fifo>". Decoded messages arrive as JSON on stdout; in analysis mode the
+ * pulse analyzer report arrives on stderr and unknown signals are saved as .cu8 files.
+ */
+class Rtl433Runner(private val ctx: Context) {
+    private val tool = ToolProcess(ctx, "rtl_433")
+
+    private val _devices = MutableStateFlow<List<IsmDevice>>(emptyList())
+    val devices: StateFlow<List<IsmDevice>> = _devices
+    private val _messages = MutableStateFlow(0)
+    val messages: StateFlow<Int> = _messages
+    private val _captures = MutableStateFlow<List<SignalCapture>>(emptyList())
+    val captures: StateFlow<List<SignalCapture>> = _captures
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error
+
+    val capturesRoot: File get() = File(ctx.filesDir, "captures").apply { mkdirs() }
+
+    // analyzer parse state (stderr thread only)
+    private var block: MutableList<String>? = null
+    private var blockMod = "OOK"
+    private var blockTime = 0L
+    private var sessionDir: File? = null
+    private var freq = 0L
+    private var captureId = 0
+    @Volatile private var lastDecodedModel: String? = null
+    @Volatile private var lastDecodedTime = 0L
+
+    /** Starts rtl_433 at [freqHz]; with [analyze] it runs the pulse analyzer and saves unknown signals. */
+    fun start(freqHz: Long, analyze: Boolean) {
+        stop()
+        _error.value = null
+        freq = freqHz
+        val fifo = try {
+            tool.makeFifo("rtl433.fifo")
+        } catch (e: Exception) {
+            _error.value = tr("FIFO konnte nicht angelegt werden: {0}", e.message)
+            return
+        }
+        val args = mutableListOf(
+            "-r", "cu8:${fifo}", "-s", "250k", "-f", freqHz.toString(),
+            "-F", "json", "-M", "level", "-C", "si",
+        )
+        var cwd = ctx.cacheDir
+        if (analyze) {
+            // one folder per session: rtl_433 numbers its files from g001 on every start
+            val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+            cwd = File(capturesRoot, stamp).apply { mkdirs() }
+            sessionDir = cwd
+            args += listOf("-A", "-S", "unknown")
+        }
+        block = null
+        _error.value = tool.start(
+            args, cwd,
+            onStdout = { if (it.startsWith("{")) handleJson(it) },
+            onStderr = { if (analyze) handleAnalyzer(it) },
+        )
+        if (_error.value == null) NativeSdr.rawSetFifo(fifo)
+        pruneOldCaptures()
+    }
+
+    /** Ends rtl_433. */
+    fun stop() {
+        NativeSdr.rawSetFifo(null)  // EOF makes rtl_433 exit
+        tool.stop()
+        finishBlock(null)
+    }
+
+    /** Forgets all devices seen. */
+    fun clear() {
+        _devices.value = emptyList()
+        _messages.value = 0
+    }
+
+    /** Deletes all analysed signals and their saved sample files. */
+    fun clearCaptures() {
+        _captures.value = emptyList()
+        capturesRoot.listFiles()?.forEach { if (it != sessionDir) it.deleteRecursively() }
+    }
+
+    /** One decoded message: updates the device it belongs to (model + id + channel). */
+    private fun handleJson(line: String) {
+        val o = runCatching { JSONObject(line) }.getOrNull() ?: return
+        val model = o.optString("model").ifEmpty { return }
+        lastDecodedModel = model
+        lastDecodedTime = System.currentTimeMillis()
+        val id = if (o.has("id")) o.get("id").toString() else null
+        val channel = if (o.has("channel")) o.get("channel").toString() else null
+        val key = "$model|${id ?: ""}|${channel ?: ""}"
+        val fields = linkedMapOf<String, Any>()
+        o.keys().forEach { k ->
+            if (k !in setOf("time", "model", "id", "channel", "mod", "freq", "freq1", "freq2")) fields[k] = o.get(k)
+        }
+        val now = System.currentTimeMillis()
+        _messages.update { it + 1 }
+        _devices.update { list ->
+            val old = list.firstOrNull { it.key == key }
+            val dev = IsmDevice(
+                key, model, id, channel, fields,
+                firstSeen = old?.firstSeen ?: now, lastSeen = now, count = (old?.count ?: 0) + 1,
+            )
+            listOf(dev) + list.filter { it.key != key }
+        }
+    }
+
+    // ------------------------------------------------------------------ analyzer
+
+    // stderr thread and stop() (main thread) both touch the parse state
+    @Synchronized
+    private fun handleAnalyzer(line: String) {
+        val l = line.trimEnd()
+        when {
+            l.startsWith("Detected OOK package") || l.startsWith("Detected FSK package") -> {
+                finishBlock(null)
+                block = mutableListOf(l)
+                blockMod = if (l.contains("FSK")) "FSK" else "OOK"
+                blockTime = System.currentTimeMillis()
+            }
+            l.startsWith("*** Saving signal to file") -> {
+                val name = Regex("file (\\S+\\.cu8)").find(l)?.groupValues?.get(1)
+                block?.add(l)
+                finishBlock(name?.let { File(sessionDir, it) })
+            }
+            else -> block?.add(l)
+        }
+    }
+
+    /** End of one analyzer report on stderr: turns its text into a [SignalCapture]. */
+    @Synchronized
+    private fun finishBlock(file: File?) {
+        val b = block ?: return
+        block = null
+        val text = b.joinToString("\n")
+        fun num(re: String) = Regex(re).find(text)?.groupValues?.get(1)?.toDoubleOrNull()
+        val total = Regex("Total count:\\s*(\\d+),\\s*width:\\s*([\\d.]+) ms").find(text)
+        // a decoder matched shortly before? then it is not "unknown"
+        val decoded = lastDecodedModel.takeIf { System.currentTimeMillis() - lastDecodedTime < 1500 && file == null }
+        val cap = SignalCapture(
+            id = ++captureId,
+            time = blockTime,
+            freqHz = freq,
+            modulation = blockMod,
+            pulses = total?.groupValues?.get(1)?.toIntOrNull() ?: 0,
+            durationMs = total?.groupValues?.get(2)?.toDoubleOrNull() ?: 0.0,
+            rssi = num("RSSI:\\s*(-?[\\d.]+) dB"),
+            snr = num("SNR:\\s*(-?[\\d.]+) dB"),
+            freqOffsetKhz = num("\\(([+-]?[\\d.]+) kHz,"),
+            guess = Regex("Guessing modulation: (.*)").find(text)?.groupValues?.get(1)?.trim() ?: "",
+            flex = Regex("-X '([^']+)'").find(text)?.groupValues?.get(1),
+            triqUrl = Regex("(https://triq\\.org/\\S+)").find(text)?.groupValues?.get(1),
+            file = file,
+            report = text,
+            decodedAs = decoded,
+        )
+        _captures.update { (listOf(cap) + it).take(200) }
+    }
+
+    /** Keeps the capture folder bounded (newest 300 files). */
+    private fun pruneOldCaptures() {
+        val files = capturesRoot.walkTopDown().filter { it.isFile }.sortedByDescending { it.lastModified() }.toList()
+        files.drop(300).forEach { it.delete() }
+    }
+}
+
+/** German short name for the modulation guessed by the rtl_433 analyzer. */
+fun modulationLabel(guess: String): String = when {
+    guess.contains("Pulse Position", true) -> tr("PPM (Pulsabstand)")
+    guess.contains("Pulse Width", true) -> tr("PWM (Pulsbreite)")
+    guess.contains("Manchester", true) -> tr("Manchester")
+    guess.contains("Pulse Code", true) || guess.contains("Return to Zero", true) -> "PCM / NRZ"
+    guess.contains("Un-modulated", true) -> tr("Unmoduliert (Präambel?)")
+    guess.contains("Single pulse", true) -> tr("Einzelpuls (FSK oder Rauschen?)")
+    guess.contains("clue", true) -> tr("Unbekannt")
+    guess.isBlank() -> "–"
+    else -> guess
+}

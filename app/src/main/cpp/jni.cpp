@@ -1,0 +1,316 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// JNI bridge: every external function of app.pocketspectra.sdr.NativeSdr (Kotlin) maps to one
+// function here. Data structures are flattened into byte records or delimited strings so the
+// Kotlin side can parse them without JNI object handling.
+#include <csignal>
+#include <jni.h>
+#include <string>
+#include <thread>
+#include <unistd.h>
+#include "engine.h"
+#include <algorithm>
+
+// librtlsdr and libusb report USB problems ("cb transfer status", "PLL not locked", ...) on
+// stderr, which Android discards. Redirect it into the log.
+static void captureStderr() {
+    static bool done = false;
+    if (done) return;
+    int p[2];
+    if (pipe(p) != 0) return;
+    setvbuf(stderr, nullptr, _IONBF, 0);
+    dup2(p[1], STDERR_FILENO);
+    close(p[1]);
+    done = true;
+    std::thread([fd = p[0]]() {
+        std::string cur;
+        char buf[512];
+        ssize_t n;
+        while ((n = read(fd, buf, sizeof buf)) > 0) {
+            for (ssize_t i = 0; i < n; i++) {
+                if (buf[i] == '\n' || cur.size() > 400) {
+                    if (!cur.empty()) {
+                        __android_log_write(ANDROID_LOG_WARN, "librtlsdr", cur.c_str());
+                        rslog::line(ANDROID_LOG_WARN, "librtlsdr", cur.c_str());
+                    }
+                    cur.clear();
+                } else {
+                    cur += buf[i];
+                }
+            }
+        }
+    }).detach();
+}
+
+// Builds the JNI symbol name: Java_<package>_<class>_<method>.
+#define FN(name) Java_app_pocketspectra_sdr_NativeSdr_##name
+static Engine& E() { return Engine::get(); }
+
+extern "C" {
+
+JNIEXPORT jint JNI_OnLoad(JavaVM*, void*) {
+    signal(SIGPIPE, SIG_IGN);  // writing to a closed rtl_433 pipe must not kill the app
+    return JNI_VERSION_1_6;
+}
+
+JNIEXPORT void JNICALL FN(setLogFile)(JNIEnv* env, jobject, jstring path) {
+    const char* p = env->GetStringUTFChars(path, nullptr);
+    rslog::setFile(p);
+    env->ReleaseStringUTFChars(path, p);
+    captureStderr();
+}
+
+JNIEXPORT jint JNICALL FN(open)(JNIEnv*, jobject, jint fd) { return E().open(fd); }
+JNIEXPORT jint JNICALL FN(openTcp)(JNIEnv* env, jobject, jstring host, jint port, jint timeoutMs) {
+    const char* h = env->GetStringUTFChars(host, nullptr);
+    std::string hs(h);
+    env->ReleaseStringUTFChars(host, h);
+    return E().openTcp(hs, port, timeoutMs);
+}
+JNIEXPORT void JNICALL FN(close)(JNIEnv*, jobject) { E().close(); }
+
+static std::string jstr(JNIEnv* env, jstring s) {
+    if (!s) return "";
+    const char* c = env->GetStringUTFChars(s, nullptr);
+    std::string r(c);
+    env->ReleaseStringUTFChars(s, c);
+    return r;
+}
+JNIEXPORT jint JNICALL FN(openFile)(JNIEnv* env, jobject, jstring path, jint rate, jlong center) {
+    return E().openFile(jstr(env, path), (uint32_t)rate, center);
+}
+JNIEXPORT jfloat JNICALL FN(playbackProgress)(JNIEnv*, jobject) { return E().playbackProgress(); }
+JNIEXPORT jboolean JNICALL FN(recordAudio)(JNIEnv* env, jobject, jstring path) { return E().recordAudio(jstr(env, path)); }
+JNIEXPORT jboolean JNICALL FN(recordIq)(JNIEnv* env, jobject, jstring path) { return E().recordIq(jstr(env, path)); }
+/** [audio bytes, raw bytes, dropped bytes] of the running recordings */
+JNIEXPORT jlongArray JNICALL FN(recordBytes)(JNIEnv* env, jobject) {
+    jlong v[3] = {(jlong)E().audioRec.bytes(), (jlong)E().iqRec.bytes(), (jlong)(E().audioRec.dropped() + E().iqRec.dropped())};
+    jlongArray a = env->NewLongArray(3);
+    env->SetLongArrayRegion(a, 0, 3, v);
+    return a;
+}
+JNIEXPORT jlong JNICALL FN(netBytes)(JNIEnv*, jobject) { return (jlong)E().netBytes(); }
+JNIEXPORT jboolean JNICALL FN(isStreamError)(JNIEnv*, jobject) { return E().streamError.load(); }
+JNIEXPORT jint JNICALL FN(msSinceData)(JNIEnv*, jobject) { return E().msSinceData(); }
+JNIEXPORT jboolean JNICALL FN(isLost)(JNIEnv*, jobject) { return E().isLost(); }
+JNIEXPORT jlong JNICALL FN(overruns)(JNIEnv*, jobject) { return (jlong)E().overruns(); }
+
+JNIEXPORT jstring JNICALL FN(info)(JNIEnv* env, jobject) { return env->NewStringUTF(E().info().c_str()); }
+
+JNIEXPORT jintArray JNICALL FN(gains)(JNIEnv* env, jobject) {
+    auto g = E().gains();
+    jintArray a = env->NewIntArray((jsize)g.size());
+    env->SetIntArrayRegion(a, 0, (jsize)g.size(), g.data());
+    return a;
+}
+
+JNIEXPORT void JNICALL FN(setGain)(JNIEnv*, jobject, jint g) { E().setGain(g); }
+JNIEXPORT void JNICALL FN(setPpm)(JNIEnv*, jobject, jint p) { E().setPpm(p); }
+JNIEXPORT void JNICALL FN(setAfc)(JNIEnv*, jobject, jboolean on) { E().analog.setAfc(on); }
+JNIEXPORT jfloat JNICALL FN(afcHz)(JNIEnv*, jobject) { return E().analog.afcHz(); }
+JNIEXPORT void JNICALL FN(setSondeDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setSondeDecoder(on); }
+/** RS41 frames since the last call, one per line: serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos */
+JNIEXPORT jstring JNICALL FN(sondePoll)(JNIEnv* env, jobject) {
+    std::string s;
+    char line[256];
+    for (auto& f : E().analog.sonde.poll()) {
+        snprintf(line, sizeof line, "%s|%d|%.6f|%.6f|%.1f|%.2f|%.2f|%.2f|%d|%.1f|%d\n", f.serial.c_str(), f.frame,
+                 f.lat, f.lon, f.alt, f.vE, f.vN, f.vU, f.sats, f.batteryV, f.hasPos ? 1 : 0);
+        s += line;
+    }
+    return env->NewStringUTF(s.c_str());
+}
+JNIEXPORT void JNICALL FN(setVdl2Decoder)(JNIEnv*, jobject, jboolean on) { E().analog.setVdl2Decoder(on); }
+/** VDL2 messages, records separated by 0x1E, fields by 0x1F:
+ *  src|srcType|dst|dstType|kind|acars(0/1)|reg|label|flight|text|level */
+JNIEXPORT jbyteArray JNICALL FN(vdl2Poll)(JNIEnv* env, jobject) {
+    std::string s;
+    char num[64];
+    for (auto& m : E().analog.vdl2.poll()) {
+        snprintf(num, sizeof num, "%06X\x1f%d\x1f%06X\x1f%d\x1f%c\x1f%d\x1f", m.src, m.srcType, m.dst, m.dstType, m.kind, m.acars ? 1 : 0);
+        s += num;
+        s += m.reg + "\x1f" + m.label + "\x1f" + m.flight + "\x1f" + m.text + "\x1f";
+        snprintf(num, sizeof num, "%.1f\x1e", m.levelDb);
+        s += num;
+    }
+    jbyteArray a = env->NewByteArray((jsize)s.size());
+    env->SetByteArrayRegion(a, 0, (jsize)s.size(), reinterpret_cast<const jbyte*>(s.data()));
+    return a;
+}
+JNIEXPORT void JNICALL FN(setDmrDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setDmrDecoder(on); }
+JNIEXPORT void JNICALL FN(setDpmrDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setDpmrDecoder(on); }
+/** Digital voice events, one per line. DMR: D|kind(H/V/E)|slot|cc|src|dst|group  dPMR: P|kind(V/I/E)|called|calling */
+JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
+    std::string s;
+    char line[160];
+    for (auto& e : E().analog.dmr.poll()) {
+        char k = e.kind == DmrDecoder::Event::Header ? 'H' : e.kind == DmrDecoder::Event::VoiceStart ? 'V' : 'E';
+        snprintf(line, sizeof line, "D|%c|%d|%d|%u|%u|%d\n", k, e.slot, e.colorCode, e.src, e.dst, e.group ? 1 : 0);
+        s += line;
+    }
+    for (auto& e : E().analog.dpmr.poll()) {
+        char k = e.kind == DpmrDecoder::Event::VoiceStart ? 'V' : e.kind == DpmrDecoder::Event::Ids ? 'I' : 'E';
+        s += std::string("P|") + k + "|" + e.called + "|" + e.calling + "\n";
+    }
+    return env->NewStringUTF(s.c_str());
+}
+JNIEXPORT void JNICALL FN(setNoiseReduction)(JNIEnv*, jobject, jint level) { E().analog.setNoiseReduction(level); }
+JNIEXPORT void JNICALL FN(setBiasTee)(JNIEnv*, jobject, jboolean on) { E().setBiasTee(on); }
+JNIEXPORT void JNICALL FN(setDirectSampling)(JNIEnv*, jobject, jboolean on) { E().setDirectSampling(on); }
+JNIEXPORT void JNICALL FN(setMode)(JNIEnv*, jobject, jint m) { E().setMode((Mode)m); }
+JNIEXPORT void JNICALL FN(setVolume)(JNIEnv*, jobject, jfloat v) { E().audio.setVolume(v); }
+
+// DMR + dPMR sync words found so far (the channel scan checks whether a channel carries either)
+JNIEXPORT jlong JNICALL FN(voiceSyncs)(JNIEnv*, jobject) { return E().analog.dmr.syncs() + E().analog.dpmr.syncs(); }
+// NFM tone squelch: mode 0 noise, 1 CTCSS (tone index), 2 DCS (code, negative = inverted)
+JNIEXPORT void JNICALL FN(setToneSquelch)(JNIEnv*, jobject, jint mode, jint value) { E().analog.setToneSquelch(mode, value); }
+// heard signalling: [CTCSS index or -1, DCS code (negative = inverted) or 0]
+JNIEXPORT jintArray JNICALL FN(toneHeard)(JNIEnv* env, jobject) {
+    jint v[2] = {E().analog.heardCtcss(), E().analog.heardDcs()};
+    jintArray r = env->NewIntArray(2);
+    env->SetIntArrayRegion(r, 0, 2, v);
+    return r;
+}
+JNIEXPORT void JNICALL FN(setAnalogNarrow)(JNIEnv*, jobject, jboolean on, jboolean restart) { E().setAnalogNarrow(on, restart); }
+JNIEXPORT jlong JNICALL FN(analogTune)(JNIEnv*, jobject, jlong hz) { return E().analogTune(hz); }
+JNIEXPORT void JNICALL FN(setHwFrequency)(JNIEnv*, jobject, jlong hz) { E().setHwFrequency(hz); }
+JNIEXPORT jlong JNICALL FN(centerFrequency)(JNIEnv*, jobject) { return E().centerFrequency(); }
+JNIEXPORT jint JNICALL FN(sampleRate)(JNIEnv*, jobject) { return (jint)E().sampleRate(); }
+
+JNIEXPORT void JNICALL FN(setDemod)(JNIEnv*, jobject, jint d, jint bw) { E().analog.setDemod((Demod)d, bw); }
+JNIEXPORT void JNICALL FN(setSquelch)(JNIEnv*, jobject, jfloat db) { E().analog.setSquelch(db); }
+JNIEXPORT void JNICALL FN(setStereo)(JNIEnv*, jobject, jboolean on) { E().analog.setStereo(on); }
+JNIEXPORT void JNICALL FN(setDeemphasis)(JNIEnv*, jobject, jfloat us) { E().analog.setDeemphasis(us); }
+JNIEXPORT jfloat JNICALL FN(signalDb)(JNIEnv*, jobject) { return E().analog.signalDb(); }
+JNIEXPORT jboolean JNICALL FN(stereoLocked)(JNIEnv*, jobject) { return E().analog.stereoLocked(); }
+// Scanner: [quality 0..1 (-1 = no detector for this mode), present 0/1, modulated 0/1, decision counter]
+JNIEXPORT jfloatArray JNICALL FN(scanDetect)(JNIEnv* env, jobject) {
+    const auto& d = E().analog.detector();
+    float v[4] = {d.quality(), d.present() ? 1.f : 0.f, d.modulated() ? 1.f : 0.f, (float)d.seq()};
+    jfloatArray r = env->NewFloatArray(4);
+    env->SetFloatArrayRegion(r, 0, 4, v);
+    return r;
+}
+// UKW: [filter width Hz, stereo share 0..1, CNR dB, neighbour dB (200 kHz), neighbour dB (100 kHz),
+//       carrier offset Hz (NaN = no clean estimate), estimate counter]
+JNIEXPORT jfloatArray JNICALL FN(wfmStatus)(JNIEnv* env, jobject) {
+    auto& a = E().analog;
+    float v[7] = {(float)a.wfmBandwidth(), a.stereoShare(), a.wfmCnrDb(), a.wfmAdjDb(), a.wfmNearDb(),
+                  a.wfmCarrierHz(), (float)a.wfmCarrierSeq()};
+    jfloatArray r = env->NewFloatArray(7);
+    env->SetFloatArrayRegion(r, 0, 7, v);
+    return r;
+}
+// SNR of the analog channel in dB (NaN right after tuning or a mode change)
+JNIEXPORT jfloat JNICALL FN(channelSnr)(JNIEnv*, jobject) { return E().analog.snrDb(); }
+JNIEXPORT jboolean JNICALL FN(squelchOpen)(JNIEnv*, jobject) { return E().analog.squelchOpen(); }
+// AIS frames: records of [channel u8][level dB i8][length u16 LE][payload]
+JNIEXPORT jbyteArray JNICALL FN(aisPoll)(JNIEnv* env, jobject) {
+    std::vector<uint8_t> o;
+    for (auto& f : E().ais.poll()) {
+        o.push_back((uint8_t)f.channel);
+        o.push_back((uint8_t)(int8_t)std::clamp((int)f.levelDb, -127, 127));
+        o.push_back((uint8_t)(f.bytes.size() & 0xFF));
+        o.push_back((uint8_t)(f.bytes.size() >> 8));
+        o.insert(o.end(), f.bytes.begin(), f.bytes.end());
+    }
+    jbyteArray a = env->NewByteArray((jsize)o.size());
+    if (!o.empty()) env->SetByteArrayRegion(a, 0, (jsize)o.size(), (const jbyte*)o.data());
+    return a;
+}
+JNIEXPORT void JNICALL FN(acarsSetChannels)(JNIEnv* env, jobject, jlong center, jlongArray freqs) {
+    jsize n = env->GetArrayLength(freqs);
+    std::vector<jlong> f((size_t)n);
+    if (n) env->GetLongArrayRegion(freqs, 0, n, f.data());
+    E().acars.setChannels(center, std::vector<int64_t>(f.begin(), f.end()));
+}
+// ACARS messages: records of [freq i64 LE][level dB i8][parity errors u8][more u8][len u16 LE][text]
+JNIEXPORT jbyteArray JNICALL FN(acarsPoll)(JNIEnv* env, jobject) {
+    std::vector<uint8_t> o;
+    for (auto& m : E().acars.poll()) {
+        for (int i = 0; i < 8; i++) o.push_back((uint8_t)((uint64_t)m.freq >> (8 * i)));
+        o.push_back((uint8_t)(int8_t)std::clamp((int)m.levelDb, -127, 127));
+        o.push_back((uint8_t)std::min(m.parityErrors, 255));
+        o.push_back(m.more ? 1 : 0);
+        o.push_back((uint8_t)(m.bytes.size() & 0xFF));
+        o.push_back((uint8_t)(m.bytes.size() >> 8));
+        o.insert(o.end(), m.bytes.begin(), m.bytes.end());
+    }
+    jbyteArray a = env->NewByteArray((jsize)o.size());
+    if (!o.empty()) env->SetByteArrayRegion(a, 0, (jsize)o.size(), (const jbyte*)o.data());
+    return a;
+}
+JNIEXPORT jfloatArray JNICALL FN(acarsLevels)(JNIEnv* env, jobject) {
+    auto v = E().acars.levels();
+    jfloatArray a = env->NewFloatArray((jsize)v.size());
+    if (!v.empty()) env->SetFloatArrayRegion(a, 0, (jsize)v.size(), v.data());
+    return a;
+}
+// RDS state as one string, fields separated by 0x1F: synced, quality, pi, pty, tp, ta, ps, rt, ct, af...
+JNIEXPORT jstring JNICALL FN(rdsInfo)(JNIEnv* env, jobject) {
+    auto i = E().analog.rdsInfo();
+    std::string s = std::to_string(i.synced ? 1 : 0) + "\x1f" + std::to_string(i.quality) + "\x1f" +
+                    std::to_string(i.pi) + "\x1f" + std::to_string(i.pty) + "\x1f" + (i.tp ? "1" : "0") + "\x1f" +
+                    (i.ta ? "1" : "0") + "\x1f" + i.ps + "\x1f" + i.rt + "\x1f" + i.ct + "\x1f";
+    for (int k = 0; k < i.afCount; k++) s += (k ? "," : "") + std::to_string(i.af[k]);
+    s += "\x1f" + i.rtPartial + "\x1f" + std::to_string(i.blocks) + "\x1f" + std::to_string(i.goodBlocks);
+    return env->NewStringUTF(s.c_str());
+}
+
+JNIEXPORT void JNICALL FN(setAudioTap)(JNIEnv*, jobject, jboolean on) { E().analog.setAudioTap(on); }
+
+JNIEXPORT jint JNICALL FN(readAudioTap)(JNIEnv* env, jobject, jfloatArray out) {
+    jsize len = env->GetArrayLength(out);
+    std::vector<float> tmp((size_t)len);
+    size_t n = E().analog.readAudioTap(tmp.data(), tmp.size());
+    if (n) env->SetFloatArrayRegion(out, 0, (jsize)n, tmp.data());
+    return (jint)n;
+}
+
+JNIEXPORT jint JNICALL FN(peekSpectrum)(JNIEnv* env, jobject, jfloatArray out) {
+    float tmp[Spectrum::N];
+    uint32_t id = E().spectrum.peek(tmp);
+    env->SetFloatArrayRegion(out, 0, std::min<jsize>(env->GetArrayLength(out), Spectrum::N), tmp);
+    return (jint)id;
+}
+
+JNIEXPORT jboolean JNICALL FN(getSpectrum)(JNIEnv* env, jobject, jfloatArray out) {
+    float tmp[Spectrum::N];
+    bool fresh = E().spectrum.get(tmp);
+    jsize len = std::min<jsize>(env->GetArrayLength(out), Spectrum::N);
+    env->SetFloatArrayRegion(out, 0, len, tmp);
+    return fresh;
+}
+
+JNIEXPORT jlong JNICALL FN(spectrumCenter)(JNIEnv*, jobject) { return (jlong)E().spectrum.lastCenter(); }
+
+// ---- DAB
+JNIEXPORT void JNICALL FN(dabTune)(JNIEnv*, jobject, jlong hz, jboolean scan) {
+    E().setHwFrequency(hz);
+    E().dab.restart(scan);
+}
+JNIEXPORT jboolean JNICALL FN(dabPlay)(JNIEnv*, jobject, jint sid) { return E().dab.play((uint32_t)sid); }
+JNIEXPORT void JNICALL FN(dabStopAudio)(JNIEnv*, jobject) { E().dab.stopAudio(); }
+JNIEXPORT jbyteArray JNICALL FN(dabState)(JNIEnv* env, jobject) {
+    // returned as UTF-8 bytes: NewStringUTF rejects 4-byte sequences (emojis in DLS)
+    std::string s = E().dab.stateJson();
+    jbyteArray a = env->NewByteArray((jsize)s.size());
+    env->SetByteArrayRegion(a, 0, (jsize)s.size(), reinterpret_cast<const jbyte*>(s.data()));
+    return a;
+}
+JNIEXPORT jbyteArray JNICALL FN(dabSlide)(JNIEnv* env, jobject) {
+    int id = 0;
+    auto d = E().dab.slide(&id);
+    jbyteArray a = env->NewByteArray((jsize)d.size());
+    env->SetByteArrayRegion(a, 0, (jsize)d.size(), reinterpret_cast<const jbyte*>(d.data()));
+    return a;
+}
+
+// ---- raw sample FIFO (rtl_433 / dump1090) and PCM tap (multimon-ng)
+JNIEXPORT void JNICALL FN(rawSetFifo)(JNIEnv* env, jobject, jstring path) {
+    if (!path) E().raw.fifo.close();
+    else E().raw.fifo.setPath(jstr(env, path));
+}
+JNIEXPORT void JNICALL FN(setPcmTap)(JNIEnv* env, jobject, jstring path) { E().analog.setPcmTap(jstr(env, path)); }
+JNIEXPORT void JNICALL FN(setAudioMuted)(JNIEnv*, jobject, jboolean m) { E().analog.setAudioMuted(m); }
+
+}  // extern "C"

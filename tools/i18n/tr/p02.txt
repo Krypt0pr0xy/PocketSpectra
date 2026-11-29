@@ -1,0 +1,824 @@
+#280
+en Telephone
+es Teléfono
+fr Téléphone
+pt Telefone
+zh 电话
+#281
+en Light aircraft
+es Avioneta
+fr Avion léger
+pt Avião leve
+zh 轻型飞机
+#282
+en House
+es Casa
+fr Maison
+pt Casa
+zh 房屋
+#283
+en Motorcycle
+es Moto
+fr Moto
+pt Moto
+zh 摩托车
+#284
+en Train
+es Tren
+fr Train
+pt Trem
+zh 火车
+#285
+en Balloon
+es Globo
+fr Ballon
+pt Balão
+zh 气球
+#286
+en Motorhome
+es Autocaravana
+fr Camping-car
+pt Motorhome
+zh 房车
+#287
+en Bus
+es Autobús
+fr Bus
+pt Ônibus
+zh 公交车
+#288
+en Helicopter
+es Helicóptero
+fr Hélicoptère
+pt Helicóptero
+zh 直升机
+#289
+en Pedestrian
+es Peatón
+fr Piéton
+pt Pedestre
+zh 行人
+#290
+en Aircraft
+es Avión
+fr Avion
+pt Avião
+zh 飞机
+#291
+en Ambulance
+es Ambulancia
+fr Ambulance
+pt Ambulância
+zh 救护车
+#292
+en Bicycle
+es Bicicleta
+fr Vélo
+pt Bicicleta
+zh 自行车
+#293
+en Fire brigade
+es Bomberos
+fr Pompiers
+pt Bombeiros
+zh 消防
+#294
+en Off-road vehicle
+es Todoterreno
+fr Tout-terrain
+pt Veículo off-road
+zh 越野车
+#295
+en Truck
+es Camión
+fr Camion
+pt Caminhão
+zh 卡车
+#296
+en Repeater
+es Repetidor
+fr Relais
+pt Repetidora
+zh 中继台
+#297
+en Ship
+es Barco
+fr Navire
+pt Navio
+zh 船舶
+#298
+en Van
+es Furgoneta
+fr Fourgon
+pt Van
+zh 厢式货车
+#299
+en House with antenna
+es Casa con antena
+fr Maison avec antenne
+pt Casa com antena
+zh 带天线的房屋
+#300
+en Antenna
+es Antena
+fr Antenne
+pt Antena
+zh 天线
+#301
+en Laptop
+es Portátil
+fr Ordinateur portable
+pt Notebook
+zh 笔记本电脑
+#302
+en Message to
+es Mensaje a
+fr Message à
+pt Mensagem para
+zh 消息发给
+#303
+en Reading {0} …
+es Leyendo {0} …
+fr Lecture de {0} …
+pt Lendo {0} …
+zh 正在读取 {0} …
+#304
+en This is an IQ recording ({0} kHz, stereo). FM-demodulated audio is needed.
+es Es una grabación IQ ({0} kHz, estéreo). Se necesita el audio demodulado en FM.
+fr C’est un enregistrement IQ ({0} kHz, stéréo). Il faut l’audio démodulé en FM.
+pt Isto é uma gravação IQ ({0} kHz, estéreo). É necessário o áudio demodulado em FM.
+zh 这是 IQ 录音（{0} kHz，立体声）。需要 FM 解调后的音频。
+#305
+en Decoding {0} … {1}
+es Decodificando {0} … {1}
+fr Décodage de {0} … {1}
+pt Decodificando {0} … {1}
+zh 正在解码 {0} … {1}
+#306
+en Line
+es Línea
+fr Ligne
+pt Linha
+zh 行
+#307
+en Lines
+es Líneas
+fr Lignes
+pt Linhas
+zh 行
+#308
+en No APT image found ({0}).
+es No se encontró ninguna imagen APT ({0}).
+fr Aucune image APT trouvée ({0}).
+pt Nenhuma imagem APT encontrada ({0}).
+zh 未找到 APT 图像（{0}）。
+#309
+en Done: {0}
+es Listo: {0}
+fr Terminé : {0}
+pt Pronto: {0}
+zh 完成：{0}
+#310
+en File not readable: {0}
+es Archivo no legible: {0}
+fr Fichier illisible : {0}
+pt Arquivo ilegível: {0}
+zh 文件无法读取：{0}
+#311
+en FIFO error: {0}
+es Error de FIFO: {0}
+fr Erreur FIFO : {0}
+pt Erro de FIFO: {0}
+zh FIFO 错误：{0}
+#312
+en Waiting for signal …
+es Esperando señal …
+fr En attente du signal …
+pt Aguardando sinal …
+zh 等待信号 …
+#313
+en Locked, receiving data
+es Enganchado, recibiendo datos
+fr Verrouillé, réception des données
+pt Travado, recebendo dados
+zh 已锁定，正在接收数据
+#314
+en Searching for carrier …
+es Buscando portadora …
+fr Recherche de la porteuse …
+pt Procurando portadora …
+zh 正在搜索载波 …
+#315
+en Decoding …
+es Decodificando …
+fr Décodage …
+pt Decodificando …
+zh 正在解码 …
+#316
+en Too little data received ({0} KB), no image.
+es Se recibieron muy pocos datos ({0} KB), sin imagen.
+fr Trop peu de données reçues ({0} Ko), pas d’image.
+pt Poucos dados recebidos ({0} KB), sem imagem.
+zh 接收数据太少（{0} KB），无图像。
+#317
+en Image ready: {0}×{1}
+es Imagen lista: {0}×{1}
+fr Image prête : {0}×{1}
+pt Imagem pronta: {0}×{1}
+zh 图像完成：{0}×{1}
+#318
+en  (differential)
+es  (diferencial)
+fr  (différentiel)
+pt  (diferencial)
+zh （差分）
+#319
+en No image could be decoded. Signal too weak or a different mode (72k/80k).
+es No se pudo decodificar ninguna imagen. Señal demasiado débil u otro modo (72k/80k).
+fr Aucune image décodable. Signal trop faible ou autre mode (72k/80k).
+pt Nenhuma imagem decodificável. Sinal fraco demais ou outro modo (72k/80k).
+zh 无法解码图像。信号太弱或模式不同（72k/80k）。
+#320
+en Tone
+es Tono
+fr Tonalité
+pt Tom
+zh 音调
+#321
+en Text
+es Texto
+fr Texte
+pt Texto
+zh 文本
+#322
+en Numeric
+es Numérico
+fr Numérique
+pt Numérico
+zh 数字
+#323
+en Connecting to {0}
+es Conectando con {0}
+fr Connexion à {0}
+pt Conectando a {0}
+zh 正在连接 {0}
+#324
+en Stick not responding
+es El stick no responde
+fr La clé ne répond pas
+pt O stick não responde
+zh 接收器无响应
+#325
+en Waiting for stick …
+es Esperando el stick …
+fr En attente de la clé …
+pt Aguardando o stick …
+zh 等待接收器 …
+#326
+en No rtl_tcp server answers at {0}. Is the port correct?
+es Ningún servidor rtl_tcp responde en {0}. ¿Es correcto el puerto?
+fr Aucun serveur rtl_tcp ne répond à {0}. Le port est-il correct ?
+pt Nenhum servidor rtl_tcp responde em {0}. A porta está correta?
+zh {0} 上没有 rtl_tcp 服务器响应。端口正确吗？
+#327
+en rtl_tcp at {0} is busy: another device is already connected.
+es rtl_tcp en {0} está ocupado: ya hay otro dispositivo conectado.
+fr rtl_tcp à {0} est occupé : un autre appareil est déjà connecté.
+pt rtl_tcp em {0} está ocupado: outro aparelho já está conectado.
+zh {0} 上的 rtl_tcp 已被占用：已有其他设备连接。
+#328
+en Server {0} not reachable. Is rtl_tcp running there and is the phone on the same network?
+es Servidor {0} no accesible. ¿Se ejecuta rtl_tcp allí y está el móvil en la misma red?
+fr Serveur {0} injoignable. rtl_tcp y tourne-t-il et le téléphone est-il sur le même réseau ?
+pt Servidor {0} inacessível. O rtl_tcp está rodando lá e o celular está na mesma rede?
+zh 无法连接服务器 {0}。rtl_tcp 是否在运行？手机是否在同一网络？
+#329
+en Connection to the stick lost. Unplug the stick and plug it in again.
+es Se perdió la conexión con el stick. Desconéctalo y vuelve a conectarlo.
+fr Connexion à la clé perdue. Débranchez puis rebranchez la clé.
+pt Conexão com o stick perdida. Desconecte e conecte o stick novamente.
+zh 与接收器的连接已断开。请拔下后重新插入。
+#330
+en USB access was denied
+es Se denegó el acceso USB
+fr L’accès USB a été refusé
+pt O acesso USB foi negado
+zh USB 访问被拒绝
+#331
+en Stick was disconnected
+es El stick se desconectó
+fr La clé a été déconnectée
+pt O stick foi desconectado
+zh 接收器已断开
+#332
+en Recording {0} cannot be played
+es No se puede reproducir la grabación {0}
+fr Impossible de lire l’enregistrement {0}
+pt Não é possível reproduzir a gravação {0}
+zh 无法播放录音 {0}
+#333
+en Connection cancelled
+es Conexión cancelada
+fr Connexion annulée
+pt Conexão cancelada
+zh 连接已取消
+#334
+en Server delivers no data
+es El servidor no envía datos
+fr Le serveur ne fournit aucune donnée
+pt O servidor não envia dados
+zh 服务器无数据
+#335
+en Network connection interrupted
+es Conexión de red interrumpida
+fr Connexion réseau interrompue
+pt Conexão de rede interrompida
+zh 网络连接中断
+#336
+en USB transfer disturbed
+es Transferencia USB alterada
+fr Transfert USB perturbé
+pt Transferência USB com falhas
+zh USB 传输异常
+#337
+en Stick delivers no data
+es El stick no envía datos
+fr La clé ne fournit aucune donnée
+pt O stick não envia dados
+zh 接收器无数据
+#338
+en Reconnecting to the stick …
+es Reconectando con el stick …
+fr Reconnexion à la clé …
+pt Reconectando ao stick …
+zh 正在重新连接接收器 …
+#339
+en Signal analysis ·
+es Análisis de señal ·
+fr Analyse du signal ·
+pt Análise de sinal ·
+zh 信号分析 ·
+#340
+en Sensors ·
+es Sensores ·
+fr Capteurs ·
+pt Sensores ·
+zh 传感器 ·
+#341
+en Aircraft
+es Aviones
+fr Avions
+pt Aviões
+zh 飞机
+#342 =
+#343
+en Weather satellite · {0} · {1}
+es Satélite meteorológico · {0} · {1}
+fr Satellite météo · {0} · {1}
+pt Satélite meteorológico · {0} · {1}
+zh 气象卫星 · {0} · {1}
+#344 =
+#345
+en Ships
+es Barcos
+fr Navires
+pt Navios
+zh 船舶
+#346
+en Message
+es Mensaje
+fr Message
+pt Mensagem
+zh 消息
+#347
+en Messages
+es Mensajes
+fr Messages
+pt Mensagens
+zh 消息
+#348
+en Station
+es Estación
+fr Station
+pt Estação
+zh 站
+#349
+en Stations
+es Estaciones
+fr Stations
+pt Estações
+zh 站
+#350
+en Radiosonde · {0}
+es Radiosonda · {0}
+fr Radiosonde · {0}
+pt Radiossonda · {0}
+zh 探空仪 · {0}
+#351
+en Stopped
+es Detenido
+fr Arrêté
+pt Parado
+zh 已停止
+#352
+en No DAB stations found. Check the antenna.
+es No se encontraron emisoras DAB. Comprueba la antena.
+fr Aucune station DAB trouvée. Vérifiez l’antenne.
+pt Nenhuma estação DAB encontrada. Verifique a antena.
+zh 未找到 DAB 电台。请检查天线。
+#353
+en No stations found this time, the stored list is kept.
+es Esta vez no se encontraron emisoras, la lista guardada se conserva.
+fr Aucune station trouvée cette fois, la liste enregistrée est conservée.
+pt Nenhuma estação encontrada desta vez, a lista salva é mantida.
+zh 本次未找到电台，已保存的列表保持不变。
+#354
+en Connecting to {0} …
+es Conectando con {0} …
+fr Connexion à {0} …
+pt Conectando a {0} …
+zh 正在连接 {0} …
+#355
+en Station not receivable. Check the antenna or repeat the scan.
+es Emisora no recibible. Comprueba la antena o repite la búsqueda.
+fr Station non captée. Vérifiez l’antenne ou relancez la recherche.
+pt Estação sem recepção. Verifique a antena ou repita a busca.
+zh 无法接收该电台。请检查天线或重新搜索。
+#357
+en PPM (pulse distance)
+es PPM (distancia entre pulsos)
+fr PPM (écart des impulsions)
+pt PPM (distância entre pulsos)
+zh PPM（脉冲间隔）
+#358
+en PWM (pulse width)
+es PWM (ancho de pulso)
+fr PWM (largeur d’impulsion)
+pt PWM (largura de pulso)
+zh PWM（脉冲宽度）
+#359 =
+#360
+en Unmodulated (preamble?)
+es Sin modular (¿preámbulo?)
+fr Non modulé (préambule ?)
+pt Não modulado (preâmbulo?)
+zh 未调制（前导码？）
+#361
+en Single pulse (FSK or noise?)
+es Pulso único (¿FSK o ruido?)
+fr Impulsion unique (FSK ou bruit ?)
+pt Pulso único (FSK ou ruído?)
+zh 单脉冲（FSK 还是噪声？）
+#362
+en Unknown
+es Desconocido
+fr Inconnu
+pt Desconhecido
+zh 未知
+#363
+en Starting …
+es Iniciando …
+fr Démarrage …
+pt Iniciando …
+zh 正在启动 …
+#364
+en Searching {0} –
+es Buscando {0} –
+fr Recherche {0} –
+pt Procurando {0} –
+zh 正在搜索 {0} –
+#365
+en Checking …
+es Comprobando …
+fr Vérification …
+pt Verificando …
+zh 正在检查 …
+#366
+en Held
+es Retenido
+fr Maintenu
+pt Retido
+zh 已保持
+#367
+en Hang time …
+es Tiempo de espera …
+fr Temporisation …
+pt Tempo de espera …
+zh 延时中 …
+#368 =
+#369
+en Driver for RTL2832U sticks
+es Controlador para sticks RTL2832U
+fr Pilote pour clés RTL2832U
+pt Driver para sticks RTL2832U
+zh RTL2832U 接收器驱动
+#370
+en USB access
+es Acceso USB
+fr Accès USB
+pt Acesso USB
+zh USB 访问
+#371
+en welle.io (with faad2, mpg123, kiss_fft)
+es welle.io (con faad2, mpg123, kiss_fft)
+fr welle.io (avec faad2, mpg123, kiss_fft)
+pt welle.io (com faad2, mpg123, kiss_fft)
+zh welle.io（含 faad2、mpg123、kiss_fft）
+#372
+en Radio sensors, signal analysis
+es Sensores de radio, análisis de señal
+fr Capteurs radio, analyse du signal
+pt Sensores de rádio, análise de sinal
+zh 无线传感器、信号分析
+#373 =
+#374 =
+#375 =
+#376 =
+#377
+en Voice decoding DMR/dPMR (AMBE+2)
+es Decodificación de voz DMR/dPMR (AMBE+2)
+fr Décodage de la voix DMR/dPMR (AMBE+2)
+pt Decodificação de voz DMR/dPMR (AMBE+2)
+zh DMR/dPMR 语音解码（AMBE+2）
+#378 =
+#379 =
+#380
+en Maps, offline street maps
+es Mapas, mapas de calles sin conexión
+fr Cartes, cartes routières hors ligne
+pt Mapas, mapas de ruas offline
+zh 地图、离线街道地图
+#381 =
+#382 =
+#383
+en Aircraft photos
+es Fotos de aviones
+fr Photos d’avions
+pt Fotos de aviões
+zh 飞机照片
+#384 =
+#385
+en User interface
+es Interfaz
+fr Interface
+pt Interface
+zh 界面
+#386
+en Maps © OpenStreetMap contributors (ODbL), tiles from tile.openstreetmap.org
+es Mapas © colaboradores de OpenStreetMap (ODbL), teselas de tile.openstreetmap.org
+fr Cartes © contributeurs d’OpenStreetMap (ODbL), tuiles de tile.openstreetmap.org
+pt Mapas © colaboradores do OpenStreetMap (ODbL), blocos de tile.openstreetmap.org
+zh 地图 © OpenStreetMap 贡献者（ODbL），瓦片来自 tile.openstreetmap.org
+#387
+en Offline street maps: download.mapsforge.org (© OpenStreetMap contributors)
+es Mapas de calles sin conexión: download.mapsforge.org (© colaboradores de OpenStreetMap)
+fr Cartes routières hors ligne : download.mapsforge.org (© contributeurs d’OpenStreetMap)
+pt Mapas de ruas offline: download.mapsforge.org (© colaboradores do OpenStreetMap)
+zh 离线街道地图：download.mapsforge.org（© OpenStreetMap 贡献者）
+#388
+en Base map: Natural Earth (public domain)
+es Mapa base: Natural Earth (dominio público)
+fr Fond de carte : Natural Earth (domaine public)
+pt Mapa base: Natural Earth (domínio público)
+zh 底图：Natural Earth（公有领域）
+#389 =
+#390
+en Aircraft type, registration, route: adsbdb.com; photos: airport-data.com
+es Tipo de avión, matrícula, ruta: adsbdb.com; fotos: airport-data.com
+fr Type d’avion, immatriculation, route : adsbdb.com ; photos : airport-data.com
+pt Tipo de avião, matrícula, rota: adsbdb.com; fotos: airport-data.com
+zh 机型、注册号、航线：adsbdb.com；照片：airport-data.com
+#391
+en Satellite orbit data: CelesTrak
+es Datos orbitales de satélites: CelesTrak
+fr Données orbitales des satellites : CelesTrak
+pt Dados orbitais de satélites: CelesTrak
+zh 卫星轨道数据：CelesTrak
+#392
+en Version {0}
+es Versión {0}
+fr Version {0}
+pt Versão {0}
+zh 版本 {0}
+#393
+en Close
+es Cerrar
+fr Fermer
+pt Fechar
+zh 关闭
+#394
+en Radio receiver for RTL-SDR sticks: radio, DAB+, aircraft, radio sensors, pagers, SSTV, weather satellites, ships, ACARS, VDL2, APRS, weather balloons and DMR/dPMR – on the USB port or over the network. Works without internet.
+es Receptor de radio para sticks RTL-SDR: radio, DAB+, aviones, sensores, buscapersonas, SSTV, satélites meteorológicos, barcos, ACARS, VDL2, APRS, globos sonda y DMR/dPMR – por USB o en red. Funciona sin internet.
+fr Récepteur radio pour clés RTL-SDR : radio, DAB+, avions, capteurs, pagers, SSTV, satellites météo, navires, ACARS, VDL2, APRS, ballons-sondes et DMR/dPMR – sur le port USB ou en réseau. Fonctionne sans internet.
+pt Receptor de rádio para sticks RTL-SDR: rádio, DAB+, aviões, sensores, pagers, SSTV, satélites meteorológicos, navios, ACARS, VDL2, APRS, balões meteorológicos e DMR/dPMR – na porta USB ou pela rede. Funciona sem internet.
+zh RTL-SDR 接收器应用：收音机、DAB+、飞机、无线传感器、寻呼、SSTV、气象卫星、船舶、ACARS、VDL2、APRS、探空气球和 DMR/dPMR——通过 USB 或网络连接。无需联网即可使用。
+#395
+en Licence
+es Licencia
+fr Licence
+pt Licença
+zh 许可证
+#396
+en Free software under the GNU General Public License, version 2 or later (GPL-2.0-or-later). You may use, share and modify the app; the source code is part of it. It is provided without any warranty.
+es Software libre bajo la GNU General Public License, versión 2 o posterior (GPL-2.0-or-later). Puedes usar, compartir y modificar la app; el código fuente forma parte de ella. Se ofrece sin ninguna garantía.
+fr Logiciel libre sous licence GNU General Public License, version 2 ou ultérieure (GPL-2.0-or-later). Vous pouvez utiliser, partager et modifier l’application ; le code source en fait partie. Elle est fournie sans aucune garantie.
+pt Software livre sob a GNU General Public License, versão 2 ou posterior (GPL-2.0-or-later). Você pode usar, compartilhar e modificar o app; o código-fonte faz parte dele. Ele é fornecido sem nenhuma garantia.
+zh 自由软件，采用 GNU 通用公共许可证第 2 版或更高版本（GPL-2.0-or-later）。你可以使用、分发和修改本应用，源代码随附。本应用不提供任何担保。
+#397
+en Own decoders in the app: radio DSP with RDS, automatic FM bandwidth, stereo blending, noise reduction, auto fine tuning and stick calibration, AIS, ACARS, VDL2, APRS parsing, radiosondes (RS41), DMR, dPMR, NOAA APT, rtl_tcp connection and the antenna calculator. dumpvdl2 and dsd-fme served as a reference for constants and frame layout (both only read, not included).
+es Decodificadores propios de la app: DSP de radio con RDS, ancho de banda FM automático, transición estéreo, reducción de ruido, sintonía fina automática y calibración del stick, AIS, ACARS, VDL2, análisis APRS, radiosondas (RS41), DMR, dPMR, NOAA APT, conexión rtl_tcp y la calculadora de antenas. dumpvdl2 y dsd-fme sirvieron de referencia para constantes y estructura de tramas (solo leídos, no incluidos).
+fr Décodeurs propres à l’application : DSP radio avec RDS, bande passante FM automatique, fondu stéréo, réduction du bruit, accord fin automatique et calibrage de la clé, AIS, ACARS, VDL2, analyse APRS, radiosondes (RS41), DMR, dPMR, NOAA APT, connexion rtl_tcp et calculateur d’antenne. dumpvdl2 et dsd-fme ont servi de référence pour les constantes et la structure des trames (seulement lus, non inclus).
+pt Decodificadores próprios do app: DSP de rádio com RDS, largura de banda FM automática, transição estéreo, redução de ruído, sintonia fina automática e calibração do stick, AIS, ACARS, VDL2, análise APRS, radiossondas (RS41), DMR, dPMR, NOAA APT, conexão rtl_tcp e a calculadora de antenas. dumpvdl2 e dsd-fme serviram de referência para constantes e estrutura de quadros (apenas lidos, não incluídos).
+zh 应用自带解码器：带 RDS 的收音机 DSP、FM 自动带宽、立体声渐变、降噪、自动微调与接收器校准、AIS、ACARS、VDL2、APRS 解析、探空仪（RS41）、DMR、dPMR、NOAA APT、rtl_tcp 连接以及天线计算器。常量和帧结构参考了 dumpvdl2 和 dsd-fme（仅阅读，未包含其代码）。
+#398
+en Included software
+es Software incluido
+fr Logiciels inclus
+pt Software incluído
+zh 包含的软件
+#399
+en Data and services
+es Datos y servicios
+fr Données et services
+pt Dados e serviços
+zh 数据与服务
+#400
+en Privacy
+es Privacidad
+fr Confidentialité
+pt Privacidade
+zh 隐私
+#401
+en Pocket Spectra has no account, no ads and no statistics. Received data stays on the device. With internet, only map tiles, orbit data and – can be switched off – an aircraft’s public transponder code and callsign are queried. The location for the satellite forecast stays on the device.
+es Pocket Spectra no tiene cuenta, ni publicidad, ni estadísticas. Los datos recibidos se quedan en el dispositivo. Con internet solo se consultan teselas de mapa, datos orbitales y – desactivable – el código de transpondedor público y el indicativo de un avión. La ubicación para la previsión de satélites se queda en el dispositivo.
+fr Pocket Spectra n’a ni compte, ni publicité, ni statistiques. Les données reçues restent sur l’appareil. Avec internet, seuls les tuiles de carte, les données orbitales et – désactivable – le code transpondeur public et l’indicatif d’un avion sont interrogés. La position pour la prévision des satellites reste sur l’appareil.
+pt O Pocket Spectra não tem conta, anúncios nem estatísticas. Os dados recebidos ficam no aparelho. Com internet, só são consultados blocos de mapa, dados orbitais e – desativável – o código de transponder público e o indicativo de um avião. A localização para a previsão de satélites fica no aparelho.
+zh Pocket Spectra 无需账号，没有广告，也不做统计。接收的数据只保存在设备上。联网时仅查询地图瓦片、轨道数据，以及（可关闭）飞机公开的应答机代码和呼号。用于卫星预报的位置只保存在设备上。
+#402
+en Legal
+es Aviso legal
+fr Mentions légales
+pt Aspectos legais
+zh 法律说明
+#403
+en Receiving radio is allowed in Germany. Messages not meant for you (e.g. pagers, airband, ACARS) may neither be recorded nor passed on under § 5 TDDDG. Check the rules in your country.
+es En Alemania está permitido recibir radio. Los mensajes que no van dirigidos a ti (p. ej. buscapersonas, banda aérea, ACARS) no pueden grabarse ni divulgarse según el § 5 TDDDG. Consulta las normas de tu país.
+fr La réception radio est autorisée en Allemagne. Les messages qui ne vous sont pas destinés (p. ex. pagers, bande aviation, ACARS) ne doivent être ni enregistrés ni transmis selon le § 5 TDDDG. Vérifiez les règles de votre pays.
+pt Na Alemanha é permitido receber rádio. Mensagens que não são para você (ex.: pagers, banda aérea, ACARS) não podem ser gravadas nem repassadas segundo o § 5 TDDDG. Verifique as regras do seu país.
+zh 在德国，接收无线电是允许的。根据《TDDDG》第 5 条，不是发给你的消息（如寻呼、航空通信、ACARS）既不得记录也不得转发。请了解你所在国家的规定。
+#404
+en Text messages between aircraft and the ground, all four European channels at once. Antenna for about 130 MHz (about 55 cm), range up to about 200 km.
+es Mensajes de texto entre aviones y tierra, los cuatro canales europeos a la vez. Antena para unos 130 MHz (unos 55 cm), alcance de hasta unos 200 km.
+fr Messages texte entre avions et sol, les quatre canaux européens à la fois. Antenne pour env. 130 MHz (env. 55 cm), portée jusqu’à env. 200 km.
+pt Mensagens de texto entre aviões e solo, os quatro canais europeus ao mesmo tempo. Antena para cerca de 130 MHz (cerca de 55 cm), alcance de até cerca de 200 km.
+zh 飞机与地面之间的文本消息，同时接收全部四个欧洲频道。天线约 130 MHz（约 55 cm），接收距离可达约 200 km。
+#405
+en Start receiving
+es Iniciar recepción
+fr Démarrer la réception
+pt Iniciar recepção
+zh 开始接收
+#406
+en Clear messages
+es Borrar mensajes
+fr Effacer les messages
+pt Limpar mensagens
+zh 清空消息
+#407
+en {0} msg.
+es {0} msj.
+fr {0} msg
+pt {0} msg.
+zh {0} 条
+#408
+en Search registration, flight or text
+es Buscar matrícula, vuelo o texto
+fr Rechercher immatriculation, vol ou texte
+pt Buscar matrícula, voo ou texto
+zh 搜索注册号、航班或文本
+#409
+en Clear search
+es Borrar búsqueda
+fr Effacer la recherche
+pt Limpar busca
+zh 清除搜索
+#410
+en Hide idle messages and ground identifiers
+es Ocultar mensajes vacíos e identificadores de tierra
+fr Masquer les messages vides et les identifiants sol
+pt Ocultar mensagens vazias e identificadores de solo
+zh 隐藏空闲消息和地面站标识
+#411
+en Messages ({0} of {1})
+es Mensajes ({0} de {1})
+fr Messages ({0} sur {1})
+pt Mensagens ({0} de {1})
+zh 消息（{0} / {1}）
+#412
+en Start receiving. Messages come irregularly, often seconds to minutes apart.
+es Inicia la recepción. Los mensajes llegan de forma irregular, a menudo con segundos o minutos de diferencia.
+fr Démarrez la réception. Les messages arrivent de façon irrégulière, souvent à quelques secondes ou minutes d’intervalle.
+pt Inicie a recepção. As mensagens chegam de forma irregular, muitas vezes com segundos a minutos de intervalo.
+zh 请开始接收。消息到达不规律，间隔常为几秒到几分钟。
+#413
+en Waiting for messages …
+es Esperando mensajes …
+fr En attente de messages …
+pt Aguardando mensagens …
+zh 等待消息 …
+#414
+en No matching message.
+es Ningún mensaje coincide.
+fr Aucun message correspondant.
+pt Nenhuma mensagem correspondente.
+zh 没有匹配的消息。
+#415
+en ↑ from aircraft
+es ↑ del avión
+fr ↑ de l’avion
+pt ↑ do avião
+zh ↑ 来自飞机
+#416
+en ↓ from ground
+es ↓ de tierra
+fr ↓ du sol
+pt ↓ do solo
+zh ↓ 来自地面
+#417
+en Show only this aircraft
+es Mostrar solo este avión
+fr Afficher seulement cet avion
+pt Mostrar só este avião
+zh 只显示这架飞机
+#418
+en Label {0}
+es Etiqueta {0}
+fr Label {0}
+pt Rótulo {0}
+zh 标签 {0}
+#419
+en To be continued
+es Continúa
+fr À suivre
+pt Continua
+zh 未完待续
+#420
+en {0} characters corrupted
+es {0} caracteres dañados
+fr {0} caractères altérés
+pt {0} caracteres corrompidos
+zh {0} 个字符受损
+#421
+en Offline street map
+es Mapa de calles sin conexión
+fr Carte routière hors ligne
+pt Mapa de ruas offline
+zh 离线街道地图
+#422
+en Offline base map (load street maps under “Maps”)
+es Mapa base sin conexión (carga mapas de calles en «Mapas»)
+fr Fond de carte hors ligne (charger des cartes routières dans « Cartes »)
+pt Mapa base offline (baixe mapas de ruas em “Mapas”)
+zh 离线底图（在“地图”中下载街道地图）
+#423
+en Ground
+es Suelo
+fr Sol
+pt Solo
+zh 地面
+#424
+en Photo {0}
+es Foto {0}
+fr Photo {0}
+pt Foto {0}
+zh 照片 {0}
+#425
+en Photo: airport-data.com
+es Foto: airport-data.com
+fr Photo : airport-data.com
+pt Foto: airport-data.com
+zh 照片：airport-data.com
+#426
+en Altitude
+es Altitud
+fr Altitude
+pt Altitude
+zh 高度
+#427
+en Speed
+es Velocidad
+fr Vitesse
+pt Velocidade
+zh 速度
+#428
+en Heading
+es Rumbo
+fr Cap
+pt Rumo
+zh 航向
+#429
+en Climbing
+es Subiendo
+fr Monte
+pt Subindo
+zh 上升

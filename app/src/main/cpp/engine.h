@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The Engine owns the stick and routes its samples. The stick is either on the phone's USB port
+// (librtlsdr) or on another computer that serves it with rtl_tcp (see sdr_device.h). A reader
+// thread copies every buffer into a ring; a processing thread feeds the spectrum and the receiver of the
+// current mode (analog radio, DAB, AIS, ACARS or the raw FIFO for external decoders).
+// One instance, reached through Engine::get(); the JNI layer in jni.cpp is its only user.
+#pragma once
+#include "acars_rx.h"
+#include "ais_rx.h"
+#include "analog_rx.h"
+#include "audio_out.h"
+#include "dab_rx.h"
+#include "fifo_writer.h"
+#include "recorder.h"
+#include "sdr_device.h"
+#include "spectrum.h"
+#include <memory>
+#include <mutex>
+#include <string>
+#include <thread>
+
+// Analog also serves the pager decoder (NFM + PCM tap); Ism and Adsb stream raw samples into a FIFO
+enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6 };
+
+// Singleton. Public methods are thread-safe: they lock mtx_ or only read atomics.
+class Engine {
+public:
+    static Engine& get();
+
+    int open(int fd);  // USB: returns tuner type (>0) or negative error
+    // Network: connects to an rtl_tcp server (blocks up to timeoutMs, call off the UI thread).
+    // Returns tuner type (>= 0) or -1 no connection, -2 not an rtl_tcp server, -3 server busy.
+    int openTcp(const std::string& host, int port, int timeoutMs);
+    // Plays a raw recording instead of a stick (see FileSdr). Returns 0 or a negative error.
+    int openFile(const std::string& path, uint32_t rate, int64_t centerHz);
+    float playbackProgress();
+    // Recordings: WAV of what is heard / raw cu8 samples. Empty path stops. False = not started.
+    bool recordAudio(const std::string& path);
+    bool recordIq(const std::string& path);
+    WavRecorder audioRec;
+    FileRecorder iqRec;
+    void close();
+    bool isNetwork() const { return dev_ && dev_->isNetwork(); }
+    // Bytes received from the rtl_tcp server so far (0 for USB).
+    uint64_t netBytes() const { return dev_ ? dev_->bytesReceived() : 0; }
+    bool isOpen() const { return dev_ != nullptr; }
+    std::string info();
+    std::vector<int> gains();
+
+    void setGain(int tenthDb);  // < 0 = automatic
+    void setPpm(int ppm);
+    void setBiasTee(bool on);
+    void setDirectSampling(bool on);
+
+    // Switches the receiver: stops the stream, sets sample rate / buffer size for the mode and
+    // restarts. Idle stops streaming entirely.
+    void setMode(Mode m);
+    // Analog mode with the reduced input (AnalogRx::kNarrowRate) for one narrow channel. With
+    // [restart] a running analog stream is switched at once, otherwise it applies to the next
+    // setMode().
+    void setAnalogNarrow(bool on, bool restart);
+    Mode mode() const { return mode_; }
+
+    // analog: picks the stick centre frequency itself and returns it
+    int64_t analogTune(int64_t hz);
+    // Tunes the stick directly (all modes except Analog, which uses analogTune()).
+    void setHwFrequency(int64_t hz);
+    int64_t centerFrequency() const { return center_; }
+    uint32_t sampleRate() const { return rate_; }
+
+    AudioOut audio;
+    AnalogRx analog{audio};
+    DabRx dab{audio};
+    AisRx ais;
+    AcarsRx acars;
+    RawFifoSink raw;  // rtl_433 (Ism) and dump1090 (Adsb)
+    Spectrum spectrum;
+    std::atomic<bool> streamError{false};
+    // ms since the stick delivered the last buffer, -1 when not streaming (stall watchdog)
+    int msSinceData() const;
+    // bytes dropped because processing could not keep up (USB reading never waits for DSP)
+    uint64_t overruns() const { return overrun_.load(); }
+    bool isLost() const { return dev_ && (lost_.load() || !dev_->alive()); }
+
+private:
+    // Installs an opened device (caller holds mtx_).
+    int attach(std::unique_ptr<SdrDevice> d);
+    // Starts the USB read thread and the processing thread.
+    void startStream();
+    void stopStream();
+    // Processing thread: takes buffers from ring_ and passes them to spectrum + active sink.
+    void processLoop();
+    bool usable() const { return dev_ && !lost_.load() && dev_->alive(); }
+    void applyFrequency(int64_t hz);
+    // Sample callback on the USB/network thread: only copies into ring_ (counts overruns when full).
+    static void rtlCallback(unsigned char* buf, uint32_t len, void* ctx);
+
+    std::recursive_mutex mtx_;
+    std::unique_ptr<SdrDevice> dev_;
+    std::thread thread_;
+    std::atomic<SampleSink*> sink_{nullptr};
+    std::atomic<int64_t> lastDataMs_{0};
+    std::atomic<bool> streaming_{false};
+    std::atomic<bool> readerDone_{true};  // reader thread has left readAsync()
+    // stick stopped answering: no more control transfers (each would block ~300 ms per register)
+    mutable std::atomic<bool> lost_{false};
+
+    // USB thread -> ring -> processing thread
+    std::vector<uint8_t> ring_;
+    std::atomic<size_t> rHead_{0}, rTail_{0};
+    std::atomic<bool> procRun_{false};
+    std::thread procThread_;
+    std::atomic<uint64_t> overrun_{0};
+    Mode mode_ = Mode::Idle;
+    int64_t center_ = 100000000;
+    int64_t analogTuned_ = 0;
+    uint32_t rate_ = 1920000;
+    bool analogNarrow_ = false;
+    uint32_t bufLen_ = 65536;
+    bool directSampling_ = false;
+    int dsActive_ = -1;
+};

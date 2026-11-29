@@ -1,0 +1,880 @@
+#130
+en 69 channels, handheld radios
+es 69 canales, radios portátiles
+fr 69 canaux, talkies-walkies
+pt 69 canais, rádios portáteis
+zh 69 个信道，对讲机
+#131
+en Weather sensors, remote controls (433 MHz tab)
+es Sensores meteorológicos, mandos a distancia (pestaña 433 MHz)
+fr Capteurs météo, télécommandes (onglet 433 MHz)
+pt Sensores meteorológicos, controles remotos (aba 433 MHz)
+zh 气象传感器、遥控器（433 MHz 页）
+#132
+en DAPNET paging
+es Radiobúsqueda DAPNET
+fr Radiomessagerie DAPNET
+pt Radiochamada DAPNET
+zh DAPNET 寻呼
+#133
+en POCSAG (Digital → Pager)
+es POCSAG (Digital → Pager)
+fr POCSAG (Numérique → Pager)
+pt POCSAG (Digital → Pager)
+zh POCSAG（数字 → 寻呼）
+#134
+en Business radio 70 cm
+es Radio profesional 70 cm
+fr Radio professionnelle 70 cm
+pt Rádio profissional 70 cm
+zh 专业对讲 70 厘米
+#135
+en 16 channels, handheld radios
+es 16 canales, radios portátiles
+fr 16 canaux, talkies-walkies
+pt 16 canais, rádios portáteis
+zh 16 个信道，对讲机
+#136
+en Digital TV (not audible)
+es Televisión digital (no audible)
+fr Télévision numérique (inaudible)
+pt TV digital (não audível)
+zh 数字电视（无法收听）
+#137
+en Sensors, smart home, LoRa
+es Sensores, hogar inteligente, LoRa
+fr Capteurs, maison connectée, LoRa
+pt Sensores, casa inteligente, LoRa
+zh 传感器、智能家居、LoRa
+#138
+en Aircraft transponders (ADS-B tab)
+es Transpondedores de aviones (pestaña ADS-B)
+fr Transpondeurs d’avions (onglet ADS-B)
+pt Transponders de aviões (aba ADS-B)
+zh 飞机应答机（ADS-B 页）
+#139
+en 23 cm band
+es Banda de 23 cm
+fr Bande des 23 cm
+pt Banda de 23 cm
+zh 23 厘米波段
+#140 =
+#141
+en Satellite communication, needs a patch antenna + LNA
+es Comunicación por satélite, necesita antena de parche + LNA
+fr Communication par satellite, nécessite une antenne patch + LNA
+pt Comunicação por satélite, precisa de antena patch + LNA
+zh 卫星通信，需要贴片天线 + LNA
+#142
+en FM broadcast (wideband FM, stereo)
+es Radio FM (FM de banda ancha, estéreo)
+fr Radio FM (FM large bande, stéréo)
+pt Rádio FM (FM de banda larga, estéreo)
+zh FM 广播（宽带调频，立体声）
+#143
+en Two-way radios, amateur, marine and business radio; 40 kHz for weather satellites
+es Radios portátiles, radioaficionados, marítima y profesional; 40 kHz para satélites meteorológicos
+fr Talkies-walkies, radioamateur, maritime et professionnel ; 40 kHz pour les satellites météo
+pt Rádios portáteis, radioamador, marítimo e profissional; 40 kHz para satélites meteorológicos
+zh 对讲机、业余、海事和专业通信；气象卫星用 40 kHz
+#144
+en Airband, long, medium and short wave
+es Banda aérea, onda larga, media y corta
+fr Bande aviation, grandes ondes, ondes moyennes et courtes
+pt Banda aérea, ondas longas, médias e curtas
+zh 航空通信、长波、中波和短波
+#145
+en Synchronous AM: short wave with fading, less distortion
+es AM síncrona: onda corta con desvanecimiento, menos distorsión
+fr AM synchrone : ondes courtes avec fading, moins de distorsion
+pt AM síncrona: ondas curtas com desvanecimento, menos distorção
+zh 同步 AM：短波衰落时失真更小
+#146
+en Upper sideband: amateur radio above 10 MHz, airband/weather on SW
+es Banda lateral superior: radioaficionados por encima de 10 MHz, aérea/meteo en OC
+fr Bande latérale supérieure : radioamateur au-dessus de 10 MHz, aviation/météo en OC
+pt Banda lateral superior: radioamador acima de 10 MHz, aérea/meteo em OC
+zh 上边带：10 MHz 以上业余无线电、短波航空/气象
+#147
+en Lower sideband: amateur radio below 10 MHz
+es Banda lateral inferior: radioaficionados por debajo de 10 MHz
+fr Bande latérale inférieure : radioamateur sous 10 MHz
+pt Banda lateral inferior: radioamador abaixo de 10 MHz
+zh 下边带：10 MHz 以下业余无线电
+#148
+en Morse telegraphy (700 Hz tone)
+es Telegrafía Morse (tono de 700 Hz)
+fr Télégraphie Morse (tonalité 700 Hz)
+pt Telegrafia Morse (tom de 700 Hz)
+zh 莫尔斯电报（700 Hz 音调）
+#149
+en Double sideband without carrier
+es Doble banda lateral sin portadora
+fr Double bande latérale sans porteuse
+pt Banda lateral dupla sem portadora
+zh 抑制载波双边带
+#150
+en FM radio
+es Radio FM
+fr Radio FM
+pt Rádio FM
+zh FM 收音机
+#151
+en Channel 1
+es Canal 1
+fr Canal 1
+pt Canal 1
+zh 1 信道
+#152
+en Channel 16
+es Canal 16
+fr Canal 16
+pt Canal 16
+zh 16 信道
+#153
+en Channel 9
+es Canal 9
+fr Canal 9
+pt Canal 9
+zh 9 信道
+#154
+en Short wave 49 m
+es Onda corta 49 m
+fr Ondes courtes 49 m
+pt Ondas curtas 49 m
+zh 短波 49 米
+#155
+en Short wave 31 m
+es Onda corta 31 m
+fr Ondes courtes 31 m
+pt Ondas curtas 31 m
+zh 短波 31 米
+#156
+en Amateur radio SSB
+es Radioaficionados BLU
+fr Radioamateur BLU
+pt Radioamador SSB
+zh 业余无线电单边带
+#157
+en Auto
+es Auto
+fr Auto
+pt Auto
+zh 自动
+#158
+en Baden-Württemberg
+es Baden-Wurtemberg
+fr Bade-Wurtemberg
+pt Baden-Württemberg
+zh 巴登-符腾堡
+#159
+en Bavaria
+es Baviera
+fr Bavière
+pt Baviera
+zh 巴伐利亚
+#160
+en Berlin
+es Berlín
+fr Berlin
+pt Berlim
+zh 柏林
+#161
+en Brandenburg
+es Brandeburgo
+fr Brandebourg
+pt Brandemburgo
+zh 勃兰登堡
+#162
+en Bremen
+es Bremen
+fr Brême
+pt Bremen
+zh 不来梅
+#163
+en Hamburg
+es Hamburgo
+fr Hambourg
+pt Hamburgo
+zh 汉堡
+#164
+en Hesse
+es Hesse
+fr Hesse
+pt Hesse
+zh 黑森
+#165
+en Mecklenburg-Western Pomerania
+es Mecklemburgo-Pomerania Occidental
+fr Mecklembourg-Poméranie-Occidentale
+pt Meclemburgo-Pomerânia Ocidental
+zh 梅克伦堡-前波美拉尼亚
+#166
+en Lower Saxony
+es Baja Sajonia
+fr Basse-Saxe
+pt Baixa Saxônia
+zh 下萨克森
+#167
+en North Rhine-Westphalia
+es Renania del Norte-Westfalia
+fr Rhénanie-du-Nord-Westphalie
+pt Renânia do Norte-Vestfália
+zh 北莱茵-威斯特法伦
+#168
+en Rhineland-Palatinate
+es Renania-Palatinado
+fr Rhénanie-Palatinat
+pt Renânia-Palatinado
+zh 莱茵兰-普法尔茨
+#169
+en Saarland
+es Sarre
+fr Sarre
+pt Sarre
+zh 萨尔
+#170
+en Saxony
+es Sajonia
+fr Saxe
+pt Saxônia
+zh 萨克森
+#171
+en Saxony-Anhalt
+es Sajonia-Anhalt
+fr Saxe-Anhalt
+pt Saxônia-Anhalt
+zh 萨克森-安哈尔特
+#172
+en Schleswig-Holstein
+es Schleswig-Holstein
+fr Schleswig-Holstein
+pt Schleswig-Holstein
+zh 石勒苏益格-荷尔斯泰因
+#173
+en Thuringia
+es Turingia
+fr Thuringe
+pt Turíngia
+zh 图林根
+#174
+en Germany
+es Alemania
+fr Allemagne
+pt Alemanha
+zh 德国
+#175
+en Austria
+es Austria
+fr Autriche
+pt Áustria
+zh 奥地利
+#176
+en Switzerland
+es Suiza
+fr Suisse
+pt Suíça
+zh 瑞士
+#177
+en Liechtenstein
+es Liechtenstein
+fr Liechtenstein
+pt Liechtenstein
+zh 列支敦士登
+#178
+en Luxembourg
+es Luxemburgo
+fr Luxembourg
+pt Luxemburgo
+zh 卢森堡
+#179
+en Netherlands
+es Países Bajos
+fr Pays-Bas
+pt Países Baixos
+zh 荷兰
+#180
+en Belgium
+es Bélgica
+fr Belgique
+pt Bélgica
+zh 比利时
+#181
+en Denmark
+es Dinamarca
+fr Danemark
+pt Dinamarca
+zh 丹麦
+#182
+en Czechia
+es Chequia
+fr Tchéquie
+pt Tchéquia
+zh 捷克
+#183
+en Poland
+es Polonia
+fr Pologne
+pt Polônia
+zh 波兰
+#184
+en Neighbouring countries
+es Países vecinos
+fr Pays voisins
+pt Países vizinhos
+zh 周边国家
+#185
+en Offline map {0}
+es Mapa sin conexión {0}
+fr Carte hors ligne {0}
+pt Mapa offline {0}
+zh 离线地图 {0}
+#186
+en Pocket Spectra · © OpenStreetMap contributors
+es Pocket Spectra · © colaboradores de OpenStreetMap
+fr Pocket Spectra · © contributeurs d’OpenStreetMap
+pt Pocket Spectra · © colaboradores do OpenStreetMap
+zh Pocket Spectra · © OpenStreetMap 贡献者
+#187
+en Audio
+es Audio
+fr Audio
+pt Áudio
+zh 音频
+#188
+en Radio
+es Radio
+fr Radio
+pt Rádio
+zh 收音机
+#189
+en Flights
+es Vuelos
+fr Vols
+pt Voos
+zh 航班
+#190 =
+#191
+en Weather satellite
+es Satélite meteorológico
+fr Satellite météo
+pt Satélite meteorológico
+zh 气象卫星
+#192 =
+#193
+en Radiosonde
+es Radiosonda
+fr Radiosonde
+pt Radiossonda
+zh 探空仪
+#194 =
+#195
+en Raw signal
+es Señal en bruto
+fr Signal brut
+pt Sinal bruto
+zh 原始信号
+#196
+en analogue weather image (NOAA)
+es imagen meteorológica analógica (NOAA)
+fr image météo analogique (NOAA)
+pt imagem meteorológica analógica (NOAA)
+zh 模拟气象云图（NOAA）
+#197
+en digital weather image (Meteor)
+es imagen meteorológica digital (Meteor)
+fr image météo numérique (Meteor)
+pt imagem meteorológica digital (Meteor)
+zh 数字气象云图（Meteor）
+#198
+en Voice / SSTV
+es Voz / SSTV
+fr Phonie / SSTV
+pt Voz / SSTV
+zh 话音 / SSTV
+#199
+en switched off since 13 Aug 2025
+es apagado desde el 13/08/2025
+fr arrêté depuis le 13/08/2025
+pt desligado desde 13/08/2025
+zh 已于 2025-08-13 停用
+#200
+en switched off since 19 Aug 2025
+es apagado desde el 19/08/2025
+fr arrêté depuis le 19/08/2025
+pt desligado desde 19/08/2025
+zh 已于 2025-08-19 停用
+#201
+en switched off since 6 Jun 2025
+es apagado desde el 06/06/2025
+fr arrêté depuis le 06/06/2025
+pt desligado desde 06/06/2025
+zh 已于 2025-06-06 停用
+#202
+en SSTV events and voice
+es Eventos SSTV y voz
+fr Événements SSTV et phonie
+pt Eventos SSTV e voz
+zh SSTV 活动和话音
+#203
+en Idle message (keep link)
+es Mensaje vacío (mantener enlace)
+fr Message vide (maintien de liaison)
+pt Mensagem vazia (manter enlace)
+zh 空闲消息（保持链路）
+#204
+en Link test
+es Prueba de enlace
+fr Test de liaison
+pt Teste de enlace
+zh 链路测试
+#205
+en Ground station identifier
+es Identificador de la estación terrestre
+fr Identifiant de la station sol
+pt Identificador da estação de solo
+zh 地面站标识
+#206
+en System message (data link status)
+es Mensaje del sistema (estado del enlace)
+fr Message système (état de la liaison)
+pt Mensagem do sistema (estado do enlace)
+zh 系统消息（数据链状态）
+#207
+en Onboard system / crew message
+es Sistema de a bordo / mensaje de tripulación
+fr Système de bord / message d’équipage
+pt Sistema de bordo / mensagem da tripulação
+zh 机载系统 / 机组消息
+#208
+en Airline message
+es Mensaje de la aerolínea
+fr Message de la compagnie
+pt Mensagem da companhia aérea
+zh 航空公司消息
+#209
+en Message to the cockpit
+es Mensaje a la cabina
+fr Message au cockpit
+pt Mensagem para a cabine
+zh 发往驾驶舱的消息
+#210
+en Air traffic control (ADS-C)
+es Control de tráfico aéreo (ADS-C)
+fr Contrôle aérien (ADS-C)
+pt Controle de tráfego aéreo (ADS-C)
+zh 空中交通管制（ADS-C）
+#211
+en Air traffic control (ADS-C request)
+es Control de tráfico aéreo (solicitud ADS-C)
+fr Contrôle aérien (demande ADS-C)
+pt Controle de tráfego aéreo (pedido ADS-C)
+zh 空中交通管制（ADS-C 请求）
+#212
+en ATIS request
+es Solicitud ATIS
+fr Demande ATIS
+pt Pedido ATIS
+zh ATIS 请求
+#213
+en Air traffic control (CPDLC)
+es Control de tráfico aéreo (CPDLC)
+fr Contrôle aérien (CPDLC)
+pt Controle de tráfego aéreo (CPDLC)
+zh 空中交通管制（CPDLC）
+#214
+en Hijacking
+es Secuestro
+fr Détournement
+pt Sequestro
+zh 劫机
+#215
+en Radio failure
+es Fallo de radio
+fr Panne radio
+pt Falha de rádio
+zh 无线电故障
+#216
+en Emergency
+es Emergencia
+fr Urgence
+pt Emergência
+zh 紧急情况
+#217
+en Could not create FIFO: {0}
+es No se pudo crear el FIFO: {0}
+fr Impossible de créer le FIFO : {0}
+pt Não foi possível criar o FIFO: {0}
+zh 无法创建 FIFO：{0}
+#218
+en Fishing vessel
+es Pesquero
+fr Navire de pêche
+pt Pesqueiro
+zh 渔船
+#219
+en Tug
+es Remolcador
+fr Remorqueur
+pt Rebocador
+zh 拖船
+#220
+en Dredger
+es Draga
+fr Drague
+pt Draga
+zh 挖泥船
+#221
+en Diving vessel
+es Buque de buceo
+fr Navire de plongée
+pt Navio de mergulho
+zh 潜水作业船
+#222
+en Military
+es Militar
+fr Militaire
+pt Militar
+zh 军用
+#223
+en Sailing boat
+es Velero
+fr Voilier
+pt Veleiro
+zh 帆船
+#224
+en Pleasure craft
+es Embarcación de recreo
+fr Bateau de plaisance
+pt Embarcação de recreio
+zh 游艇
+#225
+en Pilot boat
+es Embarcación de prácticos
+fr Bateau pilote
+pt Lancha de prático
+zh 引航船
+#226
+en Search and rescue vessel
+es Buque de búsqueda y salvamento
+fr Navire de recherche et sauvetage
+pt Navio de busca e salvamento
+zh 搜救船
+#227
+en Harbour tug
+es Remolcador de puerto
+fr Remorqueur portuaire
+pt Rebocador portuário
+zh 港口拖船
+#228
+en Anti-pollution
+es Lucha contra la contaminación
+fr Lutte antipollution
+pt Combate à poluição
+zh 防污染船
+#229
+en Law enforcement
+es Buque de las autoridades
+fr Navire des autorités
+pt Navio das autoridades
+zh 执法船
+#230
+en Medical transport
+es Buque sanitario
+fr Navire sanitaire
+pt Navio hospital
+zh 医疗船
+#231
+en Wing in ground
+es Vehículo de efecto suelo
+fr Navion (effet de sol)
+pt Veículo de efeito solo
+zh 地效飞行器
+#232
+en High-speed craft
+es Nave de gran velocidad
+fr Navire à grande vitesse
+pt Embarcação de alta velocidade
+zh 高速船
+#233
+en Passenger ship
+es Buque de pasaje
+fr Navire à passagers
+pt Navio de passageiros
+zh 客船
+#234
+en Cargo ship
+es Buque de carga
+fr Cargo
+pt Navio de carga
+zh 货船
+#235
+en Tanker
+es Petrolero
+fr Pétrolier
+pt Navio-tanque
+zh 油轮
+#236
+en Other ship
+es Otro buque
+fr Autre navire
+pt Outro navio
+zh 其他船舶
+#237
+en under way using engine
+es navegando a motor
+fr en route au moteur
+pt navegando a motor
+zh 机动航行中
+#238
+en at anchor
+es fondeado
+fr au mouillage
+pt fundeado
+zh 锚泊
+#239
+en not under command
+es sin gobierno
+fr non maître de sa manœuvre
+pt sem governo
+zh 失控
+#240
+en restricted manoeuvrability
+es maniobrabilidad restringida
+fr manœuvrabilité restreinte
+pt manobrabilidade restrita
+zh 操纵能力受限
+#241
+en aground
+es varado
+fr échoué
+pt encalhado
+zh 搁浅
+#242
+en engaged in fishing
+es pescando
+fr en pêche
+pt pescando
+zh 捕鱼中
+#243
+en Coast station
+es Estación costera
+fr Station côtière
+pt Estação costeira
+zh 海岸电台
+#244
+en Sweden
+es Suecia
+fr Suède
+pt Suécia
+zh 瑞典
+#245
+en Norway
+es Noruega
+fr Norvège
+pt Noruega
+zh 挪威
+#246
+en Finland
+es Finlandia
+fr Finlande
+pt Finlândia
+zh 芬兰
+#247
+en Estonia
+es Estonia
+fr Estonie
+pt Estônia
+zh 爱沙尼亚
+#248
+en Latvia
+es Letonia
+fr Lettonie
+pt Letônia
+zh 拉脱维亚
+#249
+en Lithuania
+es Lituania
+fr Lituanie
+pt Lituânia
+zh 立陶宛
+#250
+en Russia
+es Rusia
+fr Russie
+pt Rússia
+zh 俄罗斯
+#251
+en France
+es Francia
+fr France
+pt França
+zh 法国
+#252
+en United Kingdom
+es Reino Unido
+fr Royaume-Uni
+pt Reino Unido
+zh 英国
+#253
+en Ireland
+es Irlanda
+fr Irlande
+pt Irlanda
+zh 爱尔兰
+#254
+en Spain
+es España
+fr Espagne
+pt Espanha
+zh 西班牙
+#255
+en Portugal
+es Portugal
+fr Portugal
+pt Portugal
+zh 葡萄牙
+#256
+en Madeira
+es Madeira
+fr Madère
+pt Madeira
+zh 马德拉
+#257
+en Italy
+es Italia
+fr Italie
+pt Itália
+zh 意大利
+#258
+en Croatia
+es Croacia
+fr Croatie
+pt Croácia
+zh 克罗地亚
+#259
+en Greece
+es Grecia
+fr Grèce
+pt Grécia
+zh 希腊
+#260
+en Turkey
+es Turquía
+fr Turquie
+pt Turquia
+zh 土耳其
+#261
+en Cyprus
+es Chipre
+fr Chypre
+pt Chipre
+zh 塞浦路斯
+#262
+en Malta
+es Malta
+fr Malte
+pt Malta
+zh 马耳他
+#263
+en Gibraltar
+es Gibraltar
+fr Gibraltar
+pt Gibraltar
+zh 直布罗陀
+#264
+en Liberia
+es Liberia
+fr Libéria
+pt Libéria
+zh 利比里亚
+#265
+en Marshall Islands
+es Islas Marshall
+fr Îles Marshall
+pt Ilhas Marshall
+zh 马绍尔群岛
+#266
+en Panama
+es Panamá
+fr Panama
+pt Panamá
+zh 巴拿马
+#267
+en Hong Kong
+es Hong Kong
+fr Hong Kong
+pt Hong Kong
+zh 香港
+#268
+en Singapore
+es Singapur
+fr Singapour
+pt Singapura
+zh 新加坡
+#269
+en Bahamas
+es Bahamas
+fr Bahamas
+pt Bahamas
+zh 巴哈马
+#270
+en Antigua and Barbuda
+es Antigua y Barbuda
+fr Antigua-et-Barbuda
+pt Antígua e Barbuda
+zh 安提瓜和巴布达
+#271
+en Barbados
+es Barbados
+fr Barbade
+pt Barbados
+zh 巴巴多斯
+#272
+en China
+es China
+fr Chine
+pt China
+zh 中国
+#273
+en Japan
+es Japón
+fr Japon
+pt Japão
+zh 日本
+#274
+en South Korea
+es Corea del Sur
+fr Corée du Sud
+pt Coreia do Sul
+zh 韩国
+#275
+en Canada
+es Canadá
+fr Canada
+pt Canadá
+zh 加拿大
+#276
+en Digipeater
+es Digipeater
+fr Digipeater
+pt Digipeater
+zh 数字中继
+#277
+en Gateway
+es Pasarela
+fr Passerelle
+pt Gateway
+zh 网关
+#278
+en Weather station
+es Estación meteorológica
+fr Station météo
+pt Estação meteorológica
+zh 气象站
+#279
+en Police
+es Policía
+fr Police
+pt Polícia
+zh 警察

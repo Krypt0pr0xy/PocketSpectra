@@ -1,0 +1,453 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.ui
+
+import app.pocketspectra.i18n.tr
+
+import app.pocketspectra.data.countOf
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.pocketspectra.sdr.AdsbRunner
+import app.pocketspectra.sdr.Aircraft
+import app.pocketspectra.sdr.Function
+import app.pocketspectra.sdr.Radio
+import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.min
+import kotlin.math.sin
+import kotlinx.coroutines.launch
+
+/** Selectable radar ranges in km. */
+private val RANGES = listOf(25, 50, 100, 200, 400)
+
+/** "ADS-B" tab: ADS-B start/stop, map or radar view, list of aircraft with details. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AdsbScreen() {
+    val ctx = LocalContext.current
+    val fn by Radio.function.collectAsState()
+    val aircraft by Radio.adsb.aircraft.collectAsState()
+    val tracks by Radio.adsb.tracks.collectAsState()
+    val rate by Radio.adsb.messageRate.collectAsState()
+    val error by Radio.adsb.error.collectAsState()
+    val infos by Radio.aircraftDb.infos.collectAsState()
+    val routes by Radio.aircraftDb.routes.collectAsState()
+    val active = fn == Function.ADSB
+    var rangeIdx by rememberSaveable { mutableIntStateOf(2) }
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var view by rememberSaveable { mutableIntStateOf(Radio.prefs.adsbView) }
+    var online by rememberSaveable { mutableStateOf(Radio.prefs.adsbOnline) }
+    val home = Radio.adsb.home
+    val sel = aircraft.firstOrNull { it.hex == selected }
+
+    val locLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { Radio.startAdsb() }
+    // ADS-B also starts without location permission; with it, distances and the map centre work
+    fun start() {
+        val granted = ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (granted) Radio.startAdsb() else locLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        // ---- header: start/stop and view switch, counters below (no squeezed text)
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            BigActionButton(if (active) tr("Stopp") else tr("Empfang starten"), active, onClick = { if (active) Radio.stop() else start() })
+            Spacer(Modifier.weight(1f))
+            FilterChip(selected = view == 0, onClick = { view = 0; Radio.prefs.adsbView = 0 }, label = { Text(tr("Karte"), maxLines = 1, softWrap = false) })
+            Spacer(Modifier.width(6.dp))
+            FilterChip(selected = view == 1, onClick = { view = 1; Radio.prefs.adsbView = 1 }, label = { Text(tr("Radar"), maxLines = 1, softWrap = false) })
+        }
+        Text(
+            if (active) "${countOf(aircraft.size, tr("Flugzeug"), tr("Flugzeuge"))} · ${countOf(rate.toInt(), tr("Nachricht"), tr("Nachrichten"))}/s" else tr("1090 MHz · ADS-B · Antenne ca. 7 cm, frei am Fenster"),
+            color = TextDim, fontSize = Type.Caption, maxLines = 1,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
+        )
+        error?.let { Text(it, color = Bad, modifier = Modifier.padding(horizontal = 16.dp)) }
+
+        if (view == 0) {
+            MapView(aircraft, tracks, home, active, selected, infos, routes) { selected = it }
+        } else {
+            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    Box {
+                        Radar(aircraft, home, RANGES[rangeIdx], selected) { selected = it }
+                        if (home == null && active) {
+                            Text(
+                                tr("Ohne Standort: Ansicht um die Flugzeuge zentriert"),
+                                color = TextDim,
+                                fontSize = Type.Hint,
+                                modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp),
+                            )
+                        }
+                    }
+                }
+                item {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RANGES.forEachIndexed { i, r ->
+                            FilterChip(selected = rangeIdx == i, onClick = { rangeIdx = i }, label = { Text("$r km", maxLines = 1, softWrap = false) })
+                        }
+                    }
+                }
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(tr("Fotos & Details online"), fontSize = Type.Body)
+                            Text(tr("Typ, Kennzeichen, Route und Foto von adsbdb.com (sendet nur den Transpondercode)"), color = TextDim, fontSize = Type.Hint)
+                        }
+                        Switch(checked = online, onCheckedChange = { online = it; Radio.setAdsbOnline(it) })
+                    }
+                }
+                item { SectionTitle(tr("Flugzeuge ({0})", aircraft.size)) }
+                if (aircraft.isEmpty()) {
+                    item {
+                        Text(
+                            if (active) tr("Warte auf Flugzeuge …") else tr("Starte den Empfang, um Flugzeuge in der Nähe zu sehen."),
+                            color = TextDim,
+                            fontSize = Type.Body,
+                        )
+                    }
+                }
+                items(aircraft, key = { it.hex }) { a ->
+                    if (a.hex == selected) {
+                        Box(Modifier.fillMaxWidth().clickable { selected = null }) {
+                            AircraftDetail(a, infos[a.hex], a.callsign?.let { routes[it] })
+                        }
+                    } else {
+                        AircraftCard(a, infos[a.hex]?.type, false) { selected = a.hex }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Classic radar view: aircraft by bearing and distance around the receiver, rings every quarter of [rangeKm]. */
+@Composable
+private fun Radar(list: List<Aircraft>, home: Pair<Double, Double>?, rangeKm: Int, selected: String?, onSelect: (String?) -> Unit) {
+    val measurer = rememberTextMeasurer()
+    val positioned = list.filter { it.lat != null && it.lon != null }
+    // centre: receiver or centroid of all aircraft
+    val centre = home ?: positioned.takeIf { it.isNotEmpty() }?.let { p ->
+        p.sumOf { it.lat!! } / p.size to p.sumOf { it.lon!! } / p.size
+    }
+    // (x,y) in km east/north of centre
+    val points = positioned.map { a ->
+        val (d, b) = if (centre != null) AdsbRunner.distanceBearing(centre.first, centre.second, a.lat!!, a.lon!!) else 0.0 to 0.0
+        Triple(a, d * sin(Math.toRadians(b)), d * cos(Math.toRadians(b)))
+    }
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(Corner.L))
+            .background(CanvasBg)
+            .pointerInput(points, rangeKm) {
+                detectTapGestures { pos ->
+                    val r = min(size.width, size.height) / 2f
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    val hit = points.minByOrNull { (_, x, y) ->
+                        hypot(cx + (x / rangeKm * r).toFloat() - pos.x, cy - (y / rangeKm * r).toFloat() - pos.y)
+                    }
+                    if (hit != null) {
+                        val dx = cx + (hit.second / rangeKm * r).toFloat() - pos.x
+                        val dy = cy - (hit.third / rangeKm * r).toFloat() - pos.y
+                        onSelect(if (hypot(dx, dy) < 60f) hit.first.hex else null)
+                    }
+                }
+            },
+    ) {
+        val r = min(size.width, size.height) / 2f
+        val c = Offset(size.width / 2f, size.height / 2f)
+        val style = TextStyle(color = TextDim, fontSize = Type.Tiny)
+        // range rings
+        for (k in 1..4) {
+            val rr = r * k / 4f
+            drawCircle(GridLineDim, rr, c, style = Stroke(1.dp.toPx()))
+            val t = measurer.measure("${rangeKm * k / 4} km", style)
+            drawText(t, topLeft = Offset(c.x + 4f, c.y - rr + 2f))
+        }
+        drawLine(GridLineDim, Offset(c.x, c.y - r), Offset(c.x, c.y + r))
+        drawLine(GridLineDim, Offset(c.x - r, c.y), Offset(c.x + r, c.y))
+        drawText(measurer.measure("N", TextStyle(color = Accent, fontSize = Type.Caption, fontWeight = FontWeight.Bold)), topLeft = Offset(c.x - 4f, 4f))
+        if (home != null) drawCircle(Accent, 5.dp.toPx(), c)
+
+        for ((a, x, y) in points) {
+            val px = c.x + (x / rangeKm * r).toFloat()
+            val py = c.y - (y / rangeKm * r).toFloat()
+            if (px < 0 || py < 0 || px > size.width || py > size.height) continue
+            val sel = a.hex == selected
+            val col = when {
+                a.emergency != null -> Bad
+                sel -> Warn
+                else -> altitudeColor(a.altitudeFt, onLight = false)
+            }
+            val s = (if (sel) 9 else 7).dp.toPx()
+            rotate(a.trackDeg?.toFloat() ?: 0f, Offset(px, py)) {
+                val path = Path().apply {
+                    moveTo(px, py - s)
+                    lineTo(px + s * 0.7f, py + s * 0.8f)
+                    lineTo(px, py + s * 0.4f)
+                    lineTo(px - s * 0.7f, py + s * 0.8f)
+                    close()
+                }
+                drawPath(path, col)
+            }
+            val label = (a.callsign ?: a.hex) + (a.altitudeFt?.let { "\n${it / 100}" } ?: "")
+            drawText(measurer.measure(label, TextStyle(color = col, fontSize = Type.Tiny, lineHeight = 11.sp)), topLeft = Offset(px + s, py - s))
+        }
+    }
+}
+
+/** One aircraft in the list: callsign, airline, type, altitude, speed, course, climb rate, squawk. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AircraftCard(a: Aircraft, type: String?, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        color = if (selected) Selected else Surface1, border = selectedBorder(selected),
+        shape = RoundedCornerShape(Corner.M),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(a.callsign ?: "–", fontWeight = FontWeight.Bold, fontSize = Type.Large, fontFamily = FontFamily.Monospace)
+                Text("  ${listOfNotNull(app.pocketspectra.data.Airlines.name(a.callsign), type).joinToString(" · ").ifEmpty { a.hex }}", color = TextDim, fontSize = Type.Caption, fontFamily = if (type == null) FontFamily.Monospace else FontFamily.Default, modifier = Modifier.weight(1f), maxLines = 1)
+                a.emergency?.let { Badge(it.uppercase(), Bad) }
+                a.distanceKm?.let { Text(String.format(app.pocketspectra.i18n.I18n.locale, "%.0f km", it), color = TextDim, fontSize = Type.Label) }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 6.dp)) {
+                Value(tr("Höhe"), when {
+                    a.onGround -> tr("am Boden")
+                    a.altitudeFt != null -> String.format(app.pocketspectra.i18n.I18n.locale, "%,d ft", a.altitudeFt) + String.format(app.pocketspectra.i18n.I18n.locale, " (%,d m)", (a.altitudeFt * 0.3048).toInt())
+                    else -> "–"
+                })
+                Value(tr("Tempo"), a.speedKt?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%.0f km/h", it * 1.852) } ?: "–")
+                Value(tr("Kurs"), a.trackDeg?.let { "${it.toInt()}° ${compass(it)}" } ?: "–")
+                a.verticalRateFpm?.let { v ->
+                    Value(tr("Steigen"), when { v > 200 -> "↑ $v ft/min"; v < -200 -> "↓ ${-v} ft/min"; else -> "–" })
+                }
+                a.squawk?.let { Value(tr("Squawk"), it) }
+            }
+            if (selected) {
+                Text(
+                    listOfNotNull(
+                        a.lat?.let { String.format(app.pocketspectra.i18n.I18n.locale, tr("Position %.4f, %.4f"), a.lat, a.lon) },
+                        a.rssi?.let { String.format(app.pocketspectra.i18n.I18n.locale, tr("Pegel %.1f dBFS"), it) },
+                        a.rssi?.let { r -> Radio.adsb.noiseDbfs?.let { "SNR ${Math.round(r - it)} dB" } },
+                        "${countOf(a.messages, tr("Nachricht"), tr("Nachrichten"))}",
+                        String.format(app.pocketspectra.i18n.I18n.locale, tr("zuletzt vor %.0f s"), a.seenSec),
+                    ).joinToString(" · "),
+                    color = TextDim,
+                    fontSize = Type.Caption,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Value(label: String, value: String) {
+    Column {
+        Text(value, fontSize = Type.Body, fontWeight = FontWeight.SemiBold)
+        Text(label, color = TextDim, fontSize = Type.Hint)
+    }
+}
+
+/** Compass direction for a heading in degrees. */
+private fun compass(deg: Double): String {
+    val dirs = listOf("N", "NO", "O", "SO", "S", "SW", "W", "NW")
+    return dirs[((deg + 22.5) / 45).toInt() % 8]
+}
+
+/** Map with a pull-up list of aircraft; tapping in the list selects and centres the aircraft. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+/** One-line summary of the selected aircraft, so the map stays visible. */
+@Composable
+private fun AircraftSummary(a: Aircraft, route: app.pocketspectra.sdr.RouteInfo?) {
+    Surface(color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(a.callsign ?: a.hex, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                if (route?.fromCode != null && route.toCode != null) Text("  ${route.fromCode} → ${route.toCode}", fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.weight(1f))
+                a.emergency?.let { Text(it.uppercase(), color = Bad, fontWeight = FontWeight.Bold, fontSize = Type.Caption) }
+            }
+            Text(
+                listOfNotNull(
+                    when {
+                        a.onGround -> tr("Boden")
+                        a.altitudeFt != null -> String.format(app.pocketspectra.i18n.I18n.locale, "%,d m", (a.altitudeFt * 0.3048).toInt())
+                        else -> null
+                    },
+                    a.speedKt?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%.0f km/h", it * 1.852) },
+                    a.distanceKm?.let { String.format(app.pocketspectra.i18n.I18n.locale, tr("%.0f km entfernt"), it) },
+                ).joinToString(" · ") + tr("  · Pfeil ▲ für Foto und Details"),
+                color = TextDim, fontSize = Type.Caption, maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+private fun androidx.compose.foundation.layout.ColumnScope.MapView(
+    aircraft: List<Aircraft>,
+    tracks: Map<String, List<Pair<Double, Double>>>,
+    home: Pair<Double, Double>?,
+    active: Boolean,
+    selected: String?,
+    infos: Map<String, app.pocketspectra.sdr.AircraftInfo?>,
+    routes: Map<String, app.pocketspectra.sdr.RouteInfo?>,
+    onSelect: (String?) -> Unit,
+) {
+    val offline by Radio.offlineMaps.installed.collectAsState()
+    var mapsSheet by rememberSaveable { mutableStateOf(false) }
+    var focusKey by remember { mutableIntStateOf(0) }
+    var focus by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    val sel = aircraft.firstOrNull { it.hex == selected }
+    val scaffold = androidx.compose.material3.rememberBottomSheetScaffoldState()
+    val sheetScope = androidx.compose.runtime.rememberCoroutineScope()
+    val expanded = scaffold.bottomSheetState.targetValue == androidx.compose.material3.SheetValue.Expanded
+    androidx.compose.material3.BottomSheetScaffold(
+        scaffoldState = scaffold,
+        modifier = Modifier.weight(1f),
+        sheetPeekHeight = if (sel != null) 150.dp else 76.dp,
+        sheetContainerColor = Surface1,
+        containerColor = Bg,
+        sheetContent = {
+            Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(horizontal = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (aircraft.isEmpty()) (if (active) tr("Warte auf Flugzeuge …") else tr("Empfang starten, um Flugzeuge zu sehen"))
+                        else "${countOf(aircraft.size, tr("Flugzeug"), tr("Flugzeuge"))}",
+                        fontSize = Type.Label,
+                        color = TextDim,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (sel != null) androidx.compose.material3.TextButton(onClick = { onSelect(null) }) { Text(tr("Schließen")) }
+                    androidx.compose.material3.IconButton(onClick = {
+                        sheetScope.launch { if (expanded) scaffold.bottomSheetState.partialExpand() else scaffold.bottomSheetState.expand() }
+                    }) {
+                        androidx.compose.material3.Icon(
+                            if (expanded) androidx.compose.material.icons.Icons.Default.KeyboardArrowDown else androidx.compose.material.icons.Icons.Default.KeyboardArrowUp,
+                            if (expanded) tr("Liste einklappen") else tr("Liste und Details aufklappen"),
+                        )
+                    }
+                }
+                if (sel != null && !expanded) AircraftSummary(sel, routes[sel.callsign ?: ""])
+                LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (sel != null && expanded) item(key = "detail") {
+                        AircraftDetail(sel, infos[sel.hex], sel.callsign?.let { routes[it] }, Modifier.padding(bottom = 8.dp))
+                    }
+                    items(aircraft, key = { it.hex }) { a ->
+                        Surface(
+                            onClick = {
+                                onSelect(a.hex)
+                                if (a.lat != null && a.lon != null) { focus = a.lat to a.lon; focusKey++ }
+                            },
+                            color = if (a.hex == selected) Selected else Surface2, border = selectedBorder(a.hex == selected),
+                            shape = RoundedCornerShape(Corner.M),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(a.callsign ?: a.hex, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                                    Text(
+                                        listOfNotNull(app.pocketspectra.data.Airlines.name(a.callsign), infos[a.hex]?.type).joinToString(" · ").ifEmpty { a.hex },
+                                        color = TextDim, fontSize = Type.Hint, maxLines = 1,
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        when {
+                                            a.onGround -> tr("Boden")
+                                            a.altitudeFt != null -> String.format(app.pocketspectra.i18n.I18n.locale, "%,d m", (a.altitudeFt * 0.3048).toInt())
+                                            else -> "–"
+                                        },
+                                        fontSize = Type.Label,
+                                    )
+                                    Text(
+                                        a.distanceKm?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%.0f km", it) } ?: if (a.lat == null) tr("ohne Position") else "",
+                                        color = TextDim, fontSize = Type.Hint,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    ) { pad ->
+        Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
+            AircraftMap(
+                Modifier.matchParentSize(), aircraft, tracks, home, selected,
+                onSelect = onSelect, offlineMaps = offline, focus = focus, focusKey = focusKey,
+            )
+            Surface(
+                onClick = { mapsSheet = true },
+                color = Surface1.copy(alpha = 0.92f),
+                shape = RoundedCornerShape(Corner.M),
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+            ) {
+                Text(tr("Karten") + if (offline.isNotEmpty()) " (${offline.size})" else "", fontSize = Type.Label, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+            }
+        }
+    }
+    if (mapsSheet) OfflineMapsSheet { mapsSheet = false }
+}

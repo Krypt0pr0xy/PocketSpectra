@@ -1,0 +1,253 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Small persistence layer on top of SharedPreferences. */
+class Prefs(context: Context) {
+    private val p: SharedPreferences = context.getSharedPreferences("pocketspectra", Context.MODE_PRIVATE)
+
+    var lastFreq: Long
+        get() = p.getLong("lastFreq", 100_000_000)
+        set(v) = p.edit().putLong("lastFreq", v).apply()
+    var lastDemod: Demod
+        get() = Demod.byId(p.getInt("lastDemod", 0))
+        set(v) = p.edit().putInt("lastDemod", v.id).apply()
+    var step: Int
+        get() = p.getInt("step", 100_000)
+        set(v) = p.edit().putInt("step", v).apply()
+    var afc: Boolean
+        get() = p.getBoolean("afc", false)
+        set(v) = p.edit().putBoolean("afc", v).apply()
+    var noiseReduction: Int
+        get() = p.getInt("noiseReduction", 0)
+        set(v) = p.edit().putInt("noiseReduction", v).apply()
+    var squelch: Float
+        get() = p.getFloat("squelch", -100f)
+        set(v) = p.edit().putFloat("squelch", v).apply()
+    /** UKW (WFM) has its own squelch: its stations are far stronger than radio traffic */
+    var squelchWfm: Float
+        get() = p.getFloat("squelchWfm", -100f)
+        set(v) = p.edit().putFloat("squelchWfm", v).apply()
+    fun squelchFor(d: Demod) = if (d == Demod.WFM) squelchWfm else squelch
+    fun setSquelchFor(d: Demod, db: Float) { if (d == Demod.WFM) squelchWfm = db else squelch = db }
+    /** NFM squelch type: 0 noise, 1 CTCSS, 2 DCS; selected tone index and DCS code (negative = inverted) */
+    /** DMR/dPMR channel filter in Hz, 0 = automatic (DMR 12.5 kHz, dPMR 8 kHz) */
+    /** DMR/dPMR squelch in dB, -100 = off */
+    var voiceSquelch: Float
+        get() = p.getFloat("voiceSquelch", -100f)
+        set(v) = p.edit().putFloat("voiceSquelch", v).apply()
+    var voiceBw: Int
+        get() = p.getInt("voiceBw", 0)
+        set(v) = p.edit().putInt("voiceBw", v).apply()
+    var toneMode: Int
+        get() = p.getInt("toneMode", 0)
+        set(v) = p.edit().putInt("toneMode", v).apply()
+    var toneCtcss: Int
+        get() = p.getInt("toneCtcss", 8)
+        set(v) = p.edit().putInt("toneCtcss", v).apply()
+    var toneDcs: Int
+        get() = p.getInt("toneDcs", 23)
+        set(v) = p.edit().putInt("toneDcs", v).apply()
+    var gain: Int  // tenth dB, -1 = auto
+        get() = p.getInt("gain", -1)
+        set(v) = p.edit().putInt("gain", v).apply()
+    var ppm: Int
+        get() = p.getInt("ppm", 0)
+        set(v) = p.edit().putInt("ppm", v).apply()
+
+    /** Frequency correction per stick (key: its description), null if never stored for it. */
+    fun ppmFor(device: String): Int? = ppmKey(device).let { k -> if (p.contains(k)) p.getInt(k, 0) else null }
+    /** Stores the correction of one stick. */
+    fun setPpmFor(device: String, v: Int) = p.edit().putInt(ppmKey(device), v).apply()
+    private fun ppmKey(device: String) = "ppm_" + device.hashCode().toUInt().toString(16)
+
+    /** Set once the former app-wide correction was handed to the first stick (1.4). */
+    var ppmMigrated: Boolean
+        get() = p.getBoolean("ppm_migrated", false)
+        set(v) = p.edit().putBoolean("ppm_migrated", v).apply()
+
+    /**
+     * Correction for the stick [device]. The first stick seen after the update to 1.4 takes over
+     * the former app-wide value (migration); any further new stick starts at 0. The result is
+     * stored for the stick.
+     */
+    fun correctionFor(device: String): Int {
+        val v = ppmFor(device) ?: (if (ppmMigrated) 0 else ppm).also { setPpmFor(device, it) }
+        ppmMigrated = true
+        return v
+    }
+
+    /** Automatic calibration from UKW (RDS) and DAB+ stations. */
+    var autoCalibrate: Boolean
+        get() = p.getBoolean("auto_cal", true)
+        set(v) = p.edit().putBoolean("auto_cal", v).apply()
+    var biasTee: Boolean
+        get() = p.getBoolean("biasTee", false)
+        set(v) = p.edit().putBoolean("biasTee", v).apply()
+    var directSampling: Boolean
+        get() = p.getBoolean("directSampling", false)
+        set(v) = p.edit().putBoolean("directSampling", v).apply()
+    /** Where the stick is: false = phone's USB port, true = rtl_tcp server in the network. */
+    var networkSource: Boolean
+        get() = p.getBoolean("networkSource", false)
+        set(v) = p.edit().putBoolean("networkSource", v).apply()
+    var netHost: String
+        get() = p.getString("netHost", "") ?: ""
+        set(v) = p.edit().putString("netHost", v).apply()
+    var netPort: Int
+        get() = p.getInt("netPort", 1234)
+        set(v) = p.edit().putInt("netPort", v).apply()
+    var stereo: Boolean
+        get() = p.getBoolean("stereo", true)
+        set(v) = p.edit().putBoolean("stereo", v).apply()
+    var deemphasis75: Boolean
+        get() = p.getBoolean("deemph75", false)
+        set(v) = p.edit().putBoolean("deemph75", v).apply()
+    var ismFreq: Long
+        get() = p.getLong("ismFreq", 433_920_000)
+        set(v) = p.edit().putLong("ismFreq", v).apply()
+    var voiceFreq: Long
+        get() = p.getLong("voiceFreq", 438_000_000)
+        set(v) = p.edit().putLong("voiceFreq", v).apply()
+    var voiceMode: String
+        get() = p.getString("voiceMode", "DMR") ?: "DMR"
+        set(v) = p.edit().putString("voiceMode", v).apply()
+    var vdl2Freq: Long
+        get() = p.getLong("vdl2Freq", 136_975_000)
+        set(v) = p.edit().putLong("vdl2Freq", v).apply()
+    var sondeFreq: Long
+        get() = p.getLong("sondeFreq", 403_000_000)
+        set(v) = p.edit().putLong("sondeFreq", v).apply()
+    var aprsFreq: Long
+        get() = p.getLong("aprsFreq", 144_800_000)
+        set(v) = p.edit().putLong("aprsFreq", v).apply()
+    var pagerFreq: Long
+        get() = p.getLong("pagerFreq", 439_987_500)
+        set(v) = p.edit().putLong("pagerFreq", v).apply()
+    var lastTab: Int
+        get() = p.getInt("lastTab", 0)
+        set(v) = p.edit().putInt("lastTab", v).apply()
+    var lastDabSid: Int
+        get() = p.getInt("lastDabSid", 0)
+        set(v) = p.edit().putInt("lastDabSid", v).apply()
+
+    /** Filter width last used with each demodulator. */
+    fun bandwidthFor(d: Demod): Int = d.normalize(p.getInt("bw_${d.name}", d.defaultBandwidth))
+    /** Remembers the filter width chosen for a mode. */
+    fun setBandwidthFor(d: Demod, bw: Int) = p.edit().putInt("bw_${d.name}", bw).apply()
+
+    /** Stored channels (memory list with groups). */
+    var memories: List<Memory>
+        get() = runCatching { memoriesFromJson(p.getString("memories", "[]")!!) }.getOrDefault(emptyList())
+        set(v) = p.edit().putString("memories", memoriesToJson(v)).apply()
+
+    var sstvFreq: Long
+        get() = p.getLong("sstvFreq", 145_800_000)
+        set(v) = p.edit().putLong("sstvFreq", v).apply()
+    var sstvDemod: Demod
+        get() = Demod.byId(p.getInt("sstvDemod", Demod.NFM.id))
+        set(v) = p.edit().putInt("sstvDemod", v.id).apply()
+
+    /** Last known position (degrees), kept for offline use; NaN = unknown. */
+    var obsLat: Double
+        get() = p.getString("obsLat", null)?.toDoubleOrNull() ?: Double.NaN
+        set(v) = p.edit().putString("obsLat", v.toString()).apply()
+    var obsLon: Double
+        get() = p.getString("obsLon", null)?.toDoubleOrNull() ?: Double.NaN
+        set(v) = p.edit().putString("obsLon", v.toString()).apply()
+    var satShowInactive: Boolean
+        get() = p.getBoolean("satShowInactive", false)
+        set(v) = p.edit().putBoolean("satShowInactive", v).apply()
+    var lrptRate: Int  // 72000 or 80000 symbols/s
+        get() = p.getInt("lrptRate", 72000)
+        set(v) = p.edit().putInt("lrptRate", v).apply()
+    var lrptOqpsk: Boolean
+        get() = p.getBoolean("lrptOqpsk", false)
+        set(v) = p.edit().putBoolean("lrptOqpsk", v).apply()
+    var satMinEl: Int
+        get() = p.getInt("satMinEl", 10)
+        set(v) = p.edit().putInt("satMinEl", v).apply()
+
+    var adsbOnline: Boolean  // look up type, photo and route on adsbdb.com
+        get() = p.getBoolean("adsbOnline", true)
+        set(v) = p.edit().putBoolean("adsbOnline", v).apply()
+    var adsbView: Int  // 0 = map, 1 = radar + list
+        get() = p.getInt("adsbView", 0)
+        set(v) = p.edit().putInt("adsbView", v).apply()
+
+    var scanThreshold: Float
+        get() = p.getFloat("scanThreshold", 10f)
+        set(v) = p.edit().putFloat("scanThreshold", v).apply()
+    /** Scanner threshold follows the noise and false alarms are checked by the signal detector. */
+    var scanAuto: Boolean
+        get() = p.getBoolean("scanAuto", true)
+        set(v) = p.edit().putBoolean("scanAuto", v).apply()
+    var scanHangMs: Int
+        get() = p.getInt("scanHang", 2500)
+        set(v) = p.edit().putInt("scanHang", v).apply()
+
+    /** Language code of the app (I18n.LANGUAGES), null until chosen: then English. */
+    var language: String?
+        get() = p.getString("language", null)
+        set(v) = p.edit().putString("language", v).apply()
+
+    var onboardingDone: Boolean
+        get() = p.getBoolean("onboardingDone", false)
+        set(v) = p.edit().putBoolean("onboardingDone", v).apply()
+
+    var dabFavorites: Set<Int>
+        get() = p.getStringSet("dabFavs", emptySet())!!.mapNotNull { it.toIntOrNull() }.toSet()
+        set(v) = p.edit().putStringSet("dabFavs", v.map { it.toString() }.toSet()).apply()
+
+    var dabStations: List<DabStation>
+        get() = runCatching {
+            val a = JSONArray(p.getString("dabStations", "[]"))
+            (0 until a.length()).map {
+                val o = a.getJSONObject(it)
+                DabStation(
+                    o.getInt("sid"), o.getString("label"), o.optString("ensemble"),
+                    o.getString("channel"), o.optInt("bitrate"), o.optBoolean("plus", true),
+                )
+            }
+        }.getOrDefault(emptyList())
+        set(v) {
+            val a = JSONArray()
+            v.forEach {
+                a.put(
+                    JSONObject().put("sid", it.sid).put("label", it.label).put("ensemble", it.ensemble)
+                        .put("channel", it.channel).put("bitrate", it.bitrate).put("plus", it.plus),
+                )
+            }
+            p.edit().putString("dabStations", a.toString()).apply()
+        }
+}
+
+/** Memory channels as JSON (export file and storage format). */
+fun memoriesToJson(list: List<Memory>): String {
+    val a = JSONArray()
+    list.forEach {
+        a.put(
+            JSONObject().put("id", it.id).put("name", it.name).put("freq", it.freq).put("demod", it.demod.id)
+                .put("bw", it.bandwidth).put("group", it.group).put("scan", it.scan),
+        )
+    }
+    return a.toString(1)
+}
+
+/** Reads memory channels from JSON (throws on malformed input; missing fields get defaults). */
+fun memoriesFromJson(json: String): List<Memory> {
+    val a = JSONArray(json)
+    return (0 until a.length()).map {
+        val o = a.getJSONObject(it)
+        val d = Demod.byId(o.optInt("demod", 1))
+        Memory(
+            o.optLong("id", System.nanoTime() + it), o.optString("name", ""), o.getLong("freq"), d,
+            o.optInt("bw", d.defaultBandwidth), o.optString("group", Memory.DEFAULT_GROUP).ifBlank { Memory.DEFAULT_GROUP },
+            o.optBoolean("scan", true),
+        )
+    }
+}

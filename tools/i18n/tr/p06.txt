@@ -1,0 +1,465 @@
+#880
+en Help with problems
+es Ayuda con problemas
+fr Aide en cas de problème
+pt Ajuda com problemas
+zh 故障帮助
+#881
+en Does the app crash or the stick hang? The error report contains the app log, the last crashes and the phone and stick model – no location data and no received messages. You decide yourself whom you send it to.
+es ¿Se cierra la app o se cuelga el stick? El informe de errores contiene el registro de la app, los últimos cierres y el modelo de móvil y de stick, sin datos de ubicación ni mensajes recibidos. Tú decides a quién se lo envías.
+fr L’application plante ou la clé se bloque ? Le rapport d’erreur contient le journal de l’application, les derniers plantages ainsi que les modèles du téléphone et de la clé – aucune donnée de position ni message reçu. Vous décidez vous-même à qui l’envoyer.
+pt O app trava ou o stick congela? O relatório de erros contém o log do app, os últimos travamentos e o modelo do celular e do stick – sem dados de localização nem mensagens recebidas. Você decide para quem enviá-lo.
+zh 应用崩溃或接收器卡住？错误报告包含应用日志、最近的崩溃记录以及手机和接收器型号——不含位置数据和接收到的消息。发给谁由你决定。
+#882
+en About
+es Acerca de
+fr À propos
+pt Sobre
+zh 关于
+#883
+en About Pocket Spectra, licences, privacy
+es Acerca de Pocket Spectra, licencias, privacidad
+fr À propos de Pocket Spectra, licences, confidentialité
+pt Sobre o Pocket Spectra, licenças, privacidade
+zh 关于 Pocket Spectra、许可证、隐私
+#884
+en Stick connection
+es Conexión del stick
+fr Connexion de la clé
+pt Conexão do stick
+zh 接收器连接
+#885
+en USB on the phone
+es USB en el móvil
+fr USB sur le téléphone
+pt USB no celular
+zh 手机 USB
+#886
+en Network (rtl_tcp)
+es Red (rtl_tcp)
+fr Réseau (rtl_tcp)
+pt Rede (rtl_tcp)
+zh 网络（rtl_tcp）
+#887
+en IP address or name
+es Dirección IP o nombre
+fr Adresse IP ou nom
+pt Endereço IP ou nome
+zh IP 地址或主机名
+#888 =
+#889
+en Connected · %.1f of %.1f Mbit/s
+es Conectado · %.1f de %.1f Mbit/s
+fr Connecté · %.1f sur %.1f Mbit/s
+pt Conectado · %.1f de %.1f Mbit/s
+zh 已连接 · %.1f / %.1f Mbit/s
+#890
+en Connected
+es Conectado
+fr Connecté
+pt Conectado
+zh 已连接
+#891
+en Connecting …
+es Conectando …
+fr Connexion …
+pt Conectando …
+zh 正在连接 …
+#892
+en Reconnect
+es Reconectar
+fr Reconnecter
+pt Reconectar
+zh 重新连接
+#893
+en The stick is plugged into another computer (e.g. BeagleBone, Raspberry Pi) running rtl_tcp: rtl_tcp -a 0.0.0.0. Phone and computer must be on the same network. 433 MHz, Meteor and ACARS also work over weak Wi-Fi; Voice, DAB+ and ADS-B need up to 40 Mbit/s, ideally with the computer cabled to the router. rtl_tcp has no password: only use it on your own network.
+es El stick está conectado a otro ordenador (p. ej. BeagleBone, Raspberry Pi) con rtl_tcp: rtl_tcp -a 0.0.0.0. El móvil y el ordenador deben estar en la misma red. 433 MHz, Meteor y ACARS funcionan también con Wi-Fi débil; Voz, DAB+ y ADS-B necesitan hasta 40 Mbit/s, mejor con el ordenador conectado por cable al router. rtl_tcp no tiene contraseña: úsalo solo en tu propia red.
+fr La clé est branchée sur un autre ordinateur (p. ex. BeagleBone, Raspberry Pi) qui exécute rtl_tcp : rtl_tcp -a 0.0.0.0. Le téléphone et l’ordinateur doivent être sur le même réseau. 433 MHz, Meteor et ACARS fonctionnent aussi avec un Wi-Fi faible ; Voix, DAB+ et ADS-B demandent jusqu’à 40 Mbit/s, idéalement avec l’ordinateur relié au routeur par câble. rtl_tcp n’a pas de mot de passe : à utiliser uniquement sur votre propre réseau.
+pt O stick está ligado a outro computador (ex.: BeagleBone, Raspberry Pi) que roda rtl_tcp: rtl_tcp -a 0.0.0.0. Celular e computador precisam estar na mesma rede. 433 MHz, Meteor e ACARS funcionam também com Wi-Fi fraco; Voz, DAB+ e ADS-B precisam de até 40 Mbit/s, de preferência com o computador ligado ao roteador por cabo. O rtl_tcp não tem senha: use só na sua própria rede.
+zh 接收器插在另一台运行 rtl_tcp 的电脑上（如 BeagleBone、Raspberry Pi）：rtl_tcp -a 0.0.0.0。手机和电脑必须在同一网络。433 MHz、Meteor 和 ACARS 在较弱的 Wi-Fi 下也能用；语音、DAB+ 和 ADS-B 需要最高 40 Mbit/s，电脑最好用网线连接路由器。rtl_tcp 没有密码：只在自己的网络中使用。
+#894
+en Share error report
+es Compartir informe de errores
+fr Partager le rapport d’erreur
+pt Compartilhar relatório de erros
+zh 分享错误报告
+#895
+en Creating report …
+es Creando informe …
+fr Création du rapport …
+pt Criando relatório …
+zh 正在生成报告 …
+#896
+en No measurement yet. Listen briefly to an FM station with RDS or a DAB+ programme.
+es Aún no hay medición. Escucha un momento una emisora FM con RDS o un programa DAB+.
+fr Pas encore de mesure. Écoutez brièvement une station FM avec RDS ou un programme DAB+.
+pt Nenhuma medição ainda. Ouça por um momento uma estação FM com RDS ou um programa DAB+.
+zh 尚无测量结果。请先收听一会儿带 RDS 的 FM 电台或 DAB+ 节目。
+#897
+en Stick is accurate
+es El stick es exacto
+fr La clé est juste
+pt O stick está preciso
+zh 接收器准确
+#898
+en Last corrected by {0}{1} ppm
+es Última corrección: {0}{1} ppm
+fr Dernière correction : {0}{1} ppm
+pt Última correção: {0}{1} ppm
+zh 上次校正 {0}{1} ppm
+#899
+en {0} · measured on {1}
+es {0} · medido en {1}
+fr {0} · mesuré sur {1}
+pt {0} · medido em {1}
+zh {0} · 依据 {1} 测得
+#900
+en Pulses
+es Pulsos
+fr Impulsions
+pt Pulsos
+zh 脉冲
+#901
+en Duration
+es Duración
+fr Durée
+pt Duração
+zh 时长
+#902
+en Offset
+es Desviación
+fr Décalage
+pt Desvio
+zh 频偏
+#903
+en Detected as {0}
+es Reconocido como {0}
+fr Reconnu comme {0}
+pt Reconhecido como {0}
+zh 识别为 {0}
+#904
+en Unknown signal · raw data saved
+es Señal desconocida · datos en bruto guardados
+fr Signal inconnu · données brutes enregistrées
+pt Sinal desconhecido · dados brutos salvos
+zh 未知信号 · 已保存原始数据
+#905
+en Frequency over time
+es Frecuencia en el tiempo
+fr Évolution de la fréquence
+pt Frequência ao longo do tempo
+zh 频率变化
+#906
+en Pulse diagram
+es Diagrama de pulsos
+fr Diagramme des impulsions
+pt Diagrama de pulsos
+zh 脉冲图
+#907
+en Suggested decoder
+es Propuesta de decodificador
+fr Décodeur proposé
+pt Sugestão de decodificador
+zh 建议的解码器
+#908 =
+#909
+en Copy as rtl_433 command
+es Copiar como comando rtl_433
+fr Copier comme commande rtl_433
+pt Copiar como comando rtl_433
+zh 复制为 rtl_433 命令
+#910
+en Analysis report
+es Informe de análisis
+fr Rapport d’analyse
+pt Relatório de análise
+zh 分析报告
+#911
+en Pulses online
+es Pulsos en línea
+fr Impulsions en ligne
+pt Pulsos online
+zh 在线查看脉冲
+#912
+en Loading …
+es Cargando …
+fr Chargement …
+pt Carregando …
+zh 正在加载 …
+#913
+en Total duration {0} ms · scroll sideways
+es Duración total {0} ms · desplaza de lado
+fr Durée totale {0} ms · faire défiler latéralement
+pt Duração total {0} ms · role para o lado
+zh 总时长 {0} ms · 左右滑动
+#914
+en Share raw signal
+es Compartir señal en bruto
+fr Partager le signal brut
+pt Compartilhar sinal bruto
+zh 分享原始信号
+#915
+en Signal-to-noise ratio {0} dB
+es Relación señal-ruido {0} dB
+fr Rapport signal/bruit {0} dB
+pt Relação sinal-ruído {0} dB
+zh 信噪比 {0} dB
+#916
+en 1 sonde
+es 1 sonda
+fr 1 sonde
+pt 1 sonda
+zh 1 个探空仪
+#917
+en Sonde
+es Sonda
+fr Sonde
+pt Sonda
+zh 探空仪
+#918
+en Radiosondes
+es Radiosondas
+fr Radiosondes
+pt Radiossondas
+zh 探空仪
+#919
+en Weather balloons, Vaisala RS41 · tap the frequency to change it
+es Globos sonda, Vaisala RS41 · toca la frecuencia para cambiarla
+fr Ballons-sondes, Vaisala RS41 · touchez la fréquence pour la modifier
+pt Balões meteorológicos, Vaisala RS41 · toque na frequência para alterá-la
+zh 探空气球，Vaisala RS41 · 点按频率可更改
+#920
+en Waiting for a sonde … The frequency is listed e.g. on radiosondy.info or sondehub.org; launches mostly at 0, 6, 12 and 18 h (UTC).
+es Esperando una sonda … La frecuencia aparece p. ej. en radiosondy.info o sondehub.org; los lanzamientos suelen ser a las 0, 6, 12 y 18 h (UTC).
+fr En attente d’une sonde … La fréquence est indiquée p. ex. sur radiosondy.info ou sondehub.org ; lâchers surtout à 0, 6, 12 et 18 h (UTC).
+pt Aguardando uma sonda … A frequência aparece, por ex., em radiosondy.info ou sondehub.org; lançamentos geralmente às 0, 6, 12 e 18 h (UTC).
+zh 等待探空仪 … 频率可在 radiosondy.info 或 sondehub.org 等网站查到；通常在 0、6、12、18 点（UTC）施放。
+#921
+en Tap the frequency above, then start receiving. Antenna about 17 cm vertical.
+es Toca la frecuencia arriba y luego inicia la recepción. Antena de unos 17 cm vertical.
+fr Touchez la fréquence en haut, puis démarrez la réception. Antenne d’env. 17 cm verticale.
+pt Toque na frequência acima e depois inicie a recepção. Antena de cerca de 17 cm vertical.
+zh 点按上方频率，然后开始接收。天线约 17 cm，垂直放置。
+#922
+en falling
+es cayendo
+fr en descente
+pt caindo
+zh 下降中
+#923
+en towards {0}°
+es hacia {0}°
+fr vers {0}°
+pt rumo a {0}°
+zh 朝 {0}°
+#924
+en Satellite
+es Satélite
+fr Satellite
+pt Satélite
+zh 卫星
+#925
+en Battery %.1f V
+es Batería %.1f V
+fr Batterie %.1f V
+pt Bateria %.1f V
+zh 电池 %.1f V
+#926
+en last
+es último
+fr dernier
+pt último
+zh 最近
+#927
+en Landing in about {0} min
+es Aterrizaje en unos {0} min
+fr Atterrissage dans env. {0} min
+pt Pouso em cerca de {0} min
+zh 约 {0} 分钟后着陆
+#928
+en , %.0f km from you
+es , a %.0f km de ti
+fr , à %.0f km de vous
+pt , a %.0f km de você
+zh ，距你 %.0f km
+#929
+en  (rough, without terrain)
+es  (aproximado, sin relieve)
+fr  (approximatif, sans relief)
+pt  (aproximado, sem relevo)
+zh （粗略估计，未考虑地形）
+#930
+en The spectrum appears as soon as reception is running
+es El espectro aparece en cuanto se inicia la recepción
+fr Le spectre apparaît dès que la réception est lancée
+pt O espectro aparece assim que a recepção começa
+zh 开始接收后将显示频谱
+#931
+en Pictures via slow-scan TV (Robot, Martin, Scottie, PD, Wraase), the mode is detected. The ISS transmits on special occasions on 145.800 MHz.
+es Imágenes por televisión de barrido lento (Robot, Martin, Scottie, PD, Wraase); el modo se detecta solo. La ISS emite en ocasiones especiales en 145,800 MHz.
+fr Images en télévision à balayage lent (Robot, Martin, Scottie, PD, Wraase), le mode est détecté. L’ISS émet lors d’occasions spéciales sur 145,800 MHz.
+pt Imagens por TV de varredura lenta (Robot, Martin, Scottie, PD, Wraase), o modo é detectado. A ISS transmite em ocasiões especiais em 145,800 MHz.
+zh 慢扫描电视图像（Robot、Martin、Scottie、PD、Wraase），自动识别模式。ISS 会在特殊活动时于 145.800 MHz 发送。
+#932
+en Receive
+es Recibir
+fr Recevoir
+pt Receber
+zh 接收
+#933
+en waiting for picture …
+es esperando imagen …
+fr en attente d’image …
+pt aguardando imagem …
+zh 等待图像 …
+#934
+en SSTV picture
+es Imagen SSTV
+fr Image SSTV
+pt Imagem SSTV
+zh SSTV 图像
+#935
+en Received pictures ({0})
+es Imágenes recibidas ({0})
+fr Images reçues ({0})
+pt Imagens recebidas ({0})
+zh 已接收的图像（{0}）
+#936
+en No pictures yet. They are saved automatically.
+es Aún no hay imágenes. Se guardan automáticamente.
+fr Aucune image pour l’instant. Elles sont enregistrées automatiquement.
+pt Nenhuma imagem ainda. Elas são salvas automaticamente.
+zh 还没有图像。图像会自动保存。
+#937
+en Share SSTV picture
+es Compartir imagen SSTV
+fr Partager l’image SSTV
+pt Compartilhar imagem SSTV
+zh 分享 SSTV 图像
+#938
+en Squelch type
+es Tipo de squelch
+fr Type de squelch
+pt Tipo de squelch
+zh 静噪类型
+#939
+en Noise
+es Ruido
+fr Bruit
+pt Ruído
+zh 噪声
+#940
+en Received: {0}
+es Recibido: {0}
+fr Reçu : {0}
+pt Recebido: {0}
+zh 收到：{0}
+#941
+en The speaker only opens for stations with this {0} (e.g. PMR446 channel with sub-channel, repeater). The tone itself is filtered out.
+es El altavoz solo se abre con estaciones que envían este {0} (p. ej. canal PMR446 con subcanal, repetidor). El propio tono se filtra.
+fr Le haut-parleur ne s’ouvre que pour les stations avec ce {0} (p. ex. canal PMR446 avec sous-canal, relais). La tonalité elle-même est filtrée.
+pt O alto-falante só abre para estações com este {0} (ex.: canal PMR446 com subcanal, repetidora). O próprio tom é filtrado.
+zh 只有带此{0}的电台才会打开扬声器（如带子信道的 PMR446 信道、中继）。音调本身会被滤除。
+#942
+en pilot tone
+es tono piloto
+fr ton pilote
+pt tom piloto
+zh 亚音频
+#943
+en code
+es código
+fr code
+pt código
+zh 数字码
+#944
+en CTCSS tone
+es Tono CTCSS
+fr Ton CTCSS
+pt Tom CTCSS
+zh CTCSS 亚音
+#945
+en DCS code
+es Código DCS
+fr Code DCS
+pt Código DCS
+zh DCS 数字码
+#946
+en Digital data radio of aircraft, successor of ACARS. Antenna for about 137 MHz (about 52 cm), range up to about 200 km.
+es Radio de datos digital de los aviones, sucesora de ACARS. Antena para unos 137 MHz (unos 52 cm), alcance de hasta unos 200 km.
+fr Liaison de données numérique des avions, successeur de l’ACARS. Antenne pour env. 137 MHz (env. 52 cm), portée jusqu’à env. 200 km.
+pt Rádio de dados digital dos aviões, sucessor do ACARS. Antena para cerca de 137 MHz (cerca de 52 cm), alcance de até cerca de 200 km.
+zh 飞机的数字数据链，ACARS 的后继者。天线约 137 MHz（约 52 cm），接收距离可达约 200 km。
+#947
+en {0} frames · {1} participants
+es {0} tramas · {1} participantes
+fr {0} trames · {1} participants
+pt {0} quadros · {1} participantes
+zh {0} 帧 · {1} 个参与者
+#948
+en Registration, flight, address or text
+es Matrícula, vuelo, dirección o texto
+fr Immatriculation, vol, adresse ou texte
+pt Matrícula, voo, endereço ou texto
+zh 注册号、航班、地址或文本
+#949
+en ACARS messages only (without link frames)
+es Solo mensajes ACARS (sin tramas de enlace)
+fr Messages ACARS uniquement (sans trames de liaison)
+pt Só mensagens ACARS (sem quadros de enlace)
+zh 仅 ACARS 消息（不含链路帧）
+#950
+en Start receiving. On 136.975 MHz there is almost always traffic when aircraft are in range.
+es Inicia la recepción. En 136,975 MHz casi siempre hay tráfico cuando hay aviones al alcance.
+fr Démarrez la réception. Sur 136,975 MHz, il y a presque toujours du trafic quand des avions sont à portée.
+pt Inicie a recepção. Em 136,975 MHz quase sempre há tráfego quando há aviões ao alcance.
+zh 请开始接收。只要附近有飞机，136.975 MHz 上几乎总有通信。
+#951
+en Waiting for frames …
+es Esperando tramas …
+fr En attente de trames …
+pt Aguardando quadros …
+zh 等待数据帧 …
+#952
+en  Switch off “ACARS only” to see all frames.
+es  Desactiva «Solo ACARS» para ver todas las tramas.
+fr  Désactivez « ACARS uniquement » pour voir toutes les trames.
+pt  Desative “Só ACARS” para ver todos os quadros.
+zh  关闭“仅 ACARS”可查看所有帧。
+#953
+en Link management
+es Gestión del enlace
+fr Gestion de liaison
+pt Gerenciamento de enlace
+zh 链路管理
+#954
+en Acknowledgement
+es Acuse de recibo
+fr Accusé de réception
+pt Confirmação
+zh 确认
+#955
+en Data
+es Datos
+fr Données
+pt Dados
+zh 数据
+#956
+en Address {0}
+es Dirección {0}
+fr Adresse {0}
+pt Endereço {0}
+zh 地址 {0}
+#957
+en Analogue
+es Analógico
+fr Analogique
+pt Analógico
+zh 模拟
+#958 =
+#959
+en News
+es Noticias
+fr Informations
+pt Notícias
+zh 新闻

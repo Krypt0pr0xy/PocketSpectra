@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// File recordings, see recorder.h.
+#include "recorder.h"
+#include <unistd.h>
+
+bool FileRecorder::start(const std::string& path, size_t ringBytes) {
+    stop();
+    std::lock_guard<std::mutex> l(mtx_);
+    f_ = fopen(path.c_str(), "wb");
+    if (!f_) {
+        LOGW("recording: cannot create %s", path.c_str());
+        return false;
+    }
+    writeHeader(f_);
+    ring_.resize(ringBytes);
+    written_.store(0);
+    dropped_.store(0);
+    quit_.store(false);
+    active_.store(true);
+    th_ = std::thread([this] { loop(); });
+    LOGI("recording to %s", path.c_str());
+    return true;
+}
+
+void FileRecorder::stop() {
+    std::lock_guard<std::mutex> l(mtx_);
+    if (!f_) return;
+    active_.store(false);  // producers stop first, the writer then drains the rest
+    quit_.store(true);
+    if (th_.joinable()) th_.join();
+    finish(f_);
+    fclose(f_);
+    f_ = nullptr;
+    if (dropped_.load()) LOGW("recording: %llu bytes dropped (storage too slow)", (unsigned long long)dropped_.load());
+}
+
+void FileRecorder::write(const void* data, size_t n) {
+    if (!active_.load(std::memory_order_relaxed)) return;
+    size_t w = ring_.write(static_cast<const uint8_t*>(data), n);
+    if (w < n) dropped_.fetch_add(n - w, std::memory_order_relaxed);
+}
+
+void FileRecorder::loop() {
+    std::vector<uint8_t> buf(256 * 1024);
+    for (;;) {
+        size_t n = ring_.read(buf.data(), buf.size());
+        if (n) {
+            fwrite(buf.data(), 1, n, f_);
+            written_.fetch_add(n, std::memory_order_relaxed);
+            continue;
+        }
+        if (quit_.load()) break;
+        usleep(20000);
+    }
+    fflush(f_);
+}
+
+bool WavRecorder::start(const std::string& path) {
+    rate_.store(0);
+    return FileRecorder::start(path, 48000 * 4 * 2);  // 2 s of audio
+}
+
+void WavRecorder::writeFloat(const float* stereo, size_t frames, int rate) {
+    if (!active() || rate <= 0) return;
+    int r = rate_.load(std::memory_order_relaxed);
+    if (r == 0) rate_.store(rate);
+    else if (r != rate) return;
+    tmp_.resize(frames * 2);
+    for (size_t i = 0; i < frames * 2; i++) {
+        float v = stereo[i] * 32767.f;
+        tmp_[i] = (int16_t)(v > 32767.f ? 32767.f : (v < -32768.f ? -32768.f : v));
+    }
+    write(tmp_.data(), tmp_.size() * 2);
+}
+
+static void put32(uint8_t* p, uint32_t v) { for (int i = 0; i < 4; i++) p[i] = (uint8_t)(v >> (8 * i)); }
+static void put16(uint8_t* p, uint16_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
+
+static void header(uint8_t* h, uint32_t rate, uint32_t data) {
+    memcpy(h, "RIFF", 4);
+    put32(h + 4, 36 + data);
+    memcpy(h + 8, "WAVEfmt ", 8);
+    put32(h + 16, 16);
+    put16(h + 20, 1);  // PCM
+    put16(h + 22, 2);
+    put32(h + 24, rate);
+    put32(h + 28, rate * 4);
+    put16(h + 32, 4);
+    put16(h + 34, 16);
+    memcpy(h + 36, "data", 4);
+    put32(h + 40, data);
+}
+
+// placeholder, rewritten by finish() once rate and size are known
+void WavRecorder::writeHeader(FILE* f) {
+    uint8_t h[44];
+    header(h, 48000, 0);
+    fwrite(h, 1, sizeof h, f);
+}
+
+void WavRecorder::finish(FILE* f) {
+    uint8_t h[44];
+    int r = rate_.load();
+    header(h, (uint32_t)(r > 0 ? r : 48000), (uint32_t)std::min<uint64_t>(bytes(), 0xFFFFFFF0u));
+    fseek(f, 0, SEEK_SET);
+    fwrite(h, 1, sizeof h, f);
+}

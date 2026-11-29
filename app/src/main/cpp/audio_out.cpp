@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Audio output for analog radio and DAB+, see audio_out.h.
+#include "audio_out.h"
+#include "recorder.h"
+#include <thread>
+
+AudioOut::~AudioOut() { stop(); }
+
+// Opens a stream at the given rate (no-op if already running at that rate).
+bool AudioOut::start(int sampleRate) {
+    std::lock_guard<std::mutex> l(mtx_);
+    if (stream_ && rate_ == sampleRate) return true;
+    close();
+    rate_ = sampleRate;
+    const int ms = bufferMs_.load();
+    prebufFrames_ = sampleRate * ms / 1000;
+    lowFrames_ = prebufFrames_ / 2;                  // below: repeat frames (USB: 75 ms)
+    highFrames_ = sampleRate * (ms + 200) / 1000;    // above: drop frames (USB: 350 ms)
+    ring_.resize((size_t)sampleRate * 2 /*ch*/ * (ms + 450) / 1000);  // USB: 600 ms
+    prebuffering_ = true;
+    return open();
+}
+
+void AudioOut::stop() {
+    std::lock_guard<std::mutex> l(mtx_);
+    close();
+    rate_ = 0;
+}
+
+// Shared, power-saving media stream; AAudio pulls samples via dataCb().
+bool AudioOut::open() {
+    AAudioStreamBuilder* b = nullptr;
+    if (AAudio_createStreamBuilder(&b) != AAUDIO_OK) return false;
+    AAudioStreamBuilder_setDirection(b, AAUDIO_DIRECTION_OUTPUT);
+    AAudioStreamBuilder_setSampleRate(b, rate_);
+    AAudioStreamBuilder_setChannelCount(b, 2);
+    AAudioStreamBuilder_setFormat(b, AAUDIO_FORMAT_PCM_FLOAT);
+    AAudioStreamBuilder_setPerformanceMode(b, AAUDIO_PERFORMANCE_MODE_POWER_SAVING);
+    AAudioStreamBuilder_setSharingMode(b, AAUDIO_SHARING_MODE_SHARED);
+    AAudioStreamBuilder_setUsage(b, AAUDIO_USAGE_MEDIA);
+    AAudioStreamBuilder_setContentType(b, AAUDIO_CONTENT_TYPE_MUSIC);
+    AAudioStreamBuilder_setDataCallback(b, &AudioOut::dataCb, this);
+    AAudioStreamBuilder_setErrorCallback(b, &AudioOut::errorCb, this);
+    aaudio_result_t r = AAudioStreamBuilder_openStream(b, &stream_);
+    AAudioStreamBuilder_delete(b);
+    if (r != AAUDIO_OK) {
+        LOGE("AAudio open failed: %s", AAudio_convertResultToText(r));
+        stream_ = nullptr;
+        return false;
+    }
+    int actual = AAudioStream_getSampleRate(stream_);
+    if (actual != rate_) LOGW("AAudio rate %d != requested %d (resampled by system)", actual, rate_);
+    AAudioStream_requestStart(stream_);
+    return true;
+}
+
+void AudioOut::close() {
+    if (stream_) {
+        AAudioStream_requestStop(stream_);
+        AAudioStream_close(stream_);
+        stream_ = nullptr;
+    }
+}
+
+// Producer side (DSP thread). The fill level drifts slowly because stick and sound card run on
+// different clocks; dropping or repeating a single frame now and then is inaudible.
+void AudioOut::write(const float* stereo, size_t frames) {
+    if (!rate_ || frames == 0) return;
+    if (WavRecorder* r = rec_.load(std::memory_order_relaxed)) r->writeFloat(stereo, frames, rate_);
+    const size_t fill = ring_.available() / 2;
+    const size_t high = (size_t)highFrames_, low = (size_t)lowFrames_;
+    if (fill > high && frames > 1) {
+        frames--;  // drop one frame: stick clock is faster than audio clock
+    }
+    ring_.write(stereo, frames * 2);
+    if (fill < low && !prebuffering_) {
+        ring_.write(stereo + (frames - 1) * 2, 2);  // repeat one frame
+    }
+}
+
+void AudioOut::writeS16(const int16_t* stereo, size_t frames) {
+    tmp_.resize(frames * 2);
+    for (size_t i = 0; i < frames * 2; i++) tmp_[i] = stereo[i] * (1.0f / 32768.0f);
+    write(tmp_.data(), frames);
+}
+
+// Real-time callback of AAudio: no locks, no allocation. Waits for bufferMs_ of audio before
+// starting (and again after an underrun), so short hiccups do not crackle.
+aaudio_data_callback_result_t AudioOut::dataCb(AAudioStream*, void* user, void* audio, int32_t frames) {
+    auto* self = static_cast<AudioOut*>(user);
+    float* out = static_cast<float*>(audio);
+    if (self->flushReq_.exchange(false)) {
+        self->ring_.clear();
+        self->prebuffering_ = true;
+    }
+    size_t need = (size_t)frames * 2;
+    if (self->prebuffering_) {
+        if (self->ring_.available() < (size_t)self->prebufFrames_ * 2) {
+            std::memset(out, 0, need * sizeof(float));
+            return AAUDIO_CALLBACK_RESULT_CONTINUE;
+        }
+        self->prebuffering_ = false;
+    }
+    size_t got = self->ring_.read(out, need);
+    if (got < need) {
+        std::memset(out + got, 0, (need - got) * sizeof(float));
+        self->prebuffering_ = true;  // underrun: wait for buffer to refill
+    }
+    const float vol = self->volume_.load();
+    for (size_t i = 0; i < got; i++) {
+        float v = out[i] * vol;
+        out[i] = v > 1.f ? 1.f : (v < -1.f ? -1.f : v);
+    }
+    return AAUDIO_CALLBACK_RESULT_CONTINUE;
+}
+
+void AudioOut::errorCb(AAudioStream*, void* user, aaudio_result_t err) {
+    // e.g. headphones plugged/unplugged: the stream must be reopened from another thread
+    auto* self = static_cast<AudioOut*>(user);
+    LOGW("AAudio error %s, reopening", AAudio_convertResultToText(err));
+    std::thread([self]() {
+        std::lock_guard<std::mutex> l(self->mtx_);
+        if (!self->rate_) return;
+        self->close();
+        self->open();
+    }).detach();
+}

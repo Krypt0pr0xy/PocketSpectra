@@ -1,0 +1,17 @@
+#!/bin/bash
+# Installs everything needed to build Pocket Spectra on Debian/Ubuntu (as used on the build server).
+set -e
+apt-get update -qq
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-21-jdk-headless git unzip curl cmake ninja-build \
+  pkg-config build-essential python3-numpy python3-scipy
+SDK=${ANDROID_HOME:-/opt/android-sdk}
+if [ ! -x $SDK/cmdline-tools/latest/bin/sdkmanager ]; then
+  mkdir -p $SDK/cmdline-tools && cd $SDK/cmdline-tools
+  curl -sSLo t.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+  unzip -q t.zip && mv cmdline-tools latest && rm t.zip
+fi
+yes | $SDK/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
+$SDK/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" \
+  "ndk;27.0.12077973" "cmake;3.22.1"
+echo "sdk.dir=$SDK" > "$(dirname "$0")/../local.properties"
+echo "Fertig. Bauen mit: ./gradlew assembleRelease"

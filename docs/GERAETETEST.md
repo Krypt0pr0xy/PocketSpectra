@@ -1,0 +1,254 @@
+# Gerätetest Pocket Spectra 1.0
+
+Abhaken, was funktioniert. Bei Problemen: Einstellungen → „Fehlerbericht teilen“ und dazuschreiben, welcher Punkt.
+**(neu)** = auf einem echten Gerät noch nie getestet.
+
+Handy: ______________________ · Android: ____ · Stick: ______________________
+
+## Alle Funktionen (Durchgang vor jeder größeren Version)
+
+Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleinen Versionen reichen die Bereiche, die die Version berührt.
+
+**Allgemein**
+- [ ] **A-01** Einstellungen → Sprache → English: alles sofort Englisch; zurück auf Deutsch
+- [ ] **A-02** Stick anstecken: Erlaubnis, „Stick bereit“; Stick kurz ziehen und wieder stecken: verbindet selbst neu
+- [ ] **A-03** Einstellungen → Netzwerk (rtl_tcp) → Verbinden: Radio läuft über WLAN
+- [ ] **A-04** Radio starten, Bildschirm sperren: Ton läuft, Sperrbildschirm zeigt Sender und Knöpfe; Kopfhörertaste „weiter“ wechselt den Sender
+- [ ] **A-05** Bei Radio, DAB+ und ADS-B steht oben „SNR … dB“
+- [ ] **A-06** Handy quer drehen: Leiste links, nichts abgeschnitten
+- [ ] **A-07** Update über die alte Version: Speicherkanäle, ppm und Einstellungen sind noch da
+- [ ] **A-10** Einstellungen → Einführung anzeigen: 4 Seiten, „Los geht’s“ schließt
+
+**Voice: Analog**
+- [ ] **V-01** Frequenz per Tastenfeld, Wischen, ‹ › und Tippen ins Spektrum ändern
+- [ ] **V-02** Spektrum mit zwei Fingern und der Lupe zoomen
+- [ ] **V-03** Jede Modulation einmal: UKW (WFM), Flugfunk (AM), 2 m (NFM), Kurzwelle (AM-Sync, LSB/USB)
+- [ ] **V-04** UKW-Frequenz mit NFM: Hinweis „WFM empfohlen“
+- [ ] **V-05** Squelch bei NFM und WFM über den Pegel ziehen: Ton aus, „SQUELCH“ oben; „Aus“: Ton wieder da
+- [ ] **V-06** PMR446 mit CTCSS-Funkgerät: gehörter Ton wird angezeigt, „Übernehmen“ öffnet nur für diesen Ton
+- [ ] **V-07** UKW: „Auto · 200 kHz“, Stereo bei starkem Sender; schwacher Sender: weich auf Mono
+- [ ] **V-08** Flugfunk AM neben der Frequenz: „AFC +… Hz“ erscheint, Ton klar
+- [ ] **V-09** NFM mit Rauschen: Rauschunterdrückung Mittel macht es leiser, Stimme bleibt
+- [ ] **V-10** UKW-Sender mit RDS: Name nach ca. 1 s, Radiotext folgt
+- [ ] **V-11** Roter Punkt: „● REC“, nach Stopp steht die WAV unter Extras → Aufnahmen und spielt ab
+- [ ] **V-12** Stern speichert Kanal; Speicher → Export und Import
+- [ ] **V-13** Scanner mit Quelle Spektrum, Speicher, Band und Bereich je einmal starten
+- [ ] **V-14** Scanner Auto auf 2 m: hält nur bei echten Aussendungen
+- [ ] **V-15** Während des Scans Weiter, Halten, Sperren; Treffer speichern
+- [ ] **V-16** Schnellwahl „Flugfunk“: Frequenz und AM gesetzt
+- [ ] **V-17** Radio quer: großes Spektrum, Bedienung rechts
+- [ ] **V-18** NFM-Kanal fest: Stick läuft mit 240 kS/s (Spektrum 240 kHz breit), Ton sauber
+
+**Voice: DMR / dPMR**
+- [ ] **D-01** DMR-Relais: Sprache verständlich, TG/ID/Farbcode angezeigt
+- [ ] **D-02** dPMR-Funkgerät auf PMR446: Sprache und Kennung
+- [ ] **D-03** Filter 6,25 und 25 kHz umschalten: gilt sofort
+- [ ] **D-04** DMR-Squelch über den Pegel: Ton stumm, Gespräch trotzdem in der Liste
+- [ ] **D-05** Kanalsuche 70 cm: hält bei Gesprächen, „Weiter“ und „Hier bleiben“
+- [ ] **D-06** Gesprächsliste zeigt Frequenz, Dauer und Zeitschlitz
+
+**DAB+**
+- [ ] **B-01** DAB+ Suchlauf: Sender werden gefunden
+- [ ] **B-02** DAB+-Sender: Ton, Radiotext, Slideshow
+- [ ] **B-03** Favorit setzen, Suchfeld filtert
+
+**ADS-B**
+- [ ] **F-01** ADS-B starten: Flugzeuge in der Liste
+- [ ] **F-02** Karte mit Flugspur; ohne Internet Grundkarte
+- [ ] **F-03** Flugzeug antippen, ▲: Foto und Route (mit Internet)
+- [ ] **F-04** Radar zeigt Entfernung und Richtung
+- [ ] **F-06** ADS-B: oben SNR (ohne Flugzeuge 0 dB); Flugzeug-Details mit SNR
+- [ ] **F-07** Karten → Offline-Straßenkarte laden, danach ohne Netz sichtbar
+
+**433 MHz**
+- [ ] **I-01** 433 MHz Geräte erkennen: Funkthermometer erscheint
+- [ ] **I-02** Band 868,3 MHz wählen und starten
+- [ ] **I-03** Signalanalyse mit Funkfernbedienung: Pulse und Vorschlag
+
+**Digital**
+- [ ] **G-01** Pager auf DAPNET 439,9875 MHz: Funkrufe kommen an
+- [ ] **G-02** Bekannte Kanäle: e*Message antippen stellt die Frequenz ein
+- [ ] **G-03** SSTV-Aufnahme oder ISS-Aktion: Bild entsteht
+- [ ] **G-04** Standort bestimmen: Überflüge werden berechnet
+- [ ] **G-05** NOAA-Überflug über 30°: APT-Bild in der Galerie
+- [ ] **G-06** Meteor-Überflug: LRPT-Bild
+- [ ] **G-07** Knopf am Überflug: App startet selbst und stoppt danach
+- [ ] **G-08** In Küstennähe: AIS-Schiffe auf der Karte
+- [ ] **G-09** ACARS: Nachrichten kommen, Suche filtert
+- [ ] **G-10** APRS 144,800 MHz: Stationen auf der Karte
+- [ ] **G-11** Radiosonde zur Startzeit: Position und Höhe
+- [ ] **G-12** VDL2 136,975 MHz: Nachrichten
+
+**Einstellungen**
+- [ ] **E-01** Gain von Automatisch auf einen festen Wert: Pegel ändert sich
+- [ ] **E-02** ppm ändern: Sender rückt; zweiter Stick hat eigenen Wert
+- [ ] **E-03** UKW mit RDS hören: unter „Automatisch kalibrieren“ steht die letzte Messung
+- [ ] **E-04** Stereo aus: MONO
+- [ ] **E-05** Bias-T an mit aktivem Verstärker: Empfang besser
+- [ ] **E-06** V3 mit Direct Sampling: Kurzwelle hörbar
+
+**Extras**
+- [ ] **X-01** Bandplan-Eintrag antippen: Radio stellt das Band ein
+- [ ] **X-02** Antennenrechner 145 MHz: Werte plausibel (Dipol ca. 98 cm)
+- [ ] **X-03** Rohsignal aufnehmen, teilen, löschen
+- [ ] **X-04** Rohsignal abspielen: passende Funktion startet ohne Stick
+
+**Technik**
+- [ ] **T-01** 30 Minuten UKW im Hintergrund: keine Aussetzer, Akku normal
+
+## Installation (neu in 1.0)
+- [ ] 1.0 installiert, App heißt „Pocket Spectra“, Kanäle per Import zurückgeholt
+
+## Start und Stick
+- [ ] **(neu)** Erster Start zeigt die Einführung (4 Seiten), „Überspringen“ und „Los geht’s“ schließen sie
+- [ ] Einstellungen → „Einführung anzeigen“ öffnet sie erneut
+- [ ] Stick anstecken → Zugriff erlauben → „Stick bereit“
+- [ ] Stick abziehen und wieder anstecken → verbindet von selbst neu
+- [ ] App in den Hintergrund → Empfang läuft weiter (Benachrichtigung sichtbar)
+
+## Radio
+- [ ] UKW-Sender mit Stereo, RDS zeigt Sendername und Radiotext
+- [ ] Flugfunk (AM) und 2 m (NFM) mit Squelch
+- [ ] Speicherkanal anlegen, Speicherkanal aufrufen
+- [ ] **(neu)** Knöpfe „Speicher“ und „Scanner“ einzeilig, kein Lautstärkeregler mehr (Handytasten regeln)
+- [ ] **(neu)** Scanner läuft: Leiste mit Stopp/Weiter/Halten/Sperren direkt unter dem Wasserfall, Wasserfall sichtbar
+- [ ] **(neu)** Scanner „Band“ (z. B. Flugfunk 118–137 MHz) läuft durch das ganze Band, nicht nur durch den sichtbaren Ausschnitt
+- [ ] **(neu)** Handy quer: großes Spektrum, schmale Leiste links mit allen 6 Bereichen; Tippen/Ziehen im Spektrum stimmt ab; Zoom −/+; Speicher und Scanner rechts erreichbar
+- [ ] **(neu)** Drehen hoch/quer unterbricht den Ton nicht
+- [ ] **(neu)** Frequenzanzeige hochkant: „MHz“ steht in einer Zeile
+
+## DAB+
+- [ ] Suchlauf findet Sender, Ton und Slideshow
+- [ ] Zweiter Suchlauf: bisherige Sender bleiben in der Liste
+- [ ] Favorit setzen (Stern), Suche im Suchfeld
+- [ ] Einstellungen → DAB+-Senderliste löschen (mit Rückfrage)
+
+## Flugzeuge (ADS-B)
+- [ ] Flugzeuge auf der Karte, Foto und Route (mit Internet)
+- [ ] Flugzeug antippen: Kurzinfo unten, Karte bleibt sichtbar; Pfeil ▲ zeigt Foto und Details, ▼ klappt zu
+- [ ] **(neu)** Ohne Internet mit geladener Offline-Karte: Straßen und Gebäude sichtbar
+
+## 433 MHz
+- [ ] Funksensoren (Thermometer o. ä.) erscheinen
+- [ ] Signalanalyse zeigt Funkfernbedienung
+
+## Digital
+- [ ] Pager (DAPNET 439,9875 MHz) oder andere Funkrufe
+- [ ] SSTV (wenn die ISS sendet oder von einem Funkamateur)
+- [ ] **(neu)** Satelliten: „Empfang starten“-Karte und Knopf am Überflug sichtbar
+- [ ] **(neu)** Meteor-LRPT bei einem Überflug mit mindestens 30° Höhe → Bild in der Galerie (sonst „LRPT 80k“ versuchen)
+- [ ] **(neu)** AIS (nur in Wassernähe): Schiffe auf der Karte, Details mit Name und Ziel
+- [ ] **(neu)** ACARS: Nachrichten auf 131,525 / 131,725 MHz (in Flughafennähe am häufigsten)
+
+## Extras
+- [ ] **(neu)** Bandplan: Eintrag antippen → wechselt ins Radio mit passender Frequenz und Modulation
+- [ ] **(neu)** Antennenrechner: Frequenz eingeben → Längen für Dipol, Monopol usw.
+
+## Version 1.8.2: Squelch bei UKW, ADS-B-SNR immer sichtbar
+- [ ] Voice → Analog, WFM (UKW-Radio): unter „Bandbreite“ steht „Rauschsperre (Squelch)“; Regler über den Pegel ziehen: Ton blendet aus, oben „SQUELCH“; „Aus“: Ton wieder da, ohne Knacken
+- [ ] Auf NFM wechseln: dort gilt wieder der alte Squelch-Wert, zurück auf WFM der UKW-Wert
+- [ ] ADS-B starten: nach 1–2 s steht oben „SNR … dB“ (ohne Flugzeuge 0 dB, mit Flugzeugen meist 10–25 dB)
+
+## Version 1.8.1: Squelch bei DMR/dPMR, SNR bei ADS-B
+- [ ] Voice → DMR / dPMR: Pegelanzeige und Regler „Rauschsperre (Squelch)“; Schwelle über den Pegel ziehen: Ton stumm, Gespräch erscheint trotzdem in der Liste; „Aus“: Ton wieder da
+- [ ] ADS-B: oben neben dem App-Namen steht ein SNR (nach 1–2 s mit Flugzeugen); Flugzeug antippen: „SNR … dB“ neben dem Pegel
+
+## Version 1.8: Sprachen
+- [ ] Update über 1.7.1: die App bleibt Deutsch; Einstellungen → Sprache · Language → English: alles sofort Englisch, auch nach Neustart der App; zurück auf Deutsch
+- [ ] Neu installiert (oder App-Daten gelöscht): Einführung auf Englisch, oben die Sprachen; ein Tipp stellt die Einführung sofort um
+- [ ] Jede Sprache einmal kurz: Voice, DAB+, ADS-B, 433 MHz, Digital, Extras, Einstellungen – kein Text abgeschnitten oder übereinander
+- [ ] Englisch/Chinesisch: Frequenzen mit Punkt (100.400 MHz), sonst mit Komma; Frequenzeingabe nimmt beides
+- [ ] Sprache wechseln, während der Empfang läuft: Ton läuft weiter, die Anzeige wechselt
+- [ ] Benachrichtigung (Stopp, Lauter …) in der gewählten Sprache (nach dem nächsten Start des Empfangs)
+
+## Version 1.7.1: Pager-Kanäle
+- [ ] Digital → Pager: Liste „Bekannte Kanäle“, e*Message 465,970 MHz antippen und dekodieren: Funkrufe kommen an
+
+## Version 1.7: Voice, Squelch-Typ, Scanner im Spektrum
+- [ ] Unten heißen die Bereiche „Voice“ und „ADS-B“; Voice hat oben „Analog“ und „DMR / dPMR“, unter Digital gibt es kein DMR mehr
+- [ ] PMR446-Funkgerät mit Unterkanal (CTCSS, z. B. 88,5 Hz): im Radio NFM auf dem Kanal, „Empfangen: CTCSS …“ erscheint, „Übernehmen“ → Ton nur bei diesem Gerät
+- [ ] Falschen Ton einstellen: stumm; Funkgerät mit DCS-Code: „Empfangen: DCS D…“, nach Übernehmen offen
+- [ ] Mit CTCSS ist kein Brummen des Pilottons im Lautsprecher zu hören
+- [ ] Scanner, Quelle „Spektrum“: scannt den sichtbaren Bereich um die Frequenz; mit Zoom wird er kleiner; „Weiter“ springt zum nächsten aktiven Kanal
+
+## Version 1.7: DMR
+- [ ] DMR-Relais in der Nähe (repeatermap.de) einstellen: Sprache klar, nicht mehr rau oder abgehackt
+- [ ] Unter dem Spektrum steht „Fester Kanal: Stick nur 240 kHz breit“, das Spektrum zeigt den Kanal
+- [ ] Kanalsuche 70 cm starten: bleibt bei einem aktiven Relais stehen, Ton kommt, nach dem Gespräch geht es weiter
+- [ ] „Hier bleiben“: Suche endet, Kanal bleibt, Hinweis wieder „Fester Kanal“
+- [ ] Filter 8 / 12,5 / 16 kHz umschalten: Markierung im Spektrum wird schmaler/breiter, Sprache bleibt verständlich
+- [ ] Gefundenen Kanal in der Liste antippen: Empfang dort
+- [ ] dPMR: Kanalsuche PMR446 mit einem dPMR-Funkgerät
+
+## Version 1.6.1: RDS und SNR-Anzeige
+- [ ] UKW-Sender mit RDS antippen: Sendername erscheint nach etwa 1 s (vorher mehrere Sekunden)
+- [ ] Mehrere UKW-Sender nacheinander durchschalten: RDS kommt jedes Mal schnell
+- [ ] Oben neben „Pocket Spectra“ steht „SNR … dB“, Antenne abziehen → Wert fällt und wird gelb/rot
+- [ ] DAB+ hören: SNR erscheint ebenfalls; ADS-B oder 433 MHz: keine SNR-Anzeige
+- [ ] Handy quer: SNR steht links in der Leiste unter dem Zahnrad
+
+## Version 1.6: Final Design
+- [ ] Alle Bereiche einmal durchtippen: nichts abgeschnitten, keine Wörter mitten im Wort umgebrochen, markierte Zeilen gut lesbar (feiner Rahmen)
+- [ ] Systemschrift auf „groß“ stellen (Einstellungen → Anzeige): Radio, 433 MHz, Extras, Aufnahmen und Satelliten bleiben bedienbar
+- [ ] DAB+ im Querformat: Senderbild, Stopp und Text sind gleichzeitig zu sehen
+- [ ] Aufnahme im Radio starten: oben erscheint „● REC“
+- [ ] Fehlerbericht mit rtl_tcp teilen: im Bericht steht „rtl_tcp (Server)“ statt der IP-Adresse
+- [ ] Meteor-M2-3/M2-4 bei einem hohen Überflug (über 30°): Bild kommt in der Galerie an
+
+## Version 1.5: Automatische Rauschsperre im Scanner
+- [ ] Scanner, Schwelle „Auto“, Band 2 m oder 70 cm: bleibt nur bei echten Funksprüchen stehen, kaum Stopps auf Rauschen; unten in der Leiste steht „Auto … dB“
+- [ ] Flugfunk-Band (AM): Funksprüche werden gefunden, auch schwache
+- [ ] Ein Störträger (z. B. Vielfache von 28,8 MHz beim Stick oder ein dauerhaft unmodulierter Kanal): wird nach zwei Durchläufen als „Störträger“ gesperrt, „Freigeben“ hebt das auf
+- [ ] „Von Hand“: Schieber wirkt wie in 1.4
+
+## Version 1.4: UKW und Kalibrierung
+- [ ] UKW, Bandbreite „Auto“: starker Ortssender → „Auto · 200 kHz“ und STEREO; schwacher Sender → „STEREO … %“ oder „MONO“, weniger Rauschen als früher
+- [ ] Ein schwacher Sender direkt neben einem starken (100 kHz): Auto wird schmaler (110/80 kHz), Zwitschern/Übersprechen weniger; Bandbreite springt nicht ständig hin und her
+- [ ] Feste Bandbreiten 200/150/110/80 kHz: lassen sich wählen, Spektrum zeigt die Breite
+- [ ] Automatisch kalibrieren (Einstellungen, an): einige Minuten UKW mit RDS hören → Zeile „Zuletzt … ppm korrigiert · gemessen an …“ oder „Stick stimmt“; danach liegen Flugfunk-Sender ohne AFC mittig
+- [ ] DAB+ ein Programm hören → Kalibrierung zeigt „DAB …“ als Quelle
+- [ ] Zweiter Stick oder rtl_tcp: eigener ppm-Wert, der erste Stick behält seinen
+
+## Version 1.3: Feinabstimmung und neue Decoder
+- [ ] Radio, Flugfunk AM: „Auto-Feinabstimmung“ ein, einen Sender knapp daneben einstellen: „AFC …“ erscheint, Ton wird klarer; im Rauschen läuft nichts weg
+- [ ] Spektrum mit Auto-Feinabstimmung: knapp neben ein Signal tippen → rastet auf den Kanal ein
+- [ ] Nach einigen Sendern: Vorschlag zur Frequenzkorrektur (nur wenn der Stick wirklich daneben liegt), „Übernehmen“ setzt ppm
+- [ ] Sonden: Frequenz einer DWD-Station (z. B. Stuttgart, München) zur Startzeit, Sonde erscheint mit Höhe und Bahn
+- [ ] VDL2 auf 136,975 MHz: ACARS-Nachrichten und (Schalter aus) Verbindungsrahmen
+- [ ] DMR an einem Amateurfunk-Relais (438–439 MHz): Sprache verständlich, TG/ID/Zeitschlitz/Farbcode stimmen (mit Relaisliste vergleichen)
+- [ ] dPMR: zwei dPMR-Funkgeräte auf PMR446 Kanal 1: Sprache und IDs
+
+## Version 1.2: Neue Funktionen
+- [ ] Sperrbildschirm beim Radio: Sendername/Radiotext, Knöpfe Leiser, Sender zurück, Stopp, Sender weiter, Lauter funktionieren
+- [ ] Bluetooth-Kopfhörer oder Auto: Weiter/Zurück-Tasten wechseln den Sender
+- [ ] DAB+: Sperrbildschirm zeigt Sender und DAB-Text, Weiter/Zurück springt durch die Favoriten
+- [ ] Spektrum mit zwei Fingern zoomen, danach mit einem Finger ziehen und tippen
+- [ ] Rauschunterdrückung bei NFM (Relais) und AM (Flugfunk) in allen Stufen anhören
+- [ ] Ton aufnehmen (roter Punkt) im Radio und bei DAB+, unter Extras → Aufnahmen anhören (Teilen → Player)
+- [ ] Rohsignal aufnehmen (Radio, 433 MHz), danach ▶: Funktion startet mit der Aufnahme, Hinweis oben, „Beenden“ schaltet zurück zum Stick
+- [ ] APRS auf 144,800 MHz: Stationen auf Karte und Liste, Details mit Kommentar und Entfernung
+
+## Version 1.1: Spektrum und Netzwerk-Stick
+- [ ] Radio: Im Spektrum mit dem Finger langsam und schnell hin und her ziehen (Zoom 1× und 4×): Die rote Markierung bleibt unter dem Finger und springt nicht zurück; nach dem Loslassen gleitet die Ansicht zur Mitte
+- [ ] Radio: Mit den Pfeiltasten über mehrere MHz abstimmen: Spektrum und Wasserfall springen nicht hin und her
+- [ ] Server (z. B. BeagleBone, Raspberry Pi) nach `docs/RTL_TCP_SERVER.md` einrichten
+- [ ] Einstellungen → Stick-Anschluss → „Netzwerk (rtl_tcp)“, IP und Port eintragen, „Verbinden“: oben „Stick bereit“, in den Einstellungen „rtl_tcp …, Tuner …“
+- [ ] Über WLAN: 433 MHz, ACARS, UKW-Radio (Ton ohne Aussetzer?), DAB+, Flüge
+- [ ] Über WLAN: Verstärkung und Bias-Tee ändern wirken
+- [ ] Netzwerk weg (rtl_tcp auf dem Server neu starten): App meldet „Netzwerkverbindung unterbrochen“, verbindet selbst neu, Radio läuft weiter
+- [ ] Einstellungen zeigen während des Empfangs die Datenrate („… von … Mbit/s“); bei schwachem WLAN erscheint oben „WLAN zu langsam“
+- [ ] Radio über WLAN mit ausgeschaltetem Bildschirm 10 Minuten hören: keine Aussetzer
+- [ ] Scanner über WLAN: findet Sender an der richtigen Frequenz
+- [ ] Falsche IP: Meldung „nicht erreichbar“ nach etwa 12 Sekunden
+- [ ] Zurück auf „USB am Handy“: Stick am Handy funktioniert wie vorher
+
+## Tablet (falls vorhanden)
+- [ ] **(neu)** Hochkant: Leiste links mit Beschriftung, Inhalte gut lesbar
+- [ ] **(neu)** Quer: Radio mit großem Spektrum, Karten über die volle Breite
+
+## Aussehen
+- [ ] **(neu)** Alle Texte gut lesbar (kein dunkler Text auf dunklem Grund), auch quer
+- [ ] **(neu)** Untere Leiste: 6 Symbole gleichmäßig, Beschriftungen mittig und vollständig, auch mit großer Systemschrift
+- [ ] **(neu)** Knöpfe „Speicher“/„Scanner“ und die Scanner-Leiste einzeilig
+- [ ] **(neu)** Einstellungen → „Über Pocket Spectra“ zeigt Version 1.3.0 und Lizenzen
+- [ ] **(neu)** Pager, SSTV, 433 MHz und ACARS haben oben die gleiche Kopfkarte mit Startknopf

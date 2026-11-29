@@ -1,0 +1,288 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.ui
+
+import app.pocketspectra.i18n.tr
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Message
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import app.pocketspectra.data.countOf
+import app.pocketspectra.data.formatMhz
+import app.pocketspectra.sdr.Function
+import app.pocketspectra.sdr.Radio
+import app.pocketspectra.sdr.VoiceCall
+import app.pocketspectra.sdr.VoiceMode
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+
+
+/** dPMR446 channels (6.25 kHz raster from 446.103125 MHz). */
+private val PMR446_DIGITAL = (0 until 16).map { 446_103_125L + it * 6_250L }
+
+/**
+ * DMR and dPMR: digital radio voice (amateur repeaters, professional users, digital PMR446).
+ * Who talks (talk group / target, radio ID, time slot, colour code), call log, speech through the
+ * phone speaker. Encrypted calls stay silent.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun DigitalVoiceScreen() {
+    val fn by Radio.function.collectAsState()
+    val calls by Radio.voice.calls.collectAsState()
+    val mode by Radio.voiceMode.collectAsState()
+    val freq by Radio.voiceFreq.collectAsState()
+    val active = fn == Function.DIGIVOICE
+    var keypad by rememberSaveable { mutableStateOf(false) }
+    var tick by remember { mutableLongStateOf(0L) }
+    androidx.compose.runtime.LaunchedEffect(active) { while (active) { tick = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
+    val now = calls.firstOrNull { it.running }
+    val scan by Radio.voiceScanner.state.collectAsState()
+    val center by Radio.voiceCenter.collectAsState()
+    val rate by Radio.voiceRate.collectAsState()
+    val raster = if (mode == VoiceMode.DMR) 12_500 else 6_250
+    val filterBw by Radio.voiceBw.collectAsState()
+
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
+        item {
+            ScreenHeader(
+                icon = Icons.AutoMirrored.Filled.Message,
+                title = tr("DMR / dPMR"),
+                description = tr("Digitaler Sprechfunk: Amateurfunk-Relais (DMR, meist 438–439 MHz) und digitales PMR446 (dPMR, 446,1–446,2 MHz). Verschlüsselte Gespräche bleiben stumm."),
+                running = active,
+                startLabel = tr("Empfang starten"),
+                onStart = { Radio.startDigitalVoice() },
+                onStop = { Radio.stop() },
+                status = if (active) (if (now != null) tr("Gespräch läuft") else tr("Warte auf Gespräch …")) else null,
+                trailing = { if (calls.isNotEmpty()) IconButton(onClick = { Radio.voice.clear() }) { Icon(Icons.Default.DeleteSweep, tr("Liste leeren"), tint = TextDim) } },
+            )
+        }
+        item {
+            // flows: with a large font the frequency moves below the mode chips instead of being cut
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                VoiceMode.entries.forEach { m -> FilterChip(selected = mode == m, onClick = { Radio.setVoiceMode(m) }, label = { Text(m.label, maxLines = 1, softWrap = false) }) }
+                Surface(onClick = { keypad = true }, color = Surface2, shape = RoundedCornerShape(Corner.M)) {
+                    Text(formatMhz(freq, 5), fontSize = Type.Lead, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
+                }
+            }
+            val bw by Radio.voiceBw.collectAsState()
+            Row(
+                Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(tr("Filter"), color = TextDim, fontSize = Type.Label)
+                listOf(0, 6_250, 8_000, 10_000, 12_500, 16_000, 25_000).forEach { w ->
+                    FilterChip(
+                        selected = bw == w, onClick = { Radio.setVoiceBw(w) },
+                        label = { Text(if (w == 0) tr("Auto") else app.pocketspectra.data.formatBandwidth(w), maxLines = 1, softWrap = false) },
+                    )
+                }
+            }
+            Text(
+                if (bw == 0) tr("Auto: {0} kHz, am besten für {1}. Schmaler hilft gegen einen starken Nachbarkanal, breiter bei einem Sender neben der Frequenz.", if (mode == VoiceMode.DMR) "12,5" else "8", mode.label)
+                else tr("Gilt sofort und auch für die Kanalsuche."),
+                color = TextDim, fontSize = Type.Hint,
+            )
+            if (mode == VoiceMode.DPMR) {
+                Text(tr("PMR446-Kanal"), color = TextDim, fontSize = Type.Caption, modifier = Modifier.padding(top = 6.dp))
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PMR446_DIGITAL.forEachIndexed { i, f ->
+                        FilterChip(selected = freq == f, onClick = { Radio.setVoiceFreq(f) }, label = { Text("${i + 1}", fontSize = Type.Caption, maxLines = 1, softWrap = false) })
+                    }
+                }
+            }
+            VoiceSquelch(active, scan.running)
+        }
+        item {
+            // 240 kHz around the channel; while scanning the stick sees 1.92 MHz (zoomed the same)
+            SpectrumWaterfall(
+                modifier = Modifier.fillMaxWidth().height(120.dp),
+                active = active,
+                centerHz = if (active && center > 0) center else freq,
+                spanHz = rate,
+                markerHz = freq,
+                markerWidthHz = if (filterBw > 0) filterBw else if (mode == VoiceMode.DMR) 12_500 else 8_000,
+                zoom = (rate / 240_000f).coerceAtLeast(1f),
+                snapHz = raster,
+                onTap = if (active && !scan.running) ({ f -> Radio.setVoiceFreq(Math.round(f.toDouble() / raster) * raster) }) else null,
+            )
+            if (active) {
+                Text(
+                    if (scan.running) tr("Kanalsuche: Stick empfängt 1,92 MHz auf einmal")
+                    else tr("Fester Kanal: Stick nur 240 kHz breit (spart Akku und Rechenleistung). Antippen wählt einen Kanal."),
+                    color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+        if (now != null) item { CallCard(now, highlight = true) }
+        item { VoiceScanCard(scan, active, mode, freq) }
+        if (scan.hits.isNotEmpty()) {
+            item { SectionTitle(tr("Gefundene Kanäle ({0})", scan.hits.size)) }
+            items(scan.hits, key = { "hit-${it.freq}" }) { h ->
+                Surface(
+                    onClick = { Radio.setVoiceFreq(h.freq) },
+                    color = if (h.freq == freq) Selected else Surface1, border = selectedBorder(h.freq == freq),
+                    shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(formatMhz(h.freq, 5), fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+                        Text(
+                            tr("{0} · zuletzt {1}", countOf(h.count, tr("Mal"), tr("Mal")), callTime.format(Date(h.lastSeen))),
+                            color = TextDim, fontSize = Type.Caption, maxLines = 1, softWrap = false,
+                        )
+                    }
+                }
+            }
+        }
+        item { SectionTitle(if (calls.isEmpty()) tr("Gespräche") else tr("Gespräche ({0})", calls.size)) }
+        if (calls.isEmpty()) {
+            item {
+                Text(
+                    if (active) tr("Warte auf ein Gespräch … Ein Relais in der Nähe findest du z. B. auf repeatermap.de.") else tr("Frequenz oben antippen, Betriebsart wählen und Empfang starten."),
+                    color = TextDim, fontSize = Type.Body,
+                )
+            }
+        }
+        items(calls.filter { !it.running }, key = { "${it.start}-${it.slot}-${it.mode}" }) { c -> CallCard(c, highlight = false) }
+    }
+    if (keypad) FrequencyKeypadDialog(freq, onDismiss = { keypad = false }) {
+        keypad = false
+        if (it in 24_000_000L..1_766_000_000L) Radio.setVoiceFreq(it)
+    }
+    if (tick < 0) Text("")  // reading tick refreshes the running call duration
+}
+
+/** Level squelch: mutes the speech of weak (garbled) signals; the call list keeps running. */
+@Composable
+private fun VoiceSquelch(active: Boolean, scanning: Boolean) {
+    val sq by Radio.voiceSquelch.collectAsState()
+    val sig by Radio.signal.collectAsState()
+    Text(tr("Rauschsperre (Squelch)"), color = TextDim, fontSize = Type.Caption, modifier = Modifier.padding(top = 8.dp))
+    SignalMeter(if (active && !scanning) sig.db else -120f, sq)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Slider(value = sq, onValueChange = { Radio.setVoiceSquelch(it) }, valueRange = -100f..-10f, modifier = Modifier.weight(1f))
+        Text(
+            if (sq <= -99f) tr("Aus") else "${sq.toInt()} dB",
+            color = TextDim, fontSize = Type.Label,
+            modifier = Modifier.width(64.dp).padding(start = 8.dp),
+        )
+    }
+    Text(
+        if (active && sq > -99f && !sig.squelchOpen && !scanning) tr("Signal unter der Schwelle: Ton stumm, die Gesprächsliste läuft weiter.")
+        else tr("Schaltet den Ton bei schwachen, verstümmelten Signalen ab. Die Kanalsuche hat ihre eigene Erkennung."),
+        color = TextDim, fontSize = Type.Hint,
+    )
+}
+
+private val callTime = SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale)
+
+/** Channel scan: band choice, start/stop, what it does right now, "Weiter" and "Hier bleiben". */
+@Composable
+private fun VoiceScanCard(scan: app.pocketspectra.sdr.ScanState, active: Boolean, mode: VoiceMode, freq: Long) {
+    val bands = remember(mode, freq) { Radio.voiceBands() }
+    var band by rememberSaveable { mutableIntStateOf(0) }
+    val b = bands[band.coerceIn(0, bands.size - 1)]
+    Surface(color = Surface1, shape = RoundedCornerShape(Corner.L), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(tr("Kanalsuche"), fontWeight = FontWeight.SemiBold, fontSize = Type.Lead)
+            Text(
+                tr("Sucht im gewählten Bereich Kanäle mit {0}-Signalen, bleibt bei Gesprächen stehen und macht 2 s nach dem Ende weiter.", mode.label),
+                color = TextDim, fontSize = Type.Hint,
+            )
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                bands.forEachIndexed { i, x ->
+                    FilterChip(selected = i == band, enabled = !scan.running, onClick = { band = i }, label = { Text(x.name, maxLines = 1, softWrap = false) })
+                }
+            }
+            Text(
+                "${formatMhz(b.from, 4).removeSuffix(" MHz")} – ${formatMhz(b.to, 4)} · ${countOf(((b.to - b.from) / b.raster + 1).toInt(), tr("Kanal"), tr("Kanäle"))}",
+                color = TextDim, fontSize = Type.Caption,
+            )
+            if (scan.running) {
+                Text(
+                    scan.current?.let { "${scan.status} · ${formatMhz(it.freq, 5)}" } ?: scan.status,
+                    color = if (scan.current != null) Good else TextMain, fontSize = Type.Body,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { Radio.voiceScanner.skip() }, enabled = scan.current != null) { Text(tr("Weiter")) }
+                    Button(onClick = { Radio.stopVoiceScan() }) { Text(tr("Hier bleiben")) }
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = { Radio.startVoiceScan(b) }) { Text(if (active) tr("Suche starten") else tr("Empfang und Suche starten")) }
+                    if (scan.hits.isNotEmpty()) TextButton(onClick = { Radio.voiceScanner.clearHits() }) { Text(tr("Liste leeren")) }
+                }
+            }
+        }
+    }
+}
+
+/** One call: target (talk group / called ID), source ID, slot, colour code, time, duration. */
+@Composable
+private fun CallCard(c: VoiceCall, highlight: Boolean) {
+    Surface(color = if (highlight) Selected else Surface1, border = selectedBorder(highlight), shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    (if (c.mode == VoiceMode.DMR && c.group) "TG " else tr("an ")) + c.target.ifEmpty { "?" },
+                    fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(end = 8.dp),
+                )
+                Text(tr("von ") + c.source.ifEmpty { "?" }, fontFamily = FontFamily.Monospace, color = Accent)
+                Spacer(Modifier.weight(1f))
+                if (c.running) Badge("SPRICHT", Good)
+            }
+            Text(
+                listOfNotNull(
+                    callTime.format(Date(c.start)),
+                    if (c.freq > 0) formatMhz(c.freq, 4) else null,
+                    "${c.seconds} s",
+                    c.mode.label,
+                    if (c.mode == VoiceMode.DMR && c.slot > 0) tr("Zeitschlitz {0}", c.slot) else null,
+                    if (c.colorCode >= 0) tr("Farbcode {0}", c.colorCode) else null,
+                ).joinToString(" · "),
+                color = TextDim, fontSize = Type.Hint,
+            )
+        }
+    }
+}

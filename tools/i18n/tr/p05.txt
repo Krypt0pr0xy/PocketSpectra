@@ -1,0 +1,880 @@
+#730
+en Phone-in
+es Llamadas de oyentes
+fr Libre antenne
+pt Participação de ouvintes
+zh 热线节目
+#731
+en Travel
+es Viajes
+fr Voyages
+pt Viagens
+zh 旅游
+#732
+en Leisure
+es Ocio
+fr Loisirs
+pt Lazer
+zh 休闲
+#733 =
+#734
+en Country
+es Country
+fr Country
+pt Country
+zh 乡村音乐
+#735
+en National music
+es Música nacional
+fr Musique nationale
+pt Música nacional
+zh 民族音乐
+#736
+en Oldies
+es Oldies
+fr Rétro
+pt Antigas
+zh 怀旧金曲
+#737
+en Folk
+es Folk
+fr Folk
+pt Folk
+zh 民谣
+#738
+en Documentary
+es Documental
+fr Documentaire
+pt Documentário
+zh 纪实
+#739
+en Alarm test
+es Prueba de alarma
+fr Test d’alarme
+pt Teste de alarme
+zh 警报测试
+#740
+en Alarm
+es Alarma
+fr Alarme
+pt Alarme
+zh 警报
+#741
+en Station time
+es Hora de la emisora
+fr Heure de la station
+pt Hora da estação
+zh 电台时间
+#742
+en Record
+es Grabar
+fr Enregistrer
+pt Gravar
+zh 录制
+#743
+en Saved recordings
+es Grabaciones guardadas
+fr Enregistrements sauvegardés
+pt Gravações salvas
+zh 已保存的录音
+#744
+en No recordings yet.
+es Aún no hay grabaciones.
+fr Aucun enregistrement pour l’instant.
+pt Nenhuma gravação ainda.
+zh 还没有录音。
+#745
+en Raw signals (.cu8) can be played in the app as if a stick were connected – ideal for demos without an antenna – and also opened with rtl_433, SDR++ or SDR#. They are large: radio about 230 MB per minute, 433 MHz about 30 MB per minute.
+es Las señales en bruto (.cu8) se pueden reproducir en la app como si hubiera un stick conectado –ideal para demostraciones sin antena– y también abrir con rtl_433, SDR++ o SDR#. Ocupan mucho: radio unos 230 MB por minuto, 433 MHz unos 30 MB por minuto.
+fr Les signaux bruts (.cu8) peuvent être lus dans l’application comme si une clé était branchée – idéal pour une démo sans antenne – et aussi ouverts avec rtl_433, SDR++ ou SDR#. Ils sont volumineux : radio env. 230 Mo par minute, 433 MHz env. 30 Mo par minute.
+pt Sinais brutos (.cu8) podem ser reproduzidos no app como se houvesse um stick conectado – ideal para demonstrações sem antena – e também abertos no rtl_433, SDR++ ou SDR#. São grandes: rádio cerca de 230 MB por minuto, 433 MHz cerca de 30 MB por minuto.
+zh 原始信号（.cu8）可在应用中回放，就像接了接收器一样——非常适合无天线演示——也可用 rtl_433、SDR++ 或 SDR# 打开。文件很大：收音机约每分钟 230 MB，433 MHz 约每分钟 30 MB。
+#746
+en Delete recording?
+es ¿Borrar la grabación?
+fr Supprimer l’enregistrement ?
+pt Excluir a gravação?
+zh 删除录音？
+#747
+en First start a function (Voice, DAB+, 433 MHz, ADS-B …), then you can record it here.
+es Primero inicia una función (Voz, DAB+, 433 MHz, ADS-B …) y luego podrás grabarla aquí.
+fr Lancez d’abord une fonction (Voix, DAB+, 433 MHz, ADS-B …), puis vous pourrez l’enregistrer ici.
+pt Primeiro inicie uma função (Voz, DAB+, 433 MHz, ADS-B …), depois você pode gravá-la aqui.
+zh 请先启动一个功能（语音、DAB+、433 MHz、ADS-B …），然后即可在这里录制。
+#748
+en  Stop audio
+es  Detener audio
+fr  Arrêter le son
+pt  Parar áudio
+zh  停止录音
+#749
+en  Audio (WAV)
+es  Audio (WAV)
+fr  Son (WAV)
+pt  Áudio (WAV)
+zh  音频（WAV）
+#750
+en  Stop raw signal
+es  Detener señal en bruto
+fr  Arrêter le signal brut
+pt  Parar sinal bruto
+zh  停止原始信号
+#751
+en  Raw signal
+es  Señal en bruto
+fr  Signal brut
+pt  Sinal bruto
+zh  原始信号
+#752
+en Audio {0}
+es Audio {0}
+fr Son {0}
+pt Áudio {0}
+zh 音频 {0}
+#753
+en Raw signal {0}
+es Señal en bruto {0}
+fr Signal brut {0}
+pt Sinal bruto {0}
+zh 原始信号 {0}
+#754
+en Storage lasts for about {0}
+es El almacenamiento alcanza para unos {0}
+fr Stockage suffisant pour env. {0}
+pt O armazenamento dá para cerca de {0}
+zh 存储空间约可再录 {0}
+#755
+en Storage too slow: {0} lost
+es Almacenamiento demasiado lento: {0} perdidos
+fr Stockage trop lent : {0} perdus
+pt Armazenamento lento demais: {0} perdidos
+zh 存储速度太慢：丢失 {0}
+#756
+en No raw signal can be recorded while a recording is playing.
+es No se puede grabar señal en bruto mientras se reproduce una grabación.
+fr Impossible d’enregistrer un signal brut pendant la lecture d’un enregistrement.
+pt Não é possível gravar sinal bruto enquanto uma gravação é reproduzida.
+zh 回放录音时无法录制原始信号。
+#757
+en  · running
+es  · en curso
+fr  · en cours
+pt  · em andamento
+zh  · 进行中
+#758
+en Stop playback
+es Detener reproducción
+fr Arrêter la lecture
+pt Parar reprodução
+zh 停止回放
+#759
+en Play
+es Reproducir
+fr Lire
+pt Reproduzir
+zh 播放
+#760
+en Share
+es Compartir
+fr Partager
+pt Compartilhar
+zh 分享
+#761
+en Share recording
+es Compartir grabación
+fr Partager l’enregistrement
+pt Compartilhar gravação
+zh 分享录音
+#762
+en Stop recording
+es Detener grabación
+fr Arrêter l’enregistrement
+pt Parar gravação
+zh 停止录制
+#763
+en Record audio
+es Grabar audio
+fr Enregistrer le son
+pt Gravar áudio
+zh 录制音频
+#764
+en When which satellite is above you. Weather satellites transmit on 137 MHz, best with a V dipole or QFH antenna outdoors.
+es Cuándo pasa cada satélite sobre ti. Los satélites meteorológicos emiten en 137 MHz; lo mejor es un dipolo en V o una antena QFH al aire libre.
+fr Quand quel satellite passe au-dessus de vous. Les satellites météo émettent sur 137 MHz, idéalement avec un dipôle en V ou une antenne QFH à l’extérieur.
+pt Quando cada satélite passa sobre você. Satélites meteorológicos transmitem em 137 MHz, de preferência com dipolo em V ou antena QFH ao ar livre.
+zh 哪颗卫星何时经过你上空。气象卫星在 137 MHz 发射，最好在户外使用 V 形偶极子或 QFH 天线。
+#765
+en Choose a satellite and receive at once (stop by hand). For a pass below, the button on the pass starts and then stops by itself.
+es Elige un satélite y recibe al instante (parada manual). En un pase de abajo, el botón del pase inicia y luego se detiene solo.
+fr Choisissez un satellite et recevez tout de suite (arrêt manuel). Pour un passage ci-dessous, le bouton du passage démarre puis s’arrête tout seul.
+pt Escolha um satélite e receba na hora (parada manual). Em uma passagem abaixo, o botão da passagem inicia e depois para sozinho.
+zh 选择卫星并立即接收（需手动停止）。在下方的过境条目上点按按钮，会在过境时开始并在结束后自动停止。
+#766
+en Choose satellite
+es Elegir satélite
+fr Choisir un satellite
+pt Escolher satélite
+zh 选择卫星
+#767
+en Receive {0}
+es Recibir {0}
+fr Recevoir {0}
+pt Receber {0}
+zh 接收 {0}
+#768
+en  · pass in progress
+es  · pase en curso
+fr  · passage en cours
+pt  · passagem em andamento
+zh  · 正在过境
+#769
+en  · no pass right now, reception only with line of sight to the satellite
+es  · ahora no hay pase, solo se recibe con visión directa del satélite
+fr  · pas de passage en ce moment, réception seulement en vue du satellite
+pt  · nenhuma passagem agora, recepção só com visada para o satélite
+zh  · 当前没有过境，只有卫星可见时才能接收
+#770
+en Receiving {0}
+es Recibiendo {0}
+fr Réception de {0}
+pt Recebendo {0}
+zh 正在接收 {0}
+#771
+en {0} · sync {1} %
+es {0} · sincronía {1} %
+fr {0} · synchro {1} %
+pt {0} · sincronia {1} %
+zh {0} · 同步 {1} %
+#772
+en  · stop {0}
+es  · parada {0}
+fr  · arrêt {0}
+pt  · parada {0}
+zh  · {0} 停止
+#773
+en Weather image
+es Imagen meteorológica
+fr Image météo
+pt Imagem meteorológica
+zh 气象云图
+#774
+en Waiting for signal … (searching for sync patterns)
+es Esperando señal … (buscando patrones de sincronía)
+fr En attente du signal … (recherche des motifs de synchro)
+pt Aguardando sinal … (procurando padrões de sincronia)
+zh 等待信号 …（正在搜索同步码）
+#775
+en The image is saved automatically after the pass.
+es La imagen se guarda automáticamente tras el pase.
+fr L’image est enregistrée automatiquement après le passage.
+pt A imagem é salva automaticamente após a passagem.
+zh 过境结束后图像会自动保存。
+#776 =
+#777
+en Carrier %+.0f Hz ·
+es Portadora %+.0f Hz ·
+fr Porteuse %+.0f Hz ·
+pt Portadora %+.0f Hz ·
+zh 载波 %+.0f Hz ·
+#778
+en %.1f MB data
+es %.1f MB de datos
+fr %.1f Mo de données
+pt %.1f MB de dados
+zh 数据 %.1f MB
+#779
+en Location
+es Ubicación
+fr Position
+pt Localização
+zh 位置
+#780
+en Locate
+es Determinar
+fr Déterminer
+pt Determinar
+zh 定位
+#781
+en Enter
+es Introducir
+fr Saisir
+pt Digitar
+zh 输入
+#782
+en Orbit data
+es Datos orbitales
+fr Données orbitales
+pt Dados orbitais
+zh 轨道数据
+#783
+en %.1f days old
+es de hace %.1f días
+fr vieilles de %.1f jours
+pt de %.1f dias atrás
+zh 已 %.1f 天
+#784
+en  · updated
+es  · actualizado
+fr  · mis à jour
+pt  · atualizado
+zh  · 更新于
+#785
+en  · built in
+es  · integrados
+fr  · intégrées
+pt  · embutidos
+zh  · 内置
+#786
+en updating …
+es actualizando …
+fr mise à jour …
+pt atualizando …
+zh 正在更新 …
+#787
+en Offline: stored orbit data, times get less accurate with age
+es Sin conexión: datos orbitales guardados, las horas pierden precisión con el tiempo
+fr Hors ligne : données orbitales enregistrées, les horaires deviennent moins précis avec l’âge
+pt Offline: dados orbitais salvos, os horários ficam menos precisos com o tempo
+zh 离线：使用已保存的轨道数据，时间越久越不准确
+#788
+en Please update, forecast is getting inaccurate
+es Actualiza, la previsión pierde precisión
+fr Veuillez mettre à jour, la prévision devient imprécise
+pt Atualize, a previsão está ficando imprecisa
+zh 请更新，预报正变得不准确
+#789
+en Forecast accurate (± a few seconds)
+es Previsión precisa (± pocos segundos)
+fr Prévision précise (± quelques secondes)
+pt Previsão precisa (± poucos segundos)
+zh 预报准确（± 几秒）
+#790
+en Update
+es Actualizar
+fr Mettre à jour
+pt Atualizar
+zh 更新
+#791
+en all elevations
+es todas las elevaciones
+fr toutes les élévations
+pt todas as elevações
+zh 所有仰角
+#792
+en from {0}°
+es desde {0}°
+fr dès {0}°
+pt a partir de {0}°
+zh {0}° 以上
+#793
+en switched-off NOAA
+es NOAA apagados
+fr NOAA arrêtés
+pt NOAA desligados
+zh 已停用的 NOAA
+#794
+en The forecast needs your approximate location. “Locate” uses GPS (works offline too), “Enter” lets you type coordinates.
+es La previsión necesita tu ubicación aproximada. «Determinar» usa el GPS (también sin conexión), «Introducir» permite escribir coordenadas.
+fr La prévision a besoin de votre position approximative. « Déterminer » utilise le GPS (fonctionne aussi hors ligne), « Saisir » permet d’entrer des coordonnées.
+pt A previsão precisa da sua localização aproximada. “Determinar” usa o GPS (funciona offline também), “Digitar” permite inserir coordenadas.
+zh 预报需要你的大致位置。“定位”使用 GPS（离线也可用），“输入”可手动填写坐标。
+#795
+en Calculating passes …
+es Calculando pases …
+fr Calcul des passages …
+pt Calculando passagens …
+zh 正在计算过境 …
+#796
+en Next passes ({0})
+es Próximos pases ({0})
+fr Prochains passages ({0})
+pt Próximas passagens ({0})
+zh 即将过境（{0}）
+#797
+en Weather images ({0})
+es Imágenes meteorológicas ({0})
+fr Images météo ({0})
+pt Imagens meteorológicas ({0})
+zh 气象云图（{0}）
+#798
+en Decode WAV
+es Decodificar WAV
+fr Décoder un WAV
+pt Decodificar WAV
+zh 解码 WAV
+#799
+en No images yet. APT images are made during a pass (button on the pass) or from WAV recordings (FM-demodulated audio, e.g. 11025 Hz).
+es Aún no hay imágenes. Las imágenes APT se crean durante un pase (botón del pase) o a partir de grabaciones WAV (audio demodulado en FM, p. ej. 11025 Hz).
+fr Aucune image pour l’instant. Les images APT se créent pendant un passage (bouton du passage) ou à partir d’enregistrements WAV (audio démodulé en FM, p. ex. 11025 Hz).
+pt Nenhuma imagem ainda. Imagens APT são criadas durante uma passagem (botão da passagem) ou a partir de gravações WAV (áudio demodulado em FM, ex.: 11025 Hz).
+zh 还没有图像。APT 图像在过境时生成（点过境条目上的按钮），或从 WAV 录音（FM 解调音频，如 11025 Hz）解码。
+#800
+en Enter location
+es Introducir ubicación
+fr Saisir la position
+pt Digitar localização
+zh 输入位置
+#801
+en Latitude (e.g. 52.52)
+es Latitud (p. ej. 52.52)
+fr Latitude (p. ex. 52.52)
+pt Latitude (ex.: 52.52)
+zh 纬度（如 52.52）
+#802
+en Longitude (e.g. 13.40)
+es Longitud (p. ej. 13.40)
+fr Longitude (p. ex. 13.40)
+pt Longitude (ex.: 13.40)
+zh 经度（如 13.40）
+#803
+en  – no signal
+es  – sin señal
+fr  – pas de signal
+pt  – sem sinal
+zh  – 无信号
+#804
+en Receive now
+es Recibir ahora
+fr Recevoir maintenant
+pt Receber agora
+zh 立即接收
+#805
+en Start receiving (waits for rise)
+es Iniciar recepción (espera la salida)
+fr Démarrer la réception (attend le lever)
+pt Iniciar recepção (aguarda o nascer)
+zh 开始接收（等待升起）
+#806
+en in {0} min
+es en {0} min
+fr dans {0} min
+pt em {0} min
+zh {0} 分钟后
+#807
+en max. elevation
+es elevación máx.
+fr élévation max.
+pt elevação máx.
+zh 最大仰角
+#808
+en Rise {0} in the {1} ({2}°)\nHighest point {3}: {4}° in the {5}\nSet {6} in the {7} ({8}°)\n
+es Salida {0} por el {1} ({2}°)\nPunto más alto {3}: {4}° por el {5}\nPuesta {6} por el {7} ({8}°)\n
+fr Lever {0} au {1} ({2}°)\nPoint culminant {3} : {4}° au {5}\nCoucher {6} au {7} ({8}°)\n
+pt Nascer {0} a {1} ({2}°)\nPonto mais alto {3}: {4}° a {5}\nPôr {6} a {7} ({8}°)\n
+zh 升起 {0}，方位 {1}（{2}°）\n最高点 {3}：{4}°，方位 {5}\n落下 {6}，方位 {7}（{8}°）\n
+#809
+en Doppler: %+.1f kHz at rise, %+.1f kHz at set
+es Doppler: %+.1f kHz en la salida, %+.1f kHz en la puesta
+fr Doppler : %+.1f kHz au lever, %+.1f kHz au coucher
+pt Doppler: %+.1f kHz no nascer, %+.1f kHz no pôr
+zh 多普勒：升起时 %+.1f kHz，落下时 %+.1f kHz
+#810
+en Set up for SSTV
+es Ajustar para SSTV
+fr Régler pour la SSTV
+pt Ajustar para SSTV
+zh 设置为 SSTV
+#811
+en Receive APT
+es Recibir APT
+fr Recevoir l’APT
+pt Receber APT
+zh 接收 APT
+#812
+en Receive LRPT
+es Recibir LRPT
+fr Recevoir le LRPT
+pt Receber LRPT
+zh 接收 LRPT
+#813
+en Channel A
+es Canal A
+fr Canal A
+pt Canal A
+zh 通道 A
+#814
+en Channel B
+es Canal B
+fr Canal B
+pt Canal B
+zh 通道 B
+#815
+en Channel A: mostly visible light (daytime), channel B: infrared (also at night).
+es Canal A: sobre todo luz visible (de día), canal B: infrarrojo (también de noche).
+fr Canal A : surtout lumière visible (le jour), canal B : infrarouge (aussi la nuit).
+pt Canal A: em geral luz visível (de dia), canal B: infravermelho (também à noite).
+zh 通道 A：多为可见光（白天），通道 B：红外（夜间也可）。
+#816
+en Rotate
+es Girar
+fr Pivoter
+pt Girar
+zh 旋转
+#817
+en Share weather image
+es Compartir imagen meteorológica
+fr Partager l’image météo
+pt Compartilhar imagem meteorológica
+zh 分享气象云图
+#818
+en Spectrum
+es Espectro
+fr Spectre
+pt Espectro
+zh 频谱
+#819
+en Band
+es Banda
+fr Bande
+pt Banda
+zh 频段
+#820
+en Range
+es Rango
+fr Plage
+pt Faixa
+zh 范围
+#821
+en The scanner is running – controls directly below the spectrum.
+es El escáner está funcionando: los controles están justo debajo del espectro.
+fr Le scanner tourne – commandes juste sous le spectre.
+pt O scanner está rodando – controles logo abaixo do espectro.
+zh 扫描正在进行——控制按钮在频谱正下方。
+#822
+en No range visible.
+es Ningún rango visible.
+fr Aucune plage visible.
+pt Nenhuma faixa visível.
+zh 没有可见范围。
+#823
+en Visible range around {0}: {1} – {2} · {3} in {4} steps · {5}
+es Rango visible alrededor de {0}: {1} – {2} · {3} en pasos de {4} · {5}
+fr Plage visible autour de {0} : {1} – {2} · {3} au pas de {4} · {5}
+pt Faixa visível em torno de {0}: {1} – {2} · {3} em passos de {4} · {5}
+zh {0} 附近的可见范围：{1} – {2} · {3}，步进 {4} · {5}
+#824
+en Pinch to zoom in the spectrum to make the range smaller.
+es Con el zoom de dos dedos en el espectro el rango se reduce.
+fr Avec le zoom à deux doigts dans le spectre, la plage se réduit.
+pt Com o zoom de dois dedos no espectro a faixa fica menor.
+zh 在频谱上双指缩放可缩小范围。
+#825
+en No memory channels with a scan tick. Store channels first.
+es No hay canales de memoria marcados para escanear. Guarda canales primero.
+fr Aucun canal mémoire coché pour le balayage. Enregistrez d’abord des canaux.
+pt Nenhum canal de memória marcado para varredura. Salve canais primeiro.
+zh 没有勾选参与扫描的存储频道。请先保存频道。
+#826
+en {0} in {1} steps
+es {0} en pasos de {1}
+fr {0} au pas de {1}
+pt {0} em passos de {1}
+zh {0}，步进 {1}
+#827
+en from MHz
+es desde MHz
+fr de MHz
+pt de MHz
+zh 起始 MHz
+#828
+en to MHz
+es hasta MHz
+fr à MHz
+pt até MHz
+zh 结束 MHz
+#829
+en Modulation: {0} (selectable above)
+es Modulación: {0} (se elige arriba)
+fr Modulation : {0} (au choix en haut)
+pt Modulação: {0} (escolha acima)
+zh 调制方式：{0}（可在上方选择）
+#830
+en Threshold
+es Umbral
+fr Seuil
+pt Limiar
+zh 阈值
+#831
+en Manual
+es Manual
+fr Manuel
+pt Manual
+zh 手动
+#832
+en Hang time
+es Espera
+fr Temporisation
+pt Espera
+zh 延时
+#833
+en Auto: the threshold follows the noise. With NFM and AM the scanner checks every find like a radio (squelch) and learns unmodulated interfering carriers.
+es Auto: el umbral sigue al ruido. En NFM y AM el escáner comprueba cada hallazgo como una radio (squelch) y aprende las portadoras parásitas sin modular.
+fr Auto : le seuil suit le bruit. En NFM et AM, le scanner vérifie chaque trouvaille comme une radio (squelch) et apprend les porteuses parasites non modulées.
+pt Auto: o limiar acompanha o ruído. Em NFM e AM o scanner verifica cada achado como um rádio (squelch) e aprende portadoras interferentes não moduladas.
+zh 自动：阈值跟随噪声。NFM 和 AM 模式下，扫描器像对讲机一样（静噪）检查每个发现，并学习识别未调制的干扰载波。
+#834
+en Threshold = how far a signal must be above the noise. Smaller = more sensitive, but more false alarms.
+es Umbral = cuánto debe superar una señal al ruido. Menor = más sensible, pero más falsas alarmas.
+fr Seuil = de combien un signal doit dépasser le bruit. Plus petit = plus sensible, mais plus de fausses alertes.
+pt Limiar = quanto um sinal precisa ficar acima do ruído. Menor = mais sensível, mas mais alarmes falsos.
+zh 阈值 = 信号需高出噪声多少。越小越灵敏，但误报越多。
+#835
+en Scan
+es Escanear
+fr Balayer
+pt Varrer
+zh 扫描
+#836
+en Clear locks ({0})
+es Quitar bloqueos ({0})
+fr Lever les blocages ({0})
+pt Remover bloqueios ({0})
+zh 解除屏蔽（{0}）
+#837
+en Last scan: {0} discarded
+es Último escaneo: {0} descartadas
+fr Dernier balayage : {0} écartées
+pt Última varredura: {0} descartados
+zh 上次扫描：舍弃 {0}
+#838
+en False alarm
+es Falsa alarma
+fr Fausse alerte
+pt Alarme falso
+zh 误报
+#839
+en False alarms
+es Falsas alarmas
+fr Fausses alertes
+pt Alarmes falsos
+zh 误报
+#840
+en , {0} interfering carriers locked
+es , {0} portadoras parásitas bloqueadas
+fr , {0} porteuses parasites bloquées
+pt , {0} portadoras interferentes bloqueadas
+zh ，屏蔽 {0} 个干扰载波
+#841
+en Hits
+es Hallazgos
+fr Résultats
+pt Achados
+zh 命中
+#842
+en Clear
+es Vaciar
+fr Vider
+pt Limpar
+zh 清空
+#843
+en Interfering carrier (unmodulated) · locked
+es Portadora parásita (sin modular) · bloqueada
+fr Porteuse parasite (non modulée) · bloquée
+pt Portadora interferente (não modulada) · bloqueada
+zh 干扰载波（未调制）· 已屏蔽
+#844
+en {0}× · last {1} · max. {2} dB · {3}
+es {0}× · último {1} · máx. {2} dB · {3}
+fr {0}× · dernier {1} · max. {2} dB · {3}
+pt {0}× · último {1} · máx. {2} dB · {3}
+zh {0}× · 最近 {1} · 最大 {2} dB · {3}
+#845
+en Unlock
+es Desbloquear
+fr Débloquer
+pt Desbloquear
+zh 解除屏蔽
+#846
+en Tap = listen (stops the scanner)
+es Tocar = escuchar (detiene el escáner)
+fr Toucher = écouter (arrête le scanner)
+pt Tocar = ouvir (para o scanner)
+zh 点按 = 收听（停止扫描）
+#847
+en Scanner finds
+es Hallazgos del escáner
+fr Trouvailles du scanner
+pt Achados do scanner
+zh 扫描结果
+#848
+en  · sweep %.1f s
+es  · barrido %.1f s
+fr  · passage %.1f s
+pt  · varredura %.1f s
+zh  · 一轮 %.1f 秒
+#849
+en  · {0} locked
+es  · {0} bloqueadas
+fr  · {0} bloquées
+pt  · {0} bloqueados
+zh  · 已屏蔽 {0}
+#850 =
+#851
+en Release
+es Soltar
+fr Relâcher
+pt Soltar
+zh 释放
+#852
+en Hold
+es Retener
+fr Maintenir
+pt Reter
+zh 保持
+#853
+en Lock out
+es Bloquear
+fr Bloquer
+pt Bloquear
+zh 屏蔽
+#854
+en Language
+es Idioma
+fr Langue
+pt Idioma
+zh 语言
+#855
+en Gain
+es Ganancia
+fr Gain
+pt Ganho
+zh 增益
+#856
+en Automatic
+es Automática
+fr Automatique
+pt Automático
+zh 自动
+#857
+en Recommended to start with
+es Recomendada para empezar
+fr Recommandé pour commencer
+pt Recomendado para começar
+zh 建议初次使用
+#858
+en Too much gain overloads (many ghost signals), too little makes weak stations inaudible.
+es Demasiada ganancia satura (muchas señales fantasma), poca hace inaudibles las emisoras débiles.
+fr Trop de gain sature (beaucoup de signaux fantômes), trop peu rend les stations faibles inaudibles.
+pt Ganho demais satura (muitos sinais fantasmas), de menos deixa estações fracas inaudíveis.
+zh 增益过高会过载（出现大量虚假信号），过低则弱台听不到。
+#859
+en Frequency correction
+es Corrección de frecuencia
+fr Correction de fréquence
+pt Correção de frequência
+zh 频率校正
+#860
+en Stored per stick. Sticks with a TCXO usually need 0.
+es Se guarda por stick. Los sticks con TCXO normalmente necesitan 0.
+fr Enregistré par clé. Les clés avec TCXO ont en général besoin de 0.
+pt Salvo por stick. Sticks com TCXO geralmente precisam de 0.
+zh 按接收器分别保存。带 TCXO 的接收器通常为 0。
+#861
+en Calibrate automatically
+es Calibrar automáticamente
+fr Calibrer automatiquement
+pt Calibrar automaticamente
+zh 自动校准
+#862
+en Measures the stick’s deviation in the background on FM stations with RDS and on DAB+ and corrects it
+es Mide en segundo plano la desviación del stick en emisoras FM con RDS y en DAB+ y la corrige
+fr Mesure en arrière-plan l’écart de la clé sur les stations FM avec RDS et sur le DAB+, puis le corrige
+pt Mede em segundo plano o desvio do stick em estações FM com RDS e no DAB+ e o corrige
+zh 在后台利用带 RDS 的 FM 电台和 DAB+ 测量接收器偏差并自动校正
+#863 =
+#864
+en Stereo decoding with good reception
+es Decodificación estéreo con buena recepción
+fr Décodage stéréo en bonne réception
+pt Decodificação estéreo com boa recepção
+zh 信号良好时解码立体声
+#865
+en De-emphasis
+es Deénfasis
+fr Désaccentuation
+pt Deênfase
+zh 去加重
+#866
+en 50 µs (Europe)
+es 50 µs (Europa)
+fr 50 µs (Europe)
+pt 50 µs (Europa)
+zh 50 µs（欧洲）
+#867
+en 75 µs (USA)
+es 75 µs (EE. UU.)
+fr 75 µs (États-Unis)
+pt 75 µs (EUA)
+zh 75 µs（美国）
+#868
+en Hardware
+es Hardware
+fr Matériel
+pt Hardware
+zh 硬件
+#869
+en Bias-T (antenna power)
+es Bias-T (alimentación de antena)
+fr Bias-T (alimentation d’antenne)
+pt Bias-T (alimentação da antena)
+zh Bias-T（天线供电）
+#870
+en Powers active antennas/LNAs with 4.5 V. Only switch on if the antenna needs it!
+es Alimenta antenas activas/LNA con 4,5 V. ¡Actívalo solo si la antena lo necesita!
+fr Alimente les antennes actives/LNA en 4,5 V. À activer seulement si l’antenne en a besoin !
+pt Alimenta antenas ativas/LNAs com 4,5 V. Só ligue se a antena precisar!
+zh 为有源天线/LNA 提供 4.5 V 供电。仅在天线需要时开启！
+#871
+en Short wave via direct sampling
+es Onda corta con muestreo directo
+fr Ondes courtes par échantillonnage direct
+pt Ondas curtas por amostragem direta
+zh 直接采样接收短波
+#872
+en For RTL-SDR Blog V3 below 24 MHz. The V4 receives short wave without this option.
+es Para RTL-SDR Blog V3 por debajo de 24 MHz. El V4 recibe onda corta sin esta opción.
+fr Pour le RTL-SDR Blog V3 sous 24 MHz. Le V4 reçoit les ondes courtes sans cette option.
+pt Para RTL-SDR Blog V3 abaixo de 24 MHz. O V4 recebe ondas curtas sem esta opção.
+zh 适用于 RTL-SDR Blog V3 接收 24 MHz 以下。V4 无需此选项即可接收短波。
+#873
+en Stored data
+es Datos guardados
+fr Données enregistrées
+pt Dados salvos
+zh 已存数据
+#874
+en DAB+ station list
+es Lista de emisoras DAB+
+fr Liste des stations DAB+
+pt Lista de estações DAB+
+zh DAB+ 电台列表
+#875
+en {0} stations incl. favourites. A new scan only adds to the list.
+es {0} emisoras incl. favoritos. Una nueva búsqueda solo amplía la lista.
+fr {0} stations, favoris compris. Une nouvelle recherche ne fait que compléter la liste.
+pt {0} estações incl. favoritos. Uma nova busca só amplia a lista.
+zh {0} 个电台（含收藏）。重新搜索只会补充列表。
+#876
+en Delete DAB+ station list?
+es ¿Borrar la lista de emisoras DAB+?
+fr Supprimer la liste des stations DAB+ ?
+pt Excluir a lista de estações DAB+?
+zh 删除 DAB+ 电台列表？
+#877
+en All {0} stored stations and favourites will be removed. A new scan is needed afterwards.
+es Se eliminarán las {0} emisoras guardadas y los favoritos. Después hará falta una nueva búsqueda.
+fr Les {0} stations enregistrées et les favoris seront supprimés. Une nouvelle recherche sera ensuite nécessaire.
+pt Todas as {0} estações salvas e os favoritos serão removidos. Depois será preciso uma nova busca.
+zh 将删除全部 {0} 个已保存电台和收藏。之后需要重新搜索。
+#878
+en Help
+es Ayuda
+fr Aide
+pt Ajuda
+zh 帮助
+#879
+en Show introduction (stick, antennas, offline)
+es Mostrar introducción (stick, antenas, sin conexión)
+fr Afficher l’introduction (clé, antennes, hors ligne)
+pt Mostrar introdução (stick, antenas, offline)
+zh 显示入门介绍（接收器、天线、离线）

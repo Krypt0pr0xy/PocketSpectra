@@ -1,0 +1,254 @@
+# Pocket Spectra – Bedienungsanleitung
+
+Version 1.0 · Android 9 oder neuer · RTL-SDR-Stick mit RTL2832U-Chip
+
+Pocket Spectra macht ein Android-Handy oder -Tablet mit einem RTL-SDR-USB-Stick zum Funkempfänger. Die App braucht keinen zusätzlichen Treiber und funktioniert vollständig ohne Internet.
+
+---
+
+## 1. Erste Schritte
+
+### Was du brauchst
+- Einen **RTL-SDR-Stick**, z. B. RTL-SDR Blog V3/V4 oder Nooelec. Kurzwelle unter 24 MHz geht nur mit dem V4 oder mit „Direct Sampling“ beim V3.
+- Einen **USB-OTG-Adapter** (USB-C auf USB-A), falls der Stick einen normalen USB-A-Stecker hat.
+- Eine **Antenne**. Die mitgelieferte Teleskopantenne reicht für den Anfang, wenn sie auf die richtige Länge ausgezogen ist (siehe Kapitel 8, Antennenrechner).
+
+### Installieren
+1. Die Datei `PocketSpectra-1.8.2.apk` aufs Handy kopieren und öffnen.
+2. Android fragt nach der Erlaubnis „Unbekannte Apps installieren“. Diese für den Dateimanager bzw. Browser einmal erlauben.
+
+### Sprache
+Nach einer Neuinstallation startet die App auf Englisch (ein Update von einer älteren Version bleibt auf Deutsch). Auf der ersten Seite der Einführung stehen die Sprachen zur Wahl: English, Deutsch, Español, Français, Português und 中文. Ein Tipp stellt die ganze App sofort um. Später geht das unter Einstellungen → **Sprache** (ganz oben; dort steht zusätzlich „Language“, falls man eine fremde Sprache erwischt hat).
+
+Zahlen folgen der Sprache: auf Englisch und Chinesisch mit Punkt (100.400 MHz), sonst mit Komma (100,400 MHz). Bei der Eingabe geht beides.
+
+### Stick anschließen
+1. Stick über den OTG-Adapter anstecken.
+2. Android fragt, ob Pocket Spectra den Stick benutzen darf: mit **OK** bestätigen. Oben rechts erscheint „Stick bereit“.
+3. Manche Handys (z. B. Ulefone, Oppo, Realme) schalten OTG aus oder nach einigen Minuten automatisch ab. Dann unter Einstellungen → Weitere Verbindungen → **OTG** einschalten.
+
+Der Empfang läuft im Hintergrund weiter. In der Benachrichtigung kannst du ihn stoppen. Wird der Stick kurz getrennt, verbindet die App selbst neu.
+
+### Stick im Netzwerk (rtl_tcp)
+Der Stick kann auch an einem anderen Rechner im Heimnetz stecken, z. B. an einem BeagleBone oder Raspberry Pi, auf dem `rtl_tcp` läuft. In den Einstellungen unter **Stick-Anschluss** „Netzwerk (rtl_tcp)“ wählen, IP-Adresse und Port eintragen und auf **Verbinden** tippen. Alle Funktionen arbeiten dann wie mit dem Stick am Handy. Für Voice, DAB+ und ADS-B braucht es ein gutes WLAN (bis 40 Mbit/s). Einrichtung des Servers: [RTL_TCP_SERVER.md](RTL_TCP_SERVER.md).
+
+### Aufbau der App
+Unten (bzw. auf Tablets und im Querformat links) liegen sechs Bereiche:
+
+| Bereich | Inhalt |
+|---|---|
+| **Voice** | Analog: UKW, Flugfunk, Amateurfunk, PMR, Kurzwelle … mit Spektrum, Speicher, Scanner und CTCSS/DCS; DMR / dPMR |
+| **DAB+** | Digitalradio |
+| **ADS-B** | Flugzeuge in der Nähe auf der Karte |
+| **433 MHz** | Funksensoren und Signalanalyse |
+| **Digital** | Pager, SSTV-Bilder, Wettersatelliten, Schiffe (AIS), ACARS |
+| **Extras** | Bandplan und Antennenrechner, auch ohne Stick |
+
+Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an einem Bereich zeigt, dass dort gerade empfangen wird. Es kann immer nur eine Empfangsart gleichzeitig laufen, weil der Stick nur einen Frequenzbereich auf einmal sieht.
+
+---
+
+## 2. Voice
+
+Oben wählst du zwischen **Analog** (der Empfänger für alle Bänder) und **DMR / dPMR** (digitaler Sprechfunk).
+
+### Analog
+
+**Starten:** runder Knopf ▶ unter dem Spektrum. ■ stoppt.
+
+**Frequenz einstellen**, auf vier Arten:
+- auf die große Frequenzanzeige **tippen** und die Frequenz eintippen;
+- einzelne **Ziffern hoch- oder runterwischen**;
+- mit **‹ ›** um einen Schritt weiter (die Schrittweite steht unter der Anzeige);
+- im **Spektrum** auf ein Signal tippen oder seitlich ziehen. Beim Ziehen bleibt die Ansicht stehen und die rote Markierung folgt dem Finger; nach dem Loslassen gleitet die Ansicht zurück zur Mitte.
+
+**Spektrum zoomen:** mit zwei Fingern auseinander- oder zusammenziehen (bis 16-fach), oder die Lupe oben rechts antippen (1×, 2×, 4×, 8×).
+
+**Modulation:** WFM (UKW-Radio), NFM (Funkgeräte, Amateurfunk), AM (Flugfunk, Mittelwelle), AM-Sync, USB/LSB (Kurzwelle, Amateurfunk), CW (Morse), DSB. Passt die Modulation nicht zum Band, schlägt die App die richtige vor („… empfohlen“).
+
+**Rauschsperre (Squelch):** Der Ton bleibt stumm, bis ein Signal über der eingestellten Schwelle liegt; die Schwelle steht als roter Strich in der Pegelanzeige, „SQUELCH“ oben zeigt die geschlossene Sperre. Das gilt für alle Modulationen, ab 1.8.2 auch für UKW-Radio (WFM): Dort stummt sie schwache oder verrauschte Sender, z. B. beim Durchstimmen. WFM hat einen eigenen Wert, weil UKW-Sender viel stärker sind als Funkverkehr (starke Sender um −5 dB, Funkgeräte meist unter −40 dB). „Aus“ (ganz links) lässt alles durch.
+
+**Squelch-Typ (NFM):** Wie bei PMR- und Amateurfunkgeräten: **Rauschen** (nur die Schwelle), **CTCSS** (Pilotton 67,0–254,1 Hz, 50 Töne) oder **DCS** (Digitalcode, z. B. D023, 104 Codes, „invertiert“ für die I-Variante). Mit Ton oder Code öffnet der Lautsprecher nur für Stationen, die genau diesen senden; der Ton selbst wird herausgefiltert. Unter der Auswahl steht, was gerade empfangen wird („Empfangen: CTCSS 88,5 Hz“) – „Übernehmen“ stellt es mit einem Tipp ein. Oben im Radio zeigt ein Schild den gehörten Ton auch bei „Rauschen“. Bei PMR446 ist der „Unterkanal“ eines Funkgeräts genau so ein CTCSS- oder DCS-Code.
+
+**UKW-Bandbreite „Auto“:** Normalerweise bleibt das Filter breit (beste Klangqualität). Liegt ein etwa gleich starker Sender direkt daneben (100 kHz) oder ist der Empfang sehr schwach, wird es schmaler (110 oder 80 kHz, dann Mono). Die gerade benutzte Breite steht beim Chip, z. B. „Auto · 110 kHz“. Feste Breiten (200/150/110/80 kHz) kannst du ebenfalls wählen.
+
+**Stereo-Überblendung:** Bei schwachem Empfang oder Störungen durch Nachbarsender blendet die App weich von Stereo auf Mono, statt hart umzuschalten. Die Anzeige zeigt dann „STEREO 40 %“ oder „MONO“.
+
+**Auto-Feinabstimmung:** Bei AM, AM-Sync, NFM und CW zieht sie den Sender genau in die Mitte, wenn er etwas neben der eingestellten Frequenz liegt (höchstens um die halbe Filterbreite, ein Nachbarkanal wird nie eingefangen). Oben erscheint dann z. B. „AFC +240 Hz“. Tippst du im Spektrum knapp neben ein Signal, rastet die Abstimmung auf dessen Kanal ein. Liegen mehrere Sender um denselben Bruchteil daneben, liegt das am Stick: Die App schlägt dann eine Frequenzkorrektur (ppm) vor, die du mit einem Tipp übernimmst.
+
+**Rauschunterdrückung:** Bei NFM, AM, SSB und CW filtert sie das Rauschen aus dem Ton (Aus, Leicht, Mittel, Stark). Stimmen und Morsezeichen bleiben erhalten; bei „Stark“ klingt der Rest etwas künstlich. Bei UKW (WFM) ist sie nicht nötig.
+
+**RDS:** Bei UKW erscheinen Sendername, Radiotext (z. B. Titel und Interpret), Programmart und Verkehrsfunk-Kennung automatisch. Bei gutem Empfang steht der Sender nach etwa einer Sekunde da; der vollständige Radiotext braucht je nach Sender einige Sekunden.
+
+**SNR-Anzeige:** Solange eine Funktion empfängt, steht oben neben „Pocket Spectra“ der Signal-Rausch-Abstand, z. B. „SNR 23 dB“ (im Querformat links in der Leiste). Grün ab 15 dB (guter Empfang), gelb 6–15 dB (rauscht), rot unter 6 dB (kaum brauchbar). Gemessen wird im Kanal, den die Modulation wirklich nutzt; bei DAB+ zeigt sie den Wert des DAB-Empfängers. Bei ADS-B, AIS, ACARS, 433 MHz und Meteor gibt es keinen einzelnen Kanal, dort entfällt sie. Für UKW-Stereo braucht es etwa 30 dB.
+
+**Lautstärke:** mit den Lautstärketasten des Handys.
+
+**Sperrbildschirm, Kopfhörer, Auto:** Bei Radio und DAB+ zeigt die Benachrichtigung – auch auf dem Sperrbildschirm – Sendername und Radiotext mit den Knöpfen **Leiser**, **Sender zurück**, **Stopp**, **Sender weiter** und **Lauter**. „Sender weiter/zurück“ springt im Radio durch die Speicherkanäle (ohne gespeicherte Kanäle einen Schritt weiter), bei DAB+ durch die Favoriten (ohne Favoriten durch alle Sender). Die Tasten von Bluetooth-Kopfhörern und Lenkrad funktionieren genauso.
+
+**Aufnehmen:** Der rote Punkt neben „Scanner“ nimmt den Ton als WAV-Datei auf, ein zweites Tippen beendet die Aufnahme. Solange sie läuft, steht oben „● REC“. Alle Aufnahmen stehen unter Extras → Aufnahmen.
+
+**Speicher:** Der **Stern** speichert die aktuelle Frequenz samt Modulation. „Speicher“ zeigt alle Kanäle nach Gruppen. Dort kannst du Kanäle bearbeiten, für den Scanner an- und abhaken sowie exportieren und importieren.
+
+**Scanner:** „Scanner“ öffnet die Einstellungen. Gescannt wird wahlweise
+- das **Spektrum**: genau der Bereich, der gerade rund um die eingestellte Frequenz zu sehen ist, mit der aktuellen Modulation und Schrittweite (Zwei-Finger-Zoom macht ihn kleiner),
+- der **Speicher** (alle oder eine Gruppe),
+- ein ganzes **Band** (z. B. Flugfunk 118–137 MHz) oder
+- ein freier **Bereich**.
+
+Die **Schwelle** legt fest, wie stark ein Signal über dem Rauschen liegen muss. Mit **Auto** (Standard) stellt sie sich selbst ein: Sie folgt dem Rauschen und steigt etwas, wenn es Fehlalarme gibt. Bei NFM und AM prüft der Scanner jeden Fund zusätzlich wie ein Funkgerät: Bei NFM verschwindet das Rauschen, wenn wirklich jemand sendet, bei AM ist ein stabiler Träger da. Reines Rauschen wird verworfen, ohne dass du etwas hörst. Ein Kanal, der stark, aber völlig unmoduliert ist (Störträger vom Stick, Netzteil, leeres Relais), wird übersprungen und beim zweiten Mal gesperrt. In der Trefferliste steht dann „Störträger“ mit „Freigeben“. **Von Hand** stellst du die Schwelle wie bisher mit dem Schieber ein. Der **Nachlauf** bestimmt, wie lange der Scanner nach dem Ende einer Aussendung noch wartet. Während des Scans liegt die Bedienleiste direkt unter dem Wasserfall:
+- **Stopp**
+- **Weiter**: diesen Kanal überspringen
+- **Halten**: auf diesem Kanal bleiben
+- **Sperren**: diesen Kanal künftig auslassen
+
+Gefundene Kanäle sammelt die Trefferliste. Mit „Speichern“ übernimmst du einen Treffer in den Speicher.
+
+**Querformat und Tablet:** Hältst du das Handy quer oder nutzt ein Tablet im Querformat, zeigt das Radio das Spektrum groß. Rechts daneben liegen Frequenz, Modulation, Bandbreite, Speicher und Scanner.
+
+---
+
+### DMR / dPMR
+
+Digitaler Sprechfunk. DMR nutzen Amateurfunk-Relais (meist 438–439 MHz, Liste z. B. auf repeatermap.de) und Firmen; dPMR die digitalen PMR446-Funkgeräte (Kanäle 1–16 zur Auswahl). Betriebsart wählen, Frequenz eintippen, Empfang starten: Die Sprache kommt aus dem Lautsprecher, dazu Sprechgruppe (TG) oder Ziel, Funk-ID, Zeitschlitz und Farbcode sowie eine Gesprächsliste. Sprechen beide DMR-Zeitschlitze, hörst du den, der zuerst begonnen hat. Verschlüsselte Gespräche bleiben stumm.
+
+Der **Filter** ist einstellbar (Auto, 6,25–25 kHz). Auto nimmt für DMR 12,5 kHz und für dPMR 8 kHz, das hat im Test am besten dekodiert. Schmaler hilft gegen einen starken Nachbarkanal, breiter bei einem Sender, der etwas neben seiner Frequenz liegt. Die Wahl gilt sofort und auch für die Kanalsuche.
+
+Die **Rauschsperre (Squelch)** schaltet den Ton ab, solange das Signal unter der Schwelle liegt. Das hilft bei einem schwachen Relais, dessen Sprache nur noch verstümmelt ankommt. Die Pegelanzeige darüber zeigt die Schwelle als roten Strich. Die Gesprächsliste läuft auch bei geschlossener Sperre weiter. „Aus“ (ganz links) lässt alles durch. Die Kanalsuche nutzt ihre eigene Erkennung und beachtet die Schwelle erst, wenn sie anhält.
+
+Das **Spektrum** zeigt 240 kHz rund um den Kanal; ein Tipp hinein wählt den Kanal dort. Solange ein Kanal fest eingestellt ist, empfängt der Stick nur diese 240 kHz statt 1,92 MHz – das spart USB-Daten, Akku und Rechenleistung. Die **Kanalsuche** durchsucht einen Bereich (DMR: 70 cm, 2 m, PMR446 oder ±500 kHz um die Frequenz; dPMR: PMR446) und bleibt nur bei Kanälen mit DMR- bzw. dPMR-Signalen stehen; 2 s nach dem Gesprächsende geht sie weiter. „Weiter“ überspringt den Kanal, „Hier bleiben“ beendet die Suche auf dem aktuellen Kanal. Gefundene Kanäle stehen in einer Liste, ein Tipp hört dort hinein. Die Gesprächsliste zeigt zu jedem Gespräch die Frequenz.
+
+Die Sprache wird ab 1.7 mit 120 ms Puffer, gleichmäßiger Lautstärkeregelung und sauberem Filter ausgegeben (vorher klang sie rau und abgehackt).
+
+## 3. DAB+
+
+1. **Suchlauf** tippen. Die App durchsucht alle Kanäle 5A–13F (ca. 1–2 Minuten). Neue Sender kommen zur Liste dazu, bereits gefundene bleiben erhalten.
+2. Einen Sender antippen. Gezeigt werden Radiotext und, falls der Sender eins sendet, das Slideshow-Bild.
+3. Mit dem **Stern** markierte Favoriten stehen oben. Das **Suchfeld** filtert die Liste.
+
+Die Senderliste löschst du unter Einstellungen → Gespeicherte Daten.
+
+---
+
+## 4. ADS-B (Flugzeuge)
+
+Flugzeuge senden auf 1090 MHz Position, Höhe, Geschwindigkeit und Rufzeichen. Antenne: ca. 7 cm pro Element.
+
+- **Start** tippen. Die Flugzeuge erscheinen auf der Karte, farbig nach Flughöhe, mit Flugspur.
+- Ein Flugzeug **antippen**: Unten erscheint eine Kurzinfo. Der **Pfeil ▲** öffnet Foto, Typ, Kennzeichen, Airline und Route (Foto, Typ und Route nur mit Internet), **▼** klappt wieder zu.
+- **Radar** zeigt die Flugzeuge rund um deinen Standort mit Entfernung und Richtung.
+- Notfall-Codes (7500, 7600, 7700) werden rot hervorgehoben.
+- **SNR** oben neben dem App-Namen: mittlerer Pegel der empfangenen Nachrichten über dem Rauschen, in dB (ab etwa 10 dB kommen die Nachrichten sicher an). Ohne Flugzeug in Reichweite steht dort 0 dB. Die Kurzinfo eines Flugzeugs zeigt sein eigenes SNR neben dem Pegel.
+
+**Ohne Internet** zeigt die Karte eine eingebaute Grundkarte mit Küsten, Grenzen, Städten und Flughäfen. Für Straßen und Gebäude lädst du vorher unter „Karten“ die Offline-Straßenkarte deines Bundeslandes. Danach geht das auch ohne Netz.
+
+---
+
+## 5. 433 MHz
+
+**Geräte erkennen:** Über 250 Arten von Funksensoren werden erkannt, z. B. Funkthermometer, Wetterstationen, Funkschalter und Reifendrucksensoren. Wähle das Band (433,92 / 868,3 / 315 / 915 MHz) und tippe auf Start. Jeder erkannte Sensor erscheint als Karte mit seinen Messwerten.
+
+**Signalanalyse:** Untersucht jedes empfangene Funksignal, auch unbekannte (z. B. eine Funkfernbedienung):
+- Modulation (OOK/FSK),
+- Pulsbreiten, Pegel, Frequenzversatz,
+- ein Vorschlag für einen passenden Decoder.
+
+Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
+
+---
+
+## 6. Digital
+
+**Pager:** Funkrufe nach POCSAG und FLEX. Die Liste „Bekannte Kanäle“ enthält DAPNET (Amateurfunk, 439,9875 MHz), die drei e*Message-Kanäle in Deutschland (465,970 / 466,075 / 466,230 MHz) und P2000 aus den Niederlanden (169,650 MHz, FLEX); antippen stellt den Kanal ein. Regionale Kanäle, z. B. die Alarmierung von Feuerwehr und Rettungsdienst, oben eintippen. Nachrichten bleiben nur auf dem Gerät. „Mithören“ macht die Töne hörbar.
+
+**SSTV:** Bilder per Funk, z. B. von der ISS bei besonderen Anlässen auf 145,800 MHz oder von Funkamateuren auf Kurzwelle. Der Bildmodus wird automatisch erkannt. Fertige Bilder landen in der Galerie.
+
+**Satelliten:**
+- **Standort:** einmal bestimmen (GPS) oder eintippen. Er bleibt auf dem Gerät.
+- **Überflüge:** Die App zeigt, wann welcher Wettersatellit (NOAA, Meteor) oder die ISS über dir ist, mit Höhe über dem Horizont.
+- **Empfang:**
+  - mit „Empfang starten“ sofort, oder
+  - am Überflug mit dem Knopf: Die App startet dann rechtzeitig und stoppt danach selbst.
+- **Wetterbilder:** NOAA-Bilder (APT) und Meteor-Bilder (LRPT) kommen in die Galerie. Am besten klappt es bei Überflügen höher als 30° mit einer V-Dipol-Antenne im Freien.
+
+**AIS (Schiffe):** Schiffe auf den beiden AIS-Kanälen (161,975 / 162,025 MHz) mit Name, Typ, Flagge, Kurs, Geschwindigkeit und Ziel auf der Karte. Das funktioniert nur in der Nähe von Küsten, großen Seen oder Flüssen.
+
+**APRS:** Positionen von Funkamateuren auf 144,800 MHz (in Nordamerika 144,390 MHz): Autos, Wanderer, Wetterstationen, Digipeater und Ballons auf der Karte mit Spur, Kommentar, Geschwindigkeit, Höhe und Entfernung. Die App versteht alle üblichen Formate, auch Mic-E der Kenwood- und Yaesu-Funkgeräte. Antenne: etwa 50 cm senkrecht, möglichst hoch.
+
+**Sonden (Wetterballons):** Der Deutsche Wetterdienst und andere starten täglich (meist 0, 6, 12, 18 Uhr UTC) Radiosonden vom Typ Vaisala RS41. Frequenz oben antippen (400–406 MHz, z. B. auf radiosondy.info oder sondehub.org nachsehen), dann „Empfang starten“. Die App zeigt Position, Höhe, Steig- bzw. Sinkrate, Geschwindigkeit und die Flugbahn auf der Karte. Sinkt die Sonde, schätzt sie grob den Landeplatz (gerade weiter mit dem aktuellen Wind, ohne Gelände). Antenne: etwa 17 cm senkrecht.
+
+**VDL2:** Der digitale Nachfolger von ACARS mit 31,5 kbit/s. Kanal wählen (136,975 MHz ist fast immer belegt) und Empfang starten. Angezeigt werden die ACARS-Nachrichten über VDL2; mit „Nur ACARS“ aus auch die Verbindungsrahmen aller Flugzeuge und Bodenstationen.
+
+
+**ACARS:** Kurze Textnachrichten zwischen Flugzeugen und Bodenstationen. Alle vier europäischen Kanäle werden gleichzeitig empfangen. Das Suchfeld filtert nach Kennzeichen, Flug oder Text. Das Filter-Symbol an einer Nachricht zeigt nur dieses Flugzeug.
+
+---
+
+## 7. Einstellungen
+
+- **Sprache:** English, Deutsch, Español, Français, Português, 中文. Gilt sofort für die ganze App (siehe Kapitel 1).
+- **Stick-Anschluss:** „USB am Handy“ oder „Netzwerk (rtl_tcp)“ mit IP-Adresse und Port des Servers (siehe Kapitel 1).
+- **Verstärkung (Gain):** „Automatisch“ ist für den Anfang richtig. Bei starken Sendern in der Nähe hilft ein kleinerer Wert gegen Übersteuerung.
+- **Frequenzkorrektur (ppm):** nur nötig, wenn Sender neben der angezeigten Frequenz liegen. Sticks mit TCXO (V3/V4) brauchen 0. Der Wert wird pro Stick (bzw. rtl_tcp-Server) gespeichert.
+- **Automatisch kalibrieren** (an): Während du UKW mit RDS oder DAB+ hörst, misst die App nebenbei, wie weit der Stick danebenliegt, und korrigiert ab 1 ppm. UKW-Sender liegen exakt auf ihrem Raster, DAB-Kanäle auf festen Frequenzen; ein Internet ist nicht nötig. Darunter steht, woran zuletzt gemessen wurde.
+- **UKW:** Stereo ein/aus, Deemphasis 50 µs (Europa) oder 75 µs (USA).
+- **Bias-Tee:** versorgt einen aktiven Antennenverstärker über das Antennenkabel. Nur einschalten, wenn einer angeschlossen ist.
+- **Direct Sampling:** Kurzwelle mit dem V3 ohne Konverter.
+- **Gespeicherte Daten:** DAB+-Senderliste löschen.
+- **Einführung anzeigen:** die Einführung vom ersten Start.
+- **Fehlerbericht teilen:** App-Protokoll und Gerätedaten (ohne Standort und ohne empfangene Nachrichten) zum Verschicken.
+- **Über Pocket Spectra:** Version, Lizenzen, Datenquellen, Datenschutz.
+
+---
+
+## 8. Extras
+
+**Bandplan:** Alle Bänder von Langwelle bis 1,6 GHz mit Frequenzen und üblicher Modulation, filterbar nach Rundfunk, Amateurfunk, Flugfunk usw. Antippen stellt das Band im Radio ein.
+
+**Aufnahmen:** Während eine Funktion läuft, nimmt „Ton (WAV)“ das Gehörte auf (Radio, DAB+) und „Rohsignal“ das unbearbeitete Signal des Sticks (jede Funktion). Rohsignale sind groß (Radio etwa 230 MB pro Minute, 433 MHz etwa 30 MB pro Minute); die App zeigt, wie lange der Speicher noch reicht. In der Liste:
+- ▶ spielt ein Rohsignal ab, **als wäre der Stick angeschlossen** – die passende Funktion startet von selbst. Ideal zum Vorführen ohne Antenne oder um eine Aufnahme später neu auszuwerten. Ein Hinweis oben zeigt die Wiedergabe; „Beenden“ oder eine andere Funktion schaltet zurück zum Stick. Abspielbar: Voice (Analog), 433 MHz, ADS-B, Pager, AIS, ACARS, APRS.
+- Teilen schickt die Datei an andere Apps; Rohsignale (.cu8) lassen sich auch mit rtl_433, SDR++ oder SDR# öffnen.
+- Löschen entfernt die Aufnahme.
+
+**Antennenrechner:** Frequenz eingeben oder per Schnellwahl wählen. Die App berechnet sofort:
+
+| Antenne | Ergebnis |
+|---|---|
+| Dipol (λ/2) | Gesamtlänge und Länge jedes Elements |
+| Monopol / Groundplane (λ/4) | Strahler und Radiale |
+| 5/8-λ-Monopol | Strahler |
+| V-Dipol | Elemente für Wettersatelliten (120° Öffnung) |
+| J-Pole | langes und kurzes Element |
+| Koax-Viertelwelle | Länge für gängige Kabeltypen |
+
+Der **Verkürzungsfaktor** berücksichtigt, dass Strom in einem Leiter langsamer ist als im freien Raum: 0,95 für dünnen Draht, 0,97 für Rohr oder Teleskop. Die Werte sind Richtwerte: lieber etwas länger zuschneiden und dann kürzen.
+
+---
+
+## 9. Probleme und Lösungen
+
+| Problem | Lösung |
+|---|---|
+| „Kein Stick“ | OTG im Handy einschalten, anderen Adapter probieren, „Erneut suchen“ tippen |
+| Stick wird nach Minuten getrennt | OTG-Abschaltung des Handys deaktivieren, Akku-Optimierung für Pocket Spectra ausschalten |
+| Nur Rauschen | Antenne auf die Frequenz einstellen (Antennenrechner), ans Fenster oder nach draußen gehen |
+| UKW verzerrt, viele Geistersignale | Verstärkung in den Einstellungen verringern |
+| Sender liegen neben der Anzeige | Kurz UKW mit RDS oder DAB+ hören (automatische Kalibrierung) oder Frequenzkorrektur (ppm) von Hand einstellen |
+| Kurzwelle bleibt stumm | V4 nötig oder beim V3 „Direct Sampling“ einschalten |
+| Keine Flugzeuge | kurze Antenne (ca. 7 cm pro Element) möglichst hoch und frei; in Gebäuden ist die Reichweite gering |
+| Netzwerk-Stick: „nicht erreichbar“ | Läuft `rtl_tcp` auf dem Server? Handy im selben WLAN (nicht im Gastnetz)? Siehe [RTL_TCP_SERVER.md](RTL_TCP_SERVER.md) |
+| Netzwerk-Stick: Ton stottert | WLAN zu schwach: näher an den Router, 5 GHz nutzen, Server per Kabel anschließen |
+| App stürzt ab | Einstellungen → „Fehlerbericht teilen“ und den Bericht schicken |
+
+---
+
+## 10. Rechtliches und Datenschutz
+
+Der Empfang von Funk ist in Deutschland erlaubt. Nachrichten, die nicht für dich bestimmt sind, darfst du nach § 5 TDDDG weder aufzeichnen noch an andere weitergeben. Das gilt z. B. für Pager, Flugfunk, ACARS und Betriebsfunk. Ausnahmen sind Rundfunk und Amateurfunk.
+
+Pocket Spectra hat kein Benutzerkonto, keine Werbung und keine Nutzungsstatistik. Alle empfangenen Daten bleiben auf dem Gerät. Mit Internet werden nur abgerufen:
+- Kartenkacheln,
+- Satelliten-Bahndaten,
+- abschaltbar: zu einem Flugzeug dessen öffentlicher Transpondercode und Rufzeichen (für Foto, Typ und Route).
+
+Pocket Spectra ist freie Software unter der GPL-2.0-or-later.

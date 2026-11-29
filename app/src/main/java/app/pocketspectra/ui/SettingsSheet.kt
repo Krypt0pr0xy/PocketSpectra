@@ -1,0 +1,310 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.ui
+
+import app.pocketspectra.i18n.tr
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import app.pocketspectra.Diagnostics
+import app.pocketspectra.sdr.DeviceState
+import app.pocketspectra.sdr.Radio
+import java.util.Locale
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Bottom sheet: stick connection (USB / rtl_tcp), gain, frequency correction, FM options, hardware (bias-T, direct sampling), stored data, help, "Über". */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
+    var about by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val s by Radio.settings.collectAsState()
+    val dev by Radio.device.collectAsState()
+    val gains = (dev as? DeviceState.Connected)?.gains ?: emptyList()
+
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Surface1) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 32.dp),
+        ) {
+            Text(tr("Einstellungen"), fontSize = Type.Sheet, fontWeight = FontWeight.Bold)
+            SectionTitle(tr("Sprache") + if (app.pocketspectra.i18n.I18n.lang != "en") " · Language" else "")
+            LanguagePicker()
+            (dev as? DeviceState.Connected)?.let {
+                Text(it.info, color = TextDim, fontSize = Type.Label, modifier = Modifier.padding(top = 4.dp))
+            }
+
+            StickSource(dev)
+
+            SectionTitle(tr("Verstärkung (Gain)"))
+            SwitchRow(tr("Automatisch"), tr("Empfohlen für den Anfang"), s.gain < 0) { auto ->
+                Radio.updateSettings { it.copy(gain = if (auto) -1 else (gains.getOrNull(gains.size * 2 / 3) ?: 300)) }
+            }
+            if (s.gain >= 0 && gains.isNotEmpty()) {
+                val idx = gains.indexOfFirst { it >= s.gain }.let { if (it < 0) gains.lastIndex else it }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Slider(
+                        value = idx.toFloat(),
+                        onValueChange = { v -> Radio.updateSettings { it.copy(gain = gains[v.roundToInt()]) } },
+                        valueRange = 0f..gains.lastIndex.toFloat(),
+                        steps = (gains.size - 2).coerceAtLeast(0),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        String.format(app.pocketspectra.i18n.I18n.locale, "%.1f dB", s.gain / 10.0),
+                        modifier = Modifier.width(70.dp).padding(start = 8.dp),
+                        color = TextDim,
+                    )
+                }
+                Text(
+                    tr("Zu viel Gain übersteuert (viele Geistersignale), zu wenig macht leise Sender unhörbar."),
+                    color = TextDim,
+                    fontSize = Type.Caption,
+                )
+            }
+
+            SectionTitle(tr("Frequenzkorrektur"))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FilledTonalIconButton(onClick = { Radio.updateSettings { it.copy(ppm = it.ppm - 1) } }) {
+                    Icon(Icons.Default.Remove, tr("weniger"))
+                }
+                Text("${s.ppm} ppm", fontSize = Type.Large, modifier = Modifier.padding(horizontal = 16.dp))
+                FilledTonalIconButton(onClick = { Radio.updateSettings { it.copy(ppm = it.ppm + 1) } }) {
+                    Icon(Icons.Default.Add, tr("mehr"))
+                }
+            }
+            Text(
+                tr("Wird pro Stick gespeichert. Sticks mit TCXO brauchen meist 0."),
+                color = TextDim,
+                fontSize = Type.Caption,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            val cal by Radio.calibration.collectAsState()
+            Spacer(Modifier.height(8.dp))
+            SwitchRow(
+                tr("Automatisch kalibrieren"),
+                tr("Misst die Abweichung des Sticks nebenbei an UKW-Sendern mit RDS und an DAB+ und korrigiert sie"),
+                cal.enabled,
+            ) { Radio.setAutoCalibrate(it) }
+            if (cal.enabled) {
+                Text(
+                    calibrationText(cal),
+                    color = TextDim,
+                    fontSize = Type.Caption,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+
+            SectionTitle(tr("UKW"))
+            SwitchRow(tr("Stereo"), tr("Stereo-Dekodierung bei gutem Empfang"), s.stereo) { v ->
+                Radio.updateSettings { it.copy(stereo = v) }
+            }
+            Text(tr("Deemphasis"), modifier = Modifier.padding(top = 8.dp))
+            Row {
+                FilterChip(selected = !s.deemph75, onClick = { Radio.updateSettings { it.copy(deemph75 = false) } }, label = { Text(tr("50 µs (Europa)"), maxLines = 1, softWrap = false) })
+                Spacer(Modifier.width(8.dp))
+                FilterChip(selected = s.deemph75, onClick = { Radio.updateSettings { it.copy(deemph75 = true) } }, label = { Text(tr("75 µs (USA)"), maxLines = 1, softWrap = false) })
+            }
+
+            SectionTitle(tr("Hardware"))
+            SwitchRow(
+                tr("Bias-T (Antennenstrom)"),
+                tr("Versorgt aktive Antennen/LNAs mit 4,5 V. Nur einschalten, wenn die Antenne das braucht!"),
+                s.biasTee,
+            ) { v -> Radio.updateSettings { it.copy(biasTee = v) } }
+            SwitchRow(
+                tr("Kurzwelle per Direct Sampling"),
+                tr("Für RTL-SDR Blog V3 unter 24 MHz. Der V4 empfängt Kurzwelle ohne diese Option."),
+                s.directSampling,
+            ) { v -> Radio.updateSettings { it.copy(directSampling = v) } }
+
+            SectionTitle(tr("Gespeicherte Daten"))
+            var confirmDab by remember { mutableStateOf(false) }
+            val dabCount = Radio.dab.collectAsState().value.stations.size
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("DAB+-Senderliste"), fontSize = Type.Lead)
+                    Text(tr("{0} Sender inkl. Favoriten. Ein neuer Suchlauf ergänzt die Liste nur.", dabCount), color = TextDim, fontSize = Type.Caption)
+                }
+                androidx.compose.material3.TextButton(onClick = { confirmDab = true }, enabled = dabCount > 0) {
+                    Text(tr("Löschen"), color = if (dabCount > 0) Bad else TextDim)
+                }
+            }
+            if (confirmDab) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirmDab = false },
+                    containerColor = Surface1,
+                    title = { Text(tr("DAB+-Senderliste löschen?")) },
+                    text = { Text(tr("Alle {0} gespeicherten Sender und Favoriten werden entfernt. Danach ist ein neuer Suchlauf nötig.", dabCount)) },
+                    confirmButton = { androidx.compose.material3.TextButton(onClick = { Radio.removeDabStations(); confirmDab = false }) { Text(tr("Löschen"), color = Bad) } },
+                    dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmDab = false }) { Text(tr("Abbrechen")) } },
+                )
+            }
+
+            SectionTitle(tr("Hilfe"))
+            androidx.compose.material3.OutlinedButton(onClick = onIntro) { Text(tr("Einführung anzeigen (Stick, Antennen, Offline)")) }
+
+            SectionTitle(tr("Hilfe bei Problemen"))
+            Text(
+                tr("Stürzt die App ab oder hängt der Stick? Der Fehlerbericht enthält das App-Log, die letzten Abstürze sowie Handy- und Stickmodell – keine Standortdaten und keine empfangenen Nachrichten. Du entscheidest selbst, wem du ihn schickst."),
+                color = TextDim,
+                fontSize = Type.Caption,
+            )
+            ReportButton()
+
+            SectionTitle(tr("Über"))
+            androidx.compose.material3.OutlinedButton(onClick = { about = true }) { Text(tr("Über Pocket Spectra, Lizenzen, Datenschutz")) }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+    if (about) AboutDialog { about = false }
+}
+
+/** Choice USB stick / rtl_tcp server with address, port and connection state. */
+@Composable
+private fun StickSource(dev: DeviceState) {
+    val src by Radio.source.collectAsState()
+    var host by rememberSaveable(src.host) { mutableStateOf(src.host) }
+    var port by rememberSaveable(src.port) { mutableStateOf(src.port.toString()) }
+    val portNum = port.toIntOrNull()?.takeIf { it in 1..65535 }
+    val canConnect = host.isNotBlank() && portNum != null
+
+    SectionTitle(tr("Stick-Anschluss"))
+    Row {
+        FilterChip(selected = !src.network, onClick = { if (src.network) Radio.setSource(false, src.host, src.port) }, label = { Text(tr("USB am Handy"), maxLines = 1, softWrap = false) })
+        Spacer(Modifier.width(8.dp))
+        FilterChip(
+            selected = src.network,
+            onClick = { if (!src.network) Radio.setSource(true, host, portNum ?: 1234) },
+            label = { Text(tr("Netzwerk (rtl_tcp)"), maxLines = 1, softWrap = false) },
+        )
+    }
+    if (!src.network) return
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+        OutlinedTextField(
+            value = host,
+            onValueChange = { host = it.trim() },
+            label = { Text(tr("IP-Adresse oder Name")) },
+            placeholder = { Text("192.168.1.20") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        OutlinedTextField(
+            value = port,
+            onValueChange = { v -> port = v.filter { it.isDigit() }.take(5) },
+            label = { Text(tr("Port")) },
+            singleLine = true,
+            isError = portNum == null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            modifier = Modifier.width(96.dp),
+        )
+    }
+    val same = host == src.host && portNum == src.port
+    val link by Radio.netLink.collectAsState()
+    val status = when {
+        !same -> null
+        dev is DeviceState.Connected -> link?.let {
+            String.format(app.pocketspectra.i18n.I18n.locale, tr("Verbunden · %.1f von %.1f Mbit/s"), it.mbit, it.neededMbit) to (if (it.slow) Warn else Good)
+        } ?: (tr("Verbunden") to Good)
+        dev is DeviceState.Connecting || dev is DeviceState.Reconnecting -> tr("Verbinde …") to Warn
+        dev is DeviceState.Error -> dev.message to Bad
+        else -> null
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        FilledTonalButton(enabled = canConnect, onClick = { Radio.setSource(true, host, portNum!!) }, modifier = Modifier.padding(top = 8.dp)) {
+            Text(if (same && dev is DeviceState.Connected) tr("Neu verbinden") else tr("Verbinden"))
+        }
+        status?.let { (t, c) ->
+            Text(t, color = c, fontSize = Type.Label, modifier = Modifier.padding(start = 12.dp, top = 8.dp).weight(1f))
+        }
+    }
+    Text(
+        tr("Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Handy und Rechner müssen im selben Netz sein. 433 MHz, Meteor und ACARS laufen auch über schwaches WLAN; Voice, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden."),
+        color = TextDim,
+        fontSize = Type.Caption,
+        modifier = Modifier.padding(top = 6.dp),
+    )
+}
+
+/** Switch with title and explanation. */
+@Composable
+private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = Type.Lead)
+            Text(subtitle, color = TextDim, fontSize = Type.Caption)
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+/** Builds the error report in the background and opens the share sheet. */
+@Composable
+fun ReportButton(label: String = tr("Fehlerbericht teilen"), onDone: () -> Unit = {}) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    FilledTonalButton(
+        enabled = !busy,
+        onClick = {
+            busy = true
+            scope.launch {
+                val f = withContext(Dispatchers.IO) { runCatching { Diagnostics.buildReport() }.getOrNull() }
+                busy = false
+                if (f != null) Diagnostics.share(ctx, f)
+                onDone()
+            }
+        },
+        modifier = Modifier.padding(top = 8.dp),
+    ) { Text(if (busy) tr("Erstelle Bericht …") else label) }
+}
+
+/** Status line of the automatic calibration, e.g. "Zuletzt −2 ppm korrigiert · gemessen an SRF 1, DAB 12C". */
+private fun calibrationText(c: app.pocketspectra.sdr.CalState): String {
+    val step = c.lastStep ?: return tr("Noch keine Messung. Hör kurz einen UKW-Sender mit RDS oder ein DAB+-Programm.")
+    val src = c.sources.take(3).joinToString().let { if (c.sources.size > 3) "$it …" else it }
+    val head = if (step == 0) tr("Stick stimmt") else tr("Zuletzt {0}{1} ppm korrigiert", if (step > 0) "+" else "−", kotlin.math.abs(step))
+    return tr("{0} · gemessen an {1}", head, src)
+}

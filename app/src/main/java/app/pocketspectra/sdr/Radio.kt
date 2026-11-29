@@ -1,0 +1,2180 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/*
+ * Central controller of the app. The UI never talks to the native engine directly: it calls
+ * functions of [Radio] (startRadio, tune, dabPlay, startAdsb, ...) and observes its StateFlows.
+ *
+ * Only one function can use the stick at a time ([Function]); [Radio.switchTo] stops the old
+ * one, sets the engine mode and starts polling. A poll loop watches the stick and starts an
+ * automatic reconnect when it stops delivering data.
+ */
+package app.pocketspectra.sdr
+
+import app.pocketspectra.i18n.tr
+
+import app.pocketspectra.data.countOf
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
+import android.location.LocationManager
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.content.ContextCompat
+import app.pocketspectra.AppLog
+import app.pocketspectra.Diagnostics
+import app.pocketspectra.RadioService
+import app.pocketspectra.data.Airlines
+import app.pocketspectra.data.Band
+import app.pocketspectra.data.DAB_CHANNELS
+import app.pocketspectra.data.DabStation
+import app.pocketspectra.data.Demod
+import app.pocketspectra.data.Memory
+import app.pocketspectra.data.OfflineMapStore
+import app.pocketspectra.data.Prefs
+import app.pocketspectra.data.Recording
+import app.pocketspectra.data.RecordingStore
+import app.pocketspectra.data.dabChannelFreq
+import app.pocketspectra.data.formatFreq
+import app.pocketspectra.data.formatMhz
+import app.pocketspectra.data.memoriesFromJson
+import app.pocketspectra.data.memoriesToJson
+import app.pocketspectra.sat.SatelliteStore
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
+
+/** What the stick is currently used for. Exactly one at a time. */
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE }
+
+/** Connection state of the USB stick, shown in the header and in the device hint. */
+sealed interface DeviceState {
+    /** No supported stick plugged in. */
+    data object NoDevice : DeviceState
+    /** Stick found, Android's USB permission dialog is open. */
+    data object WaitingForPermission : DeviceState
+    /** Stick open; [info] is the readable name, [gains] the tuner's gain steps (0.1 dB). */
+    data class Connected(val info: String, val gains: List<Int>) : DeviceState
+    /** Opening failed; [message] is shown to the user. */
+    data class Error(val message: String) : DeviceState
+    /** Connection dropped, the app is trying to reopen the stick on its own. */
+    data class Reconnecting(val attempt: Int, val reason: String) : DeviceState
+    /** First connection to an rtl_tcp server ([target] = "host:port") is being set up. */
+    data class Connecting(val target: String) : DeviceState
+}
+
+/**
+ * Data rate of the rtl_tcp connection while something receives: [mbit] arrives, [neededMbit] the
+ * current mode needs (sample rate x 16 bit). [slow] = clearly too little for several seconds.
+ */
+data class NetLink(val mbit: Float, val neededMbit: Float, val slow: Boolean)
+
+/** Running recordings: files and bytes so far (null = not recording). */
+data class RecState(
+    val audio: java.io.File? = null,
+    val raw: java.io.File? = null,
+    val started: Long = 0,
+    val audioBytes: Long = 0,
+    val rawBytes: Long = 0,
+    val dropped: Long = 0,
+)
+
+/** Where the stick is: on the phone's USB port, or on an rtl_tcp server in the LAN/WLAN. */
+data class SourceConfig(val network: Boolean, val host: String, val port: Int) {
+    /** "192.168.1.20:1234" (IPv6 in brackets) for messages. */
+    val address: String get() = if (host.contains(':')) "[$host]:$port" else "$host:$port"
+}
+
+/** Everything the radio screen shows about the tuned station (frequency, mode, filter, squelch). */
+data class AnalogState(
+    val freq: Long,
+    val demod: Demod,
+    val bandwidth: Int,
+    val step: Int,
+    val squelch: Float,
+    val center: Long = freq,
+    val sampleRate: Int = 1_920_000,
+    /** Noise reduction for NFM/AM/SSB/CW: 0 off, 1 light, 2 medium, 3 strong. */
+    val nr: Int = 0,
+    /** Automatic fine tuning (AFC) and snapping to the signal when tapping the spectrum. */
+    val afc: Boolean = false,
+)
+
+/** RDS data of the current FM station (empty when none is received). */
+data class RdsState(
+    val synced: Boolean = false,
+    val quality: Float = 0f,
+    val pi: Int = -1,
+    val pty: Int = -1,
+    val tp: Boolean = false,
+    val ta: Boolean = false,
+    val ps: String = "",
+    val rt: String = "",
+    val clock: String = "",
+    val af: List<Int> = emptyList(),
+    val rtPartial: String = "",
+    val blocks: Long = 0,
+    val goodBlocks: Long = 0,
+) {
+    val hasData get() = pi >= 0 || ps.isNotEmpty()
+
+    /** True about every 30 s, for a status line in the log (error report). */
+    fun groupsLogDue(): Boolean {
+        val now = System.currentTimeMillis()
+        if (now - lastLog < 30_000) return false
+        lastLog = now
+        return true
+    }
+
+    companion object {
+        private var lastLog = 0L
+        /** Parses the native RDS record (see jni.cpp rdsInfo). */
+        fun parse(s: String): RdsState {
+            val f = s.split('\u001f')
+            if (f.size < 10) return RdsState()
+            return RdsState(
+                synced = f[0] == "1", quality = f[1].toFloatOrNull() ?: 0f, pi = f[2].toIntOrNull() ?: -1,
+                pty = f[3].toIntOrNull() ?: -1, tp = f[4] == "1", ta = f[5] == "1", ps = f[6], rt = f[7], clock = f[8],
+                af = f[9].split(',').mapNotNull { it.toIntOrNull() },
+                rtPartial = f.getOrNull(10) ?: "", blocks = f.getOrNull(11)?.toLongOrNull() ?: 0,
+                goodBlocks = f.getOrNull(12)?.toLongOrNull() ?: 0,
+            )
+        }
+    }
+}
+
+/** CTCSS tones (Hz) in the order of the native ToneSquelch::kTones. */
+val CTCSS_TONES = floatArrayOf(
+    67.0f, 69.3f, 71.9f, 74.4f, 77.0f, 79.7f, 82.5f, 85.4f, 88.5f, 91.5f,
+    94.8f, 97.4f, 100.0f, 103.5f, 107.2f, 110.9f, 114.8f, 118.8f, 123.0f, 127.3f,
+    131.8f, 136.5f, 141.3f, 146.2f, 151.4f, 156.7f, 159.8f, 162.2f, 165.5f, 167.9f,
+    171.3f, 173.8f, 177.3f, 179.9f, 183.5f, 186.2f, 189.9f, 192.8f, 196.6f, 199.5f,
+    203.5f, 206.5f, 210.7f, 218.1f, 225.7f, 229.1f, 233.6f, 241.8f, 250.3f, 254.1f,
+)
+
+/** Standard DCS codes (octal digits written as decimal), as ToneSquelch::kCodes. */
+val DCS_CODES = intArrayOf(
+    23, 25, 26, 31, 32, 36, 43, 47, 51, 53, 54, 65, 71, 72, 73, 74, 114, 115, 116, 122,
+    125, 131, 132, 134, 143, 145, 152, 155, 156, 162, 165, 172, 174, 205, 212, 223, 225, 226, 243, 244,
+    245, 246, 251, 252, 255, 261, 263, 265, 266, 271, 274, 306, 311, 315, 325, 331, 332, 343, 346, 351,
+    356, 364, 365, 371, 411, 412, 413, 423, 431, 432, 445, 446, 452, 454, 455, 462, 464, 465, 466, 503,
+    506, 516, 523, 526, 532, 546, 565, 606, 612, 624, 627, 631, 632, 654, 662, 664, 703, 712, 723, 731,
+    732, 734, 743, 754,
+)
+
+/** "88,5 Hz" */
+fun ctcssLabel(index: Int): String = String.format(app.pocketspectra.i18n.I18n.locale, "%.1f Hz", CTCSS_TONES[index.coerceIn(0, CTCSS_TONES.size - 1)])
+
+/** "D023N" / "D023I" */
+fun dcsLabel(code: Int): String = "D%03d%s".format(kotlin.math.abs(code), if (code < 0) "I" else "N")
+
+/** NFM squelch type: [mode] 0 noise, 1 CTCSS, 2 DCS; [ctcss] tone index, [dcs] code (negative = inverted). */
+data class ToneSetting(val mode: Int = 0, val ctcss: Int = 8, val dcs: Int = 23)
+
+/** Signalling the receiver hears right now: CTCSS index (-1 none), DCS code (0 none). */
+data class ToneHeard(val ctcss: Int = -1, val dcs: Int = 0)
+
+/** Live values from the analog receiver, refreshed every 150 ms. */
+data class SignalState(
+    val db: Float = -120f,
+    val stereo: Boolean = false,
+    val squelchOpen: Boolean = true,
+    val afcHz: Float = 0f,
+    /** UKW: filter width in use (also when automatic) and stereo share of the blend (0 = mono) */
+    val wfmWidth: Int = 0,
+    val stereoShare: Float = 1f,
+)
+
+/**
+ * Automatic calibration: on/off, the last correction it applied (0 = stick was already right),
+ * when, and the stations it was measured on.
+ */
+data class CalState(
+    val enabled: Boolean = true,
+    val lastStep: Int? = null,
+    val at: Long = 0,
+    val sources: List<String> = emptyList(),
+)
+
+/** Frequency correction the AFC suggests for the stick (ppm to add), with the number of stations it is based on. */
+data class PpmSuggestion(val deltaPpm: Int, val stations: Int)
+
+/** One programme of the current DAB ensemble as reported by welle.io. */
+data class DabService(val sid: Int, val label: String, val bitrate: Int, val plus: Boolean)
+
+/** State of the DAB+ screen: stored station list, scan progress, current programme, text and slide. */
+data class DabUiState(
+    val stations: List<DabStation> = emptyList(),
+    val favorites: Set<Int> = emptySet(),
+    val scanning: Boolean = false,
+    val scanProgress: Float = 0f,
+    val scanChannel: String = "",
+    val scanFound: Int = 0,
+    val current: DabStation? = null,
+    val channel: String = "",
+    val status: String = "",
+    val ensemble: String = "",
+    val services: List<DabService> = emptyList(),
+    val dls: String = "",
+    val audioMode: String = "",
+    val snr: Float = 0f,
+    val sync: Boolean = false,
+    val signal: Int = -1,
+    val slide: ImageBitmap? = null,
+)
+
+/** Stick settings from the settings sheet; persisted in [Prefs] and applied on every (re)connect. */
+data class Settings(
+    val gain: Int,
+    val ppm: Int,
+    val biasTee: Boolean,
+    val directSampling: Boolean,
+    val stereo: Boolean,
+    val deemph75: Boolean,
+)
+
+/** App-wide controller for the stick. All UI talks to this object. */
+// Holds only the application context (set in init), which lives as long as the process.
+@SuppressLint("StaticFieldLeak")
+object Radio : UsbConnector.Listener {
+    private lateinit var app: Context
+    lateinit var prefs: Prefs
+        private set
+    private lateinit var usb: UsbConnector
+    lateinit var rtl433: Rtl433Runner
+        private set
+    lateinit var adsb: AdsbRunner
+    lateinit var ais: AisRunner
+    lateinit var acars: AcarsRunner
+        private set
+    lateinit var aprs: AprsRunner
+        private set
+    lateinit var sonde: SondeRunner
+        private set
+    lateinit var vdl2: Vdl2Runner
+        private set
+    lateinit var voice: DigitalVoiceRunner
+        private set
+    lateinit var pager: PagerRunner
+        private set
+    lateinit var aircraftDb: AircraftDb
+        private set
+    lateinit var sstv: SstvRunner
+        private set
+    lateinit var satellites: SatelliteStore
+        private set
+    lateinit var apt: AptRunner
+        private set
+    lateinit var lrpt: LrptRunner
+        private set
+    lateinit var offlineMaps: OfflineMapStore
+        private set
+
+    // a failing background job must never take the whole app down
+    val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default +
+            CoroutineExceptionHandler { _, e -> Diagnostics.record("Hintergrundfehler", e) },
+    )
+
+    private val _device = MutableStateFlow<DeviceState>(DeviceState.NoDevice)
+    val device: StateFlow<DeviceState> = _device
+    private val _function = MutableStateFlow(Function.IDLE)
+    val function: StateFlow<Function> = _function
+    private val _analog = MutableStateFlow(AnalogState(100_000_000, Demod.WFM, 180_000, 100_000, -100f))
+    val analog: StateFlow<AnalogState> = _analog
+    private val _signal = MutableStateFlow(SignalState())
+    val signal: StateFlow<SignalState> = _signal
+    private val _tone = MutableStateFlow(ToneSetting())
+    /** squelch type of the radio (NFM) */
+    val tone: StateFlow<ToneSetting> = _tone
+    private val _toneHeard = MutableStateFlow(ToneHeard())
+    val toneHeard: StateFlow<ToneHeard> = _toneHeard
+    private val _snr = MutableStateFlow<Float?>(null)
+    /** SNR of the running function in dB for the title bar; null where there is no single channel (AIS, ISM, ...) */
+    val snr: StateFlow<Float?> = _snr
+    private val _rds = MutableStateFlow(RdsState())
+    val rds: StateFlow<RdsState> = _rds
+    private val _dab = MutableStateFlow(DabUiState())
+    val dab: StateFlow<DabUiState> = _dab
+    private val _memories = MutableStateFlow<List<Memory>>(emptyList())
+    val memories: StateFlow<List<Memory>> = _memories
+    val scanner by lazy { Scanner(scope) }
+    private val _settings = MutableStateFlow(Settings(-1, 0, false, false, true, false))
+    val settings: StateFlow<Settings> = _settings
+    private val _source = MutableStateFlow(SourceConfig(false, "", 1234))
+    val source: StateFlow<SourceConfig> = _source
+    private val _rec = MutableStateFlow(RecState())
+    val rec: StateFlow<RecState> = _rec
+    /** Raw recording currently used as sample source instead of a stick (null = real stick). */
+    private val _playback = MutableStateFlow<Recording?>(null)
+    val playback: StateFlow<Recording?> = _playback
+    private val _playbackProgress = MutableStateFlow(0f)
+    val playbackProgress: StateFlow<Float> = _playbackProgress
+    private val _netLink = MutableStateFlow<NetLink?>(null)
+    val netLink: StateFlow<NetLink?> = _netLink
+    private val _ismFreq = MutableStateFlow(433_920_000L)
+    val ismFreq: StateFlow<Long> = _ismFreq
+    private val _ismAnalyze = MutableStateFlow(false)
+    val ismAnalyze: StateFlow<Boolean> = _ismAnalyze
+    private val _pagerFreq = MutableStateFlow(439_987_500L)
+    val pagerFreq: StateFlow<Long> = _pagerFreq
+    private val _pagerListen = MutableStateFlow(false)
+    val pagerListen: StateFlow<Boolean> = _pagerListen
+    private val _sstvFreq = MutableStateFlow(145_800_000L)
+    val sstvFreq: StateFlow<Long> = _sstvFreq
+    private val _sstvDemod = MutableStateFlow(Demod.NFM)
+    val sstvDemod: StateFlow<Demod> = _sstvDemod
+    private val _sstvListen = MutableStateFlow(true)
+    val sstvListen: StateFlow<Boolean> = _sstvListen
+
+    private var pollJob: Job? = null
+    private var dabJob: Job? = null
+    private var dabStateJob: Job? = null
+    private var lastSlideId = -1
+    private var pendingFunction: Function? = null
+    private var resumeDab: DabStation? = null
+    private var recoverJob: Job? = null
+    private var lastOverruns = 0L
+    private var lastOverrunLog = 0L
+    // network source: idle connection closed to save traffic, reopened when a function starts
+    private var netParked = false
+    private var parkJob: Job? = null
+    private val kick = Channel<Unit>(Channel.CONFLATED)  // "try again now" (stick plugged in, permission granted)
+
+    private lateinit var audioManager: AudioManager
+    private var focusRequest: AudioFocusRequest? = null
+
+    /** Called once from the Application: loads preferences, memories and all decoder runners. */
+    fun init(ctx: Context) {
+        app = ctx.applicationContext
+        prefs = Prefs(app)
+        usb = UsbConnector(app, this)
+        rtl433 = Rtl433Runner(app)
+        adsb = AdsbRunner(app, scope)
+        ais = AisRunner(scope)
+        acars = AcarsRunner(scope)
+        aprs = AprsRunner(app)
+        sonde = SondeRunner(scope)
+        vdl2 = Vdl2Runner(scope)
+        voice = DigitalVoiceRunner(scope)
+        pager = PagerRunner(app)
+        aircraftDb = AircraftDb(app, scope).apply { enabled = prefs.adsbOnline }
+        sstv = SstvRunner(app, scope)
+        satellites = SatelliteStore(app, scope).also { it.syncIfNeeded() }
+        apt = AptRunner(app, scope)
+        lrpt = LrptRunner(app, scope, apt)
+        offlineMaps = OfflineMapStore(app, scope)
+        scope.launch(Dispatchers.IO) { Airlines.load(app) }
+        adsb.onAircraft = { list -> if (aircraftDb.enabled) list.forEach { aircraftDb.request(it.hex, it.callsign) } }
+        audioManager = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val d = prefs.lastDemod
+        _analog.value = AnalogState(prefs.lastFreq, d, prefs.bandwidthFor(d), prefs.step, prefs.squelchFor(d), nr = prefs.noiseReduction, afc = prefs.afc)
+        _memories.value = prefs.memories
+        _settings.value = Settings(
+            prefs.gain, prefs.ppm, prefs.biasTee, prefs.directSampling, prefs.stereo, prefs.deemphasis75,
+        )
+        _source.value = SourceConfig(prefs.networkSource, prefs.netHost, prefs.netPort)
+        _calibration.value = CalState(enabled = prefs.autoCalibrate)
+        _dab.update { it.copy(stations = prefs.dabStations, favorites = prefs.dabFavorites) }
+        _ismFreq.value = prefs.ismFreq
+        _pagerFreq.value = prefs.pagerFreq
+        _aprsFreq.value = prefs.aprsFreq
+        _sondeFreq.value = prefs.sondeFreq
+        _vdl2Freq.value = prefs.vdl2Freq
+        _voiceFreq.value = prefs.voiceFreq
+        _voiceBw.value = prefs.voiceBw
+        _voiceSquelch.value = prefs.voiceSquelch
+        _tone.value = ToneSetting(prefs.toneMode, prefs.toneCtcss.coerceIn(0, CTCSS_TONES.size - 1), prefs.toneDcs)
+        _voiceMode.value = runCatching { VoiceMode.valueOf(prefs.voiceMode) }.getOrDefault(VoiceMode.DMR)
+        _sstvFreq.value = prefs.sstvFreq
+        _sstvDemod.value = prefs.sstvDemod
+    }
+
+    // ------------------------------------------------------------------ device
+
+    /**
+     * Looks for a stick and opens it (asking for permission if needed). With the network source
+     * the connection is set up in the background; the function waiting in [pendingFunction]
+     * starts once it is open.
+     */
+    fun connect(): Boolean {
+        if (_device.value is DeviceState.Connected && !netParked) return true
+        if (recoverJob?.isActive == true) {
+            kick.trySend(Unit)
+            return false
+        }
+        val src = _source.value
+        if (src.network) {
+            if (src.host.isBlank()) {
+                _device.value = DeviceState.NoDevice
+                return false
+            }
+            recover(tr("Verbinde mit {0}", src.address), pendingFunction, initial = true)
+            return false
+        }
+        val d = usb.findDevice()
+        if (d == null) {
+            AppLog.i("connect: kein Stick am USB (Geräte: ${usb.describeAll()})")
+            _device.value = DeviceState.NoDevice
+            return false
+        }
+        if (!usb.hasPermission(d)) {
+            AppLog.i("connect: frage USB-Erlaubnis an")
+            _device.value = DeviceState.WaitingForPermission
+            usb.requestPermission(d)
+            return false
+        }
+        if (openDevice(d)) {
+            onOpened()
+            return true
+        }
+        // the first attempt often fails right after plugging in: keep trying in the background
+        recover(tr("Stick antwortet nicht"), pendingFunction)
+        return false
+    }
+
+    /** Opens the USB device and the native driver. Safe to call from a background thread. */
+    private fun openDevice(d: android.hardware.usb.UsbDevice): Boolean {
+        val fd = usb.open(d)
+        if (fd < 0) {
+            AppLog.w("USB-Gerät ${usb.describe(d)} ließ sich nicht öffnen")
+            return false
+        }
+        val r = NativeSdr.open(fd)
+        if (r < 0) {
+            AppLog.w("Treiber konnte ${usb.describe(d)} nicht öffnen (Fehler $r)")
+            usb.close()
+            return false
+        }
+        return true
+    }
+
+    /** Stick is open: apply settings, then resume what was running or requested before. */
+    private fun onOpened() {
+        selectDeviceCorrection()
+        applySettings()
+        _device.value = DeviceState.Connected(NativeSdr.info(), NativeSdr.gains().toList())
+        AppLog.i("Stick verbunden: ${NativeSdr.info()} · Funktion fortsetzen: $pendingFunction")
+        pendingFunction?.let { f ->
+            pendingFunction = null
+            when (f) {
+                Function.RADIO -> startRadio()
+                Function.DAB -> resumeDab?.let { dabPlay(it) }
+                Function.ISM -> startIsm()
+                Function.ADSB -> startAdsb()
+                Function.PAGER -> startPager()
+                Function.SSTV -> startSstv()
+                Function.WXSAT -> wxTarget?.let { startWx(it.freq, it.name, it.northbound, it.until) }
+                Function.LRPT -> wxTarget?.let { startLrpt(it.freq, it.name, it.until) }
+                Function.AIS -> startAis()
+                Function.ACARS -> startAcars()
+                Function.APRS -> startAprs()
+                Function.SONDE -> startSonde()
+                Function.VDL2 -> startVdl2()
+                Function.DIGIVOICE -> startDigitalVoice()
+                Function.IDLE -> {}
+            }
+        }
+        resumeDab = null
+        if (_function.value == Function.IDLE) {
+            app.stopService(Intent(app, RadioService::class.java))
+            scheduleNetPark()
+        }
+    }
+
+    /**
+     * Automatic reconnect after a USB glitch, a stalled stream or a re-plugged stick.
+     * Closes everything, reopens the stick with short back-off and resumes [resume]
+     * (the function that was running) so the user does not have to do anything.
+     */
+    private fun recover(reason: String, resume: Function?, initial: Boolean = false) {
+        if (recoverJob?.isActive == true) return
+        if (resume != null && resume != Function.IDLE) {
+            pendingFunction = resume
+            if (resume == Function.DAB) resumeDab = _dab.value.current ?: resumeDab
+        }
+        val keepService = pendingFunction != null
+        val src = _source.value
+        netParked = false
+        parkJob?.cancel()
+        if (initial) {
+            AppLog.i("$reason · Funktion danach: $resume")
+            _device.value = DeviceState.Connecting(src.address)
+        } else {
+            AppLog.w("Verbindung gestört: $reason · Funktion $resume · verbinde neu")
+            _device.value = DeviceState.Reconnecting(0, reason)
+        }
+        val timeout = if (initial) NET_CONNECT_TIMEOUT_MS else RECONNECT_TIMEOUT_MS
+        var netError = -1
+        recoverJob = scope.launch {
+            // close the driver first, off the main thread: cancelling a hung stream can take a second
+            withContext(Dispatchers.IO) {
+                NativeSdr.close()
+                usb.close()
+            }
+            withContext(Dispatchers.Main) { if (_function.value != Function.IDLE) switchTo(Function.IDLE, keepService) }
+            RadioService.refresh(app)
+            val started = System.currentTimeMillis()
+            var attempt = 0
+            var askedPermission = false
+            while (isActive && System.currentTimeMillis() - started < timeout) {
+                // give the stick a moment to settle (power dip, re-enumeration)
+                withTimeoutOrNull(BACKOFF_MS[attempt.coerceAtMost(BACKOFF_MS.lastIndex)]) { kick.receive() }
+                attempt++
+                if (src.network) {
+                    if (!initial) _device.value = DeviceState.Reconnecting(attempt, reason)
+                    netError = withContext(Dispatchers.IO) { NativeSdr.openTcp(src.host, src.port, NET_TIMEOUT_MS) }
+                    if (netError >= 0) {
+                        AppLog.i("rtl_tcp ${src.address} verbunden nach $attempt Versuch(en), ${(System.currentTimeMillis() - started)} ms")
+                        withContext(Dispatchers.Main) { onOpened() }
+                        return@launch
+                    }
+                    continue
+                }
+                val d = usb.findDevice()
+                if (d == null) {
+                    _device.value = DeviceState.Reconnecting(attempt, tr("Warte auf Stick …"))
+                    continue
+                }
+                if (!usb.hasPermission(d)) {
+                    // permission is lost when the stick is re-plugged (unless "always" was ticked)
+                    _device.value = DeviceState.WaitingForPermission
+                    if (!askedPermission) {
+                        askedPermission = true
+                        withContext(Dispatchers.Main) { usb.requestPermission(d) }
+                    }
+                    continue
+                }
+                _device.value = DeviceState.Reconnecting(attempt, reason)
+                if (withContext(Dispatchers.IO) { openDevice(d) }) {
+                    AppLog.i("wieder verbunden nach $attempt Versuch(en), ${(System.currentTimeMillis() - started)} ms")
+                    withContext(Dispatchers.Main) { onOpened() }
+                    return@launch
+                }
+            }
+            // gave up
+            pendingFunction = null
+            resumeDab = null
+            if (src.network) {
+                AppLog.e("rtl_tcp ${src.address}: aufgegeben nach $attempt Versuchen (Fehler $netError)")
+                _device.value = DeviceState.Error(
+                    when (netError) {
+                        -2 -> tr("Unter {0} antwortet kein rtl_tcp-Server. Stimmt der Port?", src.address)
+                        -3 -> tr("rtl_tcp unter {0} ist belegt: Ein anderes Gerät ist schon verbunden.", src.address)
+                        else -> tr("Server {0} nicht erreichbar. Läuft rtl_tcp dort und ist das Handy im selben Netz?", src.address)
+                    },
+                )
+            } else {
+                AppLog.e("Wiederverbinden aufgegeben nach $attempt Versuchen (Stick sichtbar: ${usb.findDevice() != null})")
+                _device.value = if (usb.findDevice() == null) DeviceState.NoDevice
+                else DeviceState.Error(tr("Verbindung zum Stick verloren. Stick ab- und wieder anstecken."))
+            }
+            withContext(Dispatchers.Main) {
+                if (_function.value == Function.IDLE) app.stopService(Intent(app, RadioService::class.java))
+            }
+        }
+    }
+
+    override fun onPermissionResult(granted: Boolean) {
+        AppLog.i("USB-Erlaubnis: ${if (granted) "erteilt" else "verweigert"}")
+        if (_source.value.network || _playback.value != null) return
+        if (granted) {
+            connect()
+        } else {
+            recoverJob?.cancel()
+            pendingFunction = null
+            _device.value = DeviceState.Error(tr("USB-Zugriff wurde verweigert"))
+        }
+    }
+
+    override fun onDetached() {
+        AppLog.w("Stick vom USB getrennt (Funktion ${_function.value})")
+        if (_source.value.network || _playback.value != null) return  // not the stick in use
+        val running = _function.value
+        if (running != Function.IDLE || recoverJob?.isActive == true) {
+            // wait a while for the stick to come back (loose plug, OTG adapter wobble)
+            recover(tr("Stick wurde getrennt"), running)
+        } else {
+            NativeSdr.close()
+            usb.close()
+            _device.value = DeviceState.NoDevice
+        }
+    }
+
+    override fun onAttached() {
+        AppLog.i("Stick am USB erkannt")
+        if (_source.value.network || _playback.value != null) return
+        when {
+            recoverJob?.isActive == true -> kick.trySend(Unit)
+            _device.value !is DeviceState.Connected && _device.value != DeviceState.WaitingForPermission -> connect()
+        }
+    }
+
+    /**
+     * Returns true if the stick is ready. Otherwise remembers [f] and starts connecting; the
+     * function is then started automatically once the stick is open.
+     */
+    private fun ensureDevice(f: Function): Boolean {
+        _playback.value?.let { p ->
+            if (p.function == f) return true
+            // another function than the recorded one: back to the real stick
+            pendingFunction = f
+            stopPlayback()
+            return false
+        }
+        if (_device.value is DeviceState.Connected && !netParked) return true
+        pendingFunction = f
+        return connect()
+    }
+
+    /** Writes the current [Settings] to the engine. */
+    private fun applySettings() {
+        val s = _settings.value
+        NativeSdr.setGain(s.gain)
+        NativeSdr.setPpm(s.ppm)
+        NativeSdr.setBiasTee(s.biasTee)
+        NativeSdr.setDirectSampling(s.directSampling)
+        NativeSdr.setStereo(s.stereo)
+        NativeSdr.setDeemphasis(if (s.deemph75) 75f else 50f)
+        NativeSdr.setVolume(1f) // no in-app volume: the phone buttons set the level
+        NativeSdr.setNoiseReduction(_analog.value.nr)
+        NativeSdr.setAfc(_analog.value.afc)
+    }
+
+    /** Changes settings from the UI, stores them and applies them right away if connected. */
+    fun updateSettings(transform: (Settings) -> Settings) {
+        val old = _settings.value
+        val s = transform(old)
+        _settings.value = s
+        if (s.ppm != old.ppm) {
+            calibrator.reset()  // all values were measured against the old correction
+            ppmChangedAt = System.currentTimeMillis()
+            deviceKey?.let { prefs.setPpmFor(it, s.ppm) }
+        }
+        prefs.gain = s.gain
+        prefs.ppm = s.ppm
+        prefs.biasTee = s.biasTee
+        prefs.directSampling = s.directSampling
+        prefs.stereo = s.stereo
+        prefs.deemphasis75 = s.deemph75
+        if (_device.value is DeviceState.Connected) applySettings()
+    }
+
+    /**
+     * Switches between the USB stick and an rtl_tcp server (or to another server address).
+     * Closes the current device and connects to the new one; what was running continues there.
+     */
+    fun setSource(network: Boolean, host: String, port: Int) {
+        val s = SourceConfig(network, host.trim(), port)
+        prefs.networkSource = s.network
+        prefs.netHost = s.host
+        prefs.netPort = s.port
+        AppLog.i("Stick-Anschluss: ${if (s.network) "Netzwerk ${s.address}" else "USB"}")
+        val running = _function.value
+        recoverJob?.cancel()
+        parkJob?.cancel()
+        pendingFunction = running.takeIf { it != Function.IDLE }
+        if (running == Function.DAB) resumeDab = _dab.value.current
+        switchTo(Function.IDLE)
+        _source.value = s
+        scope.launch(Dispatchers.Main) {
+            withContext(Dispatchers.IO) {
+                NativeSdr.close()
+                usb.close()
+            }
+            netParked = false
+            _device.value = DeviceState.NoDevice
+            connect()
+        }
+    }
+
+    // ------------------------------------------------------------------ recordings
+
+    /** Records what is heard (radio, DAB+) as WAV; the name contains the station. */
+    fun startAudioRecording(): Boolean {
+        if (_rec.value.audio != null || !canSkip()) return false
+        val f = RecordingStore.audioFile(app.filesDir, mediaTitle())
+        if (!NativeSdr.recordAudio(f.absolutePath)) return false
+        AppLog.i("Tonaufnahme: ${f.name}")
+        _rec.update { it.copy(audio = f, started = System.currentTimeMillis(), audioBytes = 0) }
+        return true
+    }
+
+    /** Records the raw samples of the running function (cu8 with metadata in the file name). */
+    fun startRawRecording(): Boolean {
+        val f = _function.value
+        if (_rec.value.raw != null || f == Function.IDLE || _playback.value != null) return false
+        val tuned = when (f) {
+            Function.RADIO -> _analog.value.freq
+            Function.PAGER -> _pagerFreq.value
+            Function.APRS -> _aprsFreq.value
+            Function.SONDE -> _sondeFreq.value
+            Function.VDL2 -> _vdl2Freq.value
+            Function.DIGIVOICE -> _voiceFreq.value
+            Function.ISM -> _ismFreq.value
+            else -> NativeSdr.centerFrequency()
+        }
+        val file = RecordingStore.rawFile(app.filesDir, f, NativeSdr.centerFrequency(), NativeSdr.sampleRate(), tuned)
+        if (!NativeSdr.recordIq(file.absolutePath)) return false
+        AppLog.i("Rohsignal-Aufnahme: ${file.name}")
+        _rec.update { it.copy(raw = file, started = if (it.audio == null) System.currentTimeMillis() else it.started, rawBytes = 0) }
+        return true
+    }
+
+    /** Ends the WAV recording. */
+    fun stopAudioRecording() {
+        if (_rec.value.audio == null) return
+        NativeSdr.recordAudio(null)
+        _rec.update { it.copy(audio = null) }
+    }
+
+    /** Ends the raw I/Q recording. */
+    fun stopRawRecording() {
+        if (_rec.value.raw == null) return
+        NativeSdr.recordIq(null)
+        _rec.update { it.copy(raw = null) }
+    }
+
+    /** Ends all running recordings (function change, stick lost). */
+    fun stopRecordings() {
+        stopAudioRecording()
+        stopRawRecording()
+    }
+
+    /**
+     * Plays a raw recording instead of the stick and starts the function it was made with.
+     * Starting another function (or [stopPlayback]) goes back to the real stick.
+     */
+    fun playRecording(r: Recording) {
+        val f = r.function ?: return
+        if (!r.playable) return
+        recoverJob?.cancel()
+        parkJob?.cancel()
+        pendingFunction = null
+        switchTo(Function.IDLE)
+        scope.launch(Dispatchers.Main) {
+            val res = withContext(Dispatchers.IO) {
+                NativeSdr.close()
+                usb.close()
+                NativeSdr.openFile(r.file.absolutePath, r.sampleRate, r.centerHz)
+            }
+            if (res != 0) {
+                _device.value = DeviceState.Error(tr("Aufnahme {0} lässt sich nicht abspielen", r.file.name))
+                return@launch
+            }
+            AppLog.i("Wiedergabe: ${r.file.name}")
+            deviceKey = null  // a recording keeps the error of the stick it was made with
+            netParked = false
+            _playback.value = r
+            _playbackProgress.value = 0f
+            _device.value = DeviceState.Connected(NativeSdr.info(), emptyList())
+            when (f) {
+                Function.RADIO -> {
+                    _analog.update { it.copy(freq = r.tunedHz) }
+                    startRadio()
+                }
+                Function.ISM -> {
+                    _ismFreq.value = r.centerHz
+                    startIsm()
+                }
+                Function.PAGER -> {
+                    _pagerFreq.value = r.tunedHz
+                    startPager()
+                }
+                Function.ADSB -> startAdsb()
+                Function.AIS -> startAis()
+                Function.ACARS -> startAcars()
+                Function.APRS -> {
+                    _aprsFreq.value = r.tunedHz
+                    startAprs()
+                }
+                Function.SONDE -> {
+                    _sondeFreq.value = r.tunedHz
+                    startSonde()
+                }
+                Function.VDL2 -> {
+                    _vdl2Freq.value = r.tunedHz
+                    startVdl2()
+                }
+                Function.DIGIVOICE -> {
+                    _voiceFreq.value = r.tunedHz
+                    startDigitalVoice()
+                }
+                else -> {}
+            }
+        }
+    }
+
+    /** Ends playback and reconnects the real stick (USB or network). */
+    fun stopPlayback() {
+        if (_playback.value == null) return
+        AppLog.i("Wiedergabe beendet")
+        val resume = pendingFunction
+        switchTo(Function.IDLE)
+        _playback.value = null
+        pendingFunction = resume
+        scope.launch(Dispatchers.Main) {
+            withContext(Dispatchers.IO) { NativeSdr.close() }
+            _device.value = DeviceState.NoDevice
+            connect()
+        }
+    }
+
+    // ------------------------------------------------------------------ common
+
+    /**
+     * Changes the active function: stops the runner of the old one, sets the engine mode
+     * (sample rate) for the new one, takes or releases audio focus and keeps the foreground
+     * service running while anything receives. [keepService] is used during a reconnect.
+     */
+    private fun switchTo(f: Function, keepService: Boolean = false) {
+        if (_function.value == f) return
+        // leave the old function
+        if (_function.value == Function.RADIO) scanner.stop()
+        when (_function.value) {
+            Function.DAB -> {
+                dabJob?.cancel()
+                dabStateJob?.cancel()
+                _dab.update {
+                    it.copy(
+                        scanning = false, current = null, status = "", dls = "", slide = null,
+                        channel = "", services = emptyList(), ensemble = "", sync = false, signal = -1,
+                    )
+                }
+            }
+            Function.ISM -> rtl433.stop()
+            Function.ADSB -> adsb.stop()
+            Function.PAGER -> {
+                pager.stop()
+                NativeSdr.setAudioMuted(false)
+            }
+            Function.SSTV -> {
+                sstv.stop()
+                NativeSdr.setAudioMuted(false)
+            }
+            Function.WXSAT -> {
+                apt.stop()
+                NativeSdr.setAudioMuted(false)
+                wxStopJob?.cancel()
+            }
+            Function.LRPT -> {
+                lrpt.stop()
+                wxStopJob?.cancel()
+            }
+            Function.AIS -> ais.stop()
+            Function.ACARS -> acars.stop()
+            Function.APRS -> {
+                aprs.stop()
+                NativeSdr.setAudioMuted(false)
+            }
+            Function.SONDE -> {
+                sonde.stop()
+                NativeSdr.setAudioMuted(false)
+            }
+            Function.DIGIVOICE -> {
+                voiceScanner.stop()
+                voice.stop()
+            }
+            Function.VDL2 -> {
+                vdl2.stop()
+                NativeSdr.setAudioMuted(false)
+                NativeSdr.setAfc(_analog.value.afc)  // was switched off for the PSK signal
+            }
+            else -> {}
+        }
+        stopRecordings()  // the sample rate changes, a raw recording would become unusable
+        AppLog.i("Funktion ${_function.value} -> $f")
+        _function.value = f
+        _snr.value = null  // the poll loop fills it again for the new function
+        NativeSdr.setAnalogNarrow(false, false)  // full input unless DMR/dPMR asks for less
+        if (NativeSdr.loaded) NativeSdr.setToneSquelch(0, 0)  // tone squelch only in the radio
+        NativeSdr.setMode(
+            when (f) {
+                Function.IDLE -> NativeSdr.MODE_IDLE
+                Function.RADIO -> NativeSdr.MODE_ANALOG
+                Function.DAB -> NativeSdr.MODE_DAB
+                Function.ISM -> NativeSdr.MODE_ISM
+                Function.ADSB -> NativeSdr.MODE_ADSB
+                Function.PAGER -> NativeSdr.MODE_ANALOG
+                Function.SSTV -> NativeSdr.MODE_ANALOG
+                Function.WXSAT -> NativeSdr.MODE_ANALOG
+                Function.LRPT -> NativeSdr.MODE_ISM  // raw 250 kS/s I/Q into a FIFO
+                Function.AIS -> NativeSdr.MODE_AIS
+                Function.ACARS -> NativeSdr.MODE_ACARS
+                Function.APRS -> NativeSdr.MODE_ANALOG
+                Function.SONDE -> NativeSdr.MODE_ANALOG
+                Function.VDL2 -> NativeSdr.MODE_ANALOG
+                Function.DIGIVOICE -> NativeSdr.MODE_ANALOG
+            },
+        )
+        if (f == Function.IDLE) {
+            pollJob?.cancel()
+            _netLink.value = null
+            if (!keepService) {
+                abandonFocus()
+                app.stopService(Intent(app, RadioService::class.java))
+                scheduleNetPark()
+            }
+        } else {
+            parkJob?.cancel()
+            if (f == Function.RADIO || f == Function.DAB || f == Function.DIGIVOICE) requestFocus() else abandonFocus()
+            startPolling()
+            // after a reconnect in the background the service is still running; starting it again
+            // from the background is not allowed on Android 12+
+            if (!RadioService.isRunning) {
+                runCatching { ContextCompat.startForegroundService(app, Intent(app, RadioService::class.java)) }
+            }
+        }
+        RadioService.refresh(app)
+    }
+
+    /**
+     * rtl_tcp streams even while nothing receives (at least 4 Mbit/s). After a short idle time the
+     * connection is closed; the device stays shown as connected and is reopened by [ensureDevice].
+     */
+    private fun scheduleNetPark() {
+        parkJob?.cancel()
+        if (!_source.value.network || _playback.value != null) return
+        parkJob = scope.launch {
+            delay(NET_PARK_MS)
+            if (_function.value == Function.IDLE && _device.value is DeviceState.Connected && recoverJob?.isActive != true) {
+                withContext(Dispatchers.IO) { NativeSdr.close() }
+                netParked = true
+                AppLog.i("rtl_tcp: Verbindung im Leerlauf getrennt")
+            }
+        }
+    }
+
+    /** Stops reception (also cancels a running reconnect). */
+    fun stop() {
+        if (recoverJob?.isActive == true) {
+            recoverJob?.cancel()
+            pendingFunction = null
+            resumeDab = null
+            _device.value = if (!_source.value.network && usb.findDevice() == null) DeviceState.NoDevice
+            else DeviceState.Error(tr("Verbinden abgebrochen"))
+            app.stopService(Intent(app, RadioService::class.java))
+        }
+        switchTo(Function.IDLE)
+    }
+
+    /** Every 150 ms: stall/lost check (-> reconnect), signal level and RDS for the UI. */
+    private fun startPolling() {
+        pollJob?.cancel()
+        pollJob = scope.launch {
+            var rateT = System.currentTimeMillis()
+            var rateBytes = NativeSdr.netBytes()
+            var slowSince = 0L
+            while (isActive) {
+                val now = System.currentTimeMillis()
+                if (_rec.value.audio != null || _rec.value.raw != null) {
+                    val b = NativeSdr.recordBytes()
+                    _rec.update { it.copy(audioBytes = b[0], rawBytes = b[1], dropped = b[2]) }
+                }
+                if (_playback.value != null) _playbackProgress.value = NativeSdr.playbackProgress()
+                // network: measured data rate against what the mode needs, once per second
+                if (_source.value.network && now - rateT >= 1000) {
+                    val b = NativeSdr.netBytes()
+                    val mbit = ((b - rateBytes) * 8.0 / (now - rateT) / 1000.0).toFloat()
+                    val needed = NativeSdr.sampleRate() * 16f / 1e6f
+                    slowSince = if (mbit < needed * 0.9f) (if (slowSince == 0L) now else slowSince) else 0L
+                    val slow = slowSince != 0L && now - slowSince >= 3000
+                    if (slow && _netLink.value?.slow != true) AppLog.w("rtl_tcp zu langsam: %.1f von %.1f Mbit/s".format(java.util.Locale.US, mbit, needed))
+                    _netLink.value = NetLink(mbit, needed, slow)
+                    rateT = now
+                    rateBytes = b
+                }
+                val stalled = NativeSdr.msSinceData() > STALL_MS
+                val lost = NativeSdr.isLost()
+                if (NativeSdr.isStreamError() || stalled || lost) {
+                    val net = _source.value.network
+                    val why = when {
+                        net && stalled -> tr("Server liefert keine Daten")
+                        net -> tr("Netzwerkverbindung unterbrochen")
+                        NativeSdr.isStreamError() -> tr("USB-Übertragung gestört")
+                        stalled -> tr("Stick liefert keine Daten")
+                        else -> tr("Stick antwortet nicht")
+                    }
+                    withContext(Dispatchers.Main) { recover(why, _function.value) }
+                    break
+                }
+                val ov = NativeSdr.overruns()
+                if (ov > lastOverruns && System.currentTimeMillis() - lastOverrunLog > 10_000) {
+                    AppLog.w("Verarbeitung zu langsam: ${ov / 1024} KB verworfen")
+                    lastOverruns = ov
+                    lastOverrunLog = System.currentTimeMillis()
+                }
+                if (_function.value == Function.RADIO || _function.value == Function.PAGER || _function.value == Function.SSTV || _function.value == Function.WXSAT || _function.value == Function.DIGIVOICE) {
+                    val afc = NativeSdr.afcHz()
+                    val wfm = if (_analog.value.demod == Demod.WFM) NativeSdr.wfmStatus() else null
+                    _signal.value = SignalState(
+                        NativeSdr.signalDb(), NativeSdr.stereoLocked(), NativeSdr.squelchOpen(), afc,
+                        wfmWidth = wfm?.get(0)?.toInt() ?: 0, stereoShare = wfm?.get(1) ?: 1f,
+                    )
+                    if (_function.value == Function.RADIO) trackPpm(afc, _signal.value.squelchOpen)
+                    if (_function.value == Function.RADIO && _analog.value.demod == Demod.NFM) {
+                        val h = NativeSdr.toneHeard()
+                        val heard = ToneHeard(h[0], h[1])
+                        if (heard != _toneHeard.value) _toneHeard.value = heard
+                    } else if (_toneHeard.value != ToneHeard()) _toneHeard.value = ToneHeard()
+                    if (wfm != null && wfm[6].toInt() != wfmSeq) {
+                        wfmSeq = wfm[6].toInt()
+                        if (_function.value == Function.RADIO) calibrateFm(wfm[5])
+                    }
+                }
+                _snr.value = currentSnr()
+                val rdsNow = if (_function.value == Function.RADIO && _analog.value.demod == Demod.WFM) RdsState.parse(NativeSdr.rdsInfo()) else RdsState()
+                if (rdsNow.groupsLogDue()) AppLog.i("RDS ${formatMhz(_analog.value.freq)}: Pegel=${_signal.value.db.toInt()} dB stereo=${_signal.value.stereo} sync=${rdsNow.synced} Qualität=${(rdsNow.quality * 100).toInt()}% Blöcke=${rdsNow.goodBlocks}/${rdsNow.blocks} PI=${rdsNow.pi} PS='${rdsNow.ps}' RT='${rdsNow.rt.take(40)}'")
+                // station name / radio text on the lock screen
+                val textChanged = rdsNow.ps != _rds.value.ps || rdsNow.rt != _rds.value.rt
+                if (rdsNow != _rds.value) {
+                    if (rdsNow.ps.isNotEmpty() && rdsNow.ps != _rds.value.ps) AppLog.i("RDS ${formatMhz(_analog.value.freq)}: ${rdsNow.ps}")
+                    _rds.value = rdsNow
+                }
+                if (textChanged) RadioService.refresh(app)
+                delay(150)
+            }
+        }
+    }
+
+    /**
+     * SNR for the title bar: the analog receiver measures every function that runs through it,
+     * DAB+ takes welle.io's value while in sync, ADS-B the mean message level over the noise floor. Rounded to 1 dB so the flow does not fire on noise.
+     */
+    private fun currentSnr(): Float? = when (_function.value) {
+        Function.RADIO, Function.PAGER, Function.SSTV, Function.WXSAT, Function.APRS, Function.SONDE,
+        Function.VDL2, Function.DIGIVOICE -> NativeSdr.channelSnr().takeIf { !it.isNaN() }
+        Function.DAB -> _dab.value.takeIf { it.sync }?.snr
+        Function.ADSB -> adsb.snr.value?.toFloat()
+        else -> null
+    }?.let { Math.round(it.coerceIn(0f, 60f)).toFloat() }
+
+    /** Short text for the notification. */
+    fun nowPlaying(): String = if (_device.value is DeviceState.Reconnecting) tr("Verbinde neu mit dem Stick …") else when (_function.value) {
+        Function.RADIO -> "${_analog.value.demod.label} · ${formatMhz(_analog.value.freq)}"
+        Function.DAB -> _dab.value.current?.let { "DAB+ · ${it.label}" } ?: "DAB+"
+        Function.ISM -> (if (_ismAnalyze.value) tr("Signalanalyse · ") else tr("Sensoren · ")) + formatMhz(_ismFreq.value, 2)
+        Function.ADSB -> "ADS-B · ${countOf(adsb.aircraft.value.size, tr("Flugzeug"), tr("Flugzeuge"))}"
+        Function.PAGER -> tr("Pager · {0}", formatMhz(_pagerFreq.value, 4))
+        Function.SSTV -> "SSTV · ${formatFreq(_sstvFreq.value)}"
+        Function.WXSAT -> tr("Wettersatellit · {0} · {1}", wxTarget?.name ?: "", countOf(apt.lines.value, tr("Zeile"), tr("Zeilen")))
+        Function.LRPT -> tr("Meteor LRPT · {0}", wxTarget?.name ?: "")
+        Function.AIS -> "AIS · ${countOf(ais.ships.value.size, tr("Schiff"), tr("Schiffe"))}"
+        Function.ACARS -> "ACARS · ${countOf(acars.messages.value.size, tr("Nachricht"), tr("Nachrichten"))}"
+        Function.APRS -> "APRS · ${countOf(aprs.stations.value.size, tr("Station"), tr("Stationen"))}"
+        Function.SONDE -> tr("Radiosonde · {0}", formatMhz(_sondeFreq.value, 3))
+        Function.VDL2 -> "VDL2 · ${countOf(vdl2.messages.value.size, tr("Nachricht"), tr("Nachrichten"))}"
+        Function.DIGIVOICE -> "${_voiceMode.value.label} · ${formatMhz(_voiceFreq.value, 4)}"
+        Function.IDLE -> tr("Gestoppt")
+    }
+
+    /** Radio and DAB+ have stations to step through (lock screen, headset, car buttons). */
+    fun canSkip(): Boolean = _function.value == Function.RADIO || _function.value == Function.DAB
+
+    /** Lock screen title: station name (RDS, memory, DAB) or what is running. */
+    fun mediaTitle(): String = when (_function.value) {
+        Function.RADIO -> {
+            val a = _analog.value
+            _rds.value.ps.trim().ifEmpty { null }
+                ?: _memories.value.firstOrNull { it.freq == a.freq }?.name
+                ?: formatMhz(a.freq)
+        }
+        Function.DAB -> _dab.value.current?.label ?: "DAB+"
+        else -> nowPlaying()
+    }
+
+    /** Second line: radio text / DAB text, or mode and frequency. */
+    fun mediaSubtitle(): String = when (_function.value) {
+        Function.RADIO -> _rds.value.rt.trim().ifEmpty { "${_analog.value.demod.label} · ${formatMhz(_analog.value.freq)}" }
+        Function.DAB -> _dab.value.dls.trim().ifEmpty { "DAB+" }
+        else -> "Pocket Spectra"
+    }
+
+    /**
+     * Next / previous station. Radio: through the stored channels (sorted by frequency), without
+     * any stored: one tuning step. DAB+: through the favourites, without any: all stations.
+     */
+    fun skipStation(dir: Int) {
+        when (_function.value) {
+            Function.RADIO -> {
+                val a = _analog.value
+                val mem = _memories.value.sortedBy { it.freq }
+                if (mem.isEmpty()) {
+                    tuneBy(dir.toLong() * a.step)
+                } else {
+                    val next = if (dir > 0) mem.firstOrNull { it.freq > a.freq } ?: mem.first()
+                    else mem.lastOrNull { it.freq < a.freq } ?: mem.last()
+                    tuneMemory(next)
+                }
+            }
+            Function.DAB -> {
+                val d = _dab.value
+                val list = d.stations.filter { it.sid in d.favorites }.ifEmpty { d.stations }
+                if (list.isEmpty()) return
+                val i = list.indexOfFirst { it.sid == d.current?.sid }
+                dabPlay(list[Math.floorMod(i + dir, list.size)])
+            }
+            else -> {}
+        }
+        RadioService.refresh(app)
+    }
+
+    // ------------------------------------------------------------------ audio focus
+
+    /**
+     * Audio focus for radio and DAB: a call or navigation prompt lowers the volume, another
+     * music app taking over stops reception.
+     */
+    private fun requestFocus() {
+        if (focusRequest != null) return
+        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(),
+            )
+            .setOnAudioFocusChangeListener { change ->
+                when (change) {
+                    AudioManager.AUDIOFOCUS_LOSS -> scope.launch(Dispatchers.Main) {
+                        if (_function.value == Function.RADIO || _function.value == Function.DAB) stop()
+                    }
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> NativeSdr.setVolume(0.15f)
+                    AudioManager.AUDIOFOCUS_GAIN -> NativeSdr.setVolume(1f)
+                }
+            }
+            .build()
+        audioManager.requestAudioFocus(req)
+        focusRequest = req
+    }
+
+    private fun abandonFocus() {
+        focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
+        focusRequest = null
+    }
+
+    // ------------------------------------------------------------------ analog radio
+
+    /** Starts the analog radio with the last frequency and mode. */
+    fun startRadio() {
+        if (!ensureDevice(Function.RADIO)) return
+        switchTo(Function.RADIO)
+        val a = _analog.value
+        NativeSdr.setDemod(a.demod.id, a.bandwidth)
+        NativeSdr.setSquelch(a.squelch)
+        applyTone()
+        tune(a.freq)
+    }
+
+    /** Squelch type of the radio (NFM: noise, CTCSS tone or DCS code). */
+    fun setTone(t: ToneSetting) {
+        prefs.toneMode = t.mode
+        prefs.toneCtcss = t.ctcss
+        prefs.toneDcs = t.dcs
+        _tone.value = t
+        applyTone()
+    }
+
+    private fun applyTone() {
+        if (!NativeSdr.loaded) return
+        val t = _tone.value
+        val on = _function.value == Function.RADIO
+        NativeSdr.setToneSquelch(if (on) t.mode else 0, if (t.mode == 1) t.ctcss else t.dcs)
+    }
+
+    /**
+     * True if the stick can receive below 24 MHz (RTL-SDR Blog V4, or V3 with direct sampling).
+     * rtl_tcp does not send the stick name: there an R828D tuner is taken as V4.
+     */
+    val hfCapable: Boolean
+        get() = _settings.value.directSampling ||
+            (_device.value as? DeviceState.Connected)?.info?.let {
+                it.contains("V4") || (_source.value.network && it.contains("R828D"))
+            } == true
+
+    /** Tunes the radio (stops a running scan). */
+    fun tune(hz: Long) {
+        if (scanner.running) scanner.stop()
+        tuneInternal(hz)
+    }
+
+    private fun tuneInternal(hz: Long) {
+        val f = hz.coerceIn(10_000L, 1_766_000_000L)
+        prefs.lastFreq = f
+        if (_function.value == Function.RADIO) {
+            val center = NativeSdr.analogTune(f)
+            _analog.update { it.copy(freq = f, center = center, sampleRate = NativeSdr.sampleRate()) }
+        } else {
+            _analog.update { it.copy(freq = f) }
+        }
+        RadioService.refresh(app)
+    }
+
+    /** Tunes relative to the current frequency (buttons, digit swipe). */
+    fun tuneBy(deltaHz: Long) = tune(_analog.value.freq + deltaHz)
+
+    /** Tunes and starts the radio if something else was running (band plan, memories). */
+    fun tuneOrStart(hz: Long) {
+        tune(hz)
+        if (_function.value != Function.RADIO) startRadio()
+    }
+
+    /** Changes the demodulator; bandwidth comes from the per-mode preference, step from the mode. */
+    fun setDemod(d: Demod) {
+        if (scanner.running) scanner.stop()
+        val bw = prefs.bandwidthFor(d)
+        prefs.lastDemod = d
+        prefs.step = d.defaultStep
+        _analog.update { it.copy(demod = d, bandwidth = bw, step = d.defaultStep, squelch = prefs.squelchFor(d)) }
+        NativeSdr.setDemod(d.id, bw)
+        NativeSdr.setSquelch(_analog.value.squelch)
+    }
+
+    /** Channel filter width in Hz (remembered per demodulator). */
+    fun setBandwidth(bw: Int) {
+        val d = _analog.value.demod
+        prefs.setBandwidthFor(d, bw)
+        _analog.update { it.copy(bandwidth = bw) }
+        NativeSdr.setDemod(d.id, bw)
+    }
+
+    /** Tuning step in Hz for the arrow buttons and the tuning knob. */
+    fun setStep(step: Int) {
+        prefs.step = step
+        _analog.update { it.copy(step = step) }
+    }
+
+    /** Squelch threshold in dB (narrow modes only; WFM stays open). */
+    /** Switches the automatic fine tuning (AM, AM-Sync, NFM, CW). */
+    fun setAfc(on: Boolean) {
+        prefs.afc = on
+        _analog.update { it.copy(afc = on) }
+        NativeSdr.setAfc(on)
+        if (!on) _ppmSuggestion.value = null
+    }
+
+    private val _ppmSuggestion = MutableStateFlow<PpmSuggestion?>(null)
+    /** Set when the AFC found the same relative error on several stations: the stick is off. */
+    val ppmSuggestion: StateFlow<PpmSuggestion?> = _ppmSuggestion
+    private val ppmEstimates = mutableMapOf<Long, Double>()  // 100 kHz cell -> ppm to add
+    private var ppmDismissed = false
+    private var afcLast = 0f
+    private var afcStableSince = 0L
+
+    /**
+     * Collects the AFC correction of stations it holds steadily for 3 s. An error that scales with
+     * the frequency (same ppm on stations far apart) comes from the stick's crystal, not from the
+     * transmitters: then a correction is suggested.
+     */
+    private fun trackPpm(afc: Float, open: Boolean) {
+        val a = _analog.value
+        val now = System.currentTimeMillis()
+        if (!a.afc || ppmDismissed || !open || a.demod == Demod.WFM || kotlin.math.abs(afc - afcLast) > 15f) {
+            afcLast = afc
+            afcStableSince = now
+            return
+        }
+        if (now - afcStableSince < 3000) return
+        ppmEstimates[a.freq / 100_000] = -afc / a.freq.toDouble() * 1e6
+        afcStableSince = now
+        val cells = ppmEstimates.keys
+        if (ppmEstimates.size < 3 || (cells.max() - cells.min()) < 20) return  // stations >= 2 MHz apart
+        val v = ppmEstimates.values.sorted()
+        val median = v[v.size / 2]
+        if (kotlin.math.abs(median) >= 1.0 && v.all { kotlin.math.abs(it - median) < 1.0 }) {
+            _ppmSuggestion.value = PpmSuggestion(kotlin.math.round(median).toInt(), v.size)
+        }
+    }
+
+    // ------------------------------------------------------------------ automatic calibration
+
+    private val calibrator = PpmCalibrator()
+    private val _calibration = MutableStateFlow(CalState())
+    val calibration: StateFlow<CalState> = _calibration
+    private var wfmSeq = -1
+    private var ppmChangedAt = 0L
+    /** Description of the open stick; its correction is stored under it. */
+    private var deviceKey: String? = null
+
+    /** Switches the automatic calibration; switching forgets what was measured. */
+    fun setAutoCalibrate(on: Boolean) {
+        prefs.autoCalibrate = on
+        calibrator.reset()
+        _calibration.update { it.copy(enabled = on) }
+    }
+
+    private fun calibrationAllowed(settleMs: Long): Boolean =
+        prefs.autoCalibrate && _playback.value == null && deviceKey != null &&
+            System.currentTimeMillis() - ppmChangedAt > settleMs
+
+    /**
+     * A 2 s carrier estimate of the UKW station. Used only with clean RDS (a real broadcast
+     * station on the raster); the estimate itself is NaN with weak signals or strong neighbours.
+     */
+    private fun calibrateFm(carrierHz: Float) {
+        val rds = _rds.value
+        if (carrierHz.isNaN() || !rds.synced || rds.pi < 0 || rds.quality < 0.8f) return
+        if (!calibrationAllowed(5000)) return  // the estimate must lie fully after the last change
+        val a = _analog.value
+        if (calibrator.addFm(a.freq, carrierHz, rds.ps.trim().ifEmpty { formatMhz(a.freq) })) applyCalibration()
+    }
+
+    /** welle.io's frequency correction while a DAB+ ensemble is in sync. */
+    private fun calibrateDab(o: JSONObject) {
+        if (o.optInt("sync") != 1 || o.optDouble("snr", 0.0) < 8.0 || !calibrationAllowed(3000)) return
+        val ch = _dab.value.channel
+        val hz = dabChannelFreq(ch) ?: return
+        if (calibrator.addDab(hz, o.optInt("corr"), "DAB $ch")) applyCalibration()
+    }
+
+    private fun applyCalibration() {
+        val r = calibrator.result() ?: return
+        val step = PpmCalibrator.step(r.deltaPpm)
+        val names = r.stations.map { it.label }.distinct()
+        val now = System.currentTimeMillis()
+        if (step == 0) {
+            if (_calibration.value.sources != names || _calibration.value.lastStep == null)
+                _calibration.update { it.copy(lastStep = 0, at = now, sources = names) }
+            return
+        }
+        val ppm = (_settings.value.ppm + step).coerceIn(-200, 200)
+        AppLog.i("Automatische Kalibrierung: ${_settings.value.ppm} -> $ppm ppm (Abweichung %.2f ppm, gemessen an ${names.joinToString()})".format(java.util.Locale.US, r.deltaPpm))
+        updateSettings { it.copy(ppm = ppm) }
+        _calibration.update { it.copy(lastStep = step, at = now, sources = names) }
+    }
+
+    /**
+     * Every stick has its own crystal error: the correction is stored per stick (by its
+     * description, for rtl_tcp by server address). The first stick after the update to 1.4 takes
+     * over the former app-wide value; a new stick starts at 0 and is calibrated again.
+     */
+    private fun selectDeviceCorrection() {
+        calibrator.reset()
+        ppmChangedAt = System.currentTimeMillis()
+        val key = NativeSdr.info().takeIf { it.isNotEmpty() && _playback.value == null }
+        deviceKey = key
+        if (key == null) return
+        val v = prefs.correctionFor(key)
+        if (v != _settings.value.ppm) {
+            AppLog.i("Frequenzkorrektur für $key: $v ppm")
+            _settings.update { it.copy(ppm = v) }
+            prefs.ppm = v
+        }
+    }
+
+    /** Takes over the suggested correction (or forgets it for this session). */
+    fun answerPpmSuggestion(accept: Boolean) {
+        _ppmSuggestion.value?.let { s -> if (accept) updateSettings { it.copy(ppm = it.ppm + s.deltaPpm) } }
+        _ppmSuggestion.value = null
+        ppmEstimates.clear()
+        if (!accept) ppmDismissed = true
+    }
+
+    /** Noise reduction level (0-3); the engine applies it to all modes except WFM. */
+    fun setNoiseReduction(level: Int) {
+        prefs.noiseReduction = level
+        _analog.update { it.copy(nr = level) }
+        NativeSdr.setNoiseReduction(level)
+    }
+
+    /** Squelch level (WFM keeps its own value). */
+    fun setSquelch(db: Float) {
+        prefs.setSquelchFor(_analog.value.demod, db)
+        _analog.update { it.copy(squelch = db) }
+        if (_function.value == Function.RADIO && !scanner.running) NativeSdr.setSquelch(db)
+    }
+
+    /** Sets frequency, mode, step and bandwidth at once (band plan entry, memory channel). */
+    fun applyPreset(freq: Long, demod: Demod, step: Int, bw: Int) {
+        // WFM memories from before 1.4 carry the fixed 180 kHz: they now use the automatic width
+        val bandwidth = if (demod == Demod.WFM) demod.normalize(bw) else bw
+        prefs.lastDemod = demod
+        prefs.setBandwidthFor(demod, bandwidth)
+        prefs.step = step
+        _analog.update { it.copy(demod = demod, bandwidth = bandwidth, step = step, squelch = prefs.squelchFor(demod)) }
+        if (_function.value == Function.RADIO) {
+            NativeSdr.setDemod(demod.id, bandwidth)
+            NativeSdr.setSquelch(_analog.value.squelch)
+        }
+        tuneOrStart(freq)
+    }
+
+    // ------------------------------------------------------------------ memories
+
+    val memoryGroups: List<String>
+        get() = (listOf(Memory.DEFAULT_GROUP) + _memories.value.map { it.group }).distinct()
+
+    /** Stores the memory list in the preferences and publishes it. */
+    private fun saveMemories(list: List<Memory>) {
+        _memories.value = list.sortedWith(compareBy({ it.group }, { it.freq }))
+        prefs.memories = _memories.value
+    }
+
+    /** Stores the current frequency (replaces an entry with the same frequency in the same group). */
+    fun saveMemory(name: String, group: String, scan: Boolean = true) {
+        val a = _analog.value
+        val g = group.ifBlank { Memory.DEFAULT_GROUP }
+        val m = Memory(System.currentTimeMillis(), name.ifBlank { formatMhz(a.freq) }, a.freq, a.demod, a.bandwidth, g, scan)
+        saveMemories(_memories.value.filterNot { it.freq == a.freq && it.group == g } + m)
+    }
+
+    /** Replaces a stored channel (same id). */
+    fun updateMemory(m: Memory) = saveMemories(_memories.value.map { if (it.id == m.id) m else it })
+
+    /** Removes a stored channel. */
+    fun deleteMemory(m: Memory) = saveMemories(_memories.value.filter { it.id != m.id })
+
+    /** Tunes a stored channel with its mode and width. */
+    fun tuneMemory(m: Memory) = applyPreset(m.freq, m.demod, _analog.value.step.takeIf { _analog.value.demod == m.demod } ?: m.demod.defaultStep, m.bandwidth)
+
+    /** Memory channels as JSON for sharing (import: [importMemories]). */
+    fun exportMemories(): String = memoriesToJson(_memories.value)
+
+    /** Imports channels from JSON; returns how many were added. */
+    fun importMemories(json: String): Int {
+        val incoming = memoriesFromJson(json)
+        val existing = _memories.value
+        val new = incoming.filter { m -> existing.none { it.freq == m.freq && it.group == m.group } }
+            .mapIndexed { i, m -> m.copy(id = System.currentTimeMillis() + i) }
+        saveMemories(existing + new)
+        return new.size
+    }
+
+    /** Tunes to a band plan entry. */
+    fun tuneBand(b: Band) = applyPreset(b.freq, b.demod, b.step, b.bandwidth)
+
+    // ------------------------------------------------------------------ scanner
+
+    private val scanHost = object : Scanner.Host {
+        override fun onWindow(center: Long) {
+            _analog.update { it.copy(center = center) }
+        }
+
+        override fun onListen(ch: ScanChannel, center: Long) {
+            val bw = if (ch.demod == Demod.WFM) ch.demod.normalize(ch.bandwidth) else ch.bandwidth
+            _analog.update { it.copy(freq = ch.freq, demod = ch.demod, bandwidth = bw, center = center) }
+            RadioService.refresh(app)
+        }
+
+        override fun onScanStopped() {
+            // back to normal listening on the last frequency with the user's squelch
+            val a = _analog.value
+            if (_function.value == Function.RADIO) {
+                NativeSdr.setDemod(a.demod.id, a.bandwidth)
+                NativeSdr.setSquelch(a.squelch)
+                val center = NativeSdr.analogTune(a.freq)
+                _analog.update { it.copy(center = center) }
+            }
+        }
+    }
+
+    /** Scans the given channels (memory scan or a frequency range). Starts the radio if needed. */
+    fun startScan(channels: List<ScanChannel>) {
+        if (channels.isEmpty()) return
+        if (_function.value != Function.RADIO) {
+            startRadio()
+            if (_function.value != Function.RADIO) return
+        }
+        scanner.start(channels, prefs.scanAuto, prefs.scanThreshold, prefs.scanHangMs, scanHost)
+    }
+
+    /** Stops the scanner; listening continues on the last channel. */
+    fun stopScan() = scanner.stop()
+
+    /** Channels of a range scan. */
+    /** Zoom of the radio spectrum (1 = whole stick band), set by the screen; the scan source "Spektrum" uses it. */
+    @Volatile var spectrumZoom = 1f
+
+    /**
+     * Channels in the part of the spectrum that is visible around the tuned frequency, in the
+     * current step, modulation and bandwidth. Limited to the usable 80 % of the stick band.
+     */
+    fun visibleChannels(): List<ScanChannel> {
+        val a = _analog.value
+        val span = (minOf(a.sampleRate / spectrumZoom, a.sampleRate * 0.8f)).toLong()
+        val step = a.step.coerceAtLeast(1_000)
+        val start = ((a.freq - span / 2) / step + 1) * step
+        return rangeChannels(start, a.freq + span / 2, step, a.demod, a.bandwidth)
+    }
+
+    fun rangeChannels(start: Long, end: Long, step: Int, demod: Demod, bandwidth: Int): List<ScanChannel> {
+        if (end <= start || step <= 0) return emptyList()
+        val n = ((end - start) / step).coerceAtMost(20_000)
+        return (0..n).map { ScanChannel(start + it * step, demod, bandwidth) }
+    }
+
+    /** Memory channels marked for scanning, optionally only one group. */
+    fun memoryChannels(group: String?): List<ScanChannel> = _memories.value
+        .filter { it.scan && (group == null || it.group == group) }
+        .map { ScanChannel(it.freq, it.demod, it.bandwidth, it.name) }
+
+    // ------------------------------------------------------------------ DAB
+
+    /** Current DAB state from the engine (JSON built in dab_rx.cpp). */
+    private fun parseDab(): JSONObject? = runCatching { JSONObject(String(NativeSdr.dabState(), Charsets.UTF_8)) }.getOrNull()
+
+    private fun services(o: JSONObject): List<DabService> {
+        val a = o.optJSONArray("services") ?: return emptyList()
+        return (0 until a.length()).map {
+            val s = a.getJSONObject(it)
+            DabService(s.getInt("sid"), s.getString("label"), s.optInt("bitrate"), s.optBoolean("plus"))
+        }
+    }
+
+    /**
+     * Channel scan 5A-13F: tunes every channel, waits for sync and collects the programmes.
+     * The result is merged into the stored station list.
+     */
+    fun dabScan() {
+        if (!ensureDevice(Function.DAB)) return
+        switchTo(Function.DAB)
+        dabStateJob?.cancel()
+        dabJob?.cancel()
+        dabJob = scope.launch {
+            // the scan adds to the stored list: stations not heard this time are kept
+            val found = mutableListOf<DabStation>()
+            val before = _dab.value.stations
+            /** Stored stations plus the ones just found, without duplicates, sorted by name. */
+            fun merged(): List<DabStation> {
+                val m = LinkedHashMap<String, DabStation>()
+                before.forEach { m["${it.sid}"] = it }
+                found.forEach { m["${it.sid}"] = it }
+                return m.values.sortedBy { it.label.lowercase() }
+            }
+            _dab.update { it.copy(scanning = true, scanProgress = 0f, scanFound = 0, current = null, dls = "", slide = null) }
+            DAB_CHANNELS.forEachIndexed { idx, (name, freq) ->
+                _dab.update { it.copy(scanChannel = name, scanProgress = idx.toFloat() / DAB_CHANNELS.size) }
+                NativeSdr.dabTune(freq, true)
+                // wait for signal detection
+                var t = 0
+                var signal = -1
+                while (t < 2500 && isActive) {
+                    delay(100); t += 100
+                    val o = parseDab() ?: continue
+                    signal = o.optInt("signal", -1)
+                    if (o.optInt("sync") == 1) signal = 1
+                    if (signal == 0 || signal == 1) break
+                }
+                if (signal != 1) return@forEachIndexed
+                // signal present: wait until the service list is complete and stable
+                var stable = 0
+                var lastCount = -1
+                var ensemble = ""
+                var list = emptyList<DabService>()
+                t = 0
+                while (t < 12000 && isActive) {
+                    delay(250); t += 250
+                    val o = parseDab() ?: continue
+                    list = services(o)
+                    ensemble = o.optString("ensemble")
+                    if (list.size == lastCount && list.isNotEmpty() && ensemble.isNotEmpty()) stable += 250 else stable = 0
+                    lastCount = list.size
+                    if (stable >= 2000) break
+                }
+                list.forEach { s ->
+                    if (found.none { it.sid == s.sid }) found += DabStation(s.sid, s.label, ensemble, name, s.bitrate, s.plus)
+                }
+                val all = merged()
+                prefs.dabStations = all   // saved after every channel, also when the scan is cancelled
+                _dab.update { it.copy(scanFound = found.size, stations = all) }
+            }
+            val all = merged()
+            prefs.dabStations = all
+            _dab.update {
+                it.copy(
+                    stations = all, scanning = false, scanProgress = 1f,
+                    status = when {
+                        found.isEmpty() && all.isEmpty() -> tr("Keine DAB-Sender gefunden. Antenne prüfen.")
+                        found.isEmpty() -> tr("Diesmal keine Sender gefunden, die gespeicherte Liste bleibt erhalten.")
+                        else -> ""
+                    },
+                )
+            }
+            withContext(Dispatchers.Main) { stop() }
+        }
+    }
+
+    /** Plays a stored DAB station: tunes its channel if needed, then starts the service. */
+    fun dabPlay(st: DabStation) {
+        if (!ensureDevice(Function.DAB)) return
+        val freq = dabChannelFreq(st.channel) ?: return
+        switchTo(Function.DAB)
+        prefs.lastDabSid = st.sid
+        dabJob?.cancel()
+        dabJob = scope.launch {
+            val sameChannel = _dab.value.channel == st.channel && _dab.value.services.isNotEmpty()
+            _dab.update {
+                it.copy(current = st, dls = "", slide = null, audioMode = "", status = tr("Verbinde mit {0} …", st.label))
+            }
+            if (!sameChannel) {
+                _dab.update { it.copy(channel = st.channel, services = emptyList(), ensemble = "") }
+                NativeSdr.dabTune(freq, false)
+            } else {
+                NativeSdr.dabStopAudio()
+            }
+            startDabStatePolling()
+            var t = 0
+            while (isActive && t < 15000) {
+                val o = parseDab()
+                if (o != null && services(o).any { it.sid == st.sid }) {
+                    if (NativeSdr.dabPlay(st.sid)) {
+                        _dab.update { it.copy(status = "") }
+                        return@launch
+                    }
+                }
+                delay(200); t += 200
+            }
+            _dab.update { it.copy(status = tr("Sender nicht empfangbar. Antenne prüfen oder Suchlauf wiederholen.")) }
+        }
+    }
+
+    /** While DAB plays: refreshes signal, text (DLS) and slideshow twice a second. */
+    private fun startDabStatePolling() {
+        if (dabStateJob?.isActive == true) return
+        dabStateJob = scope.launch {
+            while (isActive) {
+                val o = parseDab()
+                if (o != null) {
+                    val slideId = o.optInt("slideId")
+                    var slide = _dab.value.slide
+                    if (slideId != lastSlideId) {
+                        lastSlideId = slideId
+                        val bytes = NativeSdr.dabSlide()
+                        slide = if (bytes.isEmpty()) null
+                        else runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
+                    }
+                    val dlsChanged = o.optString("dls") != _dab.value.dls
+                    _dab.update {
+                        it.copy(
+                            ensemble = o.optString("ensemble"),
+                            services = services(o),
+                            dls = o.optString("dls"),
+                            audioMode = o.optString("mode"),
+                            snr = o.optDouble("snr", 0.0).toFloat(),
+                            sync = o.optInt("sync") == 1,
+                            signal = o.optInt("signal", -1),
+                            slide = slide,
+                        )
+                    }
+                    if (dlsChanged) RadioService.refresh(app)  // DAB text on the lock screen
+                    calibrateDab(o)
+                }
+                delay(500)
+            }
+        }
+    }
+
+    /** Clears the stored DAB station list. */
+    fun removeDabStations() {
+        prefs.dabStations = emptyList()
+        prefs.dabFavorites = emptySet()
+        _dab.update { it.copy(stations = emptyList(), favorites = emptySet()) }
+    }
+
+    /** Marks/unmarks a DAB station as favourite (shown at the top). */
+    fun toggleDabFavorite(sid: Int) {
+        val f = _dab.value.favorites.let { if (sid in it) it - sid else it + sid }
+        prefs.dabFavorites = f
+        _dab.update { it.copy(favorites = f) }
+    }
+
+    // ------------------------------------------------------------------ ISM / rtl_433
+
+    /** Frequency for the 433 MHz decoder (433.92 / 868.3 / 315 / 915 MHz); restarts it if running. */
+    fun setIsmFreq(hz: Long) {
+        _ismFreq.value = hz
+        prefs.ismFreq = hz
+        if (_function.value == Function.ISM) startIsm()
+    }
+
+    /** Switches rtl_433 between device decoding and signal analysis (-A). */
+    fun setIsmAnalyze(on: Boolean) {
+        _ismAnalyze.value = on
+        if (_function.value == Function.ISM) startIsm()
+    }
+
+    /** Starts rtl_433 on the raw sample FIFO. */
+    fun startIsm() {
+        if (!ensureDevice(Function.ISM)) return
+        switchTo(Function.ISM)
+        NativeSdr.setHwFrequency(_ismFreq.value)
+        rtl433.start(_ismFreq.value, _ismAnalyze.value)
+        RadioService.refresh(app)
+    }
+
+    // ------------------------------------------------------------------ ADS-B / dump1090
+
+    /** Allows/forbids online lookups of photo, type and route for aircraft. */
+    fun setAdsbOnline(on: Boolean) {
+        prefs.adsbOnline = on
+        aircraftDb.enabled = on
+    }
+
+    /** Starts dump1090 at 1090 MHz; the last known location is used for range and the map. */
+    fun startAdsb() {
+        if (!ensureDevice(Function.ADSB)) return
+        switchTo(Function.ADSB)
+        NativeSdr.setHwFrequency(1_090_000_000L)
+        adsb.start(lastLocation())
+        RadioService.refresh(app)
+    }
+
+    /**
+     * Phone position: last fix of any provider (works offline with GPS), otherwise the last
+     * position stored in the settings (also set by hand). Null if never known.
+     */
+    @SuppressLint("MissingPermission")
+    fun lastLocation(): Pair<Double, Double>? {
+        val granted = app.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        val fix = if (granted) {
+            val lm = app.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            lm.getProviders(true)
+                .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+                .maxByOrNull { it.time }
+                ?.let { it.latitude to it.longitude }
+        } else null
+        if (fix != null) {
+            prefs.obsLat = fix.first
+            prefs.obsLon = fix.second
+            return fix
+        }
+        val lat = prefs.obsLat
+        val lon = prefs.obsLon
+        return if (lat.isNaN() || lon.isNaN()) null else lat to lon
+    }
+
+    /** Location entered by hand (used when the phone has no position). */
+    fun setManualLocation(lat: Double, lon: Double) {
+        prefs.obsLat = lat
+        prefs.obsLon = lon
+    }
+
+    // ------------------------------------------------------------------ Pager / multimon-ng
+
+    /** Pager frequency; retunes at once if the pager decoder is running. */
+    /** Tunes the pager channel; the spectrum of the pager screen reads its centre from [analog]. */
+    private fun pagerTune(hz: Long) {
+        val center = NativeSdr.analogTune(hz)
+        _analog.update { it.copy(center = center, sampleRate = NativeSdr.sampleRate()) }
+    }
+
+    fun setPagerFreq(hz: Long) {
+        _pagerFreq.value = hz
+        prefs.pagerFreq = hz
+        if (_function.value == Function.PAGER) {
+            pagerTune(hz)
+            pager.start(hz)
+        }
+    }
+
+    /** Lets the user hear the pager channel (normally muted, the data tones are loud). */
+    fun setPagerListen(on: Boolean) {
+        _pagerListen.value = on
+        NativeSdr.setAudioMuted(!on)
+    }
+
+    /** NFM receiver with the discriminator tap into multimon-ng (POCSAG/FLEX). */
+    fun startPager() {
+        if (!ensureDevice(Function.PAGER)) return
+        switchTo(Function.PAGER)
+        NativeSdr.setDemod(Demod.NFM.id, 12_500)
+        NativeSdr.setSquelch(-200f)  // data must never be squelched
+        NativeSdr.setAudioMuted(!_pagerListen.value)
+        pagerTune(_pagerFreq.value)
+        pager.start(_pagerFreq.value)
+        RadioService.refresh(app)
+    }
+
+    // ------------------------------------------------------------------ APRS (multimon-ng AFSK1200)
+
+    private val _aprsFreq = MutableStateFlow(144_800_000L)
+    /** APRS frequency: 144.800 MHz in Europe, 144.390 MHz in North America. */
+    val aprsFreq: StateFlow<Long> = _aprsFreq
+
+    /** APRS frequency (144.800 / 144.390 MHz …); restarts the decoder if running. */
+    fun setAprsFreq(hz: Long) {
+        _aprsFreq.value = hz
+        prefs.aprsFreq = hz
+        if (_function.value == Function.APRS) startAprs()
+    }
+
+    /** NFM receiver with the discriminator tap into multimon-ng in APRS mode. */
+    fun startAprs() {
+        if (!ensureDevice(Function.APRS)) return
+        switchTo(Function.APRS)
+        NativeSdr.setDemod(Demod.NFM.id, 12_500)
+        NativeSdr.setSquelch(-200f)
+        NativeSdr.setAudioMuted(true)  // the data bursts are loud and unpleasant
+        NativeSdr.analogTune(_aprsFreq.value)
+        aprs.start(lastLocation())?.let { NativeSdr.setPcmTap(it) }
+        RadioService.refresh(app)
+    }
+
+    // ------------------------------------------------------------------ Radiosondes (own RS41 decoder)
+
+    private val _sondeFreq = MutableStateFlow(403_000_000L)
+    /** Frequency of the sonde (400-406 MHz, each launch site has its own). */
+    val sondeFreq: StateFlow<Long> = _sondeFreq
+
+    /** Radiosonde frequency; restarts the decoder if running. */
+    fun setSondeFreq(hz: Long) {
+        _sondeFreq.value = hz
+        prefs.sondeFreq = hz
+        if (_function.value == Function.SONDE) NativeSdr.analogTune(hz)
+    }
+
+    /** NFM 15 kHz with the RS41 decoder on the discriminator; audio muted. */
+    fun startSonde() {
+        if (!ensureDevice(Function.SONDE)) return
+        switchTo(Function.SONDE)
+        NativeSdr.setDemod(Demod.NFM.id, 15_000)
+        NativeSdr.setSquelch(-200f)
+        NativeSdr.setAudioMuted(true)
+        NativeSdr.analogTune(_sondeFreq.value)
+        sonde.start(lastLocation())
+        RadioService.refresh(app)
+    }
+
+    // ------------------------------------------------------------------ VDL2 (own decoder)
+
+    private val _vdl2Freq = MutableStateFlow(136_975_000L)
+    /** VDL2 channel: 136.975 MHz is the common signalling channel, others are used in Europe too. */
+    val vdl2Freq: StateFlow<Long> = _vdl2Freq
+
+    /** VDL2 channel; restarts the decoder if running. */
+    fun setVdl2Freq(hz: Long) {
+        _vdl2Freq.value = hz
+        prefs.vdl2Freq = hz
+        if (_function.value == Function.VDL2) startVdl2()
+    }
+
+    /** AM 25 kHz channel filter with the D8PSK decoder on the complex samples; no AFC, no audio. */
+    fun startVdl2() {
+        if (!ensureDevice(Function.VDL2)) return
+        switchTo(Function.VDL2)
+        NativeSdr.setDemod(Demod.AM.id, 25_000)
+        NativeSdr.setSquelch(-200f)
+        NativeSdr.setAudioMuted(true)
+        NativeSdr.setAfc(false)
+        NativeSdr.analogTune(_vdl2Freq.value)
+        vdl2.start(_vdl2Freq.value)
+        RadioService.refresh(app)
+    }
+
+    // ------------------------------------------------------------------ DMR / dPMR (own decoders, mbelib)
+
+    private val _voiceFreq = MutableStateFlow(438_000_000L)
+    val voiceFreq: StateFlow<Long> = _voiceFreq
+    private val _voiceMode = MutableStateFlow(VoiceMode.DMR)
+    val voiceMode: StateFlow<VoiceMode> = _voiceMode
+
+    private val _voiceCenter = MutableStateFlow(0L)
+    /** Stick centre and sample rate while DMR/dPMR runs (for the spectrum). */
+    val voiceCenter: StateFlow<Long> = _voiceCenter
+    private val _voiceRate = MutableStateFlow(NativeSdr.RATE_ANALOG)
+    val voiceRate: StateFlow<Int> = _voiceRate
+
+    /** DMR/dPMR frequency; retunes if running (a running channel scan stops: the user chose). */
+    fun setVoiceFreq(hz: Long) {
+        _voiceFreq.value = hz
+        prefs.voiceFreq = hz
+        voice.freq = hz
+        if (_function.value == Function.DIGIVOICE) {
+            if (voiceScanner.running) voiceScanner.stop()  // onScanStopped tunes to hz
+            else tuneVoice()
+        }
+    }
+
+    /** Switches between DMR and dPMR. */
+    fun setVoiceMode(m: VoiceMode) {
+        _voiceMode.value = m
+        prefs.voiceMode = m.name
+        if (_function.value == Function.DIGIVOICE) {
+            voiceScanner.stop()
+            startDigitalVoice()
+        }
+    }
+
+    private val _voiceSquelch = MutableStateFlow(-100f)
+    /** DMR/dPMR squelch threshold in dB (-100 = off): mutes the speech of weak signals */
+    val voiceSquelch: StateFlow<Float> = _voiceSquelch
+
+    private fun voiceSquelchNative() = _voiceSquelch.value.let { if (it <= -99f) -200f else it }
+
+    /** Sets the DMR/dPMR squelch; applies at once on a fixed channel (the channel scan mutes by itself). */
+    fun setVoiceSquelch(db: Float) {
+        _voiceSquelch.value = db
+        prefs.voiceSquelch = db
+        if (_function.value == Function.DIGIVOICE && !voiceScanner.running) NativeSdr.setSquelch(voiceSquelchNative())
+    }
+
+    private val _voiceBw = MutableStateFlow(0)
+    /** DMR/dPMR channel filter chosen by the user, 0 = automatic */
+    val voiceBw: StateFlow<Int> = _voiceBw
+
+    /**
+     * Channel filter: the user's choice, or automatically DMR 12.5 kHz, dPMR 8 kHz (best in the
+     * host test: narrower cuts the 4FSK signal, wider lets in noise and neighbours).
+     */
+    fun voiceFilter() = _voiceBw.value.takeIf { it > 0 } ?: if (_voiceMode.value == VoiceMode.DMR) 12_500 else 8_000
+
+    /** Sets the DMR/dPMR channel filter (0 = automatic); applies at once on a fixed channel. */
+    fun setVoiceBw(hz: Int) {
+        _voiceBw.value = hz
+        prefs.voiceBw = hz
+        if (_function.value == Function.DIGIVOICE && !voiceScanner.running) NativeSdr.setDemod(Demod.NFM.id, voiceFilter())
+    }
+
+    /**
+     * Listens on the fixed channel [voiceFreq]. Only one narrow channel is needed, so the stick
+     * runs at 240 kS/s instead of 1.92 MS/s: 1/8 of the USB data and far less computing; the
+     * spectrum then shows 240 kHz around the channel.
+     */
+    private fun tuneVoice() {
+        NativeSdr.setDemod(Demod.NFM.id, voiceFilter())
+        NativeSdr.setAnalogNarrow(true, true)
+        _voiceCenter.value = NativeSdr.analogTune(_voiceFreq.value)
+        _voiceRate.value = NativeSdr.sampleRate()
+    }
+
+    /** NFM (12.5 kHz DMR, 8 kHz dPMR) with the decoder on the discriminator; speech via mbelib. */
+    fun startDigitalVoice() {
+        if (!ensureDevice(Function.DIGIVOICE)) return
+        switchTo(Function.DIGIVOICE)
+        val m = _voiceMode.value
+        NativeSdr.setSquelch(voiceSquelchNative())
+        NativeSdr.setAudioMuted(false)
+        voice.freq = _voiceFreq.value
+        tuneVoice()
+        voice.start(m)
+        RadioService.refresh(app)
+    }
+
+    // ------------------------------------------------------------------ DMR / dPMR channel scan
+
+    /** A band for the channel scan; [raster] = channel spacing. */
+    data class VoiceBand(val name: String, val from: Long, val to: Long, val raster: Int)
+
+    /** Bands for the current mode, plus "around the frequency" (±500 kHz). */
+    fun voiceBands(): List<VoiceBand> {
+        val f = _voiceFreq.value
+        val around = VoiceBand("± 500 kHz", f - 500_000, f + 500_000, if (_voiceMode.value == VoiceMode.DMR) 12_500 else 6_250)
+        return if (_voiceMode.value == VoiceMode.DMR) listOf(
+            VoiceBand("70 cm", 438_000_000, 439_500_000, 12_500),
+            VoiceBand("2 m", 145_587_500, 145_787_500, 12_500),
+            VoiceBand("PMR446", 446_106_250, 446_193_750, 12_500),
+            around,
+        ) else listOf(
+            VoiceBand("PMR446", 446_103_125, 446_196_875, 6_250),
+            around,
+        )
+    }
+
+    val voiceScanner by lazy { Scanner(scope) }
+
+    private val voiceScanHost = object : Scanner.Host {
+        override fun onWindow(center: Long) {
+            _voiceCenter.value = center
+        }
+
+        override fun onListen(ch: ScanChannel, center: Long) {
+            _voiceFreq.value = ch.freq
+            voice.freq = ch.freq
+            _voiceCenter.value = center
+            RadioService.refresh(app)
+        }
+
+        override fun onScanStopped() {
+            // stays on the last channel (or the one the user tapped) with the narrow input
+            if (_function.value == Function.DIGIVOICE) {
+                prefs.voiceFreq = _voiceFreq.value
+                NativeSdr.setAudioMuted(false)
+                NativeSdr.setSquelch(voiceSquelchNative())
+                tuneVoice()
+            }
+        }
+    }
+
+    /** A channel counts when DMR/dPMR sync words arrive: within 0.8 s to stop, within 1 s to stay. */
+    private val voiceActivity = object : Scanner.Activity {
+        private var lastCount = 0L
+        private var lastSeen = 0L
+
+        override suspend fun verify(): Boolean {
+            val start = NativeSdr.voiceSyncs()
+            repeat(40) {
+                kotlinx.coroutines.delay(20)
+                if (NativeSdr.voiceSyncs() > start) {
+                    lastCount = NativeSdr.voiceSyncs()
+                    lastSeen = System.currentTimeMillis()
+                    return true
+                }
+            }
+            return false
+        }
+
+        override fun active(): Boolean {
+            val c = NativeSdr.voiceSyncs()
+            val now = System.currentTimeMillis()
+            if (c != lastCount) {
+                lastCount = c
+                lastSeen = now
+            }
+            return now - lastSeen < 1000
+        }
+    }
+
+    /**
+     * Channel scan over [band]: the stick returns to the full 1.92 MHz, the scanner looks at all
+     * channels of a window in the spectrum and stops on channels that carry DMR/dPMR sync words.
+     * It listens until the channel has been quiet for 2 s, then goes on.
+     */
+    fun startVoiceScan(band: VoiceBand) {
+        if (_function.value != Function.DIGIVOICE) {
+            startDigitalVoice()
+            if (_function.value != Function.DIGIVOICE) return
+        }
+        val channels = generateSequence(band.from) { it + band.raster }.takeWhile { it <= band.to }
+            .map { ScanChannel(it, Demod.NFM, voiceFilter()) }.toList()
+        NativeSdr.setAnalogNarrow(false, true)
+        _voiceRate.value = NativeSdr.sampleRate()
+        AppLog.i("Kanalsuche ${_voiceMode.value.label} ${band.name}: ${countOf(channels.size, "Kanal", "Kanäle")}")
+        voiceScanner.start(channels, true, prefs.scanThreshold, 2000, voiceScanHost, voiceActivity)
+    }
+
+    /** Ends the channel scan and stays on the channel heard last. */
+    fun stopVoiceScan() = voiceScanner.stop()
+
+    // ------------------------------------------------------------------ SSTV (Robot36 decoder)
+
+    /** SSTV frequency and mode (NFM on VHF/UHF e.g. ISS, USB on shortwave). */
+    fun setSstv(freq: Long, demod: Demod) {
+        _sstvFreq.value = freq
+        _sstvDemod.value = demod
+        prefs.sstvFreq = freq
+        prefs.sstvDemod = demod
+        if (_function.value == Function.SSTV) applySstvTuning()
+    }
+
+    /** Whether the SSTV audio is audible while decoding. */
+    fun setSstvListen(on: Boolean) {
+        _sstvListen.value = on
+        if (_function.value == Function.SSTV) NativeSdr.setAudioMuted(!on)
+    }
+
+    /** Applies SSTV frequency and demodulator to the running receiver. */
+    private fun applySstvTuning() {
+        val d = _sstvDemod.value
+        NativeSdr.setDemod(d.id, if (d == Demod.NFM) 12_500 else 3_000)
+        NativeSdr.setSquelch(-200f)  // the picture must not be cut by the squelch
+        val center = NativeSdr.analogTune(_sstvFreq.value)
+        _analog.update { it.copy(center = center, sampleRate = NativeSdr.sampleRate()) }
+        RadioService.refresh(app)
+    }
+
+    /** Starts the SSTV decoder on the audio tap of the analog receiver. */
+    fun startSstv() {
+        if (!ensureDevice(Function.SSTV)) return
+        switchTo(Function.SSTV)
+        NativeSdr.setAudioMuted(!_sstvListen.value)
+        applySstvTuning()
+        sstv.start()
+    }
+
+    // ------------------------------------------------------------------ weather satellites (APT)
+
+    /** Satellite pass being received: downlink frequency, name, direction (for the image orientation), end time. */
+    data class WxTarget(val freq: Long, val name: String, val northbound: Boolean, val until: Long?)
+
+    var wxTarget: WxTarget? = null
+        private set
+    private var wxStopJob: Job? = null
+
+    /**
+     * Receives a NOAA APT pass: NFM 40 kHz (wide enough for the Doppler shift), audio tap to the
+     * decoder. With [until] the reception stops by itself after the pass and the picture is saved.
+     */
+    fun startWx(freq: Long, name: String, northbound: Boolean, until: Long?) {
+        wxTarget = WxTarget(freq, name, northbound, until)
+        if (!ensureDevice(Function.WXSAT)) return
+        switchTo(Function.WXSAT)
+        NativeSdr.setAudioMuted(true)  // the APT tone is not pleasant to listen to
+        NativeSdr.setDemod(Demod.NFM.id, 40_000)
+        NativeSdr.setSquelch(-200f)
+        val center = NativeSdr.analogTune(freq)
+        _analog.update { it.copy(center = center, sampleRate = NativeSdr.sampleRate()) }
+        apt.start(name, northbound)
+        wxStopJob?.cancel()
+        if (until != null) {
+            wxStopJob = scope.launch {
+                delay((until - System.currentTimeMillis()).coerceAtLeast(0))
+                withContext(Dispatchers.Main) { if (_function.value == Function.WXSAT) stop() }
+            }
+        }
+        RadioService.refresh(app)
+    }
+
+    /** Receives a Meteor LRPT pass (stops by itself after [until] and decodes the picture). */
+    fun startLrpt(freq: Long, name: String, until: Long?) {
+        wxTarget = WxTarget(freq, name, false, until)
+        if (!ensureDevice(Function.LRPT)) return
+        switchTo(Function.LRPT)
+        NativeSdr.setHwFrequency(freq)
+        lrpt.start(name, prefs.lrptRate, prefs.lrptOqpsk)
+        wxStopJob?.cancel()
+        if (until != null) {
+            wxStopJob = scope.launch {
+                delay((until - System.currentTimeMillis()).coerceAtLeast(0))
+                withContext(Dispatchers.Main) { if (_function.value == Function.LRPT) stop() }
+            }
+        }
+        RadioService.refresh(app)
+    }
+
+    // ------------------------------------------------------------------ AIS (ships)
+
+    /** Both AIS channels at once (engine mode AIS, 288 kS/s around 161.95 MHz). */
+    fun startAis() {
+        if (!ensureDevice(Function.AIS)) return
+        switchTo(Function.AIS)
+        NativeSdr.setHwFrequency(AIS_CENTER_HZ)
+        ais.start(lastLocation())
+        RadioService.refresh(app)
+    }
+
+    // ------------------------------------------------------------------ ACARS
+
+    /** The four European ACARS channels at once (engine mode ACARS, 960 kS/s). */
+    fun startAcars() {
+        if (!ensureDevice(Function.ACARS)) return
+        switchTo(Function.ACARS)
+        NativeSdr.acarsSetChannels(ACARS_CENTER_EU, ACARS_CHANNELS_EU)
+        NativeSdr.setHwFrequency(ACARS_CENTER_EU)
+        acars.start()
+        RadioService.refresh(app)
+    }
+
+    private const val AIS_CENTER_HZ = 161_950_000L  // channels A/B at +25/+75 kHz (see ais_rx.h)
+    private const val STALL_MS = 3000             // no samples for this long = stick hangs
+    private const val RECONNECT_TIMEOUT_MS = 90_000L
+    private const val NET_CONNECT_TIMEOUT_MS = 12_000L  // first connection to an rtl_tcp server
+    private const val NET_TIMEOUT_MS = 3000             // per connection attempt
+    private const val NET_PARK_MS = 30_000L             // idle time before the connection is closed
+    private val BACKOFF_MS = longArrayOf(200, 400, 700, 1000, 1500, 2000)
+}

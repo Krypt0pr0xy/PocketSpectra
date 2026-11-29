@@ -1,0 +1,34 @@
+#pragma once
+// Fake RTL-SDR driver for the engine host test (same API subset as librtlsdr)
+#include <cstdint>
+extern "C" {
+typedef struct rtlsdr_dev rtlsdr_dev_t;
+typedef void (*rtlsdr_read_async_cb_t)(unsigned char* buf, uint32_t len, void* ctx);
+int rtlsdr_open_fd(rtlsdr_dev_t** dev, int fd);
+int rtlsdr_close(rtlsdr_dev_t* dev);
+int rtlsdr_mark_lost(rtlsdr_dev_t* dev);
+int rtlsdr_get_tuner_type(rtlsdr_dev_t* dev);
+int rtlsdr_get_usb_strings(rtlsdr_dev_t* dev, char* m, char* p, char* s);
+int rtlsdr_get_tuner_gains(rtlsdr_dev_t* dev, int* gains);
+int rtlsdr_set_tuner_gain_mode(rtlsdr_dev_t* dev, int manual);
+int rtlsdr_set_tuner_gain(rtlsdr_dev_t* dev, int gain);
+int rtlsdr_set_agc_mode(rtlsdr_dev_t* dev, int on);
+int rtlsdr_set_freq_correction(rtlsdr_dev_t* dev, int ppm);
+int rtlsdr_get_freq_correction(rtlsdr_dev_t* dev);
+int rtlsdr_set_bias_tee(rtlsdr_dev_t* dev, int on);
+int rtlsdr_set_direct_sampling(rtlsdr_dev_t* dev, int on);
+int rtlsdr_set_center_freq(rtlsdr_dev_t* dev, uint32_t freq);
+int rtlsdr_set_sample_rate(rtlsdr_dev_t* dev, uint32_t rate);
+int rtlsdr_reset_buffer(rtlsdr_dev_t* dev);
+int rtlsdr_read_async(rtlsdr_dev_t* dev, rtlsdr_read_async_cb_t cb, void* ctx, uint32_t buf_num, uint32_t buf_len);
+int rtlsdr_cancel_async(rtlsdr_dev_t* dev);
+}
+// test controls
+namespace fake {
+extern std::atomic<int> controlCalls;   // register writes (would block on a hung stick)
+extern std::atomic<bool> stall;         // stop delivering samples, like a hung stick
+extern std::atomic<uint64_t> delivered; // bytes handed to the callback
+extern std::atomic<bool> closedAsLost;
+extern std::atomic<bool> slowControl;
+extern std::atomic<int64_t> txFreq;   // >0: simulate a transmitter on this frequency instead of the test pattern  // register accesses run into USB timeouts
+}

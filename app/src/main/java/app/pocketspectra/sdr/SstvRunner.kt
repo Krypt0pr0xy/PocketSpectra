@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.sdr
+
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import app.pocketspectra.AppLog
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.sqrt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import xdsopl.robot36.SstvBridge
+
+/** A received SSTV picture with the detected mode. */
+data class SstvImage(val file: File, val mode: String, val time: Long)
+
+/**
+ * SSTV reception: the native receiver hands its demodulated audio (48 kHz, before squelch) to the
+ * Robot36 decoder, which detects the mode from the VIS header. Finished pictures are saved as PNG.
+ */
+class SstvRunner(ctx: Context, private val scope: CoroutineScope) {
+    private val dir = File(ctx.filesDir, "sstv").apply { mkdirs() }
+    private val _live = MutableStateFlow<ImageBitmap?>(null)
+    val live: StateFlow<ImageBitmap?> = _live
+    private val _mode = MutableStateFlow("")
+    val mode: StateFlow<String> = _mode
+    private val _progress = MutableStateFlow(-1f)    // 0..1 while a picture comes in, -1 idle
+    val progress: StateFlow<Float> = _progress
+    private val _level = MutableStateFlow(0f)        // audio level 0..1
+    val level: StateFlow<Float> = _level
+    private val _images = MutableStateFlow(loadImages())
+    val images: StateFlow<List<SstvImage>> = _images
+    private var job: Job? = null
+
+    /** Starts reading the audio tap and decoding; a picture is saved when it is complete or the signal ends. */
+    fun start() {
+        stop()
+        NativeSdr.setAudioTap(true)
+        _progress.value = -1f
+        job = scope.launch(Dispatchers.Default) {
+            val bridge = SstvBridge(RATE)
+            val block = FloatArray(BLOCK)
+            var fill = 0
+            var lastLine = -1
+            var lastPreview = 0L
+            // the decoder wants fixed-size blocks; gather tap output until one is full
+            val chunk = FloatArray(BLOCK)
+            while (isActive) {
+                val got = NativeSdr.readAudioTap(chunk)
+                if (got == 0) {
+                    delay(15)
+                    continue
+                }
+                var off = 0
+                while (off < got) {
+                    val take = minOf(BLOCK - fill, got - off)
+                    System.arraycopy(chunk, off, block, fill, take)
+                    fill += take
+                    off += take
+                    if (fill == BLOCK) {
+                        fill = 0
+                        var e = 0f
+                        for (v in block) e += v * v
+                        _level.value = (sqrt(e / BLOCK) * 3f).coerceAtMost(1f)
+                        val newLines = bridge.process(block)  // overwrites block
+                        if (newLines) _mode.value = bridge.modeName()
+                        val line = bridge.line()
+                        val now = System.currentTimeMillis()
+                        if (line > 0 && line != lastLine && (now - lastPreview > 250 || bridge.complete())) {
+                            lastLine = line
+                            lastPreview = now
+                            _progress.value = line.toFloat() / bridge.height()
+                            _live.value = snapshot(bridge, line)
+                        }
+                        if (bridge.complete()) {
+                            save(bridge)
+                            bridge.reset()
+                            lastLine = -1
+                            _progress.value = -1f
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Stops decoding and the audio tap. */
+    fun stop() {
+        job?.cancel()
+        job = null
+        NativeSdr.setAudioTap(false)
+        _level.value = 0f
+        _progress.value = -1f
+    }
+
+    /** Deletes a picture from the gallery and the storage. */
+    fun delete(img: SstvImage) {
+        img.file.delete()
+        _images.update { list -> list.filter { it.file != img.file } }
+    }
+
+    /** The first [lines] lines of the picture being received (live preview). */
+    private fun snapshot(b: SstvBridge, lines: Int): ImageBitmap {
+        val w = b.width()
+        val h = b.height()
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        bmp.eraseColor(0xFF0B0E12.toInt())
+        bmp.setPixels(b.pixels(), 0, w, 0, 0, w, lines.coerceAtMost(h))
+        return bmp.asImageBitmap()
+    }
+
+    /** Saves the current picture as PNG. */
+    private fun save(b: SstvBridge) {
+        val mode = b.modeName()
+        val bmp = Bitmap.createBitmap(b.pixels(), 0, b.width(), b.width(), b.height(), Bitmap.Config.ARGB_8888)
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val f = File(dir, "$stamp-${mode.replace(' ', '_')}.png")
+        runCatching { f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            .onFailure { AppLog.w("SSTV-Bild nicht gespeichert: ${it.message}") }
+        AppLog.i("SSTV-Bild empfangen: $mode → ${f.name}")
+        _images.update { (listOf(SstvImage(f, mode, System.currentTimeMillis())) + it).take(MAX_IMAGES) }
+        dir.listFiles()?.sortedByDescending { it.name }?.drop(MAX_IMAGES)?.forEach { it.delete() }
+    }
+
+    /** Lists the saved pictures, newest first. */
+    private fun loadImages(): List<SstvImage> = dir.listFiles { f -> f.name.endsWith(".png") }
+        ?.sortedByDescending { it.name }
+        ?.map { f ->
+            val mode = f.nameWithoutExtension.substringAfter('-').substringAfter('-').replace('_', ' ')
+            SstvImage(f, mode, f.lastModified())
+        } ?: emptyList()
+
+    private companion object {
+        const val RATE = 48000
+        const val BLOCK = 1024
+        const val MAX_IMAGES = 300
+    }
+}

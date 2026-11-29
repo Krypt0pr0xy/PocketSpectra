@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.sdr
+
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbDeviceConnection
+import android.hardware.usb.UsbManager
+import android.os.Build
+import androidx.core.content.ContextCompat
+import app.pocketspectra.R
+import org.xmlpull.v1.XmlPullParser
+
+/** Finds the RTL-SDR stick, asks for USB permission and hands the file descriptor to native code. */
+class UsbConnector(private val ctx: Context, private val listener: Listener) {
+    /** Events for [Radio]: permission answered, stick plugged in or pulled out. */
+    interface Listener {
+        /** The user answered the USB permission dialog. */
+        fun onPermissionResult(granted: Boolean)
+        /** A stick was unplugged. */
+        fun onDetached()
+        /** A stick was plugged in. */
+        fun onAttached()
+    }
+
+    private val usb = ctx.getSystemService(Context.USB_SERVICE) as UsbManager
+    private val knownIds: Set<Pair<Int, Int>> = loadIds()
+    private var connection: UsbDeviceConnection? = null
+    private var device: UsbDevice? = null
+
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, intent: Intent) {
+            when (intent.action) {
+                ACTION_PERMISSION -> listener.onPermissionResult(
+                    intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false),
+                )
+                UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
+                    val d = intentDevice(intent)
+                    if (d != null && (d.vendorId to d.productId) in knownIds) listener.onAttached()
+                }
+                UsbManager.ACTION_USB_DEVICE_DETACHED -> {
+                    val d = intentDevice(intent)
+                    if (d != null && d.deviceName == device?.deviceName) listener.onDetached()
+                }
+            }
+        }
+    }
+
+    init {
+        val f = IntentFilter().apply {
+            addAction(ACTION_PERMISSION)
+            addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
+            addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
+        }
+        ContextCompat.registerReceiver(ctx, receiver, f, ContextCompat.RECEIVER_EXPORTED)
+    }
+
+    /** Known RTL2832U vendor/product IDs from res/xml/device_filter.xml. */
+    private fun loadIds(): Set<Pair<Int, Int>> {
+        val set = mutableSetOf<Pair<Int, Int>>()
+        ctx.resources.getXml(R.xml.device_filter).use { p ->
+            while (p.next() != XmlPullParser.END_DOCUMENT) {
+                if (p.eventType == XmlPullParser.START_TAG && p.name == "usb-device") {
+                    val v = p.getAttributeValue(null, "vendor-id")?.toIntOrNull() ?: continue
+                    val pr = p.getAttributeValue(null, "product-id")?.toIntOrNull() ?: continue
+                    set += v to pr
+                }
+            }
+        }
+        return set
+    }
+
+    /** First connected stick with a known ID, or null. */
+    fun findDevice(): UsbDevice? = usb.deviceList.values.firstOrNull { (it.vendorId to it.productId) in knownIds }
+
+    /** True if the app may open [d]. */
+    fun hasPermission(d: UsbDevice) = usb.hasPermission(d)
+
+    /** "0bda:2838 RTL2838UHIDIR" for logs and the error report. */
+    fun describe(d: UsbDevice) = String.format(java.util.Locale.US, "%04x:%04x %s", d.vendorId, d.productId, d.productName ?: "")
+
+    /** All USB devices (for the log and the error report). */
+    fun describeAll(): String = usb.deviceList.values.joinToString { describe(it) }.ifEmpty { "keine" }
+
+    /** Shows Android's USB permission dialog; the answer arrives as broadcast -> Listener. */
+    fun requestPermission(d: UsbDevice) {
+        val intent = Intent(ACTION_PERMISSION).setPackage(ctx.packageName)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+            (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+        usb.requestPermission(d, PendingIntent.getBroadcast(ctx, 0, intent, flags))
+    }
+
+    /** Opens the device; returns the file descriptor or -1. */
+    fun open(d: UsbDevice): Int {
+        close()
+        val c = usb.openDevice(d) ?: return -1
+        connection = c
+        device = d
+        return c.fileDescriptor
+    }
+
+    /** Unregisters the broadcast receiver. */
+    fun close() {
+        connection?.close()
+        connection = null
+        device = null
+    }
+
+    @Suppress("DEPRECATION")
+    private fun intentDevice(i: Intent): UsbDevice? =
+        if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
+        else i.getParcelableExtra(UsbManager.EXTRA_DEVICE)
+
+    companion object {
+        const val ACTION_PERMISSION = "app.pocketspectra.USB_PERMISSION"
+    }
+}

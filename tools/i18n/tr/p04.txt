@@ -1,0 +1,885 @@
+#580
+en Light
+es Luz
+fr Lumière
+pt Luz
+zh 光照
+#581
+en Soil moisture
+es Humedad del suelo
+fr Humidité du sol
+pt Umidade do solo
+zh 土壤湿度
+#582
+en State
+es Estado
+fr État
+pt Estado
+zh 状态
+#583
+en Command
+es Comando
+fr Commande
+pt Comando
+zh 命令
+#584
+en Button
+es Botón
+fr Touche
+pt Botão
+zh 按键
+#585
+en Event
+es Evento
+fr Événement
+pt Evento
+zh 事件
+#586
+en Battery
+es Batería
+fr Batterie
+pt Bateria
+zh 电池
+#587
+en Low
+es Baja
+fr Faible
+pt Fraca
+zh 电量低
+#588
+en Level
+es Nivel
+fr Niveau
+pt Nível
+zh 电平
+#589
+en just now
+es ahora mismo
+fr à l’instant
+pt agora mesmo
+zh 刚刚
+#590
+en {0} s ago
+es hace {0} s
+fr il y a {0} s
+pt há {0} s
+zh {0} 秒前
+#591
+en {0} min ago
+es hace {0} min
+fr il y a {0} min
+pt há {0} min
+zh {0} 分钟前
+#592
+en {0} h ago
+es hace {0} h
+fr il y a {0} h
+pt há {0} h
+zh {0} 小时前
+#593
+en {0} imported
+es {0} importados
+fr {0} importés
+pt {0} importados
+zh 已导入 {0}
+#594
+en File could not be read
+es No se pudo leer el archivo
+fr Impossible de lire le fichier
+pt Não foi possível ler o arquivo
+zh 无法读取文件
+#595
+en Memory channels
+es Canales de memoria
+fr Canaux mémoire
+pt Canais de memória
+zh 存储频道
+#596
+en All ({0})
+es Todos ({0})
+fr Tous ({0})
+pt Todos ({0})
+zh 全部（{0}）
+#597
+en No channels yet. With “+” you store the current frequency together with the modulation.
+es Aún no hay canales. Con «+» guardas la frecuencia actual junto con la modulación.
+fr Aucun canal pour l’instant. Avec « + », vous enregistrez la fréquence actuelle avec la modulation.
+pt Nenhum canal ainda. Com “+” você salva a frequência atual junto com a modulação.
+zh 还没有频道。点“+”保存当前频率及调制方式。
+#598
+en Edit
+es Editar
+fr Modifier
+pt Editar
+zh 编辑
+#599
+en ☑ = included in the memory scan
+es ☑ = incluido en el escaneo de memorias
+fr ☑ = inclus dans le balayage des mémoires
+pt ☑ = incluído na varredura de memórias
+zh ☑ = 参与存储频道扫描
+#600
+en Import
+es Importar
+fr Importer
+pt Importar
+zh 导入
+#601
+en Export
+es Exportar
+fr Exporter
+pt Exportar
+zh 导出
+#602
+en Save channel
+es Guardar canal
+fr Enregistrer le canal
+pt Salvar canal
+zh 保存频道
+#603
+en Save
+es Guardar
+fr Enregistrer
+pt Salvar
+zh 保存
+#604
+en Name
+es Nombre
+fr Nom
+pt Nome
+zh 名称
+#605
+en Group
+es Grupo
+fr Groupe
+pt Grupo
+zh 分组
+#606
+en Included in scans
+es Incluido en el escaneo
+fr Inclus dans le balayage
+pt Incluído na varredura
+zh 参与扫描
+#607
+en Pocket Spectra memory channels
+es Canales de memoria de Pocket Spectra
+fr Canaux mémoire Pocket Spectra
+pt Canais de memória do Pocket Spectra
+zh Pocket Spectra 存储频道
+#608
+en Export channels
+es Exportar canales
+fr Exporter les canaux
+pt Exportar canais
+zh 导出频道
+#609
+en Offline maps
+es Mapas sin conexión
+fr Cartes hors ligne
+pt Mapas offline
+zh 离线地图
+#610
+en Street maps with buildings for use without internet (Mapsforge, © OpenStreetMap contributors). Load once, then offline. Used: {0}.
+es Mapas de calles con edificios para usar sin internet (Mapsforge, © colaboradores de OpenStreetMap). Se cargan una vez y luego funcionan sin conexión. Ocupado: {0}.
+fr Cartes routières avec bâtiments pour une utilisation sans internet (Mapsforge, © contributeurs d’OpenStreetMap). À charger une fois, ensuite hors ligne. Occupé : {0}.
+pt Mapas de ruas com prédios para uso sem internet (Mapsforge, © colaboradores do OpenStreetMap). Baixe uma vez, depois offline. Ocupado: {0}.
+zh 含建筑物的街道地图，可离线使用（Mapsforge，© OpenStreetMap 贡献者）。下载一次即可离线使用。已占用：{0}。
+#611
+en Download over Wi-Fi only
+es Descargar solo por Wi-Fi
+fr Télécharger uniquement en Wi-Fi
+pt Baixar só por Wi-Fi
+zh 仅通过 Wi-Fi 下载
+#612
+en No internet connection – downloads start as soon as there is one.
+es Sin conexión a internet: las descargas empiezan en cuanto haya una.
+fr Pas de connexion internet – les téléchargements démarrent dès qu’elle revient.
+pt Sem conexão com a internet – os downloads começam assim que houver uma.
+zh 无网络连接——联网后将自动开始下载。
+#613
+en installed, {0}
+es instalado, {0}
+fr installée, {0}
+pt instalado, {0}
+zh 已安装，{0}
+#614
+en Download failed
+es Error en la descarga
+fr Échec du téléchargement
+pt Falha no download
+zh 下载失败
+#615
+en loading {0} of {1}
+es cargando {0} de {1}
+fr chargement {0} sur {1}
+pt baixando {0} de {1}
+zh 正在下载 {0} / {1}
+#616
+en Size unknown
+es Tamaño desconocido
+fr Taille inconnue
+pt Tamanho desconhecido
+zh 大小未知
+#617
+en Download
+es Descargar
+fr Télécharger
+pt Baixar
+zh 下载
+#618
+en FM radio (88–108 MHz)
+es Radio FM (88–108 MHz)
+fr Radio FM (88–108 MHz)
+pt Rádio FM (88–108 MHz)
+zh FM 广播（88–108 MHz）
+#619
+en approx. 75 cm
+es aprox. 75 cm
+fr env. 75 cm
+pt aprox. 75 cm
+zh 约 75 cm
+#620
+en Airband, ACARS (118–137 MHz)
+es Banda aérea, ACARS (118–137 MHz)
+fr Bande aviation, ACARS (118–137 MHz)
+pt Banda aérea, ACARS (118–137 MHz)
+zh 航空通信、ACARS（118–137 MHz）
+#621
+en approx. 55 cm
+es aprox. 55 cm
+fr env. 55 cm
+pt aprox. 55 cm
+zh 约 55 cm
+#622
+en Weather satellites (137 MHz)
+es Satélites meteorológicos (137 MHz)
+fr Satellites météo (137 MHz)
+pt Satélites meteorológicos (137 MHz)
+zh 气象卫星（137 MHz）
+#623
+en approx. 53 cm, V dipole
+es aprox. 53 cm, dipolo en V
+fr env. 53 cm, dipôle en V
+pt aprox. 53 cm, dipolo em V
+zh 约 53 cm，V 形偶极子
+#624
+en 2 m band, ISS, pager (145 MHz)
+es Banda de 2 m, ISS, pager (145 MHz)
+fr Bande des 2 m, ISS, pager (145 MHz)
+pt Banda de 2 m, ISS, pager (145 MHz)
+zh 2 米波段、ISS、寻呼（145 MHz）
+#625
+en approx. 50 cm
+es aprox. 50 cm
+fr env. 50 cm
+pt aprox. 50 cm
+zh 约 50 cm
+#626
+en AIS ships (162 MHz)
+es Barcos AIS (162 MHz)
+fr Navires AIS (162 MHz)
+pt Navios AIS (162 MHz)
+zh AIS 船舶（162 MHz）
+#627
+en approx. 46 cm
+es aprox. 46 cm
+fr env. 46 cm
+pt aprox. 46 cm
+zh 约 46 cm
+#628
+en approx. 37 cm
+es aprox. 37 cm
+fr env. 37 cm
+pt aprox. 37 cm
+zh 约 37 cm
+#629
+en 433 MHz sensors
+es Sensores de 433 MHz
+fr Capteurs 433 MHz
+pt Sensores de 433 MHz
+zh 433 MHz 传感器
+#630
+en approx. 17 cm
+es aprox. 17 cm
+fr env. 17 cm
+pt aprox. 17 cm
+zh 约 17 cm
+#631
+en 868 MHz sensors
+es Sensores de 868 MHz
+fr Capteurs 868 MHz
+pt Sensores de 868 MHz
+zh 868 MHz 传感器
+#632
+en approx. 9 cm
+es aprox. 9 cm
+fr env. 9 cm
+pt aprox. 9 cm
+zh 约 9 cm
+#633
+en ADS-B aircraft (1090 MHz)
+es Aviones ADS-B (1090 MHz)
+fr Avions ADS-B (1090 MHz)
+pt Aviões ADS-B (1090 MHz)
+zh ADS-B 飞机（1090 MHz）
+#634
+en approx. 7 cm
+es aprox. 7 cm
+fr env. 7 cm
+pt aprox. 7 cm
+zh 约 7 cm
+#635
+en Welcome to Pocket Spectra
+es Bienvenido a Pocket Spectra
+fr Bienvenue dans Pocket Spectra
+pt Bem-vindo ao Pocket Spectra
+zh 欢迎使用 Pocket Spectra
+#636
+en Pocket Spectra turns your phone with an RTL-SDR stick into a radio receiver:
+es Pocket Spectra convierte tu móvil con un stick RTL-SDR en un receptor de radio:
+fr Pocket Spectra transforme votre téléphone équipé d’une clé RTL-SDR en récepteur radio :
+pt O Pocket Spectra transforma seu celular com um stick RTL-SDR em um receptor de rádio:
+zh Pocket Spectra 搭配 RTL-SDR 接收器，把你的手机变成无线电接收机：
+#637
+en FM with RDS, airband, amateur radio, short wave, memories, scanner, CTCSS/DCS as well as DMR and dPMR
+es FM con RDS, banda aérea, radioaficionados, onda corta, memorias, escáner, CTCSS/DCS y también DMR y dPMR
+fr FM avec RDS, bande aviation, radioamateur, ondes courtes, mémoires, scanner, CTCSS/DCS ainsi que DMR et dPMR
+pt FM com RDS, banda aérea, radioamador, ondas curtas, memórias, scanner, CTCSS/DCS e também DMR e dPMR
+zh 带 RDS 的 FM、航空通信、业余无线电、短波、存储频道、扫描、CTCSS/DCS，以及 DMR 和 dPMR
+#638
+en Digital radio with station list, favourites and slideshow
+es Radio digital con lista de emisoras, favoritos y diapositivas
+fr Radio numérique avec liste des stations, favoris et diaporama
+pt Rádio digital com lista de estações, favoritos e slides
+zh 数字广播，含电台列表、收藏和幻灯片
+#639
+en Aircraft on the map with photo and route
+es Aviones en el mapa con foto y ruta
+fr Avions sur la carte avec photo et route
+pt Aviões no mapa com foto e rota
+zh 地图上的飞机，附照片和航线
+#640
+en Detect radio sensors and analyse signals
+es Reconocer sensores de radio y analizar señales
+fr Reconnaître les capteurs radio et analyser les signaux
+pt Reconhecer sensores de rádio e analisar sinais
+zh 识别无线传感器并分析信号
+#641
+en Pagers, SSTV images, weather satellites, ships (AIS), ACARS, VDL2, APRS, weather balloons
+es Buscapersonas, imágenes SSTV, satélites meteorológicos, barcos (AIS), ACARS, VDL2, APRS, globos sonda
+fr Pagers, images SSTV, satellites météo, navires (AIS), ACARS, VDL2, APRS, ballons-sondes
+pt Pagers, imagens SSTV, satélites meteorológicos, navios (AIS), ACARS, VDL2, APRS, balões meteorológicos
+zh 寻呼、SSTV 图像、气象卫星、船舶（AIS）、ACARS、VDL2、APRS、探空气球
+#642
+en Band plan and antenna calculator – even without a stick
+es Plan de bandas y calculadora de antenas, también sin stick
+fr Plan de bandes et calculateur d’antenne – même sans clé
+pt Plano de bandas e calculadora de antenas – mesmo sem stick
+zh 频段规划和天线计算器——无需接收器也能用
+#643
+en Tip: hold the phone sideways in the radio – then you see the spectrum large.
+es Consejo: pon el móvil en horizontal en la radio y verás el espectro en grande.
+fr Astuce : tenez le téléphone à l’horizontale dans la radio pour voir le spectre en grand.
+pt Dica: segure o celular na horizontal no rádio – assim você vê o espectro em tamanho grande.
+zh 提示：在收音机页面横握手机，即可看到大尺寸频谱。
+#644
+en Connect the stick
+es Conectar el stick
+fr Brancher la clé
+pt Conectar o stick
+zh 连接接收器
+#645
+en Plug the stick in via a USB OTG adapter (USB-C to USB-A). The first time, Android asks whether Pocket Spectra may use the stick – confirm with “OK”.
+es Conecta el stick con un adaptador USB OTG (USB-C a USB-A). La primera vez, Android pregunta si Pocket Spectra puede usar el stick: confirma con «Aceptar».
+fr Branchez la clé via un adaptateur USB OTG (USB-C vers USB-A). La première fois, Android demande si Pocket Spectra peut utiliser la clé – confirmez avec « OK ».
+pt Conecte o stick com um adaptador USB OTG (USB-C para USB-A). Na primeira vez, o Android pergunta se o Pocket Spectra pode usar o stick – confirme com “OK”.
+zh 通过 USB OTG 转接头（USB-C 转 USB-A）插入接收器。首次连接时 Android 会询问是否允许 Pocket Spectra 使用该设备——点“确定”。
+#646
+en Some phones turn OTG off in the settings or automatically after a few minutes (e.g. Ulefone, Oppo, Realme). Then switch on OTG under Settings → Other connections → OTG.
+es Algunos móviles desactivan OTG en los ajustes o automáticamente tras unos minutos (p. ej. Ulefone, Oppo, Realme). Actívalo en Ajustes → Otras conexiones → OTG.
+fr Certains téléphones désactivent l’OTG dans les paramètres ou automatiquement après quelques minutes (p. ex. Ulefone, Oppo, Realme). Activez alors l’OTG dans Paramètres → Autres connexions → OTG.
+pt Alguns celulares desativam o OTG nas configurações ou automaticamente após alguns minutos (ex.: Ulefone, Oppo, Realme). Ative em Configurações → Outras conexões → OTG.
+zh 部分手机会在设置中关闭 OTG，或几分钟后自动关闭（如 Ulefone、Oppo、Realme）。请在 设置 → 其他连接 → OTG 中打开。
+#647
+en Reception continues in the background. If the connection drops briefly, the app reconnects by itself.
+es La recepción sigue en segundo plano. Si la conexión se corta un momento, la app se reconecta sola.
+fr La réception continue en arrière-plan. Si la connexion se coupe brièvement, l’application se reconnecte toute seule.
+pt A recepção continua em segundo plano. Se a conexão cair por um instante, o app reconecta sozinho.
+zh 接收会在后台继续。连接短暂中断时，应用会自动重新连接。
+#648
+en Supported are RTL2832U sticks, e.g. RTL-SDR Blog V3/V4 and Nooelec. For short wave below 24 MHz you need a V4 or direct sampling on the V3.
+es Son compatibles los sticks RTL2832U, p. ej. RTL-SDR Blog V3/V4 y Nooelec. Para onda corta por debajo de 24 MHz necesitas un V4 o muestreo directo en el V3.
+fr Les clés RTL2832U sont prises en charge, p. ex. RTL-SDR Blog V3/V4 et Nooelec. Pour les ondes courtes sous 24 MHz, il faut un V4 ou l’échantillonnage direct sur le V3.
+pt São compatíveis sticks RTL2832U, ex.: RTL-SDR Blog V3/V4 e Nooelec. Para ondas curtas abaixo de 24 MHz você precisa de um V4 ou de amostragem direta no V3.
+zh 支持 RTL2832U 接收器，如 RTL-SDR Blog V3/V4 和 Nooelec。接收 24 MHz 以下短波需要 V4，或在 V3 上使用直接采样。
+#649
+en The right antenna
+es La antena adecuada
+fr La bonne antenne
+pt A antena certa
+zh 合适的天线
+#650
+en The supplied telescopic antenna works if you adjust it to the frequency. Each element of the dipole about this long (exact for every frequency: Extras → Antenna calculator):
+es La antena telescópica incluida funciona si la ajustas a la frecuencia. Cada elemento del dipolo, aproximadamente así de largo (exacto para cada frecuencia: Extras → Calculadora de antenas):
+fr L’antenne télescopique fournie fonctionne si vous l’ajustez à la fréquence. Chaque élément du dipôle environ de cette longueur (précis pour chaque fréquence : Extras → Calculateur d’antenne) :
+pt A antena telescópica incluída funciona se você ajustá-la à frequência. Cada elemento do dipolo com mais ou menos este comprimento (exato para cada frequência: Extras → Calculadora de antenas):
+zh 随附的拉杆天线调到对应频率即可使用。偶极子每节大约这么长（各频率的精确值见 工具 → 天线计算器）：
+#651
+en Reception is much better at the window or outdoors than inside the room. A USB extension cable helps to move the stick away from the phone (less interference).
+es La recepción es mucho mejor junto a la ventana o al aire libre que dentro de la habitación. Un alargador USB ayuda a alejar el stick del móvil (menos interferencias).
+fr La réception est bien meilleure près de la fenêtre ou dehors qu’à l’intérieur. Une rallonge USB aide à éloigner la clé du téléphone (moins de parasites).
+pt A recepção é muito melhor junto à janela ou ao ar livre do que dentro do cômodo. Um cabo extensor USB ajuda a afastar o stick do celular (menos interferência).
+zh 在窗边或户外接收效果比室内好得多。用 USB 延长线让接收器远离手机可减少干扰。
+#652
+en Offline and privacy
+es Sin conexión y privacidad
+fr Hors ligne et confidentialité
+pt Offline e privacidade
+zh 离线与隐私
+#653
+en Everything works without internet. With internet you also get: map tiles, aircraft photos and routes, current satellite orbit data.
+es Todo funciona sin internet. Con internet se añaden: teselas de mapa, fotos y rutas de aviones, datos orbitales actuales de satélites.
+fr Tout fonctionne sans internet. Avec internet s’ajoutent : tuiles de carte, photos et routes d’avions, données orbitales actuelles des satellites.
+pt Tudo funciona sem internet. Com internet vêm também: blocos de mapa, fotos e rotas de aviões, dados orbitais atuais de satélites.
+zh 所有功能都可离线使用。联网后还可获得：地图瓦片、飞机照片和航线、最新卫星轨道数据。
+#654
+en For travelling you can download street maps for your region (Map → “Maps”).
+es Para salir puedes descargar mapas de calles de tu región (Mapa → «Mapas»).
+fr En déplacement, vous pouvez télécharger des cartes routières de votre région (Carte → « Cartes »).
+pt Para viagens, você pode baixar mapas de ruas da sua região (Mapa → “Mapas”).
+zh 外出时可下载所在地区的街道地图（地图 → “地图”）。
+#655
+en Received messages (pagers, ACARS) stay on the device. Messages not meant for you must not be passed on.
+es Los mensajes recibidos (buscapersonas, ACARS) se quedan en el dispositivo. Los mensajes que no van dirigidos a ti no deben divulgarse.
+fr Les messages reçus (pagers, ACARS) restent sur l’appareil. Les messages qui ne vous sont pas destinés ne doivent pas être transmis.
+pt As mensagens recebidas (pagers, ACARS) ficam no aparelho. Mensagens que não são para você não podem ser repassadas.
+zh 接收到的消息（寻呼、ACARS）只保存在设备上。不是发给你的消息不得转发。
+#656
+en If there are problems: Settings → “Share error report”. Only you send the report.
+es Si hay problemas: Ajustes → «Compartir informe de errores». Solo tú envías el informe.
+fr En cas de problème : Paramètres → « Partager le rapport d’erreur ». Vous seul envoyez le rapport.
+pt Em caso de problemas: Configurações → “Compartilhar relatório de erros”. Só você envia o relatório.
+zh 遇到问题时：设置 → “分享错误报告”。报告只由你自己发送。
+#657
+en Skip
+es Omitir
+fr Passer
+pt Pular
+zh 跳过
+#658
+en Back
+es Atrás
+fr Retour
+pt Voltar
+zh 返回
+#659
+en Let’s go
+es Empezar
+fr C’est parti
+pt Vamos lá
+zh 开始使用
+#660
+en Amateur radio paging · DE, AT, CH
+es Radiobúsqueda de radioaficionados · DE, AT, CH
+fr Radiomessagerie radioamateur · DE, AT, CH
+pt Radiochamada de radioamador · DE, AT, CH
+zh 业余无线电寻呼 · 德国、奥地利、瑞士
+#661 =
+#662
+en Paging Germany (formerly Cityruf)
+es Radiobúsqueda Alemania (antes Cityruf)
+fr Radiomessagerie Allemagne (anciennement Cityruf)
+pt Radiochamada Alemanha (antigo Cityruf)
+zh 德国寻呼（原 Cityruf）
+#663 =
+#664
+en Paging Germany
+es Radiobúsqueda Alemania
+fr Radiomessagerie Allemagne
+pt Radiochamada Alemanha
+zh 德国寻呼
+#665 =
+#666
+en Emergency services Netherlands
+es Servicios de emergencia Países Bajos
+fr Services de secours Pays-Bas
+pt Serviços de emergência Países Baixos
+zh 荷兰急救服务
+#667
+en Pages in POCSAG (512/1200/2400 baud) and FLEX, with German character set.
+es Mensajes POCSAG (512/1200/2400 baudios) y FLEX, con juego de caracteres alemán.
+fr Messages POCSAG (512/1200/2400 bauds) et FLEX, avec jeu de caractères allemand.
+pt Mensagens POCSAG (512/1200/2400 baud) e FLEX, com conjunto de caracteres alemão.
+zh POCSAG（512/1200/2400 波特）和 FLEX 寻呼，支持德文字符集。
+#668
+en Decode
+es Decodificar
+fr Décoder
+pt Decodificar
+zh 解码
+#669
+en Signal %.0f dB · %d pages
+es Señal %.0f dB · %d mensajes
+fr Signal %.0f dB · %d messages
+pt Sinal %.0f dB · %d mensagens
+zh 信号 %.0f dB · %d 条寻呼
+#670
+en Known channels
+es Canales conocidos
+fr Canaux connus
+pt Canais conhecidos
+zh 常用频道
+#671
+en Type other channels (e.g. fire and rescue alerting, different by region) into the frequency above.
+es Introduce otros canales (p. ej. la alerta de bomberos y emergencias, distinta según la región) arriba en la frecuencia.
+fr Saisissez les autres canaux (p. ex. l’alerte des pompiers et secours, différente selon la région) dans la fréquence en haut.
+pt Digite outros canais (ex.: o alerta de bombeiros e resgate, diferente conforme a região) na frequência acima.
+zh 其他频道（如各地不同的消防与急救报警）请在上方频率处输入。
+#672
+en Messages ({0})
+es Mensajes ({0})
+fr Messages ({0})
+pt Mensagens ({0})
+zh 消息（{0}）
+#673
+en Text only
+es Solo texto
+fr Texte seul
+pt Só texto
+zh 仅文本
+#674
+en Waiting for pages …
+es Esperando mensajes …
+fr En attente de messages …
+pt Aguardando mensagens …
+zh 等待寻呼 …
+#675
+en Start decoding to receive pages.
+es Inicia la decodificación para recibir mensajes.
+fr Lancez le décodage pour recevoir des messages.
+pt Inicie a decodificação para receber mensagens.
+zh 开始解码以接收寻呼。
+#676
+en Note: messages not meant for you may neither be recorded nor passed on under the secrecy of telecommunications (§ 5 TDDDG). The messages only stay on this device.
+es Aviso: los mensajes que no van dirigidos a ti no pueden grabarse ni divulgarse según el secreto de las telecomunicaciones (§ 5 TDDDG). Los mensajes solo se quedan en este dispositivo.
+fr Remarque : les messages qui ne vous sont pas destinés ne doivent être ni enregistrés ni transmis en vertu du secret des télécommunications (§ 5 TDDDG). Les messages restent uniquement sur cet appareil.
+pt Aviso: mensagens que não são para você não podem ser gravadas nem repassadas segundo o sigilo das telecomunicações (§ 5 TDDDG). As mensagens ficam só neste aparelho.
+zh 注意：根据通信保密规定（《TDDDG》第 5 条），不是发给你的消息既不得记录也不得转发。消息只保存在本设备上。
+#677
+en Zoom out
+es Alejar
+fr Zoom arrière
+pt Diminuir zoom
+zh 缩小
+#678
+en Zoom in
+es Acercar
+fr Zoom avant
+pt Aumentar zoom
+zh 放大
+#679
+en Frequency down
+es Bajar frecuencia
+fr Fréquence moins
+pt Baixar frequência
+zh 频率减
+#680
+en Start
+es Iniciar
+fr Démarrer
+pt Iniciar
+zh 开始
+#681
+en Frequency up
+es Subir frecuencia
+fr Fréquence plus
+pt Subir frequência
+zh 频率加
+#682
+en Memory
+es Memoria
+fr Mémoire
+pt Memória
+zh 存储
+#683
+en Scanner
+es Escáner
+fr Scanner
+pt Scanner
+zh 扫描
+#684
+en Modulation
+es Modulación
+fr Modulation
+pt Modulação
+zh 调制方式
+#685
+en Bandwidth
+es Ancho de banda
+fr Bande passante
+pt Largura de banda
+zh 带宽
+#686
+en Squelch:
+es Squelch:
+fr Squelch :
+pt Squelch:
+zh 静噪：
+#687
+en Auto fine tuning
+es Sintonía fina automática
+fr Accord fin automatique
+pt Sintonia fina automática
+zh 自动微调
+#688
+en Noise reduction: {0}
+es Reducción de ruido: {0}
+fr Réduction du bruit : {0}
+pt Redução de ruído: {0}
+zh 降噪：{0}
+#689
+en Spectrum: tap = tune, drag = move. Band plan under “Extras”.
+es Espectro: tocar = sintonizar, arrastrar = desplazar. Plan de bandas en «Extras».
+fr Spectre : toucher = accorder, glisser = déplacer. Plan de bandes dans « Extras ».
+pt Espectro: tocar = sintonizar, arrastar = mover. Plano de bandas em “Extras”.
+zh 频谱：点按 = 调谐，拖动 = 移动。频段规划见“工具”。
+#690
+en {0} recommended
+es {0} recomendado
+fr {0} recommandé
+pt {0} recomendado
+zh 推荐 {0}
+#691
+en Outside known bands
+es Fuera de las bandas conocidas
+fr Hors des bandes connues
+pt Fora das bandas conhecidas
+zh 不在已知频段内
+#692
+en Below 24 MHz only an RTL-SDR Blog V4 or a V3 with direct sampling receives (Settings).
+es Por debajo de 24 MHz solo recibe un RTL-SDR Blog V4 o un V3 con muestreo directo (Ajustes).
+fr Sous 24 MHz, seul un RTL-SDR Blog V4 ou un V3 en échantillonnage direct reçoit (Paramètres).
+pt Abaixo de 24 MHz só recebe um RTL-SDR Blog V4 ou um V3 com amostragem direta (Configurações).
+zh 24 MHz 以下只有 RTL-SDR Blog V4 或开启直接采样的 V3 能接收（设置）。
+#693
+en Tap to enter · swipe digits up/down
+es Toca para introducir · desliza las cifras arriba/abajo
+fr Toucher pour saisir · glisser les chiffres vers le haut/bas
+pt Toque para digitar · deslize os dígitos para cima/baixo
+zh 点按输入 · 上下滑动数字
+#694
+en Auto gets narrower with a strong neighbouring station or very weak reception and fades softly to mono when there is interference.
+es Auto se estrecha con una emisora vecina fuerte o con recepción muy débil y pasa suavemente a mono si hay interferencias.
+fr Auto se rétrécit en présence d’une station voisine forte ou d’une réception très faible et passe en douceur en mono en cas de parasites.
+pt Auto fica mais estreito com uma estação vizinha forte ou recepção muito fraca e passa suavemente para mono quando há interferência.
+zh 自动模式在邻台很强或信号很弱时变窄，受干扰时平滑切换为单声道。
+#695
+en Narrow filters suppress neighbouring stations but distort loud passages. 110 and 80 kHz are mono.
+es Los filtros estrechos suprimen emisoras vecinas, pero distorsionan los pasajes fuertes. 110 y 80 kHz son mono.
+fr Les filtres étroits suppriment les stations voisines mais déforment les passages forts. 110 et 80 kHz sont en mono.
+pt Filtros estreitos suprimem estações vizinhas, mas distorcem trechos altos. 110 e 80 kHz são mono.
+zh 窄滤波器可抑制邻台，但响亮段落会失真。110 和 80 kHz 为单声道。
+#696
+en Squelch
+es Silenciador (squelch)
+fr Silencieux (squelch)
+pt Silenciador (squelch)
+zh 静噪（Squelch）
+#697
+en Off
+es Apagado
+fr Arrêt
+pt Desligado
+zh 关
+#698
+en Pulls the station exactly into the centre and locks onto the signal when tapping in the spectrum.
+es Centra exactamente la emisora y se engancha a la señal al tocar en el espectro.
+fr Centre exactement la station et s’accroche au signal lors d’un appui dans le spectre.
+pt Centraliza a estação com precisão e trava no sinal ao tocar no espectro.
+zh 把电台精确拉到中心，点按频谱时自动锁定信号。
+#699
+en Noise reduction
+es Reducción de ruido
+fr Réduction du bruit
+pt Redução de ruído
+zh 降噪
+#700
+en Quick select
+es Selección rápida
+fr Sélection rapide
+pt Seleção rápida
+zh 快速选择
+#701
+en  · SW stick
+es  · stick OC
+fr  · clé OC
+pt  · stick OC
+zh  · 短波接收器
+#702
+en Manage all
+es Gestionar todo
+fr Tout gérer
+pt Gerenciar tudo
+zh 全部管理
+#703
+en With the star you store the current frequency together with the modulation.
+es Con la estrella guardas la frecuencia actual junto con la modulación.
+fr Avec l’étoile, vous enregistrez la fréquence actuelle avec la modulation.
+pt Com a estrela você salva a frequência atual junto com a modulação.
+zh 点星标保存当前频率及调制方式。
+#704
+en Step {0}
+es Paso {0}
+fr Pas {0}
+pt Passo {0}
+zh 步进 {0}
+#705
+en Your stick is off by about {0} ppm (measured on {1} stations). Apply the correction? Then all frequencies are more accurate.
+es Tu stick se desvía unos {0} ppm (medido en {1} emisoras). ¿Aplicar la corrección? Así todas las frecuencias serán más exactas.
+fr Votre clé est décalée d’env. {0} ppm (mesuré sur {1} stations). Appliquer la correction ? Toutes les fréquences seront alors plus justes.
+pt Seu stick está desviado cerca de {0} ppm (medido em {1} estações). Aplicar a correção? Assim todas as frequências ficam mais precisas.
+zh 你的接收器偏差约 {0} ppm（依据 {1} 个电台测得）。要应用校正吗？应用后所有频率都会更准确。
+#706
+en Apply
+es Aplicar
+fr Appliquer
+pt Aplicar
+zh 应用
+#707
+en No thanks
+es No, gracias
+fr Non merci
+pt Não, obrigado
+zh 不用了
+#708
+en Light
+es Suave
+fr Léger
+pt Leve
+zh 轻
+#709
+en Medium
+es Medio
+fr Moyen
+pt Médio
+zh 中
+#710
+en Strong
+es Fuerte
+fr Fort
+pt Forte
+zh 强
+#711
+en Current affairs
+es Actualidad
+fr Actualités
+pt Atualidades
+zh 时事
+#712
+en Information
+es Información
+fr Information
+pt Informação
+zh 资讯
+#713
+en Sport
+es Deportes
+fr Sport
+pt Esporte
+zh 体育
+#714
+en Education
+es Educación
+fr Éducation
+pt Educação
+zh 教育
+#715
+en Drama
+es Radioteatro
+fr Fiction
+pt Radioteatro
+zh 广播剧
+#716
+en Culture
+es Cultura
+fr Culture
+pt Cultura
+zh 文化
+#717
+en Science
+es Ciencia
+fr Sciences
+pt Ciência
+zh 科学
+#718
+en Varied
+es Variedades
+fr Divertissement
+pt Variedades
+zh 综艺
+#719
+en Pop
+es Pop
+fr Pop
+pt Pop
+zh 流行
+#720
+en Rock
+es Rock
+fr Rock
+pt Rock
+zh 摇滚
+#721
+en Easy listening
+es Música ligera
+fr Variétés
+pt Música leve
+zh 轻音乐
+#722
+en Light classical
+es Clásica ligera
+fr Classique léger
+pt Clássica leve
+zh 轻古典
+#723
+en Classical
+es Clásica
+fr Classique
+pt Clássica
+zh 古典
+#724
+en Other music
+es Otra música
+fr Autre musique
+pt Outras músicas
+zh 其他音乐
+#725
+en Weather
+es Tiempo
+fr Météo
+pt Tempo
+zh 天气
+#726
+en Finance
+es Economía
+fr Économie
+pt Economia
+zh 财经
+#727
+en Children
+es Infantil
+fr Enfants
+pt Infantil
+zh 少儿
+#728
+en Social affairs
+es Sociedad
+fr Société
+pt Sociedade
+zh 社会
+#729
+en Religion
+es Religión
+fr Religion
+pt Religião
+zh 宗教

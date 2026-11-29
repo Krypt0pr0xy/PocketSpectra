@@ -1,0 +1,895 @@
+#430
+en Descending
+es Bajando
+fr Descend
+pt Descendo
+zh 下降
+#431
+en Distance
+es Distancia
+fr Distance
+pt Distância
+zh 距离
+#432
+en Squawk
+es Squawk
+fr Squawk
+pt Squawk
+zh 应答码
+#433
+en Map
+es Mapa
+fr Carte
+pt Mapa
+zh 地图
+#434
+en Radar
+es Radar
+fr Radar
+pt Radar
+zh 雷达
+#435
+en 1090 MHz · ADS-B · antenna about 7 cm, clear at the window
+es 1090 MHz · ADS-B · antena de unos 7 cm, despejada junto a la ventana
+fr 1090 MHz · ADS-B · antenne d’env. 7 cm, dégagée près de la fenêtre
+pt 1090 MHz · ADS-B · antena de cerca de 7 cm, livre junto à janela
+zh 1090 MHz · ADS-B · 天线约 7 cm，放在窗边无遮挡处
+#436
+en Without location: view centred on the aircraft
+es Sin ubicación: vista centrada en los aviones
+fr Sans position : vue centrée sur les avions
+pt Sem localização: vista centrada nos aviões
+zh 无位置：视图以飞机为中心
+#437
+en Photos & details online
+es Fotos y detalles en línea
+fr Photos et détails en ligne
+pt Fotos e detalhes online
+zh 在线照片和详情
+#438
+en Type, registration, route and photo from adsbdb.com (sends only the transponder code)
+es Tipo, matrícula, ruta y foto de adsbdb.com (solo envía el código del transpondedor)
+fr Type, immatriculation, route et photo depuis adsbdb.com (n’envoie que le code transpondeur)
+pt Tipo, matrícula, rota e foto de adsbdb.com (envia só o código do transponder)
+zh 从 adsbdb.com 获取机型、注册号、航线和照片（只发送应答机代码）
+#439
+en Aircraft ({0})
+es Aviones ({0})
+fr Avions ({0})
+pt Aviões ({0})
+zh 飞机（{0}）
+#440
+en Waiting for aircraft …
+es Esperando aviones …
+fr En attente d’avions …
+pt Aguardando aviões …
+zh 等待飞机 …
+#441
+en Start receiving to see aircraft nearby.
+es Inicia la recepción para ver aviones cercanos.
+fr Démarrez la réception pour voir les avions à proximité.
+pt Inicie a recepção para ver aviões por perto.
+zh 开始接收以查看附近的飞机。
+#442
+en on the ground
+es en tierra
+fr au sol
+pt no solo
+zh 在地面
+#443
+en Climb
+es Ascenso
+fr Montée
+pt Subida
+zh 爬升率
+#444
+en Position %.4f, %.4f
+es Posición %.4f, %.4f
+fr Position %.4f, %.4f
+pt Posição %.4f, %.4f
+zh 位置 %.4f, %.4f
+#445
+en Level %.1f dBFS
+es Nivel %.1f dBFS
+fr Niveau %.1f dBFS
+pt Nível %.1f dBFS
+zh 电平 %.1f dBFS
+#446
+en last seen %.0f s ago
+es visto hace %.0f s
+fr vu il y a %.0f s
+pt visto há %.0f s
+zh %.0f 秒前
+#447
+en %.0f km away
+es a %.0f km
+fr à %.0f km
+pt a %.0f km
+zh 距离 %.0f km
+#448
+en   · arrow ▲ for photo and details
+es   · flecha ▲ para foto y detalles
+fr   · flèche ▲ pour photo et détails
+pt   · seta ▲ para foto e detalhes
+zh   · 点 ▲ 查看照片和详情
+#449
+en Start receiving to see aircraft
+es Inicia la recepción para ver aviones
+fr Démarrez la réception pour voir les avions
+pt Inicie a recepção para ver aviões
+zh 开始接收以查看飞机
+#450
+en Collapse list
+es Contraer lista
+fr Réduire la liste
+pt Recolher lista
+zh 收起列表
+#451
+en Expand list and details
+es Desplegar lista y detalles
+fr Déplier la liste et les détails
+pt Expandir lista e detalhes
+zh 展开列表和详情
+#452
+en no position
+es sin posición
+fr sans position
+pt sem posição
+zh 无位置
+#453
+en Maps
+es Mapas
+fr Cartes
+pt Mapas
+zh 地图
+#454
+en AIS · Ships
+es AIS · Barcos
+fr AIS · Navires
+pt AIS · Navios
+zh AIS · 船舶
+#455
+en {0} reports/min · 161.975 and 162.025 MHz
+es {0} mensajes/min · 161,975 y 162,025 MHz
+fr {0} messages/min · 161,975 et 162,025 MHz
+pt {0} mensagens/min · 161,975 e 162,025 MHz
+zh {0} 条/分钟 · 161.975 和 162.025 MHz
+#456
+en 161.975 / 162.025 MHz · antenna about 46 cm vertical, as high as possible
+es 161,975 / 162,025 MHz · antena de unos 46 cm vertical, lo más alta posible
+fr 161,975 / 162,025 MHz · antenne d’env. 46 cm verticale, le plus haut possible
+pt 161,975 / 162,025 MHz · antena de cerca de 46 cm vertical, o mais alto possível
+zh 161.975 / 162.025 MHz · 天线约 46 cm，垂直放置，尽量高
+#457
+en Waiting for ships … (range usually 20–40 km)
+es Esperando barcos … (alcance normalmente 20–40 km)
+fr En attente de navires … (portée en général 20–40 km)
+pt Aguardando navios … (alcance geralmente 20–40 km)
+zh 等待船舶 …（接收距离通常 20–40 km）
+#458
+en Start receiving to see ships
+es Inicia la recepción para ver barcos
+fr Démarrez la réception pour voir les navires
+pt Inicie a recepção para ver navios
+zh 开始接收以查看船舶
+#459
+en   · arrow ▲ for details
+es   · flecha ▲ para detalles
+fr   · flèche ▲ pour les détails
+pt   · seta ▲ para detalhes
+zh   · 点 ▲ 查看详情
+#460
+en AIS base station
+es Estación base AIS
+fr Station de base AIS
+pt Estação base AIS
+zh AIS 基站
+#461
+en Aid to navigation
+es Ayuda a la navegación
+fr Aide à la navigation
+pt Auxílio à navegação
+zh 助航设施
+#462
+en SAR aircraft
+es Aeronave SAR
+fr Aéronef SAR
+pt Aeronave SAR
+zh 搜救飞机
+#463
+en Class B (pleasure craft etc.)
+es Clase B (embarcaciones de recreo, etc.)
+fr Classe B (plaisance, etc.)
+pt Classe B (recreio etc.)
+zh B 类（游艇等）
+#464
+en Callsign
+es Indicativo
+fr Indicatif
+pt Indicativo
+zh 呼号
+#465
+en Speed
+es Velocidad
+fr Vitesse
+pt Velocidade
+zh 航速
+#466
+en True heading
+es Rumbo verdadero
+fr Cap vrai
+pt Proa verdadeira
+zh 船首向
+#467
+en Destination
+es Destino
+fr Destination
+pt Destino
+zh 目的地
+#468
+en Arrival (UTC)
+es Llegada (UTC)
+fr Arrivée (UTC)
+pt Chegada (UTC)
+zh 到达时间（UTC）
+#469
+en Size
+es Tamaño
+fr Taille
+pt Tamanho
+zh 尺寸
+#470
+en Draught
+es Calado
+fr Tirant d’eau
+pt Calado
+zh 吃水
+#471
+en Last seen
+es Último
+fr Dernier
+pt Último
+zh 最近
+#472
+en  · {0} reports
+es  · {0} mensajes
+fr  · {0} messages
+pt  · {0} mensagens
+zh  · {0} 条报文
+#473
+en 144.800 (Europe)
+es 144,800 (Europa)
+fr 144,800 (Europe)
+pt 144,800 (Europa)
+zh 144.800（欧洲）
+#474
+en Packet
+es Paquete
+fr Paquet
+pt Pacote
+zh 数据包
+#475
+en Packets
+es Paquetes
+fr Paquets
+pt Pacotes
+zh 数据包
+#476
+en APRS · amateur radio positions
+es APRS · posiciones de radioaficionados
+fr APRS · positions radioamateurs
+pt APRS · posições de radioamadores
+zh APRS · 业余无线电位置
+#477
+en Waiting for stations … antenna about 50 cm vertical
+es Esperando estaciones … antena de unos 50 cm vertical
+fr En attente de stations … antenne d’env. 50 cm verticale
+pt Aguardando estações … antena de cerca de 50 cm vertical
+zh 等待电台 … 天线约 50 cm，垂直放置
+#478
+en Start receiving to see stations
+es Inicia la recepción para ver estaciones
+fr Démarrez la réception pour voir les stations
+pt Inicie a recepção para ver estações
+zh 开始接收以查看电台
+#479
+en {0} · last heard first
+es {0} · las últimas oídas primero
+fr {0} · dernières entendues en premier
+pt {0} · últimas ouvidas primeiro
+zh {0} · 最近收到的在前
+#480
+en {0} m altitude
+es {0} m de altitud
+fr {0} m d’altitude
+pt {0} m de altitude
+zh 高度 {0} m
+#481
+en %.1f km away
+es a %.1f km
+fr à %.1f km
+pt a %.1f km
+zh 距离 %.1f km
+#482
+en via {0}
+es vía {0}
+fr via {0}
+pt via {0}
+zh 经由 {0}
+#483
+en Simplified band plan for Germany / IARU Region 1. A tap sets frequency and modulation in the radio.
+es Plan de bandas simplificado para Alemania / IARU Región 1. Al tocar se ajustan frecuencia y modulación en la radio.
+fr Plan de bandes simplifié pour l’Allemagne / IARU Région 1. Un appui règle la fréquence et la modulation dans la radio.
+pt Plano de bandas simplificado para a Alemanha / IARU Região 1. Tocar ajusta frequência e modulação no rádio.
+zh 简化的频段规划（德国 / IARU 第一区）。点按即可在收音机中设置频率和调制方式。
+#484
+en All
+es Todos
+fr Tous
+pt Todos
+zh 全部
+#485
+en Needs a short-wave capable stick (V4 or direct sampling)
+es Necesita un stick apto para onda corta (V4 o muestreo directo)
+fr Nécessite une clé compatible ondes courtes (V4 ou échantillonnage direct)
+pt Precisa de um stick compatível com ondas curtas (V4 ou amostragem direta)
+zh 需要支持短波的接收器（V4 或直接采样）
+#486
+en Listen
+es Escuchar
+fr Écouter
+pt Ouvir
+zh 收听
+#487
+en change
+es cambiar
+fr modifier
+pt alterar
+zh 更改
+#488
+en Station scan …
+es Búsqueda de emisoras …
+fr Recherche des stations …
+pt Busca de estações …
+zh 正在搜索电台 …
+#489
+en Channel {0} · {1} stations found
+es Canal {0} · {1} emisoras encontradas
+fr Canal {0} · {1} stations trouvées
+pt Canal {0} · {1} estações encontradas
+zh 频道 {0} · 已找到 {1} 个电台
+#490
+en Stations ({0})
+es Emisoras ({0})
+fr Stations ({0})
+pt Estações ({0})
+zh 电台（{0}）
+#491
+en Scan
+es Buscar
+fr Recherche
+pt Buscar
+zh 搜索
+#492
+en No DAB+ stations stored yet
+es Aún no hay emisoras DAB+ guardadas
+fr Aucune station DAB+ enregistrée
+pt Nenhuma estação DAB+ salva ainda
+zh 尚未保存 DAB+ 电台
+#493
+en The scan checks all channels from 5A to 13F and takes about 1–2 minutes. Found stations stay stored, a new scan adds to the list. An antenna for about 200 MHz (Band III) gives the best reception.
+es La búsqueda revisa todos los canales de 5A a 13F y tarda unos 1–2 minutos. Las emisoras encontradas quedan guardadas, una nueva búsqueda amplía la lista. Una antena para unos 200 MHz (Banda III) da la mejor recepción.
+fr La recherche parcourt tous les canaux de 5A à 13F et dure env. 1–2 minutes. Les stations trouvées restent enregistrées, une nouvelle recherche complète la liste. Une antenne pour env. 200 MHz (Bande III) donne la meilleure réception.
+pt A busca verifica todos os canais de 5A a 13F e leva cerca de 1–2 minutos. As estações encontradas ficam salvas, uma nova busca amplia a lista. Uma antena para cerca de 200 MHz (Banda III) dá a melhor recepção.
+zh 搜索会检查 5A 到 13F 的所有频道，约需 1–2 分钟。找到的电台会被保存，再次搜索会补充列表。约 200 MHz（III 波段）的天线接收效果最好。
+#494
+en Start scan
+es Iniciar búsqueda
+fr Lancer la recherche
+pt Iniciar busca
+zh 开始搜索
+#495
+en Search stations
+es Buscar emisoras
+fr Rechercher des stations
+pt Procurar estações
+zh 搜索电台
+#496
+en Favourites
+es Favoritos
+fr Favoris
+pt Favoritos
+zh 收藏
+#497
+en All stations
+es Todas las emisoras
+fr Toutes les stations
+pt Todas as estações
+zh 全部电台
+#498
+en No station found for “{0}”
+es Ninguna emisora encontrada para «{0}»
+fr Aucune station trouvée pour « {0} »
+pt Nenhuma estação encontrada para “{0}”
+zh 未找到“{0}”相关电台
+#499
+en Channel {0}
+es Canal {0}
+fr Canal {0}
+pt Canal {0}
+zh 频道 {0}
+#500
+en Remove from favourites
+es Quitar de favoritos
+fr Retirer des favoris
+pt Remover dos favoritos
+zh 取消收藏
+#501
+en Add to favourites
+es Añadir a favoritos
+fr Ajouter aux favoris
+pt Adicionar aos favoritos
+zh 加入收藏
+#502
+en Slideshow
+es Diapositivas
+fr Diaporama
+pt Slides
+zh 幻灯片
+#503
+en Synchronised
+es Sincronizado
+fr Synchronisé
+pt Sincronizado
+zh 已同步
+#504
+en No sync
+es Sin sincronía
+fr Pas de synchro
+pt Sem sincronia
+zh 未同步
+#505
+en Sondes
+es Sondas
+fr Sondes
+pt Sondas
+zh 探空仪
+#506 =
+#507
+en Digital voice: amateur radio repeaters (DMR, mostly 438–439 MHz) and digital PMR446 (dPMR, 446.1–446.2 MHz). Encrypted calls stay silent.
+es Radio de voz digital: repetidores de radioaficionados (DMR, normalmente 438–439 MHz) y PMR446 digital (dPMR, 446,1–446,2 MHz). Las llamadas cifradas quedan en silencio.
+fr Phonie numérique : relais radioamateurs (DMR, surtout 438–439 MHz) et PMR446 numérique (dPMR, 446,1–446,2 MHz). Les appels chiffrés restent muets.
+pt Voz digital: repetidoras de radioamador (DMR, geralmente 438–439 MHz) e PMR446 digital (dPMR, 446,1–446,2 MHz). Chamadas criptografadas ficam mudas.
+zh 数字语音：业余无线电中继（DMR，多在 438–439 MHz）和数字 PMR446（dPMR，446.1–446.2 MHz）。加密通话保持静音。
+#508
+en Call in progress
+es Llamada en curso
+fr Appel en cours
+pt Chamada em andamento
+zh 通话中
+#509
+en Waiting for a call …
+es Esperando una llamada …
+fr En attente d’un appel …
+pt Aguardando uma chamada …
+zh 等待通话 …
+#510
+en Clear list
+es Vaciar lista
+fr Vider la liste
+pt Limpar lista
+zh 清空列表
+#511
+en Filter
+es Filtro
+fr Filtre
+pt Filtro
+zh 滤波器
+#512
+en Auto: {0} kHz, best for {1}. Narrower helps against a strong adjacent channel, wider with a station off the frequency.
+es Auto: {0} kHz, lo mejor para {1}. Más estrecho ayuda contra un canal adyacente fuerte, más ancho con una emisora desplazada de la frecuencia.
+fr Auto : {0} kHz, idéal pour {1}. Plus étroit aide contre un canal adjacent fort, plus large pour un émetteur décalé de la fréquence.
+pt Auto: {0} kHz, o melhor para {1}. Mais estreito ajuda contra um canal adjacente forte, mais largo com uma estação fora da frequência.
+zh 自动：{0} kHz，最适合 {1}。邻道信号很强时选窄一些，发射机频率有偏差时选宽一些。
+#513
+en Applies at once and also to the channel scan.
+es Se aplica al instante y también a la búsqueda de canales.
+fr S’applique immédiatement, aussi à la recherche de canaux.
+pt Vale na hora e também para a busca de canais.
+zh 立即生效，也用于信道搜索。
+#514
+en PMR446 channel
+es Canal PMR446
+fr Canal PMR446
+pt Canal PMR446
+zh PMR446 信道
+#515
+en Channel scan: the stick receives 1.92 MHz at once
+es Búsqueda de canales: el stick recibe 1,92 MHz a la vez
+fr Recherche de canaux : la clé reçoit 1,92 MHz à la fois
+pt Busca de canais: o stick recebe 1,92 MHz de uma vez
+zh 信道搜索：接收器一次接收 1.92 MHz
+#516
+en Fixed channel: stick only 240 kHz wide (saves battery and computing power). A tap selects a channel.
+es Canal fijo: el stick solo 240 kHz de ancho (ahorra batería y potencia de cálculo). Al tocar se elige un canal.
+fr Canal fixe : clé large de 240 kHz seulement (économise batterie et calcul). Un appui choisit un canal.
+pt Canal fixo: stick com só 240 kHz de largura (economiza bateria e processamento). Tocar escolhe um canal.
+zh 固定信道：接收器仅 240 kHz 带宽（省电、省算力）。点按选择信道。
+#517
+en Channels found ({0})
+es Canales encontrados ({0})
+fr Canaux trouvés ({0})
+pt Canais encontrados ({0})
+zh 已找到的信道（{0}）
+#518
+en {0} · last {1}
+es {0} · último {1}
+fr {0} · dernier {1}
+pt {0} · último {1}
+zh {0} · 最近 {1}
+#519
+en Times
+es Veces
+fr Fois
+pt Vezes
+zh 次
+#520
+en Calls
+es Llamadas
+fr Appels
+pt Chamadas
+zh 通话
+#521
+en Calls ({0})
+es Llamadas ({0})
+fr Appels ({0})
+pt Chamadas ({0})
+zh 通话（{0}）
+#522
+en Waiting for a call … You can find a repeater nearby e.g. on repeatermap.de.
+es Esperando una llamada … Encontrarás un repetidor cercano p. ej. en repeatermap.de.
+fr En attente d’un appel … Vous trouverez un relais proche p. ex. sur repeatermap.de.
+pt Aguardando uma chamada … Você encontra uma repetidora próxima, por ex., em repeatermap.de.
+zh 等待通话 … 可在 repeatermap.de 等网站查找附近的中继。
+#523
+en Tap the frequency above, choose the mode and start receiving.
+es Toca la frecuencia arriba, elige el modo e inicia la recepción.
+fr Touchez la fréquence en haut, choisissez le mode et démarrez la réception.
+pt Toque na frequência acima, escolha o modo e inicie a recepção.
+zh 点按上方频率，选择模式后开始接收。
+#524
+en Channel scan
+es Búsqueda de canales
+fr Recherche de canaux
+pt Busca de canais
+zh 信道搜索
+#525
+en Searches the chosen range for channels with {0} signals, stops at calls and continues 2 s after the end.
+es Busca en el rango elegido canales con señales {0}, se detiene en las llamadas y sigue 2 s después del final.
+fr Cherche dans la plage choisie des canaux avec des signaux {0}, s’arrête aux appels et reprend 2 s après la fin.
+pt Procura na faixa escolhida canais com sinais {0}, para nas chamadas e continua 2 s após o fim.
+zh 在所选范围内搜索有 {0} 信号的信道，遇到通话时停下，结束 2 秒后继续。
+#526
+en Channel
+es Canal
+fr Canal
+pt Canal
+zh 信道
+#527
+en Channels
+es Canales
+fr Canaux
+pt Canais
+zh 信道
+#528
+en Continue
+es Continuar
+fr Continuer
+pt Continuar
+zh 继续
+#529
+en Stay here
+es Quedarse aquí
+fr Rester ici
+pt Ficar aqui
+zh 停留在此
+#530
+en Start search
+es Iniciar búsqueda
+fr Lancer la recherche
+pt Iniciar busca
+zh 开始搜索
+#531
+en Start receiving and search
+es Iniciar recepción y búsqueda
+fr Démarrer la réception et la recherche
+pt Iniciar recepção e busca
+zh 开始接收并搜索
+#532
+en to
+es a
+fr à
+pt para
+zh 至
+#533
+en from
+es de
+fr de
+pt de
+zh 来自
+#534
+en Time slot {0}
+es Intervalo {0}
+fr Intervalle {0}
+pt Intervalo {0}
+zh 时隙 {0}
+#535
+en Colour code {0}
+es Código de color {0}
+fr Code couleur {0}
+pt Código de cor {0}
+zh 色码 {0}
+#536
+en Band plan
+es Plan de bandas
+fr Plan de bandes
+pt Plano de bandas
+zh 频段规划
+#537
+en Antennas
+es Antenas
+fr Antennes
+pt Antenas
+zh 天线
+#538
+en Recordings
+es Grabaciones
+fr Enregistrements
+pt Gravações
+zh 录音
+#539
+en FM
+es FM
+fr FM
+pt FM
+zh FM
+#540
+en Weather sat.
+es Sat. meteo
+fr Sat. météo
+pt Sat. meteo
+zh 气象卫星
+#541
+en 0.95 wire
+es 0,95 hilo
+fr 0,95 fil
+pt 0,95 fio
+zh 0.95 导线
+#542
+en 0.97 tube
+es 0,97 tubo
+fr 0,97 tube
+pt 0,97 tubo
+zh 0.97 管材
+#543
+en 1.00 ideal
+es 1,00 ideal
+fr 1,00 idéal
+pt 1,00 ideal
+zh 1.00 理想值
+#544
+en Enter a frequency, the lengths are calculated at once.
+es Introduce una frecuencia, las longitudes se calculan al instante.
+fr Saisissez une fréquence, les longueurs sont calculées aussitôt.
+pt Digite uma frequência, os comprimentos são calculados na hora.
+zh 输入频率，长度会立即计算。
+#545
+en Frequency
+es Frecuencia
+fr Fréquence
+pt Frequência
+zh 频率
+#546
+en 0.1 to 3000 MHz
+es 0,1 a 3000 MHz
+fr 0,1 à 3000 MHz
+pt 0,1 a 3000 MHz
+zh 0.1 至 3000 MHz
+#547
+en Use current radio frequency ({0} MHz)
+es Usar la frecuencia actual de la radio ({0} MHz)
+fr Reprendre la fréquence radio actuelle ({0} MHz)
+pt Usar a frequência atual do rádio ({0} MHz)
+zh 使用当前收音频率（{0} MHz）
+#548
+en Velocity factor (thin wire 0.95, tube or telescope 0.97)
+es Factor de acortamiento (hilo fino 0,95, tubo o telescópica 0,97)
+fr Coefficient de raccourcissement (fil fin 0,95, tube ou télescopique 0,97)
+pt Fator de encurtamento (fio fino 0,95, tubo ou telescópica 0,97)
+zh 缩短系数（细导线 0.95，管材或拉杆 0.97）
+#549
+en Wavelength λ
+es Longitud de onda λ
+fr Longueur d’onde λ
+pt Comprimento de onda λ
+zh 波长 λ
+#550
+en Guide values: cut a little longer and then shorten. The stick’s telescopic antenna is a dipole – pull out each element to the length “Each element”.
+es Valores orientativos: corta algo más largo y luego acorta. La antena telescópica del stick es un dipolo: extiende cada elemento a la longitud «Cada elemento».
+fr Valeurs indicatives : couper un peu plus long puis raccourcir. L’antenne télescopique de la clé est un dipôle – déployez chaque élément à la longueur « Chaque élément ».
+pt Valores de referência: corte um pouco mais longo e depois encurte. A antena telescópica do stick é um dipolo – estenda cada elemento até o comprimento “Cada elemento”.
+zh 参考值：先剪长一点再逐步截短。接收器附带的拉杆天线是偶极子——每节拉到“每个振子”的长度。
+#551
+en Enter frequency
+es Introducir frecuencia
+fr Saisir la fréquence
+pt Digitar frequência
+zh 输入频率
+#552
+en Delete
+es Borrar
+fr Supprimer
+pt Excluir
+zh 删除
+#553
+en Range: 0.5 – 1766 MHz
+es Rango: 0,5 – 1766 MHz
+fr Plage : 0,5 – 1766 MHz
+pt Faixa: 0,5 – 1766 MHz
+zh 范围：0.5 – 1766 MHz
+#554
+en Tune
+es Sintonizar
+fr Accorder
+pt Sintonizar
+zh 调谐
+#555
+en Signal analysis
+es Análisis de señal
+fr Analyse du signal
+pt Análise de sinal
+zh 信号分析
+#556
+en Radio sensors
+es Sensores de radio
+fr Capteurs radio
+pt Sensores de rádio
+zh 无线传感器
+#557
+en Analyses every radio signal: modulation, pulse widths, level, frequency offset. Unknown signals are stored as raw data.
+es Analiza cada señal de radio: modulación, anchos de pulso, nivel, desviación de frecuencia. Las señales desconocidas se guardan como datos en bruto.
+fr Analyse chaque signal radio : modulation, largeurs d’impulsion, niveau, décalage de fréquence. Les signaux inconnus sont enregistrés en données brutes.
+pt Analisa cada sinal de rádio: modulação, larguras de pulso, nível, desvio de frequência. Sinais desconhecidos são salvos como dados brutos.
+zh 分析每个无线信号：调制方式、脉冲宽度、电平、频偏。未知信号保存为原始数据。
+#558
+en Detects radio thermometers, weather stations, radio switches, tyre pressure sensors and more than 250 other device types.
+es Reconoce termómetros inalámbricos, estaciones meteorológicas, interruptores por radio, sensores de presión de neumáticos y más de 250 tipos de dispositivos más.
+fr Reconnaît les thermomètres sans fil, stations météo, interrupteurs radio, capteurs de pression des pneus et plus de 250 autres types d’appareils.
+pt Reconhece termômetros sem fio, estações meteorológicas, interruptores por rádio, sensores de pressão de pneus e mais de 250 outros tipos de dispositivos.
+zh 可识别无线温度计、气象站、无线开关、胎压传感器等 250 多种设备。
+#559
+en Signal
+es Señal
+fr Signal
+pt Sinal
+zh 信号
+#560
+en Signals
+es Señales
+fr Signaux
+pt Sinais
+zh 信号
+#561
+en Telegram
+es Telegrama
+fr Trame
+pt Telegrama
+zh 报文
+#562
+en Telegrams
+es Telegramas
+fr Trames
+pt Telegramas
+zh 报文
+#563
+en Detect devices
+es Reconocer dispositivos
+fr Reconnaître les appareils
+pt Reconhecer dispositivos
+zh 识别设备
+#564
+en Signals ({0})
+es Señales ({0})
+fr Signaux ({0})
+pt Sinais ({0})
+zh 信号（{0}）
+#565
+en Waiting for signals … Press e.g. a radio remote control nearby.
+es Esperando señales … Pulsa p. ej. un mando a distancia cercano.
+fr En attente de signaux … Appuyez p. ex. sur une télécommande radio à proximité.
+pt Aguardando sinais … Aperte, por ex., um controle remoto por rádio por perto.
+zh 等待信号 … 例如按一下附近的无线遥控器。
+#566
+en Start receiving to analyse radio signals.
+es Inicia la recepción para analizar señales de radio.
+fr Démarrez la réception pour analyser les signaux radio.
+pt Inicie a recepção para analisar sinais de rádio.
+zh 开始接收以分析无线信号。
+#567
+en Devices ({0})
+es Dispositivos ({0})
+fr Appareils ({0})
+pt Dispositivos ({0})
+zh 设备（{0}）
+#568
+en Waiting for radio signals … Many sensors only transmit every 30–60 seconds.
+es Esperando señales de radio … Muchos sensores solo transmiten cada 30–60 segundos.
+fr En attente de signaux radio … Beaucoup de capteurs n’émettent que toutes les 30–60 secondes.
+pt Aguardando sinais de rádio … Muitos sensores só transmitem a cada 30–60 segundos.
+zh 等待无线信号 … 许多传感器每 30–60 秒才发送一次。
+#569
+en Start receiving to find devices around you.
+es Inicia la recepción para encontrar dispositivos a tu alrededor.
+fr Démarrez la réception pour trouver les appareils alentour.
+pt Inicie a recepção para encontrar dispositivos ao redor.
+zh 开始接收以查找周围的设备。
+#570
+en Temperature
+es Temperatura
+fr Température
+pt Temperatura
+zh 温度
+#571
+en Temperature 1
+es Temperatura 1
+fr Température 1
+pt Temperatura 1
+zh 温度 1
+#572
+en Temperature 2
+es Temperatura 2
+fr Température 2
+pt Temperatura 2
+zh 温度 2
+#573
+en Humidity
+es Humedad
+fr Humidité
+pt Umidade
+zh 湿度
+#574
+en Air pressure
+es Presión atmosférica
+fr Pression atmosphérique
+pt Pressão atmosférica
+zh 气压
+#575
+en Pressure
+es Presión
+fr Pression
+pt Pressão
+zh 压力
+#576
+en Wind
+es Viento
+fr Vent
+pt Vento
+zh 风速
+#577
+en Gusts
+es Ráfagas
+fr Rafales
+pt Rajadas
+zh 阵风
+#578
+en Wind direction
+es Dirección del viento
+fr Direction du vent
+pt Direção do vento
+zh 风向
+#579
+en Rain
+es Lluvia
+fr Pluie
+pt Chuva
+zh 降雨

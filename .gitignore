@@ -1,0 +1,19 @@
+.gradle/
+build/
+app/build/
+app/.cxx/
+local.properties
+*.iml
+.idea/
+.kotlin/
+
+# APKs are distributed via releases, not stored in git
+releases/*.apk
+# signing key and passwords: never commit, keep a backup
+keystore/
+keystore.properties
+
+# test recordings without a licence statement: fetched by scripts/fetch_testdata.sh
+tests/data/nexus_433.92M_250k.cu8
+tests/data/acurite3n1_433.92M_250k.cu8
+tests/data/dab_melbourne_9A_2048k.cu8

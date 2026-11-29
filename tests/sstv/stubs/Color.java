@@ -1,0 +1,1 @@
+package android.graphics; public class Color { public static int rgb(int r,int g,int b){return 0xff000000|(r<<16)|(g<<8)|b;} public static float luminance(int c){ return (((c>>16)&255)*0.2126f+((c>>8)&255)*0.7152f+(c&255)*0.0722f)/255f; } public static final int BLACK=0xff000000; }

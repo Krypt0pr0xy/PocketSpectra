@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// dPMR (ETSI TS 102 490/658, digital PMR446 and professional dPMR radios) decoder: 4FSK 2400 Bd
+// on the NFM discriminator at 48 kHz (20 samples per symbol).
+//   one voice frame pair (160 ms) after the 12-symbol sync FS2:
+//     CCH 36 | 4 x TCH 36 | CC 12 | CCH 36 | 4 x TCH 36 symbols
+//   CCH (control channel): scrambled (9-bit LFSR, start all ones), 6x12 interleaved, 6 x
+//     Hamming(12,8), 7-bit CRC; frame number 0..3, 12 bits of the called (0/1) or calling
+//     (2/3) ID per frame; IDs are shown as 7 digits in base 11 ('*' = 10)
+//   TCH: one AMBE+2 frame each, same interleave as DMR (handed to the voice callback)
+// Layout follows dsd-fme (read as reference).
+#pragma once
+#include <cstdint>
+#include <functional>
+#include <mutex>
+#include <string>
+#include <vector>
+
+class DpmrDecoder {
+public:
+    struct Event {
+        enum Kind { VoiceStart, Ids, VoiceEnd } kind;
+        std::string called, calling;  // 7-digit IDs ("" = not yet known)
+    };
+    using VoiceSink = std::function<void(int slot, const char frame[4][24])>;
+
+    // clears sync and pending events; feed(): discriminator samples at 48 kHz
+    void reset();
+    void setVoiceSink(VoiceSink s) { sink_ = std::move(s); }
+    void feed(const float* x, size_t n);
+    // call events since the last call (thread-safe)
+    std::vector<Event> poll();
+    long syncs() const { return syncs_; }
+
+    // shared with the host test transmitter
+    static const char* const kSyncFs2;
+    static void hamming128(const uint8_t* d, uint8_t* p);
+    static uint8_t crc7(const uint8_t* bits, int n);
+    static void scramble(uint8_t* bits, int n);  // in place, LFSR 0x1FF
+    static std::string idString(uint32_t id);
+
+private:
+    float sampleAt(double pos) const;
+    int dibitAt(long sym) const;  // symbol index relative to the sync end
+    void checkSync(long end);
+    void processFrame(long se);
+    bool decodeCch(const uint8_t raw[72], int& frameNo, uint32_t& id12);
+
+    std::vector<float> hist_;
+    long head_ = 0;
+    float dc_ = 0, level_ = 1, mu_ = 0;
+    long syncEnd_ = 0;
+    float bestCorr_ = 0;
+    long bestEnd_ = -1;
+    std::vector<long> pending_;
+    bool inCall_ = false;
+    long lastFrame_ = 0;
+    uint32_t idPart_[4] = {0, 0, 0, 0};
+    bool idOk_[4] = {false, false, false, false};
+    std::string called_, calling_;
+    VoiceSink sink_;
+    std::mutex mtx_;
+    std::vector<Event> out_;
+    long syncs_ = 0;
+};

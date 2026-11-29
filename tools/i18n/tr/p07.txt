@@ -1,0 +1,81 @@
+#960
+en constrained by draught
+es restringido por su calado
+fr handicapé par son tirant d’eau
+pt restrito pelo calado
+zh 吃水受限
+#961
+en moored
+es amarrado
+fr amarré
+pt atracado
+zh 系泊
+#962
+en under way sailing
+es navegando a vela
+fr en route à la voile
+pt navegando a vela
+zh 帆航中
+#963
+en off
+es apagado
+fr arrêt
+pt desligado
+zh 关
+#964
+en unknown
+es desconocida
+fr inconnue
+pt desconhecida
+zh 未知
+#965
+en now
+es ahora
+fr maintenant
+pt agora
+zh 现在
+#966
+en less
+es menos
+fr moins
+pt menos
+zh 减少
+#967
+en more
+es más
+fr plus
+pt mais
+zh 增加
+#968
+en rising
+es subiendo
+fr en montée
+pt subindo
+zh 上升中
+#969
+en inverted
+es invertido
+fr inversé
+pt invertido
+zh 反相
+
+#970
+en Signal below the threshold: sound muted, the call list keeps running.
+es Señal por debajo del umbral: sonido silenciado, la lista de llamadas sigue funcionando.
+fr Signal sous le seuil : son coupé, la liste des appels continue.
+pt Sinal abaixo do limiar: som silenciado, a lista de chamadas continua.
+zh 信号低于门限：声音静音，通话列表继续记录。
+
+#971
+en Mutes the sound of weak, garbled signals. The channel scan has its own detection.
+es Silencia el sonido de señales débiles y distorsionadas. La búsqueda de canales tiene su propia detección.
+fr Coupe le son des signaux faibles et déformés. La recherche de canaux a sa propre détection.
+pt Silencia o som de sinais fracos e distorcidos. A busca de canais tem sua própria detecção.
+zh 在信号弱、语音失真时关闭声音。信道搜索有自己的检测方式。
+
+#972
+en Mutes weak or noisy stations, e.g. while tuning. FM broadcast keeps its own value.
+es Silencia emisoras débiles o con ruido, p. ej. al sintonizar. FM tiene su propio valor.
+fr Coupe les stations faibles ou bruitées, p. ex. en changeant de fréquence. La FM garde sa propre valeur.
+pt Silencia emissoras fracas ou com ruído, p. ex. ao sintonizar. FM tem seu próprio valor.
+zh 静音弱台或噪声大的电台，例如调台时。调频广播有单独的设置值。

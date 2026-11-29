@@ -1,0 +1,542 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Analog demodulators (WFM stereo + RDS, NFM, AM, synchronous AM, SSB, CW, DSB), see analog_rx.h.
+#include "analog_rx.h"
+#ifdef PS_WITH_MBE
+#include "dmr_voice.h"
+#endif
+
+using namespace dsp;
+
+// FM stereo pilot PLL parameters (loop bandwidth ~20 Hz at 192 kHz)
+static constexpr float kPilotW0 = 2 * kPi * 19000.f / AnalogRx::kMidRate;
+static constexpr float kPllKp = 0.02f;
+static constexpr float kPllKi = 9.4e-6f;
+static constexpr float kSubcarrierGain = 1.077f;
+static constexpr float kPllMaxDev = 2 * kPi * 60.f / AnalogRx::kMidRate;
+
+// 2nd-order Butterworth highpass at 300 Hz (48 kHz) for the tone squelch: removes CTCSS/DCS from
+// the speech, like the audio filter of a PMR radio.
+float AnalogRx::highpass(float x, float* z) const {
+    float y = hpB0_ * x + z[0];
+    z[0] = -2 * hpB0_ * x - hpA1_ * y + z[1];
+    z[1] = hpB0_ * x - hpA2_ * y;
+    return y;
+}
+
+AnalogRx::AnalogRx(AudioOut& audio) : audio_(audio) {
+    {
+        const double K = std::tan(kPi * 300.0 / kAudioRate), q = std::sqrt(0.5), n = 1 / (1 + K / q + K * K);
+        hpB0_ = (float)n;
+        hpA1_ = (float)(2 * (K * K - 1) * n);
+        hpA2_ = (float)((1 - K / q + K * K) * n);
+    }
+#ifdef PS_WITH_MBE
+    // DMR speech: frames of the slot that talks first go through mbelib, then voicePcm()
+    auto voice = std::make_shared<DmrVoice>();
+    dmrVoice_ = voice;
+    auto sink = [this, voice](int slot, const char f[4][24]) {
+        if (slot != dmrPlaySlot_.load() && dmrPlaySlot_.load() != 0 && samplesIn_ - dmrLastVoice_ <= kAudioRate / 2)
+            return;  // the other slot talks
+        if (slot != dmrPlaySlot_.load()) voice->reset();  // codec state belongs to one speaker
+        float pcm[160];
+        voice->frame(f, pcm);
+        voicePcm(slot, pcm);
+    };
+    dmr.setVoiceSink(sink);
+    dpmr.setVoiceSink(sink);
+#endif
+    std::lock_guard<std::mutex> l(mtx_);
+    rebuild();
+}
+
+void AnalogRx::voicePcm(int slot, const float* pcm8k) {
+    bool idle = samplesIn_ - dmrLastVoice_ > kAudioRate / 2;
+    if (dmrPlaySlot_.load() == 0 || idle) dmrPlaySlot_.store(slot);
+    if (slot != dmrPlaySlot_.load()) return;
+    dmrLastVoice_ = samplesIn_;
+    voiceOut_.push(pcm8k);
+}
+
+// Starts/stops the discriminator tap for multimon-ng (pager): 8 kHz lowpass, DC removal,
+// resampling to 22050 Hz, 16 bit into the FIFO at path.
+void AnalogRx::setPcmTap(const std::string& path) {
+    std::lock_guard<std::mutex> l(mtx_);
+    if (path.empty()) {
+        tapOn_.store(false);
+        tap_.close();
+        return;
+    }
+    tapLp_.init(1, 63, 8000.f, kAudioRate);
+    tapDc_ = 0;
+    tapPhase_ = 0;
+    tap_.setPath(path);
+    tapOn_.store(true);
+}
+
+void AnalogRx::feedTap(size_t n) {
+    if (tapFilt_.size() < n) tapFilt_.resize(n);
+    tapLp_.process(tapIn_.data(), n, tapFilt_.data());
+    tapOut_.clear();
+    const double step = (double)kAudioRate / kTapRate;
+    for (size_t i = 0; i < n; i++) {
+        float x = tapFilt_[i];
+        tapDc_ += 0.0002f * (x - tapDc_);  // ~1.5 Hz highpass
+        x -= tapDc_;
+        // linear interpolation between tapPrev_ (t=-1) and x (t=0)
+        while (tapPhase_ <= 1.0) {
+            float v = tapPrev_ + (float)tapPhase_ * (x - tapPrev_);
+            tapOut_.push_back((int16_t)std::clamp(v * 20000.f, -32767.f, 32767.f));
+            tapPhase_ += step;
+        }
+        tapPhase_ -= 1.0;
+        tapPrev_ = x;
+    }
+    tap_.write(tapOut_.data(), tapOut_.size() * sizeof(int16_t));
+}
+
+void AnalogRx::setInputRate(int rate) {
+    std::lock_guard<std::mutex> l(mtx_);
+    inRate_ = rate == kNarrowRate ? kNarrowRate : kInputRate;
+    nco_.setFreq(-(offsetHz_ + afcHz_.load()), inRate_);
+    rebuild();
+}
+
+void AnalogRx::setAudioTap(bool on) {
+    std::lock_guard<std::mutex> l(mtx_);
+    if (on && !audioTapOn_.load()) audioTap_.resize(kAudioRate * 8);  // start empty
+    audioTapOn_.store(on);
+}
+
+// The NCO moves the wanted station from +hz down to 0 Hz before the first decimator.
+void AnalogRx::setOffset(double hz) {
+    std::lock_guard<std::mutex> l(mtx_);
+    offsetHz_ = hz;
+    afcHz_.store(0);  // new station: start the fine tuning from zero
+    afcAcc_ = {0, 0};
+    afcPow_ = 0;
+    afcCount_ = 0;
+    nco_.setFreq(-hz, inRate_);
+    // new station: measure from scratch (automatic width starts wide)
+    wfmMon_.reset();
+    tone_.reset();
+    resetDetector();
+    resetCarrier();
+    if (demod_ == Demod::WFM && bandwidth_ <= 0) setWfmWidth(WfmMonitor::kWidths[0]);
+}
+
+void AnalogRx::resetDetector() {
+    SignalDetector::Kind k = demod_ == Demod::NFM ? SignalDetector::kFm
+        : (demod_ == Demod::AM || demod_ == Demod::SAM) ? SignalDetector::kAm : SignalDetector::kNone;
+    det_.reset(k, bandwidth_);
+}
+
+void AnalogRx::resetCarrier() {
+    dcAcc_ = 0;
+    dcN_ = 0;
+    dcSkip_ = kMidRate / 2;  // filters and the station settle first
+    carrierHz_.store(NAN);
+}
+
+// FM channel filter at 192 kHz behind the (fixed, wide) first decimator. The cutoffs give a flat
+// passband of about +-width/2; 200 kHz needs no extra filter.
+void AnalogRx::setWfmWidth(int bw) {
+    if (bw >= 180000) bw = 200000;  // 180 kHz was the fixed width before 1.4 (stored memories)
+    wfmBwEff_.store(bw);
+    wfmChanOn_ = bw < 200000;
+    if (!wfmChanOn_) return;
+    float fc = bw >= 150000 ? 75000.f : bw >= 110000 ? 55000.f : 42000.f;
+    wfmChan_.init(1, 63, fc, kMidRate);
+}
+
+// AFC: the mean phase step between consecutive channel samples is the frequency of the
+// dominant signal in the channel (AM/CW carrier, centre of an FM signal). Its magnitude relative
+// to the power tells how coherent it is: a carrier gives ~1, noise ~0, so in noise nothing moves.
+// Every 50 ms a quarter of the measured error is corrected; the limit is half the channel filter,
+// so a neighbouring channel can never be captured (it is outside the filter anyway).
+void AnalogRx::afcUpdate(size_t m) {
+    const bool usable = demod_ == Demod::AM || demod_ == Demod::SAM || demod_ == Demod::NFM || demod_ == Demod::CW;
+    if (!afcOn_.load(std::memory_order_relaxed) || !usable) {
+        if (afcHz_.load() != 0.f) {  // switched off: back to the nominal frequency
+            afcHz_.store(0);
+            nco_.setFreq(-offsetHz_, inRate_);
+        }
+        afcPrev_ = {0, 0};
+        return;
+    }
+    for (size_t i = 0; i < m; i++) {
+        afcAcc_ += nar_[i] * std::conj(afcPrev_);
+        afcPow_ += std::norm(nar_[i]);
+        afcPrev_ = nar_[i];
+    }
+    afcCount_ += (int)m;
+    if (afcCount_ < kAudioRate / 20) return;
+    float coherence = std::abs(afcAcc_) / (afcPow_ + 1e-20f);
+    if (coherence > 0.35f && sqOpen_.load()) {
+        float err = std::arg(afcAcc_) * kAudioRate / (2 * kPi);
+        float limit = demod_ == Demod::CW ? 500.f : bandwidth_ / 2.f;
+        float a = std::clamp(afcHz_.load() + 0.25f * err, -limit, limit);
+        afcHz_.store(a);
+        nco_.setFreq(-(offsetHz_ + a), inRate_);
+    }
+    afcAcc_ = {0, 0};
+    afcPow_ = 0;
+    afcCount_ = 0;
+}
+
+void AnalogRx::setDemod(Demod d, int bw) {
+    std::lock_guard<std::mutex> l(mtx_);
+    demod_ = d;
+    bandwidth_ = bw;
+    rebuild();
+}
+
+void AnalogRx::setDeemphasis(float tauUs) {
+    std::lock_guard<std::mutex> l(mtx_);
+    tau_ = tauUs * 1e-6f;
+    rebuild();
+}
+
+void AnalogRx::rebuild() {
+    // stage 1: 1.92 MHz -> 192 kHz. WFM: flat to +-95 kHz (RDS at 57 kHz needs the outer FM
+    // sidebands) and steep enough that a station 200 kHz away does not fold back into the channel
+    // (everything above 192 - 75 kHz would alias); narrow modes only need the inner part.
+    // Narrow input (kNarrowRate, digital voice on one channel): 240 kHz -> 48 kHz in one step,
+    // flat to +-13 kHz; the channel filter after it does the rest.
+    if (inRate_ == kNarrowRate)
+        dec1_.init(kNarrowRate / kAudioRate, 96, 22000.f, (float)kNarrowRate);
+    else if (demod_ == Demod::WFM)
+        dec1_.init(10, 192, 112000.f, kInputRate);
+    else
+        dec1_.init(10, 128, 120000.f, kInputRate);
+    wfmMon_.setRate(inRate_);
+    // channel for the SNR display: the part of the spectrum the demodulator really uses
+    {
+        float b = (float)bandwidth_;
+        switch (demod_) {
+            case Demod::WFM: wfmMon_.setChannel(-60000.f, 60000.f); break;
+            case Demod::USB: wfmMon_.setChannel(100.f, 100.f + b); break;
+            case Demod::LSB: wfmMon_.setChannel(-100.f - b, -100.f); break;
+            case Demod::CW: wfmMon_.setChannel(-std::min(b, 500.f), std::min(b, 500.f)); break;
+            default: wfmMon_.setChannel(-b / 2, b / 2); break;
+        }
+        wfmMon_.reset();
+        snrOut_.store(NAN);
+    }
+    if (demod_ == Demod::WFM) {
+        int bw = bandwidth_ <= 0 ? WfmMonitor::kWidths[0] : bandwidth_;
+        setWfmWidth(bw);
+        resetCarrier();
+        share_ = 1.f;
+    }
+    // stage 2 (narrow modes): 192 kHz -> 48 kHz
+    dec2_.init(4, 64, 20000.f, kMidRate);
+    // FM stereo: mono & L-R lowpass 15 kHz, decimate to 48 kHz
+    monoDec_.init(4, 160, 15500.f, kMidRate);
+    diffDec_.init(4, 160, 15500.f, kMidRate);
+    deL_.init(tau_, kAudioRate);
+    deR_.init(tau_, kAudioRate);
+
+    // channel filter at 48 kHz
+    const float fs = kAudioRate;
+    std::vector<cf> taps;
+    int ntaps = 127;
+    float bw = (float)bandwidth_;
+    switch (demod_) {
+        case Demod::USB:
+        case Demod::LSB: {
+            // complex bandpass from 100 Hz to bw+100 Hz (USB) or mirrored (LSB)
+            float half = bw / 2.f;
+            float centre = 100.f + half;
+            if (demod_ == Demod::LSB) centre = -centre;
+            auto lp = lowpass(ntaps, half, fs);
+            for (int i = 0; i < ntaps; i++) {
+                float ph = 2 * kPi * centre * (i - (ntaps - 1) / 2.f) / fs;
+                taps.emplace_back(lp[i] * std::cos(ph), lp[i] * std::sin(ph));
+            }
+            break;
+        }
+        // narrow real lowpass around 0 Hz; the BFO then shifts the carrier to a 700 Hz tone
+        case Demod::CW: {
+            auto lp = lowpass(255, bw / 2.f, fs);
+            for (float v : lp) taps.emplace_back(v, 0.f);
+            bfo_.setFreq(700.0, fs);
+            break;
+        }
+        // AM, SAM, DSB, NFM: symmetric lowpass of half the channel bandwidth
+        default: {
+            auto lp = lowpass(ntaps, std::min(bw / 2.f, 23000.f), fs);
+            for (float v : lp) taps.emplace_back(v, 0.f);
+            break;
+        }
+    }
+    chan_.init(taps);
+    agcPeak_ = 1e-3f;
+    resetDetector();
+}
+
+// Entry point from the engine: convert, mix the station to 0 Hz, decimate to 192 kHz, demodulate.
+void AnalogRx::onSamples(const uint8_t* cu8, size_t nBytes) {
+    std::lock_guard<std::mutex> l(mtx_);
+    size_t n = nBytes / 2;
+    if (buf_.size() < n) {
+        buf_.resize(n);
+        mid_.resize(n / 5 + 16);
+        nar_.resize(n / 5 + 16);
+        mpx_.resize(n / 10 + 16);
+        diffIn_.resize(n / 10 + 16);
+        mono_.resize(n / 40 + 16);
+        diff_.resize(n / 40 + 16);
+        stereoOut_.resize(2 * (n / 5 + 16));
+    }
+    cu8ToComplex(cu8, buf_.data(), n);
+    nco_.mix(buf_.data(), n);
+    size_t m = dec1_.process(buf_.data(), n, mid_.data());
+    if (demod_ == Demod::WFM && inRate_ == kInputRate) {  // UKW needs the full input
+        // channel monitor on the wide input; automatic width with hysteresis
+        if (wfmMon_.feed(buf_.data(), n, -offsetHz_)) {
+            snrOut_.store(wfmMon_.snrDb());
+            cnrOut_.store(wfmMon_.cnrDb());
+            adjOut_.store(wfmMon_.adjDb());
+            nearOut_.store(wfmMon_.nearDb());
+            if (bandwidth_ <= 0) {
+                int w = wfmMon_.autoWidth();
+                if (w != wfmBwEff_.load()) setWfmWidth(w);
+            }
+        }
+        if (wfmChanOn_) wfmChan_.process(mid_.data(), m, mid_.data());
+        processWfm(mid_.data(), m);
+    }
+    else {
+        // the monitor only measures here (no automatic width outside UKW)
+        if (wfmMon_.feed(buf_.data(), n, -offsetHz_)) snrOut_.store(wfmMon_.snrDb());
+        processNarrow(mid_.data(), m, inRate_ == kNarrowRate);
+    }
+}
+
+// Wideband FM. MPX spectrum after the discriminator: 0-15 kHz L+R, 19 kHz pilot,
+// 23-53 kHz L-R on a suppressed 38 kHz carrier, 57 kHz RDS. The PLL locks to the pilot;
+// mixing the MPX with cos(2 * pilot phase) recovers L-R, then L = M + S, R = M - S.
+void AnalogRx::processWfm(const cf* in, size_t n) {
+    // signal level of the channel
+    float p = 0;
+    for (size_t i = 0; i < n; i++) p += std::norm(in[i]);
+    const float db = 10.f * std::log10(p / std::max<size_t>(n, 1) + 1e-12f);
+    signalDb_.store(db);
+    // squelch with 3 dB hysteresis like the narrow modes (off = -200 dB)
+    {
+        float sq = squelchDb_.load();
+        bool open = sqOpen_.load();
+        if (open && db < sq - 1.5f) open = false;
+        else if (!open && db > sq + 1.5f) open = true;
+        sqOpen_.store(open);
+    }
+
+    // FM demodulation; scale so that 75 kHz deviation ~ 1.0
+    const float scale = (float)kMidRate / (2 * kPi * 75000.f);
+    for (size_t i = 0; i < n; i++) {
+        cf d = in[i] * std::conj(lastFm_);
+        lastFm_ = in[i];
+        mpx_[i] = fastAtan2(d.imag(), d.real()) * scale;
+    }
+    rds_.process(mpx_.data(), n);
+
+    // carrier offset: the mean of the discriminator is the frequency error (audio has no DC).
+    // Averaged over 2 s; only with a clean station (good CNR, no strong neighbour in the filter).
+    if (dcSkip_ > 0) {
+        dcSkip_ -= (long)n;
+    } else {
+        for (size_t i = 0; i < n; i++) dcAcc_ += mpx_[i];
+        dcN_ += (long)n;
+        if (dcN_ >= 2L * kMidRate) {
+            bool clean = wfmMon_.ready() && wfmMon_.cnrDb() > 20.f && wfmMon_.adjDb() < -20.f;
+            carrierHz_.store(clean ? (float)(dcAcc_ / dcN_ * 75000.0) : NAN);
+            carrierSeq_.fetch_add(1);
+            dcAcc_ = 0;
+            dcN_ = 0;
+        }
+    }
+
+    // pilot PLL + stereo difference signal
+    for (size_t i = 0; i < n; i++) {
+        float s = std::sin(pllPhase_), c = std::cos(pllPhase_);
+        float x = mpx_[i];
+        float err = -x * s;
+        pllFreq_ = std::clamp(pllFreq_ + kPllKi * err, -kPllMaxDev, kPllMaxDev);
+        pllPhase_ += kPilotW0 + pllFreq_ + kPllKp * err;
+        if (pllPhase_ > 2 * kPi) pllPhase_ -= 2 * kPi;
+        pilotLevel_ += 2e-5f * (x * c - pilotLevel_);
+        pilotPower_ += 2e-5f * (x * x - pilotPower_);
+        // cos(2*phase) = c^2 - s^2. The gain compensates the high-frequency roll-off of the
+        // discriminator at 192 kHz (boxcar) and the channel filter around 38 kHz (measured).
+        diffIn_[i] = x * (2.f * kSubcarrierGain) * (c * c - s * s);
+    }
+    // stereo only with a clear pilot (in-phase pilot component vs. total MPX power)
+    bool locked = pilotLevel_ > 0.04f * std::sqrt(pilotPower_ + 1e-9f) && pilotLevel_ > 0.01f;
+    stereoLocked_.store(locked);
+    bool stereo = locked && stereoEnabled_.load();
+    // Stereo blend: the L-R signal carries ~20 dB more noise than L+R, so with a weak station
+    // the stereo share goes down smoothly instead of switching hard to mono. Filters of
+    // 110 kHz and below cut into the L-R band (23-53 kHz), so they are mono.
+    float target = stereo ? (blendOn_.load() ? wfmMon_.stereoShare() : 1.f) : 0.f;
+    if (wfmBwEff_.load() <= 110000) target = 0.f;
+    const size_t a = monoDec_.process(mpx_.data(), n, mono_.data());
+    diffDec_.process(diffIn_.data(), n, diff_.data());
+    // ~0.3 s time constant, per output sample
+    const float k = 1.f / (0.3f * kAudioRate);
+    const float sqTarget = sqOpen_.load() ? 1.f : 0.f, sqK = 1.f / (0.01f * kAudioRate);
+    for (size_t i = 0; i < a; i++) {
+        share_ += k * (target - share_);
+        wfmSqGain_ += sqK * (sqTarget - wfmSqGain_);
+        if (sqTarget == 0.f && wfmSqGain_ < 1e-3f) wfmSqGain_ = 0.f;  // really silent, not -60 dB
+        float s = share_ * diff_[i];
+        float L = deL_.step(mono_[i] + s);
+        float R = deR_.step(mono_[i] - s);
+        stereoOut_[2 * i] = 0.7f * L * wfmSqGain_;
+        stereoOut_[2 * i + 1] = 0.7f * R * wfmSqGain_;
+    }
+    shareOut_.store(share_);
+    audio_.write(stereoOut_.data(), a);
+}
+
+float AnalogRx::agc(float x) {
+    float ax = std::fabs(x);
+    if (ax > agcPeak_)
+        agcPeak_ += 0.05f * (ax - agcPeak_);  // fast attack
+    else
+        agcPeak_ *= 0.99995f;                 // slow decay
+    return 0.4f * x / std::max(agcPeak_, 1e-5f);
+}
+
+// All narrowband modes: 192 kHz -> 48 kHz, channel filter, squelch, then per-sample demodulation.
+void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
+    if (nrLevel_.load(std::memory_order_relaxed) != nr_.level()) nr_.setLevel(nrLevel_.load());
+    size_t m = n;
+    if (atAudioRate) std::copy(in, in + n, nar_.begin());  // narrow input: already at 48 kHz
+    else m = dec2_.process(in, n, nar_.data());
+    // channel filter
+    float p = 0;
+    for (size_t i = 0; i < m; i++) {
+        nar_[i] = chan_.step(nar_[i]);
+        p += std::norm(nar_[i]);
+    }
+    float db = 10.f * std::log10(p / std::max<size_t>(m, 1) + 1e-12f);
+    signalDb_.store(db);
+    afcUpdate(m);
+    if (vdl2On_.load(std::memory_order_relaxed)) vdl2.feed(nar_.data(), m);
+
+    // squelch with 3 dB hysteresis
+    float sq = squelchDb_.load();
+    bool open = sqOpen_.load();
+    if (open && db < sq - 1.5f) open = false;
+    else if (!open && db > sq + 1.5f) open = true;
+    sqOpen_.store(open);
+
+    const float nfmScale = (float)kAudioRate / (2 * kPi * 5000.f) * 0.5f;
+    const bool tap = tapOn_.load() && demod_ == Demod::NFM;
+    if (tap && tapIn_.size() < m) tapIn_.resize(m);
+    const bool muted = audioMuted_.load();
+    const bool digitalVoice = dmrOn_.load() || dpmrOn_.load();
+    // tone squelch: decided per block (the detector itself works in 0.1 s steps)
+    const int tm = demod_ == Demod::NFM ? toneMode_.load() : 0, tv = toneValue_.load();
+    const bool toneOk = tm == 0 || (tm == 1 && tone_.ctcss() == tv) || (tm == 2 && tone_.dcs() == tv);
+    const bool sonde = (sondeOn_.load() || digitalVoice) && demod_ == Demod::NFM;
+    sondeBuf_.clear();
+    for (size_t i = 0; i < m; i++) {
+        cf x = nar_[i];
+        float y = 0;
+        switch (demod_) {
+            case Demod::NFM: {
+                cf d = x * std::conj(lastNfm_);
+                lastNfm_ = x;
+                float disc = fastAtan2(d.imag(), d.real()) * nfmScale;
+                if (tap) tapIn_[i] = disc;  // unsquelched, not DC-blocked
+                if (sonde) sondeBuf_.push_back(disc);
+                det_.feedFm(disc * 10000.f);  // nfmScale: 1.0 = 10 kHz
+                tone_.feed(disc);
+                y = dc_.step(disc);
+                if (toneMode_.load(std::memory_order_relaxed) != 0) y = highpass(highpass(y, hp1_), hp2_);
+                break;
+            }
+            // envelope detector
+            case Demod::AM:
+                det_.feedAm(x);
+                y = agc(dc_.step(std::abs(x)));
+                break;
+            // the complex sideband filter already removed the other side: real part = audio
+            case Demod::USB:
+            case Demod::LSB:
+                y = agc(x.real());
+                break;
+            case Demod::CW: {
+                cf t = x;
+                bfo_.mix(&t, 1);
+                y = agc(t.real());
+                break;
+            }
+            case Demod::SAM:
+            case Demod::DSB: {
+                if (demod_ == Demod::SAM) det_.feedAm(x);
+                // Carrier PLL with frequency-lock assist: rotate the signal onto the real axis, the
+                // real part is then the audio. Immune to the selective fading that distorts
+                // envelope AM on shortwave. DSB (suppressed carrier) works on the squared signal
+                // (Costas principle), which removes the sign of the modulation.
+                cf lo(std::cos(samPhase_), -std::sin(samPhase_));
+                cf b = x * lo;
+                samAmp_ += 0.002f * (std::abs(b) - samAmp_);
+                float amp = std::max(samAmp_, 1e-6f);
+                float pe, fe;
+                if (demod_ == Demod::SAM) {
+                    pe = b.imag() / amp;                       // ~ carrier/amp * sin(phase error)
+                    cf d = b * std::conj(samPrev_);
+                    fe = fastAtan2(d.imag(), d.real());       // residual frequency
+                    samPrev_ = b;
+                } else {
+                    cf b2 = b * b;
+                    pe = 0.5f * b2.imag() / (amp * amp);
+                    cf d = b2 * std::conj(samPrev_);
+                    fe = 0.5f * fastAtan2(d.imag(), d.real());
+                    samPrev_ = b2;
+                }
+                pe = std::clamp(pe, -1.f, 1.f);
+                fe = std::clamp(fe, -0.1f, 0.1f);
+                samFreq_ = std::clamp(samFreq_ + 1e-4f * pe + 2e-4f * fe, -0.2f, 0.2f);  // ±1.5 kHz
+                samPhase_ += samFreq_ + 0.02f * pe;
+                if (samPhase_ > kPi) samPhase_ -= 2 * kPi;
+                if (samPhase_ < -kPi) samPhase_ += 2 * kPi;
+                y = agc(dc_.step(b.real()));
+                break;
+            }
+            default:
+                break;
+        }
+        if (audioTapOn_.load(std::memory_order_relaxed)) audioTapTmp_.push_back(y);  // decoders get it unfiltered
+        y = nr_.step(y);
+        if (!open || muted || !toneOk) y = 0;
+        stereoOut_[2 * i] = y;
+        stereoOut_[2 * i + 1] = y;
+    }
+    samplesIn_ += (long)m;
+    if (demod_ == Demod::NFM) {
+        heardCtcss_.store(tone_.ctcss());
+        heardDcs_.store(tone_.dcs());
+    }
+    if (digitalVoice) {
+        // digital voice replaces the (noise of the) FM audio; the squelch mutes weak signals, the
+        // decoder keeps running so the call list still shows who talks
+        if (voiceTmp_.size() < m) voiceTmp_.resize(m);
+        voiceOut_.pull(voiceTmp_.data(), m);
+        for (size_t i = 0; i < m; i++) stereoOut_[2 * i] = stereoOut_[2 * i + 1] = open ? voiceTmp_[i] : 0.f;
+        if (samplesIn_ - dmrLastVoice_ > kAudioRate) dmrPlaySlot_.store(0);
+    }
+    audio_.write(stereoOut_.data(), m);
+    if (tap) feedTap(m);
+    if (sonde && !sondeBuf_.empty()) {
+        if (sondeOn_.load()) this->sonde.feed(sondeBuf_.data(), sondeBuf_.size());
+        if (dmrOn_.load()) dmr.feed(sondeBuf_.data(), sondeBuf_.size());
+        if (dpmrOn_.load()) dpmr.feed(sondeBuf_.data(), sondeBuf_.size());
+    }
+    if (!audioTapTmp_.empty()) {
+        audioTap_.write(audioTapTmp_.data(), audioTapTmp_.size());  // drops if the reader stalls
+        audioTapTmp_.clear();
+    }
+}

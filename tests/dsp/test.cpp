@@ -1,0 +1,76 @@
+// Analog receiver host test: generates test signals (WFM stereo/mono, NFM, AM, SAM, USB, DSB)
+// as cu8, runs them through the app's AnalogRx and measures tone levels, stereo separation and pilot lock.
+#include "analog_rx.h"
+#include <algorithm>
+#include <cstdio>
+#include <random>
+static double tonePower(const std::vector<float>& x, double f, double fs, size_t skip){
+  double re=0,im=0; size_t n=0;
+  for(size_t i=skip;i<x.size();i++){ double w=2*M_PI*f*i/fs; re+=x[i]*cos(w); im+=x[i]*sin(w); n++; }
+  return 2*sqrt(re*re+im*im)/n; }
+static double rms(const std::vector<float>& x, size_t skip){ double s=0; for(size_t i=skip;i<x.size();i++) s+=x[i]*x[i]; return sqrt(s/(x.size()-skip)); }
+// make cu8 from complex baseband generator
+template<class G> std::vector<uint8_t> gen(double secs, double fs, G g){
+  size_t n=secs*fs; std::vector<uint8_t> b(2*n); std::mt19937 rng(1); std::normal_distribution<float> nd(0,0.01f);
+  for(size_t i=0;i<n;i++){ auto c=g(i/fs); b[2*i]=std::clamp((int)lrint(127.4+100*(c.real()+nd(rng))),0,255); b[2*i+1]=std::clamp((int)lrint(127.4+100*(c.imag()+nd(rng))),0,255);} return b; }
+static void stereo(double aL,double aR,double lev){ const double fs=1920000, off=300000; AudioOut ao; AnalogRx rx(ao); rx.setOffset(off); rx.setDemod(Demod::WFM,180000);
+ double ph=0,last=0; auto b=gen(2.5,fs,[&](double t){ double L=aL*sin(2*M_PI*1000*t), R=aR*sin(2*M_PI*1000*t); double p=2*M_PI*19000*t; double mpx=lev*((L+R)/2 + (L-R)/2*cos(2*p)) + 0.1*cos(p); double dt=t-last; last=t; ph+=2*M_PI*(off+75000*mpx)*dt; return std::complex<float>(cos(ph),sin(ph)); });
+ for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
+ double l=tonePower(ao.L,1000,48000,48000), r=tonePower(ao.R,1000,48000,48000); printf("  aL=%.0f aR=%.0f level=%.2f: L=%.3f R=%.3f sep=%.1f dB\n",aL,aR,lev,l,r,20*log10(std::max(l,r)/std::min(l,r))); }
+int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
+  const double fs=1920000, off=300000;
+  // ---- WFM stereo: 1 kHz only on left channel
+  { AudioOut ao; AnalogRx rx(ao); rx.setOffset(off); rx.setDemod(Demod::WFM,180000);
+    double ph=0; double last=0;
+    auto b=gen(3.0,fs,[&](double t){ double L=sin(2*M_PI*1000*t), R=0; double p=2*M_PI*19000*t;
+      double mpx=0.9*((L+R)/2 + (L-R)/2*cos(2*p)) + 0.1*cos(p);
+      double dt=t-last; last=t; ph+=2*M_PI*(off+75000*mpx)*dt; return std::complex<float>(cos(ph),sin(ph)); });
+    for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
+    size_t skip=48000;
+    double l=tonePower(ao.L,1000,48000,skip), r=tonePower(ao.R,1000,48000,skip);
+    printf("WFM stereo: locked=%d  L=%.3f R=%.4f separation=%.1f dB  samples=%zu\n", rx.stereoLocked(), l, r, 20*log10(l/r), ao.L.size()); }
+  // ---- WFM mono (no pilot): stereo must not lock
+  { AudioOut ao; AnalogRx rx(ao); rx.setOffset(-200000); rx.setDemod(Demod::WFM,180000);
+    double ph=0,last=0;
+    auto b=gen(2.0,fs,[&](double t){ double m=0.8*sin(2*M_PI*440*t); double dt=t-last; last=t; ph+=2*M_PI*(-200000+75000*m)*dt; return std::complex<float>(cos(ph),sin(ph)); });
+    for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
+    printf("WFM mono: locked=%d  440Hz=%.3f  L-R diff rms=%.5f\n", rx.stereoLocked(), tonePower(ao.L,440,48000,24000), 0.0); }
+  // ---- NFM 1 kHz, 3 kHz deviation
+  { AudioOut ao; AnalogRx rx(ao); rx.setOffset(250000); rx.setDemod(Demod::NFM,12500);
+    double ph=0,last=0;
+    auto b=gen(1.0,fs,[&](double t){ double dt=t-last; last=t; ph+=2*M_PI*(250000+3000*sin(2*M_PI*1000*t))*dt; return std::complex<float>(0.5*cos(ph),0.5*sin(ph)); });
+    for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
+    double s=tonePower(ao.L,1000,48000,12000), tot=rms(ao.L,12000)*sqrt(2);
+    printf("NFM: 1kHz=%.3f total=%.3f  signal=%.1f dB\n", s, tot, rx.signalDb()); }
+  // ---- AM 80% with 800 Hz
+  { AudioOut ao; AnalogRx rx(ao); rx.setOffset(-250000); rx.setDemod(Demod::AM,8000);
+    auto b=gen(1.0,fs,[&](double t){ double a=0.3*(1+0.8*sin(2*M_PI*800*t)); double w=2*M_PI*-250000*t; return std::complex<float>(a*cos(w),a*sin(w)); });
+    for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
+    double s=tonePower(ao.L,800,48000,24000), tot=rms(ao.L,24000)*sqrt(2);
+    printf("AM: 800Hz=%.3f total=%.3f\n", s, tot); }
+  // ---- SAM: AM with 400 Hz carrier offset (crystal error) and a deep selective carrier fade
+  //      envelope AM distorts when the carrier fades below the sidebands, synchronous AM does not
+  for (int sam=0; sam<2; sam++){ AudioOut ao; AnalogRx rx(ao); rx.setOffset(-250000); rx.setDemod(sam? Demod::SAM: Demod::AM,8000);
+    auto b=gen(2.0,fs,[&](double t){ double m=0.8*sin(2*M_PI*800*t); double car=0.3*(0.55+0.45*cos(2*M_PI*0.7*t));
+      double wc=2*M_PI*(-250000+400)*t; double a=car+0.3*m; return std::complex<float>(a*cos(wc),a*sin(wc)); });
+    for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
+    double s=tonePower(ao.L,800,48000,48000), tot=rms(ao.L,48000)*sqrt(2);
+    printf("%s with carrier fade: 800Hz=%.3f total=%.3f purity=%.0f%%\n", sam?"SAM":"AM ", s, tot, 100*s/tot); }
+  // ---- DSB (suppressed carrier) through the Costas loop
+  { AudioOut ao; AnalogRx rx(ao); rx.setOffset(-250000); rx.setDemod(Demod::DSB,8000);
+    auto b=gen(2.0,fs,[&](double t){ double a=0.3*sin(2*M_PI*800*t); double wc=2*M_PI*(-250000+150)*t; return std::complex<float>(a*cos(wc),a*sin(wc)); });
+    for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
+    double s=tonePower(ao.L,800,48000,48000), tot=rms(ao.L,48000)*sqrt(2);
+    printf("DSB: 800Hz=%.3f total=%.3f purity=%.0f%%\n", s, tot, 100*s/tot); }
+  // ---- USB: carrier at offset, tone 1200 Hz above -> 1200 Hz audio; a tone 1200 Hz BELOW must be rejected
+  for (int lower=0; lower<2; lower++){ AudioOut ao; AnalogRx rx(ao); rx.setOffset(200000); rx.setDemod(Demod::USB,2700);
+    double f = 200000 + (lower? -1200: 1200);
+    auto b=gen(1.0,fs,[&](double t){ double w=2*M_PI*f*t; return std::complex<float>(0.3*cos(w),0.3*sin(w)); });
+    for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
+    printf("USB tone %s: 1200Hz=%.3f rms=%.4f\n", lower?"below (should be ~0)":"above", tonePower(ao.L,1200,48000,24000), rms(ao.L,24000)); }
+  // ---- squelch: noise only, threshold -40 -> closed
+  { AudioOut ao; AnalogRx rx(ao); rx.setOffset(200000); rx.setDemod(Demod::NFM,12500); rx.setSquelch(-40);
+    auto b=gen(0.5,fs,[&](double){ return std::complex<float>(0,0); });
+    for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
+    printf("Squelch on noise: open=%d level=%.1f dB rms=%.5f\n", rx.squelchOpen(), rx.signalDb(), rms(ao.L,4800)); }
+}

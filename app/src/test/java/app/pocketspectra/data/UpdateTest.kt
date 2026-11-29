@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.data
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * Updating from older versions keeps the user's data (1.6, E3/E4): stored settings of 1.3,
+ * the per-stick correction introduced in 1.4, and the memory export/import round trip.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
+class UpdateTest {
+    private lateinit var ctx: Context
+
+    @Before fun clean() {
+        ctx = ApplicationProvider.getApplicationContext()
+        ctx.getSharedPreferences("pocketspectra", Context.MODE_PRIVATE).edit().clear().commit()
+    }
+
+    /** Writes preferences the way 1.3 stored them. */
+    private fun old13(ppm: Int) = ctx.getSharedPreferences("pocketspectra", Context.MODE_PRIVATE).edit()
+        .putInt("ppm", ppm).putInt("bw_WFM", 180_000).putInt("bw_NFM", 25_000).putInt("bw_AM", 8_000)
+        .putString("memories", """[{"id":1,"name":"SWR3","freq":100400000,"demod":0,"bw":180000,"group":"Allgemein","scan":true}]""")
+        .commit()
+
+    @Test fun wfmWidthOf13BecomesAuto() {
+        old13(5)
+        val p = Prefs(ctx)
+        assertEquals(0, p.bandwidthFor(Demod.WFM))           // fixed 180 kHz no longer exists -> Auto
+        assertEquals(25_000, p.bandwidthFor(Demod.NFM))      // valid widths stay
+        assertEquals(8_000, p.bandwidthFor(Demod.AM))
+        assertEquals(0, Demod.WFM.normalize(p.memories.single().bandwidth))  // memories: same rule when tuned
+    }
+
+    @Test fun firstStickKeepsTheOldCorrectionNewSticksStartAtZero() {
+        old13(7)
+        val p = Prefs(ctx)
+        assertEquals(7, p.correctionFor("RTL-SDR Blog V4, Tuner R828D"))
+        assertEquals(0, p.correctionFor("rtl_tcp 192.168.1.20:1234, Tuner R820T"))
+        p.setPpmFor("rtl_tcp 192.168.1.20:1234, Tuner R820T", -3)
+        // after a restart every stick gets its own value back
+        val again = Prefs(ctx)
+        assertEquals(7, again.correctionFor("RTL-SDR Blog V4, Tuner R828D"))
+        assertEquals(-3, again.correctionFor("rtl_tcp 192.168.1.20:1234, Tuner R820T"))
+    }
+
+    @Test fun memoriesSurviveExportAndImport() {
+        val list = Demod.entries.mapIndexed { i, d ->
+            Memory(1000L + i, "Kanal ${d.label} „ä“", 100_000_000L + i * 12_500, d, d.bandwidths.last(), if (i % 2 == 0) "Flugfunk" else "Allgemein", i % 3 != 0)
+        }
+        val back = memoriesFromJson(memoriesToJson(list))
+        assertEquals(list, back)
+        val p = Prefs(ctx)
+        p.memories = list
+        assertEquals(list, Prefs(ctx).memories)
+    }
+
+    @Test fun exportOf10WithoutGroupsGetsDefaults() {
+        val json = """[{"name":"Tower","freq":118800000,"demod":2,"bw":8330}]"""
+        val m = memoriesFromJson(json).single()
+        assertEquals(Memory.DEFAULT_GROUP, m.group)
+        assertTrue(m.scan)
+        assertEquals(Demod.AM, m.demod)
+    }
+
+    @Test(expected = Exception::class)
+    fun brokenFileIsRejected() {
+        memoriesFromJson("das ist kein Export")
+    }
+}

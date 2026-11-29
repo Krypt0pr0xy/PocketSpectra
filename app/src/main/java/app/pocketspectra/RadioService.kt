@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra
+
+import app.pocketspectra.i18n.tr
+
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
+import android.media.AudioManager
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import androidx.core.app.ServiceCompat
+import app.pocketspectra.sdr.Radio
+
+/** Keeps the process alive while the stick is in use (radio playing in the background). */
+class RadioService : Service() {
+    private var wakeLock: PowerManager.WakeLock? = null
+    private val wifiLocks = mutableListOf<WifiManager.WifiLock>()
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    /** Creates the notification channel and goes to the foreground at once. */
+    override fun onCreate() {
+        super.onCreate()
+        running = true
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, tr("Empfang"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = tr("Zeigt an, dass der SDR-Stick aktiv ist")
+            },
+        )
+        // go foreground at once: Android kills the app if this does not happen within a few seconds
+        // of startForegroundService(), even if the service is stopped again right away
+        goForeground()
+        // held while receiving (radio, decoders, recordings can run for hours) and released in
+        // onDestroy, so no timeout
+        @SuppressLint("WakelockTimeout")
+        val wl = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PocketSpectra:rx").apply { acquire() }
+        wakeLock = wl
+        if (Radio.source.value.network) acquireWifi()
+        session = MediaSession(this, "PocketSpectra").apply {
+            setCallback(object : MediaSession.Callback() {
+                override fun onSkipToNext() = Radio.skipStation(1)
+                override fun onSkipToPrevious() = Radio.skipStation(-1)
+                override fun onStop() = Radio.stop()
+                override fun onPause() = Radio.stop()
+            })
+        }
+        refresh(this)
+    }
+
+    /**
+     * Stick on an rtl_tcp server: keep the WLAN at full speed. Without it Android puts the WLAN
+     * into power saving when the screen goes off, and 30 Mbit/s for radio or DAB+ break down.
+     */
+    @Suppress("DEPRECATION")
+    private fun acquireWifi() {
+        val wm = applicationContext.getSystemService(WifiManager::class.java) ?: return
+        runCatching {
+            wifiLocks += wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "PocketSpectra:net")
+            if (Build.VERSION.SDK_INT >= 29) wifiLocks += wm.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "PocketSpectra:netll")
+            wifiLocks.forEach { it.setReferenceCounted(false); it.acquire() }
+        }.onFailure { AppLog.w("WLAN-Sperre nicht möglich: $it") }
+    }
+
+    /** Shows the ongoing notification (what is playing + stop button). */
+    @SuppressLint("InlinedApi")  // ServiceCompat ignores the service type below API 29
+    private fun goForeground() {
+        runCatching {
+            ServiceCompat.startForeground(
+                this, NOTIF_ID, build(this), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+            )
+        }.onFailure { app.pocketspectra.AppLog.e("startForeground fehlgeschlagen: $it") }
+    }
+
+    /** Stays in the foreground; the "Stopp" action of the notification ends reception. */
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        goForeground()
+        when (intent?.action) {
+            ACTION_STOP -> {
+                Radio.stop()
+                stopSelf()
+            }
+            ACTION_PREV -> Radio.skipStation(-1)
+            ACTION_NEXT -> Radio.skipStation(1)
+            // the phone's media volume (the app itself has no volume control)
+            ACTION_VOL_DOWN, ACTION_VOL_UP -> getSystemService(AudioManager::class.java).adjustStreamVolume(
+                AudioManager.STREAM_MUSIC,
+                if (intent.action == ACTION_VOL_UP) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
+                AudioManager.FLAG_SHOW_UI,
+            )
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        running = false
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wifiLocks.forEach { if (it.isHeld) it.release() }
+        wifiLocks.clear()
+        session?.release()
+        session = null
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val CHANNEL = "rx"
+        private const val NOTIF_ID = 1
+        private const val ACTION_STOP = "app.pocketspectra.STOP"
+        private const val ACTION_PREV = "app.pocketspectra.PREV"
+        private const val ACTION_NEXT = "app.pocketspectra.NEXT"
+        private const val ACTION_VOL_DOWN = "app.pocketspectra.VOLDOWN"
+        private const val ACTION_VOL_UP = "app.pocketspectra.VOLUP"
+        @Volatile private var running = false
+        val isRunning: Boolean get() = running
+
+        // media session: lock screen, Bluetooth headset and car buttons; lives with the service
+        private var session: MediaSession? = null
+
+        private fun action(ctx: Context, a: String, code: Int) = PendingIntent.getService(
+            ctx, code, Intent(ctx, RadioService::class.java).setAction(a), PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        /**
+         * Ongoing notification. For radio and DAB+ it is a media notification (also shown on the
+         * lock screen): station back / stop / station forward, plus quieter / louder.
+         */
+        private fun build(ctx: Context): Notification {
+            val open = PendingIntent.getActivity(
+                ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+            )
+            val b = Notification.Builder(ctx, CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(Radio.mediaTitle())
+                .setContentText(Radio.mediaSubtitle())
+                .setContentIntent(open)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+            fun act(icon: Int, title: String, a: String, code: Int) =
+                Notification.Action.Builder(Icon.createWithResource(ctx, icon), title, action(ctx, a, code)).build()
+            val stop = act(android.R.drawable.ic_media_pause, tr("Stopp"), ACTION_STOP, 1)
+            if (Radio.canSkip()) {
+                b.addAction(act(R.drawable.ic_vol_down, tr("Leiser"), ACTION_VOL_DOWN, 4))
+                b.addAction(act(android.R.drawable.ic_media_previous, tr("Sender zurück"), ACTION_PREV, 2))
+                b.addAction(stop)
+                b.addAction(act(android.R.drawable.ic_media_next, tr("Sender weiter"), ACTION_NEXT, 3))
+                b.addAction(act(R.drawable.ic_vol_up, tr("Lauter"), ACTION_VOL_UP, 5))
+                val style = Notification.MediaStyle().setShowActionsInCompactView(1, 2, 3)
+                session?.let { style.setMediaSession(it.sessionToken) }
+                b.setStyle(style)
+            } else {
+                b.addAction(stop)
+            }
+            return b.build()
+        }
+
+        /** Updates notification and lock screen (station, RDS/DAB text). */
+        fun refresh(ctx: Context) {
+            if (!running) return
+            updateSession()
+            ctx.getSystemService(NotificationManager::class.java).notify(NOTIF_ID, build(ctx))
+        }
+
+        private fun updateSession() {
+            val s = session ?: return
+            s.setMetadata(
+                MediaMetadata.Builder()
+                    .putString(MediaMetadata.METADATA_KEY_TITLE, Radio.mediaTitle())
+                    .putString(MediaMetadata.METADATA_KEY_ARTIST, Radio.mediaSubtitle())
+                    .build(),
+            )
+            val playing = Radio.function.value != app.pocketspectra.sdr.Function.IDLE
+            var actions = PlaybackState.ACTION_STOP or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE
+            if (Radio.canSkip()) actions = actions or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS
+            s.setPlaybackState(
+                PlaybackState.Builder()
+                    .setActions(actions)
+                    .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_STOPPED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+                    .build(),
+            )
+            s.isActive = playing
+        }
+    }
+}

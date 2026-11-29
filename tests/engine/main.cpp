@@ -1,0 +1,381 @@
+// Engine host test: USB thread -> ring -> processing thread, stall watchdog and lost-stick handling,
+// plus the rtl_tcp network source against a fake server on localhost.
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <vector>
+#include <cstdio>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <thread>
+#include <unistd.h>
+#include "engine.h"
+#include "rtl-sdr.h"
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <poll.h>
+#include <string>
+#include <sys/socket.h>
+using namespace std::chrono;
+static int fails = 0;
+#define CHECK(c, ...) do { bool ok_ = (c); printf("   %s ", ok_ ? "OK  " : "FAIL"); printf(__VA_ARGS__); printf("\n"); if (!ok_) fails++; } while (0)
+
+// Fake rtl_tcp server: sends the RTL0 header, then a byte counter at ~2 MB/s, and records commands.
+struct FakeRtlTcp {
+    int lfd = -1, port = 0;
+    std::thread th;
+    std::atomic<bool> quit{false}, garbage{false};
+    std::mutex m;
+    std::vector<std::pair<int, uint32_t>> cmds;
+    bool has(int c, uint32_t v) { std::lock_guard<std::mutex> l(m); for (auto& x : cmds) if (x.first == c && x.second == v) return true; return false; }
+    void start() {
+        lfd = socket(AF_INET, SOCK_STREAM, 0);
+        int one = 1;
+        setsockopt(lfd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+        sockaddr_in a{};
+        a.sin_family = AF_INET;
+        a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        bind(lfd, (sockaddr*)&a, sizeof a);
+        socklen_t len = sizeof a;
+        getsockname(lfd, (sockaddr*)&a, &len);
+        port = ntohs(a.sin_port);
+        listen(lfd, 1);
+        th = std::thread([this] {
+            int c = accept(lfd, nullptr, nullptr);
+            if (c < 0) return;
+            if (garbage) { send(c, "HTTP/1.0 200", 12, MSG_NOSIGNAL); std::this_thread::sleep_for(milliseconds(300)); close(c); return; }
+            uint8_t hdr[12] = {'R', 'T', 'L', '0'};
+            uint32_t t = htonl(6), g = htonl(29);
+            memcpy(hdr + 4, &t, 4);
+            memcpy(hdr + 8, &g, 4);
+            send(c, hdr, 12, MSG_NOSIGNAL);
+            uint8_t buf[8192], k = 0, cb[5];
+            size_t cbn = 0;
+            while (!quit) {
+                for (auto& b : buf) b = k++;
+                if (send(c, buf, sizeof buf, MSG_NOSIGNAL) <= 0) break;
+                pollfd p{c, POLLIN, 0};
+                while (poll(&p, 1, 0) == 1 && recv(c, cb + cbn, 5 - cbn, MSG_DONTWAIT) > 0) {
+                    // command bytes may arrive split, collect 5 at a time
+                    cbn = 5;  // recv above reads up to the missing bytes; good enough on localhost
+                    uint32_t v;
+                    memcpy(&v, cb + 1, 4);
+                    std::lock_guard<std::mutex> l(m);
+                    cmds.push_back({cb[0], ntohl(v)});
+                    cbn = 0;
+                }
+                std::this_thread::sleep_for(microseconds(4000));  // ~2 MB/s
+            }
+            close(c);
+        });
+    }
+    void stop() { quit = true; if (th.joinable()) th.join(); close(lfd); }
+};
+
+static void tcpTests(Engine& e, const char* fifo) {
+    // nothing listening: fails fast with -1
+    {
+        int s = socket(AF_INET, SOCK_STREAM, 0);
+        sockaddr_in a{};
+        a.sin_family = AF_INET;
+        a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        bind(s, (sockaddr*)&a, sizeof a);
+        socklen_t len = sizeof a;
+        getsockname(s, (sockaddr*)&a, &len);
+        int port = ntohs(a.sin_port);
+        close(s);
+        auto t0 = steady_clock::now();
+        int r = e.openTcp("127.0.0.1", port, 2000);
+        CHECK(r == -1 && steady_clock::now() - t0 < seconds(2), "rtl_tcp: no server -> %d", r);
+    }
+    // something else answers: -2
+    {
+        FakeRtlTcp g;
+        g.garbage = true;
+        g.start();
+        int r = e.openTcp("127.0.0.1", g.port, 2000);
+        CHECK(r == -2, "rtl_tcp: wrong server -> %d", r);
+        g.stop();
+    }
+    // accepts but never sends the header (rtl_tcp busy with another client): -3
+    {
+        int l = socket(AF_INET, SOCK_STREAM, 0);
+        sockaddr_in a{};
+        a.sin_family = AF_INET;
+        a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        bind(l, (sockaddr*)&a, sizeof a);
+        socklen_t len = sizeof a;
+        getsockname(l, (sockaddr*)&a, &len);
+        listen(l, 1);
+        int r = e.openTcp("127.0.0.1", ntohs(a.sin_port), 800);
+        CHECK(r == -3, "rtl_tcp: busy server -> %d", r);
+        close(l);
+    }
+    FakeRtlTcp srv;
+    srv.start();
+    int tuner = e.openTcp("127.0.0.1", srv.port, 2000);
+    CHECK(tuner == 6 && e.isNetwork() && e.gains().size() == 29 && e.info().find("rtl_tcp 127.0.0.1") == 0 && e.info().find(", Tuner R828D") != std::string::npos,
+          "rtl_tcp: connected, tuner %d, %zu gains, \"%s\"", tuner, e.gains().size(), e.info().c_str());
+    // the server sends value = stream position mod 256, so an I sample (even position in the
+    // FIFO) must always carry an even value, also across the gaps of a mode change
+    std::atomic<uint64_t> got{0}, errors{0}, misaligned{0};
+    std::thread reader([&] {
+        int fd = open(fifo, O_RDONLY);
+        uint8_t buf[65536], expect = 0;
+        bool first = true;
+        ssize_t n;
+        uint64_t pos = 0;
+        while ((n = read(fd, buf, sizeof buf)) > 0) {
+            for (ssize_t i = 0; i < n; i++, pos++) {
+                if (!first && buf[i] != expect) errors++;
+                if ((buf[i] & 1) != (pos & 1)) misaligned++;
+                first = false;
+                expect = buf[i] + 1;
+            }
+            got += n;
+        }
+        close(fd);
+    });
+    e.raw.fifo.setPath(fifo);
+    e.setMode(Mode::Ism);
+    e.setHwFrequency(433920000);
+    e.setGain(297);
+    std::this_thread::sleep_for(milliseconds(1500));
+    CHECK(got > 500000 && errors == 0 && e.msSinceData() >= 0 && e.msSinceData() < 500,
+          "rtl_tcp: %.2f MB samples without gaps (errors %llu)", got / 1e6, (unsigned long long)errors.load());
+    {
+        uint64_t b0 = e.netBytes();
+        std::this_thread::sleep_for(milliseconds(500));
+        double mbit = (e.netBytes() - b0) * 8 / 0.5 / 1e6;
+        CHECK(mbit > 5, "rtl_tcp: data rate counter %.1f Mbit/s", mbit);
+    }
+    CHECK(srv.has(0x02, 250000) && srv.has(0x01, 433920000) && srv.has(0x03, 1) && srv.has(0x04, 297),
+          "rtl_tcp: rate, frequency and gain commands reached the server");
+    // I/Q alignment survives a mode change (samples are dropped while switching)
+    e.setMode(Mode::Adsb);
+    e.setMode(Mode::Ism);
+    std::this_thread::sleep_for(milliseconds(800));
+    uint64_t g0 = got;
+    std::this_thread::sleep_for(milliseconds(500));
+    CHECK(got > g0 && srv.has(0x02, 2400000) && misaligned == 0, "rtl_tcp: data flows again after mode change, I/Q aligned (%llu bytes off)", (unsigned long long)misaligned.load());
+    // server goes away: lost within the 5 s receive watchdog, close is quick
+    srv.stop();
+    auto t0 = steady_clock::now();
+    while (!e.isLost() && steady_clock::now() - t0 < seconds(7)) std::this_thread::sleep_for(milliseconds(100));
+    auto lostMs = duration_cast<milliseconds>(steady_clock::now() - t0).count();
+    CHECK(e.isLost(), "rtl_tcp: server stop noticed after %lld ms", (long long)lostMs);
+    t0 = steady_clock::now();
+    e.close();
+    auto closeMs = duration_cast<milliseconds>(steady_clock::now() - t0).count();
+    CHECK(closeMs < 1500 && !e.isOpen(), "rtl_tcp: close took %lld ms", (long long)closeMs);
+    reader.join();
+}
+
+// Raw recording of the stick, then playing the file back as the sample source; WAV header.
+static void recordingTests(Engine& e, const char* fifo) {
+    std::string raw = std::string(fifo) + ".cu8";
+    fake::stall = false;
+    fake::slowControl = false;
+    CHECK(e.open(5) > 0, "rec: open");
+    e.setMode(Mode::Ism);  // 250 kS/s
+    e.setHwFrequency(433920000);
+    CHECK(e.recordIq(raw), "rec: raw recording started");
+    std::this_thread::sleep_for(milliseconds(1200));
+    e.recordIq("");
+    FILE* f = fopen(raw.c_str(), "rb");
+    std::vector<uint8_t> data;
+    if (f) { uint8_t b[65536]; size_t n; while ((n = fread(b, 1, sizeof b, f)) > 0) data.insert(data.end(), b, b + n); fclose(f); }
+    uint64_t seqErr = 0;
+    for (size_t i = 1; i < data.size(); i++) if ((uint8_t)(data[i - 1] + 1) != data[i]) seqErr++;
+    CHECK(data.size() > 400000 && seqErr == 0 && e.iqRec.dropped() == 0, "rec: %.2f MB recorded, %llu gaps", data.size() / 1e6, (unsigned long long)seqErr);
+    e.close();
+
+    // playback: the file comes out of the FIFO in order, at about the recorded rate, in a loop
+    CHECK(e.openFile(raw, 250000, 433920000) == 0 && e.info().find("Wiedergabe") == 0, "play: opened \"%s\"", e.info().c_str());
+    std::atomic<uint64_t> got{0}, errs{0};
+    std::thread reader([&] {
+        int fd = open(fifo, O_RDONLY);
+        uint8_t buf[65536], expect = 0;
+        bool first = true;
+        ssize_t n;
+        while ((n = read(fd, buf, sizeof buf)) > 0) {
+            for (ssize_t i = 0; i < n; i++) {
+                // the loop point (end of file -> start) is allowed to jump
+                if (!first && buf[i] != expect && buf[i] != data[0]) errs++;
+                first = false;
+                expect = buf[i] + 1;
+            }
+            got += n;
+        }
+        close(fd);
+    });
+    e.raw.fifo.setPath(fifo);
+    e.setMode(Mode::Ism);
+    e.setHwFrequency(100000000);  // ignored: the recording has its own centre
+    std::this_thread::sleep_for(milliseconds(3000));
+    double rate = got / 2.0 / 3.0;
+    CHECK(rate > 200000 && rate < 300000 && errs == 0, "play: %.0f S/s (recorded 250000), %llu errors, centre %.2f MHz",
+          rate, (unsigned long long)errs.load(), e.centerFrequency() / 1e6);
+    CHECK(e.centerFrequency() == 433920000 && e.playbackProgress() >= 0, "play: centre stays at the recording, progress %.2f", e.playbackProgress());
+    e.close();
+    reader.join();
+    unlink(raw.c_str());
+
+    // WAV: header with the rate of the first block
+    std::string wav = std::string(fifo) + ".wav";
+    WavRecorder w;
+    w.start(wav);
+    std::vector<float> st(2 * 4800, 0.5f);
+    for (int i = 0; i < 10; i++) w.writeFloat(st.data(), 4800, 32000);
+    w.writeFloat(st.data(), 4800, 48000);  // other rate: left out
+    std::this_thread::sleep_for(milliseconds(100));
+    w.stop();
+    f = fopen(wav.c_str(), "rb");
+    uint8_t h[44] = {0};
+    long sz = 0;
+    if (f) { fread(h, 1, 44, f); fseek(f, 0, SEEK_END); sz = ftell(f); fclose(f); }
+    uint32_t rateH, dataH;
+    memcpy(&rateH, h + 24, 4);
+    memcpy(&dataH, h + 40, 4);
+    CHECK(!memcmp(h, "RIFF", 4) && rateH == 32000 && dataH == 10 * 4800 * 4 && sz == 44 + (long)dataH,
+          "wav: %u Hz, %u data bytes, file %ld bytes", rateH, dataH, sz);
+    unlink(wav.c_str());
+}
+
+int main(int argc, char** argv) {
+    const char* fifo = argc > 1 ? argv[1] : "/tmp/engine_test.fifo";
+    unlink(fifo);
+    mkfifo(fifo, 0600);
+    Engine& e = Engine::get();
+
+    // 1) continuous stream through the ring must arrive complete and in order
+    CHECK(e.open(3) > 0, "open");
+    std::atomic<uint64_t> got{0}, errors{0};
+    std::atomic<bool> stopReader{false};
+    std::thread reader([&] {
+        int fd = open(fifo, O_RDONLY);
+        uint8_t buf[65536], expect = 0;
+        ssize_t n;
+        while ((n = read(fd, buf, sizeof buf)) > 0) {
+            for (ssize_t i = 0; i < n; i++) {
+                if (buf[i] != expect) errors++;
+                expect = buf[i] + 1;
+            }
+            got += n;
+        }
+        close(fd);
+    });
+    e.raw.fifo.setPath(fifo);
+    e.setMode(Mode::Adsb);  // 2.4 MS/s = 4.8 MB/s
+    std::this_thread::sleep_for(seconds(3));
+    int ms = e.msSinceData();
+    CHECK(ms >= 0 && ms < 200, "watchdog sees fresh data while streaming (%d ms)", ms);
+    uint64_t delivered = fake::delivered;
+    std::this_thread::sleep_for(milliseconds(300));
+    uint64_t received = got;
+    CHECK(received + 2 * 65536 >= delivered && errors == 0,
+          "ring passes %.1f MB without gaps (received %.1f MB, sequence errors %llu, overruns %llu)",
+          delivered / 1e6, received / 1e6, (unsigned long long)errors.load(), (unsigned long long)e.overruns());
+
+    // 2) stick hangs: watchdog must notice, control calls must stop, close must be fast
+    fake::stall = true;
+    auto t0 = steady_clock::now();
+    while (e.msSinceData() <= 3000 && steady_clock::now() - t0 < seconds(6)) std::this_thread::sleep_for(milliseconds(150));
+    ms = e.msSinceData();
+    CHECK(ms > 3000, "stall detected after %d ms without samples", ms);
+    int before = fake::controlCalls;
+    e.setGain(300);
+    e.setHwFrequency(433920000);
+    e.setPpm(5);
+    CHECK(fake::controlCalls == before, "no register writes to the hung stick (%d)", fake::controlCalls - before);
+    t0 = steady_clock::now();
+    e.close();
+    auto closeMs = duration_cast<milliseconds>(steady_clock::now() - t0).count();
+    CHECK(closeMs < 1500 && fake::closedAsLost, "close of hung stick took %lld ms, skipped deinit: %d", (long long)closeMs, (int)fake::closedAsLost);
+    CHECK(e.msSinceData() == -1, "watchdog idle after close");
+    reader.join();
+
+    // 3) reconnect: stick works again after reopening
+    fake::stall = false;
+    fake::delivered = 0;
+    CHECK(e.open(4) > 0, "reopen");
+    before = fake::controlCalls;
+    e.setGain(300);
+    CHECK(fake::controlCalls > before, "register writes allowed again after reopen");
+    got = 0; errors = 0;
+    std::thread reader2([&] {
+        int fd = open(fifo, O_RDONLY);
+        uint8_t buf[65536];
+        ssize_t n;
+        while ((n = read(fd, buf, sizeof buf)) > 0) got += n;
+        close(fd);
+    });
+    e.raw.fifo.setPath(fifo);
+    e.setMode(Mode::Ism);
+    std::this_thread::sleep_for(seconds(1));
+    CHECK(got > 300000, "data flows after reconnect (%.2f MB)", got / 1e6);
+
+    // 4) analog mode: DSP on the processing thread keeps up in real time
+    e.setMode(Mode::Analog);
+    e.analogTune(100000000);
+    uint64_t ov0 = e.overruns();
+    std::this_thread::sleep_for(seconds(2));
+    CHECK(e.overruns() == ov0 && e.msSinceData() < 200, "analog demod keeps up, no samples dropped");
+
+    // 5) scanner basis: after a retune the next clean spectrum shows a transmitter at the right bin
+    {
+        auto snrAt = [&](const float* spec, int64_t center, int64_t f, int bw, float floor) {
+            const int n = Spectrum::N;
+            double binHz = (double)e.sampleRate() / n;   // same formula as Scanner.kt
+            auto bin = [&](int64_t hz) { return std::clamp((int)((hz - center) / binHz + n / 2), 0, n - 1); };
+            int a = bin(f - std::max(bw / 2, (int)(binHz / 2))), b = std::max(bin(f + std::max(bw / 2, (int)(binHz / 2))), a);
+            double sum = 0;
+            for (int i = a; i <= b; i++) sum += std::pow(10.0, spec[i] / 10.0);
+            return (float)(10 * std::log10(sum / (b - a + 1))) - floor;
+        };
+        auto floorOf = [](const float* spec) { std::vector<float> v(spec, spec + Spectrum::N); std::sort(v.begin(), v.end()); return v[v.size() / 4]; };
+        e.setMode(Mode::Analog);
+        fake::txFreq = 145500000;
+        float spec[Spectrum::N];
+        bool okAll = true;
+        // channel above and below the centre (checks spectrum orientation) and outside the window
+        struct Case { int64_t center; bool expect; } cases[] = {{145100000, true}, {145900000, true}, {147000000, false}, {145500000 - 400000, true}};
+        for (auto c : cases) {
+            uint32_t before = e.spectrum.peek(spec);
+            e.setHwFrequency(c.center);
+            uint32_t id;
+            int waited = 0;
+            while ((id = e.spectrum.peek(spec)) - before < 2 && waited < 1000) { std::this_thread::sleep_for(milliseconds(10)); waited += 10; }
+            float fl = floorOf(spec);
+            bool inWin = std::llabs(145500000 - c.center) < 700000;
+            float s = inWin ? snrAt(spec, c.center, 145500000, 12500, fl) : 0;
+            float other = snrAt(spec, c.center, c.center + (c.center < 145500000 ? -300000 : 300000), 12500, fl);
+            bool ok = c.expect ? (s > 20 && other < 6) : (other < 6);
+            printf("     centre %.1f MHz: transmitter %.1f dB, empty channel %.1f dB, %d ms\n", c.center / 1e6, s, other, waited);
+            okAll &= ok;
+        }
+        CHECK(okAll, "spectrum after retune: transmitter found at the right frequency, empty channels quiet");
+        fake::txFreq = 0;
+    }
+
+    // 6) register access runs into timeouts: marked lost after the first one, later calls return at once
+    fake::slowControl = true;
+    e.setHwFrequency(434000000);
+    auto t1 = steady_clock::now();
+    e.setGain(200);
+    e.setHwFrequency(435000000);
+    auto ms2 = duration_cast<milliseconds>(steady_clock::now() - t1).count();
+    CHECK(e.isLost() && ms2 < 50, "slow register access marks stick lost, next calls take %lld ms", (long long)ms2);
+    fake::slowControl = false;
+    e.close();
+    reader2.join();
+
+    // 7) network source
+    tcpTests(e, fifo);
+
+    // 8) recordings and playback
+    recordingTests(e, fifo);
+    unlink(fifo);
+    printf(fails ? "ENGINE TEST FAILED (%d)\n" : "engine: all checks passed\n", fails);
+    return fails ? 1 : 0;
+}

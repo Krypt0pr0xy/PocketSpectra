@@ -1,0 +1,415 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Stick handling and sample routing, see engine.h for the overview.
+#include "engine.h"
+#include "rtl-sdr.h"
+#include <chrono>
+#include <sys/resource.h>
+#include <unistd.h>
+#include <cmath>
+
+static int64_t nowMs() {
+    using namespace std::chrono;
+    return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+}
+
+// Runs a register access; if the stick needs far longer than normal (timeouts) or is gone,
+// it is marked lost so no further call blocks the UI thread.
+template <typename F>
+static int timed(std::atomic<bool>& lost, const char* what, F f) {
+    int64_t t0 = nowMs();
+    int r = f();
+    int64_t dt = nowMs() - t0;
+    if (r == -4 /* LIBUSB_ERROR_NO_DEVICE */ || dt > 700) {
+        if (!lost.exchange(true)) LOGE("%s: stick does not respond (r=%d, %lld ms)", what, r, (long long)dt);
+    } else if (r < 0) {
+        LOGW("%s failed: %d", what, r);
+    }
+    return r;
+}
+
+Engine& Engine::get() {
+    static Engine e;
+    return e;
+}
+
+// Opens the stick from the USB file descriptor Android granted (no root needed: librtlsdr is
+// patched with rtlsdr_open_fd). Starts with automatic gain off in the tuner and the RTL AGC off.
+int Engine::open(int fd) {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    close();
+    rtlsdr_dev_t* d = nullptr;
+    int r = rtlsdr_open_fd(&d, fd);
+    if (r < 0 || !d) {
+        LOGE("rtlsdr_open_fd failed: %d", r);
+        return r < 0 ? r : -1;
+    }
+    return attach(std::make_unique<UsbSdr>(d));
+}
+
+// Connects without holding mtx_ (takes up to timeoutMs), then installs the device like open().
+int Engine::openTcp(const std::string& host, int port, int timeoutMs) {
+    {
+        std::lock_guard<std::recursive_mutex> l(mtx_);
+        close();
+    }
+    int err = 0;
+    TcpSdr* t = TcpSdr::connect(host, port, timeoutMs, &err);
+    if (!t) return err;
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    close();  // in case another open ran meanwhile
+    return attach(std::unique_ptr<SdrDevice>(t));
+}
+
+int Engine::openFile(const std::string& path, uint32_t rate, int64_t centerHz) {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    close();
+    int err = 0;
+    FileSdr* f = FileSdr::open(path, rate, centerHz, &err);
+    if (!f) return err;
+    attach(std::unique_ptr<SdrDevice>(f));
+    center_ = centerHz;
+    return 0;
+}
+
+float Engine::playbackProgress() {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    auto* f = dynamic_cast<FileSdr*>(dev_.get());
+    return f ? f->progress() : -1.f;
+}
+
+bool Engine::recordAudio(const std::string& path) {
+    if (path.empty()) {
+        audio.setRecorder(nullptr);
+        audioRec.stop();
+        return true;
+    }
+    if (!audioRec.start(path)) return false;
+    audio.setRecorder(&audioRec);
+    return true;
+}
+
+bool Engine::recordIq(const std::string& path) {
+    if (path.empty()) {
+        iqRec.stop();
+        return true;
+    }
+    return iqRec.start(path, 32u << 20);  // ~7 s at the highest rate
+}
+
+int Engine::attach(std::unique_ptr<SdrDevice> d) {
+    dev_ = std::move(d);
+    lost_.store(false);
+    overrun_.store(0);
+    int tuner = dev_->tunerType();
+    dev_->setGainMode(false);
+    dev_->setAgc(false);
+    dsActive_ = -1;
+    audio.setBufferMs(dev_->isNetwork() ? 500 : 150);
+    LOGI("RTL-SDR opened (%s), tuner %d", dev_->isNetwork() ? "rtl_tcp" : "USB", tuner);
+    return tuner > 0 ? tuner : 0;
+}
+
+// Stops everything and releases the stick; safe to call repeatedly.
+void Engine::close() {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    stopStream();
+    iqRec.stop();  // a raw recording belongs to one stick and one sample rate
+    dab.shutdown();
+    raw.fifo.close();
+    analog.setPcmTap("");
+    audio.stop();
+    if (dev_) {
+        // skip the register writes of a clean shutdown on a dead stick, they would only time out
+        if (lost_.load() || streamError.load()) dev_->markLost();
+        dev_.reset();
+    }
+    mode_ = Mode::Idle;
+}
+
+// Readable stick description for the UI, e.g. "RTLSDRBlog Blog V4, Tuner R828D" or
+// "rtl_tcp 192.168.1.20:1234, Tuner R828D" (non-ASCII is replaced: JNI wants modified UTF-8).
+std::string Engine::info() {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    if (!usable()) return "";
+    static const char* names[] = {"Unbekannt", "E4000", "FC0012", "FC0013", "FC2580", "R820T", "R828D"};
+    int t = dev_->tunerType();
+    std::string s = dev_->describe();
+    if (dev_->fixedCenter()) return s;  // playback: no tuner
+    s += ", Tuner ";
+    s += (t >= 0 && t <= 6) ? names[t] : "?";
+    for (auto& c : s)
+        if ((unsigned char)c < 0x20 || (unsigned char)c > 0x7e) c = ' ';  // ASCII only for JNI
+    return s;
+}
+
+// Gain steps supported by the tuner, in tenths of a dB.
+std::vector<int> Engine::gains() {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    if (!usable()) return {};
+    return dev_->gains();
+}
+
+void Engine::setGain(int tenthDb) {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    if (!usable()) return;
+    if (tenthDb < 0) {
+        timed(lost_, "gain auto", [&] { return dev_->setGainMode(false); });
+    } else {
+        timed(lost_, "gain mode", [&] { return dev_->setGainMode(true); });
+        if (usable()) timed(lost_, "gain", [&] { return dev_->setGain(tenthDb); });
+    }
+}
+
+void Engine::setPpm(int ppm) {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    if (usable()) timed(lost_, "ppm", [&] { return dev_->setPpm(ppm); });
+}
+
+void Engine::setBiasTee(bool on) {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    if (usable()) timed(lost_, "bias tee", [&] { return dev_->setBiasTee(on); });
+}
+
+void Engine::setDirectSampling(bool on) {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    directSampling_ = on;
+    if (usable()) applyFrequency(center_);
+}
+
+// Sets the stick centre frequency (switching direct sampling on/off as needed). Caller holds mtx_.
+void Engine::applyFrequency(int64_t hz) {
+    if (dev_ && dev_->fixedCenter()) hz = dev_->fixedCenterHz();
+    center_ = hz;
+    if (!usable()) return;
+    // RTL-SDR Blog V3 style direct sampling (Q branch) for HF below 24 MHz
+    int ds = (directSampling_ && hz < 24000000) ? 2 : 0;
+    if (ds != dsActive_) {
+        timed(lost_, "direct sampling", [&] { return dev_->setDirectSampling(ds); });
+        dsActive_ = ds;
+    }
+    if (usable()) timed(lost_, "set frequency", [&] { return dev_->setFrequency((uint32_t)hz); });
+    // skip the samples of the old frequency: everything already waiting in the ring and (network)
+    // in the socket buffer, plus tuner settling (40 ms) or WLAN transit and the server's own
+    // queue (100 ms). The tag lets the UI draw each spectrum at the frequency it was taken at.
+    size_t queued = (rHead_.load() - rTail_.load()) + dev_->inFlightBytes();
+    size_t skip = queued / 2 + (dev_->isNetwork() ? rate_ / 10 : rate_ / 25);
+    spectrum.flush((int)std::min<size_t>(skip, (size_t)rate_ * 2), hz);
+}
+
+void Engine::setHwFrequency(int64_t hz) {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    applyFrequency(hz);
+}
+
+// The analog receiver does not tune the stick to the station itself: the station sits at an
+// offset inside the 1.92 MHz wide band, so small steps only move the NCO (no retune, no gap)
+// and the DC spike of the stick stays outside the channel.
+int64_t Engine::analogTune(int64_t hz) {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    if (hz != analogTuned_) analog.rdsReset();  // new station: forget the old RDS data
+    analogTuned_ = hz;
+    if (dev_ && dev_->fixedCenter()) {  // playback: the recorded band stays, only the NCO moves
+        center_ = dev_->fixedCenterHz();
+        analog.setOffset((double)(hz - center_));
+        return center_;
+    }
+    int64_t off = hz - center_;
+    const int64_t edge = (int64_t)(rate_ * 0.40);
+    // keep the wanted signal away from the DC spike in the centre and from the band edges
+    // (narrow input: 240 kHz wide, the station sits 50 kHz beside the centre)
+    const bool narrow = rate_ < 1000000;
+    const int64_t dcGuard = narrow ? 25000 : 150000, margin = narrow ? 15000 : 100000, shift = narrow ? 50000 : 300000;
+    bool ok = std::llabs(off) > dcGuard && std::llabs(off) < edge - margin;
+    if (!ok) {
+        applyFrequency(hz + shift);
+        off = hz - center_;
+    }
+    analog.setOffset((double)off);
+    return center_;
+}
+
+void Engine::setAnalogNarrow(bool on, bool restart) {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    if (on == analogNarrow_) return;
+    analogNarrow_ = on;
+    if (restart && mode_ == Mode::Analog) setMode(Mode::Analog);
+}
+
+void Engine::setMode(Mode m) {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    stopStream();
+    mode_ = m;
+    SampleSink* sink = nullptr;
+    if (m != Mode::Dab) dab.shutdown();
+    if (m != Mode::Ism && m != Mode::Adsb) raw.fifo.close();
+    if (m != Mode::Analog) analog.setPcmTap("");
+    switch (m) {
+        case Mode::Analog:
+            rate_ = analogNarrow_ ? AnalogRx::kNarrowRate : AnalogRx::kInputRate;
+            bufLen_ = analogNarrow_ ? 4 * 4096 : 16 * 4096;  // ~17 ms either way
+            analog.setInputRate((int)rate_);
+            sink = &analog;
+            audio.start(AnalogRx::kAudioRate);
+            break;
+        case Mode::Dab:
+            rate_ = DabRx::kInputRate;
+            bufLen_ = 16 * 4096;
+            sink = &dab;
+            audio.stop();  // restarted with the right rate on the first audio frame
+            break;
+        case Mode::Ism:
+            rate_ = 250000;
+            bufLen_ = 4 * 4096;
+            sink = &raw;
+            audio.stop();
+            break;
+        case Mode::Adsb:
+            rate_ = 2400000;  // dump1090-fa's native rate
+            bufLen_ = 16 * 4096;
+            sink = &raw;
+            audio.stop();
+            break;
+        case Mode::Ais:
+            rate_ = AisRx::kInputRate;
+            bufLen_ = 4 * 4096;
+            sink = &ais;
+            ais.reset();
+            audio.stop();
+            break;
+        case Mode::Acars:
+            rate_ = AcarsRx::kInputRate;
+            bufLen_ = 8 * 4096;
+            sink = &acars;
+            audio.stop();
+            break;
+        case Mode::Idle:
+            audio.stop();
+            // rtl_tcp keeps streaming while idle: the lowest rate saves network and battery
+            if (usable() && dev_->isNetwork()) timed(lost_, "idle rate", [&] { return dev_->setSampleRate(250000); });
+            break;
+    }
+    sink_.store(sink);
+    spectrum.setSampleRate(rate_);
+    if (usable() && m != Mode::Idle) {
+        timed(lost_, "set sample rate", [&] { return dev_->setSampleRate(rate_); });
+        if (m == Mode::Analog && analogTuned_ > 0) {
+            center_ = 0;  // force retune with offset
+            analogTune(analogTuned_);
+        }
+        startStream();
+    }
+}
+
+// Two threads: the reader (librtlsdr async read or rtl_tcp hand-over, high priority) and the
+// processing thread.
+void Engine::startStream() {
+    if (!usable() || thread_.joinable()) return;
+    timed(lost_, "reset buffer", [&] { return dev_->resetBuffer(); });
+    if (!usable()) return;
+    streamError.store(false);
+    lastDataMs_.store(nowMs());
+    streaming_.store(true);
+
+    // ~2 s of samples at the highest rate; the USB thread only copies into it
+    size_t want = 8u << 20;
+    if (ring_.size() != want) ring_.assign(want, 0);
+    rHead_.store(0);
+    rTail_.store(0);
+    procRun_.store(true);
+    procThread_ = std::thread([this]() {
+        setpriority(PRIO_PROCESS, 0, -10);
+        processLoop();
+    });
+
+    SdrDevice* d = dev_.get();
+    uint32_t len = bufLen_;
+    readerDone_.store(false);
+    thread_ = std::thread([this, d, len]() {
+        // the USB thread must never be late, otherwise the stick's small FIFO overflows
+        setpriority(PRIO_PROCESS, 0, -16);
+        int r = d->readAsync(&Engine::rtlCallback, this, len);
+        if (r < 0) {
+            LOGE("sample stream ended with %d", r);
+            lost_.store(true);
+            streamError.store(true);
+        }
+        streaming_.store(false);
+        readerDone_.store(true);
+    });
+}
+
+// Ends both threads; returns once no callback runs any more.
+void Engine::stopStream() {
+    streaming_.store(false);
+    if (thread_.joinable()) {
+        // normal cancel even on a hung stick: it waits until the kernel has handed back every
+        // transfer, so no buffer is freed while still in use. A cancel that comes before the
+        // thread has entered readAsync() would be lost, so it is repeated until the thread ends.
+        dev_->cancel();
+        for (int i = 1; !readerDone_.load(); i++) {
+            usleep(1000);
+            if (i % 10 == 0) dev_->cancel();
+        }
+        thread_.join();
+    }
+    if (procThread_.joinable()) {
+        procRun_.store(false);
+        procThread_.join();
+    }
+}
+
+// Polled by Kotlin every second; more than 2.5 s without data marks the stick as lost
+// so the app can reconnect.
+int Engine::msSinceData() const {
+    if (!streaming_.load()) return -1;
+    int ms = (int)(nowMs() - lastDataMs_.load());
+    if (ms > 2500 && !lost_.load()) {
+        LOGW("no samples for %d ms, stick hangs", ms);
+        lost_.store(true);
+    }
+    return ms;
+}
+
+void Engine::rtlCallback(unsigned char* buf, uint32_t len, void* ctx) {
+    auto* self = static_cast<Engine*>(ctx);
+    self->lastDataMs_.store(nowMs(), std::memory_order_relaxed);
+    // copy into the ring and return at once so the transfer is resubmitted immediately
+    const size_t size = self->ring_.size();
+    size_t h = self->rHead_.load(std::memory_order_relaxed);
+    size_t t = self->rTail_.load(std::memory_order_acquire);
+    size_t used = h - t;
+    if (used + len > size) {
+        uint64_t before = self->overrun_.fetch_add(len);
+        if ((before >> 24) != ((before + len) >> 24)) LOGW("processing too slow, %llu MB dropped", (unsigned long long)((before + len) >> 20));
+        return;
+    }
+    size_t pos = h % size;
+    size_t first = std::min<size_t>(len, size - pos);
+    memcpy(&self->ring_[pos], buf, first);
+    if (first < len) memcpy(&self->ring_[0], buf + first, len - first);
+    self->rHead_.store(h + len, std::memory_order_release);
+}
+
+// Takes fixed 16 KiB chunks so every sink sees the same block size, sleeps briefly when empty.
+void Engine::processLoop() {
+    const size_t size = ring_.size();
+    const size_t chunk = 16384;  // multiple of 2 (I/Q pairs) and of the FFT input
+    std::vector<uint8_t> tmp(chunk);
+    while (procRun_.load(std::memory_order_relaxed)) {
+        size_t h = rHead_.load(std::memory_order_acquire);
+        size_t t = rTail_.load(std::memory_order_relaxed);
+        if (h - t < chunk) {
+            usleep(2000);
+            continue;
+        }
+        size_t pos = t % size;
+        size_t first = std::min(chunk, size - pos);
+        memcpy(tmp.data(), &ring_[pos], first);
+        if (first < chunk) memcpy(tmp.data() + first, &ring_[0], chunk - first);
+        rTail_.store(t + chunk, std::memory_order_release);
+        iqRec.write(tmp.data(), chunk);
+        spectrum.feed(tmp.data(), chunk);
+        SampleSink* s = sink_.load();
+        if (s) s->onSamples(tmp.data(), chunk);
+    }
+}
