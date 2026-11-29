@@ -35,6 +35,11 @@ android {
         applicationId = "app.pocketspectra"
         minSdk = 28
         targetSdk = 35
+        // Both are literals on purpose: F-Droid finds new versions by reading this file at each
+        // tag with regular expressions, it does not run Gradle. From the release after 1.8.2:
+        // versionCode = major * 10000 + minor * 100 + patch (1.8.3 -> 10803). VersionCodeTest
+        // fails when the two disagree. A store changelog (changelogs/<versionCode>.txt) is named
+        // after the versionCode.
         versionCode = 182
         versionName = "1.8.2"
         ndk {
