@@ -24,6 +24,27 @@ class DigitalVoiceRunnerTest {
         assertEquals(3, c.seconds)
     }
 
+    @Test fun dmrLateEntryAndEncrypted() {
+        val r = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined))
+        // joined after the header: voice first, then the colour code, then the IDs of the embedded LC
+        r.handle("D|V|1|-1|0|0|1|0", now = 1000)
+        assertEquals("", r.calls.value.single().source)
+        r.handle("D|H|1|5|0|0|1|0", now = 1060)
+        assertEquals(5, r.calls.value.single().colorCode)
+        assertFalse(r.calls.value.single().encrypted)
+        r.handle("D|H|1|5|2621234|262|1|1", now = 1240)
+        val c = r.calls.value.single()
+        assertEquals("262", c.target)
+        assertEquals("2621234", c.source)
+        assertTrue(c.encrypted)
+        r.handle("D|E|1|0|0|0|1|0", now = 3000)
+        assertTrue(r.calls.value.single().encrypted)
+        // a header that says encrypted before the voice starts
+        r.handle("D|H|2|5|2635678|9|1|1", now = 4000)
+        r.handle("D|V|2|0|0|0|1|0", now = 4100)
+        assertTrue(r.calls.value.first { it.running }.encrypted)
+    }
+
     @Test fun dmrSlotsSeparate() {
         val r = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined))
         r.handle("D|V|1|0|0|0|1", now = 1000)

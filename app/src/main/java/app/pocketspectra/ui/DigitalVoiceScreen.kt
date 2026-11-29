@@ -270,6 +270,7 @@ private fun CallCard(c: VoiceCall, highlight: Boolean) {
                 )
                 Text(tr("von ") + c.source.ifEmpty { "?" }, fontFamily = FontFamily.Monospace, color = Accent)
                 Spacer(Modifier.weight(1f))
+                if (c.encrypted) Badge(tr("VERSCHLÜSSELT"), Warn)
                 if (c.running) Badge("SPRICHT", Good)
             }
             Text(

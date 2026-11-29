@@ -23,6 +23,7 @@ data class VoiceCall(
     val target: String = "",   // DMR talk group or target ID / dPMR called ID
     val group: Boolean = true,
     val freq: Long = 0,        // channel the call was heard on
+    val encrypted: Boolean = false,  // DMR: announced as encrypted (privacy); the decoder plays nothing
 ) {
     val running: Boolean get() = end == 0L
     val seconds: Long get() = ((if (end == 0L) System.currentTimeMillis() else end) - start) / 1000
@@ -80,18 +81,19 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
             val src = p[4].takeIf { it != "0" } ?: ""
             val dst = p[5].takeIf { it != "0" } ?: ""
             val group = p[6] == "1"
+            val enc = p.getOrNull(7) == "1"
             val i = list.indexOfFirst { it.running && it.mode == VoiceMode.DMR && it.slot == slot }
             when (p[1]) {
                 "H" -> {
-                    val h = VoiceCall(VoiceMode.DMR, now, slot = slot, colorCode = cc, source = src, target = dst, group = group)
+                    val h = VoiceCall(VoiceMode.DMR, now, slot = slot, colorCode = cc, source = src, target = dst, group = group, encrypted = enc)
                     lastHeader[slot] = h
-                    if (i >= 0) list[i] = list[i].copy(source = src, target = dst, group = group, colorCode = cc)
+                    if (i >= 0) list[i] = list[i].copy(source = src, target = dst, group = group, colorCode = cc, encrypted = enc)
                 }
                 "V" -> if (i < 0) {
                     val h = lastHeader[slot]?.takeIf { now - it.start < 3000 }
-                    list.add(0, VoiceCall(VoiceMode.DMR, now, slot = slot, colorCode = h?.colorCode ?: -1, source = h?.source ?: "", target = h?.target ?: "", group = h?.group ?: true, freq = freq))
+                    list.add(0, VoiceCall(VoiceMode.DMR, now, slot = slot, colorCode = h?.colorCode ?: -1, source = h?.source ?: "", target = h?.target ?: "", group = h?.group ?: true, freq = freq, encrypted = h?.encrypted ?: false))
                 }
-                "E" -> if (i >= 0) list[i] = list[i].copy(end = now, source = list[i].source.ifEmpty { src }, target = list[i].target.ifEmpty { dst })
+                "E" -> if (i >= 0) list[i] = list[i].copy(end = now, source = list[i].source.ifEmpty { src }, target = list[i].target.ifEmpty { dst }, encrypted = list[i].encrypted || enc)
             }
         } else if (p[0] == "P" && p.size >= 4) {
             val i = list.indexOfFirst { it.running && it.mode == VoiceMode.DPMR }

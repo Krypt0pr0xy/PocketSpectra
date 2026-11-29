@@ -81,7 +81,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | D-03 | Filter (Auto, 6,25–25 kHz) | DMR / dPMR | `ui:D-03` | ja |
 | D-04 | Rauschsperre: stummt den Ton, Gesprächsliste läuft weiter | DMR / dPMR | `host:dmr` `ui:D-04` | ja |
 | D-05 | Kanalsuche (70 cm, 2 m, PMR446, ±500 kHz), Weiter, Hier bleiben, Trefferliste | DMR / dPMR | `ui:D-05` `galerie:g15g_dmr_kanalsuche` | ja |
-| D-06 | Gesprächsliste mit Frequenz, Dauer, Zeitschlitz | DMR / dPMR | `junit:DigitalVoiceRunnerTest` `ui:D-06` `galerie:g15e_dmr` | ja |
+| D-06 | Gesprächsliste mit Frequenz, Dauer, Zeitschlitz; verschlüsselte DMR-Gespräche gekennzeichnet und stumm | DMR / dPMR | `junit:DigitalVoiceRunnerTest` `ui:D-06` `galerie:g15e_dmr` | ja |
 
 ## B – DAB+
 

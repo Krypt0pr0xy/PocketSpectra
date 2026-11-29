@@ -23,7 +23,13 @@
 //     (16,11,4) rows and column parity, 5-bit checksum). A call joined after its header gets
 //     its colour code from the first EMB received as a code word and talk group / source after
 //     one whole superframe. Shown is only what passed the QR code and, for the LC, the BPTC as
-//     a code word and the checksum.
+//     a code word and the checksum,
+//   - encrypted calls: the standard leaves privacy to the manufacturers but names where it is
+//     announced: the Privacy bit of the service options in the Full LC (TS 102 361-2 table
+//     7.11) and the PI header burst (data type 0, TS 102 361-1 clause 5.1.2.1, tables 6.1 and
+//     B.21). Either one, verified, marks the call as encrypted; its voice frames are then not
+//     handed out (they would be noise). Nothing is decrypted. The PI bit of the EMB is not a
+//     privacy flag (table 9.19: pre-emption and power control indicator).
 // Tables and code layout of the voice frames follow the DSD/dsd-fme sources (read as
 // reference); the Golay and Reed-Solomon parts and all of the embedded signalling are written
 // from ETSI TS 102 361-1 V2.7.1 (clauses 6.1, 7.1.3, 9.1.2, 9.3.2-9.3.4, annexes B, D and E)
@@ -38,6 +44,7 @@
 
 #define DMR_DECODER_TRACE 1  // DmrDecoder::setTrace exists (dmr_file also builds against older decoders)
 #define DMR_DECODER_EMB 1    // EMB and embedded LC are read; Burst and Event carry their results
+#define DMR_DECODER_PRIVACY 1  // PI headers and the Privacy bit are read: Event::encrypted, Burst::privacy
 
 class DmrDecoder {
 public:
@@ -52,6 +59,8 @@ public:
         // code alone (src = dst = 0) or with the IDs of the embedded LC. Sent only when that
         // differs from what the last Header of the call said.
         bool embedded = false;
+        // Header, VoiceEnd: the call is announced as encrypted; no voice frames are handed out
+        bool encrypted = false;
     };
     using VoiceSink = std::function<void(int slot, const char frame[4][24])>;
 
@@ -70,7 +79,8 @@ public:
         // Voice ... RsBad: one per burst. EmbLc ... EmbLcChecksum: in addition, before the Voice
         // record of the burst that completed an embedded LC (accepted / BPTC not a code word
         // after correction / 5-bit checksum wrong).
-        enum Result { Voice, Lc, OtherData, SlotTypeBad, BptcBad, RsBad, EmbLc, EmbLcBptc, EmbLcChecksum } result;
+        // PiHeader: PI header that passed its checks; CrcBad: one whose CRC is wrong.
+        enum Result { Voice, Lc, OtherData, SlotTypeBad, BptcBad, RsBad, EmbLc, EmbLcBptc, EmbLcChecksum, PiHeader, CrcBad } result;
         long syncEnd;   // sample (48 kHz, counted from reset()) after the sync field of the burst
         int sync;       // index into kSync, -1 = voice burst B-F taken at its expected time
         int origin;     // sync of the burst that started the superframe (= sync if that is >= 0)
@@ -82,6 +92,7 @@ public:
         int index = -1;
         enum Emb { NoEmb, EmbBad, EmbFixed, EmbClean } emb = NoEmb;  // not read / no code word within 2 bits / corrected / as sent
         int embCc = -1, embPi = -1, lcss = -1;  // EmbFixed, EmbClean
+        bool privacy = false;  // Lc, EmbLc: Privacy bit of the service options; Voice: frames withheld
     };
     void setTrace(std::function<void(const Burst&)> t) { trace_ = std::move(t); }
 
@@ -118,7 +129,7 @@ private:
     void processBurst(const Pending& q);
     void voiceBurst(long syncEnd, int slot);
     bool embedded(long syncEnd, int slot, Burst& tr);  // true: the call has news to tell
-    void tell(int slot);
+    void tell(int slot, bool embedded);
     int slotOf(long syncEnd, int type);
     int cachSlot(long syncEnd, bool* clean) const;  // 1/2 from the TC bit of the CACH before the burst
 
@@ -140,7 +151,10 @@ private:
         bool lc = false;          // group/src/dst are those of a verified Full LC
         bool group = true;
         uint32_t src = 0, dst = 0;
-        long headerAt = -1;       // sample of the last Voice LC header (-1: none)
+        bool encLc = false;       // Privacy bit of that LC
+        long piAt = -1;           // sample of the call's PI header (-1: none)
+        bool encrypted() const { return encLc || piAt >= 0; }
+        long headerAt = -1;       // sample of the last Voice LC header or PI header (-1: none)
         uint8_t frag[128];        // embedded LC fragments collected so far
         int nFrag = 0;            // 0-3
         int fragCc = -1;          // colour code of their EMBs

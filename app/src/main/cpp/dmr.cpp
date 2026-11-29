@@ -16,6 +16,9 @@ constexpr long kSlotRefAge = 48000;  // the 60 ms rhythm of a transmission is tr
 // A Voice LC header belongs to the voice that starts within 3 s of it (DigitalVoice.kt keeps
 // it as long); an older one is of a call that was not heard.
 constexpr long kHeaderAge = 3 * 48000;
+// Privacy bit of the service options, octet 2 of a call LC (TS 102 361-2 table 7.11: Emergency,
+// Privacy, 2 reserved, Broadcast, OVCM, 2 bits priority)
+constexpr uint8_t kPrivacy = 0x40;
 // parity patterns (4 bits, MSB = first parity bit) of each data bit, from the generator matrices
 // (ETSI TS 102 361-1 tables B.15, B.17, B.14)
 const uint8_t kP1511[11] = {0b1001, 0b1101, 0b1111, 0b1110, 0b0111, 0b1010, 0b0101, 0b1011, 0b1100, 0b0110, 0b0011};
@@ -75,6 +78,18 @@ bool rs129Ok(const uint8_t c[12]) {
         if (syn) return false;
     }
     return true;
+}
+
+// CRC-CCITT of the PI header (TS 102 361-1 clause B.3.8): remainder of x^16 M(x) by
+// x^16 + x^12 + x^5 + 1 from 0000, inverted (formulas B.18 to B.20); the data type's mask
+// 6969 (table B.21) lies over it. True if the last two of the 12 octets are that of the first 10.
+bool piCrcOk(const uint8_t b[12]) {
+    uint16_t crc = 0;
+    for (int i = 0; i < 10; i++) {
+        crc ^= (uint16_t)(b[i] << 8);
+        for (int k = 0; k < 8; k++) crc = (uint16_t)((crc << 1) ^ ((crc & 0x8000) ? 0x1021 : 0));
+    }
+    return (uint16_t)(~crc ^ 0x6969) == (uint16_t)(b[10] << 8 | b[11]);
 }
 
 // Quadratic residue (16,7,6): the 9 parity bits (first one = MSB) of each of the 7 EMB data
@@ -416,9 +431,10 @@ void DmrDecoder::processBurst(const Pending& q) {
         Call& c = call_[slot];
         if (!inCall_[slot] && c.headerAt >= 0 && se - c.headerAt > kHeaderAge) c = Call();
         const bool news = type < 0 && embedded(se, slot, tr);
+        tr.privacy = c.encrypted();
         done(Burst::Voice);
         voiceBurst(se, slot);
-        if (news) tell(slot);
+        if (news) tell(slot, true);
         if (voiceLeft_[slot] > 0) {
             voiceLeft_[slot]--;
             long next = se + kSlotPeriod;
@@ -445,12 +461,25 @@ void DmrDecoder::processBurst(const Pending& q) {
     int ccdt = golayDecode(rx);
     if (ccdt < 0) return done(Burst::SlotTypeBad);
     int cc = tr.colorCode = ccdt >> 4, dt = tr.dataType = ccdt & 15;
-    if (dt != 1 && dt != 2) return done(Burst::OtherData);  // only Voice LC header / terminator with LC (table 6.1)
+    if (dt > 2) return done(Burst::OtherData);  // only PI header, Voice LC header, terminator with LC (table 6.1)
     uint8_t lc[96];
     if (!bptcDecode(info.data(), lc)) return done(Burst::BptcBad);
-    // Full LC: 9 octets and the RS(12,9) checksum under the mask of the data type (table B.21)
     uint8_t b[12];
     for (int i = 0; i < 12; i++) { b[i] = 0; for (int j = 0; j < 8; j++) b[i] = (uint8_t)(b[i] << 1 | lc[8 * i + j]); }
+    Call& c = call_[slot];
+    if (dt == 0) {
+        // PI header (clause 5.1.2.1, figure 5.6): follows the Voice LC header of a call with
+        // privacy; trunked systems send it alone (figure 5.7). Its content is the
+        // manufacturer's; that it is there says the voice is encrypted.
+        if (!piCrcOk(b)) return done(Burst::CrcBad);
+        done(Burst::PiHeader);
+        if (cc != c.cc || (!inCall_[slot] && c.headerAt >= 0 && se - c.headerAt > kHeaderAge)) c = Call();
+        c.cc = cc;
+        c.piAt = c.headerAt = se;
+        tell(slot, false);
+        return;
+    }
+    // Full LC: 9 octets and the RS(12,9) checksum under the mask of the data type (table B.21)
     for (int i = 9; i < 12; i++) b[i] ^= dt == 1 ? 0x96 : 0x99;
     if (!rs129Ok(b)) return done(Burst::RsBad);
     Event e;
@@ -464,11 +493,14 @@ void DmrDecoder::processBurst(const Pending& q) {
     if (flco == 0 || flco == 3) {
         tr.dst = e.dst = (uint32_t)(b[3] << 16 | b[4] << 8 | b[5]);
         tr.src = e.src = (uint32_t)(b[6] << 16 | b[7] << 8 | b[8]);
+        tr.privacy = (b[2] & kPrivacy) != 0;
     }
     done(Burst::Lc);
     if (flco != 0 && flco != 3 && dt == 1) return;
     std::lock_guard<std::mutex> l(mtx_);
-    Call& c = call_[slot];
+    // a PI header of this call start (the bursts before it; headers may be repeated) stays
+    const long piAt = c.cc == cc && c.piAt >= 0 && se - c.piAt < kSlotRefAge / 2 ? c.piAt : -1;
+    e.encrypted = tr.privacy || (dt == 1 ? piAt >= 0 : c.encrypted());
     c = Call();
     if (dt == 1) {
         c.cc = cc;
@@ -476,6 +508,8 @@ void DmrDecoder::processBurst(const Pending& q) {
         c.group = e.group;
         c.src = e.src;
         c.dst = e.dst;
+        c.encLc = tr.privacy;
+        c.piAt = piAt;
         c.headerAt = se;
         e.kind = Event::Header;
         out_.push_back(e);
@@ -532,7 +566,7 @@ bool DmrDecoder::embedded(long se, int slot, Burst& tr) {
         c.ccOther = -1;
     } else if (c.cc < 0 || cc == c.ccOther) {
         news = true;
-        if (c.cc >= 0) { c.lc = false; c.src = c.dst = 0; c.group = true; }
+        if (c.cc >= 0) { c.lc = c.encLc = false; c.src = c.dst = 0; c.group = true; c.piAt = -1; }
         c.cc = cc;
         c.ccOther = -1;
     } else {
@@ -560,22 +594,25 @@ bool DmrDecoder::embedded(long se, int slot, Burst& tr) {
         if (t.flco == 0 || t.flco == 3) {
             t.dst = (uint32_t)(lc[3] << 16 | lc[4] << 8 | lc[5]);
             t.src = (uint32_t)(lc[6] << 16 | lc[7] << 8 | lc[8]);
+            t.privacy = (lc[2] & kPrivacy) != 0;
         }
     }
     if (trace_) trace_(t);
     // IDs only of a call LC, with the colour code the call has, and not the all-zero block
     if (bad || cc != c.cc || (t.flco != 0 && t.flco != 3) || (t.src == 0 && t.dst == 0)) return news;
     const bool group = t.flco == 0;
-    if (!c.lc || c.src != t.src || c.dst != t.dst || c.group != group) news = true;
+    if (!c.lc || c.src != t.src || c.dst != t.dst || c.group != group || c.encLc != t.privacy) news = true;
     c.lc = true;
     c.group = group;
     c.src = t.src;
     c.dst = t.dst;
+    c.encLc = t.privacy;
     return news;
 }
 
-// Header event with what the embedded signalling told of the call in `slot`
-void DmrDecoder::tell(int slot) {
+// Header event with what is known of the call in `slot`: after news from the embedded
+// signalling or a PI header
+void DmrDecoder::tell(int slot, bool embedded) {
     const Call& c = call_[slot];
     Event e;
     e.kind = Event::Header;
@@ -584,7 +621,8 @@ void DmrDecoder::tell(int slot) {
     e.group = c.group;
     e.src = c.src;
     e.dst = c.dst;
-    e.embedded = true;
+    e.embedded = embedded;
+    e.encrypted = c.encrypted();
     std::lock_guard<std::mutex> l(mtx_);
     out_.push_back(e);
 }
@@ -612,7 +650,8 @@ void DmrDecoder::voiceBurst(long se, int slot) {
         std::lock_guard<std::mutex> l(mtx_);
         out_.push_back({Event::VoiceStart, slot});
     }
-    if (sink_) {
+    // an encrypted call: the frames are no speech without the key
+    if (sink_ && !call_[slot].encrypted()) {
         sink_(slot, f1);
         sink_(slot, f2);
         sink_(slot, f3);

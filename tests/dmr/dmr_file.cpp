@@ -22,13 +22,16 @@
 //   EVENT       what the app gets (DigitalVoiceScreen): Header (talk group or target, source,
 //               colour code, slot), VoiceStart, VoiceEnd. "from=embedded": a Header made of the
 //               embedded signalling of the voice bursts (late entry), with the colour code
-//               alone (tg=0 src=0) or with the IDs of the embedded LC
+//               alone (tg=0 src=0) or with the IDs of the embedded LC. "encrypted": the call
+//               is announced as encrypted (Privacy bit of an LC or a PI header); its voice
+//               frames are not handed out, so there are no VOICE lines for it
 //   VOICE       a run of voice bursts in one slot without a gap (60 ms apart)
 //   LC          header / terminator that passed all checks: sync, slot, colour code, FLCO, FID,
-//               target, source
+//               target, source, "privacy" if the Privacy bit of the service options is set
+//   PI          PI header (announces an encrypted call) that passed all checks
 //   REJECT      data burst left out: slot type not correctable (Golay), BPTC block not
-//               correctable, LC checksum wrong (RS); embedded LC whose BPTC block is not a
-//               code word or whose 5-bit checksum is wrong
+//               correctable, LC checksum wrong (RS), CRC of a PI header wrong; embedded LC
+//               whose BPTC block is not a code word or whose 5-bit checksum is wrong
 //   EMB-LC      embedded LC of voice bursts B-E that passed all checks: slot, colour code of
 //               the EMB, FLCO, FID, target, source
 //   SUPERFRAME  voice superframe: sync of its burst A, slot, bursts decoded of 6, EMB fields
@@ -120,12 +123,16 @@ struct Report {
 #ifdef DMR_DECODER_EMB
         if (e.embedded && !compare) from = " from=embedded";
 #endif
-        add(t, "EVENT      %s slot=%d cc=%d %s=%u src=%u%s", e.kind == DmrDecoder::Event::Header ? "Header" : "VoiceEnd", e.slot, e.colorCode, e.group ? "tg" : "to", e.dst, e.src, from);
+        const char* enc = "";
+#ifdef DMR_DECODER_PRIVACY
+        if (e.encrypted && !compare) enc = " encrypted";
+#endif
+        add(t, "EVENT      %s slot=%d cc=%d %s=%u src=%u%s%s", e.kind == DmrDecoder::Event::Header ? "Header" : "VoiceEnd", e.slot, e.colorCode, e.group ? "tg" : "to", e.dst, e.src, from, enc);
     }
 
 #ifdef DMR_DECODER_TRACE
     struct Sf { long start = -1; int sync = 0, bursts = 0, emb = 0; } sf[3];
-    long emb[4] = {0, 0, 0, 0}, embLc[3] = {0, 0, 0};
+    long emb[4] = {0, 0, 0, 0}, embLc[3] = {0, 0, 0}, pi = 0, rejCrc = 0, withheld = 0;
     long sfStarted = 0, sfComplete = 0, lcOk[3] = {0, 0, 0}, rejSlotType = 0, rejBptc = 0, rejRs = 0;
     std::map<int, long> otherData;
     void closeSf(int s) {
@@ -144,6 +151,11 @@ struct Report {
     void burst(const DmrDecoder::Burst& b) {
         double t = b.syncEnd / 48000.0;
         const char* sync = kSyncName[b.sync >= 0 ? b.sync : b.origin];
+        const char* privacy = "";
+#ifdef DMR_DECODER_PRIVACY
+        if (b.privacy) privacy = " privacy";
+        withheld += b.result == DmrDecoder::Burst::Voice && b.privacy;
+#endif
         switch (b.result) {
             case DmrDecoder::Burst::Voice:
                 if (b.sync >= 0) { closeSf(b.slot); sf[b.slot].start = b.syncEnd; sf[b.slot].sync = b.sync; }
@@ -156,14 +168,18 @@ struct Report {
 #ifdef DMR_DECODER_EMB
             case DmrDecoder::Burst::EmbLc:
                 embLc[0]++;
-                add(t, "EMB-LC     slot=%d sync=%s cc=%d flco=%d fid=%d dst=%u src=%u", b.slot, sync, b.colorCode, b.flco, b.fid, b.dst, b.src);
+                add(t, "EMB-LC     slot=%d sync=%s cc=%d flco=%d fid=%d dst=%u src=%u%s", b.slot, sync, b.colorCode, b.flco, b.fid, b.dst, b.src, privacy);
                 break;
             case DmrDecoder::Burst::EmbLcBptc: embLc[1]++; add(t, "REJECT     slot=%d sync=%s cc=%d embedded LC BPTC", b.slot, sync, b.embCc); break;
             case DmrDecoder::Burst::EmbLcChecksum: embLc[2]++; add(t, "REJECT     slot=%d sync=%s cc=%d embedded LC checksum", b.slot, sync, b.embCc); break;
 #endif
+#ifdef DMR_DECODER_PRIVACY
+            case DmrDecoder::Burst::PiHeader: pi++; add(t, "PI         PI-Header slot=%d sync=%s cc=%d", b.slot, sync, b.colorCode); break;
+            case DmrDecoder::Burst::CrcBad: rejCrc++; add(t, "REJECT     slot=%d sync=%s cc=%d %s CRC", b.slot, sync, b.colorCode, kDataType[b.dataType]); break;
+#endif
             case DmrDecoder::Burst::Lc:
                 lcOk[b.dataType]++;
-                add(t, "LC         %s slot=%d sync=%s cc=%d flco=%d fid=%d dst=%u src=%u", kDataType[b.dataType], b.slot, sync, b.colorCode, b.flco, b.fid, b.dst, b.src);
+                add(t, "LC         %s slot=%d sync=%s cc=%d flco=%d fid=%d dst=%u src=%u%s", kDataType[b.dataType], b.slot, sync, b.colorCode, b.flco, b.fid, b.dst, b.src, privacy);
                 break;
             case DmrDecoder::Burst::OtherData: otherData[b.dataType]++; break;
             case DmrDecoder::Burst::SlotTypeBad: rejSlotType++; add(t, "REJECT     slot=%d sync=%s slot-type (Golay)", b.slot, sync); break;
@@ -190,6 +206,9 @@ struct Report {
 #ifdef DMR_DECODER_EMB
         printf("SUMMARY emb as-sent=%ld corrected=%ld unreadable=%ld embedded-lc: accepted=%ld rejected: bptc=%ld checksum=%ld\n",
                emb[DmrDecoder::Burst::EmbClean], emb[DmrDecoder::Burst::EmbFixed], emb[DmrDecoder::Burst::EmbBad], embLc[0], embLc[1], embLc[2]);
+#endif
+#ifdef DMR_DECODER_PRIVACY
+        printf("SUMMARY privacy: pi-headers=%ld rejected-crc=%ld voice-bursts-withheld=%ld\n", pi, rejCrc, withheld);
 #endif
 #endif
     }

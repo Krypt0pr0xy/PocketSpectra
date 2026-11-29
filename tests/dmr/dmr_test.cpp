@@ -10,7 +10,8 @@
 // Further cases: headers and terminators with bit errors, noise, handhelds without CACH (MS
 // sourced, TDMA direct mode in either slot and in both at once, carrier only during the bursts),
 // a CACH with bit errors; late entry (no header: colour code and IDs from the embedded
-// signalling), embedded LCs that fail a check, voice bursts without embedded signalling.
+// signalling), embedded LCs that fail a check, voice bursts without embedded signalling;
+// calls announced as encrypted (Privacy bit, PI header): flagged, no voice frames.
 // dmr_test --samples <dir> writes sample recordings for dmr_file.cpp instead of testing.
 // Speech output (voice_out.h): every received frame becomes a synthetic 8 kHz "speech" frame
 // (two tones under a syllable envelope, continuous across frames) and goes through
@@ -87,10 +88,10 @@ static const uint8_t kRs[9][3] = {{0x1C, 0xBC, 0xFD}, {0x89, 0x31, 0x08}, {0xAD,
 // Data Type CRC Mask of the LC checksum, table B.21 (0 = this test sends no checksum for the type)
 static uint8_t crcMask(int dt) { return dt == 1 ? 0x96 : dt == 2 ? 0x99 : 0; }
 
-// Full LC (TS 102 361-2 tables 7.1/7.2: FLCO, FID 0, service options 0, target, source) with the
+// Full LC (TS 102 361-2 tables 7.1/7.2: FLCO, FID 0, service options, target, source) with the
 // RS(12,9) checksum under the data type's mask, as 96 bits
-static void fullLc(int dt, int flco, uint32_t dst, uint32_t src, uint8_t lc[96]) {
-    uint8_t bytes[12] = {(uint8_t)flco, 0x00, 0x00, (uint8_t)(dst >> 16), (uint8_t)(dst >> 8), (uint8_t)dst, (uint8_t)(src >> 16), (uint8_t)(src >> 8), (uint8_t)src, 0, 0, 0};
+static void fullLc(int dt, int flco, uint32_t dst, uint32_t src, uint8_t lc[96], uint8_t options = 0) {
+    uint8_t bytes[12] = {(uint8_t)flco, 0x00, options, (uint8_t)(dst >> 16), (uint8_t)(dst >> 8), (uint8_t)dst, (uint8_t)(src >> 16), (uint8_t)(src >> 8), (uint8_t)src, 0, 0, 0};
     if (crcMask(dt))
         for (int j = 0; j < 3; j++) {
             for (int i = 0; i < 9; i++) bytes[9 + j] ^= gfMul(bytes[i], kRs[i][j]);
@@ -110,12 +111,35 @@ static std::vector<int> dataBits(const std::vector<uint8_t>& info, const std::ve
     return b;
 }
 
-static std::vector<int> dataBurst(int cc, int dt, uint32_t dst, uint32_t src, bool errors, int sync = 0) {
+static std::vector<int> dataBurst(int cc, int dt, uint32_t dst, uint32_t src, bool errors, int sync = 0, uint8_t options = 0) {
     uint8_t lc[96];
-    fullLc(dt, 0, dst, src, lc);
+    fullLc(dt, 0, dst, src, lc, options);
     auto info = bptc(lc);
     if (errors) { info[17] ^= 1; info[120] ^= 1; }  // two bit errors, BPTC corrects them
     return dataBits(info, slotType(cc, dt), sync);
+}
+
+// Privacy bit of the service options (TS 102 361-2 table 7.11)
+static const uint8_t kPrivacy = 0x40;
+// PI header (TS 102 361-1 clause 5.1.2.1; data type 0, table 9.22): 10 octets whose meaning
+// the standard leaves open (here: 21 01 02 and a counter, as a manufacturer might put
+// algorithm, key number and initialisation vector) and the CRC-CCITT of clause B.3.8 under
+// the mask 6969 (table B.21); `crcOff` is added to the CRC
+static std::vector<int> piHeader(int cc, int sync = 0, int crcOff = 0) {
+    uint8_t bytes[12] = {0x21, 0x01, 0x02, 0x00, 0xDE, 0xAD, 0xBE, 0xEF, 0x00, 0x01, 0, 0};
+    // FH(x) = (x^16 M(x) mod GH(x)) + IH(x), bit by bit: GH = x^16 + x^12 + x^5 + 1 (B.18)
+    unsigned rem = 0;
+    for (int i = 0; i < 80 + 16; i++) {
+        const unsigned in = i < 80 ? (bytes[i / 8] >> (7 - i % 8)) & 1u : 0u;
+        rem = rem << 1 | in;
+        if (rem & 0x10000) rem ^= 0x11021;
+    }
+    const unsigned crc = ((rem ^ 0xFFFF) ^ 0x6969) + (unsigned)crcOff;
+    bytes[10] = (uint8_t)(crc >> 8);
+    bytes[11] = (uint8_t)crc;
+    uint8_t d[96];
+    for (int b = 0; b < 12; b++) for (int i = 0; i < 8; i++) d[8 * b + i] = (bytes[b] >> (7 - i)) & 1;
+    return dataBits(bptc(d), slotType(cc, 0), sync);
 }
 
 static Frame randomFrame() {
@@ -455,6 +479,8 @@ static std::vector<int> otherCodeWord(int cc, int dt, uint32_t dst, uint32_t src
 //       slot 2 a second call (TG 9 from 2635678) that starts while the first one runs
 //   dmr_late_entry.f32  the same repeater heard from the middle of the first call's first
 //       superframe on: no header of that call
+//   dmr_encrypted.f32  a repeater: slot 1 a call announced as encrypted (Privacy bit in the LC
+//       and a PI header; TG 262 from 2621234), then an open one; slot 2 an open call (TG 9)
 //   PS_DIGIVOICE_438450000_240000_438400000_20260101-120000.cu8  raw I/Q as the app records it:
 //       one handheld (MS sourced, TG 9 from 2621234), carrier only during its bursts
 static int writeSamples(const std::string& dir) {
@@ -484,6 +510,26 @@ static int writeSamples(const std::string& dir) {
     if (!f) return 1;
     fwrite(x.data() + bsBurstAt(2 + 3), 4, x.size() - bsBurstAt(2 + 3), f);
     fclose(f);
+    {
+        std::vector<std::vector<int>> s1, s2;
+        const Emb enc = {5, lc9(0, 262, 2621234, kPrivacy), true};
+        s1.push_back(dataBurst(5, 1, 262, 2621234, false, 0, kPrivacy));
+        s1.push_back(piHeader(5));
+        for (auto& b : voiceCall(2, sent, 1, &enc)) s1.push_back(b);
+        s1.push_back(dataBurst(5, 2, 262, 2621234, false, 0, kPrivacy));
+        s1.push_back(dataBurst(5, 1, 262, 2621234, false));
+        for (auto& b : voiceCall(1, sent, 1, &e1)) s1.push_back(b);
+        s1.push_back(dataBurst(5, 2, 262, 2621234, false));
+        s2.push_back(dataBurst(5, 1, 9, 2635678, false));
+        for (auto& b : voiceCall(2, sent, 1, &e2)) s2.push_back(b);
+        s2.push_back(dataBurst(5, 2, 9, 2635678, false));
+        while (s2.size() < s1.size()) s2.push_back(idle());
+        std::vector<float> y = discriminator(bsSymbols(s1, s2));
+        f = fopen((dir + "/dmr_encrypted.f32").c_str(), "wb");
+        if (!f) return 1;
+        fwrite(y.data(), 4, y.size(), f);
+        fclose(f);
+    }
     f = fopen((dir + "/dmr_repeater.wav").c_str(), "wb");
     if (!f) return 1;
     const uint32_t bytes = (uint32_t)(2 * x.size()), hdr[11] = {0x46464952, 36 + bytes, 0x45564157, 0x20746d66, 16, 0x00010001, 48000, 96000, 0x00100002, 0x61746164, bytes};
@@ -913,6 +959,53 @@ int main(int argc, char** argv) {
               DmrDecoder::embLcDecode(embLc(lc, 1).data(), out) == 2 && null,
               "Codes der eingebetteten Signalisierung: QR(16,7,6) Mindestabstand %d, %ld Fehlermuster bis 2 Bit korrigiert, %ld mit 3 Bit abgelehnt; Hamming(16,11,4) Mindestabstand %d; eingebettete LC mit %ld Mustern bis 2 Bitfehler richtig, %ld abgelehnt, %ld falsch",
               dmin, fixed, refused, hmin, lcOk, lcRefused, lcBad);
+    }
+    // ---- Encrypted calls (privacy): Privacy bit of the service options (TS 102 361-2 table 7.11)
+    // and PI header (TS 102 361-1 clause 5.1.2.1). Announced as encrypted, no voice frames handed out.
+    {
+        struct Case { const char* name; bool lcBit, embBit, pi, late; int piCrc; bool want; };
+        for (const Case& k : {Case{"Privacy-Bit im Kopf und in der eingebetteten LC", true, true, false, false, 0, true},
+                              Case{"PI-Kopf nach dem Kopf, Privacy-Bit nicht gesetzt", false, false, true, false, 0, true},
+                              Case{"PI-Kopf allein (Bündelfunk), Privacy-Bit in der eingebetteten LC", false, true, true, true, 0, true},
+                              Case{"Späteinstieg, Privacy-Bit nur in der eingebetteten LC", false, true, false, true, 0, true},
+                              Case{"PI-Kopf mit falscher CRC, sonst offen", false, false, true, false, 1, false}}) {
+            // slot 1: the call of the case (3 superframes), then an open call of the same radio;
+            // slot 2: an open call all the time
+            std::vector<std::vector<int>> slot1, slot2;
+            std::vector<Frame> first, second, other;
+            const Emb e = {5, lc9(0, 262, 2621234, k.embBit ? kPrivacy : 0), true}, e2 = {5, lc9(0, 9, 2635678), true};
+            if (!k.late) slot1.push_back(dataBurst(5, 1, 262, 2621234, false, 0, k.lcBit ? kPrivacy : 0));
+            if (k.pi) slot1.push_back(piHeader(5, 0, k.piCrc));
+            for (auto& b : voiceCall(3, first, 1, &e)) slot1.push_back(b);
+            slot1.push_back(dataBurst(5, 2, 262, 2621234, false, 0, k.embBit ? kPrivacy : 0));
+            const size_t firstBursts = slot1.size();
+            slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+            for (auto& b : voiceCall(2, second, 1, &e5)) slot1.push_back(b);
+            slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
+            slot2.push_back(dataBurst(5, 1, 9, 2635678, false));
+            for (auto& b : voiceCall((int)slot1.size() / 6, other, 1, &e2)) slot2.push_back(b);
+            while (slot2.size() < slot1.size()) slot2.push_back(idle());
+            Heard h = hear(discriminator(bsSymbols(slot1, slot2)));
+            // slot 1: frames handed out during the first call, flags of its events, the second call
+            const long split = (long)bsBurstAt(firstBursts) ;
+            int enc = 0, open = 0, endEnc = 0, later = 0;
+            for (size_t i = 0; i < h.ev.size(); i++) {
+                const auto& ev = h.ev[i];
+                if (ev.slot != 1) { later += ev.encrypted; continue; }
+                if (h.at[i] >= split) { later += ev.encrypted; continue; }
+                if (ev.kind == DmrDecoder::Event::Header) (ev.encrypted ? enc : open)++;
+                if (ev.kind == DmrDecoder::Event::VoiceEnd) endEnc += ev.encrypted;
+            }
+            // frames of the first call handed out: all of slot 1 but those of the second call
+            const int out1 = h.inSlot(1) - (int)second.size();
+            std::vector<Frame> all = first;
+            all.insert(all.end(), second.begin(), second.end());
+            const bool voice = k.want ? (k.late && !k.pi ? out1 <= 15 : out1 == 0) : h.exact(1, all) == (int)all.size();
+            CHECK(voice && (k.want ? enc >= 1 && endEnc == 1 : enc == 0 && endEnc == 0) && later == 0 && h.exact(2, other) == (int)other.size() &&
+                  h.count(DmrDecoder::Event::VoiceStart) == 3 && h.traced(DmrDecoder::Burst::CrcBad) == (k.piCrc ? 1 : 0),
+                  "%s: %d Meldungen «verschlüsselt», %d Sprachrahmen des Gesprächs ausgegeben (von %zu), Folgegespräch und anderer Zeitschlitz offen: %d von %zu und %d von %zu Rahmen",
+                  k.name, enc + endEnc, out1, first.size(), h.inSlot(1) - out1, second.size(), h.exact(2, other), other.size());
+        }
     }
     // ---- Handhelds: no CACH. Voice bursts B-F belong to the slot of their burst A.
     {
