@@ -4120,6 +4120,58 @@
 "ui/RecordingsScreen.kt:206"
 ],
 [
+"Wetterballons, Vaisala RS41 · Frequenz suchen lassen oder antippen",
+"ui/SondeScreen.kt:120"
+],
+[
+"Weitersuchen",
+"ui/SondeScreen.kt:122"
+],
+[
+"Suchen",
+"ui/SondeScreen.kt:122"
+],
+[
+"{0} · Fenster {1} von {2}",
+"ui/SondeScreen.kt:130"
+],
+[
+"{0} nicht dekodiert",
+"ui/SondeScreen.kt:131"
+],
+[
+"Träger",
+"ui/SondeScreen.kt:131"
+],
+[
+"Suche 400–406 MHz nach einer Sonde ab und bleibe bei der ersten stehen. Starts meist um 0, 6, 12 und 18 Uhr (UTC).",
+"ui/SondeScreen.kt:147"
+],
+[
+"Warte auf eine Sonde … Frequenz unbekannt? „Suchen“ geht 400–406 MHz durch und bleibt bei der ersten Sonde stehen. Starts meist um 0, 6, 12 und 18 Uhr (UTC).",
+"ui/SondeScreen.kt:148"
+],
+[
+"„Suchen“ findet die Frequenz einer Sonde selbst, oder Frequenz oben antippen und Empfang starten. Antenne ca. 17 cm senkrecht.",
+"ui/SondeScreen.kt:149"
+],
+[
+"Gefundene Frequenzen ({0})",
+"ui/SondeScreen.kt:176"
+],
+[
+"Träger, nicht dekodiert",
+"ui/SondeScreen.kt:189"
+],
+[
+"Wetterballons (RS41, DFM, M10, M20) · Frequenz suchen lassen oder antippen",
+"ui/SondeScreen.kt:121"
+],
+[
+"Seriennummer folgt",
+"ui/SondeScreen.kt:171"
+],
+[
 "Digitalfunk der Funkamateure: kurze Meldungen mit Rufzeichen, Locator und Rapport in Zeitschlitzen von 15 s (FT8) oder 7,5 s (FT4). Die Uhr des Handys muss auf etwa eine Sekunde stimmen.",
 "ui/Ft8Screen.kt:100"
 ],
@@ -4144,16 +4196,76 @@
 "ui/Ft8Screen.kt:197"
 ],
 [
+"Morse-Decoder",
+"ui/CwPanel.kt:51"
+],
+[
+"{0} WPM",
+"ui/CwPanel.kt:54"
+],
+[
+"Text löschen",
+"ui/CwPanel.kt:56"
+],
+[
+"Wartet auf Morsezeichen. Den Sender auf 100 Hz genau einstellen.",
+"ui/CwPanel.kt:65"
+],
+[
+"145,825 (ISS, Satelliten)",
+"ui/AprsScreen.kt:77"
+],
+[
+"432,500 (70 cm)",
+"ui/AprsScreen.kt:77"
+],
+[
+"{0} · angehalten",
+"ui/AprsScreen.kt:232"
+],
+[
+"{0} · neueste zuerst",
+"ui/AprsScreen.kt:233"
+],
+[
+"Warte auf Pakete …",
+"ui/AprsScreen.kt:234"
+],
+[
+"Empfang starten, um Pakete zu sehen",
+"ui/AprsScreen.kt:235"
+],
+[
+"1200 Bd zeigt nur APRS-Pakete (UI); 9600 Bd alle Rahmenarten.",
+"ui/AprsScreen.kt:239"
+],
+[
+"{0} Bytes",
+"ui/AprsScreen.kt:255"
+],
+[
+"D-STAR und YSF (System Fusion, C4FM) im Amateurfunk: Anzeige, wer sendet, ohne Sprache.",
+"ui/DigitalVoiceScreen.kt:91"
+],
+[
+"{0}: Rufzeichen, Relais, Text und Position werden angezeigt. Sprache wird nicht dekodiert, der Ton bleibt stumm.",
+"ui/DigitalVoiceScreen.kt:141"
+],
+[
+"ohne Sprache",
+"ui/DigitalVoiceScreen.kt:302"
+],
+[
 "Wetterfax",
 "data/Recordings.kt:85"
 ],
 [
 "Wetterfax · {0}",
-"sdr/Radio.kt:1182"
+"sdr/Radio.kt:1163"
 ],
 [
 "Fax",
-"ui/DigitalScreen.kt:32"
+"ui/DigitalScreen.kt:29"
 ],
 [
 "Wetterkarten per Funkfax auf Kurzwelle (120 Zeilen pro Minute), z. B. vom Deutschen Wetterdienst. Ein Bild beginnt mit dem Startton von selbst oder mit „Jetzt starten“.",
@@ -4209,107 +4321,135 @@
 ],
 [
 "Funkfernschreiben auf Kurzwelle: Wetterberichte des Deutschen Wetterdienstes und Funkamateure. Zwei Töne, 45,45 bis 75 Baud, Zeichensatz ITA2.",
-"ui/RttyScreen.kt:87"
+"ui/RttyScreen.kt:81"
 ],
 [
 "Mitte zwischen den Tönen. Empfang in USB auf {0} (1 kHz darunter).",
-"ui/RttyScreen.kt:104"
+"ui/RttyScreen.kt:98"
 ],
 [
 "Amateurfunk {0}: Digimodes {1} bis {2}.",
-"ui/RttyScreen.kt:106"
-],
-[
-"Kopieren",
-"ui/RttyScreen.kt:125"
-],
-[
-"Warte auf Text …",
-"ui/RttyScreen.kt:137"
-],
-[
-"Starte den Empfang, um Text zu sehen.",
-"ui/RttyScreen.kt:137"
-],
-[
-"Angehalten: Es wird weiter empfangen, der neue Text erscheint mit „Weiter“.",
-"ui/RttyScreen.kt:147"
-],
-[
-"Sender",
-"ui/RttyScreen.kt:149"
+"ui/RttyScreen.kt:100"
 ],
 [
 "Deutscher Wetterdienst (50 Baud)",
-"ui/RttyScreen.kt:153"
+"ui/RttyScreen.kt:108"
 ],
 [
 "Amateurfunk (45,45 Baud, 170 Hz)",
-"ui/RttyScreen.kt:165"
+"ui/RttyScreen.kt:120"
+],
+[
+"Kopieren",
+"ui/RttyScreen.kt:141"
+],
+[
+"Warte auf Text …",
+"ui/RttyScreen.kt:153"
+],
+[
+"Starte den Empfang, um Text zu sehen.",
+"ui/RttyScreen.kt:153"
+],
+[
+"Angehalten: Es wird weiter empfangen, der neue Text erscheint mit „Weiter“.",
+"ui/RttyScreen.kt:163"
 ],
 [
 "Baud",
-"ui/RttyScreen.kt:181"
+"ui/RttyScreen.kt:168"
 ],
 [
 "Shift",
-"ui/RttyScreen.kt:182"
+"ui/RttyScreen.kt:169"
 ],
 [
 "Polarität",
-"ui/RttyScreen.kt:184"
+"ui/RttyScreen.kt:171"
 ],
 [
 "Normal",
-"ui/RttyScreen.kt:185"
+"ui/RttyScreen.kt:172"
 ],
 [
 "Umgekehrt",
-"ui/RttyScreen.kt:185"
+"ui/RttyScreen.kt:172"
 ],
 [
 "Nach Leerzeichen Buchstaben",
-"ui/RttyScreen.kt:189"
+"ui/RttyScreen.kt:176"
 ],
 [
 "„Unshift on Space“: Ein Leerzeichen schaltet von Ziffern auf Buchstaben zurück. Aus, wenn nach Leerzeichen Buchstaben statt Zahlen kommen.",
-"ui/RttyScreen.kt:190"
+"ui/RttyScreen.kt:177"
 ],
 [
 "Normal: Mark (Ruhezustand) ist der höhere Ton, wie bei Funkamateuren. Ziffern und Zeichen nach ITA2 (CCITT), nicht nach der US-Variante. Der Text bleibt nur, bis du die App schließt.",
-"ui/RttyScreen.kt:198"
+"ui/RttyScreen.kt:185"
 ],
 [
 "Keine zwei Töne im Abstand {0} Hz. Tippe auf ein Signal, um es in die Mitte zu holen.",
-"ui/RttyScreen.kt:265"
+"ui/RttyScreen.kt:252"
 ],
 [
 "Mark {0} Hz (grün), Space {1} Hz (gelb), Ablage {2} Hz, {3}",
-"ui/RttyScreen.kt:267"
+"ui/RttyScreen.kt:254"
 ],
 [
 "umgekehrt",
-"ui/RttyScreen.kt:268"
+"ui/RttyScreen.kt:255"
 ],
 [
 "normal",
-"ui/RttyScreen.kt:268"
+"ui/RttyScreen.kt:255"
 ],
 [
 "Text kommt",
-"ui/RttyScreen.kt:277"
+"ui/RttyScreen.kt:264"
 ],
 [
 "Töne gefunden, warte auf Text …",
-"ui/RttyScreen.kt:278"
+"ui/RttyScreen.kt:265"
 ],
 [
 "Suche Signal …",
-"ui/RttyScreen.kt:279"
+"ui/RttyScreen.kt:266"
 ],
 [
 "RTTY-Text teilen",
-"ui/RttyScreen.kt:288"
+"ui/RttyScreen.kt:275"
+],
+[
+"Sender",
+"ui/RttyScreen.kt:141"
+],
+[
+"Sprachdekodierung M17 (Codec 2)",
+"ui/About.kt:61"
+],
+[
+"DMR / dPMR / M17",
+"ui/DigitalVoiceScreen.kt:89"
+],
+[
+"M17, der offene Amateurfunk-Betrieb: Rufzeichen, Text, Position und Sprache (Codec 2).",
+"ui/DigitalVoiceScreen.kt:91"
+],
+[
+"Sprache 3200",
+"ui/DigitalVoiceScreen.kt:299"
+],
+[
+"Sprache + Daten 1600",
+"ui/DigitalVoiceScreen.kt:300"
+],
+[
+"Reflektor {0}",
+"ui/DigitalVoiceScreen.kt:307"
+],
+[
+"signiert",
+"ui/DigitalVoiceScreen.kt:308"
 ],
 [
 "Zeitzeichen der PTB aus Mainflingen auf 77,5 kHz: Uhrzeit, Datum und Ankündigungen. Die erste Uhrzeit braucht zwei bis drei Minuten: eine ganze Minute lesen und mit der nächsten bestätigen.",
@@ -4378,10 +4518,6 @@
 [
 "1–14 Fremddaten (Warnungen, Wetter), nicht angezeigt · 15 Rufbit · 16 Ankündigung Zeitzone · 17/18 MESZ/MEZ · 19 Ankündigung Schaltsekunde · 21–28 Minute · 29–35 Stunde · 36–58 Datum · 59 ohne Absenkung: Minutenanfang",
 "ui/Dcf77Screen.kt:185"
-],
-[
-"Träger",
-"ui/Dcf77Screen.kt:225"
 ],
 [
 "{0} dB über Rauschen · {1} Hz Ablage",

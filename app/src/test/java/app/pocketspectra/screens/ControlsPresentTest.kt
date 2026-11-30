@@ -176,7 +176,7 @@ class ControlsPresentTest {
         click("Fax"); see("G-17", "Wetterfax"); see("G-17", "DWD"); see("G-17", "Northwood")
         click("RTTY"); see("G-18", "Polarität"); see("G-18", "Nach Leerzeichen Buchstaben"); see("G-18", "Pause", icon = true)
         see("G-19", "Deutscher Wetterdienst"); see("G-19", "10100,8 kHz"); see("G-19", "20 m")
-        click("DCF77"); see("G-20", "Zeitzeichen der PTB"); see("G-20", "Mithören")
+        click("DCF77"); see("G-24", "Zeitzeichen der PTB"); see("G-24", "Mithören")
         done()
     }
 
