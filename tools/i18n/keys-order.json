@@ -4118,5 +4118,21 @@
 [
 "Ton||Aufnahme",
 "ui/RecordingsScreen.kt:206"
+],
+[
+"Morse-Decoder",
+"ui/CwPanel.kt:51"
+],
+[
+"{0} WPM",
+"ui/CwPanel.kt:54"
+],
+[
+"Text löschen",
+"ui/CwPanel.kt:56"
+],
+[
+"Wartet auf Morsezeichen. Den Sender auf 100 Hz genau einstellen.",
+"ui/CwPanel.kt:65"
 ]
 ]

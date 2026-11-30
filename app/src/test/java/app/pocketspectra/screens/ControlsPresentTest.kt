@@ -114,6 +114,13 @@ class ControlsPresentTest {
         done()
     }
 
+    @Test fun cwFeatures() {
+        start(Function.RADIO, Demod.CW, 0, bandwidth = 500)
+        see("V-19", "Morse-Decoder")
+        see("V-19", "Text löschen", icon = true)
+        done()
+    }
+
     @Test fun voiceWfmFeatures() {
         start(Function.RADIO, Demod.WFM, 0, bandwidth = 0)
         see("V-05", "UKW hat einen eigenen Wert")

@@ -64,6 +64,7 @@ fun RadioProScreen() {
     val fn by Radio.function.collectAsState()
     val sig by Radio.signal.collectAsState()
     val toneHeard by Radio.toneHeard.collectAsState()
+    val cw by Radio.cw.collectAsState()
     val rec by Radio.rec.collectAsState()
     val rds by Radio.rds.collectAsState()
     val memories by Radio.memories.collectAsState()
@@ -119,6 +120,7 @@ fun RadioProScreen() {
                     if (active && a.demod == Demod.WFM && rds.rt.isNotEmpty()) Text(rds.rt, color = TextDim, fontSize = Type.Hint, maxLines = 1)
                 }
             }
+            if (a.demod == Demod.CW && cw.on) CwPanel(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, end = 6.dp, bottom = 28.dp), overlay = true)
             // top-right: zoom
             Row(Modifier.align(Alignment.TopEnd).padding(end = 4.dp, top = 26.dp), verticalAlignment = Alignment.CenterVertically) {
                 Surface(color = Bg.copy(alpha = 0.72f), shape = RoundedCornerShape(Corner.S)) {
@@ -199,6 +201,11 @@ fun RadioProScreen() {
                     selected = a.afc,
                     onClick = { Radio.setAfc(!a.afc) },
                     label = { Text(tr("Auto-Feinabstimmung"), fontSize = Type.Caption, maxLines = 1, softWrap = false) },
+                )
+                if (a.demod == Demod.CW) FilterChip(
+                    selected = cw.on,
+                    onClick = { Radio.setCwDecode(!cw.on) },
+                    label = { Text(tr("Morse-Decoder"), fontSize = Type.Caption, maxLines = 1, softWrap = false) },
                 )
                 // one button cycling through the levels: the column is narrow
                 FilterChip(
