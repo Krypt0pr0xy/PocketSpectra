@@ -36,6 +36,8 @@ Die vollständige Liste mit Urheberzeilen und Hinweisen ist `app/src/main/assets
 
 Die fünf Programme rtl_433, dump1090, multimon-ng, meteor_demod und meteor_decode sind eigene ausführbare Dateien, die die App startet. In `libpocketspectra.so` gelinkt sind libusb, rtl-sdr, welle.io mit seinen Bibliotheken und mbelib.
 
+Die eingecheckten Programme in `app/src/main/jniLibs` sind die, die der GitHub-Runner (Ubuntu, NDK für Linux) mit `scripts/build_tools.sh` aus diesen Quellen baut; die CI baut sie bei jedem Lauf neu und vergleicht Bit für Bit. Das Ergebnis hängt nicht vom Verzeichnis ab, in dem gebaut wird. Das NDK für macOS liefert denselben Code mit einer anderen Build-ID (seine Laufzeitobjekte nennen einen anderen Compiler-Stand), ein Build auf dem Mac weicht deshalb in 20 Bytes je Programm ab.
+
 ## Lokale Änderungen
 
 - **rtl-sdr** `src/librtlsdr.c`, `include/rtl-sdr.h`: neue Funktion `rtlsdr_open_fd(dev, fd)`. Sie übernimmt den Dateideskriptor des Android-`UsbDeviceConnection` per `libusb_wrap_sys_device()`. Der gemeinsame Teil von `rtlsdr_open()` steckt jetzt in `rtlsdr_open_common()`. Der Test-Schreibzugriff beim Öffnen wird bis zu fünfmal wiederholt, bevor der Stick per USB-Reset zurückgesetzt wird (ein Reset kann unter Android den Dateideskriptor ungültig machen). Neue Funktion `rtlsdr_mark_lost(dev)`: markiert einen hängenden Stick, damit `rtlsdr_close()` keine Register mehr schreibt, die nur in Zeitüberschreitungen laufen würden.
