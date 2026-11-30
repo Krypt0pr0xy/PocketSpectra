@@ -4,6 +4,7 @@ package app.pocketspectra.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.pocketspectra.data.DabStation
 import app.pocketspectra.data.Demod
@@ -96,6 +98,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio.voiceScanner, "_state", app.pocketspectra.sdr.ScanState())
         setFlow(Radio, "_tone", app.pocketspectra.sdr.ToneSetting())
         setFlow(Radio, "_voiceBw", 0)
+        setFlow(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
         setFlow(Radio, "_toneHeard", app.pocketspectra.sdr.ToneHeard())
         setFlow(Radio, "_analog", AnalogState(100_400_000, Demod.WFM, 0, 100_000, -100f))
         setFlow(Radio, "_signal", SignalState(-42f, stereo = true, wfmWidth = 200_000, stereoShare = 1f))
@@ -256,6 +259,41 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     @Test fun sonde() { demo(Function.SONDE); shot("g15c_sonden") { app.pocketspectra.ui.SondeScreen() } }
     @Test fun vdl2() { demo(Function.VDL2); shot("g15d_vdl2") { app.pocketspectra.ui.Vdl2Screen() } }
     @Test fun digitalVoice() { demo(Function.DIGIVOICE); shot("g15e_dmr") { app.pocketspectra.ui.DigitalVoiceScreen() } }
+    private fun signallingCalls(now: Long): List<app.pocketspectra.sdr.VoiceCall> {
+        val d = app.pocketspectra.sdr.VoiceMode.DSTAR
+        val y = app.pocketspectra.sdr.VoiceMode.YSF
+        return listOf(
+            app.pocketspectra.sdr.VoiceCall(d, now - 6_000, source = "N0CALL/ID51", target = "CQCQCQ", via = listOf("DB0XYZ B", "DB0XYZ G"), text = "Pocket Spectra Test", position = "48.11730, 11.51667", freq = 438_500_000),
+            app.pocketspectra.sdr.VoiceCall(d, now - 95_000, now - 80_000, source = "DL9XYZ", target = "N0CALL", group = false, via = listOf("", ""), freq = 145_375_000),
+            app.pocketspectra.sdr.VoiceCall(d, now - 200_000, now - 196_000, via = listOf("", ""), freq = 438_500_000),
+            app.pocketspectra.sdr.VoiceCall(y, now - 300_000, now - 291_000, source = "N0CALL", target = "ALL", via = listOf("DB0XYZ", "DB0ABC"), info = "V/D 2 · DG-ID 42", freq = 439_000_000),
+            app.pocketspectra.sdr.VoiceCall(y, now - 420_000, now - 400_000, source = "DL9XYZ/P", target = "N0CALL", group = false, via = listOf("DB0XYZ", ""), info = "Voice FR", freq = 439_000_000),
+        )
+    }
+    @Test fun digitalVoiceDstar() {
+        demo(Function.DIGIVOICE)
+        setFlow(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DSTAR)
+        setFlow(Radio, "_voiceFreq", 438_500_000L)
+        setFlow(Radio.voice, "_calls", signallingCalls(System.currentTimeMillis()))
+        shot("g15h_dstar") { app.pocketspectra.ui.DigitalVoiceScreen() }
+    }
+    @Test fun digitalVoiceYsf() {
+        demo(Function.DIGIVOICE)
+        setFlow(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.YSF)
+        setFlow(Radio, "_voiceFreq", 439_000_000L)
+        setFlow(Radio.voice, "_calls", signallingCalls(System.currentTimeMillis()).drop(3))
+        shot("g15i_ysf") { app.pocketspectra.ui.DigitalVoiceScreen() }
+    }
+    /** The call cards of D-STAR and System Fusion on their own (on the screen they sit below the fold). */
+    @Test fun digitalVoiceSignallingCards() {
+        demo(Function.DIGIVOICE)
+        val calls = signallingCalls(System.currentTimeMillis())
+        shot("g15j_dstar_ysf_liste") {
+            androidx.compose.foundation.layout.Column(
+                Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) { calls.forEach { app.pocketspectra.ui.CallCard(it, highlight = it.running) } }
+        }
+    }
     @Test fun digitalVoiceScan() {
         demo(Function.DIGIVOICE)
         val now = System.currentTimeMillis()

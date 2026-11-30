@@ -67,7 +67,7 @@ object NativeSdr {
     external fun setToneSquelch(mode: Int, value: Int)
     /** heard signalling: [CTCSS tone index or -1, DCS code (negative = inverted) or 0] */
     external fun toneHeard(): IntArray
-    /** DMR + dPMR sync words found so far (channel scan) */
+    /** Sync words of the digital voice decoders found so far: DMR, dPMR, D-STAR, System Fusion (channel scan) */
     external fun voiceSyncs(): Long
     external fun setHwFrequency(hz: Long)
     external fun centerFrequency(): Long
@@ -84,7 +84,13 @@ object NativeSdr {
     /** DMR / dPMR decoders on the NFM discriminator; their speech replaces the FM audio. */
     external fun setDmrDecoder(on: Boolean)
     external fun setDpmrDecoder(on: Boolean)
-    /** Events, one per line. DMR: D|H/V/E|slot|cc|src|dst|group  dPMR: P|V/I/E|called|calling */
+    /** Signalling decoder on the NFM discriminator, without voice: 0 off, 1 D-STAR, 2 System Fusion (YSF). */
+    external fun setSignallingDecoder(which: Int)
+    /**
+     * Events, one per line. DMR: D|H/V/E|slot|cc|src|dst|group  dPMR: P|V/I/E|called|calling
+     * D-STAR: S|V/H/E|MY|suffix|UR|RPT1|RPT2|latitude|longitude|text
+     * System Fusion: Y|V/H/E|source|destination|downlink|uplink|data type|call mode|DG-ID
+     */
     external fun digitalVoicePoll(): String
     /** VDL2 frames: records 0x1E, fields 0x1F: src|srcType|dst|dstType|kind|acars|reg|label|flight|text|level */
     external fun vdl2Poll(): ByteArray
