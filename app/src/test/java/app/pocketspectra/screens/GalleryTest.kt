@@ -94,6 +94,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio, "_function", fn)
         setFlow(Radio, "_snr", if (fn == Function.IDLE) null else 23f)
         setFlow(Radio.voiceScanner, "_state", app.pocketspectra.sdr.ScanState())
+        setFlow(Radio.sondeScanner, "_state", app.pocketspectra.sdr.ScanState())
         setFlow(Radio, "_tone", app.pocketspectra.sdr.ToneSetting())
         setFlow(Radio, "_voiceBw", 0)
         setFlow(Radio, "_toneHeard", app.pocketspectra.sdr.ToneHeard())
@@ -254,6 +255,23 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     @Test fun acars() { demo(Function.ACARS); shot("g15_acars") { app.pocketspectra.ui.AcarsScreen() } }
     @Test fun aprs() { demo(Function.APRS); shot("g15b_aprs") { app.pocketspectra.ui.AprsScreen() } }
     @Test fun sonde() { demo(Function.SONDE); shot("g15c_sonden") { app.pocketspectra.ui.SondeScreen() } }
+    // frequency search running: status line, a sonde found earlier and a carrier it could not decode
+    @Test fun sondeSearch() {
+        demo(Function.SONDE)
+        Radio.sonde.clear()
+        val now = System.currentTimeMillis()
+        setFlow(
+            Radio.sondeScanner, "_state",
+            app.pocketspectra.sdr.ScanState(
+                running = true, status = "Suche 402,000 MHz – 403,020 MHz", channels = 598, windows = 7, window = 3,
+                hits = listOf(
+                    app.pocketspectra.sdr.ScanHit(401_500_000, "", Demod.NFM, 15_000, now - 4_000, 14f, 1, unverified = true),
+                    app.pocketspectra.sdr.ScanHit(403_000_000, "", Demod.NFM, 15_000, now - 95_000, 21f, 1),
+                ),
+            ),
+        )
+        shot("g15h_sonden_suche") { app.pocketspectra.ui.SondeScreen() }
+    }
     @Test fun vdl2() { demo(Function.VDL2); shot("g15d_vdl2") { app.pocketspectra.ui.Vdl2Screen() } }
     @Test fun digitalVoice() { demo(Function.DIGIVOICE); shot("g15e_dmr") { app.pocketspectra.ui.DigitalVoiceScreen() } }
     @Test fun digitalVoiceScan() {

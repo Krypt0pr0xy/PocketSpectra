@@ -4118,5 +4118,49 @@
 [
 "Ton||Aufnahme",
 "ui/RecordingsScreen.kt:206"
+],
+[
+"Wetterballons, Vaisala RS41 · Frequenz suchen lassen oder antippen",
+"ui/SondeScreen.kt:120"
+],
+[
+"Weitersuchen",
+"ui/SondeScreen.kt:122"
+],
+[
+"Suchen",
+"ui/SondeScreen.kt:122"
+],
+[
+"{0} · Fenster {1} von {2}",
+"ui/SondeScreen.kt:130"
+],
+[
+"{0} nicht dekodiert",
+"ui/SondeScreen.kt:131"
+],
+[
+"Träger",
+"ui/SondeScreen.kt:131"
+],
+[
+"Suche 400–406 MHz nach einer Sonde ab und bleibe bei der ersten stehen. Starts meist um 0, 6, 12 und 18 Uhr (UTC).",
+"ui/SondeScreen.kt:147"
+],
+[
+"Warte auf eine Sonde … Frequenz unbekannt? „Suchen“ geht 400–406 MHz durch und bleibt bei der ersten Sonde stehen. Starts meist um 0, 6, 12 und 18 Uhr (UTC).",
+"ui/SondeScreen.kt:148"
+],
+[
+"„Suchen“ findet die Frequenz einer Sonde selbst, oder Frequenz oben antippen und Empfang starten. Antenne ca. 17 cm senkrecht.",
+"ui/SondeScreen.kt:149"
+],
+[
+"Gefundene Frequenzen ({0})",
+"ui/SondeScreen.kt:176"
+],
+[
+"Träger, nicht dekodiert",
+"ui/SondeScreen.kt:189"
 ]
 ]

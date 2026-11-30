@@ -78,6 +78,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **G-10** APRS 144,800 MHz: Stationen auf der Karte
 - [ ] **G-11** Radiosonde zur Startzeit: Position und Höhe
 - [ ] **G-12** VDL2 136,975 MHz: Nachrichten
+- [ ] **G-14** Radiosonde zur Startzeit, „Suchen“: bleibt auf der Frequenz der Sonde stehen, Position erscheint; ohne Sonde läuft die Suche weiter
 
 **Einstellungen**
 - [ ] **E-01** Gain von Automatisch auf einen festen Wert: Pegel ändert sich
