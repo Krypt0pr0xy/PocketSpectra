@@ -305,6 +305,7 @@ JNIEXPORT jstring JNICALL FN(rdsInfo)(JNIEnv* env, jobject) {
 }
 
 JNIEXPORT void JNICALL FN(setAudioTap)(JNIEnv*, jobject, jboolean on) { E().analog.setAudioTap(on); }
+JNIEXPORT void JNICALL FN(setAudioTapRaw)(JNIEnv*, jobject, jboolean on) { E().analog.setAudioTapRaw(on); }
 
 JNIEXPORT jint JNICALL FN(readAudioTap)(JNIEnv* env, jobject, jfloatArray out) {
     jsize len = env->GetArrayLength(out);

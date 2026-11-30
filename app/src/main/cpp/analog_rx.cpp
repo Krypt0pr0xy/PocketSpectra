@@ -446,10 +446,11 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     const int tm = demod_ == Demod::NFM ? toneMode_.load() : 0, tv = toneValue_.load();
     const bool toneOk = tm == 0 || (tm == 1 && tone_.ctcss() == tv) || (tm == 2 && tone_.dcs() == tv);
     const bool sonde = (sondeOn_.load() || digitalVoice) && demod_ == Demod::NFM;
+    const bool tapRaw = audioTapRaw_.load(std::memory_order_relaxed);
     sondeBuf_.clear();
     for (size_t i = 0; i < m; i++) {
         cf x = nar_[i];
-        float y = 0;
+        float y = 0, pre = 0;  // pre: before the AGC (raw audio tap)
         switch (demod_) {
             case Demod::NFM: {
                 cf d = x * std::conj(lastNfm_);
@@ -459,24 +460,27 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
                 if (sonde) sondeBuf_.push_back(disc);
                 det_.feedFm(disc * 10000.f);  // nfmScale: 1.0 = 10 kHz
                 tone_.feed(disc);
-                y = dc_.step(disc);
+                y = pre = dc_.step(disc);
                 if (toneMode_.load(std::memory_order_relaxed) != 0) y = highpass(highpass(y, hp1_), hp2_);
                 break;
             }
             // envelope detector
             case Demod::AM:
                 det_.feedAm(x);
-                y = agc(dc_.step(std::abs(x)));
+                pre = dc_.step(std::abs(x));
+                y = agc(pre);
                 break;
             // the complex sideband filter already removed the other side: real part = audio
             case Demod::USB:
             case Demod::LSB:
-                y = agc(x.real());
+                pre = x.real();
+                y = agc(pre);
                 break;
             case Demod::CW: {
                 cf t = x;
                 bfo_.mix(&t, 1);
-                y = agc(t.real());
+                pre = t.real();
+                y = agc(pre);
                 break;
             }
             case Demod::SAM:
@@ -509,13 +513,14 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
                 samPhase_ += samFreq_ + 0.02f * pe;
                 if (samPhase_ > kPi) samPhase_ -= 2 * kPi;
                 if (samPhase_ < -kPi) samPhase_ += 2 * kPi;
-                y = agc(dc_.step(b.real()));
+                pre = dc_.step(b.real());
+                y = agc(pre);
                 break;
             }
             default:
                 break;
         }
-        if (audioTapOn_.load(std::memory_order_relaxed)) audioTapTmp_.push_back(y);  // decoders get it unfiltered
+        if (audioTapOn_.load(std::memory_order_relaxed)) audioTapTmp_.push_back(tapRaw ? pre : y);  // decoders get it unfiltered
         y = nr_.step(y);
         if (!open || muted || !toneOk) y = 0;
         stereoOut_[2 * i] = y;

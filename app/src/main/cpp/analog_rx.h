@@ -79,6 +79,9 @@ public:
     // Audio tap for decoders running in Kotlin/Java (SSTV): demodulated 48 kHz mono audio,
     // taken before squelch and mute. Read with readAudioTap() from one consumer thread.
     void setAudioTap(bool on);
+    // With raw on, the tap carries the demodulator output before the AGC, so a decoder can measure
+    // the signal's amplitude (DCF77 in CW: the carrier as a 700 Hz tone at its received level).
+    void setAudioTapRaw(bool on) { audioTapRaw_.store(on); }
     size_t readAudioTap(float* out, size_t max) {
         if (audioTapClear_.exchange(false)) audioTap_.clear();  // consumer side: start empty
         return audioTap_.read(out, max);
@@ -201,7 +204,7 @@ private:
 
     SpscRing<float> audioTap_{kAudioRate * 8};  // 8 s
     std::atomic<bool> audioTapClear_{false};  // set by setAudioTap(true), done by the reader
-    std::atomic<bool> audioTapOn_{false};
+    std::atomic<bool> audioTapOn_{false}, audioTapRaw_{false};
     std::vector<float> audioTapTmp_;
 
     std::atomic<float> squelchDb_{-200.f}, signalDb_{-120.f};
