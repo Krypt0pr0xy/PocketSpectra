@@ -981,8 +981,12 @@ object Radio : UsbConnector.Listener {
             }
             Function.FT8 -> {
                 ft8.stop()
+                NativeSdr.setAudioMuted(false)
+            }
             Function.FAX -> {
                 fax.stop()
+                NativeSdr.setAudioMuted(false)
+            }
             Function.RTTY -> {
                 rtty.stop()
                 NativeSdr.setAudioMuted(false)
