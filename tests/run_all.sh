@@ -18,6 +18,14 @@
 #          embedded LC) -> DmrDecoder, also at 240 kS/s; late entry, encrypted calls, 20 s calls with clock
 #          offset and noise; speech output (voice_out.h): gaps, clicks, images against the former output
 #   dpmr   own dPMR transmitter (FS2 frames, CCH with IDs, AMBE frames) -> DpmrDecoder
+#   dstar  own D-STAR transmitter (header with code, interleaver, scrambler and CRC; voice frames with slow
+#          data: text, header again, NMEA and D-PRS lines; GMSK) -> AnalogRx NFM -> DstarDecoder behind the
+#          signalling sink: all fields, late entry, end, offset, both polarities, clock off, bit errors, noise
+#          table, noise alone; constants against the references' tables; DMR and dPMR signals must not start it
+#   ysf    own System Fusion transmitter (FICH with Golay and code, data channels with whitening and CRC;
+#          header, V/D mode 1 and 2, Voice FR, terminator; C4FM) -> AnalogRx NFM -> YsfDecoder: callsigns,
+#          late entry, offset, half deviation, clock off, bit errors, noise table, noise alone; DMR, dPMR and
+#          D-STAR signals must not start it. dv_file replays a recording through both (none included)
 #   aprs   AFSK1200 test transmitter -> multimon-ng -A (APRS mode) at two noise levels
 #   engine USB ring buffer, stall watchdog, hung-stick close and reconnect (fake driver), rtl_tcp source (fake server), raw recording + playback, WAV
 #   apt    own NOAA APT encoder: WAV import and wide FM through AnalogRx -> AptDecoder
@@ -31,7 +39,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan perf nr afc sonde vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt}
+TESTS=${*:-dsp wfm snr tone scan perf nr afc sonde vdl2 dmr dpmr dstar ysf rds ais acars engine dab ism adsb pager aprs sstv apt lrpt}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -120,6 +128,17 @@ for t in $TESTS; do
       cp $T/dsp/audio_out.h $T/dpmr/dpmr_test.cpp $D/
       g++ -O2 -std=c++17 -I$D -o $D/t $D/dpmr_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t ;;
+    dstar|ysf)
+      # the decoders sit behind AnalogRx's signalling sink, so only these two tests stage them; the DMR
+      # test transmitter is built here once more: its recordings are the DMR signals that must not start them
+      D=$(stage $t dsp.h dsp.cpp analog_rx.h analog_rx.cpp dstar.h dstar.cpp ysf.h ysf.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      cp $T/dsp/audio_out.h $T/dstar/dv_signal.h $T/dstar/dstar_tx.h $T/ysf/ysf_tx.h $T/dstar/dstar_test.cpp $T/ysf/ysf_test.cpp $T/dstar/dv_file.cpp $T/dmr/dmr_test.cpp $D/
+      RX="$D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp"
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/${t}_test.cpp $D/dstar.cpp $D/ysf.cpp $RX -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/dv_file $D/dv_file.cpp $D/dstar.cpp $D/ysf.cpp $RX -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/dmr_test $D/dmr_test.cpp $RX -pthread
+      mkdir -p $D/dmr && $D/dmr_test --samples $D/dmr
+      $D/t $D/dmr/dmr_repeater.wav $D/dmr/dmr_alias_gps.f32 $D/dmr/dmr_weak_100ppm.f32 ;;
     rds)
       D=$(stage rds dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/rds/rds_test.cpp $D/
