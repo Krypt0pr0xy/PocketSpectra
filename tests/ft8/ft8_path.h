@@ -6,6 +6,8 @@
 #pragma once
 #include "analog_rx.h"
 #include "ft8_rx.h"
+#include <cstdint>
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <complex>

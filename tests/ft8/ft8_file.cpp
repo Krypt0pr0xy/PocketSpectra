@@ -6,6 +6,9 @@
 // Default: audio -> 48 kHz -> Ft8Rx (resampler, slot collector, decoder). With -radio the audio
 // is first put on a USB carrier at 1.92 MS/s and received with AnalogRx like from the stick.
 #include "ft8_path.h"
+#include <iterator>
+#include <cstdint>
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <fstream>

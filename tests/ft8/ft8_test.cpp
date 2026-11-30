@@ -3,6 +3,7 @@
 // different audio frequencies and levels, noise sweep, empty slots, wrong phone clock,
 // consecutive slots with a late start and lost samples. Exit code 1 on any failed check.
 #include "ft8_path.h"
+#include <algorithm>
 #include <cstdio>
 
 static int g_fail = 0;

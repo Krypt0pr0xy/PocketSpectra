@@ -3,6 +3,7 @@
 #include "ft8_rx.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 
