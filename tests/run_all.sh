@@ -12,6 +12,9 @@
 #   scan   scanner automatic squelch: noise / carrier / speech detection (NFM quieting, AM coherence)
 #   perf   computing load of every path and a 10-minute UKW long run (memory, audio continuity)
 #   afc    automatic fine tuning: AM, AM-Sync, NFM, CW off-frequency, noise, neighbour channel
+#   cw     own Morse keyer (speeds, shaped edges, jitter, stretched spacing) on a carrier -> AnalogRx CW ->
+#          CwDecoder: texts with prosigns, speed changes, tone beside the pitch, neighbour, noise sweep,
+#          noise alone. cw_file replays a recording the same way (recordings not included)
 #   sonde  own RS41 radiosonde transmitter (GFSK, scrambled frames, GPS) -> AnalogRx NFM -> Rs41Decoder
 #   vdl2   own VDL2 transmitter (AVLC/ACARS, HDLC, RS interleave, header FEC, scrambler, D8PSK) -> Vdl2Decoder
 #   dmr    own DMR repeater transmitter (two slots, LC header/terminator, voice superframes with EMB and
@@ -31,7 +34,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan perf nr afc sonde vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt}
+TESTS=${*:-dsp wfm snr tone scan perf nr afc cw sonde vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -100,6 +103,13 @@ for t in $TESTS; do
       cp $T/dsp/audio_out.h $T/afc/afc_test.cpp $D/
       g++ -O2 -std=c++17 -I$D -o $D/t $D/afc_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t ;;
+    cw)
+      D=$(stage cw dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.h cw.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      cp $T/dsp/audio_out.h $T/cw/cw_path.h $T/cw/cw_test.cpp $T/cw/cw_file.cpp $D/
+      for p in cw_test cw_file; do
+        g++ -O2 -std=c++17 -I$D -o $D/$p $D/$p.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      done
+      $D/cw_test ;;
     sonde)
       D=$(stage sonde dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.h cw.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sonde/rs41_test.cpp $D/
