@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Image
@@ -156,24 +157,7 @@ fun SstvScreen() {
         if (images.isEmpty()) {
             item { Text(tr("Noch keine Bilder. Sie werden automatisch gespeichert."), color = TextDim, fontSize = Type.Label) }
         }
-        items(images.chunked(3), key = { row -> row.first().file.name }) { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { img ->
-                    AsyncImage(
-                        model = img.file,
-                        contentDescription = img.mode,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .weight(1f)
-                            .aspectRatio(4f / 3f)
-                            .clip(RoundedCornerShape(Corner.M))
-                            .background(Surface1)
-                            .clickable { show = img },
-                    )
-                }
-                repeat(3 - row.size) { Box(Modifier.weight(1f)) }
-            }
-        }
+        pictureGrid(images) { show = it }
     }
 
     if (keypad) {
@@ -183,39 +167,67 @@ fun SstvScreen() {
         }
     }
     show?.let { img ->
-        val ctx = LocalContext.current
-        AlertDialog(
-            onDismissRequest = { show = null },
-            containerColor = Surface1,
-            title = { Text(img.mode) },
-            text = {
-                Column {
-                    AsyncImage(model = img.file, contentDescription = img.mode, modifier = Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
-                    Text(
-                        SimpleDateFormat("dd.MM.yyyy HH:mm:ss", app.pocketspectra.i18n.I18n.locale).format(Date(img.time)),
-                        color = TextDim,
-                        fontSize = Type.Caption,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
-            },
-            confirmButton = { TextButton(onClick = { share(ctx, img) }) { Text(tr("Teilen")) } },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { Radio.sstv.delete(img); show = null }) { Text(tr("Löschen"), color = Bad) }
-                    TextButton(onClick = { show = null }) { Text(tr("Schließen")) }
-                }
-            },
-        )
+        PictureDialog(img, tr("SSTV-Bild teilen"), onDelete = { Radio.sstv.delete(img); show = null }, onDismiss = { show = null })
     }
 }
 
+/** Saved pictures as thumbnails, three in a row (SSTV and fax). */
+fun LazyListScope.pictureGrid(images: List<SstvImage>, onOpen: (SstvImage) -> Unit) {
+    items(images.chunked(3), key = { row -> row.first().file.name }) { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { img ->
+                AsyncImage(
+                    model = img.file,
+                    contentDescription = img.mode,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .weight(1f)
+                        .aspectRatio(4f / 3f)
+                        .clip(RoundedCornerShape(Corner.M))
+                        .background(Surface1)
+                        .clickable { onOpen(img) },
+                )
+            }
+            repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+        }
+    }
+}
+
+/** One saved picture large, with share and delete. */
+@Composable
+fun PictureDialog(img: SstvImage, shareTitle: String, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Surface1,
+        title = { Text(img.mode) },
+        text = {
+            Column {
+                AsyncImage(model = img.file, contentDescription = img.mode, modifier = Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
+                Text(
+                    SimpleDateFormat("dd.MM.yyyy HH:mm:ss", app.pocketspectra.i18n.I18n.locale).format(Date(img.time)),
+                    color = TextDim,
+                    fontSize = Type.Caption,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { share(ctx, img, shareTitle) }) { Text(tr("Teilen")) } },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onDelete) { Text(tr("Löschen"), color = Bad) }
+                TextButton(onClick = onDismiss) { Text(tr("Schließen")) }
+            }
+        },
+    )
+}
+
 /** Shares a picture via FileProvider. */
-private fun share(ctx: Context, img: SstvImage) {
+private fun share(ctx: Context, img: SstvImage, title: String) {
     val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", img.file)
     val send = Intent(Intent.ACTION_SEND)
         .setType("image/png")
         .putExtra(Intent.EXTRA_STREAM, uri)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    ctx.startActivity(Intent.createChooser(send, tr("SSTV-Bild teilen")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    ctx.startActivity(Intent.createChooser(send, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }

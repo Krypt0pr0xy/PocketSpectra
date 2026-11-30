@@ -19,6 +19,7 @@ Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md) · Alle Fu
 | **433 MHz: Signalanalyse** | OOK/FSK, Pulsbreiten, SNR, Frequenzversatz, Decoder-Vorschlag, Rohsignal speichern und teilen | rtl_433 `-A` |
 | **Digital: Pager** | POCSAG 512/1200/2400 und FLEX, deutscher Zeichensatz | multimon-ng |
 | **Digital: SSTV** | Robot, Martin, Scottie, PD, Wraase mit Moduserkennung, Galerie | Robot36 |
+| **Digital: Wetterfax** | Funkfax auf Kurzwelle (USB), 120 Zeilen/min, IOC 576/288; Sender DWD und Northwood; Start mit Startton und Phasenlinien oder von Hand, Stopp mit Stoppton; linker Rand und Schräglage am Bild einstellbar; Galerie | eigener Decoder (Java) |
 | **Digital: Satelliten** | Überflugvorhersage (SGP4, Bahndaten offline mit Online-Abgleich), Meteor-LRPT, NOAA-APT (die NOAA-Satelliten senden seit 2025 nicht mehr; der Decoder liest noch WAV-Aufnahmen), automatischer Empfang am Überflug | eigener APT-Decoder, meteor_demod/meteor_decode |
 | **Digital: AIS** | Schiffe auf beiden Kanälen mit Name, Typ, Flagge, Kurs und Ziel auf der Karte | eigener Decoder (C++) |
 | **Digital: APRS** | Amateurfunk-Positionen auf 144,800 MHz mit Karte und Spuren (unkomprimiert, komprimiert, Mic-E, Objekte); Packet-Radio mit 1200 und 9600 Bd (G3RUH), Paket-Monitor für AX.25-Rahmen | multimon-ng (1200 Bd), eigener Decoder (9600 Bd, C++), eigener Parser |
@@ -69,7 +70,7 @@ scripts/build_tools.sh        # nur nach Änderungen an rtl_433 / dump1090 / mul
 ## Tests
 
 ```
-tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc cw sonde vdl2 dmr dpmr dstar ysf rds ais acars engine dab ism adsb pager aprs packet sstv apt lrpt ft8
+tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc cw sonde vdl2 dmr dpmr dstar ysf rds ais acars engine dab ism adsb pager aprs packet sstv fax apt lrpt ft8
 ./gradlew :app:testDebugUnitTest                    # JUnit (Parser, Antennenrechner, …)
 ./gradlew :app:testDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
                                                    # Bildschirmfotos aller Ansichten in 4 Größen + Schrift 130 % -> app/build/gallery

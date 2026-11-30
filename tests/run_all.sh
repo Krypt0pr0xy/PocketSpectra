@@ -49,6 +49,8 @@
 #   rds    own RDS encoder (0A/2A/4A) in an FM stereo multiplex -> AnalogRx -> RdsDecoder
 #   ais    own AIS transmitter (real AIVDM payloads, HDLC, NRZI, GMSK) on both channels -> AisRx
 #   acars  own ACARS transmitter (ARINC 618 frames, MSK on AM, both tone conventions) -> AcarsRx
+#   fax    own radiofax transmitter (start tone, phasing, chart, stop tone) in USB -> AnalogRx audio tap -> FaxDecoder:
+#          clock error with slant correction, tuning error, manual start in the middle, noise, false starts
 #   pager  synthetic POCSAG 512/1200/2400 -> AnalogRx NFM + PCM tap -> multimon-ng
 #   ft8    own FT8/FT4 transmitter (messages coded by ft8_lib's encoder, GFSK) on a USB carrier -> AnalogRx
 #          -> audio tap -> Ft8Rx (12 kHz, time slots by a simulated clock) -> ft8_lib: several stations per
@@ -58,7 +60,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf}
+TESTS=${*:-dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf fax}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -290,6 +292,30 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
           report "$m über $mod: $r · " python3 -I $T/sstv/compare.py $D/${m}_ref.png $D/$m-$mod.ppm
         done
       done ;;
+    fax)
+      D=$(stage fax dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
+      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      mkdir -p $D/java
+      javac -nowarn -d $D/java $ROOT/app/src/main/java/app/pocketspectra/fax/*.java $T/fax/FaxTest.java
+      fx() { # name label "transmitter options" snr_db [test options ...]
+        local n=$1 l=$2 g=$3 snr=$4; shift 4
+        python3 -I $T/fax/gen_fax.py $D/$n.f32 $D/$n.pgm lines=60 $g >/dev/null
+        $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr
+        report "$l: " java -cp $D/java FaxTest $D/$n-usb.f32 $D/$n.pgm $D/$n-out.pgm "$@"
+      }
+      fx clean "USB, SNR 25 dB" "" 25 offset=0
+      fx ioc288 "IOC 288" "ioc=288" 25
+      fx ppm50 "Takt +50 ppm, Schräglage korrigiert" "ppm=50" 25 slant=50
+      fx ppm200 "Takt +200 ppm, Schräglage korrigiert" "ppm=200" 25 slant=200
+      fx ppm_200 "Takt -200 ppm, Schräglage korrigiert" "ppm=-200" 25 slant=-200
+      fx tune50 "50 Hz verstimmt" "tune=50" 25 offset=50
+      fx tune_150 "150 Hz verstimmt" "tune=-150" 25 offset=-150
+      fx middle "Start von Hand mitten im Bild, Rand gesucht" "skip=50.3" 25 now=1 edge=search skip=30
+      fx snr10 "SNR 10 dB" "" 10
+      fx snr5 "SNR 5 dB" "" 5 mae=16
+      fx noise "nur Rauschen" "parts=" 10 expect=none
+      fx tone "Startton ohne Bild" "parts=t" 25 expect=none ;;
     apt)
       D=$(stage apt dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/

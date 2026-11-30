@@ -139,6 +139,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-18 | FT8/FT4: Rufzeichen und Locator aus den Meldungen, Entfernung und Richtung; gehörte Stationen (zuletzt gehört, bestes SNR, Anzahl); Pause, Löschen | Digital → FT8 | `junit:Ft8Test` `ui:G-18` | ja |
 | G-19 | Packet-Radio mit 9600 Bd (G3RUH) neben 1200 Bd, Frequenzen 145,825 MHz (ISS, Satelliten) und 432,500 MHz (70 cm) | Digital → APRS | `host:packet` `junit:Ax25Test` `ui:G-19` | ja |
 | G-20 | Paket-Monitor: jeder gehörte AX.25-Rahmen mit Zeit, Rufzeichen, Weg, Rahmenart, PID, Text und Länge; Pause und Leeren | Digital → APRS → Pakete | `junit:PacketMonitorTest` `junit:Ax25Test` `ui:G-20` `galerie:g15g_aprs_pakete` | – |
+| G-21 | Wetterfax (Kurzwelle, 120 Zeilen/min, IOC 576 und 288): Sender DWD und Northwood, Start mit Startton und Phasenlinien oder von Hand, Stopp mit Stoppton oder von Hand, linker Rand und Schräglage am Bild einstellbar, Galerie | Digital → Fax | `host:fax` `junit:FaxDecoderTest` `junit:FaxStationsTest` `ui:G-21` `galerie:g12b_wetterfax` | ja |
 
 ## E – Einstellungen
 

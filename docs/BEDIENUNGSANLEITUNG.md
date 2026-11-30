@@ -41,7 +41,7 @@ Unten (bzw. auf Tablets und im Querformat links) liegen sechs Bereiche:
 | **DAB+** | Digitalradio |
 | **ADS-B** | Flugzeuge in der Nähe auf der Karte |
 | **433 MHz** | Funksensoren und Signalanalyse |
-| **Digital** | Pager, SSTV-Bilder, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4 |
+| **Digital** | Pager, SSTV-Bilder, Wetterfax, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4 |
 | **Extras** | Bandplan und Antennenrechner, auch ohne Stick |
 
 Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an einem Bereich zeigt, dass dort gerade empfangen wird. Es kann immer nur eine Empfangsart gleichzeitig laufen, weil der Stick nur einen Frequenzbereich auf einmal sieht.
@@ -171,6 +171,13 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 **Pager:** Funkrufe nach POCSAG und FLEX. Die Liste „Bekannte Kanäle“ enthält DAPNET (Amateurfunk, 439,9875 MHz), die drei e*Message-Kanäle in Deutschland (465,970 / 466,075 / 466,230 MHz) und P2000 aus den Niederlanden (169,650 MHz, FLEX); antippen stellt den Kanal ein. Regionale Kanäle, z. B. die Alarmierung von Feuerwehr und Rettungsdienst, oben eintippen. Nachrichten bleiben nur auf dem Gerät. „Mithören“ macht die Töne hörbar.
 
 **SSTV:** Bilder per Funk, z. B. von der ISS bei besonderen Anlässen auf 145,800 MHz oder von Funkamateuren auf Kurzwelle. Der Bildmodus wird automatisch erkannt. Fertige Bilder landen in der Galerie.
+
+**Fax (Wetterfax):** Wetterkarten, die Wetterdienste per Funkfax auf Kurzwelle senden, z. B. der Deutsche Wetterdienst aus Pinneberg (3855, 7880 und 13 882,5 kHz) oder Northwood in England. Dafür braucht es Kurzwelle: einen RTL-SDR Blog V4 oder einen V3 mit Direct Sampling (Einstellungen) und eine Antenne für Kurzwelle, z. B. ein paar Meter Draht. Die Knöpfe stellen die Sendefrequenz aus dem Sendeplan ein; die App empfängt in USB 1,9 kHz darunter, wie es die Sendepläne angeben. Eine eigene Frequenz tippst du oben als Sendefrequenz ein. Wann welche Karte kommt, steht im Sendeplan des Wetterdienstes (der DWD sendet ihn auch selbst als Fax).
+- **Start:** Ein Bild beginnt von selbst mit dem Startton und den Phasenlinien davor; dann stimmt auch der linke Rand. Bist du mitten in einer Karte dazugekommen, tippe „Jetzt starten“. Das Bild endet mit dem Stoppton, mit „Bild beenden“ oder, wenn es von selbst begonnen hat, nach einer Minute ohne Signal, und wird gespeichert. Erkannt werden 120 Zeilen pro Minute mit IOC 576 (fast alle Wetterkarten) und IOC 288.
+- **Linker Rand:** Liegt der Rand mitten im Bild (nach „Jetzt starten“ immer), schiebe ihn mit „Linker Rand“ dorthin, wo er hingehört.
+- **Schräglage:** Läuft die Karte schräg, weicht der Takt des Sticks etwas ab. Mit „Schräglage“ richtest du sie gerade; der Wert bleibt für die nächsten Bilder, weil er zum Stick gehört.
+- Beide Regler wirken auf das Bild oben, auch nach dem Empfang; das gespeicherte Bild wird dann neu geschrieben.
+- Der Ton ist aus („Mithören“ schaltet ihn ein). Grauwerte hängen von der Abstimmung ab: Die App misst die Abweichung am Start- und Stoppton und gleicht sie aus; bei einem von Hand gestarteten Bild erst mit dem Stoppton.
 
 **Satelliten:**
 - **Standort:** einmal bestimmen (GPS) oder eintippen. Er bleibt auf dem Gerät.

@@ -17,6 +17,7 @@ Pocket Spectra 是一款用于 RTL-SDR 接收器的无线电接收应用，集�
 • 433 / 868 / 315 / 915 MHz：rtl_433 支持的传感器等设备（250 多种）以及信号分析
 • 气象卫星：过境预报、NOAA APT 和 Meteor LRPT 图像
 • SSTV：自动识别模式，带图库
+• 短波气象传真（如德国气象局 DWD）：气象图自动开始接收，可调整边缘和倾斜，带图库
 • AIS：地图上的船舶
 • APRS：地图上的业余无线电位置
 • 探空仪（Vaisala RS41, Graw DFM, Meteomodem M10/M20）：探空气球的位置、高度和轨迹
