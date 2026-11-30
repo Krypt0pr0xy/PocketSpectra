@@ -4,6 +4,7 @@ package app.pocketspectra.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.pocketspectra.data.DabStation
 import app.pocketspectra.data.Demod
@@ -150,11 +152,14 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio.scanner, "_state", ScanState())
         setFlow(Radio, "_ppmSuggestion", null)
         Radio.aprs.clear()
+        Radio.aprs.clearFrames()
+        Radio.aprs.setPaused(false)
         listOf(
             "APRS: DL1ABC-9>APRS,WIDE1-1:!4846.50N/00911.20E>088/036/A=001234 unterwegs nach Ulm",
             "APRS: DB0XYZ-10>APRS:!4848.10N/00910.80E#Digipeater Stuttgart",
             "APRS: DO1WX>APRS:!4844.00N/00914.50E_Wetterstation 9 C",
         ).forEach { Radio.aprs.handleLine(it) }
+        setFlow(Radio, "_aprsBaud", 1200)
         Radio.sonde.clear()
         Radio.sonde.handle("T1234567|4210|48.810000|9.350000|14250.0|6.00|8.00|5.10|10|2.9|1")
         Radio.sonde.handle("S5123456|880|48.950000|9.050000|5300.0|2.00|-9.00|-12.00|9|2.7|1")
@@ -253,6 +258,31 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     @Test fun ais() { demo(Function.AIS); shot("g14_ais") { app.pocketspectra.ui.AisScreen() } }
     @Test fun acars() { demo(Function.ACARS); shot("g15_acars") { app.pocketspectra.ui.AcarsScreen() } }
     @Test fun aprs() { demo(Function.APRS); shot("g15b_aprs") { app.pocketspectra.ui.AprsScreen() } }
+    // packet monitor at 9600 Bd: APRS, a connection (SABM, UA, I, RR) and NET/ROM
+    @Test fun aprsMonitor() {
+        demo(Function.APRS)
+        setFlow(Radio, "_aprsBaud", 9600)
+        setFlow(Radio, "_aprsFreq", 432_500_000L)
+        Radio.aprs.clearFrames()
+        fun addr(call: String, ssid: Int = 0, flag: Boolean = false, last: Boolean = false) =
+            (call.padEnd(6).map { it.code shl 1 } + (0x60 or (if (flag) 0x80 else 0) or (ssid shl 1) or (if (last) 1 else 0))).joinToString("") { "%02X".format(it) }
+        fun hex(t: String) = t.toByteArray().joinToString("") { "%02X".format(it) }
+        listOf(
+            addr("APRS") + addr("DL1ABC", 9) + addr("DB0XYZ", 0, true) + addr("WIDE2", 1, last = true) + "03F0" + hex("!4846.50N/00911.20E>088/036/A=001234 unterwegs nach Ulm"),
+            addr("DB0XYZ", 7, true) + addr("DO1WX", last = true) + "3F",
+            addr("DO1WX", 0, true) + addr("DB0XYZ", 7, last = true) + "73",
+            addr("DO1WX", 0, true) + addr("DB0XYZ", 7, last = true) + "00F0" + hex("Willkommen bei DB0XYZ, Mailbox Stuttgart\r"),
+            addr("DB0XYZ", 7) + addr("DO1WX", 0, true, last = true) + "31",
+            addr("NODES") + addr("DB0XYZ", 2, last = true) + "03CF" + "FF" + hex("STGT") + "8E0412AA00FE",
+        ).forEach { Radio.aprs.handleFrame(it) }
+        // the list itself (in the app it is pulled up over the map)
+        val frames = Radio.aprs.frames.value
+        shot("g15g_aprs_pakete") {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(12.dp)) {
+                app.pocketspectra.ui.PacketMonitor(frames, paused = false, active = true, baud = 9600)
+            }
+        }
+    }
     @Test fun sonde() { demo(Function.SONDE); shot("g15c_sonden") { app.pocketspectra.ui.SondeScreen() } }
     @Test fun vdl2() { demo(Function.VDL2); shot("g15d_vdl2") { app.pocketspectra.ui.Vdl2Screen() } }
     @Test fun digitalVoice() { demo(Function.DIGIVOICE); shot("g15e_dmr") { app.pocketspectra.ui.DigitalVoiceScreen() } }

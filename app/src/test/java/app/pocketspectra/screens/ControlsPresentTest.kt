@@ -169,7 +169,7 @@ class ControlsPresentTest {
         click("Satelliten"); see("G-04", "Standort"); see("G-07", "Beim Überflug"); see("G-05", "NOAA"); see("G-06", "Meteor")
         click("AIS"); see("G-08", "Schiffe")
         click("ACARS"); see("G-09", "ACARS")
-        click("APRS"); see("G-10", "APRS")
+        click("APRS"); see("G-10", "APRS"); see("G-14", "9600 Bd"); see("G-14", "432,500"); see("G-15", "Pakete"); see("G-15", "Stationen")
         click("Sonden"); see("G-11", "Radiosonden")
         click("VDL2"); see("G-12", "VDL2")
         done()

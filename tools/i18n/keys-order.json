@@ -4118,5 +4118,41 @@
 [
 "Ton||Aufnahme",
 "ui/RecordingsScreen.kt:206"
+],
+[
+"145,825 (ISS, Satelliten)",
+"ui/AprsScreen.kt:77"
+],
+[
+"432,500 (70 cm)",
+"ui/AprsScreen.kt:77"
+],
+[
+"Pause",
+"ui/AprsScreen.kt:157"
+],
+[
+"{0} · angehalten",
+"ui/AprsScreen.kt:232"
+],
+[
+"{0} · neueste zuerst",
+"ui/AprsScreen.kt:233"
+],
+[
+"Warte auf Pakete …",
+"ui/AprsScreen.kt:234"
+],
+[
+"Empfang starten, um Pakete zu sehen",
+"ui/AprsScreen.kt:235"
+],
+[
+"1200 Bd zeigt nur APRS-Pakete (UI); 9600 Bd alle Rahmenarten.",
+"ui/AprsScreen.kt:239"
+],
+[
+"{0} Bytes",
+"ui/AprsScreen.kt:255"
 ]
 ]
