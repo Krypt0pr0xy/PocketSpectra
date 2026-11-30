@@ -22,6 +22,8 @@ Alle Quellen liegen vollständig in `third_party/` (vendored), damit das Projekt
 | meteor_decode | https://github.com/dbdexter-dev/meteor_decode.git | e7ca456 (1.1.2) | MIT | Meteor-LRPT-Decoder (Bild als BMP) |
 | Robot36 | https://github.com/xdsopl/robot36.git | 2af2390 (2.17) | 0BSD | SSTV-Decoder (Java, Klassen in `app/src/main/java/xdsopl/robot36/`) |
 | mbelib | https://github.com/lwvmobile/mbelib.git | 34adf9f (1.3.0) | ISC | AMBE+2-Sprachsynthese für DMR/dPMR (in `libpocketspectra` gelinkt). Hinweis: Das AMBE-Verfahren ist patentrechtlich belastet; für den privaten Gebrauch, vor einer öffentlichen Verteilung prüfen bzw. entfernen |
+| ft8_lib | https://github.com/kgoba/ft8_lib.git | 9fec6ca (2.0 + 1 Commit) | MIT | FT8/FT4-Decoder (in `libpocketspectra` gelinkt) |
+| – KISS FFT | in ft8_lib, `fft` | – | BSD-3-Clause | FFT mit reeller Eingabe (fehlt in der Kopie von welle.io) |
 | LLVM libc++ | Android NDK 27.0.12077973 (`libc++_shared.so`) | – | Apache-2.0 WITH LLVM-exception, ältere Teile MIT | C++-Laufzeitbibliothek |
 | AndroidX, Jetpack Compose | Maven `androidx.*` (Compose BOM 2024.09.03) | – | Apache-2.0 | Oberfläche |
 | Kotlin, kotlinx.coroutines | Maven `org.jetbrains.kotlin`, `org.jetbrains.kotlinx` | – | Apache-2.0 | Sprache, Nebenläufigkeit |
@@ -34,7 +36,7 @@ Alle Quellen liegen vollständig in `third_party/` (vendored), damit das Projekt
 
 Die vollständige Liste mit Urheberzeilen und Hinweisen ist `app/src/main/assets/licenses.json`; die App zeigt sie unter Einstellungen → „Über Pocket Spectra“ → „Lizenzen und Quellcode“. Die Lizenztexte liegen in `LICENSES/` (Dateiname = SPDX-Kennung) und werden beim Bauen als Assets in die App gepackt; die Hinweistexte der Komponenten stehen wörtlich in `app/src/main/assets/notices/`. `LicensesTest` prüft, dass jedes Verzeichnis, aus dem `app/src/main/cpp/CMakeLists.txt` und `scripts/build_tools.sh` bauen, und jede Abhängigkeit aus `app/build.gradle.kts` in der Liste steht.
 
-Die fünf Programme rtl_433, dump1090, multimon-ng, meteor_demod und meteor_decode sind eigene ausführbare Dateien, die die App startet. In `libpocketspectra.so` gelinkt sind libusb, rtl-sdr, welle.io mit seinen Bibliotheken und mbelib.
+Die fünf Programme rtl_433, dump1090, multimon-ng, meteor_demod und meteor_decode sind eigene ausführbare Dateien, die die App startet. In `libpocketspectra.so` gelinkt sind libusb, rtl-sdr, welle.io mit seinen Bibliotheken, mbelib und ft8_lib.
 
 Die eingecheckten Programme in `app/src/main/jniLibs` sind die, die der GitHub-Runner (Ubuntu, NDK für Linux) mit `scripts/build_tools.sh` aus diesen Quellen baut; die CI baut sie bei jedem Lauf neu und vergleicht Bit für Bit. Das Ergebnis hängt nicht vom Verzeichnis ab, in dem gebaut wird. Das NDK für macOS liefert denselben Code mit einer anderen Build-ID (seine Laufzeitobjekte nennen einen anderen Compiler-Stand), ein Build auf dem Mac weicht deshalb in 20 Bytes je Programm ab.
 
@@ -46,6 +48,7 @@ Die eingecheckten Programme in `app/src/main/jniLibs` sind die, die der GitHub-R
 - **libusb**: unverändert, `version_describe.h` liegt statisch unter `app/src/main/cpp/gen/`.
 
 - **meteor_demod / meteor_decode** `CMakeLists.txt`: `-march=native` nur noch außerhalb von Android, bei meteor_demod `pthread` unter Android nicht extra gelinkt (steckt in der bionic libc).
+- **ft8_lib**: unverändert. `app/src/main/cpp/CMakeLists.txt` gibt den fünf Funktionen, die seine KISS-FFT-Kopie und die von welle.io beide definieren (`kiss_fft`, `kiss_fft_alloc`, `kiss_fft_stride`, `kiss_fft_cleanup`, `kiss_fft_next_fast_size`), beim Übersetzen die Vorsilbe `ft8_` und schaltet die Meldungen auf stderr ab (`LOG_PRINTF`).
 - **Robot36**: nur die Decoder-Klassen (ohne Activity/Audioquellen) übernommen, unverändert. Neu ist `SstvBridge.java` als öffentliche Schnittstelle, weil die Decoder-Klassen paketintern sind.
 
 ## Gekürzt (nicht gebaut, nicht getestet)
@@ -55,6 +58,7 @@ Die Quellbäume entsprechen dem Upstream-Stand der Tabelle, ohne diese Teile (Re
 - welle.io: `src/welle-gui` (Qt-Oberfläche mit Symbolarchiv)
 - dump1090: `public_html` (Web-Karte), `bladerf` (FPGA-Datei), `tools` (Flugzeug-Datenbank als CSV, Hilfsskripte), `debian` (Paketierung)
 - multimon-ng: `demo`, `test` (Beispielaufnahmen)
+- ft8_lib: `demo` (Beispielprogramme), `test` (Aufnahmen), `utils`, `ft4_ft8_public`, aus `common` die Audio- und WAV-Dateien; übernommen sind `ft8`, `fft`, `common/monitor.*` und `common/common.h`
 - Robot36: der ganze Baum; die benutzten Decoder-Klassen liegen unverändert in `app/src/main/java/xdsopl/robot36/` (mit `LICENSE-robot36.txt`)
 
 ## Online-Dienste
@@ -84,6 +88,6 @@ Aufnahmen ohne Lizenzangabe liegen nicht im Repository. `scripts/fetch_testdata.
 
 ## Eigene Komponenten (GPL-2.0-or-later)
 
-Radio-DSP (WFM/NFM/AM/SSB, Stereo, Squelch), Rauschunterdrückung, Auto-Feinabstimmung (AFC), RDS-Decoder, AIS-Empfänger, ACARS-Empfänger, VDL2-Decoder, APRS-Auswertung, RS41-Radiosonden-Decoder, DMR- und dPMR-Decoder (ohne Sprachsynthese), rtl_tcp-Client, Aufnahme/Wiedergabe, NOAA-APT-Decoder, Spektrum, Scanner, Bahnberechnung (SGP4) und Antennenrechner sind für Pocket Spectra geschrieben. Die Prüfsignale dazu erzeugen eigene Testsender in `tests/`.
+Radio-DSP (WFM/NFM/AM/SSB, Stereo, Squelch), Rauschunterdrückung, FT8/FT4-Zeitschlitze und -Auswertung (Decoder: ft8_lib), Auto-Feinabstimmung (AFC), RDS-Decoder, AIS-Empfänger, ACARS-Empfänger, VDL2-Decoder, APRS-Auswertung, RS41-Radiosonden-Decoder, DMR- und dPMR-Decoder (ohne Sprachsynthese), rtl_tcp-Client, Aufnahme/Wiedergabe, NOAA-APT-Decoder, Spektrum, Scanner, Bahnberechnung (SGP4) und Antennenrechner sind für Pocket Spectra geschrieben. Die Prüfsignale dazu erzeugen eigene Testsender in `tests/`.
 
 **Referenzen (nur gelesen, nicht enthalten):** dumpvdl2 (GPL-3.0, VDL2-Konstanten: Präambel, Scrambler, Kopf-FEC, Verschachtelung, AVLC) und dsd-fme (ISC/GPL-2.0, DMR/dPMR-Tabellen: Sync-Wörter, AMBE-Verschachtelung, Hamming-Matrizen, CACH, CCH). Die Decoder sind eigene Implementierungen.
