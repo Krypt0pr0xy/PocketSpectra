@@ -129,7 +129,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-11 | Radiosonden RS41: Position, Höhe, Flugbahn, Landeplatz | Digital → Sonden | `host:sonde` `junit:SondeRunnerTest` `ui:G-11` `galerie:g15c_sonden` | ja |
 | G-12 | VDL2 mit ACARS-Inhalt, „Nur ACARS“ | Digital → VDL2 | `host:vdl2` `junit:Vdl2RunnerTest` `junit:UniqueKeysTest` `ui:G-12` `galerie:g15d_vdl2` | ja |
 | G-13 | Laufende Funktion im Reiter markiert | Digital | `galerie:g15f_digital_reiter` | – |
-| G-14 | Wetterfax (Kurzwelle, 120 Zeilen/min, IOC 576 und 288): Sender DWD und Northwood, Start mit Startton und Phasenlinien oder von Hand, Stopp mit Stoppton oder von Hand, linker Rand und Schräglage am Bild einstellbar, Galerie | Digital → Fax | `host:fax` `junit:FaxDecoderTest` `junit:FaxStationsTest` `ui:G-14` `galerie:g12b_wetterfax` | ja |
+| G-21 | Wetterfax (Kurzwelle, 120 Zeilen/min, IOC 576 und 288): Sender DWD und Northwood, Start mit Startton und Phasenlinien oder von Hand, Stopp mit Stoppton oder von Hand, linker Rand und Schräglage am Bild einstellbar, Galerie | Digital → Fax | `host:fax` `junit:FaxDecoderTest` `junit:FaxStationsTest` `ui:G-21` `galerie:g12b_wetterfax` | ja |
 
 ## E – Einstellungen
 
