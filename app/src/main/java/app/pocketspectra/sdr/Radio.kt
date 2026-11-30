@@ -389,7 +389,7 @@ object Radio : UsbConnector.Listener {
         adsb = AdsbRunner(app, scope)
         ais = AisRunner(scope)
         acars = AcarsRunner(scope)
-        aprs = AprsRunner(app)
+        aprs = AprsRunner(app, scope)
         sonde = SondeRunner(scope)
         vdl2 = Vdl2Runner(scope)
         voice = DigitalVoiceRunner(scope)
@@ -416,6 +416,7 @@ object Radio : UsbConnector.Listener {
         _ismFreq.value = prefs.ismFreq
         _pagerFreq.value = prefs.pagerFreq
         _aprsFreq.value = prefs.aprsFreq
+        _aprsBaud.value = prefs.aprsBaud
         _sondeFreq.value = prefs.sondeFreq
         _vdl2Freq.value = prefs.vdl2Freq
         _voiceFreq.value = prefs.voiceFreq
@@ -1920,7 +1921,7 @@ object Radio : UsbConnector.Listener {
         RadioService.refresh(app)
     }
 
-    // ------------------------------------------------------------------ APRS (multimon-ng AFSK1200)
+    // ------------------------------------------------------------------ APRS and packet radio (multimon-ng AFSK1200, own G3RUH 9600)
 
     private val _aprsFreq = MutableStateFlow(144_800_000L)
     /** APRS frequency: 144.800 MHz in Europe, 144.390 MHz in North America. */
@@ -1933,15 +1934,31 @@ object Radio : UsbConnector.Listener {
         if (_function.value == Function.APRS) startAprs()
     }
 
-    /** NFM receiver with the discriminator tap into multimon-ng in APRS mode. */
+    private val _aprsBaud = MutableStateFlow(1200)
+    /** Packet speed: 1200 Bd (AFSK, APRS on 2 m) or 9600 Bd (G3RUH FSK, 70 cm and satellites). */
+    val aprsBaud: StateFlow<Int> = _aprsBaud
+
+    /** Packet speed 1200 or 9600 Bd; restarts the decoder if running. */
+    fun setAprsBaud(baud: Int) {
+        _aprsBaud.value = baud
+        prefs.aprsBaud = baud
+        if (_function.value == Function.APRS) startAprs()
+    }
+
+    /**
+     * NFM receiver; 1200 Bd: 12.5 kHz filter and the discriminator tap into multimon-ng in APRS
+     * mode. 9600 Bd: 20 kHz filter (deviation 3 kHz + 4.8 kHz signal + 2 kHz offset on each
+     * side) and the engine's own decoder.
+     */
     fun startAprs() {
         if (!ensureDevice(Function.APRS)) return
         switchTo(Function.APRS)
-        NativeSdr.setDemod(Demod.NFM.id, 12_500)
+        val baud = _aprsBaud.value
+        NativeSdr.setDemod(Demod.NFM.id, if (baud == 9600) 20_000 else 12_500)
         NativeSdr.setSquelch(-200f)
         NativeSdr.setAudioMuted(true)  // the data bursts are loud and unpleasant
         NativeSdr.analogTune(_aprsFreq.value)
-        aprs.start(lastLocation())?.let { NativeSdr.setPcmTap(it) }
+        aprs.start(lastLocation(), baud)?.let { NativeSdr.setPcmTap(it) }
         RadioService.refresh(app)
     }
 
