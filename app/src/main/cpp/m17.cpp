@@ -143,7 +143,7 @@ std::string M17Decoder::callsign(const uint8_t a[6]) {
     if (v == 0) return "";                             // reserved
     if (v < k40p9) return base40(v);
     if (v < k40p9 + k40p8) return "#" + base40(v - k40p9);  // extended range as libm17 uses it
-    char hex[16];
+    char hex[24];
     snprintf(hex, sizeof hex, "%012llX", (unsigned long long)v);
     return hex;
 }
