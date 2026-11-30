@@ -8,9 +8,9 @@
 //     Trimble GPS, 0xAF = M10+ with Gtop GPS), ..., the last two bytes = checksum over all
 //     bytes before (see meteomodemCheck), high byte first. Byte [length] is the last one.
 //   - M10: velocity east/north/up (1/200 m/s) at 0x04, latitude and longitude (2^32 = 360
-//     degrees) at 0x0E/0x12, height in mm at 0x16, satellites at 0x1E; M10+: latitude and
-//     longitude in 1e-6 degrees at 0x04/0x08, height in cm (24 bit) at 0x0C, velocity in cm/s
-//     at 0x0F. Both: battery at 0x45, serial number at 0x5D, frame counter at 0x62. All GPS
+//     degrees) at 0x0E/0x12, height in mm at 0x16, fix at 0x1D (bit 0 = not valid),
+//     satellites at 0x1E; M10+: latitude and longitude in 1e-6 degrees at 0x04/0x08, height in
+//     cm (24 bit) at 0x0C, velocity in cm/s at 0x0F. Both: battery at 0x45, serial number at 0x5D, frame counter at 0x62. All GPS
 //     values are big endian.
 // Frames of type 0x49 (satellite levels, every 10 s) pass the sync count but are not reported.
 // Coding, layout and checksum were checked against the decoders of rs1729/RS (m10mod.c); the

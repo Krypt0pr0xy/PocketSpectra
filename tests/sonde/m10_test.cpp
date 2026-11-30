@@ -99,6 +99,29 @@ int main() {
         CHECK(r.got.empty() && r.syncs == 8, "Satellitenpegel-Rahmen (Typ 0x49): %zu gemeldet, %ld Rahmenanfänge", r.got.size(), r.syncs);
     }
     {
+        // no valid fix (bit 0 of the fix byte), as a sonde on the ground sent it: latitude 90, longitude 0,
+        // no satellites. The frame counts, a position is not reported.
+        Symbols sym;
+        idle(sym, 300);
+        for (int k = 0; k < 8; k++) {
+            auto f = frame(k);
+            f[0x1D] = 0x05;
+            put32(&f[0x0E], 0x3FFFFFF4);
+            put32(&f[0x12], 0);
+            f[0x1E] = 0;
+            meteomodemSeal(f);
+            meteomodemFrame(sym, f);
+            idle(sym, 600);
+        }
+        M10Decoder d(rate);
+        auto disc = ideal(sym, M10Decoder::kSymbolRate, rate);
+        d.feed(disc.data(), disc.size());
+        auto got = d.poll();
+        int withPos = 0;
+        for (auto& f : got) withPos += f.hasPos;
+        CHECK(got.size() == 8 && withPos == 0 && got[0].serial == "901 2 12345", "ohne gültigen GPS-Fix: %zu von 8 Rahmen gemeldet, %d mit Position", got.size(), withPos);
+    }
+    {
         // one wrong bit somewhere behind the type byte
         int reported = 0;
         long syncs = 0;

@@ -43,8 +43,10 @@ void M10Decoder::decode(const uint8_t* f) {
         fr.lon = be32(f + 0x12) * (90.0 / 1073741824.0);
         fr.alt = be32(f + 0x16) / 1000.0;
         fr.sats = f[0x1E];
-        // byte 2 is the id of the GPS message (0x20); the sonde sends another value without GPS data
-        fr.hasPos = f[2] == 0x20 && (fr.lat != 0 || fr.lon != 0);
+        // byte 2 is the id of the GPS message (0x20); the sonde sends another value without GPS data.
+        // Bit 0 of the fix byte says "no valid fix": a recording of a sonde on the ground had it set
+        // with latitude 90, longitude 0 and no satellites.
+        fr.hasPos = f[2] == 0x20 && !(f[0x1D] & 1) && (fr.lat != 0 || fr.lon != 0);
     } else {
         fr.type = "M10+";
         fr.lat = be32(f + 0x04) / 1e6;
