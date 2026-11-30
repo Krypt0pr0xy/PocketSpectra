@@ -22,6 +22,8 @@ Alle Quellen liegen vollständig in `third_party/` (vendored), damit das Projekt
 | meteor_decode | https://github.com/dbdexter-dev/meteor_decode.git | e7ca456 (1.1.2) | MIT | Meteor-LRPT-Decoder (Bild als BMP) |
 | Robot36 | https://github.com/xdsopl/robot36.git | 2af2390 (2.17) | 0BSD | SSTV-Decoder (Java, Klassen in `app/src/main/java/xdsopl/robot36/`) |
 | mbelib | https://github.com/lwvmobile/mbelib.git | 34adf9f (1.3.0) | ISC | AMBE+2-Sprachsynthese für DMR/dPMR (in `libpocketspectra` gelinkt). Hinweis: Das AMBE-Verfahren ist patentrechtlich belastet; für den privaten Gebrauch, vor einer öffentlichen Verteilung prüfen bzw. entfernen |
+| Codec 2 | https://github.com/drowe67/codec2.git | 06d4c11 (1.2.0) | LGPL-2.1-only | Sprachsynthese für M17, Betriebsarten 3200 und 1600 (in `libpocketspectra` gelinkt). Offenes Verfahren ohne Patentfrage |
+| – KISS FFT | in Codec 2, `src/kiss_fft*` | – | BSD-3-Clause | FFT |
 | LLVM libc++ | Android NDK 27.0.12077973 (`libc++_shared.so`) | – | Apache-2.0 WITH LLVM-exception, ältere Teile MIT | C++-Laufzeitbibliothek |
 | AndroidX, Jetpack Compose | Maven `androidx.*` (Compose BOM 2024.09.03) | – | Apache-2.0 | Oberfläche |
 | Kotlin, kotlinx.coroutines | Maven `org.jetbrains.kotlin`, `org.jetbrains.kotlinx` | – | Apache-2.0 | Sprache, Nebenläufigkeit |
@@ -34,7 +36,7 @@ Alle Quellen liegen vollständig in `third_party/` (vendored), damit das Projekt
 
 Die vollständige Liste mit Urheberzeilen und Hinweisen ist `app/src/main/assets/licenses.json`; die App zeigt sie unter Einstellungen → „Über Pocket Spectra“ → „Lizenzen und Quellcode“. Die Lizenztexte liegen in `LICENSES/` (Dateiname = SPDX-Kennung) und werden beim Bauen als Assets in die App gepackt; die Hinweistexte der Komponenten stehen wörtlich in `app/src/main/assets/notices/`. `LicensesTest` prüft, dass jedes Verzeichnis, aus dem `app/src/main/cpp/CMakeLists.txt` und `scripts/build_tools.sh` bauen, und jede Abhängigkeit aus `app/build.gradle.kts` in der Liste steht.
 
-Die fünf Programme rtl_433, dump1090, multimon-ng, meteor_demod und meteor_decode sind eigene ausführbare Dateien, die die App startet. In `libpocketspectra.so` gelinkt sind libusb, rtl-sdr, welle.io mit seinen Bibliotheken und mbelib.
+Die fünf Programme rtl_433, dump1090, multimon-ng, meteor_demod und meteor_decode sind eigene ausführbare Dateien, die die App startet. In `libpocketspectra.so` gelinkt sind libusb, rtl-sdr, welle.io mit seinen Bibliotheken, mbelib und Codec 2. Die LGPL-2.1 von Codec 2 (wie die von libusb und mpg123) ist mit der GPL-3.0-or-later der App vereinbar: Abschnitt 3 der LGPL-2.1 erlaubt, den Code unter der GPL (Version 2 oder später) weiterzugeben, und die Quellen liegen vollständig bei.
 
 Die eingecheckten Programme in `app/src/main/jniLibs` sind die, die der GitHub-Runner (Ubuntu, NDK für Linux) mit `scripts/build_tools.sh` aus diesen Quellen baut; die CI baut sie bei jedem Lauf neu und vergleicht Bit für Bit. Das Ergebnis hängt nicht vom Verzeichnis ab, in dem gebaut wird. Das NDK für macOS liefert denselben Code mit einer anderen Build-ID (seine Laufzeitobjekte nennen einen anderen Compiler-Stand), ein Build auf dem Mac weicht deshalb in 20 Bytes je Programm ab.
 
@@ -45,6 +47,7 @@ Die eingecheckten Programme in `app/src/main/jniLibs` sind die, die der GitHub-R
 - **dump1090**: unverändert. Für Android gebaut mit leerem curses-Stub (`scripts/android_stubs/curses.h`) und ohne `-Werror`. ARMv7 nutzt die generische DSP-Variante.
 - **libusb**: unverändert, `version_describe.h` liegt statisch unter `app/src/main/cpp/gen/`.
 
+- **Codec 2**: Quelltext unverändert. `generated/` enthält, was der Build von Codec 2 sonst auf dem Bau-Rechner erzeugt: die Codebuch-Tabellen (`codebook*.c`, mit Codec 2s eigenem `src/generate_codebook.c` aus `src/codebook/*.txt`, Aufrufe wie in seiner `src/CMakeLists.txt`) und `codec2/version.h` (aus `cmake/version.h.in`). Erzeugt mit `scripts/codec2_generated.sh`; `tests/run_all.sh m17` erzeugt sie neu und vergleicht. `app/src/main/cpp/CMakeLists.txt` schaltet nur die Betriebsarten 3200 und 1600 ein (`CODEC2_MODE_EN_DEFAULT=0`; der Code der anderen bleibt in `codec2.c`, deshalb werden ihre Tabellen zum Linken gebraucht) und gibt den acht Funktionen seiner KISS-FFT-Kopie die Vorsilbe `c2_` (welle.io hat eine eigene Kopie mit denselben Namen).
 - **meteor_demod / meteor_decode** `CMakeLists.txt`: `-march=native` nur noch außerhalb von Android, bei meteor_demod `pthread` unter Android nicht extra gelinkt (steckt in der bionic libc).
 - **Robot36**: nur die Decoder-Klassen (ohne Activity/Audioquellen) übernommen, unverändert. Neu ist `SstvBridge.java` als öffentliche Schnittstelle, weil die Decoder-Klassen paketintern sind.
 
@@ -55,6 +58,7 @@ Die Quellbäume entsprechen dem Upstream-Stand der Tabelle, ohne diese Teile (Re
 - welle.io: `src/welle-gui` (Qt-Oberfläche mit Symbolarchiv)
 - dump1090: `public_html` (Web-Karte), `bladerf` (FPGA-Datei), `tools` (Flugzeug-Datenbank als CSV, Hilfsskripte), `debian` (Paketierung)
 - multimon-ng: `demo`, `test` (Beispielaufnahmen)
+- Codec 2: alles außer dem Sprachcodec. Übernommen sind `COPYING`, `README.md`, `cmake/version.h.in`, aus `src` die 42 Dateien, die der Codec selbst braucht (Kodierer und Dekodierer, KISS FFT, `generate_codebook.c`), und aus `src/codebook` die Eingaben der benutzten Tabellen. Weggelassen: FreeDV-API, Modems (FDMDV, COHPSK, OFDM, FSK), LDPC, Kommandozeilenprogramme, `octave`, `stm32`, `unittest`, `demo`, `doc`, `raw`, `wav`
 - Robot36: der ganze Baum; die benutzten Decoder-Klassen liegen unverändert in `app/src/main/java/xdsopl/robot36/` (mit `LICENSE-robot36.txt`)
 
 ## Online-Dienste
