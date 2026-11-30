@@ -46,7 +46,7 @@
 //
 // Build and run (from the repository root; on Linux leave out the three -D):
 //   D=$(mktemp -d); A=app/src/main/cpp; mkdir $D/android; cp tests/android/log.h $D/android/
-//   cp $A/{dsp,analog_rx,noise_reduction,rs41,vdl2,dmr,dpmr,rds,fifo_writer}.cpp $A/{dsp,analog_rx,wfm_monitor,signal_detector,voice_out,tone_squelch,noise_reduction,rs41,vdl2,dmr,dpmr,rds,common,fifo_writer}.h \
+//   cp $A/{dsp,analog_rx,noise_reduction,rs41,sonde_fsk,dfm,m10,m20,vdl2,dmr,dpmr,rds,fifo_writer}.cpp $A/{dsp,analog_rx,wfm_monitor,signal_detector,voice_out,tone_squelch,noise_reduction,rs41,sonde_fsk,dfm,m10,m20,vdl2,dmr,dpmr,rds,common,fifo_writer}.h \
 //      tests/dsp/audio_out.h tests/dmr/dmr_file.cpp $D/
 //   g++ -O2 -std=c++17 -DF_SETPIPE_SZ=1031 -DSOCK_CLOEXEC=0 -DMSG_NOSIGNAL=0 -I$D -o $D/dmr_file $D/*.cpp -pthread
 //   $D/dmr_file recording.cu8
