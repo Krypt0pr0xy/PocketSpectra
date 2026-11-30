@@ -19,6 +19,7 @@ Functions
 • SSTV: Robot, Martin, Scottie, PD and Wraase with mode detection and a gallery
 • AIS: ships on both channels with name, type, course and destination on a map
 • APRS: amateur radio positions on a map
+• FT8 and FT4: amateur radio digital modes on shortwave with callsign, locator, distance and a list of stations heard
 • Radiosondes (Vaisala RS41): position, altitude and flight path of weather balloons
 • Further decoders: POCSAG and FLEX paging, DMR and dPMR digital voice, ACARS and VDL2 aeronautical data link
 • Band plan, antenna calculator (dipole, monopole, 5/8 λ, V dipole, J-pole, coax λ/4)

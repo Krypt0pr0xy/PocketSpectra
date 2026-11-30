@@ -25,6 +25,7 @@ Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md) · Alle Fu
 | **Digital: Radiosonden** | Wetterballons (Vaisala RS41, 400–406 MHz): Position, Höhe, Steigen/Sinken, Flugbahn, grobe Landeschätzung | eigener Decoder (C++) |
 | **Digital: VDL2** | Datenfunk der Flugzeuge auf 136,725–136,975 MHz, ACARS über VDL2 | eigener Decoder (C++) |
 | **Voice: DMR / dPMR** | Digitaler Sprechfunk (Amateurfunk-Relais, digitales PMR446): Sprache, Sprechgruppe, Funk-ID, Zeitschlitz, Farbcode; Kanalsuche (70 cm, 2 m, PMR446, ±500 kHz), Spektrum; fester Kanal mit nur 240 kHz Bandbreite (1/8 der Daten) | eigene Decoder (C++), mbelib |
+| **Digital: FT8 / FT4** | Amateurfunk-Digitalfunk auf Kurzwelle, 6 m und 2 m: Meldungen je Zeitschlitz mit SNR und Tonfrequenz, Rufzeichen, Locator, Entfernung und Richtung, Liste der gehörten Stationen, Arbeitsfrequenzen der Bänder | ft8_lib |
 | **Digital: ACARS** | Textnachrichten der Flugzeuge auf allen vier europäischen Kanälen gleichzeitig | eigener Decoder (C++) |
 | **Extras** | Bandplan, Antennenrechner (Dipol, Monopol, 5/8 λ, V-Dipol, J-Pole, Koax-λ/4), Aufnahmen | |
 | **Aufnahmen** | Ton als WAV (Radio, DAB+), Rohsignal als cu8 (jede Funktion); Rohsignale abspielen, als wäre der Stick angeschlossen | eigener Code (C++) |
@@ -67,7 +68,7 @@ scripts/build_tools.sh        # nur nach Änderungen an rtl_433 / dump1090 / mul
 ## Tests
 
 ```
-tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc sonde vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt
+tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc sonde vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8
 ./gradlew :app:testDebugUnitTest                    # JUnit (Parser, Antennenrechner, …)
 ./gradlew :app:testDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
                                                    # Bildschirmfotos aller Ansichten in 4 Größen + Schrift 130 % -> app/build/gallery
@@ -83,7 +84,8 @@ rtl_tcp-Server ──TCP──▶ TcpSdr (sdr_device.cpp) ┴─▶ Engine (C++)
                                                   ├─ Spektrum (FFT) ──────────────────▶ UI
                                                   ├─ AnalogRx 1,92 MS/s ─▶ 48 kHz ────▶ AAudio
                                                   │     ├─ RDS-Decoder
-                                                  │     └─ NFM-Abgriff ─FIFO─▶ multimon-ng (Pager), SSTV, APT
+                                                  │     ├─ NFM-Abgriff ─FIFO─▶ multimon-ng (Pager), SSTV, APT
+                                                  │     └─ Ton-Abgriff 48 kHz ─▶ 12 kHz, Zeitschlitze ─▶ ft8_lib (FT8/FT4)
                                                   ├─ DabRx 2,048 MS/s ─▶ welle.io ────▶ AAudio
                                                   ├─ AisRx 288 kS/s (2 Kanäle)
                                                   ├─ AcarsRx 960 kS/s (4 Kanäle)
@@ -100,4 +102,4 @@ Die App als Ganzes steht unter **GPL-3.0-or-later**, Lizenztext in [LICENSE](LIC
 
 Der eigene Code von Pocket Spectra (alle Dateien mit `SPDX-License-Identifier: GPL-2.0-or-later`) bleibt unter GPL-2.0-or-later: Wer nur diese Dateien übernimmt, darf sie weiterhin nach GPL Version 2 oder später verwenden. Der Text der GPLv2 liegt in [LICENSES/GPL-2.0-or-later.txt](LICENSES/GPL-2.0-or-later.txt).
 
-Die enthaltene Software hat eigene Lizenzen: librtlsdr, rtl_433 und dump1090 GPL-2.0-or-later; welle.io und multimon-ng GPL-2.0-or-later mit Teilen unter GPL-3.0-or-later (die DABlin-Dateien in welle.io, die FLEX-Decoder in multimon-ng); Mongoose in rtl_433 GPL-2.0-only; libusb, mpg123 und libfec LGPL-2.1; mapsforge LGPL-3.0; AndroidX, Compose, Kotlin, osmdroid, Coil Apache-2.0; dazu MIT, ISC, BSD und 0BSD. Die Tabelle steht in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md), die vollständige Liste mit Urheberzeilen in [app/src/main/assets/licenses.json](app/src/main/assets/licenses.json), die Lizenztexte in [LICENSES/](LICENSES). In der App: Einstellungen → „Über Pocket Spectra“ → „Lizenzen und Quellcode“.
+Die enthaltene Software hat eigene Lizenzen: librtlsdr, rtl_433 und dump1090 GPL-2.0-or-later; welle.io und multimon-ng GPL-2.0-or-later mit Teilen unter GPL-3.0-or-later (die DABlin-Dateien in welle.io, die FLEX-Decoder in multimon-ng); Mongoose in rtl_433 GPL-2.0-only; libusb, mpg123 und libfec LGPL-2.1; mapsforge LGPL-3.0; AndroidX, Compose, Kotlin, osmdroid, Coil Apache-2.0; dazu MIT (u. a. ft8_lib), ISC, BSD und 0BSD. Die Tabelle steht in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md), die vollständige Liste mit Urheberzeilen in [app/src/main/assets/licenses.json](app/src/main/assets/licenses.json), die Lizenztexte in [LICENSES/](LICENSES). In der App: Einstellungen → „Über Pocket Spectra“ → „Lizenzen und Quellcode“.

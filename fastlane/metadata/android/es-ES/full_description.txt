@@ -19,6 +19,7 @@ Funciones
 • SSTV con detección de modo y galería
 • AIS: barcos en el mapa
 • APRS: posiciones de radioaficionados en el mapa
+• FT8 y FT4: modos digitales de radioaficionados en onda corta con indicativo, localizador, distancia y lista de estaciones escuchadas
 • Radiosondas (Vaisala RS41): posición, altitud y trayectoria de globos sonda
 • Otros decodificadores: radiobúsqueda POCSAG y FLEX, voz digital DMR y dPMR, enlace de datos aeronáutico ACARS y VDL2
 • Plan de bandas, calculadora de antenas, grabaciones de audio (WAV) y de señal en bruto (cu8)
