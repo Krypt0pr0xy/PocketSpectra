@@ -129,8 +129,8 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-11 | Radiosonden RS41: Position, Höhe, Flugbahn, Landeplatz | Digital → Sonden | `host:sonde` `junit:SondeRunnerTest` `ui:G-11` `galerie:g15c_sonden` | ja |
 | G-12 | VDL2 mit ACARS-Inhalt, „Nur ACARS“ | Digital → VDL2 | `host:vdl2` `junit:Vdl2RunnerTest` `junit:UniqueKeysTest` `ui:G-12` `galerie:g15d_vdl2` | ja |
 | G-13 | Laufende Funktion im Reiter markiert | Digital | `galerie:g15f_digital_reiter` | – |
-| G-14 | Packet-Radio mit 9600 Bd (G3RUH) neben 1200 Bd, Frequenzen 145,825 MHz (ISS, Satelliten) und 432,500 MHz (70 cm) | Digital → APRS | `host:packet` `junit:Ax25Test` `ui:G-14` | ja |
-| G-15 | Paket-Monitor: jeder gehörte AX.25-Rahmen mit Zeit, Rufzeichen, Weg, Rahmenart, PID, Text und Länge; Pause und Leeren | Digital → APRS → Pakete | `junit:PacketMonitorTest` `junit:Ax25Test` `ui:G-15` `galerie:g15g_aprs_pakete` | – |
+| G-19 | Packet-Radio mit 9600 Bd (G3RUH) neben 1200 Bd, Frequenzen 145,825 MHz (ISS, Satelliten) und 432,500 MHz (70 cm) | Digital → APRS | `host:packet` `junit:Ax25Test` `ui:G-19` | ja |
+| G-20 | Paket-Monitor: jeder gehörte AX.25-Rahmen mit Zeit, Rufzeichen, Weg, Rahmenart, PID, Text und Länge; Pause und Leeren | Digital → APRS → Pakete | `junit:PacketMonitorTest` `junit:Ax25Test` `ui:G-20` `galerie:g15g_aprs_pakete` | – |
 
 ## E – Einstellungen
 
