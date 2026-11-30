@@ -83,7 +83,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | D-04 | Rauschsperre: stummt den Ton, Gesprächsliste läuft weiter | DMR / dPMR | `host:dmr` `ui:D-04` | ja |
 | D-05 | Kanalsuche (70 cm, 2 m, PMR446, ±500 kHz), Weiter, Hier bleiben, Trefferliste | DMR / dPMR | `ui:D-05` `galerie:g15g_dmr_kanalsuche` | ja |
 | D-06 | Gesprächsliste mit Frequenz, Dauer, Zeitschlitz; verschlüsselte DMR-Gespräche gekennzeichnet und stumm; DMR-Sprecher-Alias und Position, wenn gesendet | DMR / dPMR | `junit:DigitalVoiceRunnerTest` `ui:D-06` `galerie:g15e_dmr` | ja |
-| D-09 | M17 (Decoder): Rufzeichen aus dem LSF oder bei Späteinstieg aus der LICH (auch @ALL und #-Namen), Art (Sprache 3200, Sprache + Daten 1600, Daten, Paket), CAN, Text, Position, Urheber und Reflektor bei Relais; Sprache über Codec 2; verschlüsselte Ströme gekennzeichnet und stumm; Filter Auto 10 kHz; Kanalsuche (70 cm, 2 m, ±500 kHz) | DMR / dPMR / M17 | `host:m17` | ja |
+| D-09 | M17: Rufzeichen aus dem LSF oder bei Späteinstieg aus der LICH (auch @ALL und #-Namen), Art (Sprache 3200, Sprache + Daten 1600, Daten, Paket), CAN, Text, Position, Urheber und Reflektor bei Relais; Sprache über Codec 2; verschlüsselte Ströme gekennzeichnet und stumm; Filter Auto 10 kHz; Kanalsuche (70 cm, 2 m, ±500 kHz) | DMR / dPMR / M17 | `host:m17` `junit:M17CallTest` `ui:D-09` `galerie:g15h_m17` | ja |
 
 ## B – DAB+
 

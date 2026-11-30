@@ -1,0 +1,43 @@
+#1030
+en Speech decoding M17 (Codec 2)
+es Decodificación de voz M17 (Codec 2)
+fr Décodage de la parole M17 (Codec 2)
+pt Decodificação de voz M17 (Codec 2)
+zh M17 语音解码（Codec 2）
+
+#1031 =
+
+#1032
+en M17, the open amateur radio mode: callsigns, text, position and speech (Codec 2).
+es M17, el modo abierto de radioaficionados: indicativos, texto, posición y voz (Codec 2).
+fr M17, le mode radioamateur ouvert : indicatifs, texte, position et parole (Codec 2).
+pt M17, o modo aberto de radioamador: indicativos, texto, posição e voz (Codec 2).
+zh M17，开放的业余无线电模式：呼号、文本、位置和语音（Codec 2）。
+
+#1033
+en Voice 3200
+es Voz 3200
+fr Voix 3200
+pt Voz 3200
+zh 语音 3200
+
+#1034
+en Voice + data 1600
+es Voz + datos 1600
+fr Voix + données 1600
+pt Voz + dados 1600
+zh 语音 + 数据 1600
+
+#1035
+en Reflector {0}
+es Reflector {0}
+fr Réflecteur {0}
+pt Refletor {0}
+zh 反射器 {0}
+
+#1036
+en signed
+es firmado
+fr signé
+pt assinado
+zh 已签名

@@ -130,6 +130,7 @@ class ControlsPresentTest {
         see("D-04", "Rauschsperre (Squelch)")
         see("D-05", "Kanalsuche")
         see("D-06", "Gespräche")
+        see("D-09", "M17")
         done()
     }
 

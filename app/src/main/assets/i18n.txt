@@ -2273,6 +2273,12 @@ es Decodificación de voz DMR/dPMR (AMBE+2)
 fr Décodage de la voix DMR/dPMR (AMBE+2)
 pt Decodificação de voz DMR/dPMR (AMBE+2)
 zh DMR/dPMR 语音解码（AMBE+2）
+@ Sprachdekodierung M17 (Codec 2)
+en Speech decoding M17 (Codec 2)
+es Decodificación de voz M17 (Codec 2)
+fr Décodage de la parole M17 (Codec 2)
+pt Decodificação de voz M17 (Codec 2)
+zh M17 语音解码（Codec 2）
 @ C++-Laufzeitbibliothek
 en C++ runtime library
 es Biblioteca de ejecución de C++
@@ -3132,13 +3138,19 @@ es Sondas
 fr Sondes
 pt Sondas
 zh 探空仪
-@ DMR / dPMR
+@ DMR / dPMR / M17
 @ Digitaler Sprechfunk: Amateurfunk-Relais (DMR, meist 438–439 MHz) und digitales PMR446 (dPMR, 446,1–446,2 MHz). Verschlüsselte Gespräche bleiben stumm.
 en Digital voice: amateur radio repeaters (DMR, mostly 438–439 MHz) and digital PMR446 (dPMR, 446.1–446.2 MHz). Encrypted calls stay silent.
 es Radio de voz digital: repetidores de radioaficionados (DMR, normalmente 438–439 MHz) y PMR446 digital (dPMR, 446,1–446,2 MHz). Las llamadas cifradas quedan en silencio.
 fr Phonie numérique : relais radioamateurs (DMR, surtout 438–439 MHz) et PMR446 numérique (dPMR, 446,1–446,2 MHz). Les appels chiffrés restent muets.
 pt Voz digital: repetidoras de radioamador (DMR, geralmente 438–439 MHz) e PMR446 digital (dPMR, 446,1–446,2 MHz). Chamadas criptografadas ficam mudas.
 zh 数字语音：业余无线电中继（DMR，多在 438–439 MHz）和数字 PMR446（dPMR，446.1–446.2 MHz）。加密通话保持静音。
+@ M17, der offene Amateurfunk-Betrieb: Rufzeichen, Text, Position und Sprache (Codec 2).
+en M17, the open amateur radio mode: callsigns, text, position and speech (Codec 2).
+es M17, el modo abierto de radioaficionados: indicativos, texto, posición y voz (Codec 2).
+fr M17, le mode radioamateur ouvert : indicatifs, texte, position et parole (Codec 2).
+pt M17, o modo aberto de radioamador: indicativos, texto, posição e voz (Codec 2).
+zh M17，开放的业余无线电模式：呼号、文本、位置和语音（Codec 2）。
 @ Gespräch läuft
 en Call in progress
 es Llamada en curso
@@ -3337,6 +3349,36 @@ es Código de color {0}
 fr Code couleur {0}
 pt Código de cor {0}
 zh 色码 {0}
+@ Sprache 3200
+en Voice 3200
+es Voz 3200
+fr Voix 3200
+pt Voz 3200
+zh 语音 3200
+@ Sprache + Daten 1600
+en Voice + data 1600
+es Voz + datos 1600
+fr Voix + données 1600
+pt Voz + dados 1600
+zh 语音 + 数据 1600
+@ Daten
+en Data
+es Datos
+fr Données
+pt Dados
+zh 数据
+@ Reflektor {0}
+en Reflector {0}
+es Reflector {0}
+fr Réflecteur {0}
+pt Refletor {0}
+zh 反射器 {0}
+@ signiert
+en signed
+es firmado
+fr signé
+pt assinado
+zh 已签名
 @ Bandplan
 en Band plan
 es Plan de bandas
@@ -3703,12 +3745,6 @@ es Bibliotecas
 fr Bibliothèques
 pt Bibliotecas
 zh 库
-@ Daten
-en Data
-es Datos
-fr Données
-pt Dados
-zh 数据
 @ Lizenzen
 en Licences
 es Licencias

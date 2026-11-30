@@ -1996,7 +1996,7 @@ object Radio : UsbConnector.Listener {
         RadioService.refresh(app)
     }
 
-    // ------------------------------------------------------------------ DMR / dPMR (own decoders, mbelib)
+    // ------------------------------------------------------------------ DMR / dPMR / M17 (own decoders, mbelib, codec2)
 
     private val _voiceFreq = MutableStateFlow(438_000_000L)
     val voiceFreq: StateFlow<Long> = _voiceFreq
@@ -2020,7 +2020,7 @@ object Radio : UsbConnector.Listener {
         }
     }
 
-    /** Switches between DMR and dPMR. */
+    /** Switches between DMR, dPMR and M17. */
     fun setVoiceMode(m: VoiceMode) {
         _voiceMode.value = m
         prefs.voiceMode = m.name
@@ -2048,10 +2048,17 @@ object Radio : UsbConnector.Listener {
     val voiceBw: StateFlow<Int> = _voiceBw
 
     /**
-     * Channel filter: the user's choice, or automatically DMR 12.5 kHz, dPMR 8 kHz (best in the
-     * host test: narrower cuts the 4FSK signal, wider lets in noise and neighbours).
+     * Channel filter: the user's choice, or automatically DMR 12.5 kHz, dPMR 8 kHz, M17 10 kHz
+     * (best in the host tests: narrower cuts the 4FSK signal, wider lets in noise and neighbours).
      */
-    fun voiceFilter() = _voiceBw.value.takeIf { it > 0 } ?: if (_voiceMode.value == VoiceMode.DMR) 12_500 else 8_000
+    fun voiceFilter() = _voiceBw.value.takeIf { it > 0 } ?: autoFilter(_voiceMode.value)
+
+    /** The channel filter "Auto" picks for [m]. */
+    fun autoFilter(m: VoiceMode) = when (m) {
+        VoiceMode.DMR -> 12_500
+        VoiceMode.DPMR -> 8_000
+        VoiceMode.M17 -> 10_000
+    }
 
     /** Sets the DMR/dPMR channel filter (0 = automatic); applies at once on a fixed channel. */
     fun setVoiceBw(hz: Int) {
@@ -2072,7 +2079,7 @@ object Radio : UsbConnector.Listener {
         _voiceRate.value = NativeSdr.sampleRate()
     }
 
-    /** NFM (12.5 kHz DMR, 8 kHz dPMR) with the decoder on the discriminator; speech via mbelib. */
+    /** NFM (12.5 kHz DMR, 8 kHz dPMR, 10 kHz M17) with the decoder on the discriminator; speech via mbelib or codec2. */
     fun startDigitalVoice() {
         if (!ensureDevice(Function.DIGIVOICE)) return
         switchTo(Function.DIGIVOICE)
@@ -2093,16 +2100,25 @@ object Radio : UsbConnector.Listener {
     /** Bands for the current mode, plus "around the frequency" (±500 kHz). */
     fun voiceBands(): List<VoiceBand> {
         val f = _voiceFreq.value
-        val around = VoiceBand("± 500 kHz", f - 500_000, f + 500_000, if (_voiceMode.value == VoiceMode.DMR) 12_500 else 6_250)
-        return if (_voiceMode.value == VoiceMode.DMR) listOf(
-            VoiceBand("70 cm", 438_000_000, 439_500_000, 12_500),
-            VoiceBand("2 m", 145_587_500, 145_787_500, 12_500),
-            VoiceBand("PMR446", 446_106_250, 446_193_750, 12_500),
-            around,
-        ) else listOf(
-            VoiceBand("PMR446", 446_103_125, 446_196_875, 6_250),
-            around,
-        )
+        val around = VoiceBand("± 500 kHz", f - 500_000, f + 500_000, if (_voiceMode.value == VoiceMode.DPMR) 6_250 else 12_500)
+        return when (_voiceMode.value) {
+            VoiceMode.DMR -> listOf(
+                VoiceBand("70 cm", 438_000_000, 439_500_000, 12_500),
+                VoiceBand("2 m", 145_587_500, 145_787_500, 12_500),
+                VoiceBand("PMR446", 446_106_250, 446_193_750, 12_500),
+                around,
+            )
+            VoiceMode.DPMR -> listOf(
+                VoiceBand("PMR446", 446_103_125, 446_196_875, 6_250),
+                around,
+            )
+            // M17 is an amateur mode: the repeater segments already offered for DMR, no band of its own
+            VoiceMode.M17 -> listOf(
+                VoiceBand("70 cm", 438_000_000, 439_500_000, 12_500),
+                VoiceBand("2 m", 145_587_500, 145_787_500, 12_500),
+                around,
+            )
+        }
     }
 
     val voiceScanner by lazy { Scanner(scope) }
@@ -2130,7 +2146,10 @@ object Radio : UsbConnector.Listener {
         }
     }
 
-    /** A channel counts when DMR/dPMR sync words arrive: within 0.8 s to stop, within 1 s to stay. */
+    /**
+     * A channel counts when sync words of the chosen mode arrive: within 0.8 s to stop, within 1 s
+     * to stay (M17 counts frames that passed their checks, 25 per second).
+     */
     private val voiceActivity = object : Scanner.Activity {
         private var lastCount = 0L
         private var lastSeen = 0L
@@ -2161,7 +2180,7 @@ object Radio : UsbConnector.Listener {
 
     /**
      * Channel scan over [band]: the stick returns to the full 1.92 MHz, the scanner looks at all
-     * channels of a window in the spectrum and stops on channels that carry DMR/dPMR sync words.
+     * channels of a window in the spectrum and stops on channels that carry sync words of the chosen mode.
      * It listens until the channel has been quiet for 2 s, then goes on.
      */
     fun startVoiceScan(band: VoiceBand) {

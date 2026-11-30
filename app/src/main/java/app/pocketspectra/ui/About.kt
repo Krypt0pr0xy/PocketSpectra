@@ -58,6 +58,7 @@ private val COMPONENTS get() = listOf(
     Component(listOf("meteor_demod", "meteor_decode"), tr("meteor_demod, meteor_decode"), tr("Meteor-LRPT")),
     Component(listOf("robot36"), tr("Robot36 (xdsopl)"), "SSTV"),
     Component(listOf("mbelib"), "mbelib", tr("Sprachdekodierung DMR/dPMR (AMBE+2)")),
+    Component(listOf("codec2", "kiss_fft-codec2"), with("Codec 2", "KISS FFT"), tr("Sprachdekodierung M17 (Codec 2)")),
     Component(listOf("libcxx"), "LLVM libc++", tr("C++-Laufzeitbibliothek")),
     Component(listOf("osmdroid"), "osmdroid", tr("Karten")),
     Component(listOf("osmdroid-mapsforge", "mapsforge", "androidsvg"), with("osmdroid-mapsforge, mapsforge", "AndroidSVG"), tr("Offline-Karten")),
