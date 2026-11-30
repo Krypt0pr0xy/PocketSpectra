@@ -41,7 +41,7 @@ Unten (bzw. auf Tablets und im Querformat links) liegen sechs Bereiche:
 | **DAB+** | Digitalradio |
 | **ADS-B** | Flugzeuge in der Nähe auf der Karte |
 | **433 MHz** | Funksensoren und Signalanalyse |
-| **Digital** | Pager, SSTV-Bilder, Wettersatelliten, Schiffe (AIS), ACARS |
+| **Digital** | Pager, SSTV-Bilder, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS |
 | **Extras** | Bandplan und Antennenrechner, auch ohne Stick |
 
 Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an einem Bereich zeigt, dass dort gerade empfangen wird. Es kann immer nur eine Empfangsart gleichzeitig laufen, weil der Stick nur einen Frequenzbereich auf einmal sieht.
@@ -162,6 +162,14 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 **Pager:** Funkrufe nach POCSAG und FLEX. Die Liste „Bekannte Kanäle“ enthält DAPNET (Amateurfunk, 439,9875 MHz), die drei e*Message-Kanäle in Deutschland (465,970 / 466,075 / 466,230 MHz) und P2000 aus den Niederlanden (169,650 MHz, FLEX); antippen stellt den Kanal ein. Regionale Kanäle, z. B. die Alarmierung von Feuerwehr und Rettungsdienst, oben eintippen. Nachrichten bleiben nur auf dem Gerät. „Mithören“ macht die Töne hörbar.
 
 **SSTV:** Bilder per Funk, z. B. von der ISS bei besonderen Anlässen auf 145,800 MHz oder von Funkamateuren auf Kurzwelle. Der Bildmodus wird automatisch erkannt. Fertige Bilder landen in der Galerie.
+
+**RTTY (Funkfernschreiben):** Text, der mit zwei Tönen gesendet wird: Mark (Ruhezustand, Stoppbit) und Space. Auf Kurzwelle senden der Deutsche Wetterdienst (Seewetterberichte, Sturmwarnungen, rund um die Uhr) und Funkamateure. Dafür braucht es Kurzwelle: einen RTL-SDR Blog V4 oder einen V3 mit Direct Sampling (Einstellungen) und eine Antenne für Kurzwelle.
+- **Frequenz:** Eingetippt wird die Mitte zwischen den beiden Tönen, so wie der DWD seine Frequenzen angibt („Hub ± 225 Hz“ um die genannte Frequenz). Die App empfängt in USB 1 kHz darunter; die Töne liegen dann bei 1000 Hz ± halbe Shift (bei 450 Hz Shift 775 und 1225 Hz). Mit einem anderen Empfänger stellst du in USB die Mitte minus die gewünschte Tonhöhe ein, in LSB die Mitte plus die Tonhöhe; in LSB sind die Töne vertauscht. Funkamateure nennen oft die Mark-Frequenz: Die Mitte liegt dann bei 170 Hz Shift 85 Hz darunter. Die Knöpfe ±100 Hz und ±1 kHz schieben die Frequenz.
+- **Deutscher Wetterdienst:** 4583, 7646 und 10 100,8 kHz (1. Programm), 11 039 und 14 467,3 kHz (2. Programm), 50 Baud, 450 Hz Shift; auf Langwelle 147,3 kHz mit 85 Hz Shift. Quelle: Sendepläne „Funkfernschreibausstrahlungen des Seewetterdienstes“ des DWD (Stand September 2023); was wann kommt, steht dort.
+- **Amateurfunk:** Die Knöpfe stellen den Anfang der Digimode-Bereiche des IARU-Bandplans Region 1 ein (z. B. 20 m: 14 070–14 089 kHz), mit 45,45 Baud und 170 Hz Shift. Von dort suchst du mit der Abstimmhilfe.
+- **Abstimmhilfe:** Das Band zeigt das Spektrum des Empfangs (100–1900 Hz). Die dünnen Linien zeigen, wo die App die Töne erwartet; grün markiert der gefundene Mark-, gelb der Space-Ton. Liegen die Töne bis etwa 100 Hz daneben (bei 85 Hz Shift 50 Hz), stellt die App sich selbst nach („Ablage“). Tippe auf ein Signal im Band, um es in die Mitte zu holen.
+- **Einstellungen:** Baudrate (45,45 / 50 / 75) und Shift (85 / 170 / 450 / 850 Hz) stellen die Knöpfe oben mit ein. Polarität „Auto“ findet selbst heraus, welcher Ton Mark ist; „Normal“ heißt Mark ist der höhere Ton (wie bei Funkamateuren), „Umgekehrt“ das Gegenteil. „Nach Leerzeichen Buchstaben“ („Unshift on Space“) schaltet nach jedem Leerzeichen von Ziffern zurück auf Buchstaben; stehen nach Leerzeichen Buchstaben, wo Zahlen hingehören, schalte es aus. Ziffern und Satzzeichen nach ITA2 (CCITT), nicht nach der amerikanischen Variante (dort stehen z. B. $ und ! an anderen Stellen).
+- **Text:** Ohne klares Signal schreibt die App nichts (Rauschsperre). „Pause“ hält die Anzeige an, empfangen wird weiter. Kopieren, Teilen und Löschen gibt es oben über dem Text; markieren lässt er sich auch. Der Text wird nicht gespeichert: Er bleibt, bis du ihn löschst oder die App schließt. Der Ton ist aus („Mithören“ schaltet ihn ein).
 
 **Satelliten:**
 - **Standort:** einmal bestimmen (GPS) oder eintippen. Er bleibt auf dem Gerät.
