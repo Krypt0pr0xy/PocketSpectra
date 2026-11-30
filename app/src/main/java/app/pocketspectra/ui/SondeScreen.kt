@@ -61,7 +61,7 @@ import org.osmdroid.views.overlay.Overlay
 
 
 /**
- * Radiosondes (weather balloons, Vaisala RS41) on 400-406 MHz: position, height, climb rate on the
+ * Radiosondes (weather balloons: Vaisala RS41, Graw DFM, Meteomodem M10 and M20) on 400-406 MHz: position, height, climb rate on the
  * map with the flight path; while it falls, a rough landing point (straight on with the current
  * wind) to go and look for it. The frequency is typed in or found by the search, which stops on
  * the first channel with a sonde and lists carriers it could not decode.
@@ -119,7 +119,7 @@ fun SondeScreen() {
         }
         // own line: next to the two buttons the text was squeezed into a narrow column
         Text(
-            tr("Wetterballons, Vaisala RS41 · Frequenz suchen lassen oder antippen"), color = TextDim, fontSize = Type.Caption,
+            tr("Wetterballons (RS41, DFM, M10, M20) · Frequenz suchen lassen oder antippen"), color = TextDim, fontSize = Type.Caption,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
         )
         Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -171,7 +171,8 @@ fun SondeScreen() {
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(s.serial, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                    Text(s.serial.ifEmpty { tr("Seriennummer folgt") }, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp))
+                                    Text(s.type, color = TextDim, fontSize = Type.Label, modifier = Modifier.weight(1f))
                                     Text(s.altM?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%,.0f m", it) } ?: tr("ohne Position"), fontSize = Type.Label)
                                 }
                             }
@@ -242,7 +243,8 @@ private fun SondeDetail(s: Sonde) {
         Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
             Text(
                 listOfNotNull(
-                    s.serial,
+                    s.type,
+                    s.serial.ifEmpty { null },
                     s.altM?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%,.0f m", it) },
                     s.climb?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%+.1f m/s", it) },
                 ).joinToString(" · "),
@@ -254,8 +256,8 @@ private fun SondeDetail(s: Sonde) {
                     s.speed?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%.0f km/h", it * 3.6) },
                     s.course?.let { tr("nach {0}°", it) },
                     s.distanceKm?.let { String.format(app.pocketspectra.i18n.I18n.locale, tr("%.1f km entfernt"), it) },
-                    "${countOf(s.sats, tr("Satellit"), tr("Satelliten"))}",
-                    String.format(app.pocketspectra.i18n.I18n.locale, tr("Batterie %.1f V"), s.batteryV),
+                    s.sats?.let { countOf(it, tr("Satellit"), tr("Satelliten")) },  // M20 and DFM-06 do not send them
+                    s.batteryV?.let { String.format(app.pocketspectra.i18n.I18n.locale, tr("Batterie %.1f V"), it) },
                     tr("zuletzt ") + SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale).format(Date(s.lastSeen)),
                 ).joinToString(" · "),
                 color = TextDim, fontSize = Type.Caption, maxLines = 2,
@@ -323,7 +325,7 @@ private class SondeOverlay(private val density: Float) : Overlay() {
             val r = (if (isSel) 8f else 6f) * density
             c.drawCircle(pt.x.toFloat(), pt.y - r, r, fill)
             c.drawCircle(pt.x.toFloat(), pt.y - r, r, outline)
-            val label = s.serial + (s.altM?.let { String.format(app.pocketspectra.i18n.I18n.locale, " %,.0f m", it) } ?: "")
+            val label = listOf(s.type, s.serial).filter { it.isNotEmpty() }.joinToString(" ") + (s.altM?.let { String.format(app.pocketspectra.i18n.I18n.locale, " %,.0f m", it) } ?: "")
             c.drawText(label, pt.x + r + 3 * density, pt.y - r + 4 * density, halo)
             c.drawText(label, pt.x + r + 3 * density, pt.y - r + 4 * density, text)
         }

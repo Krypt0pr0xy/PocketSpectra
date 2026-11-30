@@ -77,7 +77,7 @@ object NativeSdr {
     external fun setSquelch(db: Float)
     /** 0 off, 1 light, 2 medium, 3 strong; NFM/AM/SSB/CW only. */
     external fun setNoiseReduction(level: Int)
-    /** RS41 radiosonde decoder on the NFM receiver. */
+    /** Radiosonde decoders (RS41, DFM, M10, M20) on the NFM receiver. */
     external fun setSondeDecoder(on: Boolean)
     /** VDL2 decoder on the AM channel (25 kHz). */
     external fun setVdl2Decoder(on: Boolean)
@@ -88,10 +88,12 @@ object NativeSdr {
     external fun digitalVoicePoll(): String
     /** VDL2 frames: records 0x1E, fields 0x1F: src|srcType|dst|dstType|kind|acars|reg|label|flight|text|level */
     external fun vdl2Poll(): ByteArray
-    /** Decoded sonde frames, one per line: serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos */
+    /** Sonde frames of all types, one per line: type|serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos (sats, battery empty = not sent) */
     external fun sondePoll(): String
     /** Frame starts of sondes found so far, all sonde decoders together (frequency search) */
     external fun sondeSyncs(): Long
+    /** The same per type: RS41, DFM, M10, M20 (the type decides the channel filter) */
+    external fun sondeSyncCounts(): LongArray
     /** Automatic fine tuning for AM, AM-Sync, NFM, CW (follows the carrier within half the filter). */
     external fun setAfc(on: Boolean)
     /** Current AFC correction in Hz (0 when off). */

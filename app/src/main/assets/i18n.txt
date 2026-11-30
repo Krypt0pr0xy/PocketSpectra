@@ -5710,12 +5710,12 @@ es Radiosondas
 fr Radiosondes
 pt Radiossondas
 zh 探空仪
-@ Wetterballons, Vaisala RS41 · Frequenz suchen lassen oder antippen
-en Weather balloons, Vaisala RS41 · let the app search the frequency, or tap it
-es Globos sonda, Vaisala RS41 · deja que la app busque la frecuencia o tócala
-fr Ballons-sondes, Vaisala RS41 · laissez l’appli chercher la fréquence ou touchez-la
-pt Balões meteorológicos, Vaisala RS41 · deixe o app buscar a frequência ou toque nela
-zh 探空气球，Vaisala RS41 · 让应用搜索频率，或点按频率修改
+@ Wetterballons (RS41, DFM, M10, M20) · Frequenz suchen lassen oder antippen
+en Weather balloons (RS41, DFM, M10, M20) · let the app search the frequency, or tap it
+es Globos sonda (RS41, DFM, M10, M20) · deja que la app busque la frecuencia o tócala
+fr Ballons-sondes (RS41, DFM, M10, M20) · laissez l’appli chercher la fréquence ou touchez-la
+pt Balões meteorológicos (RS41, DFM, M10, M20) · deixe o app buscar a frequência ou toque nela
+zh 探空气球（RS41、DFM、M10、M20）· 让应用搜索频率，或点按频率修改
 @ Weitersuchen
 en Search on
 es Seguir buscando
@@ -5764,6 +5764,12 @@ es «Buscar» encuentra por sí sola la frecuencia de una sonda, o toca la frecu
 fr « Chercher » trouve toute seule la fréquence d’une sonde, ou touchez la fréquence en haut et démarrez la réception. Antenne d’environ 17 cm, verticale.
 pt “Buscar” encontra sozinho a frequência de uma sonda, ou toque na frequência acima e inicie a recepção. Antena de cerca de 17 cm, vertical.
 zh “搜索”会自动找到探空仪的频率，也可点按上方频率后开始接收。天线约 17 厘米，竖直放置。
+@ Seriennummer folgt
+en Serial number follows
+es Número de serie pendiente
+fr Numéro de série à venir
+pt Número de série a caminho
+zh 序列号稍后显示
 @ Gefundene Frequenzen ({0})
 en Frequencies found ({0})
 es Frecuencias encontradas ({0})

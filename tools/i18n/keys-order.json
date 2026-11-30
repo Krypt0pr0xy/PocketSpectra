@@ -4162,5 +4162,13 @@
 [
 "Träger, nicht dekodiert",
 "ui/SondeScreen.kt:189"
+],
+[
+"Wetterballons (RS41, DFM, M10, M20) · Frequenz suchen lassen oder antippen",
+"ui/SondeScreen.kt:121"
+],
+[
+"Seriennummer folgt",
+"ui/SondeScreen.kt:171"
 ]
 ]

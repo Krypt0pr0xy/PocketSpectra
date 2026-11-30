@@ -22,7 +22,7 @@ Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md) · Alle Fu
 | **Digital: Satelliten** | Überflugvorhersage (SGP4, Bahndaten offline mit Online-Abgleich), Meteor-LRPT, NOAA-APT (die NOAA-Satelliten senden seit 2025 nicht mehr; der Decoder liest noch WAV-Aufnahmen), automatischer Empfang am Überflug | eigener APT-Decoder, meteor_demod/meteor_decode |
 | **Digital: AIS** | Schiffe auf beiden Kanälen mit Name, Typ, Flagge, Kurs und Ziel auf der Karte | eigener Decoder (C++) |
 | **Digital: APRS** | Amateurfunk-Positionen auf 144,800 MHz mit Karte und Spuren (unkomprimiert, komprimiert, Mic-E, Objekte) | multimon-ng, eigener Parser |
-| **Digital: Radiosonden** | Wetterballons (Vaisala RS41, 400–406 MHz): Position, Höhe, Steigen/Sinken, Flugbahn, grobe Landeschätzung | eigener Decoder (C++) |
+| **Digital: Radiosonden** | Wetterballons (Vaisala RS41, Graw DFM, Meteomodem M10/M20, 400–406 MHz): Position, Höhe, Steigen/Sinken, Flugbahn, grobe Landeschätzung | eigener Decoder (C++) |
 | **Digital: VDL2** | Datenfunk der Flugzeuge auf 136,725–136,975 MHz, ACARS über VDL2 | eigener Decoder (C++) |
 | **Voice: DMR / dPMR** | Digitaler Sprechfunk (Amateurfunk-Relais, digitales PMR446): Sprache, Sprechgruppe, Funk-ID, Zeitschlitz, Farbcode; Kanalsuche (70 cm, 2 m, PMR446, ±500 kHz), Spektrum; fester Kanal mit nur 240 kHz Bandbreite (1/8 der Daten) | eigene Decoder (C++), mbelib |
 | **Digital: ACARS** | Textnachrichten der Flugzeuge auf allen vier europäischen Kanälen gleichzeitig | eigener Decoder (C++) |

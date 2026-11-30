@@ -157,8 +157,8 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
             "APRS: DO1WX>APRS:!4844.00N/00914.50E_Wetterstation 9 C",
         ).forEach { Radio.aprs.handleLine(it) }
         Radio.sonde.clear()
-        Radio.sonde.handle("T1234567|4210|48.810000|9.350000|14250.0|6.00|8.00|5.10|10|2.9|1")
-        Radio.sonde.handle("S5123456|880|48.950000|9.050000|5300.0|2.00|-9.00|-12.00|9|2.7|1")
+        Radio.sonde.handle("RS41|T1234567|4210|48.810000|9.350000|14250.0|6.00|8.00|5.10|10|2.9|1")
+        Radio.sonde.handle("M20|305-2-12345|88|48.950000|9.050000|5300.0|2.00|-9.00|-12.00||2.6|1")
         Radio.vdl2.clear()
         Radio.vdl2.handle((
             "3C6444\u001f1\u001f10918A\u001f4\u001fI\u001f1\u001fD-AIRA\u001fH1\u001fLH1234\u001f#DFB POS N48123 E009110\u001f-21.5\u001e" +
