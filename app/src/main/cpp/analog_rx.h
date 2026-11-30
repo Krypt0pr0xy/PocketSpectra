@@ -8,6 +8,7 @@
 #include "vdl2.h"
 #include "dmr.h"
 #include "dpmr.h"
+#include <functional>
 #include <memory>
 #include "rds.h"
 #include "voice_out.h"
@@ -76,6 +77,11 @@ public:
     // dPMR decoder (PMR446 digital), same voice path as DMR
     void setDpmrDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !dpmrOn_.load()) dpmr.reset(); dpmrOn_.store(on); }
     DpmrDecoder dpmr;
+    // Digital voice of which only the signalling is read (D-STAR, System Fusion): the decoder is
+    // kept outside this class and gets the discriminator samples (48 kHz, unsquelched, not
+    // DC-blocked) here, called from onSamples() under mtx_. While a sink is set the output is
+    // silent, as for DMR/dPMR without speech: these modes' voice is not decoded.
+    void setSignallingSink(std::function<void(const float*, size_t)> f) { std::lock_guard<std::mutex> l(mtx_); sigSink_ = std::move(f); }
     // Audio tap for decoders running in Kotlin/Java (SSTV): demodulated 48 kHz mono audio,
     // taken before squelch and mute. Read with readAudioTap() from one consumer thread.
     void setAudioTap(bool on);
@@ -169,6 +175,7 @@ private:
     std::vector<float> voiceTmp_;  // synthesized speech: level, 8 -> 48 kHz, playout buffer
     std::shared_ptr<void> dmrVoice_;
     std::vector<float> sondeBuf_;
+    std::function<void(const float*, size_t)> sigSink_;
     std::atomic<float> afcHz_{0};
     cf afcPrev_{0, 0}, afcAcc_{0, 0};
     float afcPow_ = 0;
