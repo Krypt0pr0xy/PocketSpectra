@@ -256,6 +256,7 @@ JNIEXPORT void JNICALL FN(setM17Decoder)(JNIEnv*, jobject, jboolean on) {
  *  Each S and Y record tells all that is known of the transmission; fields not received are empty.
  *  M17: M|kind(V start / H more known / E end)|source|destination|type|CAN|encrypted|signed|latitude|longitude|originator|reflector|text
  *  (type: V voice 3200, W voice + data 1600, D data, P packet, empty = LSF not yet received; CAN -1 = unknown;
+ *  each M record tells all that is known of the transmission; the text is the last field and holds no '|') */
 JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
     std::string s;
     char line[160];
