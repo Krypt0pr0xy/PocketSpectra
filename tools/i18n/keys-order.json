@@ -4118,5 +4118,29 @@
 [
 "Ton||Aufnahme",
 "ui/RecordingsScreen.kt:206"
+],
+[
+"Digitalfunk der Funkamateure: kurze Meldungen mit Rufzeichen, Locator und Rapport in Zeitschlitzen von 15 s (FT8) oder 7,5 s (FT4). Die Uhr des Handys muss auf etwa eine Sekunde stimmen.",
+"ui/Ft8Screen.kt:100"
+],
+[
+"Stationen ({0})",
+"ui/Ft8Screen.kt:135"
+],
+[
+"Fortsetzen",
+"ui/Ft8Screen.kt:137"
+],
+[
+"Pause",
+"ui/Ft8Screen.kt:137"
+],
+[
+"Noch nichts dekodiert. Die Meldungen erscheinen am Ende jedes Zeitschlitzes.",
+"ui/Ft8Screen.kt:145"
+],
+[
+"angehalten",
+"ui/Ft8Screen.kt:197"
 ]
 ]
