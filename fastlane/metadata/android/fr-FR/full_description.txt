@@ -17,6 +17,7 @@ Fonctions
 • 433 / 868 / 315 / 915 MHz : capteurs et autres appareils connus de rtl_433 (plus de 250 types) et analyse de signal
 • Satellites météo : prévision des passages, images NOAA APT et Meteor LRPT
 • SSTV avec détection du mode et galerie
+• Fax météo en ondes courtes (p. ex. le service allemand DWD) : cartes météo avec démarrage automatique, bord et inclinaison réglables, galerie
 • AIS : navires sur la carte
 • APRS : positions radioamateurs sur la carte
 • FT8 et FT4 : modes numériques radioamateurs en ondes courtes avec indicatif, locator, distance et liste des stations entendues

@@ -17,6 +17,7 @@ Functions
 • 433 / 868 / 315 / 915 MHz: sensors and other devices known to rtl_433 (over 250 types), and a signal analysis with modulation, pulse widths and level
 • Weather satellites: pass prediction, NOAA APT and Meteor LRPT images, automatic reception at a pass
 • SSTV: Robot, Martin, Scottie, PD and Wraase with mode detection and a gallery
+• Weather fax on shortwave (e.g. German weather service DWD): weather charts with automatic start, adjustable edge and slant, gallery
 • AIS: ships on both channels with name, type, course and destination on a map
 • APRS: amateur radio positions on a map
 • FT8 and FT4: amateur radio digital modes on shortwave with callsign, locator, distance and a list of stations heard
