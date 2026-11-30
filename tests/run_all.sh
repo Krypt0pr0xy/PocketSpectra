@@ -175,7 +175,7 @@ for t in $TESTS; do
       # test transmitter is built here once more: its recordings are the DMR signals that must not start them
       D=$(stage $t dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h dstar.h dstar.cpp ysf.h ysf.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dstar/dv_signal.h $T/dstar/dstar_tx.h $T/ysf/ysf_tx.h $T/dstar/dstar_test.cpp $T/ysf/ysf_test.cpp $T/dstar/dv_file.cpp $T/dmr/dmr_test.cpp $D/
-      RX="$D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp"
+      RX="$D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp"
       g++ -O2 -std=c++17 -I$D -o $D/t $D/${t}_test.cpp $D/dstar.cpp $D/ysf.cpp $RX -pthread
       g++ -O2 -std=c++17 -I$D -o $D/dv_file $D/dv_file.cpp $D/dstar.cpp $D/ysf.cpp $RX -pthread
       g++ -O2 -std=c++17 -I$D -o $D/dmr_test $D/dmr_test.cpp $RX -pthread
