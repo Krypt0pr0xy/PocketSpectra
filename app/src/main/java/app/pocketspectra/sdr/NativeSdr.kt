@@ -88,6 +88,10 @@ object NativeSdr {
     external fun digitalVoicePoll(): String
     /** VDL2 frames: records 0x1E, fields 0x1F: src|srcType|dst|dstType|kind|acars|reg|label|flight|text|level */
     external fun vdl2Poll(): ByteArray
+    /** 9600 Bd packet radio decoder (G3RUH) on the NFM receiver (25 kHz filter). */
+    external fun setPacketDecoder(on: Boolean)
+    /** AX.25 frames since the last call, one per line as hex digits (without the CRC). */
+    external fun packetPoll(): String
     /** Decoded sonde frames, one per line: serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos */
     external fun sondePoll(): String
     /** Automatic fine tuning for AM, AM-Sync, NFM, CW (follows the carrier within half the filter). */
