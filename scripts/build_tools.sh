@@ -81,7 +81,7 @@ for ABI in $ABIS; do
         install_bin $B/dump1090 $ABI dump1090 ;;
       multimon)
         B=$ROOT/build/multimon-$ABI
-        cmake_build $ROOT/third_party/multimon-ng $B $ABI multimon-ng -DX11_SUPPORT=OFF -DPULSE_AUDIO_SUPPORT=OFF
+        cmake_build $ROOT/third_party/multimon-ng $B $ABI multimon-ng -DX11_SUPPORT=OFF -DPULSE_AUDIO_SUPPORT=OFF -DBUILD_TESTING=OFF
         install_bin $B/multimon-ng $ABI multimon ;;
       meteor_demod|meteor_decode)
         B=$ROOT/build/$T-$ABI
