@@ -80,7 +80,7 @@ Die Quellbäume entsprechen dem Upstream-Stand der Tabelle, ohne diese Teile (Re
 | `acurite3n1_433.92M_250k.cu8` | rtl_433_tests, `tests/acurite/Acurite_3-in-1/02/g001_433.92M_250k.cu8` | keine Angabe | nein, Download |
 | `dab_melbourne_9A_2048k.cu8` | Signal Identification Wiki, `DABplus9A.zip` (https://www.sigidwiki.com/wiki/File:DABplus9A.zip), DAB+ Melbourne Kanal 9A, mit `tests/dab/convert_sdrsharp_wav.py` auf 2,048 MS/s umgerechnet | keine Angabe | nein, Download |
 
-Aufnahmen ohne Lizenzangabe liegen nicht im Repository. `scripts/fetch_testdata.sh` lädt sie von der Quelle, rechnet sie um und prüft die SHA-256-Prüfsumme; `tests/run_all.sh` ruft das Skript vor den Tests `dab` und `ism` selbst auf.
+Aufnahmen ohne Lizenzangabe liegen nicht im Repository. `scripts/fetch_testdata.sh` lädt sie von der Quelle, prüft die SHA-256-Prüfsumme des Downloads und rechnet sie um; `tests/run_all.sh` ruft das Skript vor den Tests `dab` und `ism` selbst auf.
 
 ## Eigene Komponenten (GPL-2.0-or-later)
 
