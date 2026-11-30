@@ -26,7 +26,7 @@ Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md) · Alle Fu
 | **Digital: APRS** | Amateurfunk-Positionen auf 144,800 MHz mit Karte und Spuren (unkomprimiert, komprimiert, Mic-E, Objekte); Packet-Radio mit 1200 und 9600 Bd (G3RUH), Paket-Monitor für AX.25-Rahmen | multimon-ng (1200 Bd), eigener Decoder (9600 Bd, C++), eigener Parser |
 | **Digital: Radiosonden** | Wetterballons (Vaisala RS41, Graw DFM, Meteomodem M10/M20, 400–406 MHz): Position, Höhe, Steigen/Sinken, Flugbahn, grobe Landeschätzung | eigener Decoder (C++) |
 | **Digital: VDL2** | Datenfunk der Flugzeuge auf 136,725–136,975 MHz, ACARS über VDL2 | eigener Decoder (C++) |
-| **Voice: DMR / dPMR** | Digitaler Sprechfunk (Amateurfunk-Relais, digitales PMR446): Sprache, Sprechgruppe, Funk-ID, Zeitschlitz, Farbcode; Kanalsuche (70 cm, 2 m, PMR446, ±500 kHz), Spektrum; fester Kanal mit nur 240 kHz Bandbreite (1/8 der Daten) | eigene Decoder (C++), mbelib |
+| **Voice: DMR / dPMR / M17** | Digitaler Sprechfunk (Amateurfunk-Relais, digitales PMR446): Sprache, Sprechgruppe, Funk-ID, Zeitschlitz, Farbcode; M17 mit Rufzeichen, Text, Position und Sprache (Codec 2); Kanalsuche (70 cm, 2 m, PMR446, ±500 kHz), Spektrum; fester Kanal mit nur 240 kHz Bandbreite (1/8 der Daten) | eigene Decoder (C++), mbelib, Codec 2 |
 | **Digital: FT8 / FT4** | Amateurfunk-Digitalfunk auf Kurzwelle, 6 m und 2 m: Meldungen je Zeitschlitz mit SNR und Tonfrequenz, Rufzeichen, Locator, Entfernung und Richtung, Liste der gehörten Stationen, Arbeitsfrequenzen der Bänder | ft8_lib |
 | **Voice: D-STAR / YSF** | Die beiden anderen digitalen Systeme der Funkamateure, **ohne Sprache**: wer sendet. D-STAR: Rufzeichen mit Zusatz, Ziel, RPT1/RPT2, Text, Position (NMEA, D-PRS); System Fusion (YSF, C4FM): Quelle, Ziel, Downlink, Uplink, Art der Sendung, DG-ID; auch bei Späteinstieg; Kanalsuche (70 cm, 2 m, ±500 kHz) | eigene Decoder (C++), kein Sprachcodec |
 | **Digital: ACARS** | Textnachrichten der Flugzeuge auf allen vier europäischen Kanälen gleichzeitig | eigener Decoder (C++) |
@@ -71,7 +71,7 @@ scripts/build_tools.sh        # nur nach Änderungen an rtl_433 / dump1090 / mul
 ## Tests
 
 ```
-tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf fax rtty
+tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr m17 rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf fax rtty
 ./gradlew :app:testDebugUnitTest                    # JUnit (Parser, Antennenrechner, …)
 ./gradlew :app:testDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
                                                    # Bildschirmfotos aller Ansichten in 4 Größen + Schrift 130 % -> app/build/gallery

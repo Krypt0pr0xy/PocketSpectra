@@ -62,6 +62,7 @@ private val PMR446_DIGITAL = (0 until 16).map { 446_103_125L + it * 6_250L }
  * Who talks (talk group / target, radio ID, time slot, colour code), call log, speech through the
  * phone speaker. Encrypted calls stay silent. D-STAR and System Fusion (YSF), the other two
  * amateur systems: who transmits (callsigns, repeaters, text, position); their voice is not decoded.
+ * M17, the open amateur mode: callsigns, text, position, speech with Codec 2.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -85,9 +86,10 @@ fun DigitalVoiceScreen() {
         item {
             ScreenHeader(
                 icon = Icons.AutoMirrored.Filled.Message,
-                title = tr("DMR / dPMR"),
+                title = tr("DMR / dPMR / M17"),
                 description = tr("Digitaler Sprechfunk: Amateurfunk-Relais (DMR, meist 438–439 MHz) und digitales PMR446 (dPMR, 446,1–446,2 MHz). Verschlüsselte Gespräche bleiben stumm.") +
-                    " " + tr("D-STAR und YSF (System Fusion, C4FM) im Amateurfunk: Anzeige, wer sendet, ohne Sprache."),
+                    " " + tr("D-STAR und YSF (System Fusion, C4FM) im Amateurfunk: Anzeige, wer sendet, ohne Sprache.") +
+                    " " + tr("M17, der offene Amateurfunk-Betrieb: Rufzeichen, Text, Position und Sprache (Codec 2)."),
                 running = active,
                 startLabel = tr("Empfang starten"),
                 onStart = { Radio.startDigitalVoice() },
@@ -121,7 +123,7 @@ fun DigitalVoiceScreen() {
                 }
             }
             Text(
-                if (bw == 0) tr("Auto: {0} kHz, am besten für {1}. Schmaler hilft gegen einen starken Nachbarkanal, breiter bei einem Sender neben der Frequenz.", if (mode.filter == 12_500) "12,5" else "8", mode.label)
+                if (bw == 0) tr("Auto: {0} kHz, am besten für {1}. Schmaler hilft gegen einen starken Nachbarkanal, breiter bei einem Sender neben der Frequenz.", when (mode.filter) { 12_500 -> "12,5"; 10_000 -> "10"; else -> "8" }, mode.label)
                 else tr("Gilt sofort und auch für die Kanalsuche."),
                 color = TextDim, fontSize = Type.Hint,
             )
@@ -282,8 +284,8 @@ internal fun CallCard(c: VoiceCall, highlight: Boolean) {
                     (if (c.mode == VoiceMode.DMR && c.group) "TG " else tr("an ")) + c.target.ifEmpty { "?" },
                     fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(end = 8.dp),
                 )
-                // takes the room that is left: a long callsign wraps, the badges stay
-                Text(tr("von ") + c.source.ifEmpty { "?" }, fontFamily = FontFamily.Monospace, color = Accent, modifier = Modifier.weight(1f))
+                // takes the free width; next to a badge on a narrow phone a long callsign wraps instead of pushing the badge out
+                Text(tr("von ") + c.source.ifEmpty { "?" }, fontFamily = FontFamily.Monospace, color = Accent, maxLines = 2, modifier = Modifier.weight(1f))
                 if (c.encrypted) Badge(tr("VERSCHLÜSSELT"), Warn)
                 if (c.running) Badge("SPRICHT", Good)
             }
@@ -301,9 +303,25 @@ internal fun CallCard(c: VoiceCall, highlight: Boolean) {
                     if (!c.mode.speech) tr("ohne Sprache") else null,
                     if (c.mode == VoiceMode.DMR && c.slot > 0) tr("Zeitschlitz {0}", c.slot) else null,
                     if (c.colorCode >= 0) tr("Farbcode {0}", c.colorCode) else null,
-                ).joinToString(" · "),
+                ).plus(m17Details(c)).joinToString(" · "),
                 color = TextDim, fontSize = Type.Hint,
             )
+            if (c.text.isNotEmpty()) Text(c.text, fontSize = Type.Hint, maxLines = 2)
         }
     }
 }
+
+/** M17: kind of transmission, channel access number, the repeater and reflector of a repeated stream. */
+internal fun m17Details(c: VoiceCall): List<String> = if (c.mode != VoiceMode.M17) emptyList() else listOfNotNull(
+    when (c.streamType) {
+        'V' -> tr("Sprache 3200")
+        'W' -> tr("Sprache + Daten 1600")
+        'D' -> tr("Daten")
+        'P' -> tr("Paket")
+        else -> null
+    },
+    if (c.can >= 0) "CAN ${c.can}" else null,
+    c.via.getOrNull(0)?.ifEmpty { null }?.let { tr("über {0}", it) },
+    c.via.getOrNull(1)?.ifEmpty { null }?.let { tr("Reflektor {0}", it) },
+    if (c.signed) tr("signiert") else null,
+)

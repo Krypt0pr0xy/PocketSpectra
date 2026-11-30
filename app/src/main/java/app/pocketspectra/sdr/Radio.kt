@@ -2189,7 +2189,7 @@ object Radio : UsbConnector.Listener {
         RadioService.refresh(app)
     }
 
-    // ------------------------------------------------------------------ DMR / dPMR (own decoders, mbelib), D-STAR / YSF (signalling only)
+    // ------------------------------------------------------------------ DMR / dPMR / M17 (own decoders, mbelib, codec2), D-STAR / YSF (signalling only)
 
     /** Functions whose sound the user listens to; D-STAR and System Fusion are read without voice and stay silent. */
     private fun playsAudio(f: Function) = f == Function.RADIO || f == Function.DAB || (f == Function.DIGIVOICE && _voiceMode.value.speech)
@@ -2216,7 +2216,7 @@ object Radio : UsbConnector.Listener {
         }
     }
 
-    /** Switches between DMR, dPMR, D-STAR and System Fusion. */
+    /** Switches between DMR, dPMR, D-STAR, System Fusion and M17. */
     fun setVoiceMode(m: VoiceMode) {
         _voiceMode.value = m
         prefs.voiceMode = m.name
@@ -2244,11 +2244,14 @@ object Radio : UsbConnector.Listener {
     val voiceBw: StateFlow<Int> = _voiceBw
 
     /**
-     * Channel filter: the user's choice, or automatically DMR 12.5 kHz, dPMR 8 kHz, D-STAR 8 kHz,
+     * Channel filter: the user's choice, or automatically DMR 12.5 kHz, dPMR 8 kHz, D-STAR 8 kHz, M17 10 kHz,
      * System Fusion 12.5 kHz (best in the host tests: narrower cuts the signal, above all one
      * that is off its frequency; wider lets in noise and neighbours).
      */
     fun voiceFilter() = _voiceBw.value.takeIf { it > 0 } ?: _voiceMode.value.filter
+
+    /** The channel filter "Auto" picks for [m]. */
+    fun autoFilter(m: VoiceMode) = m.filter
 
     /** Sets the DMR/dPMR channel filter (0 = automatic); applies at once on a fixed channel. */
     fun setVoiceBw(hz: Int) {
@@ -2269,7 +2272,7 @@ object Radio : UsbConnector.Listener {
         _voiceRate.value = NativeSdr.sampleRate()
     }
 
-    /** NFM (channel filter by mode) with the decoder on the discriminator; DMR/dPMR speech via mbelib, D-STAR/YSF silent. */
+    /** NFM (channel filter by mode) with the decoder on the discriminator; speech via mbelib (DMR/dPMR) or codec2 (M17), D-STAR/YSF silent. */
     fun startDigitalVoice() {
         if (!ensureDevice(Function.DIGIVOICE)) return
         switchTo(Function.DIGIVOICE)
@@ -2298,9 +2301,9 @@ object Radio : UsbConnector.Listener {
         return when (_voiceMode.value) {
             VoiceMode.DMR -> amateur + VoiceBand("PMR446", 446_106_250, 446_193_750, 12_500) + around
             VoiceMode.DPMR -> listOf(VoiceBand("PMR446", 446_103_125, 446_196_875, 6_250), around)
-            // D-STAR and System Fusion are amateur systems: the repeater segments already offered
-            // for DMR (repeaters of all three share them), no band of their own was researched
-            VoiceMode.DSTAR, VoiceMode.YSF -> amateur + around
+            // D-STAR, System Fusion and M17 are amateur systems: the repeater segments already offered
+            // for DMR (repeaters of all of them share them), no band of their own was researched
+            VoiceMode.DSTAR, VoiceMode.YSF, VoiceMode.M17 -> amateur + around
         }
     }
 
@@ -2332,7 +2335,7 @@ object Radio : UsbConnector.Listener {
     /**
      * A channel counts when sync words of the chosen mode arrive: within 0.8 s to stop, within
      * 1 s to stay. D-STAR gets 1.1 s to stop: joined in the middle of a transmission, its sync
-     * comes every 0.42 s and counts from the second one.
+     * comes every 0.42 s and counts from the second one. M17 counts frames that passed their checks, 25 per second.
      */
     private val voiceActivity = object : Scanner.Activity {
         private var lastCount = 0L

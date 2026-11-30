@@ -98,6 +98,26 @@ target_compile_definitions(ft8 PRIVATE "LOG_PRINTF(...)=((void)0)"
     kiss_fft_cleanup=ft8_kiss_fft_cleanup kiss_fft_next_fast_size=ft8_kiss_fft_next_fast_size)
 target_compile_options(ft8 PRIVATE -w)
 
+# ---------------------------------------------------------------- codec2 (Codec 2 speech for M17, LGPL-2.1)
+# The codec core only. M17 uses the modes 3200 and 1600; the code of the others stays in
+# codec2.c, so their tables are needed to link. The codebook tables codec2's own build generates
+# are checked in under generated/ (scripts/codec2_generated.sh). Its KISS FFT gets a prefix:
+# welle.io has a copy of its own.
+set(C2 ${TP}/codec2)
+add_library(codec2 STATIC
+    ${C2}/src/codec2.c ${C2}/src/codec2_fft.c ${C2}/src/interp.c ${C2}/src/lpc.c ${C2}/src/lsp.c
+    ${C2}/src/mbest.c ${C2}/src/newamp1.c ${C2}/src/nlp.c ${C2}/src/pack.c ${C2}/src/phase.c
+    ${C2}/src/postfilter.c ${C2}/src/quantise.c ${C2}/src/sine.c ${C2}/src/kiss_fft.c ${C2}/src/kiss_fftr.c
+    ${C2}/generated/codebook.c ${C2}/generated/codebookd.c ${C2}/generated/codebookjmv.c
+    ${C2}/generated/codebookge.c ${C2}/generated/codebooknewamp1.c ${C2}/generated/codebooknewamp1_energy.c)
+target_include_directories(codec2 PUBLIC ${C2}/src ${C2}/generated)
+target_compile_definitions(codec2 PUBLIC CODEC2_MODE_EN_DEFAULT=0 CODEC2_MODE_3200_EN=1 CODEC2_MODE_1600_EN=1
+    PRIVATE kiss_fft=c2_kiss_fft kiss_fft_alloc=c2_kiss_fft_alloc kiss_fft_stride=c2_kiss_fft_stride
+    kiss_fft_cleanup=c2_kiss_fft_cleanup kiss_fft_next_fast_size=c2_kiss_fft_next_fast_size
+    kiss_fftr=c2_kiss_fftr kiss_fftr_alloc=c2_kiss_fftr_alloc kiss_fftri=c2_kiss_fftri)
+target_compile_options(codec2 PRIVATE -w)
+target_link_libraries(codec2 m)
+
 add_library(pocketspectra SHARED
     engine.cpp
     sdr_device.cpp
@@ -119,6 +139,8 @@ add_library(pocketspectra SHARED
     ysf.cpp
     dmr_voice.cpp
     ft8_rx.cpp
+    m17.cpp
+    m17_voice.cpp
     rds.cpp
     ais_rx.cpp
     acars_rx.cpp
@@ -127,6 +149,6 @@ add_library(pocketspectra SHARED
     audio_out.cpp
     spectrum.cpp
     jni.cpp)
-target_link_libraries(pocketspectra rtlsdr welle mbe ft8 aaudio log android)
+target_link_libraries(pocketspectra rtlsdr welle mbe ft8 codec2 aaudio log android)
 target_compile_definitions(pocketspectra PRIVATE PS_WITH_MBE)
 target_compile_options(pocketspectra PRIVATE -Wall -Wextra)

@@ -383,6 +383,32 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
             ) { calls.forEach { app.pocketspectra.ui.CallCard(it, highlight = it.running) } }
         }
     }
+    // M17: a running voice call with text and position, a repeated stream, a voice + data call, a packet, an encrypted one
+    private fun m17Demo() {
+        demo(Function.DIGIVOICE)
+        val now = System.currentTimeMillis()
+        val m = app.pocketspectra.sdr.VoiceMode.M17
+        setFlow(Radio, "_voiceMode", m)
+        setFlow(Radio, "_voiceFreq", 438_500_000L)
+        setFlow(Radio.voice, "_calls", listOf(
+            app.pocketspectra.sdr.VoiceCall(m, now - 7_000, source = "N0CALL", target = "@ALL", streamType = 'V', can = 0, text = "Gruesse aus der Testbank", position = "47.37690, 8.54170", freq = 438_500_000),
+            app.pocketspectra.sdr.VoiceCall(m, now - 90_000, now - 72_000, source = "DL9XYZ/P", target = "M17-M17 C", via = listOf("DB0XYZ", "M17-M17"), streamType = 'V', can = 3, freq = 438_500_000),
+            app.pocketspectra.sdr.VoiceCall(m, now - 200_000, now - 190_000, source = "HB9ABC", target = "#BLN", streamType = 'W', can = 0, signed = true, freq = 438_500_000),
+            app.pocketspectra.sdr.VoiceCall(m, now - 260_000, now - 260_000, source = "N0CALL", target = "DL9XYZ", streamType = 'P', can = 0, freq = 438_500_000),
+            app.pocketspectra.sdr.VoiceCall(m, now - 400_000, now - 380_000, source = "N0CALL", target = "@ALL", streamType = 'V', can = 0, encrypted = true, freq = 438_500_000),
+        ))
+    }
+    @Test fun digitalVoiceM17() { m17Demo(); shot("g15k_m17") { app.pocketspectra.ui.DigitalVoiceScreen() } }
+    // the call list itself (below the controls on a phone)
+    @Test fun digitalVoiceM17Calls() {
+        m17Demo()
+        val calls = Radio.voice.calls.value
+        shot("g15l_m17_gespraeche") {
+            androidx.compose.foundation.layout.Column(
+                Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) { calls.forEach { app.pocketspectra.ui.CallCard(it, it.running) } }
+        }
+    }
     @Test fun digitalVoiceScan() {
         demo(Function.DIGIVOICE)
         val now = System.currentTimeMillis()

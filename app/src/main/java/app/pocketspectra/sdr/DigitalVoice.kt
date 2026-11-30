@@ -12,13 +12,15 @@ import kotlinx.coroutines.launch
 /**
  * Digital voice standard. [filter] = channel filter chosen by "Auto" (best in the host tests),
  * [raster] = channel spacing, [speech] = the voice is decoded; of D-STAR and System Fusion (YSF)
- * only the signalling is read (callsigns, text, position), their output is silent.
+ * only the signalling is read (callsigns, text, position), their output is silent; M17 speaks
+ * with Codec 2.
  */
 enum class VoiceMode(val label: String, val filter: Int, val raster: Int, val speech: Boolean) {
     DMR("DMR", 12_500, 12_500, true),
     DPMR("dPMR", 8_000, 6_250, true),
     DSTAR("D-STAR", 8_000, 12_500, false),
     YSF("YSF", 12_500, 12_500, false),
+    M17("M17", 10_000, 12_500, true),
 }
 
 /** One call: who called whom, when, on which slot; [end] = 0 while it is running. */
@@ -34,10 +36,13 @@ data class VoiceCall(
     val freq: Long = 0,        // channel the call was heard on
     val encrypted: Boolean = false,  // DMR: announced as encrypted (privacy); the decoder plays nothing
     val alias: String = "",    // DMR talker alias ("" = none sent)
-    val position: String = "", // DMR, D-STAR: "latitude, longitude" in degrees the radio sent with its voice
-    val via: List<String> = emptyList(),  // D-STAR RPT1, RPT2 / YSF downlink, uplink ("" = not sent)
-    val text: String = "",     // D-STAR: the 20-character message of the transmission
+    val position: String = "", // DMR, D-STAR, M17: "latitude, longitude" in degrees the radio sent with its voice
+    val via: List<String> = emptyList(),  // D-STAR RPT1, RPT2 / YSF downlink, uplink / M17 sender and reflector of a repeated stream ("" = not sent)
+    val text: String = "",     // D-STAR: the 20-character message, M17: the text message of the transmission
     val info: String = "",     // YSF: kind of transmission (V/D 1, V/D 2, Voice FR, Data FR) and DG-ID
+    val streamType: Char = ' ', // M17: V voice (3200), W voice + data (1600), D data, P packet, ' ' not yet known
+    val can: Int = -1,         // M17 channel access number
+    val signed: Boolean = false, // M17: signed stream (the signature is not checked)
 ) {
     val running: Boolean get() = end == 0L
     val seconds: Long get() = ((if (end == 0L) System.currentTimeMillis() else end) - start) / 1000
@@ -59,7 +64,8 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         mode = m
         NativeSdr.setDmrDecoder(m == VoiceMode.DMR)
         NativeSdr.setDpmrDecoder(m == VoiceMode.DPMR)
-        NativeSdr.setSignallingDecoder(if (m == VoiceMode.DSTAR) 1 else if (m == VoiceMode.YSF) 2 else 0)
+        if (m == VoiceMode.M17) NativeSdr.setM17Decoder(true)  // each of the two sets the one sink, the last call counts
+        else NativeSdr.setSignallingDecoder(if (m == VoiceMode.DSTAR) 1 else if (m == VoiceMode.YSF) 2 else 0)
         job = scope.launch {
             while (isActive) {
                 NativeSdr.digitalVoicePoll().lineSequence().filter { it.isNotBlank() }.forEach { handle(it) }
@@ -76,6 +82,7 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
             NativeSdr.setDmrDecoder(false)
             NativeSdr.setDpmrDecoder(false)
             NativeSdr.setSignallingDecoder(0)
+            NativeSdr.setM17Decoder(false)
         }
         val now = System.currentTimeMillis()
         _calls.value = _calls.value.map { if (it.running) it.copy(end = now) else it }
@@ -86,7 +93,7 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         _calls.value = _calls.value.filter { it.running }
     }
 
-    /** Takes one native record (D|… DMR, P|… dPMR, S|… D-STAR, Y|… System Fusion) and updates the call list. */
+    /** Takes one native record (D|… DMR, P|… dPMR, S|… D-STAR, Y|… System Fusion, M|… M17) and updates the call list. */
     internal fun handle(line: String, now: Long = System.currentTimeMillis()) {
         val p = line.split('|')
         if (p.size < 2) return
@@ -128,6 +135,21 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
             val call = if (i >= 0) heard.copy(start = list[i].start, freq = list[i].freq) else heard
             val done = if (p[1] == "E") call.copy(end = now) else call
             if (i >= 0) list[i] = done else list.add(0, done)
+        } else if (p[0] == "M" && p.size >= 13) {
+            // Every record tells all that is known of the transmission: V starts one (a running
+            // one whose end was missed ends there), H adds to it, E ends it.
+            val heard = m17Call(p, now)
+            val i = list.indexOfFirst { it.running && it.mode == VoiceMode.M17 }
+            when (p[1]) {
+                "V" -> {
+                    if (i >= 0) list[i] = list[i].copy(end = now)
+                    list.add(0, heard)
+                }
+                "H", "E" -> {
+                    val done = if (p[1] == "E") heard.copy(end = now) else heard
+                    if (i >= 0) list[i] = done.copy(start = list[i].start, freq = list[i].freq) else list.add(0, done)
+                }
+            }
         }
         _calls.value = list.take(300)
     }
@@ -165,6 +187,29 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
             info = listOfNotNull(kind.ifEmpty { null }, dgId?.let { "DG-ID $it" }).joinToString(" · "),
         )
     }
+
+    /** M|kind|source|destination|type|CAN|encrypted|signed|latitude|longitude|originator|reflector|text */
+    private fun m17Call(p: List<String>, now: Long): VoiceCall {
+        val src = airUtf8(p[2], 12)
+        val originator = airUtf8(p[10], 12)
+        val reflector = airUtf8(p[11], 12)
+        val lat = p[8].toDoubleOrNull()
+        val lon = p[9].toDoubleOrNull()
+        val valid = lat != null && lon != null && lat in -90.0..90.0 && lon in -180.0..180.0
+        return VoiceCall(
+            VoiceMode.M17, now, freq = freq,
+            // a repeater or gateway sends with its own callsign and names the one who talks
+            source = originator.ifEmpty { src },
+            target = airUtf8(p[3], 12),
+            via = if (originator.isEmpty()) emptyList() else listOf(src, reflector),
+            streamType = p[4].firstOrNull()?.takeIf { it in "VWDP" } ?: ' ',
+            can = p[5].toIntOrNull()?.takeIf { it in 0..15 } ?: -1,
+            encrypted = p[6] == "1",
+            signed = p[7] == "1",
+            position = if (valid) "${p[8]}, ${p[9]}" else "",
+            text = airUtf8(p[12], 52),
+        )
+    }
 }
 
 /** A text field received over the air for display: printable ASCII only, at most [max] characters, no outer blanks. */
@@ -176,4 +221,28 @@ internal fun airPosition(lat: String, lon: String): String {
     val lo = lon.toDoubleOrNull() ?: return ""
     if (la.isNaN() || lo.isNaN() || la < -90 || la > 90 || lo < -180 || lo > 180) return ""
     return "$lat, $lon"
+}
+
+/**
+ * Text received over the air (UTF-8) for display: control and format characters (line breaks,
+ * direction overrides, zero-width marks) become spaces, runs of spaces one, at most [max]
+ * characters, no outer blanks.
+ */
+internal fun airUtf8(s: String, max: Int): String {
+    val sb = StringBuilder()
+    var i = 0
+    while (i < s.length && sb.length < max) {
+        val cp = s.codePointAt(i)
+        i += Character.charCount(cp)
+        val t = Character.getType(cp)
+        val bad = Character.isISOControl(cp) || t == Character.FORMAT.toInt() || t == Character.SURROGATE.toInt() ||
+            t == Character.PRIVATE_USE.toInt() || t == Character.UNASSIGNED.toInt() || t == Character.LINE_SEPARATOR.toInt() ||
+            t == Character.PARAGRAPH_SEPARATOR.toInt()
+        if (bad || Character.isWhitespace(cp)) {
+            if (sb.isNotEmpty() && sb.last() != ' ') sb.append(' ')
+        } else {
+            sb.appendCodePoint(cp)
+        }
+    }
+    return sb.toString().trim()
 }

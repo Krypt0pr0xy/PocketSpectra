@@ -113,10 +113,10 @@ public:
     // Morse decoder on the CW audio before the AGC; text is taken with cw.poll().
     void setCwDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !cwOn_.load()) cw.reset(); cwOn_.store(on); }
     CwDecoder cw{kCwPitch};
-    // Digital voice of which only the signalling is read (D-STAR, System Fusion): the decoder is
-    // kept outside this class and gets the discriminator samples (48 kHz, unsquelched, not
-    // DC-blocked) here, called from onSamples() under mtx_. While a sink is set the output is
-    // silent, as for DMR/dPMR without speech: these modes' voice is not decoded.
+    // Digital voice decoders kept outside this class (in jni.cpp: D-STAR, System Fusion, M17) get the
+    // discriminator samples (48 kHz, unsquelched, not DC-blocked) here, called from onSamples() under
+    // mtx_. While a sink is set the output plays what voicePcm() is given, as for DMR/dPMR: M17 hands
+    // over its Codec 2 speech, D-STAR and System Fusion (signalling only) hand over none and stay silent.
     void setSignallingSink(std::function<void(const float*, size_t)> f) { std::lock_guard<std::mutex> l(mtx_); sigSink_ = std::move(f); }
     // Audio tap for decoders running in Kotlin/Java (SSTV): demodulated 48 kHz mono audio,
     // taken before squelch and mute. Read with readAudioTap() from one consumer thread.

@@ -139,6 +139,7 @@ class ControlsPresentTest {
         see("D-06", "Gespräche")
         see("D-07", "D-STAR")
         see("D-08", "YSF")
+        see("D-09", "M17")
         done()
     }
 

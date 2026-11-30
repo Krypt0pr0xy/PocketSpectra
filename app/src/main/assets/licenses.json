@@ -208,6 +208,44 @@
       "noticeFile": "notices/ft8_lib.txt"
     },
     {
+      "id": "codec2",
+      "name": "Codec 2 (speech codec, M17 voice)",
+      "version": "1.2.0 (06d4c11)",
+      "url": "https://github.com/drowe67/codec2",
+      "kind": "app",
+      "path": "third_party/codec2",
+      "license": "LGPL-2.1-only",
+      "copyright": [
+        "Copyright (C) 1990-2010 David Rowe",
+        "Copyright (C) 2009 David Rowe",
+        "Copyright (C) 2009-2012 David Rowe",
+        "Copyright (C) 2010 David Rowe",
+        "Copyright (C) 2012 David Rowe",
+        "Copyright (C) 2013 David Rowe",
+        "Copyright (C) 2015 David Rowe",
+        "Copyright David Rowe 2017",
+        "Copyright (C) 2010 Perens LLC <bruce@perens.com>",
+        "Copyright (C) 2017 Tomas Härdin",
+        "Copyright Thomas Kurin and Stefan Erhardt 2018"
+      ],
+      "notice": "Decoder of the modes 3200 and 1600 for M17 speech, linked into libpocketspectra.so. The codebook tables are generated from codec2's own sources (scripts/codec2_generated.sh). Its KISS FFT is listed separately.",
+      "noticeFile": "notices/codec2.txt"
+    },
+    {
+      "id": "kiss_fft-codec2",
+      "name": "KISS FFT (in Codec 2)",
+      "version": "as in Codec 2 1.2.0",
+      "url": "https://github.com/mborgerding/kissfft",
+      "kind": "app",
+      "path": "third_party/codec2/src/kiss_fft.c",
+      "license": "BSD-3-Clause",
+      "copyright": [
+        "Copyright (c) 2003-2010, Mark Borgerding",
+        "Copyright (c) 2003-2004, Mark Borgerding"
+      ],
+      "noticeFile": "notices/codec2.txt"
+    },
+    {
       "id": "libcxx",
       "name": "LLVM libc++ (libc++_shared.so, Android NDK 27.0.12077973)",
       "version": "NDK r27",

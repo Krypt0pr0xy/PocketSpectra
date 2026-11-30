@@ -4422,5 +4422,33 @@
 [
 "Sender",
 "ui/RttyScreen.kt:141"
+],
+[
+"Sprachdekodierung M17 (Codec 2)",
+"ui/About.kt:61"
+],
+[
+"DMR / dPMR / M17",
+"ui/DigitalVoiceScreen.kt:89"
+],
+[
+"M17, der offene Amateurfunk-Betrieb: Rufzeichen, Text, Position und Sprache (Codec 2).",
+"ui/DigitalVoiceScreen.kt:91"
+],
+[
+"Sprache 3200",
+"ui/DigitalVoiceScreen.kt:299"
+],
+[
+"Sprache + Daten 1600",
+"ui/DigitalVoiceScreen.kt:300"
+],
+[
+"Reflektor {0}",
+"ui/DigitalVoiceScreen.kt:307"
+],
+[
+"signiert",
+"ui/DigitalVoiceScreen.kt:308"
 ]
 ]
