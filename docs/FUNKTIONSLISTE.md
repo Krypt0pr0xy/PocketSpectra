@@ -129,6 +129,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-11 | Radiosonden RS41: Position, Höhe, Flugbahn, Landeplatz | Digital → Sonden | `host:sonde` `junit:SondeRunnerTest` `ui:G-11` `galerie:g15c_sonden` | ja |
 | G-12 | VDL2 mit ACARS-Inhalt, „Nur ACARS“ | Digital → VDL2 | `host:vdl2` `junit:Vdl2RunnerTest` `junit:UniqueKeysTest` `ui:G-12` `galerie:g15d_vdl2` | ja |
 | G-13 | Laufende Funktion im Reiter markiert | Digital | `galerie:g15f_digital_reiter` | – |
+| G-14 | FT8 und FT4 (USB): Dekodierung am Ende jedes Zeitschlitzes (15 s / 7,5 s nach der Handy-Uhr) mit Zeit, SNR, Tonfrequenz und Text | – | `host:ft8` `junit:Ft8Test` | – |
 
 ## E – Einstellungen
 

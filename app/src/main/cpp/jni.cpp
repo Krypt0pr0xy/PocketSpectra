@@ -313,6 +313,33 @@ JNIEXPORT jint JNICALL FN(readAudioTap)(JNIEnv* env, jobject, jfloatArray out) {
     return (jint)n;
 }
 
+// ---- FT8 / FT4 on the audio tap
+JNIEXPORT void JNICALL FN(ft8Start)(JNIEnv*, jobject, jboolean ft4) { E().ft8.start(ft4); }
+/** Moves what the audio tap holds into the time slot of [utcMs] (the clock now); true: a slot waits for ft8Decode. */
+JNIEXPORT jboolean JNICALL FN(ft8Pump)(JNIEnv*, jobject, jlong utcMs) {
+    static std::vector<float> buf(AnalogRx::kAudioRate);  // one caller: the pump loop
+    size_t n = 0, got;
+    // all of it in one block: the clock belongs to its last sample
+    while ((got = E().analog.readAudioTap(buf.data() + n, buf.size() - n)) > 0) {
+        n += got;
+        if (n == buf.size()) buf.resize(2 * n);
+    }
+    return n > 0 && E().ft8.feed(buf.data(), n, utcMs);
+}
+/** Decodes the finished slot (takes a while: worker thread). "slotStartMs" or "" when none waits, then one line per message: snr|dt|freq|text */
+JNIEXPORT jstring JNICALL FN(ft8Decode)(JNIEnv* env, jobject) {
+    std::vector<Ft8Rx::Message> msgs;
+    const int64_t start = E().ft8.decode(msgs);
+    if (start < 0) return javaString(env, "");
+    std::string s = std::to_string(start) + "\n";
+    char line[96];
+    for (const auto& m : msgs) {
+        snprintf(line, sizeof line, "%d|%.1f|%.0f|%s\n", m.snr, m.dt, m.freq, m.text.c_str());
+        s += line;
+    }
+    return javaString(env, s);
+}
+
 JNIEXPORT jint JNICALL FN(peekSpectrum)(JNIEnv* env, jobject, jfloatArray out) {
     float tmp[Spectrum::N];
     uint32_t id = E().spectrum.peek(tmp);
