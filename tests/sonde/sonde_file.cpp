@@ -20,6 +20,11 @@
 //   --swap           swap I and Q (mirrors the spectrum; some recordings are stored that way)
 //   --noise <dB>     add white noise, its power in the 240 kHz of the receiver relative to the
 //                    mean power of the recording (e.g. -3)
+//   --afc            automatic fine tuning on, as the sonde function runs: the receiver follows
+//                    a signal that sits beside the channel (up to half the filter width)
+//   --app            as the app runs a channel: --afc, and the filter goes to 20 kHz when M10 or
+//                    M20 frame starts arrive (asked every 0.5 s, like SondeFilter)
+//   --skip <s>       start that many seconds into the file
 //   --no-rs          RS41 without the Reed-Solomon correction (blocks are only CRC-checked)
 //   --seconds <n>    only the first n seconds of the file
 //   --scan           no decoding: where the power sits in the file (to find --offset)
@@ -161,9 +166,9 @@ static void scan(const std::vector<cfl>& iq, double rate) {
 
 int main(int argc, char** argv) {
     std::string path;
-    double rate = 0, offset = 0, noiseDb = 0, seconds = 0;
+    double rate = 0, offset = 0, noiseDb = 0, seconds = 0, skip = 0;
     int bw = 15000;
-    bool correct = true, swap = false, doScan = false, quiet = false, offsetGiven = false, noise = false;
+    bool correct = true, afc = false, app = false, swap = false, doScan = false, quiet = false, offsetGiven = false, noise = false;
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
         if (a == "--rate" && i + 1 < argc) rate = atof(argv[++i]);
@@ -172,6 +177,9 @@ int main(int argc, char** argv) {
         else if (a == "--noise" && i + 1 < argc) { noiseDb = atof(argv[++i]); noise = true; }
         else if (a == "--seconds" && i + 1 < argc) seconds = atof(argv[++i]);
         else if (a == "--no-rs") correct = false;
+        else if (a == "--afc") afc = true;
+        else if (a == "--app") afc = app = true;
+        else if (a == "--skip" && i + 1 < argc) skip = atof(argv[++i]);
         else if (a == "--swap") swap = true;
         else if (a == "--scan") doScan = true;
         else if (a == "--quiet") quiet = true;
@@ -179,9 +187,10 @@ int main(int argc, char** argv) {
     }
     std::vector<cfl> iq;
     if (path.empty() || !load(path, iq, rate, offset, offsetGiven) || iq.empty() || rate <= 0) {
-        fprintf(stderr, "usage: sonde_file [--rate S/s] [--offset Hz] [--bw Hz] [--swap] [--no-rs] [--noise dB] [--seconds n] [--scan] [--quiet] file\n");
+        fprintf(stderr, "usage: sonde_file [--rate S/s] [--offset Hz] [--bw Hz] [--swap] [--afc] [--app] [--skip s] [--no-rs] [--noise dB] [--seconds n] [--scan] [--quiet] file\n");
         return 2;
     }
+    if (skip > 0) iq.erase(iq.begin(), iq.begin() + std::min(iq.size(), (size_t)(skip * rate)));
     if (seconds > 0 && iq.size() > (size_t)(seconds * rate)) iq.resize((size_t)(seconds * rate));
     if (swap) for (auto& v : iq) v = cfl(v.imag(), v.real());
     // remove the mean (8 bit recordings sit beside zero)
@@ -217,7 +226,11 @@ int main(int argc, char** argv) {
     rx.setDemod(Demod::NFM, bw);
     rx.setSquelch(-200);
     rx.setSondeDecoder(true);
+    rx.setAfc(afc);
     rx.sonde.setCorrection(correct);
+    long seen[AnalogRx::kSondeTypes] = {0, 0, 0, 0};
+    size_t nextAsk = (size_t)(kOut / 2);
+    double firstStart = -1;
     long frames[AnalogRx::kSondeTypes] = {0, 0, 0, 0}, withPos[AnalogRx::kSondeTypes] = {0, 0, 0, 0};
     std::vector<uint8_t> block;
     double mix = 0;
@@ -240,6 +253,20 @@ int main(int argc, char** argv) {
         if (block.size() < 32768 && o + 1 < nout) continue;
         rx.onSamples(block.data(), block.size());
         block.clear();
+        if (firstStart < 0 && rx.sondeSyncs() > 0) firstStart = o / kOut;
+        if (app && o >= nextAsk) {
+            nextAsk += (size_t)(kOut / 2);
+            long now[AnalogRx::kSondeTypes];
+            rx.sondeSyncs(now);
+            const long narrow = now[0] - seen[0] + now[1] - seen[1], wide = now[2] - seen[2] + now[3] - seen[3];
+            memcpy(seen, now, sizeof seen);
+            const int want = wide > narrow ? 20000 : narrow > wide ? 15000 : bw;
+            if (want != bw) {
+                bw = want;
+                rx.setDemod(Demod::NFM, bw);
+                if (!quiet) printf("FILTER %7.2f s  %d Hz\n", o / kOut, bw);
+            }
+        }
         for (auto& f : rx.sondePoll()) {
             const int which = f.type == "RS41" ? 0 : f.type == "M20" ? 3 : !f.type.compare(0, 3, "M10") ? 2 : 1;
             frames[which]++;
@@ -258,6 +285,8 @@ int main(int argc, char** argv) {
     rx.sondeSyncs(syncs);
     const char* names[] = {"RS41", "DFM", "M10", "M20"};
     for (int i = 0; i < AnalogRx::kSondeTypes; i++) printf("SUMMARY %-4s frame starts %4ld, frames %4ld, with position %4ld\n", names[i], syncs[i], frames[i], withPos[i]);
+    if (firstStart >= 0) printf("SUMMARY first frame start after %.2f s\n", firstStart);
+    if (afc) printf("SUMMARY fine tuning at the end %+.0f Hz, filter %d Hz\n", rx.afcHz(), bw);
     printf("SUMMARY RS41 Reed-Solomon: %ld frames corrected (%ld bytes), %ld not correctable\n", rx.sonde.framesCorrected(), rx.sonde.bytesCorrected(), rx.sonde.framesUncorrectable());
     return 0;
 }
