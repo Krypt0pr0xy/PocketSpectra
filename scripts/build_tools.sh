@@ -26,9 +26,16 @@ TC=$NDK/toolchains/llvm/prebuilt/$HOST_TAG/bin
 for x in "$TC/clang" "$CMAKE" "$NINJA"; do
   [ -x "$x" ] || { echo "nicht gefunden: $x (ANDROID_HOME, ANDROID_NDK, CMAKE oder NINJA setzen)"; exit 1; }
 done
+# The NDK must be the version of app/build.gradle.kts: another one gives other programs.
+# (GitHub's runners set ANDROID_NDK to the newest NDK of their image.)
+NDK_FOUND=$(sed -n 's/^Pkg\.Revision *= *//p' "$NDK/source.properties" 2>/dev/null)
+[ "$NDK_FOUND" = "$NDK_VERSION" ] || { echo "NDK $NDK_FOUND in $NDK, erwartet $NDK_VERSION (ANDROID_NDK zeigt auf eine andere Version?)"; exit 1; }
 TOOLS=${*:-rtl_433 dump1090 multimon meteor_demod meteor_decode}
 # __FILE__ relative to the repository: no build machine path in the binaries
 PREFIX_MAP="-ffile-prefix-map=$ROOT=."
+# No debug information (the NDK's CMake toolchain adds -g): it is stripped anyway, but its paths
+# (checkout, NDK, build directory) would go into the build ID, which stays in the program.
+NO_DEBUG="-g0"
 # 16 KB page size (Android 15+ devices, required by Google Play): LOAD segments aligned to 16 KB
 PAGE_LD="-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
 ABIS=${ABIS:-arm64-v8a armeabi-v7a x86_64}
@@ -38,7 +45,7 @@ cmake_build() { # src builddir abi target extra...
   $CMAKE -S $src -B $b -G Ninja -DCMAKE_MAKE_PROGRAM=$NINJA \
     -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake \
     -DANDROID_ABI=$abi -DANDROID_PLATFORM=android-$API -DCMAKE_BUILD_TYPE=Release \
-    -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON -DCMAKE_C_FLAGS="$PREFIX_MAP" -DCMAKE_CXX_FLAGS="$PREFIX_MAP" \
+    -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON -DCMAKE_C_FLAGS="$PREFIX_MAP $NO_DEBUG" -DCMAKE_CXX_FLAGS="$PREFIX_MAP $NO_DEBUG" \
     -DCMAKE_EXE_LINKER_FLAGS="$PAGE_LD" "$@" >/dev/null
   $CMAKE --build $b --target $target >/dev/null
 }
@@ -99,7 +106,7 @@ done
   {
     echo "Gebaut mit scripts/build_tools.sh aus third_party/ (Stände: docs/THIRD_PARTY.md)"
     echo "NDK $NDK_VERSION ($HOST_TAG), API $API, $("$CMAKE" --version | head -1)"
-    echo "Flags: -ffile-prefix-map=<Repository>=., $PAGE_LD, CMake Release"
+    echo "Flags: -ffile-prefix-map=<Repository>=., $NO_DEBUG, $PAGE_LD, CMake Release"
   } > BUILD-INFO.txt
 )
 echo "  SHA256SUMS, BUILD-INFO.txt"
