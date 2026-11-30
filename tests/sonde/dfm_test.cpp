@@ -119,6 +119,28 @@ int main() {
         CHECK(hits(r, 10) == 10 && r.firstSerial == 2, "DFM-06: %d von 10, Serie %s ab Sekunde %d (erwartet 2)", hits(r, 10), r.got.empty() ? "-" : r.got.back().serial.c_str(), r.firstSerial);
     }
     {
+        // as real sondes send (recordings of DFM-06 and DFM-09): every fifth second has no packet 8
+        Sonde s;
+        s.no8 = 5;
+        auto r = decode(ideal(transmit(s, 45), 2500, rate), rate, "DFM09", "514835");
+        CHECK(hits(r, 10) == 10, "jede fünfte Sekunde ohne Paket 8: %d von 10 Sekunden gemeldet (Sekunden %s)", hits(r, 10), list(r.secs).c_str());
+    }
+    {
+        // a DFM-06 sends 0 as the number of satellites in packet 8; packet 1 has one bit per satellite used (13 here)
+        Sonde s;
+        s.channels = 7;
+        s.kind = 6;
+        s.serial = 0x324695;
+        s.sats8 = 0;
+        DfmDecoder d(rate);
+        auto disc = ideal(transmit(s, 45), 2500, rate);
+        d.feed(disc.data(), disc.size());
+        auto got = d.poll();
+        bool nine = got.size() == 10;
+        for (auto& f : got) nine &= f.sats == 13;
+        CHECK(nine, "DFM-06 ohne Satellitenzahl in Paket 8: %zu Sekunden, Satelliten aus Paket 1: %d (erwartet 13)", got.size(), got.empty() ? -1 : got.back().sats);
+    }
+    {
         // lost frames: 5 carries packets 1 and 2 of second 1; 21 the lower half of the serial
         // (and packets 6, 7 that are not needed); the next lower half comes in frame 43
         auto r = decode(ideal(transmit(dfm09, 54, [](int f, std::vector<uint8_t>&, bool& drop) { drop = f == 5 || f == 21; }), 2500, rate), rate, "DFM09", "514835");

@@ -10,6 +10,8 @@ struct Sonde {
     int kind = 9;              // 9 = DFM-09 (xC + halves), 6 = DFM-06 (six digits)
     uint32_t serial = 514835;  // example of the reference notes: AC00070 + ACDB131
     int mode = 2;              // 2 = classic packets, 3 = packed (newer firmware)
+    int no8 = 0;               // every no8-th second is sent without packet 8, as real sondes do (0 = never)
+    int sats8 = 11;            // satellites in packet 8 (a DFM-06 sends 0 there)
 };
 
 static void nibbles(uint8_t* n, int count, uint64_t v) { for (int i = 0; i < count; i++) n[i] = (v >> (4 * (count - 1 - i))) & 15; }
@@ -30,7 +32,7 @@ static void packet(uint8_t* nib, const Sonde& s, int id, int sec) {
     const int32_t lat = (int32_t)lrint(latOf(sec) * 1e7), lon = (int32_t)lrint(-11.5 * 1e7), alt = (int32_t)lrint(altOf(sec) * 100);
     const uint16_t speed = 1234, course = 21000, climb = (uint16_t)(int16_t)-345;  // 12.34 m/s, 210 deg, -3.45 m/s
     if (id == 0) { a = (uint32_t)(s.mode << 8 | (sec & 255)); if (s.mode >= 3) b = speed; }
-    if (id == 8) { a = 2026u << 20 | 11u << 16 | 30u << 11 | 12u << 6 | 34u; b = 11 << 8; }
+    if (id == 8) { a = 2026u << 20 | 11u << 16 | 30u << 11 | 12u << 6 | 34u; b = (uint16_t)(s.sats8 << 8); }
     if (s.mode < 3) {
         if (id == 1) { a = 0x00F0F0F1; b = (uint16_t)(1000 * (sec % 60)); }
         if (id == 2) { a = (uint32_t)lat; b = speed; }
@@ -64,7 +66,18 @@ static void config(uint8_t* nib, const Sonde& s, int f) {
     nibbles(nib, 7, (uint64_t)ch << 24 | v);
 }
 
-// bits of frame f: header, configuration, the two data packets 2f and 2f+1 (nine per second)
+// k-th data packet of the transmission: (number, second). Nine per second, 0..8; a second
+// without packet 8 has eight.
+static void packetAt(const Sonde& s, int k, int& id, int& sec) {
+    for (sec = 0;; sec++) {
+        const int n = s.no8 && sec % s.no8 == s.no8 - 1 ? 8 : 9;
+        if (k < n) break;
+        k -= n;
+    }
+    id = k;
+}
+
+// bits of frame f: header, configuration, the two data packets 2f and 2f+1
 static std::vector<uint8_t> frameBits(const Sonde& s, int f) {
     std::vector<uint8_t> bits;
     for (int i = 15; i >= 0; i--) bits.push_back((0x45CF >> i) & 1);
@@ -72,7 +85,9 @@ static std::vector<uint8_t> frameBits(const Sonde& s, int f) {
     config(nib, s, f);
     block(bits, nib, 7);
     for (int k = 2 * f; k < 2 * f + 2; k++) {
-        packet(nib, s, k % 9, k / 9);
+        int id, sec;
+        packetAt(s, k, id, sec);
+        packet(nib, s, id, sec);
         block(bits, nib, 13);
     }
     return bits;

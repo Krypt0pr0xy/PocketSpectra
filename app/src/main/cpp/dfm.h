@@ -12,7 +12,8 @@
 //     (3), height and climb (4), ..., date and number of satellites (8). Newer firmware sets a
 //     mode in packet 0 and packs the same values into packets 0..3.
 //     A frame is reported with packet 8 when packets 0..4 of the same second arrived (the
-//     numbers go up within a second).
+//     numbers go up within a second), or, in the seconds a sonde sends without packet 8, when
+//     the next second starts.
 //   - the configuration block is one measurement channel per frame (number in the first
 //     nibble). The serial number comes in the last channel: DFM-09/17 in two halves in
 //     successive rounds (about 5 s until it is known), DFM-06 as six digits that have to arrive
@@ -53,6 +54,7 @@ private:
     bool block(int offset, int words, uint8_t* nibbles, int& fixed) const;
     void config(const uint8_t* nib, int fixed);
     void data(const uint8_t* nib);
+    void report();
     void clearId();
     bool pressureType() const;
     const char* typeName() const;
@@ -76,7 +78,8 @@ private:
     bool inverted_ = false;
 
     // packets of the current second
-    int seen_ = 0, lastId_ = 9, mode_ = -1;
+    int seen_ = 0, lastId_ = 9, mode_ = -1, used_ = 0;
+    bool reported_ = true;
     SondeFrame cur_;
     double speed_ = 0, course_ = 0;
 

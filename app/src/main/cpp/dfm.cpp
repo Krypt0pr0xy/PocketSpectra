@@ -30,7 +30,8 @@ void DfmDecoder::reset() {
     endCh_ = maxCh_ = snCh_ = haveHalf_ = 0;
     lastSn_ = sn_ = sn6_ = 0;
     clearId();
-    seen_ = 0;
+    seen_ = used_ = 0;
+    reported_ = true;
     lastId_ = 9;
     mode_ = -1;
     cur_ = SondeFrame();
@@ -104,6 +105,7 @@ void DfmDecoder::frame() {
         lastSn_ = sn_ = sn6_ = 0;
         clearId();
         seen_ = 0;
+        reported_ = true;
     }
     if (confOk) config(conf, fixed);
     if (block(56, 13, dat, fixed)) data(dat);
@@ -186,6 +188,18 @@ void DfmDecoder::config(const uint8_t* nib, int fixed) {
     if (typeCh_ >= 0xA && fixed == 0 && id == (pressureType() ? 7 : 5)) battery_ = ((v >> 4) & 0xFFFF) / 1000.f;
 }
 
+// Reports the second collected so far, if its packets 0..4 arrived.
+void DfmDecoder::report() {
+    if ((seen_ & 0x1F) != 0x1F) return;
+    cur_.type = typeName();
+    cur_.serial = serial_;
+    cur_.batteryV = battery_;
+    cur_.vE = speed_ * std::sin(course_ * M_PI / 180);
+    cur_.vN = speed_ * std::cos(course_ * M_PI / 180);
+    cur_.hasPos = (cur_.lat != 0 || cur_.lon != 0) && std::fabs(cur_.lat) <= 90 && std::fabs(cur_.lon) <= 180;
+    queue_.push(cur_);
+}
+
 // One data packet: 12 nibbles (48 bits) and the packet number.
 void DfmDecoder::data(const uint8_t* nib) {
     const int id = nib[12];
@@ -194,8 +208,14 @@ void DfmDecoder::data(const uint8_t* nib) {
     for (int i = 0; i < 12; i++) d = d << 4 | nib[i];
     const int32_t a = (int32_t)(uint32_t)(d >> 16);  // bits 0..31
     const uint16_t b = (uint16_t)d;                 // bits 32..47
-    // the numbers go up within a second: a lower one starts the next second
-    if (id <= lastId_) seen_ = 0;
+    // The numbers go up within a second: a lower one starts the next second. A sonde leaves
+    // packet 8 out in about every fifth second (seen in recordings of DFM-06 and DFM-09): such a
+    // second is reported when the next one starts.
+    if (id <= lastId_) {
+        if (!reported_) report();
+        seen_ = 0;
+        reported_ = false;
+    }
     lastId_ = id;
     seen_ |= 1 << id;
     const bool packed = mode_ == 3 || mode_ == 4;
@@ -209,6 +229,7 @@ void DfmDecoder::data(const uint8_t* nib) {
         }
         case 1:
             if (packed) { cur_.lat = a / 1e7; course_ = b / 100.0; }
+            else used_ = __builtin_popcount((uint32_t)a);  // satellites in the solution, one bit each
             break;
         case 2:
             if (packed) { cur_.lon = a / 1e7; cur_.vU = (int16_t)b / 100.0; }
@@ -221,17 +242,13 @@ void DfmDecoder::data(const uint8_t* nib) {
         case 4:
             if (!packed) { cur_.alt = a / 100.0; cur_.vU = (int16_t)b / 100.0; }  // above the ellipsoid
             break;
-        case 8:
-            cur_.sats = (int)(b >> 8);
-            if ((seen_ & 0x1F) == 0x1F) {
-                cur_.type = typeName();
-                cur_.serial = serial_;
-                cur_.batteryV = battery_;
-                cur_.vE = speed_ * std::sin(course_ * M_PI / 180);
-                cur_.vN = speed_ * std::cos(course_ * M_PI / 180);
-                cur_.hasPos = (cur_.lat != 0 || cur_.lon != 0) && std::fabs(cur_.lat) <= 90 && std::fabs(cur_.lon) <= 180;
-                queue_.push(cur_);
-            }
+        case 8: {
+            // the DFM-06 leaves the number of satellites 0 here; its packet 1 has them one by one
+            const int n = (int)(b >> 8);
+            cur_.sats = n == 0 && !packed && used_ > 0 ? used_ : n;
+            report();
+            reported_ = true;
             break;
+        }
     }
 }
