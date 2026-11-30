@@ -130,6 +130,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-12 | VDL2 mit ACARS-Inhalt, „Nur ACARS“ | Digital → VDL2 | `host:vdl2` `junit:Vdl2RunnerTest` `junit:UniqueKeysTest` `ui:G-12` `galerie:g15d_vdl2` | ja |
 | G-13 | Laufende Funktion im Reiter markiert | Digital | `galerie:g15f_digital_reiter` | – |
 | G-14 | Radiosonden: Frequenzsuche 400–406 MHz (10-kHz-Raster), bleibt bei der ersten Sonde stehen, Weitersuchen, Liste mit Sonden und nicht dekodierten Trägern; Feinabstimmung auf Sonden neben dem Raster (bis etwa 7 kHz, auch bei eingetippter Frequenz), Ablage in der Liste | Digital → Sonden | `host:sonde` `junit:SondeSearchTest` `ui:G-14` `galerie:g15h_sonden_suche` | ja |
+| G-15 | Radiosonden Graw DFM (DFM-06/09/17), Meteomodem M10 und M20: Decoder (noch nicht an die Oberfläche angeschlossen) | – | `host:sonde_dfm` `host:sonde_m10` `host:sonde_m20` | – |
 
 ## E – Einstellungen
 
