@@ -9,6 +9,8 @@
 #include <thread>
 #include <unistd.h>
 #include "engine.h"
+#include "m17.h"
+#include "m17_voice.h"
 #include <algorithm>
 
 // librtlsdr and libusb report USB problems ("cb transfer status", "PLL not locked", ...) on
@@ -175,8 +177,27 @@ JNIEXPORT jbyteArray JNICALL FN(vdl2Poll)(JNIEnv* env, jobject) {
 }
 JNIEXPORT void JNICALL FN(setDmrDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setDmrDecoder(on); }
 JNIEXPORT void JNICALL FN(setDpmrDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setDpmrDecoder(on); }
+// M17: decoder and Codec 2 speech kept here, fed through the receiver's signalling sink; the
+// speech goes to the same output as DMR's (voicePcm, then level, 48 kHz and playout buffer)
+static M17Decoder m17Rx;
+static M17Voice m17Voice;  // used only on the processing thread, inside the sink
+JNIEXPORT void JNICALL FN(setM17Decoder)(JNIEnv*, jobject, jboolean on) {
+    E().analog.setSignallingSink(nullptr);  // waits for a feed() in progress
+    if (!on) return;
+    m17Rx.reset();
+    m17Rx.setVoiceSink([](int codec, const uint8_t* payload, bool first) {
+        float pcm[320];
+        m17Voice.frame(codec, payload, first, pcm);
+        E().analog.voicePcm(1, pcm);
+        E().analog.voicePcm(1, pcm + 160);
+    });
+    E().analog.setSignallingSink([](const float* x, size_t n) { m17Rx.feed(x, n); });
+}
 /** Digital voice events, one per line. DMR: D|kind(H/V/E)|slot|cc|src|dst|group|encrypted|latitude|longitude|talker alias
- *  (position in degrees or two empty fields; the alias is the last field and holds no '|')  dPMR: P|kind(V/I/E)|called|calling */
+ *  (position in degrees or two empty fields; the alias is the last field and holds no '|')  dPMR: P|kind(V/I/E)|called|calling
+ *  M17: M|kind(V start / H more known / E end)|source|destination|type|CAN|encrypted|signed|latitude|longitude|originator|reflector|text
+ *  (type: V voice 3200, W voice + data 1600, D data, P packet, empty = LSF not yet received; CAN -1 = unknown;
+ *  each M record tells all that is known of the transmission; the text is the last field and holds no '|') */
 JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
     std::string s;
     char line[160];
@@ -192,6 +213,16 @@ JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
         char k = e.kind == DpmrDecoder::Event::VoiceStart ? 'V' : e.kind == DpmrDecoder::Event::Ids ? 'I' : 'E';
         s += std::string("P|") + k + "|" + field(e.called, "|") + "|" + field(e.calling, "|") + "\n";
     }
+    for (auto& e : m17Rx.poll()) {
+        static const char kKind[] = {'V', 'H', 'E'};
+        const char* type = !e.lsf ? "" : e.packet ? "P" : e.dataType == 2 ? "V" : e.dataType == 3 ? "W" : e.dataType == 1 ? "D" : "?";
+        s += std::string("M|") + kKind[e.kind] + "|" + field(e.src, "|") + "|" + field(e.dst, "|") + "|" + type;
+        snprintf(line, sizeof line, "|%d|%d|%d|", e.lsf ? e.can : -1, e.encrypted ? 1 : 0, e.isSigned ? 1 : 0);
+        s += line;
+        if (e.position) snprintf(line, sizeof line, "%.5f|%.5f|", e.latitude, e.longitude);
+        s += e.position ? line : "||";
+        s += field(e.originator, "|") + "|" + field(e.reflector, "|") + "|" + field(e.text, "|") + "\n";
+    }
     return javaString(env, s);
 }
 JNIEXPORT void JNICALL FN(setNoiseReduction)(JNIEnv*, jobject, jint level) { E().analog.setNoiseReduction(level); }
@@ -200,8 +231,9 @@ JNIEXPORT void JNICALL FN(setDirectSampling)(JNIEnv*, jobject, jboolean on) { E(
 JNIEXPORT void JNICALL FN(setMode)(JNIEnv*, jobject, jint m) { E().setMode((Mode)m); }
 JNIEXPORT void JNICALL FN(setVolume)(JNIEnv*, jobject, jfloat v) { E().audio.setVolume(v); }
 
-// DMR + dPMR sync words found so far (the channel scan checks whether a channel carries either)
-JNIEXPORT jlong JNICALL FN(voiceSyncs)(JNIEnv*, jobject) { return E().analog.dmr.syncs() + E().analog.dpmr.syncs(); }
+// Sync words of the digital voice decoders found so far (the channel scan checks whether a
+// channel carries the chosen mode); M17 counts frames that passed their checks
+JNIEXPORT jlong JNICALL FN(voiceSyncs)(JNIEnv*, jobject) { return E().analog.dmr.syncs() + E().analog.dpmr.syncs() + m17Rx.syncs(); }
 // NFM tone squelch: mode 0 noise, 1 CTCSS (tone index), 2 DCS (code, negative = inverted)
 JNIEXPORT void JNICALL FN(setToneSquelch)(JNIEnv*, jobject, jint mode, jint value) { E().analog.setToneSquelch(mode, value); }
 // heard signalling: [CTCSS index or -1, DCS code (negative = inverted) or 0]

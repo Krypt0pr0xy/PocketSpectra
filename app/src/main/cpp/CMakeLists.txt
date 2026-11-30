@@ -117,6 +117,8 @@ add_library(pocketspectra SHARED
     dmr.cpp
     dpmr.cpp
     dmr_voice.cpp
+    m17.cpp
+    m17_voice.cpp
     rds.cpp
     ais_rx.cpp
     acars_rx.cpp
@@ -125,6 +127,6 @@ add_library(pocketspectra SHARED
     audio_out.cpp
     spectrum.cpp
     jni.cpp)
-target_link_libraries(pocketspectra rtlsdr welle mbe aaudio log android)
+target_link_libraries(pocketspectra rtlsdr welle mbe codec2 aaudio log android)
 target_compile_definitions(pocketspectra PRIVATE PS_WITH_MBE)
 target_compile_options(pocketspectra PRIVATE -Wall -Wextra)
