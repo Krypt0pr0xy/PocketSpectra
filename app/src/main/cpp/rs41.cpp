@@ -139,6 +139,7 @@ void Rs41Decoder::bit(int b) {
         int d = __builtin_popcountll(sr_ ^ hdrBits_), di = __builtin_popcountll(~sr_ ^ hdrBits_);
         if (d <= 4 || di <= 4) {
             inverted_ = di < d;
+            syncs_.fetch_add(1);
             inFrame_ = true;
             buf_.assign(kHeader, kHeader + 8);
             buf_.reserve(518);

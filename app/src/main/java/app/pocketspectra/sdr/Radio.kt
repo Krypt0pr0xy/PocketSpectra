@@ -701,7 +701,8 @@ object Radio : UsbConnector.Listener {
         NativeSdr.setDeemphasis(if (s.deemph75) 75f else 50f)
         NativeSdr.setVolume(1f) // no in-app volume: the phone buttons set the level
         NativeSdr.setNoiseReduction(_analog.value.nr)
-        if (_function.value != Function.VDL2) NativeSdr.setAfc(_analog.value.afc)  // VDL2 runs without AFC
+        // VDL2 runs without AFC, the sonde function always with it
+        if (_function.value != Function.VDL2) NativeSdr.setAfc(_function.value == Function.SONDE || _analog.value.afc)
     }
 
     /** Changes settings from the UI, stores them and applies them right away if connected. */
@@ -940,7 +941,9 @@ object Radio : UsbConnector.Listener {
                 NativeSdr.setAudioMuted(false)
             }
             Function.SONDE -> {
+                sondeScanner.stop()
                 sonde.stop()
+                NativeSdr.setAfc(_analog.value.afc)  // was on for the sonde
                 NativeSdr.setAudioMuted(false)
             }
             Function.DIGIVOICE -> {
@@ -1951,24 +1954,90 @@ object Radio : UsbConnector.Listener {
     /** Frequency of the sonde (400-406 MHz, each launch site has its own). */
     val sondeFreq: StateFlow<Long> = _sondeFreq
 
-    /** Radiosonde frequency; restarts the decoder if running. */
+    /** Radiosonde frequency; retunes if running (a running frequency search stops: the user chose). */
     fun setSondeFreq(hz: Long) {
         _sondeFreq.value = hz
         prefs.sondeFreq = hz
-        if (_function.value == Function.SONDE) NativeSdr.analogTune(hz)
+        if (_function.value == Function.SONDE) {
+            if (sondeScanner.running) sondeScanner.stop()  // onScanStopped tunes to hz
+            else NativeSdr.analogTune(hz)
+        }
     }
 
-    /** NFM 15 kHz with the RS41 decoder on the discriminator; audio muted. */
-    fun startSonde() {
-        if (!ensureDevice(Function.SONDE)) return
-        switchTo(Function.SONDE)
-        NativeSdr.setDemod(Demod.NFM.id, 15_000)
+    /** NFM 15 kHz on [sondeFreq], no squelch, audio muted (the data is loud and unpleasant). */
+    private fun tuneSonde() {
+        NativeSdr.setDemod(Demod.NFM.id, SondeSearch.BANDWIDTH)
         NativeSdr.setSquelch(-200f)
         NativeSdr.setAudioMuted(true)
         NativeSdr.analogTune(_sondeFreq.value)
+    }
+
+    /**
+     * NFM 15 kHz with the RS41 decoder on the discriminator; audio muted. The fine tuning is always
+     * on: a sonde or a stick is often some kHz beside the frequency, and sondes drift. With the
+     * sonde decoder on it follows the frames of the sonde only (AnalogRx::afcUpdate).
+     */
+    fun startSonde() {
+        if (!ensureDevice(Function.SONDE)) return
+        switchTo(Function.SONDE)
+        NativeSdr.setAfc(true)
+        tuneSonde()
         sonde.start(lastLocation())
         RadioService.refresh(app)
     }
+
+    // ------------------------------------------------------------------ Radiosonde frequency search
+
+    val sondeScanner by lazy { Scanner(scope) }
+
+    /** raster frequency of the sonde the search found (0 = none) */
+    @Volatile private var sondeFoundFreq = 0L
+
+    private val sondeScanHost = object : Scanner.Host {
+        override fun onWindow(center: Long) {}
+
+        override fun onListen(ch: ScanChannel, center: Long) {}
+
+        override fun onScanStopped() {
+            // found: stays on that channel; stopped by the user: back to the frequency set before
+            val found = sondeFoundFreq
+            sondeFoundFreq = 0
+            if (_function.value != Function.SONDE) return
+            if (found != 0L) {
+                AppLog.i("Sondensuche: Sonde auf $found Hz")
+                _sondeFreq.value = found
+                prefs.sondeFreq = found
+                RadioService.refresh(app)
+            }
+            tuneSonde()
+        }
+    }
+
+    private val sondeActivity = SyncActivity(
+        { NativeSdr.sondeSyncs() }, SondeSearch.VERIFY_MS, SondeSearch.ACTIVE_MS, { NativeSdr.afcHz() }, onFound = { sondeFoundFreq = it },
+    )
+
+    /**
+     * Searches 400-406 MHz for a sonde (starts the sonde function if needed): the scanner looks at
+     * every carrier above the noise for up to 3.5 s, the fine tuning pulling the receiver onto a
+     * signal beside the raster. The first one with frame headers ends the search; the raster
+     * frequency next to where the signal really sits becomes [sondeFreq] and the decoder goes on there. Carriers without headers
+     * (sondes of other types, interference) are listed as not decoded. Channels of sondes already
+     * in the list are left out, so a second search finds a second sonde.
+     */
+    fun startSondeScan() {
+        if (_function.value != Function.SONDE) {
+            startSonde()
+            if (_function.value != Function.SONDE) return
+        }
+        sondeFoundFreq = 0
+        val channels = SondeSearch.channels(sondeScanner.state.value.hits.filter { !it.unverified }.map { it.freq })
+        AppLog.i("Sondensuche: ${countOf(channels.size, "Kanal", "Kanäle")}")
+        sondeScanner.start(channels, true, prefs.scanThreshold, 5000, sondeScanHost, sondeActivity)
+    }
+
+    /** Ends the frequency search and returns to the frequency set before. */
+    fun stopSondeScan() = sondeScanner.stop()
 
     // ------------------------------------------------------------------ VDL2 (own decoder)
 

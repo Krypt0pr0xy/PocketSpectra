@@ -90,6 +90,8 @@ object NativeSdr {
     external fun vdl2Poll(): ByteArray
     /** Decoded sonde frames, one per line: serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos */
     external fun sondePoll(): String
+    /** Frame starts of sondes found so far, all sonde decoders together (frequency search) */
+    external fun sondeSyncs(): Long
     /** Automatic fine tuning for AM, AM-Sync, NFM, CW (follows the carrier within half the filter). */
     external fun setAfc(on: Boolean)
     /** Current AFC correction in Hz (0 when off). */

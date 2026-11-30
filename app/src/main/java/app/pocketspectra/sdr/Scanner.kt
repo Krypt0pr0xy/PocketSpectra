@@ -36,7 +36,30 @@ data class ScanHit(
     val count: Int,
     /** recognised as an unmodulated carrier and locked out */
     val carrier: Boolean = false,
+    /** above the threshold, but the activity check did not recognise the signal (see [Scanner.Activity.recordUnverified]) */
+    val unverified: Boolean = false,
+    /** how far beside [freq] the signal was found, in Hz (see [Scanner.Activity.hit]) */
+    val offsetHz: Int = 0,
 )
+
+/**
+ * [hits] with [ch] added or refreshed at the top (at most 100). A hit that was recognised once
+ * stays recognised when the channel is later only seen as a carrier. A strong signal is above the
+ * threshold on the channels beside its own too: an unrecognised carrier within one channel width
+ * of another hit is the same signal, the recognised or stronger of the two stays.
+ */
+internal fun mergeHit(hits: List<ScanHit>, ch: ScanChannel, snr: Float, now: Long, unverified: Boolean = false, offsetHz: Int = 0): List<ScanHit> {
+    val old = hits.firstOrNull { it.freq == ch.freq }
+    fun near(h: ScanHit) = h.freq != ch.freq && abs(h.freq - ch.freq) <= ch.bandwidth
+    val isCarrier = unverified && old?.unverified != false
+    if (isCarrier && hits.any { near(it) && (!it.unverified || it.bestSnr >= snr) }) return hits
+    val hit = ScanHit(
+        ch.freq, ch.name, ch.demod, ch.bandwidth, now,
+        max(old?.bestSnr ?: snr, snr), (old?.count ?: 0) + 1,
+        unverified = isCarrier, offsetHz = if (isCarrier) 0 else if (unverified) old?.offsetHz ?: 0 else offsetHz,
+    )
+    return (listOf(hit) + hits.filter { it.freq != ch.freq && !(near(it) && it.unverified) }).take(100)
+}
 
 /** Scanner state for the UI: running, what it hears, hold, locked-out channels, hits. */
 data class ScanState(
@@ -47,6 +70,7 @@ data class ScanState(
     val snr: Float = 0f,
     val channels: Int = 0,
     val windows: Int = 0,
+    val window: Int = 0,              // window being looked at, 1..windows
     val sweepMs: Long = 0,            // time for one pass over all channels
     val hits: List<ScanHit> = emptyList(),
     val locked: Set<Long> = emptySet(),
@@ -83,6 +107,15 @@ class Scanner(private val scope: CoroutineScope) {
         suspend fun verify(): Boolean
         /** Called about every 50 ms while listening: is it still active? */
         fun active(): Boolean
+        /** Channels that fail [verify] are still listed as hits, marked [ScanHit.unverified]. */
+        val recordUnverified: Boolean get() = false
+        /** The scan ends on the first verified channel and stays there (Host.onScanStopped follows). */
+        val stopOnHit: Boolean get() = false
+        /**
+         * Called after a successful [verify]: the channel the hit is listed under (the scanned one,
+         * or another when the signal sits beside it) and how far beside that the signal is, in Hz.
+         */
+        fun hit(ch: ScanChannel): Pair<ScanChannel, Int> = ch to 0
     }
 
     private var activity: Activity? = null
@@ -289,6 +322,7 @@ class Scanner(private val scope: CoroutineScope) {
                 sweepStart = now
             }
             val w = windows[idx]
+            val number = idx + 1
             idx = (idx + 1) % windows.size
             if (!revisit) heardInVisit.clear()
             revisit = false
@@ -305,7 +339,7 @@ class Scanner(private val scope: CoroutineScope) {
             host.onWindow(w.center)
             _state.update {
                 it.copy(
-                    current = null, snr = 0f,
+                    current = null, snr = 0f, window = number,
                     status = tr("Suche {0} – ", app.pocketspectra.data.formatFreq(w.channels.first().freq)) +
                         app.pocketspectra.data.formatFreq(w.channels.last().freq),
                 )
@@ -321,6 +355,7 @@ class Scanner(private val scope: CoroutineScope) {
             val ch = best.first
             val r = listen(ch, w.center, rate, thr, hangMs, host)
             when (r.outcome) {
+                Outcome.FOUND -> return  // the caller's finally block hands over to the host
                 Outcome.FALSE_ALARM -> if (activity == null) {
                     squelch.onFalseAlarm(System.currentTimeMillis())
                     _state.update { it.copy(falseAlarms = squelch.falseAlarms) }
@@ -351,7 +386,7 @@ class Scanner(private val scope: CoroutineScope) {
         }
     }
 
-    private enum class Outcome { NORMAL, ENDLESS, FALSE_ALARM }
+    private enum class Outcome { NORMAL, ENDLESS, FALSE_ALARM, FOUND }
 
     /** How a listen ended; [detector] = the signal detector judged it (NFM/AM with automatic squelch). */
     private class ListenResult(val outcome: Outcome, val detector: Boolean = false, val unmodulatedMs: Long = 0, val modulated: Boolean = false)
@@ -374,13 +409,18 @@ class Scanner(private val scope: CoroutineScope) {
         val useDet = ext == null && squelch.auto && NativeSdr.scanDetect()[0] >= 0f
         if (ext != null) {
             _state.update { it.copy(current = ch, status = tr("Prüfe …")) }
-            if (!ext.verify()) return ListenResult(Outcome.FALSE_ALARM)
+            if (!ext.verify()) {
+                if (ext.recordUnverified) recordHit(ch, threshold, unverified = true)
+                return ListenResult(Outcome.FALSE_ALARM)
+            }
         }
         if (useDet) {
             _state.update { it.copy(current = ch, status = tr("Prüfe …")) }
             if (!verify()) return ListenResult(Outcome.FALSE_ALARM, true)
         }
-        recordHit(ch, threshold)
+        val (listed, beside) = ext?.hit(ch) ?: (ch to 0)
+        recordHit(listed, threshold, offsetHz = beside)
+        if (ext?.stopOnHit == true) return ListenResult(Outcome.FOUND)
         var lastActive = System.currentTimeMillis()
         var unmodSince = 0L
         var unmodMs = 0L
@@ -458,14 +498,8 @@ class Scanner(private val scope: CoroutineScope) {
     }
 
     /** Adds or refreshes a channel in the hit list. */
-    private fun recordHit(ch: ScanChannel, snr: Float) = _state.update { s ->
-        val old = s.hits.firstOrNull { it.freq == ch.freq }
-        val hit = ScanHit(
-            ch.freq, ch.name, ch.demod, ch.bandwidth, System.currentTimeMillis(),
-            max(old?.bestSnr ?: snr, snr), (old?.count ?: 0) + 1,
-        )
-        s.copy(hits = (listOf(hit) + s.hits.filter { it.freq != ch.freq }).take(100))
-    }
+    private fun recordHit(ch: ScanChannel, snr: Float, unverified: Boolean = false, offsetHz: Int = 0) =
+        _state.update { s -> s.copy(hits = mergeHit(s.hits, ch, snr, System.currentTimeMillis(), unverified, offsetHz)) }
 
     /** Keeps the strongest level seen for a hit. */
     private fun updateHitSnr(freq: Long, snr: Float) = _state.update { s ->

@@ -170,7 +170,7 @@ class ControlsPresentTest {
         click("AIS"); see("G-08", "Schiffe")
         click("ACARS"); see("G-09", "ACARS")
         click("APRS"); see("G-10", "APRS")
-        click("Sonden"); see("G-11", "Radiosonden")
+        click("Sonden"); see("G-11", "Radiosonden"); see("G-14", "Suchen")
         click("VDL2"); see("G-12", "VDL2")
         done()
     }

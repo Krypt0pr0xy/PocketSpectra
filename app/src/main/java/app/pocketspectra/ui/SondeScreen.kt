@@ -27,8 +27,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -42,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.data.formatMhz
@@ -60,7 +63,8 @@ import org.osmdroid.views.overlay.Overlay
 /**
  * Radiosondes (weather balloons, Vaisala RS41) on 400-406 MHz: position, height, climb rate on the
  * map with the flight path; while it falls, a rough landing point (straight on with the current
- * wind) to go and look for it.
+ * wind) to go and look for it. The frequency is typed in or found by the search, which stops on
+ * the first channel with a sonde and lists carriers it could not decode.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,6 +74,8 @@ fun SondeScreen() {
     val sondes by Radio.sonde.sondes.collectAsState()
     val tracks by Radio.sonde.tracks.collectAsState()
     val freq by Radio.sondeFreq.collectAsState()
+    val scan by Radio.sondeScanner.state.collectAsState()
+    val sig by Radio.signal.collectAsState()
     val offline by Radio.offlineMaps.installed.collectAsState()
     val active = fn == Function.SONDE
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
@@ -90,10 +96,17 @@ fun SondeScreen() {
         if (firstPos != null && focus == null) { focus = firstPos.lat!! to firstPos.lon!!; focusKey++ }
     }
     val locLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { Radio.startSonde() }
+    val searchLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { Radio.startSondeScan() }
+    fun granted() = ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
     fun start() {
-        val granted = ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (granted) Radio.startSonde() else locLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (granted()) Radio.startSonde() else locLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
     }
+    // the search starts the reception itself; the location is asked for as with "Empfang starten"
+    fun search() {
+        if (active || granted()) Radio.startSondeScan() else searchLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
+    val found = scan.hits.count { !it.unverified }
+    val undecoded = scan.hits.size - found
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -104,11 +117,28 @@ fun SondeScreen() {
                 modifier = Modifier.weight(1f).padding(start = 12.dp),
             )
         }
-        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(tr("Wetterballons, Vaisala RS41 · Frequenz antippen zum Ändern"), color = TextDim, fontSize = Type.Caption, modifier = Modifier.weight(1f))
+        // own line: next to the two buttons the text was squeezed into a narrow column
+        Text(
+            tr("Wetterballons, Vaisala RS41 · Frequenz suchen lassen oder antippen"), color = TextDim, fontSize = Type.Caption,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
+        )
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(onClick = { keypad = true }, color = Surface2, shape = RoundedCornerShape(Corner.M)) {
-                Text(formatMhz(freq, 3), fontSize = Type.Lead, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                Text(formatMhz(freq, 3), fontSize = Type.Lead, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
             }
+            if (scan.running) OutlinedButton(onClick = { Radio.stopSondeScan() }) { Text(tr("Abbrechen"), maxLines = 1, softWrap = false) }
+            else OutlinedButton(onClick = { search() }) { Text(if (found > 0) tr("Weitersuchen") else tr("Suchen"), maxLines = 1, softWrap = false) }
+            // how far beside the frequency the sonde really sits (the receiver follows it by itself)
+            if (active && !scan.running && kotlin.math.abs(sig.afcHz) >= 500f) Badge(afcLabel(sig.afcHz), Accent)
+        }
+        if (scan.running) {
+            // what the search does right now: the range of the window, or the channel it checks for a sonde
+            Text(
+                (scan.current?.let { "${scan.status} · ${formatMhz(it.freq, 3)}" } ?: if (scan.window > 0) tr("{0} · Fenster {1} von {2}", scan.status, scan.window, scan.windows) else scan.status) +
+                    if (undecoded > 0) " · " + tr("{0} nicht dekodiert", countOf(undecoded, tr("Träger"), tr("Träger"))) else "",
+                color = if (scan.current != null) Good else TextMain, fontSize = Type.Label,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
+            )
         }
         val scaffold = rememberBottomSheetScaffoldState()
         BottomSheetScaffold(
@@ -121,8 +151,9 @@ fun SondeScreen() {
                 Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(horizontal = 12.dp)) {
                     if (sel == null) {
                         Text(
-                            if (active) tr("Warte auf eine Sonde … Die Frequenz steht z. B. auf radiosondy.info oder sondehub.org; Starts meist um 0, 6, 12 und 18 Uhr (UTC).")
-                            else tr("Frequenz oben antippen, dann Empfang starten. Antenne ca. 17 cm senkrecht."),
+                            if (scan.running) tr("Suche 400–406 MHz nach einer Sonde ab und bleibe bei der ersten stehen. Starts meist um 0, 6, 12 und 18 Uhr (UTC).")
+                            else if (active) tr("Warte auf eine Sonde … Frequenz unbekannt? „Suchen“ geht 400–406 MHz durch und bleibt bei der ersten Sonde stehen. Starts meist um 0, 6, 12 und 18 Uhr (UTC).")
+                            else tr("„Suchen“ findet die Frequenz einer Sonde selbst, oder Frequenz oben antippen und Empfang starten. Antenne ca. 17 cm senkrecht."),
                             fontSize = Type.Label, color = TextDim,
                         )
                     } else {
@@ -142,6 +173,36 @@ fun SondeScreen() {
                                 Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(s.serial, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                     Text(s.altM?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%,.0f m", it) } ?: tr("ohne Position"), fontSize = Type.Label)
+                                }
+                            }
+                        }
+                        // what the search found: tap to tune. Carriers without frames are other sonde types or interference
+                        if (scan.hits.isNotEmpty()) {
+                            item(key = "hits") {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    SectionTitle(tr("Gefundene Frequenzen ({0})", scan.hits.size), Modifier.weight(1f))
+                                    if (!scan.running) TextButton(onClick = { Radio.sondeScanner.clearHits() }) { Text(tr("Liste leeren")) }
+                                }
+                            }
+                            items(scan.hits, key = { "hit-${it.freq}" }) { h ->
+                                Surface(
+                                    onClick = { Radio.setSondeFreq(h.freq) },
+                                    color = if (h.freq == freq) Selected else Surface2, border = selectedBorder(h.freq == freq),
+                                    shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(formatMhz(h.freq, 3), fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+                                        Text(
+                                            tr(
+                                                "{0} · zuletzt {1}",
+                                                if (h.unverified) tr("Träger, nicht dekodiert")
+                                                // found beside the raster frequency: sonde or stick off frequency
+                                                else tr("Sonde") + if (kotlin.math.abs(h.offsetHz) >= 500) String.format(app.pocketspectra.i18n.I18n.locale, " %+.1f kHz", h.offsetHz / 1000f) else "",
+                                                SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale).format(Date(h.lastSeen)),
+                                            ),
+                                            color = if (h.unverified) TextDim else Good, fontSize = Type.Caption, maxLines = 1, softWrap = false,
+                                        )
+                                    }
                                 }
                             }
                         }
