@@ -46,6 +46,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **D-04** DMR-Squelch über den Pegel: Ton stumm, Gespräch trotzdem in der Liste
 - [ ] **D-05** Kanalsuche 70 cm: hält bei Gesprächen, „Weiter“ und „Hier bleiben“
 - [ ] **D-06** Gesprächsliste zeigt Frequenz, Dauer und Zeitschlitz
+- [ ] **D-09** M17-Relais oder -Funkgerät (2 m / 70 cm): Rufzeichen und Sprache verständlich; beim Einschalten mitten in einer Sendung erscheinen die Rufzeichen nach einer knappen halben Sekunde
 
 **DAB+**
 - [ ] **B-01** DAB+ Suchlauf: Sender werden gefunden

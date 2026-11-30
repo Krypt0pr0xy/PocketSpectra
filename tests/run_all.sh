@@ -18,6 +18,10 @@
 #          embedded LC) -> DmrDecoder, also at 240 kS/s; late entry, encrypted calls, 20 s calls with clock
 #          offset and noise; speech output (voice_out.h): gaps, clicks, images against the former output
 #   dpmr   own dPMR transmitter (FS2 frames, CCH with IDs, AMBE frames) -> DpmrDecoder
+#   m17    constants against the M17 specification and libm17's vectors; own M17 transmitter (LSF,
+#          stream frames with LICH, Codec 2 speech from codec2's encoder) -> AnalogRx -> M17Decoder
+#          -> codec2: payload bit-exact, speech as codec2's decoder, late entry, noise sweep,
+#          offsets, polarity, no wrong callsigns, noise and DMR/dPMR without M17 calls
 #   aprs   AFSK1200 test transmitter -> multimon-ng -A (APRS mode) at two noise levels
 #   engine USB ring buffer, stall watchdog, hung-stick close and reconnect (fake driver), rtl_tcp source (fake server), raw recording + playback, WAV
 #   apt    own NOAA APT encoder: WAV import and wide FM through AnalogRx -> AptDecoder
@@ -31,7 +35,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan perf nr afc sonde vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt}
+TESTS=${*:-dsp wfm snr tone scan perf nr afc sonde vdl2 dmr dpmr m17 rds ais acars engine dab ism adsb pager aprs sstv apt lrpt}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -119,6 +123,17 @@ for t in $TESTS; do
       D=$(stage dpmr dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dpmr/dpmr_test.cpp $D/
       g++ -O2 -std=c++17 -I$D -o $D/t $D/dpmr_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      $D/t ;;
+    m17)
+      D=$(stage m17 dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp m17.h m17.cpp m17_voice.h m17_voice.cpp)
+      cp $T/dsp/audio_out.h $T/m17/m17_test.cpp $T/m17/m17_tx.h $D/
+      bash $ROOT/scripts/codec2_generated.sh --check | sed 's/^/   /'
+      # codec2 as the app builds it (CMakeLists.txt): the codec core, encoder included for the test transmitter
+      C2=$ROOT/third_party/codec2; C2DEF="-DCODEC2_MODE_EN_DEFAULT=0 -DCODEC2_MODE_3200_EN=1 -DCODEC2_MODE_1600_EN=1"
+      for f in src/codec2 src/codec2_fft src/interp src/lpc src/lsp src/mbest src/newamp1 src/nlp src/pack src/phase src/postfilter src/quantise src/sine src/kiss_fft src/kiss_fftr generated/codebook generated/codebookd generated/codebookjmv generated/codebookge generated/codebooknewamp1 generated/codebooknewamp1_energy; do
+        gcc -O2 -w $C2DEF -I$C2/src -I$C2/generated -c $C2/$f.c -o $D/c2_$(basename $f).o
+      done
+      g++ -O2 -std=c++17 $C2DEF -I$D -I$C2/src -I$C2/generated -o $D/t $D/m17_test.cpp $D/m17.cpp $D/m17_voice.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp $D/c2_*.o -pthread -lm
       $D/t ;;
     rds)
       D=$(stage rds dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
