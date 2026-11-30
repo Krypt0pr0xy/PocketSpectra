@@ -249,6 +249,23 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     }
     @Test fun pager() = app(4, "g11_digital_pager", Function.PAGER)
     @Test fun sstv() { demo(); shot("g12_sstv") { app.pocketspectra.ui.SstvScreen() } }
+    // RTTY coming in from the DWD: two tones in the tuning display, a weather report in the text
+    @Test fun rtty() {
+        demo(Function.RTTY)
+        val n = app.pocketspectra.rtty.RttyDecoder.SPEC_BINS
+        val spec = FloatArray(n) { i ->
+            val hz = (i + 0.5) * app.pocketspectra.rtty.RttyDecoder.SPEC_SPAN / n - 900
+            (3 + 25 * kotlin.math.exp(-(hz - 232) * (hz - 232) / 900.0) + 21 * kotlin.math.exp(-(hz + 218) * (hz + 218) / 900.0)).toFloat()
+        }
+        setFlow(Radio, "_rtty", app.pocketspectra.sdr.RttySettings())
+        setFlow(Radio.rtty, "_tuning", app.pocketspectra.sdr.RttyTuning(spec, 775.0, 1232.0, 7.0, reversed = true, quality = 0.95f, open = true))
+        setFlow(
+            Radio.rtty, "_text",
+            "RYRYRYRYRYRYRYRY\nZCZC\nFQEN50 EDZW 301200\nSEEWETTERBERICHT FUER NORD- UND OSTSEE\n" +
+                "DEUTSCHE BUCHT: SUEDWEST 5, ZEITWEISE 6, SPAETER WEST 6 BIS 7. SEEGANG 2 METER.\nNNNN\n",
+        )
+        shot("g12c_rtty") { app.pocketspectra.ui.RttyScreen() }
+    }
     @Test fun satellites() { demo(); shot("g13_satelliten") { app.pocketspectra.ui.SatelliteScreen() } }
     @Test fun ais() { demo(Function.AIS); shot("g14_ais") { app.pocketspectra.ui.AisScreen() } }
     @Test fun acars() { demo(Function.ACARS); shot("g15_acars") { app.pocketspectra.ui.AcarsScreen() } }

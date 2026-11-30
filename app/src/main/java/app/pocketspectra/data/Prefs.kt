@@ -152,6 +152,17 @@ class Prefs(context: Context) {
         get() = Demod.byId(p.getInt("sstvDemod", Demod.NFM.id))
         set(v) = p.edit().putInt("sstvDemod", v.id).apply()
 
+    /** RTTY frequency and decoder options (baud rate kept in hundredths: 45.45 exactly). */
+    var rtty: app.pocketspectra.sdr.RttySettings
+        get() = app.pocketspectra.sdr.RttySettings().let { d ->
+            app.pocketspectra.sdr.RttySettings(
+                p.getLong("rttyFreq", d.freq), p.getInt("rttyBaud100", Math.round(d.baud * 100).toInt()) / 100.0, p.getInt("rttyShift", d.shift),
+                p.getInt("rttyPolarity", d.polarity), p.getBoolean("rttyUsos", d.unshiftOnSpace),
+            )
+        }
+        set(v) = p.edit().putLong("rttyFreq", v.freq).putInt("rttyBaud100", Math.round(v.baud * 100).toInt()).putInt("rttyShift", v.shift)
+            .putInt("rttyPolarity", v.polarity).putBoolean("rttyUsos", v.unshiftOnSpace).apply()
+
     /** Last known position (degrees), kept for offline use; NaN = unknown. */
     var obsLat: Double
         get() = p.getString("obsLat", null)?.toDoubleOrNull() ?: Double.NaN

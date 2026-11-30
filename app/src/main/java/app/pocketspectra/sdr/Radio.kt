@@ -62,7 +62,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, RTTY, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -284,6 +284,8 @@ object Radio : UsbConnector.Listener {
         private set
     lateinit var sstv: SstvRunner
         private set
+    lateinit var rtty: RttyRunner
+        private set
     lateinit var satellites: SatelliteStore
         private set
     lateinit var apt: AptRunner
@@ -359,6 +361,10 @@ object Radio : UsbConnector.Listener {
     val sstvDemod: StateFlow<Demod> = _sstvDemod
     private val _sstvListen = MutableStateFlow(true)
     val sstvListen: StateFlow<Boolean> = _sstvListen
+    private val _rtty = MutableStateFlow(RttySettings())
+    val rttySettings: StateFlow<RttySettings> = _rtty
+    private val _rttyListen = MutableStateFlow(false)
+    val rttyListen: StateFlow<Boolean> = _rttyListen
 
     private var pollJob: Job? = null
     private var dabJob: Job? = null
@@ -396,6 +402,7 @@ object Radio : UsbConnector.Listener {
         pager = PagerRunner(app)
         aircraftDb = AircraftDb(app, scope).apply { enabled = prefs.adsbOnline }
         sstv = SstvRunner(app, scope)
+        rtty = RttyRunner(scope)
         satellites = SatelliteStore(app, scope)  // no download here: the satellite screen asks for it
         apt = AptRunner(app, scope)
         lrpt = LrptRunner(app, scope, apt)
@@ -425,6 +432,7 @@ object Radio : UsbConnector.Listener {
         _voiceMode.value = runCatching { VoiceMode.valueOf(prefs.voiceMode) }.getOrDefault(VoiceMode.DMR)
         _sstvFreq.value = prefs.sstvFreq
         _sstvDemod.value = prefs.sstvDemod
+        _rtty.value = prefs.rtty
     }
 
     // ------------------------------------------------------------------ device
@@ -502,6 +510,7 @@ object Radio : UsbConnector.Listener {
                 Function.ADSB -> startAdsb()
                 Function.PAGER -> startPager()
                 Function.SSTV -> startSstv()
+                Function.RTTY -> startRtty()
                 Function.WXSAT -> wxTarget?.let { startWx(it.freq, it.name, it.northbound, it.until) }
                 Function.LRPT -> wxTarget?.let { startLrpt(it.freq, it.name, it.until) }
                 Function.AIS -> startAis()
@@ -924,6 +933,10 @@ object Radio : UsbConnector.Listener {
                 sstv.stop()
                 NativeSdr.setAudioMuted(false)
             }
+            Function.RTTY -> {
+                rtty.stop()
+                NativeSdr.setAudioMuted(false)
+            }
             Function.WXSAT -> {
                 apt.stop()
                 NativeSdr.setAudioMuted(false)
@@ -969,6 +982,7 @@ object Radio : UsbConnector.Listener {
                 Function.ADSB -> NativeSdr.MODE_ADSB
                 Function.PAGER -> NativeSdr.MODE_ANALOG
                 Function.SSTV -> NativeSdr.MODE_ANALOG
+                Function.RTTY -> NativeSdr.MODE_ANALOG
                 Function.WXSAT -> NativeSdr.MODE_ANALOG
                 Function.LRPT -> NativeSdr.MODE_ISM  // raw 250 kS/s I/Q into a FIFO
                 Function.AIS -> NativeSdr.MODE_AIS
@@ -1085,7 +1099,7 @@ object Radio : UsbConnector.Listener {
                         lastOverruns = ov
                         lastOverrunLog = System.currentTimeMillis()
                     }
-                    if (_function.value == Function.RADIO || _function.value == Function.PAGER || _function.value == Function.SSTV || _function.value == Function.WXSAT || _function.value == Function.DIGIVOICE) {
+                    if (_function.value == Function.RADIO || _function.value == Function.PAGER || _function.value == Function.SSTV || _function.value == Function.RTTY || _function.value == Function.WXSAT || _function.value == Function.DIGIVOICE) {
                         val afc = NativeSdr.afcHz()
                         val wfm = if (_analog.value.demod == Demod.WFM) NativeSdr.wfmStatus() else null
                         _signal.value = SignalState(
@@ -1130,7 +1144,7 @@ object Radio : UsbConnector.Listener {
      * DAB+ takes welle.io's value while in sync, ADS-B the mean message level over the noise floor. Rounded to 1 dB so the flow does not fire on noise.
      */
     private fun currentSnr(): Float? = when (_function.value) {
-        Function.RADIO, Function.PAGER, Function.SSTV, Function.WXSAT, Function.APRS, Function.SONDE,
+        Function.RADIO, Function.PAGER, Function.SSTV, Function.RTTY, Function.WXSAT, Function.APRS, Function.SONDE,
         Function.VDL2, Function.DIGIVOICE -> NativeSdr.channelSnr().takeIf { !it.isNaN() }
         Function.DAB -> _dab.value.takeIf { it.sync }?.snr
         Function.ADSB -> adsb.snr.value?.toFloat()
@@ -1145,6 +1159,7 @@ object Radio : UsbConnector.Listener {
         Function.ADSB -> "ADS-B · ${countOf(adsb.aircraft.value.size, tr("Flugzeug"), tr("Flugzeuge"))}"
         Function.PAGER -> tr("Pager · {0}", formatMhz(_pagerFreq.value, 4))
         Function.SSTV -> "SSTV · ${formatFreq(_sstvFreq.value)}"
+        Function.RTTY -> "RTTY · ${formatFreq(_rtty.value.freq)}"
         Function.WXSAT -> tr("Wettersatellit · {0} · {1}", wxTarget?.name ?: "", countOf(apt.lines.value, tr("Zeile"), tr("Zeilen")))
         Function.LRPT -> tr("Meteor LRPT · {0}", wxTarget?.name ?: "")
         Function.AIS -> "AIS · ${countOf(ais.ships.value.size, tr("Schiff"), tr("Schiffe"))}"
@@ -2214,6 +2229,42 @@ object Radio : UsbConnector.Listener {
         NativeSdr.setAudioMuted(!_sstvListen.value)
         applySstvTuning()
         sstv.start()
+    }
+
+    // ------------------------------------------------------------------ RTTY (own decoder)
+
+    /** Frequency (centre of the two tones), baud rate, shift and decoder options. */
+    fun setRtty(s: RttySettings) {
+        val retune = s.freq != _rtty.value.freq
+        _rtty.value = s
+        prefs.rtty = s
+        if (_function.value != Function.RTTY) return
+        rtty.configure(s, retune)
+        if (retune) applyRttyTuning()
+    }
+
+    /** Whether the RTTY audio is audible while decoding (off by default). */
+    fun setRttyListen(on: Boolean) {
+        _rttyListen.value = on
+        if (_function.value == Function.RTTY) NativeSdr.setAudioMuted(!on)
+    }
+
+    /** USB 1 kHz below the centre frequency, 100-1900 Hz, no squelch. */
+    private fun applyRttyTuning() {
+        NativeSdr.setDemod(Demod.USB.id, RttyStations.BANDWIDTH)
+        NativeSdr.setSquelch(-200f)
+        val center = NativeSdr.analogTune(RttyStations.dialHz(_rtty.value.freq))
+        _analog.update { it.copy(center = center, sampleRate = NativeSdr.sampleRate()) }
+        RadioService.refresh(app)
+    }
+
+    /** Starts the RTTY decoder on the audio tap of the analog receiver. */
+    fun startRtty() {
+        if (!ensureDevice(Function.RTTY)) return
+        switchTo(Function.RTTY)
+        NativeSdr.setAudioMuted(!_rttyListen.value)
+        applyRttyTuning()
+        rtty.start(_rtty.value)
     }
 
     // ------------------------------------------------------------------ weather satellites (APT)

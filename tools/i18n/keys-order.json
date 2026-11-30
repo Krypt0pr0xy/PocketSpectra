@@ -4118,5 +4118,113 @@
 [
 "Ton||Aufnahme",
 "ui/RecordingsScreen.kt:206"
+],
+[
+"Funkfernschreiben auf Kurzwelle: Wetterberichte des Deutschen Wetterdienstes und Funkamateure. Zwei Töne, 45,45 bis 75 Baud, Zeichensatz ITA2.",
+"ui/RttyScreen.kt:81"
+],
+[
+"Mitte zwischen den Tönen. Empfang in USB auf {0} (1 kHz darunter).",
+"ui/RttyScreen.kt:98"
+],
+[
+"Amateurfunk {0}: Digimodes {1} bis {2}.",
+"ui/RttyScreen.kt:100"
+],
+[
+"Deutscher Wetterdienst (50 Baud)",
+"ui/RttyScreen.kt:108"
+],
+[
+"Amateurfunk (45,45 Baud, 170 Hz)",
+"ui/RttyScreen.kt:120"
+],
+[
+"Pause",
+"ui/RttyScreen.kt:139"
+],
+[
+"Kopieren",
+"ui/RttyScreen.kt:141"
+],
+[
+"Warte auf Text …",
+"ui/RttyScreen.kt:153"
+],
+[
+"Starte den Empfang, um Text zu sehen.",
+"ui/RttyScreen.kt:153"
+],
+[
+"Angehalten: Es wird weiter empfangen, der neue Text erscheint mit „Weiter“.",
+"ui/RttyScreen.kt:163"
+],
+[
+"Baud",
+"ui/RttyScreen.kt:168"
+],
+[
+"Shift",
+"ui/RttyScreen.kt:169"
+],
+[
+"Polarität",
+"ui/RttyScreen.kt:171"
+],
+[
+"Normal",
+"ui/RttyScreen.kt:172"
+],
+[
+"Umgekehrt",
+"ui/RttyScreen.kt:172"
+],
+[
+"Nach Leerzeichen Buchstaben",
+"ui/RttyScreen.kt:176"
+],
+[
+"„Unshift on Space“: Ein Leerzeichen schaltet von Ziffern auf Buchstaben zurück. Aus, wenn nach Leerzeichen Buchstaben statt Zahlen kommen.",
+"ui/RttyScreen.kt:177"
+],
+[
+"Normal: Mark (Ruhezustand) ist der höhere Ton, wie bei Funkamateuren. Ziffern und Zeichen nach ITA2 (CCITT), nicht nach der US-Variante. Der Text bleibt nur, bis du die App schließt.",
+"ui/RttyScreen.kt:185"
+],
+[
+"Keine zwei Töne im Abstand {0} Hz. Tippe auf ein Signal, um es in die Mitte zu holen.",
+"ui/RttyScreen.kt:252"
+],
+[
+"Mark {0} Hz (grün), Space {1} Hz (gelb), Ablage {2} Hz, {3}",
+"ui/RttyScreen.kt:254"
+],
+[
+"umgekehrt",
+"ui/RttyScreen.kt:255"
+],
+[
+"normal",
+"ui/RttyScreen.kt:255"
+],
+[
+"Text kommt",
+"ui/RttyScreen.kt:264"
+],
+[
+"Töne gefunden, warte auf Text …",
+"ui/RttyScreen.kt:265"
+],
+[
+"Suche Signal …",
+"ui/RttyScreen.kt:266"
+],
+[
+"RTTY-Text teilen",
+"ui/RttyScreen.kt:275"
+],
+[
+"Sender",
+"ui/RttyScreen.kt:141"
 ]
 ]

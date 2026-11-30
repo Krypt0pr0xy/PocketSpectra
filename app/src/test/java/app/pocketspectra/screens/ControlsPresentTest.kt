@@ -166,6 +166,8 @@ class ControlsPresentTest {
         see("G-01", "Pager")
         see("G-02", "Bekannte Kanäle")
         click("SSTV"); see("G-03", "SSTV")
+        click("RTTY"); see("G-17", "Polarität"); see("G-17", "Nach Leerzeichen Buchstaben"); see("G-17", "Pause", icon = true)
+        see("G-18", "Deutscher Wetterdienst"); see("G-18", "10100,8 kHz"); see("G-18", "20 m")
         click("Satelliten"); see("G-04", "Standort"); see("G-07", "Beim Überflug"); see("G-05", "NOAA"); see("G-06", "Meteor")
         click("AIS"); see("G-08", "Schiffe")
         click("ACARS"); see("G-09", "ACARS")
