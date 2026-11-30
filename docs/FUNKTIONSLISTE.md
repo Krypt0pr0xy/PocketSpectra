@@ -143,6 +143,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-21 | Wetterfax (Kurzwelle, 120 Zeilen/min, IOC 576 und 288): Sender DWD und Northwood, Start mit Startton und Phasenlinien oder von Hand, Stopp mit Stoppton oder von Hand, linker Rand und Schräglage am Bild einstellbar, Galerie | Digital → Fax | `host:fax` `junit:FaxDecoderTest` `junit:FaxStationsTest` `ui:G-21` `galerie:g12b_wetterfax` | ja |
 | G-22 | RTTY (USB): 45,45/50/75 Baud, Shift 85/170/450/850 Hz, ITA2 (CCITT) mit Buchstaben/Ziffern und „Unshift on Space“, Polarität automatisch oder fest, Frequenzsuche ±100 Hz, Schwellenkorrektur bei ungleichen oder schwindenden Tönen, Rauschsperre; Text mit Pause, Kopieren, Teilen, Löschen (nur im Speicher); Mithören (zunächst aus) | Digital → RTTY | `host:rtty` `junit:RttyDecoderTest` `ui:G-22` `galerie:g12c_rtty` | ja |
 | G-23 | RTTY: Sender des DWD (Sendeplan 09/2023), Digimode-Bereiche des IARU-Bandplans Region 1, Abstimmhilfe mit Spektrum und gefundenen Tönen, Antippen stimmt nach | Digital → RTTY | `junit:RttyStationsTest` `ui:G-23` | ja |
+| G-24 | DCF77 auf 77,5 kHz (CW, 240 kS/s, Abgriff vor der AGC): Trägersuche ±250 Hz, Sekundentakt, Minutenanfang, Paritäten und Kalender, bestätigt erst mit der nächsten Minute; Uhrzeit mit Datum, MEZ/MESZ, Ankündigungen, Rufbit, Sekundenraster, Empfang, Abstand zur Handy-Uhr (nur Anzeige); Hinweis für Langwelle | Digital → DCF77 | `host:dcf77` `junit:Dcf77CodeTest` `junit:Dcf77DecoderTest` `ui:G-24` `galerie:g12d_dcf77` `galerie:g12e_dcf77_sucht` | ja |
 
 ## E – Einstellungen
 

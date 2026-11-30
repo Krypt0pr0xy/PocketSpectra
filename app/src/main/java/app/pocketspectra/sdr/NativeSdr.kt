@@ -145,6 +145,8 @@ object NativeSdr {
     external fun peekSpectrum(out: FloatArray): Int
     /** 48 kHz demodulated audio (before squelch/mute) for decoders in Kotlin/Java. */
     external fun setAudioTap(on: Boolean)
+    /** true: the tap carries the narrow-mode audio before the AGC (amplitude measurements, DCF77). */
+    external fun setAudioTapRaw(on: Boolean)
     external fun readAudioTap(out: FloatArray): Int
 
     /** FT8 (or FT4) slot collector on the audio tap: starts with an empty slot. */

@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import app.pocketspectra.sdr.Function
 import app.pocketspectra.sdr.Radio
 
-/** Digital modes: pager (POCSAG/FLEX), SSTV pictures, weather fax, RTTY text, weather satellites, AIS ships, ACARS messages, APRS, radiosondes, VDL2, FT8/FT4 (DMR/dPMR is under Voice). */
+/** Digital modes: pager (POCSAG/FLEX), SSTV pictures, weather fax, RTTY text, weather satellites, AIS ships, ACARS messages, APRS, radiosondes, VDL2, FT8/FT4, DCF77 time signal (DMR/dPMR is under Voice). */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun DigitalScreen() {
@@ -29,6 +29,7 @@ fun DigitalScreen() {
         tr("Pager") to setOf(Function.PAGER), "SSTV" to setOf(Function.SSTV), tr("Fax") to setOf(Function.FAX), "RTTY" to setOf(Function.RTTY),
         tr("Satelliten") to setOf(Function.WXSAT, Function.LRPT), "AIS" to setOf(Function.AIS), "ACARS" to setOf(Function.ACARS),
         "APRS" to setOf(Function.APRS), tr("Sonden") to setOf(Function.SONDE), "VDL2" to setOf(Function.VDL2), "FT8" to setOf(Function.FT8),
+        "DCF77" to setOf(Function.DCF77),
     )
     var sub by rememberSaveable { mutableIntStateOf(tabs.indexOfFirst { fn in it.second }.coerceAtLeast(0)) }
     Column(Modifier.fillMaxSize()) {
@@ -50,7 +51,8 @@ fun DigitalScreen() {
                 7 -> AprsScreen()
                 8 -> SondeScreen()
                 9 -> Vdl2Screen()
-                else -> Ft8Screen()
+                10 -> Ft8Screen()
+                else -> Dcf77Screen()
             }
         }
     }

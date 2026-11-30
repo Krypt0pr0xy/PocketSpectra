@@ -41,7 +41,7 @@ Unten (bzw. auf Tablets und im Querformat links) liegen sechs Bereiche:
 | **DAB+** | Digitalradio |
 | **ADS-B** | Flugzeuge in der Nähe auf der Karte |
 | **433 MHz** | Funksensoren und Signalanalyse |
-| **Digital** | Pager, SSTV-Bilder, Wetterfax, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4 |
+| **Digital** | Pager, SSTV-Bilder, Wetterfax, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4, DCF77-Zeitzeichen |
 | **Extras** | Bandplan und Antennenrechner, auch ohne Stick |
 
 Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an einem Bereich zeigt, dass dort gerade empfangen wird. Es kann immer nur eine Empfangsart gleichzeitig laufen, weil der Stick nur einen Frequenzbereich auf einmal sieht.
@@ -188,6 +188,13 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - **Abstimmhilfe:** Das Band zeigt das Spektrum des Empfangs (100–1900 Hz). Die dünnen Linien zeigen, wo die App die Töne erwartet; grün markiert der gefundene Mark-, gelb der Space-Ton. Liegen die Töne bis etwa 100 Hz daneben (bei 85 Hz Shift 50 Hz), stellt die App sich selbst nach („Ablage“). Tippe auf ein Signal im Band, um es in die Mitte zu holen.
 - **Einstellungen:** Baudrate (45,45 / 50 / 75) und Shift (85 / 170 / 450 / 850 Hz) stellen die Knöpfe oben mit ein. Polarität „Auto“ findet selbst heraus, welcher Ton Mark ist; „Normal“ heißt Mark ist der höhere Ton (wie bei Funkamateuren), „Umgekehrt“ das Gegenteil. „Nach Leerzeichen Buchstaben“ („Unshift on Space“) schaltet nach jedem Leerzeichen von Ziffern zurück auf Buchstaben; stehen nach Leerzeichen Buchstaben, wo Zahlen hingehören, schalte es aus. Ziffern und Satzzeichen nach ITA2 (CCITT), nicht nach der amerikanischen Variante (dort stehen z. B. $ und ! an anderen Stellen).
 - **Text:** Ohne klares Signal schreibt die App nichts (Rauschsperre). „Pause“ hält die Anzeige an, empfangen wird weiter. Kopieren, Teilen und Löschen gibt es oben über dem Text; markieren lässt er sich auch. Der Text wird nicht gespeichert: Er bleibt, bis du ihn löschst oder die App schließt. Der Ton ist aus („Mithören“ schaltet ihn ein).
+
+**DCF77:** Das Zeitzeichen der PTB aus Mainflingen auf 77,5 kHz, das auch Funkuhren empfangen. „Empfangen“ stellt alles selbst ein (77,5 kHz, CW). Zu jeder Sekunde wird der Träger für 0,1 s (eine 0) oder 0,2 s (eine 1) abgesenkt, in der letzten Sekunde einer Minute nicht: Daran erkennt die App den Minutenanfang. Die Uhrzeit, die eine Minute lang gesendet wird, gilt für die folgende Minute.
+- Die erste Uhrzeit braucht **zwei bis drei Minuten**: Die App liest eine ganze Minute und zeigt sie erst, wenn die nächste Minute genau eine Minute später ist und alle Prüfbits stimmen („bestätigt“). Fällt der Empfang aus, läuft die Uhr weiter und zeigt, wann sie zuletzt bestätigt wurde.
+- Angezeigt werden Uhrzeit mit Sekunden, Datum mit Wochentag, MEZ oder MESZ, die Ankündigungen für einen Wechsel zwischen MEZ und MESZ oder eine Schaltsekunde am Ende der Stunde und das Rufbit (eine Unregelmäßigkeit beim Sender). Die Sekunden 1–14 enthalten Daten Dritter (Warnungen, früher Wetter); sie werden nicht dekodiert und nicht angezeigt.
+- Das Raster zeigt jede Sekunde der laufenden Minute: 0, 1 oder „?“, wenn sie unsicher war. Darunter: Träger über dem Rauschen und seine Ablage, ob der Sekundentakt eingerastet ist und wie tief die Absenkung gemessen wird (gesendet: auf etwa 15 %).
+- Der Unterschied zur Handy-Uhr ist nur eine Anzeige (auf etwa 0,1 s genau, der Weg durch Stick und App verzögert etwas). Die App stellt keine Uhr.
+- **Stick und Antenne:** Langwelle geht nur mit dem RTL-SDR Blog V4 oder dem V3 mit „Direct Sampling“. Beide sind vom Hersteller erst ab etwa 500 kHz angegeben; bei 77,5 kHz sind sie unempfindlich. Nötig ist eine lange Drahtantenne (einige zehn Meter) oder eine Antenne für Langwelle, beim V3 empfiehlt der Hersteller für so tiefe Frequenzen einen Konverter. In Mitteleuropa ist der Sender sehr stark, es kann deshalb auch mit wenig Antenne gehen. Ob es mit deinem Stick klappt, zeigt die Zeile „Träger“.
 
 **Satelliten:**
 - **Standort:** einmal bestimmen (GPS) oder eintippen. Er bleibt auf dem Gerät.

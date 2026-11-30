@@ -62,7 +62,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8 }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8 }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -307,6 +307,8 @@ object Radio : UsbConnector.Listener {
     lateinit var fax: FaxRunner
     lateinit var rtty: RttyRunner
         private set
+    lateinit var dcf77: Dcf77Runner
+        private set
     lateinit var satellites: SatelliteStore
         private set
     lateinit var apt: AptRunner
@@ -400,6 +402,8 @@ object Radio : UsbConnector.Listener {
     val rttySettings: StateFlow<RttySettings> = _rtty
     private val _rttyListen = MutableStateFlow(false)
     val rttyListen: StateFlow<Boolean> = _rttyListen
+    private val _dcf77Listen = MutableStateFlow(false)
+    val dcf77Listen: StateFlow<Boolean> = _dcf77Listen
 
     private var pollJob: Job? = null
     private var dabJob: Job? = null
@@ -440,6 +444,7 @@ object Radio : UsbConnector.Listener {
         ft8 = Ft8Runner(scope)
         fax = FaxRunner(app, scope, prefs.faxSlant)
         rtty = RttyRunner(scope)
+        dcf77 = Dcf77Runner(scope)
         satellites = SatelliteStore(app, scope)  // no download here: the satellite screen asks for it
         apt = AptRunner(app, scope)
         lrpt = LrptRunner(app, scope, apt)
@@ -554,6 +559,7 @@ object Radio : UsbConnector.Listener {
                 Function.SSTV -> startSstv()
                 Function.FAX -> startFax()
                 Function.RTTY -> startRtty()
+                Function.DCF77 -> startDcf77()
                 Function.WXSAT -> wxTarget?.let { startWx(it.freq, it.name, it.northbound, it.until) }
                 Function.LRPT -> wxTarget?.let { startLrpt(it.freq, it.name, it.until) }
                 Function.AIS -> startAis()
@@ -991,6 +997,11 @@ object Radio : UsbConnector.Listener {
                 rtty.stop()
                 NativeSdr.setAudioMuted(false)
             }
+            Function.DCF77 -> {
+                dcf77.stop()
+                NativeSdr.setAudioMuted(false)
+                NativeSdr.setAfc(_analog.value.afc)  // was switched off for the decoder
+            }
             Function.WXSAT -> {
                 apt.stop()
                 NativeSdr.setAudioMuted(false)
@@ -1040,6 +1051,7 @@ object Radio : UsbConnector.Listener {
                 Function.SSTV -> NativeSdr.MODE_ANALOG
                 Function.FAX -> NativeSdr.MODE_ANALOG
                 Function.RTTY -> NativeSdr.MODE_ANALOG
+                Function.DCF77 -> NativeSdr.MODE_ANALOG
                 Function.WXSAT -> NativeSdr.MODE_ANALOG
                 Function.LRPT -> NativeSdr.MODE_ISM  // raw 250 kS/s I/Q into a FIFO
                 Function.AIS -> NativeSdr.MODE_AIS
@@ -1207,7 +1219,7 @@ object Radio : UsbConnector.Listener {
      * DAB+ takes welle.io's value while in sync, ADS-B the mean message level over the noise floor. Rounded to 1 dB so the flow does not fire on noise.
      */
     private fun currentSnr(): Float? = when (_function.value) {
-        Function.RADIO, Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.WXSAT, Function.APRS, Function.SONDE,
+        Function.RADIO, Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.DCF77, Function.WXSAT, Function.APRS, Function.SONDE,
         Function.VDL2, Function.DIGIVOICE, Function.FT8 -> NativeSdr.channelSnr().takeIf { !it.isNaN() }
         Function.DAB -> _dab.value.takeIf { it.sync }?.snr
         Function.ADSB -> adsb.snr.value?.toFloat()
@@ -1224,6 +1236,7 @@ object Radio : UsbConnector.Listener {
         Function.SSTV -> "SSTV · ${formatFreq(_sstvFreq.value)}"
         Function.FAX -> tr("Wetterfax · {0}", formatFreq(_faxFreq.value))
         Function.RTTY -> "RTTY · ${formatFreq(_rtty.value.freq)}"
+        Function.DCF77 -> tr("Zeitzeichen DCF77")
         Function.WXSAT -> tr("Wettersatellit · {0} · {1}", wxTarget?.name ?: "", countOf(apt.lines.value, tr("Zeile"), tr("Zeilen")))
         Function.LRPT -> tr("Meteor LRPT · {0}", wxTarget?.name ?: "")
         Function.AIS -> "AIS · ${countOf(ais.ships.value.size, tr("Schiff"), tr("Schiffe"))}"
@@ -2540,6 +2553,33 @@ object Radio : UsbConnector.Listener {
         NativeSdr.setAudioMuted(!_rttyListen.value)
         applyRttyTuning()
         rtty.start(_rtty.value)
+    }
+
+    // ------------------------------------------------------------------ DCF77 time signal (own decoder)
+
+    /** Whether the keyed carrier (a 700 Hz tone) is audible while decoding (off by default). */
+    fun setDcf77Listen(on: Boolean) {
+        _dcf77Listen.value = on
+        if (_function.value == Function.DCF77) NativeSdr.setAudioMuted(!on)
+    }
+
+    /**
+     * Receives DCF77 on 77.5 kHz: CW puts the carrier at the 700 Hz BFO, the raw audio tap keeps its
+     * amplitude. One channel is enough, so the stick runs at 240 kS/s. No squelch, no AFC (the
+     * decoder finds the carrier within ±250 Hz itself).
+     */
+    fun startDcf77() {
+        if (!ensureDevice(Function.DCF77)) return
+        switchTo(Function.DCF77)
+        NativeSdr.setAudioMuted(!_dcf77Listen.value)
+        NativeSdr.setDemod(Demod.CW.id, 500)
+        NativeSdr.setSquelch(-200f)
+        NativeSdr.setAfc(false)
+        NativeSdr.setAnalogNarrow(true, true)
+        val center = NativeSdr.analogTune(DCF77_HZ)
+        _analog.update { it.copy(center = center, sampleRate = NativeSdr.sampleRate()) }
+        dcf77.start()
+        RadioService.refresh(app)
     }
 
     // ------------------------------------------------------------------ weather satellites (APT)

@@ -4450,5 +4450,109 @@
 [
 "signiert",
 "ui/DigitalVoiceScreen.kt:308"
+],
+[
+"Zeitzeichen der PTB aus Mainflingen auf 77,5 kHz: Uhrzeit, Datum und Ankündigungen. Die erste Uhrzeit braucht zwei bis drei Minuten: eine ganze Minute lesen und mit der nächsten bestätigen.",
+"ui/Dcf77Screen.kt:64"
+],
+[
+"Langwelle braucht einen RTL-SDR Blog V4 oder einen V3 mit Direct Sampling (Einstellungen). Beide sind erst ab etwa 500 kHz angegeben: 77,5 kHz geht nur mit einer langen Drahtantenne oder einer Antenne für Langwelle, in Mitteleuropa oft trotzdem, weil der Sender stark ist.",
+"ui/Dcf77Screen.kt:74"
+],
+[
+"MESZ",
+"ui/Dcf77Screen.kt:115"
+],
+[
+"MEZ",
+"ui/Dcf77Screen.kt:115"
+],
+[
+"bestätigt",
+"ui/Dcf77Screen.kt:123"
+],
+[
+"läuft weiter, zuletzt bestätigt vor {0} min",
+"ui/Dcf77Screen.kt:123"
+],
+[
+"Handy-Uhr gegenüber DCF77: {0} s (nur Anzeige, ±0,1 s)",
+"ui/Dcf77Screen.kt:129"
+],
+[
+"Gelesen: {0}, wird mit der nächsten Minute bestätigt",
+"ui/Dcf77Screen.kt:141"
+],
+[
+"Noch keine Uhrzeit. Die erste braucht zwei bis drei Minuten.",
+"ui/Dcf77Screen.kt:142"
+],
+[
+"Angekündigt: Wechsel zwischen MEZ und MESZ am Ende dieser Stunde",
+"ui/Dcf77Screen.kt:157"
+],
+[
+"Angekündigt: Schaltsekunde am Ende dieser Stunde",
+"ui/Dcf77Screen.kt:158"
+],
+[
+"Diese Minute hatte eine Schaltsekunde",
+"ui/Dcf77Screen.kt:159"
+],
+[
+"Rufbit gesetzt: Unregelmäßigkeit beim Sender",
+"ui/Dcf77Screen.kt:160"
+],
+[
+"Keine Ankündigungen",
+"ui/Dcf77Screen.kt:162"
+],
+[
+"Sekunden dieser Minute",
+"ui/Dcf77Screen.kt:172"
+],
+[
+"Sekunden (Minutenanfang noch nicht gefunden)",
+"ui/Dcf77Screen.kt:172"
+],
+[
+"1–14 Fremddaten (Warnungen, Wetter), nicht angezeigt · 15 Rufbit · 16 Ankündigung Zeitzone · 17/18 MESZ/MEZ · 19 Ankündigung Schaltsekunde · 21–28 Minute · 29–35 Stunde · 36–58 Datum · 59 ohne Absenkung: Minutenanfang",
+"ui/Dcf77Screen.kt:185"
+],
+[
+"{0} dB über Rauschen · {1} Hz Ablage",
+"ui/Dcf77Screen.kt:226"
+],
+[
+"nicht gefunden",
+"ui/Dcf77Screen.kt:227"
+],
+[
+"Sekundentakt",
+"ui/Dcf77Screen.kt:230"
+],
+[
+"eingerastet",
+"ui/Dcf77Screen.kt:230"
+],
+[
+"sucht",
+"ui/Dcf77Screen.kt:230"
+],
+[
+"Absenkung",
+"ui/Dcf77Screen.kt:231"
+],
+[
+"auf {0} % (Soll etwa 15 %)",
+"ui/Dcf77Screen.kt:231"
+],
+[
+"Minutenanfang",
+"ui/Dcf77Screen.kt:232"
+],
+[
+"gefunden",
+"ui/Dcf77Screen.kt:232"
 ]
 ]
