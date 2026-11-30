@@ -22,7 +22,7 @@ Funções
 • APRS: posições de radioamadores no mapa
 • FT8 e FT4: modos digitais de radioamadores em ondas curtas com indicativo, localizador, distância e lista das estações ouvidas
 • Radiossondas (Vaisala RS41): posição, altitude e trajetória de balões meteorológicos
-• Outros decodificadores: paging POCSAG e FLEX, voz digital DMR e dPMR, enlace de dados aeronáutico ACARS e VDL2, radioteletipo RTTY (boletins meteorológicos do DWD, radioamadorismo)
+• Outros decodificadores: paging POCSAG e FLEX, voz digital DMR e dPMR, enlace de dados aeronáutico ACARS e VDL2, radioteletipo RTTY (boletins meteorológicos do DWD, radioamadorismo), sinal horário DCF77
 • Plano de bandas, calculadora de antenas, gravações de áudio (WAV) e de sinal bruto (cu8)
 • Interface em inglês, alemão, espanhol, francês, português e chinês
 
