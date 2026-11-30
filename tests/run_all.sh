@@ -49,7 +49,7 @@ report() { # label command... -> prints the label and the command's output, fail
 
 host_tools() {
   [ -x $H/rtl_433/src/rtl_433 ] || { cmake -S $ROOT/third_party/rtl_433 -B $H/rtl_433 -DENABLE_RTLSDR=OFF -DENABLE_SOAPYSDR=OFF -DENABLE_OPENSSL=OFF -DBUILD_TESTING=OFF >/dev/null && cmake --build $H/rtl_433 --target rtl_433 -j >/dev/null; }
-  [ -x $H/multimon/multimon-ng ] || { cmake -S $ROOT/third_party/multimon-ng -B $H/multimon -DX11_SUPPORT=OFF -DPULSE_AUDIO_SUPPORT=OFF >/dev/null && cmake --build $H/multimon -j >/dev/null; }
+  [ -x $H/multimon/multimon-ng ] || { cmake -S $ROOT/third_party/multimon-ng -B $H/multimon -DX11_SUPPORT=OFF -DPULSE_AUDIO_SUPPORT=OFF -DBUILD_TESTING=OFF >/dev/null && cmake --build $H/multimon -j >/dev/null; }
   [ -x $H/dump1090/dump1090 ] || { rm -rf $H/dump1090 && cp -r $ROOT/third_party/dump1090 $H/dump1090 && make -C $H/dump1090 -j dump1090 RTLSDR=no BLADERF=no HACKRF=no LIMESDR=no SOAPYSDR=no CPPFLAGS="-I$ROOT/scripts/android_stubs" DUMP1090_CFLAGS="-std=c11 -fno-common -w" LIBS_CURSES= >/dev/null; }
 }
 
