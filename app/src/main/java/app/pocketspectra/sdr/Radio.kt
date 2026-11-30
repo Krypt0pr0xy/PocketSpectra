@@ -1034,7 +1034,7 @@ object Radio : UsbConnector.Listener {
             }
         } else {
             parkJob?.cancel()
-            if (f == Function.RADIO || f == Function.DAB || f == Function.DIGIVOICE) requestFocus() else abandonFocus()
+            if (playsAudio(f)) requestFocus() else abandonFocus()
             startPolling()
             // after a reconnect in the background the service is still running; starting it again
             // from the background is not allowed on Android 12+
@@ -1275,7 +1275,7 @@ object Radio : UsbConnector.Listener {
                 when (change) {
                     AudioManager.AUDIOFOCUS_LOSS -> scope.launch(Dispatchers.Main) {
                         val f = _function.value
-                        if (f == Function.RADIO || f == Function.DAB || f == Function.DIGIVOICE) stop()
+                        if (playsAudio(f)) stop()
                     }
                     // phone call, voice assistant: silent until it is over
                     AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> NativeSdr.setVolume(0f)
@@ -2160,7 +2160,10 @@ object Radio : UsbConnector.Listener {
         RadioService.refresh(app)
     }
 
-    // ------------------------------------------------------------------ DMR / dPMR (own decoders, mbelib)
+    // ------------------------------------------------------------------ DMR / dPMR (own decoders, mbelib), D-STAR / YSF (signalling only)
+
+    /** Functions whose sound the user listens to; D-STAR and System Fusion are read without voice and stay silent. */
+    private fun playsAudio(f: Function) = f == Function.RADIO || f == Function.DAB || (f == Function.DIGIVOICE && _voiceMode.value.speech)
 
     private val _voiceFreq = MutableStateFlow(438_000_000L)
     val voiceFreq: StateFlow<Long> = _voiceFreq
@@ -2184,7 +2187,7 @@ object Radio : UsbConnector.Listener {
         }
     }
 
-    /** Switches between DMR and dPMR. */
+    /** Switches between DMR, dPMR, D-STAR and System Fusion. */
     fun setVoiceMode(m: VoiceMode) {
         _voiceMode.value = m
         prefs.voiceMode = m.name
@@ -2212,10 +2215,11 @@ object Radio : UsbConnector.Listener {
     val voiceBw: StateFlow<Int> = _voiceBw
 
     /**
-     * Channel filter: the user's choice, or automatically DMR 12.5 kHz, dPMR 8 kHz (best in the
-     * host test: narrower cuts the 4FSK signal, wider lets in noise and neighbours).
+     * Channel filter: the user's choice, or automatically DMR 12.5 kHz, dPMR 8 kHz, D-STAR 8 kHz,
+     * System Fusion 12.5 kHz (best in the host tests: narrower cuts the signal, above all one
+     * that is off its frequency; wider lets in noise and neighbours).
      */
-    fun voiceFilter() = _voiceBw.value.takeIf { it > 0 } ?: if (_voiceMode.value == VoiceMode.DMR) 12_500 else 8_000
+    fun voiceFilter() = _voiceBw.value.takeIf { it > 0 } ?: _voiceMode.value.filter
 
     /** Sets the DMR/dPMR channel filter (0 = automatic); applies at once on a fixed channel. */
     fun setVoiceBw(hz: Int) {
@@ -2236,7 +2240,7 @@ object Radio : UsbConnector.Listener {
         _voiceRate.value = NativeSdr.sampleRate()
     }
 
-    /** NFM (12.5 kHz DMR, 8 kHz dPMR) with the decoder on the discriminator; speech via mbelib. */
+    /** NFM (channel filter by mode) with the decoder on the discriminator; DMR/dPMR speech via mbelib, D-STAR/YSF silent. */
     fun startDigitalVoice() {
         if (!ensureDevice(Function.DIGIVOICE)) return
         switchTo(Function.DIGIVOICE)
@@ -2257,16 +2261,18 @@ object Radio : UsbConnector.Listener {
     /** Bands for the current mode, plus "around the frequency" (±500 kHz). */
     fun voiceBands(): List<VoiceBand> {
         val f = _voiceFreq.value
-        val around = VoiceBand("± 500 kHz", f - 500_000, f + 500_000, if (_voiceMode.value == VoiceMode.DMR) 12_500 else 6_250)
-        return if (_voiceMode.value == VoiceMode.DMR) listOf(
+        val around = VoiceBand("± 500 kHz", f - 500_000, f + 500_000, _voiceMode.value.raster)
+        val amateur = listOf(
             VoiceBand("70 cm", 438_000_000, 439_500_000, 12_500),
             VoiceBand("2 m", 145_587_500, 145_787_500, 12_500),
-            VoiceBand("PMR446", 446_106_250, 446_193_750, 12_500),
-            around,
-        ) else listOf(
-            VoiceBand("PMR446", 446_103_125, 446_196_875, 6_250),
-            around,
         )
+        return when (_voiceMode.value) {
+            VoiceMode.DMR -> amateur + VoiceBand("PMR446", 446_106_250, 446_193_750, 12_500) + around
+            VoiceMode.DPMR -> listOf(VoiceBand("PMR446", 446_103_125, 446_196_875, 6_250), around)
+            // D-STAR and System Fusion are amateur systems: the repeater segments already offered
+            // for DMR (repeaters of all three share them), no band of their own was researched
+            VoiceMode.DSTAR, VoiceMode.YSF -> amateur + around
+        }
     }
 
     val voiceScanner by lazy { Scanner(scope) }
@@ -2294,14 +2300,18 @@ object Radio : UsbConnector.Listener {
         }
     }
 
-    /** A channel counts when DMR/dPMR sync words arrive: within 0.8 s to stop, within 1 s to stay. */
+    /**
+     * A channel counts when sync words of the chosen mode arrive: within 0.8 s to stop, within
+     * 1 s to stay. D-STAR gets 1.1 s to stop: joined in the middle of a transmission, its sync
+     * comes every 0.42 s and counts from the second one.
+     */
     private val voiceActivity = object : Scanner.Activity {
         private var lastCount = 0L
         private var lastSeen = 0L
 
         override suspend fun verify(): Boolean {
             val start = NativeSdr.voiceSyncs()
-            repeat(40) {
+            repeat(if (_voiceMode.value == VoiceMode.DSTAR) 55 else 40) {
                 kotlinx.coroutines.delay(20)
                 if (NativeSdr.voiceSyncs() > start) {
                     lastCount = NativeSdr.voiceSyncs()
@@ -2325,7 +2335,7 @@ object Radio : UsbConnector.Listener {
 
     /**
      * Channel scan over [band]: the stick returns to the full 1.92 MHz, the scanner looks at all
-     * channels of a window in the spectrum and stops on channels that carry DMR/dPMR sync words.
+     * channels of a window in the spectrum and stops on channels that carry sync words of the chosen mode.
      * It listens until the channel has been quiet for 2 s, then goes on.
      */
     fun startVoiceScan(band: VoiceBand) {

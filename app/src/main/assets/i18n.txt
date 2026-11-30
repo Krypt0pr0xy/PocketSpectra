@@ -3224,6 +3224,12 @@ es Radio de voz digital: repetidores de radioaficionados (DMR, normalmente 438�
 fr Phonie numérique : relais radioamateurs (DMR, surtout 438–439 MHz) et PMR446 numérique (dPMR, 446,1–446,2 MHz). Les appels chiffrés restent muets.
 pt Voz digital: repetidoras de radioamador (DMR, geralmente 438–439 MHz) e PMR446 digital (dPMR, 446,1–446,2 MHz). Chamadas criptografadas ficam mudas.
 zh 数字语音：业余无线电中继（DMR，多在 438–439 MHz）和数字 PMR446（dPMR，446.1–446.2 MHz）。加密通话保持静音。
+@ D-STAR und YSF (System Fusion, C4FM) im Amateurfunk: Anzeige, wer sendet, ohne Sprache.
+en D-STAR and YSF (System Fusion, C4FM) in amateur radio: shows who is transmitting, without voice.
+es D-STAR e YSF (System Fusion, C4FM) en radioafición: muestra quién transmite, sin voz.
+fr D-STAR et YSF (System Fusion, C4FM) chez les radioamateurs : affiche qui émet, sans la voix.
+pt D-STAR e YSF (System Fusion, C4FM) no radioamadorismo: mostra quem transmite, sem voz.
+zh 业余无线电的 D-STAR 和 YSF（System Fusion，C4FM）：显示谁在发射，不解码语音。
 @ Gespräch läuft
 en Call in progress
 es Llamada en curso
@@ -3260,6 +3266,12 @@ es Canal PMR446
 fr Canal PMR446
 pt Canal PMR446
 zh PMR446 信道
+@ {0}: Rufzeichen, Relais, Text und Position werden angezeigt. Sprache wird nicht dekodiert, der Ton bleibt stumm.
+en {0}: callsigns, repeaters, text and position are shown. Voice is not decoded, the audio stays silent.
+es {0}: se muestran indicativos, repetidores, texto y posición. La voz no se decodifica, el audio permanece en silencio.
+fr {0} : indicatifs, relais, texte et position sont affichés. La voix n'est pas décodée, le son reste muet.
+pt {0}: são mostrados indicativos, repetidoras, texto e posição. A voz não é decodificada, o áudio fica mudo.
+zh {0}：显示呼号、中继、文本和位置。不解码语音，音频保持静音。
 @ Kanalsuche: Stick empfängt 1,92 MHz auf einmal
 en Channel scan: the stick receives 1.92 MHz at once
 es Búsqueda de canales: el stick recibe 1,92 MHz a la vez
@@ -3398,6 +3410,12 @@ es CIFRADA
 fr CHIFFRÉ
 pt CRIPTOGRAFADA
 zh 已加密
+@ ohne Sprache
+en no voice
+es sin voz
+fr sans voix
+pt sem voz
+zh 无语音
 @ Zeitschlitz {0}
 en Time slot {0}
 es Intervalo {0}

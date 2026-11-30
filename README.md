@@ -26,6 +26,7 @@ Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md) · Alle Fu
 | **Digital: VDL2** | Datenfunk der Flugzeuge auf 136,725–136,975 MHz, ACARS über VDL2 | eigener Decoder (C++) |
 | **Voice: DMR / dPMR** | Digitaler Sprechfunk (Amateurfunk-Relais, digitales PMR446): Sprache, Sprechgruppe, Funk-ID, Zeitschlitz, Farbcode; Kanalsuche (70 cm, 2 m, PMR446, ±500 kHz), Spektrum; fester Kanal mit nur 240 kHz Bandbreite (1/8 der Daten) | eigene Decoder (C++), mbelib |
 | **Digital: FT8 / FT4** | Amateurfunk-Digitalfunk auf Kurzwelle, 6 m und 2 m: Meldungen je Zeitschlitz mit SNR und Tonfrequenz, Rufzeichen, Locator, Entfernung und Richtung, Liste der gehörten Stationen, Arbeitsfrequenzen der Bänder | ft8_lib |
+| **Voice: D-STAR / YSF** | Die beiden anderen digitalen Systeme der Funkamateure, **ohne Sprache**: wer sendet. D-STAR: Rufzeichen mit Zusatz, Ziel, RPT1/RPT2, Text, Position (NMEA, D-PRS); System Fusion (YSF, C4FM): Quelle, Ziel, Downlink, Uplink, Art der Sendung, DG-ID; auch bei Späteinstieg; Kanalsuche (70 cm, 2 m, ±500 kHz) | eigene Decoder (C++), kein Sprachcodec |
 | **Digital: ACARS** | Textnachrichten der Flugzeuge auf allen vier europäischen Kanälen gleichzeitig | eigener Decoder (C++) |
 | **Extras** | Bandplan, Antennenrechner (Dipol, Monopol, 5/8 λ, V-Dipol, J-Pole, Koax-λ/4), Aufnahmen | |
 | **Aufnahmen** | Ton als WAV (Radio, DAB+), Rohsignal als cu8 (jede Funktion); Rohsignale abspielen, als wäre der Stick angeschlossen | eigener Code (C++) |
@@ -68,7 +69,7 @@ scripts/build_tools.sh        # nur nach Änderungen an rtl_433 / dump1090 / mul
 ## Tests
 
 ```
-tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc cw sonde vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs packet sstv apt lrpt ft8
+tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc cw sonde vdl2 dmr dpmr dstar ysf rds ais acars engine dab ism adsb pager aprs packet sstv apt lrpt ft8
 ./gradlew :app:testDebugUnitTest                    # JUnit (Parser, Antennenrechner, …)
 ./gradlew :app:testDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
                                                    # Bildschirmfotos aller Ansichten in 4 Größen + Schrift 130 % -> app/build/gallery

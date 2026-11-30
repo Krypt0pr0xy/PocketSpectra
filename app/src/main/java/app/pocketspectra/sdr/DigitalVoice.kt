@@ -9,8 +9,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/** Digital voice standard. */
-enum class VoiceMode(val label: String) { DMR("DMR"), DPMR("dPMR") }
+/**
+ * Digital voice standard. [filter] = channel filter chosen by "Auto" (best in the host tests),
+ * [raster] = channel spacing, [speech] = the voice is decoded; of D-STAR and System Fusion (YSF)
+ * only the signalling is read (callsigns, text, position), their output is silent.
+ */
+enum class VoiceMode(val label: String, val filter: Int, val raster: Int, val speech: Boolean) {
+    DMR("DMR", 12_500, 12_500, true),
+    DPMR("dPMR", 8_000, 6_250, true),
+    DSTAR("D-STAR", 8_000, 12_500, false),
+    YSF("YSF", 12_500, 12_500, false),
+}
 
 /** One call: who called whom, when, on which slot; [end] = 0 while it is running. */
 data class VoiceCall(
@@ -25,7 +34,10 @@ data class VoiceCall(
     val freq: Long = 0,        // channel the call was heard on
     val encrypted: Boolean = false,  // DMR: announced as encrypted (privacy); the decoder plays nothing
     val alias: String = "",    // DMR talker alias ("" = none sent)
-    val position: String = "", // DMR: "latitude, longitude" in degrees the radio sent with its voice
+    val position: String = "", // DMR, D-STAR: "latitude, longitude" in degrees the radio sent with its voice
+    val via: List<String> = emptyList(),  // D-STAR RPT1, RPT2 / YSF downlink, uplink ("" = not sent)
+    val text: String = "",     // D-STAR: the 20-character message of the transmission
+    val info: String = "",     // YSF: kind of transmission (V/D 1, V/D 2, Voice FR, Data FR) and DG-ID
 ) {
     val running: Boolean get() = end == 0L
     val seconds: Long get() = ((if (end == 0L) System.currentTimeMillis() else end) - start) / 1000
@@ -47,6 +59,7 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         mode = m
         NativeSdr.setDmrDecoder(m == VoiceMode.DMR)
         NativeSdr.setDpmrDecoder(m == VoiceMode.DPMR)
+        NativeSdr.setSignallingDecoder(if (m == VoiceMode.DSTAR) 1 else if (m == VoiceMode.YSF) 2 else 0)
         job = scope.launch {
             while (isActive) {
                 NativeSdr.digitalVoicePoll().lineSequence().filter { it.isNotBlank() }.forEach { handle(it) }
@@ -62,6 +75,7 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         if (NativeSdr.loaded) {
             NativeSdr.setDmrDecoder(false)
             NativeSdr.setDpmrDecoder(false)
+            NativeSdr.setSignallingDecoder(0)
         }
         val now = System.currentTimeMillis()
         _calls.value = _calls.value.map { if (it.running) it.copy(end = now) else it }
@@ -72,7 +86,7 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         _calls.value = _calls.value.filter { it.running }
     }
 
-    /** Takes one native record (D|… for DMR, P|… for dPMR) and updates the call list. */
+    /** Takes one native record (D|… DMR, P|… dPMR, S|… D-STAR, Y|… System Fusion) and updates the call list. */
     internal fun handle(line: String, now: Long = System.currentTimeMillis()) {
         val p = line.split('|')
         if (p.size < 2) return
@@ -106,7 +120,60 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
                 "I" -> if (i >= 0) list[i] = list[i].copy(target = p[2].ifEmpty { list[i].target }, source = p[3].ifEmpty { list[i].source })
                 "E" -> if (i >= 0) list[i] = list[i].copy(end = now, target = p[2].ifEmpty { list[i].target }, source = p[3].ifEmpty { list[i].source })
             }
+        } else if ((p[0] == "S" && p.size >= 10) || (p[0] == "Y" && p.size >= 9)) {
+            // Every record tells all that is known of the transmission: V starts a call, H adds
+            // to it, E ends it. The fields come from the air: only printable ASCII is kept.
+            val heard = if (p[0] == "S") dstarCall(p, now) else ysfCall(p, now)
+            val i = list.indexOfFirst { it.running && it.mode == heard.mode }
+            val call = if (i >= 0) heard.copy(start = list[i].start, freq = list[i].freq) else heard
+            val done = if (p[1] == "E") call.copy(end = now) else call
+            if (i >= 0) list[i] = done else list.add(0, done)
         }
         _calls.value = list.take(300)
     }
+
+    /** S|kind|MY|suffix|UR|RPT1|RPT2|latitude|longitude|text */
+    private fun dstarCall(p: List<String>, now: Long): VoiceCall {
+        val my = airText(p[2], 8)
+        val suffix = airText(p[3], 4)
+        val ur = airText(p[4], 8)
+        return VoiceCall(
+            VoiceMode.DSTAR, now, freq = freq,
+            source = if (suffix.isEmpty() || my.isEmpty()) my else "$my/$suffix",
+            target = ur,
+            group = ur == "CQCQCQ",
+            // a simplex transmission names no repeater ("DIRECT")
+            via = listOf(airText(p[5], 8), airText(p[6], 8)).map { if (it == "DIRECT") "" else it },
+            position = airPosition(p[7], p[8]),
+            text = airText(p[9], 20),
+        )
+    }
+
+    /** Y|kind|source|destination|downlink|uplink|data type|call mode|DG-ID */
+    private fun ysfCall(p: List<String>, now: Long): VoiceCall {
+        val dst = airText(p[3], 10)
+        val group = p[7] != "3"
+        val kind = when (p[6]) { "0" -> "V/D 1"; "1" -> "Data FR"; "2" -> "V/D 2"; "3" -> "Voice FR"; else -> "" }
+        val dgId = p[8].toIntOrNull()?.takeIf { it in 1..99 }
+        return VoiceCall(
+            VoiceMode.YSF, now, freq = freq,
+            source = airText(p[2], 10),
+            // a group call goes to everybody: radios fill the field with asterisks (and their ID)
+            target = if (group && (dst.isEmpty() || dst.startsWith("*"))) "ALL" else dst,
+            group = group,
+            via = listOf(airText(p[4], 10), airText(p[5], 10)),
+            info = listOfNotNull(kind.ifEmpty { null }, dgId?.let { "DG-ID $it" }).joinToString(" · "),
+        )
+    }
+}
+
+/** A text field received over the air for display: printable ASCII only, at most [max] characters, no outer blanks. */
+internal fun airText(s: String, max: Int): String = s.take(max).map { if (it in ' '..'~') it else '?' }.joinToString("").trim()
+
+/** "latitude, longitude" from two number fields, "" unless both are valid degrees. */
+internal fun airPosition(lat: String, lon: String): String {
+    val la = lat.toDoubleOrNull() ?: return ""
+    val lo = lon.toDoubleOrNull() ?: return ""
+    if (la.isNaN() || lo.isNaN() || la < -90 || la > 90 || lo < -180 || lo > 180) return ""
+    return "$lat, $lon"
 }

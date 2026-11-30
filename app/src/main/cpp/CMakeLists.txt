@@ -115,6 +115,8 @@ add_library(pocketspectra SHARED
     vdl2.cpp
     dmr.cpp
     dpmr.cpp
+    dstar.cpp
+    ysf.cpp
     dmr_voice.cpp
     ft8_rx.cpp
     rds.cpp

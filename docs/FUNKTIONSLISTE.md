@@ -84,6 +84,8 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | D-04 | Rauschsperre: stummt den Ton, Gesprächsliste läuft weiter | DMR / dPMR | `host:dmr` `ui:D-04` | ja |
 | D-05 | Kanalsuche (70 cm, 2 m, PMR446, ±500 kHz), Weiter, Hier bleiben, Trefferliste | DMR / dPMR | `ui:D-05` `galerie:g15g_dmr_kanalsuche` | ja |
 | D-06 | Gesprächsliste mit Frequenz, Dauer, Zeitschlitz; verschlüsselte DMR-Gespräche gekennzeichnet und stumm; DMR-Sprecher-Alias und Position, wenn gesendet | DMR / dPMR | `junit:DigitalVoiceRunnerTest` `ui:D-06` `galerie:g15e_dmr` | ja |
+| D-07 | D-STAR ohne Sprache: Rufzeichen aus dem Kopf (MY mit Zusatz, UR, RPT1, RPT2), bei Späteinstieg aus dem Slow Data; Text (20 Zeichen), Position (NMEA, D-PRS); Hinweis „Sprache wird nicht dekodiert“, Ton stumm; Kanalsuche 70 cm, 2 m, ±500 kHz | DMR / dPMR → D-STAR | `host:dstar` `junit:DigitalVoiceRunnerTest` `ui:D-07` `galerie:g15h_dstar` `galerie:g15j_dstar_ysf_liste` | ja |
+| D-08 | System Fusion (YSF, C4FM) ohne Sprache: Ziel, Quelle, Downlink, Uplink aus Kopf, Terminator und den Datenkanälen der V/D-Modi 1 und 2 (Späteinstieg); Art der Sendung, DG-ID; Hinweis „Sprache wird nicht dekodiert“, Ton stumm; Kanalsuche 70 cm, 2 m, ±500 kHz | DMR / dPMR → YSF | `host:ysf` `junit:DigitalVoiceRunnerTest` `ui:D-08` `galerie:g15i_ysf` | ja |
 
 ## B – DAB+
 

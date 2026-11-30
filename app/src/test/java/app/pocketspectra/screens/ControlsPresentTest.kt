@@ -137,6 +137,8 @@ class ControlsPresentTest {
         see("D-04", "Rauschsperre (Squelch)")
         see("D-05", "Kanalsuche")
         see("D-06", "Gespräche")
+        see("D-07", "D-STAR")
+        see("D-08", "YSF")
         done()
     }
 
@@ -234,6 +236,20 @@ class ControlsPresentTest {
         scrollTo("Rauschsperre (Squelch)")
         exists("Rauschsperre (Squelch)")
         exists("UKW hat einen eigenen Wert")
+    }
+
+    /** D-STAR and System Fusion are read without voice: the screen says so instead of offering a squelch for the sound. */
+    @Test fun signallingModesSayNoVoice() {
+        start(Function.DIGIVOICE, Demod.NFM, 0)
+        compose.onAllNodesWithText("DMR / dPMR", substring = true)[0].performClick()
+        for (m in listOf(app.pocketspectra.sdr.VoiceMode.DSTAR, app.pocketspectra.sdr.VoiceMode.YSF)) {
+            set(Radio, "_voiceMode", m)
+            compose.waitForIdle()
+            scrollTo("Sprache wird nicht dekodiert")
+            exists("${m.label}: Rufzeichen")
+            check(compose.onAllNodes(hasText("Rauschsperre (Squelch)", substring = true)).fetchSemanticsNodes().isEmpty()) { "squelch shown for ${m.label}" }
+        }
+        set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
     }
 
     @Test fun dmrHasSquelch() {

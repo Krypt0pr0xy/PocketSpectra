@@ -47,6 +47,8 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **D-04** DMR-Squelch über den Pegel: Ton stumm, Gespräch trotzdem in der Liste
 - [ ] **D-05** Kanalsuche 70 cm: hält bei Gesprächen, „Weiter“ und „Hier bleiben“
 - [ ] **D-06** Gesprächsliste zeigt Frequenz, Dauer und Zeitschlitz
+- [ ] **D-07** D-STAR (Relais oder Funkgerät, Betriebsart D-STAR): Rufzeichen MY/UR und RPT1/RPT2 stimmen, Text und Position erscheinen, wenn gesendet; mitten in einer Sendung einschalten: Rufzeichen kommen nach; kein Ton; Kanalsuche hält bei D-STAR
+- [ ] **D-08** System Fusion (Relais oder Funkgerät, Betriebsart YSF, digital schmal „DN“ und breit „VW“): Quelle, Ziel, Downlink/Uplink stimmen; mitten in einer Sendung einschalten: Rufzeichen kommen nach; kein Ton; Kanalsuche hält bei C4FM
 
 **DAB+**
 - [ ] **B-01** DAB+ Suchlauf: Sender werden gefunden

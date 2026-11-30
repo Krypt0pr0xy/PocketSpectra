@@ -8,7 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Engine events -> call log (header IDs carried into the call, end time, dPMR IDs). */
+/** Engine events -> call log (header IDs carried into the call, end time, dPMR IDs; D-STAR and System Fusion fields, sanitised). */
 class DigitalVoiceRunnerTest {
     @Test fun dmrCallWithHeader() {
         val r = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined))
@@ -77,5 +77,128 @@ class DigitalVoiceRunnerTest {
         assertEquals("1234567", c.target)
         assertEquals("7654321", c.source)
         assertEquals(VoiceMode.DPMR, c.mode)
+    }
+
+    @Test fun dstarHeaderTextPosition() {
+        val r = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined))
+        r.freq = 438_500_000
+        r.handle("S|V|N0CALL  |ID51|CQCQCQ  |DB0XYZ B|DB0XYZ G|||", now = 1000)
+        var c = r.calls.value.single()
+        assertTrue(c.running)
+        assertEquals(VoiceMode.DSTAR, c.mode)
+        assertEquals("N0CALL/ID51", c.source)
+        assertEquals("CQCQCQ", c.target)
+        assertEquals(listOf("DB0XYZ B", "DB0XYZ G"), c.via)
+        assertEquals("", c.text)
+        assertEquals("", c.position)
+        assertEquals(438_500_000, c.freq)
+        r.freq = 439_000_000  // the scan moved on: the call keeps the channel it was heard on
+        r.handle("S|H|N0CALL  |ID51|CQCQCQ  |DB0XYZ B|DB0XYZ G|||Pocket Spectra Test ", now = 1500)
+        r.handle("S|H|N0CALL  |ID51|CQCQCQ  |DB0XYZ B|DB0XYZ G|48.11730|11.51667|Pocket Spectra Test ", now = 2500)
+        r.handle("S|E|N0CALL  |ID51|CQCQCQ  |DB0XYZ B|DB0XYZ G|48.11730|11.51667|Pocket Spectra Test ", now = 6000)
+        c = r.calls.value.single()
+        assertFalse(c.running)
+        assertEquals(5, c.seconds)
+        assertEquals("Pocket Spectra Test", c.text)
+        assertEquals("48.11730, 11.51667", c.position)
+        assertEquals(438_500_000, c.freq)
+        assertEquals("N0CALL/ID51", c.source)
+    }
+
+    @Test fun dstarLateEntryAndSimplex() {
+        val r = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined))
+        // joined after the header: the call starts without callsigns, the slow data brings them
+        r.handle("S|V||||||||", now = 1000)
+        var c = r.calls.value.single()
+        assertEquals("", c.source)
+        assertEquals("", c.target)
+        assertEquals(listOf("", ""), c.via)
+        r.handle("S|H|N0CALL  |    |DL9XYZ  |DIRECT  |DIRECT  |||", now = 1900)
+        c = r.calls.value.single()
+        assertEquals("N0CALL", c.source)  // no suffix: no slash
+        assertEquals("DL9XYZ", c.target)
+        assertEquals(listOf("", ""), c.via)  // simplex names no repeater
+        r.handle("S|E|N0CALL  |    |DL9XYZ  |DIRECT  |DIRECT  |||", now = 3000)
+        // the next transmission is a new entry, the newest first
+        r.handle("S|V|DL9XYZ  |    |N0CALL  |DIRECT  |DIRECT  |||", now = 4000)
+        assertEquals(2, r.calls.value.size)
+        assertEquals("DL9XYZ", r.calls.value[0].source)
+        assertTrue(r.calls.value[0].running)
+        assertFalse(r.calls.value[1].running)
+    }
+
+    @Test fun ysfGroupAndIndividual() {
+        val r = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined))
+        // V/D mode 2 joined late: the fields come one per frame
+        r.handle("Y|V||*****E0Abc|||2|0|0", now = 1000)
+        assertEquals("ALL", r.calls.value.single().target)
+        r.handle("Y|H|N0CALL    |*****E0Abc|||2|0|0", now = 1100)
+        r.handle("Y|H|N0CALL    |*****E0Abc|DB0XYZ    |DB0ABC    |2|0|42", now = 1300)
+        r.handle("Y|E|N0CALL    |*****E0Abc|DB0XYZ    |DB0ABC    |2|0|42", now = 9300)
+        var c = r.calls.value.single()
+        assertEquals(VoiceMode.YSF, c.mode)
+        assertEquals("N0CALL", c.source)
+        assertEquals("ALL", c.target)
+        assertTrue(c.group)
+        assertEquals(listOf("DB0XYZ", "DB0ABC"), c.via)
+        assertEquals("V/D 2 · DG-ID 42", c.info)
+        assertEquals(8, c.seconds)
+        r.handle("Y|V|N0CALL    |DL9XYZ/P  |||3|3|0", now = 20_000)
+        c = r.calls.value[0]
+        assertEquals("DL9XYZ/P", c.target)
+        assertFalse(c.group)
+        assertEquals("Voice FR", c.info)
+        // "ALL" written out and an empty destination of a group call read the same
+        r.handle("Y|E|N0CALL    |DL9XYZ/P  |||3|3|0", now = 21_000)
+        r.handle("Y|V|N0CALL    |ALL       |||0|0|0", now = 30_000)
+        assertEquals("ALL", r.calls.value[0].target)
+        assertEquals("V/D 1", r.calls.value[0].info)
+    }
+
+    @Test fun modesDoNotMix() {
+        val r = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined))
+        r.handle("D|V|1|0|0|0|1", now = 1000)
+        r.handle("S|V|N0CALL  |    |CQCQCQ  |DIRECT  |DIRECT  |||", now = 1000)
+        r.handle("Y|V|N0CALL    |ALL       |||2|0|0", now = 1000)
+        assertEquals(3, r.calls.value.count { it.running })
+        r.handle("S|E|N0CALL  |    |CQCQCQ  |DIRECT  |DIRECT  |||", now = 2000)
+        assertEquals(setOf(VoiceMode.DMR, VoiceMode.YSF), r.calls.value.filter { it.running }.map { it.mode }.toSet())
+        // an end without a start (a terminator alone was heard) is one finished entry
+        val r2 = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined))
+        r2.handle("Y|E|N0CALL    |ALL       |||2|0|0", now = 3000)
+        assertFalse(r2.calls.value.single().running)
+        assertEquals("N0CALL", r2.calls.value.single().source)
+    }
+
+    /** What comes from the air is shown as printable ASCII of the field's length, never trusted. */
+    @Test fun airFieldsAreSanitised() {
+        assertEquals("N0CALL", airText("N0CALL  ", 8))
+        assertEquals("AB?D", airText("AB\u0007D", 8))
+        assertEquals("?X?", airText("\u00e4X\ud83d", 8))
+        assertEquals("12345678", airText("1234567890ABCDEF", 8))
+        assertEquals("", airText("        ", 8))
+        assertEquals("", airText("", 8))
+        assertEquals("A B", airText("  A B  ", 8))
+        assertEquals("52.5, 13.4", airPosition("52.5", "13.4"))
+        assertEquals("", airPosition("", ""))
+        assertEquals("", airPosition("52.5", ""))
+        assertEquals("", airPosition("91.0", "13.4"))
+        assertEquals("", airPosition("52.5", "181"))
+        assertEquals("", airPosition("NaN", "13.4"))
+        assertEquals("", airPosition("abc", "13.4"))
+        val r = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined))
+        // records cut short or with a strange kind change nothing or end nothing
+        r.handle("S|V|N0CALL", now = 1000)
+        r.handle("Y|V|N0CALL|ALL", now = 1000)
+        r.handle("S", now = 1000)
+        r.handle("", now = 1000)
+        assertTrue(r.calls.value.isEmpty())
+        r.handle("S|V|N0\u0001ALL  |I\u007fD |CQCQCQ  |DB0XYZ BXXXXXXXXXXXX|\u00fc       |999|999|" + "x".repeat(500), now = 1000)
+        val c = r.calls.value.single()
+        assertEquals("N0?ALL/I?D", c.source)
+        assertEquals(listOf("DB0XYZ B", "?"), c.via)
+        assertEquals("", c.position)
+        assertEquals(20, c.text.length)
+        assertTrue(c.running)
     }
 }

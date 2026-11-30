@@ -4242,5 +4242,17 @@
 [
 "{0} Bytes",
 "ui/AprsScreen.kt:255"
+],
+[
+"D-STAR und YSF (System Fusion, C4FM) im Amateurfunk: Anzeige, wer sendet, ohne Sprache.",
+"ui/DigitalVoiceScreen.kt:91"
+],
+[
+"{0}: Rufzeichen, Relais, Text und Position werden angezeigt. Sprache wird nicht dekodiert, der Ton bleibt stumm.",
+"ui/DigitalVoiceScreen.kt:141"
+],
+[
+"ohne Sprache",
+"ui/DigitalVoiceScreen.kt:302"
 ]
 ]

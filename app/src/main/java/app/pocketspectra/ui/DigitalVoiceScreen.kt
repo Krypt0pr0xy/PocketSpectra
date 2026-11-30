@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -61,7 +60,8 @@ private val PMR446_DIGITAL = (0 until 16).map { 446_103_125L + it * 6_250L }
 /**
  * DMR and dPMR: digital radio voice (amateur repeaters, professional users, digital PMR446).
  * Who talks (talk group / target, radio ID, time slot, colour code), call log, speech through the
- * phone speaker. Encrypted calls stay silent.
+ * phone speaker. Encrypted calls stay silent. D-STAR and System Fusion (YSF), the other two
+ * amateur systems: who transmits (callsigns, repeaters, text, position); their voice is not decoded.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -78,7 +78,7 @@ fun DigitalVoiceScreen() {
     val scan by Radio.voiceScanner.state.collectAsState()
     val center by Radio.voiceCenter.collectAsState()
     val rate by Radio.voiceRate.collectAsState()
-    val raster = if (mode == VoiceMode.DMR) 12_500 else 6_250
+    val raster = mode.raster
     val filterBw by Radio.voiceBw.collectAsState()
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
@@ -86,7 +86,8 @@ fun DigitalVoiceScreen() {
             ScreenHeader(
                 icon = Icons.AutoMirrored.Filled.Message,
                 title = tr("DMR / dPMR"),
-                description = tr("Digitaler Sprechfunk: Amateurfunk-Relais (DMR, meist 438–439 MHz) und digitales PMR446 (dPMR, 446,1–446,2 MHz). Verschlüsselte Gespräche bleiben stumm."),
+                description = tr("Digitaler Sprechfunk: Amateurfunk-Relais (DMR, meist 438–439 MHz) und digitales PMR446 (dPMR, 446,1–446,2 MHz). Verschlüsselte Gespräche bleiben stumm.") +
+                    " " + tr("D-STAR und YSF (System Fusion, C4FM) im Amateurfunk: Anzeige, wer sendet, ohne Sprache."),
                 running = active,
                 startLabel = tr("Empfang starten"),
                 onStart = { Radio.startDigitalVoice() },
@@ -120,7 +121,7 @@ fun DigitalVoiceScreen() {
                 }
             }
             Text(
-                if (bw == 0) tr("Auto: {0} kHz, am besten für {1}. Schmaler hilft gegen einen starken Nachbarkanal, breiter bei einem Sender neben der Frequenz.", if (mode == VoiceMode.DMR) "12,5" else "8", mode.label)
+                if (bw == 0) tr("Auto: {0} kHz, am besten für {1}. Schmaler hilft gegen einen starken Nachbarkanal, breiter bei einem Sender neben der Frequenz.", if (mode.filter == 12_500) "12,5" else "8", mode.label)
                 else tr("Gilt sofort und auch für die Kanalsuche."),
                 color = TextDim, fontSize = Type.Hint,
             )
@@ -132,7 +133,14 @@ fun DigitalVoiceScreen() {
                     }
                 }
             }
-            VoiceSquelch(active, scan.running)
+            if (mode.speech) {
+                VoiceSquelch(active, scan.running)
+            } else {
+                Text(
+                    tr("{0}: Rufzeichen, Relais, Text und Position werden angezeigt. Sprache wird nicht dekodiert, der Ton bleibt stumm.", mode.label),
+                    color = Warn, fontSize = Type.Hint, modifier = Modifier.padding(top = 8.dp),
+                )
+            }
         }
         item {
             // 240 kHz around the channel; while scanning the stick sees 1.92 MHz (zoomed the same)
@@ -142,7 +150,7 @@ fun DigitalVoiceScreen() {
                 centerHz = if (active && center > 0) center else freq,
                 spanHz = rate,
                 markerHz = freq,
-                markerWidthHz = if (filterBw > 0) filterBw else if (mode == VoiceMode.DMR) 12_500 else 8_000,
+                markerWidthHz = if (filterBw > 0) filterBw else mode.filter,
                 zoom = (rate / 240_000f).coerceAtLeast(1f),
                 snapHz = raster,
                 onTap = if (active && !scan.running) ({ f -> Radio.setVoiceFreq(Math.round(f.toDouble() / raster) * raster) }) else null,
@@ -258,9 +266,15 @@ private fun VoiceScanCard(scan: app.pocketspectra.sdr.ScanState, active: Boolean
     }
 }
 
-/** One call: target (talk group / called ID), source ID, slot, colour code, time, duration. */
+/** The repeaters a call names: D-STAR RPT1 (heard on) and RPT2 (goes on to), System Fusion downlink and uplink; null if none. */
+internal fun viaText(c: VoiceCall): String? {
+    val names = if (c.mode == VoiceMode.YSF) listOf("Downlink", "Uplink") else listOf("RPT1", "RPT2")
+    return c.via.mapIndexedNotNull { i, v -> if (v.isEmpty() || i > 1) null else "${names[i]} $v" }.joinToString(" · ").ifEmpty { null }
+}
+
+/** One call: target (talk group / called ID / callsign), source, slot, colour code, time, duration. */
 @Composable
-private fun CallCard(c: VoiceCall, highlight: Boolean) {
+internal fun CallCard(c: VoiceCall, highlight: Boolean) {
     Surface(color = if (highlight) Selected else Surface1, border = selectedBorder(highlight), shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -268,19 +282,23 @@ private fun CallCard(c: VoiceCall, highlight: Boolean) {
                     (if (c.mode == VoiceMode.DMR && c.group) "TG " else tr("an ")) + c.target.ifEmpty { "?" },
                     fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(end = 8.dp),
                 )
-                Text(tr("von ") + c.source.ifEmpty { "?" }, fontFamily = FontFamily.Monospace, color = Accent)
-                Spacer(Modifier.weight(1f))
+                // takes the room that is left: a long callsign wraps, the badges stay
+                Text(tr("von ") + c.source.ifEmpty { "?" }, fontFamily = FontFamily.Monospace, color = Accent, modifier = Modifier.weight(1f))
                 if (c.encrypted) Badge(tr("VERSCHLÜSSELT"), Warn)
                 if (c.running) Badge("SPRICHT", Good)
             }
             Text(
                 listOfNotNull(
                     c.alias.ifEmpty { null },
+                    c.text.ifEmpty { null }?.let { "„$it“" },
+                    viaText(c),
                     c.position.ifEmpty { null },
                     callTime.format(Date(c.start)),
                     if (c.freq > 0) formatMhz(c.freq, 4) else null,
                     "${c.seconds} s",
                     c.mode.label,
+                    c.info.ifEmpty { null },
+                    if (!c.mode.speech) tr("ohne Sprache") else null,
                     if (c.mode == VoiceMode.DMR && c.slot > 0) tr("Zeitschlitz {0}", c.slot) else null,
                     if (c.colorCode >= 0) tr("Farbcode {0}", c.colorCode) else null,
                 ).joinToString(" · "),
