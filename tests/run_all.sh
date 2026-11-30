@@ -19,6 +19,10 @@
 #          offset and noise; speech output (voice_out.h): gaps, clicks, images against the former output
 #   dpmr   own dPMR transmitter (FS2 frames, CCH with IDs, AMBE frames) -> DpmrDecoder
 #   aprs   AFSK1200 test transmitter -> multimon-ng -A (APRS mode) at two noise levels
+#   packet own 9600 Bd packet transmitter (AX.25, CRC, bit stuffing, NRZI, G3RUH scrambler, FSK) -> AnalogRx
+#          NFM 20 kHz -> PacketDecoder: frames byte for byte, shared flags, offset, inverted, clock off,
+#          bad CRC, noise sweep, filter widths, noise alone; the same bits must decode in multimon-ng's
+#          FSK9600 (independent scrambler and CRC). packet_file replays a recording (not included)
 #   engine USB ring buffer, stall watchdog, hung-stick close and reconnect (fake driver), rtl_tcp source (fake server), raw recording + playback, WAV
 #   apt    own NOAA APT encoder: WAV import and wide FM through AnalogRx -> AptDecoder
 #   lrpt   own LRPT link-layer transmitter (RS, scrambler, K=7 code, QPSK 72k, Doppler) as
@@ -31,7 +35,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan perf nr afc sonde vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt}
+TESTS=${*:-dsp wfm snr tone scan perf nr afc sonde vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs packet sstv apt lrpt}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -204,6 +208,20 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
         [ "$N" = "${#PKTS[@]}" ] || { echo "   APRS FAIL"; exit 1; }
       done
       $H/multimon/multimon-ng -q -t raw -A $D/a0.15.raw 2>/dev/null | sed 's/^/     /' ;;
+    packet)
+      host_tools
+      # the decoder is fed through AnalogRx's discriminator sink, so only this test stages it
+      D=$(stage packet dsp.h dsp.cpp analog_rx.h analog_rx.cpp packet.h packet.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      cp $T/dsp/audio_out.h $T/packet/packet_tx.h $T/packet/packet_test.cpp $T/packet/packet_file.cpp $D/
+      g++ -O2 -std=c++17 -I$D -o $D/packet_test $D/packet_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/packet.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/packet_file $D/packet_file.cpp $D/packet.cpp
+      # the test transmitter against an independent decoder: multimon-ng must read all five frames
+      $D/packet_test bits $D/bits.raw
+      $H/multimon/multimon-ng -q -t raw -a FSK9600 $D/bits.raw > $D/multimon.txt 2>/dev/null
+      N=$(grep -c "^FSK9600: fm " $D/multimon.txt || true)
+      echo "   Testsender gegen multimon-ng FSK9600: $N von 5 Rahmen"
+      [ "$N" = 5 ] && grep -q "fm N0CALL-9 to APRS-0 via DB0XYZ-0,WIDE2-1 UI" $D/multimon.txt && grep -q "fm DB0XYZ-7 to N0CALL-0 I22" $D/multimon.txt || { echo "   PACKET FAIL"; exit 1; }
+      $D/packet_test ;;
     sstv)
       # PySSTV test card over FM (ISS) and USB (shortwave) -> AnalogRx audio tap -> Robot36 decoder
       D=$(stage sstv dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
