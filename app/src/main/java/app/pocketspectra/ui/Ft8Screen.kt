@@ -1,0 +1,241 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.ui
+
+import app.pocketspectra.i18n.tr
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.pocketspectra.data.countOf
+import app.pocketspectra.data.formatFreq
+import app.pocketspectra.i18n.I18n
+import app.pocketspectra.sdr.FT8_BANDS
+import app.pocketspectra.sdr.Ft8Message
+import app.pocketspectra.sdr.Ft8Mode
+import app.pocketspectra.sdr.Ft8Station
+import app.pocketspectra.sdr.Function
+import app.pocketspectra.sdr.Radio
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import kotlinx.coroutines.delay
+
+/** UTC time of day, as the slots are counted. */
+private fun utc(ms: Long): String =
+    SimpleDateFormat("HH:mm:ss", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date(ms))
+
+private fun distance(km: Double?, bearing: Int?): String? =
+    km?.let { String.format(I18n.locale, "%.0f km", it) + (bearing?.let { b -> " · $b°" } ?: "") }
+
+/**
+ * FT8 / FT4 sub-screen: dial frequency with the working frequencies of the bands, the UTC clock
+ * with the running time slot, the decoded messages per slot and the stations heard.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun Ft8Screen() {
+    val ctx = LocalContext.current
+    val fn by Radio.function.collectAsState()
+    val freq by Radio.ft8Freq.collectAsState()
+    val mode by Radio.ft8Mode.collectAsState()
+    val listen by Radio.ft8Listen.collectAsState()
+    val msgs by Radio.ft8.messages.collectAsState()
+    val stations by Radio.ft8.stations.collectAsState()
+    val paused by Radio.ft8.paused.collectAsState()
+    val active = fn == Function.FT8
+    var keypad by rememberSaveable { mutableStateOf(false) }
+    var showStations by rememberSaveable { mutableStateOf(false) }
+    val keys = uniqueKeys(msgs) { "${it.time}-${it.freq}-${it.text}" }
+
+    // the position only gives distance and bearing; reception works without it
+    val locLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { Radio.startFt8() }
+    fun start() {
+        val granted = ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (granted) Radio.startFt8() else locLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
+
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            ScreenHeader(
+                icon = Icons.Default.Public,
+                title = "FT8 / FT4",
+                description = tr("Digitalfunk der Funkamateure: kurze Meldungen mit Rufzeichen, Locator und Rapport in Zeitschlitzen von 15 s (FT8) oder 7,5 s (FT4). Die Uhr des Handys muss auf etwa eine Sekunde stimmen."),
+                running = active,
+                startLabel = tr("Empfangen"),
+                onStart = { start() },
+                onStop = { Radio.stop() },
+                status = if (active) countOf(stations.size, tr("Station"), tr("Stationen")) else null,
+                trailing = { ListenSwitch(listen) { Radio.setFt8Listen(it) } },
+            ) {
+                FrequencyField(formatFreq(freq)) { keypad = true }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Ft8Mode.entries.forEach { m ->
+                        FilterChip(
+                            selected = mode == m,
+                            // a band stays selected: its working frequency differs between the modes
+                            onClick = { Radio.setFt8(FT8_BANDS.firstOrNull { it.freq(mode) == freq }?.freq(m) ?: freq, m) },
+                            label = { Text(m.label, maxLines = 1, softWrap = false) },
+                        )
+                    }
+                    Text("USB", color = TextDim, fontSize = Type.Label)
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FT8_BANDS.forEach { b ->
+                        val f = b.freq(mode) ?: return@forEach
+                        FilterChip(selected = freq == f, onClick = { Radio.setFt8(f, mode) }, label = { Text(b.name, maxLines = 1, softWrap = false) })
+                    }
+                }
+                if (freq < 24_000_000 && !Radio.hfCapable) {
+                    Text(tr("Unter 24 MHz empfängt nur ein RTL-SDR Blog V4 oder ein V3 mit Direct Sampling (Einstellungen)."), color = Warn, fontSize = Type.Hint)
+                }
+            }
+        }
+        if (active) item { SlotClock(mode) }
+        item {
+            // wraps on narrow phones and with large fonts
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                FilterChip(selected = !showStations, onClick = { showStations = false }, label = { Text(tr("Nachrichten ({0})", msgs.size), maxLines = 1, softWrap = false) })
+                FilterChip(selected = showStations, onClick = { showStations = true }, label = { Text(tr("Stationen ({0})", stations.size), maxLines = 1, softWrap = false) })
+                if (active) TextButton(onClick = { Radio.ft8.setPaused(!paused) }) { Text(if (paused) tr("Fortsetzen") else tr("Pause"), maxLines = 1, softWrap = false) }
+                if (msgs.isNotEmpty() || stations.isNotEmpty()) TextButton(onClick = { Radio.ft8.clear() }) { Text(tr("Löschen"), maxLines = 1, softWrap = false) }
+            }
+        }
+        if (msgs.isEmpty() && stations.isEmpty()) {
+            item {
+                Text(
+                    if (active) tr("Noch nichts dekodiert. Die Meldungen erscheinen am Ende jedes Zeitschlitzes.") else tr("Empfang starten, um Stationen zu sehen"),
+                    color = TextDim, fontSize = Type.Body,
+                )
+            }
+        }
+        if (showStations) {
+            items(stations, key = { "s-${it.call}" }) { StationRow(it) }
+        } else {
+            itemsIndexed(msgs, key = { i, _ -> keys[i] }) { i, m ->
+                Column {
+                    // first message of a slot: its time above
+                    if (i == 0 || msgs[i - 1].time != m.time) {
+                        Text(
+                            "${utc(m.time)} UTC · ${countOf(msgs.count { it.time == m.time }, tr("Nachricht"), tr("Nachrichten"))}",
+                            color = TextDim, fontSize = Type.Caption, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),
+                        )
+                    }
+                    MessageRow(m)
+                }
+            }
+        }
+    }
+
+    if (keypad) {
+        FrequencyKeypadDialog(freq, onDismiss = { keypad = false }) {
+            keypad = false
+            Radio.setFt8(it, mode)
+        }
+    }
+}
+
+/** UTC clock and how far the running slot is: decoding happens when the bar is full. */
+@Composable
+private fun SlotClock(mode: Ft8Mode) {
+    var now by remember { mutableLongStateOf(Radio.ft8.clock()) }
+    val paused by Radio.ft8.paused.collectAsState()
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = Radio.ft8.clock()
+            delay(200)
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("${utc(now)} UTC", fontFamily = FontFamily.Monospace, fontSize = Type.Label, maxLines = 1, softWrap = false)
+        LinearProgressIndicator(
+            progress = { mode.slotProgress(now) },
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp).height(6.dp),
+            color = Accent,
+            trackColor = Surface2,
+            drawStopIndicator = {},
+            gapSize = 0.dp,
+        )
+        Text(if (paused) tr("angehalten") else mode.label, color = if (paused) Warn else TextDim, fontSize = Type.Caption, maxLines = 1)
+    }
+}
+
+/** One message: SNR (dB), audio frequency (Hz), text; below it distance and bearing when it carries a locator. */
+@Composable
+private fun MessageRow(m: Ft8Message) {
+    Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    String.format(Locale.US, "%+3d %4d", m.snr, m.freq),
+                    color = TextDim, fontFamily = FontFamily.Monospace, fontSize = Type.Label, maxLines = 1, softWrap = false,
+                )
+                Text(
+                    m.text,
+                    color = if (m.cq) Good else TextMain, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = Type.Label,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp),
+                )
+            }
+            distance(m.distanceKm, m.bearing)?.let { Text(it, color = TextDim, fontSize = Type.Hint, maxLines = 1) }
+        }
+    }
+}
+
+/** A station heard: callsign, locator, how often; last time (UTC), best SNR, distance and bearing. */
+@Composable
+private fun StationRow(s: Ft8Station) {
+    Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(s.call, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(
+                    listOfNotNull(s.grid, countOf(s.count, tr("Nachricht"), tr("Nachrichten"))).joinToString(" · "),
+                    color = TextDim, fontSize = Type.Hint, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("${utc(s.lastHeard)} · ${String.format(Locale.US, "%+d dB", s.bestSnr)}", fontSize = Type.Label, maxLines = 1)
+                Text(distance(s.distanceKm, s.bearing) ?: "", color = TextDim, fontSize = Type.Hint, maxLines = 1)
+            }
+        }
+    }
+}

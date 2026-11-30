@@ -1,0 +1,36 @@
+#1043
+en Amateur radio digital modes: short messages with callsign, locator and signal report in time slots of 15 s (FT8) or 7.5 s (FT4). The phone's clock has to be right to about one second.
+es Modos digitales de radioaficionados: mensajes breves con indicativo, localizador e informe de señal en intervalos de 15 s (FT8) o 7,5 s (FT4). El reloj del teléfono debe ir exacto con un margen de un segundo.
+fr Modes numériques des radioamateurs : messages brefs avec indicatif, locator et report dans des créneaux de 15 s (FT8) ou 7,5 s (FT4). L’horloge du téléphone doit être exacte à une seconde près.
+pt Modos digitais dos radioamadores: mensagens curtas com indicativo, localizador e reportagem de sinal em intervalos de 15 s (FT8) ou 7,5 s (FT4). O relógio do celular precisa estar certo com margem de um segundo.
+zh 业余无线电数字模式：在 15 秒（FT8）或 7.5 秒（FT4）的时隙中发送包含呼号、网格定位和信号报告的简短消息。手机时钟的误差须在约一秒以内。
+#1044
+en Stations ({0})
+es Estaciones ({0})
+fr Stations ({0})
+pt Estações ({0})
+zh 电台（{0}）
+#1045
+en Resume
+es Reanudar
+fr Reprendre
+pt Retomar
+zh 继续
+#1046
+en Pause
+es Pausa
+fr Pause
+pt Pausar
+zh 暂停
+#1047
+en Nothing decoded yet. Messages appear at the end of each time slot.
+es Aún no se ha decodificado nada. Los mensajes aparecen al final de cada intervalo.
+fr Rien de décodé pour l’instant. Les messages apparaissent à la fin de chaque créneau.
+pt Nada decodificado ainda. As mensagens aparecem ao final de cada intervalo.
+zh 尚未解码任何内容。消息会在每个时隙结束时显示。
+#1048
+en paused
+es en pausa
+fr en pause
+pt em pausa
+zh 已暂停

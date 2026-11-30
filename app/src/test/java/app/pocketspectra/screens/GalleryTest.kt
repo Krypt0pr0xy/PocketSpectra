@@ -156,6 +156,10 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
             "APRS: DB0XYZ-10>APRS:!4848.10N/00910.80E#Digipeater Stuttgart",
             "APRS: DO1WX>APRS:!4844.00N/00914.50E_Wetterstation 9 C",
         ).forEach { Radio.aprs.handleLine(it) }
+        Radio.ft8.clear()
+        Radio.ft8.home = 48.78 to 9.18
+        Radio.ft8.handle("${now - now % 15_000 - 30_000}\n-3|0.2|1432|CQ DL1ABC JN48\n-14|0.1|871|OE3KAB HB9XYZ JN47\n")
+        Radio.ft8.handle("${now - now % 15_000 - 15_000}\n4|0.3|652|CQ DX K1ABC FN42\n-9|0.2|1432|HB9XYZ DL1ABC -07\n-17|-0.1|2210|DL1ABC G4ABC RR73\n")
         Radio.sonde.clear()
         Radio.sonde.handle("RS41|T1234567|4210|48.810000|9.350000|14250.0|6.00|8.00|5.10|10|2.9|1")
         Radio.sonde.handle("M20|305-2-12345|88|48.950000|9.050000|5300.0|2.00|-9.00|-12.00||2.6|1")
@@ -273,6 +277,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         shot("g15h_sonden_suche") { app.pocketspectra.ui.SondeScreen() }
     }
     @Test fun vdl2() { demo(Function.VDL2); shot("g15d_vdl2") { app.pocketspectra.ui.Vdl2Screen() } }
+    @Test fun ft8() { demo(Function.FT8); shot("g15h_ft8") { app.pocketspectra.ui.Ft8Screen() } }
     @Test fun digitalVoice() { demo(Function.DIGIVOICE); shot("g15e_dmr") { app.pocketspectra.ui.DigitalVoiceScreen() } }
     @Test fun digitalVoiceScan() {
         demo(Function.DIGIVOICE)
@@ -354,6 +359,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio.acars, "_messages", emptyList<AcarsMessage>())
         Radio.sonde.clear()
         Radio.vdl2.clear()
+        Radio.ft8.clear()
         setFlow(Radio.voice, "_calls", emptyList<app.pocketspectra.sdr.VoiceCall>())
         setFlow(Radio.pager, "_messages", emptyList<Any>())
         setFlow(Radio.rtl433, "_devices", emptyList<Any>())
@@ -366,6 +372,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     @Test fun emptyAprs() { demo(Function.APRS); emptyLists(); shot("g30_leer_aprs") { app.pocketspectra.ui.AprsScreen() } }
     @Test fun emptySonde() { demo(Function.SONDE); emptyLists(); shot("g30_leer_sonden") { app.pocketspectra.ui.SondeScreen() } }
     @Test fun emptyVdl2() { demo(Function.VDL2); emptyLists(); shot("g30_leer_vdl2") { app.pocketspectra.ui.Vdl2Screen() } }
+    @Test fun emptyFt8() { demo(Function.FT8); emptyLists(); shot("g30_leer_ft8") { app.pocketspectra.ui.Ft8Screen() } }
     @Test fun emptyDmr() { demo(Function.DIGIVOICE); emptyLists(); shot("g30_leer_dmr") { app.pocketspectra.ui.DigitalVoiceScreen() } }
     @Test fun emptyRecordings() {
         demo()

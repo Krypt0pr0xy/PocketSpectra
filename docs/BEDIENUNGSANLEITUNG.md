@@ -41,7 +41,7 @@ Unten (bzw. auf Tablets und im Querformat links) liegen sechs Bereiche:
 | **DAB+** | Digitalradio |
 | **ADS-B** | Flugzeuge in der Nähe auf der Karte |
 | **433 MHz** | Funksensoren und Signalanalyse |
-| **Digital** | Pager, SSTV-Bilder, Wettersatelliten, Schiffe (AIS), ACARS |
+| **Digital** | Pager, SSTV-Bilder, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4 |
 | **Extras** | Bandplan und Antennenrechner, auch ohne Stick |
 
 Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an einem Bereich zeigt, dass dort gerade empfangen wird. Es kann immer nur eine Empfangsart gleichzeitig laufen, weil der Stick nur einen Frequenzbereich auf einmal sieht.
@@ -179,6 +179,11 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 
 **VDL2:** Der digitale Nachfolger von ACARS mit 31,5 kbit/s. Kanal wählen (136,975 MHz ist fast immer belegt) und Empfang starten. Angezeigt werden die ACARS-Nachrichten über VDL2; mit „Nur ACARS“ aus auch die Verbindungsrahmen aller Flugzeuge und Bodenstationen.
 
+
+**FT8 / FT4:** Die meistgenutzten Digitalfunkarten der Funkamateure, vor allem auf Kurzwelle. Jede Station sendet in festen Zeitschlitzen (FT8 15 s, FT4 7,5 s, beginnend zur vollen Minute) eine kurze Meldung: „CQ“ mit Rufzeichen und Locator, eine Antwort, einen Rapport, „73“. Band antippen (160 m bis 6 m und 2 m, die üblichen Arbeitsfrequenzen) oder die Frequenz eintippen, dann „Empfangen“. Am Ende jedes Zeitschlitzes erscheinen alle Meldungen des Bandes mit SNR (dB), Tonfrequenz (Hz) und Text, bei einem Locator auch mit Entfernung und Richtung von deinem Standort. „Stationen“ zeigt, wen du gehört hast. „Pause“ hält die Listen an.
+- **Uhr:** Die Zeitschlitze richten sich nach der Uhr des Handys. Sie muss auf etwa eine Sekunde genau gehen (automatische Uhrzeit einschalten). Die Zeile mit UTC-Zeit und Balken zeigt den laufenden Zeitschlitz.
+- **Kurzwelle:** Unter 24 MHz braucht es einen RTL-SDR Blog V4 oder beim V3 „Direct Sampling“ (Einstellungen) und eine lange Drahtantenne. 6 m und 2 m gehen mit jedem Stick.
+- **Grenzen:** Die App empfängt nur. Sehr schwache Signale (unter etwa −18 dB bei FT8) und einige Contest-Meldungen dekodiert sie nicht.
 
 **ACARS:** Kurze Textnachrichten zwischen Flugzeugen und Bodenstationen. Alle vier europäischen Kanäle werden gleichzeitig empfangen. Das Suchfeld filtert nach Kennzeichen, Flug oder Text. Das Filter-Symbol an einer Nachricht zeigt nur dieses Flugzeug.
 

@@ -182,6 +182,32 @@
       "noticeFile": "notices/mbelib.txt"
     },
     {
+      "id": "ft8_lib",
+      "name": "ft8_lib (FT8/FT4 decoder)",
+      "version": "2.0-1 (9fec6ca)",
+      "url": "https://github.com/kgoba/ft8_lib",
+      "kind": "app",
+      "path": "third_party/ft8_lib",
+      "license": "MIT",
+      "copyright": [
+        "Copyright (c) 2018 Kārlis Goba"
+      ],
+      "noticeFile": "notices/ft8_lib.txt"
+    },
+    {
+      "id": "kiss_fft-ft8",
+      "name": "KISS FFT (in ft8_lib)",
+      "version": "as in ft8_lib 9fec6ca",
+      "url": "https://github.com/mborgerding/kissfft",
+      "kind": "app",
+      "path": "third_party/ft8_lib/fft",
+      "license": "BSD-3-Clause",
+      "copyright": [
+        "Copyright (c) 2003-2010, Mark Borgerding. All rights reserved."
+      ],
+      "noticeFile": "notices/ft8_lib.txt"
+    },
+    {
       "id": "libcxx",
       "name": "LLVM libc++ (libc++_shared.so, Android NDK 27.0.12077973)",
       "version": "NDK r27",

@@ -3451,6 +3451,60 @@ es Sintonizar
 fr Accorder
 pt Sintonizar
 zh 调谐
+@ Digitalfunk der Funkamateure: kurze Meldungen mit Rufzeichen, Locator und Rapport in Zeitschlitzen von 15 s (FT8) oder 7,5 s (FT4). Die Uhr des Handys muss auf etwa eine Sekunde stimmen.
+en Amateur radio digital modes: short messages with callsign, locator and signal report in time slots of 15 s (FT8) or 7.5 s (FT4). The phone's clock has to be right to about one second.
+es Modos digitales de radioaficionados: mensajes breves con indicativo, localizador e informe de señal en intervalos de 15 s (FT8) o 7,5 s (FT4). El reloj del teléfono debe ir exacto con un margen de un segundo.
+fr Modes numériques des radioamateurs : messages brefs avec indicatif, locator et report dans des créneaux de 15 s (FT8) ou 7,5 s (FT4). L’horloge du téléphone doit être exacte à une seconde près.
+pt Modos digitais dos radioamadores: mensagens curtas com indicativo, localizador e reportagem de sinal em intervalos de 15 s (FT8) ou 7,5 s (FT4). O relógio do celular precisa estar certo com margem de um segundo.
+zh 业余无线电数字模式：在 15 秒（FT8）或 7.5 秒（FT4）的时隙中发送包含呼号、网格定位和信号报告的简短消息。手机时钟的误差须在约一秒以内。
+@ Empfangen
+en Receive
+es Recibir
+fr Recevoir
+pt Receber
+zh 接收
+@ Unter 24 MHz empfängt nur ein RTL-SDR Blog V4 oder ein V3 mit Direct Sampling (Einstellungen).
+en Below 24 MHz only an RTL-SDR Blog V4 or a V3 with direct sampling receives (Settings).
+es Por debajo de 24 MHz solo recibe un RTL-SDR Blog V4 o un V3 con muestreo directo (Ajustes).
+fr Sous 24 MHz, seul un RTL-SDR Blog V4 ou un V3 en échantillonnage direct reçoit (Paramètres).
+pt Abaixo de 24 MHz só recebe um RTL-SDR Blog V4 ou um V3 com amostragem direta (Configurações).
+zh 24 MHz 以下只有 RTL-SDR Blog V4 或开启直接采样的 V3 能接收（设置）。
+@ Nachrichten ({0})
+en Messages ({0})
+es Mensajes ({0})
+fr Messages ({0})
+pt Mensagens ({0})
+zh 消息（{0}）
+@ Stationen ({0})
+en Stations ({0})
+es Estaciones ({0})
+fr Stations ({0})
+pt Estações ({0})
+zh 电台（{0}）
+@ Fortsetzen
+en Resume
+es Reanudar
+fr Reprendre
+pt Retomar
+zh 继续
+@ Pause
+en Pause
+es Pausa
+fr Pause
+pt Pausar
+zh 暂停
+@ Noch nichts dekodiert. Die Meldungen erscheinen am Ende jedes Zeitschlitzes.
+en Nothing decoded yet. Messages appear at the end of each time slot.
+es Aún no se ha decodificado nada. Los mensajes aparecen al final de cada intervalo.
+fr Rien de décodé pour l’instant. Les messages apparaissent à la fin de chaque créneau.
+pt Nada decodificado ainda. As mensagens aparecem ao final de cada intervalo.
+zh 尚未解码任何内容。消息会在每个时隙结束时显示。
+@ angehalten
+en paused
+es en pausa
+fr en pause
+pt em pausa
+zh 已暂停
 @ Signalanalyse
 en Signal analysis
 es Análisis de señal
@@ -4216,12 +4270,6 @@ es Introduce otros canales (p. ej. la alerta de bomberos y emergencias, distinta
 fr Saisissez les autres canaux (p. ex. l’alerte des pompiers et secours, différente selon la région) dans la fréquence en haut.
 pt Digite outros canais (ex.: o alerta de bombeiros e resgate, diferente conforme a região) na frequência acima.
 zh 其他频道（如各地不同的消防与急救报警）请在上方频率处输入。
-@ Nachrichten ({0})
-en Messages ({0})
-es Mensajes ({0})
-fr Messages ({0})
-pt Mensagens ({0})
-zh 消息（{0}）
 @ Nur Text
 en Text only
 es Solo texto
@@ -4342,12 +4390,6 @@ es Fuera de las bandas conocidas
 fr Hors des bandes connues
 pt Fora das bandas conhecidas
 zh 不在已知频段内
-@ Unter 24 MHz empfängt nur ein RTL-SDR Blog V4 oder ein V3 mit Direct Sampling (Einstellungen).
-en Below 24 MHz only an RTL-SDR Blog V4 or a V3 with direct sampling receives (Settings).
-es Por debajo de 24 MHz solo recibe un RTL-SDR Blog V4 o un V3 con muestreo directo (Ajustes).
-fr Sous 24 MHz, seul un RTL-SDR Blog V4 ou un V3 en échantillonnage direct reçoit (Paramètres).
-pt Abaixo de 24 MHz só recebe um RTL-SDR Blog V4 ou um V3 com amostragem direta (Configurações).
-zh 24 MHz 以下只有 RTL-SDR Blog V4 或开启直接采样的 V3 能接收（设置）。
 @ Tippen zum Eingeben · Ziffern hoch/runter wischen
 en Tap to enter · swipe digits up/down
 es Toca para introducir · desliza las cifras arriba/abajo
@@ -5848,12 +5890,6 @@ es Imágenes por televisión de barrido lento (Robot, Martin, Scottie, PD, Wraas
 fr Images en télévision à balayage lent (Robot, Martin, Scottie, PD, Wraase), le mode est détecté. L’ISS émet lors d’occasions spéciales sur 145,800 MHz.
 pt Imagens por TV de varredura lenta (Robot, Martin, Scottie, PD, Wraase), o modo é detectado. A ISS transmite em ocasiões especiais em 145,800 MHz.
 zh 慢扫描电视图像（Robot、Martin、Scottie、PD、Wraase），自动识别模式。ISS 会在特殊活动时于 145.800 MHz 发送。
-@ Empfangen
-en Receive
-es Recibir
-fr Recevoir
-pt Receber
-zh 接收
 @ warte auf Bild …
 en waiting for picture …
 es esperando imagen …

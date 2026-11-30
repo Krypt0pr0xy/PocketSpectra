@@ -85,6 +85,19 @@ add_library(mbe STATIC
 target_include_directories(mbe PUBLIC ${TP}/mbelib)
 target_compile_options(mbe PRIVATE -w)
 
+# ---------------------------------------------------------------- ft8_lib (FT8/FT4 decoder, MIT)
+# It brings its own KISS FFT (with the real-input transform welle.io's copy lacks); the five
+# names both copies define get a prefix here, so each library keeps its own.
+add_library(ft8 STATIC
+    ${TP}/ft8_lib/ft8/constants.c ${TP}/ft8_lib/ft8/crc.c ${TP}/ft8_lib/ft8/decode.c ${TP}/ft8_lib/ft8/encode.c
+    ${TP}/ft8_lib/ft8/ldpc.c ${TP}/ft8_lib/ft8/message.c ${TP}/ft8_lib/ft8/text.c
+    ${TP}/ft8_lib/common/monitor.c ${TP}/ft8_lib/fft/kiss_fft.c ${TP}/ft8_lib/fft/kiss_fftr.c)
+target_include_directories(ft8 PUBLIC ${TP}/ft8_lib)
+target_compile_definitions(ft8 PRIVATE "LOG_PRINTF(...)=((void)0)"
+    kiss_fft=ft8_kiss_fft kiss_fft_alloc=ft8_kiss_fft_alloc kiss_fft_stride=ft8_kiss_fft_stride
+    kiss_fft_cleanup=ft8_kiss_fft_cleanup kiss_fft_next_fast_size=ft8_kiss_fft_next_fast_size)
+target_compile_options(ft8 PRIVATE -w)
+
 add_library(pocketspectra SHARED
     engine.cpp
     sdr_device.cpp
@@ -101,6 +114,7 @@ add_library(pocketspectra SHARED
     dmr.cpp
     dpmr.cpp
     dmr_voice.cpp
+    ft8_rx.cpp
     rds.cpp
     ais_rx.cpp
     acars_rx.cpp
@@ -109,6 +123,6 @@ add_library(pocketspectra SHARED
     audio_out.cpp
     spectrum.cpp
     jni.cpp)
-target_link_libraries(pocketspectra rtlsdr welle mbe aaudio log android)
+target_link_libraries(pocketspectra rtlsdr welle mbe ft8 aaudio log android)
 target_compile_definitions(pocketspectra PRIVATE PS_WITH_MBE)
 target_compile_options(pocketspectra PRIVATE -Wall -Wextra)

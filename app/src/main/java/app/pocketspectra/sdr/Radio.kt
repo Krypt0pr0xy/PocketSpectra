@@ -62,7 +62,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8 }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -284,6 +284,8 @@ object Radio : UsbConnector.Listener {
         private set
     lateinit var sstv: SstvRunner
         private set
+    lateinit var ft8: Ft8Runner
+        private set
     lateinit var satellites: SatelliteStore
         private set
     lateinit var apt: AptRunner
@@ -359,6 +361,13 @@ object Radio : UsbConnector.Listener {
     val sstvDemod: StateFlow<Demod> = _sstvDemod
     private val _sstvListen = MutableStateFlow(true)
     val sstvListen: StateFlow<Boolean> = _sstvListen
+    private val _ft8Freq = MutableStateFlow(14_074_000L)
+    /** Dial frequency (USB): the signals are 200 to 3000 Hz above it. */
+    val ft8Freq: StateFlow<Long> = _ft8Freq
+    private val _ft8Mode = MutableStateFlow(Ft8Mode.FT8)
+    val ft8Mode: StateFlow<Ft8Mode> = _ft8Mode
+    private val _ft8Listen = MutableStateFlow(false)
+    val ft8Listen: StateFlow<Boolean> = _ft8Listen
 
     private var pollJob: Job? = null
     private var dabJob: Job? = null
@@ -396,6 +405,7 @@ object Radio : UsbConnector.Listener {
         pager = PagerRunner(app)
         aircraftDb = AircraftDb(app, scope).apply { enabled = prefs.adsbOnline }
         sstv = SstvRunner(app, scope)
+        ft8 = Ft8Runner(scope)
         satellites = SatelliteStore(app, scope)  // no download here: the satellite screen asks for it
         apt = AptRunner(app, scope)
         lrpt = LrptRunner(app, scope, apt)
@@ -425,6 +435,8 @@ object Radio : UsbConnector.Listener {
         _voiceMode.value = runCatching { VoiceMode.valueOf(prefs.voiceMode) }.getOrDefault(VoiceMode.DMR)
         _sstvFreq.value = prefs.sstvFreq
         _sstvDemod.value = prefs.sstvDemod
+        _ft8Freq.value = prefs.ft8Freq
+        _ft8Mode.value = if (prefs.ft8Ft4) Ft8Mode.FT4 else Ft8Mode.FT8
     }
 
     // ------------------------------------------------------------------ device
@@ -510,6 +522,7 @@ object Radio : UsbConnector.Listener {
                 Function.SONDE -> startSonde()
                 Function.VDL2 -> startVdl2()
                 Function.DIGIVOICE -> startDigitalVoice()
+                Function.FT8 -> startFt8()
                 Function.IDLE -> {}
             }
         }
@@ -782,6 +795,7 @@ object Radio : UsbConnector.Listener {
             Function.SONDE -> _sondeFreq.value
             Function.VDL2 -> _vdl2Freq.value
             Function.DIGIVOICE -> _voiceFreq.value
+            Function.FT8 -> _ft8Freq.value
             Function.ISM -> _ismFreq.value
             else -> NativeSdr.centerFrequency()
         }
@@ -925,6 +939,10 @@ object Radio : UsbConnector.Listener {
                 sstv.stop()
                 NativeSdr.setAudioMuted(false)
             }
+            Function.FT8 -> {
+                ft8.stop()
+                NativeSdr.setAudioMuted(false)
+            }
             Function.WXSAT -> {
                 apt.stop()
                 NativeSdr.setAudioMuted(false)
@@ -980,6 +998,7 @@ object Radio : UsbConnector.Listener {
                 Function.SONDE -> NativeSdr.MODE_ANALOG
                 Function.VDL2 -> NativeSdr.MODE_ANALOG
                 Function.DIGIVOICE -> NativeSdr.MODE_ANALOG
+                Function.FT8 -> NativeSdr.MODE_ANALOG
             },
         )
         if (f == Function.IDLE) {
@@ -1134,7 +1153,7 @@ object Radio : UsbConnector.Listener {
      */
     private fun currentSnr(): Float? = when (_function.value) {
         Function.RADIO, Function.PAGER, Function.SSTV, Function.WXSAT, Function.APRS, Function.SONDE,
-        Function.VDL2, Function.DIGIVOICE -> NativeSdr.channelSnr().takeIf { !it.isNaN() }
+        Function.VDL2, Function.DIGIVOICE, Function.FT8 -> NativeSdr.channelSnr().takeIf { !it.isNaN() }
         Function.DAB -> _dab.value.takeIf { it.sync }?.snr
         Function.ADSB -> adsb.snr.value?.toFloat()
         else -> null
@@ -1156,6 +1175,7 @@ object Radio : UsbConnector.Listener {
         Function.SONDE -> tr("Radiosonde · {0}", formatMhz(_sondeFreq.value, 3))
         Function.VDL2 -> "VDL2 · ${countOf(vdl2.messages.value.size, tr("Nachricht"), tr("Nachrichten"))}"
         Function.DIGIVOICE -> "${_voiceMode.value.label} · ${formatMhz(_voiceFreq.value, 4)}"
+        Function.FT8 -> "${_ft8Mode.value.label} · ${formatFreq(_ft8Freq.value)}"
         Function.IDLE -> tr("Gestoppt")
     }
 
@@ -2306,6 +2326,47 @@ object Radio : UsbConnector.Listener {
         sstv.start()
     }
 
+    // ------------------------------------------------------------------ FT8 / FT4 (ft8_lib decoder)
+
+    /** Dial frequency and mode; a running reception goes on with them (another mode starts with a new slot). */
+    fun setFt8(freq: Long, mode: Ft8Mode) {
+        val modeChanged = mode != _ft8Mode.value
+        _ft8Freq.value = freq
+        _ft8Mode.value = mode
+        prefs.ft8Freq = freq
+        prefs.ft8Ft4 = mode == Ft8Mode.FT4
+        if (_function.value != Function.FT8) return
+        if (modeChanged) ft8.start(mode, ft8.home)
+        applyFt8Tuning()
+    }
+
+    /** Whether the band is audible while decoding (off by default: 15 s of whistling at a time). */
+    fun setFt8Listen(on: Boolean) {
+        _ft8Listen.value = on
+        if (_function.value == Function.FT8) NativeSdr.setAudioMuted(!on)
+    }
+
+    /**
+     * USB, wide enough for the whole FT8 window: the filter passes 100 to 3500 Hz. Below 24 MHz
+     * the engine switches the stick to direct sampling by itself when the setting is on.
+     */
+    private fun applyFt8Tuning() {
+        NativeSdr.setDemod(Demod.USB.id, FT8_BANDWIDTH)
+        NativeSdr.setSquelch(-200f)  // the decoder needs the noise too
+        val center = NativeSdr.analogTune(_ft8Freq.value)
+        _analog.update { it.copy(center = center, sampleRate = NativeSdr.sampleRate()) }
+        RadioService.refresh(app)
+    }
+
+    /** USB receiver on the dial frequency, its audio collected per time slot and decoded. */
+    fun startFt8() {
+        if (!ensureDevice(Function.FT8)) return
+        switchTo(Function.FT8)
+        NativeSdr.setAudioMuted(!_ft8Listen.value)
+        applyFt8Tuning()
+        ft8.start(_ft8Mode.value, lastLocation())
+    }
+
     // ------------------------------------------------------------------ weather satellites (APT)
 
     /** Satellite pass being received: downlink frequency, name, direction (for the image orientation), end time. */
@@ -2380,6 +2441,7 @@ object Radio : UsbConnector.Listener {
     }
 
     private const val AIS_CENTER_HZ = 161_950_000L  // channels A/B at +25/+75 kHz (see ais_rx.h)
+    private const val FT8_BANDWIDTH = 3_400             // USB filter 100-3500 Hz around the FT8 window (200-3000 Hz)
     private const val STALL_MS = 3000             // no samples for this long = stick hangs
     private const val RECONNECT_TIMEOUT_MS = 90_000L
     private const val NET_CONNECT_TIMEOUT_MS = 12_000L  // first connection to an rtl_tcp server

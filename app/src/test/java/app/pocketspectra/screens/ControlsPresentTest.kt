@@ -172,6 +172,7 @@ class ControlsPresentTest {
         click("APRS"); see("G-10", "APRS")
         click("Sonden"); see("G-11", "Radiosonden"); see("G-14", "Suchen")
         click("VDL2"); see("G-12", "VDL2")
+        click("FT8"); see("@@G-18@@", "FT8 / FT4"); see("G-17", "20 m"); see("G-18", "Stationen (")
         done()
     }
 

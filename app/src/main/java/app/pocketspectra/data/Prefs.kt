@@ -152,6 +152,13 @@ class Prefs(context: Context) {
         get() = Demod.byId(p.getInt("sstvDemod", Demod.NFM.id))
         set(v) = p.edit().putInt("sstvDemod", v.id).apply()
 
+    var ft8Freq: Long
+        get() = p.getLong("ft8Freq", 14_074_000)
+        set(v) = p.edit().putLong("ft8Freq", v).apply()
+    var ft8Ft4: Boolean
+        get() = p.getBoolean("ft8Ft4", false)
+        set(v) = p.edit().putBoolean("ft8Ft4", v).apply()
+
     /** Last known position (degrees), kept for offline use; NaN = unknown. */
     var obsLat: Double
         get() = p.getString("obsLat", null)?.toDoubleOrNull() ?: Double.NaN

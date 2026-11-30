@@ -80,6 +80,9 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **G-12** VDL2 136,975 MHz: Nachrichten
 - [ ] **G-15** Radiosonde eines anderen Typs (DFM, M10, M20), falls in Reichweite: Typ steht in der Liste, Position erscheint; DFM zeigt nach einigen Sekunden die Seriennummer
 - [ ] **G-14** Radiosonde zur Startzeit, „Suchen“: bleibt auf der Frequenz der Sonde stehen, Position erscheint, auch wenn „AFC“ eine Ablage von einigen kHz zeigt; ohne Sonde läuft die Suche weiter
+- [ ] **@@G-18@@** FT8 auf 20 m (14 074 kHz, V4 oder V3 mit Direct Sampling, Drahtantenne): Uhr und Balken laufen, nach jedem Zeitschlitz kommen Meldungen; „Mithören“ macht die Töne hörbar
+- [ ] **G-17** FT8: Band 40 m antippen stellt 7 074 kHz ein, FT4 wechselt auf 7 047,5 kHz; ohne KW-fähigen Stick steht der Hinweis da
+- [ ] **G-18** FT8 → Stationen: Rufzeichen mit Locator, Entfernung und Richtung; Pause hält die Liste an
 
 **Einstellungen**
 - [ ] **E-01** Gain von Automatisch auf einen festen Wert: Pegel ändert sich

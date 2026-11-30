@@ -131,6 +131,9 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-13 | Laufende Funktion im Reiter markiert | Digital | `galerie:g15f_digital_reiter` | – |
 | G-14 | Radiosonden: Frequenzsuche 400–406 MHz (10-kHz-Raster), bleibt bei der ersten Sonde stehen, Weitersuchen, Liste mit Sonden und nicht dekodierten Trägern; Feinabstimmung auf Sonden neben dem Raster (bis etwa 7 kHz, auch bei eingetippter Frequenz), Ablage in der Liste | Digital → Sonden | `host:sonde` `junit:SondeSearchTest` `ui:G-14` `galerie:g15h_sonden_suche` | ja |
 | G-15 | Radiosonden Graw DFM (DFM-06/09/17), Meteomodem M10 und M20 neben der RS41: alle Decoder laufen gleichzeitig, Typ in Liste und Karte, DFM ohne Seriennummer wird zur Sonde, sobald sie sich nennt, Kanalfilter je Typ (15 kHz, M10/M20 20 kHz), Satelliten/Batterie nur wenn gesendet | Digital → Sonden | `host:sonde_dfm` `host:sonde_m10` `host:sonde_m20` `host:sonde_types` `junit:SondeRunnerTest` `junit:SondeSearchTest` `galerie:g15c_sonden` | ja |
+| @@G-18@@ | FT8 und FT4 (USB): Dekodierung am Ende jedes Zeitschlitzes (15 s / 7,5 s nach der Handy-Uhr) mit Zeit, SNR, Tonfrequenz und Text; UTC-Uhr mit Fortschritt des Zeitschlitzes; Mithören (zunächst aus) | Digital → FT8 | `host:ft8` `junit:Ft8Test` `ui:@@G-18@@` `galerie:g15h_ft8` `galerie:g30_leer_ft8` | ja |
+| G-17 | FT8/FT4: Arbeitsfrequenzen 160 m bis 6 m und 2 m (Liste von WSJT-X), freie Frequenz, Hinweis ohne KW-fähigen Stick | Digital → FT8 | `junit:Ft8Test` `ui:G-17` | ja |
+| G-18 | FT8/FT4: Rufzeichen und Locator aus den Meldungen, Entfernung und Richtung; gehörte Stationen (zuletzt gehört, bestes SNR, Anzahl); Pause, Löschen | Digital → FT8 | `junit:Ft8Test` `ui:G-18` | ja |
 
 ## E – Einstellungen
 
