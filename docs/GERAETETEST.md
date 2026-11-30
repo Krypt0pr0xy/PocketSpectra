@@ -78,9 +78,9 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **G-10** APRS 144,800 MHz: Stationen auf der Karte
 - [ ] **G-11** Radiosonde zur Startzeit: Position und Höhe
 - [ ] **G-12** VDL2 136,975 MHz: Nachrichten
-- [ ] **G-14** FT8 auf 20 m (14 074 kHz, V4 oder V3 mit Direct Sampling, Drahtantenne): Uhr und Balken laufen, nach jedem Zeitschlitz kommen Meldungen; „Mithören“ macht die Töne hörbar
-- [ ] **G-15** FT8: Band 40 m antippen stellt 7 074 kHz ein, FT4 wechselt auf 7 047,5 kHz; ohne KW-fähigen Stick steht der Hinweis da
-- [ ] **G-16** FT8 → Stationen: Rufzeichen mit Locator, Entfernung und Richtung; Pause hält die Liste an
+- [ ] **@@G-18@@** FT8 auf 20 m (14 074 kHz, V4 oder V3 mit Direct Sampling, Drahtantenne): Uhr und Balken laufen, nach jedem Zeitschlitz kommen Meldungen; „Mithören“ macht die Töne hörbar
+- [ ] **G-17** FT8: Band 40 m antippen stellt 7 074 kHz ein, FT4 wechselt auf 7 047,5 kHz; ohne KW-fähigen Stick steht der Hinweis da
+- [ ] **G-18** FT8 → Stationen: Rufzeichen mit Locator, Entfernung und Richtung; Pause hält die Liste an
 
 **Einstellungen**
 - [ ] **E-01** Gain von Automatisch auf einen festen Wert: Pegel ändert sich
