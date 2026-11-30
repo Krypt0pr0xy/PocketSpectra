@@ -71,7 +71,7 @@ scripts/build_tools.sh        # nur nach Änderungen an rtl_433 / dump1090 / mul
 ## Tests
 
 ```
-tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc cw sonde vdl2 dmr dpmr dstar ysf rds ais acars engine dab ism adsb pager aprs packet sstv rtty fax apt lrpt ft8
+tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf fax rtty
 ./gradlew :app:testDebugUnitTest                    # JUnit (Parser, Antennenrechner, …)
 ./gradlew :app:testDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
                                                    # Bildschirmfotos aller Ansichten in 4 Größen + Schrift 130 % -> app/build/gallery

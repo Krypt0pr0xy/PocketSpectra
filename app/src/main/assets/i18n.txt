@@ -2992,7 +2992,7 @@ zh 继续
 en Pause
 es Pausa
 fr Pause
-pt Pausa
+pt Pausar
 zh 暂停
 @ Liste leeren
 en Clear list
@@ -3663,18 +3663,6 @@ es Modos digitales de radioaficionados: mensajes breves con indicativo, localiza
 fr Modes numériques des radioamateurs : messages brefs avec indicatif, locator et report dans des créneaux de 15 s (FT8) ou 7,5 s (FT4). L’horloge du téléphone doit être exacte à une seconde près.
 pt Modos digitais dos radioamadores: mensagens curtas com indicativo, localizador e reportagem de sinal em intervalos de 15 s (FT8) ou 7,5 s (FT4). O relógio do celular precisa estar certo com margem de um segundo.
 zh 业余无线电数字模式：在 15 秒（FT8）或 7.5 秒（FT4）的时隙中发送包含呼号、网格定位和信号报告的简短消息。手机时钟的误差须在约一秒以内。
-@ Empfangen
-en Receive
-es Recibir
-fr Recevoir
-pt Receber
-zh 接收
-@ Unter 24 MHz empfängt nur ein RTL-SDR Blog V4 oder ein V3 mit Direct Sampling (Einstellungen).
-en Below 24 MHz only an RTL-SDR Blog V4 or a V3 with direct sampling receives (Settings).
-es Por debajo de 24 MHz solo recibe un RTL-SDR Blog V4 o un V3 con muestreo directo (Ajustes).
-fr Sous 24 MHz, seul un RTL-SDR Blog V4 ou un V3 en échantillonnage direct reçoit (Paramètres).
-pt Abaixo de 24 MHz só recebe um RTL-SDR Blog V4 ou um V3 com amostragem direta (Configurações).
-zh 24 MHz 以下只有 RTL-SDR Blog V4 或开启直接采样的 V3 能接收（设置）。
 @ Nachrichten ({0})
 en Messages ({0})
 es Mensajes ({0})
@@ -3693,12 +3681,6 @@ es Reanudar
 fr Reprendre
 pt Retomar
 zh 继续
-@ Pause
-en Pause
-es Pausa
-fr Pause
-pt Pausar
-zh 暂停
 @ Noch nichts dekodiert. Die Meldungen erscheinen am Ende jedes Zeitschlitzes.
 en Nothing decoded yet. Messages appear at the end of each time slot.
 es Aún no se ha decodificado nada. Los mensajes aparecen al final de cada intervalo.
@@ -5035,12 +5017,6 @@ es Radioteletipo en onda corta: partes meteorológicos del servicio meteorológi
 fr Radiotélétype en ondes courtes : bulletins météo du service météo allemand DWD et radioamateurs. Deux tonalités, 45,45 à 75 bauds, jeu de caractères ITA2.
 pt Radioteletipo em ondas curtas: boletins meteorológicos do serviço meteorológico alemão DWD e radioamadores. Dois tons, 45,45 a 75 baud, conjunto de caracteres ITA2.
 zh 短波无线电电传：德国气象局 DWD 的天气报告和业余无线电。双音，45.45 至 75 波特，ITA2 字符集。
-@ Empfangen
-en Receive
-es Recibir
-fr Recevoir
-pt Receber
-zh 接收
 @ Mitte zwischen den Tönen. Empfang in USB auf {0} (1 kHz darunter).
 en Centre between the tones. Received in USB on {0} (1 kHz below).
 es Centro entre los tonos. Recepción en USB en {0} (1 kHz por debajo).
@@ -5053,12 +5029,6 @@ es Radioafición {0}: modos digitales de {1} a {2}.
 fr Radioamateur {0} : modes numériques de {1} à {2}.
 pt Radioamador {0}: modos digitais de {1} a {2}.
 zh 业余无线电 {0}：数字模式 {1} 至 {2}。
-@ Pause
-en Pause
-es Pausa
-fr Pause
-pt Pausa
-zh 暂停
 @ Kopieren
 en Copy
 es Copiar
