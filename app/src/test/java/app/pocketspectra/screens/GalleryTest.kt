@@ -278,10 +278,11 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     // the call list itself (below the controls on a phone)
     @Test fun digitalVoiceM17Calls() {
         m17Demo()
+        val calls = Radio.voice.calls.value
         shot("g15i_m17_gespraeche") {
             androidx.compose.foundation.layout.Column(
                 Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-            ) { Radio.voice.calls.value.forEach { app.pocketspectra.ui.CallCard(it, it.running) } }
+            ) { calls.forEach { app.pocketspectra.ui.CallCard(it, it.running) } }
         }
     }
     @Test fun digitalVoiceScan() {
