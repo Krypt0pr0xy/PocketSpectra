@@ -434,7 +434,10 @@ int main(int argc, char** argv) {
             tuning.afc = true;
             tuning.run(six, noise, 0, true, &on, amp(20), beside);
             ok &= on.withPos >= 4 && on.wrong == 0 && std::fabs(on.afc + beside) < 300;
-            without &= off.withPos == 0 || std::fabs(beside) < 4000;
+            // the comparison: without the fine tuning a sonde 5 kHz and more beside the channel is
+            // lost but for a frame now and then (which ones depends on the noise: 0 with one
+            // random generator, 1 of 6 with another)
+            without &= off.withPos <= 2 || std::fabs(beside) < 4000;
             snprintf(line + strlen(line), sizeof line - strlen(line), " %+.0f kHz: %d/%d (%+.0f Hz)", beside / 1000, off.withPos, on.withPos, on.afc);
         }
         CHECK(ok && without, "Feinabstimmung, Empfänger neben der Sonde, Rahmen von 6 ohne/mit (Ablage gefunden):%s", line);
