@@ -44,6 +44,9 @@ public:
     // Frame starts found: a header whose configuration block decodes clearly. Counts also when
     // the data blocks are too damaged to decode.
     long syncs() const { return syncs_.load(); }
+    // polarity of the signal last decoded (replay tool): true = the header matched with the lower
+    // frequency as symbol 1
+    bool inverted() const { return inverted_; }
 
     // exposed for the host test transmitter
     static const char kHeader[33];           // header as half-bit symbols

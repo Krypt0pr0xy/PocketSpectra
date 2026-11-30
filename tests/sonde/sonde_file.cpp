@@ -6,13 +6,24 @@
 //   *.cu8   raw I/Q as the app records it (Extras > Aufnahmen > Rohsignal): unsigned 8 bit I/Q.
 //           PS_<FUNCTION>_<centre Hz>_<sample rate>_<tuned Hz>_<date>.cu8 carries rate and channel
 //           in its name; for other files give --rate and --offset
-//   *.wav   I/Q as a stereo WAV (left I, right Q), 8 bit unsigned or 16 bit; rate from the header
+//   *.wav   stereo: I/Q (left I, right Q), 8 bit unsigned or 16 bit; rate from the header.
+//           mono: the audio of an FM receiver (discriminator), 48 kHz (other rates from 24 kHz:
+//           without the RS41 decoder). It goes straight into
+//           the four decoders, without the receive path (no filter, no fine tuning);
+//           --swap turns its polarity
 //   other   I/Q as raw float32 pairs; needs --rate
 // The receiver takes 240 kS/s (and 1.92 MS/s). Other rates are brought to 240 kS/s here: the
 // channel is first moved to the centre, then each output sample is interpolated with a windowed
 // sinc over +-16 input samples (cut-off at the lower of the two Nyquist frequencies). The
 // result is scaled to a mean level of a quarter of full scale, put on a channel 40 kHz beside
 // the centre and rounded to 8 bit, i.e. to what the stick delivers.
+// Other input, without the receive path (the frame logic of the decoders on data of real sondes):
+//   --symbols <file>  half-bit symbols of a DFM as bytes 0 / 1, 2500 per second (the "--bin"
+//                     input of the reference decoder); sent as an ideal discriminator signal
+//   --frames <file>   M10 / M20 frames as hex text, one per line (blanks allowed, everything
+//                     from '#' on is a comment; "[OK]" / "[NO]" there is the checksum verdict
+//                     of the decoder that wrote the file and is compared with ours). Each frame
+//                     is coded and sent as an ideal discriminator signal.
 // Options:
 //   --rate <S/s>     sample rate of the file
 //   --offset <Hz>    channel minus centre frequency of the file (default 0, or from the name)
@@ -34,12 +45,16 @@
 // position, height, velocity east/north/up, satellites, battery; "-" = not sent) and a SUMMARY
 // with frame starts, frames and frames with a position per decoder and the Reed-Solomon counters of the RS41.
 //
+// A frame of a --frames file that is not reported has a LOST line with the reason seen from
+// outside (checksum verdict of the file).
+//
 // Build and run (from the repository root; on Linux leave out the -D):
 //   D=$(mktemp -d); A=app/src/main/cpp; mkdir $D/android; cp tests/android/log.h $D/android/
-//   cp $A/{dsp,analog_rx,noise_reduction,rs41,sonde_fsk,dfm,m10,m20,vdl2,dmr,dpmr,rds,fifo_writer}.cpp $A/*.h tests/dsp/audio_out.h tests/sonde/sonde_file.cpp $D/
+//   cp $A/{dsp,analog_rx,noise_reduction,rs41,sonde_fsk,dfm,m10,m20,vdl2,dmr,dpmr,rds,fifo_writer}.cpp $A/*.h tests/dsp/audio_out.h tests/sonde/sonde_tx.h tests/sonde/sonde_file.cpp $D/
 //   g++ -O2 -std=c++17 -DF_SETPIPE_SZ=1031 -I$D -o $D/sonde_file $D/sonde_file.cpp $D/{dsp,analog_rx,noise_reduction,rs41,sonde_fsk,dfm,m10,m20,vdl2,dmr,dpmr,rds,fifo_writer}.cpp -pthread
 //   $D/sonde_file --rate 96000 recording.bin
 #include "analog_rx.h"
+#include "sonde_tx.h"
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -55,6 +70,147 @@ static const double kOut = AnalogRx::kNarrowRate, kChannel = 40000;
 static bool ends(const std::string& s, const char* e) { size_t n = strlen(e); return s.size() >= n && !strcasecmp(s.c_str() + s.size() - n, e); }
 
 // reads the whole file as complex samples; rate is set from a WAV header or the app's file name
+static void print(const SondeFrame& f, double at) {
+    char sats[16] = "-", batt[16] = "-";
+    if (f.sats >= 0) snprintf(sats, sizeof sats, "%d", f.sats);
+    if (f.batteryV > 0) snprintf(batt, sizeof batt, "%.1f V", f.batteryV);
+    printf("FRAME %7.2f s  %-6s serial=%-12s frame=%-6d", at, f.type.c_str(), f.serial.empty() ? "-" : f.serial.c_str(), f.frame);
+    if (f.hasPos) printf(" lat=%.5f lon=%.5f alt=%.1f m  vE=%+.2f vN=%+.2f vU=%+.2f m/s", f.lat, f.lon, f.alt, f.vE, f.vN, f.vU);
+    else printf(" no position");
+    printf("  sats=%s battery=%s\n", sats, batt);
+}
+
+// The decoders alone, fed with discriminator samples (the RS41 decoder only at 48 kS/s).
+struct Decoders {
+    int rate;
+    Rs41Decoder rs41;
+    DfmDecoder dfm;
+    M10Decoder m10;
+    M20Decoder m20;
+    explicit Decoders(int r = 48000) : rate(r), dfm(r), m10(r), m20(r) {}
+    long frames[4] = {0, 0, 0, 0}, withPos[4] = {0, 0, 0, 0};
+    int feed(const float* x, size_t n, double at, bool quiet) {  // returns the frames reported
+        if (rate == Rs41Decoder::kRate) rs41.feed(x, n);
+        dfm.feed(x, n);
+        m10.feed(x, n);
+        m20.feed(x, n);
+        int got = 0, k = 0;
+        for (auto v : {rs41.poll(), dfm.poll(), m10.poll(), m20.poll()}) {
+            for (auto& f : v) {
+                frames[k]++;
+                withPos[k] += f.hasPos;
+                got++;
+                if (!quiet) print(f, at);
+            }
+            k++;
+        }
+        return got;
+    }
+    void summary() {
+        const char* names[] = {"RS41", "DFM", "M10", "M20"};
+        const long syncs[] = {rs41.syncs(), dfm.syncs(), m10.syncs(), m20.syncs()};
+        for (int i = 0; i < 4; i++) printf("SUMMARY %-4s frame starts %4ld, frames %4ld, with position %4ld\n", names[i], syncs[i], frames[i], withPos[i]);
+        if (dfm.syncs()) printf("SUMMARY DFM polarity: header matched %s\n", dfm.inverted() ? "inverted (lower frequency = symbol 1)" : "as written (higher frequency = symbol 1)");
+        printf("SUMMARY RS41 Reed-Solomon: %ld frames corrected (%ld bytes), %ld not correctable\n", rs41.framesCorrected(), rs41.bytesCorrected(), rs41.framesUncorrectable());
+    }
+};
+
+// mono WAV: discriminator audio at 48 kHz
+static int audio(const std::string& path, bool invert, bool quiet, bool correct) {
+    FILE* f = fopen(path.c_str(), "rb");
+    if (!f) return 2;
+    std::vector<uint8_t> raw;
+    uint8_t buf[65536];
+    size_t n;
+    while ((n = fread(buf, 1, sizeof buf, f)) > 0) raw.insert(raw.end(), buf, buf + n);
+    fclose(f);
+    int channels = 0, bits = 0, rate = 0;
+    size_t pos = 12, data = 0, len = 0;
+    while (pos + 8 <= raw.size()) {
+        uint32_t sz = raw[pos + 4] | raw[pos + 5] << 8 | raw[pos + 6] << 16 | (uint32_t)raw[pos + 7] << 24;
+        if (!memcmp(&raw[pos], "fmt ", 4) && pos + 24 <= raw.size()) {
+            channels = raw[pos + 10];
+            rate = raw[pos + 12] | raw[pos + 13] << 8 | raw[pos + 14] << 16;
+            bits = raw[pos + 22];
+        } else if (!memcmp(&raw[pos], "data", 4)) {
+            data = pos + 8;
+            len = std::min<size_t>(sz, raw.size() - data);
+            break;
+        }
+        pos += 8 + sz + (sz & 1);
+    }
+    if (channels != 1 || rate < 24000 || (bits != 8 && bits != 16) || !data) { fprintf(stderr, "audio: need a mono WAV of at least 24 kHz, 8 or 16 bit\n"); return 2; }
+    std::vector<float> x;
+    if (bits == 8) for (size_t i = 0; i < len; i++) x.push_back((raw[data + i] - 128) / 128.f);
+    else for (size_t i = 0; i + 1 < len; i += 2) x.push_back((int16_t)(raw[data + i] | raw[data + i + 1] << 8) / 32768.f);
+    if (invert) for (float& v : x) v = -v;
+    printf("FILE %.1f s of discriminator audio at %d Hz%s\n", x.size() / (double)rate, rate, invert ? ", inverted" : "");
+    Decoders d(rate);
+    d.rs41.setCorrection(correct);
+    if (rate != Rs41Decoder::kRate) printf("FILE not at 48 kHz: without the RS41 decoder\n");
+    for (size_t i = 0; i < x.size(); i += 4800) d.feed(&x[i], std::min<size_t>(4800, x.size() - i), i / (double)rate, quiet);
+    d.summary();
+    return 0;
+}
+
+// DFM half-bit symbols as bytes 0 / 1
+static int symbols(const std::string& path, bool invert, bool quiet) {
+    FILE* f = fopen(path.c_str(), "rb");
+    if (!f) return 2;
+    Symbols sym;
+    int c;
+    while ((c = fgetc(f)) != EOF) if (c == 0 || c == 1) sym.push_back((uint8_t)(invert ? !c : c));
+    fclose(f);
+    printf("FILE %zu symbols = %.1f s at 2500 symbols/s%s\n", sym.size(), sym.size() / 2500.0, invert ? ", inverted" : "");
+    const auto x = ideal(sym, 2500, 48000);
+    Decoders d;
+    for (size_t i = 0; i < x.size(); i += 4800) d.feed(&x[i], std::min<size_t>(4800, x.size() - i), i / 48000.0, quiet);
+    d.summary();
+    return 0;
+}
+
+// M10 / M20 frames as hex text
+static int frames(const std::string& path, bool quiet) {
+    FILE* f = fopen(path.c_str(), "r");
+    if (!f) return 2;
+    Decoders d;
+    char line[2048];
+    long total = 0, reported = 0, okReported = 0, okLost = 0, noReported = 0, noLost = 0, unmarked = 0;
+    while (fgets(line, sizeof line, f)) {
+        const bool ok = strstr(line, "[OK]"), no = strstr(line, "[NO]");
+        if (char* h = strchr(line, '#')) *h = 0;
+        std::vector<uint8_t> b;
+        for (char* tok = strtok(line, " \t\r\n|"); tok; tok = strtok(nullptr, " \t\r\n|")) {
+            const size_t n = strlen(tok);
+            if (n % 2 || strspn(tok, "0123456789abcdefABCDEF") != n) continue;
+            unsigned v;
+            for (size_t i = 0; i < n; i += 2) { sscanf(tok + i, "%2x", &v); b.push_back((uint8_t)v); }
+        }
+        if (b.size() < 30 || b.size() < (size_t)b[0] + 1) continue;
+        b.resize((size_t)b[0] + 1);
+        const bool m20 = b[1] == 0x20;
+        total++;
+        Symbols sym;
+        idle(sym, 100);
+        b.push_back(0);  // the coding runs on for a moment: the last bit is read against what follows it
+        meteomodemFrame(sym, b);
+        idle(sym, 100);
+        const auto x = ideal(sym, m20 ? 9600 : 9615, 48000);
+        const int got = d.feed(x.data(), x.size(), (double)total, quiet);
+        reported += got > 0;
+        if (ok) (got ? okReported : okLost)++;
+        else if (no) (got ? noReported : noLost)++;
+        else unmarked++;
+        if (got && no) printf("NOTE  frame %ld of the file is reported, the file says checksum wrong: %02X %02X ... %02X %02X\n", total, b[0], b[1], b[b.size() - 3], b[b.size() - 2]);
+        if (!got && !quiet) printf("LOST  frame %ld of the file, length 0x%02X type 0x%02X%s\n", total, b[0], b[1], ok ? ", file says checksum OK" : no ? ", file says checksum wrong" : "");
+    }
+    fclose(f);
+    printf("FILE %ld frames as hex text\n", total);
+    d.summary();
+    printf("SUMMARY checksum against the file: marked OK %ld reported, %ld not; marked wrong %ld reported, %ld not; unmarked %ld\n", okReported, okLost, noReported, noLost, unmarked);
+    return 0;
+}
+
 static bool load(const std::string& path, std::vector<cfl>& iq, double& rate, double& offset, bool offsetGiven) {
     FILE* f = fopen(path.c_str(), "rb");
     if (!f) return false;
@@ -180,10 +336,21 @@ int main(int argc, char** argv) {
         else if (a == "--afc") afc = true;
         else if (a == "--app") afc = app = true;
         else if (a == "--skip" && i + 1 < argc) skip = atof(argv[++i]);
+        else if (a == "--symbols" && i + 1 < argc) return symbols(argv[++i], swap, quiet);
+        else if (a == "--frames" && i + 1 < argc) return frames(argv[++i], quiet);
         else if (a == "--swap") swap = true;
         else if (a == "--scan") doScan = true;
         else if (a == "--quiet") quiet = true;
         else path = a;
+    }
+    // a mono WAV is audio, not I/Q
+    if (ends(path, ".wav")) {
+        if (FILE* f = fopen(path.c_str(), "rb")) {
+            uint8_t h[44] = {0};
+            const size_t got = fread(h, 1, sizeof h, f);
+            fclose(f);
+            if (got == sizeof h && !memcmp(h + 12, "fmt ", 4) && h[22] == 1) return audio(path, swap, quiet, correct);
+        }
     }
     std::vector<cfl> iq;
     if (path.empty() || !load(path, iq, rate, offset, offsetGiven) || iq.empty() || rate <= 0) {
