@@ -82,6 +82,8 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **G-15** FT8: Band 40 m antippen stellt 7 074 kHz ein, FT4 wechselt auf 7 047,5 kHz; ohne KW-fähigen Stick steht der Hinweis da
 - [ ] **G-16** FT8 → Stationen: Rufzeichen mit Locator, Entfernung und Richtung; Pause hält die Liste an
 - [ ] **G-17** Wetterfax DWD 7880 kHz (V4 oder Direct Sampling, Sendeplan beachten): Startton startet das Bild, Rand stimmt, Stoppton beendet es; Schräglage am Bild einstellen
+- [ ] **G-18** RTTY DWD 10 100,8 kHz (V4 oder Direct Sampling): Text kommt, Polarität wird gefunden; nur Rauschen gibt keinen Text
+- [ ] **G-19** RTTY: DWD-Knopf stellt Frequenz, 50 Baud und 450 Hz ein; Abstimmhilfe zeigt beide Töne, Antippen neben die Töne stimmt nach
 
 **Einstellungen**
 - [ ] **E-01** Gain von Automatisch auf einen festen Wert: Pegel ändert sich

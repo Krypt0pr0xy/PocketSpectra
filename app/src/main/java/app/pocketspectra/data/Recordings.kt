@@ -83,6 +83,7 @@ private fun functionName(f: Function?): String = when (f) {
     Function.PAGER -> tr("Pager")
     Function.SSTV -> "SSTV"
     Function.FAX -> tr("Wetterfax")
+    Function.RTTY -> "RTTY"
     Function.WXSAT -> tr("Wettersatellit")
     Function.LRPT -> tr("Meteor")
     Function.AIS -> "AIS"

@@ -133,7 +133,8 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-15 | FT8/FT4: Arbeitsfrequenzen 160 m bis 6 m und 2 m (Liste von WSJT-X), freie Frequenz, Hinweis ohne KW-fähigen Stick | Digital → FT8 | `junit:Ft8Test` `ui:G-15` | ja |
 | G-16 | FT8/FT4: Rufzeichen und Locator aus den Meldungen, Entfernung und Richtung; gehörte Stationen (zuletzt gehört, bestes SNR, Anzahl); Pause, Löschen | Digital → FT8 | `junit:Ft8Test` `ui:G-16` | ja |
 | G-17 | Wetterfax (Kurzwelle, 120 Zeilen/min, IOC 576 und 288): Sender DWD und Northwood, Start mit Startton und Phasenlinien oder von Hand, Stopp mit Stoppton oder von Hand, linker Rand und Schräglage am Bild einstellbar, Galerie | Digital → Fax | `host:fax` `junit:FaxDecoderTest` `junit:FaxStationsTest` `ui:G-17` `galerie:g12b_wetterfax` | ja |
-| G-18 | RTTY-Decoder: 45,45/50/75 Baud, Shift 85/170/450/850 Hz, ITA2 (CCITT) mit Buchstaben/Ziffern und „Unshift on Space“, Polarität automatisch oder fest, Frequenzsuche ±100 Hz, Schwellenkorrektur bei ungleichen oder schwindenden Tönen, Rauschsperre | – | `host:rtty` `junit:RttyDecoderTest` | – |
+| G-18 | RTTY (USB): 45,45/50/75 Baud, Shift 85/170/450/850 Hz, ITA2 (CCITT) mit Buchstaben/Ziffern und „Unshift on Space“, Polarität automatisch oder fest, Frequenzsuche ±100 Hz, Schwellenkorrektur bei ungleichen oder schwindenden Tönen, Rauschsperre; Text mit Pause, Kopieren, Teilen, Löschen (nur im Speicher); Mithören (zunächst aus) | Digital → RTTY | `host:rtty` `junit:RttyDecoderTest` `ui:G-18` `galerie:g12c_rtty` | ja |
+| G-19 | RTTY: Sender des DWD (Sendeplan 09/2023), Digimode-Bereiche des IARU-Bandplans Region 1, Abstimmhilfe mit Spektrum und gefundenen Tönen, Antippen stimmt nach | Digital → RTTY | `junit:RttyStationsTest` `ui:G-19` | ja |
 
 ## E – Einstellungen
 

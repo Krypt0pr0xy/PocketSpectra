@@ -174,6 +174,8 @@ class ControlsPresentTest {
         click("VDL2"); see("G-12", "VDL2")
         click("FT8"); see("G-14", "FT8 / FT4"); see("G-15", "20 m"); see("G-16", "Stationen (")
         click("Fax"); see("G-17", "Wetterfax"); see("G-17", "DWD"); see("G-17", "Northwood")
+        click("RTTY"); see("G-18", "Polarität"); see("G-18", "Nach Leerzeichen Buchstaben"); see("G-18", "Pause", icon = true)
+        see("G-19", "Deutscher Wetterdienst"); see("G-19", "10100,8 kHz"); see("G-19", "20 m")
         done()
     }
 
