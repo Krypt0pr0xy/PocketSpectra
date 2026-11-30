@@ -5,10 +5,11 @@ import app.pocketspectra.data.Demod
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Sonde frequency search: channel list, the check by frame headers, and the hit list with carriers. */
+/** Sonde frequency search: channel list, the check by frame headers, the hit list with carriers, and the channel filter per sonde type. */
 class SondeSearchTest {
     @Test fun channelsCoverTheBandOnTheRaster() {
         val c = SondeSearch.channels()
@@ -160,5 +161,29 @@ class SondeSearchTest {
         val b = ScanChannel(446_018_750, Demod.NFM, 12_500)
         val hits = mergeHit(mergeHit(emptyList(), a, 10f, 1), b, 20f, 2)
         assertEquals(2, hits.size)
+    }
+
+    // counters of frame starts: RS41, DFM, M10, M20
+    @Test fun filterStaysOnTheSearchWidthForRs41AndDfm() {
+        val f = SondeFilter()
+        assertEquals(15_000, f.width)
+        assertNull(f.update(longArrayOf(3, 0, 0, 0)))   // first look: only remembers the counters
+        assertNull(f.update(longArrayOf(4, 0, 0, 0)))   // RS41
+        assertNull(f.update(longArrayOf(4, 5, 0, 0)))   // DFM
+        assertNull(f.update(longArrayOf(4, 5, 0, 0)))   // nothing
+        assertEquals(15_000, f.width)
+    }
+
+    @Test fun filterWidensForM10AndM20AndComesBackOnANewChannel() {
+        val f = SondeFilter()
+        f.update(longArrayOf(0, 0, 0, 0))
+        assertEquals(20_000, f.update(longArrayOf(0, 0, 1, 0)))  // M10
+        assertNull(f.update(longArrayOf(0, 0, 2, 1)))            // stays; an M20 start in an M10 frame changes nothing
+        assertEquals(20_000, f.width)
+        f.reset()
+        assertEquals(15_000, f.width)
+        assertNull(f.update(longArrayOf(0, 0, 9, 9)))            // counts from the channel before do not count
+        assertEquals(20_000, f.update(longArrayOf(0, 0, 9, 10))) // M20
+        assertEquals(15_000, f.update(longArrayOf(2, 0, 9, 10))) // an RS41 on the same channel later
     }
 }

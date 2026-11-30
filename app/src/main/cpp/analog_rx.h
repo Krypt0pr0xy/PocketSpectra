@@ -5,6 +5,9 @@
 #include "fifo_writer.h"
 #include "noise_reduction.h"
 #include "rs41.h"
+#include "dfm.h"
+#include "m10.h"
+#include "m20.h"
 #include "vdl2.h"
 #include "dmr.h"
 #include "dpmr.h"
@@ -61,12 +64,32 @@ public:
     float afcHz() const { return afcHz_.load(); }
     // The decoder switches below reset the decoder under mtx_: onSamples() feeds them under the
     // same lock, so a reset never meets a feed() half way.
-    // Radiosonde decoder on the NFM discriminator (RS41); frames are taken with sonde.poll().
-    void setSondeDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !sondeOn_.load()) sonde.reset(); sondeOn_.store(on); }
+    // Radiosonde decoders on the NFM discriminator: Vaisala RS41, Graw DFM, Meteomodem M10 and
+    // M20 run side by side (the type on a frequency is not known beforehand); frames of all of
+    // them are taken with sondePoll().
+    void setSondeDecoder(bool on) {
+        std::lock_guard<std::mutex> l(mtx_);
+        if (on && !sondeOn_.load()) { sonde.reset(); dfm.reset(); m10.reset(); m20.reset(); }
+        sondeOn_.store(on);
+    }
     Rs41Decoder sonde;
-    // Frame starts found by the sonde decoders so far (the frequency search asks: is a sonde on
-    // this channel?). Decoders for further sonde types add their counter here.
-    long sondeSyncs() const { return sonde.syncs(); }
+    DfmDecoder dfm;
+    M10Decoder m10;
+    M20Decoder m20;
+    static constexpr int kSondeTypes = 4;
+    // Frame starts found so far per decoder, in the order RS41, DFM, M10, M20: the frequency
+    // search asks "is a sonde on this channel?", and the type decides the channel filter.
+    void sondeSyncs(long out[kSondeTypes]) const { out[0] = sonde.syncs(); out[1] = dfm.syncs(); out[2] = m10.syncs(); out[3] = m20.syncs(); }
+    // all types together
+    long sondeSyncs() const { return sonde.syncs() + dfm.syncs() + m10.syncs() + m20.syncs(); }
+    // frames of all decoders since the last call
+    std::vector<SondeFrame> sondePoll() {
+        std::vector<SondeFrame> r = sonde.poll();
+        for (auto& f : dfm.poll()) r.push_back(f);
+        for (auto& f : m10.poll()) r.push_back(f);
+        for (auto& f : m20.poll()) r.push_back(f);
+        return r;
+    }
     // VDL2 decoder on the complex channel samples (use with an AM 25 kHz channel filter).
     void setVdl2Decoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !vdl2On_.load()) vdl2.reset(); vdl2On_.store(on); }
     Vdl2Decoder vdl2;

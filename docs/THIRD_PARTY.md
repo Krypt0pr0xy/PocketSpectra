@@ -84,6 +84,6 @@ Aufnahmen ohne Lizenzangabe liegen nicht im Repository. `scripts/fetch_testdata.
 
 ## Eigene Komponenten (GPL-2.0-or-later)
 
-Radio-DSP (WFM/NFM/AM/SSB, Stereo, Squelch), Rauschunterdrückung, Auto-Feinabstimmung (AFC), RDS-Decoder, AIS-Empfänger, ACARS-Empfänger, VDL2-Decoder, APRS-Auswertung, RS41-Radiosonden-Decoder, DMR- und dPMR-Decoder (ohne Sprachsynthese), rtl_tcp-Client, Aufnahme/Wiedergabe, NOAA-APT-Decoder, Spektrum, Scanner, Bahnberechnung (SGP4) und Antennenrechner sind für Pocket Spectra geschrieben. Die Prüfsignale dazu erzeugen eigene Testsender in `tests/`.
+Radio-DSP (WFM/NFM/AM/SSB, Stereo, Squelch), Rauschunterdrückung, Auto-Feinabstimmung (AFC), RDS-Decoder, AIS-Empfänger, ACARS-Empfänger, VDL2-Decoder, APRS-Auswertung, Radiosonden-Decoder (RS41, DFM, M10, M20), DMR- und dPMR-Decoder (ohne Sprachsynthese), rtl_tcp-Client, Aufnahme/Wiedergabe, NOAA-APT-Decoder, Spektrum, Scanner, Bahnberechnung (SGP4) und Antennenrechner sind für Pocket Spectra geschrieben. Die Prüfsignale dazu erzeugen eigene Testsender in `tests/`.
 
 **Referenzen (nur gelesen, nicht enthalten):** dumpvdl2 (GPL-3.0, VDL2-Konstanten: Präambel, Scrambler, Kopf-FEC, Verschachtelung, AVLC) und dsd-fme (ISC/GPL-2.0, DMR/dPMR-Tabellen: Sync-Wörter, AMBE-Verschachtelung, Hamming-Matrizen, CACH, CCH). Die Decoder sind eigene Implementierungen.

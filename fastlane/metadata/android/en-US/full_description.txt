@@ -19,7 +19,7 @@ Functions
 • SSTV: Robot, Martin, Scottie, PD and Wraase with mode detection and a gallery
 • AIS: ships on both channels with name, type, course and destination on a map
 • APRS: amateur radio positions on a map
-• Radiosondes (Vaisala RS41): position, altitude and flight path of weather balloons
+• Radiosondes (Vaisala RS41, Graw DFM, Meteomodem M10/M20): position, altitude and flight path of weather balloons
 • Further decoders: POCSAG and FLEX paging, DMR and dPMR digital voice, ACARS and VDL2 aeronautical data link
 • Band plan, antenna calculator (dipole, monopole, 5/8 λ, V dipole, J-pole, coax λ/4)
 • Recordings: audio as WAV, raw signal as cu8; a raw recording can be played back as if the stick were connected

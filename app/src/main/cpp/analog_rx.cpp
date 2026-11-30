@@ -624,7 +624,12 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     audio_.write(stereoOut_.data(), m);
     if (tap) feedTap(m);
     if (sonde && !sondeBuf_.empty()) {
-        if (sondeOn_.load()) this->sonde.feed(sondeBuf_.data(), sondeBuf_.size());
+        if (sondeOn_.load()) {
+            this->sonde.feed(sondeBuf_.data(), sondeBuf_.size());
+            dfm.feed(sondeBuf_.data(), sondeBuf_.size());
+            m10.feed(sondeBuf_.data(), sondeBuf_.size());
+            m20.feed(sondeBuf_.data(), sondeBuf_.size());
+        }
         if (dmrOn_.load()) dmr.feed(sondeBuf_.data(), sondeBuf_.size());
         if (dpmrOn_.load()) dpmr.feed(sondeBuf_.data(), sondeBuf_.size());
     }

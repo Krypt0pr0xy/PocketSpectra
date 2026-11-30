@@ -15,8 +15,15 @@ object SondeSearch {
     const val FROM = 400_000_000L
     const val TO = 406_000_000L
     const val RASTER = 10_000
-    /** channel filter of the sonde receiver (NFM) */
+    /**
+     * Channel filter (NFM) of the search and of RS41 and DFM. On recordings of real sondes with
+     * noise added (tests/sonde/sonde_file.cpp): all four types give their frame starts on 15 kHz;
+     * RS41 and DFM lose about 2 dB per step to 20 and 25 kHz. 12.5 kHz would gain 2 dB but leaves
+     * the fine tuning less room to catch a sonde beside the channel.
+     */
     const val BANDWIDTH = 15_000
+    /** Channel filter for M10 and M20 (hard-keyed, about 20 kHz wide): about 4 dB better than 15 kHz on recordings */
+    const val BANDWIDTH_WIDE = 20_000
     /**
      * A header comes every second, and the first one may pass while the fine tuning still pulls a
      * signal beside the raster into the filter (recordings of real sondes tuned up to 8 kHz off:
@@ -99,5 +106,36 @@ class SyncActivity(
 
     private companion object {
         const val STEP_MS = 20
+    }
+}
+
+/**
+ * Channel filter for the sonde type that is heard: every channel starts on the width of the
+ * search; the counters of frame starts per type (RS41, DFM, M10, M20) say which type sends, and
+ * M10 and M20 get the wider filter.
+ */
+class SondeFilter {
+    private var last: LongArray? = null
+    var width = SondeSearch.BANDWIDTH
+        private set
+
+    /** New channel: back to the width of the search. */
+    @Synchronized fun reset() {
+        width = SondeSearch.BANDWIDTH
+        last = null
+    }
+
+    /** [counts] as they are now; returns the new width when the type heard since the last call needs another one. */
+    @Synchronized fun update(counts: LongArray): Int? {
+        val old = last
+        last = counts.copyOf()
+        if (old == null || counts.size < 4) return null
+        val narrow = counts[0] - old[0] + counts[1] - old[1]
+        val wide = counts[2] - old[2] + counts[3] - old[3]
+        if (narrow == wide) return null  // nothing heard (or both: no reason to change)
+        val want = if (wide > narrow) SondeSearch.BANDWIDTH_WIDE else SondeSearch.BANDWIDTH
+        if (want == width) return null
+        width = want
+        return want
     }
 }

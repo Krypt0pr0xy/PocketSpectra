@@ -21,6 +21,7 @@
 // The frame is corrected first, then every block is checked: blocks with a bad CRC are skipped
 // (also after a wrong correction), a frame needs a good status block to be reported.
 #pragma once
+#include "sonde_fsk.h"
 #include <atomic>
 #include <cstdint>
 #include <mutex>
@@ -29,15 +30,8 @@
 
 class Rs41Decoder {
 public:
-    struct Frame {
-        std::string serial;
-        int frame = -1;
-        double lat = 0, lon = 0, alt = 0;  // valid if hasPos
-        double vE = 0, vN = 0, vU = 0;     // m/s
-        int sats = 0;
-        float batteryV = 0;
-        bool hasPos = false;
-    };
+    // type "RS41"; sats = -1 in a frame whose GPS block was lost
+    using Frame = SondeFrame;
     static constexpr int kRate = 48000;
 
     // clears sync and pending frames

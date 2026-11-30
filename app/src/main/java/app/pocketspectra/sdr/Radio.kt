@@ -1959,29 +1959,47 @@ object Radio : UsbConnector.Listener {
         _sondeFreq.value = hz
         prefs.sondeFreq = hz
         if (_function.value == Function.SONDE) {
+            sondeChannelChanged()
             if (sondeScanner.running) sondeScanner.stop()  // onScanStopped tunes to hz
-            else NativeSdr.analogTune(hz)
+            else tuneSonde()
         }
     }
 
-    /** NFM 15 kHz on [sondeFreq], no squelch, audio muted (the data is loud and unpleasant). */
+    /** channel filter for the sonde type heard on the current channel */
+    private val sondeFilter = SondeFilter()
+
+    /** Another channel: the filter starts on the search width, an unnamed sonde is forgotten. */
+    private fun sondeChannelChanged() {
+        sondeFilter.reset()
+        sonde.retuned()
+    }
+
+    /** NFM on [sondeFreq] with the filter of the type heard there, no squelch, audio muted (the data is loud and unpleasant). */
     private fun tuneSonde() {
-        NativeSdr.setDemod(Demod.NFM.id, SondeSearch.BANDWIDTH)
+        NativeSdr.setDemod(Demod.NFM.id, sondeFilter.width)
         NativeSdr.setSquelch(-200f)
         NativeSdr.setAudioMuted(true)
         NativeSdr.analogTune(_sondeFreq.value)
     }
 
     /**
-     * NFM 15 kHz with the RS41 decoder on the discriminator; audio muted. The fine tuning is always
-     * on: a sonde or a stick is often some kHz beside the frequency, and sondes drift. With the
-     * sonde decoder on it follows the frames of the sonde only (AnalogRx::afcUpdate).
+     * NFM with the sonde decoders (RS41, DFM, M10, M20) on the discriminator; audio muted. The fine
+     * tuning is always on: a sonde or a stick is often some kHz beside the frequency, and sondes
+     * drift. With the sonde decoders on it follows the frames of the sonde only (AnalogRx::afcUpdate).
      */
     fun startSonde() {
         if (!ensureDevice(Function.SONDE)) return
         switchTo(Function.SONDE)
         NativeSdr.setAfc(true)
+        sondeChannelChanged()
         tuneSonde()
+        // M10 and M20 are wider than the search filter: switch when their frame starts arrive
+        sonde.onPoll = {
+            sondeFilter.update(NativeSdr.sondeSyncCounts())?.let {
+                AppLog.i("Sonde: Kanalfilter $it Hz")
+                if (_function.value == Function.SONDE) NativeSdr.setDemod(Demod.NFM.id, it)
+            }
+        }
         sonde.start(lastLocation())
         RadioService.refresh(app)
     }
@@ -1996,7 +2014,9 @@ object Radio : UsbConnector.Listener {
     private val sondeScanHost = object : Scanner.Host {
         override fun onWindow(center: Long) {}
 
-        override fun onListen(ch: ScanChannel, center: Long) {}
+        override fun onListen(ch: ScanChannel, center: Long) {
+            sondeChannelChanged()
+        }
 
         override fun onScanStopped() {
             // found: stays on that channel; stopped by the user: back to the frequency set before
@@ -2008,7 +2028,7 @@ object Radio : UsbConnector.Listener {
                 _sondeFreq.value = found
                 prefs.sondeFreq = found
                 RadioService.refresh(app)
-            }
+            } else sondeChannelChanged()  // back on the frequency set before
             tuneSonde()
         }
     }
@@ -2031,6 +2051,7 @@ object Radio : UsbConnector.Listener {
             if (_function.value != Function.SONDE) return
         }
         sondeFoundFreq = 0
+        sondeChannelChanged()
         val channels = SondeSearch.channels(sondeScanner.state.value.hits.filter { !it.unverified }.map { it.freq })
         AppLog.i("Sondensuche: ${countOf(channels.size, "Kanal", "Kanäle")}")
         sondeScanner.start(channels, true, prefs.scanThreshold, 5000, sondeScanHost, sondeActivity)

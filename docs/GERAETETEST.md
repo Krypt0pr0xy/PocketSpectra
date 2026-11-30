@@ -78,6 +78,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **G-10** APRS 144,800 MHz: Stationen auf der Karte
 - [ ] **G-11** Radiosonde zur Startzeit: Position und Höhe
 - [ ] **G-12** VDL2 136,975 MHz: Nachrichten
+- [ ] **G-15** Radiosonde eines anderen Typs (DFM, M10, M20), falls in Reichweite: Typ steht in der Liste, Position erscheint; DFM zeigt nach einigen Sekunden die Seriennummer
 - [ ] **G-14** Radiosonde zur Startzeit, „Suchen“: bleibt auf der Frequenz der Sonde stehen, Position erscheint, auch wenn „AFC“ eine Ablage von einigen kHz zeigt; ohne Sonde läuft die Suche weiter
 
 **Einstellungen**
