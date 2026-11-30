@@ -16,11 +16,13 @@ object SondeSearch {
     const val TO = 406_000_000L
     const val RASTER = 10_000
     /**
-     * Channel filter (NFM) of the search and of RS41 and DFM. Host test sonde_types: on 15 kHz all
-     * four types give their frame starts; the RS41 loses about 4 dB on 20 kHz.
+     * Channel filter (NFM) of the search and of RS41 and DFM. On recordings of real sondes with
+     * noise added (tests/sonde/sonde_file.cpp): all four types give their frame starts on 15 kHz;
+     * RS41 and DFM lose about 2 dB per step to 20 and 25 kHz. 12.5 kHz would gain 2 dB but fails
+     * when the sonde is 4 kHz beside the channel.
      */
     const val BANDWIDTH = 15_000
-    /** Channel filter for M10 and M20 (about 20 kHz wide): best in the host test, 0.5 dB over 15 kHz */
+    /** Channel filter for M10 and M20 (hard-keyed, about 20 kHz wide): about 4 dB better than 15 kHz on recordings */
     const val BANDWIDTH_WIDE = 20_000
     /**
      * A header comes every second, and the first one may pass while the fine tuning still pulls a

@@ -7,6 +7,7 @@
 // width, afterwards each type gets its own.
 //   types_test          all checks
 //   types_test sweep    more levels and widths
+// Recordings of real sondes go through the same path with sonde_file.cpp.
 #include "analog_rx.h"
 #include "dfm_tx.h"
 #include "m10_tx.h"
@@ -25,12 +26,13 @@ struct Type {
     int frames;            // frame starts sent
     int reports;           // frames the decoder can report (DFM: one per second)
     bool invert = false;
+    double bt = 0.5;       // Gaussian shaping of the frequency; large = hard keying
 };
 
 // Complex baseband at 240 kS/s on the offset channel, carrier power 1 (frequency shaped as in
 // sonde_tx.h: Gaussian, BT 0.5), plus white noise for the given C/N0, as the stick's bytes.
 static std::vector<uint8_t> signal(const Type& t, double cn0, unsigned seed = 1) {
-    const double sps = kRate / t.symRate, sig = std::sqrt(std::log(2.0)) / (2 * M_PI * 0.5) * std::sqrt(2.0);
+    const double sps = kRate / t.symRate, sig = std::sqrt(std::log(2.0)) / (2 * M_PI * t.bt) * std::sqrt(2.0);
     const size_t ns = (size_t)(t.sym.size() * sps);
     std::mt19937 rng(seed);
     // noise 0.25 of full scale per component; the carrier level follows from C/N0
@@ -106,9 +108,12 @@ int main(int argc, char** argv) {
         s17.serial = 23012345;
         s17.mode = 3;
         types.push_back({"DFM17", "23012345", 1, 2500, 3000, dfm_tx::transmit(s17, 45), 45, 10, true});
-        types.push_back({"M10", "901 2 12345", 2, 9615, 5800, m10_tx::transmit(50), 50, 50});
-        types.push_back({"M10+", "901 2 12345", 2, 9615, 5800, m10_tx::transmit(50, 0xAF), 50, 50});
-        types.push_back({"M20", "305-2-12345", 3, 9600, 5800, m20_tx::transmit(50), 50, 50});
+        // M10 and M20 key the frequency hard: with the Gaussian shaping of the other types the
+        // generated signals lost 0.5 dB on a 15 kHz filter, recordings of real sondes and these
+        // signals lose about 4 dB
+        types.push_back({"M10", "901 2 12345", 2, 9615, 5800, m10_tx::transmit(50), 50, 50, false, 5});
+        types.push_back({"M10+", "901 2 12345", 2, 9615, 5800, m10_tx::transmit(50, 0xAF), 50, 50, false, 5});
+        types.push_back({"M20", "305-2-12345", 3, 9600, 5800, m20_tx::transmit(50), 50, 50, false, 5});
     }
 
     // ---- strong signal on the width of the search (15 kHz, see the table below): every type through the one poll, nothing else counts
@@ -158,16 +163,15 @@ int main(int argc, char** argv) {
                 foreign += h.others(t);
                 siblings += h.sibling(t);
                 noForeign &= h.good(t) == (int)h.frames.size();
-                if (w == kSearchWidth && !sweep) {
-                    if (i == 0) searchOk &= fr >= 90;
-                    if (i == 1) searchOk &= sy >= 80;
-                }
+                // the search listens on 15 kHz; afterwards M10 and M20 get 20 kHz
+                if (!sweep && w == kSearchWidth && i == 1) searchOk &= sy >= 75;
+                if (!sweep && w == (t.counter < 2 ? 15000 : 20000) && i == 0) searchOk &= fr >= 90;
             }
             printf("\n");
         }
     }
     CHECK(noForeign && foreign == 0, "Rauschreihe: kein Rahmen mit falschem Typ oder falscher Serie, %ld Rahmenanfänge in einem Decoder der anderen Filterklasse (M10/M20 untereinander: %ld)", foreign, siblings);
-    if (!sweep) CHECK(searchOk, "Suchbreite 15 kHz: bei 57 dBHz mindestens 90 %% der Rahmen jedes Typs, bei 53 dBHz mindestens 80 %% der Rahmenanfänge");
+    if (!sweep) CHECK(searchOk, "bei 53 dBHz auf der Suchbreite 15 kHz mindestens 75 %% der Rahmenanfänge jedes Typs; bei 57 dBHz mindestens 90 %% der Rahmen auf der Breite des Typs (M10/M20: 20 kHz)");
     printf(fails ? "SONDE TYPES TEST FAILED (%d)\n" : "sonde_types: all checks passed\n", fails);
     return fails ? 1 : 0;
 }
