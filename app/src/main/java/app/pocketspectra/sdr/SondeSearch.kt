@@ -17,8 +17,17 @@ object SondeSearch {
     const val RASTER = 10_000
     /** channel filter of the sonde receiver (NFM) */
     const val BANDWIDTH = 15_000
-    /** a header comes every second: time for two, plus the settling after tuning */
-    const val VERIFY_MS = 2500
+    /**
+     * A header comes every second, and the first one may pass while the fine tuning still pulls a
+     * signal beside the raster into the filter (recordings of real sondes tuned up to 8 kHz off:
+     * first header after at most 2.5 s).
+     */
+    const val VERIFY_MS = 3500
+    /** after the first header: time for the fine tuning to settle before the offset is read */
+    const val SETTLE_MS = 300L
+
+    /** The raster frequency a signal at [hz] is named by (sondes are set in 10 kHz steps). */
+    fun raster(hz: Long): Long = Math.round(hz.toDouble() / RASTER) * RASTER
     /** one lost header does not end "active" */
     const val ACTIVE_MS = 3000
 
@@ -36,14 +45,17 @@ object SondeSearch {
  * Scanner activity check by a counter of frame starts ([syncs], only ever grows): a channel is
  * the wanted kind when the counter moves within [verifyMs] after tuning, and stays active while
  * it moves at least every [activeMs]. Carriers without frame starts are listed as not decoded;
- * the first channel with frame starts ends the search ([onFound] is told before the scanner
- * hands over).
+ * the first channel with frame starts ends the search. The signal may sit beside the channel
+ * (sonde or stick off frequency): [afcHz] says how far the fine tuning moved the receiver, the
+ * hit is listed under the raster frequency next to the real one with the rest as its offset, and
+ * [onFound] is told that raster frequency before the scanner hands over.
  */
 class SyncActivity(
     private val syncs: () -> Long,
     private val verifyMs: Int,
     private val activeMs: Int,
-    private val onFound: () -> Unit = {},
+    private val afcHz: () -> Float = { 0f },
+    private val onFound: (Long) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
     private val wait: suspend (Long) -> Unit = { delay(it) },
 ) : Scanner.Activity {
@@ -61,11 +73,18 @@ class SyncActivity(
             if (c > start) {
                 lastCount = c
                 lastSeen = clock()
-                onFound()
+                wait(SondeSearch.SETTLE_MS)
                 return true
             }
         }
         return false
+    }
+
+    override fun hit(ch: ScanChannel): Pair<ScanChannel, Int> {
+        val real = ch.freq + Math.round(afcHz())
+        val name = SondeSearch.raster(real)
+        onFound(name)
+        return ch.copy(freq = name) to (real - name).toInt()
     }
 
     override fun active(): Boolean {

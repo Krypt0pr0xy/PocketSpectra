@@ -30,26 +30,45 @@ class SondeSearchTest {
         var now = 0L
         var count = 0L
         var found = 0
-        val activity = SyncActivity({ count }, SondeSearch.VERIFY_MS, SondeSearch.ACTIVE_MS, { found++ }, { now }) { ms ->
+        var afc = 0f
+        var foundAt = 0L
+        val activity = SyncActivity({ count }, SondeSearch.VERIFY_MS, SondeSearch.ACTIVE_MS, { afc }, { foundAt = it; found++ }, { now }) { ms ->
             for (t in now + 1..now + ms) if (t in headerAtMs) count++
             now += ms
         }
     }
 
-    @Test fun aHeaderWithinTwoAndAHalfSecondsIsASonde() = runBlocking {
-        // tuned just after a header and the next one lost: the third comes after 2.1 s
+    @Test fun aHeaderWithinTheTimeIsASonde() = runBlocking {
+        // tuned just after a header, the next one lost while the fine tuning settles: the third comes after 2.1 s
         val a = Air(setOf(2100L))
         assertTrue(a.activity.verify())
-        assertEquals(1, a.found)
-        assertEquals(2100L, a.now)  // answers at once, does not wait for the rest of the time
+        // answers after the settling time, does not wait for the rest of the 3.5 s
+        assertEquals(2100L + SondeSearch.SETTLE_MS, a.now)
+    }
+
+    @Test fun aSondeBesideTheRasterIsNamedByTheNextRasterFrequency() {
+        val a = Air(emptySet())
+        val scanned = ScanChannel(403_010_000, Demod.NFM, 15_000)
+        // 3.2 kHz above the channel: the channel names it, the rest is its offset
+        a.afc = 3200f
+        assertEquals(scanned to 3200, a.activity.hit(scanned))
+        assertEquals(403_010_000L, a.foundAt)
+        // 6.4 kHz below: it belongs to the channel below, 3.6 kHz above that one
+        a.afc = -6400f
+        assertEquals(scanned.copy(freq = 403_000_000) to 3600, a.activity.hit(scanned))
+        assertEquals(403_000_000L, a.foundAt)
+        assertEquals(2, a.found)
+        // on the raster
+        a.afc = 40f
+        assertEquals(scanned to 40, a.activity.hit(scanned))
     }
 
     @Test fun aCarrierWithoutHeadersIsNotASonde() = runBlocking {
-        val a = Air(setOf(2600L))
+        val a = Air(setOf(3600L))
         a.count = 7  // headers counted on earlier channels do not count here
         assertFalse(a.activity.verify())
         assertEquals(0, a.found)
-        assertEquals(2500L, a.now)
+        assertEquals(3500L, a.now)
     }
 
     @Test fun activeUntilThreeSecondsWithoutHeader() = runBlocking {
@@ -60,6 +79,14 @@ class SondeSearchTest {
         a.count++; assertTrue(a.activity.active())       // the sonde is back
         a.now = 6500; assertTrue(a.activity.active())
         a.now = 6700; assertFalse(a.activity.active())
+    }
+
+    @Test fun otherActivitiesListTheScannedChannel() {
+        val other = object : Scanner.Activity {
+            override suspend fun verify() = true
+            override fun active() = true
+        }
+        assertEquals(ch to 0, other.hit(ch))
     }
 
     @Test fun onlyTheSondeSearchListsCarriersAndStopsOnAHit() {
@@ -101,5 +128,37 @@ class SondeSearchTest {
         assertEquals(100, hits.size)
         assertEquals(401_190_000L, hits.first().freq)
         assertFalse(hits.any { it.unverified })  // what the analog scanner and the voice search record
+    }
+
+    @Test fun aCarrierOnNeighbourChannelsIsListedOnce() {
+        val below = ScanChannel(403_000_000, Demod.NFM, 15_000)
+        val above = ScanChannel(403_020_000, Demod.NFM, 15_000)
+        val far = ScanChannel(403_030_000, Demod.NFM, 15_000)
+        // strongest first (the scanner takes the strongest channel of a window first): the weaker neighbours add nothing
+        var hits = mergeHit(emptyList(), ch, 20f, 1000, unverified = true)
+        hits = mergeHit(hits, below, 12f, 2000, unverified = true)
+        hits = mergeHit(hits, above, 9f, 3000, unverified = true)
+        assertEquals(listOf(403_010_000L), hits.map { it.freq })
+        // a stronger neighbour takes its place; a carrier two channels away is another signal
+        hits = mergeHit(hits, above, 25f, 4000, unverified = true)
+        assertEquals(listOf(403_020_000L), hits.map { it.freq })
+        hits = mergeHit(hits, ScanChannel(403_040_000, Demod.NFM, 15_000), 9f, 5000, unverified = true)
+        assertEquals(listOf(403_040_000L, 403_020_000L), hits.map { it.freq })
+        // a sonde found next to a carrier entry: the entry was that sonde
+        hits = mergeHit(hits, far, 18f, 6000, offsetHz = -4200)
+        assertEquals(listOf(403_030_000L), hits.map { it.freq })
+        assertFalse(hits.single().unverified)
+        assertEquals(-4200, hits.single().offsetHz)
+        // and its neighbours are not listed as carriers afterwards
+        hits = mergeHit(hits, above, 30f, 7000, unverified = true)
+        assertEquals(1, hits.size)
+    }
+
+    @Test fun recognisedHitsOnNeighbourChannelsStaySeparate() {
+        // what the analog scanner and the voice search record (12.5 kHz channels with 12.5 kHz width)
+        val a = ScanChannel(446_006_250, Demod.NFM, 12_500)
+        val b = ScanChannel(446_018_750, Demod.NFM, 12_500)
+        val hits = mergeHit(mergeHit(emptyList(), a, 10f, 1), b, 20f, 2)
+        assertEquals(2, hits.size)
     }
 }

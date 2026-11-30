@@ -75,6 +75,7 @@ fun SondeScreen() {
     val tracks by Radio.sonde.tracks.collectAsState()
     val freq by Radio.sondeFreq.collectAsState()
     val scan by Radio.sondeScanner.state.collectAsState()
+    val sig by Radio.signal.collectAsState()
     val offline by Radio.offlineMaps.installed.collectAsState()
     val active = fn == Function.SONDE
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
@@ -127,6 +128,8 @@ fun SondeScreen() {
             }
             if (scan.running) OutlinedButton(onClick = { Radio.stopSondeScan() }) { Text(tr("Abbrechen"), maxLines = 1, softWrap = false) }
             else OutlinedButton(onClick = { search() }) { Text(if (found > 0) tr("Weitersuchen") else tr("Suchen"), maxLines = 1, softWrap = false) }
+            // how far beside the frequency the sonde really sits (the receiver follows it by itself)
+            if (active && !scan.running && kotlin.math.abs(sig.afcHz) >= 500f) Badge(afcLabel(sig.afcHz), Accent)
         }
         if (scan.running) {
             // what the search does right now: the range of the window, or the channel it checks for a sonde
@@ -190,7 +193,13 @@ fun SondeScreen() {
                                     Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text(formatMhz(h.freq, 3), fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
                                         Text(
-                                            tr("{0} · zuletzt {1}", if (h.unverified) tr("Träger, nicht dekodiert") else tr("Sonde"), SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale).format(Date(h.lastSeen))),
+                                            tr(
+                                                "{0} · zuletzt {1}",
+                                                if (h.unverified) tr("Träger, nicht dekodiert")
+                                                // found beside the raster frequency: sonde or stick off frequency
+                                                else tr("Sonde") + if (kotlin.math.abs(h.offsetHz) >= 500) String.format(app.pocketspectra.i18n.I18n.locale, " %+.1f kHz", h.offsetHz / 1000f) else "",
+                                                SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale).format(Date(h.lastSeen)),
+                                            ),
                                             color = if (h.unverified) TextDim else Good, fontSize = Type.Caption, maxLines = 1, softWrap = false,
                                         )
                                     }

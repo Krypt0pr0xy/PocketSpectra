@@ -266,7 +266,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
                 running = true, status = "Suche 402,000 MHz – 403,020 MHz", channels = 598, windows = 7, window = 3,
                 hits = listOf(
                     app.pocketspectra.sdr.ScanHit(401_500_000, "", Demod.NFM, 15_000, now - 4_000, 14f, 1, unverified = true),
-                    app.pocketspectra.sdr.ScanHit(403_000_000, "", Demod.NFM, 15_000, now - 95_000, 21f, 1),
+                    app.pocketspectra.sdr.ScanHit(403_000_000, "", Demod.NFM, 15_000, now - 95_000, 21f, 1, offsetHz = 3200),
                 ),
             ),
         )

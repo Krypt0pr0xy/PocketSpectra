@@ -701,7 +701,8 @@ object Radio : UsbConnector.Listener {
         NativeSdr.setDeemphasis(if (s.deemph75) 75f else 50f)
         NativeSdr.setVolume(1f) // no in-app volume: the phone buttons set the level
         NativeSdr.setNoiseReduction(_analog.value.nr)
-        if (_function.value != Function.VDL2) NativeSdr.setAfc(_analog.value.afc)  // VDL2 runs without AFC
+        // VDL2 runs without AFC, the sonde function always with it
+        if (_function.value != Function.VDL2) NativeSdr.setAfc(_function.value == Function.SONDE || _analog.value.afc)
     }
 
     /** Changes settings from the UI, stores them and applies them right away if connected. */
@@ -942,6 +943,7 @@ object Radio : UsbConnector.Listener {
             Function.SONDE -> {
                 sondeScanner.stop()
                 sonde.stop()
+                NativeSdr.setAfc(_analog.value.afc)  // was on for the sonde
                 NativeSdr.setAudioMuted(false)
             }
             Function.DIGIVOICE -> {
@@ -1970,10 +1972,15 @@ object Radio : UsbConnector.Listener {
         NativeSdr.analogTune(_sondeFreq.value)
     }
 
-    /** NFM 15 kHz with the RS41 decoder on the discriminator; audio muted. */
+    /**
+     * NFM 15 kHz with the RS41 decoder on the discriminator; audio muted. The fine tuning is always
+     * on: a sonde or a stick is often some kHz beside the frequency, and sondes drift. With the
+     * sonde decoder on it follows the frames of the sonde only (AnalogRx::afcUpdate).
+     */
     fun startSonde() {
         if (!ensureDevice(Function.SONDE)) return
         switchTo(Function.SONDE)
+        NativeSdr.setAfc(true)
         tuneSonde()
         sonde.start(lastLocation())
         RadioService.refresh(app)
@@ -1983,16 +1990,13 @@ object Radio : UsbConnector.Listener {
 
     val sondeScanner by lazy { Scanner(scope) }
 
-    /** channel the search is checking, and the one where it found frame headers (0 = none) */
-    @Volatile private var sondeScanFreq = 0L
+    /** raster frequency of the sonde the search found (0 = none) */
     @Volatile private var sondeFoundFreq = 0L
 
     private val sondeScanHost = object : Scanner.Host {
         override fun onWindow(center: Long) {}
 
-        override fun onListen(ch: ScanChannel, center: Long) {
-            sondeScanFreq = ch.freq
-        }
+        override fun onListen(ch: ScanChannel, center: Long) {}
 
         override fun onScanStopped() {
             // found: stays on that channel; stopped by the user: back to the frequency set before
@@ -2010,13 +2014,14 @@ object Radio : UsbConnector.Listener {
     }
 
     private val sondeActivity = SyncActivity(
-        { NativeSdr.sondeSyncs() }, SondeSearch.VERIFY_MS, SondeSearch.ACTIVE_MS, onFound = { sondeFoundFreq = sondeScanFreq },
+        { NativeSdr.sondeSyncs() }, SondeSearch.VERIFY_MS, SondeSearch.ACTIVE_MS, { NativeSdr.afcHz() }, onFound = { sondeFoundFreq = it },
     )
 
     /**
      * Searches 400-406 MHz for a sonde (starts the sonde function if needed): the scanner looks at
-     * every carrier above the noise for up to 2.5 s. The first one with frame headers ends the
-     * search, it becomes [sondeFreq] and the decoder goes on there. Carriers without headers
+     * every carrier above the noise for up to 3.5 s, the fine tuning pulling the receiver onto a
+     * signal beside the raster. The first one with frame headers ends the search; the raster
+     * frequency next to where the signal really sits becomes [sondeFreq] and the decoder goes on there. Carriers without headers
      * (sondes of other types, interference) are listed as not decoded. Channels of sondes already
      * in the list are left out, so a second search finds a second sonde.
      */
