@@ -305,7 +305,9 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
         local n=$1 l=$2 g=$3 snr=$4; shift 4
         python3 -I $T/fax/gen_fax.py $D/$n.f32 $D/$n.pgm lines=60 $g >/dev/null
         $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr
-        report "$l: " java -cp $D/java FaxTest $D/$n-usb.f32 $D/$n.pgm $D/$n-out.pgm "$@"
+        # FaxTest.compare is not JIT-compiled: C2 of OpenJDK 21.0.13 (Debian) aborts the JVM while
+        # compiling it (Internal Error type.cpp:1283); interpreted it gives the same result
+        report "$l: " java -XX:CompileCommand=quiet -XX:CompileCommand=exclude,FaxTest::compare -cp $D/java FaxTest $D/$n-usb.f32 $D/$n.pgm $D/$n-out.pgm "$@"
       }
       fx clean "USB, SNR 25 dB" "" 25 offset=0
       fx ioc288 "IOC 288" "ioc=288" 25
