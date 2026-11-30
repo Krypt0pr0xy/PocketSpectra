@@ -289,6 +289,28 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         )
         shot("g12c_rtty") { app.pocketspectra.ui.RttyScreen() }
     }
+    // DCF77 on the day summer time begins: time confirmed, change announced, minute half read, one unclear second
+    @Test fun dcf77() {
+        demo(Function.DCF77)
+        val m = app.pocketspectra.timecode.Dcf77Code.decode(app.pocketspectra.timecode.dcf77Bits(2026, 3, 29, 1, 47, a1 = true), 59)!!
+        val cells = app.pocketspectra.timecode.dcf77Bits(2026, 3, 29, 1, 48, a1 = true).copyOf(37)
+        val q = FloatArray(37) { if (it == 9) 0.2f else 0.9f }
+        setFlow(
+            Radio.dcf77, "_state",
+            app.pocketspectra.sdr.Dcf77State(
+                running = true, carrier = true, offsetHz = -12.0, snrDb = 24.0, locked = true, lowLevel = 0.16, minuteSync = true,
+                cells = cells, quality = q, confirmed = m, utcMs = m.utcMillis() + 37_400, wallMs = System.currentTimeMillis(), sinceConfirmed = 0, phoneDiffMs = -300,
+            ),
+        )
+        shot("g12d_dcf77") { app.pocketspectra.ui.Dcf77Screen() }
+    }
+    // just started on a stick without long wave: hint, no time yet, second clock still searching
+    @Test fun dcf77Searching() {
+        demo(Function.DCF77)
+        setFlow(Radio, "_device", DeviceState.Connected("RTL-SDR Blog V3", listOf(0, 90, 200, 496)))
+        setFlow(Radio.dcf77, "_state", app.pocketspectra.sdr.Dcf77State(running = true, carrier = true, offsetHz = 31.0, snrDb = 9.0))
+        shot("g12e_dcf77_sucht") { app.pocketspectra.ui.Dcf77Screen() }
+    }
     @Test fun satellites() { demo(); shot("g13_satelliten") { app.pocketspectra.ui.SatelliteScreen() } }
     @Test fun ais() { demo(Function.AIS); shot("g14_ais") { app.pocketspectra.ui.AisScreen() } }
     @Test fun acars() { demo(Function.ACARS); shot("g15_acars") { app.pocketspectra.ui.AcarsScreen() } }
