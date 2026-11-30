@@ -126,7 +126,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-08 | AIS-Schiffe auf der Karte | Digital → AIS | `host:ais` `junit:AisParserTest` `ui:G-08` `galerie:g14_ais` | ja |
 | G-09 | ACARS, vier Kanäle gleichzeitig, Suche, Filter je Flugzeug | Digital → ACARS | `host:acars` `junit:AcarsParserTest` `junit:UniqueKeysTest` `ui:G-09` `galerie:g15_acars` | ja |
 | G-10 | APRS mit allen Formaten (auch Mic-E), Karte mit Spur | Digital → APRS | `host:aprs` `junit:AprsParserTest` `ui:G-10` `galerie:g15b_aprs` | ja |
-| G-11 | Radiosonden RS41: Position, Höhe, Flugbahn, Landeplatz | Digital → Sonden | `host:sonde` `junit:SondeRunnerTest` `ui:G-11` `galerie:g15c_sonden` | ja |
+| G-11 | Radiosonden RS41: Position, Höhe, Flugbahn, Landeplatz; Fehlerkorrektur der Rahmen (Reed-Solomon, bis 12 Byte je Codewort) | Digital → Sonden | `host:sonde` `junit:SondeRunnerTest` `ui:G-11` `galerie:g15c_sonden` | ja |
 | G-12 | VDL2 mit ACARS-Inhalt, „Nur ACARS“ | Digital → VDL2 | `host:vdl2` `junit:Vdl2RunnerTest` `junit:UniqueKeysTest` `ui:G-12` `galerie:g15d_vdl2` | ja |
 | G-13 | Laufende Funktion im Reiter markiert | Digital | `galerie:g15f_digital_reiter` | – |
 
