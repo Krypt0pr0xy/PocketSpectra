@@ -68,9 +68,10 @@ import org.osmdroid.views.overlay.Overlay
 
 /**
  * APRS frequencies: Europe and North America on 2 m; 145.825 MHz is the packet digipeater of the
- * ISS and of other amateur satellites (AMSAT, "Live Digipeater Satellites": ISS 145.825 MHz
- * 1k2 AFSK/APRS; ARISS, "Contact the ISS"); 432.500 MHz is the APRS frequency on 70 cm in IARU
- * Region 1 (VHF Handbook, UHF band plan: "432.500 New APRS frequency"), used with 1200 and 9600 Bd.
+ * ISS and of other amateur satellites (AMSAT, "Live Digipeater Satellites",
+ * amsat.org/live-digipeater-satellites: "ISS 145.825 MHz (1k2 AFSK/APRS)"); 432.500 MHz is the
+ * APRS frequency on 70 cm in IARU Region 1 (IARU R1 UHF band plan 2020, read in the copy at
+ * irts.ie/dnloads/IARU-R1-Bandplan-UHF-2020.pdf: "432.500 New APRS frequency").
  */
 private val APRS_FREQS get() = listOf(
     144_800_000L to tr("144,800 (Europa)"), 144_390_000L to "144,390 (USA)",
