@@ -37,6 +37,24 @@ static Result decode(const std::vector<float>& disc, int rate, int n) {
     return r;
 }
 
+// Two frames in a row of a real sonde (serial 310-3-01971) as their bytes, with the values another
+// decoder gave for them: issue 1005 of github.com/projecthorus/radiosonde_auto_rx, the files
+// ..._M20_401467000.raw.txt and ..._M20-310-3-01971_M20_401467_sonde.log.
+static const char* kPublishedM20[2] = {
+    "452080bba6016101017277015e029d04ecea2dcd1e7b00000150093e016b4044056332a90000cc5f0000000000000021"
+    "4c000024c7912c4b5e753a000030001000000007b26c",
+    "452080bba601600101739f01c0041f04eceb2dcd1e7c0000011d093e016b4093056332d00000cc5e0000000000000021"
+    "4c00002d4992234960053a000030001000000007bbfd"};
+// from the log: latitude, longitude, height, climb, speed over ground, heading, battery
+static const double kPublishedM20Values[2][7] = {{23.80602, 90.38711, 948.4, 3.4, 7.6, 27.6, 2.6}, {23.80610, 90.38715, 951.4, 2.9, 11.5, 23.0, 2.6}};
+
+static std::vector<uint8_t> unhex(const char* s) {
+    std::vector<uint8_t> v;
+    unsigned b;
+    for (; s[0] && s[1] && sscanf(s, "%2x", &b) == 1; s += 2) v.push_back((uint8_t)b);
+    return v;
+}
+
 int main() {
     const int rate = 48000;
     // ---- frame logic on a perfect discriminator signal
@@ -116,6 +134,32 @@ int main() {
         printf("\n");
     }
     CHECK(ref >= n - 2 && worst >= 0, "25 kHz, C/N0 58 dBHz (SNR 14 dB): %d von %d, nirgends falsche Werte", ref, n);
+    // ---- frames of a real sonde against the values of the log published with them
+    {
+        Symbols sym;
+        idle(sym, 300);
+        for (const char* hex : kPublishedM20) {
+            auto f = unhex(hex);
+            f.push_back(0);  // the coding runs on for a moment
+            meteomodemFrame(sym, f);
+            idle(sym, 600);
+        }
+        M20Decoder d(rate);
+        auto disc = ideal(sym, M20Decoder::kSymbolRate, rate);
+        d.feed(disc.data(), disc.size());
+        auto got = d.poll();
+        bool ok = got.size() == 2;
+        for (size_t n = 0; ok && n < 2; n++) {
+            const SondeFrame& f = got[n];
+            const double* v = kPublishedM20Values[n];
+            const double speed = std::hypot(f.vE, f.vN), heading = std::atan2(f.vE, f.vN) * 180 / M_PI;
+            ok = f.serial == "310-3-01971" && f.hasPos && std::fabs(f.lat - v[0]) < 6e-6 && std::fabs(f.lon - v[1]) < 6e-6 && std::fabs(f.alt - v[2]) < 0.06 &&
+                 std::fabs(f.vU - v[3]) < 0.06 && std::fabs(speed - v[4]) < 0.06 && std::fabs(heading - v[5]) < 0.06 && std::fabs(f.batteryV - v[6]) < 0.06;
+        }
+        CHECK(ok && got[1].frame == got[0].frame + 1, "Rahmen einer echten Sonde (radiosonde_auto_rx, Issue 1005): %zu von 2, Serie %s, Position, Höhe, Steigen, Tempo, Kurs und Batterie wie im Log",
+              got.size(), got.empty() ? "-" : got[0].serial.c_str());
+    }
+
     {
         auto nz = noiseOnly(600, 25000, 9);
         M20Decoder d(rate);

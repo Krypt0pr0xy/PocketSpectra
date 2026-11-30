@@ -57,6 +57,27 @@ static Result decode(const std::vector<float>& disc, int rate, int n, const char
     return r;
 }
 
+// Frames of real sondes as their bytes, published in issue 7 of github.com/rs1729/RS ("M10 serial
+// number", files dec.txt and aire28_aux.txt): two frames in a row of an M10 on its way down
+// (serial 803 2 12741), and one with extra sensor data (length 0x76, serial 307 2 10701, at 29 km).
+static const char* kPublishedM10[3] = {
+    "649f2000ff86f6d4fd421792ca401ebbe6b3038d0c1c0046490c000000000a1207f102050708090d0f151c1e0000fda9"
+    "9ffda791095327090100a324000001eca5d60ad60a510211ce090100070013000000000000e30f1a008805ff00021d83"
+    "b52ad887c0",
+    "649f2000011ef73afd401792ce281ebbe1e6038d0c5700463b24000000000a1207f102050708090d0f151c1e0000fda9"
+    "9ffda791091927090100a324000001eba5d60ad60a510212ce090100070012000000000000e20f19008605ff00021d83"
+    "b52ad9538f",
+    "769f209bf2a5fe6303760c84f4c01f19070a0097fbf901baf1ed000001180910073f0c18060e191f1a1d020000001a35"
+    "1d673a6c09d761080104002000000100abd60ad60a2d030ffc0a0100070014000000000012e40f1b0099080300020737"
+    "bd22ca43511901ff597408e5058b03f80152019d003c1c"};
+
+static std::vector<uint8_t> unhex(const char* s) {
+    std::vector<uint8_t> v;
+    unsigned b;
+    for (; s[0] && s[1] && sscanf(s, "%2x", &b) == 1; s += 2) v.push_back((uint8_t)b);
+    return v;
+}
+
 int main() {
     // ---- checksum and coding against the tables of the reference
     {
@@ -178,6 +199,37 @@ int main() {
     }
     CHECK(ref >= n - 2 && worst >= 0, "48 kS/s, 25 kHz, C/N0 58 dBHz (SNR 14 dB): %d von %d, nirgends falsche Werte", ref, n);
     printf("   (15 kHz wie für die RS41: bei C/N0 60 dBHz %d von %d, aber rund 4 dB schlechter als 20-25 kHz)\n", narrow, n);
+
+    // ---- frames of real sondes: checksum, serial, and position, height and velocity that fit each other
+    {
+        Symbols sym;
+        idle(sym, 300);
+        for (const char* hex : kPublishedM10) {
+            auto f = unhex(hex);
+            f.push_back(0);  // the coding runs on for a moment
+            meteomodemFrame(sym, f);
+            idle(sym, 600);
+        }
+        M10Decoder d(rate);
+        auto disc = ideal(sym, M10Decoder::kSymbolRate, rate);
+        d.feed(disc.data(), disc.size());
+        auto got = d.poll();
+        bool ok = got.size() == 3;
+        double dN = 0, dU = 0;
+        if (ok) {
+            const SondeFrame &a = got[0], &b = got[1], &c = got[2];
+            ok = a.serial == "803 2 12741" && b.serial == a.serial && a.frame == 216 && b.frame == 217 && a.hasPos && b.hasPos && a.sats == 10;
+            ok = ok && std::fabs(a.lat - 43.21967) < 1e-5 && std::fabs(a.lon - 4.99355) < 1e-5 && std::fabs(a.alt - 4606.2) < 0.1 && std::fabs(a.batteryV - 3.9f) < 0.06f;
+            // one second apart: the position moved by what the velocity says (north and up; east is near 0)
+            dN = (b.lat - a.lat) * 111320 - (a.vN + b.vN) / 2;
+            dU = (b.alt - a.alt) - (a.vU + b.vU) / 2;
+            ok = ok && std::fabs(dN) < 1.5 && std::fabs(dU) < 1.5 && a.vN < -10 && a.vU < -3;
+            ok = ok && c.serial == "307 2 10701" && c.frame == 202 && c.hasPos && std::fabs(c.lat - 43.73123) < 1e-5 && std::fabs(c.lon - 0.83487) < 1e-5 &&
+                 std::fabs(c.alt - 29028.8) < 0.1 && std::fabs(c.vE + 17.09) < 0.01 && c.sats == 9;
+        }
+        CHECK(ok, "Rahmen echter Sonden (rs1729/RS, Issue 7): %zu von 3, Serie %s und %s, Weg je Sekunde minus Geschwindigkeit: Nord %+.2f m/s, hoch %+.2f m/s", got.size(),
+              got.empty() ? "-" : got[0].serial.c_str(), got.size() < 3 ? "-" : got[2].serial.c_str(), dN, dU);
+    }
 
     // ---- no signal: 10 minutes of discriminator noise
     {

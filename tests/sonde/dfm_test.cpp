@@ -55,6 +55,63 @@ static int hits(const Result& r, int seconds) {
     return r.valuesOk && (int)r.secs.size() == n ? n : -1;  // -1: a wrong or doubled frame
 }
 
+// Half-bit symbols of a real DFM-09 in flight, 8 per byte, first symbol in the highest bit: the
+// stretch from symbol 21280 on of https://rfhead.net/sondes/samples/dfm_unknown.bin, the sample
+// of issue 16 of github.com/rs1729/RS, where its serial is named as 17008907.
+static const int kPublishedDfmSymbols = 19240;
+static const char* kPublishedDfm =
+    "ad2accb34acb2d54d4b334b4d4d52b35554b54d55334ad5555354ab52d52b4cab4acd3352aacd3554b54acd4d4cab535"
+    "4b554d4d352b2cd2cacad532b2ccb4acaccd5354cd4cad2aaacd355354d532acd32d2b3534b533332b5553352d2aab33"
+    "55553352b32b4d33352b32ab32d355333332b35555554b32d553352d54ab335533552cd2b2cb35552acd4d4cad2acacd"
+    "55352d32cb4cb34ccd4ad354cd334d2b34d552acd554cad53534ab4d5552d54d3555532cb534d553555554b53554acd5"
+    "554d55554b4cd552b355552d4d552d334d4cad2acd4b4ad4b2ab4ab4b4ad2b2d553554b34b4b554ad4d4d554cd54b4d3"
+    "4d532aaaccccab34d2d2acd54ad4ccd34cb4d5532ccab4b353352ccb2cb2b52aacacb54b534ccd4cad2accb54ab32cb4"
+    "ccb354b534d2ab34d32b55532b53354d52cb4cd4cacb4d52d532d2d4cb32b32d4cd4d54d535553352d54d54d4ab53352"
+    "acccb4ab52d52accb355334ccd4cad2acd552aab2d4d2d4ccb2cd334ad4aacd4d4cab5352b554d55352b2ad2cacb5532"
+    "b2ccb4acaccd5354d4d54cccccaccccd54cad4cacb4ad54d4b4cacad2d54d2accacd4d4cad2acacb54d52cd2cb4cd54c"
+    "ad4d334cccd4d54aaacccd4d5552aad554d4cb332cad3554ccab34caaacd4d334d2b34d552acd554cad53534ab4d5552"
+    "d54d3555532cb534cd4cad2acd4d4ab4b34b4d34acad332d55355553555554b53554acd5554b55554accd552d3555535"
+    "4d552d3354b352cb554d54d4d334cd5534d34d4b2aaacb2cab32aad2ad534d4cad2accad4aab2b54d4b34cb52cd54b2c"
+    "cacb4d534d555552ccaab54b4b354b4d2cad554aaaccad4b4b4ad33353532ad2b54b33334d34aacb5553553352b4cd53"
+    "332cacaacd4cad2acacad33552d32aad4b4d332acacad552d35555552d534d4d4b4b2b52b34ab4ad33552d54d354cd4c"
+    "acd5554ab5352b552d35333334d34acad552d2ccacd4cccd4d4acd4cad2acacb54cd2d52d54cb34d2d4ad34b33332b55"
+    "53352d2aab3355555352b3334d33332b32aab2d355333332b35555554b32d553352d54ab335533552cd2b2cb35552acd"
+    "4d4cad2acd4b4aacb32b4cb4aaad2b2d3534d552d55554d53554b4d5554d55554b4cd552b355552d4d552b3354b3534b"
+    "554b54d4d354cd552cd34d532aaacb4cab3352d2ad2d4d4cad2accab4acb2ad4cab334b4b4d32b2d4ad2ccd34d34d552"
+    "accab52d5335554b2cacd52aaad4b54b334cd32d55532ab3354ad2d34d34cccb4ad2d53352d4ccaaab2caad2cd4cad2a"
+    "d54cd335554ccd52acccb52b4d355555535555552d52d5554b4b3552aaccb4aab2d52d2cab54b54aacd4d4cab5354b54"
+    "d4d5334b4cd34b4b5552d2acad2d2ccd3532cd4cad2acacb54b52b32cb4cb34d554cb35554d54cccccaccccd54cad4ca"
+    "cb4ad54d4b4cacad2d54d2accacd4cd4d54aaacccd4d5552aad554d4cb332cad3554ccab34caaacd4d4cad2acd4d4aac"
+    "b32b4b34b4ad4b2cb5354d334d2b34d552acd554cad53534ab4d5552d54d3555532cb534d555553555554d5555535555"
+    "54d555553555554d555553555554cd4cad2accd34b4b2cb4b2b2d2b34cccab32d552d55554d53554b4d5554b55554acc"
+    "d552d35555354d552b3354b34ccb554cd4d4d334cd552cd34d4b2aaacd2cab334ad2ad334d4cad2ad4accab334d55554"
+    "b4cad33555534acb4cd34ad535552caab4d54b354cccacab352aad54ad4acb4ad32ad2d32d32d54b2b334cd4b4cb3355"
+    "552b5334cab34b2cb2aacd4cad2acaab54cd2ab2d4cccb4d4d4cb34cd553535555554d52cd554b2b2d52b34b34ad5355"
+    "2cccd354ab4cacd2d2cab4d4cb553535332b2cd34acb5552d2acacb4accd4b4acd4cad2acd4b4aacb32b4ab4b2ad4b2c"
+    "b534b3332b5553352d2aab335355535333334d53332b2aaab2d355333333335553554ab33553555354ab2ad533552cd3"
+    "32ab353534cd4d4cad2acccb4b4b2cd4b332d2b32ccd4b355552d55554d53554acd5554d55554accd552d355552d4d55"
+    "2d3354b34d4b554ad4d4d334cd5534d34d552aaaccccab32b2d2ad554d4cad2ad4b4d333534d35352d55554ad5534ad5"
+    "4cd34b355554ccb2b4cb4d3552cd2caad52aacb4ad4ad54ad35553533532d54cb3334b54accacad35552d2d4d54b332d"
+    "2aaccd4cad2acab555552b32aacd4d4ab554b354d555535553552d534d554b333552b54cb4ab52d52d4cab54b34aacd5"
+    "554ab5554b552d2d332b2cd34d4cd553532cacacb4cd4b4acd4cad2acd4d4aacb2ab4d34b4ad4b2d353354d54cccccac"
+    "cccd54cad4cacb4ad54d4b4cacad2d54d2accacd4cd4d54aaacccd4d5552aad554d4cb332cad3554ccab34caaacd4d4c"
+    "ad2acccb4b532b54b332acb2cccd2b2acd334d2b34d552acd554cad53534ab4d5552d54d3555532cb534d55555355555"
+    "4d555553555554d555553555554d555553555554cd4cad2ab53554b52ad52d5334ccb34accad5552d55554d53554acd5"
+    "554b55554b4cd552b35555354d552d3354b354cb554cd4d4d354cd54b4d34d2b2aaad32cab34aad2ad4b4d4cad2acad3"
+    "53553352d54cb54acd55334ccaccccd34b34d554acaab53555352b4cacb2d4caaad4ad4aab54d34ad2d33532b54cab2b"
+    "4b32b2cad2d4d5533334d52b4b2d52aacd4cad2acd4d4ab4b2cb4ab4aaad2b2cb5335552d2d553354d52cd554b4d2b52"
+    "b34ab4ab53552cd4d354cb4aacd4d4cab5352b54b4ad335554d34acb5552b2ccad5554cd2d2acd4cad2accd54ab32d54"
+    "b4b2aab34ccaab2b33332b5553352d2aab3353553353332b4d53352b2aab32d3553332b2b35533354b534d532b4d54ab"
+    "2b5533554cd2cad3354d2acd4d4cad2ab4ad52d52cccd5352d54d534ccb55552d55554b53554b4d5554d55554accd552"
+    "b35555354d552d3354b3554b554b54d4d334cd54acd34d352aaad34cab3532d2ad2d4d4cad2acab3532d3552d34cd34a"
+    "ad53534b4acd4ad34d35555534d2b5534b35334aacb2b54aaad4d54aab4ad355555332b2b54d4ad34aacd2cab553554a"
+    "b334d34ab32d2ccacd4cad2acd4b4ab4b2cb4ab4aaad332cd532d54d54d55554cd53552d4b4b3352b2cd34aab2b52cac"
+    "b354b554acd5554ab5354b54b4b5334b4cd34d4d5553334cad3534cd2b2ccd4cad2accd34ab32ad4b2b2cab2d4cb4b34"
+    "d4d54cccccaccccd54cad4cacb4ad54d4b4cacad2d54d2accacd4cd4d54aaacccd4d5552aad554d4cb332cad3554ccab"
+    "34caaacd4d4cad2aad55355354d5332cd533534cd5534d334d2b34d552acd554cad53534ab4d5552d54d3555532cb534"
+    "d552d55554b53554b4d5554b55554b4cd552d355552d4d552d334d4cad2acab5534d32d2cccccd4aad555352d4b34ccb"
+    "554d54d4d3";
+
 int main() {
     // ---- the code itself
     {
@@ -203,6 +260,32 @@ int main() {
         printf("\n");
     }
     CHECK(at50 >= 18 && worst >= 0, "48 kS/s, 15 kHz, C/N0 50 dBHz (SNR 8 dB): %d von 20, nirgends falsche Werte", at50);
+
+    // ---- a real sonde: 34 frames; the serial comes in two halves with the last channel of the configuration
+    {
+        Symbols sym;
+        unsigned b;
+        for (const char* s = kPublishedDfm; s[0] && s[1] && sscanf(s, "%2x", &b) == 1; s += 2)
+            for (int i = 7; i >= 0; i--) sym.push_back((b >> i) & 1);
+        sym.resize(kPublishedDfmSymbols);
+        DfmDecoder d(rate);
+        auto disc = ideal(sym, 2500, rate);
+        d.feed(disc.data(), disc.size());
+        auto got = d.poll();
+        bool ok = got.size() == 7;
+        int unnamed = 0;
+        double worst = 0;
+        for (size_t i = 0; ok && i < got.size(); i++) {
+            unnamed += got[i].serial.empty();
+            ok = got[i].hasPos && got[i].frame == 246 + (int)i && got[i].sats == 9 && (got[i].serial.empty() ? got[i].type == "DFM" : i == 6);
+            // one second apart: the height grows by the climb rate
+            if (i) worst = std::max(worst, std::fabs(got[i].alt - got[i - 1].alt - (got[i].vU + got[i - 1].vU) / 2));
+        }
+        ok = ok && unnamed == 6 && got[6].type == "DFM09" && got[6].serial == "17008907" && std::fabs(got[6].lat - 49.54706) < 1e-5 && std::fabs(got[6].lon - 7.70103) < 1e-5 &&
+             std::fabs(got[6].alt - 11243.7) < 0.1 && worst < 0.5;
+        CHECK(ok, "echte DFM-09 (rs1729/RS, Issue 16): %zu von 7 Sekunden, %d davon ohne Serie, dann %s %s, Höhe gegen Steigrate höchstens %.2f m daneben, %ld Rahmenanfänge",
+              got.size(), unnamed, got.empty() ? "-" : got.back().type.c_str(), got.empty() ? "-" : got.back().serial.c_str(), worst, d.syncs());
+    }
 
     // ---- no signal: 10 minutes of discriminator noise
     {
