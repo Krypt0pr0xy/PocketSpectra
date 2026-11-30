@@ -37,7 +37,7 @@ Unten (bzw. auf Tablets und im Querformat links) liegen sechs Bereiche:
 
 | Bereich | Inhalt |
 |---|---|
-| **Voice** | Analog: UKW, Flugfunk, Amateurfunk, PMR, Kurzwelle … mit Spektrum, Speicher, Scanner und CTCSS/DCS; DMR / dPMR |
+| **Voice** | Analog: UKW, Flugfunk, Amateurfunk, PMR, Kurzwelle … mit Spektrum, Speicher, Scanner und CTCSS/DCS; DMR / dPMR; D-STAR und YSF (Anzeige, wer sendet, ohne Sprache) |
 | **DAB+** | Digitalradio |
 | **ADS-B** | Flugzeuge in der Nähe auf der Karte |
 | **433 MHz** | Funksensoren und Signalanalyse |
@@ -50,7 +50,7 @@ Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an eine
 
 ## 2. Voice
 
-Oben wählst du zwischen **Analog** (der Empfänger für alle Bänder) und **DMR / dPMR** (digitaler Sprechfunk).
+Oben wählst du zwischen **Analog** (der Empfänger für alle Bänder) und **DMR / dPMR** (digitaler Sprechfunk; dort auch D-STAR und YSF, bei denen die App anzeigt, wer sendet).
 
 ### Analog
 
@@ -119,6 +119,13 @@ Die **Rauschsperre (Squelch)** schaltet den Ton ab, solange das Signal unter der
 Das **Spektrum** zeigt 240 kHz rund um den Kanal; ein Tipp hinein wählt den Kanal dort. Solange ein Kanal fest eingestellt ist, empfängt der Stick nur diese 240 kHz statt 1,92 MHz – das spart USB-Daten, Akku und Rechenleistung. Die **Kanalsuche** durchsucht einen Bereich (DMR: 70 cm, 2 m, PMR446 oder ±500 kHz um die Frequenz; dPMR: PMR446) und bleibt nur bei Kanälen mit DMR- bzw. dPMR-Signalen stehen; 2 s nach dem Gesprächsende geht sie weiter. „Weiter“ überspringt den Kanal, „Hier bleiben“ beendet die Suche auf dem aktuellen Kanal. Gefundene Kanäle stehen in einer Liste, ein Tipp hört dort hinein. Die Gesprächsliste zeigt zu jedem Gespräch die Frequenz.
 
 Die Sprache wird ab 1.7 mit 120 ms Puffer, gleichmäßiger Lautstärkeregelung und sauberem Filter ausgegeben (vorher klang sie rau und abgehackt).
+
+**D-STAR und YSF (System Fusion, C4FM)** sind die beiden anderen digitalen Systeme der Funkamateure. Bei ihnen zeigt die App, **wer sendet – die Sprache wird nicht dekodiert, der Ton bleibt stumm.** Beide nutzen Sprachcodecs der AMBE-Familie, die patentrechtlich belastet sind; Rufzeichen, Text und Position sind dagegen offene Protokolldaten und brauchen keinen Codec. Betriebsart D-STAR oder YSF wählen, Frequenz des Relais oder der Direktfrequenz eintippen, Empfang starten:
+
+- **D-STAR:** Rufzeichen der Station mit ihrem Zusatz (z. B. `DL1ABC/ID51`), Ziel (`CQCQCQ` für einen allgemeinen Anruf oder ein Rufzeichen), die beiden Relaisfelder RPT1 und RPT2, dazu der Text (20 Zeichen) und die Position, wenn die Station sie mitsendet (GPS-Daten als NMEA oder D-PRS). Schaltest du mitten in einer Sendung ein, erscheint das Gespräch nach knapp einer Sekunde zuerst ohne Rufzeichen; sie kommen nach, sobald die Station ihren Kopf in den Begleitdaten wiederholt.
+- **YSF:** Quelle, Ziel (`ALL` bei einem Gruppenruf), Downlink und Uplink (das Relais), die Art der Sendung (V/D 1, V/D 2, Voice FR, Data FR) und die DG-ID, wenn eine gesetzt ist. In den V/D-Betriebsarten stehen die Rufzeichen auch mitten in der Sendung nach weniger als einer Sekunde da; bei Voice FR („VW“) nur am Anfang und am Ende der Sendung. Die Position, die Yaesu-Geräte mitsenden können, wird nicht gelesen: Ihr Format ist nicht veröffentlicht.
+
+Angezeigt wird nur, was seine Prüfsumme bestanden hat; der D-STAR-Text hat im Protokoll keine und kann bei schwachem Empfang falsche Zeichen enthalten. Der Filter steht für D-STAR auf 8 kHz und für YSF auf 12,5 kHz (Auto). Die Kanalsuche bietet für beide die Amateurfunk-Bereiche 70 cm und 2 m sowie ±500 kHz um die Frequenz und hält nur bei Signalen der gewählten Betriebsart. Statt der Rauschsperre steht bei diesen beiden Betriebsarten der Hinweis, dass die Sprache nicht dekodiert wird.
 
 ## 3. DAB+
 
