@@ -13,6 +13,7 @@
 #   perf   computing load of every path and a 10-minute UKW long run (memory, audio continuity)
 #   afc    automatic fine tuning: AM, AM-Sync, NFM, CW off-frequency, noise, neighbour channel
 #   sonde  own RS41 radiosonde transmitter (GFSK, scrambled frames, GPS) -> AnalogRx NFM -> Rs41Decoder
+#          Reed-Solomon: frames published from real sondes, byte errors, bursts, noise sweep with/without
 #   vdl2   own VDL2 transmitter (AVLC/ACARS, HDLC, RS interleave, header FEC, scrambler, D8PSK) -> Vdl2Decoder
 #   dmr    own DMR repeater transmitter (two slots, LC header/terminator, voice superframes with EMB and
 #          embedded LC) -> DmrDecoder, also at 240 kS/s; late entry, encrypted calls, 20 s calls with clock
