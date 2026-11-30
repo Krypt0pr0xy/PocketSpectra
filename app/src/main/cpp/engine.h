@@ -11,7 +11,6 @@
 #include "audio_out.h"
 #include "dab_rx.h"
 #include "fifo_writer.h"
-#include "ft8_rx.h"
 #include "recorder.h"
 #include "sdr_device.h"
 #include "spectrum.h"
@@ -72,7 +71,6 @@ public:
 
     AudioOut audio;
     AnalogRx analog{audio};
-    Ft8Rx ft8;  // on the audio tap of the analog receiver
     DabRx dab{audio};
     AisRx ais;
     AcarsRx acars;
