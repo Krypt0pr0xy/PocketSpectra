@@ -4120,6 +4120,82 @@
 "ui/RecordingsScreen.kt:206"
 ],
 [
+"Wetterballons, Vaisala RS41 · Frequenz suchen lassen oder antippen",
+"ui/SondeScreen.kt:120"
+],
+[
+"Weitersuchen",
+"ui/SondeScreen.kt:122"
+],
+[
+"Suchen",
+"ui/SondeScreen.kt:122"
+],
+[
+"{0} · Fenster {1} von {2}",
+"ui/SondeScreen.kt:130"
+],
+[
+"{0} nicht dekodiert",
+"ui/SondeScreen.kt:131"
+],
+[
+"Träger",
+"ui/SondeScreen.kt:131"
+],
+[
+"Suche 400–406 MHz nach einer Sonde ab und bleibe bei der ersten stehen. Starts meist um 0, 6, 12 und 18 Uhr (UTC).",
+"ui/SondeScreen.kt:147"
+],
+[
+"Warte auf eine Sonde … Frequenz unbekannt? „Suchen“ geht 400–406 MHz durch und bleibt bei der ersten Sonde stehen. Starts meist um 0, 6, 12 und 18 Uhr (UTC).",
+"ui/SondeScreen.kt:148"
+],
+[
+"„Suchen“ findet die Frequenz einer Sonde selbst, oder Frequenz oben antippen und Empfang starten. Antenne ca. 17 cm senkrecht.",
+"ui/SondeScreen.kt:149"
+],
+[
+"Gefundene Frequenzen ({0})",
+"ui/SondeScreen.kt:176"
+],
+[
+"Träger, nicht dekodiert",
+"ui/SondeScreen.kt:189"
+],
+[
+"Wetterballons (RS41, DFM, M10, M20) · Frequenz suchen lassen oder antippen",
+"ui/SondeScreen.kt:121"
+],
+[
+"Seriennummer folgt",
+"ui/SondeScreen.kt:171"
+],
+[
+"Digitalfunk der Funkamateure: kurze Meldungen mit Rufzeichen, Locator und Rapport in Zeitschlitzen von 15 s (FT8) oder 7,5 s (FT4). Die Uhr des Handys muss auf etwa eine Sekunde stimmen.",
+"ui/Ft8Screen.kt:100"
+],
+[
+"Stationen ({0})",
+"ui/Ft8Screen.kt:135"
+],
+[
+"Fortsetzen",
+"ui/Ft8Screen.kt:137"
+],
+[
+"Pause",
+"ui/Ft8Screen.kt:137"
+],
+[
+"Noch nichts dekodiert. Die Meldungen erscheinen am Ende jedes Zeitschlitzes.",
+"ui/Ft8Screen.kt:145"
+],
+[
+"angehalten",
+"ui/Ft8Screen.kt:197"
+],
+[
 "Morse-Decoder",
 "ui/CwPanel.kt:51"
 ],

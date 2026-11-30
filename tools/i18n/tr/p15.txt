@@ -1,20 +1,17 @@
-#1030
+#1049
 en Morse decoder
 es Decodificador Morse
 fr Décodeur Morse
 pt Decodificador Morse
 zh 莫尔斯解码器
-
-#1031 =
-
-#1032
+#1050 =
+#1051
 en Clear text
 es Borrar texto
 fr Effacer le texte
 pt Apagar texto
 zh 清除文本
-
-#1033
+#1052
 en Waiting for Morse code. Tune the station to within 100 Hz.
 es Esperando señales Morse. Sintoniza la emisora con una precisión de 100 Hz.
 fr En attente de signaux Morse. Réglez la station à 100 Hz près.
