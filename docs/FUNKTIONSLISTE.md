@@ -132,6 +132,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-14 | FT8 und FT4 (USB): Dekodierung am Ende jedes Zeitschlitzes (15 s / 7,5 s nach der Handy-Uhr) mit Zeit, SNR, Tonfrequenz und Text; UTC-Uhr mit Fortschritt des Zeitschlitzes; Mithören (zunächst aus) | Digital → FT8 | `host:ft8` `junit:Ft8Test` `ui:G-14` `galerie:g15h_ft8` `galerie:g30_leer_ft8` | ja |
 | G-15 | FT8/FT4: Arbeitsfrequenzen 160 m bis 6 m und 2 m (Liste von WSJT-X), freie Frequenz, Hinweis ohne KW-fähigen Stick | Digital → FT8 | `junit:Ft8Test` `ui:G-15` | ja |
 | G-16 | FT8/FT4: Rufzeichen und Locator aus den Meldungen, Entfernung und Richtung; gehörte Stationen (zuletzt gehört, bestes SNR, Anzahl); Pause, Löschen | Digital → FT8 | `junit:Ft8Test` `ui:G-16` | ja |
+| G-17 | Wetterfax (Kurzwelle, 120 Zeilen/min, IOC 576 und 288): Sender DWD und Northwood, Start mit Startton und Phasenlinien oder von Hand, Stopp mit Stoppton oder von Hand, linker Rand und Schräglage am Bild einstellbar, Galerie | Digital → Fax | `host:fax` `junit:FaxDecoderTest` `junit:FaxStationsTest` `ui:G-17` `galerie:g12b_wetterfax` | ja |
 
 ## E – Einstellungen
 

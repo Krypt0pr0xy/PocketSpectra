@@ -8,6 +8,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -253,6 +254,24 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     }
     @Test fun pager() = app(4, "g11_digital_pager", Function.PAGER)
     @Test fun sstv() { demo(); shot("g12_sstv") { app.pocketspectra.ui.SstvScreen() } }
+    // weather fax coming in: a synthetic chart, the left edge and slant sliders below it
+    @Test fun fax() {
+        demo(Function.FAX)
+        val w = 905
+        val h = 420
+        val px = IntArray(w * h) { i ->
+            val x = i % w
+            val y = i / w
+            val line = (0 until 6).any { k -> kotlin.math.abs(y - (40 + 60 * k + 18 * kotlin.math.sin(x / (50.0 + 12 * k) + k))) < 1.2 }
+            val frame = x in 40..42 || x in w - 43..w - 41 || y in 6..8
+            val front = kotlin.math.abs(x - 200 - 1.4 * y) < 1.6
+            if (line || frame || front) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+        }
+        setFlow(Radio.fax, "_live", android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap())
+        setFlow(Radio.fax, "_status", app.pocketspectra.sdr.FaxStatus(app.pocketspectra.fax.FaxDecoder.RECEIVING, 840))
+        setFlow(Radio.fax, "_level", 0.45f)
+        shot("g12b_wetterfax") { app.pocketspectra.ui.FaxScreen() }
+    }
     @Test fun satellites() { demo(); shot("g13_satelliten") { app.pocketspectra.ui.SatelliteScreen() } }
     @Test fun ais() { demo(Function.AIS); shot("g14_ais") { app.pocketspectra.ui.AisScreen() } }
     @Test fun acars() { demo(Function.ACARS); shot("g15_acars") { app.pocketspectra.ui.AcarsScreen() } }

@@ -173,6 +173,7 @@ class ControlsPresentTest {
         click("Sonden"); see("G-11", "Radiosonden")
         click("VDL2"); see("G-12", "VDL2")
         click("FT8"); see("G-14", "FT8 / FT4"); see("G-15", "20 m"); see("G-16", "Stationen (")
+        click("Fax"); see("G-17", "Wetterfax"); see("G-17", "DWD"); see("G-17", "Northwood")
         done()
     }
 
