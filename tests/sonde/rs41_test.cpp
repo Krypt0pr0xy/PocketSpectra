@@ -151,7 +151,7 @@ static void hitCodeword(std::vector<uint8_t>& f, int w, int n) {
 }
 static void burst(std::vector<uint8_t>& f, int from, int len) { for (int i = 0; i < len; i++) f[from + i] ^= (uint8_t)(1 + rnd(255)); }
 
-struct Tally { int sent = 0, reported = 0, withPos = 0, wrong = 0; long corrected = 0, bytes = 0, uncorrectable = 0, syncs = 0; };
+struct Tally { int sent = 0, reported = 0, withPos = 0, wrong = 0; long corrected = 0, bytes = 0, uncorrectable = 0, syncs = 0; float afc = 0; };
 // sends `trials` frames, each damaged by `damage`, and counts what the decoder reports
 template <class F> static Tally trial(int trials, bool correction, size_t size, F damage) {
     Rs41Decoder d;
@@ -269,6 +269,12 @@ struct Radio {
         }
     }
     // sends the bits with noise (per I/Q sample, full scale 1.27) and a frequency error
+    // fine tuning on (as the sonde function runs); a second sonde `otherAt` Hz beside the first
+    // with `otherAmp` times its level, sending the bits `other`
+    bool afc = false;
+    std::vector<int> other;
+    double otherAt = 0, otherAmp = 0;
+    // A bit of 2 = carrier off (an RS41 sends nothing between its frames).
     // `tuned`: where the receiver listens, relative to the sonde (the frequency search looks at other channels)
     std::vector<Rs41Decoder::Frame> run(const std::vector<int>& bits, float noise, double ferr, bool correction, Tally* t = nullptr, double amp = 0.5, double tuned = 0) {
         std::mt19937 gen(3);
@@ -279,20 +285,32 @@ struct Radio {
         rx.setDemod(Demod::NFM, 15000);
         rx.setSquelch(-200);
         rx.setSondeDecoder(true);
+        rx.setAfc(afc);
         rx.sonde.setCorrection(correction);
         std::vector<Rs41Decoder::Frame> got;
         std::vector<uint8_t> cu8(65536);
-        double ph = 0;
+        double ph = 0, ph2 = 0;
         long nb = (long)bits.size();
+        auto level = [&](const std::vector<int>& v, long b, int m) {  // frequency of the shaped bits, -1..1
+            float s = 0;
+            for (int j = -2; j <= 2; j++)
+                if (b + j >= 0 && b + j < (long)v.size() && v[b + j] != 2) s += (v[b + j] ? 1.f : -1.f) * pulse[m - j * spb + 2 * spb];
+            return s;
+        };
         for (long b = 0, fill = 0; b < nb; b++) {
             for (int m = 0; m < spb; m++) {
-                float s = 0;
-                for (int j = -2; j <= 2; j++)
-                    if (b + j >= 0 && b + j < nb) s += (bits[b + j] ? 1.f : -1.f) * pulse[m - j * spb + 2 * spb];
-                ph += 2 * M_PI * (off + ferr + 2400 * s) / fs;
+                ph += 2 * M_PI * (off + ferr + 2400 * level(bits, b, m)) / fs;
                 if (ph > M_PI) ph -= 2 * M_PI;
-                cu8[fill++] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (amp * cos(ph) + nd(gen))), 0, 255);
-                cu8[fill++] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (amp * sin(ph) + nd(gen))), 0, 255);
+                const double on = bits[b] == 2 ? 0 : amp;
+                double i = on * cos(ph), q = on * sin(ph);
+                if (b < (long)other.size() && other[b] != 2) {
+                    ph2 += 2 * M_PI * (off + otherAt + 2400 * level(other, b, m)) / fs;
+                    if (ph2 > M_PI) ph2 -= 2 * M_PI;
+                    i += amp * otherAmp * cos(ph2);
+                    q += amp * otherAmp * sin(ph2);
+                }
+                cu8[fill++] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (i + nd(gen))), 0, 255);
+                cu8[fill++] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (q + nd(gen))), 0, 255);
                 if (fill == (long)cu8.size() || (b == nb - 1 && m == spb - 1)) {
                     rx.onSamples(cu8.data(), fill);
                     fill = 0;
@@ -305,6 +323,7 @@ struct Radio {
             for (auto& f : got) { t->withPos += f.hasPos; t->wrong += !truth(f); }
             t->corrected = rx.sonde.framesCorrected(); t->bytes = rx.sonde.bytesCorrected(); t->uncorrectable = rx.sonde.framesUncorrectable();
             t->syncs = rx.sondeSyncs();
+            t->afc = rx.afcHz();
         }
         return got;
     }
@@ -388,6 +407,54 @@ int main(int argc, char** argv) {
             ok &= t.syncs == 0 && t.reported == 0;
         }
         CHECK(ok, "Suche: starke Sonde (30 dB) auf den Nachbarkanälen -20/-10/+10/+20 kHz: %ld/%ld/%ld/%ld Rahmenköpfe", near[0], near[1], near[2], near[3]);
+    }
+    // fine tuning of the sonde function: a sonde (or the stick) is often some kHz beside the raster.
+    // The receiver has to find its centre from the frames alone: an RS41 sends nothing between them.
+    {
+        const float noise = 0.3f;
+        auto amp = [&](double db) { return noise * sqrt(2 * pow(10, db / 10) * 15000 / Radio::fs); };
+        // as a sonde sends: preamble, frame, then the carrier off for the rest of the second
+        auto bursts = [](int n, int first) {
+            std::vector<int> bits;
+            for (int k = 0; k < n; k++) {
+                for (int i = 0; i < 320; i++) bits.push_back(i & 1);
+                for (uint8_t b : flight(first + k)) for (int i = 0; i < 8; i++) bits.push_back((b >> i) & 1);
+                while (bits.size() % 4800) bits.push_back(2);
+            }
+            return bits;
+        };
+        auto six = bursts(6, 0);
+        Radio tuning;
+        bool ok = true, without = true;
+        char line[256] = "";
+        for (double beside : {-7000.0, -5000.0, -3000.0, 3000.0, 5000.0, 7000.0}) {
+            Tally off, on;
+            tuning.afc = false;
+            tuning.run(six, noise, 0, true, &off, amp(20), beside);
+            tuning.afc = true;
+            tuning.run(six, noise, 0, true, &on, amp(20), beside);
+            ok &= on.withPos >= 4 && on.wrong == 0 && std::fabs(on.afc + beside) < 300;
+            without &= off.withPos == 0 || std::fabs(beside) < 4000;
+            snprintf(line + strlen(line), sizeof line - strlen(line), " %+.0f kHz: %d/%d (%+.0f Hz)", beside / 1000, off.withPos, on.withPos, on.afc);
+        }
+        CHECK(ok && without, "Feinabstimmung, Empfänger neben der Sonde, Rahmen von 6 ohne/mit (Ablage gefunden):%s", line);
+        // nothing there, and a sonde that fades: the value does not move
+        Tally none, faded;
+        tuning.run(std::vector<int>(60 * 4800, 2), noise, 0, true, &none, amp(20));
+        auto gone = bursts(4, 0);
+        gone.insert(gone.end(), 15 * 4800, 2);
+        tuning.run(gone, noise, 0, true, &faded, amp(20), 4000);
+        CHECK(none.afc == 0 && std::fabs(faded.afc + 4000) < 300 && faded.withPos >= 2,
+              "Feinabstimmung: 60 s Rauschen %+.0f Hz, nach 15 s ohne Signal noch %+.0f Hz (Sonde bei -4000)", none.afc, faded.afc);
+        // a second sonde 20 kHz above, 10 dB stronger: the receiver stays with its own
+        Tally two;
+        tuning.other = bursts(6, 500);
+        tuning.otherAt = 20000;
+        tuning.otherAmp = sqrt(10.0);
+        auto got = tuning.run(six, noise, 0, true, &two, amp(20), -3000);
+        int own = 0, foreign = 0;
+        for (auto& f : got) (f.frame < 1500 ? own : foreign)++;
+        CHECK(own >= 4 && foreign == 0 && std::fabs(two.afc - 3000) < 300, "Feinabstimmung mit einer 10 dB stärkeren Sonde 20 kHz daneben: %d von 6 eigenen Rahmen, %d fremde, Ablage %+.0f Hz (Sonde bei +3000)", own, foreign, two.afc);
     }
     printf(fails ? "SONDE TEST FAILED (%d)\n" : "sonde: all checks passed\n", fails);
     return fails ? 1 : 0;

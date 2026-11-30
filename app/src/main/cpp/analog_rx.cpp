@@ -117,6 +117,10 @@ void AnalogRx::setOffset(double hz) {
     afcAcc_ = {0, 0};
     afcPow_ = 0;
     afcCount_ = 0;
+    afcPeak_ = afcWidePeak_ = afcWidePow_ = 0;
+    afcLocked_ = false;
+    afcSteps_.clear();
+    afcWide_.clear();
     nco_.setFreq(-hz, inRate_);
     // new station: measure from scratch (automatic width starts wide)
     wfmMon_.reset();
@@ -155,6 +159,57 @@ void AnalogRx::setWfmWidth(int bw) {
 // to the power tells how coherent it is: a carrier gives ~1, noise ~0, so in noise nothing moves.
 // Every 50 ms a quarter of the measured error is corrected; the limit is half the channel filter,
 // so a neighbouring channel can never be captured (it is outside the filter anyway).
+//
+// Sondes (sonde decoders on, NFM): only the frames of the sonde count. Between its frames an RS41
+// switches the carrier off, and an M10 or M20 idles on one of its two tones, 6 kHz beside the
+// centre and about 10 dB weaker (recordings of real sondes); the mean frequency over everything
+// would follow the noise or that tone. A 50 ms block counts when
+//   - its power is within 3 dB of the strongest blocks of the last seconds (a frame, not the gap),
+//   - its frequency moves, but not all over the filter: standard deviation between 1 and 6 kHz
+//     (measured: frames of RS41 2 kHz, DFM 2.5-3.5 kHz, M10/M20 5-5.7 kHz; noise 6.1 kHz after
+//     a 15 kHz filter and 7-8 kHz after a 20 kHz filter), and
+//   - the frequency sits on two tones, not around one value: at most a third of the samples lie
+//     within half a standard deviation of the mean (measured: frames 0.18-0.30, the idle tone
+//     and noise 0.4-0.6; a single value with Gaussian noise gives 0.38).
+// The middle between the two tones of such a block is the centre of the signal. Half of it is
+// corrected. Without such blocks the value stays (fading).
+// A sonde more than about 4 kHz beside the channel has one tone outside the channel filter and
+// no block counts. Until the first block has counted after a tuning, the signal before the
+// channel filter (40 kHz wide) is asked as well: there both tones show. Its test is coarser,
+// because noise is spread evenly over that width: standard deviation below 9 kHz (noise 12-14)
+// and mean deviation over standard deviation above 0.75. It brings the sonde into the filter;
+// from then on only the filtered signal counts, and a stronger sonde on a neighbour channel
+// cannot pull the receiver away.
+bool AnalogRx::afcFrameBlock(const std::vector<float>& steps, float& peak, float power, bool filtered, float& meanHz) const {
+    const size_t n = steps.size();
+    const float toHz = kAudioRate / (2 * kPi);
+    double mean = 0, var = 0, dev = 0;
+    for (float v : steps) mean += v;
+    mean /= n;
+    for (float v : steps) {
+        var += (v - mean) * (v - mean);
+        dev += std::fabs(v - mean);
+    }
+    const double sd = std::sqrt(var / n);
+    peak = std::max(peak * 0.97f, power);  // forgets about 2.6 dB per second
+    // centre = middle between the two tones (the samples above and below the mean). The mean
+    // itself would lean to the idle tone in a block that holds the start or end of a frame.
+    double up = 0, low = 0;
+    size_t nUp = 0;
+    for (float v : steps) {
+        if (v > mean) { up += v; nUp++; }
+        else low += v;
+    }
+    if (nUp == 0 || nUp == n) return false;
+    meanHz = (float)((up / nUp + low / (n - nUp)) / 2) * toHz;
+    if (power <= 0.5f * peak || sd * toHz <= 1000) return false;
+    if (!filtered) return sd * toHz < 9000 && dev / n > 0.75 * sd;
+    if (sd * toHz >= 6000) return false;
+    size_t central = 0;
+    for (float v : steps) central += std::fabs(v - mean) < 0.5 * sd;
+    return 3 * central < n;
+}
+
 void AnalogRx::afcUpdate(size_t m) {
     const bool usable = demod_ == Demod::AM || demod_ == Demod::SAM || demod_ == Demod::NFM || demod_ == Demod::CW;
     if (!afcOn_.load(std::memory_order_relaxed) || !usable) {
@@ -163,6 +218,31 @@ void AnalogRx::afcUpdate(size_t m) {
             nco_.setFreq(-offsetHz_, inRate_);
         }
         afcPrev_ = {0, 0};
+        afcSteps_.clear();
+        afcWide_.clear();
+        return;
+    }
+    if (demod_ == Demod::NFM && sondeOn_.load(std::memory_order_relaxed)) {
+        for (size_t i = 0; i < m; i++) {
+            afcSteps_.push_back(std::arg(nar_[i] * std::conj(afcPrev_)));
+            afcPow_ += std::norm(nar_[i]);
+            afcPrev_ = nar_[i];
+        }
+        const size_t n = afcSteps_.size();
+        if (n < (size_t)kAudioRate / 20) return;
+        float mean = 0, wide = 0;
+        const bool frame = afcFrameBlock(afcSteps_, afcPeak_, afcPow_ / n, true, mean);
+        const bool wideFrame = afcWide_.size() == n && afcFrameBlock(afcWide_, afcWidePeak_, afcWidePow_ / n, false, wide);
+        if (frame) afcLocked_ = true;
+        if (frame || (wideFrame && !afcLocked_)) {
+            const float limit = bandwidth_ / 2.f;
+            const float a = std::clamp(afcHz_.load() + 0.5f * (frame ? mean : wide), -limit, limit);
+            afcHz_.store(a);
+            nco_.setFreq(-(offsetHz_ + a), inRate_);
+        }
+        afcSteps_.clear();
+        afcWide_.clear();
+        afcPow_ = afcWidePow_ = 0;
         return;
     }
     for (size_t i = 0; i < m; i++) {
@@ -421,7 +501,14 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     else m = dec2_.process(in, n, nar_.data());
     // channel filter
     float p = 0;
+    // sondes: the fine tuning also looks at the signal before the channel filter (see afcUpdate)
+    const bool afcWide = afcOn_.load(std::memory_order_relaxed) && sondeOn_.load(std::memory_order_relaxed) && demod_ == Demod::NFM;
     for (size_t i = 0; i < m; i++) {
+        if (afcWide) {
+            afcWide_.push_back(std::arg(nar_[i] * std::conj(afcWidePrev_)));
+            afcWidePow_ += std::norm(nar_[i]);
+            afcWidePrev_ = nar_[i];
+        }
         nar_[i] = chan_.step(nar_[i]);
         p += std::norm(nar_[i]);
     }

@@ -56,6 +56,7 @@ public:
     void setNoiseReduction(int level) { nrLevel_.store(level); }
     // Automatic fine tuning (AFC) for AM, AM-Sync, NFM and CW: pulls the carrier into the centre
     // of the channel, at most half the filter width. Reset by every setOffset() (new station).
+    // With the sonde decoders on it follows the frames of an FSK sonde only (see afcUpdate).
     void setAfc(bool on) { afcOn_.store(on); }
     float afcHz() const { return afcHz_.load(); }
     // The decoder switches below reset the decoder under mtx_: onSamples() feeds them under the
@@ -159,6 +160,7 @@ private:
     std::atomic<int> nrLevel_{0};
     // AFC state (processing thread, under mtx_)
     void afcUpdate(size_t m);
+    bool afcFrameBlock(const std::vector<float>& steps, float& peak, float power, bool filtered, float& meanHz) const;
     double offsetHz_ = 0;
     int inRate_ = kInputRate;
     std::atomic<bool> afcOn_{false};
@@ -174,8 +176,13 @@ private:
     std::vector<float> sondeBuf_;
     std::atomic<float> afcHz_{0};
     cf afcPrev_{0, 0}, afcAcc_{0, 0};
-    float afcPow_ = 0;
+    float afcPow_ = 0, afcPeak_ = 0;
     int afcCount_ = 0;
+    // sondes: phase steps of the current 50 ms block after and before the channel filter
+    std::vector<float> afcSteps_, afcWide_;
+    cf afcWidePrev_{0, 0};
+    float afcWidePow_ = 0, afcWidePeak_ = 0;
+    bool afcLocked_ = false;  // a block after the channel filter has counted since the last tuning
 
     // FM state
     cf lastFm_{1, 0}, lastNfm_{1, 0};
