@@ -141,18 +141,32 @@ JNIEXPORT void JNICALL FN(setPpm)(JNIEnv*, jobject, jint p) { E().setPpm(p); }
 JNIEXPORT void JNICALL FN(setAfc)(JNIEnv*, jobject, jboolean on) { E().analog.setAfc(on); }
 JNIEXPORT jfloat JNICALL FN(afcHz)(JNIEnv*, jobject) { return E().analog.afcHz(); }
 JNIEXPORT void JNICALL FN(setSondeDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setSondeDecoder(on); }
-/** RS41 frames since the last call, one per line: serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos */
+/** Sonde frames of all types since the last call, one per line:
+ *  type|serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos; sats and battery empty = not sent */
 JNIEXPORT jstring JNICALL FN(sondePoll)(JNIEnv* env, jobject) {
     std::string s;
-    char line[256];
-    for (auto& f : E().analog.sonde.poll()) {
-        snprintf(line, sizeof line, "%s|%d|%.6f|%.6f|%.1f|%.2f|%.2f|%.2f|%d|%.1f|%d\n", field(f.serial, "|").c_str(), f.frame,
-                 f.lat, f.lon, f.alt, f.vE, f.vN, f.vU, f.sats, f.batteryV, f.hasPos ? 1 : 0);
+    char line[320], sats[16], batt[16];
+    for (auto& f : E().analog.sondePoll()) {
+        sats[0] = batt[0] = 0;
+        if (f.sats >= 0) snprintf(sats, sizeof sats, "%d", f.sats);
+        if (f.batteryV > 0) snprintf(batt, sizeof batt, "%.1f", f.batteryV);
+        snprintf(line, sizeof line, "%s|%s|%d|%.6f|%.6f|%.1f|%.2f|%.2f|%.2f|%s|%s|%d\n", field(f.type, "|").c_str(), field(f.serial, "|").c_str(),
+                 f.frame, f.lat, f.lon, f.alt, f.vE, f.vN, f.vU, sats, batt, f.hasPos ? 1 : 0);
         s += line;
     }
     return javaString(env, s);
 }
 JNIEXPORT jlong JNICALL FN(sondeSyncs)(JNIEnv*, jobject) { return E().analog.sondeSyncs(); }
+/** frame starts per sonde type: RS41, DFM, M10, M20 */
+JNIEXPORT jlongArray JNICALL FN(sondeSyncCounts)(JNIEnv* env, jobject) {
+    long n[AnalogRx::kSondeTypes];
+    E().analog.sondeSyncs(n);
+    jlong v[AnalogRx::kSondeTypes];
+    for (int i = 0; i < AnalogRx::kSondeTypes; i++) v[i] = n[i];
+    jlongArray a = env->NewLongArray(AnalogRx::kSondeTypes);
+    if (a) env->SetLongArrayRegion(a, 0, AnalogRx::kSondeTypes, v);
+    return a;
+}
 JNIEXPORT void JNICALL FN(setVdl2Decoder)(JNIEnv*, jobject, jboolean on) { E().analog.setVdl2Decoder(on); }
 /** VDL2 messages, records separated by 0x1E, fields by 0x1F:
  *  src|srcType|dst|dstType|kind|acars(0/1)|reg|label|flight|text|level */

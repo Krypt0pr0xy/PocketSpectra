@@ -206,6 +206,7 @@ bool Rs41Decoder::decodeFrame(bool more) {
         else if (n) { corrected_.fetch_add(1); correctedBytes_.fetch_add(n); }
     }
     Frame fr;
+    fr.type = "RS41";
     int good = 0;
     size_t pos = 57;
     while (pos + 4 <= f.size()) {
