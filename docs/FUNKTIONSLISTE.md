@@ -140,6 +140,8 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-19 | Packet-Radio mit 9600 Bd (G3RUH) neben 1200 Bd, Frequenzen 145,825 MHz (ISS, Satelliten) und 432,500 MHz (70 cm) | Digital → APRS | `host:packet` `junit:Ax25Test` `ui:G-19` | ja |
 | G-20 | Paket-Monitor: jeder gehörte AX.25-Rahmen mit Zeit, Rufzeichen, Weg, Rahmenart, PID, Text und Länge; Pause und Leeren | Digital → APRS → Pakete | `junit:PacketMonitorTest` `junit:Ax25Test` `ui:G-20` `galerie:g15g_aprs_pakete` | – |
 | G-21 | Wetterfax (Kurzwelle, 120 Zeilen/min, IOC 576 und 288): Sender DWD und Northwood, Start mit Startton und Phasenlinien oder von Hand, Stopp mit Stoppton oder von Hand, linker Rand und Schräglage am Bild einstellbar, Galerie | Digital → Fax | `host:fax` `junit:FaxDecoderTest` `junit:FaxStationsTest` `ui:G-21` `galerie:g12b_wetterfax` | ja |
+| G-22 | RTTY (USB): 45,45/50/75 Baud, Shift 85/170/450/850 Hz, ITA2 (CCITT) mit Buchstaben/Ziffern und „Unshift on Space“, Polarität automatisch oder fest, Frequenzsuche ±100 Hz, Schwellenkorrektur bei ungleichen oder schwindenden Tönen, Rauschsperre; Text mit Pause, Kopieren, Teilen, Löschen (nur im Speicher); Mithören (zunächst aus) | Digital → RTTY | `host:rtty` `junit:RttyDecoderTest` `ui:G-22` `galerie:g12c_rtty` | ja |
+| G-23 | RTTY: Sender des DWD (Sendeplan 09/2023), Digimode-Bereiche des IARU-Bandplans Region 1, Abstimmhilfe mit Spektrum und gefundenen Tönen, Antippen stimmt nach | Digital → RTTY | `junit:RttyStationsTest` `ui:G-23` | ja |
 
 ## E – Einstellungen
 

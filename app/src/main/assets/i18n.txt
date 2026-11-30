@@ -5029,6 +5029,174 @@ es Grabar audio
 fr Enregistrer le son
 pt Gravar áudio
 zh 录制音频
+@ Funkfernschreiben auf Kurzwelle: Wetterberichte des Deutschen Wetterdienstes und Funkamateure. Zwei Töne, 45,45 bis 75 Baud, Zeichensatz ITA2.
+en Radioteletype on shortwave: weather reports of the German weather service DWD and radio amateurs. Two tones, 45.45 to 75 baud, ITA2 character set.
+es Radioteletipo en onda corta: partes meteorológicos del servicio meteorológico alemán DWD y radioaficionados. Dos tonos, de 45,45 a 75 baudios, juego de caracteres ITA2.
+fr Radiotélétype en ondes courtes : bulletins météo du service météo allemand DWD et radioamateurs. Deux tonalités, 45,45 à 75 bauds, jeu de caractères ITA2.
+pt Radioteletipo em ondas curtas: boletins meteorológicos do serviço meteorológico alemão DWD e radioamadores. Dois tons, 45,45 a 75 baud, conjunto de caracteres ITA2.
+zh 短波无线电电传：德国气象局 DWD 的天气报告和业余无线电。双音，45.45 至 75 波特，ITA2 字符集。
+@ Empfangen
+en Receive
+es Recibir
+fr Recevoir
+pt Receber
+zh 接收
+@ Mitte zwischen den Tönen. Empfang in USB auf {0} (1 kHz darunter).
+en Centre between the tones. Received in USB on {0} (1 kHz below).
+es Centro entre los tonos. Recepción en USB en {0} (1 kHz por debajo).
+fr Milieu entre les tonalités. Réception en USB sur {0} (1 kHz en dessous).
+pt Centro entre os tons. Recepção em USB em {0} (1 kHz abaixo).
+zh 两音之间的中心频率。以 USB 接收 {0}（低 1 kHz）。
+@ Amateurfunk {0}: Digimodes {1} bis {2}.
+en Amateur radio {0}: digimodes {1} to {2}.
+es Radioafición {0}: modos digitales de {1} a {2}.
+fr Radioamateur {0} : modes numériques de {1} à {2}.
+pt Radioamador {0}: modos digitais de {1} a {2}.
+zh 业余无线电 {0}：数字模式 {1} 至 {2}。
+@ Pause
+en Pause
+es Pausa
+fr Pause
+pt Pausa
+zh 暂停
+@ Kopieren
+en Copy
+es Copiar
+fr Copier
+pt Copiar
+zh 复制
+@ Warte auf Text …
+en Waiting for text …
+es Esperando texto …
+fr En attente de texte …
+pt Aguardando texto …
+zh 等待文本 …
+@ Starte den Empfang, um Text zu sehen.
+en Start reception to see text.
+es Inicia la recepción para ver texto.
+fr Lancez la réception pour voir du texte.
+pt Inicie a recepção para ver texto.
+zh 开始接收即可看到文本。
+@ Angehalten: Es wird weiter empfangen, der neue Text erscheint mit „Weiter“.
+en Paused: reception goes on, the new text appears with “Continue”.
+es En pausa: la recepción sigue, el texto nuevo aparece con «Continuar».
+fr En pause : la réception continue, le nouveau texte apparaît avec « Continuer ».
+pt Em pausa: a recepção continua, o texto novo aparece com «Continuar».
+zh 已暂停：接收继续进行，点“继续”后显示新文本。
+@ Sender
+en Stations
+es Emisoras
+fr Stations
+pt Estações
+zh 电台
+@ Deutscher Wetterdienst (50 Baud)
+en German weather service DWD (50 baud)
+es Servicio meteorológico alemán DWD (50 baudios)
+fr Service météo allemand DWD (50 bauds)
+pt Serviço meteorológico alemão DWD (50 baud)
+zh 德国气象局 DWD（50 波特）
+@ Amateurfunk (45,45 Baud, 170 Hz)
+en Amateur radio (45.45 baud, 170 Hz)
+es Radioafición (45,45 baudios, 170 Hz)
+fr Radioamateur (45,45 bauds, 170 Hz)
+pt Radioamador (45,45 baud, 170 Hz)
+zh 业余无线电（45.45 波特，170 Hz）
+@ Baud
+en Baud
+es Baudios
+fr Bauds
+pt Baud
+zh 波特
+@ Shift
+en Shift
+es Desplazamiento
+fr Décalage
+pt Desvio
+zh 频移
+@ Polarität
+en Polarity
+es Polaridad
+fr Polarité
+pt Polaridade
+zh 极性
+@ Normal
+en Normal
+es Normal
+fr Normale
+pt Normal
+zh 正常
+@ Umgekehrt
+en Reverse
+es Invertida
+fr Inversée
+pt Invertida
+zh 反向
+@ Nach Leerzeichen Buchstaben
+en Letters after a space
+es Letras tras un espacio
+fr Lettres après une espace
+pt Letras após um espaço
+zh 空格后切回字母
+@ „Unshift on Space“: Ein Leerzeichen schaltet von Ziffern auf Buchstaben zurück. Aus, wenn nach Leerzeichen Buchstaben statt Zahlen kommen.
+en “Unshift on space”: a space switches from figures back to letters. Turn it off when letters come after a space where numbers belong.
+es «Unshift on space»: un espacio vuelve de cifras a letras. Desactívalo si tras un espacio salen letras donde van números.
+fr « Unshift on space » : une espace repasse des chiffres aux lettres. Désactivez-le si des lettres apparaissent après une espace là où il faudrait des chiffres.
+pt «Unshift on space»: um espaço volta dos algarismos para as letras. Desligue se depois de um espaço aparecerem letras onde deveriam estar números.
+zh “Unshift on space”：空格将数字状态切回字母。如果空格后本应是数字却出现字母，请关闭此项。
+@ Normal: Mark (Ruhezustand) ist der höhere Ton, wie bei Funkamateuren. Ziffern und Zeichen nach ITA2 (CCITT), nicht nach der US-Variante. Der Text bleibt nur, bis du die App schließt.
+en Normal: mark (the idle state) is the higher tone, as radio amateurs send it. Figures and signs as in ITA2 (CCITT), not the US variant. The text is kept only until you close the app.
+es Normal: la marca (estado de reposo) es el tono más alto, como lo envían los radioaficionados. Cifras y signos según ITA2 (CCITT), no la variante de EE. UU. El texto solo se guarda hasta que cierres la app.
+fr Normale : la marque (état de repos) est la tonalité la plus haute, comme chez les radioamateurs. Chiffres et signes selon ITA2 (CCITT), pas la variante américaine. Le texte n’est gardé que jusqu’à la fermeture de l’app.
+pt Normal: a marca (estado de repouso) é o tom mais alto, como os radioamadores a enviam. Algarismos e sinais segundo ITA2 (CCITT), não a variante dos EUA. O texto só fica guardado até você fechar o app.
+zh 正常：传号（空闲状态）为较高的音，与业余无线电相同。数字和符号按 ITA2（CCITT），而非美国变体。文本只保留到关闭应用为止。
+@ Keine zwei Töne im Abstand {0} Hz. Tippe auf ein Signal, um es in die Mitte zu holen.
+en No two tones {0} Hz apart. Tap a signal to bring it to the centre.
+es No hay dos tonos separados {0} Hz. Toca una señal para llevarla al centro.
+fr Pas deux tonalités espacées de {0} Hz. Touchez un signal pour l’amener au centre.
+pt Não há dois tons separados por {0} Hz. Toque em um sinal para trazê-lo ao centro.
+zh 未找到相距 {0} Hz 的两个音。点按信号可将其移到中心。
+@ Mark {0} Hz (grün), Space {1} Hz (gelb), Ablage {2} Hz, {3}
+en Mark {0} Hz (green), space {1} Hz (yellow), offset {2} Hz, {3}
+es Marca {0} Hz (verde), espacio {1} Hz (amarillo), desviación {2} Hz, {3}
+fr Marque {0} Hz (vert), espace {1} Hz (jaune), écart {2} Hz, {3}
+pt Marca {0} Hz (verde), espaço {1} Hz (amarelo), desvio {2} Hz, {3}
+zh 传号 {0} Hz（绿），空号 {1} Hz（黄），偏移 {2} Hz，{3}
+@ umgekehrt
+en reversed
+es invertida
+fr inversée
+pt invertida
+zh 反向
+@ normal
+en normal
+es normal
+fr normale
+pt normal
+zh 正常
+@ Text kommt
+en Text coming in
+es Llega texto
+fr Texte en réception
+pt Recebendo texto
+zh 正在接收文本
+@ Töne gefunden, warte auf Text …
+en Tones found, waiting for text …
+es Tonos encontrados, esperando texto …
+fr Tonalités trouvées, en attente de texte …
+pt Tons encontrados, aguardando texto …
+zh 已找到音调，等待文本 …
+@ Suche Signal …
+en Looking for a signal …
+es Buscando señal …
+fr Recherche d’un signal …
+pt Procurando sinal …
+zh 正在寻找信号 …
+@ RTTY-Text teilen
+en Share RTTY text
+es Compartir texto RTTY
+fr Partager le texte RTTY
+pt Compartilhar texto RTTY
+zh 分享 RTTY 文本
 @ Wann welcher Satellit über dir ist. Wettersatelliten senden auf 137 MHz, am besten mit V-Dipol oder QFH-Antenne im Freien.
 en When which satellite is above you. Weather satellites transmit on 137 MHz, best with a V dipole or QFH antenna outdoors.
 es Cuándo pasa cada satélite sobre ti. Los satélites meteorológicos emiten en 137 MHz; lo mejor es un dipolo en V o una antena QFH al aire libre.

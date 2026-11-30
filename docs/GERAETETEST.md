@@ -73,6 +73,8 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **G-02** Bekannte Kanäle: e*Message antippen stellt die Frequenz ein
 - [ ] **G-03** SSTV-Aufnahme oder ISS-Aktion: Bild entsteht
 - [ ] **G-21** Wetterfax DWD 7880 kHz (V4 oder Direct Sampling, Sendeplan beachten): Startton startet das Bild, Rand stimmt, Stoppton beendet es; Schräglage am Bild einstellen
+- [ ] **G-22** RTTY DWD 10 100,8 kHz (V4 oder Direct Sampling): Text kommt, Polarität wird gefunden; nur Rauschen gibt keinen Text
+- [ ] **G-23** RTTY: DWD-Knopf stellt Frequenz, 50 Baud und 450 Hz ein; Abstimmhilfe zeigt beide Töne, Antippen neben die Töne stimmt nach
 - [ ] **G-04** Standort bestimmen: Überflüge werden berechnet
 - [ ] **G-05** NOAA-Überflug über 30°: APT-Bild in der Galerie
 - [ ] **G-06** Meteor-Überflug: LRPT-Bild

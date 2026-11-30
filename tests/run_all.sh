@@ -56,11 +56,14 @@
 #          -> audio tap -> Ft8Rx (12 kHz, time slots by a simulated clock) -> ft8_lib: several stations per
 #          slot, noise sweep, empty band, wrong clock, consecutive slots, lost samples. ft8_file replays a
 #          recording of a slot the same way (tests/ft8/compare.py against WSJT-X lists; recordings not included)
+#   rtty   own RTTY transmitter (ITA2 with shifts, start/stop bits, two-tone FSK) in USB -> AnalogRx audio tap ->
+#          RttyDecoder: 45.45/170 and 50/450, polarity, tuning and baud error, weak or fading tone, noise sweep,
+#          noise only and a carrier give no text
 # Usage: tests/run_all.sh [dsp dab ism adsb pager]
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf fax}
+TESTS=${*:-dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf fax rtty}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -316,6 +319,50 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       fx snr5 "SNR 5 dB" "" 5 mae=16
       fx noise "nur Rauschen" "parts=" 10 expect=none
       fx tone "Startton ohne Bild" "parts=t" 25 expect=none ;;
+    rtty)
+      D=$(stage rtty dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
+      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      mkdir -p $D/java
+      javac -nowarn -d $D/java $ROOT/app/src/main/java/app/pocketspectra/rtty/*.java $T/rtty/RttyTest.java
+      # SNR: the tap's argument is signal over noise in 48 kHz with the generator's 0.8 amplitude;
+      # in the receiver's 3 kHz that is 10 dB more (+12.0 for the bandwidth, -1.9 for the amplitude)
+      rt() { # name label "transmitter options" tap_snr [test options ...]
+        local n=$1 l=$2 g=$3 snr=$4; shift 4
+        python3 -I $T/rtty/gen_rtty.py $D/$n.f32 $D/$n.txt $g >/dev/null
+        $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr 1800
+        report "$l: " java -cp $D/java RttyTest $D/$n-usb.f32 $D/$n.txt "$@"
+      }
+      rt a170 "45,45 Bd, 170 Hz" "" 20
+      rt a450 "50 Bd, 450 Hz" "baud=50 shift=450" 20 baud=50 shift=450
+      rt rev "umgekehrt, erkannt" "reverse=1" 20 reversed=1
+      rt revfix "umgekehrt, fest eingestellt" "reverse=1 baud=50 shift=450" 20 baud=50 shift=450 polarity=reverse
+      rt t20 "20 Hz zu hoch" "tune=20" 20 offset=20
+      rt t_20 "20 Hz zu tief" "tune=-20" 20 offset=-20
+      rt t50 "50 Hz zu hoch" "tune=50" 20 offset=50
+      rt t_50 "50 Hz zu tief" "tune=-50" 20 offset=-50
+      rt t_50w "450 Hz, 50 Hz zu tief" "tune=-50 baud=50 shift=450" 20 baud=50 shift=450 offset=-50
+      rt b1 "Baudrate +1 %" "bauderr=1" 20
+      rt b_1 "Baudrate -1 %, 450 Hz" "bauderr=-1 baud=50 shift=450" 20 baud=50 shift=450
+      rt weak "Mark 10 dB schwächer" "weak=10" 20
+      rt fade "Mark schwindet um bis zu 20 dB" "fade=20" 20
+      rt fadew "450 Hz, Mark schwindet um bis zu 20 dB" "fade=20 baud=50 shift=450" 20 baud=50 shift=450
+      rt stop1 "1 Stoppbit" "stop=1" 20
+      rt stop2 "2 Stoppbits" "stop=2" 20
+      rt nousos "ohne Unshift on Space" "usos=0" 20 usos=0
+      rt b75 "75 Bd, 850 Hz" "baud=75 shift=850" 20 baud=75 shift=850
+      rt s85 "50 Bd, 85 Hz (DDH47)" "baud=50 shift=85" 20 baud=50 shift=85
+      rt pause "30 s Rauschen, Text, 120 s Rauschen" "lead=30 tail=120" -6
+      for snr in -6 -10 -12 -14; do
+        rt n$snr "SNR $((snr + 10)) dB in 3 kHz, 170 Hz" "repeat=2" $snr cer=$([ $snr -ge -10 ] && echo 0.01 || echo 0.15)
+        rt w$snr "SNR $((snr + 10)) dB in 3 kHz, 450 Hz" "repeat=2 baud=50 shift=450" $snr baud=50 shift=450 cer=$([ $snr -ge -10 ] && echo 0.01 || echo 0.25)
+      done
+      python3 -I $T/rtty/gen_rtty.py $D/noise.f32 $D/noise.txt parts=none seconds=300 >/dev/null
+      $D/tap $D/noise.f32 $D/noise-usb.f32 usb 0 1800
+      report "nur Rauschen, 5 min, 170 Hz: " java -cp $D/java RttyTest $D/noise-usb.f32 $D/noise.txt expect=none
+      report "nur Rauschen, 5 min, 450 Hz: " java -cp $D/java RttyTest $D/noise-usb.f32 $D/noise.txt expect=none baud=50 shift=450
+      rt carrier "Träger in der Mitte" "parts=carrier seconds=60" 10 expect=none
+      rt carrierm "Träger auf dem Mark-Ton" "parts=carrier seconds=60 tune=85" 10 expect=none ;;
     apt)
       D=$(stage apt dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
