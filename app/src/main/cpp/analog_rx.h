@@ -63,6 +63,9 @@ public:
     // Radiosonde decoder on the NFM discriminator (RS41); frames are taken with sonde.poll().
     void setSondeDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !sondeOn_.load()) sonde.reset(); sondeOn_.store(on); }
     Rs41Decoder sonde;
+    // Frame starts found by the sonde decoders so far (the frequency search asks: is a sonde on
+    // this channel?). Decoders for further sonde types add their counter here.
+    long sondeSyncs() const { return sonde.syncs(); }
     // VDL2 decoder on the complex channel samples (use with an AM 25 kHz channel filter).
     void setVdl2Decoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !vdl2On_.load()) vdl2.reset(); vdl2On_.store(on); }
     Vdl2Decoder vdl2;

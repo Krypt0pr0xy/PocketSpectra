@@ -152,6 +152,7 @@ JNIEXPORT jstring JNICALL FN(sondePoll)(JNIEnv* env, jobject) {
     }
     return javaString(env, s);
 }
+JNIEXPORT jlong JNICALL FN(sondeSyncs)(JNIEnv*, jobject) { return E().analog.sondeSyncs(); }
 JNIEXPORT void JNICALL FN(setVdl2Decoder)(JNIEnv*, jobject, jboolean on) { E().analog.setVdl2Decoder(on); }
 /** VDL2 messages, records separated by 0x1E, fields by 0x1F:
  *  src|srcType|dst|dstType|kind|acars(0/1)|reg|label|flight|text|level */

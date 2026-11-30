@@ -47,6 +47,8 @@ public:
     // frames with valid CRC since the last call (thread-safe)
     std::vector<Frame> poll();
     long frames() const { return frames_.load(); }
+    // frame headers found so far, before any check of the content (frequency search: a sonde is here)
+    long syncs() const { return syncs_.load(); }
     // Reed-Solomon: frames with all errors corrected, the bytes corrected in them, frames with
     // more errors than a codeword can correct (their good blocks are still used)
     long framesCorrected() const { return corrected_.load(); }
@@ -78,6 +80,6 @@ private:
     size_t want_ = 320;
     std::mutex mtx_;
     std::vector<Frame> out_;
-    std::atomic<long> frames_{0}, corrected_{0}, correctedBytes_{0}, uncorrectable_{0};
+    std::atomic<long> frames_{0}, syncs_{0}, corrected_{0}, correctedBytes_{0}, uncorrectable_{0};
     bool correct_ = true;
 };

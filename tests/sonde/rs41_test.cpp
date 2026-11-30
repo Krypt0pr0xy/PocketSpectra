@@ -151,7 +151,7 @@ static void hitCodeword(std::vector<uint8_t>& f, int w, int n) {
 }
 static void burst(std::vector<uint8_t>& f, int from, int len) { for (int i = 0; i < len; i++) f[from + i] ^= (uint8_t)(1 + rnd(255)); }
 
-struct Tally { int sent = 0, reported = 0, withPos = 0, wrong = 0; long corrected = 0, bytes = 0, uncorrectable = 0; };
+struct Tally { int sent = 0, reported = 0, withPos = 0, wrong = 0; long corrected = 0, bytes = 0, uncorrectable = 0, syncs = 0; };
 // sends `trials` frames, each damaged by `damage`, and counts what the decoder reports
 template <class F> static Tally trial(int trials, bool correction, size_t size, F damage) {
     Rs41Decoder d;
@@ -269,12 +269,13 @@ struct Radio {
         }
     }
     // sends the bits with noise (per I/Q sample, full scale 1.27) and a frequency error
-    std::vector<Rs41Decoder::Frame> run(const std::vector<int>& bits, float noise, double ferr, bool correction, Tally* t = nullptr, double amp = 0.5) {
+    // `tuned`: where the receiver listens, relative to the sonde (the frequency search looks at other channels)
+    std::vector<Rs41Decoder::Frame> run(const std::vector<int>& bits, float noise, double ferr, bool correction, Tally* t = nullptr, double amp = 0.5, double tuned = 0) {
         std::mt19937 gen(3);
         std::normal_distribution<float> nd(0, noise);
         AudioOut ao;
         AnalogRx rx(ao);
-        rx.setOffset(off);
+        rx.setOffset(off + tuned);
         rx.setDemod(Demod::NFM, 15000);
         rx.setSquelch(-200);
         rx.setSondeDecoder(true);
@@ -303,6 +304,7 @@ struct Radio {
             t->reported = (int)got.size();
             for (auto& f : got) { t->withPos += f.hasPos; t->wrong += !truth(f); }
             t->corrected = rx.sonde.framesCorrected(); t->bytes = rx.sonde.bytesCorrected(); t->uncorrectable = rx.sonde.framesUncorrectable();
+            t->syncs = rx.sondeSyncs();
         }
         return got;
     }
@@ -361,6 +363,32 @@ int main(int argc, char** argv) {
         sumOn += on.withPos; sumOff += off.withPos;
     }
     CHECK(ok && sumOn > sumOff, "Rauschreihe: mit Korrektur %d vollständige Rahmen, ohne %d, kein falscher Wert", sumOn, sumOff);
+    // frequency search: the counter of frame headers says "a sonde is on this channel". One header
+    // per frame on the channel, none on noise, on a bare carrier and on the channels of the raster
+    // around the sonde (they are above the threshold too and must not count as a second sonde).
+    {
+        const float noise = 0.3f;
+        auto amp = [&](double db) { return noise * sqrt(2 * pow(10, db / 10) * 15000 / Radio::fs); };
+        auto five = transmission(5, 320, 4800);
+        Tally on, weak, none, carrier;
+        radio.run(five, noise, 0, true, &on, amp(20));
+        radio.run(five, noise, 0, true, &weak, amp(9));
+        radio.run(five, noise, 0, true, &none, 0);
+        radio.run(std::vector<int>(5 * 4800, 1), noise, 0, true, &carrier, amp(20));
+        CHECK(on.syncs == 5 && on.reported == 5 && none.syncs == 0 && carrier.syncs == 0,
+              "Suche: Rahmenköpfe auf dem Kanal %ld von 5, nur Rauschen %ld, Träger ohne Daten %ld; schwache Sonde (9 dB, kein Rahmen lesbar: %d) %ld",
+              on.syncs, none.syncs, carrier.syncs, weak.reported, weak.syncs);
+        long near[4];
+        int k = 0;
+        bool ok = true;
+        for (double d : {-20000.0, -10000.0, 10000.0, 20000.0}) {
+            Tally t;
+            radio.run(five, noise, 0, true, &t, amp(30), d);
+            near[k++] = t.syncs;
+            ok &= t.syncs == 0 && t.reported == 0;
+        }
+        CHECK(ok, "Suche: starke Sonde (30 dB) auf den Nachbarkanälen -20/-10/+10/+20 kHz: %ld/%ld/%ld/%ld Rahmenköpfe", near[0], near[1], near[2], near[3]);
+    }
     printf(fails ? "SONDE TEST FAILED (%d)\n" : "sonde: all checks passed\n", fails);
     return fails ? 1 : 0;
 }
