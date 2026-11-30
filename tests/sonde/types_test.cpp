@@ -27,6 +27,9 @@ struct Type {
     int reports;           // frames the decoder can report (DFM: one per second)
     bool invert = false;
     double bt = 0.5;       // Gaussian shaping of the frequency; large = hard keying
+    // Between frames (symbol 2) the carrier stays on the centre. true: as real M10 and M20 do, it
+    // sits on the upper tone, 10 dB weaker.
+    bool idleTone = false;
 };
 
 // Complex baseband at 240 kS/s on the offset channel, carrier power 1 (frequency shaped as in
@@ -48,10 +51,13 @@ static std::vector<uint8_t> signal(const Type& t, double cn0, unsigned seed = 1)
             if (k < 0 || k >= (long)t.sym.size() || t.sym[k] == 2) continue;
             f += (t.sym[k] ? 1 : -1) * 0.5 * (std::erf((x - k) / sig) - std::erf((x - k - 1) / sig));
         }
+        const bool idle = t.idleTone && k0 < (long)t.sym.size() && t.sym[k0] == 2;
+        if (idle) f = 1;
+        const double a = idle ? amp * std::sqrt(0.1) : amp;
         ph += 2 * M_PI * (kOffset + (t.invert ? -f : f) * t.dev) / kRate;
         if (ph > M_PI) ph -= 2 * M_PI;
-        out[2 * i] = (uint8_t)std::clamp((int)lrint(127.4 + 127 * (amp * std::cos(ph) + nd(rng))), 0, 255);
-        out[2 * i + 1] = (uint8_t)std::clamp((int)lrint(127.4 + 127 * (amp * std::sin(ph) + nd(rng))), 0, 255);
+        out[2 * i] = (uint8_t)std::clamp((int)lrint(127.4 + 127 * (a * std::cos(ph) + nd(rng))), 0, 255);
+        out[2 * i + 1] = (uint8_t)std::clamp((int)lrint(127.4 + 127 * (a * std::sin(ph) + nd(rng))), 0, 255);
     }
     return out;
 }
@@ -59,6 +65,7 @@ static std::vector<uint8_t> signal(const Type& t, double cn0, unsigned seed = 1)
 struct Heard {
     long syncs[AnalogRx::kSondeTypes] = {0, 0, 0, 0};
     std::vector<SondeFrame> frames;
+    float afc = 0;  // where the fine tuning ended
     int good(const Type& t) const {  // frames of the right type (DFM: any model name) and, once known, serial
         int n = 0;
         for (auto& f : frames) n += f.hasPos && (f.type == t.name || (f.serial.empty() && f.type == "DFM")) && (f.serial.empty() || f.serial == t.serial);
@@ -71,20 +78,23 @@ struct Heard {
     long sibling(const Type& t) const { return t.counter < 2 ? 0 : syncs[5 - t.counter]; }
 };
 
-static Heard receive(const std::vector<uint8_t>& iq, int width) {
+// beside: where the receiver listens, relative to the signal; afc: fine tuning on, as in the sonde function
+static Heard receive(const std::vector<uint8_t>& iq, int width, double beside = 0, bool afc = false) {
     AudioOut ao;
     AnalogRx rx(ao);
     rx.setInputRate(AnalogRx::kNarrowRate);
-    rx.setOffset(kOffset);
+    rx.setOffset(kOffset + beside);
     rx.setDemod(Demod::NFM, width);
     rx.setSquelch(-200);
     rx.setSondeDecoder(true);
+    rx.setAfc(afc);
     Heard h;
     for (size_t i = 0; i < iq.size(); i += 32768) {
         rx.onSamples(iq.data() + i, std::min<size_t>(32768, iq.size() - i));
         for (auto& f : rx.sondePoll()) h.frames.push_back(f);
     }
     rx.sondeSyncs(h.syncs);
+    h.afc = rx.afcHz();
     return h;
 }
 
@@ -111,9 +121,9 @@ int main(int argc, char** argv) {
         // M10 and M20 key the frequency hard: with the Gaussian shaping of the other types the
         // generated signals lost 0.5 dB on a 15 kHz filter, recordings of real sondes and these
         // signals lose about 4 dB
-        types.push_back({"M10", "901 2 12345", 2, 9615, 5800, m10_tx::transmit(50), 50, 50, false, 5});
-        types.push_back({"M10+", "901 2 12345", 2, 9615, 5800, m10_tx::transmit(50, 0xAF), 50, 50, false, 5});
-        types.push_back({"M20", "305-2-12345", 3, 9600, 5800, m20_tx::transmit(50), 50, 50, false, 5});
+        types.push_back({"M10", "901 2 12345", 2, 9615, 5800, m10_tx::transmit(50), 50, 50, false, 1.0});
+        types.push_back({"M10+", "901 2 12345", 2, 9615, 5800, m10_tx::transmit(50, 0xAF), 50, 50, false, 1.0});
+        types.push_back({"M20", "305-2-12345", 3, 9600, 5800, m20_tx::transmit(50), 50, 50, false, 1.0});
     }
 
     // ---- strong signal on the width of the search (15 kHz, see the table below): every type through the one poll, nothing else counts
@@ -140,6 +150,49 @@ int main(int argc, char** argv) {
         auto h = receive(signal(none, -100), kSearchWidth);
         CHECK(h.syncs[0] + h.syncs[1] + h.syncs[2] + h.syncs[3] == 0 && h.frames.empty(), "2 min Rauschen bei 15 kHz: Rahmenanfänge RS41 %ld, DFM %ld, M10 %ld, M20 %ld",
               h.syncs[0], h.syncs[1], h.syncs[2], h.syncs[3]);
+    }
+
+    // ---- fine tuning: the receiver 5 kHz beside the sonde (the worst case on a 10 kHz raster). M10
+    //      and M20 as real ones send, idling on one tone between the frames: the mean frequency of
+    //      everything would be that tone, 6 kHz beside the centre.
+    {
+        bool ok = true;
+        char line[480] = "";
+        for (int i : {1, 3, 5}) {
+            Type t = types[i];
+            if (t.counter >= 2) {
+                // one frame per second as on air (the other checks send them close together)
+                t.idleTone = true;
+                t.frames = t.reports = 12;
+                t.sym.clear();
+                idle(t.sym, 2000);
+                for (int k = 0; k < 12; k++) {
+                    auto f = t.counter == 2 ? m10_tx::frame(k) : m20_tx::frame(k);
+                    f.push_back(0);  // the coding runs on for a moment: the last bit is read against what follows it
+                    meteomodemFrame(t.sym, f);
+                    idle(t.sym, 7600);
+                }
+            }
+            const auto iq = signal(t, 60);
+            for (double beside : {-5000.0, 5000.0}) {
+                // on the width of the search: the frame starts; on the width of the type: the frames
+                auto search = receive(iq, kSearchWidth, beside, true);
+                auto own = receive(iq, t.counter < 2 ? 15000 : 20000, beside, true);
+                auto plain = receive(iq, t.counter < 2 ? 15000 : 20000, beside, false);
+                // The M20 frame is short (0.12 s, two blocks of the fine tuning): most blocks hold a
+                // piece of the idle tone and the centre comes out up to 1.1 kHz towards it.
+                const double tol = t.counter == 3 ? 1200 : 300;
+                ok &= search.syncs[t.counter] >= t.frames * 8 / 10 && own.good(t) >= t.reports * 8 / 10 && std::fabs(own.afc + beside) < tol && std::fabs(search.afc + beside) < tol;
+                snprintf(line + strlen(line), sizeof line - strlen(line), " %s %+.0f kHz: %ld/%d (%+.0f Hz), %d/%d (%+.0f Hz; ohne: %d)", t.name, beside / 1000, search.syncs[t.counter], t.frames,
+                         search.afc, own.good(t), t.reports, own.afc, plain.good(t));
+            }
+        }
+        CHECK(ok, "Feinabstimmung, Empfänger 5 kHz neben der Sonde: Rahmenanfänge auf 15 kHz, Rahmen auf der Breite des Typs (Ablage; Rahmen ohne Feinabstimmung):%s", line);
+        // noise alone on both filter widths: the value does not move
+        Type none{"", "", 0, 4800, 0, Symbols(4800 * 120, 2), 0, 0};
+        const auto nz = signal(none, -100);
+        auto n15 = receive(nz, 15000, 0, true), n20 = receive(nz, 20000, 0, true);
+        CHECK(n15.afc == 0 && n20.afc == 0, "Feinabstimmung, 2 min Rauschen: %+.0f Hz auf 15 kHz, %+.0f Hz auf 20 kHz", n15.afc, n20.afc);
     }
 
     // ---- frame starts (what the search sees) and frames over the filter width
