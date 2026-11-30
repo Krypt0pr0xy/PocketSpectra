@@ -9,8 +9,13 @@ import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 /** One APRS station (or object) with its latest position and text. */
 data class AprsStation(
@@ -266,11 +271,22 @@ object AprsParser {
 }
 
 /**
- * multimon-ng in APRS mode (AFSK 1200 Bd) on the NFM discriminator tap, like the pager.
- * Keeps the stations heard in this session, newest first, with a short track per station.
+ * APRS and packet radio. 1200 Bd (AFSK): multimon-ng in APRS mode on the NFM discriminator tap,
+ * like the pager; it reports UI frames without layer 3 only. 9600 Bd (G3RUH): the engine's own
+ * decoder, which hands over every AX.25 frame. Keeps the stations heard in this session, newest
+ * first, with a short track per station, and the frames heard for the packet monitor.
  */
-class AprsRunner(ctx: Context) {
+class AprsRunner(ctx: Context, private val scope: CoroutineScope) {
     private val tool = ToolProcess(ctx, "multimon")
+    private var job: Job? = null
+    private var baud = 1200
+    private var frameId = 0L
+    private val _frames = MutableStateFlow<List<Ax25Frame>>(emptyList())
+    /** Packet monitor: the frames heard, newest first (at most 500). */
+    val frames: StateFlow<List<Ax25Frame>> = _frames
+    private val _paused = MutableStateFlow(false)
+    /** Packet monitor held: frames heard meanwhile are not listed (stations are still updated). */
+    val paused: StateFlow<Boolean> = _paused
     private val _stations = MutableStateFlow<List<AprsStation>>(emptyList())
     val stations: StateFlow<List<AprsStation>> = _stations
     private val _tracks = MutableStateFlow<Map<String, List<Pair<Double, Double>>>>(emptyMap())
@@ -282,11 +298,25 @@ class AprsRunner(ctx: Context) {
     var home: Pair<Double, Double>? = null
         private set
 
-    /** Starts multimon-ng on a fresh FIFO; returns the FIFO path for the PCM tap or null. */
-    fun start(home: Pair<Double, Double>?): String? {
+    /**
+     * 1200 Bd: starts multimon-ng on a fresh FIFO and returns the FIFO path for the PCM tap.
+     * 9600 Bd: switches the engine's decoder on and collects its frames; returns null.
+     */
+    fun start(home: Pair<Double, Double>?, baud: Int = 1200): String? {
         stop()
         this.home = home
+        this.baud = baud
         _error.value = null
+        if (baud == 9600) {
+            NativeSdr.setPacketDecoder(true)
+            job = scope.launch {
+                while (isActive) {
+                    NativeSdr.packetPoll().lineSequence().filter { it.isNotBlank() }.forEach { handleFrame(it) }
+                    delay(300)
+                }
+            }
+            return null
+        }
         val fifo = try {
             tool.makeFifo("aprs.fifo")
         } catch (e: Exception) {
@@ -300,10 +330,33 @@ class AprsRunner(ctx: Context) {
         return if (_error.value == null) fifo else null
     }
 
-    /** Stops the decoder process. */
+    /** Stops the decoder process and the 9600 Bd decoder. */
     fun stop() {
         tool.stop()  // first: its end is then not taken for a crash
         NativeSdr.setPcmTap(null)
+        if (job != null) {
+            job?.cancel()
+            job = null
+            NativeSdr.setPacketDecoder(false)
+        }
+    }
+
+    /** Holds or continues the packet monitor. */
+    fun setPaused(on: Boolean) { _paused.value = on }
+
+    /** Empties the packet monitor. */
+    fun clearFrames() { _frames.value = emptyList() }
+
+    /** One frame of the 9600 Bd decoder (hex digits): into the monitor, APRS frames to the stations. */
+    @Synchronized
+    internal fun handleFrame(hex: String) {
+        val f = Ax25Frame.parseHex(hex, 9600, System.currentTimeMillis(), ++frameId) ?: return
+        log(f)
+        f.tnc2()?.let { station("APRS: $it") }
+    }
+
+    private fun log(f: Ax25Frame) {
+        if (!_paused.value) _frames.value = (listOf(f) + _frames.value).take(500)
     }
 
     /** Forgets all stations and tracks. */
@@ -313,9 +366,17 @@ class AprsRunner(ctx: Context) {
         _packets.value = 0
     }
 
-    /** Takes one decoder output line and updates stations and tracks. */
+    /** Takes one line of multimon-ng: into the monitor, then stations and tracks. */
     @Synchronized
     internal fun handleLine(line: String) {
+        if (line.startsWith("APRS:")) {
+            Ax25Frame.fromTnc2(line.removePrefix("APRS:").trim(), baud, System.currentTimeMillis(), ++frameId)?.let(::log)
+        }
+        station(line)
+    }
+
+    /** Updates stations and tracks from one line "APRS: SRC>DST,PATH:info". */
+    private fun station(line: String) {
         val p = AprsParser.lineOrNull(line) ?: return
         _packets.value++
         val now = System.currentTimeMillis()

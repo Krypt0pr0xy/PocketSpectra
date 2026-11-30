@@ -77,11 +77,12 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **G-08** In Küstennähe: AIS-Schiffe auf der Karte
 - [ ] **G-09** ACARS: Nachrichten kommen, Suche filtert
 - [ ] **G-10** APRS 144,800 MHz: Stationen auf der Karte
+- [ ] **G-19** APRS mit 9600 Bd (432,500 MHz oder ein Satellit mit 9600-Bd-Bake): Pakete erscheinen unter „Pakete“; zurück auf 1200 Bd kommen die Stationen auf 144,800 MHz wie vorher
 - [ ] **G-11** Radiosonde zur Startzeit: Position und Höhe
 - [ ] **G-12** VDL2 136,975 MHz: Nachrichten
 - [ ] **G-15** Radiosonde eines anderen Typs (DFM, M10, M20), falls in Reichweite: Typ steht in der Liste, Position erscheint; DFM zeigt nach einigen Sekunden die Seriennummer
 - [ ] **G-14** Radiosonde zur Startzeit, „Suchen“: bleibt auf der Frequenz der Sonde stehen, Position erscheint, auch wenn „AFC“ eine Ablage von einigen kHz zeigt; ohne Sonde läuft die Suche weiter
-- [ ] **@@G-18@@** FT8 auf 20 m (14 074 kHz, V4 oder V3 mit Direct Sampling, Drahtantenne): Uhr und Balken laufen, nach jedem Zeitschlitz kommen Meldungen; „Mithören“ macht die Töne hörbar
+- [ ] **G-16** FT8 auf 20 m (14 074 kHz, V4 oder V3 mit Direct Sampling, Drahtantenne): Uhr und Balken laufen, nach jedem Zeitschlitz kommen Meldungen; „Mithören“ macht die Töne hörbar
 - [ ] **G-17** FT8: Band 40 m antippen stellt 7 074 kHz ein, FT4 wechselt auf 7 047,5 kHz; ohne KW-fähigen Stick steht der Hinweis da
 - [ ] **G-18** FT8 → Stationen: Rufzeichen mit Locator, Entfernung und Richtung; Pause hält die Liste an
 

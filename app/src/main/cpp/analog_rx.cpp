@@ -533,7 +533,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     // tone squelch: decided per block (the detector itself works in 0.1 s steps)
     const int tm = demod_ == Demod::NFM ? toneMode_.load() : 0, tv = toneValue_.load();
     const bool toneOk = tm == 0 || (tm == 1 && tone_.ctcss() == tv) || (tm == 2 && tone_.dcs() == tv);
-    const bool sonde = (sondeOn_.load() || digitalVoice) && demod_ == Demod::NFM;
+    const bool sonde = (sondeOn_.load() || digitalVoice || discSink_) && demod_ == Demod::NFM;
     sondeBuf_.clear();
     const bool cwDec = cwOn_.load(std::memory_order_relaxed) && demod_ == Demod::CW;
     cwBuf_.clear();
@@ -636,6 +636,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
         }
         if (dmrOn_.load()) dmr.feed(sondeBuf_.data(), sondeBuf_.size());
         if (dpmrOn_.load()) dpmr.feed(sondeBuf_.data(), sondeBuf_.size());
+        if (discSink_) discSink_(sondeBuf_.data(), sondeBuf_.size());
     }
     if (!cwBuf_.empty()) cw.feed(cwBuf_.data(), cwBuf_.size());
     if (!audioTapTmp_.empty()) {

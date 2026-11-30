@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +30,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.sdr.AprsStation
+import app.pocketspectra.sdr.Ax25Frame
 import app.pocketspectra.sdr.Function
 import app.pocketspectra.sdr.Radio
 import java.text.SimpleDateFormat
@@ -60,8 +66,17 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Overlay
 
-/** APRS frequencies: Europe and North America. */
-private val APRS_FREQS get() = listOf(144_800_000L to tr("144,800 (Europa)"), 144_390_000L to "144,390 (USA)")
+/**
+ * APRS frequencies: Europe and North America on 2 m; 145.825 MHz is the packet digipeater of the
+ * ISS and of other amateur satellites (AMSAT, "Live Digipeater Satellites",
+ * amsat.org/live-digipeater-satellites: "ISS 145.825 MHz (1k2 AFSK/APRS)"); 432.500 MHz is the
+ * APRS frequency on 70 cm in IARU Region 1 (IARU R1 UHF band plan 2020, read in the copy at
+ * irts.ie/dnloads/IARU-R1-Bandplan-UHF-2020.pdf: "432.500 New APRS frequency").
+ */
+private val APRS_FREQS get() = listOf(
+    144_800_000L to tr("144,800 (Europa)"), 144_390_000L to "144,390 (USA)",
+    145_825_000L to tr("145,825 (ISS, Satelliten)"), 432_500_000L to tr("432,500 (70 cm)"),
+)
 
 /**
  * APRS: amateur radio positions (cars, hikers, weather stations, digipeaters) on 144.800 MHz,
@@ -76,6 +91,10 @@ fun AprsScreen() {
     val tracks by Radio.aprs.tracks.collectAsState()
     val packets by Radio.aprs.packets.collectAsState()
     val freq by Radio.aprsFreq.collectAsState()
+    val baud by Radio.aprsBaud.collectAsState()
+    val frames by Radio.aprs.frames.collectAsState()
+    val paused by Radio.aprs.paused.collectAsState()
+    var monitor by rememberSaveable { mutableStateOf(false) }  // list below the map: stations or packets
     val offline by Radio.offlineMaps.installed.collectAsState()
     val active = fn == Function.APRS
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
@@ -115,23 +134,40 @@ fun AprsScreen() {
                 FilterChip(selected = freq == hz, onClick = { Radio.setAprsFreq(hz) }, label = { Text(label, fontSize = Type.Caption, maxLines = 1, softWrap = false) })
             }
         }
+        // speed: 1200 Bd AFSK (APRS on 2 m, ISS) or 9600 Bd FSK (G3RUH: 70 cm, satellites)
+        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            listOf(1200, 9600).forEach { b ->
+                FilterChip(selected = baud == b, onClick = { Radio.setAprsBaud(b) }, label = { Text("$b Bd", fontSize = Type.Caption, maxLines = 1, softWrap = false) })
+            }
+        }
         val scaffold = rememberBottomSheetScaffoldState()
         BottomSheetScaffold(
             scaffoldState = scaffold,
             modifier = Modifier.weight(1f),
-            sheetPeekHeight = mapSheetPeek(sel != null),
+            sheetPeekHeight = mapSheetPeek(sel != null) + 28.dp,  // the row with the list switch stays whole
             sheetContainerColor = Surface1,
             containerColor = Bg,
             sheetContent = {
                 Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(horizontal = 12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            if (stations.isEmpty()) (if (active) tr("Warte auf Stationen … Antenne ca. 50 cm senkrecht") else tr("Empfang starten, um Stationen zu sehen"))
-                            else tr("{0} · zuletzt gehört zuerst", countOf(stations.size, tr("Station"), tr("Stationen"))),
-                            fontSize = Type.Label, color = TextDim, modifier = Modifier.weight(1f),
-                        )
-                        if (sel != null) TextButton(onClick = { selected = null }) { Text(tr("Schließen")) }
+                    // what the list shows: the stations (APRS) or every packet heard
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !monitor, onClick = { monitor = false }, label = { Text(tr("Stationen"), fontSize = Type.Caption, maxLines = 1, softWrap = false) })
+                        FilterChip(selected = monitor, onClick = { monitor = true }, label = { Text(tr("Pakete"), fontSize = Type.Caption, maxLines = 1, softWrap = false) })
+                        Spacer(Modifier.weight(1f))
+                        if (monitor) {
+                            TextButton(onClick = { Radio.aprs.setPaused(!paused) }) { Text(if (paused) tr("Weiter") else tr("Pause"), maxLines = 1, softWrap = false) }
+                            if (frames.isNotEmpty()) IconButton(onClick = { Radio.aprs.clearFrames() }) { Icon(Icons.Default.DeleteSweep, tr("Liste leeren"), tint = TextDim) }
+                        } else if (sel != null) TextButton(onClick = { selected = null }) { Text(tr("Schließen")) }
                     }
+                    if (monitor) {
+                        PacketMonitor(frames, paused, active, baud)
+                        return@Column
+                    }
+                    Text(
+                        if (stations.isEmpty()) (if (active) tr("Warte auf Stationen … Antenne ca. 50 cm senkrecht") else tr("Empfang starten, um Stationen zu sehen"))
+                        else tr("{0} · zuletzt gehört zuerst", countOf(stations.size, tr("Station"), tr("Stationen"))),
+                        fontSize = Type.Label, color = TextDim,
+                    )
                     if (sel != null) StationDetail(sel)
                     LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         items(stations, key = { it.call }) { s ->
@@ -184,6 +220,48 @@ fun AprsScreen() {
         }
     }
     if (mapsSheet) OfflineMapsSheet { mapsSheet = false }
+}
+
+/**
+ * Packet monitor: every AX.25 frame heard, newest first, with pause and clear. At 1200 Bd the
+ * decoder reports APRS frames (UI) only; at 9600 Bd every frame type.
+ */
+@Composable
+internal fun PacketMonitor(frames: List<Ax25Frame>, paused: Boolean, active: Boolean, baud: Int) {
+    Text(
+        when {
+            paused -> tr("{0} · angehalten", countOf(frames.size, tr("Paket"), tr("Pakete")))
+            frames.isNotEmpty() -> tr("{0} · neueste zuerst", countOf(frames.size, tr("Paket"), tr("Pakete")))
+            active -> tr("Warte auf Pakete …")
+            else -> tr("Empfang starten, um Pakete zu sehen")
+        },
+        fontSize = Type.Label, color = TextDim,
+    )
+    if (baud == 1200) Text(tr("1200 Bd zeigt nur APRS-Pakete (UI); 9600 Bd alle Rahmenarten."), fontSize = Type.Hint, color = TextDim)
+    val clock = remember { SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale) }
+    LazyColumn(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        items(frames, key = { it.id }) { f ->
+            Surface(color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${f.source} > ${f.dest}", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text(f.summary, fontSize = Type.Label, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+                    }
+                    Text(
+                        listOfNotNull(
+                            clock.format(Date(f.time)),
+                            f.path.takeIf { it.isNotEmpty() }?.let { tr("über {0}", it) },
+                            "${f.baud} Bd",
+                            f.pidText,
+                            tr("{0} Bytes", f.info.size),
+                        ).joinToString(" · "),
+                        color = TextDim, fontSize = Type.Hint, maxLines = 2,
+                    )
+                    if (f.info.isNotEmpty()) Text(f.text, fontSize = Type.Label, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
 }
 
 /** Details of the selected station. */

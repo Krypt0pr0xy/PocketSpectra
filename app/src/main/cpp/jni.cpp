@@ -10,6 +10,7 @@
 #include <unistd.h>
 #include "engine.h"
 #include "ft8_rx.h"
+#include "packet.h"
 #include <algorithm>
 
 // librtlsdr and libusb report USB problems ("cb transfer status", "PLL not locked", ...) on
@@ -171,6 +172,26 @@ JNIEXPORT jlongArray JNICALL FN(sondeSyncCounts)(JNIEnv* env, jobject) {
 JNIEXPORT void JNICALL FN(setCwDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setCwDecoder(on); }
 JNIEXPORT jstring JNICALL FN(cwPoll)(JNIEnv* env, jobject) { return javaString(env, E().analog.cw.poll()); }
 JNIEXPORT jint JNICALL FN(cwWpm)(JNIEnv*, jobject) { return E().analog.cw.wpm(); }
+// 9600 Bd packet radio (G3RUH) on the NFM discriminator; kept here, fed through the receiver's sink
+static PacketDecoder packetRx;
+JNIEXPORT void JNICALL FN(setPacketDecoder)(JNIEnv*, jobject, jboolean on) {
+    E().analog.setDiscriminatorSink(nullptr);  // waits for a feed() in progress
+    if (!on) return;
+    packetRx.reset();
+    E().analog.setDiscriminatorSink([](const float* x, size_t n) { packetRx.feed(x, n); });
+}
+/** AX.25 frames since the last call, one per line, as hex digits (without the CRC). */
+JNIEXPORT jstring JNICALL FN(packetPoll)(JNIEnv* env, jobject) {
+    std::string s;
+    for (auto& f : packetRx.poll()) {
+        for (uint8_t b : f) {
+            s += "0123456789ABCDEF"[b >> 4];
+            s += "0123456789ABCDEF"[b & 15];
+        }
+        s += '\n';
+    }
+    return javaString(env, s);
+}
 JNIEXPORT void JNICALL FN(setVdl2Decoder)(JNIEnv*, jobject, jboolean on) { E().analog.setVdl2Decoder(on); }
 /** VDL2 messages, records separated by 0x1E, fields by 0x1F:
  *  src|srcType|dst|dstType|kind|acars(0/1)|reg|label|flight|text|level */

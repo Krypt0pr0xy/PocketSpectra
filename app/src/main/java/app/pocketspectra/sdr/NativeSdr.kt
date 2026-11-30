@@ -95,6 +95,10 @@ object NativeSdr {
     /** VDL2 frames: records 0x1E, fields 0x1F: src|srcType|dst|dstType|kind|acars|reg|label|flight|text|level */
     external fun vdl2Poll(): ByteArray
     /** Sonde frames of all types, one per line: type|serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos (sats, battery empty = not sent) */
+    /** 9600 Bd packet radio decoder (G3RUH) on the NFM receiver (25 kHz filter). */
+    external fun setPacketDecoder(on: Boolean)
+    /** AX.25 frames since the last call, one per line as hex digits (without the CRC). */
+    external fun packetPoll(): String
     external fun sondePoll(): String
     /** Frame starts of sondes found so far, all sonde decoders together (frequency search) */
     external fun sondeSyncs(): Long

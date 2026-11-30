@@ -1,0 +1,48 @@
+#1053
+en 145.825 (ISS, satellites)
+es 145,825 (ISS, satélites)
+fr 145,825 (ISS, satellites)
+pt 145,825 (ISS, satélites)
+zh 145.825（国际空间站、卫星）
+#1054
+en 432.500 (70 cm)
+es 432,500 (70 cm)
+fr 432,500 (70 cm)
+pt 432,500 (70 cm)
+zh 432.500（70 厘米）
+#1055
+en {0} · paused
+es {0} · en pausa
+fr {0} · en pause
+pt {0} · em pausa
+zh {0} · 已暂停
+#1056
+en {0} · newest first
+es {0} · más recientes primero
+fr {0} · les plus récents d’abord
+pt {0} · mais recentes primeiro
+zh {0} · 最新在前
+#1057
+en Waiting for packets …
+es Esperando paquetes …
+fr En attente de paquets …
+pt Aguardando pacotes …
+zh 等待数据包…
+#1058
+en Start reception to see packets
+es Inicia la recepción para ver paquetes
+fr Démarrer la réception pour voir les paquets
+pt Inicie a recepção para ver pacotes
+zh 开始接收以查看数据包
+#1059
+en 1200 Bd shows APRS packets (UI) only; 9600 Bd all frame types.
+es 1200 Bd solo muestra paquetes APRS (UI); 9600 Bd todos los tipos de trama.
+fr 1200 Bd n’affiche que les paquets APRS (UI) ; 9600 Bd tous les types de trames.
+pt 1200 Bd mostra apenas pacotes APRS (UI); 9600 Bd todos os tipos de quadro.
+zh 1200 Bd 仅显示 APRS 数据包（UI）；9600 Bd 显示所有帧类型。
+#1060
+en {0} bytes
+es {0} bytes
+fr {0} octets
+pt {0} bytes
+zh {0} 字节

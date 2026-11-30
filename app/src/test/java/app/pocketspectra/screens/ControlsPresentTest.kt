@@ -176,10 +176,10 @@ class ControlsPresentTest {
         click("Satelliten"); see("G-04", "Standort"); see("G-07", "Beim Überflug"); see("G-05", "NOAA"); see("G-06", "Meteor")
         click("AIS"); see("G-08", "Schiffe")
         click("ACARS"); see("G-09", "ACARS")
-        click("APRS"); see("G-10", "APRS")
+        click("APRS"); see("G-10", "APRS"); see("G-19", "9600 Bd"); see("G-19", "432,500"); see("G-20", "Pakete"); see("G-20", "Stationen")
         click("Sonden"); see("G-11", "Radiosonden"); see("G-14", "Suchen")
         click("VDL2"); see("G-12", "VDL2")
-        click("FT8"); see("@@G-18@@", "FT8 / FT4"); see("G-17", "20 m"); see("G-18", "Stationen (")
+        click("FT8"); see("G-16", "FT8 / FT4"); see("G-17", "20 m"); see("G-18", "Stationen (")
         done()
     }
 

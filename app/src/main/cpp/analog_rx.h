@@ -12,6 +12,7 @@
 #include "vdl2.h"
 #include "dmr.h"
 #include "dpmr.h"
+#include <functional>
 #include <memory>
 #include "rds.h"
 #include "voice_out.h"
@@ -103,6 +104,9 @@ public:
     // DMR decoder on the NFM discriminator; voice frames go to dmr's voice sink.
     void setDmrDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !dmrOn_.load()) dmr.reset(); dmrOn_.store(on); }
     DmrDecoder dmr;
+    // Discriminator samples of the NFM receiver (48 kHz, unsquelched, not DC-blocked) for a
+    // decoder kept outside this class (9600 Bd packet radio); called from onSamples() under mtx_.
+    void setDiscriminatorSink(std::function<void(const float*, size_t)> f) { std::lock_guard<std::mutex> l(mtx_); discSink_ = std::move(f); }
     // dPMR decoder (PMR446 digital), same voice path as DMR
     void setDpmrDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !dpmrOn_.load()) dpmr.reset(); dpmrOn_.store(on); }
     DpmrDecoder dpmr;
@@ -205,6 +209,7 @@ private:
     std::vector<float> voiceTmp_;  // synthesized speech: level, 8 -> 48 kHz, playout buffer
     std::shared_ptr<void> dmrVoice_;
     std::vector<float> sondeBuf_;
+    std::function<void(const float*, size_t)> discSink_;
     std::atomic<float> afcHz_{0};
     cf afcPrev_{0, 0}, afcAcc_{0, 0};
     float afcPow_ = 0, afcPeak_ = 0;

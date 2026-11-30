@@ -111,6 +111,7 @@ add_library(pocketspectra SHARED
     dfm.cpp
     m10.cpp
     m20.cpp
+    packet.cpp
     vdl2.cpp
     dmr.cpp
     dpmr.cpp
