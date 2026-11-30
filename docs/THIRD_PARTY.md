@@ -36,6 +36,8 @@ Die vollständige Liste mit Urheberzeilen und Hinweisen ist `app/src/main/assets
 
 Die fünf Programme rtl_433, dump1090, multimon-ng, meteor_demod und meteor_decode sind eigene ausführbare Dateien, die die App startet. In `libpocketspectra.so` gelinkt sind libusb, rtl-sdr, welle.io mit seinen Bibliotheken und mbelib.
 
+Die eingecheckten Programme in `app/src/main/jniLibs` sind die, die der GitHub-Runner (Ubuntu, NDK für Linux) mit `scripts/build_tools.sh` aus diesen Quellen baut; die CI baut sie bei jedem Lauf neu und vergleicht Bit für Bit. Das Ergebnis hängt nicht vom Verzeichnis ab, in dem gebaut wird. Das NDK für macOS liefert denselben Code mit einer anderen Build-ID (seine Laufzeitobjekte nennen einen anderen Compiler-Stand), ein Build auf dem Mac weicht deshalb in 20 Bytes je Programm ab.
+
 ## Lokale Änderungen
 
 - **rtl-sdr** `src/librtlsdr.c`, `include/rtl-sdr.h`: neue Funktion `rtlsdr_open_fd(dev, fd)`. Sie übernimmt den Dateideskriptor des Android-`UsbDeviceConnection` per `libusb_wrap_sys_device()`. Der gemeinsame Teil von `rtlsdr_open()` steckt jetzt in `rtlsdr_open_common()`. Der Test-Schreibzugriff beim Öffnen wird bis zu fünfmal wiederholt, bevor der Stick per USB-Reset zurückgesetzt wird (ein Reset kann unter Android den Dateideskriptor ungültig machen). Neue Funktion `rtlsdr_mark_lost(dev)`: markiert einen hängenden Stick, damit `rtlsdr_close()` keine Register mehr schreibt, die nur in Zeitüberschreitungen laufen würden.
@@ -78,7 +80,7 @@ Die Quellbäume entsprechen dem Upstream-Stand der Tabelle, ohne diese Teile (Re
 | `acurite3n1_433.92M_250k.cu8` | rtl_433_tests, `tests/acurite/Acurite_3-in-1/02/g001_433.92M_250k.cu8` | keine Angabe | nein, Download |
 | `dab_melbourne_9A_2048k.cu8` | Signal Identification Wiki, `DABplus9A.zip` (https://www.sigidwiki.com/wiki/File:DABplus9A.zip), DAB+ Melbourne Kanal 9A, mit `tests/dab/convert_sdrsharp_wav.py` auf 2,048 MS/s umgerechnet | keine Angabe | nein, Download |
 
-Aufnahmen ohne Lizenzangabe liegen nicht im Repository. `scripts/fetch_testdata.sh` lädt sie von der Quelle, rechnet sie um und prüft die SHA-256-Prüfsumme; `tests/run_all.sh` ruft das Skript vor den Tests `dab` und `ism` selbst auf.
+Aufnahmen ohne Lizenzangabe liegen nicht im Repository. `scripts/fetch_testdata.sh` lädt sie von der Quelle, prüft die SHA-256-Prüfsumme des Downloads und rechnet sie um; `tests/run_all.sh` ruft das Skript vor den Tests `dab` und `ism` selbst auf.
 
 ## Eigene Komponenten (GPL-2.0-or-later)
 

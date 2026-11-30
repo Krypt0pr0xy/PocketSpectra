@@ -5,6 +5,8 @@
 #   acurite3n1_433.92M_250k.cu8 rtl_433_tests: tests/acurite/Acurite_3-in-1/02/g001_433.92M_250k.cu8
 #   dab_melbourne_9A_2048k.cu8  sigidwiki.com DABplus9A.zip (SDR# I/Q WAV, 2.5 MS/s), converted
 #                               to cu8 at 2.048 MS/s by tests/dab/convert_sdrsharp_wav.py
+#                               (checked is the download: the converted file differs in single
+#                               samples between NumPy/SciPy versions, so only its length is fixed)
 # Usage: scripts/fetch_testdata.sh   (only missing files are fetched)
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -27,9 +29,11 @@ fi
 if [ ! -f "$D/dab_melbourne_9A_2048k.cu8" ]; then
   TMP=$(mktemp -d)
   curl -sSfLo "$TMP/dab.zip" https://www.sigidwiki.com/images/9/9f/DABplus9A.zip
+  echo "abc086cfe05cce3707351162a4613b3f435212e78ac049948a9961c50fce5936  $TMP/dab.zip" | sha256sum -c --quiet - \
+    || { echo "Prüfsumme falsch: DABplus9A.zip"; rm -rf "${TMP:?}"; exit 1; }
   unzip -q "$TMP/dab.zip" -d "$TMP"
   python3 -I "$ROOT/tests/dab/convert_sdrsharp_wav.py" "$TMP"/SDRSharp_*_IQ.wav "$D/dab_melbourne_9A_2048k.cu8" >/dev/null
   rm -rf "${TMP:?}"
-  check dab_melbourne_9A_2048k.cu8 35337d3bce9ee6d646221df30622c305c5527fae457e890bd6559724336ea826
+  [ "$(wc -c < "$D/dab_melbourne_9A_2048k.cu8")" -eq 29313152 ] || { echo "Länge falsch: dab_melbourne_9A_2048k.cu8"; rm -f "$D/dab_melbourne_9A_2048k.cu8"; exit 1; }
 fi
 echo "Testaufnahmen vollständig: $D"

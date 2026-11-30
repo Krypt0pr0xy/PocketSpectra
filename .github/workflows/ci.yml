@@ -28,8 +28,17 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
       - name: Decoder-Programme neu bauen und vergleichen
         run: |
-          bash scripts/build_tools.sh
+          # the runner's own ANDROID_NDK is the newest NDK of the image, not the one installed above
+          env -u ANDROID_NDK bash scripts/build_tools.sh
           git diff --stat --exit-code app/src/main/jniLibs
+      # When the comparison fails: the programs this run built, to look at or to commit.
+      - name: Neu gebaute Programme bei Abweichung hochladen
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jniLibs-rebuilt
+          path: app/src/main/jniLibs
+          retention-days: 7
       - name: JUnit, Lint, Release-Build
         run: ./gradlew --no-daemon lintDebug testDebugUnitTest assembleRelease
       - name: Signaltests
