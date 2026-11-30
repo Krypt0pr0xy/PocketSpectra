@@ -37,7 +37,7 @@ Unten (bzw. auf Tablets und im Querformat links) liegen sechs Bereiche:
 
 | Bereich | Inhalt |
 |---|---|
-| **Voice** | Analog: UKW, Flugfunk, Amateurfunk, PMR, Kurzwelle … mit Spektrum, Speicher, Scanner und CTCSS/DCS; DMR / dPMR |
+| **Voice** | Analog: UKW, Flugfunk, Amateurfunk, PMR, Kurzwelle … mit Spektrum, Speicher, Scanner und CTCSS/DCS; DMR / dPMR / M17 |
 | **DAB+** | Digitalradio |
 | **ADS-B** | Flugzeuge in der Nähe auf der Karte |
 | **433 MHz** | Funksensoren und Signalanalyse |
@@ -50,7 +50,7 @@ Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an eine
 
 ## 2. Voice
 
-Oben wählst du zwischen **Analog** (der Empfänger für alle Bänder) und **DMR / dPMR** (digitaler Sprechfunk).
+Oben wählst du zwischen **Analog** (der Empfänger für alle Bänder) und **DMR / dPMR / M17** (digitaler Sprechfunk).
 
 ### Analog
 
@@ -108,15 +108,17 @@ Gefundene Kanäle sammelt die Trefferliste. Mit „Speichern“ übernimmst du e
 
 ---
 
-### DMR / dPMR
+### DMR / dPMR / M17
 
 Digitaler Sprechfunk. DMR nutzen Amateurfunk-Relais (meist 438–439 MHz, Liste z. B. auf repeatermap.de) und Firmen; dPMR die digitalen PMR446-Funkgeräte (Kanäle 1–16 zur Auswahl). Betriebsart wählen, Frequenz eintippen, Empfang starten: Die Sprache kommt aus dem Lautsprecher, dazu Sprechgruppe (TG) oder Ziel, Funk-ID, Zeitschlitz und Farbcode sowie eine Gesprächsliste. Sprechen beide DMR-Zeitschlitze, hörst du den, der zuerst begonnen hat. Verschlüsselte Gespräche bleiben stumm.
 
-Der **Filter** ist einstellbar (Auto, 6,25–25 kHz). Auto nimmt für DMR 12,5 kHz und für dPMR 8 kHz, das hat im Test am besten dekodiert. Schmaler hilft gegen einen starken Nachbarkanal, breiter bei einem Sender, der etwas neben seiner Frequenz liegt. Die Wahl gilt sofort und auch für die Kanalsuche.
+**M17** ist der offene digitale Sprechfunk des Amateurfunks (Funkgeräte, Hotspots und Relais auf 2 m und 70 cm). Die App zeigt die Rufzeichen von Absender und Ziel (`@ALL` heißt an alle, `#…` sind Namen etwa von Reflektoren), die Art der Sendung (Sprache 3200, Sprache + Daten 1600, Daten oder Paket), den CAN (Kanalzugangsnummer 0–15) sowie Text und Position, wenn sie mitgesendet werden. Sendet ein Relais oder Gateway die Stimme eines anderen weiter, steht dessen Rufzeichen als Absender da und das Relais dahinter („über …“), bei Reflektorverkehr auch der Reflektor. Die Sprache (Codec 2, ein offenes Verfahren) kommt aus dem Lautsprecher. Schaltest du mitten in eine Sendung, erscheinen Rufzeichen und Sprache nach spätestens sieben Rahmen (knapp 0,3 s), denn jeder Rahmen trägt ein Sechstel der Kopfdaten. Verschlüsselte Sendungen sind markiert und bleiben stumm; bei Paketen wird nur angezeigt, wer an wen sendet. „signiert“ heißt, dass der Sender seine Sendung unterschreibt; die Unterschrift prüft die App nicht.
+
+Der **Filter** ist einstellbar (Auto, 6,25–25 kHz). Auto nimmt für DMR 12,5 kHz, für dPMR 8 kHz und für M17 10 kHz, das hat im Test am besten dekodiert. Schmaler hilft gegen einen starken Nachbarkanal, breiter bei einem Sender, der etwas neben seiner Frequenz liegt. Die Wahl gilt sofort und auch für die Kanalsuche.
 
 Die **Rauschsperre (Squelch)** schaltet den Ton ab, solange das Signal unter der Schwelle liegt. Das hilft bei einem schwachen Relais, dessen Sprache nur noch verstümmelt ankommt. Die Pegelanzeige darüber zeigt die Schwelle als roten Strich. Die Gesprächsliste läuft auch bei geschlossener Sperre weiter. „Aus“ (ganz links) lässt alles durch. Die Kanalsuche nutzt ihre eigene Erkennung und beachtet die Schwelle erst, wenn sie anhält.
 
-Das **Spektrum** zeigt 240 kHz rund um den Kanal; ein Tipp hinein wählt den Kanal dort. Solange ein Kanal fest eingestellt ist, empfängt der Stick nur diese 240 kHz statt 1,92 MHz – das spart USB-Daten, Akku und Rechenleistung. Die **Kanalsuche** durchsucht einen Bereich (DMR: 70 cm, 2 m, PMR446 oder ±500 kHz um die Frequenz; dPMR: PMR446) und bleibt nur bei Kanälen mit DMR- bzw. dPMR-Signalen stehen; 2 s nach dem Gesprächsende geht sie weiter. „Weiter“ überspringt den Kanal, „Hier bleiben“ beendet die Suche auf dem aktuellen Kanal. Gefundene Kanäle stehen in einer Liste, ein Tipp hört dort hinein. Die Gesprächsliste zeigt zu jedem Gespräch die Frequenz.
+Das **Spektrum** zeigt 240 kHz rund um den Kanal; ein Tipp hinein wählt den Kanal dort. Solange ein Kanal fest eingestellt ist, empfängt der Stick nur diese 240 kHz statt 1,92 MHz – das spart USB-Daten, Akku und Rechenleistung. Die **Kanalsuche** durchsucht einen Bereich (DMR: 70 cm, 2 m, PMR446 oder ±500 kHz um die Frequenz; dPMR: PMR446; M17: 70 cm, 2 m oder ±500 kHz) und bleibt nur bei Kanälen mit Signalen der gewählten Betriebsart stehen; 2 s nach dem Gesprächsende geht sie weiter. „Weiter“ überspringt den Kanal, „Hier bleiben“ beendet die Suche auf dem aktuellen Kanal. Gefundene Kanäle stehen in einer Liste, ein Tipp hört dort hinein. Die Gesprächsliste zeigt zu jedem Gespräch die Frequenz.
 
 Die Sprache wird ab 1.7 mit 120 ms Puffer, gleichmäßiger Lautstärkeregelung und sauberem Filter ausgegeben (vorher klang sie rau und abgehackt).
 

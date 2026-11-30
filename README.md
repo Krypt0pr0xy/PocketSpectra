@@ -24,7 +24,7 @@ Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md) · Alle Fu
 | **Digital: APRS** | Amateurfunk-Positionen auf 144,800 MHz mit Karte und Spuren (unkomprimiert, komprimiert, Mic-E, Objekte) | multimon-ng, eigener Parser |
 | **Digital: Radiosonden** | Wetterballons (Vaisala RS41, 400–406 MHz): Position, Höhe, Steigen/Sinken, Flugbahn, grobe Landeschätzung | eigener Decoder (C++) |
 | **Digital: VDL2** | Datenfunk der Flugzeuge auf 136,725–136,975 MHz, ACARS über VDL2 | eigener Decoder (C++) |
-| **Voice: DMR / dPMR** | Digitaler Sprechfunk (Amateurfunk-Relais, digitales PMR446): Sprache, Sprechgruppe, Funk-ID, Zeitschlitz, Farbcode; Kanalsuche (70 cm, 2 m, PMR446, ±500 kHz), Spektrum; fester Kanal mit nur 240 kHz Bandbreite (1/8 der Daten) | eigene Decoder (C++), mbelib |
+| **Voice: DMR / dPMR / M17** | Digitaler Sprechfunk (Amateurfunk-Relais, digitales PMR446): Sprache, Sprechgruppe, Funk-ID, Zeitschlitz, Farbcode; M17 mit Rufzeichen, Text, Position und Sprache (Codec 2); Kanalsuche (70 cm, 2 m, PMR446, ±500 kHz), Spektrum; fester Kanal mit nur 240 kHz Bandbreite (1/8 der Daten) | eigene Decoder (C++), mbelib, Codec 2 |
 | **Digital: ACARS** | Textnachrichten der Flugzeuge auf allen vier europäischen Kanälen gleichzeitig | eigener Decoder (C++) |
 | **Extras** | Bandplan, Antennenrechner (Dipol, Monopol, 5/8 λ, V-Dipol, J-Pole, Koax-λ/4), Aufnahmen | |
 | **Aufnahmen** | Ton als WAV (Radio, DAB+), Rohsignal als cu8 (jede Funktion); Rohsignale abspielen, als wäre der Stick angeschlossen | eigener Code (C++) |

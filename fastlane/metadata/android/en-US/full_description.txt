@@ -20,7 +20,7 @@ Functions
 • AIS: ships on both channels with name, type, course and destination on a map
 • APRS: amateur radio positions on a map
 • Radiosondes (Vaisala RS41): position, altitude and flight path of weather balloons
-• Further decoders: POCSAG and FLEX paging, DMR and dPMR digital voice, ACARS and VDL2 aeronautical data link
+• Further decoders: POCSAG and FLEX paging, DMR, dPMR and M17 digital voice, ACARS and VDL2 aeronautical data link
 • Band plan, antenna calculator (dipole, monopole, 5/8 λ, V dipole, J-pole, coax λ/4)
 • Recordings: audio as WAV, raw signal as cu8; a raw recording can be played back as if the stick were connected
 • Interface in English, German, Spanish, French, Portuguese and Chinese
