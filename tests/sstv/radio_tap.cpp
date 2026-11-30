@@ -1,6 +1,6 @@
 // Puts SSTV audio on a radio carrier (FM like the ISS, or USB like shortwave), receives it with
 // the app's AnalogRx at 1.92 MS/s and writes what the audio tap delivers (48 kHz float32).
-// Usage: radio_tap <in.f32> <out.f32> <fm|fmw|usb> [snr_db]   (fmw = wide FM, 17 kHz deviation, like NOAA APT)
+// Usage: radio_tap <in.f32> <out.f32> <fm|fmw|usb> [snr_db] [bandwidth_hz]   (fmw = wide FM, 17 kHz deviation, like NOAA APT)
 #include "analog_rx.h"
 #include <cmath>
 #include <fstream>
@@ -16,6 +16,7 @@ int main(int argc, char** argv) {
     const bool fm = mode == "fm" || wide;
     const double dev = wide ? 17000.0 : 3000.0;
     const double snrDb = argc > 4 ? atof(argv[4]) : 30;
+    const int bw = argc > 5 ? atoi(argv[5]) : wide ? 40000 : fm ? 12500 : 3000;
     const double fs = 1920000, off = 200000, up = fs / 48000;  // x40
 
     // analytic audio for USB (Hilbert FIR, Blackman window)
@@ -44,7 +45,7 @@ int main(int argc, char** argv) {
     AudioOut ao;
     AnalogRx rx(ao);
     rx.setOffset(off);
-    rx.setDemod(fm ? Demod::NFM : Demod::USB, wide ? 40000 : fm ? 12500 : 3000);
+    rx.setDemod(fm ? Demod::NFM : Demod::USB, bw);
     rx.setAudioTap(true);
     std::ofstream o(argv[2], std::ios::binary);
     std::vector<uint8_t> buf;

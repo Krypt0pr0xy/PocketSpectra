@@ -129,6 +129,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-11 | Radiosonden RS41: Position, Höhe, Flugbahn, Landeplatz | Digital → Sonden | `host:sonde` `junit:SondeRunnerTest` `ui:G-11` `galerie:g15c_sonden` | ja |
 | G-12 | VDL2 mit ACARS-Inhalt, „Nur ACARS“ | Digital → VDL2 | `host:vdl2` `junit:Vdl2RunnerTest` `junit:UniqueKeysTest` `ui:G-12` `galerie:g15d_vdl2` | ja |
 | G-13 | Laufende Funktion im Reiter markiert | Digital | `galerie:g15f_digital_reiter` | – |
+| G-17 | RTTY-Decoder: 45,45/50/75 Baud, Shift 85/170/450/850 Hz, ITA2 (CCITT) mit Buchstaben/Ziffern und „Unshift on Space“, Polarität automatisch oder fest, Frequenzsuche ±100 Hz, Schwellenkorrektur bei ungleichen oder schwindenden Tönen, Rauschsperre | – | `host:rtty` `junit:RttyDecoderTest` | – |
 
 ## E – Einstellungen
 
