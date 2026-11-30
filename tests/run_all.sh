@@ -36,11 +36,15 @@
 #   rtty   own RTTY transmitter (ITA2 with shifts, start/stop bits, two-tone FSK) in USB -> AnalogRx audio tap ->
 #          RttyDecoder: 45.45/170 and 50/450, polarity, tuning and baud error, weak or fading tone, noise sweep,
 #          noise only and a carrier give no text
+#   dcf77  own DCF77 transmitter (time code from UTC, 15 % reductions, phase modulation) at 240 kS/s -> AnalogRx
+#          CW, raw audio tap -> Dcf77Decoder: year/month ends, 29 February, CET/CEST changes, leap second,
+#          ±20/50 Hz off, fading, impulses, loss and return, sample clock error, weak signal; noise and a plain
+#          carrier give no time
 # Usage: tests/run_all.sh [dsp dab ism adsb pager]
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan perf nr afc sonde vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv fax rtty apt lrpt ft8}
+TESTS=${*:-dsp wfm snr tone scan perf nr afc sonde vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv fax rtty dcf77 apt lrpt ft8}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -297,6 +301,31 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       report "nur Rauschen, 5 min, 450 Hz: " java -cp $D/java RttyTest $D/noise-usb.f32 $D/noise.txt expect=none baud=50 shift=450
       rt carrier "Träger in der Mitte" "parts=carrier seconds=60" 10 expect=none
       rt carrierm "Träger auf dem Mark-Ton" "parts=carrier seconds=60 tune=85" 10 expect=none ;;
+    dcf77)
+      D=$(stage dcf77 dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      cp $T/dsp/audio_out.h $T/dcf77/dcf77_rx.cpp $D/
+      g++ -O2 -std=c++17 -I$D -o $D/rx $D/dcf77_rx.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      mkdir -p $D/java
+      javac -nowarn -d $D/java $ROOT/app/src/main/java/app/pocketspectra/timecode/*.java $T/dcf77/Dcf77Test.java
+      # Each run sends from second 45 of a minute: the second clock locks within ~10 s, the next minute
+      # decodes, the one after confirms it. snr: carrier over noise in the 500 Hz CW channel (default 30 dB).
+      dc() { # name label "transmitter options" [test options ...]
+        local n=$1 l=$2 g=$3; shift 3
+        report "$l: " bash -c "$D/rx $D/$n.txt $g | java -cp $D/java Dcf77Test $D/$n.txt $*"
+      }
+      dc nmrr "2022-01-01 20:38 (veröffentlichtes Beispiel)" "start=2022-01-01T19:36:45"
+      dc year "Jahreswechsel, 20 Hz zu hoch" "start=2026-12-31T22:57:45 df=20" offset=20
+      dc feb29 "29. Februar 2028, 20 Hz zu tief" "start=2028-02-29T22:57:45 df=-20" offset=-20
+      dc cest "MEZ -> MESZ mit Ankündigung, 50 Hz zu hoch" "start=2026-03-29T00:57:45 df=50" offset=50
+      dc cet "MESZ -> MEZ mit Ankündigung, 50 Hz zu tief" "start=2026-10-25T00:57:45 df=-50" offset=-50
+      dc leap "Schaltsekunde 2016-12-31, Rufbit" "start=2016-12-31T23:57:45 seconds=152 call=1"
+      dc nopm "ohne Phasenmodulation" "start=2026-06-10T09:57:45 pm=0"
+      dc fade "Schwund bis 20 dB, 30 s" "start=2026-06-10T09:57:45 seconds=210 snr=25 fade=20:30" min=2
+      dc imp "Impulsstörungen 5/s" "start=2026-06-10T09:57:45 seconds=210 snr=25 impulses=5" min=2
+      dc weak "schwach (5 dB in 500 Hz), 35 Hz zu tief" "start=2026-07-31T21:57:45 seconds=210 snr=5 df=-35" min=2 offset=-35
+      dc gap "60 s ohne Signal, danach wieder; Stick-Takt 150 ppm daneben" "start=2026-06-10T09:57:45 seconds=400 gap=140:60 ppm=150" min=2
+      dc noise "nur Rauschen, 4 min" "carrier=none seconds=240" expect=none
+      dc plain "Träger ohne Absenkungen, 4 min" "carrier=plain seconds=240" expect=none ;;
     apt)
       D=$(stage apt dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/

@@ -84,6 +84,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **G-17** Wetterfax DWD 7880 kHz (V4 oder Direct Sampling, Sendeplan beachten): Startton startet das Bild, Rand stimmt, Stoppton beendet es; Schräglage am Bild einstellen
 - [ ] **G-18** RTTY DWD 10 100,8 kHz (V4 oder Direct Sampling): Text kommt, Polarität wird gefunden; nur Rauschen gibt keinen Text
 - [ ] **G-19** RTTY: DWD-Knopf stellt Frequenz, 50 Baud und 450 Hz ein; Abstimmhilfe zeigt beide Töne, Antippen neben die Töne stimmt nach
+- [ ] **G-20** DCF77 (V4 oder V3 mit Direct Sampling, lange Drahtantenne): Träger gefunden, Sekundentakt rastet ein, nach 2–3 min bestätigte Uhrzeit wie die Handy-Uhr (±1 s); ohne Antenne keine Uhrzeit
 
 **Einstellungen**
 - [ ] **E-01** Gain von Automatisch auf einen festen Wert: Pegel ändert sich
