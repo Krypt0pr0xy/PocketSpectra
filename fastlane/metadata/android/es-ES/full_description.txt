@@ -17,6 +17,7 @@ Funciones
 • 433 / 868 / 315 / 915 MHz: sensores y otros dispositivos que conoce rtl_433 (más de 250 tipos) y análisis de señal
 • Satélites meteorológicos: previsión de pasos, imágenes NOAA APT y Meteor LRPT
 • SSTV con detección de modo y galería
+• Radiofax meteorológico en onda corta (p. ej. el servicio alemán DWD): mapas del tiempo con inicio automático, borde e inclinación ajustables, galería
 • AIS: barcos en el mapa
 • APRS: posiciones de radioaficionados en el mapa
 • Radiosondas (Vaisala RS41): posición, altitud y trayectoria de globos sonda

@@ -17,6 +17,7 @@ Funktionen
 • 433 / 868 / 315 / 915 MHz: Sensoren und andere Geräte, die rtl_433 kennt (über 250 Typen), dazu eine Signalanalyse mit Modulation, Pulsbreiten und Pegel
 • Wettersatelliten: Überflugvorhersage, Bilder von NOAA-APT und Meteor-LRPT, automatischer Empfang am Überflug
 • SSTV: Robot, Martin, Scottie, PD und Wraase mit Moduserkennung und Galerie
+• Wetterfax auf Kurzwelle (z. B. Deutscher Wetterdienst): Wetterkarten mit automatischem Start, Rand und Schräglage einstellbar, Galerie
 • AIS: Schiffe auf beiden Kanälen mit Name, Typ, Kurs und Ziel auf der Karte
 • APRS: Amateurfunk-Positionen auf der Karte
 • Radiosonden (Vaisala RS41): Position, Höhe und Flugbahn von Wetterballons
