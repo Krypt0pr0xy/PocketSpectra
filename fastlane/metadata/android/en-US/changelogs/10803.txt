@@ -1,0 +1,3 @@
+FM stereo: the subcarrier is now demodulated as the standard defines it, giving full channel separation (before it was almost mono).
+Many fixes from a code review: no crashes from damaged received data, no phantom AIS ships, more reliable reconnect, audio ducks for navigation and mutes for calls, airband on the 8.33 kHz grid, less data in the log.
+Decoder programs built for devices with 16 KB memory pages.

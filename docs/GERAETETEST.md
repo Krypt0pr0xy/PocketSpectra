@@ -97,7 +97,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 **Technik**
 - [ ] **T-01** 30 Minuten UKW im Hintergrund: keine Aussetzer, Akku normal
 
-## Korrekturen aus dem Review (nach 1.8.2)
+## Version 1.8.3: Korrekturen aus dem Review
 
 Was sich nur am Gerät prüfen lässt:
 

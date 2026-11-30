@@ -1,6 +1,6 @@
 # Projektplan Pocket Spectra
 
-Stand: 29.11.2026 · aktuelle Version 1.8.2 (Review-Korrekturen für 1.8.3 in Arbeit)
+Stand: 30.11.2026 · aktuelle Version 1.8.3
 
 Grundsätze für jede Etappe:
 1. **Offline zuerst.** Jede Funktion muss ohne Internet laufen. Online-Daten (Kartenkacheln, Bahndaten, Fotos) sind ein Zusatz, werden gespeichert und bei Verbindung aufgefrischt.
@@ -231,7 +231,7 @@ Nutzermeldung 28.11.2026: Bei Voice fehlt der Squelch, bei ADS-B das SNR.
 | 11.6 | DMR/dPMR: Rauschsperre mit Pegelanzeige (eigene Schwelle, gespeichert); stummt nur den Ton, der Decoder und die Gesprächsliste laufen weiter; Kanalsuche unverändert. Host-Test `dmr` prüft: Sperre zu = stumm, alle Sprachrahmen dekodiert | ✅ 1.8.1 |
 | 11.7 | ADS-B: SNR in der Titelleiste aus dump1090 `stats.json` (mittlerer Nachrichtenpegel minus Rauschboden, jede Sekunde), je Flugzeug Pegel minus Rauschboden; JUnit `AdsbTest` | ✅ 1.8.1 |
 
-## Phase 12 – Review 1.8.2 (Ziel 1.8.3)
+## Phase 12 – Review 1.8.2 (Version 1.8.3)
 
 Externes Review vom 29.11.2026 (Code, Lizenzen, F-Droid, Recht). Die elf Pull Requests aus dem Review sind übernommen. Danach folgen die übrigen Punkte, jeder mit Test, wo es einen geben kann.
 

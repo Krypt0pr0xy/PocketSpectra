@@ -1,0 +1,3 @@
+UKW-Stereo: Der Hilfsträger wird jetzt nach der Norm demoduliert, die Kanaltrennung ist damit voll da (vorher fast Mono).
+Viele Korrekturen aus einem Code-Review: keine Abstürze durch fehlerhafte Empfangsdaten, keine Phantomschiffe bei AIS, stabileres Wiederverbinden, Ton leiser bei Navigation und stumm bei Anrufen, Flugfunk im 8,33-kHz-Raster, weniger Daten im Protokoll.
+Decoder-Programme für Geräte mit 16-KB-Speicherseiten gebaut.
