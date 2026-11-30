@@ -69,6 +69,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **G-01** Pager auf DAPNET 439,9875 MHz: Funkrufe kommen an
 - [ ] **G-02** Bekannte Kanäle: e*Message antippen stellt die Frequenz ein
 - [ ] **G-03** SSTV-Aufnahme oder ISS-Aktion: Bild entsteht
+- [ ] **G-14** Wetterfax DWD 7880 kHz (V4 oder Direct Sampling, Sendeplan beachten): Startton startet das Bild, Rand stimmt, Stoppton beendet es; Schräglage am Bild einstellen
 - [ ] **G-04** Standort bestimmen: Überflüge werden berechnet
 - [ ] **G-05** NOAA-Überflug über 30°: APT-Bild in der Galerie
 - [ ] **G-06** Meteor-Überflug: LRPT-Bild

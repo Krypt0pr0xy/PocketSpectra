@@ -1,0 +1,106 @@
+#1030
+en Weather fax
+es Radiofax meteorológico
+fr Fax météo
+pt Fax meteorológico
+zh 气象传真
+
+#1031
+en Weather fax · {0}
+es Radiofax meteorológico · {0}
+fr Fax météo · {0}
+pt Fax meteorológico · {0}
+zh 气象传真 · {0}
+
+#1032 =
+
+#1033
+en Weather charts by radiofax on shortwave (120 lines per minute), e.g. from the German weather service DWD. A picture starts by itself with the start tone, or with “Start now”.
+es Mapas del tiempo por radiofax en onda corta (120 líneas por minuto), p. ej. del servicio meteorológico alemán DWD. Una imagen empieza sola con el tono de inicio o con «Empezar ahora».
+fr Cartes météo par radiofax en ondes courtes (120 lignes par minute), p. ex. du service météo allemand DWD. Une image commence seule avec la tonalité de départ ou avec « Démarrer maintenant ».
+pt Cartas meteorológicas por radiofax em ondas curtas (120 linhas por minuto), p. ex. do serviço meteorológico alemão DWD. Uma imagem começa sozinha com o tom de início ou com «Iniciar agora».
+zh 短波无线电传真气象图（每分钟 120 行），例如德国气象局 DWD。图像在起始音出现时自动开始，也可点“立即开始”。
+
+#1034
+en Received in USB on {0} (1.9 kHz below the broadcast frequency)
+es Recepción en USB en {0} (1,9 kHz por debajo de la frecuencia de emisión)
+fr Réception en USB sur {0} (1,9 kHz sous la fréquence d’émission)
+pt Recepção em USB em {0} (1,9 kHz abaixo da frequência de emissão)
+zh 以 USB 接收 {0}（比发射频率低 1.9 kHz）
+
+#1035
+en End picture
+es Terminar imagen
+fr Terminer l’image
+pt Terminar imagem
+zh 结束图像
+
+#1036
+en Start now
+es Empezar ahora
+fr Démarrer maintenant
+pt Iniciar agora
+zh 立即开始
+
+#1037
+en Left edge
+es Borde izquierdo
+fr Bord gauche
+pt Margem esquerda
+zh 左边缘
+
+#1038
+en Slant
+es Inclinación
+fr Inclinaison
+pt Inclinação
+zh 倾斜
+
+#1039
+en Edge and slant apply to the picture above and are saved with it. The slant stays for the next pictures.
+es El borde y la inclinación se aplican a la imagen de arriba y se guardan con ella. La inclinación se mantiene para las siguientes imágenes.
+fr Le bord et l’inclinaison s’appliquent à l’image ci-dessus et sont enregistrés avec elle. L’inclinaison reste pour les images suivantes.
+pt A margem e a inclinação valem para a imagem acima e são guardadas com ela. A inclinação fica para as próximas imagens.
+zh 边缘和倾斜作用于上方图像并随之保存。倾斜设置会保留给后续图像。
+
+#1040
+en Reset
+es Restablecer
+fr Réinitialiser
+pt Repor
+zh 重置
+
+#1041
+en Share weather fax
+es Compartir radiofax
+fr Partager le fax météo
+pt Partilhar fax meteorológico
+zh 分享气象传真
+
+#1042
+en Start tone heard, waiting for the picture …
+es Tono de inicio detectado, esperando la imagen …
+fr Tonalité de départ détectée, attente de l’image …
+pt Tom de início detetado, à espera da imagem …
+zh 已检测到起始音，等待图像 …
+
+#1043
+en Picture: {0} lines
+es Imagen: {0} líneas
+fr Image : {0} lignes
+pt Imagem: {0} linhas
+zh 图像：{0} 行
+
+#1044
+en  · started by hand
+es  · iniciada a mano
+fr  · démarrée à la main
+pt  · iniciada à mão
+zh  · 手动开始
+
+#1045
+en waiting for start tone …
+es esperando el tono de inicio …
+fr attente de la tonalité de départ …
+pt à espera do tom de início …
+zh 等待起始音 …

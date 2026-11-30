@@ -4118,5 +4118,69 @@
 [
 "Ton||Aufnahme",
 "ui/RecordingsScreen.kt:206"
+],
+[
+"Wetterfax",
+"data/Recordings.kt:85"
+],
+[
+"Wetterfax · {0}",
+"sdr/Radio.kt:1163"
+],
+[
+"Fax",
+"ui/DigitalScreen.kt:29"
+],
+[
+"Wetterkarten per Funkfax auf Kurzwelle (120 Zeilen pro Minute), z. B. vom Deutschen Wetterdienst. Ein Bild beginnt mit dem Startton von selbst oder mit „Jetzt starten“.",
+"ui/FaxScreen.kt:74"
+],
+[
+"Empfang in USB auf {0} (1,9 kHz unter der Sendefrequenz)",
+"ui/FaxScreen.kt:84"
+],
+[
+"Bild beenden",
+"ui/FaxScreen.kt:120"
+],
+[
+"Jetzt starten",
+"ui/FaxScreen.kt:122"
+],
+[
+"Linker Rand",
+"ui/FaxScreen.kt:144"
+],
+[
+"Schräglage",
+"ui/FaxScreen.kt:154"
+],
+[
+"Rand und Schräglage gelten für das Bild oben und werden mit ihm gespeichert. Die Schräglage bleibt für die nächsten Bilder.",
+"ui/FaxScreen.kt:166"
+],
+[
+"Zurücksetzen",
+"ui/FaxScreen.kt:175"
+],
+[
+"Wetterfax teilen",
+"ui/FaxScreen.kt:194"
+],
+[
+"Startton erkannt, warte auf Bild …",
+"ui/FaxScreen.kt:200"
+],
+[
+"Bild: {0} Zeilen",
+"ui/FaxScreen.kt:201"
+],
+[
+" · von Hand",
+"ui/FaxScreen.kt:201"
+],
+[
+"warte auf Startton …",
+"ui/FaxScreen.kt:202"
 ]
 ]

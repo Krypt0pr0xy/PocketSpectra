@@ -62,7 +62,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -284,6 +284,8 @@ object Radio : UsbConnector.Listener {
         private set
     lateinit var sstv: SstvRunner
         private set
+    lateinit var fax: FaxRunner
+        private set
     lateinit var satellites: SatelliteStore
         private set
     lateinit var apt: AptRunner
@@ -359,6 +361,11 @@ object Radio : UsbConnector.Listener {
     val sstvDemod: StateFlow<Demod> = _sstvDemod
     private val _sstvListen = MutableStateFlow(true)
     val sstvListen: StateFlow<Boolean> = _sstvListen
+    private val _faxFreq = MutableStateFlow(7_880_000L)
+    /** Assigned frequency of the fax station (the receiver is tuned 1.9 kHz below in USB). */
+    val faxFreq: StateFlow<Long> = _faxFreq
+    private val _faxListen = MutableStateFlow(false)
+    val faxListen: StateFlow<Boolean> = _faxListen
 
     private var pollJob: Job? = null
     private var dabJob: Job? = null
@@ -396,6 +403,7 @@ object Radio : UsbConnector.Listener {
         pager = PagerRunner(app)
         aircraftDb = AircraftDb(app, scope).apply { enabled = prefs.adsbOnline }
         sstv = SstvRunner(app, scope)
+        fax = FaxRunner(app, scope, prefs.faxSlant)
         satellites = SatelliteStore(app, scope)  // no download here: the satellite screen asks for it
         apt = AptRunner(app, scope)
         lrpt = LrptRunner(app, scope, apt)
@@ -425,6 +433,7 @@ object Radio : UsbConnector.Listener {
         _voiceMode.value = runCatching { VoiceMode.valueOf(prefs.voiceMode) }.getOrDefault(VoiceMode.DMR)
         _sstvFreq.value = prefs.sstvFreq
         _sstvDemod.value = prefs.sstvDemod
+        _faxFreq.value = prefs.faxFreq
     }
 
     // ------------------------------------------------------------------ device
@@ -502,6 +511,7 @@ object Radio : UsbConnector.Listener {
                 Function.ADSB -> startAdsb()
                 Function.PAGER -> startPager()
                 Function.SSTV -> startSstv()
+                Function.FAX -> startFax()
                 Function.WXSAT -> wxTarget?.let { startWx(it.freq, it.name, it.northbound, it.until) }
                 Function.LRPT -> wxTarget?.let { startLrpt(it.freq, it.name, it.until) }
                 Function.AIS -> startAis()
@@ -924,6 +934,10 @@ object Radio : UsbConnector.Listener {
                 sstv.stop()
                 NativeSdr.setAudioMuted(false)
             }
+            Function.FAX -> {
+                fax.stop()
+                NativeSdr.setAudioMuted(false)
+            }
             Function.WXSAT -> {
                 apt.stop()
                 NativeSdr.setAudioMuted(false)
@@ -969,6 +983,7 @@ object Radio : UsbConnector.Listener {
                 Function.ADSB -> NativeSdr.MODE_ADSB
                 Function.PAGER -> NativeSdr.MODE_ANALOG
                 Function.SSTV -> NativeSdr.MODE_ANALOG
+                Function.FAX -> NativeSdr.MODE_ANALOG
                 Function.WXSAT -> NativeSdr.MODE_ANALOG
                 Function.LRPT -> NativeSdr.MODE_ISM  // raw 250 kS/s I/Q into a FIFO
                 Function.AIS -> NativeSdr.MODE_AIS
@@ -1085,7 +1100,7 @@ object Radio : UsbConnector.Listener {
                         lastOverruns = ov
                         lastOverrunLog = System.currentTimeMillis()
                     }
-                    if (_function.value == Function.RADIO || _function.value == Function.PAGER || _function.value == Function.SSTV || _function.value == Function.WXSAT || _function.value == Function.DIGIVOICE) {
+                    if (_function.value == Function.RADIO || _function.value == Function.PAGER || _function.value == Function.SSTV || _function.value == Function.FAX || _function.value == Function.WXSAT || _function.value == Function.DIGIVOICE) {
                         val afc = NativeSdr.afcHz()
                         val wfm = if (_analog.value.demod == Demod.WFM) NativeSdr.wfmStatus() else null
                         _signal.value = SignalState(
@@ -1130,7 +1145,7 @@ object Radio : UsbConnector.Listener {
      * DAB+ takes welle.io's value while in sync, ADS-B the mean message level over the noise floor. Rounded to 1 dB so the flow does not fire on noise.
      */
     private fun currentSnr(): Float? = when (_function.value) {
-        Function.RADIO, Function.PAGER, Function.SSTV, Function.WXSAT, Function.APRS, Function.SONDE,
+        Function.RADIO, Function.PAGER, Function.SSTV, Function.FAX, Function.WXSAT, Function.APRS, Function.SONDE,
         Function.VDL2, Function.DIGIVOICE -> NativeSdr.channelSnr().takeIf { !it.isNaN() }
         Function.DAB -> _dab.value.takeIf { it.sync }?.snr
         Function.ADSB -> adsb.snr.value?.toFloat()
@@ -1145,6 +1160,7 @@ object Radio : UsbConnector.Listener {
         Function.ADSB -> "ADS-B · ${countOf(adsb.aircraft.value.size, tr("Flugzeug"), tr("Flugzeuge"))}"
         Function.PAGER -> tr("Pager · {0}", formatMhz(_pagerFreq.value, 4))
         Function.SSTV -> "SSTV · ${formatFreq(_sstvFreq.value)}"
+        Function.FAX -> tr("Wetterfax · {0}", formatFreq(_faxFreq.value))
         Function.WXSAT -> tr("Wettersatellit · {0} · {1}", wxTarget?.name ?: "", countOf(apt.lines.value, tr("Zeile"), tr("Zeilen")))
         Function.LRPT -> tr("Meteor LRPT · {0}", wxTarget?.name ?: "")
         Function.AIS -> "AIS · ${countOf(ais.ships.value.size, tr("Schiff"), tr("Schiffe"))}"
@@ -2214,6 +2230,49 @@ object Radio : UsbConnector.Listener {
         NativeSdr.setAudioMuted(!_sstvListen.value)
         applySstvTuning()
         sstv.start()
+    }
+
+    // ------------------------------------------------------------------ HF radiofax (own decoder)
+
+    /** Fax station: [freq] is the assigned frequency as in the schedules. */
+    fun setFax(freq: Long) {
+        _faxFreq.value = freq
+        prefs.faxFreq = freq
+        fax.label = faxLabel(freq)
+        if (_function.value == Function.FAX) applyFaxTuning()
+    }
+
+    /** Whether the fax audio is audible while decoding (off by default: hours of whistling). */
+    fun setFaxListen(on: Boolean) {
+        _faxListen.value = on
+        if (_function.value == Function.FAX) NativeSdr.setAudioMuted(!on)
+    }
+
+    /** Slant correction for the fax pictures; it belongs to the stick's clock and is kept. */
+    fun setFaxSlant(ppm: Float) {
+        fax.setSlant(ppm)
+        prefs.faxSlant = fax.slant.value
+    }
+
+    private fun faxLabel(freq: Long) = "Fax " + (FaxStations.nameOf(freq)?.let { "$it " } ?: "") + formatFreq(freq)
+
+    /** USB, 3 kHz (100–3100 Hz: the subcarrier 1500–2300 Hz with room for a tuning error), no squelch. */
+    private fun applyFaxTuning() {
+        NativeSdr.setDemod(Demod.USB.id, 3_000)
+        NativeSdr.setSquelch(-200f)
+        val center = NativeSdr.analogTune(FaxStations.dialHz(_faxFreq.value))
+        _analog.update { it.copy(center = center, sampleRate = NativeSdr.sampleRate()) }
+        RadioService.refresh(app)
+    }
+
+    /** Starts the fax decoder on the audio tap of the analog receiver. */
+    fun startFax() {
+        if (!ensureDevice(Function.FAX)) return
+        switchTo(Function.FAX)
+        NativeSdr.setAudioMuted(!_faxListen.value)
+        applyFaxTuning()
+        fax.label = faxLabel(_faxFreq.value)
+        fax.start()
     }
 
     // ------------------------------------------------------------------ weather satellites (APT)

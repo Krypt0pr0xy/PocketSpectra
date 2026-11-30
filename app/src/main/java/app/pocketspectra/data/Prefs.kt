@@ -152,6 +152,13 @@ class Prefs(context: Context) {
         get() = Demod.byId(p.getInt("sstvDemod", Demod.NFM.id))
         set(v) = p.edit().putInt("sstvDemod", v.id).apply()
 
+    var faxFreq: Long
+        get() = p.getLong("faxFreq", 7_880_000)
+        set(v) = p.edit().putLong("faxFreq", v).apply()
+    var faxSlant: Float
+        get() = p.getFloat("faxSlant", 0f)
+        set(v) = p.edit().putFloat("faxSlant", v).apply()
+
     /** Last known position (degrees), kept for offline use; NaN = unknown. */
     var obsLat: Double
         get() = p.getString("obsLat", null)?.toDoubleOrNull() ?: Double.NaN
