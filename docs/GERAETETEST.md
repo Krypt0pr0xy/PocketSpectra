@@ -38,6 +38,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **V-16** Schnellwahl „Flugfunk“: Frequenz und AM gesetzt
 - [ ] **V-17** Radio quer: großes Spektrum, Bedienung rechts
 - [ ] **V-18** NFM-Kanal fest: Stick läuft mit 240 kS/s (Spektrum 240 kHz breit), Ton sauber
+- [ ] **V-19** CW-Sender (z. B. Bake oder Amateurfunk auf Kurzwelle) einstellen, Morse-Decoder ein: Text und Tempo (WPM) erscheinen; neben dem Sender im Rauschen bleibt das Feld leer
 
 **Voice: DMR / dPMR**
 - [ ] **D-01** DMR-Relais: Sprache verständlich, TG/ID/Farbcode angezeigt

@@ -104,6 +104,7 @@ add_library(pocketspectra SHARED
     recorder.cpp
     dsp.cpp
     analog_rx.cpp
+    cw.cpp
     noise_reduction.cpp
     rs41.cpp
     sonde_fsk.cpp

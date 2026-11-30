@@ -98,6 +98,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio, "_tone", app.pocketspectra.sdr.ToneSetting())
         setFlow(Radio, "_voiceBw", 0)
         setFlow(Radio, "_toneHeard", app.pocketspectra.sdr.ToneHeard())
+        setFlow(Radio, "_cw", app.pocketspectra.sdr.CwState())
         setFlow(Radio, "_analog", AnalogState(100_400_000, Demod.WFM, 0, 100_000, -100f))
         setFlow(Radio, "_signal", SignalState(-42f, stereo = true, wfmWidth = 200_000, stereoShare = 1f))
         setFlow(Radio, "_calibration", app.pocketspectra.sdr.CalState(true, -2, System.currentTimeMillis(), listOf("SRF 1", "SRF 3", "DAB 12C")))
@@ -304,6 +305,18 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio, "_ppmSuggestion", app.pocketspectra.sdr.PpmSuggestion(-3, 4))
         Radio.prefs.lastTab = 0
         shot("g01b_radio_am_afc") { app.pocketspectra.App() }
+    }
+    // CW with the Morse decoder writing
+    @Test fun radioCw() {
+        demo(Function.RADIO)
+        setFlow(Radio, "_analog", AnalogState(7_030_000, Demod.CW, 500, 50, -100f))
+        setFlow(Radio, "_signal", SignalState(-61f))
+        setFlow(Radio, "_cw", app.pocketspectra.sdr.CwState(
+            on = true, wpm = 22,
+            text = "CQ CQ CQ DE HB9XYZ HB9XYZ PSE K DL1ABC DE HB9XYZ <BT> GM OM TNX FER CALL <BT> UR RST 579 579 <BT> QTH BERN, NAME HANS <BT> PWR 5W ANT DIPOLE. HW? <AR> DL1ABC DE HB9XYZ <KN>",
+        ))
+        Radio.prefs.lastTab = 0
+        shot("g01g_radio_cw") { app.pocketspectra.App() }
     }
     // UKW with a strong neighbour: automatic width narrowed, stereo partly blended to mono
     @Test fun radioWfmAuto() {

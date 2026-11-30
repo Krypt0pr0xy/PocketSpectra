@@ -12,6 +12,9 @@
 #   scan   scanner automatic squelch: noise / carrier / speech detection (NFM quieting, AM coherence)
 #   perf   computing load of every path and a 10-minute UKW long run (memory, audio continuity)
 #   afc    automatic fine tuning: AM, AM-Sync, NFM, CW off-frequency, noise, neighbour channel
+#   cw     own Morse keyer (speeds, shaped edges, jitter, stretched spacing) on a carrier -> AnalogRx CW ->
+#          CwDecoder: texts with prosigns, speed changes, tone beside the pitch, neighbour, noise sweep,
+#          noise alone. cw_file replays a recording the same way (recordings not included)
 #   sonde  own RS41 radiosonde transmitter (GFSK, scrambled frames, GPS) -> AnalogRx NFM -> Rs41Decoder
 #          Reed-Solomon: frames published from real sondes, byte errors, bursts, noise sweep with/without
 #   sonde_dfm  own Graw DFM transmitter (DFM-09/17/06: Hamming, interleaving, Manchester, serial over several
@@ -43,7 +46,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8}
+TESTS=${*:-dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -72,19 +75,19 @@ for t in $TESTS; do
   echo "================ $t"
   case $t in
     dsp)
-      D=$(stage dsp dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage dsp dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dsp/test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t ;;
     snr)
-      D=$(stage snr dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage snr dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/snr/snr_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/snr_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/snr_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t ${SNR_ARGS:-} ;;
     tone)
-      D=$(stage tone dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage tone dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/tone/tone_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/tone_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/tone_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t ;;
     nr)
       D=$(stage nr noise_reduction.h noise_reduction.cpp)
@@ -92,35 +95,42 @@ for t in $TESTS; do
       g++ -O2 -std=c++17 -I$D -o $D/t $D/nr_test.cpp $D/noise_reduction.cpp
       $D/t ;;
     wfm)
-      D=$(stage wfm dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage wfm dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/wfm/wfm_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/wfm_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/wfm_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t ${WFM_ARGS:-} ;;
     scan)
-      D=$(stage scan dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage scan dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/scan/scan_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/scan_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/scan_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t ${SCAN_ARGS:-} ;;
     perf)
-      D=$(stage perf dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp ais_rx.h ais_rx.cpp acars_rx.h acars_rx.cpp spectrum.h spectrum.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage perf dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp ais_rx.h ais_rx.cpp acars_rx.h acars_rx.cpp spectrum.h spectrum.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/perf/audio_out.h $T/perf/perf_test.cpp $D/
       KF=$ROOT/third_party/welle.io/src/libs/kiss_fft
-      g++ -O3 -ffast-math -fno-finite-math-only -std=c++17 -I$D -I$KF -o $D/t $D/perf_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/ais_rx.cpp $D/acars_rx.cpp $D/spectrum.cpp $D/fifo_writer.cpp $KF/kiss_fft.c -pthread
+      g++ -O3 -ffast-math -fno-finite-math-only -std=c++17 -I$D -I$KF -o $D/t $D/perf_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/ais_rx.cpp $D/acars_rx.cpp $D/spectrum.cpp $D/fifo_writer.cpp $KF/kiss_fft.c -pthread
       $D/t ${PERF_SECS:-600} ;;
     afc)
-      D=$(stage afc dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage afc dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/afc/afc_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/afc_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/afc_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t ;;
+    cw)
+      D=$(stage cw dsp.h dsp.cpp analog_rx.h analog_rx.cpp dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h cw.h cw.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      cp $T/dsp/audio_out.h $T/cw/cw_path.h $T/cw/cw_test.cpp $T/cw/cw_file.cpp $D/
+      for p in cw_test cw_file; do
+        g++ -O2 -std=c++17 -I$D -o $D/$p $D/$p.cpp $D/dsp.cpp $D/analog_rx.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      done
+      $D/cw_test ;;
     sonde)
-      D=$(stage sonde dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage sonde dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sonde/rs41_tx.h $T/sonde/rs41_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/rs41_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/rs41_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t ;;
     sonde_types)
-      D=$(stage sonde_types dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage sonde_types dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sonde/sonde_tx.h $T/sonde/rs41_tx.h $T/sonde/dfm_tx.h $T/sonde/m10_tx.h $T/sonde/m20_tx.h $T/sonde/types_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/types_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/types_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t ;;
     sonde_dfm|sonde_m10|sonde_m20)
       n=${t#sonde_}
@@ -129,24 +139,24 @@ for t in $TESTS; do
       g++ -O2 -std=c++17 -I$D -o $D/t $D/${n}_test.cpp $D/dsp.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp
       $D/t ;;
     vdl2)
-      D=$(stage vdl2 dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage vdl2 dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/vdl2/vdl2_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/vdl2_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/vdl2_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t ;;
     dmr)
-      D=$(stage dmr dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage dmr dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dmr/dmr_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/dmr_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/dmr_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t ;;
     dpmr)
-      D=$(stage dpmr dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage dpmr dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dpmr/dpmr_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/dpmr_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/dpmr_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t ;;
     rds)
-      D=$(stage rds dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage rds dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/rds/rds_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/rds_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/rds_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       for c in "0.01 8 0" "0.3 8 3000" "0.6 10 -2000"; do set -- $c; echo -n "   Rauschen $1, Ablage $3 Hz: "; $D/t $1 $2 $3 | tr '\n' ' '; echo; done
       # realistic: RDS at 2 kHz deviation, loud compressed music, 5 us multipath echo at -8 dB
       for c in "0.01 8 0 0.027 1" "0.2 8 0 0.027 1"; do set -- $c; echo -n "   Musik + Mehrweg, RDS 2 kHz, Rauschen $1: "; $D/t $@ | tr '\n' ' '; echo; done
@@ -164,10 +174,10 @@ for t in $TESTS; do
       g++ -O2 -std=c++17 -I$D -o $D/t $D/acars_test.cpp $D/dsp.cpp $D/acars_rx.cpp -pthread
       for c in "0.01 0 0" "0.01 1 0" "0.15 1 -200" "0.5 0 200"; do set -- $c; echo -n "   Rauschen $1, Konvention $2, Bitrate $3 ppm: "; $D/t $1 $2 $3; done ;;
     engine)
-      D=$(stage engine engine.h engine.cpp sdr_device.h sdr_device.cpp recorder.h recorder.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp ais_rx.h ais_rx.cpp acars_rx.h acars_rx.cpp dsp.h dsp.cpp spectrum.h spectrum.cpp fifo_writer.h fifo_writer.cpp common.h)
+      D=$(stage engine engine.h engine.cpp sdr_device.h sdr_device.cpp recorder.h recorder.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp ais_rx.h ais_rx.cpp acars_rx.h acars_rx.cpp dsp.h dsp.cpp spectrum.h spectrum.cpp fifo_writer.h fifo_writer.cpp common.h)
       cp $T/engine/*.h $T/engine/*.cpp $D/
       KF=$ROOT/third_party/welle.io/src/libs/kiss_fft
-      g++ -O2 -std=c++17 -I$D -I$KF -o $D/t $D/main.cpp $D/engine.cpp $D/sdr_device.cpp $D/recorder.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/ais_rx.cpp $D/acars_rx.cpp $D/dsp.cpp $D/spectrum.cpp $D/fifo_writer.cpp $D/fake_rtlsdr.cpp $KF/kiss_fft.c -pthread
+      g++ -O2 -std=c++17 -I$D -I$KF -o $D/t $D/main.cpp $D/engine.cpp $D/sdr_device.cpp $D/recorder.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/ais_rx.cpp $D/acars_rx.cpp $D/dsp.cpp $D/spectrum.cpp $D/fifo_writer.cpp $D/fake_rtlsdr.cpp $KF/kiss_fft.c -pthread
       $D/t $D/fifo 2>&1 | grep -v "^PocketSpectra" ;;
     dab)
       D=$(stage dab dab_rx.h dab_rx.cpp common.h)
@@ -229,9 +239,9 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       $H/multimon/multimon-ng -q -t raw -A $D/a0.15.raw 2>/dev/null | sed 's/^/     /' ;;
     sstv)
       # PySSTV test card over FM (ISS) and USB (shortwave) -> AnalogRx audio tap -> Robot36 decoder
-      D=$(stage sstv dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage sstv dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       python3 -I $T/sstv/gen_sstv.py $D
       mkdir -p $D/java/stub/android/graphics $D/java/out
       cp $T/sstv/stubs/*.java $D/java/stub/android/graphics/
@@ -244,9 +254,9 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
         done
       done ;;
     apt)
-      D=$(stage apt dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage apt dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       python3 -I $T/apt/gen_apt.py $D 240
       mkdir -p $D/java
       javac -nowarn -d $D/java $ROOT/app/src/main/java/app/pocketspectra/apt/*.java $T/apt/AptTest.java
@@ -269,7 +279,7 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
         python3 -I $T/lrpt/check.py $D/dec$esn0.txt "Es/N0 $esn0 dB"
       done ;;
     ft8)
-      D=$(stage ft8 dsp.h dsp.cpp analog_rx.h analog_rx.cpp dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp ft8_rx.h ft8_rx.cpp)
+      D=$(stage ft8 dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp ft8_rx.h ft8_rx.cpp)
       F=$ROOT/third_party/ft8_lib
       cp $T/dsp/audio_out.h $T/ft8/ft8_path.h $T/ft8/ft8_test.cpp $T/ft8/ft8_file.cpp $D/
       # ft8_lib as in app/src/main/cpp/CMakeLists.txt: quiet, its KISS FFT under its own names
@@ -279,14 +289,14 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
           -Dkiss_fft_cleanup=ft8_kiss_fft_cleanup -Dkiss_fft_next_fast_size=ft8_kiss_fft_next_fast_size -c $c -o $D/lib/$(basename $c .c).o
       done
       for p in ft8_test ft8_file; do
-        g++ -O2 -std=c++17 -I$D -I$F -o $D/$p $D/$p.cpp $D/ft8_rx.cpp $D/dsp.cpp $D/analog_rx.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp $D/lib/*.o -pthread
+        g++ -O2 -std=c++17 -I$D -I$F -o $D/$p $D/$p.cpp $D/ft8_rx.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp $D/lib/*.o -pthread
       done
       $D/ft8_test ;;
     pager)
       host_tools
-      D=$(stage pager dsp.h dsp.cpp analog_rx.h analog_rx.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage pager dsp.h dsp.cpp analog_rx.h analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/pager/tap_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/tap $D/tap_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/tap $D/tap_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       for baud in 512 1200 2400; do
         python3 -I $T/pager/pocsag_gen.py $D/p$baud.cu8 1234567 3 "Hallo Pocket Spectra $baud Baud" $baud 250000
         rm -f $D/fifo; mkfifo $D/fifo

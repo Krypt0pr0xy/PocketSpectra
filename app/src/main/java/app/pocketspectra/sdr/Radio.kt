@@ -123,6 +123,25 @@ data class AnalogState(
     val afc: Boolean = false,
 )
 
+/** Morse decoder of the CW mode: switch, decoded text (the newest [CwState.MAX_TEXT] characters) and speed. */
+data class CwState(val on: Boolean = false, val text: String = "", val wpm: Int = 0) {
+    /** Adds newly decoded text; old text beyond [MAX_TEXT] is dropped at a word boundary where there is one. */
+    fun append(more: String, wpm: Int): CwState {
+        if (more.isEmpty()) return if (wpm == this.wpm) this else copy(wpm = wpm)
+        var t = text + more
+        if (t.length > MAX_TEXT) {
+            t = t.substring(t.length - MAX_TEXT)
+            val sp = t.indexOf(' ')
+            if (sp in 0 until 40) t = t.substring(sp + 1)
+        }
+        return copy(text = t, wpm = wpm)
+    }
+
+    companion object {
+        const val MAX_TEXT = 2000
+    }
+}
+
 /** RDS data of the current FM station (empty when none is received). */
 data class RdsState(
     val synced: Boolean = false,
@@ -324,6 +343,8 @@ object Radio : UsbConnector.Listener {
     val tone: StateFlow<ToneSetting> = _tone
     private val _toneHeard = MutableStateFlow(ToneHeard())
     val toneHeard: StateFlow<ToneHeard> = _toneHeard
+    private val _cw = MutableStateFlow(CwState())
+    val cw: StateFlow<CwState> = _cw
     private val _snr = MutableStateFlow<Float?>(null)
     /** SNR of the running function in dB for the title bar; null where there is no single channel (AIS, ISM, ...) */
     val snr: StateFlow<Float?> = _snr
@@ -415,6 +436,7 @@ object Radio : UsbConnector.Listener {
         audioManager = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val d = prefs.lastDemod
         _analog.value = AnalogState(prefs.lastFreq, d, prefs.bandwidthFor(d), prefs.step, prefs.squelchFor(d), nr = prefs.noiseReduction, afc = prefs.afc)
+        _cw.value = CwState(on = prefs.cwDecode)
         _memories.value = prefs.memories
         _settings.value = Settings(
             prefs.gain, prefs.ppm, prefs.biasTee, prefs.directSampling, prefs.stereo, prefs.deemphasis75,
@@ -1115,6 +1137,11 @@ object Radio : UsbConnector.Listener {
                             wfmWidth = wfm?.get(0)?.toInt() ?: 0, stereoShare = wfm?.get(1) ?: 1f,
                         )
                         if (_function.value == Function.RADIO) trackPpm(afc, _signal.value.squelchOpen)
+                        if (_function.value == Function.RADIO && _analog.value.demod == Demod.CW && _cw.value.on) {
+                            val more = NativeSdr.cwPoll()
+                            val wpm = NativeSdr.cwWpm()
+                            _cw.update { it.append(more, wpm) }
+                        }
                         if (_function.value == Function.RADIO && _analog.value.demod == Demod.NFM) {
                             val h = NativeSdr.toneHeard()
                             val heard = ToneHeard(h[0], h[1])
@@ -1279,6 +1306,7 @@ object Radio : UsbConnector.Listener {
         // noise reduction and AFC may have been changed while another function was running
         NativeSdr.setNoiseReduction(a.nr)
         NativeSdr.setAfc(a.afc)
+        NativeSdr.setCwDecoder(_cw.value.on)
         applyTone()
         tune(a.freq)
     }
@@ -1383,6 +1411,15 @@ object Radio : UsbConnector.Listener {
     }
 
     private val _ppmSuggestion = MutableStateFlow<PpmSuggestion?>(null)
+    /** Switches the Morse decoder of the CW mode (remembered). */
+    fun setCwDecode(on: Boolean) {
+        prefs.cwDecode = on
+        _cw.update { it.copy(on = on, wpm = 0) }
+        if (_function.value == Function.RADIO) NativeSdr.setCwDecoder(on)
+    }
+
+    fun clearCwText() = _cw.update { it.copy(text = "") }
+
     /** Set when the AFC found the same relative error on several stations: the stick is off. */
     val ppmSuggestion: StateFlow<PpmSuggestion?> = _ppmSuggestion
     private val ppmEstimates = mutableMapOf<Long, Double>()  // 100 kHz cell -> ppm to add

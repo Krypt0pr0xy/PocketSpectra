@@ -72,6 +72,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | V-16 | Schnellwahl der Bänder | Analog | `ui:V-16` | ja |
 | V-17 | Großes Spektrum im Querformat und auf Tablets | Analog quer | `junit:GalleryTest` | ja |
 | V-18 | Fester schmaler Kanal: Stick mit 240 kS/s statt 1,92 MS/s | Analog | `host:dmr` `galerie:g34c_radio_ukw_110` | ja |
+| V-19 | Morse-Decoder bei CW: schreibt den Text unter dem Spektrum mit, zeigt das Tempo (WPM), Löschen; folgt Tempo und Ton (±100 Hz), schreibt ohne klaren Ton nichts | Analog, CW | `host:cw` `junit:CwStateTest` `ui:V-19` `galerie:g01g_radio_cw` | ja |
 
 ## D – Voice: DMR / dPMR
 

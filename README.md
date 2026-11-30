@@ -10,7 +10,7 @@ Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md) · Alle Fu
 
 | Bereich | Was es kann | Technik |
 |---|---|---|
-| **Voice: Analog** | WFM (UKW-Stereo mit automatischer Bandbreite und weicher Stereo-Mono-Überblendung), NFM, AM, AM-Sync, USB, LSB, CW, DSB; Lang-, Mittel- und Kurzwelle (RTL-SDR Blog V4 oder Direct Sampling); Spektrum und Wasserfall mit Bandplan-Streifen; großes Spektrum im Querformat; Spektrum mit Zwei-Finger-Zoom; Speicherkanäle mit Gruppen, Export/Import; Scanner für das sichtbare Spektrum, Speicher, Bänder und Bereiche mit automatischer Rauschsperre (prüft Funde wie ein Funkgerät, lernt Störträger); Squelch-Typ CTCSS (50 Töne) und DCS (104 Codes) mit Anzeige des empfangenen Tons; Rauschunterdrückung (NFM/AM/SSB/CW); Auto-Feinabstimmung (AFC) mit Einrasten auf Signale und ppm-Vorschlag; automatische Stick-Kalibrierung an UKW (RDS) und DAB+, pro Stick gespeichert; Sender wechseln und Lautstärke am Sperrbildschirm, mit Kopfhörer- und Lenkradtasten | eigene DSP (C++) |
+| **Voice: Analog** | WFM (UKW-Stereo mit automatischer Bandbreite und weicher Stereo-Mono-Überblendung), NFM, AM, AM-Sync, USB, LSB, CW, DSB; Lang-, Mittel- und Kurzwelle (RTL-SDR Blog V4 oder Direct Sampling); Spektrum und Wasserfall mit Bandplan-Streifen; großes Spektrum im Querformat; Spektrum mit Zwei-Finger-Zoom; Speicherkanäle mit Gruppen, Export/Import; Scanner für das sichtbare Spektrum, Speicher, Bänder und Bereiche mit automatischer Rauschsperre (prüft Funde wie ein Funkgerät, lernt Störträger); Squelch-Typ CTCSS (50 Töne) und DCS (104 Codes) mit Anzeige des empfangenen Tons; Rauschunterdrückung (NFM/AM/SSB/CW); Morse-Decoder bei CW (Text und Tempo); Auto-Feinabstimmung (AFC) mit Einrasten auf Signale und ppm-Vorschlag; automatische Stick-Kalibrierung an UKW (RDS) und DAB+, pro Stick gespeichert; Sender wechseln und Lautstärke am Sperrbildschirm, mit Kopfhörer- und Lenkradtasten | eigene DSP (C++) |
 | **Voice: RDS** | Sendername, Radiotext, Programmart, Verkehrsfunk, Senderzeit, Alternativfrequenzen; Sendername meist nach unter 1 s | eigener Decoder (C++) |
 | **SNR-Anzeige** | Signal-Rausch-Abstand der laufenden Funktion oben neben dem App-Namen (alle analogen Funktionen und DAB+), farbig nach Qualität | eigene Messung (C++) |
 | **DAB+** | Sendersuchlauf 5A–13F (ergänzt die Liste), Favoriten, Suche, Radiotext, Slideshow | welle.io |
@@ -68,7 +68,7 @@ scripts/build_tools.sh        # nur nach Änderungen an rtl_433 / dump1090 / mul
 ## Tests
 
 ```
-tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc sonde vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8
+tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc cw sonde vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8
 ./gradlew :app:testDebugUnitTest                    # JUnit (Parser, Antennenrechner, …)
 ./gradlew :app:testDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
                                                    # Bildschirmfotos aller Ansichten in 4 Größen + Schrift 130 % -> app/build/gallery

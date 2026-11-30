@@ -22,6 +22,9 @@ class Prefs(context: Context) {
     var afc: Boolean
         get() = p.getBoolean("afc", false)
         set(v) = p.edit().putBoolean("afc", v).apply()
+    var cwDecode: Boolean
+        get() = p.getBoolean("cwDecode", false)
+        set(v) = p.edit().putBoolean("cwDecode", v).apply()
     var noiseReduction: Int
         get() = p.getInt("noiseReduction", 0)
         set(v) = p.edit().putInt("noiseReduction", v).apply()

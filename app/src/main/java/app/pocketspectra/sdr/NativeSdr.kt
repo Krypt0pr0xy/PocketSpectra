@@ -79,6 +79,12 @@ object NativeSdr {
     external fun setNoiseReduction(level: Int)
     /** Radiosonde decoders (RS41, DFM, M10, M20) on the NFM receiver. */
     external fun setSondeDecoder(on: Boolean)
+    /** Morse decoder on the CW demodulator (works in CW mode only). */
+    external fun setCwDecoder(on: Boolean)
+    /** Text decoded since the last call; prosigns as "<AR>", unknown characters as "*". */
+    external fun cwPoll(): String
+    /** Speed of the last characters in words per minute, 0 while nothing is decoded. */
+    external fun cwWpm(): Int
     /** VDL2 decoder on the AM channel (25 kHz). */
     external fun setVdl2Decoder(on: Boolean)
     /** DMR / dPMR decoders on the NFM discriminator; their speech replaces the FM audio. */
