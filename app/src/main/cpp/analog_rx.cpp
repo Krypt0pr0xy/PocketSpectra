@@ -118,6 +118,7 @@ void AnalogRx::setOffset(double hz) {
     afcPow_ = 0;
     afcCount_ = 0;
     nco_.setFreq(-hz, inRate_);
+    if (cwOn_.load()) cw.reset();
     // new station: measure from scratch (automatic width starts wide)
     wfmMon_.reset();
     tone_.reset();
@@ -263,7 +264,7 @@ void AnalogRx::rebuild() {
         case Demod::CW: {
             auto lp = lowpass(255, bw / 2.f, fs);
             for (float v : lp) taps.emplace_back(v, 0.f);
-            bfo_.setFreq(700.0, fs);
+            bfo_.setFreq(kCwPitch, fs);
             break;
         }
         // AM, SAM, DSB, NFM: symmetric lowpass of half the channel bandwidth
@@ -447,6 +448,8 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     const bool toneOk = tm == 0 || (tm == 1 && tone_.ctcss() == tv) || (tm == 2 && tone_.dcs() == tv);
     const bool sonde = (sondeOn_.load() || digitalVoice) && demod_ == Demod::NFM;
     sondeBuf_.clear();
+    const bool cwDec = cwOn_.load(std::memory_order_relaxed) && demod_ == Demod::CW;
+    cwBuf_.clear();
     for (size_t i = 0; i < m; i++) {
         cf x = nar_[i];
         float y = 0;
@@ -476,6 +479,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
             case Demod::CW: {
                 cf t = x;
                 bfo_.mix(&t, 1);
+                if (cwDec) cwBuf_.push_back(t.real());  // true level: the AGC would lift the noise in the gaps
                 y = agc(t.real());
                 break;
             }
@@ -541,6 +545,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
         if (dmrOn_.load()) dmr.feed(sondeBuf_.data(), sondeBuf_.size());
         if (dpmrOn_.load()) dpmr.feed(sondeBuf_.data(), sondeBuf_.size());
     }
+    if (!cwBuf_.empty()) cw.feed(cwBuf_.data(), cwBuf_.size());
     if (!audioTapTmp_.empty()) {
         audioTap_.write(audioTapTmp_.data(), audioTapTmp_.size());  // drops if the reader stalls
         audioTapTmp_.clear();

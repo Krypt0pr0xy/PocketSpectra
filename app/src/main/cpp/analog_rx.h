@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 #include "audio_out.h"
+#include "cw.h"
 #include "dsp.h"
 #include "fifo_writer.h"
 #include "noise_reduction.h"
@@ -33,6 +34,8 @@ public:
     static constexpr int kNarrowRate = 240000;
     static constexpr int kMidRate = 192000;
     static constexpr int kAudioRate = 48000;
+    // CW: the BFO turns the carrier on the tuned frequency into this tone
+    static constexpr float kCwPitch = 700.f;
 
     explicit AnalogRx(AudioOut& audio);
     void onSamples(const uint8_t* cu8, size_t nBytes) override;
@@ -76,6 +79,9 @@ public:
     // dPMR decoder (PMR446 digital), same voice path as DMR
     void setDpmrDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !dpmrOn_.load()) dpmr.reset(); dpmrOn_.store(on); }
     DpmrDecoder dpmr;
+    // Morse decoder on the CW audio before the AGC; text is taken with cw.poll().
+    void setCwDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !cwOn_.load()) cw.reset(); cwOn_.store(on); }
+    CwDecoder cw{kCwPitch};
     // Audio tap for decoders running in Kotlin/Java (SSTV): demodulated 48 kHz mono audio,
     // taken before squelch and mute. Read with readAudioTap() from one consumer thread.
     void setAudioTap(bool on);
@@ -163,6 +169,8 @@ private:
     std::atomic<bool> vdl2On_{false};
     std::atomic<bool> dmrOn_{false};
     std::atomic<bool> dpmrOn_{false};
+    std::atomic<bool> cwOn_{false};
+    std::vector<float> cwBuf_;
     std::atomic<int> dmrPlaySlot_{0};
     long dmrLastVoice_ = 0, samplesIn_ = 0;
     VoiceOut voiceOut_;
