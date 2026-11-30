@@ -292,7 +292,7 @@ int main(int argc, char** argv) {
             uint8_t out[41];
             if (DstarDecoder::decodeHeader(soft, out)) { if (!memcmp(out, kHdr.data(), 41)) burstOk++; else wrong++; }
         }
-        CHECK(few && wrong == 0 && burstOk == 400, "Kopf: 2 Bitfehler immer gelesen (mehr, wenn sie verstreut sind), 20 Fehler am Stück %d von 400, in 4800 Versuchen %d falsche Köpfe angezeigt", burstOk, wrong);
+        CHECK(few && wrong == 0 && burstOk == 400, "Kopf: 2 Bitfehler immer gelesen (mehr, wenn sie verstreut sind), 20 Fehler am Stück %d von 400, in 5200 Versuchen %d falsche Köpfe angezeigt", burstOk, wrong);
         // random bits never make a header
         int accepted = 0;
         for (int trial = 0; trial < 20000; trial++) {
