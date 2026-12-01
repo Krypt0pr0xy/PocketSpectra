@@ -6,6 +6,16 @@ Version 1.9.0 · Android 9+ · Handy und Tablet, hoch und quer · Oberfläche au
 
 Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md) · Alle Funktionen und ihre Tests: [docs/FUNKTIONSLISTE.md](docs/FUNKTIONSLISTE.md) · Stick im Netzwerk (BeagleBone, Raspberry Pi): [docs/RTL_TCP_SERVER.md](docs/RTL_TCP_SERVER.md)
 
+## Bilder
+
+<table>
+<tr><td align="center"><img src="docs/screens/readme/radio.png" width="200" alt="UKW mit RDS"><br>UKW mit RDS</td><td align="center"><img src="docs/screens/readme/scanner.png" width="200" alt="Scanner"><br>Scanner</td><td align="center"><img src="docs/screens/readme/dab.png" width="200" alt="DAB+"><br>DAB+</td><td align="center"><img src="docs/screens/readme/adsb.png" width="200" alt="Flugzeuge (ADS-B)"><br>Flugzeuge (ADS-B)</td></tr>
+<tr><td align="center"><img src="docs/screens/readme/433.png" width="200" alt="Funksensoren 433 MHz"><br>Funksensoren 433 MHz</td><td align="center"><img src="docs/screens/readme/sonden.png" width="200" alt="Radiosonden"><br>Radiosonden</td><td align="center"><img src="docs/screens/readme/ft8.png" width="200" alt="FT8 / FT4"><br>FT8 / FT4</td><td align="center"><img src="docs/screens/readme/m17.png" width="200" alt="DMR / dPMR / M17"><br>DMR / dPMR / M17</td></tr>
+<tr><td align="center"><img src="docs/screens/readme/rtty.png" width="200" alt="RTTY"><br>RTTY</td><td align="center"><img src="docs/screens/readme/wetterfax.png" width="200" alt="Wetterfax"><br>Wetterfax</td><td align="center"><img src="docs/screens/readme/dcf77.png" width="200" alt="DCF77-Zeitzeichen"><br>DCF77-Zeitzeichen</td><td align="center"><img src="docs/screens/readme/cw.png" width="200" alt="Morse-Decoder bei CW"><br>Morse-Decoder bei CW</td></tr>
+</table>
+
+Weitere Ansichten (Tablet, quer, alle Sprachen) erzeugt die Galerie, siehe [Tests](#tests).
+
 ## Funktionen
 
 | Bereich | Was es kann | Technik |
