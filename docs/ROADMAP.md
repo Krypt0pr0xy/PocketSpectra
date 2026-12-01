@@ -1,6 +1,6 @@
 # Projektplan Pocket Spectra
 
-Stand: 30.11.2026 · aktuelle Version 1.8.3
+Stand: 01.12.2026 · aktuelle Version 1.9.0
 
 Grundsätze für jede Etappe:
 1. **Offline zuerst.** Jede Funktion muss ohne Internet laufen. Online-Daten (Kartenkacheln, Bahndaten, Fotos) sind ein Zusatz, werden gespeichert und bei Verbindung aufgefrischt.
@@ -245,6 +245,22 @@ Externes Review vom 29.11.2026 (Code, Lizenzen, F-Droid, Recht). Die elf Pull Re
 | 12.6 | Oberfläche: Tastenfeld, Karten-Download, Sprache, Spektrum, 8,33-kHz-Raster (D3–D6-Teile) | ✅ |
 | 12.7 | Build und Tests: Prüfsummen und reproduzierbares rtl_433, portable Skripte, CI, prüfende Signaltests, Gradle-Prüfsumme, Doku, `third_party` gekürzt (E1–E7-Teile) | ✅ |
 | 12.8 | Offen: `Radio.kt` aufteilen und ein serieller Dispatcher (C1/C10), faad2/mpg123 aktualisieren (B9), Barrierefreiheit und Leistung (D6), Dienst-Typ `connectedDevice`, Abhängigkeiten aktualisieren (E5), rechtlicher Hinweis (A4), Tablets und Autoradios (F) | ⏳ |
+
+## Phase 13 – Neue Decoder aus Pull Requests (1.9.0)
+
+Pull Requests #12–#23 vom 30.11. und 01.12.2026, jeder mit eigenem Decoder und Host-Test; vor der Übernahme alle Tests, neue C++-Decoder zusätzlich unter ASan/UBSan, fremder Code (ft8_lib, Codec 2) dateigleich mit dem Original geprüft.
+
+| Schritt | Inhalt | Status |
+|---|---|---|
+| 13.1 | Radiosonden: Reed-Solomon-Korrektur RS41, Frequenzsuche 400–406 MHz, Graw DFM, Meteomodem M10 und M20 (#12–#14; G-11, G-14, G-15) | ✅ 1.9.0, Gerätetest offen |
+| 13.2 | CI grün: festes NDK, pfadunabhängige Decoder-Programme, Prüfung der Testdaten (#15) | ✅ |
+| 13.3 | FT8 und FT4 mit gehörten Stationen (#16; G-16–G-18) | ✅ 1.9.0, Gerätetest offen |
+| 13.4 | Morse-Decoder bei CW (#17; V-19) | ✅ 1.9.0, Gerätetest offen |
+| 13.5 | Packet-Radio 9600 Bd und Paket-Monitor (#18; G-19, G-20) | ✅ 1.9.0, Gerätetest offen |
+| 13.6 | D-STAR und System Fusion ohne Sprache (#19; D-07, D-08) | ✅ 1.9.0, Gerätetest offen |
+| 13.7 | Wetterfax und RTTY (#20, #21; G-21–G-23) | ✅ 1.9.0, Gerätetest offen |
+| 13.8 | M17 mit Codec-2-Sprache (#22; D-09) | ✅ 1.9.0, Gerätetest offen |
+| 13.9 | DCF77-Zeitzeichen (#23; G-24) | ✅ 1.9.0, Gerätetest offen |
 
 ### 1.6.1 – RDS schneller, globale SNR-Anzeige
 

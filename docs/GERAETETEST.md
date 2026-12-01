@@ -127,6 +127,10 @@ Was sich nur am Gerät prüfen lässt:
 - [ ] Sprache auf Englisch: Gruppe „General“ statt „Allgemein“, Datumsformat im Satelliten-Tab englisch. TalkBack liest Englisch.
 - [ ] Flugfunk ab 118,000 MHz mit 8,33-kHz-Schritt dreimal weiter: genau 118,025 MHz, auch nach vielen Schritten kein Versatz.
 
+## Version 1.9.0: neue Decoder
+
+Die neuen Funktionen stehen oben unter „Alle Funktionen“ mit ihrer Nummer: V-19 (Morse), D-07 (D-STAR), D-08 (System Fusion), D-09 (M17), G-11/G-14/G-15 (Radiosonden), G-16–G-18 (FT8/FT4), G-19/G-20 (Packet 9600 Bd, Paket-Monitor), G-21 (Wetterfax), G-22/G-23 (RTTY), G-24 (DCF77). Kurzwelle und DCF77 brauchen einen V4 oder Direct Sampling.
+
 ## Neu gebaute Decoder-Programme (16-KB-Speicherseiten, nach dem Review vom 29.11.2026)
 
 Die fünf mitgelieferten Programme wurden neu gebaut (16 KB ausgerichtet, ohne Build-Pfade). Auf dem PC lassen sie sich nicht starten, deshalb hier kurz jedes einmal:

@@ -1,0 +1,3 @@
+Neue Decoder: FT8 und FT4, RTTY, Wetterfax, DCF77-Zeitzeichen, Morse bei CW, Packet-Radio mit 9600 Baud und Paket-Monitor.
+Sprechfunk: M17 mit Sprache (Codec 2), D-STAR und System Fusion zeigen Rufzeichen, Text und Position.
+Radiosonden: Graw DFM, Meteomodem M10 und M20 neben der RS41, Frequenzsuche 400–406 MHz, Fehlerkorrektur bei der RS41.
