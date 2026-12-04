@@ -1,0 +1,1 @@
+New: TETRA network display in the Digital tab. Shows network, country, colour code, location area, main carrier and services of a cell, with a band search. No calls, subscribers or short messages.

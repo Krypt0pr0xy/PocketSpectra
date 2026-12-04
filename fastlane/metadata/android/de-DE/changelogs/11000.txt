@@ -1,0 +1,1 @@
+Neu: TETRA-Netzanzeige im Reiter Digital. Zeigt Netz, Land, Farbcode, Ortsbereich, Hauptträger und Dienste einer Zelle, mit Suche durchs Band. Keine Gespräche, Teilnehmer oder Kurznachrichten.
