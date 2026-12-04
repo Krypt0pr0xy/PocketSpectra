@@ -122,6 +122,9 @@ class Prefs(context: Context) {
     var vdl2Freq: Long
         get() = p.getLong("vdl2Freq", 136_975_000)
         set(v) = p.edit().putLong("vdl2Freq", v).apply()
+    var tetraFreq: Long
+        get() = p.getLong("tetraFreq", 392_500_000)
+        set(v) = p.edit().putLong("tetraFreq", v).apply()
     var sondeFreq: Long
         get() = p.getLong("sondeFreq", 403_000_000)
         set(v) = p.edit().putLong("sondeFreq", v).apply()

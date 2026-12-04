@@ -6444,6 +6444,216 @@ es Compartir imagen SSTV
 fr Partager l’image SSTV
 pt Compartilhar imagem SSTV
 zh 分享 SSTV 图像
+@ Anmeldung nötig
+en Registration required
+es Registro obligatorio
+fr Enregistrement requis
+pt Registro obrigatório
+zh 需要登记
+@ Abmeldung nötig
+en Deregistration required
+es Baja obligatoria
+fr Désenregistrement requis
+pt Cancelamento de registro obrigatório
+zh 需要注销
+@ Vorrangzelle
+en Priority cell
+es Celda prioritaria
+fr Cellule prioritaire
+pt Célula prioritária
+zh 优先小区
+@ Notbetrieb möglich
+en Minimum mode possible
+es Modo mínimo posible
+fr Mode minimal possible
+pt Modo mínimo possível
+zh 可进入最小模式
+@ Fremdnetze (Migration)
+en Other networks (migration)
+es Otras redes (migración)
+fr Autres réseaux (migration)
+pt Outras redes (migração)
+zh 其他网络（迁移）
+@ Systemweite Dienste
+en System-wide services
+es Servicios en todo el sistema
+fr Services sur tout le système
+pt Serviços em todo o sistema
+zh 全系统业务
+@ Daten über Verbindung
+en Circuit mode data
+es Datos en modo circuito
+fr Données en mode circuit
+pt Dados em modo circuito
+zh 电路模式数据
+@ Paketdaten
+en Packet data
+es Datos por paquetes
+fr Données par paquets
+pt Dados por pacotes
+zh 分组数据
+@ Verschlüsselung
+en Encryption
+es Cifrado
+fr Chiffrement
+pt Criptografia
+zh 加密
+@ Netzanzeige für TETRA-Bündelfunk: Kennung, Frequenz und Dienste der Basisstation, wie sie sie offen für alle Geräte aussendet. Ohne Gespräche, Teilnehmer und Kurznachrichten.
+en Network display for TETRA trunked radio: identity, frequency and services of the base station, as it broadcasts them openly to every terminal. Without calls, subscribers or short messages.
+es Vista de red para radio troncal TETRA: identidad, frecuencia y servicios de la estación base, tal como los emite abiertamente a todos los terminales. Sin llamadas, abonados ni mensajes cortos.
+fr Affichage réseau pour la radio à ressources partagées TETRA : identité, fréquence et services de la station de base, tels qu’elle les diffuse ouvertement à tous les terminaux. Sans appels, abonnés ni messages courts.
+pt Visão da rede para rádio troncalizado TETRA: identidade, frequência e serviços da estação base, como ela os transmite abertamente a todos os terminais. Sem chamadas, assinantes nem mensagens curtas.
+zh TETRA 集群通信网络显示：基站向所有终端公开广播的标识、频率和业务。不含通话、用户和短消息。
+@ Suche läuft · {0}
+en Searching · {0}
+es Buscando · {0}
+fr Recherche · {0}
+pt Procurando · {0}
+zh 正在搜索 · {0}
+@ Zelle {0}-{1}
+en Cell {0}-{1}
+es Celda {0}-{1}
+fr Cellule {0}-{1}
+pt Célula {0}-{1}
+zh 小区 {0}-{1}
+@ TETRA-Träger, warte auf Kennung …
+en TETRA carrier, waiting for identity …
+es Portadora TETRA, esperando identidad …
+fr Porteuse TETRA, attente de l’identité …
+pt Portadora TETRA, aguardando identidade …
+zh TETRA 载波，等待标识 …
+@ Kein TETRA-Träger
+en No TETRA carrier
+es Sin portadora TETRA
+fr Pas de porteuse TETRA
+pt Sem portadora TETRA
+zh 无 TETRA 载波
+@ Sucht ab der eingestellten Frequenz in 25-kHz-Schritten bis zum Ende des Bands und bleibt bei der ersten Zelle stehen.
+en Searches from the set frequency in 25 kHz steps to the end of the band and stops at the first cell.
+es Busca desde la frecuencia ajustada en pasos de 25 kHz hasta el final de la banda y se detiene en la primera celda.
+fr Recherche à partir de la fréquence réglée par pas de 25 kHz jusqu’à la fin de la bande et s’arrête à la première cellule.
+pt Procura a partir da frequência ajustada em passos de 25 kHz até o fim da banda e para na primeira célula.
+zh 从设定频率起以 25 kHz 步进搜索到频段末尾，遇到第一个小区即停止。
+@ {0} Bursts · {1} SYNC · {2} SYSINFO · {3} CRC-Fehler · Ablage {4} Hz · Güte {5} %
+en {0} bursts · {1} SYNC · {2} SYSINFO · {3} CRC errors · offset {4} Hz · quality {5} %
+es {0} ráfagas · {1} SYNC · {2} SYSINFO · {3} errores CRC · desvío {4} Hz · calidad {5} %
+fr {0} salves · {1} SYNC · {2} SYSINFO · {3} erreurs CRC · écart {4} Hz · qualité {5} %
+pt {0} rajadas · {1} SYNC · {2} SYSINFO · {3} erros CRC · desvio {4} Hz · qualidade {5} %
+zh {0} 个突发 · {1} SYNC · {2} SYSINFO · {3} CRC 错误 · 偏差 {4} Hz · 质量 {5} %
+@ Gefundene Zellen ({0})
+en Cells found ({0})
+es Celdas encontradas ({0})
+fr Cellules trouvées ({0})
+pt Células encontradas ({0})
+zh 已发现的小区（{0}）
+@ Starte den Empfang, wähle ein Band und tippe auf „Suchen“.
+en Start reception, choose a band and tap “Search”.
+es Inicia la recepción, elige una banda y toca «Buscar».
+fr Lance la réception, choisis une bande et touche « Rechercher ».
+pt Inicie a recepção, escolha uma banda e toque em “Procurar”.
+zh 开始接收，选择频段，然后点击“搜索”。
+@ Ortsbereich {0}
+en Location area {0}
+es Área de localización {0}
+fr Zone de localisation {0}
+pt Área de localização {0}
+zh 位置区 {0}
+@ verschlüsselt
+en encrypted
+es cifrado
+fr chiffré
+pt criptografado
+zh 已加密
+@ Die Anzeige liest nur die Kenndaten, die jede Basisstation für alle Geräte aussendet. Behördenfunk (BOS) ist verschlüsselt und darf nicht abgehört werden.
+en The display reads only the identity data every base station broadcasts to all terminals. Public safety radio is encrypted and must not be listened to.
+es La vista solo lee los datos de identidad que cada estación base emite para todos los terminales. La radio de los servicios de emergencia está cifrada y no se debe escuchar.
+fr L’affichage ne lit que les données d’identité que chaque station de base diffuse à tous les terminaux. La radio des services de secours est chiffrée et ne doit pas être écoutée.
+pt A visão lê apenas os dados de identidade que cada estação base transmite a todos os terminais. O rádio dos serviços de emergência é criptografado e não pode ser escutado.
+zh 本显示只读取每个基站向所有终端广播的标识数据。公共安全部门的无线电已加密，不得收听。
+@ Farbcode
+en Colour code
+es Código de color
+fr Code couleur
+pt Código de cor
+zh 色码
+@ Ortsbereich
+en Location area
+es Área de localización
+fr Zone de localisation
+pt Área de localização
+zh 位置区
+@ Hauptträger
+en Main carrier
+es Portadora principal
+fr Porteuse principale
+pt Portadora principal
+zh 主载波
+@ ja
+en yes
+es sí
+fr oui
+pt sim
+zh 是
+@ nein
+en no
+es no
+fr non
+pt não
+zh 否
+@ Zugang ab
+en Access from
+es Acceso desde
+fr Accès à partir de
+pt Acesso a partir de
+zh 接入门限
+@ Funkgerät max. {0} dBm
+en radio max. {0} dBm
+es equipo máx. {0} dBm
+fr terminal max. {0} dBm
+pt rádio máx. {0} dBm
+zh 终端最大 {0} dBm
+@ Auslastung
+en Load
+es Carga
+fr Charge
+pt Carga
+zh 负荷
+@ niedrig
+en low
+es baja
+fr faible
+pt baixa
+zh 低
+@ mittel
+en medium
+es media
+fr moyenne
+pt média
+zh 中
+@ hoch
+en high
+es alta
+fr élevée
+pt alta
+zh 高
+@ Zeitschlitz
+en Timeslot
+es Intervalo de tiempo
+fr Intervalle de temps
+pt Intervalo de tempo
+zh 时隙
+@ Rahmen {0} · Multirahmen {1}
+en frame {0} · multiframe {1}
+es trama {0} · multitrama {1}
+fr trame {0} · multitrame {1}
+pt quadro {0} · multiquadro {1}
+zh 帧 {0} · 复帧 {1}
+@ Systemcode {0}
+en System code {0}
+es Código de sistema {0}
+fr Code système {0}
+pt Código de sistema {0}
+zh 系统码 {0}
 @ Squelch-Typ
 en Squelch type
 es Tipo de squelch

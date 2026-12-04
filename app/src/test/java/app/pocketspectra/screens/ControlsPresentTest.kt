@@ -187,6 +187,7 @@ class ControlsPresentTest {
         click("VDL2"); see("G-12", "VDL2")
         click("FT8"); see("G-16", "FT8 / FT4"); see("G-17", "20 m"); see("G-18", "Stationen (")
         click("DCF77"); see("G-24", "Zeitzeichen der PTB"); see("G-24", "Mithören")
+        click("TETRA"); see("G-25", "Netzanzeige für TETRA"); see("G-25", "Suchen")
         done()
     }
 

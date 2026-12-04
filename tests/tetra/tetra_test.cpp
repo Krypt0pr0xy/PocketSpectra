@@ -1,0 +1,225 @@
+// TETRA host test: own base station transmitter after ETSI EN 300 392-2 (synchronization and
+// normal continuous downlink bursts, BSCH/SCH-HD coding with CRC, RCPC 2/3, interleaving and
+// scrambling, pi/4-DQPSK with root raised cosine pulses) at 1.92 MS/s -> AnalogRx 25 kHz channel
+// -> TetraDecoder. Checks the cell identity (SYNC) and the system information (SYSINFO), with
+// noise, a carrier offset, a sample clock error, a cell change and noise alone.
+#include "analog_rx.h"
+#include "tetra.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <random>
+
+static int fails = 0;
+#define CHECK(c, ...) do { bool ok_ = (c); printf("   %s ", ok_ ? "OK  " : "FAIL"); printf(__VA_ARGS__); printf("\n"); if (!ok_) fails++; } while (0)
+
+using B = std::vector<uint8_t>;
+static void put(B& b, long v, int n) { for (int i = n - 1; i >= 0; i--) b.push_back((uint8_t)((v >> i) & 1)); }
+
+struct CellCfg { int mcc, mnc, cc, la, band, carrier, offset, bs; };
+
+static B syncPdu(const CellCfg& c, int tn, int fn, int mn) {
+    B b;
+    put(b, 3, 4); put(b, c.cc, 6); put(b, tn - 1, 2); put(b, fn, 5); put(b, mn, 6);
+    put(b, 0, 2); put(b, 0, 3); put(b, 0, 1); put(b, 0, 1); put(b, 0, 1);       // sharing .. reserved
+    put(b, c.mcc, 10); put(b, c.mnc, 14); put(b, 2, 2); put(b, 1, 2); put(b, 1, 1);
+    return b;
+}
+static B sysinfoPdu(const CellCfg& c) {
+    B b;
+    put(b, 2, 2); put(b, 0, 2); put(b, c.carrier, 12); put(b, c.band, 4); put(b, c.offset, 2);
+    put(b, 1, 3); put(b, 0, 1); put(b, 0, 2); put(b, 5, 3); put(b, 2, 4); put(b, 0, 4); put(b, 0, 4);
+    put(b, 0, 1); put(b, 0x1234, 16); put(b, 0, 2); put(b, 0, 20);
+    put(b, c.la, 14); put(b, 0xFFFF, 16); put(b, c.bs, 12);
+    return b;
+}
+static B otherPdu(std::mt19937& rng) {  // MAC-RESOURCE-like block (type 00): the decoder must not use it
+    B b;
+    put(b, 0, 2);
+    for (int i = 2; i < 124; i++) b.push_back((uint8_t)(rng() & 1));
+    return b;
+}
+
+static int dphi(int b1, int b2) { return b1 == 0 ? (b2 == 0 ? 1 : 3) : (b2 == 1 ? 5 : 7); }  // units of pi/4, mod 8
+// clause 9.4.4.3.6: the pair at 1-based bit position pos cancels the phase of symbols n1..n2
+static void phaseAdjust(B& bits, int pos, int n1, int n2) {
+    int sum = 0;
+    for (int n = n1; n <= n2; n++) sum += dphi(bits[2 * n - 2], bits[2 * n - 1]);
+    int want = ((-sum) % 8 + 8) % 8;
+    static const int pairs[4][2] = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
+    for (auto& p : pairs)
+        if (dphi(p[0], p[1]) == want) { bits[pos - 1] = (uint8_t)p[0]; bits[pos] = (uint8_t)p[1]; }
+}
+
+static B syncBurst(const CellCfg& c, int tn, int fn, int mn, std::mt19937& rng, bool spoil) {
+    B b(510);
+    for (int i = 0; i < 12; i++) b[i] = TetraDecoder::kNormal3[10 + i];
+    for (int i = 0; i < 80; i++) b[14 + i] = (i < 8 || i >= 72) ? 1 : 0;
+    B sb = TetraDecoder::encodeBlock(syncPdu(c, tn, fn, mn), 0);
+    if (spoil) for (int i = 0; i < 120; i += 3) sb[i] ^= 1;
+    std::copy(sb.begin(), sb.end(), b.begin() + 94);
+    for (int i = 0; i < 38; i++) b[214 + i] = TetraDecoder::kSyncSeq[i];
+    for (int i = 0; i < 30; i++) b[252 + i] = (uint8_t)(rng() & 1);
+    B k2 = TetraDecoder::encodeBlock(sysinfoPdu(c), TetraDecoder::extendedColour(c.mcc, c.mnc, c.cc));
+    std::copy(k2.begin(), k2.end(), b.begin() + 282);
+    for (int i = 0; i < 10; i++) b[500 + i] = TetraDecoder::kNormal3[i];
+    phaseAdjust(b, 13, 8, 108);
+    phaseAdjust(b, 499, 109, 249);
+    return b;
+}
+
+static B normalBurst(const CellCfg& c, bool signalling, std::mt19937& rng) {
+    B b(510);
+    for (int i = 0; i < 12; i++) b[i] = TetraDecoder::kNormal3[10 + i];
+    const uint32_t ecc = TetraDecoder::extendedColour(c.mcc, c.mnc, c.cc);
+    B k1, k2;
+    if (signalling) {
+        k1 = TetraDecoder::encodeBlock(otherPdu(rng), ecc);
+        k2 = TetraDecoder::encodeBlock(sysinfoPdu(c), ecc);
+    } else {
+        for (int i = 0; i < 216; i++) { k1.push_back((uint8_t)(rng() & 1)); k2.push_back((uint8_t)(rng() & 1)); }
+    }
+    std::copy(k1.begin(), k1.end(), b.begin() + 14);
+    for (int i = 0; i < 14; i++) b[230 + i] = (uint8_t)(rng() & 1);
+    const uint8_t* tr = signalling ? TetraDecoder::kNormal2 : TetraDecoder::kNormal1;
+    for (int i = 0; i < 22; i++) b[244 + i] = tr[i];
+    for (int i = 0; i < 16; i++) b[266 + i] = (uint8_t)(rng() & 1);
+    std::copy(k2.begin(), k2.end(), b.begin() + 282);
+    for (int i = 0; i < 10; i++) b[500 + i] = TetraDecoder::kNormal3[i];
+    phaseAdjust(b, 13, 8, 122);
+    phaseAdjust(b, 499, 123, 249);
+    return b;
+}
+
+// Continuous main carrier: frame 18 timeslot 1 = synchronization burst, timeslot 1 of the other
+// frames = signalling (MCCH), timeslots 2-4 = traffic. nSlots from frame fn0.
+static void carrier(std::vector<std::complex<double>>& sym, const CellCfg& c, int nSlots, std::mt19937& rng, int spoilEvery = 0) {
+    double ph = 0.3;
+    int fn = 15, mn = 7, syncs = 0;
+    for (int s = 0; s < nSlots; s++) {
+        int tn = s % 4 + 1;
+        if (s && tn == 1 && ++fn > 18) { fn = 1; mn = mn % 60 + 1; }
+        B b = (tn == 1 && fn == 18) ? syncBurst(c, tn, fn, mn, rng, spoilEvery && (++syncs % spoilEvery == 0))
+                                    : normalBurst(c, tn == 1, rng);
+        for (int j = 0; j < 255; j++) {
+            ph += dphi(b[2 * j], b[2 * j + 1]) * M_PI / 4;
+            sym.push_back(std::polar(1.0, ph));
+        }
+    }
+}
+
+static double rrc(double t) {
+    const double a = 0.35;
+    if (std::fabs(t) < 1e-9) return 1 - a + 4 * a / M_PI;
+    if (std::fabs(std::fabs(t) - 1 / (4 * a)) < 1e-6)
+        return a / std::sqrt(2.0) * ((1 + 2 / M_PI) * std::sin(M_PI / (4 * a)) + (1 - 2 / M_PI) * std::cos(M_PI / (4 * a)));
+    return (std::sin(M_PI * t * (1 - a)) + 4 * a * t * std::cos(M_PI * t * (1 + a))) / (M_PI * t * (1 - 16 * a * a * t * t));
+}
+
+struct Result { TetraDecoder::Cell cell; TetraDecoder::Stats st; std::vector<TetraDecoder::Cell> seen; };
+
+static Result run(const std::vector<std::complex<double>>& sym, double noise, double ferr, double ppm) {
+    const double fs = 1920000, off = -300000, sps = fs / (18000.0 * (1 + ppm * 1e-6));
+    const size_t ns = (size_t)(sym.size() * sps) + 2000;
+    std::vector<std::complex<double>> bb(ns);
+    const int span = 8;
+    for (size_t s = 0; s < sym.size(); s++) {
+        if (sym[s] == std::complex<double>(0)) continue;
+        double c = 1000 + s * sps;
+        for (long i = (long)(c - span * sps); i <= (long)(c + span * sps); i++)
+            if (i >= 0 && i < (long)ns) bb[(size_t)i] += sym[s] * rrc((i - c) / sps);
+    }
+    std::mt19937 rng(7);
+    std::normal_distribution<double> nd(0, noise);
+    std::vector<uint8_t> cu8(2 * ns);
+    for (size_t i = 0; i < ns; i++) {
+        std::complex<double> x = bb[i] * 0.12 * std::polar(1.0, 2 * M_PI * (off + ferr) * i / fs);
+        cu8[2 * i] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (x.real() + nd(rng))), 0, 255);
+        cu8[2 * i + 1] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (x.imag() + nd(rng))), 0, 255);
+    }
+    AudioOut ao;
+    AnalogRx rx(ao);
+    TetraDecoder dec;
+    rx.setOffset(off);
+    rx.setDemod(Demod::AM, 25000);
+    rx.setSquelch(-200);
+    rx.setIqSink([&](const std::complex<float>* p, size_t n) { dec.feed(p, n); });
+    Result r;
+    for (size_t i = 0; i < cu8.size(); i += 65536) {
+        rx.onSamples(cu8.data() + i, std::min<size_t>(65536, cu8.size() - i));
+        auto c = dec.cell();
+        if (c.valid && c.sysinfo && (r.seen.empty() || r.seen.back().mcc != c.mcc || r.seen.back().mnc != c.mnc)) r.seen.push_back(c);
+    }
+    r.cell = dec.cell();
+    r.st = dec.stats();
+    return r;
+}
+
+static bool fieldsOk(const TetraDecoder::Cell& c, const CellCfg& e) {
+    return c.valid && c.sysinfo && c.mcc == e.mcc && c.mnc == e.mnc && c.colour == e.cc && c.la == e.la &&
+           c.band == e.band && c.carrier == e.carrier && c.bsService == e.bs && c.systemCode == 3 && c.cellLoad == 1 && c.lateEntry;
+}
+
+int main() {
+    // building blocks against the standard's own definitions
+    {
+        B t1(60);
+        std::mt19937 rng(1);
+        for (auto& v : t1) v = (uint8_t)(rng() & 1);
+        B enc = TetraDecoder::encodeBlock(t1, 0x12345678 & 0x3FFFFFFF);
+        std::vector<float> soft(enc.size());
+        for (size_t i = 0; i < enc.size(); i++) soft[i] = enc[i] ? 1.f : -1.f;
+        for (int i = 0; i < 120; i += 20) soft[(size_t)i] = -soft[(size_t)i];  // 6 channel bit errors
+        B out;
+        bool ok = TetraDecoder::decodeBlock(soft.data(), 120, 0x12345678 & 0x3FFFFFFF, out) && out == t1;
+        soft[5] = soft[6] = soft[7] = soft[8] = soft[9] = soft[10] = 0;
+        for (int i = 0; i < 120; i += 4) soft[(size_t)i] = -soft[(size_t)i];  // far too many
+        bool rej = !TetraDecoder::decodeBlock(soft.data(), 120, 0x12345678 & 0x3FFFFFFF, out);
+        // scrambling of the BSCH: e = 0, the register starts with p(-30) = p(-31) = 1
+        uint8_t p[8];
+        TetraDecoder::scrambleSeq(0, p, 8);
+        CHECK(ok && rej, "Kanalcodierung: 6 Bitfehler korrigiert (%s), zu viele Fehler von der CRC abgewiesen (Verwürfelung beginnt %d%d%d%d)", ok ? "ja" : "nein", p[0], p[1], p[2], p[3]);
+    }
+
+    const CellCfg a{262, 1001, 17, 4711, 3, 3700, 0, 0x8E2};   // 392,5000 MHz, encryption bit set
+    const CellCfg b{232, 5, 42, 300, 4, 1240, 1, 0x4C0};       // 431,0062 MHz
+    {
+        std::mt19937 rng(3);
+        std::vector<std::complex<double>> sym;
+        carrier(sym, a, 4 * 18 * 4, rng);  // 4 multiframes = 4 SYNC
+        Result r = run(sym, 0.002, 0, 0);
+        CHECK(fieldsOk(r.cell, a) && r.cell.dlHz == 392500000 && r.st.syncs >= 3 && r.st.sysinfos >= 20 && r.st.crcErrors == 0,
+              "sauber: MCC %d MNC %d Farbcode %d LA %d, %.4f MHz, Dienste %03X, %ld SYNC, %ld SYSINFO, %ld CRC-Fehler, Zeitschlitze %s",
+              r.cell.mcc, r.cell.mnc, r.cell.colour, r.cell.la, r.cell.dlHz / 1e6, r.cell.bsService, r.st.syncs, r.st.sysinfos, r.st.crcErrors, r.st.slots);
+        CHECK(r.st.slots[1] == 'T' && r.st.slots[2] == 'T' && r.st.slots[3] == 'T' && (r.st.slots[0] == 'S' || r.st.slots[0] == 'B'),
+              "Zeitschlitze nach SYNC gezählt: %s (1 = Signalisierung, 2-4 = Verkehr)", r.st.slots);
+    }
+    {
+        std::mt19937 rng(4);
+        std::vector<std::complex<double>> sym;
+        carrier(sym, b, 4 * 18 * 4, rng);
+        Result r = run(sym, 0.3, 900, 40);
+        CHECK(fieldsOk(r.cell, b) && r.cell.dlHz == 431006250 && r.st.syncs >= 3 && std::fabs(r.st.freqErrHz - 900) < 150,
+              "Rauschen, 900 Hz Ablage, Takt 40 ppm: MCC %d MNC %d, %.5f MHz, %ld SYNC, %ld SYSINFO, %ld CRC-Fehler, Ablage %.0f Hz, Güte %.2f",
+              r.cell.mcc, r.cell.mnc, r.cell.dlHz / 1e6, r.st.syncs, r.st.sysinfos, r.st.crcErrors, r.st.freqErrHz, r.st.quality);
+    }
+    {
+        std::mt19937 rng(5);
+        std::vector<std::complex<double>> sym;
+        carrier(sym, a, 4 * 18 * 3, rng, 2);           // every second SYNC spoiled
+        sym.insert(sym.end(), 18000 * 2, 0);            // 2 s nothing
+        carrier(sym, b, 4 * 18 * 3, rng);
+        Result r = run(sym, 0.004, -400, -25);
+        bool both = r.seen.size() == 2 && fieldsOk(r.seen[0], a) && fieldsOk(r.seen[1], b);
+        CHECK(both && fieldsOk(r.cell, b) && r.st.crcErrors >= 1,
+              "Zellwechsel nach 2 s Pause: %zu Zellen nacheinander (%d/%d, dann %d/%d), verdorbene SYNC abgewiesen (%ld CRC-Fehler)",
+              r.seen.size(), r.seen.empty() ? 0 : r.seen[0].mcc, r.seen.empty() ? 0 : r.seen[0].mnc, r.cell.mcc, r.cell.mnc, r.st.crcErrors);
+    }
+    {
+        std::vector<std::complex<double>> sym(18000 * 4, 0);
+        Result r = run(sym, 0.05, 0, 0);
+        CHECK(!r.cell.valid && r.st.syncs == 0 && r.st.bursts < 20, "nur Rauschen, 4 s: keine Zelle, %ld Bursts", r.st.bursts);
+    }
+    printf(fails ? "TETRA TEST FAILED (%d)\n" : "tetra: all checks passed\n", fails);
+    return fails ? 1 : 0;
+}

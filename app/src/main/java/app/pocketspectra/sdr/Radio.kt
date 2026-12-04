@@ -62,7 +62,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8 }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -294,6 +294,7 @@ object Radio : UsbConnector.Listener {
     lateinit var sonde: SondeRunner
         private set
     lateinit var vdl2: Vdl2Runner
+    lateinit var tetra: TetraRunner
         private set
     lateinit var voice: DigitalVoiceRunner
         private set
@@ -437,6 +438,7 @@ object Radio : UsbConnector.Listener {
         aprs = AprsRunner(app, scope)
         sonde = SondeRunner(scope)
         vdl2 = Vdl2Runner(scope)
+        tetra = TetraRunner(scope)
         voice = DigitalVoiceRunner(scope)
         pager = PagerRunner(app)
         aircraftDb = AircraftDb(app, scope).apply { enabled = prefs.adsbOnline }
@@ -469,6 +471,7 @@ object Radio : UsbConnector.Listener {
         _aprsBaud.value = prefs.aprsBaud
         _sondeFreq.value = prefs.sondeFreq
         _vdl2Freq.value = prefs.vdl2Freq
+        _tetraFreq.value = prefs.tetraFreq
         _voiceFreq.value = prefs.voiceFreq
         _voiceBw.value = prefs.voiceBw
         _voiceSquelch.value = prefs.voiceSquelch
@@ -569,6 +572,7 @@ object Radio : UsbConnector.Listener {
                 Function.VDL2 -> startVdl2()
                 Function.DIGIVOICE -> startDigitalVoice()
                 Function.FT8 -> startFt8()
+                Function.TETRA -> startTetra()
                 Function.IDLE -> {}
             }
         }
@@ -761,7 +765,7 @@ object Radio : UsbConnector.Listener {
         NativeSdr.setVolume(1f) // no in-app volume: the phone buttons set the level
         NativeSdr.setNoiseReduction(_analog.value.nr)
         // VDL2 runs without AFC, the sonde function always with it
-        if (_function.value != Function.VDL2) NativeSdr.setAfc(_function.value == Function.SONDE || _analog.value.afc)
+        if (_function.value != Function.VDL2 && _function.value != Function.TETRA) NativeSdr.setAfc(_function.value == Function.SONDE || _analog.value.afc)
     }
 
     /** Changes settings from the UI, stores them and applies them right away if connected. */
@@ -840,6 +844,7 @@ object Radio : UsbConnector.Listener {
             Function.APRS -> _aprsFreq.value
             Function.SONDE -> _sondeFreq.value
             Function.VDL2 -> _vdl2Freq.value
+            Function.TETRA -> _tetraFreq.value
             Function.DIGIVOICE -> _voiceFreq.value
             Function.FT8 -> _ft8Freq.value
             Function.ISM -> _ismFreq.value
@@ -1032,6 +1037,14 @@ object Radio : UsbConnector.Listener {
                 NativeSdr.setAudioMuted(false)
                 NativeSdr.setAfc(_analog.value.afc)  // was switched off for the PSK signal
             }
+            Function.TETRA -> {
+                tetraSearch?.cancel()
+                tetraSearch = null
+                _tetraSearching.value = false
+                tetra.stop()
+                NativeSdr.setAudioMuted(false)
+                NativeSdr.setAfc(_analog.value.afc)
+            }
             else -> {}
         }
         stopRecordings()  // the sample rate changes, a raw recording would become unusable
@@ -1061,6 +1074,7 @@ object Radio : UsbConnector.Listener {
                 Function.VDL2 -> NativeSdr.MODE_ANALOG
                 Function.DIGIVOICE -> NativeSdr.MODE_ANALOG
                 Function.FT8 -> NativeSdr.MODE_ANALOG
+                Function.TETRA -> NativeSdr.MODE_ANALOG
             },
         )
         if (f == Function.IDLE) {
@@ -1220,7 +1234,7 @@ object Radio : UsbConnector.Listener {
      */
     private fun currentSnr(): Float? = when (_function.value) {
         Function.RADIO, Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.DCF77, Function.WXSAT, Function.APRS, Function.SONDE,
-        Function.VDL2, Function.DIGIVOICE, Function.FT8 -> NativeSdr.channelSnr().takeIf { !it.isNaN() }
+        Function.VDL2, Function.DIGIVOICE, Function.FT8, Function.TETRA -> NativeSdr.channelSnr().takeIf { !it.isNaN() }
         Function.DAB -> _dab.value.takeIf { it.sync }?.snr
         Function.ADSB -> adsb.snr.value?.toFloat()
         else -> null
@@ -1246,6 +1260,7 @@ object Radio : UsbConnector.Listener {
         Function.VDL2 -> "VDL2 · ${countOf(vdl2.messages.value.size, tr("Nachricht"), tr("Nachrichten"))}"
         Function.DIGIVOICE -> "${_voiceMode.value.label} · ${formatMhz(_voiceFreq.value, 4)}"
         Function.FT8 -> "${_ft8Mode.value.label} · ${formatFreq(_ft8Freq.value)}"
+        Function.TETRA -> "TETRA · ${formatMhz(_tetraFreq.value, 4)}"
         Function.IDLE -> tr("Gestoppt")
     }
 
@@ -2200,6 +2215,71 @@ object Radio : UsbConnector.Listener {
         NativeSdr.analogTune(_vdl2Freq.value)
         vdl2.start(_vdl2Freq.value)
         RadioService.refresh(app)
+    }
+
+    // ------------------------------------------------------------------ TETRA (own decoder, network display)
+
+    private val _tetraFreq = MutableStateFlow(392_500_000L)
+    /** Tuned TETRA carrier (25 kHz raster). */
+    val tetraFreq: StateFlow<Long> = _tetraFreq
+    private val _tetraSearching = MutableStateFlow(false)
+    /** True while the carrier search steps through the band. */
+    val tetraSearching: StateFlow<Boolean> = _tetraSearching
+    private var tetraSearch: Job? = null
+
+    /** TETRA carrier; restarts the decoder if running (and ends a search). */
+    fun setTetraFreq(hz: Long) {
+        tetraSearch?.cancel()
+        tetraSearch = null
+        _tetraSearching.value = false
+        _tetraFreq.value = hz
+        prefs.tetraFreq = hz
+        if (_function.value == Function.TETRA) startTetra()
+    }
+
+    /** AM 25 kHz channel filter with the pi/4-DQPSK decoder on the complex samples; no AFC, no audio. */
+    fun startTetra() {
+        if (!ensureDevice(Function.TETRA)) return
+        if (_function.value != Function.TETRA) switchTo(Function.TETRA)
+        NativeSdr.setDemod(Demod.AM.id, 25_000)
+        NativeSdr.setSquelch(-200f)
+        NativeSdr.setAudioMuted(true)
+        NativeSdr.setAfc(false)
+        NativeSdr.analogTune(_tetraFreq.value)
+        tetra.start(_tetraFreq.value)
+        RadioService.refresh(app)
+    }
+
+    /**
+     * Steps from the tuned carrier upwards in 25 kHz steps to [toHz] and stays on the first carrier
+     * whose SYNC decodes. A carrier with bursts gets more time than an empty one.
+     */
+    fun searchTetra(toHz: Long) {
+        if (_function.value != Function.TETRA) startTetra()
+        if (_function.value != Function.TETRA) return
+        tetraSearch?.cancel()
+        _tetraSearching.value = true
+        tetraSearch = scope.launch {
+            var f = _tetraFreq.value
+            while (isActive && f <= toHz) {
+                _tetraFreq.value = f
+                NativeSdr.analogTune(f)
+                tetra.start(f)
+                var waited = 0
+                while (waited < 2500) {
+                    delay(250)
+                    waited += 250
+                    val st = tetra.stats.value
+                    if (tetra.cell.value.valid) break
+                    if (waited >= 750 && st.bursts == 0L) break  // nothing like TETRA here
+                }
+                if (tetra.cell.value.valid) break
+                f += 25_000
+            }
+            prefs.tetraFreq = _tetraFreq.value
+            _tetraSearching.value = false
+            tetraSearch = null
+        }
     }
 
     // ------------------------------------------------------------------ DMR / dPMR / M17 (own decoders, mbelib, codec2), D-STAR / YSF (signalling only)

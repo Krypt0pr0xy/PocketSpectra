@@ -103,6 +103,10 @@ object NativeSdr {
     external fun digitalVoicePoll(): String
     /** VDL2 frames: records 0x1E, fields 0x1F: src|srcType|dst|dstType|kind|acars|reg|label|flight|text|level */
     external fun vdl2Poll(): ByteArray
+    /** TETRA network display on the complex channel samples (AM 25 kHz). */
+    external fun setTetraDecoder(on: Boolean)
+    /** TETRA cell and decoder state, fields separated by 0x1F (see jni.cpp tetraPoll). */
+    external fun tetraPoll(): ByteArray
     /** Sonde frames of all types, one per line: type|serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos (sats, battery empty = not sent) */
     /** 9600 Bd packet radio decoder (G3RUH) on the NFM receiver (25 kHz filter). */
     external fun setPacketDecoder(on: Boolean)

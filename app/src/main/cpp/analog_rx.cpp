@@ -517,6 +517,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     signalDb_.store(db);
     afcUpdate(m);
     if (vdl2On_.load(std::memory_order_relaxed)) vdl2.feed(nar_.data(), m);
+    if (iqSink_) iqSink_(nar_.data(), m);
 
     // squelch with 3 dB hysteresis
     float sq = squelchDb_.load();

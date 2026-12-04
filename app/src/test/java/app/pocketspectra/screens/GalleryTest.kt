@@ -320,6 +320,19 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio.dcf77, "_state", app.pocketspectra.sdr.Dcf77State(running = true, carrier = true, offsetHz = 31.0, snrDb = 9.0))
         shot("g12e_dcf77_sucht") { app.pocketspectra.ui.Dcf77Screen() }
     }
+    // TETRA network display: a cell with services and two cells in the list
+    @Test fun tetra() {
+        demo(Function.TETRA)
+        val now = System.currentTimeMillis()
+        setFlow(Radio.tetra, "_cell", app.pocketspectra.sdr.TetraCell(true, 262, 1001, 17, 3, 0, 1, 2, true, 1, 18, 42, true, 392_512_500, 4711, 0xEE2, 2, 5, false, 0x1234))
+        setFlow(Radio.tetra, "_stats", app.pocketspectra.sdr.TetraStats(12, 240, 3, 2100, true, 140, 0.93f, "BTTT"))
+        setFlow(Radio.tetra, "_seen", listOf(
+            app.pocketspectra.sdr.TetraSeen(262, 1001, 17, 4711, 392_512_500, 392_512_500, true, now - 60_000, now),
+            app.pocketspectra.sdr.TetraSeen(262, 1001, 21, 4702, 391_037_500, 391_037_500, true, now - 600_000, now - 420_000),
+        ))
+        setFlow(Radio, "_tetraFreq", 392_512_500L)
+        shot("g12f_tetra") { app.pocketspectra.ui.TetraScreen() }
+    }
     @Test fun satellites() { demo(); shot("g13_satelliten") { app.pocketspectra.ui.SatelliteScreen() } }
     @Test fun ais() { demo(Function.AIS); shot("g14_ais") { app.pocketspectra.ui.AisScreen() } }
     @Test fun acars() { demo(Function.ACARS); shot("g15_acars") { app.pocketspectra.ui.AcarsScreen() } }

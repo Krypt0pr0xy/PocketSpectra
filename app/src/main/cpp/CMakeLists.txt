@@ -133,6 +133,7 @@ add_library(pocketspectra SHARED
     m20.cpp
     packet.cpp
     vdl2.cpp
+    tetra.cpp
     dmr.cpp
     dpmr.cpp
     dstar.cpp

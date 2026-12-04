@@ -1,0 +1,91 @@
+#pragma once
+// TETRA downlink (V+D, pi/4-DQPSK, 18 kSym/s) as a network display: finds the bursts of a base
+// station's main carrier, decodes the broadcast channels BSCH (SYNC) and BNCH (SYSINFO) and shows
+// the cell's identity and its advertised services. Own implementation after ETSI EN 300 392-2
+// (clauses 5, 8, 9, 18, 21). On purpose it reads nothing but these two broadcast PDUs: no call
+// set-up, no addresses, no short data and no speech.
+#include <complex>
+#include <cstdint>
+#include <mutex>
+#include <string>
+#include <vector>
+
+class TetraDecoder {
+public:
+    using cf = std::complex<float>;
+    static constexpr int kRate = 48000;     // input: complex channel samples
+    static constexpr int kSymRate = 18000;
+    static constexpr int kSps = 4;          // internal rate 72 kHz
+    static constexpr int kSlotSyms = 255;   // 510 bits per timeslot
+
+    struct Cell {
+        bool valid = false;                 // a SYNC was decoded
+        int mcc = 0, mnc = 0, colour = 0;   // network and colour code (D-MLE-SYNC, SYNC)
+        int systemCode = 0;                 // edition / security generation (table 21.76)
+        int sharing = 0;                    // 0 continuous, 1 carrier sharing, 2 MCCH sharing, 3 traffic carrier sharing
+        int cellLoad = 0;                   // 0 unknown, 1 low, 2 medium, 3 high
+        int neighbourBcast = 0;             // D-NWRK-BROADCAST: bit 1 supported, bit 0 enquiry
+        bool lateEntry = false;
+        int tn = 0, fn = 0, mn = 0;         // position of the last SYNC (1-based)
+        bool sysinfo = false;               // a SYSINFO was decoded
+        int carrier = 0, band = 0, offset = 0, duplex = 0;
+        bool reverse = false;
+        long long dlHz = 0;                 // main carrier (downlink), 0 = unknown
+        int la = 0;                         // location area
+        int bsService = 0;                  // 12 bits, table 18.26 (bit 11 = registration ... bit 0 = advanced link)
+        int rxlevMin = 0, txMax = 0;        // codes (table 21.65)
+        bool ccFlag = false;                // true: next 16 bits are the CCK id / static cipher key version
+        int hyperframe = 0;
+        int sysinfoKind = 0;                // optional field flag
+    };
+    struct Stats {
+        long syncs = 0, sysinfos = 0;       // decoded with a good CRC
+        long crcErrors = 0;
+        long bursts = 0;                    // bursts with a matching training sequence
+        bool locked = false;
+        float freqErrHz = 0;                // carrier offset seen in the training sequences
+        float quality = 0;                  // mean training correlation 0..1
+        char slots[5] = "----";            // last burst per timeslot: S sync, B broadcast/signalling, T traffic/full slot, - none
+    };
+
+    TetraDecoder();
+    void reset();
+    void feed(const cf* x, size_t n);
+    Cell cell() const { std::lock_guard<std::mutex> l(mtx_); return cell_; }
+    Stats stats() const { std::lock_guard<std::mutex> l(mtx_); return st_; }
+
+    // ---- building blocks, public for the host test (own transmitter) ----
+    static const uint8_t kSyncSeq[38], kNormal1[22], kNormal2[22], kNormal3[22];
+    static uint16_t crc16(const uint8_t* bits, int n);                 // clause 8.2.3.3, register before output
+    static void scrambleSeq(uint32_t ecc30, uint8_t* p, int n);         // clause 8.2.5.2; ecc30 = e(1)..e(30) MSB first
+    static void convEncode(const uint8_t* in, int k2, uint8_t* out3);   // mother 1/4 + puncturing 2/3 (k3 = k2 * 3 / 2)
+    static int interleaveIndex(int i, int k, int a) { return (int)((long long)a * i % k) + 1; }  // 1-based i -> 1-based k
+    // type-1 bits -> type-5 bits for BSCH (60 -> 120) or SCH/HD (124 -> 216)
+    static std::vector<uint8_t> encodeBlock(const std::vector<uint8_t>& type1, uint32_t ecc30);
+    static bool decodeBlock(const float* soft5, int k5, uint32_t ecc30, std::vector<uint8_t>& type1);
+    static uint32_t extendedColour(int mcc, int mnc, int colour) { return ((uint32_t)mcc << 20) | ((uint32_t)mnc << 6) | (uint32_t)colour; }
+
+private:
+    void process();
+    bool search();
+    void burst();
+    float trainCorr(long long start, const uint8_t* seq, int bitFrom, int nbits, cf* rot) const;
+    void parseSync(const std::vector<uint8_t>& b);
+    void parseSysinfo(const std::vector<uint8_t>& b);
+    cf at(long long i) const { return y_[(size_t)i & kMask]; }
+    cf diff(long long i) const { return at(i) * std::conj(at(i - kSps)); }
+
+    static constexpr size_t kRing = 1 << 14, kMask = kRing - 1;
+    std::vector<float> h_;              // RRC at 144 kHz (interpolation by 3, decimation by 2)
+    std::vector<cf> in_;                // 48 kHz input history (ring)
+    long long inN_ = 0;                 // input samples written
+    long long outN_ = 0;                // 72 kHz samples produced
+    std::vector<cf> y_;                 // 72 kHz matched-filter output (ring)
+    long long scan_ = 0;                // next search position
+    long long burst_ = -1;              // sample of symbol 1 of the next burst, -1 = searching
+    int misses_ = 0, slotTn_ = 0;       // timeslot counter after a SYNC (1..4, 0 unknown)
+    float qAvg_ = 0;
+    mutable std::mutex mtx_;
+    Cell cell_;
+    Stats st_;
+};

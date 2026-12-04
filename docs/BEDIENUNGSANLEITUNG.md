@@ -41,7 +41,7 @@ Unten (bzw. auf Tablets und im Querformat links) liegen sechs Bereiche:
 | **DAB+** | Digitalradio |
 | **ADS-B** | Flugzeuge in der Nähe auf der Karte |
 | **433 MHz** | Funksensoren und Signalanalyse |
-| **Digital** | Pager, SSTV-Bilder, Wetterfax, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4, DCF77-Zeitzeichen |
+| **Digital** | Pager, SSTV-Bilder, Wetterfax, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4, DCF77-Zeitzeichen, TETRA-Netzanzeige |
 | **Extras** | Bandplan und Antennenrechner, auch ohne Stick |
 
 Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an einem Bereich zeigt, dass dort gerade empfangen wird. Es kann immer nur eine Empfangsart gleichzeitig laufen, weil der Stick nur einen Frequenzbereich auf einmal sieht.
@@ -195,6 +195,10 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - Das Raster zeigt jede Sekunde der laufenden Minute: 0, 1 oder „?“, wenn sie unsicher war. Darunter: Träger über dem Rauschen und seine Ablage, ob der Sekundentakt eingerastet ist und wie tief die Absenkung gemessen wird (gesendet: auf etwa 15 %).
 - Der Unterschied zur Handy-Uhr ist nur eine Anzeige (auf etwa 0,1 s genau, der Weg durch Stick und App verzögert etwas). Die App stellt keine Uhr.
 - **Stick und Antenne:** Langwelle geht nur mit dem RTL-SDR Blog V4 oder dem V3 mit „Direct Sampling“. Beide sind vom Hersteller erst ab etwa 500 kHz angegeben; bei 77,5 kHz sind sie unempfindlich. Nötig ist eine lange Drahtantenne (einige zehn Meter) oder eine Antenne für Langwelle, beim V3 empfiehlt der Hersteller für so tiefe Frequenzen einen Konverter. In Mitteleuropa ist der Sender sehr stark, es kann deshalb auch mit wenig Antenne gehen. Ob es mit deinem Stick klappt, zeigt die Zeile „Träger“.
+
+**TETRA:** Zeigt, welche TETRA-Basisstationen (digitaler Bündelfunk) in Reichweite sind und was sie offen über sich aussenden. Band wählen (390–395 MHz Behördenfunk, 420–430 und 460–470 MHz private Netze) und „Suchen“ tippen: Die App geht in 25-kHz-Schritten durch das Band und bleibt bei der ersten Zelle stehen. Mit −25/+25 geht es von Hand weiter.
+- Angezeigt werden Netz (MCC/MNC mit Land), Farbcode, Ortsbereich, Hauptträger, die angebotenen Dienste (z. B. Sprache, Paketdaten, Verschlüsselung), der Mindestpegel für den Zugang und die Auslastung. Gefundene Zellen landen in einer Liste; Antippen stellt die Frequenz wieder ein.
+- Gespräche, Teilnehmer und Kurznachrichten liest die App bewusst nicht. Der Behördenfunk (BOS) ist verschlüsselt und darf nicht abgehört werden.
 
 **Satelliten:**
 - **Standort:** einmal bestimmen (GPS) oder eintippen. Er bleibt auf dem Gerät.

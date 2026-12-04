@@ -32,6 +32,7 @@ Weitere Ansichten (Tablet, quer, alle Sprachen) erzeugt die Galerie, siehe [Test
 | **Digital: Wetterfax** | Funkfax auf Kurzwelle (USB), 120 Zeilen/min, IOC 576/288; Sender DWD und Northwood; Start mit Startton und Phasenlinien oder von Hand, Stopp mit Stoppton; linker Rand und Schräglage am Bild einstellbar; Galerie | eigener Decoder (Java) |
 | **Digital: RTTY** | Funkfernschreiben auf Kurzwelle: 45,45/50/75 Baud, Shift 85–850 Hz, ITA2, Polarität und Frequenzablage automatisch; Sender des DWD und Amateurfunk-Bereiche; Abstimmhilfe | eigener Decoder (Java) |
 | **Digital: DCF77** | Zeitzeichen auf 77,5 kHz: Uhrzeit, Datum, MEZ/MESZ, Ankündigungen, erst nach Bestätigung durch die nächste Minute; Sekundenraster und Empfangsgüte (braucht V4 oder Direct Sampling und eine Langwellen-Antenne) | eigener Decoder (Java) |
+| **Digital: TETRA** | Netzanzeige des Bündelfunks: Netz (MCC/MNC), Farbcode, Ortsbereich, Hauptträger, Dienste mit Verschlüsselung, Auslastung; Trägersuche im Band; ohne Gespräche, Teilnehmer und Kurznachrichten | eigener Decoder (C++) nach ETSI EN 300 392-2 |
 | **Digital: Satelliten** | Überflugvorhersage (SGP4, Bahndaten offline mit Online-Abgleich), Meteor-LRPT, NOAA-APT (die NOAA-Satelliten senden seit 2025 nicht mehr; der Decoder liest noch WAV-Aufnahmen), automatischer Empfang am Überflug | eigener APT-Decoder, meteor_demod/meteor_decode |
 | **Digital: AIS** | Schiffe auf beiden Kanälen mit Name, Typ, Flagge, Kurs und Ziel auf der Karte | eigener Decoder (C++) |
 | **Digital: APRS** | Amateurfunk-Positionen auf 144,800 MHz mit Karte und Spuren (unkomprimiert, komprimiert, Mic-E, Objekte); Packet-Radio mit 1200 und 9600 Bd (G3RUH), Paket-Monitor für AX.25-Rahmen | multimon-ng (1200 Bd), eigener Decoder (9600 Bd, C++), eigener Parser |
@@ -82,7 +83,7 @@ scripts/build_tools.sh        # nur nach Änderungen an rtl_433 / dump1090 / mul
 ## Tests
 
 ```
-tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr m17 rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf fax rtty dcf77
+tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr m17 rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf fax rtty dcf77 tetra
 ./gradlew :app:testDebugUnitTest                    # JUnit (Parser, Antennenrechner, …)
 ./gradlew :app:testDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
                                                    # Bildschirmfotos aller Ansichten in 4 Größen + Schrift 130 % -> app/build/gallery

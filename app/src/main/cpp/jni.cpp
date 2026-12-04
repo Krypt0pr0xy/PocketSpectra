@@ -15,6 +15,7 @@
 #include "ysf.h"
 #include "m17.h"
 #include "m17_voice.h"
+#include "tetra.h"
 #include <algorithm>
 
 // librtlsdr and libusb report USB problems ("cb transfer status", "PLL not locked", ...) on
@@ -232,6 +233,31 @@ JNIEXPORT void JNICALL FN(setSignallingDecoder)(JNIEnv*, jobject, jint which) { 
         ysfRx.reset();
         E().analog.setSignallingSink([](const float* x, size_t n) { ysfRx.feed(x, n); });
     }
+}
+// TETRA network display: decoder kept here, fed with the complex channel samples (AM 25 kHz filter)
+static TetraDecoder tetraRx;
+JNIEXPORT void JNICALL FN(setTetraDecoder)(JNIEnv*, jobject, jboolean on) {
+    E().analog.setIqSink(nullptr);  // waits for a feed() in progress
+    if (on) {
+        tetraRx.reset();
+        E().analog.setIqSink([](const std::complex<float>* x, size_t n) { tetraRx.feed(x, n); });
+    }
+}
+/** Cell and decoder state, fields separated by 0x1F:
+ *  valid|mcc|mnc|colour|systemCode|sharing|cellLoad|neighbourBcast|lateEntry|tn|fn|mn|sysinfo|dlHz|la|
+ *  bsService|rxlevMin|txMax|ccFlag|hyperframe|syncs|sysinfos|crcErrors|bursts|locked|freqErrHz|quality|slots */
+JNIEXPORT jbyteArray JNICALL FN(tetraPoll)(JNIEnv* env, jobject) {
+    TetraDecoder::Cell c = tetraRx.cell();
+    TetraDecoder::Stats st = tetraRx.stats();
+    char b[512];
+    int n = snprintf(b, sizeof b, "%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%lld\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%ld\x1f%ld\x1f%ld\x1f%ld\x1f%d\x1f%.0f\x1f%.2f\x1f%s",
+                     c.valid, c.mcc, c.mnc, c.colour, c.systemCode, c.sharing, c.cellLoad, c.neighbourBcast, c.lateEntry,
+                     c.tn, c.fn, c.mn, c.sysinfo, c.dlHz, c.la, c.bsService, c.rxlevMin, c.txMax, c.ccFlag, c.hyperframe,
+                     st.syncs, st.sysinfos, st.crcErrors, st.bursts, st.locked, st.freqErrHz, st.quality, st.slots);
+    n = std::max(0, std::min(n, (int)sizeof b - 1));
+    jbyteArray out = env->NewByteArray(n);
+    env->SetByteArrayRegion(out, 0, n, reinterpret_cast<const jbyte*>(b));
+    return out;
 }
 // M17: decoder and Codec 2 speech kept here, fed through the receiver's signalling sink; the
 // speech goes to the same output as DMR's (voicePcm, then level, 48 kHz and playout buffer)

@@ -97,6 +97,9 @@ public:
     // VDL2 decoder on the complex channel samples (use with an AM 25 kHz channel filter).
     void setVdl2Decoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !vdl2On_.load()) vdl2.reset(); vdl2On_.store(on); }
     Vdl2Decoder vdl2;
+    // Decoders kept outside this class (TETRA in jni.cpp) get the complex channel samples here: 48 kHz,
+    // after the channel filter, unsquelched. Called from onSamples() under mtx_.
+    void setIqSink(std::function<void(const std::complex<float>*, size_t)> f) { std::lock_guard<std::mutex> l(mtx_); iqSink_ = std::move(f); }
     // Decoded digital speech (160 samples at 8 kHz) of time slot [slot] for the output; the
     // slot that talks first is played until it has been quiet for 0.5 s.
     void voicePcm(int slot, const float* pcm8k);
@@ -219,6 +222,7 @@ private:
     std::vector<float> sondeBuf_;
     std::function<void(const float*, size_t)> discSink_;
     std::function<void(const float*, size_t)> sigSink_;
+    std::function<void(const std::complex<float>*, size_t)> iqSink_;
     std::atomic<float> afcHz_{0};
     cf afcPrev_{0, 0}, afcAcc_{0, 0};
     float afcPow_ = 0, afcPeak_ = 0;

@@ -4554,5 +4554,145 @@
 [
 "gefunden",
 "ui/Dcf77Screen.kt:232"
+],
+[
+"Anmeldung nötig",
+"ui/TetraScreen.kt:55"
+],
+[
+"Abmeldung nötig",
+"ui/TetraScreen.kt:56"
+],
+[
+"Vorrangzelle",
+"ui/TetraScreen.kt:57"
+],
+[
+"Notbetrieb möglich",
+"ui/TetraScreen.kt:58"
+],
+[
+"Fremdnetze (Migration)",
+"ui/TetraScreen.kt:59"
+],
+[
+"Systemweite Dienste",
+"ui/TetraScreen.kt:60"
+],
+[
+"Daten über Verbindung",
+"ui/TetraScreen.kt:62"
+],
+[
+"Paketdaten",
+"ui/TetraScreen.kt:63"
+],
+[
+"Verschlüsselung",
+"ui/TetraScreen.kt:64"
+],
+[
+"Netzanzeige für TETRA-Bündelfunk: Kennung, Frequenz und Dienste der Basisstation, wie sie sie offen für alle Geräte aussendet. Ohne Gespräche, Teilnehmer und Kurznachrichten.",
+"ui/TetraScreen.kt:91"
+],
+[
+"Suche läuft · {0}",
+"ui/TetraScreen.kt:98"
+],
+[
+"Zelle {0}-{1}",
+"ui/TetraScreen.kt:99"
+],
+[
+"TETRA-Träger, warte auf Kennung …",
+"ui/TetraScreen.kt:100"
+],
+[
+"Kein TETRA-Träger",
+"ui/TetraScreen.kt:101"
+],
+[
+"Sucht ab der eingestellten Frequenz in 25-kHz-Schritten bis zum Ende des Bands und bleibt bei der ersten Zelle stehen.",
+"ui/TetraScreen.kt:130"
+],
+[
+"{0} Bursts · {1} SYNC · {2} SYSINFO · {3} CRC-Fehler · Ablage {4} Hz · Güte {5} %",
+"ui/TetraScreen.kt:141"
+],
+[
+"Gefundene Zellen ({0})",
+"ui/TetraScreen.kt:148"
+],
+[
+"Starte den Empfang, wähle ein Band und tippe auf „Suchen“.",
+"ui/TetraScreen.kt:153"
+],
+[
+"Ortsbereich {0}",
+"ui/TetraScreen.kt:166"
+],
+[
+"verschlüsselt",
+"ui/TetraScreen.kt:166"
+],
+[
+"Die Anzeige liest nur die Kenndaten, die jede Basisstation für alle Geräte aussendet. Behördenfunk (BOS) ist verschlüsselt und darf nicht abgehört werden.",
+"ui/TetraScreen.kt:174"
+],
+[
+"Farbcode",
+"ui/TetraScreen.kt:196"
+],
+[
+"Ortsbereich",
+"ui/TetraScreen.kt:198"
+],
+[
+"Hauptträger",
+"ui/TetraScreen.kt:199"
+],
+[
+"ja",
+"ui/TetraScreen.kt:200"
+],
+[
+"nein",
+"ui/TetraScreen.kt:200"
+],
+[
+"Zugang ab",
+"ui/TetraScreen.kt:201"
+],
+[
+"Funkgerät max. {0} dBm",
+"ui/TetraScreen.kt:201"
+],
+[
+"Auslastung",
+"ui/TetraScreen.kt:204"
+],
+[
+"niedrig",
+"ui/TetraScreen.kt:205"
+],
+[
+"mittel",
+"ui/TetraScreen.kt:205"
+],
+[
+"hoch",
+"ui/TetraScreen.kt:205"
+],
+[
+"Zeitschlitz",
+"ui/TetraScreen.kt:207"
+],
+[
+"Rahmen {0} · Multirahmen {1}",
+"ui/TetraScreen.kt:207"
+],
+[
+"Systemcode {0}",
+"ui/TetraScreen.kt:217"
 ]
 ]
