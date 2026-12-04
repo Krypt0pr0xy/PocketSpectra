@@ -152,6 +152,7 @@ std::vector<int> Engine::gains() {
 
 void Engine::setGain(int tenthDb) {
     std::lock_guard<std::recursive_mutex> l(mtx_);
+    spurs.relevel();  // the spur lines change their level with the gain
     if (!usable()) return;
     if (tenthDb < 0) {
         timed(lost_, "gain auto", [&] { return dev_->setGainMode(false); });
@@ -401,6 +402,9 @@ void Engine::processLoop() {
     const size_t size = ring_.size();
     const size_t chunk = 16384;  // multiple of 2 (I/Q pairs) and of the FFT input
     std::vector<uint8_t> tmp(chunk);
+    spectrum.setSpurDetector(&spurs);
+    uint32_t spurVer = ~0u;
+    int64_t spurCenter = 0;
     while (procRun_.load(std::memory_order_relaxed)) {
         size_t h = rHead_.load(std::memory_order_acquire);
         size_t t = rTail_.load(std::memory_order_relaxed);
@@ -415,6 +419,16 @@ void Engine::processLoop() {
         rTail_.store(t + chunk, std::memory_order_release);
         iqRec.write(tmp.data(), chunk);
         spectrum.feed(tmp.data(), chunk);
+        // spur filter: hand the confirmed lines to the receiver, relative to the current centre
+        int64_t c = spectrum.currentCenter();
+        if (spurs.version() != spurVer || c != spurCenter) {
+            spurVer = spurs.version();
+            spurCenter = c;
+            std::vector<SpurLine> rel;
+            if (spurs.enabled() && c != 0)
+                for (auto l : spurs.lines()) { l.hz -= (double)c; rel.push_back(l); }
+            analog.setSpurs(rel, spurs.combHarmonic() ? spurs.combHz() : 0.0, c);
+        }
         SampleSink* s = sink_.load();
         if (s) s->onSamples(tmp.data(), chunk);
     }

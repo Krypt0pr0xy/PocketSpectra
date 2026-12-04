@@ -1,6 +1,6 @@
 # Projektplan Pocket Spectra
 
-Stand: 04.12.2026 · aktuelle Version 1.10.0
+Stand: 04.12.2026 · aktuelle Version 1.11.0
 
 Grundsätze für jede Etappe:
 1. **Offline zuerst.** Jede Funktion muss ohne Internet laufen. Online-Daten (Kartenkacheln, Bahndaten, Fotos) sind ein Zusatz, werden gespeichert und bei Verbindung aufgefrischt.
@@ -262,6 +262,7 @@ Pull Requests #12–#23 vom 30.11. und 01.12.2026, jeder mit eigenem Decoder und
 | 13.8 | M17 mit Codec-2-Sprache (#22; D-09) | ✅ 1.9.0, Gerätetest offen |
 | 13.9 | DCF77-Zeitzeichen (#23; G-24) | ✅ 1.9.0, Gerätetest offen |
 | 13.10 | TETRA-Netzanzeige: eigener Decoder nach EN 300 392-2 (SYNC, SYSINFO), Trägersuche, Zellliste; bewusst ohne Gespräche, Teilnehmer und Kurznachrichten (G-25) | ✅ 1.10.0, Gerätetest offen |
+| 13.11 | Störlinienfilter: automatische Erkennung von Störkämmen (Netzteile, Ladegeräte) und Quarz-Oberwellen im Spektrum, Entfernen im Empfangskanal per Nachbildung aus einer Bezugslinie oder phasengeregelter Kerbe, Schutz der Sender (E-09) | ✅ 1.11.0, Gerätetest offen |
 
 ### 1.6.1 – RDS schneller, globale SNR-Anzeige
 

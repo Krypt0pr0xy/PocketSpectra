@@ -375,7 +375,15 @@ void AnalogRx::onSamples(const uint8_t* cu8, size_t nBytes) {
     }
     cu8ToComplex(cu8, buf_.data(), n);
     nco_.mix(buf_.data(), n);
+    // spur filter on the channel before any demodulation (and before the WFM channel filter):
+    // the reference loop sees the full band, the lines are removed at the channel rate
+    const bool spurWfm = demod_ == Demod::WFM && inRate_ == kInputRate;
+    const float spurBw = spurWfm ? (float)wfmBwEff_.load() : (float)std::max(bandwidth_, 2500);
+    const double tuned = offsetHz_ + afcHz_.load();
+    spur_.track(buf_.data(), n, (float)inRate_, tuned, spurBw, dec1_);
     size_t m = dec1_.process(buf_.data(), n, mid_.data());
+    spur_.process(mid_.data(), m, inRate_ == kNarrowRate ? (float)kAudioRate : (float)kMidRate, tuned, spurBw);
+    spursActive_.store(spur_.active());
     if (demod_ == Demod::WFM && inRate_ == kInputRate) {  // UKW needs the full input
         // channel monitor on the wide input; automatic width with hysteresis
         if (wfmMon_.feed(buf_.data(), n, -offsetHz_)) {

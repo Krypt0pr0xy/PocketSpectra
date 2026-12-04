@@ -19,6 +19,7 @@
 #include "tone_squelch.h"
 #include "wfm_monitor.h"
 #include "signal_detector.h"
+#include "spur_filter.h"
 #include <string>
 #include <cstdint>
 #include <mutex>
@@ -159,6 +160,13 @@ public:
     // NFM via noise quieting, AM/AM-Sync via carrier coherence; other modes: quality -1.
     const SignalDetector& detector() const { return det_; }
     void rdsReset() { std::lock_guard<std::mutex> l(mtx_); rds_.reset(); }
+    // Spur filter: confirmed spur lines relative to the stick centre (empty = off).
+    void setSpurs(const std::vector<SpurLine>& rel, double combHz = 0, int64_t centerHz = 0) {
+        std::lock_guard<std::mutex> l(mtx_);
+        spur_.setSpurs(rel, combHz, centerHz);
+    }
+    // notches working on the current channel
+    int spursActive() const { return spursActive_.load(); }
 
 private:
     // Recomputes filters and decimators after a change of demodulator, bandwidth or deemphasis.
@@ -201,6 +209,8 @@ private:
     float hpB0_ = 0, hpA1_ = 0, hpA2_ = 0;
     RdsDecoder rds_;
     NoiseReducer nr_;  // used only on the processing thread
+    SpurCanceller spur_;
+    std::atomic<int> spursActive_{0};
     std::atomic<int> nrLevel_{0};
     // AFC state (processing thread, under mtx_)
     void afcUpdate(size_t m);

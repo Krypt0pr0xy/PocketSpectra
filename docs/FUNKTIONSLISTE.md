@@ -1,6 +1,6 @@
 # Funktionsliste Pocket Spectra
 
-Stand 1.10.0 (04.12.2026). Diese Liste enthält jede Funktion der App mit fester Nummer und sagt, womit sie geprüft wird. Sie soll sicherstellen, dass bei Änderungen nichts Bestehendes verloren geht und dass bei neuen Funktionen auch die alten wieder getestet werden.
+Stand 1.11.0 (04.12.2026). Diese Liste enthält jede Funktion der App mit fester Nummer und sagt, womit sie geprüft wird. Sie soll sicherstellen, dass bei Änderungen nichts Bestehendes verloren geht und dass bei neuen Funktionen auch die alten wieder getestet werden.
 
 ## Regeln
 
@@ -157,6 +157,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | E-05 | Bias-T | Einstellungen | `ui:E-05` | ja |
 | E-06 | Direct Sampling (Kurzwelle mit V3) | Einstellungen | `ui:E-06` | ja |
 | E-07 | DAB+-Senderliste löschen | Einstellungen | `ui:E-07` | – |
+| E-09 | Störlinien automatisch entfernen (Standard: an): Erkennung fester Störlinien im Spektrum (Kamm gleichen Abstands von Netzteilen/Ladegeräten, Oberwellen des 28,8-MHz-Quarzes); Sender, Rasterträger und zeitweise Signale bleiben unberührt; Entfernen im Empfangskanal vor der Demodulation (Nachbildung aus einer Bezugslinie außerhalb des Kanals oder phasengeregelte Kerbe), Kanalmitte nie, Linie unter einem Sender wird durchgelassen; Linien im Wasserfall ausgeblendet; Anzeige der erkannten Linien, „Neu lernen“ | Einstellungen | `host:spur` `ui:E-09` | ja |
 | E-08 | Karten: eigener Kachelserver statt tile.openstreetmap.org (https, {z}/{x}/{y}) | Einstellungen | `junit:TileServerTest` `ui:E-08` | ja |
 
 ## X – Extras

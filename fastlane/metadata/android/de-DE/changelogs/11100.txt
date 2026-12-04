@@ -1,0 +1,1 @@
+Neu: automatischer Störlinienfilter (Einstellungen → Störungen). Erkennt feste Störlinien von Netzteilen, Ladegeräten und dem Stick-Quarz und entfernt sie aus dem Empfangskanal. Sender bleiben unberührt.

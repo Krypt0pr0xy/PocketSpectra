@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Automatic spur filter: finds interference lines (harmonics of a switching power supply, of the
+// stick's 28.8 MHz crystal, of USB clocks) in the waterfall spectrum and removes them from the
+// channel of the analog receiver before demodulation.
+//
+// Detection (SpurDetector, processing thread, fed with every spectrum frame):
+//   - 0.5 s blocks of averaged power; noise floor = 25th percentile of 32-bin segments
+//   - candidate: narrow peak (-6 dB width <= 25 kHz) at least 10 dB above the floor
+//   - candidates are kept in absolute frequency, also while out of view (the list survives retuning)
+//   - "steady": seen in >= 90 % of >= 10 blocks in view, level std <= 2 dB, centre stable
+//   - "spur" (confirmed): steady AND one of
+//       * a comb of >= 3 steady lines with equal spacing >= 100 kHz (a power supply or clock and its
+//         harmonics; >= 4 lines when the comb is not harmonic, i.e. does not continue down to 0 Hz).
+//         A harmonic comb whose spacing is a channel raster (multiple of 2.5 kHz or 8.33 kHz below
+//         1 MHz) is rejected: idle carriers of real stations on a raster would form such a comb.
+//       * a multiple of 28.8 MHz (the stick's own crystal)
+//   Real stations are protected because they are broad (UKW, DAB), come and go (speech radio),
+//   change level (fading, AM with modulation is steady but not on a comb) or sit on a channel raster.
+//
+// Suppression (SpurCanceller, in AnalogRx at the channel rate, 192 or 48 kHz):
+//   - one tracking notch per spur inside the receiver passband: an NCO at the spur frequency, a
+//     one-pole lowpass of the mixed-down signal estimates the spur, the estimate is subtracted.
+//     A frequency loop follows the line when it drifts or wobbles (switching supplies do).
+//   - the notch is narrow (from the measured line width, at most 15 % of the channel bandwidth)
+//   - the centre of the channel is never touched (the wanted carrier)
+//   - when the power at the line rises 6 dB above the learned spur level a real signal is there:
+//     the notch steps aside (output untouched) until the level is back at the spur level.
+#pragma once
+#include "common.h"
+#include "dsp.h"
+#include <mutex>
+
+struct SpurLine {
+    double hz = 0;        // absolute frequency
+    float widthHz = 0;    // -6 dB width of the line
+    float levelDb = 0;    // level in dBFS (spectrum scale: full-scale tone = 0 dB)
+};
+
+class SpurDetector {
+public:
+    void setEnabled(bool on);
+    bool enabled() const { return enabled_.load(); }
+    // One spectrum frame: n bins in dB, fftshifted (DC in the middle), stick centre and sample rate.
+    void feed(const float* db, int n, int64_t centerHz, uint32_t fs);
+    // Confirmed spurs; version() changes whenever the list changes.
+    std::vector<SpurLine> lines() const;
+    uint32_t version() const { return version_.load(); }
+    int count() const { return count_.load(); }
+    // Comb spacing in Hz (0 = none found), for the display and the log.
+    double combHz() const { return combHz_.load(); }
+    // the comb continues down to 0 Hz (lines at n * combHz): the canceller's reference mode needs it
+    bool combHarmonic() const { return combHarm_.load(); }
+    void reset();
+    // After a gain change: take the next measured levels as the new spur levels.
+    void relevel();
+    // Interpolates the confirmed lines out of a spectrum frame (same layout as feed()).
+    void hide(float* db, int n, int64_t centerHz, uint32_t fs) const;
+
+    // tuning constants (public for the tests)
+    static constexpr int kFramesPerBlock = 12;   // 25 frames/s -> about 0.5 s
+    static constexpr float kMinPromDb = 10.f;
+    static constexpr float kMaxWidthHz = 25000.f;
+    static constexpr int kSteadyBlocks = 10;
+    static constexpr float kMinCombHz = 100000.f;
+
+private:
+    struct Cand {
+        double hz = 0;
+        float width = 0, level = 0, levelVar = 0, prom = 0;
+        double hzVar = 0;
+        float presence = 1.f;  // share of blocks in view with the line (decaying average)
+        int inView = 0, gone = 0;
+        bool steady = false, confirmed = false;
+    };
+    void block(int64_t centerHz, uint32_t fs);
+    void classify();
+    void addView(double lo, double hi);
+    std::vector<std::pair<double, double>> views_;  // parts of the band seen so far
+    std::atomic<bool> enabled_{true};
+    std::atomic<int> relevel_{0};  // blocks until the new levels are taken (the first may mix old and new gain)
+    bool resetReq_ = false;  // under mtx_
+    std::vector<float> acc_, lvl_, floor_, tmp_;
+    int frames_ = 0;
+    int64_t accCenter_ = 0;
+    uint32_t accFs_ = 0;
+    std::vector<Cand> cands_;
+    mutable std::mutex mtx_;
+    std::vector<SpurLine> out_;
+    std::atomic<uint32_t> version_{0};
+    std::atomic<int> count_{0};
+    std::atomic<double> combHz_{0};
+    std::atomic<bool> combHarm_{false};
+};
+
+class SpurCanceller {
+public:
+    // Spur lines relative to the stick centre (processing thread, before process()). combHz: the
+    // spacing of a harmonic comb (0 = none), centerHz: the stick centre, to find each line's harmonic.
+    void setSpurs(const std::vector<SpurLine>& rel, double combHz = 0, int64_t centerHz = 0);
+    // Reference mode, on the full-rate input after the receiver's mixer and before its first
+    // decimator dec1 (same samples, same instant): a phase-locked loop follows a strong comb line
+    // outside the channel; from its phase the lines inside the channel are rebuilt (same supply,
+    // n/m times the phase wobble) and passed through a copy of dec1, so the replica lines up with
+    // the channel samples exactly. process() then subtracts them with an adaptive weight (LMS).
+    void track(const cf* x, size_t n, float fsIn, double tunedHz, float chanBw, const dsp::DecimatorC& dec1);
+    // In-place on the channel samples. fs: their rate; tunedHz: frequency at 0 Hz of these samples
+    // relative to the stick centre; chanBw: channel bandwidth (protects the centre, limits the notch).
+    void process(cf* x, size_t n, float fs, double tunedHz, float chanBw);
+    void reset();
+    int active() const { return active_; }   // lines removed in the last block
+    bool locked() const { return refOk_; }   // reference loop running
+private:
+    struct Notch {
+        double relHz = 0;      // spur relative to the stick centre (from the detector)
+        long harm = 0;         // harmonic number on the comb (0 = not on a harmonic comb)
+        float width = 0, pow = 0;
+        // notch mode (no reference): phase-locked loop on the line, narrow amplitude estimate
+        float fll = 0;            // loop frequency offset from relHz (Hz)
+        cf ph{1, 0}, e{0, 0}, lp{0, 0};
+        float ePow = 0, ref = 0;  // short-term power at the line, learned spur power
+        float lock = 0;           // mean cos of the loop's phase error
+        int warm = 0;
+        bool bypass = false, used = false;
+        // reference mode
+        bool repOn = false;
+        dsp::DecimatorC dec;
+        std::vector<cf> repIn, rep;
+        size_t repN = 0;
+        cf nomPh{1, 0}, wobPh{1, 0}, w{0, 0};
+        float repPow = 1;
+    };
+    std::vector<Notch> notches_;
+    double combHz_ = 0;
+    int64_t center_ = 0;
+    // reference loop
+    long refHarm_ = 0;
+    bool refOk_ = false;
+    cf refNom_{1, 0}, refWob_{1, 0}, refLp_{0, 0};
+    float refFreq_ = 0;     // loop integrator (rad/sample)
+    float refSig_ = 0, refNoise_ = 0;
+    int active_ = 0;
+};

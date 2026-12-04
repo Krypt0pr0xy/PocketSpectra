@@ -3,6 +3,7 @@
 #include "spectrum.h"
 #include "dsp.h"
 #include "kiss_fft.h"
+#include "spur_filter.h"
 
 // The spectrum does not transform every sample: at 2.4 MS/s that would be ~2300 FFTs per second.
 // It takes one 1024-sample frame, skips hopSkip_ samples, and averages kAvg FFTs per frame shown.
@@ -31,6 +32,7 @@ Spectrum::~Spectrum() { kiss_fft_free(cfg_); }
 void Spectrum::setSampleRate(uint32_t fs) {
     std::lock_guard<std::mutex> l(mtx_);
     // samples to skip between FFT frames so we compute roughly kFps*kAvg FFTs per second
+    fs_ = fs;
     long perFft = (long)fs / (kFps * kAvg);
     hopSkip_ = (int)std::max<long>(0, perFft - N);
     fill_ = 0;
@@ -94,6 +96,10 @@ void Spectrum::compute() {
         int src = (i + N / 2) % N;  // fftshift
         float db = 10.f * std::log10(acc_[src] * scale + 1e-12f);
         front_[i] = db;
+    }
+    if (spurs_) {
+        spurs_->feed(front_.data(), N, curTag_, fs_);
+        spurs_->hide(front_.data(), N, curTag_, fs_);
     }
     // hide the DC spike of the RTL2832 by interpolating the centre bins
     front_[N / 2] = 0.5f * (front_[N / 2 - 2] + front_[N / 2 + 2]);

@@ -1,0 +1,1 @@
+New: automatic spur filter (Settings → Interference). Detects fixed interference lines from power supplies, chargers and the stick crystal and removes them from the receive channel. Stations are left untouched.

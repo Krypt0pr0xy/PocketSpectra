@@ -273,6 +273,7 @@ data class Settings(
     val directSampling: Boolean,
     val stereo: Boolean,
     val deemph75: Boolean,
+    val spurFilter: Boolean = true,
 )
 
 /** App-wide controller for the stick. All UI talks to this object. */
@@ -459,7 +460,7 @@ object Radio : UsbConnector.Listener {
         _cw.value = CwState(on = prefs.cwDecode)
         _memories.value = prefs.memories
         _settings.value = Settings(
-            prefs.gain, prefs.ppm, prefs.biasTee, prefs.directSampling, prefs.stereo, prefs.deemphasis75,
+            prefs.gain, prefs.ppm, prefs.biasTee, prefs.directSampling, prefs.stereo, prefs.deemphasis75, prefs.spurFilter,
         )
         _source.value = SourceConfig(prefs.networkSource, prefs.netHost, prefs.netPort)
         AppLog.serverHost = _source.value.host.trim('[', ']').ifBlank { null }
@@ -547,6 +548,7 @@ object Radio : UsbConnector.Listener {
     /** Stick is open: apply settings, then resume what was running or requested before. */
     private fun onOpened() {
         lastOverruns = 0L  // the new connection counts from zero
+        NativeSdr.spurReset()  // another stick, phone or charger: the interference lines are learned anew
         selectDeviceCorrection()
         applySettings()
         _device.value = DeviceState.Connected(NativeSdr.info(), NativeSdr.gains().toList())
@@ -762,6 +764,7 @@ object Radio : UsbConnector.Listener {
         NativeSdr.setDirectSampling(s.directSampling)
         NativeSdr.setStereo(s.stereo)
         NativeSdr.setDeemphasis(if (s.deemph75) 75f else 50f)
+        NativeSdr.setSpurFilter(s.spurFilter)
         NativeSdr.setVolume(1f) // no in-app volume: the phone buttons set the level
         NativeSdr.setNoiseReduction(_analog.value.nr)
         // VDL2 runs without AFC, the sonde function always with it
@@ -785,6 +788,7 @@ object Radio : UsbConnector.Listener {
             prefs.directSampling = s.directSampling
             prefs.stereo = s.stereo
             prefs.deemphasis75 = s.deemph75
+            prefs.spurFilter = s.spurFilter
             if (_device.value is DeviceState.Connected) applySettings()
         }
     }
@@ -1523,6 +1527,16 @@ object Radio : UsbConnector.Listener {
     private var deviceKey: String? = null
 
     /** Switches the automatic calibration; switching forgets what was measured. */
+    /** Spur filter status for the settings: [confirmed lines, lines removed in the channel, comb spacing Hz]. */
+    fun spurStatus(): Triple<Int, Int, Double> =
+        if (NativeSdr.loaded && _device.value is DeviceState.Connected) Triple(NativeSdr.spurCount(), NativeSdr.spursActive(), NativeSdr.spurCombHz())
+        else Triple(0, 0, 0.0)
+
+    /** Forgets all learned interference lines (they are found again within seconds if still there). */
+    fun spurReset() {
+        if (NativeSdr.loaded && _device.value is DeviceState.Connected) NativeSdr.spurReset()
+    }
+
     fun setAutoCalibrate(on: Boolean) {
         synchronized(calLock) {
             prefs.autoCalibrate = on

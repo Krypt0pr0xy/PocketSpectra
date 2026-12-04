@@ -4694,5 +4694,37 @@
 [
 "Systemcode {0}",
 "ui/TetraScreen.kt:217"
+],
+[
+"Störungen",
+"ui/SettingsSheet.kt:151"
+],
+[
+"Störlinien automatisch entfernen",
+"ui/SettingsSheet.kt:153"
+],
+[
+"Erkennt feste Störlinien von Netzteilen, Ladegeräten und Takten (gleichmäßiger Kamm, Quarz-Oberwellen) und filtert sie aus dem Empfangskanal. Sender werden nicht angetastet.",
+"ui/SettingsSheet.kt:154"
+],
+[
+"Neu lernen",
+"ui/SettingsSheet.kt:170"
+],
+[
+"Keine Störlinien erkannt.",
+"ui/SettingsSheet.kt:362"
+],
+[
+"{0} Störlinien erkannt, Abstand {1} kHz",
+"ui/SettingsSheet.kt:363"
+],
+[
+"{0} Störlinien erkannt",
+"ui/SettingsSheet.kt:364"
+],
+[
+"{0} im Empfangskanal entfernt",
+"ui/SettingsSheet.kt:365"
 ]
 ]

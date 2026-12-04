@@ -14,7 +14,7 @@ Pocket Spectra macht ein Android-Handy oder -Tablet mit einem RTL-SDR-USB-Stick 
 - Eine **Antenne**. Die mitgelieferte Teleskopantenne reicht für den Anfang, wenn sie auf die richtige Länge ausgezogen ist (siehe Kapitel 8, Antennenrechner).
 
 ### Installieren
-1. Die Datei `PocketSpectra-1.10.0.apk` aufs Handy kopieren und öffnen.
+1. Die Datei `PocketSpectra-1.11.0.apk` aufs Handy kopieren und öffnen.
 2. Android fragt nach der Erlaubnis „Unbekannte Apps installieren“. Diese für den Dateimanager bzw. Browser einmal erlauben.
 
 ### Sprache

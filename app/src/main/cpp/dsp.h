@@ -19,6 +19,9 @@ public:
     // returns number of output samples written to out
     size_t process(const cf* in, size_t n, cf* out);
     void reset();
+    // Empties the history but keeps the decimation phase (a copy then puts out its samples at
+    // the same instants as the original).
+    void clearHistory() { std::fill(hist_.begin(), hist_.end(), cf(0, 0)); }
 private:
     int decim_ = 1, phase_ = 0;
     std::vector<float> h_;

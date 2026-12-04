@@ -375,6 +375,12 @@ JNIEXPORT jfloatArray JNICALL FN(wfmStatus)(JNIEnv* env, jobject) {
 }
 // SNR of the analog channel in dB (NaN right after tuning or a mode change)
 JNIEXPORT jfloat JNICALL FN(channelSnr)(JNIEnv*, jobject) { return E().analog.snrDb(); }
+// Spur filter: on/off, confirmed lines, notches working on the current channel, comb spacing, forget all
+JNIEXPORT void JNICALL FN(setSpurFilter)(JNIEnv*, jobject, jboolean on) { E().spurs.setEnabled(on); }
+JNIEXPORT jint JNICALL FN(spurCount)(JNIEnv*, jobject) { return E().spurs.count(); }
+JNIEXPORT jint JNICALL FN(spursActive)(JNIEnv*, jobject) { return E().analog.spursActive(); }
+JNIEXPORT jdouble JNICALL FN(spurCombHz)(JNIEnv*, jobject) { return E().spurs.combHz(); }
+JNIEXPORT void JNICALL FN(spurReset)(JNIEnv*, jobject) { E().spurs.reset(); }
 JNIEXPORT jboolean JNICALL FN(squelchOpen)(JNIEnv*, jobject) { return E().analog.squelchOpen(); }
 // AIS frames: records of [channel u8][level dB i8][length u16 LE][payload]
 JNIEXPORT jbyteArray JNICALL FN(aisPoll)(JNIEnv* env, jobject) {

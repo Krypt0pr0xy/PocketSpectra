@@ -27,6 +27,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +48,7 @@ import app.pocketspectra.sdr.Radio
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -144,6 +146,30 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 FilterChip(selected = !s.deemph75, onClick = { Radio.updateSettings { it.copy(deemph75 = false) } }, label = { Text(tr("50 µs (Europa)"), maxLines = 1, softWrap = false) })
                 Spacer(Modifier.width(8.dp))
                 FilterChip(selected = s.deemph75, onClick = { Radio.updateSettings { it.copy(deemph75 = true) } }, label = { Text(tr("75 µs (USA)"), maxLines = 1, softWrap = false) })
+            }
+
+            SectionTitle(tr("Störungen"))
+            SwitchRow(
+                tr("Störlinien automatisch entfernen"),
+                tr("Erkennt feste Störlinien von Netzteilen, Ladegeräten und Takten (gleichmäßiger Kamm, Quarz-Oberwellen) und filtert sie aus dem Empfangskanal. Sender werden nicht angetastet."),
+                s.spurFilter,
+            ) { v -> Radio.updateSettings { it.copy(spurFilter = v) } }
+            if (s.spurFilter) {
+                var spur by remember { mutableStateOf(Radio.spurStatus()) }
+                LaunchedEffect(Unit) {
+                    while (true) { spur = Radio.spurStatus(); delay(1000) }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        spurText(spur.first, spur.second, spur.third),
+                        color = TextDim,
+                        fontSize = Type.Caption,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (spur.first > 0) {
+                        androidx.compose.material3.TextButton(onClick = { Radio.spurReset(); spur = Radio.spurStatus() }) { Text(tr("Neu lernen")) }
+                    }
+                }
             }
 
             SectionTitle(tr("Hardware"))
@@ -332,6 +358,13 @@ fun ReportButton(label: String = tr("Fehlerbericht teilen"), onDone: () -> Unit 
 }
 
 /** Status line of the automatic calibration, e.g. "Zuletzt −2 ppm korrigiert · gemessen an SRF 1, DAB 12C". */
+private fun spurText(lines: Int, active: Int, combHz: Double): String {
+    if (lines == 0) return tr("Keine Störlinien erkannt.")
+    val head = if (combHz > 0) tr("{0} Störlinien erkannt, Abstand {1} kHz", lines, String.format(Locale.getDefault(), "%.1f", combHz / 1000))
+    else tr("{0} Störlinien erkannt", lines)
+    return if (active > 0) head + " · " + tr("{0} im Empfangskanal entfernt", active) else head
+}
+
 private fun calibrationText(c: app.pocketspectra.sdr.CalState): String {
     val step = c.lastStep ?: return tr("Noch keine Messung. Hör kurz einen UKW-Sender mit RDS oder ein DAB+-Programm.")
     val src = c.sources.take(3).joinToString().let { if (c.sources.size > 3) "$it …" else it }

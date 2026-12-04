@@ -209,6 +209,7 @@ class ControlsPresentTest {
         see("E-02", "Frequenzkorrektur")
         see("E-03", "Automatisch kalibrieren")
         see("E-04", "Deemphasis")
+        see("E-09", "Störlinien automatisch entfernen")
         see("E-05", "Bias-T")
         see("E-06", "Direct Sampling")
         see("E-08", "Kachelserver")

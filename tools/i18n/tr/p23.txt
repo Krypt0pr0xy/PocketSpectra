@@ -1,0 +1,48 @@
+#1174
+en Interference
+es Interferencias
+fr Parasites
+pt Interferências
+zh 干扰
+#1175
+en Remove interference lines automatically
+es Eliminar líneas de interferencia automáticamente
+fr Supprimer automatiquement les raies parasites
+pt Remover linhas de interferência automaticamente
+zh 自动去除干扰谱线
+#1176
+en Detects fixed interference lines from power supplies, chargers and clocks (regular comb, crystal harmonics) and filters them out of the receive channel. Stations are not touched.
+es Detecta líneas de interferencia fijas de fuentes de alimentación, cargadores y relojes (peine regular, armónicos del cristal) y las filtra del canal de recepción. Las emisoras no se tocan.
+fr Détecte les raies parasites fixes des alimentations, chargeurs et horloges (peigne régulier, harmoniques du quartz) et les filtre du canal de réception. Les stations ne sont pas touchées.
+pt Detecta linhas de interferência fixas de fontes de alimentação, carregadores e clocks (pente regular, harmônicos do cristal) e as filtra do canal de recepção. As estações não são afetadas.
+zh 检测来自电源、充电器和时钟的固定干扰谱线（等间距梳状谱、晶振谐波），并从接收信道中滤除。不影响电台信号。
+#1177
+en Learn again
+es Volver a aprender
+fr Réapprendre
+pt Aprender de novo
+zh 重新学习
+#1178
+en No interference lines detected.
+es No se detectaron líneas de interferencia.
+fr Aucune raie parasite détectée.
+pt Nenhuma linha de interferência detectada.
+zh 未检测到干扰谱线。
+#1179
+en {0} interference lines detected, spacing {1} kHz
+es {0} líneas de interferencia detectadas, separación {1} kHz
+fr {0} raies parasites détectées, espacement {1} kHz
+pt {0} linhas de interferência detectadas, espaçamento {1} kHz
+zh 检测到 {0} 条干扰谱线，间距 {1} kHz
+#1180
+en {0} interference lines detected
+es {0} líneas de interferencia detectadas
+fr {0} raies parasites détectées
+pt {0} linhas de interferência detectadas
+zh 检测到 {0} 条干扰谱线
+#1181
+en {0} removed in the receive channel
+es {0} eliminadas en el canal de recepción
+fr {0} supprimées dans le canal de réception
+pt {0} removidas no canal de recepção
+zh 接收信道中已去除 {0} 条

@@ -101,6 +101,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **E-04** Stereo aus: MONO
 - [ ] **E-05** Bias-T an mit aktivem Verstärker: Empfang besser
 - [ ] **E-06** V3 mit Direct Sampling: Kurzwelle hörbar
+- [ ] **E-09** Störlinien: Stick am Handy mit Ladegerät/Netzteil, Bereich mit Störkamm (z. B. 103 MHz): nach etwa 10 s „Störlinien erkannt“ mit Abstand; Linien im Wasserfall weg; Sender in der Nähe einer Linie klingt mit Filter sauberer, ohne Filter pfeift/rauscht er; UKW-Sender und AM-Flugfunk werden nie als Störlinie gezählt
 - [ ] **E-08** Karten → Kachelserver: eigene Adresse eintragen, Karte neu öffnen: Kacheln kommen von dort; Feld leeren: wieder OpenStreetMap
 
 **Extras**
@@ -127,6 +128,10 @@ Was sich nur am Gerät prüfen lässt:
 - [ ] Frequenz 1,005 MHz eintippen und als Kanal speichern, dann neu eintippen: der Stern zeigt „gespeichert“.
 - [ ] Sprache auf Englisch: Gruppe „General“ statt „Allgemein“, Datumsformat im Satelliten-Tab englisch. TalkBack liest Englisch.
 - [ ] Flugfunk ab 118,000 MHz mit 8,33-kHz-Schritt dreimal weiter: genau 118,025 MHz, auch nach vielen Schritten kein Versatz.
+
+## Version 1.11.0: Störlinienfilter
+
+Neu ist E-09 (oben unter „Alle Funktionen“): automatischer Störlinienfilter in den Einstellungen. Mit dem Stick, bei dem der Störkamm (Abstand 731,7 kHz) auftrat, prüfen: Linien werden erkannt und verschwinden, Sender klingen sauberer, echte Sender werden nie als Störung gezählt.
 
 ## Version 1.10.0: TETRA-Netzanzeige
 

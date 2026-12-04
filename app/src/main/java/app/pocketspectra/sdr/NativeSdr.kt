@@ -129,6 +129,12 @@ object NativeSdr {
     external fun wfmStatus(): FloatArray
     /** SNR of the analog channel in dB, every mode; NaN right after tuning or a mode change */
     external fun channelSnr(): Float
+    /** Spur filter: on/off, confirmed interference lines, lines removed in the current channel, comb spacing (Hz, 0 = none), forget all */
+    external fun setSpurFilter(on: Boolean)
+    external fun spurCount(): Int
+    external fun spursActive(): Int
+    external fun spurCombHz(): Double
+    external fun spurReset()
     /** Scanner squelch: [quality 0..1 or -1, present, modulated, decision counter] */
     external fun scanDetect(): FloatArray
     external fun squelchOpen(): Boolean

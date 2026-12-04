@@ -88,6 +88,10 @@ class Prefs(context: Context) {
     var autoCalibrate: Boolean
         get() = p.getBoolean("auto_cal", true)
         set(v) = p.edit().putBoolean("auto_cal", v).apply()
+    /** Automatic spur filter: interference lines (power supplies, clocks) found and removed. */
+    var spurFilter: Boolean
+        get() = p.getBoolean("spurFilter", true)
+        set(v) = p.edit().putBoolean("spurFilter", v).apply()
     var biasTee: Boolean
         get() = p.getBoolean("biasTee", false)
         set(v) = p.edit().putBoolean("biasTee", v).apply()

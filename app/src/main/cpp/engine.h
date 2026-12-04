@@ -14,6 +14,7 @@
 #include "recorder.h"
 #include "sdr_device.h"
 #include "spectrum.h"
+#include "spur_filter.h"
 #include <memory>
 #include <mutex>
 #include <string>
@@ -71,6 +72,7 @@ public:
 
     AudioOut audio;
     AnalogRx analog{audio};
+    SpurDetector spurs;
     DabRx dab{audio};
     AisRx ais;
     AcarsRx acars;
