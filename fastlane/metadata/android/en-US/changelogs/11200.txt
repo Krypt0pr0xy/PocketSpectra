@@ -1,0 +1,1 @@
+New: themes (Settings → Appearance): Standard, Contrast, Feuilleton, Magazine and Terminal, each light, dark or following the system. Spur filter now also for DAB+, ADS-B, 433 MHz, AIS and ACARS.

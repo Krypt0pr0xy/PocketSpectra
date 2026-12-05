@@ -5907,6 +5907,12 @@ es Idioma
 fr Langue
 pt Idioma
 zh 语言
+@ Darstellung
+en Appearance
+es Apariencia
+fr Apparence
+pt Aparência
+zh 外观
 @ Verstärkung (Gain)
 en Gain
 es Ganancia
@@ -6702,6 +6708,44 @@ es Código de sistema {0}
 fr Code système {0}
 pt Código de sistema {0}
 zh 系统码 {0}
+@ Standard||Theme
+en Standard
+es Estándar
+fr Standard
+pt Padrão
+zh 标准
+@ Kontrast
+en Contrast
+es Contraste
+fr Contraste
+pt Contraste
+zh 对比
+@ Feuilleton
+@ Magazin
+en Magazine
+es Revista
+fr Magazine
+pt Revista
+zh 杂志
+@ Terminal
+@ System||Theme
+en System
+es Sistema
+fr Système
+pt Sistema
+zh 跟随系统
+@ Hell
+en Light
+es Claro
+fr Clair
+pt Claro
+zh 浅色
+@ Dunkel
+en Dark
+es Oscuro
+fr Sombre
+pt Escuro
+zh 深色
 @ Squelch-Typ
 en Squelch type
 es Tipo de squelch

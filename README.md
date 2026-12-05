@@ -2,7 +2,7 @@
 
 Funkempfänger für Android mit RTL-SDR-Stick (am USB-Anschluss oder im Netzwerk über rtl_tcp): Radio, DAB+, Flugzeuge, Funksensoren, Pager, SSTV, RTTY, Wettersatelliten, Schiffe und ACARS in einer App. Einfach zu bedienen, Treiber eingebaut, funktioniert komplett ohne Internet.
 
-Version 1.11.1 · Android 9+ · Handy und Tablet, hoch und quer · Oberfläche auf Englisch, Deutsch, Spanisch, Französisch, Portugiesisch und Chinesisch
+Version 1.12.0 · Android 9+ · Handy und Tablet, hoch und quer · Oberfläche auf Englisch, Deutsch, Spanisch, Französisch, Portugiesisch und Chinesisch
 
 Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md) · Alle Funktionen und ihre Tests: [docs/FUNKTIONSLISTE.md](docs/FUNKTIONSLISTE.md) · Stick im Netzwerk (BeagleBone, Raspberry Pi): [docs/RTL_TCP_SERVER.md](docs/RTL_TCP_SERVER.md)
 

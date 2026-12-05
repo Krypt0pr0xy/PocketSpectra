@@ -239,7 +239,7 @@ private fun Radar(list: List<Aircraft>, home: Pair<Double, Double>?, rangeKm: In
             val col = when {
                 a.emergency != null -> Bad
                 sel -> Warn
-                else -> altitudeColor(a.altitudeFt, onLight = false)
+                else -> altitudeColor(a.altitudeFt, onLight = !IsDarkTheme)
             }
             val s = (if (sel) 9 else 7).dp.toPx()
             rotate(a.trackDeg?.toFloat() ?: 0f, Offset(px, py)) {

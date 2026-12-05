@@ -22,20 +22,27 @@ import app.pocketspectra.ui.PocketSpectraTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
+import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
  * The controls the user relies on are reachable in the real app layout (phone, portrait).
  * Every check carries the number of its feature in docs/FUNKTIONSLISTE.md ("ui:V-05" there);
- * FeatureListTest keeps both in step.
+ * FeatureListTest keeps both in step. Runs once per theme (style x light/dark): a theme changes
+ * colours and shapes only, every control must be there in each of them.
  */
-@RunWith(RobolectricTestRunner::class)
+@RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w360dp-h780dp-xxhdpi")
-class ControlsPresentTest {
+class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, private val dark: Boolean) {
     @get:Rule val compose = createComposeRule()
 
-    companion object { private var ready = false }
+    companion object {
+        private var ready = false
+
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}-dark={1}")
+        fun themes() = app.pocketspectra.ui.ThemeStyle.entries.flatMap { s -> listOf(arrayOf<Any>(s, true), arrayOf<Any>(s, false)) }
+    }
 
     private fun set(owner: Any, name: String, value: Any?) {
         var c: Class<*>? = owner.javaClass
@@ -60,10 +67,13 @@ class ControlsPresentTest {
         app.pocketspectra.i18n.I18n.setForTest("de", emptyMap())
         Radio.prefs.onboardingDone = true
         Radio.prefs.lastTab = tab
+        Radio.prefs.adsbView = 0  // every run (one per theme) starts from the same state
         set(Radio, "_device", DeviceState.Connected("RTL-SDR Blog V4", listOf(0, 90, 200, 496)))
         set(Radio, "_function", fn)
         set(Radio, "_analog", AnalogState(145_500_000, demod, bandwidth, 12_500, -60f))
         set(Radio.scanner, "_state", ScanState())
+        app.pocketspectra.ui.AppTheme.style = style
+        app.pocketspectra.ui.AppTheme.mode = if (dark) app.pocketspectra.ui.ThemeMode.DARK else app.pocketspectra.ui.ThemeMode.LIGHT
         compose.setContent { PocketSpectraTheme { app.pocketspectra.App() } }
         compose.waitForIdle()
     }
@@ -204,6 +214,8 @@ class ControlsPresentTest {
         compose.onAllNodes(hasContentDescription("Einstellungen") and hasClickAction())[0].performClick()
         compose.waitForIdle()
         see("A-01", "Sprache")
+        see("A-12", "Darstellung")
+        for (t in listOf("Standard", "Kontrast", "Feuilleton", "Magazin", "Terminal", "System", "Hell", "Dunkel")) see("A-12", t)
         see("A-03", "Netzwerk (rtl_tcp)")
         see("E-01", "Verstärkung")
         see("E-02", "Frequenzkorrektur")

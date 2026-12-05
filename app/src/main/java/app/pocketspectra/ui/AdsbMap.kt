@@ -398,8 +398,8 @@ fun AircraftDetail(a: Aircraft, info: AircraftInfo?, route: RouteInfo?, modifier
                     Text(
                         tr("Foto: airport-data.com"),
                         fontSize = Type.Tiny,
-                        color = androidx.compose.ui.graphics.Color.White,
-                        modifier = Modifier.align(Alignment.BottomEnd).background(Bg.copy(alpha = 0.6f)).padding(horizontal = 4.dp),
+                        color = TextMain,
+                        modifier = Modifier.align(Alignment.BottomEnd).background(Bg.copy(alpha = 0.75f)).padding(horizontal = 4.dp),
                     )
                 }
             }

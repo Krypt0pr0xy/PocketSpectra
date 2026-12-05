@@ -72,6 +72,8 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
             Text(tr("Einstellungen"), fontSize = Type.Sheet, fontWeight = FontWeight.Bold)
             SectionTitle(tr("Sprache") + if (app.pocketspectra.i18n.I18n.lang != "en") " · Language" else "")
             LanguagePicker()
+            SectionTitle(tr("Darstellung"))
+            ThemePicker()
             (dev as? DeviceState.Connected)?.let {
                 Text(it.shown, color = TextDim, fontSize = Type.Label, modifier = Modifier.padding(top = 4.dp))
             }

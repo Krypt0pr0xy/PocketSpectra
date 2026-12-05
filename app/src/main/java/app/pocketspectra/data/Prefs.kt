@@ -141,6 +141,13 @@ class Prefs(context: Context) {
     var pagerFreq: Long
         get() = p.getLong("pagerFreq", 439_987_500)
         set(v) = p.edit().putLong("pagerFreq", v).apply()
+    /** Theme: style and brightness (names of ui.ThemeStyle / ui.ThemeMode) */
+    var themeStyle: String
+        get() = p.getString("themeStyle", "STANDARD") ?: "STANDARD"
+        set(v) = p.edit().putString("themeStyle", v).apply()
+    var themeMode: String
+        get() = p.getString("themeMode", "DARK") ?: "DARK"
+        set(v) = p.edit().putString("themeMode", v).apply()
     var lastTab: Int
         get() = p.getInt("lastTab", 0)
         set(v) = p.edit().putInt("lastTab", v).apply()

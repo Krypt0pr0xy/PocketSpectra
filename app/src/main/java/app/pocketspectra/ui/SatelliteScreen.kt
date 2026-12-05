@@ -491,7 +491,7 @@ private fun PassDetailDialog(sp: SatPass, loc: Pair<Double, Double>, tle: app.po
                 Canvas(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(Corner.M)).background(Bg)) {
                     val r = min(size.width, size.height) / 2f - 16f
                     val c = Offset(size.width / 2, size.height / 2)
-                    for (e in listOf(0, 30, 60)) drawCircle(Color(0x334FD1C5), r * (90 - e) / 90f, c, style = Stroke(1.5f))
+                    for (e in listOf(0, 30, 60)) drawCircle(Accent.copy(alpha = 0.2f), r * (90 - e) / 90f, c, style = Stroke(1.5f))
                     drawLine(GridLineDim, Offset(c.x, c.y - r), Offset(c.x, c.y + r))
                     drawLine(GridLineDim, Offset(c.x - r, c.y), Offset(c.x + r, c.y))
                     val st = TextStyle(color = TextDim, fontSize = Type.Hint)

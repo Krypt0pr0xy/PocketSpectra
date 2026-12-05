@@ -1,0 +1,44 @@
+#1192
+en Appearance
+es Apariencia
+fr Apparence
+pt Aparência
+zh 外观
+#1193
+en Standard
+es Estándar
+fr Standard
+pt Padrão
+zh 标准
+#1194
+en Contrast
+es Contraste
+fr Contraste
+pt Contraste
+zh 对比
+#1195 =
+#1196
+en Magazine
+es Revista
+fr Magazine
+pt Revista
+zh 杂志
+#1197 =
+#1198
+en System
+es Sistema
+fr Système
+pt Sistema
+zh 跟随系统
+#1199
+en Light
+es Claro
+fr Clair
+pt Claro
+zh 浅色
+#1200
+en Dark
+es Oscuro
+fr Sombre
+pt Escuro
+zh 深色

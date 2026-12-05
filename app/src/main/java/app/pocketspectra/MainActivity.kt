@@ -82,6 +82,7 @@ import app.pocketspectra.sdr.Radio
 import app.pocketspectra.ui.AccentDim
 import app.pocketspectra.ui.AdsbScreen
 import app.pocketspectra.ui.Bg
+import app.pocketspectra.ui.Bad
 import app.pocketspectra.ui.DabScreen
 import app.pocketspectra.ui.DeviceHint
 import app.pocketspectra.ui.DigitalScreen
@@ -101,13 +102,27 @@ import app.pocketspectra.ui.Warn
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        app.pocketspectra.ui.AppTheme.load(Radio.prefs)
+        app.pocketspectra.ui.AppTheme.systemDark =
+            (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        applySystemBars()
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
-        setContent { PocketSpectraTheme { App() } }
+        setContent {
+            // status and navigation bar icons follow the theme's brightness
+            val dark = app.pocketspectra.ui.AppTheme.isDark
+            androidx.compose.runtime.LaunchedEffect(dark) { applySystemBars() }
+            PocketSpectraTheme { App() }
+        }
+    }
+
+    private fun applySystemBars() {
+        val style = if (app.pocketspectra.ui.AppTheme.isDark) androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        else androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 
     /** A stick was plugged in while the app was open: connect right away. */
@@ -263,7 +278,7 @@ private fun CompactRail(tab: Int, fn: Function, connected: Boolean, onSettings: 
                 IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, tr("Einstellungen")) }
                 Box(
                     Modifier.padding(6.dp).size(8.dp).clip(CircleShape).align(Alignment.TopEnd)
-                        .background(if (connected) Good else Color(0xFFEF6461)),
+                        .background(if (connected) Good else Bad),
                 )
             }
             Radio.snr.collectAsState().value?.let { app.pocketspectra.ui.SnrBadgeCompact(it) }
@@ -408,7 +423,7 @@ private fun DeviceChip(d: DeviceState, compact: Boolean = false) {
         is DeviceState.Connected -> tr("Stick bereit") to Good
         DeviceState.WaitingForPermission -> tr("Freigabe…") to Warn
         is DeviceState.Reconnecting, is DeviceState.Connecting -> tr("Verbinde…") to Warn
-        else -> tr("Kein Stick") to Color(0xFFEF6461)
+        else -> tr("Kein Stick") to Bad
     }
     Surface(
         color = Surface1, shape = RoundedCornerShape(20.dp), onClick = { Radio.connect() },

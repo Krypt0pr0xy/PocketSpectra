@@ -1,6 +1,6 @@
 # Funktionsliste Pocket Spectra
 
-Stand 1.11.1 (05.12.2026). Diese Liste enthält jede Funktion der App mit fester Nummer und sagt, womit sie geprüft wird. Sie soll sicherstellen, dass bei Änderungen nichts Bestehendes verloren geht und dass bei neuen Funktionen auch die alten wieder getestet werden.
+Stand 1.12.0 (05.12.2026). Diese Liste enthält jede Funktion der App mit fester Nummer und sagt, womit sie geprüft wird. Sie soll sicherstellen, dass bei Änderungen nichts Bestehendes verloren geht und dass bei neuen Funktionen auch die alten wieder getestet werden.
 
 ## Regeln
 
@@ -49,6 +49,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | A-09 | „Über“: Version, Lizenzen, Datenquellen, Internetzugriffe (Dienst, Zweck, wann und was gesendet wird), Datenschutz | Einstellungen | `ui:A-09` `galerie:g24_ueber` | – |
 | A-10 | Einführung beim ersten Start, erneut aufrufbar | Einführung | `galerie:g21_einfuehrung_1` `ui:A-01` | ja |
 | A-11 | „Lizenzen“: jede Komponente der App mit Version, Lizenz, Urheberzeilen und Hinweisen, Lizenztexte im Volltext, Link zum Quellcode | Einstellungen → Über | `junit:LicensesTest` `galerie:g24b_lizenzen` `galerie:g24c_lizenz_komponente` | – |
+| A-12 | Darstellung: Themes Standard (bisheriges Aussehen, Voreinstellung), Kontrast, Feuilleton, Magazin, Terminal (wie die anderen Pocket-Apps), je Hell, Dunkel oder wie das System; sofortige Umstellung, gespeichert; ändert nur Farben, Ecken und Überschrift-Schrift, nie Bedienelemente | Einstellungen | `junit:ThemeContrastTest` `junit:ThemeEquivalenceTest` `ui:A-12` | ja |
 
 ## V – Voice: Analog
 

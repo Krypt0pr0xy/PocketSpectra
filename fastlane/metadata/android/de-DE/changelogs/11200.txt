@@ -1,0 +1,1 @@
+Neu: Themes (Einstellungen → Darstellung): Standard, Kontrast, Feuilleton, Magazin und Terminal, jeweils hell, dunkel oder wie das System. Störlinienfilter auch für DAB+, ADS-B, 433 MHz, AIS und ACARS.

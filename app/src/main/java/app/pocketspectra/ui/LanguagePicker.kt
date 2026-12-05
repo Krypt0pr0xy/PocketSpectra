@@ -2,6 +2,7 @@
 package app.pocketspectra.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,32 @@ fun LanguagePicker(modifier: Modifier = Modifier) {
                 },
                 label = { Text(l.name, maxLines = 1, softWrap = false) },
             )
+        }
+    }
+}
+
+/** Theme choice: style (Standard, Kontrast, Feuilleton, Magazin, Terminal) and brightness. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ThemePicker(modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ThemeStyle.entries.forEach { s ->
+                FilterChip(
+                    selected = AppTheme.style == s,
+                    onClick = { AppTheme.set(Radio.prefs, style = s) },
+                    label = { Text(s.title, maxLines = 1, softWrap = false) },
+                )
+            }
+        }
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ThemeMode.entries.forEach { m ->
+                FilterChip(
+                    selected = AppTheme.mode == m,
+                    onClick = { AppTheme.set(Radio.prefs, mode = m) },
+                    label = { Text(m.title, maxLines = 1, softWrap = false) },
+                )
+            }
         }
     }
 }
