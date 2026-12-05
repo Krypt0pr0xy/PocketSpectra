@@ -61,6 +61,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -367,10 +368,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Int, 
             else tr("Nicht mit dem rtl_tcp-Server {0} verbunden.", source.address),
             if (source.host.isBlank()) tr("Einstellungen") else tr("Verbinden"),
         ) { if (source.host.isBlank()) onSettings() else Radio.connect() }
-        else DeviceHint(
-            tr("Kein RTL-SDR-Stick gefunden. Stecke den Stick über einen USB-OTG-Adapter an."),
-            tr("Erneut suchen"),
-        ) { Radio.connect() }
+        else NoStickHint(onSettings)
         is DeviceState.Connecting -> DeviceHint(tr("Verbinde mit dem rtl_tcp-Server {0} …", d.target), tr("Abbrechen")) { Radio.stop() }
         DeviceState.WaitingForPermission -> DeviceHint(
             tr("Bitte erlaube den Zugriff auf den USB-Stick im Systemdialog."),
@@ -433,6 +431,57 @@ private fun DeviceChip(d: DeviceState, compact: Boolean = false) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(color))
             // while a function receives, the SNR next to the name needs the room; the dot stays
             if (!compact) Text(" $text", fontSize = 12.sp, color = TextDim)
+        }
+    }
+}
+
+/**
+ * No USB stick: searches the WLAN for rtl_tcp servers in the background (again every 30 s while
+ * the hint is shown). A found server is one tap away; the last used server connects by itself.
+ */
+@Composable
+private fun NoStickHint(onSettings: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val disc by app.pocketspectra.sdr.NetDiscovery.state.collectAsState()
+    LaunchedEffect(Unit) {
+        while (true) {
+            app.pocketspectra.sdr.NetDiscovery.scan(ctx, Radio.prefs.netPort, minAgeMs = 25_000)
+            kotlinx.coroutines.delay(30_000)
+        }
+    }
+    LaunchedEffect(disc.lastScan) {
+        val known = disc.servers.firstOrNull { it.host == Radio.prefs.netHost && it.port == Radio.prefs.netPort }
+        if (known != null && Radio.device.value == DeviceState.NoDevice && !Radio.source.value.network) {
+            app.pocketspectra.AppLog.i("Serversuche: verbinde mit bekanntem Server")
+            Radio.setSource(true, known.host, known.port)
+        }
+    }
+    val text = tr("Kein RTL-SDR-Stick gefunden. Stecke den Stick über einen USB-OTG-Adapter an.")
+    Surface(color = Surface1, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(text, fontSize = 16.sp)
+            when {
+                disc.servers.isNotEmpty() -> {
+                    Text(tr("rtl_tcp-Server im Netzwerk gefunden:"), fontSize = 14.sp, color = TextDim, modifier = Modifier.padding(top = 10.dp))
+                    disc.servers.forEach { s ->
+                        androidx.compose.material3.FilledTonalButton(onClick = { Radio.setSource(true, s.host, s.port) }, modifier = Modifier.padding(top = 6.dp)) {
+                            Text(tr("Verbinden mit {0} ({1})", s.address, s.tuner))
+                        }
+                    }
+                }
+                disc.scanning -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
+                    androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(tr("Suche rtl_tcp-Server im Netzwerk …"), fontSize = 14.sp, color = TextDim)
+                }
+                disc.lastScan > 0 && !disc.noNetwork -> Text(tr("Kein rtl_tcp-Server im Netzwerk gefunden."), fontSize = 14.sp, color = TextDim, modifier = Modifier.padding(top = 10.dp))
+            }
+            Row {
+                androidx.compose.material3.Button(onClick = {
+                    Radio.connect()
+                    app.pocketspectra.sdr.NetDiscovery.scan(ctx, Radio.prefs.netPort)
+                }, modifier = Modifier.padding(top = 12.dp)) { Text(tr("Erneut suchen")) }
+            }
         }
     }
 }

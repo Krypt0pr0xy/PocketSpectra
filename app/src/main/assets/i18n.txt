@@ -66,18 +66,6 @@ es Conectar
 fr Connecter
 pt Conectar
 zh 连接
-@ Kein RTL-SDR-Stick gefunden. Stecke den Stick über einen USB-OTG-Adapter an.
-en No RTL-SDR stick found. Plug the stick in with a USB OTG adapter.
-es No se encontró ningún stick RTL-SDR. Conecta el stick con un adaptador USB OTG.
-fr Aucune clé RTL-SDR trouvée. Branchez la clé avec un adaptateur USB OTG.
-pt Nenhum stick RTL-SDR encontrado. Conecte o stick com um adaptador USB OTG.
-zh 未找到 RTL-SDR 接收器。请通过 USB OTG 转接头连接。
-@ Erneut suchen
-en Search again
-es Buscar de nuevo
-fr Rechercher à nouveau
-pt Procurar novamente
-zh 重新搜索
 @ Verbinde mit dem rtl_tcp-Server {0} …
 en Connecting to the rtl_tcp server {0} …
 es Conectando con el servidor rtl_tcp {0} …
@@ -162,6 +150,42 @@ es Sin stick
 fr Pas de clé
 pt Sem stick
 zh 无接收器
+@ Kein RTL-SDR-Stick gefunden. Stecke den Stick über einen USB-OTG-Adapter an.
+en No RTL-SDR stick found. Plug the stick in with a USB OTG adapter.
+es No se encontró ningún stick RTL-SDR. Conecta el stick con un adaptador USB OTG.
+fr Aucune clé RTL-SDR trouvée. Branchez la clé avec un adaptateur USB OTG.
+pt Nenhum stick RTL-SDR encontrado. Conecte o stick com um adaptador USB OTG.
+zh 未找到 RTL-SDR 接收器。请通过 USB OTG 转接头连接。
+@ rtl_tcp-Server im Netzwerk gefunden:
+en rtl_tcp servers found in the network:
+es Servidores rtl_tcp encontrados en la red:
+fr Serveurs rtl_tcp trouvés sur le réseau :
+pt Servidores rtl_tcp encontrados na rede:
+zh 在网络中找到的 rtl_tcp 服务器：
+@ Verbinden mit {0} ({1})
+en Connect to {0} ({1})
+es Conectar con {0} ({1})
+fr Se connecter à {0} ({1})
+pt Conectar a {0} ({1})
+zh 连接到 {0}（{1}）
+@ Suche rtl_tcp-Server im Netzwerk …
+en Searching for rtl_tcp servers in the network …
+es Buscando servidores rtl_tcp en la red …
+fr Recherche de serveurs rtl_tcp sur le réseau …
+pt Procurando servidores rtl_tcp na rede …
+zh 正在网络中搜索 rtl_tcp 服务器 …
+@ Kein rtl_tcp-Server im Netzwerk gefunden.
+en No rtl_tcp server found in the network.
+es No se encontró ningún servidor rtl_tcp en la red.
+fr Aucun serveur rtl_tcp trouvé sur le réseau.
+pt Nenhum servidor rtl_tcp encontrado na rede.
+zh 网络中未找到 rtl_tcp 服务器。
+@ Erneut suchen
+en Search again
+es Buscar de nuevo
+fr Rechercher à nouveau
+pt Procurar novamente
+zh 重新搜索
 @ Empfang
 en Reception
 es Recepción
@@ -6185,6 +6209,18 @@ es El stick está conectado a otro ordenador (p. ej. BeagleBone, Raspberry Pi) c
 fr La clé est branchée sur un autre ordinateur (p. ex. BeagleBone, Raspberry Pi) qui exécute rtl_tcp : rtl_tcp -a 0.0.0.0. Le téléphone et l’ordinateur doivent être sur le même réseau. 433 MHz, Meteor et ACARS fonctionnent aussi avec un Wi-Fi faible ; Voix, DAB+ et ADS-B demandent jusqu’à 40 Mbit/s, idéalement avec l’ordinateur relié au routeur par câble. rtl_tcp n’a pas de mot de passe : à utiliser uniquement sur votre propre réseau.
 pt O stick está ligado a outro computador (ex.: BeagleBone, Raspberry Pi) que roda rtl_tcp: rtl_tcp -a 0.0.0.0. Celular e computador precisam estar na mesma rede. 433 MHz, Meteor e ACARS funcionam também com Wi-Fi fraco; Voz, DAB+ e ADS-B precisam de até 40 Mbit/s, de preferência com o computador ligado ao roteador por cabo. O rtl_tcp não tem senha: use só na sua própria rede.
 zh 接收器插在另一台运行 rtl_tcp 的电脑上（如 BeagleBone、Raspberry Pi）：rtl_tcp -a 0.0.0.0。手机和电脑必须在同一网络。433 MHz、Meteor 和 ACARS 在较弱的 Wi-Fi 下也能用；语音、DAB+ 和 ADS-B 需要最高 40 Mbit/s，电脑最好用网线连接路由器。rtl_tcp 没有密码：只在自己的网络中使用。
+@ Server im Netzwerk suchen
+en Search the network for servers
+es Buscar servidores en la red
+fr Rechercher des serveurs sur le réseau
+pt Procurar servidores na rede
+zh 在网络中搜索服务器
+@ Kein WLAN verbunden.
+en No WLAN connected.
+es No hay WLAN conectada.
+fr Aucun Wi-Fi connecté.
+pt Nenhuma rede Wi-Fi conectada.
+zh 未连接 WLAN。
 @ Erstelle Bericht …
 en Creating report …
 es Creando informe …

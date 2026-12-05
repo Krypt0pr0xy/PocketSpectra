@@ -106,3 +106,39 @@ es Borrar interferencia {0} MHz
 fr Supprimer le parasite {0} MHz
 pt Excluir interferência {0} MHz
 zh 删除干扰 {0} MHz
+#1220
+en Connect to {0} ({1})
+es Conectar con {0} ({1})
+fr Se connecter à {0} ({1})
+pt Conectar a {0} ({1})
+zh 连接到 {0}（{1}）
+#1221
+en Searching for rtl_tcp servers in the network …
+es Buscando servidores rtl_tcp en la red …
+fr Recherche de serveurs rtl_tcp sur le réseau …
+pt Procurando servidores rtl_tcp na rede …
+zh 正在网络中搜索 rtl_tcp 服务器 …
+#1222
+en No rtl_tcp server found in the network.
+es No se encontró ningún servidor rtl_tcp en la red.
+fr Aucun serveur rtl_tcp trouvé sur le réseau.
+pt Nenhum servidor rtl_tcp encontrado na rede.
+zh 网络中未找到 rtl_tcp 服务器。
+#1223
+en Search the network for servers
+es Buscar servidores en la red
+fr Rechercher des serveurs sur le réseau
+pt Procurar servidores na rede
+zh 在网络中搜索服务器
+#1224
+en No WLAN connected.
+es No hay WLAN conectada.
+fr Aucun Wi-Fi connecté.
+pt Nenhuma rede Wi-Fi conectada.
+zh 未连接 WLAN。
+#1219
+en rtl_tcp servers found in the network:
+es Servidores rtl_tcp encontrados en la red:
+fr Serveurs rtl_tcp trouvés sur le réseau :
+pt Servidores rtl_tcp encontrados na rede:
+zh 在网络中找到的 rtl_tcp 服务器：

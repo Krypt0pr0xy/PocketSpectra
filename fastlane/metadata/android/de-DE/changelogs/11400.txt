@@ -1,0 +1,1 @@
+Ohne USB-Stick sucht die App automatisch nach rtl_tcp-Servern im WLAN; gefundene Server lassen sich mit einem Tipp verbinden, der zuletzt benutzte verbindet sich selbst. Auch in den Einstellungen: Server im Netzwerk suchen.

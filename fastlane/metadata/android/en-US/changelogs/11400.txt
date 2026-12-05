@@ -1,0 +1,1 @@
+Without a USB stick the app now searches the WLAN for rtl_tcp servers automatically; found servers connect with one tap, the last used one connects by itself. Also in the settings: search the network for servers.

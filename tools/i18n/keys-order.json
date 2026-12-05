@@ -4874,5 +4874,29 @@
 [
 "Störsignal {0} MHz löschen",
 "ui/SpurMark.kt:91"
+],
+[
+"rtl_tcp-Server im Netzwerk gefunden:",
+"MainActivity.kt:465"
+],
+[
+"Verbinden mit {0} ({1})",
+"MainActivity.kt:468"
+],
+[
+"Suche rtl_tcp-Server im Netzwerk …",
+"MainActivity.kt:475"
+],
+[
+"Kein rtl_tcp-Server im Netzwerk gefunden.",
+"MainActivity.kt:477"
+],
+[
+"Server im Netzwerk suchen",
+"ui/SettingsSheet.kt:340"
+],
+[
+"Kein WLAN verbunden.",
+"ui/SettingsSheet.kt:352"
 ]
 ]

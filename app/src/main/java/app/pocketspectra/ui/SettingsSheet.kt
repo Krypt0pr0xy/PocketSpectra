@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -320,12 +321,37 @@ private fun StickSource(dev: DeviceState) {
             Text(t, color = c, fontSize = Type.Label, modifier = Modifier.padding(start = 12.dp, top = 8.dp).weight(1f))
         }
     }
+    ServerSearch(portNum ?: 1234) { s -> host = s.host; port = s.port.toString(); Radio.setSource(true, s.host, s.port) }
     Text(
         tr("Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Handy und Rechner müssen im selben Netz sein. 433 MHz, Meteor und ACARS laufen auch über schwaches WLAN; Voice, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden."),
         color = TextDim,
         fontSize = Type.Caption,
         modifier = Modifier.padding(top = 6.dp),
     )
+}
+
+/** "Server suchen": lists the rtl_tcp servers found in the WLAN; a tap connects. */
+@Composable
+private fun ServerSearch(port: Int, onPick: (app.pocketspectra.sdr.FoundServer) -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val disc by app.pocketspectra.sdr.NetDiscovery.state.collectAsState()
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+        androidx.compose.material3.OutlinedButton(enabled = !disc.scanning, onClick = { app.pocketspectra.sdr.NetDiscovery.scan(ctx, port) }) {
+            Text(tr("Server im Netzwerk suchen"))
+        }
+        if (disc.scanning) {
+            Spacer(Modifier.width(12.dp))
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+        }
+    }
+    when {
+        disc.servers.isNotEmpty() -> disc.servers.forEach { s ->
+            androidx.compose.material3.TextButton(onClick = { onPick(s) }) { Text(tr("Verbinden mit {0} ({1})", s.address, s.tuner)) }
+        }
+        disc.scanning -> {}
+        disc.noNetwork -> Text(tr("Kein WLAN verbunden."), color = TextDim, fontSize = Type.Caption)
+        disc.lastScan > 0 -> Text(tr("Kein rtl_tcp-Server im Netzwerk gefunden."), color = TextDim, fontSize = Type.Caption)
+    }
 }
 
 /** Switch with title and explanation. */
