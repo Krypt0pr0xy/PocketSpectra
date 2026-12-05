@@ -1,0 +1,1 @@
+New: filter interference by hand. Tune onto it and tap “Interference” above the spectrum: the app checks the signal and filters it from now on if it is a narrow line. List and delete under Settings → Interference.

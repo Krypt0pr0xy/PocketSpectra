@@ -226,6 +226,8 @@ fun RadioScreen() {
                     Text(" ${formatZoom(zoom)}", fontSize = Type.Caption, color = TextDim)
                 }
             }
+            // mark the signal at the tuned frequency as interference
+            if (active) MarkSpurButton(a.freq, app.pocketspectra.data.channelWidth(a.bandwidth), Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 6.dp))
         }
 
         if (a.demod == Demod.CW) CwPanel(Modifier.padding(top = 8.dp))

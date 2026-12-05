@@ -92,6 +92,12 @@ class Prefs(context: Context) {
     var spurFilter: Boolean
         get() = p.getBoolean("spurFilter", true)
         set(v) = p.edit().putBoolean("spurFilter", v).apply()
+    /** Interference lines marked by hand: (frequency Hz, width Hz) */
+    var spurManual: List<Pair<Double, Float>>
+        get() = (p.getString("spurManual", "") ?: "").split(';').mapNotNull { e ->
+            val f = e.split(':'); if (f.size != 2) null else f[0].toDoubleOrNull()?.let { hz -> f[1].toFloatOrNull()?.let { hz to it } }
+        }
+        set(v) = p.edit().putString("spurManual", v.joinToString(";") { "${it.first}:${it.second}" }).apply()
     var biasTee: Boolean
         get() = p.getBoolean("biasTee", false)
         set(v) = p.edit().putBoolean("biasTee", v).apply()

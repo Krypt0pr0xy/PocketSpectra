@@ -145,6 +145,7 @@ fun DigitalVoiceScreen() {
             }
         }
         item {
+          androidx.compose.foundation.layout.Box {
             // 240 kHz around the channel; while scanning the stick sees 1.92 MHz (zoomed the same)
             SpectrumWaterfall(
                 modifier = Modifier.fillMaxWidth().height(120.dp),
@@ -157,6 +158,8 @@ fun DigitalVoiceScreen() {
                 snapHz = raster,
                 onTap = if (active && !scan.running) ({ f -> Radio.setVoiceFreq(Math.round(f.toDouble() / raster) * raster) }) else null,
             )
+            if (active && !scan.running) MarkSpurButton(freq, if (filterBw > 0) filterBw else mode.filter, Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp))
+          }
             if (active) {
                 Text(
                     if (scan.running) tr("Kanalsuche: Stick empfängt 1,92 MHz auf einmal")

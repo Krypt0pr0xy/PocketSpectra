@@ -34,6 +34,16 @@ struct SpurLine {
     double hz = 0;        // absolute frequency
     float widthHz = 0;    // -6 dB width of the line
     float levelDb = 0;    // level in dBFS (spectrum scale: full-scale tone = 0 dB)
+    bool manual = false;  // marked by the user: kept until removed, also in the channel centre
+};
+
+// Result of marking a signal by hand (SpurDetector::mark).
+struct SpurMark {
+    enum Code { Ok = 0, NoSignal = 1, TooWide = 2, NoData = 3, AtCentre = 4, Already = 5 };
+    int code = NoData;
+    double hz = 0;        // centre of the line found
+    float widthHz = 0;
+    float promDb = 0;     // above the noise floor
 };
 
 class SpurDetector {
@@ -53,6 +63,14 @@ public:
     void reset();
     // After a gain change: take the next measured levels as the new spur levels.
     void relevel();
+    // Marking by hand: analyses the averaged spectrum within +-searchHz of hz (absolute) and, if a
+    // narrow line (<= kMaxWidthHz, >= kManualPromDb above the noise) is there, adds it as a spur
+    // that stays until removed. Any thread.
+    SpurMark mark(double hz, double searchHz);
+    // Restores a line marked earlier (stored by the app), without analysis.
+    void addManual(double hz, float widthHz);
+    void removeManual(double hz);
+    std::vector<SpurLine> manualLines() const;
     // Interpolates the confirmed lines out of a spectrum frame (same layout as feed()).
     void hide(float* db, int n, int64_t centerHz, uint32_t fs) const;
 
@@ -62,6 +80,7 @@ public:
     static constexpr float kMaxWidthHz = 25000.f;
     static constexpr int kSteadyBlocks = 10;
     static constexpr float kMinCombHz = 100000.f;
+    static constexpr float kManualPromDb = 6.f;
 
 private:
     struct Cand {
@@ -71,7 +90,17 @@ private:
         float presence = 1.f;  // share of blocks in view with the line (decaying average)
         int inView = 0, gone = 0;
         bool steady = false, confirmed = false;
+        bool manual = false, levelKnown = true;
     };
+    void publish();             // cands_ -> out_ (processing thread, or under mtx_ with no block running)
+    std::vector<Cand> manualAdd_;     // marked lines waiting for the processing thread (under mtx_)
+    std::vector<double> manualDel_;   // removals waiting (under mtx_)
+    std::vector<SpurLine> manual_;    // the marked lines (under mtx_), for the app
+    // running average of the raw spectrum (power), for mark(); kept also while the filter is off
+    std::vector<float> snap_;
+    int64_t snapCenter_ = 0;
+    uint32_t snapFs_ = 0;
+    int snapFrames_ = 0;
     void block(int64_t centerHz, uint32_t fs);
     void classify();
     void addView(double lo, double hi);
@@ -128,7 +157,7 @@ private:
         float ePow = 0, ref = 0;  // short-term power at the line, learned spur power
         float lock = 0;           // mean cos of the loop's phase error
         int warm = 0;
-        bool bypass = false, used = false;
+        bool bypass = false, used = false, manual = false;  // manual: may sit in the channel centre
         // reference mode
         bool repOn = false;
         dsp::DecimatorC dec;

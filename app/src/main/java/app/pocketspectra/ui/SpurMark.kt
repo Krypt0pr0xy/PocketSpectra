@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FilterAlt
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import app.pocketspectra.i18n.I18n
+import app.pocketspectra.i18n.tr
+import app.pocketspectra.sdr.Radio
+
+private fun mhz(hz: Double) = String.format(I18n.locale, "%.4f", hz / 1e6)
+private fun khz(hz: Double) = String.format(I18n.locale, "%.1f", hz / 1e3)
+
+/**
+ * Button over the spectrum: analyses the signal at the tuned frequency and, if it is a narrow
+ * interference line, filters it from now on (Radio.markSpur). The result is shown in a dialog,
+ * with "Undo" when a line was added. [channelHz]: channel width, limits the search around [freqHz].
+ */
+@Composable
+fun MarkSpurButton(freqHz: Long, channelHz: Int, modifier: Modifier = Modifier) {
+    var result by remember { mutableStateOf<Radio.SpurMarkResult?>(null) }
+    Surface(
+        onClick = { result = Radio.markSpur(freqHz, (channelHz / 2).coerceIn(3000, 15000)) },
+        color = Bg.copy(alpha = 0.7f),
+        shape = RoundedCornerShape(Corner.S),
+        modifier = modifier,
+    ) {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.FilterAlt, null, Modifier.size(16.dp), tint = TextDim)
+            Text(" " + tr("Störung"), fontSize = Type.Caption, color = TextDim, maxLines = 1)
+        }
+    }
+    val r = result ?: return
+    val close = { result = null }
+    val (title, text) = when (r.code) {
+        0 -> tr("Störsignal wird gefiltert") to
+            tr("Bei {0} MHz: {1} kHz breit, {2} dB über dem Rauschen. Es wird ab jetzt aus dem Empfang entfernt, auch nach einem Neustart. Löschen unter Einstellungen → Störungen.",
+                mhz(r.hz), khz(r.widthHz), r.promDb.toInt())
+        1 -> tr("Kein Störsignal gefunden") to
+            tr("An der eingestellten Frequenz ist nichts deutlich über dem Rauschen. Stelle genau auf die Störung ein (im Spektrum antippen) und versuche es nochmal.")
+        2 -> tr("Zu breit zum Filtern") to
+            tr("Das Signal bei {0} MHz ist {1} kHz breit: ein Sender oder eine breite Störung. Ein Filter würde das Nutzsignal mit entfernen.", mhz(r.hz), khz(r.widthHz))
+        4 -> tr("Mitte des Sticks") to
+            tr("Hier liegt die Gleichspannungsspitze des Sticks selbst; sie wird schon ausgeblendet.")
+        5 -> tr("Schon in der Liste") to tr("Dieses Störsignal wird bereits gefiltert.")
+        else -> tr("Noch kein Spektrum") to tr("Starte den Empfang und warte eine Sekunde, dann nochmal.")
+    }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = { TextButton(onClick = close) { Text("OK") } },
+        dismissButton = if (r.ok) ({ TextButton(onClick = { Radio.removeManualSpur(r.hz); close() }) { Text(tr("Rückgängig")) } }) else null,
+    )
+}
+
+/** Settings: the lines marked by hand, each with a delete button. */
+@Composable
+fun ManualSpurList() {
+    var list by remember { mutableStateOf(Radio.manualSpurs()) }
+    if (list.isEmpty()) {
+        Text(tr("Eigene Störsignale: keine. Im Radio auf die Störung einstellen und über dem Spektrum „Störung“ tippen."), color = TextDim, fontSize = Type.Caption)
+        return
+    }
+    Column(Modifier.fillMaxWidth()) {
+        Text(tr("Eigene Störsignale"), fontSize = Type.Label)
+        list.forEach { (hz, w) ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(tr("{0} MHz · {1} kHz breit", mhz(hz), khz(w.toDouble())), color = TextDim, fontSize = Type.Caption, modifier = Modifier.weight(1f))
+                IconButton(onClick = { Radio.removeManualSpur(hz); list = Radio.manualSpurs() }) {
+                    Icon(Icons.Default.Close, tr("Störsignal {0} MHz löschen", mhz(hz)), tint = TextDim)
+                }
+            }
+        }
+    }
+}

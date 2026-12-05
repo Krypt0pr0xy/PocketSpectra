@@ -6474,6 +6474,114 @@ es El espectro aparece en cuanto se inicia la recepción
 fr Le spectre apparaît dès que la réception est lancée
 pt O espectro aparece assim que a recepção começa
 zh 开始接收后将显示频谱
+@ Störung
+en Interference
+es Interferencia
+fr Parasite
+pt Interferência
+zh 干扰
+@ Störsignal wird gefiltert
+en Interference is being filtered
+es Se está filtrando la interferencia
+fr Le parasite est filtré
+pt A interferência está sendo filtrada
+zh 正在滤除干扰
+@ Bei {0} MHz: {1} kHz breit, {2} dB über dem Rauschen. Es wird ab jetzt aus dem Empfang entfernt, auch nach einem Neustart. Löschen unter Einstellungen → Störungen.
+en At {0} MHz: {1} kHz wide, {2} dB above the noise. It is removed from reception from now on, also after a restart. Delete it under Settings → Interference.
+es En {0} MHz: {1} kHz de ancho, {2} dB sobre el ruido. A partir de ahora se elimina de la recepción, también tras reiniciar. Se borra en Ajustes → Interferencias.
+fr À {0} MHz : {1} kHz de large, {2} dB au-dessus du bruit. Il est désormais retiré de la réception, même après un redémarrage. Suppression dans Paramètres → Parasites.
+pt Em {0} MHz: {1} kHz de largura, {2} dB acima do ruído. A partir de agora é removida da recepção, também após reiniciar. Exclua em Ajustes → Interferências.
+zh 位于 {0} MHz：宽 {1} kHz，高出噪声 {2} dB。从现在起将从接收中滤除，重启后依然有效。可在 设置 → 干扰 中删除。
+@ Kein Störsignal gefunden
+en No interference found
+es No se encontró interferencia
+fr Aucun parasite trouvé
+pt Nenhuma interferência encontrada
+zh 未发现干扰
+@ An der eingestellten Frequenz ist nichts deutlich über dem Rauschen. Stelle genau auf die Störung ein (im Spektrum antippen) und versuche es nochmal.
+en Nothing at the tuned frequency stands clearly above the noise. Tune exactly onto the interference (tap it in the spectrum) and try again.
+es Nada en la frecuencia sintonizada destaca claramente sobre el ruido. Sintoniza exactamente la interferencia (tócala en el espectro) e inténtalo de nuevo.
+fr Rien à la fréquence réglée ne dépasse nettement le bruit. Réglez-vous exactement sur le parasite (touchez-le dans le spectre) et réessayez.
+pt Nada na frequência sintonizada se destaca claramente do ruído. Sintonize exatamente a interferência (toque nela no espectro) e tente de novo.
+zh 当前频率上没有明显高于噪声的信号。请精确调谐到干扰上（在频谱中点击），然后重试。
+@ Zu breit zum Filtern
+en Too wide to filter
+es Demasiado ancho para filtrar
+fr Trop large pour être filtré
+pt Largo demais para filtrar
+zh 太宽，无法滤除
+@ Das Signal bei {0} MHz ist {1} kHz breit: ein Sender oder eine breite Störung. Ein Filter würde das Nutzsignal mit entfernen.
+en The signal at {0} MHz is {1} kHz wide: a station or a broad interference. A filter would remove the wanted signal too.
+es La señal en {0} MHz tiene {1} kHz de ancho: una emisora o una interferencia ancha. Un filtro eliminaría también la señal útil.
+fr Le signal à {0} MHz fait {1} kHz de large : une station ou un parasite large. Un filtre supprimerait aussi le signal utile.
+pt O sinal em {0} MHz tem {1} kHz de largura: uma emissora ou uma interferência larga. Um filtro removeria também o sinal útil.
+zh {0} MHz 处的信号宽 {1} kHz：是电台或宽带干扰。滤波会连同有用信号一起去除。
+@ Mitte des Sticks
+en Centre of the stick
+es Centro del stick
+fr Centre de la clé
+pt Centro do stick
+zh 接收器中心
+@ Hier liegt die Gleichspannungsspitze des Sticks selbst; sie wird schon ausgeblendet.
+en This is the stick's own DC spike; it is already hidden.
+es Aquí está el pico de continua del propio stick; ya se oculta.
+fr C'est le pic continu de la clé elle-même ; il est déjà masqué.
+pt Aqui fica o pico DC do próprio stick; ele já é ocultado.
+zh 这里是接收器自身的直流尖峰，已被隐藏。
+@ Schon in der Liste
+en Already in the list
+es Ya está en la lista
+fr Déjà dans la liste
+pt Já está na lista
+zh 已在列表中
+@ Dieses Störsignal wird bereits gefiltert.
+en This interference is already being filtered.
+es Esta interferencia ya se está filtrando.
+fr Ce parasite est déjà filtré.
+pt Esta interferência já está sendo filtrada.
+zh 此干扰已在滤除。
+@ Noch kein Spektrum
+en No spectrum yet
+es Aún no hay espectro
+fr Pas encore de spectre
+pt Ainda sem espectro
+zh 尚无频谱
+@ Starte den Empfang und warte eine Sekunde, dann nochmal.
+en Start reception and wait a second, then try again.
+es Inicia la recepción y espera un segundo; luego inténtalo de nuevo.
+fr Lancez la réception et attendez une seconde, puis réessayez.
+pt Inicie a recepção e aguarde um segundo; depois tente de novo.
+zh 请开始接收并等待一秒，然后重试。
+@ Rückgängig
+en Undo
+es Deshacer
+fr Annuler
+pt Desfazer
+zh 撤销
+@ Eigene Störsignale: keine. Im Radio auf die Störung einstellen und über dem Spektrum „Störung“ tippen.
+en Own interference: none. In the radio, tune onto the interference and tap “Interference” above the spectrum.
+es Interferencias propias: ninguna. En la radio, sintoniza la interferencia y toca «Interferencia» sobre el espectro.
+fr Parasites marqués : aucun. Dans la radio, réglez-vous sur le parasite et touchez « Parasite » au-dessus du spectre.
+pt Interferências próprias: nenhuma. No rádio, sintonize a interferência e toque em “Interferência” sobre o espectro.
+zh 自定义干扰：无。在收音机中调谐到干扰上，然后点击频谱上方的“干扰”。
+@ Eigene Störsignale
+en Own interference
+es Interferencias propias
+fr Parasites marqués
+pt Interferências próprias
+zh 自定义干扰
+@ {0} MHz · {1} kHz breit
+en {0} MHz · {1} kHz wide
+es {0} MHz · {1} kHz de ancho
+fr {0} MHz · {1} kHz de large
+pt {0} MHz · {1} kHz de largura
+zh {0} MHz · 宽 {1} kHz
+@ Störsignal {0} MHz löschen
+en Delete interference {0} MHz
+es Borrar interferencia {0} MHz
+fr Supprimer le parasite {0} MHz
+pt Excluir interferência {0} MHz
+zh 删除干扰 {0} MHz
 @ Bilder per Slow-Scan-TV (Robot, Martin, Scottie, PD, Wraase), Modus wird erkannt. Die ISS sendet zu besonderen Anlässen auf 145,800 MHz.
 en Pictures via slow-scan TV (Robot, Martin, Scottie, PD, Wraase), the mode is detected. The ISS transmits on special occasions on 145.800 MHz.
 es Imágenes por televisión de barrido lento (Robot, Martin, Scottie, PD, Wraase); el modo se detecta solo. La ISS emite en ocasiones especiales en 145,800 MHz.

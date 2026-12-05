@@ -173,6 +173,7 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                     }
                 }
             }
+            ManualSpurList()
 
             SectionTitle(tr("Hardware"))
             SwitchRow(

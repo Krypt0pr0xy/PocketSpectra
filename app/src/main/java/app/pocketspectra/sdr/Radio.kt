@@ -765,6 +765,7 @@ object Radio : UsbConnector.Listener {
         NativeSdr.setStereo(s.stereo)
         NativeSdr.setDeemphasis(if (s.deemph75) 75f else 50f)
         NativeSdr.setSpurFilter(s.spurFilter)
+        prefs.spurManual.forEach { (hz, w) -> NativeSdr.spurManualAdd(hz, w) }
         NativeSdr.setVolume(1f) // no in-app volume: the phone buttons set the level
         NativeSdr.setNoiseReduction(_analog.value.nr)
         // VDL2 runs without AFC, the sonde function always with it
@@ -1531,6 +1532,35 @@ object Radio : UsbConnector.Listener {
     fun spurStatus(): Triple<Int, Int, Double> =
         if (NativeSdr.loaded && _device.value is DeviceState.Connected) Triple(NativeSdr.spurCount(), NativeSdr.spursActive(), NativeSdr.spurCombHz())
         else Triple(0, 0, 0.0)
+
+    /** Result of marking a signal as interference by hand. */
+    data class SpurMarkResult(val code: Int, val hz: Double, val widthHz: Double, val promDb: Double) {
+        val ok get() = code == 0
+    }
+
+    /**
+     * Analyses the signal at [hz] (within +-[searchHz]) and, if it is a narrow line, filters it from
+     * now on (stored, also after a restart). Switches the spur filter on if it was off.
+     */
+    fun markSpur(hz: Long, searchHz: Int): SpurMarkResult {
+        if (!NativeSdr.loaded || _device.value !is DeviceState.Connected) return SpurMarkResult(3, 0.0, 0.0, 0.0)
+        val v = NativeSdr.spurMark(hz.toDouble(), searchHz.toDouble())
+        val r = SpurMarkResult(v[0].toInt(), v[1], v[2], v[3])
+        if (r.ok) {
+            prefs.spurManual = prefs.spurManual + (r.hz to r.widthHz.toFloat())
+            if (!_settings.value.spurFilter) updateSettings { it.copy(spurFilter = true) }
+            AppLog.i("spur marked by hand: %.4f MHz, %.1f kHz, %.0f dB".format(java.util.Locale.ROOT, r.hz / 1e6, r.widthHz / 1e3, r.promDb))
+        }
+        return r
+    }
+
+    /** Lines marked by hand (frequency Hz, width Hz). */
+    fun manualSpurs(): List<Pair<Double, Float>> = prefs.spurManual
+
+    fun removeManualSpur(hz: Double) {
+        prefs.spurManual = prefs.spurManual.filter { kotlin.math.abs(it.first - hz) > 1.0 }
+        if (NativeSdr.loaded) NativeSdr.spurManualRemove(hz)
+    }
 
     /** Forgets all learned interference lines (they are found again within seconds if still there). */
     fun spurReset() {

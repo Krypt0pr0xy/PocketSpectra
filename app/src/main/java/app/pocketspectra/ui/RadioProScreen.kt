@@ -131,6 +131,7 @@ fun RadioProScreen() {
                     }
                 }
             }
+            if (active) MarkSpurButton(a.freq, app.pocketspectra.data.channelWidth(a.bandwidth), Modifier.align(Alignment.TopEnd).padding(end = 4.dp, top = 80.dp))
         }
 
         // ---------------------------------------------------------------- controls

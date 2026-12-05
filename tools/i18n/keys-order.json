@@ -4802,5 +4802,77 @@
 [
 "Dunkel",
 "ui/Theme.kt:36"
+],
+[
+"Störung",
+"ui/SpurMark.kt:50"
+],
+[
+"Störsignal wird gefiltert",
+"ui/SpurMark.kt:56"
+],
+[
+"Bei {0} MHz: {1} kHz breit, {2} dB über dem Rauschen. Es wird ab jetzt aus dem Empfang entfernt, auch nach einem Neustart. Löschen unter Einstellungen → Störungen.",
+"ui/SpurMark.kt:57"
+],
+[
+"Kein Störsignal gefunden",
+"ui/SpurMark.kt:59"
+],
+[
+"An der eingestellten Frequenz ist nichts deutlich über dem Rauschen. Stelle genau auf die Störung ein (im Spektrum antippen) und versuche es nochmal.",
+"ui/SpurMark.kt:60"
+],
+[
+"Zu breit zum Filtern",
+"ui/SpurMark.kt:61"
+],
+[
+"Das Signal bei {0} MHz ist {1} kHz breit: ein Sender oder eine breite Störung. Ein Filter würde das Nutzsignal mit entfernen.",
+"ui/SpurMark.kt:62"
+],
+[
+"Mitte des Sticks",
+"ui/SpurMark.kt:63"
+],
+[
+"Hier liegt die Gleichspannungsspitze des Sticks selbst; sie wird schon ausgeblendet.",
+"ui/SpurMark.kt:64"
+],
+[
+"Schon in der Liste",
+"ui/SpurMark.kt:65"
+],
+[
+"Dieses Störsignal wird bereits gefiltert.",
+"ui/SpurMark.kt:65"
+],
+[
+"Noch kein Spektrum",
+"ui/SpurMark.kt:66"
+],
+[
+"Starte den Empfang und warte eine Sekunde, dann nochmal.",
+"ui/SpurMark.kt:66"
+],
+[
+"Rückgängig",
+"ui/SpurMark.kt:73"
+],
+[
+"Eigene Störsignale: keine. Im Radio auf die Störung einstellen und über dem Spektrum „Störung“ tippen.",
+"ui/SpurMark.kt:82"
+],
+[
+"Eigene Störsignale",
+"ui/SpurMark.kt:86"
+],
+[
+"{0} MHz · {1} kHz breit",
+"ui/SpurMark.kt:89"
+],
+[
+"Störsignal {0} MHz löschen",
+"ui/SpurMark.kt:91"
 ]
 ]

@@ -8,9 +8,12 @@
 //   cancel   audio SINAD of NFM, AM and UKW stations with a spur in the channel, filter off vs on
 //   wide     DAB (2.048 MS/s, flat OFDM block) and ADS-B (2.4 MS/s, 1 us pulses) on raw cu8 bytes:
 //            wobbling lines removed by SpurCanceller::processCu8, the wanted signal left as it was
+//   manual   marking by hand: a lone carrier (which the automatic search rightly leaves alone) is
+//            found, listed and kept; noise, a broad UKW station, the DC spike are refused; a line
+//            in the channel centre is removed when marked, never when only learned
 //   protect  no spur present but listed: audio unchanged; station on the line's frequency: untouched
 //            (bit-exact); a strong signal appearing on a line passes (the notch steps aside)
-// Usage: spur_test [detect|cancel|protect|wide]
+// Usage: spur_test [detect|cancel|protect|wide|manual]
 #include "analog_rx.h"
 #include "spectrum.h"
 #include "spur_filter.h"
@@ -426,6 +429,71 @@ static void wideCase(const char* name, double fs, bool pulses) {
   check(load < 0.25, "Rechenzeit tragbar");
 }
 
+static void testManual() {
+  printf("== Markieren von Hand\n");
+  Spectrum sp;
+  SpurDetector det;
+  sp.setSampleRate((uint32_t)kFs);
+  sp.setSpurDetector(&det);
+  Band b;
+  b.center = 145.0e6;
+  b.carriers.push_back({145.3e6 + 700, 5});            // a lone steady carrier: not found automatically
+  b.fms.push_back({144.6e6, 25, 60000, 0, 0, 0, true});  // a broad station
+  SpurMark m0 = det.mark(145.3e6, 5000);
+  check(m0.code == SpurMark::NoData, "ohne Spektrum: keine Analyse (%d)", m0.code);
+  runDetect(b, sp, 6);
+  check(!listed(det.lines(), 145.3007e6), "einzelner Träger automatisch nicht gefiltert");
+  SpurMark m = det.mark(145.3e6, 6250);
+  check(m.code == SpurMark::Ok && std::fabs(m.hz - 145.3007e6) < 1500 && m.widthHz <= 6000,
+        "Träger markiert: %.4f MHz, Breite %.1f kHz, %.0f dB über dem Rauschen", m.hz / 1e6, m.widthHz / 1e3, m.promDb);
+  check(det.mark(145.3e6, 6250).code == SpurMark::Already, "zweimal markieren: schon in der Liste");
+  check(det.mark(145.15e6, 6250).code == SpurMark::NoSignal, "Rauschen: kein Signal");
+  check(det.mark(144.6e6, 6250).code == SpurMark::TooWide, "UKW-Sender: zu breit");
+  check(det.mark(145.0e6, 6250).code == SpurMark::AtCentre, "Stick-Mitte (DC): abgelehnt");
+  runDetect(b, sp, 1);
+  auto l = det.lines();
+  bool man = false;
+  for (auto& x : l) if (std::fabs(x.hz - 145.3007e6) < 3000) man = x.manual;
+  check(listed(l, 145.3007e6) && man, "markierte Linie in der Liste (von Hand)");
+  det.reset();
+  runDetect(b, sp, 1);
+  check(listed(det.lines(), 145.3007e6) && det.manualLines().size() == 1, "„Neu lernen“ behält die markierte Linie");
+  // elsewhere and back: kept while out of view
+  Band b2; b2.center = 150e6;
+  runDetect(b2, sp, 2);
+  runDetect(b, sp, 1);
+  check(listed(det.lines(), 145.3007e6), "nach Umschalten der Frequenz noch da");
+  det.removeManual(det.manualLines()[0].hz);
+  runDetect(b, sp, 1);
+  check(!listed(det.lines(), 145.3007e6) && det.manualLines().empty(), "gelöscht: nicht mehr gefiltert");
+  // restored from storage (no level yet): listed once seen
+  det.addManual(145.3007e6, 2000);
+  runDetect(b, sp, 1);
+  check(listed(det.lines(), 145.3007e6), "aus dem Speicher wiederhergestellt");
+
+  // canceller: a line right in the channel centre (tuned onto it)
+  for (bool manual : {false, true}) {
+    SpurCanceller sc;
+    const double fs = 48000;
+    sc.setSpurs({SpurLine{150.0, 800.f, (float)(20 * std::log10(0.05)), manual}});
+    std::mt19937 rng(3); std::normal_distribution<double> nd(0, 0.01);
+    std::vector<cf> x(4800), ref(4800);
+    double ph = 0, pin = 0, pout = 0;
+    for (int blk = 0; blk < 40; blk++) {
+      for (size_t i = 0; i < x.size(); i++) {
+        ph += 2 * M_PI * 150.0 / fs;
+        ref[i] = cf((float)nd(rng), (float)nd(rng));
+        x[i] = ref[i] + std::polar(0.05f, (float)ph);
+      }
+      sc.process(x.data(), x.size(), (float)fs, 0.0, 12500.f);
+      if (blk >= 30) for (size_t i = 0; i < x.size(); i++) { pin += 0.05 * 0.05; pout += std::norm(x[i] - ref[i]); }
+    }
+    double supp = 10 * std::log10(pin / std::max(pout, 1e-12));
+    if (manual) check(supp > 15, "markierte Linie in der Kanalmitte entfernt (%.1f dB)", supp);
+    else check(supp < 1, "gelernte Linie in der Kanalmitte bleibt (Träger des Senders) (%.1f dB)", supp);
+  }
+}
+
 static void testWide() {
   printf("== Breitband (DAB, ADS-B)\n");
   wideCase("DAB", 2048000, false);
@@ -438,6 +506,7 @@ int main(int argc, char** argv) {
   if (what == "all" || what == "cancel") testCancel();
   if (what == "all" || what == "protect") testProtect();
   if (what == "all" || what == "wide") testWide();
+  if (what == "all" || what == "manual") testManual();
   printf("Störlinienfilter: %d/%d Prüfungen bestanden\nRESULT %s\n", checks - fails, checks, fails ? "FEHLER" : "OK");
   return fails ? 1 : 0;
 }

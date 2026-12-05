@@ -60,16 +60,43 @@ std::vector<SpurLine> SpurDetector::lines() const {
 }
 
 void SpurDetector::feed(const float* db, int n, int64_t centerHz, uint32_t fs) {
+    if (centerHz == 0 || fs == 0 || n < 4 * kSeg) return;
     {
         std::lock_guard<std::mutex> l(mtx_);
+        bool changed = false;
         if (resetReq_) {  // applied here: the candidates belong to the processing thread
             resetReq_ = false;
-            cands_.clear();
+            cands_.erase(std::remove_if(cands_.begin(), cands_.end(), [](const Cand& c) { return !c.manual; }), cands_.end());
             views_.clear();
             frames_ = 0;
+            changed = true;
         }
+        for (auto& c : manualAdd_) {
+            // one line, one candidate: a learned line at the same place becomes the marked one
+            cands_.erase(std::remove_if(cands_.begin(), cands_.end(), [&](const Cand& o) {
+                return std::fabs(o.hz - c.hz) <= std::max(kMatchHz, 0.5 * (o.width + c.width)); }), cands_.end());
+            cands_.push_back(c);
+            changed = true;
+        }
+        manualAdd_.clear();
+        for (double hz : manualDel_) {
+            cands_.erase(std::remove_if(cands_.begin(), cands_.end(), [&](const Cand& o) {
+                return o.manual && std::fabs(o.hz - hz) <= kMatchHz; }), cands_.end());
+            changed = true;
+        }
+        manualDel_.clear();
+        if (changed) publish();
+        // running average of the raw spectrum (about 0.5 s) for marking by hand
+        if ((int)snap_.size() != n || centerHz != snapCenter_ || fs != snapFs_) {
+            snap_.assign(n, 0.f);
+            snapCenter_ = centerHz;
+            snapFs_ = fs;
+            snapFrames_ = 0;
+        }
+        const float a = 1.f / std::min(++snapFrames_, kFramesPerBlock);
+        for (int i = 0; i < n; i++) snap_[i] += a * (dbToPow(db[i]) - snap_[i]);
     }
-    if (!enabled_.load() || centerHz == 0 || fs == 0 || n < 4 * kSeg) return;
+    if (!enabled_.load()) return;
     if ((int)acc_.size() != n || centerHz != accCenter_ || fs != accFs_) {
         acc_.assign(n, 0.f);
         frames_ = 0;
@@ -163,8 +190,9 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
         float dl = best->level - c.level;
         // a confirmed spur keeps its learned level against a signal on top of it (that is
         // what lets the notch step aside); a gain change (relevel) takes the new level at once
-        if (relevel) {
+        if (relevel || !c.levelKnown) {
             c.level = best->level;
+            c.levelKnown = true;
         } else if (!c.confirmed || std::fabs(dl) <= 3.f) {
             c.level += a * dl;
             c.levelVar = (1 - a) * (c.levelVar + a * dl * dl);
@@ -188,7 +216,8 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
         Cand& a = cands_[i];
         Cand& b = cands_[i + 1];
         if (b.hz - a.hz <= std::max(kMatchHz, 1.0 * std::max(a.width, b.width))) {
-            Cand& keep = (a.confirmed != b.confirmed) ? (a.confirmed ? a : b) : (a.inView >= b.inView ? a : b);
+            Cand& keep = (a.manual != b.manual) ? (a.manual ? a : b)
+                       : (a.confirmed != b.confirmed) ? (a.confirmed ? a : b) : (a.inView >= b.inView ? a : b);
             Cand k = keep;
             k.presence = std::max(a.presence, b.presence);
             cands_[i] = k;
@@ -199,12 +228,13 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
     }
     // forget what was not a line after all, and confirmed spurs that went away
     cands_.erase(std::remove_if(cands_.begin(), cands_.end(), [](const Cand& c) {
+        if (c.manual) return false;  // marked by hand: stays until removed
         if (c.confirmed) return c.gone >= kGoneBlocks;
         return c.inView >= 4 && c.presence < 0.5f;
     }), cands_.end());
     if (cands_.size() > kMaxCands) {
         std::stable_sort(cands_.begin(), cands_.end(), [](const Cand& a, const Cand& b) {
-            return (a.confirmed ? 1e9f : a.presence * a.inView) > (b.confirmed ? 1e9f : b.presence * b.inView);
+            return (a.manual ? 2e9f : a.confirmed ? 1e9f : a.presence * a.inView) > (b.manual ? 2e9f : b.confirmed ? 1e9f : b.presence * b.inView);
         });
         cands_.resize(kMaxCands);
     }
@@ -220,9 +250,16 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
     fprintf(stderr, "--\n");
 #endif
 
+    std::lock_guard<std::mutex> l(mtx_);
+    publish();
+}
+
+// The confirmed and marked lines as the list for the receivers and the display. Under mtx_.
+void SpurDetector::publish() {
     std::vector<SpurLine> out;
-    for (auto& c : cands_)
-        if (c.confirmed) out.push_back({c.hz, c.width, c.level});
+    if (enabled_.load())
+        for (auto& c : cands_)
+            if (c.confirmed && c.levelKnown) out.push_back({c.hz, c.width, c.level, c.manual});
     std::sort(out.begin(), out.end(), [](const SpurLine& a, const SpurLine& b) { return a.hz < b.hz; });
     // pieces of one wobbling line (overlapping) become one line spanning both
     std::vector<SpurLine> merged;
@@ -235,13 +272,13 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
                 m.hz = (lo + hi) / 2;
                 m.widthHz = (float)(hi - lo);
                 m.levelDb = std::max(m.levelDb, o.levelDb);
+                m.manual = m.manual || o.manual;
                 continue;
             }
         }
         merged.push_back(o);
     }
     out = std::move(merged);
-    std::lock_guard<std::mutex> l(mtx_);
     if (out.size() != out_.size()) LOGI("spur filter: %zu spur lines (comb %.1f kHz)", out.size(), combHz_.load() / 1000);
     out_ = std::move(out);
     count_.store((int)out_.size());
@@ -265,7 +302,7 @@ void SpurDetector::addView(double lo, double hi) {
 void SpurDetector::classify() {
     std::vector<const Cand*> s;
     for (auto& c : cands_)
-        if (c.steady || c.confirmed) s.push_back(&c);
+        if ((c.steady || c.confirmed) && !c.manual) s.push_back(&c);  // a marked line says nothing about a comb
     if (s.size() > 60) {
         std::sort(s.begin(), s.end(), [](const Cand* a, const Cand* b) { return a->prom > b->prom; });
         s.resize(60);
@@ -370,6 +407,72 @@ void SpurDetector::classify() {
     }
 }
 
+SpurMark SpurDetector::mark(double hz, double searchHz) {
+    SpurMark r;
+    std::lock_guard<std::mutex> l(mtx_);
+    const int n = (int)snap_.size();
+    if (n < 4 * kSeg || snapFrames_ < kFramesPerBlock || snapFs_ == 0) return r;  // NoData
+    const double binHz = (double)snapFs_ / n;
+    auto bin = [&](double f) { return (int)std::lround((f - (double)snapCenter_) / binHz) + n / 2; };
+    const int lo = (int)(n * 0.06), hi = (int)(n * 0.94);
+    int a = std::max(lo + 2, bin(hz - searchHz)), b = std::min(hi - 3, bin(hz + searchHz));
+    if (a > b) return r;  // NoData: not in the band received now
+    // the stick's own DC offset sits in the centre (hidden in the display): nothing to mark there
+    if (std::abs(bin(hz) - n / 2) <= 6) { r.code = SpurMark::AtCentre; return r; }
+    std::vector<float> lv(n);
+    for (int i = 0; i < n; i++) lv[i] = 10.f * std::log10(snap_[i] + 1e-20f);
+    // noise floor around the place: 25th percentile of the neighbouring segments
+    const int c0 = std::clamp((a + b) / 2, 0, n - 1);
+    const int fLo = std::max(0, c0 - 3 * kSeg), fHi = std::min(n, c0 + 3 * kSeg);
+    std::vector<float> t(lv.begin() + fLo, lv.begin() + fHi);
+    std::nth_element(t.begin(), t.begin() + t.size() / 4, t.end());
+    const float floor = t[t.size() / 4];
+    int k = a;
+    for (int i = a; i <= b; i++) if (lv[i] > lv[k]) k = i;
+    r.promDb = lv[k] - floor;
+    if (r.promDb < kManualPromDb) { r.code = SpurMark::NoSignal; return r; }
+    if (std::abs(k - n / 2) <= 6) { r.code = SpurMark::AtCentre; return r; }
+    int le = k, ri = k;
+    while (le > lo && lv[le - 1] > lv[k] - 6.f) le--;
+    while (ri < hi - 1 && lv[ri + 1] > lv[k] - 6.f) ri++;
+    r.widthHz = (float)((ri - le + 1) * binHz);
+    float y0 = lv[k - 1], y1 = lv[k], y2 = lv[k + 1], den = y0 - 2 * y1 + y2;
+    float d = std::fabs(den) > 1e-6f ? std::clamp(0.5f * (y0 - y2) / den, -0.5f, 0.5f) : 0.f;
+    r.hz = (double)snapCenter_ + (k + d - n / 2) * binHz;
+    if (r.widthHz > kMaxWidthHz) { r.code = SpurMark::TooWide; return r; }
+    for (auto& m : manual_)
+        if (std::fabs(m.hz - r.hz) <= std::max(kMatchHz, 0.5 * (m.widthHz + r.widthHz))) { r.code = SpurMark::Already; return r; }
+    Cand c;
+    c.hz = r.hz; c.width = r.widthHz; c.level = lv[k]; c.prom = r.promDb;
+    c.inView = kSteadyBlocks; c.steady = true; c.confirmed = true; c.manual = true;
+    manualAdd_.push_back(c);
+    manual_.push_back({r.hz, r.widthHz, lv[k], true});
+    r.code = SpurMark::Ok;
+    return r;
+}
+
+void SpurDetector::addManual(double hz, float widthHz) {
+    std::lock_guard<std::mutex> l(mtx_);
+    for (auto& m : manual_) if (std::fabs(m.hz - hz) <= kMatchHz) return;
+    Cand c;
+    c.hz = hz; c.width = std::clamp(widthHz, 100.f, kMaxWidthHz);
+    c.inView = kSteadyBlocks; c.steady = true; c.confirmed = true; c.manual = true;
+    c.levelKnown = false;  // the level is taken when the line is next in view
+    manualAdd_.push_back(c);
+    manual_.push_back({hz, c.width, 0.f, true});
+}
+
+void SpurDetector::removeManual(double hz) {
+    std::lock_guard<std::mutex> l(mtx_);
+    manual_.erase(std::remove_if(manual_.begin(), manual_.end(), [&](const SpurLine& m) { return std::fabs(m.hz - hz) <= kMatchHz; }), manual_.end());
+    manualDel_.push_back(hz);
+}
+
+std::vector<SpurLine> SpurDetector::manualLines() const {
+    std::lock_guard<std::mutex> l(mtx_);
+    return manual_;
+}
+
 void SpurDetector::hide(float* db, int n, int64_t centerHz, uint32_t fs) const {
     if (!enabled_.load() || centerHz == 0 || fs == 0) return;
     std::lock_guard<std::mutex> l(mtx_);
@@ -410,6 +513,7 @@ void SpurCanceller::setSpurs(const std::vector<SpurLine>& rel, double combHz, in
         }
         nt.relHz = s.hz;
         nt.width = s.widthHz;
+        nt.manual = s.manual;
         nt.used = false;
         // harmonic number on the comb: the line must sit on n * comb (within its wobble)
         long h = 0;
@@ -555,7 +659,8 @@ void SpurCanceller::process(cf* x, size_t n, float fs, double tunedHz, float cha
             nt.warm = 0;
             continue;
         }
-        const bool centre = std::fabs(f) < protect;  // the wanted carrier: never touched
+        // the wanted carrier: never touched, unless the user marked this line by hand
+        const bool centre = !nt.manual && std::fabs(f) < protect;
         // a line wider than a quarter of the channel cannot be notched without taking the signal
         // with it (that is the reference mode's job): leave it alone
         if (nt.width > 0.25f * chanBw) {
@@ -610,7 +715,7 @@ void SpurCanceller::process(cf* x, size_t n, float fs, double tunedHz, float cha
             }
             // never into the protected centre
             float fHz = (float)f0 + d / toRad;
-            if (std::fabs(fHz) < protect) d = ((fHz >= 0 ? protect : -protect) - (float)f0) * toRad;
+            if (!nt.manual && std::fabs(fHz) < protect) d = ((fHz >= 0 ? protect : -protect) - (float)f0) * toRad;
             if (!nt.bypass && !centre && present && nt.lock > 0.5f && nt.warm >= (int)(0.2f * fs)) {
                 x[i] -= e * ph;
                 working = true;

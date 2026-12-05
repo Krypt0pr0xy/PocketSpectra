@@ -90,6 +90,7 @@ fun PagerScreen() {
         error?.let { item { Text(it, color = Bad) } }
         item {
             val a = Radio.analog.collectAsState().value
+          androidx.compose.foundation.layout.Box {
             SpectrumWaterfall(
                 modifier = Modifier.fillMaxWidth().height(130.dp),
                 active = active,
@@ -99,6 +100,8 @@ fun PagerScreen() {
                 markerWidthHz = 12_500,
                 zoom = 8f,
             )
+            if (active) MarkSpurButton(freq, 12_500, Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp))
+          }
         }
         item { SectionTitle(tr("Bekannte Kanäle")) }
         items(PAGER_PRESETS, key = { "preset-${it.freq}" }) { p ->

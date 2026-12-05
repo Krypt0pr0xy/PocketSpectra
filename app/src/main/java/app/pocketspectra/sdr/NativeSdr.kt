@@ -135,6 +135,12 @@ object NativeSdr {
     external fun spursActive(): Int
     external fun spurCombHz(): Double
     external fun spurReset()
+    /** Marks the signal near [hz] (absolute) as interference: [code (0 ok, 1 no signal, 2 too wide, 3 no data, 4 centre, 5 already), hz, width Hz, dB above noise] */
+    external fun spurMark(hz: Double, searchHz: Double): DoubleArray
+    external fun spurManualAdd(hz: Double, widthHz: Float)
+    external fun spurManualRemove(hz: Double)
+    /** Lines marked by hand: [hz, width, hz, width, …] */
+    external fun spurManualList(): DoubleArray
     /** Scanner squelch: [quality 0..1 or -1, present, modulated, decision counter] */
     external fun scanDetect(): FloatArray
     external fun squelchOpen(): Boolean

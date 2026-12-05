@@ -381,6 +381,25 @@ JNIEXPORT jint JNICALL FN(spurCount)(JNIEnv*, jobject) { return E().spurs.count(
 JNIEXPORT jint JNICALL FN(spursActive)(JNIEnv*, jobject) { return E().spursActive(); }
 JNIEXPORT jdouble JNICALL FN(spurCombHz)(JNIEnv*, jobject) { return E().spurs.combHz(); }
 JNIEXPORT void JNICALL FN(spurReset)(JNIEnv*, jobject) { E().spurs.reset(); }
+// Marking by hand: [code, hz, width Hz, dB above noise]; restore, remove, list [hz, width, ...]
+JNIEXPORT jdoubleArray JNICALL FN(spurMark)(JNIEnv* env, jobject, jdouble hz, jdouble searchHz) {
+    SpurMark m = E().spurs.mark(hz, searchHz);
+    jdouble v[4] = {(jdouble)m.code, m.hz, m.widthHz, m.promDb};
+    jdoubleArray r = env->NewDoubleArray(4);
+    if (!r) return nullptr;
+    env->SetDoubleArrayRegion(r, 0, 4, v);
+    return r;
+}
+JNIEXPORT void JNICALL FN(spurManualAdd)(JNIEnv*, jobject, jdouble hz, jfloat width) { E().spurs.addManual(hz, width); }
+JNIEXPORT void JNICALL FN(spurManualRemove)(JNIEnv*, jobject, jdouble hz) { E().spurs.removeManual(hz); }
+JNIEXPORT jdoubleArray JNICALL FN(spurManualList)(JNIEnv* env, jobject) {
+    std::vector<jdouble> v;
+    for (auto& l : E().spurs.manualLines()) { v.push_back(l.hz); v.push_back(l.widthHz); }
+    jdoubleArray r = env->NewDoubleArray((jsize)v.size());
+    if (!r) return nullptr;
+    env->SetDoubleArrayRegion(r, 0, (jsize)v.size(), v.data());
+    return r;
+}
 JNIEXPORT jboolean JNICALL FN(squelchOpen)(JNIEnv*, jobject) { return E().analog.squelchOpen(); }
 // AIS frames: records of [channel u8][level dB i8][length u16 LE][payload]
 JNIEXPORT jbyteArray JNICALL FN(aisPoll)(JNIEnv* env, jobject) {

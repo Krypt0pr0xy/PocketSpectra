@@ -1,6 +1,6 @@
 # Funktionsliste Pocket Spectra
 
-Stand 1.12.0 (05.12.2026). Diese Liste enthält jede Funktion der App mit fester Nummer und sagt, womit sie geprüft wird. Sie soll sicherstellen, dass bei Änderungen nichts Bestehendes verloren geht und dass bei neuen Funktionen auch die alten wieder getestet werden.
+Stand 1.13.0 (05.12.2026). Diese Liste enthält jede Funktion der App mit fester Nummer und sagt, womit sie geprüft wird. Sie soll sicherstellen, dass bei Änderungen nichts Bestehendes verloren geht und dass bei neuen Funktionen auch die alten wieder getestet werden.
 
 ## Regeln
 
@@ -159,6 +159,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | E-06 | Direct Sampling (Kurzwelle mit V3) | Einstellungen | `ui:E-06` | ja |
 | E-07 | DAB+-Senderliste löschen | Einstellungen | `ui:E-07` | – |
 | E-09 | Störlinien automatisch entfernen (Standard: an): Erkennung fester Störlinien im Spektrum (Kamm gleichen Abstands von Netzteilen/Ladegeräten, Oberwellen des 28,8-MHz-Quarzes); Sender, Rasterträger und zeitweise Signale bleiben unberührt; Entfernen im Empfangskanal vor der Demodulation (Nachbildung aus einer Bezugslinie außerhalb des Kanals oder phasengeregelte Kerbe), Kanalmitte nie, Linie unter einem Sender wird durchgelassen; bei DAB+, ADS-B, 433 MHz, AIS und ACARS im ganzen Band (bis 8 stärkste Linien, schmale Kerben); Linien im Wasserfall ausgeblendet; Anzeige der erkannten Linien, „Neu lernen“ | Einstellungen | `host:spur` `ui:E-09` | ja |
+| E-10 | Störsignal von Hand filtern: Knopf „Störung“ über dem Spektrum (Radio, Profi-Ansicht, DMR/dPMR/M17, Pager) analysiert das Signal an der eingestellten Frequenz; schmale Linie (bis 25 kHz, ≥ 6 dB über dem Rauschen) wird dauerhaft gefiltert, auch in der Kanalmitte und bei DAB+/ADS-B/433 MHz im ganzen Band; breite Signale, Rauschen und die Stick-Mitte werden mit Begründung abgelehnt; Rückgängig, Liste mit Löschen in den Einstellungen; „Neu lernen“ behält sie | Radio, Einstellungen | `host:spur` `ui:E-10` | ja |
 | E-08 | Karten: eigener Kachelserver statt tile.openstreetmap.org (https, {z}/{x}/{y}) | Einstellungen | `junit:TileServerTest` `ui:E-08` | ja |
 
 ## X – Extras

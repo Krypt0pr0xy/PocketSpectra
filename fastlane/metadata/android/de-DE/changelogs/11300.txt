@@ -1,0 +1,1 @@
+Neu: Störsignal von Hand filtern. Auf die Störung einstellen und über dem Spektrum „Störung“ tippen: Die App prüft das Signal und filtert es dauerhaft, wenn es eine schmale Störlinie ist. Liste und Löschen unter Einstellungen → Störungen.
