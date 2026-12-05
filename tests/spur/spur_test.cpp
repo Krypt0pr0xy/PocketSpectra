@@ -6,15 +6,18 @@
 //            carrier, an intermittent NFM station, idle carriers on a 100 kHz raster and a lone
 //            steady carrier are NOT; the stick's 28.8 MHz harmonic is; the list survives retuning
 //   cancel   audio SINAD of NFM, AM and UKW stations with a spur in the channel, filter off vs on
+//   wide     DAB (2.048 MS/s, flat OFDM block) and ADS-B (2.4 MS/s, 1 us pulses) on raw cu8 bytes:
+//            wobbling lines removed by SpurCanceller::processCu8, the wanted signal left as it was
 //   protect  no spur present but listed: audio unchanged; station on the line's frequency: untouched
 //            (bit-exact); a strong signal appearing on a line passes (the notch steps aside)
-// Usage: spur_test [detect|cancel|protect]
+// Usage: spur_test [detect|cancel|protect|wide]
 #include "analog_rx.h"
 #include "spectrum.h"
 #include "spur_filter.h"
 #include <cstdio>
 #include <cstring>
 #include <random>
+#include <chrono>
 
 static int fails = 0, checks = 0;
 static void check(bool ok, const char* fmt, ...) {
@@ -341,11 +344,100 @@ static void testProtect() {
   }
 }
 
+// Power in a 1 kHz band around [hz] (mix down, 1 ms boxcar), averaged over x.
+static double linePow(const std::vector<cf>& x, double hz, double fs) {
+  const int L = (int)(fs / 1000);
+  double ph = 0, acc = 0; int nb = 0;
+  for (size_t i = 0; i + L <= x.size(); i += L) {
+    std::complex<double> s = 0;
+    for (int k = 0; k < L; k++) { s += std::complex<double>(x[i + k]) * std::polar(1.0, -ph); ph += 2 * M_PI * hz / fs; }
+    ph = std::fmod(ph, 2 * M_PI);
+    acc += std::norm(s / (double)L); nb++;
+  }
+  return acc / std::max(nb, 1);
+}
+
+// Wideband modes: lines in the cu8 bytes, removed by processCu8, compared with the clean signal.
+static void wideCase(const char* name, double fs, bool pulses) {
+  printf("-- %s, %.3f MS/s\n", name, fs / 1e6);
+  struct L { double hz, amp; double ph = 0, dev = 0; };
+  std::vector<L> lines = {{301000, 6}, {-450200, 4}, {731700, 10}, {-12300, 5}};
+  std::mt19937 rng(7);
+  std::normal_distribution<double> nd(0, 1);
+  std::uniform_real_distribution<double> ud(0, 1);
+  const double sigma = pulses ? 3 : 8;  // ADS-B: quiet band with strong pulses; DAB: flat block
+  const int sec = 6;
+  const size_t chunk = 8192, total = (size_t)(fs * sec) / chunk * chunk;
+  SpurCanceller sc;
+  std::vector<SpurLine> list;
+  for (auto& l : lines) list.push_back({l.hz, 1500.f, (float)(20 * std::log10(l.amp / 128.0))});
+  sc.setSpurs(list);
+  std::vector<cf> clean(chunk), dirty(chunk);
+  std::vector<uint8_t> cuC, cuD;
+  std::vector<cf> outC, outD, refC;  // last 2 s
+  double tProc = 0;
+  int pulseLeft = 0; double pulseAmp = 0;
+  for (size_t done = 0; done < total; done += chunk) {
+    for (size_t i = 0; i < chunk; i++) {
+      double re = sigma * nd(rng), im = sigma * nd(rng);
+      if (pulses) {
+        if (pulseLeft == 0 && ud(rng) < 2e-4) { pulseLeft = (int)std::lround(0.5e-6 * fs) * 2; pulseAmp = 40 + 50 * ud(rng); }
+        if (pulseLeft > 0) { double a = ud(rng) * 2 * M_PI; re += pulseAmp * std::cos(a); im += pulseAmp * std::sin(a); pulseLeft--; }
+      }
+      clean[i] = cf((float)re, (float)im);
+      for (auto& l : lines) {  // each line wobbles by about +-150 Hz (switching supply)
+        l.dev += -l.dev / (0.2 * fs) + 150 * std::sqrt(2.0 / (0.2 * fs)) * nd(rng);
+        l.ph = std::fmod(l.ph + 2 * M_PI * (l.hz + l.dev) / fs, 2 * M_PI);
+        re += l.amp * std::cos(l.ph); im += l.amp * std::sin(l.ph);
+      }
+      dirty[i] = cf((float)re, (float)im);
+    }
+    toCu8(clean, cuC); toCu8(dirty, cuD);
+    auto t0 = std::chrono::steady_clock::now();
+    sc.processCu8(cuD.data(), cuD.size(), (float)fs);
+    tProc += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    if (done >= total - (size_t)(2 * fs)) {
+      for (size_t i = 0; i < chunk; i++) {
+        outC.push_back(cf(cuC[2 * i] - 127.4f, cuC[2 * i + 1] - 127.4f));
+        outD.push_back(cf(cuD[2 * i] - 127.4f, cuD[2 * i + 1] - 127.4f));
+      }
+    }
+  }
+  check(sc.active() == 4, "alle 4 Linien in Arbeit (%d)", sc.active());
+  const double noise1k = 2 * sigma * sigma * 1000 / fs;
+  for (auto& l : lines) {
+    double before = l.amp * l.amp, after = linePow(outD, l.hz, fs) - linePow(outC, l.hz, fs);
+    double supp = 10 * std::log10(before / std::max(after, noise1k * 0.05));
+    check(supp >= 15, "Linie %+.1f kHz um %.1f dB gedämpft (>= 15)", l.hz / 1e3, supp);
+  }
+  // the band between the lines: noise floor not raised (requantization, notch leakage)
+  double fc = 0, fd = 0;
+  for (double hz : {-800e3, -600e3, -300e3, -100e3, 50e3, 150e3, 450e3, 600e3, 850e3}) { fc += linePow(outC, hz, fs); fd += linePow(outD, hz, fs); }
+  double rise = 10 * std::log10(fd / fc);
+  check(rise < 0.5, "Rauschboden zwischen den Linien %+.2f dB (< 0.5)", rise);
+  if (pulses) {
+    double pc = 0, pd = 0;
+    for (size_t i = 0; i < outC.size(); i++) if (std::abs(outC[i]) > 30) { pc += std::abs(outC[i]); pd += std::abs(outD[i]); }
+    double r = pd / std::max(pc, 1.0);
+    check(std::fabs(r - 1) < 0.02, "Pulshöhe erhalten (%.3f)", r);
+  }
+  double load = tProc / sec;
+  printf("   Rechenzeit %.1f %% eines Kerns (4 Linien)\n", 100 * load);
+  check(load < 0.25, "Rechenzeit tragbar");
+}
+
+static void testWide() {
+  printf("== Breitband (DAB, ADS-B)\n");
+  wideCase("DAB", 2048000, false);
+  wideCase("ADS-B", 2400000, true);
+}
+
 int main(int argc, char** argv) {
   std::string what = argc > 1 ? argv[1] : "all";
   if (what == "all" || what == "detect") testDetect();
   if (what == "all" || what == "cancel") testCancel();
   if (what == "all" || what == "protect") testProtect();
+  if (what == "all" || what == "wide") testWide();
   printf("Störlinienfilter: %d/%d Prüfungen bestanden\nRESULT %s\n", checks - fails, checks, fails ? "FEHLER" : "OK");
   return fails ? 1 : 0;
 }

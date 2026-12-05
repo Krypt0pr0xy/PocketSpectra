@@ -1,0 +1,1 @@
+Störlinienfilter wirkt jetzt auch bei DAB+, ADS-B, 433 MHz, AIS und ACARS: feste Störlinien werden aus dem ganzen Empfangsband entfernt. Neu: Update-Prüfung in Testversionen.

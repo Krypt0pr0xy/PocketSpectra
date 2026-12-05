@@ -136,7 +136,7 @@ for t in $TESTS; do
       D=$(stage spur dsp.h dsp.cpp analog_rx.h spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp spectrum.h spectrum.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/spur/spur_test.cpp $D/
       KF=$ROOT/third_party/welle.io/src/libs/kiss_fft
-      g++ -O2 -std=c++17 -I$D -I$KF -o $D/t $D/spur_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/spectrum.cpp $D/fifo_writer.cpp $KF/kiss_fft.c -pthread
+      g++ -O3 -ffast-math -fno-finite-math-only -std=c++17 -I$D -I$KF -o $D/t $D/spur_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/spectrum.cpp $D/fifo_writer.cpp $KF/kiss_fft.c -pthread
       $D/t ${SPUR_ARGS:-} ;;
     perf)
       D=$(stage perf dsp.h dsp.cpp analog_rx.h spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp ais_rx.h ais_rx.cpp acars_rx.h acars_rx.cpp spectrum.h spectrum.cpp common.h fifo_writer.h fifo_writer.cpp)

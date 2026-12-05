@@ -1,0 +1,1 @@
+The spur filter now also works for DAB+, ADS-B, 433 MHz, AIS and ACARS: fixed interference lines are removed from the whole receive band.

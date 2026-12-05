@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Automatic spur filter, see spur_filter.h.
 #include "spur_filter.h"
+#include <functional>
 #include <cmath>
 
 namespace {
@@ -624,4 +625,119 @@ void SpurCanceller::process(cf* x, size_t n, float fs, double tunedHz, float cha
         nt.e = e;
         if (working) active_++;
     }
+}
+
+void SpurCanceller::processWide(cf* x, size_t n, float fs) {
+    active_ = 0;
+    if (notches_.empty() || n == 0) return;
+    constexpr int K = 64;                     // samples per loop update
+    const float fsB = fs / K;
+    const float protect = 5000.f;             // stick DC offset and its residue: never a spur
+    const float aShort = 1.f - std::exp(-1.f / (0.01f * fsB));
+    const float aLong = 1.f - std::exp(-1.f / (5.f * fsB));
+    const float aLock = 1.f - std::exp(-1.f / (0.02f * fsB));
+    const int warmBlocks = (int)(0.2f * fsB);
+    // at most kMaxWide notches, the strongest lines (a 100 kHz comb puts 20 into the band; each
+    // costs about 2 % of a phone core at 2.4 MS/s)
+    auto eligible = [&](const Notch& nt) {
+        return std::fabs(nt.relHz) >= protect && std::fabs(nt.relHz) <= 0.48 * fs && nt.width <= SpurDetector::kMaxWidthHz;
+    };
+    constexpr int kMaxWide = 8;
+    float minPow = 0;
+    {
+        std::vector<float> p;
+        for (auto& nt : notches_) if (eligible(nt)) p.push_back(nt.pow);
+        if ((int)p.size() > kMaxWide) {
+            std::nth_element(p.begin(), p.begin() + (kMaxWide - 1), p.end(), std::greater<float>());
+            minPow = p[kMaxWide - 1];
+        }
+    }
+    int used = 0;
+    for (auto& nt : notches_) {
+        const double f0 = nt.relHz;           // relative to the stick centre = 0 Hz here
+        if (!eligible(nt) || nt.pow < minPow || used >= kMaxWide) {
+            nt.warm = 0;
+            continue;
+        }
+        used++;
+        const float bt = std::clamp(0.01f * nt.width, 30.f, 150.f);
+        const float alpha = 1.f - std::exp(-(float)kTwoPi * bt / fs);
+        const float lpHz = std::clamp(nt.width, 1000.f, 5000.f);
+        const float aLp = 1.f - std::exp(-(float)kTwoPi * lpHz / fs);
+        // loop at the block rate (rad per block)
+        const float zeta = 0.707f, wnT = 2.f * (0.2f * lpHz) / (zeta + 1.f / (4 * zeta)) / fsB;
+        const float kp = 2 * zeta * wnT, ki = wnT * wnT;
+        const float fllMax = std::clamp(1.0f * nt.width, 300.f, 5000.f);
+        const float toRadB = (float)(kTwoPi / fsB);
+        const cf step0 = std::polar(1.f, (float)(kTwoPi * f0 / fs));
+        cf ph = nt.ph, e = nt.e, lp = nt.lp;
+        float frB = nt.fll * toRadB;
+        bool working = false;
+        for (size_t i0 = 0; i0 < n; i0 += K) {
+            // checks and loop once per block
+            float p = std::norm(e);
+            nt.ePow += aShort * (p - nt.ePow);
+            if (nt.warm < warmBlocks) {
+                nt.warm++;
+                nt.ref = nt.ref > 0 && nt.warm > 1 ? nt.ref + (p - nt.ref) / nt.warm : p;
+            } else if (!nt.bypass) {
+                nt.ref += aLong * (p - nt.ref);
+            }
+            if (!nt.bypass && nt.ePow > 4.f * nt.ref && nt.warm >= warmBlocks) nt.bypass = true;
+            else if (nt.bypass && nt.ePow < 2.f * nt.ref) nt.bypass = false;
+            const bool present = nt.ref > 0.1f * nt.pow && nt.ref < 10.f * nt.pow;
+            float err = dsp::fastAtan2(lp.imag(), lp.real());
+            float dB = frB;
+            if (!nt.bypass) {
+                nt.lock += aLock * (std::cos(err) - nt.lock);
+                frB = std::clamp(frB + ki * err, -fllMax * toRadB, fllMax * toRadB);
+                dB = frB + kp * err;
+            }
+            const cf step = step0 * std::polar(1.f, dB / K);
+            const bool on = !nt.bypass && present && nt.lock > 0.5f && nt.warm >= warmBlocks;
+            const size_t end = std::min(n, i0 + K);
+            if (on) {
+                for (size_t i = i0; i < end; i++) {
+                    cf b = x[i] * std::conj(ph);
+                    e += alpha * (b - e);
+                    lp += aLp * (b - lp);
+                    x[i] -= e * ph;
+                    ph *= step;
+                }
+                working = true;
+            } else {
+                for (size_t i = i0; i < end; i++) {
+                    cf b = x[i] * std::conj(ph);
+                    e += alpha * (b - e);
+                    lp += aLp * (b - lp);
+                    ph *= step;
+                }
+            }
+            ph /= std::abs(ph);
+        }
+        nt.lp = lp;
+        nt.fll = frB / toRadB;
+        nt.ph = ph;
+        nt.e = e;
+        if (working) active_++;
+    }
+}
+
+void SpurCanceller::processCu8(uint8_t* cu8, size_t nBytes, float fs) {
+    const size_t n = nBytes / 2;
+    if (notches_.empty() || n == 0) { active_ = 0; return; }
+    if (wideBuf_.size() < n) wideBuf_.resize(n);
+    cf* x = wideBuf_.data();
+    cu8ToComplex(cu8, x, n);
+    processWide(x, n, fs);
+    if (active_ == 0) return;
+    uint32_t r = dither_;
+    auto dith = [&r] { r = r * 1664525u + 1013904223u; return (float)(r >> 8) * (1.f / 16777216.f) - 0.5f; };
+    for (size_t i = 0; i < n; i++) {
+        long vi = std::lround(x[i].real() * 128.f + 127.4f + dith());
+        long vq = std::lround(x[i].imag() * 128.f + 127.4f + dith());
+        cu8[2 * i] = (uint8_t)std::clamp(vi, 0L, 255L);
+        cu8[2 * i + 1] = (uint8_t)std::clamp(vq, 0L, 255L);
+    }
+    dither_ = r;
 }

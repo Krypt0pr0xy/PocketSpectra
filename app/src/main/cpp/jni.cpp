@@ -378,7 +378,7 @@ JNIEXPORT jfloat JNICALL FN(channelSnr)(JNIEnv*, jobject) { return E().analog.sn
 // Spur filter: on/off, confirmed lines, notches working on the current channel, comb spacing, forget all
 JNIEXPORT void JNICALL FN(setSpurFilter)(JNIEnv*, jobject, jboolean on) { E().spurs.setEnabled(on); }
 JNIEXPORT jint JNICALL FN(spurCount)(JNIEnv*, jobject) { return E().spurs.count(); }
-JNIEXPORT jint JNICALL FN(spursActive)(JNIEnv*, jobject) { return E().analog.spursActive(); }
+JNIEXPORT jint JNICALL FN(spursActive)(JNIEnv*, jobject) { return E().spursActive(); }
 JNIEXPORT jdouble JNICALL FN(spurCombHz)(JNIEnv*, jobject) { return E().spurs.combHz(); }
 JNIEXPORT void JNICALL FN(spurReset)(JNIEnv*, jobject) { E().spurs.reset(); }
 JNIEXPORT jboolean JNICALL FN(squelchOpen)(JNIEnv*, jobject) { return E().analog.squelchOpen(); }

@@ -106,6 +106,14 @@ public:
     // In-place on the channel samples. fs: their rate; tunedHz: frequency at 0 Hz of these samples
     // relative to the stick centre; chanBw: channel bandwidth (protects the centre, limits the notch).
     void process(cf* x, size_t n, float fs, double tunedHz, float chanBw);
+    // Wideband variant for the modes without an analog channel (DAB, ADS-B, 433 MHz, AIS, ACARS):
+    // in-place on the full stick band (0 Hz = stick centre). Same tracking notch, but the loop and
+    // the signal checks run once per 64 samples, so it is cheap enough at 2 MS/s. A notch is at
+    // most a few hundred Hz wide: of a 1.5 MHz DAB block or a 1 us ADS-B pulse it takes nothing.
+    void processWide(cf* x, size_t n, float fs);
+    // processWide() on raw stick bytes (cu8 I/Q), in place. Back to bytes with a random dither of
+    // one step, so the rounding leaves noise and no tones of its own; untouched while no notch works.
+    void processCu8(uint8_t* cu8, size_t nBytes, float fs);
     void reset();
     int active() const { return active_; }   // lines removed in the last block
     bool locked() const { return refOk_; }   // reference loop running
@@ -139,4 +147,6 @@ private:
     float refFreq_ = 0;     // loop integrator (rad/sample)
     float refSig_ = 0, refNoise_ = 0;
     int active_ = 0;
+    std::vector<cf> wideBuf_;
+    uint32_t dither_ = 12345;
 };

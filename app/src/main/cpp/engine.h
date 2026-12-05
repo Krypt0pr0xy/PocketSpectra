@@ -73,6 +73,8 @@ public:
     AudioOut audio;
     AnalogRx analog{audio};
     SpurDetector spurs;
+    // lines removed right now: in the analog channel, or in the whole band (the other modes)
+    int spursActive() const { return mode_.load() == Mode::Analog ? analog.spursActive() : wideActive_.load(); }
     DabRx dab{audio};
     AisRx ais;
     AcarsRx acars;
@@ -86,6 +88,8 @@ public:
     bool isLost() const { std::lock_guard<std::recursive_mutex> l(mtx_); return dev_ && (lost_.load() || !dev_->alive()); }
 
 private:
+    SpurCanceller wideSpur_;  // processing thread only
+    std::atomic<int> wideActive_{0};
     // Installs an opened device (caller holds mtx_).
     int attach(std::unique_ptr<SdrDevice> d);
     // Starts the USB read thread and the processing thread.

@@ -247,6 +247,10 @@ int main(int argc, char** argv) {
     unlink(fifo);
     mkfifo(fifo, 0600);
     Engine& e = Engine::get();
+    // The checks below follow a counting byte pattern through the raw sinks. Its spectrum is a
+    // comb of lines, which the spur filter would (rightly) take out of the non-analog modes and
+    // so change the bytes. The filter has its own test (tests/spur); here it stays off.
+    e.spurs.setEnabled(false);
 
     // 1) continuous stream through the ring must arrive complete and in order
     CHECK(e.open(3) > 0, "open");

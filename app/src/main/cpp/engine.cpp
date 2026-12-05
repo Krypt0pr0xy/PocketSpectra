@@ -428,7 +428,16 @@ void Engine::processLoop() {
             if (spurs.enabled() && c != 0)
                 for (auto l : spurs.lines()) { l.hz -= (double)c; rel.push_back(l); }
             analog.setSpurs(rel, spurs.combHarmonic() ? spurs.combHz() : 0.0, c);
+            wideSpur_.setSpurs(rel);
         }
+        // the other modes have no analog channel: the lines are removed from the whole band
+        // before the samples go to DAB, dump1090, rtl_433, AIS or ACARS (spectrum and detector
+        // above still see them). Analog does it itself, in its channel.
+        const Mode md = mode_.load();
+        if (md != Mode::Analog && md != Mode::Idle && spurs.enabled() && spurs.count() > 0) {
+            wideSpur_.processCu8(tmp.data(), chunk, (float)rate_.load());
+            wideActive_.store(wideSpur_.active());
+        } else wideActive_.store(0);
         SampleSink* s = sink_.load();
         if (s) s->onSamples(tmp.data(), chunk);
     }
