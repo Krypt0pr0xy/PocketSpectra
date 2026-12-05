@@ -250,6 +250,7 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
 
             SectionTitle(tr("Über"))
             androidx.compose.material3.OutlinedButton(onClick = { about = true }) { Text(tr("Über Pocket Spectra, Lizenzen, Datenschutz")) }
+            UpdateCheck(auto = false)
             Spacer(Modifier.height(24.dp))
         }
     }

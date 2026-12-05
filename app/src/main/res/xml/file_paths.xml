@@ -7,4 +7,5 @@
     <files-path name="fax" path="fax/" />
     <files-path name="wx" path="wx/" />
     <files-path name="recordings" path="recordings/" />
+    <cache-path name="update" path="update/" />
 </paths>

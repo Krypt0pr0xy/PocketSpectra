@@ -4726,5 +4726,45 @@
 [
 "{0} im Empfangskanal entfernt",
 "ui/SettingsSheet.kt:365"
+],
+[
+"Suche Update …",
+"ui/UpdateDialog.kt:57"
+],
+[
+"Nach Updates suchen",
+"ui/UpdateDialog.kt:57"
+],
+[
+"Update verfügbar",
+"ui/UpdateDialog.kt:64"
+],
+[
+"Version {0} ist verfügbar.",
+"ui/UpdateDialog.kt:65"
+],
+[
+"Installieren",
+"ui/UpdateDialog.kt:74"
+],
+[
+"Später",
+"ui/UpdateDialog.kt:76"
+],
+[
+"Update wird geladen",
+"ui/UpdateDialog.kt:80"
+],
+[
+"Kein Update",
+"ui/UpdateDialog.kt:92"
+],
+[
+"Die installierte Version ist aktuell.",
+"ui/UpdateDialog.kt:93"
+],
+[
+"Update fehlgeschlagen",
+"ui/UpdateDialog.kt:98"
 ]
 ]

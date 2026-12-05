@@ -15,6 +15,9 @@ val signing = Properties().apply {
 // -PallowDebugSigning signs a release build with the debug key. For trying a release build on
 // your own device only: such a build cannot be updated by one signed with the release key.
 val allowDebugSigning = providers.gradleProperty("allowDebugSigning").map { it != "false" }.getOrElse(false)
+// -PselfUpdate (scripts/publish-apk.sh): test build that updates itself from the "apk" branch on
+// GitHub (adds REQUEST_INSTALL_PACKAGES, see update/Updater.kt). Never for store or F-Droid builds.
+val selfUpdate = providers.gradleProperty("selfUpdate").map { it != "false" }.getOrElse(false)
 
 gradle.taskGraph.whenReady {
     if (allTasks.any { it.project == project && it.name in setOf("assembleRelease", "bundleRelease") }) {
@@ -114,6 +117,8 @@ android {
     // licence texts (repository root LICENSES/, named by SPDX id) are packaged as assets:
     // the licences screen reads them, see assets/licenses.json
     sourceSets["main"].assets.srcDir(rootProject.file("LICENSES"))
+    if (selfUpdate) sourceSets["release"].manifest.srcFile("src/selfupdate/AndroidManifest.xml")
+    defaultConfig.manifestPlaceholders["buildId"] = providers.gradleProperty("buildId").getOrElse("0")
 
     packaging {
         // rtl_433 is shipped as librtl_433.so and executed from nativeLibraryDir,

@@ -1,0 +1,60 @@
+#1182
+en Checking for update …
+es Buscando actualización …
+fr Recherche de mise à jour …
+pt Procurando atualização …
+zh 正在检查更新 …
+#1183
+en Check for updates
+es Buscar actualizaciones
+fr Rechercher des mises à jour
+pt Verificar atualizações
+zh 检查更新
+#1184
+en Update available
+es Actualización disponible
+fr Mise à jour disponible
+pt Atualização disponível
+zh 有可用更新
+#1185
+en Version {0} is available.
+es La versión {0} está disponible.
+fr La version {0} est disponible.
+pt A versão {0} está disponível.
+zh 版本 {0} 可用。
+#1186
+en Install
+es Instalar
+fr Installer
+pt Instalar
+zh 安装
+#1187
+en Later
+es Más tarde
+fr Plus tard
+pt Mais tarde
+zh 稍后
+#1188
+en Downloading update
+es Descargando actualización
+fr Téléchargement de la mise à jour
+pt Baixando atualização
+zh 正在下载更新
+#1189
+en No update
+es Sin actualización
+fr Pas de mise à jour
+pt Nenhuma atualização
+zh 无更新
+#1190
+en The installed version is up to date.
+es La versión instalada está actualizada.
+fr La version installée est à jour.
+pt A versão instalada está atualizada.
+zh 已安装的版本是最新的。
+#1191
+en Update failed
+es Error de actualización
+fr Échec de la mise à jour
+pt Falha na atualização
+zh 更新失败
