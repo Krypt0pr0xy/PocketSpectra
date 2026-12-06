@@ -1,0 +1,1 @@
+Antennenrechner startet mit der Frequenz der aktuellen Funktion (z. B. ADS-B 1090 MHz, DAB+ nach Kanal).

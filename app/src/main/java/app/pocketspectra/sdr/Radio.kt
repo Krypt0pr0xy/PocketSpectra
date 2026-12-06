@@ -839,6 +839,37 @@ object Radio : UsbConnector.Listener {
     @Volatile private var rawCenter = 0L
     @Volatile private var rawRate = 0
 
+    /** Last function that received (stays after stop): the antenna calculator starts on its frequency. */
+    @Volatile var lastFunction: Function = Function.RADIO
+        private set
+
+    /**
+     * Frequency of the running (or last used) function for the antenna calculator, null where
+     * there is none in its range (DCF77 at 77.5 kHz).
+     */
+    fun antennaFreq(): Long? = when (if (_function.value != Function.IDLE) _function.value else lastFunction) {
+        Function.IDLE, Function.RADIO -> _analog.value.freq
+        Function.DAB -> _dab.value.let { d -> (d.current?.channel ?: d.channel).let { ch -> DAB_CHANNELS.firstOrNull { it.first == ch }?.second } }
+            ?: 202_928_000L
+        Function.ISM -> _ismFreq.value
+        Function.ADSB -> 1_090_000_000L
+        Function.PAGER -> _pagerFreq.value
+        Function.SSTV -> _sstvFreq.value
+        Function.FAX -> FaxStations.dialHz(_faxFreq.value)
+        Function.RTTY -> RttyStations.dialHz(_rtty.value.freq)
+        Function.DCF77 -> null
+        Function.WXSAT -> wxTarget?.freq ?: 137_500_000L
+        Function.LRPT -> wxTarget?.freq ?: 137_900_000L
+        Function.AIS -> 162_000_000L
+        Function.ACARS -> ACARS_CENTER_EU
+        Function.APRS -> _aprsFreq.value
+        Function.SONDE -> _sondeFreq.value
+        Function.VDL2 -> _vdl2Freq.value
+        Function.DIGIVOICE -> _voiceFreq.value
+        Function.FT8 -> _ft8Freq.value
+        Function.TETRA -> _tetraFreq.value
+    }
+
     /** Records the raw samples of the running function (cu8 with metadata in the file name). */
     fun startRawRecording(): Boolean {
         val f = _function.value
@@ -1055,6 +1086,7 @@ object Radio : UsbConnector.Listener {
         stopRecordings()  // the sample rate changes, a raw recording would become unusable
         AppLog.i("Funktion ${_function.value} -> $f")
         _function.value = f
+        if (f != Function.IDLE) lastFunction = f
         _snr.value = null  // the poll loop fills it again for the new function
         NativeSdr.setAnalogNarrow(false, false)  // full input unless DMR/dPMR asks for less
         if (NativeSdr.loaded) NativeSdr.setToneSquelch(0, 0)  // tone squelch only in the radio

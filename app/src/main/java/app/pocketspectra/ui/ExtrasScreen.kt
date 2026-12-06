@@ -27,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -72,10 +73,16 @@ private val QUICK get() = listOf(
 /** Shortening factors: thin wire, tube, theoretical value. */
 private val FACTORS get() = listOf(0.95 to tr("0,95 Draht"), 0.97 to tr("0,97 Rohr"), 1.0 to tr("1,00 ideal"))
 
+/** Hz as MHz text for the input field ("1090", "202,928"). */
+private fun mhzText(hz: Long): String =
+    String.format(app.pocketspectra.i18n.I18n.locale, "%.4f", hz / 1e6).trimEnd('0').trimEnd(',', '.')
+
 /** Frequency input (or take over the radio frequency), factor choice and the list of antenna designs. */
 @Composable
 private fun AntennaCalculator() {
-    var text by rememberSaveable { mutableStateOf("145") }
+    // starts on the frequency of the running (or last used) function: ADS-B 1090, DAB+ channel, ...
+    val start = remember { Radio.antennaFreq() }
+    var text by rememberSaveable(start) { mutableStateOf(start?.let { mhzText(it) } ?: "145") }
     var k by rememberSaveable { mutableDoubleStateOf(0.95) }
     val mhz = AntennaCalc.parseMhz(text)
     val radioFreq = Radio.analog.collectAsState().value.freq
@@ -106,7 +113,7 @@ private fun AntennaCalculator() {
                         }
                     }
                     TextButton(
-                        onClick = { text = String.format(app.pocketspectra.i18n.I18n.locale, "%.4f", radioFreq / 1e6).trimEnd('0').trimEnd(',') },
+                        onClick = { text = mhzText(radioFreq) },
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
                     ) { Text(tr("Aktuelle Radiofrequenz übernehmen ({0} MHz)", String.format(app.pocketspectra.i18n.I18n.locale, "%.3f", radioFreq / 1e6))) }
                     Text(tr("Verkürzungsfaktor (dünner Draht 0,95, Rohr oder Teleskop 0,97)"), color = TextDim, fontSize = Type.Caption)

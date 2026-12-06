@@ -1,0 +1,1 @@
+Antenna calculator starts on the frequency of the current function (e.g. ADS-B 1090 MHz, DAB+ by channel).
