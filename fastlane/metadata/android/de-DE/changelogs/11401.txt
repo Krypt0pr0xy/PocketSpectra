@@ -1,0 +1,1 @@
+SNR jetzt auch in der Benachrichtigung (Kopfzeile).

@@ -23,11 +23,16 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 import app.pocketspectra.sdr.Radio
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /** Keeps the process alive while the stick is in use (radio playing in the background). */
 class RadioService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private val wifiLocks = mutableListOf<WifiManager.WifiLock>()
+    private var snrJob: kotlinx.coroutines.Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -51,6 +56,13 @@ class RadioService : Service() {
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PocketSpectra:rx").apply { acquire() }
         wakeLock = wl
         if (Radio.source.value.network) acquireWifi()
+        // SNR in the notification header: whole dB, at most every 2 s (Android throttles fast updates)
+        snrJob = Radio.scope.launch {
+            Radio.snr.map { snrText(it) }.distinctUntilChanged().collect {
+                refresh(this@RadioService)
+                kotlinx.coroutines.delay(2_000)
+            }
+        }
         session = MediaSession(this, "PocketSpectra").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onSkipToNext() = Radio.skipStation(1)
@@ -108,6 +120,7 @@ class RadioService : Service() {
 
     override fun onDestroy() {
         running = false
+        snrJob?.cancel()
         wakeLock?.let { if (it.isHeld) it.release() }
         wifiLocks.forEach { if (it.isHeld) it.release() }
         wifiLocks.clear()
@@ -146,6 +159,7 @@ class RadioService : Service() {
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(Radio.mediaTitle())
                 .setContentText(Radio.mediaSubtitle())
+                .apply { snrText(Radio.snr.value)?.let { setSubText(it) } }
                 .setContentIntent(open)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -167,6 +181,9 @@ class RadioService : Service() {
             }
             return b.build()
         }
+
+        /** "SNR 12 dB" for the notification header, null while nothing measures. */
+        private fun snrText(db: Float?): String? = db?.let { "SNR ${it.roundToInt()} dB" }
 
         /** Updates notification and lock screen (station, RDS/DAB text). */
         fun refresh(ctx: Context) {
