@@ -55,7 +55,8 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class GalleryBase(private val dir: String, private val fontScale: Float) {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val activity = ComposeActivityRule()
+    @get:Rule(order = 1) val compose = createComposeRule()
 
     companion object {
         private var ready = false
@@ -706,3 +707,15 @@ class GalleryTabletTest : GalleryBase("3_tablet", 1.0f)
 
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w1280dp-h800dp-xhdpi")
 class GalleryTabletLandTest : GalleryBase("4_tablet_quer", 1.0f)
+
+/**
+ * Registers the empty ComponentActivity that createComposeRule() starts. In debug it comes from
+ * ui-test-manifest (debugImplementation, so it never ships); the release unit tests have no such
+ * manifest, so it is added to Robolectric's package manager here. Must run before the compose rule.
+ */
+class ComposeActivityRule : org.junit.rules.ExternalResource() {
+    override fun before() {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        org.robolectric.Shadows.shadowOf(ctx.packageManager).addActivityIfNotPresent(android.content.ComponentName(ctx, androidx.activity.ComponentActivity::class.java))
+    }
+}

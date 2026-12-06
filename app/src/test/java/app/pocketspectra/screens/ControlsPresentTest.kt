@@ -34,7 +34,8 @@ import org.robolectric.annotation.Config
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w360dp-h780dp-xxhdpi")
 class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, private val dark: Boolean) {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val activity = ComposeActivityRule()
+    @get:Rule(order = 1) val compose = createComposeRule()
 
     companion object {
         private var ready = false
