@@ -1,55 +1,92 @@
-# Pocket Spectra
+<p align="center">
+  <img src="docs/icon.png" width="96" alt="Pocket-Spectra-Icon">
+</p>
 
-Funkempfänger für Android mit RTL-SDR-Stick (am USB-Anschluss oder im Netzwerk über rtl_tcp): Radio, DAB+, Flugzeuge, Funksensoren, Pager, SSTV, RTTY, Wettersatelliten, Schiffe und ACARS in einer App. Einfach zu bedienen, Treiber eingebaut, funktioniert komplett ohne Internet.
+<h1 align="center">Pocket Spectra</h1>
 
-Version 1.13.0 · Android 9+ · Handy und Tablet, hoch und quer · Oberfläche auf Englisch, Deutsch, Spanisch, Französisch, Portugiesisch und Chinesisch
+<p align="center">
+  <b>Funkempfänger für Android mit RTL-SDR-Stick: Radio, DAB+, Flugzeuge, Funksensoren, Satelliten, Schiffe und mehr in einer App.</b><br>
+  Stick am USB-Anschluss oder im Netzwerk (rtl_tcp). Treiber eingebaut, kein Konto, funktioniert komplett ohne Internet.
+</p>
 
-Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md) · Alle Funktionen und ihre Tests: [docs/FUNKTIONSLISTE.md](docs/FUNKTIONSLISTE.md) · Stick im Netzwerk (BeagleBone, Raspberry Pi): [docs/RTL_TCP_SERVER.md](docs/RTL_TCP_SERVER.md)
+<p align="center">
+  <a href="https://github.com/Krypt0pr0xy/PocketSpectra/raw/apk/PocketSpectra.apk"><img src="https://img.shields.io/badge/Download-APK-2EA66F?style=for-the-badge&logo=android&logoColor=white" alt="APK herunterladen"></a>
+  <img src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 9+">
+  <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin">
+  <img src="https://img.shields.io/badge/C%2B%2B-eigene%20DSP-00599C?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C++">
+</p>
 
-## Bilder
-
-<table>
-<tr><td align="center"><img src="docs/screens/readme/radio.png" width="200" alt="UKW mit RDS"><br>UKW mit RDS</td><td align="center"><img src="docs/screens/readme/scanner.png" width="200" alt="Scanner"><br>Scanner</td><td align="center"><img src="docs/screens/readme/dab.png" width="200" alt="DAB+"><br>DAB+</td><td align="center"><img src="docs/screens/readme/adsb.png" width="200" alt="Flugzeuge (ADS-B)"><br>Flugzeuge (ADS-B)</td></tr>
-<tr><td align="center"><img src="docs/screens/readme/433.png" width="200" alt="Funksensoren 433 MHz"><br>Funksensoren 433 MHz</td><td align="center"><img src="docs/screens/readme/sonden.png" width="200" alt="Radiosonden"><br>Radiosonden</td><td align="center"><img src="docs/screens/readme/ft8.png" width="200" alt="FT8 / FT4"><br>FT8 / FT4</td><td align="center"><img src="docs/screens/readme/m17.png" width="200" alt="DMR / dPMR / M17"><br>DMR / dPMR / M17</td></tr>
-<tr><td align="center"><img src="docs/screens/readme/rtty.png" width="200" alt="RTTY"><br>RTTY</td><td align="center"><img src="docs/screens/readme/wetterfax.png" width="200" alt="Wetterfax"><br>Wetterfax</td><td align="center"><img src="docs/screens/readme/dcf77.png" width="200" alt="DCF77-Zeitzeichen"><br>DCF77-Zeitzeichen</td><td align="center"><img src="docs/screens/readme/cw.png" width="200" alt="Morse-Decoder bei CW"><br>Morse-Decoder bei CW</td></tr>
-</table>
-
-Weitere Ansichten (Tablet, quer, alle Sprachen) erzeugt die Galerie, siehe [Tests](#tests).
+<p align="center">
+  <img src="docs/screens.png" alt="UKW mit RDS, DAB+, Flugzeuge, Funksensoren 433 MHz und FT8">
+</p>
 
 ## Funktionen
 
-| Bereich | Was es kann | Technik |
-|---|---|---|
-| **Voice: Analog** | WFM (UKW-Stereo mit automatischer Bandbreite und weicher Stereo-Mono-Überblendung), NFM, AM, AM-Sync, USB, LSB, CW, DSB; Lang-, Mittel- und Kurzwelle (RTL-SDR Blog V4 oder Direct Sampling); Spektrum und Wasserfall mit Bandplan-Streifen; großes Spektrum im Querformat; Spektrum mit Zwei-Finger-Zoom; Speicherkanäle mit Gruppen, Export/Import; Scanner für das sichtbare Spektrum, Speicher, Bänder und Bereiche mit automatischer Rauschsperre (prüft Funde wie ein Funkgerät, lernt Störträger); Squelch-Typ CTCSS (50 Töne) und DCS (104 Codes) mit Anzeige des empfangenen Tons; Rauschunterdrückung (NFM/AM/SSB/CW); Morse-Decoder bei CW (Text und Tempo); Auto-Feinabstimmung (AFC) mit Einrasten auf Signale und ppm-Vorschlag; automatische Stick-Kalibrierung an UKW (RDS) und DAB+, pro Stick gespeichert; Sender wechseln und Lautstärke am Sperrbildschirm, mit Kopfhörer- und Lenkradtasten | eigene DSP (C++) |
-| **Voice: RDS** | Sendername, Radiotext, Programmart, Verkehrsfunk, Senderzeit, Alternativfrequenzen; Sendername meist nach unter 1 s | eigener Decoder (C++) |
-| **SNR-Anzeige** | Signal-Rausch-Abstand der laufenden Funktion oben neben dem App-Namen (alle analogen Funktionen und DAB+), farbig nach Qualität | eigene Messung (C++) |
-| **DAB+** | Sendersuchlauf 5A–13F (ergänzt die Liste), Favoriten, Suche, Radiotext, Slideshow | welle.io |
-| **ADS-B** | Flugzeuge auf 1090 MHz: Karte mit Flugspuren, Foto, Airline, Route, Typ und Kennzeichen; Radar; Notfall-Codes; Offline-Grundkarte und Offline-Straßenkarten | dump1090-fa, osmdroid, mapsforge |
-| **433 MHz: Geräte** | über 250 Sensortypen auf 433,92 / 868,3 / 315 / 915 MHz | rtl_433 |
-| **433 MHz: Signalanalyse** | OOK/FSK, Pulsbreiten, SNR, Frequenzversatz, Decoder-Vorschlag, Rohsignal speichern und teilen | rtl_433 `-A` |
-| **Digital: Pager** | POCSAG 512/1200/2400 und FLEX, deutscher Zeichensatz | multimon-ng |
-| **Digital: SSTV** | Robot, Martin, Scottie, PD, Wraase mit Moduserkennung, Galerie | Robot36 |
-| **Digital: Wetterfax** | Funkfax auf Kurzwelle (USB), 120 Zeilen/min, IOC 576/288; Sender DWD und Northwood; Start mit Startton und Phasenlinien oder von Hand, Stopp mit Stoppton; linker Rand und Schräglage am Bild einstellbar; Galerie | eigener Decoder (Java) |
-| **Digital: RTTY** | Funkfernschreiben auf Kurzwelle: 45,45/50/75 Baud, Shift 85–850 Hz, ITA2, Polarität und Frequenzablage automatisch; Sender des DWD und Amateurfunk-Bereiche; Abstimmhilfe | eigener Decoder (Java) |
-| **Digital: DCF77** | Zeitzeichen auf 77,5 kHz: Uhrzeit, Datum, MEZ/MESZ, Ankündigungen, erst nach Bestätigung durch die nächste Minute; Sekundenraster und Empfangsgüte (braucht V4 oder Direct Sampling und eine Langwellen-Antenne) | eigener Decoder (Java) |
-| **Digital: TETRA** | Netzanzeige des Bündelfunks: Netz (MCC/MNC), Farbcode, Ortsbereich, Hauptträger, Dienste mit Verschlüsselung, Auslastung; Trägersuche im Band; ohne Gespräche, Teilnehmer und Kurznachrichten | eigener Decoder (C++) nach ETSI EN 300 392-2 |
-| **Digital: Satelliten** | Überflugvorhersage (SGP4, Bahndaten offline mit Online-Abgleich), Meteor-LRPT, NOAA-APT (die NOAA-Satelliten senden seit 2025 nicht mehr; der Decoder liest noch WAV-Aufnahmen), automatischer Empfang am Überflug | eigener APT-Decoder, meteor_demod/meteor_decode |
-| **Digital: AIS** | Schiffe auf beiden Kanälen mit Name, Typ, Flagge, Kurs und Ziel auf der Karte | eigener Decoder (C++) |
-| **Digital: APRS** | Amateurfunk-Positionen auf 144,800 MHz mit Karte und Spuren (unkomprimiert, komprimiert, Mic-E, Objekte); Packet-Radio mit 1200 und 9600 Bd (G3RUH), Paket-Monitor für AX.25-Rahmen | multimon-ng (1200 Bd), eigener Decoder (9600 Bd, C++), eigener Parser |
-| **Digital: Radiosonden** | Wetterballons (Vaisala RS41, Graw DFM, Meteomodem M10/M20, 400–406 MHz): Position, Höhe, Steigen/Sinken, Flugbahn, grobe Landeschätzung | eigener Decoder (C++) |
-| **Digital: VDL2** | Datenfunk der Flugzeuge auf 136,725–136,975 MHz, ACARS über VDL2 | eigener Decoder (C++) |
-| **Voice: DMR / dPMR / M17** | Digitaler Sprechfunk (Amateurfunk-Relais, digitales PMR446): Sprache, Sprechgruppe, Funk-ID, Zeitschlitz, Farbcode; M17 mit Rufzeichen, Text, Position und Sprache (Codec 2); Kanalsuche (70 cm, 2 m, PMR446, ±500 kHz), Spektrum; fester Kanal mit nur 240 kHz Bandbreite (1/8 der Daten) | eigene Decoder (C++), mbelib, Codec 2 |
-| **Digital: FT8 / FT4** | Amateurfunk-Digitalfunk auf Kurzwelle, 6 m und 2 m: Meldungen je Zeitschlitz mit SNR und Tonfrequenz, Rufzeichen, Locator, Entfernung und Richtung, Liste der gehörten Stationen, Arbeitsfrequenzen der Bänder | ft8_lib |
-| **Voice: D-STAR / YSF** | Die beiden anderen digitalen Systeme der Funkamateure, **ohne Sprache**: wer sendet. D-STAR: Rufzeichen mit Zusatz, Ziel, RPT1/RPT2, Text, Position (NMEA, D-PRS); System Fusion (YSF, C4FM): Quelle, Ziel, Downlink, Uplink, Art der Sendung, DG-ID; auch bei Späteinstieg; Kanalsuche (70 cm, 2 m, ±500 kHz) | eigene Decoder (C++), kein Sprachcodec |
-| **Digital: ACARS** | Textnachrichten der Flugzeuge auf allen vier europäischen Kanälen gleichzeitig | eigener Decoder (C++) |
-| **Extras** | Bandplan, Antennenrechner (Dipol, Monopol, 5/8 λ, V-Dipol, J-Pole, Koax-λ/4), Aufnahmen | |
-| **Aufnahmen** | Ton als WAV (Radio, DAB+), Rohsignal als cu8 (jede Funktion); Rohsignale abspielen, als wäre der Stick angeschlossen | eigener Code (C++) |
-| **Stick-Anschluss** | USB-Stick am Handy oder Stick an einem anderen Rechner im LAN/WLAN (rtl_tcp), mit automatischem Wiederverbinden | eigener rtl_tcp-Client (C++) |
-| **Hilfe** | Einführung beim ersten Start, automatisches Wiederverbinden, Fehlerbericht zum Teilen | |
+| | |
+|---|---|
+| 📻 **Radio** | UKW-Stereo mit RDS (Sendername meist nach unter 1 s, Radiotext, Verkehrsfunk), NFM, AM, AM-Sync, USB, LSB, CW, DSB; Lang-, Mittel- und Kurzwelle mit RTL-SDR Blog V4 oder Direct Sampling |
+| 📈 **Spektrum & Wasserfall** | Mit Bandplan-Streifen, Zwei-Finger-Zoom, grosses Spektrum im Querformat; Störlinien von Hand oder automatisch filtern |
+| 🔎 **Scanner** | Sichtbares Spektrum, Speicherkanäle, Bänder und Bereiche, mit automatischer Rauschsperre; CTCSS und DCS |
+| 🎶 **DAB+** | Sendersuchlauf 5A–13F, Favoriten, Radiotext und Slideshow |
+| ✈️ **Flugzeuge** | ADS-B auf 1090 MHz mit Karte, Flugspuren, Radar, Foto, Airline und Route; ACARS (4 Kanäle) und VDL2 |
+| 🌡️ **Funksensoren** | Über 250 Sensortypen auf 433 / 868 / 315 / 915 MHz (rtl_433), dazu Signalanalyse mit Rohsignal |
+| 🎙️ **Digitaler Sprechfunk** | DMR, dPMR und M17 mit Sprache; D-STAR und System Fusion: wer sendet |
+| 🛰️ **Satelliten & Wetter** | Überflugvorhersage, Meteor-LRPT, automatischer Empfang am Überflug; Radiosonden (RS41, DFM, M10/M20) mit Flugbahn und Landeschätzung |
+| 🚢 **Schiffe & APRS** | AIS auf beiden Kanälen, APRS 1200/9600 Bd mit Karte und Paket-Monitor |
+| 📟 **Digitale Betriebsarten** | Pager (POCSAG, FLEX), SSTV, Wetterfax, RTTY, FT8/FT4, DCF77-Zeitzeichen, TETRA-Netzanzeige, Morse-Decoder |
+| 📶 **SNR-Anzeige** | Signal-Rausch-Abstand der laufenden Funktion oben in der App und in der Benachrichtigung |
+| 🌐 **Stick im Netzwerk** | Stick an einem Raspberry Pi oder BeagleBone mit rtl_tcp; ohne USB-Stick sucht die App selbst nach Servern im WLAN |
+| 📐 **Extras** | Bandplan, Antennenrechner (startet mit der Frequenz der aktuellen Funktion), Aufnahmen als WAV und Rohsignal |
+| 🎨 **5 Designs** | Standard, Kontrast, Feuilleton, Magazin, Terminal, jeweils hell und dunkel, gleich wie in allen Pocket-Apps |
+| 🌍 **6 Sprachen** | Englisch, Deutsch, Spanisch, Französisch, Portugiesisch, Chinesisch; Handy und Tablet, hoch und quer |
+| ⬆️ **Update in der App** | *Einstellungen → Nach Updates suchen* lädt die neue Version direkt herunter |
 
-**Offline:** Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, solange eine Karte offen ist (tile.openstreetmap.org oder ein eigener Kachelserver), aktuelle Satelliten-Bahndaten beim Öffnen der Satellitenseite (celestrak.org) und – nur wenn eingeschaltet – Flugzeugtyp, -route und -foto (adsbdb.com, airport-data.com). Die vollständige Liste steht in der App unter Einstellungen → Über und in `docs/THIRD_PARTY.md`. Einmal geladene Daten bleiben auf dem Gerät.
+Alle Funktionen mit Technik und Tests: [docs/FUNKTIONSLISTE.md](docs/FUNKTIONSLISTE.md) · Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md)
 
-## Projektordner
+## Designs
+
+<p align="center">
+  <img src="docs/themes.png" alt="Die fünf Designs in hell und dunkel">
+</p>
+
+## Installation
+
+1. [**PocketSpectra.apk**](https://github.com/Krypt0pr0xy/PocketSpectra/raw/apk/PocketSpectra.apk) auf dem Handy herunterladen und öffnen.
+2. Falls gefragt: *Installation aus unbekannten Quellen* erlauben.
+3. RTL-SDR-Stick über einen USB-OTG-Adapter anstecken, oder einen rtl_tcp-Server im WLAN verwenden ([docs/RTL_TCP_SERVER.md](docs/RTL_TCP_SERVER.md)).
+4. Spätere Versionen bietet die App selbst an.
+
+## Offline und Datenschutz
+
+Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, solange eine Karte offen ist
+(tile.openstreetmap.org oder ein eigener Kachelserver), aktuelle Satelliten-Bahndaten (celestrak.org) und,
+nur wenn eingeschaltet, Flugzeugtyp, -route und -foto (adsbdb.com, airport-data.com). Keine Werbung,
+kein Tracking, kein Konto. Liste in der App unter *Einstellungen → Über* und in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
+
+## Für Entwickler
+
+```bash
+scripts/setup_toolchain.sh            # einmalig: JDK, Android SDK/NDK
+scripts/build_tools.sh                # nur nach Änderungen an rtl_433 / dump1090 / multimon-ng / meteor
+./gradlew build                       # App, Lint und alle JUnit-/UI-Tests
+./gradlew assembleRelease             # -> app/build/outputs/apk/release/app-release.apk
+scripts/publish-apk.sh                # bauen und auf Branch apk veröffentlichen (version.json fürs Update)
+```
+
+**Signatur:** Release-APKs werden mit dem eigenen Schlüssel `keystore/pocketspectra-release.jks` signiert. Passwörter stehen in `keystore.properties`. Beide liegen nicht in Git und müssen sicher aufbewahrt werden: Ohne sie lassen sich keine Updates mehr ausliefern, die über eine installierte Version passen. Fehlt `keystore.properties`, ist das Release-APK unsigniert (`app-release-unsigned.apk`) und lässt sich so nicht installieren; der Build sagt das in einer Zeile. Das ist Absicht: Ein versehentlich mit dem Debug-Schlüssel signiertes Release ließe sich später nicht aktualisieren, und F-Droid braucht einen unsignierten Build. Nur zum Ausprobieren am eigenen Gerät signiert `./gradlew assembleRelease -PallowDebugSigning` mit dem Debug-Schlüssel.
+
+### Tests
+
+```
+tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr m17 rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf fax rtty dcf77 tetra
+./gradlew :app:testDebugUnitTest                    # JUnit (Parser, Antennenrechner, …)
+./gradlew :app:testDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
+                                                   # Bildschirmfotos aller Ansichten in 4 Größen + Schrift 130 % -> app/build/gallery
+```
+
+Die Signaltests erzeugen eigene Testsignale (z. B. RDS-, AIS- und ACARS-Sender) oder nutzen echte Aufnahmen aus `tests/data` und prüfen, ob die App sie dekodiert. Drei dieser Aufnahmen haben an ihrer Quelle keine Lizenzangabe und liegen deshalb nicht im Repository; `tests/run_all.sh` lädt sie beim ersten Lauf mit `scripts/fetch_testdata.sh` (Quellen: [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md)).
+
+### Projektordner
 
 ```
 ├── app/                      Android-App (Kennung app.pocketspectra)
@@ -70,28 +107,7 @@ Weitere Ansichten (Tablet, quer, alle Sprachen) erzeugt die Galerie, siehe [Test
 └── docs/                     Bedienungsanleitung, Funktionsliste, Projektplan, Gerätetest, Fremdbibliotheken, Bildschirmfotos
 ```
 
-## Bauen
-
-```
-scripts/setup_toolchain.sh    # einmalig: JDK, Android SDK/NDK
-scripts/build_tools.sh        # nur nach Änderungen an rtl_433 / dump1090 / multimon-ng / meteor
-./gradlew assembleRelease     # -> app/build/outputs/apk/release/app-release.apk (ohne keystore.properties: app-release-unsigned.apk)
-```
-
-**Signatur:** Release-APKs werden mit dem eigenen Schlüssel `keystore/pocketspectra-release.jks` signiert. Passwörter stehen in `keystore.properties`. Beide liegen nicht in Git und müssen sicher aufbewahrt werden: Ohne sie lassen sich keine Updates mehr ausliefern, die über eine installierte Version passen. Fehlt `keystore.properties`, ist das Release-APK unsigniert (`app-release-unsigned.apk`) und lässt sich so nicht installieren; der Build sagt das in einer Zeile. Das ist Absicht: Ein versehentlich mit dem Debug-Schlüssel signiertes Release ließe sich später nicht aktualisieren, und F-Droid braucht einen unsignierten Build. Nur zum Ausprobieren am eigenen Gerät signiert `./gradlew assembleRelease -PallowDebugSigning` mit dem Debug-Schlüssel.
-
-## Tests
-
-```
-tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr m17 rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf fax rtty dcf77 tetra
-./gradlew :app:testDebugUnitTest                    # JUnit (Parser, Antennenrechner, …)
-./gradlew :app:testDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
-                                                   # Bildschirmfotos aller Ansichten in 4 Größen + Schrift 130 % -> app/build/gallery
-```
-
-Die Signaltests erzeugen eigene Testsignale (z. B. RDS-, AIS- und ACARS-Sender) oder nutzen echte Aufnahmen aus `tests/data` und prüfen, ob die App sie dekodiert. Drei dieser Aufnahmen haben an ihrer Quelle keine Lizenzangabe und liegen deshalb nicht im Repository; `tests/run_all.sh` lädt sie beim ersten Lauf mit `scripts/fetch_testdata.sh` (Quellen: [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md)).
-
-## Architektur
+### Architektur
 
 ```
 USB-Stick ──fd──▶ librtlsdr (rtlsdr_open_fd) ──┐
