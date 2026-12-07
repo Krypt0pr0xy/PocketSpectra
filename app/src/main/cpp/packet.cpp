@@ -50,7 +50,7 @@ void PacketDecoder::feed(const float* x, size_t n) {
     if (taps_[kTaps / 2] == 0) reset();
     const float spb = (float)kRate / kBaud;
     for (size_t i = 0; i < n; i++) {
-        hist_[histPos_] = x[i];
+        hist_[histPos_] = std::isfinite(x[i]) ? x[i] : 0.f;  // NaN would stay in the peak followers for good
         if (++histPos_ == kTaps) histPos_ = 0;
         float v = 0;
         for (int k = 0, j = histPos_; k < kTaps; k++) {

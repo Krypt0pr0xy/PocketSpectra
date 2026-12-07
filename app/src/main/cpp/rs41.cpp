@@ -116,8 +116,10 @@ void Rs41Decoder::feed(const float* x, size_t n) {
     if (!hdrBits_) hdrBits_ = headerWord();
     const float spb = (float)kRate / 4800.f;  // 10 samples per bit
     for (size_t i = 0; i < n; i++) {
-        dc_ += 0.0005f * (x[i] - dc_);  // ~40 ms: frequency offset of the sonde
-        float v = x[i] - dc_;
+        // a sample that is not a number would stay in dc_ for good and silence the decoder
+        const float xi = std::isfinite(x[i]) ? x[i] : 0.f;
+        dc_ += 0.0005f * (xi - dc_);  // ~40 ms: frequency offset of the sonde
+        float v = xi - dc_;
         float last = t_;
         t_ += 1.f;
         // zero crossing = bit boundary; pull the clock so boundaries sit at t = 0

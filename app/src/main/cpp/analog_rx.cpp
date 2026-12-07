@@ -555,6 +555,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
                 cf d = x * std::conj(lastNfm_);
                 lastNfm_ = x;
                 float disc = fastAtan2(d.imag(), d.real()) * nfmScale;
+                if (!std::isfinite(disc)) disc = 0.f;  // once for every decoder behind the taps
                 if (tap) tapIn_[i] = disc;  // unsquelched, not DC-blocked
                 if (sonde) sondeBuf_.push_back(disc);
                 det_.feedFm(disc * 10000.f);  // nfmScale: 1.0 = 10 kHz
