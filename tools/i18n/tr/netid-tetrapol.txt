@@ -1,0 +1,180 @@
+#1225
+en Network display for Tetrapol trunked radio: country, network, location area, cell and radio parameters from the system information the base station sends on its broadcast channel. Without talk groups, subscribers and calls.
+es Vista de red para radio troncal Tetrapol: país, red, área de localización, celda y parámetros de radio de la información de sistema que la estación base envía por su canal de difusión. Sin grupos de conversación, abonados ni llamadas.
+fr Affichage réseau pour la radio à ressources partagées Tetrapol : pays, réseau, zone de localisation, cellule et paramètres radio tirés des informations système que la station de base émet sur son canal de diffusion. Sans groupes de conversation, abonnés ni appels.
+pt Visão de rede para rádio troncalizado Tetrapol: país, rede, área de localização, célula e parâmetros de rádio da informação de sistema que a estação base envia no seu canal de difusão. Sem grupos de conversa, assinantes e chamadas.
+zh Tetrapol 集群通信网络显示：基站在广播信道上发送的系统信息中的国家、网络、位置区、小区和无线参数。不含通话组、用户和通话。
+#1226
+en Cell in isolated operation
+es Celda en funcionamiento aislado
+fr Cellule en fonctionnement isolé
+pt Célula em operação isolada
+zh 孤立运行的小区
+#1227
+en Tetrapol carrier, waiting for system information …
+es Portadora Tetrapol, esperando la información de sistema …
+fr Porteuse Tetrapol, en attente des informations système …
+pt Portadora Tetrapol, aguardando informação de sistema …
+zh Tetrapol 载波，等待系统信息 …
+#1228
+en No Tetrapol carrier
+es Sin portadora Tetrapol
+fr Pas de porteuse Tetrapol
+pt Sem portadora Tetrapol
+zh 无 Tetrapol 载波
+#1229
+en Channel raster
+es Separación de canales
+fr Pas de canal
+pt Espaçamento de canais
+zh 信道间隔
+#1230
+en {0} frames · {1} system information · {2} checksum errors · offset {3} Hz
+es {0} tramas · {1} informaciones de sistema · {2} errores de suma de control · desvío {3} Hz
+fr {0} trames · {1} informations système · {2} erreurs de somme de contrôle · décalage {3} Hz
+pt {0} quadros · {1} informações de sistema · {2} erros de soma de verificação · desvio {3} Hz
+zh {0} 帧 · {1} 条系统信息 · {2} 个校验错误 · 偏移 {3} Hz
+#1231
+en Start reception, enter a range and tap “Search”.
+es Inicia la recepción, introduce un rango y toca «Buscar».
+fr Démarre la réception, saisis une plage et touche « Rechercher ».
+pt Inicie a recepção, digite uma faixa e toque em “Buscar”.
+zh 开始接收，输入范围并点击“搜索”。
+#1232
+en Isolated operation
+es Funcionamiento aislado
+fr Fonctionnement isolé
+pt Operação isolada
+zh 孤立运行
+#1233
+en Base network {0}
+es Red base {0}
+fr Réseau de base {0}
+pt Rede base {0}
+zh 基础网 {0}
+#1234
+en Cell {0}/{1}
+es Celda {0}/{1}
+fr Cellule {0}/{1}
+pt Célula {0}/{1}
+zh 小区 {0}/{1}
+#1235
+en The display reads only the system information (D_SYSTEM_INFO) on the base station’s broadcast channel. Group lists, addresses, signalling and calls are not decoded; cells found stay in the list only until the app is closed.
+es La vista solo lee la información de sistema (D_SYSTEM_INFO) del canal de difusión de la estación base. Las listas de grupos, direcciones, señalización y llamadas no se decodifican; las celdas encontradas permanecen en la lista solo hasta cerrar la app.
+fr L’affichage ne lit que les informations système (D_SYSTEM_INFO) sur le canal de diffusion de la station de base. Les listes de groupes, adresses, la signalisation et les appels ne sont pas décodés ; les cellules trouvées restent dans la liste seulement jusqu’à la fermeture de l’app.
+pt A visão lê apenas a informação de sistema (D_SYSTEM_INFO) no canal de difusão da estação base. Listas de grupos, endereços, sinalização e chamadas não são decodificados; as células encontradas ficam na lista só até o app ser fechado.
+zh 本显示只读取基站广播信道上的系统信息 (D_SYSTEM_INFO)。不解码组列表、地址、信令和通话；找到的小区只保留在列表中，直到关闭应用。
+#1236
+en Searches in the channel raster from the first to the last frequency and stops at the first cell.
+es Busca con la separación de canales desde la primera hasta la última frecuencia y se detiene en la primera celda.
+fr Recherche au pas de canal de la première à la dernière fréquence et s’arrête à la première cellule.
+pt Busca no espaçamento de canais da primeira à última frequência e para na primeira célula.
+zh 按信道间隔从第一个频率搜索到最后一个频率，在找到第一个小区时停止。
+#1237
+en Country {0} · network {1}
+es País {0} · red {1}
+fr Pays {0} · réseau {1}
+pt País {0} · rede {1}
+zh 国家 {0} · 网络 {1}
+#1238
+en System version {0}
+es Versión del sistema {0}
+fr Version du système {0}
+pt Versão do sistema {0}
+zh 系统版本 {0}
+#1239
+en Base network
+es Red base
+fr Réseau de base
+pt Rede base
+zh 基础网
+#1240
+en Cell (RSW/BS)
+es Celda (RSW/BS)
+fr Cellule (RSW/BS)
+pt Célula (RSW/BS)
+zh 小区 (RSW/BS)
+#1241
+en Home base network of the cell
+es Red base de origen de la celda
+fr Réseau de base d’origine de la cellule
+pt Rede base de origem da célula
+zh 小区的归属基础网
+#1242
+en Transmit power rule
+es Regla de potencia de transmisión
+fr Règle de puissance d’émission
+pt Regra de potência de transmissão
+zh 发射功率规则
+#1243
+en Minimum class registration/service
+es Clase mínima registro/servicio
+fr Classe minimale enregistrement/service
+pt Classe mínima registro/serviço
+zh 最低等级 登记/业务
+#1244
+en Superframe counter
+es Contador de supertramas
+fr Compteur de supertrames
+pt Contador de superquadros
+zh 超帧计数
+#1245
+en Cell time
+es Hora de la celda
+fr Heure de la cellule
+pt Hora da célula
+zh 小区时间
+#1246
+en Base network disconnected
+es Red base desconectada
+fr Réseau de base déconnecté
+pt Rede base desconectada
+zh 基础网断开
+#1247
+en Main switch disconnected
+es Conmutador principal desconectado
+fr Commutateur principal déconnecté
+pt Comutador principal desconectado
+zh 主交换机断开
+#1248
+en Radio switch disconnected
+es Conmutador de radio desconectado
+fr Commutateur radio déconnecté
+pt Comutador de rádio desconectado
+zh 无线交换机断开
+#1249
+en home terminals only
+es solo terminales propios
+fr terminaux propres seulement
+pt só terminais próprios
+zh 仅限本网终端
+#1250
+en test cell
+es celda de prueba
+fr cellule d’essai
+pt célula de teste
+zh 试验小区
+#1251
+en simulcast
+es difusión simultánea
+fr diffusion simultanée
+pt transmissão simultânea
+zh 同播
+#1252
+en under an umbrella cell
+es bajo una celda paraguas
+fr sous une cellule parapluie
+pt sob uma célula guarda-chuva
+zh 位于伞形小区下
+#1253
+en multiplex type 2
+es multiplexado tipo 2
+fr multiplexage type 2
+pt multiplexação tipo 2
+zh 复用类型 2
+#1254
+en Scrambling {0}
+es Aleatorización {0}
+fr Embrouillage {0}
+pt Embaralhamento {0}
+zh 加扰 {0}
