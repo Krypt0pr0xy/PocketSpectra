@@ -174,6 +174,10 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
     if (rl > 0) relevel_.store(rl - 1);
     const bool relevel = rl == 1;
     addView(viewLo, viewHi);
+    // after a gain change the levels of lines out of view are unknown until they are seen again
+    if (relevel)
+        for (auto& c : cands_)
+            if (c.hz < viewLo || c.hz > viewHi) c.levelKnown = false;
     const double tol = std::max(kMatchHz, 2 * binHz);
     auto inView = [&](double hz) { return hz >= viewLo && hz <= viewHi && !(hz > dcViewLo && hz < dcViewHi); };
     block_++;
@@ -225,9 +229,19 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
         if (relevel || !c.levelKnown) {
             c.level = best->level;
             c.levelKnown = true;
+            c.shiftN = 0;
         } else if (!c.confirmed || std::fabs(dl) <= 3.f) {
             c.level += a * dl;
             c.levelVar = (1 - a) * (c.levelVar + a * dl * dl);
+            c.shiftN = 0;
+        } else {
+            // a confirmed line off its level: a signal on top of it, or the line itself changed. Steady
+            // at the new level for 8 blocks (4 s): the line's new level.
+            if (c.shiftN == 0) { c.shiftMin = c.shiftMax = best->level; }
+            c.shiftMin = std::min(c.shiftMin, best->level);
+            c.shiftMax = std::max(c.shiftMax, best->level);
+            if (c.shiftMax - c.shiftMin > 4.f) c.shiftN = 0;
+            else if (++c.shiftN >= 8) { c.level = best->level; c.levelVar = 0; c.shiftN = 0; }
         }
         c.width += a * (best->width - c.width);
         c.prom += a * (best->prom - c.prom);
@@ -536,6 +550,8 @@ void SpurCanceller::processWide(cf* x, size_t n, float fs) {
     const float aLong = 1.f - std::exp(-1.f / (5.f * fsB));
     const float aLock = 1.f - std::exp(-1.f / (0.02f * fsB));
     const int warmBlocks = (int)(0.2f * fsB);
+    const int newLevelBlocks = (int)(4.f * fsB);
+    const float aNl = 1.f - std::exp(-1.f / (0.5f * fsB));
     // at most kMaxWide notches, the strongest lines (a 100 kHz comb puts 20 into the band; each
     // costs about 2 % of a phone core at 2.4 MS/s)
     auto eligible = [&](const Notch& nt) {
@@ -583,8 +599,26 @@ void SpurCanceller::processWide(cf* x, size_t n, float fs) {
             } else if (!nt.bypass) {
                 nt.ref += aLong * (p - nt.ref);
             }
-            if (!nt.bypass && nt.ePow > 4.f * nt.ref && nt.warm >= warmBlocks) nt.bypass = true;
-            else if (nt.bypass && nt.ePow < 2.f * nt.ref) nt.bypass = false;
+            if (!nt.bypass && nt.ePow > 4.f * nt.ref && nt.warm >= warmBlocks) {
+                nt.bypass = true;
+                nt.newLevel = 0;
+            } else if (nt.bypass && nt.ePow < 2.f * nt.ref) {
+                nt.bypass = false;
+            } else if (nt.bypass) {
+                // stepped aside: a station keys up and down, fades, is modulated; a line that just got
+                // stronger stays where it is. Steady for 4 s (std <= 2 dB): the line's new level.
+                const float l = 10.f * std::log10(nt.ePow + 1e-30f);
+                if (nt.newLevel == 0) { nt.nlMean = l; nt.nlVar = 0; }
+                const float d = l - nt.nlMean;
+                nt.nlMean += aNl * d;
+                nt.nlVar = (1 - aNl) * (nt.nlVar + aNl * d * d);
+                if (nt.nlVar > 4.f) nt.newLevel = 1;
+                else if (++nt.newLevel > newLevelBlocks) {
+                    nt.ref = nt.ePow;
+                    nt.pow = nt.ePow;
+                    nt.bypass = false;
+                }
+            }
             const bool present = nt.ref > 0.1f * nt.pow && nt.ref < 10.f * nt.pow;
             float err = dsp::fastAtan2(lp.imag(), lp.real());
             float dB = frB;

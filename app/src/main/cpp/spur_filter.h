@@ -27,7 +27,8 @@
 // channel filter of the analog receiver removes it anyway, so the analog modes have no notches.
 //   - the notch is narrow (a phase-locked loop follows the line, from the measured line width)
 //   - when the power at the line rises 6 dB above the learned spur level a real signal is there:
-//     the notch steps aside (output untouched) until the level is back
+//     the notch steps aside (output untouched) until the level is back; a level that stays steady
+//     at the new value for 4 s is taken as the line's new level (the line itself got stronger)
 #pragma once
 #include "common.h"
 #include "dsp.h"
@@ -105,6 +106,8 @@ private:
         int tuneHits = 0;           // seen again at the same place relative to the centre after a retune
         int fixedHits = 0;          // seen again at the same absolute frequency after a retune
         long lastBlock = 0;         // block count when last in view
+        int shiftN = 0;             // blocks a confirmed line has been off its level, steadily
+        float shiftMin = 0, shiftMax = 0;
         double binHz = 0;
     };
     void publish();             // cands_ -> out_ (processing thread, or under mtx_ with no block running)
@@ -163,6 +166,8 @@ private:
         float ePow = 0, ref = 0;  // short-term power at the line, learned spur power
         float lock = 0;           // mean cos of the loop's phase error
         int warm = 0;
+        int newLevel = 0;         // blocks the level has stayed steady at a new value while stepped aside
+        float nlMean = 0, nlVar = 0;
         bool bypass = false, used = false, manual = false;
     };
     bool occupied(double relHz, float width) const;

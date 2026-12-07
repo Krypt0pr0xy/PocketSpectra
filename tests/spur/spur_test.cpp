@@ -374,6 +374,44 @@ static void testProtect() {
     }
     check(same && sc.active() == 0, "ADS-B/433 MHz (ganzes Band belegt): Abtastwerte bitgleich");
   }
+  // a line that gets 8 dB stronger (charger plugged in, cable moved): the notch steps aside at
+  // first (it could be a station), then takes the steady new level and removes the line again
+  {
+    const double fs = 250000;
+    SpurCanceller sc;
+    sc.setSpurs({{30000, 1500.f, (float)(20 * std::log10(4 / 128.0))}});
+    std::normal_distribution<double> n1(0, 2);
+    std::vector<cf> x(4096);
+    std::vector<uint8_t> u, v;
+    double ph = 0, pin = 0, pout = 0, qin = 0, qout = 0;
+    const int blocks = (int)(20 * fs / x.size());
+    for (int blk = 0; blk < blocks; blk++) {
+      const double t = blk * x.size() / fs, amp = t < 5 ? 4 : 10;
+      for (auto& z : x) {
+        ph = std::fmod(ph + 2 * M_PI * 30000 / fs, 2 * M_PI);
+        z = cf((float)(n1(rng) + amp * std::cos(ph)), (float)(n1(rng) + amp * std::sin(ph)));
+      }
+      toCu8(x, u);
+      v = u;
+      sc.processCu8(v.data(), v.size(), (float)fs);
+      std::vector<cf> a, b;
+      for (size_t i = 0; i < x.size(); i++) { a.push_back(cf(u[2 * i] - 127.4f, u[2 * i + 1] - 127.4f)); b.push_back(cf(v[2 * i] - 127.4f, v[2 * i + 1] - 127.4f)); }
+      if (t >= 3 && t < 5) { pin += linePow(a, 30000, fs); pout += linePow(b, 30000, fs); }
+      if (t >= 15) { qin += linePow(a, 30000, fs); qout += linePow(b, 30000, fs); }
+    }
+    double before = 10 * std::log10(pin / pout), after = 10 * std::log10(qin / qout);
+    check(before >= 15 && after >= 15, "Linie wird 8 dB stärker: vorher %.1f dB gedämpft, 10 s nach dem Sprung %.1f dB", before, after);
+  }
+  // the detector follows such a step too, so the list carries the new level
+  {
+    SpurDetector det;
+    std::mt19937 r2(4);
+    runFrames(det, {{144.0e6, 0, -40}}, 144.3e6, 15, r2);
+    const float l1 = det.lines().empty() ? 0.f : det.lines()[0].levelDb;
+    auto l = runFrames(det, {{144.0e6, 0, -34}}, 144.3e6, 8, r2);
+    const float l2 = l.empty() ? 0.f : l[0].levelDb;
+    check(l.size() == 1 && l2 > l1 + 4, "Detektor übernimmt den stetigen neuen Pegel: %.1f -> %.1f dB", l1, l2);
+  }
   // empty list: untouched
   {
     SpurCanceller sc;
