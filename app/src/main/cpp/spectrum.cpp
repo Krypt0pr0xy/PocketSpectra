@@ -2,7 +2,9 @@
 // Spectrum (FFT) for the waterfall display, see spectrum.h.
 #include "spectrum.h"
 #include "dsp.h"
-#include "kiss_fft.h"
+// welle.io's KISS FFT, whose unprefixed symbols are linked; Codec 2 exports a directory with a
+// kiss_fft.h of its own, so the bare name would depend on the order of the include paths
+#include "libs/kiss_fft/kiss_fft.h"
 #include "spur_filter.h"
 
 // The spectrum does not transform every sample: at 2.4 MS/s that would be ~2300 FFTs per second.
