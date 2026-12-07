@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Installs everything needed to build Pocket Spectra on Debian/Ubuntu (as used on the build server).
 # Needs root (apt-get). On other systems install the same by hand: JDK 17+, Android SDK with NDK
 # and CMake 3.22.1, cmake, ninja, python3 with numpy, scipy and Pillow.

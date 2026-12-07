@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Baut die Release-APK und legt sie auf den Branch "apk" (ein einziger Commit,
 # wird jedes Mal ersetzt). Download am Handy:
 #   https://github.com/Krypt0pr0xy/PocketSpectra/raw/apk/PocketSpectra.apk

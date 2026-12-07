@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Downloads the real-world test recordings that are not stored in the repository (no licence
 # statement at their source) into tests/data and checks them by SHA-256.
 #   nexus_433.92M_250k.cu8      rtl_433_tests: tests/nexus/03/g027_433.92M_250k.cu8

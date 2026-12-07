@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Builds the offline base map (app/src/main/assets/basemap.bin) from Natural Earth GeoJSON
 # (public domain, https://www.naturalearthdata.com). Europe in 1:10m, the rest of the world 1:50m.
 # Usage: make_basemap.py <dir with ne_*.geojson> <out.bin>
