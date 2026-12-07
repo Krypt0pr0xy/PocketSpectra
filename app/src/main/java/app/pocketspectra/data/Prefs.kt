@@ -90,7 +90,7 @@ class Prefs(context: Context) {
         set(v) = p.edit().putBoolean("auto_cal", v).apply()
     /** Automatic spur filter: interference lines (power supplies, clocks) found and removed. */
     var spurFilter: Boolean
-        get() = p.getBoolean("spurFilter", true)
+        get() = p.getBoolean("spurFilter", false)
         set(v) = p.edit().putBoolean("spurFilter", v).apply()
     /** Interference lines marked by hand: (frequency Hz, width Hz) */
     var spurManual: List<Pair<Double, Float>>
