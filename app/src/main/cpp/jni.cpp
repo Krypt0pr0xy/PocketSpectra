@@ -5,6 +5,7 @@
 #include <cstring>
 #include <csignal>
 #include <jni.h>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <unistd.h>
@@ -479,7 +480,11 @@ static Ft8Rx g_ft8;  // fed from the audio tap of the analog receiver; the engin
 JNIEXPORT void JNICALL FN(ft8Start)(JNIEnv*, jobject, jboolean ft4) { g_ft8.start(ft4); }
 /** Moves what the audio tap holds into the time slot of [utcMs] (the clock now); true: a slot waits for ft8Decode. */
 JNIEXPORT jboolean JNICALL FN(ft8Pump)(JNIEnv*, jobject, jlong utcMs) {
-    static std::vector<float> buf(AnalogRx::kAudioRate);  // one caller: the pump loop
+    // Usually one caller, the pump loop; but a restarted pump may overlap the old one for a moment
+    // (Kotlin cancels the old job without waiting), so the shared buffer is taken under a lock.
+    static std::mutex m;
+    static std::vector<float> buf(AnalogRx::kAudioRate);
+    std::lock_guard<std::mutex> l(m);
     size_t n = 0, got;
     // all of it in one block: the clock belongs to its last sample
     while ((got = E().analog.readAudioTap(buf.data() + n, buf.size() - n)) > 0) {
