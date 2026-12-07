@@ -182,6 +182,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | T-05 | Bedienelemente in der echten Handy-Oberfläche erreichbar | – | `junit:ControlsPresentTest` | – |
 | T-06 | Versionsnummer: versionCode und versionName stehen für F-Droid lesbar in der Build-Datei und passen zusammen (ab 1.8.3: Haupt × 10000 + Neben × 100 + Patch) | – | `junit:VersionCodeTest` | – |
 | T-07 | Decoder-Programme laufen auf Geräten mit 16-KB-Speicherseiten (Android 15+, Google Play) und enthalten keine Pfade des Build-Rechners | – | `junit:NativeLibsTest` | – |
+| T-08 | Manifest: keine Android-Sicherung und keine Geräteübertragung der Einstellungen (Standort, Serveradressen), Ziel-API 36 oder höher (Google Play), Hintergrunddienst als „verbundenes Gerät“ und nur zusätzlich „Medienwiedergabe“, USB-Host nicht Pflicht | – | `junit:ManifestTest` | – |
 
 ## Entfernt
 
