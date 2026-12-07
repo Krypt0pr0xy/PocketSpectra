@@ -122,6 +122,10 @@ private:
     std::atomic<Mode> mode_{Mode::Idle};
     std::atomic<int64_t> center_{100000000};
     int64_t analogTuned_ = 0;
+    // the next analogTune() must tune the stick even if the station lies inside the offset window of
+    // the old centre: set by setMode() and attach(). (A centre of 0 cannot mean "untuned": a station
+    // between 150 and 668 kHz is inside the window of that centre too.)
+    bool retune_ = true;
     std::atomic<uint32_t> rate_{1920000};
     bool analogNarrow_ = false;
     uint32_t bufLen_ = 65536;

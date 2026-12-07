@@ -104,6 +104,7 @@ int Engine::attach(std::unique_ptr<SdrDevice> d) {
     dev_->setGainMode(false);
     dev_->setAgc(false);
     dsActive_ = -1;
+    retune_ = true;  // a new stick has not been tuned yet
     audio.setBufferMs(dev_->isNetwork() ? 500 : 150);
     LOGI("RTL-SDR opened (%s), tuner %d", dev_->isNetwork() ? "rtl_tcp" : "USB", tuner);
     return tuner > 0 ? tuner : 0;
@@ -221,10 +222,11 @@ int64_t Engine::analogTune(int64_t hz) {
     // (narrow input: 240 kHz wide, the station sits 50 kHz beside the centre)
     const bool narrow = rate_ < 1000000;
     const int64_t dcGuard = narrow ? 25000 : 150000, margin = narrow ? 15000 : 100000, shift = narrow ? 50000 : 300000;
-    bool ok = std::llabs(off) > dcGuard && std::llabs(off) < edge - margin;
+    bool ok = !retune_ && std::llabs(off) > dcGuard && std::llabs(off) < edge - margin;
     if (!ok) {
         applyFrequency(hz + shift);
         off = hz - center_;
+        retune_ = false;
     }
     analog.setOffset((double)off);
     return center_;
@@ -295,7 +297,7 @@ void Engine::setMode(Mode m) {
     if (usable() && m != Mode::Idle) {
         timed(lost_, "set sample rate", [&] { return dev_->setSampleRate(rate_); });
         if (m == Mode::Analog && analogTuned_ > 0) {
-            center_ = 0;  // force retune with offset
+            retune_ = true;  // other rate, possibly other input: tune the stick again with the offset
             analogTune(analogTuned_);
         }
         startStream();

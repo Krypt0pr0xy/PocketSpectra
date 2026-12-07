@@ -326,6 +326,38 @@ int main(int argc, char** argv) {
     std::this_thread::sleep_for(seconds(2));
     CHECK(e.overruns() == ov0 && e.msSinceData() < 200, "analog demod keeps up, no samples dropped");
 
+    // 4b) a function started again on the frequency it had: the stick must be tuned again, also when
+    //     the frequency lies closer to 0 Hz than the offset window (long/medium wave, DCF77 on the
+    //     narrow input). Kotlin's order: setAnalogNarrow + setMode on every function switch, then analogTune.
+    {
+        struct Case { const char* what; int64_t hz; bool narrow; } cases[] = {
+            {"medium wave 648 kHz", 648000, false}, {"long wave 153 kHz", 153000, false}, {"DCF77 77.5 kHz, narrow input", 77500, true}};
+        for (auto c : cases) {
+            bool ok = true;
+            int64_t want = 0, got = 0;
+            for (int start = 0; start < 2; start++) {  // first start, then stop and start again
+                fake::lastFreq = -1;
+                e.setAnalogNarrow(false, false);
+                e.setMode(Mode::Analog);
+                e.setAnalogNarrow(c.narrow, true);
+                got = e.analogTune(c.hz);
+                want = c.hz + (c.narrow ? 50000 : 300000);
+                ok &= got == want && fake::lastFreq == want && e.centerFrequency() == want;
+                e.setMode(Mode::Idle);
+            }
+            CHECK(ok, "%s, started twice: centre %lld, stick tuned to %lld (want %lld)", c.what, (long long)got, (long long)fake::lastFreq.load(), (long long)want);
+        }
+        e.setAnalogNarrow(false, false);
+        // after a reconnect the new stick is tuned too, even though the frequency did not change
+        e.setMode(Mode::Analog);
+        e.analogTune(648000);
+        e.close();
+        e.open(4);
+        fake::lastFreq = -1;
+        int64_t got = e.analogTune(648000);
+        CHECK(got == 948000 && fake::lastFreq == 948000, "reconnect: stick tuned again to %lld (centre %lld)", (long long)fake::lastFreq.load(), (long long)got);
+    }
+
     // 5) scanner basis: after a retune the next clean spectrum shows a transmitter at the right bin
     {
         auto snrAt = [&](const float* spec, int64_t center, int64_t f, int bw, float floor) {
