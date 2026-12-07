@@ -4934,5 +4934,9 @@
 [
 "Der Server, den du in den Einstellungen einträgst oder aus der Suche antippst. Nur wenn du „Server im Netzwerk suchen“ antippst, fragt die App die Adressen deines WLANs (nur private Netze) nach rtl_tcp ab und hört auf Server, die sich per DNS-SD ankündigen. Sie verbindet nie von selbst.",
 "ui/About.kt:116"
+],
+[
+"Sprache||TETRA",
+"ui/TetraScreen.kt:61"
 ]
 ]

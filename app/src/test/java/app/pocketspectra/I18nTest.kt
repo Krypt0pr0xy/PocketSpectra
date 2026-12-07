@@ -33,6 +33,9 @@ class I18nTest {
         assertEquals("Start receiving", tr("Empfang starten"))
         assertEquals("Channel 7 · 3 stations found", tr("Kanal {0} · {1} Sender gefunden", "7", 3))
         assertEquals("News", tr("Nachrichten||PTY"))
+        // the TETRA voice service is not the language setting
+        assertEquals("Voice", tr("Sprache||TETRA"))
+        assertEquals("Language", tr("Sprache"))
         assertEquals("Messages", tr("Nachrichten"))
         assertEquals("3 channels", countOf(3, tr("Kanal"), tr("Kanäle")))
         assertEquals("Rise 12:00 in the N (3°)\nHighest point 12:05: 40° in the E\nSet 12:10 in the S (2°)\n",

@@ -58,7 +58,7 @@ private fun serviceName(s: TetraService) = when (s) {
     TetraService.MINIMUM_MODE -> tr("Notbetrieb möglich")
     TetraService.MIGRATION -> tr("Fremdnetze (Migration)")
     TetraService.SYSTEM_WIDE -> tr("Systemweite Dienste")
-    TetraService.VOICE -> tr("Sprache")
+    TetraService.VOICE -> tr("Sprache||TETRA")
     TetraService.CIRCUIT_DATA -> tr("Daten über Verbindung")
     TetraService.PACKET_DATA -> tr("Paketdaten")
     TetraService.ENCRYPTION -> tr("Verschlüsselung")
