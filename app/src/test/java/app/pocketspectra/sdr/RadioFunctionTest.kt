@@ -82,6 +82,19 @@ class RadioFunctionTest {
         }
     }
 
+    /** A call silences the radio; after a stop during the call the next start is audible again. */
+    @Test fun volumeComesBackAfterATransientFocusLoss() {
+        start(Function.RADIO)
+        // the listener of the request the radio holds (what Android calls on a phone call)
+        val req = Radio.javaClass.getDeclaredField("focusRequest").apply { isAccessible = true }.get(Radio)!!
+        val listener = req.javaClass.getMethod("getOnAudioFocusChangeListener").invoke(req) as AudioManager.OnAudioFocusChangeListener
+        listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        assertEquals(0f, fake.last("setVolume"))
+        Radio.stop(); idle()
+        start(Function.RADIO)
+        assertEquals("silent after the call", 1f, fake.last("setVolume"))
+    }
+
     companion object { private var ready = false }
 }
 

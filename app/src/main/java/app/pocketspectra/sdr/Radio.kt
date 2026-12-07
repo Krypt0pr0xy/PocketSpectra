@@ -1382,11 +1382,15 @@ object Radio : UsbConnector.Listener {
         if (audioManager.requestAudioFocus(req) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
             AppLog.w("Audiofokus nicht erhalten (Anruf?), Ton läuft trotzdem")
         focusRequest = req
+        // a loss under the previous request (call, then stop) left the volume at 0 or ducked,
+        // and a new request gets no callback when it is granted
+        Engine.setVolume(1f)
     }
 
     private fun abandonFocus() {
         focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
         focusRequest = null
+        if (Engine.loaded) Engine.setVolume(1f)  // no callback comes any more to undo a loss
     }
 
     // ------------------------------------------------------------------ analog radio
