@@ -16,7 +16,7 @@ public:
     bool start(const std::string& path, size_t ringBytes);
     void stop();
     bool active() const { return active_.load(); }
-    // Producer side (one real-time thread).
+    // Producer side (one real-time thread). A block that does not fit as a whole is dropped as a whole.
     void write(const void* data, size_t n);
     uint64_t bytes() const { return written_.load(); }
     uint64_t dropped() const { return dropped_.load(); }

@@ -86,6 +86,8 @@ public:
     // so that "full" and "empty" can be told apart.
     size_t available() const { return (head_.load(std::memory_order_acquire) - tail_.load(std::memory_order_acquire)) & mask_; }
     size_t capacity() const { return mask_; }
+    // Producer side: room for this many elements right now.
+    size_t free() const { return mask_ - ((head_.load(std::memory_order_relaxed) - tail_.load(std::memory_order_acquire)) & mask_); }
 
     // Producer side: writes as much as fits and returns the count; never blocks.
     size_t write(const T* data, size_t n) {

@@ -36,8 +36,13 @@ void FileRecorder::stop() {
 
 void FileRecorder::write(const void* data, size_t n) {
     if (!active_.load(std::memory_order_relaxed)) return;
-    size_t w = ring_.write(static_cast<const uint8_t*>(data), n);
-    if (w < n) dropped_.fetch_add(n - w, std::memory_order_relaxed);
+    // a block goes in whole or not at all: the ring holds an odd number of bytes, so taking what
+    // fits would cut an I/Q pair or a WAV frame and swap I and Q (or the channels) from there on
+    if (ring_.free() < n) {
+        dropped_.fetch_add(n, std::memory_order_relaxed);
+        return;
+    }
+    ring_.write(static_cast<const uint8_t*>(data), n);
 }
 
 void FileRecorder::loop() {

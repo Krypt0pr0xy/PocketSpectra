@@ -242,6 +242,43 @@ static void recordingTests(Engine& e, const char* fifo) {
     unlink(wav.c_str());
 }
 
+// Raw recording while the storage stalls: the ring fills up and blocks are dropped. What is written
+// must stay whole I/Q pairs (I bytes even, Q bytes odd here), otherwise the rest of the file has I and
+// Q swapped. The stall is a FIFO whose reader does not read until all blocks were handed over.
+static void stalledRecordingTest(const char* fifo) {
+    std::atomic<bool> go{false};
+    std::vector<uint8_t> got;
+    std::thread reader([&] {
+        int fd = open(fifo, O_RDONLY);
+        while (!go) std::this_thread::sleep_for(milliseconds(5));
+        uint8_t b[65536];
+        ssize_t n;
+        while ((n = read(fd, b, sizeof b)) > 0) got.insert(got.end(), b, b + n);
+        close(fd);
+    });
+    FileRecorder rec;
+    rec.start(fifo, 1u << 16);  // ring of 2^16 - 1 bytes, the same arithmetic as the app's 32 MiB
+    std::vector<uint8_t> chunk(16384);
+    uint8_t k = 0;
+    auto block = [&] {
+        for (size_t j = 0; j < chunk.size(); j += 2) { chunk[j] = (uint8_t)(2 * k); chunk[j + 1] = (uint8_t)(2 * k + 1); k++; }
+        rec.write(chunk.data(), chunk.size());
+    };
+    for (int i = 0; i < 64; i++) block();  // 1 MB, far more than ring and pipe hold
+    go = true;  // the storage is fast again: the recording goes on after the gap
+    uint64_t accepted = 64 * chunk.size() - rec.dropped();
+    for (int i = 0; i < 500 && rec.bytes() < accepted; i++) std::this_thread::sleep_for(milliseconds(10));
+    for (int i = 0; i < 8; i++) block();
+    rec.stop();
+    reader.join();
+    size_t swapped = 0;
+    for (size_t i = 0; i + 1 < got.size(); i += 2)
+        if ((got[i] & 1) || !(got[i + 1] & 1)) swapped++;
+    CHECK(rec.dropped() > 0 && got.size() % 2 == 0 && rec.dropped() % chunk.size() == 0 && swapped == 0,
+          "rec: storage stalls: %llu bytes dropped in whole blocks, %zu bytes written, %zu I/Q pairs swapped",
+          (unsigned long long)rec.dropped(), got.size(), swapped);
+}
+
 int main(int argc, char** argv) {
     const char* fifo = argc > 1 ? argv[1] : "/tmp/engine_test.fifo";
     unlink(fifo);
@@ -411,6 +448,7 @@ int main(int argc, char** argv) {
 
     // 8) recordings and playback
     recordingTests(e, fifo);
+    stalledRecordingTest(fifo);
     unlink(fifo);
     printf(fails ? "ENGINE TEST FAILED (%d)\n" : "engine: all checks passed\n", fails);
     return fails ? 1 : 0;
