@@ -34,8 +34,9 @@ public:
         int la = 0;                         // location area
         int bsService = 0;                  // 12 bits, table 18.26 (bit 11 = registration ... bit 0 = advanced link)
         int rxlevMin = 0, txMax = 0;        // codes (table 21.65)
-        bool ccFlag = false;                // true: next 16 bits are the CCK id / static cipher key version
-        int hyperframe = 0;
+        bool ccFlag = false;                // true: the 16 bits are the CCK id / static cipher key version
+        int hyperframe = 0;                 // hyperframe number, only when ccFlag is false (else 0)
+        int cckId = 0;                      // CCK id / key version, only when ccFlag is true (else 0)
         int sysinfoKind = 0;                // optional field flag
     };
     struct Stats {

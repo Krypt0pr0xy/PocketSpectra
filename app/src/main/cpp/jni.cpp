@@ -251,7 +251,8 @@ JNIEXPORT void JNICALL FN(setTetraDecoder)(JNIEnv*, jobject, jboolean on) {
 }
 /** Cell and decoder state, fields separated by 0x1F:
  *  valid|mcc|mnc|colour|systemCode|sharing|cellLoad|neighbourBcast|lateEntry|tn|fn|mn|sysinfo|dlHz|la|
- *  bsService|rxlevMin|txMax|ccFlag|hyperframe|syncs|sysinfos|crcErrors|bursts|locked|freqErrHz|quality|slots */
+ *  bsService|rxlevMin|txMax|ccFlag|hyperframe|syncs|sysinfos|crcErrors|bursts|locked|freqErrHz|quality|slots
+ *  (hyperframe: 0 when ccFlag is set, the 16 bits are then a cipher key identifier, not passed on) */
 JNIEXPORT jbyteArray JNICALL FN(tetraPoll)(JNIEnv* env, jobject) {
     TetraDecoder::Cell c = tetraRx.cell();
     TetraDecoder::Stats st = tetraRx.stats();

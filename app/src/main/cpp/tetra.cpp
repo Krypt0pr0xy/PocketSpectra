@@ -386,7 +386,9 @@ void TetraDecoder::parseSysinfo(const std::vector<uint8_t>& b) {
     c.txMax = bitsAt(b, 28, 3);
     c.rxlevMin = bitsAt(b, 31, 4);
     c.ccFlag = b[43] != 0;
-    c.hyperframe = bitsAt(b, 44, 16);
+    // the 16 bits after the flag are either the hyperframe number or the cipher key identifier
+    c.hyperframe = c.ccFlag ? 0 : bitsAt(b, 44, 16);
+    c.cckId = c.ccFlag ? bitsAt(b, 44, 16) : 0;
     c.sysinfoKind = bitsAt(b, 60, 2);
     c.la = bitsAt(b, 82, 14);
     c.bsService = bitsAt(b, 112, 12);

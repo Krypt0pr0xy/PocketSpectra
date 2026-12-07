@@ -16,7 +16,7 @@ static int fails = 0;
 using B = std::vector<uint8_t>;
 static void put(B& b, long v, int n) { for (int i = n - 1; i >= 0; i--) b.push_back((uint8_t)((v >> i) & 1)); }
 
-struct CellCfg { int mcc, mnc, cc, la, band, carrier, offset, bs; };
+struct CellCfg { int mcc, mnc, cc, la, band, carrier, offset, bs; bool cck = false; };
 
 static B syncPdu(const CellCfg& c, int tn, int fn, int mn) {
     B b;
@@ -29,7 +29,7 @@ static B sysinfoPdu(const CellCfg& c) {
     B b;
     put(b, 2, 2); put(b, 0, 2); put(b, c.carrier, 12); put(b, c.band, 4); put(b, c.offset, 2);
     put(b, 1, 3); put(b, 0, 1); put(b, 0, 2); put(b, 5, 3); put(b, 2, 4); put(b, 0, 4); put(b, 0, 4);
-    put(b, 0, 1); put(b, 0x1234, 16); put(b, 0, 2); put(b, 0, 20);
+    put(b, c.cck, 1); put(b, 0x1234, 16); put(b, 0, 2); put(b, 0, 20);  // hyperframe number or CCK id
     put(b, c.la, 14); put(b, 0xFFFF, 16); put(b, c.bs, 12);
     return b;
 }
@@ -234,6 +234,19 @@ int main() {
         std::vector<std::complex<double>> sym(18000 * 4, 0);
         Result r = run(sym, 0.05, 0, 0);
         CHECK(!r.cell.valid && r.st.syncs == 0 && r.st.bursts < 20, "nur Rauschen, 4 s: keine Zelle, %ld Bursts", r.st.bursts);
+    }
+    {
+        // the 16 bits after the hyperframe/cipher key flag: hyperframe number for 0, key id for 1
+        std::mt19937 rng(11);
+        std::vector<std::complex<double>> s0, s1;
+        CellCfg k = a;
+        k.cck = true;
+        carrier(s0, a, 4 * 18 * 3, rng);
+        carrier(s1, k, 4 * 18 * 3, rng);
+        Result r0 = run(s0, 0.004, 0, 0), r1 = run(s1, 0.004, 0, 0);
+        CHECK(r0.cell.sysinfo && !r0.cell.ccFlag && r0.cell.hyperframe == 0x1234 && r0.cell.cckId == 0 &&
+              r1.cell.sysinfo && r1.cell.ccFlag && r1.cell.hyperframe == 0 && r1.cell.cckId == 0x1234,
+              "SYSINFO: Hyperrahmen %04X (Kennzeichen 0), Schlüsselkennung %04X statt Hyperrahmen %d (Kennzeichen 1)", r0.cell.hyperframe, r1.cell.cckId, r1.cell.hyperframe);
     }
     {
         // a synchronization burst with a right CRC but another identity, once and twice with counters
