@@ -62,7 +62,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -297,6 +297,8 @@ object Radio : UsbConnector.Listener {
     lateinit var vdl2: Vdl2Runner
     lateinit var tetra: TetraRunner
         private set
+    lateinit var tetrapol: TetrapolRunner
+        private set
     lateinit var voice: DigitalVoiceRunner
         private set
     lateinit var pager: PagerRunner
@@ -440,6 +442,7 @@ object Radio : UsbConnector.Listener {
         sonde = SondeRunner(scope)
         vdl2 = Vdl2Runner(scope)
         tetra = TetraRunner(scope)
+        tetrapol = TetrapolRunner(scope)
         voice = DigitalVoiceRunner(scope)
         pager = PagerRunner(app)
         aircraftDb = AircraftDb(app, scope).apply { enabled = prefs.adsbOnline }
@@ -473,6 +476,8 @@ object Radio : UsbConnector.Listener {
         _sondeFreq.value = prefs.sondeFreq
         _vdl2Freq.value = prefs.vdl2Freq
         _tetraFreq.value = prefs.tetraFreq
+        _tetrapolFreq.value = prefs.tetrapolFreq
+        _tetrapolRaster.value = if (prefs.tetrapolRaster == 10_000) 10_000 else 12_500
         _voiceFreq.value = prefs.voiceFreq
         _voiceBw.value = prefs.voiceBw
         _voiceSquelch.value = prefs.voiceSquelch
@@ -575,6 +580,7 @@ object Radio : UsbConnector.Listener {
                 Function.DIGIVOICE -> startDigitalVoice()
                 Function.FT8 -> startFt8()
                 Function.TETRA -> startTetra()
+                Function.TETRAPOL -> startTetrapol()
                 Function.IDLE -> {}
             }
         }
@@ -769,7 +775,7 @@ object Radio : UsbConnector.Listener {
         NativeSdr.setVolume(1f) // no in-app volume: the phone buttons set the level
         NativeSdr.setNoiseReduction(_analog.value.nr)
         // VDL2 runs without AFC, the sonde function always with it
-        if (_function.value != Function.VDL2 && _function.value != Function.TETRA) NativeSdr.setAfc(_function.value == Function.SONDE || _analog.value.afc)
+        if (_function.value != Function.VDL2 && _function.value != Function.TETRA && _function.value != Function.TETRAPOL) NativeSdr.setAfc(_function.value == Function.SONDE || _analog.value.afc)
     }
 
     /** Changes settings from the UI, stores them and applies them right away if connected. */
@@ -868,6 +874,7 @@ object Radio : UsbConnector.Listener {
         Function.DIGIVOICE -> _voiceFreq.value
         Function.FT8 -> _ft8Freq.value
         Function.TETRA -> _tetraFreq.value
+        Function.TETRAPOL -> _tetrapolFreq.value
     }
 
     /** Records the raw samples of the running function (cu8 with metadata in the file name). */
@@ -881,6 +888,7 @@ object Radio : UsbConnector.Listener {
             Function.SONDE -> _sondeFreq.value
             Function.VDL2 -> _vdl2Freq.value
             Function.TETRA -> _tetraFreq.value
+            Function.TETRAPOL -> _tetrapolFreq.value
             Function.DIGIVOICE -> _voiceFreq.value
             Function.FT8 -> _ft8Freq.value
             Function.ISM -> _ismFreq.value
@@ -1081,6 +1089,14 @@ object Radio : UsbConnector.Listener {
                 NativeSdr.setAudioMuted(false)
                 NativeSdr.setAfc(_analog.value.afc)
             }
+            Function.TETRAPOL -> {
+                tetrapolSearch?.cancel()
+                tetrapolSearch = null
+                _tetrapolSearching.value = false
+                tetrapol.stop()
+                NativeSdr.setAudioMuted(false)
+                NativeSdr.setAfc(_analog.value.afc)
+            }
             else -> {}
         }
         stopRecordings()  // the sample rate changes, a raw recording would become unusable
@@ -1112,6 +1128,7 @@ object Radio : UsbConnector.Listener {
                 Function.DIGIVOICE -> NativeSdr.MODE_ANALOG
                 Function.FT8 -> NativeSdr.MODE_ANALOG
                 Function.TETRA -> NativeSdr.MODE_ANALOG
+                Function.TETRAPOL -> NativeSdr.MODE_ANALOG
             },
         )
         if (f == Function.IDLE) {
@@ -1271,7 +1288,7 @@ object Radio : UsbConnector.Listener {
      */
     private fun currentSnr(): Float? = when (_function.value) {
         Function.RADIO, Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.DCF77, Function.WXSAT, Function.APRS, Function.SONDE,
-        Function.VDL2, Function.DIGIVOICE, Function.FT8, Function.TETRA -> NativeSdr.channelSnr().takeIf { !it.isNaN() }
+        Function.VDL2, Function.DIGIVOICE, Function.FT8, Function.TETRA, Function.TETRAPOL -> NativeSdr.channelSnr().takeIf { !it.isNaN() }
         Function.DAB -> _dab.value.takeIf { it.sync }?.snr
         Function.ADSB -> adsb.snr.value?.toFloat()
         else -> null
@@ -1298,6 +1315,7 @@ object Radio : UsbConnector.Listener {
         Function.DIGIVOICE -> "${_voiceMode.value.label} · ${formatMhz(_voiceFreq.value, 4)}"
         Function.FT8 -> "${_ft8Mode.value.label} · ${formatFreq(_ft8Freq.value)}"
         Function.TETRA -> "TETRA · ${formatMhz(_tetraFreq.value, 4)}"
+        Function.TETRAPOL -> "Tetrapol · ${formatMhz(_tetrapolFreq.value, 4)}"
         Function.IDLE -> tr("Gestoppt")
     }
 
@@ -2355,6 +2373,81 @@ object Radio : UsbConnector.Listener {
             prefs.tetraFreq = _tetraFreq.value
             _tetraSearching.value = false
             tetraSearch = null
+        }
+    }
+
+    // ------------------------------------------------------------------ Tetrapol (own decoder, network display)
+
+    private val _tetrapolFreq = MutableStateFlow(380_000_000L)
+    /** Tuned Tetrapol carrier. */
+    val tetrapolFreq: StateFlow<Long> = _tetrapolFreq
+    private val _tetrapolRaster = MutableStateFlow(12_500)
+    /** Channel raster for the steps and the search: 10 or 12.5 kHz (TETRAPOL PAS 0001-2 4.1). */
+    val tetrapolRaster: StateFlow<Int> = _tetrapolRaster
+    private val _tetrapolSearching = MutableStateFlow(false)
+    /** True while the carrier search steps through the range. */
+    val tetrapolSearching: StateFlow<Boolean> = _tetrapolSearching
+    private var tetrapolSearch: Job? = null
+
+    /** Tetrapol carrier; restarts the decoder if running (and ends a search). */
+    fun setTetrapolFreq(hz: Long) {
+        tetrapolSearch?.cancel()
+        tetrapolSearch = null
+        _tetrapolSearching.value = false
+        _tetrapolFreq.value = hz
+        prefs.tetrapolFreq = hz
+        if (_function.value == Function.TETRAPOL) startTetrapol()
+    }
+
+    fun setTetrapolRaster(hz: Int) {
+        _tetrapolRaster.value = hz
+        prefs.tetrapolRaster = hz
+    }
+
+    /** NFM 12.5 kHz channel filter with the GMSK decoder on the complex samples; no AFC, no audio. */
+    fun startTetrapol() {
+        if (!ensureDevice(Function.TETRAPOL)) return
+        if (_function.value != Function.TETRAPOL) switchTo(Function.TETRAPOL)
+        NativeSdr.setDemod(Demod.NFM.id, 12_500)
+        NativeSdr.setSquelch(-200f)
+        NativeSdr.setAudioMuted(true)
+        NativeSdr.setAfc(false)
+        NativeSdr.analogTune(_tetrapolFreq.value)
+        tetrapol.start(_tetrapolFreq.value)
+        RadioService.refresh(app)
+    }
+
+    /**
+     * Steps from [fromHz] to [toHz] in the chosen raster and stays on the first carrier whose
+     * D_SYSTEM_INFO is shown. A Tetrapol carrier (frame synchronisation found) gets up to 6 s for
+     * its broadcast channel, which repeats every 2 s; anything else 0.5 s.
+     */
+    fun searchTetrapol(fromHz: Long, toHz: Long) {
+        _tetrapolFreq.value = fromHz
+        if (_function.value != Function.TETRAPOL) startTetrapol()
+        if (_function.value != Function.TETRAPOL) return
+        tetrapolSearch?.cancel()
+        _tetrapolSearching.value = true
+        val step = _tetrapolRaster.value.toLong()
+        tetrapolSearch = scope.launch {
+            var f = fromHz
+            while (isActive && f <= toHz) {
+                _tetrapolFreq.value = f
+                NativeSdr.analogTune(f)
+                tetrapol.start(f)
+                var waited = 0
+                while (waited < 6000) {
+                    delay(250)
+                    waited += 250
+                    if (tetrapol.cell.value.valid) break
+                    if (waited >= 500 && !tetrapol.stats.value.locked) break  // no Tetrapol frames here
+                }
+                if (tetrapol.cell.value.valid) break
+                f += step
+            }
+            prefs.tetrapolFreq = _tetrapolFreq.value
+            _tetrapolSearching.value = false
+            tetrapolSearch = null
         }
     }
 

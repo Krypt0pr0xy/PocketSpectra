@@ -16,6 +16,7 @@
 #include "m17.h"
 #include "m17_voice.h"
 #include "tetra.h"
+#include "tetrapol.h"
 #include <algorithm>
 
 // librtlsdr and libusb report USB problems ("cb transfer status", "PLL not locked", ...) on
@@ -254,6 +255,37 @@ JNIEXPORT jbyteArray JNICALL FN(tetraPoll)(JNIEnv* env, jobject) {
                      c.valid, c.mcc, c.mnc, c.colour, c.systemCode, c.sharing, c.cellLoad, c.neighbourBcast, c.lateEntry,
                      c.tn, c.fn, c.mn, c.sysinfo, c.dlHz, c.la, c.bsService, c.rxlevMin, c.txMax, c.ccFlag, c.hyperframe,
                      st.syncs, st.sysinfos, st.crcErrors, st.bursts, st.locked, st.freqErrHz, st.quality, st.slots);
+    n = std::max(0, std::min(n, (int)sizeof b - 1));
+    jbyteArray out = env->NewByteArray(n);
+    env->SetByteArrayRegion(out, 0, n, reinterpret_cast<const jbyte*>(b));
+    return out;
+}
+// Tetrapol network display: decoder kept here, fed with the complex channel samples (NFM 12.5 kHz)
+static TetrapolDecoder tetrapolRx;
+JNIEXPORT void JNICALL FN(setTetrapolDecoder)(JNIEnv*, jobject, jboolean on) {
+    E().analog.setIqSink(nullptr);  // waits for a feed() in progress
+    if (on) {
+        tetrapolRx.reset();
+        E().analog.setIqSink([](const std::complex<float>* x, size_t n) { tetrapolRx.feed(x, n); });
+    }
+}
+/** Cell and decoder state, fields separated by 0x1F:
+ *  valid|mode|ncsKo|homeOnly|experimental|countryCode|network|version|laMode|locId|bnId|cellFormat|rswId|bsId|cellBn|
+ *  txMax|linkTimeout|pwrTxAdjust|rxlevAccess|systemTime|minRegClass|minServiceClass|superframeCpt|muxType|simulcast|
+ *  doubleCoverage|channelId|band|scr|frames|syncs|sysinfos|crcErrors|dropped(search,pch,rch,sdch,notSysinfo)|decodedFrames|
+ *  locked|superframe|freqErrHz */
+JNIEXPORT jbyteArray JNICALL FN(tetrapolPoll)(JNIEnv* env, jobject) {
+    TetrapolDecoder::Cell c = tetrapolRx.cell();
+    TetrapolDecoder::Stats st = tetrapolRx.stats();
+    char b[640];
+    int n = snprintf(b, sizeof b,
+                     "%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f"
+                     "%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%d\x1f%d\x1f%.0f",
+                     c.valid, c.mode, c.ncsKo, c.homeOnly, c.experimental, c.countryCode, c.network, c.version, c.laMode, c.locId,
+                     c.bnId, c.cellFormat, c.rswId, c.bsId, c.cellBn, c.txMax, c.linkTimeout, c.pwrTxAdjust, c.rxlevAccess, c.systemTime,
+                     c.minRegClass, c.minServiceClass, c.superframeCpt, c.muxType, c.simulcast, c.doubleCoverage, c.channelId, c.band, c.scr,
+                     st.frames, st.syncs, st.sysinfos, st.crcErrors, st.dropped[0], st.dropped[1], st.dropped[2], st.dropped[3], st.dropped[4],
+                     st.decodedFrames, st.locked, st.superframe, st.freqErrHz);
     n = std::max(0, std::min(n, (int)sizeof b - 1));
     jbyteArray out = env->NewByteArray(n);
     env->SetByteArrayRegion(out, 0, n, reinterpret_cast<const jbyte*>(b));
