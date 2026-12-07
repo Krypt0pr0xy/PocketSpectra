@@ -105,16 +105,38 @@ public final class Dcf77Code {
     public static final class Chain {
         private Minute last;
         private long lastMarker;
+        private int run;
 
         /** A minute decoded at the marker counted as clock second [marker], after [len] second marks. */
         public boolean add(Minute m, long marker, int len) {
             boolean ok = last != null && marker - lastMarker == len + 1 && m.utcMillis() - last.utcMillis() == 60_000L;
+            run = ok ? run + 1 : 1;
             last = m;
             lastMarker = marker;
             return ok;
         }
 
+        /** Minutes in a row that decoded and followed each other (1 after a single minute). */
+        public int run() { return last == null ? 0 : run; }
+
         /** A minute that did not decode, or a break in the second clock. */
-        public void fail() { last = null; }
+        public void fail() { last = null; run = 0; }
+    }
+
+    /** Minutes in a row needed to replace a running confirmed time that disagrees. */
+    public static final int REPLACE_RUN = 3;
+
+    /**
+     * Whether a newly confirmed minute [m] (at clock second [sec], [run] minutes in a row) is
+     * taken. While a confirmed time [running] (confirmed at second [runningSec]) is shown, a
+     * pair of minutes with the same two bit errors could pass every check and set a wrong time
+     * (an hour off with Z1/Z2 swapped, ten minutes off in the minute tens). A minute that agrees
+     * with the running time is taken; one that disagrees only after [REPLACE_RUN] in a row.
+     */
+    public static boolean accept(Minute running, long runningSec, Minute m, long sec, int run) {
+        if (running == null) return true;
+        long minutes = Math.round((sec - runningSec) / 60.0);
+        if (m.utcMillis() == running.utcMillis() + minutes * 60_000L) return true;
+        return run >= REPLACE_RUN;
     }
 }

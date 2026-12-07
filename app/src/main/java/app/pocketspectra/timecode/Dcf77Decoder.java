@@ -314,7 +314,8 @@ public final class Dcf77Decoder {
             if (minuteSync && (frameLen == 59 || frameLen == 60)) {
                 Dcf77Code.Minute m = Dcf77Code.decode(frame, frameLen);
                 if (m != null) {
-                    boolean ok = chain.add(m, sec, frameLen);
+                    boolean ok = chain.add(m, sec, frameLen)
+                        && Dcf77Code.accept(confirmed, confSec, m, sec, chain.run());
                     last = m;
                     lastConfirmed = ok;
                     lastMinuteSec = sec;
