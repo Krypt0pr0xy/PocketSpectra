@@ -88,3 +88,9 @@ es Modo mínimo posible
 fr Mode minimal possible
 pt Modo mínimo possível
 zh 可进入最小模式
+#1249
+en Tap: full screen, zoom with two fingers
+es Toca: pantalla completa, amplía con dos dedos
+fr Touchez : plein écran, zoomez avec deux doigts
+pt Toque: tela cheia, amplie com dois dedos
+zh 点按：全屏，双指缩放

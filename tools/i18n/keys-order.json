@@ -4994,5 +4994,9 @@
 [
 "Minimalbetrieb möglich",
 "ui/TetraScreen.kt:58"
+],
+[
+"Antippen: Vollbild, mit zwei Fingern zoomen",
+"ui/SstvScreen.kt:220"
 ]
 ]

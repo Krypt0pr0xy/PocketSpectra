@@ -6720,6 +6720,12 @@ es Compartir imagen SSTV
 fr Partager l’image SSTV
 pt Compartilhar imagem SSTV
 zh 分享 SSTV 图像
+@ Antippen: Vollbild, mit zwei Fingern zoomen
+en Tap: full screen, zoom with two fingers
+es Toca: pantalla completa, amplía con dos dedos
+fr Touchez : plein écran, zoomez avec deux doigts
+pt Toque: tela cheia, amplie com dois dedos
+zh 点按：全屏，双指缩放
 @ Anmeldung nötig
 en Registration required
 es Registro obligatorio
