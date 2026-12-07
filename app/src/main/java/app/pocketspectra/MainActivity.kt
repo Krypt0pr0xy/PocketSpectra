@@ -437,7 +437,8 @@ private fun DeviceChip(d: DeviceState, compact: Boolean = false) {
 
 /**
  * No USB stick: searches the WLAN for rtl_tcp servers in the background (again every 30 s while
- * the hint is shown). A found server is one tap away; the last used server connects by itself.
+ * the hint is shown). A found server is one tap away; nothing connects and the source setting
+ * does not change without that tap.
  */
 @Composable
 private fun NoStickHint(onSettings: () -> Unit) {
@@ -447,13 +448,6 @@ private fun NoStickHint(onSettings: () -> Unit) {
         while (true) {
             app.pocketspectra.sdr.NetDiscovery.scan(ctx, Radio.prefs.netPort, minAgeMs = 25_000)
             kotlinx.coroutines.delay(30_000)
-        }
-    }
-    LaunchedEffect(disc.lastScan) {
-        val known = disc.servers.firstOrNull { it.host == Radio.prefs.netHost && it.port == Radio.prefs.netPort }
-        if (known != null && Radio.device.value == DeviceState.NoDevice && !Radio.source.value.network) {
-            app.pocketspectra.AppLog.i("Serversuche: verbinde mit bekanntem Server")
-            Radio.setSource(true, known.host, known.port)
         }
     }
     val text = tr("Kein RTL-SDR-Stick gefunden. Stecke den Stick über einen USB-OTG-Adapter an.")
