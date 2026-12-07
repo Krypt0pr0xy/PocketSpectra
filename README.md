@@ -54,7 +54,7 @@ Alle Funktionen mit Technik und Tests: [docs/FUNKTIONSLISTE.md](docs/FUNKTIONSLI
 1. [**PocketSpectra.apk**](https://github.com/Krypt0pr0xy/PocketSpectra/raw/apk/PocketSpectra.apk) auf dem Handy herunterladen und öffnen.
 2. Falls gefragt: *Installation aus unbekannten Quellen* erlauben.
 3. RTL-SDR-Stick über einen USB-OTG-Adapter anstecken, oder einen rtl_tcp-Server im WLAN verwenden ([docs/RTL_TCP_SERVER.md](docs/RTL_TCP_SERVER.md)).
-4. Spätere Versionen bietet die App selbst an. Nur diese Testversion hat ein Update in der App; Store- und F-Droid-Versionen enthalten es nicht.
+4. Spätere Versionen: *Einstellungen → Nach Updates suchen* (oder „Beim Start nach Updates suchen“ einschalten). Nur diese Testversion hat ein Update in der App; Store- und F-Droid-Versionen enthalten es nicht.
 
 ## Offline und Datenschutz
 

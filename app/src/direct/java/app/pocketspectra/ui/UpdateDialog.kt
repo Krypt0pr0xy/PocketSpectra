@@ -2,12 +2,14 @@
 package app.pocketspectra.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -17,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -40,9 +43,17 @@ private sealed interface UpState {
     data class Failed(val msg: String) : UpState
 }
 
+/** Entry for "Internetzugriffe" in "Über": host, use, when it is contacted. */
+fun updateService(): Triple<String, String, String>? = Triple(
+    "raw.githubusercontent.com, github.com",
+    tr("Updates dieser Testversion"),
+    tr("Nur wenn du in den Einstellungen „Nach Updates suchen“ antippst, und beim Start, solange „Beim Start nach Updates suchen“ eingeschaltet ist. Heruntergeladen wird erst nach „Installieren“."),
+)
+
 /**
- * Update check of the direct distribution (see [Updater]). [auto]: silent check at app start, a
- * dialog appears only when a newer version is on the server. Otherwise a button for the settings.
+ * Update check of the direct distribution (see [Updater]). [auto]: check at app start, only while
+ * the user's switch is on; a dialog appears only when a newer version is on the server.
+ * Otherwise the button and the switch in the settings.
  */
 @Composable
 fun UpdateCheck(auto: Boolean) {
@@ -68,11 +79,16 @@ fun UpdateCheck(auto: Boolean) {
     if (auto) {
         LaunchedEffect(Unit) {
             withContext(Dispatchers.IO) { Updater.cleanup(ctx) }
-            check()
+            if (Updater.checkAtStart(ctx)) check()
         }
     } else {
+        var atStart by remember { mutableStateOf(Updater.checkAtStart(ctx)) }
         OutlinedButton(onClick = check, enabled = st !is UpState.Checking && st !is UpState.Loading) {
             Text(if (st is UpState.Checking) tr("Suche Update …") else tr("Nach Updates suchen"))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(tr("Beim Start nach Updates suchen"), modifier = Modifier.weight(1f))
+            Switch(checked = atStart, onCheckedChange = { atStart = it; Updater.setCheckAtStart(ctx, it) })
         }
     }
 

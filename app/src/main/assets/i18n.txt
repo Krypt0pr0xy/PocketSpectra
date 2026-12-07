@@ -7011,6 +7011,18 @@ fr Analogique
 pt Analógico
 zh 模拟
 @ Auto · {0} kHz
+@ Updates dieser Testversion
+en Updates of this test build
+es Actualizaciones de esta versión de prueba
+fr Mises à jour de cette version de test
+pt Atualizações desta versão de teste
+zh 此测试版的更新
+@ Nur wenn du in den Einstellungen „Nach Updates suchen“ antippst, und beim Start, solange „Beim Start nach Updates suchen“ eingeschaltet ist. Heruntergeladen wird erst nach „Installieren“.
+en Only when you tap “Check for updates” in the settings, and at start while “Check for updates at start” is on. The download starts only after “Install”.
+es Solo cuando tocas «Buscar actualizaciones» en los ajustes, y al iniciar mientras «Buscar actualizaciones al iniciar» esté activado. La descarga empieza solo tras «Instalar».
+fr Uniquement quand vous touchez « Rechercher des mises à jour » dans les paramètres, et au démarrage tant que « Rechercher des mises à jour au démarrage » est activé. Le téléchargement ne commence qu’après « Installer ».
+pt Só quando você toca em “Verificar atualizações” nos ajustes, e ao iniciar enquanto “Verificar atualizações ao iniciar” estiver ativado. O download só começa depois de “Instalar”.
+zh 仅在你于设置中点按“检查更新”时，以及在“启动时检查更新”开启期间启动时。只有点按“安装”后才会下载。
 @ Suche Update …
 en Checking for update …
 es Buscando actualización …
@@ -7023,6 +7035,12 @@ es Buscar actualizaciones
 fr Rechercher des mises à jour
 pt Verificar atualizações
 zh 检查更新
+@ Beim Start nach Updates suchen
+en Check for updates at start
+es Buscar actualizaciones al iniciar
+fr Rechercher des mises à jour au démarrage
+pt Verificar atualizações ao iniciar
+zh 启动时检查更新
 @ Update verfügbar
 en Update available
 es Actualización disponible

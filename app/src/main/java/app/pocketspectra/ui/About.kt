@@ -115,7 +115,7 @@ private val SERVICES get() = listOf(
         "rtl_tcp", tr("Stick im Netzwerk"),
         tr("Nur der Server, den du in den Einstellungen einträgst."),
     ),
-)
+) + listOfNotNull(updateService()?.let { (host, use, contacted) -> Service(host, use, contacted) })
 
 /** "Über Pocket Spectra": version, licence, components, data sources, privacy. */
 @Composable

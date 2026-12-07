@@ -18,6 +18,7 @@ import javax.net.ssl.HttpsURLConnection
 /**
  * Self update of the "direct" distribution (scripts/publish-apk.sh, branch "apk" on GitHub).
  * Only in that build (src/direct): store and F-Droid builds contain none of this code.
+ * Contacts GitHub only when the user taps "Nach Updates suchen" or switched on the check at start.
  * The rules a download must pass are in [UpdateRules].
  */
 object Updater {
@@ -35,6 +36,10 @@ object Updater {
     }
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** "Beim Start nach Updates suchen". */
+    fun checkAtStart(ctx: Context): Boolean = prefs(ctx).getBoolean("check_at_start", true)
+    fun setCheckAtStart(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("check_at_start", on).apply()
 
     /** A version the user answered "Später" for: the check at start does not offer it again. */
     fun declined(ctx: Context): Long = prefs(ctx).getLong("declined", 0)

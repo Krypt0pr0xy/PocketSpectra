@@ -4902,5 +4902,17 @@
 [
 "Version {0} ({1}) liegt auf GitHub, {2} MB. „Installieren“ lädt sie herunter und prüft, ob sie mit demselben Schlüssel signiert ist wie diese App; danach fragt Android.",
 "../../../../direct/java/app/pocketspectra/ui/UpdateDialog.kt:86"
+],
+[
+"Updates dieser Testversion",
+"../../../../direct/java/app/pocketspectra/ui/UpdateDialog.kt:49"
+],
+[
+"Nur wenn du in den Einstellungen „Nach Updates suchen“ antippst, und beim Start, solange „Beim Start nach Updates suchen“ eingeschaltet ist. Heruntergeladen wird erst nach „Installieren“.",
+"../../../../direct/java/app/pocketspectra/ui/UpdateDialog.kt:50"
+],
+[
+"Beim Start nach Updates suchen",
+"../../../../direct/java/app/pocketspectra/ui/UpdateDialog.kt:90"
 ]
 ]
