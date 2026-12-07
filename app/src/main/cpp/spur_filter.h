@@ -106,6 +106,7 @@ private:
         int tuneHits = 0;           // seen again at the same place relative to the centre after a retune
         int fixedHits = 0;          // seen again at the same absolute frequency after a retune
         long lastBlock = 0;         // block count when last in view
+        double markHz = 0;          // marked by hand: the frequency the app stored (removal goes by it)
         int shiftN = 0;             // blocks a confirmed line has been off its level, steadily
         float shiftMin = 0, shiftMax = 0;
         double binHz = 0;

@@ -560,6 +560,38 @@ static void testManual() {
 
 }
 
+// Marked lines after a restart and after drifting (frames straight into the detector).
+static void testManualKeep() {
+  printf("== Markierte Linien: Neustart, Drift\n");
+  std::mt19937 rng(23);
+  // a weak line (about 7 dB above the noise: markable, but below the 10 dB of the automatic peaks)
+  const std::vector<Sig> weak = {{145.3e6, 0, -64}};
+  double hz = 0;
+  {
+    SpurDetector det;
+    runFrames(det, weak, 145.0e6, 2, rng);
+    SpurMark m = det.mark(145.3e6, 6250);
+    hz = m.hz;
+    check(m.code == SpurMark::Ok && m.promDb < 10, "schwache Linie markiert (%.1f dB über dem Rauschen)", m.promDb);
+  }
+  {
+    SpurDetector det;  // the app restarted: the stored line comes back without a level
+    det.addManual(hz, 2000);
+    auto l = runFrames(det, weak, 145.0e6, 5, rng);
+    check(listed(l, 145.3e6, 2000), "nach dem Neustart wiederhergestellt und gelistet (%zu Linien)", l.size());
+  }
+  {
+    // marked, then the supply drifts 5 kHz: removing it by the frequency the app stored still works
+    SpurDetector det;
+    runFrames(det, {{145.3e6, 0, -40}}, 145.0e6, 2, rng);
+    SpurMark m = det.mark(145.3e6, 6250);
+    for (int k = 1; k <= 10; k++) runFrames(det, {{145.3e6 + 500.0 * k, 0, -40}}, 145.0e6, 1, rng);
+    det.removeManual(m.hz);
+    auto l = runFrames(det, {{145.305e6, 0, -40}}, 145.0e6, 1, rng);
+    check(m.code == SpurMark::Ok && l.empty() && det.manualLines().empty(), "um 5 kHz gewandert, dann gelöscht: nicht mehr gelistet (%zu Linien)", l.size());
+  }
+}
+
 static void testWide() {
   printf("== Breitband (DAB, ADS-B)\n");
   wideCase("DAB", 2048000, false);
@@ -571,7 +603,7 @@ int main(int argc, char** argv) {
   if (what == "all" || what == "detect") testDetect();
   if (what == "all" || what == "protect") testProtect();
   if (what == "all" || what == "wide") testWide();
-  if (what == "all" || what == "manual") testManual();
+  if (what == "all" || what == "manual") { testManual(); testManualKeep(); }
   printf("Störlinienfilter: %d/%d Prüfungen bestanden\nRESULT %s\n", checks - fails, checks, fails ? "FEHLER" : "OK");
   return fails ? 1 : 0;
 }

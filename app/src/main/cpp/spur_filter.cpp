@@ -78,7 +78,7 @@ void SpurDetector::feed(const float* db, int n, int64_t centerHz, uint32_t fs) {
         manualAdd_.clear();
         for (double hz : manualDel_) {
             cands_.erase(std::remove_if(cands_.begin(), cands_.end(), [&](const Cand& o) {
-                return o.manual && std::fabs(o.hz - hz) <= kMatchHz; }), cands_.end());
+                return o.manual && (std::fabs(o.markHz - hz) <= kMatchHz || std::fabs(o.hz - hz) <= kMatchHz); }), cands_.end());
             changed = true;
         }
         manualDel_.clear();
@@ -211,6 +211,15 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
             }
         }
         if (best) c.lastCenter = centerHz;
+        if (!best && c.manual && !c.levelKnown) {
+            // a marked line can be weaker than the automatic peaks need (6 dB against 10): after a
+            // restart its level is read at its place
+            const int k0 = (int)std::lround((c.hz - (double)centerHz) / binHz) + n / 2, w = std::max(1, (int)(0.5 * c.width / binHz));
+            float lv = -1e9f, fl = 0;
+            for (int i = std::max(lo, k0 - w); i <= std::min(hi - 1, k0 + w); i++)
+                if (lvl_[i] > lv) { lv = lvl_[i]; fl = floor_[i]; }
+            if (lv - fl >= kManualPromDb) { c.level = lv; c.levelKnown = true; }
+        }
         if (!best) {
             c.presence *= 0.9f;
             c.gone++;
@@ -431,6 +440,7 @@ SpurMark SpurDetector::mark(double hz, double searchHz) {
     Cand c;
     c.hz = r.hz; c.width = r.widthHz; c.level = lv[k]; c.prom = r.promDb;
     c.inView = kSteadyBlocks; c.steady = true; c.confirmed = true; c.manual = true;
+    c.markHz = r.hz;
     manualAdd_.push_back(c);
     manual_.push_back({r.hz, r.widthHz, lv[k], true});
     r.code = SpurMark::Ok;
@@ -447,6 +457,7 @@ void SpurDetector::addManual(double hz, float widthHz) {
     c.hz = hz; c.width = std::clamp(widthHz, 100.f, kMaxWidthHz);
     c.inView = kSteadyBlocks; c.steady = true; c.confirmed = true; c.manual = true;
     c.levelKnown = false;  // the level is taken when the line is next in view
+    c.markHz = hz;
     manualAdd_.push_back(c);
     manual_.push_back({hz, c.width, 0.f, true});
 }
