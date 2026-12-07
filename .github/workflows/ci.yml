@@ -1,10 +1,12 @@
-# Every push and pull request: decoder programs rebuilt from third_party/ (must give the
+# Every push to main, every release tag and every pull request: decoder programs rebuilt from third_party/ (must give the
 # committed files bit for bit), JUnit, lint, release build (unsigned) and the host signal tests.
 # Actions are pinned to commits (the tag is in the comment); update both together.
 name: CI
 on:
   push:
     branches: [main]
+    # a release tag (docs/RELEASE.md) gets its own run: the tagged commit is what is published
+    tags: ["v*"]
   pull_request:
 permissions:
   contents: read
