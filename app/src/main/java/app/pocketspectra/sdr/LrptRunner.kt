@@ -34,7 +34,7 @@ data class LrptStatus(
  * file). After the pass meteor_decode turns the symbols into a colour picture (BMP -> PNG), which
  * goes into the weather picture gallery.
  */
-class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, private val apt: AptRunner) {
+class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, private val apt: AptRunner, private val onEnd: () -> Unit = {}) {
     private val demod = ToolProcess(ctx, "meteor_demod")
     private val dir = File(ctx.filesDir, "lrpt").apply { mkdirs() }
     private val _status = MutableStateFlow(LrptStatus())
@@ -43,6 +43,8 @@ class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, pr
     private var title = ""
     private var interleaved = false
     private var progress: Job? = null
+    /** From a start that worked until [stop]: also after meteor_demod ended by itself. */
+    @Volatile private var active = false
 
     private val statusLine = Regex("Carrier:\\s*([+-]?[\\d.]+) Hz.*Locked:\\s*(\\w+)")
 
@@ -68,13 +70,18 @@ class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, pr
             args,
             onStdout = { line -> parse(line) },
             onStderr = { AppLog.w("meteor_demod: $it") },
-            onExit = { msg -> if (msg != null) _status.update { it.copy(running = false, message = msg) } },
+            onExit = { msg ->
+                if (msg != null) _status.update { it.copy(running = false, message = msg) }
+                // ended by itself: the function ends, and stop() still decodes what was received
+                if (active) onEnd()
+            },
         )
         if (err != null) {
             _status.value = LrptStatus(message = err)
             return
         }
         Engine.rawSetFifo(fifo)
+        active = true
         AppLog.i("LRPT-Empfang gestartet: $name, $symRate sym/s${if (oqpsk) " OQPSK" else ""}")
         // file size as progress indicator; a pass gives about 100 MB, a forgotten reception would
         // fill the storage (about 0.5 GB per hour), so it ends at 400 MB
@@ -85,7 +92,7 @@ class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, pr
                 _status.update { it.copy(softBytes = n) }
                 if (n > 400L shl 20) {
                     AppLog.w("LRPT: 400 MB erreicht, Empfang beendet")
-                    stop()
+                    onEnd()  // the whole function stops (stick, service), not only the demodulator
                     break
                 }
                 delay(1000)
@@ -107,7 +114,8 @@ class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, pr
 
     /** Stops reception; with [decode] the recorded symbols are turned into a picture. */
     fun stop(decode: Boolean = true) {
-        if (!_status.value.running) return
+        if (!active) return
+        active = false
         demod.stop()  // first: its end is then not taken for a crash
         Engine.rawSetFifo(null)  // EOF ends meteor_demod
         progress?.cancel()

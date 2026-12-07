@@ -459,7 +459,10 @@ object Radio : UsbConnector.Listener {
         dcf77 = Dcf77Runner(scope)
         satellites = SatelliteStore(app, scope)  // no download here: the satellite screen asks for it
         apt = AptRunner(app, scope)
-        lrpt = LrptRunner(app, scope, apt)
+        lrpt = LrptRunner(app, scope, apt) {
+            // the demodulator ended by itself or the file reached its limit: end the function
+            scope.launch(Dispatchers.Main) { if (_function.value == Function.LRPT) stop() }
+        }
         offlineMaps = OfflineMapStore(app, scope)
         scope.launch(Dispatchers.IO) { Airlines.load(app) }
         adsb.onAircraft = { list -> if (aircraftDb.enabled) list.forEach { aircraftDb.request(it.hex, it.callsign) } }
