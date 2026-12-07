@@ -29,6 +29,7 @@
 // scrambler octets, header offsets), ircDDBGateway (APRSCollector: GPS lines, D-PRS CRC) and
 // the sync strings of dsd-fme; all read as references, the code here is written for this app.
 #pragma once
+#include <atomic>
 #include <cstdint>
 #include <mutex>
 #include <string>
@@ -54,7 +55,7 @@ public:
     std::vector<Event> poll();
     // Frame and data syncs found so far (the channel scan asks for it). The sync that starts
     // the reading counts once a header with a correct CRC or the next data sync confirms it.
-    long syncs() const { return syncs_; }
+    int64_t syncs() const { return syncs_.load(std::memory_order_relaxed); }
 
     // shared with the host test
     static constexpr uint32_t kFrameSync = 0x557650;        // 24 bits in the order sent: end of the bit sync + frame sync
@@ -106,5 +107,5 @@ private:
     std::vector<Event> out_;
     // events wait here until poll(); at most 256 (nobody polling must not grow it without end)
     void pushOut(const Event& e) { if (out_.size() >= 256) out_.erase(out_.begin()); out_.push_back(e); }
-    long syncs_ = 0;
+    std::atomic<int64_t> syncs_{0};  // written by the receive thread, read by the JNI thread
 };

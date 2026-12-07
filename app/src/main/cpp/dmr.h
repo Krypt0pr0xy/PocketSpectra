@@ -46,6 +46,7 @@
 // and TS 102 361-2 V2.5.1 (clause 7).
 #pragma once
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <mutex>
@@ -88,7 +89,7 @@ public:
     void feed(const float* x, size_t n);
     // header/voice/end events since the last call (thread-safe)
     std::vector<Event> poll();
-    long syncs() const { return syncs_; }
+    int64_t syncs() const { return syncs_.load(std::memory_order_relaxed); }
 
     // What became of one burst: for host tools that replay recordings (tests/dmr/dmr_file.cpp);
     // the app does not use it. Called from feed().
@@ -214,5 +215,5 @@ private:
     std::vector<Event> out_;
     // events wait here until poll(); at most 256 (nobody polling must not grow it without end)
     void pushOut(const Event& e) { if (out_.size() >= 256) out_.erase(out_.begin()); out_.push_back(e); }
-    long syncs_ = 0;
+    std::atomic<int64_t> syncs_{0};  // written by the receive thread, read by the JNI thread
 };
