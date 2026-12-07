@@ -22,7 +22,7 @@ Funktionen
 • APRS: Amateurfunk-Positionen auf der Karte
 • Radiosonden (Vaisala RS41, Graw DFM, Meteomodem M10/M20): Position, Höhe und Flugbahn von Wetterballons
 • FT8 und FT4: Amateurfunk-Digitalfunk auf Kurzwelle mit Rufzeichen, Locator, Entfernung und Liste der gehörten Stationen
-• Weitere Decoder: Funkruf nach POCSAG und FLEX, digitaler Sprechfunk DMR, dPMR und M17, D-STAR und System Fusion (Rufzeichenanzeige, ohne Sprache), Flugzeug-Datenfunk ACARS und VDL2, Funkfernschreiben RTTY (Wetterberichte des DWD, Amateurfunk), Zeitzeichen DCF77, TETRA-Netzanzeige (Zellkennung, Dienste und Funkparameter, ohne Gespräche), Tetrapol-Netzanzeige (Systeminformation der Basisstation, ohne Gespräche)
+• Weitere Decoder: Funkruf nach POCSAG und FLEX, digitaler Sprechfunk DMR, dPMR und M17, D-STAR und System Fusion (Rufzeichenanzeige, ohne Sprache), Flugzeug-Datenfunk ACARS und VDL2, Funkfernschreiben RTTY (Wetterberichte des DWD, Amateurfunk), Zeitzeichen DCF77, TETRA-Netzanzeige (Zellkennung, Dienste und Funkparameter, ohne Gespräche), Tetrapol-Netzanzeige (Systeminformation der Basisstation, ohne Gespräche), P25-Netzanzeige (Stationskennung, Kanalplan und Nachbarn vom Steuerkanal, ohne Gespräche)
 • Bandplan, Antennenrechner (Dipol, Monopol, 5/8 λ, V-Dipol, J-Pole, Koax-λ/4)
 • Aufnahmen: Ton als WAV, Rohsignal als cu8; ein Rohsignal lässt sich abspielen, als wäre der Stick angeschlossen
 • Oberfläche auf Englisch, Deutsch, Spanisch, Französisch, Portugiesisch und Chinesisch
