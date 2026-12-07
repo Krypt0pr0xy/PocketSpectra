@@ -111,6 +111,18 @@ class RadioFunctionTest {
         Radio.setAfc(false)
     }
 
+    /** The Morse decoder is off while DCF77 uses the CW receiver, and on again back in the radio. */
+    @Test fun morseDecoderOffUnderDcf77() {
+        Radio.setCwDecode(true)
+        start(Function.RADIO)
+        assertEquals(true, fake.last("setCwDecoder"))
+        start(Function.DCF77)
+        assertEquals(false, fake.last("setCwDecoder"))
+        start(Function.RADIO)
+        assertEquals(true, fake.last("setCwDecoder"))
+        Radio.setCwDecode(false)
+    }
+
     /** A call silences the radio; after a stop during the call the next start is audible again. */
     @Test fun volumeComesBackAfterATransientFocusLoss() {
         start(Function.RADIO)

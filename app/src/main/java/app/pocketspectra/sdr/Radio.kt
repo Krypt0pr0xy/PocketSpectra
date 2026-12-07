@@ -1014,7 +1014,11 @@ object Radio : UsbConnector.Listener {
     private fun switchTo(f: Function, keepService: Boolean = false) {
         if (_function.value == f) return
         // leave the old function
-        if (_function.value == Function.RADIO) scanner.stop()
+        if (_function.value == Function.RADIO) {
+            scanner.stop()
+            // the Morse decoder belongs to the radio: DCF77 uses the same CW receiver
+            if (Engine.loaded) Engine.setCwDecoder(false)
+        }
         when (_function.value) {
             Function.DAB -> {
                 dabJob?.cancel()
