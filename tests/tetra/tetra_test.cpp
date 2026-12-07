@@ -203,7 +203,10 @@ int main() {
         std::vector<std::complex<double>> sym;
         carrier(sym, a, 4 * 18 * 4, rng);  // 4 multiframes = 4 SYNC
         Result r = run(sym, 0.002, 0, 0);
-        CHECK(fieldsOk(r.cell, a) && r.cell.dlHz == 392500000 && r.st.syncs >= 3 && r.st.sysinfos >= 20 && r.st.crcErrors == 0,
+        // SYSINFO only from block 2 of the synchronization bursts after the cell is confirmed by the
+        // second one: the normal bursts carry SYSINFO too (and other signalling), but their half
+        // slots are not channel-decoded
+        CHECK(fieldsOk(r.cell, a) && r.cell.dlHz == 392500000 && r.st.syncs == 4 && r.st.sysinfos == 3 && r.st.crcErrors == 0,
               "sauber: MCC %d MNC %d Farbcode %d LA %d, %.4f MHz, Dienste %03X, %ld SYNC, %ld SYSINFO, %ld CRC-Fehler, Zeitschlitze %s",
               r.cell.mcc, r.cell.mnc, r.cell.colour, r.cell.la, r.cell.dlHz / 1e6, r.cell.bsService, r.st.syncs, r.st.sysinfos, r.st.crcErrors, r.st.slots);
         CHECK(r.st.slots[1] == 'T' && r.st.slots[2] == 'T' && r.st.slots[3] == 'T' && (r.st.slots[0] == 'S' || r.st.slots[0] == 'B'),

@@ -3,7 +3,9 @@
 // station's main carrier, decodes the broadcast channels BSCH (SYNC) and BNCH (SYSINFO) and shows
 // the cell's identity and its advertised services. Own implementation after ETSI EN 300 392-2
 // (clauses 5, 8, 9, 18, 21). On purpose it reads nothing but these two broadcast PDUs: no call
-// set-up, no addresses, no short data and no speech.
+// set-up, no addresses, no short data and no speech. Only the two blocks of the synchronization
+// burst are channel-decoded (BSCH and BNCH); the half slots of normal bursts, which carry other
+// signalling as well, are never turned into plain bits.
 #include <complex>
 #include <cstdint>
 #include <mutex>

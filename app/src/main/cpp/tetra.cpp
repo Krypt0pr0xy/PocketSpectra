@@ -304,12 +304,11 @@ void TetraDecoder::burst() {
         if (decodeBlock(soft + 95, 120, 0, t1)) { parseSync(t1, b0); sync = true; c = cell(); }
         else crcBad++;
     }
-    if (c.valid && (type == 1 || type == 3)) {
+    // Only the broadcast channel is channel-decoded: block 2 of the synchronization burst (BNCH).
+    // The half slots of normal bursts also carry other downlink signalling (addresses, call set-up)
+    // and are not decoded at all, at the price of one SYSINFO per multiframe instead of several.
+    if (c.valid && type == 1) {
         const uint32_t ecc = extendedColour(c.mcc, c.mnc, c.colour);
-        if (type == 3) {
-            if (decodeBlock(soft + 15, 216, ecc, t1)) { if (bitsAt(t1, 0, 4) == 0x8) { parseSysinfo(t1); sysinfo = true; } }
-            else crcBad++;
-        }
         if (decodeBlock(soft + 283, 216, ecc, t1)) { if (bitsAt(t1, 0, 4) == 0x8) { parseSysinfo(t1); sysinfo = true; } }
         else crcBad++;
     }
