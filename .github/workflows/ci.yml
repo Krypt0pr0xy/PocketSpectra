@@ -1,5 +1,6 @@
 # Every push and pull request: decoder programs rebuilt from third_party/ (must give the
 # committed files bit for bit), JUnit, lint, release build (unsigned) and the host signal tests.
+# Actions are pinned to commits (the tag is in the comment); update both together.
 name: CI
 on:
   push:
@@ -12,8 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
@@ -34,7 +35,7 @@ jobs:
       # When the comparison fails: the programs this run built, to look at or to commit.
       - name: Neu gebaute Programme bei Abweichung hochladen
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jniLibs-rebuilt
           path: app/src/main/jniLibs
