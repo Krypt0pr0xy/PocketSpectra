@@ -3,8 +3,4 @@
      downloaded APK through the system installer. Store builds never declare this. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- build id (publish time), compared with version.json: newer test builds of the same version update too -->
-    <application>
-        <meta-data android:name="pocketspectra.buildId" android:value="${buildId}" />
-    </application>
 </manifest>

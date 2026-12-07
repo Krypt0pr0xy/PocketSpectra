@@ -4898,5 +4898,9 @@
 [
 "Kein WLAN verbunden.",
 "ui/SettingsSheet.kt:352"
+],
+[
+"Version {0} ({1}) liegt auf GitHub, {2} MB. „Installieren“ lädt sie herunter und prüft, ob sie mit demselben Schlüssel signiert ist wie diese App; danach fragt Android.",
+"../../../../direct/java/app/pocketspectra/ui/UpdateDialog.kt:86"
 ]
 ]

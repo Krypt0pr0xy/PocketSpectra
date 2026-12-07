@@ -3,103 +3,86 @@ package app.pocketspectra.update
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import java.io.File
-import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import javax.net.ssl.HttpsURLConnection
 
 /**
- * Self update for test builds published with scripts/publish-apk.sh (branch "apk" on GitHub).
- * Only in the "direct" distribution (src/direct, with REQUEST_INSTALL_PACKAGES in its manifest):
- * store and F-Droid builds contain none of this code.
+ * Self update of the "direct" distribution (scripts/publish-apk.sh, branch "apk" on GitHub).
+ * Only in that build (src/direct): store and F-Droid builds contain none of this code.
+ * The rules a download must pass are in [UpdateRules].
  */
 object Updater {
-    private const val VERSION_URL = "https://raw.githubusercontent.com/Krypt0pr0xy/PocketSpectra/apk/version.json"
+    const val VERSION_URL = "https://raw.githubusercontent.com/Krypt0pr0xy/PocketSpectra/apk/version.json"
+    private const val PREFS = "updater"
 
-    data class Release(val versionCode: Long, val buildId: Long, val versionName: String, val commit: String, val sha256: String, val url: String)
+    /** HTTPS only, no automatic redirects (UpdateRules follows them within GitHub), timeouts. */
+    val httpsFetcher = Fetcher { url ->
+        val c = url.openConnection() as? HttpsURLConnection ?: throw UpdateException("not HTTPS")
+        c.connectTimeout = 15_000; c.readTimeout = 30_000
+        c.instanceFollowRedirects = false; c.useCaches = false
+        val code = c.responseCode
+        val body = if (code == 200) c.inputStream else java.io.ByteArrayInputStream(ByteArray(0))
+        Fetched(code, c.getHeaderField("Location"), c.contentLengthLong, body) { c.disconnect() }
+    }
 
-    fun enabled(ctx: Context): Boolean = runCatching {
-        @Suppress("DEPRECATION")
-        val info = ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_PERMISSIONS)
-        info.requestedPermissions?.contains(android.Manifest.permission.REQUEST_INSTALL_PACKAGES) == true
-    }.getOrDefault(false)
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun installedCode(ctx: Context): Long = runCatching {
-        ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode
-    }.getOrDefault(0L)
+    /** A version the user answered "Später" for: the check at start does not offer it again. */
+    fun declined(ctx: Context): Long = prefs(ctx).getLong("declined", 0)
+    fun decline(ctx: Context, code: Long) = prefs(ctx).edit().putLong("declined", code).apply()
 
-    /** Publish time of this test build (seconds), 0 if unknown. */
-    fun installedBuildId(ctx: Context): Long = runCatching {
-        @Suppress("DEPRECATION")
-        val ai = ctx.packageManager.getApplicationInfo(ctx.packageName, PackageManager.GET_META_DATA)
-        ai.metaData?.get("pocketspectra.buildId")?.toString()?.toLong() ?: 0L
-    }.getOrDefault(0L)
+    fun installed(ctx: Context): ApkIdentity = identity(
+        ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+    ) ?: throw UpdateException("own signature unreadable")
 
-    /** Release on the server if it is newer than the installed one, else null. Throws on network errors. */
+    /** Release on the server if it is newer than the running app, else null. Throws on errors. */
     suspend fun check(ctx: Context): Release? = withContext(Dispatchers.IO) {
-        val c = URL("$VERSION_URL?t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection
-        c.connectTimeout = 10_000; c.readTimeout = 10_000; c.useCaches = false
-        try {
-            if (c.responseCode != 200) error("HTTP ${c.responseCode}")
-            val j = JSONObject(c.inputStream.bufferedReader().readText())
-            val r = Release(j.getLong("versionCode"), j.optLong("buildId"), j.getString("versionName"), j.optString("commit"), j.optString("sha256"), j.getString("url"))
-            if (!r.url.startsWith("https://")) error("bad url")
-            val code = installedCode(ctx)
-            if (r.versionCode > code || (r.versionCode == code && r.buildId > installedBuildId(ctx))) r else null
-        } finally { c.disconnect() }
+        UpdateRules.check(httpsFetcher, URL("$VERSION_URL?t=${System.currentTimeMillis()}"), installed(ctx).versionCode)
     }
 
-    /** Downloads the APK into the cache, checks its SHA-256, reports progress 0..1. */
+    private fun dir(ctx: Context) = File(ctx.cacheDir, "update")
+
+    /** Removes earlier downloads (an opened installer has read its file by the next start). */
+    fun cleanup(ctx: Context) { dir(ctx).listFiles()?.forEach { it.delete() } }
+
+    /** Downloads, checks length, SHA-256, package, version and signature; reports progress 0..1. */
     suspend fun download(ctx: Context, r: Release, progress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
-        val dir = File(ctx.cacheDir, "update").apply { deleteRecursively(); mkdirs() }
-        val out = File(dir, "PocketSpectra.apk")
-        var url = URL(r.url)
-        var c: HttpURLConnection
-        var hops = 0
-        while (true) {  // GitHub redirects raw downloads to another host
-            c = url.openConnection() as HttpURLConnection
-            c.connectTimeout = 15_000; c.readTimeout = 30_000; c.instanceFollowRedirects = false
-            val code = c.responseCode
-            if (code in 300..399 && hops++ < 5) {
-                val loc = c.getHeaderField("Location") ?: error("redirect without location")
-                c.disconnect(); url = URL(url, loc)
-                if (url.protocol != "https") error("insecure redirect")
-                continue
-            }
-            if (code != 200) { c.disconnect(); error("HTTP $code") }
-            break
-        }
-        val total = c.contentLengthLong
-        val md = MessageDigest.getInstance("SHA-256")
+        cleanup(ctx)
+        val job = currentCoroutineContext()
+        val f = UpdateRules.download(httpsFetcher, r, dir(ctx), active = { job.isActive }, progress = progress)
         try {
-            c.inputStream.use { inp ->
-                out.outputStream().use { os ->
-                    val buf = ByteArray(64 * 1024)
-                    var done = 0L
-                    while (true) {
-                        val n = inp.read(buf); if (n < 0) break
-                        os.write(buf, 0, n); md.update(buf, 0, n); done += n
-                        if (total > 0) progress(done.toFloat() / total)
-                    }
-                }
-            }
-        } finally { c.disconnect() }
-        val sha = md.digest().joinToString("") { "%02x".format(it) }
-        if (r.sha256.isNotEmpty() && !sha.equals(r.sha256, ignoreCase = true)) { out.delete(); error("SHA-256") }
-        out
+            val info = ctx.packageManager.getPackageArchiveInfo(f.path, PackageManager.GET_SIGNING_CERTIFICATES)
+            UpdateRules.verifyArchive(installed(ctx), info?.let { identity(it) }, r)
+        } catch (e: Throwable) { f.delete(); throw e }
+        f
     }
 
-    /** Hands the APK to the system installer (asks once for "install unknown apps"). */
+    /** Hands the checked APK to the system installer (asks once for "install unknown apps"). */
     fun install(ctx: Context, apk: File) {
         val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", apk)
         @Suppress("DEPRECATION")
         val i = Intent(Intent.ACTION_INSTALL_PACKAGE).setData(uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         ctx.startActivity(i)
+    }
+
+    private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+
+    /** null when the package carries no readable signing information. */
+    private fun identity(p: PackageInfo): ApkIdentity? {
+        val s = p.signingInfo ?: return null
+        val multiple = s.hasMultipleSigners()
+        val signers = s.apkContentsSigners.orEmpty().map { sha(it.toByteArray()) }.toSet()
+        val history = if (multiple) emptySet() else s.signingCertificateHistory.orEmpty().map { sha(it.toByteArray()) }.toSet()
+        return ApkIdentity(p.packageName, p.longVersionCode, signers, history, multiple)
     }
 }

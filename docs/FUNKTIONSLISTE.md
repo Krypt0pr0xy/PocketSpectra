@@ -50,7 +50,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | A-10 | Einführung beim ersten Start, erneut aufrufbar | Einführung | `galerie:g21_einfuehrung_1` `ui:A-01` | ja |
 | A-11 | „Lizenzen“: jede Komponente der App mit Version, Lizenz, Urheberzeilen und Hinweisen, Lizenztexte im Volltext, Link zum Quellcode | Einstellungen → Über | `junit:LicensesTest` `galerie:g24b_lizenzen` `galerie:g24c_lizenz_komponente` | – |
 | A-12 | Darstellung: Themes Standard (bisheriges Aussehen, Voreinstellung), Kontrast, Feuilleton, Magazin, Terminal (wie die anderen Pocket-Apps), je Hell, Dunkel oder wie das System; sofortige Umstellung, gespeichert; ändert nur Farben, Ecken und Überschrift-Schrift, nie Bedienelemente | Einstellungen | `junit:ThemeContrastTest` `junit:ThemeEquivalenceTest` `ui:A-12` | ja |
-| A-13 | Update in der App, nur in der Testversion vom Branch `apk` (Ausgabe „direct“); die Store-Ausgabe enthält keinen Updater-Code, keine Update-Adresse und keine Installationsberechtigung | Einstellungen | `junit:StoreBuildTest` | – |
+| A-13 | Update in der App, nur in der Testversion vom Branch `apk` (Ausgabe „direct“): lädt nur von GitHub über HTTPS, prüft Größe, SHA-256 (Pflicht), Paketname, höhere Version und dasselbe Signaturzertifikat, bevor der Installer öffnet; Laden abbrechbar; die Store-Ausgabe enthält keinen Updater-Code, keine Update-Adresse und keine Installationsberechtigung | Einstellungen | `junit:UpdateRulesTest` `junit:StoreBuildTest` | ja |
 
 ## V – Voice: Analog
 

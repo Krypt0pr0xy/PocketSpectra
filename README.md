@@ -39,7 +39,7 @@
 | 📐 **Extras** | Bandplan, Antennenrechner (startet mit der Frequenz der aktuellen Funktion), Aufnahmen als WAV und Rohsignal |
 | 🎨 **5 Designs** | Standard, Kontrast, Feuilleton, Magazin, Terminal, jeweils hell und dunkel, gleich wie in allen Pocket-Apps |
 | 🌍 **6 Sprachen** | Englisch, Deutsch, Spanisch, Französisch, Portugiesisch, Chinesisch; Handy und Tablet, hoch und quer |
-| ⬆️ **Update in der App** | *Einstellungen → Nach Updates suchen* lädt die neue Version direkt herunter (nur die Testversion vom Branch `apk`) |
+| ⬆️ **Update in der App** | Testversion vom Branch `apk`: *Einstellungen → Nach Updates suchen* lädt die neue Version und prüft Paket, Version und Signatur, bevor Android installiert |
 
 Alle Funktionen mit Technik und Tests: [docs/FUNKTIONSLISTE.md](docs/FUNKTIONSLISTE.md) · Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md)
 

@@ -20,42 +20,60 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import app.pocketspectra.i18n.I18n
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.update.Release
 import app.pocketspectra.update.Updater
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private sealed interface UpState {
     data object Idle : UpState
     data object Checking : UpState
     data object Current : UpState
-    data class Found(val r: Updater.Release) : UpState
+    data class Found(val r: Release) : UpState
     data class Loading(val p: Float) : UpState
     data class Failed(val msg: String) : UpState
 }
 
 /**
- * Update check for self-updating test builds (see [Updater]). [auto]: silent check at app start,
- * a dialog appears only when a newer version is on the server. Otherwise a button for the settings.
- * Only in the direct distribution; the store build has an empty stand-in (src/store).
+ * Update check of the direct distribution (see [Updater]). [auto]: silent check at app start, a
+ * dialog appears only when a newer version is on the server. Otherwise a button for the settings.
  */
 @Composable
 fun UpdateCheck(auto: Boolean) {
     val ctx = LocalContext.current
-    if (!remember { Updater.enabled(ctx) }) return
     val scope = rememberCoroutineScope()
     var st by remember { mutableStateOf<UpState>(UpState.Idle) }
+    var loadJob by remember { mutableStateOf<Job?>(null) }
     val check: () -> Unit = {
         st = UpState.Checking
         scope.launch {
             st = runCatching { Updater.check(ctx) }.fold(
-                { r -> if (r != null) UpState.Found(r) else if (auto) UpState.Idle else UpState.Current },
+                { r ->
+                    when {
+                        r == null -> if (auto) UpState.Idle else UpState.Current
+                        auto && r.versionCode == Updater.declined(ctx) -> UpState.Idle
+                        else -> UpState.Found(r)
+                    }
+                },
                 { e -> if (auto) UpState.Idle else UpState.Failed(e.message ?: e.toString()) },
             )
         }
     }
-    if (auto) LaunchedEffect(Unit) { check() }
-    else OutlinedButton(onClick = check, enabled = st !is UpState.Checking && st !is UpState.Loading) {
-        Text(if (st is UpState.Checking) tr("Suche Update …") else tr("Nach Updates suchen"))
+    if (auto) {
+        LaunchedEffect(Unit) {
+            withContext(Dispatchers.IO) { Updater.cleanup(ctx) }
+            check()
+        }
+    } else {
+        OutlinedButton(onClick = check, enabled = st !is UpState.Checking && st !is UpState.Loading) {
+            Text(if (st is UpState.Checking) tr("Suche Update …") else tr("Nach Updates suchen"))
+        }
     }
 
     val close = { st = UpState.Idle }
@@ -63,18 +81,21 @@ fun UpdateCheck(auto: Boolean) {
         is UpState.Found -> AlertDialog(
             onDismissRequest = close,
             title = { Text(tr("Update verfügbar")) },
-            text = { Text(tr("Version {0} ist verfügbar.", s.r.versionName + if (s.r.commit.isNotEmpty()) " (${s.r.commit})" else "")) },
+            text = {
+                val mb = String.format(I18n.locale, "%.1f", s.r.size / 1e6)
+                Text(tr("Version {0} ({1}) liegt auf GitHub, {2} MB. „Installieren“ lädt sie herunter und prüft, ob sie mit demselben Schlüssel signiert ist wie diese App; danach fragt Android.", s.r.versionName, s.r.commit, mb))
+            },
             confirmButton = {
                 TextButton(onClick = {
                     st = UpState.Loading(0f)
-                    scope.launch {
+                    loadJob = scope.launch {
                         runCatching { Updater.download(ctx, s.r) { p -> st = UpState.Loading(p) } }
                             .onSuccess { f -> close(); runCatching { Updater.install(ctx, f) }.onFailure { e -> st = UpState.Failed(e.message ?: e.toString()) } }
-                            .onFailure { e -> st = UpState.Failed(e.message ?: e.toString()) }
+                            .onFailure { e -> if (isActive && e !is CancellationException) st = UpState.Failed(e.message ?: e.toString()) }
                     }
                 }) { Text(tr("Installieren")) }
             },
-            dismissButton = { TextButton(onClick = close) { Text(tr("Später")) } },
+            dismissButton = { TextButton(onClick = { Updater.decline(ctx, s.r.versionCode); close() }) { Text(tr("Später")) } },
         )
         is UpState.Loading -> AlertDialog(
             onDismissRequest = {},
@@ -87,6 +108,7 @@ fun UpdateCheck(auto: Boolean) {
                 }
             },
             confirmButton = {},
+            dismissButton = { TextButton(onClick = { loadJob?.cancel(); close() }) { Text(tr("Abbrechen")) } },
         )
         is UpState.Current -> AlertDialog(
             onDismissRequest = close,

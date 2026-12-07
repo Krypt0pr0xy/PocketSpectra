@@ -126,7 +126,6 @@ android {
     // licence texts (repository root LICENSES/, named by SPDX id) are packaged as assets:
     // the licences screen reads them, see assets/licenses.json
     sourceSets["main"].assets.srcDir(rootProject.file("LICENSES"))
-    defaultConfig.manifestPlaceholders["buildId"] = providers.gradleProperty("buildId").getOrElse("0")
 
     packaging {
         // rtl_433 is shipped as librtl_433.so and executed from nativeLibraryDir,

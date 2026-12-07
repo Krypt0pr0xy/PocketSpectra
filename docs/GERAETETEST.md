@@ -18,6 +18,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **A-06** Handy quer drehen: Leiste links, nichts abgeschnitten
 - [ ] **A-07** Update über die alte Version: Speicherkanäle, ppm und Einstellungen sind noch da
 - [ ] **A-10** Einstellungen → Einführung anzeigen: 4 Seiten, „Los geht’s“ schließt
+- [ ] **A-13** **(neu)** Testversion (Branch `apk`) mit älterer Version installiert: Einstellungen → „Nach Updates suchen“ → „Installieren“: Fortschritt, „Abbrechen“ bricht ab; erneut: Android fragt nach der Installation, danach läuft die neue Version mit allen Einstellungen
 
 **Voice: Analog**
 - [ ] **V-01** Frequenz per Tastenfeld, Wischen, ‹ › und Tippen ins Spektrum ändern
