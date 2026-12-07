@@ -470,6 +470,19 @@ static void testManual() {
   det.addManual(145.3007e6, 2000);
   runDetect(b, sp, 1);
   check(listed(det.lines(), 145.3007e6), "aus dem Speicher wiederhergestellt");
+  // damaged stored values (NaN, negative, infinite) are not taken over and do not disturb the list
+  det.addManual(NAN, 2000);
+  det.addManual(-1e6, 2000);
+  det.addManual(INFINITY, 2000);
+  det.addManual(145.9e6, NAN);
+  det.removeManual(NAN);
+  SpurMark mn = det.mark(NAN, 6250), mw = det.mark(145.3e6, NAN);
+  runDetect(b, sp, 1);
+  bool finite = true;
+  for (auto& x : det.manualLines()) finite &= std::isfinite(x.hz) && x.hz > 0 && std::isfinite(x.widthHz);
+  for (auto& x : det.lines()) finite &= std::isfinite(x.hz) && std::isfinite(x.widthHz);
+  check(det.manualLines().size() == 2 && finite && mn.code == SpurMark::NoData && mw.code == SpurMark::NoData && listed(det.lines(), 145.3007e6),
+        "ungültige Werte (NaN, negativ, unendlich) nicht übernommen, %zu markierte Linien", det.manualLines().size());
 
   // canceller: a line right in the channel centre (tuned onto it)
   for (bool manual : {false, true}) {

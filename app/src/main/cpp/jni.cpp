@@ -91,7 +91,9 @@ JNIEXPORT jint JNI_OnLoad(JavaVM*, void*) {
 }
 
 JNIEXPORT void JNICALL FN(setLogFile)(JNIEnv* env, jobject, jstring path) {
+    if (!path) return;
     const char* p = env->GetStringUTFChars(path, nullptr);
+    if (!p) return;
     rslog::setFile(p);
     env->ReleaseStringUTFChars(path, p);
     captureStderr();
@@ -99,7 +101,9 @@ JNIEXPORT void JNICALL FN(setLogFile)(JNIEnv* env, jobject, jstring path) {
 
 JNIEXPORT jint JNICALL FN(open)(JNIEnv*, jobject, jint fd) { return E().open(fd); }
 JNIEXPORT jint JNICALL FN(openTcp)(JNIEnv* env, jobject, jstring host, jint port, jint timeoutMs) {
+    if (!host) return -1;
     const char* h = env->GetStringUTFChars(host, nullptr);
+    if (!h) return -1;
     std::string hs(h);
     env->ReleaseStringUTFChars(host, h);
     return E().openTcp(hs, port, timeoutMs);
@@ -109,6 +113,7 @@ JNIEXPORT void JNICALL FN(close)(JNIEnv*, jobject) { E().close(); }
 static std::string jstr(JNIEnv* env, jstring s) {
     if (!s) return "";
     const char* c = env->GetStringUTFChars(s, nullptr);
+    if (!c) return "";  // out of memory: exception pending in Java
     std::string r(c);
     env->ReleaseStringUTFChars(s, c);
     return r;
@@ -256,6 +261,7 @@ JNIEXPORT jbyteArray JNICALL FN(tetraPoll)(JNIEnv* env, jobject) {
                      st.syncs, st.sysinfos, st.crcErrors, st.bursts, st.locked, st.freqErrHz, st.quality, st.slots);
     n = std::max(0, std::min(n, (int)sizeof b - 1));
     jbyteArray out = env->NewByteArray(n);
+    if (!out) return nullptr;  // out of memory: exception pending in Java
     env->SetByteArrayRegion(out, 0, n, reinterpret_cast<const jbyte*>(b));
     return out;
 }

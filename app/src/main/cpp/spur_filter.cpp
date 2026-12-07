@@ -409,6 +409,7 @@ void SpurDetector::classify() {
 
 SpurMark SpurDetector::mark(double hz, double searchHz) {
     SpurMark r;
+    if (!std::isfinite(hz) || hz <= 0 || !std::isfinite(searchHz) || searchHz <= 0) return r;  // NoData
     std::lock_guard<std::mutex> l(mtx_);
     const int n = (int)snap_.size();
     if (n < 4 * kSeg || snapFrames_ < kFramesPerBlock || snapFs_ == 0) return r;  // NoData
@@ -452,6 +453,9 @@ SpurMark SpurDetector::mark(double hz, double searchHz) {
 }
 
 void SpurDetector::addManual(double hz, float widthHz) {
+    // values from storage: a damaged one must not become a line (NaN would also break the sorting)
+    if (!std::isfinite(hz) || hz <= 0) return;
+    if (!std::isfinite(widthHz)) widthHz = 0;
     std::lock_guard<std::mutex> l(mtx_);
     for (auto& m : manual_) if (std::fabs(m.hz - hz) <= kMatchHz) return;
     Cand c;
@@ -463,6 +467,7 @@ void SpurDetector::addManual(double hz, float widthHz) {
 }
 
 void SpurDetector::removeManual(double hz) {
+    if (!std::isfinite(hz)) return;
     std::lock_guard<std::mutex> l(mtx_);
     manual_.erase(std::remove_if(manual_.begin(), manual_.end(), [&](const SpurLine& m) { return std::fabs(m.hz - hz) <= kMatchHz; }), manual_.end());
     manualDel_.push_back(hz);
