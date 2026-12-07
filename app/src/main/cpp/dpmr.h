@@ -26,8 +26,9 @@ public:
 
     // clears sync and pending events; feed(): discriminator samples at 48 kHz
     void reset();
-    // Host test: go on as if this many samples had passed since reset().
-    void skipForTest(int64_t samples) { head_ += (long)samples; }
+    // Host test: go on as if this many samples had passed since reset() (sample positions are 64-bit:
+    // a 32-bit count would wrap after 12 h 25 min at 48 kHz).
+    void skipForTest(int64_t samples) { head_ += samples; }
     void setVoiceSink(VoiceSink s) { sink_ = std::move(s); }
     void feed(const float* x, size_t n);
     // call events since the last call (thread-safe)
@@ -43,20 +44,20 @@ public:
 
 private:
     float sampleAt(double pos) const;
-    int dibitAt(long sym) const;  // symbol index relative to the sync end
-    void checkSync(long end);
-    void processFrame(long se);
+    int dibitAt(int64_t sym) const;  // symbol index relative to the sync end
+    void checkSync(int64_t end);
+    void processFrame(int64_t se);
     bool decodeCch(const uint8_t raw[72], int& frameNo, uint32_t& id12);
 
     std::vector<float> hist_;
-    long head_ = 0;
+    int64_t head_ = 0;  // samples since reset(); positions are 64-bit, the history is indexed with a mask
     float dc_ = 0, level_ = 1, mu_ = 0;
-    long syncEnd_ = 0;
+    int64_t syncEnd_ = 0;
     float bestCorr_ = 0;
-    long bestEnd_ = -1;
-    std::vector<long> pending_;
+    int64_t bestEnd_ = -1;
+    std::vector<int64_t> pending_;
     bool inCall_ = false;
-    long lastFrame_ = 0;
+    int64_t lastFrame_ = 0;
     uint32_t idPart_[4] = {0, 0, 0, 0};
     bool idOk_[4] = {false, false, false, false};
     // a part counts only once the same value came twice: one CRC-7 pass alone lets about 1 in

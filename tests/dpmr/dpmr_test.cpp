@@ -109,11 +109,19 @@ static void listen(DpmrDecoder& d, const std::vector<float>& x, Heard& h) {
     }
 }
 
-// A call long after the decoder was switched on (12 and 47 minutes of samples): decoded as at the
-// start. The symbol timing must not be computed in float, which has 24 bits of mantissa.
+// A call long after the decoder was switched on: after 2^25 and 2^27 samples (12 and 47 minutes; the
+// symbol timing must not be computed in float) and across 2^31 and 2^32 (12 h 25 min, 24 h 51 min;
+// 32-bit positions wrap there and write before the history buffer). run_all.sh builds this case once
+// more with every `long` of the decoder made 32 bits and the sanitizers on (dpmr_test --wrap).
+static int same(const std::vector<Frame>& a, const std::vector<Frame>& b) {
+    int n = 0;
+    for (size_t i = 0; i < std::min(a.size(), b.size()); i++) n += a[i] == b[i];
+    return n;
+}
 static void wrapTest() {
     const uint32_t called = airId("1234567"), calling = airId("7654321");
-    for (int64_t limit : {(int64_t)1 << 25, (int64_t)1 << 27}) {
+    for (int e : {25, 27, 31, 32}) {
+        const int64_t limit = (int64_t)1 << e;
         std::vector<Frame> sent;
         std::vector<int> sym;
         randomSymbols(sym, 200);
@@ -129,13 +137,17 @@ static void wrapTest() {
         std::string c1, c2;
         for (auto& e : h.ev) { if (!e.called.empty()) c1 = e.called; if (!e.calling.empty()) c2 = e.calling; }
         CHECK(h.frames == sent && c1 == "1234567" && c2 == "7654321" && !h.ev.empty() && h.ev.back().kind == DpmrDecoder::Event::VoiceEnd,
-              "Zähler über 2^%d Abtastwerte: %zu von %zu AMBE-Rahmen, gerufen %s, rufend %s", limit == ((int64_t)1 << 25) ? 25 : 27,
-              h.frames.size(), sent.size(), c1.c_str(), c2.c_str());
+              "Zähler über 2^%d Abtastwerte: %d von %zu AMBE-Rahmen bitgenau, gerufen %s, rufend %s", e,
+              same(h.frames, sent), sent.size(), c1.c_str(), c2.c_str());
     }
 }
 
-int main() {
+int main(int argc, char** argv) {
     wrapTest();
+    if (argc == 2 && std::string(argv[1]) == "--wrap") {
+        printf(fails ? "DPMR TEST FAILED (%d)\n" : "dpmr --wrap: all checks passed\n", fails);
+        return fails ? 1 : 0;
+    }
     const double fs = 1920000, off = -180000;
     const uint32_t called = airId("1234567"), calling = airId("7654321");
     for (int variant = 0; variant < 2; variant++) {
