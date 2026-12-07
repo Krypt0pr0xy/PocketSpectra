@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -346,57 +347,62 @@ private fun BottomBar(tab: Int, fn: Function, onSelect: (Int) -> Unit) {
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Int, wide: Boolean, lastExit: String?, onTab: (Int) -> Unit, onSettings: () -> Unit, onExitSeen: () -> Unit) {
     val device by Radio.device.collectAsState()
-    if (lastExit != null) {
-        Surface(color = Surface1, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Column(Modifier.padding(16.dp)) {
-                Text(tr("{0} Der Fehlerbericht hilft, die Ursache zu finden.", lastExit), fontSize = 14.sp)
-                Row {
-                    ReportButton(tr("Bericht teilen")) { onExitSeen() }
-                    TextButton(onClick = { Diagnostics.markExitSeen(); onExitSeen() }, modifier = Modifier.padding(top = 8.dp)) {
-                        Text(tr("Ausblenden"))
+    // the hints stacked above the screen take at most 40 % of the window height and scroll:
+    // in a short window (phone landscape, car display) the screen below keeps its room
+    val maxHints = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.4f).dp
+    Column(Modifier.fillMaxWidth().heightIn(max = maxHints).verticalScroll(rememberScrollState())) {
+        if (lastExit != null) {
+            Surface(color = Surface1, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(tr("{0} Der Fehlerbericht hilft, die Ursache zu finden.", lastExit), fontSize = 14.sp)
+                    Row {
+                        ReportButton(tr("Bericht teilen")) { onExitSeen() }
+                        TextButton(onClick = { Diagnostics.markExitSeen(); onExitSeen() }, modifier = Modifier.padding(top = 8.dp)) {
+                            Text(tr("Ausblenden"))
+                        }
                     }
                 }
             }
         }
-    }
-    // the extras work without a stick: no connection hint there
-    val source by Radio.source.collectAsState()
-    if (tab != TAB_EXTRAS) when (val d = device) {
-        is DeviceState.Connected -> {}
-        DeviceState.NoDevice -> if (source.network) DeviceHint(
-            if (source.host.isBlank()) tr("Netzwerk-Stick gewählt: Trage in den Einstellungen die Adresse des rtl_tcp-Servers ein.")
-            else tr("Nicht mit dem rtl_tcp-Server {0} verbunden.", source.address),
-            if (source.host.isBlank()) tr("Einstellungen") else tr("Verbinden"),
-        ) { if (source.host.isBlank()) onSettings() else Radio.connect() }
-        else NoStickHint()
-        is DeviceState.Connecting -> DeviceHint(tr("Verbinde mit dem rtl_tcp-Server {0} …", d.target), tr("Abbrechen")) { Radio.stop() }
-        DeviceState.WaitingForPermission -> DeviceHint(
-            tr("Bitte erlaube den Zugriff auf den USB-Stick im Systemdialog."),
-            tr("Zugriff anfragen"),
-        ) { Radio.connect() }
-        is DeviceState.Error -> DeviceHint(d.message, tr("Erneut verbinden")) { Radio.connect() }
-        is DeviceState.Reconnecting -> DeviceHint(
-            tr("{0} – verbinde automatisch neu", d.reason) + (if (d.attempt > 0) tr(" (Versuch {0})", d.attempt) else "") + " …",
-            tr("Abbrechen"),
-        ) { Radio.stop() }
-    }
-    // playing a recording instead of the stick
-    val playback by Radio.playback.collectAsState()
-    val progress by Radio.playbackProgress.collectAsState()
-    playback?.let { p ->
-        DeviceHint(tr("Wiedergabe der Aufnahme „{0}“ ({1} %) statt des Sticks.", p.title, (progress * 100).toInt()), tr("Beenden")) { Radio.stopPlayback() }
-    }
-    // network stick: warn when the WLAN cannot carry the data rate of the current function
-    val link by Radio.netLink.collectAsState()
-    link?.takeIf { it.slow && device is DeviceState.Connected }?.let {
-        DeviceHint(
-            String.format(
-                app.pocketspectra.i18n.I18n.locale,
-                tr("WLAN zu langsam: %.0f von %.0f Mbit/s kommen an, Ton und Daten setzen aus. Näher an den Router gehen oder den Server per Kabel anschließen."),
-                it.mbit, it.neededMbit,
-            ),
-            tr("Einstellungen"),
-        ) { onSettings() }
+        // the extras work without a stick: no connection hint there
+        val source by Radio.source.collectAsState()
+        if (tab != TAB_EXTRAS) when (val d = device) {
+            is DeviceState.Connected -> {}
+            DeviceState.NoDevice -> if (source.network) DeviceHint(
+                if (source.host.isBlank()) tr("Netzwerk-Stick gewählt: Trage in den Einstellungen die Adresse des rtl_tcp-Servers ein.")
+                else tr("Nicht mit dem rtl_tcp-Server {0} verbunden.", source.address),
+                if (source.host.isBlank()) tr("Einstellungen") else tr("Verbinden"),
+            ) { if (source.host.isBlank()) onSettings() else Radio.connect() }
+            else NoStickHint()
+            is DeviceState.Connecting -> DeviceHint(tr("Verbinde mit dem rtl_tcp-Server {0} …", d.target), tr("Abbrechen")) { Radio.stop() }
+            DeviceState.WaitingForPermission -> DeviceHint(
+                tr("Bitte erlaube den Zugriff auf den USB-Stick im Systemdialog."),
+                tr("Zugriff anfragen"),
+            ) { Radio.connect() }
+            is DeviceState.Error -> DeviceHint(d.message, tr("Erneut verbinden")) { Radio.connect() }
+            is DeviceState.Reconnecting -> DeviceHint(
+                tr("{0} – verbinde automatisch neu", d.reason) + (if (d.attempt > 0) tr(" (Versuch {0})", d.attempt) else "") + " …",
+                tr("Abbrechen"),
+            ) { Radio.stop() }
+        }
+        // playing a recording instead of the stick
+        val playback by Radio.playback.collectAsState()
+        val progress by Radio.playbackProgress.collectAsState()
+        playback?.let { p ->
+            DeviceHint(tr("Wiedergabe der Aufnahme „{0}“ ({1} %) statt des Sticks.", p.title, (progress * 100).toInt()), tr("Beenden")) { Radio.stopPlayback() }
+        }
+        // network stick: warn when the WLAN cannot carry the data rate of the current function
+        val link by Radio.netLink.collectAsState()
+        link?.takeIf { it.slow && device is DeviceState.Connected }?.let {
+            DeviceHint(
+                String.format(
+                    app.pocketspectra.i18n.I18n.locale,
+                    tr("WLAN zu langsam: %.0f von %.0f Mbit/s kommen an, Ton und Daten setzen aus. Näher an den Router gehen oder den Server per Kabel anschließen."),
+                    it.mbit, it.neededMbit,
+                ),
+                tr("Einstellungen"),
+            ) { onSettings() }
+        }
     }
     // maps and the spectrum use the full width; text screens stay readable on tablets
     val fullWidth = tab == 2 || (tab == 0 && wide)
