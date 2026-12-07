@@ -626,7 +626,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
         stereoOut_[2 * i] = y;
         stereoOut_[2 * i + 1] = y;
     }
-    samplesIn_ += (long)m;
+    samplesIn_ += (int64_t)m;
     if (demod_ == Demod::NFM) {
         heardCtcss_.store(tone_.ctcss());
         heardDcs_.store(tone_.dcs());

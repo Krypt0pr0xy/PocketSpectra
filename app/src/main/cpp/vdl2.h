@@ -54,7 +54,7 @@ private:
     void parseFrame(const std::vector<uint8_t>& f, float level);
 
     std::vector<cf> hist_;  // ring of recent samples
-    size_t head_ = 0;       // total samples written
+    uint64_t head_ = 0;     // total samples written (64 bits: 32 would wrap after a day at 48 kHz)
     double next_ = -1;      // position of the next symbol (absolute sample index), <0 = searching
     float dphi_ = 0, prevPhi_ = 0, bestErr_ = 1e9;
     double bestPos_ = 0;

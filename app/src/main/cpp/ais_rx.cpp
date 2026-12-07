@@ -82,7 +82,7 @@ void AisRx::slicerBit(Channel& c, Slicer& s, int level) {
     if (s.shift == 0x7E) {
         // A frame counts only if the channel was mostly above the noise floor while it came in:
         // ten slicers on pure noise find a frame with a matching CRC-16 now and then.
-        long len = c.sampleNo - s.startSample;
+        int64_t len = c.sampleNo - s.startSample;
         bool carried = len > 0 && 2 * (c.strongSamples - s.startStrong) >= len;
         if (s.inFrame && s.bits.size() >= 7 + 8 * 8 && carried) {
             s.bits.resize(s.bits.size() - 7);  // the closing flag's first bits went into the buffer

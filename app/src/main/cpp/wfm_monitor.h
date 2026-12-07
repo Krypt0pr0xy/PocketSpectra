@@ -66,8 +66,8 @@ public:
         for (size_t i = 0; i < n;) {
             if (fill_ == 0 && since_ < rate_ / 20) {  // wait 50 ms between frames
                 size_t k = std::min(n - i, (size_t)(rate_ / 20 - since_));
-                since_ += (long)k;
-                t_ += (long)k;
+                since_ += (int64_t)k;
+                t_ += (int64_t)k;
                 i += k;
                 continue;
             }
@@ -75,7 +75,7 @@ public:
             if (frame_.size() < (size_t)kN) frame_.resize(kN);
             for (size_t j = 0; j < k; j++) frame_[fill_ + j] = in[i + j] * win_[fill_ + j];
             fill_ += (int)k;
-            t_ += (long)k;
+            t_ += (int64_t)k;
             i += k;
             if (fill_ == kN) {
                 analyse(centreOffsetHz);
@@ -121,7 +121,7 @@ public:
             pendIdx_ = want;
             pendSince_ = t_;
         }
-        long hold = want > autoIdx_ ? rate_ / 2 : rate_ * 3L;
+        int64_t hold = want > autoIdx_ ? rate_ / 2 : rate_ * (int64_t)3;
         if (want != autoIdx_ && t_ - pendSince_ >= hold) autoIdx_ = want;
         return kWidths[autoIdx_];
     }
@@ -224,10 +224,10 @@ private:
     float nearDb_ = -60;
     std::vector<cf> frame_;
     int frames_ = 0, fill_ = 0;
-    long since_ = 0, t_ = 0;
+    int64_t since_ = 0, t_ = 0;  // samples; 64 bits: a 32-bit long overflows after 19 min at 1.92 MS/s
     float cnrDb_ = 0, adjDb_ = -60, snrDb_ = NAN;
     float chanLo_ = -60000, chanHi_ = 60000;
     int rate_ = kRate;
     int autoIdx_ = 0, pendIdx_ = 0;
-    long pendSince_ = 0;
+    int64_t pendSince_ = 0;
 };

@@ -225,7 +225,7 @@ private:
     std::atomic<bool> cwOn_{false};
     std::vector<float> cwBuf_;
     std::atomic<int> dmrPlaySlot_{0};
-    long dmrLastVoice_ = 0, samplesIn_ = 0;
+    int64_t dmrLastVoice_ = 0, samplesIn_ = 0;  // 64 bits: a 32-bit long overflows after 12 h
     VoiceOut voiceOut_;
     std::vector<float> voiceTmp_;  // synthesized speech: level, 8 -> 48 kHz, playout buffer
     std::shared_ptr<void> dmrVoice_;
