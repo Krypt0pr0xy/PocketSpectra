@@ -3489,6 +3489,12 @@ es {0} · último {1}
 fr {0} · dernier {1}
 pt {0} · último {1}
 zh {0} · 最近 {1}
+@ Mal||einmal
+en Time
+es Vez
+fr Fois
+pt Vez
+zh 次
 @ Mal
 en Times
 es Veces
@@ -3603,6 +3609,12 @@ es CIFRADA
 fr CHIFFRÉ
 pt CRIPTOGRAFADA
 zh 已加密
+@ SPRICHT
+en TALKING
+es HABLANDO
+fr EN COURS
+pt FALANDO
+zh 通话中
 @ ohne Sprache
 en no voice
 es sin voz
@@ -6257,6 +6269,12 @@ es No se detectaron líneas de interferencia.
 fr Aucune raie parasite détectée.
 pt Nenhuma linha de interferência detectada.
 zh 未检测到干扰谱线。
+@ 1 Störlinie erkannt
+en 1 interference line detected
+es 1 línea de interferencia detectada
+fr 1 raie parasite détectée
+pt 1 linha de interferência detectada
+zh 检测到 1 条干扰谱线
 @ {0} Störlinien erkannt, Abstand {1} kHz
 en {0} interference lines detected, spacing {1} kHz
 es {0} líneas de interferencia detectadas, separación {1} kHz
@@ -6269,6 +6287,12 @@ es {0} líneas de interferencia detectadas
 fr {0} raies parasites détectées
 pt {0} linhas de interferência detectadas
 zh 检测到 {0} 条干扰谱线
+@ 1 im Empfangskanal entfernt
+en 1 removed in the receive channel
+es 1 eliminada en el canal de recepción
+fr 1 supprimée dans le canal de réception
+pt 1 removida no canal de recepção
+zh 接收信道中已去除 1 条
 @ {0} im Empfangskanal entfernt
 en {0} removed in the receive channel
 es {0} eliminadas en el canal de recepción
@@ -6438,6 +6462,12 @@ es {0} sin decodificar
 fr {0} non décodée(s)
 pt {0} não decodificada(s)
 zh {0}未解码
+@ Träger||Mehrzahl
+en Carriers
+es Portadoras
+fr Porteuses
+pt Portadoras
+zh 载波
 @ Suche 400–406 MHz nach einer Sonde ab und bleibe bei der ersten stehen. Starts meist um 0, 6, 12 und 18 Uhr (UTC).
 en Searching 400–406 MHz for a sonde; the search stops at the first one. Launches are mostly at 0, 6, 12 and 18 h (UTC).
 es Buscando una sonda en 400–406 MHz; la búsqueda se detiene en la primera. Los lanzamientos suelen ser a las 0, 6, 12 y 18 h (UTC).
@@ -6786,12 +6816,12 @@ es Busca desde la frecuencia ajustada en pasos de 25 kHz hasta el final de la ba
 fr Recherche à partir de la fréquence réglée par pas de 25 kHz jusqu’à la fin de la bande et s’arrête à la première cellule.
 pt Procura a partir da frequência ajustada em passos de 25 kHz até o fim da banda e para na primeira célula.
 zh 从设定频率起以 25 kHz 步进搜索到频段末尾，遇到第一个小区即停止。
-@ {0} Bursts · {1} SYNC · {2} SYSINFO · {3} CRC-Fehler · Ablage {4} Hz · Güte {5} %
-en {0} bursts · {1} SYNC · {2} SYSINFO · {3} CRC errors · offset {4} Hz · quality {5} %
-es {0} ráfagas · {1} SYNC · {2} SYSINFO · {3} errores CRC · desvío {4} Hz · calidad {5} %
-fr {0} salves · {1} SYNC · {2} SYSINFO · {3} erreurs CRC · écart {4} Hz · qualité {5} %
-pt {0} rajadas · {1} SYNC · {2} SYSINFO · {3} erros CRC · desvio {4} Hz · qualidade {5} %
-zh {0} 个突发 · {1} SYNC · {2} SYSINFO · {3} CRC 错误 · 偏差 {4} Hz · 质量 {5} %
+@ Bursts {0} · SYNC {1} · SYSINFO {2} · CRC-Fehler {3} · Ablage {4} Hz · Güte {5} %
+en Bursts {0} · SYNC {1} · SYSINFO {2} · CRC errors {3} · offset {4} Hz · quality {5} %
+es Ráfagas {0} · SYNC {1} · SYSINFO {2} · errores CRC {3} · desvío {4} Hz · calidad {5} %
+fr Salves {0} · SYNC {1} · SYSINFO {2} · erreurs CRC {3} · écart {4} Hz · qualité {5} %
+pt Rajadas {0} · SYNC {1} · SYSINFO {2} · erros CRC {3} · desvio {4} Hz · qualidade {5} %
+zh 突发 {0} · SYNC {1} · SYSINFO {2} · CRC 错误 {3} · 偏差 {4} Hz · 质量 {5} %
 @ Gefundene Zellen ({0})
 en Cells found ({0})
 es Celdas encontradas ({0})

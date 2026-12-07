@@ -138,7 +138,7 @@ fun TetraScreen() {
         if (active) {
             item {
                 Text(
-                    tr("{0} Bursts · {1} SYNC · {2} SYSINFO · {3} CRC-Fehler · Ablage {4} Hz · Güte {5} %", st.bursts, st.syncs, st.sysinfos, st.crcErrors, st.freqErrHz, (st.quality * 100).toInt()),
+                    tr("Bursts {0} · SYNC {1} · SYSINFO {2} · CRC-Fehler {3} · Ablage {4} Hz · Güte {5} %", st.bursts, st.syncs, st.sysinfos, st.crcErrors, st.freqErrHz, (st.quality * 100).toInt()),
                     color = TextDim, fontSize = Type.Hint,
                 )
             }

@@ -4966,5 +4966,29 @@
 [
 "Breite −90 bis 90, Länge −180 bis 180. Süden und Westen sind negativ (Taste ±).",
 "ui/SatelliteScreen.kt:410"
+],
+[
+"Mal||einmal",
+"ui/DigitalVoiceScreen.kt:185"
+],
+[
+"SPRICHT",
+"ui/DigitalVoiceScreen.kt:297"
+],
+[
+"1 Störlinie erkannt",
+"ui/SettingsSheet.kt:376"
+],
+[
+"1 im Empfangskanal entfernt",
+"ui/SettingsSheet.kt:381"
+],
+[
+"Träger||Mehrzahl",
+"ui/SondeScreen.kt:138"
+],
+[
+"Bursts {0} · SYNC {1} · SYSINFO {2} · CRC-Fehler {3} · Ablage {4} Hz · Güte {5} %",
+"ui/TetraScreen.kt:141"
 ]
 ]

@@ -182,7 +182,7 @@ fun DigitalVoiceScreen() {
                     Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(formatMhz(h.freq, 5), fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
                         Text(
-                            tr("{0} · zuletzt {1}", countOf(h.count, tr("Mal"), tr("Mal")), callTime.format(Date(h.lastSeen))),
+                            tr("{0} · zuletzt {1}", countOf(h.count, tr("Mal||einmal"), tr("Mal")), callTime.format(Date(h.lastSeen))),
                             color = TextDim, fontSize = Type.Caption, maxLines = 1, softWrap = false,
                         )
                     }
@@ -294,12 +294,11 @@ internal fun CallCard(c: VoiceCall, highlight: Boolean) {
                 // takes the free width; next to a badge on a narrow phone a long callsign wraps instead of pushing the badge out
                 Text(tr("von ") + c.source.ifEmpty { "?" }, fontFamily = FontFamily.Monospace, color = Accent, maxLines = 2, modifier = Modifier.weight(1f))
                 if (c.encrypted) Badge(tr("VERSCHLÜSSELT"), Warn)
-                if (c.running) Badge("SPRICHT", Good)
+                if (c.running) Badge(tr("SPRICHT"), Good)
             }
             Text(
                 listOfNotNull(
                     c.alias.ifEmpty { null },
-                    c.text.ifEmpty { null }?.let { "„$it“" },
                     viaText(c),
                     c.position.ifEmpty { null },
                     callTime.format(Date(c.start)),

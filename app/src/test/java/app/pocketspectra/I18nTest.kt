@@ -36,6 +36,11 @@ class I18nTest {
         // the TETRA voice service is not the language setting
         assertEquals("Voice", tr("Sprache||TETRA"))
         assertEquals("Language", tr("Sprache"))
+        // one form and several: "1 time", "2 times"
+        assertEquals("1 time", countOf(1, tr("Mal||einmal"), tr("Mal")))
+        assertEquals("2 times", countOf(2, tr("Mal||einmal"), tr("Mal")))
+        assertEquals("3 carriers", countOf(3, tr("Träger"), tr("Träger||Mehrzahl")))
+        assertEquals("TALKING", tr("SPRICHT"))
         assertEquals("Messages", tr("Nachrichten"))
         assertEquals("3 channels", countOf(3, tr("Kanal"), tr("Kanäle")))
         assertEquals("Rise 12:00 in the N (3°)\nHighest point 12:05: 40° in the E\nSet 12:10 in the S (2°)\n",

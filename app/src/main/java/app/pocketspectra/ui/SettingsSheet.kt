@@ -371,9 +371,17 @@ fun ReportButton(label: String = tr("Fehlerbericht teilen"), onDone: () -> Unit 
 /** Status line of the automatic calibration, e.g. "Zuletzt −2 ppm korrigiert · gemessen an SRF 1, DAB 12C". */
 private fun spurText(lines: Int, active: Int, combHz: Double): String {
     if (lines == 0) return tr("Keine Störlinien erkannt.")
-    val head = if (combHz > 0) tr("{0} Störlinien erkannt, Abstand {1} kHz", lines, String.format(Locale.getDefault(), "%.1f", combHz / 1000))
-    else tr("{0} Störlinien erkannt", lines)
-    return if (active > 0) head + " · " + tr("{0} im Empfangskanal entfernt", active) else head
+    // one line or several: whole sentences per number, the languages inflect the participle too
+    val head = when {
+        lines == 1 -> tr("1 Störlinie erkannt")
+        combHz > 0 -> tr("{0} Störlinien erkannt, Abstand {1} kHz", lines, String.format(app.pocketspectra.i18n.I18n.locale, "%.1f", combHz / 1000))
+        else -> tr("{0} Störlinien erkannt", lines)
+    }
+    return when {
+        active == 1 -> head + " · " + tr("1 im Empfangskanal entfernt")
+        active > 1 -> head + " · " + tr("{0} im Empfangskanal entfernt", active)
+        else -> head
+    }
 }
 
 private fun calibrationText(c: app.pocketspectra.sdr.CalState): String {

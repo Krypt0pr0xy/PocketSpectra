@@ -46,3 +46,39 @@ es Latitud −90 a 90, longitud −180 a 180. Sur y oeste son negativos (tecla �
 fr Latitude −90 à 90, longitude −180 à 180. Le sud et l’ouest sont négatifs (touche ±).
 pt Latitude −90 a 90, longitude −180 a 180. Sul e oeste são negativos (tecla ±).
 zh 纬度 −90 至 90，经度 −180 至 180。南纬和西经为负数（± 键）。
+#1242
+en Time
+es Vez
+fr Fois
+pt Vez
+zh 次
+#1243
+en TALKING
+es HABLANDO
+fr EN COURS
+pt FALANDO
+zh 通话中
+#1244
+en 1 interference line detected
+es 1 línea de interferencia detectada
+fr 1 raie parasite détectée
+pt 1 linha de interferência detectada
+zh 检测到 1 条干扰谱线
+#1245
+en 1 removed in the receive channel
+es 1 eliminada en el canal de recepción
+fr 1 supprimée dans le canal de réception
+pt 1 removida no canal de recepção
+zh 接收信道中已去除 1 条
+#1246
+en Carriers
+es Portadoras
+fr Porteuses
+pt Portadoras
+zh 载波
+#1247
+en Bursts {0} · SYNC {1} · SYSINFO {2} · CRC errors {3} · offset {4} Hz · quality {5} %
+es Ráfagas {0} · SYNC {1} · SYSINFO {2} · errores CRC {3} · desvío {4} Hz · calidad {5} %
+fr Salves {0} · SYNC {1} · SYSINFO {2} · erreurs CRC {3} · écart {4} Hz · qualité {5} %
+pt Rajadas {0} · SYNC {1} · SYSINFO {2} · erros CRC {3} · desvio {4} Hz · qualidade {5} %
+zh 突发 {0} · SYNC {1} · SYSINFO {2} · CRC 错误 {3} · 偏差 {4} Hz · 质量 {5} %
