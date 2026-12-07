@@ -2376,9 +2376,16 @@ object Radio : UsbConnector.Listener {
         tetraSearch = scope.launch {
             var f = _tetraFreq.value
             while (isActive && f <= toHz) {
-                _tetraFreq.value = f
-                Engine.analogTune(f)
-                tetra.start(f)
+                // each step on the main thread, where leaving TETRA cancels the search: a step
+                // either runs before that or not at all (never retunes the next function)
+                val stepped = withContext(Dispatchers.Main) {
+                    if (!isActive || _function.value != Function.TETRA) return@withContext false
+                    _tetraFreq.value = f
+                    Engine.analogTune(f)
+                    tetra.start(f)
+                    true
+                }
+                if (!stepped) return@launch
                 var waited = 0
                 while (waited < 2500) {
                     delay(250)
@@ -2390,9 +2397,12 @@ object Radio : UsbConnector.Listener {
                 if (tetra.cell.value.valid) break
                 f += 25_000
             }
-            prefs.tetraFreq = _tetraFreq.value
-            _tetraSearching.value = false
-            tetraSearch = null
+            withContext(Dispatchers.Main) {
+                if (!isActive) return@withContext  // the canceller reset the state already
+                prefs.tetraFreq = _tetraFreq.value
+                _tetraSearching.value = false
+                tetraSearch = null
+            }
         }
     }
 

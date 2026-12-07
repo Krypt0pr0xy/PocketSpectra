@@ -197,6 +197,26 @@ class RadioFunctionTest {
         } finally { fake.answers.remove("setAudioMuted"); release.countDown() }
     }
 
+    /** Leaving TETRA while its carrier search is in a step: nothing of the search acts on the next function. */
+    @Test fun tetraSearchStopsWithTheFunction() {
+        start(Function.TETRA)
+        val inStep = java.util.concurrent.CountDownLatch(1)
+        fake.answers["analogTune"] = { a ->
+            if (Looper.myLooper() != Looper.getMainLooper()) { inStep.countDown(); Thread.sleep(300) }
+            a[0]
+        }
+        try {
+            Radio.searchTetra(Radio.tetraFreq.value + 1_000_000)
+            pump(100)
+            inStep.await(1, java.util.concurrent.TimeUnit.SECONDS)
+            start(Function.RADIO)
+            fake.clear()
+            pump(1_000)
+            assertEquals("TETRA decoder started after leaving TETRA", 0, fake.count("setTetraDecoder").let { n -> if (fake.last("setTetraDecoder") == true) n else 0 })
+            assertEquals("retuned by the search after leaving TETRA", 0, fake.count("analogTune"))
+        } finally { fake.answers.remove("analogTune") }
+    }
+
     companion object { private var ready = false }
 }
 
