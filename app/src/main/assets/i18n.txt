@@ -2430,12 +2430,12 @@ es Stick en la red
 fr Clé sur le réseau
 pt Stick na rede
 zh 网络中的接收棒
-@ Der Server, den du in den Einstellungen einträgst oder aus der Suche antippst. Die Suche fragt die Adressen deines WLANs (nur private Netze) nach rtl_tcp ab: einmal, wenn die App ohne Stick startet, und wenn du „Server im Netzwerk suchen“ antippst. Sie verbindet nie von selbst.
-en The server you enter in the settings or tap in the search results. The search asks the addresses of your Wi-Fi (private networks only) for rtl_tcp: once when the app starts without a stick, and when you tap “Search the network for servers”. It never connects by itself.
-es El servidor que introduces en los ajustes o tocas en los resultados de la búsqueda. La búsqueda pregunta a las direcciones de tu Wi-Fi (solo redes privadas) por rtl_tcp: una vez cuando la app se inicia sin stick, y cuando tocas «Buscar servidores en la red». Nunca se conecta por sí sola.
-fr Le serveur que vous saisissez dans les paramètres ou touchez dans les résultats de la recherche. La recherche interroge les adresses de votre Wi-Fi (réseaux privés uniquement) sur rtl_tcp : une fois quand l’app démarre sans clé, et quand vous touchez « Rechercher des serveurs sur le réseau ». Elle ne se connecte jamais d’elle-même.
-pt O servidor que você informa nos ajustes ou toca nos resultados da busca. A busca pergunta aos endereços do seu Wi-Fi (só redes privadas) por rtl_tcp: uma vez quando o app inicia sem stick, e quando você toca em “Procurar servidores na rede”. Ela nunca se conecta sozinha.
-zh 你在设置中输入的服务器，或在搜索结果中点按的服务器。搜索会向你 Wi-Fi 中的地址（仅限私有网络）询问 rtl_tcp：在应用无接收器启动时一次，以及你点按“在网络中搜索服务器”时。它从不自行连接。
+@ Der Server, den du in den Einstellungen einträgst oder aus der Suche antippst. Nur wenn du „Server im Netzwerk suchen“ antippst, fragt die App die Adressen deines WLANs (nur private Netze) nach rtl_tcp ab und hört auf Server, die sich per DNS-SD ankündigen. Sie verbindet nie von selbst.
+en The server you enter in the settings or tap in the search results. Only when you tap “Search the network for servers” does the app ask the addresses of your Wi-Fi (private networks only) for rtl_tcp and listen for servers that announce themselves via DNS-SD. It never connects by itself.
+es El servidor que introduces en los ajustes o tocas en los resultados de la búsqueda. Solo cuando tocas «Buscar servidores en la red», la app pregunta a las direcciones de tu Wi-Fi (solo redes privadas) por rtl_tcp y escucha a los servidores que se anuncian por DNS-SD. Nunca se conecta por sí sola.
+fr Le serveur que vous saisissez dans les paramètres ou touchez dans les résultats de la recherche. Ce n’est que lorsque vous touchez « Rechercher des serveurs sur le réseau » que l’app interroge les adresses de votre Wi-Fi (réseaux privés uniquement) sur rtl_tcp et écoute les serveurs qui s’annoncent par DNS-SD. Elle ne se connecte jamais d’elle-même.
+pt O servidor que você informa nos ajustes ou toca nos resultados da busca. Só quando você toca em “Procurar servidores na rede” o app pergunta aos endereços do seu Wi-Fi (só redes privadas) por rtl_tcp e escuta servidores que se anunciam por DNS-SD. Ele nunca se conecta sozinho.
+zh 你在设置中输入的服务器，或在搜索结果中点按的服务器。只有在你点按“在网络中搜索服务器”时，应用才会向你 Wi-Fi 中的地址（仅限私有网络）询问 rtl_tcp，并监听通过 DNS-SD 宣告自身的服务器。它从不自行连接。
 @ Version {0}
 en Version {0}
 es Versión {0}

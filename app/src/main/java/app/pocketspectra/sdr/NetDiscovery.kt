@@ -94,9 +94,10 @@ object NetDiscovery {
     private const val CONNECT_MS = 350
     private const val READ_MS = 900
 
-    private var autoDone = false
-
-    /** Starts one search unless one runs. Nothing is connected: the servers found are listed. */
+    /**
+     * Starts one search unless one runs; only ever called from a tap on "Server im Netzwerk suchen".
+     * Nothing is connected: the servers found are listed.
+     */
     fun scan(ctx: Context, extraPort: Int = 1234) {
         if (job?.isActive == true) return
         searches++
@@ -123,13 +124,6 @@ object NetDiscovery {
                 nsd?.stop()
             }
         }
-    }
-
-    /** The search at a start without a stick: once per process, not again every time the hint appears. */
-    fun scanOnce(ctx: Context, extraPort: Int) {
-        if (autoDone) return
-        autoDone = true
-        scan(ctx, extraPort)
     }
 
     private const val NSD_MIN_MS = 3_000L
