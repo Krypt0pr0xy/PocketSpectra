@@ -29,6 +29,7 @@ extern std::atomic<int> controlCalls;   // register writes (would block on a hun
 extern std::atomic<bool> stall;         // stop delivering samples, like a hung stick
 extern std::atomic<uint64_t> delivered; // bytes handed to the callback
 extern std::atomic<int64_t> lastFreq;   // last frequency set on the stick
+extern std::atomic<bool> hang;          // the reader ignores cancel and markLost (a stick that never lets go)
 extern std::atomic<bool> closedAsLost;
 extern std::atomic<bool> slowControl;
 extern std::atomic<int64_t> txFreq;   // >0: simulate a transmitter on this frequency instead of the test pattern  // register accesses run into USB timeouts

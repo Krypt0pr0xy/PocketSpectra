@@ -336,6 +336,24 @@ int main(int argc, char** argv) {
     CHECK(e.msSinceData() == -1, "watchdog idle after close");
     reader.join();
 
+    // 2b) a reader that never leaves the hung stick: closing must still end, and the engine must not
+    //     wait for it without bound (it holds the engine's mutex meanwhile)
+    {
+        CHECK(e.open(4) > 0, "hung reader: open");
+        e.setMode(Mode::Ism);
+        std::this_thread::sleep_for(milliseconds(200));
+        fake::hang = true;
+        std::atomic<bool> closed{false};
+        auto t0 = steady_clock::now();
+        std::thread closer([&] { e.close(); closed = true; });
+        while (!closed && steady_clock::now() - t0 < seconds(20)) std::this_thread::sleep_for(milliseconds(50));
+        auto closeMs = duration_cast<milliseconds>(steady_clock::now() - t0).count();
+        bool done = closed;
+        fake::hang = false;  // let the abandoned reader go so the test can end either way
+        closer.join();
+        CHECK(done && !e.isOpen(), "hung reader: close returned after %lld ms (bounded wait, reader abandoned)", (long long)closeMs);
+    }
+
     // 3) reconnect: stick works again after reopening
     fake::stall = false;
     fake::delivered = 0;

@@ -100,7 +100,16 @@ private:
     bool usable() const { return dev_ && !lost_.load() && dev_->alive(); }
     void applyFrequency(int64_t hz);
     // Sample callback on the USB/network thread: only copies into ring_ (counts overruns when full).
+    // ctx is the ReaderCtx of the stream.
     static void rtlCallback(unsigned char* buf, uint32_t len, void* ctx);
+    // One per reader thread. A reader that does not leave a hung stick is abandoned: from then on
+    // its callbacks and its exit touch nothing of the Engine, and its device is never destroyed.
+    struct ReaderCtx {
+        Engine* engine;
+        std::atomic<bool> abandoned{false};
+    };
+    std::shared_ptr<ReaderCtx> reader_;
+    std::vector<std::unique_ptr<SdrDevice>> abandonedDevs_;  // still used by an abandoned reader
 
     mutable std::recursive_mutex mtx_;
     std::unique_ptr<SdrDevice> dev_;

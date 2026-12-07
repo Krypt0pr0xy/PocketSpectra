@@ -122,8 +122,10 @@ void Engine::close() {
     if (dev_) {
         // skip the register writes of a clean shutdown on a dead stick, they would only time out
         if (lost_.load() || streamError.load()) dev_->markLost();
+        if (reader_ && reader_->abandoned.load()) abandonedDevs_.push_back(std::move(dev_));  // its reader may still use it
         dev_.reset();
     }
+    reader_.reset();
     mode_ = Mode::Idle;
 }
 
@@ -328,10 +330,14 @@ void Engine::startStream() {
     SdrDevice* d = dev_.get();
     uint32_t len = bufLen_;
     readerDone_.store(false);
-    thread_ = std::thread([this, d, len]() {
+    auto rc = std::make_shared<ReaderCtx>();
+    rc->engine = this;
+    reader_ = rc;
+    thread_ = std::thread([this, d, len, rc]() {
         // the USB thread must never be late, otherwise the stick's small FIFO overflows
         setpriority(PRIO_PROCESS, 0, -16);
-        int r = d->readAsync(&Engine::rtlCallback, this, len);
+        int r = d->readAsync(&Engine::rtlCallback, rc.get(), len);
+        if (rc->abandoned.load()) return;  // stopStream() gave up on this reader long ago
         if (r < 0) {
             LOGE("sample stream ended with %d", r);
             lost_.store(true);
@@ -349,17 +355,36 @@ void Engine::stopStream() {
         // normal cancel even on a hung stick: it waits until the kernel has handed back every
         // transfer, so no buffer is freed while still in use. A cancel that comes before the
         // thread has entered readAsync() would be lost, so it is repeated until the thread ends.
+        // The wait is bounded: this runs under mtx_, which every getter of the poll loop takes.
         dev_->cancel();
+        bool left = true, marked = false;
+        const int64_t t0 = nowMs();
         for (int i = 1; !readerDone_.load(); i++) {
             usleep(1000);
             if (i % 10 == 0) dev_->cancel();
-            if (i == 3000) {  // 3 s without the reader leaving: the stick hangs, stop waiting for it
+            const int64_t waited = nowMs() - t0;
+            if (waited >= 3000 && !marked) {  // 3 s without the reader leaving: the stick hangs
                 LOGW("stopStream: reader still busy after 3 s, stick marked lost");
                 lost_.store(true);
                 dev_->markLost();
+                marked = true;
+            }
+            if (waited >= 5000) {  // librtlsdr leaves within about a second of markLost(); this one does not
+                left = false;
+                break;
             }
         }
-        thread_.join();
+        if (left) {
+            thread_.join();
+        } else {
+            // leave the reader behind: it keeps its context and (through close()) its device, and
+            // from now on writes nothing into the Engine
+            LOGE("stopStream: reader did not leave the hung stick, abandoned");
+            reader_->abandoned.store(true);
+            thread_.detach();
+            streaming_.store(false);
+            readerDone_.store(true);
+        }
     }
     if (procThread_.joinable()) {
         procRun_.store(false);
@@ -380,7 +405,9 @@ int Engine::msSinceData() const {
 }
 
 void Engine::rtlCallback(unsigned char* buf, uint32_t len, void* ctx) {
-    auto* self = static_cast<Engine*>(ctx);
+    auto* rc = static_cast<ReaderCtx*>(ctx);
+    if (rc->abandoned.load(std::memory_order_relaxed)) return;
+    Engine* self = rc->engine;
     self->lastDataMs_.store(nowMs(), std::memory_order_relaxed);
     // copy into the ring and return at once so the transfer is resubmitted immediately
     const size_t size = self->ring_.size();

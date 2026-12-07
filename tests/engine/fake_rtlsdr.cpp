@@ -16,6 +16,7 @@ std::atomic<bool> closedAsLost{false};
 std::atomic<bool> slowControl{false};
 std::atomic<int64_t> txFreq{0};
 std::atomic<int64_t> lastFreq{-1};  // last frequency sent to the stick
+std::atomic<bool> hang{false};
 }
 using namespace std::chrono;
 static int ctl() {
@@ -50,8 +51,8 @@ int rtlsdr_read_async(rtlsdr_dev_t* d, rtlsdr_read_async_cb_t cb, void* ctx, uin
     std::vector<uint8_t> buf(len);
     auto period = microseconds((int64_t)len * 1000000 / (2 * d->rate));
     auto t = steady_clock::now();
-    while (!d->cancel) {
-        if (fake::stall) {  // hung stick: no data, but cancel still works (≤1 s like libusb)
+    while (!d->cancel || fake::hang) {
+        if (fake::stall || fake::hang) {  // hung stick: no data, but cancel still works (≤1 s like libusb)
             std::this_thread::sleep_for(milliseconds(20));
             continue;
         }
