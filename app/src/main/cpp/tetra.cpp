@@ -168,6 +168,8 @@ void TetraDecoder::reset() {
     inN_ = outN_ = scan_ = 0;
     burst_ = -1;
     misses_ = slotTn_ = 0;
+    run_ = 0;
+    cand_ = last_ = SyncSeen();
     qAvg_ = 0;
     std::lock_guard<std::mutex> l(mtx_);
     cell_ = Cell();
@@ -192,6 +194,12 @@ void TetraDecoder::feed(const cf* x, size_t n) {
         }
     }
     process();
+    // no SYNC of the shown cell for a while: the carrier is gone, or it was never this cell
+    if (last_.valid && outN_ - last_.pos > kCellAge) {
+        last_ = cand_ = SyncSeen();
+        std::lock_guard<std::mutex> l(mtx_);
+        cell_ = Cell();
+    }
 }
 
 float TetraDecoder::trainCorr(long long start, const uint8_t* seq, int bitFrom, int nbits, cf* rot) const {
@@ -259,6 +267,7 @@ void TetraDecoder::burst() {
     burst_ = b0 + (long long)kSps * kSlotSyms;
     if (slotTn_) slotTn_ = slotTn_ % 4 + 1;
     if (!type) {
+        run_ = 0;
         if (++misses_ > 12) {
             burst_ = -1;
             scan_ = b0;
@@ -270,6 +279,7 @@ void TetraDecoder::burst() {
         return;
     }
     misses_ = 0;
+    run_++;
     qAvg_ += 0.1f * (best - qAvg_);
     // soft bits of the whole burst, carrier error removed with the training sequence's phase
     float soft[511];
@@ -291,7 +301,7 @@ void TetraDecoder::burst() {
     std::vector<uint8_t> t1;
     Cell c = cell();
     if (type == 1) {
-        if (decodeBlock(soft + 95, 120, 0, t1)) { parseSync(t1); sync = true; c = cell(); }
+        if (decodeBlock(soft + 95, 120, 0, t1)) { parseSync(t1, b0); sync = true; c = cell(); }
         else crcBad++;
     }
     if (c.valid && (type == 1 || type == 3)) {
@@ -304,8 +314,9 @@ void TetraDecoder::burst() {
         else crcBad++;
     }
     std::lock_guard<std::mutex> l(mtx_);
-    st_.bursts++;
-    st_.locked = true;
+    // noise matches a training sequence now and then, never several slots in a row
+    if (run_ >= kLockRun) st_.locked = true;
+    if (st_.locked) st_.bursts++;
     st_.quality = qAvg_;
     st_.freqErrHz += 0.2f * (ferr - st_.freqErrHz);
     if (sync) st_.syncs++;
@@ -314,11 +325,38 @@ void TetraDecoder::burst() {
     if (slotTn_ >= 1 && slotTn_ <= 4) st_.slots[slotTn_ - 1] = type == 1 ? 'S' : type == 3 ? 'B' : 'T';
 }
 
-void TetraDecoder::parseSync(const std::vector<uint8_t>& b) {
+// b came `slots` slots after a (by the sample positions) and its counters say the same
+bool TetraDecoder::follows(const SyncSeen& a, const SyncSeen& b) const {
+    if (!a.valid || a.mcc != b.mcc || a.mnc != b.mnc || a.colour != b.colour) return false;
+    const double slotLen = (double)kSps * kSlotSyms;
+    const double d = (double)(b.pos - a.pos) / slotLen;
+    const long long slots = std::llround(d);
+    if (slots <= 0 || std::fabs(d - (double)slots) > 0.25) return false;
+    const long long kHyper = 4 * 18 * 60;  // slots per hyperframe: TN 1-4, FN 1-18, MN 1-60
+    return ((b.slot - a.slot - slots) % kHyper + kHyper) % kHyper == 0;
+}
+
+void TetraDecoder::parseSync(const std::vector<uint8_t>& b, long long pos) {
     // table 21.76 (SYNC, 31 bits) followed by table 18.17 (D-MLE-SYNC, 29 bits)
+    int mcc = bitsAt(b, 31, 10), mnc = bitsAt(b, 41, 14), cc = bitsAt(b, 4, 6);
+    SyncSeen s;
+    s.valid = true;
+    s.mcc = mcc; s.mnc = mnc; s.colour = cc;
+    const int tn = bitsAt(b, 10, 2), fn = bitsAt(b, 12, 5), mn = bitsAt(b, 17, 6);
+    if (fn < 1 || fn > 18 || mn < 1 || mn > 60) return;  // not a counter of a real cell
+    s.slot = ((long long)(mn - 1) * 18 + (fn - 1)) * 4 + tn;
+    s.pos = pos;
+    if (follows(last_, s)) {
+        last_ = s;  // the shown cell again
+    } else if (follows(cand_, s)) {
+        last_ = s;  // confirmed: from now on this is the cell
+        cand_ = SyncSeen();
+    } else {
+        cand_ = s;  // first sight, or something that does not fit: wait for the next one
+        return;
+    }
     std::lock_guard<std::mutex> l(mtx_);
     Cell& c = cell_;
-    int mcc = bitsAt(b, 31, 10), mnc = bitsAt(b, 41, 14), cc = bitsAt(b, 4, 6);
     if (c.valid && (c.mcc != mcc || c.mnc != mnc || c.colour != cc)) c = Cell();  // another cell
     c.valid = true;
     c.systemCode = bitsAt(b, 0, 4);
