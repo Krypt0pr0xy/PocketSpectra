@@ -1,0 +1,1 @@
+Novo: filtro automático de interferências (Configurações → Interferências). Detecta linhas de interferência fixas de fontes, carregadores e do cristal do stick e as remove do canal de recepção. As estações não são afetadas.

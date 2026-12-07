@@ -1,0 +1,1 @@
+Nuevo: filtro automático de interferencias (Ajustes → Interferencias). Detecta líneas de interferencia fijas de fuentes de alimentación, cargadores y el cristal del stick y las elimina del canal de recepción. Las emisoras no se tocan.

@@ -1,0 +1,1 @@
+Novo: exibição de redes TETRA na aba Digital. Mostra rede, país, código de cor, área de localização, portadora principal e serviços de uma célula, com busca na banda. Sem chamadas, assinantes ou mensagens curtas.

@@ -1,0 +1,3 @@
+Novos decodificadores: FT8 e FT4, RTTY, fax meteorológico, sinal horário DCF77, Morse em CW, packet radio a 9600 baud e um monitor de pacotes.
+Voz digital: M17 com voz (Codec 2); D-STAR e System Fusion mostram indicativos, texto e posição.
+Radiossondas: Graw DFM, Meteomodem M10 e M20 além da RS41, busca de frequência em 400-406 MHz, correção de erros para a RS41.

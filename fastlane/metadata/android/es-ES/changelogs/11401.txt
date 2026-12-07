@@ -1,0 +1,1 @@
+La SNR se muestra ahora también en la cabecera de la notificación.

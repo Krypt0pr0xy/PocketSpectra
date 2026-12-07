@@ -1,0 +1,1 @@
+Nouveau : affichage des réseaux TETRA dans l’onglet Numérique. Affiche réseau, pays, code couleur, zone de localisation, porteuse principale et services d’une cellule, avec recherche dans la bande. Sans appels, abonnés ni messages courts.

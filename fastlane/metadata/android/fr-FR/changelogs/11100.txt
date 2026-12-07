@@ -1,0 +1,1 @@
+Nouveau : filtre automatique des parasites (Réglages → Parasites). Détecte les raies parasites fixes des alimentations, chargeurs et du quartz de la clé et les retire du canal de réception. Les stations ne sont pas touchées.

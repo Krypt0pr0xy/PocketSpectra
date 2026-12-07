@@ -1,0 +1,1 @@
+El filtro de interferencias funciona ahora también para DAB+, ADS-B, 433 MHz, AIS y ACARS: las líneas de interferencia fijas se eliminan de toda la banda de recepción.

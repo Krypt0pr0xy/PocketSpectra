@@ -1,0 +1,3 @@
+FM stéréo : la sous-porteuse est désormais démodulée comme le définit la norme, avec une séparation complète des canaux (avant, c’était presque mono).
+Nombreuses corrections après une revue du code : plus de plantage sur des données reçues abîmées, plus de navires AIS fantômes, reconnexion plus fiable, son atténué pour le GPS et coupé en appel, bande aviation au pas de 8,33 kHz, moins de données dans le journal.
+Décodeurs compilés pour les appareils à pages mémoire de 16 Ko.

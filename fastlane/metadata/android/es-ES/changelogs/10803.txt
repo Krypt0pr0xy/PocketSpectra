@@ -1,0 +1,3 @@
+FM estéreo: la subportadora se demodula ahora como define la norma, con separación completa de canales (antes era casi mono).
+Muchas correcciones tras una revisión del código: sin cierres por datos recibidos dañados, sin barcos AIS fantasma, reconexión más fiable, el audio baja para la navegación y se silencia en llamadas, banda aérea en la rejilla de 8,33 kHz, menos datos en el registro.
+Programas decodificadores compilados para dispositivos con páginas de memoria de 16 KB.

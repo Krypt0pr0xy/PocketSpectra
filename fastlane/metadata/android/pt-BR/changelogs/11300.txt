@@ -1,0 +1,1 @@
+Novo: filtrar interferências manualmente. Sintonize a interferência e toque em “Interferência” acima do espectro: o app verifica o sinal e, se for uma linha estreita, passa a filtrá-la. Lista e exclusão em Configurações → Interferências.

@@ -1,0 +1,1 @@
+Nouveau : filtrer un parasite à la main. Accordez-vous dessus et touchez « Parasite » au-dessus du spectre : l’application vérifie le signal et le filtre désormais s’il s’agit d’une raie étroite. Liste et suppression dans Réglages → Parasites.

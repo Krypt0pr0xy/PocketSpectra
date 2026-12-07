@@ -1,0 +1,2 @@
+Squelch aussi pour la FM de radiodiffusion (WFM) : il coupe les stations faibles ou bruitées, par exemple pendant l’accord. Il a sa propre valeur enregistrée, distincte de NFM/AM, et s’atténue sans clics.
+ADS-B : le SNR s’affiche aussi quand aucun avion n’est reçu (0 dB au lieu de vide).
