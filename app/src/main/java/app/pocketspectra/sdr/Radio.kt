@@ -427,7 +427,9 @@ object Radio : UsbConnector.Listener {
     private var lastOverruns = 0L
     private var lastOverrunLog = 0L
     // network source: idle connection closed to save traffic, reopened when a function starts
-    private var netParked = false
+    @Volatile private var netParked = false
+    /** Park and function start exclude each other: a park either finishes (netParked) or does nothing. */
+    private val parkLock = Any()
     private var parkJob: Job? = null
     private val kick = Channel<Unit>(Channel.CONFLATED)  // "try again now" (stick plugged in, permission granted)
 
@@ -772,6 +774,8 @@ object Radio : UsbConnector.Listener {
             stopPlayback()
             return false
         }
+        // a park that is closing the connection right now finishes first, then netParked tells
+        synchronized(parkLock) { parkJob?.cancel() }
         if (_device.value is DeviceState.Connected && !netParked) return true
         pendingFunction = f
         return connect()
@@ -1199,10 +1203,15 @@ object Radio : UsbConnector.Listener {
         if (!_source.value.network || _playback.value != null) return
         parkJob = scope.launch {
             delay(NET_PARK_MS)
-            if (_function.value == Function.IDLE && _device.value is DeviceState.Connected && recoverJob?.isActive != true) {
-                withContext(Dispatchers.IO) { Engine.close() }
-                netParked = true
-                AppLog.i("rtl_tcp: Verbindung im Leerlauf getrennt")
+            withContext(Dispatchers.IO) {
+                synchronized(parkLock) {
+                    // cancelled by a start (under the same lock): leave the connection alone
+                    if (isActive && _function.value == Function.IDLE && _device.value is DeviceState.Connected && recoverJob?.isActive != true) {
+                        Engine.close()
+                        netParked = true
+                        AppLog.i("rtl_tcp: Verbindung im Leerlauf getrennt")
+                    }
+                }
             }
         }
     }
