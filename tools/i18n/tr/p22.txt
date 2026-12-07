@@ -103,8 +103,8 @@ zh 已发现的小区（{0}）
 #1156
 en Start reception, choose a band and tap “Search”.
 es Inicia la recepción, elige una banda y toca «Buscar».
-fr Lance la réception, choisis une bande et touche « Rechercher ».
-pt Inicie a recepção, escolha uma banda e toque em “Procurar”.
+fr Lancez la réception, choisissez une bande et touchez « Rechercher ».
+pt Inicie a recepção, escolha uma banda e toque em “Buscar”.
 zh 开始接收，选择频段，然后点击“搜索”。
 #1157
 en Location area {0}

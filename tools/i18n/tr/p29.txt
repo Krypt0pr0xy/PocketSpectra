@@ -82,3 +82,9 @@ es Ráfagas {0} · SYNC {1} · SYSINFO {2} · errores CRC {3} · desvío {4} Hz 
 fr Salves {0} · SYNC {1} · SYSINFO {2} · erreurs CRC {3} · écart {4} Hz · qualité {5} %
 pt Rajadas {0} · SYNC {1} · SYSINFO {2} · erros CRC {3} · desvio {4} Hz · qualidade {5} %
 zh 突发 {0} · SYNC {1} · SYSINFO {2} · CRC 错误 {3} · 偏差 {4} Hz · 质量 {5} %
+#1248
+en Minimum mode possible
+es Modo mínimo posible
+fr Mode minimal possible
+pt Modo mínimo possível
+zh 可进入最小模式

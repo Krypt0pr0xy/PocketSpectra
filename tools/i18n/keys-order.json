@@ -4990,5 +4990,9 @@
 [
 "Bursts {0} · SYNC {1} · SYSINFO {2} · CRC-Fehler {3} · Ablage {4} Hz · Güte {5} %",
 "ui/TetraScreen.kt:141"
+],
+[
+"Minimalbetrieb möglich",
+"ui/TetraScreen.kt:58"
 ]
 ]

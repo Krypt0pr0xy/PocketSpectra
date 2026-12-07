@@ -600,7 +600,7 @@ en Memory
 es Memoria
 fr Mémoire
 pt Memória
-zh 存储
+zh 频道
 #683
 en Scanner
 es Escáner

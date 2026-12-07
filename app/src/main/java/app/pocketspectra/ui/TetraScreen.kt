@@ -55,7 +55,7 @@ private fun serviceName(s: TetraService) = when (s) {
     TetraService.REGISTRATION -> tr("Anmeldung nötig")
     TetraService.DEREGISTRATION -> tr("Abmeldung nötig")
     TetraService.PRIORITY_CELL -> tr("Vorrangzelle")
-    TetraService.MINIMUM_MODE -> tr("Notbetrieb möglich")
+    TetraService.MINIMUM_MODE -> tr("Minimalbetrieb möglich")
     TetraService.MIGRATION -> tr("Fremdnetze (Migration)")
     TetraService.SYSTEM_WIDE -> tr("Systemweite Dienste")
     TetraService.VOICE -> tr("Sprache||TETRA")

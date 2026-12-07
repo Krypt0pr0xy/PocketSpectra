@@ -178,7 +178,7 @@ fun RttyScreen() {
         item { SectionTitle(tr("Einstellungen")) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ChipRow(tr("Baud"), listOf(45.45, 50.0, 75.0), s.baud, { if (it == 45.45) "45,45" else it.toInt().toString() }) { Radio.setRtty(s.copy(baud = it)) }
+                ChipRow(tr("Baud"), listOf(45.45, 50.0, 75.0), s.baud, { if (it == 45.45) app.pocketspectra.data.localDecimal("45,45") else it.toInt().toString() }) { Radio.setRtty(s.copy(baud = it)) }
                 ChipRow(tr("Shift"), listOf(85, 170, 450, 850), s.shift, { "$it Hz" }) { Radio.setRtty(s.copy(shift = it)) }
                 ChipRow(
                     tr("Polarität"), listOf(RttyDecoder.AUTO, RttyDecoder.NORMAL, RttyDecoder.REVERSE), s.polarity,

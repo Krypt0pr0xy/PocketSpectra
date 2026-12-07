@@ -124,7 +124,7 @@ fun DigitalVoiceScreen() {
                 }
             }
             Text(
-                if (bw == 0) tr("Auto: {0} kHz, am besten für {1}. Schmaler hilft gegen einen starken Nachbarkanal, breiter bei einem Sender neben der Frequenz.", when (mode.filter) { 12_500 -> "12,5"; 10_000 -> "10"; else -> "8" }, mode.label)
+                if (bw == 0) tr("Auto: {0} kHz, am besten für {1}. Schmaler hilft gegen einen starken Nachbarkanal, breiter bei einem Sender neben der Frequenz.", when (mode.filter) { 12_500 -> app.pocketspectra.data.localDecimal("12,5"); 10_000 -> "10"; else -> "8" }, mode.label)
                 else tr("Gilt sofort und auch für die Kanalsuche."),
                 color = TextDim, fontSize = Type.Hint,
             )

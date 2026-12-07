@@ -3275,7 +3275,7 @@ zh 继续走时，上次确认于 {0} 分钟前
 en Phone clock compared to DCF77: {0} s (display only, ±0.1 s)
 es Reloj del teléfono frente a DCF77: {0} s (solo se muestra, ±0,1 s)
 fr Horloge du téléphone par rapport à DCF77 : {0} s (affichage seulement, ±0,1 s)
-pt Relógio do telemóvel em relação ao DCF77: {0} s (só exibição, ±0,1 s)
+pt Relógio do celular em relação ao DCF77: {0} s (só exibição, ±0,1 s)
 zh 手机时钟相对 DCF77：{0} 秒（仅显示，±0.1 秒）
 @ Gelesen: {0}, wird mit der nächsten Minute bestätigt
 en Read: {0}, will be confirmed by the next minute
@@ -3371,7 +3371,7 @@ zh 已锁定
 en searching
 es buscando
 fr recherche
-pt a procurar
+pt procurando
 zh 搜索中
 @ Absenkung
 en Reduction
@@ -3736,7 +3736,7 @@ fr Reprendre la fréquence radio actuelle ({0} MHz)
 pt Usar a frequência atual do rádio ({0} MHz)
 zh 使用当前收音频率（{0} MHz）
 @ Verkürzungsfaktor (dünner Draht 0,95, Rohr oder Teleskop 0,97)
-en Velocity factor (thin wire 0.95, tube or telescope 0.97)
+en Shortening factor (thin wire 0.95, tube or telescope 0.97)
 es Factor de acortamiento (hilo fino 0,95, tubo o telescópica 0,97)
 fr Coefficient de raccourcissement (fil fin 0,95, tube ou télescopique 0,97)
 pt Fator de encurtamento (fio fino 0,95, tubo ou telescópica 0,97)
@@ -3829,7 +3829,7 @@ zh 分享气象传真
 en Start tone heard, waiting for the picture …
 es Tono de inicio detectado, esperando la imagen …
 fr Tonalité de départ détectée, attente de l’image …
-pt Tom de início detetado, à espera da imagem …
+pt Tom de início detectado, aguardando a imagem …
 zh 已检测到起始音，等待图像 …
 @ Bild: {0} Zeilen
 en Picture: {0} lines
@@ -3847,7 +3847,7 @@ zh  · 手动开始
 en waiting for start tone …
 es esperando el tono de inicio …
 fr attente de la tonalité de départ …
-pt à espera do tom de início …
+pt aguardando o tom de início …
 zh 等待起始音 …
 @ Frequenz eingeben
 en Enter frequency
@@ -4727,7 +4727,7 @@ en Memory
 es Memoria
 fr Mémoire
 pt Memória
-zh 存储
+zh 频道
 @ Scanner
 en Scanner
 es Escáner
@@ -5950,8 +5950,8 @@ fr Se connecter à {0} ({1})
 pt Conectar a {0} ({1})
 zh 连接到 {0}（{1}）
 @ Kein WLAN verbunden.
-en No WLAN connected.
-es No hay WLAN conectada.
+en No Wi-Fi connected.
+es No hay Wi-Fi conectado.
 fr Aucun Wi-Fi connecté.
 pt Nenhuma rede Wi-Fi conectada.
 zh 未连接 WLAN。
@@ -6613,7 +6613,7 @@ fr Le signal à {0} MHz fait {1} kHz de large : une station ou un parasite large
 pt O sinal em {0} MHz tem {1} kHz de largura: uma emissora ou uma interferência larga. Um filtro removeria também o sinal útil.
 zh {0} MHz 处的信号宽 {1} kHz：是电台或宽带干扰。滤波会连同有用信号一起去除。
 @ Mitte des Sticks
-en Centre of the stick
+en Centre of the tuned band
 es Centro del stick
 fr Centre de la clé
 pt Centro do stick
@@ -6655,16 +6655,16 @@ fr Annuler
 pt Desfazer
 zh 撤销
 @ Eigene Störsignale: keine. Im Radio auf die Störung einstellen und über dem Spektrum „Störung“ tippen.
-en Own interference: none. In the radio, tune onto the interference and tap “Interference” above the spectrum.
-es Interferencias propias: ninguna. En la radio, sintoniza la interferencia y toca «Interferencia» sobre el espectro.
+en Marked interference: none. In the radio, tune onto the interference and tap “Interference” above the spectrum.
+es Interferencias marcadas: ninguna. En la radio, sintoniza la interferencia y toca «Interferencia» sobre el espectro.
 fr Parasites marqués : aucun. Dans la radio, réglez-vous sur le parasite et touchez « Parasite » au-dessus du spectre.
-pt Interferências próprias: nenhuma. No rádio, sintonize a interferência e toque em “Interferência” sobre o espectro.
+pt Interferências marcadas: nenhuma. No rádio, sintonize a interferência e toque em “Interferência” sobre o espectro.
 zh 自定义干扰：无。在收音机中调谐到干扰上，然后点击频谱上方的“干扰”。
 @ Eigene Störsignale
-en Own interference
-es Interferencias propias
+en Marked interference
+es Interferencias marcadas
 fr Parasites marqués
-pt Interferências próprias
+pt Interferências marcadas
 zh 自定义干扰
 @ {0} MHz · {1} kHz breit
 en {0} MHz · {1} kHz wide
@@ -6738,7 +6738,7 @@ es Celda prioritaria
 fr Cellule prioritaire
 pt Célula prioritária
 zh 优先小区
-@ Notbetrieb möglich
+@ Minimalbetrieb möglich
 en Minimum mode possible
 es Modo mínimo posible
 fr Mode minimal possible
@@ -6831,8 +6831,8 @@ zh 已发现的小区（{0}）
 @ Starte den Empfang, wähle ein Band und tippe auf „Suchen“.
 en Start reception, choose a band and tap “Search”.
 es Inicia la recepción, elige una banda y toca «Buscar».
-fr Lance la réception, choisis une bande et touche « Rechercher ».
-pt Inicie a recepção, escolha uma banda e toque em “Procurar”.
+fr Lancez la réception, choisissez une bande et touchez « Rechercher ».
+pt Inicie a recepção, escolha uma banda e toque em “Buscar”.
 zh 开始接收，选择频段，然后点击“搜索”。
 @ Ortsbereich {0}
 en Location area {0}

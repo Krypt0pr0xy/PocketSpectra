@@ -24,6 +24,7 @@ class I18nTest {
         assertEquals("Kanal 7 · 3 Sender gefunden", tr("Kanal {0} · {1} Sender gefunden", "7", 3))
         assertEquals("Nachrichten", tr("Nachrichten||PTY"))
         assertEquals("3 Kanäle", countOf(3, tr("Kanal"), tr("Kanäle")))
+        assertEquals("87,5–108 MHz", app.pocketspectra.data.localDecimal("87,5–108 MHz"))
         assertEquals("O", compass(90.0))
         assertEquals("47,400° N, 8,500° O", formatPosition(47.4, 8.5, I18n.locale))
     }
@@ -41,6 +42,9 @@ class I18nTest {
         assertEquals("2 times", countOf(2, tr("Mal||einmal"), tr("Mal")))
         assertEquals("3 carriers", countOf(3, tr("Träger"), tr("Träger||Mehrzahl")))
         assertEquals("TALKING", tr("SPRICHT"))
+        // numbers written with a decimal comma in the code follow the language
+        assertEquals("87.5–108 MHz", app.pocketspectra.data.localDecimal("87,5–108 MHz"))
+        assertEquals("Kanal 1, 2", app.pocketspectra.data.localDecimal("Kanal 1, 2"))
         assertEquals("Messages", tr("Nachrichten"))
         assertEquals("3 channels", countOf(3, tr("Kanal"), tr("Kanäle")))
         assertEquals("Rise 12:00 in the N (3°)\nHighest point 12:05: 40° in the E\nSet 12:10 in the S (2°)\n",

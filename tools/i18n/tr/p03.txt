@@ -702,7 +702,7 @@ fr Reprendre la fréquence radio actuelle ({0} MHz)
 pt Usar a frequência atual do rádio ({0} MHz)
 zh 使用当前收音频率（{0} MHz）
 #548
-en Velocity factor (thin wire 0.95, tube or telescope 0.97)
+en Shortening factor (thin wire 0.95, tube or telescope 0.97)
 es Factor de acortamiento (hilo fino 0,95, tubo o telescópica 0,97)
 fr Coefficient de raccourcissement (fil fin 0,95, tube ou télescopique 0,97)
 pt Fator de encurtamento (fio fino 0,95, tubo ou telescópica 0,97)
