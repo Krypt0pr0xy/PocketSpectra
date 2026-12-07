@@ -200,9 +200,62 @@ static void idTest() {
     }
 }
 
+// Other signals into the decoder alone, 60 s each: a two-level 4800 bit/s signal (what D-STAR's GMSK
+// looks like after the discriminator: every 2400 Bd symbol at +-3, so the 12-symbol sync matches
+// about once a second), random 4FSK at 2400 Bd, noise. No call, no voice frame, no counted frame.
+// Then dPMR frames whose CCHs are all damaged: synced, but never a call.
+static void falseTest() {
+    struct Case { const char* name; std::vector<float> x; } cases[3];
+    {
+        std::vector<float> x;
+        std::normal_distribution<float> nd(0, 0.003f);
+        float y = 0;
+        for (int b = 0; b < 60 * 4800; b++) {
+            const float level = (rng() & 1) ? 0.105f : -0.105f;
+            for (int k = 0; k < 10; k++) { y += 0.35f * (level - y); x.push_back(y + nd(rng)); }  // smoothed like GMSK
+        }
+        cases[0] = {"zweistufig 4800 bit/s (wie D-STAR)", x};
+    }
+    {
+        std::vector<int> sym;
+        randomSymbols(sym, 60 * 2400);
+        cases[1] = {"4FSK 2400 Bd, Zufall", discriminator(sym)};
+    }
+    {
+        std::normal_distribution<float> nd(0, 0.1f);
+        std::vector<float> x(60 * 48000);
+        for (auto& v : x) v = nd(rng);
+        cases[2] = {"Rauschen", x};
+    }
+    for (auto& c : cases) {
+        DpmrDecoder d;
+        d.reset();
+        Heard h;
+        listen(d, c.x, h);
+        CHECK(h.ev.empty() && h.frames.empty() && d.syncs() == 0, "%s, 60 s: %zu Ereignisse, %zu Sprachrahmen, %lld geprüfte Rahmen",
+              c.name, h.ev.size(), h.frames.size(), (long long)d.syncs());
+    }
+    {
+        std::vector<Frame> sent;
+        std::vector<int> sym = callSymbols(airId("1234567"), airId("7654321"), 20, sent);
+        // invert 8 symbols of every CCH (positions as in callSymbols): more than Hamming corrects,
+        // CRC-7 fails; the sync stays
+        for (size_t pair = 0; pair < 20; pair++) {
+            const size_t at = pair * 384 + 12;
+            for (int k = 4; k < 12; k++) { sym[at + k] ^= 3; sym[at + 36 + 144 + 12 + k] ^= 3; }
+        }
+        DpmrDecoder d;
+        d.reset();
+        Heard h;
+        listen(d, discriminator(sym), h);
+        CHECK(h.ev.empty() && h.frames.empty(), "dPMR-Rahmen mit beschädigten CCH: %zu Ereignisse, %zu Sprachrahmen", h.ev.size(), h.frames.size());
+    }
+}
+
 int main(int argc, char** argv) {
     wrapTest();
     idTest();
+    falseTest();
     if (argc == 2 && std::string(argv[1]) == "--wrap") {
         printf(fails ? "DPMR TEST FAILED (%d)\n" : "dpmr --wrap: all checks passed\n", fails);
         return fails ? 1 : 0;

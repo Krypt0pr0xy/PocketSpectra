@@ -58,6 +58,7 @@ void DpmrDecoder::reset() {
     pending_.clear();
     inCall_ = false;
     forgetIds();
+    firstAt_ = -1;
     std::lock_guard<std::mutex> l(mtx_);
     out_.clear();
 }
@@ -81,6 +82,7 @@ void DpmrDecoder::endCall() {
 
 void DpmrDecoder::retuned() {
     endCall();
+    firstAt_ = -1;
     pending_.clear();
     bestEnd_ = -1;
     bestCorr_ = 0;
@@ -157,7 +159,6 @@ void DpmrDecoder::checkSync(int64_t end) {
         }
         // not inside a frame that is already being received
         for (int64_t q : pending_) if (se > q && se < q + (int64_t)kFrameSyms * kSps - 40) return;
-        syncs_++;
         pending_.push_back(se);
         // levels and timing belong to this frame: store with it (frames do not overlap)
         level_ = L;
@@ -195,6 +196,12 @@ bool DpmrDecoder::decodeCch(const uint8_t raw[72], int& frameNo, uint32_t& id12)
     return true;
 }
 
+// A frame is believed only by its own checks. Twelve symbols of sync match other 4800 bit/s signals
+// by chance about once a second (D-STAR), so a call starts only with two frames in a row, one frame
+// period apart, each with a CCH that passes Hamming and CRC-7 and carries a frame number that fits
+// its place (CCH1: 0 or 2, CCH2: the next one). The voice of the first frame waits for the second.
+// Inside a call a frame counts when its CCH passes or when it comes exactly one period after the
+// last one (a weak frame of the same transmission).
 void DpmrDecoder::processFrame(int64_t se) {
     syncEnd_ = se;
     // symbol k after the sync end: k = 1 is the first symbol of CCH1
@@ -205,47 +212,85 @@ void DpmrDecoder::processFrame(int64_t se) {
             out[2 * i + 1] = (uint8_t)(dbt & 1);
         }
     };
-    auto tch = [&](int from) {
-        char f[4][24];
-        memset(f, 0, sizeof f);
+    auto tch = [&](int from, char f[4][24]) {
+        memset(f, 0, 4 * 24);
         for (int t = 0; t < 36; t++) {
             int dbt = dibitAt(from + t);
             f[DmrDecoder::rW[t]][DmrDecoder::rX[t]] = (char)((dbt >> 1) & 1);
             f[DmrDecoder::rY[t]][DmrDecoder::rZ[t]] = (char)(dbt & 1);
         }
-        if (sink_) sink_(1, f);
     };
-    uint8_t cch1[72], cch2[72];
-    bits(1, 36, cch1);
-    bits(1 + 36 + 144 + 12, 36, cch2);
-    bool changed = false;
-    for (auto* c : {cch1, cch2}) {
-        int fn;
-        uint32_t id;
-        if (decodeCch(c, fn, id)) {
-            if (idCand_[fn] != (int64_t)id) {  // first time: remember, confirm next time
-                idCand_[fn] = id;
-                continue;
-            }
-            if (!idOk_[fn] || idPart_[fn] != id) changed = true;
-            idPart_[fn] = id;
-            idOk_[fn] = true;
+    uint8_t raw[2][72];
+    bits(1, 36, raw[0]);
+    bits(1 + 36 + 144 + 12, 36, raw[1]);
+    int fn[2] = {-1, -1};
+    uint32_t id[2] = {0, 0};
+    bool ok[2];
+    for (int h = 0; h < 2; h++) ok[h] = decodeCch(raw[h], fn[h], id[h]);
+    ok[0] = ok[0] && (fn[0] == 0 || fn[0] == 2);
+    ok[1] = ok[1] && (fn[1] == 1 || fn[1] == 3) && (!ok[0] || fn[1] == fn[0] + 1);
+    const bool checked = ok[0] || ok[1];
+    const int64_t period = (int64_t)(12 + kFrameSyms) * kSps;
+    auto follows = [&](int64_t last) { return std::llabs(se - last - period) <= 2 * kSps; };
+
+    Voice v;
+    for (int k = 0; k < 4; k++) tch(1 + 36 + 36 * k, v.f[k]);
+    for (int k = 0; k < 4; k++) tch(1 + 36 + 144 + 12 + 36 + 36 * k, v.f[4 + k]);
+
+    if (!inCall_) {
+        if (!checked) return;
+        syncs_++;  // the channel scan counts frames that passed their checks, not bare syncs
+        if (!(firstAt_ >= 0 && follows(firstAt_))) {
+            // possibly the first frame of a call: keep it, the next one decides
+            forgetIds();
+            takeIds(ok, fn, id);
+            firstAt_ = se;
+            first_ = v;
+            return;
         }
+        firstAt_ = -1;
+        takeIds(ok, fn, id);
+        inCall_ = true;
+        {
+            std::lock_guard<std::mutex> l(mtx_);
+            pushOut({Event::VoiceStart, called_, calling_});
+        }
+        lastFrame_ = se;
+        play(first_);
+        play(v);
+        return;
+    }
+    if (!checked && !follows(lastFrame_)) return;  // a chance sync inside the call, not a frame of it
+    syncs_++;
+    if (takeIds(ok, fn, id) && !called_.empty()) {
+        std::lock_guard<std::mutex> l(mtx_);
+        pushOut({Event::Ids, called_, calling_});
+    }
+    lastFrame_ = se;
+    play(v);
+}
+
+void DpmrDecoder::play(const Voice& v) {
+    if (sink_) for (int k = 0; k < 8; k++) sink_(1, v.f[k]);
+}
+
+// Confirms ID halves of the CCHs that passed; true when an ID changed.
+bool DpmrDecoder::takeIds(const bool ok[2], const int fn[2], const uint32_t id[2]) {
+    bool changed = false;
+    for (int h = 0; h < 2; h++) {
+        if (!ok[h]) continue;
+        const int f = fn[h];
+        if (idCand_[f] != (int64_t)id[h]) {  // first time: remember, confirm next time
+            idCand_[f] = id[h];
+            continue;
+        }
+        if (!idOk_[f] || idPart_[f] != id[h]) changed = true;
+        idPart_[f] = id[h];
+        idOk_[f] = true;
     }
     if (idOk_[0] && idOk_[1]) called_ = idString(idPart_[0] << 12 | idPart_[1]);
     if (idOk_[2] && idOk_[3]) calling_ = idString(idPart_[2] << 12 | idPart_[3]);
-    {
-        std::lock_guard<std::mutex> l(mtx_);
-        if (!inCall_) {
-            inCall_ = true;
-            pushOut({Event::VoiceStart, called_, calling_});
-        } else if (changed && !called_.empty()) {
-            pushOut({Event::Ids, called_, calling_});
-        }
-    }
-    lastFrame_ = se;
-    for (int k = 0; k < 4; k++) tch(1 + 36 + 36 * k);
-    for (int k = 0; k < 4; k++) tch(1 + 36 + 144 + 12 + 36 + 36 * k);
+    return changed;
 }
 
 std::vector<DpmrDecoder::Event> DpmrDecoder::poll() {

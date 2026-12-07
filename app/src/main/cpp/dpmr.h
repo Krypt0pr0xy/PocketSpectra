@@ -35,6 +35,7 @@ public:
     void feed(const float* x, size_t n);
     // call events since the last call (thread-safe)
     std::vector<Event> poll();
+    // frames that passed their checks (the channel scan asks for it)
     int64_t syncs() const { return syncs_.load(std::memory_order_relaxed); }
 
     // shared with the host test transmitter
@@ -52,6 +53,11 @@ private:
     bool decodeCch(const uint8_t raw[72], int& frameNo, uint32_t& id12);
     void endCall();     // VoiceEnd, then the IDs are forgotten
     void forgetIds();
+    struct Voice { char f[8][4][24]; };  // the 8 AMBE frames of a frame pair
+    void play(const Voice& v);
+    bool takeIds(const bool ok[2], const int fn[2], const uint32_t id[2]);
+    int64_t firstAt_ = -1;  // sync end of a checked frame that may start a call (-1: none)
+    Voice first_;           // its voice, handed out once the next frame confirms the call
 
     std::vector<float> hist_;
     int64_t head_ = 0;  // samples since reset(); positions are 64-bit, the history is indexed with a mask

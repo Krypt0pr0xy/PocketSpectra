@@ -185,9 +185,9 @@ int main(int argc, char** argv) {
               end ? end->text.c_str() : "", end ? end->latitude : 0, end ? end->longitude : 0, h.ev.size());
         CHECK(h.syncs == 9, "Sync-Zähler für die Kanalsuche: %ld (1 Kopf-Sync + 8 Daten-Syncs)", h.syncs);
         CHECK(h.others.dmrSyncs == 0 && h.others.dmrEvents == 0, "DMR-Decoder bleibt bei D-STAR still: %ld Syncs, %zu Ereignisse", h.others.dmrSyncs, h.others.dmrEvents);
-        // The dPMR decoder (not changed here) looks at 12 symbols of 2400 Bd, i.e. every second
-        // bit of this signal, and finds its FS2 in the voice bits by chance: listed, not judged
-        printf("        dPMR-Decoder an diesem D-STAR-Signal (4 s): %ld Syncs, %zu Ereignisse (sein 12-Symbol-Sync passt zufällig auf 4800-bit/s-Daten)\n", h.others.dpmrSyncs, h.others.dpmrEvents);
+        // The dPMR decoder looks at 12 symbols of 2400 Bd, i.e. every second bit of this signal, and
+        // finds its FS2 in the voice bits by chance; the frame's own checks must turn it down
+        CHECK(h.others.dpmrSyncs == 0 && h.others.dpmrEvents == 0, "dPMR-Decoder bleibt bei D-STAR still: %ld geprüfte Rahmen, %zu Ereignisse", h.others.dpmrSyncs, h.others.dpmrEvents);
     }
     // D-PRS position on the air
     {
