@@ -135,6 +135,7 @@ add_library(pocketspectra SHARED
     vdl2.cpp
     tetra.cpp
     tetrapol.cpp
+    p25.cpp
     dmr.cpp
     dpmr.cpp
     dstar.cpp

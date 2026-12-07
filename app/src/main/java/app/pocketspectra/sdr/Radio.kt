@@ -62,7 +62,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25 }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -299,6 +299,8 @@ object Radio : UsbConnector.Listener {
         private set
     lateinit var tetrapol: TetrapolRunner
         private set
+    lateinit var p25: P25Runner
+        private set
     lateinit var voice: DigitalVoiceRunner
         private set
     lateinit var pager: PagerRunner
@@ -443,6 +445,7 @@ object Radio : UsbConnector.Listener {
         vdl2 = Vdl2Runner(scope)
         tetra = TetraRunner(scope)
         tetrapol = TetrapolRunner(scope)
+        p25 = P25Runner(scope)
         voice = DigitalVoiceRunner(scope)
         pager = PagerRunner(app)
         aircraftDb = AircraftDb(app, scope).apply { enabled = prefs.adsbOnline }
@@ -478,6 +481,8 @@ object Radio : UsbConnector.Listener {
         _tetraFreq.value = prefs.tetraFreq
         _tetrapolFreq.value = prefs.tetrapolFreq
         _tetrapolRaster.value = if (prefs.tetrapolRaster == 10_000) 10_000 else 12_500
+        _p25Freq.value = prefs.p25Freq
+        _p25Raster.value = if (prefs.p25Raster == 6_250) 6_250 else 12_500
         _voiceFreq.value = prefs.voiceFreq
         _voiceBw.value = prefs.voiceBw
         _voiceSquelch.value = prefs.voiceSquelch
@@ -581,6 +586,7 @@ object Radio : UsbConnector.Listener {
                 Function.FT8 -> startFt8()
                 Function.TETRA -> startTetra()
                 Function.TETRAPOL -> startTetrapol()
+                Function.P25 -> startP25()
                 Function.IDLE -> {}
             }
         }
@@ -775,7 +781,7 @@ object Radio : UsbConnector.Listener {
         NativeSdr.setVolume(1f) // no in-app volume: the phone buttons set the level
         NativeSdr.setNoiseReduction(_analog.value.nr)
         // VDL2 runs without AFC, the sonde function always with it
-        if (_function.value != Function.VDL2 && _function.value != Function.TETRA && _function.value != Function.TETRAPOL) NativeSdr.setAfc(_function.value == Function.SONDE || _analog.value.afc)
+        if (_function.value != Function.VDL2 && _function.value != Function.TETRA && _function.value != Function.TETRAPOL && _function.value != Function.P25) NativeSdr.setAfc(_function.value == Function.SONDE || _analog.value.afc)
     }
 
     /** Changes settings from the UI, stores them and applies them right away if connected. */
@@ -875,6 +881,7 @@ object Radio : UsbConnector.Listener {
         Function.FT8 -> _ft8Freq.value
         Function.TETRA -> _tetraFreq.value
         Function.TETRAPOL -> _tetrapolFreq.value
+        Function.P25 -> _p25Freq.value
     }
 
     /** Records the raw samples of the running function (cu8 with metadata in the file name). */
@@ -889,6 +896,7 @@ object Radio : UsbConnector.Listener {
             Function.VDL2 -> _vdl2Freq.value
             Function.TETRA -> _tetraFreq.value
             Function.TETRAPOL -> _tetrapolFreq.value
+            Function.P25 -> _p25Freq.value
             Function.DIGIVOICE -> _voiceFreq.value
             Function.FT8 -> _ft8Freq.value
             Function.ISM -> _ismFreq.value
@@ -1097,6 +1105,14 @@ object Radio : UsbConnector.Listener {
                 NativeSdr.setAudioMuted(false)
                 NativeSdr.setAfc(_analog.value.afc)
             }
+            Function.P25 -> {
+                p25Search?.cancel()
+                p25Search = null
+                _p25Searching.value = false
+                p25.stop()
+                NativeSdr.setAudioMuted(false)
+                NativeSdr.setAfc(_analog.value.afc)
+            }
             else -> {}
         }
         stopRecordings()  // the sample rate changes, a raw recording would become unusable
@@ -1129,6 +1145,7 @@ object Radio : UsbConnector.Listener {
                 Function.FT8 -> NativeSdr.MODE_ANALOG
                 Function.TETRA -> NativeSdr.MODE_ANALOG
                 Function.TETRAPOL -> NativeSdr.MODE_ANALOG
+                Function.P25 -> NativeSdr.MODE_ANALOG
             },
         )
         if (f == Function.IDLE) {
@@ -1288,7 +1305,7 @@ object Radio : UsbConnector.Listener {
      */
     private fun currentSnr(): Float? = when (_function.value) {
         Function.RADIO, Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.DCF77, Function.WXSAT, Function.APRS, Function.SONDE,
-        Function.VDL2, Function.DIGIVOICE, Function.FT8, Function.TETRA, Function.TETRAPOL -> NativeSdr.channelSnr().takeIf { !it.isNaN() }
+        Function.VDL2, Function.DIGIVOICE, Function.FT8, Function.TETRA, Function.TETRAPOL, Function.P25 -> NativeSdr.channelSnr().takeIf { !it.isNaN() }
         Function.DAB -> _dab.value.takeIf { it.sync }?.snr
         Function.ADSB -> adsb.snr.value?.toFloat()
         else -> null
@@ -1316,6 +1333,7 @@ object Radio : UsbConnector.Listener {
         Function.FT8 -> "${_ft8Mode.value.label} · ${formatFreq(_ft8Freq.value)}"
         Function.TETRA -> "TETRA · ${formatMhz(_tetraFreq.value, 4)}"
         Function.TETRAPOL -> "Tetrapol · ${formatMhz(_tetrapolFreq.value, 4)}"
+        Function.P25 -> "P25 · ${formatMhz(_p25Freq.value, 4)}"
         Function.IDLE -> tr("Gestoppt")
     }
 
@@ -2448,6 +2466,83 @@ object Radio : UsbConnector.Listener {
             prefs.tetrapolFreq = _tetrapolFreq.value
             _tetrapolSearching.value = false
             tetrapolSearch = null
+        }
+    }
+
+    // ------------------------------------------------------------------ P25 (own decoder, network display)
+
+    private val _p25Freq = MutableStateFlow(380_000_000L)
+    /** Tuned P25 carrier. */
+    val p25Freq: StateFlow<Long> = _p25Freq
+    private val _p25Raster = MutableStateFlow(12_500)
+    /** Raster for the steps and the search: 6.25 or 12.5 kHz. */
+    val p25Raster: StateFlow<Int> = _p25Raster
+    private val _p25Searching = MutableStateFlow(false)
+    /** True while the carrier search steps through the range. */
+    val p25Searching: StateFlow<Boolean> = _p25Searching
+    private var p25Search: Job? = null
+
+    /** P25 carrier; restarts the decoder if running (and ends a search). */
+    fun setP25Freq(hz: Long) {
+        p25Search?.cancel()
+        p25Search = null
+        _p25Searching.value = false
+        _p25Freq.value = hz
+        prefs.p25Freq = hz
+        if (_function.value == Function.P25) startP25()
+    }
+
+    fun setP25Raster(hz: Int) {
+        _p25Raster.value = hz
+        prefs.p25Raster = hz
+    }
+
+    /** NFM 12.5 kHz channel filter with the 4800 symbol/s decoder on the complex samples; no AFC, no audio. */
+    fun startP25() {
+        if (!ensureDevice(Function.P25)) return
+        if (_function.value != Function.P25) switchTo(Function.P25)
+        NativeSdr.setDemod(Demod.NFM.id, 12_500)
+        NativeSdr.setSquelch(-200f)
+        NativeSdr.setAudioMuted(true)
+        NativeSdr.setAfc(false)
+        NativeSdr.analogTune(_p25Freq.value)
+        p25.start(_p25Freq.value)
+        RadioService.refresh(app)
+    }
+
+    /**
+     * Steps from [fromHz] to [toHz] in the chosen raster and stays on the first control channel whose
+     * site broadcasts are shown. A P25 carrier (frame sync with a valid NID) gets up to 5 s, a carrier
+     * that only carries voice or data is passed; anything else 0.4 s.
+     */
+    fun searchP25(fromHz: Long, toHz: Long) {
+        _p25Freq.value = fromHz
+        if (_function.value != Function.P25) startP25()
+        if (_function.value != Function.P25) return
+        p25Search?.cancel()
+        _p25Searching.value = true
+        val step = _p25Raster.value.toLong()
+        p25Search = scope.launch {
+            var f = fromHz
+            while (isActive && f <= toHz) {
+                _p25Freq.value = f
+                NativeSdr.analogTune(f)
+                p25.start(f)
+                var waited = 0
+                while (waited < 5000) {
+                    delay(200)
+                    waited += 200
+                    if (p25.site.value.valid) break
+                    val st = p25.stats.value
+                    if (waited >= 400 && st.syncs == 0L) break                  // no P25 frames here
+                    if (waited >= 1600 && !st.controlChannel) break             // voice or data only
+                }
+                if (p25.site.value.valid) break
+                f += step
+            }
+            prefs.p25Freq = _p25Freq.value
+            _p25Searching.value = false
+            p25Search = null
         }
     }
 

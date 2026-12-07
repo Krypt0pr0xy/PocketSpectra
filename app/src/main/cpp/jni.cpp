@@ -17,6 +17,7 @@
 #include "m17_voice.h"
 #include "tetra.h"
 #include "tetrapol.h"
+#include "p25.h"
 #include <algorithm>
 
 // librtlsdr and libusb report USB problems ("cb transfer status", "PLL not locked", ...) on
@@ -290,6 +291,47 @@ JNIEXPORT jbyteArray JNICALL FN(tetrapolPoll)(JNIEnv* env, jobject) {
     jbyteArray out = env->NewByteArray(n);
     env->SetByteArrayRegion(out, 0, n, reinterpret_cast<const jbyte*>(b));
     return out;
+}
+// P25 network display: decoder kept here, fed with the complex channel samples (NFM 12.5 kHz)
+static P25Decoder p25Rx;
+JNIEXPORT void JNICALL FN(setP25Decoder)(JNIEnv*, jobject, jboolean on) {
+    E().analog.setIqSink(nullptr);  // waits for a feed() in progress
+    if (on) {
+        p25Rx.reset();
+        E().analog.setIqSink([](const std::complex<float>* x, size_t n) { p25Rx.feed(x, n); });
+    }
+}
+/** Site and decoder state. Records separated by 0x1E: first the main record, fields separated by 0x1F:
+ *  valid|nac|nsb|wacn|sysid|lra|channel|ssc|rfssValid|rfss|site|rfssSysid|rfssLra|rfssChannel|rfssSsc|netActive|ssb|svcAvail|svcSupp|prio|
+ *  ccHz|syncs|nids|hdu|tdu|ldu|tsdu|pdu|tdulc|tsbks|crcErrors|parsed|droppedOpcode|droppedVendor|droppedProtected|locked|inverted|freqErrHz
+ *  then one record per channel plan entry: I|iden|kind|baseHz|offsetHz|spacingHz|bandwidthHz|slots|tdma
+ *  and one per neighbour: A|sysid|rfss|site|lra|channel|ssc|flags|frequencyHz */
+JNIEXPORT jbyteArray JNICALL FN(p25Poll)(JNIEnv* env, jobject) {
+    P25Decoder::Site s = p25Rx.site();
+    P25Decoder::Stats st = p25Rx.stats();
+    std::string out;
+    char b[768];
+    snprintf(b, sizeof b,
+             "%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%lld\x1f"
+             "%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%d\x1f%d\x1f%.0f",
+             s.valid, s.nac, s.nsb, s.wacn, s.sysid, s.lra, s.channel, s.ssc, s.rfssValid, s.rfss, s.site, s.rfssSysid, s.rfssLra, s.rfssChannel,
+             s.rfssSsc, s.netActive, s.ssb, s.svcAvail, s.svcSupp, s.prio, s.frequencyOf(s.nsb ? s.channel : s.rfssChannel),
+             st.syncs, st.nids, st.du[0], st.du[1], st.du[2], st.du[3], st.du[4], st.du[5], st.tsbks, st.crcErrors, st.parsed,
+             st.dropped[0], st.dropped[1], st.dropped[2], st.locked, st.inverted, st.freqErrHz);
+    out += b;
+    for (int i = 0; i < 16; i++) {
+        const auto& d = s.iden[i];
+        if (!d.valid) continue;
+        snprintf(b, sizeof b, "\x1e" "I\x1f%d\x1f%d\x1f%lld\x1f%lld\x1f%d\x1f%d\x1f%d\x1f%d", i, d.kind, d.baseHz, d.offsetHz, d.spacingHz, d.bandwidthHz, d.slots, d.tdma);
+        out += b;
+    }
+    for (const auto& a : s.adjacent) {
+        snprintf(b, sizeof b, "\x1e" "A\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%lld", a.sysid, a.rfss, a.site, a.lra, a.channel, a.ssc, a.flags, s.frequencyOf(a.channel));
+        out += b;
+    }
+    jbyteArray arr = env->NewByteArray((jsize)out.size());
+    env->SetByteArrayRegion(arr, 0, (jsize)out.size(), reinterpret_cast<const jbyte*>(out.data()));
+    return arr;
 }
 // M17: decoder and Codec 2 speech kept here, fed through the receiver's signalling sink; the
 // speech goes to the same output as DMR's (voicePcm, then level, 48 kHz and playout buffer)

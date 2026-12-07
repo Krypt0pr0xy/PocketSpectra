@@ -141,6 +141,12 @@ class Prefs(context: Context) {
     var tetrapolRaster: Int
         get() = p.getInt("tetrapolRaster", 12_500)
         set(v) = p.edit().putInt("tetrapolRaster", v).apply()
+    var p25Freq: Long
+        get() = p.getLong("p25Freq", 380_000_000)
+        set(v) = p.edit().putLong("p25Freq", v).apply()
+    var p25Raster: Int
+        get() = p.getInt("p25Raster", 12_500)
+        set(v) = p.edit().putInt("p25Raster", v).apply()
     var sondeFreq: Long
         get() = p.getLong("sondeFreq", 403_000_000)
         set(v) = p.edit().putLong("sondeFreq", v).apply()
