@@ -23,7 +23,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -113,8 +113,12 @@ fun ManualSpurList() {
 @Composable
 fun SpurFilterBadge(freqHz: Long, bandwidth: Int, active: Boolean) {
     if (!active) return
-    val n by produceState(0, freqHz, bandwidth) {
-        while (true) { value = Radio.spursInChannel(freqHz, bandwidth); delay(1000) }
+    var n by remember { mutableStateOf(0) }
+    LaunchedEffect(freqHz, bandwidth) {
+        while (true) {
+            n = Radio.spursInChannel(freqHz, bandwidth)
+            delay(1000)
+        }
     }
     if (n == 0) return
     var open by remember { mutableStateOf(false) }
