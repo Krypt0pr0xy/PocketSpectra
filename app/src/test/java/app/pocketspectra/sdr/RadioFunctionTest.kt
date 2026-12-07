@@ -239,6 +239,24 @@ class RadioFunctionTest {
         assertEquals(Function.IDLE, Radio.function.value)
     }
 
+    private fun holdsFocus() = Radio.javaClass.getDeclaredField("focusRequest").apply { isAccessible = true }.get(Radio) != null
+
+    /** Audio focus follows what plays: voice mode changes and the listen switches of the data functions. */
+    @Test fun focusFollowsWhatPlays() {
+        Radio.setVoiceMode(VoiceMode.DSTAR)
+        start(Function.DIGIVOICE)
+        assertEquals("D-STAR is silent", false, holdsFocus())
+        Radio.setVoiceMode(VoiceMode.DMR)
+        assertEquals("DMR speaks", true, holdsFocus())
+        Radio.stop(); idle()
+        start(Function.PAGER)
+        assertEquals(false, holdsFocus())
+        Radio.setPagerListen(true)
+        assertEquals("listening to the pager", true, holdsFocus())
+        Radio.setPagerListen(false)
+        assertEquals(false, holdsFocus())
+    }
+
     companion object { private var ready = false }
 }
 

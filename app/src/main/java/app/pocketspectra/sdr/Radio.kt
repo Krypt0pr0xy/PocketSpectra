@@ -1164,7 +1164,7 @@ object Radio : UsbConnector.Listener {
             }
         } else {
             parkJob?.cancel()
-            if (playsAudio(f)) requestFocus() else abandonFocus()
+            updateFocus()
             startPolling()
             // after a reconnect in the background the service is still running; starting it again
             // from the background is not allowed on Android 12+
@@ -1423,9 +1423,10 @@ object Radio : UsbConnector.Listener {
                 }
             }
             .build()
-        if (audioManager.requestAudioFocus(req) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+        if (audioManager.requestAudioFocus(req) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            // not held: no loss will ever be reported for it; the next start asks again
             AppLog.w("Audiofokus nicht erhalten (Anruf?), Ton läuft trotzdem")
-        focusRequest = req
+        } else focusRequest = req
         // a loss under the previous request (call, then stop) left the volume at 0 or ducked,
         // and a new request gets no callback when it is granted
         Engine.setVolume(1f)
@@ -2150,6 +2151,7 @@ object Radio : UsbConnector.Listener {
         _pagerListen.value = on
         // the switch is in the pager header also while another function plays
         if (_function.value == Function.PAGER) Engine.setAudioMuted(!on)
+        updateFocus()
     }
 
     /** NFM receiver with the discriminator tap into multimon-ng (POCSAG/FLEX). */
@@ -2423,6 +2425,18 @@ object Radio : UsbConnector.Listener {
     /** Functions whose sound the user listens to; D-STAR and System Fusion are read without voice and stay silent. */
     private fun playsAudio(f: Function) = f == Function.RADIO || f == Function.DAB || (f == Function.DIGIVOICE && _voiceMode.value.speech)
 
+    /** Plays something now: the listening functions, and the data functions with "listen" on (they keep receiving when another app takes the sound). */
+    private fun wantsFocus(f: Function) = playsAudio(f) ||
+        (f == Function.PAGER && _pagerListen.value) || (f == Function.SSTV && _sstvListen.value) || (f == Function.FT8 && _ft8Listen.value) ||
+        (f == Function.FAX && _faxListen.value) || (f == Function.RTTY && _rttyListen.value) || (f == Function.DCF77 && _dcf77Listen.value)
+
+    /** Takes or lets go of the audio focus for what plays now: function start, voice mode, listen switches. */
+    private fun updateFocus() {
+        val f = _function.value
+        if (f == Function.IDLE) return
+        if (wantsFocus(f)) requestFocus() else abandonFocus()
+    }
+
     private val _voiceFreq = MutableStateFlow(438_000_000L)
     val voiceFreq: StateFlow<Long> = _voiceFreq
     private val _voiceMode = MutableStateFlow(VoiceMode.DMR)
@@ -2452,6 +2466,7 @@ object Radio : UsbConnector.Listener {
         if (_function.value == Function.DIGIVOICE) {
             voiceScanner.stop()
             startDigitalVoice()
+            updateFocus()  // D-STAR/YSF are silent, DMR/dPMR/M17 speak: switchTo did not run
         }
     }
 
@@ -2630,6 +2645,7 @@ object Radio : UsbConnector.Listener {
     fun setSstvListen(on: Boolean) {
         _sstvListen.value = on
         if (_function.value == Function.SSTV) Engine.setAudioMuted(!on)
+        updateFocus()
     }
 
     /** Applies SSTV frequency and demodulator to the running receiver. */
@@ -2669,6 +2685,7 @@ object Radio : UsbConnector.Listener {
     fun setFt8Listen(on: Boolean) {
         _ft8Listen.value = on
         if (_function.value == Function.FT8) Engine.setAudioMuted(!on)
+        updateFocus()
     }
 
     /**
@@ -2706,6 +2723,7 @@ object Radio : UsbConnector.Listener {
     fun setFaxListen(on: Boolean) {
         _faxListen.value = on
         if (_function.value == Function.FAX) Engine.setAudioMuted(!on)
+        updateFocus()
     }
 
     /** Slant correction for the fax pictures; it belongs to the stick's clock and is kept. */
@@ -2751,6 +2769,7 @@ object Radio : UsbConnector.Listener {
     fun setRttyListen(on: Boolean) {
         _rttyListen.value = on
         if (_function.value == Function.RTTY) Engine.setAudioMuted(!on)
+        updateFocus()
     }
 
     /** USB 1 kHz below the centre frequency, 100-1900 Hz, no squelch. */
@@ -2777,6 +2796,7 @@ object Radio : UsbConnector.Listener {
     fun setDcf77Listen(on: Boolean) {
         _dcf77Listen.value = on
         if (_function.value == Function.DCF77) Engine.setAudioMuted(!on)
+        updateFocus()
     }
 
     /**
