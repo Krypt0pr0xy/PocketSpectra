@@ -42,7 +42,7 @@ import app.pocketspectra.sdr.Radio
 @Composable
 fun BandPlanList(currentFreq: Long, onPicked: () -> Unit) {
     var cat by rememberSaveable { mutableStateOf<BandCategory?>(null) }
-    val hfOk = Radio.hfCapable
+    val hfOk = hfCapable()
     val list = BAND_PLAN.filter { cat == null || it.category == cat }.sortedBy { it.start }
     LazyColumn(
         Modifier.fillMaxSize(),

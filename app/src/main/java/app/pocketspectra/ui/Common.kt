@@ -20,6 +20,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -138,3 +141,16 @@ fun FitText(
         Text(text, fontSize = size, color = color, fontWeight = fontWeight, maxLines = 1, softWrap = false, textAlign = textAlign)
     }
 }
+
+/**
+ * [Radio.hfCapable] as state: follows the stick (a V4 plugged in or pulled) and the direct
+ * sampling switch, so the "needs a HF stick" hints update without leaving the screen.
+ */
+@Composable
+fun hfCapable(): Boolean {
+    val d by app.pocketspectra.sdr.Radio.device.collectAsState()
+    val s by app.pocketspectra.sdr.Radio.settings.collectAsState()
+    val src by app.pocketspectra.sdr.Radio.source.collectAsState()
+    return remember(d, s, src) { app.pocketspectra.sdr.Radio.hfCapable }
+}
+

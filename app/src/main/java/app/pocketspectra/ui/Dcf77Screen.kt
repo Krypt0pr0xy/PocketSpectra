@@ -69,7 +69,7 @@ fun Dcf77Screen() {
                 status = if (active) "${formatFreq(DCF77_HZ)} · CW" else null,
                 trailing = { ListenSwitch(listen) { Radio.setDcf77Listen(it) } },
             ) {
-                if (!Radio.hfCapable) {
+                if (!hfCapable()) {
                     Text(
                         tr("Langwelle braucht einen RTL-SDR Blog V4 oder einen V3 mit Direct Sampling (Einstellungen). Beide sind erst ab etwa 500 kHz angegeben: 77,5 kHz geht nur mit einer langen Drahtantenne oder einer Antenne für Langwelle, in Mitteleuropa oft trotzdem, weil der Sender stark ist."),
                         color = Warn,

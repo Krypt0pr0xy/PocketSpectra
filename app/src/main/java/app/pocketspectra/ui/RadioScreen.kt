@@ -177,7 +177,7 @@ fun RadioScreen() {
                         Text(stored?.name ?: tr("Außerhalb bekannter Bänder"), color = TextDim, fontSize = Type.Caption)
                     }
                 }
-                if (a.freq < 24_000_000 && !Radio.hfCapable) {
+                if (a.freq < 24_000_000 && !hfCapable()) {
                     Text(
                         tr("Unter 24 MHz empfängt nur ein RTL-SDR Blog V4 oder ein V3 mit Direct Sampling (Einstellungen)."),
                         color = Warn,
@@ -353,8 +353,8 @@ fun RadioScreen() {
                     Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text(p.name, fontWeight = FontWeight.SemiBold, fontSize = Type.Body)
                         Text(
-                            "${p.hint} · ${p.demod.label}" + if (p.hf && !Radio.hfCapable) tr(" · KW-Stick") else "",
-                            color = if (p.hf && !Radio.hfCapable) Warn else TextDim,
+                            "${p.hint} · ${p.demod.label}" + if (p.hf && !hfCapable()) tr(" · KW-Stick") else "",
+                            color = if (p.hf && !hfCapable()) Warn else TextDim,
                             fontSize = Type.Hint,
                         )
                     }

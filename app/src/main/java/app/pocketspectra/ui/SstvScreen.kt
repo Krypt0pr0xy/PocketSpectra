@@ -106,7 +106,7 @@ fun SstvScreen() {
                         FilterChip(
                             selected = freq == p.freq,
                             onClick = { Radio.setSstv(p.freq, p.demod) },
-                            label = { Text("${p.name} · ${p.demod.label}" + if (p.hf && !Radio.hfCapable) " (KW)" else "", maxLines = 1, softWrap = false) },
+                            label = { Text("${p.name} · ${p.demod.label}" + if (p.hf && !hfCapable()) " (KW)" else "", maxLines = 1, softWrap = false) },
                         )
                     }
                 }
