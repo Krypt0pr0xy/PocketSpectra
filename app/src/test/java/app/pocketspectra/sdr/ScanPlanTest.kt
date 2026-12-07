@@ -52,4 +52,14 @@ class ScanPlanTest {
         assertEquals(emptyList<String>(), ScanPlan.hosts(ip("192.168.1.10"), 40))
         assertEquals(emptyList<String>(), ScanPlan.hosts(byteArrayOf(1, 2, 3), 24))
     }
+
+    @Test fun announcedAndSweptServerIsListedOnce() {
+        val nsd = FoundServer("192.168.1.20", 1234, "rtl_tcp", "pi-dachboden")
+        val swept = FoundServer("192.168.1.20", 1234, "R828D")
+        val other = FoundServer("192.168.1.7", 1234, "R820T")
+        val m = ScanPlan.merge(listOf(nsd), listOf(swept, other))
+        assertEquals(listOf("192.168.1.7:1234", "192.168.1.20:1234"), m.map { it.address })
+        assertEquals("pi-dachboden", m[1].name)
+        assertEquals("R828D", m[1].tuner)
+    }
 }

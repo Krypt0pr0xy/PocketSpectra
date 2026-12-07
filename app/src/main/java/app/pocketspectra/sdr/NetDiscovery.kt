@@ -21,8 +21,8 @@ import java.net.Inet4Address
 import java.net.InetSocketAddress
 import java.net.Socket
 
-/** An rtl_tcp server found in the local network. */
-data class FoundServer(val host: String, val port: Int, val tuner: String) {
+/** An rtl_tcp server found in the local network; [name]: its DNS-SD name if it announced itself. */
+data class FoundServer(val host: String, val port: Int, val tuner: String, val name: String? = null) {
     val address: String get() = "$host:$port"
 }
 
@@ -70,11 +70,18 @@ object ScanPlan {
         return range.filter { it != ip }.take(MAX_HOSTS)
             .map { "${(it shr 24) and 0xFF}.${(it shr 16) and 0xFF}.${(it shr 8) and 0xFF}.${it and 0xFF}" }
     }
+
+    /** Each server once (by address): the DNS-SD entry keeps its name, the swept one adds the tuner. */
+    fun merge(a: List<FoundServer>, b: List<FoundServer>): List<FoundServer> =
+        (a + b).groupBy { it.address }.values.map { same ->
+            same.first().copy(name = same.firstNotNullOfOrNull { it.name }, tuner = same.firstOrNull { it.name == null }?.tuner ?: same.first().tuner)
+        }.sortedBy { it.host.substringAfterLast('.').toIntOrNull() ?: 0 }
 }
 
 
 /**
- * Finds rtl_tcp servers in the phone's WLAN/LAN: tries the addresses of the own subnet that
+ * Finds rtl_tcp servers in the phone's WLAN/LAN. Servers that announce themselves by DNS-SD
+ * ("_rtl_tcp._tcp", [NsdBrowser]) are listed as they answer; for plain servers it tries the addresses of the own subnet that
  * [ScanPlan] allows (private ranges only, at most the own /24) on the rtl_tcp port and checks the
  * 12-byte greeting ("RTL0", tuner type, gain count). A server that is busy with another client
  * does not greet and is not listed.
@@ -94,13 +101,27 @@ object NetDiscovery {
         if (job?.isActive == true) return
         searches++
         _state.value = DiscoveryState(scanning = true)
+        // servers that announce themselves (DNS-SD) appear while the addresses are being asked
+        val nsd = runCatching { NsdBrowser(ctx) { f -> _state.update { it.copy(servers = ScanPlan.merge(it.servers, listOf(f))) } } }.getOrNull()
         job = Radio.scope.launch {
-            val found = runCatching { search(ctx.applicationContext, extraPort) }.getOrElse {
-                if (it is kotlinx.coroutines.CancellationException) throw it
-                AppLog.w("Serversuche: ${it.message}"); null
+            try {
+                nsd?.start()
+                val started = System.currentTimeMillis()
+                val found = runCatching { search(ctx.applicationContext, extraPort) }.getOrElse {
+                    if (it is kotlinx.coroutines.CancellationException) throw it
+                    AppLog.w("Serversuche: ${it.message}"); null
+                }
+                // give announced servers a moment to answer even when the sweep was quick
+                kotlinx.coroutines.delay((NSD_MIN_MS - (System.currentTimeMillis() - started)).coerceAtLeast(0))
+                _state.update {
+                    val all = ScanPlan.merge(it.servers, found?.servers.orEmpty())
+                    DiscoveryState(false, all, System.currentTimeMillis(), noNetwork = found == null && all.isEmpty(), notPrivate = found?.notPrivate == true, done = it.done, total = it.total)
+                }
+                val n = _state.value.servers.size
+                if (n > 0) AppLog.i("Serversuche: $n rtl_tcp-Server gefunden")
+            } finally {
+                nsd?.stop()
             }
-            _state.update { DiscoveryState(false, found?.servers.orEmpty(), System.currentTimeMillis(), noNetwork = found == null, notPrivate = found?.notPrivate == true, done = it.done, total = it.total) }
-            if (!found?.servers.isNullOrEmpty()) AppLog.i("Serversuche: ${found!!.servers.size} rtl_tcp-Server gefunden")
         }
     }
 
@@ -110,6 +131,8 @@ object NetDiscovery {
         autoDone = true
         scan(ctx, extraPort)
     }
+
+    private const val NSD_MIN_MS = 3_000L
 
     /** Stops a running search; what was found so far stays listed. */
     fun cancel() {

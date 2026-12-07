@@ -48,7 +48,7 @@ fun ServerSearch(port: Int, onPick: (FoundServer) -> Unit) {
         }
         disc.servers.forEach { s ->
             FilledTonalButton(onClick = { onPick(s) }, modifier = Modifier.padding(top = 4.dp)) {
-                Text(tr("Verbinden mit {0} ({1})", s.address, s.tuner))
+                Text(tr("Verbinden mit {0} ({1})", s.address, s.name ?: s.tuner))
             }
         }
         when {
