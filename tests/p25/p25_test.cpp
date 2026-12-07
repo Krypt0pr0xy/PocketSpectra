@@ -1,0 +1,343 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// P25 host test: own phase 1 transmitter (p25_tx.h) as u8 I/Q at 240 kS/s -> AnalogRx NFM
+// 12.5 kHz -> complex channel samples -> P25Decoder.
+//   - building blocks against the published tables (NID generator matrix, trellis, interleaving)
+//     and against TSBKs received from a control channel and published with SDRTrunk's CRC test
+//     (src/test/java/io/github/dsheirer/edac/CRCP25CCITTTest.java),
+//   - a control channel: NAC, network/RFSS status, channel plan, neighbours, services, exact;
+//     offset, clock error, the other polarity; noise sweep (table)
+//   - what is not read: grants, registrations, affiliations, vendor and protected TSBKs are
+//     dropped by opcode before parsing, voice and data carriers are only counted by DUID,
+//   - noise alone, the other digital signals against every decoder, random input.
+// Usage: p25_test [DMR samples from dmr_test --samples] [--fuzz seconds] [--noise seconds]
+#define NETID_P25
+#include "netid_signals.h"
+#include "p25_tx.h"
+#include "tetrapol_tx.h"
+#include <chrono>
+#include <cstring>
+
+static std::mt19937 rng(21);
+
+struct Rx {
+    P25Decoder::Site site;
+    P25Decoder::Stats st;
+};
+
+static Rx receive(const std::vector<uint8_t>& cu8) {
+    AudioOut ao;
+    AnalogRx rx(ao);
+    P25Decoder dec;
+    rx.setInputRate(AnalogRx::kNarrowRate);
+    rx.setOffset(kOff);
+    rx.setDemod(Demod::NFM, 12500);
+    rx.setSquelch(-200.f);
+    rx.setIqSink([&](const std::complex<float>* p, size_t n) { dec.feed(p, n); });
+    for (size_t i = 0; i < cu8.size(); i += 16384) rx.onSamples(cu8.data() + i, std::min<size_t>(16384, cu8.size() - i));
+    return {dec.site(), dec.stats()};
+}
+
+static std::vector<uint8_t> iq(const p25tx::Dibits& d, double ferr, float noise, double clock = 0, bool invert = false) {
+    auto dev = p25tx::c4fm(d, kFs, clock);
+    if (invert) for (auto& v : dev) v = -v;
+    return fmIq(dev, ferr, noise, rng);
+}
+
+// A control channel: TSDUs of three TSBKs, broadcasts in turn, every `excludedEvery`-th block one
+// of the excluded kinds. Counts what was sent.
+struct Sent { int broadcasts = 0; int excluded[p25tx::ExcludedCount] = {}; int tsdus = 0; };
+static p25tx::Dibits controlChannel(const p25tx::SiteCfg& s, int tsdus, Sent& sent, int excludedEvery = 3) {
+    p25tx::Carrier c;
+    c.rng.seed(rng());
+    auto bc = p25tx::broadcasts(s);
+    size_t next = 0;
+    int k = 0, ex = 0;
+    for (int t = 0; t < tsdus; t++) {
+        std::vector<std::vector<uint8_t>> blocks;
+        for (int i = 0; i < 3; i++, k++) {
+            if (excludedEvery && k % excludedEvery == excludedEvery - 1) {
+                const int kind = ex++ % p25tx::ExcludedCount;
+                blocks.push_back(p25tx::excluded(kind));
+                sent.excluded[kind]++;
+            } else {
+                blocks.push_back(bc[next++ % bc.size()]);
+                sent.broadcasts++;
+            }
+        }
+        c.tsdu(s.nac, blocks);
+        sent.tsdus++;
+    }
+    return c.d;
+}
+
+static bool siteOk(const P25Decoder::Site& g, const p25tx::SiteCfg& s) {
+    if (!g.valid || g.nac != s.nac || !g.nsb || g.wacn != s.wacn || g.sysid != s.sysid || g.lra != s.lra || g.channel != s.ccChannel || g.ssc != s.ssc) return false;
+    if (!g.rfssValid || g.rfss != s.rfss || g.site != s.site || g.rfssSysid != s.sysid || g.rfssChannel != s.ccChannel || !g.netActive) return false;
+    if (!g.ssb || g.svcAvail != s.svcAvail || g.svcSupp != s.svcSupp || g.prio != s.prio) return false;
+    for (auto& i : s.ids) {
+        const auto& d = g.iden[i.iden];
+        if (!d.valid || d.kind != i.kind || d.baseHz != i.base || d.spacingHz != i.spacing || d.offsetHz != i.offset) return false;
+        if (i.kind == 0x3D && d.bandwidthHz != i.code * 125) return false;
+        if (i.kind == 0x33 && (!d.tdma || d.slots != 2)) return false;
+    }
+    if (g.adjacent.size() != s.adj.size()) return false;
+    for (auto& a : s.adj) {
+        bool f = false;
+        for (auto& x : g.adjacent) f |= x.sysid == a.sysid && x.rfss == a.rfss && x.site == a.site && x.channel == a.channel && x.flags == a.flags;
+        if (!f) return false;
+    }
+    // control channel 0x1123: iden 1, channel 0x123 -> 851.00625 MHz + 291 x 6.25 kHz
+    return g.frequencyOf(s.ccChannel) == 851006250LL + 291LL * 6250;
+}
+
+static void constants() {
+    printf("Bausteine gegen die veröffentlichten Tabellen und empfangene TSBKs:\n");
+    int same = 0;
+    for (int i = 0; i < 65536; i++) same += (p25tx::nid(i >> 4, i & 15) >> 1) == P25Decoder::nidEncode(i >> 4, i & 15);
+    int dec = 0;
+    for (int i = 0; i < 65536; i += 97) {
+        uint64_t w = p25tx::nid(i >> 4, i & 15);
+        int duid = i & 15;
+        bool valid = duid == 0 || duid == 3 || duid == 5 || duid == 7 || duid == 10 || duid == 12 || duid == 15;
+        for (int e = 0; e < 8; e++) w ^= 1ULL << ((i * 7 + e * 13) % 63 + 1);
+        int nac, du, errs;
+        bool ok = P25Decoder::nidDecode(w, nac, du, errs);
+        dec += valid ? (ok && nac == (i >> 4) && du == duid && errs == 8) : !ok;
+    }
+    CHECK(same == 65536 && dec == (65536 + 96) / 97, "NID: Generatorpolynom = Generatormatrix für alle 65536 Wörter; %d/%d mit 8 Bitfehlern richtig (ungültige DUIDs abgewiesen)", dec, (65536 + 96) / 97);
+    // TSBKs received from a P25 control channel (SDRTrunk CRCP25CCITTTest): CRC, and every field
+    static const char* kRx[] = {
+        "3C0000338D011B176C70F7BC", "3C0000338D011C17E47034A0", "89900C8000000000000068C7", "09900DC000000000000016CC",
+        "3D001325E032091575621B36", "BD000322D0320A2510A28794", "3300233840640A251584484B", "330033A580640915756275FC",
+        "0B90000000000000172C973D", "8B90000000000000172C7309", "85904080C000000008005F47", "05904080C00000000800BB73",
+        "3B0000BEE0038D172C7013A7", "BB0000BEE0038D172C70F793", "3A0000338D010D172C70B5F1", "BA0000338D010D172C7051C5",
+        "96000040FFFFFFFF0001BBFF", "16000040FFFFFFFF00015FCB", "B900010D16440416800451A2", "3900010D16B004164404D956",
+        "B00000042A337E0AA532F5D4", "B00000042A337E0AA4ECEC56"};
+    int crc = 0, enc = 0;
+    P25Decoder::Site s;
+    int parsed = 0, dropped = 0;
+    for (const char* h : kRx) {
+        uint8_t b[12];
+        for (int i = 0; i < 12; i++) sscanf(h + 2 * i, "%2hhx", &b[i]);
+        crc += P25Decoder::crcOk(b);
+        uint8_t c[12];
+        memcpy(c, b, 12);
+        p25tx::sealTsbk(c);
+        enc += !memcmp(b, c, 12);
+        // through the transmitter's trellis and interleaver and back through the decoder's
+        uint8_t back[12];
+        auto d = p25tx::tsbkDibits(b);
+        const int metric = P25Decoder::tsbkDecode(d.data(), back);
+        enc += metric == 0 && !memcmp(back, b, 12);
+        b[3] ^= 0x10;
+        crc += !P25Decoder::crcOk(b);
+        b[3] ^= 0x10;
+        int drop = -1;
+        if (P25Decoder::parseTsbk(b, s, 0, drop) >= 0) parsed++; else dropped++;
+    }
+    const auto& i1 = s.iden[1];
+    const auto& i2 = s.iden[2];
+    CHECK(crc == 44 && enc == 44, "22 empfangene TSBKs: CRC %d/44 richtig beurteilt (auch mit Bitfehler), Testsender-CRC und Trellis/Verschachtelung hin und zurück %d/44", crc, enc);
+    CHECK(parsed == 10 && dropped == 12 && s.wacn == 0xBEE00 && s.sysid == 0x38D && s.channel == 0x172C && s.ssc == 0x70 && s.rfss == 1 &&
+              s.site == 0x0D && s.netActive && i1.baseHz == 762006250 && i1.spacingHz == 6250 && i1.offsetHz == 30000000 && i1.bandwidthHz == 12500 &&
+              i2.kind == 0x33 && i2.tdma && i2.slots == 2 && s.iden[3].tdma && s.adjacent.size() == 2,
+          "gelesen nur Rundsendungen der Zelle (%d), verworfen %d (Herstellerblöcke, Datenkanal, Zweitkanal, Synchronisation): WACN %05X System %03X "
+          "RFSS %d Zelle %d, Plan 1: %.5f MHz, %d Hz, %+.0f MHz, Plan 2 TDMA %d Zeitschlitze, %zu Nachbarn",
+          parsed, dropped, s.wacn, s.sysid, s.rfss, s.site, i1.baseHz / 1e6, i1.spacingHz, i1.offsetHz / 1e6, i2.slots, s.adjacent.size());
+}
+
+static void control() {
+    printf("Steuerkanal über den Empfänger der App (240 kS/s, NFM 12,5 kHz):\n");
+    struct Case { const char* name; double ferr, clock; float noise; bool invert; };
+    const Case cases[] = {
+        {"sauber", 0, 0, 0.01f, false},
+        {"+1,5 kHz Ablage, Takt +100 ppm, Rauschen", 1500, 1e-4, 0.1f, false},
+        {"-1 kHz, Takt -100 ppm", -1000, -1e-4, 0.05f, false},
+        {"andere Polarität", 300, 0, 0.05f, true},
+    };
+    for (const Case& k : cases) {
+        p25tx::SiteCfg cfg;
+        Sent sent;
+        Rx r = receive(iq(controlChannel(cfg, 60, sent), k.ferr, k.noise, k.clock, k.invert));  // ~ 4.5 s
+        int ex = 0;
+        for (int v : sent.excluded) ex += v;
+        const long long drop = r.st.dropped[0] + r.st.dropped[1] + r.st.dropped[2];
+        CHECK(siteOk(r.site, cfg) && r.st.locked && r.st.crcErrors <= 2 && drop >= ex - 6 && drop <= ex && r.st.parsed <= sent.broadcasts && r.st.parsed >= sent.broadcasts - 12,
+              "%s: NAC %03X WACN %05X System %03X RFSS %d Zelle %d, Steuerkanal %.5f MHz, %zu Nachbarn; %lld TSDU, %lld TSBK, %lld CRC-Fehler, "
+              "%lld gelesen (gesendet %d Rundsendungen), %lld nach Opcode verworfen (gesendet %d), Ablage %.0f Hz, invertiert %d",
+              k.name, r.site.nac, r.site.wacn, r.site.sysid, r.site.rfss, r.site.site, r.site.frequencyOf(r.site.channel) / 1e6, r.site.adjacent.size(),
+              r.st.du[P25Decoder::DuTsdu], r.st.tsbks, r.st.crcErrors, r.st.parsed, sent.broadcasts, drop, ex, r.st.freqErrHz, r.st.inverted);
+    }
+}
+
+static void excludedKinds() {
+    printf("Was nicht gelesen wird:\n");
+    {
+        // only excluded blocks: grants, registrations, affiliations, vendor, protected
+        p25tx::Carrier c;
+        int sent[p25tx::ExcludedCount] = {};
+        for (int t = 0; t < 60; t++) {
+            std::vector<std::vector<uint8_t>> blocks;
+            for (int i = 0; i < 3; i++) { int k = (3 * t + i) % p25tx::ExcludedCount; blocks.push_back(p25tx::excluded(k)); sent[k]++; }
+            c.tsdu(0x293, blocks);
+        }
+        Rx r = receive(iq(c.d, 0, 0.02f));
+        int byOpcode = 0;
+        for (int k = 0; k < p25tx::Vendor; k++) byOpcode += sent[k];
+        CHECK(r.st.parsed == 0 && !r.site.nsb && !r.site.rfssValid && r.site.adjacent.empty() && r.st.dropped[P25Decoder::DropOpcode] == byOpcode &&
+                  r.st.dropped[P25Decoder::DropVendor] == sent[p25tx::Vendor] && r.st.dropped[P25Decoder::DropProtected] == sent[p25tx::Protected],
+              "nur Zuteilungen, Anmeldungen, Gruppenzuordnungen, Herstellerblöcke, geschützte Blöcke (180 TSBK): 0 gelesen, verworfen nach Opcode %lld (%d), "
+              "Hersteller %lld (%d), geschützt %lld (%d); NAC %03X bleibt sichtbar",
+              r.st.dropped[P25Decoder::DropOpcode], byOpcode, r.st.dropped[P25Decoder::DropVendor], sent[p25tx::Vendor],
+              r.st.dropped[P25Decoder::DropProtected], sent[p25tx::Protected], r.site.nac);
+    }
+    {
+        // a voice carrier: header, LDU1/LDU2 superframes, terminator with link control; a data unit
+        p25tx::Carrier c;
+        int sent[P25Decoder::DuCount] = {};
+        for (int call = 0; call < 3; call++) {
+            c.other(0x2A5, 0, 648); sent[P25Decoder::DuHdu]++;
+            for (int i = 0; i < 10; i++) { c.other(0x2A5, i % 2 ? 10 : 5, 1568); sent[P25Decoder::DuLdu]++; }
+            c.other(0x2A5, 15, 288); sent[P25Decoder::DuTdulc]++;
+            c.other(0x2A5, 3, 28); sent[P25Decoder::DuTdu]++;
+            c.other(0x2A5, 12, 196 * 3); sent[P25Decoder::DuPdu]++;
+        }
+        Rx r = receive(iq(c.d, 0, 0.02f));
+        bool counts = true;
+        for (int k = 0; k < P25Decoder::DuCount; k++) counts &= r.st.du[k] == sent[k];
+        CHECK(counts && r.st.tsbks == 0 && r.st.parsed == 0 && r.site.nac == 0x2A5 && !r.site.valid && r.st.locked,
+              "Sprach- und Datenträger: als P25 erkannt (NAC %03X), nur gezählt: HDU %lld/%d, LDU %lld/%d, TDULC %lld/%d, TDU %lld/%d, PDU %lld/%d; "
+              "0 TSBK, nichts gelesen",
+              r.site.nac, r.st.du[P25Decoder::DuHdu], sent[P25Decoder::DuHdu], r.st.du[P25Decoder::DuLdu], sent[P25Decoder::DuLdu],
+              r.st.du[P25Decoder::DuTdulc], sent[P25Decoder::DuTdulc], r.st.du[P25Decoder::DuTdu], sent[P25Decoder::DuTdu], r.st.du[P25Decoder::DuPdu], sent[P25Decoder::DuPdu]);
+    }
+}
+
+static void noiseTable() {
+    printf("Rauschen (je I/Q-Komponente, Träger 0,5), Steuerkanal 4,5 s:\n");
+    printf("   Rauschen  SNR (12,5 kHz)  Träger erkannt  Zelle vollständig  TSBK mit gültiger CRC\n");
+    for (float noise : {0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f}) {
+        int det = 0, full = 0;
+        long long good = 0, all = 0;
+        const int runs = 3;
+        for (int run = 0; run < runs; run++) {
+            p25tx::SiteCfg cfg;
+            Sent sent;
+            Rx r = receive(iq(controlChannel(cfg, 60, sent), (double)(int)(rng() % 600) - 300, noise));
+            det += r.st.locked;
+            full += siteOk(r.site, cfg);
+            good += r.st.tsbks - r.st.crcErrors;
+            all += 3LL * sent.tsdus;
+        }
+        const double snr = 10 * log10(0.25 / (2.0 * noise * noise * 12500 / kFs));
+        printf("   %.2f      %5.1f dB        %d/%d             %d/%d                %lld/%lld\n", noise, snr, det, runs, full, runs, good, all);
+        if (noise <= 0.21f) CHECK(full == runs, "bei Rauschen %.2f immer vollständig", noise);
+    }
+}
+
+static void noiseAlone(double seconds) {
+    std::normal_distribution<float> nd(0, 0.3f);
+    std::vector<uint8_t> cu8((size_t)(2 * kFs * seconds));
+    for (auto& v : cu8) v = (uint8_t)std::clamp((int)lrint(127.4 + 100 * nd(rng)), 0, 255);
+    Rx r = receive(cu8);
+    CHECK(r.st.syncs == 0 && !r.st.locked && r.site.nac < 0 && r.st.tsbks == 0, "nur Rauschen, %.0f s: %lld Syncs", seconds, r.st.syncs);
+}
+
+static void matrix(const std::vector<std::string>& dmrFiles) {
+    printf("Andere Signale gegen alle Decoder (240 kS/s):\n");
+    struct Sig { std::string name; std::vector<uint8_t> iq; };
+    std::vector<Sig> sigs;
+    {
+        p25tx::SiteCfg cfg;
+        Sent sent;
+        sigs.push_back({"P25", iq(controlChannel(cfg, 60, sent), 0, 0.03f)});
+    }
+    {
+        tptx::ControlChannel cc;
+        cc.frames(400, 0);
+        sigs.push_back({"Tetrapol", fmIq(tptx::gmsk(cc.bits, kFs), 0, 0.03f, rng)});
+    }
+    sigs.push_back({"TETRA", netid::tetraIq(6, 0.02f, rng)});
+    sigs.push_back({"D-STAR", fmIq(netid::dstarDev(rng), 0, 0.02f, rng)});
+    sigs.push_back({"System Fusion", fmIq(netid::ysfDev(rng), 0, 0.02f, rng)});
+    sigs.push_back({"M17", fmIq(netid::m17Dev(rng), 0, 0.02f, rng)});
+    sigs.push_back({"dPMR", fmIq(dpmrDeviation(40, rng), 0, 0.02f, rng)});
+    for (auto& f : dmrFiles) {
+        auto d = netid::dmrDev(f);
+        if (!d.empty()) sigs.push_back({"DMR (" + f.substr(f.find_last_of('/') + 1) + ")", fmIq(d, 0, 0.02f, rng)});
+    }
+    for (auto& s : sigs) {
+        netid::Heard h = netid::listen(s.iq);
+        if (s.name == "P25") {
+            CHECK(h.p25Site && h.dmrEv + h.dpmrEv + h.dstarEv + h.ysfEv + h.m17Ev == 0 && !h.tetraCell && h.tetrapolSyncs == 0,
+                  "P25 (%.1f s): P25-Zelle; Tetrapol %lld Syncs, DMR %zu, dPMR %zu, D-STAR %zu, YSF %zu, M17 %zu Ereignisse, TETRA %s (Syncs DMR %ld dPMR %ld D-STAR %ld YSF %ld M17 %ld)",
+                  s.iq.size() / 2 / kFs, h.tetrapolSyncs, h.dmrEv, h.dpmrEv, h.dstarEv, h.ysfEv, h.m17Ev, h.tetraCell ? "Zelle!" : "keine Zelle",
+                  h.dmrSyncs, h.dpmrSyncs, h.dstarSyncs, h.ysfSyncs, h.m17Syncs);
+        } else {
+            CHECK(h.p25Syncs == 0 && !h.p25Locked && !h.p25Site, "%s (%.1f s): P25 %lld Syncs (Tetrapol %lld Syncs, TETRA %s)", s.name.c_str(),
+                  s.iq.size() / 2 / kFs, h.p25Syncs, h.tetrapolSyncs, h.tetraCell ? "Zelle" : "keine Zelle");
+        }
+    }
+}
+
+static long long fuzz(double seconds) {
+    auto t0 = std::chrono::steady_clock::now();
+    long long n = 0;
+    p25tx::SiteCfg cfg;
+    auto bc = p25tx::broadcasts(cfg);
+    while (std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < seconds) {
+        // NID words: random and flipped codewords
+        uint64_t w = n & 1 ? p25tx::nid((int)(rng() & 0xFFF), (int)(rng() & 15)) ^ (1ULL << (rng() % 64)) ^ (1ULL << (rng() % 64)) : ((uint64_t)rng() << 32 | rng());
+        int nac, du, e;
+        P25Decoder::nidDecode(w, nac, du, e);
+        // TSBK dibits: random, or a real block with flipped dibits; then every opcode through the parser
+        uint8_t d[98], b[12];
+        if (n & 2) {
+            auto x = bc[(size_t)(rng() % bc.size())];
+            p25tx::sealTsbk(x.data());
+            auto dd = p25tx::tsbkDibits(x.data());
+            for (int i = 0; i < 98; i++) d[i] = (uint8_t)(rng() % 12 == 0 ? rng() & 3 : dd[(size_t)i]);
+        } else {
+            for (auto& v : d) v = (uint8_t)rng();  // also values above 3
+        }
+        P25Decoder::tsbkDecode(d, b);
+        P25Decoder::crcOk(b);
+        b[0] = (uint8_t)(0x30 | (rng() & 0x0F));  // opcodes 0x30-0x3F: the parsed ones and their neighbours
+        b[1] = rng() % 4 ? 0 : (uint8_t)rng();
+        P25Decoder::Site s;
+        int drop;
+        for (int k = 0; k < 40; k++) { b[2 + k % 8] = (uint8_t)rng(); P25Decoder::parseTsbk(b, s, k, drop); }
+        n++;
+    }
+    P25Decoder dec;
+    std::uniform_real_distribution<float> u(-3.f, 3.f);
+    std::vector<std::complex<float>> x(48000);
+    for (int round = 0; round < 6; round++) {
+        for (auto& v : x) v = std::complex<float>(u(rng) * (round == 3 ? 1e30f : 1.f), u(rng));
+        if (round == 4) for (auto& v : x) v = std::complex<float>(NAN, 0);
+        if (round == 5) std::fill(x.begin(), x.end(), std::complex<float>(0, 0));
+        dec.feed(x.data(), x.size());
+    }
+    return n;
+}
+
+int main(int argc, char** argv) {
+    std::vector<std::string> dmrFiles;
+    double fuzzSeconds = 3, noiseSeconds = 30;
+    for (int i = 1; i < argc; i++) {
+        std::string a = argv[i];
+        if (a == "--fuzz" && i + 1 < argc) fuzzSeconds = atof(argv[++i]);
+        else if (a == "--noise" && i + 1 < argc) noiseSeconds = atof(argv[++i]);
+        else dmrFiles.push_back(a);
+    }
+    constants();
+    control();
+    excludedKinds();
+    noiseTable();
+    noiseAlone(noiseSeconds);
+    matrix(dmrFiles);
+    long long n = fuzz(fuzzSeconds);
+    printf("   OK   Zufalls- und Bitfehler-Eingaben: %lld NID-Wörter und TSBKs in %.0f s ohne Absturz\n", n, fuzzSeconds);
+    printf(fails ? "P25 TEST FAILED (%d)\n" : "p25: all checks passed\n", fails);
+    return fails ? 1 : 0;
+}

@@ -14,6 +14,9 @@
 // Usage: tetrapol_test [DMR samples from dmr_test --samples] [--fuzz seconds] [--noise seconds]
 #include "netid_signals.h"
 #include "tetrapol_tx.h"
+#ifdef NETID_P25
+#include "p25_tx.h"
+#endif
 #include <chrono>
 #include <cstring>
 
@@ -269,6 +272,15 @@ static void matrix(const std::vector<std::string>& dmrFiles) {
         sigs.push_back({"Tetrapol", iq(cc.bits, 0, 0.03f)});
     }
     sigs.push_back({"TETRA", netid::tetraIq(6, 0.02f, rng)});
+#ifdef NETID_P25
+    {
+        p25tx::Carrier c;
+        auto bc = p25tx::broadcasts(p25tx::SiteCfg());
+        for (int t = 0; t < 60; t++) c.tsdu(0x293, {bc[(size_t)t % bc.size()], bc[(size_t)(t + 1) % bc.size()], p25tx::excluded(t % p25tx::ExcludedCount)});
+        for (int i = 0; i < 10; i++) c.other(0x293, i % 2 ? 10 : 5, 1568);
+        sigs.push_back({"P25", fmIq(p25tx::c4fm(c.d, kFs), 0, 0.02f, rng)});
+    }
+#endif
     sigs.push_back({"D-STAR", fmIq(netid::dstarDev(rng), 0, 0.02f, rng)});
     sigs.push_back({"System Fusion", fmIq(netid::ysfDev(rng), 0, 0.02f, rng)});
     sigs.push_back({"M17", fmIq(netid::m17Dev(rng), 0, 0.02f, rng)});
@@ -281,7 +293,11 @@ static void matrix(const std::vector<std::string>& dmrFiles) {
         Heard h = netid::listen(s.iq);
         const bool own = s.name == "Tetrapol";
         if (own) {
-            CHECK(h.tetrapolCell && h.dmrEv + h.dpmrEv + h.dstarEv + h.ysfEv + h.m17Ev == 0 && !h.tetraCell,
+            bool p25Quiet = true;
+#ifdef NETID_P25
+            p25Quiet = h.p25Syncs == 0 && !h.p25Site;
+#endif
+            CHECK(h.tetrapolCell && h.dmrEv + h.dpmrEv + h.dstarEv + h.ysfEv + h.m17Ev == 0 && !h.tetraCell && p25Quiet,
                   "%s (%.1f s): Tetrapol-Zelle; DMR %zu, dPMR %zu, D-STAR %zu, YSF %zu, M17 %zu Ereignisse, TETRA %s (%ld Bursts; Syncs DMR %ld dPMR %ld D-STAR %ld YSF %ld M17 %ld)",
                   s.name.c_str(), s.iq.size() / 2 / kFs, h.dmrEv, h.dpmrEv, h.dstarEv, h.ysfEv, h.m17Ev, h.tetraCell ? "Zelle!" : "keine Zelle",
                   h.tetraBursts, h.dmrSyncs, h.dpmrSyncs, h.dstarSyncs, h.ysfSyncs, h.m17Syncs);
