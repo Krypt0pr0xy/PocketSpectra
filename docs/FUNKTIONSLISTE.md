@@ -32,7 +32,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | `host:name` | Signaltest in `tests/run_all.sh` |
 | `junit:Klasse` | JUnit-Testklasse in `app/src/test` |
 | `ui:V-05` | Oberflächentest: Bedienelement in der echten Handy-Oberfläche vorhanden |
-| `galerie:g01_radio` | Bildschirmfoto der Galerie (5 Größen) wird erzeugt, ohne dass etwas abstürzt |
+| `galerie:g01_radio` | Bildschirm der Galerie wird in 5 Größen aufgebaut, ohne dass etwas abstürzt (Bilddateien nur mit `-Proborazzi.test.record=true`) |
 
 ## A – Allgemein
 

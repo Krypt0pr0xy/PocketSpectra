@@ -25,7 +25,7 @@
 | | |
 |---|---|
 | 📻 **Radio** | UKW-Stereo mit RDS (Sendername meist nach unter 1 s, Radiotext, Verkehrsfunk), NFM, AM, AM-Sync, USB, LSB, CW, DSB; Lang-, Mittel- und Kurzwelle mit RTL-SDR Blog V4 oder Direct Sampling |
-| 📈 **Spektrum & Wasserfall** | Mit Bandplan-Streifen, Zwei-Finger-Zoom, grosses Spektrum im Querformat; Störlinien von Hand oder automatisch filtern |
+| 📈 **Spektrum & Wasserfall** | Mit Bandplan-Streifen, Zwei-Finger-Zoom, großes Spektrum im Querformat; Störlinien von Hand oder automatisch filtern |
 | 🔎 **Scanner** | Sichtbares Spektrum, Speicherkanäle, Bänder und Bereiche, mit automatischer Rauschsperre; CTCSS und DCS |
 | 🎶 **DAB+** | Sendersuchlauf 5A–13F, Favoriten, Radiotext und Slideshow |
 | ✈️ **Flugzeuge** | ADS-B auf 1090 MHz mit Karte, Flugspuren, Radar, Foto, Airline und Route; ACARS (4 Kanäle) und VDL2 |
