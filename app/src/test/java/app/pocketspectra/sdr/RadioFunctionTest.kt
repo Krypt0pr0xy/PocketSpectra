@@ -136,6 +136,48 @@ class RadioFunctionTest {
         assertEquals("silent after the call", 1f, fake.last("setVolume"))
     }
 
+    /** Runs the main looper for [ms] while background jobs work. */
+    private fun pump(ms: Long) {
+        val end = System.currentTimeMillis() + ms
+        while (System.currentTimeMillis() < end) { idle(); Thread.sleep(10) }
+    }
+
+    /**
+     * Stop during a slow connect, then connect again: the new attempt waits for the cancelled one,
+     * which closes what it opened; the two never open at the same time, and the new connection
+     * stays open.
+     */
+    @Test fun cancelledConnectDoesNotCrossTheNextOne() {
+        set(Radio, "_source", SourceConfig(true, "10.0.0.2", 1234))
+        set(Radio, "_device", DeviceState.NoDevice)
+        val inFlight = java.util.concurrent.atomic.AtomicInteger()
+        var overlap = false
+        var first = true
+        fake.answers["openTcp"] = {
+            if (inFlight.incrementAndGet() > 1) overlap = true
+            if (first) { first = false; Thread.sleep(900) }
+            inFlight.decrementAndGet()
+            5
+        }
+        try {
+            Radio.connect()
+            pump(400)  // the first attempt is inside its (slow) open
+            Radio.stop()
+            Radio.connect()
+            pump(2_500)
+            val calls = synchronized(fake.calls) { fake.calls.map { it.name }.filter { it == "openTcp" || it == "close" } }
+            assertEquals(false, overlap)
+            assertEquals(2, calls.count { it == "openTcp" })
+            val old = calls.indexOf("openTcp")
+            assertEquals("the cancelled attempt left its connection open: $calls", true, calls.subList(old, calls.lastIndexOf("openTcp")).contains("close"))
+            assertEquals("openTcp", calls.last())
+            assertEquals(true, Radio.device.value is DeviceState.Connected)
+        } finally {
+            fake.answers.remove("openTcp")
+            set(Radio, "_source", SourceConfig(false, "", 1234))
+        }
+    }
+
     companion object { private var ready = false }
 }
 

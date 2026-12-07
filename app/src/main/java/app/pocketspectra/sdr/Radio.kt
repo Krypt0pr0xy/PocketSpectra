@@ -52,6 +52,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -500,6 +502,12 @@ object Radio : UsbConnector.Listener {
             return false
         }
         val src = _source.value
+        // a cancelled attempt may still be inside its open: wait for it in the background
+        // (recover joins it) instead of opening a second connection beside it
+        if (!src.network && recoverJob?.isCompleted == false) {
+            recover(tr("Warte auf Stick …"), pendingFunction)
+            return false
+        }
         if (src.network) {
             if (src.host.isBlank()) {
                 _device.value = DeviceState.NoDevice
@@ -609,7 +617,11 @@ object Radio : UsbConnector.Listener {
         }
         val timeout = if (initial) NET_CONNECT_TIMEOUT_MS else RECONNECT_TIMEOUT_MS
         var netError = -1
+        val previous = recoverJob
         recoverJob = scope.launch {
+            // a cancelled attempt finishes its open (and closes it again) before this one starts
+            previous?.join()
+            val self = coroutineContext.job
             // close the driver first, off the main thread: cancelling a hung stream can take a second
             withContext(Dispatchers.IO) {
                 Engine.close()
@@ -627,12 +639,13 @@ object Radio : UsbConnector.Listener {
                 if (src.network) {
                     if (!initial) _device.value = DeviceState.Reconnecting(attempt, reason)
                     // not cancellable: a connection made while "cancel" was pressed must be closed
-                    // again, not left open (the server would stay busy)
-                    netError = withContext(NonCancellable + Dispatchers.IO) { Engine.openTcp(src.host, src.port, NET_TIMEOUT_MS) }
-                    if (netError >= 0 && !isActive) {
-                        withContext(NonCancellable + Dispatchers.IO) { Engine.close() }
-                        return@launch
+                    // again, not left open (the server would stay busy). The close happens inside
+                    // the same block: withContext throws on return into a cancelled coroutine.
+                    netError = withContext(NonCancellable + Dispatchers.IO) {
+                        val r = Engine.openTcp(src.host, src.port, NET_TIMEOUT_MS)
+                        if (r >= 0 && !self.isActive) { Engine.close(); -1 } else r
                     }
+                    ensureActive()
                     if (netError >= 0) {
                         AppLog.i("rtl_tcp ${src.address} verbunden nach $attempt Versuch(en), ${(System.currentTimeMillis() - started)} ms")
                         withContext(Dispatchers.Main) { onOpened() }
@@ -655,11 +668,12 @@ object Radio : UsbConnector.Listener {
                     continue
                 }
                 _device.value = DeviceState.Reconnecting(attempt, reason)
-                val opened = withContext(NonCancellable + Dispatchers.IO) { openDevice(d) }
-                if (opened && !isActive) {  // cancelled meanwhile: do not keep the stick open
-                    withContext(NonCancellable + Dispatchers.IO) { Engine.close(); usb.close() }
-                    return@launch
+                // cancelled meanwhile: do not keep the stick open (closed inside the block, see above)
+                val opened = withContext(NonCancellable + Dispatchers.IO) {
+                    val ok = openDevice(d)
+                    if (ok && !self.isActive) { Engine.close(); usb.close(); false } else ok
                 }
+                ensureActive()
                 if (opened) {
                     AppLog.i("wieder verbunden nach $attempt Versuch(en), ${(System.currentTimeMillis() - started)} ms")
                     withContext(Dispatchers.Main) { onOpened() }
@@ -815,7 +829,8 @@ object Radio : UsbConnector.Listener {
         prefs.netPort = s.port
         AppLog.i("Stick-Anschluss: ${if (s.network) "Netzwerk ${s.address}" else "USB"}")
         val running = _function.value
-        recoverJob?.cancel()
+        val previous = recoverJob
+        previous?.cancel()
         parkJob?.cancel()
         pendingFunction = running.takeIf { it != Function.IDLE }
         if (running == Function.DAB) resumeDab = _dab.value.current
@@ -823,6 +838,7 @@ object Radio : UsbConnector.Listener {
         _source.value = s
         AppLog.serverHost = _source.value.host.trim('[', ']').ifBlank { null }
         scope.launch(Dispatchers.Main) {
+            previous?.join()  // a cancelled attempt finishes (and closes) its open first
             withContext(Dispatchers.IO) {
                 Engine.close()
                 usb.close()
@@ -932,11 +948,13 @@ object Radio : UsbConnector.Listener {
     fun playRecording(r: Recording) {
         val f = r.function ?: return
         if (!r.playable) return
-        recoverJob?.cancel()
+        val previous = recoverJob
+        previous?.cancel()
         parkJob?.cancel()
         pendingFunction = null
         switchTo(Function.IDLE)
         scope.launch(Dispatchers.Main) {
+            previous?.join()  // a cancelled attempt finishes (and closes) its open first
             val res = withContext(Dispatchers.IO) {
                 Engine.close()
                 usb.close()
