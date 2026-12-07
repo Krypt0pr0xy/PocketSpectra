@@ -82,9 +82,11 @@ und umgekehrt. Was dafür bekannt ist:
 - **Decoder-Programme** (`jniLibs`): bitgleich, CI baut sie bei jedem Lauf nach und vergleicht.
 - **`libpocketspectra.so`:** Die Release-Bibliothek wird mit Debug-Informationen gebaut und danach
   gestrippt; die Build-ID bleibt und wird aus dem Ergebnis *mit* Debug-Informationen berechnet.
-  Diese enthalten die absoluten Pfade der NDK-Header (z. B. `…/ndk/27.0.12077973/toolchains/…`).
-  Die Build-ID hängt also davon ab, wo das Android-SDK liegt. Abhilfe in `CMakeLists.txt`: neben
-  der vorhandenen Abbildung des Repositorys auch `-ffile-prefix-map=${ANDROID_NDK}=/ndk` (offen).
+  Bis 1.14.3 enthielten diese die absoluten Pfade der NDK-Header, die Build-ID hing also davon ab,
+  wo das Android-SDK liegt. `CMakeLists.txt` bildet seitdem neben dem Repository auch das NDK ab
+  (`-ffile-prefix-map=${ANDROID_NDK}=/ndk`); die ungestrippte Bibliothek enthält keinen absoluten
+  Pfad des Build-Rechners mehr. Liegt das Repository hinter einem symbolischen Link (unter macOS
+  z. B. `/tmp`), aus dem echten Pfad bauen (`cd "$(pwd -P)"`; `build-release.sh` tut das).
   Außerdem trägt die Bibliothek im Abschnitt `.comment` die Kennung des Compilers; die des
   macOS-NDK und die des Linux-NDK unterscheiden sich. Ein Original für F-Droid muss deshalb unter
   Linux gebaut werden.
