@@ -257,6 +257,16 @@ class RadioFunctionTest {
         assertEquals(false, holdsFocus())
     }
 
+    /** A satellite pass that is already over is not started (it would be stopped right behind its start). */
+    @Test fun passThatIsOverDoesNotStart() {
+        Radio.startWx(137_100_000, "NOAA 19", true, System.currentTimeMillis() - 1_000)
+        idle()
+        assertEquals(Function.IDLE, Radio.function.value)
+        Radio.startLrpt(137_900_000, "METEOR-M2 3", System.currentTimeMillis() - 1_000)
+        idle()
+        assertEquals(Function.IDLE, Radio.function.value)
+    }
+
     companion object { private var ready = false }
 }
 

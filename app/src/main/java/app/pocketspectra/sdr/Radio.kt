@@ -596,7 +596,7 @@ object Radio : UsbConnector.Listener {
         resumeDab = null
         pendingDabScan = false
         if (_function.value == Function.IDLE) {
-            app.stopService(Intent(app, RadioService::class.java))
+            stopRxService()
             scheduleNetPark()
         }
     }
@@ -717,7 +717,7 @@ object Radio : UsbConnector.Listener {
         resumeDab = null
         if (_function.value == Function.IDLE) {
             abandonFocus()
-            app.stopService(Intent(app, RadioService::class.java))
+            stopRxService()
         }
         RadioService.refresh(app)
     }
@@ -1159,7 +1159,7 @@ object Radio : UsbConnector.Listener {
             _netLink.value = null
             if (!keepService) {
                 abandonFocus()
-                app.stopService(Intent(app, RadioService::class.java))
+                stopRxService()
                 scheduleNetPark()
             }
         } else {
@@ -1168,12 +1168,26 @@ object Radio : UsbConnector.Listener {
             startPolling()
             // after a reconnect in the background the service is still running; starting it again
             // from the background is not allowed on Android 12+
-            if (!RadioService.isRunning) {
+            // "started" is what this object asked for, not the service's own flag: that turns false
+            // only in onDestroy, a main-loop turn after stopService(), so a start in the same turn
+            // as a stop would have started nothing
+            if (!serviceWanted) {
+                serviceWanted = true
                 runCatching { ContextCompat.startForegroundService(app, Intent(app, RadioService::class.java)) }
-                    .onFailure { AppLog.w("Hintergrunddienst nicht startbar (${it.javaClass.simpleName}): Empfang läuft ohne Benachrichtigung und kann von Android beendet werden") }
+                    .onFailure {
+                        serviceWanted = false
+                        AppLog.w("Hintergrunddienst nicht startbar (${it.javaClass.simpleName}): Empfang läuft ohne Benachrichtigung und kann von Android beendet werden")
+                    }
             }
         }
         RadioService.refresh(app)
+    }
+
+    private var serviceWanted = false
+
+    private fun stopRxService() {
+        serviceWanted = false
+        app.stopService(Intent(app, RadioService::class.java))
     }
 
     /**
@@ -2832,6 +2846,7 @@ object Radio : UsbConnector.Listener {
      * decoder. With [until] the reception stops by itself after the pass and the picture is saved.
      */
     fun startWx(freq: Long, name: String, northbound: Boolean, until: Long?) {
+        if (passOver(until)) return
         wxTarget = WxTarget(freq, name, northbound, until)
         if (!ensureDevice(Function.WXSAT)) return
         switchTo(Function.WXSAT)
@@ -2851,8 +2866,13 @@ object Radio : UsbConnector.Listener {
         RadioService.refresh(app)
     }
 
+    /** A pass that has already ended is not started (it would stop again at once, right behind the service start). */
+    private fun passOver(until: Long?): Boolean =
+        (until != null && until <= System.currentTimeMillis()).also { if (it) AppLog.i("Überflug schon vorbei: nicht gestartet") }
+
     /** Receives a Meteor LRPT pass (stops by itself after [until] and decodes the picture). */
     fun startLrpt(freq: Long, name: String, until: Long?) {
+        if (passOver(until)) return
         wxTarget = WxTarget(freq, name, false, until)
         if (!ensureDevice(Function.LRPT)) return
         switchTo(Function.LRPT)
