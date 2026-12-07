@@ -151,7 +151,7 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")          // aircraft photos (Apache-2.0)
     testImplementation("junit:junit:4.13.2")
     // UI screenshots on the PC (Robolectric + Roborazzi), not part of the app
-    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.29.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.29.0")
     testImplementation("androidx.compose.ui:ui-test-junit4")
