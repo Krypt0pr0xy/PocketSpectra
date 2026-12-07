@@ -324,6 +324,14 @@ class RadioFunctionTest {
         }
     }
 
+    /** The 8.33 kHz step of the step menu stays on the air band's channel grid. */
+    @Test fun airBandStepStaysOnTheGrid() {
+        val step = app.pocketspectra.ui.STEPS.single { it in 8_000..8_500 }
+        Radio.tune(118_000_000)
+        repeat(3) { Radio.tuneBy(step.toLong()) }
+        assertEquals(118_025_000L, Radio.analog.value.freq)
+    }
+
     companion object { private var ready = false }
 }
 

@@ -73,7 +73,7 @@ import app.pocketspectra.sdr.Function
 import app.pocketspectra.sdr.Radio
 
 /** Tuning steps offered in the step selector (Hz). */
-internal val STEPS = listOf(100, 1_000, 5_000, 6_250, 8_330, 10_000, 12_500, 25_000, 50_000, 100_000, 1_000_000)
+internal val STEPS = listOf(100, 1_000, 5_000, 6_250, 8_333, 10_000, 12_500, 25_000, 50_000, 100_000, 1_000_000)
 
 /**
  * Radio tab in portrait: frequency readout, spectrum + waterfall, scanner bar, mode, filter,
