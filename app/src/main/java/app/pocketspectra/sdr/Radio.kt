@@ -2418,7 +2418,8 @@ object Radio : UsbConnector.Listener {
     private var tetraSearch: Job? = null
 
     /** TETRA carrier; restarts the decoder if running (and ends a search). */
-    fun setTetraFreq(hz: Long) {
+    fun setTetraFreq(freq: Long) {
+        val hz = freq.coerceIn(MIN_FREQ_HZ, MAX_FREQ_HZ)
         tetraSearch?.cancel()
         tetraSearch = null
         _tetraSearching.value = false
@@ -2818,7 +2819,9 @@ object Radio : UsbConnector.Listener {
     // ------------------------------------------------------------------ RTTY (own decoder)
 
     /** Frequency (centre of the two tones), baud rate, shift and decoder options. */
-    fun setRtty(s: RttySettings) {
+    fun setRtty(settings: RttySettings) {
+        // ±100 Hz / ±1 kHz buttons and the tuning display: never below or above what the stick tunes
+        val s = settings.copy(freq = settings.freq.coerceIn(MIN_FREQ_HZ, MAX_FREQ_HZ))
         val retune = s.freq != _rtty.value.freq
         _rtty.value = s
         prefs.rtty = s

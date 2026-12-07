@@ -332,6 +332,15 @@ class RadioFunctionTest {
         assertEquals(118_025_000L, Radio.analog.value.freq)
     }
 
+    /** The ± buttons of RTTY and TETRA cannot take the frequency below zero (DWD long wave 147.3 kHz). */
+    @Test fun frequencyButtonsStayInRange() {
+        Radio.setRtty(Radio.rttySettings.value.copy(freq = 147_300 - 1_000_000))
+        assertEquals(MIN_FREQ_HZ, Radio.rttySettings.value.freq)
+        Radio.setTetraFreq(-25_000)
+        assertEquals(MIN_FREQ_HZ, Radio.tetraFreq.value)
+        Radio.setTetraFreq(392_500_000)
+    }
+
     companion object { private var ready = false }
 }
 

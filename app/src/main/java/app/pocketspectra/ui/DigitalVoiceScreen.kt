@@ -203,9 +203,10 @@ fun DigitalVoiceScreen() {
         val keys = callKeys(ended)
         itemsIndexed(ended, key = { i, _ -> keys[i] }) { _, c -> CallCard(c, highlight = false) }
     }
-    if (keypad) FrequencyKeypadDialog(freq, onDismiss = { keypad = false }) {
+    // the keypad says what the range is instead of ignoring a frequency outside it
+    if (keypad) FrequencyKeypadDialog(freq, onDismiss = { keypad = false }, range = 24_000_000L..1_766_000_000L) {
         keypad = false
-        if (it in 24_000_000L..1_766_000_000L) Radio.setVoiceFreq(it)
+        Radio.setVoiceFreq(it)
     }
     if (tick < 0) Text("")  // reading tick refreshes the running call duration
 }
