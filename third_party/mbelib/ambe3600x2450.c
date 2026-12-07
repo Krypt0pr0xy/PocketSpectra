@@ -509,7 +509,8 @@ mbe_decodeAmbe2450Parms (char *ambe_d, mbe_parms * cur_mp, mbe_parms * prev_mp)
       fprintf (stderr,"delta%i: %f ", l, deltal[l]);
 #endif
       // eq 43
-      Sum43 = Sum43 + ((((float) 1 - deltal[l]) * prev_mp->log2Ml[intkl[l]]) + (deltal[l] * prev_mp->log2Ml[intkl[l] + 1]));
+      // Pocket Spectra: index 57 is past log2Ml[57] (deltal is 0 there), not read
+      Sum43 = Sum43 + ((((float) 1 - deltal[l]) * prev_mp->log2Ml[intkl[l]]) + (deltal[l] != 0 ? deltal[l] * prev_mp->log2Ml[intkl[l] + 1] : 0));
     }
   Sum43 = (((float) 0.65 / (float) cur_mp->L) * Sum43);
 #ifdef AMBE_DEBUG
@@ -531,7 +532,7 @@ mbe_decodeAmbe2450Parms (char *ambe_d, mbe_parms * cur_mp, mbe_parms * prev_mp)
   for (l = 1; l <= cur_mp->L; l++)
     {
       c1 = ((float) 0.65 * ((float) 1 - deltal[l]) * prev_mp->log2Ml[intkl[l]]);
-      c2 = ((float) 0.65 * deltal[l] * prev_mp->log2Ml[intkl[l] + 1]);
+      c2 = deltal[l] != 0 ? ((float) 0.65 * deltal[l] * prev_mp->log2Ml[intkl[l] + 1]) : 0;  // Pocket Spectra: see Sum43
       cur_mp->log2Ml[l] = Tl[l] + c1 + c2 - Sum43 + BigGamma;
       // inverse log to generate spectral amplitudes
       if (cur_mp->Vl[l] == 1)

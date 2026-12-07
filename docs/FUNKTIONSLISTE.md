@@ -79,7 +79,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 
 | Nr | Funktion | Wo | Automatisch geprüft | Gerätetest |
 |---|---|---|---|---|
-| D-01 | DMR: Sync, Zeitschlitze, Kennungen (TG, ID, Farbcode; bei Späteinstieg aus der eingebetteten Signalisierung), Sprache über mbelib, saubere Sprachausgabe | DMR / dPMR | `host:dmr` `ui:D-01` `galerie:g01e_voice_dmr` | ja |
+| D-01 | DMR: Sync, Zeitschlitze, Kennungen (TG, ID, Farbcode; bei Späteinstieg aus der eingebetteten Signalisierung), Sprache über mbelib, saubere Sprachausgabe | DMR / dPMR | `host:dmr` `host:mbelib` `ui:D-01` `galerie:g01e_voice_dmr` | ja |
 | D-02 | dPMR: Kennungen, Sprache, PMR446-Kanäle 1–16 | DMR / dPMR | `host:dpmr` `ui:D-02` | ja |
 | D-03 | Filter (Auto, 6,25–25 kHz) | DMR / dPMR | `ui:D-03` | ja |
 | D-04 | Rauschsperre: stummt den Ton, Gesprächsliste läuft weiter | DMR / dPMR | `host:dmr` `ui:D-04` | ja |
