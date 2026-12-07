@@ -1,0 +1,70 @@
+# DRAFT build recipe for F-Droid (fdroiddata: metadata/app.pocketspectra.yml). Not submitted.
+# NOT RUN: fdroid lint, fdroid build, fdroid scanner, fdroid checkupdates. Written against
+# https://f-droid.org/docs/Build_Metadata_Reference/ (read 2026-12-07). See docs/RELEASE.md, section "F-Droid".
+#
+# Anti-Features: none declared. By F-Droid's definitions (https://f-droid.org/docs/Anti-Features/,
+# read 2026-12-07) none applies to the build without updater:
+#   Tracking     - no: the aircraft lookup (adsbdb.com) is off until the user switches it on, there
+#                  is no statistics or crash upload, and the store build has no update check.
+#   TetheredNet  - no: the map tile server can be changed in the settings.
+#   NonFreeNet   - reviewer's call: CelesTrak (satellite elements, refreshed when the satellite page
+#                  is opened; a bundled set works offline) and adsbdb.com / airport-data.com (opt-in
+#                  aircraft details). The app does not "depend entirely" on either.
+#   NonFreeAssets, NonFreeDep, NonFreeAdd, Ads - no.
+# Open question for the reviewers: the digital voice decoder contains mbelib (AMBE/IMBE), whose
+# notice warns about patents; F-Droid's anti-feature list has no entry for patents.
+
+Categories:
+  - Radio
+  - Science & Education
+License: GPL-3.0-or-later
+AuthorName: Krypt0pr0xy
+SourceCode: https://github.com/Krypt0pr0xy/PocketSpectra
+IssueTracker: https://github.com/Krypt0pr0xy/PocketSpectra/issues
+Changelog: https://github.com/Krypt0pr0xy/PocketSpectra/releases
+
+AutoName: Pocket Spectra
+
+RepoType: git
+Repo: https://github.com/Krypt0pr0xy/PocketSpectra.git
+
+Builds:
+  - versionName: 1.14.3
+    versionCode: 11403
+    # the tag does not exist yet: docs/RELEASE.md, "Nachholen"
+    commit: v1.14.3
+    subdir: app
+    sudo:
+      - apt-get update
+      - apt-get install -y make
+    # From the first tagged version with the "store" and "direct" distributions on, build the
+    # store distribution, which has no updater code and no install permission:
+    #   gradle:
+    #     - store
+    gradle:
+      - yes
+    # not built, but the scanner would flag them: libusb's fuzzing corpus (3 binary files) and
+    # rtl_433's documentation site (package.json without a lock file)
+    rm:
+      - third_party/libusb/tests
+      - third_party/rtl_433/docs
+    prebuild: sdkmanager 'cmake;3.22.1'
+    # the offline base map (Natural Earth, public domain) is data in an own binary format, made by
+    # scripts/make_basemap.py; not code
+    scanignore:
+      - app/src/main/assets/basemap.bin
+    # the five decoder programs (15 files, lib*.so in three ABIs) are committed prebuilt; they are
+    # deleted and rebuilt from third_party/ with the same script CI uses. CI shows that the rebuild
+    # gives the committed files bit for bit (app/src/main/jniLibs/SHA256SUMS), so the rebuilt ones
+    # should match them here too
+    scandelete:
+      - app/src/main/jniLibs
+    build:
+      - cd ..
+      - ANDROID_NDK=$$NDK$$ bash scripts/build_tools.sh
+    ndk: 27.0.12077973
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9.]+$
+CurrentVersion: 1.14.3
+CurrentVersionCode: 11403

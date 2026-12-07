@@ -1,0 +1,178 @@
+# Eine Version veröffentlichen
+
+Stand 07.12.2026. Dieser Ablauf ist das, was F-Droid und Google Play von einer Version erwarten.
+Er ersetzt den bisherigen Weg, bei dem die einzige veröffentlichte APK auf dem Branch `apk` lag.
+
+## Grundsätze
+
+1. **Ein Tag pro Version.** Jede veröffentlichte Version bekommt genau einen Tag `vX.Y.Z` auf dem
+   Commit, in dem `versionName = "X.Y.Z"` steht (`app/build.gradle.kts`). Tags werden nie
+   verschoben oder gelöscht.
+   F-Droid: „Each official release commit in the application’s upstream Git repository should have
+   a tag.“ und „if its AndroidManifest contains `versionName: '1.0'`, the commit needs a `v1.0`
+   tag.“ (https://f-droid.org/docs/Inclusion_How-To/, gelesen 07.12.2026). Mit
+   `UpdateCheckMode: Tags` sucht F-Droid neue Versionen nur über die Tags; ohne Tag sieht es eine
+   Version nicht.
+2. **Ein GitHub-Release pro Tag**, mit der APK, die aus genau diesem Tag gebaut ist
+   (`PocketSpectra-X.Y.Z.apk`, Ausgabe ohne Updater) und ihrer SHA-256. Das ist die Datei, die
+   Nutzer und F-Droid (beim reproduzierbaren Weg) als Original nehmen.
+3. **Der Branch `apk` ist nur ein Testkanal.** Die Testversion mit eingebautem Update
+   (`scripts/publish-apk.sh`) darf es weiter geben, aber nie als einzige Datei einer Version und
+   nie als Ersatz für Tag und Release. Jeder Force-Push dort lässt die alte APK (etwa 12 MB) auf
+   GitHub unerreichbar, aber abrufbar zurück.
+4. **Erst grün, dann Tag.** Der Tag kommt auf einen Commit, dessen CI-Lauf grün ist und für den
+   die Regeln in `docs/FUNKTIONSLISTE.md` erfüllt sind (Gerätetest, wo nötig).
+
+## Ablauf
+
+1. Version erhöhen: `versionName` und `versionCode` in `app/build.gradle.kts`
+   (versionCode = Haupt × 10000 + Neben × 100 + Patch, `VersionCodeTest` prüft das), Änderungstext
+   `fastlane/metadata/android/<Sprache>/changelogs/<versionCode>.txt` in **jeder** Sprache unter
+   `fastlane/metadata/android/` (höchstens 500 Zeichen), Commit, Push, CI abwarten.
+2. Tag setzen und hochladen:
+
+   ```sh
+   git tag -a v1.15.0 -m "Pocket Spectra 1.15.0" <commit>
+   git push origin v1.15.0            # origin = github.com/Krypt0pr0xy/PocketSpectra
+   ```
+
+3. APK aus dem Tag bauen. Das Skript klont den Tag frisch, baut ohne Build-Cache mit frischem
+   Gradle-Daemon und prüft, dass Tag und `versionName` zusammenpassen:
+
+   ```sh
+   KEYSTORE=$PWD/keystore.properties scripts/build-release.sh v1.15.0
+   # -> releases/1.15.0/PocketSpectra-1.15.0.apk (+ -direct.apk, sobald es die Ausgaben gibt) und SHA256SUMS
+   ```
+
+   `storeFile` in `keystore.properties` muss dafür ein absoluter Pfad sein. Ohne `KEYSTORE`
+   entsteht eine unsignierte APK, wie F-Droid sie baut.
+4. Release anlegen:
+
+   ```sh
+   gh release create v1.15.0 releases/1.15.0/PocketSpectra-1.15.0.apk releases/1.15.0/SHA256SUMS \
+     --title "Pocket Spectra 1.15.0" --notes-file fastlane/metadata/android/en-US/changelogs/11500.txt
+   ```
+
+5. Danach, wenn gewünscht: Testkanal mit `scripts/publish-apk.sh` (Ausgabe mit Updater).
+6. Google Play: dieselbe Version als App Bundle der Store-Ausgabe (`./gradlew bundleStoreRelease`,
+   bis zur Aufteilung in Ausgaben `bundleRelease`). Nie die Ausgabe mit Updater hochladen.
+
+## Warum frisch aus dem Tag bauen
+
+Die veröffentlichte APK 1.14.3 und ein sauberer Build ihres Commits unterschieden sich in
+`classes.dex` um etwa 300 Byte. Zwei saubere Builds desselben Commits in zwei verschiedenen Ordnern
+auf einem Rechner ergeben dagegen dieselbe `classes.dex`: Pfade und Uhrzeit gehen nicht in den
+Kotlin-Code ein. Die abweichenden Methoden sind Compose-Funktionen, deren `$changed`-Bitmasken
+anders sind; der Compose-Compiler hat die Stabilität einiger Argumente anders eingeschätzt.
+Wahrscheinliche Ursache (nicht bewiesen): ein inkrementeller Build im Arbeitsverzeichnis. Ein
+frischer Klon des Tags schließt das aus.
+
+## Reproduzierbarkeit (für F-Droids zweiten Weg)
+
+F-Droid kann die APK des Entwicklers übernehmen, wenn sein eigener Build aus dem Tag bis auf die
+Signatur gleich ist („Publishing only takes place if there is a proper match.“,
+https://f-droid.org/docs/Reproducible_Builds/, gelesen 07.12.2026). Sonst signiert F-Droid mit
+eigenem Schlüssel, und die F-Droid-APK lässt sich nicht über eine GitHub- oder Play-APK installieren
+und umgekehrt. Was dafür bekannt ist:
+
+- **Kotlin/Dex:** gleich zwischen Ordnern (siehe oben), wenn frisch gebaut.
+- **Decoder-Programme** (`jniLibs`): bitgleich, CI baut sie bei jedem Lauf nach und vergleicht.
+- **`libpocketspectra.so`:** Die Release-Bibliothek wird mit Debug-Informationen gebaut und danach
+  gestrippt; die Build-ID bleibt und wird aus dem Ergebnis *mit* Debug-Informationen berechnet.
+  Diese enthalten die absoluten Pfade der NDK-Header (z. B. `…/ndk/27.0.12077973/toolchains/…`).
+  Die Build-ID hängt also davon ab, wo das Android-SDK liegt. Abhilfe in `CMakeLists.txt`: neben
+  der vorhandenen Abbildung des Repositorys auch `-ffile-prefix-map=${ANDROID_NDK}=/ndk` (offen).
+  Außerdem trägt die Bibliothek im Abschnitt `.comment` die Kennung des Compilers; die des
+  macOS-NDK und die des Linux-NDK unterscheiden sich. Ein Original für F-Droid muss deshalb unter
+  Linux gebaut werden.
+- **Vergleich mit CI:** Jeder CI-Lauf lädt seine unsignierte Release-APK als Artefakt
+  `apk-unsigned` hoch (7 Tage). Vergleich: beide entpacken, `diff -r`, bei `classes.dex`
+  `dexdump -d` je Methode, bei Bibliotheken `llvm-readelf -n` (Build-ID).
+- **Baseline-Profil** (`assets/dexopt/baseline.prof`): folgt der Dex-Datei; F-Droid nennt es eine
+  bekannte Quelle für Abweichungen.
+
+## Nachholen: Tags und Releases 1.11.1 bis 1.14.3
+
+Für 1.11.1 bis 1.14.3 gibt es keinen Tag und kein Release. Die Commits mit der jeweiligen
+`versionName` (geprüft):
+
+| Version | Commit |
+|---|---|
+| 1.11.1 | `f00e9e6b9b84b5d25d9d8235f4b265fed5547ee3` |
+| 1.12.0 | `ab9172f044cda625146e566daf15d73264a451a5` |
+| 1.13.0 | `04478207eafda37730524c1373d24e4f97fa9e85` |
+| 1.14.0 | `db0005dae7b772dc85e167abaf2e543d0ab067eb` |
+| 1.14.1 | `743f403f56990310ef9d77a7c70bf529c02fbb49` |
+| 1.14.2 | `146c12fa29aecbf3c3dda9bbde87f53b2e23d905` |
+| 1.14.3 | `30c8ec5530c9b2a2c266346d68c589e243577fd6` |
+
+Alle Tags (oder nur `v1.14.3`, mindestens dieser):
+
+```sh
+git tag -a v1.11.1 -m "Pocket Spectra 1.11.1" f00e9e6b9b84b5d25d9d8235f4b265fed5547ee3
+git tag -a v1.12.0 -m "Pocket Spectra 1.12.0" ab9172f044cda625146e566daf15d73264a451a5
+git tag -a v1.13.0 -m "Pocket Spectra 1.13.0" 04478207eafda37730524c1373d24e4f97fa9e85
+git tag -a v1.14.0 -m "Pocket Spectra 1.14.0" db0005dae7b772dc85e167abaf2e543d0ab067eb
+git tag -a v1.14.1 -m "Pocket Spectra 1.14.1" 743f403f56990310ef9d77a7c70bf529c02fbb49
+git tag -a v1.14.2 -m "Pocket Spectra 1.14.2" 146c12fa29aecbf3c3dda9bbde87f53b2e23d905
+git tag -a v1.14.3 -m "Pocket Spectra 1.14.3" 30c8ec5530c9b2a2c266346d68c589e243577fd6
+git push origin v1.11.1 v1.12.0 v1.13.0 v1.14.0 v1.14.1 v1.14.2 v1.14.3
+```
+
+Release für 1.14.3 (die älteren nach Belieben genauso):
+
+```sh
+KEYSTORE=$PWD/keystore.properties scripts/build-release.sh v1.14.3
+gh release create v1.14.3 releases/1.14.3/PocketSpectra-1.14.3.apk releases/1.14.3/SHA256SUMS \
+  --title "Pocket Spectra 1.14.3" --notes-file fastlane/metadata/android/en-US/changelogs/11403.txt
+```
+
+`build-release.sh` liegt erst ab diesem Stand im Repository; für einen älteren Tag das Skript aus
+dem aktuellen Stand aufrufen (es klont den angegebenen Tag). 1.14.3 hat noch keine Aufteilung in
+Ausgaben: Die APK aus dem Tag enthält den Updater-Code, aber nicht die Installationsberechtigung,
+das Update ist darin also abgeschaltet.
+
+Prüfen: `git tag --contains 30c8ec5` nennt `v1.14.3`, `gh release list` zeigt 1.14.3 mit APK.
+
+## F-Droid
+
+Ein Entwurf des Build-Rezepts liegt in `docs/fdroid/app.pocketspectra.yml` (gehört später nach
+`metadata/app.pocketspectra.yml` im Repository fdroiddata). **Nicht ausgeführt:** `fdroid lint`,
+`fdroid build`, `fdroid scanner`, `fdroid checkupdates`; das Rezept ist nur gegen die
+Beschreibung der Felder geschrieben (https://f-droid.org/docs/Build_Metadata_Reference/, gelesen
+07.12.2026). Was es tut:
+
+- `UpdateCheckMode: Tags ^v[0-9.]+$` und `AutoUpdateMode: Version`: neue Versionen kommen über die
+  Tags (Grundsatz 1).
+- `scandelete: app/src/main/jniLibs` und `build: … scripts/build_tools.sh`: die fünf mitgelieferten
+  Decoder-Programme werden gelöscht und aus `third_party/` neu gebaut (Binärdateien müssen „either
+  from source compilation or Debian repository downloads“ stammen,
+  https://f-droid.org/docs/Inclusion_Policy/, gelesen 07.12.2026).
+- `rm` für `third_party/libusb/tests` und `third_party/rtl_433/docs`, `scanignore` für
+  `assets/basemap.bin`: Dateien, die der Scanner sonst meldet, die aber nicht gebaut werden bzw.
+  Daten sind. Einfacher wäre, die beiden Ordner im Repository zu löschen und die Grundkarte anders
+  zu benennen; das berührt `third_party/` und den Code, der die Karte lädt.
+- Ausgabe ohne Updater (`gradle: store`), sobald eine getaggte Version die Ausgaben hat.
+- Anti-Features: nach den Definitionen keine; die Kandidaten und die offene Frage zu mbelib stehen
+  im Kopf des Rezepts.
+
+**Was vor einer Einreichung noch fehlt:**
+
+1. **Öffentliche Entwicklungszeit.** F-Droid: „The application should have been actively
+   developed for at least 3 months in public, unless: The application has been proven to have
+   some users. / The author has been maintaining other apps on F-Droid. / The application is
+   developed only for an event.“ (https://f-droid.org/docs/Inclusion_Policy/, gelesen
+   07.12.2026). Das Repository ist seit 29.11.2026 öffentlich; ohne Ausnahme also frühestens
+   Anfang März 2027.
+2. **Tags** (Abschnitt „Nachholen“).
+3. **Application ID** `app.pocketspectra`: F-Droid rät zu einer ID, die zu einer Domain des
+   Entwicklers passt („Please use a unique id for you app, corresponding to your domain name.“,
+   https://f-droid.org/docs/Inclusion_How-To/, gelesen 07.12.2026). Gehört `pocketspectra.app`
+   nicht dem Entwickler, jetzt entscheiden: Nach der ersten Veröffentlichung in einem Store lässt
+   sich die ID nicht mehr ändern.
+4. **Signatur-Weg** vor der ersten Aufnahme entscheiden: F-Droid signiert selbst (einfach, aber
+   F-Droid- und GitHub-/Play-APKs lassen sich nicht übereinander installieren), oder
+   reproduzierbar mit `Binaries:` (versionierte Release-Datei, z. B.
+   `https://github.com/Krypt0pr0xy/PocketSpectra/releases/download/v%v/PocketSpectra-%v.apk`) und
+   `AllowedAPKSigningKeys:` (SHA-256 des Zertifikats, klein geschrieben). Der zweite Weg braucht
+   die Punkte unter „Reproduzierbarkeit“.
