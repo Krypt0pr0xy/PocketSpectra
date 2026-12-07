@@ -203,8 +203,11 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
             // Not where it was, but at the same place relative to the stick centre (and its old place
             // is in view and empty): a line made inside the receiver, it moves with the tuning
             const double target = (double)centerHz + (c.hz - (double)c.lastCenter);
+            // and with the same level and width: a line of the receiver keeps them, a station that
+            // happens to sit there has its own
             for (auto& p : peaks)
-                if (!p.used && std::fabs(p.hz - target) <= tol && (!best || std::fabs(p.hz - target) < std::fabs(best->hz - target))) best = &p;
+                if (!p.used && std::fabs(p.hz - target) <= tol && std::fabs(p.level - c.level) <= 1.5f && p.width <= c.width + 1.5 * binHz &&
+                    (!best || std::fabs(p.hz - target) < std::fabs(best->hz - target))) best = &p;
             if (best) {
                 if (c.fixedHits == 0) c.tuneHits++;
                 c.hz = best->hz;  // follows the tuning
