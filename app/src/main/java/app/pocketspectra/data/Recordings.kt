@@ -67,9 +67,9 @@ object RecordingStore {
     fun rawFile(filesDir: File, f: Function, centerHz: Long, rate: Int, tunedHz: Long): File =
         File(dir(filesDir), "PS_${f.name}_${centerHz}_${rate}_${tunedHz}_${stamp()}.cu8")
 
-    /** New WAV file; [label] (station name) is reduced to safe characters. */
+    /** New WAV file; [label] (station name) is reduced to safe characters (letters and digits of any script). */
     fun audioFile(filesDir: File, label: String): File {
-        val safe = label.replace(Regex("[^A-Za-z0-9äöüÄÖÜß.,+-]+"), "-").trim('-').take(40).ifEmpty { tr("Audio") }
+        val safe = safeLabel(label).ifEmpty { tr("Audio") }
         return File(dir(filesDir), "PS_${safe}_${stamp()}.wav")
     }
 }
@@ -96,3 +96,7 @@ private fun functionName(f: Function?): String = when (f) {
     Function.FT8 -> "FT8 / FT4"
     else -> tr("Rohsignal")
 }
+
+/** A station name for a file name: letters and digits of any script ("España", "中央人民广播电台"), no separators. */
+internal fun safeLabel(label: String): String = label.replace(Regex("[^\\p{L}\\p{N}.,+-]+"), "-").trim('-').take(40)
+

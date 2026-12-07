@@ -130,7 +130,8 @@ fun RttyScreen() {
         }
         item {
             val scroll = rememberScrollState()
-            LaunchedEffect(text.length) { scroll.animateScrollTo(scroll.maxValue) }
+            // keyed on maxValue too: the new line is laid out before the scroll, so it is not left hidden
+            LaunchedEffect(text.length, scroll.maxValue) { scroll.animateScrollTo(scroll.maxValue) }
             Surface(color = CanvasBg, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
                 SelectionContainer(Modifier.heightIn(min = 120.dp, max = 320.dp).verticalScroll(scroll).padding(10.dp)) {
                     Text(

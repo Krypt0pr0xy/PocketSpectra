@@ -25,6 +25,10 @@ class I18nTest {
         assertEquals("Nachrichten", tr("Nachrichten||PTY"))
         assertEquals("3 Kanäle", countOf(3, tr("Kanal"), tr("Kanäle")))
         assertEquals("87,5–108 MHz", app.pocketspectra.data.localDecimal("87,5–108 MHz"))
+        // recording file names keep the station name in any script
+        assertEquals("Radio-España", app.pocketspectra.data.safeLabel("Radio España"))
+        assertEquals("中国之声", app.pocketspectra.data.safeLabel("中国之声"))
+        assertEquals("a-b", app.pocketspectra.data.safeLabel("a_/b"))
         assertEquals("O", compass(90.0))
         assertEquals("47,400° N, 8,500° O", formatPosition(47.4, 8.5, I18n.locale))
     }
