@@ -160,6 +160,9 @@ public:
     // NFM via noise quieting, AM/AM-Sync via carrier coherence; other modes: quality -1.
     const SignalDetector& detector() const { return det_; }
     void rdsReset() { std::lock_guard<std::mutex> l(mtx_); rds_.reset(); }
+    // another station: a dPMR call of the old one ends, its IDs are not taken over (the other
+    // voice decoders end a call by themselves within 0.5 s)
+    void voiceRetuned() { std::lock_guard<std::mutex> l(mtx_); dpmr.retuned(); }
     // Spur filter: confirmed spur lines relative to the stick centre (empty = off).
     void setSpurs(const std::vector<SpurLine>& rel, double combHz = 0, int64_t centerHz = 0) {
         std::lock_guard<std::mutex> l(mtx_);

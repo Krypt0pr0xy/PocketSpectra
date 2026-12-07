@@ -142,8 +142,67 @@ static void wrapTest() {
     }
 }
 
+// Two calls with other IDs on one channel, 3 s apart; then a call cut off by retuning to a channel
+// with another call. No event may carry an ID of the call before, or a pair joined from halves of
+// two calls (the IDs come in 12-bit halves, one per frame).
+static void idTest() {
+    struct Ids { const char* called; const char* calling; };
+    const Ids c1 = {"1234567", "7654321"}, c2 = {"0000042", "0999999"};
+    auto ok = [](const DpmrDecoder::Event& e, const Ids& c) {
+        return (e.called.empty() || e.called == c.called) && (e.calling.empty() || e.calling == c.calling);
+    };
+    {
+        std::vector<Frame> sent;
+        std::vector<int> sym;
+        randomSymbols(sym, 200);
+        auto a = callSymbols(airId(c1.called), airId(c1.calling), 6, sent);
+        sym.insert(sym.end(), a.begin(), a.end());
+        randomSymbols(sym, 3 * 2400);
+        const size_t secondAt = sym.size() * 20;
+        auto b = callSymbols(airId(c2.called), airId(c2.calling), 6, sent);
+        sym.insert(sym.end(), b.begin(), b.end());
+        randomSymbols(sym, 2400);
+        std::vector<float> x = discriminator(sym);
+        DpmrDecoder d;
+        d.reset();
+        Heard h1, h2;
+        listen(d, std::vector<float>(x.begin(), x.begin() + (long)secondAt), h1);
+        listen(d, std::vector<float>(x.begin() + (long)secondAt, x.end()), h2);
+        bool good = true;
+        for (auto& e : h1.ev) good &= ok(e, c1);
+        for (auto& e : h2.ev) good &= ok(e, c2);
+        std::string got2 = h2.ev.empty() ? "-" : h2.ev.back().called + "/" + h2.ev.back().calling;
+        CHECK(good && !h2.ev.empty() && h2.ev.front().kind == DpmrDecoder::Event::VoiceStart && got2 == "0000042/0999999",
+              "zweites Gespräch mit anderen Nummern: keine Nummer des ersten, keine gemischte, am Ende %s", got2.c_str());
+    }
+    {
+        // channel A: a call that is cut off by tuning to channel B, where another call runs
+        std::vector<Frame> sent;
+        std::vector<int> sa, sb;
+        randomSymbols(sa, 200);
+        auto a = callSymbols(airId(c1.called), airId(c1.calling), 4, sent);
+        sa.insert(sa.end(), a.begin(), a.end());
+        auto b = callSymbols(airId(c2.called), airId(c2.calling), 8, sent);
+        sb.insert(sb.end(), b.begin(), b.end());
+        randomSymbols(sb, 2400);
+        DpmrDecoder d;
+        d.reset();
+        Heard ha, hb;
+        listen(d, discriminator(sa), ha);
+        d.retuned();
+        listen(d, discriminator(sb), hb);
+        bool good = true;
+        bool endA = !hb.ev.empty() && hb.ev.front().kind == DpmrDecoder::Event::VoiceEnd && ok(hb.ev.front(), c1);
+        if (endA) hb.ev.erase(hb.ev.begin());
+        for (auto& e : hb.ev) good &= ok(e, c2);
+        std::string gotB = hb.ev.empty() ? "-" : hb.ev.back().called + "/" + hb.ev.back().calling;
+        CHECK(endA && good && gotB == "0000042/0999999", "Kanalwechsel mitten im Gespräch: Ende gemeldet, danach nur die Nummern des neuen Kanals (%s)", gotB.c_str());
+    }
+}
+
 int main(int argc, char** argv) {
     wrapTest();
+    idTest();
     if (argc == 2 && std::string(argv[1]) == "--wrap") {
         printf(fails ? "DPMR TEST FAILED (%d)\n" : "dpmr --wrap: all checks passed\n", fails);
         return fails ? 1 : 0;

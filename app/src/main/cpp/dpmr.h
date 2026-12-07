@@ -29,6 +29,8 @@ public:
     // Host test: go on as if this many samples had passed since reset() (sample positions are 64-bit:
     // a 32-bit count would wrap after 12 h 25 min at 48 kHz).
     void skipForTest(int64_t samples) { head_ += samples; }
+    // Another channel: a call being received ends here (VoiceEnd), nothing of it carries over.
+    void retuned();
     void setVoiceSink(VoiceSink s) { sink_ = std::move(s); }
     void feed(const float* x, size_t n);
     // call events since the last call (thread-safe)
@@ -48,6 +50,8 @@ private:
     void checkSync(int64_t end);
     void processFrame(int64_t se);
     bool decodeCch(const uint8_t raw[72], int& frameNo, uint32_t& id12);
+    void endCall();     // VoiceEnd, then the IDs are forgotten
+    void forgetIds();
 
     std::vector<float> hist_;
     int64_t head_ = 0;  // samples since reset(); positions are 64-bit, the history is indexed with a mask

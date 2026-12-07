@@ -57,11 +57,33 @@ void DpmrDecoder::reset() {
     bestCorr_ = 0;
     pending_.clear();
     inCall_ = false;
+    forgetIds();
+    std::lock_guard<std::mutex> l(mtx_);
+    out_.clear();
+}
+
+// The IDs belong to one call: the next one is announced without them until its own halves came
+// twice, and never with a half of the call before.
+void DpmrDecoder::forgetIds() {
     for (int i = 0; i < 4; i++) { idOk_[i] = false; idCand_[i] = -1; }
     called_.clear();
     calling_.clear();
-    std::lock_guard<std::mutex> l(mtx_);
-    out_.clear();
+}
+
+void DpmrDecoder::endCall() {
+    if (inCall_) {
+        inCall_ = false;
+        std::lock_guard<std::mutex> l(mtx_);
+        pushOut({Event::VoiceEnd, called_, calling_});
+    }
+    forgetIds();
+}
+
+void DpmrDecoder::retuned() {
+    endCall();
+    pending_.clear();
+    bestEnd_ = -1;
+    bestCorr_ = 0;
 }
 
 float DpmrDecoder::sampleAt(double pos) const {
@@ -94,11 +116,7 @@ void DpmrDecoder::feed(const float* x, size_t n) {
                 p++;
             }
         }
-        if (inCall_ && end - lastFrame_ > 48000 / 2 + (int64_t)kFrameSyms * kSps) {
-            inCall_ = false;
-            std::lock_guard<std::mutex> l(mtx_);
-            pushOut({Event::VoiceEnd, called_, calling_});
-        }
+        if (inCall_ && end - lastFrame_ > 48000 / 2 + (int64_t)kFrameSyms * kSps) endCall();
     }
 }
 

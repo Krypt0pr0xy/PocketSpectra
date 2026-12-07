@@ -211,7 +211,10 @@ void Engine::setHwFrequency(int64_t hz) {
 // and the DC spike of the stick stays outside the channel.
 int64_t Engine::analogTune(int64_t hz) {
     std::lock_guard<std::recursive_mutex> l(mtx_);
-    if (hz != analogTuned_) analog.rdsReset();  // new station: forget the old RDS data
+    if (hz != analogTuned_) {  // new station: forget the old RDS data and a dPMR call
+        analog.rdsReset();
+        analog.voiceRetuned();
+    }
     analogTuned_ = hz;
     if (dev_ && dev_->fixedCenter()) {  // playback: the recorded band stays, only the NCO moves
         center_ = dev_->fixedCenterHz();
