@@ -18,6 +18,21 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          # Gradle's dependency and wrapper caches, keyed on the build files
+          cache: gradle
+      # What the tests fetch outside Gradle: Robolectric's Android runtime jars (into ~/.m2 at the
+      # first test run) and the three recordings of scripts/fetch_testdata.sh (SHA-256 checked).
+      # From the cache a run does not depend on those hosts being reachable.
+      - name: Cache der Testdaten
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository/org/robolectric
+            tests/data/nexus_433.92M_250k.cu8
+            tests/data/acurite3n1_433.92M_250k.cu8
+            tests/data/dab_melbourne_9A_2048k.cu8
+          key: testdata-${{ hashFiles('app/build.gradle.kts', 'scripts/fetch_testdata.sh') }}
+          restore-keys: testdata-
       - name: Werkzeuge
         run: |
           sudo apt-get update -qq

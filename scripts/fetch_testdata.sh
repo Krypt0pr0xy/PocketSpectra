@@ -12,7 +12,8 @@
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 D=$ROOT/tests/data
-B=https://raw.githubusercontent.com/merbanan/rtl_433_tests/master/tests
+# a fixed commit of rtl_433_tests (2026-11-29), not the moving branch master
+B=https://raw.githubusercontent.com/merbanan/rtl_433_tests/38fe4dabbe6e7646941f0e0802bf886796e3fc74/tests
 mkdir -p "$D"
 
 check() { # file sha256
