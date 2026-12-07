@@ -13,7 +13,7 @@ if [ ! -x $SDK/cmdline-tools/latest/bin/sdkmanager ]; then
   unzip -q t.zip && mv cmdline-tools latest && rm t.zip
 fi
 yes | $SDK/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
-$SDK/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" \
+$SDK/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-36" "build-tools;35.0.0" \
   "ndk;27.0.12077973" "cmake;3.22.1"
 # keep an existing local.properties (own SDK path), only add sdk.dir if missing
 LP="$(dirname "$0")/../local.properties"
