@@ -92,6 +92,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **G-17** FT8: Band 40 m antippen stellt 7 074 kHz ein, FT4 wechselt auf 7 047,5 kHz; ohne KW-fähigen Stick steht der Hinweis da
 - [ ] **G-18** FT8 → Stationen: Rufzeichen mit Locator, Entfernung und Richtung; Pause hält die Liste an
 - [ ] **G-25** TETRA (Band 390–395 oder 420–430 MHz, „Suchen“): Zelle wird gefunden, Netz und Land plausibel (z. B. 262 = Deutschland), Hauptträger gleich der eingestellten Frequenz, Ablage unter 1 kHz; auf leerer Frequenz kein Eintrag
+- [ ] **G-26** Tetrapol (nur wo ein Tetrapol-Netz in Reichweite ist; Bereich eingeben oder „±1 MHz“, „Suchen“): Zelle wird gefunden, Land, Netz und Zelle bleiben bei jeder Systeminformation gleich, Ablage unter 1 kHz; auf leerer Frequenz und auf TETRA-, DMR- oder Analogträgern kein Eintrag
 - [ ] **G-24** DCF77 (V4 oder V3 mit Direct Sampling, lange Drahtantenne): Träger gefunden, Sekundentakt rastet ein, nach 2–3 min bestätigte Uhrzeit wie die Handy-Uhr (±1 s); ohne Antenne keine Uhrzeit
 
 **Einstellungen**
