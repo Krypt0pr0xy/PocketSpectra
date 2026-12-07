@@ -389,6 +389,18 @@ JNIEXPORT jint JNICALL FN(spurCount)(JNIEnv*, jobject) { return E().spurs.count(
 JNIEXPORT jint JNICALL FN(spursActive)(JNIEnv*, jobject) { return E().spursActive(); }
 JNIEXPORT jdouble JNICALL FN(spurCombHz)(JNIEnv*, jobject) { return E().spurs.combHz(); }
 JNIEXPORT void JNICALL FN(spurReset)(JNIEnv*, jobject) { E().spurs.reset(); }
+// Active lines for the display: [hz, width Hz, level dBFS, origin (0 automatic, 1 marked by hand),
+// filtered (1: removed from the signal right now and hidden in the waterfall, 0: listed only)] per line
+JNIEXPORT jdoubleArray JNICALL FN(spurLines)(JNIEnv* env, jobject) {
+    std::vector<jdouble> v;
+    for (auto& a : E().spurs.active()) {
+        v.push_back(a.hz); v.push_back(a.widthHz); v.push_back(a.levelDb); v.push_back(a.manual ? 1 : 0); v.push_back(a.filtered ? 1 : 0);
+    }
+    jdoubleArray r = env->NewDoubleArray((jsize)v.size());
+    if (!r) return nullptr;
+    env->SetDoubleArrayRegion(r, 0, (jsize)v.size(), v.data());
+    return r;
+}
 // Marking by hand: [code, hz, width Hz, dB above noise]; restore, remove, list [hz, width, ...]
 JNIEXPORT jdoubleArray JNICALL FN(spurMark)(JNIEnv* env, jobject, jdouble hz, jdouble searchHz) {
     SpurMark m = E().spurs.mark(hz, searchHz);

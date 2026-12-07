@@ -491,7 +491,13 @@ void Engine::processLoop() {
         if (md != Mode::Analog && md != Mode::Idle && spurs.enabled() && spurs.count() > 0) {
             wideSpur_.processCu8(tmp.data(), chunk, (float)rate_.load());
             wideActive_.store(wideSpur_.active());
-        } else wideActive_.store(0);
+            std::vector<double> f;
+            for (double r : wideSpur_.working()) f.push_back(r + (double)c);
+            spurs.setFiltered(f);
+        } else {
+            wideActive_.store(0);
+            spurs.setFiltered({});  // nothing removed: nothing hidden
+        }
         SampleSink* s = sink_.load();
         if (s) s->onSamples(tmp.data(), chunk);
     }

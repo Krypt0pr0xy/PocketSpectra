@@ -446,11 +446,29 @@ std::vector<SpurLine> SpurDetector::manualLines() const {
     return manual_;
 }
 
+void SpurDetector::setFiltered(const std::vector<double>& absHz) {
+    std::lock_guard<std::mutex> l(mtx_);
+    filtered_ = absHz;
+}
+
+static bool isFiltered(const std::vector<double>& f, const SpurLine& s) {
+    for (double hz : f) if (std::fabs(hz - s.hz) <= std::max(kMatchHz, 0.5 * s.widthHz)) return true;
+    return false;
+}
+
+std::vector<SpurDetector::Active> SpurDetector::active() const {
+    std::lock_guard<std::mutex> l(mtx_);
+    std::vector<Active> a;
+    for (auto& s : out_) a.push_back({s.hz, s.widthHz, s.levelDb, s.manual, isFiltered(filtered_, s)});
+    return a;
+}
+
 void SpurDetector::hide(float* db, int n, int64_t centerHz, uint32_t fs) const {
     if (!enabled_.load() || centerHz == 0 || fs == 0) return;
     std::lock_guard<std::mutex> l(mtx_);
     const double binHz = (double)fs / n;
     for (auto& s : out_) {
+        if (!isFiltered(filtered_, s)) continue;  // not removed from the signal: not hidden either
         double k = (s.hz - centerHz) / binHz + n / 2;
         double half = s.widthHz / 2 / binHz + 1.5;
         int a = (int)std::floor(k - half) - 1, b = (int)std::ceil(k + half) + 1;

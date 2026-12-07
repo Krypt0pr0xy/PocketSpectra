@@ -73,8 +73,14 @@ public:
     void addManual(double hz, float widthHz);
     void removeManual(double hz);
     std::vector<SpurLine> manualLines() const;
-    // Interpolates the confirmed lines out of a spectrum frame (same layout as feed()).
+    // Lines that are really being removed now (absolute Hz), from the canceller (processing thread).
+    void setFiltered(const std::vector<double>& absHz);
+    // Interpolates the lines that are being removed out of a spectrum frame (same layout as feed()).
+    // A line that is only listed stays visible: the waterfall and the scanner see it as it is.
     void hide(float* db, int n, int64_t centerHz, uint32_t fs) const;
+    // All active lines for the display: hidden ones are drawn as a mark there.
+    struct Active { double hz; float widthHz, levelDb; bool manual, filtered; };
+    std::vector<Active> active() const;
 
     // tuning constants (public for the tests)
     static constexpr int kFramesPerBlock = 12;   // 25 frames/s -> about 0.5 s
@@ -124,6 +130,7 @@ private:
     long block_ = 0;
     mutable std::mutex mtx_;
     std::vector<SpurLine> out_;
+    std::vector<double> filtered_;  // under mtx_
     std::atomic<uint32_t> version_{0};
     std::atomic<int> count_{0};
     std::atomic<double> combHz_{0};

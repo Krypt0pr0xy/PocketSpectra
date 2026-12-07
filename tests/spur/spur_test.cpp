@@ -269,6 +269,26 @@ static void testDetect() {
     }
     printf("   Rechenzeit: 30 Dauerträger je Ansicht, 8 Ansichten: langsamster Block %.2f ms\n", worst);
   }
+  // listed is not hidden: a line is interpolated out of the waterfall/scanner spectrum only while
+  // the canceller really removes it, and the display gets every active line with its state
+  {
+    SpurDetector det;
+    std::vector<float> db(1024), shown;
+    runFrames(det, {{144.0e6, 0, -40}}, 144.3e6, 15, rng);
+    frame(db, 144.3e6, 1.92e6, {{144.0e6, 0, -40}}, rng, 0);
+    const int k = (int)std::lround((144.0e6 - 144.3e6) / (1.92e6 / 1024) + 512);
+    shown = db;
+    det.hide(shown.data(), 1024, (int64_t)144.3e6, 1920000);
+    auto a = det.active();
+    const bool visible = shown[k] == db[k] && a.size() == 1 && !a[0].filtered && !a[0].manual;
+    det.setFiltered({144.0e6});
+    shown = db;
+    det.hide(shown.data(), 1024, (int64_t)144.3e6, 1920000);
+    a = det.active();
+    const bool hidden = shown[k] < db[k] - 20 && a.size() == 1 && a[0].filtered;
+    check(visible && hidden, "gelistete Linie bleibt sichtbar (%s); erst wenn sie entfernt wird, ausgeblendet und als entfernt gemeldet (%s)",
+          visible ? "ja" : "nein", hidden ? "ja" : "nein");
+  }
   // switched off: nothing listed
   {
     SpurDetector det;
