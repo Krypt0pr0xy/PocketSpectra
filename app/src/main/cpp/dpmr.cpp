@@ -71,7 +71,8 @@ float DpmrDecoder::sampleAt(double pos) const {
 }
 
 int DpmrDecoder::dibitAt(long sym) const {
-    float v = (sampleAt(syncEnd_ + mu_ + sym * kSps) - dc_) / level_;
+    // in double: a float sum loses the sub-sample timing once the count passes 2^24 (6 minutes)
+    float v = (sampleAt((double)syncEnd_ + mu_ + (double)(sym * kSps)) - dc_) / level_;
     if (v > 2.f / 3) return 1;
     if (v > 0) return 0;
     if (v > -2.f / 3) return 2;

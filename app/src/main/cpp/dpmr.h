@@ -26,6 +26,8 @@ public:
 
     // clears sync and pending events; feed(): discriminator samples at 48 kHz
     void reset();
+    // Host test: go on as if this many samples had passed since reset().
+    void skipForTest(int64_t samples) { head_ += (long)samples; }
     void setVoiceSink(VoiceSink s) { sink_ = std::move(s); }
     void feed(const float* x, size_t n);
     // call events since the last call (thread-safe)

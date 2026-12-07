@@ -8,6 +8,8 @@
 #include <cstdio>
 #include <cstring>
 #include <random>
+#include <string>
+#include <vector>
 static int fails = 0;
 #define CHECK(c, ...) do { bool ok_ = (c); printf("   %s ", ok_ ? "OK  " : "FAIL"); printf(__VA_ARGS__); printf("\n"); if (!ok_) fails++; } while (0)
 using Frame = std::array<std::array<char, 24>, 4>;
@@ -46,42 +48,107 @@ static void tch(std::vector<int>& s, const Frame& f) {
     for (int t = 0; t < 36; t++) s.push_back(f[DmrDecoder::rW[t]][DmrDecoder::rX[t]] << 1 | f[DmrDecoder::rY[t]][DmrDecoder::rZ[t]]);
 }
 
+// symbols of one call: `pairs` FS2 frame pairs, the called ID in the even pairs and the calling ID
+// in the odd ones (two 12-bit halves each), 8 AMBE frames per pair appended to `sent`
+static std::vector<int> callSymbols(uint32_t called, uint32_t calling, int pairs, std::vector<Frame>& sent) {
+    std::vector<int> sym;
+    for (int pair = 0; pair < pairs; pair++) {
+        for (char c : std::string(DpmrDecoder::kSyncFs2)) sym.push_back(c == '1' ? 1 : 3);
+        bool ids = pair % 2 == 0;
+        uint32_t id = ids ? called : calling;
+        auto a = cch(ids ? 0 : 2, (id >> 12) & 0xFFF);
+        sym.insert(sym.end(), a.begin(), a.end());
+        for (int k = 0; k < 4; k++) { sent.push_back(randomFrame()); tch(sym, sent.back()); }
+        for (int k = 0; k < 12; k++) sym.push_back(k & 1 ? 1 : (int)(rng() & 3));  // channel code
+        auto b = cch(ids ? 1 : 3, id & 0xFFF);
+        sym.insert(sym.end(), b.begin(), b.end());
+        for (int k = 0; k < 4; k++) { sent.push_back(randomFrame()); tch(sym, sent.back()); }
+    }
+    return sym;
+}
+static void randomSymbols(std::vector<int>& sym, int n) { for (int i = 0; i < n; i++) sym.push_back((int)(rng() & 3)); }
+
+// frequency deviation in Hz at sample rate fs: 4FSK 2400 Bd, +-350/+-1050 Hz, raised cosine pulses
+static std::vector<double> deviation(const std::vector<int>& sym, double fs) {
+    const double sps = fs / 2400;
+    size_t ns = (size_t)(sym.size() * sps);
+    std::vector<double> dev(ns, 0.0);
+    for (size_t s = 0; s < sym.size(); s++) {
+        static const double lv[4] = {1, 3, -1, -3};
+        double c = (s + 0.5) * sps;
+        for (long i = (long)(c - 6 * sps); i <= (long)(c + 6 * sps); i++) {
+            if (i < 0 || i >= (long)ns) continue;
+            double t = (i - c) / sps, a = 0.2;
+            double sinc = std::fabs(t) < 1e-9 ? 1 : sin(M_PI * t) / (M_PI * t);
+            double den = 1 - 4 * a * a * t * t;
+            double rc = std::fabs(den) < 1e-6 ? M_PI / 4 * sinc : sinc * cos(M_PI * a * t) / den;
+            dev[i] += lv[sym[s]] * 350.0 * rc;
+        }
+    }
+    return dev;
+}
+
+// what the NFM discriminator delivers at 48 kHz (1.0 = 10 kHz), with a little noise
+static std::vector<float> discriminator(const std::vector<int>& sym, float noise = 0.003f) {
+    std::normal_distribution<float> nd(0, noise);
+    std::vector<float> x;
+    for (double d : deviation(sym, 48000)) x.push_back((float)(d / 10000) + nd(rng));
+    return x;
+}
+
+// the decoder alone on discriminator samples: voice frames and events
+struct Heard {
+    std::vector<Frame> frames;
+    std::vector<DpmrDecoder::Event> ev;
+};
+static void listen(DpmrDecoder& d, const std::vector<float>& x, Heard& h) {
+    d.setVoiceSink([&](int, const char f[4][24]) { Frame y{}; for (int r = 0; r < 4; r++) for (int c = 0; c < 24; c++) y[r][c] = f[r][c]; h.frames.push_back(y); });
+    for (size_t i = 0; i < x.size(); i += 480) {
+        d.feed(x.data() + i, std::min<size_t>(480, x.size() - i));
+        for (auto& e : d.poll()) h.ev.push_back(e);
+    }
+}
+
+// A call long after the decoder was switched on (12 and 47 minutes of samples): decoded as at the
+// start. The symbol timing must not be computed in float, which has 24 bits of mantissa.
+static void wrapTest() {
+    const uint32_t called = airId("1234567"), calling = airId("7654321");
+    for (int64_t limit : {(int64_t)1 << 25, (int64_t)1 << 27}) {
+        std::vector<Frame> sent;
+        std::vector<int> sym;
+        randomSymbols(sym, 200);
+        auto c = callSymbols(called, calling, 6, sent);
+        sym.insert(sym.end(), c.begin(), c.end());
+        randomSymbols(sym, 2400);
+        std::vector<float> x = discriminator(sym);
+        DpmrDecoder d;
+        d.reset();
+        d.skipForTest(limit - (int64_t)x.size() / 2);
+        Heard h;
+        listen(d, x, h);
+        std::string c1, c2;
+        for (auto& e : h.ev) { if (!e.called.empty()) c1 = e.called; if (!e.calling.empty()) c2 = e.calling; }
+        CHECK(h.frames == sent && c1 == "1234567" && c2 == "7654321" && !h.ev.empty() && h.ev.back().kind == DpmrDecoder::Event::VoiceEnd,
+              "Zähler über 2^%d Abtastwerte: %zu von %zu AMBE-Rahmen, gerufen %s, rufend %s", limit == ((int64_t)1 << 25) ? 25 : 27,
+              h.frames.size(), sent.size(), c1.c_str(), c2.c_str());
+    }
+}
+
 int main() {
-    const double fs = 1920000, off = -180000, sps = fs / 2400;
+    wrapTest();
+    const double fs = 1920000, off = -180000;
     const uint32_t called = airId("1234567"), calling = airId("7654321");
     for (int variant = 0; variant < 2; variant++) {
         float noise = variant ? 0.06f : 0.005f;
         double ferr = variant ? 200 : 0;
         std::vector<int> sym;
         std::vector<Frame> sent;
-        for (int i = 0; i < 200; i++) sym.push_back((int)(rng() & 3));
-        for (int pair = 0; pair < 6; pair++) {
-            for (char c : std::string(DpmrDecoder::kSyncFs2)) sym.push_back(c == '1' ? 1 : 3);
-            bool ids = pair % 2 == 0;
-            uint32_t id = ids ? called : calling;
-            auto a = cch(ids ? 0 : 2, (id >> 12) & 0xFFF);
-            sym.insert(sym.end(), a.begin(), a.end());
-            for (int k = 0; k < 4; k++) { sent.push_back(randomFrame()); tch(sym, sent.back()); }
-            for (int k = 0; k < 12; k++) sym.push_back(k & 1 ? 1 : (int)(rng() & 3));  // channel code
-            auto b = cch(ids ? 1 : 3, id & 0xFFF);
-            sym.insert(sym.end(), b.begin(), b.end());
-            for (int k = 0; k < 4; k++) { sent.push_back(randomFrame()); tch(sym, sent.back()); }
-        }
-        for (int i = 0; i < 2400; i++) sym.push_back((int)(rng() & 3));  // 1 s after the call: end by timeout
-        size_t ns = (size_t)(sym.size() * sps);
-        std::vector<double> dev(ns, 0.0);
-        for (size_t s = 0; s < sym.size(); s++) {
-            static const double lv[4] = {1, 3, -1, -3};
-            double c = (s + 0.5) * sps;
-            for (long i = (long)(c - 6 * sps); i <= (long)(c + 6 * sps); i++) {
-                if (i < 0 || i >= (long)ns) continue;
-                double t = (i - c) / sps, a = 0.2;
-                double sinc = std::fabs(t) < 1e-9 ? 1 : sin(M_PI * t) / (M_PI * t);
-                double den = 1 - 4 * a * a * t * t;
-                double rc = std::fabs(den) < 1e-6 ? M_PI / 4 * sinc : sinc * cos(M_PI * a * t) / den;
-                dev[i] += lv[sym[s]] * 350.0 * rc;
-            }
-        }
+        randomSymbols(sym, 200);
+        auto call = callSymbols(called, calling, 6, sent);
+        sym.insert(sym.end(), call.begin(), call.end());
+        randomSymbols(sym, 2400);  // 1 s after the call: end by timeout
+        std::vector<double> dev = deviation(sym, fs);
+        size_t ns = dev.size();
         std::normal_distribution<float> nd(0, noise);
         std::vector<uint8_t> cu8(2 * ns);
         double ph = 0;
