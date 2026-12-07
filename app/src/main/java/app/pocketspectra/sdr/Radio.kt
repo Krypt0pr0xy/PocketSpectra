@@ -1400,6 +1400,7 @@ object Radio : UsbConnector.Listener {
         if (!ensureDevice(Function.RADIO)) return
         switchTo(Function.RADIO)
         val a = _analog.value
+        Engine.setAudioMuted(false)  // nothing a data function or a scan left behind
         Engine.setDemod(a.demod.id, a.bandwidth)
         Engine.setSquelch(a.squelch)
         // noise reduction and AFC may have been changed while another function was running
@@ -2103,7 +2104,8 @@ object Radio : UsbConnector.Listener {
     /** Lets the user hear the pager channel (normally muted, the data tones are loud). */
     fun setPagerListen(on: Boolean) {
         _pagerListen.value = on
-        Engine.setAudioMuted(!on)
+        // the switch is in the pager header also while another function plays
+        if (_function.value == Function.PAGER) Engine.setAudioMuted(!on)
     }
 
     /** NFM receiver with the discriminator tap into multimon-ng (POCSAG/FLEX). */

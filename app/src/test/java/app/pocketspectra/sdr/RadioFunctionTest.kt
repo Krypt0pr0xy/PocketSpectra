@@ -82,6 +82,21 @@ class RadioFunctionTest {
         }
     }
 
+    /** The pager's listen switch only acts on the pager. */
+    @Test fun pagerListenSwitchDoesNotMuteTheRadio() {
+        start(Function.RADIO)
+        fake.clear()
+        Radio.setPagerListen(true)
+        Radio.setPagerListen(false)
+        assertNotEquals("radio muted by the pager switch", true, fake.last("setAudioMuted"))
+        Radio.stop(); idle()
+        start(Function.PAGER)
+        Radio.setPagerListen(true)
+        assertEquals(false, fake.last("setAudioMuted"))
+        Radio.setPagerListen(false)
+        assertEquals(true, fake.last("setAudioMuted"))
+    }
+
     /** A call silences the radio; after a stop during the call the next start is audible again. */
     @Test fun volumeComesBackAfterATransientFocusLoss() {
         start(Function.RADIO)
