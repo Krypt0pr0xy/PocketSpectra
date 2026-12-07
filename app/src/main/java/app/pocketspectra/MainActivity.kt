@@ -350,7 +350,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Int, 
     // the hints stacked above the screen take at most 40 % of the window height and scroll:
     // in a short window (phone landscape, car display) the screen below keeps its room
     val maxHints = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.4f).dp
-    Column(Modifier.fillMaxWidth().heightIn(max = maxHints).verticalScroll(rememberScrollState())) {
+    val hintScroll = rememberScrollState()
+    // scrollable only when the hints do not fit (else the screen below is the one that scrolls)
+    Column(Modifier.fillMaxWidth().heightIn(max = maxHints).verticalScroll(hintScroll, enabled = hintScroll.maxValue > 0)) {
         if (lastExit != null) {
             Surface(color = Surface1, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                 Column(Modifier.padding(16.dp)) {
