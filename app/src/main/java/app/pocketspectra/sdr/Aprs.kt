@@ -95,6 +95,8 @@ object AprsParser {
     /** Decodes the information field (position, Mic-E, object, item, status) of one packet. */
     fun parse(src: String, dest: String, path: String, info: String): AprsPacket? =
         runCatching { decode(src, dest, path, info) }.getOrNull()?.let(::plausible)
+            // names and comments come from the air: no control, direction or invisible characters
+            ?.let { it.copy(name = airUtf8(it.name, 40), comment = airUtf8(it.comment, 200)) }
 
     /**
      * Values a radio could send: a position only within ±90° / ±180° (both or none), speed below
@@ -157,7 +159,9 @@ object AprsParser {
                 symbolTable = table, symbol = sym, comment = comment.trim(), course = course, speedKmh = speed, altitudeM = alt,
             )
         }
-        if (p.length >= 10 && !p[0].isDigit()) {  // compressed: table, 4+4 base-91 chars, symbol
+        // compressed: symbol table ('/', backslash, overlay A-Z or a-j), 4+4 base-91 chars, symbol.
+        // Anything else ("!!" weather frames, status text) is not a position.
+        if (p.length >= 10 && (p[0] == '/' || p[0] == '\\' || p[0] in 'A'..'Z' || p[0] in 'a'..'j')) {
             val y = b91(p.substring(1, 5)) ?: return base.copy(comment = p)
             val x = b91(p.substring(5, 9)) ?: return base.copy(comment = p)
             val lat = 90.0 - y / 380926.0
