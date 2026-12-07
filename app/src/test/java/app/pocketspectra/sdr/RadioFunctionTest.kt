@@ -217,6 +217,28 @@ class RadioFunctionTest {
         } finally { fake.answers.remove("analogTune") }
     }
 
+    private fun stickOpened() { Radio.javaClass.getDeclaredMethod("onOpened").apply { isAccessible = true }.invoke(Radio); idle() }
+
+    /** A DAB station started before the stick was there plays once the stick is open. */
+    @Test fun dabStartWaitsForTheStick() {
+        set(Radio, "_device", DeviceState.NoDevice)
+        Radio.dabPlay(app.pocketspectra.data.DabStation(0xD3A2, "SWR3", "SWR BW S", "8D", 128))
+        idle()
+        assertEquals(Function.IDLE, Radio.function.value)
+        stickOpened()
+        assertEquals(Function.DAB, Radio.function.value)
+    }
+
+    /** A start called off with "Stop" does not start when the stick comes later. */
+    @Test fun stoppedStartDoesNotComeBackWithTheStick() {
+        set(Radio, "_device", DeviceState.NoDevice)
+        Radio.startRadio()
+        idle()
+        Radio.stop()
+        stickOpened()
+        assertEquals(Function.IDLE, Radio.function.value)
+    }
+
     companion object { private var ready = false }
 }
 

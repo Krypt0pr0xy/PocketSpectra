@@ -413,7 +413,12 @@ object Radio : UsbConnector.Listener {
     private var dabJob: Job? = null
     private var dabStateJob: Job? = null
     private var lastSlideId = -1
+    /** Function to start once the stick is open; forgotten after [PENDING_MS] or a stop. */
     private var pendingFunction: Function? = null
+        set(v) { field = v; pendingSince = System.currentTimeMillis() }
+    private var pendingSince = 0L
+    /** The pending DAB start is a station scan, not a station. */
+    private var pendingDabScan = false
     private var resumeDab: DabStation? = null
     private var recoverJob: Job? = null
     // settings, calibrator and AFC estimates are changed from the main thread, the poll loop and
@@ -560,12 +565,14 @@ object Radio : UsbConnector.Listener {
         selectDeviceCorrection()
         applySettings()
         _device.value = DeviceState.Connected(Engine.info(), Engine.gains().toList())
+        // a start asked for long ago (stick plugged in an hour later) is not carried out
+        if (System.currentTimeMillis() - pendingSince > PENDING_MS) pendingFunction = null
         AppLog.i("Stick verbunden: ${Engine.info()} · Funktion fortsetzen: $pendingFunction")
         pendingFunction?.let { f ->
             pendingFunction = null
             when (f) {
                 Function.RADIO -> startRadio()
-                Function.DAB -> resumeDab?.let { dabPlay(it) }
+                Function.DAB -> if (pendingDabScan) dabScan() else resumeDab?.let { dabPlay(it) }
                 Function.ISM -> startIsm()
                 Function.ADSB -> startAdsb()
                 Function.PAGER -> startPager()
@@ -587,6 +594,7 @@ object Radio : UsbConnector.Listener {
             }
         }
         resumeDab = null
+        pendingDabScan = false
         if (_function.value == Function.IDLE) {
             app.stopService(Intent(app, RadioService::class.java))
             scheduleNetPark()
@@ -1187,6 +1195,10 @@ object Radio : UsbConnector.Listener {
 
     /** Stops reception (also cancels a running reconnect). */
     fun stop() {
+        // a start that waits for the stick is called off too
+        pendingFunction = null
+        resumeDab = null
+        pendingDabScan = false
         if (recoverJob?.isActive == true) {
             recoverJob?.cancel()
             _device.value = if (!_source.value.network && usb.findDevice() == null) DeviceState.NoDevice
@@ -1885,7 +1897,7 @@ object Radio : UsbConnector.Listener {
      * The result is merged into the stored station list.
      */
     fun dabScan() {
-        if (!ensureDevice(Function.DAB)) return
+        if (!ensureDevice(Function.DAB)) { pendingDabScan = true; return }
         switchTo(Function.DAB)
         dabStateJob?.cancel()
         dabJob?.cancel()
@@ -1955,7 +1967,7 @@ object Radio : UsbConnector.Listener {
 
     /** Plays a stored DAB station: tunes its channel if needed, then starts the service. */
     fun dabPlay(st: DabStation) {
-        if (!ensureDevice(Function.DAB)) return
+        if (!ensureDevice(Function.DAB)) { resumeDab = st; pendingDabScan = false; return }
         val freq = dabChannelFreq(st.channel) ?: return
         switchTo(Function.DAB)
         prefs.lastDabSid = st.sid
@@ -2866,5 +2878,6 @@ object Radio : UsbConnector.Listener {
     private const val NET_CONNECT_TIMEOUT_MS = 12_000L  // first connection to an rtl_tcp server
     private const val NET_TIMEOUT_MS = 3000             // per connection attempt
     private const val NET_PARK_MS = 30_000L             // idle time before the connection is closed
+    private const val PENDING_MS = 120_000L             // a start waiting for the stick is forgotten after this
     private val BACKOFF_MS = longArrayOf(200, 400, 700, 1000, 1500, 2000)
 }
