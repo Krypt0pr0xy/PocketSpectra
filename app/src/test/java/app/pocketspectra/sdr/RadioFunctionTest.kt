@@ -178,12 +178,31 @@ class RadioFunctionTest {
         }
     }
 
+    /** Stopping a scan while its coroutine is about to mute: the radio must end up unmuted. */
+    @Test fun scanStopIsNotFollowedByALateMute() {
+        start(Function.RADIO)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val inMute = java.util.concurrent.CountDownLatch(1)
+        fake.answers["setAudioMuted"] = { a ->
+            if (a[0] == true && Looper.myLooper() != Looper.getMainLooper()) { inMute.countDown(); release.await(2, java.util.concurrent.TimeUnit.SECONDS) }
+            Unit
+        }
+        try {
+            Radio.startScan(listOf(ScanChannel(145_500_000, app.pocketspectra.data.Demod.NFM, 12_500, "A"), ScanChannel(145_600_000, app.pocketspectra.data.Demod.NFM, 12_500, "B")))
+            assertEquals(true, inMute.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            Thread { Thread.sleep(300); release.countDown() }.start()
+            Radio.stopScan()
+            pump(500)
+            assertEquals("radio muted after the scan was stopped", false, fake.last("setAudioMuted"))
+        } finally { fake.answers.remove("setAudioMuted"); release.countDown() }
+    }
+
     companion object { private var ready = false }
 }
 
 /**
  * Stands in for the native engine ([Engine.impl]) on the JVM: records every call with its
- * arguments and answers with zeros (arrays of eight zeros, empty byte arrays and strings).
+ * arguments (in the order the calls return) and answers with zeros (arrays of eight zeros, empty byte arrays and strings).
  * [last] gives the value the engine was last set to, e.g. last("setAudioMuted").
  */
 class FakeEngine {
@@ -195,8 +214,9 @@ class FakeEngine {
 
     val api: EngineApi = Proxy.newProxyInstance(EngineApi::class.java.classLoader, arrayOf(EngineApi::class.java)) { _, m, a ->
         val args = a?.toList().orEmpty()
+        // recorded when the call returns: an answer that blocks shows where it really lands
+        answers[m.name]?.let { ans -> return@newProxyInstance ans(args).also { calls += Call(m.name, args) } }
         calls += Call(m.name, args)
-        answers[m.name]?.let { return@newProxyInstance it(args) }
         when (m.returnType) {
             Int::class.javaPrimitiveType -> 0
             Long::class.javaPrimitiveType -> 0L

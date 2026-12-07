@@ -147,7 +147,7 @@ class Scanner(private val scope: CoroutineScope) {
         val stopped = java.util.concurrent.atomic.AtomicBoolean(false)
         stopFlag = stopped
         this.host = host
-        job = scope.launch {
+        job = scope.launch(RunFlag(stopped)) {
             try {
                 run(sorted, thresholdDb, hangMs, host)
             } finally {
@@ -173,11 +173,28 @@ class Scanner(private val scope: CoroutineScope) {
     fun stop() {
         val j = job ?: return
         job = null
-        if (stopFlag?.getAndSet(true) == false && j.isActive) {
-            j.cancel()
-            Engine.setAudioMuted(false)
-            host?.onScanStopped()
-        } else j.cancel()
+        // under the lock of [mute]: a mute the scan is just making lands before this unmute
+        val restore = synchronized(muteLock) {
+            (stopFlag?.getAndSet(true) == false && j.isActive).also { r ->
+                j.cancel()
+                if (r) Engine.setAudioMuted(false)
+            }
+        }
+        if (restore) host?.onScanStopped()
+    }
+
+    /** The stop flag of the scan a coroutine belongs to. */
+    private class RunFlag(val stopped: java.util.concurrent.atomic.AtomicBoolean) :
+        kotlin.coroutines.AbstractCoroutineContextElement(RunFlag) {
+        companion object Key : kotlin.coroutines.CoroutineContext.Key<RunFlag>
+    }
+
+    private val muteLock = Any()
+
+    /** Mute or unmute from the scan, never after [stop] has unmuted: a cancelled scan may still be mid-step. */
+    private suspend fun mute(on: Boolean) {
+        val flag = kotlinx.coroutines.currentCoroutineContext()[RunFlag]?.stopped
+        synchronized(muteLock) { if (flag?.get() != true) Engine.setAudioMuted(on) }
     }
 
     /** "Weiter": leaves the current channel and continues scanning. */
@@ -304,7 +321,7 @@ class Scanner(private val scope: CoroutineScope) {
         hangMs: Int,
         host: Host,
     ) {
-        Engine.setAudioMuted(true)
+        mute(true)
         Engine.setSquelch(-200f)  // the scanner mutes by itself
         val rate = Engine.sampleRate()
         val windows = plan(channels, rate)
@@ -444,7 +461,7 @@ class Scanner(private val scope: CoroutineScope) {
                 } else unmodSince = 0L
                 present
             } else s >= threshold - 3f  // hysteresis
-            Engine.setAudioMuted(!active)
+            mute(!active)
             if (active) lastActive = now else quietSeen = true
             val st = _state.value
             _state.update {
@@ -459,11 +476,11 @@ class Scanner(private val scope: CoroutineScope) {
             if (useDet && !modulated && unmodMs >= AutoSquelch.CARRIER_MS) break  // looks like a carrier
             // a long QSO on a digital repeater is no stuck carrier: only without the activity check
             if (ext == null && !quietSeen && now - start > MAX_CONTINUOUS_MS) {
-                Engine.setAudioMuted(true)
+                mute(true)
                 return ListenResult(Outcome.ENDLESS)
             }
         }
-        Engine.setAudioMuted(true)
+        mute(true)
         return ListenResult(Outcome.NORMAL, useDet, unmodMs, modulated)
     }
 
