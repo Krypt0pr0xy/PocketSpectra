@@ -87,7 +87,11 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
         _error.value = null
         _aircraft.value = emptyList()
         _tracks.value = emptyMap()
-        val dir = File(ctx.cacheDir, "adsb").apply { deleteRecursively(); mkdirs() }
+        // a folder of its own per start: the previous dump1090 is stopped in the background and
+        // may still write its JSON for a moment, which must not land in the new reception
+        val parent = File(ctx.cacheDir, "adsb").apply { mkdirs() }
+        parent.listFiles()?.forEach { it.deleteRecursively() }
+        val dir = File(parent, System.currentTimeMillis().toString()).apply { mkdirs() }
         val fifo = try {
             tool.makeFifo("adsb.fifo")
         } catch (e: Exception) {

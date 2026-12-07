@@ -1056,6 +1056,7 @@ object Radio : UsbConnector.Listener {
             Function.DAB -> {
                 dabJob?.cancel()
                 dabStateJob?.cancel()
+                lastSlideId = -1  // the same slide on the next start is shown again
                 _dab.update {
                     it.copy(
                         scanning = false, current = null, status = "", dls = "", slide = null,
@@ -2184,7 +2185,7 @@ object Radio : UsbConnector.Listener {
         prefs.pagerFreq = hz
         if (_function.value == Function.PAGER) {
             pagerTune(hz)
-            pager.start(hz)
+            pager.retune(hz)  // no restart of multimon-ng: it decodes whatever the tap delivers
         }
     }
 

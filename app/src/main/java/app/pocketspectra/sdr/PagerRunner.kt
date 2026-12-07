@@ -37,6 +37,9 @@ class PagerRunner(private val ctx: Context) {
 
     private val pocsag = Regex("^(POCSAG\\d+): Address:\\s*(\\d+)\\s+Function:\\s*(\\d+)\\s*(?:(Alpha|Numeric|Skyper):\\s*(.*))?$")
 
+    /** The channel was retuned: messages from now on carry [freqHz]; multimon-ng keeps running. */
+    fun retune(freqHz: Long) { freq = freqHz }
+
     /** Starts multimon-ng on a fresh FIFO (POCSAG 512/1200/2400 and FLEX at once). */
     fun start(freqHz: Long) {
         stop()
