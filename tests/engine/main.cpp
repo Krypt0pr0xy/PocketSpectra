@@ -279,6 +279,34 @@ static void stalledRecordingTest(const char* fifo) {
           (unsigned long long)rec.dropped(), got.size(), swapped);
 }
 
+// WAV recording where the file position cannot be read or set (a pipe here; a file over 2 GB on the
+// 32-bit build behaves the same for ftell): the header written every megabyte must not land in the
+// middle of the audio.
+static void wavPositionUnknownTest(const char* fifo) {
+    std::vector<uint8_t> got;
+    std::thread reader([&] {
+        int fd = open(fifo, O_RDONLY);
+        uint8_t b[65536];
+        ssize_t n;
+        while ((n = read(fd, b, sizeof b)) > 0) got.insert(got.end(), b, b + n);
+        close(fd);
+    });
+    WavRecorder w;
+    w.start(fifo);
+    std::vector<float> st(2 * 4800);
+    for (size_t i = 0; i < st.size(); i += 2) { st[i] = 1000 / 32767.f; st[i + 1] = -1000 / 32767.f; }
+    for (int i = 0; i < 80; i++) {  // 1.5 MB: one periodic header update
+        w.writeFloat(st.data(), 4800, 48000);
+        std::this_thread::sleep_for(milliseconds(2));
+    }
+    w.stop();
+    reader.join();
+    size_t bad = 0;
+    for (size_t i = 44; i + 3 < got.size(); i += 4)
+        if (got[i] != 0xE8 || got[i + 1] != 0x03 || got[i + 2] != 0x18 || got[i + 3] != 0xFC) bad++;
+    CHECK(got.size() > (1u << 20) && (got.size() - 44) % 4 == 0 && bad == 0, "wav: file position unknown: %zu bytes, %zu frames damaged", got.size(), bad);
+}
+
 int main(int argc, char** argv) {
     const char* fifo = argc > 1 ? argv[1] : "/tmp/engine_test.fifo";
     unlink(fifo);
@@ -467,6 +495,7 @@ int main(int argc, char** argv) {
     // 8) recordings and playback
     recordingTests(e, fifo);
     stalledRecordingTest(fifo);
+    wavPositionUnknownTest(fifo);
     unlink(fifo);
     printf(fails ? "ENGINE TEST FAILED (%d)\n" : "engine: all checks passed\n", fails);
     return fails ? 1 : 0;

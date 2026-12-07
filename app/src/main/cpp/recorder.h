@@ -23,6 +23,7 @@ public:
 
 protected:
     virtual void writeHeader(FILE*) {}
+    // Called every megabyte and at the end; must not move the stream position.
     virtual void finish(FILE*) {}
 
 private:

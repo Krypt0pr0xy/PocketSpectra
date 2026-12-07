@@ -57,10 +57,7 @@ void FileRecorder::loop() {
             // still opens in strict players with all but the last moments
             if (w == n && written_.load() - lastHeader >= (1u << 20)) {
                 lastHeader = written_.load();
-                long end = ftell(f_);
                 finish(f_);
-                fseek(f_, end, SEEK_SET);
-                fflush(f_);
             }
             if (w < n) {  // storage full or gone: the recording ends here, stop() closes the file
                 LOGW("recording: write failed after %llu bytes, stopped", (unsigned long long)written_.load());
@@ -123,6 +120,8 @@ void WavRecorder::finish(FILE* f) {
     int r = rate_.load();
     // at most 4 GB - 36 (whole frames): the RIFF size is the data size + 36 and has 32 bits too
     header(h, (uint32_t)(r > 0 ? r : 48000), (uint32_t)std::min<uint64_t>(bytes(), 0xFFFFFFD8u));
-    fseek(f, 0, SEEK_SET);
-    fwrite(h, 1, sizeof h, f);
+    // written in place without moving the stream position: ftell()/fseek() fail beyond 2 GB on the
+    // 32-bit build (long offsets), and a failed seek would put the header into the audio
+    fflush(f);
+    if (pwrite(fileno(f), h, sizeof h, 0) != (ssize_t)sizeof h) LOGW("recording: WAV header not updated");
 }
