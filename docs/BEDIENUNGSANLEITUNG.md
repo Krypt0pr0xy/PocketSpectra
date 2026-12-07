@@ -176,7 +176,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 
 **SSTV:** Bilder per Funk, z. B. von der ISS bei besonderen Anlässen auf 145,800 MHz oder von Funkamateuren auf Kurzwelle. Der Bildmodus wird automatisch erkannt. Fertige Bilder landen in der Galerie.
 
-**Fax (Wetterfax):** Wetterkarten, die Wetterdienste per Funkfax auf Kurzwelle senden, z. B. der Deutsche Wetterdienst aus Pinneberg (3855, 7880 und 13 882,5 kHz) oder Northwood in England. Dafür braucht es Kurzwelle: einen RTL-SDR Blog V4 oder einen V3 mit Direct Sampling (Einstellungen) und eine Antenne für Kurzwelle, z. B. ein paar Meter Draht. Die Knöpfe stellen die Sendefrequenz aus dem Sendeplan ein; die App empfängt in USB 1,9 kHz darunter, wie es die Sendepläne angeben. Eine eigene Frequenz tippst du oben als Sendefrequenz ein. Wann welche Karte kommt, steht im Sendeplan des Wetterdienstes (der DWD sendet ihn auch selbst als Fax).
+**Fax (Wetterfax):** Wetterkarten, die Wetterdienste per Funkfax auf Kurzwelle senden, z. B. der Deutsche Wetterdienst aus Pinneberg (3855, 7880 und 13 882,5 kHz) oder Northwood in England. Dafür braucht es Kurzwelle: einen RTL-SDR Blog V4 oder einen V3 mit Direct Sampling (Einstellungen) und eine Antenne für Kurzwelle, z. B. ein paar Meter Draht. Die Knöpfe stellen die Sendefrequenz aus dem Sendeplan ein; die App empfängt in USB 1,9 kHz darunter, wie es die Sendepläne angeben. Eine eigene Frequenz tippst du oben als Sendefrequenz ein. Wann welche Karte kommt, steht im Sendeplan des Wetterdienstes (der DWD sendet ihn auch selbst als Fax). Ein empfangenes Bild (Fax wie SSTV) öffnet sich mit einem Tipp im Vollbild; mit zwei Fingern zoomen, doppelt tippen zeigt es wieder ganz.
 - **Start:** Ein Bild beginnt von selbst mit dem Startton und den Phasenlinien davor; dann stimmt auch der linke Rand. Bist du mitten in einer Karte dazugekommen, tippe „Jetzt starten“. Das Bild endet mit dem Stoppton, mit „Bild beenden“ oder, wenn es von selbst begonnen hat, nach einer Minute ohne Signal, und wird gespeichert. Erkannt werden 120 Zeilen pro Minute mit IOC 576 (fast alle Wetterkarten) und IOC 288.
 - **Linker Rand:** Liegt der Rand mitten im Bild (nach „Jetzt starten“ immer), schiebe ihn mit „Linker Rand“ dorthin, wo er hingehört.
 - **Schräglage:** Läuft die Karte schräg, weicht der Takt des Sticks etwas ab. Mit „Schräglage“ richtest du sie gerade; der Wert bleibt für die nächsten Bilder, weil er zum Stick gehört.
@@ -203,7 +203,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - Gespräche, Teilnehmer und Kurznachrichten liest die App bewusst nicht. Der Behördenfunk (BOS) ist verschlüsselt und darf nicht abgehört werden.
 
 **Satelliten:**
-- **Standort:** einmal bestimmen (GPS) oder eintippen. Er bleibt auf dem Gerät.
+- **Standort:** einmal bestimmen (GPS) oder eintippen (Süden und Westen negativ: Taste ± neben dem Feld). Er bleibt auf dem Gerät.
 - **Überflüge:** Die App zeigt, wann welcher Wettersatellit (NOAA, Meteor) oder die ISS über dir ist, mit Höhe über dem Horizont.
 - **Empfang:**
   - mit „Empfang starten“ sofort, oder
@@ -244,6 +244,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - **Gespeicherte Daten:** DAB+-Senderliste löschen.
 - **Einführung anzeigen:** die Einführung vom ersten Start.
 - **Fehlerbericht teilen:** App-Protokoll und Gerätedaten (ohne Standort und ohne empfangene Nachrichten) zum Verschicken.
+- **Störungen:** Störlinien automatisch entfernen (an) und die von Hand markierten Störsignale. Von Hand markierte gelten für den Stick (bzw. rtl_tcp-Server), an dem sie markiert wurden, und nur, solange der Filter an ist. Wird im Empfangskanal gefiltert, steht im Radio neben SQUELCH „FILTER“ mit der Zahl der Linien; Antippen zeigt sie und schaltet den Filter auf Wunsch aus.
 - **Über Pocket Spectra:** Version, Lizenzen, Datenquellen, Datenschutz.
 - **Nach Updates suchen** (nur in der Testversion vom Branch `apk`): fragt GitHub nach einer neueren Version. „Installieren“ lädt sie, prüft Größe, Prüfsumme, Paketname, Versionsnummer und dass sie mit demselben Schlüssel signiert ist wie die installierte App; erst dann fragt Android. Mit **Beim Start nach Updates suchen** (Voreinstellung aus) fragt die App bei jedem Start selbst. Store- und F-Droid-Versionen haben diesen Teil nicht.
 
