@@ -4623,6 +4623,216 @@ es Empezar
 fr C’est parti
 pt Vamos lá
 zh 开始使用
+@ Netzanzeige für P25-Bündelfunk (Phase 1): Netzzugangscode, Art des Trägers und auf einem Steuerkanal, was die Station über sich und ihr Netz aussendet. Ohne Gesprächszuteilungen, Teilnehmer, Gruppen und Sprache.
+en Network display for P25 trunked radio (phase 1): network access code, kind of carrier and, on a control channel, what the station broadcasts about itself and its network. Without call grants, subscribers, groups and voice.
+es Vista de red para radio troncal P25 (fase 1): código de acceso a la red, tipo de portadora y, en un canal de control, lo que la estación difunde sobre sí misma y su red. Sin asignaciones de llamada, abonados, grupos ni voz.
+fr Affichage réseau pour la radio à ressources partagées P25 (phase 1) : code d’accès au réseau, type de porteuse et, sur un canal de contrôle, ce que la station diffuse sur elle-même et son réseau. Sans attributions d’appel, abonnés, groupes ni voix.
+pt Visão de rede para rádio troncalizado P25 (fase 1): código de acesso à rede, tipo de portadora e, num canal de controle, o que a estação difunde sobre si e sua rede. Sem atribuições de chamada, assinantes, grupos e voz.
+zh P25 集群通信网络显示（第 1 阶段）：网络接入码、载波类型，以及在控制信道上站点关于自身和网络的广播。不含呼叫分配、用户、群组和语音。
+@ Suche läuft · {0}
+en Searching · {0}
+es Buscando · {0}
+fr Recherche · {0}
+pt Procurando · {0}
+zh 正在搜索 · {0}
+@ System {0} · NAC {1}
+en System {0} · NAC {1}
+es Sistema {0} · NAC {1}
+fr Système {0} · NAC {1}
+pt Sistema {0} · NAC {1}
+zh 系统 {0} · NAC {1}
+@ P25-Träger · NAC {0}
+en P25 carrier · NAC {0}
+es Portadora P25 · NAC {0}
+fr Porteuse P25 · NAC {0}
+pt Portadora P25 · NAC {0}
+zh P25 载波 · NAC {0}
+@ P25-Träger
+en P25 carrier
+es Portadora P25
+fr Porteuse P25
+pt Portadora P25
+zh P25 载波
+@ Kein P25-Träger
+en No P25 carrier
+es Sin portadora P25
+fr Pas de porteuse P25
+pt Sem portadora P25
+zh 无 P25 载波
+@ Kanalraster
+en Channel raster
+es Separación de canales
+fr Pas de canal
+pt Espaçamento de canais
+zh 信道间隔
+@ Kanalplan ({0})
+en Channel plan ({0})
+es Plan de canales ({0})
+fr Plan de canaux ({0})
+pt Plano de canais ({0})
+zh 信道规划 ({0})
+@ Kennung {0} · ab {1}
+en Identifier {0} · from {1}
+es Identificador {0} · desde {1}
+fr Identifiant {0} · à partir de {1}
+pt Identificador {0} · a partir de {1}
+zh 标识 {0} · 起始 {1}
+@ Raster {0} kHz
+en Raster {0} kHz
+es Separación {0} kHz
+fr Pas {0} kHz
+pt Espaçamento {0} kHz
+zh 间隔 {0} kHz
+@ Sendeversatz {0} MHz
+en Transmit offset {0} MHz
+es Desplazamiento de transmisión {0} MHz
+fr Décalage d’émission {0} MHz
+pt Deslocamento de transmissão {0} MHz
+zh 发射偏移 {0} MHz
+@ Bandbreite {0} kHz
+en Bandwidth {0} kHz
+es Ancho de banda {0} kHz
+fr Largeur de bande {0} kHz
+pt Largura de banda {0} kHz
+zh 带宽 {0} kHz
+@ TDMA (Phase 2), {0} Zeitschlitze
+en TDMA (phase 2), {0} timeslots
+es TDMA (fase 2), {0} intervalos de tiempo
+fr TDMA (phase 2), {0} intervalles de temps
+pt TDMA (fase 2), {0} intervalos de tempo
+zh TDMA（第 2 阶段），{0} 个时隙
+@ Nachbarstationen ({0})
+en Neighbouring stations ({0})
+es Estaciones vecinas ({0})
+fr Stations voisines ({0})
+pt Estações vizinhas ({0})
+zh 相邻站点 ({0})
+@ RFSS {0} · Station {1}
+en RFSS {0} · station {1}
+es RFSS {0} · estación {1}
+fr RFSS {0} · station {1}
+pt RFSS {0} · estação {1}
+zh RFSS {0} · 站点 {1}
+@ System {0}
+en System {0}
+es Sistema {0}
+fr Système {0}
+pt Sistema {0}
+zh 系统 {0}
+@ ausgefallen
+en failed
+es averiada
+fr en panne
+pt com falha
+zh 故障
+@ konventionell
+en conventional
+es convencional
+fr conventionnelle
+pt convencional
+zh 常规
+@ {0} Rahmen · {1} Steuerblöcke · {2} Prüfsummenfehler · {3} nicht gelesen · Ablage {4} Hz
+en {0} frames · {1} control blocks · {2} checksum errors · {3} not read · offset {4} Hz
+es {0} tramas · {1} bloques de control · {2} errores de suma de control · {3} no leídos · desvío {4} Hz
+fr {0} trames · {1} blocs de contrôle · {2} erreurs de somme de contrôle · {3} non lus · décalage {4} Hz
+pt {0} quadros · {1} blocos de controle · {2} erros de soma de verificação · {3} não lidos · desvio {4} Hz
+zh {0} 帧 · {1} 个控制块 · {2} 个校验错误 · {3} 个未读取 · 偏移 {4} Hz
+@ Gefundene Stationen ({0})
+en Stations found ({0})
+es Estaciones encontradas ({0})
+fr Stations trouvées ({0})
+pt Estações encontradas ({0})
+zh 找到的站点 ({0})
+@ Starte den Empfang, gib einen Bereich ein und tippe auf „Suchen“.
+en Start reception, enter a range and tap “Search”.
+es Inicia la recepción, introduce un rango y toca «Buscar».
+fr Démarre la réception, saisis une plage et touche « Rechercher ».
+pt Inicie a recepção, digite uma faixa e toque em “Buscar”.
+zh 开始接收，输入范围并点击“搜索”。
+@ Die Anzeige liest auf einem Steuerkanal nur die Rundsendungen, mit denen die Station sich und ihr Netz beschreibt. Gesprächszuteilungen, Anmeldungen, Teilnehmer- und Gruppenkennungen, Verschlüsselungsdaten und Sprache werden nicht decodiert; gefundene Stationen bleiben nur bis zum Schließen der App in der Liste.
+en On a control channel the display reads only the broadcasts in which the station describes itself and its network. Call grants, registrations, unit and group IDs, encryption data and voice are not decoded; stations found stay in the list only until the app is closed.
+es En un canal de control la vista solo lee las difusiones con las que la estación se describe a sí misma y a su red. Las asignaciones de llamada, registros, identificadores de unidades y grupos, datos de cifrado y la voz no se decodifican; las estaciones encontradas permanecen en la lista solo hasta cerrar la app.
+fr Sur un canal de contrôle, l’affichage ne lit que les diffusions par lesquelles la station se décrit elle-même et son réseau. Les attributions d’appel, enregistrements, identifiants d’unités et de groupes, données de chiffrement et la voix ne sont pas décodés ; les stations trouvées restent dans la liste seulement jusqu’à la fermeture de l’app.
+pt Num canal de controle a visão lê apenas as difusões com que a estação descreve a si e à sua rede. Atribuições de chamada, registros, identificadores de unidades e grupos, dados de criptografia e voz não são decodificados; as estações encontradas ficam na lista só até o app ser fechado.
+zh 在控制信道上，本显示只读取站点描述自身及其网络的广播。不解码呼叫分配、登记、单元和群组标识、加密数据和语音；找到的站点只保留在列表中，直到关闭应用。
+@ Netzzugangscode (NAC)
+en Network access code (NAC)
+es Código de acceso a la red (NAC)
+fr Code d’accès au réseau (NAC)
+pt Código de acesso à rede (NAC)
+zh 网络接入码 (NAC)
+@ Steuerkanal
+en Control channel
+es Canal de control
+fr Canal de contrôle
+pt Canal de controle
+zh 控制信道
+@ Sprache
+en Language
+es Idioma
+fr Langue
+pt Idioma
+zh 语言
+@ Paketdaten
+en Packet data
+es Datos por paquetes
+fr Données par paquets
+pt Dados por pacotes
+zh 分组数据
+@ Phase-2-Kanäle im Plan
+en Phase 2 channels in the plan
+es Canales de fase 2 en el plan
+fr Canaux de phase 2 dans le plan
+pt Canais de fase 2 no plano
+zh 规划中有第 2 阶段信道
+@ Teilsystem (RFSS) und Station
+en Subsystem (RFSS) and station
+es Subsistema (RFSS) y estación
+fr Sous-système (RFSS) et station
+pt Subsistema (RFSS) e estação
+zh 子系统 (RFSS) 和站点
+@ Anmeldebereich (LRA)
+en Registration area (LRA)
+es Área de registro (LRA)
+fr Zone d’enregistrement (LRA)
+pt Área de registro (LRA)
+zh 登记区 (LRA)
+@ Verbindung zum Netz
+en Connection to the network
+es Conexión con la red
+fr Connexion au réseau
+pt Conexão com a rede
+zh 与网络的连接
+@ ja
+en yes
+es sí
+fr oui
+pt sim
+zh 是
+@ nein
+en no
+es no
+fr non
+pt não
+zh 否
+@ Dienstklasse der Station
+en Service class of the station
+es Clase de servicio de la estación
+fr Classe de service de la station
+pt Classe de serviço da estação
+zh 站点业务等级
+@ Dienste verfügbar/unterstützt
+en Services available/supported
+es Servicios disponibles/admitidos
+fr Services disponibles/pris en charge
+pt Serviços disponíveis/suportados
+zh 可用/支持的业务
+@ Werte wie gesendet (hexadezimal)
+en Values as sent (hexadecimal)
+es Valores tal como se envían (hexadecimal)
+fr Valeurs telles qu’envoyées (hexadécimal)
+pt Valores como enviados (hexadecimal)
+zh 按发送值显示（十六进制）
 @ Amateurfunk-Funkruf · DE, AT, CH
 en Amateur radio paging · DE, AT, CH
 es Radiobúsqueda de radioaficionados · DE, AT, CH
@@ -5925,12 +6135,6 @@ es Bloquear
 fr Bloquer
 pt Bloquear
 zh 屏蔽
-@ Sprache
-en Language
-es Idioma
-fr Langue
-pt Idioma
-zh 语言
 @ Darstellung
 en Appearance
 es Apariencia
@@ -6684,12 +6888,6 @@ es Datos en modo circuito
 fr Données en mode circuit
 pt Dados em modo circuito
 zh 电路模式数据
-@ Paketdaten
-en Packet data
-es Datos por paquetes
-fr Données par paquets
-pt Dados por pacotes
-zh 分组数据
 @ Verschlüsselung
 en Encryption
 es Cifrado
@@ -6702,12 +6900,6 @@ es Vista de red para radio troncal TETRA: identidad, frecuencia y servicios de l
 fr Affichage réseau pour la radio à ressources partagées TETRA : identité, fréquence et services de la station de base, tels qu’elle les diffuse ouvertement à tous les terminaux. Sans appels, abonnés ni messages courts.
 pt Visão da rede para rádio troncalizado TETRA: identidade, frequência e serviços da estação base, como ela os transmite abertamente a todos os terminais. Sem chamadas, assinantes nem mensagens curtas.
 zh TETRA 集群通信网络显示：基站向所有终端公开广播的标识、频率和业务。不含通话、用户和短消息。
-@ Suche läuft · {0}
-en Searching · {0}
-es Buscando · {0}
-fr Recherche · {0}
-pt Procurando · {0}
-zh 正在搜索 · {0}
 @ Zelle {0}-{1}
 en Cell {0}-{1}
 es Celda {0}-{1}
@@ -6786,18 +6978,6 @@ es Portadora principal
 fr Porteuse principale
 pt Portadora principal
 zh 主载波
-@ ja
-en yes
-es sí
-fr oui
-pt sim
-zh 是
-@ nein
-en no
-es no
-fr non
-pt não
-zh 否
 @ Zugang ab
 en Access from
 es Acceso desde
@@ -6876,24 +7056,12 @@ es Sin portadora Tetrapol
 fr Pas de porteuse Tetrapol
 pt Sem portadora Tetrapol
 zh 无 Tetrapol 载波
-@ Kanalraster
-en Channel raster
-es Separación de canales
-fr Pas de canal
-pt Espaçamento de canais
-zh 信道间隔
 @ {0} Rahmen · {1} Systeminformationen · {2} Prüfsummenfehler · Ablage {3} Hz
 en {0} frames · {1} system information · {2} checksum errors · offset {3} Hz
 es {0} tramas · {1} informaciones de sistema · {2} errores de suma de control · desvío {3} Hz
 fr {0} trames · {1} informations système · {2} erreurs de somme de contrôle · décalage {3} Hz
 pt {0} quadros · {1} informações de sistema · {2} erros de soma de verificação · desvio {3} Hz
 zh {0} 帧 · {1} 条系统信息 · {2} 个校验错误 · 偏移 {3} Hz
-@ Starte den Empfang, gib einen Bereich ein und tippe auf „Suchen“.
-en Start reception, enter a range and tap “Search”.
-es Inicia la recepción, introduce un rango y toca «Buscar».
-fr Démarre la réception, saisis une plage et touche « Rechercher ».
-pt Inicie a recepção, digite uma faixa e toque em “Buscar”.
-zh 开始接收，输入范围并点击“搜索”。
 @ Inselbetrieb
 en Isolated operation
 es Funcionamiento aislado

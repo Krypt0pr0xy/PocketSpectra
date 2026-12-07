@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import app.pocketspectra.sdr.Function
 import app.pocketspectra.sdr.Radio
 
-/** Digital modes: pager (POCSAG/FLEX), SSTV pictures, weather fax, RTTY text, weather satellites, AIS ships, ACARS messages, APRS, radiosondes, VDL2, FT8/FT4, DCF77 time signal, TETRA and Tetrapol network displays (DMR/dPMR is under Voice). */
+/** Digital modes: pager (POCSAG/FLEX), SSTV pictures, weather fax, RTTY text, weather satellites, AIS ships, ACARS messages, APRS, radiosondes, VDL2, FT8/FT4, DCF77 time signal, TETRA, Tetrapol and P25 network displays (DMR/dPMR is under Voice). */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun DigitalScreen() {
@@ -29,7 +29,7 @@ fun DigitalScreen() {
         tr("Pager") to setOf(Function.PAGER), "SSTV" to setOf(Function.SSTV), tr("Fax") to setOf(Function.FAX), "RTTY" to setOf(Function.RTTY),
         tr("Satelliten") to setOf(Function.WXSAT, Function.LRPT), "AIS" to setOf(Function.AIS), "ACARS" to setOf(Function.ACARS),
         "APRS" to setOf(Function.APRS), tr("Sonden") to setOf(Function.SONDE), "VDL2" to setOf(Function.VDL2), "FT8" to setOf(Function.FT8),
-        "DCF77" to setOf(Function.DCF77), "TETRA" to setOf(Function.TETRA), "Tetrapol" to setOf(Function.TETRAPOL),
+        "DCF77" to setOf(Function.DCF77), "TETRA" to setOf(Function.TETRA), "Tetrapol" to setOf(Function.TETRAPOL), "P25" to setOf(Function.P25),
     )
     var sub by rememberSaveable { mutableIntStateOf(tabs.indexOfFirst { fn in it.second }.coerceAtLeast(0)) }
     Column(Modifier.fillMaxSize()) {
@@ -54,7 +54,8 @@ fun DigitalScreen() {
                 10 -> Ft8Screen()
                 11 -> Dcf77Screen()
                 12 -> TetraScreen()
-                else -> TetrapolScreen()
+                13 -> TetrapolScreen()
+                else -> P25Screen()
             }
         }
     }

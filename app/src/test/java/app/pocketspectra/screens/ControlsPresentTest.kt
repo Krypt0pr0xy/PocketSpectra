@@ -203,6 +203,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         click("DCF77"); see("G-24", "Zeitzeichen der PTB"); see("G-24", "Mithören")
         click("TETRA"); see("G-25", "Netzanzeige für TETRA"); see("G-25", "Suchen")
         click("Tetrapol"); see("G-26", "Netzanzeige für Tetrapol"); see("G-26", "Kanalraster"); see("G-26", "±1 MHz"); see("G-26", "Suchen")
+        click("P25"); see("G-27", "Netzanzeige für P25"); see("G-27", "Kanalraster"); see("G-27", "6,25 kHz"); see("G-27", "Suchen")
         done()
     }
 

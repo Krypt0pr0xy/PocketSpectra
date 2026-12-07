@@ -104,7 +104,12 @@ fun TetrapolScreen() {
                 }
             }
         }
-        item { SearchRange(from, to, freq, searching, onFrom = { keypad = 2 }, onTo = { keypad = 3 }, onAround = { from = freq - 1_000_000; to = freq + 1_000_000 }) }
+        item {
+            SearchRange(
+                from, to, searching, onFrom = { keypad = 2 }, onTo = { keypad = 3 }, onAround = { from = freq - 1_000_000; to = freq + 1_000_000 },
+                onSearch = { Radio.searchTetrapol(from, to) }, onStop = { Radio.setTetrapolFreq(freq) },
+            )
+        }
         if (cell.valid) item { CellCard(cell) }
         if (active) {
             item {
@@ -167,9 +172,11 @@ fun TetrapolScreen() {
     }
 }
 
-/** Search range: start and end entered freely, or one MHz either side of the tuned frequency. */
+/** Search range of the network displays: start and end entered freely, or one MHz either side of the tuned frequency. */
 @Composable
-private fun SearchRange(from: Long, to: Long, freq: Long, searching: Boolean, onFrom: () -> Unit, onTo: () -> Unit, onAround: () -> Unit) {
+internal fun SearchRange(
+    from: Long, to: Long, searching: Boolean, onFrom: () -> Unit, onTo: () -> Unit, onAround: () -> Unit, onSearch: () -> Unit, onStop: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(tr("Sucht im Kanalraster von der ersten bis zur letzten Frequenz und bleibt bei der ersten Zelle stehen."), color = TextDim, fontSize = Type.Hint)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
@@ -178,8 +185,8 @@ private fun SearchRange(from: Long, to: Long, freq: Long, searching: Boolean, on
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(onClick = onAround, modifier = Modifier.weight(1f)) { Text("±1 MHz", maxLines = 1) }
-            if (searching) OutlinedButton(onClick = { Radio.setTetrapolFreq(freq) }, modifier = Modifier.weight(1f)) { Text(tr("Stopp")) }
-            else OutlinedButton(onClick = { Radio.searchTetrapol(from, to) }, modifier = Modifier.weight(1f)) { Text(tr("Suchen")) }
+            if (searching) OutlinedButton(onClick = onStop, modifier = Modifier.weight(1f)) { Text(tr("Stopp")) }
+            else OutlinedButton(onClick = onSearch, modifier = Modifier.weight(1f)) { Text(tr("Suchen")) }
         }
     }
 }
@@ -207,16 +214,16 @@ private fun CellCard(c: TetrapolCell) {
                 Text(tr("Land {0} · Netz {1}", c.countryCode, c.network), fontSize = Type.Title, fontWeight = FontWeight.SemiBold)
                 Text(tr("Systemversion {0}", c.version), color = TextDim, fontSize = Type.Caption)
             }
-            InfoRow(tr("Basisnetz"), "${c.bnId}")
-            InfoRow(tr("Zelle (RSW/BS)"), "${c.rswId}/${c.bsId}")
-            c.locationArea?.let { InfoRow(tr("Ortsbereich"), it) }
-            c.cellBnText?.let { InfoRow(tr("Heimat-Basisnetz der Zelle"), it) }
-            if (c.isolated && c.channelId >= 0) InfoRow(tr("Kanal"), "${c.channelId}")
-            InfoRow(tr("Zugang ab"), "${c.rxlevAccessDbm} dBm")
-            InfoRow(tr("Sendeleistungsregel"), "${c.pwrTxAdjustDbm} dBm")
-            if (c.minRegClass >= 0) InfoRow(tr("Mindestklasse Anmeldung/Dienst"), "${c.minRegClass}/${c.minServiceClass}")
-            c.uptimeSeconds?.let { InfoRow(tr("Superrahmen-Zähler"), "${c.superframeCpt} (${it / 60} min)") }
-            if (c.systemTime >= 0) InfoRow(tr("Zellzeit"), "${c.systemTime}")
+            NetInfoRow(tr("Basisnetz"), "${c.bnId}")
+            NetInfoRow(tr("Zelle (RSW/BS)"), "${c.rswId}/${c.bsId}")
+            c.locationArea?.let { NetInfoRow(tr("Ortsbereich"), it) }
+            c.cellBnText?.let { NetInfoRow(tr("Heimat-Basisnetz der Zelle"), it) }
+            if (c.isolated && c.channelId >= 0) NetInfoRow(tr("Kanal"), "${c.channelId}")
+            NetInfoRow(tr("Zugang ab"), "${c.rxlevAccessDbm} dBm")
+            NetInfoRow(tr("Sendeleistungsregel"), "${c.pwrTxAdjustDbm} dBm")
+            if (c.minRegClass >= 0) NetInfoRow(tr("Mindestklasse Anmeldung/Dienst"), "${c.minRegClass}/${c.minServiceClass}")
+            c.uptimeSeconds?.let { NetInfoRow(tr("Superrahmen-Zähler"), "${c.superframeCpt} (${it / 60} min)") }
+            if (c.systemTime >= 0) NetInfoRow(tr("Zellzeit"), "${c.systemTime}")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOfNotNull(
                     when (c.mode) { 1 -> tr("Basisnetz getrennt"); 2 -> tr("Hauptvermittlung getrennt"); 3 -> tr("Funkvermittlung getrennt"); else -> null },
@@ -237,7 +244,7 @@ private fun CellCard(c: TetrapolCell) {
 }
 
 @Composable
-private fun InfoRow(label: String, value: String) {
+internal fun NetInfoRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth()) {
         Text(label, color = TextDim, fontSize = Type.Body, modifier = Modifier.weight(1f))
         Text(value, fontSize = Type.Body, fontWeight = FontWeight.Medium)
