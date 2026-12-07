@@ -160,7 +160,7 @@ fun RadioScreen() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (band != null) {
-                        Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(band.category.color))
+                        Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(markColor(band.category.color)))
                         Text(
                             " ${stored?.name ?: band.name}",
                             fontSize = Type.Label,

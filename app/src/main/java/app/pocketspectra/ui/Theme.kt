@@ -10,7 +10,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -267,10 +269,10 @@ val IsDarkTheme: Boolean get() = P.dark
  * light background (street map, light themes), otherwise brighter ones for the dark radar.
  */
 fun altitudeColor(ft: Int?, onLight: Boolean): Color = when {
-    ft == null -> if (onLight) Color(0xFF8A939E) else Color(0xFF8B96A3)
-    ft < 5000 -> if (onLight) Color(0xFFF08C2E) else Color(0xFFF2A65A)
-    ft < 20000 -> if (onLight) Color(0xFF43A047) else Color(0xFF8BD17C)
-    ft < 32000 -> if (onLight) Color(0xFF1E9BD7) else Color(0xFF6FB8FF)
+    ft == null -> if (onLight) Color(0xFF7A838E) else Color(0xFF8B96A3)
+    ft < 5000 -> if (onLight) Color(0xFFCC6A10) else Color(0xFFF2A65A)
+    ft < 20000 -> if (onLight) Color(0xFF3E9442) else Color(0xFF8BD17C)
+    ft < 32000 -> if (onLight) Color(0xFF1A8BC2) else Color(0xFF6FB8FF)
     else -> if (onLight) Color(0xFF5E5CE6) else Color(0xFFA99BFF)
 }
 
@@ -360,3 +362,32 @@ fun PocketSpectraTheme(content: @Composable () -> Unit) {
         )
     }
 }
+
+/** WCAG contrast ratio of two opaque colours. */
+fun contrast(a: Color, b: Color): Double {
+    val la = a.luminance() + 0.05
+    val lb = b.luminance() + 0.05
+    return maxOf(la, lb) / minOf(la, lb).toDouble()
+}
+
+/**
+ * [c] made darker (light background) or lighter (dark background) in small steps, hue kept,
+ * until [ok] holds; for colours chosen for one look (the band plan) used in every theme.
+ */
+private fun adjusted(c: Color, darkBg: Boolean, ok: (Color) -> Boolean): Color {
+    var x = c
+    repeat(30) {
+        if (ok(x)) return x
+        x = lerp(x, if (darkBg) Color.White else Color.Black, 0.06f)
+    }
+    return x
+}
+
+/** A colour as the text of a [Badge] (15 % of itself under it, on [p]'s Surface2): 4.5:1. */
+fun badgeColor(c: Color, p: Palette = AppTheme.palette): Color =
+    adjusted(c, p.dark) { x -> contrast(x, x.copy(alpha = 0.15f).compositeOver(p.surface2)) >= 4.5 }
+
+/** A colour as a dot or bar on [p]'s Surface1 (a graphic object): 3:1. */
+fun markColor(c: Color, p: Palette = AppTheme.palette): Color =
+    adjusted(c, p.dark) { x -> contrast(x, p.surface1) >= 3.0 }
+
