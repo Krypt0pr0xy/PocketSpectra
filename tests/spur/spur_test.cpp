@@ -226,6 +226,23 @@ static void testDetect() {
     runFrames(det, s, 350e3, 12, rng);
     check(det.lines().empty(), "Dauerträger (DCF77, CW) auch nach Umstimmen: nicht als Störung");
   }
+  {
+    // views of bands full of carriers on a 25 kHz raster, one after the other: at the same place
+    // relative to the centre there is now and then a carrier in the next view too, which must not
+    // look like a line that moves with the tuning
+    int hit = 0;
+    for (int t = 0; t < 20; t++) {
+      SpurDetector det;
+      for (int v = 0; v < 8; v++) {
+        const double c = 150e6 + v * 1.6e6;
+        std::vector<Sig> s;
+        for (int i = 0; i < 30; i++) s.push_back({c - 0.8e6 + (double)(rng() % 64) * 25000 + 6250, 0, -45 + (double)(rng() % 20)});
+        runFrames(det, s, c, 8, rng);
+      }
+      hit += det.count();
+    }
+    check(hit == 0, "Bänder voller Rasterträger, nacheinander: %d Linien als Störung erkannt", hit);
+  }
   // what must still be found: the stick's own clock harmonic, unmodulated
   {
     SpurDetector det;
@@ -262,7 +279,7 @@ static void testDetect() {
     double worst = 0;
     std::uniform_real_distribution<double> lv(-45, -25);
     for (int v = 0; v < 8; v++) {
-      double c = 150e6 + v * 1.6e6;
+      double c = 170e6 + v * 1.6e6;
       std::vector<Sig> s;
       for (int i = 0; i < 30; i++) s.push_back({c - 0.8e6 + (double)(rng() % 64) * 25000 + 6250, 0, lv(rng)});
       runFrames(det, s, c, 8, rng, 1.92e6, v == 7 ? &worst : nullptr);
@@ -285,7 +302,9 @@ static void testDetect() {
     shown = db;
     det.hide(shown.data(), 1024, (int64_t)144.3e6, 1920000);
     a = det.active();
-    const bool hidden = shown[k] < db[k] - 20 && a.size() == 1 && a[0].filtered;
+    float peakShown = -999, peakDb = -999;
+    for (int i = k - 2; i <= k + 2; i++) { peakShown = std::max(peakShown, shown[i]); peakDb = std::max(peakDb, db[i]); }
+    const bool hidden = peakShown < peakDb - 20 && a.size() == 1 && a[0].filtered;
     check(visible && hidden, "gelistete Linie bleibt sichtbar (%s); erst wenn sie entfernt wird, ausgeblendet und als entfernt gemeldet (%s)",
           visible ? "ja" : "nein", hidden ? "ja" : "nein");
   }

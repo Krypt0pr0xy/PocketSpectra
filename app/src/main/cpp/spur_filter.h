@@ -11,8 +11,9 @@
 //     blocks, level std <= 1 dB (no fading, no level changes of modulation), a fixed frequency, no
 //     wider than a carrier through the window and no sidebands beside it (unmodulated)
 //   - "spur" (confirmed): steady AND a property no station has:
-//       * it moves with the tuning: after retuning it sits at the same place relative to the stick
-//         centre while its old frequency (still in view) is empty (made inside the receiver), or
+//       * it moves with the tuning: after three retunes it sits at the same place relative to the
+//         stick centre while its old frequency (well inside the view) is down at the noise floor
+//         (made inside the receiver), or
 //       * it sits exactly on a multiple of 28.8 MHz (the stick's own crystal; the stick tunes with
 //         the same crystal, so the line is there to the bin whatever the crystal's error)
 //     Equal spacing, a channel raster or a steady carrier alone are never enough: real stations

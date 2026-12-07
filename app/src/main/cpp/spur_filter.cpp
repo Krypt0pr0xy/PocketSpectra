@@ -192,7 +192,10 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
             c.tuneHits = 0;
             c.fixedHits++;
         }
-        if (!best && retuned && !c.manual) {
+        // its old place must be clearly inside the view and empty down to the noise floor
+        const int oldBin = (int)std::lround((c.hz - (double)centerHz) / binHz) + n / 2;
+        const bool emptyThere = oldBin >= lo + 5 && oldBin < hi - 5 && lvl_[oldBin] - floor_[oldBin] < 3.f;
+        if (!best && retuned && !c.manual && emptyThere) {
             // Not where it was, but at the same place relative to the stick centre (and its old place
             // is in view and empty): a line made inside the receiver, it moves with the tuning
             const double target = (double)centerHz + (c.hz - (double)c.lastCenter);
@@ -348,7 +351,7 @@ void SpurDetector::addView(double lo, double hi) {
 void SpurDetector::classify() {
     for (auto& c : cands_) {
         if (c.manual) continue;
-        const bool tuning = c.tuneHits >= 2 && c.fixedHits == 0;
+        const bool tuning = c.tuneHits >= 3 && c.fixedHits == 0;
         const bool clock = crystalHarmonic(c.hz, c.binHz);
         if (!c.confirmed) {
             if (c.steady && (tuning || clock)) c.confirmed = true;
