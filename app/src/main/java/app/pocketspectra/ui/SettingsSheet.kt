@@ -350,6 +350,7 @@ private fun ServerSearch(port: Int, onPick: (app.pocketspectra.sdr.FoundServer) 
         }
         disc.scanning -> {}
         disc.noNetwork -> Text(tr("Kein WLAN verbunden."), color = TextDim, fontSize = Type.Caption)
+        disc.notPrivate -> Text(tr("Dieses Netz hat keine privaten Adressen: Hier wird nicht gesucht."), color = TextDim, fontSize = Type.Caption)
         disc.lastScan > 0 -> Text(tr("Kein rtl_tcp-Server im Netzwerk gefunden."), color = TextDim, fontSize = Type.Caption)
     }
 }

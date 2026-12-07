@@ -6221,6 +6221,12 @@ es No hay WLAN conectada.
 fr Aucun Wi-Fi connecté.
 pt Nenhuma rede Wi-Fi conectada.
 zh 未连接 WLAN。
+@ Dieses Netz hat keine privaten Adressen: Hier wird nicht gesucht.
+en This network has no private addresses: no search here.
+es Esta red no tiene direcciones privadas: aquí no se busca.
+fr Ce réseau n’a pas d’adresses privées : pas de recherche ici.
+pt Esta rede não tem endereços privados: aqui não se procura.
+zh 此网络没有私有地址：不在此搜索。
 @ Erstelle Bericht …
 en Creating report …
 es Creando informe …

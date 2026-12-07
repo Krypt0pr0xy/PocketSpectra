@@ -26,13 +26,50 @@ data class FoundServer(val host: String, val port: Int, val tuner: String) {
     val address: String get() = "$host:$port"
 }
 
-/** State of the search: running, and the servers found so far. */
-data class DiscoveryState(val scanning: Boolean = false, val servers: List<FoundServer> = emptyList(), val lastScan: Long = 0, val noNetwork: Boolean = false)
+/**
+ * State of the search: running, and the servers found so far. [noNetwork]: no WLAN/LAN;
+ * [notPrivate]: the network uses public addresses, so no address was asked.
+ */
+data class DiscoveryState(val scanning: Boolean = false, val servers: List<FoundServer> = emptyList(), val lastScan: Long = 0, val noNetwork: Boolean = false, val notPrivate: Boolean = false)
+
+/** Which addresses the search may ask: pure, see ScanPlanTest. */
+object ScanPlan {
+    /** At most one /24: 253 neighbours. */
+    const val MAX_HOSTS = 254
+    /** Connections open at the same time. */
+    const val PARALLEL = 24
+
+    /** RFC 1918 only: 10/8, 172.16/12, 192.168/16. */
+    fun isPrivate(a: ByteArray): Boolean {
+        val b0 = a[0].toInt() and 0xFF
+        val b1 = a[1].toInt() and 0xFF
+        return b0 == 10 || (b0 == 172 && b1 in 16..31) || (b0 == 192 && b1 == 168)
+    }
+
+    /**
+     * The other addresses of the own subnet ([prefix] from the interface), never more than the
+     * own /24 (a /16 home network is cut to the own /24), and none at all outside the private
+     * ranges. Network and broadcast address and the own address are left out.
+     */
+    fun hosts(own: ByteArray, prefix: Int): List<String> {
+        if (own.size != 4 || !isPrivate(own) || prefix !in 0..32) return emptyList()
+        val p = maxOf(prefix, 24)
+        val ip = own.fold(0L) { acc, b -> (acc shl 8) or (b.toLong() and 0xFF) }
+        val mask = if (p == 0) 0L else (0xFFFFFFFFL shl (32 - p)) and 0xFFFFFFFFL
+        val net = ip and mask
+        val size = 1L shl (32 - p)
+        val range = if (size <= 2) (net until net + size) else (net + 1 until net + size - 1)
+        return range.filter { it != ip }.take(MAX_HOSTS)
+            .map { "${(it shr 24) and 0xFF}.${(it shr 16) and 0xFF}.${(it shr 8) and 0xFF}.${it and 0xFF}" }
+    }
+}
+
 
 /**
- * Finds rtl_tcp servers in the phone's WLAN/LAN: tries every address of the own /24 subnet on the
- * rtl_tcp port and checks the 12-byte greeting ("RTL0", tuner type, gain count). A server that is
- * busy with another client does not greet and is not listed.
+ * Finds rtl_tcp servers in the phone's WLAN/LAN: tries the addresses of the own subnet that
+ * [ScanPlan] allows (private ranges only, at most the own /24) on the rtl_tcp port and checks the
+ * 12-byte greeting ("RTL0", tuner type, gain count). A server that is busy with another client
+ * does not greet and is not listed.
  */
 object NetDiscovery {
     private val _state = MutableStateFlow(DiscoveryState())
@@ -41,7 +78,6 @@ object NetDiscovery {
 
     private const val CONNECT_MS = 350
     private const val READ_MS = 900
-    private const val PARALLEL = 48
 
     /** Starts a search unless one runs (or one finished less than [minAgeMs] ago). */
     fun scan(ctx: Context, extraPort: Int = 1234, minAgeMs: Long = 0) {
@@ -52,36 +88,39 @@ object NetDiscovery {
             val found = runCatching { search(ctx.applicationContext, extraPort) }.getOrElse {
                 AppLog.w("Serversuche: ${it.message}"); null
             }
-            _state.value = DiscoveryState(false, found ?: emptyList(), System.currentTimeMillis(), noNetwork = found == null)
-            if (!found.isNullOrEmpty()) AppLog.i("Serversuche: ${found.size} rtl_tcp-Server gefunden")
+            _state.value = DiscoveryState(false, found?.servers.orEmpty(), System.currentTimeMillis(), noNetwork = found == null, notPrivate = found?.notPrivate == true)
+            if (!found?.servers.isNullOrEmpty()) AppLog.i("Serversuche: ${found!!.servers.size} rtl_tcp-Server gefunden")
         }
     }
 
-    /** null = no WLAN/LAN with an IPv4 address. */
-    private suspend fun search(ctx: Context, extraPort: Int): List<FoundServer>? {
-        val own = localIpv4(ctx) ?: return null
-        val b = own.address
-        val ownLast = b[3].toInt() and 0xFF
-        val prefix = "${b[0].toInt() and 0xFF}.${b[1].toInt() and 0xFF}.${b[2].toInt() and 0xFF}."
+    private class Found(val servers: List<FoundServer>, val notPrivate: Boolean = false)
+
+    /** null = no WLAN/LAN with an IPv4 address. On a network with public addresses nothing is asked. */
+    private suspend fun search(ctx: Context, extraPort: Int): Found? {
+        val (own, prefix) = localIpv4(ctx) ?: return null
+        val hosts = ScanPlan.hosts(own.address, prefix)
+        if (hosts.isEmpty()) return Found(emptyList(), notPrivate = true)
         val ports = listOf(1234, extraPort).distinct()
-        val sem = Semaphore(PARALLEL)
+        val sem = Semaphore(ScanPlan.PARALLEL)
         return withContext(Dispatchers.IO) {
             coroutineScope {
-                (1..254).filter { it != ownLast }.flatMap { last -> ports.map { "$prefix$last" to it } }.map { (h, p) ->
+                hosts.flatMap { h -> ports.map { h to it } }.map { (h, p) ->
                     async { sem.withPermit { probe(h, p) } }
                 }.awaitAll().filterNotNull()
             }
-        }.sortedBy { it.host.substringAfterLast('.').toIntOrNull() ?: 0 }
+        }.sortedBy { it.host.substringAfterLast('.').toIntOrNull() ?: 0 }.let { Found(it) }
     }
 
-    private fun localIpv4(ctx: Context): Inet4Address? {
+    /** IPv4 address and prefix length of the WLAN or LAN. */
+    private fun localIpv4(ctx: Context): Pair<Inet4Address, Int>? {
         val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val nets = listOfNotNull(cm.activeNetwork) + cm.allNetworks.toList()
         for (n in nets.distinct()) {
             val caps = cm.getNetworkCapabilities(n) ?: continue
             if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) continue
             val lp = cm.getLinkProperties(n) ?: continue
-            lp.linkAddresses.map { it.address }.filterIsInstance<Inet4Address>().firstOrNull { !it.isLoopbackAddress }?.let { return it }
+            lp.linkAddresses.firstOrNull { it.address is Inet4Address && !it.address.isLoopbackAddress }
+                ?.let { return (it.address as Inet4Address) to it.prefixLength }
         }
         return null
     }

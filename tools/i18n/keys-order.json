@@ -4914,5 +4914,9 @@
 [
 "Beim Start nach Updates suchen",
 "../../../../direct/java/app/pocketspectra/ui/UpdateDialog.kt:90"
+],
+[
+"Dieses Netz hat keine privaten Adressen: Hier wird nicht gesucht.",
+"ui/SettingsSheet.kt:353"
 ]
 ]

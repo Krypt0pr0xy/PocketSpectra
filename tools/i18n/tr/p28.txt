@@ -1,0 +1,6 @@
+#1229
+en This network has no private addresses: no search here.
+es Esta red no tiene direcciones privadas: aquí no se busca.
+fr Ce réseau n’a pas d’adresses privées : pas de recherche ici.
+pt Esta rede não tem endereços privados: aqui não se procura.
+zh 此网络没有私有地址：不在此搜索。
