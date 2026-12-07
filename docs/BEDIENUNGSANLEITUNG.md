@@ -243,7 +243,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - **Einführung anzeigen:** die Einführung vom ersten Start.
 - **Fehlerbericht teilen:** App-Protokoll und Gerätedaten (ohne Standort und ohne empfangene Nachrichten) zum Verschicken.
 - **Über Pocket Spectra:** Version, Lizenzen, Datenquellen, Datenschutz.
-- **Nach Updates suchen** (nur in der Testversion vom Branch `apk`): fragt GitHub nach einer neueren Version. „Installieren“ lädt sie, prüft Größe, Prüfsumme, Paketname, Versionsnummer und dass sie mit demselben Schlüssel signiert ist wie die installierte App; erst dann fragt Android. Mit **Beim Start nach Updates suchen** fragt die App bei jedem Start selbst. Store- und F-Droid-Versionen haben diesen Teil nicht.
+- **Nach Updates suchen** (nur in der Testversion vom Branch `apk`): fragt GitHub nach einer neueren Version. „Installieren“ lädt sie, prüft Größe, Prüfsumme, Paketname, Versionsnummer und dass sie mit demselben Schlüssel signiert ist wie die installierte App; erst dann fragt Android. Mit **Beim Start nach Updates suchen** (Voreinstellung aus) fragt die App bei jedem Start selbst. Store- und F-Droid-Versionen haben diesen Teil nicht.
 
 ---
 
