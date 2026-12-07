@@ -6,15 +6,14 @@
 //            stick's 28.8 MHz, or moving with the tuning. Carriers on 50/25/9 kHz rasters, TETRA-like
 //            groups, MW stations on multiples of 108 kHz, a sonde and a VOR near 28.8 MHz multiples,
 //            a fading carrier, CW/DCF77 carriers and a wobbling supply comb are NOT
-//   cancel   audio SINAD of NFM, AM and UKW stations with a spur in the channel, filter off vs on
 //   wide     DAB (2.048 MS/s, flat OFDM block) and ADS-B (2.4 MS/s, 1 us pulses) on raw cu8 bytes:
 //            wobbling lines removed by SpurCanceller::processCu8, the wanted signal left as it was
 //   manual   marking by hand: a lone carrier (which the automatic search rightly leaves alone) is
-//            found, listed and kept; noise, a broad UKW station, the DC spike are refused; a line
-//            in the channel centre is removed when marked, never when only learned
-//   protect  no spur present but listed: audio unchanged; station on the line's frequency: untouched
-//            (bit-exact); a strong signal appearing on a line passes (the notch steps aside)
-// Usage: spur_test [detect|cancel|protect|wide|manual]
+//            found, listed and kept; noise, a broad UKW station, the DC spike are refused
+//   protect  wideband modes: a line inside the decoder's spectrum (DAB ensemble) is untouched, one
+//            outside removed; with the whole band in use (ADS-B, 433 MHz) the samples stay bit-exact.
+//            The analog modes have no notches at all: nothing in a demodulated channel is removed
+// Usage: spur_test [detect|protect|wide|manual]
 #include "analog_rx.h"
 #include "spectrum.h"
 #include "spur_filter.h"
@@ -279,154 +278,68 @@ static void testDetect() {
   }
 }
 
-// ---------------------------------------------------------------- audio
+// ---------------------------------------------------------------- protection of the wanted signal
 
-// SINAD of a known audio tone: tone power vs. everything else (DC removed), after 1 s settling.
-static double sinad(const std::vector<float>& a, double toneHz, double fs = 48000) {
-  size_t s = (size_t)fs, n = a.size() > s ? a.size() - s : 0;
-  if (n < 4800) return -99;
-  double mean = 0;
-  for (size_t i = s; i < a.size(); i++) mean += a[i];
-  mean /= n;
-  double c = 0, q = 0;
-  for (size_t i = s; i < a.size(); i++) {
-    double x = a[i] - mean, w = 2 * M_PI * toneHz * (i - s) / fs;
-    c += x * std::cos(w); q += x * std::sin(w);
-  }
-  c *= 2.0 / n; q *= 2.0 / n;
-  double tone = 0, rest = 0;  // residual after taking out the fitted tone
-  for (size_t i = s; i < a.size(); i++) {
-    double w = 2 * M_PI * toneHz * (i - s) / fs, t = c * std::cos(w) + q * std::sin(w), x = a[i] - mean;
-    tone += t * t; rest += (x - t) * (x - t);
-  }
-  return 10 * std::log10(tone / std::max(rest, 1e-20));
-}
+static void wideCase(const char* name, double fs, bool pulses);
+static double linePow(const std::vector<cf>& x, double hz, double fs);
 
-struct Rx {
-  Demod d; int bw;
-};
-
-// Station at 'off' (Hz from the stick centre) plus spur line n = 141 placed 'spurAt' Hz from the station.
-// mode 1: reference mode (comb known), 0: notch mode only
-static int mode = 1;
-// listAmp: level of the listed line (default: spurAmp; > 0 with spurAmp 0: listed but gone)
-static std::vector<float> listen(Demod d, int bw, double spurAt, double spurAmp, bool filter, bool listSpur, double stationAmp,
-                                 std::vector<float>* raw = nullptr, double sec = 4, double listAmp = -1) {
-  AudioOut ao;
-  AnalogRx rx(ao);
-  rx.setDemod(d, bw);
-  rx.setStereo(false);
-  const double center = 141 * kF0 - spurAt - 300000;  // station 300 kHz above the centre
-  const double off = 300000;
-  rx.setOffset(off);
-  Band b;
-  b.center = center;
-  // line 141 lies in the channel, line 140 (731.7 kHz lower) is the reference outside it
-  if (spurAmp > 0) for (int h : {140, 141}) { b.harm.push_back(h); b.harmAmp.push_back(spurAmp); b.harmPh.push_back(0); }
-  if (d == Demod::AM) b.ams.push_back({center + off, stationAmp, 0.0});
-  else b.fms.push_back({center + off, stationAmp, d == Demod::WFM ? 50000.0 : 2500.0, 1000});
-  if (d == Demod::AM) {  // AM with a 400 Hz tone: use an FM entry with zero deviation as the carrier and modulate here
-    b.ams.clear();
-  }
-  if (listAmp < 0) listAmp = spurAmp;
-  const float lvl = 10 * std::log10(listAmp * listAmp / (128.0 * 128.0) + 1e-12);
-  if (filter && listSpur)
-    rx.setSpurs({{140 * kF0 - center, 12000.f, lvl}, {141 * kF0 - center, 12000.f, lvl}}, mode == 1 ? kF0 : 0.0, (int64_t)center);
-  std::vector<cf> z(16384 / 2);
-  std::vector<uint8_t> u;
-  double mph = 0;
-  for (long i = 0; i < (long)(sec * kFs / z.size()); i++) {
-    b.fill(z);
-    if (d == Demod::AM) {  // 50 % AM with 400 Hz
-      for (size_t k = 0; k < z.size(); k++) {
-        mph += 2 * M_PI * 400 / kFs;
-        double ph = 2 * M_PI * off * (double)((i * (long)z.size() + (long)k) % (long)kFs) / kFs;
-        double env = stationAmp * (1 + 0.5 * std::sin(mph));
-        z[k] += cf((float)(env * std::cos(ph)), (float)(env * std::sin(ph)));
-      }
-    }
-    toCu8(z, u);
-    if (raw) {}
-    rx.onSamples(u.data(), u.size());
-  }
-  return ao.L;
-}
-
-static void testCancel() {
-  printf("== Unterdrückung (Ton-SINAD ohne / mit Filter)\n");
-  struct C { const char* name; Demod d; int bw; double spurAt, spurAmp, stAmp, tone, minGain; };
-  const C cs[] = {
-    {"NFM 12,5 kHz, Linie 3 kHz neben dem Träger", Demod::NFM, 12500, 3000, 6, 10, 1000, 6},
-    {"AM 8 kHz, Linie 2,2 kHz neben dem Träger (Pfeifton)", Demod::AM, 8000, 2200, 5, 10, 400, 10},
-    {"UKW, Linie 25 kHz neben dem Träger", Demod::WFM, 0, 25000, 12, 20, 1000, 3},
-  };
-  for (auto& c : cs) {
-    double clean = sinad(listen(c.d, c.bw, c.spurAt, 0, false, false, c.stAmp), c.tone);
-    double off = sinad(listen(c.d, c.bw, c.spurAt, c.spurAmp, false, false, c.stAmp), c.tone);
-    double on = sinad(listen(c.d, c.bw, c.spurAt, c.spurAmp, true, true, c.stAmp), c.tone);
-    check(on - off >= c.minGain, "%s: ohne Störung %.1f dB, gestört %.1f dB, mit Filter %.1f dB (+%.1f, mind. +%.0f)",
-          c.name, clean, off, on, on - off, c.minGain);
-  }
-}
-
+// The wideband modes: a line inside the spectrum the decoder uses is never touched, one outside is.
 static void testProtect() {
   printf("== Schutz der Nutzsignale\n");
-  // listed but no spur present: the notch only takes a sliver of the audio band
-  {
-    double a = sinad(listen(Demod::AM, 8000, 2200, 0, false, false, 10), 400);
-    double b = sinad(listen(Demod::AM, 8000, 2200, 0, true, true, 10, nullptr, 4, 5), 400);
-    check(std::fabs(a - b) <= 1.0, "AM ohne Störung, Linie gelistet: %.1f dB -> %.1f dB (max. 1 dB Unterschied)", a, b);
-    double c = sinad(listen(Demod::NFM, 12500, 3000, 0, false, false, 10), 1000);
-    double d = sinad(listen(Demod::NFM, 12500, 3000, 0, true, true, 10, nullptr, 4, 6), 1000);
-    check(std::fabs(c - d) <= 1.0, "NFM ohne Störung, Linie gelistet: %.1f dB -> %.1f dB (max. 1 dB Unterschied)", c, d);
-  }
-  // station sitting on the line's frequency (channel centre): never touched, output bit-exact
-  {
-    auto a = listen(Demod::NFM, 12500, 0, 0, false, false, 10, nullptr, 2);
-    auto b = listen(Demod::NFM, 12500, 0, 0, true, true, 10, nullptr, 2, 6);
-    check(a == b, "Sender genau auf der Linie: Ton unverändert (bitgleich)");
-  }
-  // canceller alone: jittery spur removed; a strong signal appearing on the line passes
-  {
-    const float fs = 192000;
-    SpurCanceller sc;
-    sc.setSpurs({{20000, 12000.f, -20.f}});
-    Supply sup;
-    std::mt19937 rng(9);
-    std::normal_distribution<float> nd(0, 0.02f);
-    double ph = 0, sph = 0;
-    double pin = 0, pout = 0, bin = 0, bout = 0, sin_ = 0, sout = 0;
-    std::vector<cf> x(1920);
-    for (int blk = 0; blk < 500; blk++) {  // 5 s: 0-2 s spur only, 2-3 s strong signal on the line, 3-5 s spur only
-      double t = blk * 0.01;
-      for (auto& v : x) {
-        double f = 20000 + 141 * (sup.f0() - kF0);  // wobbling line seen at the channel rate
-        ph += 2 * M_PI * f / fs;
-        cf s = std::polar(0.1f, (float)ph);
-        cf sig{0, 0};
-        if (t >= 2 && t < 3) { sph += 2 * M_PI * 20300 / fs; sig = std::polar(1.0f, (float)sph); }
-        v = s + sig + cf(nd(rng), nd(rng));
-      }
-      std::vector<cf> in = x;
-      sc.process(x.data(), x.size(), fs, 0, 100000);
-      double pi = 0, po = 0;
-      for (size_t i = 0; i < x.size(); i++) { pi += std::norm(in[i]); po += std::norm(x[i]); }
-      if (t >= 1.5 && t < 2) { pin += pi; pout += po; }
-      if (t >= 2.2 && t < 3) { bin += pi; bout += po; }
-      if (t >= 4 && t < 5) { sin_ += pi; sout += po; }
+  const double fs = 2048000;
+  std::mt19937 rng(9);
+  std::normal_distribution<double> nd(0, 8);
+  auto make = [&](std::vector<cf>& x, double& p1, double& p2) {
+    for (size_t i = 0; i < x.size(); i++) {
+      p1 = std::fmod(p1 + 2 * M_PI * 300000 / fs, 2 * M_PI);
+      p2 = std::fmod(p2 + 2 * M_PI * 900000 / fs, 2 * M_PI);
+      x[i] = cf((float)(nd(rng) + 6 * std::cos(p1) + 6 * std::cos(p2)), (float)(nd(rng) + 6 * std::sin(p1) + 6 * std::sin(p2)));
     }
-    // noise alone is 2 * 0.02^2 per sample, the spur 0.01: measure how much of the spur is gone
-    const double noise = 2 * 0.02 * 0.02 * 1920 * 50;
-    double before = 10 * std::log10(pin / noise), after = 10 * std::log10(std::max(pout - noise, 1e-9) / noise + 1e-9);
-    check(before - after >= 10, "wackelnde Linie: %.1f dB über Rauschen -> Rest %.1f dB (mind. 10 dB weniger)", before, after);
-    check(std::fabs(10 * std::log10(bout / bin)) <= 1.0, "starkes Signal auf der Linie geht durch (%.2f dB)", 10 * std::log10(bout / bin));
-    check(10 * std::log10(sin_ / sout) >= 10, "danach wird die Linie wieder entfernt (%.1f dB)", 10 * std::log10(sin_ / sout));
+  };
+  // DAB: ensemble +-768 kHz; a line at +300 kHz (inside) and +900 kHz (outside)
+  {
+    SpurCanceller sc;
+    sc.setSpurs({{300000, 1500.f, (float)(20 * std::log10(6 / 128.0))}, {900000, 1500.f, (float)(20 * std::log10(6 / 128.0))}});
+    sc.setOccupied({{-780e3, 780e3}});
+    std::vector<cf> x(8192);
+    std::vector<uint8_t> u, v;
+    std::vector<cf> in, out;
+    double p1 = 0, p2 = 0;
+    for (int blk = 0; blk < 1500; blk++) {
+      make(x, p1, p2);
+      toCu8(x, u);
+      v = u;
+      sc.processCu8(v.data(), v.size(), (float)fs);
+      if (blk >= 1000)
+        for (size_t i = 0; i < x.size(); i++) { in.push_back(cf(u[2 * i] - 127.4f, u[2 * i + 1] - 127.4f)); out.push_back(cf(v[2 * i] - 127.4f, v[2 * i + 1] - 127.4f)); }
+    }
+    double keep = 10 * std::log10(linePow(out, 300000, fs) / linePow(in, 300000, fs));
+    double gone = 10 * std::log10(linePow(in, 900000, fs) / linePow(out, 900000, fs));
+    check(std::fabs(keep) < 0.5 && gone >= 15, "DAB: Linie im Ensemble unberührt (%+.2f dB), Linie daneben %.1f dB gedämpft", keep, gone);
+  }
+  // ADS-B and 433 MHz: the whole band is the decoder's: nothing changes, bit for bit
+  {
+    SpurCanceller sc;
+    sc.setSpurs({{300000, 1500.f, (float)(20 * std::log10(6 / 128.0))}, {900000, 1500.f, (float)(20 * std::log10(6 / 128.0))}});
+    sc.setOccupied({{-1.2e6, 1.2e6}});
+    std::vector<cf> x(8192);
+    std::vector<uint8_t> u, v;
+    double p1 = 0, p2 = 0;
+    bool same = true;
+    for (int blk = 0; blk < 300; blk++) {
+      make(x, p1, p2);
+      toCu8(x, u);
+      v = u;
+      sc.processCu8(v.data(), v.size(), (float)fs);
+      same &= u == v;
+    }
+    check(same && sc.active() == 0, "ADS-B/433 MHz (ganzes Band belegt): Abtastwerte bitgleich");
   }
   // empty list: untouched
   {
     SpurCanceller sc;
     std::vector<cf> x(1000, cf(0.3f, -0.2f)), y = x;
-    sc.process(x.data(), x.size(), 192000, 0, 12500);
+    sc.processWide(x.data(), x.size(), 2048000);
     check(x == y, "leere Liste: Signal unverändert");
   }
 }
@@ -568,27 +481,6 @@ static void testManual() {
   check(det.manualLines().size() == 2 && finite && mn.code == SpurMark::NoData && mw.code == SpurMark::NoData && listed(det.lines(), 145.3007e6),
         "ungültige Werte (NaN, negativ, unendlich) nicht übernommen, %zu markierte Linien", det.manualLines().size());
 
-  // canceller: a line right in the channel centre (tuned onto it)
-  for (bool manual : {false, true}) {
-    SpurCanceller sc;
-    const double fs = 48000;
-    sc.setSpurs({SpurLine{150.0, 800.f, (float)(20 * std::log10(0.05)), manual}});
-    std::mt19937 rng(3); std::normal_distribution<double> nd(0, 0.01);
-    std::vector<cf> x(4800), ref(4800);
-    double ph = 0, pin = 0, pout = 0;
-    for (int blk = 0; blk < 40; blk++) {
-      for (size_t i = 0; i < x.size(); i++) {
-        ph += 2 * M_PI * 150.0 / fs;
-        ref[i] = cf((float)nd(rng), (float)nd(rng));
-        x[i] = ref[i] + std::polar(0.05f, (float)ph);
-      }
-      sc.process(x.data(), x.size(), (float)fs, 0.0, 12500.f);
-      if (blk >= 30) for (size_t i = 0; i < x.size(); i++) { pin += 0.05 * 0.05; pout += std::norm(x[i] - ref[i]); }
-    }
-    double supp = 10 * std::log10(pin / std::max(pout, 1e-12));
-    if (manual) check(supp > 15, "markierte Linie in der Kanalmitte entfernt (%.1f dB)", supp);
-    else check(supp < 1, "gelernte Linie in der Kanalmitte bleibt (Träger des Senders) (%.1f dB)", supp);
-  }
 }
 
 static void testWide() {
@@ -600,7 +492,6 @@ static void testWide() {
 int main(int argc, char** argv) {
   std::string what = argc > 1 ? argv[1] : "all";
   if (what == "all" || what == "detect") testDetect();
-  if (what == "all" || what == "cancel") testCancel();
   if (what == "all" || what == "protect") testProtect();
   if (what == "all" || what == "wide") testWide();
   if (what == "all" || what == "manual") testManual();

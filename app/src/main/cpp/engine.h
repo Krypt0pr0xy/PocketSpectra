@@ -74,7 +74,8 @@ public:
     AnalogRx analog{audio};
     SpurDetector spurs;
     // lines removed right now: in the analog channel, or in the whole band (the other modes)
-    int spursActive() const { return mode_.load() == Mode::Analog ? analog.spursActive() : wideActive_.load(); }
+    // (the analog modes remove nothing: inside their channel a line may be the wanted signal)
+    int spursActive() const { return mode_.load() == Mode::Analog ? 0 : wideActive_.load(); }
     DabRx dab{audio};
     AisRx ais;
     AcarsRx acars;
@@ -89,6 +90,8 @@ public:
 
 private:
     SpurCanceller wideSpur_;  // processing thread only
+    // the part of the band each wideband mode's decoder uses, relative to the stick centre
+    std::vector<std::pair<double, double>> occupied(Mode m, int64_t center);
     std::atomic<int> wideActive_{0};
     // Installs an opened device (caller holds mtx_).
     int attach(std::unique_ptr<SdrDevice> d);

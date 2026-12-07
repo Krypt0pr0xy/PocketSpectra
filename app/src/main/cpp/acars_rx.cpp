@@ -20,6 +20,13 @@ AcarsRx::AcarsRx() {
 }
 
 // Builds one demodulator chain per channel; all of them run on the same 960 kS/s stream.
+std::vector<int64_t> AcarsRx::channels() {
+    std::lock_guard<std::mutex> l(cfgMtx_);
+    std::vector<int64_t> f;
+    for (auto& c : ch_) f.push_back(c.freq);
+    return f;
+}
+
 void AcarsRx::setChannels(int64_t center, const std::vector<int64_t>& freqs) {
     std::lock_guard<std::mutex> l(cfgMtx_);
     center_ = center;

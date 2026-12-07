@@ -474,6 +474,19 @@ int main(int argc, char** argv) {
             okAll &= ok;
         }
         CHECK(okAll, "spectrum after retune: transmitter found at the right frequency, empty channels quiet");
+        // the spur filter never removes anything inside the demodulated channel, not even a line
+        // marked by hand right on the tuned carrier
+        e.setHwFrequency(145100000);
+        e.analogTune(145500000);
+        std::this_thread::sleep_for(milliseconds(800));
+        const float before = e.analog.signalDb();
+        e.spurs.setEnabled(true);
+        e.spurs.addManual(145500000, 2000);
+        std::this_thread::sleep_for(milliseconds(1500));
+        const float after = e.analog.signalDb();
+        CHECK(std::fabs(after - before) < 1.f && e.spursActive() == 0, "marked line on the tuned carrier: level %.1f -> %.1f dB, %d lines removed", before, after, e.spursActive());
+        e.spurs.removeManual(145500000);
+        e.spurs.setEnabled(false);
         fake::txFreq = 0;
     }
 

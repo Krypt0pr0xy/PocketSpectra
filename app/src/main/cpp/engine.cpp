@@ -429,6 +429,24 @@ void Engine::rtlCallback(unsigned char* buf, uint32_t len, void* ctx) {
     self->rHead_.store(h + len, std::memory_order_release);
 }
 
+std::vector<std::pair<double, double>> Engine::occupied(Mode m, int64_t center) {
+    const double whole = 0.5 * rate_.load() + 1;
+    switch (m) {
+        case Mode::Dab: return {{-780e3, 780e3}};  // the ensemble: 1.536 MHz
+        case Mode::Ais: {
+            std::vector<std::pair<double, double>> o;
+            for (double f : {161.975e6, 162.025e6}) o.push_back({f - (double)center - 15e3, f - (double)center + 15e3});
+            return o;
+        }
+        case Mode::Acars: {
+            std::vector<std::pair<double, double>> o;
+            for (int64_t f : acars.channels()) o.push_back({(double)(f - center) - 15e3, (double)(f - center) + 15e3});
+            return o;
+        }
+        default: return {{-whole, whole}};  // ADS-B pulses and 433 MHz sensors may be anywhere in the band
+    }
+}
+
 // Takes fixed 16 KiB chunks so every sink sees the same block size, sleeps briefly when empty.
 void Engine::processLoop() {
     const size_t size = ring_.size();
@@ -437,6 +455,7 @@ void Engine::processLoop() {
     spectrum.setSpurDetector(&spurs);
     uint32_t spurVer = ~0u;
     int64_t spurCenter = 0;
+    Mode spurMode = Mode::Idle;
     while (procRun_.load(std::memory_order_relaxed)) {
         size_t h = rHead_.load(std::memory_order_acquire);
         size_t t = rTail_.load(std::memory_order_relaxed);
@@ -453,19 +472,22 @@ void Engine::processLoop() {
         spectrum.feed(tmp.data(), chunk);
         // spur filter: hand the confirmed lines to the receiver, relative to the current centre
         int64_t c = spectrum.currentCenter();
-        if (spurs.version() != spurVer || c != spurCenter) {
+        const Mode md = mode_.load();
+        if (spurs.version() != spurVer || c != spurCenter || md != spurMode) {
             spurVer = spurs.version();
             spurCenter = c;
+            spurMode = md;
             std::vector<SpurLine> rel;
             if (spurs.enabled() && c != 0)
                 for (auto l : spurs.lines()) { l.hz -= (double)c; rel.push_back(l); }
-            analog.setSpurs(rel, spurs.combHarmonic() ? spurs.combHz() : 0.0, c);
             wideSpur_.setSpurs(rel);
+            wideSpur_.setOccupied(occupied(md, c));
+        } else if (md == Mode::Acars) {
+            wideSpur_.setOccupied(occupied(md, c));  // the channel list may change at any time
         }
-        // the other modes have no analog channel: the lines are removed from the whole band
-        // before the samples go to DAB, dump1090, rtl_433, AIS or ACARS (spectrum and detector
-        // above still see them). Analog does it itself, in its channel.
-        const Mode md = mode_.load();
+        // the modes without an analog channel: lines outside the decoder's signal are removed from
+        // the band before the samples go to DAB, dump1090, rtl_433, AIS or ACARS (spectrum and
+        // detector above still see them). The analog modes remove nothing.
         if (md != Mode::Analog && md != Mode::Idle && spurs.enabled() && spurs.count() > 0) {
             wideSpur_.processCu8(tmp.data(), chunk, (float)rate_.load());
             wideActive_.store(wideSpur_.active());
