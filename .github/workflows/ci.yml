@@ -57,5 +57,13 @@ jobs:
           retention-days: 7
       - name: JUnit, Lint, Release-Build
         run: ./gradlew --no-daemon lintDebug testDebugUnitTest assembleRelease
+      # The unsigned release build of this commit, to compare with a build made elsewhere
+      # (reproducibility, docs/RELEASE.md).
+      - name: Release-APK hochladen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-unsigned
+          path: app/build/outputs/apk/**/*.apk
+          retention-days: 7
       - name: Signaltests
         run: PERF_SECS=60 bash tests/run_all.sh
