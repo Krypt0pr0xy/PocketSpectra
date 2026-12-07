@@ -34,3 +34,15 @@ es Apagar el filtro automático
 fr Désactiver le filtre automatique
 pt Desligar o filtro automático
 zh 关闭自动过滤器
+#1240
+en Change sign (south, west)
+es Cambiar signo (sur, oeste)
+fr Changer le signe (sud, ouest)
+pt Trocar sinal (sul, oeste)
+zh 切换正负号（南、西）
+#1241
+en Latitude −90 to 90, longitude −180 to 180. South and west are negative (± key).
+es Latitud −90 a 90, longitud −180 a 180. Sur y oeste son negativos (tecla ±).
+fr Latitude −90 à 90, longitude −180 à 180. Le sud et l’ouest sont négatifs (touche ±).
+pt Latitude −90 a 90, longitude −180 a 180. Sul e oeste são negativos (tecla ±).
+zh 纬度 −90 至 90，经度 −180 至 180。南纬和西经为负数（± 键）。

@@ -41,6 +41,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -389,27 +391,34 @@ fun SatelliteScreen() {
     if (editLocation) {
         var lat by remember { mutableStateOf(location?.first?.let { String.format(Locale.US, "%.4f", it) } ?: "") }
         var lon by remember { mutableStateOf(location?.second?.let { String.format(Locale.US, "%.4f", it) } ?: "") }
+        var invalid by remember { mutableStateOf(false) }
+        // keyboards for unsigned decimals have no minus: a sign button for south and west
+        val sign: @Composable (() -> Unit) -> Unit = { flip ->
+            TextButton(onClick = flip, modifier = Modifier.semantics { contentDescription = tr("Vorzeichen wechseln (Süden, Westen)") }) { Text("±") }
+        }
         AlertDialog(
             onDismissRequest = { editLocation = false },
             containerColor = Surface1,
             title = { Text(tr("Standort eingeben")) },
             text = {
                 Column {
-                    OutlinedTextField(lat, { lat = it }, label = { Text(tr("Breite (z. B. 52.52)")) }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                    OutlinedTextField(lon, { lon = it }, label = { Text(tr("Länge (z. B. 13.40)")) }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.padding(top = 8.dp))
+                    OutlinedTextField(lat, { lat = it; invalid = false }, label = { Text(tr("Breite (z. B. 52.52)")) }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), trailingIcon = { sign { lat = app.pocketspectra.sat.flipSign(lat) } })
+                    OutlinedTextField(lon, { lon = it; invalid = false }, label = { Text(tr("Länge (z. B. 13.40)")) }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), trailingIcon = { sign { lon = app.pocketspectra.sat.flipSign(lon) } },
+                        modifier = Modifier.padding(top = 8.dp))
+                    if (invalid) Text(tr("Breite −90 bis 90, Länge −180 bis 180. Süden und Westen sind negativ (Taste ±)."), color = Bad, fontSize = Type.Caption, modifier = Modifier.padding(top = 6.dp))
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    val a = lat.replace(',', '.').toDoubleOrNull()
-                    val o = lon.replace(',', '.').toDoubleOrNull()
-                    if (a != null && o != null && a in -90.0..90.0 && o in -180.0..180.0) {
+                    val a = app.pocketspectra.sat.parseCoordinate(lat, 90.0)
+                    val o = app.pocketspectra.sat.parseCoordinate(lon, 180.0)
+                    if (a != null && o != null) {
                         Radio.setManualLocation(a, o)
                         location = a to o
                         editLocation = false
-                    }
+                    } else invalid = true
                 }) { Text(tr("Übernehmen")) }
             },
             dismissButton = { TextButton(onClick = { editLocation = false }) { Text(tr("Abbrechen")) } },

@@ -4958,5 +4958,13 @@
 [
 "Automatischen Filter ausschalten",
 "ui/SpurMark.kt:138"
+],
+[
+"Vorzeichen wechseln (Süden, Westen)",
+"ui/SatelliteScreen.kt:397"
+],
+[
+"Breite −90 bis 90, Länge −180 bis 180. Süden und Westen sind negativ (Taste ±).",
+"ui/SatelliteScreen.kt:410"
 ]
 ]

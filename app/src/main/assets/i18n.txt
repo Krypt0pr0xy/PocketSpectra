@@ -5582,6 +5582,12 @@ es Aún no hay imágenes. Las imágenes APT se crean durante un pase (botón del
 fr Aucune image pour l’instant. Les images APT se créent pendant un passage (bouton du passage) ou à partir d’enregistrements WAV (audio démodulé en FM, p. ex. 11025 Hz).
 pt Nenhuma imagem ainda. Imagens APT são criadas durante uma passagem (botão da passagem) ou a partir de gravações WAV (áudio demodulado em FM, ex.: 11025 Hz).
 zh 还没有图像。APT 图像在过境时生成（点过境条目上的按钮），或从 WAV 录音（FM 解调音频，如 11025 Hz）解码。
+@ Vorzeichen wechseln (Süden, Westen)
+en Change sign (south, west)
+es Cambiar signo (sur, oeste)
+fr Changer le signe (sud, ouest)
+pt Trocar sinal (sul, oeste)
+zh 切换正负号（南、西）
 @ Standort eingeben
 en Enter location
 es Introducir ubicación
@@ -5600,6 +5606,12 @@ es Longitud (p. ej. 13.40)
 fr Longitude (p. ex. 13.40)
 pt Longitude (ex.: 13.40)
 zh 经度（如 13.40）
+@ Breite −90 bis 90, Länge −180 bis 180. Süden und Westen sind negativ (Taste ±).
+en Latitude −90 to 90, longitude −180 to 180. South and west are negative (± key).
+es Latitud −90 a 90, longitud −180 a 180. Sur y oeste son negativos (tecla ±).
+fr Latitude −90 à 90, longitude −180 à 180. Le sud et l’ouest sont négatifs (touche ±).
+pt Latitude −90 a 90, longitude −180 a 180. Sul e oeste são negativos (tecla ±).
+zh 纬度 −90 至 90，经度 −180 至 180。南纬和西经为负数（± 键）。
 @  – kein Signal
 en  – no signal
 es  – sin señal
