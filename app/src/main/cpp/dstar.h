@@ -102,6 +102,9 @@ private:
     int hdrLen_ = 0;
     unsigned textHave_ = 0;
     std::string gps_;
+    bool plausible(bool crcLine, double la, double lo);
+    bool nmeaHave_ = false;  // an NMEA position of this transmission waits for a second sentence
+    double nmeaLat_ = 0, nmeaLon_ = 0;
     Event call_;
     std::mutex mtx_;
     std::vector<Event> out_;

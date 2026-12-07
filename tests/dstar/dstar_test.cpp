@@ -173,7 +173,9 @@ int main(int argc, char** argv) {
     DstarTx::text(blocks, kText);
     DstarTx::pad(blocks);
     DstarTx::headerBlocks(blocks, kHdr);
-    DstarTx::gps(blocks, nmea("GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,") + "\r\n" + "N0CALL  ,D-STAR GPS-A   \r\n");
+    // a radio sends GGA and RMC together: the second sentence confirms the first
+    DstarTx::gps(blocks, nmea("GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,") + "\r\n" +
+                             nmea("GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W") + "\r\n" + "N0CALL  ,D-STAR GPS-A   \r\n");
     DstarTx::pad(blocks);
     DstarTx::headerBlocks(blocks, kHdr);
     {
@@ -188,6 +190,29 @@ int main(int argc, char** argv) {
         // The dPMR decoder looks at 12 symbols of 2400 Bd, i.e. every second bit of this signal, and
         // finds its FS2 in the voice bits by chance; the frame's own checks must turn it down
         CHECK(h.others.dpmrSyncs == 0 && h.others.dpmrEvents == 0, "dPMR-Decoder bleibt bei D-STAR still: %ld geprüfte Rahmen, %zu Ereignisse", h.others.dpmrSyncs, h.others.dpmrEvents);
+    }
+    // NMEA has only an 8-bit XOR: two errors in the same bit of two characters pass it. A position
+    // from NMEA is shown once a second sentence of the transmission confirms it (within 2 km)
+    {
+        const std::string good = nmea("GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,");
+        std::string bad = good;  // '4' -> '5' and '8' -> '9' in the latitude: XOR unchanged, 11 degrees off
+        bad[14] ^= 1; bad[15] ^= 1;
+        double la, lo;
+        const bool passes = DstarDecoder::gpsLine(bad, &la, &lo) && std::fabs(la - 59.1173) < 0.01;
+        std::vector<uint8_t> one, mixed;
+        DstarTx::gps(one, good + "\r\n");
+        DstarTx::pad(one);
+        DstarTx::gps(mixed, bad + "\r\n" + good + "\r\n" + nmea("GPRMC,123520,A,4807.040,N,01131.002,E,022.4,084.4,230394,003.1,W") + "\r\n");
+        DstarTx::pad(mixed);
+        Heard h1 = hear(fmIq(gmsk(transmission(kHdr, one, 4), kFs), 0, 0.02f, rng));
+        Heard h2 = hear(fmIq(gmsk(transmission(kHdr, mixed, 6), kFs), 0, 0.02f, rng));
+        bool anyPos1 = false, wrong = false;
+        for (auto& e : h1.ev) anyPos1 |= e.position;
+        for (auto& e : h2.ev) wrong |= e.position && std::fabs(e.latitude - 48.1173) > 0.01;
+        const auto* end = h2.last(DstarDecoder::Event::End);
+        CHECK(passes && !anyPos1 && !wrong && end && end->position && std::fabs(end->latitude - 48.1173) < 0.001,
+              "NMEA: Satz mit zwei sich aufhebenden Fehlern besteht die Prüfsumme (%s), wird aber nie gezeigt; ein einzelner Satz noch nicht; zwei passende: %.4f %.4f",
+              passes ? "ja" : "nein", end ? end->latitude : 0, end ? end->longitude : 0);
     }
     // D-PRS position on the air
     {
