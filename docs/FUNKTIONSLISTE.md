@@ -5,7 +5,7 @@ Stand 1.13.0 (05.12.2026). Diese Liste enthält jede Funktion der App mit fester
 ## Regeln
 
 1. **Vor jeder neuen Version** laufen alle automatischen Prüfungen. Eine Version wird nur ausgeliefert, wenn alle grün sind:
-   - `./gradlew testDebugUnitTest`: JUnit, Oberflächentest, Galerie und der Abgleich dieser Liste,
+   - `./gradlew testDebugUnitTest`: JUnit, Oberflächentest, Galerie und der Abgleich dieser Liste (Ausgabe „store“; die Ausgabe „direct“ führt nur ihre Updater-Tests aus),
    - `tests/run_all.sh`: Signaltests mit eigenen Testsendern und echten Aufnahmen,
    - `./gradlew lintDebug`: nur der bekannte Hinweis „GradleDependency“ ist erlaubt.
 2. **Neue Funktion:** Sie bekommt eine neue Zeile mit der nächsten freien Nummer im passenden Bereich und mindestens eine automatische Prüfung. Bedienelemente kommen in den Oberflächentest (`ControlsPresentTest`, Aufruf `see("Nummer", …)`). Was nur am Gerät prüfbar ist, kommt in den Gerätetest und wird hier mit „nur Gerät:“ begründet.
@@ -50,6 +50,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | A-10 | Einführung beim ersten Start, erneut aufrufbar | Einführung | `galerie:g21_einfuehrung_1` `ui:A-01` | ja |
 | A-11 | „Lizenzen“: jede Komponente der App mit Version, Lizenz, Urheberzeilen und Hinweisen, Lizenztexte im Volltext, Link zum Quellcode | Einstellungen → Über | `junit:LicensesTest` `galerie:g24b_lizenzen` `galerie:g24c_lizenz_komponente` | – |
 | A-12 | Darstellung: Themes Standard (bisheriges Aussehen, Voreinstellung), Kontrast, Feuilleton, Magazin, Terminal (wie die anderen Pocket-Apps), je Hell, Dunkel oder wie das System; sofortige Umstellung, gespeichert; ändert nur Farben, Ecken und Überschrift-Schrift, nie Bedienelemente | Einstellungen | `junit:ThemeContrastTest` `junit:ThemeEquivalenceTest` `ui:A-12` | ja |
+| A-13 | Update in der App, nur in der Testversion vom Branch `apk` (Ausgabe „direct“); die Store-Ausgabe enthält keinen Updater-Code, keine Update-Adresse und keine Installationsberechtigung | Einstellungen | `junit:StoreBuildTest` | – |
 
 ## V – Voice: Analog
 

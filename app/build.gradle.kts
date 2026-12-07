@@ -15,12 +15,9 @@ val signing = Properties().apply {
 // -PallowDebugSigning signs a release build with the debug key. For trying a release build on
 // your own device only: such a build cannot be updated by one signed with the release key.
 val allowDebugSigning = providers.gradleProperty("allowDebugSigning").map { it != "false" }.getOrElse(false)
-// -PselfUpdate (scripts/publish-apk.sh): test build that updates itself from the "apk" branch on
-// GitHub (adds REQUEST_INSTALL_PACKAGES, see update/Updater.kt). Never for store or F-Droid builds.
-val selfUpdate = providers.gradleProperty("selfUpdate").map { it != "false" }.getOrElse(false)
 
 gradle.taskGraph.whenReady {
-    if (allTasks.any { it.project == project && it.name in setOf("assembleRelease", "bundleRelease") }) {
+    if (allTasks.any { it.project == project && Regex("(assemble|bundle)\\w*Release").matches(it.name) }) {
         when {
             signing.isNotEmpty() -> {}
             allowDebugSigning -> logger.lifecycle("Release signing: no keystore.properties, signed with the DEBUG key (-PallowDebugSigning). Do not publish this build.")
@@ -54,6 +51,18 @@ android {
                 arguments += listOf("-DANDROID_STL=c++_shared", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
             }
         }
+    }
+
+    // Two distributions, separated at compile time:
+    //   store  - F-Droid, stores and GitHub releases (default). Contains no updater code at all.
+    //   direct - the test build of scripts/publish-apk.sh that updates itself from the "apk" branch
+    //            on GitHub: src/direct adds the updater, REQUEST_INSTALL_PACKAGES and its file path.
+    // assembleRelease builds both: app/build/outputs/apk/store/release/app-store-release.apk and
+    // .../direct/release/app-direct-release.apk; assembleStoreRelease the store APK alone.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("store") { dimension = "distribution"; isDefault = true }
+        create("direct") { dimension = "distribution" }
     }
 
     signingConfigs {
@@ -117,7 +126,6 @@ android {
     // licence texts (repository root LICENSES/, named by SPDX id) are packaged as assets:
     // the licences screen reads them, see assets/licenses.json
     sourceSets["main"].assets.srcDir(rootProject.file("LICENSES"))
-    if (selfUpdate) sourceSets["release"].manifest.srcFile("src/selfupdate/AndroidManifest.xml")
     defaultConfig.manifestPlaceholders["buildId"] = providers.gradleProperty("buildId").getOrElse("0")
 
     packaging {
@@ -133,6 +141,14 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     testOptions { unitTests { isIncludeAndroidResources = true } }
+}
+
+// The commands of CI and the docs ("lintDebug", "testDebugUnitTest") cover both distributions.
+// The direct variant runs only its own tests (updater); everything else runs once, in store.
+tasks.register("lintDebug") { dependsOn("lintStoreDebug", "lintDirectDebug") }
+tasks.register("testDebugUnitTest") { dependsOn("testStoreDebugUnitTest", "testDirectDebugUnitTest") }
+tasks.withType<Test>().matching { it.name.startsWith("testDirect") }.configureEach {
+    filter { includeTestsMatching("app.pocketspectra.update.*") }
 }
 
 dependencies {

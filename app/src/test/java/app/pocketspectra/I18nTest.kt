@@ -64,7 +64,8 @@ class I18nTest {
     @Test fun codeTextsAreInTheFile() {
         val keys = Regex("^@ (.*)$", RegexOption.MULTILINE).findAll(file).map { I18n.unescape(it.groupValues[1]) }.toSet()
         val lit = Regex("""(?<![\w.])(?:tr|N)\(\s*"((?:[^"\\]|\\.)*)"""")
-        val missing = File("src/main/java").walkTopDown().filter { it.extension == "kt" }.flatMap { f ->
+        // main and the two distributions (src/direct, src/store)
+        val missing = listOf("main", "direct", "store").asSequence().flatMap { File("src/$it/java").walkTopDown() }.filter { it.extension == "kt" }.flatMap { f ->
             lit.findAll(f.readText()).map { I18n.unescape(it.groupValues[1].replace("\\\"", "\"")) }.filter { it !in keys }.map { "${f.name}: $it" }
         }.toList()
         assertTrue("not translated (tools/i18n: number.py, tr/*.txt, merge.py):\n" + missing.joinToString("\n"), missing.isEmpty())

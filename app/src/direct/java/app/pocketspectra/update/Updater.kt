@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.update
 
 import android.content.Context
@@ -14,8 +15,8 @@ import java.security.MessageDigest
 
 /**
  * Self update for test builds published with scripts/publish-apk.sh (branch "apk" on GitHub).
- * Active only when the APK declares REQUEST_INSTALL_PACKAGES, which only builds made with
- * -PselfUpdate do (src/selfupdate/AndroidManifest.xml). Store and F-Droid builds never ask.
+ * Only in the "direct" distribution (src/direct, with REQUEST_INSTALL_PACKAGES in its manifest):
+ * store and F-Droid builds contain none of this code.
  */
 object Updater {
     private const val VERSION_URL = "https://raw.githubusercontent.com/Krypt0pr0xy/PocketSpectra/apk/version.json"

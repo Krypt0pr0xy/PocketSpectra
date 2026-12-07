@@ -6944,66 +6944,6 @@ es Código DCS
 fr Code DCS
 pt Código DCS
 zh DCS 数字码
-@ Suche Update …
-en Checking for update …
-es Buscando actualización …
-fr Recherche de mise à jour …
-pt Procurando atualização …
-zh 正在检查更新 …
-@ Nach Updates suchen
-en Check for updates
-es Buscar actualizaciones
-fr Rechercher des mises à jour
-pt Verificar atualizações
-zh 检查更新
-@ Update verfügbar
-en Update available
-es Actualización disponible
-fr Mise à jour disponible
-pt Atualização disponível
-zh 有可用更新
-@ Version {0} ist verfügbar.
-en Version {0} is available.
-es La versión {0} está disponible.
-fr La version {0} est disponible.
-pt A versão {0} está disponível.
-zh 版本 {0} 可用。
-@ Installieren
-en Install
-es Instalar
-fr Installer
-pt Instalar
-zh 安装
-@ Später
-en Later
-es Más tarde
-fr Plus tard
-pt Mais tarde
-zh 稍后
-@ Update wird geladen
-en Downloading update
-es Descargando actualización
-fr Téléchargement de la mise à jour
-pt Baixando atualização
-zh 正在下载更新
-@ Kein Update
-en No update
-es Sin actualización
-fr Pas de mise à jour
-pt Nenhuma atualização
-zh 无更新
-@ Die installierte Version ist aktuell.
-en The installed version is up to date.
-es La versión instalada está actualizada.
-fr La version installée est à jour.
-pt A versão instalada está atualizada.
-zh 已安装的版本是最新的。
-@ Update fehlgeschlagen
-en Update failed
-es Error de actualización
-fr Échec de la mise à jour
-pt Falha na atualização
-zh 更新失败
 @ Digitaler Datenfunk der Flugzeuge, Nachfolger von ACARS. Antenne für ca. 137 MHz (etwa 52 cm), Reichweite bis ca. 200 km.
 en Digital data radio of aircraft, successor of ACARS. Antenna for about 137 MHz (about 52 cm), range up to about 200 km.
 es Radio de datos digital de los aviones, sucesora de ACARS. Antena para unos 137 MHz (unos 52 cm), alcance de hasta unos 200 km.
@@ -7071,3 +7011,63 @@ fr Analogique
 pt Analógico
 zh 模拟
 @ Auto · {0} kHz
+@ Suche Update …
+en Checking for update …
+es Buscando actualización …
+fr Recherche de mise à jour …
+pt Procurando atualização …
+zh 正在检查更新 …
+@ Nach Updates suchen
+en Check for updates
+es Buscar actualizaciones
+fr Rechercher des mises à jour
+pt Verificar atualizações
+zh 检查更新
+@ Update verfügbar
+en Update available
+es Actualización disponible
+fr Mise à jour disponible
+pt Atualização disponível
+zh 有可用更新
+@ Version {0} ist verfügbar.
+en Version {0} is available.
+es La versión {0} está disponible.
+fr La version {0} est disponible.
+pt A versão {0} está disponível.
+zh 版本 {0} 可用。
+@ Installieren
+en Install
+es Instalar
+fr Installer
+pt Instalar
+zh 安装
+@ Später
+en Later
+es Más tarde
+fr Plus tard
+pt Mais tarde
+zh 稍后
+@ Update wird geladen
+en Downloading update
+es Descargando actualización
+fr Téléchargement de la mise à jour
+pt Baixando atualização
+zh 正在下载更新
+@ Kein Update
+en No update
+es Sin actualización
+fr Pas de mise à jour
+pt Nenhuma atualização
+zh 无更新
+@ Die installierte Version ist aktuell.
+en The installed version is up to date.
+es La versión instalada está actualizada.
+fr La version installée est à jour.
+pt A versão instalada está atualizada.
+zh 已安装的版本是最新的。
+@ Update fehlgeschlagen
+en Update failed
+es Error de actualización
+fr Échec de la mise à jour
+pt Falha na atualização
+zh 更新失败

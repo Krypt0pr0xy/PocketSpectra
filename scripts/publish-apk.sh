@@ -5,9 +5,11 @@
 # version.json dort liest die Update-Funktion der App.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# the "direct" distribution: the only one with the in-app update (store builds have none)
 BUILD_ID=$(date +%s)
-if [ "${1:-}" = "--no-build" ]; then BUILD_ID=0; else ./gradlew -q assembleRelease -PselfUpdate -PbuildId="$BUILD_ID"; fi
-APK=app/build/outputs/apk/release/app-release.apk
+if [ "${1:-}" = "--no-build" ]; then BUILD_ID=0; else ./gradlew -q assembleDirectRelease -PbuildId="$BUILD_ID"; fi
+APK=app/build/outputs/apk/direct/release/app-direct-release.apk
+[ -f "$APK" ] || { echo "no signed $APK (keystore.properties missing?)" >&2; exit 1; }
 VER=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
 CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
 REV=$(git rev-parse --short HEAD)

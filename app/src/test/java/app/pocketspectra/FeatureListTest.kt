@@ -31,7 +31,9 @@ class FeatureListTest {
     private val tokens = rows.flatMap { r -> Regex("`([a-z]+):([^`]+)`").findAll(r.auto).map { Triple(r.id, it.groupValues[1], it.groupValues[2]) } }
 
     private val hostTests = Regex("""TESTS=\$\{\*:-([^}]*)}""").find(File(root, "tests/run_all.sh").readText())!!.groupValues[1].split(" ").filter { it.isNotBlank() }
-    private val junitClasses = testDir.walkTopDown().filter { it.extension == "kt" }.map { it.nameWithoutExtension }.toSet()
+    // src/test and the tests of one distribution only (src/testStore, src/testDirect)
+    private val junitClasses = File("src").listFiles { f -> f.name.startsWith("test") }!!.flatMap { File(it, "java").walkTopDown() }
+        .filter { it.extension == "kt" }.map { it.nameWithoutExtension }.toSet()
     private val uiIds = Regex("""see\("([A-Z]-\d\d)"""").findAll(ui).map { it.groupValues[1] }.toSet()
 
     @Test fun numbersAreUnique() {

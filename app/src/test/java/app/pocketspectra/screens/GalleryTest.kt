@@ -50,7 +50,7 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Every screen and sub-menu with sample data, at the size of a typical phone with enlarged
  * text (360 dp wide, font scale 1.15), for the visual review. Output: app/build/gallery.
- * Run: ./gradlew :app:testDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
+ * Run: ./gradlew :app:testStoreDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

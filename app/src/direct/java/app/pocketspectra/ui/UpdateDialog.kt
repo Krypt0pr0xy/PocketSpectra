@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
 import androidx.compose.foundation.layout.Column
@@ -35,7 +36,7 @@ private sealed interface UpState {
 /**
  * Update check for self-updating test builds (see [Updater]). [auto]: silent check at app start,
  * a dialog appears only when a newer version is on the server. Otherwise a button for the settings.
- * Shows nothing at all in store and F-Droid builds.
+ * Only in the direct distribution; the store build has an empty stand-in (src/store).
  */
 @Composable
 fun UpdateCheck(auto: Boolean) {

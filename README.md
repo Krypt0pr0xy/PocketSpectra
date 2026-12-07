@@ -39,7 +39,7 @@
 | 📐 **Extras** | Bandplan, Antennenrechner (startet mit der Frequenz der aktuellen Funktion), Aufnahmen als WAV und Rohsignal |
 | 🎨 **5 Designs** | Standard, Kontrast, Feuilleton, Magazin, Terminal, jeweils hell und dunkel, gleich wie in allen Pocket-Apps |
 | 🌍 **6 Sprachen** | Englisch, Deutsch, Spanisch, Französisch, Portugiesisch, Chinesisch; Handy und Tablet, hoch und quer |
-| ⬆️ **Update in der App** | *Einstellungen → Nach Updates suchen* lädt die neue Version direkt herunter |
+| ⬆️ **Update in der App** | *Einstellungen → Nach Updates suchen* lädt die neue Version direkt herunter (nur die Testversion vom Branch `apk`) |
 
 Alle Funktionen mit Technik und Tests: [docs/FUNKTIONSLISTE.md](docs/FUNKTIONSLISTE.md) · Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md)
 
@@ -54,7 +54,7 @@ Alle Funktionen mit Technik und Tests: [docs/FUNKTIONSLISTE.md](docs/FUNKTIONSLI
 1. [**PocketSpectra.apk**](https://github.com/Krypt0pr0xy/PocketSpectra/raw/apk/PocketSpectra.apk) auf dem Handy herunterladen und öffnen.
 2. Falls gefragt: *Installation aus unbekannten Quellen* erlauben.
 3. RTL-SDR-Stick über einen USB-OTG-Adapter anstecken, oder einen rtl_tcp-Server im WLAN verwenden ([docs/RTL_TCP_SERVER.md](docs/RTL_TCP_SERVER.md)).
-4. Spätere Versionen bietet die App selbst an.
+4. Spätere Versionen bietet die App selbst an. Nur diese Testversion hat ein Update in der App; Store- und F-Droid-Versionen enthalten es nicht.
 
 ## Offline und Datenschutz
 
@@ -69,18 +69,20 @@ kein Tracking, kein Konto. Liste in der App unter *Einstellungen → Über* und 
 scripts/setup_toolchain.sh            # einmalig: JDK, Android SDK/NDK
 scripts/build_tools.sh                # nur nach Änderungen an rtl_433 / dump1090 / multimon-ng / meteor
 ./gradlew build                       # App, Lint und alle JUnit-/UI-Tests
-./gradlew assembleRelease             # -> app/build/outputs/apk/release/app-release.apk
-scripts/publish-apk.sh                # bauen und auf Branch apk veröffentlichen (version.json fürs Update)
+./gradlew assembleStoreRelease        # -> app/build/outputs/apk/store/release/app-store-release.apk (F-Droid, Stores: ohne Updater)
+./gradlew assembleDirectRelease       # -> app/build/outputs/apk/direct/release/app-direct-release.apk (Testversion mit Update in der App)
+./gradlew assembleRelease             # beide
+scripts/publish-apk.sh                # Testversion bauen und auf Branch apk veröffentlichen (version.json fürs Update)
 ```
 
-**Signatur:** Release-APKs werden mit dem eigenen Schlüssel `keystore/pocketspectra-release.jks` signiert. Passwörter stehen in `keystore.properties`. Beide liegen nicht in Git und müssen sicher aufbewahrt werden: Ohne sie lassen sich keine Updates mehr ausliefern, die über eine installierte Version passen. Fehlt `keystore.properties`, ist das Release-APK unsigniert (`app-release-unsigned.apk`) und lässt sich so nicht installieren; der Build sagt das in einer Zeile. Das ist Absicht: Ein versehentlich mit dem Debug-Schlüssel signiertes Release ließe sich später nicht aktualisieren, und F-Droid braucht einen unsignierten Build. Nur zum Ausprobieren am eigenen Gerät signiert `./gradlew assembleRelease -PallowDebugSigning` mit dem Debug-Schlüssel.
+**Signatur:** Release-APKs werden mit dem eigenen Schlüssel `keystore/pocketspectra-release.jks` signiert. Passwörter stehen in `keystore.properties`. Beide liegen nicht in Git und müssen sicher aufbewahrt werden: Ohne sie lassen sich keine Updates mehr ausliefern, die über eine installierte Version passen. Fehlt `keystore.properties`, ist das Release-APK unsigniert (`app-store-release-unsigned.apk`) und lässt sich so nicht installieren; der Build sagt das in einer Zeile. Das ist Absicht: Ein versehentlich mit dem Debug-Schlüssel signiertes Release ließe sich später nicht aktualisieren, und F-Droid braucht einen unsignierten Build. Nur zum Ausprobieren am eigenen Gerät signiert `./gradlew assembleRelease -PallowDebugSigning` mit dem Debug-Schlüssel.
 
 ### Tests
 
 ```
 tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr m17 rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf fax rtty dcf77 tetra
-./gradlew :app:testDebugUnitTest                    # JUnit (Parser, Antennenrechner, …)
-./gradlew :app:testDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
+./gradlew :app:testDebugUnitTest                    # JUnit (Parser, Antennenrechner, …) beider Ausgaben (store, direct)
+./gradlew :app:testStoreDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
                                                    # Bildschirmfotos aller Ansichten in 4 Größen + Schrift 130 % -> app/build/gallery
 ```
 
