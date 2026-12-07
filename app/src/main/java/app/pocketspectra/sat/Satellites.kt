@@ -76,12 +76,20 @@ class SatelliteStore(private val ctx: Context, private val scope: CoroutineScope
     fun ageDays(now: Long = System.currentTimeMillis()): Double =
         _tles.value.values.maxOfOrNull { it.ageDays(now) } ?: 999.0
 
+    private var lastAttempt = 0L
+    private val RETRY_MS = 2 * 3_600_000L
+
     /** Downloads fresh elements if online and the stored ones are older than [maxAgeHours] (one request per satellite). */
     fun syncIfNeeded(force: Boolean = false, maxAgeHours: Int = 12) {
         if (_syncing.value) return
-        val stale = System.currentTimeMillis() - _lastSync.value > maxAgeHours * 3_600_000L
+        val now = System.currentTimeMillis()
+        val stale = now - _lastSync.value > maxAgeHours * 3_600_000L
         if (!force && !stale) return
+        // a download that brought nothing (rate limit, error page) is not repeated at every
+        // opening of the screen: at most every 2 hours unless the user asks
+        if (!force && now - lastAttempt < RETRY_MS) return
         if (!isOnline(ctx)) return
+        lastAttempt = now
         _syncing.value = true
         scope.launch(Dispatchers.IO) {
             try {

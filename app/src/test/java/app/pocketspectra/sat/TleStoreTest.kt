@@ -15,10 +15,12 @@ class TleStoreTest {
     private val bundled = File("src/main/assets/tle.txt").readText()
     private val all = Tle.parseAll(bundled)
 
-    /** The same elements with the epoch day moved (the checksum is not checked by the parser). */
+    /** The same elements with the epoch day moved, line checksum written anew (the parser checks it). */
     private fun moved(t: Tle, days: Int): String {
         val day = t.line1.substring(20, 23).toInt() + days
-        return "${t.name}\n${t.line1.substring(0, 20)}${"%03d".format(day)}${t.line1.substring(23)}\n${t.line2}\n"
+        val l1 = "${t.line1.substring(0, 20)}${"%03d".format(day)}${t.line1.substring(23, 68)}"
+        val sum = l1.sumOf { c -> if (c.isDigit()) c - '0' else if (c == '-') 1 else 0 } % 10
+        return "${t.name}\n$l1$sum\n${t.line2}\n"
     }
 
     @Test fun withoutStoredFileTheBundledSetIsUsed() {
