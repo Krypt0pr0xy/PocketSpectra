@@ -140,7 +140,10 @@ struct Sig { double hz, widthHz, db; double sbDb = -999, sbHz = 0, fadeDb = 0; }
 static void frame(std::vector<float>& db, double center, double fs, const std::vector<Sig>& s, std::mt19937& rng, double t) {
   const int n = (int)db.size();
   std::vector<double> p(n, std::pow(10.0, -70 / 10.0));
-  std::gamma_distribution<double> g(3.0, 1.0 / 3.0);  // 3 averaged FFTs
+  // power of noise averaged over 3 FFTs: mean of three exponentials, from the generator's raw output
+  // (the standard distributions differ between libraries: the same numbers on every compiler)
+  auto u01 = [&] { return (rng() + 0.5) / 4294967296.0; };
+  auto g = [&](std::mt19937&) { return -(std::log(u01()) + std::log(u01()) + std::log(u01())) / 3; };
   const double bin = fs / n;
   auto carrier = [&](double hz, double P) {
     double k = (hz - center) / bin + n / 2;
@@ -231,13 +234,14 @@ static void testDetect() {
     // relative to the centre there is now and then a carrier in the next view too, which must not
     // look like a line that moves with the tuning
     int hit = 0;
+    std::mt19937 r3(29);  // own generator: the same numbers on every compiler
     for (int t = 0; t < 20; t++) {
       SpurDetector det;
       for (int v = 0; v < 8; v++) {
         const double c = 150e6 + v * 1.6e6;
         std::vector<Sig> s;
-        for (int i = 0; i < 30; i++) s.push_back({c - 0.8e6 + (double)(rng() % 64) * 25000 + 6250, 0, -45 + (double)(rng() % 20)});
-        runFrames(det, s, c, 8, rng);
+        for (int i = 0; i < 30; i++) s.push_back({c - 0.8e6 + (double)(r3() % 64) * 25000 + 6250, 0, -45 + (double)(r3() % 20)});
+        runFrames(det, s, c, 8, r3);
       }
       hit += det.count();
     }
