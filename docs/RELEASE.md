@@ -75,7 +75,10 @@ https://f-droid.org/docs/Reproducible_Builds/, gelesen 07.12.2026). Sonst signie
 eigenem Schlüssel, und die F-Droid-APK lässt sich nicht über eine GitHub- oder Play-APK installieren
 und umgekehrt. Was dafür bekannt ist:
 
-- **Kotlin/Dex:** gleich zwischen Ordnern (siehe oben), wenn frisch gebaut.
+- **Kotlin/Dex:** gleich zwischen Ordnern (siehe oben), wenn frisch gebaut. Auch zwischen Rechnern:
+  Die unsignierte Release-APK aus CI (Linux, Temurin 17) und ein sauberer Build desselben Stands
+  unter macOS (JDK 17) waren am 07.12.2026 in allen Dateien gleich außer `libpocketspectra.so`
+  (`classes.dex`, Baseline-Profil, Ressourcen, Decoder-Programme gleich).
 - **Decoder-Programme** (`jniLibs`): bitgleich, CI baut sie bei jedem Lauf nach und vergleicht.
 - **`libpocketspectra.so`:** Die Release-Bibliothek wird mit Debug-Informationen gebaut und danach
   gestrippt; die Build-ID bleibt und wird aus dem Ergebnis *mit* Debug-Informationen berechnet.
