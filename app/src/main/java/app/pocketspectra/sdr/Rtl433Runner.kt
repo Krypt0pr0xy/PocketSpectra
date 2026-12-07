@@ -104,7 +104,7 @@ class Rtl433Runner(private val ctx: Context) {
             onExit = { msg -> if (msg != null) _error.value = msg },
         )
         if (_error.value == null) Engine.rawSetFifo(fifo)
-        pruneOldCaptures()
+        kotlin.concurrent.thread(name = "rtl_433 prune") { pruneOldCaptures() }  // not on the main thread
     }
 
     /** Ends rtl_433. */
@@ -202,12 +202,25 @@ class Rtl433Runner(private val ctx: Context) {
             decodedAs = decoded,
         )
         _captures.update { (listOf(cap) + it).take(200) }
+        // a busy band saves one file per unknown burst: keep the folder bounded during the session too
+        if (file != null && ++savedSincePrune >= PRUNE_EVERY) {
+            savedSincePrune = 0
+            pruneOldCaptures()
+        }
     }
 
-    /** Keeps the capture folder bounded (newest 300 files). */
-    private fun pruneOldCaptures() {
+    private var savedSincePrune = 0
+
+    /** Keeps the capture folder bounded (newest [MAX_CAPTURE_FILES] files). */
+    internal fun pruneOldCaptures() {
         val files = capturesRoot.walkTopDown().filter { it.isFile }.sortedByDescending { it.lastModified() }.toList()
-        files.drop(300).forEach { it.delete() }
+        files.drop(MAX_CAPTURE_FILES).forEach { it.delete() }
+    }
+
+    companion object {
+        const val MAX_CAPTURE_FILES = 300
+        /** Pruned again after this many new files. */
+        const val PRUNE_EVERY = 50
     }
 }
 
