@@ -1,0 +1,36 @@
+#1234
+en Voice
+es Voz
+fr Voix
+pt Voz
+zh 语音
+#1235
+en While the filter is off, your own interference marks are not removed either.
+es Mientras el filtro esté apagado, tampoco se eliminan tus propias interferencias.
+fr Tant que le filtre est désactivé, vos propres parasites ne sont pas supprimés non plus.
+pt Enquanto o filtro estiver desligado, suas próprias interferências também não são removidas.
+zh 过滤器关闭时，你自己标记的干扰也不会被去除。
+#1236
+en The automatic interference filter was off and is now on; “Undo” switches it off again.
+es El filtro automático de interferencias estaba apagado y ahora está activado; «Deshacer» lo vuelve a apagar.
+fr Le filtre automatique des parasites était désactivé et il est maintenant activé ; « Annuler » le désactive à nouveau.
+pt O filtro automático de interferências estava desligado e agora está ligado; “Desfazer” o desliga de novo.
+zh 自动干扰过滤器原本关闭，现已开启；“撤销”会再次关闭它。
+#1237
+en 1 interference line in the receive channel is being removed.
+es Se está eliminando 1 línea de interferencia en el canal de recepción.
+fr 1 raie parasite est supprimée dans le canal de réception.
+pt 1 linha de interferência no canal de recepção está sendo removida.
+zh 正在去除接收信道中的 1 条干扰谱线。
+#1238
+en {0} interference lines in the receive channel are being removed.
+es Se están eliminando {0} líneas de interferencia en el canal de recepción.
+fr {0} raies parasites sont supprimées dans le canal de réception.
+pt {0} linhas de interferência no canal de recepção estão sendo removidas.
+zh 正在去除接收信道中的 {0} 条干扰谱线。
+#1239
+en Switch the automatic filter off
+es Apagar el filtro automático
+fr Désactiver le filtre automatique
+pt Desligar o filtro automático
+zh 关闭自动过滤器

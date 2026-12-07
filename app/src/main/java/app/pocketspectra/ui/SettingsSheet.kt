@@ -175,6 +175,10 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 }
             }
             ManualSpurList()
+            // the own lines are notched by the same filter: switched off, nothing is removed
+            if (!s.spurFilter && Radio.manualSpurs().isNotEmpty()) {
+                Text(tr("Solange der Filter aus ist, werden auch die eigenen Störsignale nicht entfernt."), color = Warn, fontSize = Type.Caption)
+            }
 
             SectionTitle(tr("Hardware"))
             SwitchRow(

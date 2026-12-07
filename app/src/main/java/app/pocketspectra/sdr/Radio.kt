@@ -1643,7 +1643,8 @@ object Radio : UsbConnector.Listener {
         else Triple(0, 0, 0.0)
 
     /** Result of marking a signal as interference by hand. */
-    data class SpurMarkResult(val code: Int, val hz: Double, val widthHz: Double, val promDb: Double) {
+    /** [filterSwitchedOn]: the automatic filter was off and had to be switched on for the line. */
+    data class SpurMarkResult(val code: Int, val hz: Double, val widthHz: Double, val promDb: Double, val filterSwitchedOn: Boolean = false) {
         val ok get() = code == 0
     }
 
@@ -1656,7 +1657,9 @@ object Radio : UsbConnector.Listener {
         val key = deviceKey
         if (!Engine.loaded || _device.value !is DeviceState.Connected || key == null) return SpurMarkResult(3, 0.0, 0.0, 0.0)
         val v = Engine.spurMark(hz.toDouble(), searchHz.toDouble())
-        val r = SpurMarkResult(v[0].toInt(), v[1], v[2], v[3])
+        // a marked line is only notched while the filter is on: it is switched on (and the
+        // dialog says so; "Rückgängig" switches it off again)
+        val r = SpurMarkResult(v[0].toInt(), v[1], v[2], v[3], filterSwitchedOn = v[0].toInt() == 0 && !_settings.value.spurFilter)
         if (r.ok) {
             prefs.setSpurManualFor(key, prefs.spurManualFor(key) + (r.hz to r.widthHz.toFloat()))
             if (!_settings.value.spurFilter) updateSettings { it.copy(spurFilter = true) }
@@ -1667,6 +1670,22 @@ object Radio : UsbConnector.Listener {
 
     /** Lines marked by hand (frequency Hz, width Hz). */
     fun manualSpurs(): List<Pair<Double, Float>> = deviceKey?.let { prefs.spurManualFor(it) }.orEmpty()
+
+    /** "Rückgängig" after marking: removes the line and puts the automatic filter back as it was. */
+    fun undoSpurMark(r: SpurMarkResult) {
+        removeManualSpur(r.hz)
+        if (r.filterSwitchedOn) updateSettings { it.copy(spurFilter = false) }
+    }
+
+    /**
+     * Interference lines removed in the receive channel of [freqHz] ([bandwidth] wide) right now:
+     * learned ones the engine notches there, at least the own lines inside the channel.
+     */
+    fun spursInChannel(freqHz: Long, bandwidth: Int): Int {
+        if (!_settings.value.spurFilter) return 0
+        val own = manualSpurs().count { kotlin.math.abs(it.first - freqHz) <= bandwidth / 2.0 }
+        return maxOf(spurStatus().second, own)
+    }
 
     fun removeManualSpur(hz: Double) {
         deviceKey?.let { k -> prefs.setSpurManualFor(k, prefs.spurManualFor(k).filter { kotlin.math.abs(it.first - hz) > 1.0 }) }

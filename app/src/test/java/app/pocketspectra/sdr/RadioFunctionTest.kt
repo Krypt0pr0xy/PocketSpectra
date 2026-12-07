@@ -303,6 +303,27 @@ class RadioFunctionTest {
         } finally { listOf("info", "spurMark", "spurManualList").forEach { fake.answers.remove(it) } }
     }
 
+    /** Marking a line with the automatic filter off switches it on; "Rückgängig" switches it off again. */
+    @Test fun undoMarkRestoresTheFilterSwitch() {
+        fake.answers["info"] = { "Stick A" }
+        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
+        try {
+            stickOpened()
+            Radio.updateSettings { it.copy(spurFilter = false) }
+            val r = Radio.markSpur(145_012_500, 5_000)
+            assertEquals(true, r.filterSwitchedOn)
+            assertEquals(true, Radio.settings.value.spurFilter)
+            assertEquals(1, Radio.spursInChannel(145_012_500, 12_500))
+            Radio.undoSpurMark(r)
+            assertEquals(false, Radio.settings.value.spurFilter)
+            assertEquals(0, Radio.manualSpurs().size)
+            assertEquals(0, Radio.spursInChannel(145_012_500, 12_500))
+        } finally {
+            Radio.updateSettings { it.copy(spurFilter = true) }
+            listOf("info", "spurMark").forEach { fake.answers.remove(it) }
+        }
+    }
+
     companion object { private var ready = false }
 }
 

@@ -4938,5 +4938,25 @@
 [
 "Sprache||TETRA",
 "ui/TetraScreen.kt:61"
+],
+[
+"Solange der Filter aus ist, werden auch die eigenen Störsignale nicht entfernt.",
+"ui/SettingsSheet.kt:180"
+],
+[
+"Der automatische Störfilter war ausgeschaltet und ist jetzt an; „Rückgängig“ schaltet ihn wieder aus.",
+"ui/SpurMark.kt:68"
+],
+[
+"1 Störlinie im Empfangskanal wird entfernt.",
+"ui/SpurMark.kt:131"
+],
+[
+"{0} Störlinien im Empfangskanal werden entfernt.",
+"ui/SpurMark.kt:131"
+],
+[
+"Automatischen Filter ausschalten",
+"ui/SpurMark.kt:138"
 ]
 ]

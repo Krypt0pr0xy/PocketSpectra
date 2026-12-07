@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,14 +23,19 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.i18n.I18n
 import app.pocketspectra.i18n.tr
 import app.pocketspectra.sdr.Radio
+import kotlinx.coroutines.delay
 
 private fun mhz(hz: Double) = String.format(I18n.locale, "%.4f", hz / 1e6)
 private fun khz(hz: Double) = String.format(I18n.locale, "%.1f", hz / 1e3)
@@ -55,7 +64,8 @@ fun MarkSpurButton(freqHz: Long, channelHz: Int, modifier: Modifier = Modifier) 
     val (title, text) = when (r.code) {
         0 -> tr("Störsignal wird gefiltert") to
             tr("Bei {0} MHz: {1} kHz breit, {2} dB über dem Rauschen. Es wird ab jetzt aus dem Empfang entfernt, auch nach einem Neustart. Löschen unter Einstellungen → Störungen.",
-                mhz(r.hz), khz(r.widthHz), r.promDb.toInt())
+                mhz(r.hz), khz(r.widthHz), r.promDb.toInt()) +
+                if (r.filterSwitchedOn) "\n\n" + tr("Der automatische Störfilter war ausgeschaltet und ist jetzt an; „Rückgängig“ schaltet ihn wieder aus.") else ""
         1 -> tr("Kein Störsignal gefunden") to
             tr("An der eingestellten Frequenz ist nichts deutlich über dem Rauschen. Stelle genau auf die Störung ein (im Spektrum antippen) und versuche es nochmal.")
         2 -> tr("Zu breit zum Filtern") to
@@ -70,7 +80,7 @@ fun MarkSpurButton(freqHz: Long, channelHz: Int, modifier: Modifier = Modifier) 
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = { TextButton(onClick = close) { Text("OK") } },
-        dismissButton = if (r.ok) ({ TextButton(onClick = { Radio.removeManualSpur(r.hz); close() }) { Text(tr("Rückgängig")) } }) else null,
+        dismissButton = if (r.ok) ({ TextButton(onClick = { Radio.undoSpurMark(r); close() }) { Text(tr("Rückgängig")) } }) else null,
     )
 }
 
@@ -94,3 +104,39 @@ fun ManualSpurList() {
         }
     }
 }
+
+/**
+ * "FILTER n" beside SQUELCH and AFC while interference lines are removed in the receive channel
+ * of [freqHz]; a tap shows what is filtered, with the own lines to delete and a way to switch the
+ * automatic filter off.
+ */
+@Composable
+fun SpurFilterBadge(freqHz: Long, bandwidth: Int, active: Boolean) {
+    if (!active) return
+    val n by produceState(0, freqHz, bandwidth) {
+        while (true) { value = Radio.spursInChannel(freqHz, bandwidth); delay(1000) }
+    }
+    if (n == 0) return
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.clip(RoundedCornerShape(Corner.S)).clickable { open = true }.semantics { contentDescription = tr("Störungen") }) {
+        Badge("FILTER $n", Warn)
+    }
+    if (!open) return
+    val close = { open = false }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(tr("Störungen")) },
+        text = {
+            Column {
+                Text(if (n == 1) tr("1 Störlinie im Empfangskanal wird entfernt.") else tr("{0} Störlinien im Empfangskanal werden entfernt.", n))
+                Spacer(Modifier.height(8.dp))
+                ManualSpurList()
+            }
+        },
+        confirmButton = { TextButton(onClick = close) { Text("OK") } },
+        dismissButton = {
+            TextButton(onClick = { Radio.updateSettings { it.copy(spurFilter = false) }; close() }) { Text(tr("Automatischen Filter ausschalten")) }
+        },
+    )
+}
+
