@@ -27,10 +27,18 @@ data class FoundServer(val host: String, val port: Int, val tuner: String) {
 }
 
 /**
- * State of the search: running, and the servers found so far. [noNetwork]: no WLAN/LAN;
- * [notPrivate]: the network uses public addresses, so no address was asked.
+ * State of the search: running ([done] of [total] addresses asked), and the servers found so far.
+ * [noNetwork]: no WLAN/LAN; [notPrivate]: the network uses public addresses, nothing was asked.
  */
-data class DiscoveryState(val scanning: Boolean = false, val servers: List<FoundServer> = emptyList(), val lastScan: Long = 0, val noNetwork: Boolean = false, val notPrivate: Boolean = false)
+data class DiscoveryState(
+    val scanning: Boolean = false,
+    val servers: List<FoundServer> = emptyList(),
+    val lastScan: Long = 0,
+    val noNetwork: Boolean = false,
+    val notPrivate: Boolean = false,
+    val done: Int = 0,
+    val total: Int = 0,
+)
 
 /** Which addresses the search may ask: pure, see ScanPlanTest. */
 object ScanPlan {
@@ -79,19 +87,39 @@ object NetDiscovery {
     private const val CONNECT_MS = 350
     private const val READ_MS = 900
 
-    /** Starts a search unless one runs (or one finished less than [minAgeMs] ago). */
-    fun scan(ctx: Context, extraPort: Int = 1234, minAgeMs: Long = 0) {
+    private var autoDone = false
+
+    /** Starts one search unless one runs. Nothing is connected: the servers found are listed. */
+    fun scan(ctx: Context, extraPort: Int = 1234) {
         if (job?.isActive == true) return
-        if (minAgeMs > 0 && System.currentTimeMillis() - _state.value.lastScan < minAgeMs) return
+        searches++
+        _state.value = DiscoveryState(scanning = true)
         job = Radio.scope.launch {
-            _state.update { it.copy(scanning = true) }
             val found = runCatching { search(ctx.applicationContext, extraPort) }.getOrElse {
+                if (it is kotlinx.coroutines.CancellationException) throw it
                 AppLog.w("Serversuche: ${it.message}"); null
             }
-            _state.value = DiscoveryState(false, found?.servers.orEmpty(), System.currentTimeMillis(), noNetwork = found == null, notPrivate = found?.notPrivate == true)
+            _state.update { DiscoveryState(false, found?.servers.orEmpty(), System.currentTimeMillis(), noNetwork = found == null, notPrivate = found?.notPrivate == true, done = it.done, total = it.total) }
             if (!found?.servers.isNullOrEmpty()) AppLog.i("Serversuche: ${found!!.servers.size} rtl_tcp-Server gefunden")
         }
     }
+
+    /** The search at a start without a stick: once per process, not again every time the hint appears. */
+    fun scanOnce(ctx: Context, extraPort: Int) {
+        if (autoDone) return
+        autoDone = true
+        scan(ctx, extraPort)
+    }
+
+    /** Stops a running search; what was found so far stays listed. */
+    fun cancel() {
+        job?.cancel()
+        _state.update { it.copy(scanning = false) }
+    }
+
+    /** Number of searches started in this process (tests: nothing searches unasked). */
+    @Volatile var searches = 0
+        private set
 
     private class Found(val servers: List<FoundServer>, val notPrivate: Boolean = false)
 
@@ -102,10 +130,14 @@ object NetDiscovery {
         if (hosts.isEmpty()) return Found(emptyList(), notPrivate = true)
         val ports = listOf(1234, extraPort).distinct()
         val sem = Semaphore(ScanPlan.PARALLEL)
+        val targets = hosts.flatMap { h -> ports.map { h to it } }
+        _state.update { it.copy(total = targets.size, done = 0) }
         return withContext(Dispatchers.IO) {
             coroutineScope {
-                hosts.flatMap { h -> ports.map { h to it } }.map { (h, p) ->
-                    async { sem.withPermit { probe(h, p) } }
+                targets.map { (h, p) ->
+                    async {
+                        sem.withPermit { probe(h, p).also { _state.update { s -> s.copy(done = s.done + 1) } } }
+                    }
                 }.awaitAll().filterNotNull()
             }
         }.sortedBy { it.host.substringAfterLast('.').toIntOrNull() ?: 0 }.let { Found(it) }

@@ -3,6 +3,8 @@ package app.pocketspectra.sdr
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import app.pocketspectra.screens.ComposeActivityRule
 import app.pocketspectra.ui.PocketSpectraTheme
@@ -48,6 +50,8 @@ class NetSearchTest {
         set(Radio, "_source", SourceConfig(false, "192.168.1.20", 1234))
         set(Radio, "_device", DeviceState.NoDevice)
         set(Radio, "_function", Function.IDLE)
+        // the one automatic search of the process is over
+        NetDiscovery.javaClass.getDeclaredField("autoDone").apply { isAccessible = true }.setBoolean(NetDiscovery, true)
     }
 
     @Test fun rememberedServerIsListedNotConnected() {
@@ -61,6 +65,25 @@ class NetSearchTest {
         assertFalse("source switched to the network", Radio.source.value.network)
         assertFalse("network source stored", Radio.prefs.networkSource)
         assertEquals(DeviceState.NoDevice, Radio.device.value)
+    }
+
+    @Test fun runningSearchShowsProgressAndCancels() {
+        set(NetDiscovery, "_state", DiscoveryState(scanning = true, done = 40, total = 253))
+        compose.setContent { PocketSpectraTheme { app.pocketspectra.App() } }
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithText("40 von 253", substring = true).fetchSemanticsNodes().isNotEmpty())
+        compose.onAllNodesWithText("Abbrechen").onFirst().performClick()
+        compose.waitForIdle()
+        assertFalse(NetDiscovery.state.value.scanning)
+    }
+
+    @Test fun noSearchUnderTheIntroduction() {
+        Radio.prefs.onboardingDone = false
+        NetDiscovery.javaClass.getDeclaredField("autoDone").apply { isAccessible = true }.setBoolean(NetDiscovery, false)
+        val before = NetDiscovery.searches
+        compose.setContent { PocketSpectraTheme { app.pocketspectra.App() } }
+        compose.waitForIdle()
+        assertEquals("searched while the first-start dialog was open", before, NetDiscovery.searches)
     }
 
     companion object { private var ready = false }

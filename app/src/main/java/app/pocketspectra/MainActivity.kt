@@ -198,7 +198,7 @@ internal fun App() {
             bottomBar = { BottomBar(tab, fn, selectTab) },
         ) { pad ->
             Column(Modifier.fillMaxSize().padding(pad)) {
-                AppContent(tab, wide, lastExit, onTab = selectTab, onSettings = { showSettings = true }) { lastExit = null }
+                AppContent(tab, wide, lastExit, introOpen = intro, onTab = selectTab, onSettings = { showSettings = true }) { lastExit = null }
             }
         }
         else -> Row(Modifier.fillMaxSize().background(Bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -234,7 +234,7 @@ internal fun App() {
                         windowInsets = WindowInsets(0),
                     )
                 }
-                AppContent(tab, wide, lastExit, onTab = selectTab, onSettings = { showSettings = true }) { lastExit = null }
+                AppContent(tab, wide, lastExit, introOpen = intro, onTab = selectTab, onSettings = { showSettings = true }) { lastExit = null }
             }
         }
     }
@@ -344,7 +344,7 @@ private fun BottomBar(tab: Int, fn: Function, onSelect: (Int) -> Unit) {
 
 /** Content of the selected tab with the crash hint and the stick connection hint on top. */
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Int, wide: Boolean, lastExit: String?, onTab: (Int) -> Unit, onSettings: () -> Unit, onExitSeen: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Int, wide: Boolean, lastExit: String?, introOpen: Boolean, onTab: (Int) -> Unit, onSettings: () -> Unit, onExitSeen: () -> Unit) {
     val device by Radio.device.collectAsState()
     if (lastExit != null) {
         Surface(color = Surface1, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
@@ -368,7 +368,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Int, 
             else tr("Nicht mit dem rtl_tcp-Server {0} verbunden.", source.address),
             if (source.host.isBlank()) tr("Einstellungen") else tr("Verbinden"),
         ) { if (source.host.isBlank()) onSettings() else Radio.connect() }
-        else NoStickHint(onSettings)
+        else NoStickHint(autoSearch = !introOpen)
         is DeviceState.Connecting -> DeviceHint(tr("Verbinde mit dem rtl_tcp-Server {0} …", d.target), tr("Abbrechen")) { Radio.stop() }
         DeviceState.WaitingForPermission -> DeviceHint(
             tr("Bitte erlaube den Zugriff auf den USB-Stick im Systemdialog."),
@@ -436,46 +436,19 @@ private fun DeviceChip(d: DeviceState, compact: Boolean = false) {
 }
 
 /**
- * No USB stick: searches the WLAN for rtl_tcp servers in the background (again every 30 s while
- * the hint is shown). A found server is one tap away; nothing connects and the source setting
- * does not change without that tap.
+ * No USB stick. Without the introduction open, the WLAN is searched once for rtl_tcp servers
+ * ([NetDiscovery.scanOnce]); "Server im Netzwerk suchen" searches again. A found server is one
+ * tap away; nothing connects and the source setting does not change without that tap.
  */
 @Composable
-private fun NoStickHint(onSettings: () -> Unit) {
+private fun NoStickHint(autoSearch: Boolean) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val disc by app.pocketspectra.sdr.NetDiscovery.state.collectAsState()
-    LaunchedEffect(Unit) {
-        while (true) {
-            app.pocketspectra.sdr.NetDiscovery.scan(ctx, Radio.prefs.netPort, minAgeMs = 25_000)
-            kotlinx.coroutines.delay(30_000)
-        }
-    }
-    val text = tr("Kein RTL-SDR-Stick gefunden. Stecke den Stick über einen USB-OTG-Adapter an.")
+    if (autoSearch) LaunchedEffect(Unit) { app.pocketspectra.sdr.NetDiscovery.scanOnce(ctx, Radio.prefs.netPort) }
     Surface(color = Surface1, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
         Column(Modifier.padding(16.dp)) {
-            Text(text, fontSize = 16.sp)
-            when {
-                disc.servers.isNotEmpty() -> {
-                    Text(tr("rtl_tcp-Server im Netzwerk gefunden:"), fontSize = 14.sp, color = TextDim, modifier = Modifier.padding(top = 10.dp))
-                    disc.servers.forEach { s ->
-                        androidx.compose.material3.FilledTonalButton(onClick = { Radio.setSource(true, s.host, s.port) }, modifier = Modifier.padding(top = 6.dp)) {
-                            Text(tr("Verbinden mit {0} ({1})", s.address, s.tuner))
-                        }
-                    }
-                }
-                disc.scanning -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
-                    androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text(tr("Suche rtl_tcp-Server im Netzwerk …"), fontSize = 14.sp, color = TextDim)
-                }
-                disc.lastScan > 0 && !disc.noNetwork -> Text(tr("Kein rtl_tcp-Server im Netzwerk gefunden."), fontSize = 14.sp, color = TextDim, modifier = Modifier.padding(top = 10.dp))
-            }
-            Row {
-                androidx.compose.material3.Button(onClick = {
-                    Radio.connect()
-                    app.pocketspectra.sdr.NetDiscovery.scan(ctx, Radio.prefs.netPort)
-                }, modifier = Modifier.padding(top = 12.dp)) { Text(tr("Erneut suchen")) }
-            }
+            Text(tr("Kein RTL-SDR-Stick gefunden. Stecke den Stick über einen USB-OTG-Adapter an."), fontSize = 16.sp)
+            androidx.compose.material3.Button(onClick = { Radio.connect() }, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)) { Text(tr("Erneut suchen")) }
+            app.pocketspectra.ui.ServerSearch(Radio.prefs.netPort) { s -> Radio.setSource(true, s.host, s.port) }
         }
     }
 }

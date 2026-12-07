@@ -4918,5 +4918,17 @@
 [
 "Dieses Netz hat keine privaten Adressen: Hier wird nicht gesucht.",
 "ui/SettingsSheet.kt:353"
+],
+[
+"Der Server, den du in den Einstellungen einträgst oder aus der Suche antippst. Die Suche fragt die Adressen deines WLANs (nur private Netze) nach rtl_tcp ab: einmal, wenn die App ohne Stick startet, und wenn du „Server im Netzwerk suchen“ antippst. Sie verbindet nie von selbst.",
+"ui/About.kt:116"
+],
+[
+"Die Suche fragt die Adressen dieses WLANs nach einem rtl_tcp-Server ab.",
+"ui/ServerSearch.kt:35"
+],
+[
+"Suche … {0} von {1}",
+"ui/ServerSearch.kt:43"
 ]
 ]

@@ -113,7 +113,7 @@ private val SERVICES get() = listOf(
     ),
     Service(
         "rtl_tcp", tr("Stick im Netzwerk"),
-        tr("Nur der Server, den du in den Einstellungen einträgst."),
+        tr("Der Server, den du in den Einstellungen einträgst oder aus der Suche antippst. Die Suche fragt die Adressen deines WLANs (nur private Netze) nach rtl_tcp ab: einmal, wenn die App ohne Stick startet, und wenn du „Server im Netzwerk suchen“ antippst. Sie verbindet nie von selbst."),
     ),
 ) + listOfNotNull(updateService()?.let { (host, use, contacted) -> Service(host, use, contacted) })
 
