@@ -768,8 +768,18 @@ object Radio : UsbConnector.Listener {
         prefs.spurManual.forEach { (hz, w) -> Engine.spurManualAdd(hz, w) }
         Engine.setVolume(1f) // no in-app volume: the phone buttons set the level
         Engine.setNoiseReduction(_analog.value.nr)
-        // VDL2 runs without AFC, the sonde function always with it
-        if (_function.value != Function.VDL2 && _function.value != Function.TETRA) Engine.setAfc(_function.value == Function.SONDE || _analog.value.afc)
+        Engine.setAfc(afcFor(_function.value))
+    }
+
+    /**
+     * The AFC a function runs with, for its start and for every settings change while it runs:
+     * off where the signal must stay where it is (VDL2, TETRA) or the decoder finds the carrier
+     * itself (DCF77), always on for the sondes, the radio's switch otherwise.
+     */
+    private fun afcFor(f: Function): Boolean = when (f) {
+        Function.VDL2, Function.TETRA, Function.DCF77 -> false
+        Function.SONDE -> true
+        else -> _analog.value.afc
     }
 
     /** Changes settings from the UI, stores them and applies them right away if connected. */

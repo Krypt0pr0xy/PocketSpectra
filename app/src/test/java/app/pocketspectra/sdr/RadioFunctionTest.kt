@@ -97,6 +97,20 @@ class RadioFunctionTest {
         assertEquals(true, fake.last("setAudioMuted"))
     }
 
+    /** A settings change (gain, ppm …) keeps the AFC the function set, whatever the radio's switch says. */
+    @Test fun settingsChangeKeepsTheAfcOfTheFunction() {
+        Radio.setAfc(true)
+        val expected = mapOf(Function.DCF77 to false, Function.VDL2 to false, Function.TETRA to false, Function.SONDE to true, Function.RADIO to true)
+        for ((f, afc) in expected) {
+            start(f)
+            Radio.updateSettings { it.copy(gain = it.gain) }
+            idle()
+            assertEquals("$f: AFC after a settings change", afc, fake.last("setAfc"))
+            Radio.stop(); idle()
+        }
+        Radio.setAfc(false)
+    }
+
     /** A call silences the radio; after a stop during the call the next start is audible again. */
     @Test fun volumeComesBackAfterATransientFocusLoss() {
         start(Function.RADIO)
