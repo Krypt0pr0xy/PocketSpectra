@@ -68,7 +68,12 @@ struct Heard {
     float afc = 0;  // where the fine tuning ended
     int good(const Type& t) const {  // frames of the right type (DFM: any model name) and, once known, serial
         int n = 0;
-        for (auto& f : frames) n += f.hasPos && (f.type == t.name || (f.serial.empty() && f.type == "DFM")) && (f.serial.empty() || f.serial == t.serial);
+        // DFM has no checksum: its first position waits for the next second, the frame comes without
+        for (size_t i = 0; i < frames.size(); i++) {
+            const SondeFrame& f = frames[i];
+            const bool dfm = f.type.rfind("DFM", 0) == 0;
+            n += (f.hasPos || (dfm && i == 0)) && (f.type == t.name || (f.serial.empty() && f.type == "DFM")) && (f.serial.empty() || f.serial == t.serial);
+        }
         return n;
     }
     // Frame starts counted by decoders of the other filter class (RS41 and DFM narrow, M10 and

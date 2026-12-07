@@ -30,7 +30,8 @@ static Result decode(const std::vector<float>& disc, int rate, const char* type,
         const SondeFrame& f = r.got[i];
         const int sec = f.frame;
         r.secs.push_back(sec);
-        bool ok = f.hasPos && std::fabs(f.lat - latOf(sec)) < 1e-6 && std::fabs(f.lon + 11.5) < 1e-6 && std::fabs(f.alt - altOf(sec)) < 0.01;
+        // the first position of a run waits for the next second to confirm it (the format has no checksum)
+        bool ok = f.hasPos ? std::fabs(f.lat - latOf(sec)) < 1e-6 && std::fabs(f.lon + 11.5) < 1e-6 && std::fabs(f.alt - altOf(sec)) < 0.01 : i == 0;
         ok &= std::fabs(f.vU + 3.45) < 0.005 && std::fabs(f.vE - 12.34 * std::sin(210 * M_PI / 180)) < 0.005 && std::fabs(f.vN - 12.34 * std::cos(210 * M_PI / 180)) < 0.005;
         ok &= f.sats == 11;
         if (f.serial.empty()) ok &= f.type == "DFM";
@@ -216,6 +217,17 @@ int main() {
               list(r.secs).c_str(), r.valuesOk ? "richtig" : "FALSCH");
     }
 
+    {
+        // three wrong bits in the code word of the second-highest latitude nibble (frame 10, second 2):
+        // Hamming (8,4) takes it as another nibble, 1.7 degrees off. That position is never reported.
+        auto r = decode(ideal(transmit(dfm09, 45, [](int f, std::vector<uint8_t>& bits, bool&) {
+            if (f == 10) for (int j = 0; j < 3; j++) bits[72 + 13 * j + 1] ^= 1;
+        }), 2500, rate), rate, "DFM09", "514835");
+        int far = 0, withPos = 0;
+        for (auto& f : r.got) { withPos += f.hasPos; far += f.hasPos && std::fabs(f.lat - latOf(f.frame)) > 0.01; }
+        CHECK(far == 0 && withPos >= 7, "drei Bitfehler in einem Codewort der Breite: falsche Position nie gemeldet (%d falsch, %d mit Position)", far, withPos);
+    }
+
     // ---- through the receiver: 2-FSK +-3 kHz, channel filter 15 kHz (the NFM setting of the RS41), 48 kS/s
     Link link;
     link.symRate = 2500;
@@ -277,7 +289,8 @@ int main() {
         double worst = 0;
         for (size_t i = 0; ok && i < got.size(); i++) {
             unnamed += got[i].serial.empty();
-            ok = got[i].hasPos && got[i].frame == 246 + (int)i && got[i].sats == 9 && (got[i].serial.empty() ? got[i].type == "DFM" : i == 6);
+            // the first position waits for the second that confirms it
+            ok = got[i].hasPos == (i > 0) && got[i].frame == 246 + (int)i && got[i].sats == 9 && (got[i].serial.empty() ? got[i].type == "DFM" : i == 6);
             // one second apart: the height grows by the climb rate
             if (i) worst = std::max(worst, std::fabs(got[i].alt - got[i - 1].alt - (got[i].vU + got[i - 1].vU) / 2));
         }

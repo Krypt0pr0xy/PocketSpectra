@@ -26,6 +26,7 @@ void DfmDecoder::clearId() {
 
 void DfmDecoder::reset() {
     rx_.reset();
+    last_ = pend_ = Fix();
     nBits_ = 0;
     endCh_ = maxCh_ = snCh_ = haveHalf_ = 0;
     lastSn_ = sn_ = sn6_ = 0;
@@ -197,6 +198,19 @@ void DfmDecoder::report() {
     cur_.vE = speed_ * std::sin(course_ * M_PI / 180);
     cur_.vN = speed_ * std::cos(course_ * M_PI / 180);
     cur_.hasPos = (cur_.lat != 0 || cur_.lon != 0) && std::fabs(cur_.lat) <= 90 && std::fabs(cur_.lon) <= 180;
+    // The format has no checksum: a code word taken wrongly by its margin alone moves the sonde by up
+    // to tens of degrees. A position is reported when it lies within 1 km and 500 m of height of the
+    // last one reported, or of the one of the second before (which is then held back itself).
+    if (cur_.hasPos) {
+        auto near = [&](const Fix& f) {
+            const double dy = (cur_.lat - f.lat) * 111.2, dx = (cur_.lon - f.lon) * 111.2 * std::cos(cur_.lat * M_PI / 180);
+            return f.valid && dx * dx + dy * dy < 1.0 && std::fabs(cur_.alt - f.alt) < 500;
+        };
+        const bool ok = near(last_) || near(pend_);
+        const Fix fix{true, cur_.lat, cur_.lon, cur_.alt};
+        if (ok) { last_ = fix; pend_ = Fix(); }
+        else { pend_ = fix; cur_.hasPos = false; }
+    }
     queue_.push(cur_);
 }
 

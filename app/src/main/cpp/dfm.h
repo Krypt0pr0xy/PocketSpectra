@@ -84,6 +84,8 @@ private:
     int seen_ = 0, lastId_ = 9, mode_ = -1, used_ = 0;
     bool reported_ = true;
     SondeFrame cur_;
+    struct Fix { bool valid = false; double lat = 0, lon = 0, alt = 0; };
+    Fix last_, pend_;  // last position reported; one not confirmed yet
     double speed_ = 0, course_ = 0;
 
     SondeQueue queue_;
