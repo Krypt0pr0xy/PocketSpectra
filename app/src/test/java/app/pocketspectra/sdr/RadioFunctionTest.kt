@@ -278,6 +278,31 @@ class RadioFunctionTest {
         } finally { fake.answers.remove("tetraPoll") }
     }
 
+    /** Lines marked by hand belong to the stick they were marked on, not to the next one. */
+    @Test fun markedLinesBelongToTheirStick() {
+        fake.answers["info"] = { "Stick A" }
+        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
+        try {
+            stickOpened()
+            assertEquals(true, Radio.markSpur(145_012_500, 5_000).ok)
+            assertEquals(1, Radio.manualSpurs().size)
+            // the engine still holds the line of stick A when stick B opens
+            fake.answers["info"] = { "Stick B" }
+            fake.answers["spurManualList"] = { doubleArrayOf(145_012_500.0, 2_000.0) }
+            fake.clear()
+            stickOpened()
+            assertEquals(0, Radio.manualSpurs().size)
+            assertEquals(145_012_500.0, fake.last("spurManualRemove"))
+            assertEquals(0, fake.count("spurManualAdd"))
+            // back to stick A: its line comes back
+            fake.answers["info"] = { "Stick A" }
+            fake.answers["spurManualList"] = { DoubleArray(0) }
+            stickOpened()
+            assertEquals(145_012_500.0, fake.last("spurManualAdd"))
+            Radio.removeManualSpur(145_012_500.0)
+        } finally { listOf("info", "spurMark", "spurManualList").forEach { fake.answers.remove(it) } }
+    }
+
     companion object { private var ready = false }
 }
 

@@ -92,12 +92,26 @@ class Prefs(context: Context) {
     var spurFilter: Boolean
         get() = p.getBoolean("spurFilter", true)
         set(v) = p.edit().putBoolean("spurFilter", v).apply()
-    /** Interference lines marked by hand: (frequency Hz, width Hz) */
-    var spurManual: List<Pair<Double, Float>>
-        get() = (p.getString("spurManual", "") ?: "").split(';').mapNotNull { e ->
-            val f = e.split(':'); if (f.size != 2) null else f[0].toDoubleOrNull()?.let { hz -> f[1].toFloatOrNull()?.let { hz to it } }
+    /**
+     * Interference lines marked by hand on one stick (rtl_tcp: one server), (frequency Hz, width Hz):
+     * a line of one stick or charger does not exist on another. The app-wide list of 1.13/1.14
+     * goes to the first stick that opens.
+     */
+    fun spurManualFor(device: String): List<Pair<Double, Float>> {
+        val k = spurKey(device)
+        if (!p.contains(k) && p.contains("spurManual")) {
+            val old = parseSpurs(p.getString("spurManual", ""))
+            p.edit().putString(k, joinSpurs(old)).remove("spurManual").apply()
+            return old
         }
-        set(v) = p.edit().putString("spurManual", v.joinToString(";") { "${it.first}:${it.second}" }).apply()
+        return parseSpurs(p.getString(k, ""))
+    }
+    fun setSpurManualFor(device: String, v: List<Pair<Double, Float>>) = p.edit().putString(spurKey(device), joinSpurs(v)).apply()
+    private fun spurKey(device: String) = "spurManual_" + device.hashCode().toUInt().toString(16)
+    private fun parseSpurs(s: String?) = (s ?: "").split(';').mapNotNull { e ->
+        val f = e.split(':'); if (f.size != 2) null else f[0].toDoubleOrNull()?.let { hz -> f[1].toFloatOrNull()?.let { hz to it } }
+    }
+    private fun joinSpurs(v: List<Pair<Double, Float>>) = v.joinToString(";") { "${it.first}:${it.second}" }
     var biasTee: Boolean
         get() = p.getBoolean("biasTee", false)
         set(v) = p.edit().putBoolean("biasTee", v).apply()

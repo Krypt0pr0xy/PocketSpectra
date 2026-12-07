@@ -565,6 +565,7 @@ object Radio : UsbConnector.Listener {
         lastOverruns = 0L  // the new connection counts from zero
         Engine.spurReset()  // another stick, phone or charger: the interference lines are learned anew
         selectDeviceCorrection()
+        syncManualSpurs()
         applySettings()
         _device.value = DeviceState.Connected(Engine.info(), Engine.gains().toList())
         // a start asked for long ago (stick plugged in an hour later) is not carried out
@@ -791,7 +792,6 @@ object Radio : UsbConnector.Listener {
         Engine.setStereo(s.stereo)
         Engine.setDeemphasis(if (s.deemph75) 75f else 50f)
         Engine.setSpurFilter(s.spurFilter)
-        prefs.spurManual.forEach { (hz, w) -> Engine.spurManualAdd(hz, w) }
         Engine.setVolume(1f) // no in-app volume: the phone buttons set the level
         Engine.setNoiseReduction(_analog.value.nr)
         Engine.setAfc(afcFor(_function.value))
@@ -1648,11 +1648,13 @@ object Radio : UsbConnector.Listener {
      * now on (stored, also after a restart). Switches the spur filter on if it was off.
      */
     fun markSpur(hz: Long, searchHz: Int): SpurMarkResult {
-        if (!Engine.loaded || _device.value !is DeviceState.Connected) return SpurMarkResult(3, 0.0, 0.0, 0.0)
+        // a recording has no stick of its own: a line marked there would be stored for no stick
+        val key = deviceKey
+        if (!Engine.loaded || _device.value !is DeviceState.Connected || key == null) return SpurMarkResult(3, 0.0, 0.0, 0.0)
         val v = Engine.spurMark(hz.toDouble(), searchHz.toDouble())
         val r = SpurMarkResult(v[0].toInt(), v[1], v[2], v[3])
         if (r.ok) {
-            prefs.spurManual = prefs.spurManual + (r.hz to r.widthHz.toFloat())
+            prefs.setSpurManualFor(key, prefs.spurManualFor(key) + (r.hz to r.widthHz.toFloat()))
             if (!_settings.value.spurFilter) updateSettings { it.copy(spurFilter = true) }
             AppLog.i("spur marked by hand: %.4f MHz, %.1f kHz, %.0f dB".format(java.util.Locale.ROOT, r.hz / 1e6, r.widthHz / 1e3, r.promDb))
         }
@@ -1660,11 +1662,25 @@ object Radio : UsbConnector.Listener {
     }
 
     /** Lines marked by hand (frequency Hz, width Hz). */
-    fun manualSpurs(): List<Pair<Double, Float>> = prefs.spurManual
+    fun manualSpurs(): List<Pair<Double, Float>> = deviceKey?.let { prefs.spurManualFor(it) }.orEmpty()
 
     fun removeManualSpur(hz: Double) {
-        prefs.spurManual = prefs.spurManual.filter { kotlin.math.abs(it.first - hz) > 1.0 }
+        deviceKey?.let { k -> prefs.setSpurManualFor(k, prefs.spurManualFor(k).filter { kotlin.math.abs(it.first - hz) > 1.0 }) }
         if (Engine.loaded) Engine.spurManualRemove(hz)
+    }
+
+    /**
+     * After an open: the engine keeps the hand-marked lines of the stick before; it gets those of
+     * this stick (none for a recording, which notched nothing that was not in it).
+     */
+    private fun syncManualSpurs() {
+        val want = deviceKey?.let { prefs.spurManualFor(it) }.orEmpty()
+        val have = Engine.spurManualList()
+        for (i in 0 until have.size / 2) {
+            val hz = have[2 * i]
+            if (want.none { kotlin.math.abs(it.first - hz) <= 1.0 }) Engine.spurManualRemove(hz)
+        }
+        want.forEach { (hz, w) -> Engine.spurManualAdd(hz, w) }
     }
 
     /** Forgets all learned interference lines (they are found again within seconds if still there). */
