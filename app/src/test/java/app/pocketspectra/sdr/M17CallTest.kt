@@ -93,4 +93,17 @@ class M17CallTest {
         assertEquals("N0 CALL", r.calls.value.single().source)
         assertEquals("Test Text", r.calls.value.single().text)
     }
+
+    /** Two M17 calls started within one poll (the second ends the first) get different list keys. */
+    @Test fun twoCallsInOnePollHaveDifferentKeys() {
+        val r = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined))
+        r.handle("M|V|N0CALL|@ALL|V|3|0|0|||||", now = 1000)
+        r.handle("M|V|N1CALL|@ALL|V|3|0|0|||||", now = 1000)
+        r.handle("M|E|N1CALL|@ALL|V|3|0|0|||||", now = 1000)
+        val ended = r.calls.value.filter { !it.running }
+        assertEquals(2, ended.size)
+        val keys = app.pocketspectra.ui.callKeys(ended)
+        assertEquals(keys.size, keys.toSet().size)
+    }
 }
+

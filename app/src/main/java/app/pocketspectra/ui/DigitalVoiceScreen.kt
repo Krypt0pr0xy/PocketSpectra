@@ -19,6 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Message
@@ -197,7 +198,10 @@ fun DigitalVoiceScreen() {
                 )
             }
         }
-        items(calls.filter { !it.running }, key = { "${it.start}-${it.slot}-${it.mode}" }) { c -> CallCard(c, highlight = false) }
+        // two calls of one poll can start in the same millisecond: keys made unique (else a crash)
+        val ended = calls.filter { !it.running }
+        val keys = callKeys(ended)
+        itemsIndexed(ended, key = { i, _ -> keys[i] }) { _, c -> CallCard(c, highlight = false) }
     }
     if (keypad) FrequencyKeypadDialog(freq, onDismiss = { keypad = false }) {
         keypad = false
@@ -328,3 +332,7 @@ internal fun m17Details(c: VoiceCall): List<String> = if (c.mode != VoiceMode.M1
     c.via.getOrNull(1)?.ifEmpty { null }?.let { tr("Reflektor {0}", it) },
     if (c.signed) tr("signiert") else null,
 )
+
+/** List keys of the ended calls, unique even for two calls started in the same millisecond. */
+internal fun callKeys(calls: List<app.pocketspectra.sdr.VoiceCall>) = uniqueKeys(calls) { "${it.start}-${it.slot}-${it.mode}" }
+
