@@ -62,13 +62,13 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
     fun start(m: VoiceMode) {
         stop()
         mode = m
-        NativeSdr.setDmrDecoder(m == VoiceMode.DMR)
-        NativeSdr.setDpmrDecoder(m == VoiceMode.DPMR)
-        if (m == VoiceMode.M17) NativeSdr.setM17Decoder(true)  // each of the two sets the one sink, the last call counts
-        else NativeSdr.setSignallingDecoder(if (m == VoiceMode.DSTAR) 1 else if (m == VoiceMode.YSF) 2 else 0)
+        Engine.setDmrDecoder(m == VoiceMode.DMR)
+        Engine.setDpmrDecoder(m == VoiceMode.DPMR)
+        if (m == VoiceMode.M17) Engine.setM17Decoder(true)  // each of the two sets the one sink, the last call counts
+        else Engine.setSignallingDecoder(if (m == VoiceMode.DSTAR) 1 else if (m == VoiceMode.YSF) 2 else 0)
         job = scope.launch {
             while (isActive) {
-                NativeSdr.digitalVoicePoll().lineSequence().filter { it.isNotBlank() }.forEach { handle(it) }
+                Engine.digitalVoicePoll().lineSequence().filter { it.isNotBlank() }.forEach { handle(it) }
                 delay(200)
             }
         }
@@ -78,11 +78,11 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
     fun stop() {
         job?.cancel()
         job = null
-        if (NativeSdr.loaded) {
-            NativeSdr.setDmrDecoder(false)
-            NativeSdr.setDpmrDecoder(false)
-            NativeSdr.setSignallingDecoder(0)
-            NativeSdr.setM17Decoder(false)
+        if (Engine.loaded) {
+            Engine.setDmrDecoder(false)
+            Engine.setDpmrDecoder(false)
+            Engine.setSignallingDecoder(0)
+            Engine.setM17Decoder(false)
         }
         val now = System.currentTimeMillis()
         _calls.value = _calls.value.map { if (it.running) it.copy(end = now) else it }

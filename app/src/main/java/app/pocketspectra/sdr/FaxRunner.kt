@@ -94,7 +94,7 @@ class FaxRunner(ctx: Context, private val scope: CoroutineScope, slantPpm: Float
     /** Starts reading the audio tap and decoding. */
     fun start() {
         stop()
-        NativeSdr.setAudioTap(true)
+        Engine.setAudioTap(true)
         job = scope.launch(worker) {
             val d = FaxDecoder(RATE.toDouble())
             decoder = d
@@ -103,7 +103,7 @@ class FaxRunner(ctx: Context, private val scope: CoroutineScope, slantPpm: Float
             var lastDraw = 0L
             try {
                 while (isActive) {
-                    val got = NativeSdr.readAudioTap(buf)
+                    val got = Engine.readAudioTap(buf)
                     if (got == 0) {
                         delay(15)
                         continue
@@ -135,7 +135,7 @@ class FaxRunner(ctx: Context, private val scope: CoroutineScope, slantPpm: Float
     fun stop() {
         job?.cancel()
         job = null
-        NativeSdr.setAudioTap(false)
+        Engine.setAudioTap(false)
         _level.value = 0f
     }
 

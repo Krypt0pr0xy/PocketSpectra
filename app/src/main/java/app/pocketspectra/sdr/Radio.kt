@@ -536,7 +536,7 @@ object Radio : UsbConnector.Listener {
             AppLog.w("USB-Gerät ${usb.describe(d)} ließ sich nicht öffnen")
             return false
         }
-        val r = NativeSdr.open(fd)
+        val r = Engine.open(fd)
         if (r < 0) {
             AppLog.w("Treiber konnte ${usb.describe(d)} nicht öffnen (Fehler $r)")
             usb.close()
@@ -548,11 +548,11 @@ object Radio : UsbConnector.Listener {
     /** Stick is open: apply settings, then resume what was running or requested before. */
     private fun onOpened() {
         lastOverruns = 0L  // the new connection counts from zero
-        NativeSdr.spurReset()  // another stick, phone or charger: the interference lines are learned anew
+        Engine.spurReset()  // another stick, phone or charger: the interference lines are learned anew
         selectDeviceCorrection()
         applySettings()
-        _device.value = DeviceState.Connected(NativeSdr.info(), NativeSdr.gains().toList())
-        AppLog.i("Stick verbunden: ${NativeSdr.info()} · Funktion fortsetzen: $pendingFunction")
+        _device.value = DeviceState.Connected(Engine.info(), Engine.gains().toList())
+        AppLog.i("Stick verbunden: ${Engine.info()} · Funktion fortsetzen: $pendingFunction")
         pendingFunction?.let { f ->
             pendingFunction = null
             when (f) {
@@ -612,7 +612,7 @@ object Radio : UsbConnector.Listener {
         recoverJob = scope.launch {
             // close the driver first, off the main thread: cancelling a hung stream can take a second
             withContext(Dispatchers.IO) {
-                NativeSdr.close()
+                Engine.close()
                 usb.close()
             }
             withContext(Dispatchers.Main) { if (_function.value != Function.IDLE) switchTo(Function.IDLE, keepService) }
@@ -628,9 +628,9 @@ object Radio : UsbConnector.Listener {
                     if (!initial) _device.value = DeviceState.Reconnecting(attempt, reason)
                     // not cancellable: a connection made while "cancel" was pressed must be closed
                     // again, not left open (the server would stay busy)
-                    netError = withContext(NonCancellable + Dispatchers.IO) { NativeSdr.openTcp(src.host, src.port, NET_TIMEOUT_MS) }
+                    netError = withContext(NonCancellable + Dispatchers.IO) { Engine.openTcp(src.host, src.port, NET_TIMEOUT_MS) }
                     if (netError >= 0 && !isActive) {
-                        withContext(NonCancellable + Dispatchers.IO) { NativeSdr.close() }
+                        withContext(NonCancellable + Dispatchers.IO) { Engine.close() }
                         return@launch
                     }
                     if (netError >= 0) {
@@ -657,7 +657,7 @@ object Radio : UsbConnector.Listener {
                 _device.value = DeviceState.Reconnecting(attempt, reason)
                 val opened = withContext(NonCancellable + Dispatchers.IO) { openDevice(d) }
                 if (opened && !isActive) {  // cancelled meanwhile: do not keep the stick open
-                    withContext(NonCancellable + Dispatchers.IO) { NativeSdr.close(); usb.close() }
+                    withContext(NonCancellable + Dispatchers.IO) { Engine.close(); usb.close() }
                     return@launch
                 }
                 if (opened) {
@@ -723,7 +723,7 @@ object Radio : UsbConnector.Listener {
             _device.value = DeviceState.NoDevice
             // closing a stick that just vanished can block for a second: not on the main thread
             scope.launch(Dispatchers.IO) {
-                NativeSdr.close()
+                Engine.close()
                 usb.close()
             }
         }
@@ -758,18 +758,18 @@ object Radio : UsbConnector.Listener {
     /** Writes the current [Settings] to the engine. */
     private fun applySettings() {
         val s = _settings.value
-        NativeSdr.setGain(s.gain)
-        NativeSdr.setPpm(s.ppm)
-        NativeSdr.setBiasTee(s.biasTee)
-        NativeSdr.setDirectSampling(s.directSampling)
-        NativeSdr.setStereo(s.stereo)
-        NativeSdr.setDeemphasis(if (s.deemph75) 75f else 50f)
-        NativeSdr.setSpurFilter(s.spurFilter)
-        prefs.spurManual.forEach { (hz, w) -> NativeSdr.spurManualAdd(hz, w) }
-        NativeSdr.setVolume(1f) // no in-app volume: the phone buttons set the level
-        NativeSdr.setNoiseReduction(_analog.value.nr)
+        Engine.setGain(s.gain)
+        Engine.setPpm(s.ppm)
+        Engine.setBiasTee(s.biasTee)
+        Engine.setDirectSampling(s.directSampling)
+        Engine.setStereo(s.stereo)
+        Engine.setDeemphasis(if (s.deemph75) 75f else 50f)
+        Engine.setSpurFilter(s.spurFilter)
+        prefs.spurManual.forEach { (hz, w) -> Engine.spurManualAdd(hz, w) }
+        Engine.setVolume(1f) // no in-app volume: the phone buttons set the level
+        Engine.setNoiseReduction(_analog.value.nr)
         // VDL2 runs without AFC, the sonde function always with it
-        if (_function.value != Function.VDL2 && _function.value != Function.TETRA) NativeSdr.setAfc(_function.value == Function.SONDE || _analog.value.afc)
+        if (_function.value != Function.VDL2 && _function.value != Function.TETRA) Engine.setAfc(_function.value == Function.SONDE || _analog.value.afc)
     }
 
     /** Changes settings from the UI, stores them and applies them right away if connected. */
@@ -814,7 +814,7 @@ object Radio : UsbConnector.Listener {
         AppLog.serverHost = _source.value.host.trim('[', ']').ifBlank { null }
         scope.launch(Dispatchers.Main) {
             withContext(Dispatchers.IO) {
-                NativeSdr.close()
+                Engine.close()
                 usb.close()
             }
             netParked = false
@@ -829,7 +829,7 @@ object Radio : UsbConnector.Listener {
     fun startAudioRecording(): Boolean {
         if (_rec.value.audio != null || !canSkip()) return false
         val f = RecordingStore.audioFile(app.filesDir, mediaTitle())
-        if (!NativeSdr.recordAudio(f.absolutePath)) return false
+        if (!Engine.recordAudio(f.absolutePath)) return false
         AppLog.i("Tonaufnahme: ${f.name}")
         _rec.update { it.copy(audio = f, started = System.currentTimeMillis(), audioBytes = 0) }
         return true
@@ -884,12 +884,12 @@ object Radio : UsbConnector.Listener {
             Function.DIGIVOICE -> _voiceFreq.value
             Function.FT8 -> _ft8Freq.value
             Function.ISM -> _ismFreq.value
-            else -> NativeSdr.centerFrequency()
+            else -> Engine.centerFrequency()
         }
-        rawCenter = NativeSdr.centerFrequency()
-        rawRate = NativeSdr.sampleRate()
+        rawCenter = Engine.centerFrequency()
+        rawRate = Engine.sampleRate()
         val file = RecordingStore.rawFile(app.filesDir, f, rawCenter, rawRate, tuned)
-        if (!NativeSdr.recordIq(file.absolutePath)) return false
+        if (!Engine.recordIq(file.absolutePath)) return false
         AppLog.i("Rohsignal-Aufnahme: ${file.name}")
         _rec.update { it.copy(raw = file, started = if (it.audio == null) System.currentTimeMillis() else it.started, rawBytes = 0) }
         return true
@@ -898,14 +898,14 @@ object Radio : UsbConnector.Listener {
     /** Ends the WAV recording. */
     fun stopAudioRecording() {
         if (_rec.value.audio == null) return
-        NativeSdr.recordAudio(null)
+        Engine.recordAudio(null)
         _rec.update { it.copy(audio = null) }
     }
 
     /** Ends the raw I/Q recording. */
     fun stopRawRecording() {
         if (_rec.value.raw == null) return
-        NativeSdr.recordIq(null)
+        Engine.recordIq(null)
         _rec.update { it.copy(raw = null) }
     }
 
@@ -928,9 +928,9 @@ object Radio : UsbConnector.Listener {
         switchTo(Function.IDLE)
         scope.launch(Dispatchers.Main) {
             val res = withContext(Dispatchers.IO) {
-                NativeSdr.close()
+                Engine.close()
                 usb.close()
-                NativeSdr.openFile(r.file.absolutePath, r.sampleRate, r.centerHz)
+                Engine.openFile(r.file.absolutePath, r.sampleRate, r.centerHz)
             }
             if (res != 0) {
                 _device.value = DeviceState.Error(tr("Aufnahme {0} lässt sich nicht abspielen", r.file.name))
@@ -941,7 +941,7 @@ object Radio : UsbConnector.Listener {
             netParked = false
             _playback.value = r
             _playbackProgress.value = 0f
-            _device.value = DeviceState.Connected(NativeSdr.info(), emptyList())
+            _device.value = DeviceState.Connected(Engine.info(), emptyList())
             when (f) {
                 Function.RADIO -> {
                     _analog.update { it.copy(freq = r.tunedHz) }
@@ -988,7 +988,7 @@ object Radio : UsbConnector.Listener {
         _playback.value = null
         pendingFunction = resume
         scope.launch(Dispatchers.Main) {
-            withContext(Dispatchers.IO) { NativeSdr.close() }
+            withContext(Dispatchers.IO) { Engine.close() }
             _device.value = DeviceState.NoDevice
             connect()
         }
@@ -1020,32 +1020,32 @@ object Radio : UsbConnector.Listener {
             Function.ADSB -> adsb.stop()
             Function.PAGER -> {
                 pager.stop()
-                NativeSdr.setAudioMuted(false)
+                Engine.setAudioMuted(false)
             }
             Function.SSTV -> {
                 sstv.stop()
-                NativeSdr.setAudioMuted(false)
+                Engine.setAudioMuted(false)
             }
             Function.FT8 -> {
                 ft8.stop()
-                NativeSdr.setAudioMuted(false)
+                Engine.setAudioMuted(false)
             }
             Function.FAX -> {
                 fax.stop()
-                NativeSdr.setAudioMuted(false)
+                Engine.setAudioMuted(false)
             }
             Function.RTTY -> {
                 rtty.stop()
-                NativeSdr.setAudioMuted(false)
+                Engine.setAudioMuted(false)
             }
             Function.DCF77 -> {
                 dcf77.stop()
-                NativeSdr.setAudioMuted(false)
-                NativeSdr.setAfc(_analog.value.afc)  // was switched off for the decoder
+                Engine.setAudioMuted(false)
+                Engine.setAfc(_analog.value.afc)  // was switched off for the decoder
             }
             Function.WXSAT -> {
                 apt.stop()
-                NativeSdr.setAudioMuted(false)
+                Engine.setAudioMuted(false)
                 wxStopJob?.cancel()
             }
             Function.LRPT -> {
@@ -1056,13 +1056,13 @@ object Radio : UsbConnector.Listener {
             Function.ACARS -> acars.stop()
             Function.APRS -> {
                 aprs.stop()
-                NativeSdr.setAudioMuted(false)
+                Engine.setAudioMuted(false)
             }
             Function.SONDE -> {
                 sondeScanner.stop()
                 sonde.stop()
-                NativeSdr.setAfc(_analog.value.afc)  // was on for the sonde
-                NativeSdr.setAudioMuted(false)
+                Engine.setAfc(_analog.value.afc)  // was on for the sonde
+                Engine.setAudioMuted(false)
             }
             Function.DIGIVOICE -> {
                 voiceScanner.stop()
@@ -1070,16 +1070,16 @@ object Radio : UsbConnector.Listener {
             }
             Function.VDL2 -> {
                 vdl2.stop()
-                NativeSdr.setAudioMuted(false)
-                NativeSdr.setAfc(_analog.value.afc)  // was switched off for the PSK signal
+                Engine.setAudioMuted(false)
+                Engine.setAfc(_analog.value.afc)  // was switched off for the PSK signal
             }
             Function.TETRA -> {
                 tetraSearch?.cancel()
                 tetraSearch = null
                 _tetraSearching.value = false
                 tetra.stop()
-                NativeSdr.setAudioMuted(false)
-                NativeSdr.setAfc(_analog.value.afc)
+                Engine.setAudioMuted(false)
+                Engine.setAfc(_analog.value.afc)
             }
             else -> {}
         }
@@ -1088,9 +1088,9 @@ object Radio : UsbConnector.Listener {
         _function.value = f
         if (f != Function.IDLE) lastFunction = f
         _snr.value = null  // the poll loop fills it again for the new function
-        NativeSdr.setAnalogNarrow(false, false)  // full input unless DMR/dPMR asks for less
-        if (NativeSdr.loaded) NativeSdr.setToneSquelch(0, 0)  // tone squelch only in the radio
-        NativeSdr.setMode(
+        Engine.setAnalogNarrow(false, false)  // full input unless DMR/dPMR asks for less
+        if (Engine.loaded) Engine.setToneSquelch(0, 0)  // tone squelch only in the radio
+        Engine.setMode(
             when (f) {
                 Function.IDLE -> NativeSdr.MODE_IDLE
                 Function.RADIO -> NativeSdr.MODE_ANALOG
@@ -1146,7 +1146,7 @@ object Radio : UsbConnector.Listener {
         parkJob = scope.launch {
             delay(NET_PARK_MS)
             if (_function.value == Function.IDLE && _device.value is DeviceState.Connected && recoverJob?.isActive != true) {
-                withContext(Dispatchers.IO) { NativeSdr.close() }
+                withContext(Dispatchers.IO) { Engine.close() }
                 netParked = true
                 AppLog.i("rtl_tcp: Verbindung im Leerlauf getrennt")
             }
@@ -1171,28 +1171,28 @@ object Radio : UsbConnector.Listener {
         pollJob?.cancel()
         pollJob = scope.launch {
             var rateT = System.currentTimeMillis()
-            var rateBytes = NativeSdr.netBytes()
+            var rateBytes = Engine.netBytes()
             var slowSince = 0L
             while (isActive) {
                 try {
                     val now = System.currentTimeMillis()
                     if (_rec.value.audio != null || _rec.value.raw != null) {
-                        val b = NativeSdr.recordBytes()
+                        val b = Engine.recordBytes()
                         _rec.update { it.copy(audioBytes = b[0], rawBytes = b[1], dropped = b[2]) }
                     }
-                    if (_playback.value != null) _playbackProgress.value = NativeSdr.playbackProgress()
+                    if (_playback.value != null) _playbackProgress.value = Engine.playbackProgress()
                 // the file name holds centre frequency and rate: a retune (scanner, other channel,
                 // tuning outside the window) or a new rate ends the recording, else playback
                 // would tune to the wrong place
-                if (_rec.value.raw != null && (NativeSdr.centerFrequency() != rawCenter || NativeSdr.sampleRate() != rawRate)) {
+                if (_rec.value.raw != null && (Engine.centerFrequency() != rawCenter || Engine.sampleRate() != rawRate)) {
                     AppLog.i("Rohsignal-Aufnahme beendet: Mitte oder Abtastrate geändert")
                     withContext(Dispatchers.Main) { stopRawRecording() }
                 }
                     // network: measured data rate against what the mode needs, once per second
                     if (_source.value.network && now - rateT >= 1000) {
-                        val b = NativeSdr.netBytes()
+                        val b = Engine.netBytes()
                         val mbit = ((b - rateBytes) * 8.0 / (now - rateT) / 1000.0).toFloat()
-                        val needed = NativeSdr.sampleRate() * 16f / 1e6f
+                        val needed = Engine.sampleRate() * 16f / 1e6f
                         slowSince = if (mbit < needed * 0.9f) (if (slowSince == 0L) now else slowSince) else 0L
                         val slow = slowSince != 0L && now - slowSince >= 3000
                         if (slow && _netLink.value?.slow != true) AppLog.w("rtl_tcp zu langsam: %.1f von %.1f Mbit/s".format(java.util.Locale.US, mbit, needed))
@@ -1200,41 +1200,41 @@ object Radio : UsbConnector.Listener {
                         rateT = now
                         rateBytes = b
                     }
-                    val stalled = NativeSdr.msSinceData() > STALL_MS
-                    val lost = NativeSdr.isLost()
-                    if (NativeSdr.isStreamError() || stalled || lost) {
+                    val stalled = Engine.msSinceData() > STALL_MS
+                    val lost = Engine.isLost()
+                    if (Engine.isStreamError() || stalled || lost) {
                         val net = _source.value.network
                         val why = when {
                             net && stalled -> tr("Server liefert keine Daten")
                             net -> tr("Netzwerkverbindung unterbrochen")
-                            NativeSdr.isStreamError() -> tr("USB-Übertragung gestört")
+                            Engine.isStreamError() -> tr("USB-Übertragung gestört")
                             stalled -> tr("Stick liefert keine Daten")
                             else -> tr("Stick antwortet nicht")
                         }
                         withContext(Dispatchers.Main) { recover(why, _function.value) }
                         break
                     }
-                    val ov = NativeSdr.overruns()
+                    val ov = Engine.overruns()
                     if (ov > lastOverruns && System.currentTimeMillis() - lastOverrunLog > 10_000) {
                         AppLog.w("Verarbeitung zu langsam: ${ov / 1024} KB verworfen")
                         lastOverruns = ov
                         lastOverrunLog = System.currentTimeMillis()
                     }
                     if (_function.value == Function.RADIO || _function.value == Function.PAGER || _function.value == Function.SSTV || _function.value == Function.FAX || _function.value == Function.RTTY || _function.value == Function.WXSAT || _function.value == Function.DIGIVOICE) {
-                        val afc = NativeSdr.afcHz()
-                        val wfm = if (_analog.value.demod == Demod.WFM) NativeSdr.wfmStatus() else null
+                        val afc = Engine.afcHz()
+                        val wfm = if (_analog.value.demod == Demod.WFM) Engine.wfmStatus() else null
                         _signal.value = SignalState(
-                            NativeSdr.signalDb(), NativeSdr.stereoLocked(), NativeSdr.squelchOpen(), afc,
+                            Engine.signalDb(), Engine.stereoLocked(), Engine.squelchOpen(), afc,
                             wfmWidth = wfm?.get(0)?.toInt() ?: 0, stereoShare = wfm?.get(1) ?: 1f,
                         )
                         if (_function.value == Function.RADIO) trackPpm(afc, _signal.value.squelchOpen)
                         if (_function.value == Function.RADIO && _analog.value.demod == Demod.CW && _cw.value.on) {
-                            val more = NativeSdr.cwPoll()
-                            val wpm = NativeSdr.cwWpm()
+                            val more = Engine.cwPoll()
+                            val wpm = Engine.cwWpm()
                             _cw.update { it.append(more, wpm) }
                         }
                         if (_function.value == Function.RADIO && _analog.value.demod == Demod.NFM) {
-                            val h = NativeSdr.toneHeard()
+                            val h = Engine.toneHeard()
                             val heard = ToneHeard(h[0], h[1])
                             if (heard != _toneHeard.value) _toneHeard.value = heard
                         } else if (_toneHeard.value != ToneHeard()) _toneHeard.value = ToneHeard()
@@ -1244,7 +1244,7 @@ object Radio : UsbConnector.Listener {
                         }
                     }
                     _snr.value = currentSnr()
-                    val rdsNow = if (_function.value == Function.RADIO && _analog.value.demod == Demod.WFM) RdsState.parse(NativeSdr.rdsInfo()) else RdsState()
+                    val rdsNow = if (_function.value == Function.RADIO && _analog.value.demod == Demod.WFM) RdsState.parse(Engine.rdsInfo()) else RdsState()
                     // status line for the error report: only while UKW plays, every 5 minutes, no radio text
                     if (_function.value == Function.RADIO && _analog.value.demod == Demod.WFM && rdsNow.groupsLogDue())
                         AppLog.i("RDS ${formatMhz(_analog.value.freq)}: Pegel=${_signal.value.db.toInt()} dB stereo=${_signal.value.stereo} sync=${rdsNow.synced} Qualität=${(rdsNow.quality * 100).toInt()}% Blöcke=${rdsNow.goodBlocks}/${rdsNow.blocks} PI=${rdsNow.pi}")
@@ -1271,7 +1271,7 @@ object Radio : UsbConnector.Listener {
      */
     private fun currentSnr(): Float? = when (_function.value) {
         Function.RADIO, Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.DCF77, Function.WXSAT, Function.APRS, Function.SONDE,
-        Function.VDL2, Function.DIGIVOICE, Function.FT8, Function.TETRA -> NativeSdr.channelSnr().takeIf { !it.isNaN() }
+        Function.VDL2, Function.DIGIVOICE, Function.FT8, Function.TETRA -> Engine.channelSnr().takeIf { !it.isNaN() }
         Function.DAB -> _dab.value.takeIf { it.sync }?.snr
         Function.ADSB -> adsb.snr.value?.toFloat()
         else -> null
@@ -1372,10 +1372,10 @@ object Radio : UsbConnector.Listener {
                         if (playsAudio(f)) stop()
                     }
                     // phone call, voice assistant: silent until it is over
-                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> NativeSdr.setVolume(0f)
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> Engine.setVolume(0f)
                     // navigation prompt: quieter underneath
-                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> NativeSdr.setVolume(0.2f)
-                    AudioManager.AUDIOFOCUS_GAIN -> NativeSdr.setVolume(1f)
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> Engine.setVolume(0.2f)
+                    AudioManager.AUDIOFOCUS_GAIN -> Engine.setVolume(1f)
                 }
             }
             .build()
@@ -1396,12 +1396,12 @@ object Radio : UsbConnector.Listener {
         if (!ensureDevice(Function.RADIO)) return
         switchTo(Function.RADIO)
         val a = _analog.value
-        NativeSdr.setDemod(a.demod.id, a.bandwidth)
-        NativeSdr.setSquelch(a.squelch)
+        Engine.setDemod(a.demod.id, a.bandwidth)
+        Engine.setSquelch(a.squelch)
         // noise reduction and AFC may have been changed while another function was running
-        NativeSdr.setNoiseReduction(a.nr)
-        NativeSdr.setAfc(a.afc)
-        NativeSdr.setCwDecoder(_cw.value.on)
+        Engine.setNoiseReduction(a.nr)
+        Engine.setAfc(a.afc)
+        Engine.setCwDecoder(_cw.value.on)
         applyTone()
         tune(a.freq)
     }
@@ -1416,10 +1416,10 @@ object Radio : UsbConnector.Listener {
     }
 
     private fun applyTone() {
-        if (!NativeSdr.loaded) return
+        if (!Engine.loaded) return
         val t = _tone.value
         val on = _function.value == Function.RADIO
-        NativeSdr.setToneSquelch(if (on) t.mode else 0, if (t.mode == 1) t.ctcss else t.dcs)
+        Engine.setToneSquelch(if (on) t.mode else 0, if (t.mode == 1) t.ctcss else t.dcs)
     }
 
     /**
@@ -1442,8 +1442,8 @@ object Radio : UsbConnector.Listener {
         val f = hz.coerceIn(MIN_FREQ_HZ, MAX_FREQ_HZ)
         prefs.lastFreq = f
         if (_function.value == Function.RADIO) {
-            val center = NativeSdr.analogTune(f)
-            _analog.update { it.copy(freq = f, center = center, sampleRate = NativeSdr.sampleRate()) }
+            val center = Engine.analogTune(f)
+            _analog.update { it.copy(freq = f, center = center, sampleRate = Engine.sampleRate()) }
         } else {
             _analog.update { it.copy(freq = f) }
         }
@@ -1477,8 +1477,8 @@ object Radio : UsbConnector.Listener {
         _analog.update { it.copy(demod = d, bandwidth = bw, step = d.defaultStep, squelch = prefs.squelchFor(d)) }
         // the other functions share this receiver with their own settings: startRadio() applies it later
         if (_function.value == Function.RADIO) {
-            NativeSdr.setDemod(d.id, bw)
-            NativeSdr.setSquelch(_analog.value.squelch)
+            Engine.setDemod(d.id, bw)
+            Engine.setSquelch(_analog.value.squelch)
         }
     }
 
@@ -1487,7 +1487,7 @@ object Radio : UsbConnector.Listener {
         val d = _analog.value.demod
         prefs.setBandwidthFor(d, bw)
         _analog.update { it.copy(bandwidth = bw) }
-        if (_function.value == Function.RADIO) NativeSdr.setDemod(d.id, bw)
+        if (_function.value == Function.RADIO) Engine.setDemod(d.id, bw)
     }
 
     /** Tuning step in Hz for the arrow buttons and the tuning knob. */
@@ -1501,7 +1501,7 @@ object Radio : UsbConnector.Listener {
     fun setAfc(on: Boolean) {
         prefs.afc = on
         _analog.update { it.copy(afc = on) }
-        if (_function.value == Function.RADIO) NativeSdr.setAfc(on)
+        if (_function.value == Function.RADIO) Engine.setAfc(on)
         if (!on) _ppmSuggestion.value = null
     }
 
@@ -1510,7 +1510,7 @@ object Radio : UsbConnector.Listener {
     fun setCwDecode(on: Boolean) {
         prefs.cwDecode = on
         _cw.update { it.copy(on = on, wpm = 0) }
-        if (_function.value == Function.RADIO) NativeSdr.setCwDecoder(on)
+        if (_function.value == Function.RADIO) Engine.setCwDecoder(on)
     }
 
     fun clearCwText() = _cw.update { it.copy(text = "") }
@@ -1562,7 +1562,7 @@ object Radio : UsbConnector.Listener {
     /** Switches the automatic calibration; switching forgets what was measured. */
     /** Spur filter status for the settings: [confirmed lines, lines removed in the channel, comb spacing Hz]. */
     fun spurStatus(): Triple<Int, Int, Double> =
-        if (NativeSdr.loaded && _device.value is DeviceState.Connected) Triple(NativeSdr.spurCount(), NativeSdr.spursActive(), NativeSdr.spurCombHz())
+        if (Engine.loaded && _device.value is DeviceState.Connected) Triple(Engine.spurCount(), Engine.spursActive(), Engine.spurCombHz())
         else Triple(0, 0, 0.0)
 
     /** Result of marking a signal as interference by hand. */
@@ -1575,8 +1575,8 @@ object Radio : UsbConnector.Listener {
      * now on (stored, also after a restart). Switches the spur filter on if it was off.
      */
     fun markSpur(hz: Long, searchHz: Int): SpurMarkResult {
-        if (!NativeSdr.loaded || _device.value !is DeviceState.Connected) return SpurMarkResult(3, 0.0, 0.0, 0.0)
-        val v = NativeSdr.spurMark(hz.toDouble(), searchHz.toDouble())
+        if (!Engine.loaded || _device.value !is DeviceState.Connected) return SpurMarkResult(3, 0.0, 0.0, 0.0)
+        val v = Engine.spurMark(hz.toDouble(), searchHz.toDouble())
         val r = SpurMarkResult(v[0].toInt(), v[1], v[2], v[3])
         if (r.ok) {
             prefs.spurManual = prefs.spurManual + (r.hz to r.widthHz.toFloat())
@@ -1591,12 +1591,12 @@ object Radio : UsbConnector.Listener {
 
     fun removeManualSpur(hz: Double) {
         prefs.spurManual = prefs.spurManual.filter { kotlin.math.abs(it.first - hz) > 1.0 }
-        if (NativeSdr.loaded) NativeSdr.spurManualRemove(hz)
+        if (Engine.loaded) Engine.spurManualRemove(hz)
     }
 
     /** Forgets all learned interference lines (they are found again within seconds if still there). */
     fun spurReset() {
-        if (NativeSdr.loaded && _device.value is DeviceState.Connected) NativeSdr.spurReset()
+        if (Engine.loaded && _device.value is DeviceState.Connected) Engine.spurReset()
     }
 
     fun setAutoCalibrate(on: Boolean) {
@@ -1662,7 +1662,7 @@ object Radio : UsbConnector.Listener {
         synchronized(calLock) {
             calibrator.reset()
             ppmChangedAt = System.currentTimeMillis()
-            val key = NativeSdr.info().takeIf { it.isNotEmpty() && _playback.value == null }
+            val key = Engine.info().takeIf { it.isNotEmpty() && _playback.value == null }
             deviceKey = key
             if (key == null) return
             val v = prefs.correctionFor(key)
@@ -1688,14 +1688,14 @@ object Radio : UsbConnector.Listener {
     fun setNoiseReduction(level: Int) {
         prefs.noiseReduction = level
         _analog.update { it.copy(nr = level) }
-        if (_function.value == Function.RADIO) NativeSdr.setNoiseReduction(level)
+        if (_function.value == Function.RADIO) Engine.setNoiseReduction(level)
     }
 
     /** Squelch level (WFM keeps its own value). */
     fun setSquelch(db: Float) {
         prefs.setSquelchFor(_analog.value.demod, db)
         _analog.update { it.copy(squelch = db) }
-        if (_function.value == Function.RADIO && !scanner.running) NativeSdr.setSquelch(db)
+        if (_function.value == Function.RADIO && !scanner.running) Engine.setSquelch(db)
     }
 
     /** Sets frequency, mode, step and bandwidth at once (band plan entry, memory channel). */
@@ -1707,8 +1707,8 @@ object Radio : UsbConnector.Listener {
         prefs.step = step
         _analog.update { it.copy(demod = demod, bandwidth = bandwidth, step = step, squelch = prefs.squelchFor(demod)) }
         if (_function.value == Function.RADIO) {
-            NativeSdr.setDemod(demod.id, bandwidth)
-            NativeSdr.setSquelch(_analog.value.squelch)
+            Engine.setDemod(demod.id, bandwidth)
+            Engine.setSquelch(_analog.value.squelch)
         }
         tuneOrStart(freq)
     }
@@ -1780,9 +1780,9 @@ object Radio : UsbConnector.Listener {
             // back to normal listening on the last frequency with the user's squelch
             val a = _analog.value
             if (_function.value == Function.RADIO) {
-                NativeSdr.setDemod(a.demod.id, a.bandwidth)
-                NativeSdr.setSquelch(a.squelch)
-                val center = NativeSdr.analogTune(a.freq)
+                Engine.setDemod(a.demod.id, a.bandwidth)
+                Engine.setSquelch(a.squelch)
+                val center = Engine.analogTune(a.freq)
                 _analog.update { it.copy(center = center) }
             }
         }
@@ -1833,7 +1833,7 @@ object Radio : UsbConnector.Listener {
     // ------------------------------------------------------------------ DAB
 
     /** Current DAB state from the engine (JSON built in dab_rx.cpp). */
-    private fun parseDab(): JSONObject? = runCatching { JSONObject(String(NativeSdr.dabState(), Charsets.UTF_8)) }.getOrNull()
+    private fun parseDab(): JSONObject? = runCatching { JSONObject(String(Engine.dabState(), Charsets.UTF_8)) }.getOrNull()
 
     private fun services(o: JSONObject): List<DabService> {
         val a = o.optJSONArray("services") ?: return emptyList()
@@ -1866,7 +1866,7 @@ object Radio : UsbConnector.Listener {
             _dab.update { it.copy(scanning = true, scanProgress = 0f, scanFound = 0, current = null, dls = "", slide = null) }
             DAB_CHANNELS.forEachIndexed { idx, (name, freq) ->
                 _dab.update { it.copy(scanChannel = name, scanProgress = idx.toFloat() / DAB_CHANNELS.size) }
-                NativeSdr.dabTune(freq, true)
+                Engine.dabTune(freq, true)
                 // wait for signal detection
                 var t = 0
                 var signal = -1
@@ -1930,16 +1930,16 @@ object Radio : UsbConnector.Listener {
             }
             if (!sameChannel) {
                 _dab.update { it.copy(channel = st.channel, services = emptyList(), ensemble = "") }
-                NativeSdr.dabTune(freq, false)
+                Engine.dabTune(freq, false)
             } else {
-                NativeSdr.dabStopAudio()
+                Engine.dabStopAudio()
             }
             startDabStatePolling()
             var t = 0
             while (isActive && t < 15000) {
                 val o = parseDab()
                 if (o != null && services(o).any { it.sid == st.sid }) {
-                    if (NativeSdr.dabPlay(st.sid)) {
+                    if (Engine.dabPlay(st.sid)) {
                         _dab.update { it.copy(status = "") }
                         return@launch
                     }
@@ -1962,7 +1962,7 @@ object Radio : UsbConnector.Listener {
                         var slide = _dab.value.slide
                         if (slideId != lastSlideId) {
                             lastSlideId = slideId
-                            val bytes = NativeSdr.dabSlide()
+                            val bytes = Engine.dabSlide()
                             slide = if (bytes.isEmpty()) null
                             else runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
                         }
@@ -2025,7 +2025,7 @@ object Radio : UsbConnector.Listener {
     fun startIsm() {
         if (!ensureDevice(Function.ISM)) return
         switchTo(Function.ISM)
-        NativeSdr.setHwFrequency(_ismFreq.value)
+        Engine.setHwFrequency(_ismFreq.value)
         rtl433.start(_ismFreq.value, _ismAnalyze.value)
         RadioService.refresh(app)
     }
@@ -2042,7 +2042,7 @@ object Radio : UsbConnector.Listener {
     fun startAdsb() {
         if (!ensureDevice(Function.ADSB)) return
         switchTo(Function.ADSB)
-        NativeSdr.setHwFrequency(1_090_000_000L)
+        Engine.setHwFrequency(1_090_000_000L)
         adsb.start(lastLocation())
         RadioService.refresh(app)
     }
@@ -2083,8 +2083,8 @@ object Radio : UsbConnector.Listener {
     /** Pager frequency; retunes at once if the pager decoder is running. */
     /** Tunes the pager channel; the spectrum of the pager screen reads its centre from [analog]. */
     private fun pagerTune(hz: Long) {
-        val center = NativeSdr.analogTune(hz)
-        _analog.update { it.copy(center = center, sampleRate = NativeSdr.sampleRate()) }
+        val center = Engine.analogTune(hz)
+        _analog.update { it.copy(center = center, sampleRate = Engine.sampleRate()) }
     }
 
     fun setPagerFreq(hz: Long) {
@@ -2099,16 +2099,16 @@ object Radio : UsbConnector.Listener {
     /** Lets the user hear the pager channel (normally muted, the data tones are loud). */
     fun setPagerListen(on: Boolean) {
         _pagerListen.value = on
-        NativeSdr.setAudioMuted(!on)
+        Engine.setAudioMuted(!on)
     }
 
     /** NFM receiver with the discriminator tap into multimon-ng (POCSAG/FLEX). */
     fun startPager() {
         if (!ensureDevice(Function.PAGER)) return
         switchTo(Function.PAGER)
-        NativeSdr.setDemod(Demod.NFM.id, 12_500)
-        NativeSdr.setSquelch(-200f)  // data must never be squelched
-        NativeSdr.setAudioMuted(!_pagerListen.value)
+        Engine.setDemod(Demod.NFM.id, 12_500)
+        Engine.setSquelch(-200f)  // data must never be squelched
+        Engine.setAudioMuted(!_pagerListen.value)
         pagerTune(_pagerFreq.value)
         pager.start(_pagerFreq.value)
         RadioService.refresh(app)
@@ -2147,11 +2147,11 @@ object Radio : UsbConnector.Listener {
         if (!ensureDevice(Function.APRS)) return
         switchTo(Function.APRS)
         val baud = _aprsBaud.value
-        NativeSdr.setDemod(Demod.NFM.id, if (baud == 9600) 20_000 else 12_500)
-        NativeSdr.setSquelch(-200f)
-        NativeSdr.setAudioMuted(true)  // the data bursts are loud and unpleasant
-        NativeSdr.analogTune(_aprsFreq.value)
-        aprs.start(lastLocation(), baud)?.let { NativeSdr.setPcmTap(it) }
+        Engine.setDemod(Demod.NFM.id, if (baud == 9600) 20_000 else 12_500)
+        Engine.setSquelch(-200f)
+        Engine.setAudioMuted(true)  // the data bursts are loud and unpleasant
+        Engine.analogTune(_aprsFreq.value)
+        aprs.start(lastLocation(), baud)?.let { Engine.setPcmTap(it) }
         RadioService.refresh(app)
     }
 
@@ -2183,10 +2183,10 @@ object Radio : UsbConnector.Listener {
 
     /** NFM on [sondeFreq] with the filter of the type heard there, no squelch, audio muted (the data is loud and unpleasant). */
     private fun tuneSonde() {
-        NativeSdr.setDemod(Demod.NFM.id, sondeFilter.width)
-        NativeSdr.setSquelch(-200f)
-        NativeSdr.setAudioMuted(true)
-        NativeSdr.analogTune(_sondeFreq.value)
+        Engine.setDemod(Demod.NFM.id, sondeFilter.width)
+        Engine.setSquelch(-200f)
+        Engine.setAudioMuted(true)
+        Engine.analogTune(_sondeFreq.value)
     }
 
     /**
@@ -2197,14 +2197,14 @@ object Radio : UsbConnector.Listener {
     fun startSonde() {
         if (!ensureDevice(Function.SONDE)) return
         switchTo(Function.SONDE)
-        NativeSdr.setAfc(true)
+        Engine.setAfc(true)
         sondeChannelChanged()
         tuneSonde()
         // M10 and M20 are wider than the search filter: switch when their frame starts arrive
         sonde.onPoll = {
-            sondeFilter.update(NativeSdr.sondeSyncCounts())?.let {
+            sondeFilter.update(Engine.sondeSyncCounts())?.let {
                 AppLog.i("Sonde: Kanalfilter $it Hz")
-                if (_function.value == Function.SONDE) NativeSdr.setDemod(Demod.NFM.id, it)
+                if (_function.value == Function.SONDE) Engine.setDemod(Demod.NFM.id, it)
             }
         }
         sonde.start(lastLocation())
@@ -2241,7 +2241,7 @@ object Radio : UsbConnector.Listener {
     }
 
     private val sondeActivity = SyncActivity(
-        { NativeSdr.sondeSyncs() }, SondeSearch.VERIFY_MS, SondeSearch.ACTIVE_MS, { NativeSdr.afcHz() }, onFound = { sondeFoundFreq = it },
+        { Engine.sondeSyncs() }, SondeSearch.VERIFY_MS, SondeSearch.ACTIVE_MS, { Engine.afcHz() }, onFound = { sondeFoundFreq = it },
     )
 
     /**
@@ -2284,11 +2284,11 @@ object Radio : UsbConnector.Listener {
     fun startVdl2() {
         if (!ensureDevice(Function.VDL2)) return
         switchTo(Function.VDL2)
-        NativeSdr.setDemod(Demod.AM.id, 25_000)
-        NativeSdr.setSquelch(-200f)
-        NativeSdr.setAudioMuted(true)
-        NativeSdr.setAfc(false)
-        NativeSdr.analogTune(_vdl2Freq.value)
+        Engine.setDemod(Demod.AM.id, 25_000)
+        Engine.setSquelch(-200f)
+        Engine.setAudioMuted(true)
+        Engine.setAfc(false)
+        Engine.analogTune(_vdl2Freq.value)
         vdl2.start(_vdl2Freq.value)
         RadioService.refresh(app)
     }
@@ -2317,11 +2317,11 @@ object Radio : UsbConnector.Listener {
     fun startTetra() {
         if (!ensureDevice(Function.TETRA)) return
         if (_function.value != Function.TETRA) switchTo(Function.TETRA)
-        NativeSdr.setDemod(Demod.AM.id, 25_000)
-        NativeSdr.setSquelch(-200f)
-        NativeSdr.setAudioMuted(true)
-        NativeSdr.setAfc(false)
-        NativeSdr.analogTune(_tetraFreq.value)
+        Engine.setDemod(Demod.AM.id, 25_000)
+        Engine.setSquelch(-200f)
+        Engine.setAudioMuted(true)
+        Engine.setAfc(false)
+        Engine.analogTune(_tetraFreq.value)
         tetra.start(_tetraFreq.value)
         RadioService.refresh(app)
     }
@@ -2339,7 +2339,7 @@ object Radio : UsbConnector.Listener {
             var f = _tetraFreq.value
             while (isActive && f <= toHz) {
                 _tetraFreq.value = f
-                NativeSdr.analogTune(f)
+                Engine.analogTune(f)
                 tetra.start(f)
                 var waited = 0
                 while (waited < 2500) {
@@ -2405,7 +2405,7 @@ object Radio : UsbConnector.Listener {
     fun setVoiceSquelch(db: Float) {
         _voiceSquelch.value = db
         prefs.voiceSquelch = db
-        if (_function.value == Function.DIGIVOICE && !voiceScanner.running) NativeSdr.setSquelch(voiceSquelchNative())
+        if (_function.value == Function.DIGIVOICE && !voiceScanner.running) Engine.setSquelch(voiceSquelchNative())
     }
 
     private val _voiceBw = MutableStateFlow(0)
@@ -2426,7 +2426,7 @@ object Radio : UsbConnector.Listener {
     fun setVoiceBw(hz: Int) {
         _voiceBw.value = hz
         prefs.voiceBw = hz
-        if (_function.value == Function.DIGIVOICE && !voiceScanner.running) NativeSdr.setDemod(Demod.NFM.id, voiceFilter())
+        if (_function.value == Function.DIGIVOICE && !voiceScanner.running) Engine.setDemod(Demod.NFM.id, voiceFilter())
     }
 
     /**
@@ -2435,10 +2435,10 @@ object Radio : UsbConnector.Listener {
      * spectrum then shows 240 kHz around the channel.
      */
     private fun tuneVoice() {
-        NativeSdr.setDemod(Demod.NFM.id, voiceFilter())
-        NativeSdr.setAnalogNarrow(true, true)
-        _voiceCenter.value = NativeSdr.analogTune(_voiceFreq.value)
-        _voiceRate.value = NativeSdr.sampleRate()
+        Engine.setDemod(Demod.NFM.id, voiceFilter())
+        Engine.setAnalogNarrow(true, true)
+        _voiceCenter.value = Engine.analogTune(_voiceFreq.value)
+        _voiceRate.value = Engine.sampleRate()
     }
 
     /** NFM (channel filter by mode) with the decoder on the discriminator; speech via mbelib (DMR/dPMR) or codec2 (M17), D-STAR/YSF silent. */
@@ -2446,8 +2446,8 @@ object Radio : UsbConnector.Listener {
         if (!ensureDevice(Function.DIGIVOICE)) return
         switchTo(Function.DIGIVOICE)
         val m = _voiceMode.value
-        NativeSdr.setSquelch(voiceSquelchNative())
-        NativeSdr.setAudioMuted(false)
+        Engine.setSquelch(voiceSquelchNative())
+        Engine.setAudioMuted(false)
         voice.freq = _voiceFreq.value
         tuneVoice()
         voice.start(m)
@@ -2494,8 +2494,8 @@ object Radio : UsbConnector.Listener {
             // stays on the last channel (or the one the user tapped) with the narrow input
             if (_function.value == Function.DIGIVOICE) {
                 prefs.voiceFreq = _voiceFreq.value
-                NativeSdr.setAudioMuted(false)
-                NativeSdr.setSquelch(voiceSquelchNative())
+                Engine.setAudioMuted(false)
+                Engine.setSquelch(voiceSquelchNative())
                 tuneVoice()
             }
         }
@@ -2511,11 +2511,11 @@ object Radio : UsbConnector.Listener {
         private var lastSeen = 0L
 
         override suspend fun verify(): Boolean {
-            val start = NativeSdr.voiceSyncs()
+            val start = Engine.voiceSyncs()
             repeat(if (_voiceMode.value == VoiceMode.DSTAR) 55 else 40) {
                 kotlinx.coroutines.delay(20)
-                if (NativeSdr.voiceSyncs() > start) {
-                    lastCount = NativeSdr.voiceSyncs()
+                if (Engine.voiceSyncs() > start) {
+                    lastCount = Engine.voiceSyncs()
                     lastSeen = System.currentTimeMillis()
                     return true
                 }
@@ -2524,7 +2524,7 @@ object Radio : UsbConnector.Listener {
         }
 
         override fun active(): Boolean {
-            val c = NativeSdr.voiceSyncs()
+            val c = Engine.voiceSyncs()
             val now = System.currentTimeMillis()
             if (c != lastCount) {
                 lastCount = c
@@ -2546,8 +2546,8 @@ object Radio : UsbConnector.Listener {
         }
         val channels = generateSequence(band.from) { it + band.raster }.takeWhile { it <= band.to }
             .map { ScanChannel(it, Demod.NFM, voiceFilter()) }.toList()
-        NativeSdr.setAnalogNarrow(false, true)
-        _voiceRate.value = NativeSdr.sampleRate()
+        Engine.setAnalogNarrow(false, true)
+        _voiceRate.value = Engine.sampleRate()
         AppLog.i("Kanalsuche ${_voiceMode.value.label} ${band.name}: ${countOf(channels.size, "Kanal", "Kanäle")}")
         voiceScanner.start(channels, true, prefs.scanThreshold, 2000, voiceScanHost, voiceActivity)
     }
@@ -2569,16 +2569,16 @@ object Radio : UsbConnector.Listener {
     /** Whether the SSTV audio is audible while decoding. */
     fun setSstvListen(on: Boolean) {
         _sstvListen.value = on
-        if (_function.value == Function.SSTV) NativeSdr.setAudioMuted(!on)
+        if (_function.value == Function.SSTV) Engine.setAudioMuted(!on)
     }
 
     /** Applies SSTV frequency and demodulator to the running receiver. */
     private fun applySstvTuning() {
         val d = _sstvDemod.value
-        NativeSdr.setDemod(d.id, if (d == Demod.NFM) 12_500 else 3_000)
-        NativeSdr.setSquelch(-200f)  // the picture must not be cut by the squelch
-        val center = NativeSdr.analogTune(_sstvFreq.value)
-        _analog.update { it.copy(center = center, sampleRate = NativeSdr.sampleRate()) }
+        Engine.setDemod(d.id, if (d == Demod.NFM) 12_500 else 3_000)
+        Engine.setSquelch(-200f)  // the picture must not be cut by the squelch
+        val center = Engine.analogTune(_sstvFreq.value)
+        _analog.update { it.copy(center = center, sampleRate = Engine.sampleRate()) }
         RadioService.refresh(app)
     }
 
@@ -2586,7 +2586,7 @@ object Radio : UsbConnector.Listener {
     fun startSstv() {
         if (!ensureDevice(Function.SSTV)) return
         switchTo(Function.SSTV)
-        NativeSdr.setAudioMuted(!_sstvListen.value)
+        Engine.setAudioMuted(!_sstvListen.value)
         applySstvTuning()
         sstv.start()
     }
@@ -2608,7 +2608,7 @@ object Radio : UsbConnector.Listener {
     /** Whether the band is audible while decoding (off by default: 15 s of whistling at a time). */
     fun setFt8Listen(on: Boolean) {
         _ft8Listen.value = on
-        if (_function.value == Function.FT8) NativeSdr.setAudioMuted(!on)
+        if (_function.value == Function.FT8) Engine.setAudioMuted(!on)
     }
 
     /**
@@ -2616,10 +2616,10 @@ object Radio : UsbConnector.Listener {
      * the engine switches the stick to direct sampling by itself when the setting is on.
      */
     private fun applyFt8Tuning() {
-        NativeSdr.setDemod(Demod.USB.id, FT8_BANDWIDTH)
-        NativeSdr.setSquelch(-200f)  // the decoder needs the noise too
-        val center = NativeSdr.analogTune(_ft8Freq.value)
-        _analog.update { it.copy(center = center, sampleRate = NativeSdr.sampleRate()) }
+        Engine.setDemod(Demod.USB.id, FT8_BANDWIDTH)
+        Engine.setSquelch(-200f)  // the decoder needs the noise too
+        val center = Engine.analogTune(_ft8Freq.value)
+        _analog.update { it.copy(center = center, sampleRate = Engine.sampleRate()) }
         RadioService.refresh(app)
     }
 
@@ -2627,7 +2627,7 @@ object Radio : UsbConnector.Listener {
     fun startFt8() {
         if (!ensureDevice(Function.FT8)) return
         switchTo(Function.FT8)
-        NativeSdr.setAudioMuted(!_ft8Listen.value)
+        Engine.setAudioMuted(!_ft8Listen.value)
         applyFt8Tuning()
         ft8.start(_ft8Mode.value, lastLocation())
     }
@@ -2645,7 +2645,7 @@ object Radio : UsbConnector.Listener {
     /** Whether the fax audio is audible while decoding (off by default: hours of whistling). */
     fun setFaxListen(on: Boolean) {
         _faxListen.value = on
-        if (_function.value == Function.FAX) NativeSdr.setAudioMuted(!on)
+        if (_function.value == Function.FAX) Engine.setAudioMuted(!on)
     }
 
     /** Slant correction for the fax pictures; it belongs to the stick's clock and is kept. */
@@ -2658,10 +2658,10 @@ object Radio : UsbConnector.Listener {
 
     /** USB, 3 kHz (100–3100 Hz: the subcarrier 1500–2300 Hz with room for a tuning error), no squelch. */
     private fun applyFaxTuning() {
-        NativeSdr.setDemod(Demod.USB.id, 3_000)
-        NativeSdr.setSquelch(-200f)
-        val center = NativeSdr.analogTune(FaxStations.dialHz(_faxFreq.value))
-        _analog.update { it.copy(center = center, sampleRate = NativeSdr.sampleRate()) }
+        Engine.setDemod(Demod.USB.id, 3_000)
+        Engine.setSquelch(-200f)
+        val center = Engine.analogTune(FaxStations.dialHz(_faxFreq.value))
+        _analog.update { it.copy(center = center, sampleRate = Engine.sampleRate()) }
         RadioService.refresh(app)
     }
 
@@ -2669,7 +2669,7 @@ object Radio : UsbConnector.Listener {
     fun startFax() {
         if (!ensureDevice(Function.FAX)) return
         switchTo(Function.FAX)
-        NativeSdr.setAudioMuted(!_faxListen.value)
+        Engine.setAudioMuted(!_faxListen.value)
         applyFaxTuning()
         fax.label = faxLabel(_faxFreq.value)
         fax.start()
@@ -2690,15 +2690,15 @@ object Radio : UsbConnector.Listener {
     /** Whether the RTTY audio is audible while decoding (off by default). */
     fun setRttyListen(on: Boolean) {
         _rttyListen.value = on
-        if (_function.value == Function.RTTY) NativeSdr.setAudioMuted(!on)
+        if (_function.value == Function.RTTY) Engine.setAudioMuted(!on)
     }
 
     /** USB 1 kHz below the centre frequency, 100-1900 Hz, no squelch. */
     private fun applyRttyTuning() {
-        NativeSdr.setDemod(Demod.USB.id, RttyStations.BANDWIDTH)
-        NativeSdr.setSquelch(-200f)
-        val center = NativeSdr.analogTune(RttyStations.dialHz(_rtty.value.freq))
-        _analog.update { it.copy(center = center, sampleRate = NativeSdr.sampleRate()) }
+        Engine.setDemod(Demod.USB.id, RttyStations.BANDWIDTH)
+        Engine.setSquelch(-200f)
+        val center = Engine.analogTune(RttyStations.dialHz(_rtty.value.freq))
+        _analog.update { it.copy(center = center, sampleRate = Engine.sampleRate()) }
         RadioService.refresh(app)
     }
 
@@ -2706,7 +2706,7 @@ object Radio : UsbConnector.Listener {
     fun startRtty() {
         if (!ensureDevice(Function.RTTY)) return
         switchTo(Function.RTTY)
-        NativeSdr.setAudioMuted(!_rttyListen.value)
+        Engine.setAudioMuted(!_rttyListen.value)
         applyRttyTuning()
         rtty.start(_rtty.value)
     }
@@ -2716,7 +2716,7 @@ object Radio : UsbConnector.Listener {
     /** Whether the keyed carrier (a 700 Hz tone) is audible while decoding (off by default). */
     fun setDcf77Listen(on: Boolean) {
         _dcf77Listen.value = on
-        if (_function.value == Function.DCF77) NativeSdr.setAudioMuted(!on)
+        if (_function.value == Function.DCF77) Engine.setAudioMuted(!on)
     }
 
     /**
@@ -2727,13 +2727,13 @@ object Radio : UsbConnector.Listener {
     fun startDcf77() {
         if (!ensureDevice(Function.DCF77)) return
         switchTo(Function.DCF77)
-        NativeSdr.setAudioMuted(!_dcf77Listen.value)
-        NativeSdr.setDemod(Demod.CW.id, 500)
-        NativeSdr.setSquelch(-200f)
-        NativeSdr.setAfc(false)
-        NativeSdr.setAnalogNarrow(true, true)
-        val center = NativeSdr.analogTune(DCF77_HZ)
-        _analog.update { it.copy(center = center, sampleRate = NativeSdr.sampleRate()) }
+        Engine.setAudioMuted(!_dcf77Listen.value)
+        Engine.setDemod(Demod.CW.id, 500)
+        Engine.setSquelch(-200f)
+        Engine.setAfc(false)
+        Engine.setAnalogNarrow(true, true)
+        val center = Engine.analogTune(DCF77_HZ)
+        _analog.update { it.copy(center = center, sampleRate = Engine.sampleRate()) }
         dcf77.start()
         RadioService.refresh(app)
     }
@@ -2755,11 +2755,11 @@ object Radio : UsbConnector.Listener {
         wxTarget = WxTarget(freq, name, northbound, until)
         if (!ensureDevice(Function.WXSAT)) return
         switchTo(Function.WXSAT)
-        NativeSdr.setAudioMuted(true)  // the APT tone is not pleasant to listen to
-        NativeSdr.setDemod(Demod.NFM.id, 40_000)
-        NativeSdr.setSquelch(-200f)
-        val center = NativeSdr.analogTune(freq)
-        _analog.update { it.copy(center = center, sampleRate = NativeSdr.sampleRate()) }
+        Engine.setAudioMuted(true)  // the APT tone is not pleasant to listen to
+        Engine.setDemod(Demod.NFM.id, 40_000)
+        Engine.setSquelch(-200f)
+        val center = Engine.analogTune(freq)
+        _analog.update { it.copy(center = center, sampleRate = Engine.sampleRate()) }
         apt.start(name, northbound)
         wxStopJob?.cancel()
         if (until != null) {
@@ -2776,7 +2776,7 @@ object Radio : UsbConnector.Listener {
         wxTarget = WxTarget(freq, name, false, until)
         if (!ensureDevice(Function.LRPT)) return
         switchTo(Function.LRPT)
-        NativeSdr.setHwFrequency(freq)
+        Engine.setHwFrequency(freq)
         lrpt.start(name, prefs.lrptRate, prefs.lrptOqpsk)
         wxStopJob?.cancel()
         if (until != null) {
@@ -2794,7 +2794,7 @@ object Radio : UsbConnector.Listener {
     fun startAis() {
         if (!ensureDevice(Function.AIS)) return
         switchTo(Function.AIS)
-        NativeSdr.setHwFrequency(AIS_CENTER_HZ)
+        Engine.setHwFrequency(AIS_CENTER_HZ)
         ais.start(lastLocation())
         RadioService.refresh(app)
     }
@@ -2805,8 +2805,8 @@ object Radio : UsbConnector.Listener {
     fun startAcars() {
         if (!ensureDevice(Function.ACARS)) return
         switchTo(Function.ACARS)
-        NativeSdr.acarsSetChannels(ACARS_CENTER_EU, ACARS_CHANNELS_EU)
-        NativeSdr.setHwFrequency(ACARS_CENTER_EU)
+        Engine.acarsSetChannels(ACARS_CENTER_EU, ACARS_CHANNELS_EU)
+        Engine.setHwFrequency(ACARS_CENTER_EU)
         acars.start()
         RadioService.refresh(app)
     }

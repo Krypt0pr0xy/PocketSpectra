@@ -155,7 +155,7 @@ class Scanner(private val scope: CoroutineScope) {
                 // ended by itself: restore here. Ended by stop(): stop() already did it, and by now
                 // another function may run that must not be unmuted or retuned
                 if (!stopped.get()) {
-                    NativeSdr.setAudioMuted(false)
+                    Engine.setAudioMuted(false)
                     host.onScanStopped()
                 }
             }
@@ -175,7 +175,7 @@ class Scanner(private val scope: CoroutineScope) {
         job = null
         if (stopFlag?.getAndSet(true) == false && j.isActive) {
             j.cancel()
-            NativeSdr.setAudioMuted(false)
+            Engine.setAudioMuted(false)
             host?.onScanStopped()
         } else j.cancel()
     }
@@ -244,7 +244,7 @@ class Scanner(private val scope: CoroutineScope) {
         // over rtl_tcp the old samples in the network buffers are skipped first: allow longer
         val limit = if (Radio.source.value.network) 2500 else 600
         while (waited < limit) {
-            val id = NativeSdr.peekSpectrum(spec)
+            val id = Engine.peekSpectrum(spec)
             if (id - after >= frames) return id
             delay(10)
             waited += 10
@@ -304,9 +304,9 @@ class Scanner(private val scope: CoroutineScope) {
         hangMs: Int,
         host: Host,
     ) {
-        NativeSdr.setAudioMuted(true)
-        NativeSdr.setSquelch(-200f)  // the scanner mutes by itself
-        val rate = NativeSdr.sampleRate()
+        Engine.setAudioMuted(true)
+        Engine.setSquelch(-200f)  // the scanner mutes by itself
+        val rate = Engine.sampleRate()
         val windows = plan(channels, rate)
         _state.update { it.copy(windows = windows.size) }
         var sweepStart = System.currentTimeMillis()
@@ -333,9 +333,9 @@ class Scanner(private val scope: CoroutineScope) {
                 continue
             }
 
-            val before = NativeSdr.peekSpectrum(spec)
+            val before = Engine.peekSpectrum(spec)
             currentCoroutineContext().ensureActive()  // stopped meanwhile: do not retune
-            NativeSdr.setHwFrequency(w.center)
+            Engine.setHwFrequency(w.center)
             host.onWindow(w.center)
             _state.update {
                 it.copy(
@@ -402,11 +402,11 @@ class Scanner(private val scope: CoroutineScope) {
         val start = System.currentTimeMillis()
         var quietSeen = false
         currentCoroutineContext().ensureActive()
-        NativeSdr.setDemod(ch.demod.id, ch.bandwidth)
-        NativeSdr.analogTune(ch.freq)
+        Engine.setDemod(ch.demod.id, ch.bandwidth)
+        Engine.analogTune(ch.freq)
         host.onListen(ch, center)
         val ext = activity
-        val useDet = ext == null && squelch.auto && NativeSdr.scanDetect()[0] >= 0f
+        val useDet = ext == null && squelch.auto && Engine.scanDetect()[0] >= 0f
         if (ext != null) {
             _state.update { it.copy(current = ch, status = tr("Prüfe …")) }
             if (!ext.verify()) {
@@ -425,7 +425,7 @@ class Scanner(private val scope: CoroutineScope) {
         var unmodSince = 0L
         var unmodMs = 0L
         var modulated = false
-        var id = NativeSdr.peekSpectrum(spec)
+        var id = Engine.peekSpectrum(spec)
         while (scope.isActive && job?.isActive == true) {
             if (skipReq) { skipReq = false; break }
             val next = freshSpectrum(id, 1) ?: break
@@ -434,7 +434,7 @@ class Scanner(private val scope: CoroutineScope) {
             val s = snr(ch, center, rate, floor)
             val now = System.currentTimeMillis()
             val active = if (ext != null) ext.active() else if (useDet) {
-                val d = NativeSdr.scanDetect()
+                val d = Engine.scanDetect()
                 val present = d[1] > 0.5f
                 if (d[2] > 0.5f) modulated = true
                 // strong and unmodulated: count how long in a row
@@ -444,7 +444,7 @@ class Scanner(private val scope: CoroutineScope) {
                 } else unmodSince = 0L
                 present
             } else s >= threshold - 3f  // hysteresis
-            NativeSdr.setAudioMuted(!active)
+            Engine.setAudioMuted(!active)
             if (active) lastActive = now else quietSeen = true
             val st = _state.value
             _state.update {
@@ -459,11 +459,11 @@ class Scanner(private val scope: CoroutineScope) {
             if (useDet && !modulated && unmodMs >= AutoSquelch.CARRIER_MS) break  // looks like a carrier
             // a long QSO on a digital repeater is no stuck carrier: only without the activity check
             if (ext == null && !quietSeen && now - start > MAX_CONTINUOUS_MS) {
-                NativeSdr.setAudioMuted(true)
+                Engine.setAudioMuted(true)
                 return ListenResult(Outcome.ENDLESS)
             }
         }
-        NativeSdr.setAudioMuted(true)
+        Engine.setAudioMuted(true)
         return ListenResult(Outcome.NORMAL, useDet, unmodMs, modulated)
     }
 
@@ -472,14 +472,14 @@ class Scanner(private val scope: CoroutineScope) {
      * settle), then 2 "present" out of up to 8 make it real; none at all is a false alarm.
      */
     private suspend fun verify(): Boolean {
-        var seq = NativeSdr.scanDetect()[3].toInt()
+        var seq = Engine.scanDetect()[3].toInt()
         var decisions = 0
         var present = 0
         var waited = 0
         while (waited < 1500) {
             delay(20)
             waited += 20
-            val d = NativeSdr.scanDetect()
+            val d = Engine.scanDetect()
             val q = d[3].toInt()
             if (q == seq) continue
             seq = q

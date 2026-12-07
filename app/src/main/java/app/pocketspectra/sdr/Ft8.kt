@@ -127,7 +127,7 @@ object Ft8Parser {
 
 /**
  * FT8/FT4 reception: the native side collects the audio of the USB receiver per time slot
- * and decodes it with ft8_lib (NativeSdr.ft8Pump / ft8Decode). This class runs the pump, turns
+ * and decodes it with ft8_lib (Engine.ft8Pump / ft8Decode). This class runs the pump, turns
  * the decoder's lines into messages and keeps the list of stations heard. [clock] is the
  * phone's UTC time: the slots follow it.
  */
@@ -153,14 +153,14 @@ class Ft8Runner(private val scope: CoroutineScope, val clock: () -> Long = Syste
         stop()
         this.home = home
         _slots.value = 0
-        NativeSdr.ft8Start(mode == Ft8Mode.FT4)
-        NativeSdr.setAudioTap(true)
+        Engine.ft8Start(mode == Ft8Mode.FT4)
+        Engine.setAudioTap(true)
         job = scope.launch(Dispatchers.Default) {
             while (isActive) {
                 // a finished slot is decoded beside the pump: the next slot keeps filling
-                if (NativeSdr.ft8Pump(clock())) launch {
+                if (Engine.ft8Pump(clock())) launch {
                     val t0 = System.nanoTime()
-                    val n = handle(NativeSdr.ft8Decode())
+                    val n = handle(Engine.ft8Decode())
                     val ms = (System.nanoTime() - t0) / 1_000_000
                     // the first slot shows what the phone needs; later only a decode that takes too long
                     if (n >= 0 && (_slots.value == 1 || ms > mode.slotMs / 4)) AppLog.i("${mode.label}: Slot mit $n Nachrichten in $ms ms dekodiert")
@@ -174,7 +174,7 @@ class Ft8Runner(private val scope: CoroutineScope, val clock: () -> Long = Syste
     fun stop() {
         job?.cancel()
         job = null
-        NativeSdr.setAudioTap(false)
+        Engine.setAudioTap(false)
     }
 
     fun setPaused(on: Boolean) {
@@ -188,7 +188,7 @@ class Ft8Runner(private val scope: CoroutineScope, val clock: () -> Long = Syste
     }
 
     /**
-     * Takes the text of NativeSdr.ft8Decode: the slot start (UTC ms) in the first line, then
+     * Takes the text of Engine.ft8Decode: the slot start (UTC ms) in the first line, then
      * "snr|dt|freq|text" per message. Returns the number of messages, -1 if no slot was decoded.
      */
     @Synchronized

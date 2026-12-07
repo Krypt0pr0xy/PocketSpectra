@@ -308,10 +308,10 @@ class AprsRunner(ctx: Context, private val scope: CoroutineScope) {
         this.baud = baud
         _error.value = null
         if (baud == 9600) {
-            NativeSdr.setPacketDecoder(true)
+            Engine.setPacketDecoder(true)
             job = scope.launch {
                 while (isActive) {
-                    NativeSdr.packetPoll().lineSequence().filter { it.isNotBlank() }.forEach { handleFrame(it) }
+                    Engine.packetPoll().lineSequence().filter { it.isNotBlank() }.forEach { handleFrame(it) }
                     delay(300)
                 }
             }
@@ -333,11 +333,11 @@ class AprsRunner(ctx: Context, private val scope: CoroutineScope) {
     /** Stops the decoder process and the 9600 Bd decoder. */
     fun stop() {
         tool.stop()  // first: its end is then not taken for a crash
-        NativeSdr.setPcmTap(null)
+        Engine.setPcmTap(null)
         if (job != null) {
             job?.cancel()
             job = null
-            NativeSdr.setPacketDecoder(false)
+            Engine.setPacketDecoder(false)
         }
     }
 

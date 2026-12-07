@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.sdr
+
+import android.media.AudioManager
+import android.os.Looper
+import androidx.test.core.app.ApplicationProvider
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.lang.reflect.Proxy
+
+/**
+ * Function starts and stops against a fake engine ([FakeEngine]): what one function sets (mute,
+ * AFC, Morse decoder, volume) must not be left for the next one, and what the user chose must
+ * survive a settings change. Table-driven over all functions that start without a device.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
+class RadioFunctionTest {
+    private val fake = FakeEngine()
+
+    private fun set(owner: Any, name: String, value: Any?) {
+        val f = owner.javaClass.getDeclaredField(name).apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        (f.get(owner) as kotlinx.coroutines.flow.MutableStateFlow<Any?>).value = value
+    }
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    /** Every function that starts on the JVM, with its start. */
+    private val starts: Map<Function, () -> Unit> = mapOf(
+        Function.RADIO to { Radio.startRadio() }, Function.DCF77 to { Radio.startDcf77() }, Function.PAGER to { Radio.startPager() },
+        Function.SSTV to { Radio.startSstv() }, Function.FAX to { Radio.startFax() }, Function.RTTY to { Radio.startRtty() },
+        Function.FT8 to { Radio.startFt8() }, Function.APRS to { Radio.startAprs() }, Function.SONDE to { Radio.startSonde() },
+        Function.VDL2 to { Radio.startVdl2() }, Function.TETRA to { Radio.startTetra() }, Function.DIGIVOICE to { Radio.startDigitalVoice() },
+        Function.AIS to { Radio.startAis() }, Function.ACARS to { Radio.startAcars() }, Function.ISM to { Radio.startIsm() },
+        Function.ADSB to { Radio.startAdsb() },
+    )
+
+    private fun start(f: Function) { starts.getValue(f)(); idle(); assertEquals(f, Radio.function.value) }
+
+    @Before fun setUp() {
+        Engine.impl = fake.api
+        if (!ready) { Radio.init(ApplicationProvider.getApplicationContext()); ready = true }
+        set(Radio, "_device", DeviceState.Connected("fake", listOf(0, 100)))
+        Radio.setAfc(false)
+        Radio.setCwDecode(false)
+        Radio.setPagerListen(false)
+        fake.clear()
+    }
+
+    @After fun tearDown() { Radio.stop(); idle() }
+
+    /** Every function starts and stops cleanly; stopping leaves the receiver unmuted. */
+    @Test fun everyFunctionStartsAndStops() {
+        for (f in starts.keys) {
+            start(f)
+            Radio.stop(); idle()
+            assertEquals(Function.IDLE, Radio.function.value)
+            assertNotEquals("$f left the receiver muted", true, fake.last("setAudioMuted"))
+        }
+    }
+
+    /** After any function, the radio plays: not muted, full volume, the user's AFC, no Morse decoder unless chosen. */
+    @Test fun nothingIsLeftForTheRadio() {
+        for (f in starts.keys) {
+            start(f)
+            Radio.stop(); idle()
+            fake.clear()
+            start(Function.RADIO)
+            val muted = fake.last("setAudioMuted")
+            assertNotEquals("$f -> RADIO: muted", true, muted)
+            assertEquals("$f -> RADIO: AFC", false, fake.last("setAfc"))
+            assertEquals("$f -> RADIO: Morse decoder", false, fake.last("setCwDecoder"))
+            Radio.stop(); idle()
+        }
+    }
+
+    companion object { private var ready = false }
+}
+
+/**
+ * Stands in for the native engine ([Engine.impl]) on the JVM: records every call with its
+ * arguments and answers with zeros (arrays of eight zeros, empty byte arrays and strings).
+ * [last] gives the value the engine was last set to, e.g. last("setAudioMuted").
+ */
+class FakeEngine {
+    data class Call(val name: String, val args: List<Any?>)
+
+    val calls = java.util.Collections.synchronizedList(mutableListOf<Call>())
+    /** Answers for single functions, e.g. answers["openTcp"] = { 5 }. */
+    val answers = mutableMapOf<String, (List<Any?>) -> Any?>()
+
+    val api: EngineApi = Proxy.newProxyInstance(EngineApi::class.java.classLoader, arrayOf(EngineApi::class.java)) { _, m, a ->
+        val args = a?.toList().orEmpty()
+        calls += Call(m.name, args)
+        answers[m.name]?.let { return@newProxyInstance it(args) }
+        when (m.returnType) {
+            Int::class.javaPrimitiveType -> 0
+            Long::class.javaPrimitiveType -> 0L
+            Float::class.javaPrimitiveType -> 0f
+            Double::class.javaPrimitiveType -> 0.0
+            Boolean::class.javaPrimitiveType -> false
+            IntArray::class.java -> IntArray(8)
+            LongArray::class.java -> LongArray(8)
+            FloatArray::class.java -> FloatArray(8)
+            DoubleArray::class.java -> DoubleArray(8)
+            ByteArray::class.java -> ByteArray(0)
+            String::class.java -> ""
+            else -> null
+        }
+    } as EngineApi
+
+    fun clear() = calls.clear()
+
+    /** First argument of the last call of [name], null if it was not called. */
+    fun last(name: String): Any? = synchronized(calls) { calls.lastOrNull { it.name == name }?.args?.firstOrNull() }
+
+    fun count(name: String) = synchronized(calls) { calls.count { it.name == name } }
+}

@@ -41,10 +41,10 @@ class Vdl2Runner(private val scope: CoroutineScope) {
     fun start(freqHz: Long) {
         stop()
         freq = freqHz
-        NativeSdr.setVdl2Decoder(true)
+        Engine.setVdl2Decoder(true)
         job = scope.launch {
             while (isActive) {
-                handle(NativeSdr.vdl2Poll())
+                handle(Engine.vdl2Poll())
                 delay(300)
             }
         }
@@ -54,7 +54,7 @@ class Vdl2Runner(private val scope: CoroutineScope) {
     fun stop() {
         job?.cancel()
         job = null
-        if (NativeSdr.loaded) NativeSdr.setVdl2Decoder(false)
+        if (Engine.loaded) Engine.setVdl2Decoder(false)
     }
 
     /** Forgets all messages. */

@@ -46,7 +46,7 @@ class SstvRunner(ctx: Context, private val scope: CoroutineScope) {
     /** Starts reading the audio tap and decoding; a picture is saved when it is complete or the signal ends. */
     fun start() {
         stop()
-        NativeSdr.setAudioTap(true)
+        Engine.setAudioTap(true)
         _progress.value = -1f
         job = scope.launch(Dispatchers.Default) {
             val bridge = SstvBridge(RATE)
@@ -57,7 +57,7 @@ class SstvRunner(ctx: Context, private val scope: CoroutineScope) {
             // the decoder wants fixed-size blocks; gather tap output until one is full
             val chunk = FloatArray(BLOCK)
             while (isActive) {
-                val got = NativeSdr.readAudioTap(chunk)
+                val got = Engine.readAudioTap(chunk)
                 if (got == 0) {
                     delay(15)
                     continue
@@ -99,7 +99,7 @@ class SstvRunner(ctx: Context, private val scope: CoroutineScope) {
     fun stop() {
         job?.cancel()
         job = null
-        NativeSdr.setAudioTap(false)
+        Engine.setAudioTap(false)
         _level.value = 0f
         _progress.value = -1f
     }

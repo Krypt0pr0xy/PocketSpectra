@@ -101,7 +101,7 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
         home?.let { (lat, lon) -> args += listOf("--lat", "%.4f".format(java.util.Locale.US, lat), "--lon", "%.4f".format(java.util.Locale.US, lon)) }
         _error.value = tool.start(args, onExit = { msg -> if (msg != null) _error.value = msg })
         if (_error.value != null) return
-        NativeSdr.rawSetFifo(fifo)
+        Engine.rawSetFifo(fifo)
 
         val file = File(dir, "aircraft.json")
         val stats = File(dir, "stats.json")
@@ -142,7 +142,7 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
     /** Ends dump1090 and the JSON polling. */
     fun stop() {
         tool.stop()  // first: its end is then not taken for a crash
-        NativeSdr.rawSetFifo(null)
+        Engine.rawSetFifo(null)
         poll?.cancel()
         poll = null
         _msgRate.value = 0.0

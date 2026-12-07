@@ -60,8 +60,8 @@ class Dcf77Runner(private val scope: CoroutineScope) {
 
     fun start() {
         stop()
-        NativeSdr.setAudioTapRaw(true)
-        NativeSdr.setAudioTap(true)
+        Engine.setAudioTapRaw(true)
+        Engine.setAudioTap(true)
         _state.value = Dcf77State(running = true)
         job = scope.launch(Dispatchers.Default) {
             val d = Dcf77Decoder()
@@ -70,7 +70,7 @@ class Dcf77Runner(private val scope: CoroutineScope) {
             val q = FloatArray(61)
             var lastPublish = 0L
             while (isActive) {
-                val n = NativeSdr.readAudioTap(buf)
+                val n = Engine.readAudioTap(buf)
                 val now = System.currentTimeMillis()
                 if (n > 0) d.process(buf, 0, n)
                 for (m in d.takeMinutes()) AppLog.i("DCF77: ${m.minute}" + if (m.confirmed) " bestätigt" else "")
@@ -104,8 +104,8 @@ class Dcf77Runner(private val scope: CoroutineScope) {
     fun stop() {
         job?.cancel()
         job = null
-        NativeSdr.setAudioTap(false)
-        NativeSdr.setAudioTapRaw(false)
+        Engine.setAudioTap(false)
+        Engine.setAudioTapRaw(false)
         _state.value = _state.value.copy(running = false)
     }
 }

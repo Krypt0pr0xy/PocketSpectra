@@ -103,14 +103,14 @@ class Rtl433Runner(private val ctx: Context) {
             onStderr = { if (analyze) handleAnalyzer(it) },
             onExit = { msg -> if (msg != null) _error.value = msg },
         )
-        if (_error.value == null) NativeSdr.rawSetFifo(fifo)
+        if (_error.value == null) Engine.rawSetFifo(fifo)
         pruneOldCaptures()
     }
 
     /** Ends rtl_433. */
     fun stop() {
         tool.stop()  // first: its end is then not taken for a crash
-        NativeSdr.rawSetFifo(null)  // EOF makes rtl_433 exit
+        Engine.rawSetFifo(null)  // EOF makes rtl_433 exit
         finishBlock(null)
     }
 

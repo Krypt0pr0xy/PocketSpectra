@@ -257,9 +257,9 @@ class AisRunner(private val scope: CoroutineScope) {
         job = null
     }
 
-    /** Reads the frame records from NativeSdr.aisPoll() (layout in jni.cpp). */
+    /** Reads the frame records from Engine.aisPoll() (layout in jni.cpp). */
     private fun poll() {
-        val raw = NativeSdr.aisPoll()
+        val raw = Engine.aisPoll()
         var i = 0
         val now = System.currentTimeMillis()
         var changed = false

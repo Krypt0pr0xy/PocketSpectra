@@ -58,14 +58,14 @@ class AptRunner(private val ctx: Context, private val scope: CoroutineScope) {
         flip = northbound
         _lines.value = 0
         _live.value = null
-        NativeSdr.setAudioTap(true)
+        Engine.setAudioTap(true)
         val dec = AptDecoder(48000.0)
         decoder = dec
         job = scope.launch(Dispatchers.Default) {
             val buf = FloatArray(4800)
             var lastPreview = 0L
             while (isActive) {
-                val n = NativeSdr.readAudioTap(buf)
+                val n = Engine.readAudioTap(buf)
                 if (n == 0) {
                     delay(20)
                     continue
@@ -87,7 +87,7 @@ class AptRunner(private val ctx: Context, private val scope: CoroutineScope) {
     fun stop(save: Boolean = true) {
         job?.cancel()
         job = null
-        NativeSdr.setAudioTap(false)
+        Engine.setAudioTap(false)
         val dec = decoder ?: return
         decoder = null
         if (save && dec.lineCount() >= MIN_LINES) {

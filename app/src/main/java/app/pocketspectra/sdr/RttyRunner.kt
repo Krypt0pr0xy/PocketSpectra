@@ -110,7 +110,7 @@ class RttyRunner(private val scope: CoroutineScope) {
     /** Starts reading the audio tap and decoding. */
     fun start(s: RttySettings) {
         stop()
-        NativeSdr.setAudioTap(true)
+        Engine.setAudioTap(true)
         job = scope.launch(worker) {
             val d = RttyDecoder(RATE.toDouble())
             decoder = d
@@ -120,7 +120,7 @@ class RttyRunner(private val scope: CoroutineScope) {
             var lastShow = 0L
             try {
                 while (isActive) {
-                    val got = NativeSdr.readAudioTap(buf)
+                    val got = Engine.readAudioTap(buf)
                     if (got == 0) {
                         delay(15)
                         continue
@@ -145,7 +145,7 @@ class RttyRunner(private val scope: CoroutineScope) {
     fun stop() {
         job?.cancel()
         job = null
-        NativeSdr.setAudioTap(false)
+        Engine.setAudioTap(false)
         _tuning.value = RttyTuning()
     }
 

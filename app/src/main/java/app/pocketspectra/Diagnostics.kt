@@ -12,7 +12,7 @@ import android.hardware.usb.UsbManager
 import android.os.Build
 import android.util.Log
 import androidx.core.content.FileProvider
-import app.pocketspectra.sdr.NativeSdr
+import app.pocketspectra.sdr.Engine
 import app.pocketspectra.sdr.Radio
 import java.io.File
 import java.io.PrintWriter
@@ -85,7 +85,7 @@ object Diagnostics {
         sb.appendLine(AppLog.redact("Zustand: ${Radio.device.value} · Funktion ${Radio.function.value}"))
         // the server address stays out of the report, only whether the network stick is used
         sb.appendLine("Stick-Anschluss: ${if (Radio.source.value.network) "Netzwerk (rtl_tcp)" else "USB"} · Datenrate: ${Radio.netLink.value ?: "-"}")
-        sb.appendLine("Verworfene Samples (Verarbeitung zu langsam): ${runCatching { NativeSdr.overruns() }.getOrDefault(-1)} Byte")
+        sb.appendLine("Verworfene Samples (Verarbeitung zu langsam): ${runCatching { Engine.overruns() }.getOrDefault(-1)} Byte")
         val usb = app.getSystemService(UsbManager::class.java)
         sb.appendLine("USB-Geräte:")
         usb.deviceList.values.forEach { d ->

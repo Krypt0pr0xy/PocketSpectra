@@ -56,10 +56,10 @@ class SondeRunner(private val scope: CoroutineScope) {
     fun start(home: Pair<Double, Double>?) {
         stop()
         this.home = home
-        NativeSdr.setSondeDecoder(true)
+        Engine.setSondeDecoder(true)
         job = scope.launch {
             while (isActive) {
-                NativeSdr.sondePoll().lineSequence().filter { it.isNotBlank() }.forEach { handle(it) }
+                Engine.sondePoll().lineSequence().filter { it.isNotBlank() }.forEach { handle(it) }
                 onPoll()
                 delay(500)
             }
@@ -70,7 +70,7 @@ class SondeRunner(private val scope: CoroutineScope) {
     fun stop() {
         job?.cancel()
         job = null
-        if (NativeSdr.loaded) NativeSdr.setSondeDecoder(false)
+        if (Engine.loaded) Engine.setSondeDecoder(false)
     }
 
     /** Forgets all sondes. */

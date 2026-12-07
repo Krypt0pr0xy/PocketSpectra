@@ -74,7 +74,7 @@ class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, pr
             _status.value = LrptStatus(message = err)
             return
         }
-        NativeSdr.rawSetFifo(fifo)
+        Engine.rawSetFifo(fifo)
         AppLog.i("LRPT-Empfang gestartet: $name, $symRate sym/s${if (oqpsk) " OQPSK" else ""}")
         // file size as progress indicator; a pass gives about 100 MB, a forgotten reception would
         // fill the storage (about 0.5 GB per hour), so it ends at 400 MB
@@ -109,7 +109,7 @@ class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, pr
     fun stop(decode: Boolean = true) {
         if (!_status.value.running) return
         demod.stop()  // first: its end is then not taken for a crash
-        NativeSdr.rawSetFifo(null)  // EOF ends meteor_demod
+        Engine.rawSetFifo(null)  // EOF ends meteor_demod
         progress?.cancel()
         progress = null
         val s = soft

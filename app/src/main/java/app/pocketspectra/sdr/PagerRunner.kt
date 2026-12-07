@@ -57,13 +57,13 @@ class PagerRunner(private val ctx: Context) {
             onStdout = ::handleLine,
             onExit = { msg -> if (msg != null) _error.value = msg },
         )
-        if (_error.value == null) NativeSdr.setPcmTap(fifo)
+        if (_error.value == null) Engine.setPcmTap(fifo)
     }
 
     /** Ends multimon-ng. */
     fun stop() {
         tool.stop()  // first: its end is then not taken for a crash
-        NativeSdr.setPcmTap(null)
+        Engine.setPcmTap(null)
     }
 
     /** Deletes all messages including the local log. */

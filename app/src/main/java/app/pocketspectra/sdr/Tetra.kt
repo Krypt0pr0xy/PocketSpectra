@@ -78,10 +78,10 @@ class TetraRunner(private val scope: CoroutineScope) {
         freq = freqHz
         _cell.value = TetraCell()
         _stats.value = TetraStats()
-        NativeSdr.setTetraDecoder(true)
+        Engine.setTetraDecoder(true)
         job = scope.launch {
             while (isActive) {
-                handle(String(NativeSdr.tetraPoll(), Charsets.ISO_8859_1), System.currentTimeMillis())
+                handle(String(Engine.tetraPoll(), Charsets.ISO_8859_1), System.currentTimeMillis())
                 delay(400)
             }
         }
@@ -91,7 +91,7 @@ class TetraRunner(private val scope: CoroutineScope) {
     fun stop() {
         job?.cancel()
         job = null
-        if (NativeSdr.loaded) NativeSdr.setTetraDecoder(false)
+        if (Engine.loaded) Engine.setTetraDecoder(false)
     }
 
     /** Forgets the list of seen cells. */
