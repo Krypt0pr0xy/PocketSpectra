@@ -92,8 +92,10 @@ class AcarsRunner(private val scope: CoroutineScope) {
         job?.cancel()
         job = scope.launch {
             while (isActive) {
-                poll()
-                _levels.value = Engine.acarsLevels()
+                pollRound("ACARS") {
+                    poll()
+                    _levels.value = Engine.acarsLevels()
+                }
                 delay(500)
             }
         }

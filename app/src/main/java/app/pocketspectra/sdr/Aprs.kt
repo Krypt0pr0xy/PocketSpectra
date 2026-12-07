@@ -311,7 +311,7 @@ class AprsRunner(ctx: Context, private val scope: CoroutineScope) {
             Engine.setPacketDecoder(true)
             job = scope.launch {
                 while (isActive) {
-                    Engine.packetPoll().lineSequence().filter { it.isNotBlank() }.forEach { handleFrame(it) }
+                    pollRound("APRS") { Engine.packetPoll().lineSequence().filter { it.isNotBlank() }.forEach { handleFrame(it) } }
                     delay(300)
                 }
             }

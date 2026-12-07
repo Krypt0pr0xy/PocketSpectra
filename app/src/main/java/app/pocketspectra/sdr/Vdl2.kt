@@ -44,7 +44,7 @@ class Vdl2Runner(private val scope: CoroutineScope) {
         Engine.setVdl2Decoder(true)
         job = scope.launch {
             while (isActive) {
-                handle(Engine.vdl2Poll())
+                pollRound("VDL2") { handle(Engine.vdl2Poll()) }
                 delay(300)
             }
         }

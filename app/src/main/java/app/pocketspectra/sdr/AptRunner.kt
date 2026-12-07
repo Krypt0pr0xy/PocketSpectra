@@ -65,18 +65,25 @@ class AptRunner(private val ctx: Context, private val scope: CoroutineScope) {
             val buf = FloatArray(4800)
             var lastPreview = 0L
             while (isActive) {
-                val n = Engine.readAudioTap(buf)
-                if (n == 0) {
-                    delay(20)
-                    continue
-                }
-                dec.process(buf, 0, n)
-                _lines.value = dec.lineCount()
-                _sync.value = dec.syncQuality()
-                val now = System.currentTimeMillis()
-                if (dec.lineCount() > 0 && now - lastPreview > 3000) {
-                    lastPreview = now
-                    _live.value = bitmap(dec, flip = false)  // live: newest line at the bottom
+                try {
+                    val n = Engine.readAudioTap(buf)
+                    if (n == 0) {
+                        delay(20)
+                        continue
+                    }
+                    dec.process(buf, 0, n)
+                    _lines.value = dec.lineCount()
+                    _sync.value = dec.syncQuality()
+                    val now = System.currentTimeMillis()
+                    if (dec.lineCount() > 0 && now - lastPreview > 3000) {
+                        lastPreview = now
+                        _live.value = bitmap(dec, flip = false)  // live: newest line at the bottom
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Radio.loopError("APT", e)  // one bad round must not end the decoder
+                    delay(100)
                 }
             }
         }

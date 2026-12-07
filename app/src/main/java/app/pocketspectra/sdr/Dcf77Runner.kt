@@ -70,33 +70,40 @@ class Dcf77Runner(private val scope: CoroutineScope) {
             val q = FloatArray(61)
             var lastPublish = 0L
             while (isActive) {
-                val n = Engine.readAudioTap(buf)
-                val now = System.currentTimeMillis()
-                if (n > 0) d.process(buf, 0, n)
-                for (m in d.takeMinutes()) AppLog.i("DCF77: ${m.minute}" + if (m.confirmed) " bestätigt" else "")
-                if (now - lastPublish >= 200) {
-                    lastPublish = now
-                    val len = d.frame(sym, q)
-                    val t = d.timeAtSample(d.samples())
-                    _state.value = Dcf77State(
-                        running = true,
-                        carrier = d.carrier(),
-                        offsetHz = d.offsetHz(),
-                        snrDb = d.snrDb(),
-                        locked = d.locked(),
-                        lowLevel = d.lowLevel(),
-                        minuteSync = d.minuteSync(),
-                        cells = sym.copyOf(len),
-                        quality = q.copyOf(len),
-                        confirmed = d.confirmed(),
-                        utcMs = if (t == Long.MIN_VALUE) null else t,
-                        wallMs = now,
-                        sinceConfirmed = d.minutesSinceConfirmed(),
-                        phoneDiffMs = if (t == Long.MIN_VALUE) null else t - now,
-                        pending = d.lastMinute().takeIf { !d.lastConfirmed() && d.secondsSinceLastMinute() in 0..61 },
-                    )
+                try {
+                    val n = Engine.readAudioTap(buf)
+                    val now = System.currentTimeMillis()
+                    if (n > 0) d.process(buf, 0, n)
+                    for (m in d.takeMinutes()) AppLog.i("DCF77: ${m.minute}" + if (m.confirmed) " bestätigt" else "")
+                    if (now - lastPublish >= 200) {
+                        lastPublish = now
+                        val len = d.frame(sym, q)
+                        val t = d.timeAtSample(d.samples())
+                        _state.value = Dcf77State(
+                            running = true,
+                            carrier = d.carrier(),
+                            offsetHz = d.offsetHz(),
+                            snrDb = d.snrDb(),
+                            locked = d.locked(),
+                            lowLevel = d.lowLevel(),
+                            minuteSync = d.minuteSync(),
+                            cells = sym.copyOf(len),
+                            quality = q.copyOf(len),
+                            confirmed = d.confirmed(),
+                            utcMs = if (t == Long.MIN_VALUE) null else t,
+                            wallMs = now,
+                            sinceConfirmed = d.minutesSinceConfirmed(),
+                            phoneDiffMs = if (t == Long.MIN_VALUE) null else t - now,
+                            pending = d.lastMinute().takeIf { !d.lastConfirmed() && d.secondsSinceLastMinute() in 0..61 },
+                        )
+                    }
+                    if (n < buf.size) delay(20)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Radio.loopError("DCF77", e)  // one bad round must not end the decoder
+                    delay(100)
                 }
-                if (n < buf.size) delay(20)
             }
         }
     }

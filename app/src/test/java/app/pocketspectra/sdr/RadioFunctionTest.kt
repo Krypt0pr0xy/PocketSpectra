@@ -267,6 +267,17 @@ class RadioFunctionTest {
         assertEquals(Function.IDLE, Radio.function.value)
     }
 
+    /** One failing poll round (a decoder throws) does not end the decoder's loop. */
+    @Test fun failingPollRoundDoesNotEndTheLoop() {
+        var thrown = false
+        fake.answers["tetraPoll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
+        try {
+            start(Function.TETRA)
+            pump(1_300)
+            assertEquals(true, fake.count("tetraPoll") >= 2)
+        } finally { fake.answers.remove("tetraPoll") }
+    }
+
     companion object { private var ready = false }
 }
 

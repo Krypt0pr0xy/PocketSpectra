@@ -57,39 +57,46 @@ class SstvRunner(ctx: Context, private val scope: CoroutineScope) {
             // the decoder wants fixed-size blocks; gather tap output until one is full
             val chunk = FloatArray(BLOCK)
             while (isActive) {
-                val got = Engine.readAudioTap(chunk)
-                if (got == 0) {
-                    delay(15)
-                    continue
-                }
-                var off = 0
-                while (off < got) {
-                    val take = minOf(BLOCK - fill, got - off)
-                    System.arraycopy(chunk, off, block, fill, take)
-                    fill += take
-                    off += take
-                    if (fill == BLOCK) {
-                        fill = 0
-                        var e = 0f
-                        for (v in block) e += v * v
-                        _level.value = (sqrt(e / BLOCK) * 3f).coerceAtMost(1f)
-                        val newLines = bridge.process(block)  // overwrites block
-                        if (newLines) _mode.value = bridge.modeName()
-                        val line = bridge.line()
-                        val now = System.currentTimeMillis()
-                        if (line > 0 && line != lastLine && (now - lastPreview > 250 || bridge.complete())) {
-                            lastLine = line
-                            lastPreview = now
-                            _progress.value = line.toFloat() / bridge.height()
-                            _live.value = snapshot(bridge, line)
-                        }
-                        if (bridge.complete()) {
-                            save(bridge)
-                            bridge.reset()
-                            lastLine = -1
-                            _progress.value = -1f
+                try {
+                    val got = Engine.readAudioTap(chunk)
+                    if (got == 0) {
+                        delay(15)
+                        continue
+                    }
+                    var off = 0
+                    while (off < got) {
+                        val take = minOf(BLOCK - fill, got - off)
+                        System.arraycopy(chunk, off, block, fill, take)
+                        fill += take
+                        off += take
+                        if (fill == BLOCK) {
+                            fill = 0
+                            var e = 0f
+                            for (v in block) e += v * v
+                            _level.value = (sqrt(e / BLOCK) * 3f).coerceAtMost(1f)
+                            val newLines = bridge.process(block)  // overwrites block
+                            if (newLines) _mode.value = bridge.modeName()
+                            val line = bridge.line()
+                            val now = System.currentTimeMillis()
+                            if (line > 0 && line != lastLine && (now - lastPreview > 250 || bridge.complete())) {
+                                lastLine = line
+                                lastPreview = now
+                                _progress.value = line.toFloat() / bridge.height()
+                                _live.value = snapshot(bridge, line)
+                            }
+                            if (bridge.complete()) {
+                                save(bridge)
+                                bridge.reset()
+                                lastLine = -1
+                                _progress.value = -1f
+                            }
                         }
                     }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Radio.loopError("SSTV", e)  // one bad round must not end the decoder
+                    delay(100)
                 }
             }
         }

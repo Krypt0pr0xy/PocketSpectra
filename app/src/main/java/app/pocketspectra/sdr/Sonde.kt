@@ -59,8 +59,10 @@ class SondeRunner(private val scope: CoroutineScope) {
         Engine.setSondeDecoder(true)
         job = scope.launch {
             while (isActive) {
-                Engine.sondePoll().lineSequence().filter { it.isNotBlank() }.forEach { handle(it) }
-                onPoll()
+                pollRound("Sonden") {
+                    Engine.sondePoll().lineSequence().filter { it.isNotBlank() }.forEach { handle(it) }
+                    onPoll()
+                }
                 delay(500)
             }
         }

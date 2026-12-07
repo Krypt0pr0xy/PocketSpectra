@@ -68,7 +68,7 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         else Engine.setSignallingDecoder(if (m == VoiceMode.DSTAR) 1 else if (m == VoiceMode.YSF) 2 else 0)
         job = scope.launch {
             while (isActive) {
-                Engine.digitalVoicePoll().lineSequence().filter { it.isNotBlank() }.forEach { handle(it) }
+                pollRound("Digitalfunk") { Engine.digitalVoicePoll().lineSequence().filter { it.isNotBlank() }.forEach { handle(it) } }
                 delay(200)
             }
         }

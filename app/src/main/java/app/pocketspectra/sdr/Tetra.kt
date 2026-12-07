@@ -81,7 +81,7 @@ class TetraRunner(private val scope: CoroutineScope) {
         Engine.setTetraDecoder(true)
         job = scope.launch {
             while (isActive) {
-                handle(String(Engine.tetraPoll(), Charsets.ISO_8859_1), System.currentTimeMillis())
+                pollRound("TETRA") { handle(String(Engine.tetraPoll(), Charsets.ISO_8859_1), System.currentTimeMillis()) }
                 delay(400)
             }
         }

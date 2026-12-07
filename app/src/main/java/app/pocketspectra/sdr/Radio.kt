@@ -325,7 +325,7 @@ object Radio : UsbConnector.Listener {
     private var lastLoopError = 0L
 
     /** Logs an exception of one round of a background loop (at most every 10 s), the loop goes on. */
-    private fun loopError(what: String, e: Exception) {
+    internal fun loopError(what: String, e: Exception) {
         val now = System.currentTimeMillis()
         if (now - lastLoopError < 10_000) return
         lastLoopError = now
@@ -2929,4 +2929,19 @@ object Radio : UsbConnector.Listener {
     private const val NET_PARK_MS = 30_000L             // idle time before the connection is closed
     private const val PENDING_MS = 120_000L             // a start waiting for the stick is forgotten after this
     private val BACKOFF_MS = longArrayOf(200, 400, 700, 1000, 1500, 2000)
+}
+
+/**
+ * One round of a background poll loop: an exception is logged (at most every 10 s, see
+ * [Radio.loopError]) and the loop goes on, instead of ending silently with the function still
+ * shown as running.
+ */
+internal inline fun pollRound(what: String, block: () -> Unit) {
+    try {
+        block()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Radio.loopError(what, e)
+    }
 }
