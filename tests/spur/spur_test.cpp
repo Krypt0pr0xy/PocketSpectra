@@ -2,9 +2,10 @@
 // Interference model: harmonics n * f0(t) of a switching supply at f0 = 731.7 kHz whose frequency
 // wanders slowly by about +-60 Hz (at n = 140 the line wobbles by +-8 kHz, as seen on a phone
 // with an RTL-SDR Blog V3), plus noise, as RTL-SDR cu8 at 1.92 MS/s.
-//   detect   the comb lines are found and confirmed; UKW stations, an AM station with a steady
-//            carrier, an intermittent NFM station, idle carriers on a 100 kHz raster and a lone
-//            steady carrier are NOT; the stick's 28.8 MHz harmonic is; the list survives retuning
+//   detect   only lines no station has are classified: unmodulated on an exact harmonic of the
+//            stick's 28.8 MHz, or moving with the tuning. Carriers on 50/25/9 kHz rasters, TETRA-like
+//            groups, MW stations on multiples of 108 kHz, a sonde and a VOR near 28.8 MHz multiples,
+//            a fading carrier, CW/DCF77 carriers and a wobbling supply comb are NOT
 //   cancel   audio SINAD of NFM, AM and UKW stations with a spur in the channel, filter off vs on
 //   wide     DAB (2.048 MS/s, flat OFDM block) and ADS-B (2.4 MS/s, 1 us pulses) on raw cu8 bytes:
 //            wobbling lines removed by SpurCanceller::processCu8, the wanted signal left as it was
@@ -17,6 +18,9 @@
 #include "analog_rx.h"
 #include "spectrum.h"
 #include "spur_filter.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdarg>
 #include <cstdio>
 #include <cstring>
 #include <random>
@@ -130,69 +134,149 @@ static bool listed(const std::vector<SpurLine>& l, double hz, double tol = 4000)
   return false;
 }
 
+// Waterfall frames straight into the detector (dB, fftshifted, as Spectrum gives them): fast enough
+// for many trials. A carrier is the Hann main lobe; width > 0 a flat block (digital carrier); sbDb
+// sidebands at +-sbHz (modulation, e.g. a VOR's 9960 Hz subcarrier); fadeDb a slow level change.
+struct Sig { double hz, widthHz, db; double sbDb = -999, sbHz = 0, fadeDb = 0; };
+static void frame(std::vector<float>& db, double center, double fs, const std::vector<Sig>& s, std::mt19937& rng, double t) {
+  const int n = (int)db.size();
+  std::vector<double> p(n, std::pow(10.0, -70 / 10.0));
+  std::gamma_distribution<double> g(3.0, 1.0 / 3.0);  // 3 averaged FFTs
+  const double bin = fs / n;
+  auto carrier = [&](double hz, double P) {
+    double k = (hz - center) / bin + n / 2;
+    for (int i = (int)std::floor(k) - 3; i <= (int)std::floor(k) + 4; i++) {
+      if (i < 0 || i >= n) continue;
+      double d = std::fabs(i - k), w = d < 2 ? 0.5 + 0.5 * std::cos(M_PI * d / 2) : 0;
+      p[i] += P * w * w;
+    }
+  };
+  for (auto& x : s) {
+    double P = std::pow(10.0, (x.db + x.fadeDb * std::sin(2 * M_PI * t / 7.0)) / 10.0);
+    if (x.widthHz <= 0) carrier(x.hz, P);
+    else {
+      double k = (x.hz - center) / bin + n / 2, h = x.widthHz / 2 / bin;
+      for (int i = (int)std::floor(k - h - 2); i <= (int)std::ceil(k + h + 2); i++) {
+        if (i < 0 || i >= n) continue;
+        double d = std::fabs(i - k) - h, w = d <= 0 ? 1 : std::exp(-d * d * 1.5);
+        p[i] += P * w;
+      }
+    }
+    if (x.sbDb > -999) for (double sg : {-1.0, 1.0}) carrier(x.hz + sg * x.sbHz, std::pow(10.0, (x.db + x.sbDb) / 10.0));
+  }
+  for (int i = 0; i < n; i++) db[i] = (float)(10 * std::log10(p[i] * g(rng)));
+}
+// [sec] seconds of frames at [center]; returns the lines confirmed
+static std::vector<SpurLine> runFrames(SpurDetector& det, const std::vector<Sig>& s, double center, double sec, std::mt19937& rng,
+                                       double fs = 1.92e6, double* worstMs = nullptr) {
+  std::vector<float> db(1024);
+  for (int i = 0; i < (int)(sec * 25); i++) {
+    frame(db, center, fs, s, rng, i / 25.0);
+    auto t0 = std::chrono::steady_clock::now();
+    det.feed(db.data(), 1024, (int64_t)center, (uint32_t)fs);
+    double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    if (worstMs) *worstMs = std::max(*worstMs, ms);
+  }
+  return det.lines();
+}
+
 static void testDetect() {
   printf("== Erkennung\n");
-  Spectrum sp;
-  SpurDetector det;
-  sp.setSampleRate((uint32_t)kFs);
-  sp.setSpurDetector(&det);
-
-  // view 1: 103.3 MHz (like the screenshot): comb, two UKW stations, steady AM, intermittent NFM, raster carriers
-  Band b;
-  b.center = 103.3e6;
-  b.addComb(4.0);
-  b.fms.push_back({102.8e6, 25, 60000, 0, 0, 0, true});
-  b.fms.push_back({103.65e6, 25, 60000, 0, 0, 0, true});
-  b.ams.push_back({103.45e6, 8, 0.3});            // AM, carrier always on (like ATIS)
-  b.ams.push_back({102.56e6, 8, 0.5, 0, 0, 2.0});  // keyed 2 s on / 2 s off
-  for (double f : {102.9e6, 103.0e6, 103.1e6}) b.carriers.push_back({f, 4});  // idle carriers, 100 kHz raster
-  runDetect(b, sp, 12);
-  auto l = det.lines();
-  check(!listed(l, 102.8e6, 60000) && !listed(l, 103.65e6, 60000), "UKW-Sender nicht als Störung");
-  check(!listed(l, 103.45e6), "AM-Sender mit Dauerträger nicht als Störung");
-  check(!listed(l, 102.56e6), "zeitweiser Sender nicht als Störung");
-  check(!listed(l, 102.9e6) && !listed(l, 103.0e6) && !listed(l, 103.1e6), "Träger im 100-kHz-Raster nicht als Störung");
-
-  // view 2: 106.0 MHz, only the comb: found again by the learned comb
-  Band b2;
-  b2.center = 106.0e6;
-  b2.addComb(4.0);
-  b2.carriers.push_back({105.75e6, 4});  // a lone steady carrier off the comb
-  runDetect(b2, sp, 8);
-  l = det.lines();
-  for (int k : b2.harm) {
-    double hz = k * kF0;
-    if (std::fabs(hz - b2.center) > 0.85e6) continue;
-    check(listed(l, hz, 9000), "106,0 MHz (3 Linien im Bild): %.3f MHz erkannt", hz / 1e6);
+  std::mt19937 rng(17);
+  // stations and their steady carriers: never classified, whatever pattern they form
+  auto trials = [&](const char* name, double lo, double raster, int slots, double center, double width, int nSt, int n) {
+    int hit = 0;
+    for (int t = 0; t < n; t++) {
+      SpurDetector det;
+      std::vector<int> idx(slots);
+      for (int i = 0; i < slots; i++) idx[i] = i;
+      std::shuffle(idx.begin(), idx.end(), rng);
+      std::vector<Sig> s;
+      std::uniform_real_distribution<double> lv(-45, -25);
+      for (int i = 0; i < nSt; i++) s.push_back({lo + idx[i] * raster, width, lv(rng)});
+      hit += !runFrames(det, s, center, 12, rng).empty();
+    }
+    check(hit == 0, "%s, %d Dauerträger: in %d von %d Versuchen etwas als Störung erkannt", name, nSt, hit, n);
+  };
+  trials("50-kHz-Raster (VOR/ILS)", 112.0e6, 50e3, 32, 112.8e6, 0, 16, 4);
+  trials("25-kHz-Raster, 18 kHz breit (TETRA-Gruppe)", 390.0125e6, 25e3, 64, 390.8e6, 18000, 20, 4);
+  trials("Mittelwelle, 9-kHz-Raster", 531e3, 9e3, 120, 1066e3, 0, 45, 3);
+  {
+    // medium wave stations on exact multiples of 108 kHz (a "harmonic comb" of real carriers)
+    SpurDetector det;
+    std::vector<Sig> s;
+    for (double f : {540e3, 648e3, 756e3, 864e3, 972e3, 1080e3, 1188e3, 1296e3, 1404e3, 1512e3}) s.push_back({f, 0, -35});
+    check(runFrames(det, s, 948e3, 15, rng).empty(), "Mittelwellensender auf Vielfachen von 108 kHz: nicht als Störung");
   }
-  check(!listed(l, 105.75e6), "einzelner Dauerträger ohne Kamm nicht als Störung");
-  check(std::fabs(det.combHz() - kF0) < 200, "Kammabstand %.2f kHz (731,70 erwartet)", det.combHz() / 1e3);
-  check(listed(l, 103.170e6, 9000), "Linien der ersten Ansicht (nur 2 im Bild) über den gelernten Kamm bestätigt");
-
-  // back to view 1: comb lines filtered, the real stations and carriers still not
-  runDetect(b, sp, 4);
-  l = det.lines();
-  for (int k : b.harm) {
-    double hz = k * kF0;
-    if (std::fabs(hz - b.center) > 0.85e6) continue;
-    check(listed(l, hz, 9000), "zurück auf 103,3 MHz: %.3f MHz gefiltert", hz / 1e6);
+  {
+    // on or near multiples of 28.8 MHz: a sonde (6 kHz wide) beside 403.2 MHz, a VOR carrier on
+    // 115.2 MHz with its 9960 Hz subcarrier, a fading carrier on 432.0 MHz: none of them
+    SpurDetector d1, d2, d3;
+    check(runFrames(d1, {{403.210e6, 6000, -35}}, 403.5e6, 15, rng).empty(), "Sonde (6 kHz breit) auf 403,210 MHz: nicht als Störung");
+    check(runFrames(d2, {{115.2e6, 0, -30, -8, 9960}}, 115.5e6, 15, rng).empty(), "VOR auf 115,200 MHz (Träger mit Seitenbändern): nicht als Störung");
+    check(runFrames(d3, {{432.0e6, 0, -35, -999, 0, 3}}, 432.3e6, 15, rng).empty(), "schwundbehafteter Träger auf 432,000 MHz: nicht als Störung");
+    SpurDetector d4;
+    check(runFrames(d4, {{144.0e6 + 3000, 0, -35}}, 144.3e6, 15, rng).empty(), "Träger 3 kHz neben 5 x 28,8 MHz: nicht als Störung");
   }
-  check(!listed(l, 103.45e6) && !listed(l, 102.9e6) && !listed(l, 103.0e6) && !listed(l, 103.1e6) && !listed(l, 102.56e6),
-        "Sender und Rasterträger weiterhin nicht gefiltert");
-
-  // view 3: 144.3 MHz: the stick's 5 x 28.8 MHz
-  Band b3;
-  b3.center = 144.3e6;
-  b3.carriers.push_back({144.0e6 + 1500, 5});  // crystal a little off
-  b3.carriers.push_back({144.62e6, 5});        // a lone carrier
-  runDetect(b3, sp, 8);
-  l = det.lines();
-  check(listed(l, 144.0015e6), "Quarz-Oberwelle 5 x 28,8 MHz erkannt");
-  check(!listed(l, 144.62e6), "einzelner Träger bei 144,62 MHz nicht als Störung");
-
-  // switched off: nothing listed, nothing hidden
-  det.setEnabled(false);
-  check(det.lines().empty() && det.count() == 0, "ausgeschaltet: keine Linien");
+  {
+    // CW and DCF77-like carriers: steady, unmodulated, but on the air (not on a clock harmonic,
+    // not moving with the tuning, also after retuning): never classified
+    SpurDetector det;
+    std::vector<Sig> s = {{77.5e3, 0, -30}, {7.030e6, 0, -40}};
+    runFrames(det, s, 300e3, 12, rng);
+    runFrames(det, s, 350e3, 12, rng);
+    check(det.lines().empty(), "Dauerträger (DCF77, CW) auch nach Umstimmen: nicht als Störung");
+  }
+  // what must still be found: the stick's own clock harmonic, unmodulated
+  {
+    SpurDetector det;
+    auto l = runFrames(det, {{144.0e6, 0, -40}, {144.62e6, 0, -40}}, 144.3e6, 15, rng);
+    check(listed(l, 144.0e6, 2000) && !listed(l, 144.62e6), "Quarz-Oberwelle 5 x 28,8 MHz (unmoduliert) erkannt, Träger daneben nicht");
+  }
+  // a line that moves with the tuning (made inside the receiver), with a real carrier beside it
+  {
+    SpurDetector det;
+    const double rel = 237e3;
+    std::vector<double> centers = {200.0e6, 200.2e6, 200.4e6, 200.5e6};
+    std::vector<SpurLine> l;
+    for (double c : centers) l = runFrames(det, {{c + rel, 0, -40}, {200.3e6, 0, -40}}, c, 6, rng);
+    check(listed(l, centers.back() + rel, 2000) && !listed(l, 200.3e6), "Linie, die mit der Abstimmung wandert, erkannt; fester Träger daneben nicht");
+  }
+  // the switching supply comb of the earlier versions (wobbling harmonics) on samples: not classified
+  // automatically any more (it looks modulated); it can be marked by hand (testManual)
+  {
+    Spectrum sp;
+    SpurDetector det;
+    sp.setSampleRate((uint32_t)kFs);
+    sp.setSpurDetector(&det);
+    Band b;
+    b.center = 103.3e6;
+    b.addComb(4.0);
+    b.ams.push_back({103.45e6, 8, 0.3});
+    for (double f : {102.9e6, 103.0e6, 103.1e6}) b.carriers.push_back({f, 4});
+    runDetect(b, sp, 12);
+    check(det.lines().empty(), "wackelnder Kamm eines Netzteils, AM-Sender, Rasterträger: nichts automatisch");
+  }
+  // cost of a block with many steady lines learned over several views (not a pass/fail measure)
+  {
+    SpurDetector det;
+    double worst = 0;
+    std::uniform_real_distribution<double> lv(-45, -25);
+    for (int v = 0; v < 8; v++) {
+      double c = 150e6 + v * 1.6e6;
+      std::vector<Sig> s;
+      for (int i = 0; i < 30; i++) s.push_back({c - 0.8e6 + (double)(rng() % 64) * 25000 + 6250, 0, lv(rng)});
+      runFrames(det, s, c, 8, rng, 1.92e6, v == 7 ? &worst : nullptr);
+    }
+    printf("   Rechenzeit: 30 Dauerträger je Ansicht, 8 Ansichten: langsamster Block %.2f ms\n", worst);
+  }
+  // switched off: nothing listed
+  {
+    SpurDetector det;
+    runFrames(det, {{144.0e6, 0, -40}}, 144.3e6, 15, rng);
+    det.setEnabled(false);
+    check(det.lines().empty() && det.count() == 0, "ausgeschaltet: keine Linien");
+  }
 }
 
 // ---------------------------------------------------------------- audio

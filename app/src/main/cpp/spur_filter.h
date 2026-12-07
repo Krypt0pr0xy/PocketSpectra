@@ -7,15 +7,17 @@
 //   - 0.5 s blocks of averaged power; noise floor = 25th percentile of 32-bin segments
 //   - candidate: narrow peak (-6 dB width <= 25 kHz) at least 10 dB above the floor
 //   - candidates are kept in absolute frequency, also while out of view (the list survives retuning)
-//   - "steady": seen in >= 90 % of >= 10 blocks in view, level std <= 2 dB, centre stable
-//   - "spur" (confirmed): steady AND one of
-//       * a comb of >= 3 steady lines with equal spacing >= 100 kHz (a power supply or clock and its
-//         harmonics; >= 4 lines when the comb is not harmonic, i.e. does not continue down to 0 Hz).
-//         A harmonic comb whose spacing is a channel raster (multiple of 2.5 kHz or 8.33 kHz below
-//         1 MHz) is rejected: idle carriers of real stations on a raster would form such a comb.
-//       * a multiple of 28.8 MHz (the stick's own crystal)
-//   Real stations are protected because they are broad (UKW, DAB), come and go (speech radio),
-//   change level (fading, AM with modulation is steady but not on a comb) or sit on a channel raster.
+//   - "steady": over a long observation (>= 20 blocks = 10 s in view) present in >= 95 % of the
+//     blocks, level std <= 1 dB (no fading, no level changes of modulation), a fixed frequency, no
+//     wider than a carrier through the window and no sidebands beside it (unmodulated)
+//   - "spur" (confirmed): steady AND a property no station has:
+//       * it moves with the tuning: after retuning it sits at the same place relative to the stick
+//         centre while its old frequency (still in view) is empty (made inside the receiver), or
+//       * it sits exactly on a multiple of 28.8 MHz (the stick's own crystal; the stick tunes with
+//         the same crystal, so the line is there to the bin whatever the crystal's error)
+//     Equal spacing, a channel raster or a steady carrier alone are never enough: real stations
+//     have them too. A confirmed line loses the status when it shows modulation or level changes.
+//   - lines marked by hand are spurs until removed; the comb spacing shown is that of the marked lines
 //
 // Suppression (SpurCanceller, in AnalogRx at the channel rate, 192 or 48 kHz):
 //   - one tracking notch per spur inside the receiver passband: an NCO at the spur frequency, a
@@ -78,7 +80,7 @@ public:
     static constexpr int kFramesPerBlock = 12;   // 25 frames/s -> about 0.5 s
     static constexpr float kMinPromDb = 10.f;
     static constexpr float kMaxWidthHz = 25000.f;
-    static constexpr int kSteadyBlocks = 10;
+    static constexpr int kSteadyBlocks = 20;  // 10 s in view
     static constexpr float kMinCombHz = 100000.f;
     static constexpr float kManualPromDb = 6.f;
 
@@ -91,6 +93,12 @@ private:
         int inView = 0, gone = 0;
         bool steady = false, confirmed = false;
         bool manual = false, levelKnown = true;
+        float sb = 0;               // sideband excess (dB), see block()
+        int64_t lastCenter = 0;     // stick centre when last seen
+        int tuneHits = 0;           // seen again at the same place relative to the centre after a retune
+        int fixedHits = 0;          // seen again at the same absolute frequency after a retune
+        long lastBlock = 0;         // block count when last in view
+        double binHz = 0;
     };
     void publish();             // cands_ -> out_ (processing thread, or under mtx_ with no block running)
     std::vector<Cand> manualAdd_;     // marked lines waiting for the processing thread (under mtx_)
@@ -113,6 +121,7 @@ private:
     int64_t accCenter_ = 0;
     uint32_t accFs_ = 0;
     std::vector<Cand> cands_;
+    long block_ = 0;
     mutable std::mutex mtx_;
     std::vector<SpurLine> out_;
     std::atomic<uint32_t> version_{0};

@@ -9,27 +9,24 @@ constexpr double kTwoPi = 6.283185307179586;
 constexpr int kSeg = 32;           // bins per noise floor segment
 constexpr double kMatchHz = 3000;  // a peak belongs to a candidate within this distance
 constexpr double kCombTolHz = 3000;
-constexpr float kPresenceSteady = 0.8f;  // a wobbling line drops below the threshold now and then
+constexpr float kPresenceSteady = 0.95f;
 constexpr int kGoneBlocks = 20;    // a confirmed spur missing this long (10 s, in view) is dropped
 constexpr size_t kMaxCands = 400;
+constexpr long kForgetBlocks = 600;  // 5 minutes
 
 inline float dbToPow(float db) { return std::pow(10.f, db / 10.f); }
 
-// A channel raster: idle carriers of real stations form a harmonic "comb" on it.
-bool onRaster(double f0) {
-    for (double g : {2500.0, 25000.0 / 3.0}) {
-        double q = f0 / g;
-        if (std::fabs(q - std::round(q)) * g <= 60.0) return true;
-    }
-    return false;
-}
-
-// Multiple of the stick's 28.8 MHz crystal (with up to ~50 ppm crystal error).
-bool crystalHarmonic(double hz) {
+// Multiple of the stick's 28.8 MHz crystal. The stick tunes with the same crystal, so its own
+// harmonics appear exactly on n x 28.8 MHz on the receiver's frequency scale whatever the crystal's
+// error: tolerance is the measurement (a bin), not ppm.
+bool crystalHarmonic(double hz, double binHz) {
     double n = std::round(hz / 28.8e6);
     if (n < 1) return false;
-    return std::fabs(hz - n * 28.8e6) <= 2000.0 + 5e-5 * hz;
+    return std::fabs(hz - n * 28.8e6) <= std::max(500.0, binHz);
 }
+
+// Envelope of the Hann window's sidelobes, dB below the peak, j bins away (j >= 2.5)
+float hannLeakDb(int j) { return -31.5f - 60.f * std::log10(j / 2.5f); }
 }  // namespace
 
 // ---------------------------------------------------------------- detector
@@ -138,7 +135,9 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
     const double viewLo = centerHz + (lo - n / 2) * binHz, viewHi = centerHz + (hi - n / 2) * binHz;
     const double dcViewLo = centerHz + (dcLo - n / 2) * binHz, dcViewHi = centerHz + (dcHi - n / 2) * binHz;
 
-    struct Peak { double hz; float width, level, prom; bool used; };
+    // sb: how far the bins 3..8 away on both sides lie above what a pure carrier leaves there (the
+    // window's sidelobes or the noise floor), mean in dB: modulation sidebands outside the main lobe
+    struct Peak { double hz; float width, level, prom, sb; bool used; };
     std::vector<Peak> peaks;
     for (int k = lo + 2; k < hi - 2; k++) {
         if (k >= dcLo - 2 && k <= dcHi + 2) continue;
@@ -158,7 +157,16 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
         float a = lvl_[k - 1], b = v, c = lvl_[k + 1];
         float den = a - 2 * b + c;
         float d = std::fabs(den) > 1e-6f ? std::clamp(0.5f * (a - c) / den, -0.5f, 0.5f) : 0.f;
-        peaks.push_back({centerHz + (k + d - n / 2) * binHz, width, v, v - floor_[k], false});
+        float sb = 0;
+        int nsb = 0;
+        for (int j = 3; j <= 8; j++)
+            for (int i : {k - j, k + j}) {
+                if (i < lo || i >= hi) continue;
+                const float expect = std::max(floor_[i], v + hannLeakDb(j));
+                sb += std::max(0.f, lvl_[i] - expect);
+                nsb++;
+            }
+        peaks.push_back({centerHz + (k + d - n / 2) * binHz, width, v, v - floor_[k], nsb ? sb / nsb : 99.f, false});
         k = r;
     }
 
@@ -167,14 +175,35 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
     const bool relevel = rl == 1;
     addView(viewLo, viewHi);
     const double tol = std::max(kMatchHz, 2 * binHz);
+    auto inView = [&](double hz) { return hz >= viewLo && hz <= viewHi && !(hz > dcViewLo && hz < dcViewHi); };
+    block_++;
     for (auto& c : cands_) {
-        if (c.hz < viewLo || c.hz > viewHi || (c.hz > dcViewLo && c.hz < dcViewHi)) continue;
+        if (!inView(c.hz)) continue;
         c.inView++;
+        c.lastBlock = block_;
         Peak* best = nullptr;
         // a wobbling line (switching supply) moves its centre by a part of its width
         const double t = std::max(tol, 1.0 * c.width);
         for (auto& p : peaks)
             if (!p.used && std::fabs(p.hz - c.hz) <= t && (!best || std::fabs(p.hz - c.hz) < std::fabs(best->hz - c.hz))) best = &p;
+        const bool retuned = std::llabs(centerHz - c.lastCenter) > tol;
+        if (best && retuned) {
+            // the same absolute frequency under another stick centre: a signal on the air, not of the stick
+            c.tuneHits = 0;
+            c.fixedHits++;
+        }
+        if (!best && retuned && !c.manual) {
+            // Not where it was, but at the same place relative to the stick centre (and its old place
+            // is in view and empty): a line made inside the receiver, it moves with the tuning
+            const double target = (double)centerHz + (c.hz - (double)c.lastCenter);
+            for (auto& p : peaks)
+                if (!p.used && std::fabs(p.hz - target) <= tol && (!best || std::fabs(p.hz - target) < std::fabs(best->hz - target))) best = &p;
+            if (best) {
+                if (c.fixedHits == 0) c.tuneHits++;
+                c.hz = best->hz;  // follows the tuning
+            }
+        }
+        if (best) c.lastCenter = centerHz;
         if (!best) {
             c.presence *= 0.9f;
             c.gone++;
@@ -199,6 +228,7 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
         }
         c.width += a * (best->width - c.width);
         c.prom += a * (best->prom - c.prom);
+        c.sb += a * (best->sb - c.sb);
     }
     for (auto& p : peaks) {
         if (p.used) continue;
@@ -207,7 +237,10 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
         c.width = p.width;
         c.level = p.level;
         c.prom = p.prom;
+        c.sb = p.sb;
         c.inView = 1;
+        c.lastCenter = centerHz;
+        c.lastBlock = block_;
         cands_.push_back(c);
     }
     // one line, one candidate: a wobbling line can leave several close candidates behind
@@ -227,10 +260,13 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
         }
     }
     // forget what was not a line after all, and confirmed spurs that went away
-    cands_.erase(std::remove_if(cands_.begin(), cands_.end(), [](const Cand& c) {
+    // (and lines not confirmed that were not in view for 5 minutes: the list must not grow without
+    // end while the user tunes through the bands)
+    const long now = block_;
+    cands_.erase(std::remove_if(cands_.begin(), cands_.end(), [now](const Cand& c) {
         if (c.manual) return false;  // marked by hand: stays until removed
         if (c.confirmed) return c.gone >= kGoneBlocks;
-        return c.inView >= 4 && c.presence < 0.5f;
+        return (c.inView >= 4 && c.presence < 0.5f) || now - c.lastBlock > kForgetBlocks;
     }), cands_.end());
     if (cands_.size() > kMaxCands) {
         std::stable_sort(cands_.begin(), cands_.end(), [](const Cand& a, const Cand& b) {
@@ -238,9 +274,15 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
         });
         cands_.resize(kMaxCands);
     }
-    for (auto& c : cands_)
-        c.steady = c.inView >= kSteadyBlocks && c.presence >= kPresenceSteady && std::sqrt(c.levelVar) <= 2.f &&
-                   std::sqrt(c.hzVar) <= std::max({3000.0, 1.5 * binHz, 0.5 * c.width});
+    // Unmodulated and steady over a long observation: present in nearly every block, no level change
+    // as fading or modulation would bring, a fixed frequency, no wider than a carrier through the
+    // window and no sidebands beside it. A station can look like this (an idle carrier), so a line
+    // is only taken as interference when it also has a property no station has (classify()).
+    for (auto& c : cands_) {
+        c.steady = c.inView >= kSteadyBlocks && c.presence >= kPresenceSteady && std::sqrt(c.levelVar) <= 1.f &&
+                   std::sqrt(c.hzVar) <= 0.5 * binHz && c.width <= 2.5 * binHz && c.sb <= 2.f;
+        c.binHz = binHz;
+    }
     classify();
 #ifdef SPUR_DEBUG
     for (auto& c : cands_)
@@ -298,113 +340,39 @@ void SpurDetector::addView(double lo, double hi) {
     views_ = std::move(m);
 }
 
-// Comb search over the steady lines; confirms steady lines on an accepted comb or on 28.8 MHz.
+// Automatic lines: a steady, unmodulated line that moves with the stick's tuning (it is made inside
+// the receiver) or sits exactly on a harmonic of the stick's 28.8 MHz crystal. Nothing else is
+// classified automatically: equal spacing, a channel raster or a steady carrier are what real
+// stations have too. A line loses the status as soon as it shows modulation or level changes.
+// The comb spacing (display) is only looked for among the lines marked by hand.
 void SpurDetector::classify() {
-    std::vector<const Cand*> s;
-    for (auto& c : cands_)
-        if ((c.steady || c.confirmed) && !c.manual) s.push_back(&c);  // a marked line says nothing about a comb
-    if (s.size() > 60) {
-        std::sort(s.begin(), s.end(), [](const Cand* a, const Cand* b) { return a->prom > b->prom; });
-        s.resize(60);
-    }
-    // tolerance of a wobbling line: its centre is only known to a part of its width
-    auto memberC = [](const Cand* c, double anchor, double f0) {
-        double r = (c->hz - anchor) / f0;
-        return std::fabs(r - std::round(r)) * f0 <= std::max(kCombTolHz, 0.5 * c->width);
-    };
-    double bestF0 = 0, bestAnchor = 0;
-    int bestN = 0;
-    for (size_t i = 0; i < s.size(); i++)
-        for (size_t j = i + 1; j < s.size(); j++) {
-            double d = std::fabs(s[j]->hz - s[i]->hz);
-            if (d > 50e6) continue;
-            for (int k = 1; k <= 12; k++) {
-                double f0 = d / k;
-                if (f0 < kMinCombHz) break;
-                // least squares spacing over the members
-                double sn = 0, sh = 0, snn = 0, snh = 0;
-                int cnt = 0;
-                for (auto* c : s)
-                    if (memberC(c, s[i]->hz, f0)) {
-                        double r = std::round((c->hz - s[i]->hz) / f0);
-                        sn += r; sh += c->hz; snn += r * r; snh += r * c->hz; cnt++;
-                    }
-                if (cnt < 3) continue;
-                double den = cnt * snn - sn * sn;
-                if (den <= 0) continue;
-                double fl = (cnt * snh - sn * sh) / den;
-                if (fl < kMinCombHz) continue;
-                // harmonic comb (continues down to 0 Hz)? Then the spacing is known to a few Hz.
-                double hnum = 0, hden = 0;
-                for (auto* c : s)
-                    if (memberC(c, s[i]->hz, fl)) {
-                        double h = std::round(c->hz / fl);
-                        hnum += c->hz * h; hden += h * h;
-                    }
-                bool harmonic = hden > 0;
-                double fh = harmonic ? hnum / hden : fl, rms = 0, nMin = 1e18;
-                int m = 0;
-                for (auto* c : s)
-                    if (memberC(c, s[i]->hz, fl)) {
-                        double h = std::round(c->hz / fh), res = c->hz - h * fh;
-                        if (std::fabs(res) > std::max(kCombTolHz, 0.5 * c->width)) harmonic = false;
-                        rms += res * res; m++;
-                        nMin = std::min(nMin, h);
-                    }
-                rms = m ? std::sqrt(rms / m) : 1e9;
-                bool ok;
-                if (harmonic) {
-                    double sigma = rms / std::max(1.0, nMin);  // uncertainty of the spacing
-                    if (fh < 1e6 && sigma <= 30.0 && onRaster(fh)) ok = false;
-                    else ok = sigma <= 30.0 || fh >= 1e6 ? cnt >= 3 : cnt >= 4;
-                } else {
-                    ok = cnt >= 4;
-                }
-                // a comb must be complete: where it predicts a line near its members (up to 3 steps
-                // away) inside the parts of the band seen so far, there must be one. Coincidences
-                // between real stations fail here; weak harmonics far away do not count.
-                if (ok) {
-                    double anchor = harmonic ? 0.0 : s[i]->hz, f = harmonic ? fh : fl;
-                    std::vector<long> ms;
-                    for (auto* c : s)
-                        if (memberC(c, anchor, f)) {
-                            long m0 = std::lround((c->hz - anchor) / f);
-                            for (long m = m0 - 3; m <= m0 + 3; m++) ms.push_back(m);
-                        }
-                    std::sort(ms.begin(), ms.end());
-                    ms.erase(std::unique(ms.begin(), ms.end()), ms.end());
-                    int pred = 0, found = 0;
-                    for (long m : ms) {
-                        double p = anchor + m * f;
-                        bool seen = false;
-                        for (auto& v : views_) seen |= p >= v.first && p <= v.second;
-                        if (!seen) continue;
-                        {
-                            pred++;
-                            for (auto& c : cands_)
-                                if ((c.steady || c.confirmed || c.presence >= 0.7f) &&
-                                    std::fabs(c.hz - p) <= std::max(kCombTolHz, 0.5 * c.width)) { found++; break; }
-                        }
-                    }
-                    ok = pred > 0 && found >= 0.8 * pred;
-                }
-                if (ok && cnt > bestN) {
-                    bestN = cnt;
-                    bestF0 = harmonic ? fh : fl;
-                    bestAnchor = harmonic ? 0.0 : s[i]->hz;
-                }
-            }
-        }
-    combHz_.store(bestF0);
-    combHarm_.store(bestN >= 3 && bestAnchor == 0.0);
     for (auto& c : cands_) {
-        if (c.confirmed) continue;
-        const bool onComb = bestN >= 3 && memberC(&c, bestAnchor, bestF0);
-        // a strongly wobbling line can be split between two candidates, each present only part of
-        // the time; on a comb confirmed elsewhere a steady level is enough
-        const bool wobbling = onComb && c.inView >= kSteadyBlocks && c.presence >= 0.6f && std::sqrt(c.levelVar) <= 2.f;
-        if ((c.steady && (crystalHarmonic(c.hz) || onComb)) || wobbling) c.confirmed = true;
+        if (c.manual) continue;
+        const bool tuning = c.tuneHits >= 2 && c.fixedHits == 0;
+        const bool clock = crystalHarmonic(c.hz, c.binHz);
+        if (!c.confirmed) {
+            if (c.steady && (tuning || clock)) c.confirmed = true;
+        } else if (c.inView >= kSteadyBlocks && (std::sqrt(c.levelVar) > 2.f || c.sb > 4.f || c.width > 3 * c.binHz || !(tuning || clock))) {
+            c.confirmed = false;  // modulation, fading or a station after all
+        }
     }
+    // comb of the marked lines: n * f0 for the smallest spacing that fits all of them
+    std::vector<double> m;
+    for (auto& c : cands_) if (c.manual) m.push_back(c.hz);
+    double best = 0;
+    if (m.size() >= 3) {
+        std::sort(m.begin(), m.end());
+        const double d = m[1] - m[0];
+        for (int k = 1; k <= 12 && best == 0; k++) {
+            const double f0 = d / k;
+            if (f0 < kMinCombHz) break;
+            bool all = true;
+            for (double hz : m) { double r = hz / f0; all &= std::fabs(r - std::round(r)) * f0 <= kCombTolHz; }
+            if (all) best = f0;
+        }
+    }
+    combHz_.store(best);
+    combHarm_.store(best > 0);
 }
 
 SpurMark SpurDetector::mark(double hz, double searchHz) {
