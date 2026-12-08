@@ -41,6 +41,7 @@ class RadioFunctionTest {
         Function.VDL2 to { Radio.startVdl2() }, Function.TETRA to { Radio.startTetra() }, Function.DIGIVOICE to { Radio.startDigitalVoice() },
         Function.AIS to { Radio.startAis() }, Function.ACARS to { Radio.startAcars() }, Function.ISM to { Radio.startIsm() },
         Function.ADSB to { Radio.startAdsb() }, Function.TETRAPOL to { Radio.startTetrapol() },
+        Function.P25 to { Radio.startP25() },
     )
 
     private fun start(f: Function) { starts.getValue(f)(); idle(); assertEquals(f, Radio.function.value) }
@@ -100,7 +101,7 @@ class RadioFunctionTest {
     /** A settings change (gain, ppm …) keeps the AFC the function set, whatever the radio's switch says. */
     @Test fun settingsChangeKeepsTheAfcOfTheFunction() {
         Radio.setAfc(true)
-        val expected = mapOf(Function.DCF77 to false, Function.VDL2 to false, Function.TETRA to false, Function.TETRAPOL to false, Function.SONDE to true, Function.RADIO to true)
+        val expected = mapOf(Function.DCF77 to false, Function.VDL2 to false, Function.TETRA to false, Function.TETRAPOL to false, Function.P25 to false, Function.SONDE to true, Function.RADIO to true)
         for ((f, afc) in expected) {
             start(f)
             Radio.updateSettings { it.copy(gain = it.gain) }
@@ -235,6 +236,27 @@ class RadioFunctionTest {
             assertEquals("Tetrapol decoder started after leaving Tetrapol", 0, fake.count("setTetrapolDecoder").let { n -> if (fake.last("setTetrapolDecoder") == true) n else 0 })
             assertEquals("retuned by the search after leaving Tetrapol", 0, fake.count("analogTune"))
             assertEquals(false, Radio.tetrapolSearching.value)
+        } finally { fake.answers.remove("analogTune") }
+    }
+
+    /** Leaving P25 while its carrier search is in a step: the search neither retunes nor starts its decoder again. */
+    @Test fun p25SearchStopsWithTheFunction() {
+        start(Function.P25)
+        val inStep = java.util.concurrent.CountDownLatch(1)
+        fake.answers["analogTune"] = { a ->
+            if (Looper.myLooper() != Looper.getMainLooper()) { inStep.countDown(); Thread.sleep(300) }
+            a[0]
+        }
+        try {
+            Radio.searchP25(Radio.p25Freq.value, Radio.p25Freq.value + 1_000_000)
+            pump(100)
+            inStep.await(1, java.util.concurrent.TimeUnit.SECONDS)
+            start(Function.RADIO)
+            fake.clear()
+            pump(1_000)
+            assertEquals("P25 decoder started after leaving P25", 0, fake.count("setP25Decoder").let { n -> if (fake.last("setP25Decoder") == true) n else 0 })
+            assertEquals("retuned by the search after leaving P25", 0, fake.count("analogTune"))
+            assertEquals(false, Radio.p25Searching.value)
         } finally { fake.answers.remove("analogTune") }
     }
 
