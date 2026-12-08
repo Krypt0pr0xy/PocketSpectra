@@ -73,9 +73,9 @@ public:
     AudioOut audio;
     AnalogRx analog{audio};
     SpurDetector spurs;
-    // lines removed right now: in the analog channel, or in the whole band (the other modes)
-    // (the analog modes remove nothing: inside their channel a line may be the wanted signal)
-    int spursActive() const { return mode_.load() == Mode::Analog ? 0 : wideActive_.load(); }
+    // notches removing a line right now: marked lines in the analog channel, or lines in the band
+    // (the other modes)
+    int spursActive() const { return mode_.load() == Mode::Analog ? analog.spursActive() : wideActive_.load(); }
     DabRx dab{audio};
     AisRx ais;
     AcarsRx acars;

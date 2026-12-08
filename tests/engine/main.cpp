@@ -520,17 +520,20 @@ int main(int argc, char** argv) {
             okAll &= ok;
         }
         CHECK(okAll, "spectrum after retune: transmitter found at the right frequency, empty channels quiet");
-        // the spur filter never removes anything inside the demodulated channel, not even a line
-        // marked by hand right on the tuned carrier
+        // a line marked by hand is removed also inside the demodulated channel, even right on the
+        // tuned carrier (the user's choice), and listed as removed
         e.setHwFrequency(145100000);
         e.analogTune(145500000);
         std::this_thread::sleep_for(milliseconds(800));
         const float before = e.analog.signalDb();
         e.spurs.setEnabled(true);
         e.spurs.addManual(145500000, 2000);
-        std::this_thread::sleep_for(milliseconds(1500));
+        std::this_thread::sleep_for(milliseconds(2500));
         const float after = e.analog.signalDb();
-        CHECK(std::fabs(after - before) < 1.f && e.spursActive() == 0, "marked line on the tuned carrier: level %.1f -> %.1f dB, %d lines removed", before, after, e.spursActive());
+        auto act = e.spurs.active();
+        const bool rep = act.size() == 1 && act[0].manual && act[0].filtered;
+        CHECK(after < before - 10 && e.spursActive() == 1 && rep, "marked line on the tuned carrier: level %.1f -> %.1f dB, %d lines removed, listed as removed: %s",
+              before, after, e.spursActive(), rep ? "yes" : "no");
         e.spurs.removeManual(145500000);
         e.spurs.setEnabled(false);
         fake::txFreq = 0;

@@ -491,18 +491,24 @@ void Engine::processLoop() {
             spurVer = spurs.version();
             spurCenter = c;
             spurMode = md;
-            std::vector<SpurLine> rel;
-            if (spurs.enabled() && c != 0)
-                for (auto l : spurs.lines()) { l.hz -= (double)c; rel.push_back(l); }
+            std::vector<SpurLine> rel, marked;
+            if (c != 0)
+                for (auto l : spurs.lines()) {
+                    l.hz -= (double)c;
+                    rel.push_back(l);
+                    if (l.manual) marked.push_back(l);
+                }
             wideSpur_.setSpurs(rel);
             wideSpur_.setOccupied(occupied(md, c));
+            analog.setSpurs(marked);  // the analog channel: only what the user marked
         } else if (md == Mode::Acars) {
             wideSpur_.setOccupied(occupied(md, c));  // the channel list may change at any time
         }
-        // the modes without an analog channel: lines outside the decoder's signal are removed from
-        // the band before the samples go to DAB, dump1090, rtl_433, AIS or ACARS (spectrum and
-        // detector above still see them). The analog modes remove nothing.
-        if (md != Mode::Analog && md != Mode::Idle && spurs.enabled() && spurs.count() > 0) {
+        // the modes without an analog channel: marked lines, and automatic lines outside the
+        // decoder's signal, are removed from the band before the samples go to DAB, dump1090,
+        // rtl_433, AIS or ACARS (spectrum and detector above still see them). The analog receiver
+        // removes the marked lines in its channel itself, automatic lines never.
+        if (md != Mode::Analog && md != Mode::Idle && spurs.count() > 0) {
             wideSpur_.processCu8(tmp.data(), chunk, (float)rate_.load());
             wideActive_.store(wideSpur_.active());
             std::vector<double> f;
@@ -510,9 +516,14 @@ void Engine::processLoop() {
             spurs.setFiltered(f);
         } else {
             wideActive_.store(0);
-            spurs.setFiltered({});  // nothing removed: nothing hidden
+            if (md != Mode::Analog) spurs.setFiltered({});  // nothing removed: nothing hidden
         }
         SampleSink* s = sink_.load();
         if (s) s->onSamples(tmp.data(), chunk);
+        if (md == Mode::Analog) {
+            std::vector<double> f;
+            for (double r : analog.spursRemoved()) f.push_back(r + (double)c);
+            spurs.setFiltered(f);
+        }
     }
 }

@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Automatic spur filter: finds interference lines (harmonics of a switching power supply, of the
-// stick's 28.8 MHz crystal, of USB clocks) in the waterfall spectrum and removes them from the
-// channel of the analog receiver before demodulation.
+// Spur filter: interference lines (harmonics of the stick's 28.8 MHz crystal, lines made inside the
+// receiver, a switching supply or a charger the user points at) found in the waterfall spectrum.
+// Two kinds of line, treated differently:
+//   - marked by hand: the user's explicit choice. Removed in every mode, also inside the channel that
+//     is demodulated or decoded (a whistle in an AM or SSB channel is what a manual notch is for):
+//     in the analog channel by ChannelSpurs, in the wideband modes by SpurCanceller wherever it lies.
+//   - found automatically: never removed inside a channel that is demodulated or decoded (it can be
+//     the wanted signal or part of it). It is reported (listed, drawn as a mark, not erased from the
+//     waterfall). In the wideband modes it is notched outside the spectrum the decoder uses.
 //
 // Detection (SpurDetector, processing thread, fed with every spectrum frame):
 //   - 0.5 s blocks of averaged power; noise floor = 25th percentile of 32-bin segments
@@ -20,11 +26,9 @@
 //     have them too. A confirmed line loses the status when it shows modulation or level changes.
 //   - lines marked by hand are spurs until removed; the comb spacing shown is that of the marked lines
 //
-// Suppression (SpurCanceller, Engine, only in the modes without an analog channel: DAB, ADS-B,
-// 433 MHz, AIS, ACARS): a tracking notch per line on the raw band, only outside the spectrum the
-// mode's decoder uses (setOccupied()). Nothing is ever removed inside the passband of a channel that
-// is demodulated or decoded: there a line can be the wanted signal or part of it, and outside it the
-// channel filter of the analog receiver removes it anyway, so the analog modes have no notches.
+// Suppression in the wideband modes (SpurCanceller, Engine: DAB, ADS-B, 433 MHz, AIS, ACARS): a
+// tracking notch per line on the raw band; automatic lines only outside the spectrum the mode's
+// decoder uses (setOccupied()), marked lines wherever they are.
 //   - the notch is narrow (a phase-locked loop follows the line, from the measured line width)
 //   - when the power at the line rises 6 dB above the learned spur level a real signal is there:
 //     the notch steps aside (output untouched) until the level is back; a level that stays steady
@@ -38,7 +42,7 @@ struct SpurLine {
     double hz = 0;        // absolute frequency
     float widthHz = 0;    // -6 dB width of the line
     float levelDb = 0;    // level in dBFS (spectrum scale: full-scale tone = 0 dB)
-    bool manual = false;  // marked by the user: kept until removed, also in the channel centre
+    bool manual = false;  // marked by the user: kept until removed, removed in every mode and channel
 };
 
 // Result of marking a signal by hand (SpurDetector::mark).
@@ -56,14 +60,12 @@ public:
     bool enabled() const { return enabled_.load(); }
     // One spectrum frame: n bins in dB, fftshifted (DC in the middle), stick centre and sample rate.
     void feed(const float* db, int n, int64_t centerHz, uint32_t fs);
-    // Confirmed spurs; version() changes whenever the list changes.
+    // Confirmed and marked lines; version() changes whenever the list changes.
     std::vector<SpurLine> lines() const;
     uint32_t version() const { return version_.load(); }
     int count() const { return count_.load(); }
-    // Comb spacing in Hz (0 = none found), for the display and the log.
+    // Comb spacing of the marked lines in Hz (0 = none), for the display and the log.
     double combHz() const { return combHz_.load(); }
-    // the comb continues down to 0 Hz (lines at n * combHz): the canceller's reference mode needs it
-    bool combHarmonic() const { return combHarm_.load(); }
     void reset();
     // After a gain change: take the next measured levels as the new spur levels.
     void relevel();
@@ -75,7 +77,7 @@ public:
     void addManual(double hz, float widthHz);
     void removeManual(double hz);
     std::vector<SpurLine> manualLines() const;
-    // Lines that are really being removed now (absolute Hz), from the canceller (processing thread).
+    // Lines that are really being removed now (absolute Hz), from the cancellers (processing thread).
     void setFiltered(const std::vector<double>& absHz);
     // Interpolates the lines that are being removed out of a spectrum frame (same layout as feed()).
     // A line that is only listed stays visible: the waterfall and the scanner see it as it is.
@@ -139,14 +141,15 @@ private:
     std::atomic<uint32_t> version_{0};
     std::atomic<int> count_{0};
     std::atomic<double> combHz_{0};
-    std::atomic<bool> combHarm_{false};
 };
 
+// The wideband modes' notches on the raw band.
 class SpurCanceller {
 public:
     // Spur lines relative to the stick centre (processing thread, before processWide()).
     void setSpurs(const std::vector<SpurLine>& rel);
-    // Parts of the band (Hz relative to the stick centre) where the decoder's signal is: no notch there.
+    // Parts of the band (Hz relative to the stick centre) where the decoder's signal is: no notch for an
+    // automatic line there (a marked one is notched wherever it is).
     void setOccupied(const std::vector<std::pair<double, double>>& occ) { occupied_ = occ; }
     // In-place on the full stick band (0 Hz = stick centre). The loop and the signal checks run
     // once per 64 samples, so it is cheap enough at 2 MS/s. A notch is at most a few hundred Hz wide.
@@ -172,10 +175,48 @@ private:
         bool bypass = false, used = false, manual = false;
     };
     bool occupied(double relHz, float width) const;
+    bool eligible(const Notch& nt, float fs) const;
     std::vector<Notch> notches_;
     std::vector<std::pair<double, double>> occupied_;
     std::vector<double> working_;
     int active_ = 0;
     std::vector<cf> wideBuf_;
     uint32_t dither_ = 12345;
+};
+
+// Marked lines in the channel of the analog receiver: a tracking notch per line on the channel samples
+// after the first decimator (192 kHz, 48 kHz on the narrow input), before any demodulation, also in
+// the passband. Only lines marked by hand come here. A notch follows its line (phase-locked loop; the
+// detector moves the line's frequency when it drifts), steps aside while a stronger signal sits on
+// it, takes a steady new level after 4 s (a line that got stronger), and starts afresh when the
+// sample rate or the tuning changes. At most kMax notches, the strongest lines in the channel.
+class ChannelSpurs {
+public:
+    static constexpr int kMax = 4;
+    // marked lines relative to the stick centre
+    void setLines(const std::vector<SpurLine>& rel);
+    // In place. fs: rate of x; tunedHz: the frequency at 0 Hz of x relative to the stick centre;
+    // chanBw: the channel's bandwidth (a line outside it is removed by the channel filter).
+    void process(cf* x, size_t n, float fs, double tunedHz, float chanBw);
+    void reset();
+    // marked lines (relative Hz) removed now: by a working notch, or by the channel filter (outside)
+    const std::vector<double>& removed() const { return removed_; }
+    int working() const { return working_; }  // notches removing a line in the channel now
+private:
+    struct Notch {
+        double relHz = 0;
+        float width = 0, pow = 0;
+        float fll = 0;             // loop frequency offset from relHz (Hz)
+        cf ph{1, 0}, e{0, 0}, lp{0, 0}, lp2{0, 0};
+        float ePow = 0, ref = 0, lock = 0;
+        int warm = 0, newLevel = 0;
+        float nlMean = 0, nlVar = 0;
+        bool bypass = false, used = false;
+        void restart() { fll = 0; ph = {1, 0}; e = lp = lp2 = {0, 0}; ePow = ref = lock = 0; warm = newLevel = 0; bypass = false; }
+    };
+    std::vector<Notch> notches_;
+    std::vector<double> removed_;
+    int working_ = 0;
+    float fs_ = 0;
+    double tuned_ = 0;
 };

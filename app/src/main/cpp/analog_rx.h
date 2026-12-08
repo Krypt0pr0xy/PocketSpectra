@@ -19,6 +19,7 @@
 #include "tone_squelch.h"
 #include "wfm_monitor.h"
 #include "signal_detector.h"
+#include "spur_filter.h"
 #include <string>
 #include <cstdint>
 #include <mutex>
@@ -162,6 +163,19 @@ public:
     // another station: a dPMR call of the old one ends, its IDs are not taken over (the other
     // voice decoders end a call by themselves within 0.5 s)
     void voiceRetuned() { std::lock_guard<std::mutex> l(mtx_); dpmr.retuned(); }
+    // Lines marked by hand, relative to the stick centre: removed from the channel, also inside its
+    // passband (automatic lines are never given here, see spur_filter.h).
+    void setSpurs(const std::vector<SpurLine>& rel) {
+        std::lock_guard<std::mutex> l(mtx_);
+        spur_.setLines(rel);
+    }
+    // marked lines being removed now (relative Hz): by a notch in the channel, or by the channel filter
+    std::vector<double> spursRemoved() {
+        std::lock_guard<std::mutex> l(mtx_);
+        return spur_.removed();
+    }
+    // notches removing a marked line inside the channel now
+    int spursActive() const { return spursActive_.load(); }
 
 private:
     // Recomputes filters and decimators after a change of demodulator, bandwidth or deemphasis.
@@ -204,6 +218,8 @@ private:
     float hpB0_ = 0, hpA1_ = 0, hpA2_ = 0;
     RdsDecoder rds_;
     NoiseReducer nr_;  // used only on the processing thread
+    ChannelSpurs spur_;  // under mtx_
+    std::atomic<int> spursActive_{0};
     std::atomic<int> nrLevel_{0};
     // AFC state (processing thread, under mtx_)
     void afcUpdate(size_t m);

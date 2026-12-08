@@ -375,9 +375,16 @@ void AnalogRx::onSamples(const uint8_t* cu8, size_t nBytes) {
     }
     cu8ToComplex(cu8, buf_.data(), n);
     nco_.mix(buf_.data(), n);
-    // No spur filter here: inside the channel being demodulated nothing is ever removed (a line
-    // there can be the wanted signal or part of it), outside it the channel filter removes it.
     size_t m = dec1_.process(buf_.data(), n, mid_.data());
+    // Lines marked by hand are removed from the channel before any demodulation (and before the WFM
+    // channel filter), also inside the passband: the user chose them. Automatic lines never come here.
+    {
+        const bool wfm = demod_ == Demod::WFM && inRate_ == kInputRate;
+        const float bw = wfm ? (float)wfmBwEff_.load() : (float)std::max(bandwidth_, 2500);
+        const float fsMid = inRate_ == kNarrowRate ? (float)kAudioRate : (float)kMidRate;
+        spur_.process(mid_.data(), m, fsMid, offsetHz_ + afcHz_.load(), bw);
+        spursActive_.store(spur_.working());
+    }
     if (demod_ == Demod::WFM && inRate_ == kInputRate) {  // UKW needs the full input
         // channel monitor on the wide input; automatic width with hysteresis
         if (wfmMon_.feed(buf_.data(), n, -offsetHz_)) {

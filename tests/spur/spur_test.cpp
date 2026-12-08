@@ -10,10 +10,13 @@
 //            wobbling lines removed by SpurCanceller::processCu8, the wanted signal left as it was
 //   manual   marking by hand: a lone carrier (which the automatic search rightly leaves alone) is
 //            found, listed and kept; noise, a broad UKW station, the DC spike are refused
-//   protect  wideband modes: a line inside the decoder's spectrum (DAB ensemble) is untouched, one
-//            outside removed; with the whole band in use (ADS-B, 433 MHz) the samples stay bit-exact.
-//            The analog modes have no notches at all: nothing in a demodulated channel is removed
-// Usage: spur_test [detect|protect|wide|manual]
+//   protect  wideband modes: an automatic line inside the decoder's spectrum (DAB ensemble) is
+//            untouched, one outside removed, a marked one removed wherever it is; with the whole band
+//            in use (ADS-B, 433 MHz) and automatic lines only the samples stay bit-exact
+//   channel  marked lines in the analog channel (ChannelSpurs): a whistle in an AM channel removed,
+//            the station kept; rate change, tuning, drift, a stronger line, a signal on the line, at
+//            most four notches, a sample that is not a number; automatic lines never touched
+// Usage: spur_test [detect|protect|wide|manual|channel]
 #include "analog_rx.h"
 #include "spectrum.h"
 #include "spur_filter.h"
@@ -26,6 +29,15 @@
 #include <chrono>
 
 static int fails = 0, checks = 0;
+// Gaussian numbers from the generator's raw output (Box-Muller): the same on every standard library
+struct Gauss {
+  std::mt19937 g;
+  explicit Gauss(unsigned seed) : g(seed) {}
+  double operator()() {
+    const double u1 = (g() + 0.5) / 4294967296.0, u2 = (g() + 0.5) / 4294967296.0;
+    return std::sqrt(-2 * std::log(u1)) * std::cos(2 * M_PI * u2);
+  }
+};
 static void check(bool ok, const char* fmt, ...) {
   char msg[300];
   va_list ap; va_start(ap, fmt); vsnprintf(msg, sizeof msg, fmt, ap); va_end(ap);
@@ -360,6 +372,26 @@ static void testProtect() {
     double gone = 10 * std::log10(linePow(in, 900000, fs) / linePow(out, 900000, fs));
     check(std::fabs(keep) < 0.5 && gone >= 15, "DAB: Linie im Ensemble unberührt (%+.2f dB), Linie daneben %.1f dB gedämpft", keep, gone);
   }
+  // DAB: the same line inside the ensemble, marked by hand: the user's choice, removed there too
+  {
+    SpurCanceller sc;
+    sc.setSpurs({{300000, 1500.f, (float)(20 * std::log10(6 / 128.0)), true}});
+    sc.setOccupied({{-780e3, 780e3}});
+    std::vector<cf> x(8192);
+    std::vector<uint8_t> u, v;
+    std::vector<cf> in, out;
+    double p1 = 0, p2 = 0;
+    for (int blk = 0; blk < 1500; blk++) {
+      make(x, p1, p2);
+      toCu8(x, u);
+      v = u;
+      sc.processCu8(v.data(), v.size(), (float)fs);
+      if (blk >= 1000)
+        for (size_t i = 0; i < x.size(); i++) { in.push_back(cf(u[2 * i] - 127.4f, u[2 * i + 1] - 127.4f)); out.push_back(cf(v[2 * i] - 127.4f, v[2 * i + 1] - 127.4f)); }
+    }
+    double gone = 10 * std::log10(linePow(in, 300000, fs) / linePow(out, 300000, fs));
+    check(gone >= 15 && sc.active() == 1, "DAB: von Hand markierte Linie im Ensemble %.1f dB gedämpft", gone);
+  }
   // ADS-B and 433 MHz: the whole band is the decoder's: nothing changes, bit for bit
   {
     SpurCanceller sc;
@@ -596,6 +628,178 @@ static void testManualKeep() {
   }
 }
 
+// Power in a 50 Hz band around [hz] (mix down, 20 ms boxcar), averaged over x.
+static double narrowPow(const std::vector<cf>& x, double hz, double fs) {
+  const int L = (int)(fs / 50);
+  double ph = 0, acc = 0; int nb = 0;
+  for (size_t i = 0; i + L <= x.size(); i += L) {
+    std::complex<double> s = 0;
+    for (int k = 0; k < L; k++) { s += std::complex<double>(x[i + k]) * std::polar(1.0, -ph); ph += 2 * M_PI * hz / fs; }
+    ph = std::fmod(ph, 2 * M_PI);
+    acc += std::norm(s / (double)L); nb++;
+  }
+  return acc / std::max(nb, 1);
+}
+
+// Marked lines in the analog channel: ChannelSpurs on the channel samples, as AnalogRx runs it.
+static void testChannel() {
+  printf("== Markierte Linien im Analogkanal\n");
+  const double tuned = 300000;  // the station relative to the stick centre
+  const double cAmp = 0.2, wAmp = 0.05;
+  auto marked = [&](double off, double amp) { return SpurLine{tuned + off, 300.f, (float)(20 * std::log10(amp)), true}; };
+  // An AM station (carrier at 0 Hz, 1 kHz tone, 50 %) and a whistle (offset, amplitude may change),
+  // plus noise, at rate fs. tuned + shift: where the channel is now.
+  struct Gen {
+    double fs, t = 0, wph = 0;
+    Gauss nd{31};
+    void fill(std::vector<cf>& x, double whistleHz, double whistleAmp, double cAmp) {
+      for (auto& z : x) {
+        const double env = cAmp * (1 + 0.5 * std::cos(2 * M_PI * 1000 * t));
+        wph = std::fmod(wph + 2 * M_PI * whistleHz / fs, 2 * M_PI);
+        z = cf((float)(env + whistleAmp * std::cos(wph) + 0.003 * nd()), (float)(whistleAmp * std::sin(wph) + 0.003 * nd()));
+        t += 1 / fs;
+      }
+    }
+  };
+  {
+    // a) the whistle 1500 Hz beside the carrier of an AM station (48 kHz, narrow input): removed,
+    //    the station (carrier and its 1 kHz sidebands) kept
+    const double fs = 48000;
+    ChannelSpurs cs;
+    cs.setLines({marked(1500, wAmp)});
+    Gen g{fs};
+    std::vector<cf> x(4096), in, out;
+    for (int b = 0; b < (int)(8 * fs / x.size()); b++) {
+      g.fill(x, 1500, wAmp, cAmp);
+      std::vector<cf> y = x;
+      cs.process(y.data(), y.size(), (float)fs, tuned, 8000);
+      if (g.t >= 5) { in.insert(in.end(), x.begin(), x.end()); out.insert(out.end(), y.begin(), y.end()); }
+    }
+    const double gone = 10 * std::log10(narrowPow(in, 1500, fs) / narrowPow(out, 1500, fs));
+    const double car = 10 * std::log10(narrowPow(out, 0, fs) / narrowPow(in, 0, fs));
+    const double sb = 10 * std::log10(narrowPow(out, 1000, fs) / narrowPow(in, 1000, fs));
+    const bool listedRemoved = cs.working() == 1 && cs.removed().size() == 1 && cs.removed()[0] == tuned + 1500;
+    check(gone >= 20 && std::fabs(car) < 0.2 && std::fabs(sb) < 0.2 && listedRemoved,
+          "Pfeifton 1,5 kHz im AM-Kanal (48 kHz): %.1f dB gedämpft, Träger %+.2f dB, Seitenband %+.2f dB, als entfernt gemeldet: %s",
+          gone, car, sb, listedRemoved ? "ja" : "nein");
+    // b) the wide input (192 kHz, another demodulator or input): the loop starts afresh, takes
+    //    nothing in its first moments (no state of the old stream) and removes the line again
+    const double fs2 = 192000;
+    Gen g2{fs2};
+    bool firstUntouched = true;
+    std::vector<cf> in2, out2;
+    for (int b = 0; b < (int)(6 * fs2 / x.size()); b++) {
+      g2.fill(x, 1500, wAmp, cAmp);
+      std::vector<cf> y = x;
+      cs.process(y.data(), y.size(), (float)fs2, tuned, 8000);
+      if (b == 0) firstUntouched = y == x;
+      if (g2.t >= 4) { in2.insert(in2.end(), x.begin(), x.end()); out2.insert(out2.end(), y.begin(), y.end()); }
+    }
+    const double gone2 = 10 * std::log10(narrowPow(in2, 1500, fs2) / narrowPow(out2, 1500, fs2));
+    check(firstUntouched && gone2 >= 20, "Wechsel auf 192 kHz: erster Block unberührt (%s), danach %.1f dB gedämpft", firstUntouched ? "ja" : "nein", gone2);
+    // c) another station 25 kHz away: the line lies outside the channel, its filter removes it
+    std::vector<cf> y = x;
+    cs.process(y.data(), y.size(), (float)fs2, tuned + 25000, 8000);
+    check(y == x && cs.working() == 0 && cs.removed().size() == 1, "Kanal 25 kHz daneben: Linie außerhalb, Kanalfilter entfernt sie, Abtastwerte unberührt");
+  }
+  {
+    // d) the line drifts 2 kHz in 10 s; the detector moves the listed frequency, the notch follows
+    const double fs = 48000;
+    ChannelSpurs cs;
+    Gen g{fs};
+    std::vector<cf> x(4800), in, out;
+    double ph = 0;
+    for (int b = 0; b < (int)(12 * fs / x.size()); b++) {
+      const double t = g.t, off = 1500 + 200 * std::min(t, 10.0);
+      if (b % 5 == 0) cs.setLines({marked(off, wAmp)});  // a new list every 0.5 s
+      g.fill(x, 0, 0, cAmp);
+      for (auto& z : x) { ph = std::fmod(ph + 2 * M_PI * off / fs, 2 * M_PI); z += cf((float)(wAmp * std::cos(ph)), (float)(wAmp * std::sin(ph))); }
+      std::vector<cf> y = x;
+      cs.process(y.data(), y.size(), (float)fs, tuned, 8000);
+      if (t >= 10.5) { in.insert(in.end(), x.begin(), x.end()); out.insert(out.end(), y.begin(), y.end()); }
+    }
+    const double gone = 10 * std::log10(narrowPow(in, 3500, fs) / narrowPow(out, 3500, fs));
+    check(gone >= 15, "Linie wandert 2 kHz in 10 s: am Ende %.1f dB gedämpft", gone);
+  }
+  {
+    // e) the line gets 8 dB stronger (list unchanged), f) later a station keys up on the line for 2 s
+    const double fs = 48000;
+    ChannelSpurs cs;
+    cs.setLines({marked(1500, wAmp)});
+    Gen g{fs};
+    std::vector<cf> x(4800);
+    double pin = 0, pout = 0, sin_ = 0, sout = 0, qin = 0, qout = 0, kph = 0;
+    for (int b = 0; b < (int)(24 * fs / x.size()); b++) {
+      const double t = g.t;
+      g.fill(x, 1500, t < 5 ? wAmp : 2.5 * wAmp, cAmp);
+      const bool keyed = t >= 18 && t < 20;
+      if (keyed)
+        for (auto& z : x) { kph = std::fmod(kph + 2 * M_PI * 1520 / fs, 2 * M_PI); z += cf((float)(0.5 * std::cos(kph)), (float)(0.5 * std::sin(kph))); }
+      std::vector<cf> y = x;
+      cs.process(y.data(), y.size(), (float)fs, tuned, 8000);
+      std::vector<cf> a(x), o(y);
+      if (t >= 15 && t < 17.5) { pin += narrowPow(a, 1500, fs); pout += narrowPow(o, 1500, fs); }
+      if (t >= 18.5 && t < 20) { sin_ += narrowPow(a, 1520, fs); sout += narrowPow(o, 1520, fs); }
+      if (t >= 22.5) { qin += narrowPow(a, 1500, fs); qout += narrowPow(o, 1500, fs); }
+    }
+    const double grown = 10 * std::log10(pin / pout), station = 10 * std::log10(sout / sin_), after = 10 * std::log10(qin / qout);
+    check(grown >= 15 && std::fabs(station) < 0.5 && after >= 15,
+          "Linie 8 dB stärker: 10 s später %.1f dB gedämpft; Sender auf der Linie unberührt (%+.2f dB), danach wieder %.1f dB", grown, station, after);
+  }
+  {
+    // g) eight marked lines in the channel: at most four notches, the strongest; cost of four
+    const double fs = 192000;
+    ChannelSpurs cs;
+    std::vector<SpurLine> l;
+    for (int i = 0; i < 8; i++) l.push_back(marked(-3500 + 1000 * i + 100, wAmp * (1 + 0.1 * i)));
+    cs.setLines(l);
+    Gen g{fs};
+    std::vector<cf> x(16384);
+    double sec = 0, ph[8] = {0};
+    for (int b = 0; b < (int)(10 * fs / x.size()); b++) {
+      g.fill(x, 0, 0, cAmp);
+      for (int i = 0; i < 8; i++)
+        for (auto& z : x) {
+          ph[i] = std::fmod(ph[i] + 2 * M_PI * (l[i].hz - tuned) / fs, 2 * M_PI);
+          const double a = wAmp * (1 + 0.1 * i);
+          z += cf((float)(a * std::cos(ph[i])), (float)(a * std::sin(ph[i])));
+        }
+      auto t0 = std::chrono::steady_clock::now();
+      cs.process(x.data(), x.size(), (float)fs, tuned, 8000);
+      sec += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    }
+    printf("   Rechenzeit: 4 Kerben bei 192 kHz: %.2f %% eines Kerns (nur zur Information)\n", 100 * sec / 10);
+    bool strongest = cs.removed().size() == (size_t)ChannelSpurs::kMax;
+    for (double r : cs.removed()) strongest &= r >= l[4].hz - 1;  // the four strongest are the last four
+    check(cs.working() == ChannelSpurs::kMax && strongest, "acht markierte Linien im Kanal: %d Kerben auf den stärksten (%zu)", cs.working(), cs.removed().size());
+  }
+  {
+    // h) a sample that is not a number: the loop starts afresh instead of carrying it on;
+    // i) an automatic line is never given to the channel: nothing changes
+    const double fs = 48000;
+    ChannelSpurs cs;
+    cs.setLines({marked(1500, wAmp)});
+    Gen g{fs};
+    std::vector<cf> x(4800), in, out;
+    for (int b = 0; b < (int)(10 * fs / x.size()); b++) {
+      g.fill(x, 1500, wAmp, cAmp);
+      if (b == 30) x[100] = cf(NAN, 0);
+      std::vector<cf> y = x;
+      cs.process(y.data(), y.size(), (float)fs, tuned, 8000);
+      if (g.t >= 8) { in.insert(in.end(), x.begin(), x.end()); out.insert(out.end(), y.begin(), y.end()); }
+    }
+    bool finite = true;
+    for (auto& z : out) finite &= std::isfinite(z.real()) && std::isfinite(z.imag());
+    const double gone = 10 * std::log10(narrowPow(in, 1500, fs) / narrowPow(out, 1500, fs));
+    ChannelSpurs ca;
+    ca.setLines({{tuned + 1500, 300.f, (float)(20 * std::log10(wAmp)), false}});
+    std::vector<cf> y = x;
+    ca.process(y.data(), y.size(), (float)fs, tuned, 8000);
+    check(finite && gone >= 20 && y == x && ca.removed().empty(),
+          "ungültiger Abtastwert: danach endlich und wieder %.1f dB gedämpft; automatische Linie im Kanal: unberührt", gone);
+  }
+}
+
 static void testWide() {
   printf("== Breitband (DAB, ADS-B)\n");
   wideCase("DAB", 2048000, false);
@@ -608,6 +812,7 @@ int main(int argc, char** argv) {
   if (what == "all" || what == "protect") testProtect();
   if (what == "all" || what == "wide") testWide();
   if (what == "all" || what == "manual") { testManual(); testManualKeep(); }
+  if (what == "all" || what == "channel") testChannel();
   printf("Störlinienfilter: %d/%d Prüfungen bestanden\nRESULT %s\n", checks - fails, checks, fails ? "FEHLER" : "OK");
   return fails ? 1 : 0;
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Automatic spur filter, see spur_filter.h.
 #include "spur_filter.h"
+#include <algorithm>
 #include <functional>
 #include <cmath>
 
@@ -401,7 +402,6 @@ void SpurDetector::classify() {
         }
     }
     combHz_.store(best);
-    combHarm_.store(best > 0);
 }
 
 SpurMark SpurDetector::mark(double hz, double searchHz) {
@@ -495,7 +495,7 @@ std::vector<SpurDetector::Active> SpurDetector::active() const {
 }
 
 void SpurDetector::hide(float* db, int n, int64_t centerHz, uint32_t fs) const {
-    if (!enabled_.load() || centerHz == 0 || fs == 0) return;
+    if (centerHz == 0 || fs == 0) return;
     std::lock_guard<std::mutex> l(mtx_);
     const double binHz = (double)fs / n;
     for (auto& s : out_) {
@@ -553,13 +553,19 @@ bool SpurCanceller::occupied(double relHz, float width) const {
     return false;
 }
 
+// A notch may work on this line: not on the stick's DC offset and its residue (5 kHz), inside the band,
+// narrow enough; an automatic line never inside the decoder's spectrum, a marked one wherever it is.
+bool SpurCanceller::eligible(const Notch& nt, float fs) const {
+    return std::fabs(nt.relHz) >= 5000.0 && std::fabs(nt.relHz) <= 0.48 * fs && nt.width <= SpurDetector::kMaxWidthHz &&
+           (nt.manual || !occupied(nt.relHz, nt.width));
+}
+
 void SpurCanceller::processWide(cf* x, size_t n, float fs) {
     active_ = 0;
     working_.clear();
     if (notches_.empty() || n == 0) return;
     constexpr int K = 64;                     // samples per loop update
     const float fsB = fs / K;
-    const float protect = 5000.f;             // stick DC offset and its residue: never a spur
     const float aShort = 1.f - std::exp(-1.f / (0.01f * fsB));
     const float aLong = 1.f - std::exp(-1.f / (5.f * fsB));
     const float aLock = 1.f - std::exp(-1.f / (0.02f * fsB));
@@ -568,10 +574,7 @@ void SpurCanceller::processWide(cf* x, size_t n, float fs) {
     const float aNl = 1.f - std::exp(-1.f / (0.5f * fsB));
     // at most kMaxWide notches, the strongest lines (a 100 kHz comb puts 20 into the band; each
     // costs about 2 % of a phone core at 2.4 MS/s)
-    auto eligible = [&](const Notch& nt) {
-        return std::fabs(nt.relHz) >= protect && std::fabs(nt.relHz) <= 0.48 * fs && nt.width <= SpurDetector::kMaxWidthHz &&
-               !occupied(nt.relHz, nt.width);
-    };
+    auto eligible = [&](const Notch& nt) { return this->eligible(nt, fs); };
     constexpr int kMaxWide = 8;
     float minPow = 0;
     {
@@ -688,4 +691,159 @@ void SpurCanceller::processCu8(uint8_t* cu8, size_t nBytes, float fs) {
         cu8[2 * i + 1] = (uint8_t)std::clamp(vq, 0L, 255L);
     }
     dither_ = r;
+}
+
+// ---------------------------------------------------------------- marked lines in the analog channel
+
+void ChannelSpurs::setLines(const std::vector<SpurLine>& rel) {
+    std::vector<Notch> next;
+    for (auto& s : rel) {
+        if (!s.manual) continue;  // an automatic line is never removed inside the channel
+        Notch* old = nullptr;
+        for (auto& o : notches_)
+            if (!o.used && std::fabs(o.relHz - s.hz) < kMatchHz) { old = &o; break; }
+        Notch nt;
+        const float p = dbToPow(s.levelDb);
+        if (old) {
+            old->used = true;
+            nt = *old;
+            nt.fll -= (float)(s.hz - old->relHz);  // the detector followed a drift: the loop stays on the line
+            if (nt.pow > 0 && nt.ref > 0) nt.ref *= p / nt.pow;  // gain change: the reference follows
+        }
+        nt.relHz = s.hz;
+        nt.width = s.widthHz;
+        nt.pow = p;
+        nt.used = false;
+        next.push_back(nt);
+    }
+    notches_ = std::move(next);
+}
+
+void ChannelSpurs::reset() {
+    notches_.clear();
+    removed_.clear();
+    working_ = 0;
+    fs_ = 0;
+}
+
+void ChannelSpurs::process(cf* x, size_t n, float fs, double tunedHz, float chanBw) {
+    working_ = 0;
+    removed_.clear();
+    if (notches_.empty() || n == 0 || !(fs > 0)) return;
+    // another rate (demodulator or input change) or another station: every loop starts afresh, its
+    // state belongs to the old sample stream. Small changes (the AFC) are followed by the loop.
+    if (fs != fs_ || std::fabs(tunedHz - tuned_) > 1000.0) {
+        for (auto& nt : notches_) nt.restart();
+        fs_ = fs;
+    }
+    tuned_ = tunedHz;
+    const float half = 0.5f * std::min(chanBw, 0.96f * fs);
+    // the lines in the channel, the strongest first; the others are removed by the channel filter
+    std::vector<Notch*> in;
+    for (auto& nt : notches_) {
+        const double f = nt.relHz - tunedHz;
+        if (std::fabs(f) > half + 0.5 * nt.width || std::fabs(f) > 0.48 * fs) {
+            removed_.push_back(nt.relHz);
+            nt.warm = 0;
+            continue;
+        }
+        in.push_back(&nt);
+    }
+    std::stable_sort(in.begin(), in.end(), [](const Notch* a, const Notch* b) { return a->pow > b->pow; });
+    for (size_t i = kMax; i < in.size(); i++) in[i]->warm = 0;  // bounded cost: at most kMax notches
+    if (in.size() > (size_t)kMax) in.resize(kMax);
+
+    constexpr int K = 8;  // samples per loop update
+    const float fsB = fs / K;
+    const float aShort = 1.f - std::exp(-1.f / (0.01f * fsB));
+    const float aLong = 1.f - std::exp(-1.f / (5.f * fsB));
+    const float aLock = 1.f - std::exp(-1.f / (0.02f * fsB));
+    const float aNl = 1.f - std::exp(-1.f / (0.5f * fsB));
+    const int warmBlocks = (int)(0.2f * fsB), newLevelBlocks = (int)(4.f * fsB);
+    for (Notch* np : in) {
+        Notch& nt = *np;
+        // the estimate that is subtracted is very narrow (30-150 Hz): it takes the line and almost
+        // nothing of the signal around it. The loop's phase detector sees the line through a two-pole
+        // lowpass about as wide as the line: inside a channel the station's carrier can be a few
+        // hundred Hz away and stronger than the line, it must not pull the loop.
+        const float bt = std::clamp(0.01f * nt.width, 30.f, 150.f);
+        const float alpha = 1.f - std::exp(-(float)kTwoPi * bt / fs);
+        const float lpHz = std::clamp(nt.width, 200.f, std::min(2000.f, 0.25f * fsB));
+        const float aLp = 1.f - std::exp(-(float)kTwoPi * lpHz / fs);
+        const float zeta = 0.707f, wnT = 2.f * (0.2f * lpHz) / (zeta + 1.f / (4 * zeta)) / fsB;
+        const float kp = 2 * zeta * wnT, ki = wnT * wnT;
+        const float fllMax = std::clamp(nt.width, 300.f, 2000.f);  // the loop must not wander off to a station
+        const float toRadB = (float)(kTwoPi / fsB);
+        const double f0 = nt.relHz - tunedHz;
+        const cf step0 = std::polar(1.f, (float)(kTwoPi * f0 / fs));
+        cf ph = nt.ph, e = nt.e, lp = nt.lp, lp2 = nt.lp2;
+        float frB = std::clamp(nt.fll, -fllMax, fllMax) * toRadB;
+        bool working = false;
+        for (size_t i0 = 0; i0 < n; i0 += K) {
+            const float p = std::norm(e);
+            nt.ePow += aShort * (p - nt.ePow);
+            if (nt.warm < warmBlocks) {
+                nt.warm++;
+                nt.ref = nt.ref > 0 && nt.warm > 1 ? nt.ref + (p - nt.ref) / nt.warm : p;
+            } else if (!nt.bypass) {
+                nt.ref += aLong * (p - nt.ref);
+            }
+            if (!nt.bypass && nt.ePow > 4.f * nt.ref && nt.warm >= warmBlocks) {
+                nt.bypass = true;  // 6 dB more at the line: a signal sits on it, step aside
+                nt.newLevel = 0;
+            } else if (nt.bypass && nt.ePow < 2.f * nt.ref) {
+                nt.bypass = false;
+            } else if (nt.bypass) {
+                // a station keys, fades and is modulated; a line that got stronger stays where it is:
+                // steady for 4 s (std <= 2 dB) is the line's new level
+                const float l = 10.f * std::log10(nt.ePow + 1e-30f);
+                if (nt.newLevel == 0) { nt.nlMean = l; nt.nlVar = 0; }
+                const float d = l - nt.nlMean;
+                nt.nlMean += aNl * d;
+                nt.nlVar = (1 - aNl) * (nt.nlVar + aNl * d * d);
+                if (nt.nlVar > 4.f) nt.newLevel = 1;
+                else if (++nt.newLevel > newLevelBlocks) {
+                    nt.ref = nt.pow = nt.ePow;
+                    nt.bypass = false;
+                }
+            }
+            // the line must be there: not far below the level the detector saw (switched off) and
+            // not far above it (buried in a station)
+            const bool present = nt.ref > 0.1f * nt.pow && nt.ref < 10.f * nt.pow;
+            const float err = dsp::fastAtan2(lp2.imag(), lp2.real());
+            float dB = frB;
+            if (!nt.bypass) {  // a signal on the line would pull the loop away: hold it meanwhile
+                nt.lock += aLock * (std::cos(err) - nt.lock);
+                frB = std::clamp(frB + ki * err, -fllMax * toRadB, fllMax * toRadB);
+                dB = frB + kp * err;
+            }
+            const cf step = step0 * std::polar(1.f, dB / K);
+            const bool on = !nt.bypass && present && nt.lock > 0.5f && nt.warm >= warmBlocks;
+            const size_t end = std::min(n, i0 + K);
+            for (size_t i = i0; i < end; i++) {
+                const cf b = x[i] * std::conj(ph);
+                e += alpha * (b - e);
+                lp += aLp * (b - lp);
+                lp2 += aLp * (lp - lp2);
+                if (on) x[i] -= e * ph;
+                ph *= step;
+            }
+            working |= on;
+            ph /= std::abs(ph);
+        }
+        if (!std::isfinite(e.real()) || !std::isfinite(e.imag()) || !std::isfinite(lp2.real()) || !std::isfinite(lp2.imag()) ||
+            !std::isfinite(ph.real()) || !std::isfinite(ph.imag()) || !std::isfinite(nt.ref)) {
+            nt.restart();  // a sample that was not a number: start afresh rather than carry it on
+            continue;
+        }
+        nt.lp = lp;
+        nt.lp2 = lp2;
+        nt.fll = frB / toRadB;
+        nt.ph = ph;
+        nt.e = e;
+        if (working) {
+            working_++;
+            removed_.push_back(nt.relHz);
+        }
+    }
 }
