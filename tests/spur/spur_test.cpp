@@ -324,12 +324,15 @@ static void testDetect() {
     check(visible && hidden, "gelistete Linie bleibt sichtbar (%s); erst wenn sie entfernt wird, ausgeblendet und als entfernt gemeldet (%s)",
           visible ? "ja" : "nein", hidden ? "ja" : "nein");
   }
-  // switched off: nothing listed
+  // switched off: no automatic line listed; a marked line stays (the switch is the automatic part)
   {
     SpurDetector det;
-    runFrames(det, {{144.0e6, 0, -40}}, 144.3e6, 15, rng);
+    runFrames(det, {{144.0e6, 0, -40}, {144.5e6, 0, -40}}, 144.3e6, 15, rng);
+    det.mark(144.5e6, 6250);
     det.setEnabled(false);
-    check(det.lines().empty() && det.count() == 0, "ausgeschaltet: keine Linien");
+    auto l = runFrames(det, {{144.0e6, 0, -40}, {144.5e6, 0, -40}}, 144.3e6, 15, rng);
+    check(l.size() == 1 && l[0].manual && listed(l, 144.5e6, 2000) && det.count() == 1,
+          "automatischer Teil ausgeschaltet: keine gefundene Linie, die markierte bleibt (%zu Linien)", l.size());
   }
 }
 

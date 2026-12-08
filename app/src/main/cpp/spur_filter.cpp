@@ -32,21 +32,23 @@ float hannLeakDb(int j) { return -31.5f - 60.f * std::log10(j / 2.5f); }
 
 // ---------------------------------------------------------------- detector
 
+// Switches the automatic part: the lines found are dropped, the marked ones stay.
 void SpurDetector::setEnabled(bool on) {
     if (on == enabled_.load()) return;
     enabled_.store(on);
     std::lock_guard<std::mutex> l(mtx_);
-    out_.clear();
-    count_.store(0);
+    if (!on) resetReq_ = true;
+    out_.erase(std::remove_if(out_.begin(), out_.end(), [](const SpurLine& s) { return !s.manual; }), out_.end());
+    count_.store((int)out_.size());
     version_.fetch_add(1);
 }
 
+// Forgets the lines found automatically (another stick or another place); the marked ones stay.
 void SpurDetector::reset() {
     std::lock_guard<std::mutex> l(mtx_);
     resetReq_ = true;
-    out_.clear();
-    count_.store(0);
-    combHz_.store(0);
+    out_.erase(std::remove_if(out_.begin(), out_.end(), [](const SpurLine& s) { return !s.manual; }), out_.end());
+    count_.store((int)out_.size());
     version_.fetch_add(1);
 }
 
@@ -94,7 +96,12 @@ void SpurDetector::feed(const float* db, int n, int64_t centerHz, uint32_t fs) {
         const float a = 1.f / std::min(++snapFrames_, kFramesPerBlock);
         for (int i = 0; i < n; i++) snap_[i] += a * (dbToPow(db[i]) - snap_[i]);
     }
-    if (!enabled_.load()) return;
+    // the marked lines are followed also while the automatic part is off (level after a restart, drift)
+    const bool autoOn = enabled_.load();
+    if (!autoOn && std::none_of(cands_.begin(), cands_.end(), [](const Cand& c) { return c.manual; })) {
+        frames_ = 0;
+        return;
+    }
     if ((int)acc_.size() != n || centerHz != accCenter_ || fs != accFs_) {
         acc_.assign(n, 0.f);
         frames_ = 0;
@@ -103,12 +110,12 @@ void SpurDetector::feed(const float* db, int n, int64_t centerHz, uint32_t fs) {
     }
     for (int i = 0; i < n; i++) acc_[i] += dbToPow(db[i]);
     if (++frames_ < kFramesPerBlock) return;
-    block(centerHz, fs);
+    block(centerHz, fs, autoOn);
     std::fill(acc_.begin(), acc_.end(), 0.f);
     frames_ = 0;
 }
 
-void SpurDetector::block(int64_t centerHz, uint32_t fs) {
+void SpurDetector::block(int64_t centerHz, uint32_t fs, bool autoOn) {
     const int n = (int)acc_.size();
     const double binHz = (double)fs / n;
     lvl_.resize(n);
@@ -182,6 +189,8 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
     const double tol = std::max(kMatchHz, 2 * binHz);
     auto inView = [&](double hz) { return hz >= viewLo && hz <= viewHi && !(hz > dcViewLo && hz < dcViewHi); };
     block_++;
+    if (!autoOn)  // the automatic part is off: only the marked lines are followed
+        cands_.erase(std::remove_if(cands_.begin(), cands_.end(), [](const Cand& c) { return !c.manual; }), cands_.end());
     for (auto& c : cands_) {
         if (!inView(c.hz)) continue;
         c.inView++;
@@ -261,7 +270,7 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
         c.sb += a * (best->sb - c.sb);
     }
     for (auto& p : peaks) {
-        if (p.used) continue;
+        if (p.used || !autoOn) continue;
         Cand c;
         c.hz = p.hz;
         c.width = p.width;
@@ -313,7 +322,7 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
                    std::sqrt(c.hzVar) <= 0.5 * binHz && c.width <= 2.5 * binHz && c.sb <= 2.f;
         c.binHz = binHz;
     }
-    classify();
+    classify(autoOn);
 #ifdef SPUR_DEBUG
     for (auto& c : cands_)
         if (c.inView > 0 && c.prom > 8)
@@ -329,9 +338,9 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs) {
 // The confirmed and marked lines as the list for the receivers and the display. Under mtx_.
 void SpurDetector::publish() {
     std::vector<SpurLine> out;
-    if (enabled_.load())
-        for (auto& c : cands_)
-            if (c.confirmed && c.levelKnown) out.push_back({c.hz, c.width, c.level, c.manual});
+    const bool autoOn = enabled_.load();
+    for (auto& c : cands_)
+        if (c.confirmed && c.levelKnown && (c.manual || autoOn)) out.push_back({c.hz, c.width, c.level, c.manual});
     std::sort(out.begin(), out.end(), [](const SpurLine& a, const SpurLine& b) { return a.hz < b.hz; });
     // pieces of one wobbling line (overlapping) become one line spanning both
     std::vector<SpurLine> merged;
@@ -375,9 +384,9 @@ void SpurDetector::addView(double lo, double hi) {
 // classified automatically: equal spacing, a channel raster or a steady carrier are what real
 // stations have too. A line loses the status as soon as it shows modulation or level changes.
 // The comb spacing (display) is only looked for among the lines marked by hand.
-void SpurDetector::classify() {
+void SpurDetector::classify(bool autoOn) {
     for (auto& c : cands_) {
-        if (c.manual) continue;
+        if (c.manual || !autoOn) continue;
         const bool tuning = c.tuneHits >= 3 && c.fixedHits == 0;
         const bool clock = crystalHarmonic(c.hz, c.binHz);
         if (!c.confirmed) {

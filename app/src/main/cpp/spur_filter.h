@@ -8,6 +8,7 @@
 //   - found automatically: never removed inside a channel that is demodulated or decoded (it can be
 //     the wanted signal or part of it). It is reported (listed, drawn as a mark, not erased from the
 //     waterfall). In the wideband modes it is notched outside the spectrum the decoder uses.
+// The switch (setEnabled) is the automatic part only; marked lines work whatever it says.
 //
 // Detection (SpurDetector, processing thread, fed with every spectrum frame):
 //   - 0.5 s blocks of averaged power; noise floor = 25th percentile of 32-bin segments
@@ -56,6 +57,7 @@ struct SpurMark {
 
 class SpurDetector {
 public:
+    // the automatic part (finding lines); marked lines stay active either way
     void setEnabled(bool on);
     bool enabled() const { return enabled_.load(); }
     // One spectrum frame: n bins in dB, fftshifted (DC in the middle), stick centre and sample rate.
@@ -122,8 +124,8 @@ private:
     int64_t snapCenter_ = 0;
     uint32_t snapFs_ = 0;
     int snapFrames_ = 0;
-    void block(int64_t centerHz, uint32_t fs);
-    void classify();
+    void block(int64_t centerHz, uint32_t fs, bool autoOn);
+    void classify(bool autoOn);
     void addView(double lo, double hi);
     std::vector<std::pair<double, double>> views_;  // parts of the band seen so far
     std::atomic<bool> enabled_{true};
