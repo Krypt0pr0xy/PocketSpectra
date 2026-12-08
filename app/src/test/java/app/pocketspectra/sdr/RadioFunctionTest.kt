@@ -446,7 +446,7 @@ class RadioFunctionTest {
             assertEquals(0, Radio.manualSpurs().size)
             assertEquals(0, Radio.spursInChannel(145_012_500, 12_500))
         } finally {
-            Radio.updateSettings { it.copy(spurFilter = true) }
+            // the switch itself is put back by tearDown, to what it was before the test
             listOf("info", "spurMark").forEach { fake.answers.remove(it) }
         }
     }
