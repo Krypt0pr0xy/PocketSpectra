@@ -57,12 +57,13 @@ object Updater {
 
     private fun dir(ctx: Context) = File(ctx.cacheDir, "update")
 
-    /** Removes earlier downloads (an opened installer has read its file by the next start). */
-    fun cleanup(ctx: Context) { dir(ctx).listFiles()?.forEach { it.delete() } }
+    /** Removes old downloads at start; a recent one may still be needed by the installer ([UpdateRules.KEEP_MS]). */
+    fun cleanup(ctx: Context) = UpdateRules.removeStale(dir(ctx), System.currentTimeMillis())
 
     /** Downloads, checks length, SHA-256, package, version and signature; reports progress 0..1. */
     suspend fun download(ctx: Context, r: Release, progress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
-        cleanup(ctx)
+        // a new download replaces every earlier one
+        dir(ctx).listFiles()?.forEach { it.delete() }
         val job = currentCoroutineContext()
         val f = UpdateRules.download(httpsFetcher, r, dir(ctx), active = { job.isActive }, progress = progress)
         try {

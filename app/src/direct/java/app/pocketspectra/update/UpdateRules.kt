@@ -133,6 +133,17 @@ object UpdateRules {
     }
 
 
+    /**
+     * Downloads younger than this stay at start: the installer may still have to read one, e.g.
+     * after it sent the user to "install unknown apps" and the app was opened again meanwhile.
+     */
+    const val KEEP_MS = 60 * 60 * 1000L
+
+    /** Removes the files in [dir] older than [KEEP_MS] at time [now] (the clean-up at start). */
+    fun removeStale(dir: File, now: Long) {
+        dir.listFiles()?.filter { now - it.lastModified() > KEEP_MS }?.forEach { it.delete() }
+    }
+
     /** PackageManager.GET_SIGNATURES and GET_SIGNING_CERTIFICATES (constants, so the rules stay testable on the JVM). */
     const val GET_SIGNATURES = 0x00000040
     const val GET_SIGNING_CERTIFICATES = 0x08000000

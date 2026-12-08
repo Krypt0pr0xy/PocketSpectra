@@ -184,4 +184,15 @@ class UpdateRulesTest {
         assertNull(Updater.identity(android.content.pm.PackageInfo().apply { packageName = "app.pocketspectra" }))
         refused { UpdateRules.verifyArchive(installed, Updater.identity(null), release) }
     }
+
+    /** The clean-up at start leaves a download the installer may still be reading. */
+    @Test fun cleanupKeepsARecentDownload() {
+        val dir = tmp.newFolder("update")
+        val now = 10L * UpdateRules.KEEP_MS
+        val recent = java.io.File(dir, "new.apk").apply { writeBytes(apk); setLastModified(now - 60_000) }
+        val old = java.io.File(dir, "old.apk").apply { writeBytes(apk); setLastModified(now - UpdateRules.KEEP_MS - 1_000) }
+        UpdateRules.removeStale(dir, now)
+        assertTrue(recent.exists())
+        assertFalse(old.exists())
+    }
 }
