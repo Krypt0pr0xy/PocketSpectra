@@ -51,8 +51,8 @@ fun updateService(): Triple<String, String, String>? = Triple(
 )
 
 /**
- * Update check of the direct distribution (see [Updater]). [auto]: check at app start, only while
- * the user's switch is on; a dialog appears only when a newer version is on the server.
+ * Update check of the direct distribution (see [Updater]). [auto]: check at app start (once per
+ * process, not on every rotation), only while the user's switch is on; a dialog appears only when a newer version is on the server.
  * Otherwise the button and the switch in the settings.
  */
 @Composable
@@ -77,7 +77,9 @@ fun UpdateCheck(auto: Boolean) {
         }
     }
     if (auto) {
+        // once per process start: not again when the activity is recreated
         LaunchedEffect(Unit) {
+            if (!Updater.claimStart()) return@LaunchedEffect
             withContext(Dispatchers.IO) { Updater.cleanup(ctx) }
             if (Updater.checkAtStart(ctx)) check()
         }
@@ -95,7 +97,8 @@ fun UpdateCheck(auto: Boolean) {
     val close = { st = UpState.Idle }
     when (val s = st) {
         is UpState.Found -> AlertDialog(
-            onDismissRequest = close,
+            // tapping outside counts as "Später"
+            onDismissRequest = { Updater.decline(ctx, s.r.versionCode); close() },
             title = { Text(tr("Update verfügbar")) },
             text = {
                 val mb = String.format(I18n.locale, "%.1f", s.r.size / 1e6)

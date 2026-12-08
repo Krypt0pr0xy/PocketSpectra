@@ -195,4 +195,11 @@ class UpdateRulesTest {
         assertTrue(recent.exists())
         assertFalse(old.exists())
     }
+
+    /** The check at start runs once per process, not again on a rotation. */
+    @Test fun startCheckOncePerProcess() {
+        Updater.claimStart()
+        assertFalse(Updater.claimStart())
+        assertFalse(Updater.claimStart())
+    }
 }

@@ -46,6 +46,11 @@ object Updater {
     fun declined(ctx: Context): Long = prefs(ctx).getLong("declined", 0)
     fun decline(ctx: Context, code: Long) = prefs(ctx).edit().putLong("declined", code).apply()
 
+    private val startDone = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** True only the first time per process: the clean-up and the check at start run once, not on every rotation. */
+    fun claimStart(): Boolean = startDone.compareAndSet(false, true)
+
     fun installed(ctx: Context): ApkIdentity = identity(
         ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
     ) ?: throw UpdateException("own signature unreadable")
