@@ -23,7 +23,8 @@ static void block(std::vector<uint8_t>& bits, const uint8_t* nib, int words) {
 }
 
 static double latOf(int sec) { return 48.1 + 1e-4 * sec; }
-static double altOf(int sec) { return 12000 + 5.25 * sec; }
+static double altRate = 5.25;  // m/s, a test may let the sonde fall
+static double altOf(int sec) { return 12000 + altRate * sec; }
 
 // data packet number id of the given second
 static void packet(uint8_t* nib, const Sonde& s, int id, int sec) {

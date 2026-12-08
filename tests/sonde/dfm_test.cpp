@@ -228,6 +228,26 @@ int main() {
         CHECK(far == 0 && withPos >= 7, "drei Bitfehler in einem Codewort der Breite: falsche Position nie gemeldet (%d falsch, %d mit Position)", far, withPos);
     }
 
+    {
+        // after the burst: the sonde falls at 60 m/s and only one second in ten is heard. Each fix lies
+        // 600 m below the one before, which fits the time between them: positions are still reported.
+        altRate = -60;
+        auto r = decode(ideal(transmit(dfm09, 540, [](int f, std::vector<uint8_t>&, bool& drop) {
+            int id, sec, id2, sec2;
+            packetAt(Sonde(), 2 * f, id, sec);
+            packetAt(Sonde(), 2 * f + 1, id2, sec2);
+            drop = sec % 10 != 0 || sec2 != sec;
+        }), 2500, rate), rate, "DFM09", "514835");
+        altRate = 5.25;
+        int withPos = 0, wrong = 0;  // packet 8 (satellites) is lost with the frames around it
+        for (auto& f : r.got) {
+            withPos += f.hasPos;
+            wrong += f.hasPos && (std::fabs(f.lat - latOf(f.frame)) > 1e-6 || std::fabs(f.alt - (12000 - 60.0 * f.frame)) > 0.01);
+        }
+        CHECK(wrong == 0 && r.got.size() >= 10 && withPos == (int)r.got.size() - 1,
+              "Fall nach dem Platzen, 60 m/s, nur jede zehnte Sekunde gehört: %d von %zu Sekunden mit Position (die erste wartet)", withPos, r.got.size());
+    }
+
     // ---- through the receiver: 2-FSK +-3 kHz, channel filter 15 kHz (the NFM setting of the RS41), 48 kS/s
     Link link;
     link.symRate = 2500;
