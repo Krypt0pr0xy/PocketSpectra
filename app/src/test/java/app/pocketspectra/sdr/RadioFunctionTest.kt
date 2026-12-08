@@ -427,28 +427,56 @@ class RadioFunctionTest {
         } finally { listOf("info", "spurMark", "spurManualList").forEach { fake.answers.remove(it) } }
     }
 
-    /** Marking a line with the automatic filter off switches it on; "Rückgängig" switches it off again. */
-    @Test fun undoMarkRestoresTheFilterSwitch() {
+    /** Marking a line does not touch the switch of the automatic search; "Rückgängig" removes just the mark. */
+    @Test fun markAndUndoLeaveTheSwitchAlone() {
         fake.answers["info"] = { "Stick A" }
         fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
         try {
             stickOpened()
-            Radio.updateSettings { it.copy(spurFilter = false) }
-            val r = Radio.markSpur(145_012_500, 5_000)
-            assertEquals(true, r.filterSwitchedOn)
-            assertEquals(true, Radio.settings.value.spurFilter)
-            // the engine never notches inside the demodulated channel: only its own count is shown
-            fake.answers["spursActive"] = { 1 }
-            assertEquals(1, Radio.spursInChannel(145_012_500, 12_500))
-            fake.answers.remove("spursActive")
-            Radio.undoSpurMark(r)
-            assertEquals(false, Radio.settings.value.spurFilter)
-            assertEquals(0, Radio.manualSpurs().size)
-            assertEquals(0, Radio.spursInChannel(145_012_500, 12_500))
+            for (on in listOf(false, true)) {
+                Radio.updateSettings { it.copy(spurFilter = on) }
+                val r = Radio.markSpur(145_012_500, 5_000)
+                assertEquals(true, r.ok)
+                assertEquals(on, Radio.settings.value.spurFilter)
+                assertEquals(1, Radio.manualSpurs().size)
+                Radio.undoSpurMark(r)
+                assertEquals(on, Radio.settings.value.spurFilter)
+                assertEquals(0, Radio.manualSpurs().size)
+                assertEquals(145_012_500.0, fake.last("spurManualRemove"))
+            }
         } finally {
             // the switch itself is put back by tearDown, to what it was before the test
             listOf("info", "spurMark").forEach { fake.answers.remove(it) }
         }
+    }
+
+    /** The FILTER badge counts what the engine removes in the channel, also with the automatic search off. */
+    @Test fun badgeCountsMarkedLinesWithTheSwitchOff() {
+        fake.answers["info"] = { "Stick A" }
+        try {
+            stickOpened()
+            Radio.updateSettings { it.copy(spurFilter = false) }
+            fake.answers["spursActive"] = { 1 }
+            assertEquals(1, Radio.spursInChannel(145_012_500, 12_500))
+            fake.answers["spursActive"] = { 0 }
+            assertEquals(0, Radio.spursInChannel(145_012_500, 12_500))
+        } finally {
+            listOf("info", "spursActive").forEach { fake.answers.remove(it) }
+        }
+    }
+
+    /** The engine's list of lines reaches the screens: origin and state per line. */
+    @Test fun spurLinesAreRoutedFromTheEngine() {
+        fake.answers["spurLines"] = { doubleArrayOf(432_000_000.0, 300.0, -60.0, 0.0, 0.0, 145_012_500.0, 2_000.0, -55.0, 1.0, 1.0) }
+        try {
+            assertEquals(
+                listOf(
+                    Radio.SpurLine(432_000_000.0, 300.0, -60.0, manual = false, filtered = false),
+                    Radio.SpurLine(145_012_500.0, 2_000.0, -55.0, manual = true, filtered = true),
+                ),
+                Radio.spurLines(),
+            )
+        } finally { fake.answers.remove("spurLines") }
     }
 
     /** An 8.33 kHz step stored by an older version (8330 Hz) is read as the grid step of the menu. */

@@ -42,8 +42,10 @@ private fun khz(hz: Double) = String.format(I18n.locale, "%.1f", hz / 1e3)
 
 /**
  * Button over the spectrum: analyses the signal at the tuned frequency and, if it is a narrow
- * interference line, filters it from now on (Radio.markSpur). The result is shown in a dialog,
- * with "Undo" when a line was added. [channelHz]: channel width, limits the search around [freqHz].
+ * interference line, removes it from now on in every mode, also inside the channel (Radio.markSpur;
+ * the switch of the automatic search is not touched). The result is shown in a dialog, with "Undo"
+ * (removes the mark again) when a line was added. [channelHz]: channel width, limits the search
+ * around [freqHz].
  */
 @Composable
 fun MarkSpurButton(freqHz: Long, channelHz: Int, modifier: Modifier = Modifier) {
@@ -64,8 +66,7 @@ fun MarkSpurButton(freqHz: Long, channelHz: Int, modifier: Modifier = Modifier) 
     val (title, text) = when (r.code) {
         0 -> tr("Störsignal wird gefiltert") to
             tr("Bei {0} MHz: {1} kHz breit, {2} dB über dem Rauschen. Es wird ab jetzt aus dem Empfang entfernt, auch nach einem Neustart. Löschen unter Einstellungen → Störungen.",
-                mhz(r.hz), khz(r.widthHz), r.promDb.toInt()) +
-                if (r.filterSwitchedOn) "\n\n" + tr("Der automatische Störfilter war ausgeschaltet und ist jetzt an; „Rückgängig“ schaltet ihn wieder aus.") else ""
+                mhz(r.hz), khz(r.widthHz), r.promDb.toInt())
         1 -> tr("Kein Störsignal gefunden") to
             tr("An der eingestellten Frequenz ist nichts deutlich über dem Rauschen. Stelle genau auf die Störung ein (im Spektrum antippen) und versuche es nochmal.")
         2 -> tr("Zu breit zum Filtern") to
@@ -107,8 +108,8 @@ fun ManualSpurList() {
 
 /**
  * "FILTER n" beside SQUELCH and AFC while interference lines are removed in the receive channel
- * of [freqHz]; a tap shows what is filtered, with the own lines to delete and a way to switch the
- * automatic filter off.
+ * of [freqHz] (only lines marked by hand are removed there, whatever the switch of the automatic
+ * search says); a tap shows them, with the marks to delete: deleting a mark is what stops it.
  */
 @Composable
 fun SpurFilterBadge(freqHz: Long, bandwidth: Int, active: Boolean) {
@@ -132,15 +133,14 @@ fun SpurFilterBadge(freqHz: Long, bandwidth: Int, active: Boolean) {
         title = { Text(tr("Störungen")) },
         text = {
             Column {
-                Text(if (n == 1) tr("1 Störlinie im Empfangskanal wird entfernt.") else tr("{0} Störlinien im Empfangskanal werden entfernt.", n))
+                Text(if (n == 1) tr("1 von Hand markierte Störlinie wird im Empfangskanal entfernt.") else tr("{0} von Hand markierte Störlinien werden im Empfangskanal entfernt.", n))
+                Spacer(Modifier.height(8.dp))
+                Text(tr("Automatisch gefundene Linien werden im Empfangskanal nie entfernt. Um eine markierte Linie wieder zu hören, lösche ihre Markierung (✕)."), color = TextDim, fontSize = Type.Caption)
                 Spacer(Modifier.height(8.dp))
                 ManualSpurList()
             }
         },
         confirmButton = { TextButton(onClick = close) { Text("OK") } },
-        dismissButton = {
-            TextButton(onClick = { Radio.updateSettings { it.copy(spurFilter = false) }; close() }) { Text(tr("Störfilter ganz ausschalten, auch eigene Störsignale")) }
-        },
     )
 }
 

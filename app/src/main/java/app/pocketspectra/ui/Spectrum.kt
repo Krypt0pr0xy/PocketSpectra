@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -50,10 +51,12 @@ import androidx.compose.ui.unit.dp
 import app.pocketspectra.data.bandsIn
 import app.pocketspectra.sdr.Engine
 import app.pocketspectra.sdr.NativeSdr
+import app.pocketspectra.sdr.Radio
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // bins per spectrum line, rows kept in the waterfall, dB range from noise floor to top of the scale
@@ -165,6 +168,13 @@ fun SpectrumWaterfall(
             bitmap.setPixels(pixels, 0, N, 0, 0, N, WF_ROWS)
             frame++
         }
+    }
+
+    // interference lines the engine lists (found automatically or marked by hand), for the marks
+    var spurs by remember { mutableStateOf(emptyList<Radio.SpurLine>()) }
+    LaunchedEffect(active) {
+        if (!active) { spurs = emptyList(); return@LaunchedEffect }
+        while (true) { spurs = Radio.spurLines(); delay(1000) }
     }
 
     val curOnTap by rememberUpdatedState(onTap)
@@ -322,6 +332,27 @@ fun SpectrumWaterfall(
                 fill.lineTo(lastX, specH); fill.close()
                 drawPath(fill, Brush.verticalGradient(listOf(Accent.copy(alpha = 0.35f), Color.Transparent), 0f, specH))
                 drawPath(path, Accent, style = Stroke(width = 1.5.dp.toPx()))
+            }
+
+            // interference lines: a triangle at the top of the spectrum, filled for a line marked by
+            // hand (removed, hidden in the waterfall), an outline with a dashed line down to the scale
+            // for one found automatically (only reported: it stays visible and audible)
+            if (spurs.isNotEmpty()) {
+                val top = if (showBands) 17.dp.toPx() else 2.dp.toPx()
+                val half = 5.dp.toPx()
+                val tip = top + 8.dp.toPx()
+                val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
+                for (l in spurs) {
+                    val x = ((l.hz - viewStart) / viewSpan * w).toFloat()
+                    if (x < 0f || x > w) continue
+                    val tri = Path().apply { moveTo(x - half, top); lineTo(x + half, top); lineTo(x, tip); close() }
+                    if (l.manual) {
+                        drawPath(tri, Warn)
+                    } else {
+                        drawLine(Warn.copy(alpha = 0.7f), Offset(x, tip), Offset(x, specH), 1.dp.toPx(), pathEffect = dash)
+                        drawPath(tri, Warn, style = Stroke(width = 1.5.dp.toPx()))
+                    }
+                }
             }
 
             // band plan strip along the top edge

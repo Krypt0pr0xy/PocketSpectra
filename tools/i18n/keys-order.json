@@ -5234,5 +5234,161 @@
 [
 "Störfilter ganz ausschalten, auch eigene Störsignale",
 "ui/SpurMark.kt:142"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"",
+"(frei für andere offene Zweige)"
+],
+[
+"Störlinien automatisch erkennen",
+"ui/SettingsSheet.kt:156"
+],
+[
+"Sucht feste Linien, die kein Sender hat: Oberwellen des Quarzes im Stick und Linien, die mit der Abstimmung wandern. Gefundene Linien werden im Spektrum markiert und vom Scanner übersprungen. Im gehörten oder dekodierten Kanal werden sie nie entfernt, nur bei DAB+, AIS und ACARS außerhalb des genutzten Spektrums.",
+"ui/SettingsSheet.kt:157"
+],
+[
+"Von Hand markierte Störsignale werden in jeder Empfangsart entfernt, auch im gehörten Kanal, und auch bei ausgeschalteter automatischer Erkennung.",
+"ui/SettingsSheet.kt:179"
+],
+[
+"1 Störlinie wird gerade entfernt",
+"ui/SettingsSheet.kt:389"
+],
+[
+"{0} Störlinien werden gerade entfernt",
+"ui/SettingsSheet.kt:390"
+],
+[
+"1 von Hand markierte Störlinie wird im Empfangskanal entfernt.",
+"ui/SpurMark.kt:136"
+],
+[
+"{0} von Hand markierte Störlinien werden im Empfangskanal entfernt.",
+"ui/SpurMark.kt:136"
+],
+[
+"Automatisch gefundene Linien werden im Empfangskanal nie entfernt. Um eine markierte Linie wieder zu hören, lösche ihre Markierung (✕).",
+"ui/SpurMark.kt:138"
 ]
 ]

@@ -89,7 +89,11 @@ class Prefs(context: Context) {
     var autoCalibrate: Boolean
         get() = p.getBoolean("auto_cal", true)
         set(v) = p.edit().putBoolean("auto_cal", v).apply()
-    /** Automatic spur filter: interference lines (power supplies, clocks) found and removed. */
+    /**
+     * Automatic search for interference lines of the stick (crystal harmonics, lines moving with the
+     * tuning): found lines are marked and skipped by the scanner, removed only outside the decoder's
+     * spectrum of DAB+/AIS/ACARS. Lines marked by hand are removed whatever this says. On by default.
+     */
     var spurFilter: Boolean
         get() = p.getBoolean("spurFilter", true)
         set(v) = p.edit().putBoolean("spurFilter", v).apply()
