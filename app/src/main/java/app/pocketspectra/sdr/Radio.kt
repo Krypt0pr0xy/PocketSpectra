@@ -1513,7 +1513,8 @@ object Radio : UsbConnector.Listener {
      */
     private fun requestFocus() {
         if (focusRequest != null) return
-        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        lateinit var req: AudioFocusRequest
+        req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             // during a call the request waits for the call to end instead of failing
             .setAcceptsDelayedFocusGain(true)
             .setAudioAttributes(
@@ -1524,7 +1525,15 @@ object Radio : UsbConnector.Listener {
                 when (change) {
                     AudioManager.AUDIOFOCUS_LOSS -> scope.launch(Dispatchers.Main) {
                         val f = _function.value
-                        if (playsAudio(f)) stop()
+                        if (playsAudio(f)) {
+                            stop()
+                        } else if (focusRequest === req) {
+                            // a data function with "listen" on keeps receiving, silent; the request
+                            // is given up so the next start or listen switch asks for it again
+                            audioManager.abandonAudioFocusRequest(req)
+                            focusRequest = null
+                            Engine.setVolume(0f)
+                        }
                     }
                     // phone call, voice assistant: silent until it is over
                     AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> Engine.setVolume(0f)

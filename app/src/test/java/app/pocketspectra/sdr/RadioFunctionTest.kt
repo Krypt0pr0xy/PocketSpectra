@@ -169,6 +169,25 @@ class RadioFunctionTest {
         }
     }
 
+    /** Another app takes the sound for good: a listening data function goes silent and asks again later. */
+    @Test fun permanentLossSilencesADataFunction() {
+        start(Function.PAGER)
+        Radio.setPagerListen(true)
+        try {
+            assertEquals(true, holdsFocus())
+            fake.clear()
+            focusListener().onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS)
+            pump(200)
+            assertEquals(Function.PAGER, Radio.function.value)
+            assertEquals("still playing over the other app", 0f, fake.last("setVolume"))
+            assertEquals("focus not asked for again", false, holdsFocus())
+            Radio.setPagerListen(false)
+            Radio.setPagerListen(true)
+            assertEquals(true, holdsFocus())
+            assertEquals(1f, fake.last("setVolume"))
+        } finally { Radio.setPagerListen(false) }
+    }
+
     /** Runs the main looper for [ms] while background jobs work. */
     private fun pump(ms: Long) {
         val end = System.currentTimeMillis() + ms
