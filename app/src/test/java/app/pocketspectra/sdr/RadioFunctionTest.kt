@@ -53,9 +53,16 @@ class RadioFunctionTest {
         Radio.setCwDecode(false)
         Radio.setPagerListen(false)
         fake.clear()
+        filterBefore = Radio.settings.value.spurFilter
     }
 
-    @After fun tearDown() { Radio.stop(); idle() }
+    /** The automatic interference filter as it was before the test: no test depends on its default or changes it for the next. */
+    private var filterBefore = false
+
+    @After fun tearDown() {
+        Radio.stop(); idle()
+        if (Radio.settings.value.spurFilter != filterBefore) Radio.updateSettings { it.copy(spurFilter = filterBefore) }
+    }
 
     /** Every function starts and stops cleanly; stopping leaves the receiver unmuted. */
     @Test fun everyFunctionStartsAndStops() {
