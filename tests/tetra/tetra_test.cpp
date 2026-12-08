@@ -2,15 +2,25 @@
 // normal continuous downlink bursts, BSCH/SCH-HD coding with CRC, RCPC 2/3, interleaving and
 // scrambling, pi/4-DQPSK with root raised cosine pulses) at 1.92 MS/s -> AnalogRx 25 kHz channel
 // -> TetraDecoder. Checks the cell identity (SYNC) and the system information (SYSINFO), with
-// noise, a carrier offset, a sample clock error, a cell change and noise alone.
+// noise, a carrier offset, a sample clock error, a cell change and noise alone. The transmitter maps
+// the broadcast channels like a control carrier (clause 9.5.2, table 9.29): in frame 18 the BSCH in
+// the synchronization burst of the timeslot with (MN + TN) mod 4 = 3, with other signalling (SCH/HD)
+// in its block 2, and the BNCH in block 2 of the normal burst with (MN + TN) mod 4 = 1.
 #include "analog_rx.h"
 #include "tetra.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <random>
+#include <vector>
 
 static int fails = 0;
+// Gaussian noise from the generator's raw output (Box-Muller): the same numbers with every standard
+// library, unlike std::normal_distribution
+static double gauss(std::mt19937& rng) {
+    const double u1 = (rng() + 0.5) / 4294967296.0, u2 = (rng() + 0.5) / 4294967296.0;
+    return std::sqrt(-2 * std::log(u1)) * std::cos(2 * M_PI * u2);
+}
 #define CHECK(c, ...) do { bool ok_ = (c); printf("   %s ", ok_ ? "OK  " : "FAIL"); printf(__VA_ARGS__); printf("\n"); if (!ok_) fails++; } while (0)
 
 using B = std::vector<uint8_t>;
@@ -51,7 +61,7 @@ static void phaseAdjust(B& bits, int pos, int n1, int n2) {
         if (dphi(p[0], p[1]) == want) { bits[pos - 1] = (uint8_t)p[0]; bits[pos] = (uint8_t)p[1]; }
 }
 
-static B syncBurst(const CellCfg& c, int tn, int fn, int mn, std::mt19937& rng, bool spoil) {
+static B syncBurst(const CellCfg& c, int tn, int fn, int mn, std::mt19937& rng, bool spoil, bool bnch = false) {
     B b(510);
     for (int i = 0; i < 12; i++) b[i] = TetraDecoder::kNormal3[10 + i];
     for (int i = 0; i < 80; i++) b[14 + i] = (i < 8 || i >= 72) ? 1 : 0;
@@ -60,7 +70,8 @@ static B syncBurst(const CellCfg& c, int tn, int fn, int mn, std::mt19937& rng, 
     std::copy(sb.begin(), sb.end(), b.begin() + 94);
     for (int i = 0; i < 38; i++) b[214 + i] = TetraDecoder::kSyncSeq[i];
     for (int i = 0; i < 30; i++) b[252 + i] = (uint8_t)(rng() & 1);
-    B k2 = TetraDecoder::encodeBlock(sysinfoPdu(c), TetraDecoder::extendedColour(c.mcc, c.mnc, c.cc));
+    // block 2: SCH/HD on a control carrier (other signalling), BNCH only where the BNCH is mapped
+    B k2 = TetraDecoder::encodeBlock(bnch ? sysinfoPdu(c) : otherPdu(rng), TetraDecoder::extendedColour(c.mcc, c.mnc, c.cc));
     std::copy(k2.begin(), k2.end(), b.begin() + 282);
     for (int i = 0; i < 10; i++) b[500 + i] = TetraDecoder::kNormal3[i];
     phaseAdjust(b, 13, 8, 108);
@@ -68,14 +79,14 @@ static B syncBurst(const CellCfg& c, int tn, int fn, int mn, std::mt19937& rng, 
     return b;
 }
 
-static B normalBurst(const CellCfg& c, bool signalling, std::mt19937& rng) {
+static B normalBurst(const CellCfg& c, bool signalling, std::mt19937& rng, bool bnch = false) {
     B b(510);
     for (int i = 0; i < 12; i++) b[i] = TetraDecoder::kNormal3[10 + i];
     const uint32_t ecc = TetraDecoder::extendedColour(c.mcc, c.mnc, c.cc);
     B k1, k2;
     if (signalling) {
         k1 = TetraDecoder::encodeBlock(otherPdu(rng), ecc);
-        k2 = TetraDecoder::encodeBlock(sysinfoPdu(c), ecc);
+        k2 = TetraDecoder::encodeBlock(bnch ? sysinfoPdu(c) : otherPdu(rng), ecc);
     } else {
         for (int i = 0; i < 216; i++) { k1.push_back((uint8_t)(rng() & 1)); k2.push_back((uint8_t)(rng() & 1)); }
     }
@@ -93,26 +104,33 @@ static B normalBurst(const CellCfg& c, bool signalling, std::mt19937& rng) {
 
 // A synchronization burst that is not what the cell sends (forged): other identity and/or counters.
 struct Forged { int syncNo; CellCfg cell; int fnShift; };
+// Slot numbers (counted from 0 within one carrier() call) of the SYNC and BNCH bursts sent.
+struct TxLog { std::vector<int> sync, bnch; };
 
-// Continuous main carrier: frame 18 timeslot 1 = synchronization burst, timeslot 1 of the other
-// frames = signalling (MCCH), timeslots 2-4 = traffic. nSlots from frame fn0.
+// Continuous main carrier: timeslot 1 = signalling (MCCH), timeslots 2-4 = traffic, except frame 18,
+// the control frame: BSCH in a synchronization burst where (MN + TN) mod 4 = 3, BNCH in block 2 of a
+// normal burst where (MN + TN) mod 4 = 1, signalling in the other two timeslots. nSlots from frame fn0.
 static void carrier(std::vector<std::complex<double>>& sym, const CellCfg& c, int nSlots, std::mt19937& rng, int spoilEvery = 0,
-                    const std::vector<Forged>& forged = {}) {
+                    const std::vector<Forged>& forged = {}, TxLog* log = nullptr) {
     double ph = 0.3;
     int fn = 15, mn = 7, syncs = 0;
     for (int s = 0; s < nSlots; s++) {
         int tn = s % 4 + 1;
         if (s && tn == 1 && ++fn > 18) { fn = 1; mn = mn % 60 + 1; }
         B b;
-        if (tn == 1 && fn == 18) {
+        if (fn == 18 && (mn + tn) % 4 == 3) {
             ++syncs;
+            if (log) log->sync.push_back(s);
             const Forged* f = nullptr;
             for (auto& x : forged) if (x.syncNo == syncs) f = &x;
             // a forged one keeps a right CRC; its frame number is shifted (wrong counters)
             b = f ? syncBurst(f->cell, tn, (fn - 1 + f->fnShift) % 18 + 1, mn, rng, false)
                   : syncBurst(c, tn, fn, mn, rng, spoilEvery && (syncs % spoilEvery == 0));
+        } else if (fn == 18 && (mn + tn) % 4 == 1) {
+            if (log) log->bnch.push_back(s);
+            b = normalBurst(c, true, rng, true);
         } else {
-            b = normalBurst(c, tn == 1, rng);
+            b = normalBurst(c, tn == 1 || fn == 18, rng);
         }
         for (int j = 0; j < 255; j++) {
             ph += dphi(b[2 * j], b[2 * j + 1]) * M_PI / 4;
@@ -143,7 +161,7 @@ static Result run(const std::vector<std::complex<double>>& sym, double noise, do
             if (i >= 0 && i < (long)ns) bb[(size_t)i] += sym[s] * rrc((i - c) / sps);
     }
     std::mt19937 rng(7);
-    std::normal_distribution<double> nd(0, noise);
+    auto nd = [&](std::mt19937& g) { return noise * gauss(g); };
     std::vector<uint8_t> cu8(2 * ns);
     for (size_t i = 0; i < ns; i++) {
         std::complex<double> x = bb[i] * 0.12 * std::polar(1.0, 2 * M_PI * (off + ferr) * i / fs);
@@ -201,16 +219,33 @@ int main() {
     {
         std::mt19937 rng(3);
         std::vector<std::complex<double>> sym;
-        carrier(sym, a, 4 * 18 * 4, rng);  // 4 multiframes = 4 SYNC
+        TxLog log;
+        carrier(sym, a, 4 * 18 * 4, rng, 0, {}, &log);  // 4 multiframes = 4 SYNC
         Result r = run(sym, 0.002, 0, 0);
-        // SYSINFO only from block 2 of the synchronization bursts after the cell is confirmed by the
-        // second one: the normal bursts carry SYSINFO too (and other signalling), but their half
-        // slots are not channel-decoded
-        CHECK(fieldsOk(r.cell, a) && r.cell.dlHz == 392500000 && r.st.syncs == 4 && r.st.sysinfos == 3 && r.st.crcErrors == 0,
+        // SYSINFO only from the BNCH position after the cell is confirmed by the second SYNC
+        long want = 0;
+        for (int s : log.bnch) want += s > log.sync[1];
+        CHECK(fieldsOk(r.cell, a) && r.cell.dlHz == 392500000 && r.st.syncs == 4 && want == 2 && r.st.sysinfos == want && r.st.crcErrors == 0,
               "sauber: MCC %d MNC %d Farbcode %d LA %d, %.4f MHz, Dienste %03X, %ld SYNC, %ld SYSINFO, %ld CRC-Fehler, Zeitschlitze %s",
               r.cell.mcc, r.cell.mnc, r.cell.colour, r.cell.la, r.cell.dlHz / 1e6, r.cell.bsService, r.st.syncs, r.st.sysinfos, r.st.crcErrors, r.st.slots);
         CHECK(r.st.slots[1] == 'T' && r.st.slots[2] == 'T' && r.st.slots[3] == 'T' && (r.st.slots[0] == 'S' || r.st.slots[0] == 'B'),
               "Zeitschlitze nach SYNC gezählt: %s (1 = Signalisierung, 2-4 = Verkehr)", r.st.slots);
+    }
+    {
+        // Block 2 of the synchronization burst carries other signalling (SCH/HD), so do the half slots
+        // of the signalling bursts. Only the one block 2 per multiframe at the BNCH position may be
+        // channel-decoded; every other one is dropped before descrambling and decoding.
+        std::mt19937 rng(12);
+        std::vector<std::complex<double>> sym;
+        TxLog log;
+        carrier(sym, a, 4 * 18 * 8, rng, 0, {}, &log);  // 8 multiframes
+        Result r = run(sym, 0.002, 0, 0);
+        long bnch = 0, syncsAfter = 0;
+        for (int s : log.bnch) bnch += s > log.sync[1];
+        for (int s : log.sync) syncsAfter += s > log.sync[1];
+        CHECK(fieldsOk(r.cell, a) && r.st.bnchBlocks == bnch && r.st.sysinfos == bnch && r.st.dropped >= syncsAfter && r.st.crcErrors == 0,
+              "Block 2 nur an der BNCH-Stelle: %ld von %ld BNCH-Blöcken decodiert, %ld SYSINFO, %ld andere Blöcke 2 ungelesen verworfen (davon %ld aus SYNC-Bursts)",
+              r.st.bnchBlocks, bnch, r.st.sysinfos, r.st.dropped, syncsAfter);
     }
     {
         std::mt19937 rng(4);
@@ -285,7 +320,7 @@ int main() {
         // never locked, no bursts counted, no cell (the carrier search leaves such a channel early)
         TetraDecoder dec;
         std::mt19937 rng(10);
-        std::normal_distribution<float> nd(0, 1);
+        auto nd = [](std::mt19937& g) { return (float)gauss(g); };
         std::vector<float> h(63);
         for (int i = 0; i < 63; i++) {  // windowed sinc, cut-off 12.5 kHz at 48 kHz
             double t = i - 31, w = 0.54 - 0.46 * std::cos(2 * M_PI * i / 62);
@@ -295,7 +330,10 @@ int main() {
         int lockedPolls = 0, polls = 0;
         for (int sec = 0; sec < 180; sec++) {
             std::copy(raw.end() - 63, raw.end(), raw.begin());
-            for (size_t i = 63; i < raw.size(); i++) raw[i] = std::complex<float>(nd(rng), nd(rng)) * 0.1f;
+            for (size_t i = 63; i < raw.size(); i++) {
+                const float re = nd(rng), im = nd(rng);  // in this order on every compiler
+                raw[i] = std::complex<float>(re, im) * 0.1f;
+            }
             for (size_t i = 0; i < blk.size(); i++) {
                 std::complex<float> acc(0, 0);
                 for (int k = 0; k < 63; k++) acc += raw[i + 63 - (size_t)k] * h[(size_t)k];
