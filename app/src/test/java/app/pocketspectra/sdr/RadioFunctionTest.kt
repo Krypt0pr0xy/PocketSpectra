@@ -451,6 +451,16 @@ class RadioFunctionTest {
         }
     }
 
+    /** An 8.33 kHz step stored by an older version (8330 Hz) is read as the grid step of the menu. */
+    @Test fun storedOldAirBandStepIsTheGridStep() {
+        val prefs = app.pocketspectra.data.Prefs(ApplicationProvider.getApplicationContext())
+        val before = prefs.step
+        try {
+            prefs.step = 8_330
+            assertEquals(app.pocketspectra.ui.STEPS.single { it in 8_000..8_500 }, prefs.step)
+        } finally { prefs.step = before }
+    }
+
     /** The 8.33 kHz step of the step menu stays on the air band's channel grid. */
     @Test fun airBandStepStaysOnTheGrid() {
         val step = app.pocketspectra.ui.STEPS.single { it in 8_000..8_500 }
