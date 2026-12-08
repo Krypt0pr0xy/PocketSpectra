@@ -299,6 +299,7 @@ bool P25Decoder::frame(long long s, float dc, float unit, float pol) {
     int nac, duid, errs;
     if (!nidDecode(nid, nac, duid, errs)) return false;
     const long long now = s;
+    bool shownNac;
     {
         std::lock_guard<std::mutex> l(mtx_);
         st_.syncs++;
@@ -311,8 +312,14 @@ bool P25Decoder::frame(long long s, float dc, float unit, float pol) {
         // the NAC is taken when the same value came three times in a row
         if (nac == nacCand_) nacCount_++;
         else { nacCand_ = nac; nacCount_ = 1; }
-        if (nacCount_ >= 3) site_.nac = nac;
-        if (nac == site_.nac) st_.nids++;
+        if (nacCount_ >= 3 && site_.nac != nac) {
+            // another station on this channel: its values start afresh, none of the last one's stay
+            site_ = Site();
+            site_.nac = nac;
+            pend_ = Site();
+        }
+        shownNac = nac == site_.nac;
+        if (shownNac) st_.nids++;
     }
     scan_ = s + (long long)idx * kSps - kSps / 2;
     // ---- demultiplexing: nothing but the TSDU is read past its NID ----
@@ -334,7 +341,8 @@ bool P25Decoder::frame(long long s, float dc, float unit, float pol) {
         if (v == 1 || v == 3) chainBusyIdle_++;
         else if (v == 0) chainTalk_++;
     }
-    const bool outbound = chain_ >= kOutboundFrames && chainBusyIdle_ >= 3 && chainBusyIdle_ > chainTalk_;
+    // and only blocks of the station whose NAC is shown, so that two stations never mix
+    const bool outbound = chain_ >= kOutboundFrames && chainBusyIdle_ >= 3 && chainBusyIdle_ > chainTalk_ && shownNac;
     {
         std::lock_guard<std::mutex> l(mtx_);
         st_.outbound = outbound;

@@ -10,6 +10,7 @@
 //     dropped by opcode before parsing, voice and data carriers are only counted by DUID,
 //   - what a subscriber unit sends inbound (the same opcodes carry its address there) is not
 //     decoded: neither back to back with inbound status symbols nor as single transmissions,
+//   - two stations on one channel: values are kept per NAC, never mixed,
 //   - noise alone, the other digital signals against every decoder, random input.
 // Usage: p25_test [DMR samples from dmr_test --samples] [--fuzz seconds] [--noise seconds]
 #define NETID_P25
@@ -304,6 +305,44 @@ static void uplink() {
     }
 }
 
+static void twoSites() {
+    printf("Zwei Stationen auf einem Kanal:\n");
+    // station A, then station B with another NAC and other values throughout, back to back: once B's
+    // NAC is shown, no value of A may be shown with it, and at the end B is shown complete
+    p25tx::SiteCfg a, b;
+    b.nac = 0x2A5; b.wacn = 0xBEE08; b.sysid = 0x3A2; b.lra = 0x13; b.rfss = 5; b.site = 3; b.ccChannel = 0x4123; b.ssc = 0x71;
+    b.ids = {{4, 0x3D, 852006250, 12500, -45000000, 100}, {5, 0x34, 381000000, 12500, 10000000, 5}};
+    b.adj = {{0x3A2, 5, 9, 0x4200, 0x3}};
+    b.svcAvail = 0x0C6C01; b.svcSupp = 0x0C7C01; b.prio = 2;
+    Sent sa, sb;
+    p25tx::Dibits d = controlChannel(a, 60, sa), db = controlChannel(b, 60, sb);
+    d.insert(d.end(), db.begin(), db.end());
+    Gauss g(41);
+    std::vector<std::complex<float>> x;
+    channelIq(d, 0.05f, g, x);
+    P25Decoder dec;
+    int mixed = 0, polls = 0;
+    for (size_t i = 0; i < x.size(); i += 2400) {
+        dec.feed(x.data() + i, std::min<size_t>(2400, x.size() - i));
+        const auto s = dec.site();
+        if (s.nac != b.nac) continue;
+        polls++;
+        bool m = (s.nsb && (s.wacn == a.wacn || s.sysid == a.sysid || s.channel == a.ccChannel)) ||
+                 (s.rfssValid && (s.rfss == a.rfss || s.site == a.site || s.rfssChannel == a.ccChannel)) ||
+                 (s.ssb && (s.svcAvail == a.svcAvail || s.prio == a.prio));
+        for (auto& id : a.ids) m |= s.iden[id.iden].valid;
+        for (auto& j : s.adjacent) for (auto& k : a.adj) m |= j.site == k.site && j.rfss == k.rfss;
+        mixed += m;
+    }
+    const auto s = dec.site();
+    bool full = s.valid && s.nac == b.nac && s.nsb && s.wacn == b.wacn && s.sysid == b.sysid && s.channel == b.ccChannel && s.rfssValid &&
+                s.rfss == b.rfss && s.site == b.site && s.ssb && s.svcAvail == b.svcAvail && s.adjacent.size() == 1 && s.iden[4].valid && s.iden[5].valid;
+    for (int k = 0; k < 16; k++) full &= s.iden[k].valid == (k == 4 || k == 5);
+    CHECK(polls > 0 && mixed == 0 && full,
+          "A (NAC %03X) 4,5 s, dann B (NAC %03X) 4,5 s: %d von %d Abfragen mit NAC %03X zeigen Werte von A; am Ende B vollständig: %s",
+          a.nac, b.nac, mixed, polls, b.nac, full ? "ja" : "nein");
+}
+
 static void noiseTable() {
     printf("Rauschen (je I/Q-Komponente, Träger 0,5), Steuerkanal 4,5 s:\n");
     printf("   Rauschen  SNR (12,5 kHz)  Träger erkannt  Zelle vollständig  TSBK mit gültiger CRC\n");
@@ -425,6 +464,7 @@ int main(int argc, char** argv) {
     control();
     excludedKinds();
     uplink();
+    twoSites();
     noiseTable();
     noiseAlone(noiseSeconds);
     matrix(dmrFiles);

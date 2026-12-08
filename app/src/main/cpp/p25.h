@@ -27,8 +27,10 @@
 // kOutboundFrames TSDUs of one NAC in a row, each sync exactly one TSDU (180, 288 or 360 dibits,
 // SDRTrunk P25P1DataUnitID) after the previous one, and status symbols that signal the inbound
 // channel busy (01) or idle (11): only a repeater or base station sends these, a subscriber unit
-// sends "unknown" (10 inbound, 00 talk-around) (TSB102.BAAD section 4). Isolated transmissions and
-// inbound ones are counted and skipped without channel decoding. Each TSBK is checked by its CRC
+// sends "unknown" (10 inbound, 00 talk-around) (TIA TSB102.BAAD section 4; the values as in the
+// open-source decoder dsd-neo). Isolated transmissions and inbound ones are counted and skipped
+// without channel decoding, as are the blocks of any other NAC than the one shown; when another
+// NAC takes over the channel, the shown values start afresh. Each TSBK is checked by its CRC
 // and then demultiplexed by its opcode before any field is read; only
 // these standard (MFID 0, unprotected) opcodes are parsed, every other one is counted and dropped:
 //   0x3B network status broadcast (WACN, system, LRA, control channel, service class)
@@ -88,7 +90,7 @@ public:
         long long du[DuCount] = {};         // data units by kind: what the carrier sends
         long long tsbks = 0, crcErrors = 0, parsed = 0;
         long long dropped[DropCount] = {};  // TSBKs dropped before their fields were read
-        long long notOutbound = 0;          // TSDUs skipped undecoded: not (yet) a base station's control channel
+        long long notOutbound = 0;          // TSDUs skipped undecoded: not (yet) a base station's control channel, or another NAC
         bool locked = false;
         bool outbound = false;              // the TSDUs come as a base station's control channel
         bool inverted = false;
