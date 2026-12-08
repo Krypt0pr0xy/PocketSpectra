@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra
 
+import android.content.pm.ServiceInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -73,9 +74,11 @@ class ManifestTest {
         assertTrue("FOREGROUND_SERVICE_MEDIA_PLAYBACK", "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" in permissions)
         // prerequisite of connectedDevice when no USB permission was granted (rtl_tcp only)
         assertTrue("CHANGE_NETWORK_STATE", "android.permission.CHANGE_NETWORK_STATE" in permissions)
-        val code = File("src/main/java/app/pocketspectra/RadioService.kt").readText()
-        assertTrue("RadioService must start as a connected-device service",
-            "FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE" in code)
+        // the types the service starts with: always a connected device, media playback only with sound
+        val device = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+        val media = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+        assertEquals(device, RadioService.serviceTypes(sound = false))
+        assertEquals(device or media, RadioService.serviceTypes(sound = true))
     }
 
     @Test fun usbHostNotRequired() {

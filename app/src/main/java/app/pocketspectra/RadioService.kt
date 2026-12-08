@@ -104,10 +104,7 @@ class RadioService : Service() {
      * only while the function plays sound (radio, DAB+, digital voice with speech). Silent decoders
      * (ADS-B, 433 MHz, AIS, pager, sondes, ...) are not media playback.
      */
-    @SuppressLint("InlinedApi")  // ServiceCompat ignores the service type below API 29
-    private fun serviceTypes(f: app.pocketspectra.sdr.Function): Int =
-        ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
-            (if (Radio.playsAudio(f)) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+    private fun serviceTypes(f: app.pocketspectra.sdr.Function): Int = serviceTypes(Radio.playsAudio(f))
 
     /** Shows the ongoing notification (what is playing + stop button). */
     @SuppressLint("InlinedApi")  // ServiceCompat ignores the service type below API 29
@@ -157,6 +154,12 @@ class RadioService : Service() {
     }
 
     companion object {
+        /** Foreground service types: always connectedDevice (stick or rtl_tcp), mediaPlayback only while sound plays. */
+        @SuppressLint("InlinedApi")  // ServiceCompat ignores the service type below API 29
+        internal fun serviceTypes(sound: Boolean): Int =
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
+                (if (sound) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+
         private const val CHANNEL = "rx"
         private const val NOTIF_ID = 1
         private const val ACTION_STOP = "app.pocketspectra.STOP"
