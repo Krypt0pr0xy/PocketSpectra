@@ -58,25 +58,32 @@ class AptRunner(private val ctx: Context, private val scope: CoroutineScope) {
         flip = northbound
         _lines.value = 0
         _live.value = null
-        NativeSdr.setAudioTap(true)
+        Engine.setAudioTap(true)
         val dec = AptDecoder(48000.0)
         decoder = dec
         job = scope.launch(Dispatchers.Default) {
             val buf = FloatArray(4800)
             var lastPreview = 0L
             while (isActive) {
-                val n = NativeSdr.readAudioTap(buf)
-                if (n == 0) {
-                    delay(20)
-                    continue
-                }
-                dec.process(buf, 0, n)
-                _lines.value = dec.lineCount()
-                _sync.value = dec.syncQuality()
-                val now = System.currentTimeMillis()
-                if (dec.lineCount() > 0 && now - lastPreview > 3000) {
-                    lastPreview = now
-                    _live.value = bitmap(dec, flip = false)  // live: newest line at the bottom
+                try {
+                    val n = Engine.readAudioTap(buf)
+                    if (n == 0) {
+                        delay(20)
+                        continue
+                    }
+                    dec.process(buf, 0, n)
+                    _lines.value = dec.lineCount()
+                    _sync.value = dec.syncQuality()
+                    val now = System.currentTimeMillis()
+                    if (dec.lineCount() > 0 && now - lastPreview > 3000) {
+                        lastPreview = now
+                        _live.value = bitmap(dec, flip = false)  // live: newest line at the bottom
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Radio.loopError("APT", e)  // one bad round must not end the decoder
+                    delay(100)
                 }
             }
         }
@@ -87,7 +94,7 @@ class AptRunner(private val ctx: Context, private val scope: CoroutineScope) {
     fun stop(save: Boolean = true) {
         job?.cancel()
         job = null
-        NativeSdr.setAudioTap(false)
+        Engine.setAudioTap(false)
         val dec = decoder ?: return
         decoder = null
         if (save && dec.lineCount() >= MIN_LINES) {

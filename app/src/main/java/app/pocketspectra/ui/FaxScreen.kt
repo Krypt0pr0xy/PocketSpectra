@@ -85,7 +85,7 @@ fun FaxScreen() {
                     color = TextDim,
                     fontSize = Type.Hint,
                 )
-                if (!Radio.hfCapable) {
+                if (!hfCapable()) {
                     Text(tr("Unter 24 MHz empfängt nur ein RTL-SDR Blog V4 oder ein V3 mit Direct Sampling (Einstellungen)."), color = Warn, fontSize = Type.Hint)
                 }
                 FaxStations.ALL.forEach { st ->

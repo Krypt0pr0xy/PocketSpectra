@@ -144,3 +144,11 @@ fun formatPosition(latDeg: Double, lonDeg: Double, locale: java.util.Locale): St
     kotlin.math.abs(latDeg), compass(if (latDeg < 0) 180.0 else 0.0),
     kotlin.math.abs(lonDeg), compass(if (lonDeg < 0) 270.0 else 90.0),
 )
+
+/** A typed coordinate: point or comma, optional minus (also the typographic one); null when not within ±[limit]. */
+fun parseCoordinate(s: String, limit: Double): Double? =
+    s.trim().replace(',', '.').replace('\u2212', '-').toDoubleOrNull()?.takeIf { it.isFinite() && kotlin.math.abs(it) <= limit }
+
+/** "47.4" <-> "-47.4": the sign button beside the fields, for keyboards without a minus key. */
+fun flipSign(s: String): String = s.trim().let { if (it.startsWith('-') || it.startsWith('\u2212')) it.drop(1) else "-$it" }
+

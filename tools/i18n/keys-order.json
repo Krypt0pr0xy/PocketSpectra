@@ -4898,5 +4898,105 @@
 [
 "Kein WLAN verbunden.",
 "ui/SettingsSheet.kt:352"
+],
+[
+"Version {0} ({1}) liegt auf GitHub, {2} MB. „Installieren“ lädt sie herunter und prüft, ob sie mit demselben Schlüssel signiert ist wie diese App; danach fragt Android.",
+"../../../../direct/java/app/pocketspectra/ui/UpdateDialog.kt:86"
+],
+[
+"Updates dieser Testversion",
+"../../../../direct/java/app/pocketspectra/ui/UpdateDialog.kt:49"
+],
+[
+"Nur wenn du in den Einstellungen „Nach Updates suchen“ antippst, und beim Start, solange „Beim Start nach Updates suchen“ eingeschaltet ist. Heruntergeladen wird erst nach „Installieren“.",
+"../../../../direct/java/app/pocketspectra/ui/UpdateDialog.kt:50"
+],
+[
+"Beim Start nach Updates suchen",
+"../../../../direct/java/app/pocketspectra/ui/UpdateDialog.kt:90"
+],
+[
+"Dieses Netz hat keine privaten Adressen: Hier wird nicht gesucht.",
+"ui/SettingsSheet.kt:353"
+],
+[
+"Der Server, den du in den Einstellungen einträgst oder aus der Suche antippst. Die Suche fragt die Adressen deines WLANs (nur private Netze) nach rtl_tcp ab: einmal, wenn die App ohne Stick startet, und wenn du „Server im Netzwerk suchen“ antippst. Sie verbindet nie von selbst.",
+"ui/About.kt:116"
+],
+[
+"Die Suche fragt die Adressen dieses WLANs nach einem rtl_tcp-Server ab.",
+"ui/ServerSearch.kt:35"
+],
+[
+"Suche … {0} von {1}",
+"ui/ServerSearch.kt:43"
+],
+[
+"Der Server, den du in den Einstellungen einträgst oder aus der Suche antippst. Nur wenn du „Server im Netzwerk suchen“ antippst, fragt die App die Adressen deines WLANs (nur private Netze) nach rtl_tcp ab und hört auf Server, die sich per DNS-SD ankündigen. Sie verbindet nie von selbst.",
+"ui/About.kt:116"
+],
+[
+"Sprache||TETRA",
+"ui/TetraScreen.kt:61"
+],
+[
+"Solange der Filter aus ist, werden auch die eigenen Störsignale nicht entfernt.",
+"ui/SettingsSheet.kt:180"
+],
+[
+"Der automatische Störfilter war ausgeschaltet und ist jetzt an; „Rückgängig“ schaltet ihn wieder aus.",
+"ui/SpurMark.kt:68"
+],
+[
+"1 Störlinie im Empfangskanal wird entfernt.",
+"ui/SpurMark.kt:131"
+],
+[
+"{0} Störlinien im Empfangskanal werden entfernt.",
+"ui/SpurMark.kt:131"
+],
+[
+"Automatischen Filter ausschalten",
+"ui/SpurMark.kt:138"
+],
+[
+"Vorzeichen wechseln (Süden, Westen)",
+"ui/SatelliteScreen.kt:397"
+],
+[
+"Breite −90 bis 90, Länge −180 bis 180. Süden und Westen sind negativ (Taste ±).",
+"ui/SatelliteScreen.kt:410"
+],
+[
+"Mal||einmal",
+"ui/DigitalVoiceScreen.kt:185"
+],
+[
+"SPRICHT",
+"ui/DigitalVoiceScreen.kt:297"
+],
+[
+"1 Störlinie erkannt",
+"ui/SettingsSheet.kt:376"
+],
+[
+"1 im Empfangskanal entfernt",
+"ui/SettingsSheet.kt:381"
+],
+[
+"Träger||Mehrzahl",
+"ui/SondeScreen.kt:138"
+],
+[
+"Bursts {0} · SYNC {1} · SYSINFO {2} · CRC-Fehler {3} · Ablage {4} Hz · Güte {5} %",
+"ui/TetraScreen.kt:141"
+],
+[
+"Minimalbetrieb möglich",
+"ui/TetraScreen.kt:58"
+],
+[
+"Antippen: Vollbild, mit zwei Fingern zoomen",
+"ui/SstvScreen.kt:220"
 ]
 ]

@@ -101,4 +101,20 @@ class AprsParserTest {
         assertNull(q.speedKmh); assertNull(q.course); assertNull(q.altitudeM)
         assertNull(AprsParser.plausible(p.copy(lat = Double.NaN)).lon)
     }
+
+    /** A Peet Bros weather frame ("!!") and other text after "!" are no compressed positions. */
+    @Test fun weatherFrameIsNoPosition() {
+        val p = AprsParser.parseLine("APRS: DL3WX>APRS:!!006B0058027D00F203E8----0000005800000000")
+        assertEquals(null, p?.lat)
+        assertEquals(null, AprsParser.parseLine("APRS: DL3WX>APRS:=Hallo Welt, kein Ort hier")?.lat)
+    }
+
+    /** Names and comments from the air lose control and direction characters. */
+    @Test fun nameAndCommentAreCleaned() {
+        val p = AprsParser.parseLine("APRS: DL1ABC-9>APRS:!4903.50N/07201.75W-Test\u202E evil\u0007 end")!!
+        assertEquals("Test evil end", p.comment)
+        val o = AprsParser.parseLine("APRS: DL1ABC>APRS:;OBJ\u200Bx   *092345z4903.50N/07201.75W-x")!!
+        assertEquals(false, o.name.contains('\u200B'))
+    }
 }
+

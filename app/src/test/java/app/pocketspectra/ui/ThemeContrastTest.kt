@@ -2,6 +2,7 @@
 package app.pocketspectra.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -42,6 +43,14 @@ class ThemeContrastTest {
             need("Skala auf Spektrum", p.textDim, p.canvas, 4.5)
             need("Kurve auf Spektrum", p.accent, p.canvas, 3.0)
             need("Rahmen auf Hintergrund", p.outline, p.bg, 1.5)
+            // colours that are not the theme's own: band plan (text on its badge, dot/bar) and the
+            // aircraft altitude colours on the radar canvas
+            for (c in app.pocketspectra.data.BandCategory.entries) {
+                val t = badgeColor(c.color, p)
+                need("Bandplan ${c.name} als Text", t, t.copy(alpha = 0.15f).compositeOver(p.surface2), 4.5)
+                need("Bandplan ${c.name} als Punkt", markColor(c.color, p), p.surface1, 3.0)
+            }
+            for (ft in listOf(null, 1000, 10_000, 25_000, 40_000)) need("Höhenfarbe $ft ft auf dem Radar", altitudeColor(ft, onLight = !p.dark), p.canvas, 3.0)
         }
         assertTrue("Kontrast zu gering:\n" + bad.joinToString("\n"), bad.isEmpty())
     }

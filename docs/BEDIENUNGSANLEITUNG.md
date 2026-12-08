@@ -32,6 +32,8 @@ Der Empfang läuft im Hintergrund weiter. In der Benachrichtigung kannst du ihn 
 ### Stick im Netzwerk (rtl_tcp)
 Der Stick kann auch an einem anderen Rechner im Heimnetz stecken, z. B. an einem BeagleBone oder Raspberry Pi, auf dem `rtl_tcp` läuft. In den Einstellungen unter **Stick-Anschluss** „Netzwerk (rtl_tcp)“ wählen, IP-Adresse und Port eintragen und auf **Verbinden** tippen. Alle Funktionen arbeiten dann wie mit dem Stick am Handy. Für Voice, DAB+ und ADS-B braucht es ein gutes WLAN (bis 40 Mbit/s). Einrichtung des Servers: [RTL_TCP_SERVER.md](RTL_TCP_SERVER.md).
 
+**Server suchen:** „Server im Netzwerk suchen“ (in den Einstellungen und im Hinweis „Kein Stick“) listet Server, die sich per DNS-SD als `_rtl_tcp._tcp` ankündigen (Einrichtung: [RTL_TCP_SERVER.md](RTL_TCP_SERVER.md)), und fragt die Adressen des eigenen WLANs nach einem rtl_tcp-Server ab – nur in privaten Netzen (192.168.x.x, 10.x.x.x, 172.16–31.x.x) und höchstens 253 Adressen; Fortschritt und „Abbrechen“ stehen daneben. Von selbst sucht die App nie. Gefundene Server stehen als Knöpfe da; erst ein Tipp verbindet und stellt den Anschluss auf „Netzwerk“. Ein belegter Server (ein anderes Gerät ist verbunden) meldet sich nicht und fehlt in der Liste.
+
 ### Aufbau der App
 Unten (bzw. auf Tablets und im Querformat links) liegen sechs Bereiche:
 
@@ -174,7 +176,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 
 **SSTV:** Bilder per Funk, z. B. von der ISS bei besonderen Anlässen auf 145,800 MHz oder von Funkamateuren auf Kurzwelle. Der Bildmodus wird automatisch erkannt. Fertige Bilder landen in der Galerie.
 
-**Fax (Wetterfax):** Wetterkarten, die Wetterdienste per Funkfax auf Kurzwelle senden, z. B. der Deutsche Wetterdienst aus Pinneberg (3855, 7880 und 13 882,5 kHz) oder Northwood in England. Dafür braucht es Kurzwelle: einen RTL-SDR Blog V4 oder einen V3 mit Direct Sampling (Einstellungen) und eine Antenne für Kurzwelle, z. B. ein paar Meter Draht. Die Knöpfe stellen die Sendefrequenz aus dem Sendeplan ein; die App empfängt in USB 1,9 kHz darunter, wie es die Sendepläne angeben. Eine eigene Frequenz tippst du oben als Sendefrequenz ein. Wann welche Karte kommt, steht im Sendeplan des Wetterdienstes (der DWD sendet ihn auch selbst als Fax).
+**Fax (Wetterfax):** Wetterkarten, die Wetterdienste per Funkfax auf Kurzwelle senden, z. B. der Deutsche Wetterdienst aus Pinneberg (3855, 7880 und 13 882,5 kHz) oder Northwood in England. Dafür braucht es Kurzwelle: einen RTL-SDR Blog V4 oder einen V3 mit Direct Sampling (Einstellungen) und eine Antenne für Kurzwelle, z. B. ein paar Meter Draht. Die Knöpfe stellen die Sendefrequenz aus dem Sendeplan ein; die App empfängt in USB 1,9 kHz darunter, wie es die Sendepläne angeben. Eine eigene Frequenz tippst du oben als Sendefrequenz ein. Wann welche Karte kommt, steht im Sendeplan des Wetterdienstes (der DWD sendet ihn auch selbst als Fax). Ein empfangenes Bild (Fax wie SSTV) öffnet sich mit einem Tipp im Vollbild; mit zwei Fingern zoomen, doppelt tippen zeigt es wieder ganz.
 - **Start:** Ein Bild beginnt von selbst mit dem Startton und den Phasenlinien davor; dann stimmt auch der linke Rand. Bist du mitten in einer Karte dazugekommen, tippe „Jetzt starten“. Das Bild endet mit dem Stoppton, mit „Bild beenden“ oder, wenn es von selbst begonnen hat, nach einer Minute ohne Signal, und wird gespeichert. Erkannt werden 120 Zeilen pro Minute mit IOC 576 (fast alle Wetterkarten) und IOC 288.
 - **Linker Rand:** Liegt der Rand mitten im Bild (nach „Jetzt starten“ immer), schiebe ihn mit „Linker Rand“ dorthin, wo er hingehört.
 - **Schräglage:** Läuft die Karte schräg, weicht der Takt des Sticks etwas ab. Mit „Schräglage“ richtest du sie gerade; der Wert bleibt für die nächsten Bilder, weil er zum Stick gehört.
@@ -201,7 +203,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - Gespräche, Teilnehmer und Kurznachrichten liest die App bewusst nicht. Der Behördenfunk (BOS) ist verschlüsselt und darf nicht abgehört werden.
 
 **Satelliten:**
-- **Standort:** einmal bestimmen (GPS) oder eintippen. Er bleibt auf dem Gerät.
+- **Standort:** einmal bestimmen (GPS) oder eintippen (Süden und Westen negativ: Taste ± neben dem Feld). Er bleibt auf dem Gerät.
 - **Überflüge:** Die App zeigt, wann welcher Wettersatellit (NOAA, Meteor) oder die ISS über dir ist, mit Höhe über dem Horizont.
 - **Empfang:**
   - mit „Empfang starten“ sofort, oder
@@ -242,7 +244,9 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - **Gespeicherte Daten:** DAB+-Senderliste löschen.
 - **Einführung anzeigen:** die Einführung vom ersten Start.
 - **Fehlerbericht teilen:** App-Protokoll und Gerätedaten (ohne Standort und ohne empfangene Nachrichten) zum Verschicken.
+- **Störungen:** Störlinien automatisch entfernen (an) und die von Hand markierten Störsignale. Von Hand markierte gelten für den Stick (bzw. rtl_tcp-Server), an dem sie markiert wurden, und nur, solange der Filter an ist. Wird im Empfangskanal gefiltert, steht im Radio neben SQUELCH „FILTER“ mit der Zahl der Linien; Antippen zeigt sie und schaltet den Filter auf Wunsch aus.
 - **Über Pocket Spectra:** Version, Lizenzen, Datenquellen, Datenschutz.
+- **Nach Updates suchen** (nur in der Testversion vom Branch `apk`): fragt GitHub nach einer neueren Version. „Installieren“ lädt sie, prüft Größe, Prüfsumme, Paketname, Versionsnummer und dass sie mit demselben Schlüssel signiert ist wie die installierte App; erst dann fragt Android. Mit **Beim Start nach Updates suchen** (Voreinstellung aus) fragt die App bei jedem Start selbst. Store- und F-Droid-Versionen haben diesen Teil nicht.
 
 ---
 
@@ -296,6 +300,7 @@ Pocket Spectra hat kein Benutzerkonto, keine Werbung und keine Nutzungsstatistik
 - Satelliten-Bahndaten von celestrak.org beim Öffnen der Satellitenseite (höchstens alle 12 Stunden) und über „Abgleichen“,
 - nur wenn du es auf der Flugseite einschaltest: Typ, Kennzeichen und Route von adsbdb.com und Fotos von airport-data.com; dafür werden Transpondercode und Rufzeichen jedes empfangenen Flugzeugs gesendet,
 - Offline-Straßenkarten von download.mapsforge.org, wenn du die Kartenliste öffnest oder eine Karte lädst.
+- nur in der Testversion vom Branch `apk`: raw.githubusercontent.com und github.com, wenn du „Nach Updates suchen“ antippst oder „Beim Start nach Updates suchen“ eingeschaltet hast.
 
 Die Liste steht auch in der App unter Einstellungen → Über („Internetzugriffe“).
 

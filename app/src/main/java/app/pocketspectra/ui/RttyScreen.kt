@@ -107,7 +107,7 @@ fun RttyScreen() {
                     color = TextDim,
                     fontSize = Type.Hint,
                 )
-                if (!Radio.hfCapable) {
+                if (!hfCapable()) {
                     Text(tr("Unter 24 MHz empfängt nur ein RTL-SDR Blog V4 oder ein V3 mit Direct Sampling (Einstellungen)."), color = Warn, fontSize = Type.Hint)
                 }
             }
@@ -130,7 +130,8 @@ fun RttyScreen() {
         }
         item {
             val scroll = rememberScrollState()
-            LaunchedEffect(text.length) { scroll.animateScrollTo(scroll.maxValue) }
+            // keyed on maxValue too: the new line is laid out before the scroll, so it is not left hidden
+            LaunchedEffect(text.length, scroll.maxValue) { scroll.animateScrollTo(scroll.maxValue) }
             Surface(color = CanvasBg, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
                 SelectionContainer(Modifier.heightIn(min = 120.dp, max = 320.dp).verticalScroll(scroll).padding(10.dp)) {
                     Text(
@@ -178,7 +179,7 @@ fun RttyScreen() {
         item { SectionTitle(tr("Einstellungen")) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ChipRow(tr("Baud"), listOf(45.45, 50.0, 75.0), s.baud, { if (it == 45.45) "45,45" else it.toInt().toString() }) { Radio.setRtty(s.copy(baud = it)) }
+                ChipRow(tr("Baud"), listOf(45.45, 50.0, 75.0), s.baud, { if (it == 45.45) app.pocketspectra.data.localDecimal("45,45") else it.toInt().toString() }) { Radio.setRtty(s.copy(baud = it)) }
                 ChipRow(tr("Shift"), listOf(85, 170, 450, 850), s.shift, { "$it Hz" }) { Radio.setRtty(s.copy(shift = it)) }
                 ChipRow(
                     tr("Polarität"), listOf(RttyDecoder.AUTO, RttyDecoder.NORMAL, RttyDecoder.REVERSE), s.polarity,

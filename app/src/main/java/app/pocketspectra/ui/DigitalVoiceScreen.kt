@@ -19,6 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Message
@@ -123,7 +124,7 @@ fun DigitalVoiceScreen() {
                 }
             }
             Text(
-                if (bw == 0) tr("Auto: {0} kHz, am besten für {1}. Schmaler hilft gegen einen starken Nachbarkanal, breiter bei einem Sender neben der Frequenz.", when (mode.filter) { 12_500 -> "12,5"; 10_000 -> "10"; else -> "8" }, mode.label)
+                if (bw == 0) tr("Auto: {0} kHz, am besten für {1}. Schmaler hilft gegen einen starken Nachbarkanal, breiter bei einem Sender neben der Frequenz.", when (mode.filter) { 12_500 -> app.pocketspectra.data.localDecimal("12,5"); 10_000 -> "10"; else -> "8" }, mode.label)
                 else tr("Gilt sofort und auch für die Kanalsuche."),
                 color = TextDim, fontSize = Type.Hint,
             )
@@ -181,7 +182,7 @@ fun DigitalVoiceScreen() {
                     Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(formatMhz(h.freq, 5), fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
                         Text(
-                            tr("{0} · zuletzt {1}", countOf(h.count, tr("Mal"), tr("Mal")), callTime.format(Date(h.lastSeen))),
+                            tr("{0} · zuletzt {1}", countOf(h.count, tr("Mal||einmal"), tr("Mal")), callTime.format(Date(h.lastSeen))),
                             color = TextDim, fontSize = Type.Caption, maxLines = 1, softWrap = false,
                         )
                     }
@@ -197,11 +198,15 @@ fun DigitalVoiceScreen() {
                 )
             }
         }
-        items(calls.filter { !it.running }, key = { "${it.start}-${it.slot}-${it.mode}" }) { c -> CallCard(c, highlight = false) }
+        // two calls of one poll can start in the same millisecond: keys made unique (else a crash)
+        val ended = calls.filter { !it.running }
+        val keys = callKeys(ended)
+        itemsIndexed(ended, key = { i, _ -> keys[i] }) { _, c -> CallCard(c, highlight = false) }
     }
-    if (keypad) FrequencyKeypadDialog(freq, onDismiss = { keypad = false }) {
+    // the keypad says what the range is instead of ignoring a frequency outside it
+    if (keypad) FrequencyKeypadDialog(freq, onDismiss = { keypad = false }, range = 24_000_000L..1_766_000_000L) {
         keypad = false
-        if (it in 24_000_000L..1_766_000_000L) Radio.setVoiceFreq(it)
+        Radio.setVoiceFreq(it)
     }
     if (tick < 0) Text("")  // reading tick refreshes the running call duration
 }
@@ -290,12 +295,11 @@ internal fun CallCard(c: VoiceCall, highlight: Boolean) {
                 // takes the free width; next to a badge on a narrow phone a long callsign wraps instead of pushing the badge out
                 Text(tr("von ") + c.source.ifEmpty { "?" }, fontFamily = FontFamily.Monospace, color = Accent, maxLines = 2, modifier = Modifier.weight(1f))
                 if (c.encrypted) Badge(tr("VERSCHLÜSSELT"), Warn)
-                if (c.running) Badge("SPRICHT", Good)
+                if (c.running) Badge(tr("SPRICHT"), Good)
             }
             Text(
                 listOfNotNull(
                     c.alias.ifEmpty { null },
-                    c.text.ifEmpty { null }?.let { "„$it“" },
                     viaText(c),
                     c.position.ifEmpty { null },
                     callTime.format(Date(c.start)),
@@ -328,3 +332,7 @@ internal fun m17Details(c: VoiceCall): List<String> = if (c.mode != VoiceMode.M1
     c.via.getOrNull(1)?.ifEmpty { null }?.let { tr("Reflektor {0}", it) },
     if (c.signed) tr("signiert") else null,
 )
+
+/** List keys of the ended calls, unique even for two calls started in the same millisecond. */
+internal fun callKeys(calls: List<app.pocketspectra.sdr.VoiceCall>) = uniqueKeys(calls) { "${it.start}-${it.slot}-${it.mode}" }
+

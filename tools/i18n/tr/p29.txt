@@ -1,0 +1,96 @@
+#1234
+en Voice
+es Voz
+fr Voix
+pt Voz
+zh 语音
+#1235
+en While the filter is off, your own interference marks are not removed either.
+es Mientras el filtro esté apagado, tampoco se eliminan tus propias interferencias.
+fr Tant que le filtre est désactivé, vos propres parasites ne sont pas supprimés non plus.
+pt Enquanto o filtro estiver desligado, suas próprias interferências também não são removidas.
+zh 过滤器关闭时，你自己标记的干扰也不会被去除。
+#1236
+en The automatic interference filter was off and is now on; “Undo” switches it off again.
+es El filtro automático de interferencias estaba apagado y ahora está activado; «Deshacer» lo vuelve a apagar.
+fr Le filtre automatique des parasites était désactivé et il est maintenant activé ; « Annuler » le désactive à nouveau.
+pt O filtro automático de interferências estava desligado e agora está ligado; “Desfazer” o desliga de novo.
+zh 自动干扰过滤器原本关闭，现已开启；“撤销”会再次关闭它。
+#1237
+en 1 interference line in the receive channel is being removed.
+es Se está eliminando 1 línea de interferencia en el canal de recepción.
+fr 1 raie parasite est supprimée dans le canal de réception.
+pt 1 linha de interferência no canal de recepção está sendo removida.
+zh 正在去除接收信道中的 1 条干扰谱线。
+#1238
+en {0} interference lines in the receive channel are being removed.
+es Se están eliminando {0} líneas de interferencia en el canal de recepción.
+fr {0} raies parasites sont supprimées dans le canal de réception.
+pt {0} linhas de interferência no canal de recepção estão sendo removidas.
+zh 正在去除接收信道中的 {0} 条干扰谱线。
+#1239
+en Switch the automatic filter off
+es Apagar el filtro automático
+fr Désactiver le filtre automatique
+pt Desligar o filtro automático
+zh 关闭自动过滤器
+#1240
+en Change sign (south, west)
+es Cambiar signo (sur, oeste)
+fr Changer le signe (sud, ouest)
+pt Trocar sinal (sul, oeste)
+zh 切换正负号（南、西）
+#1241
+en Latitude −90 to 90, longitude −180 to 180. South and west are negative (± key).
+es Latitud −90 a 90, longitud −180 a 180. Sur y oeste son negativos (tecla ±).
+fr Latitude −90 à 90, longitude −180 à 180. Le sud et l’ouest sont négatifs (touche ±).
+pt Latitude −90 a 90, longitude −180 a 180. Sul e oeste são negativos (tecla ±).
+zh 纬度 −90 至 90，经度 −180 至 180。南纬和西经为负数（± 键）。
+#1242
+en Time
+es Vez
+fr Fois
+pt Vez
+zh 次
+#1243
+en TALKING
+es HABLANDO
+fr EN COURS
+pt FALANDO
+zh 通话中
+#1244
+en 1 interference line detected
+es 1 línea de interferencia detectada
+fr 1 raie parasite détectée
+pt 1 linha de interferência detectada
+zh 检测到 1 条干扰谱线
+#1245
+en 1 removed in the receive channel
+es 1 eliminada en el canal de recepción
+fr 1 supprimée dans le canal de réception
+pt 1 removida no canal de recepção
+zh 接收信道中已去除 1 条
+#1246
+en Carriers
+es Portadoras
+fr Porteuses
+pt Portadoras
+zh 载波
+#1247
+en Bursts {0} · SYNC {1} · SYSINFO {2} · CRC errors {3} · offset {4} Hz · quality {5} %
+es Ráfagas {0} · SYNC {1} · SYSINFO {2} · errores CRC {3} · desvío {4} Hz · calidad {5} %
+fr Salves {0} · SYNC {1} · SYSINFO {2} · erreurs CRC {3} · écart {4} Hz · qualité {5} %
+pt Rajadas {0} · SYNC {1} · SYSINFO {2} · erros CRC {3} · desvio {4} Hz · qualidade {5} %
+zh 突发 {0} · SYNC {1} · SYSINFO {2} · CRC 错误 {3} · 偏差 {4} Hz · 质量 {5} %
+#1248
+en Minimum mode possible
+es Modo mínimo posible
+fr Mode minimal possible
+pt Modo mínimo possível
+zh 可进入最小模式
+#1249
+en Tap: full screen, zoom with two fingers
+es Toca: pantalla completa, amplía con dos dedos
+fr Touchez : plein écran, zoomez avec deux doigts
+pt Toque: tela cheia, amplie com dois dedos
+zh 点按：全屏，双指缩放

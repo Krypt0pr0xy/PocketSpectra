@@ -17,6 +17,8 @@
     <!-- map tiles (OpenStreetMap) and aircraft details/photos (adsbdb.com) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- rtl_tcp search: receive DNS-SD (mDNS) answers on Android 13 and older -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- optional: receiver position for the ADS-B radar and distance calculation -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 

@@ -110,6 +110,7 @@ fun RadioProScreen() {
                         Text(widthLabel(a.bandwidth, sig, active), color = TextDim, fontSize = Type.Caption)
                         if (active && a.demod == Demod.WFM && sig.stereo && settings.stereo) StereoBadge(sig)
                         if (active && !sig.squelchOpen) Badge("SQUELCH", Warn)
+                        SpurFilterBadge(a.freq, app.pocketspectra.data.channelWidth(a.bandwidth), active)
                         if (active && a.demod == Demod.NFM) heardLabel(toneHeard)?.let { Badge(it, Accent) }
                         if (active && a.afc && a.demod in AFC_DEMODS && sig.afcHz != 0f) Badge(afcLabel(sig.afcHz), Accent)
                         if (scan.running) Badge("SCAN", Warn)

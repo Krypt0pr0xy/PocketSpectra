@@ -1,0 +1,386 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.sdr
+
+import android.media.AudioManager
+import android.os.Looper
+import androidx.test.core.app.ApplicationProvider
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.lang.reflect.Proxy
+
+/**
+ * Function starts and stops against a fake engine ([FakeEngine]): what one function sets (mute,
+ * AFC, Morse decoder, volume) must not be left for the next one, and what the user chose must
+ * survive a settings change. Table-driven over all functions that start without a device.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
+class RadioFunctionTest {
+    private val fake = FakeEngine()
+
+    private fun set(owner: Any, name: String, value: Any?) {
+        val f = owner.javaClass.getDeclaredField(name).apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        (f.get(owner) as kotlinx.coroutines.flow.MutableStateFlow<Any?>).value = value
+    }
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    /** Every function that starts on the JVM, with its start. */
+    private val starts: Map<Function, () -> Unit> = mapOf(
+        Function.RADIO to { Radio.startRadio() }, Function.DCF77 to { Radio.startDcf77() }, Function.PAGER to { Radio.startPager() },
+        Function.SSTV to { Radio.startSstv() }, Function.FAX to { Radio.startFax() }, Function.RTTY to { Radio.startRtty() },
+        Function.FT8 to { Radio.startFt8() }, Function.APRS to { Radio.startAprs() }, Function.SONDE to { Radio.startSonde() },
+        Function.VDL2 to { Radio.startVdl2() }, Function.TETRA to { Radio.startTetra() }, Function.DIGIVOICE to { Radio.startDigitalVoice() },
+        Function.AIS to { Radio.startAis() }, Function.ACARS to { Radio.startAcars() }, Function.ISM to { Radio.startIsm() },
+        Function.ADSB to { Radio.startAdsb() },
+    )
+
+    private fun start(f: Function) { starts.getValue(f)(); idle(); assertEquals(f, Radio.function.value) }
+
+    @Before fun setUp() {
+        Engine.impl = fake.api
+        if (!ready) { Radio.init(ApplicationProvider.getApplicationContext()); ready = true }
+        set(Radio, "_device", DeviceState.Connected("fake", listOf(0, 100)))
+        Radio.setAfc(false)
+        Radio.setCwDecode(false)
+        Radio.setPagerListen(false)
+        fake.clear()
+    }
+
+    @After fun tearDown() { Radio.stop(); idle() }
+
+    /** Every function starts and stops cleanly; stopping leaves the receiver unmuted. */
+    @Test fun everyFunctionStartsAndStops() {
+        for (f in starts.keys) {
+            start(f)
+            Radio.stop(); idle()
+            assertEquals(Function.IDLE, Radio.function.value)
+            assertNotEquals("$f left the receiver muted", true, fake.last("setAudioMuted"))
+        }
+    }
+
+    /** After any function, the radio plays: not muted, full volume, the user's AFC, no Morse decoder unless chosen. */
+    @Test fun nothingIsLeftForTheRadio() {
+        for (f in starts.keys) {
+            start(f)
+            Radio.stop(); idle()
+            fake.clear()
+            start(Function.RADIO)
+            val muted = fake.last("setAudioMuted")
+            assertNotEquals("$f -> RADIO: muted", true, muted)
+            assertEquals("$f -> RADIO: AFC", false, fake.last("setAfc"))
+            assertEquals("$f -> RADIO: Morse decoder", false, fake.last("setCwDecoder"))
+            Radio.stop(); idle()
+        }
+    }
+
+    /** The pager's listen switch only acts on the pager. */
+    @Test fun pagerListenSwitchDoesNotMuteTheRadio() {
+        start(Function.RADIO)
+        fake.clear()
+        Radio.setPagerListen(true)
+        Radio.setPagerListen(false)
+        assertNotEquals("radio muted by the pager switch", true, fake.last("setAudioMuted"))
+        Radio.stop(); idle()
+        start(Function.PAGER)
+        Radio.setPagerListen(true)
+        assertEquals(false, fake.last("setAudioMuted"))
+        Radio.setPagerListen(false)
+        assertEquals(true, fake.last("setAudioMuted"))
+    }
+
+    /** A settings change (gain, ppm …) keeps the AFC the function set, whatever the radio's switch says. */
+    @Test fun settingsChangeKeepsTheAfcOfTheFunction() {
+        Radio.setAfc(true)
+        val expected = mapOf(Function.DCF77 to false, Function.VDL2 to false, Function.TETRA to false, Function.SONDE to true, Function.RADIO to true)
+        for ((f, afc) in expected) {
+            start(f)
+            Radio.updateSettings { it.copy(gain = it.gain) }
+            idle()
+            assertEquals("$f: AFC after a settings change", afc, fake.last("setAfc"))
+            Radio.stop(); idle()
+        }
+        Radio.setAfc(false)
+    }
+
+    /** The Morse decoder is off while DCF77 uses the CW receiver, and on again back in the radio. */
+    @Test fun morseDecoderOffUnderDcf77() {
+        Radio.setCwDecode(true)
+        start(Function.RADIO)
+        assertEquals(true, fake.last("setCwDecoder"))
+        start(Function.DCF77)
+        assertEquals(false, fake.last("setCwDecoder"))
+        start(Function.RADIO)
+        assertEquals(true, fake.last("setCwDecoder"))
+        Radio.setCwDecode(false)
+    }
+
+    /** A call silences the radio; after a stop during the call the next start is audible again. */
+    @Test fun volumeComesBackAfterATransientFocusLoss() {
+        start(Function.RADIO)
+        // the listener of the request the radio holds (what Android calls on a phone call)
+        val req = Radio.javaClass.getDeclaredField("focusRequest").apply { isAccessible = true }.get(Radio)!!
+        val listener = req.javaClass.getMethod("getOnAudioFocusChangeListener").invoke(req) as AudioManager.OnAudioFocusChangeListener
+        listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        assertEquals(0f, fake.last("setVolume"))
+        Radio.stop(); idle()
+        start(Function.RADIO)
+        assertEquals("silent after the call", 1f, fake.last("setVolume"))
+    }
+
+    /** Runs the main looper for [ms] while background jobs work. */
+    private fun pump(ms: Long) {
+        val end = System.currentTimeMillis() + ms
+        while (System.currentTimeMillis() < end) { idle(); Thread.sleep(10) }
+    }
+
+    /**
+     * Stop during a slow connect, then connect again: the new attempt waits for the cancelled one,
+     * which closes what it opened; the two never open at the same time, and the new connection
+     * stays open.
+     */
+    @Test fun cancelledConnectDoesNotCrossTheNextOne() {
+        set(Radio, "_source", SourceConfig(true, "10.0.0.2", 1234))
+        set(Radio, "_device", DeviceState.NoDevice)
+        val inFlight = java.util.concurrent.atomic.AtomicInteger()
+        var overlap = false
+        var first = true
+        fake.answers["openTcp"] = {
+            if (inFlight.incrementAndGet() > 1) overlap = true
+            if (first) { first = false; Thread.sleep(900) }
+            inFlight.decrementAndGet()
+            5
+        }
+        try {
+            Radio.connect()
+            pump(400)  // the first attempt is inside its (slow) open
+            Radio.stop()
+            Radio.connect()
+            pump(2_500)
+            val calls = synchronized(fake.calls) { fake.calls.map { it.name }.filter { it == "openTcp" || it == "close" } }
+            assertEquals(false, overlap)
+            assertEquals(2, calls.count { it == "openTcp" })
+            val old = calls.indexOf("openTcp")
+            assertEquals("the cancelled attempt left its connection open: $calls", true, calls.subList(old, calls.lastIndexOf("openTcp")).contains("close"))
+            assertEquals("openTcp", calls.last())
+            assertEquals(true, Radio.device.value is DeviceState.Connected)
+        } finally {
+            fake.answers.remove("openTcp")
+            set(Radio, "_source", SourceConfig(false, "", 1234))
+        }
+    }
+
+    /** Stopping a scan while its coroutine is about to mute: the radio must end up unmuted. */
+    @Test fun scanStopIsNotFollowedByALateMute() {
+        start(Function.RADIO)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val inMute = java.util.concurrent.CountDownLatch(1)
+        fake.answers["setAudioMuted"] = { a ->
+            if (a[0] == true && Looper.myLooper() != Looper.getMainLooper()) { inMute.countDown(); release.await(2, java.util.concurrent.TimeUnit.SECONDS) }
+            Unit
+        }
+        try {
+            Radio.startScan(listOf(ScanChannel(145_500_000, app.pocketspectra.data.Demod.NFM, 12_500, "A"), ScanChannel(145_600_000, app.pocketspectra.data.Demod.NFM, 12_500, "B")))
+            assertEquals(true, inMute.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            Thread { Thread.sleep(300); release.countDown() }.start()
+            Radio.stopScan()
+            pump(500)
+            assertEquals("radio muted after the scan was stopped", false, fake.last("setAudioMuted"))
+        } finally { fake.answers.remove("setAudioMuted"); release.countDown() }
+    }
+
+    /** Leaving TETRA while its carrier search is in a step: nothing of the search acts on the next function. */
+    @Test fun tetraSearchStopsWithTheFunction() {
+        start(Function.TETRA)
+        val inStep = java.util.concurrent.CountDownLatch(1)
+        fake.answers["analogTune"] = { a ->
+            if (Looper.myLooper() != Looper.getMainLooper()) { inStep.countDown(); Thread.sleep(300) }
+            a[0]
+        }
+        try {
+            Radio.searchTetra(Radio.tetraFreq.value + 1_000_000)
+            pump(100)
+            inStep.await(1, java.util.concurrent.TimeUnit.SECONDS)
+            start(Function.RADIO)
+            fake.clear()
+            pump(1_000)
+            assertEquals("TETRA decoder started after leaving TETRA", 0, fake.count("setTetraDecoder").let { n -> if (fake.last("setTetraDecoder") == true) n else 0 })
+            assertEquals("retuned by the search after leaving TETRA", 0, fake.count("analogTune"))
+        } finally { fake.answers.remove("analogTune") }
+    }
+
+    private fun stickOpened() { Radio.javaClass.getDeclaredMethod("onOpened").apply { isAccessible = true }.invoke(Radio); idle() }
+
+    /** A DAB station started before the stick was there plays once the stick is open. */
+    @Test fun dabStartWaitsForTheStick() {
+        set(Radio, "_device", DeviceState.NoDevice)
+        Radio.dabPlay(app.pocketspectra.data.DabStation(0xD3A2, "SWR3", "SWR BW S", "8D", 128))
+        idle()
+        assertEquals(Function.IDLE, Radio.function.value)
+        stickOpened()
+        assertEquals(Function.DAB, Radio.function.value)
+    }
+
+    /** A start called off with "Stop" does not start when the stick comes later. */
+    @Test fun stoppedStartDoesNotComeBackWithTheStick() {
+        set(Radio, "_device", DeviceState.NoDevice)
+        Radio.startRadio()
+        idle()
+        Radio.stop()
+        stickOpened()
+        assertEquals(Function.IDLE, Radio.function.value)
+    }
+
+    private fun holdsFocus() = Radio.javaClass.getDeclaredField("focusRequest").apply { isAccessible = true }.get(Radio) != null
+
+    /** Audio focus follows what plays: voice mode changes and the listen switches of the data functions. */
+    @Test fun focusFollowsWhatPlays() {
+        Radio.setVoiceMode(VoiceMode.DSTAR)
+        start(Function.DIGIVOICE)
+        assertEquals("D-STAR is silent", false, holdsFocus())
+        Radio.setVoiceMode(VoiceMode.DMR)
+        assertEquals("DMR speaks", true, holdsFocus())
+        Radio.stop(); idle()
+        start(Function.PAGER)
+        assertEquals(false, holdsFocus())
+        Radio.setPagerListen(true)
+        assertEquals("listening to the pager", true, holdsFocus())
+        Radio.setPagerListen(false)
+        assertEquals(false, holdsFocus())
+    }
+
+    /** A satellite pass that is already over is not started (it would be stopped right behind its start). */
+    @Test fun passThatIsOverDoesNotStart() {
+        Radio.startWx(137_100_000, "NOAA 19", true, System.currentTimeMillis() - 1_000)
+        idle()
+        assertEquals(Function.IDLE, Radio.function.value)
+        Radio.startLrpt(137_900_000, "METEOR-M2 3", System.currentTimeMillis() - 1_000)
+        idle()
+        assertEquals(Function.IDLE, Radio.function.value)
+    }
+
+    /** One failing poll round (a decoder throws) does not end the decoder's loop. */
+    @Test fun failingPollRoundDoesNotEndTheLoop() {
+        var thrown = false
+        fake.answers["tetraPoll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
+        try {
+            start(Function.TETRA)
+            pump(1_300)
+            assertEquals(true, fake.count("tetraPoll") >= 2)
+        } finally { fake.answers.remove("tetraPoll") }
+    }
+
+    /** Lines marked by hand belong to the stick they were marked on, not to the next one. */
+    @Test fun markedLinesBelongToTheirStick() {
+        fake.answers["info"] = { "Stick A" }
+        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
+        try {
+            stickOpened()
+            assertEquals(true, Radio.markSpur(145_012_500, 5_000).ok)
+            assertEquals(1, Radio.manualSpurs().size)
+            // the engine still holds the line of stick A when stick B opens
+            fake.answers["info"] = { "Stick B" }
+            fake.answers["spurManualList"] = { doubleArrayOf(145_012_500.0, 2_000.0) }
+            fake.clear()
+            stickOpened()
+            assertEquals(0, Radio.manualSpurs().size)
+            assertEquals(145_012_500.0, fake.last("spurManualRemove"))
+            assertEquals(0, fake.count("spurManualAdd"))
+            // back to stick A: its line comes back
+            fake.answers["info"] = { "Stick A" }
+            fake.answers["spurManualList"] = { DoubleArray(0) }
+            stickOpened()
+            assertEquals(145_012_500.0, fake.last("spurManualAdd"))
+            Radio.removeManualSpur(145_012_500.0)
+        } finally { listOf("info", "spurMark", "spurManualList").forEach { fake.answers.remove(it) } }
+    }
+
+    /** Marking a line with the automatic filter off switches it on; "Rückgängig" switches it off again. */
+    @Test fun undoMarkRestoresTheFilterSwitch() {
+        fake.answers["info"] = { "Stick A" }
+        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
+        try {
+            stickOpened()
+            Radio.updateSettings { it.copy(spurFilter = false) }
+            val r = Radio.markSpur(145_012_500, 5_000)
+            assertEquals(true, r.filterSwitchedOn)
+            assertEquals(true, Radio.settings.value.spurFilter)
+            assertEquals(1, Radio.spursInChannel(145_012_500, 12_500))
+            Radio.undoSpurMark(r)
+            assertEquals(false, Radio.settings.value.spurFilter)
+            assertEquals(0, Radio.manualSpurs().size)
+            assertEquals(0, Radio.spursInChannel(145_012_500, 12_500))
+        } finally {
+            Radio.updateSettings { it.copy(spurFilter = true) }
+            listOf("info", "spurMark").forEach { fake.answers.remove(it) }
+        }
+    }
+
+    /** The 8.33 kHz step of the step menu stays on the air band's channel grid. */
+    @Test fun airBandStepStaysOnTheGrid() {
+        val step = app.pocketspectra.ui.STEPS.single { it in 8_000..8_500 }
+        Radio.tune(118_000_000)
+        repeat(3) { Radio.tuneBy(step.toLong()) }
+        assertEquals(118_025_000L, Radio.analog.value.freq)
+    }
+
+    /** The ± buttons of RTTY and TETRA cannot take the frequency below zero (DWD long wave 147.3 kHz). */
+    @Test fun frequencyButtonsStayInRange() {
+        Radio.setRtty(Radio.rttySettings.value.copy(freq = 147_300 - 1_000_000))
+        assertEquals(MIN_FREQ_HZ, Radio.rttySettings.value.freq)
+        Radio.setTetraFreq(-25_000)
+        assertEquals(MIN_FREQ_HZ, Radio.tetraFreq.value)
+        Radio.setTetraFreq(392_500_000)
+    }
+
+    companion object { private var ready = false }
+}
+
+/**
+ * Stands in for the native engine ([Engine.impl]) on the JVM: records every call with its
+ * arguments (in the order the calls return) and answers with zeros (arrays of eight zeros, empty byte arrays and strings).
+ * [last] gives the value the engine was last set to, e.g. last("setAudioMuted").
+ */
+class FakeEngine {
+    data class Call(val name: String, val args: List<Any?>)
+
+    val calls = java.util.Collections.synchronizedList(mutableListOf<Call>())
+    /** Answers for single functions, e.g. answers["openTcp"] = { 5 }. */
+    val answers = mutableMapOf<String, (List<Any?>) -> Any?>()
+
+    val api: EngineApi = Proxy.newProxyInstance(EngineApi::class.java.classLoader, arrayOf(EngineApi::class.java)) { _, m, a ->
+        val args = a?.toList().orEmpty()
+        // recorded when the call returns: an answer that blocks shows where it really lands
+        answers[m.name]?.let { ans -> return@newProxyInstance ans(args).also { calls += Call(m.name, args) } }
+        calls += Call(m.name, args)
+        when (m.returnType) {
+            Int::class.javaPrimitiveType -> 0
+            Long::class.javaPrimitiveType -> 0L
+            Float::class.javaPrimitiveType -> 0f
+            Double::class.javaPrimitiveType -> 0.0
+            Boolean::class.javaPrimitiveType -> false
+            IntArray::class.java -> IntArray(8)
+            LongArray::class.java -> LongArray(8)
+            FloatArray::class.java -> FloatArray(8)
+            DoubleArray::class.java -> DoubleArray(8)
+            ByteArray::class.java -> ByteArray(0)
+            String::class.java -> ""
+            else -> null
+        }
+    } as EngineApi
+
+    fun clear() = calls.clear()
+
+    /** First argument of the last call of [name], null if it was not called. */
+    fun last(name: String): Any? = synchronized(calls) { calls.lastOrNull { it.name == name }?.args?.firstOrNull() }
+
+    fun count(name: String) = synchronized(calls) { calls.count { it.name == name } }
+}

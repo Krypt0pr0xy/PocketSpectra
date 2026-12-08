@@ -175,6 +175,10 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 }
             }
             ManualSpurList()
+            // the own lines are notched by the same filter: switched off, nothing is removed
+            if (!s.spurFilter && Radio.manualSpurs().isNotEmpty()) {
+                Text(tr("Solange der Filter aus ist, werden auch die eigenen Störsignale nicht entfernt."), color = Warn, fontSize = Type.Caption)
+            }
 
             SectionTitle(tr("Hardware"))
             SwitchRow(
@@ -321,6 +325,7 @@ private fun StickSource(dev: DeviceState) {
             Text(t, color = c, fontSize = Type.Label, modifier = Modifier.padding(start = 12.dp, top = 8.dp).weight(1f))
         }
     }
+    Spacer(Modifier.height(8.dp))
     ServerSearch(portNum ?: 1234) { s -> host = s.host; port = s.port.toString(); Radio.setSource(true, s.host, s.port) }
     Text(
         tr("Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Handy und Rechner müssen im selben Netz sein. 433 MHz, Meteor und ACARS laufen auch über schwaches WLAN; Voice, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden."),
@@ -328,30 +333,6 @@ private fun StickSource(dev: DeviceState) {
         fontSize = Type.Caption,
         modifier = Modifier.padding(top = 6.dp),
     )
-}
-
-/** "Server suchen": lists the rtl_tcp servers found in the WLAN; a tap connects. */
-@Composable
-private fun ServerSearch(port: Int, onPick: (app.pocketspectra.sdr.FoundServer) -> Unit) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val disc by app.pocketspectra.sdr.NetDiscovery.state.collectAsState()
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-        androidx.compose.material3.OutlinedButton(enabled = !disc.scanning, onClick = { app.pocketspectra.sdr.NetDiscovery.scan(ctx, port) }) {
-            Text(tr("Server im Netzwerk suchen"))
-        }
-        if (disc.scanning) {
-            Spacer(Modifier.width(12.dp))
-            androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-        }
-    }
-    when {
-        disc.servers.isNotEmpty() -> disc.servers.forEach { s ->
-            androidx.compose.material3.TextButton(onClick = { onPick(s) }) { Text(tr("Verbinden mit {0} ({1})", s.address, s.tuner)) }
-        }
-        disc.scanning -> {}
-        disc.noNetwork -> Text(tr("Kein WLAN verbunden."), color = TextDim, fontSize = Type.Caption)
-        disc.lastScan > 0 -> Text(tr("Kein rtl_tcp-Server im Netzwerk gefunden."), color = TextDim, fontSize = Type.Caption)
-    }
 }
 
 /** Switch with title and explanation. */
@@ -390,9 +371,17 @@ fun ReportButton(label: String = tr("Fehlerbericht teilen"), onDone: () -> Unit 
 /** Status line of the automatic calibration, e.g. "Zuletzt −2 ppm korrigiert · gemessen an SRF 1, DAB 12C". */
 private fun spurText(lines: Int, active: Int, combHz: Double): String {
     if (lines == 0) return tr("Keine Störlinien erkannt.")
-    val head = if (combHz > 0) tr("{0} Störlinien erkannt, Abstand {1} kHz", lines, String.format(Locale.getDefault(), "%.1f", combHz / 1000))
-    else tr("{0} Störlinien erkannt", lines)
-    return if (active > 0) head + " · " + tr("{0} im Empfangskanal entfernt", active) else head
+    // one line or several: whole sentences per number, the languages inflect the participle too
+    val head = when {
+        lines == 1 -> tr("1 Störlinie erkannt")
+        combHz > 0 -> tr("{0} Störlinien erkannt, Abstand {1} kHz", lines, String.format(app.pocketspectra.i18n.I18n.locale, "%.1f", combHz / 1000))
+        else -> tr("{0} Störlinien erkannt", lines)
+    }
+    return when {
+        active == 1 -> head + " · " + tr("1 im Empfangskanal entfernt")
+        active > 1 -> head + " · " + tr("{0} im Empfangskanal entfernt", active)
+        else -> head
+    }
 }
 
 private fun calibrationText(c: app.pocketspectra.sdr.CalState): String {

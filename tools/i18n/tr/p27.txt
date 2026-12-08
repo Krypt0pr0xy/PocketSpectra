@@ -1,0 +1,24 @@
+#1225
+en Version {0} ({1}) is on GitHub, {2} MB. “Install” downloads it and checks that it is signed with the same key as this app; then Android asks.
+es La versión {0} ({1}) está en GitHub, {2} MB. «Instalar» la descarga y comprueba que esté firmada con la misma clave que esta app; después pregunta Android.
+fr La version {0} ({1}) est sur GitHub, {2} Mo. « Installer » la télécharge et vérifie qu’elle est signée avec la même clé que cette app ; ensuite Android demande.
+pt A versão {0} ({1}) está no GitHub, {2} MB. “Instalar” a baixa e verifica se ela está assinada com a mesma chave deste app; depois o Android pergunta.
+zh 版本 {0}（{1}）已在 GitHub 上，{2} MB。“安装”会下载它并检查其签名密钥是否与本应用相同；之后由 Android 询问。
+#1226
+en Updates of this test build
+es Actualizaciones de esta versión de prueba
+fr Mises à jour de cette version de test
+pt Atualizações desta versão de teste
+zh 此测试版的更新
+#1227
+en Only when you tap “Check for updates” in the settings, and at start while “Check for updates at start” is on. The download starts only after “Install”.
+es Solo cuando tocas «Buscar actualizaciones» en los ajustes, y al iniciar mientras «Buscar actualizaciones al iniciar» esté activado. La descarga empieza solo tras «Instalar».
+fr Uniquement quand vous touchez « Rechercher des mises à jour » dans les paramètres, et au démarrage tant que « Rechercher des mises à jour au démarrage » est activé. Le téléchargement ne commence qu’après « Installer ».
+pt Só quando você toca em “Verificar atualizações” nos ajustes, e ao iniciar enquanto “Verificar atualizações ao iniciar” estiver ativado. O download só começa depois de “Instalar”.
+zh 仅在你于设置中点按“检查更新”时，以及在“启动时检查更新”开启期间启动时。只有点按“安装”后才会下载。
+#1228
+en Check for updates at start
+es Buscar actualizaciones al iniciar
+fr Rechercher des mises à jour au démarrage
+pt Verificar atualizações ao iniciar
+zh 启动时检查更新

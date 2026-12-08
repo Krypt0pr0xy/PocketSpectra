@@ -73,7 +73,7 @@ import app.pocketspectra.sdr.Function
 import app.pocketspectra.sdr.Radio
 
 /** Tuning steps offered in the step selector (Hz). */
-internal val STEPS = listOf(100, 1_000, 5_000, 6_250, 8_330, 10_000, 12_500, 25_000, 50_000, 100_000, 1_000_000)
+internal val STEPS = listOf(100, 1_000, 5_000, 6_250, 8_333, 10_000, 12_500, 25_000, 50_000, 100_000, 1_000_000)
 
 /**
  * Radio tab in portrait: frequency readout, spectrum + waterfall, scanner bar, mode, filter,
@@ -141,6 +141,7 @@ fun RadioScreen() {
                         if (rec.audio != null || rec.raw != null) Badge("● REC", Bad)
                         if (active && a.demod == Demod.WFM && sig.stereo && settings.stereo) StereoBadge(sig)
                         if (active && !sig.squelchOpen) Badge("SQUELCH", Warn)
+                        SpurFilterBadge(a.freq, app.pocketspectra.data.channelWidth(a.bandwidth), active)
                         if (active && a.demod == Demod.NFM) heardLabel(toneHeard)?.let { Badge(it, Accent) }
                         if (active && a.afc && a.demod in AFC_DEMODS && sig.afcHz != 0f) Badge(afcLabel(sig.afcHz), Accent)
                         if (scan.running) Badge("SCAN", Warn)
@@ -159,7 +160,7 @@ fun RadioScreen() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (band != null) {
-                        Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(band.category.color))
+                        Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(markColor(band.category.color)))
                         Text(
                             " ${stored?.name ?: band.name}",
                             fontSize = Type.Label,
@@ -176,7 +177,7 @@ fun RadioScreen() {
                         Text(stored?.name ?: tr("Außerhalb bekannter Bänder"), color = TextDim, fontSize = Type.Caption)
                     }
                 }
-                if (a.freq < 24_000_000 && !Radio.hfCapable) {
+                if (a.freq < 24_000_000 && !hfCapable()) {
                     Text(
                         tr("Unter 24 MHz empfängt nur ein RTL-SDR Blog V4 oder ein V3 mit Direct Sampling (Einstellungen)."),
                         color = Warn,
@@ -352,8 +353,8 @@ fun RadioScreen() {
                     Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text(p.name, fontWeight = FontWeight.SemiBold, fontSize = Type.Body)
                         Text(
-                            "${p.hint} · ${p.demod.label}" + if (p.hf && !Radio.hfCapable) tr(" · KW-Stick") else "",
-                            color = if (p.hf && !Radio.hfCapable) Warn else TextDim,
+                            "${p.hint} · ${p.demod.label}" + if (p.hf && !hfCapable()) tr(" · KW-Stick") else "",
+                            color = if (p.hf && !hfCapable()) Warn else TextDim,
                             fontSize = Type.Hint,
                         )
                     }

@@ -69,7 +69,7 @@ fun ExtrasScreen(onOpenRadio: () -> Unit = {}) {
 private val QUICK get() = listOf(
     tr("UKW") to "100", tr("Flugfunk") to "127", tr("Wettersat.") to "137,5", "2 m" to "145", "AIS" to "162",
     "DAB+" to "202", "433 MHz" to "433,92", "868 MHz" to "868", "ADS-B" to "1090",
-)
+).map { (name, mhz) -> name to app.pocketspectra.data.localDecimal(mhz) }  // like the field: "137.5" in English
 /** Shortening factors: thin wire, tube, theoretical value. */
 private val FACTORS get() = listOf(0.95 to tr("0,95 Draht"), 0.97 to tr("0,97 Rohr"), 1.0 to tr("1,00 ideal"))
 

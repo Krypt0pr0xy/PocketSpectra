@@ -41,7 +41,7 @@ fr Le signal à {0} MHz fait {1} kHz de large : une station ou un parasite large
 pt O sinal em {0} MHz tem {1} kHz de largura: uma emissora ou uma interferência larga. Um filtro removeria também o sinal útil.
 zh {0} MHz 处的信号宽 {1} kHz：是电台或宽带干扰。滤波会连同有用信号一起去除。
 #1208
-en Centre of the stick
+en Centre of the tuned band
 es Centro del stick
 fr Centre de la clé
 pt Centro do stick
@@ -83,16 +83,16 @@ fr Annuler
 pt Desfazer
 zh 撤销
 #1215
-en Own interference: none. In the radio, tune onto the interference and tap “Interference” above the spectrum.
-es Interferencias propias: ninguna. En la radio, sintoniza la interferencia y toca «Interferencia» sobre el espectro.
+en Marked interference: none. In the radio, tune onto the interference and tap “Interference” above the spectrum.
+es Interferencias marcadas: ninguna. En la radio, sintoniza la interferencia y toca «Interferencia» sobre el espectro.
 fr Parasites marqués : aucun. Dans la radio, réglez-vous sur le parasite et touchez « Parasite » au-dessus du spectre.
-pt Interferências próprias: nenhuma. No rádio, sintonize a interferência e toque em “Interferência” sobre o espectro.
+pt Interferências marcadas: nenhuma. No rádio, sintonize a interferência e toque em “Interferência” sobre o espectro.
 zh 自定义干扰：无。在收音机中调谐到干扰上，然后点击频谱上方的“干扰”。
 #1216
-en Own interference
-es Interferencias propias
+en Marked interference
+es Interferencias marcadas
 fr Parasites marqués
-pt Interferências próprias
+pt Interferências marcadas
 zh 自定义干扰
 #1217
 en {0} MHz · {1} kHz wide
@@ -131,8 +131,8 @@ fr Rechercher des serveurs sur le réseau
 pt Procurar servidores na rede
 zh 在网络中搜索服务器
 #1224
-en No WLAN connected.
-es No hay WLAN conectada.
+en No Wi-Fi connected.
+es No hay Wi-Fi conectado.
 fr Aucun Wi-Fi connecté.
 pt Nenhuma rede Wi-Fi conectada.
 zh 未连接 WLAN。

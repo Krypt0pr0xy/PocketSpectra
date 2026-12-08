@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.data.bandsIn
+import app.pocketspectra.sdr.Engine
 import app.pocketspectra.sdr.NativeSdr
 import java.util.Locale
 import kotlin.math.abs
@@ -131,11 +132,11 @@ fun SpectrumWaterfall(
     val curSpan by rememberUpdatedState(spanHz)
 
     LaunchedEffect(active) {
-        if (!active || !NativeSdr.loaded) return@LaunchedEffect
+        if (!active || !Engine.loaded) return@LaunchedEffect
         while (true) {
             withFrameMillis { }
-            if (!NativeSdr.getSpectrum(bins)) continue
-            val tag = NativeSdr.spectrumCenter().takeIf { it > 0 } ?: curCenter
+            if (!Engine.getSpectrum(bins)) continue
+            val tag = Engine.spectrumCenter().takeIf { it > 0 } ?: curCenter
             if (curSpan != dataSpan) {
                 // other mode/sample rate: old rows do not fit any more
                 java.util.Arrays.fill(pixels, PALETTE[0])

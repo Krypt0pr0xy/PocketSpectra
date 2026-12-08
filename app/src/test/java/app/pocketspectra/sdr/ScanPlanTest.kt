@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.sdr
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Which addresses the rtl_tcp search may ask: only the own private subnet, never more than a /24. */
+class ScanPlanTest {
+    private fun ip(s: String) = s.split('.').map { it.toInt().toByte() }.toByteArray()
+
+    @Test fun onlyPrivateRanges() {
+        for (a in listOf("10.0.0.5", "172.16.1.2", "172.31.255.1", "192.168.1.20")) assertTrue(a, ScanPlan.isPrivate(ip(a)))
+        for (a in listOf("8.8.8.8", "172.15.0.1", "172.32.0.1", "192.169.1.1", "100.64.0.1", "169.254.1.1", "11.0.0.1")) assertFalse(a, ScanPlan.isPrivate(ip(a)))
+    }
+
+    @Test fun publicNetworkIsNeverAsked() {
+        assertEquals(emptyList<String>(), ScanPlan.hosts(ip("81.2.69.10"), 24))
+        assertEquals(emptyList<String>(), ScanPlan.hosts(ip("100.64.3.7"), 10))
+        assertEquals(emptyList<String>(), ScanPlan.hosts(ip("169.254.10.10"), 16))
+    }
+
+    @Test fun ownSlash24WithoutNetworkBroadcastAndSelf() {
+        val h = ScanPlan.hosts(ip("192.168.1.20"), 24)
+        assertEquals(253, h.size)
+        assertEquals("192.168.1.1", h.first())
+        assertEquals("192.168.1.254", h.last())
+        assertFalse("192.168.1.20" in h)
+        assertTrue(h.all { it.startsWith("192.168.1.") })
+    }
+
+    @Test fun largerNetworkIsCutToTheOwnSlash24() {
+        val h = ScanPlan.hosts(ip("10.4.7.9"), 8)
+        assertEquals(253, h.size)
+        assertTrue(h.all { it.startsWith("10.4.7.") })
+    }
+
+    @Test fun smallerNetworkStaysInside() {
+        // 192.168.1.64/26: .65 to .126
+        val h = ScanPlan.hosts(ip("192.168.1.70"), 26)
+        assertEquals(61, h.size)
+        assertEquals("192.168.1.65", h.first())
+        assertEquals("192.168.1.126", h.last())
+        assertEquals(listOf("192.168.1.11"), ScanPlan.hosts(ip("192.168.1.10"), 31))
+        assertEquals(emptyList<String>(), ScanPlan.hosts(ip("192.168.1.10"), 32))
+    }
+
+    @Test fun limits() {
+        assertTrue(ScanPlan.MAX_HOSTS <= 254)
+        assertTrue(ScanPlan.PARALLEL in 1..32)
+        assertEquals(emptyList<String>(), ScanPlan.hosts(ip("192.168.1.10"), 40))
+        assertEquals(emptyList<String>(), ScanPlan.hosts(byteArrayOf(1, 2, 3), 24))
+    }
+
+    @Test fun announcedAndSweptServerIsListedOnce() {
+        val nsd = FoundServer("192.168.1.20", 1234, "rtl_tcp", "pi-dachboden")
+        val swept = FoundServer("192.168.1.20", 1234, "R828D")
+        val other = FoundServer("192.168.1.7", 1234, "R820T")
+        val m = ScanPlan.merge(listOf(nsd), listOf(swept, other))
+        assertEquals(listOf("192.168.1.7:1234", "192.168.1.20:1234"), m.map { it.address })
+        assertEquals("pi-dachboden", m[1].name)
+        assertEquals("R828D", m[1].tuner)
+    }
+}

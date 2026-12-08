@@ -45,7 +45,7 @@ data class BandPreset(
     val hf: Boolean = false,   // needs a HF-capable stick (V4 or direct sampling)
 ) {
     val name: String get() = tr(nameDe)
-    val hint: String get() = tr(hintDe)
+    val hint: String get() = localDecimal(tr(hintDe))
 }
 
 val BAND_PRESETS = listOf(
@@ -118,7 +118,9 @@ val DAB_CHANNELS: List<Pair<String, Long>> = listOf(
 fun dabChannelFreq(name: String): Long? = DAB_CHANNELS.firstOrNull { it.first == name }?.second
 
 /** Frequencies the 433 MHz decoder can use. */
-data class IsmBand(val label: String, val freq: Long)
+data class IsmBand(private val labelDe: String, val freq: Long) {
+    val label: String get() = localDecimal(labelDe)
+}
 
 val ISM_BANDS = listOf(
     IsmBand("433,92 MHz", 433_920_000),
@@ -153,6 +155,15 @@ fun formatBandwidth(hz: Int): String = when {
 }
 
 /** Number with the right noun form: countOf(1, "Signal", "Signale") = "1 Signal", else "n Signale". */
+/**
+ * A number written in the code with a decimal comma ("87,5–108 MHz", "45,45") shown with the
+ * decimal mark of the app language ("87.5–108 MHz" in English and Chinese).
+ */
+fun localDecimal(s: String): String {
+    val sep = java.text.DecimalFormatSymbols.getInstance(app.pocketspectra.i18n.I18n.locale).decimalSeparator
+    return if (sep == ',') s else Regex("(?<=\\d),(?=\\d)").replace(s, sep.toString())
+}
+
 fun countOf(n: Number, one: String, many: String): String {
     val w = if (n.toLong() == 1L) one else many
     // the nouns are translated capitalised (as headings); after a number only German keeps that

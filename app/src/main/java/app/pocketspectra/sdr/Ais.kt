@@ -244,7 +244,7 @@ class AisRunner(private val scope: CoroutineScope) {
         job?.cancel()
         job = scope.launch {
             while (isActive) {
-                poll()
+                pollRound("AIS") { poll() }
                 delay(400)
             }
         }
@@ -257,9 +257,10 @@ class AisRunner(private val scope: CoroutineScope) {
         job = null
     }
 
-    /** Reads the frame records from NativeSdr.aisPoll() (layout in jni.cpp). */
+    /** Reads the frame records from Engine.aisPoll() (layout in jni.cpp). */
+    @Synchronized  // clear() comes from the main thread while this iterates the map
     private fun poll() {
-        val raw = NativeSdr.aisPoll()
+        val raw = Engine.aisPoll()
         var i = 0
         val now = System.currentTimeMillis()
         var changed = false
@@ -324,6 +325,7 @@ class AisRunner(private val scope: CoroutineScope) {
     }
 
     /** Forgets all ships. */
+    @Synchronized
     fun clear() {
         map.clear()
         trackMap.clear()

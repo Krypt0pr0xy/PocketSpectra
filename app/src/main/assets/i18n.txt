@@ -156,30 +156,6 @@ es No se encontró ningún stick RTL-SDR. Conecta el stick con un adaptador USB 
 fr Aucune clé RTL-SDR trouvée. Branchez la clé avec un adaptateur USB OTG.
 pt Nenhum stick RTL-SDR encontrado. Conecte o stick com um adaptador USB OTG.
 zh 未找到 RTL-SDR 接收器。请通过 USB OTG 转接头连接。
-@ rtl_tcp-Server im Netzwerk gefunden:
-en rtl_tcp servers found in the network:
-es Servidores rtl_tcp encontrados en la red:
-fr Serveurs rtl_tcp trouvés sur le réseau :
-pt Servidores rtl_tcp encontrados na rede:
-zh 在网络中找到的 rtl_tcp 服务器：
-@ Verbinden mit {0} ({1})
-en Connect to {0} ({1})
-es Conectar con {0} ({1})
-fr Se connecter à {0} ({1})
-pt Conectar a {0} ({1})
-zh 连接到 {0}（{1}）
-@ Suche rtl_tcp-Server im Netzwerk …
-en Searching for rtl_tcp servers in the network …
-es Buscando servidores rtl_tcp en la red …
-fr Recherche de serveurs rtl_tcp sur le réseau …
-pt Procurando servidores rtl_tcp na rede …
-zh 正在网络中搜索 rtl_tcp 服务器 …
-@ Kein rtl_tcp-Server im Netzwerk gefunden.
-en No rtl_tcp server found in the network.
-es No se encontró ningún servidor rtl_tcp en la red.
-fr Aucun serveur rtl_tcp trouvé sur le réseau.
-pt Nenhum servidor rtl_tcp encontrado na rede.
-zh 网络中未找到 rtl_tcp 服务器。
 @ Erneut suchen
 en Search again
 es Buscar de nuevo
@@ -2007,6 +1983,12 @@ es Sintonizador desconocido
 fr Tuner inconnu
 pt Sintonizador desconhecido
 zh 调谐器未知
+@ Warte auf Stick …
+en Waiting for stick …
+es Esperando el stick …
+fr En attente de la clé …
+pt Aguardando o stick …
+zh 等待接收器 …
 @ Verbinde mit {0}
 en Connecting to {0}
 es Conectando con {0}
@@ -2019,12 +2001,6 @@ es El stick no responde
 fr La clé ne répond pas
 pt O stick não responde
 zh 接收器无响应
-@ Warte auf Stick …
-en Waiting for stick …
-es Esperando el stick …
-fr En attente de la clé …
-pt Aguardando o stick …
-zh 等待接收器 …
 @ Unter {0} antwortet kein rtl_tcp-Server. Stimmt der Port?
 en No rtl_tcp server answers at {0}. Is the port correct?
 es Ningún servidor rtl_tcp responde en {0}. ¿Es correcto el puerto?
@@ -2454,12 +2430,12 @@ es Stick en la red
 fr Clé sur le réseau
 pt Stick na rede
 zh 网络中的接收棒
-@ Nur der Server, den du in den Einstellungen einträgst.
-en Only the server you enter in the settings.
-es Solo el servidor que introduces en los ajustes.
-fr Uniquement le serveur que vous saisissez dans les paramètres.
-pt Só o servidor que você informa nas configurações.
-zh 仅限你在设置中填写的服务器。
+@ Der Server, den du in den Einstellungen einträgst oder aus der Suche antippst. Nur wenn du „Server im Netzwerk suchen“ antippst, fragt die App die Adressen deines WLANs (nur private Netze) nach rtl_tcp ab und hört auf Server, die sich per DNS-SD ankündigen. Sie verbindet nie von selbst.
+en The server you enter in the settings or tap in the search results. Only when you tap “Search the network for servers” does the app ask the addresses of your Wi-Fi (private networks only) for rtl_tcp and listen for servers that announce themselves via DNS-SD. It never connects by itself.
+es El servidor que introduces en los ajustes o tocas en los resultados de la búsqueda. Solo cuando tocas «Buscar servidores en la red», la app pregunta a las direcciones de tu Wi-Fi (solo redes privadas) por rtl_tcp y escucha a los servidores que se anuncian por DNS-SD. Nunca se conecta por sí sola.
+fr Le serveur que vous saisissez dans les paramètres ou touchez dans les résultats de la recherche. Ce n’est que lorsque vous touchez « Rechercher des serveurs sur le réseau » que l’app interroge les adresses de votre Wi-Fi (réseaux privés uniquement) sur rtl_tcp et écoute les serveurs qui s’annoncent par DNS-SD. Elle ne se connecte jamais d’elle-même.
+pt O servidor que você informa nos ajustes ou toca nos resultados da busca. Só quando você toca em “Procurar servidores na rede” o app pergunta aos endereços do seu Wi-Fi (só redes privadas) por rtl_tcp e escuta servidores que se anunciam por DNS-SD. Ele nunca se conecta sozinho.
+zh 你在设置中输入的服务器，或在搜索结果中点按的服务器。只有在你点按“在网络中搜索服务器”时，应用才会向你 Wi-Fi 中的地址（仅限私有网络）询问 rtl_tcp，并监听通过 DNS-SD 宣告自身的服务器。它从不自行连接。
 @ Version {0}
 en Version {0}
 es Versión {0}
@@ -3299,7 +3275,7 @@ zh 继续走时，上次确认于 {0} 分钟前
 en Phone clock compared to DCF77: {0} s (display only, ±0.1 s)
 es Reloj del teléfono frente a DCF77: {0} s (solo se muestra, ±0,1 s)
 fr Horloge du téléphone par rapport à DCF77 : {0} s (affichage seulement, ±0,1 s)
-pt Relógio do telemóvel em relação ao DCF77: {0} s (só exibição, ±0,1 s)
+pt Relógio do celular em relação ao DCF77: {0} s (só exibição, ±0,1 s)
 zh 手机时钟相对 DCF77：{0} 秒（仅显示，±0.1 秒）
 @ Gelesen: {0}, wird mit der nächsten Minute bestätigt
 en Read: {0}, will be confirmed by the next minute
@@ -3395,7 +3371,7 @@ zh 已锁定
 en searching
 es buscando
 fr recherche
-pt a procurar
+pt procurando
 zh 搜索中
 @ Absenkung
 en Reduction
@@ -3513,6 +3489,12 @@ es {0} · último {1}
 fr {0} · dernier {1}
 pt {0} · último {1}
 zh {0} · 最近 {1}
+@ Mal||einmal
+en Time
+es Vez
+fr Fois
+pt Vez
+zh 次
 @ Mal
 en Times
 es Veces
@@ -3627,6 +3609,12 @@ es CIFRADA
 fr CHIFFRÉ
 pt CRIPTOGRAFADA
 zh 已加密
+@ SPRICHT
+en TALKING
+es HABLANDO
+fr EN COURS
+pt FALANDO
+zh 通话中
 @ ohne Sprache
 en no voice
 es sin voz
@@ -3748,7 +3736,7 @@ fr Reprendre la fréquence radio actuelle ({0} MHz)
 pt Usar a frequência atual do rádio ({0} MHz)
 zh 使用当前收音频率（{0} MHz）
 @ Verkürzungsfaktor (dünner Draht 0,95, Rohr oder Teleskop 0,97)
-en Velocity factor (thin wire 0.95, tube or telescope 0.97)
+en Shortening factor (thin wire 0.95, tube or telescope 0.97)
 es Factor de acortamiento (hilo fino 0,95, tubo o telescópica 0,97)
 fr Coefficient de raccourcissement (fil fin 0,95, tube ou télescopique 0,97)
 pt Fator de encurtamento (fio fino 0,95, tubo ou telescópica 0,97)
@@ -3841,7 +3829,7 @@ zh 分享气象传真
 en Start tone heard, waiting for the picture …
 es Tono de inicio detectado, esperando la imagen …
 fr Tonalité de départ détectée, attente de l’image …
-pt Tom de início detetado, à espera da imagem …
+pt Tom de início detectado, aguardando a imagem …
 zh 已检测到起始音，等待图像 …
 @ Bild: {0} Zeilen
 en Picture: {0} lines
@@ -3859,7 +3847,7 @@ zh  · 手动开始
 en waiting for start tone …
 es esperando el tono de inicio …
 fr attente de la tonalité de départ …
-pt à espera do tom de início …
+pt aguardando o tom de início …
 zh 等待起始音 …
 @ Frequenz eingeben
 en Enter frequency
@@ -4739,7 +4727,7 @@ en Memory
 es Memoria
 fr Mémoire
 pt Memória
-zh 存储
+zh 频道
 @ Scanner
 en Scanner
 es Escáner
@@ -5606,6 +5594,12 @@ es Aún no hay imágenes. Las imágenes APT se crean durante un pase (botón del
 fr Aucune image pour l’instant. Les images APT se créent pendant un passage (bouton du passage) ou à partir d’enregistrements WAV (audio démodulé en FM, p. ex. 11025 Hz).
 pt Nenhuma imagem ainda. Imagens APT são criadas durante uma passagem (botão da passagem) ou a partir de gravações WAV (áudio demodulado em FM, ex.: 11025 Hz).
 zh 还没有图像。APT 图像在过境时生成（点过境条目上的按钮），或从 WAV 录音（FM 解调音频，如 11025 Hz）解码。
+@ Vorzeichen wechseln (Süden, Westen)
+en Change sign (south, west)
+es Cambiar signo (sur, oeste)
+fr Changer le signe (sud, ouest)
+pt Trocar sinal (sul, oeste)
+zh 切换正负号（南、西）
 @ Standort eingeben
 en Enter location
 es Introducir ubicación
@@ -5624,6 +5618,12 @@ es Longitud (p. ej. 13.40)
 fr Longitude (p. ex. 13.40)
 pt Longitude (ex.: 13.40)
 zh 经度（如 13.40）
+@ Breite −90 bis 90, Länge −180 bis 180. Süden und Westen sind negativ (Taste ±).
+en Latitude −90 to 90, longitude −180 to 180. South and west are negative (± key).
+es Latitud −90 a 90, longitud −180 a 180. Sur y oeste son negativos (tecla ±).
+fr Latitude −90 à 90, longitude −180 à 180. Le sud et l’ouest sont négatifs (touche ±).
+pt Latitude −90 a 90, longitude −180 a 180. Sul e oeste são negativos (tecla ±).
+zh 纬度 −90 至 90，经度 −180 至 180。南纬和西经为负数（± 键）。
 @  – kein Signal
 en  – no signal
 es  – sin señal
@@ -5925,6 +5925,48 @@ es Bloquear
 fr Bloquer
 pt Bloquear
 zh 屏蔽
+@ Die Suche fragt die Adressen dieses WLANs nach einem rtl_tcp-Server ab.
+en The search asks the addresses of this Wi-Fi for an rtl_tcp server.
+es La búsqueda pregunta a las direcciones de esta Wi-Fi por un servidor rtl_tcp.
+fr La recherche interroge les adresses de ce Wi-Fi pour trouver un serveur rtl_tcp.
+pt A busca pergunta aos endereços deste Wi-Fi por um servidor rtl_tcp.
+zh 搜索会向此 Wi-Fi 中的地址询问是否有 rtl_tcp 服务器。
+@ Suche … {0} von {1}
+en Searching … {0} of {1}
+es Buscando … {0} de {1}
+fr Recherche … {0} sur {1}
+pt Procurando … {0} de {1}
+zh 搜索中 … {0} / {1}
+@ Server im Netzwerk suchen
+en Search the network for servers
+es Buscar servidores en la red
+fr Rechercher des serveurs sur le réseau
+pt Procurar servidores na rede
+zh 在网络中搜索服务器
+@ Verbinden mit {0} ({1})
+en Connect to {0} ({1})
+es Conectar con {0} ({1})
+fr Se connecter à {0} ({1})
+pt Conectar a {0} ({1})
+zh 连接到 {0}（{1}）
+@ Kein WLAN verbunden.
+en No Wi-Fi connected.
+es No hay Wi-Fi conectado.
+fr Aucun Wi-Fi connecté.
+pt Nenhuma rede Wi-Fi conectada.
+zh 未连接 WLAN。
+@ Dieses Netz hat keine privaten Adressen: Hier wird nicht gesucht.
+en This network has no private addresses: no search here.
+es Esta red no tiene direcciones privadas: aquí no se busca.
+fr Ce réseau n’a pas d’adresses privées : pas de recherche ici.
+pt Esta rede não tem endereços privados: aqui não se procura.
+zh 此网络没有私有地址：不在此搜索。
+@ Kein rtl_tcp-Server im Netzwerk gefunden.
+en No rtl_tcp server found in the network.
+es No se encontró ningún servidor rtl_tcp en la red.
+fr Aucun serveur rtl_tcp trouvé sur le réseau.
+pt Nenhum servidor rtl_tcp encontrado na rede.
+zh 网络中未找到 rtl_tcp 服务器。
 @ Sprache
 en Language
 es Idioma
@@ -6046,6 +6088,12 @@ es Volver a aprender
 fr Réapprendre
 pt Aprender de novo
 zh 重新学习
+@ Solange der Filter aus ist, werden auch die eigenen Störsignale nicht entfernt.
+en While the filter is off, your own interference marks are not removed either.
+es Mientras el filtro esté apagado, tampoco se eliminan tus propias interferencias.
+fr Tant que le filtre est désactivé, vos propres parasites ne sont pas supprimés non plus.
+pt Enquanto o filtro estiver desligado, suas próprias interferências também não são removidas.
+zh 过滤器关闭时，你自己标记的干扰也不会被去除。
 @ Hardware
 en Hardware
 es Hardware
@@ -6209,18 +6257,6 @@ es El stick está conectado a otro ordenador (p. ej. BeagleBone, Raspberry Pi) c
 fr La clé est branchée sur un autre ordinateur (p. ex. BeagleBone, Raspberry Pi) qui exécute rtl_tcp : rtl_tcp -a 0.0.0.0. Le téléphone et l’ordinateur doivent être sur le même réseau. 433 MHz, Meteor et ACARS fonctionnent aussi avec un Wi-Fi faible ; Voix, DAB+ et ADS-B demandent jusqu’à 40 Mbit/s, idéalement avec l’ordinateur relié au routeur par câble. rtl_tcp n’a pas de mot de passe : à utiliser uniquement sur votre propre réseau.
 pt O stick está ligado a outro computador (ex.: BeagleBone, Raspberry Pi) que roda rtl_tcp: rtl_tcp -a 0.0.0.0. Celular e computador precisam estar na mesma rede. 433 MHz, Meteor e ACARS funcionam também com Wi-Fi fraco; Voz, DAB+ e ADS-B precisam de até 40 Mbit/s, de preferência com o computador ligado ao roteador por cabo. O rtl_tcp não tem senha: use só na sua própria rede.
 zh 接收器插在另一台运行 rtl_tcp 的电脑上（如 BeagleBone、Raspberry Pi）：rtl_tcp -a 0.0.0.0。手机和电脑必须在同一网络。433 MHz、Meteor 和 ACARS 在较弱的 Wi-Fi 下也能用；语音、DAB+ 和 ADS-B 需要最高 40 Mbit/s，电脑最好用网线连接路由器。rtl_tcp 没有密码：只在自己的网络中使用。
-@ Server im Netzwerk suchen
-en Search the network for servers
-es Buscar servidores en la red
-fr Rechercher des serveurs sur le réseau
-pt Procurar servidores na rede
-zh 在网络中搜索服务器
-@ Kein WLAN verbunden.
-en No WLAN connected.
-es No hay WLAN conectada.
-fr Aucun Wi-Fi connecté.
-pt Nenhuma rede Wi-Fi conectada.
-zh 未连接 WLAN。
 @ Erstelle Bericht …
 en Creating report …
 es Creando informe …
@@ -6233,6 +6269,12 @@ es No se detectaron líneas de interferencia.
 fr Aucune raie parasite détectée.
 pt Nenhuma linha de interferência detectada.
 zh 未检测到干扰谱线。
+@ 1 Störlinie erkannt
+en 1 interference line detected
+es 1 línea de interferencia detectada
+fr 1 raie parasite détectée
+pt 1 linha de interferência detectada
+zh 检测到 1 条干扰谱线
 @ {0} Störlinien erkannt, Abstand {1} kHz
 en {0} interference lines detected, spacing {1} kHz
 es {0} líneas de interferencia detectadas, separación {1} kHz
@@ -6245,6 +6287,12 @@ es {0} líneas de interferencia detectadas
 fr {0} raies parasites détectées
 pt {0} linhas de interferência detectadas
 zh 检测到 {0} 条干扰谱线
+@ 1 im Empfangskanal entfernt
+en 1 removed in the receive channel
+es 1 eliminada en el canal de recepción
+fr 1 supprimée dans le canal de réception
+pt 1 removida no canal de recepção
+zh 接收信道中已去除 1 条
 @ {0} im Empfangskanal entfernt
 en {0} removed in the receive channel
 es {0} eliminadas en el canal de recepción
@@ -6414,6 +6462,12 @@ es {0} sin decodificar
 fr {0} non décodée(s)
 pt {0} não decodificada(s)
 zh {0}未解码
+@ Träger||Mehrzahl
+en Carriers
+es Portadoras
+fr Porteuses
+pt Portadoras
+zh 载波
 @ Suche 400–406 MHz nach einer Sonde ab und bleibe bei der ersten stehen. Starts meist um 0, 6, 12 und 18 Uhr (UTC).
 en Searching 400–406 MHz for a sonde; the search stops at the first one. Launches are mostly at 0, 6, 12 and 18 h (UTC).
 es Buscando una sonda en 400–406 MHz; la búsqueda se detiene en la primera. Los lanzamientos suelen ser a las 0, 6, 12 y 18 h (UTC).
@@ -6528,6 +6582,12 @@ es En {0} MHz: {1} kHz de ancho, {2} dB sobre el ruido. A partir de ahora se eli
 fr À {0} MHz : {1} kHz de large, {2} dB au-dessus du bruit. Il est désormais retiré de la réception, même après un redémarrage. Suppression dans Paramètres → Parasites.
 pt Em {0} MHz: {1} kHz de largura, {2} dB acima do ruído. A partir de agora é removida da recepção, também após reiniciar. Exclua em Ajustes → Interferências.
 zh 位于 {0} MHz：宽 {1} kHz，高出噪声 {2} dB。从现在起将从接收中滤除，重启后依然有效。可在 设置 → 干扰 中删除。
+@ Der automatische Störfilter war ausgeschaltet und ist jetzt an; „Rückgängig“ schaltet ihn wieder aus.
+en The automatic interference filter was off and is now on; “Undo” switches it off again.
+es El filtro automático de interferencias estaba apagado y ahora está activado; «Deshacer» lo vuelve a apagar.
+fr Le filtre automatique des parasites était désactivé et il est maintenant activé ; « Annuler » le désactive à nouveau.
+pt O filtro automático de interferências estava desligado e agora está ligado; “Desfazer” o desliga de novo.
+zh 自动干扰过滤器原本关闭，现已开启；“撤销”会再次关闭它。
 @ Kein Störsignal gefunden
 en No interference found
 es No se encontró interferencia
@@ -6553,7 +6613,7 @@ fr Le signal à {0} MHz fait {1} kHz de large : une station ou un parasite large
 pt O sinal em {0} MHz tem {1} kHz de largura: uma emissora ou uma interferência larga. Um filtro removeria também o sinal útil.
 zh {0} MHz 处的信号宽 {1} kHz：是电台或宽带干扰。滤波会连同有用信号一起去除。
 @ Mitte des Sticks
-en Centre of the stick
+en Centre of the tuned band
 es Centro del stick
 fr Centre de la clé
 pt Centro do stick
@@ -6595,16 +6655,16 @@ fr Annuler
 pt Desfazer
 zh 撤销
 @ Eigene Störsignale: keine. Im Radio auf die Störung einstellen und über dem Spektrum „Störung“ tippen.
-en Own interference: none. In the radio, tune onto the interference and tap “Interference” above the spectrum.
-es Interferencias propias: ninguna. En la radio, sintoniza la interferencia y toca «Interferencia» sobre el espectro.
+en Marked interference: none. In the radio, tune onto the interference and tap “Interference” above the spectrum.
+es Interferencias marcadas: ninguna. En la radio, sintoniza la interferencia y toca «Interferencia» sobre el espectro.
 fr Parasites marqués : aucun. Dans la radio, réglez-vous sur le parasite et touchez « Parasite » au-dessus du spectre.
-pt Interferências próprias: nenhuma. No rádio, sintonize a interferência e toque em “Interferência” sobre o espectro.
+pt Interferências marcadas: nenhuma. No rádio, sintonize a interferência e toque em “Interferência” sobre o espectro.
 zh 自定义干扰：无。在收音机中调谐到干扰上，然后点击频谱上方的“干扰”。
 @ Eigene Störsignale
-en Own interference
-es Interferencias propias
+en Marked interference
+es Interferencias marcadas
 fr Parasites marqués
-pt Interferências próprias
+pt Interferências marcadas
 zh 自定义干扰
 @ {0} MHz · {1} kHz breit
 en {0} MHz · {1} kHz wide
@@ -6618,6 +6678,24 @@ es Borrar interferencia {0} MHz
 fr Supprimer le parasite {0} MHz
 pt Excluir interferência {0} MHz
 zh 删除干扰 {0} MHz
+@ 1 Störlinie im Empfangskanal wird entfernt.
+en 1 interference line in the receive channel is being removed.
+es Se está eliminando 1 línea de interferencia en el canal de recepción.
+fr 1 raie parasite est supprimée dans le canal de réception.
+pt 1 linha de interferência no canal de recepção está sendo removida.
+zh 正在去除接收信道中的 1 条干扰谱线。
+@ {0} Störlinien im Empfangskanal werden entfernt.
+en {0} interference lines in the receive channel are being removed.
+es Se están eliminando {0} líneas de interferencia en el canal de recepción.
+fr {0} raies parasites sont supprimées dans le canal de réception.
+pt {0} linhas de interferência no canal de recepção estão sendo removidas.
+zh 正在去除接收信道中的 {0} 条干扰谱线。
+@ Automatischen Filter ausschalten
+en Switch the automatic filter off
+es Apagar el filtro automático
+fr Désactiver le filtre automatique
+pt Desligar o filtro automático
+zh 关闭自动过滤器
 @ Bilder per Slow-Scan-TV (Robot, Martin, Scottie, PD, Wraase), Modus wird erkannt. Die ISS sendet zu besonderen Anlässen auf 145,800 MHz.
 en Pictures via slow-scan TV (Robot, Martin, Scottie, PD, Wraase), the mode is detected. The ISS transmits on special occasions on 145.800 MHz.
 es Imágenes por televisión de barrido lento (Robot, Martin, Scottie, PD, Wraase); el modo se detecta solo. La ISS emite en ocasiones especiales en 145,800 MHz.
@@ -6642,6 +6720,12 @@ es Compartir imagen SSTV
 fr Partager l’image SSTV
 pt Compartilhar imagem SSTV
 zh 分享 SSTV 图像
+@ Antippen: Vollbild, mit zwei Fingern zoomen
+en Tap: full screen, zoom with two fingers
+es Toca: pantalla completa, amplía con dos dedos
+fr Touchez : plein écran, zoomez avec deux doigts
+pt Toque: tela cheia, amplie com dois dedos
+zh 点按：全屏，双指缩放
 @ Anmeldung nötig
 en Registration required
 es Registro obligatorio
@@ -6660,7 +6744,7 @@ es Celda prioritaria
 fr Cellule prioritaire
 pt Célula prioritária
 zh 优先小区
-@ Notbetrieb möglich
+@ Minimalbetrieb möglich
 en Minimum mode possible
 es Modo mínimo posible
 fr Mode minimal possible
@@ -6678,6 +6762,12 @@ es Servicios en todo el sistema
 fr Services sur tout le système
 pt Serviços em todo o sistema
 zh 全系统业务
+@ Sprache||TETRA
+en Voice
+es Voz
+fr Voix
+pt Voz
+zh 语音
 @ Daten über Verbindung
 en Circuit mode data
 es Datos en modo circuito
@@ -6732,12 +6822,12 @@ es Busca desde la frecuencia ajustada en pasos de 25 kHz hasta el final de la ba
 fr Recherche à partir de la fréquence réglée par pas de 25 kHz jusqu’à la fin de la bande et s’arrête à la première cellule.
 pt Procura a partir da frequência ajustada em passos de 25 kHz até o fim da banda e para na primeira célula.
 zh 从设定频率起以 25 kHz 步进搜索到频段末尾，遇到第一个小区即停止。
-@ {0} Bursts · {1} SYNC · {2} SYSINFO · {3} CRC-Fehler · Ablage {4} Hz · Güte {5} %
-en {0} bursts · {1} SYNC · {2} SYSINFO · {3} CRC errors · offset {4} Hz · quality {5} %
-es {0} ráfagas · {1} SYNC · {2} SYSINFO · {3} errores CRC · desvío {4} Hz · calidad {5} %
-fr {0} salves · {1} SYNC · {2} SYSINFO · {3} erreurs CRC · écart {4} Hz · qualité {5} %
-pt {0} rajadas · {1} SYNC · {2} SYSINFO · {3} erros CRC · desvio {4} Hz · qualidade {5} %
-zh {0} 个突发 · {1} SYNC · {2} SYSINFO · {3} CRC 错误 · 偏差 {4} Hz · 质量 {5} %
+@ Bursts {0} · SYNC {1} · SYSINFO {2} · CRC-Fehler {3} · Ablage {4} Hz · Güte {5} %
+en Bursts {0} · SYNC {1} · SYSINFO {2} · CRC errors {3} · offset {4} Hz · quality {5} %
+es Ráfagas {0} · SYNC {1} · SYSINFO {2} · errores CRC {3} · desvío {4} Hz · calidad {5} %
+fr Salves {0} · SYNC {1} · SYSINFO {2} · erreurs CRC {3} · écart {4} Hz · qualité {5} %
+pt Rajadas {0} · SYNC {1} · SYSINFO {2} · erros CRC {3} · desvio {4} Hz · qualidade {5} %
+zh 突发 {0} · SYNC {1} · SYSINFO {2} · CRC 错误 {3} · 偏差 {4} Hz · 质量 {5} %
 @ Gefundene Zellen ({0})
 en Cells found ({0})
 es Celdas encontradas ({0})
@@ -6747,8 +6837,8 @@ zh 已发现的小区（{0}）
 @ Starte den Empfang, wähle ein Band und tippe auf „Suchen“.
 en Start reception, choose a band and tap “Search”.
 es Inicia la recepción, elige una banda y toca «Buscar».
-fr Lance la réception, choisis une bande et touche « Rechercher ».
-pt Inicie a recepção, escolha uma banda e toque em “Procurar”.
+fr Lancez la réception, choisissez une bande et touchez « Rechercher ».
+pt Inicie a recepção, escolha uma banda e toque em “Buscar”.
 zh 开始接收，选择频段，然后点击“搜索”。
 @ Ortsbereich {0}
 en Location area {0}
@@ -6944,66 +7034,6 @@ es Código DCS
 fr Code DCS
 pt Código DCS
 zh DCS 数字码
-@ Suche Update …
-en Checking for update …
-es Buscando actualización …
-fr Recherche de mise à jour …
-pt Procurando atualização …
-zh 正在检查更新 …
-@ Nach Updates suchen
-en Check for updates
-es Buscar actualizaciones
-fr Rechercher des mises à jour
-pt Verificar atualizações
-zh 检查更新
-@ Update verfügbar
-en Update available
-es Actualización disponible
-fr Mise à jour disponible
-pt Atualização disponível
-zh 有可用更新
-@ Version {0} ist verfügbar.
-en Version {0} is available.
-es La versión {0} está disponible.
-fr La version {0} est disponible.
-pt A versão {0} está disponível.
-zh 版本 {0} 可用。
-@ Installieren
-en Install
-es Instalar
-fr Installer
-pt Instalar
-zh 安装
-@ Später
-en Later
-es Más tarde
-fr Plus tard
-pt Mais tarde
-zh 稍后
-@ Update wird geladen
-en Downloading update
-es Descargando actualización
-fr Téléchargement de la mise à jour
-pt Baixando atualização
-zh 正在下载更新
-@ Kein Update
-en No update
-es Sin actualización
-fr Pas de mise à jour
-pt Nenhuma atualização
-zh 无更新
-@ Die installierte Version ist aktuell.
-en The installed version is up to date.
-es La versión instalada está actualizada.
-fr La version installée est à jour.
-pt A versão instalada está atualizada.
-zh 已安装的版本是最新的。
-@ Update fehlgeschlagen
-en Update failed
-es Error de actualización
-fr Échec de la mise à jour
-pt Falha na atualização
-zh 更新失败
 @ Digitaler Datenfunk der Flugzeuge, Nachfolger von ACARS. Antenne für ca. 137 MHz (etwa 52 cm), Reichweite bis ca. 200 km.
 en Digital data radio of aircraft, successor of ACARS. Antenna for about 137 MHz (about 52 cm), range up to about 200 km.
 es Radio de datos digital de los aviones, sucesora de ACARS. Antena para unos 137 MHz (unos 52 cm), alcance de hasta unos 200 km.
@@ -7071,3 +7101,81 @@ fr Analogique
 pt Analógico
 zh 模拟
 @ Auto · {0} kHz
+@ Updates dieser Testversion
+en Updates of this test build
+es Actualizaciones de esta versión de prueba
+fr Mises à jour de cette version de test
+pt Atualizações desta versão de teste
+zh 此测试版的更新
+@ Nur wenn du in den Einstellungen „Nach Updates suchen“ antippst, und beim Start, solange „Beim Start nach Updates suchen“ eingeschaltet ist. Heruntergeladen wird erst nach „Installieren“.
+en Only when you tap “Check for updates” in the settings, and at start while “Check for updates at start” is on. The download starts only after “Install”.
+es Solo cuando tocas «Buscar actualizaciones» en los ajustes, y al iniciar mientras «Buscar actualizaciones al iniciar» esté activado. La descarga empieza solo tras «Instalar».
+fr Uniquement quand vous touchez « Rechercher des mises à jour » dans les paramètres, et au démarrage tant que « Rechercher des mises à jour au démarrage » est activé. Le téléchargement ne commence qu’après « Installer ».
+pt Só quando você toca em “Verificar atualizações” nos ajustes, e ao iniciar enquanto “Verificar atualizações ao iniciar” estiver ativado. O download só começa depois de “Instalar”.
+zh 仅在你于设置中点按“检查更新”时，以及在“启动时检查更新”开启期间启动时。只有点按“安装”后才会下载。
+@ Suche Update …
+en Checking for update …
+es Buscando actualización …
+fr Recherche de mise à jour …
+pt Procurando atualização …
+zh 正在检查更新 …
+@ Nach Updates suchen
+en Check for updates
+es Buscar actualizaciones
+fr Rechercher des mises à jour
+pt Verificar atualizações
+zh 检查更新
+@ Beim Start nach Updates suchen
+en Check for updates at start
+es Buscar actualizaciones al iniciar
+fr Rechercher des mises à jour au démarrage
+pt Verificar atualizações ao iniciar
+zh 启动时检查更新
+@ Update verfügbar
+en Update available
+es Actualización disponible
+fr Mise à jour disponible
+pt Atualização disponível
+zh 有可用更新
+@ Version {0} ({1}) liegt auf GitHub, {2} MB. „Installieren“ lädt sie herunter und prüft, ob sie mit demselben Schlüssel signiert ist wie diese App; danach fragt Android.
+en Version {0} ({1}) is on GitHub, {2} MB. “Install” downloads it and checks that it is signed with the same key as this app; then Android asks.
+es La versión {0} ({1}) está en GitHub, {2} MB. «Instalar» la descarga y comprueba que esté firmada con la misma clave que esta app; después pregunta Android.
+fr La version {0} ({1}) est sur GitHub, {2} Mo. « Installer » la télécharge et vérifie qu’elle est signée avec la même clé que cette app ; ensuite Android demande.
+pt A versão {0} ({1}) está no GitHub, {2} MB. “Instalar” a baixa e verifica se ela está assinada com a mesma chave deste app; depois o Android pergunta.
+zh 版本 {0}（{1}）已在 GitHub 上，{2} MB。“安装”会下载它并检查其签名密钥是否与本应用相同；之后由 Android 询问。
+@ Installieren
+en Install
+es Instalar
+fr Installer
+pt Instalar
+zh 安装
+@ Später
+en Later
+es Más tarde
+fr Plus tard
+pt Mais tarde
+zh 稍后
+@ Update wird geladen
+en Downloading update
+es Descargando actualización
+fr Téléchargement de la mise à jour
+pt Baixando atualização
+zh 正在下载更新
+@ Kein Update
+en No update
+es Sin actualización
+fr Pas de mise à jour
+pt Nenhuma atualização
+zh 无更新
+@ Die installierte Version ist aktuell.
+en The installed version is up to date.
+es La versión instalada está actualizada.
+fr La version installée est à jour.
+pt A versão instalada está atualizada.
+zh 已安装的版本是最新的。
+@ Update fehlgeschlagen
+en Update failed
+es Error de actualización
+fr Échec de la mise à jour
+pt Falha na atualização
+zh 更新失败

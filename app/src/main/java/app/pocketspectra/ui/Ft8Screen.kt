@@ -125,7 +125,7 @@ fun Ft8Screen() {
                         FilterChip(selected = freq == f, onClick = { Radio.setFt8(f, mode) }, label = { Text(b.name, maxLines = 1, softWrap = false) })
                     }
                 }
-                if (freq < 24_000_000 && !Radio.hfCapable) {
+                if (freq < 24_000_000 && !hfCapable()) {
                     Text(tr("Unter 24 MHz empfängt nur ein RTL-SDR Blog V4 oder ein V3 mit Direct Sampling (Einstellungen)."), color = Warn, fontSize = Type.Hint)
                 }
             }

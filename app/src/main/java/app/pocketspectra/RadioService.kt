@@ -60,9 +60,11 @@ class RadioService : Service() {
         wakeLock = wl
         if (Radio.source.value.network) acquireWifi()
         // SNR in the notification header: whole dB, at most every 2 s (Android throttles fast updates)
-        snrJob = Radio.scope.launch {
+        // on the main thread, like onDestroy: no notify() after the service is gone; only the
+        // notification changes, the media session (Bluetooth, car display) is not pushed again
+        snrJob = Radio.scope.launch(kotlinx.coroutines.Dispatchers.Main.immediate) {
             Radio.snr.map { snrText(it) }.distinctUntilChanged().collect {
-                refresh(this@RadioService)
+                refreshNotification(this@RadioService)
                 kotlinx.coroutines.delay(2_000)
             }
         }
@@ -144,6 +146,8 @@ class RadioService : Service() {
         running = false
         snrJob?.cancel()
         typeJob?.cancel()
+        // a refresh() from a background thread may have posted it again after the stop
+        getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
         wakeLock?.let { if (it.isHeld) it.release() }
         wifiLocks.forEach { if (it.isHeld) it.release() }
         wifiLocks.clear()
@@ -212,6 +216,12 @@ class RadioService : Service() {
         fun refresh(ctx: Context) {
             if (!running) return
             updateSession()
+            refreshNotification(ctx)
+        }
+
+        /** The notification alone (SNR changes). */
+        private fun refreshNotification(ctx: Context) {
+            if (!running) return
             ctx.getSystemService(NotificationManager::class.java).notify(NOTIF_ID, build(ctx))
         }
 

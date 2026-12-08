@@ -135,7 +135,7 @@ fun SondeScreen() {
             // what the search does right now: the range of the window, or the channel it checks for a sonde
             Text(
                 (scan.current?.let { "${scan.status} · ${formatMhz(it.freq, 3)}" } ?: if (scan.window > 0) tr("{0} · Fenster {1} von {2}", scan.status, scan.window, scan.windows) else scan.status) +
-                    if (undecoded > 0) " · " + tr("{0} nicht dekodiert", countOf(undecoded, tr("Träger"), tr("Träger"))) else "",
+                    if (undecoded > 0) " · " + tr("{0} nicht dekodiert", countOf(undecoded, tr("Träger"), tr("Träger||Mehrzahl"))) else "",
                 color = if (scan.current != null) Good else TextMain, fontSize = Type.Label,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
             )

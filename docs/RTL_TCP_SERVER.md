@@ -123,3 +123,22 @@ Zurück zum Stick am Handy: Einstellungen → Stick-Anschluss → „USB am Hand
 | V4: Frequenzen falsch, Kurzwelle stumm | Treiber von RTL-SDR Blog installieren (siehe oben) |
 | Ton stottert bei Radio/DAB+ | WLAN zu schwach: näher an den Router, 5-GHz-WLAN nutzen, oder Funktionen mit wenig Daten wählen (433 MHz, ACARS) |
 | Meldung „usb_claim_interface error“ auf dem BeagleBone | DVB-T-Treiber nicht gesperrt: Schritt 1 wiederholen und neu starten |
+
+### 3. Server im WLAN ankündigen (optional)
+
+„Server im Netzwerk suchen“ findet einen Server auf zwei Wegen: Die App fragt die Adressen des eigenen WLANs ab, und sie hört auf Server, die sich per DNS-SD (mDNS) als `_rtl_tcp._tcp` ankündigen. Ein angekündigter Server erscheint sofort und mit seinem Namen, auch wenn er auf einem anderen Port läuft. Dazu auf dem Server Avahi installieren (`sudo apt install avahi-daemon`) und die Datei `/etc/avahi/services/rtl_tcp.service` anlegen:
+
+```xml
+<?xml version="1.0" standalone='no'?>
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<service-group>
+  <name replace-wildcards="yes">rtl_tcp auf %h</name>
+  <service>
+    <type>_rtl_tcp._tcp</type>
+    <port>1234</port>
+  </service>
+</service-group>
+```
+
+Avahi liest die Datei sofort. TXT-Einträge braucht die App nicht. Verbunden wird erst, wenn man den gefundenen Server antippt.
+

@@ -10,6 +10,13 @@ import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -106,7 +113,7 @@ fun SstvScreen() {
                         FilterChip(
                             selected = freq == p.freq,
                             onClick = { Radio.setSstv(p.freq, p.demod) },
-                            label = { Text("${p.name} · ${p.demod.label}" + if (p.hf && !Radio.hfCapable) " (KW)" else "", maxLines = 1, softWrap = false) },
+                            label = { Text("${p.name} · ${p.demod.label}" + if (p.hf && !hfCapable()) " (KW)" else "", maxLines = 1, softWrap = false) },
                         )
                     }
                 }
@@ -197,13 +204,20 @@ fun LazyListScope.pictureGrid(images: List<SstvImage>, onOpen: (SstvImage) -> Un
 @Composable
 fun PictureDialog(img: SstvImage, shareTitle: String, onDelete: () -> Unit, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
+    var zoom by remember { mutableStateOf(false) }
+    if (zoom) ZoomImageDialog(img.file, img.mode) { zoom = false }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Surface1,
         title = { Text(img.mode) },
         text = {
             Column {
-                AsyncImage(model = img.file, contentDescription = img.mode, modifier = Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
+                // a weather chart of 1810 px is not readable at dialog width: a tap opens it full screen
+                AsyncImage(
+                    model = img.file, contentDescription = img.mode, contentScale = ContentScale.FillWidth,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).clickable { zoom = true },
+                )
+                Text(tr("Antippen: Vollbild, mit zwei Fingern zoomen"), color = TextDim, fontSize = Type.Hint)
                 Text(
                     SimpleDateFormat("dd.MM.yyyy HH:mm:ss", app.pocketspectra.i18n.I18n.locale).format(Date(img.time)),
                     color = TextDim,
@@ -231,3 +245,29 @@ private fun share(ctx: Context, img: SstvImage, title: String) {
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     ctx.startActivity(Intent.createChooser(send, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
+
+/** A picture full screen: pinch to zoom (up to 8x), drag to move, double tap back to fit. */
+@Composable
+fun ZoomImageDialog(file: java.io.File, description: String, onDismiss: () -> Unit) {
+    var scale by remember { mutableStateOf(1f) }
+    var offset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val state = androidx.compose.foundation.gestures.rememberTransformableState { z, pan, _ ->
+        scale = (scale * z).coerceIn(1f, 8f)
+        offset = if (scale == 1f) androidx.compose.ui.geometry.Offset.Zero else offset + pan
+    }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+            AsyncImage(
+                model = file, contentDescription = description, contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+                    .pointerInput(Unit) { detectTapGestures(onDoubleTap = { scale = 1f; offset = androidx.compose.ui.geometry.Offset.Zero }) }
+                    .transformable(state)
+                    .graphicsLayer(scaleX = scale, scaleY = scale, translationX = offset.x, translationY = offset.y),
+            )
+            androidx.compose.material3.IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Close, tr("Schließen"), tint = androidx.compose.ui.graphics.Color.White)
+            }
+        }
+    }
+}
+

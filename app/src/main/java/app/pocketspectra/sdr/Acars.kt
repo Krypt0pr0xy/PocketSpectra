@@ -92,8 +92,10 @@ class AcarsRunner(private val scope: CoroutineScope) {
         job?.cancel()
         job = scope.launch {
             while (isActive) {
-                poll()
-                _levels.value = NativeSdr.acarsLevels()
+                pollRound("ACARS") {
+                    poll()
+                    _levels.value = Engine.acarsLevels()
+                }
                 delay(500)
             }
         }
@@ -112,9 +114,9 @@ class AcarsRunner(private val scope: CoroutineScope) {
         _messages.value = emptyList()
     }
 
-    /** Reads the byte records from NativeSdr.acarsPoll() (layout in jni.cpp) and parses them. */
+    /** Reads the byte records from Engine.acarsPoll() (layout in jni.cpp) and parses them. */
     private fun poll() {
-        val raw = NativeSdr.acarsPoll()
+        val raw = Engine.acarsPoll()
         var i = 0
         val add = ArrayList<AcarsMessage>()
         while (i + 13 <= raw.size) {

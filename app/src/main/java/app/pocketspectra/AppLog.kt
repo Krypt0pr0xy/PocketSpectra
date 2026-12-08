@@ -3,7 +3,7 @@ package app.pocketspectra
 
 import android.content.Context
 import android.util.Log
-import app.pocketspectra.sdr.NativeSdr
+import app.pocketspectra.sdr.Engine
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -41,7 +41,7 @@ object AppLog {
             if (f.length() > 1_000_000) f.writeText(f.readText().takeLast(400_000))
         }
         file = f
-        NativeSdr.setLogFile(f.absolutePath)
+        Engine.setLogFile(f.absolutePath)
     }
 
     /** Info line; also goes to logcat. */

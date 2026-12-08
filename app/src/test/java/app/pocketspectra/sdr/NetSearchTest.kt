@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.sdr
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import app.pocketspectra.screens.ComposeActivityRule
+import app.pocketspectra.ui.PocketSpectraTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * The no-stick hint and the rtl_tcp search: a found server, even the one used before, is only
+ * listed. Nothing connects by itself and the source the user chose (USB) stays as it is.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w360dp-h780dp-xxhdpi")
+class NetSearchTest {
+    @get:Rule(order = 0) val activity = ComposeActivityRule()
+    @get:Rule(order = 1) val compose = createComposeRule()
+
+    private fun set(owner: Any, name: String, value: Any?) {
+        val f = owner.javaClass.getDeclaredField(name).apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        (f.get(owner) as kotlinx.coroutines.flow.MutableStateFlow<Any?>).value = value
+    }
+
+    @Before fun setUp() {
+        if (!ready) {
+            app.pocketspectra.Diagnostics.install(ApplicationProvider.getApplicationContext())
+            Radio.init(ApplicationProvider.getApplicationContext())
+            ready = true
+        }
+        app.pocketspectra.i18n.I18n.setForTest("de", emptyMap())
+        Radio.prefs.onboardingDone = true
+        Radio.prefs.lastTab = 0
+        // the user once used a server, then chose USB again
+        Radio.prefs.netHost = "192.168.1.20"
+        Radio.prefs.netPort = 1234
+        Radio.prefs.networkSource = false
+        set(Radio, "_source", SourceConfig(false, "192.168.1.20", 1234))
+        set(Radio, "_device", DeviceState.NoDevice)
+        set(Radio, "_function", Function.IDLE)
+    }
+
+    @Test fun rememberedServerIsListedNotConnected() {
+        // a search has just found the remembered server
+        set(NetDiscovery, "_state", DiscoveryState(servers = listOf(FoundServer("192.168.1.20", 1234, "R828D")), lastScan = System.currentTimeMillis()))
+        compose.setContent { PocketSpectraTheme { app.pocketspectra.App() } }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.waitForIdle()
+        assertTrue("server listed", compose.onAllNodesWithText("192.168.1.20:1234", substring = true).fetchSemanticsNodes().isNotEmpty())
+        assertFalse("source switched to the network", Radio.source.value.network)
+        assertFalse("network source stored", Radio.prefs.networkSource)
+        assertEquals(DeviceState.NoDevice, Radio.device.value)
+    }
+
+    @Test fun runningSearchShowsProgressAndCancels() {
+        set(NetDiscovery, "_state", DiscoveryState(scanning = true, done = 40, total = 253))
+        compose.setContent { PocketSpectraTheme { app.pocketspectra.App() } }
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithText("40 von 253", substring = true).fetchSemanticsNodes().isNotEmpty())
+        compose.onAllNodesWithText("Abbrechen").onFirst().performClick()
+        compose.waitForIdle()
+        assertFalse(NetDiscovery.state.value.scanning)
+    }
+
+    private fun noSearch(introOpen: Boolean) {
+        Radio.prefs.onboardingDone = !introOpen
+        val before = NetDiscovery.searches
+        compose.setContent { PocketSpectraTheme { app.pocketspectra.App() } }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(40_000)
+        compose.waitForIdle()
+        assertEquals("searched without a tap", before, NetDiscovery.searches)
+    }
+
+    /** A start without a stick does not search by itself, under the introduction or after it. */
+    @Test fun noSearchAtFirstStart() = noSearch(introOpen = true)
+
+    @Test fun noSearchWithoutATap() = noSearch(introOpen = false)
+
+    companion object { private var ready = false }
+}

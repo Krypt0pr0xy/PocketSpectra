@@ -54,16 +54,24 @@ class Tle(val name: String, val line1: String, val line2: String) {
         }
 
         /** Parses a text with 3-line (name + 2 lines) or 2-line entries. */
+        /** The modulo-10 checksum in column 69: digits count their value, a minus counts 1. */
+        fun checksumOk(line: String): Boolean {
+            if (line.length < 69 || !line[68].isDigit()) return false
+            val sum = line.take(68).sumOf { c -> if (c.isDigit()) c - '0' else if (c == '-') 1 else 0 }
+            return sum % 10 == line[68] - '0'
+        }
+
+        /** Element sets in [text]; a pair of lines whose checksum fails (damaged download) is left out. */
         fun parseAll(text: String): List<Tle> {
             val lines = text.lines().map { it.trimEnd() }.filter { it.isNotEmpty() }
             val out = mutableListOf<Tle>()
             var i = 0
             while (i < lines.size) {
                 if (lines[i].startsWith("1 ") && i + 1 < lines.size && lines[i + 1].startsWith("2 ")) {
-                    runCatching { out += Tle("SAT ${lines[i].substring(2, 7).trim()}", lines[i], lines[i + 1]) }
+                    if (checksumOk(lines[i]) && checksumOk(lines[i + 1])) runCatching { out += Tle("SAT ${lines[i].substring(2, 7).trim()}", lines[i], lines[i + 1]) }
                     i += 2
                 } else if (i + 2 < lines.size && lines[i + 1].startsWith("1 ") && lines[i + 2].startsWith("2 ")) {
-                    runCatching { out += Tle(lines[i].trim(), lines[i + 1], lines[i + 2]) }
+                    if (checksumOk(lines[i + 1]) && checksumOk(lines[i + 2])) runCatching { out += Tle(lines[i].trim(), lines[i + 1], lines[i + 2]) }
                     i += 3
                 } else {
                     i++

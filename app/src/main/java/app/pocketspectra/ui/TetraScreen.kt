@@ -55,10 +55,10 @@ private fun serviceName(s: TetraService) = when (s) {
     TetraService.REGISTRATION -> tr("Anmeldung nötig")
     TetraService.DEREGISTRATION -> tr("Abmeldung nötig")
     TetraService.PRIORITY_CELL -> tr("Vorrangzelle")
-    TetraService.MINIMUM_MODE -> tr("Notbetrieb möglich")
+    TetraService.MINIMUM_MODE -> tr("Minimalbetrieb möglich")
     TetraService.MIGRATION -> tr("Fremdnetze (Migration)")
     TetraService.SYSTEM_WIDE -> tr("Systemweite Dienste")
-    TetraService.VOICE -> tr("Sprache")
+    TetraService.VOICE -> tr("Sprache||TETRA")
     TetraService.CIRCUIT_DATA -> tr("Daten über Verbindung")
     TetraService.PACKET_DATA -> tr("Paketdaten")
     TetraService.ENCRYPTION -> tr("Verschlüsselung")
@@ -138,7 +138,7 @@ fun TetraScreen() {
         if (active) {
             item {
                 Text(
-                    tr("{0} Bursts · {1} SYNC · {2} SYSINFO · {3} CRC-Fehler · Ablage {4} Hz · Güte {5} %", st.bursts, st.syncs, st.sysinfos, st.crcErrors, st.freqErrHz, (st.quality * 100).toInt()),
+                    tr("Bursts {0} · SYNC {1} · SYSINFO {2} · CRC-Fehler {3} · Ablage {4} Hz · Güte {5} %", st.bursts, st.syncs, st.sysinfos, st.crcErrors, st.freqErrHz, (st.quality * 100).toInt()),
                     color = TextDim, fontSize = Type.Hint,
                 )
             }

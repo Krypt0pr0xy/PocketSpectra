@@ -142,4 +142,31 @@ class Dcf77CodeTest {
         c6.add(decode(dcf77Bits(2017, 1, 1, 0, 59, a2 = true))!!, 60, 59)
         assertTrue(c6.add(decode(dcf77Bits(2017, 1, 1, 1, 0, a2 = true, leap = true))!!, 121, 60))
     }
+
+    /** A confirmed time that is running is not replaced by a pair of minutes with the same two bit errors. */
+    @Test fun runningTimeIsReplacedOnlyAfterThreeMinutes() {
+        fun min(h: Int, mi: Int, cest: Boolean = false) = Dcf77Code.decode(dcf77Bits(2026, 12, 7, h, mi, cest), 59)!!
+        val running = min(14, 20)
+        // ten minutes later the clock says 14:30; two minutes with the minute tens flipped say 14:20
+        assertTrue(Dcf77Code.accept(running, 1_000, min(14, 30), 1_000 + 600, 2))
+        assertFalse(Dcf77Code.accept(running, 1_000, min(14, 20), 1_000 + 600, 2))
+        // Z1/Z2 swapped: one hour off
+        assertFalse(Dcf77Code.accept(running, 1_000, min(14, 30, cest = true), 1_000 + 600, 2))
+        // the real change to summer time keeps the same UTC and is taken
+        assertTrue(Dcf77Code.accept(running, 1_000, min(15, 30, cest = true), 1_000 + 600, 2))
+        // three minutes in a row that agree with each other win (the clock really jumped)
+        assertTrue(Dcf77Code.accept(running, 1_000, min(14, 20), 1_000 + 600, Dcf77Code.REPLACE_RUN))
+        // nothing running yet: the first confirmation is taken
+        assertTrue(Dcf77Code.accept(null, -1, min(14, 20), 1_000, 2))
+    }
+
+    @Test fun chainCountsMinutesInARow() {
+        val c = Dcf77Code.Chain()
+        fun min(mi: Int) = Dcf77Code.decode(dcf77Bits(2026, 12, 7, 14, mi), 59)!!
+        assertEquals(0, c.run())
+        c.add(min(1), 60, 59); assertEquals(1, c.run())
+        c.add(min(2), 120, 59); assertEquals(2, c.run())
+        c.add(min(3), 180, 59); assertEquals(3, c.run())
+        c.fail(); assertEquals(0, c.run())
+    }
 }

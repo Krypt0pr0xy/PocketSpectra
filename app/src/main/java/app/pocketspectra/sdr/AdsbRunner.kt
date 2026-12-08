@@ -87,7 +87,11 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
         _error.value = null
         _aircraft.value = emptyList()
         _tracks.value = emptyMap()
-        val dir = File(ctx.cacheDir, "adsb").apply { deleteRecursively(); mkdirs() }
+        // a folder of its own per start: the previous dump1090 is stopped in the background and
+        // may still write its JSON for a moment, which must not land in the new reception
+        val parent = File(ctx.cacheDir, "adsb").apply { mkdirs() }
+        parent.listFiles()?.forEach { it.deleteRecursively() }
+        val dir = File(parent, System.currentTimeMillis().toString()).apply { mkdirs() }
         val fifo = try {
             tool.makeFifo("adsb.fifo")
         } catch (e: Exception) {
@@ -101,7 +105,7 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
         home?.let { (lat, lon) -> args += listOf("--lat", "%.4f".format(java.util.Locale.US, lat), "--lon", "%.4f".format(java.util.Locale.US, lon)) }
         _error.value = tool.start(args, onExit = { msg -> if (msg != null) _error.value = msg })
         if (_error.value != null) return
-        NativeSdr.rawSetFifo(fifo)
+        Engine.rawSetFifo(fifo)
 
         val file = File(dir, "aircraft.json")
         val stats = File(dir, "stats.json")
@@ -142,7 +146,7 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
     /** Ends dump1090 and the JSON polling. */
     fun stop() {
         tool.stop()  // first: its end is then not taken for a crash
-        NativeSdr.rawSetFifo(null)
+        Engine.rawSetFifo(null)
         poll?.cancel()
         poll = null
         _msgRate.value = 0.0

@@ -42,6 +42,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,6 +52,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import app.pocketspectra.data.Memory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import app.pocketspectra.data.bandAt
 import app.pocketspectra.data.formatFreq
 import app.pocketspectra.sdr.Radio
@@ -67,13 +71,23 @@ fun MemorySheet(currentFreq: Long, onDismiss: () -> Unit) {
     var saveNew by rememberSaveable { mutableStateOf(false) }
     val groups = Radio.memoryGroups
     val list = all.filter { group == null || it.group == group }
+    val scope = rememberCoroutineScope()
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val n = runCatching {
-            val text = ctx.contentResolver.openInputStream(uri)!!.bufferedReader().readText()
-            Radio.importMemories(text)
-        }.getOrElse { -1 }
-        Toast.makeText(ctx, if (n >= 0) tr("{0} importiert", countOf(n, tr("Kanal"), tr("Kanäle"))) else tr("Datei konnte nicht gelesen werden"), Toast.LENGTH_SHORT).show()
+        // off the main thread and at most 1 MB: a raw recording picked by mistake (hundreds of
+        // MB, the picker allows any file) must not freeze the app
+        scope.launch {
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    ctx.contentResolver.openInputStream(uri)!!.use { inp ->
+                        val b = inp.readNBytesCompat(IMPORT_MAX + 1)
+                        if (b.size > IMPORT_MAX) null else String(b, Charsets.UTF_8)
+                    }
+                }.getOrNull()
+            }
+            val n = text?.let { t -> runCatching { Radio.importMemories(t) }.getOrElse { -1 } } ?: -1
+            Toast.makeText(ctx, if (n >= 0) tr("{0} importiert", countOf(n, tr("Kanal"), tr("Kanäle"))) else tr("Datei konnte nicht gelesen werden"), Toast.LENGTH_SHORT).show()
+        }
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Surface1) {
@@ -89,7 +103,7 @@ fun MemorySheet(currentFreq: Long, onDismiss: () -> Unit) {
                 FilterChip(selected = group == null, onClick = { group = null }, label = { Text(tr("Alle ({0})", all.size), maxLines = 1, softWrap = false) })
                 groups.forEach { g ->
                     val n = all.count { it.group == g }
-                    FilterChip(selected = group == g, onClick = { group = g }, label = { Text("$g ($n)", maxLines = 1, softWrap = false) })
+                    FilterChip(selected = group == g, onClick = { group = g }, label = { Text("${Memory.groupLabel(g)} ($n)", maxLines = 1, softWrap = false) })
                 }
             }
         }
@@ -118,7 +132,7 @@ fun MemorySheet(currentFreq: Long, onDismiss: () -> Unit) {
                         Column(Modifier.weight(1f)) {
                             Text(m.name, fontWeight = FontWeight.SemiBold, fontSize = Type.Lead)
                             Text(
-                                "${formatFreq(m.freq)} · ${m.demod.label} · ${m.group}",
+                                "${formatFreq(m.freq)} · ${m.demod.label} · ${Memory.groupLabel(m.group)}",
                                 color = TextDim,
                                 fontSize = Type.Caption,
                             )
@@ -226,3 +240,17 @@ private fun exportMemories(ctx: Context) {
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     ctx.startActivity(Intent.createChooser(send, tr("Kanäle exportieren")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
+
+private const val IMPORT_MAX = 1 shl 20
+
+/** Up to [max] bytes (InputStream.readNBytes needs Android 13). */
+private fun java.io.InputStream.readNBytesCompat(max: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buf = ByteArray(8192)
+    while (out.size() < max) {
+        val n = read(buf, 0, minOf(buf.size, max - out.size())); if (n < 0) break
+        out.write(buf, 0, n)
+    }
+    return out.toByteArray()
+}
+
