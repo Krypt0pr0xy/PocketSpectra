@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -65,8 +66,9 @@ object Updater {
         val job = currentCoroutineContext()
         val f = UpdateRules.download(httpsFetcher, r, dir(ctx), active = { job.isActive }, progress = progress)
         try {
-            val info = ctx.packageManager.getPackageArchiveInfo(f.path, PackageManager.GET_SIGNING_CERTIFICATES)
-            UpdateRules.verifyArchive(installed(ctx), info?.let { identity(it) }, r)
+            @Suppress("DEPRECATION")  // GET_SIGNATURES: needed below Android 11, see archiveFlags
+            val info = ctx.packageManager.getPackageArchiveInfo(f.path, UpdateRules.archiveFlags(Build.VERSION.SDK_INT))
+            UpdateRules.verifyArchive(installed(ctx), identity(info), r)
         } catch (e: Throwable) { f.delete(); throw e }
         f
     }
@@ -82,9 +84,9 @@ object Updater {
 
     private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 
-    /** null when the package carries no readable signing information. */
-    private fun identity(p: PackageInfo): ApkIdentity? {
-        val s = p.signingInfo ?: return null
+    /** null when there is no package or it carries no readable signing information (refused). */
+    internal fun identity(p: PackageInfo?): ApkIdentity? {
+        val s = p?.signingInfo ?: return null
         val multiple = s.hasMultipleSigners()
         val signers = s.apkContentsSigners.orEmpty().map { sha(it.toByteArray()) }.toSet()
         val history = if (multiple) emptySet() else s.signingCertificateHistory.orEmpty().map { sha(it.toByteArray()) }.toSet()

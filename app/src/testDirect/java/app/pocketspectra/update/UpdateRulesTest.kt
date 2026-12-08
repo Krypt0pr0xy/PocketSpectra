@@ -166,4 +166,22 @@ class UpdateRulesTest {
         // the file must be the version that was announced
         refused { UpdateRules.verifyArchive(installed, good.copy(versionCode = 11600), release) }
     }
+
+    /** Android 9 and 10 fill signingInfo of an archive only with GET_SIGNATURES as well. */
+    @Test fun archiveFlagsPerApiLevel() {
+        assertEquals(android.content.pm.PackageManager.GET_SIGNATURES, UpdateRules.GET_SIGNATURES)
+        assertEquals(android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES, UpdateRules.GET_SIGNING_CERTIFICATES)
+        for (sdk in 28..29) {
+            val f = UpdateRules.archiveFlags(sdk)
+            assertTrue("API $sdk", f and UpdateRules.GET_SIGNATURES != 0 && f and UpdateRules.GET_SIGNING_CERTIFICATES != 0)
+        }
+        for (sdk in 30..36) assertEquals("API $sdk", UpdateRules.GET_SIGNING_CERTIFICATES, UpdateRules.archiveFlags(sdk))
+    }
+
+    /** No package info or no signing info: no identity, and the update is refused. */
+    @Test fun noSigningInfoFailsClosed() {
+        assertNull(Updater.identity(null))
+        assertNull(Updater.identity(android.content.pm.PackageInfo().apply { packageName = "app.pocketspectra" }))
+        refused { UpdateRules.verifyArchive(installed, Updater.identity(null), release) }
+    }
 }
