@@ -2687,9 +2687,16 @@ object Radio : UsbConnector.Listener {
         p25Search = scope.launch {
             var f = fromHz
             while (isActive && f <= toHz) {
-                _p25Freq.value = f
-                Engine.analogTune(f)
-                p25.start(f)
+                // each step on the main thread, where leaving P25 cancels the search: a step
+                // either runs before that or not at all (never retunes the next function)
+                val stepped = withContext(Dispatchers.Main) {
+                    if (!isActive || _function.value != Function.P25) return@withContext false
+                    _p25Freq.value = f
+                    Engine.analogTune(f)
+                    p25.start(f)
+                    true
+                }
+                if (!stepped) return@launch
                 var waited = 0
                 while (waited < 5000) {
                     delay(200)
@@ -2702,9 +2709,12 @@ object Radio : UsbConnector.Listener {
                 if (p25.site.value.valid) break
                 f += step
             }
-            prefs.p25Freq = _p25Freq.value
-            _p25Searching.value = false
-            p25Search = null
+            withContext(Dispatchers.Main) {
+                if (!isActive) return@withContext  // the canceller reset the state already
+                prefs.p25Freq = _p25Freq.value
+                _p25Searching.value = false
+                p25Search = null
+            }
         }
     }
 
