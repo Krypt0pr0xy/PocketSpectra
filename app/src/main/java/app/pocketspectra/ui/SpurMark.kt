@@ -139,7 +139,7 @@ fun SpurFilterBadge(freqHz: Long, bandwidth: Int, active: Boolean) {
         },
         confirmButton = { TextButton(onClick = close) { Text("OK") } },
         dismissButton = {
-            TextButton(onClick = { Radio.updateSettings { it.copy(spurFilter = false) }; close() }) { Text(tr("Automatischen Filter ausschalten")) }
+            TextButton(onClick = { Radio.updateSettings { it.copy(spurFilter = false) }; close() }) { Text(tr("Störfilter ganz ausschalten, auch eigene Störsignale")) }
         },
     )
 }
