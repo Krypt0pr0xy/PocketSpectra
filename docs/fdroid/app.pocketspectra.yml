@@ -3,9 +3,14 @@
 # https://f-droid.org/docs/Build_Metadata_Reference/ (read 2026-12-07). See docs/RELEASE.md, section "F-Droid".
 #
 # Anti-Features: none declared. By F-Droid's definitions (https://f-droid.org/docs/Anti-Features/,
-# read 2026-12-07) none applies to the build without updater:
-#   Tracking     - no: the aircraft lookup (adsbdb.com) is off until the user switches it on, there
-#                  is no statistics or crash upload, and the store build has no update check.
+# read 2026-12-07) none applies to the build below:
+#   Tracking     - no: the aircraft lookup (adsbdb.com) is off until the user switches it on, and
+#                  there is no statistics or crash upload.
+#   Update check - the 1.14.3 build below (gradle: yes) still contains the in-app updater's code.
+#                  It acts only in an APK that declares REQUEST_INSTALL_PACKAGES, which this build
+#                  does not, so it is inactive and never contacts GitHub. From the first tagged
+#                  version with the "store" distribution (gradle: store, see the build) the code
+#                  is not in the APK at all.
 #   TetheredNet  - no: the map tile server can be changed in the settings.
 #   NonFreeNet   - reviewer's call: CelesTrak (satellite elements, refreshed when the satellite page
 #                  is opened; a bundled set works offline) and adsbdb.com / airport-data.com (opt-in
