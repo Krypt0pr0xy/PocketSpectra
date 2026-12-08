@@ -1,0 +1,1 @@
+Le SNR s’affiche désormais aussi dans l’en-tête de la notification.

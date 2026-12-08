@@ -1,0 +1,1 @@
+Nuevo: filtrar interferencias a mano. Sintonice la interferencia y toque «Interferencia» sobre el espectro: la app comprueba la señal y, si es una línea estrecha, la filtra a partir de ahora. Lista y borrado en Ajustes → Interferencias.

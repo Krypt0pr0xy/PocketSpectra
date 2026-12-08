@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 import java.util.Properties
 
 plugins {
@@ -31,13 +32,13 @@ gradle.taskGraph.whenReady {
 
 android {
     namespace = "app.pocketspectra"
-    compileSdk = 35
+    compileSdk = 36
     ndkVersion = "27.0.12077973"
 
     defaultConfig {
         applicationId = "app.pocketspectra"
         minSdk = 28
-        targetSdk = 35
+        targetSdk = 36
         // Both are literals on purpose: F-Droid finds new versions by reading this file at each
         // tag with regular expressions, it does not run Gradle. From the release after 1.8.2:
         // versionCode = major * 10000 + minor * 100 + patch (1.8.3 -> 10803). VersionCodeTest
@@ -151,7 +152,7 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")          // aircraft photos (Apache-2.0)
     testImplementation("junit:junit:4.13.2")
     // UI screenshots on the PC (Robolectric + Roborazzi), not part of the app
-    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.29.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.29.0")
     testImplementation("androidx.compose.ui:ui-test-junit4")

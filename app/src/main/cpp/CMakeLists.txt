@@ -154,3 +154,8 @@ add_library(pocketspectra SHARED
 target_link_libraries(pocketspectra rtlsdr welle mbe ft8 codec2 aaudio log android)
 target_compile_definitions(pocketspectra PRIVATE PS_WITH_MBE)
 target_compile_options(pocketspectra PRIVATE -Wall -Wextra)
+# Only the JNI entry points (JNIEXPORT) are exported: the engine's own code is hidden, the symbols
+# of the static libraries above are not re-exported, and code nothing calls is dropped by the linker
+set_target_properties(pocketspectra PROPERTIES
+    C_VISIBILITY_PRESET hidden CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+target_link_options(pocketspectra PRIVATE -Wl,--exclude-libs,ALL -Wl,--gc-sections)

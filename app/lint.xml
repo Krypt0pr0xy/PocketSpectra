@@ -4,4 +4,10 @@
     <issue id="ObsoleteSdkInt">
         <ignore path="src/main/res/mipmap-anydpi-v26" />
     </issue>
+    <!-- new with the lint of AGP 8.9: style hints to use KTX extension functions; the code base
+         uses the plain platform calls throughout -->
+    <issue id="UseKtx" severity="ignore" />
+    <!-- new with the lint of AGP 8.9: reports stopService(Intent(...)) as if the Intent were a
+         lambda that has to be the same instance; stopService matches by component, not by instance -->
+    <issue id="ImplicitSamInstance" severity="ignore" />
 </lint>

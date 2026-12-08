@@ -1,0 +1,1 @@
+Sem stick USB, o app agora procura automaticamente servidores rtl_tcp no Wi-Fi; servidores encontrados conectam com um toque, e o último usado conecta sozinho. Também nas configurações: procurar servidores na rede.

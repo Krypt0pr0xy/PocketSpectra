@@ -1,11 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+: backup and device transfer take only the settings (channels, stations, choices).
-     Not: logs and error report, pager messages, recordings, pictures, maps, caches. -->
+<!-- No backup and no device transfer: the settings hold the last position, the rtl_tcp server
+     address and the own tile server, and the app tells the user the position stays on the device.
+     allowBackup="false" in the manifest switches off backup up to Android 11 and the cloud backup
+     on Android 12+; on Android 12+ some devices still transfer apps device to device unless these
+     rules exclude everything. A section without rules would mean "everything". -->
 <data-extraction-rules>
     <cloud-backup>
-        <include domain="sharedpref" path="." />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
     </cloud-backup>
     <device-transfer>
-        <include domain="sharedpref" path="." />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
     </device-transfer>
 </data-extraction-rules>

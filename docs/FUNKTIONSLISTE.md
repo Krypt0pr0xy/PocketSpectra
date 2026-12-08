@@ -32,14 +32,14 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | `host:name` | Signaltest in `tests/run_all.sh` |
 | `junit:Klasse` | JUnit-Testklasse in `app/src/test` |
 | `ui:V-05` | Oberflächentest: Bedienelement in der echten Handy-Oberfläche vorhanden |
-| `galerie:g01_radio` | Bildschirmfoto der Galerie (5 Größen) wird erzeugt, ohne dass etwas abstürzt |
+| `galerie:g01_radio` | Bildschirm der Galerie wird in 5 Größen aufgebaut, ohne dass etwas abstürzt (Bilddateien nur mit `-Proborazzi.test.record=true`) |
 
 ## A – Allgemein
 
 | Nr | Funktion | Wo | Automatisch geprüft | Gerätetest |
 |---|---|---|---|---|
 | A-01 | Sprachen (EN, DE, ES, FR, PT, ZH), Wahl in der Einführung und in den Einstellungen, sofortige Umstellung, Zahlenformat je Sprache | Einführung, Einstellungen | `junit:I18nTest` `ui:A-01` `galerie:g40_en_einfuehrung` `galerie:g41_zh_433` | ja |
-| A-02 | Stick am USB: Erlaubnis, „Stick bereit“, automatisches Neuverbinden, Stick-Fehler | oben rechts | `host:engine` `galerie:g20_kein_stick` `galerie:g32_verbinde_neu` `galerie:g32b_stick_fehler` | ja |
+| A-02 | Stick am USB: Erlaubnis, „Stick bereit“, automatisches Neuverbinden, Stick-Fehler; ohne USB-Dienst im Gerät kein Absturz, nur der Netzwerk-Stick | oben rechts | `host:engine` `junit:UsbConnectorTest` `galerie:g20_kein_stick` `galerie:g32_verbinde_neu` `galerie:g32b_stick_fehler` | ja |
 | A-03 | Stick im Netzwerk (rtl_tcp): Verbinden, Fehlermeldungen, Datenrate | Einstellungen | `host:engine` `ui:A-03` `galerie:g18b_einstellungen_netzwerk` `galerie:g32c_rtl_tcp_belegt` `galerie:g32d_wlan_langsam` | ja |
 | A-04 | Empfang im Hintergrund, Benachrichtigung und Sperrbildschirm mit Sendername und Knöpfen, Kopfhörer- und Autotasten | Benachrichtigung | `junit:MediaTextTest` | ja |
 | A-05 | SNR-Anzeige neben dem App-Namen für alle Funktionen mit einem Kanal, DAB+ und ADS-B | oben | `host:snr` `ui:F-06` `galerie:g01_radio` | ja |
@@ -182,6 +182,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | T-05 | Bedienelemente in der echten Handy-Oberfläche erreichbar | – | `junit:ControlsPresentTest` | – |
 | T-06 | Versionsnummer: versionCode und versionName stehen für F-Droid lesbar in der Build-Datei und passen zusammen (ab 1.8.3: Haupt × 10000 + Neben × 100 + Patch) | – | `junit:VersionCodeTest` | – |
 | T-07 | Decoder-Programme laufen auf Geräten mit 16-KB-Speicherseiten (Android 15+, Google Play) und enthalten keine Pfade des Build-Rechners | – | `junit:NativeLibsTest` | – |
+| T-08 | Manifest: keine Android-Sicherung und keine Geräteübertragung der Einstellungen (Standort, Serveradressen), Ziel-API 36 oder höher (Google Play), Hintergrunddienst als „verbundenes Gerät“ und nur zusätzlich „Medienwiedergabe“, USB-Host nicht Pflicht | – | `junit:ManifestTest` | – |
 
 ## Entfernt
 

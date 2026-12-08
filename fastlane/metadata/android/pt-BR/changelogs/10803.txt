@@ -1,0 +1,3 @@
+FM estéreo: a subportadora agora é demodulada como a norma define, com separação total dos canais (antes era quase mono).
+Muitas correções após uma revisão do código: sem travamentos por dados recebidos danificados, sem navios AIS fantasmas, reconexão mais confiável, o áudio abaixa para a navegação e silencia em chamadas, banda aérea na grade de 8,33 kHz, menos dados no registro.
+Decodificadores compilados para aparelhos com páginas de memória de 16 KB.

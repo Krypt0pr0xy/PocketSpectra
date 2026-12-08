@@ -1,0 +1,1 @@
+Sans clé USB, l’application cherche désormais automatiquement des serveurs rtl_tcp sur le Wi-Fi ; un serveur trouvé se connecte d’une touche, le dernier utilisé se connecte tout seul. Aussi dans les réglages : chercher des serveurs sur le réseau.

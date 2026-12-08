@@ -1,9 +1,12 @@
-# Every push and pull request: decoder programs rebuilt from third_party/ (must give the
+# Every push to main, every release tag and every pull request: decoder programs rebuilt from third_party/ (must give the
 # committed files bit for bit), JUnit, lint, release build (unsigned) and the host signal tests.
+# Actions are pinned to commits (the tag is in the comment); update both together.
 name: CI
 on:
   push:
     branches: [main]
+    # a release tag (docs/RELEASE.md) gets its own run: the tagged commit is what is published
+    tags: ["v*"]
   pull_request:
 permissions:
   contents: read
@@ -12,11 +15,26 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
+          # Gradle's dependency and wrapper caches, keyed on the build files
+          cache: gradle
+      # What the tests fetch outside Gradle: Robolectric's Android runtime jars (into ~/.m2 at the
+      # first test run) and the three recordings of scripts/fetch_testdata.sh (SHA-256 checked).
+      # From the cache a run does not depend on those hosts being reachable.
+      - name: Cache der Testdaten
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository/org/robolectric
+            tests/data/nexus_433.92M_250k.cu8
+            tests/data/acurite3n1_433.92M_250k.cu8
+            tests/data/dab_melbourne_9A_2048k.cu8
+          key: testdata-${{ hashFiles('app/build.gradle.kts', 'scripts/fetch_testdata.sh') }}
+          restore-keys: testdata-
       - name: Werkzeuge
         run: |
           sudo apt-get update -qq
@@ -24,7 +42,7 @@ jobs:
       - name: Android NDK und CMake
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1" >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1" >/dev/null
           echo "sdk.dir=$ANDROID_HOME" > local.properties
       - name: Decoder-Programme neu bauen und vergleichen
         run: |
@@ -34,12 +52,20 @@ jobs:
       # When the comparison fails: the programs this run built, to look at or to commit.
       - name: Neu gebaute Programme bei Abweichung hochladen
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jniLibs-rebuilt
           path: app/src/main/jniLibs
           retention-days: 7
       - name: JUnit, Lint, Release-Build
         run: ./gradlew --no-daemon lintDebug testDebugUnitTest assembleRelease
+      # The unsigned release build of this commit, to compare with a build made elsewhere
+      # (reproducibility, docs/RELEASE.md).
+      - name: Release-APK hochladen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-unsigned
+          path: app/build/outputs/apk/**/*.apk
+          retention-days: 7
       - name: Signaltests
         run: PERF_SECS=60 bash tests/run_all.sh

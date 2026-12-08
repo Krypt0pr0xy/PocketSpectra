@@ -1,0 +1,3 @@
+新解码器：FT8 和 FT4、RTTY、气象传真、DCF77 授时信号、CW 莫尔斯码、9600 波特分组无线电以及分组监视器。
+数字语音：M17 带语音（Codec 2）；D-STAR 和 System Fusion 显示呼号、文本和位置。
+无线电探空仪：除 RS41 外新增 Graw DFM、Meteomodem M10 和 M20，在 400-406 MHz 内搜索频率，RS41 纠错。

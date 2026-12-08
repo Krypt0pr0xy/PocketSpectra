@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Downloads the real-world test recordings that are not stored in the repository (no licence
 # statement at their source) into tests/data and checks them by SHA-256.
 #   nexus_433.92M_250k.cu8      rtl_433_tests: tests/nexus/03/g027_433.92M_250k.cu8
@@ -11,7 +12,8 @@
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 D=$ROOT/tests/data
-B=https://raw.githubusercontent.com/merbanan/rtl_433_tests/master/tests
+# a fixed commit of rtl_433_tests (2026-11-29), not the moving branch master
+B=https://raw.githubusercontent.com/merbanan/rtl_433_tests/38fe4dabbe6e7646941f0e0802bf886796e3fc74/tests
 mkdir -p "$D"
 
 check() { # file sha256

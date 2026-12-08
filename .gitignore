@@ -10,7 +10,7 @@ __pycache__/
 *.pyc
 
 # APKs are distributed via releases, not stored in git
-releases/*.apk
+releases/
 # signing key and passwords: never commit, keep a backup
 keystore/
 keystore.properties

@@ -2361,7 +2361,7 @@ object Radio : UsbConnector.Listener {
     // ------------------------------------------------------------------ DMR / dPMR / M17 (own decoders, mbelib, codec2), D-STAR / YSF (signalling only)
 
     /** Functions whose sound the user listens to; D-STAR and System Fusion are read without voice and stay silent. */
-    private fun playsAudio(f: Function) = f == Function.RADIO || f == Function.DAB || (f == Function.DIGIVOICE && _voiceMode.value.speech)
+    fun playsAudio(f: Function) = f == Function.RADIO || f == Function.DAB || (f == Function.DIGIVOICE && _voiceMode.value.speech)
 
     private val _voiceFreq = MutableStateFlow(438_000_000L)
     val voiceFreq: StateFlow<Long> = _voiceFreq

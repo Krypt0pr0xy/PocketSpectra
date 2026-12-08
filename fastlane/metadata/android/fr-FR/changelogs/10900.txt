@@ -1,0 +1,3 @@
+Nouveaux décodeurs : FT8 et FT4, RTTY, fax météo, signal horaire DCF77, Morse en CW, packet radio à 9600 bauds et un moniteur de paquets.
+Phonie numérique : M17 avec la voix (Codec 2) ; D-STAR et System Fusion affichent indicatifs, texte et position.
+Radiosondes : Graw DFM, Meteomodem M10 et M20 en plus de la RS41, recherche de fréquence sur 400-406 MHz, correction d’erreurs pour la RS41.

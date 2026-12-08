@@ -1,0 +1,1 @@
+Nuevo: visualización de redes TETRA en la pestaña Digital. Muestra red, país, código de color, área de localización, portadora principal y servicios de una celda, con búsqueda en la banda. Sin llamadas, abonados ni mensajes cortos.

@@ -23,7 +23,9 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 import app.pocketspectra.sdr.Radio
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -33,6 +35,7 @@ class RadioService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private val wifiLocks = mutableListOf<WifiManager.WifiLock>()
     private var snrJob: kotlinx.coroutines.Job? = null
+    private var typeJob: kotlinx.coroutines.Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -63,6 +66,11 @@ class RadioService : Service() {
                 kotlinx.coroutines.delay(2_000)
             }
         }
+        // the foreground service type follows the function: media playback only while sound plays
+        typeJob = Radio.scope.launch {
+            combine(Radio.function, Radio.voiceMode) { f, _ -> serviceTypes(f) }
+                .distinctUntilChanged().drop(1).collect { goForeground() }
+        }
         session = MediaSession(this, "PocketSpectra").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onSkipToNext() = Radio.skipStation(1)
@@ -88,10 +96,24 @@ class RadioService : Service() {
         }.onFailure { AppLog.w("WLAN-Sperre nicht möglich: $it") }
     }
 
+    /**
+     * Foreground service types for a function: always "connected device" (the stick on USB or the
+     * rtl_tcp server on the network is used while the screen is off), "media playback" in addition
+     * only while the function plays sound (radio, DAB+, digital voice with speech). Silent decoders
+     * (ADS-B, 433 MHz, AIS, pager, sondes, ...) are not media playback.
+     */
+    @SuppressLint("InlinedApi")  // ServiceCompat ignores the service type below API 29
+    private fun serviceTypes(f: app.pocketspectra.sdr.Function): Int =
+        ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
+            (if (Radio.playsAudio(f)) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+
     /** Shows the ongoing notification (what is playing + stop button). */
     @SuppressLint("InlinedApi")  // ServiceCompat ignores the service type below API 29
     private fun goForeground() {
         runCatching {
+            ServiceCompat.startForeground(this, NOTIF_ID, build(this), serviceTypes(Radio.function.value))
+        }.recoverCatching {
+            // never leave the service without startForeground(): Android ends the app after a few seconds
             ServiceCompat.startForeground(
                 this, NOTIF_ID, build(this), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
             )
@@ -121,6 +143,7 @@ class RadioService : Service() {
     override fun onDestroy() {
         running = false
         snrJob?.cancel()
+        typeJob?.cancel()
         wakeLock?.let { if (it.isHeld) it.release() }
         wifiLocks.forEach { if (it.isHeld) it.release() }
         wifiLocks.clear()

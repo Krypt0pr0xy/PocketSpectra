@@ -26,7 +26,12 @@ class UsbConnector(private val ctx: Context, private val listener: Listener) {
         fun onAttached()
     }
 
-    private val usb = ctx.getSystemService(Context.USB_SERVICE) as UsbManager
+    // null on a device without USB host or accessory support (the app does not require USB host):
+    // then there is never a stick, only the network source
+    private val usb: UsbManager? = ctx.getSystemService(Context.USB_SERVICE) as? UsbManager
+
+    /** False on a device without a USB service: no stick can be found or opened. */
+    val available: Boolean get() = usb != null
     private val knownIds: Set<Pair<Int, Int>> = loadIds()
     private var connection: UsbDeviceConnection? = null
     private var device: UsbDevice? = null
@@ -54,6 +59,10 @@ class UsbConnector(private val ctx: Context, private val listener: Listener) {
     }
 
     init {
+        if (usb != null) register()
+    }
+
+    private fun register() {
         // USB attach/detach come from the system and need an exported receiver. The permission
         // answer comes through our own PendingIntent: a receiver that is not exported, so no
         // other app can send a fake "denied" that would cancel a reconnect.
@@ -81,19 +90,20 @@ class UsbConnector(private val ctx: Context, private val listener: Listener) {
     }
 
     /** First connected stick with a known ID, or null. */
-    fun findDevice(): UsbDevice? = usb.deviceList.values.firstOrNull { (it.vendorId to it.productId) in knownIds }
+    fun findDevice(): UsbDevice? = usb?.deviceList.orEmpty().values.firstOrNull { (it.vendorId to it.productId) in knownIds }
 
     /** True if the app may open [d]. */
-    fun hasPermission(d: UsbDevice) = usb.hasPermission(d)
+    fun hasPermission(d: UsbDevice) = usb?.hasPermission(d) == true
 
     /** "0bda:2838 RTL2838UHIDIR" for logs and the error report. */
     fun describe(d: UsbDevice) = String.format(java.util.Locale.US, "%04x:%04x %s", d.vendorId, d.productId, d.productName ?: "")
 
     /** All USB devices (for the log and the error report). */
-    fun describeAll(): String = usb.deviceList.values.joinToString { describe(it) }.ifEmpty { "keine" }
+    fun describeAll(): String = usb?.deviceList.orEmpty().values.joinToString { describe(it) }.ifEmpty { "keine" }
 
     /** Shows Android's USB permission dialog; the answer arrives as broadcast -> Listener. */
     fun requestPermission(d: UsbDevice) {
+        val usb = usb ?: return
         val intent = Intent(ACTION_PERMISSION).setPackage(ctx.packageName)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or
             (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
@@ -103,7 +113,7 @@ class UsbConnector(private val ctx: Context, private val listener: Listener) {
     /** Opens the device; returns the file descriptor or -1. */
     fun open(d: UsbDevice): Int {
         close()
-        val c = usb.openDevice(d) ?: return -1
+        val c = usb?.openDevice(d) ?: return -1
         connection = c
         device = d
         return c.fileDescriptor

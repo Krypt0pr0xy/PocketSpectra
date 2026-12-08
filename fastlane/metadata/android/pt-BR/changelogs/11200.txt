@@ -1,0 +1,1 @@
+Novo: temas (Configurações → Aparência): Padrão, Contraste, Folhetim, Revista e Terminal, cada um claro, escuro ou conforme o sistema. Filtro de interferências também para DAB+, ADS-B, 433 MHz, AIS e ACARS.

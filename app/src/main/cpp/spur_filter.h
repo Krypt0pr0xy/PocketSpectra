@@ -174,7 +174,7 @@ private:
     bool refOk_ = false;
     cf refNom_{1, 0}, refWob_{1, 0}, refLp_{0, 0};
     float refFreq_ = 0;     // loop integrator (rad/sample)
-    float refSig_ = 0, refNoise_ = 0;
+    float refSig_ = 0;
     int active_ = 0;
     std::vector<cf> wideBuf_;
     uint32_t dither_ = 12345;

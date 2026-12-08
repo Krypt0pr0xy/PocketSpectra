@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Builds app/src/main/assets/airlines.tsv (ICAO code -> airline name, country) from the OpenFlights
 # airline table (ODbL, https://openflights.org/data). Used offline to name the airline of a callsign.
 # Usage: make_airlines.py <airlines.dat> <out.tsv>

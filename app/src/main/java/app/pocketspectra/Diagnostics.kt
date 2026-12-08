@@ -86,9 +86,10 @@ object Diagnostics {
         // the server address stays out of the report, only whether the network stick is used
         sb.appendLine("Stick-Anschluss: ${if (Radio.source.value.network) "Netzwerk (rtl_tcp)" else "USB"} · Datenrate: ${Radio.netLink.value ?: "-"}")
         sb.appendLine("Verworfene Samples (Verarbeitung zu langsam): ${runCatching { NativeSdr.overruns() }.getOrDefault(-1)} Byte")
-        val usb = app.getSystemService(UsbManager::class.java)
+        // null on a device without USB support: the list stays empty
+        val usb: UsbManager? = app.getSystemService(UsbManager::class.java)
         sb.appendLine("USB-Geräte:")
-        usb.deviceList.values.forEach { d ->
+        if (usb != null) usb.deviceList.values.forEach { d ->
             sb.appendLine(
                 String.format(
                     Locale.US, "  %04x:%04x %s %s (Erlaubnis: %s)",

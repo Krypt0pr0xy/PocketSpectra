@@ -1,0 +1,1 @@
+A calculadora de antena começa na frequência da função atual (por ex. ADS-B 1090 MHz, DAB+ pelo canal).

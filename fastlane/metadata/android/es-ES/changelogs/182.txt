@@ -1,0 +1,2 @@
+Silenciador también para FM de radiodifusión (WFM): silencia emisoras débiles o con ruido, por ejemplo al sintonizar. Tiene su propio valor guardado, separado de NFM/AM, y se atenúa sin clics.
+ADS-B: la SNR se muestra también cuando no se recibe ningún avión (0 dB en lugar de vacío).
