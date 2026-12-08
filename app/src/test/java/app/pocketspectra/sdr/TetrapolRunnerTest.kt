@@ -28,7 +28,7 @@ class TetrapolRunnerTest {
         assertEquals("7A3", c.cellBnText)
         assertEquals(-80, c.rxlevAccessDbm)           // code 3: -92 + 3 x 4
         assertEquals(-52, c.pwrTxAdjustDbm)           // code 6: -76 + 6 x 4
-        assertEquals(1234 * 4, c.uptimeSeconds)
+        assertEquals(1234, c.superframeCpt)
         assertEquals(67, c.scr)
         val st = r.stats.value
         assertEquals(1500L, st.frames); assertEquals(6L, st.sysinfos); assertEquals(24L, st.decodedFrames)

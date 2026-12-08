@@ -59,8 +59,6 @@ data class TetrapolCell(
     }
     /** CELL_BN (5.3.19): the three quartets R1 R2 R3. */
     val cellBnText: String? get() = if (cellBn < 0) null else "%X%X%X".format((cellBn shr 8) and 15, (cellBn shr 4) and 15, cellBn and 15)
-    /** Superframes of 4 s since the cell started (SUPERFRAME_CPT, 5.3.75). */
-    val uptimeSeconds: Int? get() = if (superframeCpt < 0) null else superframeCpt * 4
 }
 
 data class TetrapolStats(
