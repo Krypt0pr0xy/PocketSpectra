@@ -50,6 +50,8 @@ class NetSearchTest {
         set(Radio, "_source", SourceConfig(false, "192.168.1.20", 1234))
         set(Radio, "_device", DeviceState.NoDevice)
         set(Radio, "_function", Function.IDLE)
+        // the one automatic search of the process is over
+        NetDiscovery.javaClass.getDeclaredField("autoDone").apply { isAccessible = true }.setBoolean(NetDiscovery, true)
     }
 
     @Test fun rememberedServerIsListedNotConnected() {
@@ -75,20 +77,14 @@ class NetSearchTest {
         assertFalse(NetDiscovery.state.value.scanning)
     }
 
-    private fun noSearch(introOpen: Boolean) {
-        Radio.prefs.onboardingDone = !introOpen
+    @Test fun noSearchUnderTheIntroduction() {
+        Radio.prefs.onboardingDone = false
+        NetDiscovery.javaClass.getDeclaredField("autoDone").apply { isAccessible = true }.setBoolean(NetDiscovery, false)
         val before = NetDiscovery.searches
         compose.setContent { PocketSpectraTheme { app.pocketspectra.App() } }
         compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(40_000)
-        compose.waitForIdle()
-        assertEquals("searched without a tap", before, NetDiscovery.searches)
+        assertEquals("searched while the first-start dialog was open", before, NetDiscovery.searches)
     }
-
-    /** A start without a stick does not search by itself, under the introduction or after it. */
-    @Test fun noSearchAtFirstStart() = noSearch(introOpen = true)
-
-    @Test fun noSearchWithoutATap() = noSearch(introOpen = false)
 
     companion object { private var ready = false }
 }

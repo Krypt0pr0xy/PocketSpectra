@@ -35,7 +35,7 @@
 | 🚢 **Schiffe & APRS** | AIS auf beiden Kanälen, APRS 1200/9600 Bd mit Karte und Paket-Monitor |
 | 📟 **Digitale Betriebsarten** | Pager (POCSAG, FLEX), SSTV, Wetterfax, RTTY, FT8/FT4, DCF77-Zeitzeichen, TETRA-Netzanzeige, Morse-Decoder |
 | 📶 **SNR-Anzeige** | Signal-Rausch-Abstand der laufenden Funktion oben in der App und in der Benachrichtigung |
-| 🌐 **Stick im Netzwerk** | Stick an einem Raspberry Pi oder BeagleBone mit rtl_tcp; auf Knopfdruck sucht die App Server im eigenen WLAN (auch per DNS-SD) und bietet sie an, verbunden wird nur auf Tipp |
+| 🌐 **Stick im Netzwerk** | Stick an einem Raspberry Pi oder BeagleBone mit rtl_tcp; die App sucht Server im eigenen WLAN und bietet sie an, verbunden wird nur auf Tipp |
 | 📐 **Extras** | Bandplan, Antennenrechner (startet mit der Frequenz der aktuellen Funktion), Aufnahmen als WAV und Rohsignal |
 | 🎨 **5 Designs** | Standard, Kontrast, Feuilleton, Magazin, Terminal, jeweils hell und dunkel, gleich wie in allen Pocket-Apps |
 | 🌍 **6 Sprachen** | Englisch, Deutsch, Spanisch, Französisch, Portugiesisch, Chinesisch; Handy und Tablet, hoch und quer |
