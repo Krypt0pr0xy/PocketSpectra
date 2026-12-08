@@ -2,6 +2,7 @@
 #include "p25.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 
 namespace {
@@ -197,6 +198,9 @@ void P25Decoder::reset() {
     run_ = 0;
     nacCand_ = -1;
     nacCount_ = 0;
+    chainStart_ = -1;
+    chainNac_ = -1;
+    chain_ = chainBusyIdle_ = chainTalk_ = 0;
     pend_ = Site();
     std::lock_guard<std::mutex> l(mtx_);
     site_ = Site();
@@ -272,7 +276,7 @@ void P25Decoder::process() {
         scan_++;
     }
     std::lock_guard<std::mutex> l(mtx_);
-    if (lastGood_ >= 0 && n_ - lastGood_ > kRate) { st_.locked = false; run_ = 0; }
+    if (lastGood_ >= 0 && n_ - lastGood_ > kRate) { st_.locked = st_.outbound = false; run_ = 0; }
     if (site_.valid && lastGood_ >= 0 && n_ - lastGood_ > 15LL * kRate) site_.valid = false;
 }
 
@@ -312,7 +316,34 @@ bool P25Decoder::frame(long long s, float dc, float unit, float pol) {
     }
     scan_ = s + (long long)idx * kSps - kSps / 2;
     // ---- demultiplexing: nothing but the TSDU is read past its NID ----
-    if (duid != 7) return true;
+    if (duid != 7) {
+        chain_ = 0;
+        chainStart_ = -1;
+        return true;
+    }
+    // ---- only from a base station's outbound control channel: back to back, busy/idle status ----
+    bool next = false;
+    if (chainStart_ >= 0 && nac == chainNac_)
+        for (int len : {180, 288, 360}) next |= std::llabs(s - chainStart_ - (long long)len * kSps) <= kSps / 2;
+    if (!next) chain_ = chainBusyIdle_ = chainTalk_ = 0;
+    chain_++;
+    chainStart_ = s;
+    chainNac_ = nac;
+    for (int i = 35; i < 180; i += 36) {  // the status symbols every TSDU has (the shortest is 180 dibits)
+        const int v = dibitAt(s + (long long)i * kSps, dc, unit, pol);
+        if (v == 1 || v == 3) chainBusyIdle_++;
+        else if (v == 0) chainTalk_++;
+    }
+    const bool outbound = chain_ >= kOutboundFrames && chainBusyIdle_ >= 3 && chainBusyIdle_ > chainTalk_;
+    {
+        std::lock_guard<std::mutex> l(mtx_);
+        st_.outbound = outbound;
+        if (!outbound) st_.notOutbound++;
+    }
+    if (!outbound) {
+        scan_ = s + 180LL * kSps - kSps / 2;  // the next sync may follow the shortest TSDU
+        return true;
+    }
     for (int b = 0; b < 3; b++) {
         uint8_t d[98];
         for (int k = 0; k < 98; idx++) {

@@ -21,8 +21,15 @@
 //     preset, sent inverted).
 //
 // Scope, enforced in frame() and tsbk(): data units other than the TSDU are counted by their DUID
-// and skipped - no header, link control, encryption sync or voice is read (no IMBE/AMBE). Each
-// TSBK is checked by its CRC and then demultiplexed by its opcode before any field is read; only
+// and skipped - no header, link control, encryption sync or voice is read (no IMBE/AMBE). A TSDU is
+// read only from a base station's outbound control channel: the same opcodes are subscriber
+// requests on the inbound channel (0x38, 0x3A, 0x3B carry a unit address there). Outbound means
+// kOutboundFrames TSDUs of one NAC in a row, each sync exactly one TSDU (180, 288 or 360 dibits,
+// SDRTrunk P25P1DataUnitID) after the previous one, and status symbols that signal the inbound
+// channel busy (01) or idle (11): only a repeater or base station sends these, a subscriber unit
+// sends "unknown" (10 inbound, 00 talk-around) (TSB102.BAAD section 4). Isolated transmissions and
+// inbound ones are counted and skipped without channel decoding. Each TSBK is checked by its CRC
+// and then demultiplexed by its opcode before any field is read; only
 // these standard (MFID 0, unprotected) opcodes are parsed, every other one is counted and dropped:
 //   0x3B network status broadcast (WACN, system, LRA, control channel, service class)
 //   0x3A RFSS status broadcast (system, RFSS, site, LRA, control channel, service class)
@@ -44,6 +51,7 @@ public:
     static constexpr int kRate = 48000;     // input: complex channel samples
     static constexpr int kSps = 10;         // 4800 symbols/s
     static constexpr int kLockFrames = 3;
+    static constexpr int kOutboundFrames = 4;  // TSDUs in a row before the first is read
 
     enum Du { DuHdu, DuTdu, DuLdu, DuTsdu, DuPdu, DuTdulc, DuCount };
     enum Drop { DropOpcode, DropVendor, DropProtected, DropCount };
@@ -80,7 +88,9 @@ public:
         long long du[DuCount] = {};         // data units by kind: what the carrier sends
         long long tsbks = 0, crcErrors = 0, parsed = 0;
         long long dropped[DropCount] = {};  // TSBKs dropped before their fields were read
+        long long notOutbound = 0;          // TSDUs skipped undecoded: not (yet) a base station's control channel
         bool locked = false;
+        bool outbound = false;              // the TSDUs come as a base station's control channel
         bool inverted = false;
         float freqErrHz = 0;
     };
@@ -119,6 +129,9 @@ private:
     long long lastGood_ = -1;
     int run_ = 0;                           // consecutive good frames
     int nacCand_ = -1, nacCount_ = 0;
+    long long chainStart_ = -1;             // sync of the last TSDU
+    int chainNac_ = -1, chain_ = 0;         // its NAC, TSDUs in a row back to back
+    int chainBusyIdle_ = 0, chainTalk_ = 0; // status symbols 01/11 and 00 in that run
     Site pend_;                             // first reading of each broadcast, waiting to be confirmed
     mutable std::mutex mtx_;
     Site site_;

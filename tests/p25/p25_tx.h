@@ -5,8 +5,8 @@
 //   - trellis from the encoder table in constellation points (state x input) and the table of
 //     constellation point -> dibit pair, the decoder uses the combined 4-bit form,
 //   - interleaving by the sent position of every pair, CRC-CCITT by polynomial division,
-//   - status symbol after every 35 dibits, C4FM: +-600/+-1800 Hz through a raised cosine filter
-//     (roll-off 0.2) at 4800 symbols/s.
+//   - status symbol after every 35 dibits (outbound busy/idle, or inbound "unknown"),
+//   - C4FM: +-600/+-1800 Hz through a raised cosine filter (roll-off 0.2) at 4800 symbols/s.
 // It sends control channels (TSDUs with the site broadcasts and with grants, registrations,
 // affiliations, vendor and protected blocks that the decoder must drop) and voice/data carriers
 // (HDU, LDU1/2, TDU, TDULC, PDU with random bodies).
@@ -136,8 +136,12 @@ struct Carrier {
     Dibits d;  // in the order sent, status symbols included
     int frameDibit = 0;
     std::mt19937 rng{9};
+    // status symbols: -1 as a base station sends them on its outbound channel (01 inbound channel
+    // busy, 11 idle, at random); a subscriber unit sends 10 ("unknown") inbound to a repeater
+    int status = -1;
+    uint8_t statusDibit() { return status >= 0 ? (uint8_t)status : rng() & 1 ? 1 : 3; }
     void push(uint8_t v) {
-        if (frameDibit % 36 == 35) { d.push_back(rng() & 1 ? 1 : 3); frameDibit++; }  // status symbol
+        if (frameDibit % 36 == 35) { d.push_back(statusDibit()); frameDibit++; }  // status symbol
         d.push_back(v & 3);
         frameDibit++;
     }
@@ -162,7 +166,7 @@ struct Carrier {
     // null dibits up to and including the next status symbol
     void pad() {
         while (frameDibit % 36 != 35) push(0);
-        d.push_back(3);
+        d.push_back(statusDibit());
         frameDibit++;
     }
     // any other data unit: sync, NID and `bits` random bits
