@@ -166,12 +166,14 @@ public:
     // once per 64 samples, so it is cheap enough at 2 MS/s. A notch is at most a few hundred Hz wide.
     void processWide(cf* x, size_t n, float fs);
     // processWide() on raw stick bytes (cu8 I/Q), in place. Back to bytes with a random dither of
-    // one step, so the rounding leaves noise and no tones of its own; untouched while no notch works.
+    // one step, so the rounding leaves noise and no tones of its own; untouched while no notch works,
+    // and not even converted while no line may be notched (ADS-B, 433 MHz with automatic lines only).
     void processCu8(uint8_t* cu8, size_t nBytes, float fs);
     void reset();
     int active() const { return active_; }   // lines removed in the last block
     // lines removed in the last block (relative Hz), for hiding them in the display
     const std::vector<double>& working() const { return working_; }
+    uint64_t converted() const { return converted_; }  // samples converted from bytes so far
 private:
     struct Notch {
         double relHz = 0;      // spur relative to the stick centre (from the detector)
@@ -193,6 +195,7 @@ private:
     int active_ = 0;
     std::vector<cf> wideBuf_;
     uint32_t dither_ = 12345;
+    uint64_t converted_ = 0;
 };
 
 // Marked lines in the channel of the analog receiver: a tracking notch per line on the channel samples

@@ -691,10 +691,19 @@ void SpurCanceller::processWide(cf* x, size_t n, float fs) {
 
 void SpurCanceller::processCu8(uint8_t* cu8, size_t nBytes, float fs) {
     const size_t n = nBytes / 2;
-    if (notches_.empty() || n == 0) { active_ = 0; working_.clear(); return; }
+    // nothing that may be notched here (e.g. only automatic lines while ADS-B or 433 MHz use the
+    // whole band): the band is not even converted
+    const bool any = std::any_of(notches_.begin(), notches_.end(), [&](const Notch& nt) { return eligible(nt, fs); });
+    if (!any || n == 0) {
+        active_ = 0;
+        working_.clear();
+        for (auto& nt : notches_) nt.warm = 0;
+        return;
+    }
     if (wideBuf_.size() < n) wideBuf_.resize(n);
     cf* x = wideBuf_.data();
     cu8ToComplex(cu8, x, n);
+    converted_ += n;
     processWide(x, n, fs);
     if (active_ == 0) return;
     uint32_t r = dither_;

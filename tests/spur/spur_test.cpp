@@ -12,7 +12,7 @@
 //            found, listed and kept; noise, a broad UKW station, the DC spike are refused
 //   protect  wideband modes: an automatic line inside the decoder's spectrum (DAB ensemble) is
 //            untouched, one outside removed, a marked one removed wherever it is; with the whole band
-//            in use (ADS-B, 433 MHz) and automatic lines only the samples stay bit-exact
+//            in use (ADS-B, 433 MHz) and automatic lines only the samples stay bit-exact, unconverted
 //   channel  marked lines in the analog channel (ChannelSpurs): a whistle in an AM channel removed,
 //            the station kept; rate change, tuning, drift, a stronger line, a signal on the line, at
 //            most four notches, a sample that is not a number; automatic lines never touched
@@ -413,7 +413,8 @@ static void testProtect() {
       sc.processCu8(v.data(), v.size(), (float)fs);
       same &= u == v;
     }
-    check(same && sc.active() == 0, "ADS-B/433 MHz (ganzes Band belegt): Abtastwerte bitgleich");
+    check(same && sc.active() == 0 && sc.converted() == 0, "ADS-B/433 MHz (ganzes Band belegt), automatische Linien: Abtastwerte bitgleich, nicht einmal umgewandelt (%llu)",
+          (unsigned long long)sc.converted());
   }
   // a line that gets 8 dB stronger (charger plugged in, cable moved): the notch steps aside at
   // first (it could be a station), then takes the steady new level and removes the line again
