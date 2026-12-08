@@ -8,79 +8,175 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import app.pocketspectra.AppLog
 import java.net.Inet4Address
+import java.net.InetAddress
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** A service resolved by DNS-SD: its announced name, addresses and port. */
+class Resolved(val name: String, val addresses: List<InetAddress>, val port: Int)
+
+/** The part of NsdManager that [NsdBrowser] uses; [SystemDnssd] in the app, a fake in NsdBrowserTest. */
+interface Dnssd {
+    /** Starts browsing for [type]; [found] gets each announced service. False when it did not start. */
+    fun browse(type: String, found: (Any) -> Unit, failed: () -> Unit): Boolean
+    /** Stops the browsing that [browse] started. */
+    fun stopBrowse()
+    /** Resolves a service that [browse] reported; [done] is called once, with null when it failed. */
+    fun resolve(service: Any, done: (Resolved?) -> Unit)
+}
 
 /**
  * DNS-SD browsing for rtl_tcp servers that announce themselves as "_rtl_tcp._tcp" (plain rtl_tcp
- * protocol, port 1234 unless the record says otherwise; TXT records are not needed). Runs only
+ * protocol, port 1234 unless the record says otherwise; TXT records are not read). Runs only
  * while a search the user started is running ([start] .. [stop]); nothing is connected.
+ *
+ * [stop] may come at any moment, also while a resolve is pending: the browsing is stopped once,
+ * no thread is interrupted, nothing is submitted after it, and answers that arrive later are
+ * dropped.
  *
  * Local network access: with targetSdk up to 36 it is granted with INTERNET. From targetSdk 37
  * (Android 17) NsdManager discovery and the connections to the found server need the runtime
  * permission ACCESS_LOCAL_NETWORK (group "Nearby devices"); ask for it before raising targetSdk.
- * Before Android 14 the app must hold a multicast lock to receive the mDNS answers itself.
  */
-class NsdBrowser(ctx: Context, private val onFound: (FoundServer) -> Unit) {
-    private val app = ctx.applicationContext
-    private val nsd = app.getSystemService(Context.NSD_SERVICE) as NsdManager
-    private var listener: NsdManager.DiscoveryListener? = null
-    private var lock: WifiManager.MulticastLock? = null
-    private val resolver = Executors.newSingleThreadExecutor()
+class NsdBrowser(
+    private val dnssd: Dnssd,
+    private val onFound: (FoundServer) -> Unit,
+    private val onStart: () -> Unit = {},
+    private val onStop: () -> Unit = {},
+) {
+    private val started = AtomicBoolean(false)
+    private val stopped = AtomicBoolean(false)
+    @Volatile private var browsing = false
+    @Volatile private var pending: CountDownLatch? = null
+    // one resolve at a time: older Android versions refuse a second one
+    private val resolver: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread(r, "DNS-SD resolve").apply { isDaemon = true } }
 
     fun start() {
-        if (listener != null) return
-        if (Build.VERSION.SDK_INT < 34) {
-            lock = runCatching {
-                (app.getSystemService(Context.WIFI_SERVICE) as WifiManager).createMulticastLock("rtl_tcp search").apply {
-                    setReferenceCounted(false); acquire()
-                }
-            }.getOrNull()
+        if (stopped.get() || !started.compareAndSet(false, true)) return
+        onStart()
+        browsing = true
+        val ok = runCatching {
+            dnssd.browse(SERVICE_TYPE, found = { s -> submit(s) }, failed = { AppLog.w("DNS-SD: Suche nicht gestartet"); browsing = false })
+        }.onFailure { AppLog.w("DNS-SD: ${it.message}") }.getOrDefault(false)
+        if (!ok) browsing = false
+    }
+
+    private fun submit(service: Any) {
+        if (stopped.get()) return
+        try {
+            resolver.execute { resolve(service) }
+        } catch (_: RejectedExecutionException) {
+            // stopped between the check and the submit
         }
+    }
+
+    private fun resolve(service: Any) {
+        if (stopped.get()) return
+        val done = CountDownLatch(1)
+        pending = done
+        runCatching {
+            dnssd.resolve(service) { r ->
+                if (r != null && !stopped.get()) report(r)
+                done.countDown()
+            }
+        }.onFailure { done.countDown() }
+        try {
+            done.await(RESOLVE_MS, TimeUnit.MILLISECONDS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        } finally {
+            pending = null
+        }
+    }
+
+    private fun report(r: Resolved) {
+        if (r.port !in 1..65535) return
+        val host = r.addresses.firstOrNull { it is Inet4Address }?.hostAddress ?: return
+        onFound(FoundServer(host, r.port, "rtl_tcp", r.name))
+    }
+
+    /** Ends the browsing; safe to call more than once and from any thread. */
+    fun stop() {
+        if (!stopped.compareAndSet(false, true)) return
+        if (browsing) {
+            browsing = false
+            runCatching { dnssd.stopBrowse() }
+        }
+        if (started.get()) runCatching { onStop() }
+        resolver.shutdown()
+        pending?.countDown()
+    }
+
+    /** Tests: waits until the resolve thread has ended after [stop]. */
+    internal fun awaitStopped(ms: Long): Boolean = resolver.awaitTermination(ms, TimeUnit.MILLISECONDS)
+
+    companion object {
+        const val SERVICE_TYPE = "_rtl_tcp._tcp"
+        private const val RESOLVE_MS = 5_000L
+
+        /**
+         * The browser on the system's NsdManager. Before Android 14 the app must hold a multicast
+         * lock for the Wi-Fi chip to pass the mDNS answers; from Android 14 the system takes it for
+         * an app in the foreground that is discovering.
+         */
+        fun create(ctx: Context, onFound: (FoundServer) -> Unit): NsdBrowser {
+            val app = ctx.applicationContext
+            var lock: WifiManager.MulticastLock? = null
+            return NsdBrowser(
+                SystemDnssd(app.getSystemService(Context.NSD_SERVICE) as NsdManager), onFound,
+                onStart = {
+                    if (Build.VERSION.SDK_INT < 34) {
+                        lock = runCatching {
+                            (app.getSystemService(Context.WIFI_SERVICE) as WifiManager).createMulticastLock("rtl_tcp search").apply {
+                                setReferenceCounted(false); acquire()
+                            }
+                        }.getOrNull()
+                    }
+                },
+                onStop = { lock?.let { runCatching { it.release() } }; lock = null },
+            )
+        }
+    }
+}
+
+/** [Dnssd] on Android's NsdManager. */
+class SystemDnssd(private val nsd: NsdManager) : Dnssd {
+    private var listener: NsdManager.DiscoveryListener? = null
+
+    override fun browse(type: String, found: (Any) -> Unit, failed: () -> Unit): Boolean {
         val l = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(serviceType: String) {}
             override fun onDiscoveryStopped(serviceType: String) {}
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-                AppLog.w("DNS-SD: Suche nicht gestartet ($errorCode)")
-                listener = null
+                AppLog.w("DNS-SD: Fehler $errorCode")
+                failed()
             }
             override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
             override fun onServiceLost(service: NsdServiceInfo) {}
-            override fun onServiceFound(service: NsdServiceInfo) {
-                // one resolve at a time: older Android versions refuse a second one
-                resolver.execute { resolve(service) }
-            }
+            override fun onServiceFound(service: NsdServiceInfo) = found(service)
         }
         listener = l
-        runCatching { nsd.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, l) }
-            .onFailure { AppLog.w("DNS-SD: ${it.message}"); listener = null }
+        nsd.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, l)
+        return true
+    }
+
+    override fun stopBrowse() {
+        listener?.let { nsd.stopServiceDiscovery(it) }
+        listener = null
     }
 
     @Suppress("DEPRECATION")
-    private fun resolve(service: NsdServiceInfo) {
-        val done = java.util.concurrent.CountDownLatch(1)
-        runCatching {
-            nsd.resolveService(service, object : NsdManager.ResolveListener {
-                override fun onResolveFailed(s: NsdServiceInfo, errorCode: Int) { done.countDown() }
-                override fun onServiceResolved(s: NsdServiceInfo) {
-                    val host = (if (Build.VERSION.SDK_INT >= 34) s.hostAddresses else listOfNotNull(s.host))
-                        .firstOrNull { it is Inet4Address }?.hostAddress
-                    if (host != null && s.port in 1..65535) onFound(FoundServer(host, s.port, "rtl_tcp", s.serviceName))
-                    done.countDown()
-                }
-            })
-        }.onFailure { done.countDown() }
-        done.await(5, java.util.concurrent.TimeUnit.SECONDS)
-    }
-
-    fun stop() {
-        listener?.let { l -> runCatching { nsd.stopServiceDiscovery(l) } }
-        listener = null
-        lock?.let { runCatching { it.release() } }
-        lock = null
-        resolver.shutdownNow()
-    }
-
-    companion object {
-        const val SERVICE_TYPE = "_rtl_tcp._tcp"
+    override fun resolve(service: Any, done: (Resolved?) -> Unit) {
+        nsd.resolveService(service as NsdServiceInfo, object : NsdManager.ResolveListener {
+            override fun onResolveFailed(s: NsdServiceInfo, errorCode: Int) = done(null)
+            override fun onServiceResolved(s: NsdServiceInfo) {
+                val addrs = if (Build.VERSION.SDK_INT >= 34) s.hostAddresses else listOfNotNull(s.host)
+                done(Resolved(s.serviceName.orEmpty(), addrs, s.port))
+            }
+        })
     }
 }

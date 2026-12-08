@@ -102,7 +102,7 @@ object NetDiscovery {
         searches++
         _state.value = DiscoveryState(scanning = true)
         // servers that announce themselves (DNS-SD) appear while the addresses are being asked
-        val nsd = runCatching { NsdBrowser(ctx) { f -> _state.update { it.copy(servers = ScanPlan.merge(it.servers, listOf(f))) } } }.getOrNull()
+        val nsd = runCatching { NsdBrowser.create(ctx) { f -> _state.update { it.copy(servers = ScanPlan.merge(it.servers, listOf(f))) } } }.getOrNull()
         job = Radio.scope.launch {
             try {
                 nsd?.start()
