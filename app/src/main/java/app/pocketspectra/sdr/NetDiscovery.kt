@@ -102,6 +102,21 @@ object ScanPlan {
         return if (n <= NAME_MAX) clean else clean.substring(0, clean.offsetByCodePoints(0, NAME_MAX - 1)).trimEnd() + "…"
     }
 
+    /** A network of the phone as [pickLan] sees it: its transports and its IPv4 addresses with prefix length. */
+    class Net(val wifi: Boolean, val ethernet: Boolean, val vpn: Boolean, val addresses: List<Pair<ByteArray, Int>>)
+
+    /**
+     * The WLAN or LAN to search, from the phone's networks (the active one first): a VPN is never
+     * taken, also not one that runs over Wi-Fi and reports the Wi-Fi transport, so the own Wi-Fi
+     * subnet is searched and not the tunnel's. A private address is preferred over a public one,
+     * also when a network has several; loopback is skipped. null: no WLAN/LAN with IPv4.
+     */
+    fun pickLan(nets: List<Net>): Pair<ByteArray, Int>? {
+        val v4 = nets.filter { (it.wifi || it.ethernet) && !it.vpn }
+            .flatMap { n -> n.addresses.filter { (a, _) -> a.size == 4 && (a[0].toInt() and 0xFF) != 127 } }
+        return v4.firstOrNull { isPrivate(it.first) } ?: v4.firstOrNull()
+    }
+
     /** Each server once (by address): the DNS-SD entry keeps its name, the swept one adds the tuner. */
     fun merge(a: List<FoundServer>, b: List<FoundServer>): List<FoundServer> =
         (a + b).groupBy { it.address }.values.map { same ->
@@ -218,18 +233,21 @@ object NetDiscovery {
         }.sortedBy { it.host.substringAfterLast('.').toIntOrNull() ?: 0 }
     }
 
-    /** IPv4 address and prefix length of the WLAN or LAN. */
+    /** IPv4 address and prefix length of the WLAN or LAN ([ScanPlan.pickLan]). */
     private fun localIpv4(ctx: Context): Pair<ByteArray, Int>? {
         val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val nets = listOfNotNull(cm.activeNetwork) + cm.allNetworks.toList()
-        for (n in nets.distinct()) {
-            val caps = cm.getNetworkCapabilities(n) ?: continue
-            if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) continue
-            val lp = cm.getLinkProperties(n) ?: continue
-            lp.linkAddresses.firstOrNull { it.address is Inet4Address && !it.address.isLoopbackAddress }
-                ?.let { return it.address.address to it.prefixLength }
+        val nets = (listOfNotNull(cm.activeNetwork) + cm.allNetworks.toList()).distinct().mapNotNull { n ->
+            val caps = cm.getNetworkCapabilities(n) ?: return@mapNotNull null
+            val lp = cm.getLinkProperties(n) ?: return@mapNotNull null
+            ScanPlan.Net(
+                wifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
+                ethernet = caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
+                vpn = caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) ||
+                    !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN),
+                addresses = lp.linkAddresses.filter { it.address is Inet4Address }.map { it.address.address to it.prefixLength },
+            )
         }
-        return null
+        return ScanPlan.pickLan(nets)
     }
 
     /** Connects to [host]:[port] and reads the rtl_tcp greeting; null when it is no (free) rtl_tcp server. */
