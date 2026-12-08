@@ -2602,9 +2602,16 @@ object Radio : UsbConnector.Listener {
         tetrapolSearch = scope.launch {
             var f = fromHz
             while (isActive && f <= toHz) {
-                _tetrapolFreq.value = f
-                Engine.analogTune(f)
-                tetrapol.start(f)
+                // each step on the main thread, where leaving Tetrapol cancels the search: a step
+                // either runs before that or not at all (never retunes the next function)
+                val stepped = withContext(Dispatchers.Main) {
+                    if (!isActive || _function.value != Function.TETRAPOL) return@withContext false
+                    _tetrapolFreq.value = f
+                    Engine.analogTune(f)
+                    tetrapol.start(f)
+                    true
+                }
+                if (!stepped) return@launch
                 var waited = 0
                 while (waited < 6000) {
                     delay(250)
@@ -2615,9 +2622,12 @@ object Radio : UsbConnector.Listener {
                 if (tetrapol.cell.value.valid) break
                 f += step
             }
-            prefs.tetrapolFreq = _tetrapolFreq.value
-            _tetrapolSearching.value = false
-            tetrapolSearch = null
+            withContext(Dispatchers.Main) {
+                if (!isActive) return@withContext  // the canceller reset the state already
+                prefs.tetrapolFreq = _tetrapolFreq.value
+                _tetrapolSearching.value = false
+                tetrapolSearch = null
+            }
         }
     }
 
