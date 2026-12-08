@@ -313,7 +313,10 @@ class RadioFunctionTest {
             val r = Radio.markSpur(145_012_500, 5_000)
             assertEquals(true, r.filterSwitchedOn)
             assertEquals(true, Radio.settings.value.spurFilter)
+            // the engine never notches inside the demodulated channel: only its own count is shown
+            fake.answers["spursActive"] = { 1 }
             assertEquals(1, Radio.spursInChannel(145_012_500, 12_500))
+            fake.answers.remove("spursActive")
             Radio.undoSpurMark(r)
             assertEquals(false, Radio.settings.value.spurFilter)
             assertEquals(0, Radio.manualSpurs().size)

@@ -5,7 +5,7 @@ Stand 1.13.0 (05.12.2026). Diese Liste enthält jede Funktion der App mit fester
 ## Regeln
 
 1. **Vor jeder neuen Version** laufen alle automatischen Prüfungen. Eine Version wird nur ausgeliefert, wenn alle grün sind:
-   - `./gradlew testDebugUnitTest`: JUnit, Oberflächentest, Galerie und der Abgleich dieser Liste,
+   - `./gradlew testDebugUnitTest`: JUnit, Oberflächentest, Galerie und der Abgleich dieser Liste (Ausgabe „store“; die Ausgabe „direct“ führt nur ihre Updater-Tests aus),
    - `tests/run_all.sh`: Signaltests mit eigenen Testsendern und echten Aufnahmen,
    - `./gradlew lintDebug`: nur der bekannte Hinweis „GradleDependency“ ist erlaubt.
 2. **Neue Funktion:** Sie bekommt eine neue Zeile mit der nächsten freien Nummer im passenden Bereich und mindestens eine automatische Prüfung. Bedienelemente kommen in den Oberflächentest (`ControlsPresentTest`, Aufruf `see("Nummer", …)`). Was nur am Gerät prüfbar ist, kommt in den Gerätetest und wird hier mit „nur Gerät:“ begründet.
@@ -32,14 +32,14 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | `host:name` | Signaltest in `tests/run_all.sh` |
 | `junit:Klasse` | JUnit-Testklasse in `app/src/test` |
 | `ui:V-05` | Oberflächentest: Bedienelement in der echten Handy-Oberfläche vorhanden |
-| `galerie:g01_radio` | Bildschirmfoto der Galerie (5 Größen) wird erzeugt, ohne dass etwas abstürzt |
+| `galerie:g01_radio` | Bildschirm der Galerie wird in 5 Größen aufgebaut, ohne dass etwas abstürzt (Bilddateien nur mit `-Proborazzi.test.record=true`) |
 
 ## A – Allgemein
 
 | Nr | Funktion | Wo | Automatisch geprüft | Gerätetest |
 |---|---|---|---|---|
 | A-01 | Sprachen (EN, DE, ES, FR, PT, ZH), Wahl in der Einführung und in den Einstellungen, sofortige Umstellung, Zahlenformat je Sprache | Einführung, Einstellungen | `junit:I18nTest` `ui:A-01` `galerie:g40_en_einfuehrung` `galerie:g41_zh_433` | ja |
-| A-02 | Stick am USB: Erlaubnis, „Stick bereit“, automatisches Neuverbinden, Stick-Fehler | oben rechts | `host:engine` `galerie:g20_kein_stick` `galerie:g32_verbinde_neu` `galerie:g32b_stick_fehler` | ja |
+| A-02 | Stick am USB: Erlaubnis, „Stick bereit“, automatisches Neuverbinden, Stick-Fehler; ohne USB-Dienst im Gerät kein Absturz, nur der Netzwerk-Stick | oben rechts | `host:engine` `junit:UsbConnectorTest` `galerie:g20_kein_stick` `galerie:g32_verbinde_neu` `galerie:g32b_stick_fehler` | ja |
 | A-03 | Stick im Netzwerk (rtl_tcp): Verbinden, Fehlermeldungen, Datenrate | Einstellungen | `host:engine` `ui:A-03` `galerie:g18b_einstellungen_netzwerk` `galerie:g32c_rtl_tcp_belegt` `galerie:g32d_wlan_langsam` | ja |
 | A-04 | Empfang im Hintergrund, Benachrichtigung und Sperrbildschirm mit Sendername und Knöpfen, Kopfhörer- und Autotasten | Benachrichtigung | `junit:MediaTextTest` | ja |
 | A-05 | SNR-Anzeige neben dem App-Namen für alle Funktionen mit einem Kanal, DAB+ und ADS-B | oben | `host:snr` `ui:F-06` `galerie:g01_radio` | ja |
@@ -50,6 +50,9 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | A-10 | Einführung beim ersten Start, erneut aufrufbar | Einführung | `galerie:g21_einfuehrung_1` `ui:A-01` | ja |
 | A-11 | „Lizenzen“: jede Komponente der App mit Version, Lizenz, Urheberzeilen und Hinweisen, Lizenztexte im Volltext, Link zum Quellcode | Einstellungen → Über | `junit:LicensesTest` `galerie:g24b_lizenzen` `galerie:g24c_lizenz_komponente` | – |
 | A-12 | Darstellung: Themes Standard (bisheriges Aussehen, Voreinstellung), Kontrast, Feuilleton, Magazin, Terminal (wie die anderen Pocket-Apps), je Hell, Dunkel oder wie das System; sofortige Umstellung, gespeichert; ändert nur Farben, Ecken und Überschrift-Schrift, nie Bedienelemente | Einstellungen | `junit:ThemeContrastTest` `junit:ThemeEquivalenceTest` `ui:A-12` | ja |
+| A-13 | Update in der App, nur in der Testversion vom Branch `apk` (Ausgabe „direct“): sucht auf Knopfdruck und, solange „Beim Start nach Updates suchen“ an ist, beim Start; „Über“ nennt GitHub; lädt nur von GitHub über HTTPS, prüft Größe, SHA-256 (Pflicht), Paketname, höhere Version und dasselbe Signaturzertifikat, bevor der Installer öffnet; Laden abbrechbar; die Store-Ausgabe enthält keinen Updater-Code, keine Update-Adresse und keine Installationsberechtigung | Einstellungen | `junit:UpdateRulesTest` `junit:StoreBuildTest` | ja |
+| A-14 | Suche nach rtl_tcp-Servern im WLAN: einmal beim Start ohne Stick (nicht unter der Einführung) und auf Knopfdruck, mit Fortschritt und „Abbrechen“; listet Server, die sich per DNS-SD (`_rtl_tcp._tcp`) ankündigen, und fragt nur Adressen des eigenen privaten Netzes (10/8, 172.16/12, 192.168/16), höchstens das eigene /24, nie ein öffentliches Netz; ein gefundener Server, auch der zuletzt benutzte, wird nur angeboten: kein Verbinden und kein Wechsel des Stick-Anschlusses ohne Tipp | Einstellungen, Hinweis „Kein Stick“ | `junit:ScanPlanTest` `junit:NetSearchTest` | ja |
+| A-15 | Wechsel zwischen Funktionen (Prüfung gegen eine nachgebildete Engine): jede Funktion startet und stoppt sauber; keine hinterlässt der nächsten Stummschaltung, Lautstärke, AFC oder Morse-Decoder; Einstellungsänderung behält die AFC der Funktion; nach einem Anruf wieder Ton; Audiofokus folgt Betriebsart und „Mithören“; gestoppter Suchlauf schaltet nicht nachträglich stumm; TETRA-Suche endet mit der Funktion; abgebrochenes Verbinden kreuzt das nächste nicht; Start ohne Stick (auch DAB+) folgt dem Stick, „Stopp“ sagt ihn ab; Überflug, der vorbei ist, startet nicht; Decoder-Schleifen überstehen eine fehlerhafte Runde; Störlinien von Hand gehören zu ihrem Stick | überall | `junit:RadioFunctionTest` | ja |
 
 ## V – Voice: Analog
 
@@ -124,7 +127,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-01 | Pager POCSAG 512/1200/2400 und FLEX | Digital → Pager | `host:pager` `junit:UniqueKeysTest` `ui:G-01` `galerie:g11_digital_pager` | ja |
 | G-02 | Liste bekannter Pager-Kanäle (DAPNET, e*Message, P2000) | Digital → Pager | `ui:G-02` | ja |
 | G-03 | SSTV mit automatischer Moduserkennung, Galerie | Digital → SSTV | `host:sstv` `ui:G-03` `galerie:g12_sstv` | ja |
-| G-04 | Satelliten: Standort, Überflüge (SGP4), Bahndaten eingebaut; Abgleich mit CelesTrak nur beim Öffnen der Satellitenseite (höchstens alle 12 h) und über „Abgleichen“, nie beim App-Start | Digital → Satelliten | `junit:Sgp4Test` `junit:TleStoreTest` `ui:G-04` `galerie:g13_satelliten` | ja |
+| G-04 | Satelliten: Standort, Überflüge (SGP4), Bahndaten eingebaut; Abgleich mit CelesTrak nur beim Öffnen der Satellitenseite (höchstens alle 12 h) und über „Abgleichen“, nie beim App-Start | Digital → Satelliten | `junit:Sgp4Test` `junit:TleStoreTest` `junit:LocationEntryTest` `ui:G-04` `galerie:g13_satelliten` | ja |
 | G-05 | NOAA-Wetterbilder (APT), auch aus WAV | Digital → Satelliten | `host:apt` `ui:G-05` | ja |
 | G-06 | Meteor-Wetterbilder (LRPT) | Digital → Satelliten | `host:lrpt` `ui:G-06` | ja |
 | G-07 | Empfang am Überflug: startet rechtzeitig, stoppt selbst | Digital → Satelliten | `ui:G-07` | ja |
@@ -184,6 +187,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | T-05 | Bedienelemente in der echten Handy-Oberfläche erreichbar | – | `junit:ControlsPresentTest` | – |
 | T-06 | Versionsnummer: versionCode und versionName stehen für F-Droid lesbar in der Build-Datei und passen zusammen (ab 1.8.3: Haupt × 10000 + Neben × 100 + Patch) | – | `junit:VersionCodeTest` | – |
 | T-07 | Decoder-Programme laufen auf Geräten mit 16-KB-Speicherseiten (Android 15+, Google Play) und enthalten keine Pfade des Build-Rechners | – | `junit:NativeLibsTest` | – |
+| T-08 | Manifest: keine Android-Sicherung und keine Geräteübertragung der Einstellungen (Standort, Serveradressen), Ziel-API 36 oder höher (Google Play), Hintergrunddienst als „verbundenes Gerät“ und nur zusätzlich „Medienwiedergabe“, USB-Host nicht Pflicht | – | `junit:ManifestTest` | – |
 
 ## Entfernt
 
