@@ -1016,6 +1016,7 @@ object Radio : UsbConnector.Listener {
             }
             AppLog.i("Wiedergabe: ${r.file.name}")
             deviceKey = null  // a recording keeps the error of the stick it was made with
+            syncManualSpurs()  // so the lines marked on the previous stick are taken out of the engine
             netParked = false
             _playback.value = r
             _playbackProgress.value = 0f

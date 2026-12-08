@@ -440,6 +440,32 @@ class RadioFunctionTest {
         Radio.setTetraFreq(392_500_000)
     }
 
+    /** A recording plays without the lines marked on the stick used before it. */
+    @Test fun playbackDropsTheMarkedLinesOfTheStick() {
+        fake.answers["info"] = { "Stick A" }
+        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
+        val dir = java.nio.file.Files.createTempDirectory("rec").toFile()
+        val rec = app.pocketspectra.data.Recording(java.io.File(dir, "PS_RADIO_145000000_2048000_145012500.cu8").apply { writeBytes(ByteArray(4096)) })
+        try {
+            stickOpened()
+            assertEquals(true, Radio.markSpur(145_012_500, 5_000).ok)
+            fake.answers["spurManualList"] = { doubleArrayOf(145_012_500.0, 2_000.0) }
+            fake.clear()
+            Radio.playRecording(rec)
+            pump(500)
+            assertEquals(rec, Radio.playback.value)
+            assertEquals("line of stick A active during playback", 145_012_500.0, fake.last("spurManualRemove"))
+        } finally {
+            Radio.stopPlayback(); idle()
+            fake.answers["spurManualList"] = { DoubleArray(0) }
+            fake.answers["info"] = { "Stick A" }
+            stickOpened()
+            Radio.removeManualSpur(145_012_500.0)
+            listOf("info", "spurMark", "spurManualList").forEach { fake.answers.remove(it) }
+            dir.deleteRecursively()
+        }
+    }
+
     companion object { private var ready = false }
 }
 
