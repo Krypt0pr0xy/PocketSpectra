@@ -123,9 +123,11 @@ class NsdBrowser(
         private const val RESOLVE_MS = 5_000L
 
         /**
-         * The browser on the system's NsdManager. Before Android 14 the app must hold a multicast
-         * lock for the Wi-Fi chip to pass the mDNS answers; from Android 14 the system takes it for
-         * an app in the foreground that is discovering.
+         * The browser on the system's NsdManager. The mDNS answers are received by the system,
+         * but the Wi-Fi chip's multicast filter drops them unless someone holds a multicast lock.
+         * The platform's NsdService takes that lock itself for a discovering app in the foreground
+         * from Android 15 (Connectivity module, android15-release; not in android14-release), so
+         * the app holds its own below that.
          */
         fun create(ctx: Context, accept: (Inet4Address) -> Boolean, onFound: (FoundServer) -> Unit): NsdBrowser {
             val app = ctx.applicationContext
@@ -133,7 +135,7 @@ class NsdBrowser(
             return NsdBrowser(
                 SystemDnssd(app.getSystemService(Context.NSD_SERVICE) as NsdManager), accept, onFound,
                 onStart = {
-                    if (Build.VERSION.SDK_INT < 34) {
+                    if (Build.VERSION.SDK_INT < 35) {
                         lock = runCatching {
                             (app.getSystemService(Context.WIFI_SERVICE) as WifiManager).createMulticastLock("rtl_tcp search").apply {
                                 setReferenceCounted(false); acquire()
