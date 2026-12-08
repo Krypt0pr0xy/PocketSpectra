@@ -26,6 +26,8 @@ public:
     AcarsRx();
     // channel frequencies (Hz) around the stick centre frequency
     void setChannels(int64_t center, const std::vector<int64_t>& freqs);
+    // the channel frequencies (Hz), for the spur filter: no notch there
+    std::vector<int64_t> channels();
     int64_t center() const { return center_; }
     void onSamples(const uint8_t* cu8, size_t nBytes) override;
     // feeds complex samples at the receiver rate (also used by the host test)

@@ -33,6 +33,7 @@
 // Written from the specification; constants checked against libm17 (test vectors in tests/m17).
 #pragma once
 #include <cstddef>
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <mutex>
@@ -70,7 +71,7 @@ public:
     void feed(const float* x, size_t n);
     std::vector<Event> poll();
     // frames that passed their checks (LSF with CRC, stream frames of a followed transmission)
-    long syncs() const { return syncs_; }
+    int64_t syncs() const { return syncs_.load(std::memory_order_relaxed); }
 
     // What became of one frame: for the host test and the replay tool, called from feed().
     struct Trace {
@@ -150,5 +151,5 @@ private:
     std::function<void(const Trace&)> trace_;
     std::mutex mtx_;
     std::vector<Event> out_;
-    long syncs_ = 0;
+    std::atomic<int64_t> syncs_{0};  // written by the receive thread, read by the JNI thread
 };

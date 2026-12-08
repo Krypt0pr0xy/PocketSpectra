@@ -74,7 +74,8 @@ public:
     AnalogRx analog{audio};
     SpurDetector spurs;
     // lines removed right now: in the analog channel, or in the whole band (the other modes)
-    int spursActive() const { return mode_.load() == Mode::Analog ? analog.spursActive() : wideActive_.load(); }
+    // (the analog modes remove nothing: inside their channel a line may be the wanted signal)
+    int spursActive() const { return mode_.load() == Mode::Analog ? 0 : wideActive_.load(); }
     DabRx dab{audio};
     AisRx ais;
     AcarsRx acars;
@@ -89,6 +90,8 @@ public:
 
 private:
     SpurCanceller wideSpur_;  // processing thread only
+    // the part of the band each wideband mode's decoder uses, relative to the stick centre
+    std::vector<std::pair<double, double>> occupied(Mode m, int64_t center);
     std::atomic<int> wideActive_{0};
     // Installs an opened device (caller holds mtx_).
     int attach(std::unique_ptr<SdrDevice> d);
@@ -100,7 +103,16 @@ private:
     bool usable() const { return dev_ && !lost_.load() && dev_->alive(); }
     void applyFrequency(int64_t hz);
     // Sample callback on the USB/network thread: only copies into ring_ (counts overruns when full).
+    // ctx is the ReaderCtx of the stream.
     static void rtlCallback(unsigned char* buf, uint32_t len, void* ctx);
+    // One per reader thread. A reader that does not leave a hung stick is abandoned: from then on
+    // its callbacks and its exit touch nothing of the Engine, and its device is never destroyed.
+    struct ReaderCtx {
+        Engine* engine;
+        std::atomic<bool> abandoned{false};
+    };
+    std::shared_ptr<ReaderCtx> reader_;
+    std::vector<std::unique_ptr<SdrDevice>> abandonedDevs_;  // still used by an abandoned reader
 
     mutable std::recursive_mutex mtx_;
     std::unique_ptr<SdrDevice> dev_;
@@ -122,6 +134,10 @@ private:
     std::atomic<Mode> mode_{Mode::Idle};
     std::atomic<int64_t> center_{100000000};
     int64_t analogTuned_ = 0;
+    // the next analogTune() must tune the stick even if the station lies inside the offset window of
+    // the old centre: set by setMode() and attach(). (A centre of 0 cannot mean "untuned": a station
+    // between 150 and 668 kHz is inside the window of that centre too.)
+    bool retune_ = true;
     std::atomic<uint32_t> rate_{1920000};
     bool analogNarrow_ = false;
     uint32_t bufLen_ = 65536;

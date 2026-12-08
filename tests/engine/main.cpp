@@ -242,6 +242,71 @@ static void recordingTests(Engine& e, const char* fifo) {
     unlink(wav.c_str());
 }
 
+// Raw recording while the storage stalls: the ring fills up and blocks are dropped. What is written
+// must stay whole I/Q pairs (I bytes even, Q bytes odd here), otherwise the rest of the file has I and
+// Q swapped. The stall is a FIFO whose reader does not read until all blocks were handed over.
+static void stalledRecordingTest(const char* fifo) {
+    std::atomic<bool> go{false};
+    std::vector<uint8_t> got;
+    std::thread reader([&] {
+        int fd = open(fifo, O_RDONLY);
+        while (!go) std::this_thread::sleep_for(milliseconds(5));
+        uint8_t b[65536];
+        ssize_t n;
+        while ((n = read(fd, b, sizeof b)) > 0) got.insert(got.end(), b, b + n);
+        close(fd);
+    });
+    FileRecorder rec;
+    rec.start(fifo, 1u << 16);  // ring of 2^16 - 1 bytes, the same arithmetic as the app's 32 MiB
+    std::vector<uint8_t> chunk(16384);
+    uint8_t k = 0;
+    auto block = [&] {
+        for (size_t j = 0; j < chunk.size(); j += 2) { chunk[j] = (uint8_t)(2 * k); chunk[j + 1] = (uint8_t)(2 * k + 1); k++; }
+        rec.write(chunk.data(), chunk.size());
+    };
+    for (int i = 0; i < 64; i++) block();  // 1 MB, far more than ring and pipe hold
+    go = true;  // the storage is fast again: the recording goes on after the gap
+    uint64_t accepted = 64 * chunk.size() - rec.dropped();
+    for (int i = 0; i < 500 && rec.bytes() < accepted; i++) std::this_thread::sleep_for(milliseconds(10));
+    for (int i = 0; i < 8; i++) block();
+    rec.stop();
+    reader.join();
+    size_t swapped = 0;
+    for (size_t i = 0; i + 1 < got.size(); i += 2)
+        if ((got[i] & 1) || !(got[i + 1] & 1)) swapped++;
+    CHECK(rec.dropped() > 0 && got.size() % 2 == 0 && rec.dropped() % chunk.size() == 0 && swapped == 0,
+          "rec: storage stalls: %llu bytes dropped in whole blocks, %zu bytes written, %zu I/Q pairs swapped",
+          (unsigned long long)rec.dropped(), got.size(), swapped);
+}
+
+// WAV recording where the file position cannot be read or set (a pipe here; a file over 2 GB on the
+// 32-bit build behaves the same for ftell): the header written every megabyte must not land in the
+// middle of the audio.
+static void wavPositionUnknownTest(const char* fifo) {
+    std::vector<uint8_t> got;
+    std::thread reader([&] {
+        int fd = open(fifo, O_RDONLY);
+        uint8_t b[65536];
+        ssize_t n;
+        while ((n = read(fd, b, sizeof b)) > 0) got.insert(got.end(), b, b + n);
+        close(fd);
+    });
+    WavRecorder w;
+    w.start(fifo);
+    std::vector<float> st(2 * 4800);
+    for (size_t i = 0; i < st.size(); i += 2) { st[i] = 1000 / 32767.f; st[i + 1] = -1000 / 32767.f; }
+    for (int i = 0; i < 80; i++) {  // 1.5 MB: one periodic header update
+        w.writeFloat(st.data(), 4800, 48000);
+        std::this_thread::sleep_for(milliseconds(2));
+    }
+    w.stop();
+    reader.join();
+    size_t bad = 0;
+    for (size_t i = 44; i + 3 < got.size(); i += 4)
+        if (got[i] != 0xE8 || got[i + 1] != 0x03 || got[i + 2] != 0x18 || got[i + 3] != 0xFC) bad++;
+    CHECK(got.size() > (1u << 20) && (got.size() - 44) % 4 == 0 && bad == 0, "wav: file position unknown: %zu bytes, %zu frames damaged", got.size(), bad);
+}
+
 int main(int argc, char** argv) {
     const char* fifo = argc > 1 ? argv[1] : "/tmp/engine_test.fifo";
     unlink(fifo);
@@ -299,6 +364,24 @@ int main(int argc, char** argv) {
     CHECK(e.msSinceData() == -1, "watchdog idle after close");
     reader.join();
 
+    // 2b) a reader that never leaves the hung stick: closing must still end, and the engine must not
+    //     wait for it without bound (it holds the engine's mutex meanwhile)
+    {
+        CHECK(e.open(4) > 0, "hung reader: open");
+        e.setMode(Mode::Ism);
+        std::this_thread::sleep_for(milliseconds(200));
+        fake::hang = true;
+        std::atomic<bool> closed{false};
+        auto t0 = steady_clock::now();
+        std::thread closer([&] { e.close(); closed = true; });
+        while (!closed && steady_clock::now() - t0 < seconds(20)) std::this_thread::sleep_for(milliseconds(50));
+        auto closeMs = duration_cast<milliseconds>(steady_clock::now() - t0).count();
+        bool done = closed;
+        fake::hang = false;  // let the abandoned reader go so the test can end either way
+        closer.join();
+        CHECK(done && !e.isOpen(), "hung reader: close returned after %lld ms (bounded wait, reader abandoned)", (long long)closeMs);
+    }
+
     // 3) reconnect: stick works again after reopening
     fake::stall = false;
     fake::delivered = 0;
@@ -325,6 +408,38 @@ int main(int argc, char** argv) {
     uint64_t ov0 = e.overruns();
     std::this_thread::sleep_for(seconds(2));
     CHECK(e.overruns() == ov0 && e.msSinceData() < 200, "analog demod keeps up, no samples dropped");
+
+    // 4b) a function started again on the frequency it had: the stick must be tuned again, also when
+    //     the frequency lies closer to 0 Hz than the offset window (long/medium wave, DCF77 on the
+    //     narrow input). Kotlin's order: setAnalogNarrow + setMode on every function switch, then analogTune.
+    {
+        struct Case { const char* what; int64_t hz; bool narrow; } cases[] = {
+            {"medium wave 648 kHz", 648000, false}, {"long wave 153 kHz", 153000, false}, {"DCF77 77.5 kHz, narrow input", 77500, true}};
+        for (auto c : cases) {
+            bool ok = true;
+            int64_t want = 0, got = 0;
+            for (int start = 0; start < 2; start++) {  // first start, then stop and start again
+                fake::lastFreq = -1;
+                e.setAnalogNarrow(false, false);
+                e.setMode(Mode::Analog);
+                e.setAnalogNarrow(c.narrow, true);
+                got = e.analogTune(c.hz);
+                want = c.hz + (c.narrow ? 50000 : 300000);
+                ok &= got == want && fake::lastFreq == want && e.centerFrequency() == want;
+                e.setMode(Mode::Idle);
+            }
+            CHECK(ok, "%s, started twice: centre %lld, stick tuned to %lld (want %lld)", c.what, (long long)got, (long long)fake::lastFreq.load(), (long long)want);
+        }
+        e.setAnalogNarrow(false, false);
+        // after a reconnect the new stick is tuned too, even though the frequency did not change
+        e.setMode(Mode::Analog);
+        e.analogTune(648000);
+        e.close();
+        e.open(4);
+        fake::lastFreq = -1;
+        int64_t got = e.analogTune(648000);
+        CHECK(got == 948000 && fake::lastFreq == 948000, "reconnect: stick tuned again to %lld (centre %lld)", (long long)fake::lastFreq.load(), (long long)got);
+    }
 
     // 5) scanner basis: after a retune the next clean spectrum shows a transmitter at the right bin
     {
@@ -359,6 +474,19 @@ int main(int argc, char** argv) {
             okAll &= ok;
         }
         CHECK(okAll, "spectrum after retune: transmitter found at the right frequency, empty channels quiet");
+        // the spur filter never removes anything inside the demodulated channel, not even a line
+        // marked by hand right on the tuned carrier
+        e.setHwFrequency(145100000);
+        e.analogTune(145500000);
+        std::this_thread::sleep_for(milliseconds(800));
+        const float before = e.analog.signalDb();
+        e.spurs.setEnabled(true);
+        e.spurs.addManual(145500000, 2000);
+        std::this_thread::sleep_for(milliseconds(1500));
+        const float after = e.analog.signalDb();
+        CHECK(std::fabs(after - before) < 1.f && e.spursActive() == 0, "marked line on the tuned carrier: level %.1f -> %.1f dB, %d lines removed", before, after, e.spursActive());
+        e.spurs.removeManual(145500000);
+        e.spurs.setEnabled(false);
         fake::txFreq = 0;
     }
 
@@ -379,6 +507,8 @@ int main(int argc, char** argv) {
 
     // 8) recordings and playback
     recordingTests(e, fifo);
+    stalledRecordingTest(fifo);
+    wavPositionUnknownTest(fifo);
     unlink(fifo);
     printf(fails ? "ENGINE TEST FAILED (%d)\n" : "engine: all checks passed\n", fails);
     return fails ? 1 : 0;

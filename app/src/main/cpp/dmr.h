@@ -46,6 +46,7 @@
 // and TS 102 361-2 V2.5.1 (clause 7).
 #pragma once
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <mutex>
@@ -83,12 +84,15 @@ public:
 
     // clears sync, slots and pending events
     void reset();
+    // Host test: go on as if this many samples had passed since reset() (sample positions are 64-bit:
+    // a 32-bit count would wrap after 12 h 25 min at 48 kHz).
+    void skipForTest(int64_t samples) { head_ += samples; }
     void setVoiceSink(VoiceSink s) { sink_ = std::move(s); }
     // discriminator samples at 48 kHz
     void feed(const float* x, size_t n);
     // header/voice/end events since the last call (thread-safe)
     std::vector<Event> poll();
-    long syncs() const { return syncs_; }
+    int64_t syncs() const { return syncs_.load(std::memory_order_relaxed); }
 
     // What became of one burst: for host tools that replay recordings (tests/dmr/dmr_file.cpp);
     // the app does not use it. Called from feed().
@@ -98,7 +102,7 @@ public:
         // after correction / 5-bit checksum wrong).
         // PiHeader: PI header that passed its checks; CrcBad: one whose CRC is wrong.
         enum Result { Voice, Lc, OtherData, SlotTypeBad, BptcBad, RsBad, EmbLc, EmbLcBptc, EmbLcChecksum, PiHeader, CrcBad } result;
-        long syncEnd;   // sample (48 kHz, counted from reset()) after the sync field of the burst
+        int64_t syncEnd;   // sample (48 kHz, counted from reset()) after the sync field of the burst
         int sync;       // index into kSync, -1 = voice burst B-F taken at its expected time
         int origin;     // sync of the burst that started the superframe (= sync if that is >= 0)
         int slot;
@@ -137,11 +141,11 @@ public:
     static std::string talkerAlias(const uint8_t parts[4][7], unsigned have);
 
 private:
-    float sampleAt(long pos) const;
-    int dibitAt(long pos) const;
-    void checkSync(long end);
+    float sampleAt(int64_t pos) const;
+    int dibitAt(int64_t pos) const;
+    void checkSync(int64_t end);
     struct Pending {
-        long due, syncEnd;
+        int64_t due, syncEnd;
         int type;            // index into kSync, -1 = voice burst B-F taken at its expected time
         bool voice;
         int slot;            // B-F: slot of their burst A
@@ -162,28 +166,28 @@ private:
     Chain chain_[3];
     void endChain(int slot);
     void expect(const Pending& from, int slot, int origin, int index);
-    bool measureSync(long se, int type, float* dc, float* level, float* mu) const;
+    bool measureSync(int64_t se, int type, float* dc, float* level, float* mu) const;
     bool expectedSync(Pending& q);
-    float timingError(long se) const;
+    float timingError(int64_t se) const;
     void processBurst(const Pending& q);
-    void voiceBurst(long syncEnd, int slot);
-    bool embedded(long syncEnd, int slot, Burst& tr);  // true: the call has news to tell
+    void voiceBurst(int64_t syncEnd, int slot);
+    bool embedded(int64_t syncEnd, int slot, Burst& tr);  // true: the call has news to tell
     void tell(int slot, bool embedded);
-    int slotOf(long syncEnd, int type);
-    int cachSlot(long syncEnd, bool* clean) const;  // 1/2 from the TC bit of the CACH before the burst
+    int slotOf(int64_t syncEnd, int type);
+    int cachSlot(int64_t syncEnd, bool* clean) const;  // 1/2 from the TC bit of the CACH before the burst
 
     std::vector<float> hist_;    // the samples after the receive filter
     std::vector<float> fir_;     // receive filter (root raised cosine), see reset()
     float raw_[128];             // the last samples fed (ring)
-    long head_ = 0;
+    int64_t head_ = 0;  // samples since reset(); positions are 64-bit, the history is indexed with a mask
     float dc_ = 0, level_ = 1, mu_ = 0;  // of the burst being read (Pending)
-    float corrAt(long end, int type) const;
+    float corrAt(int64_t end, int type) const;
     bool invert_ = false;
     float bestCorr_ = 0;
-    long bestEnd_ = -1;
+    int64_t bestEnd_ = -1;
     int bestType_ = -1;
     std::vector<Pending> pending_;
-    long slotRef_[2] = {-1, -1};  // a burst position of slot 1: repeater / handheld timing
+    int64_t slotRef_[2] = {-1, -1};  // a burst position of slot 1: repeater / handheld timing
     // What is known of the call in a slot: only data that passed its checks.
     struct Call {
         int cc = -1;              // colour code
@@ -197,22 +201,22 @@ private:
         std::string alias;        // the alias once complete
         bool position = false;    // GPS Info received
         double latitude = 0, longitude = 0;
-        long piAt = -1;           // sample of the call's PI header (-1: none)
+        int64_t piAt = -1;           // sample of the call's PI header (-1: none)
         bool encrypted() const { return encLc || piAt >= 0; }
-        long headerAt = -1;       // sample of the last Voice LC header or PI header (-1: none)
+        int64_t headerAt = -1;       // sample of the last Voice LC header or PI header (-1: none)
         uint8_t frag[128];        // embedded LC fragments collected so far
         int nFrag = 0;            // 0-3
         int fragCc = -1;          // colour code of their EMBs
-        long fragAt = 0;          // burst of the last fragment
+        int64_t fragAt = 0;          // burst of the last fragment
     };
     Call call_[3];
     bool inCall_[3] = {false, false, false};
-    long lastVoice_[3] = {0, 0, 0};
+    int64_t lastVoice_[3] = {0, 0, 0};
     VoiceSink sink_;
     std::function<void(const Burst&)> trace_;
     std::mutex mtx_;
     std::vector<Event> out_;
     // events wait here until poll(); at most 256 (nobody polling must not grow it without end)
     void pushOut(const Event& e) { if (out_.size() >= 256) out_.erase(out_.begin()); out_.push_back(e); }
-    long syncs_ = 0;
+    std::atomic<int64_t> syncs_{0};  // written by the receive thread, read by the JNI thread
 };

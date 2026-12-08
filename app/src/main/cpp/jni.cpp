@@ -5,6 +5,7 @@
 #include <cstring>
 #include <csignal>
 #include <jni.h>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <unistd.h>
@@ -91,7 +92,9 @@ JNIEXPORT jint JNI_OnLoad(JavaVM*, void*) {
 }
 
 JNIEXPORT void JNICALL FN(setLogFile)(JNIEnv* env, jobject, jstring path) {
+    if (!path) return;
     const char* p = env->GetStringUTFChars(path, nullptr);
+    if (!p) return;
     rslog::setFile(p);
     env->ReleaseStringUTFChars(path, p);
     captureStderr();
@@ -99,7 +102,9 @@ JNIEXPORT void JNICALL FN(setLogFile)(JNIEnv* env, jobject, jstring path) {
 
 JNIEXPORT jint JNICALL FN(open)(JNIEnv*, jobject, jint fd) { return E().open(fd); }
 JNIEXPORT jint JNICALL FN(openTcp)(JNIEnv* env, jobject, jstring host, jint port, jint timeoutMs) {
+    if (!host) return -1;
     const char* h = env->GetStringUTFChars(host, nullptr);
+    if (!h) return -1;
     std::string hs(h);
     env->ReleaseStringUTFChars(host, h);
     return E().openTcp(hs, port, timeoutMs);
@@ -109,6 +114,7 @@ JNIEXPORT void JNICALL FN(close)(JNIEnv*, jobject) { E().close(); }
 static std::string jstr(JNIEnv* env, jstring s) {
     if (!s) return "";
     const char* c = env->GetStringUTFChars(s, nullptr);
+    if (!c) return "";  // out of memory: exception pending in Java
     std::string r(c);
     env->ReleaseStringUTFChars(s, c);
     return r;
@@ -245,7 +251,8 @@ JNIEXPORT void JNICALL FN(setTetraDecoder)(JNIEnv*, jobject, jboolean on) {
 }
 /** Cell and decoder state, fields separated by 0x1F:
  *  valid|mcc|mnc|colour|systemCode|sharing|cellLoad|neighbourBcast|lateEntry|tn|fn|mn|sysinfo|dlHz|la|
- *  bsService|rxlevMin|txMax|ccFlag|hyperframe|syncs|sysinfos|crcErrors|bursts|locked|freqErrHz|quality|slots */
+ *  bsService|rxlevMin|txMax|ccFlag|hyperframe|syncs|sysinfos|crcErrors|bursts|locked|freqErrHz|quality|slots
+ *  (hyperframe: 0 when ccFlag is set, the 16 bits are then a cipher key identifier, not passed on) */
 JNIEXPORT jbyteArray JNICALL FN(tetraPoll)(JNIEnv* env, jobject) {
     TetraDecoder::Cell c = tetraRx.cell();
     TetraDecoder::Stats st = tetraRx.stats();
@@ -256,6 +263,7 @@ JNIEXPORT jbyteArray JNICALL FN(tetraPoll)(JNIEnv* env, jobject) {
                      st.syncs, st.sysinfos, st.crcErrors, st.bursts, st.locked, st.freqErrHz, st.quality, st.slots);
     n = std::max(0, std::min(n, (int)sizeof b - 1));
     jbyteArray out = env->NewByteArray(n);
+    if (!out) return nullptr;  // out of memory: exception pending in Java
     env->SetByteArrayRegion(out, 0, n, reinterpret_cast<const jbyte*>(b));
     return out;
 }
@@ -381,6 +389,18 @@ JNIEXPORT jint JNICALL FN(spurCount)(JNIEnv*, jobject) { return E().spurs.count(
 JNIEXPORT jint JNICALL FN(spursActive)(JNIEnv*, jobject) { return E().spursActive(); }
 JNIEXPORT jdouble JNICALL FN(spurCombHz)(JNIEnv*, jobject) { return E().spurs.combHz(); }
 JNIEXPORT void JNICALL FN(spurReset)(JNIEnv*, jobject) { E().spurs.reset(); }
+// Active lines for the display: [hz, width Hz, level dBFS, origin (0 automatic, 1 marked by hand),
+// filtered (1: removed from the signal right now and hidden in the waterfall, 0: listed only)] per line
+JNIEXPORT jdoubleArray JNICALL FN(spurLines)(JNIEnv* env, jobject) {
+    std::vector<jdouble> v;
+    for (auto& a : E().spurs.active()) {
+        v.push_back(a.hz); v.push_back(a.widthHz); v.push_back(a.levelDb); v.push_back(a.manual ? 1 : 0); v.push_back(a.filtered ? 1 : 0);
+    }
+    jdoubleArray r = env->NewDoubleArray((jsize)v.size());
+    if (!r) return nullptr;
+    env->SetDoubleArrayRegion(r, 0, (jsize)v.size(), v.data());
+    return r;
+}
 // Marking by hand: [code, hz, width Hz, dB above noise]; restore, remove, list [hz, width, ...]
 JNIEXPORT jdoubleArray JNICALL FN(spurMark)(JNIEnv* env, jobject, jdouble hz, jdouble searchHz) {
     SpurMark m = E().spurs.mark(hz, searchHz);
@@ -473,7 +493,11 @@ static Ft8Rx g_ft8;  // fed from the audio tap of the analog receiver; the engin
 JNIEXPORT void JNICALL FN(ft8Start)(JNIEnv*, jobject, jboolean ft4) { g_ft8.start(ft4); }
 /** Moves what the audio tap holds into the time slot of [utcMs] (the clock now); true: a slot waits for ft8Decode. */
 JNIEXPORT jboolean JNICALL FN(ft8Pump)(JNIEnv*, jobject, jlong utcMs) {
-    static std::vector<float> buf(AnalogRx::kAudioRate);  // one caller: the pump loop
+    // Usually one caller, the pump loop; but a restarted pump may overlap the old one for a moment
+    // (Kotlin cancels the old job without waiting), so the shared buffer is taken under a lock.
+    static std::mutex m;
+    static std::vector<float> buf(AnalogRx::kAudioRate);
+    std::lock_guard<std::mutex> l(m);
     size_t n = 0, got;
     // all of it in one block: the clock belongs to its last sample
     while ((got = E().analog.readAudioTap(buf.data() + n, buf.size() - n)) > 0) {

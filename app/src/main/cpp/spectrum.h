@@ -37,7 +37,7 @@ private:
     kiss_fft_state* cfg_ = nullptr;
     std::vector<float> window_;
     std::vector<cf> frame_, fftOut_;
-    std::vector<float> acc_, front_;
+    std::vector<float> acc_, front_, back_;  // back_: the frame being made (processing thread only)
     int fill_ = 0, skip_ = 0, hopSkip_ = 0, accCount_ = 0;
     bool fresh_ = false;
     uint32_t frameId_ = 0;

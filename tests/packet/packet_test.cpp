@@ -96,6 +96,23 @@ static void writeRaw(const char* path, const std::vector<int16_t>& s) {
     fclose(f);
 }
 
+// one sample that is not a number (NaN or infinite) straight into the decoder must not silence it:
+// the same five frames before and after it, as ideal discriminator samples (5 per bit)
+static void nanCheck() {
+    std::vector<float> x;
+    for (int b : line(hdlcBits(reference(), 40))) for (int k = 0; k < 5; k++) x.push_back(b ? 0.3f : -0.3f);
+    for (float bad : {NAN, INFINITY}) {
+        PacketDecoder d;
+        d.reset();
+        d.feed(x.data(), x.size());
+        size_t before = d.poll().size();
+        d.feed(&bad, 1);
+        d.feed(x.data(), x.size());
+        size_t after = d.poll().size();
+        CHECK(before == 5 && after == 5, "ein Abtastwert %s: %zu Rahmen davor, %zu danach", std::isnan(bad) ? "NaN" : "unendlich", before, after);
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc >= 3 && !strcmp(argv[1], "bits")) {
         // ideal baseband at 22050 Hz: only the framing, scrambler and CRC are compared
@@ -116,6 +133,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     auto ref = reference();
+    nanCheck();
     // --- the two halves of the CRC agree with each other and with the catalogue value
     {
         Bytes v = text("123456789");

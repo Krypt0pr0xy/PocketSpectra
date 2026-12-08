@@ -375,15 +375,9 @@ void AnalogRx::onSamples(const uint8_t* cu8, size_t nBytes) {
     }
     cu8ToComplex(cu8, buf_.data(), n);
     nco_.mix(buf_.data(), n);
-    // spur filter on the channel before any demodulation (and before the WFM channel filter):
-    // the reference loop sees the full band, the lines are removed at the channel rate
-    const bool spurWfm = demod_ == Demod::WFM && inRate_ == kInputRate;
-    const float spurBw = spurWfm ? (float)wfmBwEff_.load() : (float)std::max(bandwidth_, 2500);
-    const double tuned = offsetHz_ + afcHz_.load();
-    spur_.track(buf_.data(), n, (float)inRate_, tuned, spurBw, dec1_);
+    // No spur filter here: inside the channel being demodulated nothing is ever removed (a line
+    // there can be the wanted signal or part of it), outside it the channel filter removes it.
     size_t m = dec1_.process(buf_.data(), n, mid_.data());
-    spur_.process(mid_.data(), m, inRate_ == kNarrowRate ? (float)kAudioRate : (float)kMidRate, tuned, spurBw);
-    spursActive_.store(spur_.active());
     if (demod_ == Demod::WFM && inRate_ == kInputRate) {  // UKW needs the full input
         // channel monitor on the wide input; automatic width with hysteresis
         if (wfmMon_.feed(buf_.data(), n, -offsetHz_)) {
@@ -555,6 +549,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
                 cf d = x * std::conj(lastNfm_);
                 lastNfm_ = x;
                 float disc = fastAtan2(d.imag(), d.real()) * nfmScale;
+                if (!std::isfinite(disc)) disc = 0.f;  // once for every decoder behind the taps
                 if (tap) tapIn_[i] = disc;  // unsquelched, not DC-blocked
                 if (sonde) sondeBuf_.push_back(disc);
                 det_.feedFm(disc * 10000.f);  // nfmScale: 1.0 = 10 kHz
@@ -626,7 +621,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
         stereoOut_[2 * i] = y;
         stereoOut_[2 * i + 1] = y;
     }
-    samplesIn_ += (long)m;
+    samplesIn_ += (int64_t)m;
     if (demod_ == Demod::NFM) {
         heardCtcss_.store(tone_.ctcss());
         heardDcs_.store(tone_.dcs());

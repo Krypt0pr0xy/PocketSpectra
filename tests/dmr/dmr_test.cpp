@@ -815,8 +815,40 @@ static int writeSamples(const std::string& dir) {
     return 0;
 }
 
+// A call while the sample count passes 2^31 and 2^32 (12 h 25 min and 24 h 51 min after the
+// decoder was switched on): decoded as at the start. With 32-bit positions the count wraps there
+// and the history is written outside its buffer; run_all.sh builds this case once more with every
+// `long` of the decoder made 32 bits and the sanitizers on (dmr_test --wrap).
+static void wrapTest() {
+    std::vector<std::vector<int>> slot1, slot2;
+    std::vector<Frame> sent;
+    slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+    const Emb e5 = {5, lc9(0, 262, 2621234), true};
+    for (auto& b : voiceCall(3, sent, 1, &e5)) slot1.push_back(b);
+    slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
+    for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(dataBurst(5, 9, 0, 0, false));
+    const std::vector<float> x = discriminator(bsSymbols(slot1, slot2));
+    for (int64_t limit : {(int64_t)1 << 31, (int64_t)1 << 32}) {
+        Listener l;
+        // the limit is passed in the middle of the call
+        l.dec.skipForTest(limit - (int64_t)x.size() / 2);
+        l.feed(x);
+        const Heard& h = l.h;
+        const auto hd = h.headers(5, 262, 2621234);
+        CHECK(h.exact(1, sent) == (int)sent.size() && h.inSlot(2) == 0 && hd.right >= 1 && hd.wrong == 0 && h.count(DmrDecoder::Event::VoiceEnd) == 1,
+              "Zähler über 2^%d Abtastwerte: %d von %zu AMBE-Rahmen bitgenau, Kopf %d, Ende %d",
+              limit == ((int64_t)1 << 31) ? 31 : 32, h.exact(1, sent), sent.size(), hd.right, h.count(DmrDecoder::Event::VoiceEnd));
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--samples") return writeSamples(argv[2]);
+    if (argc == 2 && std::string(argv[1]) == "--wrap") {
+        wrapTest();
+        printf(fails ? "DMR TEST FAILED (%d)\n" : "dmr --wrap: all checks passed\n", fails);
+        return fails ? 1 : 0;
+    }
+    wrapTest();
     if (argc >= 2 && std::string(argv[1]) == "--measure") {
         gPulse = argc > 3 && std::string(argv[3]) == "rc";
         if (argc > 4) gNoise = (float)atof(argv[4]);

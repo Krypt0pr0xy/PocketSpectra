@@ -104,6 +104,7 @@ int Engine::attach(std::unique_ptr<SdrDevice> d) {
     dev_->setGainMode(false);
     dev_->setAgc(false);
     dsActive_ = -1;
+    retune_ = true;  // a new stick has not been tuned yet
     audio.setBufferMs(dev_->isNetwork() ? 500 : 150);
     LOGI("RTL-SDR opened (%s), tuner %d", dev_->isNetwork() ? "rtl_tcp" : "USB", tuner);
     return tuner > 0 ? tuner : 0;
@@ -121,8 +122,10 @@ void Engine::close() {
     if (dev_) {
         // skip the register writes of a clean shutdown on a dead stick, they would only time out
         if (lost_.load() || streamError.load()) dev_->markLost();
+        if (reader_ && reader_->abandoned.load()) abandonedDevs_.push_back(std::move(dev_));  // its reader may still use it
         dev_.reset();
     }
+    reader_.reset();
     mode_ = Mode::Idle;
 }
 
@@ -208,7 +211,10 @@ void Engine::setHwFrequency(int64_t hz) {
 // and the DC spike of the stick stays outside the channel.
 int64_t Engine::analogTune(int64_t hz) {
     std::lock_guard<std::recursive_mutex> l(mtx_);
-    if (hz != analogTuned_) analog.rdsReset();  // new station: forget the old RDS data
+    if (hz != analogTuned_) {  // new station: forget the old RDS data and a dPMR call
+        analog.rdsReset();
+        analog.voiceRetuned();
+    }
     analogTuned_ = hz;
     if (dev_ && dev_->fixedCenter()) {  // playback: the recorded band stays, only the NCO moves
         center_ = dev_->fixedCenterHz();
@@ -221,10 +227,11 @@ int64_t Engine::analogTune(int64_t hz) {
     // (narrow input: 240 kHz wide, the station sits 50 kHz beside the centre)
     const bool narrow = rate_ < 1000000;
     const int64_t dcGuard = narrow ? 25000 : 150000, margin = narrow ? 15000 : 100000, shift = narrow ? 50000 : 300000;
-    bool ok = std::llabs(off) > dcGuard && std::llabs(off) < edge - margin;
+    bool ok = !retune_ && std::llabs(off) > dcGuard && std::llabs(off) < edge - margin;
     if (!ok) {
         applyFrequency(hz + shift);
         off = hz - center_;
+        retune_ = false;
     }
     analog.setOffset((double)off);
     return center_;
@@ -295,7 +302,7 @@ void Engine::setMode(Mode m) {
     if (usable() && m != Mode::Idle) {
         timed(lost_, "set sample rate", [&] { return dev_->setSampleRate(rate_); });
         if (m == Mode::Analog && analogTuned_ > 0) {
-            center_ = 0;  // force retune with offset
+            retune_ = true;  // other rate, possibly other input: tune the stick again with the offset
             analogTune(analogTuned_);
         }
         startStream();
@@ -326,10 +333,14 @@ void Engine::startStream() {
     SdrDevice* d = dev_.get();
     uint32_t len = bufLen_;
     readerDone_.store(false);
-    thread_ = std::thread([this, d, len]() {
+    auto rc = std::make_shared<ReaderCtx>();
+    rc->engine = this;
+    reader_ = rc;
+    thread_ = std::thread([this, d, len, rc]() {
         // the USB thread must never be late, otherwise the stick's small FIFO overflows
         setpriority(PRIO_PROCESS, 0, -16);
-        int r = d->readAsync(&Engine::rtlCallback, this, len);
+        int r = d->readAsync(&Engine::rtlCallback, rc.get(), len);
+        if (rc->abandoned.load()) return;  // stopStream() gave up on this reader long ago
         if (r < 0) {
             LOGE("sample stream ended with %d", r);
             lost_.store(true);
@@ -347,17 +358,36 @@ void Engine::stopStream() {
         // normal cancel even on a hung stick: it waits until the kernel has handed back every
         // transfer, so no buffer is freed while still in use. A cancel that comes before the
         // thread has entered readAsync() would be lost, so it is repeated until the thread ends.
+        // The wait is bounded: this runs under mtx_, which every getter of the poll loop takes.
         dev_->cancel();
+        bool left = true, marked = false;
+        const int64_t t0 = nowMs();
         for (int i = 1; !readerDone_.load(); i++) {
             usleep(1000);
             if (i % 10 == 0) dev_->cancel();
-            if (i == 3000) {  // 3 s without the reader leaving: the stick hangs, stop waiting for it
+            const int64_t waited = nowMs() - t0;
+            if (waited >= 3000 && !marked) {  // 3 s without the reader leaving: the stick hangs
                 LOGW("stopStream: reader still busy after 3 s, stick marked lost");
                 lost_.store(true);
                 dev_->markLost();
+                marked = true;
+            }
+            if (waited >= 5000) {  // librtlsdr leaves within about a second of markLost(); this one does not
+                left = false;
+                break;
             }
         }
-        thread_.join();
+        if (left) {
+            thread_.join();
+        } else {
+            // leave the reader behind: it keeps its context and (through close()) its device, and
+            // from now on writes nothing into the Engine
+            LOGE("stopStream: reader did not leave the hung stick, abandoned");
+            reader_->abandoned.store(true);
+            thread_.detach();
+            streaming_.store(false);
+            readerDone_.store(true);
+        }
     }
     if (procThread_.joinable()) {
         procRun_.store(false);
@@ -378,7 +408,9 @@ int Engine::msSinceData() const {
 }
 
 void Engine::rtlCallback(unsigned char* buf, uint32_t len, void* ctx) {
-    auto* self = static_cast<Engine*>(ctx);
+    auto* rc = static_cast<ReaderCtx*>(ctx);
+    if (rc->abandoned.load(std::memory_order_relaxed)) return;
+    Engine* self = rc->engine;
     self->lastDataMs_.store(nowMs(), std::memory_order_relaxed);
     // copy into the ring and return at once so the transfer is resubmitted immediately
     const size_t size = self->ring_.size();
@@ -397,6 +429,24 @@ void Engine::rtlCallback(unsigned char* buf, uint32_t len, void* ctx) {
     self->rHead_.store(h + len, std::memory_order_release);
 }
 
+std::vector<std::pair<double, double>> Engine::occupied(Mode m, int64_t center) {
+    const double whole = 0.5 * rate_.load() + 1;
+    switch (m) {
+        case Mode::Dab: return {{-780e3, 780e3}};  // the ensemble: 1.536 MHz
+        case Mode::Ais: {
+            std::vector<std::pair<double, double>> o;
+            for (double f : {161.975e6, 162.025e6}) o.push_back({f - (double)center - 15e3, f - (double)center + 15e3});
+            return o;
+        }
+        case Mode::Acars: {
+            std::vector<std::pair<double, double>> o;
+            for (int64_t f : acars.channels()) o.push_back({(double)(f - center) - 15e3, (double)(f - center) + 15e3});
+            return o;
+        }
+        default: return {{-whole, whole}};  // ADS-B pulses and 433 MHz sensors may be anywhere in the band
+    }
+}
+
 // Takes fixed 16 KiB chunks so every sink sees the same block size, sleeps briefly when empty.
 void Engine::processLoop() {
     const size_t size = ring_.size();
@@ -405,6 +455,7 @@ void Engine::processLoop() {
     spectrum.setSpurDetector(&spurs);
     uint32_t spurVer = ~0u;
     int64_t spurCenter = 0;
+    Mode spurMode = Mode::Idle;
     while (procRun_.load(std::memory_order_relaxed)) {
         size_t h = rHead_.load(std::memory_order_acquire);
         size_t t = rTail_.load(std::memory_order_relaxed);
@@ -421,23 +472,32 @@ void Engine::processLoop() {
         spectrum.feed(tmp.data(), chunk);
         // spur filter: hand the confirmed lines to the receiver, relative to the current centre
         int64_t c = spectrum.currentCenter();
-        if (spurs.version() != spurVer || c != spurCenter) {
+        const Mode md = mode_.load();
+        if (spurs.version() != spurVer || c != spurCenter || md != spurMode) {
             spurVer = spurs.version();
             spurCenter = c;
+            spurMode = md;
             std::vector<SpurLine> rel;
             if (spurs.enabled() && c != 0)
                 for (auto l : spurs.lines()) { l.hz -= (double)c; rel.push_back(l); }
-            analog.setSpurs(rel, spurs.combHarmonic() ? spurs.combHz() : 0.0, c);
             wideSpur_.setSpurs(rel);
+            wideSpur_.setOccupied(occupied(md, c));
+        } else if (md == Mode::Acars) {
+            wideSpur_.setOccupied(occupied(md, c));  // the channel list may change at any time
         }
-        // the other modes have no analog channel: the lines are removed from the whole band
-        // before the samples go to DAB, dump1090, rtl_433, AIS or ACARS (spectrum and detector
-        // above still see them). Analog does it itself, in its channel.
-        const Mode md = mode_.load();
+        // the modes without an analog channel: lines outside the decoder's signal are removed from
+        // the band before the samples go to DAB, dump1090, rtl_433, AIS or ACARS (spectrum and
+        // detector above still see them). The analog modes remove nothing.
         if (md != Mode::Analog && md != Mode::Idle && spurs.enabled() && spurs.count() > 0) {
             wideSpur_.processCu8(tmp.data(), chunk, (float)rate_.load());
             wideActive_.store(wideSpur_.active());
-        } else wideActive_.store(0);
+            std::vector<double> f;
+            for (double r : wideSpur_.working()) f.push_back(r + (double)c);
+            spurs.setFiltered(f);
+        } else {
+            wideActive_.store(0);
+            spurs.setFiltered({});  // nothing removed: nothing hidden
+        }
         SampleSink* s = sink_.load();
         if (s) s->onSamples(tmp.data(), chunk);
     }

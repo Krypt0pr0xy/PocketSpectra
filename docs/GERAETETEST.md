@@ -18,9 +18,6 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **A-06** Handy quer drehen: Leiste links, nichts abgeschnitten
 - [ ] **A-07** Update über die alte Version: Speicherkanäle, ppm und Einstellungen sind noch da
 - [ ] **A-10** Einstellungen → Einführung anzeigen: 4 Seiten, „Los geht’s“ schließt
-- [ ] **A-13** **(neu)** Testversion (Branch `apk`) mit älterer Version installiert: Einstellungen → „Nach Updates suchen“ → „Installieren“: Fortschritt, „Abbrechen“ bricht ab; erneut: Android fragt nach der Installation, danach läuft die neue Version mit allen Einstellungen
-- [ ] **A-14** **(neu)** rtl_tcp-Server im WLAN, kein Stick: „Server im Netzwerk suchen“ findet ihn; ein Server mit Avahi-Ankündigung (docs/RTL_TCP_SERVER.md) erscheint mit seinem Namen; im Mobilfunknetz oder einem Netz mit öffentlichen Adressen wird nicht gesucht; Anschluss auf „USB am Handy“, früher benutzter Server läuft: App bleibt bei USB, ein angesteckter Stick verbindet
-- [ ] **A-15** **(neu)** Radio läuft, Anruf annehmen (oder Sprachassistent), während des Anrufs „Stopp“, nach dem Anruf Radio starten: Ton ist da. Radio NFM, Digital → Pager „Mithören“ ein und aus, zurück zum Radio: Ton ist da. Morse-Decoder an, eine Minute DCF77, zurück zu Radio CW: Text unverändert. Stick abziehen, während „Verbinde …“ „Abbrechen“ und sofort neu verbinden: Empfang läuft
 
 **Voice: Analog**
 - [ ] **V-01** Frequenz per Tastenfeld, Wischen, ‹ › und Tippen ins Spektrum ändern
@@ -104,9 +101,9 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **E-04** Stereo aus: MONO
 - [ ] **E-05** Bias-T an mit aktivem Verstärker: Empfang besser
 - [ ] **E-06** V3 mit Direct Sampling: Kurzwelle hörbar
-- [ ] **E-10** Störsignal von Hand: im Radio auf eine Störlinie (z. B. Ladegerät) tippen, „Störung“ über dem Spektrum: Meldung mit Frequenz/Breite, Linie verschwindet im Wasserfall, Ton sauberer; auf einem UKW-Sender: „Zu breit“; in den Einstellungen unter Störungen gelistet, Löschen wirkt; nach Neustart weiter gefiltert; oben erscheint „FILTER 1“, Antippen zeigt die Linie, „Rückgängig“ im Dialog nimmt Linie und (falls er aus war) den Filter zurück
+- [ ] **E-10** Störsignal von Hand: im Radio auf eine Störlinie (z. B. Ladegerät) tippen, „Störung“ über dem Spektrum: Meldung mit Frequenz/Breite, Linie in den Einstellungen unter Störungen gelistet; Ton im Kanal unverändert (im demodulierten Kanal wird nie etwas entfernt); auf einem UKW-Sender: „Zu breit“; Löschen wirkt; nach Neustart weiter gelistet
 - [ ] **A-12** Themes: Einstellungen → Darstellung, jedes Theme hell und dunkel antippen: sofort umgestellt, Statusleiste lesbar, Wasserfall/Spektrum/Radar/Karte lesbar, nach Neustart gleiches Theme; „System“ folgt dem Dunkelmodus des Handys
-- [ ] **E-09** Störlinien: Stick am Handy mit Ladegerät/Netzteil, Bereich mit Störkamm (z. B. 103 MHz): nach etwa 10 s „Störlinien erkannt“ mit Abstand; Linien im Wasserfall weg; Sender in der Nähe einer Linie klingt mit Filter sauberer, ohne Filter pfeift/rauscht er; UKW-Sender und AM-Flugfunk werden nie als Störlinie gezählt; DAB+ und ADS-B mit Ladegerät: Störlinien im Wasserfall, Einstellungen zeigen „entfernt“ > 0, Empfang (Sender/Flugzeuge) mindestens so gut wie mit Filter aus
+- [ ] **E-09** Störlinien: Stick am Handy, Bereich um 144,000 MHz (5 × 28,8 MHz): nach etwa 10 s Quarz-Oberwelle erkannt, falls der Stick eine zeigt; TETRA-Band, Flugfunk und 403 MHz je fünf Minuten mit Filter an: keine Linie erkannt, alle Sender im Wasserfall sichtbar; DAB+ mit Ladegerät: Linien außerhalb des Ensembles „entfernt“, Empfang mindestens so gut wie mit Filter aus
 - [ ] **E-08** Karten → Kachelserver: eigene Adresse eintragen, Karte neu öffnen: Kacheln kommen von dort; Feld leeren: wieder OpenStreetMap
 
 **Extras**

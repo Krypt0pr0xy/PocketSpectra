@@ -7,24 +7,28 @@
 //   - 0.5 s blocks of averaged power; noise floor = 25th percentile of 32-bin segments
 //   - candidate: narrow peak (-6 dB width <= 25 kHz) at least 10 dB above the floor
 //   - candidates are kept in absolute frequency, also while out of view (the list survives retuning)
-//   - "steady": seen in >= 90 % of >= 10 blocks in view, level std <= 2 dB, centre stable
-//   - "spur" (confirmed): steady AND one of
-//       * a comb of >= 3 steady lines with equal spacing >= 100 kHz (a power supply or clock and its
-//         harmonics; >= 4 lines when the comb is not harmonic, i.e. does not continue down to 0 Hz).
-//         A harmonic comb whose spacing is a channel raster (multiple of 2.5 kHz or 8.33 kHz below
-//         1 MHz) is rejected: idle carriers of real stations on a raster would form such a comb.
-//       * a multiple of 28.8 MHz (the stick's own crystal)
-//   Real stations are protected because they are broad (UKW, DAB), come and go (speech radio),
-//   change level (fading, AM with modulation is steady but not on a comb) or sit on a channel raster.
+//   - "steady": over a long observation (>= 20 blocks = 10 s in view) present in >= 95 % of the
+//     blocks, level std <= 1 dB (no fading, no level changes of modulation), a fixed frequency, no
+//     wider than a carrier through the window and no sidebands beside it (unmodulated)
+//   - "spur" (confirmed): steady AND a property no station has:
+//       * it moves with the tuning: after three retunes it sits at the same place relative to the
+//         stick centre, with the same level (+-1.5 dB) and width, while its old frequency (well inside
+//         the view) is down at the noise floor (made inside the receiver), or
+//       * it sits exactly on a multiple of 28.8 MHz (the stick's own crystal; the stick tunes with
+//         the same crystal, so the line is there to the bin whatever the crystal's error)
+//     Equal spacing, a channel raster or a steady carrier alone are never enough: real stations
+//     have them too. A confirmed line loses the status when it shows modulation or level changes.
+//   - lines marked by hand are spurs until removed; the comb spacing shown is that of the marked lines
 //
-// Suppression (SpurCanceller, in AnalogRx at the channel rate, 192 or 48 kHz):
-//   - one tracking notch per spur inside the receiver passband: an NCO at the spur frequency, a
-//     one-pole lowpass of the mixed-down signal estimates the spur, the estimate is subtracted.
-//     A frequency loop follows the line when it drifts or wobbles (switching supplies do).
-//   - the notch is narrow (from the measured line width, at most 15 % of the channel bandwidth)
-//   - the centre of the channel is never touched (the wanted carrier)
+// Suppression (SpurCanceller, Engine, only in the modes without an analog channel: DAB, ADS-B,
+// 433 MHz, AIS, ACARS): a tracking notch per line on the raw band, only outside the spectrum the
+// mode's decoder uses (setOccupied()). Nothing is ever removed inside the passband of a channel that
+// is demodulated or decoded: there a line can be the wanted signal or part of it, and outside it the
+// channel filter of the analog receiver removes it anyway, so the analog modes have no notches.
+//   - the notch is narrow (a phase-locked loop follows the line, from the measured line width)
 //   - when the power at the line rises 6 dB above the learned spur level a real signal is there:
-//     the notch steps aside (output untouched) until the level is back at the spur level.
+//     the notch steps aside (output untouched) until the level is back; a level that stays steady
+//     at the new value for 4 s is taken as the line's new level (the line itself got stronger)
 #pragma once
 #include "common.h"
 #include "dsp.h"
@@ -71,14 +75,20 @@ public:
     void addManual(double hz, float widthHz);
     void removeManual(double hz);
     std::vector<SpurLine> manualLines() const;
-    // Interpolates the confirmed lines out of a spectrum frame (same layout as feed()).
+    // Lines that are really being removed now (absolute Hz), from the canceller (processing thread).
+    void setFiltered(const std::vector<double>& absHz);
+    // Interpolates the lines that are being removed out of a spectrum frame (same layout as feed()).
+    // A line that is only listed stays visible: the waterfall and the scanner see it as it is.
     void hide(float* db, int n, int64_t centerHz, uint32_t fs) const;
+    // All active lines for the display: hidden ones are drawn as a mark there.
+    struct Active { double hz; float widthHz, levelDb; bool manual, filtered; };
+    std::vector<Active> active() const;
 
     // tuning constants (public for the tests)
     static constexpr int kFramesPerBlock = 12;   // 25 frames/s -> about 0.5 s
     static constexpr float kMinPromDb = 10.f;
     static constexpr float kMaxWidthHz = 25000.f;
-    static constexpr int kSteadyBlocks = 10;
+    static constexpr int kSteadyBlocks = 20;  // 10 s in view
     static constexpr float kMinCombHz = 100000.f;
     static constexpr float kManualPromDb = 6.f;
 
@@ -91,6 +101,15 @@ private:
         int inView = 0, gone = 0;
         bool steady = false, confirmed = false;
         bool manual = false, levelKnown = true;
+        float sb = 0;               // sideband excess (dB), see block()
+        int64_t lastCenter = 0;     // stick centre when last seen
+        int tuneHits = 0;           // seen again at the same place relative to the centre after a retune
+        int fixedHits = 0;          // seen again at the same absolute frequency after a retune
+        long lastBlock = 0;         // block count when last in view
+        double markHz = 0;          // marked by hand: the frequency the app stored (removal goes by it)
+        int shiftN = 0;             // blocks a confirmed line has been off its level, steadily
+        float shiftMin = 0, shiftMax = 0;
+        double binHz = 0;
     };
     void publish();             // cands_ -> out_ (processing thread, or under mtx_ with no block running)
     std::vector<Cand> manualAdd_;     // marked lines waiting for the processing thread (under mtx_)
@@ -113,8 +132,10 @@ private:
     int64_t accCenter_ = 0;
     uint32_t accFs_ = 0;
     std::vector<Cand> cands_;
+    long block_ = 0;
     mutable std::mutex mtx_;
     std::vector<SpurLine> out_;
+    std::vector<double> filtered_;  // under mtx_
     std::atomic<uint32_t> version_{0};
     std::atomic<int> count_{0};
     std::atomic<double> combHz_{0};
@@ -123,58 +144,37 @@ private:
 
 class SpurCanceller {
 public:
-    // Spur lines relative to the stick centre (processing thread, before process()). combHz: the
-    // spacing of a harmonic comb (0 = none), centerHz: the stick centre, to find each line's harmonic.
-    void setSpurs(const std::vector<SpurLine>& rel, double combHz = 0, int64_t centerHz = 0);
-    // Reference mode, on the full-rate input after the receiver's mixer and before its first
-    // decimator dec1 (same samples, same instant): a phase-locked loop follows a strong comb line
-    // outside the channel; from its phase the lines inside the channel are rebuilt (same supply,
-    // n/m times the phase wobble) and passed through a copy of dec1, so the replica lines up with
-    // the channel samples exactly. process() then subtracts them with an adaptive weight (LMS).
-    void track(const cf* x, size_t n, float fsIn, double tunedHz, float chanBw, const dsp::DecimatorC& dec1);
-    // In-place on the channel samples. fs: their rate; tunedHz: frequency at 0 Hz of these samples
-    // relative to the stick centre; chanBw: channel bandwidth (protects the centre, limits the notch).
-    void process(cf* x, size_t n, float fs, double tunedHz, float chanBw);
-    // Wideband variant for the modes without an analog channel (DAB, ADS-B, 433 MHz, AIS, ACARS):
-    // in-place on the full stick band (0 Hz = stick centre). Same tracking notch, but the loop and
-    // the signal checks run once per 64 samples, so it is cheap enough at 2 MS/s. A notch is at
-    // most a few hundred Hz wide: of a 1.5 MHz DAB block or a 1 us ADS-B pulse it takes nothing.
+    // Spur lines relative to the stick centre (processing thread, before processWide()).
+    void setSpurs(const std::vector<SpurLine>& rel);
+    // Parts of the band (Hz relative to the stick centre) where the decoder's signal is: no notch there.
+    void setOccupied(const std::vector<std::pair<double, double>>& occ) { occupied_ = occ; }
+    // In-place on the full stick band (0 Hz = stick centre). The loop and the signal checks run
+    // once per 64 samples, so it is cheap enough at 2 MS/s. A notch is at most a few hundred Hz wide.
     void processWide(cf* x, size_t n, float fs);
     // processWide() on raw stick bytes (cu8 I/Q), in place. Back to bytes with a random dither of
     // one step, so the rounding leaves noise and no tones of its own; untouched while no notch works.
     void processCu8(uint8_t* cu8, size_t nBytes, float fs);
     void reset();
     int active() const { return active_; }   // lines removed in the last block
-    bool locked() const { return refOk_; }   // reference loop running
+    // lines removed in the last block (relative Hz), for hiding them in the display
+    const std::vector<double>& working() const { return working_; }
 private:
     struct Notch {
         double relHz = 0;      // spur relative to the stick centre (from the detector)
-        long harm = 0;         // harmonic number on the comb (0 = not on a harmonic comb)
         float width = 0, pow = 0;
-        // notch mode (no reference): phase-locked loop on the line, narrow amplitude estimate
         float fll = 0;            // loop frequency offset from relHz (Hz)
         cf ph{1, 0}, e{0, 0}, lp{0, 0};
         float ePow = 0, ref = 0;  // short-term power at the line, learned spur power
         float lock = 0;           // mean cos of the loop's phase error
         int warm = 0;
-        bool bypass = false, used = false, manual = false;  // manual: may sit in the channel centre
-        // reference mode
-        bool repOn = false;
-        dsp::DecimatorC dec;
-        std::vector<cf> repIn, rep;
-        size_t repN = 0;
-        cf nomPh{1, 0}, wobPh{1, 0}, w{0, 0};
-        float repPow = 1;
+        int newLevel = 0;         // blocks the level has stayed steady at a new value while stepped aside
+        float nlMean = 0, nlVar = 0;
+        bool bypass = false, used = false, manual = false;
     };
+    bool occupied(double relHz, float width) const;
     std::vector<Notch> notches_;
-    double combHz_ = 0;
-    int64_t center_ = 0;
-    // reference loop
-    long refHarm_ = 0;
-    bool refOk_ = false;
-    cf refNom_{1, 0}, refWob_{1, 0}, refLp_{0, 0};
-    float refFreq_ = 0;     // loop integrator (rad/sample)
-    float refSig_ = 0;
+    std::vector<std::pair<double, double>> occupied_;
+    std::vector<double> working_;
     int active_ = 0;
     std::vector<cf> wideBuf_;
     uint32_t dither_ = 12345;

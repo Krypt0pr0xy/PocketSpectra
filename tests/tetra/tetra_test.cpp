@@ -16,7 +16,7 @@ static int fails = 0;
 using B = std::vector<uint8_t>;
 static void put(B& b, long v, int n) { for (int i = n - 1; i >= 0; i--) b.push_back((uint8_t)((v >> i) & 1)); }
 
-struct CellCfg { int mcc, mnc, cc, la, band, carrier, offset, bs; };
+struct CellCfg { int mcc, mnc, cc, la, band, carrier, offset, bs; bool cck = false; };
 
 static B syncPdu(const CellCfg& c, int tn, int fn, int mn) {
     B b;
@@ -29,7 +29,7 @@ static B sysinfoPdu(const CellCfg& c) {
     B b;
     put(b, 2, 2); put(b, 0, 2); put(b, c.carrier, 12); put(b, c.band, 4); put(b, c.offset, 2);
     put(b, 1, 3); put(b, 0, 1); put(b, 0, 2); put(b, 5, 3); put(b, 2, 4); put(b, 0, 4); put(b, 0, 4);
-    put(b, 0, 1); put(b, 0x1234, 16); put(b, 0, 2); put(b, 0, 20);
+    put(b, c.cck, 1); put(b, 0x1234, 16); put(b, 0, 2); put(b, 0, 20);  // hyperframe number or CCK id
     put(b, c.la, 14); put(b, 0xFFFF, 16); put(b, c.bs, 12);
     return b;
 }
@@ -91,16 +91,29 @@ static B normalBurst(const CellCfg& c, bool signalling, std::mt19937& rng) {
     return b;
 }
 
+// A synchronization burst that is not what the cell sends (forged): other identity and/or counters.
+struct Forged { int syncNo; CellCfg cell; int fnShift; };
+
 // Continuous main carrier: frame 18 timeslot 1 = synchronization burst, timeslot 1 of the other
 // frames = signalling (MCCH), timeslots 2-4 = traffic. nSlots from frame fn0.
-static void carrier(std::vector<std::complex<double>>& sym, const CellCfg& c, int nSlots, std::mt19937& rng, int spoilEvery = 0) {
+static void carrier(std::vector<std::complex<double>>& sym, const CellCfg& c, int nSlots, std::mt19937& rng, int spoilEvery = 0,
+                    const std::vector<Forged>& forged = {}) {
     double ph = 0.3;
     int fn = 15, mn = 7, syncs = 0;
     for (int s = 0; s < nSlots; s++) {
         int tn = s % 4 + 1;
         if (s && tn == 1 && ++fn > 18) { fn = 1; mn = mn % 60 + 1; }
-        B b = (tn == 1 && fn == 18) ? syncBurst(c, tn, fn, mn, rng, spoilEvery && (++syncs % spoilEvery == 0))
-                                    : normalBurst(c, tn == 1, rng);
+        B b;
+        if (tn == 1 && fn == 18) {
+            ++syncs;
+            const Forged* f = nullptr;
+            for (auto& x : forged) if (x.syncNo == syncs) f = &x;
+            // a forged one keeps a right CRC; its frame number is shifted (wrong counters)
+            b = f ? syncBurst(f->cell, tn, (fn - 1 + f->fnShift) % 18 + 1, mn, rng, false)
+                  : syncBurst(c, tn, fn, mn, rng, spoilEvery && (syncs % spoilEvery == 0));
+        } else {
+            b = normalBurst(c, tn == 1, rng);
+        }
         for (int j = 0; j < 255; j++) {
             ph += dphi(b[2 * j], b[2 * j + 1]) * M_PI / 4;
             sym.push_back(std::polar(1.0, ph));
@@ -116,7 +129,7 @@ static double rrc(double t) {
     return (std::sin(M_PI * t * (1 - a)) + 4 * a * t * std::cos(M_PI * t * (1 + a))) / (M_PI * t * (1 - 16 * a * a * t * t));
 }
 
-struct Result { TetraDecoder::Cell cell; TetraDecoder::Stats st; std::vector<TetraDecoder::Cell> seen; };
+struct Result { TetraDecoder::Cell cell; TetraDecoder::Stats st; std::vector<TetraDecoder::Cell> seen; int validBlocks = 0; std::vector<int> mccs; };
 
 static Result run(const std::vector<std::complex<double>>& sym, double noise, double ferr, double ppm) {
     const double fs = 1920000, off = -300000, sps = fs / (18000.0 * (1 + ppm * 1e-6));
@@ -148,6 +161,8 @@ static Result run(const std::vector<std::complex<double>>& sym, double noise, do
     for (size_t i = 0; i < cu8.size(); i += 65536) {
         rx.onSamples(cu8.data() + i, std::min<size_t>(65536, cu8.size() - i));
         auto c = dec.cell();
+        r.validBlocks += c.valid;
+        if (c.valid) r.mccs.push_back(c.mcc);
         if (c.valid && c.sysinfo && (r.seen.empty() || r.seen.back().mcc != c.mcc || r.seen.back().mnc != c.mnc)) r.seen.push_back(c);
     }
     r.cell = dec.cell();
@@ -188,7 +203,10 @@ int main() {
         std::vector<std::complex<double>> sym;
         carrier(sym, a, 4 * 18 * 4, rng);  // 4 multiframes = 4 SYNC
         Result r = run(sym, 0.002, 0, 0);
-        CHECK(fieldsOk(r.cell, a) && r.cell.dlHz == 392500000 && r.st.syncs >= 3 && r.st.sysinfos >= 20 && r.st.crcErrors == 0,
+        // SYSINFO only from block 2 of the synchronization bursts after the cell is confirmed by the
+        // second one: the normal bursts carry SYSINFO too (and other signalling), but their half
+        // slots are not channel-decoded
+        CHECK(fieldsOk(r.cell, a) && r.cell.dlHz == 392500000 && r.st.syncs == 4 && r.st.sysinfos == 3 && r.st.crcErrors == 0,
               "sauber: MCC %d MNC %d Farbcode %d LA %d, %.4f MHz, Dienste %03X, %ld SYNC, %ld SYSINFO, %ld CRC-Fehler, Zeitschlitze %s",
               r.cell.mcc, r.cell.mnc, r.cell.colour, r.cell.la, r.cell.dlHz / 1e6, r.cell.bsService, r.st.syncs, r.st.sysinfos, r.st.crcErrors, r.st.slots);
         CHECK(r.st.slots[1] == 'T' && r.st.slots[2] == 'T' && r.st.slots[3] == 'T' && (r.st.slots[0] == 'S' || r.st.slots[0] == 'B'),
@@ -219,6 +237,78 @@ int main() {
         std::vector<std::complex<double>> sym(18000 * 4, 0);
         Result r = run(sym, 0.05, 0, 0);
         CHECK(!r.cell.valid && r.st.syncs == 0 && r.st.bursts < 20, "nur Rauschen, 4 s: keine Zelle, %ld Bursts", r.st.bursts);
+    }
+    {
+        // the 16 bits after the hyperframe/cipher key flag: hyperframe number for 0, key id for 1
+        std::mt19937 rng(11);
+        std::vector<std::complex<double>> s0, s1;
+        CellCfg k = a;
+        k.cck = true;
+        carrier(s0, a, 4 * 18 * 3, rng);
+        carrier(s1, k, 4 * 18 * 3, rng);
+        Result r0 = run(s0, 0.004, 0, 0), r1 = run(s1, 0.004, 0, 0);
+        CHECK(r0.cell.sysinfo && !r0.cell.ccFlag && r0.cell.hyperframe == 0x1234 && r0.cell.cckId == 0 &&
+              r1.cell.sysinfo && r1.cell.ccFlag && r1.cell.hyperframe == 0 && r1.cell.cckId == 0x1234,
+              "SYSINFO: Hyperrahmen %04X (Kennzeichen 0), Schlüsselkennung %04X statt Hyperrahmen %d (Kennzeichen 1)", r0.cell.hyperframe, r1.cell.cckId, r1.cell.hyperframe);
+    }
+    {
+        // a synchronization burst with a right CRC but another identity, once and twice with counters
+        // that do not advance as the time between them says: the cell shown stays the real one
+        std::mt19937 rng(6);
+        std::vector<std::complex<double>> sym;
+        const CellCfg x{901, 77, 5, 1, 4, 100, 0, 0};
+        carrier(sym, a, 4 * 18 * 6, rng, 0, {{3, x, 0}, {4, x, 5}, {5, x, 9}});
+        Result r = run(sym, 0.004, 0, 0);
+        bool other = false;
+        for (int m : r.mccs) other |= m == x.mcc;
+        CHECK(!other && fieldsOk(r.cell, a) && r.st.syncs >= 5, "gefälschte SYNC (richtige CRC, andere Zelle, unpassende Zähler): nie angezeigt, Zelle bleibt %d/%d", r.cell.mcc, r.cell.mnc);
+    }
+    {
+        // a cell is shown only after a second SYNC that confirms it
+        std::mt19937 rng(8);
+        std::vector<std::complex<double>> sym;
+        carrier(sym, a, 4 * 18 + 8, rng);  // exactly one SYNC
+        Result r = run(sym, 0.004, 0, 0);
+        CHECK(r.st.syncs == 1 && !r.cell.valid, "eine einzelne SYNC: Zelle noch nicht angezeigt (%ld SYNC)", r.st.syncs);
+    }
+    {
+        // the carrier goes away: lock and cell are dropped after a while
+        std::mt19937 rng(9);
+        std::vector<std::complex<double>> sym;
+        carrier(sym, a, 4 * 18 * 3, rng);
+        sym.insert(sym.end(), 18000 * 12, 0);  // 12 s nothing
+        Result r = run(sym, 0.01, 0, 0);
+        CHECK(r.validBlocks > 0 && !r.cell.valid && !r.st.locked, "Träger weg: nach 12 s keine Zelle, keine Synchronisation mehr");
+    }
+    {
+        // filtered noise straight into the decoder (the 25 kHz channel as AnalogRx gives it), 3 minutes:
+        // never locked, no bursts counted, no cell (the carrier search leaves such a channel early)
+        TetraDecoder dec;
+        std::mt19937 rng(10);
+        std::normal_distribution<float> nd(0, 1);
+        std::vector<float> h(63);
+        for (int i = 0; i < 63; i++) {  // windowed sinc, cut-off 12.5 kHz at 48 kHz
+            double t = i - 31, w = 0.54 - 0.46 * std::cos(2 * M_PI * i / 62);
+            h[(size_t)i] = (float)(w * (t == 0 ? 2 * 12500.0 / 48000 : std::sin(2 * M_PI * 12500.0 / 48000 * t) / (M_PI * t)));
+        }
+        std::vector<std::complex<float>> raw(48000 + 63), blk(48000);
+        int lockedPolls = 0, polls = 0;
+        for (int sec = 0; sec < 180; sec++) {
+            std::copy(raw.end() - 63, raw.end(), raw.begin());
+            for (size_t i = 63; i < raw.size(); i++) raw[i] = std::complex<float>(nd(rng), nd(rng)) * 0.1f;
+            for (size_t i = 0; i < blk.size(); i++) {
+                std::complex<float> acc(0, 0);
+                for (int k = 0; k < 63; k++) acc += raw[i + 63 - (size_t)k] * h[(size_t)k];
+                blk[i] = acc;
+            }
+            for (int q = 0; q < 10; q++) {
+                dec.feed(blk.data() + q * 4800, 4800);
+                polls++;
+                lockedPolls += dec.stats().locked;
+            }
+        }
+        auto st = dec.stats();
+        CHECK(st.bursts == 0 && lockedPolls == 0 && !dec.cell().valid, "gefiltertes Rauschen, 3 min: %ld Bursts, synchron in %d von %d Abfragen", st.bursts, lockedPolls, polls);
     }
     printf(fails ? "TETRA TEST FAILED (%d)\n" : "tetra: all checks passed\n", fails);
     return fails ? 1 : 0;

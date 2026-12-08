@@ -7,15 +7,15 @@
 
 namespace {
 constexpr int kSps = 10;          // 48 kHz / 4800 Bd
-constexpr long kHist = 16384;
+constexpr int64_t kHist = 16384;
 // Longest look-back from a sync end: the first CACH symbol (12 + 77 symbols before it) and one
 // more sample for the interpolation in dibitAt().
-constexpr long kLookBack = (12 + 77) * kSps + 1;
+constexpr int64_t kLookBack = (12 + 77) * kSps + 1;
 constexpr int kSlotPeriod = 2880; // 288 symbols = 60 ms: next burst of the same slot
-constexpr long kSlotRefAge = 48000;  // the 60 ms rhythm of a transmission is trusted for 1 s
+constexpr int64_t kSlotRefAge = 48000;  // the 60 ms rhythm of a transmission is trusted for 1 s
 // A Voice LC header belongs to the voice that starts within 3 s of it (DigitalVoice.kt keeps
 // it as long); an older one is of a call that was not heard.
-constexpr long kHeaderAge = 3 * 48000;
+constexpr int64_t kHeaderAge = 3 * 48000;
 // Privacy bit of the service options, octet 2 of a call LC (TS 102 361-2 table 7.11: Emergency,
 // Privacy, 2 reserved, Broadcast, OVCM, 2 bits priority)
 constexpr uint8_t kPrivacy = 0x40;
@@ -224,7 +224,7 @@ void DmrDecoder::hamming74(const uint8_t* d, uint8_t* p) {
 // burst, LCSS; TS 102 361-1 tables 9.5, 9.24) protected by Hamming(7,4). That code is perfect:
 // every 7-bit word is a code word or one bit away from one, so two bit errors come back as a
 // "corrected" wrong slot. `clean` tells whether the word arrived as a code word.
-int DmrDecoder::cachSlot(long se, bool* clean) const {
+int DmrDecoder::cachSlot(int64_t se, bool* clean) const {
     uint8_t c[24];
     for (int i = 0; i < 12; i++) {
         int d = dibitAt(se + (i - 12 - 77) * kSps);
@@ -337,10 +337,10 @@ void DmrDecoder::reset() {
     out_.clear();
 }
 
-float DmrDecoder::sampleAt(long pos) const { return hist_[(size_t)(pos % kHist)]; }
+float DmrDecoder::sampleAt(int64_t pos) const { return hist_[(size_t)(pos & (kHist - 1))]; }
 
 // raw correlation of the 24 symbols ending at `end` with sync word `type`
-float DmrDecoder::corrAt(long end, int type) const {
+float DmrDecoder::corrAt(int64_t end, int type) const {
     float c = 0;
     for (int k = 0; k < 24; k++) {
         float s = sampleAt(end - (23 - k) * kSps);
@@ -349,7 +349,7 @@ float DmrDecoder::corrAt(long end, int type) const {
     return c;
 }
 
-int DmrDecoder::dibitAt(long pos) const {
+int DmrDecoder::dibitAt(int64_t pos) const {
     // linear interpolation at the refined symbol centre
     float a = sampleAt(pos), b = mu_ >= 0 ? sampleAt(pos + 1) : sampleAt(pos - 1);
     float x = a + (b - a) * std::fabs(mu_);
@@ -367,8 +367,8 @@ void DmrDecoder::feed(const float* x, size_t n) {
         raw_[head_ & 127] = x[i];
         float y = 0;
         for (int k = 0; k < kFirTaps; k++) y += fir_[(size_t)k] * raw_[(head_ - k) & 127];
-        hist_[(size_t)(head_ % kHist)] = y;
-        long end = head_;
+        hist_[(size_t)(head_ & (kHist - 1))] = y;
+        int64_t end = head_;
         head_++;
         // no sync before a whole burst and its CACH are in the history: after reset() the reads
         // before the sync would otherwise go below sample 0 (outside hist_)
@@ -376,7 +376,7 @@ void DmrDecoder::feed(const float* x, size_t n) {
         for (size_t p = 0; p < pending_.size();) {
             if (pending_[p].due <= end) {
                 Pending q = pending_[p];
-                pending_.erase(pending_.begin() + (long)p);
+                pending_.erase(pending_.begin() + (ptrdiff_t)p);
                 // levels and timing of the sync this burst belongs to (the other slot may carry
                 // another transmitter)
                 dc_ = q.dc;
@@ -407,9 +407,9 @@ void DmrDecoder::feed(const float* x, size_t n) {
 
 // Correlation of the last 24 symbols with each sync word; the best match over a few samples
 // gives the symbol timing, a line fit through the sync symbols the DC offset and the level.
-void DmrDecoder::checkSync(long end) {
+void DmrDecoder::checkSync(int64_t end) {
     if (bestEnd_ >= 0 && end - bestEnd_ > 3) {
-        long se = bestEnd_;
+        int64_t se = bestEnd_;
         int type = bestType_;
         bestEnd_ = -1;
         bestCorr_ = 0;
@@ -421,7 +421,7 @@ void DmrDecoder::checkSync(long end) {
             if (std::fabs(sampleAt(se - (23 - k) * kSps) - dc - L * p) > 0.6f * L) return;
         }
         syncs_++;
-        const long due = se + 54 * kSps + 5;
+        const int64_t due = se + 54 * kSps + 5;
         if (type & 1) {
             // a voice sync replaces a scheduled voice burst at the same place: burst A
             pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Pending& q) { return std::labs(q.syncEnd - se) < 100; }),
@@ -465,7 +465,7 @@ void DmrDecoder::checkSync(long end) {
 // Timing and levels of the sync word `type` ending at sample `se`: fractional peak of the
 // correlation (parabola through three samples), DC offset and level of +-3 by a line fit
 // through the 24 symbols. False if the level comes out below nothing.
-bool DmrDecoder::measureSync(long se, int type, float* dc, float* level, float* mu) const {
+bool DmrDecoder::measureSync(int64_t se, int type, float* dc, float* level, float* mu) const {
     float cm = corrAt(se - 1, type), c0 = corrAt(se, type), cp = corrAt(se + 1, type);
     float den = cm - 2 * c0 + cp;
     *mu = std::fabs(den) > 1e-9f ? std::clamp(0.5f * (cm - cp) / den, -0.5f, 0.5f) : 0.f;
@@ -489,9 +489,9 @@ bool DmrDecoder::measureSync(long se, int type, float* dc, float* level, float* 
 // against the DC offset so far and the level fits. Then timing and levels are taken from it
 // as from a found sync.
 bool DmrDecoder::expectedSync(Pending& q) {
-    long best = q.syncEnd;
+    int64_t best = q.syncEnd;
     float bc = -1e30f;
-    for (long d = -2; d <= 2; d++) {
+    for (int64_t d = -2; d <= 2; d++) {
         float c = corrAt(q.syncEnd + d, q.origin);
         if (c > bc) { bc = c; best = q.syncEnd + d; }
     }
@@ -510,11 +510,11 @@ bool DmrDecoder::expectedSync(Pending& q) {
 // level_ and mu_ put them: the squared distance of all 132 symbols from their nearest level,
 // taken one sample early, in place and one sample late, and the minimum of the parabola
 // through the three. Within +-1 sample (a tenth of a symbol).
-float DmrDecoder::timingError(long se) const {
+float DmrDecoder::timingError(int64_t se) const {
     float J[3] = {0, 0, 0};
     for (int o = 0; o < 3; o++)
         for (int j = 0; j < 132; j++) {
-            const long pos = se + (j - 77) * kSps + (o - 1);
+            const int64_t pos = se + (j - 77) * kSps + (o - 1);
             const float a = sampleAt(pos), b = mu_ >= 0 ? sampleAt(pos + 1) : sampleAt(pos - 1);
             const float v = std::fabs((a + (b - a) * std::fabs(mu_) - dc_) / level_);
             const float e = v - (v > 2.f / 3 ? 1.f : 1.f / 3);
@@ -533,7 +533,7 @@ void DmrDecoder::endChain(int slot) {
 // Schedules the voice burst that follows `from` in its slot 60 ms later
 void DmrDecoder::expect(const Pending& from, int slot, int origin, int index) {
     const double t = (double)from.syncEnd + from.mu + kSlotPeriod + chain_[slot].drift;
-    const long se = lround(t);
+    const int64_t se = llround(t);
     pending_.push_back({se + 54 * kSps + 8, se, -1, true, slot, origin, index, false, from.dc, from.level, (float)(t - (double)se)});
 }
 
@@ -543,12 +543,12 @@ void DmrDecoder::expect(const Pending& from, int slot, int origin, int index) {
 //     correction is only believed if it agrees with the 60 ms rhythm of the bursts before it,
 //   - handheld (MS sourced): there is no CACH, the 2.5 ms before the burst are guard time. The
 //     first transmitter heard is called slot 1, one that sends 30 ms beside it slot 2.
-int DmrDecoder::slotOf(long se, int type) {
+int DmrDecoder::slotOf(int64_t se, int type) {
     if (type >= 4) return type < 6 ? 1 : 2;
-    long& ref = slotRef_[type < 2 ? 0 : 1];
+    int64_t& ref = slotRef_[type < 2 ? 0 : 1];
     int byTime = 0;  // 0 = no rhythm known
     if (ref >= 0 && se - ref < kSlotRefAge) {
-        long d = ((se - ref) % kSlotPeriod + kSlotPeriod) % kSlotPeriod;
+        int64_t d = ((se - ref) % kSlotPeriod + kSlotPeriod) % kSlotPeriod;
         byTime = (d > kSlotPeriod / 4 && d < 3 * kSlotPeriod / 4) ? 2 : 1;
     }
     int slot = byTime ? byTime : 1;
@@ -562,7 +562,7 @@ int DmrDecoder::slotOf(long se, int type) {
 }
 
 void DmrDecoder::processBurst(const Pending& q) {
-    const long se = q.syncEnd;
+    const int64_t se = q.syncEnd;
     const int type = q.type;
     // Voice bursts B-F carry no sync: they are in the slot of the burst A that started their
     // superframe. (Reading a CACH for them gave MS sourced and direct mode voice, which have
@@ -696,7 +696,7 @@ void DmrDecoder::processBurst(const Pending& q) {
     if (flco != 0 && flco != 3 && dt == 1) return;
     std::lock_guard<std::mutex> l(mtx_);
     // a PI header of this call start (the bursts before it; headers may be repeated) stays
-    const long piAt = c.cc == cc && c.piAt >= 0 && se - c.piAt < kSlotRefAge / 2 ? c.piAt : -1;
+    const int64_t piAt = c.cc == cc && c.piAt >= 0 && se - c.piAt < kSlotRefAge / 2 ? c.piAt : -1;
     e.encrypted = tr.privacy || (dt == 1 ? piAt >= 0 : c.encrypted());
     c = Call();
     if (dt == 1) {
@@ -791,7 +791,7 @@ std::string DmrDecoder::talkerAlias(const uint8_t ta[4][7], unsigned have) {
 //     talker alias header and blocks (see talkerAlias), FLCO 8 GPS Info (table 7.3: 4 bits
 //     reserved, position error, longitude in 360/2^25 degrees and latitude in 180/2^24
 //     degrees, both two's complement, clauses 7.2.15-7.2.17; error 7 = position not known).
-bool DmrDecoder::embedded(long se, int slot, Burst& tr) {
+bool DmrDecoder::embedded(int64_t se, int slot, Burst& tr) {
     Call& c = call_[slot];
     uint8_t b[48];
     for (int j = 0; j < 24; j++) {
@@ -910,7 +910,7 @@ void DmrDecoder::tell(int slot, bool embedded) {
     pushOut(e);
 }
 
-void DmrDecoder::voiceBurst(long se, int slot) {
+void DmrDecoder::voiceBurst(int64_t se, int slot) {
     char f1[4][24], f2[4][24], f3[4][24];
     auto take = [&](char (*f)[24], int from, int tab0, int count) {
         for (int i = 0; i < count; i++) {

@@ -139,6 +139,9 @@ object NativeSdr {
     external fun spurMark(hz: Double, searchHz: Double): DoubleArray
     external fun spurManualAdd(hz: Double, widthHz: Float)
     external fun spurManualRemove(hz: Double)
+    /** Active spur lines for the display, five values per line: [hz, width Hz, level dBFS, origin (0 automatic, 1 marked by hand),
+     *  filtered (1 removed from the signal now and hidden in the waterfall, 0 listed only)] */
+    external fun spurLines(): DoubleArray
     /** Lines marked by hand: [hz, width, hz, width, …] */
     external fun spurManualList(): DoubleArray
     /** Scanner squelch: [quality 0..1 or -1, present, modulated, decision counter] */

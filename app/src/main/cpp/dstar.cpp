@@ -150,6 +150,23 @@ bool DstarDecoder::gpsLine(const std::string& line, double* lat, double* lon) {
     return false;
 }
 
+// NMEA sentences carry only an 8-bit XOR (two errors in the same bit of two characters pass it, and
+// slow data has no error correction): a position from NMEA is taken once a second sentence of the
+// transmission lies within 2 km of it, or of the position shown. D-PRS has a CRC-16 and is taken
+// as it comes.
+bool DstarDecoder::plausible(bool crcLine, double la, double lo) {
+    auto near = [](double a1, double o1, double a2, double o2) {
+        const double dy = (a1 - a2) * 111.2, dx = (o1 - o2) * 111.2 * std::cos(a1 * 0.0174533);
+        return dx * dx + dy * dy < 2.0 * 2.0;  // km
+    };
+    if (crcLine) return true;
+    if ((call_.position && near(la, lo, call_.latitude, call_.longitude)) || (nmeaHave_ && near(la, lo, nmeaLat_, nmeaLon_))) return true;
+    nmeaHave_ = true;  // first sight: wait for a second sentence
+    nmeaLat_ = la;
+    nmeaLon_ = lo;
+    return false;
+}
+
 void DstarDecoder::reset() {
     // receive filter: Gaussian low-pass of 0.6 x the bit rate (the transmitter's is 0.5), gain 1 at 0 Hz
     fir_.resize(kTaps);
@@ -247,6 +264,7 @@ void DstarDecoder::checkSync(int64_t end) {
         hdrLen_ = 0;
         textHave_ = 0;
         gps_.clear();
+        nmeaHave_ = false;
         if (frame) {
             state_ = Header;
             soft_.clear();
@@ -407,7 +425,8 @@ void DstarDecoder::block(const uint8_t b[6]) {
             char c = (char)(b[i] & 0x7F);
             if (c == '\r' || c == '\n') {
                 double la, lo;
-                if (gpsLine(gps_, &la, &lo) && !(call_.position && la == call_.latitude && lo == call_.longitude)) {
+                if (gpsLine(gps_, &la, &lo) && plausible(gps_.rfind("$$CRC", 0) == 0, la, lo) &&
+                    !(call_.position && la == call_.latitude && lo == call_.longitude)) {
                     call_.position = true;
                     call_.latitude = la;
                     call_.longitude = lo;

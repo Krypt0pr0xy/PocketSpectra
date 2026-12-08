@@ -266,8 +266,21 @@ static std::vector<int> transmission(int n, int preamble, int period) {
     return bits;
 }
 
+// one sample that is not a number (NaN or infinite) must not silence the decoder for good
+static void nanCheck() {
+    for (float bad : {NAN, INFINITY}) {
+        Rs41Decoder d;
+        int before = 0, after = 0;
+        for (int i = 0; i < 3; i++) { feedFrame(d, flight(i, 320)); before += (int)d.poll().size(); }
+        d.feed(&bad, 1);
+        for (int i = 3; i < 6; i++) { feedFrame(d, flight(i, 320)); after += (int)d.poll().size(); }
+        CHECK(before == 3 && after == 3, "ein Abtastwert %s: %d Rahmen davor, %d danach", std::isnan(bad) ? "NaN" : "unendlich", before, after);
+    }
+}
+
 int main(int argc, char** argv) {
     reedSolomonChecks();
+    nanCheck();
     Radio radio;
     for (int variant = 0; variant < 2; variant++) {
         float noise = variant ? 0.12f : 0.01f;

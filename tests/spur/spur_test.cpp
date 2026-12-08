@@ -2,21 +2,24 @@
 // Interference model: harmonics n * f0(t) of a switching supply at f0 = 731.7 kHz whose frequency
 // wanders slowly by about +-60 Hz (at n = 140 the line wobbles by +-8 kHz, as seen on a phone
 // with an RTL-SDR Blog V3), plus noise, as RTL-SDR cu8 at 1.92 MS/s.
-//   detect   the comb lines are found and confirmed; UKW stations, an AM station with a steady
-//            carrier, an intermittent NFM station, idle carriers on a 100 kHz raster and a lone
-//            steady carrier are NOT; the stick's 28.8 MHz harmonic is; the list survives retuning
-//   cancel   audio SINAD of NFM, AM and UKW stations with a spur in the channel, filter off vs on
+//   detect   only lines no station has are classified: unmodulated on an exact harmonic of the
+//            stick's 28.8 MHz, or moving with the tuning. Carriers on 50/25/9 kHz rasters, TETRA-like
+//            groups, MW stations on multiples of 108 kHz, a sonde and a VOR near 28.8 MHz multiples,
+//            a fading carrier, CW/DCF77 carriers and a wobbling supply comb are NOT
 //   wide     DAB (2.048 MS/s, flat OFDM block) and ADS-B (2.4 MS/s, 1 us pulses) on raw cu8 bytes:
 //            wobbling lines removed by SpurCanceller::processCu8, the wanted signal left as it was
 //   manual   marking by hand: a lone carrier (which the automatic search rightly leaves alone) is
-//            found, listed and kept; noise, a broad UKW station, the DC spike are refused; a line
-//            in the channel centre is removed when marked, never when only learned
-//   protect  no spur present but listed: audio unchanged; station on the line's frequency: untouched
-//            (bit-exact); a strong signal appearing on a line passes (the notch steps aside)
-// Usage: spur_test [detect|cancel|protect|wide|manual]
+//            found, listed and kept; noise, a broad UKW station, the DC spike are refused
+//   protect  wideband modes: a line inside the decoder's spectrum (DAB ensemble) is untouched, one
+//            outside removed; with the whole band in use (ADS-B, 433 MHz) the samples stay bit-exact.
+//            The analog modes have no notches at all: nothing in a demodulated channel is removed
+// Usage: spur_test [detect|protect|wide|manual]
 #include "analog_rx.h"
 #include "spectrum.h"
 #include "spur_filter.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdarg>
 #include <cstdio>
 #include <cstring>
 #include <random>
@@ -130,219 +133,294 @@ static bool listed(const std::vector<SpurLine>& l, double hz, double tol = 4000)
   return false;
 }
 
+// Waterfall frames straight into the detector (dB, fftshifted, as Spectrum gives them): fast enough
+// for many trials. A carrier is the Hann main lobe; width > 0 a flat block (digital carrier); sbDb
+// sidebands at +-sbHz (modulation, e.g. a VOR's 9960 Hz subcarrier); fadeDb a slow level change.
+struct Sig { double hz, widthHz, db; double sbDb = -999, sbHz = 0, fadeDb = 0; };
+static void frame(std::vector<float>& db, double center, double fs, const std::vector<Sig>& s, std::mt19937& rng, double t) {
+  const int n = (int)db.size();
+  std::vector<double> p(n, std::pow(10.0, -70 / 10.0));
+  // power of noise averaged over 3 FFTs: mean of three exponentials, from the generator's raw output
+  // (the standard distributions differ between libraries: the same numbers on every compiler)
+  auto u01 = [&] { return (rng() + 0.5) / 4294967296.0; };
+  auto g = [&](std::mt19937&) { return -(std::log(u01()) + std::log(u01()) + std::log(u01())) / 3; };
+  const double bin = fs / n;
+  auto carrier = [&](double hz, double P) {
+    double k = (hz - center) / bin + n / 2;
+    for (int i = (int)std::floor(k) - 3; i <= (int)std::floor(k) + 4; i++) {
+      if (i < 0 || i >= n) continue;
+      double d = std::fabs(i - k), w = d < 2 ? 0.5 + 0.5 * std::cos(M_PI * d / 2) : 0;
+      p[i] += P * w * w;
+    }
+  };
+  for (auto& x : s) {
+    double P = std::pow(10.0, (x.db + x.fadeDb * std::sin(2 * M_PI * t / 7.0)) / 10.0);
+    if (x.widthHz <= 0) carrier(x.hz, P);
+    else {
+      double k = (x.hz - center) / bin + n / 2, h = x.widthHz / 2 / bin;
+      for (int i = (int)std::floor(k - h - 2); i <= (int)std::ceil(k + h + 2); i++) {
+        if (i < 0 || i >= n) continue;
+        double d = std::fabs(i - k) - h, w = d <= 0 ? 1 : std::exp(-d * d * 1.5);
+        p[i] += P * w;
+      }
+    }
+    if (x.sbDb > -999) for (double sg : {-1.0, 1.0}) carrier(x.hz + sg * x.sbHz, std::pow(10.0, (x.db + x.sbDb) / 10.0));
+  }
+  for (int i = 0; i < n; i++) db[i] = (float)(10 * std::log10(p[i] * g(rng)));
+}
+// [sec] seconds of frames at [center]; returns the lines confirmed
+static std::vector<SpurLine> runFrames(SpurDetector& det, const std::vector<Sig>& s, double center, double sec, std::mt19937& rng,
+                                       double fs = 1.92e6, double* worstMs = nullptr) {
+  std::vector<float> db(1024);
+  for (int i = 0; i < (int)(sec * 25); i++) {
+    frame(db, center, fs, s, rng, i / 25.0);
+    auto t0 = std::chrono::steady_clock::now();
+    det.feed(db.data(), 1024, (int64_t)center, (uint32_t)fs);
+    double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    if (worstMs) *worstMs = std::max(*worstMs, ms);
+  }
+  return det.lines();
+}
+
 static void testDetect() {
   printf("== Erkennung\n");
-  Spectrum sp;
-  SpurDetector det;
-  sp.setSampleRate((uint32_t)kFs);
-  sp.setSpurDetector(&det);
-
-  // view 1: 103.3 MHz (like the screenshot): comb, two UKW stations, steady AM, intermittent NFM, raster carriers
-  Band b;
-  b.center = 103.3e6;
-  b.addComb(4.0);
-  b.fms.push_back({102.8e6, 25, 60000, 0, 0, 0, true});
-  b.fms.push_back({103.65e6, 25, 60000, 0, 0, 0, true});
-  b.ams.push_back({103.45e6, 8, 0.3});            // AM, carrier always on (like ATIS)
-  b.ams.push_back({102.56e6, 8, 0.5, 0, 0, 2.0});  // keyed 2 s on / 2 s off
-  for (double f : {102.9e6, 103.0e6, 103.1e6}) b.carriers.push_back({f, 4});  // idle carriers, 100 kHz raster
-  runDetect(b, sp, 12);
-  auto l = det.lines();
-  check(!listed(l, 102.8e6, 60000) && !listed(l, 103.65e6, 60000), "UKW-Sender nicht als Störung");
-  check(!listed(l, 103.45e6), "AM-Sender mit Dauerträger nicht als Störung");
-  check(!listed(l, 102.56e6), "zeitweiser Sender nicht als Störung");
-  check(!listed(l, 102.9e6) && !listed(l, 103.0e6) && !listed(l, 103.1e6), "Träger im 100-kHz-Raster nicht als Störung");
-
-  // view 2: 106.0 MHz, only the comb: found again by the learned comb
-  Band b2;
-  b2.center = 106.0e6;
-  b2.addComb(4.0);
-  b2.carriers.push_back({105.75e6, 4});  // a lone steady carrier off the comb
-  runDetect(b2, sp, 8);
-  l = det.lines();
-  for (int k : b2.harm) {
-    double hz = k * kF0;
-    if (std::fabs(hz - b2.center) > 0.85e6) continue;
-    check(listed(l, hz, 9000), "106,0 MHz (3 Linien im Bild): %.3f MHz erkannt", hz / 1e6);
-  }
-  check(!listed(l, 105.75e6), "einzelner Dauerträger ohne Kamm nicht als Störung");
-  check(std::fabs(det.combHz() - kF0) < 200, "Kammabstand %.2f kHz (731,70 erwartet)", det.combHz() / 1e3);
-  check(listed(l, 103.170e6, 9000), "Linien der ersten Ansicht (nur 2 im Bild) über den gelernten Kamm bestätigt");
-
-  // back to view 1: comb lines filtered, the real stations and carriers still not
-  runDetect(b, sp, 4);
-  l = det.lines();
-  for (int k : b.harm) {
-    double hz = k * kF0;
-    if (std::fabs(hz - b.center) > 0.85e6) continue;
-    check(listed(l, hz, 9000), "zurück auf 103,3 MHz: %.3f MHz gefiltert", hz / 1e6);
-  }
-  check(!listed(l, 103.45e6) && !listed(l, 102.9e6) && !listed(l, 103.0e6) && !listed(l, 103.1e6) && !listed(l, 102.56e6),
-        "Sender und Rasterträger weiterhin nicht gefiltert");
-
-  // view 3: 144.3 MHz: the stick's 5 x 28.8 MHz
-  Band b3;
-  b3.center = 144.3e6;
-  b3.carriers.push_back({144.0e6 + 1500, 5});  // crystal a little off
-  b3.carriers.push_back({144.62e6, 5});        // a lone carrier
-  runDetect(b3, sp, 8);
-  l = det.lines();
-  check(listed(l, 144.0015e6), "Quarz-Oberwelle 5 x 28,8 MHz erkannt");
-  check(!listed(l, 144.62e6), "einzelner Träger bei 144,62 MHz nicht als Störung");
-
-  // switched off: nothing listed, nothing hidden
-  det.setEnabled(false);
-  check(det.lines().empty() && det.count() == 0, "ausgeschaltet: keine Linien");
-}
-
-// ---------------------------------------------------------------- audio
-
-// SINAD of a known audio tone: tone power vs. everything else (DC removed), after 1 s settling.
-static double sinad(const std::vector<float>& a, double toneHz, double fs = 48000) {
-  size_t s = (size_t)fs, n = a.size() > s ? a.size() - s : 0;
-  if (n < 4800) return -99;
-  double mean = 0;
-  for (size_t i = s; i < a.size(); i++) mean += a[i];
-  mean /= n;
-  double c = 0, q = 0;
-  for (size_t i = s; i < a.size(); i++) {
-    double x = a[i] - mean, w = 2 * M_PI * toneHz * (i - s) / fs;
-    c += x * std::cos(w); q += x * std::sin(w);
-  }
-  c *= 2.0 / n; q *= 2.0 / n;
-  double tone = 0, rest = 0;  // residual after taking out the fitted tone
-  for (size_t i = s; i < a.size(); i++) {
-    double w = 2 * M_PI * toneHz * (i - s) / fs, t = c * std::cos(w) + q * std::sin(w), x = a[i] - mean;
-    tone += t * t; rest += (x - t) * (x - t);
-  }
-  return 10 * std::log10(tone / std::max(rest, 1e-20));
-}
-
-struct Rx {
-  Demod d; int bw;
-};
-
-// Station at 'off' (Hz from the stick centre) plus spur line n = 141 placed 'spurAt' Hz from the station.
-// mode 1: reference mode (comb known), 0: notch mode only
-static int mode = 1;
-// listAmp: level of the listed line (default: spurAmp; > 0 with spurAmp 0: listed but gone)
-static std::vector<float> listen(Demod d, int bw, double spurAt, double spurAmp, bool filter, bool listSpur, double stationAmp,
-                                 std::vector<float>* raw = nullptr, double sec = 4, double listAmp = -1) {
-  AudioOut ao;
-  AnalogRx rx(ao);
-  rx.setDemod(d, bw);
-  rx.setStereo(false);
-  const double center = 141 * kF0 - spurAt - 300000;  // station 300 kHz above the centre
-  const double off = 300000;
-  rx.setOffset(off);
-  Band b;
-  b.center = center;
-  // line 141 lies in the channel, line 140 (731.7 kHz lower) is the reference outside it
-  if (spurAmp > 0) for (int h : {140, 141}) { b.harm.push_back(h); b.harmAmp.push_back(spurAmp); b.harmPh.push_back(0); }
-  if (d == Demod::AM) b.ams.push_back({center + off, stationAmp, 0.0});
-  else b.fms.push_back({center + off, stationAmp, d == Demod::WFM ? 50000.0 : 2500.0, 1000});
-  if (d == Demod::AM) {  // AM with a 400 Hz tone: use an FM entry with zero deviation as the carrier and modulate here
-    b.ams.clear();
-  }
-  if (listAmp < 0) listAmp = spurAmp;
-  const float lvl = 10 * std::log10(listAmp * listAmp / (128.0 * 128.0) + 1e-12);
-  if (filter && listSpur)
-    rx.setSpurs({{140 * kF0 - center, 12000.f, lvl}, {141 * kF0 - center, 12000.f, lvl}}, mode == 1 ? kF0 : 0.0, (int64_t)center);
-  std::vector<cf> z(16384 / 2);
-  std::vector<uint8_t> u;
-  double mph = 0;
-  for (long i = 0; i < (long)(sec * kFs / z.size()); i++) {
-    b.fill(z);
-    if (d == Demod::AM) {  // 50 % AM with 400 Hz
-      for (size_t k = 0; k < z.size(); k++) {
-        mph += 2 * M_PI * 400 / kFs;
-        double ph = 2 * M_PI * off * (double)((i * (long)z.size() + (long)k) % (long)kFs) / kFs;
-        double env = stationAmp * (1 + 0.5 * std::sin(mph));
-        z[k] += cf((float)(env * std::cos(ph)), (float)(env * std::sin(ph)));
-      }
+  std::mt19937 rng(17);
+  // stations and their steady carriers: never classified, whatever pattern they form
+  auto trials = [&](const char* name, double lo, double raster, int slots, double center, double width, int nSt, int n) {
+    int hit = 0;
+    for (int t = 0; t < n; t++) {
+      SpurDetector det;
+      std::vector<int> idx(slots);
+      for (int i = 0; i < slots; i++) idx[i] = i;
+      std::shuffle(idx.begin(), idx.end(), rng);
+      std::vector<Sig> s;
+      std::uniform_real_distribution<double> lv(-45, -25);
+      for (int i = 0; i < nSt; i++) s.push_back({lo + idx[i] * raster, width, lv(rng)});
+      hit += !runFrames(det, s, center, 12, rng).empty();
     }
-    toCu8(z, u);
-    if (raw) {}
-    rx.onSamples(u.data(), u.size());
-  }
-  return ao.L;
-}
-
-static void testCancel() {
-  printf("== Unterdrückung (Ton-SINAD ohne / mit Filter)\n");
-  struct C { const char* name; Demod d; int bw; double spurAt, spurAmp, stAmp, tone, minGain; };
-  const C cs[] = {
-    {"NFM 12,5 kHz, Linie 3 kHz neben dem Träger", Demod::NFM, 12500, 3000, 6, 10, 1000, 6},
-    {"AM 8 kHz, Linie 2,2 kHz neben dem Träger (Pfeifton)", Demod::AM, 8000, 2200, 5, 10, 400, 10},
-    {"UKW, Linie 25 kHz neben dem Träger", Demod::WFM, 0, 25000, 12, 20, 1000, 3},
+    check(hit == 0, "%s, %d Dauerträger: in %d von %d Versuchen etwas als Störung erkannt", name, nSt, hit, n);
   };
-  for (auto& c : cs) {
-    double clean = sinad(listen(c.d, c.bw, c.spurAt, 0, false, false, c.stAmp), c.tone);
-    double off = sinad(listen(c.d, c.bw, c.spurAt, c.spurAmp, false, false, c.stAmp), c.tone);
-    double on = sinad(listen(c.d, c.bw, c.spurAt, c.spurAmp, true, true, c.stAmp), c.tone);
-    check(on - off >= c.minGain, "%s: ohne Störung %.1f dB, gestört %.1f dB, mit Filter %.1f dB (+%.1f, mind. +%.0f)",
-          c.name, clean, off, on, on - off, c.minGain);
+  trials("50-kHz-Raster (VOR/ILS)", 112.0e6, 50e3, 32, 112.8e6, 0, 16, 4);
+  trials("25-kHz-Raster, 18 kHz breit (TETRA-Gruppe)", 390.0125e6, 25e3, 64, 390.8e6, 18000, 20, 4);
+  trials("Mittelwelle, 9-kHz-Raster", 531e3, 9e3, 120, 1066e3, 0, 45, 3);
+  {
+    // medium wave stations on exact multiples of 108 kHz (a "harmonic comb" of real carriers)
+    SpurDetector det;
+    std::vector<Sig> s;
+    for (double f : {540e3, 648e3, 756e3, 864e3, 972e3, 1080e3, 1188e3, 1296e3, 1404e3, 1512e3}) s.push_back({f, 0, -35});
+    check(runFrames(det, s, 948e3, 15, rng).empty(), "Mittelwellensender auf Vielfachen von 108 kHz: nicht als Störung");
+  }
+  {
+    // on or near multiples of 28.8 MHz: a sonde (6 kHz wide) beside 403.2 MHz, a VOR carrier on
+    // 115.2 MHz with its 9960 Hz subcarrier, a fading carrier on 432.0 MHz: none of them
+    SpurDetector d1, d2, d3;
+    check(runFrames(d1, {{403.210e6, 6000, -35}}, 403.5e6, 15, rng).empty(), "Sonde (6 kHz breit) auf 403,210 MHz: nicht als Störung");
+    check(runFrames(d2, {{115.2e6, 0, -30, -8, 9960}}, 115.5e6, 15, rng).empty(), "VOR auf 115,200 MHz (Träger mit Seitenbändern): nicht als Störung");
+    check(runFrames(d3, {{432.0e6, 0, -35, -999, 0, 3}}, 432.3e6, 15, rng).empty(), "schwundbehafteter Träger auf 432,000 MHz: nicht als Störung");
+    SpurDetector d4;
+    check(runFrames(d4, {{144.0e6 + 3000, 0, -35}}, 144.3e6, 15, rng).empty(), "Träger 3 kHz neben 5 x 28,8 MHz: nicht als Störung");
+  }
+  {
+    // CW and DCF77-like carriers: steady, unmodulated, but on the air (not on a clock harmonic,
+    // not moving with the tuning, also after retuning): never classified
+    SpurDetector det;
+    std::vector<Sig> s = {{77.5e3, 0, -30}, {7.030e6, 0, -40}};
+    runFrames(det, s, 300e3, 12, rng);
+    runFrames(det, s, 350e3, 12, rng);
+    check(det.lines().empty(), "Dauerträger (DCF77, CW) auch nach Umstimmen: nicht als Störung");
+  }
+  {
+    // views of bands full of carriers on a 25 kHz raster, one after the other: at the same place
+    // relative to the centre there is now and then a carrier in the next view too, which must not
+    // look like a line that moves with the tuning
+    int hit = 0;
+    std::mt19937 r3(29);  // own generator: the same numbers on every compiler
+    for (int t = 0; t < 20; t++) {
+      SpurDetector det;
+      for (int v = 0; v < 8; v++) {
+        const double c = 150e6 + v * 1.6e6;
+        std::vector<Sig> s;
+        for (int i = 0; i < 30; i++) s.push_back({c - 0.8e6 + (double)(r3() % 64) * 25000 + 6250, 0, -45 + (double)(r3() % 20)});
+        runFrames(det, s, c, 8, r3);
+      }
+      hit += det.count();
+    }
+    check(hit == 0, "Bänder voller Rasterträger, nacheinander: %d Linien als Störung erkannt", hit);
+  }
+  // what must still be found: the stick's own clock harmonic, unmodulated
+  {
+    SpurDetector det;
+    auto l = runFrames(det, {{144.0e6, 0, -40}, {144.62e6, 0, -40}}, 144.3e6, 15, rng);
+    check(listed(l, 144.0e6, 2000) && !listed(l, 144.62e6), "Quarz-Oberwelle 5 x 28,8 MHz (unmoduliert) erkannt, Träger daneben nicht");
+  }
+  // a line that moves with the tuning (made inside the receiver), with a real carrier beside it
+  {
+    SpurDetector det;
+    const double rel = 237e3;
+    std::vector<double> centers = {200.0e6, 200.2e6, 200.4e6, 200.5e6};
+    std::vector<SpurLine> l;
+    for (double c : centers) l = runFrames(det, {{c + rel, 0, -40}, {200.3e6, 0, -40}}, c, 6, rng);
+    check(listed(l, centers.back() + rel, 2000) && !listed(l, 200.3e6), "Linie, die mit der Abstimmung wandert, erkannt; fester Träger daneben nicht");
+  }
+  // the switching supply comb of the earlier versions (wobbling harmonics) on samples: not classified
+  // automatically any more (it looks modulated); it can be marked by hand (testManual)
+  {
+    Spectrum sp;
+    SpurDetector det;
+    sp.setSampleRate((uint32_t)kFs);
+    sp.setSpurDetector(&det);
+    Band b;
+    b.center = 103.3e6;
+    b.addComb(4.0);
+    b.ams.push_back({103.45e6, 8, 0.3});
+    for (double f : {102.9e6, 103.0e6, 103.1e6}) b.carriers.push_back({f, 4});
+    runDetect(b, sp, 12);
+    check(det.lines().empty(), "wackelnder Kamm eines Netzteils, AM-Sender, Rasterträger: nichts automatisch");
+  }
+  // cost of a block with many steady lines learned over several views (not a pass/fail measure)
+  {
+    SpurDetector det;
+    double worst = 0;
+    std::uniform_real_distribution<double> lv(-45, -25);
+    for (int v = 0; v < 8; v++) {
+      double c = 170e6 + v * 1.6e6;
+      std::vector<Sig> s;
+      for (int i = 0; i < 30; i++) s.push_back({c - 0.8e6 + (double)(rng() % 64) * 25000 + 6250, 0, lv(rng)});
+      runFrames(det, s, c, 8, rng, 1.92e6, v == 7 ? &worst : nullptr);
+    }
+    printf("   Rechenzeit: 30 Dauerträger je Ansicht, 8 Ansichten: langsamster Block %.2f ms\n", worst);
+  }
+  // listed is not hidden: a line is interpolated out of the waterfall/scanner spectrum only while
+  // the canceller really removes it, and the display gets every active line with its state
+  {
+    SpurDetector det;
+    std::vector<float> db(1024), shown;
+    runFrames(det, {{144.0e6, 0, -40}}, 144.3e6, 15, rng);
+    frame(db, 144.3e6, 1.92e6, {{144.0e6, 0, -40}}, rng, 0);
+    const int k = (int)std::lround((144.0e6 - 144.3e6) / (1.92e6 / 1024) + 512);
+    shown = db;
+    det.hide(shown.data(), 1024, (int64_t)144.3e6, 1920000);
+    auto a = det.active();
+    const bool visible = shown[k] == db[k] && a.size() == 1 && !a[0].filtered && !a[0].manual;
+    det.setFiltered({144.0e6});
+    shown = db;
+    det.hide(shown.data(), 1024, (int64_t)144.3e6, 1920000);
+    a = det.active();
+    float peakShown = -999, peakDb = -999;
+    for (int i = k - 2; i <= k + 2; i++) { peakShown = std::max(peakShown, shown[i]); peakDb = std::max(peakDb, db[i]); }
+    const bool hidden = peakShown < peakDb - 20 && a.size() == 1 && a[0].filtered;
+    check(visible && hidden, "gelistete Linie bleibt sichtbar (%s); erst wenn sie entfernt wird, ausgeblendet und als entfernt gemeldet (%s)",
+          visible ? "ja" : "nein", hidden ? "ja" : "nein");
+  }
+  // switched off: nothing listed
+  {
+    SpurDetector det;
+    runFrames(det, {{144.0e6, 0, -40}}, 144.3e6, 15, rng);
+    det.setEnabled(false);
+    check(det.lines().empty() && det.count() == 0, "ausgeschaltet: keine Linien");
   }
 }
 
+// ---------------------------------------------------------------- protection of the wanted signal
+
+static void wideCase(const char* name, double fs, bool pulses);
+static double linePow(const std::vector<cf>& x, double hz, double fs);
+
+// The wideband modes: a line inside the spectrum the decoder uses is never touched, one outside is.
 static void testProtect() {
   printf("== Schutz der Nutzsignale\n");
-  // listed but no spur present: the notch only takes a sliver of the audio band
-  {
-    double a = sinad(listen(Demod::AM, 8000, 2200, 0, false, false, 10), 400);
-    double b = sinad(listen(Demod::AM, 8000, 2200, 0, true, true, 10, nullptr, 4, 5), 400);
-    check(std::fabs(a - b) <= 1.0, "AM ohne Störung, Linie gelistet: %.1f dB -> %.1f dB (max. 1 dB Unterschied)", a, b);
-    double c = sinad(listen(Demod::NFM, 12500, 3000, 0, false, false, 10), 1000);
-    double d = sinad(listen(Demod::NFM, 12500, 3000, 0, true, true, 10, nullptr, 4, 6), 1000);
-    check(std::fabs(c - d) <= 1.0, "NFM ohne Störung, Linie gelistet: %.1f dB -> %.1f dB (max. 1 dB Unterschied)", c, d);
-  }
-  // station sitting on the line's frequency (channel centre): never touched, output bit-exact
-  {
-    auto a = listen(Demod::NFM, 12500, 0, 0, false, false, 10, nullptr, 2);
-    auto b = listen(Demod::NFM, 12500, 0, 0, true, true, 10, nullptr, 2, 6);
-    check(a == b, "Sender genau auf der Linie: Ton unverändert (bitgleich)");
-  }
-  // canceller alone: jittery spur removed; a strong signal appearing on the line passes
-  {
-    const float fs = 192000;
-    SpurCanceller sc;
-    sc.setSpurs({{20000, 12000.f, -20.f}});
-    Supply sup;
-    std::mt19937 rng(9);
-    std::normal_distribution<float> nd(0, 0.02f);
-    double ph = 0, sph = 0;
-    double pin = 0, pout = 0, bin = 0, bout = 0, sin_ = 0, sout = 0;
-    std::vector<cf> x(1920);
-    for (int blk = 0; blk < 500; blk++) {  // 5 s: 0-2 s spur only, 2-3 s strong signal on the line, 3-5 s spur only
-      double t = blk * 0.01;
-      for (auto& v : x) {
-        double f = 20000 + 141 * (sup.f0() - kF0);  // wobbling line seen at the channel rate
-        ph += 2 * M_PI * f / fs;
-        cf s = std::polar(0.1f, (float)ph);
-        cf sig{0, 0};
-        if (t >= 2 && t < 3) { sph += 2 * M_PI * 20300 / fs; sig = std::polar(1.0f, (float)sph); }
-        v = s + sig + cf(nd(rng), nd(rng));
-      }
-      std::vector<cf> in = x;
-      sc.process(x.data(), x.size(), fs, 0, 100000);
-      double pi = 0, po = 0;
-      for (size_t i = 0; i < x.size(); i++) { pi += std::norm(in[i]); po += std::norm(x[i]); }
-      if (t >= 1.5 && t < 2) { pin += pi; pout += po; }
-      if (t >= 2.2 && t < 3) { bin += pi; bout += po; }
-      if (t >= 4 && t < 5) { sin_ += pi; sout += po; }
+  const double fs = 2048000;
+  std::mt19937 rng(9);
+  std::normal_distribution<double> nd(0, 8);
+  auto make = [&](std::vector<cf>& x, double& p1, double& p2) {
+    for (size_t i = 0; i < x.size(); i++) {
+      p1 = std::fmod(p1 + 2 * M_PI * 300000 / fs, 2 * M_PI);
+      p2 = std::fmod(p2 + 2 * M_PI * 900000 / fs, 2 * M_PI);
+      x[i] = cf((float)(nd(rng) + 6 * std::cos(p1) + 6 * std::cos(p2)), (float)(nd(rng) + 6 * std::sin(p1) + 6 * std::sin(p2)));
     }
-    // noise alone is 2 * 0.02^2 per sample, the spur 0.01: measure how much of the spur is gone
-    const double noise = 2 * 0.02 * 0.02 * 1920 * 50;
-    double before = 10 * std::log10(pin / noise), after = 10 * std::log10(std::max(pout - noise, 1e-9) / noise + 1e-9);
-    check(before - after >= 10, "wackelnde Linie: %.1f dB über Rauschen -> Rest %.1f dB (mind. 10 dB weniger)", before, after);
-    check(std::fabs(10 * std::log10(bout / bin)) <= 1.0, "starkes Signal auf der Linie geht durch (%.2f dB)", 10 * std::log10(bout / bin));
-    check(10 * std::log10(sin_ / sout) >= 10, "danach wird die Linie wieder entfernt (%.1f dB)", 10 * std::log10(sin_ / sout));
+  };
+  // DAB: ensemble +-768 kHz; a line at +300 kHz (inside) and +900 kHz (outside)
+  {
+    SpurCanceller sc;
+    sc.setSpurs({{300000, 1500.f, (float)(20 * std::log10(6 / 128.0))}, {900000, 1500.f, (float)(20 * std::log10(6 / 128.0))}});
+    sc.setOccupied({{-780e3, 780e3}});
+    std::vector<cf> x(8192);
+    std::vector<uint8_t> u, v;
+    std::vector<cf> in, out;
+    double p1 = 0, p2 = 0;
+    for (int blk = 0; blk < 1500; blk++) {
+      make(x, p1, p2);
+      toCu8(x, u);
+      v = u;
+      sc.processCu8(v.data(), v.size(), (float)fs);
+      if (blk >= 1000)
+        for (size_t i = 0; i < x.size(); i++) { in.push_back(cf(u[2 * i] - 127.4f, u[2 * i + 1] - 127.4f)); out.push_back(cf(v[2 * i] - 127.4f, v[2 * i + 1] - 127.4f)); }
+    }
+    double keep = 10 * std::log10(linePow(out, 300000, fs) / linePow(in, 300000, fs));
+    double gone = 10 * std::log10(linePow(in, 900000, fs) / linePow(out, 900000, fs));
+    check(std::fabs(keep) < 0.5 && gone >= 15, "DAB: Linie im Ensemble unberührt (%+.2f dB), Linie daneben %.1f dB gedämpft", keep, gone);
+  }
+  // ADS-B and 433 MHz: the whole band is the decoder's: nothing changes, bit for bit
+  {
+    SpurCanceller sc;
+    sc.setSpurs({{300000, 1500.f, (float)(20 * std::log10(6 / 128.0))}, {900000, 1500.f, (float)(20 * std::log10(6 / 128.0))}});
+    sc.setOccupied({{-1.2e6, 1.2e6}});
+    std::vector<cf> x(8192);
+    std::vector<uint8_t> u, v;
+    double p1 = 0, p2 = 0;
+    bool same = true;
+    for (int blk = 0; blk < 300; blk++) {
+      make(x, p1, p2);
+      toCu8(x, u);
+      v = u;
+      sc.processCu8(v.data(), v.size(), (float)fs);
+      same &= u == v;
+    }
+    check(same && sc.active() == 0, "ADS-B/433 MHz (ganzes Band belegt): Abtastwerte bitgleich");
+  }
+  // a line that gets 8 dB stronger (charger plugged in, cable moved): the notch steps aside at
+  // first (it could be a station), then takes the steady new level and removes the line again
+  {
+    const double fs = 250000;
+    SpurCanceller sc;
+    sc.setSpurs({{30000, 1500.f, (float)(20 * std::log10(4 / 128.0))}});
+    std::normal_distribution<double> n1(0, 2);
+    std::vector<cf> x(4096);
+    std::vector<uint8_t> u, v;
+    double ph = 0, pin = 0, pout = 0, qin = 0, qout = 0;
+    const int blocks = (int)(20 * fs / x.size());
+    for (int blk = 0; blk < blocks; blk++) {
+      const double t = blk * x.size() / fs, amp = t < 5 ? 4 : 10;
+      for (auto& z : x) {
+        ph = std::fmod(ph + 2 * M_PI * 30000 / fs, 2 * M_PI);
+        z = cf((float)(n1(rng) + amp * std::cos(ph)), (float)(n1(rng) + amp * std::sin(ph)));
+      }
+      toCu8(x, u);
+      v = u;
+      sc.processCu8(v.data(), v.size(), (float)fs);
+      std::vector<cf> a, b;
+      for (size_t i = 0; i < x.size(); i++) { a.push_back(cf(u[2 * i] - 127.4f, u[2 * i + 1] - 127.4f)); b.push_back(cf(v[2 * i] - 127.4f, v[2 * i + 1] - 127.4f)); }
+      if (t >= 3 && t < 5) { pin += linePow(a, 30000, fs); pout += linePow(b, 30000, fs); }
+      if (t >= 15) { qin += linePow(a, 30000, fs); qout += linePow(b, 30000, fs); }
+    }
+    double before = 10 * std::log10(pin / pout), after = 10 * std::log10(qin / qout);
+    check(before >= 15 && after >= 15, "Linie wird 8 dB stärker: vorher %.1f dB gedämpft, 10 s nach dem Sprung %.1f dB", before, after);
+  }
+  // the detector follows such a step too, so the list carries the new level
+  {
+    SpurDetector det;
+    std::mt19937 r2(4);
+    runFrames(det, {{144.0e6, 0, -40}}, 144.3e6, 15, r2);
+    const float l1 = det.lines().empty() ? 0.f : det.lines()[0].levelDb;
+    auto l = runFrames(det, {{144.0e6, 0, -34}}, 144.3e6, 8, r2);
+    const float l2 = l.empty() ? 0.f : l[0].levelDb;
+    check(l.size() == 1 && l2 > l1 + 4, "Detektor übernimmt den stetigen neuen Pegel: %.1f -> %.1f dB", l1, l2);
   }
   // empty list: untouched
   {
     SpurCanceller sc;
     std::vector<cf> x(1000, cf(0.3f, -0.2f)), y = x;
-    sc.process(x.data(), x.size(), 192000, 0, 12500);
+    sc.processWide(x.data(), x.size(), 2048000);
     check(x == y, "leere Liste: Signal unverändert");
   }
 }
@@ -470,27 +548,51 @@ static void testManual() {
   det.addManual(145.3007e6, 2000);
   runDetect(b, sp, 1);
   check(listed(det.lines(), 145.3007e6), "aus dem Speicher wiederhergestellt");
+  // damaged stored values (NaN, negative, infinite) are not taken over and do not disturb the list
+  det.addManual(NAN, 2000);
+  det.addManual(-1e6, 2000);
+  det.addManual(INFINITY, 2000);
+  det.addManual(145.9e6, NAN);
+  det.removeManual(NAN);
+  SpurMark mn = det.mark(NAN, 6250), mw = det.mark(145.3e6, NAN);
+  runDetect(b, sp, 1);
+  bool finite = true;
+  for (auto& x : det.manualLines()) finite &= std::isfinite(x.hz) && x.hz > 0 && std::isfinite(x.widthHz);
+  for (auto& x : det.lines()) finite &= std::isfinite(x.hz) && std::isfinite(x.widthHz);
+  check(det.manualLines().size() == 2 && finite && mn.code == SpurMark::NoData && mw.code == SpurMark::NoData && listed(det.lines(), 145.3007e6),
+        "ungültige Werte (NaN, negativ, unendlich) nicht übernommen, %zu markierte Linien", det.manualLines().size());
 
-  // canceller: a line right in the channel centre (tuned onto it)
-  for (bool manual : {false, true}) {
-    SpurCanceller sc;
-    const double fs = 48000;
-    sc.setSpurs({SpurLine{150.0, 800.f, (float)(20 * std::log10(0.05)), manual}});
-    std::mt19937 rng(3); std::normal_distribution<double> nd(0, 0.01);
-    std::vector<cf> x(4800), ref(4800);
-    double ph = 0, pin = 0, pout = 0;
-    for (int blk = 0; blk < 40; blk++) {
-      for (size_t i = 0; i < x.size(); i++) {
-        ph += 2 * M_PI * 150.0 / fs;
-        ref[i] = cf((float)nd(rng), (float)nd(rng));
-        x[i] = ref[i] + std::polar(0.05f, (float)ph);
-      }
-      sc.process(x.data(), x.size(), (float)fs, 0.0, 12500.f);
-      if (blk >= 30) for (size_t i = 0; i < x.size(); i++) { pin += 0.05 * 0.05; pout += std::norm(x[i] - ref[i]); }
-    }
-    double supp = 10 * std::log10(pin / std::max(pout, 1e-12));
-    if (manual) check(supp > 15, "markierte Linie in der Kanalmitte entfernt (%.1f dB)", supp);
-    else check(supp < 1, "gelernte Linie in der Kanalmitte bleibt (Träger des Senders) (%.1f dB)", supp);
+}
+
+// Marked lines after a restart and after drifting (frames straight into the detector).
+static void testManualKeep() {
+  printf("== Markierte Linien: Neustart, Drift\n");
+  std::mt19937 rng(23);
+  // a weak line (about 7 dB above the noise: markable, but below the 10 dB of the automatic peaks)
+  const std::vector<Sig> weak = {{145.3e6, 0, -64}};
+  double hz = 0;
+  {
+    SpurDetector det;
+    runFrames(det, weak, 145.0e6, 2, rng);
+    SpurMark m = det.mark(145.3e6, 6250);
+    hz = m.hz;
+    check(m.code == SpurMark::Ok && m.promDb < 10, "schwache Linie markiert (%.1f dB über dem Rauschen)", m.promDb);
+  }
+  {
+    SpurDetector det;  // the app restarted: the stored line comes back without a level
+    det.addManual(hz, 2000);
+    auto l = runFrames(det, weak, 145.0e6, 5, rng);
+    check(listed(l, 145.3e6, 2000), "nach dem Neustart wiederhergestellt und gelistet (%zu Linien)", l.size());
+  }
+  {
+    // marked, then the supply drifts 5 kHz: removing it by the frequency the app stored still works
+    SpurDetector det;
+    runFrames(det, {{145.3e6, 0, -40}}, 145.0e6, 2, rng);
+    SpurMark m = det.mark(145.3e6, 6250);
+    for (int k = 1; k <= 10; k++) runFrames(det, {{145.3e6 + 500.0 * k, 0, -40}}, 145.0e6, 1, rng);
+    det.removeManual(m.hz);
+    auto l = runFrames(det, {{145.305e6, 0, -40}}, 145.0e6, 1, rng);
+    check(m.code == SpurMark::Ok && l.empty() && det.manualLines().empty(), "um 5 kHz gewandert, dann gelöscht: nicht mehr gelistet (%zu Linien)", l.size());
   }
 }
 
@@ -503,10 +605,9 @@ static void testWide() {
 int main(int argc, char** argv) {
   std::string what = argc > 1 ? argv[1] : "all";
   if (what == "all" || what == "detect") testDetect();
-  if (what == "all" || what == "cancel") testCancel();
   if (what == "all" || what == "protect") testProtect();
   if (what == "all" || what == "wide") testWide();
-  if (what == "all" || what == "manual") testManual();
+  if (what == "all" || what == "manual") { testManual(); testManualKeep(); }
   printf("Störlinienfilter: %d/%d Prüfungen bestanden\nRESULT %s\n", checks - fails, checks, fails ? "FEHLER" : "OK");
   return fails ? 1 : 0;
 }

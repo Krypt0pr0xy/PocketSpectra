@@ -2,7 +2,9 @@
 // Spectrum (FFT) for the waterfall display, see spectrum.h.
 #include "spectrum.h"
 #include "dsp.h"
-#include "kiss_fft.h"
+// welle.io's KISS FFT, whose unprefixed symbols are linked; Codec 2 exports a directory with a
+// kiss_fft.h of its own, so the bare name would depend on the order of the include paths
+#include "libs/kiss_fft/kiss_fft.h"
 #include "spur_filter.h"
 
 // The spectrum does not transform every sample: at 2.4 MS/s that would be ~2300 FFTs per second.
@@ -24,6 +26,7 @@ Spectrum::Spectrum() {
     fftOut_.resize(N);
     acc_.assign(N, 0.f);
     front_.assign(N, -120.f);
+    back_.assign(N, -120.f);
     setSampleRate(1920000);
 }
 
@@ -90,21 +93,22 @@ void Spectrum::compute() {
     for (int i = 0; i < N; i++) acc_[i] += std::norm(fftOut_[i]);
     if (++accCount_ < kAvg) return;
 
-    std::lock_guard<std::mutex> l(mtx_);
     const float scale = 1.0f / accCount_;
     for (int i = 0; i < N; i++) {
         int src = (i + N / 2) % N;  // fftshift
-        float db = 10.f * std::log10(acc_[src] * scale + 1e-12f);
-        front_[i] = db;
+        back_[i] = 10.f * std::log10(acc_[src] * scale + 1e-12f);
     }
+    // the spur detector runs without mtx_: getSpectrum()/peekSpectrum() from Kotlin must not wait for it
     if (spurs_) {
-        spurs_->feed(front_.data(), N, curTag_, fs_);
-        spurs_->hide(front_.data(), N, curTag_, fs_);
+        spurs_->feed(back_.data(), N, curTag_, fs_);
+        spurs_->hide(back_.data(), N, curTag_, fs_);
     }
     // hide the DC spike of the RTL2832 by interpolating the centre bins
-    front_[N / 2] = 0.5f * (front_[N / 2 - 2] + front_[N / 2 + 2]);
-    front_[N / 2 - 1] = 0.75f * front_[N / 2 - 2] + 0.25f * front_[N / 2 + 2];
-    front_[N / 2 + 1] = 0.25f * front_[N / 2 - 2] + 0.75f * front_[N / 2 + 2];
+    back_[N / 2] = 0.5f * (back_[N / 2 - 2] + back_[N / 2 + 2]);
+    back_[N / 2 - 1] = 0.75f * back_[N / 2 - 2] + 0.25f * back_[N / 2 + 2];
+    back_[N / 2 + 1] = 0.25f * back_[N / 2 - 2] + 0.75f * back_[N / 2 + 2];
+    std::lock_guard<std::mutex> l(mtx_);
+    front_.swap(back_);
     std::fill(acc_.begin(), acc_.end(), 0.f);
     accCount_ = 0;
     fresh_ = true;

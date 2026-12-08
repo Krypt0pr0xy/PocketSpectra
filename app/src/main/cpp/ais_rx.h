@@ -36,7 +36,7 @@ private:
         bool inFrame = false;
         int ones = 0;
         std::vector<uint8_t> bits;
-        long startSample = 0, startStrong = 0;  // channel counters when the frame began
+        int64_t startSample = 0, startStrong = 0;  // channel counters when the frame began
     };
     struct Channel {
         char name;
@@ -50,8 +50,8 @@ private:
         float h1 = 0, h2 = 0;  // smoothing
         Slicer slicers[5];
         int phase = 0;
-        long sampleNo = 0;
-        long strongSamples = 0;  // samples clearly above the noise floor (see runChannel)
+        int64_t sampleNo = 0;  // 64 bits: a 32-bit long overflows after 12 h
+        int64_t strongSamples = 0;  // samples clearly above the noise floor (see runChannel)
     };
     void runChannel(Channel& c, const cf* in, size_t n);
     void slicerBit(Channel& c, Slicer& s, int level);
@@ -62,7 +62,7 @@ private:
     std::vector<cf> conv_;
     std::mutex mtx_;
     std::deque<Frame> out_;
-    struct Recent { char ch; long sample; uint32_t hash; };
+    struct Recent { char ch; int64_t sample; uint32_t hash; };
     std::deque<Recent> recent_;
     std::atomic<long> badCrc_{0}, good_{0};
 };

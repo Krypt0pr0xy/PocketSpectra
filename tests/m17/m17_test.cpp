@@ -749,7 +749,7 @@ static void crossModes() {
     op.dmr = false;
     op.dpmr = true;
     Result rp = run(ps, op);
-    CHECK(rp.syncs == 0 && rp.ev.empty(), "dPMR-Signal (%ld dPMR-Syncs erkannt): M17 %ld Syncs, %zu Ereignisse", rp.dpmrSyncs, rp.syncs, rp.ev.size());
+    CHECK(rp.syncs == 0 && rp.ev.empty(), "dPMR-Sync mit zufälligem Inhalt (%ld geprüfte dPMR-Rahmen): M17 %ld Syncs, %zu Ereignisse", rp.dpmrSyncs, rp.syncs, rp.ev.size());
     // M17 into DMR and dPMR
     m17tx::Lsf l("@ALL", "DL5XYZ", m17tx::streamType(2, 0));
     Opt om;
@@ -757,7 +757,7 @@ static void crossModes() {
     om.dmr = om.dpmr = true;
     Result rm = run(stream(l, randomFrames(250)), om);
     CHECK(rm.dmrSyncs == 0 && rm.dmrEvents == 0, "10 s M17 in den DMR-Decoder: %ld Syncs, %d Ereignisse", rm.dmrSyncs, rm.dmrEvents);
-    printf("   INFO dPMR-Decoder auf 10 s M17: %ld Syncs, %d Ereignisse (bekannte Fehlauslösung bei 4800-bit/s-Signalen, hier nicht behoben)\n", rm.dpmrSyncs, rm.dpmrEvents);
+    CHECK(rm.dpmrSyncs == 0 && rm.dpmrEvents == 0, "10 s M17 in den dPMR-Decoder: %ld geprüfte Rahmen, %d Ereignisse", rm.dpmrSyncs, rm.dpmrEvents);
 }
 
 int main(int argc, char** argv) {
