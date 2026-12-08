@@ -188,6 +188,22 @@ class RadioFunctionTest {
         } finally { Radio.setPagerListen(false) }
     }
 
+    /** A notification refresh from a background thread (RDS, DAB) that lands after the service ended posts nothing. */
+    @Test fun noNotificationAfterTheServiceEnded() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val running = app.pocketspectra.RadioService::class.java.getDeclaredField("running").apply { isAccessible = true }
+        val nm = shadowOf(ctx.getSystemService(android.app.NotificationManager::class.java))
+        running.setBoolean(null, true)
+        try {
+            val t = Thread { app.pocketspectra.RadioService.refresh(ctx) }
+            t.start(); t.join()
+            // onDestroy on the main thread before the refresh got there
+            running.setBoolean(null, false)
+            idle()
+            assertEquals("notification after the service ended", 0, nm.allNotifications.size)
+        } finally { running.setBoolean(null, false) }
+    }
+
     /** Runs the main looper for [ms] while background jobs work. */
     private fun pump(ms: Long) {
         val end = System.currentTimeMillis() + ms
