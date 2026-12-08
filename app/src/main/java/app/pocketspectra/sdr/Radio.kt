@@ -1220,6 +1220,7 @@ object Radio : UsbConnector.Listener {
         if (f == Function.IDLE) {
             pollJob?.cancel()
             _netLink.value = null
+            _playsSound.value = false
             if (!keepService) {
                 abandonFocus()
                 stopRxService()
@@ -2757,9 +2758,20 @@ object Radio : UsbConnector.Listener {
         (f == Function.PAGER && _pagerListen.value) || (f == Function.SSTV && _sstvListen.value) || (f == Function.FT8 && _ft8Listen.value) ||
         (f == Function.FAX && _faxListen.value) || (f == Function.RTTY && _rttyListen.value) || (f == Function.DCF77 && _dcf77Listen.value)
 
+    private val _playsSound = MutableStateFlow(false)
+
+    /**
+     * Whether the running function plays sound now: the listening functions and the data
+     * functions with "Mithören" on. Follows the function, the voice mode and the listen switches;
+     * the audio focus follows it, and so should anything else that depends on sound being played
+     * (e.g. a foreground service type for media playback).
+     */
+    val playsSound: StateFlow<Boolean> = _playsSound
+
     /** Takes or lets go of the audio focus for what plays now: function start, voice mode, listen switches. */
     private fun updateFocus() {
         val f = _function.value
+        _playsSound.value = f != Function.IDLE && wantsFocus(f)
         if (f == Function.IDLE) return
         if (wantsFocus(f)) requestFocus() else abandonFocus()
     }

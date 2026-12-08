@@ -353,6 +353,27 @@ class RadioFunctionTest {
         assertEquals(false, holdsFocus())
     }
 
+    /** playsSound follows the function, the voice mode and the listen switches (what a media service type must follow). */
+    @Test fun playsSoundFollowsWhatPlays() {
+        start(Function.PAGER)
+        assertEquals(false, Radio.playsSound.value)
+        Radio.setPagerListen(true)
+        assertEquals(true, Radio.playsSound.value)
+        Radio.setPagerListen(false)
+        assertEquals(false, Radio.playsSound.value)
+        Radio.stop(); idle()
+        Radio.setVoiceMode(VoiceMode.DMR)
+        start(Function.DIGIVOICE)
+        assertEquals(true, Radio.playsSound.value)
+        Radio.setVoiceMode(VoiceMode.DSTAR)
+        assertEquals(false, Radio.playsSound.value)
+        Radio.setVoiceMode(VoiceMode.DMR)
+        Radio.stop(); idle()
+        assertEquals(false, Radio.playsSound.value)
+        start(Function.RADIO)
+        assertEquals(true, Radio.playsSound.value)
+    }
+
     /** A satellite pass that is already over is not started (it would be stopped right behind its start). */
     @Test fun passThatIsOverDoesNotStart() {
         Radio.startWx(137_100_000, "NOAA 19", true, System.currentTimeMillis() - 1_000)
