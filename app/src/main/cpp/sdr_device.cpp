@@ -23,7 +23,10 @@ static int64_t monoMs() {
 
 // ---------------------------------------------------------------- USB
 
-UsbSdr::~UsbSdr() { rtlsdr_close(d_); }
+UsbSdr::~UsbSdr() {
+    rtlsdr_close(d_);  // libusb does not close a wrapped descriptor
+    ::close(fd_);
+}
 int UsbSdr::tunerType() { return rtlsdr_get_tuner_type(d_); }
 
 std::string UsbSdr::describe() {

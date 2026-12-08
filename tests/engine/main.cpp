@@ -171,12 +171,16 @@ static void tcpTests(Engine& e, const char* fifo) {
     reader.join();
 }
 
+// What Kotlin hands over as the USB descriptor: any open file will do for the fake driver.
+static int stickFd() { return open("/dev/null", O_RDONLY | O_CLOEXEC); }
+static bool fdOpen(int fd) { return fd >= 0 && fcntl(fd, F_GETFD) != -1; }
+
 // Raw recording of the stick, then playing the file back as the sample source; WAV header.
 static void recordingTests(Engine& e, const char* fifo) {
     std::string raw = std::string(fifo) + ".cu8";
     fake::stall = false;
     fake::slowControl = false;
-    CHECK(e.open(5) > 0, "rec: open");
+    CHECK(e.open(stickFd()) > 0, "rec: open");
     e.setMode(Mode::Ism);  // 250 kS/s
     e.setHwFrequency(433920000);
     CHECK(e.recordIq(raw), "rec: raw recording started");
@@ -318,7 +322,7 @@ int main(int argc, char** argv) {
     e.spurs.setEnabled(false);
 
     // 1) continuous stream through the ring must arrive complete and in order
-    CHECK(e.open(3) > 0, "open");
+    CHECK(e.open(stickFd()) > 0, "open");
     std::atomic<uint64_t> got{0}, errors{0};
     std::atomic<bool> stopReader{false};
     std::thread reader([&] {
@@ -365,27 +369,59 @@ int main(int argc, char** argv) {
     reader.join();
 
     // 2b) a reader that never leaves the hung stick: closing must still end, and the engine must not
-    //     wait for it without bound (it holds the engine's mutex meanwhile)
+    //     wait for it without bound (it holds the engine's mutex meanwhile). The abandoned reader stays
+    //     blocked while Kotlin closes its connection and opens the stick again under the same
+    //     descriptor number, and while the new stick streams. When its call finally returns, librtlsdr
+    //     reaps its transfers on the descriptor it was given: that must be the old stick's, not the new one's.
     {
-        CHECK(e.open(4) > 0, "hung reader: open");
+        char pa[] = "/tmp/engine_test_stickA.XXXXXX", pb[] = "/tmp/engine_test_stickB.XXXXXX";
+        int fa = mkstemp(pa), fb = mkstemp(pb);
+        unlink(pa);
+        unlink(pb);
+        CHECK(e.open(fa) > 0, "hung reader: open");
+        rtlsdr_dev* oldDev = fake::lastOpened;
         e.setMode(Mode::Ism);
         std::this_thread::sleep_for(milliseconds(200));
-        fake::hang = true;
+        fake::hangDev = oldDev;
         std::atomic<bool> closed{false};
         auto t0 = steady_clock::now();
         std::thread closer([&] { e.close(); closed = true; });
         while (!closed && steady_clock::now() - t0 < seconds(20)) std::this_thread::sleep_for(milliseconds(50));
         auto closeMs = duration_cast<milliseconds>(steady_clock::now() - t0).count();
         bool done = closed;
-        fake::hang = false;  // let the abandoned reader go so the test can end either way
+        if (!done) fake::hangDev = nullptr;  // let it go so the test can end
         closer.join();
         CHECK(done && !e.isOpen(), "hung reader: close returned after %lld ms (bounded wait, reader abandoned)", (long long)closeMs);
+        // Kotlin closes the old connection; the new one gets the lowest free number, here the same one
+        close(fa);
+        if (dup2(fb, fa) == fa) close(fb);
+        int fNew = fa;
+        fake::stall = false;
+        CHECK(e.open(fNew) > 0 && fake::readersInside >= 1, "hung reader: stick reopened under descriptor %d while the old reader is still blocked", fNew);
+        e.setMode(Mode::Ism);
+        uint64_t d0 = fake::delivered;
+        std::this_thread::sleep_for(milliseconds(500));
+        CHECK(fake::delivered > d0 + 100000 && fake::hangDev == oldDev, "hung reader: new stick streams beside it (%.2f MB)", (fake::delivered - d0) / 1e6);
+        int inside = fake::readersInside;
+        fake::hangDev = nullptr;  // the old blocked call returns now
+        t0 = steady_clock::now();
+        while (fake::readersInside >= inside && steady_clock::now() - t0 < seconds(5)) std::this_thread::sleep_for(milliseconds(20));
+        CHECK(fake::readersInside < inside && fake::foreignFdUse == 0,
+              "hung reader: returned onto its own stick, not the new one's descriptor (%d wrong)", fake::foreignFdUse.load());
+        d0 = fake::delivered;
+        std::this_thread::sleep_for(milliseconds(300));
+        CHECK(fake::delivered > d0 + 50000 && e.msSinceData() >= 0 && e.msSinceData() < 200, "hung reader: new stick still streams after the old reader returned");
+        e.close();
+        int closedFd = fake::lastClosedFd;
+        CHECK(closedFd >= 0 && closedFd != fNew && !fdOpen(closedFd) && fdOpen(fNew),
+              "hung reader: close released the engine's own descriptor %d, Kotlin's %d stays open", closedFd, fNew);
+        close(fNew);
     }
 
     // 3) reconnect: stick works again after reopening
     fake::stall = false;
     fake::delivered = 0;
-    CHECK(e.open(4) > 0, "reopen");
+    CHECK(e.open(stickFd()) > 0, "reopen");
     before = fake::controlCalls;
     e.setGain(300);
     CHECK(fake::controlCalls > before, "register writes allowed again after reopen");
@@ -435,7 +471,7 @@ int main(int argc, char** argv) {
         e.setMode(Mode::Analog);
         e.analogTune(648000);
         e.close();
-        e.open(4);
+        e.open(stickFd());
         fake::lastFreq = -1;
         int64_t got = e.analogTune(648000);
         CHECK(got == 948000 && fake::lastFreq == 948000, "reconnect: stick tuned again to %lld (centre %lld)", (long long)fake::lastFreq.load(), (long long)got);

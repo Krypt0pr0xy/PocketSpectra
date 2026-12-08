@@ -2,7 +2,9 @@
 // Stick handling and sample routing, see engine.h for the overview.
 #include "engine.h"
 #include "rtl-sdr.h"
+#include <cerrno>
 #include <chrono>
+#include <fcntl.h>
 #include <sys/resource.h>
 #include <unistd.h>
 #include <cmath>
@@ -34,16 +36,26 @@ Engine& Engine::get() {
 
 // Opens the stick from the USB file descriptor Android granted (no root needed: librtlsdr is
 // patched with rtlsdr_open_fd). Starts with automatic gain off in the tuner and the RTL AGC off.
+// librtlsdr gets the engine's own duplicate of the descriptor, closed only together with the device:
+// Kotlin closes its connection before it opens the stick again, and the new connection usually gets
+// the same descriptor number. A reader abandoned on a hung stick keeps its duplicate, so when its
+// blocked call returns it can only reach the old, dead device, never the new stick's transfers.
 int Engine::open(int fd) {
     std::lock_guard<std::recursive_mutex> l(mtx_);
     close();
+    int own = fcntl(fd, F_DUPFD_CLOEXEC, 0);
+    if (own < 0) {
+        LOGE("open: cannot duplicate the USB descriptor: %d", errno);
+        return -1;
+    }
     rtlsdr_dev_t* d = nullptr;
-    int r = rtlsdr_open_fd(&d, fd);
+    int r = rtlsdr_open_fd(&d, own);
     if (r < 0 || !d) {
         LOGE("rtlsdr_open_fd failed: %d", r);
+        ::close(own);
         return r < 0 ? r : -1;
     }
-    return attach(std::make_unique<UsbSdr>(d));
+    return attach(std::make_unique<UsbSdr>(d, own));
 }
 
 // Connects without holding mtx_ (takes up to timeoutMs), then installs the device like open().

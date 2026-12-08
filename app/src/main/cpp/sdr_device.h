@@ -54,7 +54,7 @@ public:
 // Stick on the phone's USB port.
 class UsbSdr : public SdrDevice {
 public:
-    explicit UsbSdr(rtlsdr_dev* d) : d_(d) {}
+    UsbSdr(rtlsdr_dev* d, int fd) : d_(d), fd_(fd) {}  // owns fd: closed after the device
     ~UsbSdr() override;
     int tunerType() override;
     std::string describe() override;
@@ -74,6 +74,7 @@ public:
 
 private:
     rtlsdr_dev* d_;
+    int fd_;
 };
 
 // Plays a raw recording (cu8) in real time as if it came from a stick, endlessly in a loop.
