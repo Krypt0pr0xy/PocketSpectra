@@ -71,6 +71,37 @@ object ScanPlan {
             .map { "${(it shr 24) and 0xFF}.${(it shr 16) and 0xFF}.${(it shr 8) and 0xFF}.${it and 0xFF}" }
     }
 
+    /**
+     * Whether [host] is one of the addresses [hosts] asks for this network: the rule for every
+     * server a search lists (also one that announced itself by DNS-SD) and for the tap that
+     * connects to it. Never a public, loopback or link-local address or another subnet.
+     */
+    fun allows(own: ByteArray, prefix: Int, host: ByteArray): Boolean =
+        host.size == 4 && host.joinToString(".") { (it.toInt() and 0xFF).toString() } in hosts(own, prefix)
+
+    /** Longest name from the network that is shown. */
+    const val NAME_MAX = 32
+
+    /**
+     * A name announced on the network, for display: control, format (also direction overrides),
+     * private-use and unassigned characters removed, white space collapsed, at most [NAME_MAX]
+     * characters; null when nothing is left.
+     */
+    fun displayName(raw: String?): String? {
+        if (raw == null) return null
+        val bad = setOf(
+            Character.CONTROL, Character.FORMAT, Character.PRIVATE_USE, Character.SURROGATE,
+            Character.UNASSIGNED, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR,
+        ).map { it.toInt() }
+        val cps = raw.codePoints().toArray()
+            .map { if (Character.isWhitespace(it) || Character.isSpaceChar(it)) ' '.code else it }
+            .filter { Character.getType(it) !in bad }
+        val clean = String(cps.toIntArray(), 0, cps.size).replace(Regex(" +"), " ").trim()
+        if (clean.isEmpty()) return null
+        val n = clean.codePointCount(0, clean.length)
+        return if (n <= NAME_MAX) clean else clean.substring(0, clean.offsetByCodePoints(0, NAME_MAX - 1)).trimEnd() + "…"
+    }
+
     /** Each server once (by address): the DNS-SD entry keeps its name, the swept one adds the tuner. */
     fun merge(a: List<FoundServer>, b: List<FoundServer>): List<FoundServer> =
         (a + b).groupBy { it.address }.values.map { same ->
@@ -101,18 +132,30 @@ object NetDiscovery {
         if (job?.isActive == true) return
         searches++
         _state.value = DiscoveryState(scanning = true)
-        // servers that announce themselves (DNS-SD) appear while the addresses are being asked
-        val nsd = runCatching { NsdBrowser.create(ctx) { f -> _state.update { it.copy(servers = ScanPlan.merge(it.servers, listOf(f))) } } }.getOrNull()
+        val app = ctx.applicationContext
         job = Radio.scope.launch {
+            val lan = runCatching { localIpv4(app) }.getOrNull()
+            val hosts = lan?.let { (own, prefix) -> ScanPlan.hosts(own, prefix) }.orEmpty()
+            // servers that announce themselves (DNS-SD) appear while the addresses are being asked;
+            // only on a network the sweep may ask, and only if they are in it
+            val nsd = if (lan == null || hosts.isEmpty()) null else runCatching {
+                NsdBrowser.create(app, accept = { a -> ScanPlan.allows(lan.first, lan.second, a.address) }) { f ->
+                    _state.update { it.copy(servers = ScanPlan.merge(it.servers, listOf(f))) }
+                }
+            }.getOrNull()
             try {
                 nsd?.start()
                 val started = System.currentTimeMillis()
-                val found = runCatching { search(ctx.applicationContext, extraPort) }.getOrElse {
-                    if (it is kotlinx.coroutines.CancellationException) throw it
-                    AppLog.w("Serversuche: ${it.message}"); null
+                val found = when {
+                    lan == null -> null
+                    hosts.isEmpty() -> Found(emptyList(), notPrivate = true)
+                    else -> runCatching { Found(sweep(hosts, extraPort)) }.getOrElse {
+                        if (it is kotlinx.coroutines.CancellationException) throw it
+                        AppLog.w("Serversuche: ${it.message}"); null
+                    }
                 }
                 // give announced servers a moment to answer even when the sweep was quick
-                kotlinx.coroutines.delay((NSD_MIN_MS - (System.currentTimeMillis() - started)).coerceAtLeast(0))
+                if (nsd != null) kotlinx.coroutines.delay((NSD_MIN_MS - (System.currentTimeMillis() - started)).coerceAtLeast(0))
                 _state.update {
                     val all = ScanPlan.merge(it.servers, found?.servers.orEmpty())
                     DiscoveryState(false, all, System.currentTimeMillis(), noNetwork = found == null && all.isEmpty(), notPrivate = found?.notPrivate == true, done = it.done, total = it.total)
@@ -132,6 +175,18 @@ object NetDiscovery {
         scan(ctx, extraPort)
     }
 
+    /**
+     * Whether a listed server may still be used: it is in the network the phone is on now, by
+     * the same rule as the search. A server that no longer passes is taken off the list.
+     */
+    fun mayConnect(ctx: Context, s: FoundServer): Boolean {
+        val lan = runCatching { localIpv4(ctx.applicationContext) }.getOrNull()
+        val addr = runCatching { java.net.InetAddress.getByName(s.host) }.getOrNull()
+        val ok = lan != null && addr is Inet4Address && ScanPlan.allows(lan.first, lan.second, addr.address)
+        if (!ok) _state.update { it.copy(servers = it.servers.filter { f -> f.address != s.address }) }
+        return ok
+    }
+
     private const val NSD_MIN_MS = 3_000L
 
     /** Stops a running search; what was found so far stays listed. */
@@ -146,11 +201,8 @@ object NetDiscovery {
 
     private class Found(val servers: List<FoundServer>, val notPrivate: Boolean = false)
 
-    /** null = no WLAN/LAN with an IPv4 address. On a network with public addresses nothing is asked. */
-    private suspend fun search(ctx: Context, extraPort: Int): Found? {
-        val (own, prefix) = localIpv4(ctx) ?: return null
-        val hosts = ScanPlan.hosts(own.address, prefix)
-        if (hosts.isEmpty()) return Found(emptyList(), notPrivate = true)
+    /** Asks [hosts] on the rtl_tcp port (and [extraPort]); the servers that greeted. */
+    private suspend fun sweep(hosts: List<String>, extraPort: Int): List<FoundServer> {
         val ports = listOf(1234, extraPort).distinct()
         val sem = Semaphore(ScanPlan.PARALLEL)
         val targets = hosts.flatMap { h -> ports.map { h to it } }
@@ -163,11 +215,11 @@ object NetDiscovery {
                     }
                 }.awaitAll().filterNotNull()
             }
-        }.sortedBy { it.host.substringAfterLast('.').toIntOrNull() ?: 0 }.let { Found(it) }
+        }.sortedBy { it.host.substringAfterLast('.').toIntOrNull() ?: 0 }
     }
 
     /** IPv4 address and prefix length of the WLAN or LAN. */
-    private fun localIpv4(ctx: Context): Pair<Inet4Address, Int>? {
+    private fun localIpv4(ctx: Context): Pair<ByteArray, Int>? {
         val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val nets = listOfNotNull(cm.activeNetwork) + cm.allNetworks.toList()
         for (n in nets.distinct()) {
@@ -175,7 +227,7 @@ object NetDiscovery {
             if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) continue
             val lp = cm.getLinkProperties(n) ?: continue
             lp.linkAddresses.firstOrNull { it.address is Inet4Address && !it.address.isLoopbackAddress }
-                ?.let { return (it.address as Inet4Address) to it.prefixLength }
+                ?.let { return it.address.address to it.prefixLength }
         }
         return null
     }

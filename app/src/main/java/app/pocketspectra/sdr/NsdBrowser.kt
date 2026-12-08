@@ -33,6 +33,9 @@ interface Dnssd {
  * DNS-SD browsing for rtl_tcp servers that announce themselves as "_rtl_tcp._tcp" (plain rtl_tcp
  * protocol, port 1234 unless the record says otherwise; TXT records are not read). Runs only
  * while a search the user started is running ([start] .. [stop]); nothing is connected.
+ * A server is reported only when one of its IPv4 addresses passes [accept] (the same rule as the
+ * address sweep: the own private subnet), with its name cleaned for display
+ * ([ScanPlan.displayName]).
  *
  * [stop] may come at any moment, also while a resolve is pending: the browsing is stopped once,
  * no thread is interrupted, nothing is submitted after it, and answers that arrive later are
@@ -44,6 +47,7 @@ interface Dnssd {
  */
 class NsdBrowser(
     private val dnssd: Dnssd,
+    private val accept: (Inet4Address) -> Boolean,
     private val onFound: (FoundServer) -> Unit,
     private val onStart: () -> Unit = {},
     private val onStop: () -> Unit = {},
@@ -95,8 +99,8 @@ class NsdBrowser(
 
     private fun report(r: Resolved) {
         if (r.port !in 1..65535) return
-        val host = r.addresses.firstOrNull { it is Inet4Address }?.hostAddress ?: return
-        onFound(FoundServer(host, r.port, "rtl_tcp", r.name))
+        val host = r.addresses.filterIsInstance<Inet4Address>().firstOrNull(accept)?.hostAddress ?: return
+        onFound(FoundServer(host, r.port, "rtl_tcp", ScanPlan.displayName(r.name)))
     }
 
     /** Ends the browsing; safe to call more than once and from any thread. */
@@ -123,11 +127,11 @@ class NsdBrowser(
          * lock for the Wi-Fi chip to pass the mDNS answers; from Android 14 the system takes it for
          * an app in the foreground that is discovering.
          */
-        fun create(ctx: Context, onFound: (FoundServer) -> Unit): NsdBrowser {
+        fun create(ctx: Context, accept: (Inet4Address) -> Boolean, onFound: (FoundServer) -> Unit): NsdBrowser {
             val app = ctx.applicationContext
             var lock: WifiManager.MulticastLock? = null
             return NsdBrowser(
-                SystemDnssd(app.getSystemService(Context.NSD_SERVICE) as NsdManager), onFound,
+                SystemDnssd(app.getSystemService(Context.NSD_SERVICE) as NsdManager), accept, onFound,
                 onStart = {
                     if (Build.VERSION.SDK_INT < 34) {
                         lock = runCatching {
