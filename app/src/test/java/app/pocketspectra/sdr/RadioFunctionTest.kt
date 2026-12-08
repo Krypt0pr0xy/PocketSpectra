@@ -136,6 +136,39 @@ class RadioFunctionTest {
         assertEquals("silent after the call", 1f, fake.last("setVolume"))
     }
 
+    private fun focusListener(): AudioManager.OnAudioFocusChangeListener {
+        val req = Radio.javaClass.getDeclaredField("focusRequest").apply { isAccessible = true }.get(Radio)!!
+        return req.javaClass.getMethod("getOnAudioFocusChangeListener").invoke(req) as AudioManager.OnAudioFocusChangeListener
+    }
+
+    /** The AudioManager the radio uses (from the application of the first test). */
+    private val audio get() = shadowOf(Radio.javaClass.getDeclaredField("audioManager").apply { isAccessible = true }.get(Radio) as AudioManager)
+
+    /** A function started during a call stays silent until the call is over, and is audible then. */
+    @Test fun startDuringACallStaysSilent() {
+        start(Function.RADIO)
+        focusListener().onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        Radio.stop(); idle()
+        try {
+            audio.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_DELAYED)
+            fake.clear()
+            start(Function.RADIO)
+            assertEquals("audible during the call", 0f, fake.last("setVolume"))
+            focusListener().onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN)
+            assertEquals(1f, fake.last("setVolume"))
+            Radio.stop(); idle()
+            // refused: the volume is not turned up
+            audio.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
+            Radio.startDcf77(); idle()
+            fake.clear()
+            Radio.setDcf77Listen(true)
+            assertNotEquals("volume turned up without the focus", 1f, fake.last("setVolume"))
+        } finally {
+            audio.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+            Radio.setDcf77Listen(false)
+        }
+    }
+
     /** Runs the main looper for [ms] while background jobs work. */
     private fun pump(ms: Long) {
         val end = System.currentTimeMillis() + ms

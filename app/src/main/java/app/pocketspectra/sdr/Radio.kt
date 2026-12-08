@@ -1514,6 +1514,8 @@ object Radio : UsbConnector.Listener {
     private fun requestFocus() {
         if (focusRequest != null) return
         val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            // during a call the request waits for the call to end instead of failing
+            .setAcceptsDelayedFocusGain(true)
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(),
@@ -1532,13 +1534,22 @@ object Radio : UsbConnector.Listener {
                 }
             }
             .build()
-        if (audioManager.requestAudioFocus(req) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-            // not held: no loss will ever be reported for it; the next start asks again
-            AppLog.w("Audiofokus nicht erhalten (Anruf?), Ton läuft trotzdem")
-        } else focusRequest = req
-        // a loss under the previous request (call, then stop) left the volume at 0 or ducked,
-        // and a new request gets no callback when it is granted
-        Engine.setVolume(1f)
+        when (audioManager.requestAudioFocus(req)) {
+            AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> {
+                focusRequest = req
+                // a loss under the previous request (call, then stop) left the volume at 0 or
+                // ducked, and a new request gets no callback when it is granted
+                Engine.setVolume(1f)
+            }
+            AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> {
+                // a call is going on: silent until Android grants the focus (AUDIOFOCUS_GAIN)
+                focusRequest = req
+                Engine.setVolume(0f)
+            }
+            // not held: no loss will ever be reported for it; the next start asks again. The
+            // volume stays as it is: never turned up while the focus was refused
+            else -> AppLog.w("Audiofokus nicht erhalten")
+        }
     }
 
     private fun abandonFocus() {
