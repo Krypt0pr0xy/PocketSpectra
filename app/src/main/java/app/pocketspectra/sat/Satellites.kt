@@ -103,7 +103,8 @@ class SatelliteStore(private val ctx: Context, private val scope: CoroutineScope
                     // keep old elements for satellites the download did not return
                     val merged = _tles.value + fresh.associateBy { it.catalog }
                     _tles.value = merged
-                    // not stored (disk full): the next opening of the screen tries again
+                    // not stored (disk full): the elements are used from memory, the sync time stays
+                    // old, so the first opening of the screen after the 2-hour gate downloads again
                     runCatching { writeAtomic(file, merged.values.joinToString("\n") { "${it.name}\n${it.line1}\n${it.line2}" } + "\n") }
                         .onSuccess { _lastSync.value = System.currentTimeMillis() }
                         .onFailure { AppLog.w("Bahndaten nicht gespeichert: ${it.message}") }
