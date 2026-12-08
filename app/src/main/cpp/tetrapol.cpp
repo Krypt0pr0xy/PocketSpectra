@@ -414,10 +414,12 @@ void TetrapolDecoder::frame(long long start) {
 
 bool TetrapolDecoder::bchHeader(const float* m, int& scr) const {
     // the received bits with the line coding undone (scrambling, precoding, interleaving: no
-    // channel decoding) against the template's 102 coded bits; at most 3 differ. The other
-    // broadcasts to all terminals share the header up to the low half of the code (PAS 3-2 6:
-    // 1001xxxx) and may have the same length; one bit of the code or the length changes 5 of
-    // these coded bits, so they are not taken for a BCH
+    // channel decoding) against the template's 102 coded bits; at most 3 differ, and none of the
+    // last 16, c(86)..c(101). Those are the coded bits of the message code d(43)..d(50) and of the
+    // two bits before it: given the state, the code is one-to-one, so every other code and length
+    // differs from the template there in at least one bit (the code's highest bit changes only
+    // c(100) and c(101)). The other broadcasts to all terminals share the rest of the header and
+    // are not taken for a BCH, however few bits their code differs in
     const Template* t = bchTemplates();
     int bestErr = 1000, best = -1;
     for (int s = 0; s < 128; s++) {
@@ -425,8 +427,12 @@ bool TetrapolDecoder::bchHeader(const float* m, int& scr) const {
         float c[152];
         receivedToCoded(m, s, c);
         for (int v = 0; v < 2; v++) {
+            int j = 86;
+            for (; j < 102; j++)
+                if ((c[j] > 0) != (t[v].c[j] == 1)) break;
+            if (j < 102) continue;
             int err = 0;
-            for (int j = 0; j < 102 && err <= 3; j++) err += (c[j] > 0) != (t[v].c[j] == 1);
+            for (j = 0; j < 86 && err <= 3; j++) err += (c[j] > 0) != (t[v].c[j] == 1);
             if (err < bestErr) { bestErr = err; best = s; }
         }
     }
