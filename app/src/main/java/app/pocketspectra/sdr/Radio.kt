@@ -275,7 +275,7 @@ data class Settings(
     val directSampling: Boolean,
     val stereo: Boolean,
     val deemph75: Boolean,
-    val spurFilter: Boolean = false,
+    val spurFilter: Boolean = true,
 )
 
 /** App-wide controller for the stick. All UI talks to this object. */

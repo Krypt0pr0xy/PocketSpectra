@@ -90,7 +90,7 @@ class Prefs(context: Context) {
         set(v) = p.edit().putBoolean("auto_cal", v).apply()
     /** Automatic spur filter: interference lines (power supplies, clocks) found and removed. */
     var spurFilter: Boolean
-        get() = p.getBoolean("spurFilter", false)
+        get() = p.getBoolean("spurFilter", true)
         set(v) = p.edit().putBoolean("spurFilter", v).apply()
     /**
      * Interference lines marked by hand on one stick (rtl_tcp: one server), (frequency Hz, width Hz):
