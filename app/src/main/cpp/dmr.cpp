@@ -424,16 +424,16 @@ void DmrDecoder::checkSync(int64_t end) {
         const int64_t due = se + 54 * kSps + 5;
         if (type & 1) {
             // a voice sync replaces a scheduled voice burst at the same place: burst A
-            pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Pending& q) { return std::labs(q.syncEnd - se) < 100; }),
+            pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Pending& q) { return std::llabs(q.syncEnd - se) < 100; }),
                            pending_.end());
         } else {
             // A data sync where a voice burst is expected: the data burst is read first. If it
             // is a verified header or terminator it ends the voice there; if not, the place
             // counts as a missed voice burst and the transmission is followed on.
-            pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Pending& q) { return q.type >= 0 && std::labs(q.syncEnd - se) < 100; }),
+            pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Pending& q) { return q.type >= 0 && std::llabs(q.syncEnd - se) < 100; }),
                            pending_.end());
             for (auto& q : pending_)
-                if (q.type < 0 && std::labs(q.syncEnd - se) < 100) { q.shadow = true; q.due = std::max(q.due, due + 1); }
+                if (q.type < 0 && std::llabs(q.syncEnd - se) < 100) { q.shadow = true; q.due = std::max(q.due, due + 1); }
         }
         pending_.push_back({due, se, type, (type & 1) != 0, 0, type, 0, false, dc, L, mu});
         return;
@@ -825,7 +825,7 @@ bool DmrDecoder::embedded(int64_t se, int slot, Burst& tr) {
     } else {
         c.ccOther = cc;
     }
-    const bool next = c.nFrag > 0 && cc == c.fragCc && std::labs(se - c.fragAt - kSlotPeriod) < kSps;
+    const bool next = c.nFrag > 0 && cc == c.fragCc && std::llabs(se - c.fragAt - kSlotPeriod) < kSps;
     if (pi || lcss == 0 || (lcss != 1 && !next) || (lcss == 3 && c.nFrag > 2) || (lcss == 2 && c.nFrag != 3)) {
         c.nFrag = 0;
         return news;
