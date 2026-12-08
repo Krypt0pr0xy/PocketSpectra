@@ -146,7 +146,7 @@ object NetDiscovery {
     fun scan(ctx: Context, extraPort: Int = 1234) {
         if (job?.isActive == true) return
         searches++
-        _state.value = DiscoveryState(scanning = true)
+        val gen = begin()
         val app = ctx.applicationContext
         job = Radio.scope.launch {
             val lan = runCatching { localIpv4(app) }.getOrNull()
@@ -155,7 +155,7 @@ object NetDiscovery {
             // only on a network the sweep may ask, and only if they are in it
             val nsd = if (lan == null || hosts.isEmpty()) null else runCatching {
                 NsdBrowser.create(app, accept = { a -> ScanPlan.allows(lan.first, lan.second, a.address) }) { f ->
-                    _state.update { it.copy(servers = ScanPlan.merge(it.servers, listOf(f))) }
+                    update(gen) { it.copy(servers = ScanPlan.merge(it.servers, listOf(f))) }
                 }
             }.getOrNull()
             try {
@@ -164,14 +164,14 @@ object NetDiscovery {
                 val found = when {
                     lan == null -> null
                     hosts.isEmpty() -> Found(emptyList(), notPrivate = true)
-                    else -> runCatching { Found(sweep(hosts, extraPort)) }.getOrElse {
+                    else -> runCatching { Found(sweep(gen, hosts, extraPort)) }.getOrElse {
                         if (it is kotlinx.coroutines.CancellationException) throw it
                         AppLog.w("Serversuche: ${it.message}"); null
                     }
                 }
                 // give announced servers a moment to answer even when the sweep was quick
                 if (nsd != null) kotlinx.coroutines.delay((NSD_MIN_MS - (System.currentTimeMillis() - started)).coerceAtLeast(0))
-                _state.update {
+                update(gen) {
                     val all = ScanPlan.merge(it.servers, found?.servers.orEmpty())
                     DiscoveryState(false, all, System.currentTimeMillis(), noNetwork = found == null && all.isEmpty(), notPrivate = found?.notPrivate == true, done = it.done, total = it.total)
                 }
@@ -206,8 +206,31 @@ object NetDiscovery {
 
     /** Stops a running search; what was found so far stays listed. */
     fun cancel() {
+        synchronized(this) {
+            generation++
+            _state.update { it.copy(scanning = false) }
+        }
         job?.cancel()
-        _state.update { it.copy(scanning = false) }
+        // probes still waiting for a connection or a greeting end now, not after their timeouts
+        open.forEach { runCatching { it.close() } }
+    }
+
+    /**
+     * Number of the current search. A cancelled search's probes and DNS-SD answers can still
+     * arrive while the next one runs; [update] drops them, so its progress and list stay its own.
+     */
+    @Volatile private var generation = 0
+    private val open: MutableSet<Socket> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** Starts a new search's state; its number for [update]. */
+    internal fun begin(): Int = synchronized(this) {
+        _state.value = DiscoveryState(scanning = true)
+        ++generation
+    }
+
+    /** Changes the state for search [gen] only while it is the current one. */
+    internal fun update(gen: Int, f: (DiscoveryState) -> DiscoveryState) = synchronized(this) {
+        if (gen == generation) _state.update(f)
     }
 
     /** Number of searches started in this process (tests: nothing searches unasked). */
@@ -217,16 +240,16 @@ object NetDiscovery {
     private class Found(val servers: List<FoundServer>, val notPrivate: Boolean = false)
 
     /** Asks [hosts] on the rtl_tcp port (and [extraPort]); the servers that greeted. */
-    private suspend fun sweep(hosts: List<String>, extraPort: Int): List<FoundServer> {
+    private suspend fun sweep(gen: Int, hosts: List<String>, extraPort: Int): List<FoundServer> {
         val ports = listOf(1234, extraPort).distinct()
         val sem = Semaphore(ScanPlan.PARALLEL)
         val targets = hosts.flatMap { h -> ports.map { h to it } }
-        _state.update { it.copy(total = targets.size, done = 0) }
+        update(gen) { it.copy(total = targets.size, done = 0) }
         return withContext(Dispatchers.IO) {
             coroutineScope {
                 targets.map { (h, p) ->
                     async {
-                        sem.withPermit { probe(h, p).also { _state.update { s -> s.copy(done = s.done + 1) } } }
+                        sem.withPermit { probe(gen, h, p).also { update(gen) { s -> s.copy(done = s.done + 1) } } }
                     }
                 }.awaitAll().filterNotNull()
             }
@@ -251,24 +274,37 @@ object NetDiscovery {
     }
 
     /** Connects to [host]:[port] and reads the rtl_tcp greeting; null when it is no (free) rtl_tcp server. */
-    private fun probe(host: String, port: Int): FoundServer? = runCatching {
-        Socket().use { s ->
-            s.connect(InetSocketAddress(host, port), CONNECT_MS)
-            s.soTimeout = READ_MS
-            val buf = ByteArray(12)
-            var n = 0
-            val inp = s.getInputStream()
-            while (n < 12) {
-                val r = inp.read(buf, n, 12 - n)
-                if (r < 0) break
-                n += r
-            }
-            if (n < 12 || String(buf, 0, 4, Charsets.US_ASCII) != "RTL0") return@use null
-            val tuner = ((buf[4].toInt() and 0xFF) shl 24) or ((buf[5].toInt() and 0xFF) shl 16) or
-                ((buf[6].toInt() and 0xFF) shl 8) or (buf[7].toInt() and 0xFF)
-            FoundServer(host, port, tunerName(tuner))
+    private fun probe(gen: Int, host: String, port: Int): FoundServer? {
+        if (gen != generation) return null
+        val s = Socket()
+        open += s
+        return try {
+            // a cancel between the check above and the registration closes nothing: ask again
+            if (gen != generation) null else greet(s, host, port)
+        } catch (_: Exception) {
+            null
+        } finally {
+            open -= s
+            runCatching { s.close() }
         }
-    }.getOrNull()
+    }
+
+    private fun greet(s: Socket, host: String, port: Int): FoundServer? {
+        s.connect(InetSocketAddress(host, port), CONNECT_MS)
+        s.soTimeout = READ_MS
+        val buf = ByteArray(12)
+        var n = 0
+        val inp = s.getInputStream()
+        while (n < 12) {
+            val r = inp.read(buf, n, 12 - n)
+            if (r < 0) break
+            n += r
+        }
+        if (n < 12 || String(buf, 0, 4, Charsets.US_ASCII) != "RTL0") return null
+        val tuner = ((buf[4].toInt() and 0xFF) shl 24) or ((buf[5].toInt() and 0xFF) shl 16) or
+            ((buf[6].toInt() and 0xFF) shl 8) or (buf[7].toInt() and 0xFF)
+        return FoundServer(host, port, tunerName(tuner))
+    }
 
     fun tunerName(t: Int): String = when (t) {
         1 -> "E4000"; 2 -> "FC0012"; 3 -> "FC0013"; 4 -> "FC2580"; 5 -> "R820T"; 6 -> "R828D"

@@ -95,5 +95,21 @@ class NetSearchTest {
         assertEquals("searched while the first-start dialog was open", before, NetDiscovery.searches)
     }
 
+    /** A cancelled search's late probes and answers do not reach the next search's progress or list. */
+    @Test fun cancelledSearchDoesNotWriteIntoTheNext() {
+        val old = NetDiscovery.begin()
+        NetDiscovery.update(old) { it.copy(total = 253, done = 10) }
+        NetDiscovery.cancel()
+        val now = NetDiscovery.begin()
+        NetDiscovery.update(now) { it.copy(total = 253, done = 0) }
+        NetDiscovery.update(old) { it.copy(done = it.done + 1, servers = listOf(FoundServer("192.168.1.9", 1234, "R820T"))) }
+        NetDiscovery.update(now) { it.copy(done = it.done + 1) }
+        assertEquals(1, NetDiscovery.state.value.done)
+        assertEquals(emptyList<FoundServer>(), NetDiscovery.state.value.servers)
+        assertTrue(NetDiscovery.state.value.scanning)
+        NetDiscovery.cancel()
+        assertFalse(NetDiscovery.state.value.scanning)
+    }
+
     companion object { private var ready = false }
 }
