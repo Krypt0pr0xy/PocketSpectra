@@ -22,8 +22,10 @@
 //       * it moves with the tuning: after three retunes it sits at the same place relative to the
 //         stick centre, with the same level (+-1.5 dB) and width, while its old frequency (well inside
 //         the view) is down at the noise floor (made inside the receiver), or
-//       * it sits exactly on a multiple of 28.8 MHz (the stick's own crystal; the stick tunes with
-//         the same crystal, so the line is there to the bin whatever the crystal's error)
+//       * it sits on a multiple of 28.8 MHz in the stick's own frequency frame: the stick tunes with
+//         the same crystal, so its harmonics lie on n x 28.8 MHz x (1 + ppm 1e-6) on the corrected
+//         scale shown (setPpm), whatever the crystal's real error. Tolerance one bin: half a bin for
+//         the estimate of the line's centre, half a bin for the tuner synthesizer's step.
 //     Equal spacing, a channel raster or a steady carrier alone are never enough: real stations
 //     have them too. A confirmed line loses the status when it shows modulation or level changes.
 //   - lines marked by hand are spurs until removed; the comb spacing shown is that of the marked lines
@@ -61,6 +63,8 @@ public:
     // the automatic part (finding lines); marked lines stay active either way
     void setEnabled(bool on);
     bool enabled() const { return enabled_.load(); }
+    // frequency correction set on the stick (ppm): the clock-harmonic rule works in the stick's frame
+    void setPpm(int ppm) { ppm_.store(ppm); }
     // One spectrum frame: n bins in dB, fftshifted (DC in the middle), stick centre and sample rate.
     void feed(const float* db, int n, int64_t centerHz, uint32_t fs);
     // Confirmed and marked lines; version() changes whenever the list changes.
@@ -86,6 +90,8 @@ public:
     // removed (the waterfall: a line that is only listed stays visible there, the UI marks it);
     // all = true: every listed line (the scanner's spectrum: a line must not make the scanner stop).
     void hide(float* db, int n, int64_t centerHz, uint32_t fs, bool all = false) const;
+    // the crystal rule, public for the tests: hz on the shown (ppm-corrected) scale
+    static bool crystalHarmonic(double hz, double binHz, int ppm);
     // All active lines for the display: hidden ones are drawn as a mark there.
     struct Active { double hz; float widthHz, levelDb; bool manual, filtered; };
     std::vector<Active> active() const;
@@ -131,6 +137,7 @@ private:
     void addView(double lo, double hi);
     std::vector<std::pair<double, double>> views_;  // parts of the band seen so far
     std::atomic<bool> enabled_{true};
+    std::atomic<int> ppm_{0};
     std::atomic<int> relevel_{0};  // blocks until the new levels are taken (the first may mix old and new gain)
     bool resetReq_ = false;  // under mtx_
     std::vector<float> acc_, lvl_, floor_, tmp_;

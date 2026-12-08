@@ -17,20 +17,25 @@ constexpr long kForgetBlocks = 600;  // 5 minutes
 
 inline float dbToPow(float db) { return std::pow(10.f, db / 10.f); }
 
-// Multiple of the stick's 28.8 MHz crystal. The stick tunes with the same crystal, so its own
-// harmonics appear exactly on n x 28.8 MHz on the receiver's frequency scale whatever the crystal's
-// error: tolerance is the measurement (a bin), not ppm.
-bool crystalHarmonic(double hz, double binHz) {
-    double n = std::round(hz / 28.8e6);
-    if (n < 1) return false;
-    return std::fabs(hz - n * 28.8e6) <= std::max(500.0, binHz);
-}
-
 // Envelope of the Hann window's sidelobes, dB below the peak, j bins away (j >= 2.5)
 float hannLeakDb(int j) { return -31.5f - 60.f * std::log10(j / 2.5f); }
 }  // namespace
 
 // ---------------------------------------------------------------- detector
+
+// Multiple of the stick's 28.8 MHz crystal, tested in the stick's own frequency frame. The stick
+// tunes with the same crystal; librtlsdr's correction (setPpm) scales every frequency shown by
+// (1 + ppm 1e-6), so a harmonic n x 28.8 MHz of the stick appears at n x 28.8 MHz x (1 + ppm 1e-6),
+// whatever the crystal's real error. Tolerance one bin: the line's centre is estimated to half a
+// bin, and the tuner's synthesizer (fractional-N on the same crystal) may set the oscillator off its
+// nominal frequency by up to half its step, a few tens to about a hundred Hz below 1.8 GHz, which is
+// less than half a bin even at the narrow input (234 Hz per bin).
+bool SpurDetector::crystalHarmonic(double hz, double binHz, int ppm) {
+    const double stick = hz / (1.0 + ppm * 1e-6);
+    const double n = std::round(stick / 28.8e6);
+    if (n < 1) return false;
+    return std::fabs(stick - n * 28.8e6) <= binHz;
+}
 
 // Switches the automatic part: the lines found are dropped, the marked ones stay.
 void SpurDetector::setEnabled(bool on) {
@@ -385,10 +390,11 @@ void SpurDetector::addView(double lo, double hi) {
 // stations have too. A line loses the status as soon as it shows modulation or level changes.
 // The comb spacing (display) is only looked for among the lines marked by hand.
 void SpurDetector::classify(bool autoOn) {
+    const int ppm = ppm_.load();
     for (auto& c : cands_) {
         if (c.manual || !autoOn) continue;
         const bool tuning = c.tuneHits >= 3 && c.fixedHits == 0;
-        const bool clock = crystalHarmonic(c.hz, c.binHz);
+        const bool clock = crystalHarmonic(c.hz, c.binHz, ppm);
         if (!c.confirmed) {
             if (c.steady && (tuning || clock)) c.confirmed = true;
         } else if (c.inView >= kSteadyBlocks && (std::sqrt(c.levelVar) > 2.f || c.sb > 4.f || c.width > 3 * c.binHz || !(tuning || clock))) {

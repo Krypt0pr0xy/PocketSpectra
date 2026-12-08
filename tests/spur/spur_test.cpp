@@ -16,8 +16,9 @@
 //   channel  marked lines in the analog channel (ChannelSpurs): a whistle in an AM channel removed,
 //            the station kept; rate change, tuning, drift, a stronger line, a signal on the line, at
 //            most four notches, a sample that is not a number; automatic lines never touched
+//   ppm      the clock-harmonic rule in the stick's frame: 432 and 864 MHz, 0/5/20/50 ppm, both rates
 //   scan     the scanner's spectrum leaves listed lines out, the waterfall keeps them
-// Usage: spur_test [detect|protect|wide|manual|channel|scan]
+// Usage: spur_test [detect|protect|wide|manual|channel|ppm|scan]
 #include "analog_rx.h"
 #include "spectrum.h"
 #include "spur_filter.h"
@@ -804,6 +805,37 @@ static void testChannel() {
   }
 }
 
+// The stick's own clock harmonic on the corrected scale (ppm set): n x 28.8 MHz x (1 + ppm 1e-6).
+static void testPpm() {
+  printf("== Quarz-Oberwelle im Frequenzrahmen des Sticks\n");
+  std::mt19937 rng(41);
+  for (double fs : {1.92e6, 240e3})
+    for (double f : {432e6, 864e6}) {
+      const double bin = fs / 1024;
+      std::string res;
+      bool ok = true;
+      for (int ppm : {0, 5, 20, 50}) {
+        const double shown = f * (1 + ppm * 1e-6);
+        const double center = f + (fs > 1e6 ? 300e3 : 50e3);
+        SpurDetector det;
+        det.setPpm(ppm);
+        const bool found = listed(runFrames(det, {{shown, 0, -40}}, center, 15, rng, fs), shown, 1.5 * bin);
+        // a station exactly on n x 28.8 MHz of the corrected scale is no harmonic of the stick
+        bool station = false;
+        if (std::fabs(shown - f) > 1.5 * bin) {
+          SpurDetector d2;
+          d2.setPpm(ppm);
+          station = !runFrames(d2, {{f, 0, -40}}, center, 15, rng, fs).empty();
+        }
+        ok &= found && !station;
+        char t[64];
+        snprintf(t, sizeof t, "%s%d ppm %s%s", res.empty() ? "" : ", ", ppm, found ? "erkannt" : "VERFEHLT", station ? " (Sender als Störung!)" : "");
+        res += t;
+      }
+      check(ok, "%.0f MHz bei %.2f MS/s (Bin %.0f Hz): %s", f / 1e6, fs / 1e6, bin, res.c_str());
+    }
+}
+
 // The scanner's spectrum (peek) leaves every listed line out; the waterfall (get) keeps a line that
 // is only listed (analog modes: an automatic line is not removed, the UI marks it).
 static void testScan() {
@@ -845,6 +877,7 @@ int main(int argc, char** argv) {
   if (what == "all" || what == "wide") testWide();
   if (what == "all" || what == "manual") { testManual(); testManualKeep(); }
   if (what == "all" || what == "channel") testChannel();
+  if (what == "all" || what == "ppm") testPpm();
   if (what == "all" || what == "scan") testScan();
   printf("Störlinienfilter: %d/%d Prüfungen bestanden\nRESULT %s\n", checks - fails, checks, fails ? "FEHLER" : "OK");
   return fails ? 1 : 0;

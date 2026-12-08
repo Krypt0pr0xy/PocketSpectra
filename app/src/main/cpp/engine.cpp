@@ -180,6 +180,7 @@ void Engine::setGain(int tenthDb) {
 
 void Engine::setPpm(int ppm) {
     std::lock_guard<std::recursive_mutex> l(mtx_);
+    spurs.setPpm(ppm);  // the clock-harmonic rule compares in the stick's own frequency frame
     if (usable()) timed(lost_, "ppm", [&] { return dev_->setPpm(ppm); });
 }
 
