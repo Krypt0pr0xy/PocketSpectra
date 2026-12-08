@@ -1,0 +1,1 @@
+„Kein Stick“-Hinweis verdeckt den Bildschirm nicht mehr: Tippen auf „Kein Stick“ oben öffnet ihn. SNR jetzt auch in der Medien-Benachrichtigung (Radio, DAB+) und bei 433 MHz, AIS, ACARS und Meteor.

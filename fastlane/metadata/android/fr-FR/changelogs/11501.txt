@@ -1,0 +1,1 @@
+L’avis « Pas de clé » ne masque plus l’écran : touchez « Pas de clé » en haut pour l’ouvrir. SNR aussi dans la notification multimédia (radio, DAB+) et pour 433 MHz, AIS, ACARS et Meteor.

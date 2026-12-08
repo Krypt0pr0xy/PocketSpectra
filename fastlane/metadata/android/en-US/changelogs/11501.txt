@@ -1,0 +1,1 @@
+The “No stick” hint no longer covers the screen: tap “No stick” at the top to open it. SNR now also in the media notification (radio, DAB+) and for 433 MHz, AIS, ACARS and Meteor.

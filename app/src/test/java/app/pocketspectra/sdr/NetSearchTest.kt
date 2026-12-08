@@ -2,6 +2,7 @@
 package app.pocketspectra.sdr
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -54,6 +55,12 @@ class NetSearchTest {
         NetDiscovery.javaClass.getDeclaredField("autoDone").apply { isAccessible = true }.setBoolean(NetDiscovery, true)
     }
 
+    /** The search panel is in the dialog behind the chip "Kein Stick" at the top. */
+    private fun openNoStick() {
+        compose.onAllNodesWithContentDescription("Kein Stick").onFirst().performClick()
+        compose.waitForIdle()
+    }
+
     @Test fun rememberedServerIsListedNotConnected() {
         // a search has just found the remembered server
         set(NetDiscovery, "_state", DiscoveryState(servers = listOf(FoundServer("192.168.1.20", 1234, "R828D")), lastScan = System.currentTimeMillis()))
@@ -61,6 +68,7 @@ class NetSearchTest {
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(5_000)
         compose.waitForIdle()
+        openNoStick()
         assertTrue("server listed", compose.onAllNodesWithText("192.168.1.20:1234", substring = true).fetchSemanticsNodes().isNotEmpty())
         assertFalse("source switched to the network", Radio.source.value.network)
         assertFalse("network source stored", Radio.prefs.networkSource)
@@ -71,6 +79,7 @@ class NetSearchTest {
         set(NetDiscovery, "_state", DiscoveryState(scanning = true, done = 40, total = 253))
         compose.setContent { PocketSpectraTheme { app.pocketspectra.App() } }
         compose.waitForIdle()
+        openNoStick()
         assertTrue(compose.onAllNodesWithText("40 von 253", substring = true).fetchSemanticsNodes().isNotEmpty())
         compose.onAllNodesWithText("Abbrechen").onFirst().performClick()
         compose.waitForIdle()

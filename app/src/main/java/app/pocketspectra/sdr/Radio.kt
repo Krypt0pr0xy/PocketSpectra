@@ -1168,6 +1168,7 @@ object Radio : UsbConnector.Listener {
         _function.value = f
         if (f != Function.IDLE) lastFunction = f
         _snr.value = null  // the poll loop fills it again for the new function
+        snrHold.clear()
         Engine.setAnalogNarrow(false, false)  // full input unless DMR/dPMR asks for less
         if (Engine.loaded) Engine.setToneSquelch(0, 0)  // tone squelch only in the radio
         Engine.setMode(
@@ -1379,8 +1380,34 @@ object Radio : UsbConnector.Listener {
         Function.VDL2, Function.DIGIVOICE, Function.FT8, Function.TETRA, Function.TETRAPOL, Function.P25 -> Engine.channelSnr().takeIf { !it.isNaN() }
         Function.DAB -> _dab.value.takeIf { it.sync }?.snr
         Function.ADSB -> adsb.snr.value?.toFloat()
+        // no channel measurement of their own: the strongest line of the spectrum over its noise floor
+        Function.ISM, Function.AIS, Function.ACARS, Function.LRPT -> spectrumSnr()
         else -> null
     }?.let { Math.round(it.coerceIn(0f, 60f)).toFloat() }
+
+    private val snrSpec = FloatArray(NativeSdr.SPECTRUM_BINS)
+    private var snrFrame = 0
+    private val snrHold = ArrayDeque<Pair<Long, Float>>()
+
+    /**
+     * SNR from the spectrum: highest bin over the median (noise floor) of the inner 80 % of the
+     * band, without the bins at the stick's centre (DC). Bursts (433 MHz, AIS) are held for 3 s.
+     */
+    private fun spectrumSnr(): Float? {
+        val id = Engine.peekSpectrum(snrSpec)
+        val now = System.currentTimeMillis()
+        if (id != 0 && id != snrFrame) {
+            snrFrame = id
+            val n = snrSpec.size
+            val bins = (n / 10 until n - n / 10).filter { kotlin.math.abs(it - n / 2) > 2 }.map { snrSpec[it] }
+            if (bins.isNotEmpty()) {
+                val floor = bins.sorted()[bins.size / 2]
+                snrHold.addLast(now to (bins.max() - floor))
+            }
+        }
+        while (snrHold.isNotEmpty() && now - snrHold.first().first > 3_000) snrHold.removeFirst()
+        return snrHold.maxOfOrNull { it.second }
+    }
 
     /** Short text for the notification. */
     fun nowPlaying(): String = if (_device.value is DeviceState.Reconnecting) tr("Verbinde neu mit dem Stick …") else when (_function.value) {

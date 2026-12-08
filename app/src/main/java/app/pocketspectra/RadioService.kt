@@ -185,8 +185,7 @@ class RadioService : Service() {
             val b = Notification.Builder(ctx, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(Radio.mediaTitle())
-                .setContentText(Radio.mediaSubtitle())
-                .apply { snrText(Radio.snr.value)?.let { setSubText(it) } }
+                .setContentText(subtitle())
                 .setContentIntent(open)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -209,6 +208,12 @@ class RadioService : Service() {
             return b.build()
         }
 
+        /**
+         * Second line with the SNR: media notifications (radio, DAB+) and the lock screen show
+         * only title and artist of the session, not the header's sub text.
+         */
+        private fun subtitle(): String = listOfNotNull(Radio.mediaSubtitle(), snrText(Radio.snr.value)).joinToString(" · ")
+
         /** "SNR 12 dB" for the notification header, null while nothing measures. */
         private fun snrText(db: Float?): String? = db?.let { "SNR ${it.roundToInt()} dB" }
 
@@ -230,7 +235,7 @@ class RadioService : Service() {
             s.setMetadata(
                 MediaMetadata.Builder()
                     .putString(MediaMetadata.METADATA_KEY_TITLE, Radio.mediaTitle())
-                    .putString(MediaMetadata.METADATA_KEY_ARTIST, Radio.mediaSubtitle())
+                    .putString(MediaMetadata.METADATA_KEY_ARTIST, subtitle())
                     .build(),
             )
             val playing = Radio.function.value != app.pocketspectra.sdr.Function.IDLE

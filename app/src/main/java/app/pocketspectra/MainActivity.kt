@@ -375,7 +375,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Int, 
                 else tr("Nicht mit dem rtl_tcp-Server {0} verbunden.", source.address),
                 if (source.host.isBlank()) tr("Einstellungen") else tr("Verbinden"),
             ) { if (source.host.isBlank()) onSettings() else Radio.connect() }
-            else NoStickHint(autoSearch = !introOpen)
+            // no box over the screen: the chip "Kein Stick" at the top opens it (see DeviceChip);
+            // the WLAN is still searched once per start for rtl_tcp servers
+            else NoStickSearch(autoSearch = !introOpen)
             is DeviceState.Connecting -> DeviceHint(tr("Verbinde mit dem rtl_tcp-Server {0} …", d.target), tr("Abbrechen")) { Radio.stop() }
             DeviceState.WaitingForPermission -> DeviceHint(
                 tr("Bitte erlaube den Zugriff auf den USB-Stick im Systemdialog."),
@@ -431,8 +433,13 @@ private fun DeviceChip(d: DeviceState, compact: Boolean = false) {
         is DeviceState.Reconnecting, is DeviceState.Connecting -> tr("Verbinde…") to Warn
         else -> tr("Kein Stick") to Bad
     }
+    val source by Radio.source.collectAsState()
+    val noStick = d == DeviceState.NoDevice && !source.network
+    var open by remember { mutableStateOf(false) }
+    if (open && noStick) NoStickDialog { open = false }
     Surface(
-        color = Surface1, shape = RoundedCornerShape(20.dp), onClick = { Radio.connect() },
+        color = Surface1, shape = RoundedCornerShape(20.dp),
+        onClick = { if (noStick) open = true else Radio.connect() },
         modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = text },
     ) {
         Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -443,20 +450,30 @@ private fun DeviceChip(d: DeviceState, compact: Boolean = false) {
     }
 }
 
-/**
- * No USB stick. Without the introduction open, the WLAN is searched once for rtl_tcp servers
- * ([NetDiscovery.scanOnce]); "Server im Netzwerk suchen" searches again. A found server is one
- * tap away; nothing connects and the source setting does not change without that tap.
- */
+/** No USB stick: the WLAN is searched once per start for rtl_tcp servers (not under the introduction). */
 @Composable
-private fun NoStickHint(autoSearch: Boolean) {
+private fun NoStickSearch(autoSearch: Boolean) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     if (autoSearch) LaunchedEffect(Unit) { app.pocketspectra.sdr.NetDiscovery.scanOnce(ctx, Radio.prefs.netPort) }
-    Surface(color = Surface1, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-        Column(Modifier.padding(16.dp)) {
-            Text(tr("Kein RTL-SDR-Stick gefunden. Stecke den Stick über einen USB-OTG-Adapter an."), fontSize = 16.sp)
-            androidx.compose.material3.Button(onClick = { Radio.connect() }, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)) { Text(tr("Erneut suchen")) }
-            app.pocketspectra.ui.ServerSearch(Radio.prefs.netPort) { s -> Radio.setSource(true, s.host, s.port) }
-        }
-    }
+}
+
+/**
+ * Opened from the chip "Kein Stick": search for the USB stick again, or for an rtl_tcp server in
+ * the WLAN. A found server is one tap away; nothing connects and the source setting does not
+ * change without that tap.
+ */
+@Composable
+private fun NoStickDialog(onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Kein Stick")) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(tr("Kein RTL-SDR-Stick gefunden. Stecke den Stick über einen USB-OTG-Adapter an."), fontSize = 15.sp)
+                androidx.compose.material3.Button(onClick = { Radio.connect() }, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)) { Text(tr("Erneut suchen")) }
+                app.pocketspectra.ui.ServerSearch(Radio.prefs.netPort) { s -> Radio.setSource(true, s.host, s.port); onDismiss() }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Schließen")) } },
+    )
 }

@@ -162,6 +162,12 @@ es Buscar de nuevo
 fr Rechercher à nouveau
 pt Procurar novamente
 zh 重新搜索
+@ Schließen
+en Close
+es Cerrar
+fr Fermer
+pt Fechar
+zh 关闭
 @ Empfang
 en Reception
 es Recepción
@@ -2442,12 +2448,6 @@ es Versión {0}
 fr Version {0}
 pt Versão {0}
 zh 版本 {0}
-@ Schließen
-en Close
-es Cerrar
-fr Fermer
-pt Fechar
-zh 关闭
 @ Funkempfänger für RTL-SDR-Sticks: Radio, DAB+, Flugzeuge, Funksensoren, Pager, SSTV, Wettersatelliten, Schiffe, ACARS, VDL2, APRS, Wetterballons und DMR/dPMR – am USB-Anschluss oder im Netzwerk. Funktioniert ohne Internet.
 en Radio receiver for RTL-SDR sticks: radio, DAB+, aircraft, radio sensors, pagers, SSTV, weather satellites, ships, ACARS, VDL2, APRS, weather balloons and DMR/dPMR – on the USB port or over the network. Works without internet.
 es Receptor de radio para sticks RTL-SDR: radio, DAB+, aviones, sensores, buscapersonas, SSTV, satélites meteorológicos, barcos, ACARS, VDL2, APRS, globos sonda y DMR/dPMR – por USB o en red. Funciona sin internet.
