@@ -178,6 +178,34 @@ class RadioFunctionTest {
         }
     }
 
+    /**
+     * Stop after the connection is open but before the main thread has taken it over: the
+     * connection is closed again, not left open (the server would stay busy for others).
+     */
+    @Test fun stopRightAfterTheOpenClosesTheConnection() {
+        set(Radio, "_source", SourceConfig(true, "10.0.0.2", 1234))
+        set(Radio, "_device", DeviceState.NoDevice)
+        val inOpen = java.util.concurrent.atomic.AtomicBoolean(false)
+        fake.answers["openTcp"] = { inOpen.set(true); Thread.sleep(200); 5 }
+        try {
+            fake.clear()
+            Radio.connect()
+            val end = System.currentTimeMillis() + 3_000
+            while (!inOpen.get() && System.currentTimeMillis() < end) { idle(); Thread.sleep(5) }
+            assertEquals(true, inOpen.get())
+            // the open returns and the hand-over to the main thread is queued, not yet run
+            Thread.sleep(500)
+            Radio.stop()
+            pump(500)
+            val calls = synchronized(fake.calls) { fake.calls.map { it.name }.filter { it == "openTcp" || it == "close" } }
+            assertEquals("connection left open: $calls", "close", calls.last())
+            assertEquals(false, Radio.device.value is DeviceState.Connected)
+        } finally {
+            fake.answers.remove("openTcp")
+            set(Radio, "_source", SourceConfig(false, "", 1234))
+        }
+    }
+
     /** Stopping a scan while its coroutine is about to mute: the radio must end up unmuted. */
     @Test fun scanStopIsNotFollowedByALateMute() {
         start(Function.RADIO)

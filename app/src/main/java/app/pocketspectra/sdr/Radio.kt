@@ -671,12 +671,12 @@ object Radio : UsbConnector.Listener {
                         val r = Engine.openTcp(src.host, src.port, NET_TIMEOUT_MS)
                         if (r >= 0 && !self.isActive) { Engine.close(); -1 } else r
                     }
-                    ensureActive()
                     if (netError >= 0) {
                         AppLog.i("rtl_tcp ${src.address} verbunden nach $attempt Versuch(en), ${(System.currentTimeMillis() - started)} ms")
-                        withContext(Dispatchers.Main) { onOpened() }
+                        handOver(self, usbToo = false)
                         return@launch
                     }
+                    ensureActive()
                     continue
                 }
                 val d = usb.findDevice()
@@ -699,12 +699,12 @@ object Radio : UsbConnector.Listener {
                     val ok = openDevice(d)
                     if (ok && !self.isActive) { Engine.close(); usb.close(); false } else ok
                 }
-                ensureActive()
                 if (opened) {
                     AppLog.i("wieder verbunden nach $attempt Versuch(en), ${(System.currentTimeMillis() - started)} ms")
-                    withContext(Dispatchers.Main) { onOpened() }
+                    handOver(self, usbToo = true)
                     return@launch
                 }
+                ensureActive()
             }
             // gave up
             if (src.network) {
@@ -722,6 +722,25 @@ object Radio : UsbConnector.Listener {
                 else DeviceState.Error(tr("Verbindung zum Stick verloren. Stick ab- und wieder anstecken."))
             }
             withContext(Dispatchers.Main) { leaveReconnect() }
+        }
+    }
+
+    /**
+     * The end of a reconnect that opened the stick or the rtl_tcp connection: [onOpened] on the
+     * main thread, or, when the attempt [self] was stopped meanwhile (a stop that ran on the main
+     * thread before this), the device is closed again. Not cancellable: a cancelled switch to the
+     * main thread would throw before either happened and leave the device open, and the next
+     * connect would open the stick a second time.
+     */
+    private suspend fun handOver(self: Job, usbToo: Boolean) = withContext(NonCancellable + Dispatchers.Main) {
+        if (self.isActive) {
+            onOpened()
+        } else {
+            AppLog.i("Verbinden abgebrochen: geöffnetes Gerät wieder geschlossen")
+            withContext(Dispatchers.IO) {
+                Engine.close()
+                if (usbToo) usb.close()
+            }
         }
     }
 
