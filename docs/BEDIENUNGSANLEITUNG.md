@@ -246,7 +246,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - **Fehlerbericht teilen:** App-Protokoll und Gerätedaten (ohne Standort und ohne empfangene Nachrichten) zum Verschicken.
 - **Störungen:** Störlinien automatisch entfernen (an) und die von Hand markierten Störsignale. Von Hand markierte gelten für den Stick (bzw. rtl_tcp-Server), an dem sie markiert wurden, und nur, solange der Filter an ist. Wird im Empfangskanal gefiltert, steht im Radio neben SQUELCH „FILTER“ mit der Zahl der Linien; Antippen zeigt sie und schaltet den Filter auf Wunsch aus.
 - **Über Pocket Spectra:** Version, Lizenzen, Datenquellen, Datenschutz.
-- **Nach Updates suchen** (nur in der Testversion vom Branch `apk`): fragt GitHub nach einer neueren Version. „Installieren“ lädt sie, prüft Größe, Prüfsumme, Paketname, Versionsnummer und dass sie mit demselben Schlüssel signiert ist wie die installierte App; erst dann fragt Android. Mit **Beim Start nach Updates suchen** (Voreinstellung aus) fragt die App bei jedem Start selbst. Store- und F-Droid-Versionen haben diesen Teil nicht.
+- **Nach Updates suchen** (nur in der Testversion vom Branch `apk`): fragt GitHub nach einer neueren Version. „Installieren“ lädt sie, prüft Größe, Prüfsumme, Paketname, Versionsnummer und dass sie mit demselben Schlüssel signiert ist wie die installierte App; erst dann fragt Android. Mit **Beim Start nach Updates suchen** fragt die App bei jedem Start selbst. Store- und F-Droid-Versionen haben diesen Teil nicht.
 
 ---
 

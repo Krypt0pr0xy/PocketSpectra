@@ -37,8 +37,8 @@ object Updater {
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** "Beim Start nach Updates suchen": off until the user switches it on (no request unasked). */
-    fun checkAtStart(ctx: Context): Boolean = prefs(ctx).getBoolean("check_at_start", false)
+    /** "Beim Start nach Updates suchen". */
+    fun checkAtStart(ctx: Context): Boolean = prefs(ctx).getBoolean("check_at_start", true)
     fun setCheckAtStart(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("check_at_start", on).apply()
 
     /** A version the user answered "Später" for: the check at start does not offer it again. */
