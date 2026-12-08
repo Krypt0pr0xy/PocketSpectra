@@ -43,7 +43,7 @@ Unten (bzw. auf Tablets und im Querformat links) liegen sechs Bereiche:
 | **DAB+** | Digitalradio |
 | **ADS-B** | Flugzeuge in der Nähe auf der Karte |
 | **433 MHz** | Funksensoren und Signalanalyse |
-| **Digital** | Pager, SSTV-Bilder, Wetterfax, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4, DCF77-Zeitzeichen, TETRA-Netzanzeige |
+| **Digital** | Pager, SSTV-Bilder, Wetterfax, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25 |
 | **Extras** | Bandplan und Antennenrechner, auch ohne Stick |
 
 Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an einem Bereich zeigt, dass dort gerade empfangen wird. Es kann immer nur eine Empfangsart gleichzeitig laufen, weil der Stick nur einen Frequenzbereich auf einmal sieht.
@@ -201,6 +201,13 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 **TETRA:** Zeigt, welche TETRA-Basisstationen (digitaler Bündelfunk) in Reichweite sind und was sie offen über sich aussenden. Band wählen (390–395 MHz Behördenfunk, 420–430 und 460–470 MHz private Netze) und „Suchen“ tippen: Die App geht in 25-kHz-Schritten durch das Band und bleibt bei der ersten Zelle stehen. Mit −25/+25 geht es von Hand weiter.
 - Angezeigt werden Netz (MCC/MNC mit Land), Farbcode, Ortsbereich, Hauptträger, die angebotenen Dienste (z. B. Sprache, Paketdaten, Verschlüsselung), der Mindestpegel für den Zugang und die Auslastung. Gefundene Zellen landen in einer Liste; Antippen stellt die Frequenz wieder ein.
 - Gespräche, Teilnehmer und Kurznachrichten liest die App bewusst nicht. Der Behördenfunk (BOS) ist verschlüsselt und darf nicht abgehört werden.
+
+**Tetrapol:** Zeigt, welche Tetrapol-Basisstationen (digitaler Bündelfunk der Behörden in einigen Ländern) in Reichweite sind und welche Systeminformation sie auf ihrem Rundsendekanal aussenden. Suchbereich mit „von“ und „bis“ eintippen oder „±1 MHz“ um die eingestellte Frequenz wählen, Kanalraster 10 oder 12,5 kHz einstellen und „Suchen“ tippen: Die App geht im Raster durch den Bereich und bleibt bei der ersten Zelle stehen. Ein Tetrapol-Träger wird nach wenigen Rahmen erkannt; die Systeminformation kommt alle 2 Sekunden und wird erst angezeigt, wenn sie zweimal gleich gelesen wurde.
+- Angezeigt werden Landeskennzahl, Netz und Systemversion, Ortsbereich, Basisnetz, Zelle (Funkvermittlung/Basisstation), Mindestpegel für den Zugang, die Regel für die Sendeleistung der Geräte, Zugangsklassen, Zellzeit und der Zähler der Superrahmen seit dem Start der Zelle sowie Besonderheiten der Zelle (z. B. Gleichwellenbetrieb). Gefundene Zellen landen in einer Liste, die beim Schließen der App verschwindet; Antippen stellt die Frequenz wieder ein.
+- Gelesen wird nur diese Systeminformation; Gruppenlisten, Adressen, Signalisierung und Gespräche decodiert die App nicht. Gelesen wird die UHF-Version von Tetrapol (über 150 MHz); auf der VHF-Version erkennt die App nur den Träger.
+
+**P25:** Zeigt P25-Bündelfunk (Phase 1) in Reichweite: Netzzugangscode (NAC) jedes P25-Trägers und, an den Arten der Dateneinheiten, ob er Steuerkanal, Sprache oder Daten trägt – ohne deren Inhalt zu lesen. Auf einem Steuerkanal kommen dazu die Rundsendungen, mit denen die Station sich beschreibt: WACN und System, Teilsystem (RFSS) und Station, Anmeldebereich, Steuerkanal, der Kanalplan (Grundfrequenz, Raster, Sendeversatz, Bandbreite, Phase-2-TDMA) und die Nachbarstationen; Antippen eines Nachbarn stellt seine Frequenz ein. Suche wie bei Tetrapol, Raster 6,25 oder 12,5 kHz.
+- Gesprächszuteilungen, Anmeldungen, Teilnehmer- und Gruppenkennungen, Verschlüsselungsdaten und Sprache liest die App nicht. Phase-2-Träger selbst werden nicht gelesen; ob ein Netz Phase 2 nutzt, zeigt der Kanalplan.
 
 **Satelliten:**
 - **Standort:** einmal bestimmen (GPS) oder eintippen (Süden und Westen negativ: Taste ± neben dem Feld). Er bleibt auf dem Gerät.

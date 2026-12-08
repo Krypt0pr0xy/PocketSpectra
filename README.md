@@ -33,7 +33,7 @@
 | 🎙️ **Digitaler Sprechfunk** | DMR, dPMR und M17 mit Sprache; D-STAR und System Fusion: wer sendet |
 | 🛰️ **Satelliten & Wetter** | Überflugvorhersage, Meteor-LRPT, automatischer Empfang am Überflug; Radiosonden (RS41, DFM, M10/M20) mit Flugbahn und Landeschätzung |
 | 🚢 **Schiffe & APRS** | AIS auf beiden Kanälen, APRS 1200/9600 Bd mit Karte und Paket-Monitor |
-| 📟 **Digitale Betriebsarten** | Pager (POCSAG, FLEX), SSTV, Wetterfax, RTTY, FT8/FT4, DCF77-Zeitzeichen, TETRA-Netzanzeige, Morse-Decoder |
+| 📟 **Digitale Betriebsarten** | Pager (POCSAG, FLEX), SSTV, Wetterfax, RTTY, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25, Morse-Decoder |
 | 📶 **SNR-Anzeige** | Signal-Rausch-Abstand der laufenden Funktion oben in der App und in der Benachrichtigung |
 | 🌐 **Stick im Netzwerk** | Stick an einem Raspberry Pi oder BeagleBone mit rtl_tcp; die App sucht Server im eigenen WLAN und bietet sie an, verbunden wird nur auf Tipp |
 | 📐 **Extras** | Bandplan, Antennenrechner (startet mit der Frequenz der aktuellen Funktion), Aufnahmen als WAV und Rohsignal |
@@ -80,7 +80,7 @@ scripts/publish-apk.sh                # Testversion bauen und auf Branch apk ver
 ### Tests
 
 ```
-tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr m17 rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf fax rtty dcf77 tetra
+tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr m17 rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf fax rtty dcf77 tetra tetrapol p25
 ./gradlew :app:testDebugUnitTest                    # JUnit (Parser, Antennenrechner, …) beider Ausgaben (store, direct)
 ./gradlew :app:testStoreDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
                                                    # Bildschirmfotos aller Ansichten in 4 Größen + Schrift 130 % -> app/build/gallery

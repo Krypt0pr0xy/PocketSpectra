@@ -149,7 +149,7 @@ private val TABS get() = listOf(
     Tab("DAB+", Icons.Default.Radio, setOf(Function.DAB)),
     Tab("ADS-B", Icons.Default.Flight, setOf(Function.ADSB)),
     Tab("433 MHz", Icons.Default.Sensors, setOf(Function.ISM)),
-    Tab(tr("Digital"), Icons.Default.Sms, setOf(Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.WXSAT, Function.LRPT, Function.AIS, Function.ACARS, Function.APRS, Function.SONDE, Function.VDL2, Function.FT8, Function.DCF77, Function.TETRA)),
+    Tab(tr("Digital"), Icons.Default.Sms, setOf(Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.WXSAT, Function.LRPT, Function.AIS, Function.ACARS, Function.APRS, Function.SONDE, Function.VDL2, Function.FT8, Function.DCF77, Function.TETRA, Function.TETRAPOL, Function.P25)),
     Tab(tr("Extras"), Icons.Default.Build, emptySet()),
 )
 /** Index of the Extras tab, which works without a stick. */

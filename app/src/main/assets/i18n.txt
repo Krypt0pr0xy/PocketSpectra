@@ -4611,6 +4611,216 @@ es Empezar
 fr C’est parti
 pt Vamos lá
 zh 开始使用
+@ Netzanzeige für P25-Bündelfunk (Phase 1): Netzzugangscode, Art des Trägers und auf einem Steuerkanal, was die Station über sich und ihr Netz aussendet. Ohne Gesprächszuteilungen, Teilnehmer, Gruppen und Sprache.
+en Network display for P25 trunked radio (phase 1): network access code, kind of carrier and, on a control channel, what the station broadcasts about itself and its network. Without call grants, subscribers, groups and voice.
+es Vista de red para radio troncal P25 (fase 1): código de acceso a la red, tipo de portadora y, en un canal de control, lo que la estación difunde sobre sí misma y su red. Sin asignaciones de llamada, abonados, grupos ni voz.
+fr Affichage réseau pour la radio à ressources partagées P25 (phase 1) : code d’accès au réseau, type de porteuse et, sur un canal de contrôle, ce que la station diffuse sur elle-même et son réseau. Sans attributions d’appel, abonnés, groupes ni voix.
+pt Visão de rede para rádio troncalizado P25 (fase 1): código de acesso à rede, tipo de portadora e, num canal de controle, o que a estação difunde sobre si e sua rede. Sem atribuições de chamada, assinantes, grupos e voz.
+zh P25 集群通信网络显示（第 1 阶段）：网络接入码、载波类型，以及在控制信道上站点关于自身和网络的广播。不含呼叫分配、用户、群组和语音。
+@ Suche läuft · {0}
+en Searching · {0}
+es Buscando · {0}
+fr Recherche · {0}
+pt Procurando · {0}
+zh 正在搜索 · {0}
+@ System {0} · NAC {1}
+en System {0} · NAC {1}
+es Sistema {0} · NAC {1}
+fr Système {0} · NAC {1}
+pt Sistema {0} · NAC {1}
+zh 系统 {0} · NAC {1}
+@ P25-Träger · NAC {0}
+en P25 carrier · NAC {0}
+es Portadora P25 · NAC {0}
+fr Porteuse P25 · NAC {0}
+pt Portadora P25 · NAC {0}
+zh P25 载波 · NAC {0}
+@ P25-Träger
+en P25 carrier
+es Portadora P25
+fr Porteuse P25
+pt Portadora P25
+zh P25 载波
+@ Kein P25-Träger
+en No P25 carrier
+es Sin portadora P25
+fr Pas de porteuse P25
+pt Sem portadora P25
+zh 无 P25 载波
+@ Kanalraster
+en Channel raster
+es Separación de canales
+fr Pas de canal
+pt Espaçamento de canais
+zh 信道间隔
+@ Kanalplan ({0})
+en Channel plan ({0})
+es Plan de canales ({0})
+fr Plan de canaux ({0})
+pt Plano de canais ({0})
+zh 信道规划 ({0})
+@ Kennung {0} · ab {1}
+en Identifier {0} · from {1}
+es Identificador {0} · desde {1}
+fr Identifiant {0} · à partir de {1}
+pt Identificador {0} · a partir de {1}
+zh 标识 {0} · 起始 {1}
+@ Raster {0} kHz
+en Raster {0} kHz
+es Separación {0} kHz
+fr Pas {0} kHz
+pt Espaçamento {0} kHz
+zh 间隔 {0} kHz
+@ Sendeversatz {0} MHz
+en Transmit offset {0} MHz
+es Desplazamiento de transmisión {0} MHz
+fr Décalage d’émission {0} MHz
+pt Deslocamento de transmissão {0} MHz
+zh 发射偏移 {0} MHz
+@ Bandbreite {0} kHz
+en Bandwidth {0} kHz
+es Ancho de banda {0} kHz
+fr Largeur de bande {0} kHz
+pt Largura de banda {0} kHz
+zh 带宽 {0} kHz
+@ TDMA (Phase 2), {0} Zeitschlitze
+en TDMA (phase 2), {0} timeslots
+es TDMA (fase 2), {0} intervalos de tiempo
+fr TDMA (phase 2), {0} intervalles de temps
+pt TDMA (fase 2), {0} intervalos de tempo
+zh TDMA（第 2 阶段），{0} 个时隙
+@ Nachbarstationen ({0})
+en Neighbouring stations ({0})
+es Estaciones vecinas ({0})
+fr Stations voisines ({0})
+pt Estações vizinhas ({0})
+zh 相邻站点 ({0})
+@ RFSS {0} · Station {1}
+en RFSS {0} · station {1}
+es RFSS {0} · estación {1}
+fr RFSS {0} · station {1}
+pt RFSS {0} · estação {1}
+zh RFSS {0} · 站点 {1}
+@ System {0}
+en System {0}
+es Sistema {0}
+fr Système {0}
+pt Sistema {0}
+zh 系统 {0}
+@ ausgefallen
+en failed
+es averiada
+fr en panne
+pt com falha
+zh 故障
+@ konventionell
+en conventional
+es convencional
+fr conventionnelle
+pt convencional
+zh 常规
+@ {0} Rahmen · {1} Steuerblöcke · {2} Prüfsummenfehler · {3} nicht gelesen · Ablage {4} Hz
+en {0} frames · {1} control blocks · {2} checksum errors · {3} not read · offset {4} Hz
+es {0} tramas · {1} bloques de control · {2} errores de suma de control · {3} no leídos · desvío {4} Hz
+fr {0} trames · {1} blocs de contrôle · {2} erreurs de somme de contrôle · {3} non lus · décalage {4} Hz
+pt {0} quadros · {1} blocos de controle · {2} erros de soma de verificação · {3} não lidos · desvio {4} Hz
+zh {0} 帧 · {1} 个控制块 · {2} 个校验错误 · {3} 个未读取 · 偏移 {4} Hz
+@ Gefundene Stationen ({0})
+en Stations found ({0})
+es Estaciones encontradas ({0})
+fr Stations trouvées ({0})
+pt Estações encontradas ({0})
+zh 找到的站点 ({0})
+@ Starte den Empfang, gib einen Bereich ein und tippe auf „Suchen“.
+en Start reception, enter a range and tap “Search”.
+es Inicia la recepción, introduce un rango y toca «Buscar».
+fr Démarre la réception, saisis une plage et touche « Rechercher ».
+pt Inicie a recepção, digite uma faixa e toque em “Buscar”.
+zh 开始接收，输入范围并点击“搜索”。
+@ Die Anzeige liest auf einem Steuerkanal nur die Rundsendungen, mit denen die Station sich und ihr Netz beschreibt. Gesprächszuteilungen, Anmeldungen, Teilnehmer- und Gruppenkennungen, Verschlüsselungsdaten und Sprache werden nicht decodiert; gefundene Stationen bleiben nur bis zum Schließen der App in der Liste.
+en On a control channel the display reads only the broadcasts in which the station describes itself and its network. Call grants, registrations, unit and group IDs, encryption data and voice are not decoded; stations found stay in the list only until the app is closed.
+es En un canal de control la vista solo lee las difusiones con las que la estación se describe a sí misma y a su red. Las asignaciones de llamada, registros, identificadores de unidades y grupos, datos de cifrado y la voz no se decodifican; las estaciones encontradas permanecen en la lista solo hasta cerrar la app.
+fr Sur un canal de contrôle, l’affichage ne lit que les diffusions par lesquelles la station se décrit elle-même et son réseau. Les attributions d’appel, enregistrements, identifiants d’unités et de groupes, données de chiffrement et la voix ne sont pas décodés ; les stations trouvées restent dans la liste seulement jusqu’à la fermeture de l’app.
+pt Num canal de controle a visão lê apenas as difusões com que a estação descreve a si e à sua rede. Atribuições de chamada, registros, identificadores de unidades e grupos, dados de criptografia e voz não são decodificados; as estações encontradas ficam na lista só até o app ser fechado.
+zh 在控制信道上，本显示只读取站点描述自身及其网络的广播。不解码呼叫分配、登记、单元和群组标识、加密数据和语音；找到的站点只保留在列表中，直到关闭应用。
+@ Netzzugangscode (NAC)
+en Network access code (NAC)
+es Código de acceso a la red (NAC)
+fr Code d’accès au réseau (NAC)
+pt Código de acesso à rede (NAC)
+zh 网络接入码 (NAC)
+@ Steuerkanal
+en Control channel
+es Canal de control
+fr Canal de contrôle
+pt Canal de controle
+zh 控制信道
+@ Sprache
+en Language
+es Idioma
+fr Langue
+pt Idioma
+zh 语言
+@ Paketdaten
+en Packet data
+es Datos por paquetes
+fr Données par paquets
+pt Dados por pacotes
+zh 分组数据
+@ Phase-2-Kanäle im Plan
+en Phase 2 channels in the plan
+es Canales de fase 2 en el plan
+fr Canaux de phase 2 dans le plan
+pt Canais de fase 2 no plano
+zh 规划中有第 2 阶段信道
+@ Teilsystem (RFSS) und Station
+en Subsystem (RFSS) and station
+es Subsistema (RFSS) y estación
+fr Sous-système (RFSS) et station
+pt Subsistema (RFSS) e estação
+zh 子系统 (RFSS) 和站点
+@ Anmeldebereich (LRA)
+en Registration area (LRA)
+es Área de registro (LRA)
+fr Zone d’enregistrement (LRA)
+pt Área de registro (LRA)
+zh 登记区 (LRA)
+@ Verbindung zum Netz
+en Connection to the network
+es Conexión con la red
+fr Connexion au réseau
+pt Conexão com a rede
+zh 与网络的连接
+@ ja
+en yes
+es sí
+fr oui
+pt sim
+zh 是
+@ nein
+en no
+es no
+fr non
+pt não
+zh 否
+@ Dienstklasse der Station
+en Service class of the station
+es Clase de servicio de la estación
+fr Classe de service de la station
+pt Classe de serviço da estação
+zh 站点业务等级
+@ Dienste verfügbar/unterstützt
+en Services available/supported
+es Servicios disponibles/admitidos
+fr Services disponibles/pris en charge
+pt Serviços disponíveis/suportados
+zh 可用/支持的业务
+@ Werte wie gesendet (hexadezimal)
+en Values as sent (hexadecimal)
+es Valores tal como se envían (hexadecimal)
+fr Valeurs telles qu’envoyées (hexadécimal)
+pt Valores como enviados (hexadecimal)
+zh 按发送值显示（十六进制）
 @ Amateurfunk-Funkruf · DE, AT, CH
 en Amateur radio paging · DE, AT, CH
 es Radiobúsqueda de radioaficionados · DE, AT, CH
@@ -5967,12 +6177,6 @@ es No se encontró ningún servidor rtl_tcp en la red.
 fr Aucun serveur rtl_tcp trouvé sur le réseau.
 pt Nenhum servidor rtl_tcp encontrado na rede.
 zh 网络中未找到 rtl_tcp 服务器。
-@ Sprache
-en Language
-es Idioma
-fr Langue
-pt Idioma
-zh 语言
 @ Darstellung
 en Appearance
 es Apariencia
@@ -6774,12 +6978,6 @@ es Datos en modo circuito
 fr Données en mode circuit
 pt Dados em modo circuito
 zh 电路模式数据
-@ Paketdaten
-en Packet data
-es Datos por paquetes
-fr Données par paquets
-pt Dados por pacotes
-zh 分组数据
 @ Verschlüsselung
 en Encryption
 es Cifrado
@@ -6792,12 +6990,6 @@ es Vista de red para radio troncal TETRA: identidad, frecuencia y servicios de l
 fr Affichage réseau pour la radio à ressources partagées TETRA : identité, fréquence et services de la station de base, tels qu’elle les diffuse ouvertement à tous les terminaux. Sans appels, abonnés ni messages courts.
 pt Visão da rede para rádio troncalizado TETRA: identidade, frequência e serviços da estação base, como ela os transmite abertamente a todos os terminais. Sem chamadas, assinantes nem mensagens curtas.
 zh TETRA 集群通信网络显示：基站向所有终端公开广播的标识、频率和业务。不含通话、用户和短消息。
-@ Suche läuft · {0}
-en Searching · {0}
-es Buscando · {0}
-fr Recherche · {0}
-pt Procurando · {0}
-zh 正在搜索 · {0}
 @ Zelle {0}-{1}
 en Cell {0}-{1}
 es Celda {0}-{1}
@@ -6876,18 +7068,6 @@ es Portadora principal
 fr Porteuse principale
 pt Portadora principal
 zh 主载波
-@ ja
-en yes
-es sí
-fr oui
-pt sim
-zh 是
-@ nein
-en no
-es no
-fr non
-pt não
-zh 否
 @ Zugang ab
 en Access from
 es Acceso desde
@@ -6942,6 +7122,174 @@ es Código de sistema {0}
 fr Code système {0}
 pt Código de sistema {0}
 zh 系统码 {0}
+@ Netzanzeige für Tetrapol-Bündelfunk: Land, Netz, Ortsbereich, Zelle und Funkparameter aus der Systeminformation, die die Basisstation auf ihrem Rundsendekanal aussendet. Ohne Gesprächsgruppen, Teilnehmer und Gespräche.
+en Network display for Tetrapol trunked radio: country, network, location area, cell and radio parameters from the system information the base station sends on its broadcast channel. Without talk groups, subscribers and calls.
+es Vista de red para radio troncal Tetrapol: país, red, área de localización, celda y parámetros de radio de la información de sistema que la estación base envía por su canal de difusión. Sin grupos de conversación, abonados ni llamadas.
+fr Affichage réseau pour la radio à ressources partagées Tetrapol : pays, réseau, zone de localisation, cellule et paramètres radio tirés des informations système que la station de base émet sur son canal de diffusion. Sans groupes de conversation, abonnés ni appels.
+pt Visão de rede para rádio troncalizado Tetrapol: país, rede, área de localização, célula e parâmetros de rádio da informação de sistema que a estação base envia no seu canal de difusão. Sem grupos de conversa, assinantes e chamadas.
+zh Tetrapol 集群通信网络显示：基站在广播信道上发送的系统信息中的国家、网络、位置区、小区和无线参数。不含通话组、用户和通话。
+@ Zelle im Inselbetrieb
+en Cell in isolated operation
+es Celda en funcionamiento aislado
+fr Cellule en fonctionnement isolé
+pt Célula em operação isolada
+zh 孤立运行的小区
+@ Tetrapol-Träger, warte auf Systeminformation …
+en Tetrapol carrier, waiting for system information …
+es Portadora Tetrapol, esperando la información de sistema …
+fr Porteuse Tetrapol, en attente des informations système …
+pt Portadora Tetrapol, aguardando informação de sistema …
+zh Tetrapol 载波，等待系统信息 …
+@ Kein Tetrapol-Träger
+en No Tetrapol carrier
+es Sin portadora Tetrapol
+fr Pas de porteuse Tetrapol
+pt Sem portadora Tetrapol
+zh 无 Tetrapol 载波
+@ {0} Rahmen · {1} Systeminformationen · {2} Prüfsummenfehler · Ablage {3} Hz
+en {0} frames · {1} system information · {2} checksum errors · offset {3} Hz
+es {0} tramas · {1} informaciones de sistema · {2} errores de suma de control · desvío {3} Hz
+fr {0} trames · {1} informations système · {2} erreurs de somme de contrôle · décalage {3} Hz
+pt {0} quadros · {1} informações de sistema · {2} erros de soma de verificação · desvio {3} Hz
+zh {0} 帧 · {1} 条系统信息 · {2} 个校验错误 · 偏移 {3} Hz
+@ Inselbetrieb
+en Isolated operation
+es Funcionamiento aislado
+fr Fonctionnement isolé
+pt Operação isolada
+zh 孤立运行
+@ Basisnetz {0}
+en Base network {0}
+es Red base {0}
+fr Réseau de base {0}
+pt Rede base {0}
+zh 基础网 {0}
+@ Zelle {0}/{1}
+en Cell {0}/{1}
+es Celda {0}/{1}
+fr Cellule {0}/{1}
+pt Célula {0}/{1}
+zh 小区 {0}/{1}
+@ Die Anzeige liest nur die Systeminformation (D_SYSTEM_INFO) auf dem Rundsendekanal der Basisstation. Gruppenlisten, Adressen, Signalisierung und Gespräche werden nicht decodiert; gefundene Zellen bleiben nur bis zum Schließen der App in der Liste.
+en The display reads only the system information (D_SYSTEM_INFO) on the base station’s broadcast channel. Group lists, addresses, signalling and calls are not decoded; cells found stay in the list only until the app is closed.
+es La vista solo lee la información de sistema (D_SYSTEM_INFO) del canal de difusión de la estación base. Las listas de grupos, direcciones, señalización y llamadas no se decodifican; las celdas encontradas permanecen en la lista solo hasta cerrar la app.
+fr L’affichage ne lit que les informations système (D_SYSTEM_INFO) sur le canal de diffusion de la station de base. Les listes de groupes, adresses, la signalisation et les appels ne sont pas décodés ; les cellules trouvées restent dans la liste seulement jusqu’à la fermeture de l’app.
+pt A visão lê apenas a informação de sistema (D_SYSTEM_INFO) no canal de difusão da estação base. Listas de grupos, endereços, sinalização e chamadas não são decodificados; as células encontradas ficam na lista só até o app ser fechado.
+zh 本显示只读取基站广播信道上的系统信息 (D_SYSTEM_INFO)。不解码组列表、地址、信令和通话；找到的小区只保留在列表中，直到关闭应用。
+@ Sucht im Kanalraster von der ersten bis zur letzten Frequenz und bleibt bei der ersten Zelle stehen.
+en Searches in the channel raster from the first to the last frequency and stops at the first cell.
+es Busca con la separación de canales desde la primera hasta la última frecuencia y se detiene en la primera celda.
+fr Recherche au pas de canal de la première à la dernière fréquence et s’arrête à la première cellule.
+pt Busca no espaçamento de canais da primeira à última frequência e para na primeira célula.
+zh 按信道间隔从第一个频率搜索到最后一个频率，在找到第一个小区时停止。
+@ Land {0} · Netz {1}
+en Country {0} · network {1}
+es País {0} · red {1}
+fr Pays {0} · réseau {1}
+pt País {0} · rede {1}
+zh 国家 {0} · 网络 {1}
+@ Systemversion {0}
+en System version {0}
+es Versión del sistema {0}
+fr Version du système {0}
+pt Versão do sistema {0}
+zh 系统版本 {0}
+@ Basisnetz
+en Base network
+es Red base
+fr Réseau de base
+pt Rede base
+zh 基础网
+@ Zelle (RSW/BS)
+en Cell (RSW/BS)
+es Celda (RSW/BS)
+fr Cellule (RSW/BS)
+pt Célula (RSW/BS)
+zh 小区 (RSW/BS)
+@ Heimat-Basisnetz der Zelle
+en Home base network of the cell
+es Red base de origen de la celda
+fr Réseau de base d’origine de la cellule
+pt Rede base de origem da célula
+zh 小区的归属基础网
+@ Sendeleistungsregel
+en Transmit power rule
+es Regla de potencia de transmisión
+fr Règle de puissance d’émission
+pt Regra de potência de transmissão
+zh 发射功率规则
+@ Mindestklasse Anmeldung/Dienst
+en Minimum class registration/service
+es Clase mínima registro/servicio
+fr Classe minimale enregistrement/service
+pt Classe mínima registro/serviço
+zh 最低等级 登记/业务
+@ Superrahmen-Zähler
+en Superframe counter
+es Contador de supertramas
+fr Compteur de supertrames
+pt Contador de superquadros
+zh 超帧计数
+@ Zellzeit
+en Cell time
+es Hora de la celda
+fr Heure de la cellule
+pt Hora da célula
+zh 小区时间
+@ Basisnetz getrennt
+en Base network disconnected
+es Red base desconectada
+fr Réseau de base déconnecté
+pt Rede base desconectada
+zh 基础网断开
+@ Hauptvermittlung getrennt
+en Main switch disconnected
+es Conmutador principal desconectado
+fr Commutateur principal déconnecté
+pt Comutador principal desconectado
+zh 主交换机断开
+@ Funkvermittlung getrennt
+en Radio switch disconnected
+es Conmutador de radio desconectado
+fr Commutateur radio déconnecté
+pt Comutador de rádio desconectado
+zh 无线交换机断开
+@ nur eigene Geräte
+en home terminals only
+es solo terminales propios
+fr terminaux propres seulement
+pt só terminais próprios
+zh 仅限本网终端
+@ Versuchszelle
+en test cell
+es celda de prueba
+fr cellule d’essai
+pt célula de teste
+zh 试验小区
+@ Gleichwellenbetrieb
+en simulcast
+es difusión simultánea
+fr diffusion simultanée
+pt transmissão simultânea
+zh 同播
+@ unter Schirmzelle
+en under an umbrella cell
+es bajo una celda paraguas
+fr sous une cellule parapluie
+pt sob uma célula guarda-chuva
+zh 位于伞形小区下
+@ Multiplex Typ 2
+en multiplex type 2
+es multiplexado tipo 2
+fr multiplexage type 2
+pt multiplexação tipo 2
+zh 复用类型 2
+@ Verwürfelung {0}
+en Scrambling {0}
+es Aleatorización {0}
+fr Embrouillage {0}
+pt Embaralhamento {0}
+zh 加扰 {0}
 @ Standard||Theme
 en Standard
 es Estándar

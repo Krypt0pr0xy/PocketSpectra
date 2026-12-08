@@ -4998,5 +4998,237 @@
 [
 "Antippen: Vollbild, mit zwei Fingern zoomen",
 "ui/SstvScreen.kt:220"
+],
+[
+"Netzanzeige für Tetrapol-Bündelfunk: Land, Netz, Ortsbereich, Zelle und Funkparameter aus der Systeminformation, die die Basisstation auf ihrem Rundsendekanal aussendet. Ohne Gesprächsgruppen, Teilnehmer und Gespräche.",
+"ui/TetrapolScreen.kt:69"
+],
+[
+"Zelle im Inselbetrieb",
+"ui/TetrapolScreen.kt:78"
+],
+[
+"Tetrapol-Träger, warte auf Systeminformation …",
+"ui/TetrapolScreen.kt:79"
+],
+[
+"Kein Tetrapol-Träger",
+"ui/TetrapolScreen.kt:80"
+],
+[
+"Kanalraster",
+"ui/TetrapolScreen.kt:94"
+],
+[
+"{0} Rahmen · {1} Systeminformationen · {2} Prüfsummenfehler · Ablage {3} Hz",
+"ui/TetrapolScreen.kt:112"
+],
+[
+"Starte den Empfang, gib einen Bereich ein und tippe auf „Suchen“.",
+"ui/TetrapolScreen.kt:124"
+],
+[
+"Inselbetrieb",
+"ui/TetrapolScreen.kt:133"
+],
+[
+"Basisnetz {0}",
+"ui/TetrapolScreen.kt:138"
+],
+[
+"Zelle {0}/{1}",
+"ui/TetrapolScreen.kt:138"
+],
+[
+"Die Anzeige liest nur die Systeminformation (D_SYSTEM_INFO) auf dem Rundsendekanal der Basisstation. Gruppenlisten, Adressen, Signalisierung und Gespräche werden nicht decodiert; gefundene Zellen bleiben nur bis zum Schließen der App in der Liste.",
+"ui/TetrapolScreen.kt:146"
+],
+[
+"Sucht im Kanalraster von der ersten bis zur letzten Frequenz und bleibt bei der ersten Zelle stehen.",
+"ui/TetrapolScreen.kt:174"
+],
+[
+"Land {0} · Netz {1}",
+"ui/TetrapolScreen.kt:207"
+],
+[
+"Systemversion {0}",
+"ui/TetrapolScreen.kt:208"
+],
+[
+"Basisnetz",
+"ui/TetrapolScreen.kt:210"
+],
+[
+"Zelle (RSW/BS)",
+"ui/TetrapolScreen.kt:211"
+],
+[
+"Heimat-Basisnetz der Zelle",
+"ui/TetrapolScreen.kt:213"
+],
+[
+"Sendeleistungsregel",
+"ui/TetrapolScreen.kt:216"
+],
+[
+"Mindestklasse Anmeldung/Dienst",
+"ui/TetrapolScreen.kt:217"
+],
+[
+"Superrahmen-Zähler",
+"ui/TetrapolScreen.kt:218"
+],
+[
+"Zellzeit",
+"ui/TetrapolScreen.kt:219"
+],
+[
+"Basisnetz getrennt",
+"ui/TetrapolScreen.kt:222"
+],
+[
+"Hauptvermittlung getrennt",
+"ui/TetrapolScreen.kt:222"
+],
+[
+"Funkvermittlung getrennt",
+"ui/TetrapolScreen.kt:222"
+],
+[
+"nur eigene Geräte",
+"ui/TetrapolScreen.kt:223"
+],
+[
+"Versuchszelle",
+"ui/TetrapolScreen.kt:224"
+],
+[
+"Gleichwellenbetrieb",
+"ui/TetrapolScreen.kt:225"
+],
+[
+"unter Schirmzelle",
+"ui/TetrapolScreen.kt:226"
+],
+[
+"Multiplex Typ 2",
+"ui/TetrapolScreen.kt:227"
+],
+[
+"Verwürfelung {0}",
+"ui/TetrapolScreen.kt:234"
+],
+[
+"Netzanzeige für P25-Bündelfunk (Phase 1): Netzzugangscode, Art des Trägers und auf einem Steuerkanal, was die Station über sich und ihr Netz aussendet. Ohne Gesprächszuteilungen, Teilnehmer, Gruppen und Sprache.",
+"ui/P25Screen.kt:74"
+],
+[
+"System {0} · NAC {1}",
+"ui/P25Screen.kt:82"
+],
+[
+"P25-Träger · NAC {0}",
+"ui/P25Screen.kt:83"
+],
+[
+"P25-Träger",
+"ui/P25Screen.kt:84"
+],
+[
+"Kein P25-Träger",
+"ui/P25Screen.kt:85"
+],
+[
+"Kanalplan ({0})",
+"ui/P25Screen.kt:121"
+],
+[
+"Kennung {0} · ab {1}",
+"ui/P25Screen.kt:125"
+],
+[
+"Raster {0} kHz",
+"ui/P25Screen.kt:128"
+],
+[
+"Sendeversatz {0} MHz",
+"ui/P25Screen.kt:129"
+],
+[
+"Bandbreite {0} kHz",
+"ui/P25Screen.kt:130"
+],
+[
+"TDMA (Phase 2), {0} Zeitschlitze",
+"ui/P25Screen.kt:131"
+],
+[
+"Nachbarstationen ({0})",
+"ui/P25Screen.kt:140"
+],
+[
+"RFSS {0} · Station {1}",
+"ui/P25Screen.kt:148"
+],
+[
+"System {0}",
+"ui/P25Screen.kt:153"
+],
+[
+"ausgefallen",
+"ui/P25Screen.kt:154"
+],
+[
+"konventionell",
+"ui/P25Screen.kt:154"
+],
+[
+"{0} Rahmen · {1} Steuerblöcke · {2} Prüfsummenfehler · {3} nicht gelesen · Ablage {4} Hz",
+"ui/P25Screen.kt:165"
+],
+[
+"Gefundene Stationen ({0})",
+"ui/P25Screen.kt:172"
+],
+[
+"Die Anzeige liest auf einem Steuerkanal nur die Rundsendungen, mit denen die Station sich und ihr Netz beschreibt. Gesprächszuteilungen, Anmeldungen, Teilnehmer- und Gruppenkennungen, Verschlüsselungsdaten und Sprache werden nicht decodiert; gefundene Stationen bleiben nur bis zum Schließen der App in der Liste.",
+"ui/P25Screen.kt:201"
+],
+[
+"Netzzugangscode (NAC)",
+"ui/P25Screen.kt:231"
+],
+[
+"Steuerkanal",
+"ui/P25Screen.kt:234"
+],
+[
+"Phase-2-Kanäle im Plan",
+"ui/P25Screen.kt:237"
+],
+[
+"Teilsystem (RFSS) und Station",
+"ui/P25Screen.kt:257"
+],
+[
+"Anmeldebereich (LRA)",
+"ui/P25Screen.kt:258"
+],
+[
+"Verbindung zum Netz",
+"ui/P25Screen.kt:260"
+],
+[
+"Dienstklasse der Station",
+"ui/P25Screen.kt:261"
+],
+[
+"Dienste verfügbar/unterstützt",
+"ui/P25Screen.kt:262"
+],
+[
+"Werte wie gesendet (hexadezimal)",
+"ui/P25Screen.kt:263"
 ]
 ]

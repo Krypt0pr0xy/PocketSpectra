@@ -334,6 +334,40 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio, "_tetraFreq", 392_512_500L)
         shot("g12f_tetra") { app.pocketspectra.ui.TetraScreen() }
     }
+    // Tetrapol network display: a cell from D_SYSTEM_INFO and two cells in the list
+    @Test fun tetrapol() {
+        demo(Function.TETRAPOL)
+        val now = System.currentTimeMillis()
+        setFlow(Radio.tetrapol, "_cell", app.pocketspectra.sdr.TetrapolCell(
+            valid = true, countryCode = 18, network = 3, version = 1, laMode = 2, locId = 21, bnId = 7, rswId = 5, bsId = 33, cellBn = 0x7A3,
+            pwrTxAdjust = 6, rxlevAccess = 3, systemTime = 200, minRegClass = 2, minServiceClass = 1, superframeCpt = 1234, simulcast = true, scr = 67,
+        ))
+        setFlow(Radio.tetrapol, "_stats", app.pocketspectra.sdr.TetrapolStats(1500, 1498, 14, 1, listOf(9, 30, 60, 1380, 0), 56, true, true, -180))
+        setFlow(Radio.tetrapol, "_seen", listOf(
+            app.pocketspectra.sdr.TetrapolSeen(18, 3, 7, 5, 33, "21", 380_012_500, now - 60_000, now),
+            app.pocketspectra.sdr.TetrapolSeen(18, 3, 7, 4, 12, "20", 380_437_500, now - 600_000, now - 420_000),
+        ))
+        setFlow(Radio, "_tetrapolFreq", 380_012_500L)
+        shot("g12g_tetrapol") { app.pocketspectra.ui.TetrapolScreen() }
+    }
+    // P25 network display: a control channel with its site, channel plan and neighbours
+    @Test fun p25() {
+        demo(Function.P25)
+        val now = System.currentTimeMillis()
+        setFlow(Radio.p25, "_site", app.pocketspectra.sdr.P25Site(
+            valid = true, nac = 0x293, wacn = 0xBEE07, sysid = 0x3A1, lra = 0x12, channel = 0x1123, ssc = 0x70, rfss = 4, site = 17, netActive = true,
+            svcAvail = 0x0C6C00, svcSupp = 0x0C7C00, prio = 1, ccHz = 852_825_000,
+            plan = listOf(
+                app.pocketspectra.sdr.P25Iden(1, 0x3D, 851_006_250, -45_000_000, 6250, 12500, 1, false),
+                app.pocketspectra.sdr.P25Iden(3, 0x33, 406_000_000, 9_000_000, 6250, 12500, 2, true),
+            ),
+            neighbours = listOf(app.pocketspectra.sdr.P25Neighbour(0x3A1, 4, 21, 0x12, 0x1155, 0x70, 3, 852_756_250)),
+        ))
+        setFlow(Radio.p25, "_stats", app.pocketspectra.sdr.P25Stats(620, 618, listOf(0, 0, 0, 620, 0, 0), 1860, 3, 1240, listOf(520, 70, 27), true, false, -29))
+        setFlow(Radio.p25, "_seen", listOf(app.pocketspectra.sdr.P25Seen(0x293, 0xBEE07, 0x3A1, 4, 17, 852_825_000, now - 60_000, now)))
+        setFlow(Radio, "_p25Freq", 852_825_000L)
+        shot("g12h_p25") { app.pocketspectra.ui.P25Screen() }
+    }
     @Test fun satellites() { demo(); shot("g13_satelliten") { app.pocketspectra.ui.SatelliteScreen() } }
     @Test fun ais() { demo(Function.AIS); shot("g14_ais") { app.pocketspectra.ui.AisScreen() } }
     @Test fun acars() { demo(Function.ACARS); shot("g15_acars") { app.pocketspectra.ui.AcarsScreen() } }

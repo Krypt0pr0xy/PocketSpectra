@@ -28,6 +28,15 @@
 #          serial per frame, no frame starts on other types or noise, frame starts and frames over the filter width
 #   vdl2   own VDL2 transmitter (AVLC/ACARS, HDLC, RS interleave, header FEC, scrambler, D8PSK) -> Vdl2Decoder
 #   tetra  own TETRA base station (SYNC/SYSINFO, RCPC, interleaving, scrambling, pi/4-DQPSK) -> TetraDecoder (network display)
+#   tetrapol  own Tetrapol base station (D_SYSTEM_INFO in HDLC/DU, multi-block frames, CRC, convolutional code, UHF
+#          interleaving and precoding, scrambling, GMSK) -> AnalogRx NFM 12.5 kHz -> TetrapolDecoder: frames published
+#          with tetrapol-kit, all fields, offset, clock, polarity, SCR, BSC mode; paging, RACH answers, signalling and
+#          voice frames dropped before decoding; noise table, noise alone, the other digital signals against every
+#          decoder (TETRA, P25, DMR from dmr_test --samples, dPMR, D-STAR, YSF, M17), random input
+#   p25    own P25 phase 1 transmitter (sync, NID with the published BCH generator matrix, status symbols, TSBKs with
+#          trellis, interleaving and CRC; C4FM) -> AnalogRx NFM 12.5 kHz -> P25Decoder: TSBKs published with SDRTrunk,
+#          site broadcasts exact, offset, clock, polarity; grants, registrations, affiliations, vendor and protected
+#          blocks dropped by opcode, voice/data carriers only counted; noise table, noise alone, all other signals
 #   dmr    own DMR repeater transmitter (two slots, LC header/terminator, voice superframes with EMB and
 #          embedded LC) -> DmrDecoder, also at 240 kS/s; late entry, encrypted calls, 20 s calls with clock
 #          offset and noise; speech output (voice_out.h): gaps, clicks, images against the former output
@@ -76,7 +85,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty dcf77 tetra mbelib}
+TESTS=${*:-dsp wfm snr tone scan spur perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty dcf77 tetra tetrapol p25 mbelib}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -184,6 +193,22 @@ for t in $TESTS; do
       cp $T/dsp/audio_out.h $T/tetra/tetra_test.cpp $D/
       g++ -O2 -std=c++17 -I$D -o $D/t $D/tetra_test.cpp $D/tetra.cpp $D/dsp.cpp $D/analog_rx.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t ;;
+    tetrapol)
+      D=$(stage tetrapol dsp.h dsp.cpp analog_rx.h spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h dstar.h dstar.cpp ysf.h ysf.cpp m17.h m17.cpp tetra.h tetra.cpp tetrapol.h tetrapol.cpp p25.h p25.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      cp $T/dsp/audio_out.h $T/dstar/dv_signal.h $T/dstar/dstar_tx.h $T/ysf/ysf_tx.h $T/m17/m17_tx.h $T/tetrapol/netid_signals.h $T/tetrapol/tetrapol_tx.h $T/tetrapol/tetrapol_test.cpp $T/p25/p25_tx.h $T/dmr/dmr_test.cpp $D/
+      RX="$D/dsp.cpp $D/analog_rx.cpp $D/spur_filter.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp"
+      g++ -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -std=c++17 -DNETID_P25 -I$D -o $D/t $D/tetrapol_test.cpp $D/tetrapol.cpp $D/p25.cpp $D/tetra.cpp $D/dstar.cpp $D/ysf.cpp $D/m17.cpp $RX -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/dmr_test $D/dmr_test.cpp $RX -pthread
+      mkdir -p $D/dmr && $D/dmr_test --samples $D/dmr
+      $D/t $D/dmr/dmr_repeater.f32 $D/dmr/dmr_weak_100ppm.f32 ;;
+    p25)
+      D=$(stage p25 dsp.h dsp.cpp analog_rx.h spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h dstar.h dstar.cpp ysf.h ysf.cpp m17.h m17.cpp tetra.h tetra.cpp tetrapol.h tetrapol.cpp p25.h p25.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      cp $T/dsp/audio_out.h $T/dstar/dv_signal.h $T/dstar/dstar_tx.h $T/ysf/ysf_tx.h $T/m17/m17_tx.h $T/tetrapol/netid_signals.h $T/tetrapol/tetrapol_tx.h $T/p25/p25_tx.h $T/p25/p25_test.cpp $T/dmr/dmr_test.cpp $D/
+      RX="$D/dsp.cpp $D/analog_rx.cpp $D/spur_filter.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp"
+      g++ -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -std=c++17 -I$D -o $D/t $D/p25_test.cpp $D/p25.cpp $D/tetrapol.cpp $D/tetra.cpp $D/dstar.cpp $D/ysf.cpp $D/m17.cpp $RX -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/dmr_test $D/dmr_test.cpp $RX -pthread
+      mkdir -p $D/dmr && $D/dmr_test --samples $D/dmr
+      $D/t $D/dmr/dmr_repeater.f32 $D/dmr/dmr_weak_100ppm.f32 ;;
     dmr)
       D=$(stage dmr dsp.h dsp.cpp analog_rx.h spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dmr/dmr_test.cpp $D/

@@ -54,6 +54,10 @@ interface EngineApi {
     fun vdl2Poll(): ByteArray
     fun setTetraDecoder(on: Boolean)
     fun tetraPoll(): ByteArray
+    fun setTetrapolDecoder(on: Boolean)
+    fun tetrapolPoll(): ByteArray
+    fun setP25Decoder(on: Boolean)
+    fun p25Poll(): ByteArray
     fun setPacketDecoder(on: Boolean)
     fun packetPoll(): String
     fun sondePoll(): String
@@ -155,6 +159,10 @@ object Engine : EngineApi {
     override fun vdl2Poll(): ByteArray = impl.vdl2Poll()
     override fun setTetraDecoder(on: Boolean) = impl.setTetraDecoder(on)
     override fun tetraPoll(): ByteArray = impl.tetraPoll()
+    override fun setTetrapolDecoder(on: Boolean) = impl.setTetrapolDecoder(on)
+    override fun tetrapolPoll(): ByteArray = impl.tetrapolPoll()
+    override fun setP25Decoder(on: Boolean) = impl.setP25Decoder(on)
+    override fun p25Poll(): ByteArray = impl.p25Poll()
     override fun setPacketDecoder(on: Boolean) = impl.setPacketDecoder(on)
     override fun packetPoll(): String = impl.packetPoll()
     override fun sondePoll(): String = impl.sondePoll()
@@ -249,6 +257,10 @@ object Engine : EngineApi {
         override fun vdl2Poll(): ByteArray = NativeSdr.vdl2Poll()
         override fun setTetraDecoder(on: Boolean) = NativeSdr.setTetraDecoder(on)
         override fun tetraPoll(): ByteArray = NativeSdr.tetraPoll()
+        override fun setTetrapolDecoder(on: Boolean) = NativeSdr.setTetrapolDecoder(on)
+        override fun tetrapolPoll(): ByteArray = NativeSdr.tetrapolPoll()
+        override fun setP25Decoder(on: Boolean) = NativeSdr.setP25Decoder(on)
+        override fun p25Poll(): ByteArray = NativeSdr.p25Poll()
         override fun setPacketDecoder(on: Boolean) = NativeSdr.setPacketDecoder(on)
         override fun packetPoll(): String = NativeSdr.packetPoll()
         override fun sondePoll(): String = NativeSdr.sondePoll()
