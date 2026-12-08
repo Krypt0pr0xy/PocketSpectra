@@ -7,7 +7,8 @@
 //     in the analog channel by ChannelSpurs, in the wideband modes by SpurCanceller wherever it lies.
 //   - found automatically: never removed inside a channel that is demodulated or decoded (it can be
 //     the wanted signal or part of it). It is reported (listed, drawn as a mark, not erased from the
-//     waterfall). In the wideband modes it is notched outside the spectrum the decoder uses.
+//     waterfall) and the scanner's spectrum leaves it out, so it cannot stop the scanner. In the
+//     wideband modes it is notched outside the spectrum the decoder uses.
 // The switch (setEnabled) is the automatic part only; marked lines work whatever it says.
 //
 // Detection (SpurDetector, processing thread, fed with every spectrum frame):
@@ -81,9 +82,10 @@ public:
     std::vector<SpurLine> manualLines() const;
     // Lines that are really being removed now (absolute Hz), from the cancellers (processing thread).
     void setFiltered(const std::vector<double>& absHz);
-    // Interpolates the lines that are being removed out of a spectrum frame (same layout as feed()).
-    // A line that is only listed stays visible: the waterfall and the scanner see it as it is.
-    void hide(float* db, int n, int64_t centerHz, uint32_t fs) const;
+    // Interpolates lines out of a spectrum frame (same layout as feed()). all = false: only those being
+    // removed (the waterfall: a line that is only listed stays visible there, the UI marks it);
+    // all = true: every listed line (the scanner's spectrum: a line must not make the scanner stop).
+    void hide(float* db, int n, int64_t centerHz, uint32_t fs, bool all = false) const;
     // All active lines for the display: hidden ones are drawn as a mark there.
     struct Active { double hz; float widthHz, levelDb; bool manual, filtered; };
     std::vector<Active> active() const;

@@ -503,12 +503,12 @@ std::vector<SpurDetector::Active> SpurDetector::active() const {
     return a;
 }
 
-void SpurDetector::hide(float* db, int n, int64_t centerHz, uint32_t fs) const {
+void SpurDetector::hide(float* db, int n, int64_t centerHz, uint32_t fs, bool all) const {
     if (centerHz == 0 || fs == 0) return;
     std::lock_guard<std::mutex> l(mtx_);
     const double binHz = (double)fs / n;
     for (auto& s : out_) {
-        if (!isFiltered(filtered_, s)) continue;  // not removed from the signal: not hidden either
+        if (!all && !isFiltered(filtered_, s)) continue;  // not removed from the signal: not hidden either
         double k = (s.hz - centerHz) / binHz + n / 2;
         double half = s.widthHz / 2 / binHz + 1.5;
         int a = (int)std::floor(k - half) - 1, b = (int)std::ceil(k + half) + 1;

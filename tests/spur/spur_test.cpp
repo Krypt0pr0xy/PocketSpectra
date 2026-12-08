@@ -16,7 +16,8 @@
 //   channel  marked lines in the analog channel (ChannelSpurs): a whistle in an AM channel removed,
 //            the station kept; rate change, tuning, drift, a stronger line, a signal on the line, at
 //            most four notches, a sample that is not a number; automatic lines never touched
-// Usage: spur_test [detect|protect|wide|manual|channel]
+//   scan     the scanner's spectrum leaves listed lines out, the waterfall keeps them
+// Usage: spur_test [detect|protect|wide|manual|channel|scan]
 #include "analog_rx.h"
 #include "spectrum.h"
 #include "spur_filter.h"
@@ -803,6 +804,34 @@ static void testChannel() {
   }
 }
 
+// The scanner's spectrum (peek) leaves every listed line out; the waterfall (get) keeps a line that
+// is only listed (analog modes: an automatic line is not removed, the UI marks it).
+static void testScan() {
+  printf("== Spektrum des Scanners\n");
+  Spectrum sp;
+  SpurDetector det;
+  sp.setSampleRate((uint32_t)kFs);
+  sp.setSpurDetector(&det);
+  Band b;
+  b.center = 144.3e6;
+  b.carriers.push_back({144.0e6, 6});  // the stick's clock harmonic 5 x 28.8 MHz
+  runDetect(b, sp, 16);
+  float g[Spectrum::N], p[Spectrum::N];
+  sp.get(g);
+  sp.peek(p);
+  const int k = (int)std::lround((144.0e6 - 144.3e6) / (kFs / Spectrum::N) + Spectrum::N / 2);
+  std::vector<float> v(g, g + Spectrum::N);
+  std::sort(v.begin(), v.end());
+  const float floor = v[v.size() / 4];
+  float pg = -999, pp = -999;
+  for (int i = k - 2; i <= k + 2; i++) { pg = std::max(pg, g[i]); pp = std::max(pp, p[i]); }
+  const auto a = det.active();
+  const bool rep = a.size() == 1 && !a[0].filtered && !a[0].manual;
+  check(listed(det.lines(), 144.0e6, 2000) && rep && pg > floor + 15 && pp < floor + 4,
+        "automatische Linie gemeldet (nicht entfernt: %s); Wasserfall zeigt sie (%.1f dB über Grund), Scanner-Spektrum nicht (%.1f dB)",
+        rep ? "ja" : "nein", pg - floor, pp - floor);
+}
+
 static void testWide() {
   printf("== Breitband (DAB, ADS-B)\n");
   wideCase("DAB", 2048000, false);
@@ -816,6 +845,7 @@ int main(int argc, char** argv) {
   if (what == "all" || what == "wide") testWide();
   if (what == "all" || what == "manual") { testManual(); testManualKeep(); }
   if (what == "all" || what == "channel") testChannel();
+  if (what == "all" || what == "scan") testScan();
   printf("Störlinienfilter: %d/%d Prüfungen bestanden\nRESULT %s\n", checks - fails, checks, fails ? "FEHLER" : "OK");
   return fails ? 1 : 0;
 }
