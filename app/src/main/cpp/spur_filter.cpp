@@ -205,7 +205,8 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs, bool autoOn) {
         const double t = std::max(tol, 1.0 * c.width);
         for (auto& p : peaks)
             if (!p.used && std::fabs(p.hz - c.hz) <= t && (!best || std::fabs(p.hz - c.hz) < std::fabs(best->hz - c.hz))) best = &p;
-        const bool retuned = std::llabs(centerHz - c.lastCenter) > tol;
+        // a retune smaller than the matching distance cannot tell a fixed line from one that moves
+        const bool retuned = std::llabs(centerHz - c.lastCenter) > t;
         if (best && retuned) {
             // the same absolute frequency under another stick centre: a signal on the air, not of the stick
             c.tuneHits = 0;
@@ -224,7 +225,10 @@ void SpurDetector::block(int64_t centerHz, uint32_t fs, bool autoOn) {
                 if (!p.used && std::fabs(p.hz - target) <= tol && std::fabs(p.level - c.level) <= 1.5f && p.width <= c.width + 1.5 * binHz &&
                     (!best || std::fabs(p.hz - target) < std::fabs(best->hz - target))) best = &p;
             if (best) {
-                if (c.fixedHits == 0) c.tuneHits++;
+                // a fixed hit earlier was a peak that happened to sit at the old place: the line has
+                // moved with the tuning again since, so that one does not count against it any more
+                c.fixedHits = 0;
+                c.tuneHits++;
                 c.hz = best->hz;  // follows the tuning
             }
         }

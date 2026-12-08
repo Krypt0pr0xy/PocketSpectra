@@ -837,6 +837,20 @@ static void testPpm() {
     }
 }
 
+// A line that moves with the tuning, a little wider than a carrier (a slightly wobbling line, about
+// 2.3 bins), retuned once by less than its width: that retune cannot tell a fixed line from a moving
+// one and must not count against it, and a coincidence at its old place does not disqualify it for good.
+static void testMoving() {
+  printf("== Linie, die mit der Abstimmung wandert\n");
+  std::mt19937 rng(43);
+  SpurDetector det;
+  const double rel = 237e3;
+  const double centers[] = {200.0e6, 200.2e6, 200.2039e6, 200.4e6, 200.6e6, 200.8e6, 201.0e6};
+  std::vector<SpurLine> l;
+  for (double c : centers) l = runFrames(det, {{c + rel, 1500, -40}}, c, 5, rng);
+  check(listed(l, 201.0e6 + rel, 3000) && l.size() == 1, "etwas breitere Linie, einmal um 3,9 kHz umgestimmt: trotzdem erkannt (%zu Linien)", l.size());
+}
+
 // The scanner's spectrum (peek) leaves every listed line out; the waterfall (get) keeps a line that
 // is only listed (analog modes: an automatic line is not removed, the UI marks it).
 static void testScan() {
@@ -879,6 +893,7 @@ int main(int argc, char** argv) {
   if (what == "all" || what == "manual") { testManual(); testManualKeep(); }
   if (what == "all" || what == "channel") testChannel();
   if (what == "all" || what == "ppm") testPpm();
+  if (what == "all" || what == "detect") testMoving();
   if (what == "all" || what == "scan") testScan();
   printf("Störlinienfilter: %d/%d Prüfungen bestanden\nRESULT %s\n", checks - fails, checks, fails ? "FEHLER" : "OK");
   return fails ? 1 : 0;
