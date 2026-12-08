@@ -292,6 +292,10 @@ void TetrapolDecoder::feed(const cf* x, size_t n) {
         st_.freqErrHz = dc_;
     }
     process();
+    // a confirmed cell that has not been heard for 10 s is no longer shown, whether the decoder is
+    // still locked or the carrier is gone
+    std::lock_guard<std::mutex> l(mtx_);
+    if (cell_.valid && lastGood_ >= 0 && n_ - lastGood_ > 10LL * kRate) cell_.valid = false;
 }
 
 bool TetrapolDecoder::search() {
@@ -376,8 +380,6 @@ void TetrapolDecoder::frame(long long start) {
         std::lock_guard<std::mutex> l(mtx_);
         st_.frames++;
         if (sync) st_.syncs++;
-        // a confirmed cell that has not been heard for 10 s is no longer shown
-        if (cell_.valid && lastGood_ >= 0 && n_ - lastGood_ > 10LL * kRate) cell_.valid = false;
     }
     // ---- demultiplexing: from here on only BCH frames reach the channel decoder ----
     const int fn = frameNo_;
