@@ -632,8 +632,8 @@ object Radio : UsbConnector.Listener {
         }
         val keepService = pendingFunction != null
         val src = _source.value
+        cancelPark()
         netParked = false
-        parkJob?.cancel()
         if (initial) {
             AppLog.i("$reason · Funktion danach: $resume")
             _device.value = DeviceState.Connecting(src.address)
@@ -810,7 +810,7 @@ object Radio : UsbConnector.Listener {
             return false
         }
         // a park that is closing the connection right now finishes first, then netParked tells
-        synchronized(parkLock) { parkJob?.cancel() }
+        cancelPark()
         if (_device.value is DeviceState.Connected && !netParked) return true
         pendingFunction = f
         return connect()
@@ -877,7 +877,7 @@ object Radio : UsbConnector.Listener {
         val running = _function.value
         val previous = recoverJob
         previous?.cancel()
-        parkJob?.cancel()
+        cancelPark()
         pendingFunction = running.takeIf { it != Function.IDLE }
         if (running == Function.DAB) resumeDab = _dab.value.current
         switchTo(Function.IDLE)
@@ -1000,7 +1000,7 @@ object Radio : UsbConnector.Listener {
         if (!r.playable) return
         val previous = recoverJob
         previous?.cancel()
-        parkJob?.cancel()
+        cancelPark()
         pendingFunction = null
         switchTo(Function.IDLE)
         scope.launch(Dispatchers.Main) {
@@ -1274,6 +1274,15 @@ object Radio : UsbConnector.Listener {
             }
         }
     }
+
+    /**
+     * Cancels the idle park under its lock: a park that is closing the connection right now
+     * finishes first (and sets netParked), one that has not started does nothing. Every path that
+     * closes or reopens the device itself (start, reconnect, source change, playback) goes
+     * through here, so the connection is never closed from two threads at once and a stale
+     * "parked" flag is not left on a fresh connection.
+     */
+    private fun cancelPark() = synchronized(parkLock) { parkJob?.cancel() }
 
     /** Stops reception (also cancels a running reconnect). */
     fun stop() {
