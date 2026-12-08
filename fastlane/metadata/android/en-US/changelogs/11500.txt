@@ -1,0 +1,1 @@
+New: Tetrapol and P25 network display. Server search with DNS-SD, progress and cancel. Fax and SSTV pictures full screen with zoom. Safer in-app update, switch for the check at start. Runs on devices without USB too (network only). More precise interference filter, lines per stick. Fewer false positions for radiosondes and D-STAR. Many fixes.

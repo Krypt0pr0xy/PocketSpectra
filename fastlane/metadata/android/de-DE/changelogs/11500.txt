@@ -1,0 +1,1 @@
+Neu: Tetrapol- und P25-Netzanzeige. Serversuche mit DNS-SD, Fortschritt und Abbrechen. Fax- und SSTV-Bilder im Vollbild mit Zoom. Sichereres Update in der App, Schalter für die Prüfung beim Start. Läuft auch auf Geräten ohne USB (nur Netzwerk). Genauerer Störfilter, Störlinien pro Stick. Weniger falsche Positionen bei Radiosonden und D-STAR. Viele Fehlerkorrekturen.

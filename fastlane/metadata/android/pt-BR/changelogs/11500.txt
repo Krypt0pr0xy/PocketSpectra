@@ -1,0 +1,1 @@
+Novo: exibição de redes Tetrapol e P25. Busca de servidores com DNS-SD, progresso e cancelar. Imagens de fax e SSTV em tela cheia com zoom. Atualização no app mais segura, botão para a verificação ao iniciar. Funciona também em aparelhos sem USB (só rede). Filtro de interferência mais preciso, linhas por stick. Menos posições falsas em radiossondas e D-STAR. Muitas correções.
