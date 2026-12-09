@@ -1,46 +1,46 @@
-#1340
+#1309
 en Detect interference lines automatically
 es Detectar líneas de interferencia automáticamente
 fr Détecter automatiquement les raies parasites
 pt Detectar linhas de interferência automaticamente
 zh 自动检测干扰线
-#1341
+#1310
 en Looks for steady lines that no station has: harmonics of the crystal in the stick and lines that move with the tuning. Lines found are marked in the spectrum and skipped by the scanner. They are never removed in the channel you listen to or decode, only outside the spectrum in use with DAB+, AIS and ACARS.
 es Busca líneas fijas que ninguna emisora tiene: armónicos del cristal del stick y líneas que se desplazan con la sintonía. Las líneas encontradas se marcan en el espectro y el escáner las salta. Nunca se eliminan en el canal que escuchas o decodificas; solo con DAB+, AIS y ACARS fuera del espectro utilizado.
 fr Recherche les raies fixes qu’aucune station ne produit : harmoniques du quartz de la clé et raies qui se déplacent avec l’accord. Les raies trouvées sont marquées dans le spectre et ignorées par le scanner. Elles ne sont jamais supprimées dans le canal écouté ou décodé, seulement hors du spectre utilisé en DAB+, AIS et ACARS.
 pt Procura linhas fixas que nenhuma estação tem: harmônicos do cristal do stick e linhas que se deslocam com a sintonia. As linhas encontradas são marcadas no espectro e puladas pelo scanner. Nunca são removidas no canal que você ouve ou decodifica, apenas fora do espectro usado em DAB+, AIS e ACARS.
 zh 查找任何电台都不会产生的固定谱线：接收器内晶振的谐波，以及随调谐移动的谱线。找到的谱线会在频谱中标出，扫描器会跳过它们。在你收听或解码的信道中从不移除它们，只有在 DAB+、AIS 和 ACARS 中才在所用频谱之外移除。
-#1342
+#1311
 en Interference you marked by hand is removed in every mode, also in the channel you listen to, and also with automatic detection switched off.
 es Las interferencias marcadas a mano se eliminan en todos los modos, también en el canal que escuchas, e incluso con la detección automática apagada.
 fr Les parasites marqués à la main sont supprimés dans tous les modes, y compris dans le canal écouté, et même lorsque la détection automatique est désactivée.
 pt As interferências marcadas à mão são removidas em todos os modos, também no canal que você ouve, e mesmo com a detecção automática desligada.
 zh 你手动标记的干扰在所有模式下都会被移除，包括你正在收听的信道，即使关闭了自动检测也是如此。
-#1343
+#1312
 en 1 interference line being removed now
 es 1 línea de interferencia eliminándose ahora
 fr 1 raie parasite en cours de suppression
 pt 1 linha de interferência sendo removida agora
 zh 正在移除 1 条干扰谱线
-#1344
+#1313
 en {0} interference lines being removed now
 es {0} líneas de interferencia eliminándose ahora
 fr {0} raies parasites en cours de suppression
 pt {0} linhas de interferência sendo removidas agora
 zh 正在移除 {0} 条干扰谱线
-#1345
+#1314
 en 1 interference line marked by hand is being removed in the receive channel.
 es Se está eliminando en el canal de recepción 1 línea de interferencia marcada a mano.
 fr 1 raie parasite marquée à la main est supprimée dans le canal de réception.
 pt 1 linha de interferência marcada à mão está sendo removida no canal de recepção.
 zh 接收信道中正在移除 1 条手动标记的干扰谱线。
-#1346
+#1315
 en {0} interference lines marked by hand are being removed in the receive channel.
 es Se están eliminando en el canal de recepción {0} líneas de interferencia marcadas a mano.
 fr {0} raies parasites marquées à la main sont supprimées dans le canal de réception.
 pt {0} linhas de interferência marcadas à mão estão sendo removidas no canal de recepção.
 zh 接收信道中正在移除 {0} 条手动标记的干扰谱线。
-#1347
+#1316
 en Lines found automatically are never removed in the receive channel. To hear a marked line again, delete its mark (✕).
 es Las líneas encontradas automáticamente nunca se eliminan en el canal de recepción. Para volver a oír una línea marcada, borra su marca (✕).
 fr Les raies trouvées automatiquement ne sont jamais supprimées dans le canal de réception. Pour entendre à nouveau une raie marquée, supprimez sa marque (✕).
