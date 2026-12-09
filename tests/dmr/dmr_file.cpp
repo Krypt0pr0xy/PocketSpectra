@@ -27,7 +27,8 @@
 //               frames are not handed out, so there are no VOICE lines for it. alias="...",
 //               position=latitude,longitude: talker alias and GPS Info of the embedded LC
 //               (EMB-LC lines with flco 4-7 and 8). Capacity-Plus / Linked-Capacity-Plus: the
-//               Motorola system as the app shows it (colour code, rest channel, site, neighbours)
+//               Motorola system as the app shows it (colour code, rest channel, site, neighbours,
+//               busy logical slots with talk group G or radio ID P of a private or data call)
 //   VOICE       a run of voice bursts in one slot without a gap (60 ms apart)
 //   LC          header / terminator that passed all checks: sync, slot, colour code, FLCO, FID,
 //               target, source, "privacy" if the Privacy bit of the service options is set
@@ -148,6 +149,10 @@ struct Report {
         std::string s = (c.linked ? "Linked-Capacity-Plus" : "Capacity-Plus") + std::string(" cc=") + std::to_string(c.colorCode) +
                         " rest=" + std::to_string(c.rest) + " site=" + std::to_string(c.site) + " neighbours=";
         for (int i = 0; i < c.neighbours; i++) s += (i ? "," : "") + std::to_string(c.neighbourSite[i]) + ":" + std::to_string(c.neighbourRest[i]);
+        s += " busy=";
+        if (!c.busyKnown) s += "?";
+        for (int i = 0; c.busyKnown && i < c.busyCount; i++)
+            s += (i ? "," : "") + std::to_string(c.busy[i].lsn) + (c.busy[i].priv ? ":P:" : ":G:") + std::to_string(c.busy[i].id);
         if (s != capLast) add(now / 48000.0, "EVENT      %s", s.c_str());
         capLast = s;
     }

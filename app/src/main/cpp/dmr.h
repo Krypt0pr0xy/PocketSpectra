@@ -43,10 +43,11 @@
 //   - Motorola Capacity Plus: CSBKs (data type 3, BPTC and the CRC-CCITT under the mask A5A5 of
 //     TS 102 361-1 table B.21) with the feature set ID 10h. The repeater's site status (opcode
 //     3Eh) and neighbour report (3Bh) say that the carrier belongs to such a system, which logical
-//     slot is the rest channel, the site number and the neighbour sites with their rest
-//     channels; see capacityPlus(). Read is only that: the active talk groups and radio IDs of the
-//     site status stay unread. The layout is Motorola's own; it is taken from SDRTrunk and
-//     DSD-FME (see dmr.cpp).
+//     slot is the rest channel, which logical slots are busy with which talk group (or radio ID
+//     of a private or data call), the site number and the neighbour sites with their rest
+//     channels; see capacityPlus(). A status spread over several CSBKs is joined per time slot
+//     or not shown. The layout is Motorola's own; it is taken from SDRTrunk and DSD-FME (see
+//     dmr.cpp).
 // Tables and code layout of the voice frames follow the DSD/dsd-fme sources (read as
 // reference); the Golay and Reed-Solomon parts and all of the embedded signalling are written
 // from ETSI TS 102 361-1 V2.7.1 (clauses 6.1, 7.1.3, 9.1.2, 9.3.2-9.3.4, annexes B, D and E)
@@ -111,12 +112,21 @@ public:
         bool linked = false;   // a neighbour report named other sites: Linked Capacity Plus
         int neighbours = 0;    // of the last neighbour report
         int neighbourSite[6] = {}, neighbourRest[6] = {};  // their site numbers and rest channels (0 = not sent)
+        // Busy logical slots of the last complete site status, in LSN order: lsn 1-16, a talk group
+        // (1-255) or, priv, the radio ID (1-65535) a private or data call goes to. busyKnown false:
+        // no complete status yet, or the last one could not be read without doubt (dmr.cpp).
+        bool busyKnown = false;
+        int busyCount = 0;
+        struct Busy { int lsn, id; bool priv; } busy[16] = {};
         int sightings = 0;     // CSBKs that passed their checks, each within kCapAge of the one before
         int64_t lastAt = -1;   // sample of the last one
     };
     // True if a Capacity Plus CSBK passed its checks since the last call and the system has been
     // seen at least twice (one CSBK is never enough); *out = what is known of it (thread-safe).
     bool capacityPlus(CapacityPlus* out);
+    // The busy list of a site status from bit 24 on (octets 3-9 of the first CSBK, then 3-9 of each
+    // continuation): sets c->busy*, false if it cannot be read without doubt (shared with the host test)
+    static bool capStatusBusy(const uint8_t* d, int n, CapacityPlus* c);
     // Another channel: what was heard of a Capacity Plus system there is forgotten, and no CSBK of
     // a burst that began before this call (or within 30 ms after it) counts. Calls and voice are
     // not touched. Not to be called during feed().
@@ -203,7 +213,7 @@ private:
     void voiceBurst(int64_t syncEnd, int slot);
     bool embedded(int64_t syncEnd, int slot, Burst& tr);  // true: the call has news to tell
     void tell(int slot, bool embedded);
-    void capacityPlusCsbk(const uint8_t b[12], int cc, int64_t se);
+    void capacityPlusCsbk(const uint8_t b[12], int cc, int64_t se, int slot);
     int slotOf(int64_t syncEnd, int type);
     int cachSlot(int64_t syncEnd, bool* clean) const;  // 1/2 from the TC bit of the CACH before the burst
 
@@ -252,5 +262,8 @@ private:
     std::atomic<int64_t> syncs_{0};  // written by the receive thread, read by the JNI thread
     CapacityPlus cap_;  // guarded by mtx_
     bool capFresh_ = false;  // a CSBK of it since the last capacityPlus()
+    // a site status being joined, per time slot (receive thread)
+    struct CapFrag { int n = 0, cc = -1; int64_t lastAt = 0; uint8_t data[7 * 7]; };
+    CapFrag capFrag_[3];
     int64_t capFrom_ = 0;    // receive thread: CSBKs of bursts that began before this sample do not count (retuned())
 };

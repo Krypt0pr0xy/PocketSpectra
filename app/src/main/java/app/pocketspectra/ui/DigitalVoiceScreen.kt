@@ -321,7 +321,7 @@ internal fun CallCard(c: VoiceCall, highlight: Boolean) {
     }
 }
 
-/** DMR: the Motorola Capacity Plus system the repeater says it belongs to, with what it broadcasts about itself. */
+/** DMR: the Motorola Capacity Plus system the repeater says it belongs to, with its rest channel, busy channels and sites. */
 @Composable
 internal fun CapacityPlusCard(c: CapacityPlus) {
     Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
@@ -336,9 +336,14 @@ internal fun CapacityPlusCard(c: CapacityPlus) {
     }
 }
 
-/** Rest channel, site and neighbour sites of a Capacity Plus system, one line each (only what was sent). */
+/** Rest channel, busy channels, site and neighbour sites of a Capacity Plus system, one line each (only what was sent). */
 internal fun capacityPlusLines(c: CapacityPlus): List<String> = listOfNotNull(
     c.restRepeater?.let { (repeater, slot) -> tr("Ruhekanal LSN {0}: Relais {1}, Zeitschlitz {2}", c.rest, repeater, slot) },
+) + c.busy.orEmpty().map { b ->
+    val (repeater, slot) = b.repeater
+    if (b.private) tr("LSN {0} (Relais {1}, Zeitschlitz {2}): Einzel- oder Datenruf an {3}", b.lsn, repeater, slot, b.id)
+    else tr("LSN {0} (Relais {1}, Zeitschlitz {2}): Sprechgruppe {3}", b.lsn, repeater, slot, b.id)
+} + listOfNotNull(
     if (c.site > 0) tr("Standort {0}", c.site) else null,
     if (c.neighbours.isNotEmpty()) {
         tr("Nachbarstandorte: {0}", c.neighbours.joinToString(", ") { (site, rest) -> if (rest > 0) "$site (LSN $rest)" else "$site" })

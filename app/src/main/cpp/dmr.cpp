@@ -3,6 +3,7 @@
 #include "dmr.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 
 namespace {
@@ -23,6 +24,10 @@ constexpr int64_t kCapAge = 30 * 48000;
 // the samples still in AnalogRx's filters and decimators then are of the old channel (well under
 // 30 ms). kBurstLead: from the first symbol of a data burst to the end of its sync field.
 constexpr int64_t kRetuneGuard = 30 * 48, kBurstLead = 77 * 10;
+// Fragments of a Capacity Plus status: each must come in the next burst of its time slot (60 ms,
+// give or take this many samples), at most this many of them
+constexpr int64_t kFragSlack = 100;
+constexpr int kMaxFrags = 7;
 // Privacy bit of the service options, octet 2 of a call LC (TS 102 361-2 table 7.11: Emergency,
 // Privacy, 2 reserved, Broadcast, OVCM, 2 bits priority)
 constexpr uint8_t kPrivacy = 0x40;
@@ -346,6 +351,7 @@ void DmrDecoder::reset() {
     cap_ = CapacityPlus();
     capFresh_ = false;
     capFrom_ = 0;
+    for (auto& f : capFrag_) f.n = 0;
 }
 
 float DmrDecoder::sampleAt(int64_t pos) const { return hist_[(size_t)(pos & (kHist - 1))]; }
@@ -680,7 +686,7 @@ void DmrDecoder::processBurst(const Pending& q) {
         tr.csbko = b[0] & 0x3F;
         tr.fid = b[1];
         done(Burst::Csbk);
-        capacityPlusCsbk(b, cc, se);
+        capacityPlusCsbk(b, cc, se, slot);
         return;
     }
     Call& c = call_[slot];
@@ -972,20 +978,85 @@ void DmrDecoder::voiceBurst(int64_t se, int slot) {
 // bit of octet 0:
 //   FID (octet 1) 10h, "Motorola Capacity Plus" in both. CSBKO 3Eh: site status ("system
 //   status" / "channel status"), 3Bh: neighbour report ("adjacent sites"), both sources.
-//   Bits 16-17: fragment of a status that takes several CSBKs (both; read by neither for the
-//   rest channel, which every fragment carries). Not used here.
+//   Bits 16-17: fragment of a status that takes several CSBKs: 3 single, 2 first, 0 continuation,
+//   1 last (both: SDRTrunk SegmentIndicator, DSD-FME "FL"). Every fragment carries bits 0-23
+//   (rest channel included); DSD-FME appends bits 24-79 of each continuation to those of the first
+//   fragment, SDRTrunk reads the first fragment alone and marks what lies beyond it as not known.
 //   Rest channel: SDRTrunk bits 19-23 (logical slot number), DSD-FME bits 20-23 with bit 18 the
 //   time slot of the CSBK and bit 19 unknown. The two agree for LSN 1-15 when bit 19 is 0; read
 //   are bits 19-23 and only 1-16 is taken (Capacity Plus has at most 16 logical slots).
-//   Site status, bits 24 on: which logical slots are busy, with the talk group or radio ID on
-//   each. Not read: the app shows what a station says about itself, not who talks to whom.
+//   Site status, bits 24 on (of the assembled status, see capStatusBusy): which logical slots are
+//   busy, with the talk group or radio ID on each.
 //   Neighbour report: bit 24 async/periodic, bits 25-28 the own site, bits 29-31 the number of
 //   neighbours (SDRTrunk); from bit 32 six times 4 bits site and 4 bits its rest channel (both;
 //   DSD-FME lists the entries with a site number other than 0).
 // The system counts from the second CSBK that passed BPTC and CRC with the same colour code, each
 // within kCapAge of the one before; a neighbour report that names other sites makes it Linked
-// Capacity Plus. Nothing here tunes to the rest channel.
-void DmrDecoder::capacityPlusCsbk(const uint8_t b[12], int cc, int64_t se) {
+// Capacity Plus. Nothing here tunes to the rest channel, and nothing of the busy list goes into
+// the call log.
+//
+// The busy list of a site status (bits 24 on, after assembly), as both sources read it, byte by
+// byte from the first:
+//   1. bitmap of LSN 1-8 with group calls (MSB = LSN 1), then one octet of talk group for each
+//      set bit, in LSN order (SDRTrunk getActiveIdentifierMap; DSD-FME bank_one / "tg" at 32+8k),
+//   2. bitmap of LSN 9-16 and their talk groups the same way (both),
+//   3. one octet: if its first bit is set (SDRTrunk; DSD-FME takes any value but 0, and reports
+//      80h and 90h seen), private or data calls follow: bitmap of LSN 1-8, then 16 bits of radio
+//      ID for each set bit (both; SDRTrunk calls them data revert channels with a target radio,
+//      DSD-FME "private or data call(s)" with a target).
+// Where the sources part, the list is not shown rather than possibly wrong:
+//   - DSD-FME also reads a second private bitmap for LSN 9-16 after the first; its own notes call
+//     that unsure, SDRTrunk does not read one. A status that has anything but zeros after part 3
+//     (or after part 2, with no private part) is not shown.
+//   - DSD-FME does not move on after a talk group 0 (it prints "Group"), SDRTrunk does; Capacity
+//     Plus talk groups are 1-255 (SDRTrunk). A talk group or radio ID 0 makes the list not known.
+//   - A flag octet that is not 0 without its first bit set, an LSN with both a group and a
+//     private call, or a list that needs more octets than the status has: not known.
+//   - Fragments: SDRTrunk does not join them, DSD-FME joins whatever comes in the slot (its slot
+//     index is bit 18). Here a first fragment opens the status of its time slot (from the CACH),
+//     each continuation must be the very next burst of that slot (60 ms later) with the same
+//     colour code, the last one closes it; at most seven fragments. Anything else (a fragment
+//     lost, another burst in between, a continuation without a first fragment) drops the status
+//     being assembled, and the busy list stays as the last complete one said until the next
+//     complete status.
+bool DmrDecoder::capStatusBusy(const uint8_t* d, int n, CapacityPlus* c) {
+    c->busyKnown = false;
+    c->busyCount = 0;
+    int p = 0;
+    bool group[17] = {};
+    auto add = [&](int lsn, int id, bool priv) {
+        if (id == 0 || (priv && group[lsn])) return false;
+        if (!priv) group[lsn] = true;
+        c->busy[c->busyCount++] = {lsn, id, priv};
+        return true;
+    };
+    for (int bank = 0; bank < 2; bank++) {
+        if (p >= n) return false;
+        const int map = d[p++];
+        for (int i = 0; i < 8; i++) {
+            if (!(map & (0x80 >> i))) continue;
+            if (p >= n || !add(bank * 8 + i + 1, d[p++], false)) return false;
+        }
+    }
+    if (p < n && d[p] != 0) {
+        if (!(d[p] & 0x80)) return false;
+        p++;
+        if (p >= n) return false;
+        const int map = d[p++];
+        for (int i = 0; i < 8; i++) {
+            if (!(map & (0x80 >> i))) continue;
+            if (p + 1 >= n || !add(i + 1, d[p] << 8 | d[p + 1], true)) return false;
+            p += 2;
+        }
+    }
+    for (; p < n; p++) if (d[p]) return false;
+    // in LSN order
+    std::sort(c->busy, c->busy + c->busyCount, [](const CapacityPlus::Busy& a, const CapacityPlus::Busy& b) { return a.lsn < b.lsn; });
+    c->busyKnown = true;
+    return true;
+}
+
+void DmrDecoder::capacityPlusCsbk(const uint8_t b[12], int cc, int64_t se, int slot) {
     const int csbko = b[0] & 0x3F;
     if (b[1] != 0x10 || (csbko != 0x3E && csbko != 0x3B)) return;
     // a burst that began before the last retune (still in the receive filters, the history or
@@ -1001,6 +1072,31 @@ void DmrDecoder::capacityPlusCsbk(const uint8_t b[12], int cc, int64_t se) {
     // the rest channel as this CSBK gives it; out of range: not known (an older one is not shown as current)
     const int rest = b[2] & 0x1F;
     c.rest = rest >= 1 && rest <= 16 ? rest : 0;
+    if (csbko == 0x3E) {
+        // the busy list: a single fragment, or the fragments of one time slot joined (see above)
+        const int fl = b[2] >> 6;
+        CapFrag& f = capFrag_[slot >= 1 && slot <= 2 ? slot : 0];
+        const bool next = f.n > 0 && f.cc == cc && slot >= 1 && std::llabs(se - f.lastAt - kSlotPeriod) <= kFragSlack;
+        if (fl == 3 || fl == 2) {
+            f.n = 0;
+            if (fl == 3) {
+                capStatusBusy(b + 3, 7, &c);
+            } else if (slot >= 1) {
+                memcpy(f.data, b + 3, 7);
+                f.n = 1;
+            }
+        } else if (!next || f.n >= kMaxFrags) {
+            f.n = 0;  // a fragment lost or out of order: this status is not shown
+        } else {
+            memcpy(f.data + 7 * f.n++, b + 3, 7);
+            if (fl == 1) {
+                capStatusBusy(f.data, 7 * f.n, &c);
+                f.n = 0;
+            }
+        }
+        f.cc = cc;
+        f.lastAt = se;
+    }
     if (csbko == 0x3B) {
         c.site = (b[3] >> 3) & 0x0F;
         const int n = std::min(b[3] & 7, 6);
@@ -1028,6 +1124,7 @@ bool DmrDecoder::capacityPlus(CapacityPlus* out) {
 void DmrDecoder::retuned() {
     // called between two feed() calls (AnalogRx holds its lock for both): head_ is not moving
     capFrom_ = head_ + kRetuneGuard;
+    for (auto& f : capFrag_) f.n = 0;
     std::lock_guard<std::mutex> l(mtx_);
     cap_ = CapacityPlus();
     capFresh_ = false;

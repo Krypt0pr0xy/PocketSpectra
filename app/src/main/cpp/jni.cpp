@@ -365,8 +365,9 @@ JNIEXPORT void JNICALL FN(setM17Decoder)(JNIEnv*, jobject, jboolean on) {
  *  M17: M|kind(V start / H more known / E end)|source|destination|type|CAN|encrypted|signed|latitude|longitude|originator|reflector|text
  *  (type: V voice 3200, W voice + data 1600, D data, P packet, empty = LSF not yet received; CAN -1 = unknown;
  *  each M record tells all that is known of the transmission; the text is the last field and holds no '|')
- *  DMR Capacity Plus: C|cc|linked|rest LSN|site|neighbours as site:rest separated by ',' (0 = not known), at most
- *  one per poll, when a status CSBK came since the last one and the system was seen at least twice */
+ *  DMR Capacity Plus: C|cc|linked|rest LSN|site|neighbours as site:rest separated by ','|busy logical slots as
+ *  LSN:G:talk group or LSN:P:radio ID (private or data call) separated by ',' ("" none, "?" not known); 0 = not known.
+ *  At most one per poll, when a Capacity Plus CSBK came since the last one and the system was seen at least twice */
 JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
     std::string s;
     char line[160];
@@ -384,6 +385,12 @@ JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
         s += line;
         for (int i = 0; i < cap.neighbours; i++) {
             snprintf(line, sizeof line, "%s%d:%d", i ? "," : "", cap.neighbourSite[i], cap.neighbourRest[i]);
+            s += line;
+        }
+        s += "|";
+        if (!cap.busyKnown) s += "?";
+        for (int i = 0; cap.busyKnown && i < cap.busyCount; i++) {
+            snprintf(line, sizeof line, "%s%d:%c:%d", i ? "," : "", cap.busy[i].lsn, cap.busy[i].priv ? 'P' : 'G', cap.busy[i].id);
             s += line;
         }
         s += "\n";

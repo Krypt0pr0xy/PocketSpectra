@@ -15,7 +15,8 @@
 // with a burst A that cannot be found, a transmitter clock 50 and 100 ppm off, noise, a data
 // burst in place of a voice burst, a transmitter that goes without terminator; talker alias
 // in its four formats and GPS Info in the embedded LC. Motorola Capacity Plus status and
-// neighbour CSBKs (made-up values): rest channel, site, neighbours; not from a wrong CRC, another
+// neighbour CSBKs (made-up values): rest channel, site, neighbours, busy logical slots of single and
+// joined statuses (fragments lost, both slots at once); not from a wrong CRC, another
 // feature set or opcode, a single CSBK, two of another colour code or 30 s apart, nor from a
 // conventional repeater.
 // dmr_test --measure [calls] prints lost bursts and bit error rate against noise and clock
@@ -873,7 +874,7 @@ static std::vector<int> csbkBurst(int cc, const std::array<uint8_t, 12>& b, bool
     return dataBits(info, slotType(cc, 3), 0);
 }
 // site status: fragment bits (3 = single), rest channel LSN in bits 19-23; then the busy logical
-// slots with a talk group each, as a busy system sends them (the decoder must not read them)
+// slots: LSN 6 and 8 with talk groups 42 and 43
 static std::array<uint8_t, 12> capStatus(int rest, int fl = 3, int fid = 0x10, int crcOff = 0) {
     return csbkOctets(0x3E, fid, {(uint8_t)(fl << 6 | (rest & 0x1F)), 0x05, 0x2A, 0x2B, 0, 0, 0, 0}, crcOff);
 }
@@ -889,10 +890,35 @@ static std::array<uint8_t, 12> capNeighbours(int rest, int site, const std::vect
     for (size_t i = 0; i < nb.size() && i < 6; i++) d[2 + i] = (uint8_t)(nb[i].first << 4 | nb[i].second);
     return csbkOctets(0x3B, 0x10, d);
 }
+// a site status fragment `fl` (3 single, 2 first, 0 continuation, 1 last) with rest channel 4 and
+// these 7 octets from bit 24 on
+static std::array<uint8_t, 12> capFrag(int fl, const std::vector<uint8_t>& o) {
+    std::array<uint8_t, 8> d{};
+    d[0] = (uint8_t)(fl << 6 | 4);
+    for (size_t i = 0; i < 7 && i < o.size(); i++) d[1 + i] = o[i];
+    return csbkOctets(0x3E, 0x10, d);
+}
+// a status of several octets cut into fragments (first, continuations, last; one = single)
+static std::vector<std::array<uint8_t, 12>> capFrags(std::vector<uint8_t> o) {
+    while (o.size() % 7) o.push_back(0);
+    std::vector<std::array<uint8_t, 12>> r;
+    const size_t n = o.size() / 7;
+    for (size_t i = 0; i < n; i++)
+        r.push_back(capFrag(n == 1 ? 3 : i == 0 ? 2 : i + 1 == n ? 1 : 0, std::vector<uint8_t>(o.begin() + (long)(7 * i), o.begin() + (long)(7 * i + 7))));
+    return r;
+}
+// the busy list as text: "1:G:11,5:P:4660", "?" not known
+static std::string busyText(const DmrDecoder::CapacityPlus& c) {
+    if (!c.busyKnown) return "?";
+    std::string s;
+    for (int i = 0; i < c.busyCount; i++) s += (i ? "," : "") + std::to_string(c.busy[i].lsn) + (c.busy[i].priv ? ":P:" : ":G:") + std::to_string(c.busy[i].id);
+    return s;
+}
 struct CapHeard {
     int reports = 0;  // capacityPlus() answered true
     DmrDecoder::CapacityPlus last;
     int csbks = 0, crcBad = 0;
+    std::vector<std::string> lists;  // the busy list of every report, when it changed
 };
 // what the decoder reports of a repeater sending `slot1` and `slot2`
 static CapHeard hearCap(const std::vector<std::vector<int>>& slot1, const std::vector<std::vector<int>>& slot2, float noise = 0.003f) {
@@ -902,7 +928,11 @@ static CapHeard hearCap(const std::vector<std::vector<int>>& slot1, const std::v
     for (size_t i = 0; i < x.size(); i += 480) {
         l.dec.feed(x.data() + i, std::min<size_t>(480, x.size() - i));
         DmrDecoder::CapacityPlus cp;
-        if (l.dec.capacityPlus(&cp)) { c.reports++; c.last = cp; }
+        if (l.dec.capacityPlus(&cp)) {
+            c.reports++;
+            c.last = cp;
+            if (c.lists.empty() || c.lists.back() != busyText(cp)) c.lists.push_back(busyText(cp));
+        }
     }
     c.csbks = l.h.traced(DmrDecoder::Burst::Csbk);
     c.crcBad = l.h.traced(DmrDecoder::Burst::CrcBad);
@@ -1029,6 +1059,74 @@ static void capacityPlusTest() {
             const auto& p = c.last;
             CHECK(c.reports >= 1 && p.rest == f.rest && p.site == f.site && p.neighbours == f.neighbours && p.linked == f.linked,
                   "%s: Ruhekanal %d (%d), Standort %d (%d), Nachbarn %d (%d), verbunden %d", f.name, p.rest, f.rest, p.site, f.site, p.neighbours, f.neighbours, p.linked);
+        }
+    }
+    // ---- The busy list of the site status (made-up talk groups and radio IDs)
+    // straight into the reader: what is read, and what makes the list not known
+    {
+        struct Read { const char* name; std::vector<uint8_t> o; const char* want; };
+        for (const Read& r : {
+                 Read{"nichts belegt", {0, 0, 0, 0, 0, 0, 0}, ""},
+                 Read{"LSN 1 und 3, LSN 10", {0xA0, 11, 12, 0x40, 200, 0, 0}, "1:G:11,3:G:12,10:G:200"},
+                 Read{"nur LSN 9-16", {0x00, 0x81, 7, 9, 0, 0, 0}, "9:G:7,16:G:9"},
+                 Read{"Gruppe und Einzelruf", {0x40, 5, 0x00, 0x80, 0x0C, 0x01, 0x01, 0x02, 0x02, 0, 0, 0, 0, 0}, "2:G:5,5:P:257,6:P:514"},
+                 Read{"Kennzeichen 90h", {0x00, 0x00, 0x90, 0x01, 0x30, 0x39, 0}, "8:P:12345"},
+                 Read{"Sprechgruppe 0", {0xA0, 11, 0, 0, 0, 0, 0}, "?"},
+                 Read{"Funk-ID 0", {0x00, 0x00, 0x80, 0x01, 0, 0, 0}, "?"},
+                 Read{"Kennzeichen 40h", {0x00, 0x00, 0x40, 0x01, 0x30, 0x39, 0}, "?"},
+                 Read{"Gruppe und Einzelruf auf LSN 2", {0x40, 5, 0x00, 0x80, 0x40, 0x01, 0x01}, "?"},
+                 Read{"mehr Bits als Bytes", {0xFF, 1, 2, 3, 4, 5, 6}, "?"},
+                 Read{"LSN 9-16: mehr Bits als Bytes", {0x00, 0xFF, 1, 2, 3, 4, 5}, "?"},
+                 Read{"Einzelruf-ID abgeschnitten", {0x00, 0x00, 0x80, 0x03, 0x01, 0x01, 0x02}, "?"},
+                 Read{"Rest nicht null (zweite Einzelruf-Gruppe?)", {0x00, 0x00, 0x80, 0x01, 0x01, 0x01, 0x80, 0x01, 0x02, 0x02, 0, 0, 0, 0}, "?"},
+                 Read{"Rest nicht null ohne Einzelrufteil", {0x80, 3, 0x00, 0x00, 0x00, 0x07, 0}, "?"}}) {
+            DmrDecoder::CapacityPlus c;
+            DmrDecoder::capStatusBusy(r.o.data(), (int)r.o.size(), &c);
+            CHECK(busyText(c) == r.want, "Belegung lesen, %s: «%s» (%s)", r.name, busyText(c).c_str(), r.want);
+        }
+    }
+    // through the receiver: single and joined statuses, fragments lost, both slots
+    {
+        const std::vector<uint8_t> a = {0xA0, 11, 12, 0x40, 200, 0, 0};                     // single
+        const std::vector<uint8_t> b = {0xA0, 11, 12, 0x40, 200, 0x80, 0x08, 0x12, 0x34};   // two fragments
+        const std::vector<uint8_t> c3 = {0x7F, 21, 22, 23, 24, 25, 26, 27, 0xC0, 28, 29, 0x80, 0x80, 0x04, 0xD2};  // three
+        const std::vector<uint8_t> d = {0x00, 0x40, 99, 0x80, 0x20, 0xAB, 0xCD};             // single, other slots
+        const std::string ta = "1:G:11,3:G:12,10:G:200", tb = "1:G:11,3:G:12,5:P:4660,10:G:200",
+                          tc = "1:P:1234,2:G:21,3:G:22,4:G:23,5:G:24,6:G:25,7:G:26,8:G:27,9:G:28,10:G:29", td = "3:P:43981,10:G:99";
+        struct Run { const char* name; std::vector<std::array<uint8_t, 12>> s1, s2; std::vector<std::string> want; };
+        auto cat = [](std::vector<std::array<uint8_t, 12>> x, const std::vector<std::array<uint8_t, 12>>& y) { x.insert(x.end(), y.begin(), y.end()); return x; };
+        const auto A = capFrags(a), B = capFrags(b), C = capFrags(c3), D = capFrags(d);
+        const std::array<uint8_t, 12> none{};  // an idle burst instead (all zero octets: no CSBK)
+        auto badCrc = [](std::array<uint8_t, 12> x) { x[11] ^= 1; return x; };
+        std::vector<Run> runs = {
+            {"ein Fragment", cat(A, A), {}, {ta}},
+            {"zwei Fragmente", cat(A, cat(B, B)), {}, {ta, tb}},
+            {"drei Fragmente", cat(A, cat(C, C)), {}, {ta, tc}},
+            // the last fragment lost: the list stays as the last complete one said
+            {"letztes Fragment fehlt", cat(A, cat(A, {B[0], none, none})), {}, {ta}},
+            // the middle one lost (an idle burst in its place), then the last: not joined
+            {"mittleres Fragment fehlt", cat(A, cat(A, {C[0], none, C[2]})), {}, {ta}},
+            // the middle one with a wrong CRC (it still takes its burst), then the last
+            {"mittleres Fragment mit falscher CRC", cat(A, cat(A, {C[0], badCrc(C[1]), C[2]})), {}, {ta}},
+            // a continuation and a last fragment without a first one
+            {"ohne erstes Fragment", cat(A, cat(A, {C[1], C[2]})), {}, {ta}},
+            // fragments of both slots at the same time, each joined in its own slot
+            // (the singles alternate until then; B and C are sent at the same time, C one longer)
+            {"beide Zeitschlitze verschränkt", cat(A, cat(A, B)), cat(D, cat(D, C)), {td, ta, td, tb, tc}},
+            // an inconsistent complete status: the list is not known until the next good one
+            {"Sprechgruppe 0, dann wieder gut", cat(A, cat(A, cat(capFrags({0xA0, 11, 0, 0, 0, 0, 0}), A))), {}, {ta, "?", ta}},
+        };
+        for (auto& r : runs) {
+            std::vector<std::vector<int>> s1, s2;
+            for (size_t i = 0; i < std::max(r.s1.size(), r.s2.size()); i++) {
+                s1.push_back(i < r.s1.size() && r.s1[i] != none ? csbkBurst(3, r.s1[i]) : idle());
+                s2.push_back(i < r.s2.size() && r.s2[i] != none ? csbkBurst(3, r.s2[i]) : idle());
+            }
+            CapHeard h = hearCap(s1, s2);
+            std::string got, want;
+            for (auto& x : h.lists) got += (got.empty() ? "" : " | ") + x;
+            for (auto& x : r.want) want += (want.empty() ? "" : " | ") + x;
+            CHECK(got == want, "Belegung, %s: %s (%s)", r.name, got.c_str(), want.c_str());
         }
     }
     // another channel: the sightings before it do not count, two after it do

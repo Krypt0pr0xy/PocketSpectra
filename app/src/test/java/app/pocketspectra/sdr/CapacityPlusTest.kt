@@ -100,4 +100,42 @@ class CapacityPlusTest {
         r.handle("C|4|0|9|0|", now = 11_005, polledAt = 11_000)
         assertEquals(11_005L, r.capacityPlus.value?.seen)
     }
+
+    @Test fun busyChannelsAreListedUnderTheRestChannel() {
+        val r = runner()
+        r.handle("C|4|0|7|0||1:G:11,3:G:12,5:P:4660,10:G:200", now = 1000)
+        val c = r.capacityPlus.value!!
+        assertEquals(listOf(CapacityPlusBusy(1, false, 11), CapacityPlusBusy(3, false, 12), CapacityPlusBusy(5, true, 4660), CapacityPlusBusy(10, false, 200)), c.busy)
+        assertEquals(
+            listOf(
+                "Ruhekanal LSN 7: Relais 4, Zeitschlitz 1",
+                "LSN 1 (Relais 1, Zeitschlitz 1): Sprechgruppe 11",
+                "LSN 3 (Relais 2, Zeitschlitz 1): Sprechgruppe 12",
+                "LSN 5 (Relais 3, Zeitschlitz 1): Einzel- oder Datenruf an 4660",
+                "LSN 10 (Relais 5, Zeitschlitz 2): Sprechgruppe 200",
+            ),
+            capacityPlusLines(c),
+        )
+        // the next status: LSN 3 has fallen idle, the list is replaced
+        r.handle("C|4|0|7|0||1:G:11", now = 1200)
+        assertEquals(listOf(CapacityPlusBusy(1, false, 11)), r.capacityPlus.value!!.busy)
+        // all idle, and not known: no busy lines
+        r.handle("C|4|0|7|0||", now = 1400)
+        assertEquals(emptyList<CapacityPlusBusy>(), r.capacityPlus.value!!.busy)
+        r.handle("C|4|0|7|0||?", now = 1600)
+        assertNull(r.capacityPlus.value!!.busy)
+        assertEquals(listOf("Ruhekanal LSN 7: Relais 4, Zeitschlitz 1"), capacityPlusLines(r.capacityPlus.value!!))
+        // nothing of it goes into the call log
+        assertTrue(r.calls.value.isEmpty())
+    }
+
+    @Test fun busyOutOfRangeDropsTheRecord() {
+        val r = runner()
+        for (bad in listOf("0:G:5", "17:G:5", "3:G:0", "3:G:256", "3:P:0", "3:P:65536", "3:X:5", "3:G", "3:G:5:1", "a:G:5", "3:G:x")) {
+            r.handle("C|4|0|7|0||1:G:11,$bad", now = 1000)
+            assertNull(bad, r.capacityPlus.value)
+        }
+        r.handle("C|4|0|7|0||3:P:65535", now = 1000)
+        assertEquals(listOf(CapacityPlusBusy(3, true, 65535)), r.capacityPlus.value!!.busy)
+    }
 }

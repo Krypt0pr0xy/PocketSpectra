@@ -22,3 +22,15 @@ es Sitios vecinos: {0}
 fr Sites voisins : {0}
 pt Sites vizinhos: {0}
 zh 相邻站点：{0}
+#1312
+en LSN {0} (repeater {1}, time slot {2}): private or data call to {3}
+es LSN {0} (repetidor {1}, intervalo {2}): llamada privada o de datos a {3}
+fr LSN {0} (relais {1}, intervalle {2}) : appel privé ou de données vers {3}
+pt LSN {0} (repetidora {1}, intervalo {2}): chamada privada ou de dados para {3}
+zh LSN {0}（中继台 {1}，时隙 {2}）：个呼或数据呼叫至 {3}
+#1313
+en LSN {0} (repeater {1}, time slot {2}): talk group {3}
+es LSN {0} (repetidor {1}, intervalo {2}): grupo de conversación {3}
+fr LSN {0} (relais {1}, intervalle {2}) : groupe de conversation {3}
+pt LSN {0} (repetidora {1}, intervalo {2}): grupo de conversa {3}
+zh LSN {0}（中继台 {1}，时隙 {2}）：通话组 {3}

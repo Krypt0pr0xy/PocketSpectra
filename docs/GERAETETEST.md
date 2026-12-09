@@ -53,7 +53,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **D-07** D-STAR (Relais oder Funkgerät, Betriebsart D-STAR): Rufzeichen MY/UR und RPT1/RPT2 stimmen, Text und Position erscheinen, wenn gesendet; mitten in einer Sendung einschalten: Rufzeichen kommen nach; kein Ton; Kanalsuche hält bei D-STAR
 - [ ] **D-08** System Fusion (Relais oder Funkgerät, Betriebsart YSF, digital schmal „DN“ und breit „VW“): Quelle, Ziel, Downlink/Uplink stimmen; mitten in einer Sendung einschalten: Rufzeichen kommen nach; kein Ton; Kanalsuche hält bei C4FM
 - [ ] **D-09** M17-Relais oder -Funkgerät (2 m / 70 cm): Rufzeichen und Sprache verständlich; beim Einschalten mitten in einer Sendung erscheinen die Rufzeichen nach einer knappen halben Sekunde
-- [ ] **D-10** DMR-Relais eines Capacity-Plus-Systems (nur wo eines in Reichweite ist; auf den Ruhekanal stellen, er sendet dauernd): nach wenigen Sekunden „Capacity Plus“ (bei mehreren verbundenen Standorten „Linked Capacity Plus“) mit dem Ruhekanal, der zum Relais passt; ein Amateurfunk-Relais zeigt nie „Capacity Plus“; nach dem Wechsel auf eine andere Frequenz ist die Anzeige weg
+- [ ] **D-10** DMR-Relais eines Capacity-Plus-Systems (nur wo eines in Reichweite ist; auf den Ruhekanal stellen, er sendet dauernd): nach wenigen Sekunden „Capacity Plus“ (bei mehreren verbundenen Standorten „Linked Capacity Plus“) mit dem Ruhekanal, der zum Relais passt; während auf anderen Kanälen gesprochen wird, stehen sie mit ihrer Sprechgruppe darunter und verschwinden nach dem Gespräch; ein Amateurfunk-Relais zeigt nie „Capacity Plus“; nach dem Wechsel auf eine andere Frequenz ist die Anzeige weg
 
 **DAB+**
 - [ ] **B-01** DAB+ Suchlauf: Sender werden gefunden

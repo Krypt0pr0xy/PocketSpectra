@@ -48,11 +48,18 @@ data class VoiceCall(
     val seconds: Long get() = ((if (end == 0L) System.currentTimeMillis() else end) - start) / 1000
 }
 
+/** A busy logical slot of a Capacity Plus site: talk group 1-255, or with [private] the radio ID 1-65535 a private or data call goes to. */
+data class CapacityPlusBusy(val lsn: Int, val private: Boolean, val id: Int) {
+    /** Repeater (1, 2, ...) and time slot (1/2) of the logical slot. */
+    val repeater: Pair<Int, Int> get() = (lsn + 1) / 2 to 2 - lsn % 2
+}
+
 /**
- * Motorola Capacity Plus as a DMR repeater broadcasts it about itself (the engine reads its status
- * and neighbour CSBKs; the talk groups and radio IDs in them are not read). [rest] = logical slot
- * number of the rest channel 1-16 (0 = not known), [site] = own site number (0 = not sent),
- * [neighbours] = site number and its rest channel (0 = not sent), [seen] = when it was last heard.
+ * Motorola Capacity Plus as a DMR repeater broadcasts it (the engine reads its status and
+ * neighbour CSBKs). [rest] = logical slot number of the rest channel 1-16 (0 = not known),
+ * [site] = own site number (0 = not sent), [neighbours] = site number and its rest channel (0 =
+ * not sent), [busy] = the busy logical slots of the last complete status (null = not known),
+ * [seen] = when it was last heard. Shown only; nothing of it goes into the call log.
  */
 data class CapacityPlus(
     val colorCode: Int,
@@ -61,6 +68,7 @@ data class CapacityPlus(
     val site: Int,
     val neighbours: List<Pair<Int, Int>>,
     val seen: Long,
+    val busy: List<CapacityPlusBusy>? = null,
 ) {
     /** Repeater (1, 2, ...) and time slot (1/2) of the rest channel, null if not known. */
     val restRepeater: Pair<Int, Int>? get() = if (rest in 1..16) (rest + 1) / 2 to 2 - rest % 2 else null
@@ -72,7 +80,7 @@ data class CapacityPlus(
         /** After a frequency change, records from polls begun before this time has passed are dropped. */
         const val SETTLE_MS = 500L
 
-        /** C|cc|linked|rest LSN|site|site:rest,site:rest… -> the state, null if a field is out of range. */
+        /** C|cc|linked|rest LSN|site|site:rest,…|LSN:G:talk group,LSN:P:radio ID,… ("?" not known) -> the state, null if a field is out of range. */
         fun parse(p: List<String>, now: Long): CapacityPlus? {
             if (p.size < 6 || p[0] != "C") return null
             val cc = p[1].toIntOrNull()?.takeIf { it in 0..15 } ?: return null
@@ -83,7 +91,18 @@ data class CapacityPlus(
                 if (a !in 1..15 || b !in 0..15) return null
                 a to b
             }
-            return CapacityPlus(cc, p[2] == "1", rest, site, nb.take(6), now)
+            val busy = when (val b = p.getOrNull(6)) {
+                null, "?" -> null
+                else -> b.split(',').filter { it.isNotEmpty() }.map { e ->
+                    val f = e.split(':')
+                    val lsn = f.getOrNull(0)?.toIntOrNull()?.takeIf { it in 1..16 } ?: return null
+                    val private = when (f.getOrNull(1)) { "G" -> false; "P" -> true; else -> return null }
+                    val id = f.getOrNull(2)?.toIntOrNull()?.takeIf { if (private) it in 1..65535 else it in 1..255 } ?: return null
+                    if (f.size != 3) return null
+                    CapacityPlusBusy(lsn, private, id)
+                }.take(16)
+            }
+            return CapacityPlus(cc, p[2] == "1", rest, site, nb.take(6), now, busy)
         }
     }
 }

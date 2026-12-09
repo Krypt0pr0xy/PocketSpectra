@@ -5246,5 +5246,13 @@
 [
 "Nachbarstandorte: {0}",
 "ui/DigitalVoiceScreen.kt:344"
+],
+[
+"LSN {0} (Relais {1}, Zeitschlitz {2}): Einzel- oder Datenruf an {3}",
+"ui/DigitalVoiceScreen.kt:344"
+],
+[
+"LSN {0} (Relais {1}, Zeitschlitz {2}): Sprechgruppe {3}",
+"ui/DigitalVoiceScreen.kt:345"
 ]
 ]
