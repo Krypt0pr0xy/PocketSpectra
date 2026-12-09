@@ -5278,5 +5278,21 @@
 [
 "Bei {0} MHz liegt der Träger oder die Mitte des Senders. Er wird nie als Störung markiert. Stelle genau auf den Sender ein, damit ein Pfeifton daneben gefunden wird; eine Linie genau in der Kanalmitte markierst du etwas daneben eingestellt oder in SSB.",
 "ui/SpurMark.kt:79"
+],
+[
+"Von Hand markierte Störsignale werden in jeder Empfangsart entfernt, auch im gehörten Kanal und bei ausgeschalteter automatischer Erkennung, nur nicht auf dem Träger des Senders in AM und FM. Eine schwache Linie dicht neben einem starken Träger kann der Filter oft nicht halten; sie bleibt dann hörbar und gilt als nicht entfernt.",
+"ui/SettingsSheet.kt:179"
+],
+[
+"Bei {0} MHz: {1} kHz breit, {2} dB über dem Rauschen. Es wird ab jetzt aus dem Empfang entfernt, wo der Filter es halten kann; ein schwacher Pfeifton dicht neben einem starken Träger bleibt manchmal. Was gerade entfernt wird, zeigen „FILTER“ und ein gefülltes Dreieck im Spektrum. Die Markierung bleibt auch nach einem Neustart; löschen unter Einstellungen → Störungen.",
+"ui/SpurMark.kt:70"
+],
+[
+"Bei {0} MHz liegt die stärkste Linie im Kanal. In AM und FM gilt sie als Träger des Senders und wird nie als Störung markiert, auch nicht, wenn etwas daneben eingestellt ist; ein schwächerer Pfeifton daneben wird gefunden. Ist die Linie selbst die Störung (allein im Kanal oder stärker als der Sender), markiere sie in CW genau auf sie eingestellt oder in USB etwa 1 kHz darunter. In AM und FM wird sie dann nur entfernt, solange der Träger des Senders genau in der Kanalmitte zu sehen ist.",
+"ui/SpurMark.kt:80"
+],
+[
+"Eigene Störsignale: keine. Im Radio so einstellen, dass die Störung im Kanal liegt, und über dem Spektrum „Störung“ tippen. In AM und FM wird der Träger des Senders nie markiert; eine Linie allein im Kanal markierst du in CW oder USB.",
+"ui/SpurMark.kt:115"
 ]
 ]

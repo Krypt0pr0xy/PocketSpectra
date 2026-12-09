@@ -176,7 +176,7 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 }
             }
             ManualSpurList()
-            Text(tr("Von Hand markierte Störsignale werden in jeder Empfangsart entfernt, auch im gehörten Kanal, und auch bei ausgeschalteter automatischer Erkennung."), color = TextDim, fontSize = Type.Caption)
+            Text(tr("Von Hand markierte Störsignale werden in jeder Empfangsart entfernt, auch im gehörten Kanal und bei ausgeschalteter automatischer Erkennung, nur nicht auf dem Träger des Senders in AM und FM. Eine schwache Linie dicht neben einem starken Träger kann der Filter oft nicht halten; sie bleibt dann hörbar und gilt als nicht entfernt."), color = TextDim, fontSize = Type.Caption)
 
             SectionTitle(tr("Hardware"))
             SwitchRow(

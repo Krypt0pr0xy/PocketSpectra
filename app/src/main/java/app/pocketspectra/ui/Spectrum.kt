@@ -334,9 +334,10 @@ fun SpectrumWaterfall(
                 drawPath(path, Accent, style = Stroke(width = 1.5.dp.toPx()))
             }
 
-            // interference lines: a triangle at the top of the spectrum, filled for a line marked by
-            // hand (removed, hidden in the waterfall), an outline with a dashed line down to the scale
-            // for one found automatically (only reported: it stays visible and audible)
+            // interference lines at the top of the spectrum (spurShape): a filled triangle while the
+            // line is removed (hidden in the waterfall); an outlined diamond for a line marked by hand
+            // that is not removed now; an outlined triangle with a dashed line down to the scale for
+            // one found automatically (only reported). Lines that stay are visible and audible.
             if (spurs.isNotEmpty()) {
                 val top = if (showBands) 17.dp.toPx() else 2.dp.toPx()
                 val half = 5.dp.toPx()
@@ -346,11 +347,17 @@ fun SpectrumWaterfall(
                     val x = ((l.hz - viewStart) / viewSpan * w).toFloat()
                     if (x < 0f || x > w) continue
                     val tri = Path().apply { moveTo(x - half, top); lineTo(x + half, top); lineTo(x, tip); close() }
-                    if (l.manual) {
-                        drawPath(tri, Warn)
-                    } else {
-                        drawLine(Warn.copy(alpha = 0.7f), Offset(x, tip), Offset(x, specH), 1.dp.toPx(), pathEffect = dash)
-                        drawPath(tri, Warn, style = Stroke(width = 1.5.dp.toPx()))
+                    when (spurShape(l)) {
+                        SpurShape.REMOVED -> drawPath(tri, Warn)
+                        SpurShape.MARKED_KEPT -> {
+                            val mid = (top + tip) / 2
+                            val diamond = Path().apply { moveTo(x, top); lineTo(x + half, mid); lineTo(x, tip); lineTo(x - half, mid); close() }
+                            drawPath(diamond, Warn, style = Stroke(width = 1.5.dp.toPx()))
+                        }
+                        SpurShape.FOUND -> {
+                            drawLine(Warn.copy(alpha = 0.7f), Offset(x, tip), Offset(x, specH), 1.dp.toPx(), pathEffect = dash)
+                            drawPath(tri, Warn, style = Stroke(width = 1.5.dp.toPx()))
+                        }
                     }
                 }
             }
