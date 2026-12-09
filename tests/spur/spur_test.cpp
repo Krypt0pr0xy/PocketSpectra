@@ -9,13 +9,18 @@
 //   wide     DAB (2.048 MS/s, flat OFDM block) and ADS-B (2.4 MS/s, 1 us pulses) on raw cu8 bytes:
 //            wobbling lines removed by SpurCanceller::processCu8, the wanted signal left as it was
 //   manual   marking by hand: a lone carrier (which the automatic search rightly leaves alone) is
-//            found, listed and kept; noise, a broad UKW station, the DC spike are refused
+//            found, listed and kept; noise, a broad UKW station, the DC spike are refused. Beside a
+//            tuned AM station the whistle is marked, never its carrier nor its sidebands; the carrier
+//            alone gives nothing marked; at 1.92 MS/s a whistle one bin from it cannot be told apart
 //   protect  wideband modes: an automatic line inside the decoder's spectrum (DAB ensemble) is
 //            untouched, one outside removed, a marked one removed wherever it is; with the whole band
 //            in use (ADS-B, 433 MHz) and automatic lines only the samples stay bit-exact, unconverted
 //   channel  marked lines in the analog channel (ChannelSpurs): a whistle in an AM channel removed,
 //            the station kept; rate change, tuning, drift, a stronger line, a signal on the line, at
-//            most four notches, a sample that is not a number; automatic lines never touched
+//            most four notches, a sample that is not a number; automatic lines never touched; a line
+//            marked on the tuned carrier left alone and not reported; USB and LSB by their real passband
+//            (both whistles in USB removed, one on the other side outside); a neighbouring line is not
+//            reported as removed with a removed one
 //   ppm      the clock-harmonic rule in the stick's frame: 432 and 864 MHz, 0/5/20/50 ppm, both rates
 //   scan     the scanner's spectrum leaves listed lines out, the waterfall keeps them
 // Usage: spur_test [detect|protect|wide|manual|channel|ppm|scan]
@@ -326,6 +331,33 @@ static void testDetect() {
     check(visible && hidden, "gelistete Linie bleibt sichtbar (%s); erst wenn sie entfernt wird, ausgeblendet und als entfernt gemeldet (%s)",
           visible ? "ja" : "nein", hidden ? "ja" : "nein");
   }
+  // a line 2 kHz beside a removed one is neither reported as removed nor hidden (it is not the same line)
+  {
+    SpurDetector det;
+    const std::vector<Sig> two = {{144.0e6, 0, -40}, {144.010e6, 0, -40}};
+    det.addManual(144.0e6, 500);
+    det.addManual(144.010e6, 500);
+    runFrames(det, two, 144.3e6, 2, rng);
+    det.setFiltered({144.0e6});
+    auto a = det.active();
+    int filt = 0;
+    for (auto& x : a) filt += x.filtered;
+    std::vector<float> db(1024), shown;
+    frame(db, 144.3e6, 1.92e6, two, rng, 0);
+    shown = db;
+    det.hide(shown.data(), 1024, (int64_t)144.3e6, 1920000);
+    check(a.size() == 2 && filt == 1, "Linie 10 kHz neben einer entfernten: nur die entfernte als entfernt gemeldet (%d von %zu)", filt, a.size());
+    // the guard of the tuned station: a marked line there is neither reported nor hidden, not even
+    // in the scanner's spectrum
+    det.setFiltered({144.0e6, 144.010e6}, {{144.010e6 + 100, 300 + 1875}});
+    a = det.active();
+    filt = 0;
+    for (auto& x : a) filt += x.filtered && std::fabs(x.hz - 144.010e6) < 500;
+    shown = db;
+    det.hide(shown.data(), 1024, (int64_t)144.3e6, 1920000, true);
+    const int k = (int)std::lround((144.010e6 - 144.3e6) / (1.92e6 / 1024) + 512);
+    check(filt == 0 && shown[k] == db[k], "markierte Linie auf dem Träger des eingestellten Senders: nicht als entfernt gemeldet, auch im Scanner-Spektrum sichtbar");
+  }
   // switched off: no automatic line listed; a marked line stays (the switch is the automatic part)
   {
     SpurDetector det;
@@ -600,6 +632,47 @@ static void testManual() {
   check(det.manualLines().size() == 2 && finite && mn.code == SpurMark::NoData && mw.code == SpurMark::NoData && listed(det.lines(), 145.3007e6),
         "ungültige Werte (NaN, negativ, unendlich) nicht übernommen, %zu markierte Linien", det.manualLines().size());
 
+  // Beside a tuned AM station (as Engine::markSpur asks: the channel, a guard around the carrier).
+  // Averaged spectrum as in the review of the button: carrier -20 dB, 1 kHz tone sidebands -35 dB,
+  // a whistle -45 dB 1.5 kHz above the carrier. At the narrow input (234 Hz per bin) the whistle is
+  // marked; never the carrier, never a sideband (mirrored across the carrier). The carrier alone:
+  // nothing is marked, the answer says it is the station's.
+  {
+    std::mt19937 r2(7);
+    const double fs = 240000, c = 145.0e6, st = 145.05e6, res = fs / 1024;
+    const std::vector<std::pair<double, double>> guard = {{st, 300 + res}};
+    const std::vector<Sig> sigs = {{st, 0, -20, -15, 1000}, {st + 1500, 0, -45}};
+    SpurDetector d1;
+    runFrames(d1, sigs, c, 2, r2, fs);
+    SpurMark w = d1.mark(st - 5000, st + 5000, guard);
+    check(w.code == SpurMark::Ok && std::fabs(w.hz - (st + 1500)) < res && d1.manualLines().size() == 1,
+          "AM-Sender mit Pfeifton 1,5 kHz daneben (240 kS/s): der Pfeifton markiert (%+.0f Hz vom Träger), nicht der Träger", w.hz - st);
+    SpurDetector d2;
+    runFrames(d2, {{st, 0, -20, -15, 1000}}, c, 2, r2, fs);
+    SpurMark o = d2.mark(st - 5000, st + 5000, guard);
+    check(o.code == SpurMark::AtCarrier && d2.manualLines().empty() && std::fabs(o.hz - st) < res,
+          "nur der Träger (mit Seitenbändern) im Kanal: nichts markiert, Antwort „Träger des Senders“ (%d)", o.code);
+    // tuned onto the whistle instead of the station: the stronger line beside is the carrier, not marked
+    SpurDetector d5;
+    runFrames(d5, sigs, c, 2, r2, fs);
+    SpurMark tw = d5.mark(st + 1500 - 5000, st + 1500 + 5000, {{st + 1500, 300 + res}});
+    check(tw.code == SpurMark::AtCarrier && d5.manualLines().empty() && std::fabs(tw.hz - st) < res,
+          "auf den Pfeifton statt den Sender eingestellt: der stärkere Träger daneben wird nicht markiert (%d)", tw.code);
+    // the stick's full rate (1875 Hz per bin): the whistle lies in the carrier's own bin, the button
+    // cannot tell it apart and marks nothing
+    SpurDetector d3;
+    const double resW = 1.92e6 / 1024;
+    runFrames(d3, sigs, 144.8e6, 2, r2, 1.92e6);
+    SpurMark ww = d3.mark(st - 5000, st + 5000, {{st, 300 + resW}});
+    check(ww.code == SpurMark::AtCarrier && d3.manualLines().empty(),
+          "dasselbe bei 1,92 MS/s (1875 Hz je Bin): Pfeifton nicht vom Träger zu trennen, nichts markiert (%d)", ww.code);
+    // without a guard (wideband modes, the old behaviour) the carrier would have been taken
+    SpurDetector d4;
+    runFrames(d4, sigs, c, 2, r2, fs);
+    SpurMark ng = d4.mark(st, 5000);
+    check(ng.code == SpurMark::Ok && std::fabs(ng.hz - st) < res, "zum Vergleich ohne Schutzzone: der Träger wäre markiert worden (%+.0f Hz)", ng.hz - st);
+  }
+
 }
 
 // Marked lines after a restart and after drifting (frames straight into the detector).
@@ -653,6 +726,8 @@ static void testChannel() {
   const double tuned = 300000;  // the station relative to the stick centre
   const double cAmp = 0.2, wAmp = 0.05;
   auto marked = [&](double off, double amp) { return SpurLine{tuned + off, 300.f, (float)(20 * std::log10(amp)), true}; };
+  // an AM channel 8 kHz wide (AnalogRx::channelBand: carrier guard 300 Hz + a bin at the narrow input)
+  const ChannelBand am{-4000.f, 4000.f, 300.f + 234.f}, noGuard{-4000.f, 4000.f, 0.f};
   // An AM station (carrier at 0 Hz, 1 kHz tone, 50 %) and a whistle (offset, amplitude may change),
   // plus noise, at rate fs. tuned + shift: where the channel is now.
   struct Gen {
@@ -678,7 +753,7 @@ static void testChannel() {
     for (int b = 0; b < (int)(8 * fs / x.size()); b++) {
       g.fill(x, 1500, wAmp, cAmp);
       std::vector<cf> y = x;
-      cs.process(y.data(), y.size(), (float)fs, tuned, 8000);
+      cs.process(y.data(), y.size(), (float)fs, tuned, am);
       if (g.t >= 5) { in.insert(in.end(), x.begin(), x.end()); out.insert(out.end(), y.begin(), y.end()); }
     }
     const double gone = 10 * std::log10(narrowPow(in, 1500, fs) / narrowPow(out, 1500, fs));
@@ -697,7 +772,7 @@ static void testChannel() {
     for (int b = 0; b < (int)(6 * fs2 / x.size()); b++) {
       g2.fill(x, 1500, wAmp, cAmp);
       std::vector<cf> y = x;
-      cs.process(y.data(), y.size(), (float)fs2, tuned, 8000);
+      cs.process(y.data(), y.size(), (float)fs2, tuned, am);
       if (b == 0) firstUntouched = y == x;
       if (g2.t >= 4) { in2.insert(in2.end(), x.begin(), x.end()); out2.insert(out2.end(), y.begin(), y.end()); }
     }
@@ -705,7 +780,7 @@ static void testChannel() {
     check(firstUntouched && gone2 >= 20, "Wechsel auf 192 kHz: erster Block unberührt (%s), danach %.1f dB gedämpft", firstUntouched ? "ja" : "nein", gone2);
     // c) another station 25 kHz away: the line lies outside the channel, its filter removes it
     std::vector<cf> y = x;
-    cs.process(y.data(), y.size(), (float)fs2, tuned + 25000, 8000);
+    cs.process(y.data(), y.size(), (float)fs2, tuned + 25000, am);
     check(y == x && cs.working() == 0 && cs.removed().size() == 1, "Kanal 25 kHz daneben: Linie außerhalb, Kanalfilter entfernt sie, Abtastwerte unberührt");
   }
   {
@@ -721,7 +796,7 @@ static void testChannel() {
       g.fill(x, 0, 0, cAmp);
       for (auto& z : x) { ph = std::fmod(ph + 2 * M_PI * off / fs, 2 * M_PI); z += cf((float)(wAmp * std::cos(ph)), (float)(wAmp * std::sin(ph))); }
       std::vector<cf> y = x;
-      cs.process(y.data(), y.size(), (float)fs, tuned, 8000);
+      cs.process(y.data(), y.size(), (float)fs, tuned, am);
       if (t >= 10.5) { in.insert(in.end(), x.begin(), x.end()); out.insert(out.end(), y.begin(), y.end()); }
     }
     const double gone = 10 * std::log10(narrowPow(in, 3500, fs) / narrowPow(out, 3500, fs));
@@ -742,7 +817,7 @@ static void testChannel() {
       if (keyed)
         for (auto& z : x) { kph = std::fmod(kph + 2 * M_PI * 1520 / fs, 2 * M_PI); z += cf((float)(0.5 * std::cos(kph)), (float)(0.5 * std::sin(kph))); }
       std::vector<cf> y = x;
-      cs.process(y.data(), y.size(), (float)fs, tuned, 8000);
+      cs.process(y.data(), y.size(), (float)fs, tuned, am);
       std::vector<cf> a(x), o(y);
       if (t >= 15 && t < 17.5) { pin += narrowPow(a, 1500, fs); pout += narrowPow(o, 1500, fs); }
       if (t >= 18.5 && t < 20) { sin_ += narrowPow(a, 1520, fs); sout += narrowPow(o, 1520, fs); }
@@ -771,7 +846,7 @@ static void testChannel() {
           z += cf((float)(a * std::cos(ph[i])), (float)(a * std::sin(ph[i])));
         }
       auto t0 = std::chrono::steady_clock::now();
-      cs.process(x.data(), x.size(), (float)fs, tuned, 8000);
+      cs.process(x.data(), x.size(), (float)fs, tuned, noGuard);  // the lines' places, not the carrier, matter here
       sec += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     }
     printf("   Rechenzeit: 4 Kerben bei 192 kHz: %.2f %% eines Kerns (nur zur Information)\n", 100 * sec / 10);
@@ -791,7 +866,7 @@ static void testChannel() {
       g.fill(x, 1500, wAmp, cAmp);
       if (b == 30) x[100] = cf(NAN, 0);
       std::vector<cf> y = x;
-      cs.process(y.data(), y.size(), (float)fs, tuned, 8000);
+      cs.process(y.data(), y.size(), (float)fs, tuned, am);
       if (g.t >= 8) { in.insert(in.end(), x.begin(), x.end()); out.insert(out.end(), y.begin(), y.end()); }
     }
     bool finite = true;
@@ -800,9 +875,68 @@ static void testChannel() {
     ChannelSpurs ca;
     ca.setLines({{tuned + 1500, 300.f, (float)(20 * std::log10(wAmp)), false}});
     std::vector<cf> y = x;
-    ca.process(y.data(), y.size(), (float)fs, tuned, 8000);
+    ca.process(y.data(), y.size(), (float)fs, tuned, am);
     check(finite && gone >= 20 && y == x && ca.removed().empty(),
           "ungültiger Abtastwert: danach endlich und wieder %.1f dB gedämpft; automatische Linie im Kanal: unberührt", gone);
+  }
+  {
+    // j) a line marked earlier, tuned elsewhere, lies on the carrier of the AM station tuned now: in
+    //    the guard, so not notched (carrier and sidebands as they were) and not reported as removed
+    const double fs = 48000;
+    ChannelSpurs cs;
+    cs.setLines({marked(80, cAmp)});  // measured 80 Hz beside the carrier, a bin's error
+    Gen g{fs};
+    std::vector<cf> x(4096), in, out;
+    for (int b = 0; b < (int)(6 * fs / x.size()); b++) {
+      g.fill(x, 0, 0, cAmp);
+      std::vector<cf> y = x;
+      cs.process(y.data(), y.size(), (float)fs, tuned, am);
+      if (g.t >= 3) { in.insert(in.end(), x.begin(), x.end()); out.insert(out.end(), y.begin(), y.end()); }
+    }
+    const double car = 10 * std::log10(narrowPow(out, 0, fs) / narrowPow(in, 0, fs));
+    check(in == out && cs.working() == 0 && cs.removed().empty(),
+          "markierte Linie auf dem Träger des eingestellten AM-Senders: unberührt (Träger %+.2f dB), nicht als entfernt gemeldet", car);
+    // the same line in an SSB channel (no carrier, no guard) is removed: there it is a whistle
+    ChannelSpurs cu;
+    cu.setLines({marked(1000, wAmp)});
+    std::vector<cf> y = x;
+    for (int b = 0; b < 40; b++) { y = x; cu.process(y.data(), y.size(), (float)fs, tuned, ChannelBand{100.f, 2800.f, 0.f}); }
+    check(cu.removed().size() == 1, "dieselbe Prüfung in USB (kein Träger, keine Schutzzone): Linie bei +1 kHz wird entfernt");
+  }
+  {
+    // k) USB, 2700 Hz: passband 100..2800 Hz above the tuned frequency. Whistles at +1000 and +2000 Hz
+    //    both removed; one at -1000 Hz lies outside (the channel filter takes it), untouched by a notch
+    //    and reported as removed by the filter. LSB: the mirror.
+    const double fs = 48000;
+    for (int lsb = 0; lsb < 2; lsb++) {
+      const double sg = lsb ? -1 : 1;
+      const ChannelBand band = lsb ? ChannelBand{-2800.f, -100.f, 0.f} : ChannelBand{100.f, 2800.f, 0.f};
+      const double f1 = sg * 1000, f2 = sg * 2000, fo = -sg * 1000;
+      ChannelSpurs cs;
+      cs.setLines({marked(f1, wAmp), marked(f2, wAmp), marked(fo, wAmp)});
+      Gauss nd{41};
+      double ph[3] = {0, 0, 0}, t = 0;
+      const double fr[3] = {f1, f2, fo};
+      std::vector<cf> x(4096), in, out;
+      for (int b = 0; b < (int)(8 * fs / x.size()); b++) {
+        for (auto& z : x) {
+          z = cf((float)(0.01 * nd()), (float)(0.01 * nd()));
+          for (int i = 0; i < 3; i++) { ph[i] = std::fmod(ph[i] + 2 * M_PI * fr[i] / fs, 2 * M_PI); z += cf((float)(wAmp * std::cos(ph[i])), (float)(wAmp * std::sin(ph[i]))); }
+          t += 1 / fs;
+        }
+        std::vector<cf> y = x;
+        cs.process(y.data(), y.size(), (float)fs, tuned, band);
+        if (t >= 5) { in.insert(in.end(), x.begin(), x.end()); out.insert(out.end(), y.begin(), y.end()); }
+      }
+      const double g1 = 10 * std::log10(narrowPow(in, f1, fs) / narrowPow(out, f1, fs));
+      const double g2 = 10 * std::log10(narrowPow(in, f2, fs) / narrowPow(out, f2, fs));
+      const double go = 10 * std::log10(narrowPow(in, fo, fs) / narrowPow(out, fo, fs));
+      bool outside = false;
+      for (double r : cs.removed()) outside |= std::fabs(r - (tuned + fo)) < 1;
+      check(g1 >= 20 && g2 >= 20 && std::fabs(go) < 1 && cs.working() == 2 && cs.removed().size() == 3 && outside,
+            "%s 2700 Hz: Pfeifton %+.0f Hz %.1f dB, %+.0f Hz %.1f dB gedämpft; %+.0f Hz außerhalb (Kanalfilter, %.2f dB durch eine Kerbe), %d Kerben",
+            lsb ? "LSB" : "USB", f1, g1, f2, g2, fo, go, cs.working());
+    }
   }
 }
 

@@ -477,7 +477,7 @@ JNIEXPORT jdoubleArray JNICALL FN(spurLines)(JNIEnv* env, jobject) {
 }
 // Marking by hand: [code, hz, width Hz, dB above noise]; restore, remove, list [hz, width, ...]
 JNIEXPORT jdoubleArray JNICALL FN(spurMark)(JNIEnv* env, jobject, jdouble hz, jdouble searchHz) {
-    SpurMark m = E().spurs.mark(hz, searchHz);
+    SpurMark m = E().markSpur(hz, searchHz);
     jdouble v[4] = {(jdouble)m.code, m.hz, m.widthHz, m.promDb};
     jdoubleArray r = env->NewDoubleArray(4);
     if (!r) return nullptr;

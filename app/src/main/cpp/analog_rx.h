@@ -164,10 +164,23 @@ public:
     // voice decoders end a call by themselves within 0.5 s)
     void voiceRetuned() { std::lock_guard<std::mutex> l(mtx_); dpmr.retuned(); }
     // Lines marked by hand, relative to the stick centre: removed from the channel, also inside its
-    // passband (automatic lines are never given here, see spur_filter.h).
-    void setSpurs(const std::vector<SpurLine>& rel) {
+    // passband, but not in the guard around the tuned carrier (automatic lines are never given here,
+    // see spur_filter.h). resHz: frequency resolution of the spectrum the lines were measured in.
+    void setSpurs(const std::vector<SpurLine>& rel, float resHz) {
         std::lock_guard<std::mutex> l(mtx_);
         spur_.setLines(rel);
+        spurResHz_ = resHz;
+    }
+    // The channel around the tuned frequency (+ AFC) as the demodulator uses it, with the guard of
+    // the wanted signal's carrier or centre widened by resHz (where a measured line may lie off).
+    ChannelBand channelBand(float resHz) {
+        std::lock_guard<std::mutex> l(mtx_);
+        return band(resHz);
+    }
+    // tuned frequency relative to the stick centre, with the AFC's correction
+    double tunedHz() {
+        std::lock_guard<std::mutex> l(mtx_);
+        return offsetHz_ + afcHz_.load();
     }
     // marked lines being removed now (relative Hz): by a notch in the channel, or by the channel filter
     std::vector<double> spursRemoved() {
@@ -219,6 +232,8 @@ private:
     RdsDecoder rds_;
     NoiseReducer nr_;  // used only on the processing thread
     ChannelSpurs spur_;  // under mtx_
+    float spurResHz_ = 0;  // under mtx_
+    ChannelBand band(float resHz) const;  // under mtx_
     std::atomic<int> spursActive_{0};
     std::atomic<int> nrLevel_{0};
     // AFC state (processing thread, under mtx_)

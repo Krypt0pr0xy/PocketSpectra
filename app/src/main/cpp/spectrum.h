@@ -21,9 +21,11 @@ public:
     bool get(float* out);
     // Centre frequency of the spectrum the last get() returned (0 = unknown).
     int64_t lastCenter() const { return gotTag_; }
-    // Copies the latest spectrum without consuming it; returns the frame number. For the scanner and
-    // the carrier searches: every listed interference line is taken out (get() keeps those that are
-    // only listed, the waterfall shows them).
+    // Copies the latest spectrum without consuming it; returns the frame number. For the scanner, the
+    // carrier searches and the SNR shown for ISM, AIS, ACARS and LRPT (Radio.spectrumSnr): every
+    // listed interference line is taken out (get() keeps those that are only listed, the waterfall
+    // shows them), so a stick line sets neither a stop nor the SNR. Not taken out: a marked line on
+    // the carrier of the station the analog receiver is tuned to (SpurDetector::setFiltered keep).
     uint32_t peek(float* out);
     // Drops partly accumulated data and skips the next samples (after a retune: PLL settling
     // and samples still in flight from the old frequency). centerHz tags the following spectra.

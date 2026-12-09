@@ -423,19 +423,21 @@ void SpurDetector::classify(bool autoOn) {
     combHz_.store(best);
 }
 
-SpurMark SpurDetector::mark(double hz, double searchHz) {
+SpurMark SpurDetector::mark(double loHz, double hiHz, const std::vector<std::pair<double, double>>& guards) {
     SpurMark r;
-    if (!std::isfinite(hz) || hz <= 0 || !std::isfinite(searchHz) || searchHz <= 0) return r;  // NoData
+    if (!std::isfinite(loHz) || !std::isfinite(hiHz) || loHz <= 0 || hiHz <= loHz) return r;  // NoData
     std::lock_guard<std::mutex> l(mtx_);
     const int n = (int)snap_.size();
     if (n < 4 * kSeg || snapFrames_ < kFramesPerBlock || snapFs_ == 0) return r;  // NoData
     const double binHz = (double)snapFs_ / n;
     auto bin = [&](double f) { return (int)std::lround((f - (double)snapCenter_) / binHz) + n / 2; };
+    auto freq = [&](int i) { return (double)snapCenter_ + (i - n / 2) * binHz; };
     const int lo = (int)(n * 0.06), hi = (int)(n * 0.94);
-    int a = std::max(lo + 2, bin(hz - searchHz)), b = std::min(hi - 3, bin(hz + searchHz));
+    int a = std::max(lo + 2, bin(loHz)), b = std::min(hi - 3, bin(hiHz));
     if (a > b) return r;  // NoData: not in the band received now
     // the stick's own DC offset sits in the centre (hidden in the display): nothing to mark there
-    if (std::abs(bin(hz) - n / 2) <= 6) { r.code = SpurMark::AtCentre; return r; }
+    auto atDc = [&](int i) { return std::abs(i - n / 2) <= 6; };
+    if (atDc(bin(0.5 * (loHz + hiHz)))) { r.code = SpurMark::AtCentre; return r; }
     std::vector<float> lv(n);
     for (int i = 0; i < n; i++) lv[i] = 10.f * std::log10(snap_[i] + 1e-20f);
     // noise floor around the place: 25th percentile of the neighbouring segments
@@ -444,14 +446,65 @@ SpurMark SpurDetector::mark(double hz, double searchHz) {
     std::vector<float> t(lv.begin() + fLo, lv.begin() + fHi);
     std::nth_element(t.begin(), t.begin() + t.size() / 4, t.end());
     const float floor = t[t.size() / 4];
-    int k = a;
-    for (int i = a; i <= b; i++) if (lv[i] > lv[k]) k = i;
+    // real peaks only: a local maximum, not within the Hann window's leakage of a stronger peak
+    // nearby (6 dB above its sidelobe envelope); beside a strong carrier its skirt is not a line
+    auto peak = [&](int k) {
+        if (lv[k] < lv[k - 1] || lv[k] < lv[k + 1] || lv[k] - floor < kManualPromDb) return false;
+        for (int j = std::max(lo, k - 64); j < std::min(hi, k + 65); j++) {
+            const int d = std::abs(j - k);
+            if (d < 2 || lv[j] <= lv[k]) continue;
+            if (lv[k] < lv[j] + hannLeakDb(d) + 6.f) return false;
+        }
+        return true;
+    };
+    auto guarded = [&](int k) {
+        for (auto& g : guards) if (std::fabs(freq(k) - g.first) <= g.second) return true;
+        return false;
+    };
+    // a tone modulated onto the station: a peak of about the same level mirrored across its carrier
+    // (AM and FM sidebands come in pairs, a whistle beside the carrier does not)
+    auto mirrored = [&](int k) {
+        for (auto& g : guards) {
+            const int m = bin(2 * g.first - freq(k));
+            for (int j = std::max(1, m - 1); j <= std::min(n - 2, m + 1); j++)
+                if (j != k && std::fabs(lv[j] - lv[k]) <= 3.f && lv[j] >= lv[j - 1] && lv[j] >= lv[j + 1]) return true;
+        }
+        return false;
+    };
+    int k = -1, kg = -1;  // strongest peak outside the guards, inside one
+    for (int i = a; i <= b; i++) {
+        if (atDc(i) || !peak(i) || (!guarded(i) && mirrored(i))) continue;
+        int& best = guarded(i) ? kg : k;
+        if (best < 0 || lv[i] > lv[best]) best = i;
+    }
+    // tuned beside the station (onto the whistle, say): the line at the tuned frequency is weaker than
+    // one beside it in the channel, which is then most likely the station's carrier: not marked either
+    if (k >= 0 && kg >= 0 && lv[k] > lv[kg]) {
+        r.code = SpurMark::AtCarrier;
+        r.hz = freq(k);
+        r.promDb = lv[k] - floor;
+        return r;
+    }
+    if (k < 0) {
+        int m = a;  // for the report: the strongest bin
+        for (int i = a; i <= b; i++) if (!atDc(i) && lv[i] > lv[m]) m = i;
+        r.promDb = lv[m] - floor;
+        if (kg >= 0) {  // only the tuned station's own carrier or centre: never marked
+            r.code = SpurMark::AtCarrier;
+            r.hz = freq(kg);
+            r.promDb = lv[kg] - floor;
+        } else {
+            r.code = atDc(m) ? SpurMark::AtCentre : SpurMark::NoSignal;
+        }
+        return r;
+    }
     r.promDb = lv[k] - floor;
-    if (r.promDb < kManualPromDb) { r.code = SpurMark::NoSignal; return r; }
-    if (std::abs(k - n / 2) <= 6) { r.code = SpurMark::AtCentre; return r; }
+    // the -6 dB width; the walk also stops at a clearly stronger neighbour (a carrier beside a whistle
+    // is not part of its width), not at the ripple on top of a broad signal
     int le = k, ri = k;
-    while (le > lo && lv[le - 1] > lv[k] - 6.f) le--;
-    while (ri < hi - 1 && lv[ri + 1] > lv[k] - 6.f) ri++;
+    auto within = [&](int i) { return lv[i] > lv[k] - 6.f && lv[i] < lv[k] + 3.f; };
+    while (le > lo && within(le - 1)) le--;
+    while (ri < hi - 1 && within(ri + 1)) ri++;
     r.widthHz = (float)((ri - le + 1) * binHz);
     float y0 = lv[k - 1], y1 = lv[k], y2 = lv[k + 1], den = y0 - 2 * y1 + y2;
     float d = std::fabs(den) > 1e-6f ? std::clamp(0.5f * (y0 - y2) / den, -0.5f, 0.5f) : 0.f;
@@ -496,20 +549,30 @@ std::vector<SpurLine> SpurDetector::manualLines() const {
     return manual_;
 }
 
-void SpurDetector::setFiltered(const std::vector<double>& absHz) {
+void SpurDetector::setFiltered(const std::vector<double>& absHz, std::vector<std::pair<double, double>> keep) {
     std::lock_guard<std::mutex> l(mtx_);
     filtered_ = absHz;
+    keep_ = std::move(keep);
 }
 
+// a marked line in the guard of the tuned station (under mtx_)
+bool SpurDetector::kept(const SpurLine& s) const {
+    if (!s.manual) return false;
+    for (auto& k : keep_) if (std::fabs(s.hz - k.first) <= k.second + 0.5 * s.widthHz) return true;
+    return false;
+}
+
+// The cancellers report the frequency they were given (the listed line's, a little older at most): a
+// line matches only within its own width, so a neighbour of a removed line is not taken for it.
 static bool isFiltered(const std::vector<double>& f, const SpurLine& s) {
-    for (double hz : f) if (std::fabs(hz - s.hz) <= std::max(kMatchHz, 0.5 * s.widthHz)) return true;
+    for (double hz : f) if (std::fabs(hz - s.hz) <= 0.5 * s.widthHz + 100.0) return true;
     return false;
 }
 
 std::vector<SpurDetector::Active> SpurDetector::active() const {
     std::lock_guard<std::mutex> l(mtx_);
     std::vector<Active> a;
-    for (auto& s : out_) a.push_back({s.hz, s.widthHz, s.levelDb, s.manual, isFiltered(filtered_, s)});
+    for (auto& s : out_) a.push_back({s.hz, s.widthHz, s.levelDb, s.manual, !kept(s) && isFiltered(filtered_, s)});
     return a;
 }
 
@@ -519,6 +582,7 @@ void SpurDetector::hide(float* db, int n, int64_t centerHz, uint32_t fs, bool al
     const double binHz = (double)fs / n;
     for (auto& s : out_) {
         if (!all && !isFiltered(filtered_, s)) continue;  // not removed from the signal: not hidden either
+        if (kept(s)) continue;  // marked on the tuned station's carrier: the station stays visible
         double k = (s.hz - centerHz) / binHz + n / 2;
         double half = s.widthHz / 2 / binHz + 1.5;
         int a = (int)std::floor(k - half) - 1, b = (int)std::ceil(k + half) + 1;
@@ -754,7 +818,7 @@ void ChannelSpurs::reset() {
     fs_ = 0;
 }
 
-void ChannelSpurs::process(cf* x, size_t n, float fs, double tunedHz, float chanBw) {
+void ChannelSpurs::process(cf* x, size_t n, float fs, double tunedHz, const ChannelBand& band) {
     working_ = 0;
     removed_.clear();
     if (notches_.empty() || n == 0 || !(fs > 0)) return;
@@ -765,12 +829,16 @@ void ChannelSpurs::process(cf* x, size_t n, float fs, double tunedHz, float chan
         fs_ = fs;
     }
     tuned_ = tunedHz;
-    const float half = 0.5f * std::min(chanBw, 0.96f * fs);
-    // the lines in the channel, the strongest first; the others are removed by the channel filter
+    // the lines in the passband, the strongest first; the others are removed by the channel filter.
+    // A line in the guard is the station's own carrier or centre: left alone, and not reported.
     std::vector<Notch*> in;
     for (auto& nt : notches_) {
         const double f = nt.relHz - tunedHz;
-        if (std::fabs(f) > half + 0.5 * nt.width || std::fabs(f) > 0.48 * fs) {
+        if (band.guarded(f, nt.width)) {
+            nt.warm = 0;
+            continue;
+        }
+        if (!band.contains(f, nt.width) || std::fabs(f) > 0.48 * fs) {
             removed_.push_back(nt.relHz);
             nt.warm = 0;
             continue;

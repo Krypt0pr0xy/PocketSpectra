@@ -520,20 +520,43 @@ int main(int argc, char** argv) {
             okAll &= ok;
         }
         CHECK(okAll, "spectrum after retune: transmitter found at the right frequency, empty channels quiet");
-        // a line marked by hand is removed also inside the demodulated channel, even right on the
-        // tuned carrier (the user's choice), and listed as removed; the automatic part stays off
+        // The "Störung" button and the tuned carrier (AM, 12 kHz). Only the carrier in the channel:
+        // nothing is marked, the answer says it is the station's. A line marked earlier on that
+        // frequency (tuned elsewhere then) is not notched, not reported as removed, and the scanner's
+        // spectrum still shows the station. A whistle 5.6 kHz beside the carrier: the whistle is
+        // marked and removed, the carrier stays.
         e.setHwFrequency(145100000);
         e.analogTune(145500000);
-        std::this_thread::sleep_for(milliseconds(800));
+        e.analog.setDemod(Demod::AM, 12000);
+        std::this_thread::sleep_for(milliseconds(1500));
         const float before = e.analog.signalDb();
+        SpurMark onCarrier = e.markSpur(145500000, 6000);
+        CHECK(onCarrier.code == SpurMark::AtCarrier && e.spurs.manualLines().empty(),
+              "button on an AM station: its carrier is not marked (code %d), nothing stored", onCarrier.code);
         e.spurs.addManual(145500000, 2000);
         std::this_thread::sleep_for(milliseconds(2500));
         const float after = e.analog.signalDb();
         auto act = e.spurs.active();
-        const bool rep = act.size() == 1 && act[0].manual && act[0].filtered;
-        CHECK(after < before - 10 && e.spursActive() == 1 && rep, "marked line on the tuned carrier: level %.1f -> %.1f dB, %d lines removed, listed as removed: %s",
-              before, after, e.spursActive(), rep ? "yes" : "no");
+        const bool notRep = act.size() == 1 && act[0].manual && !act[0].filtered;
+        uint32_t pid = e.spectrum.peek(spec);
+        (void)pid;
+        const float scan = snrAt(spec, 145100000, 145500000, 12500, floorOf(spec));
+        CHECK(std::fabs(after - before) < 1 && e.spursActive() == 0 && notRep && scan > 20,
+              "line marked earlier on the tuned carrier: level %.1f -> %.1f dB, %d notches, listed as not removed: %s, scanner sees the station %.1f dB",
+              before, after, e.spursActive(), notRep ? "yes" : "no", scan);
         e.spurs.removeManual(145500000);
+        fake::tx2Freq = 145505600;
+        std::this_thread::sleep_for(milliseconds(1500));
+        SpurMark whistle = e.markSpur(145500000, 6000);
+        std::this_thread::sleep_for(milliseconds(2500));
+        act = e.spurs.active();
+        const bool rem = act.size() == 1 && act[0].filtered && std::fabs(act[0].hz - 145505600) < 1875;
+        const float withNotch = e.analog.signalDb();
+        CHECK(whistle.code == SpurMark::Ok && std::fabs(whistle.hz - 145505600) < 1875 && e.spursActive() == 1 && rem && std::fabs(withNotch - before) < 1,
+              "whistle 5.6 kHz beside the carrier: marked at %+.0f Hz from it, removed (%d notch), carrier level %.1f dB (before %.1f)",
+              whistle.hz - 145500000, e.spursActive(), withNotch, before);
+        for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
+        fake::tx2Freq = 0;
         fake::txFreq = 0;
     }
 

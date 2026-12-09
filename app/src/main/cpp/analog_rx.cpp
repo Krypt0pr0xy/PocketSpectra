@@ -359,6 +359,38 @@ void AnalogRx::rebuild() {
     resetDetector();
 }
 
+// The channel as the filters of rebuild() pass it, relative to the tuned frequency. The guard: AM,
+// AM-Sync and DSB have their carrier there (a few hundred Hz of tuning or station error), NFM and
+// the modes decoded from it their centre (transmitter tolerance, a tenth of the channel), WFM its
+// carrier (a twentieth); SSB and CW none. resHz is added to a guard: a line is measured in the
+// spectrum to about a bin.
+ChannelBand AnalogRx::band(float resHz) const {
+    ChannelBand b;
+    const float bw = (float)std::max(bandwidth_, 500);
+    switch (demod_) {
+        case Demod::WFM: {
+            const float w = inRate_ == kInputRate ? (float)wfmBwEff_.load() : 2.f * 23000.f;
+            b.lo = -w / 2; b.hi = w / 2; b.guard = std::max(2000.f, 0.05f * w);
+            break;
+        }
+        case Demod::USB: b.lo = 100.f; b.hi = 100.f + bw; break;
+        case Demod::LSB: b.lo = -100.f - bw; b.hi = -100.f; break;
+        case Demod::CW: b.lo = -bw / 2; b.hi = bw / 2; break;
+        case Demod::NFM: {
+            const float h = std::min(bw / 2, 23000.f);
+            b.lo = -h; b.hi = h; b.guard = std::max(1000.f, 0.1f * bw);
+            break;
+        }
+        default: {  // AM, SAM, DSB
+            const float h = std::min(bw / 2, 23000.f);
+            b.lo = -h; b.hi = h; b.guard = 300.f;
+            break;
+        }
+    }
+    if (b.guard > 0) b.guard += std::max(resHz, 0.f);
+    return b;
+}
+
 // Entry point from the engine: convert, mix the station to 0 Hz, decimate to 192 kHz, demodulate.
 void AnalogRx::onSamples(const uint8_t* cu8, size_t nBytes) {
     std::lock_guard<std::mutex> l(mtx_);
@@ -379,10 +411,8 @@ void AnalogRx::onSamples(const uint8_t* cu8, size_t nBytes) {
     // Lines marked by hand are removed from the channel before any demodulation (and before the WFM
     // channel filter), also inside the passband: the user chose them. Automatic lines never come here.
     {
-        const bool wfm = demod_ == Demod::WFM && inRate_ == kInputRate;
-        const float bw = wfm ? (float)wfmBwEff_.load() : (float)std::max(bandwidth_, 2500);
         const float fsMid = inRate_ == kNarrowRate ? (float)kAudioRate : (float)kMidRate;
-        spur_.process(mid_.data(), m, fsMid, offsetHz_ + afcHz_.load(), bw);
+        spur_.process(mid_.data(), m, fsMid, offsetHz_ + afcHz_.load(), band(spurResHz_));
         spursActive_.store(spur_.working());
     }
     if (demod_ == Demod::WFM && inRate_ == kInputRate) {  // UKW needs the full input

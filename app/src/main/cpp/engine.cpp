@@ -142,6 +142,23 @@ void Engine::close() {
     mode_ = Mode::Idle;
 }
 
+SpurMark Engine::markSpur(double hz, double searchHz) {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    if (mode_.load() != Mode::Analog || analogTuned_ <= 0) return spurs.mark(hz, searchHz);
+    const float res = (float)rate_.load() / Spectrum::N;
+    const ChannelBand b = analog.channelBand(res);
+    // the receive channel, half a bin wider on each side; the tuned frequency is the engine's own,
+    // the AFC may have moved the carrier a little beside it: both are guarded
+    const double t = (double)analogTuned_;
+    std::vector<std::pair<double, double>> guards;
+    if (b.guard > 0) {
+        guards.push_back({t, b.guard});
+        guards.push_back({t + analog.afcHz(), b.guard});
+    }
+    if (std::fabs(hz - t) > 1000) LOGW("markSpur: %.0f Hz asked, receiver tuned to %.0f Hz: its channel is searched", hz, t);
+    return spurs.mark(t + b.lo - 0.5 * res, t + b.hi + 0.5 * res, guards);
+}
+
 // Readable stick description for the UI, e.g. "RTLSDRBlog Blog V4, Tuner R828D" or
 // "rtl_tcp 192.168.1.20:1234, Tuner R828D" (non-ASCII is replaced: JNI wants modified UTF-8).
 std::string Engine::info() {
@@ -501,7 +518,7 @@ void Engine::processLoop() {
                 }
             wideSpur_.setSpurs(rel);
             wideSpur_.setOccupied(occupied(md, c));
-            analog.setSpurs(marked);  // the analog channel: only what the user marked
+            analog.setSpurs(marked, (float)rate_.load() / Spectrum::N);  // the analog channel: only what the user marked
         } else if (md == Mode::Acars) {
             wideSpur_.setOccupied(occupied(md, c));  // the channel list may change at any time
         }
@@ -524,7 +541,11 @@ void Engine::processLoop() {
         if (md == Mode::Analog) {
             std::vector<double> f;
             for (double r : analog.spursRemoved()) f.push_back(r + (double)c);
-            spurs.setFiltered(f);
+            // a marked line on the tuned station's carrier stays in the signal and in every spectrum
+            const ChannelBand band = analog.channelBand((float)rate_.load() / Spectrum::N);
+            std::vector<std::pair<double, double>> keep;
+            if (band.guard > 0 && c != 0) keep.push_back({analog.tunedHz() + (double)c, band.guard});
+            spurs.setFiltered(f, std::move(keep));
         }
     }
 }
