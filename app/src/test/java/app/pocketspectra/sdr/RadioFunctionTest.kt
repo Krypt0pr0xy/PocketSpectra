@@ -299,6 +299,17 @@ class RadioFunctionTest {
         } finally { fake.answers.remove("tetraPoll") }
     }
 
+    /** The same for the Tetrapol network display: a failing round does not end its loop. */
+    @Test fun failingTetrapolPollRoundDoesNotEndTheLoop() {
+        var thrown = false
+        fake.answers["tetrapolPoll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
+        try {
+            start(Function.TETRAPOL)
+            pump(1_300)
+            assertEquals(true, fake.count("tetrapolPoll") >= 2)
+        } finally { fake.answers.remove("tetrapolPoll") }
+    }
+
     /** Lines marked by hand belong to the stick they were marked on, not to the next one. */
     @Test fun markedLinesBelongToTheirStick() {
         fake.answers["info"] = { "Stick A" }

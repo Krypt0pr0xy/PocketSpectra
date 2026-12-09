@@ -107,7 +107,7 @@ class TetrapolRunner(private val scope: CoroutineScope) {
         Engine.setTetrapolDecoder(true)
         job = scope.launch {
             while (isActive) {
-                handle(String(Engine.tetrapolPoll(), Charsets.ISO_8859_1), System.currentTimeMillis())
+                pollRound("Tetrapol") { handle(String(Engine.tetrapolPoll(), Charsets.ISO_8859_1), System.currentTimeMillis()) }
                 delay(400)
             }
         }
