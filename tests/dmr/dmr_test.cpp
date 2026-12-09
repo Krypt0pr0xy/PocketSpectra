@@ -841,14 +841,34 @@ static void wrapTest() {
     }
 }
 
+// The speech output counts the samples since the last speech frame. 13 h of a digital voice
+// mode without a call passes 2^31 of them (overflow of a 32-bit long on armeabi-v7a); afterwards a
+// short transmission is still played at its end (run_all.sh: also with `long` made 32 bits).
+static void voiceQuietTest() {
+    VoiceOut v;
+    std::vector<float> out(VoiceOut::kRate);
+    const int64_t total = ((int64_t)1 << 31) + 5 * VoiceOut::kRate;
+    for (int64_t done = 0; done < total; done += (int64_t)out.size()) v.pull(out.data(), out.size());
+    std::vector<float> pcm(VoiceOut::kFrame);
+    for (int i = 0; i < VoiceOut::kFrame; i++) pcm[i] = 1000.f * (float)std::sin(0.3 * i);
+    v.push(pcm.data());
+    size_t played = 0;
+    for (int i = 0; i < 20; i++) played += v.pull(out.data(), 960) ? 960 : 0;  // 0.4 s
+    CHECK(played > 0 && v.buffered() == 0 && v.underruns() == 0,
+          "Sprachausgabe nach 2^31 stillen Abtastwerten: kurze Sendung gespielt %zu, Rest %zu, Aussetzer %ld",
+          played, v.buffered(), (long)v.underruns());
+}
+
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--samples") return writeSamples(argv[2]);
     if (argc == 2 && std::string(argv[1]) == "--wrap") {
         wrapTest();
+        voiceQuietTest();
         printf(fails ? "DMR TEST FAILED (%d)\n" : "dmr --wrap: all checks passed\n", fails);
         return fails ? 1 : 0;
     }
     wrapTest();
+    voiceQuietTest();
     if (argc >= 2 && std::string(argv[1]) == "--measure") {
         gPulse = argc > 3 && std::string(argv[3]) == "rc";
         if (argc > 4) gNoise = (float)atof(argv[4]);

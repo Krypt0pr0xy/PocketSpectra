@@ -220,7 +220,7 @@ for t in $TESTS; do
       # takes `long` given a 64-bit value. labs() is ruled out by the check below; for lround(),
       # lrint() and the like only reading the code helps (the decoders use llround() on positions).
       if grep -nE '\b(std::)?labs\(' $APP/dmr.cpp $APP/dpmr.cpp; then echo "   FAIL labs() on a 64-bit value: 32 bits on armeabi-v7a, use llabs()"; exit 1; fi
-      for f in dmr.h dmr.cpp; do perl -pe 's/long long/LL_KEEP/g; s/\blong\b/int32_t/g; s/LL_KEEP/long long/g' $APP/$f > $D/$f; done
+      for f in dmr.h dmr.cpp voice_out.h; do perl -pe 's/long long/LL_KEEP/g; s/\blong\b/int32_t/g; s/LL_KEEP/long long/g' $APP/$f > $D/$f; done
       g++ -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -std=c++17 -I$D -o $D/t32 $D/dmr_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t32 --wrap ;;
     mbelib)
