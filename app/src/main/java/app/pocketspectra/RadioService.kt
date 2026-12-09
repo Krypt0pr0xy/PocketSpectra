@@ -217,8 +217,19 @@ class RadioService : Service() {
         /** "SNR 12 dB" for the notification header, null while nothing measures. */
         private fun snrText(db: Float?): String? = db?.let { "SNR ${it.roundToInt()} dB" }
 
-        /** Updates notification and lock screen (station, RDS/DAB text). */
+        private val main by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+        /**
+         * Updates notification and lock screen (station, RDS/DAB text). From a background thread
+         * (RDS, DAB) it is posted to the main thread and [running] is checked there, where
+         * onDestroy runs: a notification can never be posted after the service has gone.
+         */
         fun refresh(ctx: Context) {
+            if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+                val app = ctx.applicationContext
+                main.post { refresh(app) }
+                return
+            }
             if (!running) return
             updateSession()
             refreshNotification(ctx)

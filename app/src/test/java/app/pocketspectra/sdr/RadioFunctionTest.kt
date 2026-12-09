@@ -53,9 +53,16 @@ class RadioFunctionTest {
         Radio.setCwDecode(false)
         Radio.setPagerListen(false)
         fake.clear()
+        filterBefore = Radio.settings.value.spurFilter
     }
 
-    @After fun tearDown() { Radio.stop(); idle() }
+    /** The automatic interference filter as it was before the test: no test depends on its default or changes it for the next. */
+    private var filterBefore = false
+
+    @After fun tearDown() {
+        Radio.stop(); idle()
+        if (Radio.settings.value.spurFilter != filterBefore) Radio.updateSettings { it.copy(spurFilter = filterBefore) }
+    }
 
     /** Every function starts and stops cleanly; stopping leaves the receiver unmuted. */
     @Test fun everyFunctionStartsAndStops() {
@@ -136,6 +143,74 @@ class RadioFunctionTest {
         assertEquals("silent after the call", 1f, fake.last("setVolume"))
     }
 
+    private fun focusListener(): AudioManager.OnAudioFocusChangeListener {
+        val req = Radio.javaClass.getDeclaredField("focusRequest").apply { isAccessible = true }.get(Radio)!!
+        return req.javaClass.getMethod("getOnAudioFocusChangeListener").invoke(req) as AudioManager.OnAudioFocusChangeListener
+    }
+
+    /** The AudioManager the radio uses (from the application of the first test). */
+    private val audio get() = shadowOf(Radio.javaClass.getDeclaredField("audioManager").apply { isAccessible = true }.get(Radio) as AudioManager)
+
+    /** A function started during a call stays silent until the call is over, and is audible then. */
+    @Test fun startDuringACallStaysSilent() {
+        start(Function.RADIO)
+        focusListener().onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        Radio.stop(); idle()
+        try {
+            audio.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_DELAYED)
+            fake.clear()
+            start(Function.RADIO)
+            assertEquals("audible during the call", 0f, fake.last("setVolume"))
+            focusListener().onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN)
+            assertEquals(1f, fake.last("setVolume"))
+            Radio.stop(); idle()
+            // refused: the volume is not turned up
+            audio.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
+            Radio.startDcf77(); idle()
+            fake.clear()
+            Radio.setDcf77Listen(true)
+            assertNotEquals("volume turned up without the focus", 1f, fake.last("setVolume"))
+        } finally {
+            audio.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+            Radio.setDcf77Listen(false)
+        }
+    }
+
+    /** Another app takes the sound for good: a listening data function goes silent and asks again later. */
+    @Test fun permanentLossSilencesADataFunction() {
+        start(Function.PAGER)
+        Radio.setPagerListen(true)
+        try {
+            assertEquals(true, holdsFocus())
+            fake.clear()
+            focusListener().onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS)
+            pump(200)
+            assertEquals(Function.PAGER, Radio.function.value)
+            assertEquals("still playing over the other app", 0f, fake.last("setVolume"))
+            assertEquals("focus not asked for again", false, holdsFocus())
+            Radio.setPagerListen(false)
+            Radio.setPagerListen(true)
+            assertEquals(true, holdsFocus())
+            assertEquals(1f, fake.last("setVolume"))
+        } finally { Radio.setPagerListen(false) }
+    }
+
+    /** A notification refresh from a background thread (RDS, DAB) that lands after the service ended posts nothing. */
+    @Test fun noNotificationAfterTheServiceEnded() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val running = app.pocketspectra.RadioService::class.java.getDeclaredField("running").apply { isAccessible = true }
+        val nm = shadowOf(ctx.getSystemService(android.app.NotificationManager::class.java))
+        running.setBoolean(null, true)
+        try {
+            val t = Thread { app.pocketspectra.RadioService.refresh(ctx) }
+            t.start(); t.join()
+            // onDestroy on the main thread before the refresh got there
+            running.setBoolean(null, false)
+            idle()
+            assertEquals("notification after the service ended", 0, nm.allNotifications.size)
+        } finally { running.setBoolean(null, false) }
+    }
+
     /** Runs the main looper for [ms] while background jobs work. */
     private fun pump(ms: Long) {
         val end = System.currentTimeMillis() + ms
@@ -172,6 +247,34 @@ class RadioFunctionTest {
             assertEquals("the cancelled attempt left its connection open: $calls", true, calls.subList(old, calls.lastIndexOf("openTcp")).contains("close"))
             assertEquals("openTcp", calls.last())
             assertEquals(true, Radio.device.value is DeviceState.Connected)
+        } finally {
+            fake.answers.remove("openTcp")
+            set(Radio, "_source", SourceConfig(false, "", 1234))
+        }
+    }
+
+    /**
+     * Stop after the connection is open but before the main thread has taken it over: the
+     * connection is closed again, not left open (the server would stay busy for others).
+     */
+    @Test fun stopRightAfterTheOpenClosesTheConnection() {
+        set(Radio, "_source", SourceConfig(true, "10.0.0.2", 1234))
+        set(Radio, "_device", DeviceState.NoDevice)
+        val inOpen = java.util.concurrent.atomic.AtomicBoolean(false)
+        fake.answers["openTcp"] = { inOpen.set(true); Thread.sleep(200); 5 }
+        try {
+            fake.clear()
+            Radio.connect()
+            val end = System.currentTimeMillis() + 3_000
+            while (!inOpen.get() && System.currentTimeMillis() < end) { idle(); Thread.sleep(5) }
+            assertEquals(true, inOpen.get())
+            // the open returns and the hand-over to the main thread is queued, not yet run
+            Thread.sleep(500)
+            Radio.stop()
+            pump(500)
+            val calls = synchronized(fake.calls) { fake.calls.map { it.name }.filter { it == "openTcp" || it == "close" } }
+            assertEquals("connection left open: $calls", "close", calls.last())
+            assertEquals(false, Radio.device.value is DeviceState.Connected)
         } finally {
             fake.answers.remove("openTcp")
             set(Radio, "_source", SourceConfig(false, "", 1234))
@@ -257,6 +360,27 @@ class RadioFunctionTest {
         assertEquals(false, holdsFocus())
     }
 
+    /** playsSound follows the function, the voice mode and the listen switches (what a media service type must follow). */
+    @Test fun playsSoundFollowsWhatPlays() {
+        start(Function.PAGER)
+        assertEquals(false, Radio.playsSound.value)
+        Radio.setPagerListen(true)
+        assertEquals(true, Radio.playsSound.value)
+        Radio.setPagerListen(false)
+        assertEquals(false, Radio.playsSound.value)
+        Radio.stop(); idle()
+        Radio.setVoiceMode(VoiceMode.DMR)
+        start(Function.DIGIVOICE)
+        assertEquals(true, Radio.playsSound.value)
+        Radio.setVoiceMode(VoiceMode.DSTAR)
+        assertEquals(false, Radio.playsSound.value)
+        Radio.setVoiceMode(VoiceMode.DMR)
+        Radio.stop(); idle()
+        assertEquals(false, Radio.playsSound.value)
+        start(Function.RADIO)
+        assertEquals(true, Radio.playsSound.value)
+    }
+
     /** A satellite pass that is already over is not started (it would be stopped right behind its start). */
     @Test fun passThatIsOverDoesNotStart() {
         Radio.startWx(137_100_000, "NOAA 19", true, System.currentTimeMillis() - 1_000)
@@ -322,9 +446,19 @@ class RadioFunctionTest {
             assertEquals(0, Radio.manualSpurs().size)
             assertEquals(0, Radio.spursInChannel(145_012_500, 12_500))
         } finally {
-            Radio.updateSettings { it.copy(spurFilter = true) }
+            // the switch itself is put back by tearDown, to what it was before the test
             listOf("info", "spurMark").forEach { fake.answers.remove(it) }
         }
+    }
+
+    /** An 8.33 kHz step stored by an older version (8330 Hz) is read as the grid step of the menu. */
+    @Test fun storedOldAirBandStepIsTheGridStep() {
+        val prefs = app.pocketspectra.data.Prefs(ApplicationProvider.getApplicationContext())
+        val before = prefs.step
+        try {
+            prefs.step = 8_330
+            assertEquals(app.pocketspectra.ui.STEPS.single { it in 8_000..8_500 }, prefs.step)
+        } finally { prefs.step = before }
     }
 
     /** The 8.33 kHz step of the step menu stays on the air band's channel grid. */
@@ -342,6 +476,32 @@ class RadioFunctionTest {
         Radio.setTetraFreq(-25_000)
         assertEquals(MIN_FREQ_HZ, Radio.tetraFreq.value)
         Radio.setTetraFreq(392_500_000)
+    }
+
+    /** A recording plays without the lines marked on the stick used before it. */
+    @Test fun playbackDropsTheMarkedLinesOfTheStick() {
+        fake.answers["info"] = { "Stick A" }
+        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
+        val dir = java.nio.file.Files.createTempDirectory("rec").toFile()
+        val rec = app.pocketspectra.data.Recording(java.io.File(dir, "PS_RADIO_145000000_2048000_145012500.cu8").apply { writeBytes(ByteArray(4096)) })
+        try {
+            stickOpened()
+            assertEquals(true, Radio.markSpur(145_012_500, 5_000).ok)
+            fake.answers["spurManualList"] = { doubleArrayOf(145_012_500.0, 2_000.0) }
+            fake.clear()
+            Radio.playRecording(rec)
+            pump(500)
+            assertEquals(rec, Radio.playback.value)
+            assertEquals("line of stick A active during playback", 145_012_500.0, fake.last("spurManualRemove"))
+        } finally {
+            Radio.stopPlayback(); idle()
+            fake.answers["spurManualList"] = { DoubleArray(0) }
+            fake.answers["info"] = { "Stick A" }
+            stickOpened()
+            Radio.removeManualSpur(145_012_500.0)
+            listOf("info", "spurMark", "spurManualList").forEach { fake.answers.remove(it) }
+            dir.deleteRecursively()
+        }
     }
 
     companion object { private var ready = false }

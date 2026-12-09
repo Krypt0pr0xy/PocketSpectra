@@ -16,8 +16,9 @@ class Prefs(context: Context) {
     var lastDemod: Demod
         get() = Demod.byId(p.getInt("lastDemod", 0))
         set(v) = p.edit().putInt("lastDemod", v.id).apply()
+    /** Tuning step; the 8330 Hz that older versions stored for 8.33 kHz is read as 8333 (on the air band grid). */
     var step: Int
-        get() = p.getInt("step", 100_000)
+        get() = p.getInt("step", 100_000).let { if (it == 8_330) 8_333 else it }
         set(v) = p.edit().putInt("step", v).apply()
     var afc: Boolean
         get() = p.getBoolean("afc", false)

@@ -45,10 +45,11 @@ class ThemeContrastTest {
             need("Rahmen auf Hintergrund", p.outline, p.bg, 1.5)
             // colours that are not the theme's own: band plan (text on its badge, dot/bar) and the
             // aircraft altitude colours on the radar canvas
-            for (c in app.pocketspectra.data.BandCategory.entries) {
-                val t = badgeColor(c.color, p)
-                need("Bandplan ${c.name} als Text", t, t.copy(alpha = 0.15f).compositeOver(p.surface2), 4.5)
-                need("Bandplan ${c.name} als Punkt", markColor(c.color, p), p.surface1, 3.0)
+            // a band row is Surface2, the current one Selected; the filter chips' dots sit on Surface1
+            for (c in app.pocketspectra.data.BandCategory.entries) for ((sn, s) in listOf("Fläche 1" to p.surface1, "Fläche 2" to p.surface2, "Auswahl" to p.selected)) {
+                val t = badgeColor(c.color, p, s)
+                need("Bandplan ${c.name} als Text auf $sn", t, t.copy(alpha = 0.15f).compositeOver(s), 4.5)
+                need("Bandplan ${c.name} als Punkt auf $sn", markColor(c.color, p, s), s, 3.0)
             }
             for (ft in listOf(null, 1000, 10_000, 25_000, 40_000)) need("Höhenfarbe $ft ft auf dem Radar", altitudeColor(ft, onLight = !p.dark), p.canvas, 3.0)
         }

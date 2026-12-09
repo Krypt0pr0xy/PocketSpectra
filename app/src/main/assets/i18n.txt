@@ -6894,12 +6894,12 @@ es Se están eliminando {0} líneas de interferencia en el canal de recepción.
 fr {0} raies parasites sont supprimées dans le canal de réception.
 pt {0} linhas de interferência no canal de recepção estão sendo removidas.
 zh 正在去除接收信道中的 {0} 条干扰谱线。
-@ Automatischen Filter ausschalten
-en Switch the automatic filter off
-es Apagar el filtro automático
-fr Désactiver le filtre automatique
-pt Desligar o filtro automático
-zh 关闭自动过滤器
+@ Störfilter ganz ausschalten, auch eigene Störsignale
+en Switch the interference filter off entirely, also your own marks
+es Apagar del todo el filtro de interferencias, también tus propias marcas
+fr Désactiver entièrement le filtre des parasites, y compris vos propres marques
+pt Desligar totalmente o filtro de interferências, também as suas próprias marcações
+zh 完全关闭干扰过滤器，包括你自己标记的干扰
 @ Bilder per Slow-Scan-TV (Robot, Martin, Scottie, PD, Wraase), Modus wird erkannt. Die ISS sendet zu besonderen Anlässen auf 145,800 MHz.
 en Pictures via slow-scan TV (Robot, Martin, Scottie, PD, Wraase), the mode is detected. The ISS transmits on special occasions on 145.800 MHz.
 es Imágenes por televisión de barrido lento (Robot, Martin, Scottie, PD, Wraase); el modo se detecta solo. La ISS emite en ocasiones especiales en 145,800 MHz.
