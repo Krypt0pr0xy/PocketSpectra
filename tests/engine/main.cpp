@@ -372,11 +372,16 @@ int main(int argc, char** argv) {
     //     wait for it without bound (it holds the engine's mutex meanwhile). The abandoned reader stays
     //     blocked while Kotlin closes its connection and opens the stick again under the same
     //     descriptor number, and while the new stick streams. When its call finally returns, librtlsdr
-    //     reaps its transfers on the descriptor it was given: that must be the old stick's, not the new one's.
+    //     reaps its transfers on the descriptor it was given: that must never name the new stick's file.
+    //     The old stick's file is the write end of a pipe here: once no descriptor names it any more,
+    //     its read end reports the end. On usbfs that last close releases the interface and the
+    //     transfers, so the same stick can be opened again without unplugging it.
     {
-        char pa[] = "/tmp/engine_test_stickA.XXXXXX", pb[] = "/tmp/engine_test_stickB.XXXXXX";
-        int fa = mkstemp(pa), fb = mkstemp(pb);
-        unlink(pa);
+        char pb[] = "/tmp/engine_test_stickB.XXXXXX";
+        int pa[2];
+        CHECK(pipe(pa) == 0, "hung reader: old stick's file");
+        fcntl(pa[0], F_SETFL, O_NONBLOCK);
+        int fa = pa[1], fb = mkstemp(pb);
         unlink(pb);
         CHECK(e.open(fa) > 0, "hung reader: open");
         rtlsdr_dev* oldDev = fake::lastOpened;
@@ -394,6 +399,11 @@ int main(int argc, char** argv) {
         CHECK(done && !e.isOpen(), "hung reader: close returned after %lld ms (bounded wait, reader abandoned)", (long long)closeMs);
         // Kotlin closes the old connection; the new one gets the lowest free number, here the same one
         close(fa);
+        char c;
+        ssize_t eof = read(pa[0], &c, 1);
+        CHECK(eof == 0, "hung reader: the old stick's file is released once Kotlin closes its connection (%s)",
+              eof == 0 ? "no descriptor names it" : "still open in the engine");
+        close(pa[0]);
         if (dup2(fb, fa) == fa) close(fb);
         int fNew = fa;
         fake::stall = false;
@@ -407,7 +417,7 @@ int main(int argc, char** argv) {
         t0 = steady_clock::now();
         while (fake::readersInside >= inside && steady_clock::now() - t0 < seconds(5)) std::this_thread::sleep_for(milliseconds(20));
         CHECK(fake::readersInside < inside && fake::foreignFdUse == 0,
-              "hung reader: returned onto its own stick, not the new one's descriptor (%d wrong)", fake::foreignFdUse.load());
+              "hung reader: returned without reaching the new stick's file (%d wrong)", fake::foreignFdUse.load());
         d0 = fake::delivered;
         std::this_thread::sleep_for(milliseconds(300));
         CHECK(fake::delivered > d0 + 50000 && e.msSinceData() >= 0 && e.msSinceData() < 200, "hung reader: new stick still streams after the old reader returned");

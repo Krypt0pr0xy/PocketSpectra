@@ -26,6 +26,41 @@ static int64_t monoMs() {
 UsbSdr::~UsbSdr() {
     rtlsdr_close(d_);  // libusb does not close a wrapped descriptor
     ::close(fd_);
+    if (parkWrite_ >= 0) ::close(parkWrite_);
+}
+
+// The reader hangs inside librtlsdr and is left behind with this device, which is never destroyed.
+// Its descriptor fd_ is a duplicate of Kotlin's USB connection and shares its open file: as long as
+// fd_ names that file, usbfs keeps interface 0 claimed and the transfers pending, and a new
+// connection to the same stick fails with BUSY until it is unplugged. So the number fd_ is kept
+// (it can never be handed to a new connection), but the file behind it is swapped atomically for the
+// read end of a pipe that nothing writes to. Once Kotlin closes its connection, the USB file goes
+// with the last reference that a kernel call of the reader still holds: a poll() of libusb
+// returns within a second (librtlsdr's timeout), a call blocked inside the kernel only when it
+// returns, exactly as without the duplicate. Releasing the file releases the interface and kills
+// the transfers. From then on the reader only meets the pipe: libusb waits for POLLOUT, which the
+// read end of a pipe never reports, and with the write end kept open it never reports a hang-up
+// either, so libusb sleeps instead of spinning on it; an ioctl (reap, cancel) fails with ENOTTY.
+// The reader's libusb context is its own (one per device) and is never used again, so libusb's
+// bookkeeping of the transfers it can no longer reap does not matter. Not tried on a device: a
+// stick that hangs this way could not be reproduced.
+void UsbSdr::abandon() {
+    int p[2];
+    if (pipe(p) != 0) {
+        LOGE("abandon: no pipe (%d), the hung stick stays claimed until it is unplugged", errno);
+        return;
+    }
+    fcntl(p[0], F_SETFD, FD_CLOEXEC);
+    fcntl(p[1], F_SETFD, FD_CLOEXEC);
+    if (dup2(p[0], fd_) != fd_) {
+        LOGE("abandon: cannot park the USB descriptor (%d), the hung stick stays claimed until it is unplugged", errno);
+        ::close(p[0]);
+        ::close(p[1]);
+        return;
+    }
+    fcntl(fd_, F_SETFD, FD_CLOEXEC);  // dup2() clears it
+    ::close(p[0]);
+    parkWrite_ = p[1];
 }
 int UsbSdr::tunerType() { return rtlsdr_get_tuner_type(d_); }
 

@@ -1,6 +1,7 @@
 // Fake librtlsdr for the engine host test: delivers synthetic samples from its own thread and can
 // simulate a stalled or lost stick, so the engine's watchdog and reconnect paths can be tested.
 #include <atomic>
+#include <mutex>
 #include <chrono>
 #include <thread>
 #include <vector>
@@ -24,8 +25,10 @@ std::atomic<rtlsdr_dev*> lastOpened{nullptr};
 std::atomic<rtlsdr_dev*> hangDev{nullptr};
 std::atomic<int> readersInside{0};
 // When read_async returns, librtlsdr cancels and reaps its transfers on the descriptor it was given.
-// The fake checks that this descriptor still names the file it was opened with.
+// The fake checks that this descriptor does not name the file of a stick opened after it.
 std::atomic<int> foreignFdUse{0};
+std::mutex filesMtx;
+std::vector<std::pair<dev_t, ino_t>> files;  // every stick file opened so far
 std::atomic<int> lastClosedFd{-1};
 }
 using namespace std::chrono;
@@ -38,7 +41,11 @@ extern "C" {
 int rtlsdr_open_fd(rtlsdr_dev_t** d, int fd) {
     *d = new rtlsdr_dev;
     struct stat st{};
-    if (fstat(fd, &st) == 0) { (*d)->fd = fd; (*d)->fdDev = st.st_dev; (*d)->fdIno = st.st_ino; }
+    if (fstat(fd, &st) == 0) {
+        (*d)->fd = fd; (*d)->fdDev = st.st_dev; (*d)->fdIno = st.st_ino;
+        std::lock_guard<std::mutex> l(fake::filesMtx);
+        fake::files.push_back({st.st_dev, st.st_ino});
+    }
     fake::lastOpened = *d;
     return 0;
 }
@@ -91,8 +98,12 @@ int rtlsdr_read_async(rtlsdr_dev_t* d, rtlsdr_read_async_cb_t cb, void* ctx, uin
         t += period;
         std::this_thread::sleep_until(t);
     }
-    struct stat st{};  // the transfers are reaped on d->fd: it must still be this stick's file
-    if (d->fd >= 0 && (fstat(d->fd, &st) != 0 || st.st_dev != d->fdDev || st.st_ino != d->fdIno)) fake::foreignFdUse++;
+    struct stat st{};  // the transfers are reaped on d->fd: it must not name another stick's file
+    if (d->fd >= 0 && fstat(d->fd, &st) == 0 && (st.st_dev != d->fdDev || st.st_ino != d->fdIno)) {
+        std::lock_guard<std::mutex> l(fake::filesMtx);
+        for (auto& f : fake::files)
+            if (f.first == st.st_dev && f.second == st.st_ino) fake::foreignFdUse++;
+    }
     fake::readersInside--;
     return 0;
 }

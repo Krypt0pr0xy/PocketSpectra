@@ -38,8 +38,9 @@ Engine& Engine::get() {
 // patched with rtlsdr_open_fd). Starts with automatic gain off in the tuner and the RTL AGC off.
 // librtlsdr gets the engine's own duplicate of the descriptor, closed only together with the device:
 // Kotlin closes its connection before it opens the stick again, and the new connection usually gets
-// the same descriptor number. A reader abandoned on a hung stick keeps its duplicate, so when its
-// blocked call returns it can only reach the old, dead device, never the new stick's transfers.
+// the same descriptor number. A reader abandoned on a hung stick keeps its duplicate number, so when
+// its blocked call returns it can never reach the new stick's transfers; the file behind the number
+// is swapped for an idle pipe so the old stick is released when Kotlin closes its connection.
 int Engine::open(int fd) {
     std::lock_guard<std::recursive_mutex> l(mtx_);
     close();
@@ -396,6 +397,7 @@ void Engine::stopStream() {
             // from now on writes nothing into the Engine
             LOGE("stopStream: reader did not leave the hung stick, abandoned");
             reader_->abandoned.store(true);
+            dev_->abandon();  // lets go of the USB file, keeps the descriptor number (UsbSdr::abandon)
             thread_.detach();
             streaming_.store(false);
             readerDone_.store(true);
