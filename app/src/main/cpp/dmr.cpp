@@ -19,6 +19,10 @@ constexpr int64_t kHeaderAge = 3 * 48000;
 // Capacity Plus CSBKs further apart than this are not taken as one sighting after the other:
 // a rest channel sends them in its idle bursts many times a second.
 constexpr int64_t kCapAge = 30 * 48000;
+// After a retune a Capacity Plus CSBK counts only if its burst began this many samples after it:
+// the samples still in AnalogRx's filters and decimators then are of the old channel (well under
+// 30 ms). kBurstLead: from the first symbol of a data burst to the end of its sync field.
+constexpr int64_t kRetuneGuard = 30 * 48, kBurstLead = 77 * 10;
 // Privacy bit of the service options, octet 2 of a call LC (TS 102 361-2 table 7.11: Emergency,
 // Privacy, 2 reserved, Broadcast, OVCM, 2 bits priority)
 constexpr uint8_t kPrivacy = 0x40;
@@ -341,6 +345,7 @@ void DmrDecoder::reset() {
     out_.clear();
     cap_ = CapacityPlus();
     capFresh_ = false;
+    capFrom_ = 0;
 }
 
 float DmrDecoder::sampleAt(int64_t pos) const { return hist_[(size_t)(pos & (kHist - 1))]; }
@@ -983,14 +988,19 @@ void DmrDecoder::voiceBurst(int64_t se, int slot) {
 void DmrDecoder::capacityPlusCsbk(const uint8_t b[12], int cc, int64_t se) {
     const int csbko = b[0] & 0x3F;
     if (b[1] != 0x10 || (csbko != 0x3E && csbko != 0x3B)) return;
+    // a burst that began before the last retune (still in the receive filters, the history or
+    // waiting in pending_) is of the old channel
+    if (se - kBurstLead < capFrom_) return;
     std::lock_guard<std::mutex> l(mtx_);
     CapacityPlus& c = cap_;
+    // another system, or the first sighting after a pause: nothing of the one before is kept
     if (c.colorCode != cc || c.lastAt < 0 || se - c.lastAt > kCapAge) c = CapacityPlus();
     c.colorCode = cc;
     c.lastAt = se;
     c.sightings++;
+    // the rest channel as this CSBK gives it; out of range: not known (an older one is not shown as current)
     const int rest = b[2] & 0x1F;
-    if (rest >= 1 && rest <= 16) c.rest = rest;
+    c.rest = rest >= 1 && rest <= 16 ? rest : 0;
     if (csbko == 0x3B) {
         c.site = (b[3] >> 3) & 0x0F;
         const int n = std::min(b[3] & 7, 6);
@@ -1016,6 +1026,8 @@ bool DmrDecoder::capacityPlus(CapacityPlus* out) {
 }
 
 void DmrDecoder::retuned() {
+    // called between two feed() calls (AnalogRx holds its lock for both): head_ is not moving
+    capFrom_ = head_ + kRetuneGuard;
     std::lock_guard<std::mutex> l(mtx_);
     cap_ = CapacityPlus();
     capFresh_ = false;

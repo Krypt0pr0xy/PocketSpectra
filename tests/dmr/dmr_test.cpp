@@ -21,6 +21,7 @@
 // dmr_test --measure [calls] prints lost bursts and bit error rate against noise and clock
 // offset (to compare two versions of the decoder).
 // dmr_test --samples <dir> writes sample recordings for dmr_file.cpp instead of testing.
+// dmr_test --capacity-plus runs only the Capacity Plus checks.
 // Speech output (voice_out.h): every received frame becomes a synthetic 8 kHz "speech" frame
 // (two tones under a syllable envelope, continuous across frames) and goes through
 // AnalogRx::voicePcm like mbelib's output in the app. Checked on the 48 kHz audio: no gaps during
@@ -878,10 +879,13 @@ static std::array<uint8_t, 12> capStatus(int rest, int fl = 3, int fid = 0x10, i
 }
 // neighbour report: rest channel, own site (bits 25-28), number of neighbours (29-31), then site |
 // rest channel of each
-static std::array<uint8_t, 12> capNeighbours(int rest, int site, const std::vector<std::pair<int, int>>& nb) {
+// neighbour report: rest channel, async bit (24), own site (bits 25-28), number of neighbours (29-31;
+// -1: as many as given), then site | rest channel of each (up to six; more entries than the count
+// may be sent to see that only the counted ones are read)
+static std::array<uint8_t, 12> capNeighbours(int rest, int site, const std::vector<std::pair<int, int>>& nb, bool async = false, int count = -1) {
     std::array<uint8_t, 8> d{};
     d[0] = (uint8_t)(3 << 6 | rest);
-    d[1] = (uint8_t)(site << 3 | (int)nb.size());
+    d[1] = (uint8_t)((async ? 0x80 : 0) | site << 3 | (count < 0 ? (int)nb.size() : count));
     for (size_t i = 0; i < nb.size() && i < 6; i++) d[2 + i] = (uint8_t)(nb[i].first << 4 | nb[i].second);
     return csbkOctets(0x3B, 0x10, d);
 }
@@ -997,7 +1001,37 @@ static void capacityPlusTest() {
         reports += l.dec.capacityPlus(&cp);
         CHECK(reports == (gap > 30 * 48000 ? 0 : 1), "zwei Statusmeldungen %lld s auseinander: %d Meldungen", (long long)(gap / 48000), reports);
     }
-    // another channel: the sightings before it do not count
+    // The fields around the rest channel and the neighbour list, with the bits beside them set
+    // (each case fails for a decoder that reads one bit too many or ignores the count)
+    {
+        struct Field { const char* name; std::vector<std::array<uint8_t, 12>> csbks; int rest, site, neighbours; bool linked; };
+        const std::vector<std::pair<int, int>> six = {{1, 2}, {3, 4}, {5, 6}, {7, 8}, {9, 10}, {11, 12}};
+        for (const Field& f : {
+                 // the status CSBK printed in DSD-FME's dmr_csbk.c (with its CRC 4E15), end to end:
+                 // fragment bits 3, bit 18 (time slot) set, rest channel 1
+                 Field{"Status wie in DSD-FME abgedruckt (Bit 18 gesetzt)", {csbkOctets(0x3E, 0x10, {0xE1, 0, 0, 0, 0, 0, 0, 0})}, 1, 0, 0, false},
+                 // bits 18 and 19 set: LSN 16 (5 bits 19-23); 4 bits 20-23 would give 0
+                 Field{"Bits 18 und 19 gesetzt: LSN 16", {csbkOctets(0x3E, 0x10, {0xF0, 0, 0, 0, 0, 0, 0, 0})}, 16, 0, 0, false},
+                 // a rest channel out of range after a valid one: not known instead of the old one
+                 Field{"LSN 26 nach LSN 7: nicht bekannt", {capStatus(7), csbkOctets(0x3E, 0x10, {0xDA, 0, 0, 0, 0, 0, 0, 0})}, 0, 0, 0, false},
+                 Field{"Nachbarmeldung mit Async-Bit 24", {capNeighbours(2, 9, {{4, 1}}, true)}, 2, 9, 1, true},
+                 Field{"Anzahl 1, drei Einträge gesendet", {capNeighbours(2, 9, {{4, 1}, {5, 2}, {6, 3}}, false, 1)}, 2, 9, 1, true},
+                 Field{"Anzahl 7, sechs Einträge", {capNeighbours(2, 9, six, false, 7)}, 2, 9, 6, true},
+                 Field{"Anzahl 0, Einträge gesendet", {capNeighbours(2, 9, {{4, 1}}, false, 0)}, 2, 9, 0, false}}) {
+            std::vector<std::vector<int>> s1, s2;
+            for (size_t i = 0; i < 4; i++) {
+                // the last CSBK of the case comes last, after the others twice
+                const auto& b = f.csbks[std::min(i / 2, f.csbks.size() - 1)];
+                s1.push_back(csbkBurst(3, b));
+                s2.push_back(idle());
+            }
+            CapHeard c = hearCap(s1, s2);
+            const auto& p = c.last;
+            CHECK(c.reports >= 1 && p.rest == f.rest && p.site == f.site && p.neighbours == f.neighbours && p.linked == f.linked,
+                  "%s: Ruhekanal %d (%d), Standort %d (%d), Nachbarn %d (%d), verbunden %d", f.name, p.rest, f.rest, p.site, f.site, p.neighbours, f.neighbours, p.linked);
+        }
+    }
+    // another channel: the sightings before it do not count, two after it do
     {
         Listener l;
         const auto x = discriminator(bsSymbols({csbkBurst(4, capStatus(7)), idle()}, {csbkBurst(4, capStatus(7)), idle()}));
@@ -1008,12 +1042,53 @@ static void capacityPlusTest() {
         l.dec.retuned();
         l.dec.feed(one.data(), one.size());
         const bool after = l.dec.capacityPlus(&cp);
-        CHECK(before && !after, "neuer Kanal: vorher erkannt %d, nach einer Meldung auf dem neuen Kanal %d", before, after);
+        l.dec.feed(one.data(), one.size());
+        const bool second = l.dec.capacityPlus(&cp) && cp.rest == 9;
+        CHECK(before && !after && second, "neuer Kanal: vorher erkannt %d, nach einer Meldung auf dem neuen Kanal %d, nach zwei %d", before, after, second);
+    }
+    // a CSBK of the old channel that is still in the decoder (received, not yet read) when the
+    // retune comes does not count on the new one
+    {
+        Listener l;
+        const auto x = discriminator(bsSymbols({csbkBurst(4, capStatus(7)), idle(), idle()}, {idle(), idle(), idle()}));
+        const auto one = discriminator(bsSymbols({csbkBurst(4, capStatus(9)), idle()}, {idle(), idle()}));
+        const size_t cut = bsBurstAt(0) + 132 * 10 + 20;  // the whole burst is in, it is read later
+        l.dec.feed(x.data(), cut);
+        const int readBefore = l.h.traced(DmrDecoder::Burst::Csbk);
+        l.dec.retuned();
+        l.dec.feed(x.data() + cut, x.size() - cut);
+        const int readAfter = l.h.traced(DmrDecoder::Burst::Csbk);
+        l.dec.feed(one.data(), one.size());
+        DmrDecoder::CapacityPlus cp;
+        const bool got = l.dec.capacityPlus(&cp);
+        CHECK(readBefore == 0 && readAfter == 1 && !got, "CSBK des alten Kanals erst nach dem Umstimmen gelesen (%d vorher, %d danach): mit einer Meldung des neuen Kanals erkannt %d",
+              readBefore, readAfter, got);
+    }
+    // nothing of a linked system is inherited: after a retune, and after 31 s without a CSBK
+    for (int how = 0; how < 2; how++) {
+        Listener l;
+        const auto linked = discriminator(bsSymbols({csbkBurst(4, capNeighbours(3, 9, {{4, 1}, {11, 6}})), idle()}, {csbkBurst(4, capStatus(3)), idle()}));
+        const auto plain = discriminator(bsSymbols({csbkBurst(4, capStatus(5)), idle()}, {csbkBurst(4, capStatus(5)), idle()}));
+        DmrDecoder::CapacityPlus a, b;
+        l.dec.feed(linked.data(), linked.size());
+        const bool first = l.dec.capacityPlus(&a) && a.linked && a.site == 9;
+        if (how == 0) l.dec.retuned();
+        else l.dec.skipForTest(31 * 48000);
+        l.dec.feed(plain.data(), plain.size());
+        const bool second = l.dec.capacityPlus(&b);
+        CHECK(first && second && !b.linked && b.site == 0 && b.neighbours == 0 && b.rest == 5 && b.sightings == 2,
+              "%s: zuerst verbunden mit Standort 9 (%d), danach verbunden %d, Standort %d, Nachbarn %d, Ruhekanal %d, %d Meldungen",
+              how == 0 ? "neuer Kanal" : "31 s Pause", first, b.linked, b.site, b.neighbours, b.rest, b.sightings);
     }
 }
 
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--samples") return writeSamples(argv[2]);
+    if (argc == 2 && std::string(argv[1]) == "--capacity-plus") {  // only the Capacity Plus checks
+        capacityPlusTest();
+        printf(fails ? "DMR TEST FAILED (%d)\n" : "dmr --capacity-plus: all checks passed\n", fails);
+        return fails ? 1 : 0;
+    }
     if (argc == 2 && std::string(argv[1]) == "--wrap") {
         wrapTest();
         printf(fails ? "DMR TEST FAILED (%d)\n" : "dmr --wrap: all checks passed\n", fails);

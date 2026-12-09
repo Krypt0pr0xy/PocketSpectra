@@ -69,6 +69,9 @@ data class CapacityPlus(
         /** Shown this long after the last status CSBK (a rest channel sends them many times a second). */
         const val AGE_MS = 30_000L
 
+        /** After a frequency change, records from polls begun before this time has passed are dropped. */
+        const val SETTLE_MS = 500L
+
         /** C|cc|linked|rest LSN|site|site:rest,site:rest… -> the state, null if a field is out of range. */
         fun parse(p: List<String>, now: Long): CapacityPlus? {
             if (p.size < 6 || p[0] != "C") return null
@@ -95,10 +98,21 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
     private val _capacityPlus = MutableStateFlow<CapacityPlus?>(null)
     /** DMR: the Capacity Plus system the carrier belongs to, null if none was heard (see [CapacityPlus]). */
     val capacityPlus: StateFlow<CapacityPlus?> = _capacityPlus
-    /** Frequency new calls are logged with (the channel scan changes it); another one forgets Capacity Plus. */
+    /** Clock of [freq] changes (tests set their own). */
+    internal var clock: () -> Long = System::currentTimeMillis
+    @Volatile private var freqChangedAt = Long.MIN_VALUE / 2
+    /**
+     * Frequency new calls are logged with (the channel scan changes it). Another one forgets
+     * Capacity Plus, and C records from polls begun before it or within [CapacityPlus.SETTLE_MS]
+     * after it are dropped: they may still be of the old channel (the engine forgets it only when
+     * it retunes, just after this).
+     */
     @Volatile var freq: Long = 0
         set(v) {
-            if (v != field) _capacityPlus.value = null
+            if (v != field) {
+                freqChangedAt = clock()
+                _capacityPlus.value = null
+            }
             field = v
         }
 
@@ -112,7 +126,10 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         else Engine.setSignallingDecoder(if (m == VoiceMode.DSTAR) 1 else if (m == VoiceMode.YSF) 2 else 0)
         job = scope.launch {
             while (isActive) {
-                pollRound("Digitalfunk") { Engine.digitalVoicePoll().lineSequence().filter { it.isNotBlank() }.forEach { handle(it) } }
+                pollRound("Digitalfunk") {
+                    val polledAt = clock()
+                    Engine.digitalVoicePoll().lineSequence().filter { it.isNotBlank() }.forEach { handle(it, polledAt = polledAt) }
+                }
                 expire()
                 delay(200)
             }
@@ -144,12 +161,15 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         _calls.value = _calls.value.filter { it.running }
     }
 
-    /** Takes one native record (D|… DMR, C|… DMR Capacity Plus, P|… dPMR, S|… D-STAR, Y|… System Fusion, M|… M17) and updates the call list. */
-    internal fun handle(line: String, now: Long = System.currentTimeMillis()) {
+    /**
+     * Takes one native record (D|… DMR, C|… DMR Capacity Plus, P|… dPMR, S|… D-STAR, Y|… System Fusion, M|… M17)
+     * and updates the call list. [polledAt] = when the poll that brought it began.
+     */
+    internal fun handle(line: String, now: Long = System.currentTimeMillis(), polledAt: Long = now) {
         val p = line.split('|')
         if (p.size < 2) return
         if (p[0] == "C") {
-            if (mode == VoiceMode.DMR) CapacityPlus.parse(p, now)?.let { _capacityPlus.value = it }
+            if (mode == VoiceMode.DMR && polledAt >= freqChangedAt + CapacityPlus.SETTLE_MS) CapacityPlus.parse(p, now)?.let { _capacityPlus.value = it }
             return
         }
         val list = _calls.value.toMutableList()

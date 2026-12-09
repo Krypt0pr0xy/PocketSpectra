@@ -117,7 +117,9 @@ public:
     // True if a Capacity Plus CSBK passed its checks since the last call and the system has been
     // seen at least twice (one CSBK is never enough); *out = what is known of it (thread-safe).
     bool capacityPlus(CapacityPlus* out);
-    // Another channel: what was heard of a Capacity Plus system there is forgotten.
+    // Another channel: what was heard of a Capacity Plus system there is forgotten, and no CSBK of
+    // a burst that began before this call (or within 30 ms after it) counts. Calls and voice are
+    // not touched. Not to be called during feed().
     void retuned();
 
     // What became of one burst: for host tools that replay recordings (tests/dmr/dmr_file.cpp);
@@ -250,4 +252,5 @@ private:
     std::atomic<int64_t> syncs_{0};  // written by the receive thread, read by the JNI thread
     CapacityPlus cap_;  // guarded by mtx_
     bool capFresh_ = false;  // a CSBK of it since the last capacityPlus()
+    int64_t capFrom_ = 0;    // receive thread: CSBKs of bursts that began before this sample do not count (retuned())
 };

@@ -161,6 +161,7 @@ struct Report {
     long emb[4] = {0, 0, 0, 0}, embLc[3] = {0, 0, 0}, pi = 0, rejCrc = 0, withheld = 0;
     long sfStarted = 0, sfComplete = 0, lcOk[3] = {0, 0, 0}, rejSlotType = 0, rejBptc = 0, rejRs = 0;
     std::map<int, long> csbk;  // FID << 8 | CSBKO -> CSBKs that passed BPTC and CRC
+    long csbkBptc = 0, csbkCrc = 0;  // CSBKs rejected (not in the header / PI lines)
     std::map<int, long> otherData;
     void closeSf(int s) {
         Sf& f = sf[s];
@@ -208,7 +209,10 @@ struct Report {
 #endif
 #ifdef DMR_DECODER_PRIVACY
             case DmrDecoder::Burst::PiHeader: pi++; add(t, "PI         PI-Header slot=%d sync=%s cc=%d", b.slot, sync, b.colorCode); break;
-            case DmrDecoder::Burst::CrcBad: rejCrc++; add(t, "REJECT     slot=%d sync=%s cc=%d %s CRC", b.slot, sync, b.colorCode, kDataType[b.dataType]); break;
+            case DmrDecoder::Burst::CrcBad:
+                (b.dataType == 3 ? csbkCrc : rejCrc)++;
+                add(t, "REJECT     slot=%d sync=%s cc=%d %s CRC", b.slot, sync, b.colorCode, kDataType[b.dataType]);
+                break;
 #endif
             case DmrDecoder::Burst::Lc:
                 lcOk[b.dataType]++;
@@ -219,7 +223,7 @@ struct Report {
             case DmrDecoder::Burst::Csbk: otherData[b.dataType]++; csbk[b.fid << 8 | b.csbko]++; break;
 #endif
             case DmrDecoder::Burst::SlotTypeBad: rejSlotType++; add(t, "REJECT     slot=%d sync=%s slot-type (Golay)", b.slot, sync); break;
-            case DmrDecoder::Burst::BptcBad: rejBptc++; add(t, "REJECT     slot=%d sync=%s cc=%d %s BPTC", b.slot, sync, b.colorCode, kDataType[b.dataType]); break;
+            case DmrDecoder::Burst::BptcBad: (b.dataType == 3 ? csbkBptc : rejBptc)++; add(t, "REJECT     slot=%d sync=%s cc=%d %s BPTC", b.slot, sync, b.colorCode, kDataType[b.dataType]); break;
             case DmrDecoder::Burst::RsBad: rejRs++; add(t, "REJECT     slot=%d sync=%s cc=%d %s checksum (RS)", b.slot, sync, b.colorCode, kDataType[b.dataType]); break;
         }
     }
@@ -240,6 +244,7 @@ struct Report {
         printf("SUMMARY headers=%ld terminators=%ld rejected: slot-type=%ld bptc=%ld checksum=%ld\n", lcOk[1], lcOk[2], rejSlotType, rejBptc, rejRs);
         for (auto& o : otherData) printf("SUMMARY other data bursts: %s=%ld\n", kDataType[o.first], o.second);
 #ifdef DMR_DECODER_CAPPLUS
+        printf("SUMMARY csbk rejected: bptc=%ld crc=%ld\n", csbkBptc, csbkCrc);
         for (auto& o : csbk) printf("SUMMARY csbk passed crc: fid=%02X opcode=%02X n=%ld\n", o.first >> 8, o.first & 0x3F, o.second);
 #endif
 #ifdef DMR_DECODER_EMB

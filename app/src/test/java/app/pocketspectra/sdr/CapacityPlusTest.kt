@@ -12,7 +12,11 @@ import org.junit.Test
 
 /** Engine record C|… (jni.cpp digitalVoicePoll) -> Capacity Plus state and its lines; forgotten on another channel or after 30 s. */
 class CapacityPlusTest {
-    private fun runner() = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined)).apply { freq = 460_000_000 }
+    private var clock = 0L
+    private fun runner() = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined)).apply {
+        clock = { this@CapacityPlusTest.clock }
+        freq = 460_000_000
+    }
 
     @Test fun singleSiteRestChannel() {
         val r = runner()
@@ -75,5 +79,25 @@ class CapacityPlusTest {
         r.handle("C|4|0|7|0|", now = 1000)
         r.stop()
         assertNull(r.capacityPlus.value)
+    }
+
+    @Test fun recordsOfTheOldChannelAreDropped() {
+        val r = runner()
+        clock = 10_000
+        r.freq = 460_025_000
+        // polled before the change, handled after it
+        r.handle("C|4|0|7|0|", now = 10_005, polledAt = 9_990)
+        assertNull(r.capacityPlus.value)
+        // polled after the change, but before the engine may have retuned
+        r.handle("C|4|0|7|0|", now = 10_105, polledAt = 10_100)
+        assertNull(r.capacityPlus.value)
+        // polled once the new channel has settled
+        r.handle("C|4|0|9|0|", now = 10_605, polledAt = 10_600)
+        assertEquals(9, r.capacityPlus.value?.rest)
+        // the same frequency again changes nothing
+        clock = 11_000
+        r.freq = 460_025_000
+        r.handle("C|4|0|9|0|", now = 11_005, polledAt = 11_000)
+        assertEquals(11_005L, r.capacityPlus.value?.seen)
     }
 }
