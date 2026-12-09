@@ -557,6 +557,40 @@ int main(int argc, char** argv) {
               whistle.hz - 145500000, e.spursActive(), withNotch, before);
         for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
         fake::tx2Freq = 0;
+        // Tuned 5 kHz beside the station (AM does not need exact tuning): its carrier is the
+        // strongest line in the channel. The button marks nothing; a line marked earlier on it is
+        // not notched (the engine finds the carrier in the channel), not reported, no FILTER.
+        e.analogTune(145505000);
+        std::this_thread::sleep_for(milliseconds(1500));
+        const float besideBefore = e.analog.signalDb();
+        SpurMark beside = e.markSpur(145505000, 6000);
+        e.spurs.addManual(145500000, 2000);
+        std::this_thread::sleep_for(milliseconds(2500));
+        const float besideAfter = e.analog.signalDb();
+        act = e.spurs.active();
+        const bool besideNotRep = act.size() == 1 && act[0].manual && !act[0].filtered;
+        CHECK(beside.code == SpurMark::AtCarrier && std::fabs(beside.hz - 145500000) < 2400 && std::fabs(besideAfter - besideBefore) < 1 &&
+              e.spursActive() == 0 && besideNotRep,
+              "tuned 5 kHz beside the station: button gives code %d at %+.0f Hz from the carrier; carrier marked earlier: level %.1f -> %.1f dB, %d notches, listed as not removed: %s",
+              beside.code, beside.hz - 145500000, besideBefore, besideAfter, e.spursActive(), besideNotRep ? "yes" : "no");
+        // what the code-6 dialog advises for a lone line: mark it in SSB (no carrier there). USB
+        // tuned 1 kHz below it: marked and removed; back in AM beside it, it is the carrier again
+        for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
+        e.analog.setDemod(Demod::USB, 2700);
+        e.analogTune(145499000);
+        std::this_thread::sleep_for(milliseconds(1500));
+        SpurMark ssb = e.markSpur(145499000, 6000);
+        std::this_thread::sleep_for(milliseconds(2500));
+        const int ssbNotches = e.spursActive();
+        e.analog.setDemod(Demod::AM, 12000);
+        e.analogTune(145505000);
+        std::this_thread::sleep_for(milliseconds(2500));
+        act = e.spurs.active();
+        const bool amNotRep = act.size() == 1 && act[0].manual && !act[0].filtered;
+        CHECK(ssb.code == SpurMark::Ok && std::fabs(ssb.hz - 145500000) < 1200 && ssbNotches == 1 && e.spursActive() == 0 && amNotRep,
+              "the lone line marked in USB (code %d, %+.0f Hz): removed there (%d notch); in AM beside it again not removed (%d notches, listed as not removed: %s)",
+              ssb.code, ssb.hz - 145500000, ssbNotches, e.spursActive(), amNotRep ? "yes" : "no");
+        for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
         fake::txFreq = 0;
     }
 

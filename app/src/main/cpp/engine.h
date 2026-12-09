@@ -77,8 +77,9 @@ public:
     // (the other modes)
     int spursActive() const { return mode_.load() == Mode::Analog ? analog.spursActive() : wideActive_.load(); }
     // The "Störung" button: marks the strongest narrow line around hz (+-searchHz). In analog mode it
-    // searches the receive channel itself (its real passband) and never takes the line at the tuned
-    // station's carrier or centre (ChannelBand::guard): that is the station, SpurMark::AtCarrier.
+    // searches the receive channel itself (its real passband). In the modes with a carrier it never
+    // takes the line at the tuned frequency (ChannelBand::guard) nor the strongest line in the
+    // channel, wherever it lies: that is most likely the station, SpurMark::AtCarrier.
     SpurMark markSpur(double hz, double searchHz);
     DabRx dab{audio};
     AisRx ais;

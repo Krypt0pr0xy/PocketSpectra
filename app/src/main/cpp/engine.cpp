@@ -488,6 +488,10 @@ void Engine::processLoop() {
     uint32_t spurVer = ~0u;
     int64_t spurCenter = 0;
     Mode spurMode = Mode::Idle;
+    size_t nMarked = 0;                       // marked lines handed to the analog receiver
+    uint32_t carFrames = 0;                   // spectrum frames when the carrier was last looked at
+    double carTuned = 0;                      // tuned frequency (absolute) then
+    float carLo = 0, carHi = 0, carGuard = 0;  // and the channel
     while (procRun_.load(std::memory_order_relaxed)) {
         size_t h = rHead_.load(std::memory_order_acquire);
         size_t t = rTail_.load(std::memory_order_relaxed);
@@ -519,6 +523,7 @@ void Engine::processLoop() {
             wideSpur_.setSpurs(rel);
             wideSpur_.setOccupied(occupied(md, c));
             analog.setSpurs(marked, (float)rate_.load() / Spectrum::N);  // the analog channel: only what the user marked
+            nMarked = marked.size();
         } else if (md == Mode::Acars) {
             wideSpur_.setOccupied(occupied(md, c));  // the channel list may change at any time
         }
@@ -536,6 +541,23 @@ void Engine::processLoop() {
             wideActive_.store(0);
             if (md != Mode::Analog) spurs.setFiltered({});  // nothing removed: nothing hidden
         }
+        // the station's carrier in the analog channel, where the notches must leave it alone wherever
+        // it lies (SpurDetector::carrier): looked at again every quarter second, and at once after a
+        // retune or a change of the channel, while lines are marked
+        if (md == Mode::Analog && c != 0 && nMarked > 0) {
+            const float res = (float)rate_.load() / Spectrum::N;
+            const ChannelBand band = analog.channelBand(res);
+            const double t = analog.tunedHz() + (double)c;
+            const uint32_t fr = spurs.frames();
+            if (band.guard > 0 && (fr - carFrames >= 6 || std::fabs(t - carTuned) > 100 || band.lo != carLo || band.hi != carHi || band.guard != carGuard)) {
+                carFrames = fr;
+                carTuned = t;
+                carLo = band.lo; carHi = band.hi; carGuard = band.guard;
+                const std::vector<std::pair<double, double>> guards = {{t, band.guard}, {t - analog.afcHz(), band.guard}};
+                const SpurDetector::CarrierAt ca = spurs.carrier(t + band.lo - 0.5 * res, t + band.hi + 0.5 * res, guards);
+                analog.setCarrier(ca.known, ca.hz - (double)c);
+            }
+        }
         SampleSink* s = sink_.load();
         if (s) s->onSamples(tmp.data(), chunk);
         if (md == Mode::Analog) {
@@ -544,7 +566,10 @@ void Engine::processLoop() {
             // a marked line on the tuned station's carrier stays in the signal and in every spectrum
             const ChannelBand band = analog.channelBand((float)rate_.load() / Spectrum::N);
             std::vector<std::pair<double, double>> keep;
-            if (band.guard > 0 && c != 0) keep.push_back({analog.tunedHz() + (double)c, band.guard});
+            if (band.guard > 0 && c != 0) {
+                keep.push_back({analog.tunedHz() + (double)c, band.guard});
+                if (std::isfinite(band.carrier)) keep.push_back({analog.tunedHz() + band.carrier + (double)c, band.guard});
+            }
             spurs.setFiltered(f, std::move(keep));
         }
     }

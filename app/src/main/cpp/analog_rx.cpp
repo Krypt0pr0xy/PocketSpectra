@@ -363,7 +363,8 @@ void AnalogRx::rebuild() {
 // AM-Sync and DSB have their carrier there (a few hundred Hz of tuning or station error), NFM and
 // the modes decoded from it their centre (transmitter tolerance, a tenth of the channel), WFM its
 // carrier (a twentieth); SSB and CW none. resHz is added to a guard: a line is measured in the
-// spectrum to about a bin.
+// spectrum to about a bin. In those modes the carrier the engine found in the channel gets the same
+// guard (setCarrier): the station may lie beside the tuned frequency.
 ChannelBand AnalogRx::band(float resHz) const {
     ChannelBand b;
     const float bw = (float)std::max(bandwidth_, 500);
@@ -387,7 +388,11 @@ ChannelBand AnalogRx::band(float resHz) const {
             break;
         }
     }
-    if (b.guard > 0) b.guard += std::max(resHz, 0.f);
+    if (b.guard > 0) {
+        b.guard += std::max(resHz, 0.f);
+        b.carrierKnown = carrierKnown_;
+        b.carrier = carrierRel_ - (offsetHz_ + afcHz_.load());  // NaN stays NaN
+    }
     return b;
 }
 

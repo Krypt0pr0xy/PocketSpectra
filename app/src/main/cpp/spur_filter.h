@@ -5,9 +5,14 @@
 //   - marked by hand: the user's explicit choice. Removed in every mode, also inside the channel that
 //     is demodulated or decoded (a whistle in an AM or SSB channel is what a manual notch is for):
 //     in the analog channel by ChannelSpurs, in the wideband modes by SpurCanceller wherever it lies.
-//     One exception: never at the carrier or centre of the station the analog receiver is tuned to
-//     (ChannelBand::guard): there the button marks nothing, and a line marked earlier (tuned
-//     elsewhere) is neither removed, nor hidden, nor reported as removed.
+//     One exception: never at the carrier or centre of the station the analog receiver is tuned to.
+//     In the modes whose signal has a carrier (AM, AM-Sync, DSB, NFM, WFM and the modes decoded from
+//     FM) that is the guard around the tuned frequency (ChannelBand::guard) and, as the station may
+//     lie beside the tuned frequency (AM is often tuned a few kHz off, air band stations use offset
+//     carriers), the strongest narrow line in the channel (SpurDetector::carrier). The button never
+//     marks either; a line marked earlier, or in SSB/CW, that lies there is neither removed, nor
+//     hidden, nor reported as removed. A marked line counts as removed only while its notch
+//     measurably takes it out of the signal (ChannelSpurs::working).
 //   - found automatically: never removed inside a channel that is demodulated or decoded (it can be
 //     the wanted signal or part of it). It is reported (listed, drawn as a mark, not erased from the
 //     waterfall) and the scanner's spectrum leaves it out, so it cannot stop the scanner. In the
@@ -55,7 +60,8 @@ struct SpurLine {
 
 // Result of marking a signal by hand (SpurDetector::mark).
 struct SpurMark {
-    // AtCarrier: the only line in the channel is at the tuned station's carrier or centre (not marked)
+    // AtCarrier: in a mode with a carrier, the only lines in the channel are the station's carrier
+    // (the strongest narrow line, or one at the tuned frequency) and its sidebands: nothing marked
     enum Code { Ok = 0, NoSignal = 1, TooWide = 2, NoData = 3, AtCentre = 4, Already = 5, AtCarrier = 6 };
     int code = NoData;
     double hz = 0;        // centre of the line found
@@ -66,14 +72,22 @@ struct SpurMark {
 // The analog receiver's channel relative to its tuned frequency (AnalogRx::channelBand()): the
 // passband [lo, hi] in Hz, and a guard of +-guard Hz around the tuned frequency where the wanted
 // signal has its carrier (AM) or its centre (FM and the modes decoded from it). guard is 0 in SSB and
-// CW, whose tuned frequency carries nothing of the signal. A line marked by hand is never removed
-// inside the guard, and the button never marks one there.
+// CW, whose tuned frequency carries nothing of the signal. In the modes with a guard the same guard
+// lies around the carrier found in the channel (carrier, SpurDetector::carrier): the station may sit
+// beside the tuned frequency. A line marked by hand is never removed inside a guard, and the button
+// never marks one there.
 struct ChannelBand {
     float lo = 0, hi = 0, guard = 0;
+    double carrier = NAN;      // the carrier found in the channel (Hz from the tuned frequency), NaN: none
+    bool carrierKnown = true;  // false: not looked at yet; a mode with a guard then notches nothing
     // a line of this width at f (Hz from the tuned frequency) reaches into the passband (with the
     // channel filter's transition, kEdgeHz)
     bool contains(double f, float width) const { return f >= lo - kEdgeHz - 0.5 * width && f <= hi + kEdgeHz + 0.5 * width; }
-    bool guarded(double f, float width) const { return guard > 0 && std::fabs(f) <= guard + 0.5 * width; }
+    bool guarded(double f, float width) const {
+        if (guard <= 0) return false;
+        if (!carrierKnown) return true;
+        return std::fabs(f) <= guard + 0.5 * width || (std::isfinite(carrier) && std::fabs(f - carrier) <= guard + 0.5 * width);
+    }
     static constexpr float kEdgeHz = 500.f;
 };
 
@@ -99,12 +113,26 @@ public:
     // narrow line (<= kMaxWidthHz, >= kManualPromDb above the noise) is there, adds the strongest as
     // a spur that stays until removed. Any thread.
     SpurMark mark(double hz, double searchHz) { return mark(hz - searchHz, hz + searchHz, {}); }
-    // The same within [loHz, hi] (absolute), never choosing a line within one of the guards (absolute
-    // centre, half width): there the tuned station has its carrier (Engine::markSpur). Only real peaks
-    // count, not the window's leakage beside a stronger one, nor a pair mirrored across a guard
-    // (sidebands). AtCarrier: the only line is in a guard, or the line beside it is stronger than the
-    // one in the guard (tuned beside the station: that line is most likely its carrier).
+    // The same within [loHz, hi] (absolute) of a channel with a carrier (Engine::markSpur): guards
+    // (absolute centre, half width) lie around the tuned frequency. Only real peaks count, not the
+    // window's leakage beside a stronger one. The strongest narrow line in the channel is taken as the
+    // station's carrier, wherever it lies (tuned beside an AM station, offset carriers, an idle
+    // carrier at the channel edge): never marked, nor a line within a guard's width of it, nor one in
+    // a guard, nor a pair mirrored across a guard or the carrier (sidebands). The strongest of the
+    // rest is marked. AtCarrier: nothing else in the channel (hz: the line taken as the carrier).
+    // Without guards (SSB, CW, wideband modes) the strongest line is marked.
     SpurMark mark(double loHz, double hiHz, const std::vector<std::pair<double, double>>& guards);
+    // Where the notches in the analog channel must leave the station alone, in a channel with a
+    // carrier (same arguments): a clear line at the tuned frequency (in a guard, 10 dB above its
+    // surroundings, not a sideband of a stronger line) is the carrier; without one, the strongest
+    // narrow line in the channel is. known = false: no spectrum of this band yet. hz NaN: no line.
+    // So a line marked in SSB beside a weak AM station is removed in AM while the station's carrier
+    // shows at the tuned frequency, also when the line is the stronger; a lone line is never removed
+    // in AM, NFM or WFM.
+    struct CarrierAt { bool known = false; double hz = NAN; };
+    CarrierAt carrier(double loHz, double hiHz, const std::vector<std::pair<double, double>>& guards) const;
+    // spectrum frames fed so far (for looking at the carrier again now and then)
+    uint32_t frames() const { return snapGen_.load(); }
     // Restores a line marked earlier (stored by the app), without analysis.
     void addManual(double hz, float widthHz);
     void removeManual(double hz);
@@ -179,6 +207,7 @@ private:
     std::vector<std::pair<double, double>> keep_;  // under mtx_
     bool kept(const SpurLine& s) const;
     std::atomic<uint32_t> version_{0};
+    std::atomic<uint32_t> snapGen_{0};
     std::atomic<int> count_{0};
     std::atomic<double> combHz_{0};
 };
@@ -230,10 +259,16 @@ private:
 // Marked lines in the channel of the analog receiver: a tracking notch per line on the channel samples
 // after the first decimator (192 kHz, 48 kHz on the narrow input), before any demodulation, also in
 // the passband (the real one: USB and LSB lie on one side of the tuned frequency), but never in the
-// guard around the tuned station's carrier or centre. Only lines marked by hand come here. A notch follows its line (phase-locked loop; the
-// detector moves the line's frequency when it drifts), steps aside while a stronger signal sits on
-// it, takes a steady new level after 4 s (a line that got stronger), and starts afresh when the
-// sample rate or the tuning changes. At most kMax notches, the strongest lines in the channel.
+// guards around the station's carrier or centre (ChannelBand). Only lines marked by hand come here. A
+// notch follows its line (phase-locked loop; the detector moves the line's frequency when it drifts),
+// steps aside while a stronger signal sits on it, takes a steady new level after 4 s (a line that got
+// stronger), and starts afresh when the sample rate or the tuning changes. At most kMax notches, the
+// strongest lines in the channel.
+// A notch counts as working (and its line as removed) only while the power at the line's frequency
+// after it is at least 10 dB below the power before it, measured in a narrow band there. The loop
+// does not always hold a line: a weak line within about 2 kHz of a much stronger carrier (more than
+// 12-20 dB below it) pulls its phase detector less than the carrier does, and the notch then stays
+// off or takes nothing; such a line stays in the signal and is reported as not removed.
 class ChannelSpurs {
 public:
     static constexpr int kMax = 4;
@@ -245,9 +280,9 @@ public:
     void process(cf* x, size_t n, float fs, double tunedHz, const ChannelBand& band);
     void reset();
     // marked lines (relative Hz) removed now: by a working notch, or by the channel filter (outside);
-    // a line in the guard is not among them
+    // a line in a guard, or one whose notch does not measurably take it out, is not among them
     const std::vector<double>& removed() const { return removed_; }
-    int working() const { return working_; }  // notches removing a line in the channel now
+    int working() const { return working_; }  // notches measurably removing a line in the channel now
 private:
     struct Notch {
         double relHz = 0;
@@ -258,7 +293,15 @@ private:
         int warm = 0, newLevel = 0;
         float nlMean = 0, nlVar = 0;
         bool bypass = false, used = false;
-        void restart() { fll = 0; ph = {1, 0}; e = lp = lp2 = {0, 0}; ePow = ref = lock = 0; warm = newLevel = 0; bypass = false; }
+        // the check that the line is really taken out: the channel at the line's frequency before and
+        // after the notch, through the same narrow two-pole lowpass, and the power of both
+        cf pn{1, 0}, in1{0, 0}, in2{0, 0}, out1{0, 0}, out2{0, 0};
+        float pIn = 0, pOut = 0;
+        int measured = 0;
+        void restart() {
+            fll = 0; ph = {1, 0}; e = lp = lp2 = {0, 0}; ePow = ref = lock = 0; warm = newLevel = 0; bypass = false;
+            pn = {1, 0}; in1 = in2 = out1 = out2 = {0, 0}; pIn = pOut = 0; measured = 0;
+        }
     };
     std::vector<Notch> notches_;
     std::vector<double> removed_;

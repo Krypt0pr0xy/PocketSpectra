@@ -171,6 +171,14 @@ public:
         spur_.setLines(rel);
         spurResHz_ = resHz;
     }
+    // The station's carrier found in the channel by the engine (SpurDetector::carrier), relative to
+    // the stick centre: the notches leave it alone wherever it lies. known = false: not looked at
+    // yet (a mode with a carrier then notches nothing in the passband); relHz NaN: no line.
+    void setCarrier(bool known, double relHz) {
+        std::lock_guard<std::mutex> l(mtx_);
+        carrierKnown_ = known;
+        carrierRel_ = relHz;
+    }
     // The channel around the tuned frequency (+ AFC) as the demodulator uses it, with the guard of
     // the wanted signal's carrier or centre widened by resHz (where a measured line may lie off).
     ChannelBand channelBand(float resHz) {
@@ -233,6 +241,8 @@ private:
     NoiseReducer nr_;  // used only on the processing thread
     ChannelSpurs spur_;  // under mtx_
     float spurResHz_ = 0;  // under mtx_
+    bool carrierKnown_ = false;  // under mtx_, see setCarrier()
+    double carrierRel_ = NAN;    // under mtx_
     ChannelBand band(float resHz) const;  // under mtx_
     std::atomic<int> spursActive_{0};
     std::atomic<int> nrLevel_{0};
