@@ -332,6 +332,17 @@ class RadioFunctionTest {
         } finally { fake.answers.remove("tetrapolPoll") }
     }
 
+    /** The same for the P25 network display. */
+    @Test fun failingP25PollRoundDoesNotEndTheLoop() {
+        var thrown = false
+        fake.answers["p25Poll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
+        try {
+            start(Function.P25)
+            pump(1_300)
+            assertEquals(true, fake.count("p25Poll") >= 2)
+        } finally { fake.answers.remove("p25Poll") }
+    }
+
     /** Lines marked by hand belong to the stick they were marked on, not to the next one. */
     @Test fun markedLinesBelongToTheirStick() {
         fake.answers["info"] = { "Stick A" }
