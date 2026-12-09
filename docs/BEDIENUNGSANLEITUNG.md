@@ -307,7 +307,7 @@ Pocket Spectra hat kein Benutzerkonto, keine Werbung und keine Nutzungsstatistik
 - Satelliten-Bahndaten von celestrak.org beim Öffnen der Satellitenseite (höchstens alle 12 Stunden) und über „Abgleichen“,
 - nur wenn du es auf der Flugseite einschaltest: Typ, Kennzeichen und Route von adsbdb.com und Fotos von airport-data.com; dafür werden Transpondercode und Rufzeichen jedes empfangenen Flugzeugs gesendet,
 - Offline-Straßenkarten von download.mapsforge.org, wenn du die Kartenliste öffnest oder eine Karte lädst.
-- nur in der Testversion vom Branch `apk`: raw.githubusercontent.com und github.com, wenn du „Nach Updates suchen“ antippst oder „Beim Start nach Updates suchen“ eingeschaltet hast.
+- nur in der Testversion vom Branch `apk`: raw.githubusercontent.com und github.com, wenn du „Nach Updates suchen“ antippst oder „Beim Start nach Updates suchen“ eingeschaltet hast; gesendet wird nur die Anfrage nach der neuesten Version mit der Kennung „PocketSpectra-Android“ (kein Gerätemodell, keine Android-Version), das Paket erst nach „Installieren“.
 
 Die Liste steht auch in der App unter Einstellungen → Über („Internetzugriffe“).
 
