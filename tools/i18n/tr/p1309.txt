@@ -17,17 +17,17 @@ fr Les parasites marqués à la main sont supprimés dans tous les modes, y comp
 pt As interferências marcadas à mão são removidas em todos os modos, também no canal que você ouve, e mesmo com a detecção automática desligada.
 zh 你手动标记的干扰在所有模式下都会被移除，包括你正在收听的信道，即使关闭了自动检测也是如此。
 #1312
-en 1 interference line being removed now
-es 1 línea de interferencia eliminándose ahora
-fr 1 raie parasite en cours de suppression
-pt 1 linha de interferência sendo removida agora
-zh 正在移除 1 条干扰谱线
+en 1 notch is filtering out an interference line now
+es 1 filtro de muesca está eliminando ahora una línea de interferencia
+fr 1 filtre coupe-bande supprime en ce moment une raie parasite
+pt 1 filtro notch está removendo agora uma linha de interferência
+zh 1 个陷波器正在滤除一条干扰谱线
 #1313
-en {0} interference lines being removed now
-es {0} líneas de interferencia eliminándose ahora
-fr {0} raies parasites en cours de suppression
-pt {0} linhas de interferência sendo removidas agora
-zh 正在移除 {0} 条干扰谱线
+en {0} notches are filtering out interference lines now
+es {0} filtros de muesca están eliminando ahora líneas de interferencia
+fr {0} filtres coupe-bande suppriment en ce moment des raies parasites
+pt {0} filtros notch estão removendo agora linhas de interferência
+zh {0} 个陷波器正在滤除干扰谱线
 #1314
 en 1 interference line marked by hand is being removed in the receive channel.
 es Se está eliminando en el canal de recepción 1 línea de interferencia marcada a mano.
@@ -46,3 +46,21 @@ es Las líneas encontradas automáticamente nunca se eliminan en el canal de rec
 fr Les raies trouvées automatiquement ne sont jamais supprimées dans le canal de réception. Pour entendre à nouveau une raie marquée, supprimez sa marque (✕).
 pt As linhas encontradas automaticamente nunca são removidas no canal de recepção. Para ouvir de novo uma linha marcada, exclua a marcação dela (✕).
 zh 自动找到的谱线在接收信道中从不移除。要重新听到已标记的谱线，请删除它的标记（✕）。
+#1317
+en No narrow line stands clearly above the noise in the receive channel. Tune so that the interference lies in the channel and try again.
+es En el canal de recepción ninguna línea estrecha destaca claramente sobre el ruido. Sintoniza de modo que la interferencia quede dentro del canal e inténtalo de nuevo.
+fr Aucune raie étroite ne dépasse nettement le bruit dans le canal de réception. Réglez-vous de sorte que le parasite soit dans le canal et réessayez.
+pt Nenhuma linha estreita se destaca claramente do ruído no canal de recepção. Sintonize de modo que a interferência fique dentro do canal e tente de novo.
+zh 接收信道中没有明显高于噪声的窄谱线。请调谐使干扰落在信道内，然后重试。
+#1318
+en Carrier of the station
+es Portadora de la emisora
+fr Porteuse de la station
+pt Portadora da estação
+zh 电台的载波
+#1319
+en At {0} MHz lies the carrier or the centre of the station. It is never marked as interference. Tune exactly to the station so that a whistle beside it is found; mark a line right in the channel centre with the receiver tuned slightly beside it, or in SSB.
+es En {0} MHz está la portadora o el centro de la emisora. Nunca se marca como interferencia. Sintoniza exactamente la emisora para que se encuentre un silbido a su lado; una línea justo en el centro del canal se marca sintonizando un poco al lado o en SSB.
+fr À {0} MHz se trouve la porteuse ou le centre de la station. Elle n’est jamais marquée comme parasite. Réglez-vous exactement sur la station pour qu’un sifflement à côté soit trouvé ; une raie pile au centre du canal se marque en se réglant un peu à côté ou en BLU.
+pt Em {0} MHz está a portadora ou o centro da estação. Ela nunca é marcada como interferência. Sintonize exatamente a estação para que um assobio ao lado seja encontrado; uma linha bem no centro do canal se marca sintonizando um pouco ao lado ou em SSB.
+zh {0} MHz 处是电台的载波或中心，它永远不会被标记为干扰。请精确调谐到该电台，以便找到旁边的啸叫声；正好位于信道中心的谱线，请稍微偏离一点调谐或在 SSB 下标记。

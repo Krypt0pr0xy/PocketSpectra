@@ -386,8 +386,8 @@ private fun spurText(auto: Int?, removed: Int): String {
         else -> tr("{0} Störlinien erkannt", auto)
     }
     val tail = when {
-        removed == 1 -> tr("1 Störlinie wird gerade entfernt")
-        removed > 1 -> tr("{0} Störlinien werden gerade entfernt", removed)
+        removed == 1 -> tr("1 Kerbe filtert gerade eine Störlinie heraus")
+        removed > 1 -> tr("{0} Kerben filtern gerade Störlinien heraus", removed)
         else -> null
     }
     return listOfNotNull(head, tail).joinToString("\n")

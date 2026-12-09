@@ -427,6 +427,19 @@ class RadioFunctionTest {
         } finally { listOf("info", "spurMark", "spurManualList").forEach { fake.answers.remove(it) } }
     }
 
+    /** The engine refuses the tuned station's carrier (code 6): nothing is stored, nothing to undo. */
+    @Test fun carrierOfTheTunedStationIsNotStored() {
+        fake.answers["info"] = { "Stick A" }
+        fake.answers["spurMark"] = { doubleArrayOf(6.0, 145_012_500.0, 0.0, 40.0) }
+        try {
+            stickOpened()
+            val r = Radio.markSpur(145_012_500, 5_000)
+            assertEquals(false, r.ok)
+            assertEquals(6, r.code)
+            assertEquals(0, Radio.manualSpurs().size)
+        } finally { listOf("info", "spurMark").forEach { fake.answers.remove(it) } }
+    }
+
     /** Marking a line does not touch the switch of the automatic search; "Rückgängig" removes just the mark. */
     @Test fun markAndUndoLeaveTheSwitchAlone() {
         fake.answers["info"] = { "Stick A" }

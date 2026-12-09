@@ -41,11 +41,12 @@ private fun mhz(hz: Double) = String.format(I18n.locale, "%.4f", hz / 1e6)
 private fun khz(hz: Double) = String.format(I18n.locale, "%.1f", hz / 1e3)
 
 /**
- * Button over the spectrum: analyses the signal at the tuned frequency and, if it is a narrow
- * interference line, removes it from now on in every mode, also inside the channel (Radio.markSpur;
- * the switch of the automatic search is not touched). The result is shown in a dialog, with "Undo"
- * (removes the mark again) when a line was added. [channelHz]: channel width, limits the search
- * around [freqHz].
+ * Button over the spectrum: marks the strongest narrow interference line in the receive channel of
+ * [freqHz] and removes it from now on in every mode, also inside the channel (Radio.markSpur; the
+ * switch of the automatic search is not touched). In AM, FM and the modes decoded from FM the
+ * engine never takes the tuned station's own carrier or centre (code 6). The result is shown in a
+ * dialog, with "Undo" (removes the mark again) when a line was added. [channelHz]: channel width,
+ * limits the search outside the analog receiver.
  */
 @Composable
 fun MarkSpurButton(freqHz: Long, channelHz: Int, modifier: Modifier = Modifier) {
@@ -68,12 +69,14 @@ fun MarkSpurButton(freqHz: Long, channelHz: Int, modifier: Modifier = Modifier) 
             tr("Bei {0} MHz: {1} kHz breit, {2} dB über dem Rauschen. Es wird ab jetzt aus dem Empfang entfernt, auch nach einem Neustart. Löschen unter Einstellungen → Störungen.",
                 mhz(r.hz), khz(r.widthHz), r.promDb.toInt())
         1 -> tr("Kein Störsignal gefunden") to
-            tr("An der eingestellten Frequenz ist nichts deutlich über dem Rauschen. Stelle genau auf die Störung ein (im Spektrum antippen) und versuche es nochmal.")
+            tr("Im Empfangskanal ist keine schmale Linie deutlich über dem Rauschen. Stelle so ein, dass die Störung im Kanal liegt, und versuche es nochmal.")
         2 -> tr("Zu breit zum Filtern") to
             tr("Das Signal bei {0} MHz ist {1} kHz breit: ein Sender oder eine breite Störung. Ein Filter würde das Nutzsignal mit entfernen.", mhz(r.hz), khz(r.widthHz))
         4 -> tr("Mitte des Sticks") to
             tr("Hier liegt die Gleichspannungsspitze des Sticks selbst; sie wird schon ausgeblendet.")
         5 -> tr("Schon in der Liste") to tr("Dieses Störsignal wird bereits gefiltert.")
+        6 -> tr("Träger des Senders") to
+            tr("Bei {0} MHz liegt der Träger oder die Mitte des Senders. Er wird nie als Störung markiert. Stelle genau auf den Sender ein, damit ein Pfeifton daneben gefunden wird; eine Linie genau in der Kanalmitte markierst du etwas daneben eingestellt oder in SSB.", mhz(r.hz))
         else -> tr("Noch kein Spektrum") to tr("Starte den Empfang und warte eine Sekunde, dann nochmal.")
     }
     AlertDialog(

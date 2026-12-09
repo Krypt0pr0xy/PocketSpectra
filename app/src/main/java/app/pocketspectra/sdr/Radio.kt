@@ -1783,9 +1783,11 @@ object Radio : UsbConnector.Listener {
     }
 
     /**
-     * Analyses the signal at [hz] (within +-[searchHz]) and, if it is a narrow line, removes it from
-     * now on (stored, also after a restart). The switch of the automatic search is not touched:
-     * the engine removes marked lines whatever it says.
+     * Marks the strongest narrow line around [hz] and removes it from now on (stored, also after a
+     * restart). In analog mode the engine searches the receive channel by its real passband and
+     * never takes the tuned station's carrier or centre (code 6, nothing stored); otherwise within
+     * +-[searchHz]. The switch of the automatic search is not touched: the engine removes marked
+     * lines whatever it says.
      */
     fun markSpur(hz: Long, searchHz: Int): SpurMarkResult {
         // a recording has no stick of its own: a line marked there would be stored for no stick

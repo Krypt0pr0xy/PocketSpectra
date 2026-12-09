@@ -6485,18 +6485,18 @@ es {0} líneas de interferencia detectadas
 fr {0} raies parasites détectées
 pt {0} linhas de interferência detectadas
 zh 检测到 {0} 条干扰谱线
-@ 1 Störlinie wird gerade entfernt
-en 1 interference line being removed now
-es 1 línea de interferencia eliminándose ahora
-fr 1 raie parasite en cours de suppression
-pt 1 linha de interferência sendo removida agora
-zh 正在移除 1 条干扰谱线
-@ {0} Störlinien werden gerade entfernt
-en {0} interference lines being removed now
-es {0} líneas de interferencia eliminándose ahora
-fr {0} raies parasites en cours de suppression
-pt {0} linhas de interferência sendo removidas agora
-zh 正在移除 {0} 条干扰谱线
+@ 1 Kerbe filtert gerade eine Störlinie heraus
+en 1 notch is filtering out an interference line now
+es 1 filtro de muesca está eliminando ahora una línea de interferencia
+fr 1 filtre coupe-bande supprime en ce moment une raie parasite
+pt 1 filtro notch está removendo agora uma linha de interferência
+zh 1 个陷波器正在滤除一条干扰谱线
+@ {0} Kerben filtern gerade Störlinien heraus
+en {0} notches are filtering out interference lines now
+es {0} filtros de muesca están eliminando ahora líneas de interferencia
+fr {0} filtres coupe-bande suppriment en ce moment des raies parasites
+pt {0} filtros notch estão removendo agora linhas de interferência
+zh {0} 个陷波器正在滤除干扰谱线
 @ Noch keine Messung. Hör kurz einen UKW-Sender mit RDS oder ein DAB+-Programm.
 en No measurement yet. Listen briefly to an FM station with RDS or a DAB+ programme.
 es Aún no hay medición. Escucha un momento una emisora FM con RDS o un programa DAB+.
@@ -6786,12 +6786,12 @@ es No se encontró interferencia
 fr Aucun parasite trouvé
 pt Nenhuma interferência encontrada
 zh 未发现干扰
-@ An der eingestellten Frequenz ist nichts deutlich über dem Rauschen. Stelle genau auf die Störung ein (im Spektrum antippen) und versuche es nochmal.
-en Nothing at the tuned frequency stands clearly above the noise. Tune exactly onto the interference (tap it in the spectrum) and try again.
-es Nada en la frecuencia sintonizada destaca claramente sobre el ruido. Sintoniza exactamente la interferencia (tócala en el espectro) e inténtalo de nuevo.
-fr Rien à la fréquence réglée ne dépasse nettement le bruit. Réglez-vous exactement sur le parasite (touchez-le dans le spectre) et réessayez.
-pt Nada na frequência sintonizada se destaca claramente do ruído. Sintonize exatamente a interferência (toque nela no espectro) e tente de novo.
-zh 当前频率上没有明显高于噪声的信号。请精确调谐到干扰上（在频谱中点击），然后重试。
+@ Im Empfangskanal ist keine schmale Linie deutlich über dem Rauschen. Stelle so ein, dass die Störung im Kanal liegt, und versuche es nochmal.
+en No narrow line stands clearly above the noise in the receive channel. Tune so that the interference lies in the channel and try again.
+es En el canal de recepción ninguna línea estrecha destaca claramente sobre el ruido. Sintoniza de modo que la interferencia quede dentro del canal e inténtalo de nuevo.
+fr Aucune raie étroite ne dépasse nettement le bruit dans le canal de réception. Réglez-vous de sorte que le parasite soit dans le canal et réessayez.
+pt Nenhuma linha estreita se destaca claramente do ruído no canal de recepção. Sintonize de modo que a interferência fique dentro do canal e tente de novo.
+zh 接收信道中没有明显高于噪声的窄谱线。请调谐使干扰落在信道内，然后重试。
 @ Zu breit zum Filtern
 en Too wide to filter
 es Demasiado ancho para filtrar
@@ -6828,6 +6828,18 @@ es Esta interferencia ya se está filtrando.
 fr Ce parasite est déjà filtré.
 pt Esta interferência já está sendo filtrada.
 zh 此干扰已在滤除。
+@ Träger des Senders
+en Carrier of the station
+es Portadora de la emisora
+fr Porteuse de la station
+pt Portadora da estação
+zh 电台的载波
+@ Bei {0} MHz liegt der Träger oder die Mitte des Senders. Er wird nie als Störung markiert. Stelle genau auf den Sender ein, damit ein Pfeifton daneben gefunden wird; eine Linie genau in der Kanalmitte markierst du etwas daneben eingestellt oder in SSB.
+en At {0} MHz lies the carrier or the centre of the station. It is never marked as interference. Tune exactly to the station so that a whistle beside it is found; mark a line right in the channel centre with the receiver tuned slightly beside it, or in SSB.
+es En {0} MHz está la portadora o el centro de la emisora. Nunca se marca como interferencia. Sintoniza exactamente la emisora para que se encuentre un silbido a su lado; una línea justo en el centro del canal se marca sintonizando un poco al lado o en SSB.
+fr À {0} MHz se trouve la porteuse ou le centre de la station. Elle n’est jamais marquée comme parasite. Réglez-vous exactement sur la station pour qu’un sifflement à côté soit trouvé ; une raie pile au centre du canal se marque en se réglant un peu à côté ou en BLU.
+pt Em {0} MHz está a portadora ou o centro da estação. Ela nunca é marcada como interferência. Sintonize exatamente a estação para que um assobio ao lado seja encontrado; uma linha bem no centro do canal se marca sintonizando um pouco ao lado ou em SSB.
+zh {0} MHz 处是电台的载波或中心，它永远不会被标记为干扰。请精确调谐到该电台，以便找到旁边的啸叫声；正好位于信道中心的谱线，请稍微偏离一点调谐或在 SSB 下标记。
 @ Noch kein Spektrum
 en No spectrum yet
 es Aún no hay espectro

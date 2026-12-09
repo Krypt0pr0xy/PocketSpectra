@@ -5248,11 +5248,11 @@
 "ui/SettingsSheet.kt:179"
 ],
 [
-"1 Störlinie wird gerade entfernt",
+"1 Kerbe filtert gerade eine Störlinie heraus",
 "ui/SettingsSheet.kt:389"
 ],
 [
-"{0} Störlinien werden gerade entfernt",
+"{0} Kerben filtern gerade Störlinien heraus",
 "ui/SettingsSheet.kt:390"
 ],
 [
@@ -5266,5 +5266,17 @@
 [
 "Automatisch gefundene Linien werden im Empfangskanal nie entfernt. Um eine markierte Linie wieder zu hören, lösche ihre Markierung (✕).",
 "ui/SpurMark.kt:138"
+],
+[
+"Im Empfangskanal ist keine schmale Linie deutlich über dem Rauschen. Stelle so ein, dass die Störung im Kanal liegt, und versuche es nochmal.",
+"ui/SpurMark.kt:72"
+],
+[
+"Träger des Senders",
+"ui/SpurMark.kt:78"
+],
+[
+"Bei {0} MHz liegt der Träger oder die Mitte des Senders. Er wird nie als Störung markiert. Stelle genau auf den Sender ein, damit ein Pfeifton daneben gefunden wird; eine Linie genau in der Kanalmitte markierst du etwas daneben eingestellt oder in SSB.",
+"ui/SpurMark.kt:79"
 ]
 ]
