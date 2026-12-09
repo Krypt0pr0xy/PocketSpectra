@@ -58,7 +58,8 @@ data class CapacityPlusBusy(val lsn: Int, val private: Boolean, val id: Int) {
  * Motorola Capacity Plus as a DMR repeater broadcasts it (the engine reads its status and
  * neighbour CSBKs). [rest] = logical slot number of the rest channel 1-16 (0 = not known),
  * [site] = own site number (0 = not sent), [neighbours] = site number and its rest channel (0 =
- * not sent), [busy] = the busy logical slots of the last complete status (null = not known),
+ * not sent), [busy] = the busy logical slots of the last complete status (null = not known; empty
+ * = none busy), [busyAt] = when a record last carried it,
  * [seen] = when it was last heard. Shown only; nothing of it goes into the call log.
  */
 data class CapacityPlus(
@@ -69,6 +70,7 @@ data class CapacityPlus(
     val neighbours: List<Pair<Int, Int>>,
     val seen: Long,
     val busy: List<CapacityPlusBusy>? = null,
+    val busyAt: Long = seen,
 ) {
     /** Repeater (1, 2, ...) and time slot (1/2) of the rest channel, null if not known. */
     val restRepeater: Pair<Int, Int>? get() = if (rest in 1..16) (rest + 1) / 2 to 2 - rest % 2 else null
@@ -77,8 +79,17 @@ data class CapacityPlus(
         /** Shown this long after the last status CSBK (a rest channel sends them many times a second). */
         const val AGE_MS = 30_000L
 
+        /**
+         * The busy list is not known this long after the last record that carried one (the engine
+         * ages it the same way while CSBKs come; this covers CSBKs that stop, e.g. when the rest
+         * channel has moved and this carrier carries a call).
+         */
+        const val BUSY_AGE_MS = 5_000L
+
         /** After a frequency change, records from polls begun before this time has passed are dropped. */
         const val SETTLE_MS = 500L
+
+        private val digits = Regex("[0-9]{1,5}")
 
         /** C|cc|linked|rest LSN|site|site:rest,…|LSN:G:talk group,LSN:P:radio ID,… ("?" not known) -> the state, null if a field is out of range. */
         fun parse(p: List<String>, now: Long): CapacityPlus? {
@@ -95,14 +106,14 @@ data class CapacityPlus(
                 null, "?" -> null
                 else -> b.split(',').filter { it.isNotEmpty() }.map { e ->
                     val f = e.split(':')
-                    val lsn = f.getOrNull(0)?.toIntOrNull()?.takeIf { it in 1..16 } ?: return null
-                    val private = when (f.getOrNull(1)) { "G" -> false; "P" -> true; else -> return null }
-                    val id = f.getOrNull(2)?.toIntOrNull()?.takeIf { if (private) it in 1..65535 else it in 1..255 } ?: return null
-                    if (f.size != 3) return null
+                    if (f.size != 3 || !digits.matches(f[0]) || !digits.matches(f[2])) return null
+                    val lsn = f[0].toInt().takeIf { it in 1..16 } ?: return null
+                    val private = when (f[1]) { "G" -> false; "P" -> true; else -> return null }
+                    val id = f[2].toInt().takeIf { if (private) it in 1..65535 else it in 1..255 } ?: return null
                     CapacityPlusBusy(lsn, private, id)
-                }.take(16)
+                }.also { l -> if (l.size > 16 || l.map { it.lsn }.toSet().size != l.size) return null }
             }
-            return CapacityPlus(cc, p[2] == "1", rest, site, nb.take(6), now, busy)
+            return CapacityPlus(cc, p[2] == "1", rest, site, nb.take(6), now, busy, busyAt = now)
         }
     }
 }
@@ -170,9 +181,11 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         _capacityPlus.value = null
     }
 
-    /** Forgets Capacity Plus once its status CSBKs have stopped for [CapacityPlus.AGE_MS]. */
+    /** Forgets Capacity Plus once its CSBKs have stopped for [CapacityPlus.AGE_MS], its busy list after [CapacityPlus.BUSY_AGE_MS]. */
     internal fun expire(now: Long = System.currentTimeMillis()) {
-        if (_capacityPlus.value?.let { now - it.seen > CapacityPlus.AGE_MS } == true) _capacityPlus.value = null
+        val c = _capacityPlus.value ?: return
+        if (now - c.seen > CapacityPlus.AGE_MS) _capacityPlus.value = null
+        else if (c.busy != null && now - c.busyAt > CapacityPlus.BUSY_AGE_MS) _capacityPlus.value = c.copy(busy = null)
     }
 
     /** Forgets the call list. */

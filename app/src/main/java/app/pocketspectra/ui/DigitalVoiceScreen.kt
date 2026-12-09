@@ -339,10 +339,15 @@ internal fun CapacityPlusCard(c: CapacityPlus) {
 /** Rest channel, busy channels, site and neighbour sites of a Capacity Plus system, one line each (only what was sent). */
 internal fun capacityPlusLines(c: CapacityPlus): List<String> = listOfNotNull(
     c.restRepeater?.let { (repeater, slot) -> tr("Ruhekanal LSN {0}: Relais {1}, Zeitschlitz {2}", c.rest, repeater, slot) },
-) + c.busy.orEmpty().map { b ->
-    val (repeater, slot) = b.repeater
-    if (b.private) tr("LSN {0} (Relais {1}, Zeitschlitz {2}): Einzel- oder Datenruf an {3}", b.lsn, repeater, slot, b.id)
-    else tr("LSN {0} (Relais {1}, Zeitschlitz {2}): Sprechgruppe {3}", b.lsn, repeater, slot, b.id)
+) + when {
+    // the three states differ: not known (an unreadable or missed status, or none for 5 s), none busy, the list
+    c.busy == null -> listOf(tr("Belegte Kanäle: nicht bekannt"))
+    c.busy.isEmpty() -> listOf(tr("Keine belegten Kanäle"))
+    else -> c.busy.map { b ->
+        val (repeater, slot) = b.repeater
+        if (b.private) tr("LSN {0} (Relais {1}, Zeitschlitz {2}): Einzel- oder Datenruf an {3}", b.lsn, repeater, slot, b.id)
+        else tr("LSN {0} (Relais {1}, Zeitschlitz {2}): Sprechgruppe {3}", b.lsn, repeater, slot, b.id)
+    }
 } + listOfNotNull(
     if (c.site > 0) tr("Standort {0}", c.site) else null,
     if (c.neighbours.isNotEmpty()) {

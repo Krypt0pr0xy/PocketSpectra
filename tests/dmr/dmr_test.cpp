@@ -1093,33 +1093,59 @@ static void capacityPlusTest() {
         const std::vector<uint8_t> d = {0x00, 0x40, 99, 0x80, 0x20, 0xAB, 0xCD};             // single, other slots
         const std::string ta = "1:G:11,3:G:12,10:G:200", tb = "1:G:11,3:G:12,5:P:4660,10:G:200",
                           tc = "1:P:1234,2:G:21,3:G:22,4:G:23,5:G:24,6:G:25,7:G:26,8:G:27,9:G:28,10:G:29", td = "3:P:43981,10:G:99";
-        struct Run { const char* name; std::vector<std::array<uint8_t, 12>> s1, s2; std::vector<std::string> want; };
+        // `cc4`: bursts of slot 1 sent with colour code 4 instead of 3
+        struct Run { const char* name; std::vector<std::array<uint8_t, 12>> s1, s2; std::vector<std::string> want; std::vector<size_t> cc4 = {}; };
         auto cat = [](std::vector<std::array<uint8_t, 12>> x, const std::vector<std::array<uint8_t, 12>>& y) { x.insert(x.end(), y.begin(), y.end()); return x; };
+        auto times = [](const std::array<uint8_t, 12>& x, size_t n) { return std::vector<std::array<uint8_t, 12>>(n, x); };
         const auto A = capFrags(a), B = capFrags(b), C = capFrags(c3), D = capFrags(d);
         const std::array<uint8_t, 12> none{};  // an idle burst instead (all zero octets: no CSBK)
         auto badCrc = [](std::array<uint8_t, 12> x) { x[11] ^= 1; return x; };
+        const auto N = capNeighbours(4, 2, {{3, 1}});
+        // a status of 49 octets (zeros after the list): seven fragments, the most a status may have; 56: eight
+        std::vector<uint8_t> o49 = b, o56 = b;
+        o49.resize(49, 0);
+        o56.resize(56, 0);
+        const auto F7 = capFrags(o49), F8 = capFrags(o56);
+        const std::vector<uint8_t> x = {0x80, 7, 0x00, 0x80, 0x08, 0x12, 0x34};  // complete in one CSBK
+        const std::string tx = "1:G:7,5:P:4660";
         std::vector<Run> runs = {
             {"ein Fragment", cat(A, A), {}, {ta}},
             {"zwei Fragmente", cat(A, cat(B, B)), {}, {ta, tb}},
             {"drei Fragmente", cat(A, cat(C, C)), {}, {ta, tc}},
-            // the last fragment lost: the list stays as the last complete one said
-            {"letztes Fragment fehlt", cat(A, cat(A, {B[0], none, none})), {}, {ta}},
+            {"sieben Fragmente", cat(A, cat(A, F7)), {}, {ta, tb}},
+            // one fragment more than a status can have: dropped, the list is not known
+            {"acht Fragmente", cat(A, cat(A, F8)), {}, {ta, "?"}},
+            // a newer status whose last fragment is lost again and again: the older list is not
+            // shown as current once the next status starts
+            {"letztes Fragment fehlt immer", cat(A, cat(A, {B[0], none, B[0], none, B[0]})), {}, {ta, "?"}},
             // the middle one lost (an idle burst in its place), then the last: not joined
-            {"mittleres Fragment fehlt", cat(A, cat(A, {C[0], none, C[2]})), {}, {ta}},
+            {"mittleres Fragment fehlt", cat(A, cat(A, {C[0], none, C[2]})), {}, {ta, "?"}},
             // the middle one with a wrong CRC (it still takes its burst), then the last
-            {"mittleres Fragment mit falscher CRC", cat(A, cat(A, {C[0], badCrc(C[1]), C[2]})), {}, {ta}},
+            {"mittleres Fragment mit falscher CRC", cat(A, cat(A, {C[0], badCrc(C[1]), C[2]})), {}, {ta, "?"}},
             // a continuation and a last fragment without a first one
-            {"ohne erstes Fragment", cat(A, cat(A, {C[1], C[2]})), {}, {ta}},
-            // fragments of both slots at the same time, each joined in its own slot
-            // (the singles alternate until then; B and C are sent at the same time, C one longer)
-            {"beide Zeitschlitze verschränkt", cat(A, cat(A, B)), cat(D, cat(D, C)), {td, ta, td, tb, tc}},
+            {"ohne erstes Fragment", cat(A, cat(A, {C[1], C[2]})), {}, {ta, "?"}},
+            // a neighbour report between two fragments
+            {"Nachbarmeldung zwischen den Fragmenten", cat(A, cat(A, {B[0], N, B[1]})), {}, {ta, "?"}},
+            // the first fragment twice: the first attempt is dropped, the second one joined
+            {"erstes Fragment zweimal", cat(A, cat(A, {B[0], B[0], B[1]})), {}, {ta, "?", tb}},
+            // a last fragment right after a single status: no first fragment before it
+            {"letztes Fragment nach Einzelmeldung", cat(A, cat(A, cat(capFrags(x), {capFrag(1, {0, 0, 0, 0, 0, 0, 0})}))), {}, {ta, tx, "?"}},
+            // another colour code in the middle (another system): not joined
+            {"Farbcode wechselt mitten im Status", cat(A, cat(A, {B[0], B[1], N})), {}, {ta, "?"}, {3, 4}},
+            // statuses in both slots, joined at different times: the list follows slot 1 (heard first)
+            {"beide Zeitschlitze verschränkt", cat(A, cat(A, B)), cat(D, cat(D, C)), {ta, tb}},
+            // slot 1 sends no status any more (a call there), slot 2 goes on: after 5 s the list follows slot 2
+            {"Folgezeitschlitz verstummt", cat(A, A), cat({none, none}, times(D[0], 100)), {ta, td}},
+            // only neighbour reports after the status: the list is not known after 5 s
+            {"nur noch Nachbarmeldungen", cat(A, cat(A, times(N, 100))), {}, {ta, "?"}},
             // an inconsistent complete status: the list is not known until the next good one
             {"Sprechgruppe 0, dann wieder gut", cat(A, cat(A, cat(capFrags({0xA0, 11, 0, 0, 0, 0, 0}), A))), {}, {ta, "?", ta}},
         };
         for (auto& r : runs) {
             std::vector<std::vector<int>> s1, s2;
             for (size_t i = 0; i < std::max(r.s1.size(), r.s2.size()); i++) {
-                s1.push_back(i < r.s1.size() && r.s1[i] != none ? csbkBurst(3, r.s1[i]) : idle());
+                const int cc1 = std::find(r.cc4.begin(), r.cc4.end(), i) != r.cc4.end() ? 4 : 3;
+                s1.push_back(i < r.s1.size() && r.s1[i] != none ? csbkBurst(cc1, r.s1[i]) : idle());
                 s2.push_back(i < r.s2.size() && r.s2[i] != none ? csbkBurst(3, r.s2[i]) : idle());
             }
             CapHeard h = hearCap(s1, s2);
@@ -1127,6 +1153,20 @@ static void capacityPlusTest() {
             for (auto& x : h.lists) got += (got.empty() ? "" : " | ") + x;
             for (auto& x : r.want) want += (want.empty() ? "" : " | ") + x;
             CHECK(got == want, "Belegung, %s: %s (%s)", r.name, got.c_str(), want.c_str());
+        }
+        // a retune between the first and the last fragment: not joined across it
+        {
+            Listener l;
+            const auto sig = discriminator(bsSymbols({csbkBurst(3, A[0]), csbkBurst(3, A[0]), csbkBurst(3, B[0]), csbkBurst(3, B[1]), csbkBurst(3, N)}, {idle(), idle(), idle(), idle(), idle()}));
+            const size_t cut = bsBurstAt(2) + 1392;  // the first fragment read, the last one begins 31 ms later
+            l.dec.feed(sig.data(), cut);
+            const int read = l.h.traced(DmrDecoder::Burst::Csbk);
+            l.dec.retuned();
+            l.dec.feed(sig.data() + cut, sig.size() - cut);
+            DmrDecoder::CapacityPlus cp;
+            const bool got = l.dec.capacityPlus(&cp);
+            CHECK(read == 3 && got && busyText(cp) == "?" && l.h.traced(DmrDecoder::Burst::Csbk) == 5,
+                  "Umstimmen zwischen den Fragmenten: %d CSBK davor gelesen (3), gemeldet %d, Belegung «%s» (?)", read, got, got ? busyText(cp).c_str() : "");
         }
     }
     // another channel: the sightings before it do not count, two after it do

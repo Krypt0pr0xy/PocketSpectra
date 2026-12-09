@@ -34,3 +34,15 @@ es LSN {0} (repetidor {1}, intervalo {2}): grupo de conversación {3}
 fr LSN {0} (relais {1}, intervalle {2}) : groupe de conversation {3}
 pt LSN {0} (repetidora {1}, intervalo {2}): grupo de conversa {3}
 zh LSN {0}（中继台 {1}，时隙 {2}）：通话组 {3}
+#1314
+en Busy channels: not known
+es Canales ocupados: desconocido
+fr Canaux occupés : inconnu
+pt Canais ocupados: desconhecido
+zh 占用信道：未知
+#1315
+en No busy channels
+es Ningún canal ocupado
+fr Aucun canal occupé
+pt Nenhum canal ocupado
+zh 无占用信道

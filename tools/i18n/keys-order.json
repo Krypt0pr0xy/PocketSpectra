@@ -5254,5 +5254,13 @@
 [
 "LSN {0} (Relais {1}, Zeitschlitz {2}): Sprechgruppe {3}",
 "ui/DigitalVoiceScreen.kt:345"
+],
+[
+"Belegte Kanäle: nicht bekannt",
+"ui/DigitalVoiceScreen.kt:344"
+],
+[
+"Keine belegten Kanäle",
+"ui/DigitalVoiceScreen.kt:345"
 ]
 ]

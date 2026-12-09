@@ -26,7 +26,7 @@ class CapacityPlusTest {
         assertEquals(4, c.colorCode)
         assertEquals(7, c.rest)
         assertEquals(4 to 1, c.restRepeater)
-        assertEquals(listOf("Ruhekanal LSN 7: Relais 4, Zeitschlitz 1"), capacityPlusLines(c))
+        assertEquals(listOf("Ruhekanal LSN 7: Relais 4, Zeitschlitz 1", "Belegte Kanäle: nicht bekannt"), capacityPlusLines(c))
         // the call log is not touched
         assertTrue(r.calls.value.isEmpty())
     }
@@ -40,7 +40,7 @@ class CapacityPlusTest {
         assertEquals(listOf(4 to 1, 11 to 0), c.neighbours)
         assertEquals(2 to 2, c.restRepeater)
         assertEquals(
-            listOf("Ruhekanal LSN 4: Relais 2, Zeitschlitz 2", "Standort 9", "Nachbarstandorte: 4 (LSN 1), 11"),
+            listOf("Ruhekanal LSN 4: Relais 2, Zeitschlitz 2", "Belegte Kanäle: nicht bekannt", "Standort 9", "Nachbarstandorte: 4 (LSN 1), 11"),
             capacityPlusLines(c),
         )
     }
@@ -48,7 +48,7 @@ class CapacityPlusTest {
     @Test fun restUnknownShowsNoRestLine() {
         val r = runner()
         r.handle("C|1|0|0|3|", now = 1000)
-        assertEquals(listOf("Standort 3"), capacityPlusLines(r.capacityPlus.value!!))
+        assertEquals(listOf("Belegte Kanäle: nicht bekannt", "Standort 3"), capacityPlusLines(r.capacityPlus.value!!))
     }
 
     @Test fun badRecordsAreIgnored() {
@@ -119,23 +119,43 @@ class CapacityPlusTest {
         // the next status: LSN 3 has fallen idle, the list is replaced
         r.handle("C|4|0|7|0||1:G:11", now = 1200)
         assertEquals(listOf(CapacityPlusBusy(1, false, 11)), r.capacityPlus.value!!.busy)
-        // all idle, and not known: no busy lines
+        // all idle, and not known: two lines that differ
         r.handle("C|4|0|7|0||", now = 1400)
         assertEquals(emptyList<CapacityPlusBusy>(), r.capacityPlus.value!!.busy)
+        assertEquals(listOf("Ruhekanal LSN 7: Relais 4, Zeitschlitz 1", "Keine belegten Kanäle"), capacityPlusLines(r.capacityPlus.value!!))
         r.handle("C|4|0|7|0||?", now = 1600)
         assertNull(r.capacityPlus.value!!.busy)
-        assertEquals(listOf("Ruhekanal LSN 7: Relais 4, Zeitschlitz 1"), capacityPlusLines(r.capacityPlus.value!!))
+        assertEquals(listOf("Ruhekanal LSN 7: Relais 4, Zeitschlitz 1", "Belegte Kanäle: nicht bekannt"), capacityPlusLines(r.capacityPlus.value!!))
         // nothing of it goes into the call log
         assertTrue(r.calls.value.isEmpty())
     }
 
     @Test fun busyOutOfRangeDropsTheRecord() {
         val r = runner()
-        for (bad in listOf("0:G:5", "17:G:5", "3:G:0", "3:G:256", "3:P:0", "3:P:65536", "3:X:5", "3:G", "3:G:5:1", "a:G:5", "3:G:x")) {
+        for (bad in listOf(
+            "0:G:5", "17:G:5", "3:G:0", "3:G:256", "3:P:0", "3:P:65536", "3:X:5", "3:G", "3:G:5:1", "a:G:5", "3:G:x",
+            "+3:G:5", "3:G:+5", "3:P: 5", "-3:G:5", "1:P:7",  // signs and blanks; LSN 1 twice (also as G:11)
+        )) {
             r.handle("C|4|0|7|0||1:G:11,$bad", now = 1000)
             assertNull(bad, r.capacityPlus.value)
         }
         r.handle("C|4|0|7|0||3:P:65535", now = 1000)
         assertEquals(listOf(CapacityPlusBusy(3, true, 65535)), r.capacityPlus.value!!.busy)
+    }
+
+    @Test fun busyListAgesOutWhenTheCsbksStop() {
+        val r = runner()
+        r.handle("C|4|0|7|0||1:G:11", now = 1000)
+        r.expire(now = 1000 + CapacityPlus.BUSY_AGE_MS)
+        assertEquals(1, r.capacityPlus.value!!.busy!!.size)
+        // no record for more than 5 s: the list is not known, the system and its rest channel stay
+        r.expire(now = 1000 + CapacityPlus.BUSY_AGE_MS + 1)
+        assertNull(r.capacityPlus.value!!.busy)
+        assertEquals(7, r.capacityPlus.value!!.rest)
+        assertEquals(listOf("Ruhekanal LSN 7: Relais 4, Zeitschlitz 1", "Belegte Kanäle: nicht bekannt"), capacityPlusLines(r.capacityPlus.value!!))
+        // a record without a known list does not renew an old one
+        r.handle("C|4|0|7|0||1:G:11", now = 10_000)
+        r.handle("C|4|0|7|0||?", now = 12_000)
+        assertNull(r.capacityPlus.value!!.busy)
     }
 }

@@ -28,6 +28,12 @@ constexpr int64_t kRetuneGuard = 30 * 48, kBurstLead = 77 * 10;
 // give or take this many samples), at most this many of them
 constexpr int64_t kFragSlack = 100;
 constexpr int kMaxFrags = 7;
+// The busy list counts as current this long after the complete status it came from: a rest channel
+// repeats its status several times a second (both slots, every idle burst), so 5 s without one is
+// a fade of many statuses in a row or a channel that has stopped sending them; a call that starts
+// or ends meanwhile changes the list, so it is not shown longer. The same 5 s let the list follow
+// the other time slot when the followed one sends no status any more.
+constexpr int64_t kBusyAge = 5 * 48000;
 // Privacy bit of the service options, octet 2 of a call LC (TS 102 361-2 table 7.11: Emergency,
 // Privacy, 2 reserved, Broadcast, OVCM, 2 bits priority)
 constexpr uint8_t kPrivacy = 0x40;
@@ -1016,9 +1022,19 @@ void DmrDecoder::voiceBurst(int64_t se, int slot) {
 //     index is bit 18). Here a first fragment opens the status of its time slot (from the CACH),
 //     each continuation must be the very next burst of that slot (60 ms later) with the same
 //     colour code, the last one closes it; at most seven fragments. Anything else (a fragment
-//     lost, another burst in between, a continuation without a first fragment) drops the status
-//     being assembled, and the busy list stays as the last complete one said until the next
-//     complete status.
+//     lost, another burst in between, a continuation without a first fragment, a first fragment
+//     again, another colour code) drops the status being joined.
+// Which list is shown:
+//   - It follows one time slot: the one of the first site status heard, until that slot has sent
+//     none for kBusyAge (it carries a call now), then the slot of the next status. Statuses of
+//     the other slot count for the system and the rest channel but not for the list, so two
+//     slots whose statuses are joined at different times do not take turns.
+//   - A complete status of that slot replaces the list (or makes it not known if it cannot be
+//     read). A dropped status makes it not known: an older list is not shown as current while
+//     a newer status was missed. While a newer status is still being joined (up to 6 x 60 ms)
+//     the list of the one before stays, so it does not blink at every multi-CSBK status.
+//   - kBusyAge after the last complete status the list is not known, also when other CSBKs
+//     keep coming (DigitalVoice.kt ages it the same way when the CSBKs stop).
 bool DmrDecoder::capStatusBusy(const uint8_t* d, int n, CapacityPlus* c) {
     c->busyKnown = false;
     c->busyCount = 0;
@@ -1072,25 +1088,46 @@ void DmrDecoder::capacityPlusCsbk(const uint8_t b[12], int cc, int64_t se, int s
     // the rest channel as this CSBK gives it; out of range: not known (an older one is not shown as current)
     const int rest = b[2] & 0x1F;
     c.rest = rest >= 1 && rest <= 16 ? rest : 0;
+    // The busy list is current only as the latest status attempt of the followed time slot says,
+    // and for at most kBusyAge after the complete status it came from (see above)
+    if (c.busyKnown && se - c.busyAt > kBusyAge) c.busyKnown = false;
     if (csbko == 0x3E) {
-        // the busy list: a single fragment, or the fragments of one time slot joined (see above)
+        const int s = slot >= 1 && slot <= 2 ? slot : 0;
+        if (c.busySlot < 0 || se - c.busySlotAt > kBusyAge) c.busySlot = s;
+        const bool followed = s == c.busySlot;
+        if (followed) c.busySlotAt = se;
+        auto complete = [&](const uint8_t* d, int n) {
+            if (!followed) return;
+            capStatusBusy(d, n, &c);
+            c.busyAt = se;
+        };
+        auto dropped = [&] { if (followed) c.busyKnown = false; };
         const int fl = b[2] >> 6;
-        CapFrag& f = capFrag_[slot >= 1 && slot <= 2 ? slot : 0];
-        const bool next = f.n > 0 && f.cc == cc && slot >= 1 && std::llabs(se - f.lastAt - kSlotPeriod) <= kFragSlack;
-        if (fl == 3 || fl == 2) {
+        CapFrag& f = capFrag_[s];
+        const bool next = f.n > 0 && f.cc == cc && s >= 1 && std::llabs(se - f.lastAt - kSlotPeriod) <= kFragSlack;
+        // a status being joined that does not go on with this CSBK is dropped
+        if (f.n > 0 && !(next && (fl == 0 || fl == 1))) {
             f.n = 0;
-            if (fl == 3) {
-                capStatusBusy(b + 3, 7, &c);
-            } else if (slot >= 1) {
+            dropped();
+        }
+        if (fl == 3) {
+            complete(b + 3, 7);
+        } else if (fl == 2) {
+            if (s >= 1) {
                 memcpy(f.data, b + 3, 7);
                 f.n = 1;
+            } else {
+                dropped();  // no time slot known: the fragments cannot be joined
             }
-        } else if (!next || f.n >= kMaxFrags) {
-            f.n = 0;  // a fragment lost or out of order: this status is not shown
+        } else if (f.n == 0) {
+            dropped();  // a continuation or last fragment without its first one
+        } else if (f.n >= kMaxFrags) {
+            f.n = 0;  // more fragments than a status can have
+            dropped();
         } else {
             memcpy(f.data + 7 * f.n++, b + 3, 7);
             if (fl == 1) {
-                capStatusBusy(f.data, 7 * f.n, &c);
+                complete(f.data, 7 * f.n);
                 f.n = 0;
             }
         }

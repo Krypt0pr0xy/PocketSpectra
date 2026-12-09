@@ -3645,6 +3645,18 @@ es Canal de reposo LSN {0}: repetidor {1}, intervalo {2}
 fr Canal de repos LSN {0} : relais {1}, intervalle {2}
 pt Canal de repouso LSN {0}: repetidora {1}, intervalo {2}
 zh 空闲信道 LSN {0}：中继台 {1}，时隙 {2}
+@ Belegte Kanäle: nicht bekannt
+en Busy channels: not known
+es Canales ocupados: desconocido
+fr Canaux occupés : inconnu
+pt Canais ocupados: desconhecido
+zh 占用信道：未知
+@ Keine belegten Kanäle
+en No busy channels
+es Ningún canal ocupado
+fr Aucun canal occupé
+pt Nenhum canal ocupado
+zh 无占用信道
 @ LSN {0} (Relais {1}, Zeitschlitz {2}): Einzel- oder Datenruf an {3}
 en LSN {0} (repeater {1}, time slot {2}): private or data call to {3}
 es LSN {0} (repetidor {1}, intervalo {2}): llamada privada o de datos a {3}

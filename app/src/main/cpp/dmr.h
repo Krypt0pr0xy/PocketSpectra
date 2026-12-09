@@ -114,9 +114,13 @@ public:
         int neighbourSite[6] = {}, neighbourRest[6] = {};  // their site numbers and rest channels (0 = not sent)
         // Busy logical slots of the last complete site status, in LSN order: lsn 1-16, a talk group
         // (1-255) or, priv, the radio ID (1-65535) a private or data call goes to. busyKnown false:
-        // no complete status yet, or the last one could not be read without doubt (dmr.cpp).
+        // no complete status yet, the last one could not be read without doubt, a newer one was
+        // missed, or the last complete one is older than 5 s (dmr.cpp).
         bool busyKnown = false;
         int busyCount = 0;
+        int64_t busyAt = -1;     // sample of the complete status the list came from
+        int busySlot = -1;       // time slot the list follows (0 = not known), -1 = none yet
+        int64_t busySlotAt = -1; // sample of the last site status CSBK of that slot
         struct Busy { int lsn, id; bool priv; } busy[16] = {};
         int sightings = 0;     // CSBKs that passed their checks, each within kCapAge of the one before
         int64_t lastAt = -1;   // sample of the last one
