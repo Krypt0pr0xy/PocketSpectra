@@ -161,7 +161,7 @@ public:
     void rdsReset() { std::lock_guard<std::mutex> l(mtx_); rds_.reset(); }
     // another station: a dPMR call of the old one ends, its IDs are not taken over (the other
     // voice decoders end a call by themselves within 0.5 s)
-    void voiceRetuned() { std::lock_guard<std::mutex> l(mtx_); dpmr.retuned(); }
+    void voiceRetuned() { std::lock_guard<std::mutex> l(mtx_); dpmr.retuned(); dmr.retuned(); }
 
 private:
     // Recomputes filters and decimators after a change of demodulator, bandwidth or deemphasis.

@@ -14,7 +14,10 @@
 // calls announced as encrypted (Privacy bit, PI header): flagged, no voice frames; 20 s calls
 // with a burst A that cannot be found, a transmitter clock 50 and 100 ppm off, noise, a data
 // burst in place of a voice burst, a transmitter that goes without terminator; talker alias
-// in its four formats and GPS Info in the embedded LC.
+// in its four formats and GPS Info in the embedded LC. Motorola Capacity Plus status and
+// neighbour CSBKs (made-up values): rest channel, site, neighbours; not from a wrong CRC, another
+// feature set or opcode, a single CSBK, two of another colour code or 30 s apart, nor from a
+// conventional repeater.
 // dmr_test --measure [calls] prints lost bursts and bit error rate against noise and clock
 // offset (to compare two versions of the decoder).
 // dmr_test --samples <dir> writes sample recordings for dmr_file.cpp instead of testing.
@@ -841,6 +844,174 @@ static void wrapTest() {
     }
 }
 
+// ---- Motorola Capacity Plus (feature set ID 10h). The layout is the one SDRTrunk and DSD-FME
+// read (see dmr.cpp); all values here are made up.
+// CSBK (data type 3): octet 0 LB | PF | CSBKO, octet 1 FID, octets 2-9 data, CRC-CCITT of
+// clause B.3.8 under the mask A5A5 (table B.21) plus `crcOff`
+static std::array<uint8_t, 12> csbkOctets(int csbko, int fid, const std::array<uint8_t, 8>& data, int crcOff = 0) {
+    std::array<uint8_t, 12> b{};
+    b[0] = (uint8_t)(0x80 | csbko);
+    b[1] = (uint8_t)fid;
+    for (int i = 0; i < 8; i++) b[2 + i] = data[(size_t)i];
+    unsigned rem = 0;
+    for (int i = 0; i < 80 + 16; i++) {
+        const unsigned in = i < 80 ? (b[(size_t)(i / 8)] >> (7 - i % 8)) & 1u : 0u;
+        rem = rem << 1 | in;
+        if (rem & 0x10000) rem ^= 0x11021;
+    }
+    const unsigned crc = ((rem ^ 0xFFFF) ^ 0xA5A5) + (unsigned)crcOff;
+    b[10] = (uint8_t)(crc >> 8);
+    b[11] = (uint8_t)crc;
+    return b;
+}
+static std::vector<int> csbkBurst(int cc, const std::array<uint8_t, 12>& b, bool errors = false) {
+    uint8_t d[96];
+    for (int i = 0; i < 12; i++) for (int k = 0; k < 8; k++) d[8 * i + k] = (b[(size_t)i] >> (7 - k)) & 1;
+    auto info = bptc(d);
+    if (errors) { info[30] ^= 1; info[150] ^= 1; }  // two bit errors, BPTC corrects them
+    return dataBits(info, slotType(cc, 3), 0);
+}
+// site status: fragment bits (3 = single), rest channel LSN in bits 19-23; then the busy logical
+// slots with a talk group each, as a busy system sends them (the decoder must not read them)
+static std::array<uint8_t, 12> capStatus(int rest, int fl = 3, int fid = 0x10, int crcOff = 0) {
+    return csbkOctets(0x3E, fid, {(uint8_t)(fl << 6 | (rest & 0x1F)), 0x05, 0x2A, 0x2B, 0, 0, 0, 0}, crcOff);
+}
+// neighbour report: rest channel, own site (bits 25-28), number of neighbours (29-31), then site |
+// rest channel of each
+static std::array<uint8_t, 12> capNeighbours(int rest, int site, const std::vector<std::pair<int, int>>& nb) {
+    std::array<uint8_t, 8> d{};
+    d[0] = (uint8_t)(3 << 6 | rest);
+    d[1] = (uint8_t)(site << 3 | (int)nb.size());
+    for (size_t i = 0; i < nb.size() && i < 6; i++) d[2 + i] = (uint8_t)(nb[i].first << 4 | nb[i].second);
+    return csbkOctets(0x3B, 0x10, d);
+}
+struct CapHeard {
+    int reports = 0;  // capacityPlus() answered true
+    DmrDecoder::CapacityPlus last;
+    int csbks = 0, crcBad = 0;
+};
+// what the decoder reports of a repeater sending `slot1` and `slot2`
+static CapHeard hearCap(const std::vector<std::vector<int>>& slot1, const std::vector<std::vector<int>>& slot2, float noise = 0.003f) {
+    Listener l;
+    CapHeard c;
+    const auto x = discriminator(bsSymbols(slot1, slot2), noise);
+    for (size_t i = 0; i < x.size(); i += 480) {
+        l.dec.feed(x.data() + i, std::min<size_t>(480, x.size() - i));
+        DmrDecoder::CapacityPlus cp;
+        if (l.dec.capacityPlus(&cp)) { c.reports++; c.last = cp; }
+    }
+    c.csbks = l.h.traced(DmrDecoder::Burst::Csbk);
+    c.crcBad = l.h.traced(DmrDecoder::Burst::CrcBad);
+    return c;
+}
+static void capacityPlusTest() {
+    printf("Capacity Plus\n");
+    const auto idle = [] { return dataBurst(5, 9, 0, 0, false); };
+    // the CRC as computed here against two CSBKs printed with their CRC in DSD-FME's dmr_csbk.c
+    {
+        const auto a = csbkOctets(0x3E, 0x10, {0xE1, 0, 0, 0, 0, 0, 0, 0});
+        const auto b = csbkOctets(0x3A, 0x10, {0xC1, 0x3B, 0x61, 0x11, 0x51, 0, 0, 0});
+        CHECK(a[0] == 0xBE && a[10] == 0x4E && a[11] == 0x15 && b[0] == 0xBA && b[10] == 0x3D && b[11] == 0xD6,
+              "CSBK-CRC (Maske A5A5) wie in DSD-FME abgedruckt: %02X%02X (4E15), %02X%02X (3DD6)", a[10], a[11], b[10], b[11]);
+    }
+    // a rest channel: status CSBKs in both slots, some with corrected bit errors, also with noise
+    for (float noise : {0.003f, 0.05f}) {
+        std::vector<std::vector<int>> s1, s2;
+        for (int i = 0; i < 20; i++) { s1.push_back(csbkBurst(4, capStatus(7), i % 3 == 0)); s2.push_back(csbkBurst(4, capStatus(7, i % 2 ? 2 : 0), false)); }
+        CapHeard c = hearCap(s1, s2, noise);
+        CHECK(c.reports >= 1 && c.last.colorCode == 4 && c.last.rest == 7 && !c.last.linked && c.last.site == 0 && c.last.neighbours == 0 && c.last.sightings >= 30,
+              "Ruhekanal (Rauschen %.3f): %d Meldungen, Farbcode %d, Ruhekanal LSN %d (7), %d CSBK bestätigt, verbunden %d", noise, c.reports, c.last.colorCode, c.last.rest, c.last.sightings, c.last.linked);
+    }
+    // the same with a neighbour report: site and neighbours, Linked Capacity Plus
+    {
+        std::vector<std::vector<int>> s1, s2;
+        for (int i = 0; i < 10; i++) { s1.push_back(csbkBurst(2, capStatus(3))); s2.push_back(csbkBurst(2, i == 5 ? capNeighbours(3, 9, {{4, 1}, {11, 6}}) : capStatus(3))); }
+        CapHeard c = hearCap(s1, s2);
+        const auto& p = c.last;
+        CHECK(c.reports >= 1 && p.linked && p.site == 9 && p.rest == 3 && p.neighbours == 2 && p.neighbourSite[0] == 4 && p.neighbourRest[0] == 1 &&
+              p.neighbourSite[1] == 11 && p.neighbourRest[1] == 6,
+              "Nachbarmeldung: verbunden %d, Standort %d (9), Nachbarn %d: %d/%d, %d/%d (4/1, 11/6), Ruhekanal %d", p.linked, p.site, p.neighbours,
+              p.neighbourSite[0], p.neighbourRest[0], p.neighbourSite[1], p.neighbourRest[1], p.rest);
+    }
+    // a neighbour report without neighbours: Capacity Plus with a site number, not linked
+    {
+        std::vector<std::vector<int>> s1, s2;
+        for (int i = 0; i < 4; i++) { s1.push_back(csbkBurst(2, capNeighbours(5, 1, {}))); s2.push_back(idle()); }
+        CapHeard c = hearCap(s1, s2);
+        CHECK(c.reports >= 1 && !c.last.linked && c.last.site == 1 && c.last.rest == 5, "Nachbarmeldung ohne Nachbarn: verbunden %d, Standort %d, Ruhekanal %d", c.last.linked, c.last.site, c.last.rest);
+    }
+    // what must not give the label
+    struct Case { const char* name; std::vector<std::vector<int>> s1, s2; int crcBad, csbks; };
+    std::vector<Case> cases;
+    {
+        Case k{"falsche CRC", {}, {}, 20, 0};
+        for (int i = 0; i < 10; i++) { k.s1.push_back(csbkBurst(4, capStatus(7, 3, 0x10, 1))); k.s2.push_back(csbkBurst(4, capStatus(7, 3, 0x10, 0x100))); }
+        cases.push_back(k);
+    }
+    {
+        Case k{"anderer Hersteller (FID 0, 68h)", {}, {}, 0, 20};
+        for (int i = 0; i < 10; i++) { k.s1.push_back(csbkBurst(4, capStatus(7, 3, 0x00))); k.s2.push_back(csbkBurst(4, capStatus(7, 3, 0x68))); }
+        cases.push_back(k);
+    }
+    {
+        Case k{"andere Motorola-CSBK (3Ah, 3Dh)", {}, {}, 0, 20};
+        for (int i = 0; i < 10; i++) { k.s1.push_back(csbkBurst(4, csbkOctets(0x3A, 0x10, {0xC1, 0, 0, 0, 0, 0, 0, 0}))); k.s2.push_back(csbkBurst(4, csbkOctets(0x3D, 0x10, {0xC1, 0, 0, 0, 0, 0, 0, 0}))); }
+        cases.push_back(k);
+    }
+    {
+        Case k{"eine einzige Statusmeldung", {}, {}, 0, 1};
+        for (int i = 0; i < 10; i++) { k.s1.push_back(i == 4 ? csbkBurst(4, capStatus(7)) : idle()); k.s2.push_back(idle()); }
+        cases.push_back(k);
+    }
+    {
+        Case k{"zwei Meldungen mit anderem Farbcode", {}, {}, 0, 2};
+        for (int i = 0; i < 10; i++) { k.s1.push_back(i == 2 ? csbkBurst(4, capStatus(7)) : i == 6 ? csbkBurst(5, capStatus(7)) : idle()); k.s2.push_back(idle()); }
+        cases.push_back(k);
+    }
+    {
+        // conventional repeater: header, five superframes, terminator in slot 1; idle bursts in slot 2
+        Case k{"konventionelles Relais mit Gespräch", {}, {}, 0, 0};
+        std::vector<Frame> sent;
+        const Emb e = {5, lc9(0, 262, 2621234), true};
+        k.s1.push_back(dataBurst(5, 1, 262, 2621234, false));
+        for (auto& b : voiceCall(5, sent, 1, &e)) k.s1.push_back(b);
+        k.s1.push_back(dataBurst(5, 2, 262, 2621234, false));
+        while (k.s2.size() < k.s1.size()) k.s2.push_back(idle());
+        cases.push_back(k);
+    }
+    for (auto& k : cases) {
+        CapHeard c = hearCap(k.s1, k.s2);
+        CHECK(c.reports == 0 && c.crcBad == k.crcBad && c.csbks == k.csbks, "kein Capacity Plus bei %s: %d Meldungen, %d CSBK gelesen (%d), %d mit falscher CRC (%d)",
+              k.name, c.reports, c.csbks, k.csbks, c.crcBad, k.crcBad);
+    }
+    // two status CSBKs further apart than 30 s are two single sightings; within 30 s one system
+    for (int64_t gap : {(int64_t)31 * 48000, (int64_t)20 * 48000}) {
+        Listener l;
+        const auto x = discriminator(bsSymbols({csbkBurst(4, capStatus(7)), idle()}, {idle(), idle()}));
+        int reports = 0;
+        DmrDecoder::CapacityPlus cp;
+        l.dec.feed(x.data(), x.size());
+        reports += l.dec.capacityPlus(&cp);
+        l.dec.skipForTest(gap);
+        l.dec.feed(x.data(), x.size());
+        reports += l.dec.capacityPlus(&cp);
+        CHECK(reports == (gap > 30 * 48000 ? 0 : 1), "zwei Statusmeldungen %lld s auseinander: %d Meldungen", (long long)(gap / 48000), reports);
+    }
+    // another channel: the sightings before it do not count
+    {
+        Listener l;
+        const auto x = discriminator(bsSymbols({csbkBurst(4, capStatus(7)), idle()}, {csbkBurst(4, capStatus(7)), idle()}));
+        const auto one = discriminator(bsSymbols({csbkBurst(4, capStatus(9)), idle()}, {idle(), idle()}));
+        DmrDecoder::CapacityPlus cp;
+        l.dec.feed(x.data(), x.size());
+        const bool before = l.dec.capacityPlus(&cp);
+        l.dec.retuned();
+        l.dec.feed(one.data(), one.size());
+        const bool after = l.dec.capacityPlus(&cp);
+        CHECK(before && !after, "neuer Kanal: vorher erkannt %d, nach einer Meldung auf dem neuen Kanal %d", before, after);
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--samples") return writeSamples(argv[2]);
     if (argc == 2 && std::string(argv[1]) == "--wrap") {
@@ -1534,6 +1705,7 @@ int main(int argc, char** argv) {
         }
         CHECK(std::fabs(peak - 2749) < 40 && worst < 20, "Sendeimpuls nach der Norm (Wurzel-Kosinus, 0,2): Prüfsignal mit %.0f Hz Spitzenhub (Soll 2749), nach dem Empfangsfilter höchstens %.0f Hz neben 1944 Hz", peak, worst);
     }
+    capacityPlusTest();
     printf(fails ? "DMR TEST FAILED (%d)\n" : "dmr: all checks passed\n", fails);
     return fails ? 1 : 0;
 }

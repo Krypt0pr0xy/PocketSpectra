@@ -1,0 +1,24 @@
+#1308
+en Motorola trunked radio: shown is what the repeater broadcasts about itself. The app stays on this frequency and does not follow the rest channel.
+es Radio troncal de Motorola: se muestra lo que el repetidor difunde sobre sí mismo. La app se queda en esta frecuencia y no sigue el canal de reposo.
+fr Radio à ressources partagées Motorola : est affiché ce que le relais diffuse sur lui-même. L’app reste sur cette fréquence et ne suit pas le canal de repos.
+pt Rádio troncalizado da Motorola: mostra-se o que a repetidora difunde sobre si mesma. O app fica nesta frequência e não segue o canal de repouso.
+zh 摩托罗拉集群通信：显示的是中继台关于自身的广播。应用停留在此频率，不跟随空闲信道。
+#1309
+en Rest channel LSN {0}: repeater {1}, time slot {2}
+es Canal de reposo LSN {0}: repetidor {1}, intervalo {2}
+fr Canal de repos LSN {0} : relais {1}, intervalle {2}
+pt Canal de repouso LSN {0}: repetidora {1}, intervalo {2}
+zh 空闲信道 LSN {0}：中继台 {1}，时隙 {2}
+#1310
+en Site {0}
+es Sitio {0}
+fr Site {0}
+pt Site {0}
+zh 站点 {0}
+#1311
+en Neighbouring sites: {0}
+es Sitios vecinos: {0}
+fr Sites voisins : {0}
+pt Sites vizinhos: {0}
+zh 相邻站点：{0}

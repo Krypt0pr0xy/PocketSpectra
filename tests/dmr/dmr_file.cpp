@@ -26,7 +26,8 @@
 //               is announced as encrypted (Privacy bit of an LC or a PI header); its voice
 //               frames are not handed out, so there are no VOICE lines for it. alias="...",
 //               position=latitude,longitude: talker alias and GPS Info of the embedded LC
-//               (EMB-LC lines with flco 4-7 and 8)
+//               (EMB-LC lines with flco 4-7 and 8). Capacity-Plus / Linked-Capacity-Plus: the
+//               Motorola system as the app shows it (colour code, rest channel, site, neighbours)
 //   VOICE       a run of voice bursts in one slot without a gap (60 ms apart)
 //   LC          header / terminator that passed all checks: sync, slot, colour code, FLCO, FID,
 //               target, source, "privacy" if the Privacy bit of the service options is set
@@ -138,12 +139,28 @@ struct Report {
 #endif
         add(t, "EVENT      %s slot=%d cc=%d %s=%u src=%u%s%s%s", e.kind == DmrDecoder::Event::Header ? "Header" : "VoiceEnd", e.slot, e.colorCode, e.group ? "tg" : "to", e.dst, e.src, from, enc, more.c_str());
     }
+#ifdef DMR_DECODER_CAPPLUS
+    // Capacity Plus as the app gets it: printed when it is first known and when it changes
+    std::string capLast;
+    void capacityPlus(DmrDecoder& dec) {
+        DmrDecoder::CapacityPlus c;
+        if (!dec.capacityPlus(&c)) return;
+        std::string s = (c.linked ? "Linked-Capacity-Plus" : "Capacity-Plus") + std::string(" cc=") + std::to_string(c.colorCode) +
+                        " rest=" + std::to_string(c.rest) + " site=" + std::to_string(c.site) + " neighbours=";
+        for (int i = 0; i < c.neighbours; i++) s += (i ? "," : "") + std::to_string(c.neighbourSite[i]) + ":" + std::to_string(c.neighbourRest[i]);
+        if (s != capLast) add(now / 48000.0, "EVENT      %s", s.c_str());
+        capLast = s;
+    }
+#else
+    void capacityPlus(DmrDecoder&) {}
+#endif
 
 #ifdef DMR_DECODER_TRACE
     struct Sf { long start = -1; int sync = 0, bursts = 0, emb = 0, read = 0; bool found = true; } sf[3];
     long sfNotFound = 0, droppedBursts = 0;
     long emb[4] = {0, 0, 0, 0}, embLc[3] = {0, 0, 0}, pi = 0, rejCrc = 0, withheld = 0;
     long sfStarted = 0, sfComplete = 0, lcOk[3] = {0, 0, 0}, rejSlotType = 0, rejBptc = 0, rejRs = 0;
+    std::map<int, long> csbk;  // FID << 8 | CSBKO -> CSBKs that passed BPTC and CRC
     std::map<int, long> otherData;
     void closeSf(int s) {
         Sf& f = sf[s];
@@ -198,6 +215,9 @@ struct Report {
                 add(t, "LC         %s slot=%d sync=%s cc=%d flco=%d fid=%d dst=%u src=%u%s", kDataType[b.dataType], b.slot, sync, b.colorCode, b.flco, b.fid, b.dst, b.src, privacy);
                 break;
             case DmrDecoder::Burst::OtherData: otherData[b.dataType]++; break;
+#ifdef DMR_DECODER_CAPPLUS
+            case DmrDecoder::Burst::Csbk: otherData[b.dataType]++; csbk[b.fid << 8 | b.csbko]++; break;
+#endif
             case DmrDecoder::Burst::SlotTypeBad: rejSlotType++; add(t, "REJECT     slot=%d sync=%s slot-type (Golay)", b.slot, sync); break;
             case DmrDecoder::Burst::BptcBad: rejBptc++; add(t, "REJECT     slot=%d sync=%s cc=%d %s BPTC", b.slot, sync, b.colorCode, kDataType[b.dataType]); break;
             case DmrDecoder::Burst::RsBad: rejRs++; add(t, "REJECT     slot=%d sync=%s cc=%d %s checksum (RS)", b.slot, sync, b.colorCode, kDataType[b.dataType]); break;
@@ -219,6 +239,9 @@ struct Report {
         printf("SUMMARY superframes started=%ld complete-6/6=%ld incomplete=%ld\n", sfStarted, sfComplete, sfStarted - sfComplete);
         printf("SUMMARY headers=%ld terminators=%ld rejected: slot-type=%ld bptc=%ld checksum=%ld\n", lcOk[1], lcOk[2], rejSlotType, rejBptc, rejRs);
         for (auto& o : otherData) printf("SUMMARY other data bursts: %s=%ld\n", kDataType[o.first], o.second);
+#ifdef DMR_DECODER_CAPPLUS
+        for (auto& o : csbk) printf("SUMMARY csbk passed crc: fid=%02X opcode=%02X n=%ld\n", o.first >> 8, o.first & 0x3F, o.second);
+#endif
 #ifdef DMR_DECODER_EMB
         printf("SUMMARY emb as-sent=%ld corrected=%ld unreadable=%ld embedded-lc: accepted=%ld rejected: bptc=%ld checksum=%ld\n",
                emb[DmrDecoder::Burst::EmbClean], emb[DmrDecoder::Burst::EmbFixed], emb[DmrDecoder::Burst::EmbBad], embLc[0], embLc[1], embLc[2]);
@@ -298,6 +321,7 @@ int main(int argc, char** argv) {
             ao.L.clear();
             ao.R.clear();
             for (auto& e : rx.dmr.poll()) rep.event(e);
+            rep.capacityPlus(rx.dmr);
         }
         rep.summary(rx.dmr.syncs());
     } else {
@@ -346,6 +370,7 @@ int main(int argc, char** argv) {
             dec.feed(x.data() + i, n);
             rep.now += (long)n;
             for (auto& e : dec.poll()) rep.event(e);
+            rep.capacityPlus(dec);
         }
         rep.summary(dec.syncs());
     }

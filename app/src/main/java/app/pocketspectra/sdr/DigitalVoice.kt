@@ -48,6 +48,43 @@ data class VoiceCall(
     val seconds: Long get() = ((if (end == 0L) System.currentTimeMillis() else end) - start) / 1000
 }
 
+/**
+ * Motorola Capacity Plus as a DMR repeater broadcasts it about itself (the engine reads its status
+ * and neighbour CSBKs; the talk groups and radio IDs in them are not read). [rest] = logical slot
+ * number of the rest channel 1-16 (0 = not known), [site] = own site number (0 = not sent),
+ * [neighbours] = site number and its rest channel (0 = not sent), [seen] = when it was last heard.
+ */
+data class CapacityPlus(
+    val colorCode: Int,
+    val linked: Boolean,
+    val rest: Int,
+    val site: Int,
+    val neighbours: List<Pair<Int, Int>>,
+    val seen: Long,
+) {
+    /** Repeater (1, 2, ...) and time slot (1/2) of the rest channel, null if not known. */
+    val restRepeater: Pair<Int, Int>? get() = if (rest in 1..16) (rest + 1) / 2 to 2 - rest % 2 else null
+
+    companion object {
+        /** Shown this long after the last status CSBK (a rest channel sends them many times a second). */
+        const val AGE_MS = 30_000L
+
+        /** C|cc|linked|rest LSN|site|site:rest,site:rest… -> the state, null if a field is out of range. */
+        fun parse(p: List<String>, now: Long): CapacityPlus? {
+            if (p.size < 6 || p[0] != "C") return null
+            val cc = p[1].toIntOrNull()?.takeIf { it in 0..15 } ?: return null
+            val rest = p[3].toIntOrNull()?.takeIf { it in 0..16 } ?: return null
+            val site = p[4].toIntOrNull()?.takeIf { it in 0..15 } ?: return null
+            val nb = p[5].split(',').filter { it.isNotEmpty() }.map { e ->
+                val (a, b) = e.split(':').let { (it.getOrNull(0)?.toIntOrNull() ?: -1) to (it.getOrNull(1)?.toIntOrNull() ?: -1) }
+                if (a !in 1..15 || b !in 0..15) return null
+                a to b
+            }
+            return CapacityPlus(cc, p[2] == "1", rest, site, nb.take(6), now)
+        }
+    }
+}
+
 /** Turns the engine's events into a call log; keeps the IDs of the last header per slot. */
 class DigitalVoiceRunner(private val scope: CoroutineScope) {
     private val _calls = MutableStateFlow<List<VoiceCall>>(emptyList())
@@ -55,8 +92,15 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
     private var job: Job? = null
     private var mode = VoiceMode.DMR
     private val lastHeader = mutableMapOf<Int, VoiceCall>()
-    /** Frequency new calls are logged with (the channel scan changes it). */
+    private val _capacityPlus = MutableStateFlow<CapacityPlus?>(null)
+    /** DMR: the Capacity Plus system the carrier belongs to, null if none was heard (see [CapacityPlus]). */
+    val capacityPlus: StateFlow<CapacityPlus?> = _capacityPlus
+    /** Frequency new calls are logged with (the channel scan changes it); another one forgets Capacity Plus. */
     @Volatile var freq: Long = 0
+        set(v) {
+            if (v != field) _capacityPlus.value = null
+            field = v
+        }
 
     /** Starts polling the native DMR/dPMR decoder for [m]. */
     fun start(m: VoiceMode) {
@@ -69,6 +113,7 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         job = scope.launch {
             while (isActive) {
                 pollRound("Digitalfunk") { Engine.digitalVoicePoll().lineSequence().filter { it.isNotBlank() }.forEach { handle(it) } }
+                expire()
                 delay(200)
             }
         }
@@ -86,6 +131,12 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         }
         val now = System.currentTimeMillis()
         _calls.value = _calls.value.map { if (it.running) it.copy(end = now) else it }
+        _capacityPlus.value = null
+    }
+
+    /** Forgets Capacity Plus once its status CSBKs have stopped for [CapacityPlus.AGE_MS]. */
+    internal fun expire(now: Long = System.currentTimeMillis()) {
+        if (_capacityPlus.value?.let { now - it.seen > CapacityPlus.AGE_MS } == true) _capacityPlus.value = null
     }
 
     /** Forgets the call list. */
@@ -93,10 +144,14 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         _calls.value = _calls.value.filter { it.running }
     }
 
-    /** Takes one native record (D|… DMR, P|… dPMR, S|… D-STAR, Y|… System Fusion, M|… M17) and updates the call list. */
+    /** Takes one native record (D|… DMR, C|… DMR Capacity Plus, P|… dPMR, S|… D-STAR, Y|… System Fusion, M|… M17) and updates the call list. */
     internal fun handle(line: String, now: Long = System.currentTimeMillis()) {
         val p = line.split('|')
         if (p.size < 2) return
+        if (p[0] == "C") {
+            if (mode == VoiceMode.DMR) CapacityPlus.parse(p, now)?.let { _capacityPlus.value = it }
+            return
+        }
         val list = _calls.value.toMutableList()
         if (p[0] == "D" && p.size >= 7) {
             val slot = p[2].toIntOrNull() ?: 0

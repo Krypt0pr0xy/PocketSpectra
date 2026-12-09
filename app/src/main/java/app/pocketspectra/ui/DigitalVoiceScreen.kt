@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.data.countOf
 import app.pocketspectra.data.formatMhz
+import app.pocketspectra.sdr.CapacityPlus
 import app.pocketspectra.sdr.Function
 import app.pocketspectra.sdr.Radio
 import app.pocketspectra.sdr.VoiceCall
@@ -82,6 +83,7 @@ fun DigitalVoiceScreen() {
     val rate by Radio.voiceRate.collectAsState()
     val raster = mode.raster
     val filterBw by Radio.voiceBw.collectAsState()
+    val capacityPlus by Radio.voice.capacityPlus.collectAsState()
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
         item {
@@ -169,6 +171,7 @@ fun DigitalVoiceScreen() {
                 )
             }
         }
+        capacityPlus?.let { c -> if (active && mode == VoiceMode.DMR) item { CapacityPlusCard(c) } }
         if (now != null) item { CallCard(now, highlight = true) }
         item { VoiceScanCard(scan, active, mode, freq) }
         if (scan.hits.isNotEmpty()) {
@@ -317,6 +320,30 @@ internal fun CallCard(c: VoiceCall, highlight: Boolean) {
         }
     }
 }
+
+/** DMR: the Motorola Capacity Plus system the repeater says it belongs to, with what it broadcasts about itself. */
+@Composable
+internal fun CapacityPlusCard(c: CapacityPlus) {
+    Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(if (c.linked) "Linked Capacity Plus" else "Capacity Plus", fontWeight = FontWeight.SemiBold, fontSize = Type.Lead)
+            capacityPlusLines(c).forEach { Text(it, fontSize = Type.Body) }
+            Text(
+                tr("Motorola-Bündelfunk: angezeigt wird, was das Relais über sich selbst sendet. Die App bleibt auf dieser Frequenz und folgt dem Ruhekanal nicht."),
+                color = TextDim, fontSize = Type.Hint,
+            )
+        }
+    }
+}
+
+/** Rest channel, site and neighbour sites of a Capacity Plus system, one line each (only what was sent). */
+internal fun capacityPlusLines(c: CapacityPlus): List<String> = listOfNotNull(
+    c.restRepeater?.let { (repeater, slot) -> tr("Ruhekanal LSN {0}: Relais {1}, Zeitschlitz {2}", c.rest, repeater, slot) },
+    if (c.site > 0) tr("Standort {0}", c.site) else null,
+    if (c.neighbours.isNotEmpty()) {
+        tr("Nachbarstandorte: {0}", c.neighbours.joinToString(", ") { (site, rest) -> if (rest > 0) "$site (LSN $rest)" else "$site" })
+    } else null,
+)
 
 /** M17: kind of transmission, channel access number, the repeater and reflector of a repeated stream. */
 internal fun m17Details(c: VoiceCall): List<String> = if (c.mode != VoiceMode.M17) emptyList() else listOfNotNull(

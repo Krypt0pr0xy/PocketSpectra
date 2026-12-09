@@ -16,6 +16,9 @@ constexpr int64_t kSlotRefAge = 48000;  // the 60 ms rhythm of a transmission is
 // A Voice LC header belongs to the voice that starts within 3 s of it (DigitalVoice.kt keeps
 // it as long); an older one is of a call that was not heard.
 constexpr int64_t kHeaderAge = 3 * 48000;
+// Capacity Plus CSBKs further apart than this are not taken as one sighting after the other:
+// a rest channel sends them in its idle bursts many times a second.
+constexpr int64_t kCapAge = 30 * 48000;
 // Privacy bit of the service options, octet 2 of a call LC (TS 102 361-2 table 7.11: Emergency,
 // Privacy, 2 reserved, Broadcast, OVCM, 2 bits priority)
 constexpr uint8_t kPrivacy = 0x40;
@@ -108,16 +111,17 @@ bool rs129Ok(const uint8_t c[12]) {
     return true;
 }
 
-// CRC-CCITT of the PI header (TS 102 361-1 clause B.3.8): remainder of x^16 M(x) by
-// x^16 + x^12 + x^5 + 1 from 0000, inverted (formulas B.18 to B.20); the data type's mask
-// 6969 (table B.21) lies over it. True if the last two of the 12 octets are that of the first 10.
-bool piCrcOk(const uint8_t b[12]) {
+// CRC-CCITT of the PI header and the CSBK (TS 102 361-1 clause B.3.8): remainder of x^16 M(x)
+// by x^16 + x^12 + x^5 + 1 from 0000, inverted (formulas B.18 to B.20); the data type's mask
+// (table B.21: PI header 6969, CSBK A5A5) lies over it. True if the last two of the 12 octets
+// are that of the first 10.
+bool crcOk(const uint8_t b[12], uint16_t mask) {
     uint16_t crc = 0;
     for (int i = 0; i < 10; i++) {
         crc ^= (uint16_t)(b[i] << 8);
         for (int k = 0; k < 8; k++) crc = (uint16_t)((crc << 1) ^ ((crc & 0x8000) ? 0x1021 : 0));
     }
-    return (uint16_t)(~crc ^ 0x6969) == (uint16_t)(b[10] << 8 | b[11]);
+    return (uint16_t)(~crc ^ mask) == (uint16_t)(b[10] << 8 | b[11]);
 }
 
 // Quadratic residue (16,7,6): the 9 parity bits (first one = MSB) of each of the 7 EMB data
@@ -335,6 +339,8 @@ void DmrDecoder::reset() {
     for (int s = 0; s < 3; s++) { chain_[s] = Chain(); inCall_[s] = false; call_[s] = Call(); }
     std::lock_guard<std::mutex> l(mtx_);
     out_.clear();
+    cap_ = CapacityPlus();
+    capFresh_ = false;
 }
 
 float DmrDecoder::sampleAt(int64_t pos) const { return hist_[(size_t)(pos & (kHist - 1))]; }
@@ -656,17 +662,28 @@ void DmrDecoder::processBurst(const Pending& q) {
     int ccdt = golayDecode(rx);
     if (ccdt < 0) return done(Burst::SlotTypeBad);
     int cc = tr.colorCode = ccdt >> 4, dt = tr.dataType = ccdt & 15;
-    if (dt > 2) return done(Burst::OtherData);  // only PI header, Voice LC header, terminator with LC (table 6.1)
+    // only PI header, Voice LC header, terminator with LC and CSBK (table 6.1)
+    if (dt > 3) return done(Burst::OtherData);
     uint8_t lc[96];
     if (!bptcDecode(info.data(), lc)) return done(Burst::BptcBad);
     uint8_t b[12];
     for (int i = 0; i < 12; i++) { b[i] = 0; for (int j = 0; j < 8; j++) b[i] = (uint8_t)(b[i] << 1 | lc[8 * i + j]); }
+    if (dt == 3) {
+        // CSBK (TS 102 361-2): last block, protect flag, opcode CSBKO (6 bits), feature set ID,
+        // 8 octets of data, CRC under the mask A5A5 (TS 102 361-1 table B.21)
+        if (!crcOk(b, 0xA5A5)) return done(Burst::CrcBad);
+        tr.csbko = b[0] & 0x3F;
+        tr.fid = b[1];
+        done(Burst::Csbk);
+        capacityPlusCsbk(b, cc, se);
+        return;
+    }
     Call& c = call_[slot];
     if (dt == 0) {
         // PI header (clause 5.1.2.1, figure 5.6): follows the Voice LC header of a call with
         // privacy; trunked systems send it alone (figure 5.7). Its content is the
         // manufacturer's; that it is there says the voice is encrypted.
-        if (!piCrcOk(b)) return done(Burst::CrcBad);
+        if (!crcOk(b, 0x6969)) return done(Burst::CrcBad);
         done(Burst::PiHeader);
         if (cc != c.cc || (!inCall_[slot] && c.headerAt >= 0 && se - c.headerAt > kHeaderAge)) c = Call();
         c.cc = cc;
@@ -942,6 +959,66 @@ void DmrDecoder::voiceBurst(int64_t se, int slot) {
         sink_(slot, f2);
         sink_(slot, f3);
     }
+}
+
+// Motorola Capacity Plus. Motorola has not published the layout; it is read here as SDRTrunk
+// (CapacityPlusSiteStatus.java, CapacityPlusNeighbors.java, Opcode.java, Vendor.java) and
+// DSD-FME (dmr_csbk.c) read it, in their own words and with the bits counted from the first
+// bit of octet 0:
+//   FID (octet 1) 10h, "Motorola Capacity Plus" in both. CSBKO 3Eh: site status ("system
+//   status" / "channel status"), 3Bh: neighbour report ("adjacent sites"), both sources.
+//   Bits 16-17: fragment of a status that takes several CSBKs (both; read by neither for the
+//   rest channel, which every fragment carries). Not used here.
+//   Rest channel: SDRTrunk bits 19-23 (logical slot number), DSD-FME bits 20-23 with bit 18 the
+//   time slot of the CSBK and bit 19 unknown. The two agree for LSN 1-15 when bit 19 is 0; read
+//   are bits 19-23 and only 1-16 is taken (Capacity Plus has at most 16 logical slots).
+//   Site status, bits 24 on: which logical slots are busy, with the talk group or radio ID on
+//   each. Not read: the app shows what a station says about itself, not who talks to whom.
+//   Neighbour report: bit 24 async/periodic, bits 25-28 the own site, bits 29-31 the number of
+//   neighbours (SDRTrunk); from bit 32 six times 4 bits site and 4 bits its rest channel (both;
+//   DSD-FME lists the entries with a site number other than 0).
+// The system counts from the second CSBK that passed BPTC and CRC with the same colour code, each
+// within kCapAge of the one before; a neighbour report that names other sites makes it Linked
+// Capacity Plus. Nothing here tunes to the rest channel.
+void DmrDecoder::capacityPlusCsbk(const uint8_t b[12], int cc, int64_t se) {
+    const int csbko = b[0] & 0x3F;
+    if (b[1] != 0x10 || (csbko != 0x3E && csbko != 0x3B)) return;
+    std::lock_guard<std::mutex> l(mtx_);
+    CapacityPlus& c = cap_;
+    if (c.colorCode != cc || c.lastAt < 0 || se - c.lastAt > kCapAge) c = CapacityPlus();
+    c.colorCode = cc;
+    c.lastAt = se;
+    c.sightings++;
+    const int rest = b[2] & 0x1F;
+    if (rest >= 1 && rest <= 16) c.rest = rest;
+    if (csbko == 0x3B) {
+        c.site = (b[3] >> 3) & 0x0F;
+        const int n = std::min(b[3] & 7, 6);
+        c.neighbours = 0;
+        for (int i = 0; i < n; i++) {
+            const int site = b[4 + i] >> 4, r = b[4 + i] & 0x0F;
+            if (site == 0) continue;
+            c.neighbourSite[c.neighbours] = site;
+            c.neighbourRest[c.neighbours] = r;
+            c.neighbours++;
+        }
+        c.linked = c.linked || c.neighbours > 0;
+    }
+    capFresh_ = true;
+}
+
+bool DmrDecoder::capacityPlus(CapacityPlus* out) {
+    std::lock_guard<std::mutex> l(mtx_);
+    if (!capFresh_ || cap_.sightings < 2) return false;
+    capFresh_ = false;
+    *out = cap_;
+    return true;
+}
+
+void DmrDecoder::retuned() {
+    std::lock_guard<std::mutex> l(mtx_);
+    cap_ = CapacityPlus();
+    capFresh_ = false;
 }
 
 std::vector<DmrDecoder::Event> DmrDecoder::poll() {
