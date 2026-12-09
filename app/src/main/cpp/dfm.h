@@ -86,6 +86,7 @@ private:
     SondeFrame cur_;
     struct Fix { bool valid = false; double lat = 0, lon = 0, alt = 0; int64_t at = 0; };
     Fix last_, pend_;  // last position reported; one not confirmed yet
+    static constexpr double kMaxGrowS = 60;  // the plausibility window grows with the gap up to this
     int rate_;         // discriminator samples per second
     int64_t samples_ = 0;  // samples fed since reset(): the time between two fixes
     double speed_ = 0, course_ = 0;

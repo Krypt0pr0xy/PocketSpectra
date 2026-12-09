@@ -205,11 +205,14 @@ void DfmDecoder::report() {
     // to tens of degrees. A position is reported when it lies near the last one reported, or near
     // the one not yet confirmed (which is then held back itself): within 1 km and 500 m of height,
     // or within 150 m/s across and 100 m/s up or down for the time between the two (a sonde falling
-    // fast after the burst, heard only now and then).
+    // fast after the burst, heard only now and then). The window grows for at most a minute: after a
+    // longer gap (a fade, a retune to another sonde and back) it would span tens of km, where a single
+    // wrong nibble lands, so a far fix then waits for the next one to confirm it.
     if (cur_.hasPos) {
         auto near = [&](const Fix& f) {
             if (!f.valid) return false;
-            const double dt = (double)(samples_ - f.at) / rate_;
+            double dt = (double)(samples_ - f.at) / rate_;
+            if (dt > kMaxGrowS) dt = 0;
             const double km = std::max(1.0, 0.15 * dt), m = std::max(500.0, 100.0 * dt);
             const double dy = (cur_.lat - f.lat) * 111.2, dx = (cur_.lon - f.lon) * 111.2 * std::cos(cur_.lat * M_PI / 180);
             return dx * dx + dy * dy < km * km && std::fabs(cur_.alt - f.alt) < m;
