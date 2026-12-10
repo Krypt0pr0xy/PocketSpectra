@@ -5242,5 +5242,9 @@
 [
 "Regelt die App selbst: {0} dB, Profil {1}",
 "ui/SettingsSheet.kt:93"
+],
+[
+"{0} Funksignale empfangen, davon {1} von einem bekannten Gerät. Unbekannte Signale (z. B. Fernbedienungen, Funkgeräte, LoRa) zeigt die Signalanalyse.",
+"ui/IsmScreen.kt:143"
 ]
 ]

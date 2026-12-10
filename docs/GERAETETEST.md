@@ -73,6 +73,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **I-01** 433 MHz Geräte erkennen: Funkthermometer erscheint
 - [ ] **I-02** Band 868,3 MHz wählen und starten
 - [ ] **I-03** Signalanalyse mit Funkfernbedienung: Pulse und Vorschlag
+- [ ] **I-04** 433 MHz „Geräte erkennen“, Funkfernbedienung drücken: nach ≤10 s „n Funksignale empfangen, davon 0 …“ mit Knopf „Signalanalyse“
 
 **Digital**
 - [ ] **G-01** Pager auf DAPNET 439,9875 MHz: Funkrufe kommen an

@@ -122,6 +122,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | I-01 | Funksensoren erkennen (rtl_433, über 250 Arten) | 433 MHz | `host:ism` `ui:I-01` `galerie:g09_433` | ja |
 | I-02 | Bänder 433,92 / 868,3 / 315 / 915 MHz | 433 MHz | `ui:I-02` | ja |
 | I-03 | Signalanalyse (OOK/FSK, Pulse, Decoder-Vorschlag), Rohsignal teilen | 433 MHz | `ui:I-03` `galerie:g10_433_analyse` | ja |
+| I-04 | Zähler „n Funksignale empfangen, davon m von einem bekannten Gerät“ (rtl_433-Statistik alle 10 s, auch im Fehlerbericht) mit Sprung zur Signalanalyse, wenn Signale ankommen, die kein Decoder kennt | 433 MHz | `junit:Rtl433RunnerTest` | ja |
 
 ## G – Digital
 

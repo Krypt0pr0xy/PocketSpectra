@@ -4023,6 +4023,12 @@ es Inicia la recepción para encontrar dispositivos a tu alrededor.
 fr Démarrez la réception pour trouver les appareils alentour.
 pt Inicie a recepção para encontrar dispositivos ao redor.
 zh 开始接收以查找周围的设备。
+@ {0} Funksignale empfangen, davon {1} von einem bekannten Gerät. Unbekannte Signale (z. B. Fernbedienungen, Funkgeräte, LoRa) zeigt die Signalanalyse.
+en {0} radio signals received, {1} of them from a known device. Unknown signals (e.g. remote controls, radios, LoRa) are shown by the signal analysis.
+es {0} señales de radio recibidas, {1} de ellas de un dispositivo conocido. Las señales desconocidas (p. ej. mandos, radios, LoRa) se ven en el análisis de señales.
+fr {0} signaux radio reçus, dont {1} d'un appareil connu. Les signaux inconnus (télécommandes, radios, LoRa…) apparaissent dans l'analyse des signaux.
+pt {0} sinais de rádio recebidos, {1} deles de um dispositivo conhecido. Sinais desconhecidos (ex. controles remotos, rádios, LoRa) aparecem na análise de sinais.
+zh 已收到 {0} 个无线信号，其中 {1} 个来自已知设备。未知信号（如遥控器、对讲机、LoRa）可在信号分析中查看。
 @ Temperatur
 en Temperature
 es Temperatura

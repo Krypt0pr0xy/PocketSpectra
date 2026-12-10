@@ -112,3 +112,9 @@ es Lo regula la app: {0} dB, perfil {1}
 fr Réglé par l'appli : {0} dB, profil {1}
 pt Controlado pelo app: {0} dB, perfil {1}
 zh 由应用调节：{0} dB，配置 {1}
+#1311
+en {0} radio signals received, {1} of them from a known device. Unknown signals (e.g. remote controls, radios, LoRa) are shown by the signal analysis.
+es {0} señales de radio recibidas, {1} de ellas de un dispositivo conocido. Las señales desconocidas (p. ej. mandos, radios, LoRa) se ven en el análisis de señales.
+fr {0} signaux radio reçus, dont {1} d'un appareil connu. Les signaux inconnus (télécommandes, radios, LoRa…) apparaissent dans l'analyse des signaux.
+pt {0} sinais de rádio recebidos, {1} deles de um dispositivo conhecido. Sinais desconhecidos (ex. controles remotos, rádios, LoRa) aparecem na análise de sinais.
+zh 已收到 {0} 个无线信号，其中 {1} 个来自已知设备。未知信号（如遥控器、对讲机、LoRa）可在信号分析中查看。
