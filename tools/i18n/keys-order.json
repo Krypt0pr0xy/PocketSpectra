@@ -5234,5 +5234,9 @@
 [
 "Zuletzt gehört vor {0} min",
 "ui/AdsbScreen.kt:263"
+],
+[
+"Gain auto {0} dB",
+"ui/AdsbScreen.kt:121"
 ]
 ]

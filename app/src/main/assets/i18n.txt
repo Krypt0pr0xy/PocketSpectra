@@ -2706,6 +2706,12 @@ es Radar
 fr Radar
 pt Radar
 zh 雷达
+@ Gain auto {0} dB
+en Gain auto {0} dB
+es Ganancia auto {0} dB
+fr Gain auto {0} dB
+pt Ganho auto {0} dB
+zh 自动增益 {0} dB
 @ 1090 MHz · ADS-B · Antenne ca. 7 cm, frei am Fenster
 en 1090 MHz · ADS-B · antenna about 7 cm, clear at the window
 es 1090 MHz · ADS-B · antena de unos 7 cm, despejada junto a la ventana

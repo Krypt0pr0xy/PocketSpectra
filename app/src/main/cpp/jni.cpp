@@ -141,6 +141,14 @@ JNIEXPORT jint JNICALL FN(msSinceData)(JNIEnv*, jobject) { return E().msSinceDat
 JNIEXPORT jboolean JNICALL FN(isLost)(JNIEnv*, jobject) { return E().isLost(); }
 JNIEXPORT jlong JNICALL FN(overruns)(JNIEnv*, jobject) { return (jlong)E().overruns(); }
 
+JNIEXPORT jdoubleArray JNICALL FN(takeLevel)(JNIEnv* env, jobject) {
+    double v[3];
+    E().takeLevel(v);
+    jdoubleArray a = env->NewDoubleArray(3);
+    if (a) env->SetDoubleArrayRegion(a, 0, 3, v);
+    return a;
+}
+
 JNIEXPORT jstring JNICALL FN(info)(JNIEnv* env, jobject) { return javaString(env, E().info()); }
 
 JNIEXPORT jintArray JNICALL FN(gains)(JNIEnv* env, jobject) {

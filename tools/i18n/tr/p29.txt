@@ -100,3 +100,9 @@ es Oído por última vez hace {0} min
 fr Entendu pour la dernière fois il y a {0} min
 pt Ouvido pela última vez há {0} min
 zh {0} 分钟前最后收到
+#1309
+en Gain auto {0} dB
+es Ganancia auto {0} dB
+fr Gain auto {0} dB
+pt Ganho auto {0} dB
+zh 自动增益 {0} dB

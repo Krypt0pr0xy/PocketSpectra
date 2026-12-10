@@ -99,6 +99,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | B-01 | Suchlauf 5A–13F, neue Sender kommen dazu | DAB+ | `ui:B-01` `galerie:g31_dab_suchlauf` | ja |
 | B-02 | Wiedergabe mit Radiotext (DLS), Slideshow, Audioformat, SNR | DAB+ | `host:dab` `galerie:g07_dab` | ja |
 | B-03 | Favoriten, Suchfeld, „nicht empfangbar“ | DAB+ | `galerie:g07_dab` `galerie:g31b_dab_nicht_empfangbar` | ja |
+| B-04 | Eigene Verstärkungsregelung bei „Automatisch“ je Kanal (OFDM-Mittel ca. −20 dBFS, Spitzen ohne Übersteuerung), je Stick und Kanal gespeichert, Anzeige „Gain auto“ | DAB+ | `junit:AutoGainTest` | ja |
 
 ## F – ADS-B (Flugzeuge)
 
@@ -112,6 +113,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | F-06 | SNR in der Titelleiste und je Flugzeug | ADS-B | `junit:AdsbTest` `ui:F-06` | ja |
 | F-07 | Offline-Straßenkarten laden | ADS-B → Karten | `ui:F-07` `galerie:g19_offline_karten` | ja |
 | F-08 | Flugzeuge bleiben nach der letzten Nachricht 10 min in Liste und Karte, mit den zuletzt bekannten Werten (Rufzeichen, Höhe, Position); nach 1 min ohne Nachricht abgeblendet mit „Zuletzt gehört vor n min“ | ADS-B | `junit:AdsbTest` | – |
+| F-09 | Eigene Verstärkungsregelung bei „Automatisch“: Pegel und Übersteuerung des Sticks gemessen, Gain in Tuner-Stufen nachgeführt (Rauschen ca. −30 dBFS wie dump1090-fa), je Stick gespeichert, Anzeige „Gain auto“ | ADS-B | `junit:AutoGainTest` | ja |
 
 ## I – 433 MHz
 

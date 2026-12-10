@@ -58,6 +58,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **B-01** DAB+ Suchlauf: Sender werden gefunden
 - [ ] **B-02** DAB+-Sender: Ton, Radiotext, Slideshow
 - [ ] **B-03** Favorit setzen, Suchfeld filtert
+- [ ] **B-04** Gain „Automatisch“: unter dem Sender steht „Gain auto xx dB“, nach einigen Sekunden stabil; SNR nicht schlechter als mit festem Gain
 
 **ADS-B**
 - [ ] **F-01** ADS-B starten: Flugzeuge in der Liste
@@ -66,6 +67,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **F-04** Radar zeigt Entfernung und Richtung
 - [ ] **F-06** ADS-B: oben SNR (ohne Flugzeuge 0 dB); Flugzeug-Details mit SNR
 - [ ] **F-07** Karten → Offline-Straßenkarte laden, danach ohne Netz sichtbar
+- [ ] **F-09** Gain „Automatisch“: Titelzeile zeigt „Gain auto xx dB“; nach 1–2 min mindestens so viele Nachrichten/s wie mit festem Gain
 
 **433 MHz**
 - [ ] **I-01** 433 MHz Geräte erkennen: Funkthermometer erscheint
