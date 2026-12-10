@@ -111,6 +111,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | F-05 | Notfall-Codes 7500/7600/7700 rot | ADS-B | `junit:AdsbTest` | – |
 | F-06 | SNR in der Titelleiste und je Flugzeug | ADS-B | `junit:AdsbTest` `ui:F-06` | ja |
 | F-07 | Offline-Straßenkarten laden | ADS-B → Karten | `ui:F-07` `galerie:g19_offline_karten` | ja |
+| F-08 | Flugzeuge bleiben nach der letzten Nachricht 10 min in Liste und Karte, mit den zuletzt bekannten Werten (Rufzeichen, Höhe, Position); nach 1 min ohne Nachricht abgeblendet mit „Zuletzt gehört vor n min“ | ADS-B | `junit:AdsbTest` | – |
 
 ## I – 433 MHz
 

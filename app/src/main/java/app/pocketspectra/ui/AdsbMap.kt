@@ -343,6 +343,8 @@ private class AircraftOverlay(private val density: Float) : Overlay() {
                 sel -> Warn.toArgb()
                 else -> altitudeColor(a.altitudeFt, onLight = true).toArgb()
             }
+            // gone quiet: last known position, faded
+            if (a.stale && !sel) fill.alpha = 110
             c.save()
             c.translate(pt.x.toFloat(), pt.y.toFloat())
             c.rotate(a.trackDeg?.toFloat() ?: 0f)

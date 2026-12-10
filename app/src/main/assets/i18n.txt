@@ -2748,6 +2748,12 @@ es Inicia la recepción para ver aviones cercanos.
 fr Démarrez la réception pour voir les avions à proximité.
 pt Inicie a recepção para ver aviões por perto.
 zh 开始接收以查看附近的飞机。
+@ Zuletzt gehört vor {0} min
+en Last heard {0} min ago
+es Oído por última vez hace {0} min
+fr Entendu pour la dernière fois il y a {0} min
+pt Ouvido pela última vez há {0} min
+zh {0} 分钟前最后收到
 @ am Boden
 en on the ground
 es en tierra

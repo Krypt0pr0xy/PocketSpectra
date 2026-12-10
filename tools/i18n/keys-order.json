@@ -5230,5 +5230,9 @@
 [
 "Werte wie gesendet (hexadezimal)",
 "ui/P25Screen.kt:263"
+],
+[
+"Zuletzt gehört vor {0} min",
+"ui/AdsbScreen.kt:263"
 ]
 ]

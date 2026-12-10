@@ -94,3 +94,9 @@ es Toca: pantalla completa, amplía con dos dedos
 fr Touchez : plein écran, zoomez avec deux doigts
 pt Toque: tela cheia, amplie com dois dedos
 zh 点按：全屏，双指缩放
+#1308
+en Last heard {0} min ago
+es Oído por última vez hace {0} min
+fr Entendu pour la dernière fois il y a {0} min
+pt Ouvido pela última vez há {0} min
+zh {0} 分钟前最后收到

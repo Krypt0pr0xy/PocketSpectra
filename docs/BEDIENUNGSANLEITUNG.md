@@ -84,7 +84,7 @@ Oben wählst du zwischen **Analog** (der Empfänger für alle Bänder) und **DMR
 
 **RDS:** Bei UKW erscheinen Sendername, Radiotext (z. B. Titel und Interpret), Programmart und Verkehrsfunk-Kennung automatisch. Bei gutem Empfang steht der Sender nach etwa einer Sekunde da; der vollständige Radiotext braucht je nach Sender einige Sekunden.
 
-**SNR-Anzeige:** Solange eine Funktion empfängt, steht oben neben „Pocket Spectra“ der Signal-Rausch-Abstand, z. B. „SNR 23 dB“ (im Querformat links in der Leiste). Grün ab 15 dB (guter Empfang), gelb 6–15 dB (rauscht), rot unter 6 dB (kaum brauchbar). Gemessen wird im Kanal, den die Modulation wirklich nutzt; bei DAB+ zeigt sie den Wert des DAB-Empfängers. Bei ADS-B, AIS, ACARS, 433 MHz und Meteor gibt es keinen einzelnen Kanal, dort entfällt sie. Für UKW-Stereo braucht es etwa 30 dB.
+**SNR-Anzeige:** Solange eine Funktion empfängt, steht oben neben „Pocket Spectra“ der Signal-Rausch-Abstand, z. B. „SNR 23 dB“ (im Querformat links in der Leiste). Grün ab 15 dB (guter Empfang), gelb 6–15 dB (rauscht), rot unter 6 dB (kaum brauchbar). Gemessen wird im Kanal, den die Modulation wirklich nutzt; bei DAB+ zeigt sie den Wert des DAB-Empfängers. Bei ADS-B zählt der mittlere Pegel der Nachrichten; bei AIS, ACARS, 433 MHz und Meteor gibt es keinen einzelnen Kanal, dort zeigt sie die stärkste Linie im Spektrum über dem Rauschen (kurze Signale werden 3 s gehalten). Für UKW-Stereo braucht es etwa 30 dB.
 
 **Lautstärke:** mit den Lautstärketasten des Handys.
 
@@ -151,6 +151,7 @@ Flugzeuge senden auf 1090 MHz Position, Höhe, Geschwindigkeit und Rufzeichen. A
 - Ein Flugzeug **antippen**: Unten erscheint eine Kurzinfo. Der **Pfeil ▲** öffnet Foto, Typ, Kennzeichen, Airline und Route (Foto, Typ und Route nur mit Internet und wenn „Fotos & Details online“ eingeschaltet ist; die App fragt beim ersten Öffnen der Flugseite), **▼** klappt wieder zu.
 - **Radar** zeigt die Flugzeuge rund um deinen Standort mit Entfernung und Richtung.
 - Notfall-Codes (7500, 7600, 7700) werden rot hervorgehoben.
+- Ein Flugzeug, von dem nichts mehr ankommt, bleibt **10 Minuten** mit den zuletzt bekannten Werten in Liste und Karte. Nach einer Minute ohne Nachricht wird es blasser dargestellt, mit „Zuletzt gehört vor … min“.
 - **SNR** oben neben dem App-Namen: mittlerer Pegel der empfangenen Nachrichten über dem Rauschen, in dB (ab etwa 10 dB kommen die Nachrichten sicher an). Ohne Flugzeug in Reichweite steht dort 0 dB. Die Kurzinfo eines Flugzeugs zeigt sein eigenes SNR neben dem Pegel.
 
 **Ohne Internet** zeigt die Karte eine eingebaute Grundkarte mit Küsten, Grenzen, Städten und Flughäfen. Für Straßen und Gebäude lädst du vorher unter „Karten“ die Offline-Straßenkarte deines Bundeslandes. Danach geht das auch ohne Netz.
