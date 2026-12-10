@@ -112,6 +112,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **A-12** Themes: Einstellungen → Darstellung, jedes Theme hell und dunkel antippen: sofort umgestellt, Statusleiste lesbar, Wasserfall/Spektrum/Radar/Karte lesbar, nach Neustart gleiches Theme; „System“ folgt dem Dunkelmodus des Handys
 - [ ] **E-09** Störlinien: Stick am Handy, Bereich um 144,000 MHz (5 × 28,8 MHz): nach etwa 10 s Quarz-Oberwelle erkannt, falls der Stick eine zeigt; TETRA-Band, Flugfunk und 403 MHz je fünf Minuten mit Filter an: keine Linie erkannt, alle Sender im Wasserfall sichtbar; DAB+ mit Ladegerät: Linien außerhalb des Ensembles „entfernt“, Empfang mindestens so gut wie mit Filter aus
 - [ ] **E-08** Karten → Kachelserver: eigene Adresse eintragen, Karte neu öffnen: Kacheln kommen von dort; Feld leeren: wieder OpenStreetMap
+- [ ] **E-11** Gain „Automatisch“, Radio/ISM/AIS starten: unter dem Schalter „Regelt die App selbst: xx dB, Profil …“; Empfang mindestens so gut wie mit festem Gain
 
 **Extras**
 - [ ] **X-01** Bandplan-Eintrag antippen: Radio stellt das Band ein

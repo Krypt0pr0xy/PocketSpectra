@@ -9,11 +9,20 @@ class AutoGainTest {
     private val gains = listOf(0, 9, 14, 27, 37, 77, 87, 125, 144, 157, 166, 197, 207, 229, 254, 280, 297, 328, 338, 364, 372, 386, 402, 421, 434, 439, 445, 480, 496)
 
     @Test
-    fun onlyAdsbAndDabHaveAProfile() {
+    fun everyReceivingFunctionHasAProfile() {
         assertEquals(AutoGain.ADSB, AutoGain.profileFor(Function.ADSB))
         assertEquals(AutoGain.DAB, AutoGain.profileFor(Function.DAB))
-        assertNull(AutoGain.profileFor(Function.RADIO))
-        assertNull(AutoGain.profileFor(Function.ISM))
+        assertEquals(AutoGain.PACKET, AutoGain.profileFor(Function.ISM))
+        assertEquals(AutoGain.PACKET, AutoGain.profileFor(Function.AIS))
+        assertEquals(AutoGain.DIGITAL, AutoGain.profileFor(Function.TETRA))
+        assertEquals(AutoGain.SAT, AutoGain.profileFor(Function.LRPT))
+        assertEquals(AutoGain.ANALOG, AutoGain.profileFor(Function.RADIO))
+        assertEquals(AutoGain.ANALOG, AutoGain.profileFor(Function.FT8))
+        assertNull(AutoGain.profileFor(Function.IDLE))
+        for (f in Function.entries) if (f != Function.IDLE) {
+            val p = AutoGain.profileFor(f)!!
+            assert(p.lowDbfs < p.highDbfs && p.clipUpMax < p.clipDown) { f }
+        }
     }
 
     @Test

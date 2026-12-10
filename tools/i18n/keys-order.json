@@ -5238,5 +5238,9 @@
 [
 "Gain auto {0} dB",
 "ui/AdsbScreen.kt:121"
+],
+[
+"Regelt die App selbst: {0} dB, Profil {1}",
+"ui/SettingsSheet.kt:93"
 ]
 ]

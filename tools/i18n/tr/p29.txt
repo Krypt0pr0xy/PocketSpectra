@@ -106,3 +106,9 @@ es Ganancia auto {0} dB
 fr Gain auto {0} dB
 pt Ganho auto {0} dB
 zh 自动增益 {0} dB
+#1310
+en Controlled by the app: {0} dB, profile {1}
+es Lo regula la app: {0} dB, perfil {1}
+fr Réglé par l'appli : {0} dB, profil {1}
+pt Controlado pelo app: {0} dB, perfil {1}
+zh 由应用调节：{0} dB，配置 {1}

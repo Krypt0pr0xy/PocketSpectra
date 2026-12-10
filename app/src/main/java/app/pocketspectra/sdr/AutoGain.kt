@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.sdr
 
+import app.pocketspectra.i18n.tr
+
 /**
- * The app's own gain control for modes where the tuner's AGC does badly. The tuner's AGC is made
+ * The app's own gain control with "Automatisch", one profile per kind of signal. The tuner's AGC is made
  * for continuous signals: a strong station nearby or the gaps between ADS-B bursts make it pick a
  * gain that buries weak signals. Here the gain is fixed and moved one tuner step at a time from
  * what the stick delivers (clipped samples, mean input level), slowly and with a pause after each
@@ -42,11 +44,47 @@ class AutoGain(val profile: Profile) {
          */
         val DAB = Profile("DAB+", startTenthDb = 300, lowDbfs = -23.0, highDbfs = -16.0, clipDown = 2e-4, clipUpMax = 2e-5, intervalMs = 4_000, settleMs = 1_500)
 
-        /** Profile of [f], null where the tuner's AGC stays in charge. */
+        /**
+         * Short packets between silence (433 MHz, AIS, ACARS, APRS, VDL2, pager, sondes): the same
+         * problem as ADS-B, the tuner's AGC follows the gaps. The noise floor is held a little
+         * lower than for ADS-B, VHF/UHF bands often carry strong broadcast nearby.
+         */
+        val PACKET = Profile("Pakete", startTenthDb = 330, lowDbfs = -32.0, highDbfs = -25.0, clipDown = 5e-4, clipUpMax = 5e-5, intervalMs = 8_000, settleMs = 1_500)
+
+        /** Continuous digital channels (TETRA, TETRAPOL, P25, DMR/dPMR): like DAB+, a little more headroom. */
+        val DIGITAL = Profile("Digital", startTenthDb = 330, lowDbfs = -26.0, highDbfs = -18.0, clipDown = 2e-4, clipUpMax = 2e-5, intervalMs = 4_000, settleMs = 1_500)
+
+        /**
+         * Weather satellites: mostly noise until the pass, then a signal that rises and falls within
+         * minutes. Held at the noise floor like ADS-B, with quick steps so a high pass does not clip.
+         */
+        val SAT = Profile("Satellit", startTenthDb = 400, lowDbfs = -31.0, highDbfs = -22.0, clipDown = 2e-4, clipUpMax = 2e-5, intervalMs = 2_500, settleMs = 1_000)
+
+        /**
+         * Analog listening and the audio decoders (SSTV, fax, RTTY, FT8, DCF77): a band full of
+         * stations of every strength, where the tuner's AGC turns down for the loudest one. Kept in
+         * a wide window so a single strong station does not make the gain jump.
+         */
+        val ANALOG = Profile("Analog", startTenthDb = 300, lowDbfs = -30.0, highDbfs = -17.0, clipDown = 3e-4, clipUpMax = 3e-5, intervalMs = 5_000, settleMs = 1_500)
+
+        /** [Profile.name] for the screen. */
+        fun label(name: String): String = when (name) {
+            "Pakete" -> tr("Pakete")
+            "Digital" -> tr("Digital")
+            "Satellit" -> tr("Satellit")
+            "Analog" -> tr("Analog")
+            else -> name
+        }
+
+        /** Profile of [f], null where nothing is received. */
         fun profileFor(f: Function): Profile? = when (f) {
+            Function.IDLE -> null
             Function.ADSB -> ADSB
             Function.DAB -> DAB
-            else -> null
+            Function.ISM, Function.AIS, Function.ACARS, Function.APRS, Function.VDL2, Function.PAGER, Function.SONDE -> PACKET
+            Function.TETRA, Function.TETRAPOL, Function.P25, Function.DIGIVOICE -> DIGITAL
+            Function.WXSAT, Function.LRPT -> SAT
+            Function.RADIO, Function.SSTV, Function.FAX, Function.RTTY, Function.FT8, Function.DCF77 -> ANALOG
         }
 
         /** The tuner step nearest to [tenthDb]. */
