@@ -41,7 +41,7 @@
 | 🌍 **6 Sprachen** | Englisch, Deutsch, Spanisch, Französisch, Portugiesisch, Chinesisch; Handy und Tablet, hoch und quer |
 | ⬆️ **Update in der App** | Testversion vom Branch `apk`: *Einstellungen → Nach Updates suchen* lädt die neue Version und prüft Paket, Version und Signatur, bevor Android installiert |
 
-Alle Funktionen mit Technik und Tests: [docs/FUNKTIONSLISTE.md](docs/FUNKTIONSLISTE.md) · Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md)
+**Alles, was die App kann: [docs/FEATURES.md](docs/FEATURES.md)** · Technik und Tests: [docs/FUNKTIONSLISTE.md](docs/FUNKTIONSLISTE.md) · Bedienung: [docs/BEDIENUNGSANLEITUNG.md](docs/BEDIENUNGSANLEITUNG.md)
 
 ## Designs
 

@@ -1,0 +1,146 @@
+# Pocket Spectra – Was die App kann
+
+Pocket Spectra macht aus einem Android-Handy und einem RTL-SDR-Stick einen vollwertigen Funkempfänger. Alles läuft auf dem Handy und ohne Internet; online geht die App nur, wenn du eine Funktion dafür einschaltest (z. B. Flugzeugfotos, Satellitenbahnen abgleichen, Straßenkarten).
+
+Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md) · Technische Liste mit den zugehörigen Tests: [FUNKTIONSLISTE.md](FUNKTIONSLISTE.md)
+
+**Inhalt:** [Empfänger](#empfänger) · [Radio](#radio-ukw-am-kurzwelle) · [Spektrum](#spektrum-und-wasserfall) · [Scanner](#scanner-und-speicherkanäle) · [DAB+](#dab) · [Digitaler Sprechfunk](#digitaler-sprechfunk) · [Flugzeuge](#flugzeuge) · [Funksensoren](#funksensoren-433868315915-mhz) · [Schiffe und APRS](#schiffe-und-aprs) · [Satelliten und Wetter](#satelliten-und-wetter) · [Radiosonden](#radiosonden) · [Digitale Betriebsarten](#digitale-betriebsarten) · [Netzanzeige Behördenfunk](#netzanzeige-behörden--und-betriebsfunk) · [Extras](#extras) · [Einstellungen](#einstellungen) · [Bedienung](#bedienung-und-darstellung) · [Datenschutz](#offline-und-datenschutz)
+
+---
+
+## Empfänger
+
+- **RTL-SDR-Stick am USB** (über OTG-Adapter): Erlaubnis einmal erteilen, danach verbindet die App selbst, auch nach kurzem Wackelkontakt.
+- **Stick im Netzwerk (rtl_tcp)**: Stick an einem Raspberry Pi, BeagleBone oder PC. Ohne angesteckten Stick sucht die App selbst nach Servern im eigenen WLAN (DNS-SD und Adressen des eigenen Netzes) und bietet sie an; verbunden wird erst auf Tipp. Anzeige der Datenrate und Warnung bei zu langsamer Verbindung.
+- **Kurzwelle**: Lang-, Mittel- und Kurzwelle mit RTL-SDR Blog V4 oder mit Direct Sampling (V3).
+- **Eigene Verstärkungsregelung**: Mit Gain „Automatisch“ regelt die App statt der Tuner-Automatik, mit einem Profil je Signalart (ADS-B, DAB+, Datenpakete, Digitalfunk, Satelliten, Analog). Sie misst Pegel und Übersteuerung, stellt die Verstärkung in kleinen Schritten nach und merkt sich den Wert je Stick und Funktion.
+- **Frequenzkorrektur** je Stick, automatisch kalibriert an UKW-RDS- und DAB+-Sendern.
+- **Störlinien-Filter**: erkennt Störträger, die im Stick oder im Ladegerät entstehen, und entfernt sie; einzelne Störungen auch von Hand per Knopf „Störung“.
+- **SNR-Anzeige** (Signal-Rausch-Abstand) der laufenden Funktion oben in der App und in der Benachrichtigung.
+- **Empfang im Hintergrund** mit Benachrichtigung, Sperrbildschirm-Steuerung, Kopfhörer- und Autotasten.
+
+## Radio (UKW, AM, Kurzwelle)
+
+- Modulationen **WFM (UKW-Stereo), NFM, AM, AM-Sync, USB, LSB, CW, DSB**; die App schlägt die passende Modulation zum Band vor.
+- **RDS**: Sendername (meist nach unter 1 s), Radiotext, Programmart, Verkehrsfunk (TP/TA), Alternativfrequenzen, Senderzeit.
+- UKW mit automatischer Bandbreite, festen Breiten und weicher Stereo-Überblendung; Deemphasis 50/75 µs.
+- **Rauschsperre** für alle Modulationen, mit **CTCSS** (50 Töne) und **DCS** (104 Codes); ein gehörter Ton lässt sich übernehmen.
+- **Auto-Feinabstimmung (AFC)** und Einrasten beim Tippen.
+- **Rauschunterdrückung** in vier Stufen.
+- **Morse-Decoder** bei CW: schreibt den Text mit und zeigt das Tempo (WPM).
+- **Aufnahme** als WAV.
+- Frequenz eingeben per Tastenfeld, Ziffern wischen, Pfeiltasten oder Tippen und Ziehen im Spektrum.
+
+## Spektrum und Wasserfall
+
+- Spektrum und Wasserfall mit **Bandplan-Streifen** und Bandname.
+- **Zoom** per Lupe und zwei Fingern; großes Spektrum im Querformat und auf Tablets.
+- Hinweis „… empfohlen“, wenn die Modulation nicht zum Band passt.
+
+## Scanner und Speicherkanäle
+
+- **Speicherkanäle** mit Gruppen, Favoriten-Stern, Bearbeiten, Export und Import.
+- **Scanner** über das sichtbare Spektrum, die Speicherkanäle, ein Band oder einen freien Bereich.
+- Schwelle automatisch (Signaldetektor, lernt Störträger) oder von Hand; Nachlauf.
+- Bedienleiste mit Stopp, Weiter, Halten und Sperren; Trefferliste mit „Speichern“.
+- Schnellwahl der Bänder.
+
+## DAB+
+
+- **Sendersuchlauf** über alle Kanäle 5A–13F; neue Sender kommen bei jedem Suchlauf dazu.
+- Wiedergabe mit **Radiotext (DLS)**, **Slideshow** (Bilder), Audioformat und SNR.
+- Favoriten, Suchfeld, Kennzeichnung „nicht empfangbar“.
+
+## Digitaler Sprechfunk
+
+- **DMR** mit Sprache: Zeitschlitze, Sprechgruppe, Teilnehmer-ID, Farbcode, Sprecher-Alias und Position; verschlüsselte Gespräche werden gekennzeichnet und stumm geschaltet.
+- **dPMR** mit Sprache, PMR446-Kanäle 1–16.
+- **M17** mit Sprache (Codec 2): Rufzeichen, Text, Position, Reflektor.
+- **D-STAR** und **System Fusion (YSF)**: wer sendet (Rufzeichen, Ziel, Text, Position), ohne Sprache.
+- **Kanalsuche** auf 70 cm, 2 m und PMR446 mit Trefferliste; Gesprächsliste mit Frequenz, Dauer und Zeitschlitz.
+- Filter Auto oder 6,25–25 kHz.
+
+## Flugzeuge
+
+- **ADS-B** auf 1090 MHz: Liste aller Flugzeuge mit Rufzeichen, Höhe, Geschwindigkeit, Kurs, Steigrate und Squawk.
+- **Karte** mit Flugspuren (Farbe nach Höhe), eingebauter Grundkarte offline und ladbaren Offline-Straßenkarten.
+- **Radar** mit Entfernung und Richtung zum eigenen Standort.
+- **Foto, Typ, Kennzeichen, Airline und Route** (online, nur wenn eingeschaltet).
+- **Notfall-Codes** 7500/7600/7700 rot markiert; SNR je Flugzeug.
+- Flugzeuge bleiben **10 Minuten** nach der letzten Nachricht sichtbar, mit „Zuletzt gehört vor n min“.
+- **ACARS** auf vier Kanälen gleichzeitig, Suche und Filter je Flugzeug.
+- **VDL2** mit ACARS-Inhalt.
+
+## Funksensoren (433/868/315/915 MHz)
+
+- Erkennt **über 250 Gerätetypen**: Funk-Thermometer, Wetterstationen, Funkschalter, Reifendrucksensoren, Rauchmelder und mehr (rtl_433).
+- Bänder 433,92 / 868,3 / 315 / 915 MHz.
+- Zeigt, wie viele Funksignale ankommen und wie viele davon von einem bekannten Gerät stammen.
+- **Signalanalyse** unbekannter Sender: Modulation (OOK/FSK), Pulsbreiten, Pegel, Frequenzversatz, Decoder-Vorschlag; Rohsignal speichern und teilen.
+
+## Schiffe und APRS
+
+- **AIS** auf beiden Kanälen, Schiffe auf der Karte.
+- **APRS** mit 1200 und 9600 Baud, alle Formate (auch Mic-E), Karte mit Spur.
+- **Packet-Radio**-Monitor: jeder AX.25-Rahmen mit Rufzeichen, Weg und Text; Frequenzen u. a. für die ISS.
+
+## Satelliten und Wetter
+
+- **Überflugvorhersage** (SGP4) für den eigenen Standort, Bahndaten eingebaut, Abgleich mit CelesTrak auf Wunsch.
+- **NOAA-Wetterbilder (APT)**, auch aus WAV-Dateien.
+- **Meteor-Wetterbilder (LRPT)**.
+- **Automatischer Empfang am Überflug**: startet rechtzeitig und stoppt selbst.
+
+## Radiosonden
+
+- **RS41, Graw DFM (06/09/17), Meteomodem M10 und M20**, alle Decoder gleichzeitig.
+- Position, Höhe, Flugbahn und **Landeplatz-Schätzung** auf der Karte.
+- **Frequenzsuche** 400–406 MHz, bleibt bei der ersten Sonde stehen; Feinabstimmung auf Sonden neben dem Raster.
+
+## Digitale Betriebsarten
+
+- **Pager**: POCSAG 512/1200/2400 und FLEX, Liste bekannter Kanäle.
+- **SSTV** mit automatischer Moduserkennung und Galerie.
+- **Wetterfax** (Kurzwelle, DWD und Northwood) mit automatischem Start und Stopp, Galerie.
+- **RTTY**: 45,45/50/75 Baud, alle üblichen Shifts, Abstimmhilfe, Sender des DWD.
+- **FT8 und FT4**: Dekodierung jedes Zeitschlitzes, Rufzeichen und Locator mit Entfernung und Richtung, Liste gehörter Stationen; Arbeitsfrequenzen 160 m bis 2 m.
+- **DCF77-Zeitzeichen** auf 77,5 kHz: Uhrzeit, Datum, MEZ/MESZ, Ankündigungen.
+
+## Netzanzeige Behörden- und Betriebsfunk
+
+Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
+
+- **TETRA**: Netz (Land, Betreiber), Farbcode, Ortsbereich, Dienste, Verschlüsselung.
+- **Tetrapol** (UHF): Netz- und Zellkennung.
+- **P25 Phase 1**: Netzzugangscode, Art des Trägers.
+
+## Extras
+
+- **Bandplan** mit Filter; Antippen stellt das Band im Radio ein.
+- **Antennenrechner** (Dipol, Monopol, 5/8, V-Dipol, J-Pole, Koax) mit Verkürzungsfaktor; startet mit der Frequenz der laufenden Funktion.
+- **Aufnahmen**: Ton (WAV) und Rohsignal, Speicherplatz, Teilen, Löschen.
+- **Rohsignal abspielen**, als wäre der Stick angeschlossen.
+
+## Einstellungen
+
+- Verstärkung automatisch (eigene Regelung je Funktion) oder fest.
+- Frequenzkorrektur (ppm) je Stick, automatische Kalibrierung.
+- UKW-Stereo, Deemphasis, Bias-T (Strom für aktive Antennen), Direct Sampling.
+- Störlinien-Filter automatisch und von Hand.
+- Eigener Kartenserver statt OpenStreetMap.
+- Update in der App (Testversion vom Branch `apk`), mit Prüfung von Version, Prüfsumme und Signatur.
+
+## Bedienung und Darstellung
+
+- **6 Sprachen**: Englisch, Deutsch, Spanisch, Französisch, Portugiesisch, Chinesisch; Umstellung sofort.
+- **5 Designs** (Standard, Kontrast, Feuilleton, Magazin, Terminal), jeweils hell, dunkel oder wie das System.
+- Handy und Tablet, Hoch- und Querformat, große Schrift.
+- Einführung beim ersten Start, jederzeit wieder aufrufbar.
+- Laufende Funktion im Reiter markiert.
+
+## Offline und Datenschutz
+
+- Kein Konto, kein Tracking, keine Werbung.
+- Alle Decoder laufen auf dem Handy; Internet nur für Funktionen, die du einschaltest. Welche Dienste wann was erhalten, steht in der App unter *Einstellungen → Über*.
+- Fehlerbericht nur auf Knopfdruck und ohne Standort, Serveradressen und Nachrichten.
+- Quelloffen (GPL), alle Fremdbibliotheken mit Lizenz unter *Einstellungen → Über → Lizenzen*.
