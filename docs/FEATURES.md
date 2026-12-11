@@ -2,6 +2,8 @@
 
 Pocket Spectra macht aus einem Android-Handy und einem RTL-SDR-Stick einen vollwertigen Funkempfänger. Alles läuft auf dem Handy und ohne Internet; online geht die App nur, wenn du eine Funktion dafür einschaltest (z. B. Flugzeugfotos, Satellitenbahnen abgleichen, Straßenkarten).
 
+Auch für **Linux** (Debian, Ubuntu, Raspberry Pi) mit denselben Funktionen: [LINUX.md](LINUX.md)
+
 Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md) · Technische Liste mit den zugehörigen Tests: [FUNKTIONSLISTE.md](FUNKTIONSLISTE.md)
 
 **Inhalt:** [Empfänger](#empfänger) · [Radio](#radio-ukw-am-kurzwelle) · [Spektrum](#spektrum-und-wasserfall) · [Scanner](#scanner-und-speicherkanäle) · [DAB+](#dab) · [Digitaler Sprechfunk](#digitaler-sprechfunk) · [Flugzeuge](#flugzeuge) · [Funksensoren](#funksensoren-433868315915-mhz) · [Schiffe und APRS](#schiffe-und-aprs) · [Satelliten und Wetter](#satelliten-und-wetter) · [Radiosonden](#radiosonden) · [Digitale Betriebsarten](#digitale-betriebsarten) · [Netzanzeige Behördenfunk](#netzanzeige-behörden--und-betriebsfunk) · [Extras](#extras) · [Einstellungen](#einstellungen) · [Bedienung](#bedienung-und-darstellung) · [Datenschutz](#offline-und-datenschutz)

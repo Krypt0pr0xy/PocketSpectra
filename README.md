@@ -56,6 +56,10 @@
 3. RTL-SDR-Stick über einen USB-OTG-Adapter anstecken, oder einen rtl_tcp-Server im WLAN verwenden ([docs/RTL_TCP_SERVER.md](docs/RTL_TCP_SERVER.md)).
 4. Spätere Versionen: *Einstellungen → Nach Updates suchen* (oder „Beim Start nach Updates suchen“ einschalten). Nur diese Testversion hat ein Update in der App; Store- und F-Droid-Versionen enthalten es nicht.
 
+### Linux (Debian, Ubuntu, Raspberry Pi)
+
+Die gleiche App gibt es als .deb für PC (amd64) und Raspberry Pi (arm64) unter [Releases](https://github.com/Krypt0pr0xy/PocketSpectra/releases): `sudo apt install ./pocketspectra_<version>_<arch>.deb`. Mehr dazu in [docs/LINUX.md](docs/LINUX.md).
+
 ## Offline und Datenschutz
 
 Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, solange eine Karte offen ist
@@ -72,6 +76,7 @@ scripts/build_tools.sh                # nur nach Änderungen an rtl_433 / dump10
 ./gradlew assembleStoreRelease        # -> app/build/outputs/apk/store/release/app-store-release.apk (F-Droid, Stores: ohne Updater)
 ./gradlew assembleDirectRelease       # -> app/build/outputs/apk/direct/release/app-direct-release.apk (Testversion mit Update in der App)
 ./gradlew assembleRelease             # beide
+scripts/build-linux.sh                # Linux-Paket -> build/linux/pocketspectra_<version>_<arch>.deb
 scripts/publish-apk.sh                # Testversion bauen und auf Branch apk veröffentlichen (version.json fürs Update)
 ```
 
@@ -92,6 +97,7 @@ Die Signaltests erzeugen eigene Testsignale (z. B. RDS-, AIS- und ACARS-Sender) 
 
 ```
 ├── app/                      Android-App (Kennung app.pocketspectra)
+├── desktop/                  Linux-Ausgabe: Compose Desktop, Ersatz der Android-Teile, Engine-Build (docs/LINUX.md)
 │   └── src/
 │       ├── main/cpp/         Engine: USB/rtl_tcp, DSP, RDS, AIS, ACARS, Audio, DAB (C++)
 │       ├── main/java/app/pocketspectra/
