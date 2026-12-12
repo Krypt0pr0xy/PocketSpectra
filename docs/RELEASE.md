@@ -31,23 +31,14 @@ Branch `apk` lag.
    (versionCode = Haupt × 10000 + Neben × 100 + Patch, `VersionCodeTest` prüft das), Änderungstext
    `fastlane/metadata/android/<Sprache>/changelogs/<versionCode>.txt` in **jeder** Sprache unter
    `fastlane/metadata/android/` (höchstens 500 Zeichen), Commit, Push, CI abwarten.
-2. Tag setzen und hochladen:
+2. Tag setzen, **nur lokal**:
 
    ```sh
    git tag -a v1.17.0 -m "Pocket Spectra 1.17.0" <commit>
-   git push origin v1.17.0            # origin = github.com/Krypt0pr0xy/PocketSpectra
    ```
 
-   Der Tag startet `.github/workflows/linux.yml`: Er baut die beiden Linux-Pakete
-   (`pocketspectra_1.17.0_amd64.deb`, `…_arm64.deb`) und hängt sie an das Release des Tags. Gibt es
-   das Release dann noch nicht, legt der Workflow es selbst an und veröffentlicht es sofort (Titel
-   `v1.17.0`, als Text nur „Pocket Spectra v1.17.0“, nur die beiden `.deb`, keine APK); GitHub
-   zeigt es dann als neuestes Release. Deshalb die APK (Schritt 3) möglichst schon vor dem Hochladen
-   des Tags bauen (`build-release.sh` nimmt auch einen nur lokal gesetzten Tag) und das Release
-   (Schritt 4) gleich nach dem Hochladen anlegen: Der Linux-Build braucht mehrere Minuten, bevor er
-   beim Release ankommt.
-
-3. APK aus dem Tag bauen. Das Skript klont den Tag frisch, baut ohne Build-Cache mit frischem
+3. APK aus dem Tag bauen, noch bevor der Tag hochgeladen ist (das Skript klont das lokale
+   Repository, ein nur lokal gesetzter Tag genügt). Es baut ohne Build-Cache mit frischem
    Gradle-Daemon und prüft, dass Tag und `versionName` zusammenpassen:
 
    ```sh
@@ -57,15 +48,38 @@ Branch `apk` lag.
 
    `storeFile` in `keystore.properties` muss dafür ein absoluter Pfad sein. Ohne `KEYSTORE`
    entsteht eine unsignierte APK, wie F-Droid sie baut.
-4. Release anlegen:
+
+   `SHA256SUMS` nennt beide APKs (`PocketSpectra-*.apk`). Ins Release kommt nur die Ausgabe ohne
+   Updater; die `-direct.apk` (mit Updater) gehört nicht hinein (Grundsatz 2). Damit `sha256sum -c SHA256SUMS`
+   beim Herunterladenden nicht an der fehlenden Datei scheitert, die Zeile der `-direct.apk` vor
+   dem Hochladen entfernen:
 
    ```sh
+   (cd releases/1.17.0 && grep -v -- '-direct\.apk$' SHA256SUMS > SHA256SUMS.tmp && mv SHA256SUMS.tmp SHA256SUMS)
+   ```
+
+4. Tag hochladen und **gleich danach** das Release anlegen:
+
+   ```sh
+   git push origin v1.17.0            # origin = github.com/Krypt0pr0xy/PocketSpectra
    gh release create v1.17.0 releases/1.17.0/PocketSpectra-1.17.0.apk releases/1.17.0/SHA256SUMS \
+     --verify-tag --latest \
      --title "Pocket Spectra 1.17.0" --notes-file fastlane/metadata/android/en-US/changelogs/11700.txt
    ```
 
-   War der Linux-Workflow schneller und hat das Release schon angelegt (`gh release view v1.17.0`),
-   scheitert `gh release create`; dann stattdessen hochladen und Titel und Text setzen:
+   `--verify-tag` bricht ab, wenn der Tag auf GitHub fehlt (etwa weil der Push gescheitert ist);
+   ohne legt `gh release create` einen fehlenden Tag selbst an, und zwar auf dem neuesten Commit
+   des Standard-Branchs statt auf dem Commit der Version. `--latest` macht dieses Release zum
+   neuesten.
+
+   Der Tag startet `.github/workflows/linux.yml`: Er baut die beiden Linux-Pakete
+   (`pocketspectra_1.17.0_amd64.deb`, `…_arm64.deb`) und hängt sie an das Release des Tags
+   (`gh release view`, dann `gh release upload`). Der Bau braucht mehrere Minuten; das Release
+   aus diesem Schritt ist dann längst da. Gibt es zu dem Zeitpunkt noch kein Release, legt der
+   Workflow es selbst an und veröffentlicht es sofort (Titel `v1.17.0`, als Text nur „Pocket
+   Spectra v1.17.0“, nur die beiden `.deb`, keine APK); GitHub zeigt es dann als neuestes
+   Release. War der Workflow so schneller, scheitert `gh release create`; dann stattdessen
+   hochladen und Titel und Text setzen:
 
    ```sh
    gh release upload v1.17.0 releases/1.17.0/PocketSpectra-1.17.0.apk releases/1.17.0/SHA256SUMS
@@ -73,7 +87,16 @@ Branch `apk` lag.
      --notes-file fastlane/metadata/android/en-US/changelogs/11700.txt
    ```
 
-   `SHA256SUMS` nennt nur die APKs, nicht die Linux-Pakete; deren Prüfsummen stehen nirgends.
+   Ein kleiner Wettlauf bleibt: Mit Dateien legt `gh release create` das Release zuerst als
+   Entwurf an, lädt hoch und veröffentlicht erst dann; einen Entwurf findet die Abfrage nach dem
+   Tag nicht (die API liefert dort nur veröffentlichte Releases). Fällt der Linux-Workflow genau in
+   diese Sekunden, entstehen zwei Releases zu `v1.17.0`. Dann in der Release-Liste auf GitHub das
+   vom Workflow angelegte (nur `.deb`) löschen (der Tag bleibt) und im Lauf des Workflows den Job
+   `release` neu starten (Actions → Linux → Lauf des Tags → Job `release` → „Re-run this job“):
+   Er findet dann das richtige Release und hängt die Pakete daran.
+
+   `SHA256SUMS` nennt danach nur die APK im Release, nicht die Linux-Pakete; deren Prüfsummen
+   stehen nirgends.
 
 5. Danach, wenn gewünscht: Testkanal mit `scripts/publish-apk.sh` (Ausgabe mit Updater).
 6. Google Play: dieselbe Version als App Bundle der Store-Ausgabe (`./gradlew bundleStoreRelease`).
@@ -121,7 +144,8 @@ und umgekehrt. Was dafür bekannt ist:
 
 ## Nachholen: Tags und Releases 1.11.1 bis 1.16.2
 
-Für 1.11.1 bis 1.16.2 gibt es keinen Tag und kein Release. Die Commits mit der jeweiligen
+Für 1.11.1 bis 1.16.2 gibt es keinen Tag und kein Release; 1.11.0 hat einen Tag, aber kein
+Release (das neueste Release ist 1.10.0). Die Commits mit der jeweiligen
 `versionName` (geprüft):
 
 | Version | Commit |
@@ -152,6 +176,13 @@ und erst hochladen, wenn
 Sonst steht ein öffentliches Release `v1.16.2` mit zwei `.deb` und ohne APK da, bis Schritt 4 des
 Ablaufs (`gh release upload` und `gh release edit`) es ergänzt.
 
+Die älteren Tags gemeinsam hochladen ist hier unschädlich: Werden mehr als drei Tags auf einmal
+hochgeladen, legt GitHub für sie kein Push-Ereignis an („Events will not be created for tags when
+more than three tags are pushed at once.“, https://docs.github.com/en/webhooks/webhook-events-and-payloads,
+Abschnitt „push“, gelesen 12.12.2026). Für diese Tags läuft dann weder `ci.yml` noch ein anderer
+Workflow; sie brauchen keinen. `v1.16.2` muss deshalb auch aus diesem Grund allein hochgeladen
+werden, sonst startet auch sein Linux-Build nicht.
+
 ```sh
 git tag -a v1.11.1 -m "Pocket Spectra 1.11.1" f00e9e6b9b84b5d25d9d8235f4b265fed5547ee3
 git tag -a v1.12.0 -m "Pocket Spectra 1.12.0" ab9172f044cda625146e566daf15d73264a451a5
@@ -170,19 +201,33 @@ git push origin v1.11.1 v1.12.0 v1.13.0 v1.14.0 v1.14.1 v1.14.2 v1.14.3 v1.15.0 
   v1.15.2 v1.16.0 v1.16.1
 ```
 
-Release für 1.16.2 (ältere nach Belieben genauso): APK aus dem lokalen Tag bauen, dann den Tag
-hochladen und gleich danach das Release anlegen:
+Release für 1.16.2: APK aus dem lokalen Tag bauen, die Zeile der `-direct.apk` aus `SHA256SUMS`
+nehmen (Schritt 3 des Ablaufs), dann den Tag allein hochladen und gleich danach das Release
+anlegen:
 
 ```sh
 KEYSTORE=$PWD/keystore.properties scripts/build-release.sh v1.16.2
+(cd releases/1.16.2 && grep -v -- '-direct\.apk$' SHA256SUMS > SHA256SUMS.tmp && mv SHA256SUMS.tmp SHA256SUMS)
 git push origin v1.16.2
 gh release create v1.16.2 releases/1.16.2/PocketSpectra-1.16.2.apk releases/1.16.2/SHA256SUMS \
+  --verify-tag --latest \
   --title "Pocket Spectra 1.16.2" --notes-file fastlane/metadata/android/en-US/changelogs/11602.txt
 ```
 
-Scheitert `gh release create`, weil der Linux-Workflow schneller war, wie in Schritt 4 des Ablaufs
-mit `gh release upload` und `gh release edit` weitermachen. Am Ende hat das Release die APK,
+Scheitert `gh release create`, weil der Linux-Workflow schneller war, oder entstehen zwei
+Releases, wie in Schritt 4 des Ablaufs weitermachen. Am Ende hat das Release die APK,
 `SHA256SUMS` und die beiden `.deb`.
+
+Releases für ältere Versionen nach Belieben genauso, aber **mit `--latest=false`**: Für ein neu
+veröffentlichtes Release setzt GitHub sonst „Latest“ („Defaults to `true` for newly published
+releases.“, https://docs.github.com/en/rest/releases/releases, Parameter `make_latest`, gelesen
+12.12.2026), und ein nachträglich angelegtes 1.14.3 würde 1.16.2 als neuestes Release ablösen:
+
+```sh
+gh release create v1.14.3 releases/1.14.3/PocketSpectra-1.14.3.apk releases/1.14.3/SHA256SUMS \
+  --verify-tag --latest=false \
+  --title "Pocket Spectra 1.14.3" --notes-file fastlane/metadata/android/en-US/changelogs/11403.txt
+```
 
 `build-release.sh` liegt erst ab 1.15.0 im Repository; für einen älteren Tag das Skript aus dem
 aktuellen Stand aufrufen (es klont den angegebenen Tag). Vor 1.15.0 gibt es keine Aufteilung in
@@ -215,7 +260,8 @@ Beschreibung der Felder geschrieben (https://f-droid.org/docs/Build_Metadata_Ref
   die Ausgabe „store“ enthält keinen Updater-Code und fragt nie bei GitHub nach.
 - F-Droid baut nur die Android-App. `desktop/` (die Linux-Ausgabe) ist ein eigener Gradle-Build mit
   eigener `settings.gradle.kts` und wird vom Rezept nicht gebaut; der Scanner liest den Ordner aber
-  mit (ob er dort etwas meldet, ist nicht geprüft).
+  mit. Was er nach einer Durchsicht des Baums (nicht nach einem Lauf) finden dürfte und was offen
+  ist, steht im Kopf des Rezepts.
 - Anti-Features: nach den Definitionen keine; die Kandidaten und die offene Frage zu mbelib stehen
   im Kopf des Rezepts.
 

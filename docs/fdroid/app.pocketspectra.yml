@@ -2,6 +2,13 @@
 # NOT RUN: fdroid lint, fdroid build, fdroid scanner, fdroid checkupdates. Written against
 # https://f-droid.org/docs/Build_Metadata_Reference/ (read 2026-12-07). See docs/RELEASE.md, section "F-Droid".
 # Builds the Android app only: desktop/ (the Linux edition) is a separate Gradle build and is not built here.
+# Scanner (fdroid scanner NOT run; from a look at the tree only): it walks the whole source tree,
+# desktop/ included. Files that look binary by their name in the tree, outside the folders handled
+# below: gradle/wrapper/gradle-wrapper.jar (F-Droid's handling of the wrapper not verified here) and
+# assets/basemap.bin (scanignore). desktop/ holds sources and one PNG icon, no jar, .so or class
+# file. No Google Play services, Firebase or similar dependency in any build file. Not verified:
+# whether the scanner objects to gradlePluginPortal() in settings.gradle.kts and
+# desktop/settings.gradle.kts, and what it reports for files it does not recognise by extension.
 #
 # Anti-Features: none declared. By F-Droid's definitions (https://f-droid.org/docs/Anti-Features/,
 # read 2026-12-07) none applies to the build below:
