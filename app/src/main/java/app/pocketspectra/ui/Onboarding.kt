@@ -70,7 +70,7 @@ fun OnboardingDialog(onDone: () -> Unit) {
         Page(Icons.Default.CellTower, tr("Willkommen bei Pocket Spectra")) {
             LanguagePicker()
             Para(tr("Pocket Spectra macht dein Gerät mit einem RTL-SDR-Stick zum Funkempfänger:"))
-            Bullet(tr("Voice"), tr("UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR, dPMR, D-STAR, YSF und M17"))
+            Bullet(tr("Voice"), tr("UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR, dPMR und M17; D-STAR und YSF ohne Sprache (Rufzeichen und Text)"))
             Bullet("DAB+", tr("Digitalradio mit Senderliste, Favoriten und Slideshow"))
             Bullet("ADS-B", tr("Flugzeuge auf der Karte mit Foto und Route"))
             Bullet("433 MHz", tr("Funksensoren erkennen und Signale analysieren"))

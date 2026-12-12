@@ -158,7 +158,7 @@ Flugzeuge senden auf 1090 MHz Position, Höhe, Geschwindigkeit und Rufzeichen. A
 - Ein Flugzeug, von dem nichts mehr ankommt, bleibt **10 Minuten** mit den zuletzt bekannten Werten in Liste und Karte. Nach einer Minute ohne Nachricht wird es blasser dargestellt, mit „Zuletzt gehört vor … min“.
 - **SNR** oben neben dem App-Namen: mittlerer Pegel der empfangenen Nachrichten über dem Rauschen, in dB (ab etwa 10 dB kommen die Nachrichten sicher an). Ohne Flugzeug in Reichweite steht dort 0 dB. Die Kurzinfo eines Flugzeugs zeigt sein eigenes SNR neben dem Pegel.
 
-**Ohne Internet** zeigt die Karte eine eingebaute Grundkarte mit Küsten, Grenzen, Städten und Flughäfen. Für Straßen und Gebäude lädst du vorher unter „Karten“ die Offline-Straßenkarte deines Bundeslandes. Danach geht das auch ohne Netz.
+**Ohne Internet** zeigt die Karte eine eingebaute Grundkarte mit Küsten, Grenzen, Städten und Flughäfen. Für Straßen und Gebäude lädst du vorher unter „Karten“ die Offline-Straßenkarte deiner Gegend: angeboten werden die 16 deutschen Bundesländer und neun Nachbarländer. Danach geht das auch ohne Netz.
 
 ---
 

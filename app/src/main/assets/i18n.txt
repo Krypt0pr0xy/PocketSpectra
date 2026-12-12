@@ -4617,12 +4617,12 @@ es Pocket Spectra convierte tu dispositivo con un stick RTL-SDR en un receptor d
 fr Pocket Spectra transforme votre appareil équipé d’une clé RTL-SDR en récepteur radio :
 pt O Pocket Spectra transforma seu aparelho com um stick RTL-SDR em um receptor de rádio:
 zh Pocket Spectra 搭配 RTL-SDR 接收器，把你的设备变成无线电接收机：
-@ UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR, dPMR, D-STAR, YSF und M17
-en FM with RDS, airband, amateur radio, short wave, memories, scanner, CTCSS/DCS as well as DMR, dPMR, D-STAR, YSF and M17
-es FM con RDS, banda aérea, radioaficionados, onda corta, memorias, escáner, CTCSS/DCS y también DMR, dPMR, D-STAR, YSF y M17
-fr FM avec RDS, bande aviation, radioamateur, ondes courtes, mémoires, scanner, CTCSS/DCS ainsi que DMR, dPMR, D-STAR, YSF et M17
-pt FM com RDS, banda aérea, radioamador, ondas curtas, memórias, scanner, CTCSS/DCS e também DMR, dPMR, D-STAR, YSF e M17
-zh 带 RDS 的 FM、航空通信、业余无线电、短波、存储频道、扫描、CTCSS/DCS，以及 DMR、dPMR、D-STAR、YSF 和 M17
+@ UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR, dPMR und M17; D-STAR und YSF ohne Sprache (Rufzeichen und Text)
+en FM with RDS, airband, amateur radio, short wave, memories, scanner, CTCSS/DCS as well as DMR, dPMR and M17; D-STAR and YSF without voice (callsigns and text)
+es FM con RDS, banda aérea, radioaficionados, onda corta, memorias, escáner, CTCSS/DCS y también DMR, dPMR y M17; D-STAR y YSF sin voz (indicativos y texto)
+fr FM avec RDS, bande aviation, radioamateur, ondes courtes, mémoires, scanner, CTCSS/DCS ainsi que DMR, dPMR et M17 ; D-STAR et YSF sans la voix (indicatifs et texte)
+pt FM com RDS, banda aérea, radioamador, ondas curtas, memórias, scanner, CTCSS/DCS e também DMR, dPMR e M17; D-STAR e YSF sem voz (indicativos e texto)
+zh 带 RDS 的 FM、航空通信、业余无线电、短波、存储频道、扫描、CTCSS/DCS，以及 DMR、dPMR 和 M17；D-STAR 和 YSF 不含语音（呼号和文本）
 @ Digitalradio mit Senderliste, Favoriten und Slideshow
 en Digital radio with station list, favourites and slideshow
 es Radio digital con lista de emisoras, favoritos y diapositivas
