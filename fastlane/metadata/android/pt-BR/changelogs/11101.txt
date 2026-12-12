@@ -1,1 +1,1 @@
-O filtro de interferências agora também funciona para DAB+, ADS-B, 433 MHz, AIS e ACARS: linhas de interferência fixas são removidas de toda a banda recebida.
+O filtro de interferências agora também funciona para DAB+, ADS-B, 433 MHz, AIS e ACARS: linhas de interferência fixas são removidas de toda a banda recebida. Novo: verificação de atualizações nas versões de teste.

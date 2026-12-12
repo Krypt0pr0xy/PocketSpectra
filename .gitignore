@@ -19,3 +19,4 @@ keystore.properties
 tests/data/nexus_433.92M_250k.cu8
 tests/data/acurite3n1_433.92M_250k.cu8
 tests/data/dab_melbourne_9A_2048k.cu8
+tests/data/dab_melbourne_9A_2048k.cu8.inputs

@@ -1,1 +1,1 @@
-Le filtre des parasites fonctionne désormais aussi pour le DAB+, l’ADS-B, le 433 MHz, l’AIS et l’ACARS : les raies parasites fixes sont retirées de toute la bande reçue.
+Le filtre des parasites fonctionne désormais aussi pour le DAB+, l’ADS-B, le 433 MHz, l’AIS et l’ACARS : les raies parasites fixes sont retirées de toute la bande reçue. Nouveau : recherche de mises à jour dans les versions de test.

@@ -13,6 +13,11 @@
 # in-app update, for the apk branch only), plus SHA256SUMS. See docs/RELEASE.md.
 set -euo pipefail
 REF=${1:?usage: build-release.sh <tag or commit>}
+# KEYSTORE as given, relative to where the script was started: made absolute before any cd
+if [ -n "${KEYSTORE:-}" ]; then
+  [ -f "$KEYSTORE" ] || { echo "KEYSTORE: no file $KEYSTORE" >&2; exit 1; }
+  KEYSTORE="$(cd "$(dirname "$KEYSTORE")" && pwd -P)/$(basename "$KEYSTORE")"
+fi
 cd "$(dirname "$0")/.."
 SRC=$(pwd)
 # the resolved path: on macOS the temporary folder is reached through a symbolic link, and a
