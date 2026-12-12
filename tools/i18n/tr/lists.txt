@@ -11,11 +11,11 @@ fr Récepteur radio pour clés RTL-SDR sur le port USB ou en réseau. Fonctionne
 pt Receptor de rádio para sticks RTL-SDR na porta USB ou pela rede. Funciona sem internet.
 zh RTL-SDR 接收器应用，通过 USB 或网络连接。无需联网即可使用。
 #1391
-en FM with RDS, airband, amateur radio, short wave, memories, scanner, CTCSS/DCS as well as DMR, dPMR, D-STAR, YSF and M17
-es FM con RDS, banda aérea, radioaficionados, onda corta, memorias, escáner, CTCSS/DCS y también DMR, dPMR, D-STAR, YSF y M17
-fr FM avec RDS, bande aviation, radioamateur, ondes courtes, mémoires, scanner, CTCSS/DCS ainsi que DMR, dPMR, D-STAR, YSF et M17
-pt FM com RDS, banda aérea, radioamador, ondas curtas, memórias, scanner, CTCSS/DCS e também DMR, dPMR, D-STAR, YSF e M17
-zh 带 RDS 的 FM、航空通信、业余无线电、短波、存储频道、扫描、CTCSS/DCS，以及 DMR、dPMR、D-STAR、YSF 和 M17
+en FM with RDS, airband, amateur radio, short wave, memories, scanner, CTCSS/DCS as well as DMR, dPMR and M17; D-STAR and YSF without voice (callsigns and text)
+es FM con RDS, banda aérea, radioaficionados, onda corta, memorias, escáner, CTCSS/DCS y también DMR, dPMR y M17; D-STAR y YSF sin voz (indicativos y texto)
+fr FM avec RDS, bande aviation, radioamateur, ondes courtes, mémoires, scanner, CTCSS/DCS ainsi que DMR, dPMR et M17 ; D-STAR et YSF sans la voix (indicatifs et texte)
+pt FM com RDS, banda aérea, radioamador, ondas curtas, memórias, scanner, CTCSS/DCS e também DMR, dPMR e M17; D-STAR e YSF sem voz (indicativos e texto)
+zh 带 RDS 的 FM、航空通信、业余无线电、短波、存储频道、扫描、CTCSS/DCS，以及 DMR、dPMR 和 M17；D-STAR 和 YSF 不含语音（呼号和文本）
 #1392
 en Pagers, SSTV, weather fax, RTTY, weather satellites, ships (AIS), ACARS, APRS, weather balloons, VDL2, FT8, DCF77 and the network displays for TETRA, Tetrapol and P25
 es Buscapersonas, SSTV, radiofax meteorológico, RTTY, satélites meteorológicos, barcos (AIS), ACARS, APRS, globos sonda, VDL2, FT8, DCF77 y las indicaciones de red de TETRA, Tetrapol y P25
