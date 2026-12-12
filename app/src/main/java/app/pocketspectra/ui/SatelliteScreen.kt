@@ -333,7 +333,7 @@ fun SatelliteScreen() {
         if (location == null) {
             item {
                 Text(
-                    tr("Für die Vorhersage wird dein ungefährer Standort gebraucht. „Bestimmen“ übernimmt den letzten Standort, den das Handy kennt (ungefähr, geht auch offline; es wird nicht neu gemessen), „Eingeben“ erlaubt Koordinaten von Hand."),
+                    tr("Für die Vorhersage wird dein ungefährer Standort gebraucht. „Bestimmen“ übernimmt den letzten Standort, den das Gerät kennt (ungefähr, geht auch offline; es wird nicht neu gemessen), „Eingeben“ erlaubt Koordinaten von Hand."),
                     color = Warn,
                     fontSize = Type.Label,
                 )
