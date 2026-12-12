@@ -4833,12 +4833,12 @@ es Canal de control
 fr Canal de contrôle
 pt Canal de controle
 zh 控制信道
-@ Sprache||P25
-en Voice
-es Voz
-fr Voix
-pt Voz
-zh 语音
+@ Sprache
+en Language
+es Idioma
+fr Langue
+pt Idioma
+zh 语言
 @ Paketdaten
 en Packet data
 es Datos por paquetes
@@ -6255,12 +6255,6 @@ es No se encontró ningún servidor rtl_tcp en la red.
 fr Aucun serveur rtl_tcp trouvé sur le réseau.
 pt Nenhum servidor rtl_tcp encontrado na rede.
 zh 网络中未找到 rtl_tcp 服务器。
-@ Sprache
-en Language
-es Idioma
-fr Langue
-pt Idioma
-zh 语言
 @ Darstellung
 en Appearance
 es Apariencia

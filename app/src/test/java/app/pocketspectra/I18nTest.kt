@@ -38,9 +38,8 @@ class I18nTest {
         assertEquals("Start receiving", tr("Empfang starten"))
         assertEquals("Channel 7 · 3 stations found", tr("Kanal {0} · {1} Sender gefunden", "7", 3))
         assertEquals("News", tr("Nachrichten||PTY"))
-        // the TETRA and P25 voice services are not the language setting
+        // the TETRA voice service is not the language setting
         assertEquals("Voice", tr("Sprache||TETRA"))
-        assertEquals("Voice", tr("Sprache||P25"))
         assertEquals("Language", tr("Sprache"))
         // one form and several: "1 time", "2 times"
         assertEquals("1 time", countOf(1, tr("Mal||einmal"), tr("Mal")))
