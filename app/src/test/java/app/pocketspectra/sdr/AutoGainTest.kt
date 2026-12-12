@@ -343,7 +343,11 @@ class AutoGainTest {
             times += ms
             assertTrue("channel $sig took $ms ms", ms <= 1_200)
             val r = reading(s.gain, -95.0, sig)
-            if (sig == null || sig < -80) assertTrue("empty or weak channel: gain ${s.gain}", s.gain >= 480)
+            // an empty channel reads the ADC's floor (the noise of 2 MHz at -95 dB under it): the
+            // start plus 6 dB, not the top (the next channel starts from there); a weak ensemble
+            // lifts the level and gets the gain it needs
+            if (sig == null) assertTrue("empty channel: gain ${s.gain}", s.gain <= p.startTenthDb + AutoGain.FLOOR_RISE_TENTH)
+            else if (sig < -80) assertTrue("weak channel: gain ${s.gain}", s.gain >= 480)
             else assertTrue("ensemble $sig: ${r.toList()} at ${s.gain}", r[0] <= p.clipDown && r[1] <= p.highDbfs + 3)
         }
     }
@@ -354,8 +358,11 @@ class AutoGainTest {
         s.acquire { _, g -> reading(g, -20.0) }   // overloaded even at 0 dB
         assertEquals(0, s.gain)
         assertFalse(s.ag.acquiring)
-        s.acquire { _, g -> reading(g, -150.0) }  // nothing at all, ADC floor only
-        assertEquals(496, s.gain)
+        // nothing at all, the ADC's floor only: the level shows nothing about how much gain helps,
+        // up to the profile's start plus 6 dB at most (the top step would only bring the front end
+        // nearer to overload)
+        s.acquire { _, g -> reading(g, -150.0) }
+        assertEquals(gains.last { it <= AutoGain.ANALOG.startTenthDb + AutoGain.FLOOR_RISE_TENTH }, s.gain)
     }
 
     // --- Sequences of the review of the first version: strong intermittent signals -------------
@@ -591,7 +598,7 @@ class AutoGainTest {
             // rise after the hold keeps it inside the window, so the slow "too loud" decision does
             // not take the gain straight down again (a blind step's correction inside an over may
             // be undone: the over then is the band's level)
-            val undone = s.changes.windowed(3).filter { (a, b, c) -> b.second > a.second && !on(o, b.first) && c.second < a.second && c.first - b.first < 60_000 }
+            val undone = s.changes.filter { it.first > t0 }.windowed(3).filter { (a, b, c) -> b.second > a.second && !on(o, b.first) && c.second < a.second && c.first - b.first < 60_000 }
             if (gap <= 3_000) assertTrue("$what: rise undone ${undone.map { it.map { c -> c.second } }}", undone.isEmpty())
         }
     }
@@ -687,7 +694,7 @@ class AutoGainTest {
         // after the hold, at most two jumps a round apart (the ADC's own noise hides how quiet the band is at a low gain)
         val late = ups.filter { it.first >= AutoGain.ANALOG.holdMs }
         val jump = late.dropWhile { it.second < late.last().second - 100 }
-        assertTrue("ups $ups", jump.size in 1..2 && late.last().second >= 480 && late.size - jump.size <= 1)
+        assertTrue("ups $ups", jump.size in 1..2 && late.last().second >= 480 && late.size - jump.size <= 2)
         assertTrue("ups at ${ups.map { it.first }} ms", jump.last().first - jump.first().first <= 1_500 && late.last().first <= AutoGain.ANALOG.holdMs + 20_000)
     }
 

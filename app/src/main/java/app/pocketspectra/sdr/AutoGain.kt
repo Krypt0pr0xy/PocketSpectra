@@ -73,13 +73,18 @@ import app.pocketspectra.i18n.tr
  * up move it, transmissions do not, so a session with strong traffic does not hand a low gain to
  * the next one.
  *
- * One limit on every way up:
+ * Two limits on every way up:
  * - **The whole band** ([capTenth]): behind a narrowed tuner filter the level measured is only what
  *   passes it, while the tuner's LNA and mixer see the whole band. Acquisition measures with the
  *   filter opened ([wantsWide]; Radio opens it), and no rise takes the gain over the step at which
  *   the loudest reading of that measurement reaches the window's upper edge. Held under that cap
  *   for a hold, the whole band is measured again, at most every [CAP_RECHECK_MS]. Without a
  *   narrowed filter the readings are the whole band and the cap does not apply.
+ * - **The ADC's floor** ([floorTenth]): on a narrow input the noise lies under what 8 bits resolve
+ *   at every gain, and a level under the window says nothing about how much more gain helps. Until
+ *   a jump up has lifted the level visibly, a level near the floor ([QUANT_FLOOR_DBFS]) takes the
+ *   gain at most [FLOOR_RISE_TENTH] over the profile's start (one probe beyond, taken back if it
+ *   lifts nothing).
  *
  * A pure state machine: one [step] per reading, no clock and no engine; the caller sets the gain.
  */
@@ -188,6 +193,20 @@ class AutoGain(val profile: Profile) {
 
         /** A clipping level at or over this is compressed by the ADC: it says little about the true level. */
         const val COMPRESSED_DBFS = -3.0
+
+        /**
+         * Until a jump up has lifted the level visibly, no rise goes further than this over the
+         * profile's start (0.1 dB): on a narrow input the noise may lie under the ADC's floor at
+         * every gain, and erring low costs a good signal nothing.
+         */
+        const val FLOOR_RISE_TENTH = 60
+
+        /**
+         * The floor of the stick's 8-bit samples: quantisation noise alone (a step of 1/128 of full
+         * scale, uniform per axis) is about -50 dBFS; quiet stretches of real 240 kS/s recordings
+         * read -48.1 dBFS.
+         */
+        const val QUANT_FLOOR_DBFS = -48.0
 
         /** The wide-band cap is measured again at most this often, and only after the gain was held under it for a hold. */
         const val CAP_RECHECK_MS = 600_000L
@@ -319,6 +338,22 @@ class AutoGain(val profile: Profile) {
      */
     val wantsWide: Boolean get() = (acquiring && !upOnly && !downOnly) || capCheck
 
+    /** An acquisition's jump up lifted the level visibly (by [NEAR_FLOOR_DB]): the level is not at the ADC's floor. */
+    private var follows = false
+    private var probed = false         // the one probe beyond the floor bound was made (per acquisition)
+    private var probing = false        // ... and is being measured now
+    private var probeFrom = Int.MIN_VALUE  // the acquisition's last step up: from this gain
+    private var probeLevel = 0.0       // ... where it measured this level
+
+    /**
+     * No way up goes above this until a jump up has lifted the level visibly ([follows]): the
+     * profile's start plus [FLOOR_RISE_TENTH]. [Int.MAX_VALUE] once it has.
+     */
+    val floorTenth: Int get() = if (follows) Int.MAX_VALUE else profile.startTenthDb + FLOOR_RISE_TENTH
+
+    /** [dbfs] may lie at the ADC's floor: within [NEAR_FLOOR_DB] of [QUANT_FLOOR_DBFS] or under it. */
+    private fun atFloor(dbfs: Double) = dbfs < QUANT_FLOOR_DBFS + NEAR_FLOOR_DB
+
     /** True while the gain for a new situation is being found (quickly); false while tracking (slowly). */
     var acquiring = true
         private set
@@ -385,6 +420,10 @@ class AutoGain(val profile: Profile) {
         round = 0
         rounds = maxRounds
         capTenth = Int.MAX_VALUE
+        follows = false
+        probed = false
+        probing = false
+        probeFrom = Int.MIN_VALUE
         capCheck = false
         cappedSince = -1
         bandTenth = null
@@ -604,6 +643,28 @@ class AutoGain(val profile: Profile) {
                 // held under what it measured by traffic of the hold: once more when that has left the hold
                 if (g < free && corrections < CORRECTION_TRIES) { correctionDue = true; correctionAt = now + p.holdMs }
             }
+            val lvlNow = level()
+            // the last round's jump up lifted the level visibly: the level shows what more gain does
+            if (probeFrom != Int.MIN_VALUE && current > probeFrom && lvlNow - probeLevel >= NEAR_FLOOR_DB) follows = true
+            if (!follows && atFloor(lvlNow)) {
+                // until then a level near the ADC's floor (a narrow input: the noise under what 8
+                // bits resolve) says nothing about how much gain helps, and the top step only brings
+                // the front end nearer to overload: up to the profile's start plus
+                // [FLOOR_RISE_TENTH], beyond that one probe of as much (not in the last round: it
+                // must be measured), taken back if it lifts nothing
+                val bound = floorStep(sorted, floorTenth)
+                if (probing) {
+                    g = probeFrom
+                    round = rounds
+                } else if (g > current) {
+                    g = if (current < bound) minOf(g, bound)
+                    else if (!probed && round + 1 < rounds) { probed = true; probing = true; minOf(g, floorStep(sorted, current + FLOOR_RISE_TENTH)) }
+                    else current
+                }
+            }
+            if (g <= current) probing = false
+            probeFrom = if (g > current) current else Int.MIN_VALUE
+            probeLevel = lvlNow
             round++
             if (g == current || round >= rounds) {
                 acquiring = false
@@ -689,7 +750,8 @@ class AutoGain(val profile: Profile) {
         }
         // beyond the band's own gain the band itself (its quieter readings, not the traffic) must
         // also stay under the window's lower edge one step up
-        val quiet = held && (quietDbfs(next)?.let { it < p.lowDbfs } ?: true)
+        val quiet = held && (quietDbfs(next)?.let { it < p.lowDbfs } ?: true) &&
+            (next <= floorTenth || !atFloor(quietDbfs(current) ?: lvl))
         val g = decide(p, clipped, lvl, sorted, current, quiet = quiet, limit = limit, band = band, reach = reach)
         if (narrowed && g >= current && decide(p, clipped, lvl, sorted, current, quiet = quiet, limit = limit(sorted), band = band, reach = reach) > g) {
             // held under the wide-band cap only: the whole band is measured again when that lasts a

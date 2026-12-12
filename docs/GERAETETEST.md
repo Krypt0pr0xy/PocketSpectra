@@ -149,6 +149,9 @@ Gain „Automatisch“. Der Fehlerbericht (Einstellungen → „Fehlerbericht te
 - [ ] **(neu)** 433 MHz mit eigenem Funkthermometer in der Nähe, eine halbe Stunde: die Verstärkung ändert sich nach den ersten Minuten kaum noch
 - [ ] **(neu)** Stick mit E4000, FC0012 oder FC0013 (falls vorhanden): Regelung und Schieber dürfen Stufen unter 0 dB wählen; dabei bleibt der Schalter „Automatisch“ so, wie er steht, und der Tuner regelt nicht selbst
 - [ ] **(neu)** DMR/dPMR simplex: der erste Durchgang nach dem Start darf kurz verzerrt beginnen, spätere nicht
+- [ ] **(neu)** UKW mit RDS auf „Automatisch“, Tunerfilter eng (Schalter an), 15 Minuten: RDS bleibt da; im Fehlerbericht nach dem Einmessen keine Zeile „Gain auto Analog: x -> y dB“ mit einem Sprung nach oben nach 1–2 Minuten (mit 1.17.1 kam er, und RDS fiel aus). Dasselbe mit dem Schalter aus
+- [ ] **(neu)** DMR (Digitaler Sprechfunk) auf einem guten Signal mit „Automatisch“: Sync, Sprechgruppe und Ton wie mit festem Gain; im Fehlerbericht steht die Verstärkung nach dem Einmessen auf einem ruhigen Kanal höchstens 6 dB über 33 dB (mit 1.17.1: 49,6 dB). Nach dem Update der erste Start jeder Funktion: kein gespeicherter Wert („(gespeichert)“ fehlt in der ersten Zeile „Gain auto …“)
+- [ ] **(neu)** Radio NFM mit einem schwachen Relais, das alle 30–60 s sendet, eine Stunde mit gelegentlichen starken Durchgängen (Funkgerät in einigen Metern): nach dem letzten starken Durchgang ist die Verstärkung nach höchstens etwa 11 Minuten wieder oben und bleibt dort, auch über einen Neustart der App hinweg (mit 1.17.1 blieb sie unten)
 
 ## Version 1.8.3: Korrekturen aus dem Review
 
