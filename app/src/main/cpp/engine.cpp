@@ -104,13 +104,14 @@ bool Engine::recordAudio(const std::string& path) {
 
 bool Engine::recordIq(const std::string& path) {
     // close() of a hung stick holds mtx_ for up to 5 s: the record button does not wait that long.
-    // Without the lock the recording still starts or stops; the width follows with the next update.
     std::unique_lock<std::recursive_timed_mutex> l(mtx_, std::defer_lock);
     const bool locked = l.try_lock_for(std::chrono::milliseconds(200));
     if (path.empty()) {
         iqRec.stop();
         rawRec_ = false;
+        recSkip_ = 0;
         if (locked) updateTunerFilter();
+        else tfPending_ = true;
         return true;
     }
     // the file keeps the whole band: the automatic width is set before the first sample, and what
@@ -120,8 +121,19 @@ bool Engine::recordIq(const std::string& path) {
         const uint32_t before = tfSent_;
         updateTunerFilter();
         if (tfSent_ != before && usable()) recSkip_.store((int64_t)settlingSkip() * 2);
+    } else {
+        // the width cannot be set now: the recording holds back every sample until the next
+        // update (the app's poll tick, within 150 ms of the lock coming free) has set it
+        recSkip_.store(INT64_MAX);
+        tfPending_ = true;
     }
-    return iqRec.start(path, 32u << 20);  // ~7 s at the highest rate
+    if (!iqRec.start(path, 32u << 20)) {  // ~7 s at the highest rate
+        rawRec_ = false;  // no recording: the filter is not held at the whole band for it
+        recSkip_ = 0;
+        if (locked) updateTunerFilter();
+        return false;
+    }
+    return true;
 }
 
 int Engine::attach(std::unique_ptr<SdrDevice> d) {
@@ -235,7 +247,8 @@ void Engine::setTunerFilter(bool on) {
 
 void Engine::setTunerFilterWhole(bool whole) {
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
-    if (whole == whole_) return;  // called on every poll tick: only a change sets the width
+    // called on every poll tick: only a change sets the width, or a width recordIq() could not set
+    if (whole == whole_ && !tfPending_) return;
     whole_ = whole;
     updateTunerFilter();
 }
@@ -271,6 +284,8 @@ double Engine::usedHalfSpan() {
 }
 
 void Engine::updateTunerFilter(bool follow) {
+    const uint32_t sentBefore = tfSent_;
+    const bool pending = tfPending_.exchange(false);
     int state;
     uint32_t req = 0;
     if (!usable()) state = -5;
@@ -318,6 +333,8 @@ void Engine::updateTunerFilter(bool follow) {
         }
         state = tfFailed_ ? -6 : tfSent_ ? 1 : 0;
     }
+    // a raw recording started without the lock (recordIq): from now on, after the settling
+    if (pending && rawRec_) recSkip_.store(tfSent_ != sentBefore && usable() ? (int64_t)settlingSkip() * 2 : 0);
     tfState_ = state;
     tfWidth_ = state == 1 ? tunerfilter::r82xxWidth((int)tfSent_) : state == 0 ? tunerfilter::r82xxWidth((int)rate_.load()) : 0;
     analog.setTunerPassband(state == 1 ? tfWidth_.load() / 2 : 0);

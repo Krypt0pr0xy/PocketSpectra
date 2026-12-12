@@ -267,6 +267,42 @@ static void tunerFilterTests(Engine& e) {
         CHECK(n > 100000 && early == 0, "raw recording starts after the width change and the settling: %zu bytes, %zu from before", n, early);
     }
     unlink("/tmp/engine_test_tf.cu8");
+    // the record button while another call holds the engine's lock (as close() of a hung stick
+    // does): it returns at once, the recording holds back every sample until the app's next poll
+    // tick has set the whole band, then starts after the settling
+    {
+        const int64_t tx2 = fake::txFreq;
+        fake::txFreq = 0;
+        fake::filterChanged = false;
+        fake::fillBefore = 0x55;
+        std::atomic<bool> held{false};
+        std::thread holder([&] { auto lk = e.lockForTest(); held = true; std::this_thread::sleep_for(milliseconds(700)); });
+        while (!held) std::this_thread::sleep_for(milliseconds(5));
+        auto r0 = steady_clock::now();
+        const bool started = e.recordIq("/tmp/engine_test_tf2.cu8");
+        const auto recMs = duration_cast<milliseconds>(steady_clock::now() - r0).count();
+        std::this_thread::sleep_for(milliseconds(300));
+        const uint64_t heldBack = e.iqRec.bytes();
+        holder.join();
+        e.setTunerFilterWhole(false);  // the app's poll tick
+        const int64_t bwAfter = fake::lastBw;
+        std::this_thread::sleep_for(milliseconds(800));
+        e.recordIq("");
+        fake::fillBefore = -1;
+        fake::txFreq = tx2;
+        FILE* f = fopen("/tmp/engine_test_tf2.cu8", "rb");
+        size_t n = 0, early = 0;
+        int c;
+        while (f && (c = fgetc(f)) != EOF) { n++; if (c != 0xAA) early++; }
+        if (f) fclose(f);
+        unlink("/tmp/engine_test_tf2.cu8");
+        CHECK(started && recMs < 400 && heldBack == 0 && bwAfter == 0 && n > 100000 && early == 0,
+              "raw recording without the lock: returned in %lld ms, %llu bytes held back, width %lld after the next tick, %zu bytes, %zu from before",
+              (long long)recMs, (unsigned long long)heldBack, (long long)bwAfter, n, early);
+        CHECK(fake::lastBw == 900000, "tuner filter after that recording: narrow again (%lld)", (long long)fake::lastBw.load());
+    }
+    // a recording that cannot be opened does not hold the filter at the whole band
+    CHECK(!e.recordIq("/nonexistent-dir/x.cu8") && fake::lastBw == 900000 && state() == 1, "raw recording that cannot start: the width stays (%lld)", (long long)fake::lastBw.load());
     CHECK(fake::lastBw == 900000, "tuner filter after the raw recording: narrow again (%lld)", (long long)fake::lastBw.load());
     e.setTunerFilter(false);
     CHECK(fake::lastBw == 0 && state() == 0, "tuner filter switched off: automatic");

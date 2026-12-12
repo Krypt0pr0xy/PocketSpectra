@@ -62,6 +62,8 @@ public:
     void setTunerFilterWhole(bool whole);
     // After a new demodulator width or ACARS channel list: the filter follows the new need.
     void refreshTunerFilter();
+    // Tests only: holds mtx_ (another thread) as a hung stick's close() does.
+    std::unique_lock<std::recursive_timed_mutex> lockForTest() { return std::unique_lock<std::recursive_timed_mutex>(mtx_); }
     // out[0]: 1 narrowed, 0 automatic, -1 tuner without filter control, -2 rtl_tcp, -3 direct
     // sampling, -4 playback, -5 no stick, -6 the last write failed (width unknown);
     // out[1]: width of the filter now (Hz, 0 = unknown).
@@ -122,6 +124,7 @@ private:
     bool tfFailed_ = false;   // the last write failed: back off, width unknown
     uint32_t tfFailReq_ = 0;
     int64_t tfFailMs_ = 0;
+    std::atomic<bool> tfPending_{false};  // recordIq() changed the need without the lock
     std::atomic<int64_t> recSkip_{0};  // bytes the raw recording skips after the filter changed
     uint32_t tfSent_ = 0;    // request in force on the stick
     bool tfForce_ = true;    // the stick's filter is unknown (new stick, tuner set up anew)
