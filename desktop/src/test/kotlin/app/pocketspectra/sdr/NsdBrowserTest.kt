@@ -2,6 +2,7 @@
 package app.pocketspectra.sdr
 
 import java.net.Inet4Address
+import java.net.InetAddress
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -26,9 +27,27 @@ class NsdBrowserTest {
     }
 
     @Test fun takesOnlyANumericAddress() {
-        // a host name would make getByName ask the resolver
-        assertNull(NsdBrowser.parse(line("a", addr = "printer.local"), lan))
-        assertNull(NsdBrowser.parse(line("a", addr = "192.168.1"), lan))
+        // a resolver that would answer every name with an address of the own network: only the
+        // numeric check keeps host names (and short forms like "192.168.1") from being looked up
+        val asked = mutableListOf<String>()
+        val anything: (String) -> InetAddress? = { asked += it; InetAddress.getByAddress(byteArrayOf(192.toByte(), 168.toByte(), 1, 5)) }
+        assertNull(NsdBrowser.parse(line("a", addr = "printer.local"), lan, anything))
+        assertNull(NsdBrowser.parse(line("a", addr = "192.168.1"), lan, anything))
+        assertEquals(emptyList<String>(), asked)
+        assertEquals("192.168.1.5", NsdBrowser.parse(line("a"), lan, anything)?.host)
+    }
+
+    @Test fun nothingAfterStop() {
+        val found = mutableListOf<FoundServer>()
+        lateinit var b: NsdBrowser
+        b = NsdBrowser(lan) { found += it; b.stop() }
+        // the second line is read after the first report stopped the browser
+        b.read(java.io.BufferedReader(java.io.StringReader(line("eins", addr = "192.168.1.5") + "\n" + line("zwei", addr = "192.168.1.6") + "\n")))
+        assertEquals(listOf("eins"), found.map { it.name })
+        val later = mutableListOf<FoundServer>()
+        val stopped = NsdBrowser(lan) { later += it }.apply { stop() }
+        stopped.read(java.io.BufferedReader(java.io.StringReader(line("drei") + "\n")))
+        assertEquals(emptyList<FoundServer>(), later)
     }
 
     @Test fun cleansTheNameAsOnAndroid() {
