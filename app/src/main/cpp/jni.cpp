@@ -166,7 +166,7 @@ JNIEXPORT void JNICALL FN(setGain)(JNIEnv*, jobject, jint g) { E().setGain(g); }
 JNIEXPORT void JNICALL FN(setPpm)(JNIEnv*, jobject, jint p) { E().setPpm(p); }
 JNIEXPORT void JNICALL FN(setAfc)(JNIEnv*, jobject, jboolean on) { E().analog.setAfc(on); }
 JNIEXPORT jfloat JNICALL FN(afcHz)(JNIEnv*, jobject) { return E().analog.afcHz(); }
-JNIEXPORT void JNICALL FN(setSondeDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setSondeDecoder(on); }
+JNIEXPORT void JNICALL FN(setSondeDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setSondeDecoder(on); E().refreshTunerFilter(); }
 /** Sonde frames of all types since the last call, one per line:
  *  type|serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos; sats and battery empty = not sent */
 JNIEXPORT jstring JNICALL FN(sondePoll)(JNIEnv* env, jobject) {
@@ -308,6 +308,7 @@ JNIEXPORT jbyteArray JNICALL FN(tetrapolPoll)(JNIEnv* env, jobject) {
                      st.decodedFrames, st.locked, st.superframe, st.freqErrHz);
     n = std::max(0, std::min(n, (int)sizeof b - 1));
     jbyteArray out = env->NewByteArray(n);
+    if (!out) return nullptr;  // out of memory: exception pending in Java
     env->SetByteArrayRegion(out, 0, n, reinterpret_cast<const jbyte*>(b));
     return out;
 }
@@ -349,6 +350,7 @@ JNIEXPORT jbyteArray JNICALL FN(p25Poll)(JNIEnv* env, jobject) {
         out += b;
     }
     jbyteArray arr = env->NewByteArray((jsize)out.size());
+    if (!arr) return nullptr;  // out of memory: exception pending in Java
     env->SetByteArrayRegion(arr, 0, (jsize)out.size(), reinterpret_cast<const jbyte*>(out.data()));
     return arr;
 }
@@ -437,9 +439,9 @@ JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
 JNIEXPORT void JNICALL FN(setNoiseReduction)(JNIEnv*, jobject, jint level) { E().analog.setNoiseReduction(level); }
 JNIEXPORT void JNICALL FN(setBiasTee)(JNIEnv*, jobject, jboolean on) { E().setBiasTee(on); }
 JNIEXPORT void JNICALL FN(setDirectSampling)(JNIEnv*, jobject, jboolean on) { E().setDirectSampling(on); }
-// Tuner IF filter: narrow on/off, the part of the band the display shows (or all of it), state and width
+// Tuner IF filter: narrow on/off, whole band (scanner, searches), state and width
 JNIEXPORT void JNICALL FN(setTunerFilter)(JNIEnv*, jobject, jboolean on) { E().setTunerFilter(on); }
-JNIEXPORT void JNICALL FN(setTunerFilterView)(JNIEnv*, jobject, jlong lo, jlong hi, jboolean whole) { E().setTunerFilterView(lo, hi, whole); }
+JNIEXPORT void JNICALL FN(setTunerFilterWhole)(JNIEnv*, jobject, jboolean whole) { E().setTunerFilterWhole(whole); }
 JNIEXPORT jintArray JNICALL FN(tunerFilter)(JNIEnv* env, jobject) {
     int v[2];
     E().tunerFilter(v);
@@ -471,7 +473,10 @@ JNIEXPORT void JNICALL FN(setHwFrequency)(JNIEnv*, jobject, jlong hz) { E().setH
 JNIEXPORT jlong JNICALL FN(centerFrequency)(JNIEnv*, jobject) { return E().centerFrequency(); }
 JNIEXPORT jint JNICALL FN(sampleRate)(JNIEnv*, jobject) { return (jint)E().sampleRate(); }
 
-JNIEXPORT void JNICALL FN(setDemod)(JNIEnv*, jobject, jint d, jint bw) { E().analog.setDemod((Demod)d, bw); }
+JNIEXPORT void JNICALL FN(setDemod)(JNIEnv*, jobject, jint d, jint bw) {
+    E().analog.setDemod((Demod)d, bw);
+    E().refreshTunerFilter();  // another channel width
+}
 JNIEXPORT void JNICALL FN(setSquelch)(JNIEnv*, jobject, jfloat db) { E().analog.setSquelch(db); }
 JNIEXPORT void JNICALL FN(setStereo)(JNIEnv*, jobject, jboolean on) { E().analog.setStereo(on); }
 JNIEXPORT void JNICALL FN(setDeemphasis)(JNIEnv*, jobject, jfloat us) { E().analog.setDeemphasis(us); }
@@ -520,6 +525,7 @@ JNIEXPORT void JNICALL FN(acarsSetChannels)(JNIEnv* env, jobject, jlong center, 
     std::vector<jlong> f((size_t)n);
     if (n) env->GetLongArrayRegion(freqs, 0, n, f.data());
     E().acars.setChannels(center, std::vector<int64_t>(f.begin(), f.end()));
+    E().refreshTunerFilter();  // the filter covers the channels
 }
 // ACARS messages: records of [freq i64 LE][level dB i8][parity errors u8][more u8][len u16 LE][text]
 JNIEXPORT jbyteArray JNICALL FN(acarsPoll)(JNIEnv* env, jobject) {

@@ -43,6 +43,7 @@ void Spectrum::setSampleRate(uint32_t fs) {
 }
 
 void Spectrum::flush(int skipSamples, int64_t centerHz) {
+    flushes_.fetch_add(1);
     pendingTag_.store(centerHz);
     flushReq_.store(skipSamples);
 }
@@ -96,10 +97,8 @@ void Spectrum::compute() {
         int src = (i + N / 2) % N;  // fftshift
         back_[i] = 10.f * std::log10(acc_[src] * scale + 1e-12f);
     }
-    // hide the DC spike of the RTL2832 by interpolating the centre bins
-    back_[N / 2] = 0.5f * (back_[N / 2 - 2] + back_[N / 2 + 2]);
-    back_[N / 2 - 1] = 0.75f * back_[N / 2 - 2] + 0.25f * back_[N / 2 + 2];
-    back_[N / 2 + 1] = 0.25f * back_[N / 2 - 2] + 0.75f * back_[N / 2 + 2];
+    // the frame as it is: the DC spike of the RTL2832 in the centre bins stays (measurements on the
+    // spectrum leave those bins out themselves)
     std::lock_guard<std::mutex> l(mtx_);
     front_.swap(back_);
     std::fill(acc_.begin(), acc_.end(), 0.f);

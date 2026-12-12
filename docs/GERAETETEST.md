@@ -113,7 +113,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **A-12** Themes: Einstellungen → Darstellung, jedes Theme hell und dunkel antippen: sofort umgestellt, Statusleiste lesbar, Wasserfall/Spektrum/Radar/Karte lesbar, nach Neustart gleiches Theme; „System“ folgt dem Dunkelmodus des Handys
 - [ ] **E-08** Karten → Kachelserver: eigene Adresse eintragen, Karte neu öffnen: Kacheln kommen von dort; Feld leeren: wieder OpenStreetMap
 - [ ] **E-11** Gain „Automatisch“, Radio/ISM/AIS starten: unter dem Schalter „Regelt die App selbst: xx dB, Profil …“; Empfang mindestens so gut wie mit festem Gain
-- [ ] **E-12** Tunerfilter (Stick mit R820T/R828D, z. B. V3/V4): Radio NFM auf 145 MHz, Spektrum bei 1×: unter „Tunerfilter eng stellen“ steht „Jetzt 1,95 MHz breit, so breit wie das Band“; Zoom 4× oder Pager (Zoom 8×): schmaler (z. B. 0,70 MHz), im Spektrum fallen nur die Ränder außerhalb der Ansicht ab, der Sender klingt gleich; Bildschirm aus, nach dem Einschalten kurz schmal, dann wieder breit; Umschalten nur ein kurzer Knacks; UKW-Stereo und RDS wie mit Schalter aus; DAB+ mit 1,70 MHz und ACARS mindestens so gut wie mit Schalter aus; Scanner hält wie vorher; Gain „Automatisch“ findet nach dem Umschalten wieder einen ruhigen Wert; mit Zoom 4× übersteuert ein starker Sender 1 MHz neben dem gehörten weniger als mit Schalter aus; V4 auf Kurzwelle (Aufwärtsmischung) hörbar; Direct Sampling, rtl_tcp und ein Stick mit E4000/FC0012: der Text sagt, dass nichts eingestellt wird
+- [ ] **E-12** Tunerfilter (Stick mit R820T/R828D, z. B. V3/V4): Radio NFM auf 145 MHz: unter „Tunerfilter eng stellen“ „Jetzt 0,90 MHz breit, eng …“, im Spektrum gestrichelte Linien an den Kanten, außerhalb davon das Band gedämpft; Bildschirm aus und an, Zoom und Ziehen ändern nichts (kein Knacken, keine Lücke im Wasserfall); in 12,5-kHz-Schritten durchs Band: höchstens ein kurzer Knacks, wenn das Filter einmal breiter wird (dann 1,55 MHz), danach keiner bis zum nächsten Umstimmen des Sticks; UKW in 100-kHz-Schritten ebenso; TETRA-, Tetrapol- und P25-Suche: während der Suche 1,95 MHz, danach wieder eng; Schalter aus: 1,95 MHz, ganzes Band gleichmäßig; je ein Sender knapp innerhalb jeder Filterkante (z. B. nach Einstellen so, dass er 30–50 kHz vor der Kante liegt): gleich laut wie mit Schalter aus (Kanten nicht steiler als angenommen); ohne Antenne (nur Rauschen) beide Seiten des Rauschbodens innerhalb der Linien gleich hoch (Durchlass mittig); UKW-Stereo und RDS wie mit Schalter aus; ACARS mit 0,55 MHz mindestens so gut wie mit Schalter aus; DAB+ und ADS-B: automatisch; Scanner, Sondensuche, Kanalsuche: vom Start an 1,95 MHz, Scanner hält wie vorher, danach wieder eng; Rohsignal-Aufnahme: ganze Breite in der Datei; Gain „Automatisch“ findet nach einem Funktionswechsel wieder einen ruhigen Wert; ein starker Sender 1 MHz neben dem gehörten übersteuert weniger als mit Schalter aus; V4 auf Kurzwelle (Aufwärtsmischung, z. B. 7 MHz AM): hörbar, gleiche Breite angezeigt; Direct Sampling, rtl_tcp und ein Stick mit E4000/FC0012: der Text sagt, dass nichts eingestellt wird
 - [ ] **E-13** Fokus (Stick mit R820T/R828D): Radio NFM 145,500 MHz, Knopf „Spektrum“ → „Fokus“: Spektrum zeigt nur noch den Kanal, Einstellungen → Tunerfilter zeigt eine enge Breite (0,35 MHz), Ton läuft ohne Aussetzer weiter; auf WFM umstellen: Ton bleibt, Filter eng; zurück auf „Spektrum“: ganzes Band, Zoom wieder bedienbar; Pager und DMR ebenso
 
 **Extras**
@@ -124,6 +124,28 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 
 **Technik**
 - [ ] **T-01** 30 Minuten UKW im Hintergrund: keine Aussetzer, Akku normal
+
+## Verstärkungsregelung: schnelles Einmessen, langsames Nachführen
+
+Gain „Automatisch“. Der Fehlerbericht (Einstellungen → „Fehlerbericht teilen“) zeigt jede Änderung als „Gain auto …“, beim Einmessen mit „(Einmessen)“.
+
+- [ ] **(neu)** Radio NFM auf einem ruhigen Band (z. B. 70 cm ohne Relais) einige Minuten hören, dann um mehr als 5 MHz auf ein Band mit starkem Sender wechseln (UKW-Ortssender in WFM, Relais in der Nähe): nach 1–3 s keine Verzerrung mehr, der Wert unter dem Schalter springt in einem oder zwei Schritten. Zurück auf das ruhige Band: nach 1–3 s ist die Verstärkung wieder hoch, schwache Signale sind zu hören (mit 1.16.2 dauerte das Minuten)
+- [ ] **(neu)** PMR 446 mit einem Handfunkgerät in einigen Metern (Gegenstation): Durchgänge von einigen Sekunden, Pausen von wenigen Sekunden bis fünf Minuten. Der erste Durchgang darf kurz verzerrt beginnen (die Verstärkung geht nach etwa 2 s herunter), alle späteren beginnen sauber; in den Pausen steigt die Verstärkung nicht über den Wert, bei dem die Gegenstation passt, das Rauschen pumpt nicht. Nach 10 Minuten ohne Durchgang geht sie in einem Schritt wieder auf den Wert des Bandes (sendet ein schwächerer Sender weiter, nur so weit, dass er dort am oberen Rand des Regelfensters liegt)
+- [ ] **(neu)** Eigenes Handfunkgerät direkt neben dem Stick, 5 s senden, dann Ruhe: während des Sendens geht die Verstärkung herunter (nach etwa 2 s), etwa eine Minute nach dem Ende ist in einem Schritt wieder der alte Wert da (nicht minutenlang taub). Mehrmals kurz hintereinander senden: die Verstärkung bleibt unten, solange gesendet wird, und springt nicht im Takt der Durchgänge
+- [ ] **(neu)** Starke Station in der Nähe (Relais oder Funkgerät in einigen zehn Metern, nicht neben dem Stick) mit kurzen Pausen (1–10 s, z. B. ein lebhaftes Gespräch): nach dem ersten oder zweiten Durchgang beginnt keiner mehr verzerrt, die Verstärkung ändert sich in einer Stunde nur wenige Male (Fehlerbericht: „Gain auto“-Zeilen zählen)
+- [ ] **(neu)** Ein starker Durchgang (Funkgerät in einigen Metern), danach eine halbe Stunde nur ein schwächerer Sender, der regelmäßig sendet (Relais oder Gegenstation weiter weg, Durchgänge alle 30–60 s): nach etwa 10 Minuten geht die Verstärkung in einem Schritt hoch, auf den Wert des Bandes oder bis dorthin, wo der schwächere Sender am oberen Rand des Regelfensters liegt, und bleibt dort; keiner seiner Durchgänge beginnt verzerrt
+- [ ] **(neu)** Eine Station mit langen Durchgängen (10–30 s) und Pausen von 10–50 s, z. B. ein Relais mit Gesprächsrunde: nach den ersten zwei Minuten ändert sich die Verstärkung nicht mehr, insbesondere geht sie nicht hoch und bald darauf wieder herunter
+- [ ] **(neu)** Eine Station, deren Durchgänge unterschiedlich laut ankommen (Mobilstation, die sich bewegt), eine Stunde: die Verstärkung sinkt nicht immer weiter, sondern folgt dem lautesten Durchgang der letzten 10 Minuten; nur wenige Änderungen in der Stunde, höchstens einzelne Durchgänge beginnen verzerrt
+- [ ] **(neu)** Ein einzelner starker Durchgang (Funkgerät in einigen Metern, 3 s): die Verstärkung geht auf die Stufe, bei der er passt (nicht tiefer), bleibt dort bis 10 Minuten (je stärker der Sender, desto kürzer, mindestens eine Minute) und geht dann in einem Schritt hoch
+- [ ] **(neu)** Flugfunk oder Mittelwelle in AM, eine Minute ein Sender mit viel Modulation: der Wert bleibt gleich (höchstens ein Schritt herunter, wenn der Sender sehr stark ist)
+- [ ] **(neu)** ADS-B neben einem Flughafen starten: nach wenigen Sekunden keine Übersteuerung, Nachrichten/s mindestens wie mit festem Gain
+- [ ] **(neu)** DAB+ zuerst einen starken Ortssender hören, dann Suchlauf: auch schwächere Ensembles werden gefunden (mit 1.16.2 vergleichen); der Suchlauf dauert pro Kanal etwa 0,5–1,2 s länger (Simulation: 0,45 s auf einem leeren Kanal nach einem leeren, 0,9 s nach einem Wechsel; dazu der Neustart des Decoders; bei 38 Kanälen etwa 30–45 s)
+- [ ] **(neu)** V3 mit „Direct Sampling“ an: Kurzwelle unter 24 MHz ohne eigene Regelung (keine Zeile unter dem Schalter); ADS-B, DAB+, 433 MHz und UKW zeigen „Regelt die App selbst …“ bzw. „Gain auto“; vom UKW-Band auf Kurzwelle und zurück abstimmen: die Zeile verschwindet und kommt wieder
+- [ ] **(neu)** Über rtl_tcp (WLAN, am besten mit Last im Netz) wie im ersten Punkt das Band wechseln: Einmessen in wenigen Sekunden, ohne Hin und Her (Fehlerbericht: höchstens zwei „(Einmessen)“-Zeilen je Wechsel)
+- [ ] **(neu)** Stick mit R820T/R828D, Radio NFM: „Spektrum“ → „Fokus“ und zurück: je Umschalten ein Einmessen (Fehlerbericht: eine Folge von „(Einmessen)“-Zeilen, nicht zwei); im Spektrum hinein- und herauszoomen und verschieben (Tunerfilter wechselt die Breite): die Verstärkung springt nicht und es kommen keine „(Einmessen)“-Zeilen dazu, außer höchstens einmal kurz nach unten, wenn das Filter weiter wird als je seit dem Einmessen und daneben ein starker Sender liegt
+- [ ] **(neu)** 433 MHz mit eigenem Funkthermometer in der Nähe, eine halbe Stunde: die Verstärkung ändert sich nach den ersten Minuten kaum noch
+- [ ] **(neu)** Stick mit E4000, FC0012 oder FC0013 (falls vorhanden): Regelung und Schieber dürfen Stufen unter 0 dB wählen; dabei bleibt der Schalter „Automatisch“ so, wie er steht, und der Tuner regelt nicht selbst
+- [ ] **(neu)** DMR/dPMR simplex: der erste Durchgang nach dem Start darf kurz verzerrt beginnen, spätere nicht
 
 ## Version 1.8.3: Korrekturen aus dem Review
 
@@ -143,7 +165,7 @@ Was sich nur am Gerät prüfen lässt:
 
 ## Version 1.11.0: Störlinienfilter
 
-Neu war E-09: automatischer Störlinienfilter in den Einstellungen (inzwischen entfernt, ersetzt durch den Tunerfilter E-12). Mit dem Stick, bei dem der Störkamm (Abstand 731,7 kHz) auftrat, prüfen: Linien werden erkannt und verschwinden, Sender klingen sauberer, echte Sender werden nie als Störung gezählt.
+Neu war E-09: automatischer Störlinienfilter in den Einstellungen (inzwischen entfernt, gefiltert wird nur noch im Tuner, E-12). Mit dem Stick, bei dem der Störkamm (Abstand 731,7 kHz) auftrat, prüfen: Linien werden erkannt und verschwinden, Sender klingen sauberer, echte Sender werden nie als Störung gezählt.
 
 ## Version 1.10.0: TETRA-Netzanzeige
 
@@ -265,7 +287,7 @@ Die fünf mitgelieferten Programme wurden neu gebaut (16 KB ausgerichtet, ohne B
 ## Version 1.5: Automatische Rauschsperre im Scanner
 - [ ] Scanner, Schwelle „Auto“, Band 2 m oder 70 cm: bleibt nur bei echten Funksprüchen stehen, kaum Stopps auf Rauschen; unten in der Leiste steht „Auto … dB“
 - [ ] Flugfunk-Band (AM): Funksprüche werden gefunden, auch schwache
-- [ ] Ein Störträger (z. B. Vielfache von 28,8 MHz beim Stick oder ein dauerhaft unmodulierter Kanal): wird nach zwei Durchläufen als „Störträger“ gesperrt, „Freigeben“ hebt das auf
+- [ ] Ein Störträger (z. B. Vielfache von 28,8 MHz beim Stick oder ein dauerhaft unmodulierter Kanal): wird nach zwei Durchläufen als „Störträger“ gesperrt, „Freigeben“ hebt das auf; auch mit Schwelle von Hand; Sondensuche 400–406 MHz: 403,200 MHz (14 × 28,8 MHz) nach drei gescheiterten Prüfungen übersprungen (Hinweis unter der Suche mit „Freigeben“), nach etwa einer Minute wieder geprüft; eine echte Sonde dort wird trotzdem gefunden
 - [ ] „Von Hand“: Schieber wirkt wie in 1.4
 
 ## Version 1.4: UKW und Kalibrierung

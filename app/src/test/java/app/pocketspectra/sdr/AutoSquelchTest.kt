@@ -18,14 +18,15 @@ class AutoSquelchTest {
     }
 
     @Test
-    fun manualThresholdIsFixedAndLearnsNothing() {
+    fun manualThresholdIsFixedButCarriersAreLearnt() {
         val s = AutoSquelch(false, 15f)
         assertEquals(15f, s.threshold(0f, 5f, 0), 0.01f)
         s.onFalseAlarm(0)
         assertEquals(15f, s.threshold(0f, 5f, 0), 0.01f)
         assertEquals(1, s.falseAlarms)
-        assertEquals(Verdict.NORMAL, s.onListenEnd(1, 10_000, false))
-        assertEquals(Verdict.NORMAL, s.onListenEnd(1, 10_000, false))
+        // an unmodulated carrier (the stick's own clock harmonic) is locked out with a manual threshold too
+        assertEquals(Verdict.SKIP_CARRIER, s.onListenEnd(1, 10_000, false))
+        assertEquals(Verdict.LOCK_CARRIER, s.onListenEnd(1, 10_000, false))
     }
 
     @Test

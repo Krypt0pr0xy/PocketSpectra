@@ -5,8 +5,9 @@
 #   dab    real DAB+ recording (Melbourne 9A) through DabRx + welle.io
 #   ism    real sensor recordings through FifoWriter -> rtl_433
 #   adsb   real Mode-S recording, live-paced through a FIFO -> dump1090
-#   tunerfilter  width of the tuner's IF filter: the mirror of the driver's steps against the bundled
-#          r82xx_set_bandwidth() itself, and the width each function asks for
+#   tunerfilter  width of the tuner's IF filter: the mirror of the driver's steps and its centred IF
+#          against the bundled r82xx_set_bandwidth() itself, and the width each function asks for;
+#          the SNR noise floor of WfmMonitor only inside the filter
 #   nr     noise reduction: tone in noise, clean tone, bypass
 #   wfm    UKW: automatic filter width against neighbours, stereo blend, carrier offset for the calibration
 #   snr    global SNR display: true in-channel SNR of FM/AM stations vs. the shown value
@@ -144,7 +145,7 @@ for t in $TESTS; do
       g++ -O2 -std=c++17 -I$D -o $D/t $D/scan_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t ${SCAN_ARGS:-} ;;
     tunerfilter)
-      D=$(stage tunerfilter tuner_filter.h)
+      D=$(stage tunerfilter tuner_filter.h wfm_monitor.h common.h)
       cp $T/tunerfilter/main.cpp $D/
       cc -O2 -c -I$ROOT/third_party/rtl-sdr/include -o $D/r82xx.o $ROOT/third_party/rtl-sdr/src/tuner_r82xx.c
       g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/rtl-sdr/include -o $D/t $D/main.cpp $D/r82xx.o

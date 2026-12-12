@@ -15,10 +15,10 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **RTL-SDR-Stick am USB** (über OTG-Adapter): Erlaubnis einmal erteilen, danach verbindet die App selbst, auch nach kurzem Wackelkontakt.
 - **Stick im Netzwerk (rtl_tcp)**: Stick an einem Raspberry Pi, BeagleBone oder PC. Ohne angesteckten Stick sucht die App selbst nach Servern im eigenen WLAN (DNS-SD und Adressen des eigenen Netzes) und bietet sie an; verbunden wird erst auf Tipp. Anzeige der Datenrate und Warnung bei zu langsamer Verbindung.
 - **Kurzwelle**: Lang-, Mittel- und Kurzwelle mit RTL-SDR Blog V4 oder mit Direct Sampling (V3).
-- **Eigene Verstärkungsregelung**: Mit Gain „Automatisch“ regelt die App statt der Tuner-Automatik, mit einem Profil je Signalart (ADS-B, DAB+, Datenpakete, Digitalfunk, Satelliten, Analog). Sie misst Pegel und Übersteuerung, stellt die Verstärkung in kleinen Schritten nach und merkt sich den Wert je Stick und Funktion.
+- **Eigene Verstärkungsregelung**: Mit Gain „Automatisch“ regelt die App statt der Tuner-Automatik, mit einem Profil je Signalart (ADS-B, DAB+, Datenpakete, Digitalfunk, digitaler Sprechfunk, Satelliten, Analog). Sie misst Pegel und Übersteuerung der Rohdaten. Nach einem Wechsel von Funktion, Band, Abtastrate oder Stick (und beim DAB+-Suchlauf auf jedem Kanal) misst sie kurz und stellt die Verstärkung in einem Sprung ein, meist in 1–2 s. Danach führt sie bewusst langsam nach, damit sie weder der AM-Modulation folgt noch in den Pausen zwischen Durchgängen (z. B. PMR) hochregelt: Starke Durchgänge merkt sie sich und regelt nicht über die Stufe, bei der der lauteste der letzten 10 Minuten nicht übersteuert; bei anhaltender Übersteuerung geht sie nach etwa 2 s auf diese Stufe herunter. Kommt danach nichts Ähnliches mehr (bis 15 dB schwächer), hängt die Zeit davon ab, was der Schutz kostet: bis 20 dB unter der Verstärkung, die das Band sonst hätte, 10 Minuten, bei mehr fließend weniger bis zur Haltezeit (meist 1 Minute, DAB+ 30 s, Satelliten 20 s). Hinauf geht es erst nach dieser Haltezeit, nie im Takt des Funkverkehrs: zurück zum Wert des Bandes, wenn in der Haltezeit nichts übersteuert hat, und nur so weit, dass alles in der Haltezeit Gehörte dort höchstens an den oberen Rand des Regelfensters reicht, wo die langsame Regelung es lässt (ein schwächerer Sender, der weiter sendet, hält sie nicht unten, und ein Anstieg wird nicht gleich wieder zurückgenommen); darüber hinaus nur ohne jedes starke Signal in der Haltezeit. Sie merkt sich den Wert je Stick und Funktion. Mit „Direct Sampling“ regelt sie nur dort nicht, wo die Direktabtastung wirklich arbeitet (unter 24 MHz).
 - **Frequenzkorrektur** je Stick, automatisch kalibriert an UKW-RDS- und DAB+-Sendern.
 - **Spektrum oder Fokus**: Ein Knopf über jedem Spektrum der Demodulatoren schaltet zwischen dem ganzen Band und dem Fokus auf das eingestellte Signal. Im Fokus zeigt das Spektrum nur den Kanal und das Tunerfilter wird so eng wie möglich gestellt; Radio (außer WFM) und Pager nehmen dann nur noch den Kanal auf (schmale Abtastrate, DMR/dPMR/M17 ohnehin), Störungen daneben werden in Hardware abgehalten.
-- **Tunerfilter**: Bei Sticks mit R820T/R828D (z. B. RTL-SDR Blog V3/V4) stellt die App das Filter im Tuner so eng, wie die Funktion und der sichtbare Teil des Spektrums erlauben (350 kHz bis zur vollen Bandbreite). Starke Sender und Störlinien außerhalb davon kommen gar nicht erst in den Stick; was im Empfangskanal selbst liegt, bleibt. Die App filtert keine Störungen in Software heraus.
+- **Tunerfilter**: Bei Sticks mit R820T/R828D (z. B. RTL-SDR Blog V3/V4) stellt die App das ZF-Filter im Tuner so eng, wie die laufende Funktion es braucht (350 kHz bis zur vollen Bandbreite). Es hält starke Signale außerhalb davon vom ZF-Verstärker und vom Wandler fern, nahe an seinen Rändern dämpft es nur wenig; was im Empfangskanal liegt, bleibt. Unerwünschte Signale werden nicht in Software herausgefiltert.
 - **SNR-Anzeige** (Signal-Rausch-Abstand) der laufenden Funktion oben in der App und in der Benachrichtigung.
 - **Empfang im Hintergrund** mit Benachrichtigung, Sperrbildschirm-Steuerung, Kopfhörer- und Autotasten.
 
@@ -44,7 +44,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 
 - **Speicherkanäle** mit Gruppen, Favoriten-Stern, Bearbeiten, Export und Import.
 - **Scanner** über das sichtbare Spektrum, die Speicherkanäle, ein Band oder einen freien Bereich.
-- Schwelle automatisch (Signaldetektor, lernt Störträger) oder von Hand; Nachlauf.
+- Schwelle automatisch (Signaldetektor) oder von Hand; Nachlauf. Störträger (z. B. Oberwellen des Stick-Quarzes): unmodulierte Kanäle werden beim zweiten Besuch gesperrt; bei Sonden- und Kanalsuche wird ein Kanal, dessen Prüfung wiederholt scheitert, einige Minuten übersprungen und dann wieder geprüft.
 - Bedienleiste mit Stopp, Weiter, Halten und Sperren; Trefferliste mit „Speichern“.
 - Schnellwahl der Bänder.
 
@@ -132,7 +132,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 - UKW-Stereo, Deemphasis, Bias-T (Strom für aktive Antennen), Direct Sampling.
 - Tunerfilter eng stellen (Standard: an), mit Anzeige der Breite.
 - Eigener Kartenserver statt OpenStreetMap.
-- Update in der App (Testversion vom Branch `apk`), mit Prüfung von Version, Prüfsumme und Signatur.
+- Update in der App (Testversion vom Branch `apk`), mit Prüfung von Version, Prüfsumme und Signatur; die Anfrage nennt weder Gerätemodell noch Android-Version.
 
 ## Bedienung und Darstellung
 

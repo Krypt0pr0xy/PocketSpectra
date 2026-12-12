@@ -140,6 +140,7 @@ fun SondeScreen() {
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
             )
         }
+        SkippedChannels(scan, { Radio.sondeScanner.releaseSkipped() }, Modifier.padding(horizontal = 16.dp))
         val scaffold = rememberBottomSheetScaffoldState()
         BottomSheetScaffold(
             scaffoldState = scaffold,
