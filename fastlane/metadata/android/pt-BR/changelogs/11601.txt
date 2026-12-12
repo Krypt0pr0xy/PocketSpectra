@@ -1,0 +1,1 @@
+• 433 MHz: sensores agora são decodificados também com sinal fraco (o limiar de detecção segue o ruído). Novo: quantos sinais chegam e quantos são de um dispositivo conhecido, com atalho para a análise de sinais.

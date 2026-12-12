@@ -39,6 +39,13 @@ data class Aircraft(
     val distanceKm: Double? = null,
     val bearingDeg: Double? = null,
 ) {
+    /** No message for over a minute: kept with its last known values (see AdsbRunner.KEEP_MS). */
+    val stale: Boolean get() = seenSec > STALE_SEC
+
+    companion object {
+        const val STALE_SEC = 60.0
+    }
+
     val emergency: String? get() = when (squawk) {
         "7500" -> tr("Entführung")
         "7600" -> tr("Funkausfall")
@@ -85,8 +92,10 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
         stop()
         this.home = home
         _error.value = null
-        _aircraft.value = emptyList()
-        _tracks.value = emptyMap()
+        // the aircraft heard before stay (a reconnected stick restarts dump1090): only what has
+        // been quiet longer than KEEP_MS goes, at the next update
+        _aircraft.value = memory.update(emptyList(), System.currentTimeMillis(), home)
+        _tracks.value = _tracks.value.filterKeys { k -> _aircraft.value.any { it.hex == k } }
         // a folder of its own per start: the previous dump1090 is stopped in the background and
         // may still write its JSON for a moment, which must not land in the new reception
         val parent = File(ctx.cacheDir, "adsb").apply { mkdirs() }
@@ -184,14 +193,19 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
         _tracks.value = out
     }
 
-    /** Converts aircraft.json into [Aircraft] objects. */
-    private fun parse(o: JSONObject): List<Aircraft> {
+    private val memory = AircraftMemory()
+
+    /** Converts aircraft.json into [Aircraft] objects, merged with the ones heard before. */
+    private fun parse(o: JSONObject): List<Aircraft> = memory.update(parseJson(o), System.currentTimeMillis(), home)
+
+    /** aircraft.json as [Aircraft] objects, as dump1090 has them now. */
+    private fun parseJson(o: JSONObject): List<Aircraft> {
         val a = o.optJSONArray("aircraft") ?: return emptyList()
         val list = mutableListOf<Aircraft>()
         for (i in 0 until a.length()) {
             val x = a.getJSONObject(i)
             val seen = x.optDouble("seen", 999.0)
-            if (seen > 60) continue
+            if (seen > 300) continue
             val altRaw = x.opt("alt_baro")
             val lat = if (x.has("lat")) x.getDouble("lat") else null
             val lon = if (x.has("lon")) x.getDouble("lon") else null
@@ -222,10 +236,13 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
                 distanceKm = dist, bearingDeg = brg,
             )
         }
-        return list.sortedWith(compareBy<Aircraft> { it.distanceKm ?: Double.MAX_VALUE }.thenBy { it.seenSec })
+        return list
     }
 
     companion object {
+        /** How long an aircraft stays in the list and on the map after its last message. */
+        const val KEEP_MS = 10 * 60_000L
+
         /** SNR in dB: signal over noise; only noise (no message decoded) = 0 dB; nothing known = null */
         fun snrOf(signal: Double?, noise: Double?): Double? = when {
             noise == null -> null
@@ -254,5 +271,53 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
             val b = (Math.toDegrees(atan2(y, x)) + 360) % 360
             return d to b
         }
+    }
+}
+
+/**
+ * Every aircraft heard since the start, by hex: the newest values, the wall-clock time of its
+ * last message and of its last position. dump1090 forgets an aircraft (and its call sign and
+ * position) soon after it fades; here it stays [AdsbRunner.KEEP_MS] with what was last known.
+ */
+class AircraftMemory {
+    private class Seen(val a: Aircraft, val lastMs: Long, val posMs: Long?)
+    private val seen = HashMap<String, Seen>()
+
+    fun clear() = seen.clear()
+
+    /** Merges dump1090's current list ([fresh], seen times relative to [now]) and returns all kept aircraft. */
+    fun update(fresh: List<Aircraft>, now: Long, home: Pair<Double, Double>?): List<Aircraft> {
+        for (f in fresh) {
+            val old = seen[f.hex]
+            val pos = f.lat != null && f.lon != null
+            val merged = if (old == null) f else f.copy(
+                callsign = f.callsign ?: old.a.callsign,
+                altitudeFt = f.altitudeFt ?: old.a.altitudeFt,
+                speedKt = f.speedKt ?: old.a.speedKt,
+                trackDeg = f.trackDeg ?: old.a.trackDeg,
+                verticalRateFpm = f.verticalRateFpm ?: old.a.verticalRateFpm,
+                squawk = f.squawk ?: old.a.squawk,
+                lat = if (pos) f.lat else old.a.lat,
+                lon = if (pos) f.lon else old.a.lon,
+                rssi = f.rssi ?: old.a.rssi,
+                category = f.category ?: old.a.category,
+                messages = maxOf(f.messages, old.a.messages),
+            )
+            val lastMs = now - (f.seenSec * 1000).toLong()
+            val posMs = (if (pos) f.seenPosSec?.let { now - (it * 1000).toLong() } else null) ?: old?.posMs
+            // an older file (or a repeat) must not move the time back
+            if (old == null || lastMs >= old.lastMs) seen[f.hex] = Seen(merged, lastMs, posMs)
+        }
+        seen.values.removeAll { now - it.lastMs > AdsbRunner.KEEP_MS }
+        return seen.values.map { m ->
+            val lat = m.a.lat
+            val lon = m.a.lon
+            val db = if (home != null && lat != null && lon != null) AdsbRunner.distanceBearing(home.first, home.second, lat, lon) else null
+            m.a.copy(
+                seenSec = (now - m.lastMs) / 1000.0,
+                seenPosSec = m.posMs?.let { (now - it) / 1000.0 },
+                distanceKm = db?.first, bearingDeg = db?.second,
+            )
+        }.sortedWith(compareBy<Aircraft> { it.stale }.thenBy { it.distanceKm ?: Double.MAX_VALUE }.thenBy { it.seenSec })
     }
 }
