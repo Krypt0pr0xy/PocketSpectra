@@ -1,0 +1,1 @@
+• Gain « Automatique » : l'appli règle désormais le gain elle-même au lieu de l'AGC du tuner, avec un profil par type de signal (ADS-B, DAB+, paquets, voix numérique, satellites, analogique). Réception ADS-B bien meilleure. La valeur est mémorisée par clé (DAB+ par canal) et affichée sous l'interrupteur.

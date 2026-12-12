@@ -1,0 +1,1 @@
+• Ganho "Automático": o app agora controla o ganho em vez do AGC do sintonizador, com um perfil por tipo de sinal (ADS-B, DAB+, pacotes, voz digital, satélites, analógico). Recepção ADS-B muito melhor. O valor é salvo por stick (DAB+ por canal) e mostrado sob o interruptor.

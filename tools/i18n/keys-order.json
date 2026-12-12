@@ -5232,6 +5232,22 @@
 "ui/P25Screen.kt:263"
 ],
 [
+"Zuletzt gehört vor {0} min",
+"ui/AdsbScreen.kt:263"
+],
+[
+"Gain auto {0} dB",
+"ui/AdsbScreen.kt:121"
+],
+[
+"Regelt die App selbst: {0} dB, Profil {1}",
+"ui/SettingsSheet.kt:93"
+],
+[
+"{0} Funksignale empfangen, davon {1} von einem bekannten Gerät. Unbekannte Signale (z. B. Fernbedienungen, Funkgeräte, LoRa) zeigt die Signalanalyse.",
+"ui/IsmScreen.kt:143"
+],
+[
 "Motorola-Bündelfunk: angezeigt wird, was das Relais über sich selbst sendet. Die App bleibt auf dieser Frequenz und folgt dem Ruhekanal nicht.",
 "ui/DigitalVoiceScreen.kt:332"
 ],

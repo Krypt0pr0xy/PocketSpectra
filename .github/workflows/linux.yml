@@ -1,0 +1,63 @@
+# Linux edition (docs/LINUX.md): a .deb for amd64 (PC) and arm64 (Raspberry Pi), built by
+# scripts/build-linux.sh in Debian 12 so it also runs there and on Raspberry Pi OS (glibc 2.36).
+# A release tag attaches both packages to its GitHub release; on demand (workflow_dispatch) they are
+# only kept as artifacts of the run.
+# Actions are pinned to commits (the tag is in the comment); update both together.
+name: Linux
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deb:
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    container: debian:bookworm
+    timeout-minutes: 60
+    steps:
+      - name: Werkzeuge
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends build-essential cmake pkg-config libpulse-dev \
+            dpkg-dev ca-certificates git >/dev/null
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # the JDK whose jlink makes the runtime in the package (Debian 12 itself only has 17)
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Bauen
+        run: bash scripts/build-linux.sh
+      - name: Paket prüfen
+        run: |
+          dpkg-deb --info build/linux/*.deb
+          dpkg-deb --contents build/linux/*.deb | grep -E 'usr/lib/pocketspectra/lib(pocketspectra|rtl_433|dump1090|multimon|meteor_demod|meteor_decode)\.so'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deb-${{ matrix.runner }}
+          path: build/linux/*.deb
+          retention-days: 14
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: deb
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: deb-*
+          merge-multiple: true
+      - name: An das Release hängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -l *.deb
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "$TAG" --notes "Pocket Spectra $TAG"
+          gh release upload "$TAG" *.deb -R "$GITHUB_REPOSITORY" --clobber

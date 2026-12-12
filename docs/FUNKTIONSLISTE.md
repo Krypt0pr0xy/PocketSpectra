@@ -100,6 +100,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | B-01 | Suchlauf 5A–13F, neue Sender kommen dazu | DAB+ | `ui:B-01` `galerie:g31_dab_suchlauf` | ja |
 | B-02 | Wiedergabe mit Radiotext (DLS), Slideshow, Audioformat, SNR | DAB+ | `host:dab` `galerie:g07_dab` | ja |
 | B-03 | Favoriten, Suchfeld, „nicht empfangbar“ | DAB+ | `galerie:g07_dab` `galerie:g31b_dab_nicht_empfangbar` | ja |
+| B-04 | Eigene Verstärkungsregelung bei „Automatisch“ je Kanal (OFDM-Mittel ca. −20 dBFS, Spitzen ohne Übersteuerung), je Stick und Kanal gespeichert, Anzeige „Gain auto“ | DAB+ | `junit:AutoGainTest` | ja |
 
 ## F – ADS-B (Flugzeuge)
 
@@ -112,6 +113,8 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | F-05 | Notfall-Codes 7500/7600/7700 rot | ADS-B | `junit:AdsbTest` | – |
 | F-06 | SNR in der Titelleiste und je Flugzeug | ADS-B | `junit:AdsbTest` `ui:F-06` | ja |
 | F-07 | Offline-Straßenkarten laden | ADS-B → Karten | `ui:F-07` `galerie:g19_offline_karten` | ja |
+| F-08 | Flugzeuge bleiben nach der letzten Nachricht 10 min in Liste und Karte, mit den zuletzt bekannten Werten (Rufzeichen, Höhe, Position); nach 1 min ohne Nachricht abgeblendet mit „Zuletzt gehört vor n min“ | ADS-B | `junit:AdsbTest` | – |
+| F-09 | Eigene Verstärkungsregelung bei „Automatisch“: Pegel und Übersteuerung des Sticks gemessen, Gain in Tuner-Stufen nachgeführt (Rauschen ca. −30 dBFS wie dump1090-fa), je Stick gespeichert, Anzeige „Gain auto“ | ADS-B | `junit:AutoGainTest` | ja |
 
 ## I – 433 MHz
 
@@ -120,6 +123,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | I-01 | Funksensoren erkennen (rtl_433, über 250 Arten) | 433 MHz | `host:ism` `ui:I-01` `galerie:g09_433` | ja |
 | I-02 | Bänder 433,92 / 868,3 / 315 / 915 MHz | 433 MHz | `ui:I-02` | ja |
 | I-03 | Signalanalyse (OOK/FSK, Pulse, Decoder-Vorschlag), Rohsignal teilen | 433 MHz | `ui:I-03` `galerie:g10_433_analyse` | ja |
+| I-04 | Zähler „n Funksignale empfangen, davon m von einem bekannten Gerät“ (rtl_433-Statistik alle 10 s, auch im Fehlerbericht) mit Sprung zur Signalanalyse, wenn Signale ankommen, die kein Decoder kennt | 433 MHz | `junit:Rtl433RunnerTest` | ja |
 
 ## G – Digital
 
@@ -166,6 +170,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | E-07 | DAB+-Senderliste löschen | Einstellungen | `ui:E-07` | – |
 | E-09 | Störlinien automatisch erkennen (Standard: an): nur Linien, die kein Sender hat: über lange Zeit gleichmäßig und unmoduliert (kein Schwund, keine Seitenbänder) und dazu genau auf einer Oberwelle des 28,8-MHz-Quarzes oder mit der Abstimmung wandernd (im Stick erzeugt); Kämme, Kanalraster und Dauerträger allein nie; im gerade demodulierten oder dekodierten Kanal wird nie etwas entfernt (Analogbetrieb ganz ohne Kerben); bei DAB+, AIS und ACARS nur außerhalb des vom Decoder genutzten Spektrums (bis 8 stärkste Linien, schmale Kerben), bei ADS-B und 433 MHz gar nicht; im Wasserfall nur ausgeblendet, was gerade entfernt wird; Liste aller Linien mit Herkunft und Zustand für die Anzeige; „Neu lernen“| Einstellungen | `host:spur` `ui:E-09` | ja |
 | E-10 | Störsignal von Hand filtern: Knopf „Störung“ über dem Spektrum (Radio, Profi-Ansicht, DMR/dPMR/M17, Pager) analysiert das Signal an der eingestellten Frequenz; schmale Linie (bis 25 kHz, ≥ 6 dB über dem Rauschen) wird dauerhaft gelistet und nach einem Neustart wiederhergestellt, auch wenn sie gewandert ist löschbar; entfernt wird sie wie in E-09 nur außerhalb des genutzten Spektrums der Breitbandmodi; breite Signale, Rauschen und die Stick-Mitte werden mit Begründung abgelehnt; Rückgängig, Liste mit Löschen in den Einstellungen; „Neu lernen“ behält sie | Radio, Einstellungen | `host:spur` `ui:E-10` | ja |
+| E-11 | Gain „Automatisch“: die App regelt selbst statt der Tuner-AGC, ein Profil je Signalart (ADS-B, DAB+, Pakete, Digital, Satellit, Analog); misst Übersteuerung und Pegel, führt in Tuner-Stufen nach, merkt sich den Wert je Stick und Funktion (DAB+ je Kanal, Radio je Demodulation); bei Suchlauf und nach dem Abstimmen wird neu gemessen; Direktabtastung und Wiedergabe ohne Regelung; Wert und Profil unter dem Schalter | Einstellungen | `junit:AutoGainTest` | ja |
 | E-08 | Karten: eigener Kachelserver statt tile.openstreetmap.org (https, {z}/{x}/{y}) | Einstellungen | `junit:TileServerTest` `ui:E-08` | ja |
 
 ## X – Extras

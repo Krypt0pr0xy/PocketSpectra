@@ -23,7 +23,9 @@
 
 // librtlsdr and libusb report USB problems ("cb transfer status", "PLL not locked", ...) on
 // stderr, which Android discards. Redirect it into the log.
+// On Linux stderr already reaches the terminal (and the log shim writes there itself).
 static void captureStderr() {
+#ifdef __ANDROID__
     static bool done = false;
     if (done) return;
     int p[2];
@@ -50,6 +52,7 @@ static void captureStderr() {
             }
         }
     }).detach();
+#endif
 }
 
 // Builds the JNI symbol name: Java_<package>_<class>_<method>.
@@ -140,6 +143,14 @@ JNIEXPORT jboolean JNICALL FN(isStreamError)(JNIEnv*, jobject) { return E().stre
 JNIEXPORT jint JNICALL FN(msSinceData)(JNIEnv*, jobject) { return E().msSinceData(); }
 JNIEXPORT jboolean JNICALL FN(isLost)(JNIEnv*, jobject) { return E().isLost(); }
 JNIEXPORT jlong JNICALL FN(overruns)(JNIEnv*, jobject) { return (jlong)E().overruns(); }
+
+JNIEXPORT jdoubleArray JNICALL FN(takeLevel)(JNIEnv* env, jobject) {
+    double v[3];
+    E().takeLevel(v);
+    jdoubleArray a = env->NewDoubleArray(3);
+    if (a) env->SetDoubleArrayRegion(a, 0, 3, v);
+    return a;
+}
 
 JNIEXPORT jstring JNICALL FN(info)(JNIEnv* env, jobject) { return javaString(env, E().info()); }
 

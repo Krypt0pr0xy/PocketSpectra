@@ -47,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
@@ -85,6 +86,7 @@ fun AdsbScreen() {
     val aircraft by Radio.adsb.aircraft.collectAsState()
     val tracks by Radio.adsb.tracks.collectAsState()
     val rate by Radio.adsb.messageRate.collectAsState()
+    val autoGain by Radio.autoGainDb.collectAsState()
     val error by Radio.adsb.error.collectAsState()
     val allInfos by Radio.aircraftDb.infos.collectAsState()
     val routes by Radio.aircraftDb.routes.collectAsState()
@@ -116,7 +118,7 @@ fun AdsbScreen() {
             FilterChip(selected = view == 1, onClick = { view = 1; Radio.prefs.adsbView = 1 }, label = { Text(tr("Radar"), maxLines = 1, softWrap = false) })
         }
         Text(
-            if (active) "${countOf(aircraft.size, tr("Flugzeug"), tr("Flugzeuge"))} · ${countOf(rate.toInt(), tr("Nachricht"), tr("Nachrichten"))}/s" else tr("1090 MHz · ADS-B · Antenne ca. 7 cm, frei am Fenster"),
+            if (active) "${countOf(aircraft.size, tr("Flugzeug"), tr("Flugzeuge"))} · ${countOf(rate.toInt(), tr("Nachricht"), tr("Nachrichten"))}/s" + (autoGain?.let { " · " + tr("Gain auto {0} dB", Math.round(it)) } ?: "") else tr("1090 MHz · ADS-B · Antenne ca. 7 cm, frei am Fenster"),
             color = TextDim, fontSize = Type.Caption, maxLines = 1,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
         )
@@ -258,6 +260,9 @@ private fun Radar(list: List<Aircraft>, home: Pair<Double, Double>?, rangeKm: In
     }
 }
 
+/** "Zuletzt gehört vor 3 min" for an aircraft that has gone quiet. */
+fun lastHeard(seenSec: Double): String = tr("Zuletzt gehört vor {0} min", maxOf(1, (seenSec / 60).toInt()))
+
 /** One aircraft in the list: callsign, airline, type, altitude, speed, course, climb rate, squawk. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -266,9 +271,11 @@ private fun AircraftCard(a: Aircraft, type: String?, selected: Boolean, onClick:
         onClick = onClick,
         color = if (selected) Selected else Surface1, border = selectedBorder(selected),
         shape = RoundedCornerShape(Corner.M),
-        modifier = Modifier.fillMaxWidth(),
+        // no message for over a minute: last known values, dimmed
+        modifier = Modifier.fillMaxWidth().alpha(if (a.stale && !selected) 0.55f else 1f),
     ) {
         Column(Modifier.padding(14.dp)) {
+            if (a.stale) Text(lastHeard(a.seenSec), color = TextDim, fontSize = Type.Hint)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(a.callsign ?: "–", fontWeight = FontWeight.Bold, fontSize = Type.Large, fontFamily = FontFamily.Monospace)
                 Text("  ${listOfNotNull(app.pocketspectra.data.Airlines.name(a.callsign), type).joinToString(" · ").ifEmpty { a.hex }}", color = TextDim, fontSize = Type.Caption, fontFamily = if (type == null) FontFamily.Monospace else FontFamily.Default, modifier = Modifier.weight(1f), maxLines = 1)
