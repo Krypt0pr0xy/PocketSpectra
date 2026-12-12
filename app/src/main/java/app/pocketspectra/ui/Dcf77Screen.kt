@@ -126,7 +126,7 @@ private fun TimeCard(s: Dcf77State) {
                 )
                 s.phoneDiffMs?.let { d ->
                     Text(
-                        tr("Handy-Uhr gegenüber DCF77: {0} s (nur Anzeige, ±0,1 s)", "%+.1f".format(I18n.locale, -d / 1000.0)),
+                        tr("Geräteuhr gegenüber DCF77: {0} s (nur Anzeige, ±0,1 s)", "%+.1f".format(I18n.locale, -d / 1000.0)),
                         color = TextDim,
                         fontSize = Type.Caption,
                         lineHeight = 16.sp,

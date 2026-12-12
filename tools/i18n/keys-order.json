@@ -5554,5 +5554,53 @@
 [
 "Foto",
 "ui/AircraftDetail.kt:35"
+],
+[
+"Server {0} nicht erreichbar. Läuft rtl_tcp dort und ist dieses Gerät im selben Netz?",
+"sdr/Radio.kt:743"
+],
+[
+"Geräteuhr gegenüber DCF77: {0} s (nur Anzeige, ±0,1 s)",
+"ui/Dcf77Screen.kt:129"
+],
+[
+"Digitalfunk der Funkamateure: kurze Meldungen mit Rufzeichen, Locator und Rapport in Zeitschlitzen von 15 s (FT8) oder 7,5 s (FT4). Die Uhr des Geräts muss auf etwa eine Sekunde stimmen.",
+"ui/Ft8Screen.kt:102"
+],
+[
+"Pocket Spectra macht dein Gerät mit einem RTL-SDR-Stick zum Funkempfänger:",
+"ui/Onboarding.kt:72"
+],
+[
+"Den Stick anstecken, am Handy über einen USB-OTG-Adapter (USB-C auf USB-A). Unter Android fragt das System beim ersten Mal, ob Pocket Spectra den Stick benutzen darf – mit „OK“ bestätigen.",
+"ui/Onboarding.kt:82"
+],
+[
+"Am Fenster oder draußen ist der Empfang viel besser als im Raum. Ein USB-Verlängerungskabel hilft, den Stick vom Gerät wegzubringen (weniger Störungen).",
+"ui/Onboarding.kt:95"
+],
+[
+"Für die Vorhersage wird dein ungefährer Standort gebraucht. „Eingeben“ erlaubt Koordinaten von Hand; am Handy übernimmt „Bestimmen“ den letzten Standort, den es kennt (ungefähr, geht auch offline; es wird nicht neu gemessen).",
+"ui/SatelliteScreen.kt:336"
+],
+[
+"Gespräche nicht hörbar; Netzanzeige (Digital → TETRA)",
+"data/BandPlan.kt:105"
+],
+[
+"Funkempfänger für RTL-SDR-Sticks am USB-Anschluss oder im Netzwerk. Funktioniert ohne Internet.",
+"ui/About.kt:146"
+],
+[
+"UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR, dPMR und M17; D-STAR und YSF ohne Sprache (Rufzeichen und Text)",
+"ui/Onboarding.kt:73"
+],
+[
+"Pager, SSTV, Wetterfax, RTTY, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25",
+"ui/Onboarding.kt:77"
+],
+[
+"Für unterwegs kannst du Straßenkarten für deine Region herunterladen (Karte → „Karten“).",
+"ui/Onboarding.kt:99"
 ]
 ]

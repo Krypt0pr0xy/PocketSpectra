@@ -729,12 +729,6 @@ es Servicios de emergencia digital (TETRA)
 fr Services de secours numérique (TETRA)
 pt Serviços de emergência digital (TETRA)
 zh 应急服务数字通信（TETRA）
-#126
-en encrypted, only noise audible
-es cifrado, solo se oye ruido
-fr chiffré, on n’entend que du bruit
-pt criptografado, só se ouve ruído
-zh 已加密，只能听到噪声
 #127
 en 70 cm band
 es Banda de 70 cm
