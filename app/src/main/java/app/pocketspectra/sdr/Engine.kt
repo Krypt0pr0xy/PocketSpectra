@@ -20,6 +20,7 @@ interface EngineApi {
     fun isStreamError(): Boolean
     fun msSinceData(): Int
     fun overruns(): Long
+    fun takeLevel(): DoubleArray
     fun isLost(): Boolean
     fun setLogFile(path: String)
     fun info(): String
@@ -125,6 +126,7 @@ object Engine : EngineApi {
     override fun isStreamError(): Boolean = impl.isStreamError()
     override fun msSinceData(): Int = impl.msSinceData()
     override fun overruns(): Long = impl.overruns()
+    override fun takeLevel(): DoubleArray = impl.takeLevel()
     override fun isLost(): Boolean = impl.isLost()
     override fun setLogFile(path: String) = impl.setLogFile(path)
     override fun info(): String = impl.info()
@@ -223,6 +225,7 @@ object Engine : EngineApi {
         override fun isStreamError(): Boolean = NativeSdr.isStreamError()
         override fun msSinceData(): Int = NativeSdr.msSinceData()
         override fun overruns(): Long = NativeSdr.overruns()
+        override fun takeLevel(): DoubleArray = NativeSdr.takeLevel()
         override fun isLost(): Boolean = NativeSdr.isLost()
         override fun setLogFile(path: String) = NativeSdr.setLogFile(path)
         override fun info(): String = NativeSdr.info()
