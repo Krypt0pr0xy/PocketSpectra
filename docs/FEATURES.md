@@ -17,7 +17,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **Kurzwelle**: Lang-, Mittel- und Kurzwelle mit RTL-SDR Blog V4 oder mit Direct Sampling (V3).
 - **Eigene Verstärkungsregelung**: Mit Gain „Automatisch“ regelt die App statt der Tuner-Automatik, mit einem Profil je Signalart (ADS-B, DAB+, Datenpakete, Digitalfunk, Satelliten, Analog). Sie misst Pegel und Übersteuerung, stellt die Verstärkung in kleinen Schritten nach und merkt sich den Wert je Stick und Funktion.
 - **Frequenzkorrektur** je Stick, automatisch kalibriert an UKW-RDS- und DAB+-Sendern.
-- **Störlinien-Filter**: erkennt Störträger, die im Stick oder im Ladegerät entstehen, und entfernt sie; einzelne Störungen auch von Hand per Knopf „Störung“.
+- **Störlinien-Filter**: erkennt Störlinien, die im Stick entstehen, zeigt sie im Spektrum und lässt den Scanner sie überspringen; bei DAB+, AIS und ACARS werden sie außerhalb des genutzten Spektrums entfernt. Einzelne Störungen (z. B. ein Pfeifton oder die Linien eines Ladegeräts) markierst du von Hand per Knopf „Störung“: Sie werden in jeder Empfangsart entfernt, auch im gehörten Kanal, nur der Träger des Senders in AM und FM nie.
 - **SNR-Anzeige** (Signal-Rausch-Abstand) der laufenden Funktion oben in der App und in der Benachrichtigung.
 - **Empfang im Hintergrund** mit Benachrichtigung, Sperrbildschirm-Steuerung, Kopfhörer- und Autotasten.
 
