@@ -11,8 +11,17 @@ import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 
-/** A position with its accuracy in metres (null if the provider gives none). */
-data class OwnFix(val lat: Double, val lon: Double, val accuracyM: Float? = null)
+/** A position with its accuracy in metres (null if the provider gives none) and when it was measured (ms). */
+data class OwnFix(val lat: Double, val lon: Double, val accuracyM: Float? = null, val time: Long = System.currentTimeMillis())
+
+/**
+ * Providers for one current position with the coarse permission, best first, among the
+ * [enabled] ones. Android 12+ (API 31): fused, then network, then GPS (coarse apps may use every
+ * provider there and get a coarse position). Android 9-11: network only, GPS needs the fine
+ * permission; a phone without a network location provider (no Google services) gets none.
+ */
+internal fun providerOrder(sdk: Int, enabled: Collection<String>): List<String> =
+    (if (sdk >= 31) listOf("fused", "network", "gps") else listOf("network")).filter { it in enabled }
 
 /**
  * The phone's position for the own-position button on the maps, with the platform location
@@ -43,23 +52,23 @@ object CurrentLocation {
     }
 
     /**
-     * One current position, then the request ends (no tracking). Coarse permission: the fused
-     * provider (Android 12+) or the network provider; GPS only from Android 12, where coarse
-     * apps may use it. [onResult] gets null when no provider answers (the platform gives up
-     * after about 30 s). Runs [onResult] on the main thread.
+     * One current position, then the request ends (no tracking); the provider from
+     * [providerOrder]. [onResult] gets null when no provider answers (the platform gives up after
+     * about 30 s) and runs on the main thread. Returns the cancel: after it, [onResult] is not called.
      */
     @SuppressLint("MissingPermission")
-    fun requestOnce(ctx: Context, onResult: (OwnFix?) -> Unit) {
+    fun requestOnce(ctx: Context, onResult: (OwnFix?) -> Unit): () -> Unit {
         val lm = lm(ctx)
         val on = runCatching { lm.getProviders(true) }.getOrDefault(emptyList())
-        val order = if (Build.VERSION.SDK_INT >= 31) listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
-        else listOf(LocationManager.NETWORK_PROVIDER)
-        val provider = order.firstOrNull { it in on }
-        if (!granted(ctx) || provider == null) { onResult(null); return }
+        val provider = providerOrder(Build.VERSION.SDK_INT, on).firstOrNull()
+        if (!granted(ctx) || provider == null) { onResult(null); return {} }
+        val signal = CancellationSignal()
+        var cancelled = false
         runCatching {
-            LocationManagerCompat.getCurrentLocation(lm, provider, CancellationSignal(), ContextCompat.getMainExecutor(ctx)) { onResult(it?.toFix()) }
-        }.onFailure { onResult(null) }
+            LocationManagerCompat.getCurrentLocation(lm, provider, signal, ContextCompat.getMainExecutor(ctx)) { if (!cancelled) onResult(it?.toFix()) }
+        }.onFailure { onResult(null); return {} }
+        return { cancelled = true; signal.cancel() }
     }
 
-    private fun Location.toFix() = OwnFix(latitude, longitude, if (hasAccuracy()) accuracy else null)
+    private fun Location.toFix() = OwnFix(latitude, longitude, if (hasAccuracy()) accuracy else null, time)
 }

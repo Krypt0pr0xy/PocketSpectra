@@ -5576,11 +5576,19 @@
 "ui/MapControls.kt:79"
 ],
 [
-"Ohne Standort-Erlaubnis zeigt die Karte den zuletzt bekannten Standort.",
+"Ohne Standort-Erlaubnis zeigt die Karte den zuletzt bekannten Standort. Erlauben unter Einstellungen → Apps → Pocket Spectra → Berechtigungen.",
 "ui/MapControls.kt:80"
 ],
 [
 "Kein aktueller Standort empfangen. Die Karte zeigt den zuletzt bekannten.",
 "ui/MapControls.kt:81"
+],
+[
+"Ohne Standort-Erlaubnis ist kein Standort bekannt. Erlauben unter Einstellungen → Apps → Pocket Spectra → Berechtigungen oder unter Digital → Satelliten → Standort eingeben.",
+"ui/MapControls.kt:145"
+],
+[
+"Standort wird bestimmt …",
+"ui/MapControls.kt:194"
 ]
 ]

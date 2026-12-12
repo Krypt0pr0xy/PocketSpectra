@@ -122,7 +122,7 @@ fun AircraftMap(
     Box(modifier.background(Color(0xFFF2EFE9))) {
         Canvas(
             Modifier.matchParentSize()
-                .pointerInput(Unit) { detectDragGestures { ch, d -> ch.consume(); center = (center.first - d.x) to (center.second - d.y) } }
+                .pointerInput(Unit) { detectDragGestures(onDragStart = { OwnPosition.userMoved() }) { ch, d -> ch.consume(); center = (center.first - d.x) to (center.second - d.y) } }
                 .pointerInput(Unit) {
                     detectTapGestures { p ->
                         val mv = mapView()
@@ -136,6 +136,7 @@ fun AircraftMap(
                     val dz = if (ch.scrollDelta.y < 0) 0.5 else -0.5
                     val nz = (zoom + dz).coerceIn(3.0, 18.0)
                     if (nz != zoom) {
+                        OwnPosition.userMoved()
                         // keep the point under the mouse in place
                         val px = ch.position
                         val wx = center.first - size.width / 2.0 + px.x

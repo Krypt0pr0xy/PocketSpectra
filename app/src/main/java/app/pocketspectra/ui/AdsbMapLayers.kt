@@ -126,7 +126,8 @@ internal class AircraftOverlay(private val density: Float) : Overlay() {
             c.drawCircle(pt.x.toFloat(), pt.y.toFloat(), 5 * density, fill)
         }
         // own position: blue dot with a white edge, the accuracy as a light circle around it
-        me?.let { f ->
+        // (only for a recent fix: an old one would claim a position that may be gone)
+        me?.takeIf { ownFixFresh(it, System.currentTimeMillis()) }?.let { f ->
             proj.toPixels(GeoPoint(f.lat, f.lon), pt)
             val x = pt.x.toFloat(); val y = pt.y.toFloat()
             f.accuracyM?.let { acc ->

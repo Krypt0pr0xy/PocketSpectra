@@ -3,6 +3,9 @@ package app.pocketspectra.ui
 
 import app.pocketspectra.data.OwnFix
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -35,12 +38,62 @@ class MapCentreTest {
 
     @Test fun permissionRefusedFallsBackToTheStoredPosition() {
         assertEquals(CentrePlan(stored, request = false, hint = MapHint.DENIED_LAST), planDenied(stored))
-        assertEquals(CentrePlan(null, request = false, hint = MapHint.NO_POSITION), planDenied(null))
+        // the message says where to allow it (also after "don't ask again", when no dialog comes)
+        assertEquals(CentrePlan(null, request = false, hint = MapHint.DENIED_NONE), planDenied(null))
     }
 
     @Test fun linuxUsesTheEnteredPositionOnly() {
         // no location service: no request, no "switched off" message
         assertEquals(CentrePlan(stored, request = false, hint = MapHint.NONE), planTap(service = false, enabled = false, immediate = stored))
         assertEquals(CentrePlan(null, request = false, hint = MapHint.NO_POSITION), planTap(service = false, enabled = false, immediate = null))
+    }
+
+    @Test fun aRunningRequestShowsAsPending() {
+        val r = CentreRequest()
+        assertFalse(r.pending)
+        val t = r.start(gestures = 0)
+        assertTrue(r.pending)
+        assertEquals(Arrival.MOVE, r.arrive(t, gestures = 0))
+        assertFalse(r.pending)
+    }
+
+    @Test fun aSecondTapCancelsTheFirstRequest() {
+        val r = CentreRequest()
+        var cancelled = 0
+        val first = r.start(gestures = 0)
+        r.attach(first) { cancelled++ }
+        val second = r.start(gestures = 0)
+        assertEquals("the platform request of the first tap is cancelled", 1, cancelled)
+        assertNull("a late answer to the first tap does nothing", r.arrive(first, gestures = 0))
+        assertTrue(r.pending)
+        assertEquals(Arrival.MOVE, r.arrive(second, gestures = 0))
+    }
+
+    @Test fun nothingHappensAfterCancel() {
+        // leaving the screen cancels: no map move, no message, no dot
+        val r = CentreRequest()
+        var cancelled = 0
+        val t = r.start(gestures = 0)
+        r.attach(t) { cancelled++ }
+        r.cancel()
+        assertEquals(1, cancelled)
+        assertFalse(r.pending)
+        assertNull(r.arrive(t, gestures = 0))
+        // a cancel that comes in after the request was replaced is run at once
+        r.attach(t) { cancelled++ }
+        assertEquals(2, cancelled)
+    }
+
+    @Test fun aLateFixAfterTheUserMovedTheMapOnlyMovesTheDot() {
+        val r = CentreRequest()
+        val t = r.start(gestures = 4)
+        assertEquals(Arrival.DOT_ONLY, r.arrive(t, gestures = 5))
+    }
+
+    @Test fun theDotIsDrawnForFiveMinutes() {
+        val f = OwnFix(47.0, 8.0, 50f, time = 1_000_000L)
+        assertTrue(ownFixFresh(f, 1_000_000L + OWN_FIX_MAX_AGE_MS))
+        assertFalse(ownFixFresh(f, 1_000_000L + OWN_FIX_MAX_AGE_MS + 1))
+        assertEquals(5 * 60_000L, OWN_FIX_MAX_AGE_MS)
     }
 }

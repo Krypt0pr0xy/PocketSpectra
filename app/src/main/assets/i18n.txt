@@ -4357,8 +4357,8 @@ zh 许可证全文 {0}
 en No location known. Enter it under Digital → Satellites → Location.
 es No se conoce ninguna ubicación. Introdúcela en Digital → Satélites → Ubicación.
 fr Aucune position connue. Saisissez-la sous Numérique → Satellites → Position.
-pt Nenhuma localização conhecida. Digite em Digital → Satélites → Localização.
-zh 未知位置。请在 数字 → 卫星 → 位置 中输入。
+pt Nenhuma localização conhecida. Digite-a em Digital → Satélites → Localização.
+zh 尚无已知位置。请在 数字 → 卫星 → 位置 中输入。
 @ Standort ist ausgeschaltet. Die Karte zeigt den zuletzt bekannten Standort.
 en Location is switched off. The map shows the last known location.
 es La ubicación está desactivada. El mapa muestra la última ubicación conocida.
@@ -4369,20 +4369,32 @@ zh 定位已关闭。地图显示最后已知的位置。
 en Location is switched off. Switch it on or enter it under Digital → Satellites → Location.
 es La ubicación está desactivada. Actívala o introdúcela en Digital → Satélites → Ubicación.
 fr La localisation est désactivée. Activez-la ou saisissez la position sous Numérique → Satellites → Position.
-pt A localização está desligada. Ligue-a ou digite em Digital → Satélites → Localização.
+pt A localização está desligada. Ligue-a ou digite-a em Digital → Satélites → Localização.
 zh 定位已关闭。请开启定位，或在 数字 → 卫星 → 位置 中输入。
-@ Ohne Standort-Erlaubnis zeigt die Karte den zuletzt bekannten Standort.
-en Without location permission the map shows the last known location.
-es Sin permiso de ubicación, el mapa muestra la última ubicación conocida.
-fr Sans autorisation de localisation, la carte affiche la dernière position connue.
-pt Sem permissão de localização, o mapa mostra a última localização conhecida.
-zh 没有定位权限，地图显示最后已知的位置。
+@ Ohne Standort-Erlaubnis zeigt die Karte den zuletzt bekannten Standort. Erlauben unter Einstellungen → Apps → Pocket Spectra → Berechtigungen.
+en Without location permission the map shows the last known location. Allow it under Settings → Apps → Pocket Spectra → Permissions.
+es Sin permiso de ubicación, el mapa muestra la última ubicación conocida. Permítelo en Ajustes → Aplicaciones → Pocket Spectra → Permisos.
+fr Sans autorisation de localisation, la carte affiche la dernière position connue. Autorisez-la sous Paramètres → Applications → Pocket Spectra → Autorisations.
+pt Sem permissão de localização, o mapa mostra a última localização conhecida. Permita em Configurações → Apps → Pocket Spectra → Permissões.
+zh 没有定位权限，地图显示最后已知的位置。可在 设置 → 应用 → Pocket Spectra → 权限 中允许。
+@ Ohne Standort-Erlaubnis ist kein Standort bekannt. Erlauben unter Einstellungen → Apps → Pocket Spectra → Berechtigungen oder unter Digital → Satelliten → Standort eingeben.
+en Without location permission no location is known. Allow it under Settings → Apps → Pocket Spectra → Permissions or enter it under Digital → Satellites → Location.
+es Sin permiso de ubicación no se conoce ninguna ubicación. Permítelo en Ajustes → Aplicaciones → Pocket Spectra → Permisos o introdúcela en Digital → Satélites → Ubicación.
+fr Sans autorisation de localisation, aucune position n’est connue. Autorisez-la sous Paramètres → Applications → Pocket Spectra → Autorisations ou saisissez la position sous Numérique → Satellites → Position.
+pt Sem permissão de localização, nenhuma localização é conhecida. Permita em Configurações → Apps → Pocket Spectra → Permissões ou digite-a em Digital → Satélites → Localização.
+zh 没有定位权限，尚无已知位置。可在 设置 → 应用 → Pocket Spectra → 权限 中允许，或在 数字 → 卫星 → 位置 中输入。
 @ Kein aktueller Standort empfangen. Die Karte zeigt den zuletzt bekannten.
 en No current location received. The map shows the last known one.
 es No se recibió ninguna ubicación actual. El mapa muestra la última conocida.
 fr Aucune position actuelle reçue. La carte affiche la dernière connue.
 pt Nenhuma localização atual recebida. O mapa mostra a última conhecida.
 zh 未收到当前位置。地图显示最后已知的位置。
+@ Standort wird bestimmt …
+en Determining location …
+es Determinando la ubicación …
+fr Localisation en cours …
+pt Determinando a localização …
+zh 正在确定位置 …
 @ Zum eigenen Standort
 en Go to my location
 es Ir a mi ubicación
