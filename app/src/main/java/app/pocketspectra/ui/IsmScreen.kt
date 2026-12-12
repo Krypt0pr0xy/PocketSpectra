@@ -57,6 +57,7 @@ fun IsmScreen() {
     val devices by Radio.rtl433.devices.collectAsState()
     val captures by Radio.rtl433.captures.collectAsState()
     val messages by Radio.rtl433.messages.collectAsState()
+    val packets by Radio.rtl433.packets.collectAsState()
     val error by Radio.rtl433.error.collectAsState()
     val active = fn == Function.ISM
     var detail by remember { mutableStateOf<SignalCapture?>(null) }
@@ -132,6 +133,19 @@ fun IsmScreen() {
                         color = TextDim,
                         fontSize = Type.Body,
                     )
+                }
+            }
+            // packets arrive, but no decoder knows them: say so, the receiver itself works
+            if (active && packets.received > packets.decoded) {
+                item {
+                    Column {
+                        Text(
+                            tr("{0} Funksignale empfangen, davon {1} von einem bekannten Gerät. Unbekannte Signale (z. B. Fernbedienungen, Funkgeräte, LoRa) zeigt die Signalanalyse.", packets.received, packets.decoded),
+                            color = TextDim,
+                            fontSize = Type.Caption,
+                        )
+                        TextButton(onClick = { Radio.setIsmAnalyze(true) }) { Text(tr("Signalanalyse")) }
+                    }
                 }
             }
             items(devices, key = { it.key }) { d -> DeviceCard(d, now) }
