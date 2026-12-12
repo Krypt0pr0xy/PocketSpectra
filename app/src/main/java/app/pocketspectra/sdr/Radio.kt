@@ -2051,17 +2051,18 @@ object Radio : UsbConnector.Listener {
     /**
      * One channel of the DAB+ search; true if the decoder found an ensemble. The gain is set before
      * the channel is tuned and stays while the decoder decides ([dabScanDetect]): the channel's own
-     * stored gain or the profile's start, never what the channel before left (an empty channel took
-     * it to the top in 1.17.1). Only a channel without sync whose readings show overload (clipping
-     * or a level well over the window) gets an acquisition, then the decoder starts again at the
-     * gain found and decides once more.
+     * stored gain or [DAB_SCAN_START_TENTH], never what the channel before left (an empty channel
+     * took it to the top in 1.17.1, and the next strong ensemble clipped). A channel whose readings
+     * show overload (clipping or a level well over the window) gets an acquisition, also when it
+     * synced (an ensemble that clips may still fail on its service list), then the decoder starts
+     * again at the gain found and decides once more.
      */
     internal suspend fun dabScanChannel(name: String, freq: Long): Boolean {
         val network = _source.value.network
         val held = dabScanStartGain(name)
         Engine.dabTune(freq, true)
         var signal = dabScanDetect(dabScanDetectMs(network))
-        if (signal != 1 && held && dabScanOverloaded() && dabScanAcquire(network)) {
+        if (held && dabScanOverloaded() && dabScanAcquire(network)) {
             Engine.dabTune(freq, true)
             signal = dabScanDetect(dabScanDetectMs(network))
         }
@@ -2074,7 +2075,7 @@ object Radio : UsbConnector.Listener {
         val gains = controlGains()
         if (gains.isEmpty()) return false
         val stored = deviceKey?.let { prefs.autoGainFor(it, "DAB:$channel") }
-        val g = AutoGain.nearest(gains, stored ?: ag.profile.startTenthDb)
+        val g = AutoGain.nearest(gains, stored ?: DAB_SCAN_START_TENTH)
         dabScanHold = true
         if (g != autoGainTenth) {
             AppLog.i("Gain auto ${ag.profile.name}: ${autoGainTenth / 10.0} -> ${g / 10.0} dB (Suchlauf $channel)")
@@ -3867,12 +3868,16 @@ object Radio : UsbConnector.Listener {
      * the steps of a search or of tuning within a band only restart the measurement.
      */
     private const val GAIN_ACQUIRE_HZ = 5_000_000L
-    /**
-     * DAB+ scan: acquisition rounds per channel. Two find any channel from any gain (a 20 dB drop
-     * on clipping, then the jump); tracking refines on the channel that is then played.
-     */
-    /** DAB+ search: a channel without sync whose level lies this far over the window is overloaded at the search's gain. */
+    /** DAB+ search: a channel whose level lies this far over the window is overloaded at the search's gain. */
     private const val DAB_SCAN_LOUD_DB = 6.0
+
+    /**
+     * DAB+ search: the gain a channel without a stored gain is searched with (0.1 dB; 40.2 dB on an
+     * R820T). Higher than the profile's start (30 dB): weak ensembles need it against the 8-bit
+     * quantisation and the tuner's own noise, which is lowest with the LNA near its top; strong
+     * ensembles overload there and get an acquisition ([dabScanOverloaded]).
+     */
+    internal const val DAB_SCAN_START_TENTH = 400
     /** The engine measures no level this long after a change on rtl_tcp (kNetLevelSkipMs in engine.h). */
     private const val NET_LEVEL_SKIP_MS = 400L
     private const val RECONNECT_TIMEOUT_MS = 90_000L

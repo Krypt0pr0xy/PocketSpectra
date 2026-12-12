@@ -286,6 +286,11 @@ class RadioFunctionTest {
      * [syncUpTo] (0.1 dB); every other channel reports "no signal" after [emptyAfterMs] (null:
      * never). Services appear a second after sync. Records the gain at every (re)start and every
      * gain change after a (re)start until the verdict.
+     *
+     * The times are not measured on a stick. welle.io (ofdm-processor.cpp, scan mode) reports "no
+     * signal" after five failed sync attempts, about 0.55 s of samples, and presence at its first
+     * successful findIndex, typically 0.1-0.3 s after the start: [emptyAfterMs] 600 follows the
+     * first; the later sync times (up to 3 s) are invented to test the bounds.
      */
     private inner class FakeDab(val ensembles: Map<Long, Long>, val emptyAfterMs: Long? = 600, val syncUpTo: Int = Int.MAX_VALUE) {
         var center = 0L
@@ -410,9 +415,9 @@ class RadioFunctionTest {
         try {
             Radio.prefs.setAutoGainFor("scan-stick", "DAB:5C", 254)
             val dab = FakeDab(mapOf(strong to 400L), syncUpTo = 229).apply { install() }
-            val start = AutoGain.nearest(r820t, AutoGain.DAB.startTenthDb)
+            val start = AutoGain.nearest(r820t, Radio.DAB_SCAN_START_TENTH)
             for ((name, freq) in listOf("5A" to 174_928_000L, "5B" to 176_640_000L, "5C" to 178_352_000L)) scanChannel(name, freq)
-            assertEquals("start gain, the stored gain of 5C", listOf(start, start, 254), dab.startGains)
+            assertEquals("the search's start gain, the stored gain of 5C", listOf(start, start, 254), dab.startGains)
             dab.startGains.clear()
             val (found, ms) = scanChannel("5D", strong)
             assert(found) { "overloaded ensemble not found" }
@@ -421,6 +426,28 @@ class RadioFunctionTest {
             assert(ms <= Radio.dabScanDetectMs(false) * 2 + Radio.dabScanAcquireMs(false)) { "took $ms ms" }
             assertEquals("gain changed while the decoder decided", 0, dab.changedWhileDeciding)
             assert(dab.startGains.none { it == r820t.last() })
+        } finally { dabStickDone() }
+    }
+
+    /**
+     * An ensemble that syncs although it clips at the search's gain (its service list might still
+     * fail): it is acquired all the same, the decoder starts again at the gain found and syncs.
+     */
+    @Test fun dabSearchAcquiresAnOverloadedChannelThatSynced() {
+        val strong = 180_064_000L
+        dabStick { c, g -> if (c == strong) -30.0 + g / 10.0 else -75.0 + g / 10.0 }
+        try {
+            val dab = FakeDab(mapOf(strong to 200L)).apply { install() }
+            val (found, _) = scanChannel("5D", strong)
+            assert(found)
+            assertEquals("decoder started again after the acquisition", 2, dab.startGains.size)
+            assert(dab.startGains[1] < dab.startGains[0]) { "restarted at ${dab.startGains}" }
+            // and an ensemble that syncs without overload is not touched
+            dab.startGains.clear()
+            FakeDab(mapOf(178_352_000L to 200L)).apply { install() }.let { quiet ->
+                assert(scanChannel("5C", 178_352_000L).first)
+                assertEquals(1, quiet.startGains.size)
+            }
         } finally { dabStickDone() }
     }
 
