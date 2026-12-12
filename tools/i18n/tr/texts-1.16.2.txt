@@ -1,197 +1,197 @@
-#1338
+#1349
 en Aircraft transponders (ADS-B tab)
 es Transpondedores de aviones (pestaña ADS-B)
 fr Transpondeurs d’avions (onglet ADS-B)
 pt Transponders de aviões (aba ADS-B)
 zh 飞机应答机（ADS-B 页）
-#1337
+#1348
 en No RTL-SDR stick found. Plug the stick in (on a phone with a USB OTG adapter).
 es No se encontró ningún stick RTL-SDR. Conecta el stick (en el móvil, con un adaptador USB OTG).
 fr Aucune clé RTL-SDR trouvée. Branchez la clé (sur un téléphone, avec un adaptateur USB OTG).
 pt Nenhum stick RTL-SDR encontrado. Conecte o stick (no celular, com um adaptador USB OTG).
 zh 未找到 RTL-SDR 接收器。请连接接收器（手机需使用 USB OTG 转接头）。
-#1342
+#1353
 en Sends the 24-bit address (ICAO hex code) and callsign of every received aircraft to adsbdb.com (type, registration, route); photos from the address adsbdb.com gives
 es Envía la dirección de 24 bits (código hexadecimal OACI) y el indicativo de cada avión recibido a adsbdb.com (tipo, matrícula, ruta); fotos de la dirección que indica adsbdb.com
 fr Envoie l’adresse 24 bits (code hexadécimal OACI) et l’indicatif de chaque avion reçu à adsbdb.com (type, immatriculation, route) ; photos depuis l’adresse indiquée par adsbdb.com
 pt Envia o endereço de 24 bits (código hexadecimal ICAO) e o indicativo de cada avião recebido para adsbdb.com (tipo, matrícula, rota); fotos do endereço que o adsbdb.com indica
 zh 将收到的每架飞机的 24 位地址（ICAO 十六进制码）和呼号发送到 adsbdb.com（机型、注册号、航线）；照片来自 adsbdb.com 给出的地址
-#1343
+#1354
 en When off, the app shows only what the aircraft transmit themselves. When on, the 24-bit address (ICAO hex code) and callsign of every received aircraft are sent to adsbdb.com to look up type, registration and route; photos come from the address adsbdb.com gives. Can be changed later: Radar → “Photos & details online”.
 es Desactivado, la app solo muestra lo que emiten los propios aviones. Activado, la dirección de 24 bits (código hexadecimal OACI) y el indicativo de cada avión recibido se envían a adsbdb.com para consultar tipo, matrícula y ruta; las fotos proceden de la dirección que indica adsbdb.com. Se puede cambiar después: Radar → «Fotos y detalles en línea».
 fr Désactivé, l’appli n’affiche que ce que les avions émettent eux-mêmes. Activé, l’adresse 24 bits (code hexadécimal OACI) et l’indicatif de chaque avion reçu sont envoyés à adsbdb.com pour rechercher le type, l’immatriculation et la route ; les photos viennent de l’adresse indiquée par adsbdb.com. Modifiable plus tard : Radar → « Photos et détails en ligne ».
 pt Desligado, o app mostra só o que os próprios aviões transmitem. Ligado, o endereço de 24 bits (código hexadecimal ICAO) e o indicativo de cada avião recebido são enviados para adsbdb.com para consultar tipo, matrícula e rota; as fotos vêm do endereço que o adsbdb.com indica. Pode ser alterado depois: Radar → “Fotos e detalhes online”.
 zh 关闭时，应用只显示飞机自身发送的内容。开启后，收到的每架飞机的 24 位地址（ICAO 十六进制码）和呼号会发送到 adsbdb.com，用于查询机型、注册号和航线；照片来自 adsbdb.com 给出的地址。以后可更改：雷达 →“在线照片和详情”。
-#1339
+#1350
 en Off until you turn it on in the ADS-B tab. Then for every received aircraft, also in the background. The 24-bit address (ICAO hex code) and the callsign are transmitted.
 es Desactivado hasta que lo actives en la pestaña ADS-B. Después, para cada avión recibido, también en segundo plano. Se transmiten la dirección de 24 bits (código hexadecimal OACI) y el indicativo.
 fr Désactivé jusqu’à ce que vous l’activiez dans l’onglet ADS-B. Ensuite pour chaque avion reçu, aussi en arrière-plan. L’adresse 24 bits (code hexadécimal OACI) et l’indicatif sont transmis.
 pt Desligado até você ligar na aba ADS-B. Depois, para cada avião recebido, também em segundo plano. São transmitidos o endereço de 24 bits (código hexadecimal ICAO) e o indicativo.
 zh 默认关闭，直到你在 ADS-B 标签页中开启。之后对收到的每架飞机都会查询，后台运行时也是如此。会传输 24 位地址（ICAO 十六进制码）和呼号。
-#1340
+#1351
 en The server you enter in the settings or tap in the search results. The search asks the addresses of your local network (Wi-Fi or Ethernet, private networks only) for rtl_tcp: once when the app starts without a stick, and when you tap “Search the network for servers”. It never connects by itself.
 es El servidor que introduces en los ajustes o tocas en los resultados de la búsqueda. La búsqueda pregunta a las direcciones de tu red local (Wi-Fi o Ethernet, solo redes privadas) por rtl_tcp: una vez cuando la app se inicia sin stick, y cuando tocas «Buscar servidores en la red». Nunca se conecta por sí sola.
 fr Le serveur que vous saisissez dans les paramètres ou touchez dans les résultats de la recherche. La recherche interroge les adresses de votre réseau local (Wi-Fi ou Ethernet, réseaux privés uniquement) sur rtl_tcp : une fois quand l’app démarre sans clé, et quand vous touchez « Rechercher des serveurs sur le réseau ». Elle ne se connecte jamais d’elle-même.
 pt O servidor que você informa nas configurações ou toca nos resultados da busca. A busca pergunta aos endereços da sua rede local (Wi-Fi ou Ethernet, só redes privadas) por rtl_tcp: uma vez quando o app inicia sem stick, e quando você toca em “Procurar servidores na rede”. Ela nunca se conecta sozinha.
 zh 你在设置中输入的服务器，或在搜索结果中点按的服务器。搜索会向你本地网络（Wi-Fi 或以太网，仅限私有网络）中的地址询问 rtl_tcp：在应用无接收器启动时一次，以及你点按“在网络中搜索服务器”时。它从不自行连接。
-#1344
+#1355
 en Digital voice: amateur radio repeaters (DMR, mostly 438–439 MHz) and digital PMR446 (dPMR, here the 16 channels from 446.1 to 446.2 MHz). Encrypted calls stay silent.
 es Radio de voz digital: repetidores de radioaficionados (DMR, normalmente 438–439 MHz) y PMR446 digital (dPMR, aquí los 16 canales de 446,1 a 446,2 MHz). Las llamadas cifradas quedan en silencio.
 fr Phonie numérique : relais radioamateurs (DMR, surtout 438–439 MHz) et PMR446 numérique (dPMR, ici les 16 canaux de 446,1 à 446,2 MHz). Les appels chiffrés restent muets.
 pt Voz digital: repetidoras de radioamador (DMR, geralmente 438–439 MHz) e PMR446 digital (dPMR, aqui os 16 canais de 446,1 a 446,2 MHz). Chamadas criptografadas ficam mudas.
 zh 数字语音：业余无线电中继（DMR，多在 438–439 MHz）和数字 PMR446（dPMR，此处为 446.1–446.2 MHz 的 16 个信道）。加密通话保持静音。
-#1345
+#1356
 en Motorola trunked radio: shown is what the repeater itself broadcasts – rest channel, site, neighbours and the busy channels with talk group or called radio ID. The app stays on this frequency and does not follow the rest channel.
 es Radio troncal de Motorola: se muestra lo que emite el propio repetidor: canal de reposo, sitio, vecinos y los canales ocupados con grupo de conversación o ID de radio llamado. La app se queda en esta frecuencia y no sigue el canal de reposo.
 fr Radio à ressources partagées Motorola : est affiché ce que le relais diffuse lui-même – canal de repos, site, voisins et les canaux occupés avec groupe de conversation ou ID radio appelé. L’app reste sur cette fréquence et ne suit pas le canal de repos.
 pt Rádio troncalizado da Motorola: mostra-se o que a própria repetidora transmite – canal de repouso, site, vizinhos e os canais ocupados com grupo de conversa ou ID de rádio chamado. O app fica nesta frequência e não segue o canal de repouso.
 zh 摩托罗拉集群通信：显示的是中继台自身广播的内容——空闲信道、站点、相邻站点，以及占用信道及其通话组或被叫电台 ID。应用停留在此频率，不跟随空闲信道。
-#1341
+#1352
 en Own decoders in the app: radio DSP with RDS, automatic FM bandwidth, stereo blending, noise reduction, auto fine tuning and stick calibration, AIS, ACARS, VDL2, APRS parsing, 9600 Bd packet radio (G3RUH), radiosondes (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, the network displays for TETRA, Tetrapol and P25, NOAA APT, Morse, RTTY, weather fax, DCF77, rtl_tcp connection and the antenna calculator. Constants and frame layouts were checked against dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 and the sonde decoders by rs1729 (read only, none of them included).
 es Decodificadores propios de la app: DSP de radio con RDS, ancho de banda FM automático, transición estéreo, reducción de ruido, sintonía fina automática y calibración del stick, AIS, ACARS, VDL2, análisis APRS, packet radio a 9600 Bd (G3RUH), radiosondas (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, las indicaciones de red de TETRA, Tetrapol y P25, NOAA APT, Morse, RTTY, radiofax meteorológico, DCF77, conexión rtl_tcp y la calculadora de antenas. Las constantes y la estructura de tramas se contrastaron con dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 y los decodificadores de sondas de rs1729 (solo leídos, ninguno incluido).
 fr Décodeurs propres à l’application : DSP radio avec RDS, bande passante FM automatique, fondu stéréo, réduction du bruit, accord fin automatique et calibrage de la clé, AIS, ACARS, VDL2, analyse APRS, packet radio à 9600 Bd (G3RUH), radiosondes (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, les affichages réseau TETRA, Tetrapol et P25, NOAA APT, Morse, RTTY, fax météo, DCF77, connexion rtl_tcp et calculateur d’antenne. Les constantes et la structure des trames ont été vérifiées par rapport à dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 et aux décodeurs de sondes de rs1729 (seulement lus, aucun n’est inclus).
 pt Decodificadores próprios do app: DSP de rádio com RDS, largura de banda FM automática, transição estéreo, redução de ruído, sintonia fina automática e calibração do stick, AIS, ACARS, VDL2, análise APRS, packet radio a 9600 Bd (G3RUH), radiossondas (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, as exibições de rede TETRA, Tetrapol e P25, NOAA APT, Morse, RTTY, fax meteorológico, DCF77, conexão rtl_tcp e a calculadora de antenas. Constantes e estrutura de quadros foram conferidas com dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 e os decodificadores de sondas de rs1729 (apenas lidos, nenhum incluído).
 zh 应用自带解码器：带 RDS 的收音机 DSP、FM 自动带宽、立体声渐变、降噪、自动微调与接收器校准、AIS、ACARS、VDL2、APRS 解析、9600 Bd 分组无线电（G3RUH）、探空仪（RS41、DFM、M10、M20）、DMR、dPMR、D-STAR、System Fusion、M17、TETRA/Tetrapol/P25 网络显示、NOAA APT、莫尔斯、RTTY、气象传真、DCF77、rtl_tcp 连接以及天线计算器。常量和帧结构对照了 dumpvdl2、dsd-fme、SDRTrunk、OP25、tetrapol-kit、MMDVM/MMDVMHost、ircDDBGateway、libm17 以及 rs1729 的探空仪解码器（仅阅读，均未包含其代码）。
-#1346
+#1357
 en The forecast needs your approximate location. “Locate” takes the last position the phone knows (approximate, works offline too; no new fix is taken), “Enter” lets you type coordinates.
 es La previsión necesita tu ubicación aproximada. «Determinar» toma la última posición que conoce el móvil (aproximada, también sin conexión; no se mide de nuevo), «Introducir» permite escribir coordenadas.
 fr La prévision a besoin de votre position approximative. « Déterminer » reprend la dernière position connue du téléphone (approximative, fonctionne aussi hors ligne ; aucune nouvelle mesure), « Saisir » permet d’entrer des coordonnées.
 pt A previsão precisa da sua localização aproximada. “Determinar” usa a última posição que o celular conhece (aproximada, funciona offline também; não é feita nova medição), “Digitar” permite inserir coordenadas.
 zh 预报需要你的大致位置。“定位”采用手机已知的最近一次位置（大致位置，离线也可用；不会重新定位），“输入”可手动填写坐标。
-#1353
+#1364
 en Searching 400–406 MHz for a sonde; the search stops at the first one. Launches are mostly 30 to 45 minutes before 0 and 12 h UTC, at some stations also before 6 and 18 h.
 es Buscando una sonda en 400–406 MHz; la búsqueda se detiene en la primera. Los lanzamientos suelen ser de 30 a 45 minutos antes de las 0 y las 12 h UTC, en algunas estaciones también antes de las 6 y las 18 h.
 fr Recherche d’une sonde entre 400 et 406 MHz ; la recherche s’arrête à la première. Les lâchers ont lieu le plus souvent 30 à 45 minutes avant 0 et 12 h UTC, dans certaines stations aussi avant 6 et 18 h.
 pt Buscando uma sonda em 400–406 MHz; a busca para na primeira. Lançamentos geralmente 30 a 45 minutos antes das 0 e das 12 h UTC, em algumas estações também antes das 6 e das 18 h.
 zh 正在 400–406 MHz 搜索探空仪，找到第一个即停下。通常在 UTC 0 点和 12 点前 30 至 45 分钟施放，部分站点在 6 点和 18 点前也施放。
-#1354
+#1365
 en Waiting for a sonde … Frequency unknown? “Search” goes through 400–406 MHz and stops at the first sonde. Launches are mostly 30 to 45 minutes before 0 and 12 h UTC, at some stations also before 6 and 18 h.
 es Esperando una sonda … ¿No conoces la frecuencia? «Buscar» recorre 400–406 MHz y se detiene en la primera sonda. Los lanzamientos suelen ser de 30 a 45 minutos antes de las 0 y las 12 h UTC, en algunas estaciones también antes de las 6 y las 18 h.
 fr En attente d’une sonde … Fréquence inconnue ? « Chercher » parcourt 400–406 MHz et s’arrête à la première sonde. Les lâchers ont lieu le plus souvent 30 à 45 minutes avant 0 et 12 h UTC, dans certaines stations aussi avant 6 et 18 h.
 pt Aguardando uma sonda … Não sabe a frequência? “Buscar” percorre 400–406 MHz e para na primeira sonda. Lançamentos geralmente 30 a 45 minutos antes das 0 e das 12 h UTC, em algumas estações também antes das 6 e das 18 h.
 zh 等待探空仪……不知道频率？“搜索”会扫过 400–406 MHz，在第一个探空仪处停下。通常在 UTC 0 点和 12 点前 30 至 45 分钟施放，部分站点在 6 点和 18 点前也施放。
-#1347
+#1358
 en No images yet. The NOAA satellites with APT have been switched off since 2025: APT images now come only from older WAV recordings (FM-demodulated audio, e.g. 11025 Hz). New images come from Meteor (LRPT) during a pass (button on the pass).
 es Aún no hay imágenes. Los satélites NOAA con APT están apagados desde 2025: las imágenes APT solo se obtienen ya de grabaciones WAV antiguas (audio demodulado en FM, p. ej. 11025 Hz). Las imágenes nuevas las da Meteor (LRPT) durante un pase (botón del pase).
 fr Aucune image pour l’instant. Les satellites NOAA à APT sont arrêtés depuis 2025 : les images APT ne proviennent plus que d’anciens enregistrements WAV (audio démodulé en FM, p. ex. 11025 Hz). Les nouvelles images viennent de Meteor (LRPT) pendant un passage (bouton du passage).
 pt Nenhuma imagem ainda. Os satélites NOAA com APT estão desligados desde 2025: imagens APT agora só vêm de gravações WAV antigas (áudio demodulado em FM, ex.: 11025 Hz). Imagens novas vêm do Meteor (LRPT) durante uma passagem (botão da passagem).
 zh 还没有图像。带 APT 的 NOAA 卫星自 2025 年起已停用：APT 图像只能从旧的 WAV 录音（FM 解调音频，如 11025 Hz）解码。新图像由 Meteor（LRPT）在过境时提供（点过境条目上的按钮）。
-#1348
+#1359
 en The search asks the addresses of this network (Wi-Fi or LAN) for an rtl_tcp server.
 es La búsqueda pregunta a las direcciones de esta red (Wi-Fi o LAN) por un servidor rtl_tcp.
 fr La recherche interroge les adresses de ce réseau (Wi-Fi ou LAN) pour trouver un serveur rtl_tcp.
 pt A busca pergunta aos endereços desta rede (Wi-Fi ou LAN) por um servidor rtl_tcp.
 zh 搜索会向此网络（Wi-Fi 或有线局域网）中的地址询问是否有 rtl_tcp 服务器。
-#1349
+#1360
 en No Wi-Fi or LAN connected.
 es No hay Wi-Fi ni LAN conectados.
 fr Aucun Wi-Fi ni LAN connecté.
 pt Nenhuma rede Wi-Fi ou LAN conectada.
 zh 未连接 Wi-Fi 或有线局域网。
-#1351 =
-#1352
+#1362 =
+#1363
 en The stick is plugged into another computer (e.g. BeagleBone, Raspberry Pi) running rtl_tcp: rtl_tcp -a 0.0.0.0. This device and the computer with the stick must be on the same network. 433 MHz, Meteor and ACARS also work over weak Wi-Fi; Voice, DAB+ and ADS-B need up to 40 Mbit/s, ideally with the computer cabled to the router. rtl_tcp has no password: only use it on your own network.
 es El stick está conectado a otro ordenador (p. ej. BeagleBone, Raspberry Pi) con rtl_tcp: rtl_tcp -a 0.0.0.0. Este dispositivo y el ordenador con el stick deben estar en la misma red. 433 MHz, Meteor y ACARS funcionan también con Wi-Fi débil; Voz, DAB+ y ADS-B necesitan hasta 40 Mbit/s, mejor con el ordenador conectado por cable al router. rtl_tcp no tiene contraseña: úsalo solo en tu propia red.
 fr La clé est branchée sur un autre ordinateur (p. ex. BeagleBone, Raspberry Pi) qui exécute rtl_tcp : rtl_tcp -a 0.0.0.0. Cet appareil et l’ordinateur avec la clé doivent être sur le même réseau. 433 MHz, Meteor et ACARS fonctionnent aussi avec un Wi-Fi faible ; Voix, DAB+ et ADS-B demandent jusqu’à 40 Mbit/s, idéalement avec l’ordinateur relié au routeur par câble. rtl_tcp n’a pas de mot de passe : à utiliser uniquement sur votre propre réseau.
 pt O stick está ligado a outro computador (ex.: BeagleBone, Raspberry Pi) que roda rtl_tcp: rtl_tcp -a 0.0.0.0. Este aparelho e o computador com o stick precisam estar na mesma rede. 433 MHz, Meteor e ACARS funcionam também com Wi-Fi fraco; Voz, DAB+ e ADS-B precisam de até 40 Mbit/s, de preferência com o computador ligado ao roteador por cabo. O rtl_tcp não tem senha: use só na sua própria rede.
 zh 接收器插在另一台运行 rtl_tcp 的电脑上（如 BeagleBone、Raspberry Pi）：rtl_tcp -a 0.0.0.0。本机和插着接收器的电脑必须在同一网络。433 MHz、Meteor 和 ACARS 在较弱的 Wi-Fi 下也能用；语音、DAB+ 和 ADS-B 需要最高 40 Mbit/s，电脑最好用网线连接路由器。rtl_tcp 没有密码：只在自己的网络中使用。
-#1350
+#1361
 en Does the app crash or the stick hang? The error report contains the app log, the last crashes and details of the device, system and stick, on Android also the attached USB devices – no location data and no received messages. You decide yourself whom you send it to.
 es ¿Se cierra la app o se cuelga el stick? El informe de errores contiene el registro de la app, los últimos cierres y datos del dispositivo, del sistema y del stick (en Android también los dispositivos USB conectados), sin datos de ubicación ni mensajes recibidos. Tú decides a quién se lo envías.
 fr L’application plante ou la clé se bloque ? Le rapport d’erreur contient le journal de l’application, les derniers plantages ainsi que des informations sur l’appareil, le système et la clé, sous Android aussi les périphériques USB connectés – aucune donnée de position ni message reçu. Vous décidez vous-même à qui l’envoyer.
 pt O app trava ou o stick congela? O relatório de erros contém o log do app, os últimos travamentos e dados do aparelho, do sistema e do stick (no Android também os dispositivos USB conectados) – sem dados de localização nem mensagens recebidas. Você decide para quem enviá-lo.
 zh 应用崩溃或接收器卡住？错误报告包含应用日志、最近的崩溃记录以及设备、系统和接收器信息（Android 上还包括已连接的 USB 设备）——不含位置数据和接收到的消息。发给谁由你决定。
-#1357
+#1368
 en In Germany you may use a radio receiver to listen to, or take note of in a comparable way (for example as decoded text), only messages meant for you, for radio amateurs, for the general public or for an undefined group of persons, such as broadcast and amateur radio (§ 5(1) TDDDG); doing so with other messages is a criminal offence (§ 27(1) no. 1 TDDDG). You may not tell anyone the content of other messages or the fact that you received them, even if you received them unintentionally; this is a criminal offence as well (§ 5(2), § 27(1) no. 2 TDDDG). Separately, § 201(1) no. 1 StGB makes it a criminal offence to record on a sound carrier, without authorisation, the privately spoken word of another person.
 es En Alemania solo puedes escuchar con un receptor de radio, o conocer de forma comparable (por ejemplo como texto decodificado), los mensajes destinados a ti, a los radioaficionados, al público en general o a un grupo indeterminado de personas, como la radiodifusión y la radioafición (§ 5, apdo. 1, TDDDG); hacerlo con otros mensajes es delito (§ 27, apdo. 1, n.º 1, TDDDG). No puedes comunicar a nadie el contenido de otros mensajes ni el hecho de haberlos recibido, aunque los hayas recibido sin querer; también es delito (§ 5, apdo. 2, y § 27, apdo. 1, n.º 2, TDDDG). Además, el § 201, apdo. 1, n.º 1, StGB castiga grabar sin autorización en un soporte de sonido la palabra hablada no pública de otra persona.
 fr En Allemagne, vous ne pouvez écouter avec un récepteur radio, ou prendre connaissance d’une manière comparable (par exemple sous forme de texte décodé), que les messages destinés à vous-même, aux radioamateurs, au public ou à un cercle indéterminé de personnes, comme la radiodiffusion et le trafic radioamateur (§ 5, al. 1, TDDDG) ; le faire pour d’autres messages est une infraction pénale (§ 27, al. 1, n° 1, TDDDG). Vous ne devez communiquer à personne le contenu d’autres messages ni le fait de les avoir reçus, même si vous les avez reçus involontairement ; c’est aussi une infraction pénale (§ 5, al. 2, et § 27, al. 1, n° 2, TDDDG). Par ailleurs, le § 201, al. 1, n° 1, StGB punit le fait d’enregistrer sans autorisation sur un support sonore la parole non publique d’autrui.
 pt Na Alemanha, você só pode escutar com um receptor de rádio, ou tomar conhecimento de forma comparável (por exemplo como texto decodificado), mensagens destinadas a você, aos radioamadores, ao público em geral ou a um grupo indeterminado de pessoas, como radiodifusão e radioamadorismo (§ 5, parágrafo 1, TDDDG); fazer isso com outras mensagens é crime (§ 27, parágrafo 1, item 1, TDDDG). Você não pode comunicar a ninguém o conteúdo de outras mensagens nem o fato de tê-las recebido, mesmo que as tenha recebido sem querer; isso também é crime (§ 5, parágrafo 2, e § 27, parágrafo 1, item 2, TDDDG). Além disso, o § 201, parágrafo 1, item 1, do StGB pune quem grava sem autorização, em um suporte de som, a palavra falada não pública de outra pessoa.
 zh 在德国，使用无线电接收设备只可收听或以类似方式获知（例如阅读解码后的文本）发给你本人、发给业余无线电爱好者、面向公众或面向不特定人群的消息，例如广播和业余无线电（《TDDDG》第 5 条第 1 款）；对其他消息这样做属于犯罪（《TDDDG》第 27 条第 1 款第 1 项）。其他消息的内容以及收到该消息这一事实均不得告知他人，即使是无意中收到的也一样；这同样属于犯罪（《TDDDG》第 5 条第 2 款、第 27 条第 1 款第 2 项）。此外，《StGB》第 201 条第 1 款第 1 项规定，未经许可将他人非公开的口头言论录制到录音载体上属于犯罪。
-#1359
+#1370
 en Note: many countries forbid listening to or decoding transmissions that are not meant for you, or using or passing on such transmissions; you alone are responsible for following the law where you use the app. In Germany, messages not meant for you, for radio amateurs, for the general public or for an undefined group of persons may neither be listened to nor taken note of in a comparable way, for example as decoded text (§ 5(1) TDDDG); you may not tell anyone their content or the fact that you received them, even if you received them unintentionally (§ 5(2) TDDDG). Both are criminal offences (§ 27(1) nos. 1 and 2 TDDDG). The app stores the most recently received messages on this device and sends them nowhere.
 es Aviso: muchos países prohíben escuchar o decodificar transmisiones que no van dirigidas a ti, o usar o divulgar esas transmisiones; solo tú eres responsable de cumplir la ley del lugar donde uses la app. En Alemania, los mensajes que no van dirigidos a ti, a los radioaficionados, al público en general ni a un grupo indeterminado de personas no pueden escucharse ni conocerse de forma comparable, por ejemplo como texto decodificado (§ 5, apdo. 1, TDDDG); no puedes comunicar a nadie su contenido ni el hecho de haberlos recibido, aunque los hayas recibido sin querer (§ 5, apdo. 2, TDDDG). Ambas cosas son delito (§ 27, apdo. 1, n.º 1 y 2, TDDDG). La app guarda los últimos mensajes recibidos en este dispositivo y no los envía a ningún sitio.
 fr Remarque : de nombreux pays interdisent d’écouter ou de décoder des transmissions qui ne vous sont pas destinées, ou de les utiliser ou de les divulguer ; vous êtes seul responsable du respect de la loi là où vous utilisez l’application. En Allemagne, les messages qui ne sont destinés ni à vous, ni aux radioamateurs, ni au public, ni à un cercle indéterminé de personnes ne doivent être ni écoutés ni connus d’une manière comparable, par exemple sous forme de texte décodé (§ 5, al. 1, TDDDG) ; vous ne devez communiquer à personne leur contenu ni le fait de les avoir reçus, même après une réception involontaire (§ 5, al. 2, TDDDG). Les deux sont des infractions pénales (§ 27, al. 1, n° 1 et 2, TDDDG). L’application conserve les derniers messages reçus sur cet appareil et ne les envoie nulle part.
 pt Aviso: muitos países proíbem escutar ou decodificar transmissões que não são destinadas a você, ou usar ou repassar essas transmissões; só você é responsável por cumprir a lei do lugar onde usa o app. Na Alemanha, mensagens que não são destinadas a você, aos radioamadores, ao público em geral nem a um grupo indeterminado de pessoas não podem ser escutadas nem conhecidas de forma comparável, por exemplo como texto decodificado (§ 5, parágrafo 1, TDDDG); você não pode comunicar a ninguém o conteúdo delas nem o fato de tê-las recebido, mesmo que as tenha recebido sem querer (§ 5, parágrafo 2, TDDDG). Ambas as coisas são crime (§ 27, parágrafo 1, itens 1 e 2, TDDDG). O app guarda as últimas mensagens recebidas neste aparelho e não as envia a lugar nenhum.
 zh 注意：许多国家禁止收听或解码并非发给你的无线电信号，或禁止使用、转发此类信号的内容；遵守使用地法律的责任完全由你本人承担。在德国，既不是发给你或业余无线电爱好者、也不是面向公众或不特定人群的消息，不得收听，也不得以类似方式获知，例如阅读解码后的文本（《TDDDG》第 5 条第 1 款）；其内容以及收到该消息这一事实均不得告知他人，即使是无意中收到的也一样（《TDDDG》第 5 条第 2 款）。两者均属于犯罪（《TDDDG》第 27 条第 1 款第 1 项和第 2 项）。应用会把最近收到的消息保存在本设备上，不会发送到任何地方。
-#1358
+#1369
 en Received messages (pagers, ACARS) stay on the device. Many countries forbid listening to or decoding transmissions that are not meant for you, or using or passing on such transmissions; you alone are responsible for following the law where you use the app. More under Settings → About → Legal.
 es Los mensajes recibidos (buscapersonas, ACARS) se quedan en el dispositivo. Muchos países prohíben escuchar o decodificar transmisiones que no van dirigidas a ti, o usar o divulgar esas transmisiones; solo tú eres responsable de cumplir la ley del lugar donde uses la app. Más en Ajustes → Acerca de → Aviso legal.
 fr Les messages reçus (pagers, ACARS) restent sur l’appareil. De nombreux pays interdisent d’écouter ou de décoder des transmissions qui ne vous sont pas destinées, ou de les utiliser ou de les divulguer ; vous êtes seul responsable du respect de la loi là où vous utilisez l’application. Plus d’informations dans Paramètres → À propos → Mentions légales.
 pt As mensagens recebidas (pagers, ACARS) ficam no aparelho. Muitos países proíbem escutar ou decodificar transmissões que não são destinadas a você, ou usar ou repassar essas transmissões; só você é responsável por cumprir a lei do lugar onde usa o app. Mais em Configurações → Sobre → Aspectos legais.
 zh 接收到的消息（寻呼、ACARS）只保存在设备上。许多国家禁止收听或解码并非发给你的无线电信号，或禁止使用、转发此类信号的内容；遵守使用地法律的责任完全由你本人承担。详见“设置 → 关于 → 法律说明”。
-#1360
+#1371
 en The display reads only the identity data every base station broadcasts to all terminals; it reads no calls, subscribers or short messages. Whether a cell announces encryption is shown with the cell. Many countries forbid listening to or decoding transmissions that are not meant for you, or using or passing on such transmissions; you alone are responsible for following the law where you use the app. In Germany, messages not meant for you, for radio amateurs, for the general public or for an undefined group of persons may neither be listened to nor taken note of in a comparable way, and their content and the fact that they were received may not be told to anyone, even after unintended reception; both are criminal offences (§ 5(1) and (2), § 27(1) nos. 1 and 2 TDDDG).
 es La vista solo lee los datos de identidad que cada estación base emite para todos los terminales; no lee llamadas, abonados ni mensajes cortos. Si una celda anuncia cifrado, se indica en la celda. Muchos países prohíben escuchar o decodificar transmisiones que no van dirigidas a ti, o usar o divulgar esas transmisiones; solo tú eres responsable de cumplir la ley del lugar donde uses la app. En Alemania, los mensajes que no van dirigidos a ti, a los radioaficionados, al público en general ni a un grupo indeterminado de personas no pueden escucharse ni conocerse de forma comparable, y no puede comunicarse a nadie su contenido ni el hecho de haberlos recibido, aunque la recepción haya sido involuntaria; ambas cosas son delito (§ 5, apdos. 1 y 2, y § 27, apdo. 1, n.º 1 y 2, TDDDG).
 fr L’affichage ne lit que les données d’identité que chaque station de base diffuse à tous les terminaux ; il ne lit ni appels, ni abonnés, ni messages courts. Le chiffrement annoncé par une cellule est indiqué avec la cellule. De nombreux pays interdisent d’écouter ou de décoder des transmissions qui ne vous sont pas destinées, ou de les utiliser ou de les divulguer ; vous êtes seul responsable du respect de la loi là où vous utilisez l’application. En Allemagne, les messages qui ne sont destinés ni à vous, ni aux radioamateurs, ni au public, ni à un cercle indéterminé de personnes ne doivent être ni écoutés ni connus d’une manière comparable, et ni leur contenu ni le fait de les avoir reçus ne doivent être communiqués à quiconque, même après une réception involontaire ; les deux sont des infractions pénales (§ 5, al. 1 et 2, et § 27, al. 1, n° 1 et 2, TDDDG).
 pt A visão lê apenas os dados de identidade que cada estação base transmite a todos os terminais; não lê chamadas, assinantes nem mensagens curtas. Se uma célula anuncia criptografia, isso aparece junto à célula. Muitos países proíbem escutar ou decodificar transmissões que não são destinadas a você, ou usar ou repassar essas transmissões; só você é responsável por cumprir a lei do lugar onde usa o app. Na Alemanha, mensagens que não são destinadas a você, aos radioamadores, ao público em geral nem a um grupo indeterminado de pessoas não podem ser escutadas nem conhecidas de forma comparável, e o conteúdo delas e o fato de tê-las recebido não podem ser comunicados a ninguém, mesmo após recepção involuntária; ambas as coisas são crime (§ 5, parágrafos 1 e 2, e § 27, parágrafo 1, itens 1 e 2, TDDDG).
 zh 本显示只读取每个基站向所有终端广播的标识数据，不读取通话、用户和短消息。小区是否声明加密，显示在该小区的条目中。许多国家禁止收听或解码并非发给你的无线电信号，或禁止使用、转发此类信号的内容；遵守使用地法律的责任完全由你本人承担。在德国，既不是发给你或业余无线电爱好者、也不是面向公众或不特定人群的消息，不得收听，也不得以类似方式获知；其内容以及收到该消息这一事实均不得告知他人，即使是无意中收到的也一样；两者均属于犯罪（《TDDDG》第 5 条第 1、2 款，第 27 条第 1 款第 1、2 项）。
-#1355
+#1366
 en The app uses the internet and the local network only for the following; each entry says when. The service in question sees your IP address.
 es La app usa internet y la red local solo para lo siguiente; cada entrada indica cuándo. El servicio correspondiente ve tu dirección IP.
 fr L’appli n’utilise Internet et le réseau local que pour ce qui suit ; chaque entrée indique quand. Le service concerné voit votre adresse IP.
 pt O app usa a internet e a rede local só para o que segue; cada item diz quando. O serviço em questão vê seu endereço IP.
 zh 应用仅为以下用途使用互联网和本地网络；何时使用见各项说明。相应的服务会看到你的 IP 地址。
-#1356
+#1367
 en Pocket Spectra has no account, no ads and no statistics. Received data stays on the device, except for what is listed as sent above under “Internet access”; the aircraft lookup is off until you turn it on. The location for the satellite forecast stays on the device.
 es Pocket Spectra no tiene cuenta, ni publicidad, ni estadísticas. Los datos recibidos se quedan en el dispositivo, salvo lo que arriba, en «Accesos a internet», figura como enviado; la consulta de aviones está desactivada hasta que la actives. La ubicación para la previsión de satélites se queda en el dispositivo.
 fr Pocket Spectra n’a ni compte, ni publicité, ni statistiques. Les données reçues restent sur l’appareil, sauf ce qui est indiqué comme envoyé ci-dessus sous « Accès à Internet » ; la recherche d’avions est désactivée jusqu’à ce que vous l’activiez. La position pour la prévision des satellites reste sur l’appareil.
 pt O Pocket Spectra não tem conta, anúncios nem estatísticas. Os dados recebidos ficam no aparelho, exceto o que está indicado como enviado acima em “Acessos à internet”; a consulta de aviões fica desligada até você ligar. A localização para a previsão de satélites fica no aparelho.
 zh Pocket Spectra 无需账号，没有广告，也不做统计。接收的数据只保存在设备上，上方“联网访问”中注明会发送的内容除外；飞机查询默认关闭，直到你开启。用于卫星预报的位置只保存在设备上。
-#1361
+#1372
 en © OpenStreetMap contributors
 es © colaboradores de OpenStreetMap
 fr © contributeurs d’OpenStreetMap
 pt © colaboradores do OpenStreetMap
 zh © OpenStreetMap 贡献者
-#1362
+#1373
 en Aircraft type, registration, route: adsbdb.com; photos from the address adsbdb.com names
 es Tipo de avión, matrícula, ruta: adsbdb.com; fotos de la dirección que indica adsbdb.com
 fr Type d’avion, immatriculation, route : adsbdb.com ; photos à l’adresse indiquée par adsbdb.com
 pt Tipo de avião, matrícula, rota: adsbdb.com; fotos do endereço que adsbdb.com indica
 zh 机型、注册号、航线：adsbdb.com；照片来自 adsbdb.com 给出的地址
-#1363
+#1374
 en Photo server named by adsbdb.com
 es Servidor de fotos que indica adsbdb.com
 fr Serveur de photos indiqué par adsbdb.com
 pt Servidor de fotos indicado por adsbdb.com
 zh adsbdb.com 给出的照片服务器
-#1364
+#1375
 en Project pages
 es Páginas de los proyectos
 fr Pages des projets
 pt Páginas dos projetos
 zh 项目页面
-#1365
+#1376
 en Source code and components
 es Código fuente y componentes
 fr Code source et composants
 pt Código-fonte e componentes
 zh 源代码与组件
-#1366
+#1377
 en Only when you tap an address under “Licences and source code”: the browser opens the page.
 es Solo cuando tocas una dirección en «Licencias y código fuente»: el navegador abre la página.
 fr Uniquement quand vous touchez une adresse sous « Licences et code source » : le navigateur ouvre la page.
 pt Só quando você toca em um endereço em “Licenças e código-fonte”: o navegador abre a página.
 zh 仅在你点按“许可证与源代码”中的某个地址时：浏览器打开该页面。
-#1367
+#1378
 en Many countries forbid listening to or decoding transmissions that are not meant for you. Even where receiving itself is not forbidden, you may often neither use nor pass on such transmissions. A few countries require an authorisation to receive certain frequencies; France, for example, for frequencies allocated to national defence or public security. You alone are responsible for following the law where you use the app. This note is not legal advice and does not say that any use is allowed.
 es Muchos países prohíben escuchar o decodificar transmisiones que no van dirigidas a ti. Incluso donde la recepción en sí no está prohibida, a menudo no puedes usar ni divulgar esas transmisiones. Unos pocos países exigen una autorización para recibir determinadas frecuencias; Francia, por ejemplo, para las frecuencias asignadas a la defensa nacional o a la seguridad pública. Solo tú eres responsable de cumplir la ley del lugar donde uses la app. Este aviso no es asesoramiento jurídico y no afirma que algún uso esté permitido.
 fr De nombreux pays interdisent d’écouter ou de décoder des transmissions qui ne vous sont pas destinées. Même là où la réception elle-même n’est pas interdite, vous ne pouvez souvent ni les utiliser ni les divulguer. Quelques pays soumettent la réception de certaines fréquences à une autorisation ; la France, par exemple, pour les fréquences attribuées à la défense nationale ou à la sécurité publique. Vous êtes seul responsable du respect de la loi là où vous utilisez l’application. Cette remarque n’est pas un conseil juridique et n’affirme pas qu’un usage est autorisé.
 pt Muitos países proíbem escutar ou decodificar transmissões que não são destinadas a você. Mesmo onde a recepção em si não é proibida, muitas vezes você não pode usar nem repassar essas transmissões. Alguns poucos países exigem autorização para receber certas frequências; a França, por exemplo, para as frequências atribuídas à defesa nacional ou à segurança pública. Só você é responsável por cumprir a lei do lugar onde usa o app. Este aviso não é aconselhamento jurídico e não diz que algum uso seja permitido.
 zh 许多国家禁止收听或解码并非发给你的无线电信号。即使接收本身不被禁止，此类信号的内容往往也不得使用或转发。个别国家规定接收某些频率需要许可，例如法国：接收分配给国防或公共安全用途的频率需要许可。遵守使用地法律的责任完全由你本人承担。本说明不构成法律意见，也不表示任何用法是允许的。
-#1368
+#1379
 en Details for eleven European countries, with references to the statutes: the file docs/RECHTSLAGE.md (in German) in the source code (see “Licences and source code”).
 es Detalles de once países europeos, con las referencias a las leyes: el archivo docs/RECHTSLAGE.md (en alemán) del código fuente (ver «Licencias y código fuente»).
 fr Détails pour onze pays européens, avec les références des textes de loi : le fichier docs/RECHTSLAGE.md (en allemand) dans le code source (voir « Licences et code source »).
 pt Detalhes de onze países europeus, com as referências às leis: o arquivo docs/RECHTSLAGE.md (em alemão) no código-fonte (veja “Licenças e código-fonte”).
 zh 十一个欧洲国家的详细情况及法律条文出处：源代码中的文件 docs/RECHTSLAGE.md（德语），见“许可证与源代码”。
-#1369
+#1380
 en Photo: {0}
 es Foto: {0}
 fr Photo : {0}
 pt Foto: {0}
 zh 照片：{0}
-#1370
+#1381
 en Photo
 es Foto
 fr Photo

@@ -3,7 +3,8 @@
 // Every 50 ms it takes a 1024-point FFT of the 1.92 MS/s input (the wanted station already mixed
 // to 0 Hz) and keeps an averaged power spectrum. From it come:
 //   cnrDb  carrier to noise: median power density in the own channel (|f| < 60 kHz) against the
-//          noise floor (low percentile 250-600 kHz away, inside the stick's passband)
+//          noise floor (low percentile 250-600 kHz away, inside the stick's passband and inside the
+//          tuner filter, see setPassband)
 //   adjDb  neighbour: median density 115-185 kHz beside the station (the part of a station 100 or
 //          200 kHz away that falls into a wide filter) above the noise floor, against the own
 //          channel, stronger side (noise alone is no neighbour)
@@ -36,6 +37,10 @@ public:
         chanLo_ = loHz;
         chanHi_ = hiHz;
     }
+
+    // Half width (Hz) of the tuner's filter around the stick centre, 0 = no narrower than the band.
+    // The noise floor is looked for only inside it: outside, the filter has taken the noise away.
+    void setPassband(double halfHz) { passHalf_ = halfHz > 0 ? halfHz : 1e12; }
 
     // Input sample rate. The noise floor is then looked for at the same share of the band
     // (250-600 kHz away at 1.92 MS/s, 31-75 kHz at 240 kS/s).
@@ -160,7 +165,7 @@ private:
                 (f > 0 ? nhi_ : nlo_).push_back(avg_[k]);
             else if (af >= 115000 && af <= 185000)
                 (f > 0 ? hi_ : lo_).push_back(avg_[k]);
-            else if (af >= 250000 * sc && af <= 600000 * sc && std::fabs(f - centreOffsetHz) < 800000 * sc)
+            else if (af >= 250000 * sc && af <= 600000 * sc && std::fabs(f - centreOffsetHz) < std::min(800000 * sc, passHalf_ - 25000))
                 fl_.push_back(avg_[k]);
         }
         float own = pct(own_, 0.5f);
@@ -228,6 +233,7 @@ private:
     float cnrDb_ = 0, adjDb_ = -60, snrDb_ = NAN;
     float chanLo_ = -60000, chanHi_ = 60000;
     int rate_ = kRate;
+    double passHalf_ = 1e12;
     int autoIdx_ = 0, pendIdx_ = 0;
     int64_t pendSince_ = 0;
 };

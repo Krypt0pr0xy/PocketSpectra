@@ -25,7 +25,7 @@
 | | |
 |---|---|
 | 📻 **Radio** | UKW-Stereo mit RDS (Sendername meist nach unter 1 s, Radiotext, Verkehrsfunk), NFM, AM, AM-Sync, USB, LSB, CW, DSB; Lang-, Mittel- und Kurzwelle mit RTL-SDR Blog V4 oder Direct Sampling |
-| 📈 **Spektrum & Wasserfall** | Mit Bandplan-Streifen, Zwei-Finger-Zoom, großes Spektrum im Querformat; von Hand markierte Störlinien entfernen, Störlinien des Sticks automatisch erkennen und anzeigen |
+| 📈 **Spektrum & Wasserfall** | Mit Bandplan-Streifen, Zwei-Finger-Zoom, großes Spektrum im Querformat; Filter im Tuner so eng wie nötig (R820T/R828D) |
 | 🔎 **Scanner** | Sichtbares Spektrum, Speicherkanäle, Bänder und Bereiche, mit automatischer Rauschsperre; CTCSS und DCS |
 | 🎶 **DAB+** | Sendersuchlauf 5A–13F, Favoriten, Radiotext und Slideshow |
 | ✈️ **Flugzeuge** | ADS-B auf 1090 MHz mit Karte, Flugspuren, Radar, Foto, Airline und Route; ACARS (4 Kanäle) und VDL2 |
@@ -91,7 +91,7 @@ scripts/publish-apk.sh                # Testversion bauen und auf Branch apk ver
 ### Tests
 
 ```
-tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty dcf77 tetra tetrapol p25 mbelib
+tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty dcf77 tetra tetrapol p25 mbelib
 ./gradlew :app:testDebugUnitTest                    # JUnit (Parser, Antennenrechner, …) beider Ausgaben (store, direct)
 ./gradlew :app:testStoreDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
                                                    # Bildschirmfotos aller Ansichten in 4 Größen + Schrift 130 % -> app/build/gallery

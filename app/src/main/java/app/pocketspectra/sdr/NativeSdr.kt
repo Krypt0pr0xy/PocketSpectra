@@ -59,6 +59,12 @@ object NativeSdr {
     external fun setPpm(ppm: Int)
     external fun setBiasTee(on: Boolean)
     external fun setDirectSampling(on: Boolean)
+    /** Tuner IF filter: narrow it as far as the function and the shown band allow (false: as wide as the sample rate) */
+    external fun setTunerFilter(on: Boolean)
+    /** The part of the band the display shows ([loHz]..[hiHz], absolute; empty = nothing), [whole]: all of it (scanner, raw recording) */
+    external fun setTunerFilterView(loHz: Long, hiHz: Long, whole: Boolean)
+    /** [state (1 narrowed, 0 automatic, -1 tuner without filter control, -2 rtl_tcp, -3 direct sampling, -4 playback, -5 no stick), width Hz] */
+    external fun tunerFilter(): IntArray
     external fun setMode(mode: Int)
     external fun setVolume(v: Float)
 
@@ -139,21 +145,6 @@ object NativeSdr {
     external fun wfmStatus(): FloatArray
     /** SNR of the analog channel in dB, every mode; NaN right after tuning or a mode change */
     external fun channelSnr(): Float
-    /** Spur filter: on/off, confirmed interference lines, lines removed in the current channel, comb spacing (Hz, 0 = none), forget all */
-    external fun setSpurFilter(on: Boolean)
-    external fun spurCount(): Int
-    external fun spursActive(): Int
-    external fun spurCombHz(): Double
-    external fun spurReset()
-    /** Marks the signal near [hz] (absolute) as interference: [code (0 ok, 1 no signal, 2 too wide, 3 no data, 4 centre, 5 already), hz, width Hz, dB above noise] */
-    external fun spurMark(hz: Double, searchHz: Double): DoubleArray
-    external fun spurManualAdd(hz: Double, widthHz: Float)
-    external fun spurManualRemove(hz: Double)
-    /** Active spur lines for the display, five values per line: [hz, width Hz, level dBFS, origin (0 automatic, 1 marked by hand),
-     *  filtered (1 removed from the signal now and hidden in the waterfall, 0 listed only)] */
-    external fun spurLines(): DoubleArray
-    /** Lines marked by hand: [hz, width, hz, width, …] */
-    external fun spurManualList(): DoubleArray
     /** Scanner squelch: [quality 0..1 or -1, present, modulated, decision counter] */
     external fun scanDetect(): FloatArray
     external fun squelchOpen(): Boolean

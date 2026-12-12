@@ -17,7 +17,8 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **Kurzwelle**: Lang-, Mittel- und Kurzwelle mit RTL-SDR Blog V4 oder mit Direct Sampling (V3).
 - **Eigene Verstärkungsregelung**: Mit Gain „Automatisch“ regelt die App statt der Tuner-Automatik, mit einem Profil je Signalart (ADS-B, DAB+, Datenpakete, Digitalfunk, Satelliten, Analog). Sie misst Pegel und Übersteuerung, stellt die Verstärkung in kleinen Schritten nach und merkt sich den Wert je Stick und Funktion.
 - **Frequenzkorrektur** je Stick, automatisch kalibriert an UKW-RDS- und DAB+-Sendern.
-- **Störlinien-Filter**: erkennt Störträger, die im Stick oder im Ladegerät entstehen, und entfernt sie; einzelne Störungen auch von Hand per Knopf „Störung“.
+- **Spektrum oder Fokus**: Ein Knopf über jedem Spektrum der Demodulatoren schaltet zwischen dem ganzen Band und dem Fokus auf das eingestellte Signal. Im Fokus nimmt der Stick nur noch den Kanal auf (schmale Abtastrate, engstes Tunerfilter), Störungen daneben werden in Hardware abgehalten.
+- **Tunerfilter**: Bei Sticks mit R820T/R828D (z. B. RTL-SDR Blog V3/V4) stellt die App das Filter im Tuner so eng, wie die Funktion und der sichtbare Teil des Spektrums erlauben (350 kHz bis zur vollen Bandbreite). Starke Sender und Störlinien außerhalb davon kommen gar nicht erst in den Stick; was im Empfangskanal selbst liegt, bleibt. Die App filtert keine Störungen in Software heraus.
 - **SNR-Anzeige** (Signal-Rausch-Abstand) der laufenden Funktion oben in der App und in der Benachrichtigung.
 - **Empfang im Hintergrund** mit Benachrichtigung, Sperrbildschirm-Steuerung, Kopfhörer- und Autotasten.
 
@@ -129,7 +130,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 - Verstärkung automatisch (eigene Regelung je Funktion) oder fest.
 - Frequenzkorrektur (ppm) je Stick, automatische Kalibrierung.
 - UKW-Stereo, Deemphasis, Bias-T (Strom für aktive Antennen), Direct Sampling.
-- Störlinien-Filter automatisch und von Hand.
+- Tunerfilter eng stellen (Standard: an), mit Anzeige der Breite.
 - Eigener Kartenserver statt OpenStreetMap.
 - Update in der App (Testversion vom Branch `apk`), mit Prüfung von Version, Prüfsumme und Signatur.
 
