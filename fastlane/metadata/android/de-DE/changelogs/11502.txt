@@ -1,0 +1,1 @@
+ADS-B: Flugzeuge bleiben nach der letzten Nachricht 10 Minuten mit Rufzeichen, Höhe und Position sichtbar (nach 1 Minute blasser).

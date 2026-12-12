@@ -1,0 +1,1 @@
+• Gain "Automatic": the app now controls the gain itself instead of the tuner AGC, with one profile per kind of signal (ADS-B, DAB+, data packets, digital voice, satellites, analogue). Much better ADS-B reception. The value is remembered per stick (DAB+ per channel) and shown below the switch.

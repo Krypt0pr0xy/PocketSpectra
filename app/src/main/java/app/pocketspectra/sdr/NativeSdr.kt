@@ -48,6 +48,8 @@ object NativeSdr {
     /** ms since the stick delivered data, -1 when not streaming. */
     external fun msSinceData(): Int
     external fun overruns(): Long
+    /** Input level since the last call: [clipped share, RMS dBFS, samples] (gain control). */
+    external fun takeLevel(): DoubleArray
     /** The stick stopped answering register accesses. */
     external fun isLost(): Boolean
     external fun setLogFile(path: String)

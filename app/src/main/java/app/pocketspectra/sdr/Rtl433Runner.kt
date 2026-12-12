@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.sdr
 
+import app.pocketspectra.AppLog
 import app.pocketspectra.i18n.tr
 
 import android.content.Context
@@ -11,6 +12,7 @@ import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import org.json.JSONObject
 
 /** A sensor/remote seen by rtl_433, keyed by model + id + channel. */
@@ -24,6 +26,9 @@ data class IsmDevice(
     val lastSeen: Long,
     val count: Int,
 )
+
+/** Radio packets seen ([received]) and how many of them a decoder recognised ([decoded]). */
+data class IsmPackets(val received: Int = 0, val decoded: Int = 0)
 
 /** One burst examined by the rtl_433 pulse analyzer (-A). */
 data class SignalCapture(
@@ -56,6 +61,9 @@ class Rtl433Runner(private val ctx: Context) {
     val devices: StateFlow<List<IsmDevice>> = _devices
     private val _messages = MutableStateFlow(0)
     val messages: StateFlow<Int> = _messages
+    private val _packets = MutableStateFlow(IsmPackets())
+    /** Radio packets rtl_433 found since the start and how many a decoder recognised (every 10 s). */
+    val packets: StateFlow<IsmPackets> = _packets
     private val _captures = MutableStateFlow<List<SignalCapture>>(emptyList())
     val captures: StateFlow<List<SignalCapture>> = _captures
     private val _error = MutableStateFlow<String?>(null)
@@ -87,6 +95,12 @@ class Rtl433Runner(private val ctx: Context) {
         val args = mutableListOf(
             "-r", "cu8:${fifo}", "-s", "250k", "-f", freqHz.toString(),
             "-F", "json", "-M", "level", "-C", "si",
+            // a report every 10 s: how many packets arrived at all, even of unknown devices
+            "-M", "stats:1:10",
+            // detection level from the measured noise (noise + 3 dB) instead of the fixed -12 dB:
+            // with the app's gain control the noise sits near -30 dBFS, where the fixed level
+            // misses every sensor that is not close by
+            "-Y", "autolevel",
         )
         var cwd = ctx.cacheDir
         if (analyze) {
@@ -97,6 +111,7 @@ class Rtl433Runner(private val ctx: Context) {
             args += listOf("-A", "-S", "unknown")
         }
         block = null
+        _packets.value = IsmPackets()
         _error.value = tool.start(
             args, cwd,
             onStdout = { if (it.startsWith("{")) handleJson(it) },
@@ -118,6 +133,7 @@ class Rtl433Runner(private val ctx: Context) {
     fun clear() {
         _devices.value = emptyList()
         _messages.value = 0
+        _packets.value = IsmPackets()
     }
 
     /** Deletes all analysed signals and their saved sample files. */
@@ -127,8 +143,9 @@ class Rtl433Runner(private val ctx: Context) {
     }
 
     /** One decoded message: updates the device it belongs to (model + id + channel). */
-    private fun handleJson(line: String) {
+    internal fun handleJson(line: String) {
         val o = runCatching { JSONObject(line) }.getOrNull() ?: return
+        o.optJSONObject("frames")?.let { handleReport(it); return }
         val model = o.optString("model").ifEmpty { return }
         lastDecodedModel = model
         lastDecodedTime = System.currentTimeMillis()
@@ -150,6 +167,15 @@ class Rtl433Runner(private val ctx: Context) {
             // newest first, at most 300 (tyre pressure sensors next to a road add new ones all day)
             (listOf(dev) + list.filter { it.key != key }).take(300)
         }
+    }
+
+    /** A statistics report: the packets since the last one ("count" OOK, "fsk"; "events" decoded). */
+    private fun handleReport(f: JSONObject) {
+        val got = f.optInt("count") + f.optInt("fsk")
+        val ok = f.optInt("events")
+        if (got == 0) return
+        val total = _packets.updateAndGet { IsmPackets(it.received + got, it.decoded + ok) }
+        AppLog.i("rtl_433: $got Funkpakete in 10 s, $ok erkannt (gesamt ${total.received}/${total.decoded})")
     }
 
     // ------------------------------------------------------------------ analyzer

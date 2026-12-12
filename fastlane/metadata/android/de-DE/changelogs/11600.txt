@@ -1,0 +1,1 @@
+• Gain „Automatisch“: Die App regelt die Verstärkung jetzt selbst statt der Tuner-AGC, mit einem Profil je Signalart (ADS-B, DAB+, Datenpakete, Digitalfunk, Satelliten, Analog). Deutlich besserer ADS-B-Empfang. Der Wert wird je Stick gemerkt (DAB+ je Kanal) und unter dem Schalter angezeigt.
