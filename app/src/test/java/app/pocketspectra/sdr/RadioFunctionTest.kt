@@ -40,7 +40,7 @@ class RadioFunctionTest {
         Function.FT8 to { Radio.startFt8() }, Function.APRS to { Radio.startAprs() }, Function.SONDE to { Radio.startSonde() },
         Function.VDL2 to { Radio.startVdl2() }, Function.TETRA to { Radio.startTetra() }, Function.DIGIVOICE to { Radio.startDigitalVoice() },
         Function.AIS to { Radio.startAis() }, Function.ACARS to { Radio.startAcars() }, Function.ISM to { Radio.startIsm() },
-        Function.ADSB to { Radio.startAdsb() },
+        Function.ADSB to { Radio.startAdsb() }, Function.TETRAPOL to { Radio.startTetrapol() },
     )
 
     private fun start(f: Function) { starts.getValue(f)(); idle(); assertEquals(f, Radio.function.value) }
@@ -136,7 +136,7 @@ class RadioFunctionTest {
     /** A settings change (gain, ppm …) keeps the AFC the function set, whatever the radio's switch says. */
     @Test fun settingsChangeKeepsTheAfcOfTheFunction() {
         Radio.setAfc(true)
-        val expected = mapOf(Function.DCF77 to false, Function.VDL2 to false, Function.TETRA to false, Function.SONDE to true, Function.RADIO to true)
+        val expected = mapOf(Function.DCF77 to false, Function.VDL2 to false, Function.TETRA to false, Function.TETRAPOL to false, Function.SONDE to true, Function.RADIO to true)
         for ((f, afc) in expected) {
             start(f)
             Radio.updateSettings { it.copy(gain = it.gain) }
@@ -349,6 +349,27 @@ class RadioFunctionTest {
         } finally { fake.answers.remove("analogTune") }
     }
 
+    /** Leaving Tetrapol while its carrier search is in a step: the search neither retunes nor starts its decoder again. */
+    @Test fun tetrapolSearchStopsWithTheFunction() {
+        start(Function.TETRAPOL)
+        val inStep = java.util.concurrent.CountDownLatch(1)
+        fake.answers["analogTune"] = { a ->
+            if (Looper.myLooper() != Looper.getMainLooper()) { inStep.countDown(); Thread.sleep(300) }
+            a[0]
+        }
+        try {
+            Radio.searchTetrapol(Radio.tetrapolFreq.value, Radio.tetrapolFreq.value + 1_000_000)
+            pump(100)
+            inStep.await(1, java.util.concurrent.TimeUnit.SECONDS)
+            start(Function.RADIO)
+            fake.clear()
+            pump(1_000)
+            assertEquals("Tetrapol decoder started after leaving Tetrapol", 0, fake.count("setTetrapolDecoder").let { n -> if (fake.last("setTetrapolDecoder") == true) n else 0 })
+            assertEquals("retuned by the search after leaving Tetrapol", 0, fake.count("analogTune"))
+            assertEquals(false, Radio.tetrapolSearching.value)
+        } finally { fake.answers.remove("analogTune") }
+    }
+
     private fun stickOpened() { Radio.javaClass.getDeclaredMethod("onOpened").apply { isAccessible = true }.invoke(Radio); idle() }
 
     /** A DAB station started before the stick was there plays once the stick is open. */
@@ -429,6 +450,17 @@ class RadioFunctionTest {
             pump(1_300)
             assertEquals(true, fake.count("tetraPoll") >= 2)
         } finally { fake.answers.remove("tetraPoll") }
+    }
+
+    /** The same for the Tetrapol network display: a failing round does not end its loop. */
+    @Test fun failingTetrapolPollRoundDoesNotEndTheLoop() {
+        var thrown = false
+        fake.answers["tetrapolPoll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
+        try {
+            start(Function.TETRAPOL)
+            pump(1_300)
+            assertEquals(true, fake.count("tetrapolPoll") >= 2)
+        } finally { fake.answers.remove("tetrapolPoll") }
     }
 
     /** Lines marked by hand belong to the stick they were marked on, not to the next one. */

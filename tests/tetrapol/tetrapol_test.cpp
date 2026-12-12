@@ -9,6 +9,10 @@
 //   - what is not read: paging, random access answers, signalling frames (among them broadcasts
 //     that start like the BCH) and voice frames are counted as dropped before channel decoding,
 //     and only the BCH frames go through the decoder,
+//   - broadcasts with the BCH's header and another message code (also those that differ only in
+//     its highest bits) never reach the channel decoder,
+//   - carrier loss: the cell leaves the display 10 s after its last D_SYSTEM_INFO, also when the
+//     decoder has lost the frames,
 //   - noise sweep (table), noise alone, the other digital signals of the test tree against every
 //     decoder (netid_signals.h), random and bit-flipped input.
 // Usage: tetrapol_test [DMR samples from dmr_test --samples] [--fuzz seconds] [--noise seconds]
@@ -229,6 +233,87 @@ static void excluded() {
     }
 }
 
+// Own generator for the sample-level cases below, so they give the same samples with every
+// standard library (xorshift64* and Box-Muller)
+struct Gauss {
+    uint64_t s;
+    explicit Gauss(uint64_t seed) : s(seed) {}
+    double uniform() {
+        s ^= s >> 12; s ^= s << 25; s ^= s >> 27;
+        return (double)((s * 2685821657736338717ULL) >> 11) * (1.0 / 9007199254740992.0);
+    }
+    double operator()() {
+        const double u = 1 - uniform(), v = uniform();
+        return std::sqrt(-2 * std::log(u)) * std::cos(2 * M_PI * v);
+    }
+};
+
+// deviation at 48 kS/s -> complex channel samples of amplitude 1 with complex noise
+static std::vector<std::complex<float>> channelIq(const std::vector<double>& dev, float noise, Gauss& g) {
+    std::vector<std::complex<float>> x(dev.size());
+    double ph = 0;
+    for (size_t i = 0; i < dev.size(); i++) {
+        ph += 2 * M_PI * dev[i] / TetrapolDecoder::kRate;
+        x[i] = std::complex<float>((float)(std::cos(ph) + noise * g()), (float)(std::sin(ph) + noise * g()));
+    }
+    return x;
+}
+
+static void feedAll(TetrapolDecoder& d, const std::vector<std::complex<float>>& x) {
+    for (size_t i = 0; i < x.size(); i += 4800) d.feed(x.data() + i, std::min<size_t>(4800, x.size() - i));
+}
+
+static void carrierLoss() {
+    printf("Träger weg:\n");
+    // 12 s control channel, then noise and silence: the decoder loses the frames, the cell must
+    // still leave the display 10 s after its last good D_SYSTEM_INFO
+    Gauss g(77);
+    tptx::ControlChannel cc;
+    cc.frames(600, 0);
+    TetrapolDecoder d;
+    feedAll(d, channelIq(tptx::gmsk(cc.bits, TetrapolDecoder::kRate), 0.05f, g));
+    const bool shown = d.cell().valid;
+    std::vector<std::complex<float>> noise((size_t)(5 * TetrapolDecoder::kRate));
+    for (auto& v : noise) v = std::complex<float>((float)(0.5 * g()), (float)(0.5 * g()));
+    feedAll(d, noise);  // 5 s
+    const bool after5 = d.cell().valid, unlocked = !d.stats().locked;
+    feedAll(d, std::vector<std::complex<float>>((size_t)(10 * TetrapolDecoder::kRate), std::complex<float>(0, 0)));
+    CHECK(shown && after5 && unlocked && !d.cell().valid,
+          "Kontrollkanal 12 s, dann 5 s Rauschen: Zelle noch angezeigt (%s, Decoder %s); dann 10 s Stille: %s",
+          after5 ? "ja" : "nein", unlocked ? "nicht eingerastet" : "eingerastet", d.cell().valid ? "noch angezeigt" : "nicht mehr angezeigt");
+}
+
+static void otherCodes() {
+    // Broadcasts to all terminals with the BCH's header but another message code (D_RETURN 0x10,
+    // 0x50, 0xD0 differ only in the code's two highest bits, D_GROUP_LIST 0x92, D_NEIGHBOURING_CELL
+    // 0x94, 0x98), lengths 17 and 9: before the superframe position is known the search compares
+    // the coded header, and none of them may reach the channel decoder
+    Gauss g(5);
+    long long decoded = 0, dropped = 0;
+    bool locked = true;
+    char list[128] = "";
+    for (uint8_t code : {0x10, 0x50, 0xD0, 0x92, 0x94, 0x98}) {
+        for (uint8_t len : {17, 9}) {
+            tptx::Bits bits;
+            const int scr = (int)(g.uniform() * 128);
+            for (int rep = 0; rep < 25; rep++) {
+                std::vector<uint8_t> o = {0x7F, 0xFF, 0x03, 0x00, len, code};
+                for (int k = 0; k < 16; k++) o.push_back((uint8_t)(g.uniform() * 256));
+                for (auto& b : tptx::blocks(o)) { auto f = tptx::dataFrame(b, scr); bits.insert(bits.end(), f.begin(), f.end()); }
+            }
+            TetrapolDecoder d;
+            feedAll(d, channelIq(tptx::gmsk(bits, TetrapolDecoder::kRate), 0.05f, g));
+            const auto st = d.stats();
+            decoded += st.decodedFrames;
+            dropped += st.dropped[TetrapolDecoder::DropSearch];
+            locked &= st.syncs > 0;
+        }
+        snprintf(list + strlen(list), sizeof list - strlen(list), "%s%02X", list[0] ? " " : "", code);
+    }
+    CHECK(locked && decoded == 0 && dropped > 1000, "andere Nachrichtencodes mit dem Kopf des BCH (%s, Länge 17 und 9, je 2 s): %lld Rahmen verworfen, %lld decodiert",
+          list, dropped, decoded);
+}
+
 static void noiseTable() {
     printf("Rauschen (je I/Q-Komponente, Träger 0,5): Erkennung und D_SYSTEM_INFO je BCH-Block, 12 s ab zufälligem Rahmen\n");
     printf("   Rauschen  SNR (12,5 kHz)  Trägererkennung  Zelle angezeigt  D_SYSTEM_INFO/BCH-Blöcke\n");
@@ -373,6 +458,8 @@ int main(int argc, char** argv) {
     constants();
     channel();
     excluded();
+    carrierLoss();
+    otherCodes();
     noiseTable();
     noiseAlone(noiseSeconds);
     matrix(dmrFiles);
