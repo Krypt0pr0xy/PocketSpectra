@@ -5348,6 +5348,50 @@
 "ui/DigitalVoiceScreen.kt:345"
 ],
 [
+"Tunerfilter eng stellen",
+"ui/SettingsSheet.kt:164"
+],
+[
+"Stellt das Filter im Tuner so eng, wie die Funktion und der sichtbare Teil des Spektrums erlauben. Starke Sender und Störlinien außerhalb davon erreichen den Stick dann nicht. Was im Empfangskanal liegt, bleibt; die App filtert nichts heraus.",
+"ui/SettingsSheet.kt:165"
+],
+[
+"Jetzt {0} MHz breit",
+"ui/SettingsSheet.kt:364"
+],
+[
+"Jetzt {0} MHz breit, so breit wie das Band",
+"ui/SettingsSheet.kt:365"
+],
+[
+"Dieser Tuner hat kein einstellbares Filter.",
+"ui/SettingsSheet.kt:366"
+],
+[
+"Über rtl_tcp nicht einstellbar.",
+"ui/SettingsSheet.kt:367"
+],
+[
+"Bei Direct Sampling liegt kein Tuner im Signalweg.",
+"ui/SettingsSheet.kt:368"
+],
+[
+"Bei der Wiedergabe gibt es keinen Tuner.",
+"ui/SettingsSheet.kt:369"
+],
+[
+"Fokus",
+"ui/FocusChip.kt:40"
+],
+[
+"Fokus an: nur das eingestellte Signal. Antippen zeigt das ganze Spektrum.",
+"ui/FocusChip.kt:46"
+],
+[
+"Ganzes Spektrum. Antippen stellt auf das Signal scharf und filtert im Tuner.",
+"ui/FocusChip.kt:47"
+],
+[
 "Motorola-Bündelfunk: angezeigt wird, was das Relais aussendet – Ruhekanal, belegte Kanäle mit Sprechgruppe oder angerufener Kennung, Standort und Nachbarstandorte. Die App bleibt auf dieser Frequenz und folgt dem Ruhekanal nicht.",
 "ui/DigitalVoiceScreen.kt:332"
 ]

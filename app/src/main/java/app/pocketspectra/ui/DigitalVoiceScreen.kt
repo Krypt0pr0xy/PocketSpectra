@@ -148,6 +148,7 @@ fun DigitalVoiceScreen() {
             }
         }
         item {
+          val focus by Radio.focus.collectAsState()
           androidx.compose.foundation.layout.Box {
             // 240 kHz around the channel; while scanning the stick sees 1.92 MHz (zoomed the same)
             SpectrumWaterfall(
@@ -157,11 +158,11 @@ fun DigitalVoiceScreen() {
                 spanHz = rate,
                 markerHz = freq,
                 markerWidthHz = if (filterBw > 0) filterBw else mode.filter,
-                zoom = (rate / 240_000f).coerceAtLeast(1f),
+                zoom = if (focus) focusZoom(rate, if (filterBw > 0) filterBw else mode.filter) else (rate / 240_000f).coerceAtLeast(1f),
                 snapHz = raster,
                 onTap = if (active && !scan.running) ({ f -> Radio.setVoiceFreq(Math.round(f.toDouble() / raster) * raster) }) else null,
             )
-            if (active && !scan.running) MarkSpurButton(freq, if (filterBw > 0) filterBw else mode.filter, Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp))
+            FocusChip(Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp))
           }
             if (active) {
                 Text(

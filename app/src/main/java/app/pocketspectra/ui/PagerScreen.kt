@@ -90,6 +90,7 @@ fun PagerScreen() {
         error?.let { item { Text(it, color = Bad) } }
         item {
             val a = Radio.analog.collectAsState().value
+            val focus by Radio.focus.collectAsState()
           androidx.compose.foundation.layout.Box {
             SpectrumWaterfall(
                 modifier = Modifier.fillMaxWidth().height(130.dp),
@@ -98,9 +99,9 @@ fun PagerScreen() {
                 spanHz = a.sampleRate,
                 markerHz = freq,
                 markerWidthHz = 12_500,
-                zoom = 8f,
+                zoom = if (focus) focusZoom(a.sampleRate, 12_500) else 8f,
             )
-            if (active) MarkSpurButton(freq, 12_500, Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp))
+            FocusChip(Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp))
           }
         }
         item { SectionTitle(tr("Bekannte Kanäle")) }

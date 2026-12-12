@@ -21,7 +21,8 @@ class FeatureListTest {
     /** Feature rows: number, check column, manual column. */
     private data class Row(val id: String, val auto: String, val manual: String)
 
-    private val rows = list.lines()
+    // the rows above "Entfernt": removed features keep their number there, without checks
+    private val rows = list.substringBefore("\n## Entfernt").lines()
         .filter { Regex("""^\| [A-Z]-\d\d \|""").containsMatchIn(it) }
         .map { line ->
             val c = line.split("|").map { it.trim() }

@@ -14,7 +14,7 @@
 #include "recorder.h"
 #include "sdr_device.h"
 #include "spectrum.h"
-#include "spur_filter.h"
+#include "tuner_filter.h"
 #include <memory>
 #include <mutex>
 #include <string>
@@ -54,6 +54,17 @@ public:
     void setBiasTee(bool on);
     void setDirectSampling(bool on);
 
+    // Tuner IF filter (tuner_filter.h): [on] = as narrow as the mode and the shown part of the band
+    // allow, off = automatic (as wide as the sample rate).
+    void setTunerFilter(bool on);
+    // The part of the band (absolute Hz) the display shows, which the filter must not cut; [whole]:
+    // all of it (scanner, raw recording). lo >= hi and !whole: nothing shown. Also takes up a new
+    // demodulator width or ACARS channel list, so the app calls it regularly.
+    void setTunerFilterView(int64_t lo, int64_t hi, bool whole);
+    // out[0]: 1 narrowed, 0 automatic, -1 tuner without filter control, -2 rtl_tcp, -3 direct
+    // sampling, -4 playback, -5 no stick; out[1]: width of the filter now (Hz, 0 = unknown).
+    void tunerFilter(int out[2]) const { out[0] = tfState_.load(); out[1] = tfWidth_.load(); }
+
     // Switches the receiver: stops the stream, sets sample rate / buffer size for the mode and
     // restarts. Idle stops streaming entirely.
     void setMode(Mode m);
@@ -72,15 +83,6 @@ public:
 
     AudioOut audio;
     AnalogRx analog{audio};
-    SpurDetector spurs;
-    // notches removing a line right now: marked lines in the analog channel, or lines in the band
-    // (the other modes)
-    int spursActive() const { return mode_.load() == Mode::Analog ? analog.spursActive() : wideActive_.load(); }
-    // The "Störung" button: marks the strongest narrow line around hz (+-searchHz). In analog mode it
-    // searches the receive channel itself (its real passband). In the modes with a carrier it never
-    // takes the line at the tuned frequency (ChannelBand::guard) nor the strongest line in the
-    // channel, wherever it lies: that is most likely the station, SpurMark::AtCarrier.
-    SpurMark markSpur(double hz, double searchHz);
     DabRx dab{audio};
     AisRx ais;
     AcarsRx acars;
@@ -98,10 +100,19 @@ public:
     bool isLost() const { std::lock_guard<std::recursive_mutex> l(mtx_); return dev_ && (lost_.load() || !dev_->alive()); }
 
 private:
-    SpurCanceller wideSpur_;  // processing thread only
-    // the part of the band each wideband mode's decoder uses, relative to the stick centre
-    std::vector<std::pair<double, double>> occupied(Mode m, int64_t center);
-    std::atomic<int> wideActive_{0};
+    // Half width (Hz, around the stick centre) the current mode's receiver needs (caller holds mtx_).
+    double usedHalfSpan();
+    // Sets the tuner filter for the current mode and view, touching the stick only on a change
+    // (caller holds mtx_).
+    void updateTunerFilter();
+    // after a retune or a filter change: skip what the spectrum would show of the settling
+    void flushSettling(int64_t hz);
+    bool tfOn_ = true;
+    int64_t viewLo_ = 0, viewHi_ = 0;
+    bool viewWhole_ = false;
+    uint32_t tfSent_ = 0;    // request in force on the stick
+    bool tfForce_ = true;    // the stick's filter is unknown (new stick, tuner set up anew)
+    std::atomic<int> tfState_{-5}, tfWidth_{0};
     // input level (processing thread adds, takeLevel() takes)
     std::atomic<uint64_t> lvlClip_{0}, lvlN_{0};
     std::atomic<double> lvlSq_{0};

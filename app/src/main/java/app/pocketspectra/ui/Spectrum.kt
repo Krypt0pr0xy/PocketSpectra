@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -51,12 +50,10 @@ import androidx.compose.ui.unit.dp
 import app.pocketspectra.data.bandsIn
 import app.pocketspectra.sdr.Engine
 import app.pocketspectra.sdr.NativeSdr
-import app.pocketspectra.sdr.Radio
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // bins per spectrum line, rows kept in the waterfall, dB range from noise floor to top of the scale
@@ -127,6 +124,9 @@ fun SpectrumWaterfall(
     val sorted = remember { FloatArray(N) }
     var floor by remember { mutableFloatHolder(-100f) }
     var frame by remember { mutableIntStateOf(0) }
+    // the part of the band in view (absolute Hz, from the composition): with every frame drawn the
+    // tuner filter is told not to cut it (Radio.spectrumShown)
+    val shown = remember { LongArray(2) }
     val measurer = rememberTextMeasurer()
     // centre frequency and span of what bins/smooth/pixels currently show (0 = nothing yet)
     var dataCenter by remember { mutableLongStateOf(0L) }
@@ -167,14 +167,8 @@ fun SpectrumWaterfall(
             }
             bitmap.setPixels(pixels, 0, N, 0, 0, N, WF_ROWS)
             frame++
+            if (shown[1] > shown[0]) app.pocketspectra.sdr.Radio.spectrumShown(shown[0], shown[1])
         }
-    }
-
-    // interference lines the engine lists (found automatically or marked by hand), for the marks
-    var spurs by remember { mutableStateOf(emptyList<Radio.SpurLine>()) }
-    LaunchedEffect(active) {
-        if (!active) { spurs = emptyList(); return@LaunchedEffect }
-        while (true) { spurs = Radio.spurLines(); delay(1000) }
     }
 
     val curOnTap by rememberUpdatedState(onTap)
@@ -200,6 +194,7 @@ fun SpectrumWaterfall(
     val scope = rememberCoroutineScope()
     val viewStart = if (dragging) frozenStart else normalStart + settle.value.toLong()
     val curView by rememberUpdatedState(Pair(viewStart, viewSpan))
+    androidx.compose.runtime.SideEffect { shown[0] = viewStart; shown[1] = viewStart + viewSpan }
     val curNormalStart by rememberUpdatedState(normalStart)
 
     // the spectrum data in view coordinates
@@ -332,34 +327,6 @@ fun SpectrumWaterfall(
                 fill.lineTo(lastX, specH); fill.close()
                 drawPath(fill, Brush.verticalGradient(listOf(Accent.copy(alpha = 0.35f), Color.Transparent), 0f, specH))
                 drawPath(path, Accent, style = Stroke(width = 1.5.dp.toPx()))
-            }
-
-            // interference lines at the top of the spectrum (spurShape): a filled triangle while the
-            // line is removed (hidden in the waterfall); an outlined diamond for a line marked by hand
-            // that is not removed now; an outlined triangle with a dashed line down to the scale for
-            // one found automatically (only reported). Lines that stay are visible and audible.
-            if (spurs.isNotEmpty()) {
-                val top = if (showBands) 17.dp.toPx() else 2.dp.toPx()
-                val half = 5.dp.toPx()
-                val tip = top + 8.dp.toPx()
-                val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
-                for (l in spurs) {
-                    val x = ((l.hz - viewStart) / viewSpan * w).toFloat()
-                    if (x < 0f || x > w) continue
-                    val tri = Path().apply { moveTo(x - half, top); lineTo(x + half, top); lineTo(x, tip); close() }
-                    when (spurShape(l)) {
-                        SpurShape.REMOVED -> drawPath(tri, Warn)
-                        SpurShape.MARKED_KEPT -> {
-                            val mid = (top + tip) / 2
-                            val diamond = Path().apply { moveTo(x, top); lineTo(x + half, mid); lineTo(x, tip); lineTo(x - half, mid); close() }
-                            drawPath(diamond, Warn, style = Stroke(width = 1.5.dp.toPx()))
-                        }
-                        SpurShape.FOUND -> {
-                            drawLine(Warn.copy(alpha = 0.7f), Offset(x, tip), Offset(x, specH), 1.dp.toPx(), pathEffect = dash)
-                            drawPath(tri, Warn, style = Stroke(width = 1.5.dp.toPx()))
-                        }
-                    }
-                }
             }
 
             // band plan strip along the top edge

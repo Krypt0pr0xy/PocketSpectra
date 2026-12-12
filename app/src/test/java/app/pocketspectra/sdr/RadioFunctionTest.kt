@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.sdr
 
+import app.pocketspectra.data.Demod
 import android.media.AudioManager
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
@@ -54,16 +55,9 @@ class RadioFunctionTest {
         Radio.setCwDecode(false)
         Radio.setPagerListen(false)
         fake.clear()
-        filterBefore = Radio.settings.value.spurFilter
     }
 
-    /** The automatic interference filter as it was before the test: no test depends on its default or changes it for the next. */
-    private var filterBefore = false
-
-    @After fun tearDown() {
-        Radio.stop(); idle()
-        if (Radio.settings.value.spurFilter != filterBefore) Radio.updateSettings { it.copy(spurFilter = filterBefore) }
-    }
+    @After fun tearDown() { Radio.stop(); idle() }
 
     /**
      * Gain "Automatisch": each function runs under the app's own control with a fixed tuner step
@@ -496,94 +490,67 @@ class RadioFunctionTest {
         } finally { fake.answers.remove("p25Poll") }
     }
 
-    /** Lines marked by hand belong to the stick they were marked on, not to the next one. */
-    @Test fun markedLinesBelongToTheirStick() {
-        fake.answers["info"] = { "Stick A" }
-        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
+    /**
+     * "Fokus": the radio takes the narrow input (240 kS/s) in every mode but WFM, the pager too; the
+     * tuner filter is narrowed whatever the switch says; a scan runs on the whole band and goes back
+     * to the narrow input when it ends; "Spektrum" gives the whole band back.
+     */
+    @Test fun focusNarrowsInputAndTunerFilter() {
+        fake.answers["sampleRate"] = { if (fake.last("setAnalogNarrow") == true) 240_000 else 1_920_000 }
+        val before = Radio.settings.value.tunerFilter
         try {
-            stickOpened()
-            assertEquals(true, Radio.markSpur(145_012_500, 5_000).ok)
-            assertEquals(1, Radio.manualSpurs().size)
-            // the engine still holds the line of stick A when stick B opens
-            fake.answers["info"] = { "Stick B" }
-            fake.answers["spurManualList"] = { doubleArrayOf(145_012_500.0, 2_000.0) }
-            fake.clear()
-            stickOpened()
-            assertEquals(0, Radio.manualSpurs().size)
-            assertEquals(145_012_500.0, fake.last("spurManualRemove"))
-            assertEquals(0, fake.count("spurManualAdd"))
-            // back to stick A: its line comes back
-            fake.answers["info"] = { "Stick A" }
-            fake.answers["spurManualList"] = { DoubleArray(0) }
-            stickOpened()
-            assertEquals(145_012_500.0, fake.last("spurManualAdd"))
-            Radio.removeManualSpur(145_012_500.0)
-        } finally { listOf("info", "spurMark", "spurManualList").forEach { fake.answers.remove(it) } }
-    }
-
-    /** The engine refuses the tuned station's carrier (code 6): nothing is stored, nothing to undo. */
-    @Test fun carrierOfTheTunedStationIsNotStored() {
-        fake.answers["info"] = { "Stick A" }
-        fake.answers["spurMark"] = { doubleArrayOf(6.0, 145_012_500.0, 0.0, 40.0) }
-        try {
-            stickOpened()
-            val r = Radio.markSpur(145_012_500, 5_000)
-            assertEquals(false, r.ok)
-            assertEquals(6, r.code)
-            assertEquals(0, Radio.manualSpurs().size)
-        } finally { listOf("info", "spurMark").forEach { fake.answers.remove(it) } }
-    }
-
-    /** Marking a line does not touch the switch of the automatic search; "Rückgängig" removes just the mark. */
-    @Test fun markAndUndoLeaveTheSwitchAlone() {
-        fake.answers["info"] = { "Stick A" }
-        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
-        try {
-            stickOpened()
-            for (on in listOf(false, true)) {
-                Radio.updateSettings { it.copy(spurFilter = on) }
-                val r = Radio.markSpur(145_012_500, 5_000)
-                assertEquals(true, r.ok)
-                assertEquals(on, Radio.settings.value.spurFilter)
-                assertEquals(1, Radio.manualSpurs().size)
-                Radio.undoSpurMark(r)
-                assertEquals(on, Radio.settings.value.spurFilter)
-                assertEquals(0, Radio.manualSpurs().size)
-                assertEquals(145_012_500.0, fake.last("spurManualRemove"))
-            }
+            Radio.updateSettings { it.copy(tunerFilter = false) }
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            assertEquals(false, fake.last("setAnalogNarrow"))
+            Radio.setFocus(true)
+            assertEquals(true, fake.last("setAnalogNarrow"))
+            assertEquals(true, fake.last("setTunerFilter"))
+            assertEquals(240_000, Radio.analog.value.sampleRate)
+            Radio.setDemod(Demod.WFM)
+            assertEquals("WFM keeps the full input", false, fake.last("setAnalogNarrow"))
+            Radio.setDemod(Demod.AM)
+            assertEquals(true, fake.last("setAnalogNarrow"))
+            Radio.startScan(listOf(ScanChannel(145_500_000, Demod.NFM, 12_500), ScanChannel(145_600_000, Demod.NFM, 12_500)))
+            assertEquals("the scan sees the whole band", false, fake.last("setAnalogNarrow"))
+            Radio.stopScan(); idle()
+            assertEquals("back to the narrow input after the scan", true, fake.last("setAnalogNarrow"))
+            Radio.stop(); idle()
+            start(Function.PAGER)
+            assertEquals(true, fake.last("setAnalogNarrow"))
+            Radio.setFocus(false)
+            assertEquals(false, fake.last("setAnalogNarrow"))
+            assertEquals(false, fake.last("setTunerFilter"))
         } finally {
-            // the switch itself is put back by tearDown, to what it was before the test
-            listOf("info", "spurMark").forEach { fake.answers.remove(it) }
+            Radio.setFocus(false)
+            Radio.updateSettings { it.copy(tunerFilter = before) }
+            fake.answers.remove("sampleRate")
         }
     }
 
-    /** The FILTER badge counts what the engine removes in the channel, also with the automatic search off. */
-    @Test fun badgeCountsMarkedLinesWithTheSwitchOff() {
-        fake.answers["info"] = { "Stick A" }
+    /**
+     * Tuner filter: the switch reaches the engine; a spectrum on screen tells the engine which part
+     * of the band it shows, and once it stops drawing (screen off) the view is dropped; what the
+     * engine set is shown.
+     */
+    @Test fun tunerFilterFollowsTheSettingAndTheShownBand() {
+        fake.answers["tunerFilter"] = { intArrayOf(1, 700_000) }
         try {
-            stickOpened()
-            Radio.updateSettings { it.copy(spurFilter = false) }
-            fake.answers["spursActive"] = { 1 }
-            assertEquals(1, Radio.spursInChannel(145_012_500, 12_500))
-            fake.answers["spursActive"] = { 0 }
-            assertEquals(0, Radio.spursInChannel(145_012_500, 12_500))
-        } finally {
-            listOf("info", "spursActive").forEach { fake.answers.remove(it) }
-        }
-    }
-
-    /** The engine's list of lines reaches the screens: origin and state per line. */
-    @Test fun spurLinesAreRoutedFromTheEngine() {
-        fake.answers["spurLines"] = { doubleArrayOf(432_000_000.0, 300.0, -60.0, 0.0, 0.0, 145_012_500.0, 2_000.0, -55.0, 1.0, 1.0) }
-        try {
-            assertEquals(
-                listOf(
-                    Radio.SpurLine(432_000_000.0, 300.0, -60.0, manual = false, filtered = false),
-                    Radio.SpurLine(145_012_500.0, 2_000.0, -55.0, manual = true, filtered = true),
-                ),
-                Radio.spurLines(),
-            )
-        } finally { fake.answers.remove("spurLines") }
+            Radio.updateSettings { it.copy(tunerFilter = false) }
+            assertEquals(false, fake.last("setTunerFilter"))
+            Radio.updateSettings { it.copy(tunerFilter = true) }
+            assertEquals(true, fake.last("setTunerFilter"))
+            start(Function.RADIO)
+            Radio.spectrumShown(145_000_000, 145_480_000)
+            pump(400)
+            fun lastView() = synchronized(fake.calls) { fake.calls.last { it.name == "setTunerFilterView" }.args }
+            assertEquals(listOf<Any?>(145_000_000L, 145_480_000L, false), lastView())
+            assertEquals(TunerFilter(1, 700_000), Radio.tunerFilter.value)
+            pump(1_300)  // no frame for longer than VIEW_MS: the spectrum is no longer on screen
+            assertEquals(listOf<Any?>(0L, 0L, false), lastView())
+            Radio.stop(); idle()
+            assertEquals(null, Radio.tunerFilter.value)
+        } finally { fake.answers.remove("tunerFilter") }
     }
 
     /** An 8.33 kHz step stored by an older version (8330 Hz) is read as the grid step of the menu. */
@@ -611,32 +578,6 @@ class RadioFunctionTest {
         Radio.setTetraFreq(-25_000)
         assertEquals(MIN_FREQ_HZ, Radio.tetraFreq.value)
         Radio.setTetraFreq(392_500_000)
-    }
-
-    /** A recording plays without the lines marked on the stick used before it. */
-    @Test fun playbackDropsTheMarkedLinesOfTheStick() {
-        fake.answers["info"] = { "Stick A" }
-        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
-        val dir = java.nio.file.Files.createTempDirectory("rec").toFile()
-        val rec = app.pocketspectra.data.Recording(java.io.File(dir, "PS_RADIO_145000000_2048000_145012500.cu8").apply { writeBytes(ByteArray(4096)) })
-        try {
-            stickOpened()
-            assertEquals(true, Radio.markSpur(145_012_500, 5_000).ok)
-            fake.answers["spurManualList"] = { doubleArrayOf(145_012_500.0, 2_000.0) }
-            fake.clear()
-            Radio.playRecording(rec)
-            pump(500)
-            assertEquals(rec, Radio.playback.value)
-            assertEquals("line of stick A active during playback", 145_012_500.0, fake.last("spurManualRemove"))
-        } finally {
-            Radio.stopPlayback(); idle()
-            fake.answers["spurManualList"] = { DoubleArray(0) }
-            fake.answers["info"] = { "Stick A" }
-            stickOpened()
-            Radio.removeManualSpur(145_012_500.0)
-            listOf("info", "spurMark", "spurManualList").forEach { fake.answers.remove(it) }
-            dir.deleteRecursively()
-        }
     }
 
     companion object { private var ready = false }
