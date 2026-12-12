@@ -585,6 +585,22 @@ class RadioFunctionTest {
         } finally { fake.answers.remove("sampleRate") }
     }
 
+    /**
+     * The searches' temporary skips: the sonde search needs three failed checks (its check takes
+     * 3.5 s and a sonde just after launch may not decode yet), the channel search two; a new voice
+     * mode checks every channel again (no DMR sync may well be dPMR or M17).
+     */
+    @Test fun searchSkipsFollowTheSearch() {
+        val f = Radio.javaClass.getDeclaredField("sondeActivity").apply { isAccessible = true }
+        assertEquals(3, (f.get(Radio) as Scanner.Activity).failsToSkip)
+        set(Radio.voiceScanner, "_state", ScanState(skipped = setOf(446_006_250L)))
+        val other = VoiceMode.entries.first { it != Radio.voiceMode.value }
+        val before = Radio.voiceMode.value
+        Radio.setVoiceMode(other)
+        assertEquals(emptySet<Long>(), Radio.voiceScanner.state.value.skipped)
+        Radio.setVoiceMode(before)
+    }
+
     /** The status line under the switch says what is true for every state. */
     @Test fun tunerFilterTexts() {
         val narrow = app.pocketspectra.ui.tunerFilterText(TunerFilter(1, 900_000))!!

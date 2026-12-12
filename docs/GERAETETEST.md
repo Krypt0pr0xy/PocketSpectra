@@ -264,7 +264,7 @@ Die fünf mitgelieferten Programme wurden neu gebaut (16 KB ausgerichtet, ohne B
 ## Version 1.5: Automatische Rauschsperre im Scanner
 - [ ] Scanner, Schwelle „Auto“, Band 2 m oder 70 cm: bleibt nur bei echten Funksprüchen stehen, kaum Stopps auf Rauschen; unten in der Leiste steht „Auto … dB“
 - [ ] Flugfunk-Band (AM): Funksprüche werden gefunden, auch schwache
-- [ ] Ein Störträger (z. B. Vielfache von 28,8 MHz beim Stick oder ein dauerhaft unmodulierter Kanal): wird nach zwei Durchläufen als „Störträger“ gesperrt, „Freigeben“ hebt das auf; auch mit Schwelle von Hand; Sondensuche 400–406 MHz: 403,200 MHz (14 × 28,8 MHz) nach zwei gescheiterten Prüfungen gesperrt, die Suche hält dort nicht mehr an
+- [ ] Ein Störträger (z. B. Vielfache von 28,8 MHz beim Stick oder ein dauerhaft unmodulierter Kanal): wird nach zwei Durchläufen als „Störträger“ gesperrt, „Freigeben“ hebt das auf; auch mit Schwelle von Hand; Sondensuche 400–406 MHz: 403,200 MHz (14 × 28,8 MHz) nach drei gescheiterten Prüfungen übersprungen (Hinweis unter der Suche mit „Freigeben“), nach etwa einer Minute wieder geprüft; eine echte Sonde dort wird trotzdem gefunden
 - [ ] „Von Hand“: Schieber wirkt wie in 1.4
 
 ## Version 1.4: UKW und Kalibrierung

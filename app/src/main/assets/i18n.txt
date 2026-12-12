@@ -6213,6 +6213,12 @@ es Bloquear
 fr Bloquer
 pt Bloquear
 zh 屏蔽
+@ {0} vorübergehend übersprungen: die Prüfung scheiterte mehrmals, nach einigen Minuten wird wieder geprüft
+en {0} skipped for now: the check failed several times, they are checked again after a few minutes
+es {0} omitidos por ahora: la comprobación falló varias veces, se vuelven a comprobar en unos minutos
+fr {0} ignorés pour l'instant : la vérification a échoué plusieurs fois, nouvelle vérification dans quelques minutes
+pt {0} ignorados por agora: a verificação falhou várias vezes, voltam a ser verificados dentro de alguns minutos
+zh 暂时跳过 {0}：检查多次失败，几分钟后会再次检查
 @ Die Suche fragt die Adressen dieses WLANs nach einem rtl_tcp-Server ab.
 en The search asks the addresses of this Wi-Fi for an rtl_tcp server.
 es La búsqueda pregunta a las direcciones de esta Wi-Fi por un servidor rtl_tcp.

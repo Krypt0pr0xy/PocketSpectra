@@ -274,6 +274,7 @@ private fun VoiceScanCard(scan: app.pocketspectra.sdr.ScanState, active: Boolean
                     if (scan.hits.isNotEmpty()) TextButton(onClick = { Radio.voiceScanner.clearHits() }) { Text(tr("Liste leeren")) }
                 }
             }
+            SkippedChannels(scan, { Radio.voiceScanner.releaseSkipped() })
         }
     }
 }

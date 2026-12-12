@@ -2530,7 +2530,10 @@ object Radio : UsbConnector.Listener {
 
     private val sondeActivity = SyncActivity(
         { Engine.sondeSyncs() }, SondeSearch.VERIFY_MS, SondeSearch.ACTIVE_MS, { Engine.afcHz() }, onFound = { sondeFoundFreq = it },
-    )
+    ).apply {
+        // a sonde just after launch may not decode within the 3.5 s check: three sweeps before a skip
+        failsToSkip = 3
+    }
 
     /**
      * Searches 400-406 MHz for a sonde (starts the sonde function if needed): the scanner looks at
@@ -2892,6 +2895,7 @@ object Radio : UsbConnector.Listener {
     fun setVoiceMode(m: VoiceMode) {
         _voiceMode.value = m
         prefs.voiceMode = m.name
+        voiceScanner.releaseSkipped()  // a channel without DMR sync may well carry dPMR or M17
         if (_function.value == Function.DIGIVOICE) {
             voiceScanner.stop()
             startDigitalVoice()

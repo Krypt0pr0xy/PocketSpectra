@@ -43,7 +43,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 
 - **Speicherkanäle** mit Gruppen, Favoriten-Stern, Bearbeiten, Export und Import.
 - **Scanner** über das sichtbare Spektrum, die Speicherkanäle, ein Band oder einen freien Bereich.
-- Schwelle automatisch (Signaldetektor) oder von Hand; Nachlauf. Störträger (z. B. Oberwellen des Stick-Quarzes) werden gesperrt: unmodulierte Kanäle beim zweiten Besuch, bei Sonden- und Kanalsuche Kanäle, deren Prüfung zweimal nacheinander scheitert.
+- Schwelle automatisch (Signaldetektor) oder von Hand; Nachlauf. Störträger (z. B. Oberwellen des Stick-Quarzes): unmodulierte Kanäle werden beim zweiten Besuch gesperrt; bei Sonden- und Kanalsuche wird ein Kanal, dessen Prüfung wiederholt scheitert, einige Minuten übersprungen und dann wieder geprüft.
 - Bedienleiste mit Stopp, Weiter, Halten und Sperren; Trefferliste mit „Speichern“.
 - Schnellwahl der Bänder.
 

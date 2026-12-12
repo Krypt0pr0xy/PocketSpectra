@@ -5382,5 +5382,9 @@
 [
 "Der Stick hat die Filterbreite nicht übernommen; sie ist gerade unbekannt.",
 "ui/SettingsSheet.kt:369"
+],
+[
+"{0} vorübergehend übersprungen: die Prüfung scheiterte mehrmals, nach einigen Minuten wird wieder geprüft",
+"ui/ScannerPanel.kt:346"
 ]
 ]

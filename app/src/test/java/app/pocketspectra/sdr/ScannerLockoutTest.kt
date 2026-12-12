@@ -17,10 +17,10 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * The scanner locks out a line it can never use (the stick's own clock harmonic, a charger) without
- * removing anything from a signal: a search whose activity check fails on the same channel twice in
- * a row, and a scan with a manual threshold on a strong unmodulated carrier, lock it as
- * «Störträger», releasable like the carriers the automatic squelch learns.
+ * The scanner keeps from stopping on a line it can never use (the stick's own clock harmonic, a
+ * charger) without removing anything from a signal: a search whose activity check fails on a
+ * channel in consecutive sweeps skips it for a while and checks it again later; a scan with a
+ * manual threshold locks a strong unmodulated carrier as «Störträger», like the automatic squelch.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class)
@@ -67,7 +67,7 @@ class ScannerLockoutTest {
         return cond()
     }
 
-    @Test fun searchLocksALineItsCheckRejectsTwiceInARow() {
+    @Test fun searchSkipsALineForAWhileAndChecksItAgain() {
         val checks = AtomicInteger()
         val activity = object : Scanner.Activity {
             override suspend fun verify(): Boolean { checks.incrementAndGet(); return false }
@@ -75,20 +75,53 @@ class ScannerLockoutTest {
             override val recordUnverified get() = true
         }
         val s = Scanner(scope)
+        s.skipBaseMs = 2_000
         val chs = listOf(ScanChannel(line, Demod.NFM, 15_000), ScanChannel(line + 300_000, Demod.NFM, 15_000))
         s.start(chs, true, 10f, 500, host, activity)
-        assertTrue("locked after the second failed check", waitFor(10_000) { line in s.state.value.carriers })
-        val atLock = checks.get()
-        Thread.sleep(1_500)
+        assertTrue("skipped after the second failed check", waitFor(10_000) { line in s.state.value.skipped })
+        val atSkip = checks.get()
+        assertEquals("two checks in consecutive sweeps", 2, atSkip)
+        assertTrue("not locked for good, not a carrier", line !in s.state.value.locked && line !in s.state.value.carriers)
+        Thread.sleep(1_000)
+        assertEquals("not checked while skipped", atSkip, checks.get())
+        // after the skip it is checked again (a real station is always found eventually)
+        assertTrue("checked again after the skip", waitFor(5_000) { checks.get() > atSkip })
+        assertTrue("skipped again, now for twice as long", waitFor(10_000) { line in s.state.value.skipped })
+        // "Freigeben": checked again from the next sweep on
+        val atRelease = checks.get()
+        s.releaseSkipped()
+        assertTrue(s.state.value.skipped.isEmpty())
+        assertTrue("checked again after release", waitFor(5_000) { checks.get() > atRelease })
+        assertTrue("skipped once more", waitFor(10_000) { line in s.state.value.skipped })
         s.stop()
-        assertEquals("two checks, then never again", 2, atLock)
-        assertEquals("not looked at again once locked", atLock, checks.get())
-        assertTrue(line in s.state.value.locked && s.state.value.hits.any { it.freq == line && it.carrier })
-        // released like a learnt carrier: checked again
-        s.release(line)
+        // a new search starts with nothing skipped: the line is checked again at once
+        val atRestart = checks.get()
         s.start(chs, true, 10f, 500, host, activity)
-        assertTrue("checked again after release", waitFor(10_000) { checks.get() > atLock })
+        assertTrue("nothing skipped at the start", s.state.value.skipped.isEmpty())
+        assertTrue("checked again right after the new start", waitFor(1_000) { checks.get() > atRestart })
         s.stop()
+    }
+
+    @Test fun failuresCountOnlyInConsecutiveSweepsAndSkipsGrowToACap() {
+        // two failures in consecutive sweeps: skipped for the base time
+        val a = failedCheck(null, 5, 2, 0, 60_000, 480_000)
+        assertEquals(1, a.fails)
+        val b = failedCheck(a, 6, 2, 1_000, 60_000, 480_000)
+        assertEquals(0, b.fails)
+        assertEquals(61_000, b.until)
+        // a failure after a gap of a sweep starts again at one
+        val c = failedCheck(a, 7, 2, 1_000, 60_000, 480_000)
+        assertEquals(1, c.fails)
+        // a sonde needs three
+        val d = failedCheck(failedCheck(null, 1, 3, 0, 60_000, 480_000), 2, 3, 0, 60_000, 480_000)
+        assertEquals(2, d.fails)
+        // every further skip doubles, up to the cap: 1, 2, 4, 8, 8 minutes
+        var st: SkipState? = null
+        val lengths = (1..5).map { k ->
+            st = failedCheck(failedCheck(st, 10L * k, 2, 0, 60_000, 480_000), 10L * k + 1, 2, 0, 60_000, 480_000)
+            st!!.until
+        }
+        assertEquals(listOf(60_000L, 120_000L, 240_000L, 480_000L, 480_000L), lengths)
     }
 
     @Test fun manualThresholdLocksAnUnmodulatedCarrier() {
