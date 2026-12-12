@@ -36,10 +36,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.data.OfflineBaseMap
 import app.pocketspectra.data.isOnline
+import app.pocketspectra.data.offlineMapLabel
 import app.pocketspectra.data.osmCredit
 import app.pocketspectra.data.tileUrl
 import app.pocketspectra.data.validTileServer
-import app.pocketspectra.i18n.tr
 import app.pocketspectra.sdr.Aircraft
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -172,7 +172,7 @@ fun AircraftMap(
             }
         }
         Text(
-            if (online) osmCredit() else tr("Offline-Grundkarte"),
+            if (online) osmCredit() else offlineMapLabel(),
             fontSize = Type.Hint, color = TextDim,
             modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).background(Bg.copy(alpha = 0.75f), RoundedCornerShape(Corner.S)).padding(horizontal = 6.dp, vertical = 2.dp),
         )

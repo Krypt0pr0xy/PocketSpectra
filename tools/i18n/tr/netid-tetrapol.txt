@@ -25,7 +25,7 @@ zh 无 Tetrapol 载波
 #1254
 en Channel spacing
 es Separación de canales
-fr Pas de canal
+fr Espacement des canaux
 pt Espaçamento de canais
 zh 信道间隔
 #1255
@@ -59,7 +59,7 @@ fr Cellule {0}/{1}
 pt Célula {0}/{1}
 zh 小区 {0}/{1}
 #1261
-en Searches in the channel raster from the first to the last frequency and stops at the first cell.
+en Searches at the channel spacing from the first to the last frequency and stops at the first cell.
 es Busca con la separación de canales desde la primera hasta la última frecuencia y se detiene en la primera celda.
 fr Recherche au pas de canal de la première à la dernière fréquence et s’arrête à la première cellule.
 pt Busca no espaçamento de canais da primeira à última frequência e para na primeira célula.

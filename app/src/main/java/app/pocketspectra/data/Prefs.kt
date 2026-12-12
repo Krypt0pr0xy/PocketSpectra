@@ -312,6 +312,9 @@ fun tileUrl(template: String, z: Int, x: Int, y: Int): String =
 /** Credit for the OpenStreetMap data, for a map that draws it itself (the Linux map; Android shows osmdroid's overlay). */
 fun osmCredit(): String = tr("© OpenStreetMap-Mitwirkende")
 
+/** Label of the Linux map while it draws the built-in base map (no internet). */
+fun offlineMapLabel(): String = tr("Offline-Grundkarte")
+
 /** Memory channels as JSON (export file and storage format). */
 fun memoriesToJson(list: List<Memory>): String {
     val a = JSONArray()
