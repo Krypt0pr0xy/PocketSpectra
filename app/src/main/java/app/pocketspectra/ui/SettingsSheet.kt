@@ -28,6 +28,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,7 @@ import app.pocketspectra.sdr.Radio
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -70,16 +72,6 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 .padding(bottom = 32.dp),
         ) {
             Text(tr("Einstellungen"), fontSize = Type.Sheet, fontWeight = FontWeight.Bold)
-            SectionTitle(tr("Sprache") + if (app.pocketspectra.i18n.I18n.lang != "en") " · Language" else "")
-            LanguagePicker()
-            SectionTitle(tr("Darstellung"))
-            ThemePicker()
-            (dev as? DeviceState.Connected)?.let {
-                Text(it.shown, color = TextDim, fontSize = Type.Label, modifier = Modifier.padding(top = 4.dp))
-            }
-
-            StickSource(dev)
-
             SectionTitle(tr("Verstärkung (Gain)"))
             SwitchRow(tr("Automatisch"), tr("Empfohlen für den Anfang"), s.gain == Engine.GAIN_AUTO) { auto ->
                 Radio.updateSettings { it.copy(gain = if (auto) Engine.GAIN_AUTO else (gains.getOrNull(gains.size * 2 / 3) ?: 300)) }
@@ -163,11 +155,38 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
             SectionTitle(tr("Störungen"))
             SwitchRow(
                 tr("Tunerfilter eng stellen"),
-                tr("Stellt das ZF-Filter im Tuner so eng, wie die laufende Funktion es braucht. Es liegt hinter Vorverstärker und Mischer und hält starke Signale außerhalb davon vom ZF-Verstärker und vom Wandler fern; nahe an seinen Rändern dämpft es nur wenig. Was im Empfangskanal liegt, bleibt; die App filtert nichts heraus. Das Spektrum zeigt den Bereich außerhalb des Filters gedämpft. Aus: das Filter ist so breit wie das ganze Band."),
+                tr("Stellt das ZF-Filter im Tuner so eng, wie die laufende Funktion es braucht. Es liegt hinter Vorverstärker und Mischer und hält starke Signale außerhalb davon vom ZF-Verstärker und vom Wandler fern; nahe an seinen Rändern dämpft es nur wenig. Was im Empfangskanal liegt, lässt es durch. Das Spektrum zeigt den Bereich außerhalb des Filters gedämpft. Aus: das Filter ist so breit wie das ganze Band."),
                 s.tunerFilter,
             ) { v -> Radio.updateSettings { it.copy(tunerFilter = v) } }
             val tf by Radio.tunerFilter.collectAsState()
             tf?.let(::tunerFilterText)?.let { Text(it, color = TextDim, fontSize = Type.Caption) }
+            SwitchRow(
+                tr("Störlinien automatisch erkennen"),
+                tr("Sucht feste Linien, die kein Sender hat: Oberwellen des Quarzes im Stick und Linien, die mit der Abstimmung wandern. Gefundene Linien werden im Spektrum markiert und vom Scanner übersprungen. Im gehörten oder dekodierten Kanal werden sie nie entfernt, nur bei DAB+, AIS und ACARS außerhalb des genutzten Spektrums."),
+                s.spurFilter,
+            ) { v -> Radio.updateSettings { it.copy(spurFilter = v) } }
+            // shown with the switch off too: lines marked by hand are removed either way
+            var spur by remember { mutableStateOf(spurNow()) }
+            LaunchedEffect(Unit) {
+                while (true) { spur = spurNow(); delay(1000) }
+            }
+            if (s.spurFilter || spur.second > 0) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        spurText(if (s.spurFilter) spur.first else null, spur.second),
+                        color = TextDim,
+                        fontSize = Type.Caption,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (s.spurFilter && spur.first > 0) {
+                        androidx.compose.material3.TextButton(onClick = { Radio.spurReset(); spur = spurNow() }) { Text(tr("Neu lernen")) }
+                    }
+                }
+            }
+            ManualSpurList()
+            Text(tr("Von Hand markierte Störsignale werden in jeder Empfangsart entfernt, auch im gehörten Kanal und bei ausgeschalteter automatischer Erkennung, nur nicht auf dem Träger des Senders in AM und FM. Eine schwache Linie dicht neben einem starken Träger kann der Filter oft nicht halten; sie bleibt dann hörbar und gilt als nicht entfernt."), color = TextDim, fontSize = Type.Caption)
+
+            FactoryCalSection()
 
             SectionTitle(tr("Hardware"))
             SwitchRow(
@@ -180,6 +199,11 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 tr("Für RTL-SDR Blog V3 unter 24 MHz. Der V4 empfängt Kurzwelle ohne diese Option."),
                 s.directSampling,
             ) { v -> Radio.updateSettings { it.copy(directSampling = v) } }
+
+            StickSource(dev)
+            (dev as? DeviceState.Connected)?.let {
+                Text(it.shown, color = TextDim, fontSize = Type.Label, modifier = Modifier.padding(top = 4.dp))
+            }
 
             SectionTitle(tr("Karten"))
             var tiles by rememberSaveable { mutableStateOf(Radio.prefs.tileServer) }
@@ -233,6 +257,12 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                     dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmDab = false }) { Text(tr("Abbrechen")) } },
                 )
             }
+
+            SectionTitle(tr("Darstellung"))
+            ThemePicker()
+
+            SectionTitle(tr("Sprache") + if (app.pocketspectra.i18n.I18n.lang != "en") " · Language" else "")
+            LanguagePicker()
 
             SectionTitle(tr("Hilfe"))
             androidx.compose.material3.OutlinedButton(onClick = onIntro) { Text(tr("Einführung anzeigen (Stick, Antennen, Offline)")) }
@@ -317,7 +347,7 @@ private fun StickSource(dev: DeviceState) {
     Spacer(Modifier.height(8.dp))
     ServerSearch(portNum ?: 1234) { s -> host = s.host; port = s.port.toString(); Radio.setSource(true, s.host, s.port) }
     Text(
-        tr("Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Dieses Gerät und der Rechner mit dem Stick müssen im selben Netz sein. 433 MHz, Meteor und ACARS laufen auch über schwaches WLAN; Voice, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden."),
+        tr("Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Dieses Gerät und der Rechner mit dem Stick müssen im selben Netz sein. Sensoren, Meteor und ACARS laufen auch über schwaches WLAN; Analog, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden."),
         color = TextDim,
         fontSize = Type.Caption,
         modifier = Modifier.padding(top = 6.dp),
@@ -326,7 +356,7 @@ private fun StickSource(dev: DeviceState) {
 
 /** Switch with title and explanation. */
 @Composable
-private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = Type.Lead)
@@ -355,6 +385,33 @@ fun ReportButton(label: String = tr("Fehlerbericht teilen"), onDone: () -> Unit 
         },
         modifier = Modifier.padding(top = 8.dp),
     ) { Text(if (busy) tr("Erstelle Bericht …") else label) }
+}
+
+/** [automatic lines found now, lines being removed now] (0, 0 without a stick). */
+private fun spurNow(): Pair<Int, Int> {
+    val st = Radio.spurStatus()
+    return Radio.spurLines().count { !it.manual } to st.second
+}
+
+/**
+ * Status of the interference lines: [auto] lines found automatically (null: the search is off),
+ * [removed] lines removed from the signal right now (marked ones, those of the factory calibration,
+ * and in DAB+/AIS/ACARS automatic ones outside the decoder's spectrum).
+ */
+private fun spurText(auto: Int?, removed: Int): String {
+    // one line or several: whole sentences per number, the languages inflect the participle too
+    val head = when (auto) {
+        null -> null
+        0 -> tr("Keine Störlinien erkannt.")
+        1 -> tr("1 Störlinie erkannt")
+        else -> tr("{0} Störlinien erkannt", auto)
+    }
+    val tail = when {
+        removed == 1 -> tr("1 Kerbe filtert gerade eine Störlinie heraus")
+        removed > 1 -> tr("{0} Kerben filtern gerade Störlinien heraus", removed)
+        else -> null
+    }
+    return listOfNotNull(head, tail).joinToString("\n")
 }
 
 /** The tuner filter now, e.g. "Jetzt 0,90 MHz breit, eng …", or why it cannot be set; null without a stick. */

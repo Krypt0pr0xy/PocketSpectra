@@ -157,11 +157,11 @@ class ThemeEquivalenceTest {
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
 
-        screen("voice") { }
+        screen("analog") { }
+        screen("digital") { click("Digital") }
+        screen("sensoren") { click("Sensoren") }
         screen("dab") { click("DAB+") }
         screen("adsb") { click("ADS-B") }
-        screen("433") { click("433 MHz") }
-        screen("digital") { click("Digital") }
         screen("extras") { click("Extras") }
         screen("settings") { click("Einstellungen", icon = true) }
 

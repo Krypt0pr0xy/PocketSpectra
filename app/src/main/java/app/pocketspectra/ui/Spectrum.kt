@@ -57,6 +57,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // bins per spectrum line, rows kept in the waterfall, dB range from noise floor to top of the scale
@@ -174,6 +175,13 @@ fun SpectrumWaterfall(
             bitmap.setPixels(pixels, 0, N, 0, 0, N, WF_ROWS)
             frame++
         }
+    }
+
+    // interference lines the engine lists (found automatically or marked by hand), for the marks
+    var spurs by remember { mutableStateOf(emptyList<Radio.SpurLine>()) }
+    LaunchedEffect(active) {
+        if (!active) { spurs = emptyList(); return@LaunchedEffect }
+        while (true) { spurs = Radio.spurLines(); delay(1000) }
     }
 
     val curOnTap by rememberUpdatedState(onTap)
@@ -342,6 +350,34 @@ fun SpectrumWaterfall(
                     if (edge <= viewStart || edge >= viewStart + viewSpan) continue
                     val x = ((edge - viewStart).toFloat() / viewSpan) * w
                     drawLine(ScaleText.copy(alpha = 0.6f), Offset(x, 0f), Offset(x, specH), 1.dp.toPx(), pathEffect = edgeDash)
+                }
+            }
+
+            // interference lines at the top of the spectrum (spurShape): a filled triangle while the
+            // line is removed (hidden in the waterfall); an outlined diamond for a line marked by hand
+            // that is not removed now; an outlined triangle with a dashed line down to the scale for
+            // one found automatically (only reported). Lines that stay are visible and audible.
+            if (spurs.isNotEmpty()) {
+                val top = if (showBands) 17.dp.toPx() else 2.dp.toPx()
+                val half = 5.dp.toPx()
+                val tip = top + 8.dp.toPx()
+                val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
+                for (l in spurs) {
+                    val x = ((l.hz - viewStart) / viewSpan * w).toFloat()
+                    if (x < 0f || x > w) continue
+                    val tri = Path().apply { moveTo(x - half, top); lineTo(x + half, top); lineTo(x, tip); close() }
+                    when (spurShape(l)) {
+                        SpurShape.REMOVED -> drawPath(tri, Warn)
+                        SpurShape.MARKED_KEPT -> {
+                            val mid = (top + tip) / 2
+                            val diamond = Path().apply { moveTo(x, top); lineTo(x + half, mid); lineTo(x, tip); lineTo(x - half, mid); close() }
+                            drawPath(diamond, Warn, style = Stroke(width = 1.5.dp.toPx()))
+                        }
+                        SpurShape.FOUND -> {
+                            drawLine(Warn.copy(alpha = 0.7f), Offset(x, tip), Offset(x, specH), 1.dp.toPx(), pathEffect = dash)
+                            drawPath(tri, Warn, style = Stroke(width = 1.5.dp.toPx()))
+                        }
+                    }
                 }
             }
 
