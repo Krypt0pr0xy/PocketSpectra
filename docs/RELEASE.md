@@ -1,7 +1,8 @@
 # Eine Version veröffentlichen
 
-Stand 07.12.2026. Dieser Ablauf ist das, was F-Droid und Google Play von einer Version erwarten.
-Er ersetzt den bisherigen Weg, bei dem die einzige veröffentlichte APK auf dem Branch `apk` lag.
+Stand 12.12.2026 (Version 1.16.2). Dieser Ablauf ist das, was F-Droid und Google Play von einer
+Version erwarten. Er ersetzt den bisherigen Weg, bei dem die einzige veröffentlichte APK auf dem
+Branch `apk` lag.
 
 ## Grundsätze
 
@@ -39,8 +40,12 @@ Er ersetzt den bisherigen Weg, bei dem die einzige veröffentlichte APK auf dem 
 
    Der Tag startet `.github/workflows/linux.yml`: Er baut die beiden Linux-Pakete
    (`pocketspectra_1.17.0_amd64.deb`, `…_arm64.deb`) und hängt sie an das Release des Tags. Gibt es
-   das Release dann noch nicht, legt der Workflow es selbst an (Titel `v1.17.0`, als Text nur
-   „Pocket Spectra v1.17.0“).
+   das Release dann noch nicht, legt der Workflow es selbst an und veröffentlicht es sofort (Titel
+   `v1.17.0`, als Text nur „Pocket Spectra v1.17.0“, nur die beiden `.deb`, keine APK); GitHub
+   zeigt es dann als neuestes Release. Deshalb die APK (Schritt 3) möglichst schon vor dem Hochladen
+   des Tags bauen (`build-release.sh` nimmt auch einen nur lokal gesetzten Tag) und das Release
+   (Schritt 4) gleich nach dem Hochladen anlegen: Der Linux-Build braucht mehrere Minuten, bevor er
+   beim Release ankommt.
 
 3. APK aus dem Tag bauen. Das Skript klont den Tag frisch, baut ohne Build-Cache mit frischem
    Gradle-Daemon und prüft, dass Tag und `versionName` zusammenpassen:
@@ -68,7 +73,7 @@ Er ersetzt den bisherigen Weg, bei dem die einzige veröffentlichte APK auf dem 
      --notes-file fastlane/metadata/android/en-US/changelogs/11700.txt
    ```
 
-   `SHA256SUMS` nennt nur die APKs, nicht die Linux-Pakete.
+   `SHA256SUMS` nennt nur die APKs, nicht die Linux-Pakete; deren Prüfsummen stehen nirgends.
 
 5. Danach, wenn gewünscht: Testkanal mit `scripts/publish-apk.sh` (Ausgabe mit Updater).
 6. Google Play: dieselbe Version als App Bundle der Store-Ausgabe (`./gradlew bundleStoreRelease`).
@@ -95,12 +100,13 @@ und umgekehrt. Was dafür bekannt ist:
 - **Kotlin/Dex:** gleich zwischen Ordnern (siehe oben), wenn frisch gebaut. Auch zwischen Rechnern:
   Die unsignierte Release-APK aus CI (Linux, Temurin 17) und ein sauberer Build desselben Stands
   unter macOS (JDK 17) waren am 07.12.2026 in allen Dateien gleich außer `libpocketspectra.so`
-  (`classes.dex`, Baseline-Profil, Ressourcen, Decoder-Programme gleich).
+  (`classes.dex`, Baseline-Profil, Ressourcen, Decoder-Programme gleich). Für 1.16.2 ist dieser
+  Vergleich nicht wiederholt.
 - **Decoder-Programme** (`jniLibs`): bitgleich, CI baut sie bei jedem Lauf nach und vergleicht.
 - **`libpocketspectra.so`:** Die Release-Bibliothek wird mit Debug-Informationen gebaut und danach
   gestrippt; die Build-ID bleibt und wird aus dem Ergebnis *mit* Debug-Informationen berechnet.
   Bis 1.16.1 enthielten diese die absoluten Pfade der NDK-Header, die Build-ID hing also davon ab,
-  wo das Android-SDK liegt. `CMakeLists.txt` bildet seitdem neben dem Repository auch das NDK ab
+  wo das Android-SDK liegt. `CMakeLists.txt` bildet ab 1.16.2 neben dem Repository auch das NDK ab
   (`-ffile-prefix-map=${ANDROID_NDK}=/ndk`); die ungestrippte Bibliothek enthält keinen absoluten
   Pfad des Build-Rechners mehr. Liegt das Repository hinter einem symbolischen Link (unter macOS
   z. B. `/tmp`), aus dem echten Pfad bauen (`cd "$(pwd -P)"`; `build-release.sh` tut das).
@@ -113,9 +119,9 @@ und umgekehrt. Was dafür bekannt ist:
 - **Baseline-Profil** (`assets/dexopt/baseline.prof`): folgt der Dex-Datei; F-Droid nennt es eine
   bekannte Quelle für Abweichungen.
 
-## Nachholen: Tags und Releases 1.11.1 bis 1.16.1
+## Nachholen: Tags und Releases 1.11.1 bis 1.16.2
 
-Für 1.11.1 bis 1.16.1 gibt es keinen Tag und kein Release. Die Commits mit der jeweiligen
+Für 1.11.1 bis 1.16.2 gibt es keinen Tag und kein Release. Die Commits mit der jeweiligen
 `versionName` (geprüft):
 
 | Version | Commit |
@@ -132,9 +138,19 @@ Für 1.11.1 bis 1.16.1 gibt es keinen Tag und kein Release. Die Commits mit der 
 | 1.15.2 | `b188a6af7b78c8ddd26ced2b9755e8860e911646` |
 | 1.16.0 | `980eee866dc71e4bb25c9fb833bb74b0a9f1ed47` |
 | 1.16.1 | `1e39a57e217be3bdfaf690b3fc3133b6bececb64` |
+| 1.16.2 | `612bb4572b16e28a5a029cbcde9c4b7a36ab5cc9` |
 
-Alle Tags (oder nur `v1.14.3`, mindestens dieser). Keiner dieser Commits enthält schon
-`.github/workflows/linux.yml`, das Hochladen der Tags startet also keinen Linux-Build:
+Alle Tags, mindestens `v1.16.2`. Bis 1.16.1 enthält keiner dieser Commits
+`.github/workflows/linux.yml`; diese Tags starten keinen Linux-Build. `v1.16.2` enthält ihn und
+startet ihn zum ersten Mal überhaupt: `linux.yml` ist noch nie gelaufen. Darum `v1.16.2` getrennt
+und erst hochladen, wenn
+
+1. der Workflow einmal von Hand grün durchgelaufen ist (Actions → Linux → Run workflow auf `main`;
+   so behält er die Pakete nur als Artefakte des Laufs und legt kein Release an), und
+2. die APK 1.16.2 gebaut ist (unten).
+
+Sonst steht ein öffentliches Release `v1.16.2` mit zwei `.deb` und ohne APK da, bis Schritt 4 des
+Ablaufs (`gh release upload` und `gh release edit`) es ergänzt.
 
 ```sh
 git tag -a v1.11.1 -m "Pocket Spectra 1.11.1" f00e9e6b9b84b5d25d9d8235f4b265fed5547ee3
@@ -149,24 +165,33 @@ git tag -a v1.15.1 -m "Pocket Spectra 1.15.1" 140a92602b46ed0f642c556831198ade36
 git tag -a v1.15.2 -m "Pocket Spectra 1.15.2" b188a6af7b78c8ddd26ced2b9755e8860e911646
 git tag -a v1.16.0 -m "Pocket Spectra 1.16.0" 980eee866dc71e4bb25c9fb833bb74b0a9f1ed47
 git tag -a v1.16.1 -m "Pocket Spectra 1.16.1" 1e39a57e217be3bdfaf690b3fc3133b6bececb64
+git tag -a v1.16.2 -m "Pocket Spectra 1.16.2" 612bb4572b16e28a5a029cbcde9c4b7a36ab5cc9
 git push origin v1.11.1 v1.12.0 v1.13.0 v1.14.0 v1.14.1 v1.14.2 v1.14.3 v1.15.0 v1.15.1 \
   v1.15.2 v1.16.0 v1.16.1
 ```
 
-Release für 1.14.3 (die älteren nach Belieben genauso):
+Release für 1.16.2 (ältere nach Belieben genauso): APK aus dem lokalen Tag bauen, dann den Tag
+hochladen und gleich danach das Release anlegen:
 
 ```sh
-KEYSTORE=$PWD/keystore.properties scripts/build-release.sh v1.14.3
-gh release create v1.14.3 releases/1.14.3/PocketSpectra-1.14.3.apk releases/1.14.3/SHA256SUMS \
-  --title "Pocket Spectra 1.14.3" --notes-file fastlane/metadata/android/en-US/changelogs/11403.txt
+KEYSTORE=$PWD/keystore.properties scripts/build-release.sh v1.16.2
+git push origin v1.16.2
+gh release create v1.16.2 releases/1.16.2/PocketSpectra-1.16.2.apk releases/1.16.2/SHA256SUMS \
+  --title "Pocket Spectra 1.16.2" --notes-file fastlane/metadata/android/en-US/changelogs/11602.txt
 ```
 
-`build-release.sh` liegt erst ab diesem Stand im Repository; für einen älteren Tag das Skript aus
-dem aktuellen Stand aufrufen (es klont den angegebenen Tag). 1.14.3 hat noch keine Aufteilung in
-Ausgaben: Die APK aus dem Tag enthält den Updater-Code, aber nicht die Installationsberechtigung,
-das Update ist darin also abgeschaltet. Ab 1.15.0 gibt es die Ausgaben „store“ und „direct“.
+Scheitert `gh release create`, weil der Linux-Workflow schneller war, wie in Schritt 4 des Ablaufs
+mit `gh release upload` und `gh release edit` weitermachen. Am Ende hat das Release die APK,
+`SHA256SUMS` und die beiden `.deb`.
 
-Prüfen: `git tag --contains 30c8ec5` nennt `v1.14.3`, `gh release list` zeigt 1.14.3 mit APK.
+`build-release.sh` liegt erst ab 1.15.0 im Repository; für einen älteren Tag das Skript aus dem
+aktuellen Stand aufrufen (es klont den angegebenen Tag). Vor 1.15.0 gibt es keine Aufteilung in
+Ausgaben: Die APK aus einem solchen Tag enthält den Updater-Code, aber nicht die
+Installationsberechtigung, das Update ist darin also abgeschaltet. Ab 1.15.0 gibt es die Ausgaben
+„store“ und „direct“.
+
+Prüfen: `git tag --contains 612bb45` nennt `v1.16.2`, `gh release list` zeigt 1.16.2 mit APK und
+den beiden `.deb`.
 
 ## F-Droid
 
@@ -186,7 +211,11 @@ Beschreibung der Felder geschrieben (https://f-droid.org/docs/Build_Metadata_Ref
   `assets/basemap.bin`: Dateien, die der Scanner sonst meldet, die aber nicht gebaut werden bzw.
   Daten sind. Einfacher wäre, die beiden Ordner im Repository zu löschen und die Grundkarte anders
   zu benennen; das berührt `third_party/` und den Code, der die Karte lädt.
-- Ausgabe ohne Updater (`gradle: store`), sobald eine getaggte Version die Ausgaben hat (ab 1.15.0).
+- Ausgabe ohne Updater (`gradle: [store]`), erste Version im Rezept 1.16.2 (versionCode 11602);
+  die Ausgabe „store“ enthält keinen Updater-Code und fragt nie bei GitHub nach.
+- F-Droid baut nur die Android-App. `desktop/` (die Linux-Ausgabe) ist ein eigener Gradle-Build mit
+  eigener `settings.gradle.kts` und wird vom Rezept nicht gebaut; der Scanner liest den Ordner aber
+  mit (ob er dort etwas meldet, ist nicht geprüft).
 - Anti-Features: nach den Definitionen keine; die Kandidaten und die offene Frage zu mbelib stehen
   im Kopf des Rezepts.
 

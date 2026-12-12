@@ -1,16 +1,14 @@
 # DRAFT build recipe for F-Droid (fdroiddata: metadata/app.pocketspectra.yml). Not submitted.
 # NOT RUN: fdroid lint, fdroid build, fdroid scanner, fdroid checkupdates. Written against
 # https://f-droid.org/docs/Build_Metadata_Reference/ (read 2026-12-07). See docs/RELEASE.md, section "F-Droid".
+# Builds the Android app only: desktop/ (the Linux edition) is a separate Gradle build and is not built here.
 #
 # Anti-Features: none declared. By F-Droid's definitions (https://f-droid.org/docs/Anti-Features/,
 # read 2026-12-07) none applies to the build below:
 #   Tracking     - no: the aircraft lookup (adsbdb.com) is off until the user switches it on, and
 #                  there is no statistics or crash upload.
-#   Update check - the 1.14.3 build below (gradle: yes) still contains the in-app updater's code.
-#                  It acts only in an APK that declares REQUEST_INSTALL_PACKAGES, which this build
-#                  does not, so it is inactive and never contacts GitHub. From the first tagged
-#                  version with the "store" distribution (gradle: store, see the build) the code
-#                  is not in the APK at all.
+#   Update check - no: the build below (gradle: store) contains no updater code and never
+#                  contacts GitHub.
 #   TetheredNet  - no: the map tile server can be changed in the settings.
 #   NonFreeNet   - reviewer's call: CelesTrak (satellite elements, refreshed when the satellite page
 #                  is opened; a bundled set works offline) and adsbdb.com / airport-data.com (opt-in
@@ -34,20 +32,17 @@ RepoType: git
 Repo: https://github.com/Krypt0pr0xy/PocketSpectra.git
 
 Builds:
-  - versionName: 1.14.3
-    versionCode: 11403
+  - versionName: 1.16.2
+    versionCode: 11602
     # the tag does not exist yet: docs/RELEASE.md, "Nachholen"
-    commit: v1.14.3
+    commit: v1.16.2
     subdir: app
     sudo:
       - apt-get update
       - apt-get install -y make
-    # From the first tagged version with the "store" and "direct" distributions on, build the
-    # store distribution, which has no updater code and no install permission:
-    #   gradle:
-    #     - store
+    # the store distribution: no updater code, no install permission
     gradle:
-      - yes
+      - store
     # not built, but the scanner would flag them: libusb's fuzzing corpus (3 binary files) and
     # rtl_433's documentation site (package.json without a lock file)
     rm:
@@ -71,5 +66,5 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 1.14.3
-CurrentVersionCode: 11403
+CurrentVersion: 1.16.2
+CurrentVersionCode: 11602
