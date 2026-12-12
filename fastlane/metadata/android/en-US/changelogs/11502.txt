@@ -1,0 +1,1 @@
+ADS-B: aircraft stay visible for 10 minutes after their last message, with call sign, altitude and position (faded after 1 minute).
