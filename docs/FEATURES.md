@@ -130,7 +130,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 - UKW-Stereo, Deemphasis, Bias-T (Strom für aktive Antennen), Direct Sampling.
 - Störlinien-Filter automatisch und von Hand.
 - Eigener Kartenserver statt OpenStreetMap.
-- Update in der App (Testversion vom Branch `apk`), mit Prüfung von Version, Prüfsumme und Signatur.
+- Update in der App (Testversion vom Branch `apk`), mit Prüfung von Version, Prüfsumme und Signatur; die Anfrage nennt weder Gerätemodell noch Android-Version.
 
 ## Bedienung und Darstellung
 
