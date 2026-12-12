@@ -321,7 +321,7 @@ fun RadioScreen() {
         }
         if (a.demod == Demod.WFM) {
             Text(
-                tr("Stummt schwache oder verrauschte Sender, z. B. beim Durchstimmen. UKW hat einen eigenen Wert."),
+                tr("Schaltet schwache oder verrauschte Sender stumm, z. B. beim Durchstimmen. UKW hat einen eigenen Wert."),
                 color = TextDim, fontSize = Type.Caption,
             )
         }

@@ -739,7 +739,7 @@ object Radio : UsbConnector.Listener {
                     when (netError) {
                         -2 -> tr("Unter {0} antwortet kein rtl_tcp-Server. Stimmt der Port?", src.address)
                         -3 -> tr("rtl_tcp unter {0} ist belegt: Ein anderes Gerät ist schon verbunden.", src.address)
-                        else -> tr("Server {0} nicht erreichbar. Läuft rtl_tcp dort und ist das Handy im selben Netz?", src.address)
+                        else -> tr("Server {0} nicht erreichbar. Läuft rtl_tcp dort und ist dieses Gerät im selben Netz?", src.address)
                     },
                 )
             } else {

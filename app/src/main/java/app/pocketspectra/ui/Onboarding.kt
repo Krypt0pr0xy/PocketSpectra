@@ -69,17 +69,17 @@ fun OnboardingDialog(onDone: () -> Unit) {
     val pages = listOf(
         Page(Icons.Default.CellTower, tr("Willkommen bei Pocket Spectra")) {
             LanguagePicker()
-            Para(tr("Pocket Spectra macht dein Handy mit einem RTL-SDR-Stick zum Funkempfänger:"))
-            Bullet(tr("Voice"), tr("UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR und dPMR"))
+            Para(tr("Pocket Spectra macht dein Gerät mit einem RTL-SDR-Stick zum Funkempfänger:"))
+            Bullet(tr("Voice"), tr("UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR, dPMR und M17; D-STAR und YSF ohne Sprache (Rufzeichen und Text)"))
             Bullet("DAB+", tr("Digitalradio mit Senderliste, Favoriten und Slideshow"))
             Bullet("ADS-B", tr("Flugzeuge auf der Karte mit Foto und Route"))
             Bullet("433 MHz", tr("Funksensoren erkennen und Signale analysieren"))
-            Bullet(tr("Digital"), tr("Pager, SSTV-Bilder, Wettersatelliten, Schiffe (AIS), ACARS, VDL2, APRS, Wetterballons"))
+            Bullet(tr("Digital"), tr("Pager, SSTV, Wetterfax, RTTY, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25"))
             Bullet(tr("Extras"), tr("Bandplan und Antennenrechner – auch ohne Stick"))
             Para(tr("Tipp: Halte das Handy im Radio quer – dann siehst du das Spektrum groß."))
         },
         Page(Icons.Default.Usb, tr("Stick anschließen")) {
-            Para(tr("Den Stick über einen USB-OTG-Adapter (USB-C auf USB-A) anstecken. Beim ersten Mal fragt Android, ob Pocket Spectra den Stick benutzen darf – mit „OK“ bestätigen."))
+            Para(tr("Den Stick anstecken, am Handy über einen USB-OTG-Adapter (USB-C auf USB-A). Unter Android fragt das System beim ersten Mal, ob Pocket Spectra den Stick benutzen darf – mit „OK“ bestätigen."))
             Para(tr("Manche Handys schalten OTG in den Einstellungen ab oder nach einigen Minuten automatisch aus (z. B. Ulefone, Oppo, Realme). Dann unter Einstellungen → Weitere Verbindungen → OTG einschalten."))
             Para(tr("Der Empfang läuft im Hintergrund weiter. Bricht die Verbindung kurz ab, verbindet die App selbst neu."))
             Para(tr("Unterstützt werden RTL2832U-Sticks, z. B. RTL-SDR Blog V3/V4 und Nooelec. Für Kurzwelle unter 24 MHz brauchst du einen V4 oder Direct Sampling beim V3."))
@@ -92,11 +92,11 @@ fun OnboardingDialog(onDone: () -> Unit) {
                     Text(len, fontSize = Type.Label, color = Accent, fontWeight = FontWeight.SemiBold)
                 }
             }
-            Para(tr("Am Fenster oder draußen ist der Empfang viel besser als im Raum. Ein USB-Verlängerungskabel hilft, den Stick vom Handy wegzubringen (weniger Störungen)."))
+            Para(tr("Am Fenster oder draußen ist der Empfang viel besser als im Raum. Ein USB-Verlängerungskabel hilft, den Stick vom Gerät wegzubringen (weniger Störungen)."))
         },
         Page(Icons.Default.CloudOff, tr("Offline und Datenschutz")) {
             Para(tr("Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, solange eine Karte offen ist; aktuelle Bahndaten, wenn du Digital → Satelliten öffnest; Typ, Route und Foto von Flugzeugen nur, wenn du das im Tab ADS-B einschaltest. Alle Dienste: Einstellungen → Über."))
-            Para(tr("Für unterwegs kannst du Straßenkarten für dein Bundesland herunterladen (Karte → „Karten“)."))
+            Para(tr("Für unterwegs kannst du Straßenkarten für deine Region herunterladen (Karte → „Karten“)."))
             Para(tr("Empfangene Nachrichten (Pager, ACARS) bleiben auf dem Gerät. Viele Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind, oder solche Aussendungen zu verwenden oder weiterzugeben; für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. Mehr unter Einstellungen → Über → Rechtliches."))
             Para(tr("Bei Problemen: Einstellungen → „Fehlerbericht teilen“. Den Bericht verschickst nur du selbst."))
         },

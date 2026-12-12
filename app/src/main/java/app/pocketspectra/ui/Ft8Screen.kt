@@ -99,7 +99,7 @@ fun Ft8Screen() {
             ScreenHeader(
                 icon = Icons.Default.Public,
                 title = "FT8 / FT4",
-                description = tr("Digitalfunk der Funkamateure: kurze Meldungen mit Rufzeichen, Locator und Rapport in Zeitschlitzen von 15 s (FT8) oder 7,5 s (FT4). Die Uhr des Handys muss auf etwa eine Sekunde stimmen."),
+                description = tr("Digitalfunk der Funkamateure: kurze Meldungen mit Rufzeichen, Locator und Rapport in Zeitschlitzen von 15 s (FT8) oder 7,5 s (FT4). Die Uhr des Geräts muss auf etwa eine Sekunde stimmen."),
                 running = active,
                 startLabel = tr("Empfangen"),
                 onStart = { start() },
