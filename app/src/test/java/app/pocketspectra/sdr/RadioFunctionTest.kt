@@ -46,7 +46,11 @@ class RadioFunctionTest {
 
     private fun start(f: Function) { starts.getValue(f)(); idle(); assertEquals(f, Radio.function.value) }
 
+    /** The engine before the test: given back afterwards, so later test classes do not run on a fake that records forever. */
+    private var engineBefore: EngineApi? = null
+
     @Before fun setUp() {
+        engineBefore = Engine.impl
         Engine.impl = fake.api
         if (!ready) { Radio.init(ApplicationProvider.getApplicationContext()); ready = true }
         set(Radio, "_device", DeviceState.Connected("fake", listOf(0, 100)))
@@ -56,7 +60,10 @@ class RadioFunctionTest {
         fake.clear()
     }
 
-    @After fun tearDown() { Radio.stop(); idle() }
+    @After fun tearDown() {
+        Radio.stop(); idle()
+        engineBefore?.let { Engine.impl = it }
+    }
 
     /**
      * Gain "Automatisch": each function runs under the app's own control with a fixed tuner step

@@ -37,7 +37,10 @@ class ScannerLockoutTest {
         override fun onScanStopped() {}
     }
 
+    private var engineBefore: EngineApi? = null
+
     @Before fun setUp() {
+        engineBefore = Engine.impl
         Engine.impl = fake.api
         fake.answers["sampleRate"] = { rate }
         // a strong narrow line at [line], noise elsewhere; the scanner's window puts it 666 kHz
@@ -54,6 +57,7 @@ class ScannerLockoutTest {
 
     @After fun tearDown() {
         scope.cancel()
+        engineBefore?.let { Engine.impl = it }
         listOf("sampleRate", "peekSpectrum", "scanDetect").forEach { fake.answers.remove(it) }
     }
 
