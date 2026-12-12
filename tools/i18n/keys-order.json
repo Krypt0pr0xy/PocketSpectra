@@ -5552,7 +5552,7 @@
 "ui/Onboarding.kt:95"
 ],
 [
-"Für die Vorhersage wird dein ungefährer Standort gebraucht. „Bestimmen“ übernimmt den letzten Standort, den das Gerät kennt (ungefähr, geht auch offline; es wird nicht neu gemessen), „Eingeben“ erlaubt Koordinaten von Hand.",
+"Für die Vorhersage wird dein ungefährer Standort gebraucht. „Eingeben“ erlaubt Koordinaten von Hand; am Handy übernimmt „Bestimmen“ den letzten Standort, den es kennt (ungefähr, geht auch offline; es wird nicht neu gemessen).",
 "ui/SatelliteScreen.kt:336"
 ]
 ]

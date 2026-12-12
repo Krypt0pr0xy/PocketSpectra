@@ -5912,12 +5912,12 @@ es NOAA apagados
 fr NOAA arrêtés
 pt NOAA desligados
 zh 已停用的 NOAA
-@ Für die Vorhersage wird dein ungefährer Standort gebraucht. „Bestimmen“ übernimmt den letzten Standort, den das Gerät kennt (ungefähr, geht auch offline; es wird nicht neu gemessen), „Eingeben“ erlaubt Koordinaten von Hand.
-en The forecast needs your approximate location. “Locate” takes the last position the device knows (approximate, works offline too; no new fix is taken), “Enter” lets you type coordinates.
-es La previsión necesita tu ubicación aproximada. «Determinar» toma la última posición que conoce el dispositivo (aproximada, también sin conexión; no se mide de nuevo), «Introducir» permite escribir coordenadas.
-fr La prévision a besoin de votre position approximative. « Déterminer » reprend la dernière position connue de l’appareil (approximative, fonctionne aussi hors ligne ; aucune nouvelle mesure), « Saisir » permet d’entrer des coordonnées.
-pt A previsão precisa da sua localização aproximada. “Determinar” usa a última posição que o aparelho conhece (aproximada, funciona offline também; não é feita nova medição), “Digitar” permite inserir coordenadas.
-zh 预报需要你的大致位置。“定位”采用设备已知的最近一次位置（大致位置，离线也可用；不会重新定位），“输入”可手动填写坐标。
+@ Für die Vorhersage wird dein ungefährer Standort gebraucht. „Eingeben“ erlaubt Koordinaten von Hand; am Handy übernimmt „Bestimmen“ den letzten Standort, den es kennt (ungefähr, geht auch offline; es wird nicht neu gemessen).
+en The forecast needs your approximate location. “Enter” lets you type coordinates; on a phone, “Locate” takes the last position it knows (approximate, works offline too; no new fix is taken).
+es La previsión necesita tu ubicación aproximada. «Introducir» permite escribir coordenadas; en el móvil, «Determinar» toma la última posición que conoce (aproximada, también sin conexión; no se mide de nuevo).
+fr La prévision a besoin de votre position approximative. « Saisir » permet d’entrer des coordonnées ; sur un téléphone, « Déterminer » reprend la dernière position connue (approximative, fonctionne aussi hors ligne ; aucune nouvelle mesure).
+pt A previsão precisa da sua localização aproximada. “Digitar” permite inserir coordenadas; no celular, “Determinar” usa a última posição que ele conhece (aproximada, funciona offline também; não é feita nova medição).
+zh 预报需要你的大致位置。“输入”可手动填写坐标；在手机上，“定位”采用其已知的最近一次位置（大致位置，离线也可用；不会重新定位）。
 @ Berechne Überflüge …
 en Calculating passes …
 es Calculando pases …
