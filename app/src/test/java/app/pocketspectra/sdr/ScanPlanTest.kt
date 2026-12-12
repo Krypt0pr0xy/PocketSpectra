@@ -62,4 +62,60 @@ class ScanPlanTest {
         assertEquals("pi-dachboden", m[1].name)
         assertEquals("R828D", m[1].tuner)
     }
+
+    @Test fun announcedServerMustBeInTheSweptSubnet() {
+        val own = ip("192.168.1.20")
+        assertTrue(ScanPlan.allows(own, 24, ip("192.168.1.7")))
+        for (a in listOf("192.168.1.20", "192.168.1.0", "192.168.1.255", "192.168.2.7", "10.0.0.3", "203.0.113.5", "127.0.0.1", "169.254.1.2", "0.0.0.0"))
+            assertFalse(a, ScanPlan.allows(own, 24, ip(a)))
+        // a /16 home network: only the own /24, as the sweep
+        assertTrue(ScanPlan.allows(ip("10.4.7.9"), 16, ip("10.4.7.200")))
+        assertFalse(ScanPlan.allows(ip("10.4.7.9"), 16, ip("10.4.8.1")))
+        // on a public network nothing
+        assertFalse(ScanPlan.allows(ip("81.2.69.10"), 24, ip("81.2.69.11")))
+        assertFalse(ScanPlan.allows(own, 24, byteArrayOf(1, 2, 3)))
+    }
+
+    @Test fun announcedNamesAreCleaned() {
+        assertEquals("pi-dachboden", ScanPlan.displayName("pi-dachboden"))
+        assertEquals("Wohnzimmer Pi", ScanPlan.displayName("  Wohnzimmer\t\n  Pi\u0000 "))
+        assertEquals("abc", ScanPlan.displayName("a\u202Eb\u200Bc\uE000"))
+        assertEquals("Ünïcødé 名前", ScanPlan.displayName("Ünïcødé 名前"))
+        assertEquals(null, ScanPlan.displayName("\u0007\u202E "))
+        assertEquals(null, ScanPlan.displayName(null))
+        val long = ScanPlan.displayName("x".repeat(200))!!
+        assertEquals(ScanPlan.NAME_MAX, long.length)
+        assertTrue(long.endsWith("…"))
+    }
+
+    private fun net(wifi: Boolean = true, ethernet: Boolean = false, vpn: Boolean = false, vararg a: Pair<String, Int>) =
+        ScanPlan.Net(wifi, ethernet, vpn, a.map { ip(it.first) to it.second })
+
+    private fun Pair<ByteArray, Int>?.text() = this?.let { (a, p) -> a.joinToString(".") { (it.toInt() and 0xFF).toString() } + "/$p" }
+
+    @Test fun vpnOverWifiSearchesTheWifiSubnet() {
+        // the active network is the VPN, which also reports the Wi-Fi transport
+        val vpn = net(wifi = true, vpn = true, a = arrayOf("10.8.0.6" to 24))
+        val wifi = net(wifi = true, a = arrayOf("192.168.1.20" to 24))
+        assertEquals("192.168.1.20/24", ScanPlan.pickLan(listOf(vpn, wifi)).text())
+        assertEquals(null, ScanPlan.pickLan(listOf(vpn)))
+    }
+
+    @Test fun onlyWifiOrEthernet() {
+        val mobile = net(wifi = false, a = arrayOf("10.20.30.40" to 8))
+        val lan = net(wifi = false, ethernet = true, a = arrayOf("172.16.5.9" to 16))
+        assertEquals(null, ScanPlan.pickLan(listOf(mobile)))
+        assertEquals("172.16.5.9/16", ScanPlan.pickLan(listOf(mobile, lan)).text())
+        assertEquals(null, ScanPlan.pickLan(emptyList()))
+    }
+
+    @Test fun privateAddressIsPreferred() {
+        val both = net(a = arrayOf("127.0.0.1" to 8, "81.2.69.10" to 24, "192.168.1.20" to 24))
+        assertEquals("192.168.1.20/24", ScanPlan.pickLan(listOf(both)).text())
+        val publicFirst = net(a = arrayOf("81.2.69.10" to 24))
+        val privateLater = net(ethernet = true, wifi = false, a = arrayOf("10.0.0.7" to 24))
+        assertEquals("10.0.0.7/24", ScanPlan.pickLan(listOf(publicFirst, privateLater)).text())
+        // only public: still found, so the search can say the network is not private
+        assertEquals("81.2.69.10/24", ScanPlan.pickLan(listOf(publicFirst)).text())
+    }
 }

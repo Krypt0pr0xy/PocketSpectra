@@ -25,7 +25,8 @@ import app.pocketspectra.sdr.NetDiscovery
 
 /**
  * "Server im Netzwerk suchen" with what it does, its progress and a cancel; the servers found
- * are listed and only a tap on one of them ([onPick]) uses it. Settings and the no-stick hint.
+ * are listed and only a tap on one of them ([onPick]) uses it, and only while it is still in the
+ * phone's own private network. Settings and the no-stick hint.
  */
 @Composable
 fun ServerSearch(port: Int, onPick: (FoundServer) -> Unit) {
@@ -47,7 +48,7 @@ fun ServerSearch(port: Int, onPick: (FoundServer) -> Unit) {
             }
         }
         disc.servers.forEach { s ->
-            FilledTonalButton(onClick = { onPick(s) }, modifier = Modifier.padding(top = 4.dp)) {
+            FilledTonalButton(onClick = { if (NetDiscovery.mayConnect(ctx, s)) onPick(s) }, modifier = Modifier.padding(top = 4.dp)) {
                 Text(tr("Verbinden mit {0} ({1})", s.address, s.name ?: s.tuner))
             }
         }
