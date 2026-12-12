@@ -1,13 +1,16 @@
 // Fake librtlsdr for the engine host test: delivers synthetic samples from its own thread and can
 // simulate a stalled or lost stick, so the engine's watchdog and reconnect paths can be tested.
 #include <atomic>
+#include <mutex>
 #include <chrono>
 #include <thread>
 #include <vector>
 #include "rtl-sdr.h"
 #include <cmath>
 #include <random>
-struct rtlsdr_dev { std::atomic<bool> cancel{false}; bool lost = false; uint32_t rate = 2400000; uint8_t next = 0; std::atomic<int64_t> freq{100000000}; double ph = 0; };
+#include <sys/stat.h>
+#include <unistd.h>
+struct rtlsdr_dev { int fd = -1; dev_t fdDev = 0; ino_t fdIno = 0; std::atomic<bool> cancel{false}; bool lost = false; uint32_t rate = 2400000; uint8_t next = 0; std::atomic<int64_t> freq{100000000}; double ph = 0; };
 namespace fake {
 std::atomic<int> controlCalls{0};
 std::atomic<bool> stall{false};
@@ -17,6 +20,16 @@ std::atomic<bool> slowControl{false};
 std::atomic<int64_t> txFreq{0};
 std::atomic<int64_t> lastFreq{-1};  // last frequency sent to the stick
 std::atomic<bool> hang{false};
+// One stick that hangs while the others keep streaming; its reader ignores cancel until released.
+std::atomic<rtlsdr_dev*> lastOpened{nullptr};
+std::atomic<rtlsdr_dev*> hangDev{nullptr};
+std::atomic<int> readersInside{0};
+// When read_async returns, librtlsdr cancels and reaps its transfers on the descriptor it was given.
+// The fake checks that this descriptor does not name the file of a stick opened after it.
+std::atomic<int> foreignFdUse{0};
+std::mutex filesMtx;
+std::vector<std::pair<dev_t, ino_t>> files;  // every stick file opened so far
+std::atomic<int> lastClosedFd{-1};
 }
 using namespace std::chrono;
 static int ctl() {
@@ -25,9 +38,20 @@ static int ctl() {
     return 0;
 }
 extern "C" {
-int rtlsdr_open_fd(rtlsdr_dev_t** d, int) { *d = new rtlsdr_dev; return 0; }
+int rtlsdr_open_fd(rtlsdr_dev_t** d, int fd) {
+    *d = new rtlsdr_dev;
+    struct stat st{};
+    if (fstat(fd, &st) == 0) {
+        (*d)->fd = fd; (*d)->fdDev = st.st_dev; (*d)->fdIno = st.st_ino;
+        std::lock_guard<std::mutex> l(fake::filesMtx);
+        fake::files.push_back({st.st_dev, st.st_ino});
+    }
+    fake::lastOpened = *d;
+    return 0;
+}
 int rtlsdr_close(rtlsdr_dev_t* d) {
     fake::closedAsLost = d->lost;
+    fake::lastClosedFd = d->fd;
     if (!d->lost) std::this_thread::sleep_for(milliseconds(50));  // deinit register writes
     delete d; return 0;
 }
@@ -48,11 +72,12 @@ int rtlsdr_reset_buffer(rtlsdr_dev_t*) { return ctl(); }
 int rtlsdr_cancel_async(rtlsdr_dev_t* d) { d->cancel = true; return 0; }
 int rtlsdr_read_async(rtlsdr_dev_t* d, rtlsdr_read_async_cb_t cb, void* ctx, uint32_t, uint32_t len) {
     d->cancel = false;
+    fake::readersInside++;
     std::vector<uint8_t> buf(len);
     auto period = microseconds((int64_t)len * 1000000 / (2 * d->rate));
     auto t = steady_clock::now();
-    while (!d->cancel || fake::hang) {
-        if (fake::stall || fake::hang) {  // hung stick: no data, but cancel still works (≤1 s like libusb)
+    while (!d->cancel || fake::hang || fake::hangDev == d) {
+        if (fake::stall || fake::hang || fake::hangDev == d) {  // hung stick: no data, but cancel still works (≤1 s like libusb)
             std::this_thread::sleep_for(milliseconds(20));
             continue;
         }
@@ -73,6 +98,13 @@ int rtlsdr_read_async(rtlsdr_dev_t* d, rtlsdr_read_async_cb_t cb, void* ctx, uin
         t += period;
         std::this_thread::sleep_until(t);
     }
+    struct stat st{};  // the transfers are reaped on d->fd: it must not name another stick's file
+    if (d->fd >= 0 && fstat(d->fd, &st) == 0 && (st.st_dev != d->fdDev || st.st_ino != d->fdIno)) {
+        std::lock_guard<std::mutex> l(fake::filesMtx);
+        for (auto& f : fake::files)
+            if (f.first == st.st_dev && f.second == st.st_ino) fake::foreignFdUse++;
+    }
+    fake::readersInside--;
     return 0;
 }
 }
