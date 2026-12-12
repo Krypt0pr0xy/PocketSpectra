@@ -1104,6 +1104,12 @@ es Pocket Spectra · © colaboradores de OpenStreetMap
 fr Pocket Spectra · © contributeurs d’OpenStreetMap
 pt Pocket Spectra · © colaboradores do OpenStreetMap
 zh Pocket Spectra · © OpenStreetMap 贡献者
+@ © OpenStreetMap-Mitwirkende
+en © OpenStreetMap contributors
+es © colaboradores de OpenStreetMap
+fr © contributeurs d’OpenStreetMap
+pt © colaboradores do OpenStreetMap
+zh © OpenStreetMap 贡献者
 @ Audio
 en Audio
 es Audio
@@ -2502,36 +2508,36 @@ es Accesos a internet
 fr Accès à Internet
 pt Acessos à internet
 zh 联网访问
-@ Die App nutzt das Internet nur für das Folgende und nur dann, wenn die genannte Ansicht offen ist oder du es auslöst. Der jeweilige Dienst sieht dabei deine IP-Adresse.
-en The app uses the internet only for the following, and only while the view named is open or when you start it. The service in question sees your IP address.
-es La app usa internet solo para lo siguiente, y solo mientras la vista indicada está abierta o cuando tú lo inicias. El servicio correspondiente ve tu dirección IP.
-fr L’appli n’utilise Internet que pour ce qui suit, et seulement tant que la vue indiquée est ouverte ou quand vous le déclenchez. Le service concerné voit votre adresse IP.
-pt O app usa a internet só para o que segue, e só enquanto a tela indicada está aberta ou quando você inicia. O serviço em questão vê seu endereço IP.
-zh 应用仅在以下情况使用网络，并且只在所述界面打开或由你触发时。相应的服务会看到你的 IP 地址。
+@ Die App nutzt das Internet und das lokale Netz nur für das Folgende; wann, steht bei jedem Eintrag. Der jeweilige Dienst sieht dabei deine IP-Adresse.
+en The app uses the internet and the local network only for the following; each entry says when. The service in question sees your IP address.
+es La app usa internet y la red local solo para lo siguiente; cada entrada indica cuándo. El servicio correspondiente ve tu dirección IP.
+fr L’appli n’utilise Internet et le réseau local que pour ce qui suit ; chaque entrée indique quand. Le service concerné voit votre adresse IP.
+pt O app usa a internet e a rede local só para o que segue; cada item diz quando. O serviço em questão vê seu endereço IP.
+zh 应用仅为以下用途使用互联网和本地网络；何时使用见各项说明。相应的服务会看到你的 IP 地址。
 @ Datenschutz
 en Privacy
 es Privacidad
 fr Confidentialité
 pt Privacidade
 zh 隐私
-@ Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät. Was die App aus dem Internet abruft und was sie dabei sendet, steht oben unter „Internetzugriffe“; die Flugzeugabfrage ist ausgeschaltet, bis du sie einschaltest. Der Standort für die Satellitenvorhersage bleibt auf dem Gerät.
-en Pocket Spectra has no account, no ads and no statistics. Received data stays on the device. What the app fetches from the internet and what it sends is listed above under “Internet access”; the aircraft lookup is off until you turn it on. The location for the satellite forecast stays on the device.
-es Pocket Spectra no tiene cuenta, ni publicidad, ni estadísticas. Los datos recibidos se quedan en el dispositivo. Lo que la app descarga de internet y lo que envía figura arriba en «Accesos a internet»; la consulta de aviones está desactivada hasta que la actives. La ubicación para la previsión de satélites se queda en el dispositivo.
-fr Pocket Spectra n’a ni compte, ni publicité, ni statistiques. Les données reçues restent sur l’appareil. Ce que l’appli récupère sur Internet et ce qu’elle envoie figure ci-dessus sous « Accès à Internet » ; la recherche d’avions est désactivée jusqu’à ce que vous l’activiez. La position pour la prévision des satellites reste sur l’appareil.
-pt O Pocket Spectra não tem conta, anúncios nem estatísticas. Os dados recebidos ficam no aparelho. O que o app busca na internet e o que envia está acima em “Acessos à internet”; a consulta de aviões fica desligada até você ligar. A localização para a previsão de satélites fica no aparelho.
-zh Pocket Spectra 无需账号，没有广告，也不做统计。接收的数据只保存在设备上。应用从网络获取什么、发送什么，见上方“联网访问”；飞机查询默认关闭，直到你开启。用于卫星预报的位置只保存在设备上。
+@ Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät, ausgenommen das, was oben unter „Internetzugriffe“ als gesendet genannt ist; die Flugzeugabfrage ist ausgeschaltet, bis du sie einschaltest. Der Standort für die Satellitenvorhersage bleibt auf dem Gerät.
+en Pocket Spectra has no account, no ads and no statistics. Received data stays on the device, except for what is listed as sent above under “Internet access”; the aircraft lookup is off until you turn it on. The location for the satellite forecast stays on the device.
+es Pocket Spectra no tiene cuenta, ni publicidad, ni estadísticas. Los datos recibidos se quedan en el dispositivo, salvo lo que arriba, en «Accesos a internet», figura como enviado; la consulta de aviones está desactivada hasta que la actives. La ubicación para la previsión de satélites se queda en el dispositivo.
+fr Pocket Spectra n’a ni compte, ni publicité, ni statistiques. Les données reçues restent sur l’appareil, sauf ce qui est indiqué comme envoyé ci-dessus sous « Accès à Internet » ; la recherche d’avions est désactivée jusqu’à ce que vous l’activiez. La position pour la prévision des satellites reste sur l’appareil.
+pt O Pocket Spectra não tem conta, anúncios nem estatísticas. Os dados recebidos ficam no aparelho, exceto o que está indicado como enviado acima em “Acessos à internet”; a consulta de aviões fica desligada até você ligar. A localização para a previsão de satélites fica no aparelho.
+zh Pocket Spectra 无需账号，没有广告，也不做统计。接收的数据只保存在设备上，上方“联网访问”中注明会发送的内容除外；飞机查询默认关闭，直到你开启。用于卫星预报的位置只保存在设备上。
 @ Rechtliches
 en Legal
 es Aviso legal
 fr Mentions légales
 pt Aspectos legais
 zh 法律说明
-@ Der Empfang von Funk ist in Deutschland erlaubt. Nachrichten, die nicht für dich bestimmt sind (z. B. Pager, Flugfunk, ACARS), darfst du nach § 5 TDDDG weder aufzeichnen noch weitergeben.
-en Receiving radio is allowed in Germany. Messages not meant for you (e.g. pagers, airband, ACARS) may neither be recorded nor passed on under § 5 TDDDG. Check the rules in your country.
-es En Alemania está permitido recibir radio. Los mensajes que no van dirigidos a ti (p. ej. buscapersonas, banda aérea, ACARS) no pueden grabarse ni divulgarse según el § 5 TDDDG. Consulta las normas de tu país.
-fr La réception radio est autorisée en Allemagne. Les messages qui ne vous sont pas destinés (p. ex. pagers, bande aviation, ACARS) ne doivent être ni enregistrés ni transmis selon le § 5 TDDDG. Vérifiez les règles de votre pays.
-pt Na Alemanha é permitido receber rádio. Mensagens que não são para você (ex.: pagers, banda aérea, ACARS) não podem ser gravadas nem repassadas segundo o § 5 TDDDG. Verifique as regras do seu país.
-zh 在德国，接收无线电是允许的。根据《TDDDG》第 5 条，不是发给你的消息（如寻呼、航空通信、ACARS）既不得记录也不得转发。请了解你所在国家的规定。
+@ In Deutschland darfst du mit einem Funkempfänger nur Nachrichten abhören, die für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, zum Beispiel Rundfunk und Amateurfunk (§ 5 Abs. 1 TDDDG). Andere Nachrichten abzuhören ist strafbar (§ 27 Abs. 1 Nr. 1 TDDDG); ihren Inhalt und die Tatsache ihres Empfangs darfst du niemandem mitteilen (§ 5 Abs. 2 TDDDG). In anderen Ländern können andere Regeln gelten. Für die Einhaltung der Gesetze am Ort der Nutzung bist du selbst verantwortlich.
+en In Germany you may use a radio receiver to listen only to messages meant for you, for radio amateurs, for the general public or for an undefined group of persons, for example broadcast and amateur radio (§ 5(1) TDDDG). Listening to other messages is a criminal offence (§ 27(1) no. 1 TDDDG); you may not tell anyone their content or the fact that you received them (§ 5(2) TDDDG). Other countries may have other rules. You are responsible for following the law where you use the app.
+es En Alemania solo puedes escuchar con un receptor de radio los mensajes destinados a ti, a los radioaficionados, al público en general o a un grupo indeterminado de personas, por ejemplo la radiodifusión y la radioafición (§ 5, apdo. 1, TDDDG). Escuchar otros mensajes es delito (§ 27, apdo. 1, n.º 1, TDDDG); no puedes comunicar a nadie su contenido ni el hecho de haberlos recibido (§ 5, apdo. 2, TDDDG). En otros países pueden regir otras normas. Eres responsable de cumplir la ley del lugar donde uses la app.
+fr En Allemagne, vous ne pouvez écouter avec un récepteur radio que les messages destinés à vous-même, aux radioamateurs, au public ou à un cercle indéterminé de personnes, par exemple la radiodiffusion et le trafic radioamateur (§ 5, al. 1, TDDDG). Écouter d’autres messages est une infraction pénale (§ 27, al. 1, n° 1, TDDDG) ; vous ne devez communiquer à personne leur contenu ni le fait de les avoir reçus (§ 5, al. 2, TDDDG). D’autres règles peuvent s’appliquer dans d’autres pays. Vous êtes responsable du respect de la loi là où vous utilisez l’application.
+pt Na Alemanha, você só pode escutar com um receptor de rádio mensagens destinadas a você, aos radioamadores, ao público em geral ou a um grupo indeterminado de pessoas, por exemplo radiodifusão e radioamadorismo (§ 5, n.º 1, TDDDG). Escutar outras mensagens é crime (§ 27, n.º 1, item 1, TDDDG); você não pode comunicar a ninguém o conteúdo delas nem o fato de tê-las recebido (§ 5, n.º 2, TDDDG). Em outros países podem valer outras regras. Você é responsável por cumprir a lei do lugar onde usa o app.
+zh 在德国，使用无线电接收设备只可收听发给你本人、发给业余无线电爱好者、面向公众或面向不特定人群的消息，例如广播和业余无线电（《TDDDG》第 5 条第 1 款）。收听其他消息属于犯罪（《TDDDG》第 27 条第 1 款第 1 项）；其内容以及收到该消息这一事实均不得告知他人（《TDDDG》第 5 条第 2 款）。其他国家可能有不同的规定。请自行遵守使用地的法律。
 @ Textnachrichten zwischen Flugzeugen und Boden, alle vier europäischen Kanäle gleichzeitig. Antenne für ca. 130 MHz (etwa 55 cm), Reichweite bis ca. 200 km.
 en Text messages between aircraft and the ground, all four European channels at once. Antenna for about 130 MHz (about 55 cm), range up to about 200 km.
 es Mensajes de texto entre aviones y tierra, los cuatro canales europeos a la vez. Antena para unos 130 MHz (unos 55 cm), alcance de hasta unos 200 km.
@@ -4653,12 +4659,12 @@ es Para salir puedes descargar mapas de calles de tu región (Mapa → «Mapas»
 fr En déplacement, vous pouvez télécharger des cartes routières de votre région (Carte → « Cartes »).
 pt Para viagens, você pode baixar mapas de ruas da sua região (Mapa → “Mapas”).
 zh 外出时可下载所在地区的街道地图（地图 → “地图”）。
-@ Empfangene Nachrichten (Pager, ACARS) bleiben auf dem Gerät. Nachrichten, die nicht für dich bestimmt sind, dürfen nicht weitergegeben werden.
-en Received messages (pagers, ACARS) stay on the device. Messages not meant for you must not be passed on.
-es Los mensajes recibidos (buscapersonas, ACARS) se quedan en el dispositivo. Los mensajes que no van dirigidos a ti no deben divulgarse.
-fr Les messages reçus (pagers, ACARS) restent sur l’appareil. Les messages qui ne vous sont pas destinés ne doivent pas être transmis.
-pt As mensagens recebidas (pagers, ACARS) ficam no aparelho. Mensagens que não são para você não podem ser repassadas.
-zh 接收到的消息（寻呼、ACARS）只保存在设备上。不是发给你的消息不得转发。
+@ Empfangene Nachrichten (Pager, ACARS) bleiben auf dem Gerät. Was du empfangen und weitergeben darfst, regelt das Recht des Landes, in dem du die App nutzt; die Regeln für Deutschland stehen unter Einstellungen → Über → Rechtliches.
+en Received messages (pagers, ACARS) stay on the device. What you may receive and pass on depends on the law of the country where you use the app; the rules for Germany are under Settings → About → Legal.
+es Los mensajes recibidos (buscapersonas, ACARS) se quedan en el dispositivo. Lo que puedes recibir y divulgar depende de la ley del país donde uses la app; las normas de Alemania están en Ajustes → Acerca de → Aviso legal.
+fr Les messages reçus (pagers, ACARS) restent sur l’appareil. Ce que vous pouvez recevoir et transmettre dépend de la loi du pays où vous utilisez l’application ; les règles pour l’Allemagne se trouvent dans Paramètres → À propos → Mentions légales.
+pt As mensagens recebidas (pagers, ACARS) ficam no aparelho. O que você pode receber e repassar depende da lei do país onde você usa o app; as regras da Alemanha estão em Configurações → Sobre → Aspectos legais.
+zh 接收到的消息（寻呼、ACARS）只保存在设备上。可以接收和转发什么，取决于你使用本应用所在国家的法律；德国的规定见“设置 → 关于 → 法律说明”。
 @ Bei Problemen: Einstellungen → „Fehlerbericht teilen“. Den Bericht verschickst nur du selbst.
 en If there are problems: Settings → “Share error report”. Only you send the report.
 es Si hay problemas: Ajustes → «Compartir informe de errores». Solo tú envías el informe.
@@ -4968,12 +4974,12 @@ es Inicia la decodificación para recibir mensajes.
 fr Lancez le décodage pour recevoir des messages.
 pt Inicie a decodificação para receber mensagens.
 zh 开始解码以接收寻呼。
-@ Hinweis: Nachrichten, die nicht für dich bestimmt sind, dürfen nach dem Fernmeldegeheimnis (§ 5 TDDDG) weder aufgezeichnet noch weitergegeben werden. Die Nachrichten bleiben nur auf diesem Gerät.
-en Note: messages not meant for you may neither be recorded nor passed on under the secrecy of telecommunications (§ 5 TDDDG). The messages only stay on this device.
-es Aviso: los mensajes que no van dirigidos a ti no pueden grabarse ni divulgarse según el secreto de las telecomunicaciones (§ 5 TDDDG). Los mensajes solo se quedan en este dispositivo.
-fr Remarque : les messages qui ne vous sont pas destinés ne doivent être ni enregistrés ni transmis en vertu du secret des télécommunications (§ 5 TDDDG). Les messages restent uniquement sur cet appareil.
-pt Aviso: mensagens que não são para você não podem ser gravadas nem repassadas segundo o sigilo das telecomunicações (§ 5 TDDDG). As mensagens ficam só neste aparelho.
-zh 注意：根据通信保密规定（《TDDDG》第 5 条），不是发给你的消息既不得记录也不得转发。消息只保存在本设备上。
+@ Hinweis: In Deutschland dürfen Nachrichten, die nicht für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, nicht abgehört werden, und ihr Inhalt und ihr Empfang dürfen niemandem mitgeteilt werden (§ 5 TDDDG). In anderen Ländern können andere Regeln gelten. Die App speichert die zuletzt empfangenen Nachrichten auf diesem Gerät und sendet sie nirgendwohin.
+en Note: in Germany, messages not meant for you, for radio amateurs, for the general public or for an undefined group of persons may not be listened to, and their content and the fact that they were received may not be told to anyone (§ 5 TDDDG). Other countries may have other rules. The app stores the most recently received messages on this device and sends them nowhere.
+es Aviso: en Alemania, los mensajes que no van dirigidos a ti, a los radioaficionados, al público en general ni a un grupo indeterminado de personas no pueden escucharse, y no puede comunicarse a nadie su contenido ni el hecho de haberlos recibido (§ 5 TDDDG). En otros países pueden regir otras normas. La app guarda los últimos mensajes recibidos en este dispositivo y no los envía a ningún sitio.
+fr Remarque : en Allemagne, les messages qui ne sont destinés ni à vous, ni aux radioamateurs, ni au public, ni à un cercle indéterminé de personnes ne doivent pas être écoutés, et ni leur contenu ni le fait de les avoir reçus ne doivent être communiqués à quiconque (§ 5 TDDDG). D’autres règles peuvent s’appliquer dans d’autres pays. L’application conserve les derniers messages reçus sur cet appareil et ne les envoie nulle part.
+pt Aviso: na Alemanha, mensagens que não são destinadas a você, aos radioamadores, ao público em geral nem a um grupo indeterminado de pessoas não podem ser escutadas, e o conteúdo delas e o fato de tê-las recebido não podem ser comunicados a ninguém (§ 5 TDDDG). Em outros países podem valer outras regras. O app guarda as últimas mensagens recebidas neste aparelho e não as envia a lugar nenhum.
+zh 注意：在德国，既不是发给你或业余无线电爱好者、也不是面向公众或不特定人群的消息不得收听，其内容以及收到该消息这一事实均不得告知他人（《TDDDG》第 5 条）。其他国家可能有不同的规定。应用会把最近收到的消息保存在本设备上，不会发送到任何地方。
 @ Verkleinern
 en Zoom out
 es Alejar
@@ -7116,12 +7122,12 @@ es cifrado
 fr chiffré
 pt criptografado
 zh 已加密
-@ Die Anzeige liest nur die Kenndaten, die jede Basisstation für alle Geräte aussendet. Behördenfunk (BOS) ist verschlüsselt und darf nicht abgehört werden.
-en The display reads only the identity data every base station broadcasts to all terminals. Public safety radio is encrypted and must not be listened to.
-es La vista solo lee los datos de identidad que cada estación base emite para todos los terminales. La radio de los servicios de emergencia está cifrada y no se debe escuchar.
-fr L’affichage ne lit que les données d’identité que chaque station de base diffuse à tous les terminaux. La radio des services de secours est chiffrée et ne doit pas être écoutée.
-pt A visão lê apenas os dados de identidade que cada estação base transmite a todos os terminais. O rádio dos serviços de emergência é criptografado e não pode ser escutado.
-zh 本显示只读取每个基站向所有终端广播的标识数据。公共安全部门的无线电已加密，不得收听。
+@ Die Anzeige liest nur die Kenndaten, die jede Basisstation für alle Geräte aussendet; Gespräche, Teilnehmer und Kurznachrichten liest sie nicht. Ob eine Zelle Verschlüsselung ankündigt, steht bei der Zelle. In Deutschland dürfen Nachrichten, die nicht für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, nicht abgehört werden (§ 5 Abs. 1 TDDDG); in anderen Ländern können andere Regeln gelten.
+en The display reads only the identity data every base station broadcasts to all terminals; it reads no calls, subscribers or short messages. Whether a cell announces encryption is shown with the cell. In Germany, messages not meant for you, for radio amateurs, for the general public or for an undefined group of persons may not be listened to (§ 5(1) TDDDG); other countries may have other rules.
+es La vista solo lee los datos de identidad que cada estación base emite para todos los terminales; no lee llamadas, abonados ni mensajes cortos. Si una celda anuncia cifrado, se indica en la celda. En Alemania no se pueden escuchar los mensajes que no van dirigidos a ti, a los radioaficionados, al público en general ni a un grupo indeterminado de personas (§ 5, apdo. 1, TDDDG); en otros países pueden regir otras normas.
+fr L’affichage ne lit que les données d’identité que chaque station de base diffuse à tous les terminaux ; il ne lit ni appels, ni abonnés, ni messages courts. Le chiffrement annoncé par une cellule est indiqué avec la cellule. En Allemagne, les messages qui ne sont destinés ni à vous, ni aux radioamateurs, ni au public, ni à un cercle indéterminé de personnes ne doivent pas être écoutés (§ 5, al. 1, TDDDG) ; d’autres règles peuvent s’appliquer dans d’autres pays.
+pt A visão lê apenas os dados de identidade que cada estação base transmite a todos os terminais; não lê chamadas, assinantes nem mensagens curtas. Se uma célula anuncia criptografia, isso aparece junto à célula. Na Alemanha, mensagens que não são destinadas a você, aos radioamadores, ao público em geral nem a um grupo indeterminado de pessoas não podem ser escutadas (§ 5, n.º 1, TDDDG); em outros países podem valer outras regras.
+zh 本显示只读取每个基站向所有终端广播的标识数据，不读取通话、用户和短消息。小区是否声明加密，显示在该小区的条目中。在德国，既不是发给你或业余无线电爱好者、也不是面向公众或不特定人群的消息不得收听（《TDDDG》第 5 条第 1 款）；其他国家可能有不同的规定。
 @ Farbcode
 en Colour code
 es Código de color

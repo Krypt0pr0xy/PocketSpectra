@@ -164,7 +164,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     DATA.forEach { Text("• $it", fontSize = Type.Label, color = TextDim) }
                     SectionTitle(tr("Internetzugriffe"))
                     Text(
-                        tr("Die App nutzt das Internet nur für das Folgende und nur dann, wenn die genannte Ansicht offen ist oder du es auslöst. Der jeweilige Dienst sieht dabei deine IP-Adresse."),
+                        tr("Die App nutzt das Internet und das lokale Netz nur für das Folgende; wann, steht bei jedem Eintrag. Der jeweilige Dienst sieht dabei deine IP-Adresse."),
                         fontSize = Type.Label, color = TextDim,
                     )
                     SERVICES.forEach { s ->
@@ -177,12 +177,12 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     }
                     SectionTitle(tr("Datenschutz"))
                     Text(
-                        tr("Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät. Was die App aus dem Internet abruft und was sie dabei sendet, steht oben unter „Internetzugriffe“; die Flugzeugabfrage ist ausgeschaltet, bis du sie einschaltest. Der Standort für die Satellitenvorhersage bleibt auf dem Gerät."),
+                        tr("Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät, ausgenommen das, was oben unter „Internetzugriffe“ als gesendet genannt ist; die Flugzeugabfrage ist ausgeschaltet, bis du sie einschaltest. Der Standort für die Satellitenvorhersage bleibt auf dem Gerät."),
                         fontSize = Type.Label, color = TextDim,
                     )
                     SectionTitle(tr("Rechtliches"))
                     Text(
-                        tr("Der Empfang von Funk ist in Deutschland erlaubt. Nachrichten, die nicht für dich bestimmt sind (z. B. Pager, Flugfunk, ACARS), darfst du nach § 5 TDDDG weder aufzeichnen noch weitergeben."),
+                        tr("In Deutschland darfst du mit einem Funkempfänger nur Nachrichten abhören, die für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, zum Beispiel Rundfunk und Amateurfunk (§ 5 Abs. 1 TDDDG). Andere Nachrichten abzuhören ist strafbar (§ 27 Abs. 1 Nr. 1 TDDDG); ihren Inhalt und die Tatsache ihres Empfangs darfst du niemandem mitteilen (§ 5 Abs. 2 TDDDG). In anderen Ländern können andere Regeln gelten. Für die Einhaltung der Gesetze am Ort der Nutzung bist du selbst verantwortlich."),
                         fontSize = Type.Label, color = TextDim,
                     )
                     Spacer(Modifier.padding(8.dp))

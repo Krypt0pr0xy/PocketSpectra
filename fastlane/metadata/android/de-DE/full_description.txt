@@ -31,6 +31,6 @@ Internet
 Empfang und Dekodierung funktionieren ohne Internet. Kein Konto, keine Werbung, keine Statistik; empfangene Daten bleiben auf dem Gerät. Mit Internet kann die App Kartenkacheln (tile.openstreetmap.org), Satelliten-Bahndaten (CelesTrak), auf Wunsch Offline-Straßenkarten (download.mapsforge.org) und zu einem empfangenen Flugzeug Typ, Kennzeichen, Route und Foto (adsbdb.com, airport-data.com) laden. Diese Abfrage sendet die 24-Bit-Adresse (ICAO) und das Rufzeichen des Flugzeugs und ist abschaltbar. Einmal beim Start ohne Stick und auf Tipp sucht die App im eigenen privaten Netz (WLAN oder Ethernet) nach rtl_tcp-Servern.
 
 Rechtlicher Hinweis
-Rundfunk und Amateurfunk sind für alle bestimmt. Der Empfang von Aussendungen, die nicht für die Allgemeinheit bestimmt sind, ist in vielen Ländern eingeschränkt oder verboten, und Empfangenes darf oft weder aufgezeichnet noch weitergegeben werden. Für die Einhaltung der Gesetze am Ort der Nutzung bist du selbst verantwortlich.
+Rundfunk und Amateurfunk sind für alle bestimmt. Der Empfang von Aussendungen, die nicht für die Allgemeinheit bestimmt sind, ist in vielen Ländern eingeschränkt oder verboten, und Empfangenes darf oft nicht weitergegeben werden. Für die Einhaltung der Gesetze am Ort der Nutzung bist du selbst verantwortlich.
 
 Pocket Spectra ist freie, quelloffene Software. Sie nutzt librtlsdr, welle.io, rtl_433, dump1090, multimon-ng, Robot36, meteor_demod, meteor_decode, osmdroid und mapsforge.

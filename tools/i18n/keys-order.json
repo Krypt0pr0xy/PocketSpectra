@@ -5418,5 +5418,33 @@
 [
 "Warte auf eine Sonde … Frequenz unbekannt? „Suchen“ geht 400–406 MHz durch und bleibt bei der ersten Sonde stehen. Starts meist 30 bis 45 Minuten vor 0 und 12 Uhr UTC, an manchen Stationen auch vor 6 und 18 Uhr.",
 "ui/SondeScreen.kt:155"
+],
+[
+"Die App nutzt das Internet und das lokale Netz nur für das Folgende; wann, steht bei jedem Eintrag. Der jeweilige Dienst sieht dabei deine IP-Adresse.",
+"ui/About.kt:167"
+],
+[
+"Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät, ausgenommen das, was oben unter „Internetzugriffe“ als gesendet genannt ist; die Flugzeugabfrage ist ausgeschaltet, bis du sie einschaltest. Der Standort für die Satellitenvorhersage bleibt auf dem Gerät.",
+"ui/About.kt:180"
+],
+[
+"In Deutschland darfst du mit einem Funkempfänger nur Nachrichten abhören, die für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, zum Beispiel Rundfunk und Amateurfunk (§ 5 Abs. 1 TDDDG). Andere Nachrichten abzuhören ist strafbar (§ 27 Abs. 1 Nr. 1 TDDDG); ihren Inhalt und die Tatsache ihres Empfangs darfst du niemandem mitteilen (§ 5 Abs. 2 TDDDG). In anderen Ländern können andere Regeln gelten. Für die Einhaltung der Gesetze am Ort der Nutzung bist du selbst verantwortlich.",
+"ui/About.kt:185"
+],
+[
+"Empfangene Nachrichten (Pager, ACARS) bleiben auf dem Gerät. Was du empfangen und weitergeben darfst, regelt das Recht des Landes, in dem du die App nutzt; die Regeln für Deutschland stehen unter Einstellungen → Über → Rechtliches.",
+"ui/Onboarding.kt:100"
+],
+[
+"Hinweis: In Deutschland dürfen Nachrichten, die nicht für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, nicht abgehört werden, und ihr Inhalt und ihr Empfang dürfen niemandem mitgeteilt werden (§ 5 TDDDG). In anderen Ländern können andere Regeln gelten. Die App speichert die zuletzt empfangenen Nachrichten auf diesem Gerät und sendet sie nirgendwohin.",
+"ui/PagerScreen.kt:148"
+],
+[
+"Die Anzeige liest nur die Kenndaten, die jede Basisstation für alle Geräte aussendet; Gespräche, Teilnehmer und Kurznachrichten liest sie nicht. Ob eine Zelle Verschlüsselung ankündigt, steht bei der Zelle. In Deutschland dürfen Nachrichten, die nicht für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, nicht abgehört werden (§ 5 Abs. 1 TDDDG); in anderen Ländern können andere Regeln gelten.",
+"ui/TetraScreen.kt:174"
+],
+[
+"© OpenStreetMap-Mitwirkende",
+"data/Prefs.kt:333"
 ]
 ]

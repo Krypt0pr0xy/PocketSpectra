@@ -89,7 +89,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 
 ## Satelliten und Wetter
 
-- **Überflugvorhersage** (SGP4) für den eigenen Standort, Bahndaten eingebaut, Abgleich mit CelesTrak auf Wunsch.
+- **Überflugvorhersage** (SGP4) für den eigenen Standort, Bahndaten eingebaut; Abgleich mit CelesTrak beim Öffnen der Satellitenseite (höchstens alle 12 Stunden) und über „Abgleichen“.
 - **NOAA-Wetterbilder (APT)** aus WAV-Aufnahmen; die NOAA-Satelliten selbst sind seit August 2025 abgeschaltet.
 - **Meteor-Wetterbilder (LRPT)**.
 - **Automatischer Empfang am Überflug** (Meteor): startet rechtzeitig und stoppt selbst.
@@ -144,6 +144,6 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 ## Offline und Datenschutz
 
 - Kein Konto, kein Tracking, keine Werbung.
-- Alle Decoder laufen auf dem Handy; Internet nur für Funktionen, die du einschaltest. Welche Dienste wann was erhalten, steht in der App unter *Einstellungen → Über*.
+- Alle Decoder laufen auf dem Gerät. Ins Internet geht die App nur für Kartenkacheln, Satelliten-Bahndaten, Offline-Karten und – erst nach dem Einschalten – die Flugzeugabfrage; die Testversion vom Branch `apk` prüft außerdem beim Start auf Updates (abschaltbar). Im eigenen lokalen Netz sucht die App einmal beim Start ohne Stick nach rtl_tcp-Servern. Welche Dienste wann was erhalten, steht in der App unter *Einstellungen → Über*.
 - Fehlerbericht nur auf Knopfdruck und ohne Standort, Serveradressen und Nachrichten.
 - Quelloffen (GPL), alle Fremdbibliotheken mit Lizenz unter *Einstellungen → Über → Lizenzen*.

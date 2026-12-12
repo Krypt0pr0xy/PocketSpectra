@@ -97,7 +97,7 @@ fun OnboardingDialog(onDone: () -> Unit) {
         Page(Icons.Default.CloudOff, tr("Offline und Datenschutz")) {
             Para(tr("Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, solange eine Karte offen ist; aktuelle Bahndaten, wenn du Digital → Satelliten öffnest; Typ, Route und Foto von Flugzeugen nur, wenn du das im Tab ADS-B einschaltest. Alle Dienste: Einstellungen → Über."))
             Para(tr("Für unterwegs kannst du Straßenkarten für dein Bundesland herunterladen (Karte → „Karten“)."))
-            Para(tr("Empfangene Nachrichten (Pager, ACARS) bleiben auf dem Gerät. Nachrichten, die nicht für dich bestimmt sind, dürfen nicht weitergegeben werden."))
+            Para(tr("Empfangene Nachrichten (Pager, ACARS) bleiben auf dem Gerät. Was du empfangen und weitergeben darfst, regelt das Recht des Landes, in dem du die App nutzt; die Regeln für Deutschland stehen unter Einstellungen → Über → Rechtliches."))
             Para(tr("Bei Problemen: Einstellungen → „Fehlerbericht teilen“. Den Bericht verschickst nur du selbst."))
         },
     )

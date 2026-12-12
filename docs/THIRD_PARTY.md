@@ -21,10 +21,10 @@ Die Quellen aller nativen Bibliotheken liegen vollständig in `third_party/` (ve
 | meteor_demod | https://github.com/dbdexter-dev/meteor_demod.git | bf8f6eb (1.0) | MIT | Meteor-LRPT QPSK-Demodulator |
 | meteor_decode | https://github.com/dbdexter-dev/meteor_decode.git | e7ca456 (1.1.2) | MIT | Meteor-LRPT-Decoder (Bild als BMP) |
 | Robot36 | https://github.com/xdsopl/robot36.git | 2af2390 (2.17) | 0BSD | SSTV-Decoder (Java, Klassen in `app/src/main/java/xdsopl/robot36/`) |
-| mbelib | https://github.com/lwvmobile/mbelib.git | 34adf9f (1.3.0) | ISC | AMBE+2-Sprachsynthese für DMR/dPMR (in `libpocketspectra` gelinkt). Hinweis: Das AMBE-Verfahren ist patentrechtlich belastet (Hinweis in `notices/mbelib.txt`). Seit 1.8.2 sind veröffentlichte APKs mit mbelib im Umlauf; ob es in Store-Ausgaben bleibt oder entfernt wird, ist noch nicht entschieden |
+| mbelib | https://github.com/lwvmobile/mbelib.git | 34adf9f (1.3.0) | ISC | AMBE+2-Sprachsynthese für DMR/dPMR (in `libpocketspectra` gelinkt). Hinweis: Nach dem Patenthinweis von mbelib können daraus gebaute Programme von Patenten erfasst sein (Wortlaut in `notices/mbelib.txt`); geprüft ist das nicht. Seit 1.8.2 sind veröffentlichte APKs mit mbelib im Umlauf; ob es in Store-Ausgaben bleibt oder entfernt wird, ist noch nicht entschieden |
 | ft8_lib | https://github.com/kgoba/ft8_lib.git | 9fec6ca (2.0 + 1 Commit) | MIT | FT8/FT4-Decoder (in `libpocketspectra` gelinkt) |
 | – KISS FFT | in ft8_lib, `fft` | – | BSD-3-Clause | FFT mit reeller Eingabe (fehlt in der Kopie von welle.io) |
-| Codec 2 | https://github.com/drowe67/codec2.git | 06d4c11 (1.2.0) | LGPL-2.1-only | Sprachsynthese für M17, Betriebsarten 3200 und 1600 (in `libpocketspectra` gelinkt). Offenes Verfahren ohne Patentfrage |
+| Codec 2 | https://github.com/drowe67/codec2.git | 06d4c11 (1.2.0) | LGPL-2.1-only | Sprachsynthese für M17, Betriebsarten 3200 und 1600 (in `libpocketspectra` gelinkt) |
 | – KISS FFT | in Codec 2, `src/kiss_fft*` | – | BSD-3-Clause | FFT |
 | LLVM libc++ | Android NDK 27.0.12077973 (`libc++_shared.so`) | – | Apache-2.0 WITH LLVM-exception, ältere Teile MIT | C++-Laufzeitbibliothek |
 | AndroidX, Jetpack Compose | Maven `androidx.*` (Compose BOM 2024.09.03) | – | Apache-2.0 | Oberfläche |
@@ -41,6 +41,18 @@ Die vollständige Liste mit Urheberzeilen und Hinweisen ist `app/src/main/assets
 Die fünf Programme rtl_433, dump1090, multimon-ng, meteor_demod und meteor_decode sind eigene ausführbare Dateien, die die App startet. In `libpocketspectra.so` gelinkt sind libusb, rtl-sdr, welle.io mit seinen Bibliotheken, mbelib, ft8_lib und Codec 2. Die LGPL-2.1 von Codec 2 (wie die von libusb und mpg123) ist mit der GPL-3.0-or-later der App vereinbar: Abschnitt 3 der LGPL-2.1 erlaubt, den Code unter der GPL (Version 2 oder später) weiterzugeben, und die Quellen liegen vollständig bei.
 
 Die eingecheckten Programme in `app/src/main/jniLibs` sind die, die der GitHub-Runner (Ubuntu, NDK für Linux) mit `scripts/build_tools.sh` aus diesen Quellen baut; die CI baut sie bei jedem Lauf neu und vergleicht Bit für Bit. Das Ergebnis hängt nicht vom Verzeichnis ab, in dem gebaut wird. Das NDK für macOS liefert denselben Code mit einer anderen Build-ID (seine Laufzeitobjekte nennen einen anderen Compiler-Stand), ein Build auf dem Mac weicht deshalb in 20 Bytes je Programm ab.
+
+## Zusätzlich im Linux-Paket
+
+| Bibliothek | Upstream | Version | Lizenz (SPDX) | Zweck |
+|---|---|---|---|---|
+| OpenJDK-Laufzeit (per jlink aus dem JDK 21, mit dem gebaut wird; in der CI Eclipse Temurin 21) | https://adoptium.net, https://openjdk.org | 21 | GPL-2.0-only WITH Classpath-exception-2.0 | Java-Laufzeit im Paket |
+| Compose Multiplatform, Skiko | Maven `org.jetbrains.compose`, `org.jetbrains.skiko` | 1.10.3 | Apache-2.0 | Oberfläche |
+| Skia | in Skiko | – | BSD-3-Clause | Zeichnen |
+| kotlinx-coroutines-swing | Maven `org.jetbrains.kotlinx` | 1.10.2 | Apache-2.0 | Nebenläufigkeit |
+| JSON-java (org.json) | Maven `org.json:json` | 20240303 | Public Domain | JSON (ersetzt Androids org.json) |
+
+osmdroid, mapsforge, Coil und AndroidX sind nicht im Linux-Paket; an ihrer Stelle stehen eigene Ersatzklassen in `desktop/src/shim`.
 
 ## Lokale Änderungen
 

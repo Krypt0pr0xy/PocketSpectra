@@ -171,7 +171,7 @@ fun TetraScreen() {
         }
         item {
             Text(
-                tr("Die Anzeige liest nur die Kenndaten, die jede Basisstation für alle Geräte aussendet. Behördenfunk (BOS) ist verschlüsselt und darf nicht abgehört werden."),
+                tr("Die Anzeige liest nur die Kenndaten, die jede Basisstation für alle Geräte aussendet; Gespräche, Teilnehmer und Kurznachrichten liest sie nicht. Ob eine Zelle Verschlüsselung ankündigt, steht bei der Zelle. In Deutschland dürfen Nachrichten, die nicht für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, nicht abgehört werden (§ 5 Abs. 1 TDDDG); in anderen Ländern können andere Regeln gelten."),
                 color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 8.dp),
             )
         }

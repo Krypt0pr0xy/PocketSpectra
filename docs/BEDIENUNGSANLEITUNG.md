@@ -128,7 +128,7 @@ Das **Spektrum** zeigt 240 kHz rund um den Kanal; ein Tipp hinein wählt den Kan
 
 Die Sprache wird ab 1.7 mit 120 ms Puffer, gleichmäßiger Lautstärkeregelung und sauberem Filter ausgegeben (vorher klang sie rau und abgehackt).
 
-**D-STAR und YSF (System Fusion, C4FM)** sind die beiden anderen digitalen Systeme der Funkamateure. Bei ihnen zeigt die App, **wer sendet – die Sprache wird nicht dekodiert, der Ton bleibt stumm.** Beide nutzen Sprachcodecs der AMBE-Familie, die patentrechtlich belastet sind; Rufzeichen, Text und Position sind dagegen offene Protokolldaten und brauchen keinen Codec. Betriebsart D-STAR oder YSF wählen, Frequenz des Relais oder der Direktfrequenz eintippen, Empfang starten:
+**D-STAR und YSF (System Fusion, C4FM)** sind die beiden anderen digitalen Systeme der Funkamateure. Bei ihnen zeigt die App, **wer sendet – die Sprache wird nicht dekodiert, der Ton bleibt stumm.** Die Sprache dieser beiden Systeme dekodiert die App nicht; Rufzeichen, Text und Position sind offene Protokolldaten und brauchen keinen Sprachcodec. Betriebsart D-STAR oder YSF wählen, Frequenz des Relais oder der Direktfrequenz eintippen, Empfang starten:
 
 - **D-STAR:** Rufzeichen der Station mit ihrem Zusatz (z. B. `DL1ABC/ID51`), Ziel (`CQCQCQ` für einen allgemeinen Anruf oder ein Rufzeichen), die beiden Relaisfelder RPT1 und RPT2, dazu der Text (20 Zeichen) und die Position, wenn die Station sie mitsendet (GPS-Daten als NMEA oder D-PRS). Schaltest du mitten in einer Sendung ein, erscheint das Gespräch nach knapp einer Sekunde zuerst ohne Rufzeichen; sie kommen nach, sobald die Station ihren Kopf in den Begleitdaten wiederholt.
 - **YSF:** Quelle, Ziel (`ALL` bei einem Gruppenruf), Downlink und Uplink (das Relais), die Art der Sendung (V/D 1, V/D 2, Voice FR, Data FR) und die DG-ID, wenn eine gesetzt ist. In den V/D-Betriebsarten stehen die Rufzeichen auch mitten in der Sendung nach weniger als einer Sekunde da; bei Voice FR („VW“) nur am Anfang und am Ende der Sendung. Die Position, die Yaesu-Geräte mitsenden können, wird nicht gelesen: Ihr Format ist nicht veröffentlicht.
@@ -203,7 +203,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 
 **TETRA:** Zeigt, welche TETRA-Basisstationen (digitaler Bündelfunk) in Reichweite sind und was sie offen über sich aussenden. Band wählen (390–395 MHz Behördenfunk, 420–430 und 460–470 MHz private Netze) und „Suchen“ tippen: Die App geht in 25-kHz-Schritten durch das Band und bleibt bei der ersten Zelle stehen. Mit −25/+25 geht es von Hand weiter.
 - Angezeigt werden Netz (MCC/MNC mit Land), Farbcode, Ortsbereich, Hauptträger, die angebotenen Dienste (z. B. Sprache, Paketdaten, Verschlüsselung), der Mindestpegel für den Zugang und die Auslastung. Gefundene Zellen landen in einer Liste; Antippen stellt die Frequenz wieder ein.
-- Gespräche, Teilnehmer und Kurznachrichten liest die App bewusst nicht. Der Behördenfunk (BOS) ist verschlüsselt und darf nicht abgehört werden.
+- Gespräche, Teilnehmer und Kurznachrichten liest die App bewusst nicht. Ob eine Zelle Verschlüsselung ankündigt, zeigt die App bei der Zelle an. In Deutschland dürfen Nachrichten, die nicht für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, nicht abgehört werden (§ 5 Abs. 1 TDDDG).
 
 **Tetrapol:** Zeigt, welche Tetrapol-Basisstationen (digitaler Bündelfunk der Behörden in einigen Ländern) in Reichweite sind und welche Systeminformation sie auf ihrem Rundsendekanal aussenden. Suchbereich mit „von“ und „bis“ eintippen oder „±1 MHz“ um die eingestellte Frequenz wählen, Kanalraster 10 oder 12,5 kHz einstellen und „Suchen“ tippen: Die App geht im Raster durch den Bereich und bleibt bei der ersten Zelle stehen. Ein Tetrapol-Träger wird nach wenigen Rahmen erkannt; die Systeminformation kommt alle 2 Sekunden und wird erst angezeigt, wenn sie zweimal gleich gelesen wurde.
 - Angezeigt werden Landeskennzahl, Netz und Systemversion, Ortsbereich, Basisnetz, Zelle (Funkvermittlung/Basisstation), Mindestpegel für den Zugang, die Regel für die Sendeleistung der Geräte, Zugangsklassen, Zellzeit und der Superrahmenzähler (zählt die Superrahmen von 4 s, läuft alle 3 Stunden von 0 bis 2699 durch und sagt deshalb nichts darüber, wie lange die Zelle schon sendet) sowie Besonderheiten der Zelle (z. B. Gleichwellenbetrieb). Gefundene Zellen landen in einer Liste, die beim Schließen der App verschwindet; Antippen stellt die Frequenz wieder ein.
@@ -306,15 +306,16 @@ Der **Verkürzungsfaktor** berücksichtigt, dass Strom in einem Leiter langsamer
 
 ## 10. Rechtliches und Datenschutz
 
-Der Empfang von Funk ist in Deutschland erlaubt. Nachrichten, die nicht für dich bestimmt sind, darfst du nach § 5 TDDDG weder aufzeichnen noch an andere weitergeben. Das gilt z. B. für Pager, Flugfunk, ACARS und Betriebsfunk. Ausnahmen sind Rundfunk und Amateurfunk.
+In Deutschland darfst du mit einem Funkempfänger nur Nachrichten abhören, die für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, zum Beispiel Rundfunk und Amateurfunk (§ 5 Abs. 1 TDDDG). Andere Nachrichten abzuhören ist strafbar (§ 27 Abs. 1 Nr. 1 TDDDG); ihren Inhalt und die Tatsache ihres Empfangs darfst du niemandem mitteilen (§ 5 Abs. 2 TDDDG). Welche Funkdienste darunter fallen, nennt das Gesetz nicht. In anderen Ländern können andere Regeln gelten; für die Einhaltung der Gesetze am Ort der Nutzung bist du selbst verantwortlich.
 
-Pocket Spectra hat kein Benutzerkonto, keine Werbung und keine Nutzungsstatistik. Alle empfangenen Daten bleiben auf dem Gerät. Mit Internet wird nur abgerufen:
+Pocket Spectra hat kein Benutzerkonto, keine Werbung und keine Nutzungsstatistik. Empfangene Daten bleiben auf dem Gerät, ausgenommen die Flugzeugabfrage, wenn du sie einschaltest, und „Pulse online“ (siehe unten). Mit Internet wird nur abgerufen:
 - Kartenkacheln von tile.openstreetmap.org, solange eine Karte geöffnet ist (anderer Server: Einstellungen → Karten),
 - Satelliten-Bahndaten von celestrak.org beim Öffnen der Satellitenseite (höchstens alle 12 Stunden) und über „Abgleichen“,
-- nur wenn du es auf der Flugseite einschaltest: Typ, Kennzeichen und Route von adsbdb.com und Fotos von airport-data.com; dafür werden Transpondercode und Rufzeichen jedes empfangenen Flugzeugs gesendet,
-- Offline-Straßenkarten von download.mapsforge.org, wenn du die Kartenliste öffnest oder eine Karte lädst.
+- nur wenn du es auf der Flugseite einschaltest: Typ, Kennzeichen und Route von adsbdb.com und Fotos von der Adresse, die adsbdb.com dazu nennt (in der Regel airport-data.com); dafür werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs gesendet,
+- Offline-Straßenkarten von download.mapsforge.org, wenn du die Kartenliste öffnest oder eine Karte lädst,
+- nur wenn du in der Signalanalyse „Pulse online“ antippst: Der Browser öffnet triq.org; die Pulsdaten des Signals stehen in der Adresse,
 - nur in der Testversion vom Branch `apk`: raw.githubusercontent.com und github.com, wenn du „Nach Updates suchen“ antippst oder „Beim Start nach Updates suchen“ eingeschaltet hast; gesendet wird nur die Anfrage nach der neuesten Version mit der Kennung „PocketSpectra-Android“ (kein Gerätemodell, keine Android-Version), das Paket erst nach „Installieren“.
 
 Die Liste steht auch in der App unter Einstellungen → Über („Internetzugriffe“).
 
-Pocket Spectra ist freie Software unter der GPL-2.0-or-later.
+Pocket Spectra ist freie Software: Die App als Ganzes steht unter der GPL-3.0-or-later, der eigene Code des Projekts unter der GPL-2.0-or-later (siehe README, Abschnitt „Lizenz“). Lizenzen der enthaltenen Software: Einstellungen → Über → „Lizenzen und Quellcode“.

@@ -30,6 +30,6 @@ Internet
 La réception et le décodage fonctionnent sans internet. Ni compte, ni publicité, ni statistiques ; les données reçues restent sur l’appareil. Avec internet, l’application peut charger des tuiles de carte (tile.openstreetmap.org), les données orbitales des satellites (CelesTrak), des cartes routières hors ligne sur demande (download.mapsforge.org) et, pour un avion reçu, son type, son immatriculation, sa route et une photo (adsbdb.com, airport-data.com). Cette requête envoie l’adresse OACI 24 bits et l’indicatif de l’avion et peut être désactivée. Une fois au démarrage sans clé et sur demande, l’application cherche des serveurs rtl_tcp sur le réseau local (Wi-Fi ou Ethernet ; DNS-SD, port 1234, votre réseau privé) ; cela reste local.
 
 Mention légale
-La radiodiffusion et le radioamateurisme sont destinés à tous. La réception d’émissions qui ne sont pas destinées au public est restreinte ou interdite dans de nombreux pays, et ce qui est reçu ne doit souvent être ni enregistré ni transmis. Vous êtes responsable du respect de la loi là où vous utilisez l’application.
+La radiodiffusion et le radioamateurisme sont destinés à tous. La réception d’émissions qui ne sont pas destinées au public est restreinte ou interdite dans de nombreux pays, et ce qui est reçu ne doit souvent pas être transmis. Vous êtes responsable du respect de la loi là où vous utilisez l’application.
 
 Pocket Spectra est un logiciel libre et open source. Il utilise librtlsdr, welle.io, rtl_433, dump1090, multimon-ng, Robot36, meteor_demod, meteor_decode, osmdroid et mapsforge.

@@ -3,6 +3,7 @@ package app.pocketspectra.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import app.pocketspectra.i18n.tr
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -327,6 +328,9 @@ fun validTileServer(s: String): Boolean =
 /** Address of one map tile on the server [template]. */
 fun tileUrl(template: String, z: Int, x: Int, y: Int): String =
     template.replace("{z}", z.toString()).replace("{x}", x.toString()).replace("{y}", y.toString())
+
+/** Credit for the OpenStreetMap data, for a map that draws it itself (the Linux map; Android shows osmdroid's overlay). */
+fun osmCredit(): String = tr("© OpenStreetMap-Mitwirkende")
 
 /** Memory channels as JSON (export file and storage format). */
 fun memoriesToJson(list: List<Memory>): String {
