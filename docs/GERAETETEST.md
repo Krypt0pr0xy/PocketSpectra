@@ -125,6 +125,21 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 **Technik**
 - [ ] **T-01** 30 Minuten UKW im Hintergrund: keine Aussetzer, Akku normal
 
+## Verstärkungsregelung: schnelles Einmessen, langsames Nachführen
+
+Gain „Automatisch“. Der Fehlerbericht (Einstellungen → „Fehlerbericht teilen“) zeigt jede Änderung als „Gain auto …“, beim Einmessen mit „(Einmessen)“.
+
+- [ ] **(neu)** Radio NFM auf einem ruhigen Band (z. B. 70 cm ohne Relais) einige Minuten hören, dann um mehr als 5 MHz auf ein Band mit starkem Sender wechseln (UKW-Ortssender in WFM, Relais in der Nähe): nach 1–3 s keine Verzerrung mehr, der Wert unter dem Schalter springt in einem oder zwei Schritten. Zurück auf das ruhige Band: nach 1–3 s ist die Verstärkung wieder hoch, schwache Signale sind zu hören (mit 1.16.2 dauerte das Minuten)
+- [ ] **(neu)** PMR 446 mit einem Handfunkgerät in einigen Metern: Durchgänge von einigen Sekunden, Pausen bis eine Minute. Die Verstärkung steigt in den Pausen nicht, der nächste Durchgang ist nicht verzerrt, das Rauschen in den Pausen pumpt nicht
+- [ ] **(neu)** Flugfunk oder Mittelwelle in AM, eine Minute ein Sender mit viel Modulation: der Wert bleibt gleich
+- [ ] **(neu)** Handfunkgerät direkt neben dem Stick einige Sekunden auf Sendung (Träger): innerhalb von etwa 2–3 s eine oder mehrere Stufen herunter, danach bleibt die Verstärkung mindestens eine Minute unten und geht dann nur langsam wieder hoch
+- [ ] **(neu)** ADS-B neben einem Flughafen starten: nach wenigen Sekunden keine Übersteuerung (der Wert sinkt in einem Sprung), Nachrichten/s mindestens wie mit festem Gain
+- [ ] **(neu)** DAB+ zuerst einen starken Ortssender hören, dann Suchlauf: auch schwächere Ensembles werden gefunden (mit 1.16.2 vergleichen); der Suchlauf dauert pro Kanal höchstens etwa eine Sekunde länger
+- [ ] **(neu)** V3 mit „Direct Sampling“ an: Kurzwelle unter 24 MHz ohne eigene Regelung (keine Zeile unter dem Schalter); ADS-B, DAB+, 433 MHz und UKW zeigen „Regelt die App selbst …“ bzw. „Gain auto“; vom UKW-Band auf Kurzwelle und zurück abstimmen: die Zeile verschwindet und kommt wieder
+- [ ] **(neu)** Über rtl_tcp (WLAN) wie im ersten Punkt das Band wechseln: Einmessen in wenigen Sekunden, ohne Hin und Her
+- [ ] **(neu)** 433 MHz mit eigenem Funkthermometer in der Nähe, eine halbe Stunde: die Verstärkung ändert sich nach den ersten Minuten kaum noch
+- [ ] **(neu)** Stick mit E4000, FC0012 oder FC0013 (falls vorhanden): die Regelung geht nie auf eine negative Stufe
+
 ## Version 1.8.3: Korrekturen aus dem Review
 
 Was sich nur am Gerät prüfen lässt:

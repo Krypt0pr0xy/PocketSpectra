@@ -105,6 +105,14 @@ private:
     // input level (processing thread adds, takeLevel() takes)
     std::atomic<uint64_t> lvlClip_{0}, lvlN_{0};
     std::atomic<double> lvlSq_{0};
+    // bytes still to pass unmeasured after a gain or frequency change (processing thread counts down)
+    std::atomic<int64_t> lvlSkip_{0};
+    // Samples still to come from before a change of frequency or gain, in bytes: what waits in the
+    // ring and (network) in the socket, plus the tuner's settling (40 ms) or the server's own queue
+    // (100 ms). Caller holds mtx_, device usable.
+    size_t bytesBeforeChange();
+    // Starts the level measurement anew after [skipBytes].
+    void restartLevel(size_t skipBytes);
     // Installs an opened device (caller holds mtx_).
     int attach(std::unique_ptr<SdrDevice> d);
     // Starts the USB read thread and the processing thread.

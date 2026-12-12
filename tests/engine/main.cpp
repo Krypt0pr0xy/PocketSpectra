@@ -350,6 +350,27 @@ int main(int argc, char** argv) {
           "ring passes %.1f MB without gaps (received %.1f MB, sequence errors %llu, overruns %llu)",
           delivered / 1e6, received / 1e6, (unsigned long long)errors.load(), (unsigned long long)e.overruns());
 
+    // 1b) gain control: after a gain or frequency change the level counts only samples taken
+    //     after it (the ring's backlog plus 40 ms of tuner settling are skipped)
+    {
+        double lv[3];
+        e.takeLevel(lv);
+        std::this_thread::sleep_for(milliseconds(200));
+        e.takeLevel(lv);
+        CHECK(lv[2] > 100000, "level measured while streaming (%.0f samples in 200 ms)", lv[2]);
+        e.setGain(300);
+        std::this_thread::sleep_for(milliseconds(5));
+        e.takeLevel(lv);
+        CHECK(lv[2] <= 16384, "level right after a gain change: old samples skipped (%.0f counted)", lv[2]);
+        std::this_thread::sleep_for(milliseconds(300));
+        e.takeLevel(lv);
+        CHECK(lv[2] > 100000, "level measured again after the gain change (%.0f samples)", lv[2]);
+        e.setHwFrequency(1090000000);
+        std::this_thread::sleep_for(milliseconds(5));
+        e.takeLevel(lv);
+        CHECK(lv[2] <= 16384, "level right after a retune: old samples skipped (%.0f counted)", lv[2]);
+    }
+
     // 2) stick hangs: watchdog must notice, control calls must stop, close must be fast
     fake::stall = true;
     auto t0 = steady_clock::now();

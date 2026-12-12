@@ -1770,6 +1770,8 @@ object Radio : UsbConnector.Listener {
     private var autoGainWhere = ""
     private var autoGainTenth = 0
     private var autoGainCenter = 0L
+    private var autoGainRate = 0
+    private var autoGainDirect = false  // direct sampling was in the signal path at the last look
     private val _autoGainProfile = MutableStateFlow("")
     /** Name of the gain profile in use (empty without the app's own control). */
     val autoGainProfile: StateFlow<String> = _autoGainProfile
@@ -1782,25 +1784,40 @@ object Radio : UsbConnector.Listener {
         else -> f.name
     }
 
+    /** Time for the gain control: monotonic, a clock set by the network or the user does not stop it. */
+    private fun gainClockMs(): Long = System.nanoTime() / 1_000_000
+
+    /**
+     * Direct sampling is in the signal path now: the switch is on and the stick is tuned below
+     * [DIRECT_SAMPLING_BELOW_HZ] (the engine's rule in applyFrequency). There is no tuner gain then.
+     */
+    private fun directSamplingActive(): Boolean =
+        _settings.value.directSampling && Engine.centerFrequency() < DIRECT_SAMPLING_BELOW_HZ
+
+    /** The tuner steps the control may use: negative entries (E4000, FC0012, FC0013) would mean "tuner AGC" to the engine. */
+    private fun controlGains(): List<Int> = (_device.value as? DeviceState.Connected)?.gains.orEmpty().filter { it >= 0 }
+
     /**
      * Sets the gain: a manual value as it is; "Automatisch" starts the app's own control with the
-     * function's profile ([AutoGain.profileFor]) from the gain last found for this stick there.
-     * Direct sampling (HF without tuner) and playback have no gain: the tuner's AGC is left on.
+     * function's profile ([AutoGain.profileFor]) from the gain last found for this stick there,
+     * and lets it find the gain anew ([AutoGain.acquire]). Direct sampling in the signal path (HF
+     * without tuner) and playback have no gain: the tuner's AGC is left on.
      */
     private fun applyGain(): Unit = synchronized(autoGainLock) {
         if (!Engine.loaded) return
         val s = _settings.value
         val f = _function.value
         val profile = AutoGain.profileFor(f)
-        val gains = (_device.value as? DeviceState.Connected)?.gains.orEmpty()
-        if (s.gain >= 0 || profile == null || gains.isEmpty() || _playback.value != null || s.directSampling) {
+        val gains = controlGains()
+        autoGainDirect = directSamplingActive()
+        if (s.gain >= 0 || profile == null || gains.isEmpty() || _playback.value != null || autoGainDirect) {
             if (autoGain != null || _autoGainDb.value != null) { autoGain = null; _autoGainDb.value = null; _autoGainProfile.value = "" }
             Engine.setGain(s.gain)
             return
         }
         val where = autoGainWhere(f)
         if (autoGain?.profile == profile && autoGainWhere == where) { Engine.setGain(autoGainTenth); return }
-        autoGain = AutoGain(profile).also { it.restart(System.currentTimeMillis()) }
+        autoGain = AutoGain(profile).also { it.acquire(gainClockMs()) }
         autoGainWhere = where
         val stored = deviceKey?.let { prefs.autoGainFor(it, where) }
         autoGainTenth = AutoGain.nearest(gains, stored ?: profile.startTenthDb)
@@ -1809,28 +1826,69 @@ object Radio : UsbConnector.Listener {
         _autoGainDb.value = autoGainTenth / 10f
         _autoGainProfile.value = profile.name
         autoGainCenter = Engine.centerFrequency()
+        autoGainRate = Engine.sampleRate()
         AppLog.i("Gain auto ${profile.name} ($where): ${autoGainTenth / 10.0} dB" + if (stored != null) " (gespeichert)" else "")
     }
 
-    /** One step of the app's own gain control, from the poll loop. */
+    /**
+     * The receiver's front end changed in a way the old gain says nothing about (e.g. another
+     * tuner filter): the control finds the gain anew. Nothing happens without the own control.
+     */
+    fun gainFrontEndChanged(): Unit = synchronized(autoGainLock) {
+        autoGain?.acquire(gainClockMs())
+        if (Engine.loaded) Engine.takeLevel()
+    }
+
+    /**
+     * One step of the app's own gain control, from the poll loop. A retune by more than
+     * [GAIN_ACQUIRE_HZ], another sample rate and every channel of the DAB+ scan let the control
+     * find the gain anew; smaller retunes only restart the measurement. The radio's scanner keeps
+     * one gain for all its channels, so that their levels compare.
+     */
     private fun tickAutoGain(): Unit = synchronized(autoGainLock) {
+        if (Engine.loaded && directSamplingActive() != autoGainDirect) { applyGain(); return }  // tuned across 24 MHz with direct sampling on
         val ag = autoGain ?: return
         val f = _function.value
-        val now = System.currentTimeMillis()
-        // a scan hops between channels: no level belongs to one gain
-        if ((f == Function.DAB && _dab.value.scanning) || (f == Function.RADIO && scanner.running)) { Engine.takeLevel(); ag.restart(now); return }
+        val now = gainClockMs()
+        if (f == Function.RADIO && scanner.running) { Engine.takeLevel(); ag.restart(now); return }
+        val dabScan = f == Function.DAB && _dab.value.scanning
         if (autoGainWhere(f) != autoGainWhere) { applyGain(); return }  // another DAB channel or demodulator
         val center = Engine.centerFrequency()
-        if (center != autoGainCenter) { autoGainCenter = center; Engine.takeLevel(); ag.restart(now); return }  // retuned: measure anew
-        ag.add(Engine.takeLevel(), now)
-        val gains = (_device.value as? DeviceState.Connected)?.gains.orEmpty()
-        val g = ag.next(now, gains, autoGainTenth) ?: return
-        AppLog.i("Gain auto ${ag.profile.name}: ${autoGainTenth / 10.0} -> ${g / 10.0} dB")
+        val rate = Engine.sampleRate()
+        if (center != autoGainCenter || rate != autoGainRate) {
+            val far = dabScan || rate != autoGainRate || kotlin.math.abs(center - autoGainCenter) > GAIN_ACQUIRE_HZ
+            autoGainCenter = center
+            autoGainRate = rate
+            Engine.takeLevel()
+            if (far) ag.acquire(now) else ag.restart(now)
+            return
+        }
+        val g = ag.step(Engine.takeLevel(), now, controlGains(), autoGainTenth) ?: return
+        AppLog.i("Gain auto ${ag.profile.name}: ${autoGainTenth / 10.0} -> ${g / 10.0} dB" + if (ag.acquiring) " (Einmessen)" else "")
         autoGainTenth = g
         Engine.setGain(g)
         Engine.takeLevel()
         _autoGainDb.value = g / 10f
-        deviceKey?.let { prefs.setAutoGainFor(it, autoGainWhere, g) }
+        // the scan's channels are not where the gain is stored (the channel last listened to)
+        if (!dabScan) deviceKey?.let { prefs.setAutoGainFor(it, autoGainWhere, g) }
+    }
+
+    /**
+     * For the DAB+ scan, after tuning a channel: waits until the gain control has found the gain
+     * for it (at most [maxMs]). True if the gain changed meanwhile: the decoder then starts again
+     * on samples taken at the new gain.
+     */
+    private suspend fun awaitDabScanGain(maxMs: Long): Boolean {
+        val before = synchronized(autoGainLock) { autoGainTenth }
+        var t = 0L
+        while (t < maxMs) {
+            val busy = synchronized(autoGainLock) {
+                autoGain?.let { it.acquiring || Engine.centerFrequency() != autoGainCenter } ?: false
+            }
+            if (!busy) break
+            delay(100); t += 100
+        }
+        return synchronized(autoGainLock) { autoGain != null && autoGainTenth != before }
     }
 
     /** Switches the automatic calibration; switching forgets what was measured. */
@@ -2179,6 +2237,9 @@ object Radio : UsbConnector.Listener {
             DAB_CHANNELS.forEachIndexed { idx, (name, freq) ->
                 _dab.update { it.copy(scanChannel = name, scanProgress = idx.toFloat() / DAB_CHANNELS.size) }
                 Engine.dabTune(freq, true)
+                // the gain of the last channel says nothing about this one: the control measures
+                // it first (gain "Automatisch"), and the decoder starts again at the gain found
+                if (awaitDabScanGain(DAB_SCAN_GAIN_MS)) Engine.dabTune(freq, true)
                 // wait for signal detection
                 var t = 0
                 var signal = -1
@@ -3348,6 +3409,15 @@ object Radio : UsbConnector.Listener {
     private const val AIS_CENTER_HZ = 161_950_000L  // channels A/B at +25/+75 kHz (see ais_rx.h)
     private const val FT8_BANDWIDTH = 3_400             // USB filter 100-3500 Hz around the FT8 window (200-3000 Hz)
     private const val STALL_MS = 3000             // no samples for this long = stick hangs
+    /** Below this centre the engine samples directly when the switch is on (engine.cpp, applyFrequency). */
+    private const val DIRECT_SAMPLING_BELOW_HZ = 24_000_000L
+    /**
+     * A retune by more than this finds the gain anew: more than twice the widest sample band, so
+     * the steps of a search or of tuning within a band only restart the measurement.
+     */
+    private const val GAIN_ACQUIRE_HZ = 5_000_000L
+    /** DAB+ scan: longest wait for the gain of a channel (four acquisition rounds of the DAB+ profile take about 2 s). */
+    private const val DAB_SCAN_GAIN_MS = 3_000L
     private const val RECONNECT_TIMEOUT_MS = 90_000L
     private const val NET_CONNECT_TIMEOUT_MS = 12_000L  // first connection to an rtl_tcp server
     private const val NET_TIMEOUT_MS = 3000             // per connection attempt

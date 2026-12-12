@@ -87,11 +87,65 @@ class RadioFunctionTest {
         assertEquals(100, fake.last("setGain"))
         assertEquals(null, Radio.autoGainDb.value)
         Radio.stop(); idle()
+        // direct sampling only where it is in the signal path: below 24 MHz (the fake engine's centre is 0)
         Radio.updateSettings { it.copy(gain = -1, directSampling = true) }
         start(Function.FT8)
         assertEquals(-1, fake.last("setGain"))
+        assertEquals(null, Radio.autoGainDb.value)
         Radio.stop(); idle()
+        fake.answers["centerFrequency"] = { 1_090_000_000L }
+        start(Function.ADSB)
+        assertNotEquals(-1, fake.last("setGain"))
+        assertEquals(AutoGain.ADSB.name, Radio.autoGainProfile.value)
+        Radio.stop(); idle()
+        fake.answers.remove("centerFrequency")
         Radio.updateSettings { it.copy(directSampling = false) }
+    }
+
+    private val tick = Radio::class.java.getDeclaredMethod("tickAutoGain").apply { isAccessible = true }
+
+    /** Polls the gain control for [ms] at the poll loop's pace. */
+    private fun ticks(ms: Long) {
+        val end = System.nanoTime() / 1_000_000 + ms
+        while (System.nanoTime() / 1_000_000 < end) { tick.invoke(Radio); Thread.sleep(150) }
+    }
+
+    /**
+     * The control through Radio's wiring: a start finds the gain within about a second (here a
+     * hard-clipping band: 20 dB down at once), a retune across 24 MHz with direct sampling on
+     * switches it off and on again, and a manual gain is left alone.
+     */
+    @Test fun gainControlFollowsTheReceiver() {
+        val r820t = listOf(0, 9, 14, 27, 37, 77, 87, 125, 144, 157, 166, 197, 207, 229, 254, 280, 297, 328, 338, 364, 372, 386, 402, 421, 434, 439, 445, 480, 496)
+        set(Radio, "_device", DeviceState.Connected("fake", r820t))
+        var center = 145_000_000L
+        fake.answers["centerFrequency"] = { center }
+        fake.answers["sampleRate"] = { 1_920_000 }
+        fake.answers["takeLevel"] = { doubleArrayOf(0.05, -2.0, 300_000.0) }
+        try {
+            Radio.updateSettings { it.copy(gain = -1, directSampling = true) }
+            start(Function.RADIO)
+            val g0 = fake.last("setGain") as Int
+            ticks(1_300)
+            val g1 = fake.last("setGain") as Int
+            assert(g1 <= g0 - 150) { "acquisition on hard clipping: $g0 -> $g1" }
+            center = 7_000_000L  // short wave: direct sampling, no tuner gain
+            ticks(150)
+            assertEquals(-1, fake.last("setGain"))
+            assertEquals(null, Radio.autoGainDb.value)
+            center = 145_000_000L
+            ticks(150)
+            assert((fake.last("setGain") as Int) >= 0)
+            assertEquals(AutoGain.ANALOG.name, Radio.autoGainProfile.value)
+            Radio.updateSettings { it.copy(gain = 280) }
+            val calls = fake.count("setGain")
+            ticks(1_000)
+            assertEquals(280, fake.last("setGain"))
+            assertEquals(calls, fake.count("setGain"))  // a manual gain is not touched
+        } finally {
+            fake.answers.remove("centerFrequency"); fake.answers.remove("sampleRate"); fake.answers.remove("takeLevel")
+            Radio.updateSettings { it.copy(gain = -1, directSampling = false) }
+        }
     }
 
     /** Every function starts and stops cleanly; stopping leaves the receiver unmuted. */

@@ -193,6 +193,19 @@ void Engine::setGain(int tenthDb) {
         timed(lost_, "gain mode", [&] { return dev_->setGainMode(true); });
         if (usable()) timed(lost_, "gain", [&] { return dev_->setGain(tenthDb); });
     }
+    if (usable()) restartLevel(bytesBeforeChange());  // the gain control measures the new gain only
+}
+
+size_t Engine::bytesBeforeChange() {
+    size_t queued = (rHead_.load() - rTail_.load()) + dev_->inFlightBytes();
+    return queued + 2 * (size_t)(dev_->isNetwork() ? rate_ / 10 : rate_ / 25);
+}
+
+void Engine::restartLevel(size_t skipBytes) {
+    lvlSkip_.store((int64_t)skipBytes);
+    lvlClip_.store(0);
+    lvlN_.store(0);
+    lvlSq_.store(0);
 }
 
 void Engine::takeLevel(double out[3]) {
@@ -238,9 +251,9 @@ void Engine::applyFrequency(int64_t hz) {
     // skip the samples of the old frequency: everything already waiting in the ring and (network)
     // in the socket buffer, plus tuner settling (40 ms) or WLAN transit and the server's own
     // queue (100 ms). The tag lets the UI draw each spectrum at the frequency it was taken at.
-    size_t queued = (rHead_.load() - rTail_.load()) + dev_->inFlightBytes();
-    size_t skip = queued / 2 + (dev_->isNetwork() ? rate_ / 10 : rate_ / 25);
-    spectrum.flush((int)std::min<size_t>(skip, (size_t)rate_ * 2), hz);
+    size_t before = bytesBeforeChange();
+    spectrum.flush((int)std::min<size_t>(before / 2, (size_t)rate_ * 2), hz);
+    restartLevel(before);  // and the gain control measures the new frequency only
 }
 
 void Engine::setHwFrequency(int64_t hz) {
@@ -516,7 +529,10 @@ void Engine::processLoop() {
         if (first < chunk) memcpy(tmp.data() + first, &ring_[0], chunk - first);
         rTail_.store(t + chunk, std::memory_order_release);
         iqRec.write(tmp.data(), chunk);
-        {
+        if (lvlSkip_.load(std::memory_order_relaxed) > 0) {
+            // still from before a gain or frequency change: not measured
+            lvlSkip_.fetch_sub((int64_t)chunk, std::memory_order_relaxed);
+        } else {
             // input level for the gain control: clipped samples and mean power
             uint64_t clip = 0;
             double sq = 0;
