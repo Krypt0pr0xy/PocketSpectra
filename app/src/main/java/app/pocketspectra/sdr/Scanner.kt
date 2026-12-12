@@ -128,6 +128,8 @@ class Scanner(private val scope: CoroutineScope) {
     val running: Boolean get() = job?.isActive == true
 
     private var squelch = AutoSquelch(true, 10f)
+    /** failed activity checks in a row per channel (searches with [Activity]) */
+    private val verifyFails = HashMap<Long, Int>()
 
     /**
      * Starts scanning [channels]. A channel is looked at when it is above the noise floor by the
@@ -213,12 +215,14 @@ class Scanner(private val scope: CoroutineScope) {
     /** Releases all locked-out channels (also learnt carriers). */
     fun unlockAll() {
         _state.value.carriers.forEach { squelch.forget(it) }
+        verifyFails.clear()
         _state.update { s -> s.copy(locked = emptySet(), carriers = emptySet(), hits = s.hits.map { it.copy(carrier = false) }) }
     }
 
     /** Releases one learnt carrier (the user says it is a real channel). */
     fun release(freq: Long) {
         squelch.forget(freq)
+        verifyFails.remove(freq)
         _state.update { s ->
             s.copy(
                 locked = s.locked - freq, carriers = s.carriers - freq,
@@ -381,16 +385,9 @@ class Scanner(private val scope: CoroutineScope) {
                     AppLog.i("Scanner: Dauersignal auf ${ch.freq} Hz gesperrt")
                     _state.update { it.copy(locked = it.locked + ch.freq) }
                 }
+                Outcome.CARRIER -> lockCarrier(ch.freq, "Prüfung ${VERIFY_FAILS_LOCK}× nacheinander gescheitert")
                 else -> if (r.detector) when (squelch.onListenEnd(ch.freq, r.unmodulatedMs, r.modulated)) {
-                    AutoSquelch.Verdict.LOCK_CARRIER -> {
-                        AppLog.i("Scanner: Störträger auf ${ch.freq} Hz gesperrt")
-                        _state.update { s ->
-                            s.copy(
-                                locked = s.locked + ch.freq, carriers = s.carriers + ch.freq,
-                                hits = s.hits.map { if (it.freq == ch.freq) it.copy(carrier = true) else it },
-                            )
-                        }
-                    }
+                    AutoSquelch.Verdict.LOCK_CARRIER -> lockCarrier(ch.freq, "unmoduliert")
                     else -> {}
                 }
             }
@@ -403,7 +400,7 @@ class Scanner(private val scope: CoroutineScope) {
         }
     }
 
-    private enum class Outcome { NORMAL, ENDLESS, FALSE_ALARM, FOUND }
+    private enum class Outcome { NORMAL, ENDLESS, FALSE_ALARM, FOUND, CARRIER }
 
     /** How a listen ended; [detector] = the signal detector judged it (NFM/AM with automatic squelch). */
     private class ListenResult(val outcome: Outcome, val detector: Boolean = false, val unmodulatedMs: Long = 0, val modulated: Boolean = false)
@@ -423,13 +420,22 @@ class Scanner(private val scope: CoroutineScope) {
         Engine.analogTune(ch.freq)
         host.onListen(ch, center)
         val ext = activity
-        val useDet = ext == null && squelch.auto && Engine.scanDetect()[0] >= 0f
+        // the signal detector exists for NFM and AM: with the automatic squelch it decides; with a
+        // manual threshold the power decides, and the detector still tells an unmodulated carrier
+        val hasDet = ext == null && Engine.scanDetect()[0] >= 0f
+        val useDet = hasDet && squelch.auto
         if (ext != null) {
             _state.update { it.copy(current = ch, status = tr("Prüfe …")) }
             if (!ext.verify()) {
                 if (ext.recordUnverified) recordHit(ch, threshold, unverified = true)
-                return ListenResult(Outcome.FALSE_ALARM)
+                // a line that is always there and never the wanted signal (the stick's own clock
+                // harmonics, a charger) would stop the search in every sweep: after a few failed
+                // checks in a row it is locked out like a carrier
+                val fails = (verifyFails[ch.freq] ?: 0) + 1
+                verifyFails[ch.freq] = fails
+                return ListenResult(if (fails >= VERIFY_FAILS_LOCK) Outcome.CARRIER else Outcome.FALSE_ALARM)
             }
+            verifyFails.remove(ch.freq)
         }
         if (useDet) {
             _state.update { it.copy(current = ch, status = tr("Prüfe …")) }
@@ -450,17 +456,18 @@ class Scanner(private val scope: CoroutineScope) {
             val floor = noiseFloor()
             val s = snr(ch, center, rate, floor)
             val now = System.currentTimeMillis()
-            val active = if (ext != null) ext.active() else if (useDet) {
+            var present = false
+            if (hasDet) {
                 val d = Engine.scanDetect()
-                val present = d[1] > 0.5f
+                present = d[1] > 0.5f
                 if (d[2] > 0.5f) modulated = true
                 // strong and unmodulated: count how long in a row
                 if (present && d[2] < 0.5f && d[0] >= 0.9f) {
                     if (unmodSince == 0L) unmodSince = now
                     unmodMs = maxOf(unmodMs, now - unmodSince)
                 } else unmodSince = 0L
-                present
-            } else s >= threshold - 3f  // hysteresis
+            }
+            val active = if (ext != null) ext.active() else if (useDet) present else s >= threshold - 3f  // hysteresis
             mute(!active)
             if (active) lastActive = now else quietSeen = true
             val st = _state.value
@@ -473,7 +480,7 @@ class Scanner(private val scope: CoroutineScope) {
             if (active) updateHitSnr(ch.freq, s)
             if (st.hold) continue
             if (now - lastActive > hangMs) break
-            if (useDet && !modulated && unmodMs >= AutoSquelch.CARRIER_MS) break  // looks like a carrier
+            if (hasDet && !modulated && unmodMs >= AutoSquelch.CARRIER_MS) break  // looks like a carrier
             // a long QSO on a digital repeater is no stuck carrier: only without the activity check
             if (ext == null && !quietSeen && now - start > MAX_CONTINUOUS_MS) {
                 mute(true)
@@ -481,7 +488,7 @@ class Scanner(private val scope: CoroutineScope) {
             }
         }
         mute(true)
-        return ListenResult(Outcome.NORMAL, useDet, unmodMs, modulated)
+        return ListenResult(Outcome.NORMAL, hasDet, unmodMs, modulated)
     }
 
     /**
@@ -511,7 +518,24 @@ class Scanner(private val scope: CoroutineScope) {
 
     private companion object {
         const val MAX_CONTINUOUS_MS = 60_000L
+        /** an activity check that fails this often in a row on one channel locks it out */
+        const val VERIFY_FAILS_LOCK = 2
         const val MAX_PER_VISIT = 4   // channels heard per window visit before moving on
+    }
+
+    /**
+     * Locks [freq] out as a «Störträger» for the rest of the session (shown and released like the
+     * carriers the automatic squelch learns). Nothing is removed from any signal: the scanner just
+     * does not stop there again.
+     */
+    private fun lockCarrier(freq: Long, why: String) {
+        AppLog.i("Scanner: Störträger auf $freq Hz gesperrt ($why)")
+        _state.update { s ->
+            s.copy(
+                locked = s.locked + freq, carriers = s.carriers + freq,
+                hits = s.hits.map { if (it.freq == freq) it.copy(carrier = true) else it },
+            )
+        }
     }
 
     /** Adds or refreshes a channel in the hit list. */
