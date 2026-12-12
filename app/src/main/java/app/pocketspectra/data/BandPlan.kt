@@ -113,7 +113,7 @@ val BAND_PLAN: List<Band> = listOf(
     Band("PMR446", 446 * M, 446_200 * k, BandCategory.CITIZEN, Demod.NFM, 12_500, 12_500, 446_006_250, N("16 Kanäle, Handfunkgeräte")),
     Band("DVB-T2", 470 * M, 694 * M, BandCategory.DIGITAL, Demod.WFM, 8_000_000, 180_000, 474 * M, N("Digitalfernsehen (nicht hörbar)")),
     Band("SRD 868", 868 * M, 870 * M, BandCategory.DIGITAL, Demod.NFM, 25_000, 25_000, 868_300 * k, N("Sensoren, Smart Home, LoRa")),
-    Band("ADS-B", 1_089 * M, 1_091 * M, BandCategory.DIGITAL, Demod.AM, 100_000, 15_000, 1_090 * M, N("Flugzeug-Transponder (Bereich Flüge)")),
+    Band("ADS-B", 1_089 * M, 1_091 * M, BandCategory.DIGITAL, Demod.AM, 100_000, 15_000, 1_090 * M, N("Flugzeug-Transponder (Bereich ADS-B)")),
     Band(N("23-cm-Band"), 1_240 * M, 1_300 * M, BandCategory.AMATEUR, Demod.NFM, 12_500, 12_500, 1_296 * M),
     Band(N("Inmarsat"), 1_525 * M, 1_559 * M, BandCategory.SATELLITE, Demod.USB, 1_000, 3_000, 1_545 * M, N("Satellitenkommunikation, braucht Patchantenne + LNA")),
 )

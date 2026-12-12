@@ -232,7 +232,7 @@ private fun CarrierCard(site: P25Site, st: P25Stats) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOfNotNull(
                     if (st.controlChannel) tr("Steuerkanal") else null,
-                    if (st.voice) tr("Sprache") else null,
+                    if (st.voice) tr("Sprache||TETRA") else null,
                     if (st.data) tr("Paketdaten") else null,
                     if (site.hasTdma) tr("Phase-2-Kanäle im Plan") else null,
                 ).forEach { s ->

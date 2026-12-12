@@ -79,7 +79,7 @@ private fun functionName(f: Function?): String = when (f) {
     Function.RADIO -> tr("Radio")
     Function.DAB -> "DAB+"
     Function.ISM -> "433 MHz"
-    Function.ADSB -> tr("Flüge")
+    Function.ADSB -> "ADS-B"
     Function.PAGER -> tr("Pager")
     Function.SSTV -> "SSTV"
     Function.FAX -> tr("Wetterfax")

@@ -5346,5 +5346,77 @@
 [
 "Keine belegten Kanäle",
 "ui/DigitalVoiceScreen.kt:345"
+],
+[
+"Kein RTL-SDR-Stick gefunden. Stecke den Stick an (am Handy über einen USB-OTG-Adapter).",
+"AppUi.kt:419"
+],
+[
+"Flugzeug-Transponder (Bereich ADS-B)",
+"data/BandPlan.kt:116"
+],
+[
+"Ausgeschaltet, bis du es im Tab ADS-B einschaltest. Dann für jedes empfangene Flugzeug, auch im Hintergrund. Übertragen werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen.",
+"ui/About.kt:100"
+],
+[
+"Der Server, den du in den Einstellungen einträgst oder aus der Suche antippst. Die Suche fragt die Adressen deines lokalen Netzes (WLAN oder Ethernet, nur private Netze) nach rtl_tcp ab: einmal, wenn die App ohne Stick startet, und wenn du „Server im Netzwerk suchen“ antippst. Sie verbindet nie von selbst.",
+"ui/About.kt:116"
+],
+[
+"Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS und Packet Radio, Radiosonden (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, die Netzanzeigen für TETRA, Tetrapol und P25, NOAA-APT, Morse, RTTY, Wetterfax, DCF77, rtl_tcp-Anbindung und der Antennenrechner. Zum Abgleich von Konstanten und Rahmenaufbau wurden dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 und die Sonden-Decoder von rs1729 gelesen (keines davon ist enthalten).",
+"ui/About.kt:149"
+],
+[
+"Sendet die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs an adsbdb.com (Typ, Kennzeichen, Route); Fotos von airport-data.com",
+"ui/AdsbScreen.kt:156"
+],
+[
+"Ausgeschaltet zeigt die App nur, was die Flugzeuge selbst senden. Eingeschaltet werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs an adsbdb.com gesendet, um Typ, Kennzeichen und Route nachzuschlagen; die Fotos kommen von airport-data.com. Später änderbar: Radar → „Fotos & Details online“.",
+"ui/AdsbScreen.kt:360"
+],
+[
+"Digitaler Sprechfunk: Amateurfunk-Relais (DMR, meist 438–439 MHz) und digitales PMR446 (dPMR, hier die 16 Kanäle von 446,1 bis 446,2 MHz). Verschlüsselte Gespräche bleiben stumm.",
+"ui/DigitalVoiceScreen.kt:93"
+],
+[
+"Motorola-Bündelfunk: angezeigt wird, was das Relais selbst aussendet – Ruhekanal, Standort, Nachbarn und die belegten Kanäle mit Sprechgruppe oder gerufener Funk-ID. Die App bleibt auf dieser Frequenz und folgt dem Ruhekanal nicht.",
+"ui/DigitalVoiceScreen.kt:332"
+],
+[
+"Für die Vorhersage wird dein ungefährer Standort gebraucht. „Bestimmen“ übernimmt den letzten Standort, den das Handy kennt (ungefähr, geht auch offline; es wird nicht neu gemessen), „Eingeben“ erlaubt Koordinaten von Hand.",
+"ui/SatelliteScreen.kt:336"
+],
+[
+"Noch keine Bilder. Die NOAA-Satelliten mit APT sind seit 2025 abgeschaltet: APT-Bilder entstehen nur noch aus älteren WAV-Aufnahmen (FM-demoduliertes Audio, z. B. 11025 Hz). Neue Bilder liefert Meteor (LRPT) beim Überflug (Knopf im Überflug).",
+"ui/SatelliteScreen.kt:366"
+],
+[
+"Die Suche fragt die Adressen dieses Netzwerks (WLAN oder LAN) nach einem rtl_tcp-Server ab.",
+"ui/ServerSearch.kt:36"
+],
+[
+"Kein WLAN oder LAN verbunden.",
+"ui/ServerSearch.kt:57"
+],
+[
+"Stürzt die App ab oder hängt der Stick? Der Fehlerbericht enthält das App-Log, die letzten Abstürze sowie Angaben zu Gerät, System und Stick, unter Android auch die angeschlossenen USB-Geräte – keine Standortdaten und keine empfangenen Nachrichten. Du entscheidest selbst, wem du ihn schickst.",
+"ui/SettingsSheet.kt:261"
+],
+[
+"USB an diesem Gerät",
+"ui/SettingsSheet.kt:287"
+],
+[
+"Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Dieses Gerät und der Rechner mit dem Stick müssen im selben Netz sein. 433 MHz, Meteor und ACARS laufen auch über schwaches WLAN; Voice, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden.",
+"ui/SettingsSheet.kt:339"
+],
+[
+"Suche 400–406 MHz nach einer Sonde ab und bleibe bei der ersten stehen. Starts meist 30 bis 45 Minuten vor 0 und 12 Uhr UTC, an manchen Stationen auch vor 6 und 18 Uhr.",
+"ui/SondeScreen.kt:154"
+],
+[
+"Warte auf eine Sonde … Frequenz unbekannt? „Suchen“ geht 400–406 MHz durch und bleibt bei der ersten Sonde stehen. Starts meist 30 bis 45 Minuten vor 0 und 12 Uhr UTC, an manchen Stationen auch vor 6 und 18 Uhr.",
+"ui/SondeScreen.kt:155"
 ]
 ]

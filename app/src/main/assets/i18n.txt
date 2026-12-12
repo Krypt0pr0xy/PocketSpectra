@@ -144,12 +144,12 @@ es Sin stick
 fr Pas de clé
 pt Sem stick
 zh 无接收器
-@ Kein RTL-SDR-Stick gefunden. Stecke den Stick über einen USB-OTG-Adapter an.
-en No RTL-SDR stick found. Plug the stick in with a USB OTG adapter.
-es No se encontró ningún stick RTL-SDR. Conecta el stick con un adaptador USB OTG.
-fr Aucune clé RTL-SDR trouvée. Branchez la clé avec un adaptateur USB OTG.
-pt Nenhum stick RTL-SDR encontrado. Conecte o stick com um adaptador USB OTG.
-zh 未找到 RTL-SDR 接收器。请通过 USB OTG 转接头连接。
+@ Kein RTL-SDR-Stick gefunden. Stecke den Stick an (am Handy über einen USB-OTG-Adapter).
+en No RTL-SDR stick found. Plug the stick in (on a phone with a USB OTG adapter).
+es No se encontró ningún stick RTL-SDR. Conecta el stick (en el móvil, con un adaptador USB OTG).
+fr Aucune clé RTL-SDR trouvée. Branchez la clé (sur un téléphone, avec un adaptateur USB OTG).
+pt Nenhum stick RTL-SDR encontrado. Conecte o stick (no celular, com um adaptador USB OTG).
+zh 未找到 RTL-SDR 接收器。请连接接收器（手机需使用 USB OTG 转接头）。
 @ Erneut suchen
 en Search again
 es Buscar de nuevo
@@ -352,7 +352,7 @@ zh 海事通信
 @ Jedermannfunk
 en Licence-free radio
 es Radio de uso libre
-fr Radio libre
+fr Radio sans licence
 pt Rádio de uso livre
 zh 免执照对讲
 @ Betriebs-/Behördenfunk
@@ -375,9 +375,9 @@ pt Digital / sensores
 zh 数字 / 传感器
 @ Zeit & Wetter
 en Time & weather
-es Hora y tiempo
+es Hora y meteorología
 fr Heure et météo
-pt Hora e tempo
+pt Hora e meteorologia
 zh 时间与天气
 @ Zeitzeichen DCF77
 en Time signal DCF77
@@ -790,7 +790,7 @@ en POCSAG (Digital → Pager)
 es POCSAG (Digital → Pager)
 fr POCSAG (Numérique → Pager)
 pt POCSAG (Digital → Pager)
-zh POCSAG（数字 → 寻呼）
+zh POCSAG（数字 → Pager）
 @ Betriebsfunk 70 cm
 en Business radio 70 cm
 es Radio profesional 70 cm
@@ -815,7 +815,7 @@ es Sensores, hogar inteligente, LoRa
 fr Capteurs, maison connectée, LoRa
 pt Sensores, casa inteligente, LoRa
 zh 传感器、智能家居、LoRa
-@ Flugzeug-Transponder (Bereich Flüge)
+@ Flugzeug-Transponder (Bereich ADS-B)
 en Aircraft transponders (ADS-B tab)
 es Transpondedores de aviones (pestaña ADS-B)
 fr Transpondeurs d’avions (onglet ADS-B)
@@ -1116,12 +1116,6 @@ es Radio
 fr Radio
 pt Rádio
 zh 收音机
-@ Flüge
-en Flights
-es Vuelos
-fr Vols
-pt Voos
-zh 航班
 @ Pager
 @ Wetterfax
 en Weather fax
@@ -1433,10 +1427,10 @@ pt Navio de carga
 zh 货船
 @ Tanker
 en Tanker
-es Petrolero
-fr Pétrolier
+es Buque tanque
+fr Navire-citerne
 pt Navio-tanque
-zh 油轮
+zh 液货船
 @ Sonstiges Schiff
 en Other ship
 es Otro buque
@@ -1939,7 +1933,7 @@ zh 等待信号 …
 en Locked, receiving data
 es Enganchado, recibiendo datos
 fr Verrouillé, réception des données
-pt Travado, recebendo dados
+pt Sincronizado, recebendo dados
 zh 已锁定，正在接收数据
 @ Suche Träger …
 en Searching for carrier …
@@ -2412,12 +2406,12 @@ es Tipo de avión, matrícula, ruta
 fr Type d’avion, immatriculation, route
 pt Tipo de avião, matrícula, rota
 zh 机型、注册号、航线
-@ Ausgeschaltet, bis du es im Tab ADS-B einschaltest. Dann für jedes empfangene Flugzeug, auch im Hintergrund. Übertragen werden Transpondercode und Rufzeichen.
-en Off until you turn it on in the ADS-B tab. Then for every received aircraft, also in the background. The transponder code and callsign are transmitted.
-es Desactivado hasta que lo actives en la pestaña ADS-B. Después, para cada avión recibido, también en segundo plano. Se transmiten el código del transpondedor y el indicativo.
-fr Désactivé jusqu’à ce que vous l’activiez dans l’onglet ADS-B. Ensuite pour chaque avion reçu, aussi en arrière-plan. Le code transpondeur et l’indicatif sont transmis.
-pt Desligado até você ligar na aba ADS-B. Depois, para cada avião recebido, também em segundo plano. São transmitidos o código do transponder e o indicativo.
-zh 默认关闭，直到你在 ADS-B 标签页中开启。之后对收到的每架飞机都会查询，后台运行时也是如此。会传输应答机代码和呼号。
+@ Ausgeschaltet, bis du es im Tab ADS-B einschaltest. Dann für jedes empfangene Flugzeug, auch im Hintergrund. Übertragen werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen.
+en Off until you turn it on in the ADS-B tab. Then for every received aircraft, also in the background. The 24-bit address (ICAO hex code) and the callsign are transmitted.
+es Desactivado hasta que lo actives en la pestaña ADS-B. Después, para cada avión recibido, también en segundo plano. Se transmiten la dirección de 24 bits (código hexadecimal OACI) y el indicativo.
+fr Désactivé jusqu’à ce que vous l’activiez dans l’onglet ADS-B. Ensuite pour chaque avion reçu, aussi en arrière-plan. L’adresse 24 bits (code hexadécimal OACI) et l’indicatif sont transmis.
+pt Desligado até você ligar na aba ADS-B. Depois, para cada avião recebido, também em segundo plano. São transmitidos o endereço de 24 bits (código hexadecimal ICAO) e o indicativo.
+zh 默认关闭，直到你在 ADS-B 标签页中开启。之后对收到的每架飞机都会查询，后台运行时也是如此。会传输 24 位地址（ICAO 十六进制码）和呼号。
 @ Nur bei eingeschalteter Flugzeugabfrage, wenn du die Details eines Flugzeugs mit Foto öffnest.
 en Only with the aircraft lookup turned on, when you open the details of an aircraft that has a photo.
 es Solo con la consulta de aviones activada, cuando abres los detalles de un avión con foto.
@@ -2453,13 +2447,13 @@ en Stick on the network
 es Stick en la red
 fr Clé sur le réseau
 pt Stick na rede
-zh 网络中的接收棒
-@ Der Server, den du in den Einstellungen einträgst oder aus der Suche antippst. Die Suche fragt die Adressen deines WLANs (nur private Netze) nach rtl_tcp ab: einmal, wenn die App ohne Stick startet, und wenn du „Server im Netzwerk suchen“ antippst. Sie verbindet nie von selbst.
-en The server you enter in the settings or tap in the search results. The search asks the addresses of your Wi-Fi (private networks only) for rtl_tcp: once when the app starts without a stick, and when you tap “Search the network for servers”. It never connects by itself.
-es El servidor que introduces en los ajustes o tocas en los resultados de la búsqueda. La búsqueda pregunta a las direcciones de tu Wi-Fi (solo redes privadas) por rtl_tcp: una vez cuando la app se inicia sin stick, y cuando tocas «Buscar servidores en la red». Nunca se conecta por sí sola.
-fr Le serveur que vous saisissez dans les paramètres ou touchez dans les résultats de la recherche. La recherche interroge les adresses de votre Wi-Fi (réseaux privés uniquement) sur rtl_tcp : une fois quand l’app démarre sans clé, et quand vous touchez « Rechercher des serveurs sur le réseau ». Elle ne se connecte jamais d’elle-même.
-pt O servidor que você informa nos ajustes ou toca nos resultados da busca. A busca pergunta aos endereços do seu Wi-Fi (só redes privadas) por rtl_tcp: uma vez quando o app inicia sem stick, e quando você toca em “Procurar servidores na rede”. Ela nunca se conecta sozinha.
-zh 你在设置中输入的服务器，或在搜索结果中点按的服务器。搜索会向你 Wi-Fi 中的地址（仅限私有网络）询问 rtl_tcp：在应用无接收器启动时一次，以及你点按“在网络中搜索服务器”时。它从不自行连接。
+zh 网络中的接收器
+@ Der Server, den du in den Einstellungen einträgst oder aus der Suche antippst. Die Suche fragt die Adressen deines lokalen Netzes (WLAN oder Ethernet, nur private Netze) nach rtl_tcp ab: einmal, wenn die App ohne Stick startet, und wenn du „Server im Netzwerk suchen“ antippst. Sie verbindet nie von selbst.
+en The server you enter in the settings or tap in the search results. The search asks the addresses of your local network (Wi-Fi or Ethernet, private networks only) for rtl_tcp: once when the app starts without a stick, and when you tap “Search the network for servers”. It never connects by itself.
+es El servidor que introduces en los ajustes o tocas en los resultados de la búsqueda. La búsqueda pregunta a las direcciones de tu red local (Wi-Fi o Ethernet, solo redes privadas) por rtl_tcp: una vez cuando la app se inicia sin stick, y cuando tocas «Buscar servidores en la red». Nunca se conecta por sí sola.
+fr Le serveur que vous saisissez dans les paramètres ou touchez dans les résultats de la recherche. La recherche interroge les adresses de votre réseau local (Wi-Fi ou Ethernet, réseaux privés uniquement) sur rtl_tcp : une fois quand l’app démarre sans clé, et quand vous touchez « Rechercher des serveurs sur le réseau ». Elle ne se connecte jamais d’elle-même.
+pt O servidor que você informa nas configurações ou toca nos resultados da busca. A busca pergunta aos endereços da sua rede local (Wi-Fi ou Ethernet, só redes privadas) por rtl_tcp: uma vez quando o app inicia sem stick, e quando você toca em “Procurar servidores na rede”. Ela nunca se conecta sozinha.
+zh 你在设置中输入的服务器，或在搜索结果中点按的服务器。搜索会向你本地网络（Wi-Fi 或以太网，仅限私有网络）中的地址询问 rtl_tcp：在应用无接收器启动时一次，以及你点按“在网络中搜索服务器”时。它从不自行连接。
 @ Version {0}
 en Version {0}
 es Versión {0}
@@ -2484,12 +2478,12 @@ es Licencias y código fuente
 fr Licences et code source
 pt Licenças e código-fonte
 zh 许可证与源代码
-@ Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS-Auswertung, Radiosonden (RS41), DMR, dPMR, NOAA-APT, rtl_tcp-Anbindung und der Antennenrechner. Als Vorlage für Konstanten und Rahmenaufbau dienten dumpvdl2 und dsd-fme (beide nur gelesen, nicht enthalten).
-en Own decoders in the app: radio DSP with RDS, automatic FM bandwidth, stereo blending, noise reduction, auto fine tuning and stick calibration, AIS, ACARS, VDL2, APRS parsing, radiosondes (RS41), DMR, dPMR, NOAA APT, rtl_tcp connection and the antenna calculator. dumpvdl2 and dsd-fme served as a reference for constants and frame layout (both only read, not included).
-es Decodificadores propios de la app: DSP de radio con RDS, ancho de banda FM automático, transición estéreo, reducción de ruido, sintonía fina automática y calibración del stick, AIS, ACARS, VDL2, análisis APRS, radiosondas (RS41), DMR, dPMR, NOAA APT, conexión rtl_tcp y la calculadora de antenas. dumpvdl2 y dsd-fme sirvieron de referencia para constantes y estructura de tramas (solo leídos, no incluidos).
-fr Décodeurs propres à l’application : DSP radio avec RDS, bande passante FM automatique, fondu stéréo, réduction du bruit, accord fin automatique et calibrage de la clé, AIS, ACARS, VDL2, analyse APRS, radiosondes (RS41), DMR, dPMR, NOAA APT, connexion rtl_tcp et calculateur d’antenne. dumpvdl2 et dsd-fme ont servi de référence pour les constantes et la structure des trames (seulement lus, non inclus).
-pt Decodificadores próprios do app: DSP de rádio com RDS, largura de banda FM automática, transição estéreo, redução de ruído, sintonia fina automática e calibração do stick, AIS, ACARS, VDL2, análise APRS, radiossondas (RS41), DMR, dPMR, NOAA APT, conexão rtl_tcp e a calculadora de antenas. dumpvdl2 e dsd-fme serviram de referência para constantes e estrutura de quadros (apenas lidos, não incluídos).
-zh 应用自带解码器：带 RDS 的收音机 DSP、FM 自动带宽、立体声渐变、降噪、自动微调与接收器校准、AIS、ACARS、VDL2、APRS 解析、探空仪（RS41）、DMR、dPMR、NOAA APT、rtl_tcp 连接以及天线计算器。常量和帧结构参考了 dumpvdl2 和 dsd-fme（仅阅读，未包含其代码）。
+@ Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS und Packet Radio, Radiosonden (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, die Netzanzeigen für TETRA, Tetrapol und P25, NOAA-APT, Morse, RTTY, Wetterfax, DCF77, rtl_tcp-Anbindung und der Antennenrechner. Zum Abgleich von Konstanten und Rahmenaufbau wurden dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 und die Sonden-Decoder von rs1729 gelesen (keines davon ist enthalten).
+en Own decoders in the app: radio DSP with RDS, automatic FM bandwidth, stereo blending, noise reduction, auto fine tuning and stick calibration, AIS, ACARS, VDL2, APRS and packet radio, radiosondes (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, the network displays for TETRA, Tetrapol and P25, NOAA APT, Morse, RTTY, weather fax, DCF77, rtl_tcp connection and the antenna calculator. Constants and frame layouts were checked against dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 and the sonde decoders by rs1729 (read only, none of them included).
+es Decodificadores propios de la app: DSP de radio con RDS, ancho de banda FM automático, transición estéreo, reducción de ruido, sintonía fina automática y calibración del stick, AIS, ACARS, VDL2, APRS y packet radio, radiosondas (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, las indicaciones de red de TETRA, Tetrapol y P25, NOAA APT, Morse, RTTY, radiofax meteorológico, DCF77, conexión rtl_tcp y la calculadora de antenas. Las constantes y la estructura de tramas se contrastaron con dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 y los decodificadores de sondas de rs1729 (solo leídos, ninguno incluido).
+fr Décodeurs propres à l’application : DSP radio avec RDS, bande passante FM automatique, fondu stéréo, réduction du bruit, accord fin automatique et calibrage de la clé, AIS, ACARS, VDL2, APRS et packet radio, radiosondes (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, les affichages réseau TETRA, Tetrapol et P25, NOAA APT, Morse, RTTY, fax météo, DCF77, connexion rtl_tcp et calculateur d’antenne. Les constantes et la structure des trames ont été vérifiées par rapport à dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 et aux décodeurs de sondes de rs1729 (seulement lus, aucun n’est inclus).
+pt Decodificadores próprios do app: DSP de rádio com RDS, largura de banda FM automática, transição estéreo, redução de ruído, sintonia fina automática e calibração do stick, AIS, ACARS, VDL2, APRS e packet radio, radiossondas (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, as exibições de rede TETRA, Tetrapol e P25, NOAA APT, Morse, RTTY, fax meteorológico, DCF77, conexão rtl_tcp e a calculadora de antenas. Constantes e estrutura de quadros foram conferidas com dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 e os decodificadores de sondas de rs1729 (apenas lidos, nenhum incluído).
+zh 应用自带解码器：带 RDS 的收音机 DSP、FM 自动带宽、立体声渐变、降噪、自动微调与接收器校准、AIS、ACARS、VDL2、APRS 与分组无线电、探空仪（RS41、DFM、M10、M20）、DMR、dPMR、D-STAR、System Fusion、M17、TETRA/Tetrapol/P25 网络显示、NOAA APT、莫尔斯、RTTY、气象传真、DCF77、rtl_tcp 连接以及天线计算器。常量和帧结构对照了 dumpvdl2、dsd-fme、SDRTrunk、OP25、tetrapol-kit、MMDVM/MMDVMHost、ircDDBGateway、libm17 以及 rs1729 的探空仪解码器（仅阅读，均未包含其代码）。
 @ Enthaltene Software
 en Included software
 es Software incluido
@@ -2694,12 +2688,12 @@ es Fotos y detalles en línea
 fr Photos et détails en ligne
 pt Fotos e detalhes online
 zh 在线照片和详情
-@ Sendet Transpondercode und Rufzeichen jedes empfangenen Flugzeugs an adsbdb.com (Typ, Kennzeichen, Route); Fotos von airport-data.com
-en Sends the transponder code and callsign of every received aircraft to adsbdb.com (type, registration, route); photos from airport-data.com
-es Envía el código del transpondedor y el indicativo de cada avión recibido a adsbdb.com (tipo, matrícula, ruta); fotos de airport-data.com
-fr Envoie le code transpondeur et l’indicatif de chaque avion reçu à adsbdb.com (type, immatriculation, route) ; photos d’airport-data.com
-pt Envia o código do transponder e o indicativo de cada avião recebido para adsbdb.com (tipo, matrícula, rota); fotos de airport-data.com
-zh 将收到的每架飞机的应答机代码和呼号发送到 adsbdb.com（机型、注册号、航线）；照片来自 airport-data.com
+@ Sendet die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs an adsbdb.com (Typ, Kennzeichen, Route); Fotos von airport-data.com
+en Sends the 24-bit address (ICAO hex code) and callsign of every received aircraft to adsbdb.com (type, registration, route); photos from airport-data.com
+es Envía la dirección de 24 bits (código hexadecimal OACI) y el indicativo de cada avión recibido a adsbdb.com (tipo, matrícula, ruta); fotos de airport-data.com
+fr Envoie l’adresse 24 bits (code hexadécimal OACI) et l’indicatif de chaque avion reçu à adsbdb.com (type, immatriculation, route) ; photos d’airport-data.com
+pt Envia o endereço de 24 bits (código hexadecimal ICAO) e o indicativo de cada avião recebido para adsbdb.com (tipo, matrícula, rota); fotos de airport-data.com
+zh 将收到的每架飞机的 24 位地址（ICAO 十六进制码）和呼号发送到 adsbdb.com（机型、注册号、航线）；照片来自 airport-data.com
 @ Flugzeuge ({0})
 en Aircraft ({0})
 es Aviones ({0})
@@ -2743,11 +2737,11 @@ fr Vitesse
 pt Velocidade
 zh 速度
 @ Kurs
-en Heading
+en Course
 es Rumbo
-fr Cap
+fr Route
 pt Rumo
-zh 航向
+zh 航迹向
 @ Steigen
 en Climb
 es Ascenso
@@ -2796,12 +2790,12 @@ es ¿Consultar los detalles de los aviones en línea?
 fr Rechercher les détails des avions en ligne ?
 pt Consultar detalhes dos aviões online?
 zh 在线查询飞机详情？
-@ Ausgeschaltet zeigt die App nur, was die Flugzeuge selbst senden. Eingeschaltet werden Transpondercode und Rufzeichen jedes empfangenen Flugzeugs an adsbdb.com gesendet, um Typ, Kennzeichen und Route nachzuschlagen; die Fotos kommen von airport-data.com. Später änderbar: Radar → „Fotos & Details online“.
-en When off, the app shows only what the aircraft transmit themselves. When on, the transponder code and callsign of every received aircraft are sent to adsbdb.com to look up type, registration and route; photos come from airport-data.com. Can be changed later: Radar → “Photos & details online”.
-es Desactivado, la app solo muestra lo que emiten los propios aviones. Activado, el código del transpondedor y el indicativo de cada avión recibido se envían a adsbdb.com para consultar tipo, matrícula y ruta; las fotos proceden de airport-data.com. Se puede cambiar después: Radar → «Fotos y detalles en línea».
-fr Désactivé, l’appli n’affiche que ce que les avions émettent eux-mêmes. Activé, le code transpondeur et l’indicatif de chaque avion reçu sont envoyés à adsbdb.com pour rechercher le type, l’immatriculation et la route ; les photos viennent d’airport-data.com. Modifiable plus tard : Radar → « Photos et détails en ligne ».
-pt Desligado, o app mostra só o que os próprios aviões transmitem. Ligado, o código do transponder e o indicativo de cada avião recebido são enviados para adsbdb.com para consultar tipo, matrícula e rota; as fotos vêm de airport-data.com. Pode ser alterado depois: Radar → “Fotos e detalhes online”.
-zh 关闭时，应用只显示飞机自身发送的内容。开启后，收到的每架飞机的应答机代码和呼号会发送到 adsbdb.com，用于查询机型、注册号和航线；照片来自 airport-data.com。以后可更改：雷达 →“在线照片和详情”。
+@ Ausgeschaltet zeigt die App nur, was die Flugzeuge selbst senden. Eingeschaltet werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs an adsbdb.com gesendet, um Typ, Kennzeichen und Route nachzuschlagen; die Fotos kommen von airport-data.com. Später änderbar: Radar → „Fotos & Details online“.
+en When off, the app shows only what the aircraft transmit themselves. When on, the 24-bit address (ICAO hex code) and callsign of every received aircraft are sent to adsbdb.com to look up type, registration and route; photos come from airport-data.com. Can be changed later: Radar → “Photos & details online”.
+es Desactivado, la app solo muestra lo que emiten los propios aviones. Activado, la dirección de 24 bits (código hexadecimal OACI) y el indicativo de cada avión recibido se envían a adsbdb.com para consultar tipo, matrícula y ruta; las fotos proceden de airport-data.com. Se puede cambiar después: Radar → «Fotos y detalles en línea».
+fr Désactivé, l’appli n’affiche que ce que les avions émettent eux-mêmes. Activé, l’adresse 24 bits (code hexadécimal OACI) et l’indicatif de chaque avion reçu sont envoyés à adsbdb.com pour rechercher le type, l’immatriculation et la route ; les photos viennent d’airport-data.com. Modifiable plus tard : Radar → « Photos et détails en ligne ».
+pt Desligado, o app mostra só o que os próprios aviões transmitem. Ligado, o endereço de 24 bits (código hexadecimal ICAO) e o indicativo de cada avião recebido são enviados para adsbdb.com para consultar tipo, matrícula e rota; as fotos vêm de airport-data.com. Pode ser alterado depois: Radar → “Fotos e detalhes online”.
+zh 关闭时，应用只显示飞机自身发送的内容。开启后，收到的每架飞机的 24 位地址（ICAO 十六进制码）和呼号会发送到 adsbdb.com，用于查询机型、注册号和航线；照片来自 airport-data.com。以后可更改：雷达 →“在线照片和详情”。
 @ Nicht jetzt
 en Not now
 es Ahora no
@@ -3268,7 +3262,7 @@ zh 接收
 @ Langwelle braucht einen RTL-SDR Blog V4 oder einen V3 mit Direct Sampling (Einstellungen). Beide sind erst ab etwa 500 kHz angegeben: 77,5 kHz geht nur mit einer langen Drahtantenne oder einer Antenne für Langwelle, in Mitteleuropa oft trotzdem, weil der Sender stark ist.
 en Long wave needs an RTL-SDR Blog V4 or a V3 with direct sampling (Settings). Both are specified only from about 500 kHz: 77.5 kHz needs a long wire antenna or an antenna for long wave, though in Central Europe it often works anyway because the transmitter is strong.
 es La onda larga necesita un RTL-SDR Blog V4 o un V3 con muestreo directo (Ajustes). Ambos solo están especificados desde unos 500 kHz: 77,5 kHz necesita una antena de hilo larga o una antena para onda larga, aunque en Europa central a menudo funciona igualmente porque el transmisor es potente.
-fr Les grandes ondes nécessitent un RTL-SDR Blog V4 ou un V3 en échantillonnage direct (Réglages). Les deux ne sont spécifiés qu’à partir d’environ 500 kHz : 77,5 kHz demande une longue antenne filaire ou une antenne pour grandes ondes, mais en Europe centrale cela fonctionne souvent quand même, car l’émetteur est puissant.
+fr Les grandes ondes nécessitent un RTL-SDR Blog V4 ou un V3 en échantillonnage direct (Paramètres). Les deux ne sont spécifiés qu’à partir d’environ 500 kHz : 77,5 kHz demande une longue antenne filaire ou une antenne pour grandes ondes, mais en Europe centrale cela fonctionne souvent quand même, car l’émetteur est puissant.
 pt A onda longa precisa de um RTL-SDR Blog V4 ou de um V3 com amostragem direta (Configurações). Ambos só são especificados a partir de cerca de 500 kHz: 77,5 kHz precisa de uma antena de fio longa ou de uma antena para onda longa, embora na Europa Central muitas vezes funcione mesmo assim porque o transmissor é forte.
 zh 长波需要 RTL-SDR Blog V4，或开启直接采样的 V3（设置）。两者的标称范围都只从约 500 kHz 起：77.5 kHz 需要长线天线或长波天线，不过在中欧，由于发射机功率大，往往也能收到。
 @ MESZ
@@ -3380,7 +3374,7 @@ fr non trouvée
 pt não encontrada
 zh 未找到
 @ Sekundentakt
-en Second clock
+en Seconds tick
 es Reloj de segundos
 fr Horloge des secondes
 pt Relógio de segundos
@@ -3429,12 +3423,12 @@ fr Sondes
 pt Sondas
 zh 探空仪
 @ DMR / dPMR / M17
-@ Digitaler Sprechfunk: Amateurfunk-Relais (DMR, meist 438–439 MHz) und digitales PMR446 (dPMR, 446,1–446,2 MHz). Verschlüsselte Gespräche bleiben stumm.
-en Digital voice: amateur radio repeaters (DMR, mostly 438–439 MHz) and digital PMR446 (dPMR, 446.1–446.2 MHz). Encrypted calls stay silent.
-es Radio de voz digital: repetidores de radioaficionados (DMR, normalmente 438–439 MHz) y PMR446 digital (dPMR, 446,1–446,2 MHz). Las llamadas cifradas quedan en silencio.
-fr Phonie numérique : relais radioamateurs (DMR, surtout 438–439 MHz) et PMR446 numérique (dPMR, 446,1–446,2 MHz). Les appels chiffrés restent muets.
-pt Voz digital: repetidoras de radioamador (DMR, geralmente 438–439 MHz) e PMR446 digital (dPMR, 446,1–446,2 MHz). Chamadas criptografadas ficam mudas.
-zh 数字语音：业余无线电中继（DMR，多在 438–439 MHz）和数字 PMR446（dPMR，446.1–446.2 MHz）。加密通话保持静音。
+@ Digitaler Sprechfunk: Amateurfunk-Relais (DMR, meist 438–439 MHz) und digitales PMR446 (dPMR, hier die 16 Kanäle von 446,1 bis 446,2 MHz). Verschlüsselte Gespräche bleiben stumm.
+en Digital voice: amateur radio repeaters (DMR, mostly 438–439 MHz) and digital PMR446 (dPMR, here the 16 channels from 446.1 to 446.2 MHz). Encrypted calls stay silent.
+es Radio de voz digital: repetidores de radioaficionados (DMR, normalmente 438–439 MHz) y PMR446 digital (dPMR, aquí los 16 canales de 446,1 a 446,2 MHz). Las llamadas cifradas quedan en silencio.
+fr Phonie numérique : relais radioamateurs (DMR, surtout 438–439 MHz) et PMR446 numérique (dPMR, ici les 16 canaux de 446,1 à 446,2 MHz). Les appels chiffrés restent muets.
+pt Voz digital: repetidoras de radioamador (DMR, geralmente 438–439 MHz) e PMR446 digital (dPMR, aqui os 16 canais de 446,1 a 446,2 MHz). Chamadas criptografadas ficam mudas.
+zh 数字语音：业余无线电中继（DMR，多在 438–439 MHz）和数字 PMR446（dPMR，此处为 446.1–446.2 MHz 的 16 个信道）。加密通话保持静音。
 @ D-STAR und YSF (System Fusion, C4FM) im Amateurfunk: Anzeige, wer sendet, ohne Sprache.
 en D-STAR and YSF (System Fusion, C4FM) in amateur radio: shows who is transmitting, without voice.
 es D-STAR e YSF (System Fusion, C4FM) en radioafición: muestra quién transmite, sin voz.
@@ -3657,12 +3651,12 @@ es Código de color {0}
 fr Code couleur {0}
 pt Código de cor {0}
 zh 色码 {0}
-@ Motorola-Bündelfunk: angezeigt wird, was das Relais über sich selbst sendet. Die App bleibt auf dieser Frequenz und folgt dem Ruhekanal nicht.
-en Motorola trunked radio: shown is what the repeater broadcasts about itself. The app stays on this frequency and does not follow the rest channel.
-es Radio troncal de Motorola: se muestra lo que el repetidor difunde sobre sí mismo. La app se queda en esta frecuencia y no sigue el canal de reposo.
-fr Radio à ressources partagées Motorola : est affiché ce que le relais diffuse sur lui-même. L’app reste sur cette fréquence et ne suit pas le canal de repos.
-pt Rádio troncalizado da Motorola: mostra-se o que a repetidora difunde sobre si mesma. O app fica nesta frequência e não segue o canal de repouso.
-zh 摩托罗拉集群通信：显示的是中继台关于自身的广播。应用停留在此频率，不跟随空闲信道。
+@ Motorola-Bündelfunk: angezeigt wird, was das Relais selbst aussendet – Ruhekanal, Standort, Nachbarn und die belegten Kanäle mit Sprechgruppe oder gerufener Funk-ID. Die App bleibt auf dieser Frequenz und folgt dem Ruhekanal nicht.
+en Motorola trunked radio: shown is what the repeater itself broadcasts – rest channel, site, neighbours and the busy channels with talk group or called radio ID. The app stays on this frequency and does not follow the rest channel.
+es Radio troncal de Motorola: se muestra lo que emite el propio repetidor: canal de reposo, sitio, vecinos y los canales ocupados con grupo de conversación o ID de radio llamado. La app se queda en esta frecuencia y no sigue el canal de reposo.
+fr Radio à ressources partagées Motorola : est affiché ce que le relais diffuse lui-même – canal de repos, site, voisins et les canaux occupés avec groupe de conversation ou ID radio appelé. L’app reste sur cette fréquence et ne suit pas le canal de repos.
+pt Rádio troncalizado da Motorola: mostra-se o que a própria repetidora transmite – canal de repouso, site, vizinhos e os canais ocupados com grupo de conversa ou ID de rádio chamado. O app fica nesta frequência e não segue o canal de repouso.
+zh 摩托罗拉集群通信：显示的是中继台自身广播的内容——空闲信道、站点、相邻站点，以及占用信道及其通话组或被叫电台 ID。应用停留在此频率，不跟随空闲信道。
 @ Ruhekanal LSN {0}: Relais {1}, Zeitschlitz {2}
 en Rest channel LSN {0}: repeater {1}, time slot {2}
 es Canal de reposo LSN {0}: repetidor {1}, intervalo {2}
@@ -3829,7 +3823,7 @@ zh 参考值：先剪长一点再逐步截短。接收器附带的拉杆天线�
 en Weather charts by radiofax on shortwave (120 lines per minute), e.g. from the German weather service DWD. A picture starts by itself with the start tone, or with “Start now”.
 es Mapas del tiempo por radiofax en onda corta (120 líneas por minuto), p. ej. del servicio meteorológico alemán DWD. Una imagen empieza sola con el tono de inicio o con «Empezar ahora».
 fr Cartes météo par radiofax en ondes courtes (120 lignes par minute), p. ex. du service météo allemand DWD. Une image commence seule avec la tonalité de départ ou avec « Démarrer maintenant ».
-pt Cartas meteorológicas por radiofax em ondas curtas (120 linhas por minuto), p. ex. do serviço meteorológico alemão DWD. Uma imagem começa sozinha com o tom de início ou com «Iniciar agora».
+pt Cartas meteorológicas por radiofax em ondas curtas (120 linhas por minuto), p. ex. do serviço meteorológico alemão DWD. Uma imagem começa sozinha com o tom de início ou com “Iniciar agora”.
 zh 短波无线电传真气象图（每分钟 120 行），例如德国气象局 DWD。图像在起始音出现时自动开始，也可点“立即开始”。
 @ Empfang in USB auf {0} (1,9 kHz unter der Sendefrequenz)
 en Received in USB on {0} (1.9 kHz below the broadcast frequency)
@@ -3877,7 +3871,7 @@ zh 边缘和倾斜作用于上方图像并随之保存。倾斜设置会保留�
 en Reset
 es Restablecer
 fr Réinitialiser
-pt Repor
+pt Redefinir
 zh 重置
 @ Empfangene Bilder ({0})
 en Received pictures ({0})
@@ -3895,7 +3889,7 @@ zh 还没有图像。图像会自动保存。
 en Share weather fax
 es Compartir radiofax
 fr Partager le fax météo
-pt Partilhar fax meteorológico
+pt Compartilhar fax meteorológico
 zh 分享气象传真
 @ Startton erkannt, warte auf Bild …
 en Start tone heard, waiting for the picture …
@@ -4726,7 +4720,7 @@ fr Pas de porteuse P25
 pt Sem portadora P25
 zh 无 P25 载波
 @ Kanalraster
-en Channel raster
+en Channel spacing
 es Separación de canales
 fr Pas de canal
 pt Espaçamento de canais
@@ -4744,7 +4738,7 @@ fr Identifiant {0} · à partir de {1}
 pt Identificador {0} · a partir de {1}
 zh 标识 {0} · 起始 {1}
 @ Raster {0} kHz
-en Raster {0} kHz
+en Spacing {0} kHz
 es Separación {0} kHz
 fr Pas {0} kHz
 pt Espaçamento {0} kHz
@@ -4812,7 +4806,7 @@ zh 找到的站点 ({0})
 @ Starte den Empfang, gib einen Bereich ein und tippe auf „Suchen“.
 en Start reception, enter a range and tap “Search”.
 es Inicia la recepción, introduce un rango y toca «Buscar».
-fr Démarre la réception, saisis une plage et touche « Rechercher ».
+fr Démarrez la réception, saisissez une plage et touchez « Chercher ».
 pt Inicie a recepção, digite uma faixa e toque em “Buscar”.
 zh 开始接收，输入范围并点击“搜索”。
 @ Die Anzeige liest auf einem Steuerkanal nur die Rundsendungen, mit denen die Station sich und ihr Netz beschreibt. Gesprächszuteilungen, Anmeldungen, Teilnehmer- und Gruppenkennungen, Verschlüsselungsdaten und Sprache werden nicht decodiert; gefundene Stationen bleiben nur bis zum Schließen der App in der Liste.
@@ -4833,12 +4827,12 @@ es Canal de control
 fr Canal de contrôle
 pt Canal de controle
 zh 控制信道
-@ Sprache
-en Language
-es Idioma
-fr Langue
-pt Idioma
-zh 语言
+@ Sprache||TETRA
+en Voice
+es Voz
+fr Voix
+pt Voz
+zh 语音
 @ Paketdaten
 en Packet data
 es Datos por paquetes
@@ -5549,7 +5543,7 @@ zh 开始接收即可看到文本。
 en Paused: reception goes on, the new text appears with “Continue”.
 es En pausa: la recepción sigue, el texto nuevo aparece con «Continuar».
 fr En pause : la réception continue, le nouveau texte apparaît avec « Continuer ».
-pt Em pausa: a recepção continua, o texto novo aparece com «Continuar».
+pt Em pausa: a recepção continua, o texto novo aparece com “Continuar”.
 zh 已暂停：接收继续进行，点“继续”后显示新文本。
 @ Sender
 en Stations
@@ -5609,7 +5603,7 @@ zh 空格后切回字母
 en “Unshift on space”: a space switches from figures back to letters. Turn it off when letters come after a space where numbers belong.
 es «Unshift on space»: un espacio vuelve de cifras a letras. Desactívalo si tras un espacio salen letras donde van números.
 fr « Unshift on space » : une espace repasse des chiffres aux lettres. Désactivez-le si des lettres apparaissent après une espace là où il faudrait des chiffres.
-pt «Unshift on space»: um espaço volta dos algarismos para as letras. Desligue se depois de um espaço aparecerem letras onde deveriam estar números.
+pt “Unshift on space”: um espaço volta dos algarismos para as letras. Desligue se depois de um espaço aparecerem letras onde deveriam estar números.
 zh “Unshift on space”：空格将数字状态切回字母。如果空格后本应是数字却出现字母，请关闭此项。
 @ Normal: Mark (Ruhezustand) ist der höhere Ton, wie bei Funkamateuren. Ziffern und Zeichen nach ITA2 (CCITT), nicht nach der US-Variante. Der Text bleibt nur, bis du die App schließt.
 en Normal: mark (the idle state) is the higher tone, as radio amateurs send it. Figures and signs as in ITA2 (CCITT), not the US variant. The text is kept only until you close the app.
@@ -5846,12 +5840,12 @@ es NOAA apagados
 fr NOAA arrêtés
 pt NOAA desligados
 zh 已停用的 NOAA
-@ Für die Vorhersage wird dein ungefährer Standort gebraucht. „Bestimmen“ nutzt das GPS (geht auch offline), „Eingeben“ erlaubt Koordinaten von Hand.
-en The forecast needs your approximate location. “Locate” uses GPS (works offline too), “Enter” lets you type coordinates.
-es La previsión necesita tu ubicación aproximada. «Determinar» usa el GPS (también sin conexión), «Introducir» permite escribir coordenadas.
-fr La prévision a besoin de votre position approximative. « Déterminer » utilise le GPS (fonctionne aussi hors ligne), « Saisir » permet d’entrer des coordonnées.
-pt A previsão precisa da sua localização aproximada. “Determinar” usa o GPS (funciona offline também), “Digitar” permite inserir coordenadas.
-zh 预报需要你的大致位置。“定位”使用 GPS（离线也可用），“输入”可手动填写坐标。
+@ Für die Vorhersage wird dein ungefährer Standort gebraucht. „Bestimmen“ übernimmt den letzten Standort, den das Handy kennt (ungefähr, geht auch offline; es wird nicht neu gemessen), „Eingeben“ erlaubt Koordinaten von Hand.
+en The forecast needs your approximate location. “Locate” takes the last position the phone knows (approximate, works offline too; no new fix is taken), “Enter” lets you type coordinates.
+es La previsión necesita tu ubicación aproximada. «Determinar» toma la última posición que conoce el móvil (aproximada, también sin conexión; no se mide de nuevo), «Introducir» permite escribir coordenadas.
+fr La prévision a besoin de votre position approximative. « Déterminer » reprend la dernière position connue du téléphone (approximative, fonctionne aussi hors ligne ; aucune nouvelle mesure), « Saisir » permet d’entrer des coordonnées.
+pt A previsão precisa da sua localização aproximada. “Determinar” usa a última posição que o celular conhece (aproximada, funciona offline também; não é feita nova medição), “Digitar” permite inserir coordenadas.
+zh 预报需要你的大致位置。“定位”采用手机已知的最近一次位置（大致位置，离线也可用；不会重新定位），“输入”可手动填写坐标。
 @ Berechne Überflüge …
 en Calculating passes …
 es Calculando pases …
@@ -5876,12 +5870,12 @@ es Decodificar WAV
 fr Décoder un WAV
 pt Decodificar WAV
 zh 解码 WAV
-@ Noch keine Bilder. APT-Bilder entstehen beim Überflug (Knopf im Überflug) oder aus WAV-Aufnahmen (FM-demoduliertes Audio, z. B. 11025 Hz).
-en No images yet. APT images are made during a pass (button on the pass) or from WAV recordings (FM-demodulated audio, e.g. 11025 Hz).
-es Aún no hay imágenes. Las imágenes APT se crean durante un pase (botón del pase) o a partir de grabaciones WAV (audio demodulado en FM, p. ej. 11025 Hz).
-fr Aucune image pour l’instant. Les images APT se créent pendant un passage (bouton du passage) ou à partir d’enregistrements WAV (audio démodulé en FM, p. ex. 11025 Hz).
-pt Nenhuma imagem ainda. Imagens APT são criadas durante uma passagem (botão da passagem) ou a partir de gravações WAV (áudio demodulado em FM, ex.: 11025 Hz).
-zh 还没有图像。APT 图像在过境时生成（点过境条目上的按钮），或从 WAV 录音（FM 解调音频，如 11025 Hz）解码。
+@ Noch keine Bilder. Die NOAA-Satelliten mit APT sind seit 2025 abgeschaltet: APT-Bilder entstehen nur noch aus älteren WAV-Aufnahmen (FM-demoduliertes Audio, z. B. 11025 Hz). Neue Bilder liefert Meteor (LRPT) beim Überflug (Knopf im Überflug).
+en No images yet. The NOAA satellites with APT have been switched off since 2025: APT images now come only from older WAV recordings (FM-demodulated audio, e.g. 11025 Hz). New images come from Meteor (LRPT) during a pass (button on the pass).
+es Aún no hay imágenes. Los satélites NOAA con APT están apagados desde 2025: las imágenes APT solo se obtienen ya de grabaciones WAV antiguas (audio demodulado en FM, p. ej. 11025 Hz). Las imágenes nuevas las da Meteor (LRPT) durante un pase (botón del pase).
+fr Aucune image pour l’instant. Les satellites NOAA à APT sont arrêtés depuis 2025 : les images APT ne proviennent plus que d’anciens enregistrements WAV (audio démodulé en FM, p. ex. 11025 Hz). Les nouvelles images viennent de Meteor (LRPT) pendant un passage (bouton du passage).
+pt Nenhuma imagem ainda. Os satélites NOAA com APT estão desligados desde 2025: imagens APT agora só vêm de gravações WAV antigas (áudio demodulado em FM, ex.: 11025 Hz). Imagens novas vêm do Meteor (LRPT) durante uma passagem (botão da passagem).
+zh 还没有图像。带 APT 的 NOAA 卫星自 2025 年起已停用：APT 图像只能从旧的 WAV 录音（FM 解调音频，如 11025 Hz）解码。新图像由 Meteor（LRPT）在过境时提供（点过境条目上的按钮）。
 @ Vorzeichen wechseln (Süden, Westen)
 en Change sign (south, west)
 es Cambiar signo (sur, oeste)
@@ -6213,12 +6207,12 @@ es Bloquear
 fr Bloquer
 pt Bloquear
 zh 屏蔽
-@ Die Suche fragt die Adressen dieses WLANs nach einem rtl_tcp-Server ab.
-en The search asks the addresses of this Wi-Fi for an rtl_tcp server.
-es La búsqueda pregunta a las direcciones de esta Wi-Fi por un servidor rtl_tcp.
-fr La recherche interroge les adresses de ce Wi-Fi pour trouver un serveur rtl_tcp.
-pt A busca pergunta aos endereços deste Wi-Fi por um servidor rtl_tcp.
-zh 搜索会向此 Wi-Fi 中的地址询问是否有 rtl_tcp 服务器。
+@ Die Suche fragt die Adressen dieses Netzwerks (WLAN oder LAN) nach einem rtl_tcp-Server ab.
+en The search asks the addresses of this network (Wi-Fi or LAN) for an rtl_tcp server.
+es La búsqueda pregunta a las direcciones de esta red (Wi-Fi o LAN) por un servidor rtl_tcp.
+fr La recherche interroge les adresses de ce réseau (Wi-Fi ou LAN) pour trouver un serveur rtl_tcp.
+pt A busca pergunta aos endereços desta rede (Wi-Fi ou LAN) por um servidor rtl_tcp.
+zh 搜索会向此网络（Wi-Fi 或有线局域网）中的地址询问是否有 rtl_tcp 服务器。
 @ Suche … {0} von {1}
 en Searching … {0} of {1}
 es Buscando … {0} de {1}
@@ -6237,12 +6231,12 @@ es Conectar con {0} ({1})
 fr Se connecter à {0} ({1})
 pt Conectar a {0} ({1})
 zh 连接到 {0}（{1}）
-@ Kein WLAN verbunden.
-en No Wi-Fi connected.
-es No hay Wi-Fi conectado.
-fr Aucun Wi-Fi connecté.
-pt Nenhuma rede Wi-Fi conectada.
-zh 未连接 WLAN。
+@ Kein WLAN oder LAN verbunden.
+en No Wi-Fi or LAN connected.
+es No hay Wi-Fi ni LAN conectados.
+fr Aucun Wi-Fi ni LAN connecté.
+pt Nenhuma rede Wi-Fi ou LAN conectada.
+zh 未连接 Wi-Fi 或有线局域网。
 @ Dieses Netz hat keine privaten Adressen: Hier wird nicht gesucht.
 en This network has no private addresses: no search here.
 es Esta red no tiene direcciones privadas: aquí no se busca.
@@ -6255,6 +6249,12 @@ es No se encontró ningún servidor rtl_tcp en la red.
 fr Aucun serveur rtl_tcp trouvé sur le réseau.
 pt Nenhum servidor rtl_tcp encontrado na rede.
 zh 网络中未找到 rtl_tcp 服务器。
+@ Sprache
+en Language
+es Idioma
+fr Langue
+pt Idioma
+zh 语言
 @ Darstellung
 en Appearance
 es Apariencia
@@ -6282,7 +6282,7 @@ zh 建议初次使用
 @ Regelt die App selbst: {0} dB, Profil {1}
 en Controlled by the app: {0} dB, profile {1}
 es Lo regula la app: {0} dB, perfil {1}
-fr Réglé par l'appli : {0} dB, profil {1}
+fr Réglé par l’appli : {0} dB, profil {1}
 pt Controlado pelo app: {0} dB, perfil {1}
 zh 由应用调节：{0} dB，配置 {1}
 @ Zu viel Gain übersteuert (viele Geistersignale), zu wenig macht leise Sender unhörbar.
@@ -6472,12 +6472,12 @@ es Ayuda con problemas
 fr Aide en cas de problème
 pt Ajuda com problemas
 zh 故障帮助
-@ Stürzt die App ab oder hängt der Stick? Der Fehlerbericht enthält das App-Log, die letzten Abstürze sowie Handy- und Stickmodell – keine Standortdaten und keine empfangenen Nachrichten. Du entscheidest selbst, wem du ihn schickst.
-en Does the app crash or the stick hang? The error report contains the app log, the last crashes and the phone and stick model – no location data and no received messages. You decide yourself whom you send it to.
-es ¿Se cierra la app o se cuelga el stick? El informe de errores contiene el registro de la app, los últimos cierres y el modelo de móvil y de stick, sin datos de ubicación ni mensajes recibidos. Tú decides a quién se lo envías.
-fr L’application plante ou la clé se bloque ? Le rapport d’erreur contient le journal de l’application, les derniers plantages ainsi que les modèles du téléphone et de la clé – aucune donnée de position ni message reçu. Vous décidez vous-même à qui l’envoyer.
-pt O app trava ou o stick congela? O relatório de erros contém o log do app, os últimos travamentos e o modelo do celular e do stick – sem dados de localização nem mensagens recebidas. Você decide para quem enviá-lo.
-zh 应用崩溃或接收器卡住？错误报告包含应用日志、最近的崩溃记录以及手机和接收器型号——不含位置数据和接收到的消息。发给谁由你决定。
+@ Stürzt die App ab oder hängt der Stick? Der Fehlerbericht enthält das App-Log, die letzten Abstürze sowie Angaben zu Gerät, System und Stick, unter Android auch die angeschlossenen USB-Geräte – keine Standortdaten und keine empfangenen Nachrichten. Du entscheidest selbst, wem du ihn schickst.
+en Does the app crash or the stick hang? The error report contains the app log, the last crashes and details of the device, system and stick, on Android also the attached USB devices – no location data and no received messages. You decide yourself whom you send it to.
+es ¿Se cierra la app o se cuelga el stick? El informe de errores contiene el registro de la app, los últimos cierres y datos del dispositivo, del sistema y del stick (en Android también los dispositivos USB conectados), sin datos de ubicación ni mensajes recibidos. Tú decides a quién se lo envías.
+fr L’application plante ou la clé se bloque ? Le rapport d’erreur contient le journal de l’application, les derniers plantages ainsi que des informations sur l’appareil, le système et la clé, sous Android aussi les périphériques USB connectés – aucune donnée de position ni message reçu. Vous décidez vous-même à qui l’envoyer.
+pt O app trava ou o stick congela? O relatório de erros contém o log do app, os últimos travamentos e dados do aparelho, do sistema e do stick (no Android também os dispositivos USB conectados) – sem dados de localização nem mensagens recebidas. Você decide para quem enviá-lo.
+zh 应用崩溃或接收器卡住？错误报告包含应用日志、最近的崩溃记录以及设备、系统和接收器信息（Android 上还包括已连接的 USB 设备）——不含位置数据和接收到的消息。发给谁由你决定。
 @ Über
 en About
 es Acerca de
@@ -6496,12 +6496,12 @@ es Conexión del stick
 fr Connexion de la clé
 pt Conexão do stick
 zh 接收器连接
-@ USB am Handy
-en USB on the phone
-es USB en el móvil
-fr USB sur le téléphone
-pt USB no celular
-zh 手机 USB
+@ USB an diesem Gerät
+en USB on this device
+es USB en este dispositivo
+fr USB sur cet appareil
+pt USB neste aparelho
+zh 本机 USB
 @ Netzwerk (rtl_tcp)
 en Network (rtl_tcp)
 es Red (rtl_tcp)
@@ -6539,12 +6539,12 @@ es Reconectar
 fr Reconnecter
 pt Reconectar
 zh 重新连接
-@ Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Handy und Rechner müssen im selben Netz sein. 433 MHz, Meteor und ACARS laufen auch über schwaches WLAN; Voice, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden.
-en The stick is plugged into another computer (e.g. BeagleBone, Raspberry Pi) running rtl_tcp: rtl_tcp -a 0.0.0.0. Phone and computer must be on the same network. 433 MHz, Meteor and ACARS also work over weak Wi-Fi; Voice, DAB+ and ADS-B need up to 40 Mbit/s, ideally with the computer cabled to the router. rtl_tcp has no password: only use it on your own network.
-es El stick está conectado a otro ordenador (p. ej. BeagleBone, Raspberry Pi) con rtl_tcp: rtl_tcp -a 0.0.0.0. El móvil y el ordenador deben estar en la misma red. 433 MHz, Meteor y ACARS funcionan también con Wi-Fi débil; Voz, DAB+ y ADS-B necesitan hasta 40 Mbit/s, mejor con el ordenador conectado por cable al router. rtl_tcp no tiene contraseña: úsalo solo en tu propia red.
-fr La clé est branchée sur un autre ordinateur (p. ex. BeagleBone, Raspberry Pi) qui exécute rtl_tcp : rtl_tcp -a 0.0.0.0. Le téléphone et l’ordinateur doivent être sur le même réseau. 433 MHz, Meteor et ACARS fonctionnent aussi avec un Wi-Fi faible ; Voix, DAB+ et ADS-B demandent jusqu’à 40 Mbit/s, idéalement avec l’ordinateur relié au routeur par câble. rtl_tcp n’a pas de mot de passe : à utiliser uniquement sur votre propre réseau.
-pt O stick está ligado a outro computador (ex.: BeagleBone, Raspberry Pi) que roda rtl_tcp: rtl_tcp -a 0.0.0.0. Celular e computador precisam estar na mesma rede. 433 MHz, Meteor e ACARS funcionam também com Wi-Fi fraco; Voz, DAB+ e ADS-B precisam de até 40 Mbit/s, de preferência com o computador ligado ao roteador por cabo. O rtl_tcp não tem senha: use só na sua própria rede.
-zh 接收器插在另一台运行 rtl_tcp 的电脑上（如 BeagleBone、Raspberry Pi）：rtl_tcp -a 0.0.0.0。手机和电脑必须在同一网络。433 MHz、Meteor 和 ACARS 在较弱的 Wi-Fi 下也能用；语音、DAB+ 和 ADS-B 需要最高 40 Mbit/s，电脑最好用网线连接路由器。rtl_tcp 没有密码：只在自己的网络中使用。
+@ Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Dieses Gerät und der Rechner mit dem Stick müssen im selben Netz sein. 433 MHz, Meteor und ACARS laufen auch über schwaches WLAN; Voice, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden.
+en The stick is plugged into another computer (e.g. BeagleBone, Raspberry Pi) running rtl_tcp: rtl_tcp -a 0.0.0.0. This device and the computer with the stick must be on the same network. 433 MHz, Meteor and ACARS also work over weak Wi-Fi; Voice, DAB+ and ADS-B need up to 40 Mbit/s, ideally with the computer cabled to the router. rtl_tcp has no password: only use it on your own network.
+es El stick está conectado a otro ordenador (p. ej. BeagleBone, Raspberry Pi) con rtl_tcp: rtl_tcp -a 0.0.0.0. Este dispositivo y el ordenador con el stick deben estar en la misma red. 433 MHz, Meteor y ACARS funcionan también con Wi-Fi débil; Voz, DAB+ y ADS-B necesitan hasta 40 Mbit/s, mejor con el ordenador conectado por cable al router. rtl_tcp no tiene contraseña: úsalo solo en tu propia red.
+fr La clé est branchée sur un autre ordinateur (p. ex. BeagleBone, Raspberry Pi) qui exécute rtl_tcp : rtl_tcp -a 0.0.0.0. Cet appareil et l’ordinateur avec la clé doivent être sur le même réseau. 433 MHz, Meteor et ACARS fonctionnent aussi avec un Wi-Fi faible ; Voix, DAB+ et ADS-B demandent jusqu’à 40 Mbit/s, idéalement avec l’ordinateur relié au routeur par câble. rtl_tcp n’a pas de mot de passe : à utiliser uniquement sur votre propre réseau.
+pt O stick está ligado a outro computador (ex.: BeagleBone, Raspberry Pi) que roda rtl_tcp: rtl_tcp -a 0.0.0.0. Este aparelho e o computador com o stick precisam estar na mesma rede. 433 MHz, Meteor e ACARS funcionam também com Wi-Fi fraco; Voz, DAB+ e ADS-B precisam de até 40 Mbit/s, de preferência com o computador ligado ao roteador por cabo. O rtl_tcp não tem senha: use só na sua própria rede.
+zh 接收器插在另一台运行 rtl_tcp 的电脑上（如 BeagleBone、Raspberry Pi）：rtl_tcp -a 0.0.0.0。本机和插着接收器的电脑必须在同一网络。433 MHz、Meteor 和 ACARS 在较弱的 Wi-Fi 下也能用；语音、DAB+ 和 ADS-B 需要最高 40 Mbit/s，电脑最好用网线连接路由器。rtl_tcp 没有密码：只在自己的网络中使用。
 @ Erstelle Bericht …
 en Creating report …
 es Creando informe …
@@ -6750,18 +6750,18 @@ es Portadoras
 fr Porteuses
 pt Portadoras
 zh 载波
-@ Suche 400–406 MHz nach einer Sonde ab und bleibe bei der ersten stehen. Starts meist um 0, 6, 12 und 18 Uhr (UTC).
-en Searching 400–406 MHz for a sonde; the search stops at the first one. Launches are mostly at 0, 6, 12 and 18 h (UTC).
-es Buscando una sonda en 400–406 MHz; la búsqueda se detiene en la primera. Los lanzamientos suelen ser a las 0, 6, 12 y 18 h (UTC).
-fr Recherche d’une sonde entre 400 et 406 MHz ; la recherche s’arrête à la première. Les lâchers ont lieu le plus souvent à 0, 6, 12 et 18 h (UTC).
-pt Buscando uma sonda em 400–406 MHz; a busca para na primeira. Lançamentos geralmente às 0, 6, 12 e 18 h (UTC).
-zh 正在 400–406 MHz 搜索探空仪，找到第一个即停下。通常在 0、6、12、18 点（UTC）施放。
-@ Warte auf eine Sonde … Frequenz unbekannt? „Suchen“ geht 400–406 MHz durch und bleibt bei der ersten Sonde stehen. Starts meist um 0, 6, 12 und 18 Uhr (UTC).
-en Waiting for a sonde … Frequency unknown? “Search” goes through 400–406 MHz and stops at the first sonde. Launches are mostly at 0, 6, 12 and 18 h (UTC).
-es Esperando una sonda … ¿No conoces la frecuencia? «Buscar» recorre 400–406 MHz y se detiene en la primera sonda. Los lanzamientos suelen ser a las 0, 6, 12 y 18 h (UTC).
-fr En attente d’une sonde … Fréquence inconnue ? « Chercher » parcourt 400–406 MHz et s’arrête à la première sonde. Les lâchers ont lieu le plus souvent à 0, 6, 12 et 18 h (UTC).
-pt Aguardando uma sonda … Não sabe a frequência? “Buscar” percorre 400–406 MHz e para na primeira sonda. Lançamentos geralmente às 0, 6, 12 e 18 h (UTC).
-zh 等待探空仪……不知道频率？“搜索”会扫过 400–406 MHz，在第一个探空仪处停下。通常在 0、6、12、18 点（UTC）施放。
+@ Suche 400–406 MHz nach einer Sonde ab und bleibe bei der ersten stehen. Starts meist 30 bis 45 Minuten vor 0 und 12 Uhr UTC, an manchen Stationen auch vor 6 und 18 Uhr.
+en Searching 400–406 MHz for a sonde; the search stops at the first one. Launches are mostly 30 to 45 minutes before 0 and 12 h UTC, at some stations also before 6 and 18 h.
+es Buscando una sonda en 400–406 MHz; la búsqueda se detiene en la primera. Los lanzamientos suelen ser de 30 a 45 minutos antes de las 0 y las 12 h UTC, en algunas estaciones también antes de las 6 y las 18 h.
+fr Recherche d’une sonde entre 400 et 406 MHz ; la recherche s’arrête à la première. Les lâchers ont lieu le plus souvent 30 à 45 minutes avant 0 et 12 h UTC, dans certaines stations aussi avant 6 et 18 h.
+pt Buscando uma sonda em 400–406 MHz; a busca para na primeira. Lançamentos geralmente 30 a 45 minutos antes das 0 e das 12 h UTC, em algumas estações também antes das 6 e das 18 h.
+zh 正在 400–406 MHz 搜索探空仪，找到第一个即停下。通常在 UTC 0 点和 12 点前 30 至 45 分钟施放，部分站点在 6 点和 18 点前也施放。
+@ Warte auf eine Sonde … Frequenz unbekannt? „Suchen“ geht 400–406 MHz durch und bleibt bei der ersten Sonde stehen. Starts meist 30 bis 45 Minuten vor 0 und 12 Uhr UTC, an manchen Stationen auch vor 6 und 18 Uhr.
+en Waiting for a sonde … Frequency unknown? “Search” goes through 400–406 MHz and stops at the first sonde. Launches are mostly 30 to 45 minutes before 0 and 12 h UTC, at some stations also before 6 and 18 h.
+es Esperando una sonda … ¿No conoces la frecuencia? «Buscar» recorre 400–406 MHz y se detiene en la primera sonda. Los lanzamientos suelen ser de 30 a 45 minutos antes de las 0 y las 12 h UTC, en algunas estaciones también antes de las 6 y las 18 h.
+fr En attente d’une sonde … Fréquence inconnue ? « Chercher » parcourt 400–406 MHz et s’arrête à la première sonde. Les lâchers ont lieu le plus souvent 30 à 45 minutes avant 0 et 12 h UTC, dans certaines stations aussi avant 6 et 18 h.
+pt Aguardando uma sonda … Não sabe a frequência? “Buscar” percorre 400–406 MHz e para na primeira sonda. Lançamentos geralmente 30 a 45 minutos antes das 0 e das 12 h UTC, em algumas estações também antes das 6 e das 18 h.
+zh 等待探空仪……不知道频率？“搜索”会扫过 400–406 MHz，在第一个探空仪处停下。通常在 UTC 0 点和 12 点前 30 至 45 分钟施放，部分站点在 6 点和 18 点前也施放。
 @ „Suchen“ findet die Frequenz einer Sonde selbst, oder Frequenz oben antippen und Empfang starten. Antenne ca. 17 cm senkrecht.
 en “Search” finds the frequency of a sonde by itself, or tap the frequency above and start reception. Antenna about 17 cm, vertical.
 es «Buscar» encuentra por sí sola la frecuencia de una sonda, o toca la frecuencia arriba e inicia la recepción. Antena de unos 17 cm, vertical.
@@ -7044,12 +7044,6 @@ es Servicios en todo el sistema
 fr Services sur tout le système
 pt Serviços em todo o sistema
 zh 全系统业务
-@ Sprache||TETRA
-en Voice
-es Voz
-fr Voix
-pt Voz
-zh 语音
 @ Daten über Verbindung
 en Circuit mode data
 es Datos en modo circuito

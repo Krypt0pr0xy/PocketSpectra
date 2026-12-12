@@ -7,7 +7,7 @@ zh PTB 位于美因弗林根的 77.5 kHz 授时信号：时间、日期和预告
 #1114
 en Long wave needs an RTL-SDR Blog V4 or a V3 with direct sampling (Settings). Both are specified only from about 500 kHz: 77.5 kHz needs a long wire antenna or an antenna for long wave, though in Central Europe it often works anyway because the transmitter is strong.
 es La onda larga necesita un RTL-SDR Blog V4 o un V3 con muestreo directo (Ajustes). Ambos solo están especificados desde unos 500 kHz: 77,5 kHz necesita una antena de hilo larga o una antena para onda larga, aunque en Europa central a menudo funciona igualmente porque el transmisor es potente.
-fr Les grandes ondes nécessitent un RTL-SDR Blog V4 ou un V3 en échantillonnage direct (Réglages). Les deux ne sont spécifiés qu’à partir d’environ 500 kHz : 77,5 kHz demande une longue antenne filaire ou une antenne pour grandes ondes, mais en Europe centrale cela fonctionne souvent quand même, car l’émetteur est puissant.
+fr Les grandes ondes nécessitent un RTL-SDR Blog V4 ou un V3 en échantillonnage direct (Paramètres). Les deux ne sont spécifiés qu’à partir d’environ 500 kHz : 77,5 kHz demande une longue antenne filaire ou une antenne pour grandes ondes, mais en Europe centrale cela fonctionne souvent quand même, car l’émetteur est puissant.
 pt A onda longa precisa de um RTL-SDR Blog V4 ou de um V3 com amostragem direta (Configurações). Ambos só são especificados a partir de cerca de 500 kHz: 77,5 kHz precisa de uma antena de fio longa ou de uma antena para onda longa, embora na Europa Central muitas vezes funcione mesmo assim porque o transmissor é forte.
 zh 长波需要 RTL-SDR Blog V4，或开启直接采样的 V3（设置）。两者的标称范围都只从约 500 kHz 起：77.5 kHz 需要长线天线或长波天线，不过在中欧，由于发射机功率大，往往也能收到。
 #1115
@@ -113,7 +113,7 @@ fr non trouvée
 pt não encontrada
 zh 未找到
 #1132
-en Second clock
+en Seconds tick
 es Reloj de segundos
 fr Horloge des secondes
 pt Relógio de segundos

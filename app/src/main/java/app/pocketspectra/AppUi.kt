@@ -416,7 +416,7 @@ private fun NoStickDialog(onDismiss: () -> Unit) {
         title = { Text(tr("Kein Stick")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(tr("Kein RTL-SDR-Stick gefunden. Stecke den Stick über einen USB-OTG-Adapter an."), fontSize = 15.sp)
+                Text(tr("Kein RTL-SDR-Stick gefunden. Stecke den Stick an (am Handy über einen USB-OTG-Adapter)."), fontSize = 15.sp)
                 androidx.compose.material3.Button(onClick = { Radio.connect() }, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)) { Text(tr("Erneut suchen")) }
                 app.pocketspectra.ui.ServerSearch(Radio.prefs.netPort) { s -> Radio.setSource(true, s.host, s.port); onDismiss() }
             }

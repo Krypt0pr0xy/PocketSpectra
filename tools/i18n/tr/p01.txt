@@ -21,7 +21,7 @@ en POCSAG (Digital → Pager)
 es POCSAG (Digital → Pager)
 fr POCSAG (Numérique → Pager)
 pt POCSAG (Digital → Pager)
-zh POCSAG（数字 → 寻呼）
+zh POCSAG（数字 → Pager）
 #134
 en Business radio 70 cm
 es Radio profesional 70 cm
@@ -610,10 +610,10 @@ pt Navio de carga
 zh 货船
 #235
 en Tanker
-es Petrolero
-fr Pétrolier
+es Buque tanque
+fr Navire-citerne
 pt Navio-tanque
-zh 油轮
+zh 液货船
 #236
 en Other ship
 es Otro buque

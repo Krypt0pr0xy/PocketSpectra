@@ -97,7 +97,7 @@ private val SERVICES get() = listOf(
     ),
     Service(
         "adsbdb.com", tr("Flugzeugtyp, Kennzeichen, Route"),
-        tr("Ausgeschaltet, bis du es im Tab ADS-B einschaltest. Dann für jedes empfangene Flugzeug, auch im Hintergrund. Übertragen werden Transpondercode und Rufzeichen."),
+        tr("Ausgeschaltet, bis du es im Tab ADS-B einschaltest. Dann für jedes empfangene Flugzeug, auch im Hintergrund. Übertragen werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen."),
     ),
     Service(
         "airport-data.com", tr("Flugzeugfotos"),
@@ -113,7 +113,7 @@ private val SERVICES get() = listOf(
     ),
     Service(
         "rtl_tcp", tr("Stick im Netzwerk"),
-        tr("Der Server, den du in den Einstellungen einträgst oder aus der Suche antippst. Die Suche fragt die Adressen deines WLANs (nur private Netze) nach rtl_tcp ab: einmal, wenn die App ohne Stick startet, und wenn du „Server im Netzwerk suchen“ antippst. Sie verbindet nie von selbst."),
+        tr("Der Server, den du in den Einstellungen einträgst oder aus der Suche antippst. Die Suche fragt die Adressen deines lokalen Netzes (WLAN oder Ethernet, nur private Netze) nach rtl_tcp ab: einmal, wenn die App ohne Stick startet, und wenn du „Server im Netzwerk suchen“ antippst. Sie verbindet nie von selbst."),
     ),
 ) + listOfNotNull(updateService()?.let { (host, use, contacted) -> Service(host, use, contacted) })
 
@@ -146,7 +146,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     Text(appLicenseSentence(lic), fontSize = Type.Label, color = TextDim)
                     OutlinedButton(onClick = { licenses = true }) { Text(tr("Lizenzen und Quellcode")) }
                     Text(
-                        tr("Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS-Auswertung, Radiosonden (RS41), DMR, dPMR, NOAA-APT, rtl_tcp-Anbindung und der Antennenrechner. Als Vorlage für Konstanten und Rahmenaufbau dienten dumpvdl2 und dsd-fme (beide nur gelesen, nicht enthalten)."),
+                        tr("Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS und Packet Radio, Radiosonden (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, die Netzanzeigen für TETRA, Tetrapol und P25, NOAA-APT, Morse, RTTY, Wetterfax, DCF77, rtl_tcp-Anbindung und der Antennenrechner. Zum Abgleich von Konstanten und Rahmenaufbau wurden dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 und die Sonden-Decoder von rs1729 gelesen (keines davon ist enthalten)."),
                         fontSize = Type.Label, color = TextDim,
                     )
                     SectionTitle(tr("Enthaltene Software"))

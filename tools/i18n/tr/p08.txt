@@ -111,7 +111,7 @@ en Stick on the network
 es Stick en la red
 fr Clé sur le réseau
 pt Stick na rede
-zh 网络中的接收棒
+zh 网络中的接收器
 #1000
 en Only the server you enter in the settings.
 es Solo el servidor que introduces en los ajustes.
