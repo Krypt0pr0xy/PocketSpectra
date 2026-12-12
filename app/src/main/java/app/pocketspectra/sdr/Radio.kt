@@ -1978,6 +1978,7 @@ object Radio : UsbConnector.Listener {
         val f = _function.value
         val now = gainClock()
         if (f == Function.RADIO && scanner.running) { Engine.takeLevel(); ag.restart(now); return }
+        if (f == Function.DAB && dabScanHold) { dabScanLevel(ag, now); return }
         val dabScan = f == Function.DAB && _dab.value.scanning
         if (autoGainWhere(f) != autoGainWhere) { applyGain(); return }  // another DAB channel or demodulator
         val center = Engine.centerFrequency()
@@ -1993,7 +1994,7 @@ object Radio : UsbConnector.Listener {
             Engine.takeLevel()
             if (far) {
                 autoGainFilterTop = filter
-                ag.acquire(now, if (dabScan) DAB_SCAN_ROUNDS else AutoGain.ACQUIRE_ROUNDS)
+                ag.acquire(now)
             } else {
                 // a small retune or another tuner filter width (function, shown band, NCO step):
                 // measured anew, memory and band gain kept; wider than any width since the last
@@ -2034,40 +2035,131 @@ object Radio : UsbConnector.Listener {
         autoGainStored = band
     }
 
+    /** The DAB+ search's waits; tests replace it to run on the gain control's virtual clock. */
+    @Volatile internal var dabScanSleep: suspend (Long) -> Unit = { delay(it) }
+
     /**
-     * One channel of the DAB+ scan: tunes it, lets the gain control find its gain (gain
-     * "Automatisch") and starts the decoder again if the gain changed meanwhile, so that it looks
-     * for the ensemble at the gain found.
+     * DAB+ search with the app's gain control: while the decoder looks for an ensemble the control
+     * only collects readings ([dabScanLevel]) and changes nothing, so the decoder never sees a gain
+     * change in the middle of its sync attempts.
      */
-    internal suspend fun dabScanTune(freq: Long) {
+    @Volatile private var dabScanHold = false
+    private var scanClip = 0.0   // collected while [dabScanHold]: clipped samples, power, samples
+    private var scanPow = 0.0
+    private var scanN = 0.0
+
+    /**
+     * One channel of the DAB+ search; true if the decoder found an ensemble. The gain is set before
+     * the channel is tuned and stays while the decoder decides ([dabScanDetect]): the channel's own
+     * stored gain or the profile's start, never what the channel before left (an empty channel took
+     * it to the top in 1.17.1). Only a channel without sync whose readings show overload (clipping
+     * or a level well over the window) gets an acquisition, then the decoder starts again at the
+     * gain found and decides once more.
+     */
+    internal suspend fun dabScanChannel(name: String, freq: Long): Boolean {
+        val network = _source.value.network
+        val held = dabScanStartGain(name)
         Engine.dabTune(freq, true)
-        if (awaitDabScanGain(dabScanGainWaitMs(_source.value.network))) Engine.dabTune(freq, true)
+        var signal = dabScanDetect(dabScanDetectMs(network))
+        if (signal != 1 && held && dabScanOverloaded() && dabScanAcquire(network)) {
+            Engine.dabTune(freq, true)
+            signal = dabScanDetect(dabScanDetectMs(network))
+        }
+        return signal == 1
+    }
+
+    /** Sets the search's gain for [channel] and holds the control; false without the app's own control (manual gain, tuner AGC). */
+    private fun dabScanStartGain(channel: String): Boolean = synchronized(autoGainLock) {
+        val ag = autoGain ?: return false
+        val gains = controlGains()
+        if (gains.isEmpty()) return false
+        val stored = deviceKey?.let { prefs.autoGainFor(it, "DAB:$channel") }
+        val g = AutoGain.nearest(gains, stored ?: ag.profile.startTenthDb)
+        dabScanHold = true
+        if (g != autoGainTenth) {
+            AppLog.i("Gain auto ${ag.profile.name}: ${autoGainTenth / 10.0} -> ${g / 10.0} dB (Suchlauf $channel)")
+            autoGainTenth = g
+            Engine.setGain(g)
+            _autoGainDb.value = g / 10f
+        }
+        scanClip = 0.0; scanPow = 0.0; scanN = 0.0
+        true
+    }
+
+    /** While the search holds the control: one reading collected, nothing decided (from the poll loop). */
+    private fun dabScanLevel(ag: AutoGain, now: Long) {
+        val l = Engine.takeLevel()
+        if (l.size >= 3 && l[2] > 0) {
+            scanClip += l[0] * l[2]
+            scanPow += Math.pow(10.0, l[1] / 10) * l[2]
+            scanN += l[2]
+        }
+        // the search tunes: nothing to acquire for that afterwards
+        autoGainCenter = Engine.centerFrequency()
+        autoGainRate = Engine.sampleRate()
+        autoGainFilter = tunerFilterWidth()
+        ag.restart(now)
+    }
+
+    /** The readings of this channel so far show overload at the search's gain: clipping, or a level [DAB_SCAN_LOUD_DB] over the window. */
+    private fun dabScanOverloaded(): Boolean = synchronized(autoGainLock) {
+        if (scanN <= 0) return false
+        val p = AutoGain.DAB
+        scanClip / scanN > p.clipDown || 10 * Math.log10(scanPow / scanN + 1e-12) > p.highDbfs + DAB_SCAN_LOUD_DB
+    }
+
+    /** Lets the control acquire the gain of the tuned channel and waits for it (at most [dabScanAcquireMs]); true if the gain changed. */
+    private suspend fun dabScanAcquire(network: Boolean): Boolean {
+        val before = synchronized(autoGainLock) {
+            val ag = autoGain ?: return false
+            dabScanHold = false
+            ag.acquire(gainClock())
+            Engine.takeLevel()
+            autoGainTenth
+        }
+        var t = 0L
+        val max = dabScanAcquireMs(network)
+        while (t < max && synchronized(autoGainLock) { autoGain?.acquiring == true }) { dabScanSleep(100); t += 100 }
+        return synchronized(autoGainLock) {
+            dabScanHold = true
+            scanClip = 0.0; scanPow = 0.0; scanN = 0.0
+            autoGain != null && autoGainTenth != before
+        }
     }
 
     /**
-     * DAB+ scan: longest wait for the gain of a channel. Each of its rounds takes the reading that is
-     * dropped and the one that notices the change (a poll each), the measurement, and on rtl_tcp the
-     * engine's blank after the change; plus half a second.
+     * Waits for the decoder's verdict on the tuned channel, measured from its (re)start: 1 sync, 0
+     * no ensemble (welle.io gives up after five failed sync attempts, about 0.6 s of samples), -1
+     * nothing within [maxMs].
      */
-    internal fun dabScanGainWaitMs(network: Boolean): Long =
-        DAB_SCAN_ROUNDS * (2 * 150 + AutoGain.DAB.acquireMs + if (network) NET_LEVEL_SKIP_MS else 0) + 500
-
-    /**
-     * For the DAB+ scan, after tuning a channel: waits until the gain control has found the gain
-     * for it (at most [maxMs]). True if the gain changed meanwhile.
-     */
-    private suspend fun awaitDabScanGain(maxMs: Long): Boolean {
-        val before = synchronized(autoGainLock) { autoGainTenth }
+    private suspend fun dabScanDetect(maxMs: Long): Int {
         var t = 0L
         while (t < maxMs) {
-            val busy = synchronized(autoGainLock) {
-                autoGain?.let { it.acquiring || Engine.centerFrequency() != autoGainCenter } ?: false
-            }
-            if (!busy) break
-            delay(100); t += 100
+            dabScanSleep(100); t += 100
+            val o = parseDab() ?: continue
+            if (o.optInt("sync") == 1) return 1
+            val s = o.optInt("signal", -1)
+            if (s == 0 || s == 1) return s
         }
-        return synchronized(autoGainLock) { autoGain != null && autoGainTenth != before }
+        return -1
     }
+
+    /** The search ends (or is cancelled): the control decides again. */
+    private fun dabScanRelease() = synchronized(autoGainLock) { dabScanHold = false }
+
+    /**
+     * Longest wait for the decoder's verdict on one channel: about 0.6 s of samples for five sync
+     * attempts, the retune and the engine's skip, and on rtl_tcp the network's backlog, with room.
+     */
+    internal fun dabScanDetectMs(network: Boolean): Long = if (network) 3_500 else 2_500
+
+    /**
+     * Longest wait for an acquisition in the search: each of its rounds takes the reading that is
+     * dropped and the one that notices the change (a poll each), the measurement, and on rtl_tcp the
+     * engine's blank after the change; plus a second.
+     */
+    internal fun dabScanAcquireMs(network: Boolean): Long =
+        AutoGain.ACQUIRE_ROUNDS * (2 * 150 + AutoGain.DAB.acquireMs + if (network) NET_LEVEL_SKIP_MS else 0) + 1_000
 
     /** Switches the automatic calibration; switching forgets what was measured. */
     /** Spur filter status for the settings: [listed lines (found and marked), lines being removed now, comb spacing Hz]. */
@@ -2578,6 +2670,8 @@ object Radio : UsbConnector.Listener {
         dabStateJob?.cancel()
         dabJob?.cancel()
         dabJob = scope.launch {
+            // the gain control decides again when the search ends, also when it is cancelled
+            coroutineContext[Job]?.invokeOnCompletion { dabScanRelease() }
             // the scan adds to the stored list: stations not heard this time are kept
             val found = mutableListOf<DabStation>()
             val before = _dab.value.stations
@@ -2591,27 +2685,15 @@ object Radio : UsbConnector.Listener {
             _dab.update { it.copy(scanning = true, scanProgress = 0f, scanFound = 0, current = null, dls = "", slide = null) }
             DAB_CHANNELS.forEachIndexed { idx, (name, freq) ->
                 _dab.update { it.copy(scanChannel = name, scanProgress = idx.toFloat() / DAB_CHANNELS.size) }
-                // the gain of the last channel says nothing about this one
-                dabScanTune(freq)
-                // wait for signal detection
-                var t = 0
-                var signal = -1
-                while (t < 2500 && isActive) {
-                    delay(100); t += 100
-                    val o = parseDab() ?: continue
-                    signal = o.optInt("signal", -1)
-                    if (o.optInt("sync") == 1) signal = 1
-                    if (signal == 0 || signal == 1) break
-                }
-                if (signal != 1) return@forEachIndexed
+                if (!isActive || !dabScanChannel(name, freq)) return@forEachIndexed
                 // signal present: wait until the service list is complete and stable
                 var stable = 0
                 var lastCount = -1
                 var ensemble = ""
                 var list = emptyList<DabService>()
-                t = 0
+                var t = 0
                 while (t < 12000 && isActive) {
-                    delay(250); t += 250
+                    dabScanSleep(250); t += 250
                     val o = parseDab() ?: continue
                     list = services(o)
                     ensemble = o.optString("ensemble")
@@ -3789,7 +3871,8 @@ object Radio : UsbConnector.Listener {
      * DAB+ scan: acquisition rounds per channel. Two find any channel from any gain (a 20 dB drop
      * on clipping, then the jump); tracking refines on the channel that is then played.
      */
-    private const val DAB_SCAN_ROUNDS = 2
+    /** DAB+ search: a channel without sync whose level lies this far over the window is overloaded at the search's gain. */
+    private const val DAB_SCAN_LOUD_DB = 6.0
     /** The engine measures no level this long after a change on rtl_tcp (kNetLevelSkipMs in engine.h). */
     private const val NET_LEVEL_SKIP_MS = 400L
     private const val RECONNECT_TIMEOUT_MS = 90_000L

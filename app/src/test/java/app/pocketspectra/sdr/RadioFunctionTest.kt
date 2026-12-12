@@ -280,63 +280,173 @@ class RadioFunctionTest {
         } finally { clearStick() }
     }
 
-    /** Runs the DAB+ scan step for [freq] while the gain control is polled (virtual time, single thread). */
-    private fun scanTune(freq: Long) = kotlinx.coroutines.runBlocking {
-        stopPolling()
-        val ticker = launch { repeat(60) { tick.invoke(Radio); clock += 150; kotlinx.coroutines.yield() } }
-        Radio.dabScanTune(freq)
-        ticker.cancelAndJoin()
-    }
-
     /**
-     * DAB+ scan: each channel is acquired (also a step of 1.7 MHz), the decoder starts again at the
-     * gain found, and the scan's gains are not stored for the channel last listened to: neither
-     * during the scan nor after it while the last scanned channel is still tuned. Once the played
-     * channel is tuned again it is found anew and stored.
+     * A fake DAB+ decoder on the gain control's virtual clock: [ensembles] maps a channel frequency
+     * to the time (ms after the decoder's (re)start) when it reports sync, given the gain is at most
+     * [syncUpTo] (0.1 dB); every other channel reports "no signal" after [emptyAfterMs] (null:
+     * never). Services appear a second after sync. Records the gain at every (re)start and every
+     * gain change after a (re)start until the verdict.
      */
-    @Test fun dabScanAcquiresEveryChannel() {
-        var center = 174_928_000L
-        stickWithBand({ c -> if (c == 174_928_000L) -45.0 else -90.0 }, { center })  // 5A strong, 5B empty
-        fake.answers["dabTune"] = { a -> center = a[0] as Long; null }
-        deviceKey.set(Radio, "fake-stick")
-        try {
-            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
-            set(Radio, "_function", Function.DAB)
-            set(Radio, "_dab", Radio.dab.value.copy(channel = "5A"))
-            Radio::class.java.getDeclaredMethod("applyGain").apply { isAccessible = true }.invoke(Radio)
-            ticks(1_500)
-            val where = "DAB:5A"
-            val stored = Radio.prefs.autoGainFor("fake-stick", where)
-            val before = fake.last("setGain") as Int  // low for the strong ensemble on 5A
-            assertEquals("5A's gain stored", before, stored)
-            set(Radio, "_dab", Radio.dab.value.copy(scanning = true))
-            fake.clear()
-            scanTune(176_640_000L)
-            assertEquals("decoder started again at the new gain", 2, fake.count("dabTune"))
-            assert((fake.last("setGain") as Int) > before + 100) { "$before -> ${fake.last("setGain")}" }
-            assertEquals("the scan's gain is not stored for $where", stored, Radio.prefs.autoGainFor("fake-stick", where))
-            set(Radio, "_dab", Radio.dab.value.copy(scanning = false))  // scan over, 5B still tuned
-            ticks(60_000)
-            val on5b = fake.last("setGain") as Int
-            assertEquals("5B's gain is not stored for $where", stored, Radio.prefs.autoGainFor("fake-stick", where))
-            center = 174_928_000L  // 5A tuned again: found anew (1.7 MHz away), then stored
-            ticks(2_000)
-            val again = fake.last("setGain") as Int
-            assert(again < on5b - 100) { "5A found anew: $on5b -> $again" }
-            assertEquals(again, Radio.prefs.autoGainFor("fake-stick", where))
-        } finally {
-            set(Radio, "_dab", Radio.dab.value.copy(scanning = false, channel = ""))
-            set(Radio, "_function", Function.IDLE)
-            clearStick()
+    private inner class FakeDab(val ensembles: Map<Long, Long>, val emptyAfterMs: Long? = 600, val syncUpTo: Int = Int.MAX_VALUE) {
+        var center = 0L
+        var startedAt = 0L
+        val startGains = mutableListOf<Int>()
+        var changedWhileDeciding = 0
+        private var deciding = false
+        fun gain() = fake.last("setGain") as? Int ?: 0
+        fun state(): String {
+            val since = clock - startedAt
+            val sync = ensembles[center]?.let { since >= it && gain() <= syncUpTo } ?: false
+            if (sync) deciding = false
+            val signal = if (sync) 1 else if (emptyAfterMs != null && since >= emptyAfterMs && center !in ensembles) 0 else -1
+            if (signal == 0) deciding = false
+            val services = if (sync && since >= ensembles.getValue(center) + 1_000) """[{"sid":${center / 1000},"label":"S${center / 1000}","bitrate":96,"plus":true}]""" else "[]"
+            return """{"signal":$signal,"sync":${if (sync) 1 else 0},"ensemble":"${if (sync) "E" else ""}","services":$services}"""
+        }
+        fun install() {
+            fake.answers["dabTune"] = { a -> center = a[0] as Long; startedAt = clock; startGains += gain(); deciding = true; null }
+            fake.answers["dabState"] = { state().toByteArray() }
+            // a change after the decoder's bound is the search's own acquisition, which restarts the decoder
+            fake.answers["setGain"] = { _ -> if (deciding && clock - startedAt < Radio.dabScanDetectMs(network = false)) changedWhileDeciding++; null }
         }
     }
 
-    /** The DAB+ scan waits long enough for two rounds, on rtl_tcp including the engine's 400 ms blank after each change. */
-    @Test fun dabScanWaitsForTheGain() {
-        val usb = Radio.dabScanGainWaitMs(network = false)
-        val net = Radio.dabScanGainWaitMs(network = true)
-        assert(usb >= 2 * (AutoGain.DAB.acquireMs + 300)) { "USB $usb" }
-        assert(net >= usb + 2 * 400) { "rtl_tcp $net" }
+    /** The search's waits on the virtual clock: the gain control is polled every 150 ms meanwhile, as the poll loop does. */
+    private fun virtualScanTime() {
+        stopPolling()
+        var acc = 0L
+        Radio.dabScanSleep = { ms -> acc += ms; while (acc >= 150) { tick.invoke(Radio); clock += 150; acc -= 150 } }
+    }
+
+    private fun scanChannel(name: String, freq: Long): Pair<Boolean, Long> = kotlinx.coroutines.runBlocking {
+        val t0 = clock
+        Radio.dabScanChannel(name, freq) to clock - t0
+    }
+
+    private fun dabStick(level: (Long, Int) -> Double = { _, _ -> -60.0 }) {
+        set(Radio, "_device", DeviceState.Connected("fake", r820t))
+        deviceKey.set(Radio, null)
+        fake.answers["centerFrequency"] = { fake.calls.lastOrNull { it.name == "dabTune" }?.args?.first() as? Long ?: 0L }
+        fake.answers["sampleRate"] = { 2_048_000 }
+        fake.answers["takeLevel"] = {
+            val c = fake.answers.getValue("centerFrequency")(emptyList()) as Long
+            val g = fake.last("setGain") as? Int ?: 0
+            val rms = level(c, g)
+            doubleArrayOf(if (rms > -8) 0.01 else 0.0, minOf(rms, -1.0), 300_000.0)
+        }
+        Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
+        set(Radio, "_function", Function.DAB)
+        set(Radio, "_dab", Radio.dab.value.copy(channel = "5A", scanning = true))
+        Radio::class.java.getDeclaredMethod("applyGain").apply { isAccessible = true }.invoke(Radio)
+        virtualScanTime()
+    }
+
+    private fun dabStickDone() {
+        Radio.dabScanSleep = { kotlinx.coroutines.delay(it) }
+        set(Radio, "_dab", Radio.dab.value.copy(scanning = false, channel = ""))
+        set(Radio, "_function", Function.IDLE)
+        listOf("dabTune", "dabState", "setGain", "centerFrequency", "sampleRate", "takeLevel").forEach { fake.answers.remove(it) }
+        clearStick()
+    }
+
+    /**
+     * 1.17.1 found no station: each channel got a gain acquisition that could still change the gain
+     * after the decoder had been restarted for it, and a gain step in the middle of the decoder's
+     * sync attempts made it give up. Now the gain is set before the channel is tuned and stays until
+     * the decoder's verdict: an ensemble whose sync comes 0.3 to 2 s after the start is found, the
+     * gain never changes while the decoder decides, and an empty channel is left as soon as the
+     * decoder says so.
+     */
+    @Test fun dabSearchFindsLateSyncAndLeavesEmptyChannels() {
+        dabStick()
+        try {
+            for (late in listOf(300L, 1_200L, 2_000L)) {
+                val dab = FakeDab(mapOf(178_352_000L to late)).apply { install() }
+                val (found, ms) = scanChannel("5C", 178_352_000L)
+                assert(found) { "sync after $late ms not found" }
+                assert(ms <= late + 200) { "sync after $late ms seen after $ms ms" }
+                assertEquals("gain changed while the decoder decided", 0, dab.changedWhileDeciding)
+                assertEquals("one decoder start", 1, dab.startGains.size)
+            }
+            FakeDab(emptyMap()).install()
+            val (found, ms) = scanChannel("5B", 176_640_000L)
+            assert(!found)
+            assert(ms <= 800) { "empty channel left after $ms ms" }
+            FakeDab(emptyMap(), emptyAfterMs = null).install()  // a decoder that never says
+            val (found2, ms2) = scanChannel("5D", 180_064_000L)
+            assert(!found2)
+            assert(kotlin.math.abs(ms2 - Radio.dabScanDetectMs(network = false)) <= 150) { "left after $ms2 ms, bound ${Radio.dabScanDetectMs(network = false)}" }
+        } finally { dabStickDone() }
+    }
+
+    /** rtl_tcp: the samples come later; the decoder gets a longer bound (a sync after 3 s is found there, not on USB). */
+    @Test fun dabSearchOverRtlTcpWaitsLonger() {
+        dabStick()
+        try {
+            FakeDab(mapOf(178_352_000L to 3_000L)).install()
+            assert(!scanChannel("5C", 178_352_000L).first)
+            set(Radio, "_source", SourceConfig(true, "10.0.0.2", 1234))
+            FakeDab(mapOf(178_352_000L to 3_000L)).install()
+            assert(scanChannel("5C", 178_352_000L).first)
+            assert(Radio.dabScanDetectMs(network = true) > Radio.dabScanDetectMs(network = false))
+            assert(Radio.dabScanAcquireMs(network = true) >= Radio.dabScanAcquireMs(network = false) + AutoGain.ACQUIRE_ROUNDS * 400)
+        } finally {
+            set(Radio, "_source", SourceConfig(false, "", 1234))
+            dabStickDone()
+        }
+    }
+
+    /**
+     * The gain on arrival at a channel: the channel's own stored gain or the profile's start, never
+     * what an empty channel before left (1.17.1: the top step) and never changed by the channel
+     * before. An ensemble so strong that it overloads at that gain (and finds no sync there) gets an
+     * acquisition, and the decoder starts again at the gain found.
+     */
+    @Test fun dabSearchGainOnArrivalAndOverload() {
+        val strong = 180_064_000L
+        // 5D overloads at the start gain (clips over about 20 dB); elsewhere noise near the floor
+        dabStick { c, g -> if (c == strong) -30.0 + g / 10.0 else -75.0 + g / 10.0 }
+        deviceKey.set(Radio, "scan-stick")
+        try {
+            Radio.prefs.setAutoGainFor("scan-stick", "DAB:5C", 254)
+            val dab = FakeDab(mapOf(strong to 400L), syncUpTo = 229).apply { install() }
+            val start = AutoGain.nearest(r820t, AutoGain.DAB.startTenthDb)
+            for ((name, freq) in listOf("5A" to 174_928_000L, "5B" to 176_640_000L, "5C" to 178_352_000L)) scanChannel(name, freq)
+            assertEquals("start gain, the stored gain of 5C", listOf(start, start, 254), dab.startGains)
+            dab.startGains.clear()
+            val (found, ms) = scanChannel("5D", strong)
+            assert(found) { "overloaded ensemble not found" }
+            assertEquals("decoder started again after the acquisition", 2, dab.startGains.size)
+            assert(dab.startGains[1] <= 229) { "restarted at ${dab.startGains[1]}" }
+            assert(ms <= Radio.dabScanDetectMs(false) * 2 + Radio.dabScanAcquireMs(false)) { "took $ms ms" }
+            assertEquals("gain changed while the decoder decided", 0, dab.changedWhileDeciding)
+            assert(dab.startGains.none { it == r820t.last() })
+        } finally { dabStickDone() }
+    }
+
+    /** The whole search: the counter and the list grow channel by channel while it runs; the gain control decides again afterwards. */
+    @Test fun dabSearchCountsWhileItRuns() {
+        val ensembles = mapOf(174_928_000L to 500L, 188_928_000L to 700L, 216_928_000L to 400L)
+        dabStick()
+        set(Radio, "_dab", Radio.dab.value.copy(scanning = false))
+        val counts = mutableListOf<Int>()
+        try {
+            FakeDab(ensembles).install()
+            var acc = 0L
+            Radio.dabScanSleep = { ms ->
+                acc += ms
+                while (acc >= 150) { tick.invoke(Radio); clock += 150; acc -= 150 }
+                counts += Radio.dab.value.scanFound
+            }
+            Radio.dabScan()
+            val hold = Radio::class.java.getDeclaredField("dabScanHold").apply { isAccessible = true }
+            val end = System.currentTimeMillis() + 20_000
+            while (System.currentTimeMillis() < end && (Radio.dab.value.scanning || hold.get(Radio) == true)) { idle(); Thread.sleep(5) }
+            assertEquals(3, Radio.dab.value.scanFound)
+            assertEquals("counted up one by one while running", listOf(0, 1, 2, 3), counts.distinct())
+            assert(Radio.dab.value.stations.size >= 3)
+            assertEquals("the control decides again", false, hold.get(Radio))
+        } finally { dabStickDone() }
     }
 
     private val autoGainField = Radio::class.java.getDeclaredField("autoGain").apply { isAccessible = true }
