@@ -1,0 +1,1 @@
+ADS-B: los aviones siguen visibles 10 minutos tras su último mensaje, con indicativo, altitud y posición (atenuados tras 1 minuto).

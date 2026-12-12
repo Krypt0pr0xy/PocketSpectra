@@ -95,8 +95,26 @@ fr Touchez : plein écran, zoomez avec deux doigts
 pt Toque: tela cheia, amplie com dois dedos
 zh 点按：全屏，双指缩放
 #1308
-en Switch the interference filter off entirely, also your own marks
-es Apagar del todo el filtro de interferencias, también tus propias marcas
-fr Désactiver entièrement le filtre des parasites, y compris vos propres marques
-pt Desligar totalmente o filtro de interferências, também as suas próprias marcações
-zh 完全关闭干扰过滤器，包括你自己标记的干扰
+en Last heard {0} min ago
+es Oído por última vez hace {0} min
+fr Entendu pour la dernière fois il y a {0} min
+pt Ouvido pela última vez há {0} min
+zh {0} 分钟前最后收到
+#1309
+en Gain auto {0} dB
+es Ganancia auto {0} dB
+fr Gain auto {0} dB
+pt Ganho auto {0} dB
+zh 自动增益 {0} dB
+#1310
+en Controlled by the app: {0} dB, profile {1}
+es Lo regula la app: {0} dB, perfil {1}
+fr Réglé par l'appli : {0} dB, profil {1}
+pt Controlado pelo app: {0} dB, perfil {1}
+zh 由应用调节：{0} dB，配置 {1}
+#1311
+en {0} radio signals received, {1} of them from a known device. Unknown signals (e.g. remote controls, radios, LoRa) are shown by the signal analysis.
+es {0} señales de radio recibidas, {1} de ellas de un dispositivo conocido. Las señales desconocidas (p. ej. mandos, radios, LoRa) se ven en el análisis de señales.
+fr {0} signaux radio reçus, dont {1} d'un appareil connu. Les signaux inconnus (télécommandes, radios, LoRa…) apparaissent dans l'analyse des signaux.
+pt {0} sinais de rádio recebidos, {1} deles de um dispositivo conhecido. Sinais desconhecidos (ex. controles remotos, rádios, LoRa) aparecem na análise de sinais.
+zh 已收到 {0} 个无线信号，其中 {1} 个来自已知设备。未知信号（如遥控器、对讲机、LoRa）可在信号分析中查看。

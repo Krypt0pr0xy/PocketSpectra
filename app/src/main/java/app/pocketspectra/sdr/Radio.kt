@@ -360,6 +360,9 @@ object Radio : UsbConnector.Listener {
     private val _snr = MutableStateFlow<Float?>(null)
     /** SNR of the running function in dB for the title bar; null where there is no single channel (AIS, ISM, ...) */
     val snr: StateFlow<Float?> = _snr
+    private val _autoGainDb = MutableStateFlow<Float?>(null)
+    /** Gain in dB the app's own gain control holds (gain "Automatisch"), else null. */
+    val autoGainDb: StateFlow<Float?> = _autoGainDb
     private val _rds = MutableStateFlow(RdsState())
     val rds: StateFlow<RdsState> = _rds
     private val _dab = MutableStateFlow(DabUiState())
@@ -819,7 +822,7 @@ object Radio : UsbConnector.Listener {
     /** Writes the current [Settings] to the engine. */
     private fun applySettings() {
         val s = _settings.value
-        Engine.setGain(s.gain)
+        applyGain()
         Engine.setPpm(s.ppm)
         Engine.setBiasTee(s.biasTee)
         Engine.setDirectSampling(s.directSampling)
@@ -1188,6 +1191,7 @@ object Radio : UsbConnector.Listener {
         _function.value = f
         if (f != Function.IDLE) lastFunction = f
         _snr.value = null  // the poll loop fills it again for the new function
+        applyGain()
         snrHold.clear()
         Engine.setAnalogNarrow(false, false)  // full input unless DMR/dPMR asks for less
         if (Engine.loaded) Engine.setToneSquelch(0, 0)  // tone squelch only in the radio
@@ -1380,6 +1384,7 @@ object Radio : UsbConnector.Listener {
                         }
                     }
                     _snr.value = currentSnr()
+                    tickAutoGain()
                     val rdsNow = if (_function.value == Function.RADIO && _analog.value.demod == Demod.WFM) RdsState.parse(Engine.rdsInfo()) else RdsState()
                     // status line for the error report: only while UKW plays, every 5 minutes, no radio text
                     if (_function.value == Function.RADIO && _analog.value.demod == Demod.WFM && rdsNow.groupsLogDue())
@@ -1748,6 +1753,73 @@ object Radio : UsbConnector.Listener {
     private var ppmChangedAt = 0L
     /** Description of the open stick; its correction is stored under it. */
     private var deviceKey: String? = null
+
+    private var autoGain: AutoGain? = null
+    private var autoGainWhere = ""
+    private var autoGainTenth = 0
+    private var autoGainCenter = 0L
+    private val _autoGainProfile = MutableStateFlow("")
+    /** Name of the gain profile in use (empty without the app's own control). */
+    val autoGainProfile: StateFlow<String> = _autoGainProfile
+    private val autoGainLock = Any()  // switchTo runs on the main thread, the poll loop does not
+
+    /** Where the found gain is stored: per mode, for DAB+ per channel (stations differ in strength). */
+    private fun autoGainWhere(f: Function): String = when (f) {
+        Function.DAB -> "DAB:" + _dab.value.channel
+        Function.RADIO -> "RADIO:" + _analog.value.demod.name  // UKW and CW lie in different bands
+        else -> f.name
+    }
+
+    /**
+     * Sets the gain: a manual value as it is; "Automatisch" starts the app's own control with the
+     * function's profile ([AutoGain.profileFor]) from the gain last found for this stick there.
+     * Direct sampling (HF without tuner) and playback have no gain: the tuner's AGC is left on.
+     */
+    private fun applyGain(): Unit = synchronized(autoGainLock) {
+        if (!Engine.loaded) return
+        val s = _settings.value
+        val f = _function.value
+        val profile = AutoGain.profileFor(f)
+        val gains = (_device.value as? DeviceState.Connected)?.gains.orEmpty()
+        if (s.gain >= 0 || profile == null || gains.isEmpty() || _playback.value != null || s.directSampling) {
+            if (autoGain != null || _autoGainDb.value != null) { autoGain = null; _autoGainDb.value = null; _autoGainProfile.value = "" }
+            Engine.setGain(s.gain)
+            return
+        }
+        val where = autoGainWhere(f)
+        if (autoGain?.profile == profile && autoGainWhere == where) { Engine.setGain(autoGainTenth); return }
+        autoGain = AutoGain(profile).also { it.restart(System.currentTimeMillis()) }
+        autoGainWhere = where
+        val stored = deviceKey?.let { prefs.autoGainFor(it, where) }
+        autoGainTenth = AutoGain.nearest(gains, stored ?: profile.startTenthDb)
+        Engine.setGain(autoGainTenth)
+        Engine.takeLevel()  // drop what was measured with the old gain
+        _autoGainDb.value = autoGainTenth / 10f
+        _autoGainProfile.value = profile.name
+        autoGainCenter = Engine.centerFrequency()
+        AppLog.i("Gain auto ${profile.name} ($where): ${autoGainTenth / 10.0} dB" + if (stored != null) " (gespeichert)" else "")
+    }
+
+    /** One step of the app's own gain control, from the poll loop. */
+    private fun tickAutoGain(): Unit = synchronized(autoGainLock) {
+        val ag = autoGain ?: return
+        val f = _function.value
+        val now = System.currentTimeMillis()
+        // a scan hops between channels: no level belongs to one gain
+        if ((f == Function.DAB && _dab.value.scanning) || (f == Function.RADIO && scanner.running)) { Engine.takeLevel(); ag.restart(now); return }
+        if (autoGainWhere(f) != autoGainWhere) { applyGain(); return }  // another DAB channel or demodulator
+        val center = Engine.centerFrequency()
+        if (center != autoGainCenter) { autoGainCenter = center; Engine.takeLevel(); ag.restart(now); return }  // retuned: measure anew
+        ag.add(Engine.takeLevel(), now)
+        val gains = (_device.value as? DeviceState.Connected)?.gains.orEmpty()
+        val g = ag.next(now, gains, autoGainTenth) ?: return
+        AppLog.i("Gain auto ${ag.profile.name}: ${autoGainTenth / 10.0} -> ${g / 10.0} dB")
+        autoGainTenth = g
+        Engine.setGain(g)
+        Engine.takeLevel()
+        _autoGainDb.value = g / 10f
+        deviceKey?.let { prefs.setAutoGainFor(it, autoGainWhere, g) }
+    }
 
     /** Switches the automatic calibration; switching forgets what was measured. */
     /** Spur filter status for the settings: [confirmed lines, lines removed in the channel, comb spacing Hz]. */

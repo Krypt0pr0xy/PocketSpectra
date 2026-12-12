@@ -193,6 +193,7 @@ private fun StationRow(st: app.pocketspectra.data.DabStation, playing: Boolean, 
 /** Card for the playing station: name, ensemble, signal quality, radio text (DLS) and slideshow picture. */
 @Composable
 private fun NowPlaying() {
+    val autoGain by Radio.autoGainDb.collectAsState()
     val s by Radio.dab.collectAsState()
     val cur = s.current ?: return
     Surface(color = Surface1, shape = RoundedCornerShape(Corner.L), modifier = Modifier.fillMaxWidth()) {
@@ -238,6 +239,7 @@ private fun NowPlaying() {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(if (s.sync) Good else Bad))
                 Text(if (s.sync) tr("Synchron") else tr("Kein Sync"), color = TextDim, fontSize = Type.Caption)
                 Text("SNR ${s.snr.toInt()} dB", color = TextDim, fontSize = Type.Caption)
+                autoGain?.let { Text(tr("Gain auto {0} dB", Math.round(it)), color = TextDim, fontSize = Type.Caption) }
                 if (s.audioMode.isNotBlank()) {
                     Text(s.audioMode, color = TextDim, fontSize = Type.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

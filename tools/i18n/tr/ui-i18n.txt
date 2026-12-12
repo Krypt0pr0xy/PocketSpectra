@@ -1,0 +1,6 @@
+#1312
+en Switch the interference filter off entirely, also your own marks
+es Apagar del todo el filtro de interferencias, también tus propias marcas
+fr Désactiver entièrement le filtre des parasites, y compris vos propres marques
+pt Desligar totalmente o filtro de interferências, também as suas próprias marcações
+zh 完全关闭干扰过滤器，包括你自己标记的干扰
