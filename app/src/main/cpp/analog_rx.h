@@ -19,7 +19,6 @@
 #include "tone_squelch.h"
 #include "wfm_monitor.h"
 #include "signal_detector.h"
-#include "spur_filter.h"
 #include <string>
 #include <cstdint>
 #include <mutex>
@@ -46,6 +45,12 @@ public:
     void onSamples(const uint8_t* cu8, size_t nBytes) override;
 
     void setOffset(double hz);           // tuned frequency minus stick centre frequency
+    // Half the width (Hz) around the tuned frequency that the demodulator and its decoders use
+    // (the tuner filter must let it through). Any thread.
+    int usedHalfWidth() const { return usedHalf_.load(); }
+    // Half width of the tuner filter around the stick centre (0 = as wide as the band), for the
+    // noise floor of the SNR measurement. Any thread.
+    void setTunerPassband(int halfHz) { passHalf_.store(halfHz); }
     // kInputRate (all modes) or kNarrowRate (narrow modes only); the engine restarts the stream
     void setInputRate(int rate);
     int inputRate() const { return inRate_; }
@@ -163,40 +168,6 @@ public:
     // another station: a dPMR call of the old one ends, its IDs are not taken over (the other
     // voice decoders end a call by themselves within 0.5 s)
     void voiceRetuned() { std::lock_guard<std::mutex> l(mtx_); dpmr.retuned(); dmr.retuned(); }
-    // Lines marked by hand, relative to the stick centre: removed from the channel, also inside its
-    // passband, but not in the guard around the tuned carrier (automatic lines are never given here,
-    // see spur_filter.h). resHz: frequency resolution of the spectrum the lines were measured in.
-    void setSpurs(const std::vector<SpurLine>& rel, float resHz) {
-        std::lock_guard<std::mutex> l(mtx_);
-        spur_.setLines(rel);
-        spurResHz_ = resHz;
-    }
-    // The station's carrier found in the channel by the engine (SpurDetector::carrier), relative to
-    // the stick centre: the notches leave it alone wherever it lies. known = false: not looked at
-    // yet (a mode with a carrier then notches nothing in the passband); relHz NaN: no line.
-    void setCarrier(bool known, double relHz) {
-        std::lock_guard<std::mutex> l(mtx_);
-        carrierKnown_ = known;
-        carrierRel_ = relHz;
-    }
-    // The channel around the tuned frequency (+ AFC) as the demodulator uses it, with the guard of
-    // the wanted signal's carrier or centre widened by resHz (where a measured line may lie off).
-    ChannelBand channelBand(float resHz) {
-        std::lock_guard<std::mutex> l(mtx_);
-        return band(resHz);
-    }
-    // tuned frequency relative to the stick centre, with the AFC's correction
-    double tunedHz() {
-        std::lock_guard<std::mutex> l(mtx_);
-        return offsetHz_ + afcHz_.load();
-    }
-    // marked lines being removed now (relative Hz): by a notch in the channel, or by the channel filter
-    std::vector<double> spursRemoved() {
-        std::lock_guard<std::mutex> l(mtx_);
-        return spur_.removed();
-    }
-    // notches removing a marked line inside the channel now
-    int spursActive() const { return spursActive_.load(); }
 
 private:
     // Recomputes filters and decimators after a change of demodulator, bandwidth or deemphasis.
@@ -214,6 +185,7 @@ private:
     std::mutex mtx_;
     Demod demod_ = Demod::WFM;
     int bandwidth_ = 180000;
+    std::atomic<int> usedHalf_{100000}, passHalf_{0};
     float tau_ = 50e-6f;
 
     dsp::Nco nco_;
@@ -239,12 +211,6 @@ private:
     float hpB0_ = 0, hpA1_ = 0, hpA2_ = 0;
     RdsDecoder rds_;
     NoiseReducer nr_;  // used only on the processing thread
-    ChannelSpurs spur_;  // under mtx_
-    float spurResHz_ = 0;  // under mtx_
-    bool carrierKnown_ = false;  // under mtx_, see setCarrier()
-    double carrierRel_ = NAN;    // under mtx_
-    ChannelBand band(float resHz) const;  // under mtx_
-    std::atomic<int> spursActive_{0};
     std::atomic<int> nrLevel_{0};
     // AFC state (processing thread, under mtx_)
     void afcUpdate(size_t m);

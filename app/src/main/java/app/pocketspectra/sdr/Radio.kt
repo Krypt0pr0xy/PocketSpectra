@@ -212,18 +212,6 @@ fun ctcssLabel(index: Int): String = String.format(app.pocketspectra.i18n.I18n.l
 /** "D023N" / "D023I" */
 fun dcsLabel(code: Int): String = "D%03d%s".format(kotlin.math.abs(code), if (code < 0) "I" else "N")
 
-/**
- * The engine's list of interference lines, five values per line: [hz, width Hz, level dBFS,
- * origin (0 automatic, 1 marked by hand), filtered (1 removed now, 0 listed only)]. An incomplete
- * group at the end and lines without a frequency are left out.
- */
-internal fun parseSpurLines(v: DoubleArray?): List<Radio.SpurLine> {
-    if (v == null) return emptyList()
-    return (0 until v.size / 5).map { i -> v.copyOfRange(5 * i, 5 * i + 5) }
-        .filter { it[0] > 0.0 && it[0].isFinite() }
-        .map { Radio.SpurLine(it[0], it[1], it[2], manual = it[3] != 0.0, filtered = it[4] != 0.0) }
-}
-
 /** NFM squelch type: [mode] 0 noise, 1 CTCSS, 2 DCS; [ctcss] tone index, [dcs] code (negative = inverted). */
 data class ToneSetting(val mode: Int = 0, val ctcss: Int = 8, val dcs: Int = 23)
 
@@ -287,8 +275,16 @@ data class Settings(
     val directSampling: Boolean,
     val stereo: Boolean,
     val deemph75: Boolean,
-    val spurFilter: Boolean = true,
+    /** tuner filter as narrow as the function and the shown band allow (off: as wide as the sample rate) */
+    val tunerFilter: Boolean = true,
 )
+
+/**
+ * The tuner's IF filter as the engine has set it: [state] 1 narrowed, 0 automatic (as wide as the
+ * sample rate), -1 tuner without filter control, -2 rtl_tcp, -3 direct sampling, -4 playback;
+ * [widthHz] its width (0 = unknown).
+ */
+data class TunerFilter(val state: Int, val widthHz: Int)
 
 /** App-wide controller for the stick. All UI talks to this object. */
 // Holds only the application context (set in init), which lives as long as the process.
@@ -372,6 +368,13 @@ object Radio : UsbConnector.Listener {
     private val _snr = MutableStateFlow<Float?>(null)
     /** SNR of the running function in dB for the title bar; null where there is no single channel (AIS, ISM, ...) */
     val snr: StateFlow<Float?> = _snr
+    private val _tunerFilter = MutableStateFlow<TunerFilter?>(null)
+    /** The tuner filter while a function runs, else null. */
+    val tunerFilter: StateFlow<TunerFilter?> = _tunerFilter
+    // the part of the band a spectrum on screen shows (absolute Hz) and when it was last drawn
+    @Volatile private var viewLo = 0L
+    @Volatile private var viewHi = 0L
+    @Volatile private var viewAt = 0L
     private val _autoGainDb = MutableStateFlow<Float?>(null)
     /** Gain in dB the app's own gain control holds (gain "Automatisch"), else null. */
     val autoGainDb: StateFlow<Float?> = _autoGainDb
@@ -493,7 +496,7 @@ object Radio : UsbConnector.Listener {
         _cw.value = CwState(on = prefs.cwDecode)
         _memories.value = prefs.memories
         _settings.value = Settings(
-            prefs.gain, prefs.ppm, prefs.biasTee, prefs.directSampling, prefs.stereo, prefs.deemphasis75, prefs.spurFilter,
+            prefs.gain, prefs.ppm, prefs.biasTee, prefs.directSampling, prefs.stereo, prefs.deemphasis75, prefs.tunerFilter,
         )
         _source.value = SourceConfig(prefs.networkSource, prefs.netHost, prefs.netPort)
         AppLog.serverHost = _source.value.host.trim('[', ']').ifBlank { null }
@@ -591,9 +594,7 @@ object Radio : UsbConnector.Listener {
     /** Stick is open: apply settings, then resume what was running or requested before. */
     private fun onOpened() {
         lastOverruns = 0L  // the new connection counts from zero
-        Engine.spurReset()  // another stick, phone or charger: the interference lines are learned anew
         selectDeviceCorrection()
-        syncManualSpurs()
         applySettings()
         _device.value = DeviceState.Connected(Engine.info(), Engine.gains().toList())
         // a start asked for long ago (stick plugged in an hour later) is not carried out
@@ -840,7 +841,7 @@ object Radio : UsbConnector.Listener {
         Engine.setDirectSampling(s.directSampling)
         Engine.setStereo(s.stereo)
         Engine.setDeemphasis(if (s.deemph75) 75f else 50f)
-        Engine.setSpurFilter(s.spurFilter)
+        Engine.setTunerFilter(s.tunerFilter)
         Engine.setVolume(1f) // no in-app volume: the phone buttons set the level
         Engine.setNoiseReduction(_analog.value.nr)
         Engine.setAfc(afcFor(_function.value))
@@ -874,7 +875,7 @@ object Radio : UsbConnector.Listener {
             prefs.directSampling = s.directSampling
             prefs.stereo = s.stereo
             prefs.deemphasis75 = s.deemph75
-            prefs.spurFilter = s.spurFilter
+            prefs.tunerFilter = s.tunerFilter
             if (_device.value is DeviceState.Connected) applySettings()
         }
     }
@@ -1031,7 +1032,6 @@ object Radio : UsbConnector.Listener {
             }
             AppLog.i("Wiedergabe: ${r.file.name}")
             deviceKey = null  // a recording keeps the error of the stick it was made with
-            syncManualSpurs()  // so the lines marked on the previous stick are taken out of the engine
             netParked = false
             _playback.value = r
             _playbackProgress.value = 0f
@@ -1236,6 +1236,7 @@ object Radio : UsbConnector.Listener {
         if (f == Function.IDLE) {
             pollJob?.cancel()
             _netLink.value = null
+            _tunerFilter.value = null
             _playsSound.value = false
             if (!keepService) {
                 abandonFocus()
@@ -1395,6 +1396,7 @@ object Radio : UsbConnector.Listener {
                             if (_function.value == Function.RADIO) calibrateFm(wfm[5])
                         }
                     }
+                    updateTunerFilter(now)
                     _snr.value = currentSnr()
                     tickAutoGain()
                     val rdsNow = if (_function.value == Function.RADIO && _analog.value.demod == Demod.WFM) RdsState.parse(Engine.rdsInfo()) else RdsState()
@@ -1446,7 +1448,11 @@ object Radio : UsbConnector.Listener {
         if (id != 0 && id != snrFrame) {
             snrFrame = id
             val n = snrSpec.size
-            val bins = (n / 10 until n - n / 10).filter { kotlin.math.abs(it - n / 2) > 2 }.map { snrSpec[it] }
+            // inside the tuner filter only: outside it the filter has taken the noise away
+            val tf = _tunerFilter.value
+            val rate = Engine.sampleRate()
+            val half = if (tf?.state == 1 && rate > 0) minOf(n * 4 / 10, (n * 0.45 * tf.widthHz / rate).toInt()) else n * 4 / 10
+            val bins = (n / 2 - half until n / 2 + half).filter { kotlin.math.abs(it - n / 2) > 2 }.map { snrSpec[it] }
             if (bins.isNotEmpty()) {
                 val floor = bins.sorted()[bins.size / 2]
                 snrHold.addLast(now to (bins.max() - floor))
@@ -1454,6 +1460,36 @@ object Radio : UsbConnector.Listener {
         }
         while (snrHold.isNotEmpty() && now - snrHold.first().first > 3_000) snrHold.removeFirst()
         return snrHold.maxOfOrNull { it.second }
+    }
+
+    /**
+     * A spectrum on screen calls this with every frame it draws: the tuner filter must let through
+     * [loHz]..[hiHz] (absolute), the part of the band it shows. Cheap, any thread.
+     */
+    fun spectrumShown(loHz: Long, hiHz: Long) {
+        viewLo = loHz
+        viewHi = hiHz
+        viewAt = System.currentTimeMillis()
+    }
+
+    /**
+     * From the poll loop: tells the engine what the tuner filter must let through besides the
+     * function's own channel, and reads back what it set. The whole band while a scanner hops (it
+     * measures noise and signals across the band) and while the raw signal is recorded (the file
+     * keeps the band); the shown part while a spectrum is drawn (no frame for [VIEW_MS]: the screen
+     * is off or shows something else).
+     */
+    private fun updateTunerFilter(now: Long) {
+        val shown = now - viewAt < VIEW_MS
+        val whole = scanner.running || sondeScanner.running || voiceScanner.running || _rec.value.raw != null
+        Engine.setTunerFilterView(if (shown) viewLo else 0L, if (shown) viewHi else 0L, whole)
+        val t = Engine.tunerFilter()
+        val v = TunerFilter(t.getOrElse(0) { 0 }, t.getOrElse(1) { 0 })
+        if (v != _tunerFilter.value) {
+            if (v.state >= 0 && v.widthHz != _tunerFilter.value?.widthHz)
+                AppLog.i("Tunerfilter ${v.widthHz / 1000} kHz (${if (v.state == 1) "eng" else "automatisch"})")
+            _tunerFilter.value = v
+        }
     }
 
     /** Short text for the notification. */
@@ -1770,6 +1806,7 @@ object Radio : UsbConnector.Listener {
     private var autoGainWhere = ""
     private var autoGainTenth = 0
     private var autoGainCenter = 0L
+    private var autoGainFilter = 0
     private val _autoGainProfile = MutableStateFlow("")
     /** Name of the gain profile in use (empty without the app's own control). */
     val autoGainProfile: StateFlow<String> = _autoGainProfile
@@ -1822,6 +1859,9 @@ object Radio : UsbConnector.Listener {
         if (autoGainWhere(f) != autoGainWhere) { applyGain(); return }  // another DAB channel or demodulator
         val center = Engine.centerFrequency()
         if (center != autoGainCenter) { autoGainCenter = center; Engine.takeLevel(); ag.restart(now); return }  // retuned: measure anew
+        // another tuner filter width lets another share of the band reach the ADC: measure anew
+        val filter = _tunerFilter.value?.widthHz ?: 0
+        if (filter != autoGainFilter) { autoGainFilter = filter; Engine.takeLevel(); ag.restart(now); return }
         ag.add(Engine.takeLevel(), now)
         val gains = (_device.value as? DeviceState.Connected)?.gains.orEmpty()
         val g = ag.next(now, gains, autoGainTenth) ?: return
@@ -1834,83 +1874,6 @@ object Radio : UsbConnector.Listener {
     }
 
     /** Switches the automatic calibration; switching forgets what was measured. */
-    /** Spur filter status for the settings: [listed lines (found and marked), lines being removed now, comb spacing Hz]. */
-    fun spurStatus(): Triple<Int, Int, Double> =
-        if (Engine.loaded && _device.value is DeviceState.Connected) Triple(Engine.spurCount(), Engine.spursActive(), Engine.spurCombHz())
-        else Triple(0, 0, 0.0)
-
-    /**
-     * An interference line the engine lists: [manual] marked by hand (removed in every mode), else
-     * found automatically (only reported; removed only outside the decoder's spectrum of DAB+, AIS
-     * and ACARS). [filtered]: removed from the signal right now and hidden in the waterfall.
-     */
-    data class SpurLine(val hz: Double, val widthHz: Double, val levelDb: Double, val manual: Boolean, val filtered: Boolean)
-
-    /** Lines the engine lists right now, for the marks on the spectrum. */
-    fun spurLines(): List<SpurLine> = if (Engine.loaded) parseSpurLines(Engine.spurLines()) else emptyList()
-
-    /** Result of marking a signal as interference by hand. */
-    data class SpurMarkResult(val code: Int, val hz: Double, val widthHz: Double, val promDb: Double) {
-        val ok get() = code == 0
-    }
-
-    /**
-     * Marks the strongest narrow line around [hz] and removes it from now on (stored, also after a
-     * restart). In analog mode the engine searches the receive channel by its real passband and
-     * never takes the tuned station's carrier or centre (code 6, nothing stored); otherwise within
-     * +-[searchHz]. The switch of the automatic search is not touched: the engine removes marked
-     * lines whatever it says.
-     */
-    fun markSpur(hz: Long, searchHz: Int): SpurMarkResult {
-        // a recording has no stick of its own: a line marked there would be stored for no stick
-        val key = deviceKey
-        if (!Engine.loaded || _device.value !is DeviceState.Connected || key == null) return SpurMarkResult(3, 0.0, 0.0, 0.0)
-        val v = Engine.spurMark(hz.toDouble(), searchHz.toDouble())
-        val r = SpurMarkResult(v[0].toInt(), v[1], v[2], v[3])
-        if (r.ok) {
-            prefs.setSpurManualFor(key, prefs.spurManualFor(key) + (r.hz to r.widthHz.toFloat()))
-            AppLog.i("spur marked by hand: %.4f MHz, %.1f kHz, %.0f dB".format(java.util.Locale.ROOT, r.hz / 1e6, r.widthHz / 1e3, r.promDb))
-        }
-        return r
-    }
-
-    /** Lines marked by hand (frequency Hz, width Hz). */
-    fun manualSpurs(): List<Pair<Double, Float>> = deviceKey?.let { prefs.spurManualFor(it) }.orEmpty()
-
-    /** "Rückgängig" after marking: removes just the mark. */
-    fun undoSpurMark(r: SpurMarkResult) = removeManualSpur(r.hz)
-
-    /**
-     * Interference lines removed in the receive channel of [freqHz] ([bandwidth] wide) right now:
-     * the engine's own count of working notches, whatever the switch of the automatic search says
-     * (in the demodulated channel only lines marked by hand are removed).
-     */
-    fun spursInChannel(freqHz: Long, bandwidth: Int): Int = spurStatus().second
-
-    fun removeManualSpur(hz: Double) {
-        deviceKey?.let { k -> prefs.setSpurManualFor(k, prefs.spurManualFor(k).filter { kotlin.math.abs(it.first - hz) > 1.0 }) }
-        if (Engine.loaded) Engine.spurManualRemove(hz)
-    }
-
-    /**
-     * After an open: the engine keeps the hand-marked lines of the stick before; it gets those of
-     * this stick (none for a recording, which notched nothing that was not in it).
-     */
-    private fun syncManualSpurs() {
-        val want = deviceKey?.let { prefs.spurManualFor(it) }.orEmpty()
-        val have = Engine.spurManualList()
-        for (i in 0 until have.size / 2) {
-            val hz = have[2 * i]
-            if (want.none { kotlin.math.abs(it.first - hz) <= 1.0 }) Engine.spurManualRemove(hz)
-        }
-        want.forEach { (hz, w) -> Engine.spurManualAdd(hz, w) }
-    }
-
-    /** Forgets all learned interference lines (they are found again within seconds if still there). */
-    fun spurReset() {
-        if (Engine.loaded && _device.value is DeviceState.Connected) Engine.spurReset()
-    }
-
     fun setAutoCalibrate(on: Boolean) {
         synchronized(calLock) {
             prefs.autoCalibrate = on
@@ -3348,6 +3311,7 @@ object Radio : UsbConnector.Listener {
     private const val AIS_CENTER_HZ = 161_950_000L  // channels A/B at +25/+75 kHz (see ais_rx.h)
     private const val FT8_BANDWIDTH = 3_400             // USB filter 100-3500 Hz around the FT8 window (200-3000 Hz)
     private const val STALL_MS = 3000             // no samples for this long = stick hangs
+    private const val VIEW_MS = 1000L             // a spectrum without a frame for this long is no longer on screen
     private const val RECONNECT_TIMEOUT_MS = 90_000L
     private const val NET_CONNECT_TIMEOUT_MS = 12_000L  // first connection to an rtl_tcp server
     private const val NET_TIMEOUT_MS = 3000             // per connection attempt
