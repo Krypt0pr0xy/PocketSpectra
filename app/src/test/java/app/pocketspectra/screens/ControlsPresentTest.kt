@@ -153,6 +153,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         see("D-07", "D-STAR")
         see("D-08", "YSF")
         see("D-09", "M17")
+        see("E-13", "Ganzes Spektrum", icon = true)
         done()
     }
 
@@ -219,6 +220,8 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         start(Function.IDLE, Demod.WFM, 4)
         see("G-01", "Pager")
         see("G-02", "Bekannte Kanäle")
+        see("G-28", "Spektrum erscheint")
+        see("E-13", "Ganzes Spektrum", icon = true)
         click("SSTV"); see("G-03", "SSTV")
         click("Fax"); see("G-21", "Wetterfax"); see("G-21", "DWD"); see("G-21", "Northwood")
         click("RTTY"); see("G-22", "Polarität"); see("G-22", "Nach Leerzeichen Buchstaben"); see("G-22", "Pause", icon = true)
@@ -231,9 +234,9 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         click("VDL2"); see("G-12", "VDL2")
         click("FT8"); see("G-16", "FT8 / FT4"); see("G-17", "20 m"); see("G-18", "Stationen (")
         click("DCF77"); see("G-24", "Zeitzeichen der PTB"); see("G-24", "Mithören")
-        click("TETRA"); see("G-25", "Netzanzeige für TETRA"); see("G-25", "Suchen")
-        click("Tetrapol"); see("G-26", "Netzanzeige für Tetrapol"); see("G-26", "Kanalraster"); see("G-26", "±1 MHz"); see("G-26", "Suchen")
-        click("P25"); see("G-27", "Netzanzeige für P25"); see("G-27", "Kanalraster"); see("G-27", "6,25 kHz"); see("G-27", "Suchen")
+        click("TETRA"); see("G-25", "Netzanzeige für TETRA"); see("G-25", "Suchen"); see("G-28", "Spektrum erscheint")
+        click("Tetrapol"); see("G-26", "Netzanzeige für Tetrapol"); see("G-26", "Kanalraster"); see("G-26", "±1 MHz"); see("G-26", "Suchen"); see("G-28", "Spektrum erscheint")
+        click("P25"); see("G-27", "Netzanzeige für P25"); see("G-27", "Kanalraster"); see("G-27", "6,25 kHz"); see("G-27", "Suchen"); see("G-28", "Spektrum erscheint")
         done()
     }
 

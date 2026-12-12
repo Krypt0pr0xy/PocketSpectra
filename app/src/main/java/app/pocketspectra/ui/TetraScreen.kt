@@ -109,6 +109,7 @@ fun TetraScreen() {
                 OutlinedButton(onClick = { Radio.setTetraFreq(freq + 25_000) }, modifier = Modifier.weight(1f)) { Text("+25 kHz") }
             }
         }
+        item { NetworkSpectrum(active, freq, 25_000, 25_000, { Radio.tetraFreq.value }) { Radio.setTetraFreq(it) } }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 TETRA_BANDS.forEach { b ->

@@ -89,6 +89,7 @@ fun TetrapolScreen() {
                 OutlinedButton(onClick = { Radio.setTetrapolFreq(freq + raster) }, modifier = Modifier.weight(1f)) { Text("+$step") }
             }
         }
+        item { NetworkSpectrum(active, freq, 12_500, raster, { Radio.tetrapolFreq.value }) { Radio.setTetrapolFreq(it) } }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(tr("Kanalraster"), color = TextDim, fontSize = Type.Caption, modifier = Modifier.weight(1f))
