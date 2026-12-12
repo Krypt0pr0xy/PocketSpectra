@@ -30,7 +30,7 @@ interface EngineApi {
     fun setBiasTee(on: Boolean)
     fun setDirectSampling(on: Boolean)
     fun setTunerFilter(on: Boolean)
-    fun setTunerFilterView(loHz: Long, hiHz: Long, whole: Boolean)
+    fun setTunerFilterWhole(whole: Boolean)
     fun tunerFilter(): IntArray
     fun setMode(mode: Int)
     fun setVolume(v: Float)
@@ -102,6 +102,12 @@ interface EngineApi {
 }
 
 object Engine : EngineApi {
+    /**
+     * [setGain] with this value hands the gain to the tuner's AGC; every other value, negative ones
+     * too (E4000, FC0012 and FC0013 have steps below 0 dB), is a fixed gain in 0.1 dB.
+     */
+    const val GAIN_AUTO = -1
+
     /** The real engine; tests replace it. */
     @Volatile var impl: EngineApi = Native
 
@@ -130,7 +136,7 @@ object Engine : EngineApi {
     override fun setBiasTee(on: Boolean) = impl.setBiasTee(on)
     override fun setDirectSampling(on: Boolean) = impl.setDirectSampling(on)
     override fun setTunerFilter(on: Boolean) = impl.setTunerFilter(on)
-    override fun setTunerFilterView(loHz: Long, hiHz: Long, whole: Boolean) = impl.setTunerFilterView(loHz, hiHz, whole)
+    override fun setTunerFilterWhole(whole: Boolean) = impl.setTunerFilterWhole(whole)
     override fun tunerFilter(): IntArray = impl.tunerFilter()
     override fun setMode(mode: Int) = impl.setMode(mode)
     override fun setVolume(v: Float) = impl.setVolume(v)
@@ -223,7 +229,7 @@ object Engine : EngineApi {
         override fun setBiasTee(on: Boolean) = NativeSdr.setBiasTee(on)
         override fun setDirectSampling(on: Boolean) = NativeSdr.setDirectSampling(on)
         override fun setTunerFilter(on: Boolean) = NativeSdr.setTunerFilter(on)
-        override fun setTunerFilterView(loHz: Long, hiHz: Long, whole: Boolean) = NativeSdr.setTunerFilterView(loHz, hiHz, whole)
+        override fun setTunerFilterWhole(whole: Boolean) = NativeSdr.setTunerFilterWhole(whole)
         override fun tunerFilter(): IntArray = NativeSdr.tunerFilter()
         override fun setMode(mode: Int) = NativeSdr.setMode(mode)
         override fun setVolume(v: Float) = NativeSdr.setVolume(v)

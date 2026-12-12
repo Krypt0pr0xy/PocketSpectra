@@ -10,7 +10,7 @@
 #include <random>
 #include <sys/stat.h>
 #include <unistd.h>
-struct rtlsdr_dev { int fd = -1; dev_t fdDev = 0; ino_t fdIno = 0; std::atomic<bool> cancel{false}; bool lost = false; uint32_t rate = 2400000; uint8_t next = 0; std::atomic<int64_t> freq{100000000}; double ph = 0, ph2 = 0; };
+struct rtlsdr_dev { int fd = -1; dev_t fdDev = 0; ino_t fdIno = 0; std::atomic<bool> cancel{false}; bool lost = false; uint32_t rate = 2400000; uint8_t next = 0; std::atomic<int64_t> freq{100000000}; double ph = 0, ph2 = 0; uint32_t bw = 0; };
 namespace fake {
 std::atomic<int> controlCalls{0};
 std::atomic<bool> stall{false};
@@ -22,6 +22,18 @@ std::atomic<int64_t> tx2Freq{0};  // a second, weaker tone (a whistle beside the
 std::atomic<int> tx2Amp{12};
 std::atomic<int64_t> lastFreq{-1};  // last frequency sent to the stick
 std::atomic<bool> hang{false};
+// tuner filter: the last request, the width in force as librtlsdr would apply it (request, or the
+// rate when 0; the sample rate re-applies the stored request), requests so far, failing writes
+std::atomic<int64_t> lastBw{-1};
+std::atomic<int64_t> appliedBw{-1};
+std::atomic<int> bwCalls{0};
+std::atomic<bool> bwFails{false};
+std::atomic<uint64_t> deliveredAtBw{0};  // bytes delivered when the width was last written
+// samples tagged by the filter: before a width change fillBefore, then settleBytes of 0x77 (the tuner
+// settling), then 0xAA; -1: the counting pattern
+std::atomic<int> fillBefore{-1};
+std::atomic<int> settleLeft{0};
+std::atomic<bool> filterChanged{false};
 // One stick that hangs while the others keep streaming; its reader ignores cancel until released.
 std::atomic<rtlsdr_dev*> lastOpened{nullptr};
 std::atomic<rtlsdr_dev*> hangDev{nullptr};
@@ -32,8 +44,6 @@ std::atomic<int> foreignFdUse{0};
 std::mutex filesMtx;
 std::vector<std::pair<dev_t, ino_t>> files;  // every stick file opened so far
 std::atomic<int> lastClosedFd{-1};
-std::atomic<int64_t> lastBw{-1};
-std::atomic<int> bwCalls{0};
 }
 using namespace std::chrono;
 static int ctl() {
@@ -71,8 +81,21 @@ int rtlsdr_get_freq_correction(rtlsdr_dev_t*) { return 1; }
 int rtlsdr_set_bias_tee(rtlsdr_dev_t*, int) { return ctl(); }
 int rtlsdr_set_direct_sampling(rtlsdr_dev_t*, int) { return ctl(); }
 int rtlsdr_set_center_freq(rtlsdr_dev_t* d, uint32_t f) { d->freq = f; fake::lastFreq = f; return ctl(); }
-int rtlsdr_set_sample_rate(rtlsdr_dev_t* d, uint32_t r) { d->rate = r; return ctl(); }
-int rtlsdr_set_tuner_bandwidth(rtlsdr_dev_t*, uint32_t bw) { fake::lastBw = bw; fake::bwCalls++; return ctl(); }
+int rtlsdr_set_sample_rate(rtlsdr_dev_t* d, uint32_t r) {
+    d->rate = r;
+    fake::appliedBw = d->bw > 0 ? d->bw : r;  // librtlsdr: set_bw(dev->bw > 0 ? dev->bw : rate)
+    return ctl();
+}
+int rtlsdr_set_tuner_bandwidth(rtlsdr_dev_t* d, uint32_t bw) {
+    fake::bwCalls++;
+    if (fake::bwFails) { ctl(); return -1; }
+    fake::lastBw = bw;
+    fake::deliveredAtBw = fake::delivered.load();
+    if (fake::fillBefore >= 0) { fake::settleLeft = 100000; fake::filterChanged = true; }
+    d->bw = bw;
+    fake::appliedBw = bw > 0 ? bw : d->rate;
+    return ctl();
+}
 int rtlsdr_reset_buffer(rtlsdr_dev_t*) { return ctl(); }
 int rtlsdr_cancel_async(rtlsdr_dev_t* d) { d->cancel = true; return 0; }
 int rtlsdr_read_async(rtlsdr_dev_t* d, rtlsdr_read_async_cb_t cb, void* ctx, uint32_t, uint32_t len) {
@@ -98,7 +121,15 @@ int rtlsdr_read_async(rtlsdr_dev_t* d, rtlsdr_read_async_cb_t cb, void* ctx, uin
                 buf[i + 1] = (uint8_t)std::lround(127.5 + 40 * std::sin(d->ph) + a2 * std::sin(d->ph2) + noise(rng));
             }
         } else {
-            for (auto& b : buf) b = d->next++;
+            if (fake::fillBefore >= 0) {
+                for (auto& b : buf) {
+                    if (!fake::filterChanged) b = (uint8_t)fake::fillBefore.load();
+                    else if (fake::settleLeft > 0) { b = 0x77; fake::settleLeft--; }
+                    else b = 0xAA;
+                }
+            } else {
+                for (auto& b : buf) b = d->next++;
+            }
         }
         cb(buf.data(), len, ctx);
         fake::delivered += len;

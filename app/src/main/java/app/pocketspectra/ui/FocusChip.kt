@@ -24,8 +24,8 @@ import app.pocketspectra.sdr.Radio
 
 /**
  * Zoom of the spectrum in "Fokus" ([Radio.focus]): the channel ([channelHz]) and half a channel on
- * each side, at least 25 kHz, out of [spanHz]. The app tells the tuner filter this part of the band
- * (Radio.spectrumShown), so the filter closes around the signal.
+ * each side, at least 25 kHz, out of [spanHz]. Only the view: the tuner filter follows the function
+ * and the input rate (Radio.setFocus), never the zoom.
  */
 fun focusZoom(spanHz: Int, channelHz: Int): Float =
     (spanHz / maxOf(channelHz * 2f, 25_000f)).coerceIn(1f, MAX_ZOOM)

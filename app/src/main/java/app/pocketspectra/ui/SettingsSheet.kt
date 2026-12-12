@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.Diagnostics
 import app.pocketspectra.sdr.DeviceState
+import app.pocketspectra.sdr.Engine
 import app.pocketspectra.sdr.Radio
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -80,10 +81,10 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
             StickSource(dev)
 
             SectionTitle(tr("Verstärkung (Gain)"))
-            SwitchRow(tr("Automatisch"), tr("Empfohlen für den Anfang"), s.gain < 0) { auto ->
-                Radio.updateSettings { it.copy(gain = if (auto) -1 else (gains.getOrNull(gains.size * 2 / 3) ?: 300)) }
+            SwitchRow(tr("Automatisch"), tr("Empfohlen für den Anfang"), s.gain == Engine.GAIN_AUTO) { auto ->
+                Radio.updateSettings { it.copy(gain = if (auto) Engine.GAIN_AUTO else (gains.getOrNull(gains.size * 2 / 3) ?: 300)) }
             }
-            if (s.gain < 0) {
+            if (s.gain == Engine.GAIN_AUTO) {
                 val agDb by Radio.autoGainDb.collectAsState()
                 val agProfile by Radio.autoGainProfile.collectAsState()
                 agDb?.let {
@@ -93,7 +94,7 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                     )
                 }
             }
-            if (s.gain >= 0 && gains.isNotEmpty()) {
+            if (s.gain != Engine.GAIN_AUTO && gains.isNotEmpty()) {
                 val idx = gains.indexOfFirst { it >= s.gain }.let { if (it < 0) gains.lastIndex else it }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Slider(
@@ -162,7 +163,7 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
             SectionTitle(tr("Störungen"))
             SwitchRow(
                 tr("Tunerfilter eng stellen"),
-                tr("Stellt das Filter im Tuner so eng, wie die Funktion und der sichtbare Teil des Spektrums erlauben. Starke Sender und Störlinien außerhalb davon erreichen den Stick dann nicht. Was im Empfangskanal liegt, bleibt; die App filtert nichts heraus."),
+                tr("Stellt das ZF-Filter im Tuner so eng, wie die laufende Funktion es braucht. Es liegt hinter Vorverstärker und Mischer und hält starke Signale außerhalb davon vom ZF-Verstärker und vom Wandler fern; nahe an seinen Rändern dämpft es nur wenig. Was im Empfangskanal liegt, bleibt; die App filtert nichts heraus. Das Spektrum zeigt den Bereich außerhalb des Filters gedämpft. Aus: das Filter ist so breit wie das ganze Band."),
                 s.tunerFilter,
             ) { v -> Radio.updateSettings { it.copy(tunerFilter = v) } }
             val tf by Radio.tunerFilter.collectAsState()
@@ -356,17 +357,17 @@ fun ReportButton(label: String = tr("Fehlerbericht teilen"), onDone: () -> Unit 
     ) { Text(if (busy) tr("Erstelle Bericht …") else label) }
 }
 
-/** Status line of the automatic calibration, e.g. "Zuletzt −2 ppm korrigiert · gemessen an SRF 1, DAB 12C". */
-/** The tuner filter now, e.g. "Jetzt 0,70 MHz breit", or why it cannot be set; null without a stick. */
-private fun tunerFilterText(t: app.pocketspectra.sdr.TunerFilter): String? {
+/** The tuner filter now, e.g. "Jetzt 0,90 MHz breit, eng …", or why it cannot be set; null without a stick. */
+internal fun tunerFilterText(t: app.pocketspectra.sdr.TunerFilter): String? {
     val w = String.format(app.pocketspectra.i18n.I18n.locale, "%.2f", t.widthHz / 1e6)
     return when (t.state) {
-        1 -> tr("Jetzt {0} MHz breit", w)
-        0 -> tr("Jetzt {0} MHz breit, so breit wie das Band", w)
+        1 -> tr("Jetzt {0} MHz breit, eng für die laufende Funktion. Außerhalb der gestrichelten Linien im Spektrum ist das Band gedämpft.", w)
+        0 -> tr("Jetzt {0} MHz breit: automatisch, so breit wie die Abtastrate", w)
         -1 -> tr("Dieser Tuner hat kein einstellbares Filter.")
         -2 -> tr("Über rtl_tcp nicht einstellbar.")
         -3 -> tr("Bei Direct Sampling liegt kein Tuner im Signalweg.")
         -4 -> tr("Bei der Wiedergabe gibt es keinen Tuner.")
+        -6 -> tr("Der Stick hat die Filterbreite nicht übernommen; sie ist gerade unbekannt.")
         else -> null
     }
 }

@@ -61,4 +61,30 @@ class AdsbTest {
         assertEquals(301.0, quiet.seenSec, 0.5)
         assertEquals(emptyList<Any>(), m.update(emptyList(), 1_030_000 + 11 * 60_000, null))
     }
+
+    /**
+     * The memory is used from the caller of AdsbRunner.start() and from the polling thread at the
+     * same time: no ConcurrentModificationException, nothing lost.
+     */
+    @Test fun aircraftMemoryFromTwoThreads() {
+        val m = app.pocketspectra.sdr.AircraftMemory()
+        val failed = java.util.concurrent.atomic.AtomicReference<Throwable>()
+        val threads = (0 until 2).map { t ->
+            Thread {
+                try {
+                    repeat(2_000) { i ->
+                        val fresh = (0 until 20).map { plane(null).copy(hex = "%02x%04x".format(t, (i * 20 + it) % 300), seenSec = 0.0) }
+                        // aircraft come and go: each round also drops what is older than KEEP_MS
+                        m.update(fresh, 1_000_000L + i * 1_000L, null)
+                        m.update(emptyList(), 1_000_000L + i * 1_000L, null)
+                    }
+                } catch (e: Throwable) {
+                    failed.compareAndSet(null, e)
+                }
+            }.apply { start() }
+        }
+        threads.forEach { it.join() }
+        failed.get()?.let { throw AssertionError("concurrent update failed", it) }
+        assertEquals(600, m.update(emptyList(), 1_000_000L + 1_999 * 1_000L, null).size)
+    }
 }

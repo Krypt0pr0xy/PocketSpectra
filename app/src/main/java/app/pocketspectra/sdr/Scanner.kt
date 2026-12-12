@@ -61,6 +61,24 @@ internal fun mergeHit(hits: List<ScanHit>, ch: ScanChannel, snr: Float, now: Lon
     return (listOf(hit) + hits.filter { it.freq != ch.freq && !(near(it) && it.unverified) }).take(100)
 }
 
+/**
+ * What a search knows about a channel whose activity check failed: [fails] in consecutive sweeps
+ * (the last in [lastSweep]), how often it has been skipped ([level]) and until when ([until], ms).
+ */
+internal data class SkipState(val fails: Int, val lastSweep: Long, val level: Int, val until: Long)
+
+/**
+ * One more failed check of a channel in [sweep]. Failures count only in consecutive sweeps (a gap
+ * starts again at one). At [failsToSkip] the channel is skipped: [baseMs] the first time, doubled
+ * for every further skip up to [maxMs]; the count starts again. fails = 0 means "skipped now".
+ */
+internal fun failedCheck(old: SkipState?, sweep: Long, failsToSkip: Int, now: Long, baseMs: Long, maxMs: Long): SkipState {
+    val fails = if (old != null && old.fails > 0 && old.lastSweep >= sweep - 1) old.fails + 1 else 1
+    if (fails < failsToSkip) return SkipState(fails, sweep, old?.level ?: 0, old?.until ?: 0)
+    val level = (old?.level ?: 0) + 1
+    return SkipState(0, sweep, level, now + minOf(baseMs shl minOf(level - 1, 20), maxMs))
+}
+
 /** Scanner state for the UI: running, what it hears, hold, locked-out channels, hits. */
 data class ScanState(
     val running: Boolean = false,
@@ -74,6 +92,8 @@ data class ScanState(
     val sweepMs: Long = 0,            // time for one pass over all channels
     val hits: List<ScanHit> = emptyList(),
     val locked: Set<Long> = emptySet(),
+    /** searches with an activity check: channels skipped for now because their check kept failing */
+    val skipped: Set<Long> = emptySet(),
     /** automatic squelch on, threshold in use, rejected false alarms, learnt carriers */
     val auto: Boolean = true,
     val threshold: Float = 0f,
@@ -112,6 +132,11 @@ class Scanner(private val scope: CoroutineScope) {
         /** The scan ends on the first verified channel and stays there (Host.onScanStopped follows). */
         val stopOnHit: Boolean get() = false
         /**
+         * Failed checks on one channel in consecutive sweeps after which it is skipped for a while
+         * (see [Scanner]: temporary, released by [Scanner.releaseSkipped] and every new search).
+         */
+        val failsToSkip: Int get() = 2
+        /**
          * Called after a successful [verify]: the channel the hit is listed under (the scanned one,
          * or another when the signal sits beside it) and how far beside that the signal is, in Hz.
          */
@@ -128,6 +153,19 @@ class Scanner(private val scope: CoroutineScope) {
     val running: Boolean get() = job?.isActive == true
 
     private var squelch = AutoSquelch(true, 10f)
+    /**
+     * Searches with an activity check: a channel whose check fails in [Activity.failsToSkip]
+     * consecutive sweeps is skipped for [SKIP_BASE_MS], then checked again; each further skip of
+     * the same channel doubles the time up to [SKIP_MAX_MS]. So a line that is never the wanted
+     * signal (the stick's own clock harmonic) costs one check every few minutes instead of one per
+     * sweep, and a real station that was too weak at first (a sonde just after launch, a fringe
+     * repeater) is always checked again. A passed check forgets the channel. Nothing of this
+     * outlives the search: every start and [releaseSkipped] clears it.
+     */
+    private val skips = java.util.concurrent.ConcurrentHashMap<Long, SkipState>()
+    @Volatile private var sweep = 0L
+    /** first skip (tests shorten it) */
+    internal var skipBaseMs = SKIP_BASE_MS
 
     /**
      * Starts scanning [channels]. A channel is looked at when it is above the noise floor by the
@@ -138,6 +176,9 @@ class Scanner(private val scope: CoroutineScope) {
     fun start(channels: List<ScanChannel>, auto: Boolean, thresholdDb: Float, hangMs: Int, host: Host, activity: Activity? = null) {
         stop()
         this.activity = activity
+        skips.clear()
+        sweep = 0
+        _state.update { it.copy(skipped = emptySet()) }
         if (channels.isEmpty()) return
         val sorted = channels.distinctBy { it.freq }.sortedBy { it.freq }
         // what was learnt (carriers, false alarm level) stays while the settings stay the same
@@ -151,7 +192,9 @@ class Scanner(private val scope: CoroutineScope) {
             try {
                 run(sorted, thresholdDb, hangMs, host)
             } finally {
-                _state.update { it.copy(running = false, current = null, hold = false, status = tr("Gestoppt")) }
+                // nothing is skipped once the search has ended (the next start begins afresh anyway)
+                skips.clear()
+                _state.update { it.copy(running = false, current = null, hold = false, status = tr("Gestoppt"), skipped = emptySet()) }
                 // ended by itself: restore here. Ended by stop(): stop() already did it, and by now
                 // another function may run that must not be unmuted or retuned
                 if (!stopped.get()) {
@@ -173,6 +216,8 @@ class Scanner(private val scope: CoroutineScope) {
     fun stop() {
         val j = job ?: return
         job = null
+        skips.clear()
+        _state.update { it.copy(skipped = emptySet()) }
         // under the lock of [mute]: a mute the scan is just making lands before this unmute
         val restore = synchronized(muteLock) {
             (stopFlag?.getAndSet(true) == false && j.isActive).also { r ->
@@ -213,18 +258,27 @@ class Scanner(private val scope: CoroutineScope) {
     /** Releases all locked-out channels (also learnt carriers). */
     fun unlockAll() {
         _state.value.carriers.forEach { squelch.forget(it) }
+        releaseSkipped()
         _state.update { s -> s.copy(locked = emptySet(), carriers = emptySet(), hits = s.hits.map { it.copy(carrier = false) }) }
     }
 
     /** Releases one learnt carrier (the user says it is a real channel). */
     fun release(freq: Long) {
         squelch.forget(freq)
+        skips.remove(freq)
+        _state.update { it.copy(skipped = it.skipped - freq) }
         _state.update { s ->
             s.copy(
                 locked = s.locked - freq, carriers = s.carriers - freq,
                 hits = s.hits.map { if (it.freq == freq) it.copy(carrier = false) else it },
             )
         }
+    }
+
+    /** Checks every skipped channel again from the next sweep on (the user says they may be real). */
+    fun releaseSkipped() {
+        skips.clear()
+        _state.update { it.copy(skipped = emptySet()) }
     }
 
     /** Clears the list of found channels. */
@@ -338,13 +392,17 @@ class Scanner(private val scope: CoroutineScope) {
                 _state.update { it.copy(sweepMs = now - sweepStart) }
                 sweepStart = now
             }
+            if (idx == 0 && !revisit) sweep++
             val w = windows[idx]
             val number = idx + 1
             idx = (idx + 1) % windows.size
             if (!revisit) heardInVisit.clear()
             revisit = false
             val locked = _state.value.locked
-            val candidates = w.channels.filter { it.freq !in locked && it.freq !in heardInVisit }
+            val nowMs = System.currentTimeMillis()
+            val skippedNow = skips.filterValues { it.until > nowMs }.keys.toSet()
+            if (skippedNow != _state.value.skipped) _state.update { it.copy(skipped = skippedNow) }
+            val candidates = w.channels.filter { it.freq !in locked && it.freq !in heardInVisit && it.freq !in skippedNow }
             if (candidates.isEmpty()) {
                 if (windows.size == 1) delay(200)
                 continue
@@ -381,16 +439,13 @@ class Scanner(private val scope: CoroutineScope) {
                     AppLog.i("Scanner: Dauersignal auf ${ch.freq} Hz gesperrt")
                     _state.update { it.copy(locked = it.locked + ch.freq) }
                 }
+                Outcome.SKIPPED -> {
+                    val until = skips[ch.freq]?.until ?: 0
+                    AppLog.i("Scanner: ${ch.freq} Hz übersprungen bis in ${(until - System.currentTimeMillis()) / 1000} s (Prüfung gescheitert)")
+                    _state.update { it.copy(skipped = it.skipped + ch.freq) }
+                }
                 else -> if (r.detector) when (squelch.onListenEnd(ch.freq, r.unmodulatedMs, r.modulated)) {
-                    AutoSquelch.Verdict.LOCK_CARRIER -> {
-                        AppLog.i("Scanner: Störträger auf ${ch.freq} Hz gesperrt")
-                        _state.update { s ->
-                            s.copy(
-                                locked = s.locked + ch.freq, carriers = s.carriers + ch.freq,
-                                hits = s.hits.map { if (it.freq == ch.freq) it.copy(carrier = true) else it },
-                            )
-                        }
-                    }
+                    AutoSquelch.Verdict.LOCK_CARRIER -> lockCarrier(ch.freq, "unmoduliert")
                     else -> {}
                 }
             }
@@ -403,7 +458,7 @@ class Scanner(private val scope: CoroutineScope) {
         }
     }
 
-    private enum class Outcome { NORMAL, ENDLESS, FALSE_ALARM, FOUND }
+    private enum class Outcome { NORMAL, ENDLESS, FALSE_ALARM, FOUND, SKIPPED }
 
     /** How a listen ended; [detector] = the signal detector judged it (NFM/AM with automatic squelch). */
     private class ListenResult(val outcome: Outcome, val detector: Boolean = false, val unmodulatedMs: Long = 0, val modulated: Boolean = false)
@@ -423,13 +478,22 @@ class Scanner(private val scope: CoroutineScope) {
         Engine.analogTune(ch.freq)
         host.onListen(ch, center)
         val ext = activity
-        val useDet = ext == null && squelch.auto && Engine.scanDetect()[0] >= 0f
+        // the signal detector exists for NFM and AM: with the automatic squelch it decides; with a
+        // manual threshold the power decides, and the detector still tells an unmodulated carrier
+        val hasDet = ext == null && Engine.scanDetect()[0] >= 0f
+        val useDet = hasDet && squelch.auto
         if (ext != null) {
             _state.update { it.copy(current = ch, status = tr("Prüfe …")) }
             if (!ext.verify()) {
                 if (ext.recordUnverified) recordHit(ch, threshold, unverified = true)
-                return ListenResult(Outcome.FALSE_ALARM)
+                // a line that is always there and never the wanted signal (the stick's own clock
+                // harmonics, a charger) would stop the search in every sweep: after failed checks
+                // in consecutive sweeps it is skipped for a while (see [skips])
+                val next = failedCheck(skips[ch.freq], sweep, ext.failsToSkip, System.currentTimeMillis(), skipBaseMs, SKIP_MAX_MS)
+                skips[ch.freq] = next
+                return ListenResult(if (next.fails == 0) Outcome.SKIPPED else Outcome.FALSE_ALARM)
             }
+            skips.remove(ch.freq)
         }
         if (useDet) {
             _state.update { it.copy(current = ch, status = tr("Prüfe …")) }
@@ -450,17 +514,18 @@ class Scanner(private val scope: CoroutineScope) {
             val floor = noiseFloor()
             val s = snr(ch, center, rate, floor)
             val now = System.currentTimeMillis()
-            val active = if (ext != null) ext.active() else if (useDet) {
+            var present = false
+            if (hasDet) {
                 val d = Engine.scanDetect()
-                val present = d[1] > 0.5f
+                present = d[1] > 0.5f
                 if (d[2] > 0.5f) modulated = true
                 // strong and unmodulated: count how long in a row
                 if (present && d[2] < 0.5f && d[0] >= 0.9f) {
                     if (unmodSince == 0L) unmodSince = now
                     unmodMs = maxOf(unmodMs, now - unmodSince)
                 } else unmodSince = 0L
-                present
-            } else s >= threshold - 3f  // hysteresis
+            }
+            val active = if (ext != null) ext.active() else if (useDet) present else s >= threshold - 3f  // hysteresis
             mute(!active)
             if (active) lastActive = now else quietSeen = true
             val st = _state.value
@@ -473,7 +538,7 @@ class Scanner(private val scope: CoroutineScope) {
             if (active) updateHitSnr(ch.freq, s)
             if (st.hold) continue
             if (now - lastActive > hangMs) break
-            if (useDet && !modulated && unmodMs >= AutoSquelch.CARRIER_MS) break  // looks like a carrier
+            if (hasDet && !modulated && unmodMs >= AutoSquelch.CARRIER_MS) break  // looks like a carrier
             // a long QSO on a digital repeater is no stuck carrier: only without the activity check
             if (ext == null && !quietSeen && now - start > MAX_CONTINUOUS_MS) {
                 mute(true)
@@ -481,7 +546,7 @@ class Scanner(private val scope: CoroutineScope) {
             }
         }
         mute(true)
-        return ListenResult(Outcome.NORMAL, useDet, unmodMs, modulated)
+        return ListenResult(Outcome.NORMAL, hasDet, unmodMs, modulated)
     }
 
     /**
@@ -511,7 +576,25 @@ class Scanner(private val scope: CoroutineScope) {
 
     private companion object {
         const val MAX_CONTINUOUS_MS = 60_000L
+        /** first skip after failed checks; each further skip of the same channel doubles it, up to the cap */
+        const val SKIP_BASE_MS = 60_000L
+        const val SKIP_MAX_MS = 480_000L
         const val MAX_PER_VISIT = 4   // channels heard per window visit before moving on
+    }
+
+    /**
+     * Locks [freq] out as a «Störträger» for the rest of the session (shown and released like the
+     * carriers the automatic squelch learns). Nothing is removed from any signal: the scanner just
+     * does not stop there again.
+     */
+    private fun lockCarrier(freq: Long, why: String) {
+        AppLog.i("Scanner: Störträger auf $freq Hz gesperrt ($why)")
+        _state.update { s ->
+            s.copy(
+                locked = s.locked + freq, carriers = s.carriers + freq,
+                hits = s.hits.map { if (it.freq == freq) it.copy(carrier = true) else it },
+            )
+        }
     }
 
     /** Adds or refreshes a channel in the hit list. */

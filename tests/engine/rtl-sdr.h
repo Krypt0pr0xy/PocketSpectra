@@ -26,12 +26,18 @@ int rtlsdr_cancel_async(rtlsdr_dev_t* dev);
 }
 // test controls
 namespace fake {
+extern std::atomic<int64_t> lastBw;     // last tuner bandwidth request (-1 = none)
+extern std::atomic<int64_t> appliedBw;  // width in force as librtlsdr applies it (request or rate)
+extern std::atomic<int> bwCalls;        // tuner bandwidth requests
+extern std::atomic<bool> bwFails;       // tuner bandwidth writes fail
+extern std::atomic<uint64_t> deliveredAtBw;  // bytes delivered when the width was last written
+extern std::atomic<int> fillBefore;     // >= 0: samples of this value until the width changes, then 100 kB of 0x77, then 0xAA
+extern std::atomic<int> settleLeft;
+extern std::atomic<bool> filterChanged;
 extern std::atomic<int> controlCalls;   // register writes (would block on a hung stick)
 extern std::atomic<bool> stall;         // stop delivering samples, like a hung stick
 extern std::atomic<uint64_t> delivered; // bytes handed to the callback
 extern std::atomic<int64_t> lastFreq;   // last frequency set on the stick
-extern std::atomic<int64_t> lastBw;    // last tuner bandwidth request (-1 = none)
-extern std::atomic<int> bwCalls;       // tuner bandwidth requests
 extern std::atomic<bool> hang;          // the reader ignores cancel and markLost (a stick that never lets go)
 extern std::atomic<bool> closedAsLost;
 extern std::atomic<bool> slowControl;
