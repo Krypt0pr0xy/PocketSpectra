@@ -132,6 +132,30 @@ object UpdateRules {
         }
     }
 
+
+    /**
+     * Downloads younger than this stay at start: the installer may still have to read one, e.g.
+     * after it sent the user to "install unknown apps" and the app was opened again meanwhile.
+     */
+    const val KEEP_MS = 60 * 60 * 1000L
+
+    /** Removes the files in [dir] older than [KEEP_MS] at time [now] (the clean-up at start). */
+    fun removeStale(dir: File, now: Long) {
+        dir.listFiles()?.filter { now - it.lastModified() > KEEP_MS }?.forEach { it.delete() }
+    }
+
+    /** PackageManager.GET_SIGNATURES and GET_SIGNING_CERTIFICATES (constants, so the rules stay testable on the JVM). */
+    const val GET_SIGNATURES = 0x00000040
+    const val GET_SIGNING_CERTIFICATES = 0x08000000
+
+    /**
+     * Flags for PackageManager.getPackageArchiveInfo on API level [sdk]. Android 9 and 10 read an
+     * archive's certificates only when GET_SIGNATURES is set (pie-release and android10-release:
+     * `if ((flags & GET_SIGNATURES) != 0) collectCertificates`); with GET_SIGNING_CERTIFICATES
+     * alone signingInfo stays null. Android 11 reads them for either flag. GET_SIGNING_CERTIFICATES
+     * is always set, so signingInfo (lineage included) is filled once they are read.
+     */
+    fun archiveFlags(sdk: Int): Int = if (sdk < 30) GET_SIGNING_CERTIFICATES or GET_SIGNATURES else GET_SIGNING_CERTIFICATES
     /**
      * The downloaded APK must be this app from this developer: same package, a higher version
      * than the running one and the one announced, and the same signing certificate. A single

@@ -5310,5 +5310,9 @@
 [
 "Eigene Störsignale: keine. Im Radio so einstellen, dass die Störung im Kanal liegt, und über dem Spektrum „Störung“ tippen. In AM und FM wird der Träger des Senders nie markiert; eine Linie allein im Kanal markierst du in CW oder USB.",
 "ui/SpurMark.kt:115"
+],
+[
+"Nur wenn du in den Einstellungen „Nach Updates suchen“ antippst, und beim Start, solange „Beim Start nach Updates suchen“ eingeschaltet ist. Übertragen wird nur die Anfrage nach der neuesten Version, als Kennung „PocketSpectra-Android“ statt Gerätemodell und Android-Version. Heruntergeladen wird erst nach „Installieren“.",
+"../../../../direct/java/app/pocketspectra/ui/UpdateDialog.kt:49"
 ]
 ]
