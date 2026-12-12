@@ -3,6 +3,8 @@ package app.pocketspectra.ui
 
 import app.pocketspectra.i18n.tr
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import app.pocketspectra.Diagnostics
 import app.pocketspectra.sdr.DeviceState
 import app.pocketspectra.sdr.Engine
+import app.pocketspectra.sdr.GainMode
 import app.pocketspectra.sdr.Radio
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -55,7 +58,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Bottom sheet: stick connection (USB / rtl_tcp), gain, frequency correction, FM options, hardware (bias-T, direct sampling), stored data, help, "Über". */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
     var about by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
@@ -77,9 +80,36 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 Radio.updateSettings { it.copy(gain = if (auto) Engine.GAIN_AUTO else (gains.getOrNull(gains.size * 2 / 3) ?: 300)) }
             }
             if (s.gain == Engine.GAIN_AUTO) {
+                // who regulates while "Automatisch" is on; a fixed value (switch off) overrides all three
+                Text(tr("Wer regelt"), modifier = Modifier.padding(top = 8.dp))
+                // wraps with large fonts
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((mode, label) in listOf(GainMode.AUTO to tr("Je Funktion"), GainMode.STICK to tr("Stick"), GainMode.APP to tr("App"))) {
+                        FilterChip(
+                            selected = s.gainMode == mode,
+                            onClick = { Radio.updateSettings { it.copy(gainMode = mode) } },
+                            label = { Text(label, maxLines = 1, softWrap = false) },
+                        )
+                    }
+                }
+                Text(
+                    when (s.gainMode) {
+                        GainMode.AUTO -> tr("Je Funktion das Passende: der Stick bei UKW, DAB+, DMR/dPMR/M17, TETRA, Tetrapol, P25, Sonden und Wettersatelliten, die App bei AM, Kurzwelle, Sprechfunk mit Pausen (NFM), Datenpaketen und ADS-B.")
+                        GainMode.STICK -> tr("Der Tuner regelt seine Eingangsstufen selbst, schnell, wie bis Version 1.15.")
+                        GainMode.APP -> tr("Die App regelt langsam, damit sie weder der Modulation eines AM-Senders folgt noch in Sprechpausen hochregelt.")
+                    },
+                    color = TextDim, fontSize = Type.Caption,
+                )
                 val agDb by Radio.autoGainDb.collectAsState()
                 val agProfile by Radio.autoGainProfile.collectAsState()
-                agDb?.let {
+                val stick by Radio.gainStick.collectAsState()
+                val noAgc by Radio.stickAgcMissing.collectAsState()
+                if (stick) {
+                    Text(tr("Jetzt regelt der Stick selbst (Tuner-AGC)."), color = TextDim, fontSize = Type.Caption)
+                } else if (noAgc) {
+                    Text(tr("Dieser Tuner hat keine eigene Regelung: es regelt die App."), color = TextDim, fontSize = Type.Caption)
+                }
+                if (!stick) agDb?.let {
                     Text(
                         tr("Regelt die App selbst: {0} dB, Profil {1}", Math.round(it), app.pocketspectra.sdr.AutoGain.label(agProfile)),
                         color = TextDim, fontSize = Type.Caption,
