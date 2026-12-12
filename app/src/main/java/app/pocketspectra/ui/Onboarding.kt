@@ -69,7 +69,7 @@ fun OnboardingDialog(onDone: () -> Unit) {
     val pages = listOf(
         Page(Icons.Default.CellTower, tr("Willkommen bei Pocket Spectra")) {
             LanguagePicker()
-            Para(tr("Pocket Spectra macht dein Handy mit einem RTL-SDR-Stick zum Funkempfänger:"))
+            Para(tr("Pocket Spectra macht dein Gerät mit einem RTL-SDR-Stick zum Funkempfänger:"))
             Bullet(tr("Voice"), tr("UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR und dPMR"))
             Bullet("DAB+", tr("Digitalradio mit Senderliste, Favoriten und Slideshow"))
             Bullet("ADS-B", tr("Flugzeuge auf der Karte mit Foto und Route"))
@@ -79,7 +79,7 @@ fun OnboardingDialog(onDone: () -> Unit) {
             Para(tr("Tipp: Halte das Handy im Radio quer – dann siehst du das Spektrum groß."))
         },
         Page(Icons.Default.Usb, tr("Stick anschließen")) {
-            Para(tr("Den Stick über einen USB-OTG-Adapter (USB-C auf USB-A) anstecken. Beim ersten Mal fragt Android, ob Pocket Spectra den Stick benutzen darf – mit „OK“ bestätigen."))
+            Para(tr("Den Stick anstecken, am Handy über einen USB-OTG-Adapter (USB-C auf USB-A). Unter Android fragt das System beim ersten Mal, ob Pocket Spectra den Stick benutzen darf – mit „OK“ bestätigen."))
             Para(tr("Manche Handys schalten OTG in den Einstellungen ab oder nach einigen Minuten automatisch aus (z. B. Ulefone, Oppo, Realme). Dann unter Einstellungen → Weitere Verbindungen → OTG einschalten."))
             Para(tr("Der Empfang läuft im Hintergrund weiter. Bricht die Verbindung kurz ab, verbindet die App selbst neu."))
             Para(tr("Unterstützt werden RTL2832U-Sticks, z. B. RTL-SDR Blog V3/V4 und Nooelec. Für Kurzwelle unter 24 MHz brauchst du einen V4 oder Direct Sampling beim V3."))
@@ -92,7 +92,7 @@ fun OnboardingDialog(onDone: () -> Unit) {
                     Text(len, fontSize = Type.Label, color = Accent, fontWeight = FontWeight.SemiBold)
                 }
             }
-            Para(tr("Am Fenster oder draußen ist der Empfang viel besser als im Raum. Ein USB-Verlängerungskabel hilft, den Stick vom Handy wegzubringen (weniger Störungen)."))
+            Para(tr("Am Fenster oder draußen ist der Empfang viel besser als im Raum. Ein USB-Verlängerungskabel hilft, den Stick vom Gerät wegzubringen (weniger Störungen)."))
         },
         Page(Icons.Default.CloudOff, tr("Offline und Datenschutz")) {
             Para(tr("Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, solange eine Karte offen ist; aktuelle Bahndaten, wenn du Digital → Satelliten öffnest; Typ, Route und Foto von Flugzeugen nur, wenn du das im Tab ADS-B einschaltest. Alle Dienste: Einstellungen → Über."))
