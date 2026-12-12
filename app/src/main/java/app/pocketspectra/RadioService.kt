@@ -34,7 +34,7 @@ class RadioService : Service() {
     private val wifiLocks = mutableListOf<WifiManager.WifiLock>()
     private var snrJob: kotlinx.coroutines.Job? = null
     private var typeJob: kotlinx.coroutines.Job? = null
-    /** The foreground service types last set by [goForeground]; -1 before. */
+    /** The foreground service types in force, as last set by [goForeground]; -1 before and after a failure. */
     @Volatile private var foregroundTypes = -1
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -103,6 +103,9 @@ class RadioService : Service() {
     @SuppressLint("InlinedApi")  // ServiceCompat ignores the service type below API 29
     private fun goForeground() {
         val types = serviceTypes(Radio.playsSound.value)
+        // only a type that is really in force is remembered: after a failure the next change of
+        // the sound (or the next start command) tries again
+        foregroundTypes = -1
         runCatching {
             ServiceCompat.startForeground(this, NOTIF_ID, build(this), types)
             foregroundTypes = types
@@ -111,6 +114,7 @@ class RadioService : Service() {
             ServiceCompat.startForeground(
                 this, NOTIF_ID, build(this), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
             )
+            foregroundTypes = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         }.onFailure { app.pocketspectra.AppLog.e("startForeground fehlgeschlagen: $it") }
     }
 
