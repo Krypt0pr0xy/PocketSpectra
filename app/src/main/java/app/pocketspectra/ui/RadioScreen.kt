@@ -98,7 +98,7 @@ fun RadioScreen() {
     var scannerOpen by rememberSaveable { mutableStateOf(false) }
     var memGroup by rememberSaveable { mutableStateOf<String?>(null) }
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
-    androidx.compose.runtime.SideEffect { Radio.spectrumZoom = zoom }  // scan source "Spektrum"
+    val focus by Radio.focus.collectAsState()
     val stored = memories.firstOrNull { it.freq == a.freq }
     val band = bandAt(a.freq)
 
@@ -198,6 +198,10 @@ fun RadioScreen() {
         PpmSuggestionCard()
         // ---------------------------------------------------------------- spectrum
         Box(Modifier.padding(top = 12.dp)) {
+            val markerW = if (a.bandwidth <= 0 && active && sig.wfmWidth > 0) sig.wfmWidth else app.pocketspectra.data.channelWidth(a.bandwidth)
+            // Fokus: the view closes around the channel (and with it the tuner filter)
+            val shownZoom = if (focus) focusZoom(a.sampleRate, markerW) else zoom
+            androidx.compose.runtime.SideEffect { Radio.spectrumZoom = shownZoom }  // scan source "Spektrum"
             SpectrumWaterfall(
                 // grows with the screen: 230 dp on phones, more on tablets
                 modifier = Modifier.fillMaxWidth().height((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.3f).coerceIn(230f, 440f).dp),
@@ -205,25 +209,28 @@ fun RadioScreen() {
                 centerHz = a.center,
                 spanHz = a.sampleRate,
                 markerHz = a.freq,
-                markerWidthHz = if (a.bandwidth <= 0 && active && sig.wfmWidth > 0) sig.wfmWidth else app.pocketspectra.data.channelWidth(a.bandwidth),
-                zoom = zoom,
-                onZoom = { zoom = it },
+                markerWidthHz = markerW,
+                zoom = shownZoom,
+                onZoom = if (focus) null else { z -> zoom = z },
                 snapToSignal = a.afc && a.demod != Demod.WFM,
                 snapHz = a.step,
                 showBands = true,
                 onTap = { Radio.tuneOrStart(it) },
                 onDrag = { Radio.tuneBy(it) },
             )
-            Surface(
-                // next power of two (also after pinching to an odd value), back to 1× after 8×
-                onClick = { zoom = if (zoom >= 8f) 1f else (1 shl (kotlin.math.log2(zoom).toInt() + 1)).toFloat() },
-                color = Bg.copy(alpha = 0.7f),
-                shape = RoundedCornerShape(Corner.S),
-                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
-            ) {
-                Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.ZoomIn, null, Modifier.size(16.dp), tint = TextDim)
-                    Text(" ${formatZoom(zoom)}", fontSize = Type.Caption, color = TextDim)
+            Row(Modifier.align(Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FocusChip()
+                // the zoom belongs to the whole spectrum; Fokus sets its own
+                if (!focus) Surface(
+                    // next power of two (also after pinching to an odd value), back to 1× after 8×
+                    onClick = { zoom = if (zoom >= 8f) 1f else (1 shl (kotlin.math.log2(zoom).toInt() + 1)).toFloat() },
+                    color = Bg.copy(alpha = 0.7f),
+                    shape = RoundedCornerShape(Corner.S),
+                ) {
+                    Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.ZoomIn, null, Modifier.size(16.dp), tint = TextDim)
+                        Text(" ${formatZoom(zoom)}", fontSize = Type.Caption, color = TextDim)
+                    }
                 }
             }
         }

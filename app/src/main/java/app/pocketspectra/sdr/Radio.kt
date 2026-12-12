@@ -368,6 +368,16 @@ object Radio : UsbConnector.Listener {
     private val _snr = MutableStateFlow<Float?>(null)
     /** SNR of the running function in dB for the title bar; null where there is no single channel (AIS, ISM, ...) */
     val snr: StateFlow<Float?> = _snr
+    private val _focus = MutableStateFlow(false)
+    /**
+     * Spectrum button "Fokus" (on) or "Spektrum" (off), the same for every demodulator: on, the
+     * stick takes only the tuned signal. The radio (all modes but WFM) and the pager then run at the
+     * narrow input of 240 kS/s instead of 1.92 MS/s, the tuner filter is set as narrow as the
+     * channel allows (on R820T/R828D sticks, whatever the switch in the settings says) and the
+     * spectrum shows the channel instead of the whole band: strong signals beside it are kept out
+     * by the hardware, before the ADC. WFM keeps the full input (it needs it), with the filter narrow.
+     */
+    val focus: StateFlow<Boolean> = _focus
     private val _tunerFilter = MutableStateFlow<TunerFilter?>(null)
     /** The tuner filter while a function runs, else null. */
     val tunerFilter: StateFlow<TunerFilter?> = _tunerFilter
@@ -495,6 +505,7 @@ object Radio : UsbConnector.Listener {
         _analog.value = AnalogState(prefs.lastFreq, d, prefs.bandwidthFor(d), prefs.step, prefs.squelchFor(d), nr = prefs.noiseReduction, afc = prefs.afc)
         _cw.value = CwState(on = prefs.cwDecode)
         _memories.value = prefs.memories
+        _focus.value = prefs.focus
         _settings.value = Settings(
             prefs.gain, prefs.ppm, prefs.biasTee, prefs.directSampling, prefs.stereo, prefs.deemphasis75, prefs.tunerFilter,
         )
@@ -841,7 +852,7 @@ object Radio : UsbConnector.Listener {
         Engine.setDirectSampling(s.directSampling)
         Engine.setStereo(s.stereo)
         Engine.setDeemphasis(if (s.deemph75) 75f else 50f)
-        Engine.setTunerFilter(s.tunerFilter)
+        Engine.setTunerFilter(s.tunerFilter || _focus.value)
         Engine.setVolume(1f) // no in-app volume: the phone buttons set the level
         Engine.setNoiseReduction(_analog.value.nr)
         Engine.setAfc(afcFor(_function.value))
@@ -1646,7 +1657,40 @@ object Radio : UsbConnector.Listener {
         Engine.setAfc(a.afc)
         Engine.setCwDecoder(_cw.value.on)
         applyTone()
+        Engine.setAnalogNarrow(narrowInput(), true)
         tune(a.freq)
+    }
+
+    /** Switches between "Fokus" and the whole spectrum ([focus]); takes effect at once. */
+    fun setFocus(on: Boolean) {
+        if (on == _focus.value) return
+        prefs.focus = on
+        _focus.value = on
+        AppLog.i(if (on) "Fokus: nur das eingestellte Signal" else "Fokus aus: ganzes Spektrum")
+        if (!Engine.loaded) return
+        Engine.setTunerFilter(_settings.value.tunerFilter || on)
+        applyFocusInput()
+    }
+
+    /** Whether the running function takes the narrow input now (Fokus; never while the radio scans or in WFM). */
+    private fun narrowInput(scanEnded: Boolean = false): Boolean = _focus.value && when (_function.value) {
+        Function.RADIO -> _analog.value.demod != Demod.WFM && (scanEnded || !scanner.running)
+        Function.PAGER -> true
+        else -> false
+    }
+
+    /** Puts the radio or the pager on the input [narrowInput] asks for and retunes it there. */
+    private fun applyFocusInput(scanEnded: Boolean = false) {
+        val hz = when (_function.value) {
+            Function.RADIO -> _analog.value.freq
+            Function.PAGER -> _pagerFreq.value
+            else -> return
+        }
+        val narrow = narrowInput(scanEnded)
+        if (Engine.sampleRate() < 1_000_000 == narrow) return
+        Engine.setAnalogNarrow(narrow, true)
+        val center = Engine.analogTune(hz)
+        _analog.update { it.copy(center = center, sampleRate = Engine.sampleRate()) }
     }
 
     /** Squelch type of the radio (NFM: noise, CTCSS tone or DCS code). */
@@ -1722,6 +1766,7 @@ object Radio : UsbConnector.Listener {
         if (_function.value == Function.RADIO) {
             Engine.setDemod(d.id, bw)
             Engine.setSquelch(_analog.value.squelch)
+            applyFocusInput()  // WFM needs the full input, the others take the narrow one in Fokus
         }
     }
 
@@ -2059,6 +2104,7 @@ object Radio : UsbConnector.Listener {
                 Engine.setSquelch(a.squelch)
                 val center = Engine.analogTune(a.freq)
                 _analog.update { it.copy(center = center) }
+                applyFocusInput(scanEnded = true)
             }
         }
     }
@@ -2069,6 +2115,11 @@ object Radio : UsbConnector.Listener {
         if (_function.value != Function.RADIO) {
             startRadio()
             if (_function.value != Function.RADIO) return
+        }
+        // the scanner looks at the whole band: full input while it runs, also in Fokus
+        if (Engine.sampleRate() < 1_000_000) {
+            Engine.setAnalogNarrow(false, true)
+            _analog.update { it.copy(sampleRate = Engine.sampleRate()) }
         }
         scanner.start(channels, prefs.scanAuto, prefs.scanThreshold, prefs.scanHangMs, scanHost)
     }
@@ -2386,6 +2437,7 @@ object Radio : UsbConnector.Listener {
         Engine.setDemod(Demod.NFM.id, 12_500)
         Engine.setSquelch(-200f)  // data must never be squelched
         Engine.setAudioMuted(!_pagerListen.value)
+        Engine.setAnalogNarrow(narrowInput(), true)
         pagerTune(_pagerFreq.value)
         pager.start(_pagerFreq.value)
         RadioService.refresh(app)
