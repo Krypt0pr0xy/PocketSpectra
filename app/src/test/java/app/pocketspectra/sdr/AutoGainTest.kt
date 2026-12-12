@@ -709,17 +709,17 @@ class AutoGainTest {
 
     // --- Third review: the way back up, stations that vary, more than eight transmissions ----
 
-    /** The step at which a signal of [levelDb] at the antenna fits under [AutoGain.FIT_DBFS], at most [top]. */
-    private fun fitStep(levelDb: Double, top: Int = gains.last()): Int =
-        gains.lastOrNull { it <= minOf(top, Math.round((AutoGain.FIT_DBFS - levelDb) * 10).toInt()) } ?: gains.first()
+    /** The step at which a signal of [levelDb] at the antenna stays under [lineDbfs] (default [AutoGain.FIT_DBFS]), at most [top]. */
+    private fun fitStep(levelDb: Double, top: Int = gains.last(), lineDbfs: Double = AutoGain.FIT_DBFS): Int =
+        gains.lastOrNull { it <= minOf(top, Math.round((lineDbfs - levelDb) * 10).toInt()) } ?: gains.first()
 
     /**
      * One strong burst (-40 dB, fits at 29.7), then steady weak traffic (4 s overs every 30 or 50 s,
      * gaps shorter than the hold) for 2 hours. Once the burst is forgotten (10 minutes), the gain
-     * goes back up to where the weak station fits, at most the band's 49.6: the station's own overs,
-     * which reach the window's lower edge at the low gain, do not keep it down. A station that
-     * would not fit at the band's gain (-50, -55 dB) takes it only as far as it fits. No over of
-     * the weak station clips.
+     * goes back up, in one step, to where the weak station's overs reach the window's upper edge
+     * (-17 dBFS, where the slow decision leaves them), at most the band's 49.6: the station's own
+     * overs, which reach the window's lower edge at the low gain, do not keep it down. Here every
+     * station takes it only that far (32.8 / 37.2 / 42.1 / 44.5). No over of the weak station clips.
      */
     @Test
     fun weakTrafficAfterABurstDoesNotHoldTheGainDown() {
@@ -731,8 +731,8 @@ class AutoGainTest {
             val o = overs(t0 + 20_000, 4_000, listOf(period - 4_000), t0 + 7_200_000)
             s.run(7_200_000) { t, g -> reading(g, -80.0, if (on(burst, t)) -40.0 else if (on(o, t)) level else null) }
             val what = "station $level dB every ${period / 1000} s"
-            val target = fitStep(level, band)
-            if (level >= -55.0) assertTrue("$what: does not fit at the band's gain", target < band)
+            val target = fitStep(level, band, AutoGain.ANALOG.highDbfs)
+            assertTrue("$what: over the window at the band's gain", target < band)
             val back = burst[0].last + AutoGain.MEMORY_MS + AutoGain.ANALOG.holdMs + 15_000
             val after = s.trace.filter { it.first >= back }
             assertTrue("$what: gains after ${(back - t0) / 1000} s: ${after.map { it.second }.toSet()}", after.all { it.second == target })
@@ -744,7 +744,8 @@ class AutoGainTest {
     /**
      * A station whose overs vary by 3 dB (Gaussian, 6 s every 40 s) for 2 hours: the memory follows
      * the loudest over of the last 10 minutes, it does not ratchet down to the loudest ever. At the
-     * start of every over the gain is at most one step under where that over fits, few changes,
+     * start of nearly every over the gain is at most one step under where that over fits (a few
+     * lie lower: the way back up keeps the overs of the last hold inside the window), few changes,
      * few overs start clipped.
      */
     @Test
@@ -761,7 +762,7 @@ class AutoGainTest {
                 val need = fitStep(loudest(k))
                 s.trace.first { it.first >= o[k].first }.second < gains[maxOf(0, gains.indexOf(need) - 1)]
             }
-            assertEquals("$level dB: overs starting more than a step under where the loudest of the last 10 min fits", emptyList<Int>(), low)
+            assertTrue("$level dB: overs starting more than a step under where the loudest of the last 10 min fits: $low", low.size <= 3)
             assertTrue("$level dB: changes ${s.changes.filter { it.first > t0 }}", s.changesAfter(t0) <= 2 * 9)
             assertTrue("$level dB: overs starting clipped ${s.clippedStarts(o)}", s.clippedStarts(o) <= 5)
             assertTrue("$level dB: rises ${s.changes}", s.noRiseIntoTraffic(o, maxRises = 2 * 4) { k -> lv[k] > loudest(k) + 2.0 })
@@ -783,5 +784,52 @@ class AutoGainTest {
         val strongest = o.filterIndexed { k, _ -> k % levels.size == levels.size - 1 }
         assertEquals(fitStep(-34.0), s.ag.memoryTenth)
         assertEquals("overs of the strongest starting clipped after its first", 0, s.clippedStarts(strongest.drop(1)))
+    }
+
+    // --- Fourth review: the way back up stays inside the window; the floor's margin ----------
+
+    /**
+     * A station whose overs fill much of the time (10-30 s overs, gaps 10-50 s, -25 and -30 dB),
+     * 3 hours: after the first two minutes the gain does not change any more; in particular no rise
+     * is taken back by the slow "too loud" decision (the way back up keeps the overs of the hold
+     * at the window's upper edge, not at the fit line).
+     */
+    @Test
+    fun longOversDoNotUndoARise() {
+        for (level in listOf(-25.0, -30.0)) for (len in listOf(10_000L, 30_000L)) for (gap in listOf(10_000L, 30_000L, 50_000L)) {
+            val s = quietBand(AutoGain.ANALOG)
+            val t0 = s.t
+            val g0 = s.gain
+            val o = overs(t0 + 1_000, len, listOf(gap), t0 + 3 * 3_600_000)
+            s.run(3 * 3_600_000) { t, g -> reading(g, -80.0, if (on(o, t)) level else null) }
+            val what = "station $level dB, overs ${len / 1000} s, gaps ${gap / 1000} s"
+            val c = listOf(t0 to g0) + s.changes.filter { it.first > t0 }
+            val undone = c.indices.drop(1).filter { k -> c[k].second > c[k - 1].second && !on(o, c[k].first) && c.drop(k + 1).any { it.first - c[k].first < 300_000 && it.second < c[k - 1].second } }
+            assertTrue("$what: rises undone ${undone.map { c[it] }}", undone.isEmpty())
+            assertTrue("$what: changes after 2 min ${c.filter { it.first > t0 + 120_000 }}", c.none { it.first > t0 + 120_000 })
+        }
+    }
+
+    /**
+     * After a handheld beside the stick (gain at 0 dB) a weak station (-52 dB, 4 s every 20 s)
+     * reads about 5 dB over the ADC's floor at that gain. It is a signal, not the floor (the margin
+     * is 3 dB): once the handheld is forgotten the gain goes back up only to where its overs stay
+     * inside the window (33.8), not to the band's 49.6, where they would clip.
+     */
+    @Test
+    fun aSignalJustOverTheFloorLimitsTheWayUp() {
+        val s = quietBand(AutoGain.ANALOG)
+        val t0 = s.t
+        val handheld = listOf(t0 + 1_000 until t0 + 6_000)
+        val o = overs(t0 + 2_000, 4_000, listOf(16_000L), t0 + 600_000)
+        s.run(600_000) { t, g -> reading(g, -80.0, if (on(handheld, t)) -10.0 else if (on(o, t)) -52.0 else null) }
+        assertEquals("lowest", 0, s.trace.minOf { it.second })
+        val r = reading(0, -80.0, -52.0)[1]
+        assertTrue("reading at 0 dB $r", r > -55.0 + AutoGain.NEAR_FLOOR_DB)
+        val after = s.trace.filter { it.first > handheld[0].last + AutoGain.ANALOG.holdMs + 15_000 }
+        // at 0 dB the ADC's floor adds to the station's reading: first a step under its place, then there
+        val top = fitStep(-52.0, lineDbfs = AutoGain.ANALOG.highDbfs)
+        assertTrue("gains after the handheld ${after.map { it.second }.toSet()}", after.all { it.second in gains[gains.indexOf(top) - 1]..top } && s.gain == top)
+        assertEquals("overs starting clipped after the handheld", 0, s.clippedStarts(o.filter { it.first > handheld[0].last }))
     }
 }

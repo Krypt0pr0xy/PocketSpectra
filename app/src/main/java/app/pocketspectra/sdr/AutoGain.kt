@@ -40,10 +40,11 @@ import app.pocketspectra.i18n.tr
  *   the median of the 150 ms readings: the level between bursts, not raised by them or by AM
  *   peaks; an over that fills one window does not count.
  * - **Back up to the band's own gain**, in one step, never above a remembered transmission's step,
- *   and only as far as every reading of the last [Profile.holdMs] would still fit under
- *   [FIT_DBFS] there ([reach]): no reading of the hold may have clipped, and the traffic that goes
- *   on (also one too weak to count as a sighting at the low gain) is among the readings checked.
- *   A signal there most of the hold is the band's level: it is kept inside the window.
+ *   and only as far as every reading of the last [Profile.holdMs] would stay at or under the
+ *   window's upper edge there ([reach]), where the slow decision leaves it, so a rise is never
+ *   taken back by the "too loud" rule: no reading of the hold may have clipped, and the traffic
+ *   that goes on (also one too weak to count as a sighting at the low gain) is among the readings
+ *   checked.
  * - **Beyond the band's own gain, slowly and held**: one step per [Profile.settleMs] +
  *   [Profile.intervalMs], only when no reading of the last [Profile.holdMs] was strong (clipping,
  *   or loud enough that the step up would bring it into the window). That a reading counts as
@@ -54,7 +55,7 @@ import app.pocketspectra.i18n.tr
  *
  * Every path that raises the gain waits for the hold (without a clipped reading on the way back,
  * without a strong one beyond); none can act at the rate of traffic, and none takes the gain
- * where a reading of the hold would not fit. The exceptions are acquisition (on events) and the
+ * where a reading of the hold would lie over the window. The exceptions are acquisition (on events) and the
  * one correction of a blind 20 dB step down made where clipping compressed the level: the first
  * clean reading of the same transmission measures the signal, and the gain goes to where it fits
  * if that is higher. A blind step happens only when an over clips near full scale, which the
@@ -214,7 +215,7 @@ class AutoGain(val profile: Profile) {
          * One slow decision from a window: down on clipping (one step, two on heavy clipping) or a
          * level over the window (to the window's middle, at least one step), down to [limit] (where the remembered strong signal fits) when above it.
          * Up only when nothing clips. Back to the band's own gain [band] in one step, but not above
-         * [reach] (where every reading of the hold still fits); beyond it one step and only when
+         * [reach] (where every reading of the hold stays inside the window); beyond it one step and only when
          * [quiet] (no strong reading during the hold); never above [limit].
          */
         fun decide(p: Profile, clip: Double, levelDbfs: Double, gains: List<Int>, current: Int, quiet: Boolean, limit: Int = Int.MAX_VALUE, band: Int = current, reach: Int = if (quiet) Int.MAX_VALUE else current): Int {
@@ -355,23 +356,19 @@ class AutoGain(val profile: Profile) {
     }
 
     /**
-     * How far the gain may go back up towards the band's own gain at [current]: the highest gain
-     * at which every reading of the last hold still fits under [FIT_DBFS] (its level referred to
-     * the antenna, reading minus gain) and the window's level stays under [Profile.highDbfs];
-     * [Int.MIN_VALUE] if a reading of the hold clipped (its level is unknown). Readings within
-     * [NEAR_FLOOR_DB] of the quietest one since acquisition are the floor (at a low gain the ADC's
-     * own), which says nothing about the antenna.
+     * How far the gain may go back up towards the band's own gain: the highest gain at which every
+     * reading of the last hold would stay at or under the window's upper edge [Profile.highDbfs]
+     * (its level referred to the antenna, reading minus gain), where the slow decision leaves it:
+     * a rise never lands where the "too loud" rule takes it back. [Int.MIN_VALUE] if a reading of
+     * the hold clipped (its level is unknown). Readings within [NEAR_FLOOR_DB] of the quietest one
+     * since acquisition are the floor (at a low gain the ADC's own), which says nothing about the
+     * antenna.
      */
-    private fun reach(current: Int): Int {
+    private fun reach(): Int {
         if (recent.any { it.clipped }) return Int.MIN_VALUE
         val quiet = floorDbfs + NEAR_FLOOR_DB
-        var r = recent.filter { it.rms > quiet }.maxOfOrNull { it.rms - it.gain / 10.0 }
-            ?.let { Math.round((FIT_DBFS - it) * 10).toInt() } ?: Int.MAX_VALUE
-        // a signal there most of the hold is the band's level (the slow decision keeps the median
-        // inside the window): not above the gain that keeps it there
-        val median = recent.map { it.rms - it.gain / 10.0 }.sorted()[recent.size / 2] + current / 10.0
-        if (median > quiet) r = minOf(r, current + Math.round((profile.highDbfs - median) * 10).toInt())
-        return r
+        return recent.filter { it.rms > quiet }.maxOfOrNull { it.rms - it.gain / 10.0 }
+            ?.let { Math.round((profile.highDbfs - it) * 10).toInt() } ?: Int.MAX_VALUE
     }
 
     /**
@@ -538,7 +535,7 @@ class AutoGain(val profile: Profile) {
                 return null
             }
         }
-        val g = decide(p, clipped, lvl, sorted, current, quiet = quiet, limit = limit, band = bandTenth, reach = reach(current))
+        val g = decide(p, clipped, lvl, sorted, current, quiet = quiet, limit = limit, band = bandTenth, reach = reach())
         // the band's own gain moves with what the band asks for, not with a strong signal
         if ((g < current && clipped <= p.clipDown && lvl > p.highDbfs) || g > bandTenth) bandTenth = g
         if (g < current && clipped > p.clipDown) remember(g, now, sorted)  // it clipped here
