@@ -5574,5 +5574,25 @@
 [
 "Für unterwegs kannst du Straßenkarten für deine Region herunterladen (Karte → „Karten“).",
 "ui/Onboarding.kt:99"
+],
+[
+"Freigabe …",
+"AppUi.kt:379"
+],
+[
+"Angehalten: Es wird weiter empfangen, der neue Text erscheint mit „Fortsetzen“.",
+"ui/RttyScreen.kt:148"
+],
+[
+"wird abgeglichen …",
+"ui/SatelliteScreen.kt:298"
+],
+[
+"Bitte abgleichen, Vorhersage wird ungenau",
+"ui/SatelliteScreen.kt:300"
+],
+[
+" Schalte „Nur ACARS-Nachrichten“ aus, um alle Rahmen zu sehen.",
+"ui/Vdl2Screen.kt:121"
 ]
 ]
