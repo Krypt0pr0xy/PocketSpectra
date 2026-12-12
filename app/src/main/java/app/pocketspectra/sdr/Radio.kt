@@ -1501,7 +1501,8 @@ object Radio : UsbConnector.Listener {
     }
 
     /**
-     * The whole band for the tuner filter while a scanner or a search measures or hops across it:
+     * The whole band for the tuner filter while a scanner or a search measures or hops across it,
+     * and while the gain control measures what the front end sees ([gainWide]):
      * the scanners, and the TETRA, Tetrapol and P25 searches (their range is the band or more, so no
      * write per hop). Before a scanner starts this is set at once ([starting]), so its first
      * measurement already has it; when a scan or search ends it is taken back at once, and the poll
@@ -1512,7 +1513,7 @@ object Radio : UsbConnector.Listener {
         if (!Engine.loaded) return@synchronized
         Engine.setTunerFilterWhole(
             scanStarting || scanner.running || sondeScanner.running || voiceScanner.running ||
-                _tetraSearching.value || _tetrapolSearching.value || _p25Searching.value,
+                _tetraSearching.value || _tetrapolSearching.value || _p25Searching.value || gainWide,
         )
     }
 
@@ -1887,6 +1888,9 @@ object Radio : UsbConnector.Listener {
     private var autoGainStored: Int? = null  // what is stored for this stick under autoGainWhere
     private var autoGainFilter = 0     // tuner filter width (Hz, 0 = none or unknown) at the last look
     private var autoGainFilterTop = 0  // the widest since the last acquisition or rise: wider is new
+    /** The gain control measures the whole band ([AutoGain.wantsWide]): the tuner filter is opened for it. */
+    @Volatile private var gainWide = false
+    private var autoGainWideSeen = false  // [gainWide] at the last look of the poll loop
     /** Restarts of the gain measurement because the tuner filter changed (for the tests). */
     internal var autoGainFilterRestarts = 0
         private set
@@ -1930,12 +1934,15 @@ object Radio : UsbConnector.Listener {
         autoGainDirect = directSamplingActive()
         if (s.gain != Engine.GAIN_AUTO || profile == null || gains.isEmpty() || _playback.value != null || autoGainDirect) {
             if (autoGain != null || _autoGainDb.value != null) { autoGain = null; _autoGainDb.value = null; _autoGainProfile.value = "" }
+            setGainWide(false)
             Engine.setGain(s.gain)
             return
         }
         val where = autoGainWhere(f)
         if (autoGain?.profile == profile && autoGainWhere == where) { Engine.setGain(autoGainTenth); return }
         autoGain = AutoGain(profile).also { it.acquire(gainClock()) }
+        setGainWide(true)  // acquisition measures the whole band, before the first reading
+        autoGainWideSeen = true
         autoGainWhere = where
         val stored = deviceKey?.let { prefs.autoGainFor(it, where) }
         autoGainStored = stored
@@ -1983,6 +1990,17 @@ object Radio : UsbConnector.Listener {
         val center = Engine.centerFrequency()
         val rate = Engine.sampleRate()
         val filter = tunerFilterWidth()
+        val ownWidth = gainWide != autoGainWideSeen
+        autoGainWideSeen = gainWide
+        if (ownWidth && center == autoGainCenter && rate == autoGainRate) {
+            // the filter opened or narrowed for the control's own wide measurement: measured anew
+            // at the new width (the engine skipped what came before), no check, no acquisition
+            autoGainFilter = filter
+            if (!gainWide) autoGainFilterTop = filter
+            Engine.takeLevel()
+            ag.restart(now)
+            return
+        }
         if (center != autoGainCenter || rate != autoGainRate || filter != autoGainFilter) {
             // the engine skips the samples from before the change itself (flushSettling, restartLevel)
             val far = rate != autoGainRate || (center != autoGainCenter && (f == Function.DAB || kotlin.math.abs(center - autoGainCenter) > GAIN_ACQUIRE_HZ))
@@ -1994,6 +2012,7 @@ object Radio : UsbConnector.Listener {
             if (far) {
                 autoGainFilterTop = filter
                 ag.acquire(now, if (dabScan) DAB_SCAN_ROUNDS else AutoGain.ACQUIRE_ROUNDS)
+                setGainWide(true)
             } else {
                 // a small retune or another tuner filter width (function, shown band, NCO step):
                 // measured anew, memory and band gain kept; wider than any width since the last
@@ -2005,7 +2024,9 @@ object Radio : UsbConnector.Listener {
             }
             return
         }
-        val g = ag.step(Engine.takeLevel(), now, controlGains(), autoGainTenth)
+        // narrowed: the tuner filter is narrower than what the front end sees (the switch, Fokus)
+        val narrowed = Engine.tunerFilter().getOrElse(0) { -1 } == 1
+        val g = ag.step(Engine.takeLevel(), now, controlGains(), autoGainTenth, narrowed)
         if (g != null) {
             AppLog.i("Gain auto ${ag.profile.name}: ${autoGainTenth / 10.0} -> ${g / 10.0} dB" + if (ag.acquiring) " (Einmessen)" else "")
             if (g > autoGainTenth) autoGainFilterTop = filter  // found at this width: a wider one is news again
@@ -2014,7 +2035,15 @@ object Radio : UsbConnector.Listener {
             Engine.takeLevel()
             _autoGainDb.value = g / 10f
         }
+        setGainWide(ag.wantsWide)
         storeAutoGain(ag, f, dabScan)
+    }
+
+    /** Opens the tuner filter for the gain control's measurement of the whole band, or gives it back; at once, not at the next poll. */
+    private fun setGainWide(on: Boolean) {
+        if (gainWide == on) return
+        gainWide = on
+        syncTunerWhole()
     }
 
     /**

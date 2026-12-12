@@ -214,8 +214,8 @@ class RadioFunctionTest {
             center = 146_000_000L  // 1 MHz: same band, measured again only
             ticks(1_500)
             assertEquals(g0, fake.last("setGain"))
-            center = 446_000_000L  // 300 MHz away: found anew
-            ticks(1_500)
+            center = 446_000_000L  // 300 MHz away: found anew (a quiet band near the ADC's floor: one more round)
+            ticks(2_500)
             val g1 = fake.last("setGain") as Int
             assert(g1 >= g0 + 150) { "band change: $g0 -> $g1" }
             center = 145_000_000L; ticks(2_000)  // back to the strong station (found anew, down)
@@ -224,7 +224,7 @@ class RadioFunctionTest {
             ticks(300)
             rate = 2_400_000  // another sample rate on a quiet centre: found anew
             fake.answers["takeLevel"] = { doubleArrayOf(0.0, -75.0 + (fake.last("setGain") as Int) / 10.0, 300_000.0) }
-            ticks(1_500)
+            ticks(2_500)
             assert((fake.last("setGain") as Int) >= g2 + 150) { "rate change: $g2 -> ${fake.last("setGain")}" }
         } finally { clearStick() }
     }
@@ -372,7 +372,7 @@ class RadioFunctionTest {
         try {
             Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
             start(Function.RADIO)
-            ticks(2_000)
+            ticks(3_000)
             level = -45.0; ticks(3_000)  // a strong over: remembered
             level = -80.0; ticks(2_000)
             val g0 = fake.last("setGain") as Int
@@ -434,6 +434,42 @@ class RadioFunctionTest {
     }
 
     /**
+     * Behind the narrowed tuner filter the acquisition measures the whole band: the filter is opened
+     * for it (before the first reading) and narrowed again after it, without a check or a second
+     * acquisition; strong stations outside the filter then keep the gain where the whole band stays
+     * inside the window, also a minute and more later (1.17.1 jumped up after one or two minutes).
+     */
+    @Test fun gainAcquisitionMeasuresTheWholeBand() {
+        set(Radio, "_device", DeviceState.Connected("fake", r820t))
+        deviceKey.set(Radio, null)
+        fake.answers["centerFrequency"] = { 98_000_000L }
+        fake.answers["sampleRate"] = { 1_920_000 }
+        fun whole() = fake.last("setTunerFilterWhole") == true
+        fake.answers["tunerFilter"] = { if (whole()) intArrayOf(0, 1_950_000) else intArrayOf(1, 900_000) }
+        // inside the filter a station at -55 dB, outside it three at -30/-33/-36 dB (together -27.5 dB)
+        fake.answers["takeLevel"] = {
+            val g = (fake.last("setGain") as? Int ?: 0) / 10.0
+            val rms = (if (whole()) -27.5 else -55.0) + g
+            doubleArrayOf(if (rms > -8) 0.01 else 0.0, minOf(rms, -1.0), 300_000.0)
+        }
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO, tunerFilter = true) }
+            Radio.setDemod(Demod.WFM)
+            start(Function.RADIO)
+            assertEquals("opened before the first reading", true, fake.last("setTunerFilterWhole"))
+            ticks(3_000)
+            assertEquals("narrowed again after the acquisition", false, fake.last("setTunerFilterWhole"))
+            assertEquals("no check, no second acquisition", 0, quickStarts(150_000))
+            val g = fake.last("setGain") as Int
+            assert(-27.5 + g / 10.0 <= AutoGain.ANALOG.highDbfs) { "whole band at ${-27.5 + g / 10.0} dBFS (gain $g)" }
+        } finally {
+            listOf("centerFrequency", "sampleRate", "tunerFilter", "takeLevel").forEach { fake.answers.remove(it) }
+            clearStick()
+            Radio.stop(); idle()
+        }
+    }
+
+    /**
      * The front end's hook: narrower keeps what is known (here the memory of a strong over, which
      * holds the gain down), wider may step down at once.
      */
@@ -443,7 +479,7 @@ class RadioFunctionTest {
         try {
             Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
             start(Function.RADIO)
-            ticks(2_000)
+            ticks(3_000)
             val top = fake.last("setGain") as Int
             level = -45.0; ticks(3_000)  // a strong over: down to where it fits, remembered
             level = -80.0; ticks(2_000)
@@ -908,13 +944,17 @@ class RadioFunctionTest {
         var width = 900_000
         fake.answers["tunerFilter"] = { intArrayOf(1, width) }
         fake.answers["sampleRate"] = { 1_920_000 }
+        fake.answers["takeLevel"] = { doubleArrayOf(0.0, -25.0, 300_000.0) }  // inside the window: the acquisition ends
         try {
             Radio.updateSettings { it.copy(tunerFilter = false) }
             assertEquals(false, fake.last("setTunerFilter"))
             Radio.updateSettings { it.copy(tunerFilter = true, gain = -1) }
             assertEquals(true, fake.last("setTunerFilter"))
+            Radio.gainClock = realClock  // the poll loop runs on its own here
             start(Function.RADIO)
-            pump(400)
+            // the gain control's acquisition measures the whole band, then gives it back
+            assertEquals(true, fake.last("setTunerFilterWhole"))
+            pump(2_500)
             assertEquals(TunerFilter(1, 900_000), Radio.tunerFilter.value)
             assertEquals(false, fake.last("setTunerFilterWhole"))
             val restarts = Radio.autoGainFilterRestarts
@@ -938,13 +978,14 @@ class RadioFunctionTest {
                 val first = calls.indexOfFirst { it == "setHwFrequency" || it == "peekSpectrum" }
                 assert(first < 0 || whole < first) { "$what: whole band only after $first ($calls)" }
                 stopScan(); idle()
-                pump(300)
+                pump(2_000)  // and after the gain control's measurement of the whole band, if one started
                 assertEquals("$what: narrow again after the scan", false, fake.last("setTunerFilterWhole"))
             }
             Radio.stop(); idle()
             assertEquals(null, Radio.tunerFilter.value)
         } finally {
-            listOf("tunerFilter", "sampleRate").forEach { fake.answers.remove(it) }
+            Radio.gainClock = { clock }
+            listOf("tunerFilter", "sampleRate", "takeLevel").forEach { fake.answers.remove(it) }
             Radio.stop(); idle()
         }
     }
