@@ -29,6 +29,11 @@ std::atomic<int64_t> appliedBw{-1};
 std::atomic<int> bwCalls{0};
 std::atomic<bool> bwFails{false};
 std::atomic<uint64_t> deliveredAtBw{0};  // bytes delivered when the width was last written
+// samples tagged by the filter: before a width change fillBefore, then settleBytes of 0x77 (the tuner
+// settling), then 0xAA; -1: the counting pattern
+std::atomic<int> fillBefore{-1};
+std::atomic<int> settleLeft{0};
+std::atomic<bool> filterChanged{false};
 // One stick that hangs while the others keep streaming; its reader ignores cancel until released.
 std::atomic<rtlsdr_dev*> lastOpened{nullptr};
 std::atomic<rtlsdr_dev*> hangDev{nullptr};
@@ -86,6 +91,7 @@ int rtlsdr_set_tuner_bandwidth(rtlsdr_dev_t* d, uint32_t bw) {
     if (fake::bwFails) { ctl(); return -1; }
     fake::lastBw = bw;
     fake::deliveredAtBw = fake::delivered.load();
+    if (fake::fillBefore >= 0) { fake::settleLeft = 100000; fake::filterChanged = true; }
     d->bw = bw;
     fake::appliedBw = bw > 0 ? bw : d->rate;
     return ctl();
@@ -115,7 +121,15 @@ int rtlsdr_read_async(rtlsdr_dev_t* d, rtlsdr_read_async_cb_t cb, void* ctx, uin
                 buf[i + 1] = (uint8_t)std::lround(127.5 + 40 * std::sin(d->ph) + a2 * std::sin(d->ph2) + noise(rng));
             }
         } else {
-            for (auto& b : buf) b = d->next++;
+            if (fake::fillBefore >= 0) {
+                for (auto& b : buf) {
+                    if (!fake::filterChanged) b = (uint8_t)fake::fillBefore.load();
+                    else if (fake::settleLeft > 0) { b = 0x77; fake::settleLeft--; }
+                    else b = 0xAA;
+                }
+            } else {
+                for (auto& b : buf) b = d->next++;
+            }
         }
         cb(buf.data(), len, ctx);
         fake::delivered += len;

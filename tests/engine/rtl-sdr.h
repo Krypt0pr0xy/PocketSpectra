@@ -31,6 +31,9 @@ extern std::atomic<int64_t> appliedBw;  // width in force as librtlsdr applies i
 extern std::atomic<int> bwCalls;        // tuner bandwidth requests
 extern std::atomic<bool> bwFails;       // tuner bandwidth writes fail
 extern std::atomic<uint64_t> deliveredAtBw;  // bytes delivered when the width was last written
+extern std::atomic<int> fillBefore;     // >= 0: samples of this value until the width changes, then 100 kB of 0x77, then 0xAA
+extern std::atomic<int> settleLeft;
+extern std::atomic<bool> filterChanged;
 extern std::atomic<int> controlCalls;   // register writes (would block on a hung stick)
 extern std::atomic<bool> stall;         // stop delivering samples, like a hung stick
 extern std::atomic<uint64_t> delivered; // bytes handed to the callback

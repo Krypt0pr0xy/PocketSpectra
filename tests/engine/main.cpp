@@ -247,15 +247,25 @@ static void tunerFilterTests(Engine& e) {
     CHECK(fake::lastBw == 900000, "tuner filter after the scan: narrow again (%lld)", (long long)fake::lastBw.load());
     // the raw recording keeps the whole band from its first sample: what was taken before the width
     // changed, and while the tuner settles (40 ms, here 2 x 76.8 kB), does not go into the file
+    // (the fake tags its samples: 0x55 before the change, 100 kB of 0x77 while the tuner settles, then 0xAA)
+    const int64_t tx = fake::txFreq;
+    fake::txFreq = 0;
+    fake::filterChanged = false;
+    fake::fillBefore = 0x55;
     std::this_thread::sleep_for(milliseconds(300));
     CHECK(e.recordIq("/tmp/engine_test_tf.cu8") && fake::lastBw == 0, "tuner filter during a raw recording: automatic at once (%lld)", (long long)fake::lastBw.load());
     std::this_thread::sleep_for(milliseconds(800));
-    {
-        const uint64_t since = fake::delivered - fake::deliveredAtBw, rec = e.iqRec.bytes();
-        CHECK(rec > 0 && rec + 100000 <= since, "raw recording starts after the settling: %llu bytes recorded, %llu delivered since the width changed",
-              (unsigned long long)rec, (unsigned long long)since);
-    }
     e.recordIq("");
+    fake::fillBefore = -1;
+    fake::txFreq = tx;
+    {
+        FILE* f = fopen("/tmp/engine_test_tf.cu8", "rb");
+        size_t n = 0, early = 0;
+        int c;
+        while (f && (c = fgetc(f)) != EOF) { n++; if (c != 0xAA) early++; }
+        if (f) fclose(f);
+        CHECK(n > 100000 && early == 0, "raw recording starts after the width change and the settling: %zu bytes, %zu from before", n, early);
+    }
     unlink("/tmp/engine_test_tf.cu8");
     CHECK(fake::lastBw == 900000, "tuner filter after the raw recording: narrow again (%lld)", (long long)fake::lastBw.load());
     e.setTunerFilter(false);
