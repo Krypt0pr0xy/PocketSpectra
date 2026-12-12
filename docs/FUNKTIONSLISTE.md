@@ -54,7 +54,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | A-14 | Suche nach rtl_tcp-Servern im WLAN: einmal beim Start ohne Stick (nicht unter der Einführung) und auf Knopfdruck, mit Fortschritt und „Abbrechen“; listet Server, die sich per DNS-SD (`_rtl_tcp._tcp`) ankündigen, nur mit einer Adresse im eigenen Netz wie bei der Abfrage und mit bereinigtem Namen, und fragt nur Adressen des eigenen privaten Netzes (10/8, 172.16/12, 192.168/16), höchstens das eigene /24, nie ein öffentliches Netz; ein gefundener Server, auch der zuletzt benutzte, wird nur angeboten: kein Verbinden und kein Wechsel des Stick-Anschlusses ohne Tipp | Einstellungen, Hinweis „Kein Stick“ | `junit:ScanPlanTest` `junit:NsdBrowserTest` `junit:NetSearchTest` | ja |
 | A-15 | Wechsel zwischen Funktionen (Prüfung gegen eine nachgebildete Engine): jede Funktion startet und stoppt sauber; keine hinterlässt der nächsten Stummschaltung, Lautstärke, AFC oder Morse-Decoder; Einstellungsänderung behält die AFC der Funktion; nach einem Anruf wieder Ton; Audiofokus folgt Betriebsart und „Mithören“; gestoppter Suchlauf schaltet nicht nachträglich stumm; TETRA-, Tetrapol- und P25-Suche enden mit der Funktion, ohne umzustellen; abgebrochenes Verbinden kreuzt das nächste nicht; Start ohne Stick (auch DAB+) folgt dem Stick, „Stopp“ sagt ihn ab; Überflug, der vorbei ist, startet nicht; Decoder-Schleifen überstehen eine fehlerhafte Runde; Störlinien von Hand gehören zu ihrem Stick | überall | `junit:RadioFunctionTest` | ja |
 
-## V – Voice: Analog
+## V – Analog
 
 | Nr | Funktion | Wo | Automatisch geprüft | Gerätetest |
 |---|---|---|---|---|
@@ -78,7 +78,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | V-18 | Fester schmaler Kanal: Stick mit 240 kS/s statt 1,92 MS/s | Analog | `host:dmr` `galerie:g34c_radio_ukw_110` | ja |
 | V-19 | Morse-Decoder bei CW: schreibt den Text unter dem Spektrum mit, zeigt das Tempo (WPM), Löschen; folgt Tempo und Ton (±100 Hz), schreibt ohne klaren Ton nichts | Analog, CW | `host:cw` `junit:CwStateTest` `ui:V-19` `galerie:g01g_radio_cw` | ja |
 
-## D – Voice: DMR / dPMR
+## D – Digital: DMR / dPMR
 
 | Nr | Funktion | Wo | Automatisch geprüft | Gerätetest |
 |---|---|---|---|---|
@@ -116,14 +116,14 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | F-08 | Flugzeuge bleiben nach der letzten Nachricht 10 min in Liste und Karte, mit den zuletzt bekannten Werten (Rufzeichen, Höhe, Position); nach 1 min ohne Nachricht abgeblendet mit „Zuletzt gehört vor n min“ | ADS-B | `junit:AdsbTest` | – |
 | F-09 | Eigene Verstärkungsregelung bei „Automatisch“: Pegel und Übersteuerung des Sticks gemessen, Gain in Tuner-Stufen nachgeführt (Rauschen ca. −30 dBFS wie dump1090-fa), je Stick gespeichert, Anzeige „Gain auto“ | ADS-B | `junit:AutoGainTest` | ja |
 
-## I – 433 MHz
+## I – Digital: Sensoren
 
 | Nr | Funktion | Wo | Automatisch geprüft | Gerätetest |
 |---|---|---|---|---|
-| I-01 | Funksensoren erkennen (rtl_433, über 250 Arten) | 433 MHz | `host:ism` `ui:I-01` `galerie:g09_433` | ja |
-| I-02 | Bänder 433,92 / 868,3 / 315 / 915 MHz | 433 MHz | `ui:I-02` | ja |
-| I-03 | Signalanalyse (OOK/FSK, Pulse, Decoder-Vorschlag), Rohsignal teilen | 433 MHz | `ui:I-03` `galerie:g10_433_analyse` | ja |
-| I-04 | Zähler „n Funksignale empfangen, davon m von einem bekannten Gerät“ (rtl_433-Statistik alle 10 s, auch im Fehlerbericht) mit Sprung zur Signalanalyse, wenn Signale ankommen, die kein Decoder kennt | 433 MHz | `junit:Rtl433RunnerTest` | ja |
+| I-01 | Funksensoren erkennen (rtl_433, über 250 Arten) | Digital → Sensoren | `host:ism` `ui:I-01` `galerie:g09_433` | ja |
+| I-02 | Bänder 433,92 / 868,3 / 315 / 915 MHz | Digital → Sensoren | `ui:I-02` | ja |
+| I-03 | Signalanalyse (OOK/FSK, Pulse, Decoder-Vorschlag), Rohsignal teilen | Digital → Sensoren | `ui:I-03` `galerie:g10_433_analyse` | ja |
+| I-04 | Zähler „n Funksignale empfangen, davon m von einem bekannten Gerät“ (rtl_433-Statistik alle 10 s, auch im Fehlerbericht) mit Sprung zur Signalanalyse, wenn Signale ankommen, die kein Decoder kennt | Digital → Sensoren | `junit:Rtl433RunnerTest` | ja |
 
 ## G – Digital
 

@@ -35,24 +35,23 @@ Der Stick kann auch an einem anderen Rechner im Heimnetz stecken, z. B. an einem
 **Server suchen:** „Server im Netzwerk suchen“ (in den Einstellungen und im Hinweis „Kein Stick“) listet Server, die sich per DNS-SD als `_rtl_tcp._tcp` ankündigen (Einrichtung: [RTL_TCP_SERVER.md](RTL_TCP_SERVER.md)) und im eigenen Netz liegen, und fragt die Adressen des eigenen WLANs nach einem rtl_tcp-Server ab – nur in privaten Netzen (192.168.x.x, 10.x.x.x, 172.16–31.x.x) und höchstens 253 Adressen; Fortschritt und „Abbrechen“ stehen daneben. Startet die App ohne Stick, sucht sie einmal von selbst. Gefundene Server stehen als Knöpfe da; erst ein Tipp verbindet und stellt den Anschluss auf „Netzwerk“. Ein belegter Server (ein anderes Gerät ist verbunden) meldet sich nicht und fehlt in der Liste.
 
 ### Aufbau der App
-Unten (bzw. auf Tablets und im Querformat links) liegen sechs Bereiche:
+Unten (bzw. auf Tablets und im Querformat links) liegen fünf Bereiche:
 
 | Bereich | Inhalt |
 |---|---|
-| **Voice** | Analog: UKW, Flugfunk, Amateurfunk, PMR, Kurzwelle … mit Spektrum, Speicher, Scanner und CTCSS/DCS; DMR / dPMR / M17; D-STAR und YSF (Anzeige, wer sendet, ohne Sprache) |
+| **Analog** | UKW, Flugfunk, Amateurfunk, PMR, Kurzwelle … mit Spektrum, Speicher, Scanner und CTCSS/DCS |
+| **Digital** | Sensoren (Funksensoren und Signalanalyse), DMR / dPMR / M17 mit D-STAR und YSF (Anzeige, wer sendet, ohne Sprache), Pager, SSTV-Bilder, Wetterfax, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25 |
 | **DAB+** | Digitalradio |
 | **ADS-B** | Flugzeuge in der Nähe auf der Karte |
-| **433 MHz** | Funksensoren und Signalanalyse |
-| **Digital** | Pager, SSTV-Bilder, Wetterfax, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25 |
 | **Extras** | Bandplan und Antennenrechner, auch ohne Stick |
 
 Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an einem Bereich zeigt, dass dort gerade empfangen wird. Es kann immer nur eine Empfangsart gleichzeitig laufen, weil der Stick nur einen Frequenzbereich auf einmal sieht.
 
 ---
 
-## 2. Voice
+## 2. Analog und DMR / dPMR / M17
 
-Oben wählst du zwischen **Analog** (der Empfänger für alle Bänder) und **DMR / dPMR / M17** (digitaler Sprechfunk; dort auch D-STAR und YSF, bei denen die App anzeigt, wer sendet).
+**Analog** ist der Empfänger für alle Bänder. **DMR / dPMR / M17** (digitaler Sprechfunk; dort auch D-STAR und YSF, bei denen die App anzeigt, wer sendet) liegt unter **Digital** als zweiter Reiter.
 
 ### Analog
 
@@ -162,7 +161,7 @@ Flugzeuge senden auf 1090 MHz Position, Höhe, Geschwindigkeit und Rufzeichen. A
 
 ---
 
-## 5. 433 MHz
+## 5. Sensoren (unter Digital)
 
 **Geräte erkennen:** Über 250 Arten von Funksensoren werden erkannt, z. B. Funkthermometer, Wetterstationen, Funkschalter und Reifendrucksensoren. Wähle das Band (433,92 / 868,3 / 315 / 915 MHz) und tippe auf Start. Jeder erkannte Sensor erscheint als Karte mit seinen Messwerten.
 
@@ -262,7 +261,6 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
   - **Automatisch gefunden** (Schalter „Störlinien automatisch erkennen“ unter Einstellungen → Störungen, Standard: an; darunter die Zahl der gefundenen Linien und „Neu lernen“): Die App sucht nur Linien, die kein Sender haben kann: über lange Zeit gleichmäßig und unmoduliert und dazu genau auf einer Oberwelle des 28,8-MHz-Quarzes im Stick oder mit der Abstimmung wandernd. Solche Linien werden **angezeigt (im Spektrum ein leeres Dreieck mit gestrichelter Linie), aber im gehörten oder dekodierten Kanal nicht entfernt**, denn dort könnten sie das gewünschte Signal sein. Der Scanner und die Trägersuche überspringen sie. Nur bei DAB+, AIS und ACARS werden sie außerhalb des Spektrums, das der Decoder nutzt, entfernt; dann sind sie wie jede entfernte Linie mit gefülltem Dreieck markiert und im Wasserfall ausgeblendet. Kurz: gefülltes Dreieck = wird gerade entfernt, leere Raute = von Hand markiert, aber gerade nicht entfernt, leeres Dreieck mit gestrichelter Linie = automatisch gefunden, nur angezeigt.
   - **Was sich gegenüber 1.13 und 1.14 geändert hat:** Automatisch gefundene Linien wurden damals auch im Empfangskanal entfernt, und die App suchte selbst nach dem Störkamm eines Netzteils. Beides hat echte Sender getroffen (Träger auf einem Kanalraster, Mittelwellensender, ein Träger genau auf dem gehörten Kanal). Einen Netzteilkamm markierst du deshalb jetzt von Hand, Linie für Linie.
   - **Werksabgleich** (Einstellungen → Störungen → „Werksabgleich starten“, nur mit dem Stick am Handy): Antenne abschrauben und einen **50-Ω-Abschlusswiderstand** auf die Antennenbuchse stecken, dann starten und die Rückfrage bestätigen. Der Stick fährt bei voller Verstärkung seinen ganzen Bereich 24–1766 MHz ab, etwa 5 Minuten; jeder Frequenz schaut er dabei von zwei Stick-Mitten aus zu. Ohne Antenne kann jede schmale Linie über dem Rauschen nur vom Stick, dem USB-Kabel oder dem Handy kommen. Eine Linie an derselben Frequenz aus beiden Mitten heißt **feste Störlinie**, eine an derselben Stelle neben der Mitte in vielen Schritten **mitlaufende**; eine, die nur einmal auftaucht, wird nicht übernommen. Das Ergebnis gilt für diesen Stick und bleibt gespeichert (Datum, Anzahl, Liste, „Abgleich löschen“). Mit **„Werksabgleich verwenden“** (Standard: an) wirkt es in zwei Stufen: In Hardware legt die App beim Umstimmen die Stick-Mitte (300 kHz über oder unter den Sender, oder 450/200 kHz) so, dass der Empfangskanal keine mitlaufende Linie trifft und das Tunerfilter möglichst viele feste Linien gar nicht erst durchlässt. In Software entfernt sie feste Linien wie von Hand markierte. **Kein Signal geht dabei verloren:** nie auf dem Träger des eingestellten Senders, und nicht, solange auf der Frequenz einer Linie ein Signal liegt, das mehr als 6 dB stärker ist als die beim Abgleich gemessene Linie (dann ist dort ein Sender, und die Kerbe bleibt aus). Kamen beim Abgleich viele breite Signale vor, war wohl noch eine Antenne angeschlossen: Dann sagt die App das, und du wiederholst den Abgleich mit Abschlusswiderstand. Ein laufender Empfang wird für den Abgleich beendet; startest du währenddessen eine Funktion, bricht er ab, ohne etwas zu speichern.
-- **Störlinien** (schmale Linien vom Ladegerät, vom Netzteil oder vom Stick selbst) erkennt, markiert und entfernt die App nicht mehr; bis 1.16.2 taten das Kerbfilter in der App. Unerwünschte Signale hält nur noch das Filter im Tuner fern (oben). Liegt eine Linie im Empfangskanal, hilft nur, anders abzustimmen oder die Störquelle vom Stick zu entfernen. Der Scanner sperrt solche Linien selbst als „Störträger“ (siehe Scanner), ohne etwas aus dem Signal zu nehmen. Die Mitte des Sticks (seine Gleichspannungsspitze) wird im Spektrum nicht mehr geglättet, sie ist als schmale Spitze in der Mitte jedes Spektrums zu sehen. Der analoge Empfänger (Radio, Sprechfunk, Pager, Sonden und die anderen Funktionen über ihn) stimmt Sender immer neben sie ab; bei 433 MHz und Meteor-LRPT liegt die eingestellte Frequenz in der Mitte, dort steht die Spitze also auf ihr.
 - **Über Pocket Spectra:** Version, Lizenzen, Datenquellen, Datenschutz.
 - **Nach Updates suchen** (nur in der Testversion vom Branch `apk`): fragt GitHub nach einer neueren Version. „Installieren“ lädt sie, prüft Größe, Prüfsumme, Paketname, Versionsnummer und dass sie mit demselben Schlüssel signiert ist wie die installierte App; erst dann fragt Android. Mit **Beim Start nach Updates suchen** fragt die App bei jedem Start selbst. Store- und F-Droid-Versionen haben diesen Teil nicht.
 

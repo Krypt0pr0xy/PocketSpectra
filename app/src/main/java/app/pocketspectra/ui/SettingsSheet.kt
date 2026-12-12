@@ -347,7 +347,7 @@ private fun StickSource(dev: DeviceState) {
     Spacer(Modifier.height(8.dp))
     ServerSearch(portNum ?: 1234) { s -> host = s.host; port = s.port.toString(); Radio.setSource(true, s.host, s.port) }
     Text(
-        tr("Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Dieses Gerät und der Rechner mit dem Stick müssen im selben Netz sein. 433 MHz, Meteor und ACARS laufen auch über schwaches WLAN; Voice, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden."),
+        tr("Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Dieses Gerät und der Rechner mit dem Stick müssen im selben Netz sein. Sensoren, Meteor und ACARS laufen auch über schwaches WLAN; Analog, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden."),
         color = TextDim,
         fontSize = Type.Caption,
         modifier = Modifier.padding(top = 6.dp),

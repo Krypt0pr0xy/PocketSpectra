@@ -1,1 +1,4 @@
-• The interference filter is back, beside the tuner filter: interference lines found automatically (switch), marked by hand with "Interference" – never on the station's carrier. • New: factory calibration. With a 50 Ω terminator instead of the antenna the stick steps across its whole range in about 5 minutes and stores its own interference lines. The app then places the stick centre so the tuner filter keeps them out, and filters fixed lines out without losing a signal (never on a carrier, never while something stronger is there). • Settings reordered: gain, frequency correction, FM and interference at the top, appearance and language further down.
+• Spur filter is back (switch): detect spur lines automatically, mark them by hand with “Spur” – never on the carrier.
+• New: factory calibration. With a 50 Ω terminator instead of the antenna the stick learns its own spurs in about 5 minutes; the tuner filter then keeps them out without losing a signal.
+• New areas: Analogue, Digital, DAB+, ADS-B, Extras. “433 MHz” is now “Sensors”, under Digital with DMR/dPMR/M17.
+• Settings: common ones at the top, appearance and language below.

@@ -22,7 +22,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **A-14** **(neu)** rtl_tcp-Server im WLAN, kein Stick: „Server im Netzwerk suchen“ findet ihn; ein Server mit Avahi-Ankündigung (docs/RTL_TCP_SERVER.md) erscheint mit seinem Namen; im Mobilfunknetz oder einem Netz mit öffentlichen Adressen wird nicht gesucht; Anschluss auf „USB“, früher benutzter Server läuft: App bleibt bei USB, ein angesteckter Stick verbindet
 - [ ] **A-15** **(neu)** Radio läuft, Anruf annehmen (oder Sprachassistent), während des Anrufs „Stopp“, nach dem Anruf Radio starten: Ton ist da. Radio NFM, Digital → Pager „Mithören“ ein und aus, zurück zum Radio: Ton ist da. Morse-Decoder an, eine Minute DCF77, zurück zu Radio CW: Text unverändert. Stick abziehen, während „Verbinde …“ „Abbrechen“ und sofort neu verbinden: Empfang läuft
 
-**Voice: Analog**
+**Analog**
 - [ ] **V-01** Frequenz per Tastenfeld, Wischen, ‹ › und Tippen ins Spektrum ändern
 - [ ] **V-02** Spektrum mit zwei Fingern und der Lupe zoomen
 - [ ] **V-03** Jede Modulation einmal: UKW (WFM), Flugfunk (AM), 2 m (NFM), Kurzwelle (AM-Sync, LSB/USB)
@@ -43,7 +43,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **V-18** NFM-Kanal fest: Stick läuft mit 240 kS/s (Spektrum 240 kHz breit), Ton sauber
 - [ ] **V-19** CW-Sender (z. B. Bake oder Amateurfunk auf Kurzwelle) einstellen, Morse-Decoder ein: Text und Tempo (WPM) erscheinen; neben dem Sender im Rauschen bleibt das Feld leer
 
-**Voice: DMR / dPMR / M17**
+**Digital: DMR / dPMR / M17**
 - [ ] **D-01** DMR-Relais: Sprache verständlich, TG/ID/Farbcode angezeigt
 - [ ] **D-02** dPMR-Funkgerät auf PMR446: Sprache und Kennung
 - [ ] **D-03** Filter 6,25 und 25 kHz umschalten: gilt sofort
@@ -70,7 +70,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **F-07** Karten → Offline-Straßenkarte laden, danach ohne Netz sichtbar
 - [ ] **F-09** Gain „Automatisch“: Titelzeile zeigt „Gain auto xx dB“; nach 1–2 min mindestens so viele Nachrichten/s wie mit festem Gain
 
-**433 MHz**
+**Digital → Sensoren**
 - [ ] **I-01** 433 MHz Geräte erkennen: Funkthermometer erscheint
 - [ ] **I-02** Band 868,3 MHz wählen und starten
 - [ ] **I-03** Signalanalyse mit Funkfernbedienung: Pulse und Vorschlag
@@ -237,12 +237,12 @@ Die fünf mitgelieferten Programme wurden neu gebaut (16 KB ausgerichtet, ohne B
 - [ ] **(neu)** Antennenrechner: Frequenz eingeben → Längen für Dipol, Monopol usw.
 
 ## Version 1.8.2: Squelch bei UKW, ADS-B-SNR immer sichtbar
-- [ ] Voice → Analog, WFM (UKW-Radio): unter „Bandbreite“ steht „Rauschsperre (Squelch)“; Regler über den Pegel ziehen: Ton blendet aus, oben „SQUELCH“; „Aus“: Ton wieder da, ohne Knacken
+- [ ] Analog, WFM (UKW-Radio): unter „Bandbreite“ steht „Rauschsperre (Squelch)“; Regler über den Pegel ziehen: Ton blendet aus, oben „SQUELCH“; „Aus“: Ton wieder da, ohne Knacken
 - [ ] Auf NFM wechseln: dort gilt wieder der alte Squelch-Wert, zurück auf WFM der UKW-Wert
 - [ ] ADS-B starten: nach 1–2 s steht oben „SNR … dB“ (ohne Flugzeuge 0 dB, mit Flugzeugen meist 10–25 dB)
 
 ## Version 1.8.1: Squelch bei DMR/dPMR, SNR bei ADS-B
-- [ ] Voice → DMR / dPMR: Pegelanzeige und Regler „Rauschsperre (Squelch)“; Schwelle über den Pegel ziehen: Ton stumm, Gespräch erscheint trotzdem in der Liste; „Aus“: Ton wieder da
+- [ ] Digital → DMR / dPMR: Pegelanzeige und Regler „Rauschsperre (Squelch)“; Schwelle über den Pegel ziehen: Ton stumm, Gespräch erscheint trotzdem in der Liste; „Aus“: Ton wieder da
 - [ ] ADS-B: oben neben dem App-Namen steht ein SNR (nach 1–2 s mit Flugzeugen); Flugzeug antippen: „SNR … dB“ neben dem Pegel
 
 ## Version 1.8: Sprachen
@@ -257,7 +257,7 @@ Die fünf mitgelieferten Programme wurden neu gebaut (16 KB ausgerichtet, ohne B
 - [ ] Digital → Pager: Liste „Bekannte Kanäle“, e*Message 465,970 MHz antippen und dekodieren: Funkrufe kommen an
 
 ## Version 1.7: Voice, Squelch-Typ, Scanner im Spektrum
-- [ ] Unten heißen die Bereiche „Voice“ und „ADS-B“; Voice hat oben „Analog“ und „DMR / dPMR“, unter Digital gibt es kein DMR mehr
+- [ ] Unten stehen die Bereiche „Analog“, „Digital“, „DAB+“, „ADS-B“, „Extras“; Digital beginnt mit „Sensoren“ (früher 433 MHz) und „DMR / dPMR / M17“; nach dem Update öffnet die App den zuletzt benutzten Bereich
 - [ ] PMR446-Funkgerät mit Unterkanal (CTCSS, z. B. 88,5 Hz): im Radio NFM auf dem Kanal, „Empfangen: CTCSS …“ erscheint, „Übernehmen“ → Ton nur bei diesem Gerät
 - [ ] Falschen Ton einstellen: stumm; Funkgerät mit DCS-Code: „Empfangen: DCS D…“, nach Übernehmen offen
 - [ ] Mit CTCSS ist kein Brummen des Pilottons im Lautsprecher zu hören

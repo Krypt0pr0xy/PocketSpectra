@@ -1,1 +1,4 @@
-• Störfilter wieder da, neben dem Tunerfilter: Störlinien automatisch erkennen (Schalter), von Hand markieren per „Störung“ – nie auf dem Träger des Senders. • Neu: Werksabgleich. Mit 50-Ω-Abschluss statt Antenne fährt der Stick in etwa 5 Minuten seinen ganzen Bereich ab und merkt sich seine eigenen Störlinien. Danach legt die App die Stick-Mitte so, dass das Tunerfilter sie fernhält, und filtert feste Linien heraus, ohne ein Signal zu verlieren (nie auf einem Träger, nie wenn dort etwas Stärkeres liegt). • Einstellungen neu sortiert: Gain, Frequenzkorrektur, UKW und Störungen oben, Darstellung und Sprache weiter unten.
+• Störfilter wieder da (Schalter): Störlinien automatisch erkennen, von Hand markieren per „Störung“ – nie auf dem Träger.
+• Neu: Werksabgleich. Mit 50-Ω-Abschluss statt Antenne lernt der Stick in ca. 5 Minuten seine eigenen Störlinien; danach hält das Tunerfilter sie fern, ohne ein Signal zu verlieren.
+• Bereiche neu: Analog, Digital, DAB+, ADS-B, Extras. „433 MHz“ heißt „Sensoren“ und liegt mit DMR/dPMR/M17 unter Digital.
+• Einstellungen: Häufiges oben, Darstellung und Sprache unten.

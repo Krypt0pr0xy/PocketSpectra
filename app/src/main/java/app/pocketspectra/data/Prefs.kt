@@ -218,9 +218,11 @@ class Prefs(context: Context) {
     var themeMode: String
         get() = p.getString("themeMode", "DARK") ?: "DARK"
         set(v) = p.edit().putString("themeMode", v).apply()
+    /** Main tab: Analog, Digital, DAB+, ADS-B, Extras (1.18.0; before: Voice, DAB+, ADS-B, 433 MHz, Digital, Extras). */
     var lastTab: Int
-        get() = p.getInt("lastTab", 0)
-        set(v) = p.edit().putInt("lastTab", v).apply()
+        get() = if (p.contains("mainTab")) p.getInt("mainTab", 0)
+            else intArrayOf(0, 2, 3, 1, 1, 4).getOrElse(p.getInt("lastTab", 0)) { 0 }
+        set(v) = p.edit().putInt("mainTab", v).apply()
     var lastDabSid: Int
         get() = p.getInt("lastDabSid", 0)
         set(v) = p.edit().putInt("lastDabSid", v).apply()
