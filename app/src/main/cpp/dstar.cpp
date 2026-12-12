@@ -151,9 +151,10 @@ bool DstarDecoder::gpsLine(const std::string& line, double* lat, double* lon) {
 }
 
 // NMEA sentences carry only an 8-bit XOR (two errors in the same bit of two characters pass it, and
-// slow data has no error correction): a position from NMEA is taken once a second sentence of the
-// transmission lies within 2 km of it, or of the position shown. D-PRS has a CRC-16 and is taken
-// as it comes.
+// slow data has no error correction): a position from NMEA is taken once a second sentence lies
+// within 2 km of it, or of the position shown. The second sentence may come in the same
+// transmission or, for a callsign known from a header with a correct CRC, in a later one within
+// 5 minutes (radios that send one sentence per over). D-PRS has a CRC-16 and is taken as it comes.
 bool DstarDecoder::plausible(bool crcLine, double la, double lo) {
     auto near = [](double a1, double o1, double a2, double o2) {
         const double dy = (a1 - a2) * 111.2, dx = (o1 - o2) * 111.2 * std::cos(a1 * 0.0174533);
@@ -161,9 +162,20 @@ bool DstarDecoder::plausible(bool crcLine, double la, double lo) {
     };
     if (crcLine) return true;
     if ((call_.position && near(la, lo, call_.latitude, call_.longitude)) || (nmeaHave_ && near(la, lo, nmeaLat_, nmeaLon_))) return true;
-    nmeaHave_ = true;  // first sight: wait for a second sentence
+    nmeaHave_ = true;  // first sight in this transmission: wait for a second sentence
     nmeaLat_ = la;
     nmeaLon_ = lo;
+    if (!call_.header) return false;  // no verified callsign: only this transmission can confirm it
+    const int64_t now = head_;
+    pend_.erase(std::remove_if(pend_.begin(), pend_.end(), [&](const PendingFix& p) { return now - p.at > kPendAge; }), pend_.end());
+    for (auto& p : pend_) {
+        if (p.my != call_.my) continue;
+        if (near(la, lo, p.lat, p.lon)) return true;
+        p.lat = la; p.lon = lo; p.at = now;  // another place: this one waits now
+        return false;
+    }
+    if (pend_.size() >= kPendMax) pend_.erase(pend_.begin());  // the oldest
+    pend_.push_back({call_.my, la, lo, now});
     return false;
 }
 
@@ -184,6 +196,7 @@ void DstarDecoder::reset() {
     bestCorr_ = 0;
     started_ = false;
     call_ = Event();
+    pend_.clear();
     step_ = kSps;
     std::lock_guard<std::mutex> l(mtx_);
     out_.clear();
