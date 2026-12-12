@@ -635,8 +635,8 @@ object Radio : UsbConnector.Listener {
         }
         val keepService = pendingFunction != null
         val src = _source.value
+        cancelPark()
         netParked = false
-        parkJob?.cancel()
         if (initial) {
             AppLog.i("$reason · Funktion danach: $resume")
             _device.value = DeviceState.Connecting(src.address)
@@ -674,12 +674,12 @@ object Radio : UsbConnector.Listener {
                         val r = Engine.openTcp(src.host, src.port, NET_TIMEOUT_MS)
                         if (r >= 0 && !self.isActive) { Engine.close(); -1 } else r
                     }
-                    ensureActive()
                     if (netError >= 0) {
                         AppLog.i("rtl_tcp ${src.address} verbunden nach $attempt Versuch(en), ${(System.currentTimeMillis() - started)} ms")
-                        withContext(Dispatchers.Main) { onOpened() }
+                        handOver(self, usbToo = false)
                         return@launch
                     }
+                    ensureActive()
                     continue
                 }
                 val d = usb.findDevice()
@@ -702,12 +702,12 @@ object Radio : UsbConnector.Listener {
                     val ok = openDevice(d)
                     if (ok && !self.isActive) { Engine.close(); usb.close(); false } else ok
                 }
-                ensureActive()
                 if (opened) {
                     AppLog.i("wieder verbunden nach $attempt Versuch(en), ${(System.currentTimeMillis() - started)} ms")
-                    withContext(Dispatchers.Main) { onOpened() }
+                    handOver(self, usbToo = true)
                     return@launch
                 }
+                ensureActive()
             }
             // gave up
             if (src.network) {
@@ -725,6 +725,25 @@ object Radio : UsbConnector.Listener {
                 else DeviceState.Error(tr("Verbindung zum Stick verloren. Stick ab- und wieder anstecken."))
             }
             withContext(Dispatchers.Main) { leaveReconnect() }
+        }
+    }
+
+    /**
+     * The end of a reconnect that opened the stick or the rtl_tcp connection: [onOpened] on the
+     * main thread, or, when the attempt [self] was stopped meanwhile (a stop that ran on the main
+     * thread before this), the device is closed again. Not cancellable: a cancelled switch to the
+     * main thread would throw before either happened and leave the device open, and the next
+     * connect would open the stick a second time.
+     */
+    private suspend fun handOver(self: Job, usbToo: Boolean) = withContext(NonCancellable + Dispatchers.Main) {
+        if (self.isActive) {
+            onOpened()
+        } else {
+            AppLog.i("Verbinden abgebrochen: geöffnetes Gerät wieder geschlossen")
+            withContext(Dispatchers.IO) {
+                Engine.close()
+                if (usbToo) usb.close()
+            }
         }
     }
 
@@ -794,7 +813,7 @@ object Radio : UsbConnector.Listener {
             return false
         }
         // a park that is closing the connection right now finishes first, then netParked tells
-        synchronized(parkLock) { parkJob?.cancel() }
+        cancelPark()
         if (_device.value is DeviceState.Connected && !netParked) return true
         pendingFunction = f
         return connect()
@@ -861,7 +880,7 @@ object Radio : UsbConnector.Listener {
         val running = _function.value
         val previous = recoverJob
         previous?.cancel()
-        parkJob?.cancel()
+        cancelPark()
         pendingFunction = running.takeIf { it != Function.IDLE }
         if (running == Function.DAB) resumeDab = _dab.value.current
         switchTo(Function.IDLE)
@@ -984,7 +1003,7 @@ object Radio : UsbConnector.Listener {
         if (!r.playable) return
         val previous = recoverJob
         previous?.cancel()
-        parkJob?.cancel()
+        cancelPark()
         pendingFunction = null
         switchTo(Function.IDLE)
         scope.launch(Dispatchers.Main) {
@@ -1000,6 +1019,7 @@ object Radio : UsbConnector.Listener {
             }
             AppLog.i("Wiedergabe: ${r.file.name}")
             deviceKey = null  // a recording keeps the error of the stick it was made with
+            syncManualSpurs()  // so the lines marked on the previous stick are taken out of the engine
             netParked = false
             _playback.value = r
             _playbackProgress.value = 0f
@@ -1204,6 +1224,7 @@ object Radio : UsbConnector.Listener {
         if (f == Function.IDLE) {
             pollJob?.cancel()
             _netLink.value = null
+            _playsSound.value = false
             if (!keepService) {
                 abandonFocus()
                 stopRxService()
@@ -1258,6 +1279,15 @@ object Radio : UsbConnector.Listener {
             }
         }
     }
+
+    /**
+     * Cancels the idle park under its lock: a park that is closing the connection right now
+     * finishes first (and sets netParked), one that has not started does nothing. Every path that
+     * closes or reopens the device itself (start, reconnect, source change, playback) goes
+     * through here, so the connection is never closed from two threads at once and a stale
+     * "parked" flag is not left on a fresh connection.
+     */
+    private fun cancelPark() = synchronized(parkLock) { parkJob?.cancel() }
 
     /** Stops reception (also cancels a running reconnect). */
     fun stop() {
@@ -1499,7 +1529,10 @@ object Radio : UsbConnector.Listener {
      */
     private fun requestFocus() {
         if (focusRequest != null) return
-        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        lateinit var req: AudioFocusRequest
+        req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            // during a call the request waits for the call to end instead of failing
+            .setAcceptsDelayedFocusGain(true)
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(),
@@ -1508,7 +1541,15 @@ object Radio : UsbConnector.Listener {
                 when (change) {
                     AudioManager.AUDIOFOCUS_LOSS -> scope.launch(Dispatchers.Main) {
                         val f = _function.value
-                        if (playsAudio(f)) stop()
+                        if (playsAudio(f)) {
+                            stop()
+                        } else if (focusRequest === req) {
+                            // a data function with "listen" on keeps receiving, silent; the request
+                            // is given up so the next start or listen switch asks for it again
+                            audioManager.abandonAudioFocusRequest(req)
+                            focusRequest = null
+                            Engine.setVolume(0f)
+                        }
                     }
                     // phone call, voice assistant: silent until it is over
                     AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> Engine.setVolume(0f)
@@ -1518,13 +1559,22 @@ object Radio : UsbConnector.Listener {
                 }
             }
             .build()
-        if (audioManager.requestAudioFocus(req) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-            // not held: no loss will ever be reported for it; the next start asks again
-            AppLog.w("Audiofokus nicht erhalten (Anruf?), Ton läuft trotzdem")
-        } else focusRequest = req
-        // a loss under the previous request (call, then stop) left the volume at 0 or ducked,
-        // and a new request gets no callback when it is granted
-        Engine.setVolume(1f)
+        when (audioManager.requestAudioFocus(req)) {
+            AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> {
+                focusRequest = req
+                // a loss under the previous request (call, then stop) left the volume at 0 or
+                // ducked, and a new request gets no callback when it is granted
+                Engine.setVolume(1f)
+            }
+            AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> {
+                // a call is going on: silent until Android grants the focus (AUDIOFOCUS_GAIN)
+                focusRequest = req
+                Engine.setVolume(0f)
+            }
+            // not held: no loss will ever be reported for it; the next start asks again. The
+            // volume stays as it is: never turned up while the focus was refused
+            else -> AppLog.w("Audiofokus nicht erhalten")
+        }
     }
 
     private fun abandonFocus() {
@@ -2780,9 +2830,20 @@ object Radio : UsbConnector.Listener {
         (f == Function.PAGER && _pagerListen.value) || (f == Function.SSTV && _sstvListen.value) || (f == Function.FT8 && _ft8Listen.value) ||
         (f == Function.FAX && _faxListen.value) || (f == Function.RTTY && _rttyListen.value) || (f == Function.DCF77 && _dcf77Listen.value)
 
+    private val _playsSound = MutableStateFlow(false)
+
+    /**
+     * Whether the running function plays sound now: the listening functions and the data
+     * functions with "Mithören" on. Follows the function, the voice mode and the listen switches;
+     * the audio focus follows it, and so should anything else that depends on sound being played
+     * (e.g. a foreground service type for media playback).
+     */
+    val playsSound: StateFlow<Boolean> = _playsSound
+
     /** Takes or lets go of the audio focus for what plays now: function start, voice mode, listen switches. */
     private fun updateFocus() {
         val f = _function.value
+        _playsSound.value = f != Function.IDLE && wantsFocus(f)
         if (f == Function.IDLE) return
         if (wantsFocus(f)) requestFocus() else abandonFocus()
     }
