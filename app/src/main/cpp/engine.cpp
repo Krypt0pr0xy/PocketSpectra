@@ -43,7 +43,7 @@ Engine& Engine::get() {
 // its blocked call returns it can never reach the new stick's transfers; the file behind the number
 // is swapped for an idle pipe so the old stick is released when Kotlin closes its connection.
 int Engine::open(int fd) {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     close();
     int own = fcntl(fd, F_DUPFD_CLOEXEC, 0);
     if (own < 0) {
@@ -63,19 +63,19 @@ int Engine::open(int fd) {
 // Connects without holding mtx_ (takes up to timeoutMs), then installs the device like open().
 int Engine::openTcp(const std::string& host, int port, int timeoutMs) {
     {
-        std::lock_guard<std::recursive_mutex> l(mtx_);
+        std::lock_guard<std::recursive_timed_mutex> l(mtx_);
         close();
     }
     int err = 0;
     TcpSdr* t = TcpSdr::connect(host, port, timeoutMs, &err);
     if (!t) return err;
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     close();  // in case another open ran meanwhile
     return attach(std::unique_ptr<SdrDevice>(t));
 }
 
 int Engine::openFile(const std::string& path, uint32_t rate, int64_t centerHz) {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     close();
     int err = 0;
     FileSdr* f = FileSdr::open(path, rate, centerHz, &err);
@@ -86,7 +86,7 @@ int Engine::openFile(const std::string& path, uint32_t rate, int64_t centerHz) {
 }
 
 float Engine::playbackProgress() {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     auto* f = dynamic_cast<FileSdr*>(dev_.get());
     return f ? f->progress() : -1.f;
 }
@@ -103,19 +103,24 @@ bool Engine::recordAudio(const std::string& path) {
 }
 
 bool Engine::recordIq(const std::string& path) {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    // close() of a hung stick holds mtx_ for up to 5 s: the record button does not wait that long.
+    // Without the lock the recording still starts or stops; the width follows with the next update.
+    std::unique_lock<std::recursive_timed_mutex> l(mtx_, std::defer_lock);
+    const bool locked = l.try_lock_for(std::chrono::milliseconds(200));
     if (path.empty()) {
         iqRec.stop();
         rawRec_ = false;
-        updateTunerFilter();
+        if (locked) updateTunerFilter();
         return true;
     }
     // the file keeps the whole band: the automatic width is set before the first sample, and what
     // was taken before the change (and while the tuner settles) does not go into the file
     rawRec_ = true;
-    const uint32_t before = tfSent_;
-    updateTunerFilter();
-    if (tfSent_ != before && usable()) recSkip_.store((int64_t)settlingSkip() * 2);
+    if (locked) {
+        const uint32_t before = tfSent_;
+        updateTunerFilter();
+        if (tfSent_ != before && usable()) recSkip_.store((int64_t)settlingSkip() * 2);
+    }
     return iqRec.start(path, 32u << 20);  // ~7 s at the highest rate
 }
 
@@ -139,7 +144,7 @@ int Engine::attach(std::unique_ptr<SdrDevice> d) {
 
 // Stops everything and releases the stick; safe to call repeatedly.
 void Engine::close() {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     stopStream();
     iqRec.stop();  // a raw recording belongs to one stick and one sample rate
     rawRec_ = false;
@@ -162,7 +167,7 @@ void Engine::close() {
 // Readable stick description for the UI, e.g. "RTLSDRBlog Blog V4, Tuner R828D" or
 // "rtl_tcp 192.168.1.20:1234, Tuner R828D" (non-ASCII is replaced: JNI wants modified UTF-8).
 std::string Engine::info() {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     if (!usable()) return "";
     static const char* names[] = {"Unbekannt", "E4000", "FC0012", "FC0013", "FC2580", "R820T", "R828D"};
     int t = dev_->tunerType();
@@ -178,13 +183,13 @@ std::string Engine::info() {
 
 // Gain steps supported by the tuner, in tenths of a dB.
 std::vector<int> Engine::gains() {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     if (!usable()) return {};
     return dev_->gains();
 }
 
 void Engine::setGain(int tenthDb) {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     if (!usable()) return;
     if (tenthDb < 0) {
         timed(lost_, "gain auto", [&] { return dev_->setGainMode(false); });
@@ -206,36 +211,40 @@ void Engine::takeLevel(double out[3]) {
 }
 
 void Engine::setPpm(int ppm) {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     if (usable()) timed(lost_, "ppm", [&] { return dev_->setPpm(ppm); });
 }
 
 void Engine::setBiasTee(bool on) {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     if (usable()) timed(lost_, "bias tee", [&] { return dev_->setBiasTee(on); });
 }
 
 void Engine::setDirectSampling(bool on) {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     directSampling_ = on;
     if (usable()) applyFrequency(center_);
     updateTunerFilter();
 }
 
 void Engine::setTunerFilter(bool on) {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     tfOn_ = on;
     updateTunerFilter();
 }
 
 void Engine::setTunerFilterWhole(bool whole) {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
+    if (whole == whole_) return;  // called on every poll tick: only a change sets the width
     whole_ = whole;
     updateTunerFilter();
 }
 
 void Engine::refreshTunerFilter() {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
+    // the same channel width again (a demodulator set anew with the same values): nothing changes,
+    // a width widened while following the station stays
+    if (mode_.load() == Mode::Analog && analog.usedHalfWidth() == tfUsedHalf_) return;
     updateTunerFilter();
 }
 
@@ -261,7 +270,7 @@ double Engine::usedHalfSpan() {
     }
 }
 
-void Engine::updateTunerFilter() {
+void Engine::updateTunerFilter(bool follow) {
     int state;
     uint32_t req = 0;
     if (!usable()) state = -5;
@@ -272,8 +281,21 @@ void Engine::updateTunerFilter() {
     else {
         // the width follows the function only; the whole band while scanning, searching or
         // recording the raw signal, and when switched off
-        if (tfOn_ && mode_.load() != Mode::Idle && !whole_ && !rawRec_)
-            req = tunerfilter::request(dev_->tunerType(), usedHalfSpan(), rate_.load());
+        if (tfOn_ && mode_.load() != Mode::Idle && !whole_ && !rawRec_) {
+            const double half = usedHalfSpan();
+            req = tunerfilter::request(dev_->tunerType(), half, rate_.load());
+            // the station moved by the NCO alone (the stick was not retuned): the width set at the
+            // last retune stays while it covers the station, and is never narrowed here (no write,
+            // no retune of the tuner's PLL, no gap). When it no longer covers it, it is widened once
+            // to cover the whole window the NCO may move in, so further steps write nothing either;
+            // the next retune of the stick sets it afresh.
+            if (!follow) tfUsedHalf_ = analog.usedHalfWidth();
+            if (follow && !tfForce_ && !tfFailed_) {
+                const bool covered = tfSent_ == 0 || (req != 0 && req <= tfSent_);
+                if (covered) req = tfSent_;
+                else req = tunerfilter::request(dev_->tunerType(), std::max(half, analogWindowHalf() + analog.usedHalfWidth()), rate_.load());
+            }
+        }
         const bool due = req != tfSent_ || tfForce_;
         // after a failed write the same request waits 5 s: no storm of register writes
         const bool backoff = tfFailed_ && req == tfFailReq_ && nowMs() - tfFailMs_ < 5000;
@@ -334,7 +356,7 @@ void Engine::applyFrequency(int64_t hz) {
 }
 
 void Engine::setHwFrequency(int64_t hz) {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     applyFrequency(hz);
     updateTunerFilter();
 }
@@ -343,7 +365,7 @@ void Engine::setHwFrequency(int64_t hz) {
 // offset inside the 1.92 MHz wide band, so small steps only move the NCO (no retune, no gap)
 // and the DC spike of the stick stays outside the channel.
 int64_t Engine::analogTune(int64_t hz) {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     if (hz != analogTuned_) {  // new station: forget the old RDS data and a dPMR call
         analog.rdsReset();
         analog.voiceRetuned();
@@ -368,20 +390,27 @@ int64_t Engine::analogTune(int64_t hz) {
         retune_ = false;
     }
     analog.setOffset((double)off);
-    // the station moved inside the band: the filter follows it
-    updateTunerFilter();
+    // retuned: the width is chosen for the station's place; moved by the NCO only: kept, widened
+    // once if needed (updateTunerFilter)
+    updateTunerFilter(ok);
     return center_;
 }
 
+double Engine::analogWindowHalf() const {
+    // the part of the band analogTune() lets the NCO use (same limits as there)
+    const bool narrow = rate_ < 1000000;
+    return rate_ * 0.40 - (narrow ? 15000 : 100000);
+}
+
 void Engine::setAnalogNarrow(bool on, bool restart) {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     if (on == analogNarrow_) return;
     analogNarrow_ = on;
     if (restart && mode_ == Mode::Analog) setMode(Mode::Analog);
 }
 
 void Engine::setMode(Mode m) {
-    std::lock_guard<std::recursive_mutex> l(mtx_);
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     stopStream();
     mode_ = m;
     SampleSink* sink = nullptr;

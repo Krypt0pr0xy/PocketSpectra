@@ -1175,6 +1175,7 @@ object Radio : UsbConnector.Listener {
                 tetraSearch?.cancel()
                 tetraSearch = null
                 _tetraSearching.value = false
+                syncTunerWhole()
                 tetra.stop()
                 Engine.setAudioMuted(false)
                 Engine.setAfc(_analog.value.afc)
@@ -1183,6 +1184,7 @@ object Radio : UsbConnector.Listener {
                 tetrapolSearch?.cancel()
                 tetrapolSearch = null
                 _tetrapolSearching.value = false
+                syncTunerWhole()
                 tetrapol.stop()
                 Engine.setAudioMuted(false)
                 Engine.setAfc(_analog.value.afc)
@@ -1191,6 +1193,7 @@ object Radio : UsbConnector.Listener {
                 p25Search?.cancel()
                 p25Search = null
                 _p25Searching.value = false
+                syncTunerWhole()
                 p25.stop()
                 Engine.setAudioMuted(false)
                 Engine.setAfc(_analog.value.afc)
@@ -1198,6 +1201,7 @@ object Radio : UsbConnector.Listener {
             else -> {}
         }
         stopRecordings()  // the sample rate changes, a raw recording would become unusable
+        syncTunerWhole()  // the old function's scans and searches are over: the next one starts with its own width
         AppLog.i("Funktion ${_function.value} -> $f")
         _function.value = f
         if (f != Function.IDLE) lastFunction = f
@@ -1463,14 +1467,19 @@ object Radio : UsbConnector.Listener {
     }
 
     /**
-     * The whole band for the tuner filter while a scanner or search measures across it. Before a
-     * scanner starts this is set at once ([starting]), so its first measurement already has it;
-     * the poll loop takes it back when the scan has ended.
+     * The whole band for the tuner filter while a scanner or a search measures or hops across it:
+     * the scanners, and the TETRA, Tetrapol and P25 searches (their range is the band or more, so no
+     * write per hop). Before a scanner starts this is set at once ([starting]), so its first
+     * measurement already has it; when a scan or search ends it is taken back at once, and the poll
+     * loop takes it back when a scan has ended by itself.
      */
     private fun syncTunerWhole(starting: Boolean = false) = synchronized(wholeLock) {
         if (starting) scanStarting = true
         if (!Engine.loaded) return@synchronized
-        Engine.setTunerFilterWhole(scanStarting || scanner.running || sondeScanner.running || voiceScanner.running)
+        Engine.setTunerFilterWhole(
+            scanStarting || scanner.running || sondeScanner.running || voiceScanner.running ||
+                _tetraSearching.value || _tetrapolSearching.value || _p25Searching.value,
+        )
     }
 
     /** Runs a scanner's [start] with the whole band already set for the tuner filter. */
@@ -2076,7 +2085,7 @@ object Radio : UsbConnector.Listener {
     }
 
     /** Stops the scanner; listening continues on the last channel. */
-    fun stopScan() = scanner.stop()
+    fun stopScan() { scanner.stop(); syncTunerWhole() }
 
     /** Channels of a range scan. */
     /** Zoom of the radio spectrum (1 = whole stick band), set by the screen; the scan source "Spektrum" uses it. */
@@ -2544,7 +2553,7 @@ object Radio : UsbConnector.Listener {
     }
 
     /** Ends the frequency search and returns to the frequency set before. */
-    fun stopSondeScan() = sondeScanner.stop()
+    fun stopSondeScan() { sondeScanner.stop(); syncTunerWhole() }
 
     // ------------------------------------------------------------------ VDL2 (own decoder)
 
@@ -2588,6 +2597,7 @@ object Radio : UsbConnector.Listener {
         tetraSearch?.cancel()
         tetraSearch = null
         _tetraSearching.value = false
+        syncTunerWhole()
         _tetraFreq.value = hz
         prefs.tetraFreq = hz
         if (_function.value == Function.TETRA) startTetra()
@@ -2615,6 +2625,7 @@ object Radio : UsbConnector.Listener {
         if (_function.value != Function.TETRA) return
         tetraSearch?.cancel()
         _tetraSearching.value = true
+        syncTunerWhole()
         tetraSearch = scope.launch {
             var f = _tetraFreq.value
             while (isActive && f <= toHz) {
@@ -2643,6 +2654,7 @@ object Radio : UsbConnector.Listener {
                 if (!isActive) return@withContext  // the canceller reset the state already
                 prefs.tetraFreq = _tetraFreq.value
                 _tetraSearching.value = false
+                syncTunerWhole()
                 tetraSearch = null
             }
         }
@@ -2666,6 +2678,7 @@ object Radio : UsbConnector.Listener {
         tetrapolSearch?.cancel()
         tetrapolSearch = null
         _tetrapolSearching.value = false
+        syncTunerWhole()
         _tetrapolFreq.value = hz
         prefs.tetrapolFreq = hz
         if (_function.value == Function.TETRAPOL) startTetrapol()
@@ -2700,6 +2713,7 @@ object Radio : UsbConnector.Listener {
         if (_function.value != Function.TETRAPOL) return
         tetrapolSearch?.cancel()
         _tetrapolSearching.value = true
+        syncTunerWhole()
         val step = _tetrapolRaster.value.toLong()
         tetrapolSearch = scope.launch {
             var f = fromHz
@@ -2728,6 +2742,7 @@ object Radio : UsbConnector.Listener {
                 if (!isActive) return@withContext  // the canceller reset the state already
                 prefs.tetrapolFreq = _tetrapolFreq.value
                 _tetrapolSearching.value = false
+                syncTunerWhole()
                 tetrapolSearch = null
             }
         }
@@ -2751,6 +2766,7 @@ object Radio : UsbConnector.Listener {
         p25Search?.cancel()
         p25Search = null
         _p25Searching.value = false
+        syncTunerWhole()
         _p25Freq.value = hz
         prefs.p25Freq = hz
         if (_function.value == Function.P25) startP25()
@@ -2785,6 +2801,7 @@ object Radio : UsbConnector.Listener {
         if (_function.value != Function.P25) return
         p25Search?.cancel()
         _p25Searching.value = true
+        syncTunerWhole()
         val step = _p25Raster.value.toLong()
         p25Search = scope.launch {
             var f = fromHz
@@ -2815,6 +2832,7 @@ object Radio : UsbConnector.Listener {
                 if (!isActive) return@withContext  // the canceller reset the state already
                 prefs.p25Freq = _p25Freq.value
                 _p25Searching.value = false
+                syncTunerWhole()
                 p25Search = null
             }
         }
@@ -3039,7 +3057,7 @@ object Radio : UsbConnector.Listener {
     }
 
     /** Ends the channel scan and stays on the channel heard last. */
-    fun stopVoiceScan() = voiceScanner.stop()
+    fun stopVoiceScan() { voiceScanner.stop(); syncTunerWhole() }
 
     // ------------------------------------------------------------------ SSTV (Robot36 decoder)
 

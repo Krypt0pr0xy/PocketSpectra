@@ -28,6 +28,7 @@ std::atomic<int64_t> lastBw{-1};
 std::atomic<int64_t> appliedBw{-1};
 std::atomic<int> bwCalls{0};
 std::atomic<bool> bwFails{false};
+std::atomic<uint64_t> deliveredAtBw{0};  // bytes delivered when the width was last written
 // One stick that hangs while the others keep streaming; its reader ignores cancel until released.
 std::atomic<rtlsdr_dev*> lastOpened{nullptr};
 std::atomic<rtlsdr_dev*> hangDev{nullptr};
@@ -84,6 +85,7 @@ int rtlsdr_set_tuner_bandwidth(rtlsdr_dev_t* d, uint32_t bw) {
     fake::bwCalls++;
     if (fake::bwFails) { ctl(); return -1; }
     fake::lastBw = bw;
+    fake::deliveredAtBw = fake::delivered.load();
     d->bw = bw;
     fake::appliedBw = bw > 0 ? bw : d->rate;
     return ctl();

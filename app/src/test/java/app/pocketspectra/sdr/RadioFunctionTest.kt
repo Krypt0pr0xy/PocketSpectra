@@ -539,6 +539,45 @@ class RadioFunctionTest {
         }
     }
 
+    /**
+     * The TETRA, Tetrapol and P25 searches hop across the band: the whole band is set before their
+     * first hop and taken back when they end (no write per hop). A scan ended by stopping the
+     * function gives the band back before the next function's mode is set.
+     */
+    @Test fun searchesHaveTheWholeBandAndGiveItBack() {
+        fun wholeBefore(first: String): Boolean {
+            val recorded = synchronized(fake.calls) { fake.calls.toList() }
+            val w = recorded.indexOfFirst { it.name == "setTunerFilterWhole" && it.args.first() == true }
+            val f = recorded.indexOfFirst { it.name == first }
+            return w >= 0 && (f < 0 || w < f)
+        }
+        for ((what, startIt, search) in listOf<Triple<String, () -> Unit, () -> Unit>>(
+            Triple("TETRA", { Radio.startTetra() }, { Radio.searchTetra(392_500_000) }),
+            Triple("Tetrapol", { Radio.startTetrapol() }, { Radio.searchTetrapol(380_000_000, 381_000_000) }),
+            Triple("P25", { Radio.startP25() }, { Radio.searchP25(851_000_000, 852_000_000) }),
+        )) {
+            startIt(); idle()
+            fake.clear()
+            search()
+            pump(100)  // the first hop
+            assert(fake.count("analogTune") > 0 && wholeBefore("analogTune")) { "$what: whole band not set before the first hop" }
+            Radio.stop(); idle()
+            val calls = synchronized(fake.calls) { fake.calls.map { it.name to it.args.firstOrNull() } }
+            val off = calls.indexOfLast { it.first == "setTunerFilterWhole" && it.second == false }
+            val mode = calls.indexOfLast { it.first == "setMode" }
+            assert(off >= 0 && off < mode) { "$what: whole band not given back before the next mode ($calls)" }
+        }
+        // a scan ended by stopping the radio
+        fake.answers["sampleRate"] = { 1_920_000 }
+        try {
+            Radio.startScan(listOf(ScanChannel(145_000_000, app.pocketspectra.data.Demod.NFM, 12_500), ScanChannel(145_025_000, app.pocketspectra.data.Demod.NFM, 12_500)))
+            fake.clear()
+            Radio.stop()
+            assertEquals("scan stopped with the function: band given back at once", false, fake.last("setTunerFilterWhole"))
+            idle()
+        } finally { fake.answers.remove("sampleRate") }
+    }
+
     /** The status line under the switch says what is true for every state. */
     @Test fun tunerFilterTexts() {
         val narrow = app.pocketspectra.ui.tunerFilterText(TunerFilter(1, 900_000))!!

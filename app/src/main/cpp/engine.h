@@ -42,10 +42,10 @@ public:
     FileRecorder iqRec;
     void close();
     // The getters below take mtx_: close() destroys dev_ under it while the poll loop asks.
-    bool isNetwork() const { std::lock_guard<std::recursive_mutex> l(mtx_); return dev_ && dev_->isNetwork(); }
+    bool isNetwork() const { std::lock_guard<std::recursive_timed_mutex> l(mtx_); return dev_ && dev_->isNetwork(); }
     // Bytes received from the rtl_tcp server so far (0 for USB).
-    uint64_t netBytes() const { std::lock_guard<std::recursive_mutex> l(mtx_); return dev_ ? dev_->bytesReceived() : 0; }
-    bool isOpen() const { std::lock_guard<std::recursive_mutex> l(mtx_); return dev_ != nullptr; }
+    uint64_t netBytes() const { std::lock_guard<std::recursive_timed_mutex> l(mtx_); return dev_ ? dev_->bytesReceived() : 0; }
+    bool isOpen() const { std::lock_guard<std::recursive_timed_mutex> l(mtx_); return dev_ != nullptr; }
     std::string info();
     std::vector<int> gains();
 
@@ -99,21 +99,26 @@ public:
     // out[0] share of samples at the ADC's ends (0 or 255: clipped), out[1] RMS in dBFS
     // (full scale = 1, i.e. |I + jQ| of 127.5), out[2] number of samples. Resets the counts.
     void takeLevel(double out[3]);
-    bool isLost() const { std::lock_guard<std::recursive_mutex> l(mtx_); return dev_ && (lost_.load() || !dev_->alive()); }
+    bool isLost() const { std::lock_guard<std::recursive_timed_mutex> l(mtx_); return dev_ && (lost_.load() || !dev_->alive()); }
 
 private:
     // Half width (Hz, around the stick centre) the current mode's receiver needs (caller holds mtx_).
     double usedHalfSpan();
     // Sets the tuner filter for the current mode and view, touching the stick only on a change
     // (caller holds mtx_).
-    void updateTunerFilter();
+    // [follow]: the analog station moved by the NCO alone (no retune of the stick): never narrowed
+    // then, widened once to the whole NCO window when it is no longer covered.
+    void updateTunerFilter(bool follow = false);
+    // half the band (Hz from the stick centre) analogTune() lets the NCO use
+    double analogWindowHalf() const;
     // after a retune or a filter change: skip what the spectrum would show of the settling
     void flushSettling(int64_t hz);
     // samples (not bytes) to skip after a change of frequency or filter width
     size_t settlingSkip();
     bool tfOn_ = true;
     bool whole_ = false;      // scanner or search running
-    bool rawRec_ = false;     // raw recording running
+    int tfUsedHalf_ = -1;     // the receiver's used half width when the width was last set
+    std::atomic<bool> rawRec_{false};  // raw recording running (set also without mtx_, see recordIq)
     bool tfFailed_ = false;   // the last write failed: back off, width unknown
     uint32_t tfFailReq_ = 0;
     int64_t tfFailMs_ = 0;
@@ -145,7 +150,7 @@ private:
     std::shared_ptr<ReaderCtx> reader_;
     std::vector<std::unique_ptr<SdrDevice>> abandonedDevs_;  // still used by an abandoned reader
 
-    mutable std::recursive_mutex mtx_;
+    mutable std::recursive_timed_mutex mtx_;
     std::unique_ptr<SdrDevice> dev_;
     std::thread thread_;
     std::atomic<SampleSink*> sink_{nullptr};
