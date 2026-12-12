@@ -15,7 +15,8 @@ Er ersetzt den bisherigen Weg, bei dem die einzige veröffentlichte APK auf dem 
    Version nicht.
 2. **Ein GitHub-Release pro Tag**, mit der APK, die aus genau diesem Tag gebaut ist
    (`PocketSpectra-X.Y.Z.apk`, Ausgabe ohne Updater) und ihrer SHA-256. Das ist die Datei, die
-   Nutzer und F-Droid (beim reproduzierbaren Weg) als Original nehmen.
+   Nutzer und F-Droid (beim reproduzierbaren Weg) als Original nehmen. Dazu kommen die beiden
+   Linux-Pakete, die der Workflow `linux.yml` aus demselben Tag baut (`docs/LINUX.md`).
 3. **Der Branch `apk` ist nur ein Testkanal.** Die Testversion mit eingebautem Update
    (`scripts/publish-apk.sh`) darf es weiter geben, aber nie als einzige Datei einer Version und
    nie als Ersatz für Tag und Release. Jeder Force-Push dort lässt die alte APK (etwa 12 MB) auf
@@ -32,16 +33,21 @@ Er ersetzt den bisherigen Weg, bei dem die einzige veröffentlichte APK auf dem 
 2. Tag setzen und hochladen:
 
    ```sh
-   git tag -a v1.16.0 -m "Pocket Spectra 1.16.0" <commit>
-   git push origin v1.16.0            # origin = github.com/Krypt0pr0xy/PocketSpectra
+   git tag -a v1.17.0 -m "Pocket Spectra 1.17.0" <commit>
+   git push origin v1.17.0            # origin = github.com/Krypt0pr0xy/PocketSpectra
    ```
+
+   Der Tag startet `.github/workflows/linux.yml`: Er baut die beiden Linux-Pakete
+   (`pocketspectra_1.17.0_amd64.deb`, `…_arm64.deb`) und hängt sie an das Release des Tags. Gibt es
+   das Release dann noch nicht, legt der Workflow es selbst an (Titel `v1.17.0`, als Text nur
+   „Pocket Spectra v1.17.0“).
 
 3. APK aus dem Tag bauen. Das Skript klont den Tag frisch, baut ohne Build-Cache mit frischem
    Gradle-Daemon und prüft, dass Tag und `versionName` zusammenpassen:
 
    ```sh
-   KEYSTORE=$PWD/keystore.properties scripts/build-release.sh v1.16.0
-   # -> releases/1.16.0/PocketSpectra-1.16.0.apk, PocketSpectra-1.16.0-direct.apk und SHA256SUMS
+   KEYSTORE=$PWD/keystore.properties scripts/build-release.sh v1.17.0
+   # -> releases/1.17.0/PocketSpectra-1.17.0.apk, PocketSpectra-1.17.0-direct.apk und SHA256SUMS
    ```
 
    `storeFile` in `keystore.properties` muss dafür ein absoluter Pfad sein. Ohne `KEYSTORE`
@@ -49,9 +55,20 @@ Er ersetzt den bisherigen Weg, bei dem die einzige veröffentlichte APK auf dem 
 4. Release anlegen:
 
    ```sh
-   gh release create v1.16.0 releases/1.16.0/PocketSpectra-1.16.0.apk releases/1.16.0/SHA256SUMS \
-     --title "Pocket Spectra 1.16.0" --notes-file fastlane/metadata/android/en-US/changelogs/11600.txt
+   gh release create v1.17.0 releases/1.17.0/PocketSpectra-1.17.0.apk releases/1.17.0/SHA256SUMS \
+     --title "Pocket Spectra 1.17.0" --notes-file fastlane/metadata/android/en-US/changelogs/11700.txt
    ```
+
+   War der Linux-Workflow schneller und hat das Release schon angelegt (`gh release view v1.17.0`),
+   scheitert `gh release create`; dann stattdessen hochladen und Titel und Text setzen:
+
+   ```sh
+   gh release upload v1.17.0 releases/1.17.0/PocketSpectra-1.17.0.apk releases/1.17.0/SHA256SUMS
+   gh release edit v1.17.0 --title "Pocket Spectra 1.17.0" \
+     --notes-file fastlane/metadata/android/en-US/changelogs/11700.txt
+   ```
+
+   `SHA256SUMS` nennt nur die APKs, nicht die Linux-Pakete.
 
 5. Danach, wenn gewünscht: Testkanal mit `scripts/publish-apk.sh` (Ausgabe mit Updater).
 6. Google Play: dieselbe Version als App Bundle der Store-Ausgabe (`./gradlew bundleStoreRelease`).
@@ -82,7 +99,7 @@ und umgekehrt. Was dafür bekannt ist:
 - **Decoder-Programme** (`jniLibs`): bitgleich, CI baut sie bei jedem Lauf nach und vergleicht.
 - **`libpocketspectra.so`:** Die Release-Bibliothek wird mit Debug-Informationen gebaut und danach
   gestrippt; die Build-ID bleibt und wird aus dem Ergebnis *mit* Debug-Informationen berechnet.
-  Bis 1.15.1 enthielten diese die absoluten Pfade der NDK-Header, die Build-ID hing also davon ab,
+  Bis 1.16.1 enthielten diese die absoluten Pfade der NDK-Header, die Build-ID hing also davon ab,
   wo das Android-SDK liegt. `CMakeLists.txt` bildet seitdem neben dem Repository auch das NDK ab
   (`-ffile-prefix-map=${ANDROID_NDK}=/ndk`); die ungestrippte Bibliothek enthält keinen absoluten
   Pfad des Build-Rechners mehr. Liegt das Repository hinter einem symbolischen Link (unter macOS
@@ -96,9 +113,9 @@ und umgekehrt. Was dafür bekannt ist:
 - **Baseline-Profil** (`assets/dexopt/baseline.prof`): folgt der Dex-Datei; F-Droid nennt es eine
   bekannte Quelle für Abweichungen.
 
-## Nachholen: Tags und Releases 1.11.1 bis 1.15.1
+## Nachholen: Tags und Releases 1.11.1 bis 1.16.1
 
-Für 1.11.1 bis 1.15.1 gibt es keinen Tag und kein Release. Die Commits mit der jeweiligen
+Für 1.11.1 bis 1.16.1 gibt es keinen Tag und kein Release. Die Commits mit der jeweiligen
 `versionName` (geprüft):
 
 | Version | Commit |
@@ -112,8 +129,12 @@ Für 1.11.1 bis 1.15.1 gibt es keinen Tag und kein Release. Die Commits mit der 
 | 1.14.3 | `30c8ec5530c9b2a2c266346d68c589e243577fd6` |
 | 1.15.0 | `9e9db718c991dd920b2b22642a4c808a47ab959b` |
 | 1.15.1 | `140a92602b46ed0f642c556831198ade36b5bc43` |
+| 1.15.2 | `b188a6af7b78c8ddd26ced2b9755e8860e911646` |
+| 1.16.0 | `980eee866dc71e4bb25c9fb833bb74b0a9f1ed47` |
+| 1.16.1 | `1e39a57e217be3bdfaf690b3fc3133b6bececb64` |
 
-Alle Tags (oder nur `v1.14.3`, mindestens dieser):
+Alle Tags (oder nur `v1.14.3`, mindestens dieser). Keiner dieser Commits enthält schon
+`.github/workflows/linux.yml`, das Hochladen der Tags startet also keinen Linux-Build:
 
 ```sh
 git tag -a v1.11.1 -m "Pocket Spectra 1.11.1" f00e9e6b9b84b5d25d9d8235f4b265fed5547ee3
@@ -125,7 +146,11 @@ git tag -a v1.14.2 -m "Pocket Spectra 1.14.2" 146c12fa29aecbf3c3dda9bbde87f53b2e
 git tag -a v1.14.3 -m "Pocket Spectra 1.14.3" 30c8ec5530c9b2a2c266346d68c589e243577fd6
 git tag -a v1.15.0 -m "Pocket Spectra 1.15.0" 9e9db718c991dd920b2b22642a4c808a47ab959b
 git tag -a v1.15.1 -m "Pocket Spectra 1.15.1" 140a92602b46ed0f642c556831198ade36b5bc43
-git push origin v1.11.1 v1.12.0 v1.13.0 v1.14.0 v1.14.1 v1.14.2 v1.14.3 v1.15.0 v1.15.1
+git tag -a v1.15.2 -m "Pocket Spectra 1.15.2" b188a6af7b78c8ddd26ced2b9755e8860e911646
+git tag -a v1.16.0 -m "Pocket Spectra 1.16.0" 980eee866dc71e4bb25c9fb833bb74b0a9f1ed47
+git tag -a v1.16.1 -m "Pocket Spectra 1.16.1" 1e39a57e217be3bdfaf690b3fc3133b6bececb64
+git push origin v1.11.1 v1.12.0 v1.13.0 v1.14.0 v1.14.1 v1.14.2 v1.14.3 v1.15.0 v1.15.1 \
+  v1.15.2 v1.16.0 v1.16.1
 ```
 
 Release für 1.14.3 (die älteren nach Belieben genauso):
