@@ -10,7 +10,7 @@
 #include <random>
 #include <sys/stat.h>
 #include <unistd.h>
-struct rtlsdr_dev { int fd = -1; dev_t fdDev = 0; ino_t fdIno = 0; std::atomic<bool> cancel{false}; bool lost = false; uint32_t rate = 2400000; uint8_t next = 0; std::atomic<int64_t> freq{100000000}; double ph = 0; };
+struct rtlsdr_dev { int fd = -1; dev_t fdDev = 0; ino_t fdIno = 0; std::atomic<bool> cancel{false}; bool lost = false; uint32_t rate = 2400000; uint8_t next = 0; std::atomic<int64_t> freq{100000000}; double ph = 0, ph2 = 0; };
 namespace fake {
 std::atomic<int> controlCalls{0};
 std::atomic<bool> stall{false};
@@ -18,6 +18,8 @@ std::atomic<uint64_t> delivered{0};
 std::atomic<bool> closedAsLost{false};
 std::atomic<bool> slowControl{false};
 std::atomic<int64_t> txFreq{0};
+std::atomic<int64_t> tx2Freq{0};  // a second, weaker tone (a whistle beside the carrier)
+std::atomic<int> tx2Amp{12};
 std::atomic<int64_t> lastFreq{-1};  // last frequency sent to the stick
 std::atomic<bool> hang{false};
 // One stick that hangs while the others keep streaming; its reader ignores cancel until released.
@@ -85,10 +87,12 @@ int rtlsdr_read_async(rtlsdr_dev_t* d, rtlsdr_read_async_cb_t cb, void* ctx, uin
             static std::mt19937 rng(1);
             std::normal_distribution<float> noise(0.f, 2.f);
             double w = 2 * M_PI * (double)(fake::txFreq - d->freq) / d->rate;
+            double w2 = 2 * M_PI * (double)(fake::tx2Freq - d->freq) / d->rate, a2 = fake::tx2Freq ? fake::tx2Amp.load() : 0;
             for (size_t i = 0; i + 1 < buf.size(); i += 2) {
                 d->ph += w;
-                buf[i] = (uint8_t)std::lround(127.5 + 40 * std::cos(d->ph) + noise(rng));
-                buf[i + 1] = (uint8_t)std::lround(127.5 + 40 * std::sin(d->ph) + noise(rng));
+                d->ph2 += w2;
+                buf[i] = (uint8_t)std::lround(127.5 + 40 * std::cos(d->ph) + a2 * std::cos(d->ph2) + noise(rng));
+                buf[i + 1] = (uint8_t)std::lround(127.5 + 40 * std::sin(d->ph) + a2 * std::sin(d->ph2) + noise(rng));
             }
         } else {
             for (auto& b : buf) b = d->next++;

@@ -142,6 +142,23 @@ void Engine::close() {
     mode_ = Mode::Idle;
 }
 
+SpurMark Engine::markSpur(double hz, double searchHz) {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    if (mode_.load() != Mode::Analog || analogTuned_ <= 0) return spurs.mark(hz, searchHz);
+    const float res = (float)rate_.load() / Spectrum::N;
+    const ChannelBand b = analog.channelBand(res);
+    // the receive channel, half a bin wider on each side; the tuned frequency is the engine's own,
+    // the AFC may have moved the carrier a little beside it: both are guarded
+    const double t = (double)analogTuned_;
+    std::vector<std::pair<double, double>> guards;
+    if (b.guard > 0) {
+        guards.push_back({t, b.guard});
+        guards.push_back({t + analog.afcHz(), b.guard});
+    }
+    if (std::fabs(hz - t) > 1000) LOGW("markSpur: %.0f Hz asked, receiver tuned to %.0f Hz: its channel is searched", hz, t);
+    return spurs.mark(t + b.lo - 0.5 * res, t + b.hi + 0.5 * res, guards);
+}
+
 // Readable stick description for the UI, e.g. "RTLSDRBlog Blog V4, Tuner R828D" or
 // "rtl_tcp 192.168.1.20:1234, Tuner R828D" (non-ASCII is replaced: JNI wants modified UTF-8).
 std::string Engine::info() {
@@ -191,6 +208,7 @@ void Engine::takeLevel(double out[3]) {
 
 void Engine::setPpm(int ppm) {
     std::lock_guard<std::recursive_mutex> l(mtx_);
+    spurs.setPpm(ppm);  // the clock-harmonic rule compares in the stick's own frequency frame
     if (usable()) timed(lost_, "ppm", [&] { return dev_->setPpm(ppm); });
 }
 
@@ -481,6 +499,10 @@ void Engine::processLoop() {
     uint32_t spurVer = ~0u;
     int64_t spurCenter = 0;
     Mode spurMode = Mode::Idle;
+    size_t nMarked = 0;                       // marked lines handed to the analog receiver
+    uint32_t carFrames = 0;                   // spectrum frames when the carrier was last looked at
+    double carTuned = 0;                      // tuned frequency (absolute) then
+    float carLo = 0, carHi = 0, carGuard = 0;  // and the channel
     while (procRun_.load(std::memory_order_relaxed)) {
         size_t h = rHead_.load(std::memory_order_acquire);
         size_t t = rTail_.load(std::memory_order_relaxed);
@@ -517,18 +539,25 @@ void Engine::processLoop() {
             spurVer = spurs.version();
             spurCenter = c;
             spurMode = md;
-            std::vector<SpurLine> rel;
-            if (spurs.enabled() && c != 0)
-                for (auto l : spurs.lines()) { l.hz -= (double)c; rel.push_back(l); }
+            std::vector<SpurLine> rel, marked;
+            if (c != 0)
+                for (auto l : spurs.lines()) {
+                    l.hz -= (double)c;
+                    rel.push_back(l);
+                    if (l.manual) marked.push_back(l);
+                }
             wideSpur_.setSpurs(rel);
             wideSpur_.setOccupied(occupied(md, c));
+            analog.setSpurs(marked, (float)rate_.load() / Spectrum::N);  // the analog channel: only what the user marked
+            nMarked = marked.size();
         } else if (md == Mode::Acars) {
             wideSpur_.setOccupied(occupied(md, c));  // the channel list may change at any time
         }
-        // the modes without an analog channel: lines outside the decoder's signal are removed from
-        // the band before the samples go to DAB, dump1090, rtl_433, AIS or ACARS (spectrum and
-        // detector above still see them). The analog modes remove nothing.
-        if (md != Mode::Analog && md != Mode::Idle && spurs.enabled() && spurs.count() > 0) {
+        // the modes without an analog channel: marked lines, and automatic lines outside the
+        // decoder's signal, are removed from the band before the samples go to DAB, dump1090,
+        // rtl_433, AIS or ACARS (spectrum and detector above still see them). The analog receiver
+        // removes the marked lines in its channel itself, automatic lines never.
+        if (md != Mode::Analog && md != Mode::Idle && spurs.count() > 0) {
             wideSpur_.processCu8(tmp.data(), chunk, (float)rate_.load());
             wideActive_.store(wideSpur_.active());
             std::vector<double> f;
@@ -536,9 +565,38 @@ void Engine::processLoop() {
             spurs.setFiltered(f);
         } else {
             wideActive_.store(0);
-            spurs.setFiltered({});  // nothing removed: nothing hidden
+            if (md != Mode::Analog) spurs.setFiltered({});  // nothing removed: nothing hidden
+        }
+        // the station's carrier in the analog channel, where the notches must leave it alone wherever
+        // it lies (SpurDetector::carrier): looked at again every quarter second, and at once after a
+        // retune or a change of the channel, while lines are marked
+        if (md == Mode::Analog && c != 0 && nMarked > 0) {
+            const float res = (float)rate_.load() / Spectrum::N;
+            const ChannelBand band = analog.channelBand(res);
+            const double t = analog.tunedHz() + (double)c;
+            const uint32_t fr = spurs.frames();
+            if (band.guard > 0 && (fr - carFrames >= 6 || std::fabs(t - carTuned) > 100 || band.lo != carLo || band.hi != carHi || band.guard != carGuard)) {
+                carFrames = fr;
+                carTuned = t;
+                carLo = band.lo; carHi = band.hi; carGuard = band.guard;
+                const std::vector<std::pair<double, double>> guards = {{t, band.guard}, {t - analog.afcHz(), band.guard}};
+                const SpurDetector::CarrierAt ca = spurs.carrier(t + band.lo - 0.5 * res, t + band.hi + 0.5 * res, guards);
+                analog.setCarrier(ca.known, ca.hz - (double)c);
+            }
         }
         SampleSink* s = sink_.load();
         if (s) s->onSamples(tmp.data(), chunk);
+        if (md == Mode::Analog) {
+            std::vector<double> f;
+            for (double r : analog.spursRemoved()) f.push_back(r + (double)c);
+            // a marked line on the tuned station's carrier stays in the signal and in every spectrum
+            const ChannelBand band = analog.channelBand((float)rate_.load() / Spectrum::N);
+            std::vector<std::pair<double, double>> keep;
+            if (band.guard > 0 && c != 0) {
+                keep.push_back({analog.tunedHz() + (double)c, band.guard});
+                if (std::isfinite(band.carrier)) keep.push_back({analog.tunedHz() + band.carrier + (double)c, band.guard});
+            }
+            spurs.setFiltered(f, std::move(keep));
+        }
     }
 }
