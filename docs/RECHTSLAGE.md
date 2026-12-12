@@ -85,9 +85,10 @@ Satz 1 TDDDG: Freiheitsstrafe bis zu zwei Jahren oder Geldstrafe (§ 27 Abs. 1 N
 beteiligten Benutzer ist unzulässig.“ „Nachricht“ und „Benutzer“ sind im selben Abschnitt auf
 **öffentliche** Kommunikationsdienste bezogen (§ 160 Abs. 1 und Abs. 3 Z 2 und 11). Reine
 Empfangsanlagen dürfen nur zum Empfang von Funkkommunikation betrieben werden, „zu deren Empfang der
-Betreiber berechtigt ist“ (§ 5 Abs. 2 GenBV 2026). Strafrecht: Benützen einer empfangsbereit
-gemachten Vorrichtung in der Absicht, sich vom Inhalt einer nicht für einen selbst bestimmten
-Nachricht Kenntnis zu verschaffen (§ 119 StGB); Abfangen von Daten mit weiterem Vorsatz (§ 119a
+Betreiber berechtigt ist“ (§ 5 Abs. 2 GenBV 2026). Strafrecht: Benützen einer an einer
+Telekommunikationsanlage angebrachten oder sonst empfangsbereit gemachten Vorrichtung in der Absicht,
+sich vom Inhalt einer im Wege einer Telekommunikation übermittelten, nicht für einen selbst
+bestimmten Nachricht Kenntnis zu verschaffen (§ 119 StGB); Abfangen von Daten mit weiterem Vorsatz (§ 119a
 StGB).
 
 **(b) Weitergabe und Aufnahme.** Wird eine Nachricht unbeabsichtigt empfangen, dürfen Inhalt und
@@ -226,8 +227,8 @@ installation radioélectrique en vue d'assurer la réception de signaux transmis
 attribuées par le Premier ministre … pour les besoins de la défense nationale ou de la sécurité
 publique“ (art. L. 41-1 al. 2 CPCE).
 
-**(b) Weitergabe und Aufnahme.** Verwenden und Weitergeben elektronisch übermittelter Korrespondenz in
-böser Absicht: art. 226-15 al. 2. Aufnehmen privater Worte: art. 226-1 1°; Aufbewahren, Weitergeben
+**(b) Weitergabe und Aufnahme.** Verwenden und Weitergeben elektronisch übermittelter Korrespondenz,
+bösgläubig („de mauvaise foi“): art. 226-15 al. 2. Aufnehmen privater Worte: art. 226-1 1°; Aufbewahren, Weitergeben
 oder Verwenden solcher Aufnahmen: art. 226-2. Unbeabsichtigter Empfang ist nicht geregelt; art.
 226-15 verlangt „mauvaise foi“, art. 226-1 „volontairement“.
 
@@ -268,8 +269,12 @@ intérieure, Buch VIII; diese Bestimmungen ermächtigen nur staatliche Dienste.
 
 ## Belgien (BE)
 
-**(a) Empfang.** Niemand darf Funkkommunikation, die nicht für ihn bestimmt ist, „capter ou tenter de
-capter“ / „opvangen of trachten op te vangen“ (art. 41, 2° LCE / WEC). Ohne Zustimmung aller
+**(a) Empfang.** Niemand darf „capter ou tenter de capter des radiocommunications autres que celles
+visées à l'article 314bis du Code pénal et qui ne lui sont pas destinées“ / „andere radiocommunicatie
+dan die bedoeld in artikel 314bis van het Strafwetboek en die niet voor hem bestemd is, opvangen of
+trachten op te vangen“ (art. 41, 2° LCE / WEC): Funkkommunikation, die nicht für einen bestimmt ist,
+ausgenommen die, die die Strafbestimmung über nicht öffentliche Kommunikation erfasst (zu diesem
+Verweis siehe „offen“). Ohne Zustimmung aller
 Betroffenen darf niemand absichtlich von der **Existenz** einer elektronisch übermittelten Information,
 die nicht persönlich für ihn bestimmt ist, Kenntnis nehmen oder die Beteiligten identifizieren (art.
 124 LCE). Strafgesetzbuch (seit 1.9.2026): absichtlich mit einem Gerät „des communications non
@@ -392,13 +397,15 @@ reception“ wie lizenzierten Rundfunk und Hobbyfunk benutzt werden.
 
 **(d) Strafen.** WTA s.48: nur im summarischen Verfahren, Geldstrafe bis Stufe 5 der Standardskala
 (s.48(4); der Betrag je Landesteil wurde nicht geprüft). IPA s.3: im Anklageverfahren bis zu zwei
-Jahren und/oder Geldstrafe; Verfolgung nur mit Zustimmung der Staatsanwaltschaft (DPP). **Hinweis:**
+Jahren und/oder Geldstrafe; Verfolgung in England und Wales nur mit Zustimmung des DPP, in Nordirland
+des DPP for Northern Ireland. **Hinweis:**
 Die Seite von Ofcom nennt für s.48 eine andere Höchststrafe als der geltende Gesetzestext;
 Gesetz und Behördenhinweis weichen hier voneinander ab, dieses Dokument folgt dem Gesetz.
 
-**Quellen** (legislation.gov.uk, „latest available (revised)“, gelesen am 12.12.2026): Wireless
-Telegraphy Act 2006 s.8, s.48 (Fassung gültig ab 6.4.2026); Investigatory Powers Act 2016 s.3, 4, 5,
-261; SI 1989/123. Ofcom, „Rules on using radio equipment“ (veröffentlicht 10.7.2023) und „Wireless
+**Quellen** (legislation.gov.uk, gelesen am 12.12.2026): Wireless Telegraphy Act 2006 s.8, s.48
+(„latest available (revised)“, Fassung gültig ab 6.4.2026); Investigatory Powers Act 2016 s.3, 4, 5,
+261 („latest available (revised)“); SI 1989/123 in der Fassung, die legislation.gov.uk führt (Stand der
+Seite 12.8.2014; eine überarbeitete Fassung zeigt die Seite nicht). Ofcom, „Rules on using radio equipment“ (veröffentlicht 10.7.2023) und „Wireless
 Telegraphy Exemption Regulations“ (zuletzt aktualisiert 25.3.2025), ofcom.org.uk.
 
 **Nicht geprüft / offen**
@@ -422,7 +429,7 @@ eines lizenzierten Betreibers abzufangen (Postal and Telecommunications Services
 „intercept“ heißt „listen to, or record by any means, in the course of its transmission“ (s.98(6)).
 Strafbar ist auch, ohne Befugnis absichtlich eine nicht öffentliche Übertragung von Daten eines
 Informationssystems abzufangen, auch über elektromagnetische Abstrahlung (Criminal Justice (Offences
-Relating to Information Systems) Act 2017, s.5). Die ePrivacy-Verordnung verbietet Dritten das
+Relating to Information Systems) Act 2017, s.5). Die irischen ePrivacy-Regulations verbieten Dritten das
 Abhören, Speichern oder Abfangen von Kommunikation über öffentlich zugängliche Dienste ohne
 Einwilligung (S.I. No. 336 of 2011, reg. 5(1)).
 
@@ -512,8 +519,10 @@ Aktualisierung 9.4.2026); Real Decreto 123/2017 (letzte Aktualisierung 18.1.2023
 Kommunikationsmittel für unverletzlich (art. 34.º). Strafbar ist, „sem consentimento, se intrometer
 no conteúdo de telecomunicação ou dele tomar conhecimento“ (Código Penal art. 194.º, n.º 2). Lei n.º
 41/2004 verbietet Dritten ohne ausdrückliche Einwilligung das Abhören, Speichern oder Abfangen von
-Kommunikation über öffentlich zugängliche Dienste (art. 4.º, n.º 2). Das Abfangen von Computerdaten,
-auch über elektromagnetische Geräte, ist strafbar (Lei n.º 109/2009, art. 7.º).
+Kommunikation über öffentlich zugängliche Dienste (art. 4.º, n.º 2). Strafbar ist, ohne Berechtigung mit technischen
+Mitteln Übertragungen von Computerdaten innerhalb eines, zu einem oder aus einem Computersystem
+abzufangen; Abfangen umfasst auch das Erfassen mit elektromagnetischen Geräten (Lei n.º 109/2009,
+art. 7.º, art. 2.º e)).
 
 **(b) Weitergabe und Aufnahme.** Strafbar ist, ohne Zustimmung den Inhalt solcher Telekommunikation zu
 verbreiten (art. 194.º, n.º 3). Unbeabsichtigter Empfang ist in art. 194.º nicht geregelt. Aufnehmen:

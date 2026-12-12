@@ -29,6 +29,11 @@ import app.pocketspectra.sdr.AircraftInfo
 import app.pocketspectra.sdr.RouteInfo
 import coil.compose.AsyncImage
 
+/** Credit under the photo: the address comes from the adsbdb answer, so it names the host actually loaded ("Foto" alone if the address has none). */
+internal fun photoCredit(url: String): String =
+    runCatching { java.net.URI(url).host }.getOrNull()?.removePrefix("www.")?.takeIf { it.isNotBlank() }
+        ?.let { tr("Foto: {0}", it) } ?: tr("Foto")
+
 /** Flightradar-style card: photo, airline, route, type, registration and live values. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -44,15 +49,14 @@ fun AircraftDetail(a: Aircraft, info: AircraftInfo?, route: RouteInfo?, modifier
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
                     )
-                    // the photo address comes from the adsbdb answer: credit the host it actually names
-                    runCatching { java.net.URI(photo).host }.getOrNull()?.removePrefix("www.")?.let { host ->
-                        Text(
-                            tr("Foto: {0}", host),
-                            fontSize = Type.Tiny,
-                            color = TextMain,
-                            modifier = Modifier.align(Alignment.BottomEnd).background(Bg.copy(alpha = 0.75f)).padding(horizontal = 4.dp),
-                        )
-                    }
+                    Text(
+                        photoCredit(photo),
+                        fontSize = Type.Tiny,
+                        color = TextMain,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.BottomEnd).background(Bg.copy(alpha = 0.75f)).padding(horizontal = 4.dp),
+                    )
                 }
             }
             Column(Modifier.padding(12.dp)) {

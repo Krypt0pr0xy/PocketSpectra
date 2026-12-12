@@ -79,4 +79,10 @@ class OnlineLookupTest {
         assertEquals("D-AILU", off["3c6444"]!!.registration)   // details stored earlier stay
         assertTrue(off.containsKey("4ca7b1"))
     }
+
+    @Test fun photoCreditNamesTheHostOfTheAddress() {
+        assertEquals("Foto: airport-data.com", app.pocketspectra.ui.photoCredit("https://www.airport-data.com/images/aircraft/001/234/001234567.jpg"))
+        assertEquals("Foto: cdn.example.org", app.pocketspectra.ui.photoCredit("https://cdn.example.org/a.jpg"))
+        assertEquals("Foto", app.pocketspectra.ui.photoCredit("not an address"))
+    }
 }

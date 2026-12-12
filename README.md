@@ -65,8 +65,7 @@ Die gleiche App lässt sich als .deb für PC (amd64) und Raspberry Pi (arm64) ba
 Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, solange eine Karte offen ist
 (tile.openstreetmap.org oder ein eigener Kachelserver), aktuelle Satelliten-Bahndaten beim Öffnen der
 Satellitenseite (celestrak.org), auf Wunsch Offline-Straßenkarten (download.mapsforge.org), nur wenn
-eingeschaltet Flugzeugtyp und -route (adsbdb.com) und das Foto von der Adresse, die adsbdb.com nennt (meist
-airport-data.com), und in der Testversion die
+eingeschaltet Flugzeugtyp und -route (adsbdb.com) und das Foto von der Adresse, die adsbdb.com nennt, und in der Testversion die
 Update-Prüfung bei GitHub (beim Start, abschaltbar). „Pulse online“ in der Signalanalyse öffnet nur auf Tipp
 triq.org im Browser, die Pulsdaten des Signals stehen in der Adresse; ebenso öffnet ein Tipp auf eine Adresse
 unter „Lizenzen und Quellcode“ die Projektseite im Browser. Ein rtl_tcp-Server, den du einträgst,

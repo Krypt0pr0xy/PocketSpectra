@@ -79,7 +79,7 @@ private val DATA get() = listOf(
     tr("Offline-Straßenkarten: download.mapsforge.org (© OpenStreetMap-Mitwirkende)"),
     tr("Grundkarte: Natural Earth (gemeinfrei)"),
     tr("Airlines: OpenFlights (Open Database License 1.0, opendatacommons.org/licenses/odbl/1-0)"),
-    tr("Flugzeugtyp, Kennzeichen, Route: adsbdb.com; Fotos von der Adresse, die adsbdb.com nennt (meist airport-data.com)"),
+    tr("Flugzeugtyp, Kennzeichen, Route: adsbdb.com; Fotos von der Adresse, die adsbdb.com nennt"),
     tr("Satelliten-Bahndaten: CelesTrak"),
 )
 
@@ -100,7 +100,7 @@ private val SERVICES get() = listOf(
         tr("Ausgeschaltet, bis du es im Tab ADS-B einschaltest. Dann für jedes empfangene Flugzeug, auch im Hintergrund. Übertragen werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen."),
     ),
     Service(
-        tr("Fotoserver, den adsbdb.com nennt (meist airport-data.com)"), tr("Flugzeugfotos"),
+        tr("Fotoserver, den adsbdb.com nennt"), tr("Flugzeugfotos"),
         tr("Nur bei eingeschalteter Flugzeugabfrage, wenn du die Details eines Flugzeugs mit Foto öffnest."),
     ),
     Service(
@@ -186,7 +186,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     )
                     SectionTitle(tr("Rechtliches"))
                     Text(
-                        tr("Viele Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind. Auch wo der Empfang selbst nicht verboten ist, darfst du Empfangenes oft weder verwenden noch weitergeben. Manche Länder verlangen für den Empfang bestimmter Frequenzen eine Genehmigung, Frankreich etwa für Frequenzen, die der Landesverteidigung oder der öffentlichen Sicherheit zugewiesen sind. Für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. Dieser Hinweis ist keine Rechtsberatung und sagt nicht, dass eine Nutzung erlaubt ist."),
+                        tr("Viele Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind. Auch wo der Empfang selbst nicht verboten ist, darfst du solche Aussendungen oft weder verwenden noch weitergeben. Einzelne Länder verlangen für den Empfang bestimmter Frequenzen eine Genehmigung, Frankreich etwa für Frequenzen, die der Landesverteidigung oder der öffentlichen Sicherheit zugewiesen sind. Für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. Dieser Hinweis ist keine Rechtsberatung und sagt nicht, dass eine Nutzung erlaubt ist."),
                         fontSize = Type.Label, color = TextDim,
                     )
                     Text(

@@ -108,7 +108,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 |---|---|---|---|---|
 | F-01 | Empfang mit dump1090, Liste der Flugzeuge, Nachrichtenrate | ADS-B | `host:adsb` `ui:F-01` `galerie:g08_fluege` | ja |
 | F-02 | Karte mit Flugspur, Farbe nach Höhe, eingebaute Grundkarte offline | ADS-B | `ui:F-02` `galerie:g08_fluege` | ja |
-| F-03 | Foto, Typ, Kennzeichen, Route online (adsbdb.com; das Foto von der Adresse, die adsbdb.com nennt, meist airport-data.com): aus, bis es eingeschaltet wird; einmaliger Hinweis mit „Einschalten“ auf der Flugseite, Schalter in der Radar-Ansicht | ADS-B | `junit:OnlineLookupTest` `ui:F-03` | ja |
+| F-03 | Foto, Typ, Kennzeichen, Route online (adsbdb.com; das Foto von der Adresse, die adsbdb.com nennt): aus, bis es eingeschaltet wird; einmaliger Hinweis mit „Einschalten“ auf der Flugseite, Schalter in der Radar-Ansicht | ADS-B | `junit:OnlineLookupTest` `ui:F-03` | ja |
 | F-04 | Radar mit Entfernung und Richtung | ADS-B | `ui:F-04` | ja |
 | F-05 | Notfall-Codes 7500/7600/7700 rot | ADS-B | `junit:AdsbTest` | – |
 | F-06 | SNR in der Titelleiste und je Flugzeug | ADS-B | `junit:AdsbTest` `ui:F-06` | ja |
