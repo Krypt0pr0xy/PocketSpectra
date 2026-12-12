@@ -5392,6 +5392,34 @@
 "ui/FocusChip.kt:47"
 ],
 [
+"1 Kanal vorübergehend übersprungen: die Prüfung scheiterte mehrmals, nach einigen Minuten wird er wieder geprüft",
+"ui/ScannerPanel.kt:355"
+],
+[
+"{0} Kanäle vorübergehend übersprungen: die Prüfung scheiterte mehrmals, nach einigen Minuten werden sie wieder geprüft",
+"ui/ScannerPanel.kt:356"
+],
+[
+"Stellt das ZF-Filter im Tuner so eng, wie die laufende Funktion es braucht. Es liegt hinter Vorverstärker und Mischer und hält starke Signale außerhalb davon vom ZF-Verstärker und vom Wandler fern; nahe an seinen Rändern dämpft es nur wenig. Was im Empfangskanal liegt, bleibt; die App filtert nichts heraus. Das Spektrum zeigt den Bereich außerhalb des Filters gedämpft. Aus: das Filter ist so breit wie das ganze Band.",
+"ui/SettingsSheet.kt:165"
+],
+[
+"Jetzt {0} MHz breit, eng für die laufende Funktion. Außerhalb der gestrichelten Linien im Spektrum ist das Band gedämpft.",
+"ui/SettingsSheet.kt:363"
+],
+[
+"Jetzt {0} MHz breit: automatisch, so breit wie die Abtastrate",
+"ui/SettingsSheet.kt:364"
+],
+[
+"Der Stick hat die Filterbreite nicht übernommen; sie ist gerade unbekannt.",
+"ui/SettingsSheet.kt:369"
+],
+[
+"Motorola-Bündelfunk: angezeigt wird, was das Relais aussendet – Ruhekanal, belegte Kanäle mit Sprechgruppe oder angerufener Kennung, Standort und Nachbarstandorte. Die App bleibt auf dieser Frequenz und folgt dem Ruhekanal nicht.",
+"ui/DigitalVoiceScreen.kt:332"
+],
+[
 "Kein RTL-SDR-Stick gefunden. Stecke den Stick an (am Handy über einen USB-OTG-Adapter).",
 "AppUi.kt:419"
 ],

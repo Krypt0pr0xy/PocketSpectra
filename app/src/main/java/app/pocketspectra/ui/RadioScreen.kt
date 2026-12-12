@@ -199,7 +199,7 @@ fun RadioScreen() {
         // ---------------------------------------------------------------- spectrum
         Box(Modifier.padding(top = 12.dp)) {
             val markerW = if (a.bandwidth <= 0 && active && sig.wfmWidth > 0) sig.wfmWidth else app.pocketspectra.data.channelWidth(a.bandwidth)
-            // Fokus: the view closes around the channel (and with it the tuner filter)
+            // Fokus: the view closes around the channel (the tuner filter follows the input, not the view)
             val shownZoom = if (focus) focusZoom(a.sampleRate, markerW) else zoom
             androidx.compose.runtime.SideEffect { Radio.spectrumZoom = shownZoom }  // scan source "Spektrum"
             SpectrumWaterfall(

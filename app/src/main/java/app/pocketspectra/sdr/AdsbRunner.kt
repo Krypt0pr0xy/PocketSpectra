@@ -283,10 +283,12 @@ class AircraftMemory {
     private class Seen(val a: Aircraft, val lastMs: Long, val posMs: Long?)
     private val seen = HashMap<String, Seen>()
 
-    fun clear() = seen.clear()
+    // used from two threads: AdsbRunner.start() on the caller's, the JSON polling on an IO thread,
+    // which stop() cancels without waiting for a round that is already in update()
+    @Synchronized fun clear() = seen.clear()
 
     /** Merges dump1090's current list ([fresh], seen times relative to [now]) and returns all kept aircraft. */
-    fun update(fresh: List<Aircraft>, now: Long, home: Pair<Double, Double>?): List<Aircraft> {
+    @Synchronized fun update(fresh: List<Aircraft>, now: Long, home: Pair<Double, Double>?): List<Aircraft> {
         for (f in fresh) {
             val old = seen[f.hex]
             val pos = f.lat != null && f.lon != null

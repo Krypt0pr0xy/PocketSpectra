@@ -42,27 +42,31 @@ public:
     FileRecorder iqRec;
     void close();
     // The getters below take mtx_: close() destroys dev_ under it while the poll loop asks.
-    bool isNetwork() const { std::lock_guard<std::recursive_mutex> l(mtx_); return dev_ && dev_->isNetwork(); }
+    bool isNetwork() const { std::lock_guard<std::recursive_timed_mutex> l(mtx_); return dev_ && dev_->isNetwork(); }
     // Bytes received from the rtl_tcp server so far (0 for USB).
-    uint64_t netBytes() const { std::lock_guard<std::recursive_mutex> l(mtx_); return dev_ ? dev_->bytesReceived() : 0; }
-    bool isOpen() const { std::lock_guard<std::recursive_mutex> l(mtx_); return dev_ != nullptr; }
+    uint64_t netBytes() const { std::lock_guard<std::recursive_timed_mutex> l(mtx_); return dev_ ? dev_->bytesReceived() : 0; }
+    bool isOpen() const { std::lock_guard<std::recursive_timed_mutex> l(mtx_); return dev_ != nullptr; }
     std::string info();
     std::vector<int> gains();
 
-    void setGain(int tenthDb);  // < 0 = automatic
+    void setGain(int tenthDb);  // kGainAuto (-1) = the tuner's AGC, every other value a fixed gain (negative steps too)
     void setPpm(int ppm);
     void setBiasTee(bool on);
     void setDirectSampling(bool on);
 
-    // Tuner IF filter (tuner_filter.h): [on] = as narrow as the mode and the shown part of the band
-    // allow, off = automatic (as wide as the sample rate).
+    // Tuner IF filter (tuner_filter.h): [on] = as narrow as the running function needs, off =
+    // automatic (as wide as the sample rate). It follows the function only, never the display.
     void setTunerFilter(bool on);
-    // The part of the band (absolute Hz) the display shows, which the filter must not cut; [whole]:
-    // all of it (scanner, raw recording). lo >= hi and !whole: nothing shown. Also takes up a new
-    // demodulator width or ACARS channel list, so the app calls it regularly.
-    void setTunerFilterView(int64_t lo, int64_t hi, bool whole);
+    // The whole band is needed (scanner and searches measure across it): automatic width, set
+    // before this returns. The raw recording does the same by itself (recordIq).
+    void setTunerFilterWhole(bool whole);
+    // After a new demodulator width or ACARS channel list: the filter follows the new need.
+    void refreshTunerFilter();
+    // Tests only: holds mtx_ (another thread) as a hung stick's close() does.
+    std::unique_lock<std::recursive_timed_mutex> lockForTest() { return std::unique_lock<std::recursive_timed_mutex>(mtx_); }
     // out[0]: 1 narrowed, 0 automatic, -1 tuner without filter control, -2 rtl_tcp, -3 direct
-    // sampling, -4 playback, -5 no stick; out[1]: width of the filter now (Hz, 0 = unknown).
+    // sampling, -4 playback, -5 no stick, -6 the last write failed (width unknown);
+    // out[1]: width of the filter now (Hz, 0 = unknown).
     void tunerFilter(int out[2]) const { out[0] = tfState_.load(); out[1] = tfWidth_.load(); }
 
     // Switches the receiver: stops the stream, sets sample rate / buffer size for the mode and
@@ -97,25 +101,54 @@ public:
     // out[0] share of samples at the ADC's ends (0 or 255: clipped), out[1] RMS in dBFS
     // (full scale = 1, i.e. |I + jQ| of 127.5), out[2] number of samples. Resets the counts.
     void takeLevel(double out[3]);
-    bool isLost() const { std::lock_guard<std::recursive_mutex> l(mtx_); return dev_ && (lost_.load() || !dev_->alive()); }
+    bool isLost() const { std::lock_guard<std::recursive_timed_mutex> l(mtx_); return dev_ && (lost_.load() || !dev_->alive()); }
 
 private:
     // Half width (Hz, around the stick centre) the current mode's receiver needs (caller holds mtx_).
     double usedHalfSpan();
     // Sets the tuner filter for the current mode and view, touching the stick only on a change
     // (caller holds mtx_).
-    void updateTunerFilter();
-    // after a retune or a filter change: skip what the spectrum would show of the settling
+    // [follow]: the analog station moved by the NCO alone (no retune of the stick): never narrowed
+    // then, widened once to the whole NCO window when it is no longer covered.
+    void updateTunerFilter(bool follow = false);
+    // half the band (Hz from the stick centre) analogTune() lets the NCO use
+    double analogWindowHalf() const;
+    // After a retune or a filter width change: the spectrum (tagged [hz]) and the gain control's
+    // level skip what was taken before it and during the settling (bytesBeforeChange()). Caller
+    // holds mtx_.
     void flushSettling(int64_t hz);
+    // samples (not bytes) to skip after a change of frequency or filter width
+    size_t settlingSkip();
     bool tfOn_ = true;
-    int64_t viewLo_ = 0, viewHi_ = 0;
-    bool viewWhole_ = false;
+    bool whole_ = false;      // scanner or search running
+    int tfUsedHalf_ = -1;     // the receiver's used half width when the width was last set
+    std::atomic<bool> rawRec_{false};  // raw recording running (set also without mtx_, see recordIq)
+    bool tfFailed_ = false;   // the last write failed: back off, width unknown
+    uint32_t tfFailReq_ = 0;
+    int64_t tfFailMs_ = 0;
+    std::atomic<bool> tfPending_{false};  // recordIq() changed the need without the lock
+    std::atomic<int64_t> recSkip_{0};  // bytes the raw recording skips after the filter changed
     uint32_t tfSent_ = 0;    // request in force on the stick
     bool tfForce_ = true;    // the stick's filter is unknown (new stick, tuner set up anew)
     std::atomic<int> tfState_{-5}, tfWidth_{0};
     // input level (processing thread adds, takeLevel() takes)
     std::atomic<uint64_t> lvlClip_{0}, lvlN_{0};
     std::atomic<double> lvlSq_{0};
+    // bytes still to pass unmeasured after a change of gain, frequency or filter width (processing thread counts down),
+    // and (rtl_tcp) a time before which nothing is measured
+    std::atomic<int64_t> lvlSkip_{0};
+    std::atomic<int64_t> lvlSkipUntil_{0};
+    static constexpr int kGainAuto = -1;            // setGain: the tuner's AGC
+    static constexpr int64_t kNetLevelSkipMs = 400; // rtl_tcp: no level measured this long after a change
+    // Samples still to come from before a change of frequency, gain or filter width, in bytes: what
+    // waits in the ring and (network) in the socket, plus the tuner's settling (40 ms) or the
+    // server's own queue (100 ms), at most 2 s. The one estimate for the spectrum and the level.
+    // Caller holds mtx_, device usable.
+    size_t bytesBeforeChange();
+    // Starts the level measurement anew after [skipBytes] (and, on rtl_tcp, kNetLevelSkipMs). Every
+    // change of the front end calls it: setGain() directly, a retune or a tuner filter width
+    // through flushSettling(). Caller holds mtx_.
+    void restartLevel(size_t skipBytes);
     // Installs an opened device (caller holds mtx_).
     int attach(std::unique_ptr<SdrDevice> d);
     // Starts the USB read thread and the processing thread.
@@ -137,7 +170,7 @@ private:
     std::shared_ptr<ReaderCtx> reader_;
     std::vector<std::unique_ptr<SdrDevice>> abandonedDevs_;  // still used by an abandoned reader
 
-    mutable std::recursive_mutex mtx_;
+    mutable std::recursive_timed_mutex mtx_;
     std::unique_ptr<SdrDevice> dev_;
     std::thread thread_;
     std::atomic<SampleSink*> sink_{nullptr};
