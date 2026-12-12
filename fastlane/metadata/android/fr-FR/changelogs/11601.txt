@@ -1,0 +1,1 @@
+• 433 MHz : les capteurs sont désormais décodés aussi avec un signal faible (le seuil de détection suit le bruit). Nouveau : nombre de signaux reçus et combien viennent d'un appareil connu, avec accès à l'analyse des signaux.

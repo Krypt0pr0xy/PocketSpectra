@@ -44,4 +44,21 @@ class AdsbTest {
     @Test fun nothingYet() {
         assertEquals(null to null, AdsbRunner.signalNoise(JSONObject("""{"latest":{"local":{"modes":0}}}""")))
     }
+
+    /** An aircraft that dump1090 forgets stays 10 min with its last call sign and position, then goes. */
+    @Test fun aircraftStayAfterTheyFade() {
+        val m = app.pocketspectra.sdr.AircraftMemory()
+        val full = plane(null).copy(callsign = "SWR123", altitudeFt = 35000, lat = 47.4, lon = 8.5, seenSec = 0.5, seenPosSec = 0.5)
+        m.update(listOf(full), 1_000_000, null)
+        // dump1090 already dropped call sign and position, then the aircraft itself
+        val partial = m.update(listOf(plane(null).copy(seenSec = 1.0)), 1_030_000, null).single()
+        assertEquals("SWR123", partial.callsign)
+        assertEquals(47.4, partial.lat!!, 0.0)
+        assertEquals(false, partial.stale)
+        val quiet = m.update(emptyList(), 1_030_000 + 5 * 60_000, null).single()
+        assertEquals(true, quiet.stale)
+        assertEquals(35000, quiet.altitudeFt)
+        assertEquals(301.0, quiet.seenSec, 0.5)
+        assertEquals(emptyList<Any>(), m.update(emptyList(), 1_030_000 + 11 * 60_000, null))
+    }
 }
