@@ -148,6 +148,137 @@ class RadioFunctionTest {
         }
     }
 
+    private val r820t = listOf(0, 9, 14, 27, 37, 77, 87, 125, 144, 157, 166, 197, 207, 229, 254, 280, 297, 328, 338, 364, 372, 386, 402, 421, 434, 439, 445, 480, 496)
+
+    /**
+     * A stick for the gain control: the fake engine answers the level from the gain last set and
+     * the signal at the antenna of the tuned centre ([antenna]), clipping over -8 dBFS.
+     */
+    private fun stickWithBand(antenna: (Long) -> Double, center: () -> Long, rate: () -> Int = { 1_920_000 }, gains: List<Int> = r820t) {
+        set(Radio, "_device", DeviceState.Connected("fake", gains))
+        fake.answers["centerFrequency"] = { center() }
+        fake.answers["sampleRate"] = { rate() }
+        fake.answers["takeLevel"] = {
+            val g = (fake.last("setGain") as? Int ?: 0) / 10.0
+            val rms = antenna(center()) + g
+            doubleArrayOf(if (rms > -8) 0.01 else 0.0, minOf(rms, -1.0), 300_000.0)
+        }
+    }
+
+    private fun clearStick() {
+        listOf("centerFrequency", "sampleRate", "takeLevel", "dabTune").forEach { fake.answers.remove(it) }
+        Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO, directSampling = false) }
+    }
+
+    /**
+     * A retune by more than 5 MHz finds the gain anew within about a second, a smaller one only
+     * measures again (the slow control does not move within that time); so does another sample rate.
+     */
+    @Test fun gainAcquisitionOnBandAndRateChange() {
+        var center = 145_000_000L
+        var rate = 1_920_000
+        // 145 MHz: a strong station (fits at about 28 dB); 146 and 446 MHz: only noise
+        stickWithBand({ c -> if (c == 145_000_000L) -48.0 else -80.0 }, { center }, { rate })
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
+            start(Function.RADIO)
+            ticks(2_000)
+            val g0 = fake.last("setGain") as Int
+            assert(g0 <= 300) { "strong station: $g0" }
+            center = 146_000_000L  // 1 MHz: same band, measured again only
+            ticks(1_500)
+            assertEquals(g0, fake.last("setGain"))
+            center = 446_000_000L  // 300 MHz away: found anew
+            ticks(1_500)
+            val g1 = fake.last("setGain") as Int
+            assert(g1 >= g0 + 150) { "band change: $g0 -> $g1" }
+            center = 145_000_000L; ticks(2_000)  // back to the strong station (found anew, down)
+            val g2 = fake.last("setGain") as Int
+            center = 145_500_000L
+            ticks(300)
+            rate = 2_400_000  // another sample rate on a quiet centre: found anew
+            fake.answers["takeLevel"] = { doubleArrayOf(0.0, -75.0 + (fake.last("setGain") as Int) / 10.0, 300_000.0) }
+            ticks(1_500)
+            assert((fake.last("setGain") as Int) >= g2 + 150) { "rate change: $g2 -> ${fake.last("setGain")}" }
+        } finally { clearStick() }
+    }
+
+    /** E4000, FC0012, FC0013: the control may use the steps below 0 dB, and never sends the value for "tuner AGC". */
+    @Test fun gainControlUsesNegativeSteps() {
+        val fc0012 = listOf(-99, -40, 71, 179, 192)
+        stickWithBand({ 5.0 }, { 145_000_000L }, gains = fc0012)  // overloaded even at the lowest step
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
+            start(Function.RADIO)
+            fake.clear()
+            ticks(2_500)
+            val sent = synchronized(fake.calls) { fake.calls.filter { it.name == "setGain" }.map { it.args[0] as Int } }
+            assert(-99 in sent) { "steps sent: $sent" }
+            assert(Engine.GAIN_AUTO !in sent) { "tuner AGC switched on: $sent" }
+        } finally { clearStick() }
+    }
+
+    /**
+     * DAB+ scan: each channel is acquired (also a step of 1.7 MHz), the decoder starts again at the
+     * gain found, and the scan's gains are not stored for the channel last listened to.
+     */
+    @Test fun dabScanAcquiresEveryChannel() {
+        var center = 174_928_000L
+        stickWithBand({ c -> if (c == 174_928_000L) -45.0 else -90.0 }, { center })  // 5A strong, 5B empty
+        fake.answers["dabTune"] = { a -> center = a[0] as Long; null }
+        val key = Radio::class.java.getDeclaredField("deviceKey").apply { isAccessible = true }
+        key.set(Radio, "fake-stick")
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
+            set(Radio, "_function", Function.DAB)
+            Radio::class.java.getDeclaredMethod("applyGain").apply { isAccessible = true }.invoke(Radio)
+            ticks(1_500)
+            val where = "DAB:" + Radio.dab.value.channel
+            val stored = Radio.prefs.autoGainFor("fake-stick", where)
+            set(Radio, "_dab", Radio.dab.value.copy(scanning = true))
+            val before = fake.last("setGain") as Int  // low for the strong ensemble on 5A
+            val runner = Thread { val end = System.nanoTime() / 1_000_000 + 2_500; while (System.nanoTime() / 1_000_000 < end) { tick.invoke(Radio); Thread.sleep(150) } }
+            runner.start()
+            fake.clear()
+            kotlinx.coroutines.runBlocking { Radio.dabScanTune(176_640_000L) }
+            runner.join()
+            assertEquals("decoder started again at the new gain", 2, fake.count("dabTune"))
+            assert((fake.last("setGain") as Int) > before + 100) { "$before -> ${fake.last("setGain")}" }
+            assertEquals("the scan's gain is not stored for $where", stored, Radio.prefs.autoGainFor("fake-stick", where))
+        } finally {
+            key.set(Radio, null)
+            set(Radio, "_dab", Radio.dab.value.copy(scanning = false))
+            set(Radio, "_function", Function.IDLE)
+            clearStick()
+        }
+    }
+
+    /**
+     * The front end's hook: narrower keeps what is known (here the memory of a strong over, which
+     * holds the gain down), wider may step down at once.
+     */
+    @Test fun gainFrontEndHook() {
+        var level = -80.0
+        stickWithBand({ level }, { 145_000_000L })
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
+            start(Function.RADIO)
+            ticks(2_000)
+            val top = fake.last("setGain") as Int
+            level = -45.0; ticks(3_000)  // a strong over: down to where it fits, remembered
+            level = -80.0; ticks(2_000)
+            val g0 = fake.last("setGain") as Int
+            assert(g0 < top) { "after the over: $top -> $g0" }
+            Radio.gainFrontEndChanged(widened = false)
+            ticks(1_500)
+            assertEquals("narrower: the memory still holds the gain", g0, fake.last("setGain"))
+            level = -40.0  // the wider filter lets a stronger neighbour in
+            Radio.gainFrontEndChanged(widened = true)
+            ticks(1_200)
+            assert((fake.last("setGain") as Int) < g0) { "wider: ${fake.last("setGain")}" }
+        } finally { clearStick() }
+    }
+
     /** Every function starts and stops cleanly; stopping leaves the receiver unmuted. */
     @Test fun everyFunctionStartsAndStops() {
         for (f in starts.keys) {

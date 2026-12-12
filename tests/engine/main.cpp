@@ -158,6 +158,24 @@ static void tcpTests(Engine& e, const char* fifo) {
     uint64_t g0 = got;
     std::this_thread::sleep_for(milliseconds(500));
     CHECK(got > g0 && srv.has(0x02, 2400000) && misaligned == 0, "rtl_tcp: data flows again after mode change, I/Q aligned (%llu bytes off)", (unsigned long long)misaligned.load());
+    {
+        // level after a gain change over the network: nothing measured for 400 ms (the server's
+        // queue may still hold samples at the old gain), then measured again
+        double lv[3];
+        e.setGain(328);
+        std::this_thread::sleep_for(milliseconds(250));
+        e.takeLevel(lv);
+        CHECK(lv[2] <= 8192, "rtl_tcp: level 250 ms after a gain change: old samples skipped (%.0f counted)", lv[2]);
+        std::this_thread::sleep_for(milliseconds(600));
+        e.takeLevel(lv);
+        CHECK(lv[2] > 50000, "rtl_tcp: level measured again after 400 ms (%.0f samples)", lv[2]);
+        CHECK(srv.has(0x04, (uint32_t)-99) == false, "rtl_tcp: no negative gain sent so far");
+        e.setGain(-99);  // FC0012's lowest step: a gain, not the tuner's AGC
+        std::this_thread::sleep_for(milliseconds(100));
+        uint32_t lastMode = 99;
+        { std::lock_guard<std::mutex> l(srv.m); for (auto& c : srv.cmds) if (c.first == 0x03) lastMode = c.second; }
+        CHECK(srv.has(0x04, (uint32_t)-99) && lastMode == 1, "rtl_tcp: -9.9 dB sent as a gain, tuner AGC not switched on (gain mode %u)", lastMode);
+    }
     // server goes away: lost within the 5 s receive watchdog, close is quick
     srv.stop();
     auto t0 = steady_clock::now();

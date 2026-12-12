@@ -130,15 +130,17 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 Gain „Automatisch“. Der Fehlerbericht (Einstellungen → „Fehlerbericht teilen“) zeigt jede Änderung als „Gain auto …“, beim Einmessen mit „(Einmessen)“.
 
 - [ ] **(neu)** Radio NFM auf einem ruhigen Band (z. B. 70 cm ohne Relais) einige Minuten hören, dann um mehr als 5 MHz auf ein Band mit starkem Sender wechseln (UKW-Ortssender in WFM, Relais in der Nähe): nach 1–3 s keine Verzerrung mehr, der Wert unter dem Schalter springt in einem oder zwei Schritten. Zurück auf das ruhige Band: nach 1–3 s ist die Verstärkung wieder hoch, schwache Signale sind zu hören (mit 1.16.2 dauerte das Minuten)
-- [ ] **(neu)** PMR 446 mit einem Handfunkgerät in einigen Metern: Durchgänge von einigen Sekunden, Pausen bis eine Minute. Die Verstärkung steigt in den Pausen nicht, der nächste Durchgang ist nicht verzerrt, das Rauschen in den Pausen pumpt nicht
-- [ ] **(neu)** Flugfunk oder Mittelwelle in AM, eine Minute ein Sender mit viel Modulation: der Wert bleibt gleich
-- [ ] **(neu)** Handfunkgerät direkt neben dem Stick einige Sekunden auf Sendung (Träger): innerhalb von etwa 2–3 s eine oder mehrere Stufen herunter, danach bleibt die Verstärkung mindestens eine Minute unten und geht dann nur langsam wieder hoch
-- [ ] **(neu)** ADS-B neben einem Flughafen starten: nach wenigen Sekunden keine Übersteuerung (der Wert sinkt in einem Sprung), Nachrichten/s mindestens wie mit festem Gain
-- [ ] **(neu)** DAB+ zuerst einen starken Ortssender hören, dann Suchlauf: auch schwächere Ensembles werden gefunden (mit 1.16.2 vergleichen); der Suchlauf dauert pro Kanal höchstens etwa eine Sekunde länger
+- [ ] **(neu)** PMR 446 mit einem Handfunkgerät in einigen Metern (Gegenstation): Durchgänge von einigen Sekunden, Pausen von wenigen Sekunden bis fünf Minuten. Der erste Durchgang darf kurz verzerrt beginnen (die Verstärkung geht nach etwa 2 s herunter), alle späteren beginnen sauber; in den Pausen steigt die Verstärkung nicht über den Wert, bei dem die Gegenstation passt, das Rauschen pumpt nicht. Nach 10 Minuten ohne Durchgang geht sie wieder langsam hoch
+- [ ] **(neu)** Eigenes Handfunkgerät direkt neben dem Stick, 5 s senden: während des Sendens geht die Verstärkung herunter, eine Sekunde danach steht wieder der alte Wert da, die Antwort der Gegenstation ist zu hören (nicht minutenlang taub)
+- [ ] **(neu)** Ein einzelner starker Durchgang (Funkgerät in einigen Metern, 3 s): die Verstärkung geht auf die Stufe, bei der er passt (nicht tiefer), bleibt dort etwa 10 Minuten und geht dann langsam hoch
+- [ ] **(neu)** Flugfunk oder Mittelwelle in AM, eine Minute ein Sender mit viel Modulation: der Wert bleibt gleich (höchstens ein Schritt herunter, wenn der Sender sehr stark ist)
+- [ ] **(neu)** ADS-B neben einem Flughafen starten: nach wenigen Sekunden keine Übersteuerung, Nachrichten/s mindestens wie mit festem Gain
+- [ ] **(neu)** DAB+ zuerst einen starken Ortssender hören, dann Suchlauf: auch schwächere Ensembles werden gefunden (mit 1.16.2 vergleichen); der Suchlauf dauert pro Kanal etwa 0,5–1,2 s länger (Simulation: 0,45 s auf einem leeren Kanal nach einem leeren, 0,9 s nach einem Wechsel; dazu der Neustart des Decoders; bei 38 Kanälen etwa 30–45 s)
 - [ ] **(neu)** V3 mit „Direct Sampling“ an: Kurzwelle unter 24 MHz ohne eigene Regelung (keine Zeile unter dem Schalter); ADS-B, DAB+, 433 MHz und UKW zeigen „Regelt die App selbst …“ bzw. „Gain auto“; vom UKW-Band auf Kurzwelle und zurück abstimmen: die Zeile verschwindet und kommt wieder
-- [ ] **(neu)** Über rtl_tcp (WLAN) wie im ersten Punkt das Band wechseln: Einmessen in wenigen Sekunden, ohne Hin und Her
+- [ ] **(neu)** Über rtl_tcp (WLAN, am besten mit Last im Netz) wie im ersten Punkt das Band wechseln: Einmessen in wenigen Sekunden, ohne Hin und Her (Fehlerbericht: höchstens zwei „(Einmessen)“-Zeilen je Wechsel)
 - [ ] **(neu)** 433 MHz mit eigenem Funkthermometer in der Nähe, eine halbe Stunde: die Verstärkung ändert sich nach den ersten Minuten kaum noch
-- [ ] **(neu)** Stick mit E4000, FC0012 oder FC0013 (falls vorhanden): die Regelung geht nie auf eine negative Stufe
+- [ ] **(neu)** Stick mit E4000, FC0012 oder FC0013 (falls vorhanden): Regelung und Schieber dürfen Stufen unter 0 dB wählen; dabei bleibt der Schalter „Automatisch“ so, wie er steht, und der Tuner regelt nicht selbst
+- [ ] **(neu)** DMR/dPMR simplex: der erste Durchgang nach dem Start darf kurz verzerrt beginnen, spätere nicht
 
 ## Version 1.8.3: Korrekturen aus dem Review
 

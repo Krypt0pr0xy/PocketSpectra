@@ -1794,8 +1794,8 @@ object Radio : UsbConnector.Listener {
     private fun directSamplingActive(): Boolean =
         _settings.value.directSampling && Engine.centerFrequency() < DIRECT_SAMPLING_BELOW_HZ
 
-    /** The tuner steps the control may use: negative entries (E4000, FC0012, FC0013) would mean "tuner AGC" to the engine. */
-    private fun controlGains(): List<Int> = (_device.value as? DeviceState.Connected)?.gains.orEmpty().filter { it >= 0 }
+    /** The tuner steps the control may use: all of them (negative ones are real gains), never the value that means "tuner AGC". */
+    private fun controlGains(): List<Int> = (_device.value as? DeviceState.Connected)?.gains.orEmpty().filter { it != Engine.GAIN_AUTO }
 
     /**
      * Sets the gain: a manual value as it is; "Automatisch" starts the app's own control with the
@@ -1810,7 +1810,7 @@ object Radio : UsbConnector.Listener {
         val profile = AutoGain.profileFor(f)
         val gains = controlGains()
         autoGainDirect = directSamplingActive()
-        if (s.gain >= 0 || profile == null || gains.isEmpty() || _playback.value != null || autoGainDirect) {
+        if (s.gain != Engine.GAIN_AUTO || profile == null || gains.isEmpty() || _playback.value != null || autoGainDirect) {
             if (autoGain != null || _autoGainDb.value != null) { autoGain = null; _autoGainDb.value = null; _autoGainProfile.value = "" }
             Engine.setGain(s.gain)
             return
@@ -1831,11 +1831,14 @@ object Radio : UsbConnector.Listener {
     }
 
     /**
-     * The receiver's front end changed in a way the old gain says nothing about (e.g. another
-     * tuner filter): the control finds the gain anew. Nothing happens without the own control.
+     * The receiver's front end changed (e.g. the tuner's filter width). Narrower: the level can only
+     * fall, the measurement starts again. [widened]: the level may rise, one quick measurement that
+     * may only step down. The memory of strong signals and the band's own gain are kept. The engine
+     * skips the samples from before the change itself (restartLevel where the front end changes).
+     * Nothing happens without the own control.
      */
-    fun gainFrontEndChanged(): Unit = synchronized(autoGainLock) {
-        autoGain?.acquire(gainClockMs())
+    fun gainFrontEndChanged(widened: Boolean = false): Unit = synchronized(autoGainLock) {
+        autoGain?.frontEndChanged(gainClockMs(), widened)
         if (Engine.loaded) Engine.takeLevel()
     }
 
@@ -1860,7 +1863,7 @@ object Radio : UsbConnector.Listener {
             autoGainCenter = center
             autoGainRate = rate
             Engine.takeLevel()
-            if (far) ag.acquire(now) else ag.restart(now)
+            if (far) ag.acquire(now, if (dabScan) DAB_SCAN_ROUNDS else AutoGain.ACQUIRE_ROUNDS) else ag.restart(now)
             return
         }
         val g = ag.step(Engine.takeLevel(), now, controlGains(), autoGainTenth) ?: return
@@ -1874,9 +1877,18 @@ object Radio : UsbConnector.Listener {
     }
 
     /**
+     * One channel of the DAB+ scan: tunes it, lets the gain control find its gain (gain
+     * "Automatisch") and starts the decoder again if the gain changed meanwhile, so that it looks
+     * for the ensemble at the gain found.
+     */
+    internal suspend fun dabScanTune(freq: Long) {
+        Engine.dabTune(freq, true)
+        if (awaitDabScanGain(DAB_SCAN_GAIN_MS)) Engine.dabTune(freq, true)
+    }
+
+    /**
      * For the DAB+ scan, after tuning a channel: waits until the gain control has found the gain
-     * for it (at most [maxMs]). True if the gain changed meanwhile: the decoder then starts again
-     * on samples taken at the new gain.
+     * for it (at most [maxMs]). True if the gain changed meanwhile.
      */
     private suspend fun awaitDabScanGain(maxMs: Long): Boolean {
         val before = synchronized(autoGainLock) { autoGainTenth }
@@ -2236,10 +2248,8 @@ object Radio : UsbConnector.Listener {
             _dab.update { it.copy(scanning = true, scanProgress = 0f, scanFound = 0, current = null, dls = "", slide = null) }
             DAB_CHANNELS.forEachIndexed { idx, (name, freq) ->
                 _dab.update { it.copy(scanChannel = name, scanProgress = idx.toFloat() / DAB_CHANNELS.size) }
-                Engine.dabTune(freq, true)
-                // the gain of the last channel says nothing about this one: the control measures
-                // it first (gain "Automatisch"), and the decoder starts again at the gain found
-                if (awaitDabScanGain(DAB_SCAN_GAIN_MS)) Engine.dabTune(freq, true)
+                // the gain of the last channel says nothing about this one
+                dabScanTune(freq)
                 // wait for signal detection
                 var t = 0
                 var signal = -1
@@ -3416,8 +3426,13 @@ object Radio : UsbConnector.Listener {
      * the steps of a search or of tuning within a band only restart the measurement.
      */
     private const val GAIN_ACQUIRE_HZ = 5_000_000L
-    /** DAB+ scan: longest wait for the gain of a channel (four acquisition rounds of the DAB+ profile take about 2 s). */
-    private const val DAB_SCAN_GAIN_MS = 3_000L
+    /**
+     * DAB+ scan: acquisition rounds per channel. Two find any channel from any gain (a 20 dB drop
+     * on clipping, then the jump); tracking refines on the channel that is then played.
+     */
+    private const val DAB_SCAN_ROUNDS = 2
+    /** DAB+ scan: longest wait for the gain of a channel (two rounds of the DAB+ profile take about 1 s). */
+    private const val DAB_SCAN_GAIN_MS = 2_000L
     private const val RECONNECT_TIMEOUT_MS = 90_000L
     private const val NET_CONNECT_TIMEOUT_MS = 12_000L  // first connection to an rtl_tcp server
     private const val NET_TIMEOUT_MS = 3000             // per connection attempt
