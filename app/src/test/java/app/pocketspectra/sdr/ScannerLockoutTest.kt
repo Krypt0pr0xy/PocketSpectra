@@ -94,12 +94,62 @@ class ScannerLockoutTest {
         assertTrue("checked again after release", waitFor(5_000) { checks.get() > atRelease })
         assertTrue("skipped once more", waitFor(10_000) { line in s.state.value.skipped })
         s.stop()
+        assertTrue("nothing shown as skipped once the search is stopped", s.state.value.skipped.isEmpty())
         // a new search starts with nothing skipped: the line is checked again at once
         val atRestart = checks.get()
         s.start(chs, true, 10f, 500, host, activity)
         assertTrue("nothing skipped at the start", s.state.value.skipped.isEmpty())
         assertTrue("checked again right after the new start", waitFor(1_000) { checks.get() > atRestart })
         s.stop()
+    }
+
+    /** A search that ends by itself (found its signal) shows nothing as skipped any more. */
+    @Test fun searchEndingOnAHitShowsNothingSkipped() {
+        val line2 = line - 100_000  // a second line, below: checked first in every sweep
+        val center = line2 + (rate * 0.40).toLong() - 101_000 - 1_000
+        fake.answers["peekSpectrum"] = { a ->
+            val out = a[0] as FloatArray
+            val n = out.size
+            fun bin(hz: Long) = ((hz - center) / (rate.toDouble() / n) + n / 2).toInt()
+            for (i in out.indices) out[i] = if (kotlin.math.abs(i - bin(line)) <= 3 || kotlin.math.abs(i - bin(line2)) <= 3) -60f else -100f
+            ++frame
+        }
+        val s = Scanner(scope)
+        s.skipBaseMs = 30_000
+        val activity = object : Scanner.Activity {
+            // line2 never passes; line passes once line2 is skipped: the search ends with line2 skipped
+            override suspend fun verify(): Boolean = fake.last("analogTune") == line && line2 in s.state.value.skipped
+            override fun active() = true
+            override val stopOnHit get() = true
+        }
+        s.start(listOf(ScanChannel(line2, Demod.NFM, 15_000), ScanChannel(line, Demod.NFM, 15_000)), true, 10f, 500, host, activity)
+        assertTrue("found, search ended", waitFor(15_000) { !s.running && !s.state.value.running })
+        assertTrue("nothing shown as skipped after the end", s.state.value.skipped.isEmpty())
+    }
+
+    /** The hint under the searches: one sentence for one channel, another for more, in every language. */
+    @Test fun skippedHintSingularAndPlural() {
+        val text = java.io.File("src/main/assets/i18n.txt").readText()
+        val want = mapOf(
+            "de" to ("1 Kanal vorübergehend" to "2 Kanäle vorübergehend"),
+            "en" to ("1 channel skipped" to "2 channels skipped"),
+            "es" to ("1 canal omitido " to "2 canales omitidos"),
+            "fr" to ("1 canal ignoré " to "2 canaux ignorés"),
+            "pt" to ("1 canal ignorado " to "2 canais ignorados"),
+            "zh" to ("跳过 1 个" to "跳过 2 个"),
+        )
+        try {
+            for ((lang, w) in want) {
+                app.pocketspectra.i18n.I18n.setForTest(lang, if (lang == "de") emptyMap() else app.pocketspectra.i18n.I18n.parse(text, lang))
+                val one = app.pocketspectra.ui.skippedText(1)
+                val two = app.pocketspectra.ui.skippedText(2)
+                assertTrue("$lang: $one", one.contains(w.first))
+                assertTrue("$lang: $two", two.contains(w.second))
+            }
+            app.pocketspectra.i18n.I18n.setForTest("en", app.pocketspectra.i18n.I18n.parse(text, "en"))
+            assertTrue(app.pocketspectra.ui.skippedText(1).contains("it is checked"))
+            assertTrue(app.pocketspectra.ui.skippedText(2).contains("they are checked"))
+        } finally { app.pocketspectra.i18n.I18n.setForTest("de", emptyMap()) }
     }
 
     @Test fun failuresCountOnlyInConsecutiveSweepsAndSkipsGrowToACap() {

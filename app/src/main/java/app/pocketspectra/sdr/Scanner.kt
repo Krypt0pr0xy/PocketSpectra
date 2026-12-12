@@ -192,7 +192,9 @@ class Scanner(private val scope: CoroutineScope) {
             try {
                 run(sorted, thresholdDb, hangMs, host)
             } finally {
-                _state.update { it.copy(running = false, current = null, hold = false, status = tr("Gestoppt")) }
+                // nothing is skipped once the search has ended (the next start begins afresh anyway)
+                skips.clear()
+                _state.update { it.copy(running = false, current = null, hold = false, status = tr("Gestoppt"), skipped = emptySet()) }
                 // ended by itself: restore here. Ended by stop(): stop() already did it, and by now
                 // another function may run that must not be unmuted or retuned
                 if (!stopped.get()) {
@@ -214,6 +216,8 @@ class Scanner(private val scope: CoroutineScope) {
     fun stop() {
         val j = job ?: return
         job = null
+        skips.clear()
+        _state.update { it.copy(skipped = emptySet()) }
         // under the lock of [mute]: a mute the scan is just making lands before this unmute
         val restore = synchronized(muteLock) {
             (stopFlag?.getAndSet(true) == false && j.isActive).also { r ->

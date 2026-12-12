@@ -343,9 +343,14 @@ fun SkippedChannels(st: app.pocketspectra.sdr.ScanState, onRelease: () -> Unit, 
     if (st.skipped.isEmpty()) return
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()) {
         Text(
-            tr("{0} vorübergehend übersprungen: die Prüfung scheiterte mehrmals, nach einigen Minuten wird wieder geprüft", countOf(st.skipped.size, tr("Kanal"), tr("Kanäle"))),
+            skippedText(st.skipped.size),
             color = TextDim, fontSize = Type.Hint, modifier = Modifier.weight(1f),
         )
         TextButton(onClick = onRelease) { Text(tr("Freigeben")) }
     }
 }
+
+/** One sentence per number: the languages inflect the whole sentence, not only the noun. */
+internal fun skippedText(n: Int): String =
+    if (n == 1) tr("1 Kanal vorübergehend übersprungen: die Prüfung scheiterte mehrmals, nach einigen Minuten wird er wieder geprüft")
+    else tr("{0} Kanäle vorübergehend übersprungen: die Prüfung scheiterte mehrmals, nach einigen Minuten werden sie wieder geprüft", n)

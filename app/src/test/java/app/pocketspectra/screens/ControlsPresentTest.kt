@@ -170,7 +170,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         compose.onAllNodes(hasText("Sonden") and hasClickAction())[0].performScrollTo().performClick()
         compose.waitForIdle()
         set(Radio.sondeScanner, "_state", ScanState(skipped = setOf(403_200_000L)))
-        see("V-14", "vorübergehend übersprungen")
+        see("V-14", "1 Kanal vorübergehend übersprungen")
         click("Freigeben")
         check(Radio.sondeScanner.state.value.skipped.isEmpty()) { "sonde search: not released" }
         done()
