@@ -687,12 +687,6 @@ fr Canal 16 = 156,800 MHz (appel/détresse)
 pt Canal 16 = 156,800 MHz (chamada/socorro)
 zh 16 信道 = 156.800 MHz（呼叫/遇险）
 #121 =
-#122
-en Digital radio (DAB+ tab)
-es Radio digital (pestaña DAB+)
-fr Radio numérique (onglet DAB+)
-pt Rádio digital (aba DAB+)
-zh 数字广播（DAB+ 页）
 #123
 en Military airband
 es Banda aérea militar

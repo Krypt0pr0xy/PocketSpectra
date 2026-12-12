@@ -5610,5 +5610,33 @@
 [
 "Wetterballons (RS41, DFM, M10, M20)",
 "ui/SondeScreen.kt:122"
+],
+[
+"Digitalradio (Tab DAB+)",
+"data/BandPlan.kt:103"
+],
+[
+"69 Kanäle, Handfunkgeräte",
+"data/BandPlan.kt:109"
+],
+[
+"Wettersensoren, Fernbedienungen (Tab 433 MHz)",
+"data/BandPlan.kt:110"
+],
+[
+"Flugzeug-Transponder (Tab ADS-B)",
+"data/BandPlan.kt:116"
+],
+[
+"Die Anzeige liest auf einem Steuerkanal nur die Rundsendungen, mit denen die Station sich und ihr Netz beschreibt. Gesprächszuteilungen, Anmeldungen, Teilnehmer- und Gruppenkennungen, Verschlüsselungsdaten und Sprache werden nicht dekodiert; gefundene Stationen bleiben nur bis zum Schließen der App in der Liste.",
+"ui/P25Screen.kt:201"
+],
+[
+"Schaltet schwache oder verrauschte Sender stumm, z. B. beim Durchstimmen. UKW hat einen eigenen Wert.",
+"ui/RadioScreen.kt:324"
+],
+[
+"Die Anzeige liest nur die Systeminformation (D_SYSTEM_INFO) auf dem Rundsendekanal der Basisstation. Gruppenlisten, Adressen, Signalisierung und Gespräche werden nicht dekodiert; gefundene Zellen bleiben nur bis zum Schließen der App in der Liste.",
+"ui/TetrapolScreen.kt:151"
 ]
 ]

@@ -719,7 +719,7 @@ fr Canal 16 = 156,800 MHz (appel/détresse)
 pt Canal 16 = 156,800 MHz (chamada/socorro)
 zh 16 信道 = 156.800 MHz（呼叫/遇险）
 @ DAB+ Band III
-@ Digitalradio (Bereich DAB+)
+@ Digitalradio (Tab DAB+)
 en Digital radio (DAB+ tab)
 es Radio digital (pestaña DAB+)
 fr Radio numérique (onglet DAB+)
@@ -767,13 +767,13 @@ es Satélites de radioaficionados
 fr Satellites amateurs
 pt Satélites de radioamador
 zh 业余卫星
-@ 69 Kanäle, Funkgeräte
+@ 69 Kanäle, Handfunkgeräte
 en 69 channels, handheld radios
 es 69 canales, radios portátiles
 fr 69 canaux, talkies-walkies
 pt 69 canais, rádios portáteis
 zh 69 个信道，对讲机
-@ Wettersensoren, Fernbedienungen (Bereich 433 MHz)
+@ Wettersensoren, Fernbedienungen (Tab 433 MHz)
 en Weather sensors, remote controls (433 MHz tab)
 es Sensores meteorológicos, mandos a distancia (pestaña 433 MHz)
 fr Capteurs météo, télécommandes (onglet 433 MHz)
@@ -815,7 +815,7 @@ es Sensores, hogar inteligente, LoRa
 fr Capteurs, maison connectée, LoRa
 pt Sensores, casa inteligente, LoRa
 zh 传感器、智能家居、LoRa
-@ Flugzeug-Transponder (Bereich ADS-B)
+@ Flugzeug-Transponder (Tab ADS-B)
 en Aircraft transponders (ADS-B tab)
 es Transpondedores de aviones (pestaña ADS-B)
 fr Transpondeurs d’avions (onglet ADS-B)
@@ -4869,7 +4869,7 @@ es Inicia la recepción, introduce un rango y toca «Buscar».
 fr Démarrez la réception, saisissez une plage et touchez « Chercher ».
 pt Inicie a recepção, digite uma faixa e toque em “Buscar”.
 zh 开始接收，输入范围并点击“搜索”。
-@ Die Anzeige liest auf einem Steuerkanal nur die Rundsendungen, mit denen die Station sich und ihr Netz beschreibt. Gesprächszuteilungen, Anmeldungen, Teilnehmer- und Gruppenkennungen, Verschlüsselungsdaten und Sprache werden nicht decodiert; gefundene Stationen bleiben nur bis zum Schließen der App in der Liste.
+@ Die Anzeige liest auf einem Steuerkanal nur die Rundsendungen, mit denen die Station sich und ihr Netz beschreibt. Gesprächszuteilungen, Anmeldungen, Teilnehmer- und Gruppenkennungen, Verschlüsselungsdaten und Sprache werden nicht dekodiert; gefundene Stationen bleiben nur bis zum Schließen der App in der Liste.
 en On a control channel the display reads only the broadcasts in which the station describes itself and its network. Call grants, registrations, unit and group IDs, encryption data and voice are not decoded; stations found stay in the list only until the app is closed.
 es En un canal de control la vista solo lee las difusiones con las que la estación se describe a sí misma y a su red. Las asignaciones de llamada, registros, identificadores de unidades y grupos, datos de cifrado y la voz no se decodifican; las estaciones encontradas permanecen en la lista solo hasta cerrar la app.
 fr Sur un canal de contrôle, l’affichage ne lit que les diffusions par lesquelles la station se décrit elle-même et son réseau. Les attributions d’appel, enregistrements, identifiants d’unités et de groupes, données de chiffrement et la voix ne sont pas décodés ; les stations trouvées restent dans la liste seulement jusqu’à la fermeture de l’app.
@@ -5148,7 +5148,7 @@ es Los filtros estrechos suprimen emisoras vecinas, pero distorsionan los pasaje
 fr Les filtres étroits suppriment les stations voisines mais déforment les passages forts. 110 et 80 kHz sont en mono.
 pt Filtros estreitos suprimem estações vizinhas, mas distorcem trechos altos. 110 e 80 kHz são mono.
 zh 窄滤波器可抑制邻台，但响亮段落会失真。110 和 80 kHz 为单声道。
-@ Stummt schwache oder verrauschte Sender, z. B. beim Durchstimmen. UKW hat einen eigenen Wert.
+@ Schaltet schwache oder verrauschte Sender stumm, z. B. beim Durchstimmen. UKW hat einen eigenen Wert.
 en Mutes weak or noisy stations, e.g. while tuning. FM broadcast keeps its own value.
 es Silencia emisoras débiles o con ruido, p. ej. al sintonizar. FM tiene su propio valor.
 fr Coupe les stations faibles ou bruitées, p. ex. en changeant de fréquence. La FM garde sa propre valeur.
@@ -7135,7 +7135,7 @@ es Celda {0}/{1}
 fr Cellule {0}/{1}
 pt Célula {0}/{1}
 zh 小区 {0}/{1}
-@ Die Anzeige liest nur die Systeminformation (D_SYSTEM_INFO) auf dem Rundsendekanal der Basisstation. Gruppenlisten, Adressen, Signalisierung und Gespräche werden nicht decodiert; gefundene Zellen bleiben nur bis zum Schließen der App in der Liste.
+@ Die Anzeige liest nur die Systeminformation (D_SYSTEM_INFO) auf dem Rundsendekanal der Basisstation. Gruppenlisten, Adressen, Signalisierung und Gespräche werden nicht dekodiert; gefundene Zellen bleiben nur bis zum Schließen der App in der Liste.
 en The display reads only the system information (D_SYSTEM_INFO) on the base station’s broadcast channel. Group lists, addresses, signalling and calls are not decoded; cells found stay in the list only until the app is closed.
 es La vista solo lee la información de sistema (D_SYSTEM_INFO) del canal de difusión de la estación base. Las listas de grupos, direcciones, señalización y llamadas no se decodifican; las celdas encontradas permanecen en la lista solo hasta cerrar la app.
 fr L’affichage ne lit que les informations système (D_SYSTEM_INFO) sur le canal de diffusion de la station de base. Les listes de groupes, adresses, la signalisation et les appels ne sont pas décodés ; les cellules trouvées restent dans la liste seulement jusqu’à la fermeture de l’app.

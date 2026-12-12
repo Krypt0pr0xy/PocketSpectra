@@ -1,0 +1,42 @@
+#1403
+en Digital radio (DAB+ tab)
+es Radio digital (pestaña DAB+)
+fr Radio numérique (onglet DAB+)
+pt Rádio digital (aba DAB+)
+zh 数字广播（DAB+ 页）
+#1404
+en 69 channels, handheld radios
+es 69 canales, radios portátiles
+fr 69 canaux, talkies-walkies
+pt 69 canais, rádios portáteis
+zh 69 个信道，对讲机
+#1405
+en Weather sensors, remote controls (433 MHz tab)
+es Sensores meteorológicos, mandos a distancia (pestaña 433 MHz)
+fr Capteurs météo, télécommandes (onglet 433 MHz)
+pt Sensores meteorológicos, controles remotos (aba 433 MHz)
+zh 气象传感器、遥控器（433 MHz 页）
+#1406
+en Aircraft transponders (ADS-B tab)
+es Transpondedores de aviones (pestaña ADS-B)
+fr Transpondeurs d’avions (onglet ADS-B)
+pt Transponders de aviões (aba ADS-B)
+zh 飞机应答机（ADS-B 页）
+#1407
+en On a control channel the display reads only the broadcasts in which the station describes itself and its network. Call grants, registrations, unit and group IDs, encryption data and voice are not decoded; stations found stay in the list only until the app is closed.
+es En un canal de control la vista solo lee las difusiones con las que la estación se describe a sí misma y a su red. Las asignaciones de llamada, registros, identificadores de unidades y grupos, datos de cifrado y la voz no se decodifican; las estaciones encontradas permanecen en la lista solo hasta cerrar la app.
+fr Sur un canal de contrôle, l’affichage ne lit que les diffusions par lesquelles la station se décrit elle-même et son réseau. Les attributions d’appel, enregistrements, identifiants d’unités et de groupes, données de chiffrement et la voix ne sont pas décodés ; les stations trouvées restent dans la liste seulement jusqu’à la fermeture de l’app.
+pt Num canal de controle a visão lê apenas as difusões com que a estação descreve a si e à sua rede. Atribuições de chamada, registros, identificadores de unidades e grupos, dados de criptografia e voz não são decodificados; as estações encontradas ficam na lista só até o app ser fechado.
+zh 在控制信道上，本显示只读取站点描述自身及其网络的广播。不解码呼叫分配、登记、单元和群组标识、加密数据和语音；找到的站点只保留在列表中，直到关闭应用。
+#1408
+en Mutes weak or noisy stations, e.g. while tuning. FM broadcast keeps its own value.
+es Silencia emisoras débiles o con ruido, p. ej. al sintonizar. FM tiene su propio valor.
+fr Coupe les stations faibles ou bruitées, p. ex. en changeant de fréquence. La FM garde sa propre valeur.
+pt Silencia emissoras fracas ou com ruído, p. ex. ao sintonizar. FM tem seu próprio valor.
+zh 静音弱台或噪声大的电台，例如调台时。调频广播有单独的设置值。
+#1409
+en The display reads only the system information (D_SYSTEM_INFO) on the base station’s broadcast channel. Group lists, addresses, signalling and calls are not decoded; cells found stay in the list only until the app is closed.
+es La vista solo lee la información de sistema (D_SYSTEM_INFO) del canal de difusión de la estación base. Las listas de grupos, direcciones, señalización y llamadas no se decodifican; las celdas encontradas permanecen en la lista solo hasta cerrar la app.
+fr L’affichage ne lit que les informations système (D_SYSTEM_INFO) sur le canal de diffusion de la station de base. Les listes de groupes, adresses, la signalisation et les appels ne sont pas décodés ; les cellules trouvées restent dans la liste seulement jusqu’à la fermeture de l’app.
+pt A visão lê apenas a informação de sistema (D_SYSTEM_INFO) no canal de difusão da estação base. Listas de grupos, endereços, sinalização e chamadas não são decodificados; as células encontradas ficam na lista só até o app ser fechado.
+zh 本显示只读取基站广播信道上的系统信息 (D_SYSTEM_INFO)。不解码组列表、地址、信令和通话；找到的小区只保留在列表中，直到关闭应用。

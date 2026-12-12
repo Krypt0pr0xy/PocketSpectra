@@ -1,9 +1,3 @@
-#1349
-en Aircraft transponders (ADS-B tab)
-es Transpondedores de aviones (pestaña ADS-B)
-fr Transpondeurs d’avions (onglet ADS-B)
-pt Transponders de aviões (aba ADS-B)
-zh 飞机应答机（ADS-B 页）
 #1348
 en No RTL-SDR stick found. Plug the stick in (on a phone with a USB OTG adapter).
 es No se encontró ningún stick RTL-SDR. Conecta el stick (en el móvil, con un adaptador USB OTG).
