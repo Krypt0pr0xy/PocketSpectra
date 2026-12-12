@@ -14,6 +14,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import java.lang.reflect.Proxy
 
 /**
@@ -47,8 +49,13 @@ class RadioFunctionTest {
 
     private fun start(f: Function) { starts.getValue(f)(); idle(); assertEquals(f, Radio.function.value) }
 
+    /** The engine before the test: given back afterwards, so later test classes do not run on a fake that records forever. */
+    private var engineBefore: EngineApi? = null
+
     @Before fun setUp() {
+        engineBefore = Engine.impl
         Engine.impl = fake.api
+        Radio.gainClock = { clock }
         if (!ready) { Radio.init(ApplicationProvider.getApplicationContext()); ready = true }
         set(Radio, "_device", DeviceState.Connected("fake", listOf(0, 100)))
         Radio.setAfc(false)
@@ -57,7 +64,11 @@ class RadioFunctionTest {
         fake.clear()
     }
 
-    @After fun tearDown() { Radio.stop(); idle() }
+    @After fun tearDown() {
+        Radio.stop(); idle()
+        engineBefore?.let { Engine.impl = it }
+        Radio.gainClock = realClock
+    }
 
     /**
      * Gain "Automatisch": each function runs under the app's own control with a fixed tuner step
@@ -81,13 +92,366 @@ class RadioFunctionTest {
         assertEquals(100, fake.last("setGain"))
         assertEquals(null, Radio.autoGainDb.value)
         Radio.stop(); idle()
+        // direct sampling only where it is in the signal path: below 24 MHz (the fake engine's centre is 0)
         Radio.updateSettings { it.copy(gain = -1, directSampling = true) }
         start(Function.FT8)
         assertEquals(-1, fake.last("setGain"))
+        assertEquals(null, Radio.autoGainDb.value)
         Radio.stop(); idle()
+        fake.answers["centerFrequency"] = { 1_090_000_000L }
+        start(Function.ADSB)
+        assertNotEquals(-1, fake.last("setGain"))
+        assertEquals(AutoGain.ADSB.name, Radio.autoGainProfile.value)
+        Radio.stop(); idle()
+        fake.answers.remove("centerFrequency")
         Radio.updateSettings { it.copy(directSampling = false) }
     }
 
+    private val tick = Radio::class.java.getDeclaredMethod("tickAutoGain").apply { isAccessible = true }
+
+    /** The gain control's clock in these tests: moved by [ticks] only, no wall clock. */
+    private var clock = 1_000_000L
+
+    /**
+     * Polls the gain control for [ms] as the poll loop does, one reading every 150 ms of [clock].
+     * The poll loop itself is stopped first: only these ticks reach the control, at known times.
+     */
+    private fun ticks(ms: Long) {
+        stopPolling()
+        repeat(((ms + 149) / 150).toInt()) { tick.invoke(Radio); clock += 150 }
+    }
+
+    private fun stopPolling() {
+        val job = Radio::class.java.getDeclaredField("pollJob").apply { isAccessible = true }.get(Radio) as kotlinx.coroutines.Job?
+        if (job != null) kotlinx.coroutines.runBlocking { job.cancelAndJoin() }
+    }
+
+    private val deviceKey = Radio::class.java.getDeclaredField("deviceKey").apply { isAccessible = true }
+
+    /**
+     * The control through Radio's wiring: a start finds the gain within about a second (here a
+     * hard-clipping band: 20 dB down at once), a retune across 24 MHz with direct sampling on
+     * switches it off and on again, and a manual gain is left alone.
+     */
+    @Test fun gainControlFollowsTheReceiver() {
+        set(Radio, "_device", DeviceState.Connected("fake", r820t))
+        deviceKey.set(Radio, null)  // no stored gain (another test may have left its stick)
+        var center = 145_000_000L
+        fake.answers["centerFrequency"] = { center }
+        fake.answers["sampleRate"] = { 1_920_000 }
+        fake.answers["takeLevel"] = { doubleArrayOf(0.05, -2.0, 300_000.0) }
+        try {
+            Radio.updateSettings { it.copy(gain = -1, directSampling = true) }
+            start(Function.RADIO)
+            val g0 = fake.last("setGain") as Int
+            ticks(1_300)
+            val g1 = fake.last("setGain") as Int
+            assert(g1 <= g0 - 150) { "acquisition on hard clipping: $g0 -> $g1" }
+            center = 7_000_000L  // short wave: direct sampling, no tuner gain
+            ticks(150)
+            assertEquals(-1, fake.last("setGain"))
+            assertEquals(null, Radio.autoGainDb.value)
+            center = 145_000_000L
+            ticks(150)
+            assert((fake.last("setGain") as Int) >= 0)
+            assertEquals(AutoGain.ANALOG.name, Radio.autoGainProfile.value)
+            Radio.updateSettings { it.copy(gain = 280) }
+            val calls = fake.count("setGain")
+            ticks(1_000)
+            assertEquals(280, fake.last("setGain"))
+            assertEquals(calls, fake.count("setGain"))  // a manual gain is not touched
+        } finally {
+            fake.answers.remove("centerFrequency"); fake.answers.remove("sampleRate"); fake.answers.remove("takeLevel")
+            Radio.updateSettings { it.copy(gain = -1, directSampling = false) }
+        }
+    }
+
+    private val r820t = listOf(0, 9, 14, 27, 37, 77, 87, 125, 144, 157, 166, 197, 207, 229, 254, 280, 297, 328, 338, 364, 372, 386, 402, 421, 434, 439, 445, 480, 496)
+
+    /**
+     * A stick for the gain control: the fake engine answers the level from the gain last set and
+     * the signal at the antenna of the tuned centre ([antenna]), clipping over -8 dBFS.
+     */
+    private fun stickWithBand(antenna: (Long) -> Double, center: () -> Long, rate: () -> Int = { 1_920_000 }, gains: List<Int> = r820t) {
+        set(Radio, "_device", DeviceState.Connected("fake", gains))
+        deviceKey.set(Radio, null)  // no stored gain unless the test sets a stick
+        fake.answers["centerFrequency"] = { center() }
+        fake.answers["sampleRate"] = { rate() }
+        fake.answers["takeLevel"] = {
+            val g = (fake.last("setGain") as? Int ?: 0) / 10.0
+            val rms = antenna(center()) + g
+            doubleArrayOf(if (rms > -8) 0.01 else 0.0, minOf(rms, -1.0), 300_000.0)
+        }
+    }
+
+    private fun clearStick() {
+        listOf("centerFrequency", "sampleRate", "takeLevel", "dabTune").forEach { fake.answers.remove(it) }
+        Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO, directSampling = false) }
+        deviceKey.set(Radio, null)
+    }
+
+    /**
+     * A retune by more than 5 MHz finds the gain anew within about a second, a smaller one only
+     * measures again (the slow control does not move within that time); so does another sample rate.
+     */
+    @Test fun gainAcquisitionOnBandAndRateChange() {
+        var center = 145_000_000L
+        var rate = 1_920_000
+        // 145 MHz: a strong station (fits at about 28 dB); 146 and 446 MHz: only noise
+        stickWithBand({ c -> if (c == 145_000_000L) -48.0 else -80.0 }, { center }, { rate })
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
+            start(Function.RADIO)
+            ticks(2_000)
+            val g0 = fake.last("setGain") as Int
+            assert(g0 <= 300) { "strong station: $g0" }
+            center = 146_000_000L  // 1 MHz: same band, measured again only
+            ticks(1_500)
+            assertEquals(g0, fake.last("setGain"))
+            center = 446_000_000L  // 300 MHz away: found anew
+            ticks(1_500)
+            val g1 = fake.last("setGain") as Int
+            assert(g1 >= g0 + 150) { "band change: $g0 -> $g1" }
+            center = 145_000_000L; ticks(2_000)  // back to the strong station (found anew, down)
+            val g2 = fake.last("setGain") as Int
+            center = 145_500_000L
+            ticks(300)
+            rate = 2_400_000  // another sample rate on a quiet centre: found anew
+            fake.answers["takeLevel"] = { doubleArrayOf(0.0, -75.0 + (fake.last("setGain") as Int) / 10.0, 300_000.0) }
+            ticks(1_500)
+            assert((fake.last("setGain") as Int) >= g2 + 150) { "rate change: $g2 -> ${fake.last("setGain")}" }
+        } finally { clearStick() }
+    }
+
+    /** E4000, FC0012, FC0013: the control may use the steps below 0 dB, and never sends the value for "tuner AGC". */
+    @Test fun gainControlUsesNegativeSteps() {
+        val fc0012 = listOf(-99, -40, 71, 179, 192)
+        stickWithBand({ 5.0 }, { 145_000_000L }, gains = fc0012)  // overloaded even at the lowest step
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
+            start(Function.RADIO)
+            fake.clear()
+            ticks(2_500)
+            val sent = synchronized(fake.calls) { fake.calls.filter { it.name == "setGain" }.map { it.args[0] as Int } }
+            assert(-99 in sent) { "steps sent: $sent" }
+            assert(Engine.GAIN_AUTO !in sent) { "tuner AGC switched on: $sent" }
+        } finally { clearStick() }
+    }
+
+    /**
+     * What is stored per stick and function is a settled gain: nothing during the acquisition (its
+     * blind 20 dB drop on a clipping band is a round, not a result), its result once it ends, and
+     * the band's own gain while a handheld's burst holds the gain down, not the protective value.
+     */
+    @Test fun gainStoredOnlyWhenSettled() {
+        var handheld: Double? = null
+        // the band at -30 dB: full scale at the start gain (29.7 dB), so the first round drops 20 dB blind
+        stickWithBand({ handheld ?: -30.0 }, { 145_000_000L })
+        deviceKey.set(Radio, "settled-stick")
+        val where = "RADIO:" + Radio.analog.value.demod.name
+        fun stored() = Radio.prefs.autoGainFor("settled-stick", where)
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
+            start(Function.RADIO)
+            val g0 = fake.last("setGain") as Int
+            ticks(900)  // the first round: the reading dropped after the change, 600 ms measured
+            val g1 = fake.last("setGain") as Int
+            assert(g1 <= g0 - 200) { "blind drop: $g0 -> $g1" }
+            assertEquals("stored during the acquisition", null, stored())
+            ticks(2_000)
+            val band = fake.last("setGain") as Int
+            assertEquals("the acquisition's result", band, stored())
+            ticks(10_000)
+            handheld = -10.0  // a handheld beside the stick: down at once
+            ticks(3_000)
+            val held = fake.last("setGain") as Int
+            assert(held < band) { "under the handheld: $band -> $held" }
+            assertEquals("the band's gain stays stored", band, stored())
+            handheld = null
+            ticks(20_000)
+            assertEquals(held, fake.last("setGain"))  // still held down by the memory
+            assertEquals("the band's gain stays stored", band, stored())
+        } finally { clearStick() }
+    }
+
+    /** Runs the DAB+ scan step for [freq] while the gain control is polled (virtual time, single thread). */
+    private fun scanTune(freq: Long) = kotlinx.coroutines.runBlocking {
+        stopPolling()
+        val ticker = launch { repeat(60) { tick.invoke(Radio); clock += 150; kotlinx.coroutines.yield() } }
+        Radio.dabScanTune(freq)
+        ticker.cancelAndJoin()
+    }
+
+    /**
+     * DAB+ scan: each channel is acquired (also a step of 1.7 MHz), the decoder starts again at the
+     * gain found, and the scan's gains are not stored for the channel last listened to: neither
+     * during the scan nor after it while the last scanned channel is still tuned. Once the played
+     * channel is tuned again it is found anew and stored.
+     */
+    @Test fun dabScanAcquiresEveryChannel() {
+        var center = 174_928_000L
+        stickWithBand({ c -> if (c == 174_928_000L) -45.0 else -90.0 }, { center })  // 5A strong, 5B empty
+        fake.answers["dabTune"] = { a -> center = a[0] as Long; null }
+        deviceKey.set(Radio, "fake-stick")
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
+            set(Radio, "_function", Function.DAB)
+            set(Radio, "_dab", Radio.dab.value.copy(channel = "5A"))
+            Radio::class.java.getDeclaredMethod("applyGain").apply { isAccessible = true }.invoke(Radio)
+            ticks(1_500)
+            val where = "DAB:5A"
+            val stored = Radio.prefs.autoGainFor("fake-stick", where)
+            val before = fake.last("setGain") as Int  // low for the strong ensemble on 5A
+            assertEquals("5A's gain stored", before, stored)
+            set(Radio, "_dab", Radio.dab.value.copy(scanning = true))
+            fake.clear()
+            scanTune(176_640_000L)
+            assertEquals("decoder started again at the new gain", 2, fake.count("dabTune"))
+            assert((fake.last("setGain") as Int) > before + 100) { "$before -> ${fake.last("setGain")}" }
+            assertEquals("the scan's gain is not stored for $where", stored, Radio.prefs.autoGainFor("fake-stick", where))
+            set(Radio, "_dab", Radio.dab.value.copy(scanning = false))  // scan over, 5B still tuned
+            ticks(60_000)
+            val on5b = fake.last("setGain") as Int
+            assertEquals("5B's gain is not stored for $where", stored, Radio.prefs.autoGainFor("fake-stick", where))
+            center = 174_928_000L  // 5A tuned again: found anew (1.7 MHz away), then stored
+            ticks(2_000)
+            val again = fake.last("setGain") as Int
+            assert(again < on5b - 100) { "5A found anew: $on5b -> $again" }
+            assertEquals(again, Radio.prefs.autoGainFor("fake-stick", where))
+        } finally {
+            set(Radio, "_dab", Radio.dab.value.copy(scanning = false, channel = ""))
+            set(Radio, "_function", Function.IDLE)
+            clearStick()
+        }
+    }
+
+    /** The DAB+ scan waits long enough for two rounds, on rtl_tcp including the engine's 400 ms blank after each change. */
+    @Test fun dabScanWaitsForTheGain() {
+        val usb = Radio.dabScanGainWaitMs(network = false)
+        val net = Radio.dabScanGainWaitMs(network = true)
+        assert(usb >= 2 * (AutoGain.DAB.acquireMs + 300)) { "USB $usb" }
+        assert(net >= usb + 2 * 400) { "rtl_tcp $net" }
+    }
+
+    private val autoGainField = Radio::class.java.getDeclaredField("autoGain").apply { isAccessible = true }
+    private fun control() = autoGainField.get(Radio) as AutoGain
+
+    /**
+     * Ticks for [ms] and counts how often the control starts a quick measurement (an acquisition,
+     * which forgets the band's gain, or a check), also one started while another runs.
+     */
+    private fun quickStarts(ms: Long, each: () -> Unit = {}): Int {
+        var n = 0
+        repeat(((ms + 149) / 150).toInt()) {
+            each()
+            val was = control().acquiring
+            val band = control().bandTenth
+            ticks(150)
+            if ((!was && control().acquiring) || (band != null && control().bandTenth == null)) n++
+        }
+        return n
+    }
+
+    /**
+     * The tuner filter's width reaches the control from the engine: narrower measures anew and
+     * keeps the memory; wider than any width since the acquisition: one quick check, which steps
+     * down for a strong neighbour; back and forth between known widths at every poll (zooming,
+     * NCO steps): no check, no acquisition, the memory stays.
+     */
+    @Test fun tunerFilterWidthReachesTheGainControl() {
+        var level = -80.0
+        var tf = intArrayOf(0, 1_950_000)  // automatic, as wide as 1.92 MS/s
+        stickWithBand({ level }, { 145_000_000L })
+        fake.answers["tunerFilter"] = { tf }
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
+            start(Function.RADIO)
+            ticks(2_000)
+            level = -45.0; ticks(3_000)  // a strong over: remembered
+            level = -80.0; ticks(2_000)
+            val g0 = fake.last("setGain") as Int
+            val mem = control().memoryTenth
+            tf = intArrayOf(1, 700_000)
+            assertEquals("narrower: measured anew only", 0, quickStarts(1_500))
+            assertEquals(g0, fake.last("setGain"))
+            assertEquals(mem, control().memoryTenth)
+            tf = intArrayOf(0, 1_950_000)
+            assertEquals("back to a known width: no check", 0, quickStarts(1_500))
+            val widths = listOf(intArrayOf(1, 700_000), intArrayOf(1, 1_450_000), intArrayOf(0, 1_950_000))
+            var k = 0
+            assertEquals("a width change at every poll: no check", 0, quickStarts(30_000) { tf = widths[k++ % widths.size] })
+            assertEquals(g0, fake.last("setGain"))
+            assertEquals(mem, control().memoryTenth)
+            level = -40.0  // wider than ever: a strong neighbour comes in
+            tf = intArrayOf(0, 2_430_000)
+            assertEquals("wider than ever: one check", 1, quickStarts(1_500))
+            assert((fake.last("setGain") as Int) < g0) { "wider: ${fake.last("setGain")}" }
+            assertEquals(mem, control().memoryTenth)
+        } finally { clearStick(); fake.answers.remove("tunerFilter") }
+    }
+
+    /**
+     * "Fokus" changes the sample rate (and with it the filter width): one acquisition per switch,
+     * also when the engine's new width is seen a poll after the new rate; what is stored then is
+     * the result, under the same key.
+     */
+    @Test fun focusAcquiresOnce() {
+        for (lag in listOf(false, true)) {
+            var narrow = false
+            var tf = intArrayOf(0, 1_950_000)
+            stickWithBand({ -80.0 }, { 145_000_000L }, rate = { if (fake.last("setAnalogNarrow") == true) 240_000 else 1_920_000 })
+            fake.answers["tunerFilter"] = { tf }
+            deviceKey.set(Radio, "focus-stick-$lag")
+            fun width() = if (narrow) intArrayOf(1, 350_000) else intArrayOf(0, 1_950_000)
+            try {
+                Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
+                Radio.setDemod(Demod.NFM)
+                start(Function.RADIO)
+                ticks(5_000)
+                for (on in listOf(true, false)) {
+                    Radio.setFocus(on)
+                    narrow = on
+                    if (!lag) tf = width()
+                    var first = true
+                    val n = quickStarts(5_000) { if (lag && !first) tf = width(); first = false }
+                    assertEquals("Fokus $on (filter seen a poll later: $lag): acquisitions", 1, n)
+                    assertEquals(false, control().acquiring)
+                    assertEquals(control().bandTenth, Radio.prefs.autoGainFor("focus-stick-$lag", "RADIO:NFM"))
+                }
+            } finally {
+                Radio.setFocus(false)
+                clearStick()
+                fake.answers.remove("tunerFilter")
+                Radio.stop(); idle()
+            }
+        }
+    }
+
+    /**
+     * The front end's hook: narrower keeps what is known (here the memory of a strong over, which
+     * holds the gain down), wider may step down at once.
+     */
+    @Test fun gainFrontEndHook() {
+        var level = -80.0
+        stickWithBand({ level }, { 145_000_000L })
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
+            start(Function.RADIO)
+            ticks(2_000)
+            val top = fake.last("setGain") as Int
+            level = -45.0; ticks(3_000)  // a strong over: down to where it fits, remembered
+            level = -80.0; ticks(2_000)
+            val g0 = fake.last("setGain") as Int
+            assert(g0 < top) { "after the over: $top -> $g0" }
+            Radio.gainFrontEndChanged(widened = false)
+            ticks(1_500)
+            assertEquals("narrower: the memory still holds the gain", g0, fake.last("setGain"))
+            level = -40.0  // the wider filter lets a stronger neighbour in
+            Radio.gainFrontEndChanged(widened = true)
+            ticks(1_200)
+            assert((fake.last("setGain") as Int) < g0) { "wider: ${fake.last("setGain")}" }
+        } finally { clearStick() }
+    }
     /** Every function starts and stops cleanly; stopping leaves the receiver unmuted. */
     @Test fun everyFunctionStartsAndStops() {
         for (f in starts.keys) {
@@ -513,6 +877,7 @@ class RadioFunctionTest {
             assertEquals(true, fake.last("setAnalogNarrow"))
             Radio.startScan(listOf(ScanChannel(145_500_000, Demod.NFM, 12_500), ScanChannel(145_600_000, Demod.NFM, 12_500)))
             assertEquals("the scan sees the whole band", false, fake.last("setAnalogNarrow"))
+            assertEquals("the tuner filter too", true, fake.last("setTunerFilterWhole"))
             Radio.stopScan(); idle()
             assertEquals("back to the narrow input after the scan", true, fake.last("setAnalogNarrow"))
             Radio.stop(); idle()
@@ -529,28 +894,150 @@ class RadioFunctionTest {
     }
 
     /**
-     * Tuner filter: the switch reaches the engine; a spectrum on screen tells the engine which part
-     * of the band it shows, and once it stops drawing (screen off) the view is dropped; what the
-     * engine set is shown.
+     * Tuner filter: the switch reaches the engine; the poll loop shows what the engine set and
+     * restarts the gain measurement when the width changes (not while it stays); every scanner has
+     * the whole band set before it starts, and gives it back when stopped.
      */
-    @Test fun tunerFilterFollowsTheSettingAndTheShownBand() {
-        fake.answers["tunerFilter"] = { intArrayOf(1, 700_000) }
+    @Test fun tunerFilterFollowsTheSettingTheScannersAndTheGainControl() {
+        var width = 900_000
+        fake.answers["tunerFilter"] = { intArrayOf(1, width) }
+        fake.answers["sampleRate"] = { 1_920_000 }
         try {
             Radio.updateSettings { it.copy(tunerFilter = false) }
             assertEquals(false, fake.last("setTunerFilter"))
-            Radio.updateSettings { it.copy(tunerFilter = true) }
+            Radio.updateSettings { it.copy(tunerFilter = true, gain = -1) }
             assertEquals(true, fake.last("setTunerFilter"))
             start(Function.RADIO)
-            Radio.spectrumShown(145_000_000, 145_480_000)
             pump(400)
-            fun lastView() = synchronized(fake.calls) { fake.calls.last { it.name == "setTunerFilterView" }.args }
-            assertEquals(listOf<Any?>(145_000_000L, 145_480_000L, false), lastView())
-            assertEquals(TunerFilter(1, 700_000), Radio.tunerFilter.value)
-            pump(1_300)  // no frame for longer than VIEW_MS: the spectrum is no longer on screen
-            assertEquals(listOf<Any?>(0L, 0L, false), lastView())
+            assertEquals(TunerFilter(1, 900_000), Radio.tunerFilter.value)
+            assertEquals(false, fake.last("setTunerFilterWhole"))
+            val restarts = Radio.autoGainFilterRestarts
+            pump(400)
+            assertEquals("width unchanged: no restart", restarts, Radio.autoGainFilterRestarts)
+            width = 1_950_000
+            pump(400)
+            assertEquals("width changed: the gain is measured anew", restarts + 1, Radio.autoGainFilterRestarts)
+            // each scanner: whole band before its first call into the engine
+            for ((what, startScan, stopScan) in listOf(
+                Triple("scanner", { Radio.startScan(listOf(ScanChannel(145_000_000, app.pocketspectra.data.Demod.NFM, 12_500), ScanChannel(145_025_000, app.pocketspectra.data.Demod.NFM, 12_500))) }, { Radio.stopScan() }),
+                Triple("sonde search", { Radio.startSondeScan() }, { Radio.stopSondeScan() }),
+                Triple("voice search", { Radio.startVoiceScan(Radio.voiceBands().first()) }, { Radio.stopVoiceScan() }),
+            )) {
+                fake.clear()
+                startScan()
+                val recorded = synchronized(fake.calls) { fake.calls.toList() }
+                val calls = recorded.map { it.name }
+                val whole = recorded.indexOfFirst { it.name == "setTunerFilterWhole" && it.args.first() == true }
+                assert(whole >= 0) { "$what: whole band not set ($calls)" }
+                val first = calls.indexOfFirst { it == "setHwFrequency" || it == "peekSpectrum" }
+                assert(first < 0 || whole < first) { "$what: whole band only after $first ($calls)" }
+                stopScan(); idle()
+                pump(300)
+                assertEquals("$what: narrow again after the scan", false, fake.last("setTunerFilterWhole"))
+            }
             Radio.stop(); idle()
             assertEquals(null, Radio.tunerFilter.value)
-        } finally { fake.answers.remove("tunerFilter") }
+        } finally {
+            listOf("tunerFilter", "sampleRate").forEach { fake.answers.remove(it) }
+            Radio.stop(); idle()
+        }
+    }
+
+    /**
+     * The TETRA, Tetrapol and P25 searches hop across the band: the whole band is set before their
+     * first hop and taken back when they end (no write per hop). A scan ended by stopping the
+     * function gives the band back before the next function's mode is set.
+     */
+    @Test fun searchesHaveTheWholeBandAndGiveItBack() {
+        fun wholeBefore(first: String): Boolean {
+            val recorded = synchronized(fake.calls) { fake.calls.toList() }
+            val w = recorded.indexOfFirst { it.name == "setTunerFilterWhole" && it.args.first() == true }
+            val f = recorded.indexOfFirst { it.name == first }
+            return w >= 0 && (f < 0 || w < f)
+        }
+        for ((what, startIt, search) in listOf<Triple<String, () -> Unit, () -> Unit>>(
+            Triple("TETRA", { Radio.startTetra() }, { Radio.searchTetra(392_500_000) }),
+            Triple("Tetrapol", { Radio.startTetrapol() }, { Radio.searchTetrapol(380_000_000, 381_000_000) }),
+            Triple("P25", { Radio.startP25() }, { Radio.searchP25(851_000_000, 852_000_000) }),
+        )) {
+            startIt(); idle()
+            fake.clear()
+            search()
+            pump(100)  // the first hop
+            assert(fake.count("analogTune") > 0 && wholeBefore("analogTune")) { "$what: whole band not set before the first hop" }
+            Radio.stop(); idle()
+            val calls = synchronized(fake.calls) { fake.calls.map { it.name to it.args.firstOrNull() } }
+            val off = calls.indexOfLast { it.first == "setTunerFilterWhole" && it.second == false }
+            val mode = calls.indexOfLast { it.first == "setMode" }
+            assert(off >= 0 && off < mode) { "$what: whole band not given back before the next mode ($calls)" }
+        }
+        // a scan ended by stopping the radio
+        fake.answers["sampleRate"] = { 1_920_000 }
+        try {
+            Radio.startScan(listOf(ScanChannel(145_000_000, app.pocketspectra.data.Demod.NFM, 12_500), ScanChannel(145_025_000, app.pocketspectra.data.Demod.NFM, 12_500)))
+            fake.clear()
+            Radio.stop()
+            assertEquals("scan stopped with the function: band given back at once", false, fake.last("setTunerFilterWhole"))
+            idle()
+        } finally { fake.answers.remove("sampleRate") }
+    }
+
+    /**
+     * The searches' temporary skips: the sonde search needs three failed checks (its check takes
+     * 3.5 s and a sonde just after launch may not decode yet), the channel search two; a new voice
+     * mode checks every channel again (no DMR sync may well be dPMR or M17).
+     */
+    @Test fun searchSkipsFollowTheSearch() {
+        val f = Radio.javaClass.getDeclaredField("sondeActivity").apply { isAccessible = true }
+        assertEquals(3, (f.get(Radio) as Scanner.Activity).failsToSkip)
+        set(Radio.voiceScanner, "_state", ScanState(skipped = setOf(446_006_250L)))
+        val other = VoiceMode.entries.first { it != Radio.voiceMode.value }
+        val before = Radio.voiceMode.value
+        Radio.setVoiceMode(other)
+        assertEquals(emptySet<Long>(), Radio.voiceScanner.state.value.skipped)
+        Radio.setVoiceMode(before)
+    }
+
+    /** The status line under the switch says what is true for every state. */
+    @Test fun tunerFilterTexts() {
+        val narrow = app.pocketspectra.ui.tunerFilterText(TunerFilter(1, 900_000))!!
+        val auto = app.pocketspectra.ui.tunerFilterText(TunerFilter(0, 1_950_000))!!
+        assert(narrow.contains("0,90") && narrow.contains("eng") && narrow.contains("gedämpft")) { narrow }
+        assert(auto.contains("1,95") && auto.contains("automatisch")) { auto }
+        for (st in listOf(-1, -2, -3, -4, -6)) assertNotEquals(null, app.pocketspectra.ui.tunerFilterText(TunerFilter(st, 0)))
+        assertEquals(null, app.pocketspectra.ui.tunerFilterText(TunerFilter(-5, 0)))
+        assert(!app.pocketspectra.ui.tunerFilterText(TunerFilter(-6, 0))!!.contains("MHz")) { "unknown width shown as a width" }
+    }
+
+    /**
+     * The SNR of AIS, ACARS, 433 MHz and LRPT from the spectrum: with a narrowed tuner filter the
+     * noise floor comes from inside it (outside, the filter has lowered the noise), and the DC
+     * spike in the centre bins is no signal.
+     */
+    @Test fun spectrumSnrStaysInsideTheTunerFilter() {
+        var id = 0
+        var dc = false
+        fake.answers["peekSpectrum"] = { a ->
+            val out = a[0] as FloatArray
+            val n = out.size
+            for (i in out.indices) {
+                val fromCentre = kotlin.math.abs(i - n / 2) * 960_000.0 / n
+                out[i] = if (fromCentre < 175_000) -100f else -140f  // a 350 kHz filter at 0.96 MS/s
+            }
+            out[n / 2 + 100] = -60f        // a signal 40 dB over the noise inside the filter
+            if (dc) out[n / 2] = -20f      // the DC spike, far over everything
+            ++id
+        }
+        fake.answers["sampleRate"] = { 960_000 }
+        fake.answers["tunerFilter"] = { intArrayOf(1, 350_000) }
+        try {
+            start(Function.ACARS)
+            pump(500)
+            assertEquals(40f, Radio.snr.value)
+            dc = true
+            pump(3_300)  // the held value of the last frames runs out
+            assertEquals("the DC spike is no signal", 40f, Radio.snr.value)
+        } finally { listOf("peekSpectrum", "sampleRate", "tunerFilter").forEach { fake.answers.remove(it) } }
     }
 
     /** An 8.33 kHz step stored by an older version (8330 Hz) is read as the grid step of the menu. */
@@ -580,7 +1067,10 @@ class RadioFunctionTest {
         Radio.setTetraFreq(392_500_000)
     }
 
-    companion object { private var ready = false }
+    companion object {
+        private var ready = false
+        private val realClock = Radio.gainClock
+    }
 }
 
 /**

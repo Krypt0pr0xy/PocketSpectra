@@ -45,9 +45,24 @@ public:
     void onSamples(const uint8_t* cu8, size_t nBytes) override;
 
     void setOffset(double hz);           // tuned frequency minus stick centre frequency
-    // Half the width (Hz) around the tuned frequency that the demodulator and its decoders use
-    // (the tuner filter must let it through). Any thread.
-    int usedHalfWidth() const { return usedHalf_.load(); }
+    // Half the width (Hz) around the tuned frequency that the demodulator and its decoders use,
+    // including how far the AFC may pull (the tuner filter must let it through). Any thread.
+    //   WFM: the multiplex up to RDS and the outer FM sidebands (+-100 kHz), no AFC
+    //   USB/LSB: 100 Hz + filter width on one side; DSB: half the filter
+    //   AM, AM-Sync, NFM: half the filter plus the AFC's limit (half the filter again)
+    //   CW: half the filter plus 500 Hz AFC
+    //   sondes (NFM with the sonde decoders): the wide AFC looks at the +-24 kHz before the filter
+    int usedHalfWidth() const {
+        const int bw = std::max(bwPub_.load(), 500);
+        switch ((Demod)demodPub_.load()) {
+            case Demod::WFM: return 100000;
+            case Demod::USB: case Demod::LSB: return bw + 100;
+            case Demod::DSB: return bw / 2;
+            case Demod::CW: return bw / 2 + 500;
+            case Demod::NFM: return sondeOn_.load() ? std::max(bw, kAudioRate / 2 + bw / 2) : bw;
+            default: return bw;
+        }
+    }
     // Half width of the tuner filter around the stick centre (0 = as wide as the band), for the
     // noise floor of the SNR measurement. Any thread.
     void setTunerPassband(int halfHz) { passHalf_.store(halfHz); }
@@ -185,7 +200,7 @@ private:
     std::mutex mtx_;
     Demod demod_ = Demod::WFM;
     int bandwidth_ = 180000;
-    std::atomic<int> usedHalf_{100000}, passHalf_{0};
+    std::atomic<int> demodPub_{0}, bwPub_{180000}, passHalf_{0};
     float tau_ = 50e-6f;
 
     dsp::Nco nco_;

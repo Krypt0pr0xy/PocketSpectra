@@ -66,6 +66,9 @@ class SyncActivity(
     private val clock: () -> Long = System::currentTimeMillis,
     private val wait: suspend (Long) -> Unit = { delay(it) },
 ) : Scanner.Activity {
+    /** failed checks in consecutive sweeps before a channel is skipped for a while (Scanner) */
+    override var failsToSkip: Int = 2
+
     private var lastCount = 0L
     private var lastSeen = 0L
 

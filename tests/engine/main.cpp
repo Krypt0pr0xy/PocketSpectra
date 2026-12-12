@@ -159,10 +159,28 @@ static void tcpTests(Engine& e, const char* fifo) {
     std::this_thread::sleep_for(milliseconds(500));
     CHECK(got > g0 && srv.has(0x02, 2400000) && misaligned == 0, "rtl_tcp: data flows again after mode change, I/Q aligned (%llu bytes off)", (unsigned long long)misaligned.load());
     {
+        // level after a gain change over the network: nothing measured for 400 ms (the server's
+        // queue may still hold samples at the old gain), then measured again
+        double lv[3];
+        e.setGain(328);
+        std::this_thread::sleep_for(milliseconds(250));
+        e.takeLevel(lv);
+        CHECK(lv[2] <= 8192, "rtl_tcp: level 250 ms after a gain change: old samples skipped (%.0f counted)", lv[2]);
+        std::this_thread::sleep_for(milliseconds(600));
+        e.takeLevel(lv);
+        CHECK(lv[2] > 50000, "rtl_tcp: level measured again after 400 ms (%.0f samples)", lv[2]);
+        CHECK(srv.has(0x04, (uint32_t)-99) == false, "rtl_tcp: no negative gain sent so far");
+        e.setGain(-99);  // FC0012's lowest step: a gain, not the tuner's AGC
+        std::this_thread::sleep_for(milliseconds(100));
+        uint32_t lastMode = 99;
+        { std::lock_guard<std::mutex> l(srv.m); for (auto& c : srv.cmds) if (c.first == 0x03) lastMode = c.second; }
+        CHECK(srv.has(0x04, (uint32_t)-99) && lastMode == 1, "rtl_tcp: -9.9 dB sent as a gain, tuner AGC not switched on (gain mode %u)", lastMode);
+    }
+    {
         // the osmocom protocol has no command for the tuner filter: none is sent, the state says so
         e.setMode(Mode::Analog);
         e.analogTune(145500000);
-        e.setTunerFilterView(0, 0, false);
+        e.refreshTunerFilter();
         int st[2];
         e.tunerFilter(st);
         bool other = false;
@@ -187,59 +205,252 @@ static void tcpTests(Engine& e, const char* fifo) {
 static int stickFd() { return open("/dev/null", O_RDONLY | O_CLOEXEC); }
 static bool fdOpen(int fd) { return fd >= 0 && fcntl(fd, F_GETFD) != -1; }
 
-// The tuner filter per mode (fake stick: R820T). The app refreshes the view every 150 ms; here
-// setTunerFilterView() stands in for that after a demodulator change.
+// The tuner filter per function (fake stick: R820T). It follows the function only: what the
+// receiver uses around the stick centre plus 50 kHz (or 10 %) per side, the next step of the
+// driver. Whole band for scanners/searches and the raw recording, automatic where narrowing does
+// not help.
 static void tunerFilterTests(Engine& e) {
     int st[2];
     auto state = [&] { e.tunerFilter(st); return st[0]; };
+    {
+        // what the receiver uses around the tuned frequency, with the AFC's real limit
+        AnalogRx& a = e.analog;
+        int nfm, am, cw, usb, wfm, sonde;
+        a.setSondeDecoder(false);
+        a.setDemod(Demod::NFM, 12500); nfm = a.usedHalfWidth();
+        a.setDemod(Demod::AM, 6000); am = a.usedHalfWidth();
+        a.setDemod(Demod::CW, 500); cw = a.usedHalfWidth();
+        a.setDemod(Demod::USB, 2700); usb = a.usedHalfWidth();
+        a.setDemod(Demod::WFM, 0); wfm = a.usedHalfWidth();
+        a.setDemod(Demod::NFM, 15000); a.setSondeDecoder(true); sonde = a.usedHalfWidth(); a.setSondeDecoder(false);
+        CHECK(nfm == 12500 && am == 6000 && cw == 750 && usb == 2800 && wfm == 100000 && sonde == 31500,
+              "tuner filter: used half width NFM %d, AM %d (half the filter + AFC limit), CW %d, USB %d, WFM %d, sondes %d", nfm, am, cw, usb, wfm, sonde);
+    }
     e.setTunerFilter(true);
-    e.setTunerFilterView(0, 0, false);
+    e.setTunerFilterWhole(false);
     e.setMode(Mode::Analog);
+    e.analog.setSondeDecoder(false);
     e.analog.setDemod(Demod::NFM, 12500);
     e.analogTune(145500000);  // centre 145.8 MHz, station 300 kHz beside it
-    e.setTunerFilterView(0, 0, false);
-    CHECK(fake::lastBw == 700000 && state() == 1 && st[1] == 700000, "tuner filter NFM 300 kHz off centre: request %lld, state %d, %d Hz", (long long)fake::lastBw.load(), st[0], st[1]);
+    e.refreshTunerFilter();   // jni.cpp does this after setDemod
+    CHECK(fake::lastBw == 900000 && fake::appliedBw == 900000 && state() == 1 && st[1] == 900000,
+          "tuner filter NFM 12.5 kHz 300 kHz off centre: request %lld, state %d, %d Hz", (long long)fake::lastBw.load(), st[0], st[1]);
+    // the width changes only with the need: the same channel again writes nothing, a change skips
+    // the settling in the spectrum
     int calls = fake::bwCalls;
-    e.setTunerFilterView(0, 0, false);
-    e.analogTune(145510000);  // a step inside the window: same width, no register write
+    e.refreshTunerFilter();
+    e.analogTune(145501000);
     CHECK(fake::bwCalls == calls, "tuner filter: unchanged width is not written again (%d writes)", fake::bwCalls - calls);
+    e.analogTune(145640000);  // inside the window, 160 kHz from the centre: still covered, kept
+    CHECK(fake::bwCalls == calls && fake::lastBw == 900000, "tuner filter: an NCO step that stays covered writes nothing, never narrows (%d writes)", fake::bwCalls - calls);
+    // the gain control measures only what comes through the new width: a change restarts the level
+    double lv[3];
+    std::this_thread::sleep_for(milliseconds(200));
+    e.takeLevel(lv);
+    const bool measuring = lv[2] > 100000;
+    uint32_t fl = e.spectrum.flushes();
+    e.setTunerFilter(false);
+    CHECK(fake::lastBw == 0 && e.spectrum.flushes() == fl + 1, "tuner filter change: the spectrum skips the settling (%u flushes)", e.spectrum.flushes() - fl);
+    std::this_thread::sleep_for(milliseconds(5));
+    e.takeLevel(lv);
+    CHECK(measuring && lv[2] <= 16384, "level right after a tuner filter change: old samples skipped (%.0f counted)", lv[2]);
+    e.refreshTunerFilter();  // the same width again: nothing written, nothing skipped
+    std::this_thread::sleep_for(milliseconds(200));
+    e.takeLevel(lv);
+    CHECK(lv[2] > 100000, "level measured while the width stays (%.0f samples in 200 ms)", lv[2]);
+    e.setTunerFilter(true);
+    e.analogTune(145500000);
     e.analog.setDemod(Demod::WFM, 0);
-    e.setTunerFilterView(0, 0, false);
-    CHECK(fake::lastBw == 900000, "tuner filter WFM: %lld (900 kHz)", (long long)fake::lastBw.load());
-    // the spectrum shows +-600 kHz around the centre: the filter opens to cover it
-    const int64_t c = e.centerFrequency();
-    e.setTunerFilterView(c - 600000, c + 600000, false);
-    CHECK(fake::lastBw == 1450000, "tuner filter with +-600 kHz in view: %lld (1.45 MHz)", (long long)fake::lastBw.load());
-    // the whole band in view, scanning or recording: automatic
-    e.setTunerFilterView(c - 960000, c + 960000, false);
-    CHECK(fake::lastBw == 0 && state() == 0 && st[1] == 1950000, "tuner filter, whole band in view: request %lld, state %d, %d Hz", (long long)fake::lastBw.load(), st[0], st[1]);
-    e.setTunerFilterView(0, 0, false);
-    e.setTunerFilterView(0, 0, true);
-    CHECK(fake::lastBw == 0 && state() == 0, "tuner filter while scanning: automatic");
-    e.setTunerFilterView(0, 0, false);
+    e.refreshTunerFilter();
+    CHECK(fake::lastBw == 900000, "tuner filter WFM (+-100 kHz, 300 kHz off centre): %lld (900 kHz)", (long long)fake::lastBw.load());
+    e.analog.setDemod(Demod::NFM, 15000);
+    e.analog.setSondeDecoder(true);  // the sondes' wide AFC looks at +-24 kHz before the channel filter
+    e.refreshTunerFilter();
+    CHECK(fake::lastBw == 900000, "tuner filter sondes: %lld (900 kHz)", (long long)fake::lastBw.load());
+    e.analog.setSondeDecoder(false);
+    // scanner and searches: the whole band before the call returns, with the settling skipped
+    fl = e.spectrum.flushes();
+    e.setTunerFilterWhole(true);
+    CHECK(fake::lastBw == 0 && state() == 0 && st[1] == 1950000 && e.spectrum.flushes() == fl + 1,
+          "tuner filter while scanning: automatic at once (%lld, %d Hz)", (long long)fake::lastBw.load(), st[1]);
+    e.setTunerFilterWhole(false);
+    CHECK(fake::lastBw == 900000, "tuner filter after the scan: narrow again (%lld)", (long long)fake::lastBw.load());
+    // the raw recording keeps the whole band from its first sample: what was taken before the width
+    // changed, and while the tuner settles (40 ms, here 2 x 76.8 kB), does not go into the file
+    // (the fake tags its samples: 0x55 before the change, 100 kB of 0x77 while the tuner settles, then 0xAA)
+    const int64_t tx = fake::txFreq;
+    fake::txFreq = 0;
+    fake::filterChanged = false;
+    fake::fillBefore = 0x55;
+    std::this_thread::sleep_for(milliseconds(300));
+    CHECK(e.recordIq("/tmp/engine_test_tf.cu8") && fake::lastBw == 0, "tuner filter during a raw recording: automatic at once (%lld)", (long long)fake::lastBw.load());
+    std::this_thread::sleep_for(milliseconds(800));
+    e.recordIq("");
+    fake::fillBefore = -1;
+    fake::txFreq = tx;
+    {
+        FILE* f = fopen("/tmp/engine_test_tf.cu8", "rb");
+        size_t n = 0, early = 0;
+        int c;
+        while (f && (c = fgetc(f)) != EOF) { n++; if (c != 0xAA) early++; }
+        if (f) fclose(f);
+        CHECK(n > 100000 && early == 0, "raw recording starts after the width change and the settling: %zu bytes, %zu from before", n, early);
+    }
+    unlink("/tmp/engine_test_tf.cu8");
+    // the record button while another call holds the engine's lock (as close() of a hung stick
+    // does): it returns at once, the recording holds back every sample until the app's next poll
+    // tick has set the whole band, then starts after the settling
+    {
+        const int64_t tx2 = fake::txFreq;
+        fake::txFreq = 0;
+        fake::filterChanged = false;
+        fake::fillBefore = 0x55;
+        std::atomic<bool> held{false};
+        std::thread holder([&] { auto lk = e.lockForTest(); held = true; std::this_thread::sleep_for(milliseconds(700)); });
+        while (!held) std::this_thread::sleep_for(milliseconds(5));
+        auto r0 = steady_clock::now();
+        const bool started = e.recordIq("/tmp/engine_test_tf2.cu8");
+        const auto recMs = duration_cast<milliseconds>(steady_clock::now() - r0).count();
+        std::this_thread::sleep_for(milliseconds(300));
+        const uint64_t heldBack = e.iqRec.bytes();
+        holder.join();
+        e.setTunerFilterWhole(false);  // the app's poll tick
+        const int64_t bwAfter = fake::lastBw;
+        std::this_thread::sleep_for(milliseconds(800));
+        e.recordIq("");
+        fake::fillBefore = -1;
+        fake::txFreq = tx2;
+        FILE* f = fopen("/tmp/engine_test_tf2.cu8", "rb");
+        size_t n = 0, early = 0;
+        int c;
+        while (f && (c = fgetc(f)) != EOF) { n++; if (c != 0xAA) early++; }
+        if (f) fclose(f);
+        unlink("/tmp/engine_test_tf2.cu8");
+        CHECK(started && recMs < 400 && heldBack == 0 && bwAfter == 0 && n > 100000 && early == 0,
+              "raw recording without the lock: returned in %lld ms, %llu bytes held back, width %lld after the next tick, %zu bytes, %zu from before",
+              (long long)recMs, (unsigned long long)heldBack, (long long)bwAfter, n, early);
+        CHECK(fake::lastBw == 900000, "tuner filter after that recording: narrow again (%lld)", (long long)fake::lastBw.load());
+    }
+    // a recording that cannot be opened does not hold the filter at the whole band
+    CHECK(!e.recordIq("/nonexistent-dir/x.cu8") && fake::lastBw == 900000 && state() == 1, "raw recording that cannot start: the width stays (%lld)", (long long)fake::lastBw.load());
+    CHECK(fake::lastBw == 900000, "tuner filter after the raw recording: narrow again (%lld)", (long long)fake::lastBw.load());
     e.setTunerFilter(false);
     CHECK(fake::lastBw == 0 && state() == 0, "tuner filter switched off: automatic");
-    e.setTunerFilter(true);
-    // direct sampling: no tuner in the path, nothing is written; back on VHF the filter is set again
+    // direct sampling: no tuner in the path, nothing is written; leaving it sets the width again,
+    // also an automatic one (librtlsdr sets the tuner up anew there)
     e.analog.setDemod(Demod::AM, 6000);
     e.setDirectSampling(true);
     calls = fake::bwCalls;
     e.analogTune(7100000);
-    e.setTunerFilterView(0, 0, false);
+    e.refreshTunerFilter();
     CHECK(fake::bwCalls == calls && state() == -3, "tuner filter in direct sampling: %d writes, state %d", fake::bwCalls - calls, st[0]);
     e.analogTune(145500000);
-    e.setTunerFilterView(0, 0, false);
-    CHECK(fake::bwCalls > calls && fake::lastBw == 700000 && state() == 1, "tuner filter after leaving direct sampling: %lld, state %d", (long long)fake::lastBw.load(), st[0]);
+    CHECK(fake::bwCalls == calls + 1 && fake::lastBw == 0 && state() == 0, "tuner filter after leaving direct sampling, switched off: automatic written again (%d writes)", fake::bwCalls - calls);
+    e.setTunerFilter(true);
+    e.setDirectSampling(true);
+    e.analogTune(7100000);
+    e.analogTune(145500000);
+    CHECK(fake::lastBw == 900000 && state() == 1, "tuner filter after leaving direct sampling: %lld, state %d", (long long)fake::lastBw.load(), st[0]);
     e.setDirectSampling(false);
     e.analogTune(145500000);
-    // DAB+: the 1.536 MHz ensemble with its margin; ADS-B and 433 MHz: the whole band
-    e.setMode(Mode::Dab);
-    CHECK(fake::lastBw == 1700000 && state() == 1, "tuner filter DAB+: %lld (1.7 MHz)", (long long)fake::lastBw.load());
+    // a write that fails: tried once, not again and again; the width is shown as unknown; a new need
+    // tries at once
+    fake::bwFails = true;
+    calls = fake::bwCalls;
+    for (int i = 0; i < 11; i++) e.setTunerFilter(false);  // automatic asked 11 times, every write fails
+    const int failCalls = fake::bwCalls - calls;
+    const int failState = state(), failWidth = st[1];
+    fake::bwFails = false;
+    e.setTunerFilter(true);
+    CHECK(failCalls == 1 && failState == -6 && failWidth == 0 && state() == 1 && fake::lastBw == 900000,
+          "tuner filter write fails: %d write for 11 updates, state %d, width %d; the next need is written (%lld)", failCalls, failState, failWidth, (long long)fake::lastBw.load());
+    // ADS-B: the whole band; the new sample rate would bring back the last request (librtlsdr keeps
+    // it), the engine sets the automatic width
     e.setMode(Mode::Adsb);
-    CHECK(fake::lastBw == 0 && state() == 0 && st[1] == 2430000, "tuner filter ADS-B: automatic, %d Hz", st[1]);
+    CHECK(fake::lastBw == 0 && fake::appliedBw == 2400000 && state() == 0 && st[1] == 2430000,
+          "tuner filter ADS-B: automatic, in force %lld Hz, %d Hz", (long long)fake::appliedBw.load(), st[1]);
+    // DAB+: automatic (welle.io measures noise 788-954 kHz from the centre)
     e.setMode(Mode::Dab);
+    CHECK(fake::lastBw == 0 && state() == 0, "tuner filter DAB+: automatic");
+    // AIS: its two channels around 161.95 MHz: automatic is already the narrowest step
+    e.setHwFrequency(161950000);
+    e.setMode(Mode::Ais);
+    CHECK(fake::lastBw == 0 && state() == 0 && st[1] == 350000, "tuner filter AIS: automatic, %d Hz", st[1]);
+    // ACARS Europe: 131.525-131.850 MHz around 131.675 MHz
+    e.setHwFrequency(131675000);
+    e.acars.setChannels(131675000, {131525000, 131725000, 131825000, 131850000});
+    e.setMode(Mode::Acars);
+    CHECK(fake::lastBw == 550000 && state() == 1, "tuner filter ACARS Europe: %lld (550 kHz)", (long long)fake::lastBw.load());
     e.setMode(Mode::Idle);
     CHECK(fake::lastBw == 0, "tuner filter back to automatic when the function ends");
+}
+
+// Ordinary tuning moves the station by the NCO inside the band: the filter set at the last retune of
+// the stick is kept while it covers the station, never narrowed, widened at most once per window;
+// the next retune sets it afresh. Counts the writes over tuning sequences.
+static void tunerFilterTuningTests(Engine& e) {
+    struct Seq { const char* name; Demod d; int bw; int64_t start; int64_t step; int n; };
+    const Seq seqs[] = {
+        {"WFM 100 kHz up", Demod::WFM, 0, 100000000, 100000, 40},
+        {"WFM 100 kHz down", Demod::WFM, 0, 104000000, -100000, 40},
+        {"NFM 12.5 kHz up", Demod::NFM, 12500, 145000000, 12500, 120},
+        {"AM 8.33 kHz up", Demod::AM, 8330, 118000000, 8333, 150},
+    };
+    e.setTunerFilter(true);
+    e.setTunerFilterWhole(false);
+    e.setMode(Mode::Analog);
+    auto run = [&](const char* name, Demod d, int bw, const std::vector<int64_t>& hz) {
+        e.analog.setDemod(d, bw);
+        e.refreshTunerFilter();
+        e.analogTune(hz[0]);
+        int retunes = 0, writes = 0, extra = 0, narrowed = 0, windowWrites = 0;
+        for (size_t i = 1; i < hz.size(); i++) {
+            const int64_t c0 = e.centerFrequency();
+            const int w0 = fake::bwCalls;
+            const int64_t bw0 = fake::lastBw;
+            e.analogTune(hz[i]);
+            const int w = fake::bwCalls - w0;
+            writes += w;
+            if (e.centerFrequency() != c0) { retunes++; windowWrites = 0; if (w > 1) extra++; continue; }
+            windowWrites += w;
+            if (windowWrites > 1) extra++;  // more than one widening in this window
+            if (w && bw0 != 0 && fake::lastBw != 0 && fake::lastBw < bw0) narrowed++;
+        }
+        CHECK(extra == 0 && narrowed == 0, "tuner filter while tuning, %s: %zu steps, %d retunes of the stick, %d writes (none narrowing by the NCO, at most one widening per window)",
+              name, hz.size() - 1, retunes, writes);
+        return writes;
+    };
+    for (auto& q : seqs) {
+        std::vector<int64_t> hz;
+        for (int i = 0; i <= q.n; i++) hz.push_back(q.start + i * q.step);
+        run(q.name, q.d, q.bw, hz);
+    }
+    // a station followed between channels of a trunked system (NFM 12.5 kHz), hops within +-600 kHz
+    {
+        std::vector<int64_t> hz;
+        const int64_t base = 851012500;
+        const int off[] = {0, 500, -300, 125, 600, -450, 0, 237, -600, 312, 50, -125};
+        for (int k = 0; k < 4; k++) for (int o : off) hz.push_back(base + o * 1000LL);
+        run("trunking follow", Demod::NFM, 12500, hz);
+    }
+    // covered NCO steps write nothing at all: NFM 12.5 kHz, 10 steps beside the centre
+    {
+        e.analog.setDemod(Demod::NFM, 12500);
+        e.refreshTunerFilter();
+        e.analogTune(146000000);
+        const int w0 = fake::bwCalls;
+        for (int i = 1; i <= 10; i++) e.analogTune(146000000 + i * 12500);
+        CHECK(fake::bwCalls == w0 && fake::lastBw == 900000, "tuner filter: 10 covered NCO steps, %d writes, %lld Hz", fake::bwCalls - w0, (long long)fake::lastBw.load());
+        // one step past the cover: widened once to the whole NCO window, later steps write nothing
+        e.analogTune(146000000 - 250000);
+        const int w1 = fake::bwCalls;
+        const int64_t widened = fake::lastBw;
+        for (int i = 1; i <= 8; i++) e.analogTune(146000000 - 250000 - i * 12500);  // still inside the window
+        CHECK(w1 == w0 + 1 && widened == 1550000 && fake::bwCalls == w1, "tuner filter: past the cover widened once to %lld Hz, then %d writes", (long long)widened, fake::bwCalls - w1);
+        // the next retune of the stick sets it afresh
+        e.analogTune(150000000);
+        CHECK(fake::lastBw == 900000, "tuner filter after a retune of the stick: %lld (900 kHz again)", (long long)fake::lastBw.load());
+    }
 }
 
 // Raw recording of the stick, then playing the file back as the sample source; WAV header.
@@ -413,6 +624,27 @@ int main(int argc, char** argv) {
           "ring passes %.1f MB without gaps (received %.1f MB, sequence errors %llu, overruns %llu)",
           delivered / 1e6, received / 1e6, (unsigned long long)errors.load(), (unsigned long long)e.overruns());
 
+    // 1b) gain control: after a gain or frequency change the level counts only samples taken
+    //     after it (the ring's backlog plus 40 ms of tuner settling are skipped)
+    {
+        double lv[3];
+        e.takeLevel(lv);
+        std::this_thread::sleep_for(milliseconds(200));
+        e.takeLevel(lv);
+        CHECK(lv[2] > 100000, "level measured while streaming (%.0f samples in 200 ms)", lv[2]);
+        e.setGain(300);
+        std::this_thread::sleep_for(milliseconds(5));
+        e.takeLevel(lv);
+        CHECK(lv[2] <= 16384, "level right after a gain change: old samples skipped (%.0f counted)", lv[2]);
+        std::this_thread::sleep_for(milliseconds(300));
+        e.takeLevel(lv);
+        CHECK(lv[2] > 100000, "level measured again after the gain change (%.0f samples)", lv[2]);
+        e.setHwFrequency(1090000000);
+        std::this_thread::sleep_for(milliseconds(5));
+        e.takeLevel(lv);
+        CHECK(lv[2] <= 16384, "level right after a retune: old samples skipped (%.0f counted)", lv[2]);
+    }
+
     // 2) stick hangs: watchdog must notice, control calls must stop, close must be fast
     fake::stall = true;
     auto t0 = steady_clock::now();
@@ -454,6 +686,14 @@ int main(int argc, char** argv) {
         std::atomic<bool> closed{false};
         auto t0 = steady_clock::now();
         std::thread closer([&] { e.close(); closed = true; });
+        // the record button while close() waits for the hung stick: it does not wait with it
+        std::this_thread::sleep_for(milliseconds(300));
+        auto r0 = steady_clock::now();
+        e.recordIq("/tmp/engine_test_hung.cu8");
+        e.recordIq("");
+        auto recMs = duration_cast<milliseconds>(steady_clock::now() - r0).count();
+        unlink("/tmp/engine_test_hung.cu8");
+        CHECK(!closed && recMs < 1000, "hung reader: the raw recording starts and stops in %lld ms while close() waits", (long long)recMs);
         while (!closed && steady_clock::now() - t0 < seconds(20)) std::this_thread::sleep_for(milliseconds(50));
         auto closeMs = duration_cast<milliseconds>(steady_clock::now() - t0).count();
         bool done = closed;
@@ -583,11 +823,12 @@ int main(int argc, char** argv) {
             okAll &= ok;
         }
         CHECK(okAll, "spectrum after retune: transmitter found at the right frequency, empty channels quiet");
+        tunerFilterTests(e);
+        tunerFilterTuningTests(e);
+        e.setMode(Mode::Analog);
+        e.analog.setDemod(Demod::AM, 12000);
         fake::txFreq = 0;
     }
-
-    // 5b) tuner filter: as narrow as the mode and the shown band allow, automatic otherwise
-    tunerFilterTests(e);
 
     // 6) register access runs into timeouts: marked lost after the first one, later calls return at once
     fake::slowControl = true;

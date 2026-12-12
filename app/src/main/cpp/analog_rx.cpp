@@ -270,9 +270,8 @@ void AnalogRx::setDemod(Demod d, int bw) {
     std::lock_guard<std::mutex> l(mtx_);
     demod_ = d;
     bandwidth_ = bw;
-    // WFM: the whole multiplex (RDS at 57 kHz); the narrow modes: the 48 kHz channel stream their
-    // decoders see, or the channel filter if it is wider
-    usedHalf_.store(d == Demod::WFM ? 100000 : std::max(bw / 2, kAudioRate / 2));
+    demodPub_.store((int)d);
+    bwPub_.store(bw);
     rebuild();
 }
 
