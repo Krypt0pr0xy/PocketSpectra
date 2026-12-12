@@ -3289,12 +3289,12 @@ es Sin sincronía
 fr Pas de synchro
 pt Sem sincronia
 zh 未同步
-@ Zeitzeichen der PTB aus Mainflingen auf 77,5 kHz: Uhrzeit, Datum und Ankündigungen. Die erste Uhrzeit braucht zwei bis drei Minuten: eine ganze Minute lesen und mit der nächsten bestätigen.
-en Time signal of the PTB from Mainflingen on 77.5 kHz: time, date and announcements. The first time takes two to three minutes: one whole minute is read and confirmed by the next.
-es Señal horaria del PTB desde Mainflingen en 77,5 kHz: hora, fecha y avisos. La primera hora tarda de dos a tres minutos: se lee un minuto entero y se confirma con el siguiente.
-fr Signal horaire de la PTB depuis Mainflingen sur 77,5 kHz : heure, date et annonces. La première heure demande deux à trois minutes : une minute entière est lue, puis confirmée par la suivante.
-pt Sinal horário do PTB de Mainflingen em 77,5 kHz: hora, data e avisos. A primeira hora leva dois a três minutos: um minuto inteiro é lido e confirmado pelo seguinte.
-zh PTB 位于美因弗林根的 77.5 kHz 授时信号：时间、日期和预告。首次显示时间需要两到三分钟：先读完整一分钟，再由下一分钟确认。
+@ Zeitzeichen der PTB aus Mainflingen auf 77,5 kHz: Uhrzeit, Datum und Ankündigungen.
+en Time signal of the PTB from Mainflingen on 77.5 kHz: time, date and announcements.
+es Señal horaria del PTB desde Mainflingen en 77,5 kHz: hora, fecha y avisos.
+fr Signal horaire de la PTB depuis Mainflingen sur 77,5 kHz : heure, date et annonces.
+pt Sinal horário do PTB de Mainflingen em 77,5 kHz: hora, data e avisos.
+zh PTB 位于美因弗林根的 77.5 kHz 授时信号：时间、日期和预告。
 @ Empfangen
 en Receive
 es Recibir
@@ -3813,24 +3813,18 @@ es 0,95 hilo
 fr 0,95 fil
 pt 0,95 fio
 zh 0.95 导线
-@ 0,97 Rohr
-en 0.97 tube
-es 0,97 tubo
-fr 0,97 tube
-pt 0,97 tubo
-zh 0.97 管材
+@ 0,97 Rohr, Teleskop
+en 0.97 tube, telescopic
+es 0,97 tubo, telescópica
+fr 0,97 tube, télescopique
+pt 0,97 tubo, telescópica
+zh 0.97 管材、拉杆
 @ 1,00 ideal
 en 1.00 ideal
 es 1,00 ideal
 fr 1,00 idéal
 pt 1,00 ideal
 zh 1.00 理想值
-@ Frequenz eingeben, die Längen werden sofort berechnet.
-en Enter a frequency, the lengths are calculated at once.
-es Introduce una frecuencia, las longitudes se calculan al instante.
-fr Saisissez une fréquence, les longueurs sont calculées aussitôt.
-pt Digite uma frequência, os comprimentos são calculados na hora.
-zh 输入频率，长度会立即计算。
 @ Frequenz
 en Frequency
 es Frecuencia
@@ -3849,12 +3843,12 @@ es Usar la frecuencia actual de la radio ({0} MHz)
 fr Reprendre la fréquence radio actuelle ({0} MHz)
 pt Usar a frequência atual do rádio ({0} MHz)
 zh 使用当前收音频率（{0} MHz）
-@ Verkürzungsfaktor (dünner Draht 0,95, Rohr oder Teleskop 0,97)
-en Shortening factor (thin wire 0.95, tube or telescope 0.97)
-es Factor de acortamiento (hilo fino 0,95, tubo o telescópica 0,97)
-fr Coefficient de raccourcissement (fil fin 0,95, tube ou télescopique 0,97)
-pt Fator de encurtamento (fio fino 0,95, tubo ou telescópica 0,97)
-zh 缩短系数（细导线 0.95，管材或拉杆 0.97）
+@ Verkürzungsfaktor
+en Shortening factor
+es Factor de acortamiento
+fr Coefficient de raccourcissement
+pt Fator de encurtamento
+zh 缩短系数
 @ Wellenlänge λ
 en Wavelength λ
 es Longitud de onda λ
@@ -6751,12 +6745,12 @@ es Radiosondas
 fr Radiosondes
 pt Radiossondas
 zh 探空仪
-@ Wetterballons (RS41, DFM, M10, M20) · Frequenz suchen lassen oder antippen
-en Weather balloons (RS41, DFM, M10, M20) · let the app search the frequency, or tap it
-es Globos sonda (RS41, DFM, M10, M20) · deja que la app busque la frecuencia o tócala
-fr Ballons-sondes (RS41, DFM, M10, M20) · laissez l’appli chercher la fréquence ou touchez-la
-pt Balões meteorológicos (RS41, DFM, M10, M20) · deixe o app buscar a frequência ou toque nela
-zh 探空气球（RS41、DFM、M10、M20）· 让应用搜索频率，或点按频率修改
+@ Wetterballons (RS41, DFM, M10, M20)
+en Weather balloons (RS41, DFM, M10, M20)
+es Globos sonda (RS41, DFM, M10, M20)
+fr Ballons-sondes (RS41, DFM, M10, M20)
+pt Balões meteorológicos (RS41, DFM, M10, M20)
+zh 探空气球（RS41、DFM、M10、M20）
 @ Weitersuchen
 en Search on
 es Seguir buscando

@@ -5594,5 +5594,21 @@
 [
 " Schalte „Nur ACARS-Nachrichten“ aus, um alle Rahmen zu sehen.",
 "ui/Vdl2Screen.kt:121"
+],
+[
+"Zeitzeichen der PTB aus Mainflingen auf 77,5 kHz: Uhrzeit, Datum und Ankündigungen.",
+"ui/Dcf77Screen.kt:64"
+],
+[
+"0,97 Rohr, Teleskop",
+"ui/ExtrasScreen.kt:74"
+],
+[
+"Verkürzungsfaktor",
+"ui/ExtrasScreen.kt:120"
+],
+[
+"Wetterballons (RS41, DFM, M10, M20)",
+"ui/SondeScreen.kt:122"
 ]
 ]
