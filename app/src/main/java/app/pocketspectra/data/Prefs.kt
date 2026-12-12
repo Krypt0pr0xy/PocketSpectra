@@ -258,7 +258,7 @@ class Prefs(context: Context) {
         get() = p.getInt("satMinEl", 10)
         set(v) = p.edit().putInt("satMinEl", v).apply()
 
-    /** Look up type, route and photo online (adsbdb.com, airport-data.com): off until the user turns it on. */
+    /** Look up type, route and photo online (adsbdb.com; photos from the address its answer names): off until the user turns it on. */
     var adsbOnline: Boolean
         get() = p.getBoolean("adsbOnline", false)
         set(v) = p.edit().putBoolean("adsbOnline", v).apply()

@@ -87,7 +87,8 @@ Die Quellbäume entsprechen dem Upstream-Stand der Tabelle, ohne diese Teile (Re
 - **CelesTrak** (celestrak.org) für aktuelle Satelliten-Bahndaten (TLE): beim Öffnen der Satellitenseite, wenn die gespeicherten älter als 12 Stunden sind, und über „Abgleichen“; nie beim App-Start. Gesendet werden die Katalognummern der sechs Satelliten. Eingebaute Bahndaten dienen als Offline-Rückfall.
 - **download.mapsforge.org** für Offline-Straßenkarten, nur auf Wunsch des Nutzers.
 - **triq.org**: Die Signalanalyse (433 MHz) zeigt einen Link auf den Pulse-Viewer von rtl_433. Er öffnet sich nur, wenn du darauf tippst.
-- **adsbdb.com** für Flugzeugtyp, Kennzeichen, Route und Foto-URL (Fotos von airport-data.com). Ausgeschaltet, bis du es auf der Flugseite einschaltest (Hinweis beim ersten Öffnen oder Schalter in der Radar-Ansicht). Dann werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs gesendet.
+- **adsbdb.com** für Flugzeugtyp, Kennzeichen, Route und Foto-Adresse (die Fotos lädt die App von der Adresse, die adsbdb.com nennt, meist airport-data.com). Ausgeschaltet, bis du es auf der Flugseite einschaltest (Hinweis beim ersten Öffnen oder Schalter in der Radar-Ansicht). Dann werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs gesendet.
+- **Projektseiten** unter Einstellungen → Über → „Lizenzen und Quellcode“ (Quellcode der App und Seiten der Komponenten): Der Browser öffnet sie nur, wenn du eine Adresse antippst.
 - **GitHub** (raw.githubusercontent.com, github.com), nur Testversion vom Branch `apk`: Update-Prüfung beim Start (abschaltbar) und auf Knopfdruck; gesendet wird nur die Anfrage mit der Kennung „PocketSpectra-Android“. Die Store-Ausgabe enthält das nicht.
 - **Eigenes Netz**: Suche nach rtl_tcp-Servern (DNS-SD `_rtl_tcp._tcp` und Port 1234 an den Adressen des eigenen privaten Netzes), einmal beim Start ohne Stick und auf Knopfdruck; nichts davon verlässt das lokale Netz.
 

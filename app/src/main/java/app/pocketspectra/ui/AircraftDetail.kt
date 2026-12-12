@@ -44,12 +44,15 @@ fun AircraftDetail(a: Aircraft, info: AircraftInfo?, route: RouteInfo?, modifier
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
                     )
-                    Text(
-                        tr("Foto: airport-data.com"),
-                        fontSize = Type.Tiny,
-                        color = TextMain,
-                        modifier = Modifier.align(Alignment.BottomEnd).background(Bg.copy(alpha = 0.75f)).padding(horizontal = 4.dp),
-                    )
+                    // the photo address comes from the adsbdb answer: credit the host it actually names
+                    runCatching { java.net.URI(photo).host }.getOrNull()?.removePrefix("www.")?.let { host ->
+                        Text(
+                            tr("Foto: {0}", host),
+                            fontSize = Type.Tiny,
+                            color = TextMain,
+                            modifier = Modifier.align(Alignment.BottomEnd).background(Bg.copy(alpha = 0.75f)).padding(horizontal = 4.dp),
+                        )
+                    }
                 }
             }
             Column(Modifier.padding(12.dp)) {

@@ -5428,23 +5428,55 @@
 "ui/About.kt:180"
 ],
 [
-"In Deutschland darfst du mit einem Funkempfänger nur Nachrichten abhören oder in vergleichbarer Weise zur Kenntnis nehmen (zum Beispiel als dekodierten Text), die für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, etwa Rundfunk und Amateurfunk (§ 5 Abs. 1 TDDDG); bei anderen Nachrichten ist das strafbar (§ 27 Abs. 1 Nr. 1 TDDDG). Den Inhalt anderer Nachrichten und die Tatsache ihres Empfangs darfst du niemandem mitteilen, auch wenn du sie unbeabsichtigt empfangen hast; auch das ist strafbar (§ 5 Abs. 2, § 27 Abs. 1 Nr. 2 TDDDG). Unabhängig davon stellt § 201 Abs. 1 Nr. 1 StGB unter Strafe, unbefugt das nichtöffentlich gesprochene Wort eines anderen auf einen Tonträger aufzunehmen. In anderen Ländern gelten eigene Regeln. Für die Einhaltung der Gesetze am Ort der Nutzung bist du selbst verantwortlich.",
+"In Deutschland darfst du mit einem Funkempfänger nur Nachrichten abhören oder in vergleichbarer Weise zur Kenntnis nehmen (zum Beispiel als dekodierten Text), die für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, etwa Rundfunk und Amateurfunk (§ 5 Abs. 1 TDDDG); bei anderen Nachrichten ist das strafbar (§ 27 Abs. 1 Nr. 1 TDDDG). Den Inhalt anderer Nachrichten und die Tatsache ihres Empfangs darfst du niemandem mitteilen, auch wenn du sie unbeabsichtigt empfangen hast; auch das ist strafbar (§ 5 Abs. 2, § 27 Abs. 1 Nr. 2 TDDDG). Unabhängig davon stellt § 201 Abs. 1 Nr. 1 StGB unter Strafe, unbefugt das nichtöffentlich gesprochene Wort eines anderen auf einen Tonträger aufzunehmen.",
 "ui/About.kt:185"
 ],
 [
-"Empfangene Nachrichten (Pager, ACARS) bleiben auf dem Gerät. Was du empfangen und weitergeben darfst, regelt das Recht des Landes, in dem du die App nutzt; die Regeln für Deutschland stehen unter Einstellungen → Über → Rechtliches.",
+"Empfangene Nachrichten (Pager, ACARS) bleiben auf dem Gerät. Die meisten Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind, und Empfangenes weiterzugeben; für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. Mehr unter Einstellungen → Über → Rechtliches.",
 "ui/Onboarding.kt:100"
 ],
 [
-"Hinweis: In Deutschland dürfen Nachrichten, die nicht für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, weder abgehört noch in vergleichbarer Weise zur Kenntnis genommen werden, etwa als dekodierter Text (§ 5 Abs. 1 TDDDG); ihren Inhalt und ihren Empfang darfst du niemandem mitteilen, auch wenn du sie unbeabsichtigt empfangen hast (§ 5 Abs. 2 TDDDG). Beides ist strafbar (§ 27 Abs. 1 Nr. 1 und 2 TDDDG). In anderen Ländern gelten eigene Regeln; für die Einhaltung der Gesetze am Ort der Nutzung bist du selbst verantwortlich. Die App speichert die zuletzt empfangenen Nachrichten auf diesem Gerät und sendet sie nirgendwohin.",
+"Hinweis: Die meisten Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind, und Empfangenes weiterzugeben; für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. In Deutschland dürfen Nachrichten, die nicht für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, weder abgehört noch in vergleichbarer Weise zur Kenntnis genommen werden, etwa als dekodierter Text (§ 5 Abs. 1 TDDDG); ihren Inhalt und ihren Empfang darfst du niemandem mitteilen, auch wenn du sie unbeabsichtigt empfangen hast (§ 5 Abs. 2 TDDDG). Beides ist strafbar (§ 27 Abs. 1 Nr. 1 und 2 TDDDG). Die App speichert die zuletzt empfangenen Nachrichten auf diesem Gerät und sendet sie nirgendwohin.",
 "ui/PagerScreen.kt:148"
 ],
 [
-"Die Anzeige liest nur die Kenndaten, die jede Basisstation für alle Geräte aussendet; Gespräche, Teilnehmer und Kurznachrichten liest sie nicht. Ob eine Zelle Verschlüsselung ankündigt, steht bei der Zelle. In Deutschland dürfen Nachrichten, die nicht für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, weder abgehört noch in vergleichbarer Weise zur Kenntnis genommen werden, und ihr Inhalt und ihr Empfang dürfen niemandem mitgeteilt werden, auch nach unbeabsichtigtem Empfang; beides ist strafbar (§ 5 Abs. 1 und 2, § 27 Abs. 1 Nr. 1 und 2 TDDDG). In anderen Ländern gelten eigene Regeln; für die Einhaltung der Gesetze am Ort der Nutzung bist du selbst verantwortlich.",
+"Die Anzeige liest nur die Kenndaten, die jede Basisstation für alle Geräte aussendet; Gespräche, Teilnehmer und Kurznachrichten liest sie nicht. Ob eine Zelle Verschlüsselung ankündigt, steht bei der Zelle. Die meisten Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind, und Empfangenes weiterzugeben; für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. In Deutschland dürfen Nachrichten, die nicht für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, weder abgehört noch in vergleichbarer Weise zur Kenntnis genommen werden, und ihr Inhalt und ihr Empfang dürfen niemandem mitgeteilt werden, auch nach unbeabsichtigtem Empfang; beides ist strafbar (§ 5 Abs. 1 und 2, § 27 Abs. 1 Nr. 1 und 2 TDDDG).",
 "ui/TetraScreen.kt:174"
 ],
 [
 "© OpenStreetMap-Mitwirkende",
 "data/Prefs.kt:333"
+],
+[
+"Flugzeugtyp, Kennzeichen, Route: adsbdb.com; Fotos von der Adresse, die adsbdb.com nennt (meist airport-data.com)",
+"ui/About.kt:82"
+],
+[
+"Fotoserver, den adsbdb.com nennt (meist airport-data.com)",
+"ui/About.kt:103"
+],
+[
+"Projektseiten",
+"ui/About.kt:115"
+],
+[
+"Quellcode und Komponenten",
+"ui/About.kt:115"
+],
+[
+"Nur wenn du unter „Lizenzen und Quellcode“ eine Adresse antippst: der Browser öffnet die Seite.",
+"ui/About.kt:116"
+],
+[
+"Die meisten Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind, und Empfangenes weiterzugeben. Manche verlangen für den Empfang bestimmter Frequenzen eine Genehmigung, Frankreich etwa für Frequenzen, die der Landesverteidigung oder der öffentlichen Sicherheit zugewiesen sind. Für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. Dieser Hinweis ist keine Rechtsberatung und sagt nicht, dass eine Nutzung erlaubt ist.",
+"ui/About.kt:189"
+],
+[
+"Einzelheiten zu elf europäischen Ländern, mit den Fundstellen in den Gesetzen: Datei docs/RECHTSLAGE.md im Quellcode (siehe „Lizenzen und Quellcode“).",
+"ui/About.kt:197"
+],
+[
+"Foto: {0}",
+"ui/AircraftDetail.kt:50"
 ]
 ]

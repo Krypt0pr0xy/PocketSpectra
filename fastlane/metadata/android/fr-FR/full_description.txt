@@ -1,9 +1,9 @@
-Pocket Spectra est un récepteur radio pour clés RTL-SDR. L’application réunit un récepteur analogique avec spectre et cascade, le DAB+ et plusieurs décodeurs de signaux numériques. Les pilotes sont intégrés. L’application ne fait que recevoir : elle ne peut pas émettre.
+Pocket Spectra est un récepteur radio pour clés RTL-SDR. L’application réunit un récepteur analogique avec spectre et cascade, le DAB+ et plusieurs décodeurs de signaux numériques. Les pilotes sont intégrés. L’application ne fait que recevoir, elle n’émet pas.
 
 Ce qu’il faut
 • Une clé RTL-SDR (RTL2832U) sur le port USB avec un adaptateur USB OTG, ou une clé sur un autre ordinateur du réseau avec un serveur rtl_tcp
 • Android 9 ou plus récent, téléphone ou tablette, en portrait et en paysage
-• Pour les ondes longues, moyennes et courtes : une clé compatible ondes courtes (RTL-SDR Blog V4 ou échantillonnage direct)
+• Pour les ondes longues, moyennes et courtes : une clé compatible ondes courtes (V4 ou échantillonnage direct)
 • Une antenne adaptée à la bande ; l’application contient un calculateur d’antenne
 
 Fonctions
@@ -15,21 +15,21 @@ Fonctions
 • DAB+ : recherche des stations, favoris, radiotexte, images
 • ADS-B sur 1090 MHz : avions sur la carte avec traces, vue radar, codes d’urgence
 • 433 / 868 / 315 / 915 MHz : capteurs et autres appareils connus de rtl_433 (plus de 250 types) et analyse de signal
-• Satellites météo : prévision des passages, images Meteor LRPT, réception automatique au passage ; NOAA APT uniquement à partir d’enregistrements (les satellites NOAA ont été arrêtés en 2025)
+• Satellites météo : prévision des passages, images Meteor LRPT, réception automatique au passage ; NOAA APT uniquement à partir d’enregistrements (satellites arrêtés en 2025)
 • SSTV avec détection du mode et galerie
-• Fax météo en ondes courtes (p. ex. DWD) avec démarrage automatique, bord et inclinaison réglables, galerie
+• Fax météo en ondes courtes (p. ex. DWD) avec démarrage automatique et galerie
 • AIS : navires sur la carte
 • APRS : positions radioamateurs sur la carte
 • Radiosondes (Vaisala RS41, Graw DFM, Meteomodem M10/M20) : position, altitude et trajectoire des ballons-sondes
-• FT8 et FT4 : modes numériques radioamateurs en ondes courtes avec indicatif, locator, distance et liste des stations entendues
-• Autres décodeurs : radiomessagerie POCSAG et FLEX, phonie numérique DMR, dPMR et M17, D-STAR et System Fusion (affichage des indicatifs, sans la voix), liaison de données aéronautique ACARS et VDL2, radiotélétype RTTY (bulletins météo du DWD, radioamateurs), signal horaire DCF77, affichage réseau TETRA, Tetrapol et P25 (identité et paramètres radio de la station de base, sans appels)
+• FT8 et FT4 : modes numériques radioamateurs en ondes courtes avec indicatif, locator et distance
+• Autres décodeurs : radiomessagerie POCSAG et FLEX, phonie numérique DMR, dPMR et M17, D-STAR et System Fusion (affichage des indicatifs, sans la voix), liaison de données aéronautique ACARS et VDL2, radiotélétype RTTY, signal horaire DCF77, affichage réseau TETRA, Tetrapol et P25 (identité et paramètres radio de la station de base, sans appels)
 • Plan de bandes, calculateur d’antenne, enregistrements audio (WAV) et du signal brut (cu8)
 • Interface en anglais, allemand, espagnol, français, portugais et chinois
 
 Internet
-La réception et le décodage fonctionnent sans internet. Ni compte, ni publicité, ni statistiques. Avec internet, l’application charge des tuiles de carte (tile.openstreetmap.org), les données orbitales des satellites (CelesTrak) et, sur demande, des cartes routières hors ligne (download.mapsforge.org). L’application n’envoie d’elle-même des données reçues que dans deux cas : la recherche d’avions (désactivée par défaut) envoie l’adresse OACI 24 bits et l’indicatif de l’avion à adsbdb.com et charge type, immatriculation, route et photo (en général d’airport-data.com) ; « Impulsions en ligne » dans l’analyse du signal ouvre triq.org dans le navigateur, seulement sur demande, avec les données d’impulsions dans l’adresse. Une fois au démarrage sans clé et sur demande, l’application cherche des serveurs rtl_tcp dans votre réseau privé (Wi-Fi ou Ethernet ; DNS-SD, port 1234) ; cela reste local.
+La réception et le décodage fonctionnent sans internet. Ni compte, ni publicité, ni statistiques. Avec internet, l’application charge des tuiles de carte (tile.openstreetmap.org), les données orbitales des satellites (CelesTrak) et, sur demande, des cartes routières hors ligne (download.mapsforge.org) ; dans « Licences et code source », un appui ouvre la page du projet dans le navigateur. L’application n’envoie d’elle-même des données reçues que dans deux cas : la recherche d’avions (désactivée par défaut) envoie l’adresse OACI 24 bits et l’indicatif de l’avion à adsbdb.com et charge type, immatriculation, route et photo (en général d’airport-data.com) ; « Impulsions en ligne » dans l’analyse du signal ouvre triq.org dans le navigateur, seulement sur demande, avec les données d’impulsions dans l’adresse. Une fois au démarrage sans clé et sur demande, l’application cherche des serveurs rtl_tcp dans votre réseau privé (Wi-Fi ou Ethernet ; DNS-SD, port 1234) ; cela reste local.
 
 Mention légale
-La radiodiffusion et le radioamateurisme sont destinés à tous. La réception d’émissions qui ne sont pas destinées au public est restreinte ou interdite dans de nombreux pays, et ce qui est reçu ne doit souvent pas être transmis. Vous êtes responsable du respect de la loi là où vous utilisez l’application.
+La plupart des pays interdisent d’écouter ou de décoder des transmissions qui ne vous sont pas destinées et de transmettre ce qui a été reçu ; certains soumettent la réception de certaines fréquences à une autorisation. Vous êtes seul responsable du respect de la loi là où vous utilisez l’application. Cette mention n’est pas un conseil juridique.
 
 Pocket Spectra est un logiciel libre et open source. Il utilise librtlsdr, welle.io, rtl_433, dump1090, multimon-ng, Robot36, meteor_demod, meteor_decode, osmdroid et mapsforge.

@@ -20,7 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The online lookup of aircraft (adsbdb.com, airport-data.com) is opt-in: off on a new
+ * The online lookup of aircraft (adsbdb.com and the photo address it names) is opt-in: off on a new
  * installation, a stored choice of an earlier version stays, and no photo is loaded while it is off.
  */
 @RunWith(RobolectricTestRunner::class)

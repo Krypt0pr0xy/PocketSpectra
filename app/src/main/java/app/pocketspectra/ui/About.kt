@@ -79,7 +79,7 @@ private val DATA get() = listOf(
     tr("Offline-Straßenkarten: download.mapsforge.org (© OpenStreetMap-Mitwirkende)"),
     tr("Grundkarte: Natural Earth (gemeinfrei)"),
     tr("Airlines: OpenFlights (Open Database License 1.0, opendatacommons.org/licenses/odbl/1-0)"),
-    tr("Flugzeugtyp, Kennzeichen, Route: adsbdb.com; Fotos: airport-data.com"),
+    tr("Flugzeugtyp, Kennzeichen, Route: adsbdb.com; Fotos von der Adresse, die adsbdb.com nennt (meist airport-data.com)"),
     tr("Satelliten-Bahndaten: CelesTrak"),
 )
 
@@ -100,7 +100,7 @@ private val SERVICES get() = listOf(
         tr("Ausgeschaltet, bis du es im Tab ADS-B einschaltest. Dann für jedes empfangene Flugzeug, auch im Hintergrund. Übertragen werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen."),
     ),
     Service(
-        "airport-data.com", tr("Flugzeugfotos"),
+        tr("Fotoserver, den adsbdb.com nennt (meist airport-data.com)"), tr("Flugzeugfotos"),
         tr("Nur bei eingeschalteter Flugzeugabfrage, wenn du die Details eines Flugzeugs mit Foto öffnest."),
     ),
     Service(
@@ -110,6 +110,10 @@ private val SERVICES get() = listOf(
     Service(
         "triq.org", tr("Pulsanzeige der Signalanalyse"),
         tr("Nur wenn du „Pulse online“ antippst: der Browser öffnet die Seite, die Pulsdaten stehen in der Adresse."),
+    ),
+    Service(
+        tr("Projektseiten"), tr("Quellcode und Komponenten"),
+        tr("Nur wenn du unter „Lizenzen und Quellcode“ eine Adresse antippst: der Browser öffnet die Seite."),
     ),
     Service(
         "rtl_tcp", tr("Stick im Netzwerk"),
@@ -182,7 +186,15 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     )
                     SectionTitle(tr("Rechtliches"))
                     Text(
-                        tr("In Deutschland darfst du mit einem Funkempfänger nur Nachrichten abhören oder in vergleichbarer Weise zur Kenntnis nehmen (zum Beispiel als dekodierten Text), die für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, etwa Rundfunk und Amateurfunk (§ 5 Abs. 1 TDDDG); bei anderen Nachrichten ist das strafbar (§ 27 Abs. 1 Nr. 1 TDDDG). Den Inhalt anderer Nachrichten und die Tatsache ihres Empfangs darfst du niemandem mitteilen, auch wenn du sie unbeabsichtigt empfangen hast; auch das ist strafbar (§ 5 Abs. 2, § 27 Abs. 1 Nr. 2 TDDDG). Unabhängig davon stellt § 201 Abs. 1 Nr. 1 StGB unter Strafe, unbefugt das nichtöffentlich gesprochene Wort eines anderen auf einen Tonträger aufzunehmen. In anderen Ländern gelten eigene Regeln. Für die Einhaltung der Gesetze am Ort der Nutzung bist du selbst verantwortlich."),
+                        tr("Die meisten Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind, und Empfangenes weiterzugeben. Manche verlangen für den Empfang bestimmter Frequenzen eine Genehmigung, Frankreich etwa für Frequenzen, die der Landesverteidigung oder der öffentlichen Sicherheit zugewiesen sind. Für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. Dieser Hinweis ist keine Rechtsberatung und sagt nicht, dass eine Nutzung erlaubt ist."),
+                        fontSize = Type.Label, color = TextDim,
+                    )
+                    Text(
+                        tr("In Deutschland darfst du mit einem Funkempfänger nur Nachrichten abhören oder in vergleichbarer Weise zur Kenntnis nehmen (zum Beispiel als dekodierten Text), die für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, etwa Rundfunk und Amateurfunk (§ 5 Abs. 1 TDDDG); bei anderen Nachrichten ist das strafbar (§ 27 Abs. 1 Nr. 1 TDDDG). Den Inhalt anderer Nachrichten und die Tatsache ihres Empfangs darfst du niemandem mitteilen, auch wenn du sie unbeabsichtigt empfangen hast; auch das ist strafbar (§ 5 Abs. 2, § 27 Abs. 1 Nr. 2 TDDDG). Unabhängig davon stellt § 201 Abs. 1 Nr. 1 StGB unter Strafe, unbefugt das nichtöffentlich gesprochene Wort eines anderen auf einen Tonträger aufzunehmen."),
+                        fontSize = Type.Label, color = TextDim,
+                    )
+                    Text(
+                        tr("Einzelheiten zu elf europäischen Ländern, mit den Fundstellen in den Gesetzen: Datei docs/RECHTSLAGE.md im Quellcode (siehe „Lizenzen und Quellcode“)."),
                         fontSize = Type.Label, color = TextDim,
                     )
                     Spacer(Modifier.padding(8.dp))

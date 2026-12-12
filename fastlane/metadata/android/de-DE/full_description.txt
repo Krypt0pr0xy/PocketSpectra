@@ -7,8 +7,8 @@ Voraussetzungen
 • Eine zum Band passende Antenne; die App hat einen Antennenrechner
 
 Funktionen
-• Analog: WFM-Stereo mit RDS (Sendername, Radiotext, Verkehrsfunk, Uhrzeit u. a.), NFM, AM, AM-Sync, USB, LSB, CW, DSB
-• Spektrum und Wasserfall mit Bandplan-Streifen und Zwei-Finger-Zoom, großes Spektrum im Querformat
+• Analog: WFM-Stereo mit RDS (Sendername, Radiotext u. a.), NFM, AM, AM-Sync, USB, LSB, CW, DSB
+• Spektrum und Wasserfall mit Bandplan-Streifen und Zwei-Finger-Zoom
 • Speicherkanäle mit Gruppen, Export und Import
 • Scanner für das sichtbare Spektrum, Speicher, Bänder und Bereiche mit automatischer Rauschsperre
 • Rauschsperre mit CTCSS (50 Töne) und DCS (104 Codes), Rauschunterdrückung, Auto-Feinabstimmung, Stick-Kalibrierung an UKW (RDS) und DAB+
@@ -23,14 +23,14 @@ Funktionen
 • Radiosonden (Vaisala RS41, Graw DFM, Meteomodem M10/M20): Position, Höhe und Flugbahn von Wetterballons
 • FT8 und FT4: Digitalbetrieb auf Kurzwelle mit Rufzeichen, Locator, Entfernung und Stationsliste
 • Weitere Decoder: Funkruf nach POCSAG und FLEX, digitaler Sprechfunk DMR, dPMR und M17 mit Sprache, D-STAR und System Fusion (Rufzeichen, ohne Sprache), Flugzeug-Datenfunk ACARS und VDL2, Fernschreiben RTTY (Wetterberichte des DWD, Amateurfunk), Zeitzeichen DCF77, Netzanzeige für TETRA, Tetrapol und P25 (Kennung und Funkparameter der Basisstation, ohne Gespräche)
-• Bandplan, Antennenrechner (Dipol, Monopol, 5/8 λ, V-Dipol, J-Pole, Koax-λ/4)
+• Bandplan und Antennenrechner
 • Aufnahmen: Ton als WAV, Rohsignal als cu8; ein Rohsignal lässt sich abspielen, als wäre der Stick angeschlossen
 • Oberfläche auf Englisch, Deutsch, Spanisch, Französisch, Portugiesisch und Chinesisch
 
 Internet
-Empfang und Dekodierung funktionieren ohne Internet. Kein Konto, keine Werbung, keine Statistik. Mit Internet lädt die App Kartenkacheln (tile.openstreetmap.org), Satelliten-Bahndaten (CelesTrak) und auf Wunsch Offline-Straßenkarten (download.mapsforge.org). Von sich aus sendet die App empfangene Daten nur in zwei Fällen: Die Flugzeugabfrage (standardmäßig aus) sendet 24-Bit-Adresse (ICAO) und Rufzeichen des Flugzeugs an adsbdb.com und lädt Typ, Kennzeichen, Route und Foto (meist von airport-data.com); „Pulse online“ in der Signalanalyse öffnet nur auf Tipp triq.org im Browser, mit den Pulsdaten in der Adresse. Einmal beim Start ohne Stick und auf Tipp sucht die App im eigenen privaten Netz (WLAN oder Ethernet) nach rtl_tcp-Servern.
+Empfang und Dekodierung funktionieren ohne Internet. Kein Konto, keine Werbung, keine Statistik. Mit Internet lädt die App Kartenkacheln (tile.openstreetmap.org), Satelliten-Bahndaten (CelesTrak) und auf Wunsch Offline-Straßenkarten (download.mapsforge.org); unter „Lizenzen und Quellcode“ öffnet ein Tipp die Projektseite im Browser. Von sich aus sendet die App empfangene Daten nur in zwei Fällen: Die Flugzeugabfrage (standardmäßig aus) sendet 24-Bit-Adresse (ICAO) und Rufzeichen des Flugzeugs an adsbdb.com und lädt Typ, Kennzeichen, Route und Foto (meist von airport-data.com); „Pulse online“ in der Signalanalyse öffnet nur auf Tipp triq.org im Browser, mit den Pulsdaten in der Adresse. Einmal beim Start ohne Stick und auf Tipp sucht die App im eigenen privaten Netz (WLAN oder Ethernet) nach rtl_tcp-Servern.
 
 Rechtlicher Hinweis
-Rundfunk und Amateurfunk sind für alle bestimmt. Der Empfang von Aussendungen, die nicht für die Allgemeinheit bestimmt sind, ist in vielen Ländern eingeschränkt oder verboten, und Empfangenes darf oft nicht weitergegeben werden. Für die Einhaltung der Gesetze am Ort der Nutzung bist du selbst verantwortlich.
+Die meisten Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind, und Empfangenes weiterzugeben; manche verlangen für den Empfang bestimmter Frequenzen eine Genehmigung. Für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. Dieser Hinweis ist keine Rechtsberatung.
 
 Pocket Spectra ist freie, quelloffene Software. Sie nutzt librtlsdr, welle.io, rtl_433, dump1090, multimon-ng, Robot36, meteor_demod, meteor_decode, osmdroid und mapsforge.

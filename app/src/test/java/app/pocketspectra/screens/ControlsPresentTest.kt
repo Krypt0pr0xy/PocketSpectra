@@ -240,7 +240,8 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)   // below the visible part of the sheet
         compose.waitForIdle()
         see("A-09", "Internetzugriffe")
-        for (host in listOf("tile.openstreetmap.org", "celestrak.org", "adsbdb.com", "airport-data.com", "download.mapsforge.org")) see("A-09", host)
+        for (host in listOf("tile.openstreetmap.org", "celestrak.org", "adsbdb.com", "airport-data.com", "download.mapsforge.org", "Projektseiten")) see("A-09", host)
+        see("A-09", "docs/RECHTSLAGE.md")
         done()
     }
 
