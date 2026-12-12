@@ -212,6 +212,18 @@ fun ctcssLabel(index: Int): String = String.format(app.pocketspectra.i18n.I18n.l
 /** "D023N" / "D023I" */
 fun dcsLabel(code: Int): String = "D%03d%s".format(kotlin.math.abs(code), if (code < 0) "I" else "N")
 
+/**
+ * The engine's list of interference lines, five values per line: [hz, width Hz, level dBFS,
+ * origin (0 automatic, 1 marked by hand), filtered (1 removed now, 0 listed only)]. An incomplete
+ * group at the end and lines without a frequency are left out.
+ */
+internal fun parseSpurLines(v: DoubleArray?): List<Radio.SpurLine> {
+    if (v == null) return emptyList()
+    return (0 until v.size / 5).map { i -> v.copyOfRange(5 * i, 5 * i + 5) }
+        .filter { it[0] > 0.0 && it[0].isFinite() }
+        .map { Radio.SpurLine(it[0], it[1], it[2], manual = it[3] != 0.0, filtered = it[4] != 0.0) }
+}
+
 /** NFM squelch type: [mode] 0 noise, 1 CTCSS, 2 DCS; [ctcss] tone index, [dcs] code (negative = inverted). */
 data class ToneSetting(val mode: Int = 0, val ctcss: Int = 8, val dcs: Int = 23)
 
@@ -1822,32 +1834,41 @@ object Radio : UsbConnector.Listener {
     }
 
     /** Switches the automatic calibration; switching forgets what was measured. */
-    /** Spur filter status for the settings: [confirmed lines, lines removed in the channel, comb spacing Hz]. */
+    /** Spur filter status for the settings: [listed lines (found and marked), lines being removed now, comb spacing Hz]. */
     fun spurStatus(): Triple<Int, Int, Double> =
         if (Engine.loaded && _device.value is DeviceState.Connected) Triple(Engine.spurCount(), Engine.spursActive(), Engine.spurCombHz())
         else Triple(0, 0, 0.0)
 
+    /**
+     * An interference line the engine lists: [manual] marked by hand (removed in every mode), else
+     * found automatically (only reported; removed only outside the decoder's spectrum of DAB+, AIS
+     * and ACARS). [filtered]: removed from the signal right now and hidden in the waterfall.
+     */
+    data class SpurLine(val hz: Double, val widthHz: Double, val levelDb: Double, val manual: Boolean, val filtered: Boolean)
+
+    /** Lines the engine lists right now, for the marks on the spectrum. */
+    fun spurLines(): List<SpurLine> = if (Engine.loaded) parseSpurLines(Engine.spurLines()) else emptyList()
+
     /** Result of marking a signal as interference by hand. */
-    /** [filterSwitchedOn]: the automatic filter was off and had to be switched on for the line. */
-    data class SpurMarkResult(val code: Int, val hz: Double, val widthHz: Double, val promDb: Double, val filterSwitchedOn: Boolean = false) {
+    data class SpurMarkResult(val code: Int, val hz: Double, val widthHz: Double, val promDb: Double) {
         val ok get() = code == 0
     }
 
     /**
-     * Analyses the signal at [hz] (within +-[searchHz]) and, if it is a narrow line, filters it from
-     * now on (stored, also after a restart). Switches the spur filter on if it was off.
+     * Marks the strongest narrow line around [hz] and removes it from now on (stored, also after a
+     * restart). In analog mode the engine searches the receive channel by its real passband and
+     * never takes the tuned station's carrier or centre (code 6, nothing stored); otherwise within
+     * +-[searchHz]. The switch of the automatic search is not touched: the engine removes marked
+     * lines whatever it says.
      */
     fun markSpur(hz: Long, searchHz: Int): SpurMarkResult {
         // a recording has no stick of its own: a line marked there would be stored for no stick
         val key = deviceKey
         if (!Engine.loaded || _device.value !is DeviceState.Connected || key == null) return SpurMarkResult(3, 0.0, 0.0, 0.0)
         val v = Engine.spurMark(hz.toDouble(), searchHz.toDouble())
-        // a marked line is only notched while the filter is on: it is switched on (and the
-        // dialog says so; "Rückgängig" switches it off again)
-        val r = SpurMarkResult(v[0].toInt(), v[1], v[2], v[3], filterSwitchedOn = v[0].toInt() == 0 && !_settings.value.spurFilter)
+        val r = SpurMarkResult(v[0].toInt(), v[1], v[2], v[3])
         if (r.ok) {
             prefs.setSpurManualFor(key, prefs.spurManualFor(key) + (r.hz to r.widthHz.toFloat()))
-            if (!_settings.value.spurFilter) updateSettings { it.copy(spurFilter = true) }
             AppLog.i("spur marked by hand: %.4f MHz, %.1f kHz, %.0f dB".format(java.util.Locale.ROOT, r.hz / 1e6, r.widthHz / 1e3, r.promDb))
         }
         return r
@@ -1856,21 +1877,15 @@ object Radio : UsbConnector.Listener {
     /** Lines marked by hand (frequency Hz, width Hz). */
     fun manualSpurs(): List<Pair<Double, Float>> = deviceKey?.let { prefs.spurManualFor(it) }.orEmpty()
 
-    /** "Rückgängig" after marking: removes the line and puts the automatic filter back as it was. */
-    fun undoSpurMark(r: SpurMarkResult) {
-        removeManualSpur(r.hz)
-        if (r.filterSwitchedOn) updateSettings { it.copy(spurFilter = false) }
-    }
+    /** "Rückgängig" after marking: removes just the mark. */
+    fun undoSpurMark(r: SpurMarkResult) = removeManualSpur(r.hz)
 
     /**
      * Interference lines removed in the receive channel of [freqHz] ([bandwidth] wide) right now:
-     * learned ones the engine notches there, at least the own lines inside the channel.
+     * the engine's own count of working notches, whatever the switch of the automatic search says
+     * (in the demodulated channel only lines marked by hand are removed).
      */
-    fun spursInChannel(freqHz: Long, bandwidth: Int): Int {
-        if (!_settings.value.spurFilter) return 0
-        // the engine never notches inside a demodulated channel: only what it reports as removed
-        return spurStatus().second
-    }
+    fun spursInChannel(freqHz: Long, bandwidth: Int): Int = spurStatus().second
 
     fun removeManualSpur(hz: Double) {
         deviceKey?.let { k -> prefs.setSpurManualFor(k, prefs.spurManualFor(k).filter { kotlin.math.abs(it.first - hz) > 1.0 }) }

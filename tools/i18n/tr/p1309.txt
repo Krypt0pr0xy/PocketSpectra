@@ -1,0 +1,66 @@
+#1313
+en Detect interference lines automatically
+es Detectar líneas de interferencia automáticamente
+fr Détecter automatiquement les raies parasites
+pt Detectar linhas de interferência automaticamente
+zh 自动检测干扰线
+#1314
+en Looks for steady lines that no station has: harmonics of the crystal in the stick and lines that move with the tuning. Lines found are marked in the spectrum and skipped by the scanner. They are never removed in the channel you listen to or decode, only outside the spectrum in use with DAB+, AIS and ACARS.
+es Busca líneas fijas que ninguna emisora tiene: armónicos del cristal del stick y líneas que se desplazan con la sintonía. Las líneas encontradas se marcan en el espectro y el escáner las salta. Nunca se eliminan en el canal que escuchas o decodificas; solo con DAB+, AIS y ACARS fuera del espectro utilizado.
+fr Recherche les raies fixes qu’aucune station ne produit : harmoniques du quartz de la clé et raies qui se déplacent avec l’accord. Les raies trouvées sont marquées dans le spectre et ignorées par le scanner. Elles ne sont jamais supprimées dans le canal écouté ou décodé, seulement hors du spectre utilisé en DAB+, AIS et ACARS.
+pt Procura linhas fixas que nenhuma estação tem: harmônicos do cristal do stick e linhas que se deslocam com a sintonia. As linhas encontradas são marcadas no espectro e puladas pelo scanner. Nunca são removidas no canal que você ouve ou decodifica, apenas fora do espectro usado em DAB+, AIS e ACARS.
+zh 查找任何电台都不会产生的固定谱线：接收器内晶振的谐波，以及随调谐移动的谱线。找到的谱线会在频谱中标出，扫描器会跳过它们。在你收听或解码的信道中从不移除它们，只有在 DAB+、AIS 和 ACARS 中才在所用频谱之外移除。
+#1315
+en Interference you marked by hand is removed in every mode, also in the channel you listen to, and also with automatic detection switched off.
+es Las interferencias marcadas a mano se eliminan en todos los modos, también en el canal que escuchas, e incluso con la detección automática apagada.
+fr Les parasites marqués à la main sont supprimés dans tous les modes, y compris dans le canal écouté, et même lorsque la détection automatique est désactivée.
+pt As interferências marcadas à mão são removidas em todos os modos, também no canal que você ouve, e mesmo com a detecção automática desligada.
+zh 你手动标记的干扰在所有模式下都会被移除，包括你正在收听的信道，即使关闭了自动检测也是如此。
+#1316
+en 1 notch is filtering out an interference line now
+es 1 filtro de muesca está eliminando ahora una línea de interferencia
+fr 1 filtre coupe-bande supprime en ce moment une raie parasite
+pt 1 filtro notch está removendo agora uma linha de interferência
+zh 1 个陷波器正在滤除一条干扰谱线
+#1317
+en {0} notches are filtering out interference lines now
+es {0} filtros de muesca están eliminando ahora líneas de interferencia
+fr {0} filtres coupe-bande suppriment en ce moment des raies parasites
+pt {0} filtros notch estão removendo agora linhas de interferência
+zh {0} 个陷波器正在滤除干扰谱线
+#1318
+en 1 interference line marked by hand is being removed in the receive channel.
+es Se está eliminando en el canal de recepción 1 línea de interferencia marcada a mano.
+fr 1 raie parasite marquée à la main est supprimée dans le canal de réception.
+pt 1 linha de interferência marcada à mão está sendo removida no canal de recepção.
+zh 接收信道中正在移除 1 条手动标记的干扰谱线。
+#1319
+en {0} interference lines marked by hand are being removed in the receive channel.
+es Se están eliminando en el canal de recepción {0} líneas de interferencia marcadas a mano.
+fr {0} raies parasites marquées à la main sont supprimées dans le canal de réception.
+pt {0} linhas de interferência marcadas à mão estão sendo removidas no canal de recepção.
+zh 接收信道中正在移除 {0} 条手动标记的干扰谱线。
+#1320
+en Lines found automatically are never removed in the receive channel. To hear a marked line again, delete its mark (✕).
+es Las líneas encontradas automáticamente nunca se eliminan en el canal de recepción. Para volver a oír una línea marcada, borra su marca (✕).
+fr Les raies trouvées automatiquement ne sont jamais supprimées dans le canal de réception. Pour entendre à nouveau une raie marquée, supprimez sa marque (✕).
+pt As linhas encontradas automaticamente nunca são removidas no canal de recepção. Para ouvir de novo uma linha marcada, exclua a marcação dela (✕).
+zh 自动找到的谱线在接收信道中从不移除。要重新听到已标记的谱线，请删除它的标记（✕）。
+#1321
+en No narrow line stands clearly above the noise in the receive channel. Tune so that the interference lies in the channel and try again.
+es En el canal de recepción ninguna línea estrecha destaca claramente sobre el ruido. Sintoniza de modo que la interferencia quede dentro del canal e inténtalo de nuevo.
+fr Aucune raie étroite ne dépasse nettement le bruit dans le canal de réception. Réglez-vous de sorte que le parasite soit dans le canal et réessayez.
+pt Nenhuma linha estreita se destaca claramente do ruído no canal de recepção. Sintonize de modo que a interferência fique dentro do canal e tente de novo.
+zh 接收信道中没有明显高于噪声的窄谱线。请调谐使干扰落在信道内，然后重试。
+#1322
+en Carrier of the station
+es Portadora de la emisora
+fr Porteuse de la station
+pt Portadora da estação
+zh 电台的载波
+#1323
+en At {0} MHz lies the carrier or the centre of the station. It is never marked as interference. Tune exactly to the station so that a whistle beside it is found; mark a line right in the channel centre with the receiver tuned slightly beside it, or in SSB.
+es En {0} MHz está la portadora o el centro de la emisora. Nunca se marca como interferencia. Sintoniza exactamente la emisora para que se encuentre un silbido a su lado; una línea justo en el centro del canal se marca sintonizando un poco al lado o en SSB.
+fr À {0} MHz se trouve la porteuse ou le centre de la station. Elle n’est jamais marquée comme parasite. Réglez-vous exactement sur la station pour qu’un sifflement à côté soit trouvé ; une raie pile au centre du canal se marque en se réglant un peu à côté ou en BLU.
+pt Em {0} MHz está a portadora ou o centro da estação. Ela nunca é marcada como interferência. Sintonize exatamente a estação para que um assobio ao lado seja encontrado; uma linha bem no centro do canal se marca sintonizando um pouco ao lado ou em SSB.
+zh {0} MHz 处是电台的载波或中心，它永远不会被标记为干扰。请精确调谐到该电台，以便找到旁边的啸叫声；正好位于信道中心的谱线，请稍微偏离一点调谐或在 SSB 下标记。

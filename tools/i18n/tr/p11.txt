@@ -4,49 +4,42 @@ es Reproducción {0}
 fr Lecture {0}
 pt Reprodução {0}
 zh 回放 {0}
-
 #1023
 en Tuner unknown
 es Sintonizador desconocido
 fr Tuner inconnu
 pt Sintonizador desconhecido
 zh 调谐器未知
-
 #1024
 en {0} could not be started: {1}
 es No se pudo iniciar {0}: {1}
 fr Impossible de démarrer {0} : {1}
 pt Não foi possível iniciar {0}: {1}
 zh 无法启动 {0}：{1}
-
 #1025
 en {0} has stopped (code {1})
 es {0} se ha detenido (código {1})
 fr {0} s’est arrêté (code {1})
 pt {0} parou (código {1})
 zh {0} 已退出（代码 {1}）
-
 #1026
 en Range: {0} – {1} MHz
 es Rango: {0} – {1} MHz
 fr Plage : {0} – {1} MHz
 pt Faixa: {0} – {1} MHz
 zh 范围：{0} – {1} MHz
-
 #1027
 en Not enough free storage for the map {0}.
 es No hay espacio libre suficiente para el mapa {0}.
 fr Pas assez d’espace libre pour la carte {0}.
 pt Espaço livre insuficiente para o mapa {0}.
 zh 存储空间不足，无法下载地图 {0}。
-
 #1028
 en TRAFFIC
 es TRÁFICO
 fr TRAFIC
 pt TRÂNSITO
 zh 交通
-
 #1029
 en Audio
 es Audio

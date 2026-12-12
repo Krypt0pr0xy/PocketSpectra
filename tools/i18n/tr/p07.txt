@@ -58,77 +58,66 @@ es invertido
 fr inversé
 pt invertido
 zh 反相
-
 #970
 en Signal below the threshold: sound muted, the call list keeps running.
 es Señal por debajo del umbral: sonido silenciado, la lista de llamadas sigue funcionando.
 fr Signal sous le seuil : son coupé, la liste des appels continue.
 pt Sinal abaixo do limiar: som silenciado, a lista de chamadas continua.
 zh 信号低于门限：声音静音，通话列表继续记录。
-
 #971
 en Mutes the sound of weak, garbled signals. The channel scan has its own detection.
 es Silencia el sonido de señales débiles y distorsionadas. La búsqueda de canales tiene su propia detección.
 fr Coupe le son des signaux faibles et déformés. La recherche de canaux a sa propre détection.
 pt Silencia o som de sinais fracos e distorcidos. A busca de canais tem sua própria detecção.
 zh 在信号弱、语音失真时关闭声音。信道搜索有自己的检测方式。
-
 #972
 en Mutes weak or noisy stations, e.g. while tuning. FM broadcast keeps its own value.
 es Silencia emisoras débiles o con ruido, p. ej. al sintonizar. FM tiene su propio valor.
 fr Coupe les stations faibles ou bruitées, p. ex. en changeant de fréquence. La FM garde sa propre valeur.
 pt Silencia emissoras fracas ou com ruído, p. ex. ao sintonizar. FM tem seu próprio valor.
 zh 静音弱台或噪声大的电台，例如调台时。调频广播有单独的设置值。
-
 #973
 en N
 es N
 fr N
 pt N
 zh 北
-
 #974
 en NE
 es NE
 fr NE
 pt NE
 zh 东北
-
 #975
 en E
 es E
 fr E
 pt L
 zh 东
-
 #976
 en SE
 es SE
 fr SE
 pt SE
 zh 东南
-
 #977
 en S
 es S
 fr S
 pt S
 zh 南
-
 #978
 en SW
 es SO
 fr SO
 pt SO
 zh 西南
-
 #979
 en W
 es O
 fr O
 pt O
 zh 西
-
 #980
 en NW
 es NO

@@ -81,6 +81,8 @@ interface EngineApi {
     fun spurManualAdd(hz: Double, widthHz: Float)
     fun spurManualRemove(hz: Double)
     fun spurManualList(): DoubleArray
+    /** Listed lines, five values each: [hz, width Hz, level dBFS, origin (0 automatic, 1 by hand), filtered (0/1)] */
+    fun spurLines(): DoubleArray
     fun scanDetect(): FloatArray
     fun squelchOpen(): Boolean
     fun aisPoll(): ByteArray
@@ -187,6 +189,7 @@ object Engine : EngineApi {
     override fun spurManualAdd(hz: Double, widthHz: Float) = impl.spurManualAdd(hz, widthHz)
     override fun spurManualRemove(hz: Double) = impl.spurManualRemove(hz)
     override fun spurManualList(): DoubleArray = impl.spurManualList()
+    override fun spurLines(): DoubleArray = impl.spurLines()
     override fun scanDetect(): FloatArray = impl.scanDetect()
     override fun squelchOpen(): Boolean = impl.squelchOpen()
     override fun aisPoll(): ByteArray = impl.aisPoll()
@@ -286,6 +289,7 @@ object Engine : EngineApi {
         override fun spurManualAdd(hz: Double, widthHz: Float) = NativeSdr.spurManualAdd(hz, widthHz)
         override fun spurManualRemove(hz: Double) = NativeSdr.spurManualRemove(hz)
         override fun spurManualList(): DoubleArray = NativeSdr.spurManualList()
+        override fun spurLines(): DoubleArray = NativeSdr.spurLines()
         override fun scanDetect(): FloatArray = NativeSdr.scanDetect()
         override fun squelchOpen(): Boolean = NativeSdr.squelchOpen()
         override fun aisPoll(): ByteArray = NativeSdr.aisPoll()
