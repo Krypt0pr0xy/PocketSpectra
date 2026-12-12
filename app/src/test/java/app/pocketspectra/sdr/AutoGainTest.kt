@@ -544,12 +544,16 @@ class AutoGainTest {
     }
 
     /**
-     * No rise during the gaps of the traffic (all shorter than the hold), and at most two inside
-     * overs (the correction of a blind step down, once per over that clipped near full scale).
+     * No rise at the rate of the traffic: at most [maxRises] while it goes on; one in a gap only a
+     * hold after the last clipped reading (inside an over: the correction of a blind step down),
+     * and never one that lets the next over start clipped, unless that over is [beyond] what the
+     * traffic before it showed.
      */
-    private fun Sim.noRiseDuring(o: List<LongRange>): Boolean {
+    private fun Sim.noRiseIntoTraffic(o: List<LongRange>, maxRises: Int = 2, beyond: (Int) -> Boolean = { false }): Boolean {
         val rises = changes.zipWithNext().filter { (a, b) -> b.first in o.first().first..o.last().last && b.second > a.second }.map { it.second }
-        return rises.none { r -> o.none { r.first in it } } && rises.size <= 2
+        val held = rises.filter { r -> o.none { r.first in it } }.all { r -> trace.lastOrNull { it.first < r.first && it.third }.let { c -> c == null || r.first - c.first >= ag.profile.holdMs } }
+        val nextClean = rises.all { r -> o.indexOfFirst { it.first > r.first }.let { n -> n < 0 || clippedStarts(listOf(o[n])) == 0 || beyond(n) } }
+        return rises.size <= maxRises && held && nextClean
     }
 
     /**
@@ -571,7 +575,13 @@ class AutoGainTest {
             assertTrue("$what: overs starting clipped after the first: ${s.clippedStarts(o.drop(1))}", s.clippedStarts(o.drop(1)) <= 1)
             assertEquals("$what: overs starting clipped after the second", 0, s.clippedStarts(o.drop(2)))
             assertTrue("$what: changes ${s.changes.filter { it.first > t0 }}", s.changesAfter(t0) <= 9)
-            assertTrue("$what: rise during the traffic ${s.changes}", s.noRiseDuring(o))
+            assertTrue("$what: rise during the traffic ${s.changes}", s.noRiseIntoTraffic(o))
+            // with gaps of a few seconds the station is there most of the time: the band's level. A
+            // rise after the hold keeps it inside the window, so the slow "too loud" decision does
+            // not take the gain straight down again (a blind step's correction inside an over may
+            // be undone: the over then is the band's level)
+            val undone = s.changes.windowed(3).filter { (a, b, c) -> b.second > a.second && !on(o, b.first) && c.second < a.second && c.first - b.first < 60_000 }
+            if (gap <= 3_000) assertTrue("$what: rise undone ${undone.map { it.map { c -> c.second } }}", undone.isEmpty())
         }
     }
 
@@ -584,7 +594,7 @@ class AutoGainTest {
             val o = overs(t0 + 1_000, 600, listOf(1_200L), t0 + 3_600_000)
             s.run(3_600_000) { t, g -> reading(g, -80.0, if (on(o, t)) level else null) }
             assertTrue("$level dB: changes ${s.changes.filter { it.first > t0 }}", s.changesAfter(t0) <= 9)
-            assertTrue("$level dB: rise during the speech", s.noRiseDuring(o))
+            assertTrue("$level dB: rise during the speech", s.noRiseIntoTraffic(o))
             val clipped = s.trace.count { it.first > t0 + 60_000 && it.third }
             assertEquals("$level dB: readings clipped after the first minute", 0, clipped)
         }
@@ -612,7 +622,7 @@ class AutoGainTest {
             val lv = o.map { level - 3 + 6 * rnd.nextDouble() }
             s.run(3_600_000) { t, g -> reading(g, -80.0, o.indexOfFirst { t in it }.let { k -> if (k < 0) null else lv[k] }) }
             assertTrue("$level dB: changes ${s.changes.filter { it.first > t0 }}", s.changesAfter(t0) <= 9)
-            assertTrue("$level dB: rise during the traffic", s.noRiseDuring(o))
+            assertTrue("$level dB: rise during the traffic ${s.changes}", s.noRiseIntoTraffic(o, maxRises = 3))
             assertTrue("$level dB: overs starting clipped ${s.clippedStarts(o)}", s.clippedStarts(o.drop(1)) <= 3)
         }
     }
@@ -694,6 +704,84 @@ class AutoGainTest {
         val o = overs(t0 + 1_000, 1_200, listOf(2_800L), t0 + 600_000)
         s.run(600_000) { t, g -> reading(g, -80.0, if (on(o, t)) -40.0 else null) }
         assertEquals("bursts starting clipped after the fourth", 0, s.clippedStarts(o.drop(4)))
-        assertTrue(s.noRiseDuring(o))
+        assertTrue("${s.changes}", s.noRiseIntoTraffic(o))
+    }
+
+    // --- Third review: the way back up, stations that vary, more than eight transmissions ----
+
+    /** The step at which a signal of [levelDb] at the antenna fits under [AutoGain.FIT_DBFS], at most [top]. */
+    private fun fitStep(levelDb: Double, top: Int = gains.last()): Int =
+        gains.lastOrNull { it <= minOf(top, Math.round((AutoGain.FIT_DBFS - levelDb) * 10).toInt()) } ?: gains.first()
+
+    /**
+     * One strong burst (-40 dB, fits at 29.7), then steady weak traffic (4 s overs every 30 or 50 s,
+     * gaps shorter than the hold) for 2 hours. Once the burst is forgotten (10 minutes), the gain
+     * goes back up to where the weak station fits, at most the band's 49.6: the station's own overs,
+     * which reach the window's lower edge at the low gain, do not keep it down. A station that
+     * would not fit at the band's gain (-50, -55 dB) takes it only as far as it fits. No over of
+     * the weak station clips.
+     */
+    @Test
+    fun weakTrafficAfterABurstDoesNotHoldTheGainDown() {
+        for (level in listOf(-50.0, -55.0, -60.0, -64.0)) for (period in listOf(30_000L, 50_000L)) {
+            val s = quietBand(AutoGain.ANALOG)
+            val band = s.gain
+            val t0 = s.t
+            val burst = listOf(t0 + 1_000 until t0 + 4_000)
+            val o = overs(t0 + 20_000, 4_000, listOf(period - 4_000), t0 + 7_200_000)
+            s.run(7_200_000) { t, g -> reading(g, -80.0, if (on(burst, t)) -40.0 else if (on(o, t)) level else null) }
+            val what = "station $level dB every ${period / 1000} s"
+            val target = fitStep(level, band)
+            if (level >= -55.0) assertTrue("$what: does not fit at the band's gain", target < band)
+            val back = burst[0].last + AutoGain.MEMORY_MS + AutoGain.ANALOG.holdMs + 15_000
+            val after = s.trace.filter { it.first >= back }
+            assertTrue("$what: gains after ${(back - t0) / 1000} s: ${after.map { it.second }.toSet()}", after.all { it.second == target })
+            assertEquals("$what: overs starting clipped", 0, s.clippedStarts(o))
+            assertTrue("$what: changes ${s.changes.filter { it.first > t0 }}", s.changesAfter(t0) <= 2 * 9)
+        }
+    }
+
+    /**
+     * A station whose overs vary by 3 dB (Gaussian, 6 s every 40 s) for 2 hours: the memory follows
+     * the loudest over of the last 10 minutes, it does not ratchet down to the loudest ever. At the
+     * start of every over the gain is at most one step under where that over fits, few changes,
+     * few overs start clipped.
+     */
+    @Test
+    fun varyingStationDoesNotRatchet() {
+        for (level in listOf(-33.0, -35.0, -37.0)) {
+            val rnd = java.util.Random(level.toLong() * 13)
+            val s = quietBand(AutoGain.ANALOG)
+            val t0 = s.t
+            val o = overs(t0 + 1_000, 6_000, listOf(34_000L), t0 + 7_200_000)
+            val lv = o.map { level + 3 * rnd.nextGaussian() }
+            s.run(7_200_000) { t, g -> reading(g, -80.0, o.indexOfFirst { t in it }.let { k -> if (k < 0) null else lv[k] }) }
+            fun loudest(k: Int) = o.indices.filter { j -> j < k && o[k].first - o[j].last < AutoGain.MEMORY_MS }.maxOfOrNull { lv[it] } ?: -200.0
+            val low = o.indices.filter { k -> o[k].first > t0 + AutoGain.MEMORY_MS }.filter { k ->
+                val need = fitStep(loudest(k))
+                s.trace.first { it.first >= o[k].first }.second < gains[maxOf(0, gains.indexOf(need) - 1)]
+            }
+            assertEquals("$level dB: overs starting more than a step under where the loudest of the last 10 min fits", emptyList<Int>(), low)
+            assertTrue("$level dB: changes ${s.changes.filter { it.first > t0 }}", s.changesAfter(t0) <= 2 * 9)
+            assertTrue("$level dB: overs starting clipped ${s.clippedStarts(o)}", s.clippedStarts(o) <= 5)
+            assertTrue("$level dB: rises ${s.changes}", s.noRiseIntoTraffic(o, maxRises = 2 * 4) { k -> lv[k] > loudest(k) + 2.0 })
+        }
+    }
+
+    /**
+     * Nine transmissions on nine steps, one after another, each stronger than the last, then again
+     * every 90 s: more than [AutoGain.MEMORY_SIGNALS]. The weakest is let go, never the strongest,
+     * whose next over would start clipped once the gain went back up to the second strongest.
+     */
+    @Test
+    fun moreThanEightTransmissionsKeepTheStrongest() {
+        val levels = listOf(-52.4, -50.5, -48.9, -47.5, -46.7, -44.1, -43.1, -40.0, -34.0)
+        val s = quietBand(AutoGain.ANALOG)
+        val t0 = s.t
+        val o = overs(t0 + 1_000, 3_000, listOf(7_000L), t0 + 540_000)
+        s.run(540_000) { t, g -> reading(g, -80.0, o.indexOfFirst { t in it }.let { k -> if (k < 0) null else levels[k % levels.size] }) }
+        val strongest = o.filterIndexed { k, _ -> k % levels.size == levels.size - 1 }
+        assertEquals(fitStep(-34.0), s.ag.memoryTenth)
+        assertEquals("overs of the strongest starting clipped after its first", 0, s.clippedStarts(strongest.drop(1)))
     }
 }

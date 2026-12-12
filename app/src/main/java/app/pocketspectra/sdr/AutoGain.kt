@@ -20,16 +20,18 @@ import app.pocketspectra.i18n.tr
  *   a strong signal; its level referred to the antenna (reading minus gain) is kept as the highest
  *   step at which it fits under [FIT_DBFS] (the lowest step if it fits nowhere). A clipped reading
  *   only gives a lower bound of the level; sustained clipping adds that it fits at most one step
- *   lower; the bound tightens as the gain comes down. Sightings within [MATCH_TENTH] of each other
- *   are one signal (overs of a station vary by a few dB); up to [MEMORY_SIGNALS] signals are kept,
- *   each with its own last sighting, so a weaker station never keeps a stronger one's memory
- *   alive. A signal is kept for a lifetime after its last sighting that depends on what protecting
- *   against it costs against the band's own gain ([lifetimeMs]): [MEMORY_MS] up to
- *   [COST_FULL_TENTH], falling smoothly to the profile's hold at [COST_HOLD_TENTH] and for a signal
- *   that fits on no step. Every sighting renews it: a station that keeps transmitting stays
- *   protected however strong; a one-off burst that would cost a lot is forgotten after about the
- *   hold. While a signal is kept the gain stays at or under its step; when the gain is above it,
- *   the next slow decision takes it there.
+ *   lower; the bound tightens as the gain comes down. Each transmission (sightings less than
+ *   [PRESENT_MS] apart) is kept on its own, at most [MEMORY_MS] after its last sighting: the memory
+ *   follows the loudest over of the last 10 minutes, not the loudest ever, so a station whose
+ *   overs vary does not ratchet the gain down. Up to [MEMORY_SIGNALS] are kept (a newer one on
+ *   the same step replaces an older one; beyond that the weakest goes). While the traffic goes on
+ *   (a reading at most [RENEW_DB] weaker than a kept transmission) it is kept the full time; after
+ *   the traffic ends for a lifetime that depends on what protecting against it costs against the
+ *   band's own gain ([lifetimeMs]): [MEMORY_MS] up to [COST_FULL_TENTH], falling smoothly to the
+ *   profile's hold at [COST_HOLD_TENTH] and for a signal that fits on no step. So a one-off burst
+ *   that would cost a lot is forgotten after about the hold, and a much weaker station does not
+ *   keep it. While a transmission is kept the gain stays at or under its step; when the gain is
+ *   above it, the next slow decision takes it there.
  * - **Down, promptly** only on sustained clipping: each of [CLIP_PARTS] consecutive parts of
  *   [CLIP_PART_MS] clips; then straight to the step where the signal fits. A loud syllable or a
  *   single burst lands in one or two parts, not in all.
@@ -37,21 +39,26 @@ import app.pocketspectra.i18n.tr
  *   [Profile.intervalMs] in a row, or clipping over one exceeds [Profile.clipDown]. The level is
  *   the median of the 150 ms readings: the level between bursts, not raised by them or by AM
  *   peaks; an over that fills one window does not count.
- * - **Up, slowly and held**: only when no reading of the last [Profile.holdMs] was strong
- *   (clipping, or loud enough that the step up would bring it into the window), never above a
- *   remembered signal's step; back to the band's own gain in one step, beyond it one step per
- *   [Profile.settleMs] + [Profile.intervalMs]. That a reading counts as strong when it would only
- *   reach the window after the step is the hysteresis: a step up never lands where the window's
- *   upper edge takes it back. Once after each acquisition, if the band turns out quieter than it
- *   was measured (an over during the measurement), one jump up by measurement instead of single
- *   steps, under the same conditions.
+ * - **Back up to the band's own gain**, in one step, never above a remembered transmission's step,
+ *   and only as far as every reading of the last [Profile.holdMs] would still fit under
+ *   [FIT_DBFS] there ([reach]): no reading of the hold may have clipped, and the traffic that goes
+ *   on (also one too weak to count as a sighting at the low gain) is among the readings checked.
+ *   A signal there most of the hold is the band's level: it is kept inside the window.
+ * - **Beyond the band's own gain, slowly and held**: one step per [Profile.settleMs] +
+ *   [Profile.intervalMs], only when no reading of the last [Profile.holdMs] was strong (clipping,
+ *   or loud enough that the step up would bring it into the window). That a reading counts as
+ *   strong when it would only reach the window after the step is the hysteresis: a step up never
+ *   lands where the window's upper edge takes it back. Once after each acquisition, if the band
+ *   turns out quieter than it was measured (an over during the measurement), one jump up by
+ *   measurement instead of single steps, under the same conditions.
  *
- * Every path that raises the gain waits for the hold without a strong reading; none can act at
- * the rate of traffic. The exceptions are acquisition (on events) and the one correction of a
- * blind 20 dB step down made where clipping compressed the level: the first clean reading of the
- * same transmission measures the signal, and the gain goes to where it fits if that is higher.
- * A blind step happens only when an over clips near full scale, which the memory prevents for
- * every later over of the same station.
+ * Every path that raises the gain waits for the hold (without a clipped reading on the way back,
+ * without a strong one beyond); none can act at the rate of traffic, and none takes the gain
+ * where a reading of the hold would not fit. The exceptions are acquisition (on events) and the
+ * one correction of a blind 20 dB step down made where clipping compressed the level: the first
+ * clean reading of the same transmission measures the signal, and the gain goes to where it fits
+ * if that is higher. A blind step happens only when an over clips near full scale, which the
+ * memory prevents for every later over of the same station.
  *
  * A pure state machine: one [step] per reading, no clock and no engine; the caller sets the gain.
  */
@@ -146,10 +153,13 @@ class AutoGain(val profile: Profile) {
         /** From this cost on (and for a signal that fits on no step) only for the profile's hold. */
         const val COST_HOLD_TENTH = 400
 
-        /** Sightings this close (0.1 dB) are one signal: the overs of a station vary by a few dB. */
-        const val MATCH_TENTH = 30
+        /** A reading at most this much weaker than a kept transmission renews it: the overs of a station vary by several dB. */
+        const val RENEW_DB = 15.0
 
-        /** Signals kept at most (the strongest stay). */
+        /** A reading at most this much over the quietest one since acquisition is the floor (band noise or the ADC's own), not a signal. */
+        const val NEAR_FLOOR_DB = 3.0
+
+        /** Transmissions kept at most (the strongest stay). */
         const val MEMORY_SIGNALS = 8
 
         /** A clipping level at or over this is compressed by the ADC: it says little about the true level. */
@@ -203,10 +213,11 @@ class AutoGain(val profile: Profile) {
         /**
          * One slow decision from a window: down on clipping (one step, two on heavy clipping) or a
          * level over the window (to the window's middle, at least one step), down to [limit] (where the remembered strong signal fits) when above it.
-         * Up only when [quiet] (no strong reading during the hold) and nothing clips: back to the
-         * band's own gain [band] in one step, beyond it one step; never above [limit].
+         * Up only when nothing clips. Back to the band's own gain [band] in one step, but not above
+         * [reach] (where every reading of the hold still fits); beyond it one step and only when
+         * [quiet] (no strong reading during the hold); never above [limit].
          */
-        fun decide(p: Profile, clip: Double, levelDbfs: Double, gains: List<Int>, current: Int, quiet: Boolean, limit: Int = Int.MAX_VALUE, band: Int = current): Int {
+        fun decide(p: Profile, clip: Double, levelDbfs: Double, gains: List<Int>, current: Int, quiet: Boolean, limit: Int = Int.MAX_VALUE, band: Int = current, reach: Int = if (quiet) Int.MAX_VALUE else current): Int {
             if (gains.isEmpty()) return current
             val sorted = gains.sorted()
             val i = sorted.indexOf(nearest(sorted, current))
@@ -216,8 +227,9 @@ class AutoGain(val profile: Profile) {
                 // a level over the window long enough to count is measured well: to the middle
                 levelDbfs > p.highDbfs -> minOf(sorted[maxOf(0, i - 1)], floorStep(sorted, current + Math.round(((p.lowDbfs + p.highDbfs) / 2 - levelDbfs) * 10).toInt()), floorStep(sorted, limit))
                 current > limit -> floorStep(sorted, limit)
-                !quiet || clip > p.clipUpMax -> current
-                current < minOf(band, limit) -> maxOf(current, floorStep(sorted, minOf(band, limit)))
+                clip > p.clipUpMax -> current
+                current < minOf(band, limit) -> maxOf(current, floorStep(sorted, minOf(band, limit, reach)))
+                !quiet -> current
                 i + 1 < sorted.size && sorted[i + 1] <= limit -> sorted[i + 1]
                 else -> current
             }
@@ -275,9 +287,14 @@ class AutoGain(val profile: Profile) {
     var bandTenth = -1
         private set
 
-    /** A remembered signal: the highest step (0.1 dB) at which it fits, and when it was last seen. */
-    private class Signal(var fitTenth: Int, var seen: Long)
+    /** A remembered transmission: the highest step (0.1 dB) at which it fits, and when it was last seen. */
+    private class Signal(var fitTenth: Int, var seen: Long, var renewed: Long)
     private val memory = ArrayList<Signal>()
+
+    /** A reading of the last [Profile.holdMs]: when, at which gain, its RMS, whether it clipped. */
+    private class Reading(val t: Long, val gain: Int, val rms: Double, val clipped: Boolean)
+    private val recent = ArrayDeque<Reading>()
+    private var floorDbfs = 0.0       // the quietest reading since acquisition
 
     /** The strongest remembered signal's step, none = [Int.MAX_VALUE]. */
     val memoryTenth: Int get() = memory.minOfOrNull { it.fitTenth } ?: Int.MAX_VALUE
@@ -332,7 +349,29 @@ class AutoGain(val profile: Profile) {
 
     private fun forget() {
         memory.clear()
+        recent.clear()
+        floorDbfs = 0.0
         lastLoud = Long.MIN_VALUE / 2
+    }
+
+    /**
+     * How far the gain may go back up towards the band's own gain at [current]: the highest gain
+     * at which every reading of the last hold still fits under [FIT_DBFS] (its level referred to
+     * the antenna, reading minus gain) and the window's level stays under [Profile.highDbfs];
+     * [Int.MIN_VALUE] if a reading of the hold clipped (its level is unknown). Readings within
+     * [NEAR_FLOOR_DB] of the quietest one since acquisition are the floor (at a low gain the ADC's
+     * own), which says nothing about the antenna.
+     */
+    private fun reach(current: Int): Int {
+        if (recent.any { it.clipped }) return Int.MIN_VALUE
+        val quiet = floorDbfs + NEAR_FLOOR_DB
+        var r = recent.filter { it.rms > quiet }.maxOfOrNull { it.rms - it.gain / 10.0 }
+            ?.let { Math.round((FIT_DBFS - it) * 10).toInt() } ?: Int.MAX_VALUE
+        // a signal there most of the hold is the band's level (the slow decision keeps the median
+        // inside the window): not above the gain that keeps it there
+        val median = recent.map { it.rms - it.gain / 10.0 }.sorted()[recent.size / 2] + current / 10.0
+        if (median > quiet) r = minOf(r, current + Math.round((profile.highDbfs - median) * 10).toInt())
+        return r
     }
 
     /**
@@ -359,25 +398,27 @@ class AutoGain(val profile: Profile) {
         val clipped = clip > profile.clipDown
         if (!clipped && rms <= profile.highDbfs) return
         lastLoud = now
-        remember(current + Math.round((FIT_DBFS - rms) * 10).toInt(), now)
+        remember(current + Math.round((FIT_DBFS - rms) * 10).toInt(), now, sorted)
     }
 
     /**
-     * A strong signal fits at most at [fitTenth] (seen at [now]). Within one transmission (a signal
-     * seen less than [PRESENT_MS] ago) it is that signal, its estimate refined (a clipped reading's
-     * bound tightens as the gain comes down); else the same signal as one kept within
-     * [MATCH_TENTH], or a new one.
+     * A strong signal fits at most at [fitTenth] (seen at [now]), kept as the step at or under it.
+     * Within one transmission (one seen less than [PRESENT_MS] ago) it is that transmission, its
+     * estimate refined (a clipped reading's bound tightens as the gain comes down); else a new one.
+     * Each transmission keeps its own fit: a later, weaker over does not inherit an earlier extreme.
      */
-    private fun remember(fitTenth: Int, now: Long) {
+    private fun remember(fitTenth: Int, now: Long, sorted: List<Int>) {
+        val fit = if (fitTenth < sorted.first()) fitTenth else floorStep(sorted, fitTenth)
         val same = memory.filter { now - it.seen < PRESENT_MS }.maxByOrNull { it.seen }
-            ?: memory.filter { kotlin.math.abs(it.fitTenth - fitTenth) <= MATCH_TENTH }.minByOrNull { kotlin.math.abs(it.fitTenth - fitTenth) }
         if (same != null) {
-            same.fitTenth = minOf(same.fitTenth, fitTenth)
+            same.fitTenth = minOf(same.fitTenth, fit)
             same.seen = now
         } else {
-            memory += Signal(fitTenth, now)
-            if (memory.size > MEMORY_SIGNALS) memory.remove(memory.maxBy { it.fitTenth })
+            memory += Signal(fit, now, now)
         }
+        // a newer transmission on the same step makes an older one redundant
+        memory.removeAll(memory.filter { r -> memory.any { q -> q.fitTenth == r.fitTenth && q.seen > r.seen } })
+        if (memory.size > MEMORY_SIGNALS) memory.remove(memory.maxBy { it.fitTenth })
     }
 
     /**
@@ -402,7 +443,13 @@ class AutoGain(val profile: Profile) {
         val n = level[2]
         // strong: it clips, or the step up would bring it into the window
         if (clip > p.clipUpMax || rms + upDb >= p.lowDbfs) lastStrong = now
-        if (memory.isNotEmpty() && bandTenth >= 0) memory.removeAll { now - it.seen >= lifetimeMs(it.fitTenth, sorted) }
+        recent.addLast(Reading(now, current, rms, clip > p.clipUpMax))
+        floorDbfs = minOf(floorDbfs, rms)
+        while (now - recent.first().t >= p.holdMs) recent.removeFirst()
+        // a reading at most RENEW_DB weaker than a kept transmission: that traffic goes on
+        val heard = rms - current / 10.0
+        for (r in memory) if (heard >= FIT_DBFS - r.fitTenth / 10.0 - RENEW_DB) r.renewed = now
+        if (memory.isNotEmpty() && bandTenth >= 0) memory.removeAll { now - it.seen >= MEMORY_MS || now - it.renewed >= lifetimeMs(it.fitTenth, sorted) }
 
         if (acquiring || now - since >= p.settleMs) {
             clipSum += clip * n
@@ -457,7 +504,7 @@ class AutoGain(val profile: Profile) {
                 // level is only a lower bound). Where the level is compressed near full scale it
                 // says little about how far: at least [ACQUIRE_CLIP_DROP_TENTH] down then, so a very
                 // strong signal is measured within seconds
-                remember(if (i == 0) current - 1 else sorted[i - 1], now)
+                remember(if (i == 0) current - 1 else sorted[i - 1], now, sorted)
                 var g = minOf(sorted[maxOf(0, i - 1)], floorStep(sorted, memoryTenth))
                 val partsDbfs = 10 * Math.log10(parts.sumOf { it[1] } / CLIP_PARTS + 1e-12)
                 if (partsDbfs >= COMPRESSED_DBFS) {
@@ -491,10 +538,10 @@ class AutoGain(val profile: Profile) {
                 return null
             }
         }
-        val g = decide(p, clipped, lvl, sorted, current, quiet = quiet, limit = limit, band = bandTenth)
+        val g = decide(p, clipped, lvl, sorted, current, quiet = quiet, limit = limit, band = bandTenth, reach = reach(current))
         // the band's own gain moves with what the band asks for, not with a strong signal
         if ((g < current && clipped <= p.clipDown && lvl > p.highDbfs) || g > bandTenth) bandTenth = g
-        if (g < current && clipped > p.clipDown) remember(g, now)  // it clipped here
+        if (g < current && clipped > p.clipDown) remember(g, now, sorted)  // it clipped here
         restart(now)
         return g.takeIf { it != current }
     }
