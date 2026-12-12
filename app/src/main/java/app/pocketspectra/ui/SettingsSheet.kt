@@ -85,6 +85,16 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
             SwitchRow(tr("Automatisch"), tr("Empfohlen für den Anfang"), s.gain < 0) { auto ->
                 Radio.updateSettings { it.copy(gain = if (auto) -1 else (gains.getOrNull(gains.size * 2 / 3) ?: 300)) }
             }
+            if (s.gain < 0) {
+                val agDb by Radio.autoGainDb.collectAsState()
+                val agProfile by Radio.autoGainProfile.collectAsState()
+                agDb?.let {
+                    Text(
+                        tr("Regelt die App selbst: {0} dB, Profil {1}", Math.round(it), app.pocketspectra.sdr.AutoGain.label(agProfile)),
+                        color = TextDim, fontSize = Type.Caption,
+                    )
+                }
+            }
             if (s.gain >= 0 && gains.isNotEmpty()) {
                 val idx = gains.indexOfFirst { it >= s.gain }.let { if (it < 0) gains.lastIndex else it }
                 Row(verticalAlignment = Alignment.CenterVertically) {
