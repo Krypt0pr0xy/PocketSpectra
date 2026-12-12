@@ -24,7 +24,7 @@ Voraussetzung ist Debian 12, Raspberry Pi OS (Bookworm), Ubuntu 24.04 oder neuer
 Das Paket richtet den Zugriff auf den RTL-SDR-Stick ein:
 
 - Eine udev-Regel (`/usr/lib/udev/rules.d/60-pocketspectra.rules`) gibt dem angemeldeten Benutzer den Stick frei. Ohne Desktop-Sitzung, etwa per SSH auf dem Pi, gilt die Freigabe für die Gruppe `plugdev`.
-- Die Kernel-Treiber für DVB-T (`dvb_usb_rtl28xxu`, `rtl2832_sdr`, `rtl2832`, `r820t`) werden für das ganze System gesperrt (`/etc/modprobe.d/pocketspectra-blacklist.conf`), sonst belegt der Fernsehtreiber den Stick; `dvb_usb_rtl28xxu` wird bei der Installation gleich entladen. Fernsehen mit dem Stick geht danach nicht mehr. Die Datei bleibt nach `apt remove` liegen und verschwindet erst mit `apt purge`. Ist er schon geladen, löst die App ihn beim Öffnen vom Stick.
+- Die Kernel-Treiber für DVB-T (`dvb_usb_rtl28xxu`, `rtl2832_sdr`, `rtl2832`, `r820t`) werden für das ganze System gesperrt (`/etc/modprobe.d/pocketspectra-blacklist.conf`), sonst belegt der Fernsehtreiber den Stick; `dvb_usb_rtl28xxu` wird bei der Installation gleich entladen. Danach geht Fernsehen (DVB-T) an diesem Rechner mit keinem Stick mehr, der diese Treiber braucht, auch nicht mit anderen DVB-T-Sticks mit diesen Chips. Die Datei bleibt nach `apt remove` liegen und verschwindet erst mit `apt purge`. Ist der Treiber noch geladen, löst die App ihn beim Öffnen vom Stick.
 
 Ein Stick, der vor der Installation angesteckt war, kann einmal ab- und wieder angesteckt werden müssen. Ein rtl_tcp-Server im Netz geht ebenso wie auf Android (Einstellungen → Stick-Anschluss).
 

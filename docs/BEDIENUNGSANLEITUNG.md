@@ -213,7 +213,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - Gesprächszuteilungen, Anmeldungen, Teilnehmer- und Gruppenkennungen, Verschlüsselungsdaten und Sprache liest die App nicht. Phase-2-Träger selbst werden nicht gelesen; ob ein Netz Phase 2 nutzt, zeigt der Kanalplan.
 
 **Satelliten:**
-- **Standort:** einmal bestimmen (GPS) oder eintippen (Süden und Westen negativ: Taste ± neben dem Feld). Er bleibt auf dem Gerät.
+- **Standort:** „Bestimmen“ übernimmt den letzten Standort, den das Handy kennt (ungefähr, es wird nicht neu gemessen), oder eintippen (Süden und Westen negativ: Taste ± neben dem Feld). Er bleibt auf dem Gerät.
 - **Überflüge:** Die App zeigt, wann ein Wettersatellit (Meteor-M2-3, Meteor-M2-4) oder die ISS über dir ist, mit Höhe über dem Horizont. Die NOAA-Satelliten 15, 18 und 19 sind seit 2025 abgeschaltet und stehen nur noch als abgeschaltet in der Liste.
 - **Empfang:**
   - mit „Empfang starten“ sofort, oder
@@ -314,6 +314,7 @@ Pocket Spectra hat kein Benutzerkonto, keine Werbung und keine Nutzungsstatistik
 - nur wenn du es auf der Flugseite einschaltest: Typ, Kennzeichen und Route von adsbdb.com und Fotos von der Adresse, die adsbdb.com dazu nennt (in der Regel airport-data.com); dafür werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs gesendet,
 - Offline-Straßenkarten von download.mapsforge.org, wenn du die Kartenliste öffnest oder eine Karte lädst,
 - nur wenn du in der Signalanalyse „Pulse online“ antippst: Der Browser öffnet triq.org; die Pulsdaten des Signals stehen in der Adresse,
+- der rtl_tcp-Server, den du unter Stick-Anschluss einträgst oder in der Suche antippst (er kann auch außerhalb des eigenen Netzes stehen),
 - nur in der Testversion vom Branch `apk`: raw.githubusercontent.com und github.com, wenn du „Nach Updates suchen“ antippst oder „Beim Start nach Updates suchen“ eingeschaltet hast; gesendet wird nur die Anfrage nach der neuesten Version mit der Kennung „PocketSpectra-Android“ (kein Gerätemodell, keine Android-Version), das Paket erst nach „Installieren“.
 
 Die Liste steht auch in der App unter Einstellungen → Über („Internetzugriffe“).

@@ -66,8 +66,10 @@ Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, solan
 (tile.openstreetmap.org oder ein eigener Kachelserver), aktuelle Satelliten-Bahndaten beim Öffnen der
 Satellitenseite (celestrak.org), auf Wunsch Offline-Straßenkarten (download.mapsforge.org), nur wenn
 eingeschaltet Flugzeugtyp, -route und -foto (adsbdb.com, airport-data.com) und in der Testversion die
-Update-Prüfung bei GitHub (beim Start, abschaltbar). Ohne Stick sucht die App einmal beim Start im eigenen
-privaten Netz nach rtl_tcp-Servern; das bleibt im lokalen Netz. Keine Werbung,
+Update-Prüfung bei GitHub (beim Start, abschaltbar). „Pulse online“ in der Signalanalyse öffnet nur auf Tipp
+triq.org im Browser, die Pulsdaten des Signals stehen in der Adresse. Ein rtl_tcp-Server, den du einträgst,
+kann auch außerhalb des eigenen Netzes stehen. Ohne Stick sucht die App einmal beim Start und auf Knopfdruck
+im eigenen privaten Netz nach rtl_tcp-Servern; das bleibt im lokalen Netz. Keine Werbung,
 kein Tracking, kein Konto. Liste in der App unter *Einstellungen → Über* und in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
 
 ## Für Entwickler
