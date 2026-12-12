@@ -186,7 +186,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     )
                     SectionTitle(tr("Rechtliches"))
                     Text(
-                        tr("Die meisten Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind, und Empfangenes weiterzugeben. Manche verlangen für den Empfang bestimmter Frequenzen eine Genehmigung, Frankreich etwa für Frequenzen, die der Landesverteidigung oder der öffentlichen Sicherheit zugewiesen sind. Für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. Dieser Hinweis ist keine Rechtsberatung und sagt nicht, dass eine Nutzung erlaubt ist."),
+                        tr("Viele Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind. Auch wo der Empfang selbst nicht verboten ist, darfst du Empfangenes oft weder verwenden noch weitergeben. Manche Länder verlangen für den Empfang bestimmter Frequenzen eine Genehmigung, Frankreich etwa für Frequenzen, die der Landesverteidigung oder der öffentlichen Sicherheit zugewiesen sind. Für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. Dieser Hinweis ist keine Rechtsberatung und sagt nicht, dass eine Nutzung erlaubt ist."),
                         fontSize = Type.Label, color = TextDim,
                     )
                     Text(
