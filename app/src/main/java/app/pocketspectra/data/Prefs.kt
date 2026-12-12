@@ -68,6 +68,11 @@ class Prefs(context: Context) {
     fun setPpmFor(device: String, v: Int) = p.edit().putInt(ppmKey(device), v).apply()
     private fun ppmKey(device: String) = "ppm_" + device.hashCode().toUInt().toString(16)
 
+    /** Gain (0.1 dB) the app's own gain control found for one stick and mode ([where]: e.g. "ADSB", "DAB:5C"). */
+    fun autoGainFor(device: String, where: String): Int? = autoGainKey(device, where).let { k -> if (p.contains(k)) p.getInt(k, 0) else null }
+    fun setAutoGainFor(device: String, where: String, tenthDb: Int) = p.edit().putInt(autoGainKey(device, where), tenthDb).apply()
+    private fun autoGainKey(device: String, where: String) = "autoGain_" + device.hashCode().toUInt().toString(16) + "_" + where
+
     /** Set once the former app-wide correction was handed to the first stick (1.4). */
     var ppmMigrated: Boolean
         get() = p.getBoolean("ppm_migrated", false)
