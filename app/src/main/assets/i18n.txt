@@ -743,12 +743,12 @@ es Servicios de emergencia digital (TETRA)
 fr Services de secours numérique (TETRA)
 pt Serviços de emergência digital (TETRA)
 zh 应急服务数字通信（TETRA）
-@ verschlüsselt, nur Rauschen hörbar
-en encrypted, only noise audible
-es cifrado, solo se oye ruido
-fr chiffré, on n’entend que du bruit
-pt criptografado, só se ouve ruído
-zh 已加密，只能听到噪声
+@ Gespräche nicht hörbar; Netzanzeige (Digital → TETRA)
+en calls not audible; network display (Digital → TETRA)
+es las llamadas no se oyen; indicación de red (Digital → TETRA)
+fr appels non audibles ; affichage réseau (Numérique → TETRA)
+pt chamadas não audíveis; exibição de rede (Digital → TETRA)
+zh 通话不可收听；网络显示（数字 → TETRA）
 @ 70-cm-Band
 en 70 cm band
 es Banda de 70 cm
@@ -2490,12 +2490,12 @@ es Versión {0}
 fr Version {0}
 pt Versão {0}
 zh 版本 {0}
-@ Funkempfänger für RTL-SDR-Sticks: Radio, DAB+, Flugzeuge, Funksensoren, Pager, SSTV, Wettersatelliten, Schiffe, ACARS, VDL2, APRS, Wetterballons und DMR/dPMR – am USB-Anschluss oder im Netzwerk. Funktioniert ohne Internet.
-en Radio receiver for RTL-SDR sticks: radio, DAB+, aircraft, radio sensors, pagers, SSTV, weather satellites, ships, ACARS, VDL2, APRS, weather balloons and DMR/dPMR – on the USB port or over the network. Works without internet.
-es Receptor de radio para sticks RTL-SDR: radio, DAB+, aviones, sensores, buscapersonas, SSTV, satélites meteorológicos, barcos, ACARS, VDL2, APRS, globos sonda y DMR/dPMR – por USB o en red. Funciona sin internet.
-fr Récepteur radio pour clés RTL-SDR : radio, DAB+, avions, capteurs, pagers, SSTV, satellites météo, navires, ACARS, VDL2, APRS, ballons-sondes et DMR/dPMR – sur le port USB ou en réseau. Fonctionne sans internet.
-pt Receptor de rádio para sticks RTL-SDR: rádio, DAB+, aviões, sensores, pagers, SSTV, satélites meteorológicos, navios, ACARS, VDL2, APRS, balões meteorológicos e DMR/dPMR – na porta USB ou pela rede. Funciona sem internet.
-zh RTL-SDR 接收器应用：收音机、DAB+、飞机、无线传感器、寻呼、SSTV、气象卫星、船舶、ACARS、VDL2、APRS、探空气球和 DMR/dPMR——通过 USB 或网络连接。无需联网即可使用。
+@ Funkempfänger für RTL-SDR-Sticks am USB-Anschluss oder im Netzwerk. Funktioniert ohne Internet.
+en Radio receiver for RTL-SDR sticks on the USB port or over the network. Works without internet.
+es Receptor de radio para sticks RTL-SDR por USB o en red. Funciona sin internet.
+fr Récepteur radio pour clés RTL-SDR sur le port USB ou en réseau. Fonctionne sans internet.
+pt Receptor de rádio para sticks RTL-SDR na porta USB ou pela rede. Funciona sem internet.
+zh RTL-SDR 接收器应用，通过 USB 或网络连接。无需联网即可使用。
 @ Lizenz
 en Licence
 es Licencia
@@ -4617,12 +4617,12 @@ es Pocket Spectra convierte tu dispositivo con un stick RTL-SDR en un receptor d
 fr Pocket Spectra transforme votre appareil équipé d’une clé RTL-SDR en récepteur radio :
 pt O Pocket Spectra transforma seu aparelho com um stick RTL-SDR em um receptor de rádio:
 zh Pocket Spectra 搭配 RTL-SDR 接收器，把你的设备变成无线电接收机：
-@ UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR und dPMR
-en FM with RDS, airband, amateur radio, short wave, memories, scanner, CTCSS/DCS as well as DMR and dPMR
-es FM con RDS, banda aérea, radioaficionados, onda corta, memorias, escáner, CTCSS/DCS y también DMR y dPMR
-fr FM avec RDS, bande aviation, radioamateur, ondes courtes, mémoires, scanner, CTCSS/DCS ainsi que DMR et dPMR
-pt FM com RDS, banda aérea, radioamador, ondas curtas, memórias, scanner, CTCSS/DCS e também DMR e dPMR
-zh 带 RDS 的 FM、航空通信、业余无线电、短波、存储频道、扫描、CTCSS/DCS，以及 DMR 和 dPMR
+@ UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR, dPMR, D-STAR, YSF und M17
+en FM with RDS, airband, amateur radio, short wave, memories, scanner, CTCSS/DCS as well as DMR, dPMR, D-STAR, YSF and M17
+es FM con RDS, banda aérea, radioaficionados, onda corta, memorias, escáner, CTCSS/DCS y también DMR, dPMR, D-STAR, YSF y M17
+fr FM avec RDS, bande aviation, radioamateur, ondes courtes, mémoires, scanner, CTCSS/DCS ainsi que DMR, dPMR, D-STAR, YSF et M17
+pt FM com RDS, banda aérea, radioamador, ondas curtas, memórias, scanner, CTCSS/DCS e também DMR, dPMR, D-STAR, YSF e M17
+zh 带 RDS 的 FM、航空通信、业余无线电、短波、存储频道、扫描、CTCSS/DCS，以及 DMR、dPMR、D-STAR、YSF 和 M17
 @ Digitalradio mit Senderliste, Favoriten und Slideshow
 en Digital radio with station list, favourites and slideshow
 es Radio digital con lista de emisoras, favoritos y diapositivas
@@ -4641,12 +4641,12 @@ es Reconocer sensores de radio y analizar señales
 fr Reconnaître les capteurs radio et analyser les signaux
 pt Reconhecer sensores de rádio e analisar sinais
 zh 识别无线传感器并分析信号
-@ Pager, SSTV-Bilder, Wettersatelliten, Schiffe (AIS), ACARS, VDL2, APRS, Wetterballons
-en Pagers, SSTV images, weather satellites, ships (AIS), ACARS, VDL2, APRS, weather balloons
-es Buscapersonas, imágenes SSTV, satélites meteorológicos, barcos (AIS), ACARS, VDL2, APRS, globos sonda
-fr Pagers, images SSTV, satellites météo, navires (AIS), ACARS, VDL2, APRS, ballons-sondes
-pt Pagers, imagens SSTV, satélites meteorológicos, navios (AIS), ACARS, VDL2, APRS, balões meteorológicos
-zh 寻呼、SSTV 图像、气象卫星、船舶（AIS）、ACARS、VDL2、APRS、探空气球
+@ Pager, SSTV, Wetterfax, RTTY, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25
+en Pagers, SSTV, weather fax, RTTY, weather satellites, ships (AIS), ACARS, APRS, weather balloons, VDL2, FT8, DCF77 and the network displays for TETRA, Tetrapol and P25
+es Buscapersonas, SSTV, radiofax meteorológico, RTTY, satélites meteorológicos, barcos (AIS), ACARS, APRS, globos sonda, VDL2, FT8, DCF77 y las indicaciones de red de TETRA, Tetrapol y P25
+fr Pagers, SSTV, fax météo, RTTY, satellites météo, navires (AIS), ACARS, APRS, ballons-sondes, VDL2, FT8, DCF77 et les affichages réseau TETRA, Tetrapol et P25
+pt Pagers, SSTV, fax meteorológico, RTTY, satélites meteorológicos, navios (AIS), ACARS, APRS, balões meteorológicos, VDL2, FT8, DCF77 e as exibições de rede TETRA, Tetrapol e P25
+zh 寻呼、SSTV、气象传真、RTTY、气象卫星、船舶（AIS）、ACARS、APRS、探空气球、VDL2、FT8、DCF77，以及 TETRA、Tetrapol、P25 网络显示
 @ Bandplan und Antennenrechner – auch ohne Stick
 en Band plan and antenna calculator – even without a stick
 es Plan de bandas y calculadora de antenas, también sin stick
@@ -4719,7 +4719,7 @@ es Todo funciona sin internet. Con internet se añaden: teselas de mapa mientras
 fr Tout fonctionne sans internet. Avec internet s’ajoutent : tuiles de carte tant qu’une carte est ouverte ; données orbitales actuelles à l’ouverture de Numérique → Satellites ; type, route et photo des avions seulement si vous l’activez dans l’onglet ADS-B. Tous les services : Paramètres → À propos.
 pt Tudo funciona sem internet. Com internet vêm também: blocos de mapa enquanto um mapa está aberto; dados orbitais atuais ao abrir Digital → Satélites; tipo, rota e foto dos aviões só se você ligar isso na aba ADS-B. Todos os serviços: Configurações → Sobre.
 zh 所有功能都可离线使用。联网后还可获得：地图打开时的地图瓦片；打开“数字 → 卫星”时的最新轨道数据；飞机的机型、航线和照片仅在你于 ADS-B 标签页中开启后才会获取。全部服务：设置 → 关于。
-@ Für unterwegs kannst du Straßenkarten für dein Bundesland herunterladen (Karte → „Karten“).
+@ Für unterwegs kannst du Straßenkarten für deine Region herunterladen (Karte → „Karten“).
 en For travelling you can download street maps for your region (Map → “Maps”).
 es Para salir puedes descargar mapas de calles de tu región (Mapa → «Mapas»).
 fr En déplacement, vous pouvez télécharger des cartes routières de votre région (Carte → « Cartes »).

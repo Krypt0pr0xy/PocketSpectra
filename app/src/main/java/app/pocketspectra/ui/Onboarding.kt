@@ -70,11 +70,11 @@ fun OnboardingDialog(onDone: () -> Unit) {
         Page(Icons.Default.CellTower, tr("Willkommen bei Pocket Spectra")) {
             LanguagePicker()
             Para(tr("Pocket Spectra macht dein Gerät mit einem RTL-SDR-Stick zum Funkempfänger:"))
-            Bullet(tr("Voice"), tr("UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR und dPMR"))
+            Bullet(tr("Voice"), tr("UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR, dPMR, D-STAR, YSF und M17"))
             Bullet("DAB+", tr("Digitalradio mit Senderliste, Favoriten und Slideshow"))
             Bullet("ADS-B", tr("Flugzeuge auf der Karte mit Foto und Route"))
             Bullet("433 MHz", tr("Funksensoren erkennen und Signale analysieren"))
-            Bullet(tr("Digital"), tr("Pager, SSTV-Bilder, Wettersatelliten, Schiffe (AIS), ACARS, VDL2, APRS, Wetterballons"))
+            Bullet(tr("Digital"), tr("Pager, SSTV, Wetterfax, RTTY, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25"))
             Bullet(tr("Extras"), tr("Bandplan und Antennenrechner – auch ohne Stick"))
             Para(tr("Tipp: Halte das Handy im Radio quer – dann siehst du das Spektrum groß."))
         },
@@ -96,7 +96,7 @@ fun OnboardingDialog(onDone: () -> Unit) {
         },
         Page(Icons.Default.CloudOff, tr("Offline und Datenschutz")) {
             Para(tr("Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, solange eine Karte offen ist; aktuelle Bahndaten, wenn du Digital → Satelliten öffnest; Typ, Route und Foto von Flugzeugen nur, wenn du das im Tab ADS-B einschaltest. Alle Dienste: Einstellungen → Über."))
-            Para(tr("Für unterwegs kannst du Straßenkarten für dein Bundesland herunterladen (Karte → „Karten“)."))
+            Para(tr("Für unterwegs kannst du Straßenkarten für deine Region herunterladen (Karte → „Karten“)."))
             Para(tr("Empfangene Nachrichten (Pager, ACARS) bleiben auf dem Gerät. Viele Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind, oder solche Aussendungen zu verwenden oder weiterzugeben; für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. Mehr unter Einstellungen → Über → Rechtliches."))
             Para(tr("Bei Problemen: Einstellungen → „Fehlerbericht teilen“. Den Bericht verschickst nur du selbst."))
         },

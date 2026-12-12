@@ -5554,5 +5554,25 @@
 [
 "Für die Vorhersage wird dein ungefährer Standort gebraucht. „Bestimmen“ übernimmt den letzten Standort, den das Gerät kennt (ungefähr, geht auch offline; es wird nicht neu gemessen), „Eingeben“ erlaubt Koordinaten von Hand.",
 "ui/SatelliteScreen.kt:336"
+],
+[
+"Gespräche nicht hörbar; Netzanzeige (Digital → TETRA)",
+"data/BandPlan.kt:105"
+],
+[
+"Funkempfänger für RTL-SDR-Sticks am USB-Anschluss oder im Netzwerk. Funktioniert ohne Internet.",
+"ui/About.kt:146"
+],
+[
+"UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR, dPMR, D-STAR, YSF und M17",
+"ui/Onboarding.kt:73"
+],
+[
+"Pager, SSTV, Wetterfax, RTTY, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25",
+"ui/Onboarding.kt:77"
+],
+[
+"Für unterwegs kannst du Straßenkarten für deine Region herunterladen (Karte → „Karten“).",
+"ui/Onboarding.kt:99"
 ]
 ]
