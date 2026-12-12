@@ -72,16 +72,6 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 .padding(bottom = 32.dp),
         ) {
             Text(tr("Einstellungen"), fontSize = Type.Sheet, fontWeight = FontWeight.Bold)
-            SectionTitle(tr("Sprache") + if (app.pocketspectra.i18n.I18n.lang != "en") " · Language" else "")
-            LanguagePicker()
-            SectionTitle(tr("Darstellung"))
-            ThemePicker()
-            (dev as? DeviceState.Connected)?.let {
-                Text(it.shown, color = TextDim, fontSize = Type.Label, modifier = Modifier.padding(top = 4.dp))
-            }
-
-            StickSource(dev)
-
             SectionTitle(tr("Verstärkung (Gain)"))
             SwitchRow(tr("Automatisch"), tr("Empfohlen für den Anfang"), s.gain == Engine.GAIN_AUTO) { auto ->
                 Radio.updateSettings { it.copy(gain = if (auto) Engine.GAIN_AUTO else (gains.getOrNull(gains.size * 2 / 3) ?: 300)) }
@@ -210,6 +200,11 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 s.directSampling,
             ) { v -> Radio.updateSettings { it.copy(directSampling = v) } }
 
+            StickSource(dev)
+            (dev as? DeviceState.Connected)?.let {
+                Text(it.shown, color = TextDim, fontSize = Type.Label, modifier = Modifier.padding(top = 4.dp))
+            }
+
             SectionTitle(tr("Karten"))
             var tiles by rememberSaveable { mutableStateOf(Radio.prefs.tileServer) }
             val tilesOk = tiles.isEmpty() || app.pocketspectra.data.validTileServer(tiles)
@@ -262,6 +257,12 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                     dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmDab = false }) { Text(tr("Abbrechen")) } },
                 )
             }
+
+            SectionTitle(tr("Darstellung"))
+            ThemePicker()
+
+            SectionTitle(tr("Sprache") + if (app.pocketspectra.i18n.I18n.lang != "en") " · Language" else "")
+            LanguagePicker()
 
             SectionTitle(tr("Hilfe"))
             androidx.compose.material3.OutlinedButton(onClick = onIntro) { Text(tr("Einführung anzeigen (Stick, Antennen, Offline)")) }

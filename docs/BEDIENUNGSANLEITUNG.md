@@ -18,7 +18,7 @@ Pocket Spectra macht ein Android-Handy oder -Tablet mit einem RTL-SDR-USB-Stick 
 2. Android fragt nach der Erlaubnis „Unbekannte Apps installieren“. Diese für den Dateimanager bzw. Browser einmal erlauben.
 
 ### Sprache
-Nach einer Neuinstallation startet die App auf Englisch (ein Update von einer älteren Version bleibt auf Deutsch). Auf der ersten Seite der Einführung stehen die Sprachen zur Wahl: English, Deutsch, Español, Français, Português und 中文. Ein Tipp stellt die ganze App sofort um. Später geht das unter Einstellungen → **Sprache** (ganz oben; dort steht zusätzlich „Language“, falls man eine fremde Sprache erwischt hat).
+Nach einer Neuinstallation startet die App auf Englisch (ein Update von einer älteren Version bleibt auf Deutsch). Auf der ersten Seite der Einführung stehen die Sprachen zur Wahl: English, Deutsch, Español, Français, Português und 中文. Ein Tipp stellt die ganze App sofort um. Später geht das unter Einstellungen → **Sprache** (weiter unten, nach Darstellung; dort steht zusätzlich „Language“, falls man eine fremde Sprache erwischt hat).
 
 Zahlen folgen der Sprache: auf Englisch und Chinesisch mit Punkt (100.400 MHz), sonst mit Komma (100,400 MHz). Bei der Eingabe geht beides.
 
