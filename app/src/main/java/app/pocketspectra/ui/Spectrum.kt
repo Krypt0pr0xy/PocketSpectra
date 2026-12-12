@@ -398,7 +398,8 @@ fun SpectrumWaterfall(
 
 /**
  * Spectrum and waterfall of a network display on the analog receiver (TETRA, Tetrapol, P25): 240 kHz
- * around the carrier, as in the pager. While the function runs, a tap tunes to the channel there and
+ * around the carrier, as in the pager. While the function runs, a tap tunes to the channel there (a
+ * tap within one channel width of a carrier takes the carrier's strongest bin first) and
  * a drag moves the carrier along, both in steps of [rasterHz] from the tuned carrier (as the step
  * buttons and the search do) and through the function's own [tune], which
  * also ends a running search (as a tap in the radio's spectrum ends its scanner). [current] is read
@@ -419,6 +420,7 @@ fun NetworkSpectrum(active: Boolean, freq: Long, channelHz: Int, rasterHz: Int, 
         markerHz = freq,
         markerWidthHz = channelHz,
         zoom = 8f,
+        snapToSignal = true,
         snapHz = rasterHz,
         snapFromHz = freq,
         onTap = if (active) tune else null,

@@ -100,9 +100,12 @@ fun PagerScreen() {
                 markerHz = freq,
                 markerWidthHz = 12_500,
                 zoom = if (focus) focusZoom(a.sampleRate, 12_500) else 8f,
-                // pager channels have no common raster; 2.5 kHz holds every listed channel, and a
-                // tap beside one stays within 1.25 kHz of it, well inside the 12.5 kHz filter
+                // a tap within 12.5 kHz of a signal takes the signal's strongest bin; then it goes
+                // to 2.5 kHz steps from the tuned frequency (pager channels have no common raster,
+                // and a tap on the marker of a 6.25 kHz channel leaves it where it is)
+                snapToSignal = true,
                 snapHz = 2_500,
+                snapFromHz = freq,
                 onTap = if (active) ({ f -> Radio.setPagerFreq(f) }) else null,
                 onDrag = if (active) ({ d -> Radio.setPagerFreq(Radio.pagerFreq.value + d) }) else null,
             )

@@ -81,6 +81,9 @@ class SpectrumTuningTest {
 
     @After fun tearDown() {
         Radio.stop(); idle()
+        Radio.setTetrapolRaster(12_500)
+        Radio.setP25Raster(12_500)
+        set(Radio.voiceScanner, "_state", app.pocketspectra.sdr.ScanState())
         engineBefore?.let { Engine.impl = it }
     }
 
@@ -138,7 +141,8 @@ class SpectrumTuningTest {
         show { app.pocketspectra.ui.TetrapolScreen() }
         tapAt(0.75f)
         assertEquals(380_072_500L, Radio.tetrapolFreq.value)
-        Radio.setTetrapolRaster(12_500)
+        val moved = dragRight { Radio.tetrapolFreq.value }
+        assertTrue("moved $moved", moved > 0 && moved % 10_000 == 0L)
     }
 
     @Test fun p25TapAndDragOnItsRaster() {
@@ -150,7 +154,6 @@ class SpectrumTuningTest {
         assertEquals(851_068_750L, Radio.p25Freq.value)
         val moved = dragRight { Radio.p25Freq.value }
         assertTrue("moved $moved", moved > 0 && moved % 6_250 == 0L)
-        Radio.setP25Raster(12_500)
     }
 
     @Test fun pagerTapAndDrag() {
@@ -173,5 +176,67 @@ class SpectrumTuningTest {
         assertEquals(438_062_500L, Radio.voiceFreq.value)
         val moved = dragRight { Radio.voiceFreq.value }
         assertTrue("moved $moved", moved > 0 && moved % 12_500 == 0L)
+    }
+
+    /** During the channel search the stick sees 1.92 MHz and the scanner picks the channel: tap and drag do nothing. */
+    @Test fun digitalVoiceGesturesOffDuringTheChannelSearch() {
+        set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
+        Radio.setVoiceFreq(438_000_000)
+        Radio.startDigitalVoice(); idle()
+        set(Radio.voiceScanner, "_state", app.pocketspectra.sdr.ScanState(running = true))
+        show { app.pocketspectra.ui.DigitalVoiceScreen() }
+        tapAt(0.75f)
+        assertEquals(0L, dragRight { Radio.voiceFreq.value })
+        assertEquals(438_000_000L, Radio.voiceFreq.value)
+    }
+
+    /** Not receiving: no spectrum to tune on, tap and drag leave the frequency. */
+    @Test fun nothingHappensWhenNotReceiving() {
+        Radio.setTetraFreq(392_512_500); idle()
+        assertEquals(Function.IDLE, Radio.function.value)
+        show { app.pocketspectra.ui.TetraScreen() }
+        tapAt(0.75f)
+        assertEquals(0L, dragRight { Radio.tetraFreq.value })
+        assertEquals(392_512_500L, Radio.tetraFreq.value)
+        assertEquals(0, fake.count("analogTune"))
+    }
+
+    /** A pager channel off the 2.5 kHz steps (6.25 kHz raster): a tap on its own marker leaves it. */
+    @Test fun pagerTapOnTheMarkerOfAnOffRasterChannel() {
+        Radio.startPager(); idle()
+        Radio.setPagerFreq(466_006_250); idle()
+        show { app.pocketspectra.ui.PagerScreen() }
+        tapAt(0.5f)
+        assertEquals(466_006_250L, Radio.pagerFreq.value)
+    }
+
+    /**
+     * The engine delivers a spectrum with one signal 67.5 kHz above the tuned frequency (bin 548 of
+     * 1024 at 1.92 MS/s), 50 dB over the noise; a tap 7.5 kHz beside it (60 kHz above) lands on it.
+     */
+    private fun signalAt(center: () -> Long) {
+        fake.answers["getSpectrum"] = { a -> (a[0] as FloatArray).apply { fill(-90f); this[548] = -40f }; true }
+        fake.answers["spectrumCenter"] = { center() }
+    }
+
+    @Test fun pagerTapBesideASignalLandsOnIt() {
+        Radio.startPager(); idle()
+        Radio.setPagerFreq(439_987_500); idle()
+        signalAt { 439_987_500L }
+        show { app.pocketspectra.ui.PagerScreen() }
+        frames()
+        tapAt(0.75f)
+        assertEquals(440_055_000L, Radio.pagerFreq.value)
+    }
+
+    @Test fun tetraTapBesideACarrierLandsOnIt() {
+        Radio.startTetra(); idle()
+        Radio.setTetraFreq(392_500_000); idle()
+        signalAt { 392_500_000L }
+        show { app.pocketspectra.ui.TetraScreen() }
+        frames()
+        // the carrier at +67.5 kHz, on the raster of 25 kHz steps through 392.5 MHz: +75 kHz (without it +50 kHz)
+        tapAt(0.75f)
+        assertEquals(392_575_000L, Radio.tetraFreq.value)
     }
 }
