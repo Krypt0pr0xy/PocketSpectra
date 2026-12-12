@@ -1,4 +1,4 @@
-# Gerätetest Pocket Spectra 1.0
+# Gerätetest Pocket Spectra
 
 Abhaken, was funktioniert. Bei Problemen: Einstellungen → „Fehlerbericht teilen“ und dazuschreiben, welcher Punkt.
 **(neu)** = auf einem echten Gerät noch nie getestet.
@@ -19,7 +19,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **A-07** Update über die alte Version: Speicherkanäle, ppm und Einstellungen sind noch da
 - [ ] **A-10** Einstellungen → Einführung anzeigen: 4 Seiten, „Los geht’s“ schließt
 - [ ] **A-13** **(neu)** Testversion (Branch `apk`) mit älterer Version installiert: Einstellungen → „Nach Updates suchen“ → „Installieren“: Fortschritt, „Abbrechen“ bricht ab; erneut: Android fragt nach der Installation, danach läuft die neue Version mit allen Einstellungen; dasselbe einmal auf einem Gerät mit Android 9 oder 10 (dort wird die Signatur des geladenen Pakets anders gelesen); mit „Beim Start nach Updates suchen“ die App neu starten, bei „Update verfügbar“ das Handy drehen: der Dialog bleibt (bzw. kommt wieder), „Später“ schließt ihn, nach erneutem Drehen kommt er nicht wieder
-- [ ] **A-14** **(neu)** rtl_tcp-Server im WLAN, kein Stick: „Server im Netzwerk suchen“ findet ihn; ein Server mit Avahi-Ankündigung (docs/RTL_TCP_SERVER.md) erscheint mit seinem Namen; im Mobilfunknetz oder einem Netz mit öffentlichen Adressen wird nicht gesucht; Anschluss auf „USB am Handy“, früher benutzter Server läuft: App bleibt bei USB, ein angesteckter Stick verbindet
+- [ ] **A-14** **(neu)** rtl_tcp-Server im WLAN, kein Stick: „Server im Netzwerk suchen“ findet ihn; ein Server mit Avahi-Ankündigung (docs/RTL_TCP_SERVER.md) erscheint mit seinem Namen; im Mobilfunknetz oder einem Netz mit öffentlichen Adressen wird nicht gesucht; Anschluss auf „USB an diesem Gerät“, früher benutzter Server läuft: App bleibt bei USB, ein angesteckter Stick verbindet
 - [ ] **A-15** **(neu)** Radio läuft, Anruf annehmen (oder Sprachassistent), während des Anrufs „Stopp“, nach dem Anruf Radio starten: Ton ist da. Radio NFM, Digital → Pager „Mithören“ ein und aus, zurück zum Radio: Ton ist da. Morse-Decoder an, eine Minute DCF77, zurück zu Radio CW: Text unverändert. Stick abziehen, während „Verbinde …“ „Abbrechen“ und sofort neu verbinden: Empfang läuft
 
 **Voice: Analog**
@@ -43,7 +43,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **V-18** NFM-Kanal fest: Stick läuft mit 240 kS/s (Spektrum 240 kHz breit), Ton sauber
 - [ ] **V-19** CW-Sender (z. B. Bake oder Amateurfunk auf Kurzwelle) einstellen, Morse-Decoder ein: Text und Tempo (WPM) erscheinen; neben dem Sender im Rauschen bleibt das Feld leer
 
-**Voice: DMR / dPMR**
+**Voice: DMR / dPMR / M17**
 - [ ] **D-01** DMR-Relais: Sprache verständlich, TG/ID/Farbcode angezeigt
 - [ ] **D-02** dPMR-Funkgerät auf PMR446: Sprache und Kennung
 - [ ] **D-03** Filter 6,25 und 25 kHz umschalten: gilt sofort
@@ -59,7 +59,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **B-01** DAB+ Suchlauf: Sender werden gefunden
 - [ ] **B-02** DAB+-Sender: Ton, Radiotext, Slideshow
 - [ ] **B-03** Favorit setzen, Suchfeld filtert
-- [ ] **B-04** Gain „Automatisch“: unter dem Sender steht „Gain auto xx dB“, nach einigen Sekunden stabil; SNR nicht schlechter als mit festem Gain
+- [ ] **B-04** Gain „Automatisch“: unter dem Sender steht „Gain auto xx dB“; auf einem schon gehörten Kanal sofort der gespeicherte Wert, auf einem neuen Kanal ändert er sich alle paar Sekunden um eine Stufe und steht nach spätestens ein bis zwei Minuten; SNR nicht schlechter als mit festem Gain
 
 **ADS-B**
 - [ ] **F-01** ADS-B starten: Flugzeuge in der Liste
@@ -84,7 +84,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **G-22** RTTY DWD 10 100,8 kHz (V4 oder Direct Sampling): Text kommt, Polarität wird gefunden; nur Rauschen gibt keinen Text
 - [ ] **G-23** RTTY: DWD-Knopf stellt Frequenz, 50 Baud und 450 Hz ein; Abstimmhilfe zeigt beide Töne, Antippen neben die Töne stimmt nach
 - [ ] **G-04** Standort bestimmen: Überflüge werden berechnet
-- [ ] **G-05** NOAA-Überflug über 30°: APT-Bild in der Galerie
+- [ ] **G-05** APT aus einer Aufnahme: eine WAV-Datei eines früheren NOAA-Überflugs öffnen → APT-Bild in der Galerie (die NOAA-Satelliten sind seit 2025 abgeschaltet; in der Überflugliste stehen sie als abgeschaltet)
 - [ ] **G-06** Meteor-Überflug: LRPT-Bild
 - [ ] **G-07** Knopf am Überflug: App startet selbst und stoppt danach
 - [ ] **G-08** In Küstennähe: AIS-Schiffe auf der Karte
@@ -151,7 +151,7 @@ Neu ist G-25 (oben unter „Alle Funktionen“): TETRA-Netzanzeige im Reiter Dig
 
 ## Version 1.9.0: neue Decoder
 
-Die neuen Funktionen stehen oben unter „Alle Funktionen“ mit ihrer Nummer: V-19 (Morse), D-07 (D-STAR), D-08 (System Fusion), D-09 (M17), G-11/G-14/G-15 (Radiosonden), G-16–G-18 (FT8/FT4), G-19/G-20 (Packet 9600 Bd, Paket-Monitor), G-21 (Wetterfax), G-22/G-23 (RTTY), G-24 (DCF77). Kurzwelle und DCF77 brauchen einen V4 oder Direct Sampling.
+Die neuen Funktionen stehen oben unter „Alle Funktionen“ mit ihrer Nummer: V-19 (Morse), D-07 (D-STAR), D-08 (System Fusion), D-09 (M17), G-11/G-14/G-15 (Radiosonden), G-16–G-18 (FT8/FT4), G-19 (Packet 9600 Bd), G-21 (Wetterfax), G-22/G-23 (RTTY), G-24 (DCF77). Kurzwelle und DCF77 brauchen einen V4 oder Direct Sampling.
 
 ## Neu gebaute Decoder-Programme (16-KB-Speicherseiten, nach dem Review vom 29.11.2026)
 
@@ -251,7 +251,7 @@ Die fünf mitgelieferten Programme wurden neu gebaut (16 KB ausgerichtet, ohne B
 - [ ] UKW-Sender mit RDS antippen: Sendername erscheint nach etwa 1 s (vorher mehrere Sekunden)
 - [ ] Mehrere UKW-Sender nacheinander durchschalten: RDS kommt jedes Mal schnell
 - [ ] Oben neben „Pocket Spectra“ steht „SNR … dB“, Antenne abziehen → Wert fällt und wird gelb/rot
-- [ ] DAB+ hören: SNR erscheint ebenfalls; ADS-B oder 433 MHz: keine SNR-Anzeige
+- [ ] DAB+ hören: SNR erscheint ebenfalls (ab 1.8.1 auch bei ADS-B, später auch bei 433 MHz, AIS, ACARS und Meteor)
 - [ ] Handy quer: SNR steht links in der Leiste unter dem Zahnrad
 
 ## Version 1.6: Final Design
@@ -307,7 +307,7 @@ Die fünf mitgelieferten Programme wurden neu gebaut (16 KB ausgerichtet, ohne B
 - [ ] Radio über WLAN mit ausgeschaltetem Bildschirm 10 Minuten hören: keine Aussetzer
 - [ ] Scanner über WLAN: findet Sender an der richtigen Frequenz
 - [ ] Falsche IP: Meldung „nicht erreichbar“ nach etwa 12 Sekunden
-- [ ] Zurück auf „USB am Handy“: Stick am Handy funktioniert wie vorher
+- [ ] Zurück auf „USB an diesem Gerät“: Stick am Handy funktioniert wie vorher
 
 ## Tablet (falls vorhanden)
 - [ ] **(neu)** Hochkant: Leiste links mit Beschriftung, Inhalte gut lesbar

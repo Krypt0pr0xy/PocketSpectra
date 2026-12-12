@@ -1,6 +1,6 @@
 # Pocket Spectra – Bedienungsanleitung
 
-Version 1.14 · Android 9 oder neuer · RTL-SDR-Stick mit RTL2832U-Chip
+Version 1.16 · Android 9 oder neuer (Linux-Ausgabe: siehe [LINUX.md](LINUX.md)) · RTL-SDR-Stick mit RTL2832U-Chip
 
 Pocket Spectra macht ein Android-Handy oder -Tablet mit einem RTL-SDR-USB-Stick zum Funkempfänger. Die App braucht keinen zusätzlichen Treiber und funktioniert vollständig ohne Internet.
 
@@ -14,7 +14,7 @@ Pocket Spectra macht ein Android-Handy oder -Tablet mit einem RTL-SDR-USB-Stick 
 - Eine **Antenne**. Die mitgelieferte Teleskopantenne reicht für den Anfang, wenn sie auf die richtige Länge ausgezogen ist (siehe Kapitel 8, Antennenrechner).
 
 ### Installieren
-1. Die Datei `PocketSpectra-1.11.0.apk` aufs Handy kopieren und öffnen.
+1. Die Datei `PocketSpectra-<Version>.apk` (z. B. `PocketSpectra-1.16.2.apk`) aufs Handy kopieren und öffnen.
 2. Android fragt nach der Erlaubnis „Unbekannte Apps installieren“. Diese für den Dateimanager bzw. Browser einmal erlauben.
 
 ### Sprache
@@ -114,7 +114,7 @@ Gefundene Kanäle sammelt die Trefferliste. Mit „Speichern“ übernimmst du e
 
 ### DMR / dPMR / M17
 
-Digitaler Sprechfunk. DMR nutzen Amateurfunk-Relais (meist 438–439 MHz, Liste z. B. auf repeatermap.de) und Firmen; dPMR die digitalen PMR446-Funkgeräte (Kanäle 1–16 zur Auswahl). Betriebsart wählen, Frequenz eintippen, Empfang starten: Die Sprache kommt aus dem Lautsprecher, dazu Sprechgruppe (TG) oder Ziel, Funk-ID, Zeitschlitz und Farbcode sowie eine Gesprächsliste. Sprechen beide DMR-Zeitschlitze, hörst du den, der zuerst begonnen hat. Verschlüsselte Gespräche bleiben stumm.
+Digitaler Sprechfunk. DMR nutzen Amateurfunk-Relais (meist 438–439 MHz, Liste z. B. auf repeatermap.de) und Firmen; dPMR die digitalen PMR446-Funkgeräte (zur Auswahl stehen die 16 Kanäle von 446,103125 bis 446,196875 MHz in der oberen Hälfte des PMR446-Bands 446,0–446,2 MHz; Kanäle in der unteren Hälfte als Frequenz eintippen). Betriebsart wählen, Frequenz eintippen, Empfang starten: Die Sprache kommt aus dem Lautsprecher, dazu Sprechgruppe (TG) oder Ziel, Funk-ID, Zeitschlitz und Farbcode sowie eine Gesprächsliste. Sprechen beide DMR-Zeitschlitze, hörst du den, der zuerst begonnen hat. Verschlüsselte Gespräche bleiben stumm.
 
 **Capacity Plus:** Gehört ein DMR-Relais zu einem Bündelfunksystem von Motorola (Capacity Plus, mehrere Relais an einem Standort; Linked Capacity Plus, mehrere verbundene Standorte), zeigt die App das über der Gesprächsliste an, sobald das Relais es zweimal gemeldet hat: den Ruhekanal (LSN, also Relais und Zeitschlitz, auf dem die Funkgeräte warten) und, wenn gesendet, die Nummer des Standorts und die Nachbarstandorte mit deren Ruhekanal. Die App bleibt dabei auf der eingestellten Frequenz und folgt dem Ruhekanal nicht. Die Meldung sendet der Ruhekanal (bzw. ein Zeitschlitz, der gerade frei ist); auf einem belegten Sprachkanal eines solchen Systems erscheint die Anzeige daher unter Umständen nicht, denn den Hinweis auf den Ruhekanal in der Kurzmeldung des CACH liest die App nicht. Darunter stehen die gerade belegten Kanäle des Standorts mit ihrer Sprechgruppe, bei Einzel- oder Datenrufen mit der Kennung des angerufenen Funkgeräts; ein Kanal, der frei wird, verschwindet mit der nächsten Meldung; „Keine belegten Kanäle“ heißt, dass die letzte Meldung keinen nennt. „Belegte Kanäle: nicht bekannt“ steht da, solange keine vollständige Meldung da ist, wenn eine neuere Meldung (oft über mehrere Datenblöcke verteilt) nicht vollständig ankam oder sich nicht eindeutig lesen ließ und wenn 5 s lang keine vollständige kam – eine ältere Liste zeigt die App dann nicht mehr als aktuell an. Senden beide Zeitschlitze des Ruhekanals diese Meldung, folgt die Liste dem zuerst gehörten. Diese Gespräche hört die App nicht mit und trägt sie nicht in die Gesprächsliste ein; dort stehen nur Gespräche auf der eingestellten Frequenz. Kommt 30 s lang keine Meldung oder wechselst du die Frequenz, verschwindet die Anzeige.
 
@@ -214,11 +214,11 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 
 **Satelliten:**
 - **Standort:** einmal bestimmen (GPS) oder eintippen (Süden und Westen negativ: Taste ± neben dem Feld). Er bleibt auf dem Gerät.
-- **Überflüge:** Die App zeigt, wann welcher Wettersatellit (NOAA, Meteor) oder die ISS über dir ist, mit Höhe über dem Horizont.
+- **Überflüge:** Die App zeigt, wann ein Wettersatellit (Meteor-M2-3, Meteor-M2-4) oder die ISS über dir ist, mit Höhe über dem Horizont. Die NOAA-Satelliten 15, 18 und 19 sind seit 2025 abgeschaltet und stehen nur noch als abgeschaltet in der Liste.
 - **Empfang:**
   - mit „Empfang starten“ sofort, oder
   - am Überflug mit dem Knopf: Die App startet dann rechtzeitig und stoppt danach selbst.
-- **Wetterbilder:** NOAA-Bilder (APT) und Meteor-Bilder (LRPT) kommen in die Galerie. Am besten klappt es bei Überflügen höher als 30° mit einer V-Dipol-Antenne im Freien.
+- **Wetterbilder:** Meteor-Bilder (LRPT) kommen in die Galerie. NOAA-Bilder (APT) gibt es seit der Abschaltung von NOAA 15, 18 und 19 (2025) nur noch aus älteren Aufnahmen (WAV-Datei). Am besten klappt es bei Überflügen höher als 30° mit einer V-Dipol-Antenne im Freien.
 
 **AIS (Schiffe):** Schiffe auf den beiden AIS-Kanälen (161,975 / 162,025 MHz) mit Name, Typ, Flagge, Kurs, Geschwindigkeit und Ziel auf der Karte. Das funktioniert nur in der Nähe von Küsten, großen Seen oder Flüssen.
 
@@ -244,10 +244,10 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 ## 7. Einstellungen
 
 - **Sprache:** English, Deutsch, Español, Français, Português, 中文. Gilt sofort für die ganze App (siehe Kapitel 1).
-- **Stick-Anschluss:** „USB am Handy“ oder „Netzwerk (rtl_tcp)“ mit IP-Adresse und Port des Servers (siehe Kapitel 1).
-- **Verstärkung (Gain):** „Automatisch“ ist für den Anfang richtig. Bei starken Sendern in der Nähe hilft ein kleinerer Wert gegen Übersteuerung. Mit „Automatisch“ regelt die App selbst statt des Tuners, mit einem Profil je Signalart (ADS-B, DAB+, Datenpakete, digitaler Sprechfunk, Satelliten, Analog): Sie misst Pegel und Übersteuerung, stellt die Verstärkung in kleinen Schritten nach und merkt sich den Wert je Stick und Funktion (bei DAB+ je Kanal). Wert und Profil stehen unter dem Schalter, bei ADS-B und DAB+ auch als „Gain auto“ in der Anzeige. Bei Kurzwelle mit Direktabtastung gibt es keine Verstärkung zu regeln.
+- **Stick-Anschluss:** „USB an diesem Gerät“ oder „Netzwerk (rtl_tcp)“ mit IP-Adresse und Port des Servers (siehe Kapitel 1).
+- **Verstärkung (Gain):** „Automatisch“ ist für den Anfang richtig. Bei starken Sendern in der Nähe hilft ein kleinerer Wert gegen Übersteuerung. Mit „Automatisch“ regelt die App selbst statt des Tuners, mit einem Profil je Signalart (ADS-B, DAB+, Pakete, Digital, Satellit, Analog): Sie misst Pegel und Übersteuerung, stellt die Verstärkung in kleinen Schritten nach und merkt sich den Wert je Stick und Funktion (bei DAB+ je Kanal). Wert und Profil stehen unter dem Schalter, bei ADS-B und DAB+ auch als „Gain auto“ in der Anzeige. Solange der Schalter „Direct Sampling“ eingeschaltet ist, regelt die App nicht selbst – auch nicht oberhalb von 24 MHz, wo der Tuner normal arbeitet; dort regelt dann wieder der Tuner. Für ADS-B, DAB+ und andere Funktionen über 24 MHz den Schalter ausschalten.
 - **Frequenzkorrektur (ppm):** nur nötig, wenn Sender neben der angezeigten Frequenz liegen. Sticks mit TCXO (V3/V4) brauchen 0. Der Wert wird pro Stick (bzw. rtl_tcp-Server) gespeichert.
-- **Automatisch kalibrieren** (an): Während du UKW mit RDS oder DAB+ hörst, misst die App nebenbei, wie weit der Stick danebenliegt, und korrigiert ab 1 ppm. UKW-Sender liegen exakt auf ihrem Raster, DAB-Kanäle auf festen Frequenzen; ein Internet ist nicht nötig. Darunter steht, woran zuletzt gemessen wurde.
+- **Automatisch kalibrieren** (an): Während du UKW mit RDS oder DAB+ hörst, misst die App nebenbei, wie weit der Stick danebenliegt, und korrigiert ab 1 ppm. UKW-Sender liegen exakt auf ihrem Raster, DAB-Kanäle auf festen Frequenzen; Internet ist dafür nicht nötig. Darunter steht, woran zuletzt gemessen wurde.
 - **UKW:** Stereo ein/aus, Deemphasis 50 µs (Europa) oder 75 µs (USA).
 - **Bias-Tee:** versorgt einen aktiven Antennenverstärker über das Antennenkabel. Nur einschalten, wenn einer angeschlossen ist.
 - **Direct Sampling:** Kurzwelle mit dem V3 ohne Konverter.
@@ -268,7 +268,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 **Bandplan:** Alle Bänder von Langwelle bis 1,6 GHz mit Frequenzen und üblicher Modulation, filterbar nach Rundfunk, Amateurfunk, Flugfunk usw. Antippen stellt das Band im Radio ein.
 
 **Aufnahmen:** Während eine Funktion läuft, nimmt „Ton (WAV)“ das Gehörte auf (Radio, DAB+) und „Rohsignal“ das unbearbeitete Signal des Sticks (jede Funktion). Rohsignale sind groß (Radio etwa 230 MB pro Minute, 433 MHz etwa 30 MB pro Minute); die App zeigt, wie lange der Speicher noch reicht. In der Liste:
-- ▶ spielt ein Rohsignal ab, **als wäre der Stick angeschlossen** – die passende Funktion startet von selbst. Ideal zum Vorführen ohne Antenne oder um eine Aufnahme später neu auszuwerten. Ein Hinweis oben zeigt die Wiedergabe; „Beenden“ oder eine andere Funktion schaltet zurück zum Stick. Abspielbar: Voice (Analog), 433 MHz, ADS-B, Pager, AIS, ACARS, APRS.
+- ▶ spielt ein Rohsignal ab, **als wäre der Stick angeschlossen** – die passende Funktion startet von selbst. Ideal zum Vorführen ohne Antenne oder um eine Aufnahme später neu auszuwerten. Ein Hinweis oben zeigt die Wiedergabe; „Beenden“ oder eine andere Funktion schaltet zurück zum Stick. Abspielbar: Voice (Analog und DMR / dPMR / M17), 433 MHz, ADS-B, Pager, AIS, ACARS, APRS, Sonden, VDL2.
 - Teilen schickt die Datei an andere Apps; Rohsignale (.cu8) lassen sich auch mit rtl_433, SDR++ oder SDR# öffnen.
 - Löschen entfernt die Aufnahme.
 
