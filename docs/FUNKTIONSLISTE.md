@@ -1,6 +1,6 @@
 # Funktionsliste Pocket Spectra
 
-Stand 1.13.0 (05.12.2026). Diese Liste enthält jede Funktion der App mit fester Nummer und sagt, womit sie geprüft wird. Sie soll sicherstellen, dass bei Änderungen nichts Bestehendes verloren geht und dass bei neuen Funktionen auch die alten wieder getestet werden.
+Stand 1.16.2 (12.12.2026). Diese Liste enthält jede Funktion der App mit fester Nummer und sagt, womit sie geprüft wird. Sie soll sicherstellen, dass bei Änderungen nichts Bestehendes verloren geht und dass bei neuen Funktionen auch die alten wieder getestet werden.
 
 ## Regeln
 
@@ -32,7 +32,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | `host:name` | Signaltest in `tests/run_all.sh` |
 | `junit:Klasse` | JUnit-Testklasse in `app/src/test` |
 | `ui:V-05` | Oberflächentest: Bedienelement in der echten Handy-Oberfläche vorhanden |
-| `galerie:g01_radio` | Bildschirm der Galerie wird in 5 Größen aufgebaut, ohne dass etwas abstürzt (Bilddateien nur mit `-Proborazzi.test.record=true`) |
+| `galerie:g01_radio` | Bildschirm der Galerie wird in 4 Größen und mit Schrift 130 % aufgebaut, ohne dass etwas abstürzt (Bilddateien nur mit `-Proborazzi.test.record=true`) |
 
 ## A – Allgemein
 
@@ -83,7 +83,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | Nr | Funktion | Wo | Automatisch geprüft | Gerätetest |
 |---|---|---|---|---|
 | D-01 | DMR: Sync, Zeitschlitze, Kennungen (TG, ID, Farbcode; bei Späteinstieg aus der eingebetteten Signalisierung), Sprache über mbelib, saubere Sprachausgabe | DMR / dPMR | `host:dmr` `host:mbelib` `ui:D-01` `galerie:g01e_voice_dmr` | ja |
-| D-02 | dPMR: Kennungen, Sprache, PMR446-Kanäle 1–16 | DMR / dPMR | `host:dpmr` `ui:D-02` | ja |
+| D-02 | dPMR: Kennungen, Sprache, die 16 dPMR446-Kanäle in 446,1–446,2 MHz (6,25-kHz-Raster) | DMR / dPMR | `host:dpmr` `ui:D-02` | ja |
 | D-03 | Filter (Auto, 6,25–25 kHz) | DMR / dPMR | `ui:D-03` | ja |
 | D-04 | Rauschsperre: stummt den Ton, Gesprächsliste läuft weiter | DMR / dPMR | `host:dmr` `ui:D-04` | ja |
 | D-05 | Kanalsuche (70 cm, 2 m, PMR446, ±500 kHz), Weiter, Hier bleiben, Trefferliste | DMR / dPMR | `ui:D-05` `galerie:g15g_dmr_kanalsuche` | ja |
@@ -133,7 +133,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-02 | Liste bekannter Pager-Kanäle (DAPNET, e*Message, P2000) | Digital → Pager | `ui:G-02` | ja |
 | G-03 | SSTV mit automatischer Moduserkennung, Galerie | Digital → SSTV | `host:sstv` `ui:G-03` `galerie:g12_sstv` | ja |
 | G-04 | Satelliten: Standort, Überflüge (SGP4), Bahndaten eingebaut; Abgleich mit CelesTrak nur beim Öffnen der Satellitenseite (höchstens alle 12 h) und über „Abgleichen“, nie beim App-Start | Digital → Satelliten | `junit:Sgp4Test` `junit:TleStoreTest` `junit:LocationEntryTest` `ui:G-04` `galerie:g13_satelliten` | ja |
-| G-05 | NOAA-Wetterbilder (APT), auch aus WAV | Digital → Satelliten | `host:apt` `ui:G-05` | ja |
+| G-05 | NOAA-Wetterbilder (APT) aus WAV-Aufnahmen (die NOAA-Satelliten sind seit August 2025 abgeschaltet; Empfang am Überflug nur noch als Code-Pfad) | Digital → Satelliten | `host:apt` `ui:G-05` | ja |
 | G-06 | Meteor-Wetterbilder (LRPT) | Digital → Satelliten | `host:lrpt` `ui:G-06` | ja |
 | G-07 | Empfang am Überflug: startet rechtzeitig, stoppt selbst | Digital → Satelliten | `ui:G-07` | ja |
 | G-08 | AIS-Schiffe auf der Karte | Digital → AIS | `host:ais` `junit:AisParserTest` `ui:G-08` `galerie:g14_ais` | ja |

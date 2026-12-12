@@ -54,17 +54,20 @@
 1. [**PocketSpectra.apk**](https://github.com/Krypt0pr0xy/PocketSpectra/raw/apk/PocketSpectra.apk) auf dem Handy herunterladen und öffnen.
 2. Falls gefragt: *Installation aus unbekannten Quellen* erlauben.
 3. RTL-SDR-Stick über einen USB-OTG-Adapter anstecken, oder einen rtl_tcp-Server im WLAN verwenden ([docs/RTL_TCP_SERVER.md](docs/RTL_TCP_SERVER.md)).
-4. Spätere Versionen: *Einstellungen → Nach Updates suchen* (oder „Beim Start nach Updates suchen“ einschalten). Nur diese Testversion hat ein Update in der App; Store- und F-Droid-Versionen enthalten es nicht.
+4. Spätere Versionen: Die Testversion sucht beim Start selbst nach Updates (abschaltbar unter *Einstellungen* mit „Beim Start nach Updates suchen“) und auf *Einstellungen → Nach Updates suchen*. Nur diese Testversion hat ein Update in der App; Store- und F-Droid-Versionen enthalten es nicht.
 
 ### Linux (Debian, Ubuntu, Raspberry Pi)
 
-Die gleiche App gibt es als .deb für PC (amd64) und Raspberry Pi (arm64) unter [Releases](https://github.com/Krypt0pr0xy/PocketSpectra/releases): `sudo apt install ./pocketspectra_<version>_<arch>.deb`. Mehr dazu in [docs/LINUX.md](docs/LINUX.md).
+Die gleiche App lässt sich als .deb für PC (amd64) und Raspberry Pi (arm64) bauen: `scripts/build-linux.sh`, dann `sudo apt install ./build/linux/pocketspectra_<version>_<arch>.deb`. Fertige Pakete hängen ab dem ersten Versions-Tag mit Linux-Build an den [Releases](https://github.com/Krypt0pr0xy/PocketSpectra/releases). Mehr dazu in [docs/LINUX.md](docs/LINUX.md).
 
 ## Offline und Datenschutz
 
 Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, solange eine Karte offen ist
-(tile.openstreetmap.org oder ein eigener Kachelserver), aktuelle Satelliten-Bahndaten (celestrak.org) und,
-nur wenn eingeschaltet, Flugzeugtyp, -route und -foto (adsbdb.com, airport-data.com). Keine Werbung,
+(tile.openstreetmap.org oder ein eigener Kachelserver), aktuelle Satelliten-Bahndaten beim Öffnen der
+Satellitenseite (celestrak.org), auf Wunsch Offline-Straßenkarten (download.mapsforge.org), nur wenn
+eingeschaltet Flugzeugtyp, -route und -foto (adsbdb.com, airport-data.com) und in der Testversion die
+Update-Prüfung bei GitHub (beim Start, abschaltbar). Ohne Stick sucht die App einmal beim Start im eigenen
+privaten Netz nach rtl_tcp-Servern; das bleibt im lokalen Netz. Keine Werbung,
 kein Tracking, kein Konto. Liste in der App unter *Einstellungen → Über* und in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
 
 ## Für Entwickler
@@ -85,7 +88,7 @@ scripts/publish-apk.sh                # Testversion bauen und auf Branch apk ver
 ### Tests
 
 ```
-tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr m17 rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf fax rtty dcf77 tetra tetrapol p25
+tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty dcf77 tetra tetrapol p25 mbelib
 ./gradlew :app:testDebugUnitTest                    # JUnit (Parser, Antennenrechner, …) beider Ausgaben (store, direct)
 ./gradlew :app:testStoreDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
                                                    # Bildschirmfotos aller Ansichten in 4 Größen + Schrift 130 % -> app/build/gallery
@@ -97,7 +100,6 @@ Die Signaltests erzeugen eigene Testsignale (z. B. RDS-, AIS- und ACARS-Sender) 
 
 ```
 ├── app/                      Android-App (Kennung app.pocketspectra)
-├── desktop/                  Linux-Ausgabe: Compose Desktop, Ersatz der Android-Teile, Engine-Build (docs/LINUX.md)
 │   └── src/
 │       ├── main/cpp/         Engine: USB/rtl_tcp, DSP, RDS, AIS, ACARS, Audio, DAB (C++)
 │       ├── main/java/app/pocketspectra/
@@ -108,6 +110,7 @@ Die Signaltests erzeugen eigene Testsignale (z. B. RDS-, AIS- und ACARS-Sender) 
 │       │   └── apt/          NOAA-APT-Decoder
 │       ├── main/jniLibs/     vorgebaute Decoder (lib*.so je ABI)
 │       └── test/             JUnit-Tests und Bildschirmfotos aller Ansichten
+├── desktop/                  Linux-Ausgabe: Compose Desktop, Ersatz der Android-Teile, Engine-Build (docs/LINUX.md)
 ├── third_party/              alle Fremdbibliotheken als Quellcode (siehe docs/THIRD_PARTY.md)
 ├── scripts/                  Toolchain, Decoder-Build, Grundkarte, Airline-Tabelle
 ├── tests/run_all.sh          Tests aller Signalpfade auf dem PC

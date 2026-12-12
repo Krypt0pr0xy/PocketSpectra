@@ -1,8 +1,8 @@
 # Pocket Spectra – Was die App kann
 
-Pocket Spectra macht aus einem Android-Handy und einem RTL-SDR-Stick einen vollwertigen Funkempfänger. Alles läuft auf dem Handy und ohne Internet; online geht die App nur, wenn du eine Funktion dafür einschaltest (z. B. Flugzeugfotos, Satellitenbahnen abgleichen, Straßenkarten).
+Pocket Spectra macht aus einem Android-Handy und einem RTL-SDR-Stick einen vollwertigen Funkempfänger. Empfang und Dekodierung laufen auf dem Handy und ohne Internet. Online geht die App nur für die Zugriffe, die unter *Einstellungen → Über* stehen: Kartenkacheln, solange eine Karte offen ist, Satelliten-Bahndaten beim Öffnen der Satellitenseite (höchstens alle 12 Stunden), Flugzeugfotos und -daten nur wenn eingeschaltet, Offline-Straßenkarten auf Wunsch und – nur in der Testversion – die Update-Prüfung.
 
-Auch für **Linux** (Debian, Ubuntu, Raspberry Pi) mit denselben Funktionen: [LINUX.md](LINUX.md)
+Auch für **Linux** (Debian, Ubuntu, Raspberry Pi) mit denselben Empfangsfunktionen; die Unterschiede stehen in [LINUX.md](LINUX.md)
 
 Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md) · Technische Liste mit den zugehörigen Tests: [FUNKTIONSLISTE.md](FUNKTIONSLISTE.md)
 
@@ -28,7 +28,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - UKW mit automatischer Bandbreite, festen Breiten und weicher Stereo-Überblendung; Deemphasis 50/75 µs.
 - **Rauschsperre** für alle Modulationen, mit **CTCSS** (50 Töne) und **DCS** (104 Codes); ein gehörter Ton lässt sich übernehmen.
 - **Auto-Feinabstimmung (AFC)** und Einrasten beim Tippen.
-- **Rauschunterdrückung** in vier Stufen.
+- **Rauschunterdrückung** in drei Stufen (Leicht, Mittel, Stark).
 - **Morse-Decoder** bei CW: schreibt den Text mit und zeigt das Tempo (WPM).
 - **Aufnahme** als WAV.
 - Frequenz eingeben per Tastenfeld, Ziffern wischen, Pfeiltasten oder Tippen und Ziehen im Spektrum.
@@ -56,7 +56,8 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 ## Digitaler Sprechfunk
 
 - **DMR** mit Sprache: Zeitschlitze, Sprechgruppe, Teilnehmer-ID, Farbcode, Sprecher-Alias und Position; verschlüsselte Gespräche werden gekennzeichnet und stumm geschaltet.
-- **dPMR** mit Sprache, PMR446-Kanäle 1–16.
+- **DMR Capacity Plus** (Motorola): erkennt „Capacity Plus“ und „Linked Capacity Plus“ und zeigt Ruhekanal, Standort, Nachbarstandorte und die belegten Kanäle mit Sprechgruppe oder Ziel-ID; folgt dem Ruhekanal nicht.
+- **dPMR** mit Sprache, die 16 dPMR446-Kanäle in 446,1–446,2 MHz.
 - **M17** mit Sprache (Codec 2): Rufzeichen, Text, Position, Reflektor.
 - **D-STAR** und **System Fusion (YSF)**: wer sendet (Rufzeichen, Ziel, Text, Position), ohne Sprache.
 - **Kanalsuche** auf 70 cm, 2 m und PMR446 mit Trefferliste; Gesprächsliste mit Frequenz, Dauer und Zeitschlitz.
@@ -89,9 +90,9 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 ## Satelliten und Wetter
 
 - **Überflugvorhersage** (SGP4) für den eigenen Standort, Bahndaten eingebaut, Abgleich mit CelesTrak auf Wunsch.
-- **NOAA-Wetterbilder (APT)**, auch aus WAV-Dateien.
+- **NOAA-Wetterbilder (APT)** aus WAV-Aufnahmen; die NOAA-Satelliten selbst sind seit August 2025 abgeschaltet.
 - **Meteor-Wetterbilder (LRPT)**.
-- **Automatischer Empfang am Überflug**: startet rechtzeitig und stoppt selbst.
+- **Automatischer Empfang am Überflug** (Meteor): startet rechtzeitig und stoppt selbst.
 
 ## Radiosonden
 
@@ -114,7 +115,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 
 - **TETRA**: Netz (Land, Betreiber), Farbcode, Ortsbereich, Dienste, Verschlüsselung.
 - **Tetrapol** (UHF): Netz- und Zellkennung.
-- **P25 Phase 1**: Netzzugangscode, Art des Trägers.
+- **P25 Phase 1**: Netzzugangscode, Art des Trägers; vom Steuerkanal einer Station außerdem Netz- und Stationskennung, Kanalplan, Nachbarstationen und Systemdienste.
 
 ## Extras
 

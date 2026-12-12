@@ -74,7 +74,7 @@ Comment=Radio, DAB+, ADS-B, 433 MHz and digital modes with an RTL-SDR stick
 Exec=/opt/pocketspectra/bin/pocketspectra
 Icon=pocketspectra
 Terminal=false
-Categories=HamRadio;Audio;Network;
+Categories=AudioVideo;Audio;HamRadio;
 Keywords=SDR;RTL-SDR;radio;DAB;ADS-B;
 EOF
 # the same stick list as on Android (res/xml/device_filter.xml, decimal IDs)

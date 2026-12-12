@@ -1,10 +1,10 @@
 # Pocket Spectra für Linux (Debian, Ubuntu, Raspberry Pi OS)
 
-Die Linux-Ausgabe ist dieselbe App wie auf Android. Bedienung, Funktionen, Decoder und Engine sind dieselben, nur die Fensteroberfläche läuft mit Compose Desktop statt auf Android.
+Die Linux-Ausgabe ist dieselbe App wie auf Android. Bedienung, Empfangsfunktionen, Decoder und Engine sind dieselben (was anders ist, steht unter „Unterschiede zu Android“), nur die Fensteroberfläche läuft mit Compose Desktop statt auf Android.
 
 ## Installieren
 
-Unter [Releases](https://github.com/Krypt0pr0xy/PocketSpectra/releases) gibt es das passende Paket:
+Ab dem ersten Versions-Tag mit Linux-Build hängt das passende Paket an den [Releases](https://github.com/Krypt0pr0xy/PocketSpectra/releases); bis dahin selbst bauen (siehe unten):
 
 | Rechner | Paket |
 |---|---|
@@ -15,24 +15,27 @@ Unter [Releases](https://github.com/Krypt0pr0xy/PocketSpectra/releases) gibt es 
 sudo apt install ./pocketspectra_<version>_amd64.deb
 ```
 
-Danach findet sich Pocket Spectra im Startmenü unter *Amateurfunk*. Im Terminal startet es mit `pocketspectra`.
+Danach findet sich Pocket Spectra im Startmenü (je nach Oberfläche unter *Multimedia* oder *Amateurfunk*). Im Terminal startet es mit `pocketspectra`.
 
-Voraussetzung ist Debian 12, Ubuntu 22.04, Raspberry Pi OS (Bookworm) oder neuer. Java muss nicht installiert sein, das Paket bringt seine eigene Laufzeit mit.
+Voraussetzung ist Debian 12, Raspberry Pi OS (Bookworm), Ubuntu 24.04 oder neuer. Java muss nicht installiert sein, das Paket bringt seine eigene Laufzeit mit.
 
 ## Stick
 
 Das Paket richtet den Zugriff auf den RTL-SDR-Stick ein:
 
 - Eine udev-Regel (`/usr/lib/udev/rules.d/60-pocketspectra.rules`) gibt dem angemeldeten Benutzer den Stick frei. Ohne Desktop-Sitzung, etwa per SSH auf dem Pi, gilt die Freigabe für die Gruppe `plugdev`.
-- Der DVB-T-Treiber `dvb_usb_rtl28xxu` wird gesperrt (`/etc/modprobe.d/pocketspectra-blacklist.conf`), sonst belegt der Fernsehtreiber den Stick. Ist er schon geladen, löst die App ihn beim Öffnen vom Stick.
+- Die Kernel-Treiber für DVB-T (`dvb_usb_rtl28xxu`, `rtl2832_sdr`, `rtl2832`, `r820t`) werden für das ganze System gesperrt (`/etc/modprobe.d/pocketspectra-blacklist.conf`), sonst belegt der Fernsehtreiber den Stick; `dvb_usb_rtl28xxu` wird bei der Installation gleich entladen. Fernsehen mit dem Stick geht danach nicht mehr. Die Datei bleibt nach `apt remove` liegen und verschwindet erst mit `apt purge`. Ist er schon geladen, löst die App ihn beim Öffnen vom Stick.
 
-Ein Stick, der vor der Installation angesteckt war, kann einmal ab- und wieder angesteckt werden müssen. Ein rtl_tcp-Server im Netz geht ebenso wie auf Android (Einstellungen → Stick-Verbindung).
+Ein Stick, der vor der Installation angesteckt war, kann einmal ab- und wieder angesteckt werden müssen. Ein rtl_tcp-Server im Netz geht ebenso wie auf Android (Einstellungen → Stick-Anschluss).
 
 ## Unterschiede zu Android
 
 - Kein Hintergrunddienst: Der Empfang läuft, solange das Fenster offen ist.
 - Kein Update in der App. Neue Versionen gibt es als neues Paket unter Releases.
 - Ton über PulseAudio oder PipeWire.
+- Kein Standortdienst: Den eigenen Standort (Entfernungen, Überflüge) von Hand eintragen.
+- Offline-Straßenkarten werden unter Linux noch nicht gezeichnet; ohne Internet zeigt die Karte nur die eingebaute Grundkarte.
+- „Teilen“ öffnet den Ordner der Datei im Dateimanager; Text landet in der Zwischenablage.
 - Daten liegen unter `~/.local/share/pocketspectra` (Einstellungen, Aufnahmen, Karten), der Cache unter `~/.cache/pocketspectra`.
 
 ## Selbst bauen
@@ -40,7 +43,7 @@ Ein Stick, der vor der Installation angesteckt war, kann einmal ab- und wieder a
 Auf dem Rechner, für den das Paket sein soll (amd64 oder arm64):
 
 ```sh
-sudo apt install build-essential cmake pkg-config libpulse-dev dpkg-dev openjdk-21-jdk
+sudo apt install build-essential cmake pkg-config libpulse-dev dpkg-dev openjdk-21-jdk   # Debian 13, Ubuntu 24.04; unter Debian 12 / Bookworm JDK 21 von Adoptium (Paket temurin-21-jdk) installieren
 scripts/build-linux.sh        # -> build/linux/pocketspectra_<version>_<arch>.deb
 ```
 
