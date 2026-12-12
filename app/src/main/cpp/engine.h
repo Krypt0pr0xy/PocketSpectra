@@ -54,15 +54,17 @@ public:
     void setBiasTee(bool on);
     void setDirectSampling(bool on);
 
-    // Tuner IF filter (tuner_filter.h): [on] = as narrow as the mode and the shown part of the band
-    // allow, off = automatic (as wide as the sample rate).
+    // Tuner IF filter (tuner_filter.h): [on] = as narrow as the running function needs, off =
+    // automatic (as wide as the sample rate). It follows the function only, never the display.
     void setTunerFilter(bool on);
-    // The part of the band (absolute Hz) the display shows, which the filter must not cut; [whole]:
-    // all of it (scanner, raw recording). lo >= hi and !whole: nothing shown. Also takes up a new
-    // demodulator width or ACARS channel list, so the app calls it regularly.
-    void setTunerFilterView(int64_t lo, int64_t hi, bool whole);
+    // The whole band is needed (scanner and searches measure across it): automatic width, set
+    // before this returns. The raw recording does the same by itself (recordIq).
+    void setTunerFilterWhole(bool whole);
+    // After a new demodulator width or ACARS channel list: the filter follows the new need.
+    void refreshTunerFilter();
     // out[0]: 1 narrowed, 0 automatic, -1 tuner without filter control, -2 rtl_tcp, -3 direct
-    // sampling, -4 playback, -5 no stick; out[1]: width of the filter now (Hz, 0 = unknown).
+    // sampling, -4 playback, -5 no stick, -6 the last write failed (width unknown);
+    // out[1]: width of the filter now (Hz, 0 = unknown).
     void tunerFilter(int out[2]) const { out[0] = tfState_.load(); out[1] = tfWidth_.load(); }
 
     // Switches the receiver: stops the stream, sets sample rate / buffer size for the mode and
@@ -107,9 +109,15 @@ private:
     void updateTunerFilter();
     // after a retune or a filter change: skip what the spectrum would show of the settling
     void flushSettling(int64_t hz);
+    // samples (not bytes) to skip after a change of frequency or filter width
+    size_t settlingSkip();
     bool tfOn_ = true;
-    int64_t viewLo_ = 0, viewHi_ = 0;
-    bool viewWhole_ = false;
+    bool whole_ = false;      // scanner or search running
+    bool rawRec_ = false;     // raw recording running
+    bool tfFailed_ = false;   // the last write failed: back off, width unknown
+    uint32_t tfFailReq_ = 0;
+    int64_t tfFailMs_ = 0;
+    std::atomic<int64_t> recSkip_{0};  // bytes the raw recording skips after the filter changed
     uint32_t tfSent_ = 0;    // request in force on the stick
     bool tfForce_ = true;    // the stick's filter is unknown (new stick, tuner set up anew)
     std::atomic<int> tfState_{-5}, tfWidth_{0};

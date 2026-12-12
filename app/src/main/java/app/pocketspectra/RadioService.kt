@@ -104,10 +104,7 @@ class RadioService : Service() {
      * only while the function plays sound (radio, DAB+, digital voice with speech). Silent decoders
      * (ADS-B, 433 MHz, AIS, pager, sondes, ...) are not media playback.
      */
-    @SuppressLint("InlinedApi")  // ServiceCompat ignores the service type below API 29
-    private fun serviceTypes(f: app.pocketspectra.sdr.Function): Int =
-        ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
-            (if (Radio.playsAudio(f)) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+    private fun serviceTypes(f: app.pocketspectra.sdr.Function): Int = serviceTypes(Radio.playsAudio(f))
 
     /** Shows the ongoing notification (what is playing + stop button). */
     @SuppressLint("InlinedApi")  // ServiceCompat ignores the service type below API 29
@@ -157,6 +154,12 @@ class RadioService : Service() {
     }
 
     companion object {
+        /** Foreground service types: always connectedDevice (stick or rtl_tcp), mediaPlayback only while sound plays. */
+        @SuppressLint("InlinedApi")  // ServiceCompat ignores the service type below API 29
+        internal fun serviceTypes(sound: Boolean): Int =
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
+                (if (sound) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+
         private const val CHANNEL = "rx"
         private const val NOTIF_ID = 1
         private const val ACTION_STOP = "app.pocketspectra.STOP"
@@ -217,8 +220,19 @@ class RadioService : Service() {
         /** "SNR 12 dB" for the notification header, null while nothing measures. */
         private fun snrText(db: Float?): String? = db?.let { "SNR ${it.roundToInt()} dB" }
 
-        /** Updates notification and lock screen (station, RDS/DAB text). */
+        private val main by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+        /**
+         * Updates notification and lock screen (station, RDS/DAB text). From a background thread
+         * (RDS, DAB) it is posted to the main thread and [running] is checked there, where
+         * onDestroy runs: a notification can never be posted after the service has gone.
+         */
         fun refresh(ctx: Context) {
+            if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+                val app = ctx.applicationContext
+                main.post { refresh(app) }
+                return
+            }
             if (!running) return
             updateSession()
             refreshNotification(ctx)

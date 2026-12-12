@@ -162,7 +162,7 @@ static void tcpTests(Engine& e, const char* fifo) {
         // the osmocom protocol has no command for the tuner filter: none is sent, the state says so
         e.setMode(Mode::Analog);
         e.analogTune(145500000);
-        e.setTunerFilterView(0, 0, false);
+        e.refreshTunerFilter();
         int st[2];
         e.tunerFilter(st);
         bool other = false;
@@ -183,57 +183,120 @@ static void tcpTests(Engine& e, const char* fifo) {
     reader.join();
 }
 
-// The tuner filter per mode (fake stick: R820T). The app refreshes the view every 150 ms; here
-// setTunerFilterView() stands in for that after a demodulator change.
+// What Kotlin hands over as the USB descriptor: any open file will do for the fake driver.
+static int stickFd() { return open("/dev/null", O_RDONLY | O_CLOEXEC); }
+static bool fdOpen(int fd) { return fd >= 0 && fcntl(fd, F_GETFD) != -1; }
+
+// The tuner filter per function (fake stick: R820T). It follows the function only: what the
+// receiver uses around the stick centre plus 50 kHz (or 10 %) per side, the next step of the
+// driver. Whole band for scanners/searches and the raw recording, automatic where narrowing does
+// not help.
 static void tunerFilterTests(Engine& e) {
     int st[2];
     auto state = [&] { e.tunerFilter(st); return st[0]; };
+    {
+        // what the receiver uses around the tuned frequency, with the AFC's real limit
+        AnalogRx& a = e.analog;
+        int nfm, am, cw, usb, wfm, sonde;
+        a.setSondeDecoder(false);
+        a.setDemod(Demod::NFM, 12500); nfm = a.usedHalfWidth();
+        a.setDemod(Demod::AM, 6000); am = a.usedHalfWidth();
+        a.setDemod(Demod::CW, 500); cw = a.usedHalfWidth();
+        a.setDemod(Demod::USB, 2700); usb = a.usedHalfWidth();
+        a.setDemod(Demod::WFM, 0); wfm = a.usedHalfWidth();
+        a.setDemod(Demod::NFM, 15000); a.setSondeDecoder(true); sonde = a.usedHalfWidth(); a.setSondeDecoder(false);
+        CHECK(nfm == 12500 && am == 6000 && cw == 750 && usb == 2800 && wfm == 100000 && sonde == 31500,
+              "tuner filter: used half width NFM %d, AM %d (half the filter + AFC limit), CW %d, USB %d, WFM %d, sondes %d", nfm, am, cw, usb, wfm, sonde);
+    }
     e.setTunerFilter(true);
-    e.setTunerFilterView(0, 0, false);
+    e.setTunerFilterWhole(false);
     e.setMode(Mode::Analog);
+    e.analog.setSondeDecoder(false);
     e.analog.setDemod(Demod::NFM, 12500);
     e.analogTune(145500000);  // centre 145.8 MHz, station 300 kHz beside it
-    e.setTunerFilterView(0, 0, false);
-    CHECK(fake::lastBw == 700000 && state() == 1 && st[1] == 700000, "tuner filter NFM 300 kHz off centre: request %lld, state %d, %d Hz", (long long)fake::lastBw.load(), st[0], st[1]);
+    e.refreshTunerFilter();   // jni.cpp does this after setDemod
+    CHECK(fake::lastBw == 900000 && fake::appliedBw == 900000 && state() == 1 && st[1] == 900000,
+          "tuner filter NFM 12.5 kHz 300 kHz off centre: request %lld, state %d, %d Hz", (long long)fake::lastBw.load(), st[0], st[1]);
+    // the width changes only with the need: the same channel again writes nothing, a change skips
+    // the settling in the spectrum
     int calls = fake::bwCalls;
-    e.setTunerFilterView(0, 0, false);
-    e.analogTune(145510000);  // a step inside the window: same width, no register write
+    e.refreshTunerFilter();
+    e.analogTune(145501000);
     CHECK(fake::bwCalls == calls, "tuner filter: unchanged width is not written again (%d writes)", fake::bwCalls - calls);
+    uint32_t fl = e.spectrum.flushes();
+    e.analogTune(145640000);  // inside the window, 160 kHz from the centre: narrower
+    CHECK(fake::lastBw == 450000 && e.spectrum.flushes() == fl + 1,
+          "tuner filter follows the station to 160 kHz from the centre: %lld (450 kHz), spectrum skips the settling (%u flushes)",
+          (long long)fake::lastBw.load(), e.spectrum.flushes() - fl);
+    e.analogTune(145500000);
     e.analog.setDemod(Demod::WFM, 0);
-    e.setTunerFilterView(0, 0, false);
-    CHECK(fake::lastBw == 900000, "tuner filter WFM: %lld (900 kHz)", (long long)fake::lastBw.load());
-    // the spectrum shows +-600 kHz around the centre: the filter opens to cover it
-    const int64_t c = e.centerFrequency();
-    e.setTunerFilterView(c - 600000, c + 600000, false);
-    CHECK(fake::lastBw == 1450000, "tuner filter with +-600 kHz in view: %lld (1.45 MHz)", (long long)fake::lastBw.load());
-    // the whole band in view, scanning or recording: automatic
-    e.setTunerFilterView(c - 960000, c + 960000, false);
-    CHECK(fake::lastBw == 0 && state() == 0 && st[1] == 1950000, "tuner filter, whole band in view: request %lld, state %d, %d Hz", (long long)fake::lastBw.load(), st[0], st[1]);
-    e.setTunerFilterView(0, 0, false);
-    e.setTunerFilterView(0, 0, true);
-    CHECK(fake::lastBw == 0 && state() == 0, "tuner filter while scanning: automatic");
-    e.setTunerFilterView(0, 0, false);
+    e.refreshTunerFilter();
+    CHECK(fake::lastBw == 900000, "tuner filter WFM (+-100 kHz, 300 kHz off centre): %lld (900 kHz)", (long long)fake::lastBw.load());
+    e.analog.setDemod(Demod::NFM, 15000);
+    e.analog.setSondeDecoder(true);  // the sondes' wide AFC looks at +-24 kHz before the channel filter
+    e.refreshTunerFilter();
+    CHECK(fake::lastBw == 900000, "tuner filter sondes: %lld (900 kHz)", (long long)fake::lastBw.load());
+    e.analog.setSondeDecoder(false);
+    // scanner and searches: the whole band before the call returns, with the settling skipped
+    fl = e.spectrum.flushes();
+    e.setTunerFilterWhole(true);
+    CHECK(fake::lastBw == 0 && state() == 0 && st[1] == 1950000 && e.spectrum.flushes() == fl + 1,
+          "tuner filter while scanning: automatic at once (%lld, %d Hz)", (long long)fake::lastBw.load(), st[1]);
+    e.setTunerFilterWhole(false);
+    CHECK(fake::lastBw == 900000, "tuner filter after the scan: narrow again (%lld)", (long long)fake::lastBw.load());
+    // the raw recording keeps the whole band from its first sample
+    CHECK(e.recordIq("/tmp/engine_test_tf.cu8") && fake::lastBw == 0, "tuner filter during a raw recording: automatic at once (%lld)", (long long)fake::lastBw.load());
+    e.recordIq("");
+    unlink("/tmp/engine_test_tf.cu8");
+    CHECK(fake::lastBw == 900000, "tuner filter after the raw recording: narrow again (%lld)", (long long)fake::lastBw.load());
     e.setTunerFilter(false);
     CHECK(fake::lastBw == 0 && state() == 0, "tuner filter switched off: automatic");
-    e.setTunerFilter(true);
-    // direct sampling: no tuner in the path, nothing is written; back on VHF the filter is set again
+    // direct sampling: no tuner in the path, nothing is written; leaving it sets the width again,
+    // also an automatic one (librtlsdr sets the tuner up anew there)
     e.analog.setDemod(Demod::AM, 6000);
     e.setDirectSampling(true);
     calls = fake::bwCalls;
     e.analogTune(7100000);
-    e.setTunerFilterView(0, 0, false);
+    e.refreshTunerFilter();
     CHECK(fake::bwCalls == calls && state() == -3, "tuner filter in direct sampling: %d writes, state %d", fake::bwCalls - calls, st[0]);
     e.analogTune(145500000);
-    e.setTunerFilterView(0, 0, false);
-    CHECK(fake::bwCalls > calls && fake::lastBw == 700000 && state() == 1, "tuner filter after leaving direct sampling: %lld, state %d", (long long)fake::lastBw.load(), st[0]);
+    CHECK(fake::bwCalls == calls + 1 && fake::lastBw == 0 && state() == 0, "tuner filter after leaving direct sampling, switched off: automatic written again (%d writes)", fake::bwCalls - calls);
+    e.setTunerFilter(true);
+    e.setDirectSampling(true);
+    e.analogTune(7100000);
+    e.analogTune(145500000);
+    CHECK(fake::lastBw == 900000 && state() == 1, "tuner filter after leaving direct sampling: %lld, state %d", (long long)fake::lastBw.load(), st[0]);
     e.setDirectSampling(false);
     e.analogTune(145500000);
-    // DAB+: the 1.536 MHz ensemble with its margin; ADS-B and 433 MHz: the whole band
-    e.setMode(Mode::Dab);
-    CHECK(fake::lastBw == 1700000 && state() == 1, "tuner filter DAB+: %lld (1.7 MHz)", (long long)fake::lastBw.load());
+    // a write that fails: tried once, not again and again; the width is shown as unknown; a new need
+    // tries at once
+    fake::bwFails = true;
+    calls = fake::bwCalls;
+    e.analogTune(145640000);  // AM 6 kHz 160 kHz from the centre: 450 kHz asked, the write fails
+    for (int i = 0; i < 10; i++) e.refreshTunerFilter();
+    const int failCalls = fake::bwCalls - calls;
+    const int failState = state(), failWidth = st[1];
+    fake::bwFails = false;
+    e.analogTune(145500000);
+    CHECK(failCalls == 1 && failState == -6 && failWidth == 0 && state() == 1 && fake::lastBw == 900000,
+          "tuner filter write fails: %d write for 11 updates, state %d, width %d; the next need is written (%lld)", failCalls, failState, failWidth, (long long)fake::lastBw.load());
+    // ADS-B: the whole band; the new sample rate would bring back the last request (librtlsdr keeps
+    // it), the engine sets the automatic width
     e.setMode(Mode::Adsb);
-    CHECK(fake::lastBw == 0 && state() == 0 && st[1] == 2430000, "tuner filter ADS-B: automatic, %d Hz", st[1]);
+    CHECK(fake::lastBw == 0 && fake::appliedBw == 2400000 && state() == 0 && st[1] == 2430000,
+          "tuner filter ADS-B: automatic, in force %lld Hz, %d Hz", (long long)fake::appliedBw.load(), st[1]);
+    // DAB+: automatic (welle.io measures noise 788-954 kHz from the centre)
     e.setMode(Mode::Dab);
+    CHECK(fake::lastBw == 0 && state() == 0, "tuner filter DAB+: automatic");
+    // AIS: its two channels around 161.95 MHz: automatic is already the narrowest step
+    e.setHwFrequency(161950000);
+    e.setMode(Mode::Ais);
+    CHECK(fake::lastBw == 0 && state() == 0 && st[1] == 350000, "tuner filter AIS: automatic, %d Hz", st[1]);
+    // ACARS Europe: 131.525-131.850 MHz around 131.675 MHz
+    e.setHwFrequency(131675000);
+    e.acars.setChannels(131675000, {131525000, 131725000, 131825000, 131850000});
+    e.setMode(Mode::Acars);
+    CHECK(fake::lastBw == 550000 && state() == 1, "tuner filter ACARS Europe: %lld (550 kHz)", (long long)fake::lastBw.load());
     e.setMode(Mode::Idle);
     CHECK(fake::lastBw == 0, "tuner filter back to automatic when the function ends");
 }
@@ -243,7 +306,7 @@ static void recordingTests(Engine& e, const char* fifo) {
     std::string raw = std::string(fifo) + ".cu8";
     fake::stall = false;
     fake::slowControl = false;
-    CHECK(e.open(5) > 0, "rec: open");
+    CHECK(e.open(stickFd()) > 0, "rec: open");
     e.setMode(Mode::Ism);  // 250 kS/s
     e.setHwFrequency(433920000);
     CHECK(e.recordIq(raw), "rec: raw recording started");
@@ -381,7 +444,7 @@ int main(int argc, char** argv) {
     Engine& e = Engine::get();
 
     // 1) continuous stream through the ring must arrive complete and in order
-    CHECK(e.open(3) > 0, "open");
+    CHECK(e.open(stickFd()) > 0, "open");
     std::atomic<uint64_t> got{0}, errors{0};
     std::atomic<bool> stopReader{false};
     std::thread reader([&] {
@@ -428,27 +491,69 @@ int main(int argc, char** argv) {
     reader.join();
 
     // 2b) a reader that never leaves the hung stick: closing must still end, and the engine must not
-    //     wait for it without bound (it holds the engine's mutex meanwhile)
+    //     wait for it without bound (it holds the engine's mutex meanwhile). The abandoned reader stays
+    //     blocked while Kotlin closes its connection and opens the stick again under the same
+    //     descriptor number, and while the new stick streams. When its call finally returns, librtlsdr
+    //     reaps its transfers on the descriptor it was given: that must never name the new stick's file.
+    //     The old stick's file is the write end of a pipe here: once no descriptor names it any more,
+    //     its read end reports the end. On usbfs that last close releases the interface and the
+    //     transfers, so the same stick can be opened again without unplugging it.
     {
-        CHECK(e.open(4) > 0, "hung reader: open");
+        char pb[] = "/tmp/engine_test_stickB.XXXXXX";
+        int pa[2];
+        CHECK(pipe(pa) == 0, "hung reader: old stick's file");
+        fcntl(pa[0], F_SETFL, O_NONBLOCK);
+        int fa = pa[1], fb = mkstemp(pb);
+        unlink(pb);
+        CHECK(e.open(fa) > 0, "hung reader: open");
+        rtlsdr_dev* oldDev = fake::lastOpened;
         e.setMode(Mode::Ism);
         std::this_thread::sleep_for(milliseconds(200));
-        fake::hang = true;
+        fake::hangDev = oldDev;
         std::atomic<bool> closed{false};
         auto t0 = steady_clock::now();
         std::thread closer([&] { e.close(); closed = true; });
         while (!closed && steady_clock::now() - t0 < seconds(20)) std::this_thread::sleep_for(milliseconds(50));
         auto closeMs = duration_cast<milliseconds>(steady_clock::now() - t0).count();
         bool done = closed;
-        fake::hang = false;  // let the abandoned reader go so the test can end either way
+        if (!done) fake::hangDev = nullptr;  // let it go so the test can end
         closer.join();
         CHECK(done && !e.isOpen(), "hung reader: close returned after %lld ms (bounded wait, reader abandoned)", (long long)closeMs);
+        // Kotlin closes the old connection; the new one gets the lowest free number, here the same one
+        close(fa);
+        char c;
+        ssize_t eof = read(pa[0], &c, 1);
+        CHECK(eof == 0, "hung reader: the old stick's file is released once Kotlin closes its connection (%s)",
+              eof == 0 ? "no descriptor names it" : "still open in the engine");
+        close(pa[0]);
+        if (dup2(fb, fa) == fa) close(fb);
+        int fNew = fa;
+        fake::stall = false;
+        CHECK(e.open(fNew) > 0 && fake::readersInside >= 1, "hung reader: stick reopened under descriptor %d while the old reader is still blocked", fNew);
+        e.setMode(Mode::Ism);
+        uint64_t d0 = fake::delivered;
+        std::this_thread::sleep_for(milliseconds(500));
+        CHECK(fake::delivered > d0 + 100000 && fake::hangDev == oldDev, "hung reader: new stick streams beside it (%.2f MB)", (fake::delivered - d0) / 1e6);
+        int inside = fake::readersInside;
+        fake::hangDev = nullptr;  // the old blocked call returns now
+        t0 = steady_clock::now();
+        while (fake::readersInside >= inside && steady_clock::now() - t0 < seconds(5)) std::this_thread::sleep_for(milliseconds(20));
+        CHECK(fake::readersInside < inside && fake::foreignFdUse == 0,
+              "hung reader: returned without reaching the new stick's file (%d wrong)", fake::foreignFdUse.load());
+        d0 = fake::delivered;
+        std::this_thread::sleep_for(milliseconds(300));
+        CHECK(fake::delivered > d0 + 50000 && e.msSinceData() >= 0 && e.msSinceData() < 200, "hung reader: new stick still streams after the old reader returned");
+        e.close();
+        int closedFd = fake::lastClosedFd;
+        CHECK(closedFd >= 0 && closedFd != fNew && !fdOpen(closedFd) && fdOpen(fNew),
+              "hung reader: close released the engine's own descriptor %d, Kotlin's %d stays open", closedFd, fNew);
+        close(fNew);
     }
 
     // 3) reconnect: stick works again after reopening
     fake::stall = false;
     fake::delivered = 0;
-    CHECK(e.open(4) > 0, "reopen");
+    CHECK(e.open(stickFd()) > 0, "reopen");
     before = fake::controlCalls;
     e.setGain(300);
     CHECK(fake::controlCalls > before, "register writes allowed again after reopen");
@@ -498,7 +603,7 @@ int main(int argc, char** argv) {
         e.setMode(Mode::Analog);
         e.analogTune(648000);
         e.close();
-        e.open(4);
+        e.open(stickFd());
         fake::lastFreq = -1;
         int64_t got = e.analogTune(648000);
         CHECK(got == 948000 && fake::lastFreq == 948000, "reconnect: stick tuned again to %lld (centre %lld)", (long long)fake::lastFreq.load(), (long long)got);
@@ -537,11 +642,11 @@ int main(int argc, char** argv) {
             okAll &= ok;
         }
         CHECK(okAll, "spectrum after retune: transmitter found at the right frequency, empty channels quiet");
+        tunerFilterTests(e);
+        e.setMode(Mode::Analog);
+        e.analog.setDemod(Demod::AM, 12000);
         fake::txFreq = 0;
     }
-
-    // 5b) tuner filter: as narrow as the mode and the shown band allow, automatic otherwise
-    tunerFilterTests(e);
 
     // 6) register access runs into timeouts: marked lost after the first one, later calls return at once
     fake::slowControl = true;

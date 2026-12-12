@@ -214,6 +214,33 @@ int main(int argc, char** argv) {
               "NMEA: Satz mit zwei sich aufhebenden Fehlern besteht die Prüfsumme (%s), wird aber nie gezeigt; ein einzelner Satz noch nicht; zwei passende: %.4f %.4f",
               passes ? "ja" : "nein", end ? end->latitude : 0, end ? end->longitude : 0);
     }
+    // A radio that sends one NMEA sentence per over: the next over of the same callsign (header with
+    // a correct CRC) confirms it; another callsign's sentence and a far-off sentence do not
+    {
+        const std::string good = nmea("GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,");
+        std::string bad = good;  // XOR unchanged, 11 degrees off
+        bad[14] ^= 1; bad[15] ^= 1;
+        const auto other = DstarTx::header("DB0XYZ G", "DB0XYZ B", "CQCQCQ  ", "DL1ABC  ", "    ", 0x40);
+        auto over = [](const std::vector<uint8_t>& hdr, const std::string& line) {
+            std::vector<uint8_t> b;
+            DstarTx::gps(b, line + "\r\n");
+            DstarTx::pad(b);
+            return transmission(hdr, b, 4);
+        };
+        std::vector<uint8_t> bits;
+        auto add = [&](const std::vector<uint8_t>& t) { bits.insert(bits.end(), t.begin(), t.end()); };
+        add(over(other, bad));   // 1: DL1ABC, a damaged sentence
+        add(over(other, good));  // 2: DL1ABC, the right place: does not fit the damaged one
+        add(over(kHdr, good));   // 3: N0CALL, first sentence
+        add(over(kHdr, good));   // 4: N0CALL, the next over confirms it
+        Heard h = hear(fmIq(gmsk(bits, kFs), 0, 0.02f, rng));
+        std::vector<const DstarDecoder::Event*> ends;
+        for (auto& e : h.ev) if (e.kind == DstarDecoder::Event::End) ends.push_back(&e);
+        bool ok = ends.size() == 4 && !ends[0]->position && !ends[1]->position && !ends[2]->position && ends[3]->position &&
+                  std::fabs(ends[3]->latitude - 48.1173) < 0.001 && ends[3]->my == "N0CALL  ";
+        CHECK(ok, "NMEA, ein Satz pro Durchgang: der nächste Durchgang desselben Rufzeichens bestätigt ihn (%zu Durchgänge, Positionen %d%d%d%d)",
+              ends.size(), ends.size() > 0 && ends[0]->position, ends.size() > 1 && ends[1]->position, ends.size() > 2 && ends[2]->position, ends.size() > 3 && ends[3]->position);
+    }
     // D-PRS position on the air
     {
         std::vector<uint8_t> b;

@@ -2,7 +2,9 @@
 // Stick handling and sample routing, see engine.h for the overview.
 #include "engine.h"
 #include "rtl-sdr.h"
+#include <cerrno>
 #include <chrono>
+#include <fcntl.h>
 #include <sys/resource.h>
 #include <unistd.h>
 #include <cmath>
@@ -14,14 +16,15 @@ static int64_t nowMs() {
 
 // Runs a register access; if the stick needs far longer than normal (timeouts) or is gone,
 // it is marked lost so no further call blocks the UI thread.
+// [logFail] false: a plain failure is not logged (the caller logs it once itself).
 template <typename F>
-static int timed(std::atomic<bool>& lost, const char* what, F f) {
+static int timed(std::atomic<bool>& lost, const char* what, F f, bool logFail = true) {
     int64_t t0 = nowMs();
     int r = f();
     int64_t dt = nowMs() - t0;
     if (r == -4 /* LIBUSB_ERROR_NO_DEVICE */ || dt > 700) {
         if (!lost.exchange(true)) LOGE("%s: stick does not respond (r=%d, %lld ms)", what, r, (long long)dt);
-    } else if (r < 0) {
+    } else if (r < 0 && logFail) {
         LOGW("%s failed: %d", what, r);
     }
     return r;
@@ -34,16 +37,27 @@ Engine& Engine::get() {
 
 // Opens the stick from the USB file descriptor Android granted (no root needed: librtlsdr is
 // patched with rtlsdr_open_fd). Starts with automatic gain off in the tuner and the RTL AGC off.
+// librtlsdr gets the engine's own duplicate of the descriptor, closed only together with the device:
+// Kotlin closes its connection before it opens the stick again, and the new connection usually gets
+// the same descriptor number. A reader abandoned on a hung stick keeps its duplicate number, so when
+// its blocked call returns it can never reach the new stick's transfers; the file behind the number
+// is swapped for an idle pipe so the old stick is released when Kotlin closes its connection.
 int Engine::open(int fd) {
     std::lock_guard<std::recursive_mutex> l(mtx_);
     close();
+    int own = fcntl(fd, F_DUPFD_CLOEXEC, 0);
+    if (own < 0) {
+        LOGE("open: cannot duplicate the USB descriptor: %d", errno);
+        return -1;
+    }
     rtlsdr_dev_t* d = nullptr;
-    int r = rtlsdr_open_fd(&d, fd);
+    int r = rtlsdr_open_fd(&d, own);
     if (r < 0 || !d) {
         LOGE("rtlsdr_open_fd failed: %d", r);
+        ::close(own);
         return r < 0 ? r : -1;
     }
-    return attach(std::make_unique<UsbSdr>(d));
+    return attach(std::make_unique<UsbSdr>(d, own));
 }
 
 // Connects without holding mtx_ (takes up to timeoutMs), then installs the device like open().
@@ -89,10 +103,19 @@ bool Engine::recordAudio(const std::string& path) {
 }
 
 bool Engine::recordIq(const std::string& path) {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
     if (path.empty()) {
         iqRec.stop();
+        rawRec_ = false;
+        updateTunerFilter();
         return true;
     }
+    // the file keeps the whole band: the automatic width is set before the first sample, and what
+    // was taken before the change (and while the tuner settles) does not go into the file
+    rawRec_ = true;
+    const uint32_t before = tfSent_;
+    updateTunerFilter();
+    if (tfSent_ != before && usable()) recSkip_.store((int64_t)settlingSkip() * 2);
     return iqRec.start(path, 32u << 20);  // ~7 s at the highest rate
 }
 
@@ -107,6 +130,7 @@ int Engine::attach(std::unique_ptr<SdrDevice> d) {
     retune_ = true;  // a new stick has not been tuned yet
     tfSent_ = 0;     // a new stick starts with the automatic width
     tfForce_ = false;
+    tfFailed_ = false;
     updateTunerFilter();
     audio.setBufferMs(dev_->isNetwork() ? 500 : 150);
     LOGI("RTL-SDR opened (%s), tuner %d", dev_->isNetwork() ? "rtl_tcp" : "USB", tuner);
@@ -118,6 +142,7 @@ void Engine::close() {
     std::lock_guard<std::recursive_mutex> l(mtx_);
     stopStream();
     iqRec.stop();  // a raw recording belongs to one stick and one sample rate
+    rawRec_ = false;
     dab.shutdown();
     raw.fifo.close();
     analog.setPcmTap("");
@@ -203,11 +228,14 @@ void Engine::setTunerFilter(bool on) {
     updateTunerFilter();
 }
 
-void Engine::setTunerFilterView(int64_t lo, int64_t hi, bool whole) {
+void Engine::setTunerFilterWhole(bool whole) {
     std::lock_guard<std::recursive_mutex> l(mtx_);
-    viewLo_ = lo;
-    viewHi_ = hi;
-    viewWhole_ = whole;
+    whole_ = whole;
+    updateTunerFilter();
+}
+
+void Engine::refreshTunerFilter() {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
     updateTunerFilter();
 }
 
@@ -225,7 +253,8 @@ double Engine::usedHalfSpan() {
             const double h = analog.usedHalfWidth();
             return analogTuned_ > 0 ? tunerfilter::halfSpan(off - h, off + h) : whole;
         }
-        case Mode::Dab: return 768000;  // the ensemble: 1.536 MHz
+        // DAB+ stays automatic: welle.io measures its noise 788-954 kHz from the centre, outside
+        // any narrower filter, and its SNR would read too high
         case Mode::Ais: return channels({161975000, 162025000}, 15000);
         case Mode::Acars: return channels(acars.channels(), 15000);
         default: return whole;  // ADS-B pulses and 433 MHz sensors may be anywhere in the band
@@ -241,37 +270,49 @@ void Engine::updateTunerFilter() {
     else if (dsActive_ > 0) state = -3;
     else if (!tunerfilter::settable(dev_->tunerType())) state = -1;
     else {
-        if (tfOn_ && mode_.load() != Mode::Idle && !viewWhole_) {
-            double half = usedHalfSpan();
-            if (viewLo_ < viewHi_) {
-                const double c = (double)center_.load();
-                half = std::max(half, tunerfilter::halfSpan((double)viewLo_ - c, (double)viewHi_ - c));
-            }
-            req = tunerfilter::request(dev_->tunerType(), half, rate_.load());
-        }
-        if (req != tfSent_ || tfForce_) {
-            if (timed(lost_, "tuner filter", [&] { return dev_->setTunerBandwidth(req); }) >= 0) {
+        // the width follows the function only; the whole band while scanning, searching or
+        // recording the raw signal, and when switched off
+        if (tfOn_ && mode_.load() != Mode::Idle && !whole_ && !rawRec_)
+            req = tunerfilter::request(dev_->tunerType(), usedHalfSpan(), rate_.load());
+        const bool due = req != tfSent_ || tfForce_;
+        // after a failed write the same request waits 5 s: no storm of register writes
+        const bool backoff = tfFailed_ && req == tfFailReq_ && nowMs() - tfFailMs_ < 5000;
+        if (due && !backoff) {
+            const int r = timed(lost_, "tuner filter", [&] { return dev_->setTunerBandwidth(req); }, false);
+            if (r >= 0) {
                 LOGI("tuner filter %u Hz (%s)", (unsigned)(req ? tunerfilter::r82xxWidth((int)req) : 0), req ? "narrowed" : "automatic");
                 tfSent_ = req;
                 tfForce_ = false;
+                tfFailed_ = false;
                 flushSettling(center_.load());
+            } else {
+                // what the stick has now is unknown: written again (all of it) once the back-off is over
+                if (!tfFailed_ || tfFailReq_ != req) LOGW("tuner filter %u Hz failed: %d", (unsigned)req, r);
+                tfFailed_ = true;
+                tfFailReq_ = req;
+                tfFailMs_ = nowMs();
+                tfForce_ = true;
             }
         }
-        state = tfSent_ ? 1 : 0;
+        state = tfFailed_ ? -6 : tfSent_ ? 1 : 0;
     }
     tfState_ = state;
     tfWidth_ = state == 1 ? tunerfilter::r82xxWidth((int)tfSent_) : state == 0 ? tunerfilter::r82xxWidth((int)rate_.load()) : 0;
     analog.setTunerPassband(state == 1 ? tfWidth_.load() / 2 : 0);
 }
 
+size_t Engine::settlingSkip() {
+    // everything already waiting in the ring and (network) in the socket buffer, plus tuner
+    // settling (40 ms) or WLAN transit and the server's own queue (100 ms); in samples
+    size_t queued = (rHead_.load() - rTail_.load()) + dev_->inFlightBytes();
+    return std::min<size_t>(queued / 2 + (dev_->isNetwork() ? rate_ / 10 : rate_ / 25), (size_t)rate_ * 2);
+}
+
 void Engine::flushSettling(int64_t hz) {
     if (!usable()) return;
-    // skip the samples taken before the change: everything already waiting in the ring and (network)
-    // in the socket buffer, plus tuner settling (40 ms) or WLAN transit and the server's own
-    // queue (100 ms). The tag lets the UI draw each spectrum at the frequency it was taken at.
-    size_t queued = (rHead_.load() - rTail_.load()) + dev_->inFlightBytes();
-    size_t skip = queued / 2 + (dev_->isNetwork() ? rate_ / 10 : rate_ / 25);
-    spectrum.flush((int)std::min<size_t>(skip, (size_t)rate_ * 2), hz);
+    // the spectrum skips the samples taken before the change; the tag lets the UI draw each
+    // spectrum at the frequency it was taken at
+    spectrum.flush((int)settlingSkip(), hz);
 }
 
 // Sets the stick centre frequency (switching direct sampling on/off as needed). Caller holds mtx_.
@@ -483,6 +524,7 @@ void Engine::stopStream() {
             // from now on writes nothing into the Engine
             LOGE("stopStream: reader did not leave the hung stick, abandoned");
             reader_->abandoned.store(true);
+            dev_->abandon();  // lets go of the USB file, keeps the descriptor number (UsbSdr::abandon)
             thread_.detach();
             streaming_.store(false);
             readerDone_.store(true);
@@ -545,7 +587,9 @@ void Engine::processLoop() {
         memcpy(tmp.data(), &ring_[pos], first);
         if (first < chunk) memcpy(tmp.data() + first, &ring_[0], chunk - first);
         rTail_.store(t + chunk, std::memory_order_release);
-        iqRec.write(tmp.data(), chunk);
+        // a raw recording starts after the tuner filter has settled (see recordIq)
+        if (recSkip_.load(std::memory_order_relaxed) > 0) recSkip_.fetch_sub((int64_t)chunk);
+        else iqRec.write(tmp.data(), chunk);
         {
             // input level for the gain control: clipped samples and mean power
             uint64_t clip = 0;

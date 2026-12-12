@@ -383,11 +383,11 @@ private fun adjusted(c: Color, darkBg: Boolean, ok: (Color) -> Boolean): Color {
     return x
 }
 
-/** A colour as the text of a [Badge] (15 % of itself under it, on [p]'s Surface2): 4.5:1. */
-fun badgeColor(c: Color, p: Palette = AppTheme.palette): Color =
-    adjusted(c, p.dark) { x -> contrast(x, x.copy(alpha = 0.15f).compositeOver(p.surface2)) >= 4.5 }
+/** A colour as the text of a [Badge] (15 % of itself under it) on [bg], by default [p]'s Surface2: 4.5:1. */
+fun badgeColor(c: Color, p: Palette = AppTheme.palette, bg: Color = p.surface2): Color =
+    adjusted(c, p.dark) { x -> contrast(x, x.copy(alpha = 0.15f).compositeOver(bg)) >= 4.5 }
 
-/** A colour as a dot or bar on [p]'s Surface1 (a graphic object): 3:1. */
-fun markColor(c: Color, p: Palette = AppTheme.palette): Color =
-    adjusted(c, p.dark) { x -> contrast(x, p.surface1) >= 3.0 }
+/** A colour as a dot or bar (a graphic object) on [bg], by default [p]'s Surface1: 3:1. */
+fun markColor(c: Color, p: Palette = AppTheme.palette, bg: Color = p.surface1): Color =
+    adjusted(c, p.dark) { x -> contrast(x, bg) >= 3.0 }
 

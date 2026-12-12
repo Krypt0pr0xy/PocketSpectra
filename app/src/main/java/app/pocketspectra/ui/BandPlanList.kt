@@ -82,14 +82,16 @@ fun BandPlanList(currentFreq: Long, onPicked: () -> Unit) {
 /** One band: colour of its service, range, name and note; greyed out below 24 MHz without a HF-capable stick. */
 @Composable
 private fun BandRow(b: Band, current: Boolean, hfOk: Boolean, onClick: () -> Unit) {
+    // the band colours are made readable on the row's own background
+    val bg = if (current) Selected else Surface2
     Surface(
         onClick = onClick,
-        color = if (current) Selected else Surface2, border = selectedBorder(current),
+        color = bg, border = selectedBorder(current),
         shape = RoundedCornerShape(Corner.M),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(width = 4.dp, height = 36.dp).clip(RoundedCornerShape(Corner.XS)).background(markColor(b.category.color)))
+            Box(Modifier.size(width = 4.dp, height = 36.dp).clip(RoundedCornerShape(Corner.XS)).background(markColor(b.category.color, bg = bg)))
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(b.name, fontWeight = FontWeight.SemiBold, fontSize = Type.Lead)
                 Text(
@@ -100,7 +102,7 @@ private fun BandRow(b: Band, current: Boolean, hfOk: Boolean, onClick: () -> Uni
                 if (b.note.isNotEmpty()) Text(b.note, color = TextDim, fontSize = Type.Hint)
                 if (b.hf && !hfOk) Text(tr("Braucht einen KW-fähigen Stick (V4 oder Direct Sampling)"), color = Warn, fontSize = Type.Hint)
             }
-            Badge(b.demod.label, badgeColor(b.category.color))
+            Badge(b.demod.label, badgeColor(b.category.color, bg = bg))
         }
     }
 }

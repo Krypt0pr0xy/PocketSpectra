@@ -26,14 +26,22 @@ int rtlsdr_cancel_async(rtlsdr_dev_t* dev);
 }
 // test controls
 namespace fake {
+extern std::atomic<int64_t> lastBw;     // last tuner bandwidth request (-1 = none)
+extern std::atomic<int64_t> appliedBw;  // width in force as librtlsdr applies it (request or rate)
+extern std::atomic<int> bwCalls;        // tuner bandwidth requests
+extern std::atomic<bool> bwFails;       // tuner bandwidth writes fail
 extern std::atomic<int> controlCalls;   // register writes (would block on a hung stick)
 extern std::atomic<bool> stall;         // stop delivering samples, like a hung stick
 extern std::atomic<uint64_t> delivered; // bytes handed to the callback
 extern std::atomic<int64_t> lastFreq;   // last frequency set on the stick
-extern std::atomic<int64_t> lastBw;    // last tuner bandwidth request (-1 = none)
-extern std::atomic<int> bwCalls;       // tuner bandwidth requests
 extern std::atomic<bool> hang;          // the reader ignores cancel and markLost (a stick that never lets go)
 extern std::atomic<bool> closedAsLost;
 extern std::atomic<bool> slowControl;
+extern std::atomic<rtlsdr_dev*> lastOpened;  // device of the last open
+extern std::atomic<rtlsdr_dev*> hangDev;     // this one stick hangs and its reader ignores cancel
+extern std::atomic<int> readersInside;       // read_async calls not yet returned
+extern std::atomic<int> foreignFdUse;        // a returning reader found its descriptor naming another file
+extern std::atomic<int> lastClosedFd;        // descriptor of the device closed last
+extern std::atomic<int64_t> tx2Freq;       // a second, weaker tone (0 = none)
 extern std::atomic<int64_t> txFreq;   // >0: simulate a transmitter on this frequency instead of the test pattern  // register accesses run into USB timeouts
 }

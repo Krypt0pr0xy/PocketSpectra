@@ -85,7 +85,9 @@ public:
 
     // n samples of output (zeros while buffering or silent). Returns true while speech plays.
     bool pull(float* out, size_t n) {
-        quiet_ += (long)n;
+        // counted only up to kEndQuiet: nothing reads more, and 13 h of a digital voice mode
+        // without a call would overflow a 32-bit long (armeabi-v7a)
+        quiet_ = std::min(quiet_ + (long)std::min(n, (size_t)kEndQuiet), kEndQuiet);
         if (!playing_ && !q_.empty() && quiet_ >= kEndQuiet) playing_ = true;  // end of a short transmission
         size_t k = 0;
         if (playing_) {

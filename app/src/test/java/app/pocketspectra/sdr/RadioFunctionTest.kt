@@ -40,7 +40,8 @@ class RadioFunctionTest {
         Function.FT8 to { Radio.startFt8() }, Function.APRS to { Radio.startAprs() }, Function.SONDE to { Radio.startSonde() },
         Function.VDL2 to { Radio.startVdl2() }, Function.TETRA to { Radio.startTetra() }, Function.DIGIVOICE to { Radio.startDigitalVoice() },
         Function.AIS to { Radio.startAis() }, Function.ACARS to { Radio.startAcars() }, Function.ISM to { Radio.startIsm() },
-        Function.ADSB to { Radio.startAdsb() },
+        Function.ADSB to { Radio.startAdsb() }, Function.TETRAPOL to { Radio.startTetrapol() },
+        Function.P25 to { Radio.startP25() },
     )
 
     private fun start(f: Function) { starts.getValue(f)(); idle(); assertEquals(f, Radio.function.value) }
@@ -129,7 +130,7 @@ class RadioFunctionTest {
     /** A settings change (gain, ppm …) keeps the AFC the function set, whatever the radio's switch says. */
     @Test fun settingsChangeKeepsTheAfcOfTheFunction() {
         Radio.setAfc(true)
-        val expected = mapOf(Function.DCF77 to false, Function.VDL2 to false, Function.TETRA to false, Function.SONDE to true, Function.RADIO to true)
+        val expected = mapOf(Function.DCF77 to false, Function.VDL2 to false, Function.TETRA to false, Function.TETRAPOL to false, Function.P25 to false, Function.SONDE to true, Function.RADIO to true)
         for ((f, afc) in expected) {
             start(f)
             Radio.updateSettings { it.copy(gain = it.gain) }
@@ -163,6 +164,74 @@ class RadioFunctionTest {
         Radio.stop(); idle()
         start(Function.RADIO)
         assertEquals("silent after the call", 1f, fake.last("setVolume"))
+    }
+
+    private fun focusListener(): AudioManager.OnAudioFocusChangeListener {
+        val req = Radio.javaClass.getDeclaredField("focusRequest").apply { isAccessible = true }.get(Radio)!!
+        return req.javaClass.getMethod("getOnAudioFocusChangeListener").invoke(req) as AudioManager.OnAudioFocusChangeListener
+    }
+
+    /** The AudioManager the radio uses (from the application of the first test). */
+    private val audio get() = shadowOf(Radio.javaClass.getDeclaredField("audioManager").apply { isAccessible = true }.get(Radio) as AudioManager)
+
+    /** A function started during a call stays silent until the call is over, and is audible then. */
+    @Test fun startDuringACallStaysSilent() {
+        start(Function.RADIO)
+        focusListener().onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        Radio.stop(); idle()
+        try {
+            audio.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_DELAYED)
+            fake.clear()
+            start(Function.RADIO)
+            assertEquals("audible during the call", 0f, fake.last("setVolume"))
+            focusListener().onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN)
+            assertEquals(1f, fake.last("setVolume"))
+            Radio.stop(); idle()
+            // refused: the volume is not turned up
+            audio.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
+            Radio.startDcf77(); idle()
+            fake.clear()
+            Radio.setDcf77Listen(true)
+            assertNotEquals("volume turned up without the focus", 1f, fake.last("setVolume"))
+        } finally {
+            audio.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+            Radio.setDcf77Listen(false)
+        }
+    }
+
+    /** Another app takes the sound for good: a listening data function goes silent and asks again later. */
+    @Test fun permanentLossSilencesADataFunction() {
+        start(Function.PAGER)
+        Radio.setPagerListen(true)
+        try {
+            assertEquals(true, holdsFocus())
+            fake.clear()
+            focusListener().onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS)
+            pump(200)
+            assertEquals(Function.PAGER, Radio.function.value)
+            assertEquals("still playing over the other app", 0f, fake.last("setVolume"))
+            assertEquals("focus not asked for again", false, holdsFocus())
+            Radio.setPagerListen(false)
+            Radio.setPagerListen(true)
+            assertEquals(true, holdsFocus())
+            assertEquals(1f, fake.last("setVolume"))
+        } finally { Radio.setPagerListen(false) }
+    }
+
+    /** A notification refresh from a background thread (RDS, DAB) that lands after the service ended posts nothing. */
+    @Test fun noNotificationAfterTheServiceEnded() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val running = app.pocketspectra.RadioService::class.java.getDeclaredField("running").apply { isAccessible = true }
+        val nm = shadowOf(ctx.getSystemService(android.app.NotificationManager::class.java))
+        running.setBoolean(null, true)
+        try {
+            val t = Thread { app.pocketspectra.RadioService.refresh(ctx) }
+            t.start(); t.join()
+            // onDestroy on the main thread before the refresh got there
+            running.setBoolean(null, false)
+            idle()
+            assertEquals("notification after the service ended", 0, nm.allNotifications.size)
+        } finally { running.setBoolean(null, false) }
     }
 
     /** Runs the main looper for [ms] while background jobs work. */
@@ -201,6 +270,34 @@ class RadioFunctionTest {
             assertEquals("the cancelled attempt left its connection open: $calls", true, calls.subList(old, calls.lastIndexOf("openTcp")).contains("close"))
             assertEquals("openTcp", calls.last())
             assertEquals(true, Radio.device.value is DeviceState.Connected)
+        } finally {
+            fake.answers.remove("openTcp")
+            set(Radio, "_source", SourceConfig(false, "", 1234))
+        }
+    }
+
+    /**
+     * Stop after the connection is open but before the main thread has taken it over: the
+     * connection is closed again, not left open (the server would stay busy for others).
+     */
+    @Test fun stopRightAfterTheOpenClosesTheConnection() {
+        set(Radio, "_source", SourceConfig(true, "10.0.0.2", 1234))
+        set(Radio, "_device", DeviceState.NoDevice)
+        val inOpen = java.util.concurrent.atomic.AtomicBoolean(false)
+        fake.answers["openTcp"] = { inOpen.set(true); Thread.sleep(200); 5 }
+        try {
+            fake.clear()
+            Radio.connect()
+            val end = System.currentTimeMillis() + 3_000
+            while (!inOpen.get() && System.currentTimeMillis() < end) { idle(); Thread.sleep(5) }
+            assertEquals(true, inOpen.get())
+            // the open returns and the hand-over to the main thread is queued, not yet run
+            Thread.sleep(500)
+            Radio.stop()
+            pump(500)
+            val calls = synchronized(fake.calls) { fake.calls.map { it.name }.filter { it == "openTcp" || it == "close" } }
+            assertEquals("connection left open: $calls", "close", calls.last())
+            assertEquals(false, Radio.device.value is DeviceState.Connected)
         } finally {
             fake.answers.remove("openTcp")
             set(Radio, "_source", SourceConfig(false, "", 1234))
@@ -246,6 +343,48 @@ class RadioFunctionTest {
         } finally { fake.answers.remove("analogTune") }
     }
 
+    /** Leaving Tetrapol while its carrier search is in a step: the search neither retunes nor starts its decoder again. */
+    @Test fun tetrapolSearchStopsWithTheFunction() {
+        start(Function.TETRAPOL)
+        val inStep = java.util.concurrent.CountDownLatch(1)
+        fake.answers["analogTune"] = { a ->
+            if (Looper.myLooper() != Looper.getMainLooper()) { inStep.countDown(); Thread.sleep(300) }
+            a[0]
+        }
+        try {
+            Radio.searchTetrapol(Radio.tetrapolFreq.value, Radio.tetrapolFreq.value + 1_000_000)
+            pump(100)
+            inStep.await(1, java.util.concurrent.TimeUnit.SECONDS)
+            start(Function.RADIO)
+            fake.clear()
+            pump(1_000)
+            assertEquals("Tetrapol decoder started after leaving Tetrapol", 0, fake.count("setTetrapolDecoder").let { n -> if (fake.last("setTetrapolDecoder") == true) n else 0 })
+            assertEquals("retuned by the search after leaving Tetrapol", 0, fake.count("analogTune"))
+            assertEquals(false, Radio.tetrapolSearching.value)
+        } finally { fake.answers.remove("analogTune") }
+    }
+
+    /** Leaving P25 while its carrier search is in a step: the search neither retunes nor starts its decoder again. */
+    @Test fun p25SearchStopsWithTheFunction() {
+        start(Function.P25)
+        val inStep = java.util.concurrent.CountDownLatch(1)
+        fake.answers["analogTune"] = { a ->
+            if (Looper.myLooper() != Looper.getMainLooper()) { inStep.countDown(); Thread.sleep(300) }
+            a[0]
+        }
+        try {
+            Radio.searchP25(Radio.p25Freq.value, Radio.p25Freq.value + 1_000_000)
+            pump(100)
+            inStep.await(1, java.util.concurrent.TimeUnit.SECONDS)
+            start(Function.RADIO)
+            fake.clear()
+            pump(1_000)
+            assertEquals("P25 decoder started after leaving P25", 0, fake.count("setP25Decoder").let { n -> if (fake.last("setP25Decoder") == true) n else 0 })
+            assertEquals("retuned by the search after leaving P25", 0, fake.count("analogTune"))
+            assertEquals(false, Radio.p25Searching.value)
+        } finally { fake.answers.remove("analogTune") }
+    }
+
     private fun stickOpened() { Radio.javaClass.getDeclaredMethod("onOpened").apply { isAccessible = true }.invoke(Radio); idle() }
 
     /** A DAB station started before the stick was there plays once the stick is open. */
@@ -286,6 +425,27 @@ class RadioFunctionTest {
         assertEquals(false, holdsFocus())
     }
 
+    /** playsSound follows the function, the voice mode and the listen switches (what a media service type must follow). */
+    @Test fun playsSoundFollowsWhatPlays() {
+        start(Function.PAGER)
+        assertEquals(false, Radio.playsSound.value)
+        Radio.setPagerListen(true)
+        assertEquals(true, Radio.playsSound.value)
+        Radio.setPagerListen(false)
+        assertEquals(false, Radio.playsSound.value)
+        Radio.stop(); idle()
+        Radio.setVoiceMode(VoiceMode.DMR)
+        start(Function.DIGIVOICE)
+        assertEquals(true, Radio.playsSound.value)
+        Radio.setVoiceMode(VoiceMode.DSTAR)
+        assertEquals(false, Radio.playsSound.value)
+        Radio.setVoiceMode(VoiceMode.DMR)
+        Radio.stop(); idle()
+        assertEquals(false, Radio.playsSound.value)
+        start(Function.RADIO)
+        assertEquals(true, Radio.playsSound.value)
+    }
+
     /** A satellite pass that is already over is not started (it would be stopped right behind its start). */
     @Test fun passThatIsOverDoesNotStart() {
         Radio.startWx(137_100_000, "NOAA 19", true, System.currentTimeMillis() - 1_000)
@@ -307,29 +467,128 @@ class RadioFunctionTest {
         } finally { fake.answers.remove("tetraPoll") }
     }
 
+    /** The same for the Tetrapol network display: a failing round does not end its loop. */
+    @Test fun failingTetrapolPollRoundDoesNotEndTheLoop() {
+        var thrown = false
+        fake.answers["tetrapolPoll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
+        try {
+            start(Function.TETRAPOL)
+            pump(1_300)
+            assertEquals(true, fake.count("tetrapolPoll") >= 2)
+        } finally { fake.answers.remove("tetrapolPoll") }
+    }
+
+    /** The same for the P25 network display. */
+    @Test fun failingP25PollRoundDoesNotEndTheLoop() {
+        var thrown = false
+        fake.answers["p25Poll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
+        try {
+            start(Function.P25)
+            pump(1_300)
+            assertEquals(true, fake.count("p25Poll") >= 2)
+        } finally { fake.answers.remove("p25Poll") }
+    }
+
     /**
-     * Tuner filter: the switch reaches the engine; a spectrum on screen tells the engine which part
-     * of the band it shows, and once it stops drawing (screen off) the view is dropped; what the
-     * engine set is shown.
+     * Tuner filter: the switch reaches the engine; the poll loop shows what the engine set and
+     * restarts the gain measurement when the width changes (not while it stays); every scanner has
+     * the whole band set before it starts, and gives it back when stopped.
      */
-    @Test fun tunerFilterFollowsTheSettingAndTheShownBand() {
-        fake.answers["tunerFilter"] = { intArrayOf(1, 700_000) }
+    @Test fun tunerFilterFollowsTheSettingTheScannersAndTheGainControl() {
+        var width = 900_000
+        fake.answers["tunerFilter"] = { intArrayOf(1, width) }
+        fake.answers["sampleRate"] = { 1_920_000 }
         try {
             Radio.updateSettings { it.copy(tunerFilter = false) }
             assertEquals(false, fake.last("setTunerFilter"))
-            Radio.updateSettings { it.copy(tunerFilter = true) }
+            Radio.updateSettings { it.copy(tunerFilter = true, gain = -1) }
             assertEquals(true, fake.last("setTunerFilter"))
             start(Function.RADIO)
-            Radio.spectrumShown(145_000_000, 145_480_000)
             pump(400)
-            fun lastView() = synchronized(fake.calls) { fake.calls.last { it.name == "setTunerFilterView" }.args }
-            assertEquals(listOf<Any?>(145_000_000L, 145_480_000L, false), lastView())
-            assertEquals(TunerFilter(1, 700_000), Radio.tunerFilter.value)
-            pump(1_300)  // no frame for longer than VIEW_MS: the spectrum is no longer on screen
-            assertEquals(listOf<Any?>(0L, 0L, false), lastView())
+            assertEquals(TunerFilter(1, 900_000), Radio.tunerFilter.value)
+            assertEquals(false, fake.last("setTunerFilterWhole"))
+            val restarts = Radio.autoGainFilterRestarts
+            pump(400)
+            assertEquals("width unchanged: no restart", restarts, Radio.autoGainFilterRestarts)
+            width = 1_950_000
+            pump(400)
+            assertEquals("width changed: the gain is measured anew", restarts + 1, Radio.autoGainFilterRestarts)
+            // each scanner: whole band before its first call into the engine
+            for ((what, startScan, stopScan) in listOf(
+                Triple("scanner", { Radio.startScan(listOf(ScanChannel(145_000_000, app.pocketspectra.data.Demod.NFM, 12_500), ScanChannel(145_025_000, app.pocketspectra.data.Demod.NFM, 12_500))) }, { Radio.stopScan() }),
+                Triple("sonde search", { Radio.startSondeScan() }, { Radio.stopSondeScan() }),
+                Triple("voice search", { Radio.startVoiceScan(Radio.voiceBands().first()) }, { Radio.stopVoiceScan() }),
+            )) {
+                fake.clear()
+                startScan()
+                val recorded = synchronized(fake.calls) { fake.calls.toList() }
+                val calls = recorded.map { it.name }
+                val whole = recorded.indexOfFirst { it.name == "setTunerFilterWhole" && it.args.first() == true }
+                assert(whole >= 0) { "$what: whole band not set ($calls)" }
+                val first = calls.indexOfFirst { it == "setHwFrequency" || it == "peekSpectrum" }
+                assert(first < 0 || whole < first) { "$what: whole band only after $first ($calls)" }
+                stopScan(); idle()
+                pump(300)
+                assertEquals("$what: narrow again after the scan", false, fake.last("setTunerFilterWhole"))
+            }
             Radio.stop(); idle()
             assertEquals(null, Radio.tunerFilter.value)
-        } finally { fake.answers.remove("tunerFilter") }
+        } finally {
+            listOf("tunerFilter", "sampleRate").forEach { fake.answers.remove(it) }
+            Radio.stop(); idle()
+        }
+    }
+
+    /** The status line under the switch says what is true for every state. */
+    @Test fun tunerFilterTexts() {
+        val narrow = app.pocketspectra.ui.tunerFilterText(TunerFilter(1, 900_000))!!
+        val auto = app.pocketspectra.ui.tunerFilterText(TunerFilter(0, 1_950_000))!!
+        assert(narrow.contains("0,90") && narrow.contains("eng") && narrow.contains("gedämpft")) { narrow }
+        assert(auto.contains("1,95") && auto.contains("automatisch")) { auto }
+        for (st in listOf(-1, -2, -3, -4, -6)) assertNotEquals(null, app.pocketspectra.ui.tunerFilterText(TunerFilter(st, 0)))
+        assertEquals(null, app.pocketspectra.ui.tunerFilterText(TunerFilter(-5, 0)))
+        assert(!app.pocketspectra.ui.tunerFilterText(TunerFilter(-6, 0))!!.contains("MHz")) { "unknown width shown as a width" }
+    }
+
+    /**
+     * The SNR of AIS, ACARS, 433 MHz and LRPT from the spectrum: with a narrowed tuner filter the
+     * noise floor comes from inside it (outside, the filter has lowered the noise), and the DC
+     * spike in the centre bins is no signal.
+     */
+    @Test fun spectrumSnrStaysInsideTheTunerFilter() {
+        var id = 0
+        var dc = false
+        fake.answers["peekSpectrum"] = { a ->
+            val out = a[0] as FloatArray
+            val n = out.size
+            for (i in out.indices) {
+                val fromCentre = kotlin.math.abs(i - n / 2) * 960_000.0 / n
+                out[i] = if (fromCentre < 175_000) -100f else -140f  // a 350 kHz filter at 0.96 MS/s
+            }
+            out[n / 2 + 100] = -60f        // a signal 40 dB over the noise inside the filter
+            if (dc) out[n / 2] = -20f      // the DC spike, far over everything
+            ++id
+        }
+        fake.answers["sampleRate"] = { 960_000 }
+        fake.answers["tunerFilter"] = { intArrayOf(1, 350_000) }
+        try {
+            start(Function.ACARS)
+            pump(500)
+            assertEquals(40f, Radio.snr.value)
+            dc = true
+            pump(3_300)  // the held value of the last frames runs out
+            assertEquals("the DC spike is no signal", 40f, Radio.snr.value)
+        } finally { listOf("peekSpectrum", "sampleRate", "tunerFilter").forEach { fake.answers.remove(it) } }
+    }
+
+    /** An 8.33 kHz step stored by an older version (8330 Hz) is read as the grid step of the menu. */
+    @Test fun storedOldAirBandStepIsTheGridStep() {
+        val prefs = app.pocketspectra.data.Prefs(ApplicationProvider.getApplicationContext())
+        val before = prefs.step
+        try {
+            prefs.step = 8_330
+            assertEquals(app.pocketspectra.ui.STEPS.single { it in 8_000..8_500 }, prefs.step)
+        } finally { prefs.step = before }
     }
 
     /** The 8.33 kHz step of the step menu stays on the air band's channel grid. */

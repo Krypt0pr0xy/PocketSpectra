@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -50,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import app.pocketspectra.data.bandsIn
 import app.pocketspectra.sdr.Engine
 import app.pocketspectra.sdr.NativeSdr
+import app.pocketspectra.sdr.Radio
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
@@ -124,9 +127,10 @@ fun SpectrumWaterfall(
     val sorted = remember { FloatArray(N) }
     var floor by remember { mutableFloatHolder(-100f) }
     var frame by remember { mutableIntStateOf(0) }
-    // the part of the band in view (absolute Hz, from the composition): with every frame drawn the
-    // tuner filter is told not to cut it (Radio.spectrumShown)
-    val shown = remember { LongArray(2) }
+    // the tuner filter (Radio.tunerFilter): half its width when narrowed, else 0 (as wide as the band)
+    val tunerFilter by app.pocketspectra.sdr.Radio.tunerFilter.collectAsState()
+    val passHalf = tunerFilter?.takeIf { it.state == 1 }?.widthHz?.div(2) ?: 0
+    val curPassHalf by rememberUpdatedState(passHalf)
     val measurer = rememberTextMeasurer()
     // centre frequency and span of what bins/smooth/pixels currently show (0 = nothing yet)
     var dataCenter by remember { mutableLongStateOf(0L) }
@@ -152,10 +156,12 @@ fun SpectrumWaterfall(
                 System.arraycopy(bins, 0, smooth, 0, N)
                 dataCenter = tag
             }
-            // noise floor estimate (20th percentile), smoothed
-            System.arraycopy(bins, 0, sorted, 0, N)
-            sorted.sort()
-            val f = sorted[N / 5]
+            // noise floor estimate (20th percentile), smoothed; with a narrowed tuner filter only
+            // from the bins inside it (outside, the filter has lowered the noise)
+            val (b0, b1) = passbandBins(curPassHalf, curSpan)
+            System.arraycopy(bins, b0, sorted, 0, b1 - b0)
+            java.util.Arrays.sort(sorted, 0, b1 - b0)
+            val f = sorted[(b1 - b0) / 5]
             floor = if (floor < -150f) f else floor + 0.05f * (f - floor)
             for (i in 0 until N) smooth[i] = 0.5f * smooth[i] + 0.5f * bins[i]
             // scroll waterfall down by one row and draw the newest line on top
@@ -167,7 +173,6 @@ fun SpectrumWaterfall(
             }
             bitmap.setPixels(pixels, 0, N, 0, 0, N, WF_ROWS)
             frame++
-            if (shown[1] > shown[0]) app.pocketspectra.sdr.Radio.spectrumShown(shown[0], shown[1])
         }
     }
 
@@ -194,7 +199,6 @@ fun SpectrumWaterfall(
     val scope = rememberCoroutineScope()
     val viewStart = if (dragging) frozenStart else normalStart + settle.value.toLong()
     val curView by rememberUpdatedState(Pair(viewStart, viewSpan))
-    androidx.compose.runtime.SideEffect { shown[0] = viewStart; shown[1] = viewStart + viewSpan }
     val curNormalStart by rememberUpdatedState(normalStart)
 
     // the spectrum data in view coordinates
@@ -329,6 +333,18 @@ fun SpectrumWaterfall(
                 drawPath(path, Accent, style = Stroke(width = 1.5.dp.toPx()))
             }
 
+            // edges of a narrowed tuner filter: outside them the band lies lower (the filter's
+            // roll-off is shown as it is, nothing corrects it); long grey dashes, so they read as a
+            // mark of the receiver and not as a signal
+            if (active && passHalf > 0) {
+                val edgeDash = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))
+                for (edge in longArrayOf(dCenter - passHalf, dCenter + passHalf)) {
+                    if (edge <= viewStart || edge >= viewStart + viewSpan) continue
+                    val x = ((edge - viewStart).toFloat() / viewSpan) * w
+                    drawLine(ScaleText.copy(alpha = 0.6f), Offset(x, 0f), Offset(x, specH), 1.dp.toPx(), pathEffect = edgeDash)
+                }
+            }
+
             // band plan strip along the top edge
             if (showBands) {
                 val stripH = 15.dp.toPx()
@@ -380,13 +396,29 @@ private fun peakNear(hz: Long, range: Long, dataStart: Long, span: Int, bins: Fl
     val lo = ((hz - range - dataStart) / binHz).toInt().coerceIn(0, N - 1)
     val hi = ((hz + range - dataStart) / binHz).toInt().coerceIn(0, N - 1)
     if (hi <= lo) return null
-    var best = lo
-    for (b in lo..hi) if (bins[b] > bins[best]) best = b
-    if (bins[best] < floor + 8f) return null
+    // the stick's own DC spike in the centre bins is no signal to snap to
+    var best = -1
+    for (b in lo..hi) if (!isDcBin(b) && (best < 0 || bins[b] > bins[best])) best = b
+    if (best < 0 || bins[best] < floor + 8f) return null
     return dataStart + (best * binHz).toLong()
 }
 
 /** Moves every waterfall row by [d] bins (positive: content to the left), empty space stays dark. */
+/** The bins at the stick's centre, where its DC spike lies (shown as it is, left out of measurements). */
+internal fun isDcBin(b: Int) = kotlin.math.abs(b - N / 2) <= DC_BINS
+
+private const val DC_BINS = 2
+
+/**
+ * Bins [from, to) inside a narrowed tuner filter of half width [passHalf] Hz (0: all bins), for
+ * the noise floor: 90 % of the half width, at least a tenth of the band.
+ */
+internal fun passbandBins(passHalf: Int, spanHz: Int): Pair<Int, Int> {
+    if (passHalf <= 0 || spanHz <= 0) return 0 to N
+    val half = (0.9 * passHalf / spanHz * N).toInt().coerceIn(N / 20, N / 2)
+    return (N / 2 - half) to (N / 2 + half)
+}
+
 private fun shiftRows(px: IntArray, d: Int) {
     if (d == 0) return
     for (r in 0 until WF_ROWS) {

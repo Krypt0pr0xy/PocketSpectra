@@ -12,6 +12,10 @@ if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_compile_options(-O3 -ffast-math -fno-finite-math-only)
     # __FILE__ and friends relative to the repository: no build machine path in the release libraries
     add_compile_options(-ffile-prefix-map=${REPO_ROOT}=.)
+    # the NDK's own headers too: their absolute paths end up in the debug information, from which
+    # the linker computes the build ID that stays in the stripped library, so it would depend on
+    # where the SDK is installed
+    add_compile_options(-ffile-prefix-map=${ANDROID_NDK}=/ndk)
 endif()
 
 # ---------------------------------------------------------------- libusb

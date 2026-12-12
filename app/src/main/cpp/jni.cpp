@@ -166,7 +166,7 @@ JNIEXPORT void JNICALL FN(setGain)(JNIEnv*, jobject, jint g) { E().setGain(g); }
 JNIEXPORT void JNICALL FN(setPpm)(JNIEnv*, jobject, jint p) { E().setPpm(p); }
 JNIEXPORT void JNICALL FN(setAfc)(JNIEnv*, jobject, jboolean on) { E().analog.setAfc(on); }
 JNIEXPORT jfloat JNICALL FN(afcHz)(JNIEnv*, jobject) { return E().analog.afcHz(); }
-JNIEXPORT void JNICALL FN(setSondeDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setSondeDecoder(on); }
+JNIEXPORT void JNICALL FN(setSondeDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setSondeDecoder(on); E().refreshTunerFilter(); }
 /** Sonde frames of all types since the last call, one per line:
  *  type|serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos; sats and battery empty = not sent */
 JNIEXPORT jstring JNICALL FN(sondePoll)(JNIEnv* env, jobject) {
@@ -375,7 +375,10 @@ JNIEXPORT void JNICALL FN(setM17Decoder)(JNIEnv*, jobject, jboolean on) {
  *  Each S and Y record tells all that is known of the transmission; fields not received are empty.
  *  M17: M|kind(V start / H more known / E end)|source|destination|type|CAN|encrypted|signed|latitude|longitude|originator|reflector|text
  *  (type: V voice 3200, W voice + data 1600, D data, P packet, empty = LSF not yet received; CAN -1 = unknown;
- *  each M record tells all that is known of the transmission; the text is the last field and holds no '|') */
+ *  each M record tells all that is known of the transmission; the text is the last field and holds no '|')
+ *  DMR Capacity Plus: C|cc|linked|rest LSN|site|neighbours as site:rest separated by ','|busy logical slots as
+ *  LSN:G:talk group or LSN:P:radio ID (private or data call) separated by ',' ("" none, "?" not known); 0 = not known.
+ *  At most one per poll, when a Capacity Plus CSBK came since the last one and the system was seen at least twice */
 JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
     std::string s;
     char line[160];
@@ -386,6 +389,22 @@ JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
         if (e.position) snprintf(line, sizeof line, "%.5f|%.5f|", e.latitude, e.longitude);
         s += e.position ? line : "||";
         s += field(e.alias, "|") + "\n";
+    }
+    DmrDecoder::CapacityPlus cap;
+    if (E().analog.dmr.capacityPlus(&cap)) {
+        snprintf(line, sizeof line, "C|%d|%d|%d|%d|", cap.colorCode, cap.linked ? 1 : 0, cap.rest, cap.site);
+        s += line;
+        for (int i = 0; i < cap.neighbours; i++) {
+            snprintf(line, sizeof line, "%s%d:%d", i ? "," : "", cap.neighbourSite[i], cap.neighbourRest[i]);
+            s += line;
+        }
+        s += "|";
+        if (!cap.busyKnown) s += "?";
+        for (int i = 0; cap.busyKnown && i < cap.busyCount; i++) {
+            snprintf(line, sizeof line, "%s%d:%c:%d", i ? "," : "", cap.busy[i].lsn, cap.busy[i].priv ? 'P' : 'G', cap.busy[i].id);
+            s += line;
+        }
+        s += "\n";
     }
     for (auto& e : E().analog.dpmr.poll()) {
         char k = e.kind == DpmrDecoder::Event::VoiceStart ? 'V' : e.kind == DpmrDecoder::Event::Ids ? 'I' : 'E';
@@ -418,9 +437,9 @@ JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
 JNIEXPORT void JNICALL FN(setNoiseReduction)(JNIEnv*, jobject, jint level) { E().analog.setNoiseReduction(level); }
 JNIEXPORT void JNICALL FN(setBiasTee)(JNIEnv*, jobject, jboolean on) { E().setBiasTee(on); }
 JNIEXPORT void JNICALL FN(setDirectSampling)(JNIEnv*, jobject, jboolean on) { E().setDirectSampling(on); }
-// Tuner IF filter: narrow on/off, the part of the band the display shows (or all of it), state and width
+// Tuner IF filter: narrow on/off, whole band (scanner, searches), state and width
 JNIEXPORT void JNICALL FN(setTunerFilter)(JNIEnv*, jobject, jboolean on) { E().setTunerFilter(on); }
-JNIEXPORT void JNICALL FN(setTunerFilterView)(JNIEnv*, jobject, jlong lo, jlong hi, jboolean whole) { E().setTunerFilterView(lo, hi, whole); }
+JNIEXPORT void JNICALL FN(setTunerFilterWhole)(JNIEnv*, jobject, jboolean whole) { E().setTunerFilterWhole(whole); }
 JNIEXPORT jintArray JNICALL FN(tunerFilter)(JNIEnv* env, jobject) {
     int v[2];
     E().tunerFilter(v);
@@ -452,7 +471,10 @@ JNIEXPORT void JNICALL FN(setHwFrequency)(JNIEnv*, jobject, jlong hz) { E().setH
 JNIEXPORT jlong JNICALL FN(centerFrequency)(JNIEnv*, jobject) { return E().centerFrequency(); }
 JNIEXPORT jint JNICALL FN(sampleRate)(JNIEnv*, jobject) { return (jint)E().sampleRate(); }
 
-JNIEXPORT void JNICALL FN(setDemod)(JNIEnv*, jobject, jint d, jint bw) { E().analog.setDemod((Demod)d, bw); }
+JNIEXPORT void JNICALL FN(setDemod)(JNIEnv*, jobject, jint d, jint bw) {
+    E().analog.setDemod((Demod)d, bw);
+    E().refreshTunerFilter();  // another channel width
+}
 JNIEXPORT void JNICALL FN(setSquelch)(JNIEnv*, jobject, jfloat db) { E().analog.setSquelch(db); }
 JNIEXPORT void JNICALL FN(setStereo)(JNIEnv*, jobject, jboolean on) { E().analog.setStereo(on); }
 JNIEXPORT void JNICALL FN(setDeemphasis)(JNIEnv*, jobject, jfloat us) { E().analog.setDeemphasis(us); }
@@ -501,6 +523,7 @@ JNIEXPORT void JNICALL FN(acarsSetChannels)(JNIEnv* env, jobject, jlong center, 
     std::vector<jlong> f((size_t)n);
     if (n) env->GetLongArrayRegion(freqs, 0, n, f.data());
     E().acars.setChannels(center, std::vector<int64_t>(f.begin(), f.end()));
+    E().refreshTunerFilter();  // the filter covers the channels
 }
 // ACARS messages: records of [freq i64 LE][level dB i8][parity errors u8][more u8][len u16 LE][text]
 JNIEXPORT jbyteArray JNICALL FN(acarsPoll)(JNIEnv* env, jobject) {

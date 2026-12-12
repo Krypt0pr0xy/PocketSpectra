@@ -1,13 +1,16 @@
 // Fake librtlsdr for the engine host test: delivers synthetic samples from its own thread and can
 // simulate a stalled or lost stick, so the engine's watchdog and reconnect paths can be tested.
 #include <atomic>
+#include <mutex>
 #include <chrono>
 #include <thread>
 #include <vector>
 #include "rtl-sdr.h"
 #include <cmath>
 #include <random>
-struct rtlsdr_dev { std::atomic<bool> cancel{false}; bool lost = false; uint32_t rate = 2400000; uint8_t next = 0; std::atomic<int64_t> freq{100000000}; double ph = 0; };
+#include <sys/stat.h>
+#include <unistd.h>
+struct rtlsdr_dev { int fd = -1; dev_t fdDev = 0; ino_t fdIno = 0; std::atomic<bool> cancel{false}; bool lost = false; uint32_t rate = 2400000; uint8_t next = 0; std::atomic<int64_t> freq{100000000}; double ph = 0, ph2 = 0; uint32_t bw = 0; };
 namespace fake {
 std::atomic<int> controlCalls{0};
 std::atomic<bool> stall{false};
@@ -15,10 +18,26 @@ std::atomic<uint64_t> delivered{0};
 std::atomic<bool> closedAsLost{false};
 std::atomic<bool> slowControl{false};
 std::atomic<int64_t> txFreq{0};
+std::atomic<int64_t> tx2Freq{0};  // a second, weaker tone (a whistle beside the carrier)
+std::atomic<int> tx2Amp{12};
 std::atomic<int64_t> lastFreq{-1};  // last frequency sent to the stick
 std::atomic<bool> hang{false};
+// tuner filter: the last request, the width in force as librtlsdr would apply it (request, or the
+// rate when 0; the sample rate re-applies the stored request), requests so far, failing writes
 std::atomic<int64_t> lastBw{-1};
+std::atomic<int64_t> appliedBw{-1};
 std::atomic<int> bwCalls{0};
+std::atomic<bool> bwFails{false};
+// One stick that hangs while the others keep streaming; its reader ignores cancel until released.
+std::atomic<rtlsdr_dev*> lastOpened{nullptr};
+std::atomic<rtlsdr_dev*> hangDev{nullptr};
+std::atomic<int> readersInside{0};
+// When read_async returns, librtlsdr cancels and reaps its transfers on the descriptor it was given.
+// The fake checks that this descriptor does not name the file of a stick opened after it.
+std::atomic<int> foreignFdUse{0};
+std::mutex filesMtx;
+std::vector<std::pair<dev_t, ino_t>> files;  // every stick file opened so far
+std::atomic<int> lastClosedFd{-1};
 }
 using namespace std::chrono;
 static int ctl() {
@@ -27,9 +46,20 @@ static int ctl() {
     return 0;
 }
 extern "C" {
-int rtlsdr_open_fd(rtlsdr_dev_t** d, int) { *d = new rtlsdr_dev; return 0; }
+int rtlsdr_open_fd(rtlsdr_dev_t** d, int fd) {
+    *d = new rtlsdr_dev;
+    struct stat st{};
+    if (fstat(fd, &st) == 0) {
+        (*d)->fd = fd; (*d)->fdDev = st.st_dev; (*d)->fdIno = st.st_ino;
+        std::lock_guard<std::mutex> l(fake::filesMtx);
+        fake::files.push_back({st.st_dev, st.st_ino});
+    }
+    fake::lastOpened = *d;
+    return 0;
+}
 int rtlsdr_close(rtlsdr_dev_t* d) {
     fake::closedAsLost = d->lost;
+    fake::lastClosedFd = d->fd;
     if (!d->lost) std::this_thread::sleep_for(milliseconds(50));  // deinit register writes
     delete d; return 0;
 }
@@ -45,17 +75,29 @@ int rtlsdr_get_freq_correction(rtlsdr_dev_t*) { return 1; }
 int rtlsdr_set_bias_tee(rtlsdr_dev_t*, int) { return ctl(); }
 int rtlsdr_set_direct_sampling(rtlsdr_dev_t*, int) { return ctl(); }
 int rtlsdr_set_center_freq(rtlsdr_dev_t* d, uint32_t f) { d->freq = f; fake::lastFreq = f; return ctl(); }
-int rtlsdr_set_sample_rate(rtlsdr_dev_t* d, uint32_t r) { d->rate = r; return ctl(); }
-int rtlsdr_set_tuner_bandwidth(rtlsdr_dev_t*, uint32_t bw) { fake::lastBw = bw; fake::bwCalls++; return ctl(); }
+int rtlsdr_set_sample_rate(rtlsdr_dev_t* d, uint32_t r) {
+    d->rate = r;
+    fake::appliedBw = d->bw > 0 ? d->bw : r;  // librtlsdr: set_bw(dev->bw > 0 ? dev->bw : rate)
+    return ctl();
+}
+int rtlsdr_set_tuner_bandwidth(rtlsdr_dev_t* d, uint32_t bw) {
+    fake::bwCalls++;
+    if (fake::bwFails) { ctl(); return -1; }
+    fake::lastBw = bw;
+    d->bw = bw;
+    fake::appliedBw = bw > 0 ? bw : d->rate;
+    return ctl();
+}
 int rtlsdr_reset_buffer(rtlsdr_dev_t*) { return ctl(); }
 int rtlsdr_cancel_async(rtlsdr_dev_t* d) { d->cancel = true; return 0; }
 int rtlsdr_read_async(rtlsdr_dev_t* d, rtlsdr_read_async_cb_t cb, void* ctx, uint32_t, uint32_t len) {
     d->cancel = false;
+    fake::readersInside++;
     std::vector<uint8_t> buf(len);
     auto period = microseconds((int64_t)len * 1000000 / (2 * d->rate));
     auto t = steady_clock::now();
-    while (!d->cancel || fake::hang) {
-        if (fake::stall || fake::hang) {  // hung stick: no data, but cancel still works (≤1 s like libusb)
+    while (!d->cancel || fake::hang || fake::hangDev == d) {
+        if (fake::stall || fake::hang || fake::hangDev == d) {  // hung stick: no data, but cancel still works (≤1 s like libusb)
             std::this_thread::sleep_for(milliseconds(20));
             continue;
         }
@@ -63,10 +105,12 @@ int rtlsdr_read_async(rtlsdr_dev_t* d, rtlsdr_read_async_cb_t cb, void* ctx, uin
             static std::mt19937 rng(1);
             std::normal_distribution<float> noise(0.f, 2.f);
             double w = 2 * M_PI * (double)(fake::txFreq - d->freq) / d->rate;
+            double w2 = 2 * M_PI * (double)(fake::tx2Freq - d->freq) / d->rate, a2 = fake::tx2Freq ? fake::tx2Amp.load() : 0;
             for (size_t i = 0; i + 1 < buf.size(); i += 2) {
                 d->ph += w;
-                buf[i] = (uint8_t)std::lround(127.5 + 40 * std::cos(d->ph) + noise(rng));
-                buf[i + 1] = (uint8_t)std::lround(127.5 + 40 * std::sin(d->ph) + noise(rng));
+                d->ph2 += w2;
+                buf[i] = (uint8_t)std::lround(127.5 + 40 * std::cos(d->ph) + a2 * std::cos(d->ph2) + noise(rng));
+                buf[i + 1] = (uint8_t)std::lround(127.5 + 40 * std::sin(d->ph) + a2 * std::sin(d->ph2) + noise(rng));
             }
         } else {
             for (auto& b : buf) b = d->next++;
@@ -76,6 +120,13 @@ int rtlsdr_read_async(rtlsdr_dev_t* d, rtlsdr_read_async_cb_t cb, void* ctx, uin
         t += period;
         std::this_thread::sleep_until(t);
     }
+    struct stat st{};  // the transfers are reaped on d->fd: it must not name another stick's file
+    if (d->fd >= 0 && fstat(d->fd, &st) == 0 && (st.st_dev != d->fdDev || st.st_ino != d->fdIno)) {
+        std::lock_guard<std::mutex> l(fake::filesMtx);
+        for (auto& f : fake::files)
+            if (f.first == st.st_dev && f.second == st.st_ino) fake::foreignFdUse++;
+    }
+    fake::readersInside--;
     return 0;
 }
 }

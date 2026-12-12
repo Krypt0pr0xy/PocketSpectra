@@ -8,6 +8,9 @@
          uses the plain platform calls throughout -->
     <issue id="UseKtx" severity="ignore" />
     <!-- new with the lint of AGP 8.9: reports stopService(Intent(...)) as if the Intent were a
-         lambda that has to be the same instance; stopService matches by component, not by instance -->
-    <issue id="ImplicitSamInstance" severity="ignore" />
+         lambda that has to be the same instance; stopService matches by component, not by
+         instance. Only these calls are ignored: a real case elsewhere is still reported. -->
+    <issue id="ImplicitSamInstance">
+        <ignore regexp="stopService" />
+    </issue>
 </lint>

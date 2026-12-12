@@ -118,3 +118,9 @@ es {0} señales de radio recibidas, {1} de ellas de un dispositivo conocido. Las
 fr {0} signaux radio reçus, dont {1} d'un appareil connu. Les signaux inconnus (télécommandes, radios, LoRa…) apparaissent dans l'analyse des signaux.
 pt {0} sinais de rádio recebidos, {1} deles de um dispositivo conhecido. Sinais desconhecidos (ex. controles remotos, rádios, LoRa) aparecem na análise de sinais.
 zh 已收到 {0} 个无线信号，其中 {1} 个来自已知设备。未知信号（如遥控器、对讲机、LoRa）可在信号分析中查看。
+#1312
+en Switch the interference filter off entirely, also your own marks
+es Apagar del todo el filtro de interferencias, también tus propias marcas
+fr Désactiver entièrement le filtre des parasites, y compris vos propres marques
+pt Desligar totalmente o filtro de interferências, também as suas próprias marcações
+zh 完全关闭干扰过滤器，包括你自己标记的干扰

@@ -3657,6 +3657,54 @@ es Código de color {0}
 fr Code couleur {0}
 pt Código de cor {0}
 zh 色码 {0}
+@ Motorola-Bündelfunk: angezeigt wird, was das Relais über sich selbst sendet. Die App bleibt auf dieser Frequenz und folgt dem Ruhekanal nicht.
+en Motorola trunked radio: shown is what the repeater broadcasts about itself. The app stays on this frequency and does not follow the rest channel.
+es Radio troncal de Motorola: se muestra lo que el repetidor difunde sobre sí mismo. La app se queda en esta frecuencia y no sigue el canal de reposo.
+fr Radio à ressources partagées Motorola : est affiché ce que le relais diffuse sur lui-même. L’app reste sur cette fréquence et ne suit pas le canal de repos.
+pt Rádio troncalizado da Motorola: mostra-se o que a repetidora difunde sobre si mesma. O app fica nesta frequência e não segue o canal de repouso.
+zh 摩托罗拉集群通信：显示的是中继台关于自身的广播。应用停留在此频率，不跟随空闲信道。
+@ Ruhekanal LSN {0}: Relais {1}, Zeitschlitz {2}
+en Rest channel LSN {0}: repeater {1}, time slot {2}
+es Canal de reposo LSN {0}: repetidor {1}, intervalo {2}
+fr Canal de repos LSN {0} : relais {1}, intervalle {2}
+pt Canal de repouso LSN {0}: repetidora {1}, intervalo {2}
+zh 空闲信道 LSN {0}：中继台 {1}，时隙 {2}
+@ Belegte Kanäle: nicht bekannt
+en Busy channels: not known
+es Canales ocupados: desconocido
+fr Canaux occupés : inconnu
+pt Canais ocupados: desconhecido
+zh 占用信道：未知
+@ Keine belegten Kanäle
+en No busy channels
+es Ningún canal ocupado
+fr Aucun canal occupé
+pt Nenhum canal ocupado
+zh 无占用信道
+@ LSN {0} (Relais {1}, Zeitschlitz {2}): Einzel- oder Datenruf an {3}
+en LSN {0} (repeater {1}, time slot {2}): private or data call to {3}
+es LSN {0} (repetidor {1}, intervalo {2}): llamada privada o de datos a {3}
+fr LSN {0} (relais {1}, intervalle {2}) : appel privé ou de données vers {3}
+pt LSN {0} (repetidora {1}, intervalo {2}): chamada privada ou de dados para {3}
+zh LSN {0}（中继台 {1}，时隙 {2}）：个呼或数据呼叫至 {3}
+@ LSN {0} (Relais {1}, Zeitschlitz {2}): Sprechgruppe {3}
+en LSN {0} (repeater {1}, time slot {2}): talk group {3}
+es LSN {0} (repetidor {1}, intervalo {2}): grupo de conversación {3}
+fr LSN {0} (relais {1}, intervalle {2}) : groupe de conversation {3}
+pt LSN {0} (repetidora {1}, intervalo {2}): grupo de conversa {3}
+zh LSN {0}（中继台 {1}，时隙 {2}）：通话组 {3}
+@ Standort {0}
+en Site {0}
+es Sitio {0}
+fr Site {0}
+pt Site {0}
+zh 站点 {0}
+@ Nachbarstandorte: {0}
+en Neighbouring sites: {0}
+es Sitios vecinos: {0}
+fr Sites voisins : {0}
+pt Sites vizinhos: {0}
+zh 相邻站点：{0}
 @ Sprache 3200
 en Voice 3200
 es Voz 3200
@@ -6316,12 +6364,12 @@ es Filtro del sintonizador estrecho
 fr Filtre du tuner étroit
 pt Filtro do sintonizador estreito
 zh 收窄调谐器滤波器
-@ Stellt das Filter im Tuner so eng, wie die Funktion und der sichtbare Teil des Spektrums erlauben. Starke Sender und Störlinien außerhalb davon erreichen den Stick dann nicht. Was im Empfangskanal liegt, bleibt; die App filtert nichts heraus.
-en Sets the filter in the tuner as narrow as the function and the visible part of the spectrum allow. Strong stations and interference lines outside it then do not reach the stick. Whatever lies in the receive channel stays; the app filters nothing out.
-es Ajusta el filtro del sintonizador tan estrecho como lo permiten la función y la parte visible del espectro. Las emisoras fuertes y las líneas de interferencia fuera de él ya no llegan al stick. Lo que está en el canal de recepción se queda; la app no filtra nada.
-fr Règle le filtre du tuner aussi étroit que le permettent la fonction et la partie visible du spectre. Les stations fortes et les raies parasites en dehors n'atteignent alors plus la clé. Ce qui se trouve dans le canal de réception reste ; l'appli ne filtre rien.
-pt Ajusta o filtro do sintonizador tão estreito quanto a função e a parte visível do espectro permitem. Estações fortes e linhas de interferência fora dele não chegam ao stick. O que está no canal de recepção fica; o app não filtra nada.
-zh 将调谐器中的滤波器设得尽可能窄，以当前功能和频谱可见部分为限。其外的强电台和干扰谱线不会进入接收棒。接收信道内的信号保持不变；应用不会滤除任何东西。
+@ Stellt das ZF-Filter im Tuner so eng, wie die laufende Funktion es braucht. Es liegt hinter Vorverstärker und Mischer und hält starke Signale außerhalb davon vom ZF-Verstärker und vom Wandler fern; nahe an seinen Rändern dämpft es nur wenig. Was im Empfangskanal liegt, bleibt; die App filtert nichts heraus. Das Spektrum zeigt den Bereich außerhalb des Filters gedämpft. Aus: das Filter ist so breit wie das ganze Band.
+en Sets the IF filter in the tuner as narrow as the running function needs. It sits after the preamplifier and the mixer and keeps strong signals outside it away from the IF amplifier and the converter; near its edges it attenuates only a little. Whatever lies in the receive channel stays; the app filters nothing out. The spectrum shows the range outside the filter attenuated. Off: the filter is as wide as the whole band.
+es Ajusta el filtro de FI del sintonizador tan estrecho como lo necesita la función en curso. Está detrás del preamplificador y del mezclador y aleja las señales fuertes de fuera de él del amplificador de FI y del convertidor; cerca de sus bordes atenúa poco. Lo que está en el canal de recepción se queda; la app no filtra nada. El espectro muestra atenuada la zona fuera del filtro. Apagado: el filtro es tan ancho como toda la banda.
+fr Règle le filtre FI du tuner aussi étroit que la fonction en cours le demande. Il se trouve après le préamplificateur et le mélangeur et tient les signaux forts hors de lui à l'écart de l'amplificateur FI et du convertisseur ; près de ses bords, il n'atténue que peu. Ce qui se trouve dans le canal de réception reste ; l'appli ne filtre rien. Le spectre montre atténuée la zone hors du filtre. Désactivé : le filtre est aussi large que toute la bande.
+pt Ajusta o filtro de FI do sintonizador tão estreito quanto a função em curso precisa. Fica depois do pré-amplificador e do misturador e afasta os sinais fortes fora dele do amplificador de FI e do conversor; perto das bordas atenua pouco. O que está no canal de recepção fica; o app não filtra nada. O espectro mostra atenuada a faixa fora do filtro. Desligado: o filtro é tão largo quanto toda a banda.
+zh 将调谐器中的中频滤波器设得与当前功能所需一样窄。它位于前置放大器和混频器之后，使其外的强信号远离中频放大器和模数转换器；在其边缘附近衰减很小。接收信道内的信号保持不变；应用不会滤除任何东西。频谱中滤波器外的范围显示为衰减。关闭：滤波器与整个频段同宽。
 @ Hardware
 en Hardware
 es Hardware
@@ -6491,18 +6539,18 @@ es Creando informe …
 fr Création du rapport …
 pt Criando relatório …
 zh 正在生成报告 …
-@ Jetzt {0} MHz breit
-en Now {0} MHz wide
-es Ahora {0} MHz de ancho
-fr Actuellement {0} MHz de large
-pt Agora {0} MHz de largura
-zh 当前宽度 {0} MHz
-@ Jetzt {0} MHz breit, so breit wie das Band
-en Now {0} MHz wide, as wide as the band
-es Ahora {0} MHz de ancho, tanto como la banda
-fr Actuellement {0} MHz de large, autant que la bande
-pt Agora {0} MHz de largura, tão largo quanto a banda
-zh 当前宽度 {0} MHz，与频段同宽
+@ Jetzt {0} MHz breit, eng für die laufende Funktion. Außerhalb der gestrichelten Linien im Spektrum ist das Band gedämpft.
+en Now {0} MHz wide, narrow for the running function. Outside the dashed lines in the spectrum the band is attenuated.
+es Ahora {0} MHz de ancho, estrecho para la función en curso. Fuera de las líneas discontinuas del espectro la banda está atenuada.
+fr Actuellement {0} MHz de large, étroit pour la fonction en cours. Hors des lignes pointillées du spectre, la bande est atténuée.
+pt Agora {0} MHz de largura, estreito para a função em curso. Fora das linhas tracejadas do espectro a banda está atenuada.
+zh 当前宽度 {0} MHz，按当前功能收窄。频谱中虚线以外的频段被衰减。
+@ Jetzt {0} MHz breit: automatisch, so breit wie die Abtastrate
+en Now {0} MHz wide: automatic, as wide as the sample rate
+es Ahora {0} MHz de ancho: automático, tan ancho como la frecuencia de muestreo
+fr Actuellement {0} MHz de large : automatique, aussi large que la fréquence d'échantillonnage
+pt Agora {0} MHz de largura: automático, tão largo quanto a taxa de amostragem
+zh 当前宽度 {0} MHz：自动，与采样率同宽
 @ Dieser Tuner hat kein einstellbares Filter.
 en This tuner has no adjustable filter.
 es Este sintonizador no tiene un filtro ajustable.
@@ -6527,6 +6575,12 @@ es Durante la reproducción no hay sintonizador.
 fr Pendant la lecture, il n'y a pas de tuner.
 pt Durante a reprodução não há sintonizador.
 zh 回放时没有调谐器。
+@ Der Stick hat die Filterbreite nicht übernommen; sie ist gerade unbekannt.
+en The stick did not take the filter width; it is unknown right now.
+es El stick no aceptó el ancho del filtro; ahora mismo es desconocido.
+fr La clé n'a pas pris la largeur du filtre ; elle est inconnue pour le moment.
+pt O stick não aceitou a largura do filtro; neste momento é desconhecida.
+zh 接收棒未接受滤波器宽度；目前宽度未知。
 @ Noch keine Messung. Hör kurz einen UKW-Sender mit RDS oder ein DAB+-Programm.
 en No measurement yet. Listen briefly to an FM station with RDS or a DAB+ programme.
 es Aún no hay medición. Escucha un momento una emisora FM con RDS o un programa DAB+.
@@ -7335,12 +7389,12 @@ es Actualizaciones de esta versión de prueba
 fr Mises à jour de cette version de test
 pt Atualizações desta versão de teste
 zh 此测试版的更新
-@ Nur wenn du in den Einstellungen „Nach Updates suchen“ antippst, und beim Start, solange „Beim Start nach Updates suchen“ eingeschaltet ist. Heruntergeladen wird erst nach „Installieren“.
-en Only when you tap “Check for updates” in the settings, and at start while “Check for updates at start” is on. The download starts only after “Install”.
-es Solo cuando tocas «Buscar actualizaciones» en los ajustes, y al iniciar mientras «Buscar actualizaciones al iniciar» esté activado. La descarga empieza solo tras «Instalar».
-fr Uniquement quand vous touchez « Rechercher des mises à jour » dans les paramètres, et au démarrage tant que « Rechercher des mises à jour au démarrage » est activé. Le téléchargement ne commence qu’après « Installer ».
-pt Só quando você toca em “Verificar atualizações” nos ajustes, e ao iniciar enquanto “Verificar atualizações ao iniciar” estiver ativado. O download só começa depois de “Instalar”.
-zh 仅在你于设置中点按“检查更新”时，以及在“启动时检查更新”开启期间启动时。只有点按“安装”后才会下载。
+@ Nur wenn du in den Einstellungen „Nach Updates suchen“ antippst, und beim Start, solange „Beim Start nach Updates suchen“ eingeschaltet ist. Übertragen wird nur die Anfrage nach der neuesten Version, als Kennung „PocketSpectra-Android“ statt Gerätemodell und Android-Version. Heruntergeladen wird erst nach „Installieren“.
+en Only when you tap “Check for updates” in the settings, and at start while “Check for updates at start” is on. Only the request for the latest version is sent, identified as “PocketSpectra-Android” instead of device model and Android version. The download starts only after “Install”.
+es Solo cuando tocas «Buscar actualizaciones» en los ajustes, y al iniciar mientras «Buscar actualizaciones al iniciar» esté activado. Solo se envía la consulta de la versión más reciente, identificada como «PocketSpectra-Android» en lugar del modelo del dispositivo y la versión de Android. La descarga empieza solo tras «Instalar».
+fr Uniquement quand vous touchez « Rechercher des mises à jour » dans les paramètres, et au démarrage tant que « Rechercher des mises à jour au démarrage » est activé. Seule la demande de la dernière version est envoyée, identifiée comme « PocketSpectra-Android » au lieu du modèle de l’appareil et de la version d’Android. Le téléchargement ne commence qu’après « Installer ».
+pt Só quando você toca em “Verificar atualizações” nos ajustes, e ao iniciar enquanto “Verificar atualizações ao iniciar” estiver ativado. Só é enviada a consulta da versão mais recente, identificada como “PocketSpectra-Android” em vez do modelo do aparelho e da versão do Android. O download só começa depois de “Instalar”.
+zh 仅在你于设置中点按“检查更新”时，以及在“启动时检查更新”开启期间启动时。只发送对最新版本的查询，标识为“PocketSpectra-Android”，不发送设备型号和 Android 版本。只有点按“安装”后才会下载。
 @ Suche Update …
 en Checking for update …
 es Buscando actualización …

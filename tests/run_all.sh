@@ -5,8 +5,9 @@
 #   dab    real DAB+ recording (Melbourne 9A) through DabRx + welle.io
 #   ism    real sensor recordings through FifoWriter -> rtl_433
 #   adsb   real Mode-S recording, live-paced through a FIFO -> dump1090
-#   tunerfilter  width of the tuner's IF filter: the mirror of the driver's steps against the bundled
-#          r82xx_set_bandwidth() itself, and the width each function asks for
+#   tunerfilter  width of the tuner's IF filter: the mirror of the driver's steps and its centred IF
+#          against the bundled r82xx_set_bandwidth() itself, and the width each function asks for;
+#          the SNR noise floor of WfmMonitor only inside the filter
 #   nr     noise reduction: tone in noise, clean tone, bypass
 #   wfm    UKW: automatic filter width against neighbours, stereo blend, carrier offset for the calibration
 #   snr    global SNR display: true in-channel SNR of FM/AM stations vs. the shown value
@@ -144,7 +145,7 @@ for t in $TESTS; do
       g++ -O2 -std=c++17 -I$D -o $D/t $D/scan_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t ${SCAN_ARGS:-} ;;
     tunerfilter)
-      D=$(stage tunerfilter tuner_filter.h)
+      D=$(stage tunerfilter tuner_filter.h wfm_monitor.h common.h)
       cp $T/tunerfilter/main.cpp $D/
       cc -O2 -c -I$ROOT/third_party/rtl-sdr/include -o $D/r82xx.o $ROOT/third_party/rtl-sdr/src/tuner_r82xx.c
       g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/rtl-sdr/include -o $D/t $D/main.cpp $D/r82xx.o
@@ -215,8 +216,12 @@ for t in $TESTS; do
       g++ -O2 -std=c++17 -I$D -o $D/t $D/dmr_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t
       # sample positions across 2^31 and 2^32 with every `long` of the decoder made 32 bits, as on
-      # armeabi-v7a, under AddressSanitizer and UndefinedBehaviorSanitizer
-      for f in dmr.h dmr.cpp; do perl -pe 's/long long/LL_KEEP/g; s/\blong\b/int32_t/g; s/LL_KEEP/long long/g' $APP/$f > $D/$f; done
+      # armeabi-v7a, under AddressSanitizer and UndefinedBehaviorSanitizer. This models only the word
+      # `long` written in the decoder; it is still a 64-bit build and cannot see a library call that
+      # takes `long` given a 64-bit value. labs() is ruled out by the check below; for lround(),
+      # lrint() and the like only reading the code helps (the decoders use llround() on positions).
+      if grep -nE '\b(std::)?labs\(' $APP/dmr.cpp $APP/dpmr.cpp; then echo "   FAIL labs() on a 64-bit value: 32 bits on armeabi-v7a, use llabs()"; exit 1; fi
+      for f in dmr.h dmr.cpp voice_out.h; do perl -pe 's/long long/LL_KEEP/g; s/\blong\b/int32_t/g; s/LL_KEEP/long long/g' $APP/$f > $D/$f; done
       g++ -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -std=c++17 -I$D -o $D/t32 $D/dmr_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t32 --wrap ;;
     mbelib)
@@ -232,7 +237,7 @@ for t in $TESTS; do
       g++ -O2 -std=c++17 -I$D -o $D/t $D/dpmr_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t
       # sample positions across 2^31 and 2^32 with every `long` of the decoder made 32 bits, as on
-      # armeabi-v7a, under AddressSanitizer and UndefinedBehaviorSanitizer
+      # armeabi-v7a, under AddressSanitizer and UndefinedBehaviorSanitizer (only the word `long`, see dmr)
       for f in dpmr.h dpmr.cpp; do perl -pe 's/long long/LL_KEEP/g; s/\blong\b/int32_t/g; s/LL_KEEP/long long/g' $APP/$f > $D/$f; done
       g++ -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -std=c++17 -I$D -o $D/t32 $D/dpmr_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       $D/t32 --wrap ;;

@@ -8,6 +8,9 @@
 //     offset, clock error, the other polarity; noise sweep (table)
 //   - what is not read: grants, registrations, affiliations, vendor and protected TSBKs are
 //     dropped by opcode before parsing, voice and data carriers are only counted by DUID,
+//   - what a subscriber unit sends inbound (the same opcodes carry its address there) is not
+//     decoded: neither back to back with inbound status symbols nor as single transmissions,
+//   - two stations on one channel: values are kept per NAC, never mixed,
 //   - noise alone, the other digital signals against every decoder, random input.
 // Usage: p25_test [DMR samples from dmr_test --samples] [--fuzz seconds] [--noise seconds]
 #define NETID_P25
@@ -162,11 +165,15 @@ static void control() {
         int ex = 0;
         for (int v : sent.excluded) ex += v;
         const long long drop = r.st.dropped[0] + r.st.dropped[1] + r.st.dropped[2];
-        CHECK(siteOk(r.site, cfg) && r.st.locked && r.st.crcErrors <= 2 && drop >= ex - 6 && drop <= ex && r.st.parsed <= sent.broadcasts && r.st.parsed >= sent.broadcasts - 12,
-              "%s: NAC %03X WACN %05X System %03X RFSS %d Zelle %d, Steuerkanal %.5f MHz, %zu Nachbarn; %lld TSDU, %lld TSBK, %lld CRC-Fehler, "
-              "%lld gelesen (gesendet %d Rundsendungen), %lld nach Opcode verworfen (gesendet %d), Ablage %.0f Hz, invertiert %d",
+        // up to 4 TSDUs lost while the receiver settles, then the first kOutboundFrames - 1 are only
+        // counted (not yet known to be a control channel), each with 2 broadcasts and 1 excluded block
+        const long long skip = r.st.notOutbound;
+        CHECK(siteOk(r.site, cfg) && r.st.locked && r.st.outbound && skip == P25Decoder::kOutboundFrames - 1 && r.st.crcErrors <= 2 &&
+                  drop >= ex - 6 - skip && drop <= ex - skip && r.st.parsed <= sent.broadcasts - 2 * skip && r.st.parsed >= sent.broadcasts - 12 - 2 * skip,
+              "%s: NAC %03X WACN %05X System %03X RFSS %d Zelle %d, Steuerkanal %.5f MHz, %zu Nachbarn; %lld TSDU (%lld vor der Bestätigung als Steuerkanal "
+              "nicht decodiert), %lld TSBK, %lld CRC-Fehler, %lld gelesen (gesendet %d Rundsendungen), %lld nach Opcode verworfen (gesendet %d), Ablage %.0f Hz, invertiert %d",
               k.name, r.site.nac, r.site.wacn, r.site.sysid, r.site.rfss, r.site.site, r.site.frequencyOf(r.site.channel) / 1e6, r.site.adjacent.size(),
-              r.st.du[P25Decoder::DuTsdu], r.st.tsbks, r.st.crcErrors, r.st.parsed, sent.broadcasts, drop, ex, r.st.freqErrHz, r.st.inverted);
+              r.st.du[P25Decoder::DuTsdu], skip, r.st.tsbks, r.st.crcErrors, r.st.parsed, sent.broadcasts, drop, ex, r.st.freqErrHz, r.st.inverted);
     }
 }
 
@@ -175,18 +182,23 @@ static void excludedKinds() {
     {
         // only excluded blocks: grants, registrations, affiliations, vendor, protected
         p25tx::Carrier c;
-        int sent[p25tx::ExcludedCount] = {};
+        int sent[p25tx::ExcludedCount] = {};  // after the first kOutboundFrames - 1 TSDUs, which are only counted
         for (int t = 0; t < 60; t++) {
             std::vector<std::vector<uint8_t>> blocks;
-            for (int i = 0; i < 3; i++) { int k = (3 * t + i) % p25tx::ExcludedCount; blocks.push_back(p25tx::excluded(k)); sent[k]++; }
+            for (int i = 0; i < 3; i++) {
+                int k = (3 * t + i) % p25tx::ExcludedCount;
+                blocks.push_back(p25tx::excluded(k));
+                if (t >= P25Decoder::kOutboundFrames - 1) sent[k]++;
+            }
             c.tsdu(0x293, blocks);
         }
         Rx r = receive(iq(c.d, 0, 0.02f));
         int byOpcode = 0;
         for (int k = 0; k < p25tx::Vendor; k++) byOpcode += sent[k];
-        CHECK(r.st.parsed == 0 && !r.site.nsb && !r.site.rfssValid && r.site.adjacent.empty() && r.st.dropped[P25Decoder::DropOpcode] == byOpcode &&
+        CHECK(r.st.parsed == 0 && !r.site.nsb && !r.site.rfssValid && r.site.adjacent.empty() && r.st.notOutbound == P25Decoder::kOutboundFrames - 1 &&
+                  r.st.dropped[P25Decoder::DropOpcode] == byOpcode &&
                   r.st.dropped[P25Decoder::DropVendor] == sent[p25tx::Vendor] && r.st.dropped[P25Decoder::DropProtected] == sent[p25tx::Protected],
-              "nur Zuteilungen, Anmeldungen, Gruppenzuordnungen, Herstellerblöcke, geschützte Blöcke (180 TSBK): 0 gelesen, verworfen nach Opcode %lld (%d), "
+              "nur Zuteilungen, Anmeldungen, Gruppenzuordnungen, Herstellerblöcke, geschützte Blöcke (180 TSBK, die der ersten 3 TSDUs vor der Bestätigung als Steuerkanal nur gezählt): 0 gelesen, verworfen nach Opcode %lld (%d), "
               "Hersteller %lld (%d), geschützt %lld (%d); NAC %03X bleibt sichtbar",
               r.st.dropped[P25Decoder::DropOpcode], byOpcode, r.st.dropped[P25Decoder::DropVendor], sent[p25tx::Vendor],
               r.st.dropped[P25Decoder::DropProtected], sent[p25tx::Protected], r.site.nac);
@@ -211,6 +223,124 @@ static void excludedKinds() {
               r.site.nac, r.st.du[P25Decoder::DuHdu], sent[P25Decoder::DuHdu], r.st.du[P25Decoder::DuLdu], sent[P25Decoder::DuLdu],
               r.st.du[P25Decoder::DuTdulc], sent[P25Decoder::DuTdulc], r.st.du[P25Decoder::DuTdu], sent[P25Decoder::DuTdu], r.st.du[P25Decoder::DuPdu], sent[P25Decoder::DuPdu]);
     }
+}
+
+// Own generator for the sample-level cases below, so they give the same samples with every
+// standard library (xorshift64* and Box-Muller)
+struct Gauss {
+    uint64_t s;
+    explicit Gauss(uint64_t seed) : s(seed) {}
+    double uniform() {
+        s ^= s >> 12; s ^= s << 25; s ^= s >> 27;
+        return (double)((s * 2685821657736338717ULL) >> 11) * (1.0 / 9007199254740992.0);
+    }
+    double operator()() {
+        const double u = 1 - uniform(), v = uniform();
+        return std::sqrt(-2 * std::log(u)) * std::cos(2 * M_PI * v);
+    }
+};
+
+// dibits -> complex channel samples at 48 kS/s (amplitude 1, complex noise), appended to x
+static void channelIq(const p25tx::Dibits& d, float noise, Gauss& g, std::vector<std::complex<float>>& x) {
+    const auto dev = p25tx::c4fm(d, P25Decoder::kRate);
+    double ph = 0;
+    for (double f : dev) {
+        ph += 2 * M_PI * f / P25Decoder::kRate;
+        x.emplace_back((float)(std::cos(ph) + noise * g()), (float)(std::sin(ph) + noise * g()));
+    }
+}
+
+static P25Decoder::Stats feedAll(P25Decoder& d, const std::vector<std::complex<float>>& x) {
+    for (size_t i = 0; i < x.size(); i += 4800) d.feed(x.data() + i, std::min<size_t>(4800, x.size() - i));
+    return d.stats();
+}
+
+// What a subscriber unit sends inbound: authentication blocks whose opcodes (0x38, 0x3A, 0x3B, MFID
+// 0) are site broadcasts on the outbound channel, carrying the unit address 0xABCDEF
+static std::vector<std::vector<uint8_t>> inboundBlocks() {
+    std::vector<std::vector<uint8_t>> out;
+    for (int op : {0x3B, 0x38, 0x3A}) {
+        p25tx::Writer w;
+        w.put(2, 6, op); w.put(16, 8, 0x12); w.put(24, 24, 0x00ABCD); w.put(56, 24, 0xABCDEF);
+        out.emplace_back(w.b, w.b + 12);
+    }
+    return out;
+}
+
+static void uplink() {
+    printf("Eingangskanal (Geräte an die Station):\n");
+    auto blocks = inboundBlocks();
+    auto none = [](const P25Decoder::Site& s) { return !s.valid && !s.nsb && !s.rfssValid && !s.ssb && s.adjacent.empty(); };
+    {
+        // a unit sending its blocks back to back, with the status symbols of an inbound transmission
+        Gauss g(31);
+        p25tx::Carrier c;
+        c.status = 2;
+        for (int rep = 0; rep < 12; rep++)
+            for (auto& b : blocks) c.tsdu(0x293, {b});
+        std::vector<std::complex<float>> x;
+        channelIq(c.d, 0.05f, g, x);
+        P25Decoder d;
+        const auto st = feedAll(d, x);
+        CHECK(st.du[P25Decoder::DuTsdu] == 36 && st.parsed == 0 && st.tsbks == 0 && st.notOutbound == 36 && none(d.site()),
+              "36 TSDUs eines Geräts ohne Lücke (Statussymbole 10): %lld erkannt, %lld als nicht abgehend ungelesen, %lld TSBK decodiert, %lld gelesen",
+              st.du[P25Decoder::DuTsdu], st.notOutbound, st.tsbks, st.parsed);
+    }
+    {
+        // the same as single transmissions with pauses, even with the status symbols of a station
+        Gauss g(32);
+        std::vector<std::complex<float>> x;
+        for (int rep = 0; rep < 12; rep++)
+            for (auto& b : blocks) {
+                p25tx::Carrier c;
+                c.tsdu(0x293, {b});
+                channelIq(c.d, 0.05f, g, x);
+                for (int k = 0; k < 4800 + 37 * rep; k++) x.emplace_back((float)(0.05 * g()), (float)(0.05 * g()));
+            }
+        P25Decoder d;
+        const auto st = feedAll(d, x);
+        CHECK(st.du[P25Decoder::DuTsdu] == 36 && st.parsed == 0 && st.tsbks == 0 && st.notOutbound == 36 && none(d.site()),
+              "36 einzelne Sendungen mit Pausen (Statussymbole 01/11): %lld erkannt, %lld als nicht abgehend ungelesen, %lld TSBK decodiert, %lld gelesen",
+              st.du[P25Decoder::DuTsdu], st.notOutbound, st.tsbks, st.parsed);
+    }
+}
+
+static void twoSites() {
+    printf("Zwei Stationen auf einem Kanal:\n");
+    // station A, then station B with another NAC and other values throughout, back to back: once B's
+    // NAC is shown, no value of A may be shown with it, and at the end B is shown complete
+    p25tx::SiteCfg a, b;
+    b.nac = 0x2A5; b.wacn = 0xBEE08; b.sysid = 0x3A2; b.lra = 0x13; b.rfss = 5; b.site = 3; b.ccChannel = 0x4123; b.ssc = 0x71;
+    b.ids = {{4, 0x3D, 852006250, 12500, -45000000, 100}, {5, 0x34, 381000000, 12500, 10000000, 5}};
+    b.adj = {{0x3A2, 5, 9, 0x4200, 0x3}};
+    b.svcAvail = 0x0C6C01; b.svcSupp = 0x0C7C01; b.prio = 2;
+    Sent sa, sb;
+    p25tx::Dibits d = controlChannel(a, 60, sa), db = controlChannel(b, 60, sb);
+    d.insert(d.end(), db.begin(), db.end());
+    Gauss g(41);
+    std::vector<std::complex<float>> x;
+    channelIq(d, 0.05f, g, x);
+    P25Decoder dec;
+    int mixed = 0, polls = 0;
+    for (size_t i = 0; i < x.size(); i += 2400) {
+        dec.feed(x.data() + i, std::min<size_t>(2400, x.size() - i));
+        const auto s = dec.site();
+        if (s.nac != b.nac) continue;
+        polls++;
+        bool m = (s.nsb && (s.wacn == a.wacn || s.sysid == a.sysid || s.channel == a.ccChannel)) ||
+                 (s.rfssValid && (s.rfss == a.rfss || s.site == a.site || s.rfssChannel == a.ccChannel)) ||
+                 (s.ssb && (s.svcAvail == a.svcAvail || s.prio == a.prio));
+        for (auto& id : a.ids) m |= s.iden[id.iden].valid;
+        for (auto& j : s.adjacent) for (auto& k : a.adj) m |= j.site == k.site && j.rfss == k.rfss;
+        mixed += m;
+    }
+    const auto s = dec.site();
+    bool full = s.valid && s.nac == b.nac && s.nsb && s.wacn == b.wacn && s.sysid == b.sysid && s.channel == b.ccChannel && s.rfssValid &&
+                s.rfss == b.rfss && s.site == b.site && s.ssb && s.svcAvail == b.svcAvail && s.adjacent.size() == 1 && s.iden[4].valid && s.iden[5].valid;
+    for (int k = 0; k < 16; k++) full &= s.iden[k].valid == (k == 4 || k == 5);
+    CHECK(polls > 0 && mixed == 0 && full,
+          "A (NAC %03X) 4,5 s, dann B (NAC %03X) 4,5 s: %d von %d Abfragen mit NAC %03X zeigen Werte von A; am Ende B vollständig: %s",
+          a.nac, b.nac, mixed, polls, b.nac, full ? "ja" : "nein");
 }
 
 static void noiseTable() {
@@ -333,6 +463,8 @@ int main(int argc, char** argv) {
     constants();
     control();
     excludedKinds();
+    uplink();
+    twoSites();
     noiseTable();
     noiseAlone(noiseSeconds);
     matrix(dmrFiles);

@@ -126,7 +126,7 @@ Zurück zum Stick am Handy: Einstellungen → Stick-Anschluss → „USB am Hand
 
 ### 3. Server im WLAN ankündigen (optional)
 
-„Server im Netzwerk suchen“ findet einen Server auf zwei Wegen: Die App fragt die Adressen des eigenen WLANs ab, und sie hört auf Server, die sich per DNS-SD (mDNS) als `_rtl_tcp._tcp` ankündigen. Ein angekündigter Server erscheint sofort und mit seinem Namen, auch wenn er auf einem anderen Port läuft. Dazu auf dem Server Avahi installieren (`sudo apt install avahi-daemon`) und die Datei `/etc/avahi/services/rtl_tcp.service` anlegen:
+„Server im Netzwerk suchen“ findet einen Server auf zwei Wegen: Die App fragt die Adressen des eigenen WLANs ab, und sie hört auf Server, die sich per DNS-SD (mDNS) als `_rtl_tcp._tcp` ankündigen. Ein angekündigter Server erscheint sofort und mit seinem Namen, auch wenn er auf einem anderen Port läuft. Er muss im selben privaten Netz wie das Handy liegen (dieselben Adressen, die auch abgefragt werden); eine öffentliche Adresse oder ein anderes Netz wird nicht angeboten. Dazu auf dem Server Avahi installieren (`sudo apt install avahi-daemon`) und die Datei `/etc/avahi/services/rtl_tcp.service` anlegen:
 
 ```xml
 <?xml version="1.0" standalone='no'?>

@@ -10,14 +10,22 @@ import org.json.JSONObject
 class Prefs(context: Context) {
     private val p: SharedPreferences = context.getSharedPreferences("pocketspectra", Context.MODE_PRIVATE)
 
+    init {
+        // the software interference filter of 1.11-1.16.2 is gone: its switch and the lines marked by
+        // hand (per stick) are removed once
+        val old = p.all.keys.filter { it == "spurFilter" || it == "spurManual" || it.startsWith("spurManual_") }
+        if (old.isNotEmpty()) p.edit().apply { old.forEach { remove(it) } }.apply()
+    }
+
     var lastFreq: Long
         get() = p.getLong("lastFreq", 100_000_000)
         set(v) = p.edit().putLong("lastFreq", v).apply()
     var lastDemod: Demod
         get() = Demod.byId(p.getInt("lastDemod", 0))
         set(v) = p.edit().putInt("lastDemod", v.id).apply()
+    /** Tuning step; the 8330 Hz that older versions stored for 8.33 kHz is read as 8333 (on the air band grid). */
     var step: Int
-        get() = p.getInt("step", 100_000)
+        get() = p.getInt("step", 100_000).let { if (it == 8_330) 8_333 else it }
         set(v) = p.edit().putInt("step", v).apply()
     var afc: Boolean
         get() = p.getBoolean("afc", false)
@@ -93,7 +101,7 @@ class Prefs(context: Context) {
     var autoCalibrate: Boolean
         get() = p.getBoolean("auto_cal", true)
         set(v) = p.edit().putBoolean("auto_cal", v).apply()
-    /** Tuner filter as narrow as the function and the shown band allow (off: as wide as the sample rate). */
+    /** Tuner filter as narrow as the running function needs (off: as wide as the sample rate). */
     var tunerFilter: Boolean
         get() = p.getBoolean("tunerFilter", true)
         set(v) = p.edit().putBoolean("tunerFilter", v).apply()

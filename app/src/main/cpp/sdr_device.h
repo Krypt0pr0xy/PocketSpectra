@@ -42,6 +42,8 @@ public:
     virtual void cancel() = 0;
     // Skips the register writes of a clean shutdown when the stick is known to be dead.
     virtual void markLost() {}
+    // The reader hangs in readAsync() and is left behind for good (Engine::stopStream()).
+    virtual void abandon() {}
     // False once the connection is known to be broken (network source).
     virtual bool alive() { return true; }
     virtual bool isNetwork() const { return false; }
@@ -57,7 +59,7 @@ public:
 // Stick on the phone's USB port.
 class UsbSdr : public SdrDevice {
 public:
-    explicit UsbSdr(rtlsdr_dev* d) : d_(d) {}
+    UsbSdr(rtlsdr_dev* d, int fd) : d_(d), fd_(fd) {}  // owns fd: closed after the device
     ~UsbSdr() override;
     int tunerType() override;
     std::string describe() override;
@@ -75,9 +77,12 @@ public:
     int readAsync(SampleCallback cb, void* ctx, uint32_t bufLen) override;
     void cancel() override;
     void markLost() override;
+    void abandon() override;
 
 private:
     rtlsdr_dev* d_;
+    int fd_;
+    int parkWrite_ = -1;  // write end of the pipe parked on fd_ by abandon()
 };
 
 // Plays a raw recording (cu8) in real time as if it came from a stick, endlessly in a loop.
