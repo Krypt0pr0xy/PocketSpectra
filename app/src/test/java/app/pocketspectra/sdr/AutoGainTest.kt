@@ -23,6 +23,11 @@ class AutoGainTest {
     /** E4000 without its negative step: steps of up to 8 dB. */
     private val e4000 = listOf(15, 40, 65, 90, 115, 140, 165, 190, 215, 240, 290, 340, 420)
 
+    /** Tables with steps below 0 dB (librtlsdr: e4k_gains, fc0012_gains, fc0013_gains). */
+    private val e4000Full = listOf(-10) + e4000
+    private val fc0012 = listOf(-99, -40, 71, 179, 192)
+    private val fc0013 = listOf(-99, -73, -65, -63, -60, -58, -54, 58, 61, 63, 65, 67, 68, 70, 71, 179, 181, 182, 184, 186, 188, 191, 197)
+
     /** Complementary error function (Abramowitz/Stegun 7.1.26, error under 1.5e-7). */
     private fun erfc(x: Double): Double {
         val t = 1 / (1 + 0.3275911 * x)
@@ -831,5 +836,58 @@ class AutoGainTest {
         val top = fitStep(-52.0, lineDbfs = AutoGain.ANALOG.highDbfs)
         assertTrue("gains after the handheld ${after.map { it.second }.toSet()}", after.all { it.second in gains[gains.indexOf(top) - 1]..top } && s.gain == top)
         assertEquals("overs starting clipped after the handheld", 0, s.clippedStarts(o.filter { it.first > handheld[0].last }))
+    }
+
+    // --- Final check: tables with steps below 0 dB ---------------------------------------------
+
+    /**
+     * A band so loud that its own gain is a step below 0 dB: acquired there ([band]), then a strong
+     * station for 60 s pushes the gain further down. The station is remembered and forgotten like
+     * on any other table: once it is gone the gain goes back to the band's own step (a "not set"
+     * that was a negative number made every negative band gain look unset: the memory never expired).
+     */
+    private fun negativeBand(gains: List<Int>, noise: Double, band: Int, station: Double, under: Int) {
+        val s = Sim(AutoGain.ANALOG, gains, gains.last())
+        s.acquire { _, g -> reading(g, noise) }
+        assertFalse(s.ag.acquiring)
+        assertEquals("acquired", band, s.gain)
+        assertEquals("the band's own gain", band, s.ag.bandTenth)
+        s.run(10_000) { _, g -> reading(g, noise) }
+        assertEquals(band, s.gain)
+        val t0 = s.t
+        s.run(60_000) { _, g -> reading(g, noise, station) }
+        assertTrue("down for the station: ${s.gain}", s.gain <= under)
+        assertEquals("the band's own gain is kept", band, s.ag.bandTenth)
+        val end = s.t
+        s.run(2_400_000) { _, g -> reading(g, noise) }
+        assertEquals("back at the band's gain after 40 minutes", band, s.gain)
+        val back = s.trace.first { it.first > end && it.second == band }.first - end
+        assertTrue("back after $back ms", back in AutoGain.MEMORY_MS..AutoGain.MEMORY_MS + 20_000)
+        assertEquals("no change in the last half hour", 0, s.changes.count { it.first > end + AutoGain.MEMORY_MS + 30_000 })
+        assertTrue(s.changesAfter(t0) <= 6)
+    }
+
+    /** FC0013: the band at -5.4 dB, a station that clips there and fits at -9.9 dB (4.5 dB under: kept 10 minutes). */
+    @Test
+    fun negativeBandGainFc0013() = negativeBand(fc0013, noise = -20.0, band = -54, station = -1.0, under = -99)
+
+    /** FC0012: the band at -4.0 dB, a station that clips there and fits at -9.9 dB (5.9 dB under: kept 10 minutes). */
+    @Test
+    fun negativeBandGainFc0012() = negativeBand(fc0012, noise = -20.0, band = -40, station = -2.0, under = -99)
+
+    /**
+     * E4000: the band at its -1.0 dB step (the lowest), a station that clips even there; then the
+     * band turns quiet. Once the station is forgotten the gain rises from the bottom again.
+     */
+    @Test
+    fun negativeBandGainE4000() {
+        val s = Sim(AutoGain.ANALOG, e4000Full, 420)
+        s.acquire { _, g -> reading(g, -15.5) }
+        assertEquals(-10, s.gain)
+        assertEquals(-10, s.ag.bandTenth)
+        s.run(60_000) { _, g -> reading(g, -15.5, 2.0) }
+        assertEquals(-10, s.gain)
+        s.run(2_400_000) { _, g -> reading(g, -80.0) }
+        assertTrue("quiet band after the station: ${s.gain}", s.gain >= 290)
     }
 }

@@ -49,7 +49,7 @@ public:
     std::string info();
     std::vector<int> gains();
 
-    void setGain(int tenthDb);  // < 0 = automatic
+    void setGain(int tenthDb);  // kGainAuto (-1) = the tuner's AGC, every other value a fixed gain (negative steps too)
     void setPpm(int ppm);
     void setBiasTee(bool on);
     void setDirectSampling(bool on);

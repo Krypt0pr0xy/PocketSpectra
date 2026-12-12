@@ -284,8 +284,12 @@ class AutoGain(val profile: Profile) {
     private var lastStrong = Long.MIN_VALUE / 2
     private var loudWindows = 0      // slow windows in a row whose level lay over the window
 
-    /** The band's own gain: what acquisition found, moved by steps the band itself asked for (not by strong signals). */
-    var bandTenth = -1
+    /**
+     * The band's own gain: what acquisition found, moved by steps the band itself asked for (not by
+     * strong signals); null until the first reading after an acquisition. Not a sign test: E4000,
+     * FC0012 and FC0013 have real steps below 0 dB.
+     */
+    var bandTenth: Int? = null
         private set
 
     /** A remembered transmission: the highest step (0.1 dB) at which it fits, and when it was last seen. */
@@ -318,7 +322,7 @@ class AutoGain(val profile: Profile) {
         round = 0
         rounds = maxRounds
         lastStrong = Long.MIN_VALUE / 2
-        bandTenth = -1
+        bandTenth = null
         forget()
         restart(now)
     }
@@ -380,7 +384,7 @@ class AutoGain(val profile: Profile) {
     fun lifetimeMs(fitTenth: Int, sorted: List<Int>): Long {
         val hold = profile.holdMs
         if (fitTenth < sorted.first()) return hold
-        val cost = bandTenth - floorStep(sorted, fitTenth)
+        val cost = (bandTenth ?: return MEMORY_MS) - floorStep(sorted, fitTenth)
         if (cost <= COST_FULL_TENTH) return MEMORY_MS
         if (cost >= COST_HOLD_TENTH) return hold
         val x = (cost - COST_FULL_TENTH).toDouble() / (COST_HOLD_TENTH - COST_FULL_TENTH)
@@ -391,7 +395,7 @@ class AutoGain(val profile: Profile) {
     private fun limit(sorted: List<Int>): Int = memoryTenth.let { if (it == Int.MAX_VALUE) it else floorStep(sorted, it) }
 
     /** A strong signal seen at [current]: remember where it fits. */
-    private fun sight(clip: Double, rms: Double, current: Int, sorted: List<Int>, i: Int, now: Long) {
+    private fun sight(clip: Double, rms: Double, current: Int, sorted: List<Int>, now: Long) {
         val clipped = clip > profile.clipDown
         if (!clipped && rms <= profile.highDbfs) return
         lastLoud = now
@@ -433,7 +437,8 @@ class AutoGain(val profile: Profile) {
         val p = profile
         val sorted = gains.sorted()
         val i = sorted.indexOf(nearest(sorted, current))
-        if (bandTenth < 0) bandTenth = current
+        val band = bandTenth ?: current
+        bandTenth = band
         val upDb = if (i + 1 < sorted.size) (sorted[i + 1] - sorted[i]) / 10.0 else 0.0
         val clip = level[0]
         val rms = level[1]
@@ -446,7 +451,7 @@ class AutoGain(val profile: Profile) {
         // a reading at most RENEW_DB weaker than a kept transmission: that traffic goes on
         val heard = rms - current / 10.0
         for (r in memory) if (heard >= FIT_DBFS - r.fitTenth / 10.0 - RENEW_DB) r.renewed = now
-        if (memory.isNotEmpty() && bandTenth >= 0) memory.removeAll { now - it.seen >= MEMORY_MS || now - it.renewed >= lifetimeMs(it.fitTenth, sorted) }
+        if (memory.isNotEmpty()) memory.removeAll { now - it.seen >= MEMORY_MS || now - it.renewed >= lifetimeMs(it.fitTenth, sorted) }
 
         if (acquiring || now - since >= p.settleMs) {
             clipSum += clip * n
@@ -463,7 +468,7 @@ class AutoGain(val profile: Profile) {
             if (g == current || round >= rounds) {
                 acquiring = false
                 if (!downOnly && !upOnly) correctionDue = true
-                bandTenth = if (downOnly) minOf(bandTenth, g) else if (upOnly) maxOf(bandTenth, g) else g
+                bandTenth = if (downOnly) minOf(band, g) else if (upOnly) maxOf(band, g) else g
                 downOnly = false
                 upOnly = false
             }
@@ -471,7 +476,7 @@ class AutoGain(val profile: Profile) {
             return g.takeIf { it != current }
         }
 
-        sight(clip, rms, current, sorted, i, now)
+        sight(clip, rms, current, sorted, now)
         val limit = limit(sorted)
         if (overshootCheck) {
             // after a blind step: the first reading of the same transmission that does not clip
@@ -479,7 +484,7 @@ class AutoGain(val profile: Profile) {
             if (now - lastLoud >= PRESENT_MS) overshootCheck = false
             else if (clip <= p.clipDown && rms > p.highDbfs) {
                 overshootCheck = false
-                val fit = minOf(limit, floorStep(sorted, bandTenth))
+                val fit = minOf(limit, floorStep(sorted, band))
                 if (fit > current) {
                     restart(now)
                     return fit
@@ -535,9 +540,9 @@ class AutoGain(val profile: Profile) {
                 return null
             }
         }
-        val g = decide(p, clipped, lvl, sorted, current, quiet = quiet, limit = limit, band = bandTenth, reach = reach())
+        val g = decide(p, clipped, lvl, sorted, current, quiet = quiet, limit = limit, band = band, reach = reach())
         // the band's own gain moves with what the band asks for, not with a strong signal
-        if ((g < current && clipped <= p.clipDown && lvl > p.highDbfs) || g > bandTenth) bandTenth = g
+        if ((g < current && clipped <= p.clipDown && lvl > p.highDbfs) || g > band) bandTenth = g
         if (g < current && clipped > p.clipDown) remember(g, now, sorted)  // it clipped here
         restart(now)
         return g.takeIf { it != current }
