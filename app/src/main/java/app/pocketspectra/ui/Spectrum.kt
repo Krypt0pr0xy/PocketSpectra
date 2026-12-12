@@ -391,7 +391,7 @@ fun SpectrumWaterfall(
  * Frequency of the strongest spectrum bin within +-[range] Hz of [hz], if it stands at least
  * 8 dB above the noise floor; null = no signal there (the tap is used as it is).
  */
-private fun peakNear(hz: Long, range: Long, dataStart: Long, span: Int, bins: FloatArray, floor: Float): Long? {
+internal fun peakNear(hz: Long, range: Long, dataStart: Long, span: Int, bins: FloatArray, floor: Float): Long? {
     val binHz = span.toDouble() / N
     val lo = ((hz - range - dataStart) / binHz).toInt().coerceIn(0, N - 1)
     val hi = ((hz + range - dataStart) / binHz).toInt().coerceIn(0, N - 1)
