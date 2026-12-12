@@ -59,11 +59,11 @@ object NativeSdr {
     external fun setPpm(ppm: Int)
     external fun setBiasTee(on: Boolean)
     external fun setDirectSampling(on: Boolean)
-    /** Tuner IF filter: narrow it as far as the function and the shown band allow (false: as wide as the sample rate) */
+    /** Tuner IF filter: as narrow as the running function needs (false: as wide as the sample rate) */
     external fun setTunerFilter(on: Boolean)
-    /** The part of the band the display shows ([loHz]..[hiHz], absolute; empty = nothing), [whole]: all of it (scanner, raw recording) */
-    external fun setTunerFilterView(loHz: Long, hiHz: Long, whole: Boolean)
-    /** [state (1 narrowed, 0 automatic, -1 tuner without filter control, -2 rtl_tcp, -3 direct sampling, -4 playback, -5 no stick), width Hz] */
+    /** The whole band is needed (scanner, searches): automatic width, in force when this returns */
+    external fun setTunerFilterWhole(whole: Boolean)
+    /** [state (1 narrowed, 0 automatic, -1 tuner without filter control, -2 rtl_tcp, -3 direct sampling, -4 playback, -5 no stick, -6 last write failed), width Hz] */
     external fun tunerFilter(): IntArray
     external fun setMode(mode: Int)
     external fun setVolume(v: Float)

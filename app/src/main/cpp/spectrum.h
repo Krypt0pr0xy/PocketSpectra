@@ -20,11 +20,13 @@ public:
     bool get(float* out);
     // Centre frequency of the spectrum the last get() returned (0 = unknown).
     int64_t lastCenter() const { return gotTag_; }
-    // Copies the latest spectrum without consuming it; returns the frame number (scanner).
+    // Copies the latest spectrum without consuming it; returns the frame number (scanner, SNR).
     uint32_t peek(float* out);
     // Drops partly accumulated data and skips the next samples (after a retune: PLL settling
     // and samples still in flight from the old frequency). centerHz tags the following spectra.
     void flush(int skipSamples, int64_t centerHz = 0);
+    // flush() calls so far (tests: a change of frequency or tuner filter skips the settling)
+    uint32_t flushes() const { return flushes_.load(); }
 private:
     void compute();
     kiss_fft_state* cfg_ = nullptr;
@@ -35,6 +37,7 @@ private:
     bool fresh_ = false;
     uint32_t frameId_ = 0;
     std::atomic<int> flushReq_{-1};
+    std::atomic<uint32_t> flushes_{0};
     std::atomic<int64_t> pendingTag_{0};
     int64_t curTag_ = 0, frontTag_ = 0;
     std::atomic<int64_t> gotTag_{0};  // read by lastCenter() from the JNI thread

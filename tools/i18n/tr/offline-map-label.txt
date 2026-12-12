@@ -1,4 +1,4 @@
-#1410
+#1417
 en Offline base map
 es Mapa base sin conexión
 fr Fond de carte hors ligne

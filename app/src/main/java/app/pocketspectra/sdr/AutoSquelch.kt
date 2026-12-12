@@ -10,8 +10,9 @@ import kotlin.math.min
  *    spread of the noise in the spectrum and rises a little after false alarms (channels the
  *    signal detector rejected as noise), and slowly falls back while there are none.
  *  - carriers: a channel that stays strong without any modulation (stick spur, power supply,
- *    idle repeater) is skipped; on its second such visit it is locked out as "Störträger".
- * With [auto] = false the fixed [manualDb] is used and nothing is learned.
+ *    idle repeater) is skipped; on its second such visit it is locked out as "Störträger". This
+ *    is learnt with a manual threshold too (the detector judges modulation either way).
+ * With [auto] = false the fixed [manualDb] is used and the threshold learns nothing.
  */
 class AutoSquelch(val auto: Boolean, private val manualDb: Float) {
     private var penalty = 0f
@@ -50,7 +51,6 @@ class AutoSquelch(val auto: Boolean, private val manualDb: Float) {
      * [modulated] = whether modulation was seen at all.
      */
     fun onListenEnd(freq: Long, unmodulatedMs: Long, modulated: Boolean): Verdict {
-        if (!auto) return Verdict.NORMAL
         if (modulated) {
             carrierVisits.remove(freq)
             return Verdict.NORMAL
