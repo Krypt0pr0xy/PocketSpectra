@@ -155,7 +155,7 @@ fun AprsScreen() {
                         FilterChip(selected = monitor, onClick = { monitor = true }, label = { Text(tr("Pakete"), fontSize = Type.Caption, maxLines = 1, softWrap = false) })
                         Spacer(Modifier.weight(1f))
                         if (monitor) {
-                            TextButton(onClick = { Radio.aprs.setPaused(!paused) }) { Text(if (paused) tr("Weiter") else tr("Pause"), maxLines = 1, softWrap = false) }
+                            TextButton(onClick = { Radio.aprs.setPaused(!paused) }) { Text(if (paused) tr("Fortsetzen") else tr("Pause"), maxLines = 1, softWrap = false) }
                             if (frames.isNotEmpty()) IconButton(onClick = { Radio.aprs.clearFrames() }) { Icon(Icons.Default.DeleteSweep, tr("Liste leeren"), tint = TextDim) }
                         } else if (sel != null) TextButton(onClick = { selected = null }) { Text(tr("Schließen")) }
                     }

@@ -162,7 +162,7 @@ fun AdsbScreen() {
                 if (aircraft.isEmpty()) {
                     item {
                         Text(
-                            if (active) tr("Warte auf Flugzeuge …") else tr("Starte den Empfang, um Flugzeuge in der Nähe zu sehen."),
+                            if (active) tr("Warte auf Flugzeuge …") else tr("Empfang starten, um Flugzeuge zu sehen"),
                             color = TextDim,
                             fontSize = Type.Body,
                         )
