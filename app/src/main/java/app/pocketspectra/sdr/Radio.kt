@@ -1883,8 +1883,16 @@ object Radio : UsbConnector.Listener {
      */
     internal suspend fun dabScanTune(freq: Long) {
         Engine.dabTune(freq, true)
-        if (awaitDabScanGain(DAB_SCAN_GAIN_MS)) Engine.dabTune(freq, true)
+        if (awaitDabScanGain(dabScanGainWaitMs(_source.value.network))) Engine.dabTune(freq, true)
     }
+
+    /**
+     * DAB+ scan: longest wait for the gain of a channel. Each of its rounds takes the reading that is
+     * dropped and the one that notices the change (a poll each), the measurement, and on rtl_tcp the
+     * engine's blank after the change; plus half a second.
+     */
+    internal fun dabScanGainWaitMs(network: Boolean): Long =
+        DAB_SCAN_ROUNDS * (2 * 150 + AutoGain.DAB.acquireMs + if (network) NET_LEVEL_SKIP_MS else 0) + 500
 
     /**
      * For the DAB+ scan, after tuning a channel: waits until the gain control has found the gain
@@ -3431,8 +3439,8 @@ object Radio : UsbConnector.Listener {
      * on clipping, then the jump); tracking refines on the channel that is then played.
      */
     private const val DAB_SCAN_ROUNDS = 2
-    /** DAB+ scan: longest wait for the gain of a channel (two rounds of the DAB+ profile take about 1 s). */
-    private const val DAB_SCAN_GAIN_MS = 2_000L
+    /** The engine measures no level this long after a change on rtl_tcp (kNetLevelSkipMs in engine.h). */
+    private const val NET_LEVEL_SKIP_MS = 400L
     private const val RECONNECT_TIMEOUT_MS = 90_000L
     private const val NET_CONNECT_TIMEOUT_MS = 12_000L  // first connection to an rtl_tcp server
     private const val NET_TIMEOUT_MS = 3000             // per connection attempt

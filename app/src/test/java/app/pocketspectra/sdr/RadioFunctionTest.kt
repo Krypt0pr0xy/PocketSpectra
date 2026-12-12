@@ -253,6 +253,14 @@ class RadioFunctionTest {
         }
     }
 
+    /** The DAB+ scan waits long enough for two rounds, on rtl_tcp including the engine's 400 ms blank after each change. */
+    @Test fun dabScanWaitsForTheGain() {
+        val usb = Radio.dabScanGainWaitMs(network = false)
+        val net = Radio.dabScanGainWaitMs(network = true)
+        assert(usb >= 2 * (AutoGain.DAB.acquireMs + 300)) { "USB $usb" }
+        assert(net >= usb + 2 * 400) { "rtl_tcp $net" }
+    }
+
     /**
      * The front end's hook: narrower keeps what is known (here the memory of a strong over, which
      * holds the gain down), wider may step down at once.
