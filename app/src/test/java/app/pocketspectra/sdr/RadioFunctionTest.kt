@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.sdr
 
+import app.pocketspectra.data.Demod
 import android.media.AudioManager
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
@@ -57,16 +58,11 @@ class RadioFunctionTest {
         Radio.setCwDecode(false)
         Radio.setPagerListen(false)
         fake.clear()
-        filterBefore = Radio.settings.value.spurFilter
     }
-
-    /** The automatic interference filter as it was before the test: no test depends on its default or changes it for the next. */
-    private var filterBefore = false
 
     @After fun tearDown() {
         Radio.stop(); idle()
         Radio.gainClock = realClock
-        if (Radio.settings.value.spurFilter != filterBefore) Radio.updateSettings { it.copy(spurFilter = filterBefore) }
     }
 
     /**
@@ -330,6 +326,100 @@ class RadioFunctionTest {
         val net = Radio.dabScanGainWaitMs(network = true)
         assert(usb >= 2 * (AutoGain.DAB.acquireMs + 300)) { "USB $usb" }
         assert(net >= usb + 2 * 400) { "rtl_tcp $net" }
+    }
+
+    private val autoGainField = Radio::class.java.getDeclaredField("autoGain").apply { isAccessible = true }
+    private fun control() = autoGainField.get(Radio) as AutoGain
+
+    /**
+     * Ticks for [ms] and counts how often the control starts a quick measurement (an acquisition,
+     * which forgets the band's gain, or a check), also one started while another runs.
+     */
+    private fun quickStarts(ms: Long, each: () -> Unit = {}): Int {
+        var n = 0
+        repeat(((ms + 149) / 150).toInt()) {
+            each()
+            val was = control().acquiring
+            val band = control().bandTenth
+            ticks(150)
+            if ((!was && control().acquiring) || (band != null && control().bandTenth == null)) n++
+        }
+        return n
+    }
+
+    /**
+     * The tuner filter's width reaches the control from the engine: narrower measures anew and
+     * keeps the memory; wider than any width since the acquisition: one quick check, which steps
+     * down for a strong neighbour; back and forth between known widths at every poll (zooming,
+     * NCO steps): no check, no acquisition, the memory stays.
+     */
+    @Test fun tunerFilterWidthReachesTheGainControl() {
+        var level = -80.0
+        var tf = intArrayOf(0, 1_950_000)  // automatic, as wide as 1.92 MS/s
+        stickWithBand({ level }, { 145_000_000L })
+        fake.answers["tunerFilter"] = { tf }
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
+            start(Function.RADIO)
+            ticks(2_000)
+            level = -45.0; ticks(3_000)  // a strong over: remembered
+            level = -80.0; ticks(2_000)
+            val g0 = fake.last("setGain") as Int
+            val mem = control().memoryTenth
+            tf = intArrayOf(1, 700_000)
+            assertEquals("narrower: measured anew only", 0, quickStarts(1_500))
+            assertEquals(g0, fake.last("setGain"))
+            assertEquals(mem, control().memoryTenth)
+            tf = intArrayOf(0, 1_950_000)
+            assertEquals("back to a known width: no check", 0, quickStarts(1_500))
+            val widths = listOf(intArrayOf(1, 700_000), intArrayOf(1, 1_450_000), intArrayOf(0, 1_950_000))
+            var k = 0
+            assertEquals("a width change at every poll: no check", 0, quickStarts(30_000) { tf = widths[k++ % widths.size] })
+            assertEquals(g0, fake.last("setGain"))
+            assertEquals(mem, control().memoryTenth)
+            level = -40.0  // wider than ever: a strong neighbour comes in
+            tf = intArrayOf(0, 2_430_000)
+            assertEquals("wider than ever: one check", 1, quickStarts(1_500))
+            assert((fake.last("setGain") as Int) < g0) { "wider: ${fake.last("setGain")}" }
+            assertEquals(mem, control().memoryTenth)
+        } finally { clearStick(); fake.answers.remove("tunerFilter") }
+    }
+
+    /**
+     * "Fokus" changes the sample rate (and with it the filter width): one acquisition per switch,
+     * also when the engine's new width is seen a poll after the new rate; what is stored then is
+     * the result, under the same key.
+     */
+    @Test fun focusAcquiresOnce() {
+        for (lag in listOf(false, true)) {
+            var narrow = false
+            var tf = intArrayOf(0, 1_950_000)
+            stickWithBand({ -80.0 }, { 145_000_000L }, rate = { if (fake.last("setAnalogNarrow") == true) 240_000 else 1_920_000 })
+            fake.answers["tunerFilter"] = { tf }
+            deviceKey.set(Radio, "focus-stick-$lag")
+            fun width() = if (narrow) intArrayOf(1, 350_000) else intArrayOf(0, 1_950_000)
+            try {
+                Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
+                Radio.setDemod(Demod.NFM)
+                start(Function.RADIO)
+                ticks(5_000)
+                for (on in listOf(true, false)) {
+                    Radio.setFocus(on)
+                    narrow = on
+                    if (!lag) tf = width()
+                    var first = true
+                    val n = quickStarts(5_000) { if (lag && !first) tf = width(); first = false }
+                    assertEquals("Fokus $on (filter seen a poll later: $lag): acquisitions", 1, n)
+                    assertEquals(false, control().acquiring)
+                    assertEquals(control().bandTenth, Radio.prefs.autoGainFor("focus-stick-$lag", "RADIO:NFM"))
+                }
+            } finally {
+                Radio.setFocus(false)
+                clearStick()
+                fake.answers.remove("tunerFilter")
+                Radio.stop(); idle()
+            }
+        }
     }
 
     /**
@@ -759,94 +849,67 @@ class RadioFunctionTest {
         } finally { fake.answers.remove("p25Poll") }
     }
 
-    /** Lines marked by hand belong to the stick they were marked on, not to the next one. */
-    @Test fun markedLinesBelongToTheirStick() {
-        fake.answers["info"] = { "Stick A" }
-        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
+    /**
+     * "Fokus": the radio takes the narrow input (240 kS/s) in every mode but WFM, the pager too; the
+     * tuner filter is narrowed whatever the switch says; a scan runs on the whole band and goes back
+     * to the narrow input when it ends; "Spektrum" gives the whole band back.
+     */
+    @Test fun focusNarrowsInputAndTunerFilter() {
+        fake.answers["sampleRate"] = { if (fake.last("setAnalogNarrow") == true) 240_000 else 1_920_000 }
+        val before = Radio.settings.value.tunerFilter
         try {
-            stickOpened()
-            assertEquals(true, Radio.markSpur(145_012_500, 5_000).ok)
-            assertEquals(1, Radio.manualSpurs().size)
-            // the engine still holds the line of stick A when stick B opens
-            fake.answers["info"] = { "Stick B" }
-            fake.answers["spurManualList"] = { doubleArrayOf(145_012_500.0, 2_000.0) }
-            fake.clear()
-            stickOpened()
-            assertEquals(0, Radio.manualSpurs().size)
-            assertEquals(145_012_500.0, fake.last("spurManualRemove"))
-            assertEquals(0, fake.count("spurManualAdd"))
-            // back to stick A: its line comes back
-            fake.answers["info"] = { "Stick A" }
-            fake.answers["spurManualList"] = { DoubleArray(0) }
-            stickOpened()
-            assertEquals(145_012_500.0, fake.last("spurManualAdd"))
-            Radio.removeManualSpur(145_012_500.0)
-        } finally { listOf("info", "spurMark", "spurManualList").forEach { fake.answers.remove(it) } }
-    }
-
-    /** The engine refuses the tuned station's carrier (code 6): nothing is stored, nothing to undo. */
-    @Test fun carrierOfTheTunedStationIsNotStored() {
-        fake.answers["info"] = { "Stick A" }
-        fake.answers["spurMark"] = { doubleArrayOf(6.0, 145_012_500.0, 0.0, 40.0) }
-        try {
-            stickOpened()
-            val r = Radio.markSpur(145_012_500, 5_000)
-            assertEquals(false, r.ok)
-            assertEquals(6, r.code)
-            assertEquals(0, Radio.manualSpurs().size)
-        } finally { listOf("info", "spurMark").forEach { fake.answers.remove(it) } }
-    }
-
-    /** Marking a line does not touch the switch of the automatic search; "Rückgängig" removes just the mark. */
-    @Test fun markAndUndoLeaveTheSwitchAlone() {
-        fake.answers["info"] = { "Stick A" }
-        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
-        try {
-            stickOpened()
-            for (on in listOf(false, true)) {
-                Radio.updateSettings { it.copy(spurFilter = on) }
-                val r = Radio.markSpur(145_012_500, 5_000)
-                assertEquals(true, r.ok)
-                assertEquals(on, Radio.settings.value.spurFilter)
-                assertEquals(1, Radio.manualSpurs().size)
-                Radio.undoSpurMark(r)
-                assertEquals(on, Radio.settings.value.spurFilter)
-                assertEquals(0, Radio.manualSpurs().size)
-                assertEquals(145_012_500.0, fake.last("spurManualRemove"))
-            }
+            Radio.updateSettings { it.copy(tunerFilter = false) }
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            assertEquals(false, fake.last("setAnalogNarrow"))
+            Radio.setFocus(true)
+            assertEquals(true, fake.last("setAnalogNarrow"))
+            assertEquals(true, fake.last("setTunerFilter"))
+            assertEquals(240_000, Radio.analog.value.sampleRate)
+            Radio.setDemod(Demod.WFM)
+            assertEquals("WFM keeps the full input", false, fake.last("setAnalogNarrow"))
+            Radio.setDemod(Demod.AM)
+            assertEquals(true, fake.last("setAnalogNarrow"))
+            Radio.startScan(listOf(ScanChannel(145_500_000, Demod.NFM, 12_500), ScanChannel(145_600_000, Demod.NFM, 12_500)))
+            assertEquals("the scan sees the whole band", false, fake.last("setAnalogNarrow"))
+            Radio.stopScan(); idle()
+            assertEquals("back to the narrow input after the scan", true, fake.last("setAnalogNarrow"))
+            Radio.stop(); idle()
+            start(Function.PAGER)
+            assertEquals(true, fake.last("setAnalogNarrow"))
+            Radio.setFocus(false)
+            assertEquals(false, fake.last("setAnalogNarrow"))
+            assertEquals(false, fake.last("setTunerFilter"))
         } finally {
-            // the switch itself is put back by tearDown, to what it was before the test
-            listOf("info", "spurMark").forEach { fake.answers.remove(it) }
+            Radio.setFocus(false)
+            Radio.updateSettings { it.copy(tunerFilter = before) }
+            fake.answers.remove("sampleRate")
         }
     }
 
-    /** The FILTER badge counts what the engine removes in the channel, also with the automatic search off. */
-    @Test fun badgeCountsMarkedLinesWithTheSwitchOff() {
-        fake.answers["info"] = { "Stick A" }
+    /**
+     * Tuner filter: the switch reaches the engine; a spectrum on screen tells the engine which part
+     * of the band it shows, and once it stops drawing (screen off) the view is dropped; what the
+     * engine set is shown.
+     */
+    @Test fun tunerFilterFollowsTheSettingAndTheShownBand() {
+        fake.answers["tunerFilter"] = { intArrayOf(1, 700_000) }
         try {
-            stickOpened()
-            Radio.updateSettings { it.copy(spurFilter = false) }
-            fake.answers["spursActive"] = { 1 }
-            assertEquals(1, Radio.spursInChannel(145_012_500, 12_500))
-            fake.answers["spursActive"] = { 0 }
-            assertEquals(0, Radio.spursInChannel(145_012_500, 12_500))
-        } finally {
-            listOf("info", "spursActive").forEach { fake.answers.remove(it) }
-        }
-    }
-
-    /** The engine's list of lines reaches the screens: origin and state per line. */
-    @Test fun spurLinesAreRoutedFromTheEngine() {
-        fake.answers["spurLines"] = { doubleArrayOf(432_000_000.0, 300.0, -60.0, 0.0, 0.0, 145_012_500.0, 2_000.0, -55.0, 1.0, 1.0) }
-        try {
-            assertEquals(
-                listOf(
-                    Radio.SpurLine(432_000_000.0, 300.0, -60.0, manual = false, filtered = false),
-                    Radio.SpurLine(145_012_500.0, 2_000.0, -55.0, manual = true, filtered = true),
-                ),
-                Radio.spurLines(),
-            )
-        } finally { fake.answers.remove("spurLines") }
+            Radio.updateSettings { it.copy(tunerFilter = false) }
+            assertEquals(false, fake.last("setTunerFilter"))
+            Radio.updateSettings { it.copy(tunerFilter = true) }
+            assertEquals(true, fake.last("setTunerFilter"))
+            start(Function.RADIO)
+            Radio.spectrumShown(145_000_000, 145_480_000)
+            pump(400)
+            fun lastView() = synchronized(fake.calls) { fake.calls.last { it.name == "setTunerFilterView" }.args }
+            assertEquals(listOf<Any?>(145_000_000L, 145_480_000L, false), lastView())
+            assertEquals(TunerFilter(1, 700_000), Radio.tunerFilter.value)
+            pump(1_300)  // no frame for longer than VIEW_MS: the spectrum is no longer on screen
+            assertEquals(listOf<Any?>(0L, 0L, false), lastView())
+            Radio.stop(); idle()
+            assertEquals(null, Radio.tunerFilter.value)
+        } finally { fake.answers.remove("tunerFilter") }
     }
 
     /** An 8.33 kHz step stored by an older version (8330 Hz) is read as the grid step of the menu. */
@@ -874,32 +937,6 @@ class RadioFunctionTest {
         Radio.setTetraFreq(-25_000)
         assertEquals(MIN_FREQ_HZ, Radio.tetraFreq.value)
         Radio.setTetraFreq(392_500_000)
-    }
-
-    /** A recording plays without the lines marked on the stick used before it. */
-    @Test fun playbackDropsTheMarkedLinesOfTheStick() {
-        fake.answers["info"] = { "Stick A" }
-        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
-        val dir = java.nio.file.Files.createTempDirectory("rec").toFile()
-        val rec = app.pocketspectra.data.Recording(java.io.File(dir, "PS_RADIO_145000000_2048000_145012500.cu8").apply { writeBytes(ByteArray(4096)) })
-        try {
-            stickOpened()
-            assertEquals(true, Radio.markSpur(145_012_500, 5_000).ok)
-            fake.answers["spurManualList"] = { doubleArrayOf(145_012_500.0, 2_000.0) }
-            fake.clear()
-            Radio.playRecording(rec)
-            pump(500)
-            assertEquals(rec, Radio.playback.value)
-            assertEquals("line of stick A active during playback", 145_012_500.0, fake.last("spurManualRemove"))
-        } finally {
-            Radio.stopPlayback(); idle()
-            fake.answers["spurManualList"] = { DoubleArray(0) }
-            fake.answers["info"] = { "Stick A" }
-            stickOpened()
-            Radio.removeManualSpur(145_012_500.0)
-            listOf("info", "spurMark", "spurManualList").forEach { fake.answers.remove(it) }
-            dir.deleteRecursively()
-        }
     }
 
     companion object {

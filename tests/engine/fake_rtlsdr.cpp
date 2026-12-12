@@ -32,6 +32,8 @@ std::atomic<int> foreignFdUse{0};
 std::mutex filesMtx;
 std::vector<std::pair<dev_t, ino_t>> files;  // every stick file opened so far
 std::atomic<int> lastClosedFd{-1};
+std::atomic<int64_t> lastBw{-1};
+std::atomic<int> bwCalls{0};
 }
 using namespace std::chrono;
 static int ctl() {
@@ -70,6 +72,7 @@ int rtlsdr_set_bias_tee(rtlsdr_dev_t*, int) { return ctl(); }
 int rtlsdr_set_direct_sampling(rtlsdr_dev_t*, int) { return ctl(); }
 int rtlsdr_set_center_freq(rtlsdr_dev_t* d, uint32_t f) { d->freq = f; fake::lastFreq = f; return ctl(); }
 int rtlsdr_set_sample_rate(rtlsdr_dev_t* d, uint32_t r) { d->rate = r; return ctl(); }
+int rtlsdr_set_tuner_bandwidth(rtlsdr_dev_t*, uint32_t bw) { fake::lastBw = bw; fake::bwCalls++; return ctl(); }
 int rtlsdr_reset_buffer(rtlsdr_dev_t*) { return ctl(); }
 int rtlsdr_cancel_async(rtlsdr_dev_t* d) { d->cancel = true; return 0; }
 int rtlsdr_read_async(rtlsdr_dev_t* d, rtlsdr_read_async_cb_t cb, void* ctx, uint32_t, uint32_t len) {

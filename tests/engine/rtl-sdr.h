@@ -19,6 +19,7 @@ int rtlsdr_set_bias_tee(rtlsdr_dev_t* dev, int on);
 int rtlsdr_set_direct_sampling(rtlsdr_dev_t* dev, int on);
 int rtlsdr_set_center_freq(rtlsdr_dev_t* dev, uint32_t freq);
 int rtlsdr_set_sample_rate(rtlsdr_dev_t* dev, uint32_t rate);
+int rtlsdr_set_tuner_bandwidth(rtlsdr_dev_t* dev, uint32_t bw);
 int rtlsdr_reset_buffer(rtlsdr_dev_t* dev);
 int rtlsdr_read_async(rtlsdr_dev_t* dev, rtlsdr_read_async_cb_t cb, void* ctx, uint32_t buf_num, uint32_t buf_len);
 int rtlsdr_cancel_async(rtlsdr_dev_t* dev);
@@ -29,6 +30,8 @@ extern std::atomic<int> controlCalls;   // register writes (would block on a hun
 extern std::atomic<bool> stall;         // stop delivering samples, like a hung stick
 extern std::atomic<uint64_t> delivered; // bytes handed to the callback
 extern std::atomic<int64_t> lastFreq;   // last frequency set on the stick
+extern std::atomic<int64_t> lastBw;    // last tuner bandwidth request (-1 = none)
+extern std::atomic<int> bwCalls;       // tuner bandwidth requests
 extern std::atomic<bool> hang;          // the reader ignores cancel and markLost (a stick that never lets go)
 extern std::atomic<bool> closedAsLost;
 extern std::atomic<bool> slowControl;

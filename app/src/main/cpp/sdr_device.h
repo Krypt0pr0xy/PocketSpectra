@@ -33,6 +33,9 @@ public:
     virtual int setDirectSampling(int mode) = 0;  // 0 off, 1 I branch, 2 Q branch
     virtual int setFrequency(uint32_t hz) = 0;
     virtual int setSampleRate(uint32_t rate) = 0;
+    // IF filter of the tuner (Hz, 0 = automatic: follows the sample rate). Only the USB stick has
+    // it: rtl_tcp has no such command in the osmocom protocol (see tuner_filter.h).
+    virtual int setTunerBandwidth(uint32_t) { return -1; }
     virtual int resetBuffer() = 0;
     // Blocks and calls cb with sample buffers until cancel() or an error (< 0).
     virtual int readAsync(SampleCallback cb, void* ctx, uint32_t bufLen) = 0;
@@ -69,6 +72,7 @@ public:
     int setDirectSampling(int mode) override;
     int setFrequency(uint32_t hz) override;
     int setSampleRate(uint32_t rate) override;
+    int setTunerBandwidth(uint32_t hz) override;
     int resetBuffer() override;
     int readAsync(SampleCallback cb, void* ctx, uint32_t bufLen) override;
     void cancel() override;

@@ -155,7 +155,6 @@ add_library(pocketspectra SHARED
     fifo_writer.cpp
     audio_out.cpp
     spectrum.cpp
-    spur_filter.cpp
     jni.cpp)
 target_link_libraries(pocketspectra rtlsdr welle mbe ft8 codec2 aaudio log android)
 target_compile_definitions(pocketspectra PRIVATE PS_WITH_MBE)

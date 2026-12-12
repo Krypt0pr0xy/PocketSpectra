@@ -72,7 +72,7 @@ fun RadioProScreen() {
     val scan by Radio.scanner.state.collectAsState()
     val active = fn == Function.RADIO
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
-    androidx.compose.runtime.SideEffect { Radio.spectrumZoom = zoom }  // scan source "Spektrum"
+    val focus by Radio.focus.collectAsState()
     var keypad by rememberSaveable { mutableStateOf(false) }
     var saveDialog by rememberSaveable { mutableStateOf(false) }
     var memSheet by rememberSaveable { mutableStateOf(false) }
@@ -83,15 +83,18 @@ fun RadioProScreen() {
     Row(Modifier.fillMaxSize()) {
         // ---------------------------------------------------------------- spectrum
         Box(Modifier.weight(1f).fillMaxHeight().padding(start = 4.dp, top = 4.dp, bottom = 4.dp)) {
+            val markerW = if (a.bandwidth <= 0 && active && sig.wfmWidth > 0) sig.wfmWidth else app.pocketspectra.data.channelWidth(a.bandwidth)
+            val shownZoom = if (focus) focusZoom(a.sampleRate, markerW) else zoom
+            androidx.compose.runtime.SideEffect { Radio.spectrumZoom = shownZoom }  // scan source "Spektrum"
             SpectrumWaterfall(
                 modifier = Modifier.fillMaxSize(),
                 active = active,
                 centerHz = a.center,
                 spanHz = a.sampleRate,
                 markerHz = a.freq,
-                markerWidthHz = if (a.bandwidth <= 0 && active && sig.wfmWidth > 0) sig.wfmWidth else app.pocketspectra.data.channelWidth(a.bandwidth),
-                zoom = zoom,
-                onZoom = { zoom = it },
+                markerWidthHz = markerW,
+                zoom = shownZoom,
+                onZoom = if (focus) null else { z -> zoom = z },
                 snapToSignal = a.afc && a.demod != Demod.WFM,
                 snapHz = a.step,
                 showBands = true,
@@ -110,7 +113,6 @@ fun RadioProScreen() {
                         Text(widthLabel(a.bandwidth, sig, active), color = TextDim, fontSize = Type.Caption)
                         if (active && a.demod == Demod.WFM && sig.stereo && settings.stereo) StereoBadge(sig)
                         if (active && !sig.squelchOpen) Badge("SQUELCH", Warn)
-                        SpurFilterBadge(a.freq, app.pocketspectra.data.channelWidth(a.bandwidth), active)
                         if (active && a.demod == Demod.NFM) heardLabel(toneHeard)?.let { Badge(it, Accent) }
                         if (active && a.afc && a.demod in AFC_DEMODS && sig.afcHz != 0f) Badge(afcLabel(sig.afcHz), Accent)
                         if (scan.running) Badge("SCAN", Warn)
@@ -123,8 +125,9 @@ fun RadioProScreen() {
             }
             if (a.demod == Demod.CW && cw.on) CwPanel(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, end = 6.dp, bottom = 28.dp), overlay = true)
             // top-right: zoom
-            Row(Modifier.align(Alignment.TopEnd).padding(end = 4.dp, top = 26.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(color = Bg.copy(alpha = 0.72f), shape = RoundedCornerShape(Corner.S)) {
+            Row(Modifier.align(Alignment.TopEnd).padding(end = 4.dp, top = 26.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FocusChip()
+                if (!focus) Surface(color = Bg.copy(alpha = 0.72f), shape = RoundedCornerShape(Corner.S)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { zoom = (zoom / 2).coerceAtLeast(1f) }, enabled = zoom > 1f) { Icon(Icons.Default.ZoomOut, tr("Verkleinern")) }
                         Text(formatZoom(zoom), fontSize = Type.Caption, color = TextDim)
@@ -132,7 +135,6 @@ fun RadioProScreen() {
                     }
                 }
             }
-            if (active) MarkSpurButton(a.freq, app.pocketspectra.data.channelWidth(a.bandwidth), Modifier.align(Alignment.TopEnd).padding(end = 4.dp, top = 80.dp))
         }
 
         // ---------------------------------------------------------------- controls

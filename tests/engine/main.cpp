@@ -176,6 +176,18 @@ static void tcpTests(Engine& e, const char* fifo) {
         { std::lock_guard<std::mutex> l(srv.m); for (auto& c : srv.cmds) if (c.first == 0x03) lastMode = c.second; }
         CHECK(srv.has(0x04, (uint32_t)-99) && lastMode == 1, "rtl_tcp: -9.9 dB sent as a gain, tuner AGC not switched on (gain mode %u)", lastMode);
     }
+    {
+        // the osmocom protocol has no command for the tuner filter: none is sent, the state says so
+        e.setMode(Mode::Analog);
+        e.analogTune(145500000);
+        e.setTunerFilterView(0, 0, false);
+        int st[2];
+        e.tunerFilter(st);
+        bool other = false;
+        { std::lock_guard<std::mutex> l(srv.m); for (auto& x : srv.cmds) other |= x.first > 0x0e; }
+        CHECK(st[0] == -2 && !other, "rtl_tcp: no tuner filter command sent (state %d)", st[0]);
+        e.setMode(Mode::Ism);
+    }
     // server goes away: lost within the 5 s receive watchdog, close is quick
     srv.stop();
     auto t0 = steady_clock::now();
@@ -192,6 +204,73 @@ static void tcpTests(Engine& e, const char* fifo) {
 // What Kotlin hands over as the USB descriptor: any open file will do for the fake driver.
 static int stickFd() { return open("/dev/null", O_RDONLY | O_CLOEXEC); }
 static bool fdOpen(int fd) { return fd >= 0 && fcntl(fd, F_GETFD) != -1; }
+
+// The tuner filter per mode (fake stick: R820T). The app refreshes the view every 150 ms; here
+// setTunerFilterView() stands in for that after a demodulator change.
+static void tunerFilterTests(Engine& e) {
+    int st[2];
+    auto state = [&] { e.tunerFilter(st); return st[0]; };
+    e.setTunerFilter(true);
+    e.setTunerFilterView(0, 0, false);
+    e.setMode(Mode::Analog);
+    e.analog.setDemod(Demod::NFM, 12500);
+    e.analogTune(145500000);  // centre 145.8 MHz, station 300 kHz beside it
+    e.setTunerFilterView(0, 0, false);
+    CHECK(fake::lastBw == 700000 && state() == 1 && st[1] == 700000, "tuner filter NFM 300 kHz off centre: request %lld, state %d, %d Hz", (long long)fake::lastBw.load(), st[0], st[1]);
+    int calls = fake::bwCalls;
+    e.setTunerFilterView(0, 0, false);
+    e.analogTune(145510000);  // a step inside the window: same width, no register write
+    CHECK(fake::bwCalls == calls, "tuner filter: unchanged width is not written again (%d writes)", fake::bwCalls - calls);
+    // the gain control measures only what comes through the new width: a change restarts the level
+    double lv[3];
+    std::this_thread::sleep_for(milliseconds(200));
+    e.takeLevel(lv);
+    const bool measuring = lv[2] > 100000;
+    e.analog.setDemod(Demod::WFM, 0);
+    e.setTunerFilterView(0, 0, false);
+    CHECK(fake::lastBw == 900000, "tuner filter WFM: %lld (900 kHz)", (long long)fake::lastBw.load());
+    std::this_thread::sleep_for(milliseconds(5));
+    e.takeLevel(lv);
+    CHECK(measuring && lv[2] <= 16384, "level right after a tuner filter change: old samples skipped (%.0f counted)", lv[2]);
+    e.setTunerFilterView(0, 0, false);  // the same width again: nothing written, nothing skipped
+    std::this_thread::sleep_for(milliseconds(200));
+    e.takeLevel(lv);
+    CHECK(lv[2] > 100000, "level measured while the width stays (%.0f samples in 200 ms)", lv[2]);
+    // the spectrum shows +-600 kHz around the centre: the filter opens to cover it
+    const int64_t c = e.centerFrequency();
+    e.setTunerFilterView(c - 600000, c + 600000, false);
+    CHECK(fake::lastBw == 1450000, "tuner filter with +-600 kHz in view: %lld (1.45 MHz)", (long long)fake::lastBw.load());
+    // the whole band in view, scanning or recording: automatic
+    e.setTunerFilterView(c - 960000, c + 960000, false);
+    CHECK(fake::lastBw == 0 && state() == 0 && st[1] == 1950000, "tuner filter, whole band in view: request %lld, state %d, %d Hz", (long long)fake::lastBw.load(), st[0], st[1]);
+    e.setTunerFilterView(0, 0, false);
+    e.setTunerFilterView(0, 0, true);
+    CHECK(fake::lastBw == 0 && state() == 0, "tuner filter while scanning: automatic");
+    e.setTunerFilterView(0, 0, false);
+    e.setTunerFilter(false);
+    CHECK(fake::lastBw == 0 && state() == 0, "tuner filter switched off: automatic");
+    e.setTunerFilter(true);
+    // direct sampling: no tuner in the path, nothing is written; back on VHF the filter is set again
+    e.analog.setDemod(Demod::AM, 6000);
+    e.setDirectSampling(true);
+    calls = fake::bwCalls;
+    e.analogTune(7100000);
+    e.setTunerFilterView(0, 0, false);
+    CHECK(fake::bwCalls == calls && state() == -3, "tuner filter in direct sampling: %d writes, state %d", fake::bwCalls - calls, st[0]);
+    e.analogTune(145500000);
+    e.setTunerFilterView(0, 0, false);
+    CHECK(fake::bwCalls > calls && fake::lastBw == 700000 && state() == 1, "tuner filter after leaving direct sampling: %lld, state %d", (long long)fake::lastBw.load(), st[0]);
+    e.setDirectSampling(false);
+    e.analogTune(145500000);
+    // DAB+: the 1.536 MHz ensemble with its margin; ADS-B and 433 MHz: the whole band
+    e.setMode(Mode::Dab);
+    CHECK(fake::lastBw == 1700000 && state() == 1, "tuner filter DAB+: %lld (1.7 MHz)", (long long)fake::lastBw.load());
+    e.setMode(Mode::Adsb);
+    CHECK(fake::lastBw == 0 && state() == 0 && st[1] == 2430000, "tuner filter ADS-B: automatic, %d Hz", st[1]);
+    e.setMode(Mode::Dab);
+    e.setMode(Mode::Idle);
+    CHECK(fake::lastBw == 0, "tuner filter back to automatic when the function ends");
+}
 
 // Raw recording of the stick, then playing the file back as the sample source; WAV header.
 static void recordingTests(Engine& e, const char* fifo) {
@@ -334,10 +413,6 @@ int main(int argc, char** argv) {
     unlink(fifo);
     mkfifo(fifo, 0600);
     Engine& e = Engine::get();
-    // The checks below follow a counting byte pattern through the raw sinks. Its spectrum is a
-    // comb of lines, which the spur filter would (rightly) take out of the non-analog modes and
-    // so change the bytes. The filter has its own test (tests/spur); here it stays off.
-    e.spurs.setEnabled(false);
 
     // 1) continuous stream through the ring must arrive complete and in order
     CHECK(e.open(stickFd()) > 0, "open");
@@ -559,79 +634,11 @@ int main(int argc, char** argv) {
             okAll &= ok;
         }
         CHECK(okAll, "spectrum after retune: transmitter found at the right frequency, empty channels quiet");
-        // The "Störung" button and the tuned carrier (AM, 12 kHz). Only the carrier in the channel:
-        // nothing is marked, the answer says it is the station's. A line marked earlier on that
-        // frequency (tuned elsewhere then) is not notched, not reported as removed, and the scanner's
-        // spectrum still shows the station. A whistle 5.6 kHz beside the carrier: the whistle is
-        // marked and removed, the carrier stays.
-        e.setHwFrequency(145100000);
-        e.analogTune(145500000);
-        e.analog.setDemod(Demod::AM, 12000);
-        std::this_thread::sleep_for(milliseconds(1500));
-        const float before = e.analog.signalDb();
-        SpurMark onCarrier = e.markSpur(145500000, 6000);
-        CHECK(onCarrier.code == SpurMark::AtCarrier && e.spurs.manualLines().empty(),
-              "button on an AM station: its carrier is not marked (code %d), nothing stored", onCarrier.code);
-        e.spurs.addManual(145500000, 2000);
-        std::this_thread::sleep_for(milliseconds(2500));
-        const float after = e.analog.signalDb();
-        auto act = e.spurs.active();
-        const bool notRep = act.size() == 1 && act[0].manual && !act[0].filtered;
-        uint32_t pid = e.spectrum.peek(spec);
-        (void)pid;
-        const float scan = snrAt(spec, 145100000, 145500000, 12500, floorOf(spec));
-        CHECK(std::fabs(after - before) < 1 && e.spursActive() == 0 && notRep && scan > 20,
-              "line marked earlier on the tuned carrier: level %.1f -> %.1f dB, %d notches, listed as not removed: %s, scanner sees the station %.1f dB",
-              before, after, e.spursActive(), notRep ? "yes" : "no", scan);
-        e.spurs.removeManual(145500000);
-        fake::tx2Freq = 145505600;
-        std::this_thread::sleep_for(milliseconds(1500));
-        SpurMark whistle = e.markSpur(145500000, 6000);
-        std::this_thread::sleep_for(milliseconds(2500));
-        act = e.spurs.active();
-        const bool rem = act.size() == 1 && act[0].filtered && std::fabs(act[0].hz - 145505600) < 1875;
-        const float withNotch = e.analog.signalDb();
-        CHECK(whistle.code == SpurMark::Ok && std::fabs(whistle.hz - 145505600) < 1875 && e.spursActive() == 1 && rem && std::fabs(withNotch - before) < 1,
-              "whistle 5.6 kHz beside the carrier: marked at %+.0f Hz from it, removed (%d notch), carrier level %.1f dB (before %.1f)",
-              whistle.hz - 145500000, e.spursActive(), withNotch, before);
-        for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
-        fake::tx2Freq = 0;
-        // Tuned 5 kHz beside the station (AM does not need exact tuning): its carrier is the
-        // strongest line in the channel. The button marks nothing; a line marked earlier on it is
-        // not notched (the engine finds the carrier in the channel), not reported, no FILTER.
-        e.analogTune(145505000);
-        std::this_thread::sleep_for(milliseconds(1500));
-        const float besideBefore = e.analog.signalDb();
-        SpurMark beside = e.markSpur(145505000, 6000);
-        e.spurs.addManual(145500000, 2000);
-        std::this_thread::sleep_for(milliseconds(2500));
-        const float besideAfter = e.analog.signalDb();
-        act = e.spurs.active();
-        const bool besideNotRep = act.size() == 1 && act[0].manual && !act[0].filtered;
-        CHECK(beside.code == SpurMark::AtCarrier && std::fabs(beside.hz - 145500000) < 2400 && std::fabs(besideAfter - besideBefore) < 1 &&
-              e.spursActive() == 0 && besideNotRep,
-              "tuned 5 kHz beside the station: button gives code %d at %+.0f Hz from the carrier; carrier marked earlier: level %.1f -> %.1f dB, %d notches, listed as not removed: %s",
-              beside.code, beside.hz - 145500000, besideBefore, besideAfter, e.spursActive(), besideNotRep ? "yes" : "no");
-        // what the code-6 dialog advises for a lone line: mark it in SSB (no carrier there). USB
-        // tuned 1 kHz below it: marked and removed; back in AM beside it, it is the carrier again
-        for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
-        e.analog.setDemod(Demod::USB, 2700);
-        e.analogTune(145499000);
-        std::this_thread::sleep_for(milliseconds(1500));
-        SpurMark ssb = e.markSpur(145499000, 6000);
-        std::this_thread::sleep_for(milliseconds(2500));
-        const int ssbNotches = e.spursActive();
-        e.analog.setDemod(Demod::AM, 12000);
-        e.analogTune(145505000);
-        std::this_thread::sleep_for(milliseconds(2500));
-        act = e.spurs.active();
-        const bool amNotRep = act.size() == 1 && act[0].manual && !act[0].filtered;
-        CHECK(ssb.code == SpurMark::Ok && std::fabs(ssb.hz - 145500000) < 1200 && ssbNotches == 1 && e.spursActive() == 0 && amNotRep,
-              "the lone line marked in USB (code %d, %+.0f Hz): removed there (%d notch); in AM beside it again not removed (%d notches, listed as not removed: %s)",
-              ssb.code, ssb.hz - 145500000, ssbNotches, e.spursActive(), amNotRep ? "yes" : "no");
-        for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
         fake::txFreq = 0;
     }
+
+    // 5b) tuner filter: as narrow as the mode and the shown band allow, automatic otherwise
+    tunerFilterTests(e);
 
     // 6) register access runs into timeouts: marked lost after the first one, later calls return at once
     fake::slowControl = true;

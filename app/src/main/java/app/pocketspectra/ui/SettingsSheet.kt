@@ -28,7 +28,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +49,6 @@ import app.pocketspectra.sdr.Radio
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -164,30 +162,12 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
 
             SectionTitle(tr("Störungen"))
             SwitchRow(
-                tr("Störlinien automatisch erkennen"),
-                tr("Sucht feste Linien, die kein Sender hat: Oberwellen des Quarzes im Stick und Linien, die mit der Abstimmung wandern. Gefundene Linien werden im Spektrum markiert und vom Scanner übersprungen. Im gehörten oder dekodierten Kanal werden sie nie entfernt, nur bei DAB+, AIS und ACARS außerhalb des genutzten Spektrums."),
-                s.spurFilter,
-            ) { v -> Radio.updateSettings { it.copy(spurFilter = v) } }
-            // shown with the switch off too: lines marked by hand are removed either way
-            var spur by remember { mutableStateOf(spurNow()) }
-            LaunchedEffect(Unit) {
-                while (true) { spur = spurNow(); delay(1000) }
-            }
-            if (s.spurFilter || spur.second > 0) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        spurText(if (s.spurFilter) spur.first else null, spur.second),
-                        color = TextDim,
-                        fontSize = Type.Caption,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (s.spurFilter && spur.first > 0) {
-                        androidx.compose.material3.TextButton(onClick = { Radio.spurReset(); spur = spurNow() }) { Text(tr("Neu lernen")) }
-                    }
-                }
-            }
-            ManualSpurList()
-            Text(tr("Von Hand markierte Störsignale werden in jeder Empfangsart entfernt, auch im gehörten Kanal und bei ausgeschalteter automatischer Erkennung, nur nicht auf dem Träger des Senders in AM und FM. Eine schwache Linie dicht neben einem starken Träger kann der Filter oft nicht halten; sie bleibt dann hörbar und gilt als nicht entfernt."), color = TextDim, fontSize = Type.Caption)
+                tr("Tunerfilter eng stellen"),
+                tr("Stellt das Filter im Tuner so eng, wie die Funktion und der sichtbare Teil des Spektrums erlauben. Starke Sender und Störlinien außerhalb davon erreichen den Stick dann nicht. Was im Empfangskanal liegt, bleibt; die App filtert nichts heraus."),
+                s.tunerFilter,
+            ) { v -> Radio.updateSettings { it.copy(tunerFilter = v) } }
+            val tf by Radio.tunerFilter.collectAsState()
+            tf?.let(::tunerFilterText)?.let { Text(it, color = TextDim, fontSize = Type.Caption) }
 
             SectionTitle(tr("Hardware"))
             SwitchRow(
@@ -377,31 +357,19 @@ fun ReportButton(label: String = tr("Fehlerbericht teilen"), onDone: () -> Unit 
     ) { Text(if (busy) tr("Erstelle Bericht …") else label) }
 }
 
-/** [automatic lines found now, lines being removed now] (0, 0 without a stick). */
-private fun spurNow(): Pair<Int, Int> {
-    val st = Radio.spurStatus()
-    return Radio.spurLines().count { !it.manual } to st.second
-}
-
-/**
- * Status of the interference lines: [auto] lines found automatically (null: the search is off),
- * [removed] lines removed from the signal right now (marked ones, and in DAB+/AIS/ACARS automatic
- * ones outside the decoder's spectrum).
- */
-private fun spurText(auto: Int?, removed: Int): String {
-    // one line or several: whole sentences per number, the languages inflect the participle too
-    val head = when (auto) {
-        null -> null
-        0 -> tr("Keine Störlinien erkannt.")
-        1 -> tr("1 Störlinie erkannt")
-        else -> tr("{0} Störlinien erkannt", auto)
-    }
-    val tail = when {
-        removed == 1 -> tr("1 Kerbe filtert gerade eine Störlinie heraus")
-        removed > 1 -> tr("{0} Kerben filtern gerade Störlinien heraus", removed)
+/** Status line of the automatic calibration, e.g. "Zuletzt −2 ppm korrigiert · gemessen an SRF 1, DAB 12C". */
+/** The tuner filter now, e.g. "Jetzt 0,70 MHz breit", or why it cannot be set; null without a stick. */
+private fun tunerFilterText(t: app.pocketspectra.sdr.TunerFilter): String? {
+    val w = String.format(app.pocketspectra.i18n.I18n.locale, "%.2f", t.widthHz / 1e6)
+    return when (t.state) {
+        1 -> tr("Jetzt {0} MHz breit", w)
+        0 -> tr("Jetzt {0} MHz breit, so breit wie das Band", w)
+        -1 -> tr("Dieser Tuner hat kein einstellbares Filter.")
+        -2 -> tr("Über rtl_tcp nicht einstellbar.")
+        -3 -> tr("Bei Direct Sampling liegt kein Tuner im Signalweg.")
+        -4 -> tr("Bei der Wiedergabe gibt es keinen Tuner.")
         else -> null
     }
-    return listOfNotNull(head, tail).joinToString("\n")
 }
 
 private fun calibrationText(c: app.pocketspectra.sdr.CalState): String {
