@@ -162,7 +162,7 @@ public:
     void rdsReset() { std::lock_guard<std::mutex> l(mtx_); rds_.reset(); }
     // another station: a dPMR call of the old one ends, its IDs are not taken over (the other
     // voice decoders end a call by themselves within 0.5 s)
-    void voiceRetuned() { std::lock_guard<std::mutex> l(mtx_); dpmr.retuned(); }
+    void voiceRetuned() { std::lock_guard<std::mutex> l(mtx_); dpmr.retuned(); dmr.retuned(); }
     // Lines marked by hand, relative to the stick centre: removed from the channel, also inside its
     // passband, but not in the guard around the tuned carrier (automatic lines are never given here,
     // see spur_filter.h). resHz: frequency resolution of the spectrum the lines were measured in.

@@ -5314,5 +5314,37 @@
 [
 "Nur wenn du in den Einstellungen „Nach Updates suchen“ antippst, und beim Start, solange „Beim Start nach Updates suchen“ eingeschaltet ist. Übertragen wird nur die Anfrage nach der neuesten Version, als Kennung „PocketSpectra-Android“ statt Gerätemodell und Android-Version. Heruntergeladen wird erst nach „Installieren“.",
 "../../../../direct/java/app/pocketspectra/ui/UpdateDialog.kt:49"
+],
+[
+"Motorola-Bündelfunk: angezeigt wird, was das Relais über sich selbst sendet. Die App bleibt auf dieser Frequenz und folgt dem Ruhekanal nicht.",
+"ui/DigitalVoiceScreen.kt:332"
+],
+[
+"Ruhekanal LSN {0}: Relais {1}, Zeitschlitz {2}",
+"ui/DigitalVoiceScreen.kt:341"
+],
+[
+"Standort {0}",
+"ui/DigitalVoiceScreen.kt:342"
+],
+[
+"Nachbarstandorte: {0}",
+"ui/DigitalVoiceScreen.kt:344"
+],
+[
+"LSN {0} (Relais {1}, Zeitschlitz {2}): Einzel- oder Datenruf an {3}",
+"ui/DigitalVoiceScreen.kt:344"
+],
+[
+"LSN {0} (Relais {1}, Zeitschlitz {2}): Sprechgruppe {3}",
+"ui/DigitalVoiceScreen.kt:345"
+],
+[
+"Belegte Kanäle: nicht bekannt",
+"ui/DigitalVoiceScreen.kt:344"
+],
+[
+"Keine belegten Kanäle",
+"ui/DigitalVoiceScreen.kt:345"
 ]
 ]
