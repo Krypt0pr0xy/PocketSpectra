@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToNode
@@ -152,6 +153,37 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         see("D-07", "D-STAR")
         see("D-08", "YSF")
         see("D-09", "M17")
+        done()
+    }
+
+    /** Carriers locked with a manual threshold are counted under the scanner too. */
+    @Test fun scannerCountsCarriersWithAManualThreshold() {
+        start(Function.RADIO, Demod.NFM, 0)
+        click("Scanner")
+        set(Radio.scanner, "_state", ScanState(auto = false, carriers = setOf(144_000_000L), locked = setOf(144_000_000L)))
+        see("V-14", "1 Störträger gesperrt")
+        done()
+    }
+
+    /** Sonde and channel search: the channels skipped for now are shown, "Freigeben" checks them again. */
+    @Test fun sondeSearchShowsSkippedChannels() {
+        start(Function.IDLE, Demod.WFM, 4)
+        compose.onAllNodes(hasText("Sonden") and hasClickAction())[0].performScrollTo().performClick()
+        compose.waitForIdle()
+        set(Radio.sondeScanner, "_state", ScanState(skipped = setOf(403_200_000L)))
+        see("V-14", "1 Kanal vorübergehend übersprungen")
+        click("Freigeben")
+        check(Radio.sondeScanner.state.value.skipped.isEmpty()) { "sonde search: not released" }
+        done()
+    }
+
+    @Test fun channelSearchShowsSkippedChannels() {
+        start(Function.DIGIVOICE, Demod.NFM, 0)
+        compose.onAllNodesWithText("DMR / dPMR", substring = true)[0].performClick()
+        set(Radio.voiceScanner, "_state", ScanState(skipped = setOf(144_000_000L, 145_000_000L)))
+        see("V-14", "2 Kanäle vorübergehend übersprungen")
+        click("Freigeben")
+        check(Radio.voiceScanner.state.value.skipped.isEmpty()) { "channel search: not released" }
         done()
     }
 

@@ -8,7 +8,9 @@
 //                 filter of 350 kHz ... 2.43 MHz in steps (r82xx_if_low_pass_bw_table plus the two
 //                 high-pass corners), 6/7/8 MHz above that. The driver takes the narrowest step that is
 //                 at least the request (r82xxWidth() mirrors it), moves its IF so the passband stays
-//                 centred on the tuned frequency and retunes; the centre frequency does not change.
+//                 centred on the tuned frequency (by the driver's own model of the filter: upper
+//                 edge fixed by the high-pass corners in use, IF = upper edge - width / 2) and
+//                 retunes; the centre frequency does not change.
 //                 0 = automatic: the width follows the sample rate (rtlsdr_set_sample_rate() applies
 //                 the stored request again, or the rate when it is 0).
 //   E4000         three I/Q low-pass filters (mix 1.9-27 MHz, RC 1.0-21.4 MHz, channel 2.15-5.5 MHz,
@@ -47,9 +49,10 @@ inline int r82xxWidth(int req) {
     return real + lp[i - 1];
 }
 
-// Margin on each side of what must pass: the driver's widths are nominal, the filter's edges are
-// not steep. 25 kHz, or 5 % of the half width for wide signals.
-inline double guardHz(double halfHz) { return std::max(25000.0, 0.05 * halfHz); }
+// Margin between the outermost used frequency and the nominal filter edge, on each side: the
+// driver's widths are an empirical table, not measured edges, and the filter is shallow near its
+// edge. 50 kHz, or 10 % of the distance from the centre if that is more.
+inline double guardHz(double halfHz) { return std::max(50000.0, 0.10 * halfHz); }
 
 // The request for rtlsdr_set_tuner_bandwidth(). [halfHz]: everything that must pass lies within
 // +-halfHz of the tuned frequency (the stick centre). 0 = automatic (follow the sample rate): when

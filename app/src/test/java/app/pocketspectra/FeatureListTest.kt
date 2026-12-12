@@ -37,6 +37,16 @@ class FeatureListTest {
         .filter { it.extension == "kt" }.map { it.nameWithoutExtension }.toSet()
     private val uiIds = Regex("""see\("([A-Z]-\d\d)"""").findAll(ui).map { it.groupValues[1] }.toSet()
 
+    /** Numbers of removed features, from the table under "Entfernt". */
+    private val removed = list.substringAfter("\n## Entfernt", "").lines()
+        .mapNotNull { Regex("""^\| ([A-Z]-\d\d) \|""").find(it)?.groupValues?.get(1) }
+
+    /** A removed feature keeps its number: no live row may use it again. */
+    @Test fun removedNumbersAreNotReused() {
+        val reused = rows.map { it.id }.filter { it in removed }
+        assertTrue("numbers of removed features used again: $reused", reused.isEmpty())
+    }
+
     @Test fun numbersAreUnique() {
         assertTrue("no rows found", rows.size > 50)
         val dup = rows.groupBy { it.id }.filter { it.value.size > 1 }.keys
