@@ -166,3 +166,9 @@ es Valores tal como se envían (hexadecimal)
 fr Valeurs telles qu’envoyées (hexadécimal)
 pt Valores como enviados (hexadecimal)
 zh 按发送值显示（十六进制）
+#1338
+en Voice
+es Voz
+fr Voix
+pt Voz
+zh 语音
