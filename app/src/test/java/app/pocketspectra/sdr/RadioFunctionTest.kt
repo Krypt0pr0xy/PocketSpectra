@@ -64,6 +64,8 @@ class RadioFunctionTest {
         Radio.setPagerListen(false)
         fake.clear()
         filterBefore = Radio.settings.value.spurFilter
+        // the gain tests here are about the app's own control; gainModePerFunction sets "Automatisch" itself
+        if (Radio.settings.value.gainMode != GainMode.APP) Radio.updateSettings { it.copy(gainMode = GainMode.APP) }
     }
 
     /** The automatic interference filter as it was before the test: no test depends on its default or changes it for the next. */
@@ -430,6 +432,61 @@ class RadioFunctionTest {
                 fake.answers.remove("tunerFilter")
                 Radio.stop(); idle()
             }
+        }
+    }
+
+    /**
+     * "Automatisch" per function: UKW (WFM) runs the stick's AGC (the engine gets the value for
+     * tuner AGC, the app's control stops), NFM the app's control (an acquisition); switching the
+     * demodulator switches between them, also without a function change. "Stick" and "App" force
+     * one everywhere, a fixed value overrides all three. What the app's control stored is not
+     * touched while the stick regulates.
+     */
+    @Test fun gainModePerFunction() {
+        stickWithBand({ -60.0 }, { 98_000_000L })
+        deviceKey.set(Radio, "mode-stick")
+        val modeBefore = Radio.settings.value.gainMode
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO, gainMode = GainMode.AUTO) }
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            ticks(3_000)
+            assertEquals("NFM: the app", false, Radio.gainStick.value)
+            assertNotEquals(Engine.GAIN_AUTO, fake.last("setGain"))
+            val stored = Radio.prefs.autoGainFor("mode-stick", "RADIO:NFM")
+            assert(stored != null) { "the app's gain stored" }
+            Radio.setDemod(Demod.WFM)
+            ticks(300)
+            assertEquals("WFM: the stick", true, Radio.gainStick.value)
+            assertEquals(Engine.GAIN_AUTO, fake.last("setGain"))
+            assertEquals(null, Radio.autoGainDb.value)
+            ticks(5_000)
+            assertEquals("the stick's AGC is left alone", Engine.GAIN_AUTO, fake.last("setGain"))
+            assertEquals("stored gain untouched", stored, Radio.prefs.autoGainFor("mode-stick", "RADIO:NFM"))
+            assertEquals("nothing stored for WFM", null, Radio.prefs.autoGainFor("mode-stick", "RADIO:WFM"))
+            Radio.setDemod(Demod.NFM)
+            ticks(150)
+            assertEquals("back to the app: it acquires", true, control().acquiring)
+            assertEquals(false, Radio.gainStick.value)
+            // forced: the app on WFM, the stick on NFM
+            Radio.updateSettings { it.copy(gainMode = GainMode.STICK) }
+            ticks(300)
+            assertEquals(true, Radio.gainStick.value)
+            assertEquals(Engine.GAIN_AUTO, fake.last("setGain"))
+            Radio.updateSettings { it.copy(gainMode = GainMode.APP) }
+            Radio.setDemod(Demod.WFM)
+            ticks(300)
+            assertEquals(false, Radio.gainStick.value)
+            assertNotEquals(Engine.GAIN_AUTO, fake.last("setGain"))
+            // a fixed value overrides every position
+            Radio.updateSettings { it.copy(gain = 280, gainMode = GainMode.STICK) }
+            ticks(300)
+            assertEquals(280, fake.last("setGain"))
+            assertEquals(false, Radio.gainStick.value)
+        } finally {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO, gainMode = modeBefore) }
+            Radio.setDemod(Demod.NFM)
+            clearStick()
         }
     }
 

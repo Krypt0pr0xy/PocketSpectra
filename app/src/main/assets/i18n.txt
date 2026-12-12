@@ -2730,6 +2730,12 @@ es Radar
 fr Radar
 pt Radar
 zh 雷达
+@ Gain auto (Stick)
+en Gain auto (stick)
+es Ganancia auto (stick)
+fr Gain auto (clé)
+pt Ganho auto (stick)
+zh 增益自动（接收器）
 @ Gain auto {0} dB
 en Gain auto {0} dB
 es Ganancia auto {0} dB
@@ -6477,6 +6483,48 @@ es Recomendada para empezar
 fr Recommandé pour commencer
 pt Recomendado para começar
 zh 建议初次使用
+@ Wer regelt
+en Who regulates
+es Quién regula
+fr Qui régule
+pt Quem regula
+zh 由谁调节
+@ Stick
+en Stick
+es Stick
+fr Clé
+pt Stick
+zh 接收器
+@ App
+en App
+es App
+fr Appli
+pt App
+zh 应用
+@ Je Funktion das Passende: der Stick bei UKW, DAB+, TETRA, Tetrapol, P25 und Wettersatelliten, die App bei AM, Kurzwelle, Funkverkehr mit Pausen, Datenpaketen und ADS-B.
+en The right one per function: the stick for FM broadcast, DAB+, TETRA, Tetrapol, P25 and weather satellites, the app for AM, short wave, traffic with pauses, data packets and ADS-B.
+es Lo adecuado para cada función: el stick en FM, DAB+, TETRA, Tetrapol, P25 y satélites meteorológicos, la app en AM, onda corta, tráfico con pausas, paquetes de datos y ADS-B.
+fr Le bon choix pour chaque fonction : la clé pour la FM, le DAB+, TETRA, Tetrapol, P25 et les satellites météo, l’appli pour l’AM, les ondes courtes, le trafic avec des pauses, les paquets de données et l’ADS-B.
+pt O adequado a cada função: o stick em FM, DAB+, TETRA, Tetrapol, P25 e satélites meteorológicos, a app em AM, ondas curtas, tráfego com pausas, pacotes de dados e ADS-B.
+zh 按功能选择合适的方式：调频广播、DAB+、TETRA、Tetrapol、P25 和气象卫星由接收器调节，AM、短波、有间歇的通话、数据包和 ADS-B 由应用调节。
+@ Der Tuner regelt selbst: schnell und mit Blick auf das ganze Band vor seinem Filter, wie bis Version 1.15.
+en The tuner regulates itself: fast and seeing the whole band in front of its filter, as up to version 1.15.
+es El sintonizador regula por sí mismo: rápido y viendo toda la banda delante de su filtro, como hasta la versión 1.15.
+fr Le tuner régule lui-même : vite et en voyant toute la bande devant son filtre, comme jusqu’à la version 1.15.
+pt O sintonizador regula sozinho: rápido e vendo toda a banda antes do seu filtro, como até à versão 1.15.
+zh 由调谐器自行调节：速度快，并能看到其滤波器之前的整个频段，与 1.15 版之前相同。
+@ Die App regelt langsam, damit sie weder der Modulation eines AM-Senders folgt noch in Sprechpausen hochregelt.
+en The app regulates slowly so that it neither follows the modulation of an AM station nor turns up in the pauses between overs.
+es La app regula despacio para no seguir la modulación de una emisora AM ni subir en las pausas entre transmisiones.
+fr L’appli régule lentement pour ne suivre ni la modulation d’un émetteur AM ni remonter pendant les pauses entre les passages.
+pt A app regula devagar para não seguir a modulação de uma emissora AM nem subir nas pausas entre transmissões.
+zh 应用缓慢调节，既不跟随 AM 电台的调制，也不会在通话间歇中调高。
+@ Jetzt regelt der Stick selbst (Tuner-AGC).
+en The stick regulates itself now (tuner AGC).
+es Ahora regula el propio stick (CAG del sintonizador).
+fr La clé régule elle-même en ce moment (CAG du tuner).
+pt Agora regula o próprio stick (CAG do sintonizador).
+zh 现在由接收器自行调节（调谐器 AGC）。
 @ Regelt die App selbst: {0} dB, Profil {1}
 en Controlled by the app: {0} dB, profile {1}
 es Lo regula la app: {0} dB, perfil {1}

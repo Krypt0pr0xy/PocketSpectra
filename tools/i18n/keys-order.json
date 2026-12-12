@@ -5670,5 +5670,37 @@
 [
 "Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Dieses Gerät und der Rechner mit dem Stick müssen im selben Netz sein. Sensoren, Meteor und ACARS laufen auch über schwaches WLAN; Analog, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden.",
 "ui/SettingsSheet.kt:350"
+],
+[
+"Gain auto (Stick)",
+"ui/AdsbScreen.kt:122"
+],
+[
+"Wer regelt",
+"ui/SettingsSheet.kt:82"
+],
+[
+"Stick",
+"ui/SettingsSheet.kt:84"
+],
+[
+"App",
+"ui/SettingsSheet.kt:84"
+],
+[
+"Je Funktion das Passende: der Stick bei UKW, DAB+, TETRA, Tetrapol, P25 und Wettersatelliten, die App bei AM, Kurzwelle, Funkverkehr mit Pausen, Datenpaketen und ADS-B.",
+"ui/SettingsSheet.kt:95"
+],
+[
+"Der Tuner regelt selbst: schnell und mit Blick auf das ganze Band vor seinem Filter, wie bis Version 1.15.",
+"ui/SettingsSheet.kt:96"
+],
+[
+"Die App regelt langsam, damit sie weder der Modulation eines AM-Senders folgt noch in Sprechpausen hochregelt.",
+"ui/SettingsSheet.kt:97"
+],
+[
+"Jetzt regelt der Stick selbst (Tuner-AGC).",
+"ui/SettingsSheet.kt:105"
 ]
 ]

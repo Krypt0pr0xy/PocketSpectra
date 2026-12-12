@@ -298,6 +298,8 @@ data class Settings(
     /** tuner filter as narrow as the running function needs (off: as wide as the sample rate) */
     val tunerFilter: Boolean = true,
     val spurFilter: Boolean = true,
+    /** what gain "Automatisch" ([gain] = -1) runs: per function, the stick's AGC or the app's control */
+    val gainMode: GainMode = GainMode.AUTO,
 )
 
 /** App-wide controller for the stick. All UI talks to this object. */
@@ -521,6 +523,7 @@ object Radio : UsbConnector.Listener {
         _focus.value = prefs.focus
         _settings.value = Settings(
             prefs.gain, prefs.ppm, prefs.biasTee, prefs.directSampling, prefs.stereo, prefs.deemphasis75, prefs.tunerFilter, prefs.spurFilter,
+            prefs.gainMode,
         )
         _source.value = SourceConfig(prefs.networkSource, prefs.netHost, prefs.netPort)
         AppLog.serverHost = _source.value.host.trim('[', ']').ifBlank { null }
@@ -905,6 +908,7 @@ object Radio : UsbConnector.Listener {
             prefs.deemphasis75 = s.deemph75
             prefs.tunerFilter = s.tunerFilter
             prefs.spurFilter = s.spurFilter
+            prefs.gainMode = s.gainMode
             if (_device.value is DeviceState.Connected) applySettings()
         }
     }
@@ -1898,6 +1902,13 @@ object Radio : UsbConnector.Listener {
     /** Name of the gain profile in use (empty without the app's own control). */
     val autoGainProfile: StateFlow<String> = _autoGainProfile
     private val autoGainLock = Any()  // switchTo runs on the main thread, the poll loop does not
+    private val _gainStick = MutableStateFlow(false)
+    /** "Automatisch" runs the stick's own AGC now ([GainMode.STICK] for the running function). */
+    val gainStick: StateFlow<Boolean> = _gainStick
+    private var gainEffective: GainMode? = null  // what [applyGain] set up last for "Automatisch", null otherwise
+
+    /** What "Automatisch" runs for the running function now: [GainMode.STICK] or [GainMode.APP]. */
+    private fun wantedGainMode(): GainMode = GainMode.effective(_settings.value.gainMode, _function.value, _analog.value.demod)
 
     /** Where the found gain is stored: per mode, for DAB+ per channel (stations differ in strength). */
     private fun autoGainWhere(f: Function): String = when (f) {
@@ -1935,9 +1946,26 @@ object Radio : UsbConnector.Listener {
         if (s.gain != Engine.GAIN_AUTO || profile == null || gains.isEmpty() || _playback.value != null || autoGainDirect) {
             if (autoGain != null || _autoGainDb.value != null) { autoGain = null; _autoGainDb.value = null; _autoGainProfile.value = "" }
             setGainWide(false)
+            gainEffective = null
+            _gainStick.value = false
             Engine.setGain(s.gain)
             return
         }
+        val mode = wantedGainMode()
+        if (mode == GainMode.STICK) {
+            // the tuner's own AGC (LNA and mixer), as "Automatisch" was up to 1.15; the app's
+            // control stops, what it stored stays for when it runs again
+            if (gainEffective != GainMode.STICK) AppLog.i("Gain auto: Stick (Tuner-AGC) für ${f.name}" + if (f == Function.RADIO) " ${_analog.value.demod.name}" else "")
+            if (autoGain != null || _autoGainDb.value != null) { autoGain = null; _autoGainDb.value = null; _autoGainProfile.value = "" }
+            autoGainWhere = ""
+            setGainWide(false)
+            gainEffective = GainMode.STICK
+            _gainStick.value = true
+            Engine.setGain(Engine.GAIN_AUTO)
+            return
+        }
+        gainEffective = GainMode.APP
+        _gainStick.value = false
         val where = autoGainWhere(f)
         if (autoGain?.profile == profile && autoGainWhere == where) { Engine.setGain(autoGainTenth); return }
         autoGain = AutoGain(profile).also { it.acquire(gainClock()) }
@@ -1955,7 +1983,7 @@ object Radio : UsbConnector.Listener {
         autoGainRate = Engine.sampleRate()
         autoGainFilter = tunerFilterWidth()
         autoGainFilterTop = autoGainFilter
-        AppLog.i("Gain auto ${profile.name} ($where): ${autoGainTenth / 10.0} dB" + if (stored != null) " (gespeichert)" else "")
+        AppLog.i("Gain auto ${profile.name} ($where): ${autoGainTenth / 10.0} dB (App)" + if (stored != null) " (gespeichert)" else "")
     }
 
     /**
@@ -1981,6 +2009,8 @@ object Radio : UsbConnector.Listener {
      */
     private fun tickAutoGain(): Unit = synchronized(autoGainLock) {
         if (Engine.loaded && directSamplingActive() != autoGainDirect) { applyGain(); return }  // tuned across 24 MHz with direct sampling on
+        // "Automatisch" runs the other control for the running function now (another demodulator)
+        if (Engine.loaded && gainEffective != null && wantedGainMode() != gainEffective) { applyGain(); return }
         val ag = autoGain ?: return
         val f = _function.value
         val now = gainClock()

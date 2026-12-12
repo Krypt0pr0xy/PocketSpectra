@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import app.pocketspectra.Diagnostics
 import app.pocketspectra.sdr.DeviceState
 import app.pocketspectra.sdr.Engine
+import app.pocketspectra.sdr.GainMode
 import app.pocketspectra.sdr.Radio
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -77,9 +78,32 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 Radio.updateSettings { it.copy(gain = if (auto) Engine.GAIN_AUTO else (gains.getOrNull(gains.size * 2 / 3) ?: 300)) }
             }
             if (s.gain == Engine.GAIN_AUTO) {
+                // who regulates while "Automatisch" is on; a fixed value (switch off) overrides all three
+                Text(tr("Wer regelt"), modifier = Modifier.padding(top = 8.dp))
+                Row {
+                    for ((mode, label) in listOf(GainMode.AUTO to tr("Automatisch"), GainMode.STICK to tr("Stick"), GainMode.APP to tr("App"))) {
+                        FilterChip(
+                            selected = s.gainMode == mode,
+                            onClick = { Radio.updateSettings { it.copy(gainMode = mode) } },
+                            label = { Text(label, maxLines = 1, softWrap = false) },
+                        )
+                        if (mode != GainMode.APP) Spacer(Modifier.width(8.dp))
+                    }
+                }
+                Text(
+                    when (s.gainMode) {
+                        GainMode.AUTO -> tr("Je Funktion das Passende: der Stick bei UKW, DAB+, TETRA, Tetrapol, P25 und Wettersatelliten, die App bei AM, Kurzwelle, Funkverkehr mit Pausen, Datenpaketen und ADS-B.")
+                        GainMode.STICK -> tr("Der Tuner regelt selbst: schnell und mit Blick auf das ganze Band vor seinem Filter, wie bis Version 1.15.")
+                        GainMode.APP -> tr("Die App regelt langsam, damit sie weder der Modulation eines AM-Senders folgt noch in Sprechpausen hochregelt.")
+                    },
+                    color = TextDim, fontSize = Type.Caption,
+                )
                 val agDb by Radio.autoGainDb.collectAsState()
                 val agProfile by Radio.autoGainProfile.collectAsState()
-                agDb?.let {
+                val stick by Radio.gainStick.collectAsState()
+                if (stick) {
+                    Text(tr("Jetzt regelt der Stick selbst (Tuner-AGC)."), color = TextDim, fontSize = Type.Caption)
+                } else agDb?.let {
                     Text(
                         tr("Regelt die App selbst: {0} dB, Profil {1}", Math.round(it), app.pocketspectra.sdr.AutoGain.label(agProfile)),
                         color = TextDim, fontSize = Type.Caption,
