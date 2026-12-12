@@ -23,9 +23,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 import app.pocketspectra.sdr.Radio
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -36,6 +34,8 @@ class RadioService : Service() {
     private val wifiLocks = mutableListOf<WifiManager.WifiLock>()
     private var snrJob: kotlinx.coroutines.Job? = null
     private var typeJob: kotlinx.coroutines.Job? = null
+    /** The foreground service types in force, as last set by [goForeground]; -1 before and after a failure. */
+    @Volatile private var foregroundTypes = -1
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -68,10 +68,11 @@ class RadioService : Service() {
                 kotlinx.coroutines.delay(2_000)
             }
         }
-        // the foreground service type follows the function: media playback only while sound plays
+        // the foreground service type follows the sound: media playback only while sound plays
+        // (also a data function with "Mithören" on); compared with the type last set, so a change
+        // between goForeground() above and the first value here is not missed
         typeJob = Radio.scope.launch {
-            combine(Radio.function, Radio.voiceMode) { f, _ -> serviceTypes(f) }
-                .distinctUntilChanged().drop(1).collect { goForeground() }
+            Radio.playsSound.collect { sound -> if (serviceTypes(sound) != foregroundTypes) goForeground() }
         }
         session = MediaSession(this, "PocketSpectra").apply {
             setCallback(object : MediaSession.Callback() {
@@ -98,24 +99,22 @@ class RadioService : Service() {
         }.onFailure { AppLog.w("WLAN-Sperre nicht möglich: $it") }
     }
 
-    /**
-     * Foreground service types for a function: always "connected device" (the stick on USB or the
-     * rtl_tcp server on the network is used while the screen is off), "media playback" in addition
-     * only while the function plays sound (radio, DAB+, digital voice with speech). Silent decoders
-     * (ADS-B, 433 MHz, AIS, pager, sondes, ...) are not media playback.
-     */
-    private fun serviceTypes(f: app.pocketspectra.sdr.Function): Int = serviceTypes(Radio.playsAudio(f))
-
     /** Shows the ongoing notification (what is playing + stop button). */
     @SuppressLint("InlinedApi")  // ServiceCompat ignores the service type below API 29
     private fun goForeground() {
+        val types = serviceTypes(Radio.playsSound.value)
+        // only a type that is really in force is remembered: after a failure the next change of
+        // the sound (or the next start command) tries again
+        foregroundTypes = -1
         runCatching {
-            ServiceCompat.startForeground(this, NOTIF_ID, build(this), serviceTypes(Radio.function.value))
+            ServiceCompat.startForeground(this, NOTIF_ID, build(this), types)
+            foregroundTypes = types
         }.recoverCatching {
             // never leave the service without startForeground(): Android ends the app after a few seconds
             ServiceCompat.startForeground(
                 this, NOTIF_ID, build(this), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
             )
+            foregroundTypes = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         }.onFailure { app.pocketspectra.AppLog.e("startForeground fehlgeschlagen: $it") }
     }
 
@@ -154,7 +153,12 @@ class RadioService : Service() {
     }
 
     companion object {
-        /** Foreground service types: always connectedDevice (stick or rtl_tcp), mediaPlayback only while sound plays. */
+        /**
+         * Foreground service types: always "connected device" (the stick on USB or the rtl_tcp
+         * server on the network is used while the screen is off), "media playback" in addition only
+         * while sound plays ([Radio.playsSound]: radio, DAB+, digital voice with speech, and the
+         * data functions with "Mithören" on). Silent decoders are not media playback.
+         */
         @SuppressLint("InlinedApi")  // ServiceCompat ignores the service type below API 29
         internal fun serviceTypes(sound: Boolean): Int =
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or

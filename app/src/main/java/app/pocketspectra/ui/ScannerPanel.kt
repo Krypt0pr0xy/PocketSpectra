@@ -231,7 +231,7 @@ fun ScannerPanel() {
                 if (st.locked.isNotEmpty()) {
                     TextButton(onClick = { Radio.scanner.unlockAll() }) { Text(tr("Sperren aufheben ({0})", st.locked.size)) }
                 }
-                if (st.auto && (st.falseAlarms > 0 || st.carriers.isNotEmpty())) {
+                if (st.falseAlarms > 0 || st.carriers.isNotEmpty()) {
                     Text(
                         tr("Letzter Scan: {0} verworfen", countOf(st.falseAlarms, tr("Fehlalarm"), tr("Fehlalarme"))) +
                             (if (st.carriers.isNotEmpty()) tr(", {0} Störträger gesperrt", st.carriers.size) else ""),
@@ -332,3 +332,25 @@ private fun ScanBarButton(label: String, modifier: Modifier, enabled: Boolean = 
         else androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(),
     ) { FitText(label, maxSize = 14.sp) }
 }
+
+/**
+ * Sonde and channel search: how many channels are skipped for now because their check failed in
+ * consecutive sweeps (Scanner: checked again after a few minutes), with "Freigeben" to check them
+ * from the next sweep on.
+ */
+@Composable
+fun SkippedChannels(st: app.pocketspectra.sdr.ScanState, onRelease: () -> Unit, modifier: Modifier = Modifier) {
+    if (st.skipped.isEmpty()) return
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()) {
+        Text(
+            skippedText(st.skipped.size),
+            color = TextDim, fontSize = Type.Hint, modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onRelease) { Text(tr("Freigeben")) }
+    }
+}
+
+/** One sentence per number: the languages inflect the whole sentence, not only the noun. */
+internal fun skippedText(n: Int): String =
+    if (n == 1) tr("1 Kanal vorübergehend übersprungen: die Prüfung scheiterte mehrmals, nach einigen Minuten wird er wieder geprüft")
+    else tr("{0} Kanäle vorübergehend übersprungen: die Prüfung scheiterte mehrmals, nach einigen Minuten werden sie wieder geprüft", n)
