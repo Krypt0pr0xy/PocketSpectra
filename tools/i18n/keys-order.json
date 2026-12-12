@@ -5414,5 +5414,9 @@
 [
 "Der Stick hat die Filterbreite nicht übernommen; sie ist gerade unbekannt.",
 "ui/SettingsSheet.kt:369"
+],
+[
+"Motorola-Bündelfunk: angezeigt wird, was das Relais aussendet – Ruhekanal, belegte Kanäle mit Sprechgruppe oder angerufener Kennung, Standort und Nachbarstandorte. Die App bleibt auf dieser Frequenz und folgt dem Ruhekanal nicht.",
+"ui/DigitalVoiceScreen.kt:332"
 ]
 ]

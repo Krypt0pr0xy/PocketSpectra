@@ -331,7 +331,7 @@ internal fun CapacityPlusCard(c: CapacityPlus) {
             Text(if (c.linked) "Linked Capacity Plus" else "Capacity Plus", fontWeight = FontWeight.SemiBold, fontSize = Type.Lead)
             capacityPlusLines(c).forEach { Text(it, fontSize = Type.Body) }
             Text(
-                tr("Motorola-Bündelfunk: angezeigt wird, was das Relais über sich selbst sendet. Die App bleibt auf dieser Frequenz und folgt dem Ruhekanal nicht."),
+                tr("Motorola-Bündelfunk: angezeigt wird, was das Relais aussendet – Ruhekanal, belegte Kanäle mit Sprechgruppe oder angerufener Kennung, Standort und Nachbarstandorte. Die App bleibt auf dieser Frequenz und folgt dem Ruhekanal nicht."),
                 color = TextDim, fontSize = Type.Hint,
             )
         }

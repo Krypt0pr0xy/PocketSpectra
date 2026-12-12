@@ -308,6 +308,7 @@ JNIEXPORT jbyteArray JNICALL FN(tetrapolPoll)(JNIEnv* env, jobject) {
                      st.decodedFrames, st.locked, st.superframe, st.freqErrHz);
     n = std::max(0, std::min(n, (int)sizeof b - 1));
     jbyteArray out = env->NewByteArray(n);
+    if (!out) return nullptr;  // out of memory: exception pending in Java
     env->SetByteArrayRegion(out, 0, n, reinterpret_cast<const jbyte*>(b));
     return out;
 }
@@ -349,6 +350,7 @@ JNIEXPORT jbyteArray JNICALL FN(p25Poll)(JNIEnv* env, jobject) {
         out += b;
     }
     jbyteArray arr = env->NewByteArray((jsize)out.size());
+    if (!arr) return nullptr;  // out of memory: exception pending in Java
     env->SetByteArrayRegion(arr, 0, (jsize)out.size(), reinterpret_cast<const jbyte*>(out.data()));
     return arr;
 }

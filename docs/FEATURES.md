@@ -57,6 +57,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 ## Digitaler Sprechfunk
 
 - **DMR** mit Sprache: Zeitschlitze, Sprechgruppe, Teilnehmer-ID, Farbcode, Sprecher-Alias und Position; verschlüsselte Gespräche werden gekennzeichnet und stumm geschaltet.
+- **Motorola Capacity Plus** (DMR-Bündelfunk, auch „Linked Capacity Plus“) wird erkannt: Ruhekanal, belegte Kanäle mit Sprechgruppe oder angerufener Kennung, Standort und Nachbarstandorte, wie das Relais sie aussendet; die App folgt dem Ruhekanal nicht.
 - **dPMR** mit Sprache, PMR446-Kanäle 1–16.
 - **M17** mit Sprache (Codec 2): Rufzeichen, Text, Position, Reflektor.
 - **D-STAR** und **System Fusion (YSF)**: wer sendet (Rufzeichen, Ziel, Text, Position), ohne Sprache.
@@ -131,7 +132,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 - UKW-Stereo, Deemphasis, Bias-T (Strom für aktive Antennen), Direct Sampling.
 - Tunerfilter eng stellen (Standard: an), mit Anzeige der Breite.
 - Eigener Kartenserver statt OpenStreetMap.
-- Update in der App (Testversion vom Branch `apk`), mit Prüfung von Version, Prüfsumme und Signatur.
+- Update in der App (Testversion vom Branch `apk`), mit Prüfung von Version, Prüfsumme und Signatur; die Anfrage nennt weder Gerätemodell noch Android-Version.
 
 ## Bedienung und Darstellung
 
