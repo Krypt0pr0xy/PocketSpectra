@@ -3,9 +3,12 @@
 // station's main carrier, decodes the broadcast channels BSCH (SYNC) and BNCH (SYSINFO) and shows
 // the cell's identity and its advertised services. Own implementation after ETSI EN 300 392-2
 // (clauses 5, 8, 9, 18, 21). On purpose it reads nothing but these two broadcast PDUs: no call
-// set-up, no addresses, no short data and no speech. Only the two blocks of the synchronization
-// burst are channel-decoded (BSCH and BNCH); the half slots of normal bursts, which carry other
-// signalling as well, are never turned into plain bits.
+// set-up, no addresses, no short data and no speech. Only two kinds of block are channel-decoded:
+// block 1 of a synchronization burst (always the BSCH) and the one block 2 per multiframe that the
+// standard reserves for the BNCH, found by its position alone (frame 18, (MN + TN) mod 4 = 1,
+// clause 9.5.2, equation 9.16, counted on from the cell's last SYNC). Every other block 2, that of
+// the synchronization burst included (SCH/HD on a control channel, table 9.29), and every half slot
+// of a normal burst is dropped before descrambling and decoding: they can carry any signalling.
 #include <complex>
 #include <cstdint>
 #include <mutex>
@@ -44,6 +47,8 @@ public:
     struct Stats {
         long syncs = 0, sysinfos = 0;       // decoded with a good CRC
         long crcErrors = 0;
+        long bnchBlocks = 0;                // blocks 2 channel-decoded: only at the BNCH position
+        long dropped = 0;                   // blocks 2 of the shown cell's bursts dropped undecoded by position
         long bursts = 0;                    // bursts with a matching training sequence, counted while locked
         bool locked = false;                // kLockRun bursts in a row matched their training sequence
         float freqErrHz = 0;                // carrier offset seen in the training sequences
@@ -73,7 +78,7 @@ private:
     bool search();
     void burst();
     float trainCorr(long long start, const uint8_t* seq, int bitFrom, int nbits, cf* rot) const;
-    void parseSync(const std::vector<uint8_t>& b, long long pos);
+    bool parseSync(const std::vector<uint8_t>& b, long long pos);  // true: a SYNC of the shown cell
     // A SYNC with a good CRC is only a candidate: 2^-16 of all noise blocks pass the CRC. A cell is
     // shown once a second SYNC agrees in MCC, MNC and colour code and its timeslot, frame and
     // multiframe numbers have advanced by exactly the slots that passed between the two. A shown
@@ -84,6 +89,9 @@ private:
     static constexpr int kLockRun = 4;
     static constexpr long long kCellAge = 10LL * 72000;  // 10 s at the internal rate
     int run_ = 0;                       // bursts in a row with a matching training sequence
+    static constexpr long long kHyper = 4 * 18 * 60;  // slots per hyperframe: TN 1-4, FN 1-18, MN 1-60
+    long long now_ = -1;                // slot of the current burst ((MN-1)*18 + FN-1)*4 + TN-1, -1 unknown
+    bool bnchSlot() const;              // the current burst is at the BNCH position (equation 9.16)
     void parseSysinfo(const std::vector<uint8_t>& b);
     cf at(long long i) const { return y_[(size_t)i & kMask]; }
     cf diff(long long i) const { return at(i) * std::conj(at(i - kSps)); }

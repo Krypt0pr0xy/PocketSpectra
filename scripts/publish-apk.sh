@@ -10,8 +10,10 @@ cd "$(dirname "$0")/.."
 if [ "${1:-}" != "--no-build" ]; then ./gradlew -q assembleDirectRelease; fi
 APK=app/build/outputs/apk/direct/release/app-direct-release.apk
 [ -f "$APK" ] || { echo "no signed $APK (keystore.properties missing?)" >&2; exit 1; }
-VER=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
-CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
+# POSIX sed, so it runs on macOS as on Linux (no grep -P)
+VER=$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n1)
+CODE=$(sed -n 's/^[[:space:]]*versionCode = \([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -n1)
+[[ -n "$VER" && "$CODE" =~ ^[0-9]+$ ]] || { echo "versionName/versionCode not found in app/build.gradle.kts" >&2; exit 1; }
 REV=$(git rev-parse --short HEAD)
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 git -C "$TMP" init -q -b apk

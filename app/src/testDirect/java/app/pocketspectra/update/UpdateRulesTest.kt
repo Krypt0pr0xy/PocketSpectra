@@ -166,4 +166,40 @@ class UpdateRulesTest {
         // the file must be the version that was announced
         refused { UpdateRules.verifyArchive(installed, good.copy(versionCode = 11600), release) }
     }
+
+    /** Android 9 and 10 fill signingInfo of an archive only with GET_SIGNATURES as well. */
+    @Test fun archiveFlagsPerApiLevel() {
+        assertEquals(android.content.pm.PackageManager.GET_SIGNATURES, UpdateRules.GET_SIGNATURES)
+        assertEquals(android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES, UpdateRules.GET_SIGNING_CERTIFICATES)
+        for (sdk in 28..29) {
+            val f = UpdateRules.archiveFlags(sdk)
+            assertTrue("API $sdk", f and UpdateRules.GET_SIGNATURES != 0 && f and UpdateRules.GET_SIGNING_CERTIFICATES != 0)
+        }
+        for (sdk in 30..36) assertEquals("API $sdk", UpdateRules.GET_SIGNING_CERTIFICATES, UpdateRules.archiveFlags(sdk))
+    }
+
+    /** No package info or no signing info: no identity, and the update is refused. */
+    @Test fun noSigningInfoFailsClosed() {
+        assertNull(Updater.identity(null))
+        assertNull(Updater.identity(android.content.pm.PackageInfo().apply { packageName = "app.pocketspectra" }))
+        refused { UpdateRules.verifyArchive(installed, Updater.identity(null), release) }
+    }
+
+    /** The clean-up at start leaves a download the installer may still be reading. */
+    @Test fun cleanupKeepsARecentDownload() {
+        val dir = tmp.newFolder("update")
+        val now = 10L * UpdateRules.KEEP_MS
+        val recent = java.io.File(dir, "new.apk").apply { writeBytes(apk); setLastModified(now - 60_000) }
+        val old = java.io.File(dir, "old.apk").apply { writeBytes(apk); setLastModified(now - UpdateRules.KEEP_MS - 1_000) }
+        UpdateRules.removeStale(dir, now)
+        assertTrue(recent.exists())
+        assertFalse(old.exists())
+    }
+
+    /** The check at start runs once per process, not again on a rotation. */
+    @Test fun startCheckOncePerProcess() {
+        Updater.claimStart()
+        assertFalse(Updater.claimStart())
+        assertFalse(Updater.claimStart())
+    }
 }

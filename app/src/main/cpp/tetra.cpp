@@ -169,6 +169,7 @@ void TetraDecoder::reset() {
     burst_ = -1;
     misses_ = slotTn_ = 0;
     run_ = 0;
+    now_ = -1;
     cand_ = last_ = SyncSeen();
     qAvg_ = 0;
     std::lock_guard<std::mutex> l(mtx_);
@@ -197,6 +198,7 @@ void TetraDecoder::feed(const cf* x, size_t n) {
     // no SYNC of the shown cell for a while: the carrier is gone, or it was never this cell
     if (last_.valid && outN_ - last_.pos > kCellAge) {
         last_ = cand_ = SyncSeen();
+        now_ = -1;
         std::lock_guard<std::mutex> l(mtx_);
         cell_ = Cell();
     }
@@ -244,7 +246,7 @@ void TetraDecoder::process() {
     for (;;) {
         if (burst_ < 0 && !search()) return;
         if (burst_ + (long long)kSps * kSlotSyms + 8 >= outN_) return;
-        if (burst_ < outN_ - (long long)kRing + 64) { burst_ = -1; continue; }  // fell behind
+        if (burst_ < outN_ - (long long)kRing + 64) { burst_ = -1; now_ = -1; continue; }  // fell behind
         burst();
     }
 }
@@ -266,12 +268,14 @@ void TetraDecoder::burst() {
     const long long b0 = burst_ + off;
     burst_ = b0 + (long long)kSps * kSlotSyms;
     if (slotTn_) slotTn_ = slotTn_ % 4 + 1;
+    if (now_ >= 0) now_ = (now_ + 1) % kHyper;
     if (!type) {
         run_ = 0;
         if (++misses_ > 12) {
             burst_ = -1;
             scan_ = b0;
             slotTn_ = 0;
+            now_ = -1;
             std::lock_guard<std::mutex> l(mtx_);
             st_.locked = false;
             std::strcpy(st_.slots, "----");
@@ -297,20 +301,28 @@ void TetraDecoder::burst() {
     }
     const float ferr = std::arg(rot) / (2 * kPi) * kSymRate;
     bool sync = false, sysinfo = false;
-    int crcBad = 0;
+    int crcBad = 0, bnch = 0, dropped = 0;
     std::vector<uint8_t> t1;
     Cell c = cell();
-    if (type == 1) {
+    if (type == 1) {  // block 1 of a synchronization burst is always the BSCH (table 9.27)
         if (decodeBlock(soft + 95, 120, 0, t1)) { parseSync(t1, b0); sync = true; c = cell(); }
         else crcBad++;
     }
-    // Only the broadcast channel is channel-decoded: block 2 of the synchronization burst (BNCH).
-    // The half slots of normal bursts also carry other downlink signalling (addresses, call set-up)
-    // and are not decoded at all, at the price of one SYSINFO per multiframe instead of several.
-    if (c.valid && type == 1) {
-        const uint32_t ecc = extendedColour(c.mcc, c.mnc, c.colour);
-        if (decodeBlock(soft + 283, 216, ecc, t1)) { if (bitsAt(t1, 0, 4) == 0x8) { parseSysinfo(t1); sysinfo = true; } }
-        else crcBad++;
+    // Block 2 (bits 283-498 of both burst types) is decoded only at the position the standard
+    // reserves for the BNCH: frame 18, (MN + TN) mod 4 = 1 (equation 9.16), with the position counted
+    // on from the last SYNC of the shown cell. The decision is taken before descrambling and channel
+    // decoding. Block 2 of a synchronization burst elsewhere is SCH/HD on a control channel (table
+    // 9.29), and the half slots of normal bursts carry any downlink signalling (addresses, call set-
+    // up): none of them is ever turned into plain bits. A full slot (training sequence 1) is never a BNCH.
+    if (c.valid && (type == 1 || type == 3)) {
+        if (bnchSlot()) {
+            bnch = 1;
+            const uint32_t ecc = extendedColour(c.mcc, c.mnc, c.colour);
+            if (decodeBlock(soft + 283, 216, ecc, t1)) { if (bitsAt(t1, 0, 4) == 0x8) { parseSysinfo(t1); sysinfo = true; } }
+            else crcBad++;
+        } else {
+            dropped = 1;
+        }
     }
     std::lock_guard<std::mutex> l(mtx_);
     // noise matches a training sequence now and then, never several slots in a row
@@ -321,6 +333,8 @@ void TetraDecoder::burst() {
     if (sync) st_.syncs++;
     if (sysinfo) st_.sysinfos++;
     st_.crcErrors += crcBad;
+    st_.bnchBlocks += bnch;
+    st_.dropped += dropped;
     if (slotTn_ >= 1 && slotTn_ <= 4) st_.slots[slotTn_ - 1] = type == 1 ? 'S' : type == 3 ? 'B' : 'T';
 }
 
@@ -331,18 +345,23 @@ bool TetraDecoder::follows(const SyncSeen& a, const SyncSeen& b) const {
     const double d = (double)(b.pos - a.pos) / slotLen;
     const long long slots = std::llround(d);
     if (slots <= 0 || std::fabs(d - (double)slots) > 0.25) return false;
-    const long long kHyper = 4 * 18 * 60;  // slots per hyperframe: TN 1-4, FN 1-18, MN 1-60
     return ((b.slot - a.slot - slots) % kHyper + kHyper) % kHyper == 0;
 }
 
-void TetraDecoder::parseSync(const std::vector<uint8_t>& b, long long pos) {
+bool TetraDecoder::bnchSlot() const {
+    if (now_ < 0) return false;
+    const long long tn = now_ % 4 + 1, fn = now_ / 4 % 18 + 1, mn = now_ / (4 * 18) + 1;
+    return fn == 18 && (mn + tn) % 4 == 1;
+}
+
+bool TetraDecoder::parseSync(const std::vector<uint8_t>& b, long long pos) {
     // table 21.76 (SYNC, 31 bits) followed by table 18.17 (D-MLE-SYNC, 29 bits)
     int mcc = bitsAt(b, 31, 10), mnc = bitsAt(b, 41, 14), cc = bitsAt(b, 4, 6);
     SyncSeen s;
     s.valid = true;
     s.mcc = mcc; s.mnc = mnc; s.colour = cc;
     const int tn = bitsAt(b, 10, 2), fn = bitsAt(b, 12, 5), mn = bitsAt(b, 17, 6);
-    if (fn < 1 || fn > 18 || mn < 1 || mn > 60) return;  // not a counter of a real cell
+    if (fn < 1 || fn > 18 || mn < 1 || mn > 60) return false;  // not a counter of a real cell
     s.slot = ((long long)(mn - 1) * 18 + (fn - 1)) * 4 + tn;
     s.pos = pos;
     if (follows(last_, s)) {
@@ -352,8 +371,9 @@ void TetraDecoder::parseSync(const std::vector<uint8_t>& b, long long pos) {
         cand_ = SyncSeen();
     } else {
         cand_ = s;  // first sight, or something that does not fit: wait for the next one
-        return;
+        return false;
     }
+    now_ = s.slot;  // the position of the following bursts is counted on from here
     std::lock_guard<std::mutex> l(mtx_);
     Cell& c = cell_;
     if (c.valid && (c.mcc != mcc || c.mnc != mnc || c.colour != cc)) c = Cell();  // another cell
@@ -370,6 +390,7 @@ void TetraDecoder::parseSync(const std::vector<uint8_t>& b, long long pos) {
     c.cellLoad = bitsAt(b, 57, 2);
     c.lateEntry = b[59] != 0;
     slotTn_ = c.tn;
+    return true;
 }
 
 void TetraDecoder::parseSysinfo(const std::vector<uint8_t>& b) {

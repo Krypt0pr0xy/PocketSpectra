@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Graw DFM decoder, see dfm.h.
 #include "dfm.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -15,7 +16,7 @@ uint8_t DfmDecoder::codeword(uint8_t n) {
     return (uint8_t)((n & 15) << 4 | p);
 }
 
-DfmDecoder::DfmDecoder(int sampleRate) : rx_(sampleRate, kSymbolRate, kHeader, 0.65f) { reset(); }
+DfmDecoder::DfmDecoder(int sampleRate) : rx_(sampleRate, kSymbolRate, kHeader, 0.65f), rate_(sampleRate) { reset(); }
 
 void DfmDecoder::clearId() {
     typeCh_ = 0;
@@ -27,6 +28,7 @@ void DfmDecoder::clearId() {
 void DfmDecoder::reset() {
     rx_.reset();
     last_ = pend_ = Fix();
+    samples_ = 0;
     nBits_ = 0;
     endCh_ = maxCh_ = snCh_ = haveHalf_ = 0;
     lastSn_ = sn_ = sn6_ = 0;
@@ -42,6 +44,7 @@ void DfmDecoder::reset() {
 void DfmDecoder::feed(const float* x, size_t n) {
     float soft;
     for (size_t i = 0; i < n; i++) {
+        samples_++;
         rx_.push(x[i]);
         for (;;) {
             ManchesterRx::Event e = rx_.next(soft);
@@ -199,15 +202,23 @@ void DfmDecoder::report() {
     cur_.vN = speed_ * std::cos(course_ * M_PI / 180);
     cur_.hasPos = (cur_.lat != 0 || cur_.lon != 0) && std::fabs(cur_.lat) <= 90 && std::fabs(cur_.lon) <= 180;
     // The format has no checksum: a code word taken wrongly by its margin alone moves the sonde by up
-    // to tens of degrees. A position is reported when it lies within 1 km and 500 m of height of the
-    // last one reported, or of the one of the second before (which is then held back itself).
+    // to tens of degrees. A position is reported when it lies near the last one reported, or near
+    // the one not yet confirmed (which is then held back itself): within 1 km and 500 m of height,
+    // or within 150 m/s across and 100 m/s up or down for the time between the two (a sonde falling
+    // fast after the burst, heard only now and then). The window grows for at most a minute: after a
+    // longer gap (a fade, a retune to another sonde and back) it would span tens of km, where a single
+    // wrong nibble lands, so a far fix then waits for the next one to confirm it.
     if (cur_.hasPos) {
         auto near = [&](const Fix& f) {
+            if (!f.valid) return false;
+            double dt = (double)(samples_ - f.at) / rate_;
+            if (dt > kMaxGrowS) dt = 0;
+            const double km = std::max(1.0, 0.15 * dt), m = std::max(500.0, 100.0 * dt);
             const double dy = (cur_.lat - f.lat) * 111.2, dx = (cur_.lon - f.lon) * 111.2 * std::cos(cur_.lat * M_PI / 180);
-            return f.valid && dx * dx + dy * dy < 1.0 && std::fabs(cur_.alt - f.alt) < 500;
+            return dx * dx + dy * dy < km * km && std::fabs(cur_.alt - f.alt) < m;
         };
         const bool ok = near(last_) || near(pend_);
-        const Fix fix{true, cur_.lat, cur_.lon, cur_.alt};
+        const Fix fix{true, cur_.lat, cur_.lon, cur_.alt, samples_};
         if (ok) { last_ = fix; pend_ = Fix(); }
         else { pend_ = fix; cur_.hasPos = false; }
     }

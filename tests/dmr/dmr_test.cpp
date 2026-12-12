@@ -14,10 +14,15 @@
 // calls announced as encrypted (Privacy bit, PI header): flagged, no voice frames; 20 s calls
 // with a burst A that cannot be found, a transmitter clock 50 and 100 ppm off, noise, a data
 // burst in place of a voice burst, a transmitter that goes without terminator; talker alias
-// in its four formats and GPS Info in the embedded LC.
+// in its four formats and GPS Info in the embedded LC. Motorola Capacity Plus status and
+// neighbour CSBKs (made-up values): rest channel, site, neighbours, busy logical slots of single and
+// joined statuses (fragments lost, both slots at once); not from a wrong CRC, another
+// feature set or opcode, a single CSBK, two of another colour code or 30 s apart, nor from a
+// conventional repeater.
 // dmr_test --measure [calls] prints lost bursts and bit error rate against noise and clock
 // offset (to compare two versions of the decoder).
 // dmr_test --samples <dir> writes sample recordings for dmr_file.cpp instead of testing.
+// dmr_test --capacity-plus runs only the Capacity Plus checks.
 // Speech output (voice_out.h): every received frame becomes a synthetic 8 kHz "speech" frame
 // (two tones under a syllable envelope, continuous across frames) and goes through
 // AnalogRx::voicePcm like mbelib's output in the app. Checked on the 48 kHz audio: no gaps during
@@ -841,14 +846,413 @@ static void wrapTest() {
     }
 }
 
+// The speech output counts the samples since the last speech frame. 13 h of a digital voice
+// mode without a call passes 2^31 of them (overflow of a 32-bit long on armeabi-v7a); afterwards a
+// short transmission is still played at its end (run_all.sh: also with `long` made 32 bits).
+static void voiceQuietTest() {
+    VoiceOut v;
+    std::vector<float> out(VoiceOut::kRate);
+    const int64_t total = ((int64_t)1 << 31) + 5 * VoiceOut::kRate;
+    for (int64_t done = 0; done < total; done += (int64_t)out.size()) v.pull(out.data(), out.size());
+    std::vector<float> pcm(VoiceOut::kFrame);
+    for (int i = 0; i < VoiceOut::kFrame; i++) pcm[i] = 1000.f * (float)std::sin(0.3 * i);
+    v.push(pcm.data());
+    size_t played = 0;
+    for (int i = 0; i < 20; i++) played += v.pull(out.data(), 960) ? 960 : 0;  // 0.4 s
+    CHECK(played > 0 && v.buffered() == 0 && v.underruns() == 0,
+          "Sprachausgabe nach 2^31 stillen Abtastwerten: kurze Sendung gespielt %zu, Rest %zu, Aussetzer %ld",
+          played, v.buffered(), (long)v.underruns());
+}
+
+// ---- Motorola Capacity Plus (feature set ID 10h). The layout is the one SDRTrunk and DSD-FME
+// read (see dmr.cpp); all values here are made up.
+// CSBK (data type 3): octet 0 LB | PF | CSBKO, octet 1 FID, octets 2-9 data, CRC-CCITT of
+// clause B.3.8 under the mask A5A5 (table B.21) plus `crcOff`
+static std::array<uint8_t, 12> csbkOctets(int csbko, int fid, const std::array<uint8_t, 8>& data, int crcOff = 0) {
+    std::array<uint8_t, 12> b{};
+    b[0] = (uint8_t)(0x80 | csbko);
+    b[1] = (uint8_t)fid;
+    for (int i = 0; i < 8; i++) b[2 + i] = data[(size_t)i];
+    unsigned rem = 0;
+    for (int i = 0; i < 80 + 16; i++) {
+        const unsigned in = i < 80 ? (b[(size_t)(i / 8)] >> (7 - i % 8)) & 1u : 0u;
+        rem = rem << 1 | in;
+        if (rem & 0x10000) rem ^= 0x11021;
+    }
+    const unsigned crc = ((rem ^ 0xFFFF) ^ 0xA5A5) + (unsigned)crcOff;
+    b[10] = (uint8_t)(crc >> 8);
+    b[11] = (uint8_t)crc;
+    return b;
+}
+static std::vector<int> csbkBurst(int cc, const std::array<uint8_t, 12>& b, bool errors = false) {
+    uint8_t d[96];
+    for (int i = 0; i < 12; i++) for (int k = 0; k < 8; k++) d[8 * i + k] = (b[(size_t)i] >> (7 - k)) & 1;
+    auto info = bptc(d);
+    if (errors) { info[30] ^= 1; info[150] ^= 1; }  // two bit errors, BPTC corrects them
+    return dataBits(info, slotType(cc, 3), 0);
+}
+// site status: fragment bits (3 = single), rest channel LSN in bits 19-23; then the busy logical
+// slots: LSN 6 and 8 with talk groups 42 and 43
+static std::array<uint8_t, 12> capStatus(int rest, int fl = 3, int fid = 0x10, int crcOff = 0) {
+    return csbkOctets(0x3E, fid, {(uint8_t)(fl << 6 | (rest & 0x1F)), 0x05, 0x2A, 0x2B, 0, 0, 0, 0}, crcOff);
+}
+// neighbour report: rest channel, own site (bits 25-28), number of neighbours (29-31), then site |
+// rest channel of each
+// neighbour report: rest channel, async bit (24), own site (bits 25-28), number of neighbours (29-31;
+// -1: as many as given), then site | rest channel of each (up to six; more entries than the count
+// may be sent to see that only the counted ones are read)
+static std::array<uint8_t, 12> capNeighbours(int rest, int site, const std::vector<std::pair<int, int>>& nb, bool async = false, int count = -1) {
+    std::array<uint8_t, 8> d{};
+    d[0] = (uint8_t)(3 << 6 | rest);
+    d[1] = (uint8_t)((async ? 0x80 : 0) | site << 3 | (count < 0 ? (int)nb.size() : count));
+    for (size_t i = 0; i < nb.size() && i < 6; i++) d[2 + i] = (uint8_t)(nb[i].first << 4 | nb[i].second);
+    return csbkOctets(0x3B, 0x10, d);
+}
+// a site status fragment `fl` (3 single, 2 first, 0 continuation, 1 last) with rest channel 4 and
+// these 7 octets from bit 24 on
+static std::array<uint8_t, 12> capFrag(int fl, const std::vector<uint8_t>& o) {
+    std::array<uint8_t, 8> d{};
+    d[0] = (uint8_t)(fl << 6 | 4);
+    for (size_t i = 0; i < 7 && i < o.size(); i++) d[1 + i] = o[i];
+    return csbkOctets(0x3E, 0x10, d);
+}
+// a status of several octets cut into fragments (first, continuations, last; one = single)
+static std::vector<std::array<uint8_t, 12>> capFrags(std::vector<uint8_t> o) {
+    while (o.size() % 7) o.push_back(0);
+    std::vector<std::array<uint8_t, 12>> r;
+    const size_t n = o.size() / 7;
+    for (size_t i = 0; i < n; i++)
+        r.push_back(capFrag(n == 1 ? 3 : i == 0 ? 2 : i + 1 == n ? 1 : 0, std::vector<uint8_t>(o.begin() + (long)(7 * i), o.begin() + (long)(7 * i + 7))));
+    return r;
+}
+// the busy list as text: "1:G:11,5:P:4660", "?" not known
+static std::string busyText(const DmrDecoder::CapacityPlus& c) {
+    if (!c.busyKnown) return "?";
+    std::string s;
+    for (int i = 0; i < c.busyCount; i++) s += (i ? "," : "") + std::to_string(c.busy[i].lsn) + (c.busy[i].priv ? ":P:" : ":G:") + std::to_string(c.busy[i].id);
+    return s;
+}
+struct CapHeard {
+    int reports = 0;  // capacityPlus() answered true
+    DmrDecoder::CapacityPlus last;
+    int csbks = 0, crcBad = 0;
+    std::vector<std::string> lists;  // the busy list of every report, when it changed
+};
+// what the decoder reports of a repeater sending `slot1` and `slot2`
+static CapHeard hearCap(const std::vector<std::vector<int>>& slot1, const std::vector<std::vector<int>>& slot2, float noise = 0.003f) {
+    Listener l;
+    CapHeard c;
+    const auto x = discriminator(bsSymbols(slot1, slot2), noise);
+    for (size_t i = 0; i < x.size(); i += 480) {
+        l.dec.feed(x.data() + i, std::min<size_t>(480, x.size() - i));
+        DmrDecoder::CapacityPlus cp;
+        if (l.dec.capacityPlus(&cp)) {
+            c.reports++;
+            c.last = cp;
+            if (c.lists.empty() || c.lists.back() != busyText(cp)) c.lists.push_back(busyText(cp));
+        }
+    }
+    c.csbks = l.h.traced(DmrDecoder::Burst::Csbk);
+    c.crcBad = l.h.traced(DmrDecoder::Burst::CrcBad);
+    return c;
+}
+static void capacityPlusTest() {
+    printf("Capacity Plus\n");
+    const auto idle = [] { return dataBurst(5, 9, 0, 0, false); };
+    // the CRC as computed here against two CSBKs printed with their CRC in DSD-FME's dmr_csbk.c
+    {
+        const auto a = csbkOctets(0x3E, 0x10, {0xE1, 0, 0, 0, 0, 0, 0, 0});
+        const auto b = csbkOctets(0x3A, 0x10, {0xC1, 0x3B, 0x61, 0x11, 0x51, 0, 0, 0});
+        CHECK(a[0] == 0xBE && a[10] == 0x4E && a[11] == 0x15 && b[0] == 0xBA && b[10] == 0x3D && b[11] == 0xD6,
+              "CSBK-CRC (Maske A5A5) wie in DSD-FME abgedruckt: %02X%02X (4E15), %02X%02X (3DD6)", a[10], a[11], b[10], b[11]);
+    }
+    // a rest channel: status CSBKs in both slots, some with corrected bit errors, also with noise
+    for (float noise : {0.003f, 0.05f}) {
+        std::vector<std::vector<int>> s1, s2;
+        for (int i = 0; i < 20; i++) { s1.push_back(csbkBurst(4, capStatus(7), i % 3 == 0)); s2.push_back(csbkBurst(4, capStatus(7, i % 2 ? 2 : 0), false)); }
+        CapHeard c = hearCap(s1, s2, noise);
+        CHECK(c.reports >= 1 && c.last.colorCode == 4 && c.last.rest == 7 && !c.last.linked && c.last.site == 0 && c.last.neighbours == 0 && c.last.sightings >= 30,
+              "Ruhekanal (Rauschen %.3f): %d Meldungen, Farbcode %d, Ruhekanal LSN %d (7), %d CSBK bestätigt, verbunden %d", noise, c.reports, c.last.colorCode, c.last.rest, c.last.sightings, c.last.linked);
+    }
+    // the same with a neighbour report: site and neighbours, Linked Capacity Plus
+    {
+        std::vector<std::vector<int>> s1, s2;
+        for (int i = 0; i < 10; i++) { s1.push_back(csbkBurst(2, capStatus(3))); s2.push_back(csbkBurst(2, i == 5 ? capNeighbours(3, 9, {{4, 1}, {11, 6}}) : capStatus(3))); }
+        CapHeard c = hearCap(s1, s2);
+        const auto& p = c.last;
+        CHECK(c.reports >= 1 && p.linked && p.site == 9 && p.rest == 3 && p.neighbours == 2 && p.neighbourSite[0] == 4 && p.neighbourRest[0] == 1 &&
+              p.neighbourSite[1] == 11 && p.neighbourRest[1] == 6,
+              "Nachbarmeldung: verbunden %d, Standort %d (9), Nachbarn %d: %d/%d, %d/%d (4/1, 11/6), Ruhekanal %d", p.linked, p.site, p.neighbours,
+              p.neighbourSite[0], p.neighbourRest[0], p.neighbourSite[1], p.neighbourRest[1], p.rest);
+    }
+    // a neighbour report without neighbours: Capacity Plus with a site number, not linked
+    {
+        std::vector<std::vector<int>> s1, s2;
+        for (int i = 0; i < 4; i++) { s1.push_back(csbkBurst(2, capNeighbours(5, 1, {}))); s2.push_back(idle()); }
+        CapHeard c = hearCap(s1, s2);
+        CHECK(c.reports >= 1 && !c.last.linked && c.last.site == 1 && c.last.rest == 5, "Nachbarmeldung ohne Nachbarn: verbunden %d, Standort %d, Ruhekanal %d", c.last.linked, c.last.site, c.last.rest);
+    }
+    // what must not give the label
+    struct Case { const char* name; std::vector<std::vector<int>> s1, s2; int crcBad, csbks; };
+    std::vector<Case> cases;
+    {
+        Case k{"falsche CRC", {}, {}, 20, 0};
+        for (int i = 0; i < 10; i++) { k.s1.push_back(csbkBurst(4, capStatus(7, 3, 0x10, 1))); k.s2.push_back(csbkBurst(4, capStatus(7, 3, 0x10, 0x100))); }
+        cases.push_back(k);
+    }
+    {
+        Case k{"anderer Hersteller (FID 0, 68h)", {}, {}, 0, 20};
+        for (int i = 0; i < 10; i++) { k.s1.push_back(csbkBurst(4, capStatus(7, 3, 0x00))); k.s2.push_back(csbkBurst(4, capStatus(7, 3, 0x68))); }
+        cases.push_back(k);
+    }
+    {
+        Case k{"andere Motorola-CSBK (3Ah, 3Dh)", {}, {}, 0, 20};
+        for (int i = 0; i < 10; i++) { k.s1.push_back(csbkBurst(4, csbkOctets(0x3A, 0x10, {0xC1, 0, 0, 0, 0, 0, 0, 0}))); k.s2.push_back(csbkBurst(4, csbkOctets(0x3D, 0x10, {0xC1, 0, 0, 0, 0, 0, 0, 0}))); }
+        cases.push_back(k);
+    }
+    {
+        Case k{"eine einzige Statusmeldung", {}, {}, 0, 1};
+        for (int i = 0; i < 10; i++) { k.s1.push_back(i == 4 ? csbkBurst(4, capStatus(7)) : idle()); k.s2.push_back(idle()); }
+        cases.push_back(k);
+    }
+    {
+        Case k{"zwei Meldungen mit anderem Farbcode", {}, {}, 0, 2};
+        for (int i = 0; i < 10; i++) { k.s1.push_back(i == 2 ? csbkBurst(4, capStatus(7)) : i == 6 ? csbkBurst(5, capStatus(7)) : idle()); k.s2.push_back(idle()); }
+        cases.push_back(k);
+    }
+    {
+        // conventional repeater: header, five superframes, terminator in slot 1; idle bursts in slot 2
+        Case k{"konventionelles Relais mit Gespräch", {}, {}, 0, 0};
+        std::vector<Frame> sent;
+        const Emb e = {5, lc9(0, 262, 2621234), true};
+        k.s1.push_back(dataBurst(5, 1, 262, 2621234, false));
+        for (auto& b : voiceCall(5, sent, 1, &e)) k.s1.push_back(b);
+        k.s1.push_back(dataBurst(5, 2, 262, 2621234, false));
+        while (k.s2.size() < k.s1.size()) k.s2.push_back(idle());
+        cases.push_back(k);
+    }
+    for (auto& k : cases) {
+        CapHeard c = hearCap(k.s1, k.s2);
+        CHECK(c.reports == 0 && c.crcBad == k.crcBad && c.csbks == k.csbks, "kein Capacity Plus bei %s: %d Meldungen, %d CSBK gelesen (%d), %d mit falscher CRC (%d)",
+              k.name, c.reports, c.csbks, k.csbks, c.crcBad, k.crcBad);
+    }
+    // two status CSBKs further apart than 30 s are two single sightings; within 30 s one system
+    for (int64_t gap : {(int64_t)31 * 48000, (int64_t)20 * 48000}) {
+        Listener l;
+        const auto x = discriminator(bsSymbols({csbkBurst(4, capStatus(7)), idle()}, {idle(), idle()}));
+        int reports = 0;
+        DmrDecoder::CapacityPlus cp;
+        l.dec.feed(x.data(), x.size());
+        reports += l.dec.capacityPlus(&cp);
+        l.dec.skipForTest(gap);
+        l.dec.feed(x.data(), x.size());
+        reports += l.dec.capacityPlus(&cp);
+        CHECK(reports == (gap > 30 * 48000 ? 0 : 1), "zwei Statusmeldungen %lld s auseinander: %d Meldungen", (long long)(gap / 48000), reports);
+    }
+    // The fields around the rest channel and the neighbour list, with the bits beside them set
+    // (each case fails for a decoder that reads one bit too many or ignores the count)
+    {
+        struct Field { const char* name; std::vector<std::array<uint8_t, 12>> csbks; int rest, site, neighbours; bool linked; };
+        const std::vector<std::pair<int, int>> six = {{1, 2}, {3, 4}, {5, 6}, {7, 8}, {9, 10}, {11, 12}};
+        for (const Field& f : {
+                 // the status CSBK printed in DSD-FME's dmr_csbk.c (with its CRC 4E15), end to end:
+                 // fragment bits 3, bit 18 (time slot) set, rest channel 1
+                 Field{"Status wie in DSD-FME abgedruckt (Bit 18 gesetzt)", {csbkOctets(0x3E, 0x10, {0xE1, 0, 0, 0, 0, 0, 0, 0})}, 1, 0, 0, false},
+                 // bits 18 and 19 set: LSN 16 (5 bits 19-23); 4 bits 20-23 would give 0
+                 Field{"Bits 18 und 19 gesetzt: LSN 16", {csbkOctets(0x3E, 0x10, {0xF0, 0, 0, 0, 0, 0, 0, 0})}, 16, 0, 0, false},
+                 // a rest channel out of range after a valid one: not known instead of the old one
+                 Field{"LSN 26 nach LSN 7: nicht bekannt", {capStatus(7), csbkOctets(0x3E, 0x10, {0xDA, 0, 0, 0, 0, 0, 0, 0})}, 0, 0, 0, false},
+                 Field{"Nachbarmeldung mit Async-Bit 24", {capNeighbours(2, 9, {{4, 1}}, true)}, 2, 9, 1, true},
+                 Field{"Anzahl 1, drei Einträge gesendet", {capNeighbours(2, 9, {{4, 1}, {5, 2}, {6, 3}}, false, 1)}, 2, 9, 1, true},
+                 Field{"Anzahl 7, sechs Einträge", {capNeighbours(2, 9, six, false, 7)}, 2, 9, 6, true},
+                 Field{"Anzahl 0, Einträge gesendet", {capNeighbours(2, 9, {{4, 1}}, false, 0)}, 2, 9, 0, false}}) {
+            std::vector<std::vector<int>> s1, s2;
+            for (size_t i = 0; i < 4; i++) {
+                // the last CSBK of the case comes last, after the others twice
+                const auto& b = f.csbks[std::min(i / 2, f.csbks.size() - 1)];
+                s1.push_back(csbkBurst(3, b));
+                s2.push_back(idle());
+            }
+            CapHeard c = hearCap(s1, s2);
+            const auto& p = c.last;
+            CHECK(c.reports >= 1 && p.rest == f.rest && p.site == f.site && p.neighbours == f.neighbours && p.linked == f.linked,
+                  "%s: Ruhekanal %d (%d), Standort %d (%d), Nachbarn %d (%d), verbunden %d", f.name, p.rest, f.rest, p.site, f.site, p.neighbours, f.neighbours, p.linked);
+        }
+    }
+    // ---- The busy list of the site status (made-up talk groups and radio IDs)
+    // straight into the reader: what is read, and what makes the list not known
+    {
+        struct Read { const char* name; std::vector<uint8_t> o; const char* want; };
+        for (const Read& r : {
+                 Read{"nichts belegt", {0, 0, 0, 0, 0, 0, 0}, ""},
+                 Read{"LSN 1 und 3, LSN 10", {0xA0, 11, 12, 0x40, 200, 0, 0}, "1:G:11,3:G:12,10:G:200"},
+                 Read{"nur LSN 9-16", {0x00, 0x81, 7, 9, 0, 0, 0}, "9:G:7,16:G:9"},
+                 Read{"Gruppe und Einzelruf", {0x40, 5, 0x00, 0x80, 0x0C, 0x01, 0x01, 0x02, 0x02, 0, 0, 0, 0, 0}, "2:G:5,5:P:257,6:P:514"},
+                 Read{"Kennzeichen 90h", {0x00, 0x00, 0x90, 0x01, 0x30, 0x39, 0}, "8:P:12345"},
+                 Read{"Sprechgruppe 0", {0xA0, 11, 0, 0, 0, 0, 0}, "?"},
+                 Read{"Funk-ID 0", {0x00, 0x00, 0x80, 0x01, 0, 0, 0}, "?"},
+                 Read{"Kennzeichen 40h", {0x00, 0x00, 0x40, 0x01, 0x30, 0x39, 0}, "?"},
+                 Read{"Gruppe und Einzelruf auf LSN 2", {0x40, 5, 0x00, 0x80, 0x40, 0x01, 0x01}, "?"},
+                 Read{"mehr Bits als Bytes", {0xFF, 1, 2, 3, 4, 5, 6}, "?"},
+                 Read{"LSN 9-16: mehr Bits als Bytes", {0x00, 0xFF, 1, 2, 3, 4, 5}, "?"},
+                 Read{"Einzelruf-ID abgeschnitten", {0x00, 0x00, 0x80, 0x03, 0x01, 0x01, 0x02}, "?"},
+                 Read{"Rest nicht null (zweite Einzelruf-Gruppe?)", {0x00, 0x00, 0x80, 0x01, 0x01, 0x01, 0x80, 0x01, 0x02, 0x02, 0, 0, 0, 0}, "?"},
+                 Read{"Rest nicht null ohne Einzelrufteil", {0x80, 3, 0x00, 0x00, 0x00, 0x07, 0}, "?"}}) {
+            DmrDecoder::CapacityPlus c;
+            DmrDecoder::capStatusBusy(r.o.data(), (int)r.o.size(), &c);
+            CHECK(busyText(c) == r.want, "Belegung lesen, %s: «%s» (%s)", r.name, busyText(c).c_str(), r.want);
+        }
+    }
+    // through the receiver: single and joined statuses, fragments lost, both slots
+    {
+        const std::vector<uint8_t> a = {0xA0, 11, 12, 0x40, 200, 0, 0};                     // single
+        const std::vector<uint8_t> b = {0xA0, 11, 12, 0x40, 200, 0x80, 0x08, 0x12, 0x34};   // two fragments
+        const std::vector<uint8_t> c3 = {0x7F, 21, 22, 23, 24, 25, 26, 27, 0xC0, 28, 29, 0x80, 0x80, 0x04, 0xD2};  // three
+        const std::vector<uint8_t> d = {0x00, 0x40, 99, 0x80, 0x20, 0xAB, 0xCD};             // single, other slots
+        const std::string ta = "1:G:11,3:G:12,10:G:200", tb = "1:G:11,3:G:12,5:P:4660,10:G:200",
+                          tc = "1:P:1234,2:G:21,3:G:22,4:G:23,5:G:24,6:G:25,7:G:26,8:G:27,9:G:28,10:G:29", td = "3:P:43981,10:G:99";
+        // `cc4`: bursts of slot 1 sent with colour code 4 instead of 3
+        struct Run { const char* name; std::vector<std::array<uint8_t, 12>> s1, s2; std::vector<std::string> want; std::vector<size_t> cc4 = {}; };
+        auto cat = [](std::vector<std::array<uint8_t, 12>> x, const std::vector<std::array<uint8_t, 12>>& y) { x.insert(x.end(), y.begin(), y.end()); return x; };
+        auto times = [](const std::array<uint8_t, 12>& x, size_t n) { return std::vector<std::array<uint8_t, 12>>(n, x); };
+        const auto A = capFrags(a), B = capFrags(b), C = capFrags(c3), D = capFrags(d);
+        const std::array<uint8_t, 12> none{};  // an idle burst instead (all zero octets: no CSBK)
+        auto badCrc = [](std::array<uint8_t, 12> x) { x[11] ^= 1; return x; };
+        const auto N = capNeighbours(4, 2, {{3, 1}});
+        // a status of 49 octets (zeros after the list): seven fragments, the most a status may have; 56: eight
+        std::vector<uint8_t> o49 = b, o56 = b;
+        o49.resize(49, 0);
+        o56.resize(56, 0);
+        const auto F7 = capFrags(o49), F8 = capFrags(o56);
+        const std::vector<uint8_t> x = {0x80, 7, 0x00, 0x80, 0x08, 0x12, 0x34};  // complete in one CSBK
+        const std::string tx = "1:G:7,5:P:4660";
+        std::vector<Run> runs = {
+            {"ein Fragment", cat(A, A), {}, {ta}},
+            {"zwei Fragmente", cat(A, cat(B, B)), {}, {ta, tb}},
+            {"drei Fragmente", cat(A, cat(C, C)), {}, {ta, tc}},
+            {"sieben Fragmente", cat(A, cat(A, F7)), {}, {ta, tb}},
+            // one fragment more than a status can have: dropped, the list is not known
+            {"acht Fragmente", cat(A, cat(A, F8)), {}, {ta, "?"}},
+            // a newer status whose last fragment is lost again and again: the older list is not
+            // shown as current once the next status starts
+            {"letztes Fragment fehlt immer", cat(A, cat(A, {B[0], none, B[0], none, B[0]})), {}, {ta, "?"}},
+            // the middle one lost (an idle burst in its place), then the last: not joined
+            {"mittleres Fragment fehlt", cat(A, cat(A, {C[0], none, C[2]})), {}, {ta, "?"}},
+            // the middle one with a wrong CRC (it still takes its burst), then the last
+            {"mittleres Fragment mit falscher CRC", cat(A, cat(A, {C[0], badCrc(C[1]), C[2]})), {}, {ta, "?"}},
+            // a continuation and a last fragment without a first one
+            {"ohne erstes Fragment", cat(A, cat(A, {C[1], C[2]})), {}, {ta, "?"}},
+            // a neighbour report between two fragments
+            {"Nachbarmeldung zwischen den Fragmenten", cat(A, cat(A, {B[0], N, B[1]})), {}, {ta, "?"}},
+            // the first fragment twice: the first attempt is dropped, the second one joined
+            {"erstes Fragment zweimal", cat(A, cat(A, {B[0], B[0], B[1]})), {}, {ta, "?", tb}},
+            // a last fragment right after a single status: no first fragment before it
+            {"letztes Fragment nach Einzelmeldung", cat(A, cat(A, cat(capFrags(x), {capFrag(1, {0, 0, 0, 0, 0, 0, 0})}))), {}, {ta, tx, "?"}},
+            // another colour code in the middle (another system): not joined
+            {"Farbcode wechselt mitten im Status", cat(A, cat(A, {B[0], B[1], N})), {}, {ta, "?"}, {3, 4}},
+            // statuses in both slots, joined at different times: the list follows slot 1 (heard first)
+            {"beide Zeitschlitze verschränkt", cat(A, cat(A, B)), cat(D, cat(D, C)), {ta, tb}},
+            // slot 1 sends no status any more (a call there), slot 2 goes on: after 5 s the list follows slot 2
+            {"Folgezeitschlitz verstummt", cat(A, A), cat({none, none}, times(D[0], 100)), {ta, td}},
+            // only neighbour reports after the status: the list is not known after 5 s
+            {"nur noch Nachbarmeldungen", cat(A, cat(A, times(N, 100))), {}, {ta, "?"}},
+            // an inconsistent complete status: the list is not known until the next good one
+            {"Sprechgruppe 0, dann wieder gut", cat(A, cat(A, cat(capFrags({0xA0, 11, 0, 0, 0, 0, 0}), A))), {}, {ta, "?", ta}},
+        };
+        for (auto& r : runs) {
+            std::vector<std::vector<int>> s1, s2;
+            for (size_t i = 0; i < std::max(r.s1.size(), r.s2.size()); i++) {
+                const int cc1 = std::find(r.cc4.begin(), r.cc4.end(), i) != r.cc4.end() ? 4 : 3;
+                s1.push_back(i < r.s1.size() && r.s1[i] != none ? csbkBurst(cc1, r.s1[i]) : idle());
+                s2.push_back(i < r.s2.size() && r.s2[i] != none ? csbkBurst(3, r.s2[i]) : idle());
+            }
+            CapHeard h = hearCap(s1, s2);
+            std::string got, want;
+            for (auto& x : h.lists) got += (got.empty() ? "" : " | ") + x;
+            for (auto& x : r.want) want += (want.empty() ? "" : " | ") + x;
+            CHECK(got == want, "Belegung, %s: %s (%s)", r.name, got.c_str(), want.c_str());
+        }
+        // a retune between the first and the last fragment: not joined across it
+        {
+            Listener l;
+            const auto sig = discriminator(bsSymbols({csbkBurst(3, A[0]), csbkBurst(3, A[0]), csbkBurst(3, B[0]), csbkBurst(3, B[1]), csbkBurst(3, N)}, {idle(), idle(), idle(), idle(), idle()}));
+            const size_t cut = bsBurstAt(2) + 1392;  // the first fragment read, the last one begins 31 ms later
+            l.dec.feed(sig.data(), cut);
+            const int read = l.h.traced(DmrDecoder::Burst::Csbk);
+            l.dec.retuned();
+            l.dec.feed(sig.data() + cut, sig.size() - cut);
+            DmrDecoder::CapacityPlus cp;
+            const bool got = l.dec.capacityPlus(&cp);
+            CHECK(read == 3 && got && busyText(cp) == "?" && l.h.traced(DmrDecoder::Burst::Csbk) == 5,
+                  "Umstimmen zwischen den Fragmenten: %d CSBK davor gelesen (3), gemeldet %d, Belegung «%s» (?)", read, got, got ? busyText(cp).c_str() : "");
+        }
+    }
+    // another channel: the sightings before it do not count, two after it do
+    {
+        Listener l;
+        const auto x = discriminator(bsSymbols({csbkBurst(4, capStatus(7)), idle()}, {csbkBurst(4, capStatus(7)), idle()}));
+        const auto one = discriminator(bsSymbols({csbkBurst(4, capStatus(9)), idle()}, {idle(), idle()}));
+        DmrDecoder::CapacityPlus cp;
+        l.dec.feed(x.data(), x.size());
+        const bool before = l.dec.capacityPlus(&cp);
+        l.dec.retuned();
+        l.dec.feed(one.data(), one.size());
+        const bool after = l.dec.capacityPlus(&cp);
+        l.dec.feed(one.data(), one.size());
+        const bool second = l.dec.capacityPlus(&cp) && cp.rest == 9;
+        CHECK(before && !after && second, "neuer Kanal: vorher erkannt %d, nach einer Meldung auf dem neuen Kanal %d, nach zwei %d", before, after, second);
+    }
+    // a CSBK of the old channel that is still in the decoder (received, not yet read) when the
+    // retune comes does not count on the new one
+    {
+        Listener l;
+        const auto x = discriminator(bsSymbols({csbkBurst(4, capStatus(7)), idle(), idle()}, {idle(), idle(), idle()}));
+        const auto one = discriminator(bsSymbols({csbkBurst(4, capStatus(9)), idle()}, {idle(), idle()}));
+        const size_t cut = bsBurstAt(0) + 132 * 10 + 20;  // the whole burst is in, it is read later
+        l.dec.feed(x.data(), cut);
+        const int readBefore = l.h.traced(DmrDecoder::Burst::Csbk);
+        l.dec.retuned();
+        l.dec.feed(x.data() + cut, x.size() - cut);
+        const int readAfter = l.h.traced(DmrDecoder::Burst::Csbk);
+        l.dec.feed(one.data(), one.size());
+        DmrDecoder::CapacityPlus cp;
+        const bool got = l.dec.capacityPlus(&cp);
+        CHECK(readBefore == 0 && readAfter == 1 && !got, "CSBK des alten Kanals erst nach dem Umstimmen gelesen (%d vorher, %d danach): mit einer Meldung des neuen Kanals erkannt %d",
+              readBefore, readAfter, got);
+    }
+    // nothing of a linked system is inherited: after a retune, and after 31 s without a CSBK
+    for (int how = 0; how < 2; how++) {
+        Listener l;
+        const auto linked = discriminator(bsSymbols({csbkBurst(4, capNeighbours(3, 9, {{4, 1}, {11, 6}})), idle()}, {csbkBurst(4, capStatus(3)), idle()}));
+        const auto plain = discriminator(bsSymbols({csbkBurst(4, capStatus(5)), idle()}, {csbkBurst(4, capStatus(5)), idle()}));
+        DmrDecoder::CapacityPlus a, b;
+        l.dec.feed(linked.data(), linked.size());
+        const bool first = l.dec.capacityPlus(&a) && a.linked && a.site == 9;
+        if (how == 0) l.dec.retuned();
+        else l.dec.skipForTest(31 * 48000);
+        l.dec.feed(plain.data(), plain.size());
+        const bool second = l.dec.capacityPlus(&b);
+        CHECK(first && second && !b.linked && b.site == 0 && b.neighbours == 0 && b.rest == 5 && b.sightings == 2,
+              "%s: zuerst verbunden mit Standort 9 (%d), danach verbunden %d, Standort %d, Nachbarn %d, Ruhekanal %d, %d Meldungen",
+              how == 0 ? "neuer Kanal" : "31 s Pause", first, b.linked, b.site, b.neighbours, b.rest, b.sightings);
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--samples") return writeSamples(argv[2]);
+    if (argc == 2 && std::string(argv[1]) == "--capacity-plus") {  // only the Capacity Plus checks
+        capacityPlusTest();
+        printf(fails ? "DMR TEST FAILED (%d)\n" : "dmr --capacity-plus: all checks passed\n", fails);
+        return fails ? 1 : 0;
+    }
     if (argc == 2 && std::string(argv[1]) == "--wrap") {
         wrapTest();
+        voiceQuietTest();
         printf(fails ? "DMR TEST FAILED (%d)\n" : "dmr --wrap: all checks passed\n", fails);
         return fails ? 1 : 0;
     }
     wrapTest();
+    voiceQuietTest();
     if (argc >= 2 && std::string(argv[1]) == "--measure") {
         gPulse = argc > 3 && std::string(argv[3]) == "rc";
         if (argc > 4) gNoise = (float)atof(argv[4]);
@@ -1534,6 +1938,7 @@ int main(int argc, char** argv) {
         }
         CHECK(std::fabs(peak - 2749) < 40 && worst < 20, "Sendeimpuls nach der Norm (Wurzel-Kosinus, 0,2): Prüfsignal mit %.0f Hz Spitzenhub (Soll 2749), nach dem Empfangsfilter höchstens %.0f Hz neben 1944 Hz", peak, worst);
     }
+    capacityPlusTest();
     printf(fails ? "DMR TEST FAILED (%d)\n" : "dmr: all checks passed\n", fails);
     return fails ? 1 : 0;
 }

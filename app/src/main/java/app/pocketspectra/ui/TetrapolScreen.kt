@@ -222,7 +222,7 @@ private fun CellCard(c: TetrapolCell) {
             NetInfoRow(tr("Zugang ab"), "${c.rxlevAccessDbm} dBm")
             NetInfoRow(tr("Sendeleistungsregel"), "${c.pwrTxAdjustDbm} dBm")
             if (c.minRegClass >= 0) NetInfoRow(tr("Mindestklasse Anmeldung/Dienst"), "${c.minRegClass}/${c.minServiceClass}")
-            c.uptimeSeconds?.let { NetInfoRow(tr("Superrahmen-Zähler"), "${c.superframeCpt} (${it / 60} min)") }
+            if (c.superframeCpt >= 0) NetInfoRow(tr("Superrahmen-Zähler"), "${c.superframeCpt}")
             if (c.systemTime >= 0) NetInfoRow(tr("Zellzeit"), "${c.systemTime}")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOfNotNull(

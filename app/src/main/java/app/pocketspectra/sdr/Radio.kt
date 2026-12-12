@@ -212,6 +212,18 @@ fun ctcssLabel(index: Int): String = String.format(app.pocketspectra.i18n.I18n.l
 /** "D023N" / "D023I" */
 fun dcsLabel(code: Int): String = "D%03d%s".format(kotlin.math.abs(code), if (code < 0) "I" else "N")
 
+/**
+ * The engine's list of interference lines, five values per line: [hz, width Hz, level dBFS,
+ * origin (0 automatic, 1 marked by hand), filtered (1 removed now, 0 listed only)]. An incomplete
+ * group at the end and lines without a frequency are left out.
+ */
+internal fun parseSpurLines(v: DoubleArray?): List<Radio.SpurLine> {
+    if (v == null) return emptyList()
+    return (0 until v.size / 5).map { i -> v.copyOfRange(5 * i, 5 * i + 5) }
+        .filter { it[0] > 0.0 && it[0].isFinite() }
+        .map { Radio.SpurLine(it[0], it[1], it[2], manual = it[3] != 0.0, filtered = it[4] != 0.0) }
+}
+
 /** NFM squelch type: [mode] 0 noise, 1 CTCSS, 2 DCS; [ctcss] tone index, [dcs] code (negative = inverted). */
 data class ToneSetting(val mode: Int = 0, val ctcss: Int = 8, val dcs: Int = 23)
 
@@ -635,8 +647,8 @@ object Radio : UsbConnector.Listener {
         }
         val keepService = pendingFunction != null
         val src = _source.value
+        cancelPark()
         netParked = false
-        parkJob?.cancel()
         if (initial) {
             AppLog.i("$reason · Funktion danach: $resume")
             _device.value = DeviceState.Connecting(src.address)
@@ -674,12 +686,12 @@ object Radio : UsbConnector.Listener {
                         val r = Engine.openTcp(src.host, src.port, NET_TIMEOUT_MS)
                         if (r >= 0 && !self.isActive) { Engine.close(); -1 } else r
                     }
-                    ensureActive()
                     if (netError >= 0) {
                         AppLog.i("rtl_tcp ${src.address} verbunden nach $attempt Versuch(en), ${(System.currentTimeMillis() - started)} ms")
-                        withContext(Dispatchers.Main) { onOpened() }
+                        handOver(self, usbToo = false)
                         return@launch
                     }
+                    ensureActive()
                     continue
                 }
                 val d = usb.findDevice()
@@ -702,12 +714,12 @@ object Radio : UsbConnector.Listener {
                     val ok = openDevice(d)
                     if (ok && !self.isActive) { Engine.close(); usb.close(); false } else ok
                 }
-                ensureActive()
                 if (opened) {
                     AppLog.i("wieder verbunden nach $attempt Versuch(en), ${(System.currentTimeMillis() - started)} ms")
-                    withContext(Dispatchers.Main) { onOpened() }
+                    handOver(self, usbToo = true)
                     return@launch
                 }
+                ensureActive()
             }
             // gave up
             if (src.network) {
@@ -725,6 +737,25 @@ object Radio : UsbConnector.Listener {
                 else DeviceState.Error(tr("Verbindung zum Stick verloren. Stick ab- und wieder anstecken."))
             }
             withContext(Dispatchers.Main) { leaveReconnect() }
+        }
+    }
+
+    /**
+     * The end of a reconnect that opened the stick or the rtl_tcp connection: [onOpened] on the
+     * main thread, or, when the attempt [self] was stopped meanwhile (a stop that ran on the main
+     * thread before this), the device is closed again. Not cancellable: a cancelled switch to the
+     * main thread would throw before either happened and leave the device open, and the next
+     * connect would open the stick a second time.
+     */
+    private suspend fun handOver(self: Job, usbToo: Boolean) = withContext(NonCancellable + Dispatchers.Main) {
+        if (self.isActive) {
+            onOpened()
+        } else {
+            AppLog.i("Verbinden abgebrochen: geöffnetes Gerät wieder geschlossen")
+            withContext(Dispatchers.IO) {
+                Engine.close()
+                if (usbToo) usb.close()
+            }
         }
     }
 
@@ -794,7 +825,7 @@ object Radio : UsbConnector.Listener {
             return false
         }
         // a park that is closing the connection right now finishes first, then netParked tells
-        synchronized(parkLock) { parkJob?.cancel() }
+        cancelPark()
         if (_device.value is DeviceState.Connected && !netParked) return true
         pendingFunction = f
         return connect()
@@ -861,7 +892,7 @@ object Radio : UsbConnector.Listener {
         val running = _function.value
         val previous = recoverJob
         previous?.cancel()
-        parkJob?.cancel()
+        cancelPark()
         pendingFunction = running.takeIf { it != Function.IDLE }
         if (running == Function.DAB) resumeDab = _dab.value.current
         switchTo(Function.IDLE)
@@ -984,7 +1015,7 @@ object Radio : UsbConnector.Listener {
         if (!r.playable) return
         val previous = recoverJob
         previous?.cancel()
-        parkJob?.cancel()
+        cancelPark()
         pendingFunction = null
         switchTo(Function.IDLE)
         scope.launch(Dispatchers.Main) {
@@ -1000,6 +1031,7 @@ object Radio : UsbConnector.Listener {
             }
             AppLog.i("Wiedergabe: ${r.file.name}")
             deviceKey = null  // a recording keeps the error of the stick it was made with
+            syncManualSpurs()  // so the lines marked on the previous stick are taken out of the engine
             netParked = false
             _playback.value = r
             _playbackProgress.value = 0f
@@ -1204,6 +1236,7 @@ object Radio : UsbConnector.Listener {
         if (f == Function.IDLE) {
             pollJob?.cancel()
             _netLink.value = null
+            _playsSound.value = false
             if (!keepService) {
                 abandonFocus()
                 stopRxService()
@@ -1258,6 +1291,15 @@ object Radio : UsbConnector.Listener {
             }
         }
     }
+
+    /**
+     * Cancels the idle park under its lock: a park that is closing the connection right now
+     * finishes first (and sets netParked), one that has not started does nothing. Every path that
+     * closes or reopens the device itself (start, reconnect, source change, playback) goes
+     * through here, so the connection is never closed from two threads at once and a stale
+     * "parked" flag is not left on a fresh connection.
+     */
+    private fun cancelPark() = synchronized(parkLock) { parkJob?.cancel() }
 
     /** Stops reception (also cancels a running reconnect). */
     fun stop() {
@@ -1499,7 +1541,10 @@ object Radio : UsbConnector.Listener {
      */
     private fun requestFocus() {
         if (focusRequest != null) return
-        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        lateinit var req: AudioFocusRequest
+        req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            // during a call the request waits for the call to end instead of failing
+            .setAcceptsDelayedFocusGain(true)
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(),
@@ -1508,7 +1553,15 @@ object Radio : UsbConnector.Listener {
                 when (change) {
                     AudioManager.AUDIOFOCUS_LOSS -> scope.launch(Dispatchers.Main) {
                         val f = _function.value
-                        if (playsAudio(f)) stop()
+                        if (playsAudio(f)) {
+                            stop()
+                        } else if (focusRequest === req) {
+                            // a data function with "listen" on keeps receiving, silent; the request
+                            // is given up so the next start or listen switch asks for it again
+                            audioManager.abandonAudioFocusRequest(req)
+                            focusRequest = null
+                            Engine.setVolume(0f)
+                        }
                     }
                     // phone call, voice assistant: silent until it is over
                     AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> Engine.setVolume(0f)
@@ -1518,13 +1571,22 @@ object Radio : UsbConnector.Listener {
                 }
             }
             .build()
-        if (audioManager.requestAudioFocus(req) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-            // not held: no loss will ever be reported for it; the next start asks again
-            AppLog.w("Audiofokus nicht erhalten (Anruf?), Ton läuft trotzdem")
-        } else focusRequest = req
-        // a loss under the previous request (call, then stop) left the volume at 0 or ducked,
-        // and a new request gets no callback when it is granted
-        Engine.setVolume(1f)
+        when (audioManager.requestAudioFocus(req)) {
+            AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> {
+                focusRequest = req
+                // a loss under the previous request (call, then stop) left the volume at 0 or
+                // ducked, and a new request gets no callback when it is granted
+                Engine.setVolume(1f)
+            }
+            AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> {
+                // a call is going on: silent until Android grants the focus (AUDIOFOCUS_GAIN)
+                focusRequest = req
+                Engine.setVolume(0f)
+            }
+            // not held: no loss will ever be reported for it; the next start asks again. The
+            // volume stays as it is: never turned up while the focus was refused
+            else -> AppLog.w("Audiofokus nicht erhalten")
+        }
     }
 
     private fun abandonFocus() {
@@ -1772,32 +1834,41 @@ object Radio : UsbConnector.Listener {
     }
 
     /** Switches the automatic calibration; switching forgets what was measured. */
-    /** Spur filter status for the settings: [confirmed lines, lines removed in the channel, comb spacing Hz]. */
+    /** Spur filter status for the settings: [listed lines (found and marked), lines being removed now, comb spacing Hz]. */
     fun spurStatus(): Triple<Int, Int, Double> =
         if (Engine.loaded && _device.value is DeviceState.Connected) Triple(Engine.spurCount(), Engine.spursActive(), Engine.spurCombHz())
         else Triple(0, 0, 0.0)
 
+    /**
+     * An interference line the engine lists: [manual] marked by hand (removed in every mode), else
+     * found automatically (only reported; removed only outside the decoder's spectrum of DAB+, AIS
+     * and ACARS). [filtered]: removed from the signal right now and hidden in the waterfall.
+     */
+    data class SpurLine(val hz: Double, val widthHz: Double, val levelDb: Double, val manual: Boolean, val filtered: Boolean)
+
+    /** Lines the engine lists right now, for the marks on the spectrum. */
+    fun spurLines(): List<SpurLine> = if (Engine.loaded) parseSpurLines(Engine.spurLines()) else emptyList()
+
     /** Result of marking a signal as interference by hand. */
-    /** [filterSwitchedOn]: the automatic filter was off and had to be switched on for the line. */
-    data class SpurMarkResult(val code: Int, val hz: Double, val widthHz: Double, val promDb: Double, val filterSwitchedOn: Boolean = false) {
+    data class SpurMarkResult(val code: Int, val hz: Double, val widthHz: Double, val promDb: Double) {
         val ok get() = code == 0
     }
 
     /**
-     * Analyses the signal at [hz] (within +-[searchHz]) and, if it is a narrow line, filters it from
-     * now on (stored, also after a restart). Switches the spur filter on if it was off.
+     * Marks the strongest narrow line around [hz] and removes it from now on (stored, also after a
+     * restart). In analog mode the engine searches the receive channel by its real passband and
+     * never takes the tuned station's carrier or centre (code 6, nothing stored); otherwise within
+     * +-[searchHz]. The switch of the automatic search is not touched: the engine removes marked
+     * lines whatever it says.
      */
     fun markSpur(hz: Long, searchHz: Int): SpurMarkResult {
         // a recording has no stick of its own: a line marked there would be stored for no stick
         val key = deviceKey
         if (!Engine.loaded || _device.value !is DeviceState.Connected || key == null) return SpurMarkResult(3, 0.0, 0.0, 0.0)
         val v = Engine.spurMark(hz.toDouble(), searchHz.toDouble())
-        // a marked line is only notched while the filter is on: it is switched on (and the
-        // dialog says so; "Rückgängig" switches it off again)
-        val r = SpurMarkResult(v[0].toInt(), v[1], v[2], v[3], filterSwitchedOn = v[0].toInt() == 0 && !_settings.value.spurFilter)
+        val r = SpurMarkResult(v[0].toInt(), v[1], v[2], v[3])
         if (r.ok) {
             prefs.setSpurManualFor(key, prefs.spurManualFor(key) + (r.hz to r.widthHz.toFloat()))
-            if (!_settings.value.spurFilter) updateSettings { it.copy(spurFilter = true) }
             AppLog.i("spur marked by hand: %.4f MHz, %.1f kHz, %.0f dB".format(java.util.Locale.ROOT, r.hz / 1e6, r.widthHz / 1e3, r.promDb))
         }
         return r
@@ -1806,21 +1877,15 @@ object Radio : UsbConnector.Listener {
     /** Lines marked by hand (frequency Hz, width Hz). */
     fun manualSpurs(): List<Pair<Double, Float>> = deviceKey?.let { prefs.spurManualFor(it) }.orEmpty()
 
-    /** "Rückgängig" after marking: removes the line and puts the automatic filter back as it was. */
-    fun undoSpurMark(r: SpurMarkResult) {
-        removeManualSpur(r.hz)
-        if (r.filterSwitchedOn) updateSettings { it.copy(spurFilter = false) }
-    }
+    /** "Rückgängig" after marking: removes just the mark. */
+    fun undoSpurMark(r: SpurMarkResult) = removeManualSpur(r.hz)
 
     /**
      * Interference lines removed in the receive channel of [freqHz] ([bandwidth] wide) right now:
-     * learned ones the engine notches there, at least the own lines inside the channel.
+     * the engine's own count of working notches, whatever the switch of the automatic search says
+     * (in the demodulated channel only lines marked by hand are removed).
      */
-    fun spursInChannel(freqHz: Long, bandwidth: Int): Int {
-        if (!_settings.value.spurFilter) return 0
-        // the engine never notches inside a demodulated channel: only what it reports as removed
-        return spurStatus().second
-    }
+    fun spursInChannel(freqHz: Long, bandwidth: Int): Int = spurStatus().second
 
     fun removeManualSpur(hz: Double) {
         deviceKey?.let { k -> prefs.setSpurManualFor(k, prefs.spurManualFor(k).filter { kotlin.math.abs(it.first - hz) > 1.0 }) }
@@ -2674,9 +2739,16 @@ object Radio : UsbConnector.Listener {
         tetrapolSearch = scope.launch {
             var f = fromHz
             while (isActive && f <= toHz) {
-                _tetrapolFreq.value = f
-                Engine.analogTune(f)
-                tetrapol.start(f)
+                // each step on the main thread, where leaving Tetrapol cancels the search: a step
+                // either runs before that or not at all (never retunes the next function)
+                val stepped = withContext(Dispatchers.Main) {
+                    if (!isActive || _function.value != Function.TETRAPOL) return@withContext false
+                    _tetrapolFreq.value = f
+                    Engine.analogTune(f)
+                    tetrapol.start(f)
+                    true
+                }
+                if (!stepped) return@launch
                 var waited = 0
                 while (waited < 6000) {
                     delay(250)
@@ -2687,9 +2759,12 @@ object Radio : UsbConnector.Listener {
                 if (tetrapol.cell.value.valid) break
                 f += step
             }
-            prefs.tetrapolFreq = _tetrapolFreq.value
-            _tetrapolSearching.value = false
-            tetrapolSearch = null
+            withContext(Dispatchers.Main) {
+                if (!isActive) return@withContext  // the canceller reset the state already
+                prefs.tetrapolFreq = _tetrapolFreq.value
+                _tetrapolSearching.value = false
+                tetrapolSearch = null
+            }
         }
     }
 
@@ -2749,9 +2824,16 @@ object Radio : UsbConnector.Listener {
         p25Search = scope.launch {
             var f = fromHz
             while (isActive && f <= toHz) {
-                _p25Freq.value = f
-                Engine.analogTune(f)
-                p25.start(f)
+                // each step on the main thread, where leaving P25 cancels the search: a step
+                // either runs before that or not at all (never retunes the next function)
+                val stepped = withContext(Dispatchers.Main) {
+                    if (!isActive || _function.value != Function.P25) return@withContext false
+                    _p25Freq.value = f
+                    Engine.analogTune(f)
+                    p25.start(f)
+                    true
+                }
+                if (!stepped) return@launch
                 var waited = 0
                 while (waited < 5000) {
                     delay(200)
@@ -2764,9 +2846,12 @@ object Radio : UsbConnector.Listener {
                 if (p25.site.value.valid) break
                 f += step
             }
-            prefs.p25Freq = _p25Freq.value
-            _p25Searching.value = false
-            p25Search = null
+            withContext(Dispatchers.Main) {
+                if (!isActive) return@withContext  // the canceller reset the state already
+                prefs.p25Freq = _p25Freq.value
+                _p25Searching.value = false
+                p25Search = null
+            }
         }
     }
 
@@ -2780,9 +2865,20 @@ object Radio : UsbConnector.Listener {
         (f == Function.PAGER && _pagerListen.value) || (f == Function.SSTV && _sstvListen.value) || (f == Function.FT8 && _ft8Listen.value) ||
         (f == Function.FAX && _faxListen.value) || (f == Function.RTTY && _rttyListen.value) || (f == Function.DCF77 && _dcf77Listen.value)
 
+    private val _playsSound = MutableStateFlow(false)
+
+    /**
+     * Whether the running function plays sound now: the listening functions and the data
+     * functions with "Mithören" on. Follows the function, the voice mode and the listen switches;
+     * the audio focus follows it, and so should anything else that depends on sound being played
+     * (e.g. a foreground service type for media playback).
+     */
+    val playsSound: StateFlow<Boolean> = _playsSound
+
     /** Takes or lets go of the audio focus for what plays now: function start, voice mode, listen switches. */
     private fun updateFocus() {
         val f = _function.value
+        _playsSound.value = f != Function.IDLE && wantsFocus(f)
         if (f == Function.IDLE) return
         if (wantsFocus(f)) requestFocus() else abandonFocus()
     }

@@ -105,6 +105,13 @@ private:
     bool plausible(bool crcLine, double la, double lo);
     bool nmeaHave_ = false;  // an NMEA position of this transmission waits for a second sentence
     double nmeaLat_ = 0, nmeaLon_ = 0;
+    // An NMEA position of a callsign (from a header with a correct CRC) that waits for a second
+    // sentence, also from a later transmission: radios that send one sentence per over. At most
+    // kPendMax callsigns, each kept for kPendAge.
+    struct PendingFix { std::string my; double lat = 0, lon = 0; int64_t at = 0; };
+    std::vector<PendingFix> pend_;
+    static constexpr size_t kPendMax = 16;
+    static constexpr int64_t kPendAge = 5LL * 60 * 48000;  // 5 minutes of samples
     Event call_;
     std::mutex mtx_;
     std::vector<Event> out_;

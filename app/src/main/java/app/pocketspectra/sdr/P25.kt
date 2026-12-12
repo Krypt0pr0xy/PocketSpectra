@@ -89,7 +89,7 @@ class P25Runner(private val scope: CoroutineScope) {
         Engine.setP25Decoder(true)
         job = scope.launch {
             while (isActive) {
-                handle(String(Engine.p25Poll(), Charsets.ISO_8859_1), System.currentTimeMillis())
+                pollRound("P25") { handle(String(Engine.p25Poll(), Charsets.ISO_8859_1), System.currentTimeMillis()) }
                 delay(400)
             }
         }

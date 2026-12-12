@@ -4,70 +4,60 @@ es Globos sonda, Vaisala RS41 · deja que la app busque la frecuencia o tócala
 fr Ballons-sondes, Vaisala RS41 · laissez l’appli chercher la fréquence ou touchez-la
 pt Balões meteorológicos, Vaisala RS41 · deixe o app buscar a frequência ou toque nela
 zh 探空气球，Vaisala RS41 · 让应用搜索频率，或点按频率修改
-
 #1031
 en Search on
 es Seguir buscando
 fr Continuer la recherche
 pt Continuar buscando
 zh 继续搜索
-
 #1032
 en Search
 es Buscar
 fr Chercher
 pt Buscar
 zh 搜索
-
 #1033
 en {0} · window {1} of {2}
 es {0} · ventana {1} de {2}
 fr {0} · fenêtre {1} sur {2}
 pt {0} · janela {1} de {2}
 zh {0} · 第 {1} 窗，共 {2} 窗
-
 #1034
 en {0} not decoded
 es {0} sin decodificar
 fr {0} non décodée(s)
 pt {0} não decodificada(s)
 zh {0}未解码
-
 #1035
 en Carrier
 es Portadora
 fr Porteuse
 pt Portadora
 zh 载波
-
 #1036
 en Searching 400–406 MHz for a sonde; the search stops at the first one. Launches are mostly at 0, 6, 12 and 18 h (UTC).
 es Buscando una sonda en 400–406 MHz; la búsqueda se detiene en la primera. Los lanzamientos suelen ser a las 0, 6, 12 y 18 h (UTC).
 fr Recherche d’une sonde entre 400 et 406 MHz ; la recherche s’arrête à la première. Les lâchers ont lieu le plus souvent à 0, 6, 12 et 18 h (UTC).
 pt Buscando uma sonda em 400–406 MHz; a busca para na primeira. Lançamentos geralmente às 0, 6, 12 e 18 h (UTC).
 zh 正在 400–406 MHz 搜索探空仪，找到第一个即停下。通常在 0、6、12、18 点（UTC）施放。
-
 #1037
 en Waiting for a sonde … Frequency unknown? “Search” goes through 400–406 MHz and stops at the first sonde. Launches are mostly at 0, 6, 12 and 18 h (UTC).
 es Esperando una sonda … ¿No conoces la frecuencia? «Buscar» recorre 400–406 MHz y se detiene en la primera sonda. Los lanzamientos suelen ser a las 0, 6, 12 y 18 h (UTC).
 fr En attente d’une sonde … Fréquence inconnue ? « Chercher » parcourt 400–406 MHz et s’arrête à la première sonde. Les lâchers ont lieu le plus souvent à 0, 6, 12 et 18 h (UTC).
 pt Aguardando uma sonda … Não sabe a frequência? “Buscar” percorre 400–406 MHz e para na primeira sonda. Lançamentos geralmente às 0, 6, 12 e 18 h (UTC).
 zh 等待探空仪……不知道频率？“搜索”会扫过 400–406 MHz，在第一个探空仪处停下。通常在 0、6、12、18 点（UTC）施放。
-
 #1038
 en “Search” finds the frequency of a sonde by itself, or tap the frequency above and start reception. Antenna about 17 cm, vertical.
 es «Buscar» encuentra por sí sola la frecuencia de una sonda, o toca la frecuencia arriba e inicia la recepción. Antena de unos 17 cm, vertical.
 fr « Chercher » trouve toute seule la fréquence d’une sonde, ou touchez la fréquence en haut et démarrez la réception. Antenne d’environ 17 cm, verticale.
 pt “Buscar” encontra sozinho a frequência de uma sonda, ou toque na frequência acima e inicie a recepção. Antena de cerca de 17 cm, vertical.
 zh “搜索”会自动找到探空仪的频率，也可点按上方频率后开始接收。天线约 17 厘米，竖直放置。
-
 #1039
 en Frequencies found ({0})
 es Frecuencias encontradas ({0})
 fr Fréquences trouvées ({0})
 pt Frequências encontradas ({0})
 zh 找到的频率（{0}）
-
 #1040
 en Carrier, not decoded
 es Portadora, sin decodificar

@@ -27,6 +27,8 @@ Spectrum::Spectrum() {
     acc_.assign(N, 0.f);
     front_.assign(N, -120.f);
     back_.assign(N, -120.f);
+    scanFront_.assign(N, -120.f);
+    scanBack_.assign(N, -120.f);
     setSampleRate(1920000);
 }
 
@@ -51,7 +53,7 @@ void Spectrum::flush(int skipSamples, int64_t centerHz) {
 
 uint32_t Spectrum::peek(float* out) {
     std::lock_guard<std::mutex> l(mtx_);
-    std::memcpy(out, front_.data(), N * sizeof(float));
+    std::memcpy(out, scanFront_.data(), N * sizeof(float));
     return frameId_;
 }
 
@@ -107,8 +109,13 @@ void Spectrum::compute() {
     back_[N / 2] = 0.5f * (back_[N / 2 - 2] + back_[N / 2 + 2]);
     back_[N / 2 - 1] = 0.75f * back_[N / 2 - 2] + 0.25f * back_[N / 2 + 2];
     back_[N / 2 + 1] = 0.25f * back_[N / 2 - 2] + 0.75f * back_[N / 2 + 2];
+    // the scanner's spectrum: every listed line taken out, so an interference line cannot make the
+    // scanner stop (or be learnt as a carrier); the waterfall above keeps what is only listed
+    scanBack_ = back_;
+    if (spurs_) spurs_->hide(scanBack_.data(), N, curTag_, fs_, true);
     std::lock_guard<std::mutex> l(mtx_);
     front_.swap(back_);
+    scanFront_.swap(scanBack_);
     std::fill(acc_.begin(), acc_.end(), 0.f);
     accCount_ = 0;
     fresh_ = true;

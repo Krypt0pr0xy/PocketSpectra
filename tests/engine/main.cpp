@@ -171,12 +171,16 @@ static void tcpTests(Engine& e, const char* fifo) {
     reader.join();
 }
 
+// What Kotlin hands over as the USB descriptor: any open file will do for the fake driver.
+static int stickFd() { return open("/dev/null", O_RDONLY | O_CLOEXEC); }
+static bool fdOpen(int fd) { return fd >= 0 && fcntl(fd, F_GETFD) != -1; }
+
 // Raw recording of the stick, then playing the file back as the sample source; WAV header.
 static void recordingTests(Engine& e, const char* fifo) {
     std::string raw = std::string(fifo) + ".cu8";
     fake::stall = false;
     fake::slowControl = false;
-    CHECK(e.open(5) > 0, "rec: open");
+    CHECK(e.open(stickFd()) > 0, "rec: open");
     e.setMode(Mode::Ism);  // 250 kS/s
     e.setHwFrequency(433920000);
     CHECK(e.recordIq(raw), "rec: raw recording started");
@@ -318,7 +322,7 @@ int main(int argc, char** argv) {
     e.spurs.setEnabled(false);
 
     // 1) continuous stream through the ring must arrive complete and in order
-    CHECK(e.open(3) > 0, "open");
+    CHECK(e.open(stickFd()) > 0, "open");
     std::atomic<uint64_t> got{0}, errors{0};
     std::atomic<bool> stopReader{false};
     std::thread reader([&] {
@@ -365,27 +369,69 @@ int main(int argc, char** argv) {
     reader.join();
 
     // 2b) a reader that never leaves the hung stick: closing must still end, and the engine must not
-    //     wait for it without bound (it holds the engine's mutex meanwhile)
+    //     wait for it without bound (it holds the engine's mutex meanwhile). The abandoned reader stays
+    //     blocked while Kotlin closes its connection and opens the stick again under the same
+    //     descriptor number, and while the new stick streams. When its call finally returns, librtlsdr
+    //     reaps its transfers on the descriptor it was given: that must never name the new stick's file.
+    //     The old stick's file is the write end of a pipe here: once no descriptor names it any more,
+    //     its read end reports the end. On usbfs that last close releases the interface and the
+    //     transfers, so the same stick can be opened again without unplugging it.
     {
-        CHECK(e.open(4) > 0, "hung reader: open");
+        char pb[] = "/tmp/engine_test_stickB.XXXXXX";
+        int pa[2];
+        CHECK(pipe(pa) == 0, "hung reader: old stick's file");
+        fcntl(pa[0], F_SETFL, O_NONBLOCK);
+        int fa = pa[1], fb = mkstemp(pb);
+        unlink(pb);
+        CHECK(e.open(fa) > 0, "hung reader: open");
+        rtlsdr_dev* oldDev = fake::lastOpened;
         e.setMode(Mode::Ism);
         std::this_thread::sleep_for(milliseconds(200));
-        fake::hang = true;
+        fake::hangDev = oldDev;
         std::atomic<bool> closed{false};
         auto t0 = steady_clock::now();
         std::thread closer([&] { e.close(); closed = true; });
         while (!closed && steady_clock::now() - t0 < seconds(20)) std::this_thread::sleep_for(milliseconds(50));
         auto closeMs = duration_cast<milliseconds>(steady_clock::now() - t0).count();
         bool done = closed;
-        fake::hang = false;  // let the abandoned reader go so the test can end either way
+        if (!done) fake::hangDev = nullptr;  // let it go so the test can end
         closer.join();
         CHECK(done && !e.isOpen(), "hung reader: close returned after %lld ms (bounded wait, reader abandoned)", (long long)closeMs);
+        // Kotlin closes the old connection; the new one gets the lowest free number, here the same one
+        close(fa);
+        char c;
+        ssize_t eof = read(pa[0], &c, 1);
+        CHECK(eof == 0, "hung reader: the old stick's file is released once Kotlin closes its connection (%s)",
+              eof == 0 ? "no descriptor names it" : "still open in the engine");
+        close(pa[0]);
+        if (dup2(fb, fa) == fa) close(fb);
+        int fNew = fa;
+        fake::stall = false;
+        CHECK(e.open(fNew) > 0 && fake::readersInside >= 1, "hung reader: stick reopened under descriptor %d while the old reader is still blocked", fNew);
+        e.setMode(Mode::Ism);
+        uint64_t d0 = fake::delivered;
+        std::this_thread::sleep_for(milliseconds(500));
+        CHECK(fake::delivered > d0 + 100000 && fake::hangDev == oldDev, "hung reader: new stick streams beside it (%.2f MB)", (fake::delivered - d0) / 1e6);
+        int inside = fake::readersInside;
+        fake::hangDev = nullptr;  // the old blocked call returns now
+        t0 = steady_clock::now();
+        while (fake::readersInside >= inside && steady_clock::now() - t0 < seconds(5)) std::this_thread::sleep_for(milliseconds(20));
+        CHECK(fake::readersInside < inside && fake::foreignFdUse == 0,
+              "hung reader: returned without reaching the new stick's file (%d wrong)", fake::foreignFdUse.load());
+        d0 = fake::delivered;
+        std::this_thread::sleep_for(milliseconds(300));
+        CHECK(fake::delivered > d0 + 50000 && e.msSinceData() >= 0 && e.msSinceData() < 200, "hung reader: new stick still streams after the old reader returned");
+        e.close();
+        int closedFd = fake::lastClosedFd;
+        CHECK(closedFd >= 0 && closedFd != fNew && !fdOpen(closedFd) && fdOpen(fNew),
+              "hung reader: close released the engine's own descriptor %d, Kotlin's %d stays open", closedFd, fNew);
+        close(fNew);
     }
 
     // 3) reconnect: stick works again after reopening
     fake::stall = false;
     fake::delivered = 0;
-    CHECK(e.open(4) > 0, "reopen");
+    CHECK(e.open(stickFd()) > 0, "reopen");
     before = fake::controlCalls;
     e.setGain(300);
     CHECK(fake::controlCalls > before, "register writes allowed again after reopen");
@@ -435,7 +481,7 @@ int main(int argc, char** argv) {
         e.setMode(Mode::Analog);
         e.analogTune(648000);
         e.close();
-        e.open(4);
+        e.open(stickFd());
         fake::lastFreq = -1;
         int64_t got = e.analogTune(648000);
         CHECK(got == 948000 && fake::lastFreq == 948000, "reconnect: stick tuned again to %lld (centre %lld)", (long long)fake::lastFreq.load(), (long long)got);
@@ -474,19 +520,77 @@ int main(int argc, char** argv) {
             okAll &= ok;
         }
         CHECK(okAll, "spectrum after retune: transmitter found at the right frequency, empty channels quiet");
-        // the spur filter never removes anything inside the demodulated channel, not even a line
-        // marked by hand right on the tuned carrier
+        // The "Störung" button and the tuned carrier (AM, 12 kHz). Only the carrier in the channel:
+        // nothing is marked, the answer says it is the station's. A line marked earlier on that
+        // frequency (tuned elsewhere then) is not notched, not reported as removed, and the scanner's
+        // spectrum still shows the station. A whistle 5.6 kHz beside the carrier: the whistle is
+        // marked and removed, the carrier stays.
         e.setHwFrequency(145100000);
         e.analogTune(145500000);
-        std::this_thread::sleep_for(milliseconds(800));
-        const float before = e.analog.signalDb();
-        e.spurs.setEnabled(true);
-        e.spurs.addManual(145500000, 2000);
+        e.analog.setDemod(Demod::AM, 12000);
         std::this_thread::sleep_for(milliseconds(1500));
+        const float before = e.analog.signalDb();
+        SpurMark onCarrier = e.markSpur(145500000, 6000);
+        CHECK(onCarrier.code == SpurMark::AtCarrier && e.spurs.manualLines().empty(),
+              "button on an AM station: its carrier is not marked (code %d), nothing stored", onCarrier.code);
+        e.spurs.addManual(145500000, 2000);
+        std::this_thread::sleep_for(milliseconds(2500));
         const float after = e.analog.signalDb();
-        CHECK(std::fabs(after - before) < 1.f && e.spursActive() == 0, "marked line on the tuned carrier: level %.1f -> %.1f dB, %d lines removed", before, after, e.spursActive());
+        auto act = e.spurs.active();
+        const bool notRep = act.size() == 1 && act[0].manual && !act[0].filtered;
+        uint32_t pid = e.spectrum.peek(spec);
+        (void)pid;
+        const float scan = snrAt(spec, 145100000, 145500000, 12500, floorOf(spec));
+        CHECK(std::fabs(after - before) < 1 && e.spursActive() == 0 && notRep && scan > 20,
+              "line marked earlier on the tuned carrier: level %.1f -> %.1f dB, %d notches, listed as not removed: %s, scanner sees the station %.1f dB",
+              before, after, e.spursActive(), notRep ? "yes" : "no", scan);
         e.spurs.removeManual(145500000);
-        e.spurs.setEnabled(false);
+        fake::tx2Freq = 145505600;
+        std::this_thread::sleep_for(milliseconds(1500));
+        SpurMark whistle = e.markSpur(145500000, 6000);
+        std::this_thread::sleep_for(milliseconds(2500));
+        act = e.spurs.active();
+        const bool rem = act.size() == 1 && act[0].filtered && std::fabs(act[0].hz - 145505600) < 1875;
+        const float withNotch = e.analog.signalDb();
+        CHECK(whistle.code == SpurMark::Ok && std::fabs(whistle.hz - 145505600) < 1875 && e.spursActive() == 1 && rem && std::fabs(withNotch - before) < 1,
+              "whistle 5.6 kHz beside the carrier: marked at %+.0f Hz from it, removed (%d notch), carrier level %.1f dB (before %.1f)",
+              whistle.hz - 145500000, e.spursActive(), withNotch, before);
+        for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
+        fake::tx2Freq = 0;
+        // Tuned 5 kHz beside the station (AM does not need exact tuning): its carrier is the
+        // strongest line in the channel. The button marks nothing; a line marked earlier on it is
+        // not notched (the engine finds the carrier in the channel), not reported, no FILTER.
+        e.analogTune(145505000);
+        std::this_thread::sleep_for(milliseconds(1500));
+        const float besideBefore = e.analog.signalDb();
+        SpurMark beside = e.markSpur(145505000, 6000);
+        e.spurs.addManual(145500000, 2000);
+        std::this_thread::sleep_for(milliseconds(2500));
+        const float besideAfter = e.analog.signalDb();
+        act = e.spurs.active();
+        const bool besideNotRep = act.size() == 1 && act[0].manual && !act[0].filtered;
+        CHECK(beside.code == SpurMark::AtCarrier && std::fabs(beside.hz - 145500000) < 2400 && std::fabs(besideAfter - besideBefore) < 1 &&
+              e.spursActive() == 0 && besideNotRep,
+              "tuned 5 kHz beside the station: button gives code %d at %+.0f Hz from the carrier; carrier marked earlier: level %.1f -> %.1f dB, %d notches, listed as not removed: %s",
+              beside.code, beside.hz - 145500000, besideBefore, besideAfter, e.spursActive(), besideNotRep ? "yes" : "no");
+        // what the code-6 dialog advises for a lone line: mark it in SSB (no carrier there). USB
+        // tuned 1 kHz below it: marked and removed; back in AM beside it, it is the carrier again
+        for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
+        e.analog.setDemod(Demod::USB, 2700);
+        e.analogTune(145499000);
+        std::this_thread::sleep_for(milliseconds(1500));
+        SpurMark ssb = e.markSpur(145499000, 6000);
+        std::this_thread::sleep_for(milliseconds(2500));
+        const int ssbNotches = e.spursActive();
+        e.analog.setDemod(Demod::AM, 12000);
+        e.analogTune(145505000);
+        std::this_thread::sleep_for(milliseconds(2500));
+        act = e.spurs.active();
+        const bool amNotRep = act.size() == 1 && act[0].manual && !act[0].filtered;
+        CHECK(ssb.code == SpurMark::Ok && std::fabs(ssb.hz - 145500000) < 1200 && ssbNotches == 1 && e.spursActive() == 0 && amNotRep,
+              "the lone line marked in USB (code %d, %+.0f Hz): removed there (%d notch); in AM beside it again not removed (%d notches, listed as not removed: %s)",
+              ssb.code, ssb.hz - 145500000, ssbNotches, e.spursActive(), amNotRep ? "yes" : "no");
+        for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
         fake::txFreq = 0;
     }
 

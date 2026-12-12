@@ -12,6 +12,7 @@ class AudioManager {
         const val AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK = -3
         const val AUDIOFOCUS_REQUEST_GRANTED = 1
         const val AUDIOFOCUS_REQUEST_FAILED = 0
+        const val AUDIOFOCUS_REQUEST_DELAYED = 2
     }
     fun interface OnAudioFocusChangeListener { fun onAudioFocusChange(change: Int) }
 }

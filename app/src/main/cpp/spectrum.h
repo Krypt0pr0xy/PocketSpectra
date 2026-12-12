@@ -21,12 +21,17 @@ public:
     bool get(float* out);
     // Centre frequency of the spectrum the last get() returned (0 = unknown).
     int64_t lastCenter() const { return gotTag_; }
-    // Copies the latest spectrum without consuming it; returns the frame number (scanner).
+    // Copies the latest spectrum without consuming it; returns the frame number. For the scanner, the
+    // carrier searches and the SNR shown for ISM, AIS, ACARS and LRPT (Radio.spectrumSnr): every
+    // listed interference line is taken out (get() keeps those that are only listed, the waterfall
+    // shows them), so a stick line sets neither a stop nor the SNR. Not taken out: a marked line on
+    // the carrier of the station the analog receiver is tuned to (SpurDetector::setFiltered keep).
     uint32_t peek(float* out);
     // Drops partly accumulated data and skips the next samples (after a retune: PLL settling
     // and samples still in flight from the old frequency). centerHz tags the following spectra.
     void flush(int skipSamples, int64_t centerHz = 0);
-    // Spur filter: every frame goes to the detector, its confirmed lines are hidden in the display.
+    // Spur filter: every frame goes to the detector; lines being removed are hidden in the display,
+    // every listed line in the scanner's spectrum (peek()).
     void setSpurDetector(SpurDetector* d) { spurs_ = d; }
     // Centre frequency of the samples being processed now (processing thread).
     int64_t currentCenter() const { return curTag_; }
@@ -38,6 +43,7 @@ private:
     std::vector<float> window_;
     std::vector<cf> frame_, fftOut_;
     std::vector<float> acc_, front_, back_;  // back_: the frame being made (processing thread only)
+    std::vector<float> scanFront_, scanBack_;  // the same for peek(): every listed line hidden
     int fill_ = 0, skip_ = 0, hopSkip_ = 0, accCount_ = 0;
     bool fresh_ = false;
     uint32_t frameId_ = 0;

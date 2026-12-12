@@ -3,6 +3,7 @@
 #include "dmr.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 
 namespace {
@@ -16,6 +17,23 @@ constexpr int64_t kSlotRefAge = 48000;  // the 60 ms rhythm of a transmission is
 // A Voice LC header belongs to the voice that starts within 3 s of it (DigitalVoice.kt keeps
 // it as long); an older one is of a call that was not heard.
 constexpr int64_t kHeaderAge = 3 * 48000;
+// Capacity Plus CSBKs further apart than this are not taken as one sighting after the other:
+// a rest channel sends them in its idle bursts many times a second.
+constexpr int64_t kCapAge = 30 * 48000;
+// After a retune a Capacity Plus CSBK counts only if its burst began this many samples after it:
+// the samples still in AnalogRx's filters and decimators then are of the old channel (well under
+// 30 ms). kBurstLead: from the first symbol of a data burst to the end of its sync field.
+constexpr int64_t kRetuneGuard = 30 * 48, kBurstLead = 77 * 10;
+// Fragments of a Capacity Plus status: each must come in the next burst of its time slot (60 ms,
+// give or take this many samples), at most this many of them
+constexpr int64_t kFragSlack = 100;
+constexpr int kMaxFrags = 7;
+// The busy list counts as current this long after the complete status it came from: a rest channel
+// repeats its status several times a second (both slots, every idle burst), so 5 s without one is
+// a fade of many statuses in a row or a channel that has stopped sending them; a call that starts
+// or ends meanwhile changes the list, so it is not shown longer. The same 5 s let the list follow
+// the other time slot when the followed one sends no status any more.
+constexpr int64_t kBusyAge = 5 * 48000;
 // Privacy bit of the service options, octet 2 of a call LC (TS 102 361-2 table 7.11: Emergency,
 // Privacy, 2 reserved, Broadcast, OVCM, 2 bits priority)
 constexpr uint8_t kPrivacy = 0x40;
@@ -108,16 +126,17 @@ bool rs129Ok(const uint8_t c[12]) {
     return true;
 }
 
-// CRC-CCITT of the PI header (TS 102 361-1 clause B.3.8): remainder of x^16 M(x) by
-// x^16 + x^12 + x^5 + 1 from 0000, inverted (formulas B.18 to B.20); the data type's mask
-// 6969 (table B.21) lies over it. True if the last two of the 12 octets are that of the first 10.
-bool piCrcOk(const uint8_t b[12]) {
+// CRC-CCITT of the PI header and the CSBK (TS 102 361-1 clause B.3.8): remainder of x^16 M(x)
+// by x^16 + x^12 + x^5 + 1 from 0000, inverted (formulas B.18 to B.20); the data type's mask
+// (table B.21: PI header 6969, CSBK A5A5) lies over it. True if the last two of the 12 octets
+// are that of the first 10.
+bool crcOk(const uint8_t b[12], uint16_t mask) {
     uint16_t crc = 0;
     for (int i = 0; i < 10; i++) {
         crc ^= (uint16_t)(b[i] << 8);
         for (int k = 0; k < 8; k++) crc = (uint16_t)((crc << 1) ^ ((crc & 0x8000) ? 0x1021 : 0));
     }
-    return (uint16_t)(~crc ^ 0x6969) == (uint16_t)(b[10] << 8 | b[11]);
+    return (uint16_t)(~crc ^ mask) == (uint16_t)(b[10] << 8 | b[11]);
 }
 
 // Quadratic residue (16,7,6): the 9 parity bits (first one = MSB) of each of the 7 EMB data
@@ -335,6 +354,10 @@ void DmrDecoder::reset() {
     for (int s = 0; s < 3; s++) { chain_[s] = Chain(); inCall_[s] = false; call_[s] = Call(); }
     std::lock_guard<std::mutex> l(mtx_);
     out_.clear();
+    cap_ = CapacityPlus();
+    capFresh_ = false;
+    capFrom_ = 0;
+    for (auto& f : capFrag_) f.n = 0;
 }
 
 float DmrDecoder::sampleAt(int64_t pos) const { return hist_[(size_t)(pos & (kHist - 1))]; }
@@ -424,16 +447,16 @@ void DmrDecoder::checkSync(int64_t end) {
         const int64_t due = se + 54 * kSps + 5;
         if (type & 1) {
             // a voice sync replaces a scheduled voice burst at the same place: burst A
-            pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Pending& q) { return std::labs(q.syncEnd - se) < 100; }),
+            pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Pending& q) { return std::llabs(q.syncEnd - se) < 100; }),
                            pending_.end());
         } else {
             // A data sync where a voice burst is expected: the data burst is read first. If it
             // is a verified header or terminator it ends the voice there; if not, the place
             // counts as a missed voice burst and the transmission is followed on.
-            pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Pending& q) { return q.type >= 0 && std::labs(q.syncEnd - se) < 100; }),
+            pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Pending& q) { return q.type >= 0 && std::llabs(q.syncEnd - se) < 100; }),
                            pending_.end());
             for (auto& q : pending_)
-                if (q.type < 0 && std::labs(q.syncEnd - se) < 100) { q.shadow = true; q.due = std::max(q.due, due + 1); }
+                if (q.type < 0 && std::llabs(q.syncEnd - se) < 100) { q.shadow = true; q.due = std::max(q.due, due + 1); }
         }
         pending_.push_back({due, se, type, (type & 1) != 0, 0, type, 0, false, dc, L, mu});
         return;
@@ -656,17 +679,28 @@ void DmrDecoder::processBurst(const Pending& q) {
     int ccdt = golayDecode(rx);
     if (ccdt < 0) return done(Burst::SlotTypeBad);
     int cc = tr.colorCode = ccdt >> 4, dt = tr.dataType = ccdt & 15;
-    if (dt > 2) return done(Burst::OtherData);  // only PI header, Voice LC header, terminator with LC (table 6.1)
+    // only PI header, Voice LC header, terminator with LC and CSBK (table 6.1)
+    if (dt > 3) return done(Burst::OtherData);
     uint8_t lc[96];
     if (!bptcDecode(info.data(), lc)) return done(Burst::BptcBad);
     uint8_t b[12];
     for (int i = 0; i < 12; i++) { b[i] = 0; for (int j = 0; j < 8; j++) b[i] = (uint8_t)(b[i] << 1 | lc[8 * i + j]); }
+    if (dt == 3) {
+        // CSBK (TS 102 361-2): last block, protect flag, opcode CSBKO (6 bits), feature set ID,
+        // 8 octets of data, CRC under the mask A5A5 (TS 102 361-1 table B.21)
+        if (!crcOk(b, 0xA5A5)) return done(Burst::CrcBad);
+        tr.csbko = b[0] & 0x3F;
+        tr.fid = b[1];
+        done(Burst::Csbk);
+        capacityPlusCsbk(b, cc, se, slot);
+        return;
+    }
     Call& c = call_[slot];
     if (dt == 0) {
         // PI header (clause 5.1.2.1, figure 5.6): follows the Voice LC header of a call with
         // privacy; trunked systems send it alone (figure 5.7). Its content is the
         // manufacturer's; that it is there says the voice is encrypted.
-        if (!piCrcOk(b)) return done(Burst::CrcBad);
+        if (!crcOk(b, 0x6969)) return done(Burst::CrcBad);
         done(Burst::PiHeader);
         if (cc != c.cc || (!inCall_[slot] && c.headerAt >= 0 && se - c.headerAt > kHeaderAge)) c = Call();
         c.cc = cc;
@@ -825,7 +859,7 @@ bool DmrDecoder::embedded(int64_t se, int slot, Burst& tr) {
     } else {
         c.ccOther = cc;
     }
-    const bool next = c.nFrag > 0 && cc == c.fragCc && std::labs(se - c.fragAt - kSlotPeriod) < kSps;
+    const bool next = c.nFrag > 0 && cc == c.fragCc && std::llabs(se - c.fragAt - kSlotPeriod) < kSps;
     if (pi || lcss == 0 || (lcss != 1 && !next) || (lcss == 3 && c.nFrag > 2) || (lcss == 2 && c.nFrag != 3)) {
         c.nFrag = 0;
         return news;
@@ -942,6 +976,195 @@ void DmrDecoder::voiceBurst(int64_t se, int slot) {
         sink_(slot, f2);
         sink_(slot, f3);
     }
+}
+
+// Motorola Capacity Plus. Motorola has not published the layout; it is read here as SDRTrunk
+// (CapacityPlusSiteStatus.java, CapacityPlusNeighbors.java, Opcode.java, Vendor.java) and
+// DSD-FME (dmr_csbk.c) read it, in their own words and with the bits counted from the first
+// bit of octet 0:
+//   FID (octet 1) 10h, "Motorola Capacity Plus" in both. CSBKO 3Eh: site status ("system
+//   status" / "channel status"), 3Bh: neighbour report ("adjacent sites"), both sources.
+//   Bits 16-17: fragment of a status that takes several CSBKs: 3 single, 2 first, 0 continuation,
+//   1 last (both: SDRTrunk SegmentIndicator, DSD-FME "FL"). Every fragment carries bits 0-23
+//   (rest channel included); DSD-FME appends bits 24-79 of each continuation to those of the first
+//   fragment, SDRTrunk reads the first fragment alone and marks what lies beyond it as not known.
+//   Rest channel: SDRTrunk bits 19-23 (logical slot number), DSD-FME bits 20-23 with bit 18 the
+//   time slot of the CSBK and bit 19 unknown. The two agree for LSN 1-15 when bit 19 is 0; read
+//   are bits 19-23 and only 1-16 is taken (Capacity Plus has at most 16 logical slots).
+//   Site status, bits 24 on (of the assembled status, see capStatusBusy): which logical slots are
+//   busy, with the talk group or radio ID on each.
+//   Neighbour report: bit 24 async/periodic, bits 25-28 the own site, bits 29-31 the number of
+//   neighbours (SDRTrunk); from bit 32 six times 4 bits site and 4 bits its rest channel (both;
+//   DSD-FME lists the entries with a site number other than 0).
+// The system counts from the second CSBK that passed BPTC and CRC with the same colour code, each
+// within kCapAge of the one before; a neighbour report that names other sites makes it Linked
+// Capacity Plus. Nothing here tunes to the rest channel, and nothing of the busy list goes into
+// the call log.
+//
+// The busy list of a site status (bits 24 on, after assembly), as both sources read it, byte by
+// byte from the first:
+//   1. bitmap of LSN 1-8 with group calls (MSB = LSN 1), then one octet of talk group for each
+//      set bit, in LSN order (SDRTrunk getActiveIdentifierMap; DSD-FME bank_one / "tg" at 32+8k),
+//   2. bitmap of LSN 9-16 and their talk groups the same way (both),
+//   3. one octet: if its first bit is set (SDRTrunk; DSD-FME takes any value but 0, and reports
+//      80h and 90h seen), private or data calls follow: bitmap of LSN 1-8, then 16 bits of radio
+//      ID for each set bit (both; SDRTrunk calls them data revert channels with a target radio,
+//      DSD-FME "private or data call(s)" with a target).
+// Where the sources part, the list is not shown rather than possibly wrong:
+//   - DSD-FME also reads a second private bitmap for LSN 9-16 after the first; its own notes call
+//     that unsure, SDRTrunk does not read one. A status that has anything but zeros after part 3
+//     (or after part 2, with no private part) is not shown.
+//   - DSD-FME does not move on after a talk group 0 (it prints "Group"), SDRTrunk does; Capacity
+//     Plus talk groups are 1-255 (SDRTrunk). A talk group or radio ID 0 makes the list not known.
+//   - A flag octet that is not 0 without its first bit set, an LSN with both a group and a
+//     private call, or a list that needs more octets than the status has: not known.
+//   - Fragments: SDRTrunk does not join them, DSD-FME joins whatever comes in the slot (its slot
+//     index is bit 18). Here a first fragment opens the status of its time slot (from the CACH),
+//     each continuation must be the very next burst of that slot (60 ms later) with the same
+//     colour code, the last one closes it; at most seven fragments. Anything else (a fragment
+//     lost, another burst in between, a continuation without a first fragment, a first fragment
+//     again, another colour code) drops the status being joined.
+// Which list is shown:
+//   - It follows one time slot: the one of the first site status heard, until that slot has sent
+//     none for kBusyAge (it carries a call now), then the slot of the next status. Statuses of
+//     the other slot count for the system and the rest channel but not for the list, so two
+//     slots whose statuses are joined at different times do not take turns.
+//   - A complete status of that slot replaces the list (or makes it not known if it cannot be
+//     read). A dropped status makes it not known: an older list is not shown as current while
+//     a newer status was missed. While a newer status is still being joined (up to 6 x 60 ms)
+//     the list of the one before stays, so it does not blink at every multi-CSBK status.
+//   - kBusyAge after the last complete status the list is not known, also when other CSBKs
+//     keep coming (DigitalVoice.kt ages it the same way when the CSBKs stop).
+bool DmrDecoder::capStatusBusy(const uint8_t* d, int n, CapacityPlus* c) {
+    c->busyKnown = false;
+    c->busyCount = 0;
+    int p = 0;
+    bool group[17] = {};
+    auto add = [&](int lsn, int id, bool priv) {
+        if (id == 0 || (priv && group[lsn])) return false;
+        if (!priv) group[lsn] = true;
+        c->busy[c->busyCount++] = {lsn, id, priv};
+        return true;
+    };
+    for (int bank = 0; bank < 2; bank++) {
+        if (p >= n) return false;
+        const int map = d[p++];
+        for (int i = 0; i < 8; i++) {
+            if (!(map & (0x80 >> i))) continue;
+            if (p >= n || !add(bank * 8 + i + 1, d[p++], false)) return false;
+        }
+    }
+    if (p < n && d[p] != 0) {
+        if (!(d[p] & 0x80)) return false;
+        p++;
+        if (p >= n) return false;
+        const int map = d[p++];
+        for (int i = 0; i < 8; i++) {
+            if (!(map & (0x80 >> i))) continue;
+            if (p + 1 >= n || !add(i + 1, d[p] << 8 | d[p + 1], true)) return false;
+            p += 2;
+        }
+    }
+    for (; p < n; p++) if (d[p]) return false;
+    // in LSN order
+    std::sort(c->busy, c->busy + c->busyCount, [](const CapacityPlus::Busy& a, const CapacityPlus::Busy& b) { return a.lsn < b.lsn; });
+    c->busyKnown = true;
+    return true;
+}
+
+void DmrDecoder::capacityPlusCsbk(const uint8_t b[12], int cc, int64_t se, int slot) {
+    const int csbko = b[0] & 0x3F;
+    if (b[1] != 0x10 || (csbko != 0x3E && csbko != 0x3B)) return;
+    // a burst that began before the last retune (still in the receive filters, the history or
+    // waiting in pending_) is of the old channel
+    if (se - kBurstLead < capFrom_) return;
+    std::lock_guard<std::mutex> l(mtx_);
+    CapacityPlus& c = cap_;
+    // another system, or the first sighting after a pause: nothing of the one before is kept
+    if (c.colorCode != cc || c.lastAt < 0 || se - c.lastAt > kCapAge) c = CapacityPlus();
+    c.colorCode = cc;
+    c.lastAt = se;
+    c.sightings++;
+    // the rest channel as this CSBK gives it; out of range: not known (an older one is not shown as current)
+    const int rest = b[2] & 0x1F;
+    c.rest = rest >= 1 && rest <= 16 ? rest : 0;
+    // The busy list is current only as the latest status attempt of the followed time slot says,
+    // and for at most kBusyAge after the complete status it came from (see above)
+    if (c.busyKnown && se - c.busyAt > kBusyAge) c.busyKnown = false;
+    if (csbko == 0x3E) {
+        const int s = slot >= 1 && slot <= 2 ? slot : 0;
+        if (c.busySlot < 0 || se - c.busySlotAt > kBusyAge) c.busySlot = s;
+        const bool followed = s == c.busySlot;
+        if (followed) c.busySlotAt = se;
+        auto complete = [&](const uint8_t* d, int n) {
+            if (!followed) return;
+            capStatusBusy(d, n, &c);
+            c.busyAt = se;
+        };
+        auto dropped = [&] { if (followed) c.busyKnown = false; };
+        const int fl = b[2] >> 6;
+        CapFrag& f = capFrag_[s];
+        const bool next = f.n > 0 && f.cc == cc && s >= 1 && std::llabs(se - f.lastAt - kSlotPeriod) <= kFragSlack;
+        // a status being joined that does not go on with this CSBK is dropped
+        if (f.n > 0 && !(next && (fl == 0 || fl == 1))) {
+            f.n = 0;
+            dropped();
+        }
+        if (fl == 3) {
+            complete(b + 3, 7);
+        } else if (fl == 2) {
+            if (s >= 1) {
+                memcpy(f.data, b + 3, 7);
+                f.n = 1;
+            } else {
+                dropped();  // no time slot known: the fragments cannot be joined
+            }
+        } else if (f.n == 0) {
+            dropped();  // a continuation or last fragment without its first one
+        } else if (f.n >= kMaxFrags) {
+            f.n = 0;  // more fragments than a status can have
+            dropped();
+        } else {
+            memcpy(f.data + 7 * f.n++, b + 3, 7);
+            if (fl == 1) {
+                complete(f.data, 7 * f.n);
+                f.n = 0;
+            }
+        }
+        f.cc = cc;
+        f.lastAt = se;
+    }
+    if (csbko == 0x3B) {
+        c.site = (b[3] >> 3) & 0x0F;
+        const int n = std::min(b[3] & 7, 6);
+        c.neighbours = 0;
+        for (int i = 0; i < n; i++) {
+            const int site = b[4 + i] >> 4, r = b[4 + i] & 0x0F;
+            if (site == 0) continue;
+            c.neighbourSite[c.neighbours] = site;
+            c.neighbourRest[c.neighbours] = r;
+            c.neighbours++;
+        }
+        c.linked = c.linked || c.neighbours > 0;
+    }
+    capFresh_ = true;
+}
+
+bool DmrDecoder::capacityPlus(CapacityPlus* out) {
+    std::lock_guard<std::mutex> l(mtx_);
+    if (!capFresh_ || cap_.sightings < 2) return false;
+    capFresh_ = false;
+    *out = cap_;
+    return true;
+}
+
+void DmrDecoder::retuned() {
+    // called between two feed() calls (AnalogRx holds its lock for both): head_ is not moving
+    capFrom_ = head_ + kRetuneGuard;
+    for (auto& f : capFrag_) f.n = 0;
+    std::lock_guard<std::mutex> l(mtx_);
+    cap_ = CapacityPlus();
+    capFresh_ = false;
 }
 
 std::vector<DmrDecoder::Event> DmrDecoder::poll() {
