@@ -1,0 +1,1 @@
+• 433 MHz: Sensoren werden jetzt auch bei schwachem Signal erkannt (Erkennungsschwelle folgt dem Rauschen; mit der neuen Gain-Regelung blieben sie sonst aus). Neu: Anzeige, wie viele Funksignale ankommen und wie viele davon ein bekanntes Gerät sind, mit Sprung zur Signalanalyse.

@@ -178,6 +178,17 @@ void Engine::setGain(int tenthDb) {
     }
 }
 
+void Engine::takeLevel(double out[3]) {
+    uint64_t n = lvlN_.exchange(0);
+    uint64_t clip = lvlClip_.exchange(0);
+    double sq = lvlSq_.exchange(0);
+    // n counts bytes (I and Q): one complex sample = two bytes, its power = I^2 + Q^2
+    uint64_t samples = n / 2;
+    out[0] = n ? (double)clip / (double)n : 0.0;
+    out[1] = samples ? 10.0 * std::log10(sq / (double)samples + 1e-12) : -100.0;
+    out[2] = (double)samples;
+}
+
 void Engine::setPpm(int ppm) {
     std::lock_guard<std::recursive_mutex> l(mtx_);
     if (usable()) timed(lost_, "ppm", [&] { return dev_->setPpm(ppm); });
@@ -483,6 +494,21 @@ void Engine::processLoop() {
         if (first < chunk) memcpy(tmp.data() + first, &ring_[0], chunk - first);
         rTail_.store(t + chunk, std::memory_order_release);
         iqRec.write(tmp.data(), chunk);
+        {
+            // input level for the gain control: clipped samples and mean power
+            uint64_t clip = 0;
+            double sq = 0;
+            for (size_t i = 0; i < chunk; i++) {
+                uint8_t v = tmp[i];
+                if (v == 0 || v == 255) clip++;
+                double x = (v - 127.5) / 127.5;
+                sq += x * x;
+            }
+            lvlClip_.fetch_add(clip, std::memory_order_relaxed);
+            lvlN_.fetch_add(chunk, std::memory_order_relaxed);
+            double old = lvlSq_.load(std::memory_order_relaxed);
+            while (!lvlSq_.compare_exchange_weak(old, old + sq, std::memory_order_relaxed)) {}
+        }
         spectrum.feed(tmp.data(), chunk);
         // spur filter: hand the confirmed lines to the receiver, relative to the current centre
         int64_t c = spectrum.currentCenter();

@@ -1,0 +1,1 @@
+• 433 MHz: los sensores se decodifican ahora también con señal débil (el umbral de detección sigue al ruido). Nuevo: cuántas señales llegan y cuántas son de un dispositivo conocido, con acceso al análisis de señales.

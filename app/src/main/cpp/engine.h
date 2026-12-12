@@ -86,6 +86,10 @@ public:
     int msSinceData() const;
     // bytes dropped because processing could not keep up (USB reading never waits for DSP)
     uint64_t overruns() const { return overrun_.load(); }
+    // Input level of the samples since the last call, for the app's own gain control:
+    // out[0] share of samples at the ADC's ends (0 or 255: clipped), out[1] RMS in dBFS
+    // (full scale = 1, i.e. |I + jQ| of 127.5), out[2] number of samples. Resets the counts.
+    void takeLevel(double out[3]);
     bool isLost() const { std::lock_guard<std::recursive_mutex> l(mtx_); return dev_ && (lost_.load() || !dev_->alive()); }
 
 private:
@@ -93,6 +97,9 @@ private:
     // the part of the band each wideband mode's decoder uses, relative to the stick centre
     std::vector<std::pair<double, double>> occupied(Mode m, int64_t center);
     std::atomic<int> wideActive_{0};
+    // input level (processing thread adds, takeLevel() takes)
+    std::atomic<uint64_t> lvlClip_{0}, lvlN_{0};
+    std::atomic<double> lvlSq_{0};
     // Installs an opened device (caller holds mtx_).
     int attach(std::unique_ptr<SdrDevice> d);
     // Starts the USB read thread and the processing thread.
