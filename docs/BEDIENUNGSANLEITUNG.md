@@ -244,7 +244,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 ## 7. Einstellungen
 
 - **Sprache:** English, Deutsch, Español, Français, Português, 中文. Gilt sofort für die ganze App (siehe Kapitel 1).
-- **Stick-Anschluss:** „USB an diesem Gerät“ oder „Netzwerk (rtl_tcp)“ mit IP-Adresse und Port des Servers (siehe Kapitel 1).
+- **Stick-Anschluss:** „USB“ oder „Netzwerk (rtl_tcp)“ mit IP-Adresse und Port des Servers (siehe Kapitel 1).
 - **Verstärkung (Gain):** „Automatisch“ ist für den Anfang richtig. Bei starken Sendern in der Nähe hilft ein kleinerer Wert gegen Übersteuerung. Mit „Automatisch“ regelt die App selbst statt des Tuners, mit einem Profil je Signalart (ADS-B, DAB+, Pakete, Digital, Satellit, Analog): Sie misst Pegel und Übersteuerung, stellt die Verstärkung in kleinen Schritten nach und merkt sich den Wert je Stick und Funktion (bei DAB+ je Kanal). Wert und Profil stehen unter dem Schalter, bei ADS-B und DAB+ auch als „Gain auto“ in der Anzeige. Solange der Schalter „Direct Sampling“ eingeschaltet ist, regelt die App nicht selbst – auch nicht oberhalb von 24 MHz, wo der Tuner normal arbeitet; dort regelt dann wieder der Tuner. Für ADS-B, DAB+ und andere Funktionen über 24 MHz den Schalter ausschalten.
 - **Frequenzkorrektur (ppm):** nur nötig, wenn Sender neben der angezeigten Frequenz liegen. Sticks mit TCXO (V3/V4) brauchen 0. Der Wert wird pro Stick (bzw. rtl_tcp-Server) gespeichert.
 - **Automatisch kalibrieren** (an): Während du UKW mit RDS oder DAB+ hörst, misst die App nebenbei, wie weit der Stick danebenliegt, und korrigiert ab 1 ppm. UKW-Sender liegen exakt auf ihrem Raster, DAB-Kanäle auf festen Frequenzen; Internet ist dafür nicht nötig. Darunter steht, woran zuletzt gemessen wurde.

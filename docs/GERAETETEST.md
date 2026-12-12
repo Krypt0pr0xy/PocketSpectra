@@ -19,7 +19,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **A-07** Update über die alte Version: Speicherkanäle, ppm und Einstellungen sind noch da
 - [ ] **A-10** Einstellungen → Einführung anzeigen: 4 Seiten, „Los geht’s“ schließt
 - [ ] **A-13** **(neu)** Testversion (Branch `apk`) mit älterer Version installiert: Einstellungen → „Nach Updates suchen“ → „Installieren“: Fortschritt, „Abbrechen“ bricht ab; erneut: Android fragt nach der Installation, danach läuft die neue Version mit allen Einstellungen; dasselbe einmal auf einem Gerät mit Android 9 oder 10 (dort wird die Signatur des geladenen Pakets anders gelesen); mit „Beim Start nach Updates suchen“ die App neu starten, bei „Update verfügbar“ das Handy drehen: der Dialog bleibt (bzw. kommt wieder), „Später“ schließt ihn, nach erneutem Drehen kommt er nicht wieder
-- [ ] **A-14** **(neu)** rtl_tcp-Server im WLAN, kein Stick: „Server im Netzwerk suchen“ findet ihn; ein Server mit Avahi-Ankündigung (docs/RTL_TCP_SERVER.md) erscheint mit seinem Namen; im Mobilfunknetz oder einem Netz mit öffentlichen Adressen wird nicht gesucht; Anschluss auf „USB an diesem Gerät“, früher benutzter Server läuft: App bleibt bei USB, ein angesteckter Stick verbindet
+- [ ] **A-14** **(neu)** rtl_tcp-Server im WLAN, kein Stick: „Server im Netzwerk suchen“ findet ihn; ein Server mit Avahi-Ankündigung (docs/RTL_TCP_SERVER.md) erscheint mit seinem Namen; im Mobilfunknetz oder einem Netz mit öffentlichen Adressen wird nicht gesucht; Anschluss auf „USB“, früher benutzter Server läuft: App bleibt bei USB, ein angesteckter Stick verbindet
 - [ ] **A-15** **(neu)** Radio läuft, Anruf annehmen (oder Sprachassistent), während des Anrufs „Stopp“, nach dem Anruf Radio starten: Ton ist da. Radio NFM, Digital → Pager „Mithören“ ein und aus, zurück zum Radio: Ton ist da. Morse-Decoder an, eine Minute DCF77, zurück zu Radio CW: Text unverändert. Stick abziehen, während „Verbinde …“ „Abbrechen“ und sofort neu verbinden: Empfang läuft
 
 **Voice: Analog**
@@ -307,7 +307,7 @@ Die fünf mitgelieferten Programme wurden neu gebaut (16 KB ausgerichtet, ohne B
 - [ ] Radio über WLAN mit ausgeschaltetem Bildschirm 10 Minuten hören: keine Aussetzer
 - [ ] Scanner über WLAN: findet Sender an der richtigen Frequenz
 - [ ] Falsche IP: Meldung „nicht erreichbar“ nach etwa 12 Sekunden
-- [ ] Zurück auf „USB an diesem Gerät“: Stick am Handy funktioniert wie vorher
+- [ ] Zurück auf „USB“: Stick am Handy funktioniert wie vorher
 
 ## Tablet (falls vorhanden)
 - [ ] **(neu)** Hochkant: Leiste links mit Beschriftung, Inhalte gut lesbar

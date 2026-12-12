@@ -122,7 +122,7 @@ Avahi liest die Datei sofort. TXT-Einträge braucht die App nicht. Verbunden wir
 
 Über `rtl_tcp` lassen sich Verstärkung, Frequenzkorrektur, Bias-Tee und Direct Sampling genauso einstellen wie am USB-Stick. Bricht die Verbindung ab (WLAN weg, BeagleBone neu gestartet), verbindet die App selbst neu und setzt die laufende Funktion fort.
 
-Zurück zum Stick am Handy: Einstellungen → Stick-Anschluss → „USB an diesem Gerät“.
+Zurück zum Stick am Handy: Einstellungen → Stick-Anschluss → „USB“.
 
 ## Sicherheit
 

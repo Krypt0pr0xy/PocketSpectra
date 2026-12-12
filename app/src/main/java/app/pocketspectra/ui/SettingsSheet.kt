@@ -284,7 +284,7 @@ private fun StickSource(dev: DeviceState) {
 
     SectionTitle(tr("Stick-Anschluss"))
     Row {
-        FilterChip(selected = !src.network, onClick = { if (src.network) Radio.setSource(false, src.host, src.port) }, label = { Text(tr("USB an diesem Gerät"), maxLines = 1, softWrap = false) })
+        FilterChip(selected = !src.network, onClick = { if (src.network) Radio.setSource(false, src.host, src.port) }, label = { Text(tr("USB"), maxLines = 1, softWrap = false) })
         Spacer(Modifier.width(8.dp))
         FilterChip(
             selected = src.network,

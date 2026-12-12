@@ -2484,12 +2484,12 @@ es Licencias y código fuente
 fr Licences et code source
 pt Licenças e código-fonte
 zh 许可证与源代码
-@ Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS und Packet Radio, Radiosonden (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, die Netzanzeigen für TETRA, Tetrapol und P25, NOAA-APT, Morse, RTTY, Wetterfax, DCF77, rtl_tcp-Anbindung und der Antennenrechner. Zum Abgleich von Konstanten und Rahmenaufbau wurden dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 und die Sonden-Decoder von rs1729 gelesen (keines davon ist enthalten).
-en Own decoders in the app: radio DSP with RDS, automatic FM bandwidth, stereo blending, noise reduction, auto fine tuning and stick calibration, AIS, ACARS, VDL2, APRS and packet radio, radiosondes (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, the network displays for TETRA, Tetrapol and P25, NOAA APT, Morse, RTTY, weather fax, DCF77, rtl_tcp connection and the antenna calculator. Constants and frame layouts were checked against dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 and the sonde decoders by rs1729 (read only, none of them included).
-es Decodificadores propios de la app: DSP de radio con RDS, ancho de banda FM automático, transición estéreo, reducción de ruido, sintonía fina automática y calibración del stick, AIS, ACARS, VDL2, APRS y packet radio, radiosondas (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, las indicaciones de red de TETRA, Tetrapol y P25, NOAA APT, Morse, RTTY, radiofax meteorológico, DCF77, conexión rtl_tcp y la calculadora de antenas. Las constantes y la estructura de tramas se contrastaron con dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 y los decodificadores de sondas de rs1729 (solo leídos, ninguno incluido).
-fr Décodeurs propres à l’application : DSP radio avec RDS, bande passante FM automatique, fondu stéréo, réduction du bruit, accord fin automatique et calibrage de la clé, AIS, ACARS, VDL2, APRS et packet radio, radiosondes (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, les affichages réseau TETRA, Tetrapol et P25, NOAA APT, Morse, RTTY, fax météo, DCF77, connexion rtl_tcp et calculateur d’antenne. Les constantes et la structure des trames ont été vérifiées par rapport à dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 et aux décodeurs de sondes de rs1729 (seulement lus, aucun n’est inclus).
-pt Decodificadores próprios do app: DSP de rádio com RDS, largura de banda FM automática, transição estéreo, redução de ruído, sintonia fina automática e calibração do stick, AIS, ACARS, VDL2, APRS e packet radio, radiossondas (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, as exibições de rede TETRA, Tetrapol e P25, NOAA APT, Morse, RTTY, fax meteorológico, DCF77, conexão rtl_tcp e a calculadora de antenas. Constantes e estrutura de quadros foram conferidas com dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 e os decodificadores de sondas de rs1729 (apenas lidos, nenhum incluído).
-zh 应用自带解码器：带 RDS 的收音机 DSP、FM 自动带宽、立体声渐变、降噪、自动微调与接收器校准、AIS、ACARS、VDL2、APRS 与分组无线电、探空仪（RS41、DFM、M10、M20）、DMR、dPMR、D-STAR、System Fusion、M17、TETRA/Tetrapol/P25 网络显示、NOAA APT、莫尔斯、RTTY、气象传真、DCF77、rtl_tcp 连接以及天线计算器。常量和帧结构对照了 dumpvdl2、dsd-fme、SDRTrunk、OP25、tetrapol-kit、MMDVM/MMDVMHost、ircDDBGateway、libm17 以及 rs1729 的探空仪解码器（仅阅读，均未包含其代码）。
+@ Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS-Auswertung, Packet Radio mit 9600 Bd (G3RUH), Radiosonden (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, die Netzanzeigen für TETRA, Tetrapol und P25, NOAA-APT, Morse, RTTY, Wetterfax, DCF77, rtl_tcp-Anbindung und der Antennenrechner. Zum Abgleich von Konstanten und Rahmenaufbau wurden dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 und die Sonden-Decoder von rs1729 gelesen (keines davon ist enthalten).
+en Own decoders in the app: radio DSP with RDS, automatic FM bandwidth, stereo blending, noise reduction, auto fine tuning and stick calibration, AIS, ACARS, VDL2, APRS parsing, 9600 Bd packet radio (G3RUH), radiosondes (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, the network displays for TETRA, Tetrapol and P25, NOAA APT, Morse, RTTY, weather fax, DCF77, rtl_tcp connection and the antenna calculator. Constants and frame layouts were checked against dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 and the sonde decoders by rs1729 (read only, none of them included).
+es Decodificadores propios de la app: DSP de radio con RDS, ancho de banda FM automático, transición estéreo, reducción de ruido, sintonía fina automática y calibración del stick, AIS, ACARS, VDL2, análisis APRS, packet radio a 9600 Bd (G3RUH), radiosondas (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, las indicaciones de red de TETRA, Tetrapol y P25, NOAA APT, Morse, RTTY, radiofax meteorológico, DCF77, conexión rtl_tcp y la calculadora de antenas. Las constantes y la estructura de tramas se contrastaron con dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 y los decodificadores de sondas de rs1729 (solo leídos, ninguno incluido).
+fr Décodeurs propres à l’application : DSP radio avec RDS, bande passante FM automatique, fondu stéréo, réduction du bruit, accord fin automatique et calibrage de la clé, AIS, ACARS, VDL2, analyse APRS, packet radio à 9600 Bd (G3RUH), radiosondes (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, les affichages réseau TETRA, Tetrapol et P25, NOAA APT, Morse, RTTY, fax météo, DCF77, connexion rtl_tcp et calculateur d’antenne. Les constantes et la structure des trames ont été vérifiées par rapport à dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 et aux décodeurs de sondes de rs1729 (seulement lus, aucun n’est inclus).
+pt Decodificadores próprios do app: DSP de rádio com RDS, largura de banda FM automática, transição estéreo, redução de ruído, sintonia fina automática e calibração do stick, AIS, ACARS, VDL2, análise APRS, packet radio a 9600 Bd (G3RUH), radiossondas (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, as exibições de rede TETRA, Tetrapol e P25, NOAA APT, Morse, RTTY, fax meteorológico, DCF77, conexão rtl_tcp e a calculadora de antenas. Constantes e estrutura de quadros foram conferidas com dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 e os decodificadores de sondas de rs1729 (apenas lidos, nenhum incluído).
+zh 应用自带解码器：带 RDS 的收音机 DSP、FM 自动带宽、立体声渐变、降噪、自动微调与接收器校准、AIS、ACARS、VDL2、APRS 解析、9600 Bd 分组无线电（G3RUH）、探空仪（RS41、DFM、M10、M20）、DMR、dPMR、D-STAR、System Fusion、M17、TETRA/Tetrapol/P25 网络显示、NOAA APT、莫尔斯、RTTY、气象传真、DCF77、rtl_tcp 连接以及天线计算器。常量和帧结构对照了 dumpvdl2、dsd-fme、SDRTrunk、OP25、tetrapol-kit、MMDVM/MMDVMHost、ircDDBGateway、libm17 以及 rs1729 的探空仪解码器（仅阅读，均未包含其代码）。
 @ Enthaltene Software
 en Included software
 es Software incluido
@@ -2694,12 +2694,12 @@ es Fotos y detalles en línea
 fr Photos et détails en ligne
 pt Fotos e detalhes online
 zh 在线照片和详情
-@ Sendet die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs an adsbdb.com (Typ, Kennzeichen, Route); Fotos von airport-data.com
-en Sends the 24-bit address (ICAO hex code) and callsign of every received aircraft to adsbdb.com (type, registration, route); photos from airport-data.com
-es Envía la dirección de 24 bits (código hexadecimal OACI) y el indicativo de cada avión recibido a adsbdb.com (tipo, matrícula, ruta); fotos de airport-data.com
-fr Envoie l’adresse 24 bits (code hexadécimal OACI) et l’indicatif de chaque avion reçu à adsbdb.com (type, immatriculation, route) ; photos d’airport-data.com
-pt Envia o endereço de 24 bits (código hexadecimal ICAO) e o indicativo de cada avião recebido para adsbdb.com (tipo, matrícula, rota); fotos de airport-data.com
-zh 将收到的每架飞机的 24 位地址（ICAO 十六进制码）和呼号发送到 adsbdb.com（机型、注册号、航线）；照片来自 airport-data.com
+@ Sendet die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs an adsbdb.com (Typ, Kennzeichen, Route); Fotos von der Adresse, die adsbdb.com nennt (meist airport-data.com)
+en Sends the 24-bit address (ICAO hex code) and callsign of every received aircraft to adsbdb.com (type, registration, route); photos from the address adsbdb.com gives (usually airport-data.com)
+es Envía la dirección de 24 bits (código hexadecimal OACI) y el indicativo de cada avión recibido a adsbdb.com (tipo, matrícula, ruta); fotos de la dirección que indica adsbdb.com (normalmente airport-data.com)
+fr Envoie l’adresse 24 bits (code hexadécimal OACI) et l’indicatif de chaque avion reçu à adsbdb.com (type, immatriculation, route) ; photos depuis l’adresse indiquée par adsbdb.com (en général airport-data.com)
+pt Envia o endereço de 24 bits (código hexadecimal ICAO) e o indicativo de cada avião recebido para adsbdb.com (tipo, matrícula, rota); fotos do endereço que o adsbdb.com indica (geralmente airport-data.com)
+zh 将收到的每架飞机的 24 位地址（ICAO 十六进制码）和呼号发送到 adsbdb.com（机型、注册号、航线）；照片来自 adsbdb.com 给出的地址（通常为 airport-data.com）
 @ Flugzeuge ({0})
 en Aircraft ({0})
 es Aviones ({0})
@@ -2796,12 +2796,12 @@ es ¿Consultar los detalles de los aviones en línea?
 fr Rechercher les détails des avions en ligne ?
 pt Consultar detalhes dos aviões online?
 zh 在线查询飞机详情？
-@ Ausgeschaltet zeigt die App nur, was die Flugzeuge selbst senden. Eingeschaltet werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs an adsbdb.com gesendet, um Typ, Kennzeichen und Route nachzuschlagen; die Fotos kommen von airport-data.com. Später änderbar: Radar → „Fotos & Details online“.
-en When off, the app shows only what the aircraft transmit themselves. When on, the 24-bit address (ICAO hex code) and callsign of every received aircraft are sent to adsbdb.com to look up type, registration and route; photos come from airport-data.com. Can be changed later: Radar → “Photos & details online”.
-es Desactivado, la app solo muestra lo que emiten los propios aviones. Activado, la dirección de 24 bits (código hexadecimal OACI) y el indicativo de cada avión recibido se envían a adsbdb.com para consultar tipo, matrícula y ruta; las fotos proceden de airport-data.com. Se puede cambiar después: Radar → «Fotos y detalles en línea».
-fr Désactivé, l’appli n’affiche que ce que les avions émettent eux-mêmes. Activé, l’adresse 24 bits (code hexadécimal OACI) et l’indicatif de chaque avion reçu sont envoyés à adsbdb.com pour rechercher le type, l’immatriculation et la route ; les photos viennent d’airport-data.com. Modifiable plus tard : Radar → « Photos et détails en ligne ».
-pt Desligado, o app mostra só o que os próprios aviões transmitem. Ligado, o endereço de 24 bits (código hexadecimal ICAO) e o indicativo de cada avião recebido são enviados para adsbdb.com para consultar tipo, matrícula e rota; as fotos vêm de airport-data.com. Pode ser alterado depois: Radar → “Fotos e detalhes online”.
-zh 关闭时，应用只显示飞机自身发送的内容。开启后，收到的每架飞机的 24 位地址（ICAO 十六进制码）和呼号会发送到 adsbdb.com，用于查询机型、注册号和航线；照片来自 airport-data.com。以后可更改：雷达 →“在线照片和详情”。
+@ Ausgeschaltet zeigt die App nur, was die Flugzeuge selbst senden. Eingeschaltet werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs an adsbdb.com gesendet, um Typ, Kennzeichen und Route nachzuschlagen; die Fotos kommen von der Adresse, die adsbdb.com nennt (meist airport-data.com). Später änderbar: Radar → „Fotos & Details online“.
+en When off, the app shows only what the aircraft transmit themselves. When on, the 24-bit address (ICAO hex code) and callsign of every received aircraft are sent to adsbdb.com to look up type, registration and route; photos come from the address adsbdb.com gives (usually airport-data.com). Can be changed later: Radar → “Photos & details online”.
+es Desactivado, la app solo muestra lo que emiten los propios aviones. Activado, la dirección de 24 bits (código hexadecimal OACI) y el indicativo de cada avión recibido se envían a adsbdb.com para consultar tipo, matrícula y ruta; las fotos proceden de la dirección que indica adsbdb.com (normalmente airport-data.com). Se puede cambiar después: Radar → «Fotos y detalles en línea».
+fr Désactivé, l’appli n’affiche que ce que les avions émettent eux-mêmes. Activé, l’adresse 24 bits (code hexadécimal OACI) et l’indicatif de chaque avion reçu sont envoyés à adsbdb.com pour rechercher le type, l’immatriculation et la route ; les photos viennent de l’adresse indiquée par adsbdb.com (en général airport-data.com). Modifiable plus tard : Radar → « Photos et détails en ligne ».
+pt Desligado, o app mostra só o que os próprios aviões transmitem. Ligado, o endereço de 24 bits (código hexadecimal ICAO) e o indicativo de cada avião recebido são enviados para adsbdb.com para consultar tipo, matrícula e rota; as fotos vêm do endereço que o adsbdb.com indica (geralmente airport-data.com). Pode ser alterado depois: Radar → “Fotos e detalhes online”.
+zh 关闭时，应用只显示飞机自身发送的内容。开启后，收到的每架飞机的 24 位地址（ICAO 十六进制码）和呼号会发送到 adsbdb.com，用于查询机型、注册号和航线；照片来自 adsbdb.com 给出的地址（通常为 airport-data.com）。以后可更改：雷达 →“在线照片和详情”。
 @ Nicht jetzt
 en Not now
 es Ahora no
@@ -6502,12 +6502,7 @@ es Conexión del stick
 fr Connexion de la clé
 pt Conexão do stick
 zh 接收器连接
-@ USB an diesem Gerät
-en USB on this device
-es USB en este dispositivo
-fr USB sur cet appareil
-pt USB neste aparelho
-zh 本机 USB
+@ USB
 @ Netzwerk (rtl_tcp)
 en Network (rtl_tcp)
 es Red (rtl_tcp)
