@@ -102,6 +102,12 @@ interface EngineApi {
 }
 
 object Engine : EngineApi {
+    /**
+     * [setGain] with this value hands the gain to the tuner's AGC; every other value, negative ones
+     * too (E4000, FC0012 and FC0013 have steps below 0 dB), is a fixed gain in 0.1 dB.
+     */
+    const val GAIN_AUTO = -1
+
     /** The real engine; tests replace it. */
     @Volatile var impl: EngineApi = Native
 

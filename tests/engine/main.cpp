@@ -159,6 +159,24 @@ static void tcpTests(Engine& e, const char* fifo) {
     std::this_thread::sleep_for(milliseconds(500));
     CHECK(got > g0 && srv.has(0x02, 2400000) && misaligned == 0, "rtl_tcp: data flows again after mode change, I/Q aligned (%llu bytes off)", (unsigned long long)misaligned.load());
     {
+        // level after a gain change over the network: nothing measured for 400 ms (the server's
+        // queue may still hold samples at the old gain), then measured again
+        double lv[3];
+        e.setGain(328);
+        std::this_thread::sleep_for(milliseconds(250));
+        e.takeLevel(lv);
+        CHECK(lv[2] <= 8192, "rtl_tcp: level 250 ms after a gain change: old samples skipped (%.0f counted)", lv[2]);
+        std::this_thread::sleep_for(milliseconds(600));
+        e.takeLevel(lv);
+        CHECK(lv[2] > 50000, "rtl_tcp: level measured again after 400 ms (%.0f samples)", lv[2]);
+        CHECK(srv.has(0x04, (uint32_t)-99) == false, "rtl_tcp: no negative gain sent so far");
+        e.setGain(-99);  // FC0012's lowest step: a gain, not the tuner's AGC
+        std::this_thread::sleep_for(milliseconds(100));
+        uint32_t lastMode = 99;
+        { std::lock_guard<std::mutex> l(srv.m); for (auto& c : srv.cmds) if (c.first == 0x03) lastMode = c.second; }
+        CHECK(srv.has(0x04, (uint32_t)-99) && lastMode == 1, "rtl_tcp: -9.9 dB sent as a gain, tuner AGC not switched on (gain mode %u)", lastMode);
+    }
+    {
         // the osmocom protocol has no command for the tuner filter: none is sent, the state says so
         e.setMode(Mode::Analog);
         e.analogTune(145500000);
@@ -225,9 +243,21 @@ static void tunerFilterTests(Engine& e) {
     CHECK(fake::bwCalls == calls, "tuner filter: unchanged width is not written again (%d writes)", fake::bwCalls - calls);
     e.analogTune(145640000);  // inside the window, 160 kHz from the centre: still covered, kept
     CHECK(fake::bwCalls == calls && fake::lastBw == 900000, "tuner filter: an NCO step that stays covered writes nothing, never narrows (%d writes)", fake::bwCalls - calls);
+    // the gain control measures only what comes through the new width: a change restarts the level
+    double lv[3];
+    std::this_thread::sleep_for(milliseconds(200));
+    e.takeLevel(lv);
+    const bool measuring = lv[2] > 100000;
     uint32_t fl = e.spectrum.flushes();
     e.setTunerFilter(false);
     CHECK(fake::lastBw == 0 && e.spectrum.flushes() == fl + 1, "tuner filter change: the spectrum skips the settling (%u flushes)", e.spectrum.flushes() - fl);
+    std::this_thread::sleep_for(milliseconds(5));
+    e.takeLevel(lv);
+    CHECK(measuring && lv[2] <= 16384, "level right after a tuner filter change: old samples skipped (%.0f counted)", lv[2]);
+    e.refreshTunerFilter();  // the same width again: nothing written, nothing skipped
+    std::this_thread::sleep_for(milliseconds(200));
+    e.takeLevel(lv);
+    CHECK(lv[2] > 100000, "level measured while the width stays (%.0f samples in 200 ms)", lv[2]);
     e.setTunerFilter(true);
     e.analogTune(145500000);
     e.analog.setDemod(Demod::WFM, 0);
@@ -593,6 +623,27 @@ int main(int argc, char** argv) {
     CHECK(received + 2 * 65536 >= delivered && errors == 0,
           "ring passes %.1f MB without gaps (received %.1f MB, sequence errors %llu, overruns %llu)",
           delivered / 1e6, received / 1e6, (unsigned long long)errors.load(), (unsigned long long)e.overruns());
+
+    // 1b) gain control: after a gain or frequency change the level counts only samples taken
+    //     after it (the ring's backlog plus 40 ms of tuner settling are skipped)
+    {
+        double lv[3];
+        e.takeLevel(lv);
+        std::this_thread::sleep_for(milliseconds(200));
+        e.takeLevel(lv);
+        CHECK(lv[2] > 100000, "level measured while streaming (%.0f samples in 200 ms)", lv[2]);
+        e.setGain(300);
+        std::this_thread::sleep_for(milliseconds(5));
+        e.takeLevel(lv);
+        CHECK(lv[2] <= 16384, "level right after a gain change: old samples skipped (%.0f counted)", lv[2]);
+        std::this_thread::sleep_for(milliseconds(300));
+        e.takeLevel(lv);
+        CHECK(lv[2] > 100000, "level measured again after the gain change (%.0f samples)", lv[2]);
+        e.setHwFrequency(1090000000);
+        std::this_thread::sleep_for(milliseconds(5));
+        e.takeLevel(lv);
+        CHECK(lv[2] <= 16384, "level right after a retune: old samples skipped (%.0f counted)", lv[2]);
+    }
 
     // 2) stick hangs: watchdog must notice, control calls must stop, close must be fast
     fake::stall = true;

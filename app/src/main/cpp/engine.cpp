@@ -203,12 +203,32 @@ std::vector<int> Engine::gains() {
 void Engine::setGain(int tenthDb) {
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     if (!usable()) return;
-    if (tenthDb < 0) {
+    // only -1 means the tuner's AGC: E4000, FC0012 and FC0013 have real gain steps below 0 dB
+    if (tenthDb == kGainAuto) {
         timed(lost_, "gain auto", [&] { return dev_->setGainMode(false); });
     } else {
         timed(lost_, "gain mode", [&] { return dev_->setGainMode(true); });
         if (usable()) timed(lost_, "gain", [&] { return dev_->setGain(tenthDb); });
     }
+    if (usable()) restartLevel(bytesBeforeChange());  // the gain control measures the new gain only
+}
+
+size_t Engine::bytesBeforeChange() {
+    // everything already waiting in the ring and (network) in the socket buffer, plus tuner
+    // settling (40 ms) or WLAN transit and the server's own queue (100 ms), at most 2 s
+    size_t queued = (rHead_.load() - rTail_.load()) + dev_->inFlightBytes();
+    size_t b = queued + 2 * (size_t)(dev_->isNetwork() ? rate_ / 10 : rate_ / 25);
+    return std::min(b, (size_t)rate_ * 4);
+}
+
+void Engine::restartLevel(size_t skipBytes) {
+    lvlSkip_.store((int64_t)skipBytes);
+    // rtl_tcp: the server's send buffer and its own queue can hold more than the 100 ms counted
+    // above (several 100 ms on a busy WLAN), and nothing here can see them: wait as well
+    lvlSkipUntil_.store(dev_ && dev_->isNetwork() ? nowMs() + kNetLevelSkipMs : 0);
+    lvlClip_.store(0);
+    lvlN_.store(0);
+    lvlSq_.store(0);
 }
 
 void Engine::takeLevel(double out[3]) {
@@ -349,9 +369,11 @@ size_t Engine::settlingSkip() {
 
 void Engine::flushSettling(int64_t hz) {
     if (!usable()) return;
-    // the spectrum skips the samples taken before the change; the tag lets the UI draw each
-    // spectrum at the frequency it was taken at
-    spectrum.flush((int)settlingSkip(), hz);
+    // the spectrum skips the samples taken before the change (the tag lets the UI draw each
+    // spectrum at the frequency it was taken at), and so does the gain control's level
+    const size_t before = bytesBeforeChange();
+    spectrum.flush((int)(before / 2), hz);
+    restartLevel(before);
 }
 
 // Sets the stick centre frequency (switching direct sampling on/off as needed). Caller holds mtx_.
@@ -636,7 +658,10 @@ void Engine::processLoop() {
         // a raw recording starts after the tuner filter has settled (see recordIq)
         if (recSkip_.load(std::memory_order_relaxed) > 0) recSkip_.fetch_sub((int64_t)chunk);
         else iqRec.write(tmp.data(), chunk);
-        {
+        if (lvlSkip_.load(std::memory_order_relaxed) > 0 || nowMs() < lvlSkipUntil_.load(std::memory_order_relaxed)) {
+            // still from before a change of gain, frequency or filter width: not measured
+            lvlSkip_.fetch_sub((int64_t)chunk, std::memory_order_relaxed);
+        } else {
             // input level for the gain control: clipped samples and mean power
             uint64_t clip = 0;
             double sq = 0;

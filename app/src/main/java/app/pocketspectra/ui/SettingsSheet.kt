@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.Diagnostics
 import app.pocketspectra.sdr.DeviceState
+import app.pocketspectra.sdr.Engine
 import app.pocketspectra.sdr.Radio
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -80,10 +81,10 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
             StickSource(dev)
 
             SectionTitle(tr("Verstärkung (Gain)"))
-            SwitchRow(tr("Automatisch"), tr("Empfohlen für den Anfang"), s.gain < 0) { auto ->
-                Radio.updateSettings { it.copy(gain = if (auto) -1 else (gains.getOrNull(gains.size * 2 / 3) ?: 300)) }
+            SwitchRow(tr("Automatisch"), tr("Empfohlen für den Anfang"), s.gain == Engine.GAIN_AUTO) { auto ->
+                Radio.updateSettings { it.copy(gain = if (auto) Engine.GAIN_AUTO else (gains.getOrNull(gains.size * 2 / 3) ?: 300)) }
             }
-            if (s.gain < 0) {
+            if (s.gain == Engine.GAIN_AUTO) {
                 val agDb by Radio.autoGainDb.collectAsState()
                 val agProfile by Radio.autoGainProfile.collectAsState()
                 agDb?.let {
@@ -93,7 +94,7 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                     )
                 }
             }
-            if (s.gain >= 0 && gains.isNotEmpty()) {
+            if (s.gain != Engine.GAIN_AUTO && gains.isNotEmpty()) {
                 val idx = gains.indexOfFirst { it >= s.gain }.let { if (it < 0) gains.lastIndex else it }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Slider(

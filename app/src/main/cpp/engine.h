@@ -49,7 +49,7 @@ public:
     std::string info();
     std::vector<int> gains();
 
-    void setGain(int tenthDb);  // < 0 = automatic
+    void setGain(int tenthDb);  // kGainAuto (-1) = the tuner's AGC, every other value a fixed gain (negative steps too)
     void setPpm(int ppm);
     void setBiasTee(bool on);
     void setDirectSampling(bool on);
@@ -113,7 +113,9 @@ private:
     void updateTunerFilter(bool follow = false);
     // half the band (Hz from the stick centre) analogTune() lets the NCO use
     double analogWindowHalf() const;
-    // after a retune or a filter change: skip what the spectrum would show of the settling
+    // After a retune or a filter width change: the spectrum (tagged [hz]) and the gain control's
+    // level skip what was taken before it and during the settling (bytesBeforeChange()). Caller
+    // holds mtx_.
     void flushSettling(int64_t hz);
     // samples (not bytes) to skip after a change of frequency or filter width
     size_t settlingSkip();
@@ -132,6 +134,21 @@ private:
     // input level (processing thread adds, takeLevel() takes)
     std::atomic<uint64_t> lvlClip_{0}, lvlN_{0};
     std::atomic<double> lvlSq_{0};
+    // bytes still to pass unmeasured after a change of gain, frequency or filter width (processing thread counts down),
+    // and (rtl_tcp) a time before which nothing is measured
+    std::atomic<int64_t> lvlSkip_{0};
+    std::atomic<int64_t> lvlSkipUntil_{0};
+    static constexpr int kGainAuto = -1;            // setGain: the tuner's AGC
+    static constexpr int64_t kNetLevelSkipMs = 400; // rtl_tcp: no level measured this long after a change
+    // Samples still to come from before a change of frequency, gain or filter width, in bytes: what
+    // waits in the ring and (network) in the socket, plus the tuner's settling (40 ms) or the
+    // server's own queue (100 ms), at most 2 s. The one estimate for the spectrum and the level.
+    // Caller holds mtx_, device usable.
+    size_t bytesBeforeChange();
+    // Starts the level measurement anew after [skipBytes] (and, on rtl_tcp, kNetLevelSkipMs). Every
+    // change of the front end calls it: setGain() directly, a retune or a tuner filter width
+    // through flushSettling(). Caller holds mtx_.
+    void restartLevel(size_t skipBytes);
     // Installs an opened device (caller holds mtx_).
     int attach(std::unique_ptr<SdrDevice> d);
     // Starts the USB read thread and the processing thread.
