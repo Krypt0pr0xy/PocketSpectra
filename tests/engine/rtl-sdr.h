@@ -47,5 +47,6 @@ extern std::atomic<int> readersInside;       // read_async calls not yet returne
 extern std::atomic<int> foreignFdUse;        // a returning reader found its descriptor naming another file
 extern std::atomic<int> lastClosedFd;        // descriptor of the device closed last
 extern std::atomic<int64_t> tx2Freq;       // a second, weaker tone (0 = none)
+extern std::atomic<int64_t> relHz;         // a weak line this far from the tuned frequency (0 = none)
 extern std::atomic<int64_t> txFreq;   // >0: simulate a transmitter on this frequency instead of the test pattern  // register accesses run into USB timeouts
 }
