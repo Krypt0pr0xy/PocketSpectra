@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-/** Registration, type and photo of an airframe (from adsbdb.com, photos by airport-data.com). */
+/** Registration, type and photo of an airframe (from adsbdb.com; the photo URLs are the ones its answer names). */
 data class AircraftInfo(
     val registration: String?,
     val type: String?,          // "Airbus A319 112"

@@ -146,7 +146,7 @@ fun PagerScreen() {
         itemsIndexed(shown, key = { i, _ -> keys[i] }) { _, m -> MessageCard(m) }
         item {
             Text(
-                tr("Hinweis: Nachrichten, die nicht für dich bestimmt sind, dürfen nach dem Fernmeldegeheimnis (§ 5 TDDDG) weder aufgezeichnet noch weitergegeben werden. Die Nachrichten bleiben nur auf diesem Gerät."),
+                tr("Hinweis: Viele Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind, oder solche Aussendungen zu verwenden oder weiterzugeben; für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. In Deutschland dürfen Nachrichten, die nicht für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, weder abgehört noch in vergleichbarer Weise zur Kenntnis genommen werden, etwa als dekodierter Text (§ 5 Abs. 1 TDDDG); ihren Inhalt und ihren Empfang darfst du niemandem mitteilen, auch wenn du sie unbeabsichtigt empfangen hast (§ 5 Abs. 2 TDDDG). Beides ist strafbar (§ 27 Abs. 1 Nr. 1 und 2 TDDDG). Die App speichert die zuletzt empfangenen Nachrichten auf diesem Gerät und sendet sie nirgendwohin."),
                 color = TextDim,
                 fontSize = Type.Hint,
                 modifier = Modifier.padding(top = 12.dp),

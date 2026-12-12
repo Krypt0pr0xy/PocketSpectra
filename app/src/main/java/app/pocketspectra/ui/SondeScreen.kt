@@ -152,8 +152,8 @@ fun SondeScreen() {
                 Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(horizontal = 12.dp)) {
                     if (sel == null) {
                         Text(
-                            if (scan.running) tr("Suche 400–406 MHz nach einer Sonde ab und bleibe bei der ersten stehen. Starts meist um 0, 6, 12 und 18 Uhr (UTC).")
-                            else if (active) tr("Warte auf eine Sonde … Frequenz unbekannt? „Suchen“ geht 400–406 MHz durch und bleibt bei der ersten Sonde stehen. Starts meist um 0, 6, 12 und 18 Uhr (UTC).")
+                            if (scan.running) tr("Suche 400–406 MHz nach einer Sonde ab und bleibe bei der ersten stehen. Starts meist 30 bis 45 Minuten vor 0 und 12 Uhr UTC, an manchen Stationen auch vor 6 und 18 Uhr.")
+                            else if (active) tr("Warte auf eine Sonde … Frequenz unbekannt? „Suchen“ geht 400–406 MHz durch und bleibt bei der ersten Sonde stehen. Starts meist 30 bis 45 Minuten vor 0 und 12 Uhr UTC, an manchen Stationen auch vor 6 und 18 Uhr.")
                             else tr("„Suchen“ findet die Frequenz einer Sonde selbst, oder Frequenz oben antippen und Empfang starten. Antenne ca. 17 cm senkrecht."),
                             fontSize = Type.Label, color = TextDim,
                         )

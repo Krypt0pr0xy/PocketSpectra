@@ -18,7 +18,9 @@ Stick ─USB─▶ BeagleBone (rtl_tcp) ──LAN-Kabel──▶ Router ··WLAN
 | DAB+ | 2,048 MS/s | ca. 33 Mbit/s |
 | Radio, Pager, SSTV, NOAA-APT | 1,92 MS/s | ca. 31 Mbit/s |
 | ACARS | 0,96 MS/s | ca. 15 Mbit/s |
+| AIS | 0,288 MS/s | ca. 5 Mbit/s |
 | 433 MHz, Meteor-LRPT | 0,25 MS/s | ca. 4 Mbit/s |
+| Radio mit festem schmalem Kanal, DMR/dPMR, DCF77 | 0,24 MS/s | ca. 4 Mbit/s |
 
 - **Rechner am LAN-Kabel:** 100 Mbit (BeagleBone) reichen für alles.
 - **Handy im WLAN:** Gutes 5-GHz-WLAN reicht meist für alle Funktionen. In schwachem WLAN stottert der Ton bei Radio und DAB+, und bei Flügen fehlen Meldungen.
@@ -37,7 +39,7 @@ Für den BeagleBone Black (alle Varianten) gilt:
 
 ### 1. Treiber installieren
 
-**RTL-SDR Blog V4:** Nimm den Treiber von RTL-SDR Blog. Das Debian-Paket kennt den V4 noch nicht richtig: Frequenzen stimmen nicht, und Kurzwelle geht nicht.
+**RTL-SDR Blog V4:** Unter Debian 12 (Bookworm) und älter den Treiber von RTL-SDR Blog nehmen: Das dortige Paket (0.6.0) kennt den V4 nicht richtig, Frequenzen stimmen nicht, und Kurzwelle geht nicht. Debian 13 bringt `rtl-sdr` 2.0.2 mit, das den V4 kennt; mit einem V4 ist das noch nicht ausprobiert.
 
 ```
 sudo apt update
@@ -94,6 +96,24 @@ systemctl status rtl_tcp
 
 Im Router für den BeagleBone eine feste IP-Adresse vergeben („DHCP-Reservierung“, bei der Fritzbox: „Diesem Netzwerkgerät immer die gleiche IPv4-Adresse zuweisen“). Mit `ip -4 addr show eth0` siehst du die aktuelle Adresse.
 
+### 4. Server im WLAN ankündigen (optional)
+
+„Server im Netzwerk suchen“ findet einen Server auf zwei Wegen: Die App fragt die Adressen des eigenen Netzes (WLAN oder LAN) ab, und sie hört auf Server, die sich per DNS-SD (mDNS) als `_rtl_tcp._tcp` ankündigen. Ein angekündigter Server erscheint sofort und mit seinem Namen, auch wenn er auf einem anderen Port läuft. Er muss im selben privaten Netz wie das Handy liegen (dieselben Adressen, die auch abgefragt werden); eine öffentliche Adresse oder ein anderes Netz wird nicht angeboten. Dazu auf dem Server Avahi installieren (`sudo apt install avahi-daemon`) und die Datei `/etc/avahi/services/rtl_tcp.service` anlegen:
+
+```xml
+<?xml version="1.0" standalone='no'?>
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<service-group>
+  <name replace-wildcards="yes">rtl_tcp auf %h</name>
+  <service>
+    <type>_rtl_tcp._tcp</type>
+    <port>1234</port>
+  </service>
+</service-group>
+```
+
+Avahi liest die Datei sofort. TXT-Einträge braucht die App nicht. Verbunden wird erst, wenn man den gefundenen Server antippt.
+
 ## In der App
 
 1. Einstellungen → **Stick-Anschluss** → „Netzwerk (rtl_tcp)“ wählen.
@@ -102,7 +122,7 @@ Im Router für den BeagleBone eine feste IP-Adresse vergeben („DHCP-Reservieru
 
 Über `rtl_tcp` lassen sich Verstärkung, Frequenzkorrektur, Bias-Tee und Direct Sampling genauso einstellen wie am USB-Stick. Bricht die Verbindung ab (WLAN weg, BeagleBone neu gestartet), verbindet die App selbst neu und setzt die laufende Funktion fort.
 
-Zurück zum Stick am Handy: Einstellungen → Stick-Anschluss → „USB am Handy“.
+Zurück zum Stick am Handy: Einstellungen → Stick-Anschluss → „USB“.
 
 ## Sicherheit
 
@@ -123,22 +143,3 @@ Zurück zum Stick am Handy: Einstellungen → Stick-Anschluss → „USB am Hand
 | V4: Frequenzen falsch, Kurzwelle stumm | Treiber von RTL-SDR Blog installieren (siehe oben) |
 | Ton stottert bei Radio/DAB+ | WLAN zu schwach: näher an den Router, 5-GHz-WLAN nutzen, oder Funktionen mit wenig Daten wählen (433 MHz, ACARS) |
 | Meldung „usb_claim_interface error“ auf dem BeagleBone | DVB-T-Treiber nicht gesperrt: Schritt 1 wiederholen und neu starten |
-
-### 3. Server im WLAN ankündigen (optional)
-
-„Server im Netzwerk suchen“ findet einen Server auf zwei Wegen: Die App fragt die Adressen des eigenen WLANs ab, und sie hört auf Server, die sich per DNS-SD (mDNS) als `_rtl_tcp._tcp` ankündigen. Ein angekündigter Server erscheint sofort und mit seinem Namen, auch wenn er auf einem anderen Port läuft. Er muss im selben privaten Netz wie das Handy liegen (dieselben Adressen, die auch abgefragt werden); eine öffentliche Adresse oder ein anderes Netz wird nicht angeboten. Dazu auf dem Server Avahi installieren (`sudo apt install avahi-daemon`) und die Datei `/etc/avahi/services/rtl_tcp.service` anlegen:
-
-```xml
-<?xml version="1.0" standalone='no'?>
-<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
-<service-group>
-  <name replace-wildcards="yes">rtl_tcp auf %h</name>
-  <service>
-    <type>_rtl_tcp._tcp</type>
-    <port>1234</port>
-  </service>
-</service-group>
-```
-
-Avahi liest die Datei sofort. TXT-Einträge braucht die App nicht. Verbunden wird erst, wenn man den gefundenen Server antippt.
-

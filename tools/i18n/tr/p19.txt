@@ -50,7 +50,7 @@ zh 开始接收即可看到文本。
 en Paused: reception goes on, the new text appears with “Continue”.
 es En pausa: la recepción sigue, el texto nuevo aparece con «Continuar».
 fr En pause : la réception continue, le nouveau texte apparaît avec « Continuer ».
-pt Em pausa: a recepção continua, o texto novo aparece com «Continuar».
+pt Em pausa: a recepção continua, o texto novo aparece com “Continuar”.
 zh 已暂停：接收继续进行，点“继续”后显示新文本。
 #1089
 en Baud
@@ -92,7 +92,7 @@ zh 空格后切回字母
 en “Unshift on space”: a space switches from figures back to letters. Turn it off when letters come after a space where numbers belong.
 es «Unshift on space»: un espacio vuelve de cifras a letras. Desactívalo si tras un espacio salen letras donde van números.
 fr « Unshift on space » : une espace repasse des chiffres aux lettres. Désactivez-le si des lettres apparaissent après une espace là où il faudrait des chiffres.
-pt «Unshift on space»: um espaço volta dos algarismos para as letras. Desligue se depois de um espaço aparecerem letras onde deveriam estar números.
+pt “Unshift on space”: um espaço volta dos algarismos para as letras. Desligue se depois de um espaço aparecerem letras onde deveriam estar números.
 zh “Unshift on space”：空格将数字状态切回字母。如果空格后本应是数字却出现字母，请关闭此项。
 #1096
 en Normal: mark (the idle state) is the higher tone, as radio amateurs send it. Figures and signs as in ITA2 (CCITT), not the US variant. The text is kept only until you close the app.

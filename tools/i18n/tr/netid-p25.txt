@@ -41,7 +41,7 @@ fr Identifiant {0} · à partir de {1}
 pt Identificador {0} · a partir de {1}
 zh 标识 {0} · 起始 {1}
 #1287
-en Raster {0} kHz
+en Spacing {0} kHz
 es Separación {0} kHz
 fr Pas {0} kHz
 pt Espaçamento {0} kHz

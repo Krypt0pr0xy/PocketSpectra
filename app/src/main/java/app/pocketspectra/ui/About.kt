@@ -79,7 +79,7 @@ private val DATA get() = listOf(
     tr("Offline-Straßenkarten: download.mapsforge.org (© OpenStreetMap-Mitwirkende)"),
     tr("Grundkarte: Natural Earth (gemeinfrei)"),
     tr("Airlines: OpenFlights (Open Database License 1.0, opendatacommons.org/licenses/odbl/1-0)"),
-    tr("Flugzeugtyp, Kennzeichen, Route: adsbdb.com; Fotos: airport-data.com"),
+    tr("Flugzeugtyp, Kennzeichen, Route: adsbdb.com; Fotos von der Adresse, die adsbdb.com nennt"),
     tr("Satelliten-Bahndaten: CelesTrak"),
 )
 
@@ -97,10 +97,10 @@ private val SERVICES get() = listOf(
     ),
     Service(
         "adsbdb.com", tr("Flugzeugtyp, Kennzeichen, Route"),
-        tr("Ausgeschaltet, bis du es im Tab ADS-B einschaltest. Dann für jedes empfangene Flugzeug, auch im Hintergrund. Übertragen werden Transpondercode und Rufzeichen."),
+        tr("Ausgeschaltet, bis du es im Tab ADS-B einschaltest. Dann für jedes empfangene Flugzeug, auch im Hintergrund. Übertragen werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen."),
     ),
     Service(
-        "airport-data.com", tr("Flugzeugfotos"),
+        tr("Fotoserver, den adsbdb.com nennt"), tr("Flugzeugfotos"),
         tr("Nur bei eingeschalteter Flugzeugabfrage, wenn du die Details eines Flugzeugs mit Foto öffnest."),
     ),
     Service(
@@ -112,8 +112,12 @@ private val SERVICES get() = listOf(
         tr("Nur wenn du „Pulse online“ antippst: der Browser öffnet die Seite, die Pulsdaten stehen in der Adresse."),
     ),
     Service(
+        tr("Projektseiten"), tr("Quellcode und Komponenten"),
+        tr("Nur wenn du unter „Lizenzen und Quellcode“ eine Adresse antippst: der Browser öffnet die Seite."),
+    ),
+    Service(
         "rtl_tcp", tr("Stick im Netzwerk"),
-        tr("Der Server, den du in den Einstellungen einträgst oder aus der Suche antippst. Die Suche fragt die Adressen deines WLANs (nur private Netze) nach rtl_tcp ab: einmal, wenn die App ohne Stick startet, und wenn du „Server im Netzwerk suchen“ antippst. Sie verbindet nie von selbst."),
+        tr("Der Server, den du in den Einstellungen einträgst oder aus der Suche antippst. Die Suche fragt die Adressen deines lokalen Netzes (WLAN oder Ethernet, nur private Netze) nach rtl_tcp ab: einmal, wenn die App ohne Stick startet, und wenn du „Server im Netzwerk suchen“ antippst. Sie verbindet nie von selbst."),
     ),
 ) + listOfNotNull(updateService()?.let { (host, use, contacted) -> Service(host, use, contacted) })
 
@@ -146,7 +150,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     Text(appLicenseSentence(lic), fontSize = Type.Label, color = TextDim)
                     OutlinedButton(onClick = { licenses = true }) { Text(tr("Lizenzen und Quellcode")) }
                     Text(
-                        tr("Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS-Auswertung, Radiosonden (RS41), DMR, dPMR, NOAA-APT, rtl_tcp-Anbindung und der Antennenrechner. Als Vorlage für Konstanten und Rahmenaufbau dienten dumpvdl2 und dsd-fme (beide nur gelesen, nicht enthalten)."),
+                        tr("Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS-Auswertung, Packet Radio mit 9600 Bd (G3RUH), Radiosonden (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, die Netzanzeigen für TETRA, Tetrapol und P25, NOAA-APT, Morse, RTTY, Wetterfax, DCF77, rtl_tcp-Anbindung und der Antennenrechner. Zum Abgleich von Konstanten und Rahmenaufbau wurden dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 und die Sonden-Decoder von rs1729 gelesen (keines davon ist enthalten)."),
                         fontSize = Type.Label, color = TextDim,
                     )
                     SectionTitle(tr("Enthaltene Software"))
@@ -164,7 +168,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     DATA.forEach { Text("• $it", fontSize = Type.Label, color = TextDim) }
                     SectionTitle(tr("Internetzugriffe"))
                     Text(
-                        tr("Die App nutzt das Internet nur für das Folgende und nur dann, wenn die genannte Ansicht offen ist oder du es auslöst. Der jeweilige Dienst sieht dabei deine IP-Adresse."),
+                        tr("Die App nutzt das Internet und das lokale Netz nur für das Folgende; wann, steht bei jedem Eintrag. Der jeweilige Dienst sieht dabei deine IP-Adresse."),
                         fontSize = Type.Label, color = TextDim,
                     )
                     SERVICES.forEach { s ->
@@ -177,12 +181,20 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     }
                     SectionTitle(tr("Datenschutz"))
                     Text(
-                        tr("Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät. Was die App aus dem Internet abruft und was sie dabei sendet, steht oben unter „Internetzugriffe“; die Flugzeugabfrage ist ausgeschaltet, bis du sie einschaltest. Der Standort für die Satellitenvorhersage bleibt auf dem Gerät."),
+                        tr("Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät, ausgenommen das, was oben unter „Internetzugriffe“ als gesendet genannt ist; die Flugzeugabfrage ist ausgeschaltet, bis du sie einschaltest. Der Standort für die Satellitenvorhersage bleibt auf dem Gerät."),
                         fontSize = Type.Label, color = TextDim,
                     )
                     SectionTitle(tr("Rechtliches"))
                     Text(
-                        tr("Der Empfang von Funk ist in Deutschland erlaubt. Nachrichten, die nicht für dich bestimmt sind (z. B. Pager, Flugfunk, ACARS), darfst du nach § 5 TDDDG weder aufzeichnen noch weitergeben."),
+                        tr("Viele Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind. Auch wo der Empfang selbst nicht verboten ist, darfst du solche Aussendungen oft weder verwenden noch weitergeben. Einzelne Länder verlangen für den Empfang bestimmter Frequenzen eine Genehmigung, Frankreich etwa für Frequenzen, die der Landesverteidigung oder der öffentlichen Sicherheit zugewiesen sind. Für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. Dieser Hinweis ist keine Rechtsberatung und sagt nicht, dass eine Nutzung erlaubt ist."),
+                        fontSize = Type.Label, color = TextDim,
+                    )
+                    Text(
+                        tr("In Deutschland darfst du mit einem Funkempfänger nur Nachrichten abhören oder in vergleichbarer Weise zur Kenntnis nehmen (zum Beispiel als dekodierten Text), die für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, etwa Rundfunk und Amateurfunk (§ 5 Abs. 1 TDDDG); bei anderen Nachrichten ist das strafbar (§ 27 Abs. 1 Nr. 1 TDDDG). Den Inhalt anderer Nachrichten und die Tatsache ihres Empfangs darfst du niemandem mitteilen, auch wenn du sie unbeabsichtigt empfangen hast; auch das ist strafbar (§ 5 Abs. 2, § 27 Abs. 1 Nr. 2 TDDDG). Unabhängig davon stellt § 201 Abs. 1 Nr. 1 StGB unter Strafe, unbefugt das nichtöffentlich gesprochene Wort eines anderen auf einen Tonträger aufzunehmen."),
+                        fontSize = Type.Label, color = TextDim,
+                    )
+                    Text(
+                        tr("Einzelheiten zu elf europäischen Ländern, mit den Fundstellen in den Gesetzen: Datei docs/RECHTSLAGE.md im Quellcode (siehe „Lizenzen und Quellcode“)."),
                         fontSize = Type.Label, color = TextDim,
                     )
                     Spacer(Modifier.padding(8.dp))

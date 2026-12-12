@@ -239,7 +239,7 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
 
             SectionTitle(tr("Hilfe bei Problemen"))
             Text(
-                tr("Stürzt die App ab oder hängt der Stick? Der Fehlerbericht enthält das App-Log, die letzten Abstürze sowie Handy- und Stickmodell – keine Standortdaten und keine empfangenen Nachrichten. Du entscheidest selbst, wem du ihn schickst."),
+                tr("Stürzt die App ab oder hängt der Stick? Der Fehlerbericht enthält das App-Log, die letzten Abstürze sowie Angaben zu Gerät, System und Stick, unter Android auch die angeschlossenen USB-Geräte – keine Standortdaten und keine empfangenen Nachrichten. Du entscheidest selbst, wem du ihn schickst."),
                 color = TextDim,
                 fontSize = Type.Caption,
             )
@@ -265,7 +265,7 @@ private fun StickSource(dev: DeviceState) {
 
     SectionTitle(tr("Stick-Anschluss"))
     Row {
-        FilterChip(selected = !src.network, onClick = { if (src.network) Radio.setSource(false, src.host, src.port) }, label = { Text(tr("USB am Handy"), maxLines = 1, softWrap = false) })
+        FilterChip(selected = !src.network, onClick = { if (src.network) Radio.setSource(false, src.host, src.port) }, label = { Text(tr("USB"), maxLines = 1, softWrap = false) })
         Spacer(Modifier.width(8.dp))
         FilterChip(
             selected = src.network,
@@ -317,7 +317,7 @@ private fun StickSource(dev: DeviceState) {
     Spacer(Modifier.height(8.dp))
     ServerSearch(portNum ?: 1234) { s -> host = s.host; port = s.port.toString(); Radio.setSource(true, s.host, s.port) }
     Text(
-        tr("Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Handy und Rechner müssen im selben Netz sein. 433 MHz, Meteor und ACARS laufen auch über schwaches WLAN; Voice, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden."),
+        tr("Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Dieses Gerät und der Rechner mit dem Stick müssen im selben Netz sein. 433 MHz, Meteor und ACARS laufen auch über schwaches WLAN; Voice, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden."),
         color = TextDim,
         fontSize = Type.Caption,
         modifier = Modifier.padding(top = 6.dp),

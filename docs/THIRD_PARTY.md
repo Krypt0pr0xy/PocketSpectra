@@ -1,6 +1,6 @@
 # Mitgelieferte Fremdbibliotheken
 
-Alle Quellen liegen vollständig in `third_party/` (vendored), damit das Projekt ohne Internet baubar ist.
+Die Quellen aller nativen Bibliotheken liegen vollständig in `third_party/` (vendored). Die Kotlin-/Java-Bibliotheken der letzten Tabellenzeilen lädt Gradle von Maven Central und Google.
 
 | Bibliothek | Upstream | Commit / Version | Lizenz (SPDX) | Zweck |
 |---|---|---|---|---|
@@ -21,10 +21,10 @@ Alle Quellen liegen vollständig in `third_party/` (vendored), damit das Projekt
 | meteor_demod | https://github.com/dbdexter-dev/meteor_demod.git | bf8f6eb (1.0) | MIT | Meteor-LRPT QPSK-Demodulator |
 | meteor_decode | https://github.com/dbdexter-dev/meteor_decode.git | e7ca456 (1.1.2) | MIT | Meteor-LRPT-Decoder (Bild als BMP) |
 | Robot36 | https://github.com/xdsopl/robot36.git | 2af2390 (2.17) | 0BSD | SSTV-Decoder (Java, Klassen in `app/src/main/java/xdsopl/robot36/`) |
-| mbelib | https://github.com/lwvmobile/mbelib.git | 34adf9f (1.3.0) | ISC | AMBE+2-Sprachsynthese für DMR/dPMR (in `libpocketspectra` gelinkt). Hinweis: Das AMBE-Verfahren ist patentrechtlich belastet (Hinweis in `notices/mbelib.txt`). Seit 1.8.2 sind veröffentlichte APKs mit mbelib im Umlauf; ob es in Store-Ausgaben bleibt oder entfernt wird, ist noch nicht entschieden |
+| mbelib | https://github.com/lwvmobile/mbelib.git | 34adf9f (1.3.0) | ISC | AMBE+2-Sprachsynthese für DMR/dPMR (in `libpocketspectra` gelinkt). Hinweis: Nach dem Patenthinweis von mbelib können daraus gebaute Programme von Patenten erfasst sein (Wortlaut in `notices/mbelib.txt`); geprüft ist das nicht. Seit 1.8.2 sind veröffentlichte APKs mit mbelib im Umlauf; ob es in Store-Ausgaben bleibt oder entfernt wird, ist noch nicht entschieden |
 | ft8_lib | https://github.com/kgoba/ft8_lib.git | 9fec6ca (2.0 + 1 Commit) | MIT | FT8/FT4-Decoder (in `libpocketspectra` gelinkt) |
 | – KISS FFT | in ft8_lib, `fft` | – | BSD-3-Clause | FFT mit reeller Eingabe (fehlt in der Kopie von welle.io) |
-| Codec 2 | https://github.com/drowe67/codec2.git | 06d4c11 (1.2.0) | LGPL-2.1-only | Sprachsynthese für M17, Betriebsarten 3200 und 1600 (in `libpocketspectra` gelinkt). Offenes Verfahren ohne Patentfrage |
+| Codec 2 | https://github.com/drowe67/codec2.git | 06d4c11 (1.2.0) | LGPL-2.1-only | Sprachsynthese für M17, Betriebsarten 3200 und 1600 (in `libpocketspectra` gelinkt) |
 | – KISS FFT | in Codec 2, `src/kiss_fft*` | – | BSD-3-Clause | FFT |
 | LLVM libc++ | Android NDK 27.0.12077973 (`libc++_shared.so`) | – | Apache-2.0 WITH LLVM-exception, ältere Teile MIT | C++-Laufzeitbibliothek |
 | AndroidX, Jetpack Compose | Maven `androidx.*` (Compose BOM 2024.09.03) | – | Apache-2.0 | Oberfläche |
@@ -41,6 +41,21 @@ Die vollständige Liste mit Urheberzeilen und Hinweisen ist `app/src/main/assets
 Die fünf Programme rtl_433, dump1090, multimon-ng, meteor_demod und meteor_decode sind eigene ausführbare Dateien, die die App startet. In `libpocketspectra.so` gelinkt sind libusb, rtl-sdr, welle.io mit seinen Bibliotheken, mbelib, ft8_lib und Codec 2. Die LGPL-2.1 von Codec 2 (wie die von libusb und mpg123) ist mit der GPL-3.0-or-later der App vereinbar: Abschnitt 3 der LGPL-2.1 erlaubt, den Code unter der GPL (Version 2 oder später) weiterzugeben, und die Quellen liegen vollständig bei.
 
 Die eingecheckten Programme in `app/src/main/jniLibs` sind die, die der GitHub-Runner (Ubuntu, NDK für Linux) mit `scripts/build_tools.sh` aus diesen Quellen baut; die CI baut sie bei jedem Lauf neu und vergleicht Bit für Bit. Das Ergebnis hängt nicht vom Verzeichnis ab, in dem gebaut wird. Das NDK für macOS liefert denselben Code mit einer anderen Build-ID (seine Laufzeitobjekte nennen einen anderen Compiler-Stand), ein Build auf dem Mac weicht deshalb in 20 Bytes je Programm ab.
+
+## Zusätzlich im Linux-Paket
+
+| Bibliothek | Upstream | Version | Lizenz (SPDX) | Zweck |
+|---|---|---|---|---|
+| OpenJDK-Laufzeit (per jlink aus dem JDK 21, mit dem gebaut wird; in der CI Eclipse Temurin 21) | https://adoptium.net, https://openjdk.org | 21 | GPL-2.0-only WITH Classpath-exception-2.0 | Java-Laufzeit im Paket |
+| Compose Multiplatform | Maven `org.jetbrains.compose` | 1.10.3 | Apache-2.0 | Oberfläche |
+| Skiko | Maven `org.jetbrains.skiko` (von Compose 1.10.3 verlangt) | 0.9.37.4 | Apache-2.0 | Zeichnen mit Skia |
+| Skia | in Skiko | – | BSD-3-Clause | Zeichnen |
+| kotlinx-coroutines-swing | Maven `org.jetbrains.kotlinx` | 1.10.2 | Apache-2.0 | Nebenläufigkeit |
+| JSON-java (org.json) | Maven `org.json:json` | 20240303 | Public Domain | JSON (ersetzt Androids org.json) |
+
+osmdroid, mapsforge, Coil und AndroidX sind nicht im Linux-Paket; an ihrer Stelle stehen eigene Ersatzklassen in `desktop/src/shim`.
+
+Die Java-Laufzeit steht unter der GPL-2.0 (mit Classpath-Ausnahme). Abschnitt 3 der GPL-2.0 verlangt, dass ein Programm in ausführbarer Form zusammen mit seinem vollständigen Quelltext weitergegeben wird oder mit einem schriftlichen, mindestens drei Jahre gültigen Angebot, ihn zu liefern; wer das Programm an einem Ort zum Herunterladen anbietet, erfüllt das, indem er den Quelltext am selben Ort genauso anbietet. Der Quelltext der Laufzeit, die die CI verwendet (Eclipse Temurin 21), liegt bei Adoptium unter https://github.com/adoptium/jdk21u (Spiegel des OpenJDK-Quelltexts, Tag der jeweiligen Version), der von OpenJDK unter https://github.com/openjdk/jdk21u; mit einem anderen JDK gebaut gilt dessen Quelle. Die Lizenz- und Drittanbieterhinweise der Laufzeit (Verzeichnis `legal/` des jlink-Abbilds) liegen im Paket bei der Laufzeit; den genauen Pfad im installierten Paket (vermutlich `/opt/pocketspectra/lib/runtime/legal/`) und ob das Release den Quelltext der Laufzeit am selben Ort anbieten muss, prüft der Entwickler an einem gebauten Paket.
 
 ## Lokale Änderungen
 
@@ -72,7 +87,10 @@ Die Quellbäume entsprechen dem Upstream-Stand der Tabelle, ohne diese Teile (Re
 - **CelesTrak** (celestrak.org) für aktuelle Satelliten-Bahndaten (TLE): beim Öffnen der Satellitenseite, wenn die gespeicherten älter als 12 Stunden sind, und über „Abgleichen“; nie beim App-Start. Gesendet werden die Katalognummern der sechs Satelliten. Eingebaute Bahndaten dienen als Offline-Rückfall.
 - **download.mapsforge.org** für Offline-Straßenkarten, nur auf Wunsch des Nutzers.
 - **triq.org**: Die Signalanalyse (433 MHz) zeigt einen Link auf den Pulse-Viewer von rtl_433. Er öffnet sich nur, wenn du darauf tippst.
-- **adsbdb.com** für Flugzeugtyp, Kennzeichen, Route und Foto-URL (Fotos von airport-data.com). Ausgeschaltet, bis du es auf der Flugseite einschaltest (Hinweis beim ersten Öffnen oder Schalter in der Radar-Ansicht). Dann werden ICAO-Transpondercode und Rufzeichen jedes empfangenen Flugzeugs gesendet.
+- **adsbdb.com** für Flugzeugtyp, Kennzeichen, Route und Foto-Adresse (die Fotos lädt die App von der Adresse, die adsbdb.com nennt). Ausgeschaltet, bis du es auf der Flugseite einschaltest (Hinweis beim ersten Öffnen oder Schalter in der Radar-Ansicht). Dann werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs gesendet.
+- **Projektseiten** unter Einstellungen → Über → „Lizenzen und Quellcode“ (Quellcode der App und Seiten der Komponenten): Der Browser öffnet sie nur, wenn du eine Adresse antippst.
+- **GitHub** (raw.githubusercontent.com, github.com), nur Testversion vom Branch `apk`: Update-Prüfung beim Start (abschaltbar) und auf Knopfdruck; gesendet wird nur die Anfrage mit der Kennung „PocketSpectra-Android“. Die Store-Ausgabe enthält das nicht.
+- **Eigenes Netz**: Suche nach rtl_tcp-Servern (DNS-SD `_rtl_tcp._tcp` und Port 1234 an den Adressen des eigenen privaten Netzes), einmal beim Start ohne Stick und auf Knopfdruck; nichts davon verlässt das lokale Netz.
 
 ## Eingebaute Daten (offline)
 
@@ -93,6 +111,6 @@ Aufnahmen ohne Lizenzangabe liegen nicht im Repository. `scripts/fetch_testdata.
 
 ## Eigene Komponenten (GPL-2.0-or-later)
 
-Radio-DSP (WFM/NFM/AM/SSB, Stereo, Squelch), Rauschunterdrückung, FT8/FT4-Zeitschlitze und -Auswertung (Decoder: ft8_lib), Auto-Feinabstimmung (AFC), RDS-Decoder, AIS-Empfänger, ACARS-Empfänger, VDL2-Decoder, APRS-Auswertung, Radiosonden-Decoder (RS41, DFM, M10, M20), DMR- und dPMR-Decoder (ohne Sprachsynthese), D-STAR- und System-Fusion-Decoder (nur Signalisierung, kein Sprachcodec), M17-Decoder (Bitübertragung und Sicherungsschicht, ohne Sprachsynthese), rtl_tcp-Client, Aufnahme/Wiedergabe, NOAA-APT-Decoder, Morse-Decoder (CW), RTTY-Decoder, Wetterfax-Decoder, DCF77-Decoder, 9600-Baud-Packet-Radio (G3RUH), TETRA-Netzanzeige (nach ETSI EN 300 392-2, nur Synchronisation und Systeminformation der Zelle), Wahl der Tunerfilter-Breite, Spektrum, Scanner, Bahnberechnung (SGP4) und Antennenrechner sind für Pocket Spectra geschrieben. Die Prüfsignale dazu erzeugen eigene Testsender in `tests/`.
+Radio-DSP (WFM/NFM/AM/SSB, Stereo, Squelch), Rauschunterdrückung, FT8/FT4-Zeitschlitze und -Auswertung (Decoder: ft8_lib), Auto-Feinabstimmung (AFC), RDS-Decoder, AIS-Empfänger, ACARS-Empfänger, VDL2-Decoder, APRS-Auswertung, Radiosonden-Decoder (RS41, DFM, M10, M20), DMR- und dPMR-Decoder (ohne Sprachsynthese), D-STAR- und System-Fusion-Decoder (nur Signalisierung, kein Sprachcodec), M17-Decoder (Bitübertragung und Sicherungsschicht, ohne Sprachsynthese), rtl_tcp-Client, Aufnahme/Wiedergabe, NOAA-APT-Decoder, Morse-Decoder (CW), RTTY-Decoder, Wetterfax-Decoder, DCF77-Decoder, 9600-Baud-Packet-Radio (G3RUH), TETRA-Netzanzeige (nach ETSI EN 300 392-2, nur Synchronisation und Systeminformation der Zelle), Tetrapol-Netzanzeige (nach PAS 0001-2, -3-2 und -3-3, nur der Rundsendekanal BCH), P25-Netzanzeige (Phase 1, NID und Rundsendungen des Steuerkanals), Capacity-Plus-Erkennung im DMR-Decoder, eigene Verstärkungsregelung, Steuerung des Tunerfilters, Spektrum, Scanner, Bahnberechnung (SGP4) und Antennenrechner sind für Pocket Spectra geschrieben. Die Prüfsignale dazu erzeugen eigene Testsender in `tests/`.
 
 **Referenzen (nur gelesen, nicht enthalten):** dumpvdl2 (GPL-3.0, VDL2-Konstanten: Präambel, Scrambler, Kopf-FEC, Verschachtelung, AVLC) und dsd-fme (ISC/GPL-2.0, DMR/dPMR-Tabellen: Sync-Wörter, AMBE-Verschachtelung, Hamming-Matrizen, CACH, CCH). Für D-STAR und System Fusion: MMDVM und MMDVMHost (GPL-2.0-or-later; Sync-Wörter, Kopf-Code, Verschachtelung, Scrambler, Slow Data, FICH, Datenkanäle, Whitening, CRC), ircDDBGateway (GPL-2.0; GPS-Zeilen, D-PRS-Prüfsumme) und die Sync-Zeichenketten von dsd-fme; die Konstanten sind im Test gegen deren Tabellen geprüft. Für M17: libm17 (GPL-2.0, Gegenprobe der M17-Konstanten; der M17-Decoder ist nach der M17 Protocol Specification 2.1, https://github.com/M17-Project/M17_spec, geschrieben). Die Decoder sind eigene Implementierungen. Der M17-Test enthält als Prüfwerte einige Hex-Folgen, die libm17 1.4.3 erzeugt hat (veröffentlicht mit pyM17, `tests/vectors.json`).

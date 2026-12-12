@@ -90,7 +90,7 @@ fun DigitalVoiceScreen() {
             ScreenHeader(
                 icon = Icons.AutoMirrored.Filled.Message,
                 title = tr("DMR / dPMR / M17"),
-                description = tr("Digitaler Sprechfunk: Amateurfunk-Relais (DMR, meist 438–439 MHz) und digitales PMR446 (dPMR, 446,1–446,2 MHz). Verschlüsselte Gespräche bleiben stumm.") +
+                description = tr("Digitaler Sprechfunk: Amateurfunk-Relais (DMR, meist 438–439 MHz) und digitales PMR446 (dPMR, hier die 16 Kanäle von 446,1 bis 446,2 MHz). Verschlüsselte Gespräche bleiben stumm.") +
                     " " + tr("D-STAR und YSF (System Fusion, C4FM) im Amateurfunk: Anzeige, wer sendet, ohne Sprache.") +
                     " " + tr("M17, der offene Amateurfunk-Betrieb: Rufzeichen, Text, Position und Sprache (Codec 2)."),
                 running = active,
@@ -331,7 +331,7 @@ internal fun CapacityPlusCard(c: CapacityPlus) {
             Text(if (c.linked) "Linked Capacity Plus" else "Capacity Plus", fontWeight = FontWeight.SemiBold, fontSize = Type.Lead)
             capacityPlusLines(c).forEach { Text(it, fontSize = Type.Body) }
             Text(
-                tr("Motorola-Bündelfunk: angezeigt wird, was das Relais aussendet – Ruhekanal, belegte Kanäle mit Sprechgruppe oder angerufener Kennung, Standort und Nachbarstandorte. Die App bleibt auf dieser Frequenz und folgt dem Ruhekanal nicht."),
+                tr("Motorola-Bündelfunk: angezeigt wird, was das Relais selbst aussendet – Ruhekanal, Standort, Nachbarn und die belegten Kanäle mit Sprechgruppe oder gerufener Funk-ID. Die App bleibt auf dieser Frequenz und folgt dem Ruhekanal nicht."),
                 color = TextDim, fontSize = Type.Hint,
             )
         }

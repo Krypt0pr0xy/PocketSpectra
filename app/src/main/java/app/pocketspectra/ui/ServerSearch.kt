@@ -33,7 +33,7 @@ fun ServerSearch(port: Int, onPick: (FoundServer) -> Unit) {
     val ctx = LocalContext.current
     val disc by NetDiscovery.state.collectAsState()
     Column {
-        Text(tr("Die Suche fragt die Adressen dieses WLANs nach einem rtl_tcp-Server ab."), color = TextDim, fontSize = Type.Caption)
+        Text(tr("Die Suche fragt die Adressen dieses Netzwerks (WLAN oder LAN) nach einem rtl_tcp-Server ab."), color = TextDim, fontSize = Type.Caption)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
             if (disc.scanning) {
                 CircularProgressIndicator(
@@ -54,7 +54,7 @@ fun ServerSearch(port: Int, onPick: (FoundServer) -> Unit) {
         }
         when {
             disc.scanning || disc.servers.isNotEmpty() -> {}
-            disc.noNetwork -> Text(tr("Kein WLAN verbunden."), color = TextDim, fontSize = Type.Caption)
+            disc.noNetwork -> Text(tr("Kein WLAN oder LAN verbunden."), color = TextDim, fontSize = Type.Caption)
             disc.notPrivate -> Text(tr("Dieses Netz hat keine privaten Adressen: Hier wird nicht gesucht."), color = TextDim, fontSize = Type.Caption)
             disc.lastScan > 0 -> Text(tr("Kein rtl_tcp-Server im Netzwerk gefunden."), color = TextDim, fontSize = Type.Caption)
         }

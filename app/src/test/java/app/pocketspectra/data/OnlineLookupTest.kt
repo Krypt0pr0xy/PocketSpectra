@@ -20,7 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The online lookup of aircraft (adsbdb.com, airport-data.com) is opt-in: off on a new
+ * The online lookup of aircraft (adsbdb.com and the photo address it names) is opt-in: off on a new
  * installation, a stored choice of an earlier version stays, and no photo is loaded while it is off.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -78,5 +78,11 @@ class OnlineLookupTest {
         assertNull(off["3c6444"]!!.thumbUrl)
         assertEquals("D-AILU", off["3c6444"]!!.registration)   // details stored earlier stay
         assertTrue(off.containsKey("4ca7b1"))
+    }
+
+    @Test fun photoCreditNamesTheHostOfTheAddress() {
+        assertEquals("Foto: airport-data.com", app.pocketspectra.ui.photoCredit("https://www.airport-data.com/images/aircraft/001/234/001234567.jpg"))
+        assertEquals("Foto: cdn.example.org", app.pocketspectra.ui.photoCredit("https://cdn.example.org/a.jpg"))
+        assertEquals("Foto", app.pocketspectra.ui.photoCredit("not an address"))
     }
 }

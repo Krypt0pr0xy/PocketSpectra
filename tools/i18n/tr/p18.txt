@@ -15,7 +15,7 @@ zh 气象传真 · {0}
 en Weather charts by radiofax on shortwave (120 lines per minute), e.g. from the German weather service DWD. A picture starts by itself with the start tone, or with “Start now”.
 es Mapas del tiempo por radiofax en onda corta (120 líneas por minuto), p. ej. del servicio meteorológico alemán DWD. Una imagen empieza sola con el tono de inicio o con «Empezar ahora».
 fr Cartes météo par radiofax en ondes courtes (120 lignes par minute), p. ex. du service météo allemand DWD. Une image commence seule avec la tonalité de départ ou avec « Démarrer maintenant ».
-pt Cartas meteorológicas por radiofax em ondas curtas (120 linhas por minuto), p. ex. do serviço meteorológico alemão DWD. Uma imagem começa sozinha com o tom de início ou com «Iniciar agora».
+pt Cartas meteorológicas por radiofax em ondas curtas (120 linhas por minuto), p. ex. do serviço meteorológico alemão DWD. Uma imagem começa sozinha com o tom de início ou com “Iniciar agora”.
 zh 短波无线电传真气象图（每分钟 120 行），例如德国气象局 DWD。图像在起始音出现时自动开始，也可点“立即开始”。
 #1068
 en Received in USB on {0} (1.9 kHz below the broadcast frequency)
@@ -57,13 +57,13 @@ zh 边缘和倾斜作用于上方图像并随之保存。倾斜设置会保留�
 en Reset
 es Restablecer
 fr Réinitialiser
-pt Repor
+pt Redefinir
 zh 重置
 #1075
 en Share weather fax
 es Compartir radiofax
 fr Partager le fax météo
-pt Partilhar fax meteorológico
+pt Compartilhar fax meteorológico
 zh 分享气象传真
 #1076
 en Start tone heard, waiting for the picture …

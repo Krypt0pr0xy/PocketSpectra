@@ -23,7 +23,7 @@ fr Pas de porteuse Tetrapol
 pt Sem portadora Tetrapol
 zh 无 Tetrapol 载波
 #1254
-en Channel raster
+en Channel spacing
 es Separación de canales
 fr Pas de canal
 pt Espaçamento de canais
@@ -37,7 +37,7 @@ zh {0} 帧 · {1} 条系统信息 · {2} 个校验错误 · 偏移 {3} Hz
 #1256
 en Start reception, enter a range and tap “Search”.
 es Inicia la recepción, introduce un rango y toca «Buscar».
-fr Démarre la réception, saisis une plage et touche « Rechercher ».
+fr Démarrez la réception, saisissez une plage et touchez « Chercher ».
 pt Inicie a recepção, digite uma faixa e toque em “Buscar”.
 zh 开始接收，输入范围并点击“搜索”。
 #1257

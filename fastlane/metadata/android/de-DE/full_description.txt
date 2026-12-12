@@ -1,36 +1,36 @@
 Pocket Spectra ist ein Funkempfänger für RTL-SDR-Sticks. Die App vereint einen analogen Empfänger mit Spektrum und Wasserfall, DAB+ und eine Reihe von Decodern für digitale Signale. Die Treiber sind eingebaut. Die App empfängt nur, senden kann sie nicht.
 
 Voraussetzungen
-• Ein RTL-SDR-Stick (RTL2832U) am USB-Anschluss mit USB-OTG-Adapter oder ein Stick an einem anderen Rechner im Netzwerk, auf dem ein rtl_tcp-Server läuft
+• Ein RTL-SDR-Stick (RTL2832U) am USB-Anschluss mit USB-OTG-Adapter oder an einem Rechner im Netzwerk mit rtl_tcp-Server
 • Android 9 oder neuer, Handy oder Tablet, hoch und quer
-• Für Lang-, Mittel- und Kurzwelle: ein KW-fähiger Stick (RTL-SDR Blog V4 oder Direct Sampling)
+• Für Lang-, Mittel- und Kurzwelle: ein KW-fähiger Stick (V4 oder Direct Sampling)
 • Eine zum Band passende Antenne; die App hat einen Antennenrechner
 
 Funktionen
-• Analog: WFM-Stereo mit RDS (Sendername, Radiotext, Programmart, Verkehrsfunk, Senderzeit, Alternativfrequenzen), NFM, AM, AM-Sync, USB, LSB, CW, DSB
-• Spektrum und Wasserfall mit Bandplan-Streifen und Zwei-Finger-Zoom, großes Spektrum im Querformat
+• Analog: WFM-Stereo mit RDS (Sendername, Radiotext u. a.), NFM, AM, AM-Sync, USB, LSB, CW, DSB
+• Spektrum und Wasserfall mit Bandplan-Streifen und Zwei-Finger-Zoom
 • Speicherkanäle mit Gruppen, Export und Import
 • Scanner für das sichtbare Spektrum, Speicher, Bänder und Bereiche mit automatischer Rauschsperre
 • Rauschsperre mit CTCSS (50 Töne) und DCS (104 Codes), Rauschunterdrückung, Auto-Feinabstimmung, Stick-Kalibrierung an UKW (RDS) und DAB+
 • DAB+: Sendersuchlauf 5A–13F, Favoriten, Suche, Radiotext, Slideshow
 • ADS-B auf 1090 MHz: Flugzeuge auf der Karte mit Flugspuren, Radar-Ansicht, Notfall-Codes
-• 433 / 868 / 315 / 915 MHz: Sensoren und andere Geräte, die rtl_433 kennt (über 250 Typen), dazu eine Signalanalyse mit Modulation, Pulsbreiten und Pegel
-• Wettersatelliten: Überflugvorhersage, Bilder von NOAA-APT und Meteor-LRPT, automatischer Empfang am Überflug
+• 433 / 868 / 315 / 915 MHz: Sensoren und andere Geräte, die rtl_433 kennt (über 250 Typen), dazu eine Signalanalyse
+• Wettersatelliten: Überflugvorhersage, Bilder von Meteor-LRPT, automatischer Empfang am Überflug; NOAA-APT nur noch aus Aufnahmen (die Satelliten sind seit 2025 abgeschaltet)
 • SSTV: Robot, Martin, Scottie, PD und Wraase mit Moduserkennung und Galerie
-• Wetterfax auf Kurzwelle (z. B. Deutscher Wetterdienst): Wetterkarten mit automatischem Start, Rand und Schräglage einstellbar, Galerie
+• Wetterfax auf Kurzwelle (z. B. DWD) mit automatischem Start, Rand und Schräglage einstellbar, Galerie
 • AIS: Schiffe auf beiden Kanälen mit Name, Typ, Kurs und Ziel auf der Karte
 • APRS: Amateurfunk-Positionen auf der Karte
 • Radiosonden (Vaisala RS41, Graw DFM, Meteomodem M10/M20): Position, Höhe und Flugbahn von Wetterballons
-• FT8 und FT4: Amateurfunk-Digitalfunk auf Kurzwelle mit Rufzeichen, Locator, Entfernung und Liste der gehörten Stationen
-• Weitere Decoder: Funkruf nach POCSAG und FLEX, digitaler Sprechfunk DMR, dPMR und M17, D-STAR und System Fusion (Rufzeichenanzeige, ohne Sprache), Flugzeug-Datenfunk ACARS und VDL2, Funkfernschreiben RTTY (Wetterberichte des DWD, Amateurfunk), Zeitzeichen DCF77, TETRA-Netzanzeige (Zellkennung, Dienste und Funkparameter, ohne Gespräche), Tetrapol-Netzanzeige (Systeminformation der Basisstation, ohne Gespräche), P25-Netzanzeige (Stationskennung, Kanalplan und Nachbarn vom Steuerkanal, ohne Gespräche)
-• Bandplan, Antennenrechner (Dipol, Monopol, 5/8 λ, V-Dipol, J-Pole, Koax-λ/4)
+• FT8 und FT4: Digitalbetrieb auf Kurzwelle mit Rufzeichen, Locator, Entfernung und Stationsliste
+• Weitere Decoder: Funkruf nach POCSAG und FLEX, digitaler Sprechfunk DMR, dPMR und M17 mit Sprache, D-STAR und System Fusion (Rufzeichen, ohne Sprache), Flugzeug-Datenfunk ACARS und VDL2, Fernschreiben RTTY (Wetterberichte des DWD, Amateurfunk), Zeitzeichen DCF77, Netzanzeige für TETRA, Tetrapol und P25 (Kennung und Funkparameter der Basisstation, ohne Gespräche)
+• Bandplan und Antennenrechner
 • Aufnahmen: Ton als WAV, Rohsignal als cu8; ein Rohsignal lässt sich abspielen, als wäre der Stick angeschlossen
 • Oberfläche auf Englisch, Deutsch, Spanisch, Französisch, Portugiesisch und Chinesisch
 
 Internet
-Empfang und Dekodierung funktionieren ohne Internet. Kein Konto, keine Werbung, keine Statistik; empfangene Daten bleiben auf dem Gerät. Mit Internet kann die App Kartenkacheln (tile.openstreetmap.org), Satelliten-Bahndaten (CelesTrak), auf Wunsch Offline-Straßenkarten (download.mapsforge.org) und zu einem empfangenen Flugzeug Typ, Kennzeichen, Route und Foto (adsbdb.com, airport-data.com) laden. Diese Abfrage sendet den Transpondercode und das Rufzeichen des Flugzeugs und ist abschaltbar. Einmal beim Start ohne Stick und auf Tipp sucht die App im WLAN rtl_tcp-Server (DNS-SD, Port 1234, eigenes privates Netz); das bleibt lokal.
+Empfang und Dekodierung funktionieren ohne Internet. Kein Konto, keine Werbung, keine Statistik. Mit Internet lädt die App Kartenkacheln (tile.openstreetmap.org), Satelliten-Bahndaten (CelesTrak) und auf Wunsch Offline-Straßenkarten (download.mapsforge.org); unter „Lizenzen und Quellcode“ öffnet ein Tipp die Projektseite im Browser. Von sich aus sendet die App empfangene Daten nur in zwei Fällen: Die Flugzeugabfrage (standardmäßig aus) sendet 24-Bit-Adresse (ICAO) und Rufzeichen des Flugzeugs an adsbdb.com und lädt Typ, Kennzeichen, Route und Foto; „Pulse online“ in der Signalanalyse öffnet nur auf Tipp triq.org im Browser, mit den Pulsdaten in der Adresse. Einmal beim Start ohne Stick und auf Tipp sucht die App im eigenen privaten Netz (WLAN oder Ethernet) nach rtl_tcp-Servern.
 
 Rechtlicher Hinweis
-Rundfunk und Amateurfunk sind für alle bestimmt. Der Empfang von Aussendungen, die nicht für die Allgemeinheit bestimmt sind, ist in vielen Ländern eingeschränkt oder verboten, und Empfangenes darf oft weder aufgezeichnet noch weitergegeben werden. Für die Einhaltung der Gesetze am Ort der Nutzung bist du selbst verantwortlich.
+Viele Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind, oder solche Aussendungen zu verwenden oder weiterzugeben; einzelne verlangen für den Empfang bestimmter Frequenzen eine Genehmigung. Für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. Dieser Hinweis ist keine Rechtsberatung.
 
 Pocket Spectra ist freie, quelloffene Software. Sie nutzt librtlsdr, welle.io, rtl_433, dump1090, multimon-ng, Robot36, meteor_demod, meteor_decode, osmdroid und mapsforge.

@@ -200,7 +200,7 @@ zh 等待信号 …
 en Locked, receiving data
 es Enganchado, recibiendo datos
 fr Verrouillé, réception des données
-pt Travado, recebendo dados
+pt Sincronizado, recebendo dados
 zh 已锁定，正在接收数据
 #314
 en Searching for carrier …
@@ -811,11 +811,11 @@ fr Vitesse
 pt Velocidade
 zh 速度
 #428
-en Heading
+en Course
 es Rumbo
-fr Cap
+fr Route
 pt Rumo
-zh 航向
+zh 航迹向
 #429
 en Climbing
 es Subiendo

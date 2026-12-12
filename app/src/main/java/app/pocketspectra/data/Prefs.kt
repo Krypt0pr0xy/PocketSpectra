@@ -3,6 +3,7 @@ package app.pocketspectra.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import app.pocketspectra.i18n.tr
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -244,7 +245,7 @@ class Prefs(context: Context) {
         get() = p.getInt("satMinEl", 10)
         set(v) = p.edit().putInt("satMinEl", v).apply()
 
-    /** Look up type, route and photo online (adsbdb.com, airport-data.com): off until the user turns it on. */
+    /** Look up type, route and photo online (adsbdb.com; photos from the address its answer names): off until the user turns it on. */
     var adsbOnline: Boolean
         get() = p.getBoolean("adsbOnline", false)
         set(v) = p.edit().putBoolean("adsbOnline", v).apply()
@@ -314,6 +315,9 @@ fun validTileServer(s: String): Boolean =
 /** Address of one map tile on the server [template]. */
 fun tileUrl(template: String, z: Int, x: Int, y: Int): String =
     template.replace("{z}", z.toString()).replace("{x}", x.toString()).replace("{y}", y.toString())
+
+/** Credit for the OpenStreetMap data, for a map that draws it itself (the Linux map; Android shows osmdroid's overlay). */
+fun osmCredit(): String = tr("© OpenStreetMap-Mitwirkende")
 
 /** Memory channels as JSON (export file and storage format). */
 fun memoriesToJson(list: List<Memory>): String {

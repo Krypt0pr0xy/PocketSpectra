@@ -1,6 +1,6 @@
 # Pocket Spectra – Bedienungsanleitung
 
-Version 1.14 · Android 9 oder neuer · RTL-SDR-Stick mit RTL2832U-Chip
+Version 1.17 · Android 9 oder neuer (Linux-Ausgabe: siehe [LINUX.md](LINUX.md)) · RTL-SDR-Stick mit RTL2832U-Chip
 
 Pocket Spectra macht ein Android-Handy oder -Tablet mit einem RTL-SDR-USB-Stick zum Funkempfänger. Die App braucht keinen zusätzlichen Treiber und funktioniert vollständig ohne Internet.
 
@@ -14,7 +14,7 @@ Pocket Spectra macht ein Android-Handy oder -Tablet mit einem RTL-SDR-USB-Stick 
 - Eine **Antenne**. Die mitgelieferte Teleskopantenne reicht für den Anfang, wenn sie auf die richtige Länge ausgezogen ist (siehe Kapitel 8, Antennenrechner).
 
 ### Installieren
-1. Die Datei `PocketSpectra-1.11.0.apk` aufs Handy kopieren und öffnen.
+1. Die Datei `PocketSpectra-<Version>.apk` (z. B. `PocketSpectra-1.17.0.apk`) aufs Handy kopieren und öffnen.
 2. Android fragt nach der Erlaubnis „Unbekannte Apps installieren“. Diese für den Dateimanager bzw. Browser einmal erlauben.
 
 ### Sprache
@@ -116,7 +116,7 @@ Gefundene Kanäle sammelt die Trefferliste. Mit „Speichern“ übernimmst du e
 
 ### DMR / dPMR / M17
 
-Digitaler Sprechfunk. DMR nutzen Amateurfunk-Relais (meist 438–439 MHz, Liste z. B. auf repeatermap.de) und Firmen; dPMR die digitalen PMR446-Funkgeräte (Kanäle 1–16 zur Auswahl). Betriebsart wählen, Frequenz eintippen, Empfang starten: Die Sprache kommt aus dem Lautsprecher, dazu Sprechgruppe (TG) oder Ziel, Funk-ID, Zeitschlitz und Farbcode sowie eine Gesprächsliste. Sprechen beide DMR-Zeitschlitze, hörst du den, der zuerst begonnen hat. Verschlüsselte Gespräche bleiben stumm.
+Digitaler Sprechfunk. DMR nutzen Amateurfunk-Relais (meist 438–439 MHz, Liste z. B. auf repeatermap.de) und Firmen; dPMR die digitalen PMR446-Funkgeräte (zur Auswahl stehen die 16 Kanäle von 446,103125 bis 446,196875 MHz in der oberen Hälfte des PMR446-Bands 446,0–446,2 MHz; Kanäle in der unteren Hälfte als Frequenz eintippen). Betriebsart wählen, Frequenz eintippen, Empfang starten: Die Sprache kommt aus dem Lautsprecher, dazu Sprechgruppe (TG) oder Ziel, Funk-ID, Zeitschlitz und Farbcode sowie eine Gesprächsliste. Sprechen beide DMR-Zeitschlitze, hörst du den, der zuerst begonnen hat. Verschlüsselte Gespräche bleiben stumm.
 
 **Capacity Plus:** Gehört ein DMR-Relais zu einem Bündelfunksystem von Motorola (Capacity Plus, mehrere Relais an einem Standort; Linked Capacity Plus, mehrere verbundene Standorte), zeigt die App das über der Gesprächsliste an, sobald das Relais es zweimal gemeldet hat: den Ruhekanal (LSN, also Relais und Zeitschlitz, auf dem die Funkgeräte warten) und, wenn gesendet, die Nummer des Standorts und die Nachbarstandorte mit deren Ruhekanal. Die App bleibt dabei auf der eingestellten Frequenz und folgt dem Ruhekanal nicht. Die Meldung sendet der Ruhekanal (bzw. ein Zeitschlitz, der gerade frei ist); auf einem belegten Sprachkanal eines solchen Systems erscheint die Anzeige daher unter Umständen nicht, denn den Hinweis auf den Ruhekanal in der Kurzmeldung des CACH liest die App nicht. Darunter stehen die gerade belegten Kanäle des Standorts mit ihrer Sprechgruppe, bei Einzel- oder Datenrufen mit der Kennung des angerufenen Funkgeräts; ein Kanal, der frei wird, verschwindet mit der nächsten Meldung; „Keine belegten Kanäle“ heißt, dass die letzte Meldung keinen nennt. „Belegte Kanäle: nicht bekannt“ steht da, solange keine vollständige Meldung da ist, wenn eine neuere Meldung (oft über mehrere Datenblöcke verteilt) nicht vollständig ankam oder sich nicht eindeutig lesen ließ und wenn 5 s lang keine vollständige kam – eine ältere Liste zeigt die App dann nicht mehr als aktuell an. Senden beide Zeitschlitze des Ruhekanals diese Meldung, folgt die Liste dem zuerst gehörten. Diese Gespräche hört die App nicht mit und trägt sie nicht in die Gesprächsliste ein; dort stehen nur Gespräche auf der eingestellten Frequenz. Kommt 30 s lang keine Meldung oder wechselst du die Frequenz, verschwindet die Anzeige.
 
@@ -130,7 +130,7 @@ Das **Spektrum** zeigt 240 kHz rund um den Kanal; ein Tipp hinein wählt den Kan
 
 Die Sprache wird ab 1.7 mit 120 ms Puffer, gleichmäßiger Lautstärkeregelung und sauberem Filter ausgegeben (vorher klang sie rau und abgehackt).
 
-**D-STAR und YSF (System Fusion, C4FM)** sind die beiden anderen digitalen Systeme der Funkamateure. Bei ihnen zeigt die App, **wer sendet – die Sprache wird nicht dekodiert, der Ton bleibt stumm.** Beide nutzen Sprachcodecs der AMBE-Familie, die patentrechtlich belastet sind; Rufzeichen, Text und Position sind dagegen offene Protokolldaten und brauchen keinen Codec. Betriebsart D-STAR oder YSF wählen, Frequenz des Relais oder der Direktfrequenz eintippen, Empfang starten:
+**D-STAR und YSF (System Fusion, C4FM)** sind die beiden anderen digitalen Systeme der Funkamateure. Bei ihnen zeigt die App, **wer sendet – die Sprache wird nicht dekodiert, der Ton bleibt stumm.** Die Sprache dieser beiden Systeme dekodiert die App nicht; Rufzeichen, Text und Position sind offene Protokolldaten und brauchen keinen Sprachcodec. Betriebsart D-STAR oder YSF wählen, Frequenz des Relais oder der Direktfrequenz eintippen, Empfang starten:
 
 - **D-STAR:** Rufzeichen der Station mit ihrem Zusatz (z. B. `DL1ABC/ID51`), Ziel (`CQCQCQ` für einen allgemeinen Anruf oder ein Rufzeichen), die beiden Relaisfelder RPT1 und RPT2, dazu der Text (20 Zeichen) und die Position, wenn die Station sie mitsendet (GPS-Daten als NMEA oder D-PRS). Schaltest du mitten in einer Sendung ein, erscheint das Gespräch nach knapp einer Sekunde zuerst ohne Rufzeichen; sie kommen nach, sobald die Station ihren Kopf in den Begleitdaten wiederholt.
 - **YSF:** Quelle, Ziel (`ALL` bei einem Gruppenruf), Downlink und Uplink (das Relais), die Art der Sendung (V/D 1, V/D 2, Voice FR, Data FR) und die DG-ID, wenn eine gesetzt ist. In den V/D-Betriebsarten stehen die Rufzeichen auch mitten in der Sendung nach weniger als einer Sekunde da; bei Voice FR („VW“) nur am Anfang und am Ende der Sendung. Die Position, die Yaesu-Geräte mitsenden können, wird nicht gelesen: Ihr Format ist nicht veröffentlicht.
@@ -205,7 +205,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 
 **TETRA:** Zeigt, welche TETRA-Basisstationen (digitaler Bündelfunk) in Reichweite sind und was sie offen über sich aussenden. Band wählen (390–395 MHz Behördenfunk, 420–430 und 460–470 MHz private Netze) und „Suchen“ tippen: Die App geht in 25-kHz-Schritten durch das Band und bleibt bei der ersten Zelle stehen. Mit −25/+25 geht es von Hand weiter.
 - Angezeigt werden Netz (MCC/MNC mit Land), Farbcode, Ortsbereich, Hauptträger, die angebotenen Dienste (z. B. Sprache, Paketdaten, Verschlüsselung), der Mindestpegel für den Zugang und die Auslastung. Gefundene Zellen landen in einer Liste; Antippen stellt die Frequenz wieder ein.
-- Gespräche, Teilnehmer und Kurznachrichten liest die App bewusst nicht. Der Behördenfunk (BOS) ist verschlüsselt und darf nicht abgehört werden.
+- Gespräche, Teilnehmer und Kurznachrichten liest die App bewusst nicht. Ob eine Zelle Verschlüsselung ankündigt, zeigt die App bei der Zelle an. Viele Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind, oder solche Aussendungen zu verwenden oder weiterzugeben; für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. In Deutschland dürfen Nachrichten, die nicht für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, weder abgehört noch in vergleichbarer Weise zur Kenntnis genommen werden, und ihr Inhalt und ihr Empfang dürfen niemandem mitgeteilt werden, auch nach unbeabsichtigtem Empfang; beides ist strafbar (§ 5 Abs. 1 und 2, § 27 Abs. 1 Nr. 1 und 2 TDDDG). Mehr dazu in Kapitel 10.
 
 **Tetrapol:** Zeigt, welche Tetrapol-Basisstationen (digitaler Bündelfunk der Behörden in einigen Ländern) in Reichweite sind und welche Systeminformation sie auf ihrem Rundsendekanal aussenden. Suchbereich mit „von“ und „bis“ eintippen oder „±1 MHz“ um die eingestellte Frequenz wählen, Kanalraster 10 oder 12,5 kHz einstellen und „Suchen“ tippen: Die App geht im Raster durch den Bereich und bleibt bei der ersten Zelle stehen. Ein Tetrapol-Träger wird nach wenigen Rahmen erkannt; die Systeminformation kommt alle 2 Sekunden und wird erst angezeigt, wenn sie zweimal gleich gelesen wurde.
 - Angezeigt werden Landeskennzahl, Netz und Systemversion, Ortsbereich, Basisnetz, Zelle (Funkvermittlung/Basisstation), Mindestpegel für den Zugang, die Regel für die Sendeleistung der Geräte, Zugangsklassen, Zellzeit und der Superrahmenzähler (zählt die Superrahmen von 4 s, läuft alle 3 Stunden von 0 bis 2699 durch und sagt deshalb nichts darüber, wie lange die Zelle schon sendet) sowie Besonderheiten der Zelle (z. B. Gleichwellenbetrieb). Gefundene Zellen landen in einer Liste, die beim Schließen der App verschwindet; Antippen stellt die Frequenz wieder ein.
@@ -215,12 +215,12 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - Gesprächszuteilungen, Anmeldungen, Teilnehmer- und Gruppenkennungen, Verschlüsselungsdaten und Sprache liest die App nicht. Phase-2-Träger selbst werden nicht gelesen; ob ein Netz Phase 2 nutzt, zeigt der Kanalplan.
 
 **Satelliten:**
-- **Standort:** einmal bestimmen (GPS) oder eintippen (Süden und Westen negativ: Taste ± neben dem Feld). Er bleibt auf dem Gerät.
-- **Überflüge:** Die App zeigt, wann welcher Wettersatellit (NOAA, Meteor) oder die ISS über dir ist, mit Höhe über dem Horizont.
+- **Standort:** „Bestimmen“ übernimmt den letzten Standort, den das Handy kennt (ungefähr, es wird nicht neu gemessen), oder eintippen (Süden und Westen negativ: Taste ± neben dem Feld). Er bleibt auf dem Gerät.
+- **Überflüge:** Die App zeigt, wann ein Wettersatellit (Meteor-M2-3, Meteor-M2-4) oder die ISS über dir ist, mit Höhe über dem Horizont. Die NOAA-Satelliten 15, 18 und 19 sind seit 2025 abgeschaltet und stehen nur noch als abgeschaltet in der Liste.
 - **Empfang:**
   - mit „Empfang starten“ sofort, oder
   - am Überflug mit dem Knopf: Die App startet dann rechtzeitig und stoppt danach selbst.
-- **Wetterbilder:** NOAA-Bilder (APT) und Meteor-Bilder (LRPT) kommen in die Galerie. Am besten klappt es bei Überflügen höher als 30° mit einer V-Dipol-Antenne im Freien.
+- **Wetterbilder:** Meteor-Bilder (LRPT) kommen in die Galerie. NOAA-Bilder (APT) gibt es seit der Abschaltung von NOAA 15, 18 und 19 (2025) nur noch aus älteren Aufnahmen (WAV-Datei). Am besten klappt es bei Überflügen höher als 30° mit einer V-Dipol-Antenne im Freien.
 
 **AIS (Schiffe):** Schiffe auf den beiden AIS-Kanälen (161,975 / 162,025 MHz) mit Name, Typ, Flagge, Kurs, Geschwindigkeit und Ziel auf der Karte. Das funktioniert nur in der Nähe von Küsten, großen Seen oder Flüssen.
 
@@ -246,10 +246,10 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 ## 7. Einstellungen
 
 - **Sprache:** English, Deutsch, Español, Français, Português, 中文. Gilt sofort für die ganze App (siehe Kapitel 1).
-- **Stick-Anschluss:** „USB am Handy“ oder „Netzwerk (rtl_tcp)“ mit IP-Adresse und Port des Servers (siehe Kapitel 1).
+- **Stick-Anschluss:** „USB“ oder „Netzwerk (rtl_tcp)“ mit IP-Adresse und Port des Servers (siehe Kapitel 1).
 - **Verstärkung (Gain):** „Automatisch“ ist für den Anfang richtig. Bei starken Sendern in der Nähe hilft ein kleinerer Wert gegen Übersteuerung. Mit „Automatisch“ regelt die App selbst statt des Tuners, mit einem Profil je Signalart (ADS-B, DAB+, Datenpakete, digitaler Sprechfunk, Satelliten, Analog): Sie misst Pegel und Übersteuerung und merkt sich den Wert je Stick und Funktion (bei DAB+ je Kanal). Nach dem Wechsel der Funktion, des Bandes oder des Sticks und beim DAB+-Suchlauf auf jedem Kanal stellt sie die Verstärkung nach einer kurzen Messung in einem Sprung ein, meist in 1–2 Sekunden. Danach regelt sie absichtlich langsam, damit sie weder der Modulation eines AM-Senders folgt noch in den Pausen zwischen Funkdurchgängen (z. B. PMR) hochregelt: Starke Durchgänge merkt sie sich und stellt höchstens die Verstärkung ein, bei der der lauteste Durchgang der letzten 10 Minuten nicht übersteuert; so beginnt auch nach einer Pause der nächste Durchgang sauber, und ein einzelner besonders lauter Durchgang hält die Verstärkung nicht länger als 10 Minuten unten. Bei anhaltender Übersteuerung geht sie nach etwa 2 Sekunden gleich auf die passende Stufe herunter. Wieder hinauf geht sie erst nach einer Haltezeit (meist 1 Minute, bei DAB+ 30 Sekunden, bei Wettersatelliten 20 Sekunden), nie im Takt der Durchgänge: zurück zum Wert des Bandes in einem Schritt, wenn in der Haltezeit nichts übersteuert hat, aber nur so weit, dass alles, was in der Haltezeit zu hören war, dort höchstens an den oberen Rand des Regelfensters reicht, wo sie es auch sonst lässt (auch ein schwächerer Sender, der weiter sendet, hält sie also nicht unten, sondern bestimmt nur, wie weit es hinaufgeht, und der Anstieg wird nicht gleich wieder zurückgenommen); über den Wert des Bandes hinaus nur, wenn in der Haltezeit gar kein starkes Signal kam. Kommt nach einem starken Durchgang nichts Ähnliches mehr (bis 15 dB schwächer), richtet sich die Zeit, die sie ihn sich merkt, danach, was der Schutz kostet: Bei höchstens 20 dB weniger Verstärkung (ein Funkgerät in einigen Metern) sind es 10 Minuten; schwache Sender sind in der Zeit entsprechend schlechter zu hören. Ein sehr starker Sender, der 40 dB oder mehr kosten würde (das eigene Handfunkgerät direkt neben dem Stick), wird nur für die Haltezeit gemerkt: Nach einem einzelnen Durchgang ist die Verstärkung etwa eine Minute lang unten, dann in einem Schritt wieder da; dazwischen fließend. Solange ähnlich starke Durchgänge weiterkommen, bleibt der Schutz die vollen 10 Minuten bestehen. Wert und Profil stehen unter dem Schalter, bei ADS-B und DAB+ auch als „Gain auto“ in der Anzeige. Bei Kurzwelle mit Direktabtastung (unter 24 MHz) gibt es keine Verstärkung zu regeln; auf allen anderen Frequenzen regelt die App auch dann selbst, wenn der Schalter „Direct Sampling“ an ist.
 - **Frequenzkorrektur (ppm):** nur nötig, wenn Sender neben der angezeigten Frequenz liegen. Sticks mit TCXO (V3/V4) brauchen 0. Der Wert wird pro Stick (bzw. rtl_tcp-Server) gespeichert.
-- **Automatisch kalibrieren** (an): Während du UKW mit RDS oder DAB+ hörst, misst die App nebenbei, wie weit der Stick danebenliegt, und korrigiert ab 1 ppm. UKW-Sender liegen exakt auf ihrem Raster, DAB-Kanäle auf festen Frequenzen; ein Internet ist nicht nötig. Darunter steht, woran zuletzt gemessen wurde.
+- **Automatisch kalibrieren** (an): Während du UKW mit RDS oder DAB+ hörst, misst die App nebenbei, wie weit der Stick danebenliegt, und korrigiert ab 1 ppm. UKW-Sender liegen exakt auf ihrem Raster, DAB-Kanäle auf festen Frequenzen; Internet ist dafür nicht nötig. Darunter steht, woran zuletzt gemessen wurde.
 - **UKW:** Stereo ein/aus, Deemphasis 50 µs (Europa) oder 75 µs (USA).
 - **Bias-Tee:** versorgt einen aktiven Antennenverstärker über das Antennenkabel. Nur einschalten, wenn einer angeschlossen ist.
 - **Direct Sampling:** Kurzwelle mit dem V3 ohne Konverter.
@@ -268,7 +268,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 **Bandplan:** Alle Bänder von Langwelle bis 1,6 GHz mit Frequenzen und üblicher Modulation, filterbar nach Rundfunk, Amateurfunk, Flugfunk usw. Antippen stellt das Band im Radio ein.
 
 **Aufnahmen:** Während eine Funktion läuft, nimmt „Ton (WAV)“ das Gehörte auf (Radio, DAB+) und „Rohsignal“ das unbearbeitete Signal des Sticks (jede Funktion). Rohsignale sind groß (Radio etwa 230 MB pro Minute, 433 MHz etwa 30 MB pro Minute); die App zeigt, wie lange der Speicher noch reicht. In der Liste:
-- ▶ spielt ein Rohsignal ab, **als wäre der Stick angeschlossen** – die passende Funktion startet von selbst. Ideal zum Vorführen ohne Antenne oder um eine Aufnahme später neu auszuwerten. Ein Hinweis oben zeigt die Wiedergabe; „Beenden“ oder eine andere Funktion schaltet zurück zum Stick. Abspielbar: Voice (Analog), 433 MHz, ADS-B, Pager, AIS, ACARS, APRS.
+- ▶ spielt ein Rohsignal ab, **als wäre der Stick angeschlossen** – die passende Funktion startet von selbst. Ideal zum Vorführen ohne Antenne oder um eine Aufnahme später neu auszuwerten. Ein Hinweis oben zeigt die Wiedergabe; „Beenden“ oder eine andere Funktion schaltet zurück zum Stick. Abspielbar: Voice (Analog und DMR / dPMR / M17), 433 MHz, ADS-B, Pager, AIS, ACARS, APRS, Sonden, VDL2.
 - Teilen schickt die Datei an andere Apps; Rohsignale (.cu8) lassen sich auch mit rtl_433, SDR++ oder SDR# öffnen.
 - Löschen entfernt die Aufnahme.
 
@@ -306,15 +306,22 @@ Der **Verkürzungsfaktor** berücksichtigt, dass Strom in einem Leiter langsamer
 
 ## 10. Rechtliches und Datenschutz
 
-Der Empfang von Funk ist in Deutschland erlaubt. Nachrichten, die nicht für dich bestimmt sind, darfst du nach § 5 TDDDG weder aufzeichnen noch an andere weitergeben. Das gilt z. B. für Pager, Flugfunk, ACARS und Betriebsfunk. Ausnahmen sind Rundfunk und Amateurfunk.
+Viele Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind. Auch wo der Empfang selbst nicht verboten ist, darfst du solche Aussendungen oft weder verwenden noch weitergeben. Einzelne Länder verlangen für den Empfang bestimmter Frequenzen eine Genehmigung, Frankreich etwa für Frequenzen, die der Landesverteidigung oder der öffentlichen Sicherheit zugewiesen sind. Für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. Dieser Hinweis ist keine Rechtsberatung und sagt nicht, dass eine Nutzung erlaubt ist.
 
-Pocket Spectra hat kein Benutzerkonto, keine Werbung und keine Nutzungsstatistik. Alle empfangenen Daten bleiben auf dem Gerät. Mit Internet wird nur abgerufen:
+**Beispiel Deutschland:** In Deutschland darfst du mit einem Funkempfänger nur Nachrichten abhören oder in vergleichbarer Weise zur Kenntnis nehmen (zum Beispiel als dekodierten Text lesen), die für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, zum Beispiel Rundfunk und Amateurfunk (§ 5 Abs. 1 TDDDG). Bei anderen Nachrichten ist das strafbar (§ 27 Abs. 1 Nr. 1 TDDDG). Den Inhalt anderer Nachrichten und die Tatsache ihres Empfangs darfst du niemandem mitteilen, auch wenn du sie unbeabsichtigt empfangen hast; auch das ist strafbar (§ 5 Abs. 2, § 27 Abs. 1 Nr. 2 TDDDG). Welche Funkdienste darunter fallen, nennt das Gesetz nicht. Unabhängig davon stellt § 201 Abs. 1 Nr. 1 StGB unter Strafe, unbefugt das nichtöffentlich gesprochene Wort eines anderen auf einen Tonträger aufzunehmen.
+
+Was die Gesetze von elf europäischen Ländern (Deutschland, Österreich, Schweiz, Liechtenstein, Frankreich, Belgien, Luxemburg, Vereinigtes Königreich, Irland, Spanien, Portugal) dazu sagen, mit Fundstellen und dem Datum, an dem sie gelesen wurden: [RECHTSLAGE.md](RECHTSLAGE.md). In der App stehen nur dieser allgemeine Hinweis und das deutsche Beispiel (Einstellungen → Über → Rechtliches).
+
+Pocket Spectra hat kein Benutzerkonto, keine Werbung und keine Nutzungsstatistik. Empfangene Daten bleiben auf dem Gerät, ausgenommen die Flugzeugabfrage, wenn du sie einschaltest, und „Pulse online“ (siehe unten). Mit Internet wird nur abgerufen:
 - Kartenkacheln von tile.openstreetmap.org, solange eine Karte geöffnet ist (anderer Server: Einstellungen → Karten),
 - Satelliten-Bahndaten von celestrak.org beim Öffnen der Satellitenseite (höchstens alle 12 Stunden) und über „Abgleichen“,
-- nur wenn du es auf der Flugseite einschaltest: Typ, Kennzeichen und Route von adsbdb.com und Fotos von airport-data.com; dafür werden Transpondercode und Rufzeichen jedes empfangenen Flugzeugs gesendet,
-- Offline-Straßenkarten von download.mapsforge.org, wenn du die Kartenliste öffnest oder eine Karte lädst.
+- nur wenn du es auf der Flugseite einschaltest: Typ, Kennzeichen und Route von adsbdb.com und Fotos von der Adresse, die adsbdb.com dazu nennt; dafür werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs gesendet,
+- Offline-Straßenkarten von download.mapsforge.org, wenn du die Kartenliste öffnest oder eine Karte lädst,
+- nur wenn du in der Signalanalyse „Pulse online“ antippst: Der Browser öffnet triq.org; die Pulsdaten des Signals stehen in der Adresse,
+- nur wenn du unter Einstellungen → Über → „Lizenzen und Quellcode“ eine Adresse antippst: Der Browser öffnet die Projektseite (Quellcode der App oder einer Komponente),
+- der rtl_tcp-Server, den du unter Stick-Anschluss einträgst oder in der Suche antippst (er kann auch außerhalb des eigenen Netzes stehen),
 - nur in der Testversion vom Branch `apk`: raw.githubusercontent.com und github.com, wenn du „Nach Updates suchen“ antippst oder „Beim Start nach Updates suchen“ eingeschaltet hast; gesendet wird nur die Anfrage nach der neuesten Version mit der Kennung „PocketSpectra-Android“ (kein Gerätemodell, keine Android-Version), das Paket erst nach „Installieren“.
 
 Die Liste steht auch in der App unter Einstellungen → Über („Internetzugriffe“).
 
-Pocket Spectra ist freie Software unter der GPL-2.0-or-later.
+Pocket Spectra ist freie Software: Die App (Oberfläche und `libpocketspectra.so`) steht als Ganzes unter der GPL-3.0-or-later, der eigene Code des Projekts unter der GPL-2.0-or-later (siehe README, Abschnitt „Lizenz“). Die mitgelieferten Programme sind eigenständige Programme unter ihren eigenen Lizenzen: rtl_433 (GPL-2.0-or-later, wegen des enthaltenen Mongoose insgesamt nur GPL Version 2), dump1090 (GPL-2.0-or-later), multimon-ng (GPL-2.0-or-later, einzelne Teile GPL-3.0-or-later), meteor_demod und meteor_decode (MIT); einzelne Teile stehen jeweils unter weiteren freien Lizenzen. Lizenzen der enthaltenen Software: Einstellungen → Über → „Lizenzen und Quellcode“.

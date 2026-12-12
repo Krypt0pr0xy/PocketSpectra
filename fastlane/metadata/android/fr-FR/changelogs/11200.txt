@@ -1,1 +1,1 @@
-Nouveau : thèmes (Réglages → Apparence) : Standard, Contraste, Feuilleton, Magazine et Terminal, chacun clair, sombre ou selon le système.
+Nouveau : thèmes (Paramètres → Apparence) : Standard, Contraste, Feuilleton, Magazine et Terminal, chacun clair, sombre ou selon le système.

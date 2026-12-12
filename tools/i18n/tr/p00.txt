@@ -338,7 +338,7 @@ zh 海事通信
 #57
 en Licence-free radio
 es Radio de uso libre
-fr Radio libre
+fr Radio sans licence
 pt Rádio de uso livre
 zh 免执照对讲
 #58
@@ -361,9 +361,9 @@ pt Digital / sensores
 zh 数字 / 传感器
 #61
 en Time & weather
-es Hora y tiempo
+es Hora y meteorología
 fr Heure et météo
-pt Hora e tempo
+pt Hora e meteorologia
 zh 时间与天气
 #62
 en Time signal DCF77

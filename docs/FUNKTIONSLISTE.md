@@ -1,6 +1,6 @@
 # Funktionsliste Pocket Spectra
 
-Stand 1.13.0 (05.12.2026). Diese Liste enthält jede Funktion der App mit fester Nummer und sagt, womit sie geprüft wird. Sie soll sicherstellen, dass bei Änderungen nichts Bestehendes verloren geht und dass bei neuen Funktionen auch die alten wieder getestet werden.
+Stand 1.17.0 (12.12.2026). Diese Liste enthält jede Funktion der App mit fester Nummer und sagt, womit sie geprüft wird. Sie soll sicherstellen, dass bei Änderungen nichts Bestehendes verloren geht und dass bei neuen Funktionen auch die alten wieder getestet werden.
 
 ## Regeln
 
@@ -32,7 +32,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | `host:name` | Signaltest in `tests/run_all.sh` |
 | `junit:Klasse` | JUnit-Testklasse in `app/src/test` |
 | `ui:V-05` | Oberflächentest: Bedienelement in der echten Handy-Oberfläche vorhanden |
-| `galerie:g01_radio` | Bildschirm der Galerie wird in 5 Größen aufgebaut, ohne dass etwas abstürzt (Bilddateien nur mit `-Proborazzi.test.record=true`) |
+| `galerie:g01_radio` | Bildschirm der Galerie wird in 4 Größen und mit Schrift 130 % aufgebaut, ohne dass etwas abstürzt (Bilddateien nur mit `-Proborazzi.test.record=true`) |
 
 ## A – Allgemein
 
@@ -46,9 +46,9 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | A-06 | Hochformat, Querformat, Tablet, große Schrift (130 %) | überall | `junit:GalleryTest` | ja |
 | A-07 | Update von älteren Versionen: Einstellungen, ppm und Speicher bleiben erhalten | – | `junit:UpdateTest` | ja |
 | A-08 | Protokoll und Fehlerbericht ohne Standort, Serveradresse und Nachrichten | Einstellungen | `junit:AppLogTest` `ui:A-08` | – |
-| A-09 | „Über“: Version, Lizenzen, Datenquellen, Internetzugriffe (Dienst, Zweck, wann und was gesendet wird), Datenschutz | Einstellungen | `ui:A-09` `galerie:g24_ueber` | – |
+| A-09 | „Über“: Version, Lizenzen, Datenquellen, Internetzugriffe (Dienst, Zweck, wann und was gesendet wird), Datenschutz, rechtlicher Hinweis mit Verweis auf `docs/RECHTSLAGE.md` | Einstellungen | `ui:A-09` `galerie:g24_ueber` | – |
 | A-10 | Einführung beim ersten Start, erneut aufrufbar | Einführung | `galerie:g21_einfuehrung_1` `ui:A-01` | ja |
-| A-11 | „Lizenzen“: jede Komponente der App mit Version, Lizenz, Urheberzeilen und Hinweisen, Lizenztexte im Volltext, Link zum Quellcode | Einstellungen → Über | `junit:LicensesTest` `galerie:g24b_lizenzen` `galerie:g24c_lizenz_komponente` | – |
+| A-11 | „Lizenzen“: jede Komponente der App mit Version, Lizenz, Urheberzeilen und Hinweisen, Lizenztexte im Volltext, Link zum Quellcode; ein Tipp auf eine Adresse öffnet die Projektseite im Browser | Einstellungen → Über | `junit:LicensesTest` `galerie:g24b_lizenzen` `galerie:g24c_lizenz_komponente` | – |
 | A-12 | Darstellung: Themes Standard (bisheriges Aussehen, Voreinstellung), Kontrast, Feuilleton, Magazin, Terminal (wie die anderen Pocket-Apps), je Hell, Dunkel oder wie das System; sofortige Umstellung, gespeichert; ändert nur Farben, Ecken und Überschrift-Schrift, nie Bedienelemente | Einstellungen | `junit:ThemeContrastTest` `junit:ThemeEquivalenceTest` `ui:A-12` | ja |
 | A-13 | Update in der App, nur in der Testversion vom Branch `apk` (Ausgabe „direct“): sucht auf Knopfdruck und, solange „Beim Start nach Updates suchen“ an ist, beim Start; „Über“ nennt GitHub; lädt nur von GitHub über HTTPS, prüft Größe, SHA-256 (Pflicht), Paketname, höhere Version und dasselbe Signaturzertifikat, bevor der Installer öffnet; Laden abbrechbar; die Store-Ausgabe enthält keinen Updater-Code, keine Update-Adresse und keine Installationsberechtigung; Anfrage mit der Kennung „PocketSpectra-Android“ statt Gerätemodell und Android-Version, ohne Uhrzeit des Geräts; das Angebot der Prüfung beim Start bleibt nach dem Drehen des Bildschirms stehen, bis es beantwortet ist | Einstellungen | `junit:UpdateRulesTest` `junit:UpdaterTest` `junit:StoreBuildTest` | ja |
 | A-14 | Suche nach rtl_tcp-Servern im WLAN: einmal beim Start ohne Stick (nicht unter der Einführung) und auf Knopfdruck, mit Fortschritt und „Abbrechen“; listet Server, die sich per DNS-SD (`_rtl_tcp._tcp`) ankündigen, nur mit einer Adresse im eigenen Netz wie bei der Abfrage und mit bereinigtem Namen, und fragt nur Adressen des eigenen privaten Netzes (10/8, 172.16/12, 192.168/16), höchstens das eigene /24, nie ein öffentliches Netz; ein gefundener Server, auch der zuletzt benutzte, wird nur angeboten: kein Verbinden und kein Wechsel des Stick-Anschlusses ohne Tipp | Einstellungen, Hinweis „Kein Stick“ | `junit:ScanPlanTest` `junit:NsdBrowserTest` `junit:NetSearchTest` | ja |
@@ -83,7 +83,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | Nr | Funktion | Wo | Automatisch geprüft | Gerätetest |
 |---|---|---|---|---|
 | D-01 | DMR: Sync, Zeitschlitze, Kennungen (TG, ID, Farbcode; bei Späteinstieg aus der eingebetteten Signalisierung), Sprache über mbelib, saubere Sprachausgabe | DMR / dPMR | `host:dmr` `host:mbelib` `ui:D-01` `galerie:g01e_voice_dmr` | ja |
-| D-02 | dPMR: Kennungen, Sprache, PMR446-Kanäle 1–16 | DMR / dPMR | `host:dpmr` `ui:D-02` | ja |
+| D-02 | dPMR: Kennungen, Sprache, die 16 dPMR446-Kanäle in 446,1–446,2 MHz (6,25-kHz-Raster) | DMR / dPMR | `host:dpmr` `ui:D-02` | ja |
 | D-03 | Filter (Auto, 6,25–25 kHz) | DMR / dPMR | `ui:D-03` | ja |
 | D-04 | Rauschsperre: stummt den Ton, Gesprächsliste läuft weiter | DMR / dPMR | `host:dmr` `ui:D-04` | ja |
 | D-05 | Kanalsuche (70 cm, 2 m, PMR446, ±500 kHz), Weiter, Hier bleiben, Trefferliste | DMR / dPMR | `ui:D-05` `galerie:g15g_dmr_kanalsuche` | ja |
@@ -108,7 +108,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 |---|---|---|---|---|
 | F-01 | Empfang mit dump1090, Liste der Flugzeuge, Nachrichtenrate | ADS-B | `host:adsb` `ui:F-01` `galerie:g08_fluege` | ja |
 | F-02 | Karte mit Flugspur, Farbe nach Höhe, eingebaute Grundkarte offline | ADS-B | `ui:F-02` `galerie:g08_fluege` | ja |
-| F-03 | Foto, Typ, Kennzeichen, Route online (adsbdb.com, airport-data.com): aus, bis es eingeschaltet wird; einmaliger Hinweis mit „Einschalten“ auf der Flugseite, Schalter in der Radar-Ansicht | ADS-B | `junit:OnlineLookupTest` `ui:F-03` | ja |
+| F-03 | Foto, Typ, Kennzeichen, Route online (adsbdb.com; das Foto von der Adresse, die adsbdb.com nennt): aus, bis es eingeschaltet wird; einmaliger Hinweis mit „Einschalten“ auf der Flugseite, Schalter in der Radar-Ansicht | ADS-B | `junit:OnlineLookupTest` `ui:F-03` | ja |
 | F-04 | Radar mit Entfernung und Richtung | ADS-B | `ui:F-04` | ja |
 | F-05 | Notfall-Codes 7500/7600/7700 rot | ADS-B | `junit:AdsbTest` | – |
 | F-06 | SNR in der Titelleiste und je Flugzeug | ADS-B | `junit:AdsbTest` `ui:F-06` | ja |
@@ -133,7 +133,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | G-02 | Liste bekannter Pager-Kanäle (DAPNET, e*Message, P2000) | Digital → Pager | `ui:G-02` | ja |
 | G-03 | SSTV mit automatischer Moduserkennung, Galerie | Digital → SSTV | `host:sstv` `ui:G-03` `galerie:g12_sstv` | ja |
 | G-04 | Satelliten: Standort, Überflüge (SGP4), Bahndaten eingebaut; Abgleich mit CelesTrak nur beim Öffnen der Satellitenseite (höchstens alle 12 h) und über „Abgleichen“, nie beim App-Start | Digital → Satelliten | `junit:Sgp4Test` `junit:TleStoreTest` `junit:LocationEntryTest` `ui:G-04` `galerie:g13_satelliten` | ja |
-| G-05 | NOAA-Wetterbilder (APT), auch aus WAV | Digital → Satelliten | `host:apt` `ui:G-05` | ja |
+| G-05 | NOAA-Wetterbilder (APT) aus WAV-Aufnahmen (die NOAA-Satelliten sind seit August 2025 abgeschaltet; Empfang am Überflug nur noch als Code-Pfad) | Digital → Satelliten | `host:apt` `ui:G-05` | ja |
 | G-06 | Meteor-Wetterbilder (LRPT) | Digital → Satelliten | `host:lrpt` `ui:G-06` | ja |
 | G-07 | Empfang am Überflug: startet rechtzeitig, stoppt selbst | Digital → Satelliten | `ui:G-07` | ja |
 | G-08 | AIS-Schiffe auf der Karte | Digital → AIS | `host:ais` `junit:AisParserTest` `ui:G-08` `galerie:g14_ais` | ja |
