@@ -118,7 +118,7 @@ fun Vdl2Screen() {
                     when {
                         !active && messages.isEmpty() -> tr("Starte den Empfang. Auf 136,975 MHz ist fast immer Betrieb, wenn Flugzeuge in Reichweite sind.")
                         messages.isEmpty() -> tr("Warte auf Rahmen …")
-                        else -> tr("Keine passende Nachricht.") + if (onlyAcars) tr(" Schalte „Nur ACARS“ aus, um alle Rahmen zu sehen.") else ""
+                        else -> tr("Keine passende Nachricht.") + if (onlyAcars) tr(" Schalte „Nur ACARS-Nachrichten“ aus, um alle Rahmen zu sehen.") else ""
                     },
                     color = TextDim, fontSize = Type.Body,
                 )
