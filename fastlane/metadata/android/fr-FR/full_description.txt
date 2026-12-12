@@ -15,21 +15,21 @@ Fonctions
 • DAB+ : recherche des stations, favoris, radiotexte, images
 • ADS-B sur 1090 MHz : avions sur la carte avec traces, vue radar, codes d’urgence
 • 433 / 868 / 315 / 915 MHz : capteurs et autres appareils connus de rtl_433 (plus de 250 types) et analyse de signal
-• Satellites météo : prévision des passages, images NOAA APT et Meteor LRPT
+• Satellites météo : prévision des passages, images Meteor LRPT, réception automatique au passage ; NOAA APT uniquement à partir d’enregistrements (les satellites NOAA ont été arrêtés en 2025)
 • SSTV avec détection du mode et galerie
 • Fax météo en ondes courtes (p. ex. le service allemand DWD) : cartes météo avec démarrage automatique, bord et inclinaison réglables, galerie
 • AIS : navires sur la carte
 • APRS : positions radioamateurs sur la carte
 • Radiosondes (Vaisala RS41, Graw DFM, Meteomodem M10/M20) : position, altitude et trajectoire des ballons-sondes
 • FT8 et FT4 : modes numériques radioamateurs en ondes courtes avec indicatif, locator, distance et liste des stations entendues
-• Autres décodeurs : radiomessagerie POCSAG et FLEX, phonie numérique DMR, dPMR et M17, D-STAR et System Fusion (affichage des indicatifs, sans la voix), liaison de données aéronautique ACARS et VDL2, radiotélétype RTTY (bulletins météo du DWD, radioamateurs), signal horaire DCF77, affichage réseau TETRA (identité de cellule, services et paramètres radio, sans appels), affichage réseau Tetrapol (informations système de la station de base, sans appels), affichage réseau P25 (identité de la station, plan de canaux et voisines du canal de contrôle, sans appels)
+• Autres décodeurs : radiomessagerie POCSAG et FLEX, phonie numérique DMR, dPMR et M17, D-STAR et System Fusion (affichage des indicatifs, sans la voix), liaison de données aéronautique ACARS et VDL2, radiotélétype RTTY (bulletins météo du DWD, radioamateurs), signal horaire DCF77, affichage réseau TETRA, Tetrapol et P25 (identité et paramètres radio de la station de base, sans appels)
 • Plan de bandes, calculateur d’antenne, enregistrements audio (WAV) et du signal brut (cu8)
 • Interface en anglais, allemand, espagnol, français, portugais et chinois
 
 Internet
-La réception et le décodage fonctionnent sans internet. Ni compte, ni publicité, ni statistiques ; les données reçues restent sur l’appareil. Avec internet, l’application peut charger des tuiles de carte (tile.openstreetmap.org), les données orbitales des satellites (CelesTrak), des cartes routières hors ligne sur demande (download.mapsforge.org) et, pour un avion reçu, son type, son immatriculation, sa route et une photo (adsbdb.com, airport-data.com). Cette requête envoie le code transpondeur et l’indicatif de l’avion et peut être désactivée. Une fois au démarrage sans clé et sur demande, l’application cherche des serveurs rtl_tcp sur le Wi-Fi (DNS-SD, port 1234, votre réseau privé) ; cela reste local.
+La réception et le décodage fonctionnent sans internet. Ni compte, ni publicité, ni statistiques ; les données reçues restent sur l’appareil. Avec internet, l’application peut charger des tuiles de carte (tile.openstreetmap.org), les données orbitales des satellites (CelesTrak), des cartes routières hors ligne sur demande (download.mapsforge.org) et, pour un avion reçu, son type, son immatriculation, sa route et une photo (adsbdb.com, airport-data.com). Cette requête envoie l’adresse OACI 24 bits et l’indicatif de l’avion et peut être désactivée. Une fois au démarrage sans clé et sur demande, l’application cherche des serveurs rtl_tcp sur le réseau local (Wi-Fi ou Ethernet ; DNS-SD, port 1234, votre réseau privé) ; cela reste local.
 
 Mention légale
 La radiodiffusion et le radioamateurisme sont destinés à tous. La réception d’émissions qui ne sont pas destinées au public est restreinte ou interdite dans de nombreux pays, et ce qui est reçu ne doit souvent être ni enregistré ni transmis. Vous êtes responsable du respect de la loi là où vous utilisez l’application.
 
-Pocket Spectra est un logiciel libre et open source.
+Pocket Spectra est un logiciel libre et open source. Il utilise librtlsdr, welle.io, rtl_433, dump1090, multimon-ng, Robot36, meteor_demod, meteor_decode, osmdroid et mapsforge.

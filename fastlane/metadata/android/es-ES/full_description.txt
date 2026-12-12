@@ -15,7 +15,7 @@ Funciones
 • DAB+: búsqueda de emisoras, favoritos, radiotexto, imágenes
 • ADS-B en 1090 MHz: aviones en el mapa con trazas, vista de radar, códigos de emergencia
 • 433 / 868 / 315 / 915 MHz: sensores y otros dispositivos que conoce rtl_433 (más de 250 tipos) y análisis de señal
-• Satélites meteorológicos: previsión de pasos, imágenes NOAA APT y Meteor LRPT
+• Satélites meteorológicos: previsión de pasos, imágenes Meteor LRPT, recepción automática durante el paso; NOAA APT solo a partir de grabaciones (los satélites NOAA se apagaron en 2025)
 • SSTV con detección de modo y galería
 • Radiofax meteorológico en onda corta (p. ej. el servicio alemán DWD): mapas del tiempo con inicio automático, borde e inclinación ajustables, galería
 • AIS: barcos en el mapa
@@ -27,9 +27,9 @@ Funciones
 • Interfaz en inglés, alemán, español, francés, portugués y chino
 
 Internet
-La recepción y la decodificación funcionan sin internet. Sin cuenta, sin publicidad, sin estadísticas; los datos recibidos se quedan en el dispositivo. Con internet la app puede cargar teselas de mapa (tile.openstreetmap.org), datos orbitales de satélites (CelesTrak), mapas de calles sin conexión si se piden (download.mapsforge.org) y, para un avión recibido, tipo, matrícula, ruta y foto (adsbdb.com, airport-data.com). Esa consulta envía el código de transpondedor y el indicativo del avión y se puede desactivar. Una vez al iniciar sin stick y al tocar, la app busca servidores rtl_tcp en la Wi-Fi (DNS-SD, puerto 1234, red privada propia); no sale de la red local.
+La recepción y la decodificación funcionan sin internet. Sin cuenta, sin publicidad, sin estadísticas; los datos recibidos se quedan en el dispositivo. Con internet la app puede cargar teselas de mapa (tile.openstreetmap.org), datos orbitales de satélites (CelesTrak), mapas de calles sin conexión si se piden (download.mapsforge.org) y, para un avión recibido, tipo, matrícula, ruta y foto (adsbdb.com, airport-data.com). Esa consulta envía la dirección OACI de 24 bits y el indicativo del avión y se puede desactivar. Una vez al iniciar sin stick y al tocar, la app busca servidores rtl_tcp en la red local (Wi-Fi o Ethernet; DNS-SD, puerto 1234, red privada propia); no sale de la red local.
 
 Aviso legal
 La radiodifusión y la radioafición están destinadas a todos. La recepción de emisiones que no están destinadas al público está restringida o prohibida en muchos países, y a menudo lo recibido no puede grabarse ni divulgarse. Eres responsable de cumplir la ley del lugar donde uses la app.
 
-Pocket Spectra es software libre y de código abierto.
+Pocket Spectra es software libre y de código abierto. Utiliza librtlsdr, welle.io, rtl_433, dump1090, multimon-ng, Robot36, meteor_demod, meteor_decode, osmdroid y mapsforge.

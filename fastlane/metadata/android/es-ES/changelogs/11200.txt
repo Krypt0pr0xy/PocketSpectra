@@ -1,1 +1,1 @@
-Nuevo: temas (Ajustes → Apariencia): Estándar, Contraste, Folletín, Revista y Terminal, cada uno claro, oscuro o según el sistema.
+Nuevo: temas (Ajustes → Apariencia): Estándar, Contraste, Feuilleton, Revista y Terminal, cada uno claro, oscuro o según el sistema.
