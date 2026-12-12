@@ -1,4 +1,4 @@
-#1308
+#1312
 en Only when you tap “Check for updates” in the settings, and at start while “Check for updates at start” is on. Only the request for the latest version is sent, identified as “PocketSpectra-Android” instead of device model and Android version. The download starts only after “Install”.
 es Solo cuando tocas «Buscar actualizaciones» en los ajustes, y al iniciar mientras «Buscar actualizaciones al iniciar» esté activado. Solo se envía la consulta de la versión más reciente, identificada como «PocketSpectra-Android» en lugar del modelo del dispositivo y la versión de Android. La descarga empieza solo tras «Instalar».
 fr Uniquement quand vous touchez « Rechercher des mises à jour » dans les paramètres, et au démarrage tant que « Rechercher des mises à jour au démarrage » est activé. Seule la demande de la dernière version est envoyée, identifiée comme « PocketSpectra-Android » au lieu du modèle de l’appareil et de la version d’Android. Le téléchargement ne commence qu’après « Installer ».
