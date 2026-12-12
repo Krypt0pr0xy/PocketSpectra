@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.sdr
 
+import app.pocketspectra.data.Demod
 import android.media.AudioManager
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
@@ -494,6 +495,45 @@ class RadioFunctionTest {
             pump(1_300)
             assertEquals(true, fake.count("p25Poll") >= 2)
         } finally { fake.answers.remove("p25Poll") }
+    }
+
+    /**
+     * "Fokus": the radio takes the narrow input (240 kS/s) in every mode but WFM, the pager too; the
+     * tuner filter is narrowed whatever the switch says; a scan runs on the whole band and goes back
+     * to the narrow input when it ends; "Spektrum" gives the whole band back.
+     */
+    @Test fun focusNarrowsInputAndTunerFilter() {
+        fake.answers["sampleRate"] = { if (fake.last("setAnalogNarrow") == true) 240_000 else 1_920_000 }
+        val before = Radio.settings.value.tunerFilter
+        try {
+            Radio.updateSettings { it.copy(tunerFilter = false) }
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            assertEquals(false, fake.last("setAnalogNarrow"))
+            Radio.setFocus(true)
+            assertEquals(true, fake.last("setAnalogNarrow"))
+            assertEquals(true, fake.last("setTunerFilter"))
+            assertEquals(240_000, Radio.analog.value.sampleRate)
+            Radio.setDemod(Demod.WFM)
+            assertEquals("WFM keeps the full input", false, fake.last("setAnalogNarrow"))
+            Radio.setDemod(Demod.AM)
+            assertEquals(true, fake.last("setAnalogNarrow"))
+            Radio.startScan(listOf(ScanChannel(145_500_000, Demod.NFM, 12_500), ScanChannel(145_600_000, Demod.NFM, 12_500)))
+            assertEquals("the scan sees the whole band", false, fake.last("setAnalogNarrow"))
+            assertEquals("the tuner filter too", true, fake.last("setTunerFilterWhole"))
+            Radio.stopScan(); idle()
+            assertEquals("back to the narrow input after the scan", true, fake.last("setAnalogNarrow"))
+            Radio.stop(); idle()
+            start(Function.PAGER)
+            assertEquals(true, fake.last("setAnalogNarrow"))
+            Radio.setFocus(false)
+            assertEquals(false, fake.last("setAnalogNarrow"))
+            assertEquals(false, fake.last("setTunerFilter"))
+        } finally {
+            Radio.setFocus(false)
+            Radio.updateSettings { it.copy(tunerFilter = before) }
+            fake.answers.remove("sampleRate")
+        }
     }
 
     /**

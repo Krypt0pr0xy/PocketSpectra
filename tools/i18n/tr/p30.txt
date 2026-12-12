@@ -5,23 +5,23 @@ fr Filtre du tuner étroit
 pt Filtro do sintonizador estreito
 zh 收窄调谐器滤波器
 #1338
-en Sets the IF filter in the tuner as narrow as the running function needs. It sits after the preamplifier and the mixer and keeps strong signals outside it away from the IF amplifier and the converter; near its edges it attenuates only a little. Whatever lies in the receive channel stays; the app filters nothing out. The spectrum shows the range outside the filter attenuated. Off: the filter is as wide as the whole band.
-es Ajusta el filtro de FI del sintonizador tan estrecho como lo necesita la función en curso. Está detrás del preamplificador y del mezclador y aleja las señales fuertes de fuera de él del amplificador de FI y del convertidor; cerca de sus bordes atenúa poco. Lo que está en el canal de recepción se queda; la app no filtra nada. El espectro muestra atenuada la zona fuera del filtro. Apagado: el filtro es tan ancho como toda la banda.
-fr Règle le filtre FI du tuner aussi étroit que la fonction en cours le demande. Il se trouve après le préamplificateur et le mélangeur et tient les signaux forts hors de lui à l'écart de l'amplificateur FI et du convertisseur ; près de ses bords, il n'atténue que peu. Ce qui se trouve dans le canal de réception reste ; l'appli ne filtre rien. Le spectre montre atténuée la zone hors du filtre. Désactivé : le filtre est aussi large que toute la bande.
-pt Ajusta o filtro de FI do sintonizador tão estreito quanto a função em curso precisa. Fica depois do pré-amplificador e do misturador e afasta os sinais fortes fora dele do amplificador de FI e do conversor; perto das bordas atenua pouco. O que está no canal de recepção fica; o app não filtra nada. O espectro mostra atenuada a faixa fora do filtro. Desligado: o filtro é tão largo quanto toda a banda.
-zh 将调谐器中的中频滤波器设得与当前功能所需一样窄。它位于前置放大器和混频器之后，使其外的强信号远离中频放大器和模数转换器；在其边缘附近衰减很小。接收信道内的信号保持不变；应用不会滤除任何东西。频谱中滤波器外的范围显示为衰减。关闭：滤波器与整个频段同宽。
+en Sets the filter in the tuner as narrow as the function and the visible part of the spectrum allow. Strong stations and interference lines outside it then do not reach the stick. Whatever lies in the receive channel stays; the app filters nothing out.
+es Ajusta el filtro del sintonizador tan estrecho como lo permiten la función y la parte visible del espectro. Las emisoras fuertes y las líneas de interferencia fuera de él ya no llegan al stick. Lo que está en el canal de recepción se queda; la app no filtra nada.
+fr Règle le filtre du tuner aussi étroit que le permettent la fonction et la partie visible du spectre. Les stations fortes et les raies parasites en dehors n'atteignent alors plus la clé. Ce qui se trouve dans le canal de réception reste ; l'appli ne filtre rien.
+pt Ajusta o filtro do sintonizador tão estreito quanto a função e a parte visível do espectro permitem. Estações fortes e linhas de interferência fora dele não chegam ao stick. O que está no canal de recepção fica; o app não filtra nada.
+zh 将调谐器中的滤波器设得尽可能窄，以当前功能和频谱可见部分为限。其外的强电台和干扰谱线不会进入接收棒。接收信道内的信号保持不变；应用不会滤除任何东西。
 #1339
-en Now {0} MHz wide, narrow for the running function. Outside the dashed lines in the spectrum the band is attenuated.
-es Ahora {0} MHz de ancho, estrecho para la función en curso. Fuera de las líneas discontinuas del espectro la banda está atenuada.
-fr Actuellement {0} MHz de large, étroit pour la fonction en cours. Hors des lignes pointillées du spectre, la bande est atténuée.
-pt Agora {0} MHz de largura, estreito para a função em curso. Fora das linhas tracejadas do espectro a banda está atenuada.
-zh 当前宽度 {0} MHz，按当前功能收窄。频谱中虚线以外的频段被衰减。
+en Now {0} MHz wide
+es Ahora {0} MHz de ancho
+fr Actuellement {0} MHz de large
+pt Agora {0} MHz de largura
+zh 当前宽度 {0} MHz
 #1340
-en Now {0} MHz wide: automatic, as wide as the sample rate
-es Ahora {0} MHz de ancho: automático, tan ancho como la frecuencia de muestreo
-fr Actuellement {0} MHz de large : automatique, aussi large que la fréquence d'échantillonnage
-pt Agora {0} MHz de largura: automático, tão largo quanto a taxa de amostragem
-zh 当前宽度 {0} MHz：自动，与采样率同宽
+en Now {0} MHz wide, as wide as the band
+es Ahora {0} MHz de ancho, tanto como la banda
+fr Actuellement {0} MHz de large, autant que la bande
+pt Agora {0} MHz de largura, tão largo quanto a banda
+zh 当前宽度 {0} MHz，与频段同宽
 #1341
 en This tuner has no adjustable filter.
 es Este sintonizador no tiene un filtro ajustable.
@@ -46,27 +46,3 @@ es Durante la reproducción no hay sintonizador.
 fr Pendant la lecture, il n'y a pas de tuner.
 pt Durante a reprodução não há sintonizador.
 zh 回放时没有调谐器。
-#1345
-en The stick did not take the filter width; it is unknown right now.
-es El stick no aceptó el ancho del filtro; ahora mismo es desconocido.
-fr La clé n'a pas pris la largeur du filtre ; elle est inconnue pour le moment.
-pt O stick não aceitou a largura do filtro; neste momento é desconhecida.
-zh 接收棒未接受滤波器宽度；目前宽度未知。
-#1346
-en {0} skipped for now: the check failed several times, they are checked again after a few minutes
-es {0} omitidos por ahora: la comprobación falló varias veces, se vuelven a comprobar en unos minutos
-fr {0} ignorés pour l'instant : la vérification a échoué plusieurs fois, nouvelle vérification dans quelques minutes
-pt {0} ignorados por agora: a verificação falhou várias vezes, voltam a ser verificados dentro de alguns minutos
-zh 暂时跳过 {0}：检查多次失败，几分钟后会再次检查
-#1347
-en 1 channel skipped for now: the check failed several times, it is checked again after a few minutes
-es 1 canal omitido por ahora: la comprobación falló varias veces, se vuelve a comprobar en unos minutos
-fr 1 canal ignoré pour l'instant : la vérification a échoué plusieurs fois, il sera revérifié dans quelques minutes
-pt 1 canal ignorado por agora: a verificação falhou várias vezes, volta a ser verificado dentro de alguns minutos
-zh 暂时跳过 1 个信道：检查多次失败，几分钟后会再次检查
-#1348
-en {0} channels skipped for now: the check failed several times, they are checked again after a few minutes
-es {0} canales omitidos por ahora: la comprobación falló varias veces, se vuelven a comprobar en unos minutos
-fr {0} canaux ignorés pour l'instant : la vérification a échoué plusieurs fois, ils seront revérifiés dans quelques minutes
-pt {0} canais ignorados por agora: a verificação falhou várias vezes, voltam a ser verificados dentro de alguns minutos
-zh 暂时跳过 {0} 个信道：检查多次失败，几分钟后会再次检查

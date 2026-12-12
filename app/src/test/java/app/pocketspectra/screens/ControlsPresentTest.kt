@@ -110,6 +110,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         start(Function.RADIO, Demod.NFM, 0)
         see("V-01", "Tippen zum Eingeben")
         see("V-02", "1×")
+        see("E-13", "Ganzes Spektrum", icon = true)
         for (d in listOf("WFM", "NFM", "AM", "AM-Sync", "USB", "LSB", "CW", "DSB")) see("V-03", d)
         see("V-05", "Rauschsperre (Squelch)")
         see("V-06", "CTCSS")

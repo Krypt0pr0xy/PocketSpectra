@@ -5352,6 +5352,54 @@
 "ui/SettingsSheet.kt:164"
 ],
 [
+"Stellt das Filter im Tuner so eng, wie die Funktion und der sichtbare Teil des Spektrums erlauben. Starke Sender und Störlinien außerhalb davon erreichen den Stick dann nicht. Was im Empfangskanal liegt, bleibt; die App filtert nichts heraus.",
+"ui/SettingsSheet.kt:165"
+],
+[
+"Jetzt {0} MHz breit",
+"ui/SettingsSheet.kt:364"
+],
+[
+"Jetzt {0} MHz breit, so breit wie das Band",
+"ui/SettingsSheet.kt:365"
+],
+[
+"Dieser Tuner hat kein einstellbares Filter.",
+"ui/SettingsSheet.kt:366"
+],
+[
+"Über rtl_tcp nicht einstellbar.",
+"ui/SettingsSheet.kt:367"
+],
+[
+"Bei Direct Sampling liegt kein Tuner im Signalweg.",
+"ui/SettingsSheet.kt:368"
+],
+[
+"Bei der Wiedergabe gibt es keinen Tuner.",
+"ui/SettingsSheet.kt:369"
+],
+[
+"Fokus",
+"ui/FocusChip.kt:40"
+],
+[
+"Fokus an: nur das eingestellte Signal. Antippen zeigt das ganze Spektrum.",
+"ui/FocusChip.kt:46"
+],
+[
+"Ganzes Spektrum. Antippen stellt auf das Signal scharf und filtert im Tuner.",
+"ui/FocusChip.kt:47"
+],
+[
+"1 Kanal vorübergehend übersprungen: die Prüfung scheiterte mehrmals, nach einigen Minuten wird er wieder geprüft",
+"ui/ScannerPanel.kt:355"
+],
+[
+"{0} Kanäle vorübergehend übersprungen: die Prüfung scheiterte mehrmals, nach einigen Minuten werden sie wieder geprüft",
+"ui/ScannerPanel.kt:356"
+],
+[
 "Stellt das ZF-Filter im Tuner so eng, wie die laufende Funktion es braucht. Es liegt hinter Vorverstärker und Mischer und hält starke Signale außerhalb davon vom ZF-Verstärker und vom Wandler fern; nahe an seinen Rändern dämpft es nur wenig. Was im Empfangskanal liegt, bleibt; die App filtert nichts heraus. Das Spektrum zeigt den Bereich außerhalb des Filters gedämpft. Aus: das Filter ist so breit wie das ganze Band.",
 "ui/SettingsSheet.kt:165"
 ],
@@ -5364,35 +5412,7 @@
 "ui/SettingsSheet.kt:364"
 ],
 [
-"Dieser Tuner hat kein einstellbares Filter.",
-"ui/SettingsSheet.kt:365"
-],
-[
-"Über rtl_tcp nicht einstellbar.",
-"ui/SettingsSheet.kt:366"
-],
-[
-"Bei Direct Sampling liegt kein Tuner im Signalweg.",
-"ui/SettingsSheet.kt:367"
-],
-[
-"Bei der Wiedergabe gibt es keinen Tuner.",
-"ui/SettingsSheet.kt:368"
-],
-[
 "Der Stick hat die Filterbreite nicht übernommen; sie ist gerade unbekannt.",
 "ui/SettingsSheet.kt:369"
-],
-[
-"{0} vorübergehend übersprungen: die Prüfung scheiterte mehrmals, nach einigen Minuten wird wieder geprüft",
-"ui/ScannerPanel.kt:346"
-],
-[
-"1 Kanal vorübergehend übersprungen: die Prüfung scheiterte mehrmals, nach einigen Minuten wird er wieder geprüft",
-"ui/ScannerPanel.kt:355"
-],
-[
-"{0} Kanäle vorübergehend übersprungen: die Prüfung scheiterte mehrmals, nach einigen Minuten werden sie wieder geprüft",
-"ui/ScannerPanel.kt:356"
 ]
 ]

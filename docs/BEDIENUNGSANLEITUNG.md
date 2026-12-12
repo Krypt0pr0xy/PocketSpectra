@@ -64,6 +64,8 @@ Oben wählst du zwischen **Analog** (der Empfänger für alle Bänder) und **DMR
 - mit **‹ ›** um einen Schritt weiter (die Schrittweite steht unter der Anzeige);
 - im **Spektrum** auf ein Signal tippen oder seitlich ziehen. Beim Ziehen bleibt die Ansicht stehen und die rote Markierung folgt dem Finger; nach dem Loslassen gleitet die Ansicht zurück zur Mitte.
 
+**Spektrum oder Fokus:** Der Knopf oben rechts im Spektrum (Radio, Profi-Ansicht, Pager, DMR/dPMR/M17) schaltet zwischen zwei Ansichten. **Spektrum** zeigt das ganze Band, das der Stick empfängt. **Fokus** zeigt nur den eingestellten Kanal, und der Stick nimmt dann auch nur noch diesen Ausschnitt auf: 240 kHz statt 1,92 MHz (außer bei WFM) und bei R820T/R828D-Sticks (z. B. V3/V4) das Filter im Tuner so eng wie möglich. Starke Sender und Störungen neben dem Kanal werden so schon im Stick, also in Hardware, abgehalten, bevor sie den Empfang stören. Ein Suchlauf nimmt dafür kurz das ganze Band und kehrt danach in den Fokus zurück.
+
 **Spektrum zoomen:** mit zwei Fingern auseinander- oder zusammenziehen (bis 16-fach), oder die Lupe oben rechts antippen (1×, 2×, 4×, 8×). Ist das Filter im Tuner eng gestellt (Einstellungen → Störungen), zeigen zwei gestrichelte graue Linien seine Kanten; außerhalb davon ist das Band gedämpft.
 
 **Modulation:** WFM (UKW-Radio), NFM (Funkgeräte, Amateurfunk), AM (Flugfunk, Mittelwelle), AM-Sync, USB/LSB (Kurzwelle, Amateurfunk), CW (Morse), DSB. Passt die Modulation nicht zum Band, schlägt die App die richtige vor („… empfohlen“).

@@ -3921,6 +3921,30 @@ es esperando el tono de inicio …
 fr attente de la tonalité de départ …
 pt aguardando o tom de início …
 zh 等待起始音 …
+@ Fokus
+en Focus
+es Enfoque
+fr Focus
+pt Foco
+zh 聚焦
+@ Spektrum
+en Spectrum
+es Espectro
+fr Spectre
+pt Espectro
+zh 频谱
+@ Fokus an: nur das eingestellte Signal. Antippen zeigt das ganze Spektrum.
+en Focus on: only the tuned signal. Tap to show the whole spectrum.
+es Enfoque activado: solo la señal sintonizada. Toca para ver todo el espectro.
+fr Focus activé : seulement le signal réglé. Touchez pour voir tout le spectre.
+pt Foco ativado: só o sinal sintonizado. Toque para ver todo o espectro.
+zh 聚焦已开启：只显示已调谐的信号。点按显示整个频谱。
+@ Ganzes Spektrum. Antippen stellt auf das Signal scharf und filtert im Tuner.
+en Whole spectrum. Tap to focus on the signal and filter in the tuner.
+es Todo el espectro. Toca para enfocar la señal y filtrar en el sintonizador.
+fr Tout le spectre. Touchez pour faire le focus sur le signal et filtrer dans le tuner.
+pt Todo o espectro. Toque para focar o sinal e filtrar no sintonizador.
+zh 整个频谱。点按聚焦到信号并在调谐器中滤波。
 @ Frequenz eingeben
 en Enter frequency
 es Introducir frecuencia
@@ -6008,12 +6032,6 @@ es Compartir imagen meteorológica
 fr Partager l’image météo
 pt Compartilhar imagem meteorológica
 zh 分享气象云图
-@ Spektrum
-en Spectrum
-es Espectro
-fr Spectre
-pt Espectro
-zh 频谱
 @ Band
 en Band
 es Banda

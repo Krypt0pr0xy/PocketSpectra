@@ -105,6 +105,10 @@ class Prefs(context: Context) {
     var tunerFilter: Boolean
         get() = p.getBoolean("tunerFilter", true)
         set(v) = p.edit().putBoolean("tunerFilter", v).apply()
+    /** Spectrum button "Fokus": only the tuned signal, at the narrowest input and tuner filter (off: whole band). */
+    var focus: Boolean
+        get() = p.getBoolean("focus", false)
+        set(v) = p.edit().putBoolean("focus", v).apply()
     var biasTee: Boolean
         get() = p.getBoolean("biasTee", false)
         set(v) = p.edit().putBoolean("biasTee", v).apply()
