@@ -58,6 +58,35 @@ class RadioFunctionTest {
 
     @After fun tearDown() { Radio.stop(); idle() }
 
+    /**
+     * Gain "Automatisch": each function runs under the app's own control with a fixed tuner step
+     * (never the tuner's AGC); back to idle the tuner's AGC returns; a manual gain is kept as it is;
+     * direct sampling leaves the tuner's AGC on.
+     */
+    @Test fun autoGainControlsEveryFunction() {
+        Radio.updateSettings { it.copy(gain = -1) }
+        for (f in starts.keys) {
+            start(f)
+            val g = fake.last("setGain") as Int
+            assert(g == 0 || g == 100) { "$f: gain $g" }
+            assertEquals(AutoGain.profileFor(f)!!.name, Radio.autoGainProfile.value)
+            assertNotEquals(null, Radio.autoGainDb.value)
+            Radio.stop(); idle()
+            assertEquals("$f: tuner AGC after stop", -1, fake.last("setGain"))
+            assertEquals(null, Radio.autoGainDb.value)
+        }
+        Radio.updateSettings { it.copy(gain = 100) }
+        start(Function.ADSB)
+        assertEquals(100, fake.last("setGain"))
+        assertEquals(null, Radio.autoGainDb.value)
+        Radio.stop(); idle()
+        Radio.updateSettings { it.copy(gain = -1, directSampling = true) }
+        start(Function.FT8)
+        assertEquals(-1, fake.last("setGain"))
+        Radio.stop(); idle()
+        Radio.updateSettings { it.copy(directSampling = false) }
+    }
+
     /** Every function starts and stops cleanly; stopping leaves the receiver unmuted. */
     @Test fun everyFunctionStartsAndStops() {
         for (f in starts.keys) {
