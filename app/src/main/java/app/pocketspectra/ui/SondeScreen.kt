@@ -119,7 +119,7 @@ fun SondeScreen() {
         }
         // own line: next to the two buttons the text was squeezed into a narrow column
         Text(
-            tr("Wetterballons (RS41, DFM, M10, M20) · Frequenz suchen lassen oder antippen"), color = TextDim, fontSize = Type.Caption,
+            tr("Wetterballons (RS41, DFM, M10, M20)"), color = TextDim, fontSize = Type.Caption,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
         )
         Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

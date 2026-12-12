@@ -198,7 +198,7 @@ fun P25Screen() {
         }
         item {
             Text(
-                tr("Die Anzeige liest auf einem Steuerkanal nur die Rundsendungen, mit denen die Station sich und ihr Netz beschreibt. Gesprächszuteilungen, Anmeldungen, Teilnehmer- und Gruppenkennungen, Verschlüsselungsdaten und Sprache werden nicht decodiert; gefundene Stationen bleiben nur bis zum Schließen der App in der Liste."),
+                tr("Die Anzeige liest auf einem Steuerkanal nur die Rundsendungen, mit denen die Station sich und ihr Netz beschreibt. Gesprächszuteilungen, Anmeldungen, Teilnehmer- und Gruppenkennungen, Verschlüsselungsdaten und Sprache werden nicht dekodiert; gefundene Stationen bleiben nur bis zum Schließen der App in der Liste."),
                 color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 8.dp),
             )
         }

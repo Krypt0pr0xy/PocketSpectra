@@ -84,7 +84,7 @@ es Solicitar acceso
 fr Demander l’accès
 pt Solicitar acesso
 zh 请求访问
-@ Erneut verbinden
+@ Neu verbinden
 en Reconnect
 es Reconectar
 fr Reconnecter
@@ -126,18 +126,18 @@ es Stick listo
 fr Clé prête
 pt Stick pronto
 zh 接收器就绪
-@ Freigabe…
-en Permission…
-es Permiso…
-fr Autorisation…
-pt Permissão…
-zh 授权中…
-@ Verbinde…
-en Connecting…
-es Conectando…
-fr Connexion…
-pt Conectando…
-zh 连接中…
+@ Freigabe …
+en Permission …
+es Permiso …
+fr Autorisation …
+pt Permissão …
+zh 授权中 …
+@ Verbinde …
+en Connecting …
+es Conectando …
+fr Connexion …
+pt Conectando …
+zh 正在连接 …
 @ Kein Stick
 en No stick
 es Sin stick
@@ -410,7 +410,7 @@ fr Grandes ondes
 pt Onda longa
 zh 长波
 @ AM-Rundfunk (9-kHz-Raster)
-en AM broadcast (9 kHz raster)
+en AM broadcast (9 kHz spacing)
 es Radiodifusión AM (canalización de 9 kHz)
 fr Radiodiffusion AM (pas de 9 kHz)
 pt Radiodifusão AM (canalização de 9 kHz)
@@ -719,7 +719,7 @@ fr Canal 16 = 156,800 MHz (appel/détresse)
 pt Canal 16 = 156,800 MHz (chamada/socorro)
 zh 16 信道 = 156.800 MHz（呼叫/遇险）
 @ DAB+ Band III
-@ Digitalradio (Bereich DAB+)
+@ Digitalradio (Tab DAB+)
 en Digital radio (DAB+ tab)
 es Radio digital (pestaña DAB+)
 fr Radio numérique (onglet DAB+)
@@ -743,12 +743,12 @@ es Servicios de emergencia digital (TETRA)
 fr Services de secours numérique (TETRA)
 pt Serviços de emergência digital (TETRA)
 zh 应急服务数字通信（TETRA）
-@ verschlüsselt, nur Rauschen hörbar
-en encrypted, only noise audible
-es cifrado, solo se oye ruido
-fr chiffré, on n’entend que du bruit
-pt criptografado, só se ouve ruído
-zh 已加密，只能听到噪声
+@ Gespräche nicht hörbar; Netzanzeige (Digital → TETRA)
+en calls not audible; network display (Digital → TETRA)
+es las llamadas no se oyen; indicación de red (Digital → TETRA)
+fr appels non audibles ; affichage réseau (Numérique → TETRA)
+pt chamadas não audíveis; exibição de rede (Digital → TETRA)
+zh 通话不可收听；网络显示（数字 → TETRA）
 @ 70-cm-Band
 en 70 cm band
 es Banda de 70 cm
@@ -767,13 +767,13 @@ es Satélites de radioaficionados
 fr Satellites amateurs
 pt Satélites de radioamador
 zh 业余卫星
-@ 69 Kanäle, Funkgeräte
+@ 69 Kanäle, Handfunkgeräte
 en 69 channels, handheld radios
 es 69 canales, radios portátiles
 fr 69 canaux, talkies-walkies
 pt 69 canais, rádios portáteis
 zh 69 个信道，对讲机
-@ Wettersensoren, Fernbedienungen (Bereich 433 MHz)
+@ Wettersensoren, Fernbedienungen (Tab 433 MHz)
 en Weather sensors, remote controls (433 MHz tab)
 es Sensores meteorológicos, mandos a distancia (pestaña 433 MHz)
 fr Capteurs météo, télécommandes (onglet 433 MHz)
@@ -815,7 +815,7 @@ es Sensores, hogar inteligente, LoRa
 fr Capteurs, maison connectée, LoRa
 pt Sensores, casa inteligente, LoRa
 zh 传感器、智能家居、LoRa
-@ Flugzeug-Transponder (Bereich ADS-B)
+@ Flugzeug-Transponder (Tab ADS-B)
 en Aircraft transponders (ADS-B tab)
 es Transpondedores de aviones (pestaña ADS-B)
 fr Transpondeurs d’avions (onglet ADS-B)
@@ -1110,6 +1110,12 @@ es © colaboradores de OpenStreetMap
 fr © contributeurs d’OpenStreetMap
 pt © colaboradores do OpenStreetMap
 zh © OpenStreetMap 贡献者
+@ Offline-Grundkarte
+en Offline base map
+es Mapa base sin conexión
+fr Fond de carte hors ligne
+pt Mapa base offline
+zh 离线底图
 @ Audio
 en Audio
 es Audio
@@ -2037,12 +2043,12 @@ es rtl_tcp en {0} está ocupado: ya hay otro dispositivo conectado.
 fr rtl_tcp à {0} est occupé : un autre appareil est déjà connecté.
 pt rtl_tcp em {0} está ocupado: outro aparelho já está conectado.
 zh {0} 上的 rtl_tcp 已被占用：已有其他设备连接。
-@ Server {0} nicht erreichbar. Läuft rtl_tcp dort und ist das Handy im selben Netz?
-en Server {0} not reachable. Is rtl_tcp running there and is the phone on the same network?
-es Servidor {0} no accesible. ¿Se ejecuta rtl_tcp allí y está el móvil en la misma red?
-fr Serveur {0} injoignable. rtl_tcp y tourne-t-il et le téléphone est-il sur le même réseau ?
-pt Servidor {0} inacessível. O rtl_tcp está rodando lá e o celular está na mesma rede?
-zh 无法连接服务器 {0}。rtl_tcp 是否在运行？手机是否在同一网络？
+@ Server {0} nicht erreichbar. Läuft rtl_tcp dort und ist dieses Gerät im selben Netz?
+en Server {0} not reachable. Is rtl_tcp running there and is this device on the same network?
+es Servidor {0} no accesible. ¿Se ejecuta rtl_tcp allí y está este dispositivo en la misma red?
+fr Serveur {0} injoignable. rtl_tcp y tourne-t-il et cet appareil est-il sur le même réseau ?
+pt Servidor {0} inacessível. O rtl_tcp está rodando lá e este aparelho está na mesma rede?
+zh 无法连接服务器 {0}。rtl_tcp 是否在运行？本机是否在同一网络？
 @ Verbindung zum Stick verloren. Stick ab- und wieder anstecken.
 en Connection to the stick lost. Unplug the stick and plug it in again.
 es Se perdió la conexión con el stick. Desconéctalo y vuelve a conectarlo.
@@ -2490,12 +2496,12 @@ es Versión {0}
 fr Version {0}
 pt Versão {0}
 zh 版本 {0}
-@ Funkempfänger für RTL-SDR-Sticks: Radio, DAB+, Flugzeuge, Funksensoren, Pager, SSTV, Wettersatelliten, Schiffe, ACARS, VDL2, APRS, Wetterballons und DMR/dPMR – am USB-Anschluss oder im Netzwerk. Funktioniert ohne Internet.
-en Radio receiver for RTL-SDR sticks: radio, DAB+, aircraft, radio sensors, pagers, SSTV, weather satellites, ships, ACARS, VDL2, APRS, weather balloons and DMR/dPMR – on the USB port or over the network. Works without internet.
-es Receptor de radio para sticks RTL-SDR: radio, DAB+, aviones, sensores, buscapersonas, SSTV, satélites meteorológicos, barcos, ACARS, VDL2, APRS, globos sonda y DMR/dPMR – por USB o en red. Funciona sin internet.
-fr Récepteur radio pour clés RTL-SDR : radio, DAB+, avions, capteurs, pagers, SSTV, satellites météo, navires, ACARS, VDL2, APRS, ballons-sondes et DMR/dPMR – sur le port USB ou en réseau. Fonctionne sans internet.
-pt Receptor de rádio para sticks RTL-SDR: rádio, DAB+, aviões, sensores, pagers, SSTV, satélites meteorológicos, navios, ACARS, VDL2, APRS, balões meteorológicos e DMR/dPMR – na porta USB ou pela rede. Funciona sem internet.
-zh RTL-SDR 接收器应用：收音机、DAB+、飞机、无线传感器、寻呼、SSTV、气象卫星、船舶、ACARS、VDL2、APRS、探空气球和 DMR/dPMR——通过 USB 或网络连接。无需联网即可使用。
+@ Funkempfänger für RTL-SDR-Sticks am USB-Anschluss oder im Netzwerk. Funktioniert ohne Internet.
+en Radio receiver for RTL-SDR sticks on the USB port or over the network. Works without internet.
+es Receptor de radio para sticks RTL-SDR por USB o en red. Funciona sin internet.
+fr Récepteur radio pour clés RTL-SDR sur le port USB ou en réseau. Fonctionne sans internet.
+pt Receptor de rádio para sticks RTL-SDR na porta USB ou pela rede. Funciona sem internet.
+zh RTL-SDR 接收器应用，通过 USB 或网络连接。无需联网即可使用。
 @ Lizenz
 en Licence
 es Licencia
@@ -2748,12 +2754,12 @@ es Esperando aviones …
 fr En attente d’avions …
 pt Aguardando aviões …
 zh 等待飞机 …
-@ Starte den Empfang, um Flugzeuge in der Nähe zu sehen.
-en Start receiving to see aircraft nearby.
-es Inicia la recepción para ver aviones cercanos.
-fr Démarrez la réception pour voir les avions à proximité.
-pt Inicie a recepção para ver aviões por perto.
-zh 开始接收以查看附近的飞机。
+@ Empfang starten, um Flugzeuge zu sehen
+en Start receiving to see aircraft
+es Inicia la recepción para ver aviones
+fr Démarrez la réception pour voir les avions
+pt Inicie a recepção para ver aviões
+zh 开始接收以查看飞机
 @ Zuletzt gehört vor {0} min
 en Last heard {0} min ago
 es Oído por última vez hace {0} min
@@ -2850,12 +2856,6 @@ es Activar
 fr Activer
 pt Ativar
 zh 开启
-@ Empfang starten, um Flugzeuge zu sehen
-en Start receiving to see aircraft
-es Inicia la recepción para ver aviones
-fr Démarrez la réception pour voir les avions
-pt Inicie a recepção para ver aviões
-zh 开始接收以查看飞机
 @ Liste einklappen
 en Collapse list
 es Contraer lista
@@ -3054,11 +3054,11 @@ es APRS · posiciones de radioaficionados
 fr APRS · positions radioamateurs
 pt APRS · posições de radioamadores
 zh APRS · 业余无线电位置
-@ Weiter
-en Continue
-es Continuar
-fr Continuer
-pt Continuar
+@ Fortsetzen
+en Resume
+es Reanudar
+fr Reprendre
+pt Retomar
 zh 继续
 @ Pause
 en Pause
@@ -3295,12 +3295,12 @@ es Sin sincronía
 fr Pas de synchro
 pt Sem sincronia
 zh 未同步
-@ Zeitzeichen der PTB aus Mainflingen auf 77,5 kHz: Uhrzeit, Datum und Ankündigungen. Die erste Uhrzeit braucht zwei bis drei Minuten: eine ganze Minute lesen und mit der nächsten bestätigen.
-en Time signal of the PTB from Mainflingen on 77.5 kHz: time, date and announcements. The first time takes two to three minutes: one whole minute is read and confirmed by the next.
-es Señal horaria del PTB desde Mainflingen en 77,5 kHz: hora, fecha y avisos. La primera hora tarda de dos a tres minutos: se lee un minuto entero y se confirma con el siguiente.
-fr Signal horaire de la PTB depuis Mainflingen sur 77,5 kHz : heure, date et annonces. La première heure demande deux à trois minutes : une minute entière est lue, puis confirmée par la suivante.
-pt Sinal horário do PTB de Mainflingen em 77,5 kHz: hora, data e avisos. A primeira hora leva dois a três minutos: um minuto inteiro é lido e confirmado pelo seguinte.
-zh PTB 位于美因弗林根的 77.5 kHz 授时信号：时间、日期和预告。首次显示时间需要两到三分钟：先读完整一分钟，再由下一分钟确认。
+@ Zeitzeichen der PTB aus Mainflingen auf 77,5 kHz: Uhrzeit, Datum und Ankündigungen.
+en Time signal of the PTB from Mainflingen on 77.5 kHz: time, date and announcements.
+es Señal horaria del PTB desde Mainflingen en 77,5 kHz: hora, fecha y avisos.
+fr Signal horaire de la PTB depuis Mainflingen sur 77,5 kHz : heure, date et annonces.
+pt Sinal horário do PTB de Mainflingen em 77,5 kHz: hora, data e avisos.
+zh PTB 位于美因弗林根的 77.5 kHz 授时信号：时间、日期和预告。
 @ Empfangen
 en Receive
 es Recibir
@@ -3337,12 +3337,12 @@ es sigue corriendo, confirmada por última vez hace {0} min
 fr continue, dernière confirmation il y a {0} min
 pt continua a contar, confirmada pela última vez há {0} min
 zh 继续走时，上次确认于 {0} 分钟前
-@ Handy-Uhr gegenüber DCF77: {0} s (nur Anzeige, ±0,1 s)
-en Phone clock compared to DCF77: {0} s (display only, ±0.1 s)
-es Reloj del teléfono frente a DCF77: {0} s (solo se muestra, ±0,1 s)
-fr Horloge du téléphone par rapport à DCF77 : {0} s (affichage seulement, ±0,1 s)
-pt Relógio do celular em relação ao DCF77: {0} s (só exibição, ±0,1 s)
-zh 手机时钟相对 DCF77：{0} 秒（仅显示，±0.1 秒）
+@ Geräteuhr gegenüber DCF77: {0} s (nur Anzeige, ±0,1 s)
+en Device clock compared to DCF77: {0} s (display only, ±0.1 s)
+es Reloj del dispositivo frente a DCF77: {0} s (solo se muestra, ±0,1 s)
+fr Horloge de l’appareil par rapport à DCF77 : {0} s (affichage seulement, ±0,1 s)
+pt Relógio do aparelho em relação ao DCF77: {0} s (só exibição, ±0,1 s)
+zh 设备时钟相对 DCF77：{0} 秒（仅显示，±0.1 秒）
 @ Gelesen: {0}, wird mit der nächsten Minute bestätigt
 en Read: {0}, will be confirmed by the next minute
 es Leída: {0}, se confirmará con el minuto siguiente
@@ -3639,6 +3639,12 @@ es Canales
 fr Canaux
 pt Canais
 zh 信道
+@ Weiter
+en Continue
+es Continuar
+fr Continuer
+pt Continuar
+zh 继续
 @ Hier bleiben
 en Stay here
 es Quedarse aquí
@@ -3813,24 +3819,18 @@ es 0,95 hilo
 fr 0,95 fil
 pt 0,95 fio
 zh 0.95 导线
-@ 0,97 Rohr
-en 0.97 tube
-es 0,97 tubo
-fr 0,97 tube
-pt 0,97 tubo
-zh 0.97 管材
+@ 0,97 Rohr, Teleskop
+en 0.97 tube, telescopic
+es 0,97 tubo, telescópica
+fr 0,97 tube, télescopique
+pt 0,97 tubo, telescópica
+zh 0.97 管材、拉杆
 @ 1,00 ideal
 en 1.00 ideal
 es 1,00 ideal
 fr 1,00 idéal
 pt 1,00 ideal
 zh 1.00 理想值
-@ Frequenz eingeben, die Längen werden sofort berechnet.
-en Enter a frequency, the lengths are calculated at once.
-es Introduce una frecuencia, las longitudes se calculan al instante.
-fr Saisissez une fréquence, les longueurs sont calculées aussitôt.
-pt Digite uma frequência, os comprimentos são calculados na hora.
-zh 输入频率，长度会立即计算。
 @ Frequenz
 en Frequency
 es Frecuencia
@@ -3849,12 +3849,12 @@ es Usar la frecuencia actual de la radio ({0} MHz)
 fr Reprendre la fréquence radio actuelle ({0} MHz)
 pt Usar a frequência atual do rádio ({0} MHz)
 zh 使用当前收音频率（{0} MHz）
-@ Verkürzungsfaktor (dünner Draht 0,95, Rohr oder Teleskop 0,97)
-en Shortening factor (thin wire 0.95, tube or telescope 0.97)
-es Factor de acortamiento (hilo fino 0,95, tubo o telescópica 0,97)
-fr Coefficient de raccourcissement (fil fin 0,95, tube ou télescopique 0,97)
-pt Fator de encurtamento (fio fino 0,95, tubo ou telescópica 0,97)
-zh 缩短系数（细导线 0.95，管材或拉杆 0.97）
+@ Verkürzungsfaktor
+en Shortening factor
+es Factor de acortamiento
+fr Coefficient de raccourcissement
+pt Fator de encurtamento
+zh 缩短系数
 @ Wellenlänge λ
 en Wavelength λ
 es Longitud de onda λ
@@ -4011,12 +4011,12 @@ es Sintonizar
 fr Accorder
 pt Sintonizar
 zh 调谐
-@ Digitalfunk der Funkamateure: kurze Meldungen mit Rufzeichen, Locator und Rapport in Zeitschlitzen von 15 s (FT8) oder 7,5 s (FT4). Die Uhr des Handys muss auf etwa eine Sekunde stimmen.
-en Amateur radio digital modes: short messages with callsign, locator and signal report in time slots of 15 s (FT8) or 7.5 s (FT4). The phone's clock has to be right to about one second.
-es Modos digitales de radioaficionados: mensajes breves con indicativo, localizador e informe de señal en intervalos de 15 s (FT8) o 7,5 s (FT4). El reloj del teléfono debe ir exacto con un margen de un segundo.
-fr Modes numériques des radioamateurs : messages brefs avec indicatif, locator et report dans des créneaux de 15 s (FT8) ou 7,5 s (FT4). L’horloge du téléphone doit être exacte à une seconde près.
-pt Modos digitais dos radioamadores: mensagens curtas com indicativo, localizador e reportagem de sinal em intervalos de 15 s (FT8) ou 7,5 s (FT4). O relógio do celular precisa estar certo com margem de um segundo.
-zh 业余无线电数字模式：在 15 秒（FT8）或 7.5 秒（FT4）的时隙中发送包含呼号、网格定位和信号报告的简短消息。手机时钟的误差须在约一秒以内。
+@ Digitalfunk der Funkamateure: kurze Meldungen mit Rufzeichen, Locator und Rapport in Zeitschlitzen von 15 s (FT8) oder 7,5 s (FT4). Die Uhr des Geräts muss auf etwa eine Sekunde stimmen.
+en Amateur radio digital modes: short messages with callsign, locator and signal report in time slots of 15 s (FT8) or 7.5 s (FT4). The device’s clock has to be right to about one second.
+es Modos digitales de radioaficionados: mensajes breves con indicativo, localizador e informe de señal en intervalos de 15 s (FT8) o 7,5 s (FT4). El reloj del dispositivo debe ir exacto con un margen de un segundo.
+fr Modes numériques des radioamateurs : messages brefs avec indicatif, locator et report dans des créneaux de 15 s (FT8) ou 7,5 s (FT4). L’horloge de l’appareil doit être exacte à une seconde près.
+pt Modos digitais dos radioamadores: mensagens curtas com indicativo, localizador e reportagem de sinal em intervalos de 15 s (FT8) ou 7,5 s (FT4). O relógio do aparelho precisa estar certo com margem de um segundo.
+zh 业余无线电数字模式：在 15 秒（FT8）或 7.5 秒（FT4）的时隙中发送包含呼号、网格定位和信号报告的简短消息。设备时钟的误差须在约一秒以内。
 @ Nachrichten ({0})
 en Messages ({0})
 es Mensajes ({0})
@@ -4029,12 +4029,6 @@ es Estaciones ({0})
 fr Stations ({0})
 pt Estações ({0})
 zh 电台（{0}）
-@ Fortsetzen
-en Resume
-es Reanudar
-fr Reprendre
-pt Retomar
-zh 继续
 @ Noch nichts dekodiert. Die Meldungen erscheinen am Ende jedes Zeitschlitzes.
 en Nothing decoded yet. Messages appear at the end of each time slot.
 es Aún no se ha decodificado nada. Los mensajes aparecen al final de cada intervalo.
@@ -4611,18 +4605,18 @@ es Bienvenido a Pocket Spectra
 fr Bienvenue dans Pocket Spectra
 pt Bem-vindo ao Pocket Spectra
 zh 欢迎使用 Pocket Spectra
-@ Pocket Spectra macht dein Handy mit einem RTL-SDR-Stick zum Funkempfänger:
-en Pocket Spectra turns your phone with an RTL-SDR stick into a radio receiver:
-es Pocket Spectra convierte tu móvil con un stick RTL-SDR en un receptor de radio:
-fr Pocket Spectra transforme votre téléphone équipé d’une clé RTL-SDR en récepteur radio :
-pt O Pocket Spectra transforma seu celular com um stick RTL-SDR em um receptor de rádio:
-zh Pocket Spectra 搭配 RTL-SDR 接收器，把你的手机变成无线电接收机：
-@ UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR und dPMR
-en FM with RDS, airband, amateur radio, short wave, memories, scanner, CTCSS/DCS as well as DMR and dPMR
-es FM con RDS, banda aérea, radioaficionados, onda corta, memorias, escáner, CTCSS/DCS y también DMR y dPMR
-fr FM avec RDS, bande aviation, radioamateur, ondes courtes, mémoires, scanner, CTCSS/DCS ainsi que DMR et dPMR
-pt FM com RDS, banda aérea, radioamador, ondas curtas, memórias, scanner, CTCSS/DCS e também DMR e dPMR
-zh 带 RDS 的 FM、航空通信、业余无线电、短波、存储频道、扫描、CTCSS/DCS，以及 DMR 和 dPMR
+@ Pocket Spectra macht dein Gerät mit einem RTL-SDR-Stick zum Funkempfänger:
+en Pocket Spectra turns your device with an RTL-SDR stick into a radio receiver:
+es Pocket Spectra convierte tu dispositivo con un stick RTL-SDR en un receptor de radio:
+fr Pocket Spectra transforme votre appareil équipé d’une clé RTL-SDR en récepteur radio :
+pt O Pocket Spectra transforma seu aparelho com um stick RTL-SDR em um receptor de rádio:
+zh Pocket Spectra 搭配 RTL-SDR 接收器，把你的设备变成无线电接收机：
+@ UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR, dPMR und M17; D-STAR und YSF ohne Sprache (Rufzeichen und Text)
+en FM with RDS, airband, amateur radio, short wave, memories, scanner, CTCSS/DCS as well as DMR, dPMR and M17; D-STAR and YSF without voice (callsigns and text)
+es FM con RDS, banda aérea, radioaficionados, onda corta, memorias, escáner, CTCSS/DCS y también DMR, dPMR y M17; D-STAR y YSF sin voz (indicativos y texto)
+fr FM avec RDS, bande aviation, radioamateur, ondes courtes, mémoires, scanner, CTCSS/DCS ainsi que DMR, dPMR et M17 ; D-STAR et YSF sans la voix (indicatifs et texte)
+pt FM com RDS, banda aérea, radioamador, ondas curtas, memórias, scanner, CTCSS/DCS e também DMR, dPMR e M17; D-STAR e YSF sem voz (indicativos e texto)
+zh 带 RDS 的 FM、航空通信、业余无线电、短波、存储频道、扫描、CTCSS/DCS，以及 DMR、dPMR 和 M17；D-STAR 和 YSF 不含语音（呼号和文本）
 @ Digitalradio mit Senderliste, Favoriten und Slideshow
 en Digital radio with station list, favourites and slideshow
 es Radio digital con lista de emisoras, favoritos y diapositivas
@@ -4641,12 +4635,12 @@ es Reconocer sensores de radio y analizar señales
 fr Reconnaître les capteurs radio et analyser les signaux
 pt Reconhecer sensores de rádio e analisar sinais
 zh 识别无线传感器并分析信号
-@ Pager, SSTV-Bilder, Wettersatelliten, Schiffe (AIS), ACARS, VDL2, APRS, Wetterballons
-en Pagers, SSTV images, weather satellites, ships (AIS), ACARS, VDL2, APRS, weather balloons
-es Buscapersonas, imágenes SSTV, satélites meteorológicos, barcos (AIS), ACARS, VDL2, APRS, globos sonda
-fr Pagers, images SSTV, satellites météo, navires (AIS), ACARS, VDL2, APRS, ballons-sondes
-pt Pagers, imagens SSTV, satélites meteorológicos, navios (AIS), ACARS, VDL2, APRS, balões meteorológicos
-zh 寻呼、SSTV 图像、气象卫星、船舶（AIS）、ACARS、VDL2、APRS、探空气球
+@ Pager, SSTV, Wetterfax, RTTY, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25
+en Pagers, SSTV, weather fax, RTTY, weather satellites, ships (AIS), ACARS, APRS, weather balloons, VDL2, FT8, DCF77 and the network displays for TETRA, Tetrapol and P25
+es Buscapersonas, SSTV, radiofax meteorológico, RTTY, satélites meteorológicos, barcos (AIS), ACARS, APRS, globos sonda, VDL2, FT8, DCF77 y las indicaciones de red de TETRA, Tetrapol y P25
+fr Pagers, SSTV, fax météo, RTTY, satellites météo, navires (AIS), ACARS, APRS, ballons-sondes, VDL2, FT8, DCF77 et les affichages réseau TETRA, Tetrapol et P25
+pt Pagers, SSTV, fax meteorológico, RTTY, satélites meteorológicos, navios (AIS), ACARS, APRS, balões meteorológicos, VDL2, FT8, DCF77 e as exibições de rede TETRA, Tetrapol e P25
+zh 寻呼、SSTV、气象传真、RTTY、气象卫星、船舶（AIS）、ACARS、APRS、探空气球、VDL2、FT8、DCF77，以及 TETRA、Tetrapol、P25 网络显示
 @ Bandplan und Antennenrechner – auch ohne Stick
 en Band plan and antenna calculator – even without a stick
 es Plan de bandas y calculadora de antenas, también sin stick
@@ -4665,12 +4659,12 @@ es Conectar el stick
 fr Brancher la clé
 pt Conectar o stick
 zh 连接接收器
-@ Den Stick über einen USB-OTG-Adapter (USB-C auf USB-A) anstecken. Beim ersten Mal fragt Android, ob Pocket Spectra den Stick benutzen darf – mit „OK“ bestätigen.
-en Plug the stick in via a USB OTG adapter (USB-C to USB-A). The first time, Android asks whether Pocket Spectra may use the stick – confirm with “OK”.
-es Conecta el stick con un adaptador USB OTG (USB-C a USB-A). La primera vez, Android pregunta si Pocket Spectra puede usar el stick: confirma con «Aceptar».
-fr Branchez la clé via un adaptateur USB OTG (USB-C vers USB-A). La première fois, Android demande si Pocket Spectra peut utiliser la clé – confirmez avec « OK ».
-pt Conecte o stick com um adaptador USB OTG (USB-C para USB-A). Na primeira vez, o Android pergunta se o Pocket Spectra pode usar o stick – confirme com “OK”.
-zh 通过 USB OTG 转接头（USB-C 转 USB-A）插入接收器。首次连接时 Android 会询问是否允许 Pocket Spectra 使用该设备——点“确定”。
+@ Den Stick anstecken, am Handy über einen USB-OTG-Adapter (USB-C auf USB-A). Unter Android fragt das System beim ersten Mal, ob Pocket Spectra den Stick benutzen darf – mit „OK“ bestätigen.
+en Plug the stick in, on a phone via a USB OTG adapter (USB-C to USB-A). On Android, the system asks the first time whether Pocket Spectra may use the stick – confirm with “OK”.
+es Conecta el stick, en el móvil con un adaptador USB OTG (USB-C a USB-A). En Android, el sistema pregunta la primera vez si Pocket Spectra puede usar el stick: confirma con «Aceptar».
+fr Branchez la clé, sur un téléphone via un adaptateur USB OTG (USB-C vers USB-A). Sous Android, le système demande la première fois si Pocket Spectra peut utiliser la clé – confirmez avec « OK ».
+pt Conecte o stick, no celular com um adaptador USB OTG (USB-C para USB-A). No Android, o sistema pergunta na primeira vez se o Pocket Spectra pode usar o stick – confirme com “OK”.
+zh 插入接收器，手机需通过 USB OTG 转接头（USB-C 转 USB-A）。在 Android 上，首次连接时系统会询问是否允许 Pocket Spectra 使用该设备——点“确定”。
 @ Manche Handys schalten OTG in den Einstellungen ab oder nach einigen Minuten automatisch aus (z. B. Ulefone, Oppo, Realme). Dann unter Einstellungen → Weitere Verbindungen → OTG einschalten.
 en Some phones turn OTG off in the settings or automatically after a few minutes (e.g. Ulefone, Oppo, Realme). Then switch on OTG under Settings → Other connections → OTG.
 es Algunos móviles desactivan OTG en los ajustes o automáticamente tras unos minutos (p. ej. Ulefone, Oppo, Realme). Actívalo en Ajustes → Otras conexiones → OTG.
@@ -4701,12 +4695,12 @@ es La antena telescópica incluida funciona si la ajustas a la frecuencia. Cada 
 fr L’antenne télescopique fournie fonctionne si vous l’ajustez à la fréquence. Chaque élément du dipôle environ de cette longueur (précis pour chaque fréquence : Extras → Calculateur d’antenne) :
 pt A antena telescópica incluída funciona se você ajustá-la à frequência. Cada elemento do dipolo com mais ou menos este comprimento (exato para cada frequência: Extras → Calculadora de antenas):
 zh 随附的拉杆天线调到对应频率即可使用。偶极子每节大约这么长（各频率的精确值见 工具 → 天线计算器）：
-@ Am Fenster oder draußen ist der Empfang viel besser als im Raum. Ein USB-Verlängerungskabel hilft, den Stick vom Handy wegzubringen (weniger Störungen).
-en Reception is much better at the window or outdoors than inside the room. A USB extension cable helps to move the stick away from the phone (less interference).
-es La recepción es mucho mejor junto a la ventana o al aire libre que dentro de la habitación. Un alargador USB ayuda a alejar el stick del móvil (menos interferencias).
-fr La réception est bien meilleure près de la fenêtre ou dehors qu’à l’intérieur. Une rallonge USB aide à éloigner la clé du téléphone (moins de parasites).
-pt A recepção é muito melhor junto à janela ou ao ar livre do que dentro do cômodo. Um cabo extensor USB ajuda a afastar o stick do celular (menos interferência).
-zh 在窗边或户外接收效果比室内好得多。用 USB 延长线让接收器远离手机可减少干扰。
+@ Am Fenster oder draußen ist der Empfang viel besser als im Raum. Ein USB-Verlängerungskabel hilft, den Stick vom Gerät wegzubringen (weniger Störungen).
+en Reception is much better at the window or outdoors than inside the room. A USB extension cable helps to move the stick away from the device (less interference).
+es La recepción es mucho mejor junto a la ventana o al aire libre que dentro de la habitación. Un alargador USB ayuda a alejar el stick del dispositivo (menos interferencias).
+fr La réception est bien meilleure près de la fenêtre ou dehors qu’à l’intérieur. Une rallonge USB aide à éloigner la clé de l’appareil (moins de parasites).
+pt A recepção é muito melhor junto à janela ou ao ar livre do que dentro do cômodo. Um cabo extensor USB ajuda a afastar o stick do aparelho (menos interferência).
+zh 在窗边或户外接收效果比室内好得多。用 USB 延长线让接收器远离设备可减少干扰。
 @ Offline und Datenschutz
 en Offline and privacy
 es Sin conexión y privacidad
@@ -4719,7 +4713,7 @@ es Todo funciona sin internet. Con internet se añaden: teselas de mapa mientras
 fr Tout fonctionne sans internet. Avec internet s’ajoutent : tuiles de carte tant qu’une carte est ouverte ; données orbitales actuelles à l’ouverture de Numérique → Satellites ; type, route et photo des avions seulement si vous l’activez dans l’onglet ADS-B. Tous les services : Paramètres → À propos.
 pt Tudo funciona sem internet. Com internet vêm também: blocos de mapa enquanto um mapa está aberto; dados orbitais atuais ao abrir Digital → Satélites; tipo, rota e foto dos aviões só se você ligar isso na aba ADS-B. Todos os serviços: Configurações → Sobre.
 zh 所有功能都可离线使用。联网后还可获得：地图打开时的地图瓦片；打开“数字 → 卫星”时的最新轨道数据；飞机的机型、航线和照片仅在你于 ADS-B 标签页中开启后才会获取。全部服务：设置 → 关于。
-@ Für unterwegs kannst du Straßenkarten für dein Bundesland herunterladen (Karte → „Karten“).
+@ Für unterwegs kannst du Straßenkarten für deine Region herunterladen (Karte → „Karten“).
 en For travelling you can download street maps for your region (Map → “Maps”).
 es Para salir puedes descargar mapas de calles de tu región (Mapa → «Mapas»).
 fr En déplacement, vous pouvez télécharger des cartes routières de votre région (Carte → « Cartes »).
@@ -4794,7 +4788,7 @@ zh 无 P25 载波
 @ Kanalraster
 en Channel spacing
 es Separación de canales
-fr Pas de canal
+fr Espacement des canaux
 pt Espaçamento de canais
 zh 信道间隔
 @ Kanalplan ({0})
@@ -4881,7 +4875,7 @@ es Inicia la recepción, introduce un rango y toca «Buscar».
 fr Démarrez la réception, saisissez une plage et touchez « Chercher ».
 pt Inicie a recepção, digite uma faixa e toque em “Buscar”.
 zh 开始接收，输入范围并点击“搜索”。
-@ Die Anzeige liest auf einem Steuerkanal nur die Rundsendungen, mit denen die Station sich und ihr Netz beschreibt. Gesprächszuteilungen, Anmeldungen, Teilnehmer- und Gruppenkennungen, Verschlüsselungsdaten und Sprache werden nicht decodiert; gefundene Stationen bleiben nur bis zum Schließen der App in der Liste.
+@ Die Anzeige liest auf einem Steuerkanal nur die Rundsendungen, mit denen die Station sich und ihr Netz beschreibt. Gesprächszuteilungen, Anmeldungen, Teilnehmer- und Gruppenkennungen, Verschlüsselungsdaten und Sprache werden nicht dekodiert; gefundene Stationen bleiben nur bis zum Schließen der App in der Liste.
 en On a control channel the display reads only the broadcasts in which the station describes itself and its network. Call grants, registrations, unit and group IDs, encryption data and voice are not decoded; stations found stay in the list only until the app is closed.
 es En un canal de control la vista solo lee las difusiones con las que la estación se describe a sí misma y a su red. Las asignaciones de llamada, registros, identificadores de unidades y grupos, datos de cifrado y la voz no se decodifican; las estaciones encontradas permanecen en la lista solo hasta cerrar la app.
 fr Sur un canal de contrôle, l’affichage ne lit que les diffusions par lesquelles la station se décrit elle-même et son réseau. Les attributions d’appel, enregistrements, identifiants d’unités et de groupes, données de chiffrement et la voix ne sont pas décodés ; les stations trouvées restent dans la liste seulement jusqu’à la fermeture de l’app.
@@ -5160,7 +5154,7 @@ es Los filtros estrechos suprimen emisoras vecinas, pero distorsionan los pasaje
 fr Les filtres étroits suppriment les stations voisines mais déforment les passages forts. 110 et 80 kHz sont en mono.
 pt Filtros estreitos suprimem estações vizinhas, mas distorcem trechos altos. 110 e 80 kHz são mono.
 zh 窄滤波器可抑制邻台，但响亮段落会失真。110 和 80 kHz 为单声道。
-@ Stummt schwache oder verrauschte Sender, z. B. beim Durchstimmen. UKW hat einen eigenen Wert.
+@ Schaltet schwache oder verrauschte Sender stumm, z. B. beim Durchstimmen. UKW hat einen eigenen Wert.
 en Mutes weak or noisy stations, e.g. while tuning. FM broadcast keeps its own value.
 es Silencia emisoras débiles o con ruido, p. ej. al sintonizar. FM tiene su propio valor.
 fr Coupe les stations faibles ou bruitées, p. ex. en changeant de fréquence. La FM garde sa propre valeur.
@@ -5611,11 +5605,11 @@ es Inicia la recepción para ver texto.
 fr Lancez la réception pour voir du texte.
 pt Inicie a recepção para ver texto.
 zh 开始接收即可看到文本。
-@ Angehalten: Es wird weiter empfangen, der neue Text erscheint mit „Weiter“.
-en Paused: reception goes on, the new text appears with “Continue”.
-es En pausa: la recepción sigue, el texto nuevo aparece con «Continuar».
-fr En pause : la réception continue, le nouveau texte apparaît avec « Continuer ».
-pt Em pausa: a recepção continua, o texto novo aparece com “Continuar”.
+@ Angehalten: Es wird weiter empfangen, der neue Text erscheint mit „Fortsetzen“.
+en Paused: reception goes on, the new text appears with “Resume”.
+es En pausa: la recepción sigue, el texto nuevo aparece con «Reanudar».
+fr En pause : la réception continue, le nouveau texte apparaît avec « Reprendre ».
+pt Em pausa: a recepção continua, o texto novo aparece com “Retomar”.
 zh 已暂停：接收继续进行，点“继续”后显示新文本。
 @ Sender
 en Stations
@@ -5864,7 +5858,7 @@ es  · integrados
 fr  · intégrées
 pt  · embutidos
 zh  · 内置
-@ wird aktualisiert …
+@ wird abgeglichen …
 en updating …
 es actualizando …
 fr mise à jour …
@@ -5876,7 +5870,7 @@ es Sin conexión: datos orbitales guardados, las horas pierden precisión con el
 fr Hors ligne : données orbitales enregistrées, les horaires deviennent moins précis avec l’âge
 pt Offline: dados orbitais salvos, os horários ficam menos precisos com o tempo
 zh 离线：使用已保存的轨道数据，时间越久越不准确
-@ Bitte aktualisieren, Vorhersage wird ungenau
+@ Bitte abgleichen, Vorhersage wird ungenau
 en Please update, forecast is getting inaccurate
 es Actualiza, la previsión pierde precisión
 fr Veuillez mettre à jour, la prévision devient imprécise
@@ -5912,12 +5906,12 @@ es NOAA apagados
 fr NOAA arrêtés
 pt NOAA desligados
 zh 已停用的 NOAA
-@ Für die Vorhersage wird dein ungefährer Standort gebraucht. „Bestimmen“ übernimmt den letzten Standort, den das Handy kennt (ungefähr, geht auch offline; es wird nicht neu gemessen), „Eingeben“ erlaubt Koordinaten von Hand.
-en The forecast needs your approximate location. “Locate” takes the last position the phone knows (approximate, works offline too; no new fix is taken), “Enter” lets you type coordinates.
-es La previsión necesita tu ubicación aproximada. «Determinar» toma la última posición que conoce el móvil (aproximada, también sin conexión; no se mide de nuevo), «Introducir» permite escribir coordenadas.
-fr La prévision a besoin de votre position approximative. « Déterminer » reprend la dernière position connue du téléphone (approximative, fonctionne aussi hors ligne ; aucune nouvelle mesure), « Saisir » permet d’entrer des coordonnées.
-pt A previsão precisa da sua localização aproximada. “Determinar” usa a última posição que o celular conhece (aproximada, funciona offline também; não é feita nova medição), “Digitar” permite inserir coordenadas.
-zh 预报需要你的大致位置。“定位”采用手机已知的最近一次位置（大致位置，离线也可用；不会重新定位），“输入”可手动填写坐标。
+@ Für die Vorhersage wird dein ungefährer Standort gebraucht. „Eingeben“ erlaubt Koordinaten von Hand; am Handy übernimmt „Bestimmen“ den letzten Standort, den es kennt (ungefähr, geht auch offline; es wird nicht neu gemessen).
+en The forecast needs your approximate location. “Enter” lets you type coordinates; on a phone, “Locate” takes the last position it knows (approximate, works offline too; no new fix is taken).
+es La previsión necesita tu ubicación aproximada. «Introducir» permite escribir coordenadas; en el móvil, «Determinar» toma la última posición que conoce (aproximada, también sin conexión; no se mide de nuevo).
+fr La prévision a besoin de votre position approximative. « Saisir » permet d’entrer des coordonnées ; sur un téléphone, « Déterminer » reprend la dernière position connue (approximative, fonctionne aussi hors ligne ; aucune nouvelle mesure).
+pt A previsão precisa da sua localização aproximada. “Digitar” permite inserir coordenadas; no celular, “Determinar” usa a última posição que ele conhece (aproximada, funciona offline também; não é feita nova medição).
+zh 预报需要你的大致位置。“输入”可手动填写坐标；在手机上，“定位”采用其已知的最近一次位置（大致位置，离线也可用；不会重新定位）。
 @ Berechne Überflüge …
 en Calculating passes …
 es Calculando pases …
@@ -6588,18 +6582,6 @@ es Conectado
 fr Connecté
 pt Conectado
 zh 已连接
-@ Verbinde …
-en Connecting …
-es Conectando …
-fr Connexion …
-pt Conectando …
-zh 正在连接 …
-@ Neu verbinden
-en Reconnect
-es Reconectar
-fr Reconnecter
-pt Reconectar
-zh 重新连接
 @ Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Dieses Gerät und der Rechner mit dem Stick müssen im selben Netz sein. 433 MHz, Meteor und ACARS laufen auch über schwaches WLAN; Voice, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden.
 en The stick is plugged into another computer (e.g. BeagleBone, Raspberry Pi) running rtl_tcp: rtl_tcp -a 0.0.0.0. This device and the computer with the stick must be on the same network. 433 MHz, Meteor and ACARS also work over weak Wi-Fi; Voice, DAB+ and ADS-B need up to 40 Mbit/s, ideally with the computer cabled to the router. rtl_tcp has no password: only use it on your own network.
 es El stick está conectado a otro ordenador (p. ej. BeagleBone, Raspberry Pi) con rtl_tcp: rtl_tcp -a 0.0.0.0. Este dispositivo y el ordenador con el stick deben estar en la misma red. 433 MHz, Meteor y ACARS funcionan también con Wi-Fi débil; Voz, DAB+ y ADS-B necesitan hasta 40 Mbit/s, mejor con el ordenador conectado por cable al router. rtl_tcp no tiene contraseña: úsalo solo en tu propia red.
@@ -6787,12 +6769,12 @@ es Radiosondas
 fr Radiosondes
 pt Radiossondas
 zh 探空仪
-@ Wetterballons (RS41, DFM, M10, M20) · Frequenz suchen lassen oder antippen
-en Weather balloons (RS41, DFM, M10, M20) · let the app search the frequency, or tap it
-es Globos sonda (RS41, DFM, M10, M20) · deja que la app busque la frecuencia o tócala
-fr Ballons-sondes (RS41, DFM, M10, M20) · laissez l’appli chercher la fréquence ou touchez-la
-pt Balões meteorológicos (RS41, DFM, M10, M20) · deixe o app buscar a frequência ou toque nela
-zh 探空气球（RS41、DFM、M10、M20）· 让应用搜索频率，或点按频率修改
+@ Wetterballons (RS41, DFM, M10, M20)
+en Weather balloons (RS41, DFM, M10, M20)
+es Globos sonda (RS41, DFM, M10, M20)
+fr Ballons-sondes (RS41, DFM, M10, M20)
+pt Balões meteorológicos (RS41, DFM, M10, M20)
+zh 探空气球（RS41、DFM、M10、M20）
 @ Weitersuchen
 en Search on
 es Seguir buscando
@@ -7036,7 +7018,7 @@ zh 已发现的小区（{0}）
 @ Starte den Empfang, wähle ein Band und tippe auf „Suchen“.
 en Start reception, choose a band and tap “Search”.
 es Inicia la recepción, elige una banda y toca «Buscar».
-fr Lancez la réception, choisissez une bande et touchez « Rechercher ».
+fr Lancez la réception, choisissez une bande et touchez « Chercher ».
 pt Inicie a recepção, escolha uma banda e toque em “Buscar”.
 zh 开始接收，选择频段，然后点击“搜索”。
 @ Ortsbereich {0}
@@ -7177,14 +7159,14 @@ es Celda {0}/{1}
 fr Cellule {0}/{1}
 pt Célula {0}/{1}
 zh 小区 {0}/{1}
-@ Die Anzeige liest nur die Systeminformation (D_SYSTEM_INFO) auf dem Rundsendekanal der Basisstation. Gruppenlisten, Adressen, Signalisierung und Gespräche werden nicht decodiert; gefundene Zellen bleiben nur bis zum Schließen der App in der Liste.
+@ Die Anzeige liest nur die Systeminformation (D_SYSTEM_INFO) auf dem Rundsendekanal der Basisstation. Gruppenlisten, Adressen, Signalisierung und Gespräche werden nicht dekodiert; gefundene Zellen bleiben nur bis zum Schließen der App in der Liste.
 en The display reads only the system information (D_SYSTEM_INFO) on the base station’s broadcast channel. Group lists, addresses, signalling and calls are not decoded; cells found stay in the list only until the app is closed.
 es La vista solo lee la información de sistema (D_SYSTEM_INFO) del canal de difusión de la estación base. Las listas de grupos, direcciones, señalización y llamadas no se decodifican; las celdas encontradas permanecen en la lista solo hasta cerrar la app.
 fr L’affichage ne lit que les informations système (D_SYSTEM_INFO) sur le canal de diffusion de la station de base. Les listes de groupes, adresses, la signalisation et les appels ne sont pas décodés ; les cellules trouvées restent dans la liste seulement jusqu’à la fermeture de l’app.
 pt A visão lê apenas a informação de sistema (D_SYSTEM_INFO) no canal de difusão da estação base. Listas de grupos, endereços, sinalização e chamadas não são decodificados; as células encontradas ficam na lista só até o app ser fechado.
 zh 本显示只读取基站广播信道上的系统信息 (D_SYSTEM_INFO)。不解码组列表、地址、信令和通话；找到的小区只保留在列表中，直到关闭应用。
 @ Sucht im Kanalraster von der ersten bis zur letzten Frequenz und bleibt bei der ersten Zelle stehen.
-en Searches in the channel raster from the first to the last frequency and stops at the first cell.
+en Searches at the channel spacing from the first to the last frequency and stops at the first cell.
 es Busca con la separación de canales desde la primera hasta la última frecuencia y se detiene en la primera celda.
 fr Recherche au pas de canal de la première à la dernière fréquence et s’arrête à la première cellule.
 pt Busca no espaçamento de canais da primeira à última frequência e para na primeira célula.
@@ -7425,12 +7407,12 @@ es Esperando tramas …
 fr En attente de trames …
 pt Aguardando quadros …
 zh 等待数据帧 …
-@  Schalte „Nur ACARS“ aus, um alle Rahmen zu sehen.
-en  Switch off “ACARS only” to see all frames.
-es  Desactiva «Solo ACARS» para ver todas las tramas.
-fr  Désactivez « ACARS uniquement » pour voir toutes les trames.
-pt  Desative “Só ACARS” para ver todos os quadros.
-zh  关闭“仅 ACARS”可查看所有帧。
+@  Schalte „Nur ACARS-Nachrichten“ aus, um alle Rahmen zu sehen.
+en  Switch off “ACARS messages only” to see all frames.
+es  Desactiva «Solo mensajes ACARS» para ver todas las tramas.
+fr  Désactivez « Messages ACARS uniquement » pour voir toutes les trames.
+pt  Desative “Só mensagens ACARS” para ver todos os quadros.
+zh  关闭“仅 ACARS 消息”可查看所有帧。
 @ Verbindungsverwaltung
 en Link management
 es Gestión del enlace
