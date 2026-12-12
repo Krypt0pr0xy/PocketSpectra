@@ -6,7 +6,6 @@
 #include <mutex>
 
 struct kiss_fft_state;
-class SpurDetector;
 
 // Computes a smoothed power spectrum (dBFS) from raw stick samples for the waterfall.
 class Spectrum {
@@ -26,13 +25,7 @@ public:
     // Drops partly accumulated data and skips the next samples (after a retune: PLL settling
     // and samples still in flight from the old frequency). centerHz tags the following spectra.
     void flush(int skipSamples, int64_t centerHz = 0);
-    // Spur filter: every frame goes to the detector, its confirmed lines are hidden in the display.
-    void setSpurDetector(SpurDetector* d) { spurs_ = d; }
-    // Centre frequency of the samples being processed now (processing thread).
-    int64_t currentCenter() const { return curTag_; }
 private:
-    SpurDetector* spurs_ = nullptr;
-    uint32_t fs_ = 1920000;
     void compute();
     kiss_fft_state* cfg_ = nullptr;
     std::vector<float> window_;

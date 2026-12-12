@@ -51,6 +51,7 @@ int UsbSdr::setBiasTee(bool on) { return rtlsdr_set_bias_tee(d_, on ? 1 : 0); }
 int UsbSdr::setDirectSampling(int mode) { return rtlsdr_set_direct_sampling(d_, mode); }
 int UsbSdr::setFrequency(uint32_t hz) { return rtlsdr_set_center_freq(d_, hz); }
 int UsbSdr::setSampleRate(uint32_t rate) { return rtlsdr_set_sample_rate(d_, rate); }
+int UsbSdr::setTunerBandwidth(uint32_t hz) { return rtlsdr_set_tuner_bandwidth(d_, hz); }
 int UsbSdr::resetBuffer() { return rtlsdr_reset_buffer(d_); }
 int UsbSdr::readAsync(SampleCallback cb, void* ctx, uint32_t bufLen) { return rtlsdr_read_async(d_, cb, ctx, 16, bufLen); }
 void UsbSdr::cancel() { rtlsdr_cancel_async(d_); }

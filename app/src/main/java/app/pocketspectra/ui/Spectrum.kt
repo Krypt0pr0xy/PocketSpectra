@@ -124,6 +124,9 @@ fun SpectrumWaterfall(
     val sorted = remember { FloatArray(N) }
     var floor by remember { mutableFloatHolder(-100f) }
     var frame by remember { mutableIntStateOf(0) }
+    // the part of the band in view (absolute Hz, from the composition): with every frame drawn the
+    // tuner filter is told not to cut it (Radio.spectrumShown)
+    val shown = remember { LongArray(2) }
     val measurer = rememberTextMeasurer()
     // centre frequency and span of what bins/smooth/pixels currently show (0 = nothing yet)
     var dataCenter by remember { mutableLongStateOf(0L) }
@@ -164,6 +167,7 @@ fun SpectrumWaterfall(
             }
             bitmap.setPixels(pixels, 0, N, 0, 0, N, WF_ROWS)
             frame++
+            if (shown[1] > shown[0]) app.pocketspectra.sdr.Radio.spectrumShown(shown[0], shown[1])
         }
     }
 
@@ -190,6 +194,7 @@ fun SpectrumWaterfall(
     val scope = rememberCoroutineScope()
     val viewStart = if (dragging) frozenStart else normalStart + settle.value.toLong()
     val curView by rememberUpdatedState(Pair(viewStart, viewSpan))
+    androidx.compose.runtime.SideEffect { shown[0] = viewStart; shown[1] = viewStart + viewSpan }
     val curNormalStart by rememberUpdatedState(normalStart)
 
     // the spectrum data in view coordinates

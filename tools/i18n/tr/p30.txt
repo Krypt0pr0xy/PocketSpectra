@@ -1,0 +1,48 @@
+#1312
+en Narrow tuner filter
+es Filtro del sintonizador estrecho
+fr Filtre du tuner étroit
+pt Filtro do sintonizador estreito
+zh 收窄调谐器滤波器
+#1313
+en Sets the filter in the tuner as narrow as the function and the visible part of the spectrum allow. Strong stations and interference lines outside it then do not reach the stick. Whatever lies in the receive channel stays; the app filters nothing out.
+es Ajusta el filtro del sintonizador tan estrecho como lo permiten la función y la parte visible del espectro. Las emisoras fuertes y las líneas de interferencia fuera de él ya no llegan al stick. Lo que está en el canal de recepción se queda; la app no filtra nada.
+fr Règle le filtre du tuner aussi étroit que le permettent la fonction et la partie visible du spectre. Les stations fortes et les raies parasites en dehors n'atteignent alors plus la clé. Ce qui se trouve dans le canal de réception reste ; l'appli ne filtre rien.
+pt Ajusta o filtro do sintonizador tão estreito quanto a função e a parte visível do espectro permitem. Estações fortes e linhas de interferência fora dele não chegam ao stick. O que está no canal de recepção fica; o app não filtra nada.
+zh 将调谐器中的滤波器设得尽可能窄，以当前功能和频谱可见部分为限。其外的强电台和干扰谱线不会进入接收棒。接收信道内的信号保持不变；应用不会滤除任何东西。
+#1314
+en Now {0} MHz wide
+es Ahora {0} MHz de ancho
+fr Actuellement {0} MHz de large
+pt Agora {0} MHz de largura
+zh 当前宽度 {0} MHz
+#1315
+en Now {0} MHz wide, as wide as the band
+es Ahora {0} MHz de ancho, tanto como la banda
+fr Actuellement {0} MHz de large, autant que la bande
+pt Agora {0} MHz de largura, tão largo quanto a banda
+zh 当前宽度 {0} MHz，与频段同宽
+#1316
+en This tuner has no adjustable filter.
+es Este sintonizador no tiene un filtro ajustable.
+fr Ce tuner n'a pas de filtre réglable.
+pt Este sintonizador não tem filtro ajustável.
+zh 此调谐器没有可调滤波器。
+#1317
+en Cannot be set over rtl_tcp.
+es No se puede ajustar por rtl_tcp.
+fr Non réglable via rtl_tcp.
+pt Não ajustável via rtl_tcp.
+zh 通过 rtl_tcp 无法设置。
+#1318
+en With direct sampling there is no tuner in the signal path.
+es Con muestreo directo no hay sintonizador en la ruta de la señal.
+fr En échantillonnage direct, aucun tuner n'est dans le trajet du signal.
+pt Com amostragem direta não há sintonizador no caminho do sinal.
+zh 直接采样时信号路径中没有调谐器。
+#1319
+en There is no tuner during playback.
+es Durante la reproducción no hay sintonizador.
+fr Pendant la lecture, il n'y a pas de tuner.
+pt Durante a reprodução não há sintonizador.
+zh 回放时没有调谐器。

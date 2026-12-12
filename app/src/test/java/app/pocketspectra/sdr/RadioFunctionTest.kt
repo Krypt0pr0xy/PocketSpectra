@@ -307,53 +307,29 @@ class RadioFunctionTest {
         } finally { fake.answers.remove("tetraPoll") }
     }
 
-    /** Lines marked by hand belong to the stick they were marked on, not to the next one. */
-    @Test fun markedLinesBelongToTheirStick() {
-        fake.answers["info"] = { "Stick A" }
-        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
+    /**
+     * Tuner filter: the switch reaches the engine; a spectrum on screen tells the engine which part
+     * of the band it shows, and once it stops drawing (screen off) the view is dropped; what the
+     * engine set is shown.
+     */
+    @Test fun tunerFilterFollowsTheSettingAndTheShownBand() {
+        fake.answers["tunerFilter"] = { intArrayOf(1, 700_000) }
         try {
-            stickOpened()
-            assertEquals(true, Radio.markSpur(145_012_500, 5_000).ok)
-            assertEquals(1, Radio.manualSpurs().size)
-            // the engine still holds the line of stick A when stick B opens
-            fake.answers["info"] = { "Stick B" }
-            fake.answers["spurManualList"] = { doubleArrayOf(145_012_500.0, 2_000.0) }
-            fake.clear()
-            stickOpened()
-            assertEquals(0, Radio.manualSpurs().size)
-            assertEquals(145_012_500.0, fake.last("spurManualRemove"))
-            assertEquals(0, fake.count("spurManualAdd"))
-            // back to stick A: its line comes back
-            fake.answers["info"] = { "Stick A" }
-            fake.answers["spurManualList"] = { DoubleArray(0) }
-            stickOpened()
-            assertEquals(145_012_500.0, fake.last("spurManualAdd"))
-            Radio.removeManualSpur(145_012_500.0)
-        } finally { listOf("info", "spurMark", "spurManualList").forEach { fake.answers.remove(it) } }
-    }
-
-    /** Marking a line with the automatic filter off switches it on; "Rückgängig" switches it off again. */
-    @Test fun undoMarkRestoresTheFilterSwitch() {
-        fake.answers["info"] = { "Stick A" }
-        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
-        try {
-            stickOpened()
-            Radio.updateSettings { it.copy(spurFilter = false) }
-            val r = Radio.markSpur(145_012_500, 5_000)
-            assertEquals(true, r.filterSwitchedOn)
-            assertEquals(true, Radio.settings.value.spurFilter)
-            // the engine never notches inside the demodulated channel: only its own count is shown
-            fake.answers["spursActive"] = { 1 }
-            assertEquals(1, Radio.spursInChannel(145_012_500, 12_500))
-            fake.answers.remove("spursActive")
-            Radio.undoSpurMark(r)
-            assertEquals(false, Radio.settings.value.spurFilter)
-            assertEquals(0, Radio.manualSpurs().size)
-            assertEquals(0, Radio.spursInChannel(145_012_500, 12_500))
-        } finally {
-            Radio.updateSettings { it.copy(spurFilter = true) }
-            listOf("info", "spurMark").forEach { fake.answers.remove(it) }
-        }
+            Radio.updateSettings { it.copy(tunerFilter = false) }
+            assertEquals(false, fake.last("setTunerFilter"))
+            Radio.updateSettings { it.copy(tunerFilter = true) }
+            assertEquals(true, fake.last("setTunerFilter"))
+            start(Function.RADIO)
+            Radio.spectrumShown(145_000_000, 145_480_000)
+            pump(400)
+            fun lastView() = synchronized(fake.calls) { fake.calls.last { it.name == "setTunerFilterView" }.args }
+            assertEquals(listOf<Any?>(145_000_000L, 145_480_000L, false), lastView())
+            assertEquals(TunerFilter(1, 700_000), Radio.tunerFilter.value)
+            pump(1_300)  // no frame for longer than VIEW_MS: the spectrum is no longer on screen
+            assertEquals(listOf<Any?>(0L, 0L, false), lastView())
+            Radio.stop(); idle()
+            assertEquals(null, Radio.tunerFilter.value)
+        } finally { fake.answers.remove("tunerFilter") }
     }
 
     /** The 8.33 kHz step of the step menu stays on the air band's channel grid. */

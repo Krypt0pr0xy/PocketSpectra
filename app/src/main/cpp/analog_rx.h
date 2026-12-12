@@ -45,6 +45,12 @@ public:
     void onSamples(const uint8_t* cu8, size_t nBytes) override;
 
     void setOffset(double hz);           // tuned frequency minus stick centre frequency
+    // Half the width (Hz) around the tuned frequency that the demodulator and its decoders use
+    // (the tuner filter must let it through). Any thread.
+    int usedHalfWidth() const { return usedHalf_.load(); }
+    // Half width of the tuner filter around the stick centre (0 = as wide as the band), for the
+    // noise floor of the SNR measurement. Any thread.
+    void setTunerPassband(int halfHz) { passHalf_.store(halfHz); }
     // kInputRate (all modes) or kNarrowRate (narrow modes only); the engine restarts the stream
     void setInputRate(int rate);
     int inputRate() const { return inRate_; }
@@ -179,6 +185,7 @@ private:
     std::mutex mtx_;
     Demod demod_ = Demod::WFM;
     int bandwidth_ = 180000;
+    std::atomic<int> usedHalf_{100000}, passHalf_{0};
     float tau_ = 50e-6f;
 
     dsp::Nco nco_;

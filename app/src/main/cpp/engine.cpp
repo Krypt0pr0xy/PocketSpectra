@@ -105,6 +105,9 @@ int Engine::attach(std::unique_ptr<SdrDevice> d) {
     dev_->setAgc(false);
     dsActive_ = -1;
     retune_ = true;  // a new stick has not been tuned yet
+    tfSent_ = 0;     // a new stick starts with the automatic width
+    tfForce_ = false;
+    updateTunerFilter();
     audio.setBufferMs(dev_->isNetwork() ? 500 : 150);
     LOGI("RTL-SDR opened (%s), tuner %d", dev_->isNetwork() ? "rtl_tcp" : "USB", tuner);
     return tuner > 0 ? tuner : 0;
@@ -127,6 +130,8 @@ void Engine::close() {
     }
     reader_.reset();
     mode_ = Mode::Idle;
+    tfState_ = -5;
+    tfWidth_ = 0;
 }
 
 // Readable stick description for the UI, e.g. "RTLSDRBlog Blog V4, Tuner R828D" or
@@ -155,7 +160,6 @@ std::vector<int> Engine::gains() {
 
 void Engine::setGain(int tenthDb) {
     std::lock_guard<std::recursive_mutex> l(mtx_);
-    spurs.relevel();  // the spur lines change their level with the gain
     if (!usable()) return;
     if (tenthDb < 0) {
         timed(lost_, "gain auto", [&] { return dev_->setGainMode(false); });
@@ -190,6 +194,84 @@ void Engine::setDirectSampling(bool on) {
     std::lock_guard<std::recursive_mutex> l(mtx_);
     directSampling_ = on;
     if (usable()) applyFrequency(center_);
+    updateTunerFilter();
+}
+
+void Engine::setTunerFilter(bool on) {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    tfOn_ = on;
+    updateTunerFilter();
+}
+
+void Engine::setTunerFilterView(int64_t lo, int64_t hi, bool whole) {
+    std::lock_guard<std::recursive_mutex> l(mtx_);
+    viewLo_ = lo;
+    viewHi_ = hi;
+    viewWhole_ = whole;
+    updateTunerFilter();
+}
+
+double Engine::usedHalfSpan() {
+    const double whole = 0.5 * rate_.load();
+    const double c = (double)center_.load();
+    auto channels = [&](const std::vector<int64_t>& f, double half) {
+        double h = 0;
+        for (int64_t x : f) h = std::max(h, tunerfilter::halfSpan((double)x - c - half, (double)x - c + half));
+        return f.empty() ? whole : h;
+    };
+    switch (mode_.load()) {
+        case Mode::Analog: {
+            const double off = (double)(analogTuned_ - center_.load());
+            const double h = analog.usedHalfWidth();
+            return analogTuned_ > 0 ? tunerfilter::halfSpan(off - h, off + h) : whole;
+        }
+        case Mode::Dab: return 768000;  // the ensemble: 1.536 MHz
+        case Mode::Ais: return channels({161975000, 162025000}, 15000);
+        case Mode::Acars: return channels(acars.channels(), 15000);
+        default: return whole;  // ADS-B pulses and 433 MHz sensors may be anywhere in the band
+    }
+}
+
+void Engine::updateTunerFilter() {
+    int state;
+    uint32_t req = 0;
+    if (!usable()) state = -5;
+    else if (dev_->fixedCenter()) state = -4;
+    else if (dev_->isNetwork()) state = -2;
+    else if (dsActive_ > 0) state = -3;
+    else if (!tunerfilter::settable(dev_->tunerType())) state = -1;
+    else {
+        if (tfOn_ && mode_.load() != Mode::Idle && !viewWhole_) {
+            double half = usedHalfSpan();
+            if (viewLo_ < viewHi_) {
+                const double c = (double)center_.load();
+                half = std::max(half, tunerfilter::halfSpan((double)viewLo_ - c, (double)viewHi_ - c));
+            }
+            req = tunerfilter::request(dev_->tunerType(), half, rate_.load());
+        }
+        if (req != tfSent_ || tfForce_) {
+            if (timed(lost_, "tuner filter", [&] { return dev_->setTunerBandwidth(req); }) >= 0) {
+                LOGI("tuner filter %u Hz (%s)", (unsigned)(req ? tunerfilter::r82xxWidth((int)req) : 0), req ? "narrowed" : "automatic");
+                tfSent_ = req;
+                tfForce_ = false;
+                flushSettling(center_.load());
+            }
+        }
+        state = tfSent_ ? 1 : 0;
+    }
+    tfState_ = state;
+    tfWidth_ = state == 1 ? tunerfilter::r82xxWidth((int)tfSent_) : state == 0 ? tunerfilter::r82xxWidth((int)rate_.load()) : 0;
+    analog.setTunerPassband(state == 1 ? tfWidth_.load() / 2 : 0);
+}
+
+void Engine::flushSettling(int64_t hz) {
+    if (!usable()) return;
+    // skip the samples taken before the change: everything already waiting in the ring and (network)
+    // in the socket buffer, plus tuner settling (40 ms) or WLAN transit and the server's own
+    // queue (100 ms). The tag lets the UI draw each spectrum at the frequency it was taken at.
+    size_t queued = (rHead_.load() - rTail_.load()) + dev_->inFlightBytes();
+    size_t skip = queued / 2 + (dev_->isNetwork() ? rate_ / 10 : rate_ / 25);
+    spectrum.flush((int)std::min<size_t>(skip, (size_t)rate_ * 2), hz);
 }
 
 // Sets the stick centre frequency (switching direct sampling on/off as needed). Caller holds mtx_.
@@ -201,20 +283,19 @@ void Engine::applyFrequency(int64_t hz) {
     int ds = (directSampling_ && hz < 24000000) ? 2 : 0;
     if (ds != dsActive_) {
         timed(lost_, "direct sampling", [&] { return dev_->setDirectSampling(ds); });
+        // leaving direct sampling sets the tuner up anew (librtlsdr: tuner init, fixed IF), which
+        // forgets its filter; entering it takes the tuner out of the path
+        if (dsActive_ > 0 && ds == 0) tfForce_ = true;
         dsActive_ = ds;
     }
     if (usable()) timed(lost_, "set frequency", [&] { return dev_->setFrequency((uint32_t)hz); });
-    // skip the samples of the old frequency: everything already waiting in the ring and (network)
-    // in the socket buffer, plus tuner settling (40 ms) or WLAN transit and the server's own
-    // queue (100 ms). The tag lets the UI draw each spectrum at the frequency it was taken at.
-    size_t queued = (rHead_.load() - rTail_.load()) + dev_->inFlightBytes();
-    size_t skip = queued / 2 + (dev_->isNetwork() ? rate_ / 10 : rate_ / 25);
-    spectrum.flush((int)std::min<size_t>(skip, (size_t)rate_ * 2), hz);
+    flushSettling(hz);
 }
 
 void Engine::setHwFrequency(int64_t hz) {
     std::lock_guard<std::recursive_mutex> l(mtx_);
     applyFrequency(hz);
+    updateTunerFilter();
 }
 
 // The analog receiver does not tune the stick to the station itself: the station sits at an
@@ -230,6 +311,7 @@ int64_t Engine::analogTune(int64_t hz) {
     if (dev_ && dev_->fixedCenter()) {  // playback: the recorded band stays, only the NCO moves
         center_ = dev_->fixedCenterHz();
         analog.setOffset((double)(hz - center_));
+        updateTunerFilter();
         return center_;
     }
     int64_t off = hz - center_;
@@ -245,6 +327,8 @@ int64_t Engine::analogTune(int64_t hz) {
         retune_ = false;
     }
     analog.setOffset((double)off);
+    // the station moved inside the band: the filter follows it
+    updateTunerFilter();
     return center_;
 }
 
@@ -316,7 +400,11 @@ void Engine::setMode(Mode m) {
             retune_ = true;  // other rate, possibly other input: tune the stick again with the offset
             analogTune(analogTuned_);
         }
+        // the new rate brought back the request of the last mode (librtlsdr keeps it): set this one's
+        updateTunerFilter();
         startStream();
+    } else {
+        updateTunerFilter();
     }
 }
 
@@ -440,33 +528,11 @@ void Engine::rtlCallback(unsigned char* buf, uint32_t len, void* ctx) {
     self->rHead_.store(h + len, std::memory_order_release);
 }
 
-std::vector<std::pair<double, double>> Engine::occupied(Mode m, int64_t center) {
-    const double whole = 0.5 * rate_.load() + 1;
-    switch (m) {
-        case Mode::Dab: return {{-780e3, 780e3}};  // the ensemble: 1.536 MHz
-        case Mode::Ais: {
-            std::vector<std::pair<double, double>> o;
-            for (double f : {161.975e6, 162.025e6}) o.push_back({f - (double)center - 15e3, f - (double)center + 15e3});
-            return o;
-        }
-        case Mode::Acars: {
-            std::vector<std::pair<double, double>> o;
-            for (int64_t f : acars.channels()) o.push_back({(double)(f - center) - 15e3, (double)(f - center) + 15e3});
-            return o;
-        }
-        default: return {{-whole, whole}};  // ADS-B pulses and 433 MHz sensors may be anywhere in the band
-    }
-}
-
 // Takes fixed 16 KiB chunks so every sink sees the same block size, sleeps briefly when empty.
 void Engine::processLoop() {
     const size_t size = ring_.size();
     const size_t chunk = 16384;  // multiple of 2 (I/Q pairs) and of the FFT input
     std::vector<uint8_t> tmp(chunk);
-    spectrum.setSpurDetector(&spurs);
-    uint32_t spurVer = ~0u;
-    int64_t spurCenter = 0;
-    Mode spurMode = Mode::Idle;
     while (procRun_.load(std::memory_order_relaxed)) {
         size_t h = rHead_.load(std::memory_order_acquire);
         size_t t = rTail_.load(std::memory_order_relaxed);
@@ -496,34 +562,6 @@ void Engine::processLoop() {
             while (!lvlSq_.compare_exchange_weak(old, old + sq, std::memory_order_relaxed)) {}
         }
         spectrum.feed(tmp.data(), chunk);
-        // spur filter: hand the confirmed lines to the receiver, relative to the current centre
-        int64_t c = spectrum.currentCenter();
-        const Mode md = mode_.load();
-        if (spurs.version() != spurVer || c != spurCenter || md != spurMode) {
-            spurVer = spurs.version();
-            spurCenter = c;
-            spurMode = md;
-            std::vector<SpurLine> rel;
-            if (spurs.enabled() && c != 0)
-                for (auto l : spurs.lines()) { l.hz -= (double)c; rel.push_back(l); }
-            wideSpur_.setSpurs(rel);
-            wideSpur_.setOccupied(occupied(md, c));
-        } else if (md == Mode::Acars) {
-            wideSpur_.setOccupied(occupied(md, c));  // the channel list may change at any time
-        }
-        // the modes without an analog channel: lines outside the decoder's signal are removed from
-        // the band before the samples go to DAB, dump1090, rtl_433, AIS or ACARS (spectrum and
-        // detector above still see them). The analog modes remove nothing.
-        if (md != Mode::Analog && md != Mode::Idle && spurs.enabled() && spurs.count() > 0) {
-            wideSpur_.processCu8(tmp.data(), chunk, (float)rate_.load());
-            wideActive_.store(wideSpur_.active());
-            std::vector<double> f;
-            for (double r : wideSpur_.working()) f.push_back(r + (double)c);
-            spurs.setFiltered(f);
-        } else {
-            wideActive_.store(0);
-            spurs.setFiltered({});  // nothing removed: nothing hidden
-        }
         SampleSink* s = sink_.load();
         if (s) s->onSamples(tmp.data(), chunk);
     }

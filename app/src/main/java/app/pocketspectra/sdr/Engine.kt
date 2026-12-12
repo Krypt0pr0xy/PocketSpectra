@@ -29,6 +29,9 @@ interface EngineApi {
     fun setPpm(ppm: Int)
     fun setBiasTee(on: Boolean)
     fun setDirectSampling(on: Boolean)
+    fun setTunerFilter(on: Boolean)
+    fun setTunerFilterView(loHz: Long, hiHz: Long, whole: Boolean)
+    fun tunerFilter(): IntArray
     fun setMode(mode: Int)
     fun setVolume(v: Float)
     fun analogTune(hz: Long): Long
@@ -72,15 +75,6 @@ interface EngineApi {
     fun stereoLocked(): Boolean
     fun wfmStatus(): FloatArray
     fun channelSnr(): Float
-    fun setSpurFilter(on: Boolean)
-    fun spurCount(): Int
-    fun spursActive(): Int
-    fun spurCombHz(): Double
-    fun spurReset()
-    fun spurMark(hz: Double, searchHz: Double): DoubleArray
-    fun spurManualAdd(hz: Double, widthHz: Float)
-    fun spurManualRemove(hz: Double)
-    fun spurManualList(): DoubleArray
     fun scanDetect(): FloatArray
     fun squelchOpen(): Boolean
     fun aisPoll(): ByteArray
@@ -135,6 +129,9 @@ object Engine : EngineApi {
     override fun setPpm(ppm: Int) = impl.setPpm(ppm)
     override fun setBiasTee(on: Boolean) = impl.setBiasTee(on)
     override fun setDirectSampling(on: Boolean) = impl.setDirectSampling(on)
+    override fun setTunerFilter(on: Boolean) = impl.setTunerFilter(on)
+    override fun setTunerFilterView(loHz: Long, hiHz: Long, whole: Boolean) = impl.setTunerFilterView(loHz, hiHz, whole)
+    override fun tunerFilter(): IntArray = impl.tunerFilter()
     override fun setMode(mode: Int) = impl.setMode(mode)
     override fun setVolume(v: Float) = impl.setVolume(v)
     override fun analogTune(hz: Long): Long = impl.analogTune(hz)
@@ -178,15 +175,6 @@ object Engine : EngineApi {
     override fun stereoLocked(): Boolean = impl.stereoLocked()
     override fun wfmStatus(): FloatArray = impl.wfmStatus()
     override fun channelSnr(): Float = impl.channelSnr()
-    override fun setSpurFilter(on: Boolean) = impl.setSpurFilter(on)
-    override fun spurCount(): Int = impl.spurCount()
-    override fun spursActive(): Int = impl.spursActive()
-    override fun spurCombHz(): Double = impl.spurCombHz()
-    override fun spurReset() = impl.spurReset()
-    override fun spurMark(hz: Double, searchHz: Double): DoubleArray = impl.spurMark(hz, searchHz)
-    override fun spurManualAdd(hz: Double, widthHz: Float) = impl.spurManualAdd(hz, widthHz)
-    override fun spurManualRemove(hz: Double) = impl.spurManualRemove(hz)
-    override fun spurManualList(): DoubleArray = impl.spurManualList()
     override fun scanDetect(): FloatArray = impl.scanDetect()
     override fun squelchOpen(): Boolean = impl.squelchOpen()
     override fun aisPoll(): ByteArray = impl.aisPoll()
@@ -234,6 +222,9 @@ object Engine : EngineApi {
         override fun setPpm(ppm: Int) = NativeSdr.setPpm(ppm)
         override fun setBiasTee(on: Boolean) = NativeSdr.setBiasTee(on)
         override fun setDirectSampling(on: Boolean) = NativeSdr.setDirectSampling(on)
+        override fun setTunerFilter(on: Boolean) = NativeSdr.setTunerFilter(on)
+        override fun setTunerFilterView(loHz: Long, hiHz: Long, whole: Boolean) = NativeSdr.setTunerFilterView(loHz, hiHz, whole)
+        override fun tunerFilter(): IntArray = NativeSdr.tunerFilter()
         override fun setMode(mode: Int) = NativeSdr.setMode(mode)
         override fun setVolume(v: Float) = NativeSdr.setVolume(v)
         override fun analogTune(hz: Long): Long = NativeSdr.analogTune(hz)
@@ -277,15 +268,6 @@ object Engine : EngineApi {
         override fun stereoLocked(): Boolean = NativeSdr.stereoLocked()
         override fun wfmStatus(): FloatArray = NativeSdr.wfmStatus()
         override fun channelSnr(): Float = NativeSdr.channelSnr()
-        override fun setSpurFilter(on: Boolean) = NativeSdr.setSpurFilter(on)
-        override fun spurCount(): Int = NativeSdr.spurCount()
-        override fun spursActive(): Int = NativeSdr.spursActive()
-        override fun spurCombHz(): Double = NativeSdr.spurCombHz()
-        override fun spurReset() = NativeSdr.spurReset()
-        override fun spurMark(hz: Double, searchHz: Double): DoubleArray = NativeSdr.spurMark(hz, searchHz)
-        override fun spurManualAdd(hz: Double, widthHz: Float) = NativeSdr.spurManualAdd(hz, widthHz)
-        override fun spurManualRemove(hz: Double) = NativeSdr.spurManualRemove(hz)
-        override fun spurManualList(): DoubleArray = NativeSdr.spurManualList()
         override fun scanDetect(): FloatArray = NativeSdr.scanDetect()
         override fun squelchOpen(): Boolean = NativeSdr.squelchOpen()
         override fun aisPoll(): ByteArray = NativeSdr.aisPoll()

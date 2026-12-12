@@ -100,7 +100,6 @@ fun PagerScreen() {
                 markerWidthHz = 12_500,
                 zoom = 8f,
             )
-            if (active) MarkSpurButton(freq, 12_500, Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp))
           }
         }
         item { SectionTitle(tr("Bekannte Kanäle")) }

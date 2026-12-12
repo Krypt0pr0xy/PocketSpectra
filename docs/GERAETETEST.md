@@ -109,11 +109,10 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **E-04** Stereo aus: MONO
 - [ ] **E-05** Bias-T an mit aktivem Verstärker: Empfang besser
 - [ ] **E-06** V3 mit Direct Sampling: Kurzwelle hörbar
-- [ ] **E-10** Störsignal von Hand: im Radio auf eine Störlinie (z. B. Ladegerät) tippen, „Störung“ über dem Spektrum: Meldung mit Frequenz/Breite, Linie in den Einstellungen unter Störungen gelistet; Ton im Kanal unverändert (im demodulierten Kanal wird nie etwas entfernt); auf einem UKW-Sender: „Zu breit“; Löschen wirkt; nach Neustart weiter gelistet
 - [ ] **A-12** Themes: Einstellungen → Darstellung, jedes Theme hell und dunkel antippen: sofort umgestellt, Statusleiste lesbar, Wasserfall/Spektrum/Radar/Karte lesbar, nach Neustart gleiches Theme; „System“ folgt dem Dunkelmodus des Handys
-- [ ] **E-09** Störlinien: Stick am Handy, Bereich um 144,000 MHz (5 × 28,8 MHz): nach etwa 10 s Quarz-Oberwelle erkannt, falls der Stick eine zeigt; TETRA-Band, Flugfunk und 403 MHz je fünf Minuten mit Filter an: keine Linie erkannt, alle Sender im Wasserfall sichtbar; DAB+ mit Ladegerät: Linien außerhalb des Ensembles „entfernt“, Empfang mindestens so gut wie mit Filter aus
 - [ ] **E-08** Karten → Kachelserver: eigene Adresse eintragen, Karte neu öffnen: Kacheln kommen von dort; Feld leeren: wieder OpenStreetMap
 - [ ] **E-11** Gain „Automatisch“, Radio/ISM/AIS starten: unter dem Schalter „Regelt die App selbst: xx dB, Profil …“; Empfang mindestens so gut wie mit festem Gain
+- [ ] **E-12** Tunerfilter (Stick mit R820T/R828D, z. B. V3/V4): Radio NFM auf 145 MHz, Spektrum bei 1×: unter „Tunerfilter eng stellen“ steht „Jetzt 1,95 MHz breit, so breit wie das Band“; Zoom 4× oder Pager (Zoom 8×): schmaler (z. B. 0,70 MHz), im Spektrum fallen nur die Ränder außerhalb der Ansicht ab, der Sender klingt gleich; Bildschirm aus, nach dem Einschalten kurz schmal, dann wieder breit; Umschalten nur ein kurzer Knacks; UKW-Stereo und RDS wie mit Schalter aus; DAB+ mit 1,70 MHz und ACARS mindestens so gut wie mit Schalter aus; Scanner hält wie vorher; Gain „Automatisch“ findet nach dem Umschalten wieder einen ruhigen Wert; mit Zoom 4× übersteuert ein starker Sender 1 MHz neben dem gehörten weniger als mit Schalter aus; V4 auf Kurzwelle (Aufwärtsmischung) hörbar; Direct Sampling, rtl_tcp und ein Stick mit E4000/FC0012: der Text sagt, dass nichts eingestellt wird
 
 **Extras**
 - [ ] **X-01** Bandplan-Eintrag antippen: Radio stellt das Band ein
@@ -142,7 +141,7 @@ Was sich nur am Gerät prüfen lässt:
 
 ## Version 1.11.0: Störlinienfilter
 
-Neu ist E-09 (oben unter „Alle Funktionen“): automatischer Störlinienfilter in den Einstellungen. Mit dem Stick, bei dem der Störkamm (Abstand 731,7 kHz) auftrat, prüfen: Linien werden erkannt und verschwinden, Sender klingen sauberer, echte Sender werden nie als Störung gezählt.
+Neu war E-09: automatischer Störlinienfilter in den Einstellungen (inzwischen entfernt, ersetzt durch den Tunerfilter E-12). Mit dem Stick, bei dem der Störkamm (Abstand 731,7 kHz) auftrat, prüfen: Linien werden erkannt und verschwinden, Sender klingen sauberer, echte Sender werden nie als Störung gezählt.
 
 ## Version 1.10.0: TETRA-Netzanzeige
 

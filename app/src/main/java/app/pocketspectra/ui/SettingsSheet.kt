@@ -28,7 +28,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +48,6 @@ import app.pocketspectra.sdr.Radio
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -163,32 +161,12 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
 
             SectionTitle(tr("Störungen"))
             SwitchRow(
-                tr("Störlinien automatisch entfernen"),
-                tr("Erkennt feste Störlinien von Netzteilen, Ladegeräten und Takten (gleichmäßiger Kamm, Quarz-Oberwellen) und filtert sie aus dem Empfangskanal. Sender werden nicht angetastet."),
-                s.spurFilter,
-            ) { v -> Radio.updateSettings { it.copy(spurFilter = v) } }
-            if (s.spurFilter) {
-                var spur by remember { mutableStateOf(Radio.spurStatus()) }
-                LaunchedEffect(Unit) {
-                    while (true) { spur = Radio.spurStatus(); delay(1000) }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        spurText(spur.first, spur.second, spur.third),
-                        color = TextDim,
-                        fontSize = Type.Caption,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (spur.first > 0) {
-                        androidx.compose.material3.TextButton(onClick = { Radio.spurReset(); spur = Radio.spurStatus() }) { Text(tr("Neu lernen")) }
-                    }
-                }
-            }
-            ManualSpurList()
-            // the own lines are notched by the same filter: switched off, nothing is removed
-            if (!s.spurFilter && Radio.manualSpurs().isNotEmpty()) {
-                Text(tr("Solange der Filter aus ist, werden auch die eigenen Störsignale nicht entfernt."), color = Warn, fontSize = Type.Caption)
-            }
+                tr("Tunerfilter eng stellen"),
+                tr("Stellt das Filter im Tuner so eng, wie die Funktion und der sichtbare Teil des Spektrums erlauben. Starke Sender und Störlinien außerhalb davon erreichen den Stick dann nicht. Was im Empfangskanal liegt, bleibt; die App filtert nichts heraus."),
+                s.tunerFilter,
+            ) { v -> Radio.updateSettings { it.copy(tunerFilter = v) } }
+            val tf by Radio.tunerFilter.collectAsState()
+            tf?.let(::tunerFilterText)?.let { Text(it, color = TextDim, fontSize = Type.Caption) }
 
             SectionTitle(tr("Hardware"))
             SwitchRow(
@@ -379,18 +357,17 @@ fun ReportButton(label: String = tr("Fehlerbericht teilen"), onDone: () -> Unit 
 }
 
 /** Status line of the automatic calibration, e.g. "Zuletzt −2 ppm korrigiert · gemessen an SRF 1, DAB 12C". */
-private fun spurText(lines: Int, active: Int, combHz: Double): String {
-    if (lines == 0) return tr("Keine Störlinien erkannt.")
-    // one line or several: whole sentences per number, the languages inflect the participle too
-    val head = when {
-        lines == 1 -> tr("1 Störlinie erkannt")
-        combHz > 0 -> tr("{0} Störlinien erkannt, Abstand {1} kHz", lines, String.format(app.pocketspectra.i18n.I18n.locale, "%.1f", combHz / 1000))
-        else -> tr("{0} Störlinien erkannt", lines)
-    }
-    return when {
-        active == 1 -> head + " · " + tr("1 im Empfangskanal entfernt")
-        active > 1 -> head + " · " + tr("{0} im Empfangskanal entfernt", active)
-        else -> head
+/** The tuner filter now, e.g. "Jetzt 0,70 MHz breit", or why it cannot be set; null without a stick. */
+private fun tunerFilterText(t: app.pocketspectra.sdr.TunerFilter): String? {
+    val w = String.format(app.pocketspectra.i18n.I18n.locale, "%.2f", t.widthHz / 1e6)
+    return when (t.state) {
+        1 -> tr("Jetzt {0} MHz breit", w)
+        0 -> tr("Jetzt {0} MHz breit, so breit wie das Band", w)
+        -1 -> tr("Dieser Tuner hat kein einstellbares Filter.")
+        -2 -> tr("Über rtl_tcp nicht einstellbar.")
+        -3 -> tr("Bei Direct Sampling liegt kein Tuner im Signalweg.")
+        -4 -> tr("Bei der Wiedergabe gibt es keinen Tuner.")
+        else -> null
     }
 }
 

@@ -270,6 +270,9 @@ void AnalogRx::setDemod(Demod d, int bw) {
     std::lock_guard<std::mutex> l(mtx_);
     demod_ = d;
     bandwidth_ = bw;
+    // WFM: the whole multiplex (RDS at 57 kHz); the narrow modes: the 48 kHz channel stream their
+    // decoders see, or the channel filter if it is wider
+    usedHalf_.store(d == Demod::WFM ? 100000 : std::max(bw / 2, kAudioRate / 2));
     rebuild();
 }
 
@@ -375,11 +378,10 @@ void AnalogRx::onSamples(const uint8_t* cu8, size_t nBytes) {
     }
     cu8ToComplex(cu8, buf_.data(), n);
     nco_.mix(buf_.data(), n);
-    // No spur filter here: inside the channel being demodulated nothing is ever removed (a line
-    // there can be the wanted signal or part of it), outside it the channel filter removes it.
     size_t m = dec1_.process(buf_.data(), n, mid_.data());
     if (demod_ == Demod::WFM && inRate_ == kInputRate) {  // UKW needs the full input
         // channel monitor on the wide input; automatic width with hysteresis
+        wfmMon_.setPassband(passHalf_.load(std::memory_order_relaxed));
         if (wfmMon_.feed(buf_.data(), n, -offsetHz_)) {
             snrOut_.store(wfmMon_.snrDb());
             cnrOut_.store(wfmMon_.cnrDb());
@@ -395,6 +397,7 @@ void AnalogRx::onSamples(const uint8_t* cu8, size_t nBytes) {
     }
     else {
         // the monitor only measures here (no automatic width outside UKW)
+        wfmMon_.setPassband(passHalf_.load(std::memory_order_relaxed));
         if (wfmMon_.feed(buf_.data(), n, -offsetHz_)) snrOut_.store(wfmMon_.snrDb());
         processNarrow(mid_.data(), m, inRate_ == kNarrowRate);
     }

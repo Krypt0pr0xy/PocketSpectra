@@ -64,7 +64,7 @@ Oben wählst du zwischen **Analog** (der Empfänger für alle Bänder) und **DMR
 - mit **‹ ›** um einen Schritt weiter (die Schrittweite steht unter der Anzeige);
 - im **Spektrum** auf ein Signal tippen oder seitlich ziehen. Beim Ziehen bleibt die Ansicht stehen und die rote Markierung folgt dem Finger; nach dem Loslassen gleitet die Ansicht zurück zur Mitte.
 
-**Spektrum zoomen:** mit zwei Fingern auseinander- oder zusammenziehen (bis 16-fach), oder die Lupe oben rechts antippen (1×, 2×, 4×, 8×).
+**Spektrum zoomen:** mit zwei Fingern auseinander- oder zusammenziehen (bis 16-fach), oder die Lupe oben rechts antippen (1×, 2×, 4×, 8×). Herangezoomt stellt die App das Filter im Tuner enger (siehe Einstellungen → Störungen); die Ränder außerhalb der Ansicht werden dann dunkler.
 
 **Modulation:** WFM (UKW-Radio), NFM (Funkgeräte, Amateurfunk), AM (Flugfunk, Mittelwelle), AM-Sync, USB/LSB (Kurzwelle, Amateurfunk), CW (Morse), DSB. Passt die Modulation nicht zum Band, schlägt die App die richtige vor („… empfohlen“).
 
@@ -252,7 +252,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - **Gespeicherte Daten:** DAB+-Senderliste löschen.
 - **Einführung anzeigen:** die Einführung vom ersten Start.
 - **Fehlerbericht teilen:** App-Protokoll und Gerätedaten (ohne Standort und ohne empfangene Nachrichten) zum Verschicken.
-- **Störungen:** Störlinien automatisch entfernen (an) und die von Hand markierten Störsignale. Von Hand markierte gelten für den Stick (bzw. rtl_tcp-Server), an dem sie markiert wurden, und nur, solange der Filter an ist. Wird im Empfangskanal gefiltert, steht im Radio neben SQUELCH „FILTER“ mit der Zahl der Linien; Antippen zeigt sie und schaltet den Filter auf Wunsch aus.
+- **Störungen → Tunerfilter eng stellen** (an): Bei Sticks mit R820T- oder R828D-Tuner (z. B. RTL-SDR Blog V3 und V4) stellt die App das Filter im Tuner so eng, wie die laufende Funktion und der sichtbare Teil des Spektrums es erlauben: beim Radio den Kanal samt dem Abstand zur Stick-Mitte, bei DAB+ das Ensemble, bei ADS-B und 433 MHz das ganze Band. Was das Spektrum gerade zeigt, bleibt immer offen; ist der Bildschirm aus oder das Spektrum herangezoomt, wird das Filter enger. Starke Sender und Störlinien außerhalb des Filters kommen dann gar nicht erst in den Stick. Eine Störlinie im Empfangskanal selbst bleibt: Die App filtert nichts in Software heraus, und das engste Filter des Tuners (350 kHz) ist viel breiter als ein Sprechfunkkanal. Unter dem Schalter steht die Breite gerade. Bei rtl_tcp, Direct Sampling, der Wiedergabe und Sticks mit anderem Tuner (E4000, FC0012, FC0013, FC2580) lässt sich nichts einstellen; das steht dann dort. Ausgeschaltet ist das Filter so breit wie die Abtastrate.
 - **Über Pocket Spectra:** Version, Lizenzen, Datenquellen, Datenschutz.
 - **Nach Updates suchen** (nur in der Testversion vom Branch `apk`): fragt GitHub nach einer neueren Version. „Installieren“ lädt sie, prüft Größe, Prüfsumme, Paketname, Versionsnummer und dass sie mit demselben Schlüssel signiert ist wie die installierte App; erst dann fragt Android. Mit **Beim Start nach Updates suchen** fragt die App bei jedem Start selbst. Store- und F-Droid-Versionen haben diesen Teil nicht.
 

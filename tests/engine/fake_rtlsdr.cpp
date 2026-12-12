@@ -17,6 +17,8 @@ std::atomic<bool> slowControl{false};
 std::atomic<int64_t> txFreq{0};
 std::atomic<int64_t> lastFreq{-1};  // last frequency sent to the stick
 std::atomic<bool> hang{false};
+std::atomic<int64_t> lastBw{-1};
+std::atomic<int> bwCalls{0};
 }
 using namespace std::chrono;
 static int ctl() {
@@ -44,6 +46,7 @@ int rtlsdr_set_bias_tee(rtlsdr_dev_t*, int) { return ctl(); }
 int rtlsdr_set_direct_sampling(rtlsdr_dev_t*, int) { return ctl(); }
 int rtlsdr_set_center_freq(rtlsdr_dev_t* d, uint32_t f) { d->freq = f; fake::lastFreq = f; return ctl(); }
 int rtlsdr_set_sample_rate(rtlsdr_dev_t* d, uint32_t r) { d->rate = r; return ctl(); }
+int rtlsdr_set_tuner_bandwidth(rtlsdr_dev_t*, uint32_t bw) { fake::lastBw = bw; fake::bwCalls++; return ctl(); }
 int rtlsdr_reset_buffer(rtlsdr_dev_t*) { return ctl(); }
 int rtlsdr_cancel_async(rtlsdr_dev_t* d) { d->cancel = true; return 0; }
 int rtlsdr_read_async(rtlsdr_dev_t* d, rtlsdr_read_async_cb_t cb, void* ctx, uint32_t, uint32_t len) {

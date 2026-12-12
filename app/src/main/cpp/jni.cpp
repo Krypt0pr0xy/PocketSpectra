@@ -418,6 +418,18 @@ JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
 JNIEXPORT void JNICALL FN(setNoiseReduction)(JNIEnv*, jobject, jint level) { E().analog.setNoiseReduction(level); }
 JNIEXPORT void JNICALL FN(setBiasTee)(JNIEnv*, jobject, jboolean on) { E().setBiasTee(on); }
 JNIEXPORT void JNICALL FN(setDirectSampling)(JNIEnv*, jobject, jboolean on) { E().setDirectSampling(on); }
+// Tuner IF filter: narrow on/off, the part of the band the display shows (or all of it), state and width
+JNIEXPORT void JNICALL FN(setTunerFilter)(JNIEnv*, jobject, jboolean on) { E().setTunerFilter(on); }
+JNIEXPORT void JNICALL FN(setTunerFilterView)(JNIEnv*, jobject, jlong lo, jlong hi, jboolean whole) { E().setTunerFilterView(lo, hi, whole); }
+JNIEXPORT jintArray JNICALL FN(tunerFilter)(JNIEnv* env, jobject) {
+    int v[2];
+    E().tunerFilter(v);
+    jint j[2] = {v[0], v[1]};
+    jintArray r = env->NewIntArray(2);
+    if (!r) return nullptr;
+    env->SetIntArrayRegion(r, 0, 2, j);
+    return r;
+}
 JNIEXPORT void JNICALL FN(setMode)(JNIEnv*, jobject, jint m) { E().setMode((Mode)m); }
 JNIEXPORT void JNICALL FN(setVolume)(JNIEnv*, jobject, jfloat v) { E().audio.setVolume(v); }
 
@@ -468,43 +480,6 @@ JNIEXPORT jfloatArray JNICALL FN(wfmStatus)(JNIEnv* env, jobject) {
 }
 // SNR of the analog channel in dB (NaN right after tuning or a mode change)
 JNIEXPORT jfloat JNICALL FN(channelSnr)(JNIEnv*, jobject) { return E().analog.snrDb(); }
-// Spur filter: on/off, confirmed lines, notches working on the current channel, comb spacing, forget all
-JNIEXPORT void JNICALL FN(setSpurFilter)(JNIEnv*, jobject, jboolean on) { E().spurs.setEnabled(on); }
-JNIEXPORT jint JNICALL FN(spurCount)(JNIEnv*, jobject) { return E().spurs.count(); }
-JNIEXPORT jint JNICALL FN(spursActive)(JNIEnv*, jobject) { return E().spursActive(); }
-JNIEXPORT jdouble JNICALL FN(spurCombHz)(JNIEnv*, jobject) { return E().spurs.combHz(); }
-JNIEXPORT void JNICALL FN(spurReset)(JNIEnv*, jobject) { E().spurs.reset(); }
-// Active lines for the display: [hz, width Hz, level dBFS, origin (0 automatic, 1 marked by hand),
-// filtered (1: removed from the signal right now and hidden in the waterfall, 0: listed only)] per line
-JNIEXPORT jdoubleArray JNICALL FN(spurLines)(JNIEnv* env, jobject) {
-    std::vector<jdouble> v;
-    for (auto& a : E().spurs.active()) {
-        v.push_back(a.hz); v.push_back(a.widthHz); v.push_back(a.levelDb); v.push_back(a.manual ? 1 : 0); v.push_back(a.filtered ? 1 : 0);
-    }
-    jdoubleArray r = env->NewDoubleArray((jsize)v.size());
-    if (!r) return nullptr;
-    env->SetDoubleArrayRegion(r, 0, (jsize)v.size(), v.data());
-    return r;
-}
-// Marking by hand: [code, hz, width Hz, dB above noise]; restore, remove, list [hz, width, ...]
-JNIEXPORT jdoubleArray JNICALL FN(spurMark)(JNIEnv* env, jobject, jdouble hz, jdouble searchHz) {
-    SpurMark m = E().spurs.mark(hz, searchHz);
-    jdouble v[4] = {(jdouble)m.code, m.hz, m.widthHz, m.promDb};
-    jdoubleArray r = env->NewDoubleArray(4);
-    if (!r) return nullptr;
-    env->SetDoubleArrayRegion(r, 0, 4, v);
-    return r;
-}
-JNIEXPORT void JNICALL FN(spurManualAdd)(JNIEnv*, jobject, jdouble hz, jfloat width) { E().spurs.addManual(hz, width); }
-JNIEXPORT void JNICALL FN(spurManualRemove)(JNIEnv*, jobject, jdouble hz) { E().spurs.removeManual(hz); }
-JNIEXPORT jdoubleArray JNICALL FN(spurManualList)(JNIEnv* env, jobject) {
-    std::vector<jdouble> v;
-    for (auto& l : E().spurs.manualLines()) { v.push_back(l.hz); v.push_back(l.widthHz); }
-    jdoubleArray r = env->NewDoubleArray((jsize)v.size());
-    if (!r) return nullptr;
-    env->SetDoubleArrayRegion(r, 0, (jsize)v.size(), v.data());
-    return r;
-}
 JNIEXPORT jboolean JNICALL FN(squelchOpen)(JNIEnv*, jobject) { return E().analog.squelchOpen(); }
 // AIS frames: records of [channel u8][level dB i8][length u16 LE][payload]
 JNIEXPORT jbyteArray JNICALL FN(aisPoll)(JNIEnv* env, jobject) {

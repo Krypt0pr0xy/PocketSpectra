@@ -5,7 +5,6 @@
 // welle.io's KISS FFT, whose unprefixed symbols are linked; Codec 2 exports a directory with a
 // kiss_fft.h of its own, so the bare name would depend on the order of the include paths
 #include "libs/kiss_fft/kiss_fft.h"
-#include "spur_filter.h"
 
 // The spectrum does not transform every sample: at 2.4 MS/s that would be ~2300 FFTs per second.
 // It takes one 1024-sample frame, skips hopSkip_ samples, and averages kAvg FFTs per frame shown.
@@ -35,7 +34,6 @@ Spectrum::~Spectrum() { kiss_fft_free(cfg_); }
 void Spectrum::setSampleRate(uint32_t fs) {
     std::lock_guard<std::mutex> l(mtx_);
     // samples to skip between FFT frames so we compute roughly kFps*kAvg FFTs per second
-    fs_ = fs;
     long perFft = (long)fs / (kFps * kAvg);
     hopSkip_ = (int)std::max<long>(0, perFft - N);
     fill_ = 0;
@@ -97,11 +95,6 @@ void Spectrum::compute() {
     for (int i = 0; i < N; i++) {
         int src = (i + N / 2) % N;  // fftshift
         back_[i] = 10.f * std::log10(acc_[src] * scale + 1e-12f);
-    }
-    // the spur detector runs without mtx_: getSpectrum()/peekSpectrum() from Kotlin must not wait for it
-    if (spurs_) {
-        spurs_->feed(back_.data(), N, curTag_, fs_);
-        spurs_->hide(back_.data(), N, curTag_, fs_);
     }
     // hide the DC spike of the RTL2832 by interpolating the centre bins
     back_[N / 2] = 0.5f * (back_[N / 2 - 2] + back_[N / 2 + 2]);
