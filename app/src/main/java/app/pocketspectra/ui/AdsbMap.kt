@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -86,6 +87,7 @@ fun AircraftMap(
     val overlay = remember { AircraftOverlay(ctx.resources.displayMetrics.density) }
     val base = remember { BaseMapOverlay(ctx.resources.displayMetrics.density) }
     val state = remember { object { var centered = false; var focusKey = 0 } }
+    val me by OwnPosition.fix.collectAsState()
     var online by remember { mutableStateOf(isOnline(ctx)) }
     var mode by remember { mutableStateOf("") }
     val tiles = remember { onlineTiles(app.pocketspectra.sdr.Radio.prefs.tileServer) }
@@ -164,6 +166,7 @@ fun AircraftMap(
             overlay.aircraft = aircraft
             overlay.tracks = tracks
             overlay.home = home
+            overlay.me = me
             overlay.rings = rings
             overlay.selected = selected
             overlay.onSelect = onSelect

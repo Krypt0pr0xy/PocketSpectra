@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -85,12 +86,13 @@ fun AircraftMap(
     var zoom by remember { mutableStateOf(8.0) }
     var center by remember { mutableStateOf(MapView.worldPx(51.0, 10.0, 8.0)) }   // world pixels at [zoom]
     var size by remember { mutableStateOf(IntSize.Zero) }
+    val me by OwnPosition.fix.collectAsState()
     var online by remember { mutableStateOf(true) }
     var redraw by remember { mutableIntStateOf(0) }
     val state = remember { object { var centered = false; var focusKey = 0 } }
     tiles.onLoaded = { redraw++ }
 
-    overlay.aircraft = aircraft; overlay.tracks = tracks; overlay.home = home
+    overlay.aircraft = aircraft; overlay.tracks = tracks; overlay.home = home; overlay.me = me
     overlay.rings = rings; overlay.selected = selected; overlay.onSelect = onSelect
 
     LaunchedEffect(Unit) {

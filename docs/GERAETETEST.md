@@ -68,6 +68,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **F-04** Radar zeigt Entfernung und Richtung
 - [ ] **F-06** ADS-B: oben SNR (ohne Flugzeuge 0 dB); Flugzeug-Details mit SNR
 - [ ] **F-07** Karten → Offline-Straßenkarte laden, danach ohne Netz sichtbar
+- [ ] **F-10** Karte verschieben, Knopf „Zum eigenen Standort“ (unter „Karten“): Karte springt auf den letzten bekannten Standort und nach einigen Sekunden auf den aktuellen, blauer Punkt mit Genauigkeitskreis, Zoom bleibt; beim ersten Mal Frage nach der Erlaubnis; Standort ausgeschaltet: Hinweis; auch auf AIS, APRS, Sonden
 - [ ] **F-09** Gain „Automatisch“: Titelzeile zeigt „Gain auto xx dB“; nach 1–2 min mindestens so viele Nachrichten/s wie mit festem Gain
 
 **433 MHz**

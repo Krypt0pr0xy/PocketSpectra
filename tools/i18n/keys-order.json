@@ -5554,5 +5554,33 @@
 [
 "Foto",
 "ui/AircraftDetail.kt:35"
+],
+[
+"Kein Standort bekannt. Eingeben unter Digital → Satelliten → Standort.",
+"ui/MapControls.kt:60"
+],
+[
+"Zum eigenen Standort",
+"ui/MapControls.kt:89"
+],
+[
+"Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät, ausgenommen das, was oben unter „Internetzugriffe“ als gesendet genannt ist; die Flugzeugabfrage ist ausgeschaltet, bis du sie einschaltest. Dein Standort (Satellitenvorhersage, Entfernungen, Karten) bleibt auf dem Gerät. Neu bestimmt wird er nur, wenn du auf einer Karte „Zum eigenen Standort“ tippst: einmal, über den Standortdienst des Geräts (der dafür je nach Einstellung selbst online gehen kann).",
+"ui/About.kt:184"
+],
+[
+"Standort ist ausgeschaltet. Die Karte zeigt den zuletzt bekannten Standort.",
+"ui/MapControls.kt:78"
+],
+[
+"Standort ist ausgeschaltet. Einschalten oder unter Digital → Satelliten → Standort eingeben.",
+"ui/MapControls.kt:79"
+],
+[
+"Ohne Standort-Erlaubnis zeigt die Karte den zuletzt bekannten Standort.",
+"ui/MapControls.kt:80"
+],
+[
+"Kein aktueller Standort empfangen. Die Karte zeigt den zuletzt bekannten.",
+"ui/MapControls.kt:81"
 ]
 ]

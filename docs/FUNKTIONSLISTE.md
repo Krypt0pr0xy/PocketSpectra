@@ -115,6 +115,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | F-07 | Offline-Straßenkarten laden | ADS-B → Karten | `ui:F-07` `galerie:g19_offline_karten` | ja |
 | F-08 | Flugzeuge bleiben nach der letzten Nachricht 10 min in Liste und Karte, mit den zuletzt bekannten Werten (Rufzeichen, Höhe, Position); nach 1 min ohne Nachricht abgeblendet mit „Zuletzt gehört vor n min“ | ADS-B | `junit:AdsbTest` | – |
 | F-09 | Eigene Verstärkungsregelung bei „Automatisch“: Pegel und Übersteuerung des Sticks gemessen, Gain in Tuner-Stufen nachgeführt (Rauschen ca. −30 dBFS wie dump1090-fa), je Stick gespeichert, Anzeige „Gain auto“ | ADS-B | `junit:AutoGainTest` | ja |
+| F-10 | Knopf „Zum eigenen Standort“ unter „Karten“ auf jeder Karte (ADS-B, AIS, APRS, Sonden), wie in Karten-Apps: Mitte sofort auf den letzten bekannten oder eingegebenen Standort, dann einmal auf den aktuellen (eine Anfrage beim Standortdienst, ungefährer Standort, kein Nachführen), blauer Punkt mit Genauigkeitskreis; Zoom und Auswahl bleiben; ohne Erlaubnis die Frage wie bei „Bestimmen“; Standort aus, Erlaubnis abgelehnt oder kein Standort: Hinweis; Linux: eingegebener Standort | ADS-B, AIS, APRS, Sonden | `junit:MapCentreTest` `ui:F-10` | ja |
 
 ## I – 433 MHz
 
