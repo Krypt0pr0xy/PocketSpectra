@@ -171,7 +171,7 @@ fun TetraScreen() {
         }
         item {
             Text(
-                tr("Die Anzeige liest nur die Kenndaten, die jede Basisstation für alle Geräte aussendet; Gespräche, Teilnehmer und Kurznachrichten liest sie nicht. Ob eine Zelle Verschlüsselung ankündigt, steht bei der Zelle. In Deutschland dürfen Nachrichten, die nicht für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, nicht abgehört werden (§ 5 Abs. 1 TDDDG); in anderen Ländern können andere Regeln gelten."),
+                tr("Die Anzeige liest nur die Kenndaten, die jede Basisstation für alle Geräte aussendet; Gespräche, Teilnehmer und Kurznachrichten liest sie nicht. Ob eine Zelle Verschlüsselung ankündigt, steht bei der Zelle. In Deutschland dürfen Nachrichten, die nicht für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, weder abgehört noch in vergleichbarer Weise zur Kenntnis genommen werden, und ihr Inhalt und ihr Empfang dürfen niemandem mitgeteilt werden, auch nach unbeabsichtigtem Empfang; beides ist strafbar (§ 5 Abs. 1 und 2, § 27 Abs. 1 Nr. 1 und 2 TDDDG). In anderen Ländern gelten eigene Regeln; für die Einhaltung der Gesetze am Ort der Nutzung bist du selbst verantwortlich."),
                 color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 8.dp),
             )
         }

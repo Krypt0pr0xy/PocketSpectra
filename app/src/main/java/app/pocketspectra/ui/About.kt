@@ -182,7 +182,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     )
                     SectionTitle(tr("Rechtliches"))
                     Text(
-                        tr("In Deutschland darfst du mit einem Funkempfänger nur Nachrichten abhören, die für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, zum Beispiel Rundfunk und Amateurfunk (§ 5 Abs. 1 TDDDG). Andere Nachrichten abzuhören ist strafbar (§ 27 Abs. 1 Nr. 1 TDDDG); ihren Inhalt und die Tatsache ihres Empfangs darfst du niemandem mitteilen (§ 5 Abs. 2 TDDDG). In anderen Ländern können andere Regeln gelten. Für die Einhaltung der Gesetze am Ort der Nutzung bist du selbst verantwortlich."),
+                        tr("In Deutschland darfst du mit einem Funkempfänger nur Nachrichten abhören oder in vergleichbarer Weise zur Kenntnis nehmen (zum Beispiel als dekodierten Text), die für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, etwa Rundfunk und Amateurfunk (§ 5 Abs. 1 TDDDG); bei anderen Nachrichten ist das strafbar (§ 27 Abs. 1 Nr. 1 TDDDG). Den Inhalt anderer Nachrichten und die Tatsache ihres Empfangs darfst du niemandem mitteilen, auch wenn du sie unbeabsichtigt empfangen hast; auch das ist strafbar (§ 5 Abs. 2, § 27 Abs. 1 Nr. 2 TDDDG). Unabhängig davon stellt § 201 Abs. 1 Nr. 1 StGB unter Strafe, unbefugt das nichtöffentlich gesprochene Wort eines anderen auf einen Tonträger aufzunehmen. In anderen Ländern gelten eigene Regeln. Für die Einhaltung der Gesetze am Ort der Nutzung bist du selbst verantwortlich."),
                         fontSize = Type.Label, color = TextDim,
                     )
                     Spacer(Modifier.padding(8.dp))

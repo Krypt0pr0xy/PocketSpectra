@@ -47,12 +47,15 @@ Die eingecheckten Programme in `app/src/main/jniLibs` sind die, die der GitHub-R
 | Bibliothek | Upstream | Version | Lizenz (SPDX) | Zweck |
 |---|---|---|---|---|
 | OpenJDK-Laufzeit (per jlink aus dem JDK 21, mit dem gebaut wird; in der CI Eclipse Temurin 21) | https://adoptium.net, https://openjdk.org | 21 | GPL-2.0-only WITH Classpath-exception-2.0 | Java-Laufzeit im Paket |
-| Compose Multiplatform, Skiko | Maven `org.jetbrains.compose`, `org.jetbrains.skiko` | 1.10.3 | Apache-2.0 | Oberfläche |
+| Compose Multiplatform | Maven `org.jetbrains.compose` | 1.10.3 | Apache-2.0 | Oberfläche |
+| Skiko | Maven `org.jetbrains.skiko` (von Compose 1.10.3 verlangt) | 0.9.37.4 | Apache-2.0 | Zeichnen mit Skia |
 | Skia | in Skiko | – | BSD-3-Clause | Zeichnen |
 | kotlinx-coroutines-swing | Maven `org.jetbrains.kotlinx` | 1.10.2 | Apache-2.0 | Nebenläufigkeit |
 | JSON-java (org.json) | Maven `org.json:json` | 20240303 | Public Domain | JSON (ersetzt Androids org.json) |
 
 osmdroid, mapsforge, Coil und AndroidX sind nicht im Linux-Paket; an ihrer Stelle stehen eigene Ersatzklassen in `desktop/src/shim`.
+
+Die Java-Laufzeit steht unter der GPL-2.0 (mit Classpath-Ausnahme). Abschnitt 3 der GPL-2.0 verlangt, dass ein Programm in ausführbarer Form zusammen mit seinem vollständigen Quelltext weitergegeben wird oder mit einem schriftlichen, mindestens drei Jahre gültigen Angebot, ihn zu liefern; wer das Programm an einem Ort zum Herunterladen anbietet, erfüllt das, indem er den Quelltext am selben Ort genauso anbietet. Der Quelltext der Laufzeit, die die CI verwendet (Eclipse Temurin 21), liegt bei Adoptium unter https://github.com/adoptium/jdk21u (Spiegel des OpenJDK-Quelltexts, Tag der jeweiligen Version), der von OpenJDK unter https://github.com/openjdk/jdk21u; mit einem anderen JDK gebaut gilt dessen Quelle. Die Lizenz- und Drittanbieterhinweise der Laufzeit (Verzeichnis `legal/` des jlink-Abbilds) liegen im Paket bei der Laufzeit; den genauen Pfad im installierten Paket (vermutlich `/opt/pocketspectra/lib/runtime/legal/`) und ob das Release den Quelltext der Laufzeit am selben Ort anbieten muss, prüft der Entwickler an einem gebauten Paket.
 
 ## Lokale Änderungen
 

@@ -142,7 +142,7 @@ Die externen Decoder laufen als eigene Prozesse. Stürzt einer ab, läuft die Ap
 
 ## Lizenz
 
-Die App (Oberfläche und `libpocketspectra.so`) steht als Ganzes unter **GPL-3.0-or-later**, Lizenztext in [LICENSE](LICENSE). Die fünf mitgelieferten Programme (rtl_433, dump1090, multimon-ng, meteor_demod, meteor_decode) sind eigenständige Programme unter ihren eigenen Lizenzen; rtl_433 steht wegen des enthaltenen Mongoose insgesamt nur unter GPL Version 2. Der Grund: In `libpocketspectra.so` sind Dateien aus welle.io gelinkt, die unter GPL-3.0-or-later stehen, und die Bibliotheken unter Apache-2.0 und LGPL-3.0 vertragen sich mit GPLv3, aber nicht mit GPLv2.
+Die App (Oberfläche und `libpocketspectra.so`) steht als Ganzes unter **GPL-3.0-or-later**, Lizenztext in [LICENSE](LICENSE). Der Grund: In `libpocketspectra.so` sind Dateien aus welle.io gelinkt, die unter GPL-3.0-or-later stehen, und die Bibliotheken unter Apache-2.0 und LGPL-3.0 vertragen sich mit GPLv3, aber nicht mit GPLv2. Die fünf mitgelieferten Programme (rtl_433, dump1090, multimon-ng, meteor_demod, meteor_decode) sind eigenständige Programme unter ihren eigenen Lizenzen; rtl_433 steht wegen des enthaltenen Mongoose insgesamt nur unter GPL Version 2.
 
 Der eigene Code von Pocket Spectra (alle Dateien mit `SPDX-License-Identifier: GPL-2.0-or-later`) bleibt unter GPL-2.0-or-later: Wer nur diese Dateien übernimmt, darf sie weiterhin nach GPL Version 2 oder später verwenden. Der Text der GPLv2 liegt in [LICENSES/GPL-2.0-or-later.txt](LICENSES/GPL-2.0-or-later.txt).
 
