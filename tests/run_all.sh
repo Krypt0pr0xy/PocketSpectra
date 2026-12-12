@@ -311,7 +311,7 @@ print('   OK   Ton dekodiert (%s Abtastwerte, RMS %s)'%(m.group(1),m.group(2)) i
       D=$(stage ism common.h fifo_writer.h fifo_writer.cpp); cp $T/ism/feed.cpp $D/
       g++ -O2 -std=c++17 -I$D -o $D/feed $D/feed.cpp $D/fifo_writer.cpp -pthread
       rm -f $D/fifo; mkfifo $D/fifo
-      $H/rtl_433/src/rtl_433 -r cu8:$D/fifo -s 250k -F json -M level -C si 2>/dev/null > $D/out.json &
+      $H/rtl_433/src/rtl_433 -r cu8:$D/fifo -s 250k -F json -M level -C si -Y autolevel 2>/dev/null > $D/out.json &
       sleep 0.3; $D/feed $D/fifo $T/data/nexus_433.92M_250k.cu8 $T/data/acurite3n1_433.92M_250k.cu8 2>/dev/null; wait
       python3 -I -c "
 import json,sys
@@ -322,7 +322,18 @@ import json,sys
 got=[json.loads(l) for l in open(sys.argv[1]) if l.strip()]
 want=[('Nexus-TH',201,'temperature_C',29.4),('Acurite-3n1',7992,'temperature_C',-0.944)]
 miss=[w for w in want if not any(o.get('model')==w[0] and o.get('id')==w[1] and abs(o.get(w[2],1e9)-w[3])<0.05 for o in got)]
-print('   OK   beide Sensoren mit Kennung und Temperatur' if not miss else '   FAIL fehlt: %s'%miss); sys.exit(1 if miss else 0)" $D/out.json ;;
+print('   OK   beide Sensoren mit Kennung und Temperatur' if not miss else '   FAIL fehlt: %s'%miss); sys.exit(1 if miss else 0)" $D/out.json
+      # weak sensor at the noise floor the app's gain control holds (about -31 dBFS): 18 dB weaker,
+      # after 3 s of noise; the fixed detection level of rtl_433 (-12 dB) would miss it
+      python3 -I -c "
+import random,sys
+random.seed(1); d=open(sys.argv[1],'rb').read()
+q=lambda v: max(0,min(255,int(round(v))))
+noise=bytes(q(127.5+random.gauss(0,2.5)) for _ in range(2*750000))
+weak=bytes(q((b-127.5)*0.12+127.5+random.gauss(0,2.5)) for b in d)
+open(sys.argv[2],'wb').write(noise+weak+noise)" $T/data/nexus_433.92M_250k.cu8 $D/weak.cu8
+      n=$($H/rtl_433/src/rtl_433 -r cu8:$D/weak.cu8 -s 250k -F json -Y autolevel 2>/dev/null | grep -c Nexus-TH)
+      if [ "$n" -ge 1 ]; then echo "   OK   schwacher Sensor (-18 dB, Rauschen -31 dBFS): $n Telegramme"; else echo "   FAIL schwacher Sensor nicht dekodiert"; false; fi ;;
     adsb)
       host_tools
       D=$H/adsb; mkdir -p $D/json; rm -rf $D/json/* $D/fifo; mkfifo $D/fifo

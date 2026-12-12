@@ -58,6 +58,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **B-01** DAB+ Suchlauf: Sender werden gefunden
 - [ ] **B-02** DAB+-Sender: Ton, Radiotext, Slideshow
 - [ ] **B-03** Favorit setzen, Suchfeld filtert
+- [ ] **B-04** Gain „Automatisch“: unter dem Sender steht „Gain auto xx dB“, nach einigen Sekunden stabil; SNR nicht schlechter als mit festem Gain
 
 **ADS-B**
 - [ ] **F-01** ADS-B starten: Flugzeuge in der Liste
@@ -66,11 +67,13 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **F-04** Radar zeigt Entfernung und Richtung
 - [ ] **F-06** ADS-B: oben SNR (ohne Flugzeuge 0 dB); Flugzeug-Details mit SNR
 - [ ] **F-07** Karten → Offline-Straßenkarte laden, danach ohne Netz sichtbar
+- [ ] **F-09** Gain „Automatisch“: Titelzeile zeigt „Gain auto xx dB“; nach 1–2 min mindestens so viele Nachrichten/s wie mit festem Gain
 
 **433 MHz**
 - [ ] **I-01** 433 MHz Geräte erkennen: Funkthermometer erscheint
 - [ ] **I-02** Band 868,3 MHz wählen und starten
 - [ ] **I-03** Signalanalyse mit Funkfernbedienung: Pulse und Vorschlag
+- [ ] **I-04** 433 MHz „Geräte erkennen“, Funkfernbedienung drücken: nach ≤10 s „n Funksignale empfangen, davon 0 …“ mit Knopf „Signalanalyse“
 
 **Digital**
 - [ ] **G-01** Pager auf DAPNET 439,9875 MHz: Funkrufe kommen an
@@ -110,6 +113,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **A-12** Themes: Einstellungen → Darstellung, jedes Theme hell und dunkel antippen: sofort umgestellt, Statusleiste lesbar, Wasserfall/Spektrum/Radar/Karte lesbar, nach Neustart gleiches Theme; „System“ folgt dem Dunkelmodus des Handys
 - [ ] **E-09** Störlinien automatisch (Schalter an): Stick am Handy, Bereich um 144,000 MHz (5 × 28,8 MHz), auch mit eingestellter ppm-Korrektur: nach etwa 10 s Quarz-Oberwelle erkannt, falls der Stick eine zeigt; sie bleibt im Wasserfall sichtbar und im Kanal hörbar (wird nur gemeldet); der Scanner hält auf ihr nicht an; TETRA-Band, Flugfunk und 403 MHz je fünf Minuten: keine Linie erkannt; DAB+ mit Ladegerät: Linien außerhalb des Ensembles „entfernt“, Empfang mindestens so gut wie mit Schalter aus
 - [ ] **E-08** Karten → Kachelserver: eigene Adresse eintragen, Karte neu öffnen: Kacheln kommen von dort; Feld leeren: wieder OpenStreetMap
+- [ ] **E-11** Gain „Automatisch“, Radio/ISM/AIS starten: unter dem Schalter „Regelt die App selbst: xx dB, Profil …“; Empfang mindestens so gut wie mit festem Gain
 
 **Extras**
 - [ ] **X-01** Bandplan-Eintrag antippen: Radio stellt das Band ein

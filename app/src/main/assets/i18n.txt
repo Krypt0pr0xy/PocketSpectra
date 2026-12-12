@@ -1905,6 +1905,24 @@ es Archivo no legible: {0}
 fr Fichier illisible : {0}
 pt Arquivo ilegível: {0}
 zh 文件无法读取：{0}
+@ Pakete
+en Packets
+es Paquetes
+fr Paquets
+pt Pacotes
+zh 数据包
+@ Satellit
+en Satellite
+es Satélite
+fr Satellite
+pt Satélite
+zh 卫星
+@ Analog
+en Analogue
+es Analógico
+fr Analogique
+pt Analógico
+zh 模拟
 @ FIFO-Fehler: {0}
 en FIFO error: {0}
 es Error de FIFO: {0}
@@ -2706,6 +2724,12 @@ es Radar
 fr Radar
 pt Radar
 zh 雷达
+@ Gain auto {0} dB
+en Gain auto {0} dB
+es Ganancia auto {0} dB
+fr Gain auto {0} dB
+pt Ganho auto {0} dB
+zh 自动增益 {0} dB
 @ 1090 MHz · ADS-B · Antenne ca. 7 cm, frei am Fenster
 en 1090 MHz · ADS-B · antenna about 7 cm, clear at the window
 es 1090 MHz · ADS-B · antena de unos 7 cm, despejada junto a la ventana
@@ -2748,6 +2772,12 @@ es Inicia la recepción para ver aviones cercanos.
 fr Démarrez la réception pour voir les avions à proximité.
 pt Inicie a recepção para ver aviões por perto.
 zh 开始接收以查看附近的飞机。
+@ Zuletzt gehört vor {0} min
+en Last heard {0} min ago
+es Oído por última vez hace {0} min
+fr Entendu pour la dernière fois il y a {0} min
+pt Ouvido pela última vez há {0} min
+zh {0} 分钟前最后收到
 @ am Boden
 en on the ground
 es en tierra
@@ -2975,12 +3005,6 @@ en Packet
 es Paquete
 fr Paquet
 pt Pacote
-zh 数据包
-@ Pakete
-en Packets
-es Paquetes
-fr Paquets
-pt Pacotes
 zh 数据包
 @ APRS · Amateurfunk-Positionen
 en APRS · amateur radio positions
@@ -3999,6 +4023,12 @@ es Inicia la recepción para encontrar dispositivos a tu alrededor.
 fr Démarrez la réception pour trouver les appareils alentour.
 pt Inicie a recepção para encontrar dispositivos ao redor.
 zh 开始接收以查找周围的设备。
+@ {0} Funksignale empfangen, davon {1} von einem bekannten Gerät. Unbekannte Signale (z. B. Fernbedienungen, Funkgeräte, LoRa) zeigt die Signalanalyse.
+en {0} radio signals received, {1} of them from a known device. Unknown signals (e.g. remote controls, radios, LoRa) are shown by the signal analysis.
+es {0} señales de radio recibidas, {1} de ellas de un dispositivo conocido. Las señales desconocidas (p. ej. mandos, radios, LoRa) se ven en el análisis de señales.
+fr {0} signaux radio reçus, dont {1} d'un appareil connu. Les signaux inconnus (télécommandes, radios, LoRa…) apparaissent dans l'analyse des signaux.
+pt {0} sinais de rádio recebidos, {1} deles de um dispositivo conhecido. Sinais desconhecidos (ex. controles remotos, rádios, LoRa) aparecem na análise de sinais.
+zh 已收到 {0} 个无线信号，其中 {1} 个来自已知设备。未知信号（如遥控器、对讲机、LoRa）可在信号分析中查看。
 @ Temperatur
 en Temperature
 es Temperatura
@@ -6201,6 +6231,12 @@ es Recomendada para empezar
 fr Recommandé pour commencer
 pt Recomendado para começar
 zh 建议初次使用
+@ Regelt die App selbst: {0} dB, Profil {1}
+en Controlled by the app: {0} dB, profile {1}
+es Lo regula la app: {0} dB, perfil {1}
+fr Réglé par l'appli : {0} dB, profil {1}
+pt Controlado pelo app: {0} dB, perfil {1}
+zh 由应用调节：{0} dB，配置 {1}
 @ Zu viel Gain übersteuert (viele Geistersignale), zu wenig macht leise Sender unhörbar.
 en Too much gain overloads (many ghost signals), too little makes weak stations inaudible.
 es Demasiada ganancia satura (muchas señales fantasma), poca hace inaudibles las emisoras débiles.
@@ -6726,12 +6762,6 @@ es hacia {0}°
 fr vers {0}°
 pt rumo a {0}°
 zh 朝 {0}°
-@ Satellit
-en Satellite
-es Satélite
-fr Satellite
-pt Satélite
-zh 卫星
 @ Batterie %.1f V
 en Battery %.1f V
 es Batería %.1f V
@@ -7442,12 +7472,6 @@ es Dirección {0}
 fr Adresse {0}
 pt Endereço {0}
 zh 地址 {0}
-@ Analog
-en Analogue
-es Analógico
-fr Analogique
-pt Analógico
-zh 模拟
 @ Auto · {0} kHz
 @ Updates dieser Testversion
 en Updates of this test build

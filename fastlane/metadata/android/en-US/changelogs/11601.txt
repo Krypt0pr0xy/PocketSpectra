@@ -1,0 +1,1 @@
+• 433 MHz: sensors are now decoded with weak signals too (detection level follows the noise; with the new gain control they were missed). New: how many radio signals arrive and how many come from a known device, with a jump to the signal analysis.
