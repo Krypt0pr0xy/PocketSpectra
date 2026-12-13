@@ -112,7 +112,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
             val scrollers = compose.onAllNodes(hasScrollAction())
             for (i in scrollers.fetchSemanticsNodes().indices) if (runCatching { scrollers[i].performScrollToNode(m) }.isSuccess) break
         }
-        compose.onAllNodes(m)[0].performClick()
+        compose.onAllNodes(m)[0].apply { runCatching { performScrollTo() } }.performClick()
         compose.waitForIdle()
     }
 
@@ -152,7 +152,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
     @Test fun voiceWfmFeatures() {
         start(Function.RADIO, Demod.WFM, 0, bandwidth = 0)
         see("V-05", "UKW hat einen eigenen Wert")
-        see("V-07", "Auto wird bei einem starken Nachbarsender")
+        see("V-07", "Auto wird bei starkem Nachbarn")
         done()
     }
 
@@ -248,9 +248,9 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         click("VDL2"); see("G-12", "VDL2")
         click("FT8"); see("G-16", "FT8 / FT4"); see("G-17", "20 m"); see("G-18", "Stationen (")
         click("DCF77"); see("G-24", "Zeitzeichen der PTB"); see("G-24", "Mithören")
-        click("TETRA"); see("G-25", "Netzanzeige für TETRA"); see("G-25", "Suchen"); see("G-28", "Spektrum erscheint")
-        click("Tetrapol"); see("G-26", "Netzanzeige für Tetrapol"); see("G-26", "Kanalraster"); see("G-26", "±1 MHz"); see("G-26", "Suchen"); see("G-28", "Spektrum erscheint")
-        click("P25"); see("G-27", "Netzanzeige für P25"); see("G-27", "Kanalraster"); see("G-27", "6,25 kHz"); see("G-27", "Suchen"); see("G-28", "Spektrum erscheint")
+        click("TETRA"); see("G-25", "TETRA-Netzanzeige"); see("G-25", "Suchen"); see("G-28", "Spektrum erscheint")
+        click("Tetrapol"); see("G-26", "Tetrapol-Netzanzeige"); see("G-26", "Kanalraster"); see("G-26", "±1 MHz"); see("G-26", "Suchen"); see("G-28", "Spektrum erscheint")
+        click("P25"); see("G-27", "P25-Netzanzeige"); see("G-27", "Kanalraster"); see("G-27", "6,25 kHz"); see("G-27", "Suchen"); see("G-28", "Spektrum erscheint")
         done()
     }
 
@@ -320,7 +320,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         for (m in listOf(app.pocketspectra.sdr.VoiceMode.DSTAR, app.pocketspectra.sdr.VoiceMode.YSF)) {
             set(Radio, "_voiceMode", m)
             compose.waitForIdle()
-            scrollTo("Sprache wird nicht dekodiert")
+            scrollTo("Keine Sprache, Ton stumm")
             exists("${m.label}: Rufzeichen")
             check(compose.onAllNodes(hasText("Rauschsperre (Squelch)", substring = true)).fetchSemanticsNodes().isEmpty()) { "squelch shown for ${m.label}" }
         }

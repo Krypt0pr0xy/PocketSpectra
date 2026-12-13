@@ -101,11 +101,13 @@ fun RadioProScreen() {
                 onTap = { Radio.tuneOrStart(it) },
                 onDrag = { Radio.tuneBy(it) },
             )
-            // top-left: what is tuned (readable over the spectrum)
+            // top-left: what is tuned (readable over the spectrum); on a phone held sideways the
+            // spectrum is too narrow for it and the buttons top right, so it goes below them
+            val narrowSpectrum = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 1000
             Surface(
                 color = Bg.copy(alpha = 0.72f),
                 shape = RoundedCornerShape(Corner.S),
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 28.dp),
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = if (narrowSpectrum) 74.dp else 28.dp),
             ) {
                 Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

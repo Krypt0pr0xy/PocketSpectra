@@ -90,9 +90,9 @@ fun DigitalVoiceScreen() {
             ScreenHeader(
                 icon = Icons.AutoMirrored.Filled.Message,
                 title = tr("DMR / dPMR / M17"),
-                description = tr("Digitaler Sprechfunk: Amateurfunk-Relais (DMR, meist 438–439 MHz) und digitales PMR446 (dPMR, hier die 16 Kanäle von 446,1 bis 446,2 MHz). Verschlüsselte Gespräche bleiben stumm.") +
-                    " " + tr("D-STAR und YSF (System Fusion, C4FM) im Amateurfunk: Anzeige, wer sendet, ohne Sprache.") +
-                    " " + tr("M17, der offene Amateurfunk-Betrieb: Rufzeichen, Text, Position und Sprache (Codec 2)."),
+                description = tr("Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,1–446,2 MHz). Verschlüsseltes bleibt stumm.") +
+                    " " + tr("D-STAR und YSF: zeigt, wer sendet (ohne Sprache).") +
+                    " " + tr("M17: Rufzeichen, Text, Position und Sprache."),
                 running = active,
                 startLabel = tr("Empfang starten"),
                 onStart = { Radio.startDigitalVoice() },
@@ -126,7 +126,7 @@ fun DigitalVoiceScreen() {
                 }
             }
             Text(
-                if (bw == 0) tr("Auto: {0} kHz, am besten für {1}. Schmaler hilft gegen einen starken Nachbarkanal, breiter bei einem Sender neben der Frequenz.", when (mode.filter) { 12_500 -> app.pocketspectra.data.localDecimal("12,5"); 10_000 -> "10"; else -> "8" }, mode.label)
+                if (bw == 0) tr("Auto: {0} kHz, am besten für {1}. Schmaler gegen starke Nachbarn, breiter bei Versatz.", when (mode.filter) { 12_500 -> app.pocketspectra.data.localDecimal("12,5"); 10_000 -> "10"; else -> "8" }, mode.label)
                 else tr("Gilt sofort und auch für die Kanalsuche."),
                 color = TextDim, fontSize = Type.Hint,
             )
@@ -142,7 +142,7 @@ fun DigitalVoiceScreen() {
                 VoiceSquelch(active, scan.running)
             } else {
                 Text(
-                    tr("{0}: Rufzeichen, Relais, Text und Position werden angezeigt. Sprache wird nicht dekodiert, der Ton bleibt stumm.", mode.label),
+                    tr("{0}: Rufzeichen, Relais, Text, Position. Keine Sprache, Ton stumm.", mode.label),
                     color = Warn, fontSize = Type.Hint, modifier = Modifier.padding(top = 8.dp),
                 )
             }
@@ -254,7 +254,7 @@ private fun VoiceScanCard(scan: app.pocketspectra.sdr.ScanState, active: Boolean
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(tr("Kanalsuche"), fontWeight = FontWeight.SemiBold, fontSize = Type.Lead)
             Text(
-                tr("Sucht im gewählten Bereich Kanäle mit {0}-Signalen, bleibt bei Gesprächen stehen und macht 2 s nach dem Ende weiter.", mode.label),
+                tr("Sucht {0}-Kanäle, hält bei Gesprächen, 2 s nach Ende weiter.", mode.label),
                 color = TextDim, fontSize = Type.Hint,
             )
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -336,7 +336,7 @@ internal fun CapacityPlusCard(c: CapacityPlus) {
             Text(if (c.linked) "Linked Capacity Plus" else "Capacity Plus", fontWeight = FontWeight.SemiBold, fontSize = Type.Lead)
             capacityPlusLines(c).forEach { Text(it, fontSize = Type.Body) }
             Text(
-                tr("Motorola-Bündelfunk: angezeigt wird, was das Relais selbst aussendet – Ruhekanal, Standort, Nachbarn und die belegten Kanäle mit Sprechgruppe oder gerufener Funk-ID. Die App bleibt auf dieser Frequenz und folgt dem Ruhekanal nicht."),
+                tr("Motorola-Bündelfunk: Ruhekanal, Standort, Nachbarn und belegte Kanäle. Die App folgt dem Ruhekanal nicht."),
                 color = TextDim, fontSize = Type.Hint,
             )
         }
