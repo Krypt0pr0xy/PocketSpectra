@@ -299,7 +299,7 @@ data class Settings(
     val tunerFilter: Boolean = true,
     val spurFilter: Boolean = true,
     /** what gain "Automatisch" ([gain] = -1) runs: per function, the stick's AGC or the app's control */
-    val gainMode: GainMode = GainMode.AUTO,
+    val gainMode: GainMode = GainMode.APP,
 )
 
 /** App-wide controller for the stick. All UI talks to this object. */
@@ -1904,7 +1904,7 @@ object Radio : UsbConnector.Listener {
     private var gainEffective: GainMode? = null  // what [applyGain] set up last for "Automatisch", null otherwise
 
     /** What "Automatisch" runs for the running function now: [GainMode.STICK] or [GainMode.APP] (the app on a tuner without AGC). */
-    private fun wantedGainMode(): GainMode = GainMode.effective(_settings.value.gainMode, _function.value, _analog.value.demod, stickAgc())
+    private fun wantedGainMode(): GainMode = GainMode.effective(_settings.value.gainMode, stickAgc())
 
     /** The stick's tuner has an AGC that "Stick" can switch on ([GainMode.stickAgc]). */
     private fun stickAgc(): Boolean = (_device.value as? DeviceState.Connected)?.let { GainMode.stickAgc(it.info) } ?: true
@@ -1968,7 +1968,7 @@ object Radio : UsbConnector.Listener {
             Engine.setGain(Engine.GAIN_AUTO)
             return
         }
-        val missing = !stickAgc() && GainMode.effective(s.gainMode, f, _analog.value.demod) == GainMode.STICK
+        val missing = !stickAgc() && s.gainMode == GainMode.STICK
         if (missing && (gainEffective != GainMode.APP || !_stickAgcMissing.value)) AppLog.i("Gain auto: dieser Tuner hat keine eigene Regelung, die App regelt")
         _stickAgcMissing.value = missing
         gainEffective = GainMode.APP

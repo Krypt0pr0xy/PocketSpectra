@@ -80,11 +80,11 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 Radio.updateSettings { it.copy(gain = if (auto) Engine.GAIN_AUTO else (gains.getOrNull(gains.size * 2 / 3) ?: 300)) }
             }
             if (s.gain == Engine.GAIN_AUTO) {
-                // who regulates while "Automatisch" is on; a fixed value (switch off) overrides all three
+                // who regulates while "Automatisch" is on; a fixed value (switch off) overrides both
                 Text(tr("Wer regelt"), modifier = Modifier.padding(top = 8.dp))
                 // wraps with large fonts
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((mode, label) in listOf(GainMode.AUTO to tr("Je Funktion"), GainMode.STICK to tr("Stick"), GainMode.APP to tr("App"))) {
+                    for ((mode, label) in listOf(GainMode.APP to tr("App"), GainMode.STICK to tr("Stick"))) {
                         FilterChip(
                             selected = s.gainMode == mode,
                             onClick = { Radio.updateSettings { it.copy(gainMode = mode) } },
@@ -94,7 +94,6 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 }
                 Text(
                     when (s.gainMode) {
-                        GainMode.AUTO -> tr("Je Funktion das Passende: der Stick bei UKW, DAB+, DMR/dPMR/M17, TETRA, Tetrapol, P25, Sonden und Wettersatelliten, die App bei AM, Kurzwelle, Sprechfunk mit Pausen (NFM), Datenpaketen und ADS-B.")
                         GainMode.STICK -> tr("Der Tuner regelt seine Eingangsstufen selbst, schnell, wie bis Version 1.15.")
                         GainMode.APP -> tr("Die App regelt langsam, damit sie weder der Modulation eines AM-Senders folgt noch in Sprechpausen hochregelt.")
                     },
