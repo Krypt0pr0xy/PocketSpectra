@@ -719,7 +719,7 @@ fr Canal 16 = 156,800 MHz (appel/détresse)
 pt Canal 16 = 156,800 MHz (chamada/socorro)
 zh 16 信道 = 156.800 MHz（呼叫/遇险）
 @ DAB+ Band III
-@ Digitalradio (Bereich DAB+)
+@ Digitalradio (Tab DAB+)
 en Digital radio (DAB+ tab)
 es Radio digital (pestaña DAB+)
 fr Radio numérique (onglet DAB+)
@@ -767,18 +767,18 @@ es Satélites de radioaficionados
 fr Satellites amateurs
 pt Satélites de radioamador
 zh 业余卫星
-@ 69 Kanäle, Funkgeräte
+@ 69 Kanäle, Handfunkgeräte
 en 69 channels, handheld radios
 es 69 canales, radios portátiles
 fr 69 canaux, talkies-walkies
 pt 69 canais, rádios portáteis
 zh 69 个信道，对讲机
-@ Wettersensoren, Fernbedienungen (Bereich 433 MHz)
-en Weather sensors, remote controls (433 MHz tab)
-es Sensores meteorológicos, mandos a distancia (pestaña 433 MHz)
-fr Capteurs météo, télécommandes (onglet 433 MHz)
-pt Sensores meteorológicos, controles remotos (aba 433 MHz)
-zh 气象传感器、遥控器（433 MHz 页）
+@ Wettersensoren, Fernbedienungen (Digital → Sensoren)
+en Weather sensors, remote controls (Digital → Sensors)
+es Sensores meteorológicos, mandos a distancia (Digital → Sensores)
+fr Capteurs météo, télécommandes (Numérique → Capteurs)
+pt Sensores meteorológicos, controles remotos (Digital → Sensores)
+zh 气象传感器、遥控器（数字 → 传感器）
 @ DAPNET Funkruf
 en DAPNET paging
 es Radiobúsqueda DAPNET
@@ -815,7 +815,7 @@ es Sensores, hogar inteligente, LoRa
 fr Capteurs, maison connectée, LoRa
 pt Sensores, casa inteligente, LoRa
 zh 传感器、智能家居、LoRa
-@ Flugzeug-Transponder (Bereich ADS-B)
+@ Flugzeug-Transponder (Tab ADS-B)
 en Aircraft transponders (ADS-B tab)
 es Transpondedores de aviones (pestaña ADS-B)
 fr Transpondeurs d’avions (onglet ADS-B)
@@ -5538,7 +5538,7 @@ es Los filtros estrechos suprimen emisoras vecinas, pero distorsionan los pasaje
 fr Les filtres étroits suppriment les stations voisines mais déforment les passages forts. 110 et 80 kHz sont en mono.
 pt Filtros estreitos suprimem estações vizinhas, mas distorcem trechos altos. 110 e 80 kHz são mono.
 zh 窄滤波器可抑制邻台，但响亮段落会失真。110 和 80 kHz 为单声道。
-@ Stummt schwache oder verrauschte Sender, z. B. beim Durchstimmen. UKW hat einen eigenen Wert.
+@ Schaltet schwache oder verrauschte Sender stumm, z. B. beim Durchstimmen. UKW hat einen eigenen Wert.
 en Mutes weak or noisy stations, e.g. while tuning. FM broadcast keeps its own value.
 es Silencia emisoras débiles o con ruido, p. ej. al sintonizar. FM tiene su propio valor.
 fr Coupe les stations faibles ou bruitées, p. ex. en changeant de fréquence. La FM garde sa propre valeur.

@@ -6322,5 +6322,25 @@
 [
 "Wetterballons (RS41, DFM, M10, M20)",
 "ui/SondeScreen.kt:122"
+],
+[
+"Digitalradio (Tab DAB+)",
+"data/BandPlan.kt:103"
+],
+[
+"69 Kanäle, Handfunkgeräte",
+"data/BandPlan.kt:109"
+],
+[
+"Wettersensoren, Fernbedienungen (Digital → Sensoren)",
+"data/BandPlan.kt:110"
+],
+[
+"Flugzeug-Transponder (Tab ADS-B)",
+"data/BandPlan.kt:116"
+],
+[
+"Schaltet schwache oder verrauschte Sender stumm, z. B. beim Durchstimmen. UKW hat einen eigenen Wert.",
+"ui/RadioScreen.kt:329"
 ]
 ]
