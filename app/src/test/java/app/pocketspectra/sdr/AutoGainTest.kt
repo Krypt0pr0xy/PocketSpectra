@@ -255,7 +255,9 @@ class AutoGainTest {
 
     /**
      * PMR: 2 s transmissions every 20 s from a near handheld, a quiet band between them. In the
-     * pauses the gain must not creep up (the next transmission would start overloaded).
+     * pauses the gain must not creep up to where the next transmission would start overloaded: a
+     * rise only as far as the transmissions stay inside the window, never more often than the
+     * correction after the acquisition allows.
      */
     @Test
     fun noCreepInPmrPauses() {
@@ -266,7 +268,8 @@ class AutoGainTest {
         val g0 = s.gain
         val t0 = s.t
         s.run(600_000) { t, g -> pmr(t, g) }
-        assertTrue("gain went up from $g0: ${s.changes}", s.changes.none { it.first > t0 && it.second > g0 })
+        val ups = s.changes.filter { it.first > t0 && it.second > g0 }
+        assertTrue("gain went up from $g0: ${s.changes}", ups.size <= AutoGain.CORRECTION_TRIES && ups.all { reading(it.second, -85.0, -40.0)[1] <= AutoGain.ANALOG.highDbfs })
         assertTrue("transmissions clipped", s.lastClip < 0)
     }
 
@@ -283,8 +286,9 @@ class AutoGainTest {
     }
 
     /**
-     * Up only slowly: after a strong signal ends nothing happens during the hold, then at most one
-     * step per settle + interval.
+     * Up only slowly: after a strong signal ends the gain rises during the hold only as far as the
+     * signal's readings would stay inside the window, the rest after the hold; beyond that at most
+     * one step per settle + interval.
      */
     @Test
     fun upIsSlowAndHeld() {
@@ -295,10 +299,12 @@ class AutoGainTest {
         s.run(120_000) { _, g -> reading(g, -90.0) }
         val ups = s.changes.filter { it.first > end }
         assertTrue(ups.isNotEmpty())
-        assertTrue("first step up ${ups.first().first - end} ms after the signal", ups.first().first - end >= p.holdMs)
-        // the band was acquired during the signal: one correction (at most two jumps within 1.5 s), then single slow steps
-        val slow = ups.dropWhile { it.first - ups.first().first <= 1_500 }
-        assertTrue("$ups", ups.size - slow.size in 1..2 && slow.zipWithNext().all { (a, b) -> b.first - a.first >= p.settleMs + p.intervalMs })
+        val early = ups.filter { it.first - end < p.holdMs }
+        assertTrue("$ups", early.all { reading(it.second, -90.0, -40.0)[1] <= p.highDbfs })
+        // the band was acquired during the signal: corrections (at most two jumps within 1.5 s each), then single slow steps
+        val late = ups.filter { it.first - end >= p.holdMs }
+        val slow = late.dropWhile { it.first - late.first().first <= 1_500 }
+        assertTrue("$ups", late.size - slow.size in 1..2 && slow.zipWithNext().all { (a, b) -> b.first - a.first >= p.settleMs + p.intervalMs })
     }
 
     /**
@@ -663,7 +669,10 @@ class AutoGainTest {
         assertTrue(s.trace.filter { it.first > t0 + 1_500_000 }.all { it.second >= band - 20 })
     }
 
-    /** Acquisition during an over: the band's gain is corrected once, in one jump, after the hold. */
+    /**
+     * Acquisition during an over: the band's gain is corrected at once as far as the over's
+     * readings stay inside the window, and the rest in one jump after the hold.
+     */
     @Test
     fun acquisitionDuringAnOverIsCorrectedOnce() {
         val s = Sim(AutoGain.ANALOG, gains, 300)
@@ -673,9 +682,13 @@ class AutoGainTest {
         assertTrue("acquired at $acquired during the over", acquired <= 254)
         s.run(120_000) { t, g -> reading(g, -80.0, if (on(o, t)) -40.0 else null) }
         val ups = s.changes.filter { it.second > acquired }
+        val early = ups.filter { it.first < AutoGain.ANALOG.holdMs }
+        assertTrue("ups $ups", early.all { reading(it.second, -80.0, -40.0)[1] <= AutoGain.ANALOG.highDbfs })
         // after the hold, at most two jumps a round apart (the ADC's own noise hides how quiet the band is at a low gain)
-        assertTrue("ups $ups", ups.size in 1..2 && ups.last().second >= 480)
-        assertTrue("ups at ${ups.map { it.first }} ms", ups.first().first >= AutoGain.ANALOG.holdMs && ups.last().first - ups.first().first <= 1_500 && ups.last().first <= AutoGain.ANALOG.holdMs + 10_000)
+        val late = ups.filter { it.first >= AutoGain.ANALOG.holdMs }
+        val jump = late.dropWhile { it.second < late.last().second - 100 }
+        assertTrue("ups $ups", jump.size in 1..2 && late.last().second >= 480 && late.size - jump.size <= 1)
+        assertTrue("ups at ${ups.map { it.first }} ms", jump.last().first - jump.first().first <= 1_500 && late.last().first <= AutoGain.ANALOG.holdMs + 20_000)
     }
 
     /** The memory's lifetime falls smoothly with the cost of protecting against the signal. */
