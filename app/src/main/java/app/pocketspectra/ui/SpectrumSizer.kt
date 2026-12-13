@@ -44,6 +44,19 @@ val LocalSpectrumHeight = compositionLocalOf<Dp?> { null }
 /** Below this the spectrum closes when the finger lifts. */
 private const val MIN_DP = 50f
 
+/** Height a tap opens to when there is no open height to go back to (the decoders' default). */
+internal const val OPEN_DP = 120
+
+/**
+ * Height a tap on the closed handle opens to: the stored height when it is a usable one, else
+ * [defaultDp], or [OPEN_DP] when that is closed too (ADS-B starts closed).
+ */
+internal fun reopenDp(storedDp: Float, defaultDp: Int): Float = when {
+    storedDp >= MIN_DP -> storedDp
+    defaultDp >= MIN_DP -> defaultDp.toFloat()
+    else -> OPEN_DP.toFloat()
+}
+
 /**
  * A spectrum whose height the user sets per screen ([key]): drag the handle below it, a tap on
  * the handle closes it or opens it again. Closed, only the handle with [closedLabel] remains
@@ -53,7 +66,7 @@ private const val MIN_DP = 50f
 fun SpectrumSizer(key: String, defaultDp: Int, closedLabel: String? = null, header: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
     val maxDp = LocalConfiguration.current.screenHeightDp * 0.75f
     var h by remember(key) { mutableFloatStateOf(Radio.prefs.spectrumHeight(key)?.toFloat() ?: defaultDp.toFloat()) }
-    var lastOpen by remember(key) { mutableFloatStateOf(if (h >= MIN_DP) h else defaultDp.toFloat()) }
+    var lastOpen by remember(key) { mutableFloatStateOf(reopenDp(h, defaultDp)) }
     val density = LocalDensity.current
     val open = h > 0f
     Column(Modifier.fillMaxWidth()) {
