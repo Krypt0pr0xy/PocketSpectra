@@ -1,0 +1,54 @@
+#1495
+en Own range
+es Rango propio
+fr Plage personnalisée
+pt Faixa própria
+zh 自定义范围
+#1496
+en Enter in MHz, e.g. 430.000.
+es Introducir en MHz, p. ej. 430,000.
+fr Saisir en MHz, p. ex. 430,000.
+pt Digitar em MHz, p. ex. 430,000.
+zh 以 MHz 输入，例如 430.000。
+#1497
+en Stick range: {0} to {1}.
+es Rango del stick: {0} a {1}.
+fr Plage de la clé : {0} à {1}.
+pt Faixa do stick: {0} a {1}.
+zh 接收器范围：{0} 至 {1}。
+#1498
+en End must be above the start.
+es El final debe estar por encima del inicio.
+fr La fin doit être au-dessus du début.
+pt O fim precisa ficar acima do início.
+zh 结束频率必须高于起始频率。
+#1499
+en Choose a channel spacing.
+es Elige una separación de canales.
+fr Choisissez un espacement des canaux.
+pt Escolha um espaçamento de canais.
+zh 请选择信道间隔。
+#1500
+en At most {0} channels: smaller range or wider spacing.
+es Como máximo {0} canales: rango menor o separación mayor.
+fr Au plus {0} canaux : plage plus petite ou espacement plus large.
+pt No máximo {0} canais: faixa menor ou espaçamento maior.
+zh 最多 {0} 个信道：缩小范围或加大间隔。
+#1501
+en {0} · {1} stick windows · pass without finds approx. {2} s
+es {0} · {1} ventanas del stick · pasada sin hallazgos aprox. {2} s
+fr {0} · {1} fenêtres de la clé · passage sans trouvaille env. {2} s
+pt {0} · {1} janelas do stick · passada sem achados aprox. {2} s
+zh {0} · {1} 个接收器窗口 · 无发现时一轮约 {2} 秒
+#1502
+en Spacing
+es Separación
+fr Espacement
+pt Espaçamento
+zh 间隔
+#1503
+en Busy channel: up to 1 s of checking, a call as long as it lasts. The start sets the grid (e.g. 446.10625: offset 6.25 kHz).
+es Canal ocupado: hasta 1 s de comprobación, una conversación lo que dure. El inicio fija la rejilla (p. ej. 446,10625: desplazamiento 6,25 kHz).
+fr Canal occupé : jusqu’à 1 s de vérification, une conversation le temps qu’elle dure. Le début fixe la grille (p. ex. 446,10625 : décalage 6,25 kHz).
+pt Canal ocupado: até 1 s de verificação, uma conversa o tempo que durar. O início define a grade (p. ex. 446,10625: deslocamento 6,25 kHz).
+zh 占用信道：最多检查 1 秒，通话则持续多久就占多久。起始频率决定栅格（例如 446.10625：偏移 6.25 kHz）。

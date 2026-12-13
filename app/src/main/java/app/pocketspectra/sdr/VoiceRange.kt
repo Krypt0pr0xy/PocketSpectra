@@ -48,13 +48,13 @@ data class VoiceRange(val from: Long, val to: Long, val raster: Int) {
 
         /** Why the range cannot be searched (one sentence for the screen), null if it can. */
         fun check(from: Long?, to: Long?, raster: Int): String? = when {
-            from == null || to == null -> tr("Frequenzen in MHz eingeben, z. B. 430,000.")
+            from == null || to == null -> tr("In MHz eingeben, z. B. 430,000.")
             from < MIN_HZ || to > MAX_HZ ->
-                tr("Der Stick empfängt hier {0} bis {1}.", formatMhz(MIN_HZ, 0).removeSuffix(" MHz"), formatMhz(MAX_HZ, 0))
-            from >= to -> tr("Das Ende muss über dem Anfang liegen.")
+                tr("Stick-Bereich: {0} bis {1}.", formatMhz(MIN_HZ, 0).removeSuffix(" MHz"), formatMhz(MAX_HZ, 0))
+            from >= to -> tr("Ende muss über dem Anfang liegen.")
             raster !in RASTERS -> tr("Raster wählen.")
             count(from, to, raster) > MAX_CHANNELS ->
-                tr("Höchstens {0} Kanäle: kleineren Bereich oder gröberes Raster wählen.", MAX_CHANNELS)
+                tr("Höchstens {0} Kanäle: Bereich kleiner oder Raster gröber.", MAX_CHANNELS)
             else -> null
         }
 
@@ -67,11 +67,11 @@ data class VoiceRange(val from: Long, val to: Long, val raster: Int) {
         /** Rough time of one pass in which no channel is busy, in ms. */
         fun passMs(r: VoiceRange, network: Boolean): Long = windows(r) * if (network) WINDOW_NET_MS else WINDOW_MS
 
-        /** "121 Kanäle · 2 Stick-Fenster · ein Durchlauf ohne Funde etwa 0,3 s" */
+        /** "121 Kanäle · 2 Stick-Fenster · Durchlauf ohne Funde ca. 0,3 s" */
         fun summary(r: VoiceRange, network: Boolean): String {
             val n = count(r.from, r.to, r.raster).toInt()
             val s = String.format(app.pocketspectra.i18n.I18n.locale, "%.1f", passMs(r, network) / 1000.0)
-            return tr("{0} · {1} Stick-Fenster · ein Durchlauf ohne Funde etwa {2} s", countOf(n, tr("Kanal"), tr("Kanäle")), windows(r), s)
+            return tr("{0} · {1} Stick-Fenster · Durchlauf ohne Funde ca. {2} s", countOf(n, tr("Kanal"), tr("Kanäle")), windows(r), s)
         }
     }
 }

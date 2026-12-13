@@ -1,0 +1,138 @@
+# Menübaum
+
+Aufbau der App (1.18.0). Unten: Analog · Digital · DAB+ · ADS-B · Extras; oben: Einstellungen.
+
+- **Pocket Spectra**
+  - **Kopfleiste**
+    - SNR-Anzeige
+    - Stick-Status (USB / Netzwerk)
+    - Zahnrad → Einstellungen
+  - **Analog**
+    - Frequenz
+      - Tastenfeld
+      - Ziffern wischen
+      - ‹ › Schritt
+      - Bänder-Schnellwahl
+    - Spektrum + Wasserfall
+      - Lupe 1–8×, zwei Finger bis 16×
+      - Spektrum / Fokus
+      - Störung markieren
+      - Bandplan-Leiste
+    - Modulation
+      - WFM · NFM · AM · AM-Sync
+      - USB · LSB · CW · DSB
+    - Bandbreite
+    - Rauschsperre
+      - Rauschen · CTCSS · DCS
+    - Rauschunterdrückung
+      - Aus · Leicht · Mittel · Stark
+    - AFC (Auto-Feinabstimmung)
+    - RDS (nur UKW)
+    - Morse-Decoder (nur CW)
+    - Speicher
+      - Stern, Gruppen, Bearbeiten
+      - Export / Import
+    - Scanner
+      - Quelle: Spektrum · Speicher · Band · Bereich
+      - Schwelle: Auto · Von Hand
+      - Stopp · Weiter · Halten · Sperren
+      - Trefferliste
+    - Aufnahme: Ton (WAV) · Rohsignal
+    - Querformat: Profi-Ansicht
+  - **Digital**
+    - Sensoren
+      - Geräte erkennen
+      - Band 433,92 · 868,3 · 315 · 915 MHz
+      - Signalanalyse
+    - DMR / dPMR / M17
+      - Filter
+      - Rauschsperre
+      - Kanalsuche
+        - 70 cm · 2 m · PMR446 · Eigener Bereich
+      - Gesprächsliste (auch D-STAR, YSF)
+    - Pager
+      - POCSAG · FLEX
+      - Bekannte Kanäle
+    - SSTV
+      - Galerie
+    - Fax
+      - DWD · Northwood
+      - Galerie
+    - RTTY
+      - Baud · Shift · Polarität
+      - DWD-Sender
+      - Abstimmhilfe
+    - Satelliten
+      - Standort · Überflüge
+      - Meteor LRPT
+      - WAV dekodieren
+    - AIS
+      - Karte · Schiffe
+    - ACARS
+      - 4 Kanäle · Suche · Filter
+    - APRS
+      - Karte
+      - Stationen
+      - Pakete
+      - 1200 / 9600 Bd
+    - Sonden
+      - Suche 400–406 MHz
+      - Karte · Landeplatz
+    - VDL2
+      - Nur ACARS
+    - FT8
+      - FT8 / FT4
+      - Bänder
+      - Stationen
+    - DCF77
+      - Uhrzeit · Mithören
+    - TETRA · Tetrapol · P25
+      - Netzanzeige · Suchen
+  - **DAB+**
+    - Suchlauf
+    - Senderliste · Favoriten · Suche
+    - Radiotext · Slideshow
+  - **ADS-B**
+    - Liste
+    - Karte
+    - Radar
+    - Flugdetail (Foto, Route online)
+    - Offline-Karten
+  - **Extras**
+    - Bandplan
+    - Antennen-Rechner
+    - Aufnahmen
+      - Abspielen · Teilen · Löschen
+  - **Einstellungen**
+    - Verstärkung (Gain)
+      - Automatisch · fest
+    - Frequenzkorrektur
+      - ppm
+      - Automatisch kalibrieren
+    - UKW
+      - Stereo
+      - Deemphasis 50 / 75 µs
+    - Störungen
+      - Tunerfilter
+      - Störlinien automatisch
+      - Eigene Störsignale
+      - Werksabgleich
+    - Hardware
+      - Bias-T
+      - Direct Sampling
+    - Stick-Anschluss
+      - USB · Netzwerk (rtl_tcp)
+      - Server suchen
+    - Karten
+      - Kachelserver
+    - Gespeicherte Daten
+      - DAB+-Liste löschen
+    - Darstellung
+      - Theme · Hell / Dunkel
+    - Sprache
+    - Hilfe
+      - Einführung
+      - Fehlerbericht
+    - Über
+      - Lizenzen · Datenschutz
+      - Updates

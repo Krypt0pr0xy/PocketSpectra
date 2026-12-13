@@ -71,7 +71,7 @@ fun P25Screen() {
             ScreenHeader(
                 icon = Icons.Default.CellTower,
                 title = "P25",
-                description = tr("Netzanzeige für P25-Bündelfunk (Phase 1): Netzzugangscode, Art des Trägers und auf einem Steuerkanal, was die Station über sich und ihr Netz aussendet. Ohne Gesprächszuteilungen, Teilnehmer, Gruppen und Sprache."),
+                description = tr("P25-Netzanzeige (Phase 1): Netzzugangscode, Trägerart, Netzdaten. Ohne Gespräche und Teilnehmer."),
                 running = active,
                 startLabel = tr("Empfang starten"),
                 onStart = { Radio.startP25() },
@@ -198,7 +198,7 @@ fun P25Screen() {
         }
         item {
             Text(
-                tr("Die Anzeige liest auf einem Steuerkanal nur die Rundsendungen, mit denen die Station sich und ihr Netz beschreibt. Gesprächszuteilungen, Anmeldungen, Teilnehmer- und Gruppenkennungen, Verschlüsselungsdaten und Sprache werden nicht decodiert; gefundene Stationen bleiben nur bis zum Schließen der App in der Liste."),
+                tr("Liest nur die Rundsendungen des Steuerkanals. Keine Zuteilungen, Kennungen, Schlüssel oder Sprache; die Liste gilt bis zum Schließen."),
                 color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 8.dp),
             )
         }

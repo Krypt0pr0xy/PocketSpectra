@@ -48,15 +48,15 @@ class VoiceRangeTest {
 
     @Test fun validationMessages() {
         assertNull(VoiceRange.check(430_000_000, 430_500_000, 12_500))
-        assertEquals("Frequenzen in MHz eingeben, z. B. 430,000.", VoiceRange.check(null, 430_500_000, 12_500))
-        assertEquals("Frequenzen in MHz eingeben, z. B. 430,000.", VoiceRange.check(430_000_000, null, 12_500))
-        assertEquals("Der Stick empfängt hier 24 bis 1766 MHz.", VoiceRange.check(20_000_000, 30_000_000, 12_500))
-        assertEquals("Der Stick empfängt hier 24 bis 1766 MHz.", VoiceRange.check(1_760_000_000, 1_770_000_000, 12_500))
-        assertEquals("Das Ende muss über dem Anfang liegen.", VoiceRange.check(430_500_000, 430_000_000, 12_500))
-        assertEquals("Das Ende muss über dem Anfang liegen.", VoiceRange.check(430_000_000, 430_000_000, 12_500))
+        assertEquals("In MHz eingeben, z. B. 430,000.", VoiceRange.check(null, 430_500_000, 12_500))
+        assertEquals("In MHz eingeben, z. B. 430,000.", VoiceRange.check(430_000_000, null, 12_500))
+        assertEquals("Stick-Bereich: 24 bis 1766 MHz.", VoiceRange.check(20_000_000, 30_000_000, 12_500))
+        assertEquals("Stick-Bereich: 24 bis 1766 MHz.", VoiceRange.check(1_760_000_000, 1_770_000_000, 12_500))
+        assertEquals("Ende muss über dem Anfang liegen.", VoiceRange.check(430_500_000, 430_000_000, 12_500))
+        assertEquals("Ende muss über dem Anfang liegen.", VoiceRange.check(430_000_000, 430_000_000, 12_500))
         assertEquals("Raster wählen.", VoiceRange.check(430_000_000, 430_500_000, 10_000))
         assertEquals(
-            "Höchstens 2000 Kanäle: kleineren Bereich oder gröberes Raster wählen.",
+            "Höchstens 2000 Kanäle: Bereich kleiner oder Raster gröber.",
             VoiceRange.check(430_000_000, 450_000_000, 6_250),
         )
         // the bound itself: 2000 channels pass, one more does not
@@ -88,7 +88,7 @@ class VoiceRangeTest {
         assertEquals(w * VoiceRange.WINDOW_MS, VoiceRange.passMs(r, network = false))
         assertEquals(w * VoiceRange.WINDOW_NET_MS, VoiceRange.passMs(r, network = true))
         assertEquals(
-            "41 Kanäle · 1 Stick-Fenster · ein Durchlauf ohne Funde etwa 0,2 s",
+            "41 Kanäle · 1 Stick-Fenster · Durchlauf ohne Funde ca. 0,2 s",
             VoiceRange.summary(VoiceRange(430_000_000, 430_500_000, 12_500), network = false),
         )
     }

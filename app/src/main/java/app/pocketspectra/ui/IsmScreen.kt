@@ -71,15 +71,15 @@ fun IsmScreen() {
             ScreenHeader(
                 icon = androidx.compose.material.icons.Icons.Default.Sensors,
                 title = if (analyze) tr("Signalanalyse") else tr("Funksensoren"),
-                description = if (analyze) tr("Analysiert jedes Funksignal: Modulation, Pulsbreiten, Pegel, Frequenzversatz. Unbekannte Signale werden als Rohdaten gespeichert.")
-                else tr("Erkennt Funk-Thermometer, Wetterstationen, Funkschalter, Reifendrucksensoren und über 250 weitere Gerätetypen."),
+                description = if (analyze) tr("Zeigt Modulation, Pulse, Pegel und Versatz jedes Signals. Unbekanntes wird als Rohdaten gespeichert.")
+                else tr("Erkennt über 250 Gerätetypen: Thermometer, Wetterstationen, Funkschalter, Reifendruck."),
                 running = active,
                 startLabel = tr("Empfang starten"),
                 onStart = { Radio.startIsm() },
                 onStop = { Radio.stop() },
                 status = if (!active) null else if (analyze) "${countOf(captures.size, tr("Signal"), tr("Signale"))}" else "${countOf(messages, tr("Telegramm"), tr("Telegramme"))}",
             ) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = !analyze, onClick = { Radio.setIsmAnalyze(false) }, label = { Text(tr("Geräte erkennen"), maxLines = 1, softWrap = false) })
                     FilterChip(selected = analyze, onClick = { Radio.setIsmAnalyze(true) }, label = { Text(tr("Signalanalyse"), maxLines = 1, softWrap = false) })
                 }
@@ -140,7 +140,7 @@ fun IsmScreen() {
                 item {
                     Column {
                         Text(
-                            tr("{0} Funksignale empfangen, davon {1} von einem bekannten Gerät. Unbekannte Signale (z. B. Fernbedienungen, Funkgeräte, LoRa) zeigt die Signalanalyse.", packets.received, packets.decoded),
+                            tr("{0} Funksignale, {1} von bekannten Geräten. Unbekannte zeigt die Signalanalyse.", packets.received, packets.decoded),
                             color = TextDim,
                             fontSize = Type.Caption,
                         )
