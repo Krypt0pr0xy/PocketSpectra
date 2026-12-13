@@ -2047,6 +2047,7 @@ object Radio : UsbConnector.Listener {
     private var scanClip = 0.0   // collected while [dabScanHold]: clipped samples, power, samples
     private var scanPow = 0.0
     private var scanN = 0.0
+    private var scanCount = 0    // readings collected for this channel
 
     /**
      * One channel of the DAB+ search; true if the decoder found an ensemble. The gain is set before
@@ -2062,7 +2063,7 @@ object Radio : UsbConnector.Listener {
         val held = dabScanStartGain(name)
         Engine.dabTune(freq, true)
         var signal = dabScanDetect(dabScanDetectMs(network))
-        if (held && dabScanOverloaded() && dabScanAcquire(network)) {
+        if (held && dabScanReadings() && dabScanOverloaded() && dabScanAcquire(network)) {
             Engine.dabTune(freq, true)
             signal = dabScanDetect(dabScanDetectMs(network))
         }
@@ -2083,7 +2084,7 @@ object Radio : UsbConnector.Listener {
             Engine.setGain(g)
             _autoGainDb.value = g / 10f
         }
-        scanClip = 0.0; scanPow = 0.0; scanN = 0.0
+        scanClip = 0.0; scanPow = 0.0; scanN = 0.0; scanCount = 0
         true
     }
 
@@ -2094,12 +2095,24 @@ object Radio : UsbConnector.Listener {
             scanClip += l[0] * l[2]
             scanPow += Math.pow(10.0, l[1] / 10) * l[2]
             scanN += l[2]
+            scanCount++
         }
         // the search tunes: nothing to acquire for that afterwards
         autoGainCenter = Engine.centerFrequency()
         autoGainRate = Engine.sampleRate()
         autoGainFilter = tunerFilterWidth()
         ag.restart(now)
+    }
+
+    /**
+     * The decoder may answer 0.1-0.3 s after the tune, before the poll loop has taken two level
+     * readings (one every 150 ms): waits for [DAB_SCAN_MIN_READINGS] at most [DAB_SCAN_READINGS_MS];
+     * true when there are enough to judge.
+     */
+    private suspend fun dabScanReadings(): Boolean {
+        var t = 0L
+        while (synchronized(autoGainLock) { scanCount } < DAB_SCAN_MIN_READINGS && t < DAB_SCAN_READINGS_MS) { dabScanSleep(50); t += 50 }
+        return synchronized(autoGainLock) { scanCount } >= DAB_SCAN_MIN_READINGS
     }
 
     /** The readings of this channel so far show overload at the search's gain: clipping, or a level [DAB_SCAN_LOUD_DB] over the window. */
@@ -2123,7 +2136,7 @@ object Radio : UsbConnector.Listener {
         while (t < max && synchronized(autoGainLock) { autoGain?.acquiring == true }) { dabScanSleep(100); t += 100 }
         return synchronized(autoGainLock) {
             dabScanHold = true
-            scanClip = 0.0; scanPow = 0.0; scanN = 0.0
+            scanClip = 0.0; scanPow = 0.0; scanN = 0.0; scanCount = 0
             autoGain != null && autoGainTenth != before
         }
     }
@@ -3868,6 +3881,10 @@ object Radio : UsbConnector.Listener {
      * the steps of a search or of tuning within a band only restart the measurement.
      */
     private const val GAIN_ACQUIRE_HZ = 5_000_000L
+    /** DAB+ search: overload is judged on at least this many level readings of the channel, waited for at most [DAB_SCAN_READINGS_MS]. */
+    private const val DAB_SCAN_MIN_READINGS = 2
+    private const val DAB_SCAN_READINGS_MS = 500L
+
     /** DAB+ search: a channel whose level lies this far over the window is overloaded at the search's gain. */
     private const val DAB_SCAN_LOUD_DB = 6.0
 

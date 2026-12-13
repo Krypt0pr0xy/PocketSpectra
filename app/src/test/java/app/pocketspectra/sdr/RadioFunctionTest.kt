@@ -451,6 +451,21 @@ class RadioFunctionTest {
         } finally { dabStickDone() }
     }
 
+    /**
+     * The decoder may sync before the poll loop has taken a level reading of the channel (it answers
+     * 0.1-0.3 s after the tune, the level comes every 150 ms): overload is judged on two readings at
+     * least, so an ensemble that syncs at once and clips is still acquired.
+     */
+    @Test fun dabSearchJudgesOverloadOnTwoReadings() {
+        val strong = 180_064_000L
+        dabStick { c, g -> if (c == strong) -30.0 + g / 10.0 else -75.0 + g / 10.0 }
+        try {
+            val dab = FakeDab(mapOf(strong to 0L)).apply { install() }
+            assert(scanChannel("5D", strong).first)
+            assertEquals("acquired although the sync came before the first reading", 2, dab.startGains.size)
+        } finally { dabStickDone() }
+    }
+
     /** The whole search: the counter and the list grow channel by channel while it runs; the gain control decides again afterwards. */
     @Test fun dabSearchCountsWhileItRuns() {
         val ensembles = mapOf(174_928_000L to 500L, 188_928_000L to 700L, 216_928_000L to 400L)
