@@ -675,7 +675,9 @@ class RadioFunctionTest {
             Radio::class.java.getDeclaredMethod("applyGain").apply { isAccessible = true }.invoke(Radio)
             assertEquals(true, Radio.gainStick.value)
             fake.clear()
-            scanTune(176_640_000L)
+            virtualScanTime()
+            kotlinx.coroutines.runBlocking { Radio.dabScanChannel("5B", 176_640_000L) }
+            Radio.dabScanSleep = { kotlinx.coroutines.delay(it) }
             assertEquals("tuned once, no restart for a gain", 1, fake.count("dabTune"))
             assertEquals("no gain set by the app", 0, synchronized(fake.calls) { fake.calls.count { it.name == "setGain" && it.args[0] != Engine.GAIN_AUTO } })
         } finally {
