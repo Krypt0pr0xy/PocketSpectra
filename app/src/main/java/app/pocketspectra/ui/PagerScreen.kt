@@ -54,7 +54,7 @@ private val PAGER_PRESETS get() = listOf(
     PagerPreset(tr("e*Message 3"), tr("Funkruf Deutschland"), 466_230_000, "POCSAG"),
     PagerPreset("P2000", tr("Rettungsdienste Niederlande"), 169_650_000, "FLEX"),
     // regional paging networks (CH): F1–F5
-    PagerPreset("F1", tr("Funkruf"), 147_400_000, "POCSAG 512"),
+    PagerPreset("F1", tr("Funkruf"), 147_400_000, "POCSAG 512/1200"),
     PagerPreset("F2", tr("Funkruf"), 147_375_000, "POCSAG 1200"),
     PagerPreset("F3", tr("Funkruf · u. a. Sicherheitsdienste"), 147_325_000, "POCSAG 1200"),
     PagerPreset("F4", tr("Funkruf"), 147_300_000, "POCSAG 1200"),

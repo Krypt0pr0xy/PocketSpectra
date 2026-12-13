@@ -275,6 +275,11 @@ class Prefs(context: Context) {
     fun setBandwidthFor(d: Demod, bw: Int) = p.edit().putInt("bw_${d.name}", bw).apply()
 
     /** Stored channels (memory list with groups). An entry that cannot be read is left out, the others stay. */
+    /** The user's own quick-select entries (Extras → Schnellwahl), in their order. */
+    var userPresets: List<BandPreset>
+        get() = runCatching { presetsFromJson(p.getString("userPresets", "[]")!!) }.getOrDefault(emptyList())
+        set(v) = p.edit().putString("userPresets", presetsToJson(v)).apply()
+
     var memories: List<Memory>
         get() = runCatching { memoriesFromJson(p.getString("memories", "[]")!!, skipBad = true) }.getOrDefault(emptyList())
         set(v) = p.edit().putString("memories", memoriesToJson(v)).apply()
@@ -402,6 +407,34 @@ fun tileUrl(template: String, z: Int, x: Int, y: Int): String =
 
 /** Credit for the OpenStreetMap data, for a map that draws it itself (the Linux map; Android shows osmdroid's overlay). */
 fun osmCredit(): String = tr("© OpenStreetMap-Mitwirkende")
+
+/** The user's quick-select entries as JSON (storage format). */
+fun presetsToJson(list: List<BandPreset>): String {
+    val a = JSONArray()
+    list.forEach {
+        a.put(
+            JSONObject().put("name", it.nameDe).put("hint", it.hintDe).put("freq", it.freq).put("demod", it.demod.id)
+                .put("step", it.step).put("bw", it.bandwidth),
+        )
+    }
+    return a.toString()
+}
+
+/** Reads the user's quick-select entries; a malformed entry is left out. */
+fun presetsFromJson(json: String): List<BandPreset> {
+    val a = JSONArray(json)
+    return (0 until a.length()).mapNotNull {
+        runCatching {
+            val o = a.getJSONObject(it)
+            val d = Demod.byId(o.optInt("demod", 1))
+            BandPreset(
+                o.getString("name"), o.optString("hint", ""), o.getLong("freq"), d,
+                o.optInt("step", 12_500).coerceAtLeast(1), o.optInt("bw", d.defaultBandwidth),
+                hf = o.getLong("freq") < 24_000_000, custom = true,
+            )
+        }.getOrNull()
+    }.distinctBy { it.nameDe }
+}
 
 /** Memory channels as JSON (export file and storage format). */
 fun memoriesToJson(list: List<Memory>): String {

@@ -189,6 +189,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | X-02 | Antennenrechner (Dipol, Monopol, 5/8, V-Dipol, J-Pole, Koax), Verkürzungsfaktor | Extras → Antennen | `junit:AntennaCalcTest` `ui:X-02` `galerie:g17_extras_antennen` | ja |
 | X-03 | Aufnahmen: Ton (WAV) und Rohsignal, Speicherplatz, Teilen, Löschen | Extras → Aufnahmen | `host:engine` `ui:X-03` `galerie:g17b_extras_aufnahmen` `galerie:g18c_aufnahmen` | ja |
 | X-04 | Rohsignal abspielen, als wäre der Stick angeschlossen | Extras → Aufnahmen | `host:engine` `galerie:g33_wiedergabe` | ja |
+| X-05 | Eigene Schnellwahl-Einträge (Name, Hinweis, Frequenz, Modulation, Bandbreite, Schritt): anlegen aus der aktuellen Einstellung oder neu, bearbeiten, löschen, sortieren; erscheinen in Analog und Pro unter „Schnellwahl“, mit Stern als Favorit unten | Extras → Schnellwahl | `junit:RadioFunctionTest.userPresets` `galerie:g17c_extras_schnellwahl` | ja |
 
 ## T – Technik im Hintergrund
 

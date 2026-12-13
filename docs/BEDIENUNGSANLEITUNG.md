@@ -178,7 +178,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 
 ## 6. Digital
 
-**Pager:** Funkrufe nach POCSAG und FLEX. Die Liste „Bekannte Kanäle“ enthält DAPNET (Amateurfunk, 439,9875 MHz), die drei e*Message-Kanäle in Deutschland (465,970 / 466,075 / 466,230 MHz) P2000 aus den Niederlanden (169,650 MHz, FLEX) und die Funkrufkanäle F1–F5 (147,400 / 147,375 / 147,325 / 147,300 / 169,700 MHz, POCSAG 512 bzw. 1200); antippen stellt den Kanal ein. Regionale Kanäle, z. B. die Alarmierung von Feuerwehr und Rettungsdienst, oben eintippen oder während des Empfangs im Spektrum auf ein Signal tippen (ein Tipp bis 12,5 kHz daneben nimmt die stärkste Stelle des Signals) bzw. seitlich ziehen; beides in 2,5-kHz-Schritten ab der eingestellten Frequenz. Nachrichten bleiben nur auf dem Gerät. „Mithören“ macht die Töne hörbar.
+**Pager:** Funkrufe nach POCSAG und FLEX. Die Liste „Bekannte Kanäle“ enthält DAPNET (Amateurfunk, 439,9875 MHz), die drei e*Message-Kanäle in Deutschland (465,970 / 466,075 / 466,230 MHz) P2000 aus den Niederlanden (169,650 MHz, FLEX) und die Funkrufkanäle F1–F5 (147,400 / 147,375 / 147,325 / 147,300 / 169,700 MHz, POCSAG 1200, F1 teils 512); antippen stellt den Kanal ein. Regionale Kanäle, z. B. die Alarmierung von Feuerwehr und Rettungsdienst, oben eintippen oder während des Empfangs im Spektrum auf ein Signal tippen (ein Tipp bis 12,5 kHz daneben nimmt die stärkste Stelle des Signals) bzw. seitlich ziehen; beides in 2,5-kHz-Schritten ab der eingestellten Frequenz. Nachrichten bleiben nur auf dem Gerät. „Mithören“ macht die Töne hörbar.
 
 **SSTV:** Bilder per Funk, z. B. von der ISS bei besonderen Anlässen auf 145,800 MHz oder von Funkamateuren auf Kurzwelle. Der Bildmodus wird automatisch erkannt. Fertige Bilder landen in der Galerie.
 
@@ -278,6 +278,8 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - ▶ spielt ein Rohsignal ab, **als wäre der Stick angeschlossen** – die passende Funktion startet von selbst. Ideal zum Vorführen ohne Antenne oder um eine Aufnahme später neu auszuwerten. Ein Hinweis oben zeigt die Wiedergabe; „Beenden“ oder eine andere Funktion schaltet zurück zum Stick. Abspielbar: Voice (Analog und DMR / dPMR / M17), 433 MHz, ADS-B, Pager, AIS, ACARS, APRS, Sonden, VDL2.
 - Teilen schickt die Datei an andere Apps; Rohsignale (.cu8) lassen sich auch mit rtl_433, SDR++ oder SDR# öffnen.
 - Löschen entfernt die Aufnahme.
+
+**Schnellwahl (eigene Einträge):** „Aktuelle Einstellung“ übernimmt Frequenz, Modulation, Bandbreite und Schritt des Radios, „Neu“ legt einen leeren Eintrag an. Name und optionaler Hinweis sind frei; ein Name eines eingebauten Bandes ist nicht erlaubt. Die Pfeile ändern die Reihenfolge, der Stift öffnet Bearbeiten und Löschen. Die Einträge stehen in Analog nach den eingebauten Bändern und in Pro als Chips unter „Schnellwahl“; der Stern legt einen Eintrag als eigenen Bereich unten ab (zählt zu den höchstens drei Favoriten). Umbenennen behält den Favoriten, Löschen nimmt ihn weg.
 
 **Antennenrechner:** Frequenz eingeben oder per Schnellwahl wählen. Die App berechnet sofort:
 

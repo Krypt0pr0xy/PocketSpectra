@@ -141,7 +141,10 @@ fun bandFavoriteKey(p: app.pocketspectra.data.BandPreset) = "band:" + p.nameDe
 
 /** The quick-choice band a favourite key names, null for a decoder or an unknown band. */
 fun bandFavorite(key: String?): app.pocketspectra.data.BandPreset? =
-    key?.takeIf { it.startsWith("band:") }?.removePrefix("band:")?.let { n -> app.pocketspectra.data.BAND_PRESETS.firstOrNull { it.nameDe == n } }
+    key?.takeIf { it.startsWith("band:") }?.removePrefix("band:")?.let { n -> allBandPresets().firstOrNull { it.nameDe == n } }
+
+/** The quick-select entries: the built-in ones, then the user's own (Extras → Schnellwahl). */
+fun allBandPresets(): List<app.pocketspectra.data.BandPreset> = app.pocketspectra.data.BAND_PRESETS + Radio.userPresets.value
 
 /** Which decoder the Digital tab shows; the favourites in the navigation (decoders and analog bands). */
 object DigitalNav {
@@ -166,6 +169,20 @@ object DigitalNav {
         _favorites.value = next
         Radio.prefs.digitalFavorites = next
         return true
+    }
+
+    /** A favourite's entry got a new key (the user renamed a quick-select entry of theirs). */
+    fun renameFavorite(old: String, new: String) {
+        if (old !in _favorites.value) return
+        _favorites.value = _favorites.value.map { if (it == old) new else it }
+        Radio.prefs.digitalFavorites = _favorites.value
+    }
+
+    /** The entry behind a favourite is gone. */
+    fun removeFavorite(id: String) {
+        if (id !in _favorites.value) return
+        _favorites.value = _favorites.value - id
+        Radio.prefs.digitalFavorites = _favorites.value
     }
 }
 

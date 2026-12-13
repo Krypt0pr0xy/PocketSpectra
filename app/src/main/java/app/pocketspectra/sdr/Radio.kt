@@ -9,6 +9,10 @@
  */
 package app.pocketspectra.sdr
 
+import app.pocketspectra.data.BandPreset
+import app.pocketspectra.data.BAND_PRESETS
+import app.pocketspectra.ui.DigitalNav
+import app.pocketspectra.ui.bandFavoriteKey
 import app.pocketspectra.i18n.tr
 
 import app.pocketspectra.data.countOf
@@ -409,6 +413,9 @@ object Radio : UsbConnector.Listener {
     val dab: StateFlow<DabUiState> = _dab
     private val _memories = MutableStateFlow<List<Memory>>(emptyList())
     val memories: StateFlow<List<Memory>> = _memories
+    // the user's own quick-select entries (Extras → Schnellwahl), after the built-in ones
+    private val _userPresets = MutableStateFlow<List<BandPreset>>(emptyList())
+    val userPresets: StateFlow<List<BandPreset>> = _userPresets
     val scanner by lazy { Scanner(scope) }
     private val _settings = MutableStateFlow(Settings(-1, 0, false, false, true, false))
     val settings: StateFlow<Settings> = _settings
@@ -520,6 +527,7 @@ object Radio : UsbConnector.Listener {
         _analog.value = AnalogState(prefs.lastFreq, d, prefs.bandwidthFor(d), prefs.step, prefs.squelchFor(d), nr = prefs.noiseReduction, afc = prefs.afc)
         _cw.value = CwState(on = prefs.cwDecode)
         _memories.value = prefs.memories
+        _userPresets.value = prefs.userPresets
         _focus.value = prefs.focus
         _settings.value = Settings(
             prefs.gain, prefs.ppm, prefs.biasTee, prefs.directSampling, prefs.stereo, prefs.deemphasis75, prefs.tunerFilter, prefs.spurFilter,
@@ -2617,6 +2625,45 @@ object Radio : UsbConnector.Listener {
         val g = group.ifBlank { Memory.DEFAULT_GROUP }
         val m = Memory(System.currentTimeMillis(), name.ifBlank { formatMhz(freq) }, freq, a.demod, a.bandwidth, g, scan)
         saveMemories(_memories.value.filterNot { it.freq == freq && it.group == g } + m)
+    }
+
+    /**
+     * Stores a quick-select entry of the user's own. [old]: the entry it replaces (edit), null =
+     * new. The name is its key (favourites refer to it): a second entry of the same name replaces
+     * the first. Returns false for an empty name or one of a built-in entry.
+     */
+    fun saveUserPreset(p: BandPreset, old: BandPreset? = null): Boolean {
+        val name = p.nameDe.trim()
+        if (name.isEmpty() || BAND_PRESETS.any { it.nameDe == name || it.name == name }) return false
+        val n = p.copy(nameDe = name, hintDe = p.hintDe.trim(), custom = true, hf = p.freq < 24_000_000)
+        val list = _userPresets.value
+        val at = list.indexOfFirst { it.nameDe == (old?.nameDe ?: name) }
+        val rest = list.filter { it.nameDe != name && it.nameDe != old?.nameDe }
+        val out = if (at >= 0) rest.toMutableList().apply { add(at.coerceAtMost(size), n) } else rest + n
+        _userPresets.value = out
+        prefs.userPresets = out
+        if (old != null && old.nameDe != name) DigitalNav.renameFavorite(
+            bandFavoriteKey(old), bandFavoriteKey(n),
+        )
+        return true
+    }
+
+    /** Removes one of the user's quick-select entries (and its place in the navigation). */
+    fun deleteUserPreset(p: BandPreset) {
+        _userPresets.value = _userPresets.value.filter { it.nameDe != p.nameDe }
+        prefs.userPresets = _userPresets.value
+        DigitalNav.removeFavorite(bandFavoriteKey(p))
+    }
+
+    /** Moves one of the user's entries one place up (-1) or down (+1). */
+    fun moveUserPreset(p: BandPreset, by: Int) {
+        val l = _userPresets.value.toMutableList()
+        val i = l.indexOfFirst { it.nameDe == p.nameDe }
+        val j = i + by
+        if (i < 0 || j !in l.indices) return
+        l.add(j, l.removeAt(i))
+        _userPresets.value = l
+        prefs.userPresets = l
     }
 
     /** Replaces a stored channel (same id). */

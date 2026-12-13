@@ -6170,5 +6170,57 @@
 [
 "Zeigt oben Frequenz, Abtastrate, Filter, Gain, Pegel und mehr.",
 "ui/SettingsSheet.kt:307"
+],
+[
+"Eigene Einträge: Extras → Schnellwahl",
+"ui/RadioScreen.kt:379"
+],
+[
+"Eigene Einträge erscheinen in Analog und Pro unter „Schnellwahl“. Mit dem Stern kommen sie unten in die Navigation.",
+"ui/UserPresetsScreen.kt:65"
+],
+[
+"Aktuelle Einstellung",
+"ui/UserPresetsScreen.kt:75"
+],
+[
+"Neu",
+"ui/UserPresetsScreen.kt:81"
+],
+[
+"Noch keine eigenen Einträge.",
+"ui/UserPresetsScreen.kt:85"
+],
+[
+"Nach oben",
+"ui/UserPresetsScreen.kt:96"
+],
+[
+"Nach unten",
+"ui/UserPresetsScreen.kt:97"
+],
+[
+"Neuer Eintrag",
+"ui/UserPresetsScreen.kt:122"
+],
+[
+"Eintrag bearbeiten",
+"ui/UserPresetsScreen.kt:122"
+],
+[
+"Hinweis (optional)",
+"ui/UserPresetsScreen.kt:126"
+],
+[
+"Frequenz (MHz)",
+"ui/UserPresetsScreen.kt:128"
+],
+[
+"Schritt",
+"ui/UserPresetsScreen.kt:149"
+],
+[
+"Diesen Namen hat schon ein eingebauter Eintrag.",
+"ui/UserPresetsScreen.kt:161"
 ]
 ]

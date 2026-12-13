@@ -563,6 +563,12 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     }
     @Test fun extras() = app(4, "g16_extras_bandplan")
     @Test fun extrasRecordings() = app(4, "g17b_extras_aufnahmen") { compose.onNodeWithText("Aufnahmen").performClick() }
+    @Test fun extrasUserPresets() = app(4, "g17c_extras_schnellwahl") {
+        Radio.userPresets.value.forEach { Radio.deleteUserPreset(it) }
+        Radio.saveUserPreset(app.pocketspectra.data.BandPreset("HB9W Brütten", "Relais", 438_412_500, app.pocketspectra.data.Demod.NFM, 12_500, 12_500, custom = true))
+        Radio.saveUserPreset(app.pocketspectra.data.BandPreset("ATIS Zürich", "", 125_725_000, app.pocketspectra.data.Demod.AM, 8_333, custom = true))
+        compose.onNodeWithText("Schnellwahl").performClick()
+    }
     @Test fun antenna() = app(4, "g17_extras_antennen") { compose.onNodeWithText("Antennen").performClick() }
     @Test fun settings() { demo(); shot("g18_einstellungen") { app.pocketspectra.ui.SettingsSheet {} } }
     @Test fun recordings() {

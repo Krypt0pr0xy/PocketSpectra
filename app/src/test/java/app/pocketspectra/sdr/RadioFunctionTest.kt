@@ -799,6 +799,31 @@ class RadioFunctionTest {
     private val audio get() = shadowOf(Radio.javaClass.getDeclaredField("audioManager").apply { isAccessible = true }.get(Radio) as AudioManager)
 
     /** A function started during a call stays silent until the call is over, and is audible then. */
+    /** The user's own quick-select entries: stored, renamed (favourite follows), refused names, deleted. */
+    @Test fun userPresets() {
+        Radio.userPresets.value.forEach { Radio.deleteUserPreset(it) }
+        val p = app.pocketspectra.data.BandPreset(" Relais ", "HB9W", 438_412_500, Demod.NFM, 12_500, 12_500, custom = true)
+        assertEquals(true, Radio.saveUserPreset(p))
+        assertEquals(listOf("Relais"), Radio.userPresets.value.map { it.nameDe })
+        assertEquals("stored", Radio.userPresets.value, Radio.prefs.userPresets)
+        assertEquals("a built-in name is refused", false, Radio.saveUserPreset(p.copy(nameDe = "Flugfunk")))
+        assertEquals(false, Radio.saveUserPreset(p.copy(nameDe = "  ")))
+        app.pocketspectra.ui.DigitalNav.load(Function.IDLE)
+        app.pocketspectra.ui.DigitalNav.favorites.value.forEach { app.pocketspectra.ui.DigitalNav.toggleFavorite(it) }
+        assertEquals(true, app.pocketspectra.ui.DigitalNav.toggleFavorite("band:Relais"))
+        assertEquals(438_412_500L, app.pocketspectra.ui.bandFavorite("band:Relais")?.freq)
+        val old = Radio.userPresets.value.single()
+        Radio.saveUserPreset(old.copy(nameDe = "Brütten", freq = 438_400_000), old)
+        assertEquals(listOf("band:Brütten"), app.pocketspectra.ui.DigitalNav.favorites.value)
+        assertEquals(438_400_000L, app.pocketspectra.ui.bandFavorite("band:Brütten")?.freq)
+        Radio.saveUserPreset(p.copy(nameDe = "Zweiter"))
+        Radio.moveUserPreset(Radio.userPresets.value.last(), -1)
+        assertEquals(listOf("Zweiter", "Brütten"), Radio.userPresets.value.map { it.nameDe })
+        Radio.userPresets.value.forEach { Radio.deleteUserPreset(it) }
+        assertEquals(emptyList<String>(), app.pocketspectra.ui.DigitalNav.favorites.value)
+        assertEquals(emptyList<app.pocketspectra.data.BandPreset>(), Radio.prefs.userPresets)
+    }
+
     @Test fun startDuringACallStaysSilent() {
         start(Function.RADIO)
         focusListener().onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
