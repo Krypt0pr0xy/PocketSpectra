@@ -2,7 +2,7 @@
 
 Pocket Spectra macht aus einem Android-Handy und einem RTL-SDR-Stick einen vollwertigen Funkempfänger. Empfang und Dekodierung laufen auf dem Handy und ohne Internet. Online geht die App nur für die Zugriffe, die unter *Einstellungen → Über* stehen: Kartenkacheln, solange eine Karte offen ist, Satelliten-Bahndaten beim Öffnen der Satellitenseite (höchstens alle 12 Stunden), Flugzeugfotos und -daten nur wenn eingeschaltet, Offline-Straßenkarten auf Wunsch, „Pulse online“ in der Signalanalyse nur auf Tipp (öffnet triq.org im Browser, die Pulsdaten stehen in der Adresse), der rtl_tcp-Server, den du einträgst oder in der Suche antippst (er kann auch außerhalb des eigenen Netzes stehen), Projektseiten unter „Lizenzen und Quellcode“ nur auf Tipp (im Browser) und – nur in der Testversion – die Update-Prüfung. Im eigenen lokalen Netz sucht die App einmal beim Start ohne Stick und auf Knopfdruck nach rtl_tcp-Servern.
 
-Auch für **Linux** (Debian, Ubuntu, Raspberry Pi) mit denselben Empfangsfunktionen; die Unterschiede stehen in [LINUX.md](LINUX.md)
+Auch für **Linux** (Debian, Ubuntu, Raspberry Pi) mit denselben Empfangsfunktionen; die Unterschiede stehen in [LINUX.md](LINUX.md); dort zusätzlich eine Kommandozeile und ein Headless-Betrieb ohne Fenster (Ergebnisse als Text oder JSON)
 
 Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md) · Technische Liste mit den zugehörigen Tests: [FUNKTIONSLISTE.md](FUNKTIONSLISTE.md)
 

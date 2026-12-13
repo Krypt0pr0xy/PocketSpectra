@@ -25,7 +25,8 @@ open class Context {
         private fun xdg(env: String, fallback: String): File =
             File(System.getenv(env)?.takeIf { it.isNotBlank() } ?: (System.getProperty("user.home") + "/" + fallback), "pocketspectra")
 
-        val dataDir: File by lazy { xdg("XDG_DATA_HOME", ".local/share").apply { mkdirs() } }
+        // the command line sets pocketspectra.data to its own profile (see Cli)
+        val dataDir: File by lazy { (System.getProperty("pocketspectra.data")?.let(::File) ?: xdg("XDG_DATA_HOME", ".local/share")).apply { mkdirs() } }
         val cache: File by lazy { xdg("XDG_CACHE_HOME", ".cache").apply { mkdirs() } }
         val libDir: String get() = System.getProperty("pocketspectra.libdir") ?: "/usr/lib/pocketspectra"
 

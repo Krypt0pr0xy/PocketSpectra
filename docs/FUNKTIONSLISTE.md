@@ -31,6 +31,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 |---|---|
 | `host:name` | Signaltest in `tests/run_all.sh` |
 | `junit:Klasse` | JUnit-Testklasse in `app/src/test` |
+| `linux:Klasse` | Testklasse der Linux-Ausgabe in `desktop/src/test` (`cd desktop && ../gradlew -p . test`) |
 | `ui:V-05` | Oberflächentest: Bedienelement in der echten Handy-Oberfläche vorhanden |
 | `galerie:g01_radio` | Bildschirm der Galerie wird in 4 Größen und mit Schrift 130 % aufgebaut, ohne dass etwas abstürzt (Bilddateien nur mit `-Proborazzi.test.record=true`) |
 
@@ -205,6 +206,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | T-06 | Versionsnummer: versionCode und versionName stehen für F-Droid lesbar in der Build-Datei und passen zusammen (ab 1.8.3: Haupt × 10000 + Neben × 100 + Patch) | – | `junit:VersionCodeTest` | – |
 | T-07 | Decoder-Programme laufen auf Geräten mit 16-KB-Speicherseiten (Android 15+, Google Play) und enthalten keine Pfade des Build-Rechners | – | `junit:NativeLibsTest` | – |
 | T-08 | Manifest: keine Android-Sicherung und keine Geräteübertragung der Einstellungen (Standort, Serveradressen), Ziel-API 36 oder höher (Google Play), Hintergrunddienst als „verbundenes Gerät“ und nur zusätzlich „Medienwiedergabe“, USB-Host nicht Pflicht | – | `junit:ManifestTest` | – |
+| T-09 | Linux-Ausgabe: Kommandozeile und Headless-Betrieb (`pocketspectra run <funktion>`): Frequenz, Demodulation, Dauer, rtl_tcp-Server, Rohaufnahme statt Stick, Ergebnisse als Text oder JSON-Zeilen, Statuszeile; eigenes Einstellungsprofil; Linux-Hilfsklassen (Netzwerk-Shim, Server-Suche über Avahi) | Linux | `linux:CliTest` `linux:NetTest` `linux:NsdBrowserTest` | – |
 
 ## Entfernt
 

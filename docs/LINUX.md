@@ -38,6 +38,45 @@ Ein Stick, der vor der Installation angesteckt war, kann einmal ab- und wieder a
 - „Teilen“ öffnet den Ordner der Datei im Dateimanager; Text landet in der Zwischenablage.
 - Daten liegen unter `~/.local/share/pocketspectra` (Einstellungen, Aufnahmen, Karten), der Cache unter `~/.cache/pocketspectra`.
 
+## Kommandozeile und Headless-Betrieb
+
+Mit Argumenten startet `pocketspectra` ohne Fenster: dieselbe Empfangstechnik, dieselben Decoder, nur die Ergebnisse kommen als Zeilen ins Terminal. Das geht auch per SSH auf einem Pi ohne Bildschirm.
+
+```sh
+pocketspectra functions                                   # alle Funktionen
+pocketspectra run pager --freq 147.325M --secs 60         # 60 s Funkrufe
+pocketspectra run adsb --json                             # Flugzeuge als JSON-Zeilen, bis Strg+C
+pocketspectra run radio --freq 103.5M --demod WFM         # UKW mit Ton, RDS als Zeilen
+pocketspectra run ism --server 192.168.1.20               # Sensoren über einen rtl_tcp-Server
+pocketspectra run ism --file aufnahme.cu8 --center 433.92M --rate 250000   # Rohaufnahme statt Stick
+pocketspectra help                                        # alle Optionen
+```
+
+- **Ausgabe:** Jedes neue oder geänderte Ergebnis (Sensor, Funkruf, Flugzeug, Schiff, APRS-Paket, RDS, DAB+-Zustand …) ist eine Zeile auf der Standardausgabe; mit `--json` ein JSON-Objekt je Zeile (`t`, `type`, `data`). Ein Flugzeug erscheint einmal, wenn es zum ersten Mal gehört wird.
+- **Status:** Alle 10 s (`--status <n>`, 0 = aus) eine Zeile auf der Fehlerausgabe: Funktion, Stick, Mitte, Abtastrate, Pegel, Übersteuerung, Gain, SNR, Überläufe. Die Fehlerausgabe enthält auch das Protokoll.
+- **Dauer:** `--secs <n>` beendet nach n Sekunden; ohne läuft es bis Strg+C oder SIGTERM (Headless-Betrieb, z. B. als systemd-Dienst). Eine Rohaufnahme (`--file`) wird einmal abgespielt.
+- **Frequenzen:** `147.325M`, `145800k`, `1.09G` oder Hz; eine Zahl unter 100 000 gilt als MHz.
+- **Einstellungen:** Die Kommandozeile hat ein eigenes Profil (`~/.local/share/pocketspectra/cli`), beim ersten Start eine Kopie der Fenster-Einstellungen (Frequenzkorrektur, Gain, Stick). So ändert ein Testlauf nichts am Fenster. `--shared-settings` nimmt die Einstellungen des Fensters.
+- **Ton:** Radio, DAB+ und Sprechfunk spielen Ton über PulseAudio/PipeWire; `--mute` schaltet ihn ab. Ohne Tonausgabe (Server) läuft der Empfang trotzdem.
+- Noch nicht in der Kommandozeile: Wettersatelliten (APT, LRPT), DCF77.
+
+Headless als Dienst, Beispiel `/etc/systemd/system/pocketspectra-adsb.service`:
+
+```ini
+[Unit]
+Description=Pocket Spectra ADS-B
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/pocketspectra run adsb --json --status 60
+StandardOutput=append:/var/log/pocketspectra-adsb.jsonl
+User=pi
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
 ## Selbst bauen
 
 Auf dem Rechner, für den das Paket sein soll (amd64 oder arm64):
@@ -49,7 +88,7 @@ scripts/build-linux.sh        # -> build/linux/pocketspectra_<version>_<arch>.de
 
 Das Skript baut die Engine (`app/src/main/cpp`, über `desktop/native`) und die Decoder rtl_433, dump1090, multimon-ng und meteor aus `third_party/`. Danach baut es die Anwendung (`desktop/`) mit eigener Java-Laufzeit und packt alles in ein .deb.
 
-Zum Entwickeln ohne Paket: `desktop/native` mit CMake nach `build/linux-native` bauen, die Decoder nach `build/linux-tools` legen, dann `cd desktop && ../gradlew -p . runLocal`.
+Zum Entwickeln ohne Paket: `desktop/native` mit CMake nach `build/linux-native` bauen, die Decoder nach `build/linux-tools` legen, dann `cd desktop && ../gradlew -p . runLocal` (Kommandozeile: `runLocal --args='run adsb --secs 30'`). Tests der Linux-Ausgabe: `cd desktop && ../gradlew -p . test`.
 
 Der Workflow `.github/workflows/linux.yml` baut beide Pakete bei jedem Versions-Tag `v*` in Debian 12 und hängt sie an das GitHub-Release.
 
