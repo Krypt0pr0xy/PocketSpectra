@@ -31,7 +31,8 @@ import app.pocketspectra.ui.AppTheme
 import app.pocketspectra.ui.PocketSpectraTheme
 import kotlinx.coroutines.delay
 
-fun main() {
+fun main(args: Array<String>) {
+    if (Cli.handles(args)) return Cli.main(args)
     val ctx = DesktopContext.app
     PocketSpectraApp.start(ctx)
     AppTheme.load(Radio.prefs)

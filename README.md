@@ -58,7 +58,7 @@
 
 ### Linux (Debian, Ubuntu, Raspberry Pi)
 
-Die gleiche App lässt sich als .deb für PC (amd64) und Raspberry Pi (arm64) bauen: `scripts/build-linux.sh`, dann `sudo apt install ./build/linux/pocketspectra_<version>_<arch>.deb`. Fertige Pakete hängen ab dem ersten Versions-Tag mit Linux-Build an den [Releases](https://github.com/Krypt0pr0xy/PocketSpectra/releases). Mehr dazu in [docs/LINUX.md](docs/LINUX.md).
+Die gleiche App lässt sich als .deb für PC (amd64) und Raspberry Pi (arm64) bauen: `scripts/build-linux.sh`, dann `sudo apt install ./build/linux/pocketspectra_<version>_<arch>.deb`. Fertige Pakete hängen ab dem ersten Versions-Tag mit Linux-Build an den [Releases](https://github.com/Krypt0pr0xy/PocketSpectra/releases). Unter Linux gibt es zusätzlich eine Kommandozeile ohne Fenster (`pocketspectra run adsb --json`, auch als Dienst auf einem Pi ohne Bildschirm). Mehr dazu in [docs/LINUX.md](docs/LINUX.md).
 
 ## Offline und Datenschutz
 
@@ -70,7 +70,8 @@ Update-Prüfung bei GitHub (beim Start, abschaltbar). „Pulse online“ in der 
 triq.org im Browser, die Pulsdaten des Signals stehen in der Adresse; ebenso öffnet ein Tipp auf eine Adresse
 unter „Lizenzen und Quellcode“ die Projektseite im Browser. Ein rtl_tcp-Server, den du einträgst,
 kann auch außerhalb des eigenen Netzes stehen. Ohne Stick sucht die App einmal beim Start und auf Knopfdruck
-im eigenen privaten Netz nach rtl_tcp-Servern; das bleibt im lokalen Netz. Keine Werbung,
+im eigenen privaten Netz nach rtl_tcp-Servern; das bleibt im lokalen Netz. Der Standort bleibt auf dem Gerät; neu bestimmt wird er nur
+auf Tipp auf „Zum eigenen Standort“ auf einer Karte (einmal, über den Standortdienst des Geräts). Keine Werbung,
 kein Tracking, kein Konto. Liste in der App unter *Einstellungen → Über* und in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
 
 ## Für Entwickler
