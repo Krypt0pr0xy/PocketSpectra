@@ -268,6 +268,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         for (t in listOf("Standard", "Kontrast", "Feuilleton", "Magazin", "Terminal", "System", "Hell", "Dunkel")) see("A-12", t)
         see("A-03", "Netzwerk (rtl_tcp)")
         see("E-01", "Verstärkung")
+        see("E-11", "Wer regelt"); see("E-11", "Stick"); see("E-11", "App")
         see("E-02", "Frequenzkorrektur")
         see("E-03", "Automatisch kalibrieren")
         see("E-04", "Deemphasis")

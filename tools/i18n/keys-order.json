@@ -5978,5 +5978,45 @@
 [
 "Erkennt über 250 Gerätetypen: Thermometer, Wetterstationen, Funkschalter, Reifendruck.",
 "ui/IsmScreen.kt:75"
+],
+[
+"Gain auto (Stick)",
+"ui/AdsbScreen.kt:122"
+],
+[
+"Wer regelt",
+"ui/SettingsSheet.kt:84"
+],
+[
+"Je Funktion",
+"ui/SettingsSheet.kt:87"
+],
+[
+"Stick",
+"ui/SettingsSheet.kt:87"
+],
+[
+"App",
+"ui/SettingsSheet.kt:87"
+],
+[
+"Je Funktion das Passende: der Stick bei UKW, DAB+, DMR/dPMR/M17, TETRA, Tetrapol, P25, Sonden und Wettersatelliten, die App bei AM, Kurzwelle, Sprechfunk mit Pausen (NFM), Datenpaketen und ADS-B.",
+"ui/SettingsSheet.kt:97"
+],
+[
+"Der Tuner regelt seine Eingangsstufen selbst, schnell, wie bis Version 1.15.",
+"ui/SettingsSheet.kt:98"
+],
+[
+"Die App regelt langsam, damit sie weder der Modulation eines AM-Senders folgt noch in Sprechpausen hochregelt.",
+"ui/SettingsSheet.kt:99"
+],
+[
+"Jetzt regelt der Stick selbst (Tuner-AGC).",
+"ui/SettingsSheet.kt:108"
+],
+[
+"Dieser Tuner hat keine eigene Regelung: es regelt die App.",
+"ui/SettingsSheet.kt:110"
 ]
 ]
