@@ -80,7 +80,6 @@ import app.pocketspectra.ui.DabScreen
 import app.pocketspectra.ui.DeviceHint
 import app.pocketspectra.ui.DigitalScreen
 import app.pocketspectra.ui.Good
-import app.pocketspectra.ui.IsmScreen
 import app.pocketspectra.ui.ReportButton
 import app.pocketspectra.ui.SettingsSheet
 import app.pocketspectra.ui.Surface1
@@ -92,15 +91,14 @@ import app.pocketspectra.ui.Warn
 private data class Tab(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val fns: Set<Function>)
 
 private val TABS get() = listOf(
-    Tab(tr("Voice"), Icons.Default.Tune, setOf(Function.RADIO, Function.DIGIVOICE)),
+    Tab(tr("Analog"), Icons.Default.Tune, setOf(Function.RADIO)),
+    Tab(tr("Digital"), Icons.Default.Sms, setOf(Function.ISM, Function.DIGIVOICE, Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.WXSAT, Function.LRPT, Function.AIS, Function.ACARS, Function.APRS, Function.SONDE, Function.VDL2, Function.FT8, Function.DCF77, Function.TETRA, Function.TETRAPOL, Function.P25)),
     Tab("DAB+", Icons.Default.Radio, setOf(Function.DAB)),
     Tab("ADS-B", Icons.Default.Flight, setOf(Function.ADSB)),
-    Tab("433 MHz", Icons.Default.Sensors, setOf(Function.ISM)),
-    Tab(tr("Digital"), Icons.Default.Sms, setOf(Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.WXSAT, Function.LRPT, Function.AIS, Function.ACARS, Function.APRS, Function.SONDE, Function.VDL2, Function.FT8, Function.DCF77, Function.TETRA, Function.TETRAPOL, Function.P25)),
     Tab(tr("Extras"), Icons.Default.Build, emptySet()),
 )
 /** Index of the Extras tab, which works without a stick. */
-private const val TAB_EXTRAS = 5
+private const val TAB_EXTRAS = 4
 
 /** Screen classes: the layout adapts to the window, from a small phone up to a tablet in landscape. */
 internal enum class Layout { PHONE, PHONE_LANDSCAPE, TABLET }
@@ -356,15 +354,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Int, 
         }
     }
     // maps and the spectrum use the full width; text screens stay readable on tablets
-    val fullWidth = tab == 2 || (tab == 0 && wide)
+    val fullWidth = tab == 3 || (tab == 0 && wide)
     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Box(if (fullWidth) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = 760.dp).fillMaxWidth()) {
             when (tab) {
-                0 -> app.pocketspectra.ui.VoiceScreen(wide)
-                1 -> DabScreen()
-                2 -> AdsbScreen()
-                3 -> IsmScreen()
-                4 -> DigitalScreen()
+                0 -> if (wide) app.pocketspectra.ui.RadioProScreen() else app.pocketspectra.ui.RadioScreen()
+                1 -> DigitalScreen()
+                2 -> DabScreen()
+                3 -> AdsbScreen()
                 else -> app.pocketspectra.ui.ExtrasScreen(onOpenRadio = { onTab(0) })
             }
         }

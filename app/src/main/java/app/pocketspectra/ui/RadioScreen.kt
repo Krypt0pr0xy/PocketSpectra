@@ -141,6 +141,7 @@ fun RadioScreen() {
                         if (rec.audio != null || rec.raw != null) Badge("● REC", Bad)
                         if (active && a.demod == Demod.WFM && sig.stereo && settings.stereo) StereoBadge(sig)
                         if (active && !sig.squelchOpen) Badge("SQUELCH", Warn)
+                        SpurFilterBadge(a.freq, app.pocketspectra.data.channelWidth(a.bandwidth), active)
                         if (active && a.demod == Demod.NFM) heardLabel(toneHeard)?.let { Badge(it, Accent) }
                         if (active && a.afc && a.demod in AFC_DEMODS && sig.afcHz != 0f) Badge(afcLabel(sig.afcHz), Accent)
                         if (scan.running) Badge("SCAN", Warn)
@@ -219,6 +220,8 @@ fun RadioScreen() {
                 onDrag = { Radio.tuneBy(it) },
             )
             Row(Modifier.align(Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // mark the signal at the tuned frequency as interference
+                if (active) MarkSpurButton(a.freq, app.pocketspectra.data.channelWidth(a.bandwidth))
                 FocusChip()
                 // the zoom belongs to the whole spectrum; Fokus sets its own
                 if (!focus) Surface(

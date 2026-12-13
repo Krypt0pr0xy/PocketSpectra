@@ -219,6 +219,19 @@ fun dcsLabel(code: Int): String = "D%03d%s".format(kotlin.math.abs(code), if (co
  */
 data class TunerFilter(val state: Int, val widthHz: Int)
 
+/**
+ * The engine's list of interference lines, five values per line: [hz, width Hz, level dBFS,
+ * origin (0 automatic, 1 marked by hand, 2 factory calibration), filtered (1 removed now, 0 listed
+ * only)]. An incomplete
+ * group at the end and lines without a frequency are left out.
+ */
+internal fun parseSpurLines(v: DoubleArray?): List<Radio.SpurLine> {
+    if (v == null) return emptyList()
+    return (0 until v.size / 5).map { i -> v.copyOfRange(5 * i, 5 * i + 5) }
+        .filter { it[0] > 0.0 && it[0].isFinite() }
+        .map { Radio.SpurLine(it[0], it[1], it[2], manual = it[3] != 0.0, filtered = it[4] != 0.0, factory = it[3] == 2.0) }
+}
+
 /** NFM squelch type: [mode] 0 noise, 1 CTCSS, 2 DCS; [ctcss] tone index, [dcs] code (negative = inverted). */
 data class ToneSetting(val mode: Int = 0, val ctcss: Int = 8, val dcs: Int = 23)
 
@@ -284,6 +297,7 @@ data class Settings(
     val deemph75: Boolean,
     /** tuner filter as narrow as the running function needs (off: as wide as the sample rate) */
     val tunerFilter: Boolean = true,
+    val spurFilter: Boolean = true,
 )
 
 /** App-wide controller for the stick. All UI talks to this object. */
@@ -506,7 +520,7 @@ object Radio : UsbConnector.Listener {
         _memories.value = prefs.memories
         _focus.value = prefs.focus
         _settings.value = Settings(
-            prefs.gain, prefs.ppm, prefs.biasTee, prefs.directSampling, prefs.stereo, prefs.deemphasis75, prefs.tunerFilter,
+            prefs.gain, prefs.ppm, prefs.biasTee, prefs.directSampling, prefs.stereo, prefs.deemphasis75, prefs.tunerFilter, prefs.spurFilter,
         )
         _source.value = SourceConfig(prefs.networkSource, prefs.netHost, prefs.netPort)
         AppLog.serverHost = _source.value.host.trim('[', ']').ifBlank { null }
@@ -604,7 +618,10 @@ object Radio : UsbConnector.Listener {
     /** Stick is open: apply settings, then resume what was running or requested before. */
     private fun onOpened() {
         lastOverruns = 0L  // the new connection counts from zero
+        Engine.spurReset()  // another stick, phone or charger: the interference lines are learned anew
         selectDeviceCorrection()
+        syncManualSpurs()
+        loadFactoryCal()
         applySettings()
         _device.value = DeviceState.Connected(Engine.info(), Engine.gains().toList())
         // a start asked for long ago (stick plugged in an hour later) is not carried out
@@ -852,6 +869,7 @@ object Radio : UsbConnector.Listener {
         Engine.setStereo(s.stereo)
         Engine.setDeemphasis(if (s.deemph75) 75f else 50f)
         Engine.setTunerFilter(s.tunerFilter || _focus.value)
+        Engine.setSpurFilter(s.spurFilter)
         Engine.setVolume(1f) // no in-app volume: the phone buttons set the level
         Engine.setNoiseReduction(_analog.value.nr)
         Engine.setAfc(afcFor(_function.value))
@@ -886,6 +904,7 @@ object Radio : UsbConnector.Listener {
             prefs.stereo = s.stereo
             prefs.deemphasis75 = s.deemph75
             prefs.tunerFilter = s.tunerFilter
+            prefs.spurFilter = s.spurFilter
             if (_device.value is DeviceState.Connected) applySettings()
         }
     }
@@ -1042,6 +1061,8 @@ object Radio : UsbConnector.Listener {
             }
             AppLog.i("Wiedergabe: ${r.file.name}")
             deviceKey = null  // a recording keeps the error of the stick it was made with
+            syncManualSpurs()  // so the lines marked on the previous stick are taken out of the engine
+            loadFactoryCal()   // and its factory calibration: a recording has none
             netParked = false
             _playback.value = r
             _playbackProgress.value = 0f
@@ -1106,6 +1127,8 @@ object Radio : UsbConnector.Listener {
      * service running while anything receives. [keepService] is used during a reconnect.
      */
     private fun switchTo(f: Function, keepService: Boolean = false) {
+        // a function asked for during the factory calibration ends it first (it holds the stick)
+        if (f != Function.IDLE) cancelFactoryCal(wait = true)
         if (_function.value == f) return
         // leave the old function
         if (_function.value == Function.RADIO) {
@@ -2047,6 +2070,252 @@ object Radio : UsbConnector.Listener {
     }
 
     /** Switches the automatic calibration; switching forgets what was measured. */
+    /** Spur filter status for the settings: [listed lines (found and marked), lines being removed now, comb spacing Hz]. */
+    fun spurStatus(): Triple<Int, Int, Double> =
+        if (Engine.loaded && _device.value is DeviceState.Connected) Triple(Engine.spurCount(), Engine.spursActive(), Engine.spurCombHz())
+        else Triple(0, 0, 0.0)
+
+    /**
+     * An interference line the engine lists: [manual] marked by hand or [factory] from the factory
+     * calibration (removed in every mode, never on the station's carrier), else
+     * found automatically (only reported; removed only outside the decoder's spectrum of DAB+, AIS
+     * and ACARS). [filtered]: removed from the signal right now and hidden in the waterfall.
+     */
+    data class SpurLine(val hz: Double, val widthHz: Double, val levelDb: Double, val manual: Boolean, val filtered: Boolean, val factory: Boolean = false)
+
+    /** Lines the engine lists right now, for the marks on the spectrum. */
+    fun spurLines(): List<SpurLine> = if (Engine.loaded) parseSpurLines(Engine.spurLines()) else emptyList()
+
+    /** Result of marking a signal as interference by hand. */
+    data class SpurMarkResult(val code: Int, val hz: Double, val widthHz: Double, val promDb: Double) {
+        val ok get() = code == 0
+    }
+
+    /**
+     * Marks the strongest narrow line around [hz] and removes it from now on (stored, also after a
+     * restart). In analog mode the engine searches the receive channel by its real passband and
+     * never takes the tuned station's carrier or centre (code 6, nothing stored); otherwise within
+     * +-[searchHz]. The switch of the automatic search is not touched: the engine removes marked
+     * lines whatever it says.
+     */
+    fun markSpur(hz: Long, searchHz: Int): SpurMarkResult {
+        // a recording has no stick of its own: a line marked there would be stored for no stick
+        val key = deviceKey
+        if (!Engine.loaded || _device.value !is DeviceState.Connected || key == null) return SpurMarkResult(3, 0.0, 0.0, 0.0)
+        val v = Engine.spurMark(hz.toDouble(), searchHz.toDouble())
+        val r = SpurMarkResult(v[0].toInt(), v[1], v[2], v[3])
+        if (r.ok) {
+            prefs.setSpurManualFor(key, prefs.spurManualFor(key) + (r.hz to r.widthHz.toFloat()))
+            AppLog.i("spur marked by hand: %.4f MHz, %.1f kHz, %.0f dB".format(java.util.Locale.ROOT, r.hz / 1e6, r.widthHz / 1e3, r.promDb))
+        }
+        return r
+    }
+
+    /** Lines marked by hand (frequency Hz, width Hz). */
+    fun manualSpurs(): List<Pair<Double, Float>> = deviceKey?.let { prefs.spurManualFor(it) }.orEmpty()
+
+    /** "Rückgängig" after marking: removes just the mark. */
+    fun undoSpurMark(r: SpurMarkResult) = removeManualSpur(r.hz)
+
+    /**
+     * Interference lines removed in the receive channel of [freqHz] ([bandwidth] wide) right now:
+     * the engine's own count of working notches, whatever the switch of the automatic search says
+     * (in the demodulated channel only lines marked by hand are removed).
+     */
+    fun spursInChannel(freqHz: Long, bandwidth: Int): Int = spurStatus().second
+
+    fun removeManualSpur(hz: Double) {
+        deviceKey?.let { k -> prefs.setSpurManualFor(k, prefs.spurManualFor(k).filter { kotlin.math.abs(it.first - hz) > 1.0 }) }
+        if (Engine.loaded) Engine.spurManualRemove(hz)
+    }
+
+    /**
+     * After an open: the engine keeps the hand-marked lines of the stick before; it gets those of
+     * this stick (none for a recording, which notched nothing that was not in it).
+     */
+    private fun syncManualSpurs() {
+        val want = deviceKey?.let { prefs.spurManualFor(it) }.orEmpty()
+        val have = Engine.spurManualList()
+        for (i in 0 until have.size / 2) {
+            val hz = have[2 * i]
+            if (want.none { kotlin.math.abs(it.first - hz) <= 1.0 }) Engine.spurManualRemove(hz)
+        }
+        want.forEach { (hz, w) -> Engine.spurManualAdd(hz, w) }
+    }
+
+    // ------------------------------------------------------------ factory calibration (Werksabgleich)
+
+    /** A line of the factory calibration: [moving] = it moves with the tuning, [hz] then relative to the stick centre. */
+    data class FactoryLine(val hz: Double, val widthHz: Float, val levelDb: Float, val promDb: Float, val moving: Boolean)
+
+    /**
+     * The factory calibration of the stick in use: measured at [atMs] in [windows] steps with the
+     * antenna input terminated. [antenna]: many wide signals were seen (an antenna was probably on),
+     * [unstable]: lines seen from one stick centre only (not kept).
+     */
+    data class FactoryCal(val atMs: Long, val windows: Int, val floorDb: Float, val antenna: Boolean, val unstable: Int, val lines: List<FactoryLine>) {
+        val fixed get() = lines.filter { !it.moving }
+        val moving get() = lines.filter { it.moving }
+        fun toJson(): String = JSONObject().apply {
+            put("at", atMs); put("windows", windows); put("floor", floorDb.toDouble()); put("antenna", antenna); put("unstable", unstable)
+            put("lines", org.json.JSONArray().apply {
+                lines.forEach { l -> put(org.json.JSONArray().apply { put(l.hz); put(l.widthHz.toDouble()); put(l.levelDb.toDouble()); put(l.promDb.toDouble()); put(if (l.moving) 1 else 0) }) }
+            })
+        }.toString()
+
+        companion object {
+            /** Stored JSON back; null if missing or damaged (a damaged line is left out). */
+            fun fromJson(s: String?): FactoryCal? = runCatching {
+                val o = JSONObject(s ?: return null)
+                val a = o.getJSONArray("lines")
+                val lines = (0 until a.length()).mapNotNull { i ->
+                    val l = a.optJSONArray(i) ?: return@mapNotNull null
+                    val hz = l.optDouble(0)
+                    if (!hz.isFinite()) null
+                    else FactoryLine(hz, l.optDouble(1).toFloat(), l.optDouble(2).toFloat(), l.optDouble(3).toFloat(), l.optInt(4) == 1)
+                }
+                FactoryCal(o.getLong("at"), o.optInt("windows"), o.optDouble("floor").toFloat(), o.optBoolean("antenna"), o.optInt("unstable"), lines)
+            }.getOrNull()
+
+            /** The engine's result: [windows, wide windows, unstable, floor, antenna, then 7 values per line]. */
+            fun fromEngine(v: DoubleArray, atMs: Long): FactoryCal? {
+                if (v.size < 5) return null
+                val lines = (0 until (v.size - 5) / 7).map { i -> v.copyOfRange(5 + 7 * i, 12 + 7 * i) }
+                    .filter { it[0].isFinite() && (it[4] == 1.0 || it[0] > 0) }
+                    .map { FactoryLine(it[0], it[1].toFloat(), it[2].toFloat(), it[3].toFloat(), it[4] == 1.0) }
+                return FactoryCal(atMs, v[0].toInt(), v[3].toFloat(), v[4] != 0.0, v[2].toInt(), lines)
+            }
+        }
+    }
+
+    /** Progress of a running factory calibration: [progress] 0..1, [centerHz] where the stick is now; [error] why the last one stopped. */
+    data class FactoryCalState(val running: Boolean = false, val progress: Float = 0f, val centerHz: Long = 0, val error: String? = null)
+
+    private val _factoryCal = MutableStateFlow<FactoryCal?>(null)
+    /** The factory calibration of the stick in use (null: none, or no stick). */
+    val factoryCal: StateFlow<FactoryCal?> = _factoryCal
+    private val _factoryCalState = MutableStateFlow(FactoryCalState())
+    val factoryCalState: StateFlow<FactoryCalState> = _factoryCalState
+    private val _factoryCalOn = MutableStateFlow(true)
+    /** The switch "Werksabgleich verwenden". */
+    val factoryCalOn: StateFlow<Boolean> = _factoryCalOn
+    @Volatile private var factoryJob: Job? = null
+
+    /** Why the factory calibration cannot start now, or null: it can. */
+    fun factoryCalBlocked(): String? = when {
+        _playback.value != null -> tr("Nicht während einer Wiedergabe.")
+        _source.value.network -> tr("Nur mit einem Stick am Handy, nicht über rtl_tcp.")
+        _device.value !is DeviceState.Connected || deviceKey == null -> tr("Kein Stick verbunden.")
+        else -> null
+    }
+
+    /**
+     * Starts the factory calibration: the running function stops, the stick steps across
+     * [CAL_FROM_HZ]..[MAX_FREQ_HZ] at its highest gain (engine Mode::Cal, see spur_cal.h), the result
+     * is stored for this stick and used at once. About five minutes; [cancelFactoryCal] stops it
+     * (nothing stored). A function started meanwhile ends it first.
+     */
+    fun startFactoryCal() {
+        if (factoryJob?.isActive == true || factoryCalBlocked() != null) return
+        stop()
+        val key = deviceKey ?: return
+        val gains = (_device.value as? DeviceState.Connected)?.gains.orEmpty()
+        _factoryCalState.value = FactoryCalState(running = true)
+        AppLog.i("Werksabgleich gestartet")
+        factoryJob = scope.launch(Dispatchers.IO) {
+            var error: String? = null
+            var done = false
+            try {
+                // the old table must not steer or notch what is measured now
+                Engine.spurFactorySet(DoubleArray(0))
+                Engine.setFactoryTable(DoubleArray(0), DoubleArray(0))
+                gains.maxOrNull()?.let { Engine.setGain(it) }  // the weakest lines show; nothing on the input can overload
+                Engine.setMode(NativeSdr.MODE_CAL)
+                Engine.calStart()
+                val step = Engine.calStep().toLong().coerceAtLeast(100_000L)
+                val centres = generateSequence(CAL_FROM_HZ) { it + step }.takeWhile { it <= MAX_FREQ_HZ }.toList()
+                for ((i, c) in centres.withIndex()) {
+                    ensureActive()
+                    if (!Engine.calTune(c)) { error = tr("Der Stick antwortet nicht mehr."); break }
+                    val t0 = System.currentTimeMillis()
+                    while (!Engine.calWindowDone() && System.currentTimeMillis() - t0 < CAL_WINDOW_MS) delay(5)
+                    _factoryCalState.value = FactoryCalState(true, (i + 1f) / centres.size, c)
+                }
+                if (error == null) {
+                    val r = FactoryCal.fromEngine(Engine.calFinish(), System.currentTimeMillis())
+                    if (r == null || r.windows == 0) error = tr("Keine Messung erhalten.")
+                    else {
+                        prefs.setFactoryCalFor(key, r.toJson())
+                        AppLog.i("Werksabgleich: ${r.windows} Schritte, ${r.fixed.size} feste, ${r.moving.size} mitlaufende Linien, ${r.unstable} einmalige${if (r.antenna) ", viele breite Signale (Antenne?)" else ""}")
+                        done = true
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                AppLog.i("Werksabgleich abgebrochen")
+                throw e
+            } finally {
+                withContext(NonCancellable) {
+                    if (Engine.loaded) Engine.setMode(NativeSdr.MODE_IDLE)
+                    if (_device.value is DeviceState.Connected) {
+                        applySettings()  // gain and the rest as set
+                        if (deviceKey == key) loadFactoryCal()
+                    }
+                    if (error != null) AppLog.w("Werksabgleich: $error")
+                    _factoryCalState.value = FactoryCalState(running = false, progress = if (done) 1f else 0f, error = error)
+                }
+            }
+        }
+    }
+
+    /** Stops a running factory calibration; nothing is stored. [wait]: returns once the stick is free. */
+    fun cancelFactoryCal(wait: Boolean = false) {
+        val j = factoryJob ?: return
+        if (!j.isActive) return
+        j.cancel()
+        if (wait) kotlinx.coroutines.runBlocking { j.join() }
+    }
+
+    /** "Werksabgleich verwenden". */
+    fun setFactoryCalOn(on: Boolean) {
+        prefs.factoryCalOn = on
+        _factoryCalOn.value = on
+        applyFactoryCal()
+    }
+
+    /** Deletes the factory calibration of the stick in use. */
+    fun deleteFactoryCal() {
+        deviceKey?.let { prefs.setFactoryCalFor(it, null) }
+        loadFactoryCal()
+    }
+
+    /** The stored calibration of the stick now open (none for a recording) into the engine. */
+    private fun loadFactoryCal() {
+        _factoryCalOn.value = prefs.factoryCalOn
+        _factoryCal.value = deviceKey?.let { FactoryCal.fromJson(prefs.factoryCalFor(it)) }
+        applyFactoryCal()
+    }
+
+    /**
+     * Fixed lines to the notches (like marked ones: never on the station's carrier, not while a
+     * signal stronger than the measured line sits there), fixed and moving ones to the placing of
+     * the stick centre (the tuner filter keeps fixed lines out where it can). Empty while switched off.
+     */
+    private fun applyFactoryCal() {
+        if (!Engine.loaded) return
+        val c = _factoryCal.value?.takeIf { _factoryCalOn.value }
+        val fixed = c?.fixed.orEmpty()
+        Engine.spurFactorySet(fixed.flatMap { listOf(it.hz, it.widthHz.toDouble(), it.levelDb.toDouble()) }.toDoubleArray())
+        Engine.setFactoryTable(
+            fixed.flatMap { listOf(it.hz, it.promDb.toDouble()) }.toDoubleArray(),
+            c?.moving.orEmpty().map { it.hz }.toDoubleArray(),
+        )
+    }
+
+    /** Forgets all learned interference lines (they are found again within seconds if still there). */
+    fun spurReset() {
+        if (Engine.loaded && _device.value is DeviceState.Connected) Engine.spurReset()
+    }
+
     fun setAutoCalibrate(on: Boolean) {
         synchronized(calLock) {
             prefs.autoCalibrate = on
@@ -3507,6 +3776,8 @@ object Radio : UsbConnector.Listener {
     private const val AIS_CENTER_HZ = 161_950_000L  // channels A/B at +25/+75 kHz (see ais_rx.h)
     private const val FT8_BANDWIDTH = 3_400             // USB filter 100-3500 Hz around the FT8 window (200-3000 Hz)
     private const val STALL_MS = 3000             // no samples for this long = stick hangs
+    private const val CAL_FROM_HZ = 24_400_000L   // first centre of the factory calibration (the tuner's lower end, half a band in)
+    private const val CAL_WINDOW_MS = 2000L       // longest wait for one step of it
     /** Below this centre the engine samples directly when the switch is on (engine.cpp, applyFrequency). */
     private const val DIRECT_SAMPLING_BELOW_HZ = 24_000_000L
     /**

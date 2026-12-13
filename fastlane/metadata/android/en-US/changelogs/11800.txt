@@ -1,0 +1,4 @@
+• Spur filter is back (switch): detect spur lines automatically, mark them by hand with “Spur” – never on the carrier.
+• New: factory calibration. With a 50 Ω terminator instead of the antenna the stick learns its own spurs in about 5 minutes; the tuner filter then keeps them out without losing a signal.
+• New areas: Analogue, Digital, DAB+, ADS-B, Extras. “433 MHz” is now “Sensors”, under Digital with DMR/dPMR/M17.
+• Settings: common ones at the top, appearance and language below.
