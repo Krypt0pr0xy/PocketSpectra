@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import app.pocketspectra.i18n.tr
 
 import android.widget.Toast
@@ -90,6 +91,8 @@ class DigitalMode(
     val tune: ((Long) -> Unit)? = null,
     val range: LongRange = app.pocketspectra.sdr.MIN_FREQ_HZ..app.pocketspectra.sdr.MAX_FREQ_HZ,
     val spectrum: (@Composable () -> Unit)? = null,
+    /** where the signal lies from the tuned (dial) frequency: SSB decoders hear it above the dial */
+    val dialOffsetHz: () -> Int = { 0 },
     val screen: @Composable () -> Unit,
 ) {
     val title: String get() = label()
@@ -106,7 +109,7 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
         tune = { Radio.setVoiceFreq(it) }, range = 24_000_000L..1_766_000_000L, spectrum = { VoiceSpectrum() },
     ) { DigitalVoiceScreen() },
     DigitalMode("PAGER", { tr("Pager") }, Icons.Default.Notifications, setOf(Function.PAGER), tune = { Radio.setPagerFreq(it) }, spectrum = { PagerSpectrum() }) { PagerScreen() },
-    DigitalMode("SSTV", { "SSTV" }, Icons.Default.Image, setOf(Function.SSTV), channelHz = 3_000, zoom = 8f, tune = { Radio.setSstv(it, Radio.sstvDemod.value) }) { SstvScreen() },
+    DigitalMode("SSTV", { "SSTV" }, Icons.Default.Image, setOf(Function.SSTV), channelHz = 3_000, zoom = 8f, tune = { Radio.setSstv(it, Radio.sstvDemod.value) }, dialOffsetHz = { ssbOffset(Radio.sstvDemod.value) }) { SstvScreen() },
     DigitalMode("FAX", { tr("Fax") }, Icons.Default.Map, setOf(Function.FAX), channelHz = 3_000, zoom = 8f, tune = { Radio.setFax(it) }) { FaxScreen() },
     DigitalMode("RTTY", { "RTTY" }, Icons.Default.Keyboard, setOf(Function.RTTY), channelHz = 3_000, zoom = 8f, tune = { Radio.setRtty(Radio.rttySettings.value.copy(freq = it)) }) { RttyScreen() },
     DigitalMode("SAT", { tr("Satelliten") }, Icons.Default.Satellite, setOf(Function.WXSAT, Function.LRPT), channelHz = 40_000, zoom = 2f) { SatelliteScreen() },
@@ -118,7 +121,7 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
         tune = { Radio.setSondeFreq(it) }, range = 400_000_000L..406_100_000L,
     ) { SondeScreen() },
     DigitalMode("VDL2", { "VDL2" }, Icons.AutoMirrored.Filled.Message, setOf(Function.VDL2), channelHz = 25_000, zoom = 4f) { Vdl2Screen() },
-    DigitalMode("FT8", { "FT8" }, Icons.Default.Public, setOf(Function.FT8), channelHz = 3_000, zoom = 8f, tune = { Radio.setFt8(it, Radio.ft8Mode.value) }) { Ft8Screen() },
+    DigitalMode("FT8", { "FT8" }, Icons.Default.Public, setOf(Function.FT8), channelHz = 3_000, zoom = 8f, tune = { Radio.setFt8(it, Radio.ft8Mode.value) }, dialOffsetHz = { 1_500 }) { Ft8Screen() },
     DigitalMode("DCF77", { "DCF77" }, Icons.Default.Schedule, setOf(Function.DCF77), zoom = 8f) { Dcf77Screen() },
     DigitalMode(
         "TETRA", { "TETRA" }, Icons.Default.CellTower, setOf(Function.TETRA), tune = { Radio.setTetraFreq(it) },
@@ -147,6 +150,13 @@ fun bandFavorite(key: String?): app.pocketspectra.data.BandPreset? =
 fun allBandPresets(): List<app.pocketspectra.data.BandPreset> = app.pocketspectra.data.BAND_PRESETS + Radio.userPresets.value
 
 /** Which decoder the Digital tab shows; the favourites in the navigation (decoders and analog bands). */
+/** Audio of an SSB channel above (USB) or below (LSB) the dial; FM/AM: none. */
+internal fun ssbOffset(d: app.pocketspectra.data.Demod): Int = when (d) {
+    app.pocketspectra.data.Demod.USB -> 1_500
+    app.pocketspectra.data.Demod.LSB -> -1_500
+    else -> 0
+}
+
 /**
  * A map's list sheet (ADS-B, APRS) is pulled all the way up: the digital frame, the decoder row
  * and the screen's own header step aside, so the list gets the whole height.
@@ -213,8 +223,8 @@ fun DigitalScreen(fixedId: String? = null) {
     CompositionLocalProvider(LocalDigitalFrame provides true) {
         Column(Modifier.fillMaxSize()) {
             val sheetUp by MapSheet.expanded
-            if (!sheetUp) DigitalFrame(m)
-            if (fixedId == null && !sheetUp) {
+            AnimatedVisibility(!sheetUp) { DigitalFrame(m) }
+            if (fixedId == null) AnimatedVisibility(!sheetUp) {
                 val list = rememberLazyListState()
                 val index = DIGITAL_MODES.indexOf(m)
                 LaunchedEffect(index) { if (index >= 0) list.animateScrollToItem((index - 1).coerceAtLeast(0)) }
@@ -298,18 +308,21 @@ private fun GenericSpectrum(m: DigitalMode, active: Boolean, freq: Long?) {
     }
     val span = band.second.takeIf { active && it > 0 } ?: 2_400_000
     val center = band.first.takeIf { active && it > 0 } ?: freq ?: 0L
-    val tune = m.tune
+    // SSB decoders (SSTV, FT8): the audio lies above the dial; the marker shows that band and a
+    // tap on a signal puts the dial below it
+    val off = m.dialOffsetHz()
+    val tune = m.tune?.let { t -> { hz: Long -> t(hz - off) } }
     SpectrumWaterfall(
         modifier = Modifier.fillMaxWidth().height(110.dp),
         active = active,
         centerHz = center,
         spanHz = span,
-        markerHz = freq?.takeIf { m.channelHz > 0 },
+        markerHz = freq?.takeIf { m.channelHz > 0 }?.plus(off),
         markerWidthHz = m.channelHz,
         zoom = m.zoom,
         snapHz = m.rasterHz,
         snapToSignal = tune != null,
-        snapFromHz = freq ?: 0L,
+        snapFromHz = (freq ?: 0L) + off,
         onTap = if (active && tune != null) tune else null,
         onDrag = if (active && tune != null) ({ d -> Radio.frequencyOf(m.main)?.let { tune(it + d) } }) else null,
     )

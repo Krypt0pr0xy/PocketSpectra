@@ -1564,7 +1564,7 @@ object Radio : UsbConnector.Listener {
         Function.RADIO -> "${_analog.value.demod.label} · ${formatMhz(_analog.value.freq)}"
         Function.DAB -> _dab.value.current?.let { "DAB+ · ${it.label}" } ?: "DAB+"
         Function.ISM -> (if (_ismAnalyze.value) tr("Signalanalyse · ") else tr("Sensoren · ")) + formatMhz(_ismFreq.value, 2)
-        Function.ADSB -> "ADS-B · ${countOf(adsb.aircraft.value.size, tr("Flugzeug"), tr("Flugzeuge"))}"
+        Function.ADSB -> "ADS-B · ${countOf(adsb.aircraft.value.count { !it.stale }, tr("Flugzeug"), tr("Flugzeuge"))}"
         Function.PAGER -> tr("Pager · {0}", formatMhz(_pagerFreq.value, 4))
         Function.SSTV -> "SSTV · ${formatFreq(_sstvFreq.value)}"
         Function.FAX -> tr("Wetterfax · {0}", formatFreq(_faxFreq.value))
@@ -2992,7 +2992,15 @@ object Radio : UsbConnector.Listener {
      * position stored in the settings (also set by hand). Null if never known.
      */
     @SuppressLint("MissingPermission")
-    fun lastLocation(): Pair<Double, Double>? {
+    fun lastLocation(fromPhone: Boolean = false): Pair<Double, Double>? {
+        // entered by hand (an antenna on the roof, a stick over rtl_tcp): kept until «Bestimmen»
+        // asks for the phone's position again ([fromPhone])
+        if (fromPhone) prefs.obsManual = false
+        if (prefs.obsManual) {
+            val lat = prefs.obsLat
+            val lon = prefs.obsLon
+            if (!lat.isNaN() && !lon.isNaN()) return lat to lon
+        }
         val granted = app.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
         val fix = if (granted) {
@@ -3016,6 +3024,7 @@ object Radio : UsbConnector.Listener {
     fun setManualLocation(lat: Double, lon: Double) {
         prefs.obsLat = lat
         prefs.obsLon = lon
+        prefs.obsManual = true
     }
 
     // ------------------------------------------------------------------ Pager / multimon-ng

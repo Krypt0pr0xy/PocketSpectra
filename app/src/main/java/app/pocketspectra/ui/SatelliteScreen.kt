@@ -132,7 +132,7 @@ fun SatelliteScreen() {
     }
 
     val locLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        location = Radio.lastLocation()
+        location = Radio.lastLocation(fromPhone = true)  // «Bestimmen»: back to the phone's position
     }
     LaunchedEffect(Unit) {
         Radio.satellites.syncIfNeeded()

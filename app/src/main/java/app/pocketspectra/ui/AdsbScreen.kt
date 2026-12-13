@@ -137,7 +137,7 @@ fun AdsbScreen() {
             }
         }
         if (!sheetUp || view != 0) Text(
-            if (active) "${countOf(aircraft.size, tr("Flugzeug"), tr("Flugzeuge"))} · ${countOf(rate.toInt(), tr("Nachricht"), tr("Nachrichten"))}/s" + (if (gainStick) " · " + tr("Gain auto (Stick)") else autoGain?.let { " · " + tr("Gain auto {0} dB", Math.round(it)) } ?: "") else tr("1090 MHz · ADS-B · Antenne ca. 7 cm, frei am Fenster"),
+            if (active) "${countOf(aircraft.count { !it.stale }, tr("Flugzeug"), tr("Flugzeuge"))} · ${countOf(rate.toInt(), tr("Nachricht"), tr("Nachrichten"))}/s" + (if (gainStick) " · " + tr("Gain auto (Stick)") else autoGain?.let { " · " + tr("Gain auto {0} dB", Math.round(it)) } ?: "") else tr("1090 MHz · ADS-B · Antenne ca. 7 cm, frei am Fenster"),
             color = TextDim, fontSize = Type.Caption, maxLines = 1,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
         )
@@ -257,11 +257,14 @@ private fun Radar(list: List<Aircraft>, home: Pair<Double, Double>?, rangeKm: In
             val py = c.y - (y / rangeKm * r).toFloat()
             if (px < 0 || py < 0 || px > size.width || py > size.height) continue
             val sel = a.hex == selected
+            // not heard for over a minute: faded and without height, as in the list (an emergency
+            // squawk too: it is no longer current)
+            val old = a.stale && !sel
             val col = when {
-                a.emergency != null -> Bad
+                a.emergency != null && !a.stale -> Bad
                 sel -> Warn
                 else -> altitudeColor(a.altitudeFt, onLight = !IsDarkTheme)
-            }
+            }.let { if (old) it.copy(alpha = 0.4f) else it }
             val s = (if (sel) 9 else 7).dp.toPx()
             rotate(a.trackDeg?.toFloat() ?: 0f, Offset(px, py)) {
                 val path = Path().apply {
@@ -273,7 +276,7 @@ private fun Radar(list: List<Aircraft>, home: Pair<Double, Double>?, rangeKm: In
                 }
                 drawPath(path, col)
             }
-            val label = (a.callsign ?: a.hex) + (a.altitudeFt?.let { "\n${it / 100}" } ?: "")
+            val label = (a.callsign ?: a.hex) + (a.altitudeFt?.takeIf { !old }?.let { "\n${it / 100}" } ?: "")
             drawText(measurer.measure(label, TextStyle(color = col, fontSize = Type.Tiny, lineHeight = 11.sp)), topLeft = Offset(px + s, py - s))
         }
     }
@@ -407,7 +410,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.MapView(
     val scaffold = androidx.compose.material3.rememberBottomSheetScaffoldState()
     val sheetScope = androidx.compose.runtime.rememberCoroutineScope()
     val expanded = scaffold.bottomSheetState.targetValue == androidx.compose.material3.SheetValue.Expanded
-    ReportMapSheet(expanded)
+    // only once the sheet has settled at the top: hiding the header while the finger still
+    // drags made the layout jump
+    ReportMapSheet(scaffold.bottomSheetState.currentValue == androidx.compose.material3.SheetValue.Expanded)
     androidx.compose.material3.BottomSheetScaffold(
         scaffoldState = scaffold,
         modifier = Modifier.weight(1f),
@@ -419,7 +424,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MapView(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         if (aircraft.isEmpty()) (if (active) tr("Warte auf Flugzeuge …") else tr("Empfang starten, um Flugzeuge zu sehen"))
-                        else "${countOf(aircraft.size, tr("Flugzeug"), tr("Flugzeuge"))}",
+                        else "${countOf(aircraft.count { !it.stale }, tr("Flugzeug"), tr("Flugzeuge"))}",
                         fontSize = Type.Label,
                         color = TextDim,
                         modifier = Modifier.weight(1f),

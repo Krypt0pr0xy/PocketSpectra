@@ -217,7 +217,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - Gesprächszuteilungen, Anmeldungen, Teilnehmer- und Gruppenkennungen, Verschlüsselungsdaten und Sprache liest die App nicht. Phase-2-Träger selbst werden nicht gelesen; ob ein Netz Phase 2 nutzt, zeigt der Kanalplan.
 
 **Satelliten:**
-- **Standort:** „Bestimmen“ übernimmt den letzten Standort, den das Handy kennt (ungefähr, es wird nicht neu gemessen), oder eintippen (Süden und Westen negativ: Taste ± neben dem Feld). Er bleibt auf dem Gerät.
+- **Standort:** „Bestimmen“ übernimmt den letzten Standort, den das Handy kennt (ungefähr, es wird nicht neu gemessen), oder eintippen (Süden und Westen negativ: Taste ± neben dem Feld). Er bleibt auf dem Gerät. Ein eingetippter Standort bleibt, auch wenn das Handy einen anderen kennt (z. B. für eine Antenne auf dem Dach oder einen Stick über das Netz); erst „Bestimmen“ nimmt wieder den des Handys. Er gilt auch für Entfernungen bei ADS-B, AIS, APRS, Sonden und FT8.
 - **Überflüge:** Die App zeigt, wann ein Wettersatellit (Meteor-M2-3, Meteor-M2-4) oder die ISS über dir ist, mit Höhe über dem Horizont. Die NOAA-Satelliten 15, 18 und 19 sind seit 2025 abgeschaltet und stehen nur noch als abgeschaltet in der Liste.
 - **Empfang:**
   - mit „Empfang starten“ sofort, oder

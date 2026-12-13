@@ -320,6 +320,10 @@ class Prefs(context: Context) {
             .putInt("rttyPolarity", v.polarity).putBoolean("rttyUsos", v.unshiftOnSpace).apply()
 
     /** Last known position (degrees), kept for offline use; NaN = unknown. */
+    /** The observer position was entered by hand: the phone's fix does not replace it. */
+    var obsManual: Boolean
+        get() = p.getBoolean("obsManual", false)
+        set(v) = p.edit().putBoolean("obsManual", v).apply()
     var obsLat: Double
         get() = p.getString("obsLat", null)?.toDoubleOrNull() ?: Double.NaN
         set(v) = p.edit().putString("obsLat", v.toString()).apply()

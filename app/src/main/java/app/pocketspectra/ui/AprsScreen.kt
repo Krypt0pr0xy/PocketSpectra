@@ -147,7 +147,7 @@ fun AprsScreen() {
         val scaffold = rememberBottomSheetScaffoldState()
         val sheetScope = androidx.compose.runtime.rememberCoroutineScope()
         val expanded = scaffold.bottomSheetState.targetValue == androidx.compose.material3.SheetValue.Expanded
-        ReportMapSheet(expanded)
+        ReportMapSheet(scaffold.bottomSheetState.currentValue == androidx.compose.material3.SheetValue.Expanded)
         BottomSheetScaffold(
             scaffoldState = scaffold,
             modifier = Modifier.weight(1f),

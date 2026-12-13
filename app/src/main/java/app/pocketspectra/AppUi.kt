@@ -131,9 +131,15 @@ internal fun App() {
     val device by Radio.device.collectAsState()
     val fn by Radio.function.collectAsState()
     val selectTab: (String) -> Unit = {
+        val again = it == tabKey
         tabKey = it; Radio.prefs.mainView = it
-        // an analog band as favourite: the radio on that band
-        app.pocketspectra.ui.bandFavorite(it.removePrefix(TAB_FAV))?.let { p -> Radio.applyPreset(p.freq, p.demod, p.step, p.bandwidth) }
+        // an analog band as favourite: the radio on that band, but only when nothing else is
+        // receiving (a decoder or a satellite pass is not ended by a look at the tab) and not on a
+        // second tap (that would throw away the tuning inside the band)
+        val running = Radio.function.value
+        if (!again && (running == app.pocketspectra.sdr.Function.IDLE || running == app.pocketspectra.sdr.Function.RADIO)) {
+            app.pocketspectra.ui.bandFavorite(it.removePrefix(TAB_FAV))?.let { p -> Radio.applyPreset(p.freq, p.demod, p.step, p.bandwidth) }
+        }
     }
 
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current

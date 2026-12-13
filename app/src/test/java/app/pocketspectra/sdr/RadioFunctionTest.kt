@@ -817,6 +817,17 @@ class RadioFunctionTest {
     private val audio get() = shadowOf(Radio.javaClass.getDeclaredField("audioManager").apply { isAccessible = true }.get(Radio) as AudioManager)
 
     /** A function started during a call stays silent until the call is over, and is audible then. */
+    /** Issue #56: a position entered by hand stays until «Bestimmen» asks for the phone's again. */
+    @Test fun manualLocationStays() {
+        try {
+            Radio.setManualLocation(47.5, 8.7)
+            assertEquals(47.5 to 8.7, Radio.lastLocation())
+            assertEquals("kept over the next start", 47.5 to 8.7, Radio.lastLocation())
+            Radio.lastLocation(fromPhone = true)
+            assertEquals(false, Radio.prefs.obsManual)
+        } finally { Radio.prefs.obsManual = false }
+    }
+
     /** The user's own quick-select entries: stored, renamed (favourite follows), refused names, deleted. */
     @Test fun userPresets() {
         Radio.userPresets.value.forEach { Radio.deleteUserPreset(it) }
