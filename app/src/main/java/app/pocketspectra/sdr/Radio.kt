@@ -3563,6 +3563,18 @@ object Radio : UsbConnector.Listener {
         }
     }
 
+    /** The own range of the search for the current mode: the one the user stored for it, else 1 MHz from the frequency. */
+    fun voiceRange(): VoiceRange =
+        VoiceRange.decode(prefs.voiceRange(_voiceMode.value.name)) ?: VoiceRange.default(_voiceMode.value, _voiceFreq.value)
+
+    /** Stores [r] as the own range of the current mode (only a range that can be searched). */
+    fun setVoiceRange(r: VoiceRange) {
+        if (VoiceRange.check(r.from, r.to, r.raster) == null) prefs.setVoiceRange(_voiceMode.value.name, r.encode())
+    }
+
+    /** The own range as a band for [startVoiceScan]. */
+    fun voiceRangeBand(r: VoiceRange) = VoiceBand(tr("Eigener Bereich"), r.from, r.to, r.raster)
+
     val voiceScanner by lazy { Scanner(scope) }
 
     private val voiceScanHost = object : Scanner.Host {
@@ -3631,8 +3643,7 @@ object Radio : UsbConnector.Listener {
             startDigitalVoice()
             if (_function.value != Function.DIGIVOICE) return
         }
-        val channels = generateSequence(band.from) { it + band.raster }.takeWhile { it <= band.to }
-            .map { ScanChannel(it, Demod.NFM, voiceFilter()) }.toList()
+        val channels = VoiceRange.channels(band.from, band.to, band.raster).map { ScanChannel(it, Demod.NFM, voiceFilter()) }
         Engine.setAnalogNarrow(false, true)
         _voiceRate.value = Engine.sampleRate()
         AppLog.i("Kanalsuche ${_voiceMode.value.label} ${band.name}: ${countOf(channels.size, "Kanal", "Kanäle")}")

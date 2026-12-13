@@ -167,6 +167,17 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         see("D-07", "D-STAR")
         see("D-08", "YSF")
         see("D-09", "M17")
+        // the own range: its chip, then start, end, raster and the estimate of one pass
+        see("D-11", "Eigener Bereich")
+        compose.onAllNodes(hasText("Eigener Bereich") and hasClickAction())[0].performScrollTo().performClick()
+        compose.waitForIdle()
+        see("D-11", "von MHz")
+        see("D-11", "bis MHz")
+        // the raster chips themselves (other texts on the screen also name 12.5 kHz)
+        for (r in listOf("6,25 kHz", "12,5 kHz", "25 kHz")) {
+            if (compose.onAllNodes(hasText(r) and hasClickAction()).fetchSemanticsNodes().isEmpty()) missing += "D-11: chip $r"
+        }
+        see("D-11", "Stick-Fenster")
         done()
     }
 

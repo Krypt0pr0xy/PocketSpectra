@@ -496,6 +496,18 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         )
         shot("g15g_dmr_kanalsuche") { app.pocketspectra.ui.DigitalVoiceScreen() }
     }
+    /** D-11: the channel search with an own range (start, end, raster, channels and duration of one pass). */
+    @Test fun digitalVoiceOwnRange() {
+        demo(Function.DIGIVOICE)
+        setFlow(Radio, "_voiceFreq", 430_000_000L)
+        Radio.setVoiceRange(app.pocketspectra.sdr.VoiceRange(430_000_000, 432_000_000, 12_500))
+        // the card alone, own range selected (a click and scroll in the lazy list never settles under the paused clock)
+        shot("g15l_dmr_eigener_bereich") {
+            androidx.compose.foundation.layout.Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                app.pocketspectra.ui.VoiceScanCard(app.pocketspectra.sdr.ScanState(), true, app.pocketspectra.sdr.VoiceMode.DMR, 430_000_000L, ownFirst = true)
+            }
+        }
+    }
     @Test fun digitalTabs() = app(1, "g15f_digital_reiter", Function.VDL2)
     @Test fun radioAmAfc() {
         demo(Function.RADIO)

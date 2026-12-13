@@ -6018,5 +6018,41 @@
 [
 "Dieser Tuner hat keine eigene Regelung: es regelt die App.",
 "ui/SettingsSheet.kt:110"
+],
+[
+"Eigener Bereich",
+"sdr/Radio.kt:3576"
+],
+[
+"In MHz eingeben, z. B. 430,000.",
+"sdr/VoiceRange.kt:51"
+],
+[
+"Stick-Bereich: {0} bis {1}.",
+"sdr/VoiceRange.kt:53"
+],
+[
+"Ende muss über dem Anfang liegen.",
+"sdr/VoiceRange.kt:54"
+],
+[
+"Raster wählen.",
+"sdr/VoiceRange.kt:55"
+],
+[
+"Höchstens {0} Kanäle: Bereich kleiner oder Raster gröber.",
+"sdr/VoiceRange.kt:57"
+],
+[
+"{0} · {1} Stick-Fenster · Durchlauf ohne Funde ca. {2} s",
+"sdr/VoiceRange.kt:74"
+],
+[
+"Raster",
+"ui/DigitalVoiceScreen.kt:351"
+],
+[
+"Belegter Kanal: kurze Prüfung, ein Gespräch so lange es dauert. Der Anfang legt das Raster fest: auf den ersten Kanal setzen.",
+"ui/DigitalVoiceScreen.kt:360"
 ]
 ]

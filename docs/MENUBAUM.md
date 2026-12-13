@@ -48,6 +48,7 @@ Aufbau der App (1.18.0). Unten: Analog · Digital · DAB+ · ADS-B · Extras; ob
       - Filter
       - Rauschsperre
       - Kanalsuche
+        - 70 cm · 2 m · PMR446 · Eigener Bereich
       - Gesprächsliste (auch D-STAR, YSF)
     - Pager
       - POCSAG · FLEX

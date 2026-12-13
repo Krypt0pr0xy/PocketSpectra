@@ -64,7 +64,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **dPMR** mit Sprache, die 16 dPMR446-Kanäle in 446,1–446,2 MHz.
 - **M17** mit Sprache (Codec 2): Rufzeichen, Text, Position, Reflektor.
 - **D-STAR** und **System Fusion (YSF)**: wer sendet (Rufzeichen, Ziel, Text, Position), ohne Sprache.
-- **Kanalsuche** auf 70 cm, 2 m und PMR446 mit Trefferliste; Gesprächsliste mit Frequenz, Dauer und Zeitschlitz.
+- **Kanalsuche** auf 70 cm, 2 m, PMR446 oder in einem eigenen Bereich (Anfang, Ende, Raster 6,25/12,5/25 kHz, je Betriebsart gespeichert, mit Dauer eines Durchlaufs) mit Trefferliste; Gesprächsliste mit Frequenz, Dauer und Zeitschlitz.
 - Filter Auto oder 6,25–25 kHz.
 
 ## Flugzeuge

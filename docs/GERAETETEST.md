@@ -54,6 +54,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **D-08** System Fusion (Relais oder Funkgerät, Betriebsart YSF, digital schmal „DN“ und breit „VW“): Quelle, Ziel, Downlink/Uplink stimmen; mitten in einer Sendung einschalten: Rufzeichen kommen nach; kein Ton; Kanalsuche hält bei C4FM
 - [ ] **D-09** M17-Relais oder -Funkgerät (2 m / 70 cm): Rufzeichen und Sprache verständlich; beim Einschalten mitten in einer Sendung erscheinen die Rufzeichen nach einer knappen halben Sekunde
 - [ ] **D-10** DMR-Relais eines Capacity-Plus-Systems (nur wo eines in Reichweite ist; auf den Ruhekanal stellen, er sendet dauernd): nach wenigen Sekunden „Capacity Plus“ (bei mehreren verbundenen Standorten „Linked Capacity Plus“) mit dem Ruhekanal, der zum Relais passt; während auf anderen Kanälen gesprochen wird, stehen sie mit ihrer Sprechgruppe darunter und verschwinden nach dem Gespräch; ein Amateurfunk-Relais zeigt nie „Capacity Plus“; nach dem Wechsel auf eine andere Frequenz ist die Anzeige weg
+- [ ] **D-11** Kanalsuche „Eigener Bereich“ über einen Bereich mit einem bekannten aktiven DMR-Kanal (z. B. 2 MHz um ihn, 12,5 kHz): die Suche hält dort, der Kanal steht in der Trefferliste; ein Bereich mit 6,25-kHz-Versatz (Anfang auf dem ersten Kanal) trifft die Kanäle; die angezeigte Dauer passt ungefähr zum Durchlauf ohne Funde (Stick und rtl_tcp); nach Neustart der App steht der Bereich je Betriebsart wieder da
 
 **DAB+**
 - [ ] **B-01** DAB+ Suchlauf: Sender werden gefunden, die Zahl zählt während des Suchlaufs hoch
