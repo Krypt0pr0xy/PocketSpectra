@@ -120,7 +120,7 @@ internal enum class Layout { PHONE, PHONE_LANDSCAPE, TABLET }
 @Composable
 internal fun App() {
     val favorites by app.pocketspectra.ui.DigitalNav.favorites.collectAsState()
-    remember { app.pocketspectra.ui.DigitalNav.load(Radio.function.value) }
+    remember { app.pocketspectra.ui.DigitalNav.load(Radio.function.value); app.pocketspectra.ui.DevPanelState.load() }
     var tabKey by rememberSaveable { mutableStateOf(Radio.prefs.mainView) }
     val tabs = tabs(favorites)
     // a favourite taken out of the navigation: back to Digital
@@ -385,6 +385,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Strin
     val shownDigital = if (tab.startsWith(TAB_FAV) && !tab.startsWith(TAB_FAV + "band:")) tab.removePrefix(TAB_FAV) else if (tab == TAB_DIGITAL) digital else null
     val bandTabs = if (tab.startsWith(TAB_FAV + "band:")) setOf(tab) else emptySet()
     val fullWidth = shownDigital == "ADSB" || ((tab == TAB_ANALOG || tab in bandTabs) && wide)
+    // developer mode: the receiver's technical values, on every screen but the extras
+    if (tab != TAB_EXTRAS) app.pocketspectra.ui.DevPanel()
     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Box(if (fullWidth) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = 760.dp).fillMaxWidth()) {
             when (tab) {

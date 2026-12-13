@@ -3547,6 +3547,90 @@ es encontrado
 fr trouvé
 pt encontrado
 zh 已找到
+@ Stick-AGC
+en Stick AGC
+es AGC del stick
+fr CAG de la clé
+pt AGC do stick
+zh 接收器 AGC
+@ Funktion
+en Function
+es Función
+fr Fonction
+pt Função
+zh 功能
+@ Frequenz
+en Frequency
+es Frecuencia
+fr Fréquence
+pt Frequência
+zh 频率
+@ Stick-Mitte
+en Stick centre
+es Centro del stick
+fr Centre de la clé
+pt Centro do stick
+zh 接收器中心
+@ Abtastrate
+en Sample rate
+es Frecuencia de muestreo
+fr Taux d'échantillonnage
+pt Taxa de amostragem
+zh 采样率
+@ Tunerfilter
+en Tuner filter
+es Filtro del sintonizador
+fr Filtre du tuner
+pt Filtro do sintonizador
+zh 调谐器滤波器
+@ voll
+en full
+es completo
+fr complet
+pt completo
+zh 全宽
+@ unbekannt
+en unknown
+es desconocida
+fr inconnue
+pt desconhecida
+zh 未知
+@ Bandbreite
+en Bandwidth
+es Ancho de banda
+fr Bande passante
+pt Largura de banda
+zh 带宽
+@ Pegel
+en Level
+es Nivel
+fr Niveau
+pt Nível
+zh 电平
+@ Überläufe
+en Overruns
+es Desbordamientos
+fr Débordements
+pt Estouros
+zh 溢出
+@ Stick
+en Stick
+es Stick
+fr Clé
+pt Stick
+zh 接收器
+@ Netz
+en Network
+es Red
+fr Réseau
+pt Rede
+zh 网络
+@ Akku
+en Battery
+es Batería
+fr Batterie
+pt Bateria
+zh 电池
 @ Sensoren
 en Sensors
 es Sensores
@@ -3957,12 +4041,6 @@ es Introduce una frecuencia, las longitudes se calculan al instante.
 fr Saisissez une fréquence, les longueurs sont calculées aussitôt.
 pt Digite uma frequência, os comprimentos são calculados na hora.
 zh 输入频率，长度会立即计算。
-@ Frequenz
-en Frequency
-es Frecuencia
-fr Fréquence
-pt Frequência
-zh 频率
 @ 0,1 bis 3000 MHz
 en 0.1 to 3000 MHz
 es 0,1 a 3000 MHz
@@ -4485,12 +4563,6 @@ es Baja
 fr Faible
 pt Fraca
 zh 电量低
-@ Pegel
-en Level
-es Nivel
-fr Niveau
-pt Nível
-zh 电平
 @ gerade eben
 en just now
 es ahora mismo
@@ -5388,12 +5460,6 @@ es Modulación
 fr Modulation
 pt Modulação
 zh 调制方式
-@ Bandbreite
-en Bandwidth
-es Ancho de banda
-fr Bande passante
-pt Largura de banda
-zh 带宽
 @ Squelch: 
 en Squelch: 
 es Squelch: 
@@ -6116,12 +6182,6 @@ es Ubicación
 fr Position
 pt Localização
 zh 位置
-@ unbekannt
-en unknown
-es desconocida
-fr inconnue
-pt desconhecida
-zh 未知
 @ Bestimmen
 en Locate
 es Determinar
@@ -6639,12 +6699,6 @@ es App
 fr Appli
 pt App
 zh 应用
-@ Stick
-en Stick
-es Stick
-fr Clé
-pt Stick
-zh 接收器
 @ Der Tuner regelt seine Eingangsstufen selbst, schnell, wie bis Version 1.15.
 en The tuner regulates its input stages itself, fast, as up to version 1.15.
 es El sintonizador regula sus etapas de entrada por sí mismo, rápido, como hasta la versión 1.15.
@@ -6892,6 +6946,18 @@ es ¿Cierre o stick bloqueado? El informe incluye registro, cierres, dispositivo
 fr Plantage ou clé bloquée ? Le rapport contient journal, plantages, appareil, système, clé et appareils USB – sans position ni messages. Tu choisis à qui l’envoyer.
 pt Travamento ou stick parado? O relatório traz log, falhas, aparelho, sistema, stick e dispositivos USB – sem localização nem mensagens. Você escolhe para quem enviar.
 zh 崩溃或接收棒卡住？报告包含日志、崩溃记录、设备、系统、接收棒和 USB 设备——不含位置和消息。由你决定发给谁。
+@ Entwicklermodus
+en Developer mode
+es Modo desarrollador
+fr Mode développeur
+pt Modo desenvolvedor
+zh 开发者模式
+@ Zeigt oben Frequenz, Abtastrate, Filter, Gain, Pegel und mehr.
+en Shows frequency, sample rate, filter, gain, level and more at the top.
+es Muestra arriba frecuencia, muestreo, filtro, ganancia, nivel y más.
+fr Affiche en haut fréquence, échantillonnage, filtre, gain, niveau et plus.
+pt Mostra em cima frequência, amostragem, filtro, ganho, nível e mais.
+zh 在顶部显示频率、采样率、滤波器、增益、电平等。
 @ Über
 en About
 es Acerca de

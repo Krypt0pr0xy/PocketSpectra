@@ -608,6 +608,10 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio.pager, "_messages", emptyList<Any>())
         setFlow(Radio.rtl433, "_devices", emptyList<Any>())
     }
+    @Test fun devPanel() {
+        demo(Function.RADIO); Radio.prefs.lastTab = 0; Radio.prefs.devMode = true
+        try { shot("g15g_entwicklermodus") { app.pocketspectra.App() } } finally { Radio.prefs.devMode = false; app.pocketspectra.ui.DevPanelState.on.value = false }
+    }
     @Test fun emptyAdsb() { demo(Function.ADSB); emptyLists(); Radio.prefs.lastTab = 3; shot("g30_leer_fluege") { app.pocketspectra.App() } }
     @Test fun emptyIsm() { demo(Function.ISM); emptyLists(); Radio.prefs.lastTab = 1; shot("g30_leer_433") { app.pocketspectra.App() } }
     @Test fun emptyPager() { demo(Function.PAGER); emptyLists(); Radio.prefs.lastTab = 1; shot("g30_leer_pager") { app.pocketspectra.App() } }

@@ -1906,6 +1906,20 @@ object Radio : UsbConnector.Listener {
     private val _gainStick = MutableStateFlow(false)
     /** "Automatisch" runs the stick's own AGC now ([GainMode.STICK] for the running function). */
     val gainStick: StateFlow<Boolean> = _gainStick
+
+    private val _inputLevel = MutableStateFlow<DoubleArray?>(null)
+    /** Last input level [clipped share, RMS dBFS, samples] (developer view). */
+    val inputLevel: StateFlow<DoubleArray?> = _inputLevel
+
+    /**
+     * Developer view: reads the input level when no gain control does (a fixed gain or the
+     * stick's AGC); while the app's control runs it publishes what it measured itself.
+     */
+    fun pollInputLevel() {
+        if (!Engine.loaded || autoGain != null) return
+        val l = Engine.takeLevel()
+        if (l.size >= 3 && l[2] > 0) _inputLevel.value = l
+    }
     private var gainEffective: GainMode? = null  // what [applyGain] set up last for "Automatisch", null otherwise
 
     /** What "Automatisch" runs for the running function now: [GainMode.STICK] or [GainMode.APP] (the app on a tuner without AGC). */
@@ -2053,7 +2067,9 @@ object Radio : UsbConnector.Listener {
             }
             return
         }
-        val g = ag.step(Engine.takeLevel(), now, controlGains(), autoGainTenth)
+        val lvl = Engine.takeLevel()
+        if (lvl.size >= 3 && lvl[2] > 0) _inputLevel.value = lvl
+        val g = ag.step(lvl, now, controlGains(), autoGainTenth)
         if (g != null) {
             AppLog.i("Gain auto ${ag.profile.name}: ${autoGainTenth / 10.0} -> ${g / 10.0} dB" + if (ag.acquiring) " (Einmessen)" else "")
             if (g > autoGainTenth) autoGainFilterTop = filter  // found at this width: a wider one is news again
@@ -3217,8 +3233,11 @@ object Radio : UsbConnector.Listener {
         _tetraSearching.value = true
         syncTunerWhole()
         tetraSearch = scope.launch {
-            var f = _tetraFreq.value
-            while (isActive && f <= toHz) {
+            val start = _tetraFreq.value
+            var f = start
+            // round after round until a cell is found or the search is stopped
+            while (isActive) {
+                if (f > toHz) f = start
                 // each step on the main thread, where leaving TETRA cancels the search: a step
                 // either runs before that or not at all (never retunes the next function)
                 val stepped = withContext(Dispatchers.Main) {
@@ -3307,7 +3326,9 @@ object Radio : UsbConnector.Listener {
         val step = _tetrapolRaster.value.toLong()
         tetrapolSearch = scope.launch {
             var f = fromHz
-            while (isActive && f <= toHz) {
+            // round after round until a carrier is found or the search is stopped
+            while (isActive) {
+                if (f > toHz) f = fromHz
                 // each step on the main thread, where leaving Tetrapol cancels the search: a step
                 // either runs before that or not at all (never retunes the next function)
                 val stepped = withContext(Dispatchers.Main) {
@@ -3395,7 +3416,9 @@ object Radio : UsbConnector.Listener {
         val step = _p25Raster.value.toLong()
         p25Search = scope.launch {
             var f = fromHz
-            while (isActive && f <= toHz) {
+            // round after round until a carrier is found or the search is stopped
+            while (isActive) {
+                if (f > toHz) f = fromHz
                 // each step on the main thread, where leaving P25 cancels the search: a step
                 // either runs before that or not at all (never retunes the next function)
                 val stepped = withContext(Dispatchers.Main) {

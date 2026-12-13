@@ -58,6 +58,8 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 
 **DAB+**
 - [ ] **G-29** Digital: oben Frequenz und Spektrum für jeden Decoder, darunter die Decoder-Reihe; Stern bei DAB+ → unten erscheint „DAB+“ zwischen Digital und Extras, ein vierter Stern meldet „Höchstens 3 Favoriten“; Stern an „Flugfunk“ in der Analog-Schnellwahl → unten „Flugfunk“, öffnet Analog auf 121,5 MHz AM; Griff unter dem Spektrum ziehen und antippen, nach Neustart gleiche Höhe
+- [ ] **E-20** Entwicklermodus an: oben Abtastrate, Stick-Mitte, Tunerfilter und Pegel laufen mit; bei Gain „App“ steht der Wert der App, bei „Stick“ „Stick-AGC“
+- [ ] **(neu)** TETRA-, Tetrapol- und P25-Suche ohne Träger im Bereich: läuft immer wieder von vorn, bis „Stopp“ oder ein Träger gefunden ist
 - [ ] **B-01** DAB+ Suchlauf: Sender werden gefunden, die Zahl zählt während des Suchlaufs hoch
 - [ ] **B-02** DAB+-Sender: Ton, Radiotext, Slideshow
 - [ ] **B-03** Favorit setzen, Suchfeld filtert
