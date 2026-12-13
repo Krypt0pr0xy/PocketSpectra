@@ -366,7 +366,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Strin
                 tr("Bitte erlaube den Zugriff auf den USB-Stick im Systemdialog."),
                 tr("Zugriff anfragen"),
             ) { Radio.connect() }
-            is DeviceState.Error -> DeviceHint(d.message, tr("Erneut verbinden")) { Radio.connect() }
+            is DeviceState.Error -> DeviceHint(d.message, tr("Neu verbinden")) { Radio.connect() }
             is DeviceState.Reconnecting -> DeviceHint(
                 tr("{0} – verbinde automatisch neu", d.reason) + (if (d.attempt > 0) tr(" (Versuch {0})", d.attempt) else "") + " …",
                 tr("Abbrechen"),
@@ -415,8 +415,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Strin
 private fun DeviceChip(d: DeviceState) {
     val (text, color) = when (d) {
         is DeviceState.Connected -> tr("Stick bereit") to Good
-        DeviceState.WaitingForPermission -> tr("Freigabe…") to Warn
-        is DeviceState.Reconnecting, is DeviceState.Connecting -> tr("Verbinde…") to Warn
+        DeviceState.WaitingForPermission -> tr("Freigabe …") to Warn
+        is DeviceState.Reconnecting, is DeviceState.Connecting -> tr("Verbinde …") to Warn
         else -> tr("Kein Stick") to Bad
     }
     val source by Radio.source.collectAsState()

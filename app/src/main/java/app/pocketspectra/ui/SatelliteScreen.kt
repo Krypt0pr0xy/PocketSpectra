@@ -295,9 +295,9 @@ fun SatelliteScreen() {
                         )
                         Text(
                             when {
-                                syncing -> tr("wird aktualisiert …")
+                                syncing -> tr("wird abgeglichen …")
                                 !online -> tr("Offline: gespeicherte Bahndaten, Zeiten werden mit dem Alter ungenauer")
-                                age > 5 -> tr("Bitte aktualisieren, Vorhersage wird ungenau")
+                                age > 5 -> tr("Bitte abgleichen, Vorhersage wird ungenau")
                                 else -> tr("Vorhersage genau (± wenige Sekunden)")
                             },
                             color = TextDim,

@@ -84,7 +84,7 @@ es Solicitar acceso
 fr Demander l’accès
 pt Solicitar acesso
 zh 请求访问
-@ Erneut verbinden
+@ Neu verbinden
 en Reconnect
 es Reconectar
 fr Reconnecter
@@ -126,18 +126,18 @@ es Stick listo
 fr Clé prête
 pt Stick pronto
 zh 接收器就绪
-@ Freigabe…
-en Permission…
-es Permiso…
-fr Autorisation…
-pt Permissão…
-zh 授权中…
-@ Verbinde…
-en Connecting…
-es Conectando…
-fr Connexion…
-pt Conectando…
-zh 连接中…
+@ Freigabe …
+en Permission …
+es Permiso …
+fr Autorisation …
+pt Permissão …
+zh 授权中 …
+@ Verbinde …
+en Connecting …
+es Conectando …
+fr Connexion …
+pt Conectando …
+zh 正在连接 …
 @ Kein Stick
 en No stick
 es Sin stick
@@ -2832,12 +2832,12 @@ es Esperando aviones …
 fr En attente d’avions …
 pt Aguardando aviões …
 zh 等待飞机 …
-@ Starte den Empfang, um Flugzeuge in der Nähe zu sehen.
-en Start receiving to see aircraft nearby.
-es Inicia la recepción para ver aviones cercanos.
-fr Démarrez la réception pour voir les avions à proximité.
-pt Inicie a recepção para ver aviões por perto.
-zh 开始接收以查看附近的飞机。
+@ Empfang starten, um Flugzeuge zu sehen
+en Start receiving to see aircraft
+es Inicia la recepción para ver aviones
+fr Démarrez la réception pour voir les avions
+pt Inicie a recepção para ver aviões
+zh 开始接收以查看飞机
 @ Zuletzt gehört vor {0} min
 en Last heard {0} min ago
 es Oído por última vez hace {0} min
@@ -2934,12 +2934,6 @@ es Activar
 fr Activer
 pt Ativar
 zh 开启
-@ Empfang starten, um Flugzeuge zu sehen
-en Start receiving to see aircraft
-es Inicia la recepción para ver aviones
-fr Démarrez la réception pour voir les avions
-pt Inicie a recepção para ver aviões
-zh 开始接收以查看飞机
 @ Liste einklappen
 en Collapse list
 es Contraer lista
@@ -3138,11 +3132,11 @@ es APRS · posiciones de radioaficionados
 fr APRS · positions radioamateurs
 pt APRS · posições de radioamadores
 zh APRS · 业余无线电位置
-@ Weiter
-en Continue
-es Continuar
-fr Continuer
-pt Continuar
+@ Fortsetzen
+en Resume
+es Reanudar
+fr Reprendre
+pt Retomar
 zh 继续
 @ Pause
 en Pause
@@ -3825,6 +3819,12 @@ es Busca canales {0}, se detiene en llamadas y sigue 2 s después.
 fr Cherche des canaux {0}, s’arrête sur les appels, reprend 2 s après.
 pt Procura canais {0}, para nas chamadas e continua 2 s depois.
 zh 搜索 {0} 信道，遇到通话停下，结束 2 秒后继续。
+@ Weiter
+en Continue
+es Continuar
+fr Continuer
+pt Continuar
+zh 继续
 @ Hier bleiben
 en Stay here
 es Quedarse aquí
@@ -4347,12 +4347,6 @@ es Estaciones ({0})
 fr Stations ({0})
 pt Estações ({0})
 zh 电台（{0}）
-@ Fortsetzen
-en Resume
-es Reanudar
-fr Reprendre
-pt Retomar
-zh 继续
 @ Noch nichts dekodiert. Die Meldungen erscheinen am Ende jedes Zeitschlitzes.
 en Nothing decoded yet. Messages appear at the end of each time slot.
 es Aún no se ha decodificado nada. Los mensajes aparecen al final de cada intervalo.
@@ -6001,11 +5995,11 @@ es Inicia la recepción para ver texto.
 fr Lancez la réception pour voir du texte.
 pt Inicie a recepção para ver texto.
 zh 开始接收即可看到文本。
-@ Angehalten: Es wird weiter empfangen, der neue Text erscheint mit „Weiter“.
-en Paused: reception goes on, the new text appears with “Continue”.
-es En pausa: la recepción sigue, el texto nuevo aparece con «Continuar».
-fr En pause : la réception continue, le nouveau texte apparaît avec « Continuer ».
-pt Em pausa: a recepção continua, o texto novo aparece com “Continuar”.
+@ Angehalten: Es wird weiter empfangen, der neue Text erscheint mit „Fortsetzen“.
+en Paused: reception goes on, the new text appears with “Resume”.
+es En pausa: la recepción sigue, el texto nuevo aparece con «Reanudar».
+fr En pause : la réception continue, le nouveau texte apparaît avec « Reprendre ».
+pt Em pausa: a recepção continua, o texto novo aparece com “Retomar”.
 zh 已暂停：接收继续进行，点“继续”后显示新文本。
 @ Sender
 en Stations
@@ -6248,7 +6242,7 @@ es  · integrados
 fr  · intégrées
 pt  · embutidos
 zh  · 内置
-@ wird aktualisiert …
+@ wird abgeglichen …
 en updating …
 es actualizando …
 fr mise à jour …
@@ -6260,7 +6254,7 @@ es Sin conexión: datos orbitales guardados, las horas pierden precisión con el
 fr Hors ligne : données orbitales enregistrées, les horaires deviennent moins précis avec l’âge
 pt Offline: dados orbitais salvos, os horários ficam menos precisos com o tempo
 zh 离线：使用已保存的轨道数据，时间越久越不准确
-@ Bitte aktualisieren, Vorhersage wird ungenau
+@ Bitte abgleichen, Vorhersage wird ungenau
 en Please update, forecast is getting inaccurate
 es Actualiza, la previsión pierde precisión
 fr Veuillez mettre à jour, la prévision devient imprécise
@@ -7032,18 +7026,6 @@ es Conectado
 fr Connecté
 pt Conectado
 zh 已连接
-@ Verbinde …
-en Connecting …
-es Conectando …
-fr Connexion …
-pt Conectando …
-zh 正在连接 …
-@ Neu verbinden
-en Reconnect
-es Reconectar
-fr Reconnecter
-pt Reconectar
-zh 重新连接
 @ Trennen
 en Disconnect
 es Desconectar
@@ -8127,12 +8109,12 @@ es Esperando tramas …
 fr En attente de trames …
 pt Aguardando quadros …
 zh 等待数据帧 …
-@  Schalte „Nur ACARS“ aus, um alle Rahmen zu sehen.
-en  Switch off “ACARS only” to see all frames.
-es  Desactiva «Solo ACARS» para ver todas las tramas.
-fr  Désactivez « ACARS uniquement » pour voir toutes les trames.
-pt  Desative “Só ACARS” para ver todos os quadros.
-zh  关闭“仅 ACARS”可查看所有帧。
+@  Schalte „Nur ACARS-Nachrichten“ aus, um alle Rahmen zu sehen.
+en  Switch off “ACARS messages only” to see all frames.
+es  Desactiva «Solo mensajes ACARS» para ver todas las tramas.
+fr  Désactivez « Messages ACARS uniquement » pour voir toutes les trames.
+pt  Desative “Só mensagens ACARS” para ver todos os quadros.
+zh  关闭“仅 ACARS 消息”可查看所有帧。
 @ Verbindungsverwaltung
 en Link management
 es Gestión del enlace
