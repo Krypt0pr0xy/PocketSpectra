@@ -588,7 +588,7 @@ class RadioFunctionTest {
     }
 
     /**
-     * "Wer regelt": "App" runs the app's control (an acquisition, a stored gain), "Stick" the tuner's
+     * "Gain-Regelung": "App" runs the app's control (an acquisition, a stored gain), "Stick" the tuner's
      * AGC (the engine gets the value for tuner AGC, the app's control stops and its stored gain is
      * not touched); a fixed value overrides both.
      */

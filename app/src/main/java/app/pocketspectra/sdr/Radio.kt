@@ -1969,7 +1969,7 @@ object Radio : UsbConnector.Listener {
     private fun controlGains(): List<Int> = (_device.value as? DeviceState.Connected)?.gains.orEmpty().filter { it != Engine.GAIN_AUTO }
 
     /**
-     * Sets the gain: a manual value as it is; "Automatisch" runs what "Wer regelt" chooses for the
+     * Sets the gain: a manual value as it is; "Automatisch" runs what "Gain-Regelung" chooses for the
      * function ([GainMode.effective]): the tuner's AGC, or the app's own control with the
      * function's profile ([AutoGain.profileFor]) from the gain last found for this stick there,
      * found anew ([AutoGain.acquire]). Direct sampling in the signal path (HF without tuner) and

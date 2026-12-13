@@ -81,7 +81,7 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
             }
             if (s.gain == Engine.GAIN_AUTO) {
                 // who regulates while "Automatisch" is on; a fixed value (switch off) overrides both
-                Text(tr("Wer regelt"), modifier = Modifier.padding(top = 8.dp))
+                Text(tr("Gain-Regelung"), modifier = Modifier.padding(top = 8.dp))
                 // wraps with large fonts
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for ((mode, label) in listOf(GainMode.APP to tr("App"), GainMode.STICK to tr("Stick"))) {

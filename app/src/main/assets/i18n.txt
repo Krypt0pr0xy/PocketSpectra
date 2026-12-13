@@ -6717,12 +6717,12 @@ es Recomendada para empezar
 fr Recommandé pour commencer
 pt Recomendado para começar
 zh 建议初次使用
-@ Wer regelt
-en Who regulates
-es Quién regula
-fr Qui régule
-pt Quem regula
-zh 由谁调节
+@ Gain-Regelung
+en Gain control
+es Control de ganancia
+fr Contrôle du gain
+pt Controle de ganho
+zh 增益控制
 @ App
 en App
 es App
