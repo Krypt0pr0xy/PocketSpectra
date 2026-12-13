@@ -417,6 +417,9 @@ fun tileUrl(template: String, z: Int, x: Int, y: Int): String =
 /** Credit for the OpenStreetMap data, for a map that draws it itself (the Linux map; Android shows osmdroid's overlay). */
 fun osmCredit(): String = tr("© OpenStreetMap-Mitwirkende")
 
+/** Label of the Linux map while it draws the built-in base map (no internet). */
+fun offlineMapLabel(): String = tr("Offline-Grundkarte")
+
 /** The user's quick-select entries as JSON (storage format). */
 fun presetsToJson(list: List<BandPreset>): String {
     val a = JSONArray()

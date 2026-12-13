@@ -6342,5 +6342,9 @@
 [
 "Schaltet schwache oder verrauschte Sender stumm, z. B. beim Durchstimmen. UKW hat einen eigenen Wert.",
 "ui/RadioScreen.kt:329"
+],
+[
+"Offline-Grundkarte",
+"data/Prefs.kt:421"
 ]
 ]

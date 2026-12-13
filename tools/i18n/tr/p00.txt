@@ -378,7 +378,7 @@ fr Grandes ondes
 pt Onda longa
 zh 长波
 #67
-en AM broadcast (9 kHz raster)
+en AM broadcast (9 kHz spacing)
 es Radiodifusión AM (canalización de 9 kHz)
 fr Radiodiffusion AM (pas de 9 kHz)
 pt Radiodifusão AM (canalização de 9 kHz)
