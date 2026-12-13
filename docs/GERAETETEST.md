@@ -58,6 +58,8 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 
 **DAB+**
 - [ ] **G-29** Digital: oben Frequenz und Spektrum für jeden Decoder, darunter die Decoder-Reihe; Stern bei DAB+ → unten erscheint „DAB+“ zwischen Digital und Extras, ein vierter Stern meldet „Höchstens 3 Favoriten“; Stern an „Flugfunk“ in der Analog-Schnellwahl → unten „Flugfunk“, öffnet Analog auf 121,5 MHz AM; Griff unter dem Spektrum ziehen und antippen, nach Neustart gleiche Höhe
+- [ ] **E-20** Entwicklermodus an: oben Abtastrate, Stick-Mitte, Tunerfilter und Pegel laufen mit; bei Gain „App“ steht der Wert der App, bei „Stick“ „Stick-AGC“
+- [ ] **(neu)** TETRA-, Tetrapol- und P25-Suche ohne Träger im Bereich: läuft immer wieder von vorn, bis „Stopp“ oder ein Träger gefunden ist
 - [ ] **B-01** DAB+ Suchlauf: Sender werden gefunden, die Zahl zählt während des Suchlaufs hoch
 - [ ] **B-02** DAB+-Sender: Ton, Radiotext, Slideshow
 - [ ] **B-03** Favorit setzen, Suchfeld filtert
@@ -81,6 +83,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 
 **Digital**
 - [ ] **G-01** Pager auf DAPNET 439,9875 MHz: Funkrufe kommen an
+- [ ] **G-30** Pager 147,325 MHz, „Mehrere Kanäle gleichzeitig“ ein: vier Kanäle mit Pegel; innerhalb weniger Minuten Nachrichten von mehr als einem Kanal (Kanal in der Nachricht); Akku/Temperatur im Entwicklermodus nach 10 min beobachten
 - [ ] **G-02** Bekannte Kanäle: e*Message antippen stellt die Frequenz ein
 - [ ] **G-03** SSTV-Aufnahme oder ISS-Aktion: Bild entsteht
 - [ ] **G-21** Wetterfax DWD 7880 kHz (V4 oder Direct Sampling, Sendeplan beachten): Startton startet das Bild, Rand stimmt, Stoppton beendet es; Schräglage am Bild einstellen
@@ -93,6 +96,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **G-08** In Küstennähe: AIS-Schiffe auf der Karte
 - [ ] **G-09** ACARS: Nachrichten kommen, Suche filtert
 - [ ] **G-10** APRS 144,800 MHz: Stationen auf der Karte
+- [ ] **G-31** APRS: Karte füllt fast den Bildschirm, mit einem Finger verschieben und mit zwei zoomen; Blatt unten mit dem Pfeil auf- und zuklappen; Station antippen → Details im Blatt
 - [ ] **G-19** APRS mit 9600 Bd (432,500 MHz oder ein Satellit mit 9600-Bd-Bake): Pakete erscheinen unter „Pakete“; zurück auf 1200 Bd kommen die Stationen auf 144,800 MHz wie vorher
 - [ ] **G-11** Radiosonde zur Startzeit: Position und Höhe
 - [ ] **G-12** VDL2 136,975 MHz: Nachrichten
@@ -128,6 +132,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **X-02** Antennenrechner 145 MHz: Werte plausibel (Dipol ca. 98 cm)
 - [ ] **X-03** Rohsignal aufnehmen, teilen, löschen
 - [ ] **X-04** Rohsignal abspielen: passende Funktion startet ohne Stick
+- [ ] **X-05** Extras → Schnellwahl: „Aktuelle Einstellung“ speichern, erscheint in Analog und Pro; Stern → unten eigener Bereich, öffnet Analog mit Frequenz und Modulation; umbenennen, Favorit bleibt; löschen, Favorit weg
 
 **Technik**
 - [ ] **T-01** 30 Minuten UKW im Hintergrund: keine Aussetzer, Akku normal

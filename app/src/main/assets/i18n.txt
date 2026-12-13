@@ -3547,6 +3547,90 @@ es encontrado
 fr trouvé
 pt encontrado
 zh 已找到
+@ Stick-AGC
+en Stick AGC
+es AGC del stick
+fr CAG de la clé
+pt AGC do stick
+zh 接收器 AGC
+@ Funktion
+en Function
+es Función
+fr Fonction
+pt Função
+zh 功能
+@ Frequenz
+en Frequency
+es Frecuencia
+fr Fréquence
+pt Frequência
+zh 频率
+@ Stick-Mitte
+en Stick centre
+es Centro del stick
+fr Centre de la clé
+pt Centro do stick
+zh 接收器中心
+@ Abtastrate
+en Sample rate
+es Frecuencia de muestreo
+fr Taux d'échantillonnage
+pt Taxa de amostragem
+zh 采样率
+@ Tunerfilter
+en Tuner filter
+es Filtro del sintonizador
+fr Filtre du tuner
+pt Filtro do sintonizador
+zh 调谐器滤波器
+@ voll
+en full
+es completo
+fr complet
+pt completo
+zh 全宽
+@ unbekannt
+en unknown
+es desconocida
+fr inconnue
+pt desconhecida
+zh 未知
+@ Bandbreite
+en Bandwidth
+es Ancho de banda
+fr Bande passante
+pt Largura de banda
+zh 带宽
+@ Pegel
+en Level
+es Nivel
+fr Niveau
+pt Nível
+zh 电平
+@ Überläufe
+en Overruns
+es Desbordamientos
+fr Débordements
+pt Estouros
+zh 溢出
+@ Stick
+en Stick
+es Stick
+fr Clé
+pt Stick
+zh 接收器
+@ Netz
+en Network
+es Red
+fr Réseau
+pt Rede
+zh 网络
+@ Akku
+en Battery
+es Batería
+fr Batterie
+pt Bateria
+zh 电池
 @ Sensoren
 en Sensors
 es Sensores
@@ -3921,6 +4005,12 @@ es Grabaciones
 fr Enregistrements
 pt Gravações
 zh 录音
+@ Schnellwahl
+en Quick select
+es Selección rápida
+fr Sélection rapide
+pt Seleção rápida
+zh 快速选择
 @ UKW
 en FM
 es FM
@@ -3957,12 +4047,6 @@ es Introduce una frecuencia, las longitudes se calculan al instante.
 fr Saisissez une fréquence, les longueurs sont calculées aussitôt.
 pt Digite uma frequência, os comprimentos são calculados na hora.
 zh 输入频率，长度会立即计算。
-@ Frequenz
-en Frequency
-es Frecuencia
-fr Fréquence
-pt Frequência
-zh 频率
 @ 0,1 bis 3000 MHz
 en 0.1 to 3000 MHz
 es 0,1 a 3000 MHz
@@ -4485,12 +4569,6 @@ es Baja
 fr Faible
 pt Fraca
 zh 电量低
-@ Pegel
-en Level
-es Nivel
-fr Niveau
-pt Nível
-zh 电平
 @ gerade eben
 en just now
 es ahora mismo
@@ -5268,6 +5346,24 @@ es Servicios de emergencia Países Bajos
 fr Services de secours Pays-Bas
 pt Serviços de emergência Países Baixos
 zh 荷兰急救服务
+@ Funkruf
+en Paging
+es Radiobúsqueda
+fr Radiomessagerie
+pt Radiochamada
+zh 寻呼
+@ Funkruf · u. a. Sicherheitsdienste
+en Paging · incl. security services
+es Radiobúsqueda · entre otros, servicios de seguridad
+fr Radiomessagerie · entre autres services de sécurité
+pt Radiochamada · entre outros, serviços de segurança
+zh 寻呼 · 包括安保服务
+@ Funkruf · u. a. TELEPAGE Security
+en Paging · incl. TELEPAGE Security
+es Radiobúsqueda · entre otros, TELEPAGE Security
+fr Radiomessagerie · entre autres TELEPAGE Security
+pt Radiochamada · entre outros, TELEPAGE Security
+zh 寻呼 · 包括 TELEPAGE Security
 @ Funkrufe nach POCSAG (512/1200/2400 Baud) und FLEX, mit deutschem Zeichensatz.
 en Pages in POCSAG (512/1200/2400 baud) and FLEX, with German character set.
 es Mensajes POCSAG (512/1200/2400 baudios) y FLEX, con juego de caracteres alemán.
@@ -5322,6 +5418,30 @@ es Aviso: escuchar, leer o difundir mensajes ajenos está prohibido en muchos pa
 fr Remarque : écouter, lire ou transmettre des messages qui ne te sont pas destinés est interdit dans beaucoup de pays, punissable en Allemagne (§ 5, § 27 TDDDG). Les messages restent sur cet appareil. Plus : Paramètres → À propos.
 pt Aviso: ouvir, ler ou repassar mensagens alheias é proibido em muitos países e crime na Alemanha (§ 5, § 27 TDDDG). As mensagens ficam só neste aparelho. Mais: Configurações → Sobre.
 zh 提示：在许多国家收听、阅读或转发不是发给你的消息是违法的，在德国属于犯罪（TDDDG 第 5、27 条）。消息只保存在本机。详情：设置 → 关于。
+@ Mehrere Kanäle gleichzeitig
+en Several channels at once
+es Varios canales a la vez
+fr Plusieurs canaux à la fois
+pt Vários canais ao mesmo tempo
+zh 同时多个信道
+@ {0} bekannte Kanäle bis 500 kHz neben der Frequenz
+en {0} known channels within 500 kHz of the frequency
+es {0} canales conocidos a menos de 500 kHz de la frecuencia
+fr {0} canaux connus à moins de 500 kHz de la fréquence
+pt {0} canais conhecidos a menos de 500 kHz da frequência
+zh 频率 500 kHz 范围内有 {0} 个已知信道
+@ Kein weiterer bekannter Kanal bis 500 kHz neben der Frequenz
+en No other known channel within 500 kHz of the frequency
+es Ningún otro canal conocido a menos de 500 kHz de la frecuencia
+fr Aucun autre canal connu à moins de 500 kHz de la fréquence
+pt Nenhum outro canal conhecido a menos de 500 kHz da frequência
+zh 频率 500 kHz 范围内没有其他已知信道
+@ außerhalb
+en outside
+es fuera
+fr hors bande
+pt fora
+zh 超出范围
 @ Verkleinern
 en Zoom out
 es Alejar
@@ -5370,12 +5490,6 @@ es Modulación
 fr Modulation
 pt Modulação
 zh 调制方式
-@ Bandbreite
-en Bandwidth
-es Ancho de banda
-fr Bande passante
-pt Largura de banda
-zh 带宽
 @ Squelch: 
 en Squelch: 
 es Squelch: 
@@ -5454,18 +5568,18 @@ es Reducción de ruido
 fr Réduction du bruit
 pt Redução de ruído
 zh 降噪
-@ Schnellwahl
-en Quick select
-es Selección rápida
-fr Sélection rapide
-pt Seleção rápida
-zh 快速选择
 @  · KW-Stick
 en  · SW stick
 es  · stick OC
 fr  · clé OC
 pt  · stick OC
 zh  · 短波接收器
+@ Eigene Einträge: Extras → Schnellwahl
+en Your own entries: Extras → Quick select
+es Entradas propias: Extras → Selección rápida
+fr Entrées personnelles : Extras → Sélection rapide
+pt Entradas próprias: Extras → Seleção rápida
+zh 自定义条目：工具 → 快速选择
 @ Alle verwalten
 en Manage all
 es Gestionar todo
@@ -6098,12 +6212,6 @@ es Ubicación
 fr Position
 pt Localização
 zh 位置
-@ unbekannt
-en unknown
-es desconocida
-fr inconnue
-pt desconhecida
-zh 未知
 @ Bestimmen
 en Locate
 es Determinar
@@ -6621,12 +6729,6 @@ es App
 fr Appli
 pt App
 zh 应用
-@ Stick
-en Stick
-es Stick
-fr Clé
-pt Stick
-zh 接收器
 @ Der Tuner regelt seine Eingangsstufen selbst, schnell, wie bis Version 1.15.
 en The tuner regulates its input stages itself, fast, as up to version 1.15.
 es El sintonizador regula sus etapas de entrada por sí mismo, rápido, como hasta la versión 1.15.
@@ -6874,6 +6976,18 @@ es ¿Cierre o stick bloqueado? El informe incluye registro, cierres, dispositivo
 fr Plantage ou clé bloquée ? Le rapport contient journal, plantages, appareil, système, clé et appareils USB – sans position ni messages. Tu choisis à qui l’envoyer.
 pt Travamento ou stick parado? O relatório traz log, falhas, aparelho, sistema, stick e dispositivos USB – sem localização nem mensagens. Você escolhe para quem enviar.
 zh 崩溃或接收棒卡住？报告包含日志、崩溃记录、设备、系统、接收棒和 USB 设备——不含位置和消息。由你决定发给谁。
+@ Entwicklermodus
+en Developer mode
+es Modo desarrollador
+fr Mode développeur
+pt Modo desenvolvedor
+zh 开发者模式
+@ Zeigt oben Frequenz, Abtastrate, Filter, Gain, Pegel und mehr.
+en Shows frequency, sample rate, filter, gain, level and more at the top.
+es Muestra arriba frecuencia, muestreo, filtro, ganancia, nivel y más.
+fr Affiche en haut fréquence, échantillonnage, filtre, gain, niveau et plus.
+pt Mostra em cima frequência, amostragem, filtro, ganho, nível e mais.
+zh 在顶部显示频率、采样率、滤波器、增益、电平等。
 @ Über
 en About
 es Acerca de
@@ -7899,6 +8013,78 @@ es Código DCS
 fr Code DCS
 pt Código DCS
 zh DCS 数字码
+@ Eigene Einträge erscheinen in Analog und Pro unter „Schnellwahl“. Mit dem Stern kommen sie unten in die Navigation.
+en Your own entries appear in Analog and Pro under “Quick select”. With the star they go into the navigation at the bottom.
+es Tus propias entradas aparecen en Analógico y Pro bajo «Selección rápida». Con la estrella pasan a la navegación inferior.
+fr Vos propres entrées apparaissent dans Analogique et Pro sous « Sélection rapide ». Avec l’étoile, elles vont dans la navigation en bas.
+pt As suas entradas aparecem em Analógico e Pro em «Seleção rápida». Com a estrela vão para a navegação em baixo.
+zh 自定义条目显示在“模拟”和“专业”的“快速选择”中。点星标可放入底部导航。
+@ Aktuelle Einstellung
+en Current setting
+es Ajuste actual
+fr Réglage actuel
+pt Configuração atual
+zh 当前设置
+@ Neu
+en New
+es Nuevo
+fr Nouveau
+pt Novo
+zh 新建
+@ Noch keine eigenen Einträge.
+en No entries of your own yet.
+es Aún no hay entradas propias.
+fr Pas encore d’entrées personnelles.
+pt Ainda sem entradas próprias.
+zh 还没有自定义条目。
+@ Nach oben
+en Move up
+es Subir
+fr Monter
+pt Subir
+zh 上移
+@ Nach unten
+en Move down
+es Bajar
+fr Descendre
+pt Descer
+zh 下移
+@ Neuer Eintrag
+en New entry
+es Nueva entrada
+fr Nouvelle entrée
+pt Nova entrada
+zh 新条目
+@ Eintrag bearbeiten
+en Edit entry
+es Editar entrada
+fr Modifier l’entrée
+pt Editar entrada
+zh 编辑条目
+@ Hinweis (optional)
+en Hint (optional)
+es Nota (opcional)
+fr Remarque (facultatif)
+pt Nota (opcional)
+zh 备注（可选）
+@ Frequenz (MHz)
+en Frequency (MHz)
+es Frecuencia (MHz)
+fr Fréquence (MHz)
+pt Frequência (MHz)
+zh 频率（MHz）
+@ Schritt
+en Step
+es Paso
+fr Pas
+pt Passo
+zh 步进
+@ Diesen Namen hat schon ein eingebauter Eintrag.
+en A built-in entry already has this name.
+es Una entrada integrada ya tiene este nombre.
+fr Une entrée intégrée porte déjà ce nom.
+pt Uma entrada integrada já tem este nome.
+zh 已有内置条目使用此名称。
 @ Flugzeug-Datenfunk, Nachfolger von ACARS. Antenne ca. 52 cm (137 MHz), bis ca. 200 km.
 en Aircraft data link, successor of ACARS. Antenna approx. 52 cm (137 MHz), up to approx. 200 km.
 es Datos de aviones, sucesor de ACARS. Antena aprox. 52 cm (137 MHz), hasta aprox. 200 km.

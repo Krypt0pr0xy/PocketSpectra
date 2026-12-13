@@ -227,11 +227,12 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         see("F-01", "Empfang starten")
         see("F-03", "Flugzeugdetails online nachschlagen?")   // off until answered
         see("F-03", "Einschalten")
-        see("F-02", "Karte")
+        see("F-02", "Karte", icon = true)
         see("F-07", "Karten")
         see("F-10", "Zum eigenen Standort", icon = true)
-        see("F-04", "Radar")
-        click("Radar")
+        see("F-04", "Radar", icon = true)
+        compose.onAllNodes(hasContentDescription("Radar") and hasClickAction())[0].performClick()
+        compose.waitForIdle()
         see("F-03", "Fotos & Details online")
         done()
     }

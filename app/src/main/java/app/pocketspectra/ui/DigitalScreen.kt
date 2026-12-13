@@ -141,9 +141,27 @@ fun bandFavoriteKey(p: app.pocketspectra.data.BandPreset) = "band:" + p.nameDe
 
 /** The quick-choice band a favourite key names, null for a decoder or an unknown band. */
 fun bandFavorite(key: String?): app.pocketspectra.data.BandPreset? =
-    key?.takeIf { it.startsWith("band:") }?.removePrefix("band:")?.let { n -> app.pocketspectra.data.BAND_PRESETS.firstOrNull { it.nameDe == n } }
+    key?.takeIf { it.startsWith("band:") }?.removePrefix("band:")?.let { n -> allBandPresets().firstOrNull { it.nameDe == n } }
+
+/** The quick-select entries: the built-in ones, then the user's own (Extras → Schnellwahl). */
+fun allBandPresets(): List<app.pocketspectra.data.BandPreset> = app.pocketspectra.data.BAND_PRESETS + Radio.userPresets.value
 
 /** Which decoder the Digital tab shows; the favourites in the navigation (decoders and analog bands). */
+/**
+ * A map's list sheet (ADS-B, APRS) is pulled all the way up: the digital frame, the decoder row
+ * and the screen's own header step aside, so the list gets the whole height.
+ */
+object MapSheet {
+    val expanded = androidx.compose.runtime.mutableStateOf(false)
+}
+
+/** Reports the state of a map's list sheet to [MapSheet] while the screen is shown. */
+@Composable
+internal fun ReportMapSheet(expanded: Boolean) {
+    LaunchedEffect(expanded) { MapSheet.expanded.value = expanded }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { MapSheet.expanded.value = false } }
+}
+
 object DigitalNav {
     const val MAX_FAVORITES = 3
     private val _mode = MutableStateFlow(DIGITAL_MODES[0].id)
@@ -167,6 +185,20 @@ object DigitalNav {
         Radio.prefs.digitalFavorites = next
         return true
     }
+
+    /** A favourite's entry got a new key (the user renamed a quick-select entry of theirs). */
+    fun renameFavorite(old: String, new: String) {
+        if (old !in _favorites.value) return
+        _favorites.value = _favorites.value.map { if (it == old) new else it }
+        Radio.prefs.digitalFavorites = _favorites.value
+    }
+
+    /** The entry behind a favourite is gone. */
+    fun removeFavorite(id: String) {
+        if (id !in _favorites.value) return
+        _favorites.value = _favorites.value - id
+        Radio.prefs.digitalFavorites = _favorites.value
+    }
 }
 
 /**
@@ -180,8 +212,9 @@ fun DigitalScreen(fixedId: String? = null) {
     val m = digitalMode(fixedId ?: chosen) ?: DIGITAL_MODES[0]
     CompositionLocalProvider(LocalDigitalFrame provides true) {
         Column(Modifier.fillMaxSize()) {
-            DigitalFrame(m)
-            if (fixedId == null) {
+            val sheetUp by MapSheet.expanded
+            if (!sheetUp) DigitalFrame(m)
+            if (fixedId == null && !sheetUp) {
                 val list = rememberLazyListState()
                 val index = DIGITAL_MODES.indexOf(m)
                 LaunchedEffect(index) { if (index >= 0) list.animateScrollToItem((index - 1).coerceAtLeast(0)) }
@@ -219,8 +252,10 @@ private fun DigitalFrame(m: DigitalMode) {
         SpectrumSizer(
             key = m.id,
             // ADS-B: the map first, the spectrum opens with the handle
-            defaultDp = when (m.id) { "ADSB" -> 0; "DAB" -> 80; else -> 120 },
+            defaultDp = when (m.id) { "ADSB", "APRS" -> 0; "DAB" -> 80; else -> 120 },
             closedLabel = freq?.let { formatFreq(it) },
+            // frequency line, spectrum, decoder row and the decoder's own start must stay visible
+            maxFraction = 0.4f,
             header = {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
                     Surface(

@@ -742,6 +742,30 @@ JNIEXPORT void JNICALL FN(rawSetFifo)(JNIEnv* env, jobject, jstring path) {
     else E().raw.fifo.setPath(jstr(env, path));
 }
 JNIEXPORT void JNICALL FN(setPcmTap)(JNIEnv* env, jobject, jstring path) { E().analog.setPcmTap(jstr(env, path)); }
+// Pager wideband: channels (Hz) with one FIFO each; empty arrays stop
+JNIEXPORT void JNICALL FN(setPagerChannels)(JNIEnv* env, jobject, jlongArray hz, jobjectArray fifos) {
+    std::vector<int64_t> f;
+    std::vector<std::string> p;
+    const jsize n = hz ? env->GetArrayLength(hz) : 0;
+    if (n > 0) {
+        f.resize(n);
+        env->GetLongArrayRegion(hz, 0, n, reinterpret_cast<jlong*>(f.data()));
+    }
+    const jsize m = fifos ? env->GetArrayLength(fifos) : 0;
+    for (jsize i = 0; i < m; i++) {
+        auto s = (jstring)env->GetObjectArrayElement(fifos, i);
+        p.push_back(jstr(env, s));
+        env->DeleteLocalRef(s);
+    }
+    E().analog.multi.set(f, p);
+}
+JNIEXPORT jfloatArray JNICALL FN(pagerLevels)(JNIEnv* env, jobject) {
+    auto v = E().analog.multi.levels();
+    jfloatArray a = env->NewFloatArray((jsize)v.size());
+    if (!a) return nullptr;  // out of memory: exception pending in Java
+    if (!v.empty()) env->SetFloatArrayRegion(a, 0, (jsize)v.size(), v.data());
+    return a;
+}
 JNIEXPORT void JNICALL FN(setAudioMuted)(JNIEnv*, jobject, jboolean m) { E().analog.setAudioMuted(m); }
 
 }  // extern "C"

@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Radar
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -110,15 +112,31 @@ fun AdsbScreen() {
     }
 
     Column(Modifier.fillMaxSize()) {
-        // ---- header: start/stop and view switch, counters below (no squeezed text)
-        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            BigActionButton(if (active) tr("Stopp") else tr("Empfang starten"), active, onClick = { if (active) Radio.stop() else start() })
-            Spacer(Modifier.weight(1f))
-            FilterChip(selected = view == 0, onClick = { view = 0; Radio.prefs.adsbView = 0 }, label = { Text(tr("Karte"), maxLines = 1, softWrap = false) })
-            Spacer(Modifier.width(6.dp))
-            FilterChip(selected = view == 1, onClick = { view = 1; Radio.prefs.adsbView = 1 }, label = { Text(tr("Radar"), maxLines = 1, softWrap = false) })
+        // ---- header: start/stop and view switch, counters below (no squeezed text); away while
+        // the list is pulled all the way up
+        val sheetUp by MapSheet.expanded
+        if (!sheetUp || view != 0) Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            BigActionButton(if (active) tr("Stopp") else tr("Empfang starten"), active, onClick = { if (active) Radio.stop() else start() }, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
+            // view switch as two icons in one box: fits beside the button in every language
+            androidx.compose.material3.Surface(color = Surface1, shape = RoundedCornerShape(Corner.M)) {
+                Row(Modifier.padding(4.dp)) {
+                    listOf(
+                        Triple(0, androidx.compose.material.icons.Icons.Default.Map, tr("Karte")),
+                        Triple(1, androidx.compose.material.icons.Icons.Default.Radar, tr("Radar")),
+                    ).forEach { (v, icon, label) ->
+                        androidx.compose.material3.IconButton(
+                            onClick = { view = v; Radio.prefs.adsbView = v },
+                            colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
+                                containerColor = if (view == v) Selected else androidx.compose.ui.graphics.Color.Transparent,
+                                contentColor = if (view == v) Accent else TextDim,
+                            ),
+                        ) { androidx.compose.material3.Icon(icon, label) }
+                    }
+                }
+            }
         }
-        Text(
+        if (!sheetUp || view != 0) Text(
             if (active) "${countOf(aircraft.size, tr("Flugzeug"), tr("Flugzeuge"))} · ${countOf(rate.toInt(), tr("Nachricht"), tr("Nachrichten"))}/s" + (if (gainStick) " · " + tr("Gain auto (Stick)") else autoGain?.let { " · " + tr("Gain auto {0} dB", Math.round(it)) } ?: "") else tr("1090 MHz · ADS-B · Antenne ca. 7 cm, frei am Fenster"),
             color = TextDim, fontSize = Type.Caption, maxLines = 1,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
@@ -389,6 +407,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MapView(
     val scaffold = androidx.compose.material3.rememberBottomSheetScaffoldState()
     val sheetScope = androidx.compose.runtime.rememberCoroutineScope()
     val expanded = scaffold.bottomSheetState.targetValue == androidx.compose.material3.SheetValue.Expanded
+    ReportMapSheet(expanded)
     androidx.compose.material3.BottomSheetScaffold(
         scaffoldState = scaffold,
         modifier = Modifier.weight(1f),
