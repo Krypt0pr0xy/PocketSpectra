@@ -198,7 +198,7 @@ fun RadioScreen() {
         PpmSuggestionCard()
         // ---------------------------------------------------------------- spectrum
         val defaultH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.3f).coerceIn(230f, 440f).toInt()
-        Box(Modifier.padding(top = 12.dp)) { SpectrumSizer("analog", defaultH, closedLabel = tr("Spektrum")) {
+        Box(Modifier.padding(top = 12.dp)) { SpectrumSizer("analog", defaultH, closedLabel = app.pocketspectra.data.formatFreq(a.freq) + " · " + a.demod.label, maxFraction = 0.45f) {
         Box {
             val markerW = if (a.bandwidth <= 0 && active && sig.wfmWidth > 0) sig.wfmWidth else app.pocketspectra.data.channelWidth(a.bandwidth)
             // Fokus: the view closes around the channel (the tuner filter follows the input, not the view)
@@ -351,9 +351,10 @@ fun RadioScreen() {
         }
 
         // ---------------------------------------------------------------- presets
+        val own by Radio.userPresets.collectAsState()
         SectionTitle(tr("Schnellwahl"))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BAND_PRESETS.forEach { p ->
+            (BAND_PRESETS + own).forEach { p ->
                 Surface(
                     onClick = { Radio.applyPreset(p.freq, p.demod, p.step, p.bandwidth) },
                     color = Surface1,
@@ -363,7 +364,7 @@ fun RadioScreen() {
                     Column(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp)) {
                         Text(p.name, fontWeight = FontWeight.SemiBold, fontSize = Type.Body)
                         Text(
-                            "${p.hint} · ${p.demod.label}" + if (p.hf && !hfCapable()) tr(" · KW-Stick") else "",
+                            listOf(p.hint, p.demod.label).filter { it.isNotBlank() }.joinToString(" · ") + if (p.hf && !hfCapable()) tr(" · KW-Stick") else "",
                             color = if (p.hf && !hfCapable()) Warn else TextDim,
                             fontSize = Type.Hint,
                         )
@@ -374,6 +375,8 @@ fun RadioScreen() {
                 }
             }
         }
+
+        Text(tr("Eigene Einträge: Extras → Schnellwahl"), color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 4.dp))
 
         // ---------------------------------------------------------------- memories
         Row(verticalAlignment = Alignment.CenterVertically) {

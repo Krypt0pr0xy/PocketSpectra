@@ -392,6 +392,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     }
     @Test fun acars() { demo(Function.ACARS); shot("g15_acars") { app.pocketspectra.ui.AcarsScreen() } }
     @Test fun aprs() { demo(Function.APRS); shot("g15b_aprs") { app.pocketspectra.ui.AprsScreen() } }
+    @Test fun aprsInFrame() { demo(Function.APRS); shot("g15b_aprs_rahmen") { app.pocketspectra.ui.DigitalScreen() ; app.pocketspectra.ui.DigitalNav.select("APRS") } }
     // packet monitor at 9600 Bd: APRS, a connection (SABM, UA, I, RR) and NET/ROM
     @Test fun aprsMonitor() {
         demo(Function.APRS)
@@ -563,6 +564,12 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     }
     @Test fun extras() = app(4, "g16_extras_bandplan")
     @Test fun extrasRecordings() = app(4, "g17b_extras_aufnahmen") { compose.onNodeWithText("Aufnahmen").performClick() }
+    @Test fun extrasUserPresets() = app(4, "g17c_extras_schnellwahl") {
+        Radio.userPresets.value.forEach { Radio.deleteUserPreset(it) }
+        Radio.saveUserPreset(app.pocketspectra.data.BandPreset("HB9W Brütten", "Relais", 438_412_500, app.pocketspectra.data.Demod.NFM, 12_500, 12_500, custom = true))
+        Radio.saveUserPreset(app.pocketspectra.data.BandPreset("ATIS Zürich", "", 125_725_000, app.pocketspectra.data.Demod.AM, 8_333, custom = true))
+        compose.onNodeWithText("Schnellwahl").performClick()
+    }
     @Test fun antenna() = app(4, "g17_extras_antennen") { compose.onNodeWithText("Antennen").performClick() }
     @Test fun settings() { demo(); shot("g18_einstellungen") { app.pocketspectra.ui.SettingsSheet {} } }
     @Test fun recordings() {
@@ -607,6 +614,10 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio.voice, "_calls", emptyList<app.pocketspectra.sdr.VoiceCall>())
         setFlow(Radio.pager, "_messages", emptyList<Any>())
         setFlow(Radio.rtl433, "_devices", emptyList<Any>())
+    }
+    @Test fun devPanel() {
+        demo(Function.RADIO); Radio.prefs.lastTab = 0; Radio.prefs.devMode = true
+        try { shot("g15g_entwicklermodus") { app.pocketspectra.App() } } finally { Radio.prefs.devMode = false; app.pocketspectra.ui.DevPanelState.on.value = false }
     }
     @Test fun emptyAdsb() { demo(Function.ADSB); emptyLists(); Radio.prefs.lastTab = 3; shot("g30_leer_fluege") { app.pocketspectra.App() } }
     @Test fun emptyIsm() { demo(Function.ISM); emptyLists(); Radio.prefs.lastTab = 1; shot("g30_leer_433") { app.pocketspectra.App() } }

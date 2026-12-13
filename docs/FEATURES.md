@@ -106,7 +106,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 
 ## Digitale Betriebsarten
 
-- **Pager**: POCSAG 512/1200/2400 und FLEX, Liste bekannter Kanäle.
+- **Pager**: POCSAG 512/1200/2400 und FLEX, Liste bekannter Kanäle, mehrere Kanäle gleichzeitig (Breitband).
 - **SSTV** mit automatischer Moduserkennung und Galerie.
 - **Wetterfax** (Kurzwelle, DWD und Northwood) mit automatischem Start und Stopp, Galerie.
 - **RTTY**: 45,45/50/75 Baud, alle üblichen Shifts, Abstimmhilfe, Sender des DWD.
@@ -127,6 +127,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 - **Antennenrechner** (Dipol, Monopol, 5/8, V-Dipol, J-Pole, Koax) mit Verkürzungsfaktor; startet mit der Frequenz der laufenden Funktion.
 - **Aufnahmen**: Ton (WAV) und Rohsignal, Speicherplatz, Teilen, Löschen.
 - **Rohsignal abspielen**, als wäre der Stick angeschlossen.
+- **Eigene Schnellwahl**: eigene Einträge (Frequenz, Modulation, Bandbreite, Schritt) für Analog und Pro, auch als Favorit unten.
 
 ## Einstellungen
 

@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 /**
  * Digital does not scroll: on a small phone the spectrum's handle and the decoder row below it
  * stay on the page, with a height stored too large (another orientation) and after dragging the
- * handle as far down as it goes, also with the "no stick" hint above.
+ * handle as far down as it goes, also in landscape (SpectrumSizer's maxFraction for Digital).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w360dp-h640dp")
@@ -66,7 +66,7 @@ class DigitalSpectrumHeightTest {
         frames()
     }
 
-    // the measured room reaches the spectrum a frame later
+    // a few frames: the drag and its stored height settle
     private fun frames() = repeat(5) { compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() }
 
     /** Where a node is laid out, not clipped by its parents (boundsInRoot would hide an overflow). */

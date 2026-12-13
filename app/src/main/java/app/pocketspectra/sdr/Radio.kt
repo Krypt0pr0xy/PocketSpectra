@@ -9,6 +9,10 @@
  */
 package app.pocketspectra.sdr
 
+import app.pocketspectra.data.BandPreset
+import app.pocketspectra.data.BAND_PRESETS
+import app.pocketspectra.ui.DigitalNav
+import app.pocketspectra.ui.bandFavoriteKey
 import app.pocketspectra.i18n.tr
 
 import app.pocketspectra.data.countOf
@@ -409,6 +413,9 @@ object Radio : UsbConnector.Listener {
     val dab: StateFlow<DabUiState> = _dab
     private val _memories = MutableStateFlow<List<Memory>>(emptyList())
     val memories: StateFlow<List<Memory>> = _memories
+    // the user's own quick-select entries (Extras → Schnellwahl), after the built-in ones
+    private val _userPresets = MutableStateFlow<List<BandPreset>>(emptyList())
+    val userPresets: StateFlow<List<BandPreset>> = _userPresets
     val scanner by lazy { Scanner(scope) }
     private val _settings = MutableStateFlow(Settings(-1, 0, false, false, true, false))
     val settings: StateFlow<Settings> = _settings
@@ -431,6 +438,12 @@ object Radio : UsbConnector.Listener {
     val pagerFreq: StateFlow<Long> = _pagerFreq
     private val _pagerListen = MutableStateFlow(false)
     val pagerListen: StateFlow<Boolean> = _pagerListen
+    private val _pagerWide = MutableStateFlow(false)
+    /** Pager wideband switch: the known channels near the tuned one are decoded at once. */
+    val pagerWide: StateFlow<Boolean> = _pagerWide
+    private val _pagerChannels = MutableStateFlow<List<Long>>(emptyList())
+    /** Channels the pager decodes right now (one in normal mode, several in wideband). */
+    val pagerChannels: StateFlow<List<Long>> = _pagerChannels
     private val _sstvFreq = MutableStateFlow(145_800_000L)
     val sstvFreq: StateFlow<Long> = _sstvFreq
     private val _sstvDemod = MutableStateFlow(Demod.NFM)
@@ -520,6 +533,7 @@ object Radio : UsbConnector.Listener {
         _analog.value = AnalogState(prefs.lastFreq, d, prefs.bandwidthFor(d), prefs.step, prefs.squelchFor(d), nr = prefs.noiseReduction, afc = prefs.afc)
         _cw.value = CwState(on = prefs.cwDecode)
         _memories.value = prefs.memories
+        _userPresets.value = prefs.userPresets
         _focus.value = prefs.focus
         _settings.value = Settings(
             prefs.gain, prefs.ppm, prefs.biasTee, prefs.directSampling, prefs.stereo, prefs.deemphasis75, prefs.tunerFilter, prefs.spurFilter,
@@ -531,6 +545,7 @@ object Radio : UsbConnector.Listener {
         _dab.update { it.copy(stations = prefs.dabStations, favorites = prefs.dabFavorites) }
         _ismFreq.value = prefs.ismFreq
         _pagerFreq.value = prefs.pagerFreq
+        _pagerWide.value = prefs.pagerWide
         _aprsFreq.value = prefs.aprsFreq
         _aprsBaud.value = prefs.aprsBaud
         _sondeFreq.value = prefs.sondeFreq
@@ -1166,6 +1181,7 @@ object Radio : UsbConnector.Listener {
             Function.ADSB -> adsb.stop()
             Function.PAGER -> {
                 pager.stop()
+                _pagerChannels.value = emptyList()
                 Engine.setAudioMuted(false)
             }
             Function.SSTV -> {
@@ -1720,7 +1736,7 @@ object Radio : UsbConnector.Listener {
     /** Whether the running function takes the narrow input now (Fokus; never while the radio scans or in WFM). */
     private fun narrowInput(scanEnded: Boolean = false): Boolean = _focus.value && when (_function.value) {
         Function.RADIO -> _analog.value.demod != Demod.WFM && (scanEnded || !scanner.running)
-        Function.PAGER -> true
+        Function.PAGER -> !_pagerWide.value  // wideband needs the whole band
         else -> false
     }
 
@@ -1911,6 +1927,20 @@ object Radio : UsbConnector.Listener {
     private val _gainStick = MutableStateFlow(false)
     /** "Automatisch" runs the stick's own AGC now ([GainMode.STICK] for the running function). */
     val gainStick: StateFlow<Boolean> = _gainStick
+
+    private val _inputLevel = MutableStateFlow<DoubleArray?>(null)
+    /** Last input level [clipped share, RMS dBFS, samples] (developer view). */
+    val inputLevel: StateFlow<DoubleArray?> = _inputLevel
+
+    /**
+     * Developer view: reads the input level when no gain control does (a fixed gain or the
+     * stick's AGC); while the app's control runs it publishes what it measured itself.
+     */
+    fun pollInputLevel() {
+        if (!Engine.loaded || autoGain != null) return
+        val l = Engine.takeLevel()
+        if (l.size >= 3 && l[2] > 0) _inputLevel.value = l
+    }
     private var gainEffective: GainMode? = null  // what [applyGain] set up last for "Automatisch", null otherwise
 
     /** What "Automatisch" runs for the running function now: [GainMode.STICK] or [GainMode.APP] (the app on a tuner without AGC). */
@@ -2058,7 +2088,9 @@ object Radio : UsbConnector.Listener {
             }
             return
         }
-        val g = ag.step(Engine.takeLevel(), now, controlGains(), autoGainTenth)
+        val lvl = Engine.takeLevel()
+        if (lvl.size >= 3 && lvl[2] > 0) _inputLevel.value = lvl
+        val g = ag.step(lvl, now, controlGains(), autoGainTenth)
         if (g != null) {
             AppLog.i("Gain auto ${ag.profile.name}: ${autoGainTenth / 10.0} -> ${g / 10.0} dB" + if (ag.acquiring) " (Einmessen)" else "")
             if (g > autoGainTenth) autoGainFilterTop = filter  // found at this width: a wider one is news again
@@ -2608,6 +2640,45 @@ object Radio : UsbConnector.Listener {
         saveMemories(_memories.value.filterNot { it.freq == freq && it.group == g } + m)
     }
 
+    /**
+     * Stores a quick-select entry of the user's own. [old]: the entry it replaces (edit), null =
+     * new. The name is its key (favourites refer to it): a second entry of the same name replaces
+     * the first. Returns false for an empty name or one of a built-in entry.
+     */
+    fun saveUserPreset(p: BandPreset, old: BandPreset? = null): Boolean {
+        val name = p.nameDe.trim()
+        if (name.isEmpty() || BAND_PRESETS.any { it.nameDe == name || it.name == name }) return false
+        val n = p.copy(nameDe = name, hintDe = p.hintDe.trim(), custom = true, hf = p.freq < 24_000_000)
+        val list = _userPresets.value
+        val at = list.indexOfFirst { it.nameDe == (old?.nameDe ?: name) }
+        val rest = list.filter { it.nameDe != name && it.nameDe != old?.nameDe }
+        val out = if (at >= 0) rest.toMutableList().apply { add(at.coerceAtMost(size), n) } else rest + n
+        _userPresets.value = out
+        prefs.userPresets = out
+        if (old != null && old.nameDe != name) DigitalNav.renameFavorite(
+            bandFavoriteKey(old), bandFavoriteKey(n),
+        )
+        return true
+    }
+
+    /** Removes one of the user's quick-select entries (and its place in the navigation). */
+    fun deleteUserPreset(p: BandPreset) {
+        _userPresets.value = _userPresets.value.filter { it.nameDe != p.nameDe }
+        prefs.userPresets = _userPresets.value
+        DigitalNav.removeFavorite(bandFavoriteKey(p))
+    }
+
+    /** Moves one of the user's entries one place up (-1) or down (+1). */
+    fun moveUserPreset(p: BandPreset, by: Int) {
+        val l = _userPresets.value.toMutableList()
+        val i = l.indexOfFirst { it.nameDe == p.nameDe }
+        val j = i + by
+        if (i < 0 || j !in l.indices) return
+        l.add(j, l.removeAt(i))
+        _userPresets.value = l
+        prefs.userPresets = l
+    }
+
     /** Replaces a stored channel (same id). */
     fun updateMemory(m: Memory) = saveMemories(_memories.value.map { if (it.id == m.id) m else it })
 
@@ -2968,9 +3039,18 @@ object Radio : UsbConnector.Listener {
         _pagerFreq.value = hz
         prefs.pagerFreq = hz
         if (_function.value == Function.PAGER) {
+            if (_pagerWide.value) { startPager(); return }  // other channels: start anew
             tuneShown(hz)
             pager.retune(hz)  // no restart of multimon-ng: it decodes whatever the tap delivers
+            _pagerChannels.value = listOf(hz)
         }
+    }
+
+    /** Pager wideband on/off; a running pager starts anew in the chosen mode. */
+    fun setPagerWide(on: Boolean) {
+        _pagerWide.value = on
+        prefs.pagerWide = on
+        if (_function.value == Function.PAGER) startPager()
     }
 
     /** Lets the user hear the pager channel (normally muted, the data tones are loud). */
@@ -2990,7 +3070,15 @@ object Radio : UsbConnector.Listener {
         Engine.setAudioMuted(!_pagerListen.value)
         Engine.setAnalogNarrow(narrowInput(), true)
         tuneShown(_pagerFreq.value)
-        pager.start(_pagerFreq.value)
+        val wide = if (_pagerWide.value) pagerWideChannels(_pagerFreq.value) else emptyList()
+        if (wide.size > 1) {
+            pager.retune(_pagerFreq.value)
+            pager.startWide(wide)
+            _pagerChannels.value = wide
+        } else {
+            pager.start(_pagerFreq.value)
+            _pagerChannels.value = listOf(_pagerFreq.value)
+        }
         RadioService.refresh(app)
     }
 
@@ -3222,8 +3310,11 @@ object Radio : UsbConnector.Listener {
         _tetraSearching.value = true
         syncTunerWhole()
         tetraSearch = scope.launch {
-            var f = _tetraFreq.value
-            while (isActive && f <= toHz) {
+            val start = _tetraFreq.value
+            var f = start
+            // round after round until a cell is found or the search is stopped
+            while (isActive) {
+                if (f > toHz) f = start
                 // each step on the main thread, where leaving TETRA cancels the search: a step
                 // either runs before that or not at all (never retunes the next function)
                 val stepped = withContext(Dispatchers.Main) {
@@ -3312,7 +3403,9 @@ object Radio : UsbConnector.Listener {
         val step = _tetrapolRaster.value.toLong()
         tetrapolSearch = scope.launch {
             var f = fromHz
-            while (isActive && f <= toHz) {
+            // round after round until a carrier is found or the search is stopped
+            while (isActive) {
+                if (f > toHz) f = fromHz
                 // each step on the main thread, where leaving Tetrapol cancels the search: a step
                 // either runs before that or not at all (never retunes the next function)
                 val stepped = withContext(Dispatchers.Main) {
@@ -3400,7 +3493,9 @@ object Radio : UsbConnector.Listener {
         val step = _p25Raster.value.toLong()
         p25Search = scope.launch {
             var f = fromHz
-            while (isActive && f <= toHz) {
+            // round after round until a carrier is found or the search is stopped
+            while (isActive) {
+                if (f > toHz) f = fromHz
                 // each step on the main thread, where leaving P25 cancels the search: a step
                 // either runs before that or not at all (never retunes the next function)
                 val stepped = withContext(Dispatchers.Main) {

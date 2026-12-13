@@ -85,4 +85,21 @@ class FavoriteTabTest {
         assertEquals("analog", Radio.prefs.mainView)
         Radio.prefs.digitalFavorites = emptyList()
     }
+
+    /** An own quick-select entry (Extras → Schnellwahl) as favourite is an analog band too. */
+    @Test fun removedOwnEntryFavouriteGoesBackToAnalog() {
+        val own = app.pocketspectra.data.BandPreset("Eigener Testkanal", "", 145_500_000L, app.pocketspectra.data.Demod.NFM, 12_500)
+        compose.runOnUiThread { Radio.saveUserPreset(own) }
+        val key = app.pocketspectra.ui.bandFavoriteKey(own)
+        Radio.prefs.digitalFavorites = listOf(key)
+        Radio.prefs.mainView = "fav:$key"
+        compose.setContent { PocketSpectraTheme { app.pocketspectra.App() } }
+        compose.waitForIdle()
+        assertEquals("fav:$key", Radio.prefs.mainView)
+        compose.runOnUiThread { DigitalNav.toggleFavorite(key) }
+        compose.waitForIdle()
+        assertEquals("analog", Radio.prefs.mainView)
+        Radio.prefs.digitalFavorites = emptyList()
+        compose.runOnUiThread { Radio.deleteUserPreset(own) }
+    }
 }

@@ -303,6 +303,8 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 fontSize = Type.Caption,
             )
             ReportButton()
+            var dev by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(Radio.prefs.devMode) }
+            SwitchRow(tr("Entwicklermodus"), tr("Zeigt oben Frequenz, Abtastrate, Filter, Gain, Pegel und mehr."), dev) { dev = it; Radio.prefs.devMode = it; DevPanelState.on.value = it }
 
             SectionTitle(tr("Über"))
             androidx.compose.material3.OutlinedButton(onClick = { about = true }) { Text(tr("Über Pocket Spectra, Lizenzen, Datenschutz")) }

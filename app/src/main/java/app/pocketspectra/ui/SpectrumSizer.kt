@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -50,7 +50,7 @@ internal const val OPEN_DP = 120
 
 /**
  * Height a tap on the closed handle opens to: the stored height when it is a usable one, else
- * [defaultDp], or [OPEN_DP] when that is closed too (ADS-B starts closed).
+ * [defaultDp], or [OPEN_DP] when that is closed too (ADS-B and APRS start closed).
  */
 internal fun reopenDp(storedDp: Float, defaultDp: Int): Float = when {
     storedDp >= MIN_DP -> storedDp
@@ -58,59 +58,34 @@ internal fun reopenDp(storedDp: Float, defaultDp: Int): Float = when {
     else -> OPEN_DP.toFloat()
 }
 
-/** Height of the handle below an open spectrum. */
-private const val HANDLE_DP = 18f
-
-/**
- * Highest spectrum: three quarters of the screen, and where the caller knows the room it has
- * ([roomDp], for the whole sizer), that room less what the open sizer shows besides the spectrum
- * ([aroundDp]: header, controls) and the handle, so the handle always stays on the page. Never
- * below the smallest open spectrum.
- */
-internal fun maxSpectrumDp(screenHeightDp: Int, roomDp: Float?, aroundDp: Float): Float {
-    val screen = screenHeightDp * 0.75f
-    return (roomDp?.let { minOf(screen, it - aroundDp - HANDLE_DP) } ?: screen).coerceAtLeast(MIN_DP)
-}
-
-/** The height an open spectrum gets: [h] as set (also one stored in another orientation) within [MIN_DP]..[maxDp]; 0 when closed. */
-internal fun shownSpectrumDp(h: Float, maxDp: Float): Float = if (h > 0f) h.coerceIn(MIN_DP, maxDp) else 0f
-
 /**
  * A spectrum whose height the user sets per screen ([key]): drag the handle below it, a tap on
  * the handle closes it or opens it again. Closed, only the handle with [closedLabel] remains
  * (and [header] is left out too, so a map or list gets the room). Stored in the settings.
- * [roomDp]: the height the caller has for the whole sizer when it does not scroll (Digital); the
- * spectrum never grows past it, also with a height stored in another orientation.
  */
 @Composable
-fun SpectrumSizer(
-    key: String, defaultDp: Int, closedLabel: String? = null, roomDp: Float? = null,
-    header: (@Composable () -> Unit)? = null, content: @Composable () -> Unit,
-) {
-    val density = LocalDensity.current
-    // what the open sizer shows besides the spectrum, as last measured
-    var aroundDp by remember(key) { mutableFloatStateOf(0f) }
-    val maxDp = maxSpectrumDp(LocalConfiguration.current.screenHeightDp, roomDp, aroundDp)
-    var h by remember(key) { mutableFloatStateOf(Radio.prefs.spectrumHeight(key)?.toFloat() ?: defaultDp.toFloat()) }
+fun SpectrumSizer(key: String, defaultDp: Int, closedLabel: String? = null, maxFraction: Float = 0.75f, header: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
+    // at most part of the window: the handle must stay above the screen below (a map draws over
+    // what lies under it, the handle could not be reached there again)
+    val maxDp = LocalConfiguration.current.screenHeightDp * maxFraction
+    var h by remember(key) { mutableFloatStateOf((Radio.prefs.spectrumHeight(key)?.toFloat() ?: defaultDp.toFloat()).coerceAtMost(maxDp)) }
     var lastOpen by remember(key) { mutableFloatStateOf(reopenDp(h, defaultDp)) }
+    val density = LocalDensity.current
     val open = h > 0f
-    val shown = shownSpectrumDp(h, maxDp)
     Column(Modifier.fillMaxWidth()) {
         if (open) {
-            Column(Modifier.fillMaxWidth().onSizeChanged { aroundDp = with(density) { it.height.toDp().value } - shown }) {
-                header?.invoke()
-                CompositionLocalProvider(LocalSpectrumHeight provides shown.dp) { content() }
-            }
+            header?.invoke()
+            CompositionLocalProvider(LocalSpectrumHeight provides h.coerceAtLeast(MIN_DP).dp) { content() }
         }
         Row(
-            Modifier.fillMaxWidth().height(if (open) HANDLE_DP.dp else 30.dp)
+            Modifier.fillMaxWidth().height(if (open) 18.dp else 44.dp)
                 .semantics { contentDescription = if (open) tr("Spektrum kleiner oder größer ziehen, antippen schließt es") else tr("Spektrum öffnen") }
                 .clickable {
-                    if (open) { lastOpen = shown; h = 0f } else h = lastOpen
+                    if (open) { lastOpen = h.coerceAtLeast(MIN_DP); h = 0f } else h = lastOpen
                     Radio.prefs.setSpectrumHeight(key, h.toInt())
                 }
                 .draggable(
-                    rememberDraggableState { px -> h = (h.coerceAtMost(maxDp) + with(density) { px.toDp().value }).coerceIn(0f, maxDp) },
+                    rememberDraggableState { px -> h = (h + with(density) { px.toDp().value }).coerceIn(0f, maxDp) },
                     Orientation.Vertical,
                     onDragStopped = {
                         if (h < MIN_DP) h = 0f else lastOpen = h
@@ -120,9 +95,21 @@ fun SpectrumSizer(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
         ) {
-            if (!open && closedLabel != null) Text(closedLabel, color = TextDim, fontSize = Type.Caption, modifier = Modifier.padding(end = 8.dp))
             if (open) Box(Modifier.width(40.dp).height(4.dp).background(TextDim.copy(alpha = 0.6f), RoundedCornerShape(2.dp)))
-            else Icon(Icons.Default.ExpandMore, null, Modifier.size(18.dp), tint = TextDim)
+            else Row(
+                // closed: a bar like a collapsed card, the label on the left, "Spektrum ⌄" on the right
+                Modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth().height(36.dp)
+                    .background(Surface1, RoundedCornerShape(Corner.M)).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Default.GraphicEq, null, Modifier.size(18.dp), tint = Accent)
+                Text(
+                    closedLabel ?: "", color = TextMain, fontSize = Type.Label, maxLines = 1,
+                    modifier = Modifier.padding(start = 8.dp).weight(1f),
+                )
+                Text(tr("Spektrum"), color = TextDim, fontSize = Type.Caption, maxLines = 1)
+                Icon(Icons.Default.ExpandMore, null, Modifier.size(20.dp), tint = TextDim)
+            }
         }
     }
 }
