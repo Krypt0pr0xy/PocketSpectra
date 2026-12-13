@@ -14,6 +14,8 @@
 #include "recorder.h"
 #include "sdr_device.h"
 #include "spectrum.h"
+#include "spur_cal.h"
+#include "spur_filter.h"
 #include "tuner_filter.h"
 #include <memory>
 #include <mutex>
@@ -21,7 +23,8 @@
 #include <thread>
 
 // Analog also serves the pager decoder (NFM + PCM tap); Ism and Adsb stream raw samples into a FIFO
-enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6 };
+// Cal: the factory calibration (spur_cal.h): 1.92 MS/s into FactoryCal, no receiver
+enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7 };
 
 // Singleton. Public methods are thread-safe: they lock mtx_ or only read atomics.
 class Engine {
@@ -83,10 +86,29 @@ public:
     // Tunes the stick directly (all modes except Analog, which uses analogTune()).
     void setHwFrequency(int64_t hz);
     int64_t centerFrequency() const { return center_; }
+
+    // Factory calibration (Mode::Cal): tunes the stick to hz and has cal take the window there
+    // after the settling. false: not in Mode::Cal or no stick.
+    bool calTune(int64_t hz);
+    FactoryCal cal;
+    // The table of the factory calibration for placing the stick centre (analogTune): fixed lines
+    // (absolute Hz, height above the noise in dB) are kept outside the tuner's IF filter where a
+    // choice of the centre allows it, lines that move with the tuning (Hz from the stick centre)
+    // out of the wanted channel. Empty: the centre is placed as without a calibration.
+    void setFactoryTable(std::vector<std::pair<double, float>> fixed, std::vector<double> tuning);
     uint32_t sampleRate() const { return rate_; }
 
     AudioOut audio;
     AnalogRx analog{audio};
+    SpurDetector spurs;
+    // notches removing a line right now: marked lines in the analog channel, or lines in the band
+    // (the other modes)
+    int spursActive() const { return mode_.load() == Mode::Analog ? analog.spursActive() : wideActive_.load(); }
+    // The "Störung" button: marks the strongest narrow line around hz (+-searchHz). In analog mode it
+    // searches the receive channel itself (its real passband). In the modes with a carrier it never
+    // takes the line at the tuned frequency (ChannelBand::guard) nor the strongest line in the
+    // channel, wherever it lies: that is most likely the station, SpurMark::AtCarrier.
+    SpurMark markSpur(double hz, double searchHz);
     DabRx dab{audio};
     AisRx ais;
     AcarsRx acars;
@@ -131,6 +153,10 @@ private:
     uint32_t tfSent_ = 0;    // request in force on the stick
     bool tfForce_ = true;    // the stick's filter is unknown (new stick, tuner set up anew)
     std::atomic<int> tfState_{-5}, tfWidth_{0};
+    SpurCanceller wideSpur_;  // processing thread only
+    // the part of the band each wideband mode's decoder uses, relative to the stick centre
+    std::vector<std::pair<double, double>> occupied(Mode m, int64_t center);
+    std::atomic<int> wideActive_{0};
     // input level (processing thread adds, takeLevel() takes)
     std::atomic<uint64_t> lvlClip_{0}, lvlN_{0};
     std::atomic<double> lvlSq_{0};
@@ -190,6 +216,14 @@ private:
     std::atomic<Mode> mode_{Mode::Idle};
     std::atomic<int64_t> center_{100000000};
     int64_t analogTuned_ = 0;
+    std::vector<std::pair<double, float>> calFixed_;  // under mtx_, see setFactoryTable()
+    std::vector<double> calTuning_;                   // under mtx_
+    // the stick centre for a station at hz among the offsets the receiver allows, by the factory
+    // table (caller holds mtx_): shift = the offset used without a table, the others keep
+    // minOff < |offset| < maxOff like the window analogTune() keeps the station in
+    int64_t calCentre(int64_t hz, int64_t shift, int64_t minOff, int64_t maxOff);
+    // a line of the factory table that moves with the tuning lies in the channel at offset off
+    bool calTuningHit(int64_t off);
     // the next analogTune() must tune the stick even if the station lies inside the offset window of
     // the old centre: set by setMode() and attach(). (A centre of 0 cannot mean "untuned": a station
     // between 150 and 668 kHz is inside the window of that centre too.)

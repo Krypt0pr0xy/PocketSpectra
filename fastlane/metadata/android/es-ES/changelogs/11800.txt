@@ -1,0 +1,4 @@
+• Vuelve el filtro de espurias (interruptor): detección automática y marcado manual, nunca sobre la portadora.
+• Nuevo: calibración de fábrica. Con una carga de 50 Ω en lugar de la antena, el stick aprende sus espurias en unos 5 minutos; el filtro del sintonizador las mantiene fuera sin perder señales.
+• Nuevas áreas: Analógico, Digital, DAB+, ADS-B, Extras. «433 MHz» es ahora «Sensores», en Digital con DMR/dPMR/M17.
+• Ajustes: lo frecuente arriba, apariencia e idioma abajo.

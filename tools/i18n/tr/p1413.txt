@@ -1,0 +1,24 @@
+#1413
+en Sensors
+es Sensores
+fr Capteurs
+pt Sensores
+zh 传感器
+#1414
+en FM with RDS, airband, amateur radio, short wave, memories, scanner, CTCSS/DCS
+es FM con RDS, banda aérea, radioaficionados, onda corta, memorias, escáner, CTCSS/DCS
+fr FM avec RDS, bande aviation, radioamateur, ondes courtes, mémoires, scanner, CTCSS/DCS
+pt FM com RDS, banda aérea, radioamador, ondas curtas, memórias, scanner, CTCSS/DCS
+zh 带 RDS 的调频广播、航空频段、业余无线电、短波、存储、扫描、CTCSS/DCS
+#1416
+en Start a function first (Analogue, Sensors, DAB+, ADS-B …), then you can record it here.
+es Inicia primero una función (Analógico, Sensores, DAB+, ADS-B …) y luego podrás grabarla aquí.
+fr Lance d’abord une fonction (Analogique, Capteurs, DAB+, ADS-B …), puis tu pourras l’enregistrer ici.
+pt Inicie primeiro uma função (Analógico, Sensores, DAB+, ADS-B …) e depois poderá gravá-la aqui.
+zh 请先启动一个功能（模拟、传感器、DAB+、ADS-B …），然后即可在此录制。
+#1417
+en The stick is plugged into another computer (e.g. BeagleBone, Raspberry Pi) running rtl_tcp: rtl_tcp -a 0.0.0.0. This device and the computer with the stick must be on the same network. Sensors, Meteor and ACARS also work over weak Wi-Fi; Analogue, DAB+ and ADS-B need up to 40 Mbit/s, ideally with the computer cabled to the router. rtl_tcp has no password: only use it on your own network.
+es El stick está conectado a otro ordenador (p. ej. BeagleBone, Raspberry Pi) con rtl_tcp: rtl_tcp -a 0.0.0.0. Este dispositivo y el ordenador con el stick deben estar en la misma red. Sensores, Meteor y ACARS funcionan también con Wi-Fi débil; Analógico, DAB+ y ADS-B necesitan hasta 40 Mbit/s, mejor con el ordenador conectado por cable al router. rtl_tcp no tiene contraseña: úsalo solo en tu propia red.
+fr La clé est branchée sur un autre ordinateur (p. ex. BeagleBone, Raspberry Pi) qui exécute rtl_tcp : rtl_tcp -a 0.0.0.0. Cet appareil et l’ordinateur avec la clé doivent être sur le même réseau. Capteurs, Meteor et ACARS fonctionnent aussi avec un Wi-Fi faible ; Analogique, DAB+ et ADS-B demandent jusqu’à 40 Mbit/s, idéalement avec l’ordinateur relié au routeur par câble. rtl_tcp n’a pas de mot de passe : à utiliser uniquement sur votre propre réseau.
+pt O stick está ligado a outro computador (ex.: BeagleBone, Raspberry Pi) que roda rtl_tcp: rtl_tcp -a 0.0.0.0. Este aparelho e o computador com o stick precisam estar na mesma rede. Sensores, Meteor e ACARS funcionam também com Wi-Fi fraco; Analógico, DAB+ e ADS-B precisam de até 40 Mbit/s, de preferência com o computador ligado ao roteador por cabo. O rtl_tcp não tem senha: use só na sua própria rede.
+zh 接收器插在另一台运行 rtl_tcp 的电脑上（如 BeagleBone、Raspberry Pi）：rtl_tcp -a 0.0.0.0。本机和插着接收器的电脑必须在同一网络。传感器、Meteor 和 ACARS 在较弱的 Wi-Fi 下也能用；模拟、DAB+ 和 ADS-B 需要最高 40 Mbit/s，电脑最好用网线连接路由器。rtl_tcp 没有密码：只在自己的网络中使用。

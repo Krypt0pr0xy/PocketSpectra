@@ -18,6 +18,8 @@ object NativeSdr {
     const val MODE_ADSB = 4
     const val MODE_AIS = 5
     const val MODE_ACARS = 6
+    /** factory calibration: 1.92 MS/s into the sweep analysis, no receiver */
+    const val MODE_CAL = 7
 
     const val SPECTRUM_BINS = 1024
     /** analog input: normal and reduced (one narrow channel, AnalogRx::kNarrowRate) */
@@ -145,6 +147,32 @@ object NativeSdr {
     external fun wfmStatus(): FloatArray
     /** SNR of the analog channel in dB, every mode; NaN right after tuning or a mode change */
     external fun channelSnr(): Float
+    /** Spur filter: on/off, confirmed interference lines, lines removed in the current channel, comb spacing (Hz, 0 = none), forget all */
+    external fun setSpurFilter(on: Boolean)
+    external fun spurCount(): Int
+    external fun spursActive(): Int
+    external fun spurCombHz(): Double
+    external fun spurReset()
+    /** Marks the signal near [hz] (absolute) as interference: [code (0 ok, 1 no signal, 2 too wide, 3 no data, 4 centre, 5 already), hz, width Hz, dB above noise] */
+    external fun spurMark(hz: Double, searchHz: Double): DoubleArray
+    external fun spurManualAdd(hz: Double, widthHz: Float)
+    external fun spurManualRemove(hz: Double)
+    /** Active spur lines for the display, five values per line: [hz, width Hz, level dBFS, origin (0 automatic, 1 marked by hand),
+     *  filtered (1 removed from the signal now and hidden in the waterfall, 0 listed only)] */
+    external fun spurLines(): DoubleArray
+    /** Lines marked by hand: [hz, width, hz, width, …] */
+    external fun spurManualList(): DoubleArray
+    /** Lines of the factory calibration for the notches: [hz, width Hz, level dBFS, …] (empty: none) */
+    external fun spurFactorySet(lines: DoubleArray)
+    /** Factory table for placing the stick centre: fixed [hz, dB above noise, …], moving [Hz from the centre, …] */
+    external fun setFactoryTable(fixed: DoubleArray, tuning: DoubleArray)
+    /** Factory calibration in MODE_CAL: start, tune to a centre (false: no stick), window taken, step between centres (Hz) */
+    external fun calStart()
+    external fun calTune(hz: Long): Boolean
+    external fun calWindowDone(): Boolean
+    external fun calStep(): Double
+    /** [windows, wide windows, unstable, noise floor dBFS, antenna suspect, then per line hz, width, level dBFS, dB above noise, kind (0 fixed, 1 moving), seen, looked] */
+    external fun calFinish(): DoubleArray
     /** Scanner squelch: [quality 0..1 or -1, present, modulated, decision counter] */
     external fun scanDetect(): FloatArray
     external fun squelchOpen(): Boolean
