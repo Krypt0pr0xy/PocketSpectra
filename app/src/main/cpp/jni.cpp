@@ -504,6 +504,96 @@ JNIEXPORT jfloatArray JNICALL FN(wfmStatus)(JNIEnv* env, jobject) {
 }
 // SNR of the analog channel in dB (NaN right after tuning or a mode change)
 JNIEXPORT jfloat JNICALL FN(channelSnr)(JNIEnv*, jobject) { return E().analog.snrDb(); }
+// Spur filter: on/off, confirmed lines, notches working on the current channel, comb spacing, forget all
+JNIEXPORT void JNICALL FN(setSpurFilter)(JNIEnv*, jobject, jboolean on) { E().spurs.setEnabled(on); }
+JNIEXPORT jint JNICALL FN(spurCount)(JNIEnv*, jobject) { return E().spurs.count(); }
+JNIEXPORT jint JNICALL FN(spursActive)(JNIEnv*, jobject) { return E().spursActive(); }
+JNIEXPORT jdouble JNICALL FN(spurCombHz)(JNIEnv*, jobject) { return E().spurs.combHz(); }
+JNIEXPORT void JNICALL FN(spurReset)(JNIEnv*, jobject) { E().spurs.reset(); }
+// Active lines for the display: [hz, width Hz, level dBFS, origin (0 automatic, 1 marked by hand, 2 factory calibration),
+// filtered (1: removed from the signal right now and hidden in the waterfall, 0: listed only)] per line
+JNIEXPORT jdoubleArray JNICALL FN(spurLines)(JNIEnv* env, jobject) {
+    std::vector<jdouble> v;
+    for (auto& a : E().spurs.active()) {
+        v.push_back(a.hz); v.push_back(a.widthHz); v.push_back(a.levelDb); v.push_back(a.factory ? 2 : a.manual ? 1 : 0); v.push_back(a.filtered ? 1 : 0);
+    }
+    jdoubleArray r = env->NewDoubleArray((jsize)v.size());
+    if (!r) return nullptr;
+    env->SetDoubleArrayRegion(r, 0, (jsize)v.size(), v.data());
+    return r;
+}
+// Marking by hand: [code, hz, width Hz, dB above noise]; restore, remove, list [hz, width, ...]
+JNIEXPORT jdoubleArray JNICALL FN(spurMark)(JNIEnv* env, jobject, jdouble hz, jdouble searchHz) {
+    SpurMark m = E().markSpur(hz, searchHz);
+    jdouble v[4] = {(jdouble)m.code, m.hz, m.widthHz, m.promDb};
+    jdoubleArray r = env->NewDoubleArray(4);
+    if (!r) return nullptr;
+    env->SetDoubleArrayRegion(r, 0, 4, v);
+    return r;
+}
+JNIEXPORT void JNICALL FN(spurManualAdd)(JNIEnv*, jobject, jdouble hz, jfloat width) { E().spurs.addManual(hz, width); }
+JNIEXPORT void JNICALL FN(spurManualRemove)(JNIEnv*, jobject, jdouble hz) { E().spurs.removeManual(hz); }
+JNIEXPORT jdoubleArray JNICALL FN(spurManualList)(JNIEnv* env, jobject) {
+    std::vector<jdouble> v;
+    for (auto& l : E().spurs.manualLines()) { v.push_back(l.hz); v.push_back(l.widthHz); }
+    jdoubleArray r = env->NewDoubleArray((jsize)v.size());
+    if (!r) return nullptr;
+    env->SetDoubleArrayRegion(r, 0, (jsize)v.size(), v.data());
+    return r;
+}
+// Lines of the factory calibration for the notches: [hz, width Hz, level dBFS, ...]
+JNIEXPORT void JNICALL FN(spurFactorySet)(JNIEnv* env, jobject, jdoubleArray v) {
+    std::vector<SpurLine> lines;
+    if (v) {
+        jsize n = env->GetArrayLength(v);
+        std::vector<jdouble> d((size_t)n);
+        env->GetDoubleArrayRegion(v, 0, n, d.data());
+        for (jsize i = 0; i + 2 < n; i += 3) {
+            SpurLine s;
+            s.hz = d[i]; s.widthHz = (float)d[i + 1]; s.levelDb = (float)d[i + 2];
+            s.manual = s.factory = true;
+            lines.push_back(s);
+        }
+    }
+    E().spurs.setFactory(lines);
+}
+// The factory table for placing the stick centre: fixed [hz, dB above noise, ...], moving [Hz from the centre, ...]
+JNIEXPORT void JNICALL FN(setFactoryTable)(JNIEnv* env, jobject, jdoubleArray fixed, jdoubleArray tuning) {
+    std::vector<std::pair<double, float>> f;
+    std::vector<double> t;
+    if (fixed) {
+        jsize n = env->GetArrayLength(fixed);
+        std::vector<jdouble> d((size_t)n);
+        env->GetDoubleArrayRegion(fixed, 0, n, d.data());
+        for (jsize i = 0; i + 1 < n; i += 2) if (std::isfinite(d[i]) && std::isfinite(d[i + 1])) f.push_back({d[i], (float)d[i + 1]});
+    }
+    if (tuning) {
+        jsize n = env->GetArrayLength(tuning);
+        std::vector<jdouble> d((size_t)n);
+        env->GetDoubleArrayRegion(tuning, 0, n, d.data());
+        for (jdouble x : d) if (std::isfinite(x)) t.push_back(x);
+    }
+    E().setFactoryTable(std::move(f), std::move(t));
+}
+// Factory calibration: start (the engine must be in MODE_CAL), tune to a centre, window done, windows so far
+JNIEXPORT void JNICALL FN(calStart)(JNIEnv*, jobject) { E().cal.start(AnalogRx::kInputRate); }
+JNIEXPORT jboolean JNICALL FN(calTune)(JNIEnv*, jobject, jlong hz) { return E().calTune(hz); }
+JNIEXPORT jboolean JNICALL FN(calWindowDone)(JNIEnv*, jobject) { return E().cal.windowDone(); }
+JNIEXPORT jdouble JNICALL FN(calStep)(JNIEnv*, jobject) { return FactoryCal::step(AnalogRx::kInputRate); }
+// The result: [windows, wide windows, unstable, noise floor dBFS, antenna suspect (0/1), then per line
+// hz, width Hz, level dBFS, dB above noise, kind (0 fixed, 1 moves with the tuning), seen, looked]
+JNIEXPORT jdoubleArray JNICALL FN(calFinish)(JNIEnv* env, jobject) {
+    FactoryCal::Result r = E().cal.finish();
+    std::vector<jdouble> v = {(jdouble)r.windows, (jdouble)r.wideWindows, (jdouble)r.unstable, r.floorDb, r.antennaSuspect ? 1.0 : 0.0};
+    for (auto& l : r.lines) {
+        v.push_back(l.hz); v.push_back(l.widthHz); v.push_back(l.levelDb); v.push_back(l.promDb);
+        v.push_back(l.kind); v.push_back(l.seen); v.push_back(l.looked);
+    }
+    jdoubleArray a = env->NewDoubleArray((jsize)v.size());
+    if (!a) return nullptr;
+    env->SetDoubleArrayRegion(a, 0, (jsize)v.size(), v.data());
+    return a;
+}
 JNIEXPORT jboolean JNICALL FN(squelchOpen)(JNIEnv*, jobject) { return E().analog.squelchOpen(); }
 // AIS frames: records of [channel u8][level dB i8][length u16 LE][payload]
 JNIEXPORT jbyteArray JNICALL FN(aisPoll)(JNIEnv* env, jobject) {

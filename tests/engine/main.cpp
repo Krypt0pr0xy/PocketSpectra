@@ -594,6 +594,10 @@ int main(int argc, char** argv) {
     unlink(fifo);
     mkfifo(fifo, 0600);
     Engine& e = Engine::get();
+    // The checks below follow a counting byte pattern through the raw sinks. Its spectrum is a
+    // comb of lines, which the spur filter would (rightly) take out of the non-analog modes and
+    // so change the bytes. The filter has its own test (tests/spur); here it stays off.
+    e.spurs.setEnabled(false);
 
     // 1) continuous stream through the ring must arrive complete and in order
     CHECK(e.open(stickFd()) > 0, "open");
@@ -827,6 +831,127 @@ int main(int argc, char** argv) {
         tunerFilterTuningTests(e);
         e.setMode(Mode::Analog);
         e.analog.setDemod(Demod::AM, 12000);
+        // The "Störung" button and the tuned carrier (AM, 12 kHz). Only the carrier in the channel:
+        // nothing is marked, the answer says it is the station's. A line marked earlier on that
+        // frequency (tuned elsewhere then) is not notched, not reported as removed, and the scanner's
+        // spectrum still shows the station. A whistle 5.6 kHz beside the carrier: the whistle is
+        // marked and removed, the carrier stays.
+        e.setHwFrequency(145100000);
+        e.analogTune(145500000);
+        e.analog.setDemod(Demod::AM, 12000);
+        std::this_thread::sleep_for(milliseconds(1500));
+        const float before = e.analog.signalDb();
+        SpurMark onCarrier = e.markSpur(145500000, 6000);
+        CHECK(onCarrier.code == SpurMark::AtCarrier && e.spurs.manualLines().empty(),
+              "button on an AM station: its carrier is not marked (code %d), nothing stored", onCarrier.code);
+        e.spurs.addManual(145500000, 2000);
+        std::this_thread::sleep_for(milliseconds(2500));
+        const float after = e.analog.signalDb();
+        auto act = e.spurs.active();
+        const bool notRep = act.size() == 1 && act[0].manual && !act[0].filtered;
+        uint32_t pid = e.spectrum.peek(spec);
+        (void)pid;
+        const float scan = snrAt(spec, 145100000, 145500000, 12500, floorOf(spec));
+        CHECK(std::fabs(after - before) < 1 && e.spursActive() == 0 && notRep && scan > 20,
+              "line marked earlier on the tuned carrier: level %.1f -> %.1f dB, %d notches, listed as not removed: %s, scanner sees the station %.1f dB",
+              before, after, e.spursActive(), notRep ? "yes" : "no", scan);
+        e.spurs.removeManual(145500000);
+        fake::tx2Freq = 145505600;
+        std::this_thread::sleep_for(milliseconds(1500));
+        SpurMark whistle = e.markSpur(145500000, 6000);
+        std::this_thread::sleep_for(milliseconds(2500));
+        act = e.spurs.active();
+        const bool rem = act.size() == 1 && act[0].filtered && std::fabs(act[0].hz - 145505600) < 1875;
+        const float withNotch = e.analog.signalDb();
+        CHECK(whistle.code == SpurMark::Ok && std::fabs(whistle.hz - 145505600) < 1875 && e.spursActive() == 1 && rem && std::fabs(withNotch - before) < 1,
+              "whistle 5.6 kHz beside the carrier: marked at %+.0f Hz from it, removed (%d notch), carrier level %.1f dB (before %.1f)",
+              whistle.hz - 145500000, e.spursActive(), withNotch, before);
+        for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
+        fake::tx2Freq = 0;
+        // Tuned 5 kHz beside the station (AM does not need exact tuning): its carrier is the
+        // strongest line in the channel. The button marks nothing; a line marked earlier on it is
+        // not notched (the engine finds the carrier in the channel), not reported, no FILTER.
+        e.analogTune(145505000);
+        std::this_thread::sleep_for(milliseconds(1500));
+        const float besideBefore = e.analog.signalDb();
+        SpurMark beside = e.markSpur(145505000, 6000);
+        e.spurs.addManual(145500000, 2000);
+        std::this_thread::sleep_for(milliseconds(2500));
+        const float besideAfter = e.analog.signalDb();
+        act = e.spurs.active();
+        const bool besideNotRep = act.size() == 1 && act[0].manual && !act[0].filtered;
+        CHECK(beside.code == SpurMark::AtCarrier && std::fabs(beside.hz - 145500000) < 2400 && std::fabs(besideAfter - besideBefore) < 1 &&
+              e.spursActive() == 0 && besideNotRep,
+              "tuned 5 kHz beside the station: button gives code %d at %+.0f Hz from the carrier; carrier marked earlier: level %.1f -> %.1f dB, %d notches, listed as not removed: %s",
+              beside.code, beside.hz - 145500000, besideBefore, besideAfter, e.spursActive(), besideNotRep ? "yes" : "no");
+        // what the code-6 dialog advises for a lone line: mark it in SSB (no carrier there). USB
+        // tuned 1 kHz below it: marked and removed; back in AM beside it, it is the carrier again
+        for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
+        e.analog.setDemod(Demod::USB, 2700);
+        e.analogTune(145499000);
+        std::this_thread::sleep_for(milliseconds(1500));
+        SpurMark ssb = e.markSpur(145499000, 6000);
+        std::this_thread::sleep_for(milliseconds(2500));
+        const int ssbNotches = e.spursActive();
+        e.analog.setDemod(Demod::AM, 12000);
+        e.analogTune(145505000);
+        std::this_thread::sleep_for(milliseconds(2500));
+        act = e.spurs.active();
+        const bool amNotRep = act.size() == 1 && act[0].manual && !act[0].filtered;
+        CHECK(ssb.code == SpurMark::Ok && std::fabs(ssb.hz - 145500000) < 1200 && ssbNotches == 1 && e.spursActive() == 0 && amNotRep,
+              "the lone line marked in USB (code %d, %+.0f Hz): removed there (%d notch); in AM beside it again not removed (%d notches, listed as not removed: %s)",
+              ssb.code, ssb.hz - 145500000, ssbNotches, e.spursActive(), amNotRep ? "yes" : "no");
+        for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
+        fake::txFreq = 0;
+    }
+
+    // 5c) factory calibration (Werksabgleich): a sweep in Mode::Cal across 141-150 MHz with a fixed
+    // line at 145.5 MHz and a weak one 230 kHz above whatever centre the stick is tuned to. The fixed
+    // one is found at its frequency from two centres, the other as moving with the tuning, nothing
+    // else; then the table steers the stick centre so a fixed line stays outside the tuner filter and
+    // the wanted channel off a moving one.
+    {
+        fake::txFreq = 145500000;
+        fake::relHz = 230000;
+        e.setMode(Mode::Cal);
+        e.cal.start(e.sampleRate());
+        const double step = FactoryCal::step(e.sampleRate());
+        int timeouts = 0;
+        for (double c = 141000000; c <= 150000000; c += step) {
+            CHECK(e.calTune((int64_t)c), "factory calibration: tuned to %.3f MHz", c / 1e6);
+            int waited = 0;
+            while (!e.cal.windowDone() && waited < 3000) { std::this_thread::sleep_for(milliseconds(5)); waited += 5; }
+            if (!e.cal.windowDone()) timeouts++;
+        }
+        FactoryCal::Result r = e.cal.finish();
+        int fixedOk = 0, tuningOk = 0, others = 0;
+        for (auto& l : r.lines) {
+            if (l.kind == 0 && std::fabs(l.hz - 145500000) < 500 && l.seen >= 2) fixedOk++;
+            else if (l.kind == 1 && std::fabs(l.hz - 230000) < 500) tuningOk++;
+            else { others++; printf("     other line: kind %d at %.0f Hz, %.1f dB, seen %d/%d\n", l.kind, l.hz, l.promDb, l.seen, l.looked); }
+        }
+        CHECK(timeouts == 0 && fixedOk == 1 && tuningOk == 1 && others == 0 && !r.antennaSuspect,
+              "factory calibration: %d windows (%d timed out), fixed line at 145.5 MHz %d, moving line +230 kHz %d, others %d, antenna suspect %d",
+              r.windows, timeouts, fixedOk, tuningOk, others, (int)r.antennaSuspect);
+        fake::relHz = 0;
+        e.setMode(Mode::Analog);
+        e.analog.setDemod(Demod::NFM, 12500);
+        e.analogTune(145000000);
+        CHECK(e.centerFrequency() == 145300000, "no factory table: stick centre 300 kHz above the station (%lld)", (long long)e.centerFrequency());
+        // a strong fixed line 600 kHz above the station: with the centre above the station it would be
+        // inside the 700 kHz filter, with the centre below it is 900 kHz away, outside
+        e.setFactoryTable({{145600000.0, 30.f}}, {});
+        e.analogTune(146000000);
+        e.analogTune(145000000);
+        CHECK(e.centerFrequency() == 144700000 && fake::lastBw > 0 && fake::lastBw / 2 < 900000,
+              "factory table: centre %lld (144.7 MHz) keeps the line at 145.6 MHz outside the %lld Hz filter", (long long)e.centerFrequency(), (long long)fake::lastBw.load());
+        // a line 300 kHz below every centre: the station must not sit there (centre 300 kHz above it)
+        e.setFactoryTable({}, {-300000.0});
+        e.analogTune(146000000);
+        e.analogTune(145000000);
+        CHECK(e.centerFrequency() != 145300000 && std::llabs(e.centerFrequency() - 145000000) > 150000,
+              "factory table: a line moving with the tuning keeps the channel off it (centre %lld)", (long long)e.centerFrequency());
+        e.setFactoryTable({}, {});
         fake::txFreq = 0;
     }
 

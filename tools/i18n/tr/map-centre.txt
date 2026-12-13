@@ -1,52 +1,52 @@
-#1389
+#1418
 en No location known. Enter it under Digital → Satellites → Location.
 es No se conoce ninguna ubicación. Introdúcela en Digital → Satélites → Ubicación.
 fr Aucune position connue. Saisissez-la sous Numérique → Satellites → Position.
 pt Nenhuma localização conhecida. Digite-a em Digital → Satélites → Localização.
 zh 尚无已知位置。请在 数字 → 卫星 → 位置 中输入。
-#1390
+#1419
 en Go to my location
 es Ir a mi ubicación
 fr Aller à ma position
 pt Ir para minha localização
 zh 回到我的位置
-#1391
+#1420
 en Pocket Spectra has no account, no ads and no statistics. Received data stays on the device, except for what is listed as sent above under “Internet access”; the aircraft lookup is off until you turn it on. Your location (satellite forecast, distances, maps) stays on the device. It is only determined anew when you tap “Go to my location” on a map: once, through the device’s location service (which, depending on its settings, may go online for this itself).
 es Pocket Spectra no tiene cuenta, ni publicidad, ni estadísticas. Los datos recibidos se quedan en el dispositivo, salvo lo que arriba, en «Accesos a internet», figura como enviado; la consulta de aviones está desactivada hasta que la actives. Tu ubicación (previsión de satélites, distancias, mapas) se queda en el dispositivo. Solo se determina de nuevo cuando tocas «Ir a mi ubicación» en un mapa: una vez, mediante el servicio de ubicación del dispositivo (que, según su configuración, puede conectarse a internet para ello).
 fr Pocket Spectra n’a ni compte, ni publicité, ni statistiques. Les données reçues restent sur l’appareil, sauf ce qui est indiqué comme envoyé ci-dessus sous « Accès à Internet » ; la recherche d’avions est désactivée jusqu’à ce que vous l’activiez. Votre position (prévision des satellites, distances, cartes) reste sur l’appareil. Elle n’est redéterminée que lorsque vous touchez « Aller à ma position » sur une carte : une fois, par le service de localisation de l’appareil (qui, selon ses réglages, peut lui-même se connecter à Internet pour cela).
 pt O Pocket Spectra não tem conta, anúncios nem estatísticas. Os dados recebidos ficam no aparelho, exceto o que está indicado como enviado acima em “Acessos à internet”; a consulta de aviões fica desligada até você ligar. Sua localização (previsão de satélites, distâncias, mapas) fica no aparelho. Ela só é determinada de novo quando você toca em “Ir para minha localização” em um mapa: uma vez, pelo serviço de localização do aparelho (que, conforme as configurações, pode acessar a internet para isso).
 zh Pocket Spectra 无需账号，没有广告，也不做统计。接收的数据只保存在设备上，上方“联网访问”中注明会发送的内容除外；飞机查询默认关闭，直到你开启。你的位置（卫星预报、距离、地图）只保存在设备上。只有在地图上点按“回到我的位置”时才会重新确定：仅一次，通过设备的定位服务（根据其设置，定位服务本身可能为此联网）。
-#1392
+#1421
 en Location is switched off. The map shows the last known location.
 es La ubicación está desactivada. El mapa muestra la última ubicación conocida.
 fr La localisation est désactivée. La carte affiche la dernière position connue.
 pt A localização está desligada. O mapa mostra a última localização conhecida.
 zh 定位已关闭。地图显示最后已知的位置。
-#1393
+#1422
 en Location is switched off. Switch it on or enter it under Digital → Satellites → Location.
 es La ubicación está desactivada. Actívala o introdúcela en Digital → Satélites → Ubicación.
 fr La localisation est désactivée. Activez-la ou saisissez la position sous Numérique → Satellites → Position.
 pt A localização está desligada. Ligue-a ou digite-a em Digital → Satélites → Localização.
 zh 定位已关闭。请开启定位，或在 数字 → 卫星 → 位置 中输入。
-#1394
+#1423
 en Without location permission the map shows the last known location. Allow it under Settings → Apps → Pocket Spectra → Permissions.
 es Sin permiso de ubicación, el mapa muestra la última ubicación conocida. Permítelo en Ajustes → Aplicaciones → Pocket Spectra → Permisos.
 fr Sans autorisation de localisation, la carte affiche la dernière position connue. Autorisez-la sous Paramètres → Applications → Pocket Spectra → Autorisations.
 pt Sem permissão de localização, o mapa mostra a última localização conhecida. Permita em Configurações → Apps → Pocket Spectra → Permissões.
 zh 没有定位权限，地图显示最后已知的位置。可在 设置 → 应用 → Pocket Spectra → 权限 中允许。
-#1395
+#1424
 en No current location received. The map shows the last known one.
 es No se recibió ninguna ubicación actual. El mapa muestra la última conocida.
 fr Aucune position actuelle reçue. La carte affiche la dernière connue.
 pt Nenhuma localização atual recebida. O mapa mostra a última conhecida.
 zh 未收到当前位置。地图显示最后已知的位置。
-#1396
+#1425
 en Without location permission no location is known. Allow it under Settings → Apps → Pocket Spectra → Permissions or enter it under Digital → Satellites → Location.
 es Sin permiso de ubicación no se conoce ninguna ubicación. Permítelo en Ajustes → Aplicaciones → Pocket Spectra → Permisos o introdúcela en Digital → Satélites → Ubicación.
 fr Sans autorisation de localisation, aucune position n’est connue. Autorisez-la sous Paramètres → Applications → Pocket Spectra → Autorisations ou saisissez la position sous Numérique → Satellites → Position.
 pt Sem permissão de localização, nenhuma localização é conhecida. Permita em Configurações → Apps → Pocket Spectra → Permissões ou digite-a em Digital → Satélites → Localização.
 zh 没有定位权限，尚无已知位置。可在 设置 → 应用 → Pocket Spectra → 权限 中允许，或在 数字 → 卫星 → 位置 中输入。
-#1397
+#1426
 en Determining location …
 es Determinando la ubicación …
 fr Localisation en cours …

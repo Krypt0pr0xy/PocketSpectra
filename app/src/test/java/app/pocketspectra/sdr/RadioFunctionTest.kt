@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,10 +63,15 @@ class RadioFunctionTest {
         Radio.setCwDecode(false)
         Radio.setPagerListen(false)
         fake.clear()
+        filterBefore = Radio.settings.value.spurFilter
     }
+
+    /** The automatic interference filter as it was before the test: no test depends on its default or changes it for the next. */
+    private var filterBefore = false
 
     @After fun tearDown() {
         Radio.stop(); idle()
+        if (Radio.settings.value.spurFilter != filterBefore) Radio.updateSettings { it.copy(spurFilter = filterBefore) }
         engineBefore?.let { Engine.impl = it }
         Radio.gainClock = realClock
     }
@@ -1071,6 +1077,235 @@ class RadioFunctionTest {
         private var ready = false
         private val realClock = Radio.gainClock
     }
+
+
+    /** Lines marked by hand belong to the stick they were marked on, not to the next one. */
+    @Test fun markedLinesBelongToTheirStick() {
+        fake.answers["info"] = { "Stick A" }
+        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
+        try {
+            stickOpened()
+            assertEquals(true, Radio.markSpur(145_012_500, 5_000).ok)
+            assertEquals(1, Radio.manualSpurs().size)
+            // the engine still holds the line of stick A when stick B opens
+            fake.answers["info"] = { "Stick B" }
+            fake.answers["spurManualList"] = { doubleArrayOf(145_012_500.0, 2_000.0) }
+            fake.clear()
+            stickOpened()
+            assertEquals(0, Radio.manualSpurs().size)
+            assertEquals(145_012_500.0, fake.last("spurManualRemove"))
+            assertEquals(0, fake.count("spurManualAdd"))
+            // back to stick A: its line comes back
+            fake.answers["info"] = { "Stick A" }
+            fake.answers["spurManualList"] = { DoubleArray(0) }
+            stickOpened()
+            assertEquals(145_012_500.0, fake.last("spurManualAdd"))
+            Radio.removeManualSpur(145_012_500.0)
+        } finally { listOf("info", "spurMark", "spurManualList").forEach { fake.answers.remove(it) } }
+    }
+
+    /** The engine refuses the tuned station's carrier (code 6): nothing is stored, nothing to undo. */
+    @Test fun carrierOfTheTunedStationIsNotStored() {
+        fake.answers["info"] = { "Stick A" }
+        fake.answers["spurMark"] = { doubleArrayOf(6.0, 145_012_500.0, 0.0, 40.0) }
+        try {
+            stickOpened()
+            val r = Radio.markSpur(145_012_500, 5_000)
+            assertEquals(false, r.ok)
+            assertEquals(6, r.code)
+            assertEquals(0, Radio.manualSpurs().size)
+        } finally { listOf("info", "spurMark").forEach { fake.answers.remove(it) } }
+    }
+
+    /** Marking a line does not touch the switch of the automatic search; "Rückgängig" removes just the mark. */
+    @Test fun markAndUndoLeaveTheSwitchAlone() {
+        fake.answers["info"] = { "Stick A" }
+        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
+        try {
+            stickOpened()
+            for (on in listOf(false, true)) {
+                Radio.updateSettings { it.copy(spurFilter = on) }
+                val r = Radio.markSpur(145_012_500, 5_000)
+                assertEquals(true, r.ok)
+                assertEquals(on, Radio.settings.value.spurFilter)
+                assertEquals(1, Radio.manualSpurs().size)
+                Radio.undoSpurMark(r)
+                assertEquals(on, Radio.settings.value.spurFilter)
+                assertEquals(0, Radio.manualSpurs().size)
+                assertEquals(145_012_500.0, fake.last("spurManualRemove"))
+            }
+        } finally {
+            // the switch itself is put back by tearDown, to what it was before the test
+            listOf("info", "spurMark").forEach { fake.answers.remove(it) }
+        }
+    }
+
+    /** The FILTER badge counts what the engine removes in the channel, also with the automatic search off. */
+    @Test fun badgeCountsMarkedLinesWithTheSwitchOff() {
+        fake.answers["info"] = { "Stick A" }
+        try {
+            stickOpened()
+            Radio.updateSettings { it.copy(spurFilter = false) }
+            fake.answers["spursActive"] = { 1 }
+            assertEquals(1, Radio.spursInChannel(145_012_500, 12_500))
+            fake.answers["spursActive"] = { 0 }
+            assertEquals(0, Radio.spursInChannel(145_012_500, 12_500))
+        } finally {
+            listOf("info", "spursActive").forEach { fake.answers.remove(it) }
+        }
+    }
+
+    /** The engine's list of lines reaches the screens: origin and state per line. */
+    @Test fun spurLinesAreRoutedFromTheEngine() {
+        fake.answers["spurLines"] = { doubleArrayOf(432_000_000.0, 300.0, -60.0, 0.0, 0.0, 145_012_500.0, 2_000.0, -55.0, 1.0, 1.0) }
+        try {
+            assertEquals(
+                listOf(
+                    Radio.SpurLine(432_000_000.0, 300.0, -60.0, manual = false, filtered = false),
+                    Radio.SpurLine(145_012_500.0, 2_000.0, -55.0, manual = true, filtered = true),
+                ),
+                Radio.spurLines(),
+            )
+        } finally { fake.answers.remove("spurLines") }
+    }
+
+    /** A recording plays without the lines marked on the stick used before it. */
+    @Test fun playbackDropsTheMarkedLinesOfTheStick() {
+        fake.answers["info"] = { "Stick A" }
+        fake.answers["spurMark"] = { doubleArrayOf(0.0, 145_012_500.0, 2_000.0, 20.0) }
+        val dir = java.nio.file.Files.createTempDirectory("rec").toFile()
+        val rec = app.pocketspectra.data.Recording(java.io.File(dir, "PS_RADIO_145000000_2048000_145012500.cu8").apply { writeBytes(ByteArray(4096)) })
+        try {
+            stickOpened()
+            assertEquals(true, Radio.markSpur(145_012_500, 5_000).ok)
+            fake.answers["spurManualList"] = { doubleArrayOf(145_012_500.0, 2_000.0) }
+            fake.clear()
+            Radio.playRecording(rec)
+            pump(500)
+            assertEquals(rec, Radio.playback.value)
+            assertEquals("line of stick A active during playback", 145_012_500.0, fake.last("spurManualRemove"))
+        } finally {
+            Radio.stopPlayback(); idle()
+            fake.answers["spurManualList"] = { DoubleArray(0) }
+            fake.answers["info"] = { "Stick A" }
+            stickOpened()
+            Radio.removeManualSpur(145_012_500.0)
+            listOf("info", "spurMark", "spurManualList").forEach { fake.answers.remove(it) }
+            dir.deleteRecursively()
+        }
+    }
+
+    private fun waitFor(ms: Long, what: () -> Boolean) {
+        val end = System.currentTimeMillis() + ms
+        while (!what() && System.currentTimeMillis() < end) { idle(); Thread.sleep(5) }
+    }
+
+    /** The engine's answer of a factory calibration: one fixed line at 145.5 MHz, one 230 kHz above the centre. */
+    private val calResult = doubleArrayOf(
+        2270.0, 3.0, 2.0, -95.0, 0.0,
+        145_500_000.0, 900.0, -62.0, 21.0, 0.0, 2.0, 2.0,
+        230_000.0, 500.0, -80.0, 12.0, 1.0, 2000.0, 2270.0,
+    )
+
+    /**
+     * Werksabgleich: the stick steps across its range at the highest gain in MODE_CAL, the result is
+     * stored for this stick and handed to the engine (notches for fixed lines, the table for placing
+     * the stick centre); the switch takes it away and back; another stick has none of it.
+     */
+    @Test fun factoryCalibrationIsStoredPerStickAndUsed() {
+        fake.answers["info"] = { "Stick A" }
+        fake.answers["calTune"] = { true }
+        fake.answers["calWindowDone"] = { true }
+        fake.answers["calStep"] = { 768_000.0 }
+        fake.answers["calFinish"] = { calResult }
+        fake.answers["gains"] = { intArrayOf(0, 100, 496) }
+        try {
+            stickOpened()
+            Radio.deleteFactoryCal()
+            Radio.setFactoryCalOn(true)
+            fake.clear()
+            Radio.startFactoryCal()
+            waitFor(20_000) { !Radio.factoryCalState.value.running }
+            assertEquals(null, Radio.factoryCalState.value.error)
+            assertEquals(NativeSdr.MODE_CAL, synchronized(fake.calls) { fake.calls.first { it.name == "setMode" }.args[0] })
+            assertEquals(496, synchronized(fake.calls) { fake.calls.first { it.name == "setGain" }.args[0] })  // the highest step: the calibration ran with it
+            assertEquals((1_766_000_000L - 24_400_000L) / 768_000L + 1, fake.count("calTune").toLong())
+            assertEquals(NativeSdr.MODE_IDLE, fake.last("setMode"))
+            val c = Radio.factoryCal.value!!
+            assertEquals(1, c.fixed.size)
+            assertEquals(1, c.moving.size)
+            val notches = fake.last("spurFactorySet") as DoubleArray
+            assertEquals(listOf(145_500_000.0, 900.0, -62.0), notches.toList())
+            val table = synchronized(fake.calls) { fake.calls.last { it.name == "setFactoryTable" }.args }
+            assertEquals(listOf(145_500_000.0, 21.0), (table[0] as DoubleArray).toList())
+            assertEquals(listOf(230_000.0), (table[1] as DoubleArray).toList())
+            // switched off: nothing in the engine, the measurement kept
+            Radio.setFactoryCalOn(false)
+            assertEquals(0, (fake.last("spurFactorySet") as DoubleArray).size)
+            assertEquals(1, Radio.factoryCal.value!!.fixed.size)
+            Radio.setFactoryCalOn(true)
+            // another stick: none of it
+            fake.answers["info"] = { "Stick B" }
+            stickOpened()
+            assertEquals(null, Radio.factoryCal.value)
+            assertEquals(0, (fake.last("spurFactorySet") as DoubleArray).size)
+            // back to stick A, after a restart of the app as well: stored
+            fake.answers["info"] = { "Stick A" }
+            stickOpened()
+            assertEquals(listOf(145_500_000.0, 900.0, -62.0), (fake.last("spurFactorySet") as DoubleArray).toList())
+        } finally {
+            Radio.deleteFactoryCal()
+            listOf("info", "calTune", "calWindowDone", "calStep", "calFinish", "gains").forEach { fake.answers.remove(it) }
+        }
+    }
+
+    /** A function started during the factory calibration ends it first: nothing stored, the function gets the stick. */
+    @Test fun startingAFunctionEndsTheFactoryCalibration() {
+        fake.answers["info"] = { "Stick A" }
+        fake.answers["calTune"] = { true }
+        fake.answers["calStep"] = { 768_000.0 }
+        fake.answers["calFinish"] = { calResult }
+        try {
+            stickOpened()
+            Radio.deleteFactoryCal()
+            Radio.startFactoryCal()
+            waitFor(2_000) { fake.count("calTune") > 0 }
+            assertEquals(true, Radio.factoryCalState.value.running)
+            start(Function.RADIO)
+            assertEquals(false, Radio.factoryCalState.value.running)
+            assertEquals(NativeSdr.MODE_ANALOG, fake.last("setMode"))
+            assertEquals(null, Radio.factoryCal.value)
+            assertEquals(0, fake.count("calFinish"))
+        } finally {
+            Radio.cancelFactoryCal(wait = true)
+            listOf("info", "calTune", "calStep", "calFinish").forEach { fake.answers.remove(it) }
+        }
+    }
+
+    /** Over rtl_tcp or during a playback the factory calibration does not start. */
+    @Test fun factoryCalibrationNeedsAStickOnThePhone() {
+        fake.answers["info"] = { "Stick A" }
+        try {
+            stickOpened()
+            assertEquals(null, Radio.factoryCalBlocked())
+            set(Radio, "_device", DeviceState.NoDevice)
+            assertNotNull(Radio.factoryCalBlocked())
+            Radio.startFactoryCal()
+            assertEquals(false, Radio.factoryCalState.value.running)
+        } finally {
+            set(Radio, "_device", DeviceState.Connected("fake", listOf(0, 100)))
+            fake.answers.remove("info")
+        }
+    }
+
+    /** Stored factory calibrations survive the round trip; damaged ones are not taken. */
+    @Test fun factoryCalibrationJson() {
+        val c = Radio.FactoryCal.fromEngine(calResult, 1_700_000_000_000L)!!
+        assertEquals(c, Radio.FactoryCal.fromJson(c.toJson()))
+        assertEquals(null, Radio.FactoryCal.fromJson("{kaputt"))
+        assertEquals(null, Radio.FactoryCal.fromJson(null))
+    }
+
 }
 
 /**

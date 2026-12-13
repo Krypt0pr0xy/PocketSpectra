@@ -207,7 +207,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     }
 
     @Test fun radio() = app(0, "g01_radio", Function.RADIO)
-    @Test fun voiceDmr() = app(0, "g01e_voice_dmr", Function.DIGIVOICE)
+    @Test fun voiceDmr() = app(1, "g01e_voice_dmr", Function.DIGIVOICE)
     @Test fun radioTone() {
         demo(Function.RADIO)
         setFlow(Radio, "_analog", AnalogState(446_006_250, Demod.NFM, 12_500, 12_500, -70f))
@@ -254,16 +254,16 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         demo(); shot("g05_speichern_dialog") { app.pocketspectra.ui.SaveMemoryDialog(145_500_000, "Allgemein") {} }
     }
     @Test fun keypad() { demo(); shot("g06_frequenz_eingabe") { app.pocketspectra.ui.FrequencyKeypadDialog(100_400_000, {}) {} } }
-    @Test fun dab() = app(1, "g07_dab", Function.DAB)
-    @Test fun adsb() = app(2, "g08_fluege", Function.ADSB)
-    @Test fun ism() = app(3, "g09_433", Function.ISM)
+    @Test fun dab() = app(2, "g07_dab", Function.DAB)
+    @Test fun adsb() = app(3, "g08_fluege", Function.ADSB)
+    @Test fun ism() = app(1, "g09_433", Function.ISM)
     @Test fun ismAnalyze() {
         demo(Function.ISM)
         setFlow(Radio, "_ismAnalyze", true)
-        Radio.prefs.lastTab = 3
+        Radio.prefs.lastTab = 1
         shot("g10_433_analyse") { app.pocketspectra.App() }
     }
-    @Test fun pager() = app(4, "g11_digital_pager", Function.PAGER)
+    @Test fun pager() = app(1, "g11_digital_pager", Function.PAGER)
     @Test fun sstv() { demo(); shot("g12_sstv") { app.pocketspectra.ui.SstvScreen() } }
     // weather fax coming in: a synthetic chart, the left edge and slant sliders below it
     @Test fun fax() {
@@ -516,7 +516,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         )
         shot("g15g_dmr_kanalsuche") { app.pocketspectra.ui.DigitalVoiceScreen() }
     }
-    @Test fun digitalTabs() = app(4, "g15f_digital_reiter", Function.VDL2)
+    @Test fun digitalTabs() = app(1, "g15f_digital_reiter", Function.VDL2)
     @Test fun radioAmAfc() {
         demo(Function.RADIO)
         setFlow(Radio, "_analog", AnalogState(118_800_000, Demod.AM, 8_330, 8_330, -60f, nr = 2, afc = true))
@@ -549,9 +549,9 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio, "_calibration", app.pocketspectra.sdr.CalState(true))
         shot("g18d_einstellungen_kalibrierung_neu") { app.pocketspectra.ui.SettingsSheet {} }
     }
-    @Test fun extras() = app(5, "g16_extras_bandplan")
-    @Test fun extrasRecordings() = app(5, "g17b_extras_aufnahmen") { compose.onNodeWithText("Aufnahmen").performClick() }
-    @Test fun antenna() = app(5, "g17_extras_antennen") { compose.onNodeWithText("Antennen").performClick() }
+    @Test fun extras() = app(4, "g16_extras_bandplan")
+    @Test fun extrasRecordings() = app(4, "g17b_extras_aufnahmen") { compose.onNodeWithText("Aufnahmen").performClick() }
+    @Test fun antenna() = app(4, "g17_extras_antennen") { compose.onNodeWithText("Antennen").performClick() }
     @Test fun settings() { demo(); shot("g18_einstellungen") { app.pocketspectra.ui.SettingsSheet {} } }
     @Test fun recordings() {
         demo(Function.RADIO)
@@ -596,9 +596,9 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio.pager, "_messages", emptyList<Any>())
         setFlow(Radio.rtl433, "_devices", emptyList<Any>())
     }
-    @Test fun emptyAdsb() { demo(Function.ADSB); emptyLists(); Radio.prefs.lastTab = 2; shot("g30_leer_fluege") { app.pocketspectra.App() } }
-    @Test fun emptyIsm() { demo(Function.ISM); emptyLists(); Radio.prefs.lastTab = 3; shot("g30_leer_433") { app.pocketspectra.App() } }
-    @Test fun emptyPager() { demo(Function.PAGER); emptyLists(); Radio.prefs.lastTab = 4; shot("g30_leer_pager") { app.pocketspectra.App() } }
+    @Test fun emptyAdsb() { demo(Function.ADSB); emptyLists(); Radio.prefs.lastTab = 3; shot("g30_leer_fluege") { app.pocketspectra.App() } }
+    @Test fun emptyIsm() { demo(Function.ISM); emptyLists(); Radio.prefs.lastTab = 1; shot("g30_leer_433") { app.pocketspectra.App() } }
+    @Test fun emptyPager() { demo(Function.PAGER); emptyLists(); Radio.prefs.lastTab = 1; shot("g30_leer_pager") { app.pocketspectra.App() } }
     @Test fun emptyAis() { demo(Function.AIS); emptyLists(); shot("g30_leer_ais") { app.pocketspectra.ui.AisScreen() } }
     @Test fun emptyAcars() { demo(Function.ACARS); emptyLists(); shot("g30_leer_acars") { app.pocketspectra.ui.AcarsScreen() } }
     @Test fun emptyAprs() { demo(Function.APRS); emptyLists(); shot("g30_leer_aprs") { app.pocketspectra.ui.AprsScreen() } }
@@ -615,19 +615,19 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     @Test fun emptyDab() {
         demo(Function.DAB)
         setFlow(Radio, "_dab", app.pocketspectra.sdr.DabUiState())
-        Radio.prefs.lastTab = 1
+        Radio.prefs.lastTab = 2
         shot("g30_leer_dab") { app.pocketspectra.App() }
     }
     @Test fun dabScanning() {
         demo(Function.DAB)
         setFlow(Radio, "_dab", app.pocketspectra.sdr.DabUiState(scanning = true, scanProgress = 0.42f, scanChannel = "8D", scanFound = 14))
-        Radio.prefs.lastTab = 1
+        Radio.prefs.lastTab = 2
         shot("g31_dab_suchlauf") { app.pocketspectra.App() }
     }
     @Test fun dabNotReceivable() {
         demo(Function.DAB)
         setFlow(Radio, "_dab", (Radio.dab.value).copy(status = "Sender nicht empfangbar. Antenne prüfen oder Suchlauf wiederholen.", dls = "", slide = null))
-        Radio.prefs.lastTab = 1
+        Radio.prefs.lastTab = 2
         shot("g31b_dab_nicht_empfangbar") { app.pocketspectra.App() }
     }
     @Test fun reconnecting() {
@@ -720,9 +720,9 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     @Test fun settingsEnglish() { demo(); lang("en"); shot("g40_en_einstellungen") { app.pocketspectra.ui.SettingsSheet {} } }
     @Test fun radioEnglish() { demo(Function.RADIO); lang("en"); Radio.prefs.lastTab = 0; shot("g40_en_radio") { app.pocketspectra.App() } }
     @Test fun radioSpanish() { demo(Function.RADIO); lang("es"); Radio.prefs.lastTab = 0; shot("g41_es_radio") { app.pocketspectra.App() } }
-    @Test fun dabFrench() { demo(Function.DAB); lang("fr"); Radio.prefs.lastTab = 1; shot("g41_fr_dab") { app.pocketspectra.App() } }
-    @Test fun adsbPortuguese() { demo(Function.ADSB); lang("pt"); Radio.prefs.lastTab = 2; shot("g41_pt_adsb") { app.pocketspectra.App() } }
-    @Test fun ismChinese() { demo(Function.ISM); lang("zh"); Radio.prefs.lastTab = 3; shot("g41_zh_433") { app.pocketspectra.App() } }
+    @Test fun dabFrench() { demo(Function.DAB); lang("fr"); Radio.prefs.lastTab = 2; shot("g41_fr_dab") { app.pocketspectra.App() } }
+    @Test fun adsbPortuguese() { demo(Function.ADSB); lang("pt"); Radio.prefs.lastTab = 3; shot("g41_pt_adsb") { app.pocketspectra.App() } }
+    @Test fun ismChinese() { demo(Function.ISM); lang("zh"); Radio.prefs.lastTab = 1; shot("g41_zh_433") { app.pocketspectra.App() } }
     @Test fun scannerChinese() {
         demo(Function.RADIO); lang("zh"); Radio.prefs.lastTab = 0
         shot("g41_zh_scanner", setup = { compose.onAllNodesWithText("扫描")[0].performClick() }) { app.pocketspectra.App() }
