@@ -5268,6 +5268,24 @@ es Servicios de emergencia Países Bajos
 fr Services de secours Pays-Bas
 pt Serviços de emergência Países Baixos
 zh 荷兰急救服务
+@ Funkruf
+en Paging
+es Radiobúsqueda
+fr Radiomessagerie
+pt Radiochamada
+zh 寻呼
+@ Funkruf · u. a. Sicherheitsdienste
+en Paging · incl. security services
+es Radiobúsqueda · entre otros, servicios de seguridad
+fr Radiomessagerie · entre autres services de sécurité
+pt Radiochamada · entre outros, serviços de segurança
+zh 寻呼 · 包括安保服务
+@ Funkruf · u. a. TELEPAGE Security
+en Paging · incl. TELEPAGE Security
+es Radiobúsqueda · entre otros, TELEPAGE Security
+fr Radiomessagerie · entre autres TELEPAGE Security
+pt Radiochamada · entre outros, TELEPAGE Security
+zh 寻呼 · 包括 TELEPAGE Security
 @ Funkrufe nach POCSAG (512/1200/2400 Baud) und FLEX, mit deutschem Zeichensatz.
 en Pages in POCSAG (512/1200/2400 baud) and FLEX, with German character set.
 es Mensajes POCSAG (512/1200/2400 baudios) y FLEX, con juego de caracteres alemán.

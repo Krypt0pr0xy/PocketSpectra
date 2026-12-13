@@ -50,9 +50,11 @@ private const val MIN_DP = 50f
  * (and [header] is left out too, so a map or list gets the room). Stored in the settings.
  */
 @Composable
-fun SpectrumSizer(key: String, defaultDp: Int, closedLabel: String? = null, header: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
-    val maxDp = LocalConfiguration.current.screenHeightDp * 0.75f
-    var h by remember(key) { mutableFloatStateOf(Radio.prefs.spectrumHeight(key)?.toFloat() ?: defaultDp.toFloat()) }
+fun SpectrumSizer(key: String, defaultDp: Int, closedLabel: String? = null, maxFraction: Float = 0.75f, header: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
+    // at most part of the window: the handle must stay above the screen below (a map draws over
+    // what lies under it, the handle could not be reached there again)
+    val maxDp = LocalConfiguration.current.screenHeightDp * maxFraction
+    var h by remember(key) { mutableFloatStateOf((Radio.prefs.spectrumHeight(key)?.toFloat() ?: defaultDp.toFloat()).coerceAtMost(maxDp)) }
     var lastOpen by remember(key) { mutableFloatStateOf(if (h >= MIN_DP) h else defaultDp.toFloat()) }
     val density = LocalDensity.current
     val open = h > 0f

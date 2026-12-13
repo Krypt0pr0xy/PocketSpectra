@@ -6114,5 +6114,17 @@
 [
 "Spektrum öffnen",
 "ui/SpectrumSizer.kt:66"
+],
+[
+"Funkruf",
+"ui/PagerScreen.kt:57"
+],
+[
+"Funkruf · u. a. Sicherheitsdienste",
+"ui/PagerScreen.kt:59"
+],
+[
+"Funkruf · u. a. TELEPAGE Security",
+"ui/PagerScreen.kt:61"
 ]
 ]

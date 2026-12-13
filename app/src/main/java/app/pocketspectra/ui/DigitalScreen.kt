@@ -221,6 +221,8 @@ private fun DigitalFrame(m: DigitalMode) {
             // ADS-B: the map first, the spectrum opens with the handle
             defaultDp = when (m.id) { "ADSB" -> 0; "DAB" -> 80; else -> 120 },
             closedLabel = freq?.let { formatFreq(it) },
+            // frequency line, spectrum, decoder row and the decoder's own start must stay visible
+            maxFraction = 0.4f,
             header = {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
                     Surface(

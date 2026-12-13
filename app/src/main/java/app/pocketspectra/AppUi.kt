@@ -35,6 +35,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Flight
+import androidx.compose.material.icons.filled.Usb
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Sensors
@@ -151,7 +153,7 @@ internal fun App() {
                 TopAppBar(
                     title = { AppTitle() },
                     actions = {
-                        DeviceChip(device, compact = snr != null && device is DeviceState.Connected)
+                        DeviceChip(device)
                         IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Settings, tr("Einstellungen")) }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Bg),
@@ -209,15 +211,22 @@ internal fun App() {
 @Composable
 private fun AppTitle() {
     val snr by Radio.snr.collectAsState()
+    // fixed layout: the name always the same size, the SNR always in its place ("–" without a
+    // value), so nothing in the bar moves when a function starts, stops or the stick reconnects
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            // smaller next to the SNR badge, so the name still fits with a large system font
-            "Pocket Spectra", fontWeight = FontWeight.Bold, maxLines = 1,
-            fontSize = if (snr != null) app.pocketspectra.ui.Type.Large else androidx.compose.ui.unit.TextUnit.Unspecified,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
+        // shrinks rather than being cut where a theme's font is wider (Terminal)
+        app.pocketspectra.ui.FitText(
+            "Pocket Spectra", Modifier.weight(1f, fill = false),
+            maxSize = app.pocketspectra.ui.Type.Large, minSize = 12.sp, fontWeight = FontWeight.Bold,
         )
-        snr?.let { app.pocketspectra.ui.SnrBadge(it, Modifier.padding(start = 8.dp)) }
+        Box(Modifier.padding(start = 8.dp).widthIn(min = 92.dp)) {
+            val v = snr
+            if (v != null) app.pocketspectra.ui.SnrBadge(v)
+            else Text(
+                "SNR –", color = app.pocketspectra.ui.TextDim, fontSize = app.pocketspectra.ui.Type.Caption, fontWeight = FontWeight.Bold,
+                maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            )
+        }
     }
 }
 
@@ -390,7 +399,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Strin
 
 /** Small status chip in the top bar: stick connected / searching / error. */
 @Composable
-private fun DeviceChip(d: DeviceState, compact: Boolean = false) {
+private fun DeviceChip(d: DeviceState) {
     val (text, color) = when (d) {
         is DeviceState.Connected -> tr("Stick bereit") to Good
         DeviceState.WaitingForPermission -> tr("Freigabe…") to Warn
@@ -401,16 +410,12 @@ private fun DeviceChip(d: DeviceState, compact: Boolean = false) {
     val noStick = d == DeviceState.NoDevice && !source.network
     var open by remember { mutableStateOf(false) }
     if (open && noStick) NoStickDialog { open = false }
-    Surface(
-        color = Surface1, shape = RoundedCornerShape(20.dp),
+    // one small icon of fixed size: USB or network, coloured by the state; the state in words for TalkBack
+    IconButton(
         onClick = { if (noStick) open = true else Radio.connect() },
-        modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = text },
+        modifier = Modifier.semantics { contentDescription = text },
     ) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-            // while a function receives, the SNR next to the name needs the room; the dot stays
-            if (!compact) Text(" $text", fontSize = 12.sp, color = TextDim)
-        }
+        Icon(if (source.network) Icons.Default.Wifi else Icons.Default.Usb, null, tint = color)
     }
 }
 

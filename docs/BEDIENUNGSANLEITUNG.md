@@ -44,7 +44,7 @@ Unten (bzw. auf Tablets und im Querformat links) liegen drei Bereiche, dazu bis 
 | **Favoriten** | Der Stern neben der Frequenz (Digital) oder an einem Band der Schnellwahl (Analog) legt den Decoder bzw. das Band als eigenen Bereich unten ab (zusammen höchstens drei); nochmal tippen nimmt ihn weg |
 | **Extras** | Bandplan und Antennenrechner, auch ohne Stick |
 
-Unter jedem Spektrum liegt ein **Griff**: Ziehen macht das Spektrum größer oder kleiner, Antippen klappt es zu (bei Digital samt Frequenzzeile) und wieder auf. Die Höhe merkt sich die App je Bereich und Decoder; bei ADS-B ist es anfangs zugeklappt, damit die Karte Platz hat. Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an einem Bereich zeigt, dass dort gerade empfangen wird. Es kann immer nur eine Empfangsart gleichzeitig laufen, weil der Stick nur einen Frequenzbereich auf einmal sieht.
+Unter jedem Spektrum liegt ein **Griff**: Ziehen macht das Spektrum größer oder kleiner, Antippen klappt es zu (bei Digital samt Frequenzzeile) und wieder auf. Die Höhe merkt sich die App je Bereich und Decoder; bei ADS-B ist es anfangs zugeklappt, damit die Karte Platz hat. Die Kopfzeile bleibt immer gleich: Name, SNR der laufenden Funktion („SNR –“ ohne Empfang) und ein kleines Stick-Symbol (USB oder WLAN; grün verbunden, gelb verbindet, rot kein Stick; antippen sucht den Stick). Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an einem Bereich zeigt, dass dort gerade empfangen wird. Es kann immer nur eine Empfangsart gleichzeitig laufen, weil der Stick nur einen Frequenzbereich auf einmal sieht.
 
 ---
 
@@ -178,7 +178,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 
 ## 6. Digital
 
-**Pager:** Funkrufe nach POCSAG und FLEX. Die Liste „Bekannte Kanäle“ enthält DAPNET (Amateurfunk, 439,9875 MHz), die drei e*Message-Kanäle in Deutschland (465,970 / 466,075 / 466,230 MHz) und P2000 aus den Niederlanden (169,650 MHz, FLEX); antippen stellt den Kanal ein. Regionale Kanäle, z. B. die Alarmierung von Feuerwehr und Rettungsdienst, oben eintippen oder während des Empfangs im Spektrum auf ein Signal tippen (ein Tipp bis 12,5 kHz daneben nimmt die stärkste Stelle des Signals) bzw. seitlich ziehen; beides in 2,5-kHz-Schritten ab der eingestellten Frequenz. Nachrichten bleiben nur auf dem Gerät. „Mithören“ macht die Töne hörbar.
+**Pager:** Funkrufe nach POCSAG und FLEX. Die Liste „Bekannte Kanäle“ enthält DAPNET (Amateurfunk, 439,9875 MHz), die drei e*Message-Kanäle in Deutschland (465,970 / 466,075 / 466,230 MHz) P2000 aus den Niederlanden (169,650 MHz, FLEX) und die Funkrufkanäle F1–F5 (147,400 / 147,375 / 147,325 / 147,300 / 169,700 MHz, POCSAG 512 bzw. 1200); antippen stellt den Kanal ein. Regionale Kanäle, z. B. die Alarmierung von Feuerwehr und Rettungsdienst, oben eintippen oder während des Empfangs im Spektrum auf ein Signal tippen (ein Tipp bis 12,5 kHz daneben nimmt die stärkste Stelle des Signals) bzw. seitlich ziehen; beides in 2,5-kHz-Schritten ab der eingestellten Frequenz. Nachrichten bleiben nur auf dem Gerät. „Mithören“ macht die Töne hörbar.
 
 **SSTV:** Bilder per Funk, z. B. von der ISS bei besonderen Anlässen auf 145,800 MHz oder von Funkamateuren auf Kurzwelle. Der Bildmodus wird automatisch erkannt. Fertige Bilder landen in der Galerie.
 
