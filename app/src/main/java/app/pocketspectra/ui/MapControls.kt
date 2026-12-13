@@ -138,12 +138,12 @@ internal fun BoxScope.MapButtons(offlineCount: Int, onMaps: () -> Unit, onCentre
     fun say(h: MapHint) {
         val text = when (h) {
             MapHint.NONE -> return
-            MapHint.NO_POSITION -> tr("Kein Standort bekannt. Eingeben unter Digital → Satelliten → Standort.")
-            MapHint.OFF_LAST -> tr("Standort ist ausgeschaltet. Die Karte zeigt den zuletzt bekannten Standort.")
-            MapHint.OFF_NONE -> tr("Standort ist ausgeschaltet. Einschalten oder unter Digital → Satelliten → Standort eingeben.")
-            MapHint.DENIED_LAST -> tr("Ohne Standort-Erlaubnis zeigt die Karte den zuletzt bekannten Standort. Erlauben unter Einstellungen → Apps → Pocket Spectra → Berechtigungen.")
-            MapHint.DENIED_NONE -> tr("Ohne Standort-Erlaubnis ist kein Standort bekannt. Erlauben unter Einstellungen → Apps → Pocket Spectra → Berechtigungen oder unter Digital → Satelliten → Standort eingeben.")
-            MapHint.NO_FIX_LAST -> tr("Kein aktueller Standort empfangen. Die Karte zeigt den zuletzt bekannten.")
+            MapHint.NO_POSITION -> tr("Kein Standort bekannt. Eingeben: Digital → Satelliten → Standort.")
+            MapHint.OFF_LAST -> tr("Standort aus. Die Karte zeigt den letzten bekannten.")
+            MapHint.OFF_NONE -> tr("Standort aus. Einschalten oder eingeben: Digital → Satelliten → Standort.")
+            MapHint.DENIED_LAST -> tr("Ohne Standort-Erlaubnis zeigt die Karte den letzten bekannten Standort. Erlauben: Einstellungen → Apps → Pocket Spectra → Berechtigungen.")
+            MapHint.DENIED_NONE -> tr("Ohne Standort-Erlaubnis kein Standort. Erlauben: Einstellungen → Apps → Pocket Spectra → Berechtigungen; oder eingeben: Digital → Satelliten → Standort.")
+            MapHint.NO_FIX_LAST -> tr("Kein aktueller Standort. Die Karte zeigt den letzten bekannten.")
         }
         Toast.makeText(ctx, text, Toast.LENGTH_LONG).show()
     }

@@ -66,7 +66,7 @@ fun TetrapolScreen() {
             ScreenHeader(
                 icon = Icons.Default.CellTower,
                 title = "Tetrapol",
-                description = tr("Netzanzeige für Tetrapol-Bündelfunk: Land, Netz, Ortsbereich, Zelle und Funkparameter aus der Systeminformation, die die Basisstation auf ihrem Rundsendekanal aussendet. Ohne Gesprächsgruppen, Teilnehmer und Gespräche."),
+                description = tr("Tetrapol-Netzanzeige: Land, Netz, Ortsbereich, Zelle, Funkparameter. Ohne Gespräche und Teilnehmer."),
                 running = active,
                 startLabel = tr("Empfang starten"),
                 onStart = { Radio.startTetrapol() },
@@ -148,7 +148,7 @@ fun TetrapolScreen() {
         }
         item {
             Text(
-                tr("Die Anzeige liest nur die Systeminformation (D_SYSTEM_INFO) auf dem Rundsendekanal der Basisstation. Gruppenlisten, Adressen, Signalisierung und Gespräche werden nicht decodiert; gefundene Zellen bleiben nur bis zum Schließen der App in der Liste."),
+                tr("Liest nur die Systeminformation des Rundsendekanals. Keine Gruppen, Adressen oder Gespräche; die Liste gilt bis zum Schließen."),
                 color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 8.dp),
             )
         }
@@ -246,7 +246,11 @@ private fun CellCard(c: TetrapolCell) {
 @Composable
 internal fun NetInfoRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth()) {
-        Text(label, color = TextDim, fontSize = Type.Body, modifier = Modifier.weight(1f))
-        Text(value, fontSize = Type.Body, fontWeight = FontWeight.Medium)
+        // the label keeps its width, a long value wraps on the right instead of drawing over the label
+        Text(label, color = TextDim, fontSize = Type.Body, modifier = Modifier.padding(end = 12.dp))
+        Text(
+            value, fontSize = Type.Body, fontWeight = FontWeight.Medium,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f),
+        )
     }
 }

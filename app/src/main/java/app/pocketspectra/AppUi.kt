@@ -195,7 +195,9 @@ private fun AppTitle() {
     val snr by Radio.snr.collectAsState()
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
+            // smaller next to the SNR badge, so the name still fits with a large system font
             "Pocket Spectra", fontWeight = FontWeight.Bold, maxLines = 1,
+            fontSize = if (snr != null) app.pocketspectra.ui.Type.Large else androidx.compose.ui.unit.TextUnit.Unspecified,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
@@ -316,7 +318,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Int, 
         if (tab != TAB_EXTRAS) when (val d = device) {
             is DeviceState.Connected -> {}
             DeviceState.NoDevice -> if (source.network) DeviceHint(
-                if (source.host.isBlank()) tr("Netzwerk-Stick gewählt: Trage in den Einstellungen die Adresse des rtl_tcp-Servers ein.")
+                if (source.host.isBlank()) tr("Netzwerk-Stick: rtl_tcp-Adresse in den Einstellungen eintragen.")
                 else tr("Nicht mit dem rtl_tcp-Server {0} verbunden.", source.address),
                 if (source.host.isBlank()) tr("Einstellungen") else tr("Verbinden"),
             ) { if (source.host.isBlank()) onSettings() else Radio.connect() }
@@ -346,7 +348,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Int, 
             DeviceHint(
                 String.format(
                     app.pocketspectra.i18n.I18n.locale,
-                    tr("WLAN zu langsam: %.0f von %.0f Mbit/s kommen an, Ton und Daten setzen aus. Näher an den Router gehen oder den Server per Kabel anschließen."),
+                    tr("WLAN zu langsam: %.0f von %.0f Mbit/s. Näher an den Router oder Server per Kabel."),
                     it.mbit, it.neededMbit,
                 ),
                 tr("Einstellungen"),
@@ -413,7 +415,7 @@ private fun NoStickDialog(onDismiss: () -> Unit) {
         title = { Text(tr("Kein Stick")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(tr("Kein RTL-SDR-Stick gefunden. Stecke den Stick an (am Handy über einen USB-OTG-Adapter)."), fontSize = 15.sp)
+                Text(tr("Kein Stick gefunden. Per USB-OTG-Adapter anstecken."), fontSize = 15.sp)
                 androidx.compose.material3.Button(onClick = { Radio.connect() }, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)) { Text(tr("Erneut suchen")) }
                 app.pocketspectra.ui.ServerSearch(Radio.prefs.netPort) { s -> Radio.setSource(true, s.host, s.port); onDismiss() }
             }

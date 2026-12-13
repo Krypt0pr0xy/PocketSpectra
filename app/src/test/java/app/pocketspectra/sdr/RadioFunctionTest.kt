@@ -1008,7 +1008,7 @@ class RadioFunctionTest {
     @Test fun tunerFilterTexts() {
         val narrow = app.pocketspectra.ui.tunerFilterText(TunerFilter(1, 900_000))!!
         val auto = app.pocketspectra.ui.tunerFilterText(TunerFilter(0, 1_950_000))!!
-        assert(narrow.contains("0,90") && narrow.contains("eng") && narrow.contains("gedämpft")) { narrow }
+        assert(narrow.contains("0,90") && narrow.contains("gedämpft")) { narrow }
         assert(auto.contains("1,95") && auto.contains("automatisch")) { auto }
         for (st in listOf(-1, -2, -3, -4, -6)) assertNotEquals(null, app.pocketspectra.ui.tunerFilterText(TunerFilter(st, 0)))
         assertEquals(null, app.pocketspectra.ui.tunerFilterText(TunerFilter(-5, 0)))

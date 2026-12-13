@@ -114,7 +114,7 @@ fun DabScreen() {
                             modifier = Modifier.padding(top = 8.dp),
                         )
                         Text(
-                            tr("Der Suchlauf prüft alle Kanäle von 5A bis 13F und dauert etwa 1–2 Minuten. Gefundene Sender bleiben gespeichert, ein neuer Suchlauf ergänzt die Liste. Eine Antenne für ca. 200 MHz (Band III) bringt den besten Empfang."),
+                            tr("Prüft 5A–13F in 1–2 Minuten und ergänzt die Senderliste. Beste Antenne: ca. 200 MHz (Band III)."),
                             color = TextDim,
                             fontSize = Type.Label,
                             modifier = Modifier.padding(vertical = 8.dp),
