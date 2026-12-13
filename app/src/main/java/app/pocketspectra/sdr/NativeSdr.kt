@@ -195,7 +195,9 @@ object NativeSdr {
     external fun peekSpectrum(out: FloatArray): Int
     /**
      * Starts one dwell of the searches' spectrum ([SEARCH_BINS] bins, every sample, from the first
-     * sample after the last retune); returns its id for [searchSpectrumRead].
+     * sample after the last retune); returns its id for [searchSpectrumRead]. A retune, a change
+     * of the tuner filter or of the sample rate drops it. While the engine receives nothing (no
+     * stick, stopped) a dwell never completes: callers must time out.
      */
     external fun searchSpectrumBegin(dwellMs: Int): Int
     /**

@@ -56,6 +56,15 @@ class SignalSearchTest {
             }
         }
 
+        /** The stick's filters beyond the usable span: the floor falls linearly by [db] from 700 kHz to the band edge, plus the DC spike. */
+        fun rollOff(db: Double) {
+            for (k in 0 until n) {
+                val f = abs((k - n / 2) * binHz)
+                if (f > 700_000) { val g = 10.0.pow(-db * (f - 700_000) / (rate / 2 - 700_000) / 10); mean[k] *= g; max[k] *= g }
+            }
+            carrier(0.0, 25.0)
+        }
+
         /** In dB with the spread of 57 transforms: about 0.6 dB in the mean, the maximum 6.6 dB higher and 1.1 dB spread. */
         fun db(): Pair<FloatArray, FloatArray> {
             val m = FloatArray(n) { (10 * log10(mean[it]) + 0.6 * gauss()).toFloat() }
@@ -185,6 +194,21 @@ class SignalSearchTest {
         // the too weak one is no candidate (a noise peak on it may show as a narrow line)
         assertTrue(f.toString(), near(f, 400_000.0, 10_000.0).none { SearchProfile.DMR.classify(it) == SignalKind.CANDIDATE })
         assertEquals(f.toString(), 1, f.count { SearchProfile.DMR.classify(it) == SignalKind.CANDIDATE })
+    }
+
+    /** The floor drooping beyond the usable span (6 dB at the band edge) and the DC spike do not raise the threshold: a weak signal is still found. */
+    @Test fun rollOffBeyondTheUsableSpan() {
+        for (droop in listOf(0.0, 3.0, 6.0, 10.0)) {
+            val s = Spectra(14)
+            s.rollOff(droop)
+            // as strong as the noise: 3 dB over the floor, above the 2 dB threshold of a flat floor
+            s.signal(300_000.0, 8_500.0, 0.0)
+            s.signal(-450_000.0, 8_500.0, 0.0)
+            val f = find(s).filter { SearchProfile.DMR.classify(it) == SignalKind.CANDIDATE }
+            assertEquals("droop $droop dB: $f", 1, near(f, 300_000.0).size)
+            assertEquals("droop $droop dB: $f", 1, near(f, -450_000.0).size)
+            assertEquals("droop $droop dB: $f", 2, f.size)
+        }
     }
 
     /** Signals in 40 % of the usable bins: the floor (lower quartile) and the SNRs stay right. */

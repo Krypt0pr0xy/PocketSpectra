@@ -152,7 +152,8 @@ class SearchComparisonTest {
     /** One signal: [snrDb] in 12.5 kHz of noise; on in [on] (ms from the dwell start; empty = always). */
     private data class Sig(val offHz: Double, val mod: Mod, val snrDb: Double, val wanted: Boolean = true, val onRaster: Boolean = true, val on: List<Pair<Double, Double>> = emptyList())
 
-    private data class Scene(val name: String, val profile: SearchProfile, val raster: Int, val bandwidth: Int, val signals: List<Sig>)
+    /** [droopDb]: the stick's filters, the noise falling by this from 700 kHz to the band edge, with the DC spike. */
+    private data class Scene(val name: String, val profile: SearchProfile, val raster: Int, val bandwidth: Int, val signals: List<Sig>, val droopDb: Double = 0.0)
 
     private val sigma = 0.04  // noise per component, full scale 1 (about 5 LSB)
 
@@ -188,7 +189,45 @@ class SearchComparisonTest {
         val g = Random(seed * 7919 + 1)
         fun gauss() = sqrt(-2 * ln(g.nextDouble().coerceAtLeast(1e-300))) * cos(2 * PI * g.nextDouble())
         fun q(v: Double): Float = ((127.4 + 128 * v + 128 * sigma * gauss()).roundToInt().coerceIn(0, 255) - 127.4f) / 128f
-        return FloatArray(samples) { q(re[it]) } to FloatArray(samples) { q(im[it]) }
+        if (scene.droopDb == 0.0) return FloatArray(samples) { q(re[it]) } to FloatArray(samples) { q(im[it]) }
+        // noise through the stick's filters (circular, over a power of two), and its DC offset
+        var m = 1
+        while (m < samples) m = m shl 1
+        val nr = DoubleArray(m) { sigma * gauss() }
+        val ni = DoubleArray(m) { sigma * gauss() }
+        transform(nr, ni, false)
+        for (k in 0 until m) {
+            val f = abs((if (k < m / 2) k else k - m) * rate.toDouble() / m)
+            if (f > 700_000) { val a = 10.0.pow(-scene.droopDb * (f - 700_000) / (rate / 2 - 700_000) / 20); nr[k] *= a; ni[k] *= a }
+        }
+        transform(nr, ni, true)
+        fun u8(v: Double): Float = ((127.4 + 128 * (v + 0.004)).roundToInt().coerceIn(0, 255) - 127.4f) / 128f
+        return FloatArray(samples) { u8(re[it] + nr[it]) } to FloatArray(samples) { u8(im[it] + ni[it]) }
+    }
+
+    /** In-place complex FFT (size a power of two); [inverse] scales by 1/n. */
+    private fun transform(re: DoubleArray, im: DoubleArray, inverse: Boolean) {
+        val n = re.size
+        var j = 0
+        for (i in 1 until n) {
+            var bit = n shr 1
+            while (j and bit != 0) { j = j xor bit; bit = bit shr 1 }
+            j = j or bit
+            if (i < j) { var t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t }
+        }
+        var len = 2
+        while (len <= n) {
+            val ang = (if (inverse) 2 else -2) * PI / len
+            for (i in 0 until n step len) for (k in 0 until len / 2) {
+                val c = cos(ang * k); val s = sin(ang * k)
+                val a = i + k; val b = a + len / 2
+                val xr = re[b] * c - im[b] * s; val xi = re[b] * s + im[b] * c
+                re[b] = re[a] - xr; im[b] = im[a] - xi
+                re[a] += xr; im[a] += xi
+            }
+            len = len shl 1
+        }
+        if (inverse) for (k in 0 until n) { re[k] /= n; im[k] /= n }
     }
 
     private fun Double.pow(e: Double) = Math.pow(this, e)
@@ -223,6 +262,8 @@ class SearchComparisonTest {
                 listOf(Sig(200_000.0, Mod.GMSK, 12.0), Sig(-310_000.0, Mod.GMSK, 12.0), Sig(424_000.0, Mod.GMSK, 12.0, onRaster = false), Sig(-530_000.0, Mod.GMSK, 6.0)),
             ),
             Scene("noise only", dmr, 12_500, 12_500, emptyList()),
+            Scene("roll-off 6 dB, weak 0/2/4/6 dB", dmr, 12_500, 12_500, four.mapIndexed { i, f -> Sig(f, Mod.DMR, 2.0 * i) }, droopDb = 6.0),
+            Scene("roll-off 10 dB, noise only", dmr, 12_500, 12_500, emptyList(), droopDb = 10.0),
         )
     }
 

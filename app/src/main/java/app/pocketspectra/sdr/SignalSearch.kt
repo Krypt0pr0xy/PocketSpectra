@@ -133,6 +133,10 @@ fun findSignals(mean: FloatArray, max: FloatArray, binHz: Double, profile: Searc
     val edge = scanEdgeHz((binHz * n).toInt()).toDouble()
     val hole = SCAN_HOLE_HZ.toDouble()
     val usable = { c: Double -> abs(c) in hole..edge }
+    // floor and spread from the usable bins only: beyond the edges the stick's filters droop, in the
+    // hole sits the DC spike, and either would raise the spread and with it the threshold
+    val inSpan = (0 until n).filter { usable((it - n / 2) * binHz) }.toIntArray()
+    if (inSpan.size < 4 * LINE_AROUND) return emptyList()
     val w = max(4, (profile.minWidthHz / binHz).roundToInt()) or 1  // odd, at least 5 bins
     val lin = DoubleArray(n) { 10.0.pow(mean[it] / 10.0) }
     val linMax = DoubleArray(n) { 10.0.pow(max[it] / 10.0) }
@@ -141,7 +145,7 @@ fun findSignals(mean: FloatArray, max: FloatArray, binHz: Double, profile: Searc
     val lines = mutableListOf<IntRange>()
     // 1. lines in the mean, taken out of both spectra
     val smoothed0 = smooth(lin, w)
-    val floor0 = floorOf(smoothed0)
+    val floor0 = floorOf(smoothed0, inSpan)
     for (p in LINE_AROUND until n - LINE_AROUND) {
         if (lin[p] < lin[p - 1] || lin[p] < lin[p + 1]) continue
         val around = around(lin, p)
@@ -160,19 +164,20 @@ fun findSignals(mean: FloatArray, max: FloatArray, binHz: Double, profile: Searc
         for (k in lo..hi) { lin[k] = around; linMax[k] = aroundMax }
     }
     // 2. and 3.
-    val steady = wide(lin, w, binHz, profile, false, emptyList(), out)
-    wide(linMax, w, binHz, profile, true, steady + lines, out)
+    val steady = wide(lin, w, binHz, profile, inSpan, false, emptyList(), out)
+    wide(linMax, w, binHz, profile, inSpan, true, steady + lines, out)
     return out.filter { usable(it.centreHz) }.sortedBy { it.centreHz }
 }
 
 /** Modulated signals in [lin] (one of the two spectra, lines taken out); returns their extents. */
-private fun wide(lin: DoubleArray, w: Int, binHz: Double, profile: SearchProfile, peakOnly: Boolean, before: List<IntRange>, out: MutableList<FoundSignal>): List<IntRange> {
+private fun wide(lin: DoubleArray, w: Int, binHz: Double, profile: SearchProfile, inSpan: IntArray, peakOnly: Boolean, before: List<IntRange>, out: MutableList<FoundSignal>): List<IntRange> {
     val n = lin.size
     val s = smooth(lin, w)
-    val floor = floorOf(s)
-    // spread of the smoothed trace over its floor: from the lower part (q25 - q5 is 0.97 sigma), so busy stretches do not raise it
-    val r = FloatArray(n) { s[it] - floor }.also { it.sort() }
-    val sigma = (r[n / 4] - r[n / 20]) / 0.97f
+    val floor = floorOf(s, inSpan)
+    // spread of the smoothed trace over its floor, in the usable span: from the lower part (q25 - q5
+    // is 0.97 sigma), so busy stretches do not raise it
+    val r = FloatArray(inSpan.size) { s[inSpan[it]] - floor }.also { it.sort() }
+    val sigma = (r[r.size / 4] - r[r.size / 20]) / 0.97f
     val thr = max(profile.thresholdDb, SIGMA_K * sigma)
     val above = BooleanArray(n) { s[it] - floor > thr }
     val taken = BooleanArray(n)
@@ -214,11 +219,11 @@ private fun smooth(lin: DoubleArray, w: Int): FloatArray {
 }
 
 /**
- * The floor of [s]: its lower quartile, one value for the window. A running quartile over about
- * 330 kHz (to follow a tilted floor) was tried on recordings and found more false candidates and
- * fewer real ones than this.
+ * The floor of [s]: the lower quartile of its usable bins ([inSpan]), one value for the window.
+ * A running quartile over about 330 kHz (to follow a tilted floor) was tried on recordings and
+ * found more false candidates and fewer real ones than this.
  */
-private fun floorOf(s: FloatArray): Float = s.copyOf().also { it.sort() }[s.size / 4]
+private fun floorOf(s: FloatArray, inSpan: IntArray): Float = FloatArray(inSpan.size) { s[inSpan[it]] }.also { it.sort() }[inSpan.size / 4]
 
 /** Median of the bins 4..16 to each side of [p] (the spectrum around a line, without the line). */
 private fun around(lin: DoubleArray, p: Int): Double {
