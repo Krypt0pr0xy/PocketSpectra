@@ -2944,18 +2944,21 @@ object Radio : UsbConnector.Listener {
 
     // ------------------------------------------------------------------ Pager / multimon-ng
 
-    /** Pager frequency; retunes at once if the pager decoder is running. */
-    /** Tunes the pager channel; the spectrum of the pager screen reads its centre from [analog]. */
-    private fun pagerTune(hz: Long) {
+    /**
+     * Tunes the analog receiver of a data function (pager, TETRA, Tetrapol, P25); the spectrum of
+     * its screen reads the stick's centre and rate from [analog].
+     */
+    private fun tuneShown(hz: Long) {
         val center = Engine.analogTune(hz)
         _analog.update { it.copy(center = center, sampleRate = Engine.sampleRate()) }
     }
 
+    /** Pager frequency; retunes at once if the pager decoder is running. */
     fun setPagerFreq(hz: Long) {
         _pagerFreq.value = hz
         prefs.pagerFreq = hz
         if (_function.value == Function.PAGER) {
-            pagerTune(hz)
+            tuneShown(hz)
             pager.retune(hz)  // no restart of multimon-ng: it decodes whatever the tap delivers
         }
     }
@@ -2976,7 +2979,7 @@ object Radio : UsbConnector.Listener {
         Engine.setSquelch(-200f)  // data must never be squelched
         Engine.setAudioMuted(!_pagerListen.value)
         Engine.setAnalogNarrow(narrowInput(), true)
-        pagerTune(_pagerFreq.value)
+        tuneShown(_pagerFreq.value)
         pager.start(_pagerFreq.value)
         RadioService.refresh(app)
     }
@@ -3193,7 +3196,7 @@ object Radio : UsbConnector.Listener {
         Engine.setSquelch(-200f)
         Engine.setAudioMuted(true)
         Engine.setAfc(false)
-        Engine.analogTune(_tetraFreq.value)
+        tuneShown(_tetraFreq.value)
         tetra.start(_tetraFreq.value)
         RadioService.refresh(app)
     }
@@ -3216,7 +3219,7 @@ object Radio : UsbConnector.Listener {
                 val stepped = withContext(Dispatchers.Main) {
                     if (!isActive || _function.value != Function.TETRA) return@withContext false
                     _tetraFreq.value = f
-                    Engine.analogTune(f)
+                    tuneShown(f)
                     tetra.start(f)
                     true
                 }
@@ -3279,7 +3282,7 @@ object Radio : UsbConnector.Listener {
         Engine.setSquelch(-200f)
         Engine.setAudioMuted(true)
         Engine.setAfc(false)
-        Engine.analogTune(_tetrapolFreq.value)
+        tuneShown(_tetrapolFreq.value)
         tetrapol.start(_tetrapolFreq.value)
         RadioService.refresh(app)
     }
@@ -3305,7 +3308,7 @@ object Radio : UsbConnector.Listener {
                 val stepped = withContext(Dispatchers.Main) {
                     if (!isActive || _function.value != Function.TETRAPOL) return@withContext false
                     _tetrapolFreq.value = f
-                    Engine.analogTune(f)
+                    tuneShown(f)
                     tetrapol.start(f)
                     true
                 }
@@ -3367,7 +3370,7 @@ object Radio : UsbConnector.Listener {
         Engine.setSquelch(-200f)
         Engine.setAudioMuted(true)
         Engine.setAfc(false)
-        Engine.analogTune(_p25Freq.value)
+        tuneShown(_p25Freq.value)
         p25.start(_p25Freq.value)
         RadioService.refresh(app)
     }
@@ -3393,7 +3396,7 @@ object Radio : UsbConnector.Listener {
                 val stepped = withContext(Dispatchers.Main) {
                     if (!isActive || _function.value != Function.P25) return@withContext false
                     _p25Freq.value = f
-                    Engine.analogTune(f)
+                    tuneShown(f)
                     p25.start(f)
                     true
                 }

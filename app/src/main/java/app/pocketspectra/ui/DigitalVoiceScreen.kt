@@ -163,7 +163,9 @@ fun DigitalVoiceScreen() {
                 markerWidthHz = if (filterBw > 0) filterBw else mode.filter,
                 zoom = if (focus) focusZoom(rate, if (filterBw > 0) filterBw else mode.filter) else (rate / 240_000f).coerceAtLeast(1f),
                 snapHz = raster,
-                onTap = if (active && !scan.running) ({ f -> Radio.setVoiceFreq(Math.round(f.toDouble() / raster) * raster) }) else null,
+                onTap = if (active && !scan.running) ({ f -> Radio.setVoiceFreq(f) }) else null,  // already on the raster (snapHz)
+                // dragging moves the channel by whole raster steps, as the tap only on a fixed channel
+                onDrag = if (active && !scan.running) ({ d -> Radio.setVoiceFreq(Radio.voiceFreq.value + d) }) else null,
             )
             Row(Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (active && !scan.running) MarkSpurButton(freq, if (filterBw > 0) filterBw else mode.filter)

@@ -94,6 +94,7 @@ fun P25Screen() {
                 OutlinedButton(onClick = { Radio.setP25Freq(freq + raster) }, modifier = Modifier.weight(1f)) { Text("+$step") }
             }
         }
+        item { NetworkSpectrum(active, freq, 12_500, raster, { Radio.p25Freq.value }) { Radio.setP25Freq(it) } }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(tr("Kanalraster"), color = TextDim, fontSize = Type.Caption, modifier = Modifier.weight(1f))

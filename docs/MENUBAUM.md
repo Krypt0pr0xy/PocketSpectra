@@ -49,10 +49,12 @@ Aufbau der App (1.18.0). Unten: Analog · Digital · DAB+ · ADS-B · Extras; ob
       - Rauschsperre
       - Kanalsuche
         - 70 cm · 2 m · PMR446 · Eigener Bereich
+      - Spektrum: Tippen, Ziehen
       - Gesprächsliste (auch D-STAR, YSF)
     - Pager
       - POCSAG · FLEX
       - Bekannte Kanäle
+      - Spektrum: Tippen, Ziehen
     - SSTV
       - Galerie
     - Fax
@@ -91,6 +93,7 @@ Aufbau der App (1.18.0). Unten: Analog · Digital · DAB+ · ADS-B · Extras; ob
       - Uhrzeit · Mithören
     - TETRA · Tetrapol · P25
       - Netzanzeige · Suchen
+      - Spektrum: Tippen, Ziehen
   - **DAB+**
     - Suchlauf
     - Senderliste · Favoriten · Suche
