@@ -109,7 +109,10 @@ fun PagerScreen() {
                 onTap = if (active) ({ f -> Radio.setPagerFreq(f) }) else null,
                 onDrag = if (active) ({ d -> Radio.setPagerFreq(Radio.pagerFreq.value + d) }) else null,
             )
-            FocusChip(Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp))
+            Row(Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (active) MarkSpurButton(freq, 12_500)
+                FocusChip()
+            }
           }
         }
         item { SectionTitle(tr("Bekannte Kanäle")) }

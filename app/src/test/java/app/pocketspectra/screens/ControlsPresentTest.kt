@@ -80,8 +80,15 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         compose.waitForIdle()
     }
 
-    private fun scrollTo(text: String) =
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text, substring = true, ignoreCase = true))
+    /** Scrolls the first container that holds [text] (the Digital tab row scrolls too). */
+    private fun scrollTo(text: String) {
+        val m = hasText(text, substring = true, ignoreCase = true)
+        val scrollers = compose.onAllNodes(hasScrollAction())
+        for (i in scrollers.fetchSemanticsNodes().indices) {
+            if (runCatching { scrollers[i].performScrollToNode(m) }.isSuccess) return
+        }
+        error("not found: $text")
+    }
 
     private fun exists(text: String) = check(compose.onAllNodes(hasText(text, substring = true, ignoreCase = true)).fetchSemanticsNodes().isNotEmpty()) { "missing: $text" }
 
@@ -100,7 +107,12 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
     }
 
     private fun click(text: String) {
-        compose.onAllNodes(hasText(text, substring = true, ignoreCase = true) and hasClickAction())[0].performClick()
+        val m = hasText(text, substring = true, ignoreCase = true) and hasClickAction()
+        if (compose.onAllNodes(m).fetchSemanticsNodes().isEmpty()) {
+            val scrollers = compose.onAllNodes(hasScrollAction())
+            for (i in scrollers.fetchSemanticsNodes().indices) if (runCatching { scrollers[i].performScrollToNode(m) }.isSuccess) break
+        }
+        compose.onAllNodes(m)[0].performClick()
         compose.waitForIdle()
     }
 
@@ -120,6 +132,9 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         see("V-12", "Speicherkanäle")
         see("V-16", "Schnellwahl")
         see("V-11", "Ton aufnehmen", icon = true)
+        see("E-10", "Störung")
+        click("Störung"); see("E-10", "Noch kein Spektrum")   // no native code here: the answer for "no data"
+        click("OK")
         click("Scanner")
         for (src in listOf("Spektrum", "Speicher", "Band", "Bereich")) see("V-13", src)
         see("V-14", "Von Hand")
@@ -142,8 +157,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
     }
 
     @Test fun dmrFeatures() {
-        start(Function.DIGIVOICE, Demod.NFM, 0)
-        compose.onAllNodesWithText("DMR / dPMR", substring = true)[0].performClick()
+        start(Function.DIGIVOICE, Demod.NFM, 1)
         see("D-01", "DMR")
         see("D-02", "dPMR")
         see("D-03", "Filter")
@@ -168,7 +182,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
 
     /** Sonde and channel search: the channels skipped for now are shown, "Freigeben" checks them again. */
     @Test fun sondeSearchShowsSkippedChannels() {
-        start(Function.IDLE, Demod.WFM, 4)
+        start(Function.IDLE, Demod.WFM, 1)
         compose.onAllNodes(hasText("Sonden") and hasClickAction())[0].performScrollTo().performClick()
         compose.waitForIdle()
         set(Radio.sondeScanner, "_state", ScanState(skipped = setOf(403_200_000L)))
@@ -179,8 +193,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
     }
 
     @Test fun channelSearchShowsSkippedChannels() {
-        start(Function.DIGIVOICE, Demod.NFM, 0)
-        compose.onAllNodesWithText("DMR / dPMR", substring = true)[0].performClick()
+        start(Function.DIGIVOICE, Demod.NFM, 1)
         set(Radio.voiceScanner, "_state", ScanState(skipped = setOf(144_000_000L, 145_000_000L)))
         see("V-14", "2 Kanäle vorübergehend übersprungen")
         click("Freigeben")
@@ -189,13 +202,13 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
     }
 
     @Test fun dabFeatures() {
-        start(Function.IDLE, Demod.WFM, 1)
+        start(Function.IDLE, Demod.WFM, 2)
         see("B-01", "Suchlauf")
         done()
     }
 
     @Test fun adsbFeatures() {
-        start(Function.IDLE, Demod.WFM, 2)
+        start(Function.IDLE, Demod.WFM, 3)
         see("F-01", "Empfang starten")
         see("F-03", "Flugzeugdetails online nachschlagen?")   // off until answered
         see("F-03", "Einschalten")
@@ -208,7 +221,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
     }
 
     @Test fun ismFeatures() {
-        start(Function.IDLE, Demod.WFM, 3)
+        start(Function.IDLE, Demod.WFM, 1)
         see("I-01", "Geräte erkennen")
         see("I-02", "433,92")
         see("I-02", "868,3")
@@ -217,8 +230,9 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
     }
 
     @Test fun digitalFeatures() {
-        start(Function.IDLE, Demod.WFM, 4)
-        see("G-01", "Pager")
+        start(Function.IDLE, Demod.WFM, 1)
+        see("I-01", "Sensoren")
+        click("Pager"); see("G-01", "Pager")
         see("G-02", "Bekannte Kanäle")
         see("G-28", "Spektrum erscheint")
         see("E-13", "Ganzes Spektrum", icon = true)
@@ -241,7 +255,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
     }
 
     @Test fun extrasFeatures() {
-        start(Function.IDLE, Demod.WFM, 5)
+        start(Function.IDLE, Demod.WFM, 4)
         see("X-01", "Bandplan")
         click("Antennen"); see("X-02", "Wellenlänge"); see("X-02", "Dipol"); see("X-02", "J-Pole")
         click("Aufnahmen"); see("X-03", "Aufnahmen")
@@ -261,6 +275,9 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         see("E-03", "Automatisch kalibrieren")
         see("E-04", "Deemphasis")
         see("E-12", "Tunerfilter eng stellen")
+        see("E-09", "Störlinien automatisch erkennen")
+        see("E-10", "Eigene Störsignale")
+        see("E-14", "Werksabgleich starten")
         see("E-05", "Bias-T")
         see("E-06", "Direct Sampling")
         see("E-08", "Kachelserver")
@@ -299,8 +316,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
 
     /** D-STAR and System Fusion are read without voice: the screen says so instead of offering a squelch for the sound. */
     @Test fun signallingModesSayNoVoice() {
-        start(Function.DIGIVOICE, Demod.NFM, 0)
-        compose.onAllNodesWithText("DMR / dPMR", substring = true)[0].performClick()
+        start(Function.DIGIVOICE, Demod.NFM, 1)
         for (m in listOf(app.pocketspectra.sdr.VoiceMode.DSTAR, app.pocketspectra.sdr.VoiceMode.YSF)) {
             set(Radio, "_voiceMode", m)
             compose.waitForIdle()
@@ -312,15 +328,14 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
     }
 
     @Test fun dmrHasSquelch() {
-        start(Function.DIGIVOICE, Demod.NFM, 0)
-        compose.onAllNodesWithText("DMR / dPMR", substring = true)[0].performClick()
+        start(Function.DIGIVOICE, Demod.NFM, 1)
         compose.waitForIdle()
         scrollTo("Rauschsperre (Squelch)")
         exists("Rauschsperre (Squelch)")
     }
 
     @Test fun adsbShowsSnrInTitle() {
-        start(Function.ADSB, Demod.NFM, 2)
+        start(Function.ADSB, Demod.NFM, 3)
         set(Radio, "_snr", 17f)
         see("F-06", "SNR 17 dB")
         done()

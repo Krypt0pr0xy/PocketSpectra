@@ -22,7 +22,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **A-14** **(neu)** rtl_tcp-Server im WLAN, kein Stick: „Server im Netzwerk suchen“ findet ihn; ein Server mit Avahi-Ankündigung (docs/RTL_TCP_SERVER.md) erscheint mit seinem Namen; im Mobilfunknetz oder einem Netz mit öffentlichen Adressen wird nicht gesucht; Anschluss auf „USB“, früher benutzter Server läuft: App bleibt bei USB, ein angesteckter Stick verbindet
 - [ ] **A-15** **(neu)** Radio läuft, Anruf annehmen (oder Sprachassistent), während des Anrufs „Stopp“, nach dem Anruf Radio starten: Ton ist da. Radio NFM, Digital → Pager „Mithören“ ein und aus, zurück zum Radio: Ton ist da. Morse-Decoder an, eine Minute DCF77, zurück zu Radio CW: Text unverändert. Stick abziehen, während „Verbinde …“ „Abbrechen“ und sofort neu verbinden: Empfang läuft
 
-**Voice: Analog**
+**Analog**
 - [ ] **V-01** Frequenz per Tastenfeld, Wischen, ‹ › und Tippen ins Spektrum ändern
 - [ ] **V-02** Spektrum mit zwei Fingern und der Lupe zoomen
 - [ ] **V-03** Jede Modulation einmal: UKW (WFM), Flugfunk (AM), 2 m (NFM), Kurzwelle (AM-Sync, LSB/USB)
@@ -43,7 +43,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **V-18** NFM-Kanal fest: Stick läuft mit 240 kS/s (Spektrum 240 kHz breit), Ton sauber
 - [ ] **V-19** CW-Sender (z. B. Bake oder Amateurfunk auf Kurzwelle) einstellen, Morse-Decoder ein: Text und Tempo (WPM) erscheinen; neben dem Sender im Rauschen bleibt das Feld leer
 
-**Voice: DMR / dPMR / M17**
+**Digital: DMR / dPMR / M17**
 - [ ] **D-01** DMR-Relais: Sprache verständlich, TG/ID/Farbcode angezeigt
 - [ ] **D-02** dPMR-Funkgerät auf PMR446: Sprache und Kennung
 - [ ] **D-03** Filter 6,25 und 25 kHz umschalten: gilt sofort
@@ -70,7 +70,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **F-07** Karten → Offline-Straßenkarte laden, danach ohne Netz sichtbar
 - [ ] **F-09** Gain „Automatisch“: Titelzeile zeigt „Gain auto xx dB“; nach 1–2 min mindestens so viele Nachrichten/s wie mit festem Gain
 
-**433 MHz**
+**Digital → Sensoren**
 - [ ] **I-01** 433 MHz Geräte erkennen: Funkthermometer erscheint
 - [ ] **I-02** Band 868,3 MHz wählen und starten
 - [ ] **I-03** Signalanalyse mit Funkfernbedienung: Pulse und Vorschlag
@@ -113,9 +113,12 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **E-06** V3 mit Direct Sampling: Kurzwelle hörbar
 - [ ] **A-12** Themes: Einstellungen → Darstellung, jedes Theme hell und dunkel antippen: sofort umgestellt, Statusleiste lesbar, Wasserfall/Spektrum/Radar/Karte lesbar, nach Neustart gleiches Theme; „System“ folgt dem Dunkelmodus des Handys
 - [ ] **E-08** Karten → Kachelserver: eigene Adresse eintragen, Karte neu öffnen: Kacheln kommen von dort; Feld leeren: wieder OpenStreetMap
+- [ ] **E-09** Störlinien automatisch (Schalter an): Stick am Handy, Bereich um 144,000 MHz (5 × 28,8 MHz), auch mit eingestellter ppm-Korrektur: nach etwa 10 s Quarz-Oberwelle erkannt, falls der Stick eine zeigt; sie bleibt im Wasserfall sichtbar und im Kanal hörbar (wird nur gemeldet), im Spektrum leeres Dreieck mit gestrichelter Linie, in den Einstellungen unter dem Schalter gezählt; der Scanner hält auf ihr nicht an; TETRA-Band, Flugfunk und 403 MHz je fünf Minuten: keine Linie erkannt; DAB+ mit Ladegerät: Linien außerhalb des Ensembles „entfernt“, Empfang mindestens so gut wie mit Schalter aus
+- [ ] **E-10** Störsignal von Hand: im Radio (AM oder SSB) einen Pfeifton im Kanal suchen (z. B. Ladegerät neben dem Stick), auf den Sender einstellen (in SSB so, dass der Pfeifton im Durchlass liegt), „Störung“ über dem Spektrum: Meldung mit der Frequenz des Pfeiftons (nicht der des Trägers) und Breite, Linie in den Einstellungen unter Störungen gelistet; ein Pfeifton, der mindestens etwa 2 kHz neben dem Träger liegt oder höchstens etwa 12 dB schwächer ist, ist nach etwa einer Sekunde weg, der Sender bleibt gleich laut, Linie im Wasserfall ausgeblendet, im Spektrum gefülltes Dreieck darüber, im Radio „FILTER 1“; ein schwächerer Pfeifton näher am Träger darf bleiben, dann aber ohne FILTER-Anzeige, im Wasserfall sichtbar und im Spektrum mit leerer Raute statt gefülltem Dreieck (nicht als entfernt gemeldet); auf einem UKW-Sender: „Zu breit“; auf einem AM-Sender ohne Pfeifton, auch 2–4 kHz daneben eingestellt, und auf einem NFM-Träger ohne Modulation: „Träger des Senders“, nichts markiert; einen lauten Pfeifton allein im AM-Kanal: in AM „Träger des Senders“, in CW genau darauf eingestellt markiert und entfernt, zurück in AM bleibt er hörbar (gilt dort als Träger); eine früher (anders eingestellt) markierte Linie, die auf dem Träger des jetzt eingestellten Senders liegt, auch wenn 2–4 kHz daneben eingestellt ist: Sender bleibt gleich laut, kein „FILTER“, leere Raute über dem Träger, Scanner hält auf dem Sender; Löschen wirkt (Pfeifton wieder da); nach Neustart weiter gelistet und entfernt; automatische Erkennung dabei aus: markierte Linie wirkt trotzdem, „FILTER 1“ steht da, und Markieren wie „Rückgängig“ lassen den Schalter aus
 - [ ] **E-11** Gain „Automatisch“, Radio/ISM/AIS starten: unter dem Schalter „Regelt die App selbst: xx dB, Profil …“; Empfang mindestens so gut wie mit festem Gain
 - [ ] **E-12** Tunerfilter (Stick mit R820T/R828D, z. B. V3/V4): Radio NFM auf 145 MHz: unter „Tunerfilter eng stellen“ „Jetzt 0,90 MHz breit, eng …“, im Spektrum gestrichelte Linien an den Kanten, außerhalb davon das Band gedämpft; Bildschirm aus und an, Zoom und Ziehen ändern nichts (kein Knacken, keine Lücke im Wasserfall); in 12,5-kHz-Schritten durchs Band: höchstens ein kurzer Knacks, wenn das Filter einmal breiter wird (dann 1,55 MHz), danach keiner bis zum nächsten Umstimmen des Sticks; UKW in 100-kHz-Schritten ebenso; TETRA-, Tetrapol- und P25-Suche: während der Suche 1,95 MHz, danach wieder eng; Schalter aus: 1,95 MHz, ganzes Band gleichmäßig; je ein Sender knapp innerhalb jeder Filterkante (z. B. nach Einstellen so, dass er 30–50 kHz vor der Kante liegt): gleich laut wie mit Schalter aus (Kanten nicht steiler als angenommen); ohne Antenne (nur Rauschen) beide Seiten des Rauschbodens innerhalb der Linien gleich hoch (Durchlass mittig); UKW-Stereo und RDS wie mit Schalter aus; ACARS mit 0,55 MHz mindestens so gut wie mit Schalter aus; DAB+ und ADS-B: automatisch; Scanner, Sondensuche, Kanalsuche: vom Start an 1,95 MHz, Scanner hält wie vorher, danach wieder eng; Rohsignal-Aufnahme: ganze Breite in der Datei; Gain „Automatisch“ findet nach einem Funktionswechsel wieder einen ruhigen Wert; ein starker Sender 1 MHz neben dem gehörten übersteuert weniger als mit Schalter aus; V4 auf Kurzwelle (Aufwärtsmischung, z. B. 7 MHz AM): hörbar, gleiche Breite angezeigt; Direct Sampling, rtl_tcp und ein Stick mit E4000/FC0012: der Text sagt, dass nichts eingestellt wird
 - [ ] **E-13** Fokus (Stick mit R820T/R828D): Radio NFM 145,500 MHz, Knopf „Spektrum“ → „Fokus“: Spektrum zeigt nur noch den Kanal, Einstellungen → Tunerfilter zeigt eine enge Breite (0,35 MHz), Ton läuft ohne Aussetzer weiter; auf WFM umstellen: Ton bleibt, Filter eng; zurück auf „Spektrum“: ganzes Band, Zoom wieder bedienbar; Pager und DMR ebenso
+- [ ] **E-14** Werksabgleich: Antenne ab, 50-Ω-Abschluss auf (SMA, z. B. V3/V4), Einstellungen → Störungen → „Werksabgleich starten“, Rückfrage bestätigen: Fortschritt läuft in etwa 5 min durch, „Abbrechen“ hält ihn an (nichts gespeichert), ein Radio-Start mittendrin beendet ihn; danach „Abgleich vom …: n feste, m mitlaufende“, die Liste zeigt u. a. Oberwellen von 28,8 MHz, kein Hinweis auf eine Antenne; dasselbe mit Antenne: Hinweis „Antenne angeschlossen?“; Antenne wieder dran, Radio auf eine Frequenz mit gelisteter Linie (z. B. 144,000 MHz in USB): Linie im Spektrum gefüllt markiert und nicht mehr hörbar, ein Sender genau dort (z. B. Signalgenerator 20 dB stärker) bleibt voll hörbar; NFM 145,500 MHz mit einer gelisteten Linie 300–600 kHz daneben: Stick-Mitte liegt auf der anderen Seite (Linie außerhalb der gestrichelten Filterkanten); Schalter „Werksabgleich verwenden“ aus: Linie wieder hörbar, Mitte wie ohne Abgleich; anderer Stick: kein Abgleich angezeigt; „Abgleich löschen“ wirkt; nach Neustart weiter gespeichert
 
 **Extras**
 - [ ] **X-01** Bandplan-Eintrag antippen: Radio stellt das Band ein
@@ -166,7 +169,7 @@ Was sich nur am Gerät prüfen lässt:
 
 ## Version 1.11.0: Störlinienfilter
 
-Neu war E-09: automatischer Störlinienfilter in den Einstellungen (inzwischen entfernt, gefiltert wird nur noch im Tuner, E-12). Mit dem Stick, bei dem der Störkamm (Abstand 731,7 kHz) auftrat, prüfen: Linien werden erkannt und verschwinden, Sender klingen sauberer, echte Sender werden nie als Störung gezählt.
+Neu war E-09: automatischer Störlinienfilter in den Einstellungen (in 1.17.0 entfernt, seit 1.18.0 wieder da, neben dem Tunerfilter E-12 und dem Werksabgleich E-14). Mit dem Stick, bei dem der Störkamm (Abstand 731,7 kHz) auftrat, prüfen: Linien werden erkannt und verschwinden, Sender klingen sauberer, echte Sender werden nie als Störung gezählt.
 
 ## Version 1.10.0: TETRA-Netzanzeige
 
@@ -235,12 +238,12 @@ Die fünf mitgelieferten Programme wurden neu gebaut (16 KB ausgerichtet, ohne B
 - [ ] **(neu)** Antennenrechner: Frequenz eingeben → Längen für Dipol, Monopol usw.
 
 ## Version 1.8.2: Squelch bei UKW, ADS-B-SNR immer sichtbar
-- [ ] Voice → Analog, WFM (UKW-Radio): unter „Bandbreite“ steht „Rauschsperre (Squelch)“; Regler über den Pegel ziehen: Ton blendet aus, oben „SQUELCH“; „Aus“: Ton wieder da, ohne Knacken
+- [ ] Analog, WFM (UKW-Radio): unter „Bandbreite“ steht „Rauschsperre (Squelch)“; Regler über den Pegel ziehen: Ton blendet aus, oben „SQUELCH“; „Aus“: Ton wieder da, ohne Knacken
 - [ ] Auf NFM wechseln: dort gilt wieder der alte Squelch-Wert, zurück auf WFM der UKW-Wert
 - [ ] ADS-B starten: nach 1–2 s steht oben „SNR … dB“ (ohne Flugzeuge 0 dB, mit Flugzeugen meist 10–25 dB)
 
 ## Version 1.8.1: Squelch bei DMR/dPMR, SNR bei ADS-B
-- [ ] Voice → DMR / dPMR: Pegelanzeige und Regler „Rauschsperre (Squelch)“; Schwelle über den Pegel ziehen: Ton stumm, Gespräch erscheint trotzdem in der Liste; „Aus“: Ton wieder da
+- [ ] Digital → DMR / dPMR: Pegelanzeige und Regler „Rauschsperre (Squelch)“; Schwelle über den Pegel ziehen: Ton stumm, Gespräch erscheint trotzdem in der Liste; „Aus“: Ton wieder da
 - [ ] ADS-B: oben neben dem App-Namen steht ein SNR (nach 1–2 s mit Flugzeugen); Flugzeug antippen: „SNR … dB“ neben dem Pegel
 
 ## Version 1.8: Sprachen
@@ -255,7 +258,7 @@ Die fünf mitgelieferten Programme wurden neu gebaut (16 KB ausgerichtet, ohne B
 - [ ] Digital → Pager: Liste „Bekannte Kanäle“, e*Message 465,970 MHz antippen und dekodieren: Funkrufe kommen an
 
 ## Version 1.7: Voice, Squelch-Typ, Scanner im Spektrum
-- [ ] Unten heißen die Bereiche „Voice“ und „ADS-B“; Voice hat oben „Analog“ und „DMR / dPMR“, unter Digital gibt es kein DMR mehr
+- [ ] Unten stehen die Bereiche „Analog“, „Digital“, „DAB+“, „ADS-B“, „Extras“; Digital beginnt mit „Sensoren“ (früher 433 MHz) und „DMR / dPMR / M17“; nach dem Update öffnet die App den zuletzt benutzten Bereich
 - [ ] PMR446-Funkgerät mit Unterkanal (CTCSS, z. B. 88,5 Hz): im Radio NFM auf dem Kanal, „Empfangen: CTCSS …“ erscheint, „Übernehmen“ → Ton nur bei diesem Gerät
 - [ ] Falschen Ton einstellen: stumm; Funkgerät mit DCS-Code: „Empfangen: DCS D…“, nach Übernehmen offen
 - [ ] Mit CTCSS ist kein Brummen des Pilottons im Lautsprecher zu hören
