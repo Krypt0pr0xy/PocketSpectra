@@ -198,7 +198,7 @@ fun RadioScreen() {
         PpmSuggestionCard()
         // ---------------------------------------------------------------- spectrum
         val defaultH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.3f).coerceIn(230f, 440f).toInt()
-        Box(Modifier.padding(top = 12.dp)) { SpectrumSizer("analog", defaultH, closedLabel = tr("Spektrum")) {
+        Box(Modifier.padding(top = 12.dp)) { SpectrumSizer("analog", defaultH, closedLabel = app.pocketspectra.data.formatFreq(a.freq) + " · " + a.demod.label, maxFraction = 0.45f) {
         Box {
             val markerW = if (a.bandwidth <= 0 && active && sig.wfmWidth > 0) sig.wfmWidth else app.pocketspectra.data.channelWidth(a.bandwidth)
             // Fokus: the view closes around the channel (the tuner filter follows the input, not the view)

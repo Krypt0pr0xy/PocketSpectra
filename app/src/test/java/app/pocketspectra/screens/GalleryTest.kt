@@ -392,6 +392,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     }
     @Test fun acars() { demo(Function.ACARS); shot("g15_acars") { app.pocketspectra.ui.AcarsScreen() } }
     @Test fun aprs() { demo(Function.APRS); shot("g15b_aprs") { app.pocketspectra.ui.AprsScreen() } }
+    @Test fun aprsInFrame() { demo(Function.APRS); shot("g15b_aprs_rahmen") { app.pocketspectra.ui.DigitalScreen() ; app.pocketspectra.ui.DigitalNav.select("APRS") } }
     // packet monitor at 9600 Bd: APRS, a connection (SABM, UA, I, RR) and NET/ROM
     @Test fun aprsMonitor() {
         demo(Function.APRS)

@@ -147,6 +147,21 @@ fun bandFavorite(key: String?): app.pocketspectra.data.BandPreset? =
 fun allBandPresets(): List<app.pocketspectra.data.BandPreset> = app.pocketspectra.data.BAND_PRESETS + Radio.userPresets.value
 
 /** Which decoder the Digital tab shows; the favourites in the navigation (decoders and analog bands). */
+/**
+ * A map's list sheet (ADS-B, APRS) is pulled all the way up: the digital frame, the decoder row
+ * and the screen's own header step aside, so the list gets the whole height.
+ */
+object MapSheet {
+    val expanded = androidx.compose.runtime.mutableStateOf(false)
+}
+
+/** Reports the state of a map's list sheet to [MapSheet] while the screen is shown. */
+@Composable
+internal fun ReportMapSheet(expanded: Boolean) {
+    LaunchedEffect(expanded) { MapSheet.expanded.value = expanded }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { MapSheet.expanded.value = false } }
+}
+
 object DigitalNav {
     const val MAX_FAVORITES = 3
     private val _mode = MutableStateFlow(DIGITAL_MODES[0].id)
@@ -197,8 +212,9 @@ fun DigitalScreen(fixedId: String? = null) {
     val m = digitalMode(fixedId ?: chosen) ?: DIGITAL_MODES[0]
     CompositionLocalProvider(LocalDigitalFrame provides true) {
         Column(Modifier.fillMaxSize()) {
-            DigitalFrame(m)
-            if (fixedId == null) {
+            val sheetUp by MapSheet.expanded
+            if (!sheetUp) DigitalFrame(m)
+            if (fixedId == null && !sheetUp) {
                 val list = rememberLazyListState()
                 val index = DIGITAL_MODES.indexOf(m)
                 LaunchedEffect(index) { if (index >= 0) list.animateScrollToItem((index - 1).coerceAtLeast(0)) }
@@ -236,7 +252,7 @@ private fun DigitalFrame(m: DigitalMode) {
         SpectrumSizer(
             key = m.id,
             // ADS-B: the map first, the spectrum opens with the handle
-            defaultDp = when (m.id) { "ADSB" -> 0; "DAB" -> 80; else -> 120 },
+            defaultDp = when (m.id) { "ADSB", "APRS" -> 0; "DAB" -> 80; else -> 120 },
             closedLabel = freq?.let { formatFreq(it) },
             // frequency line, spectrum, decoder row and the decoder's own start must stay visible
             maxFraction = 0.4f,

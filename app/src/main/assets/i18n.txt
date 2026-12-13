@@ -5418,6 +5418,30 @@ es Aviso: escuchar, leer o difundir mensajes ajenos está prohibido en muchos pa
 fr Remarque : écouter, lire ou transmettre des messages qui ne te sont pas destinés est interdit dans beaucoup de pays, punissable en Allemagne (§ 5, § 27 TDDDG). Les messages restent sur cet appareil. Plus : Paramètres → À propos.
 pt Aviso: ouvir, ler ou repassar mensagens alheias é proibido em muitos países e crime na Alemanha (§ 5, § 27 TDDDG). As mensagens ficam só neste aparelho. Mais: Configurações → Sobre.
 zh 提示：在许多国家收听、阅读或转发不是发给你的消息是违法的，在德国属于犯罪（TDDDG 第 5、27 条）。消息只保存在本机。详情：设置 → 关于。
+@ Mehrere Kanäle gleichzeitig
+en Several channels at once
+es Varios canales a la vez
+fr Plusieurs canaux à la fois
+pt Vários canais ao mesmo tempo
+zh 同时多个信道
+@ {0} bekannte Kanäle bis 500 kHz neben der Frequenz
+en {0} known channels within 500 kHz of the frequency
+es {0} canales conocidos a menos de 500 kHz de la frecuencia
+fr {0} canaux connus à moins de 500 kHz de la fréquence
+pt {0} canais conhecidos a menos de 500 kHz da frequência
+zh 频率 500 kHz 范围内有 {0} 个已知信道
+@ Kein weiterer bekannter Kanal bis 500 kHz neben der Frequenz
+en No other known channel within 500 kHz of the frequency
+es Ningún otro canal conocido a menos de 500 kHz de la frecuencia
+fr Aucun autre canal connu à moins de 500 kHz de la fréquence
+pt Nenhum outro canal conhecido a menos de 500 kHz da frequência
+zh 频率 500 kHz 范围内没有其他已知信道
+@ außerhalb
+en outside
+es fuera
+fr hors bande
+pt fora
+zh 超出范围
 @ Verkleinern
 en Zoom out
 es Alejar

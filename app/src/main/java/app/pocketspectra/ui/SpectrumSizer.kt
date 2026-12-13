@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,7 +65,7 @@ fun SpectrumSizer(key: String, defaultDp: Int, closedLabel: String? = null, maxF
             CompositionLocalProvider(LocalSpectrumHeight provides h.coerceAtLeast(MIN_DP).dp) { content() }
         }
         Row(
-            Modifier.fillMaxWidth().height(if (open) 18.dp else 30.dp)
+            Modifier.fillMaxWidth().height(if (open) 18.dp else 44.dp)
                 .semantics { contentDescription = if (open) tr("Spektrum kleiner oder größer ziehen, antippen schließt es") else tr("Spektrum öffnen") }
                 .clickable {
                     if (open) { lastOpen = h.coerceAtLeast(MIN_DP); h = 0f } else h = lastOpen
@@ -81,9 +82,21 @@ fun SpectrumSizer(key: String, defaultDp: Int, closedLabel: String? = null, maxF
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
         ) {
-            if (!open && closedLabel != null) Text(closedLabel, color = TextDim, fontSize = Type.Caption, modifier = Modifier.padding(end = 8.dp))
             if (open) Box(Modifier.width(40.dp).height(4.dp).background(TextDim.copy(alpha = 0.6f), RoundedCornerShape(2.dp)))
-            else Icon(Icons.Default.ExpandMore, null, Modifier.size(18.dp), tint = TextDim)
+            else Row(
+                // closed: a bar like a collapsed card, the label on the left, "Spektrum ⌄" on the right
+                Modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth().height(36.dp)
+                    .background(Surface1, RoundedCornerShape(Corner.M)).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Default.GraphicEq, null, Modifier.size(18.dp), tint = Accent)
+                Text(
+                    closedLabel ?: "", color = TextMain, fontSize = Type.Label, maxLines = 1,
+                    modifier = Modifier.padding(start = 8.dp).weight(1f),
+                )
+                Text(tr("Spektrum"), color = TextDim, fontSize = Type.Caption, maxLines = 1)
+                Icon(Icons.Default.ExpandMore, null, Modifier.size(20.dp), tint = TextDim)
+            }
         }
     }
 }

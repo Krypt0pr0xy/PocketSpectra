@@ -6222,5 +6222,21 @@
 [
 "Diesen Namen hat schon ein eingebauter Eintrag.",
 "ui/UserPresetsScreen.kt:161"
+],
+[
+"Mehrere Kanäle gleichzeitig",
+"ui/PagerScreen.kt:179"
+],
+[
+"{0} bekannte Kanäle bis 500 kHz neben der Frequenz",
+"ui/PagerScreen.kt:181"
+],
+[
+"Kein weiterer bekannter Kanal bis 500 kHz neben der Frequenz",
+"ui/PagerScreen.kt:182"
+],
+[
+"außerhalb",
+"ui/PagerScreen.kt:198"
 ]
 ]

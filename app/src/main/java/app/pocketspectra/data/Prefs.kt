@@ -215,6 +215,11 @@ class Prefs(context: Context) {
     var aprsBaud: Int
         get() = if (p.getInt("aprsBaud", 1200) == 9600) 9600 else 1200
         set(v) = p.edit().putInt("aprsBaud", v).apply()
+    /** Pager wideband: decode the known channels near the tuned one at once. */
+    var pagerWide: Boolean
+        get() = p.getBoolean("pagerWide", false)
+        set(v) = p.edit().putBoolean("pagerWide", v).apply()
+
     var pagerFreq: Long
         get() = p.getLong("pagerFreq", 439_987_500)
         set(v) = p.edit().putLong("pagerFreq", v).apply()

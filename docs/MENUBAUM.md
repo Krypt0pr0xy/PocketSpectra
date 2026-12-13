@@ -66,6 +66,7 @@ Aufbau der App (1.18.6). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Gesprächsliste (auch D-STAR, YSF)
     - Pager
       - POCSAG · FLEX
+      - Mehrere Kanäle gleichzeitig (Pegel je Kanal)
       - Bekannte Kanäle
       - Spektrum: Tippen, Ziehen
     - SSTV

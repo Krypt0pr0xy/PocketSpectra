@@ -83,6 +83,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 
 **Digital**
 - [ ] **G-01** Pager auf DAPNET 439,9875 MHz: Funkrufe kommen an
+- [ ] **G-30** Pager 147,325 MHz, „Mehrere Kanäle gleichzeitig“ ein: vier Kanäle mit Pegel; innerhalb weniger Minuten Nachrichten von mehr als einem Kanal (Kanal in der Nachricht); Akku/Temperatur im Entwicklermodus nach 10 min beobachten
 - [ ] **G-02** Bekannte Kanäle: e*Message antippen stellt die Frequenz ein
 - [ ] **G-03** SSTV-Aufnahme oder ISS-Aktion: Bild entsteht
 - [ ] **G-21** Wetterfax DWD 7880 kHz (V4 oder Direct Sampling, Sendeplan beachten): Startton startet das Bild, Rand stimmt, Stoppton beendet es; Schräglage am Bild einstellen
@@ -95,6 +96,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **G-08** In Küstennähe: AIS-Schiffe auf der Karte
 - [ ] **G-09** ACARS: Nachrichten kommen, Suche filtert
 - [ ] **G-10** APRS 144,800 MHz: Stationen auf der Karte
+- [ ] **G-31** APRS: Karte füllt fast den Bildschirm, mit einem Finger verschieben und mit zwei zoomen; Blatt unten mit dem Pfeil auf- und zuklappen; Station antippen → Details im Blatt
 - [ ] **G-19** APRS mit 9600 Bd (432,500 MHz oder ein Satellit mit 9600-Bd-Bake): Pakete erscheinen unter „Pakete“; zurück auf 1200 Bd kommen die Stationen auf 144,800 MHz wie vorher
 - [ ] **G-11** Radiosonde zur Startzeit: Position und Höhe
 - [ ] **G-12** VDL2 136,975 MHz: Nachrichten

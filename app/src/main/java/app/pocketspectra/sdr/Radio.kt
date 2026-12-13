@@ -438,6 +438,12 @@ object Radio : UsbConnector.Listener {
     val pagerFreq: StateFlow<Long> = _pagerFreq
     private val _pagerListen = MutableStateFlow(false)
     val pagerListen: StateFlow<Boolean> = _pagerListen
+    private val _pagerWide = MutableStateFlow(false)
+    /** Pager wideband switch: the known channels near the tuned one are decoded at once. */
+    val pagerWide: StateFlow<Boolean> = _pagerWide
+    private val _pagerChannels = MutableStateFlow<List<Long>>(emptyList())
+    /** Channels the pager decodes right now (one in normal mode, several in wideband). */
+    val pagerChannels: StateFlow<List<Long>> = _pagerChannels
     private val _sstvFreq = MutableStateFlow(145_800_000L)
     val sstvFreq: StateFlow<Long> = _sstvFreq
     private val _sstvDemod = MutableStateFlow(Demod.NFM)
@@ -539,6 +545,7 @@ object Radio : UsbConnector.Listener {
         _dab.update { it.copy(stations = prefs.dabStations, favorites = prefs.dabFavorites) }
         _ismFreq.value = prefs.ismFreq
         _pagerFreq.value = prefs.pagerFreq
+        _pagerWide.value = prefs.pagerWide
         _aprsFreq.value = prefs.aprsFreq
         _aprsBaud.value = prefs.aprsBaud
         _sondeFreq.value = prefs.sondeFreq
@@ -1169,6 +1176,7 @@ object Radio : UsbConnector.Listener {
             Function.ADSB -> adsb.stop()
             Function.PAGER -> {
                 pager.stop()
+                _pagerChannels.value = emptyList()
                 Engine.setAudioMuted(false)
             }
             Function.SSTV -> {
@@ -1723,7 +1731,7 @@ object Radio : UsbConnector.Listener {
     /** Whether the running function takes the narrow input now (Fokus; never while the radio scans or in WFM). */
     private fun narrowInput(scanEnded: Boolean = false): Boolean = _focus.value && when (_function.value) {
         Function.RADIO -> _analog.value.demod != Demod.WFM && (scanEnded || !scanner.running)
-        Function.PAGER -> true
+        Function.PAGER -> !_pagerWide.value  // wideband needs the whole band
         else -> false
     }
 
@@ -3026,9 +3034,18 @@ object Radio : UsbConnector.Listener {
         _pagerFreq.value = hz
         prefs.pagerFreq = hz
         if (_function.value == Function.PAGER) {
+            if (_pagerWide.value) { startPager(); return }  // other channels: start anew
             tuneShown(hz)
             pager.retune(hz)  // no restart of multimon-ng: it decodes whatever the tap delivers
+            _pagerChannels.value = listOf(hz)
         }
+    }
+
+    /** Pager wideband on/off; a running pager starts anew in the chosen mode. */
+    fun setPagerWide(on: Boolean) {
+        _pagerWide.value = on
+        prefs.pagerWide = on
+        if (_function.value == Function.PAGER) startPager()
     }
 
     /** Lets the user hear the pager channel (normally muted, the data tones are loud). */
@@ -3048,7 +3065,15 @@ object Radio : UsbConnector.Listener {
         Engine.setAudioMuted(!_pagerListen.value)
         Engine.setAnalogNarrow(narrowInput(), true)
         tuneShown(_pagerFreq.value)
-        pager.start(_pagerFreq.value)
+        val wide = if (_pagerWide.value) pagerWideChannels(_pagerFreq.value) else emptyList()
+        if (wide.size > 1) {
+            pager.retune(_pagerFreq.value)
+            pager.startWide(wide)
+            _pagerChannels.value = wide
+        } else {
+            pager.start(_pagerFreq.value)
+            _pagerChannels.value = listOf(_pagerFreq.value)
+        }
         RadioService.refresh(app)
     }
 

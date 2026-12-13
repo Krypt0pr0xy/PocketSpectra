@@ -737,6 +737,24 @@ class RadioFunctionTest {
     }
 
     /** The pager's listen switch only acts on the pager. */
+    /** Pager wideband: the known channels within 500 kHz, and the whole band from the stick. */
+    @Test fun pagerWideband() {
+        assertEquals(listOf(147_300_000L, 147_325_000L, 147_375_000L, 147_400_000L), pagerWideChannels(147_325_000))
+        assertEquals(listOf(169_650_000L, 169_700_000L), pagerWideChannels(169_700_000))
+        assertEquals(listOf(439_987_500L), pagerWideChannels(439_987_500))
+        assertEquals("a typed channel joins", listOf(147_300_000L, 147_325_000L, 147_375_000L, 147_400_000L, 147_500_000L), pagerWideChannels(147_500_000))
+        try {
+            Radio.setPagerFreq(147_325_000)
+            Radio.setPagerWide(true)
+            start(Function.PAGER)
+            val narrow = synchronized(fake.calls) { fake.calls.lastOrNull { it.name == "setAnalogNarrow" }?.args?.first() }
+            assertEquals("wideband takes the whole band", false, narrow)
+        } finally {
+            Radio.stop(); idle()
+            Radio.setPagerWide(false)
+        }
+    }
+
     @Test fun pagerListenSwitchDoesNotMuteTheRadio() {
         start(Function.RADIO)
         fake.clear()

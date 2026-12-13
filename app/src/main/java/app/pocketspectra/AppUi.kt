@@ -384,7 +384,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Strin
     val digital by app.pocketspectra.ui.DigitalNav.mode.collectAsState()
     val shownDigital = if (tab.startsWith(TAB_FAV) && !tab.startsWith(TAB_FAV + "band:")) tab.removePrefix(TAB_FAV) else if (tab == TAB_DIGITAL) digital else null
     val bandTabs = if (tab.startsWith(TAB_FAV + "band:")) setOf(tab) else emptySet()
-    val fullWidth = shownDigital == "ADSB" || ((tab == TAB_ANALOG || tab in bandTabs) && wide)
+    val fullWidth = shownDigital == "ADSB" || shownDigital == "APRS" || ((tab == TAB_ANALOG || tab in bandTabs) && wide)
     // developer mode: the receiver's technical values, on every screen but the extras
     if (tab != TAB_EXTRAS) app.pocketspectra.ui.DevPanel()
     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {

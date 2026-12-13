@@ -95,6 +95,7 @@ fun PagerScreen() {
             }
         }
         error?.let { item { Text(it, color = Bad) } }
+        item { PagerWideRow(freq, active) }
         if (!inFrame) item { PagerSpectrum() }
         item { SectionTitle(tr("Bekannte Kanäle")) }
         items(PAGER_PRESETS, key = { "preset-${it.freq}" }) { p ->
@@ -154,6 +155,57 @@ fun PagerScreen() {
     }
 }
 
+/**
+ * Wideband switch: the known channels within 500 kHz of the tuned one are decoded at once
+ * (CH F1–F4, 147.300–147.400 MHz, together). While it runs, each channel with its level.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PagerWideRow(freq: Long, active: Boolean) {
+    val wide by Radio.pagerWide.collectAsState()
+    val running by Radio.pagerChannels.collectAsState()
+    val chosen = app.pocketspectra.sdr.pagerWideChannels(freq)
+    var levels by androidx.compose.runtime.remember { mutableStateOf(FloatArray(0)) }
+    androidx.compose.runtime.LaunchedEffect(active, wide, running) {
+        while (active && wide && running.size > 1) {
+            levels = runCatching { app.pocketspectra.sdr.Engine.pagerLevels() }.getOrDefault(FloatArray(0))
+            kotlinx.coroutines.delay(1000)
+        }
+    }
+    Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Mehrere Kanäle gleichzeitig"), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (chosen.size > 1) tr("{0} bekannte Kanäle bis 500 kHz neben der Frequenz", chosen.size)
+                        else tr("Kein weiterer bekannter Kanal bis 500 kHz neben der Frequenz"),
+                        color = TextDim, fontSize = Type.Caption,
+                    )
+                }
+                androidx.compose.material3.Switch(checked = wide, onCheckedChange = { Radio.setPagerWide(it) })
+            }
+            if (wide && chosen.size > 1) {
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(top = 4.dp),
+                ) {
+                    val shown = if (active && running.size > 1) running else chosen
+                    shown.forEachIndexed { i, hz ->
+                        val lv = levels.getOrNull(i)
+                        val label = formatMhz(hz, 4) + when {
+                            !active || lv == null -> ""
+                            lv <= -199f -> " · " + tr("außerhalb")
+                            else -> String.format(app.pocketspectra.i18n.I18n.locale, " · %.0f dB", lv)
+                        }
+                        Badge(label, if (hz == freq) Accent else TextDim)
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** One page: time, protocol, address (RIC), function and text. */
 @Composable
 private fun MessageCard(m: PagerMessage) {
@@ -170,7 +222,10 @@ private fun MessageCard(m: PagerMessage) {
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Text(SimpleDateFormat("dd.MM. HH:mm", app.pocketspectra.i18n.I18n.locale).format(Date(m.time)), color = TextDim, fontSize = Type.Hint, maxLines = 1)
+                Text(
+                    SimpleDateFormat("dd.MM. HH:mm", app.pocketspectra.i18n.I18n.locale).format(Date(m.time)) + "\n" + formatMhz(m.freqHz, 4),
+                    color = TextDim, fontSize = Type.Hint, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                )
             }
             if (m.text.isNotBlank()) {
                 Text(m.text, fontSize = Type.Lead, modifier = Modifier.padding(top = 6.dp))
