@@ -119,8 +119,13 @@ internal enum class Layout { PHONE, PHONE_LANDSCAPE, TABLET }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun App() {
-    val favorites by app.pocketspectra.ui.DigitalNav.favorites.collectAsState()
-    remember { app.pocketspectra.ui.DigitalNav.load(Radio.function.value); app.pocketspectra.ui.DevPanelState.load() }
+    // the stored decoder, favourites and developer mode load once, before the first read: the first
+    // frame already has the favourite tabs (a stored favourite tab opens directly, not Digital first)
+    val favorites by remember {
+        app.pocketspectra.ui.DigitalNav.load(Radio.function.value)
+        app.pocketspectra.ui.DevPanelState.load()
+        app.pocketspectra.ui.DigitalNav.favorites
+    }.collectAsState()
     var tabKey by rememberSaveable { mutableStateOf(Radio.prefs.mainView) }
     val tabs = tabs(favorites)
     // a favourite taken out of the navigation: back to Digital
