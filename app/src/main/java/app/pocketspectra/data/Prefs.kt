@@ -67,6 +67,10 @@ class Prefs(context: Context) {
     var gain: Int  // tenth dB, -1 = auto
         get() = p.getInt("gain", -1)
         set(v) = p.edit().putInt("gain", v).apply()
+    /** What gain "Automatisch" runs: per function, always the stick's AGC, always the app's control. */
+    var gainMode: app.pocketspectra.sdr.GainMode
+        get() = app.pocketspectra.sdr.GainMode.parse(p.getString("gain_mode", null))
+        set(v) = p.edit().putString("gain_mode", v.name).apply()
     var ppm: Int
         get() = p.getInt("ppm", 0)
         set(v) = p.edit().putInt("ppm", v).apply()

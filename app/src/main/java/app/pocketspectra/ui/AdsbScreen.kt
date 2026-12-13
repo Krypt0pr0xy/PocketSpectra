@@ -87,6 +87,7 @@ fun AdsbScreen() {
     val tracks by Radio.adsb.tracks.collectAsState()
     val rate by Radio.adsb.messageRate.collectAsState()
     val autoGain by Radio.autoGainDb.collectAsState()
+    val gainStick by Radio.gainStick.collectAsState()
     val error by Radio.adsb.error.collectAsState()
     val allInfos by Radio.aircraftDb.infos.collectAsState()
     val routes by Radio.aircraftDb.routes.collectAsState()
@@ -118,7 +119,7 @@ fun AdsbScreen() {
             FilterChip(selected = view == 1, onClick = { view = 1; Radio.prefs.adsbView = 1 }, label = { Text(tr("Radar"), maxLines = 1, softWrap = false) })
         }
         Text(
-            if (active) "${countOf(aircraft.size, tr("Flugzeug"), tr("Flugzeuge"))} · ${countOf(rate.toInt(), tr("Nachricht"), tr("Nachrichten"))}/s" + (autoGain?.let { " · " + tr("Gain auto {0} dB", Math.round(it)) } ?: "") else tr("1090 MHz · ADS-B · Antenne ca. 7 cm, frei am Fenster"),
+            if (active) "${countOf(aircraft.size, tr("Flugzeug"), tr("Flugzeuge"))} · ${countOf(rate.toInt(), tr("Nachricht"), tr("Nachrichten"))}/s" + (if (gainStick) " · " + tr("Gain auto (Stick)") else autoGain?.let { " · " + tr("Gain auto {0} dB", Math.round(it)) } ?: "") else tr("1090 MHz · ADS-B · Antenne ca. 7 cm, frei am Fenster"),
             color = TextDim, fontSize = Type.Caption, maxLines = 1,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
         )

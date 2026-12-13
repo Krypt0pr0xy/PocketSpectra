@@ -64,6 +64,8 @@ class RadioFunctionTest {
         Radio.setPagerListen(false)
         fake.clear()
         filterBefore = Radio.settings.value.spurFilter
+        // the gain tests here are about the app's own control; gainModePerFunction sets "Automatisch" itself
+        if (Radio.settings.value.gainMode != GainMode.APP) Radio.updateSettings { it.copy(gainMode = GainMode.APP) }
     }
 
     /** The automatic interference filter as it was before the test: no test depends on its default or changes it for the next. */
@@ -467,6 +469,106 @@ class RadioFunctionTest {
             listOf("centerFrequency", "sampleRate", "tunerFilter", "takeLevel").forEach { fake.answers.remove(it) }
             clearStick()
             Radio.stop(); idle()
+        }
+    }
+
+    /**
+     * "Automatisch" per function: UKW (WFM) runs the stick's AGC (the engine gets the value for
+     * tuner AGC, the app's control stops), NFM the app's control (an acquisition); switching the
+     * demodulator switches between them, also without a function change. "Stick" and "App" force
+     * one everywhere, a fixed value overrides all three. What the app's control stored is not
+     * touched while the stick regulates.
+     */
+    @Test fun gainModePerFunction() {
+        stickWithBand({ -60.0 }, { 98_000_000L })
+        deviceKey.set(Radio, "mode-stick")
+        val modeBefore = Radio.settings.value.gainMode
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO, gainMode = GainMode.AUTO) }
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            ticks(3_000)
+            assertEquals("NFM: the app", false, Radio.gainStick.value)
+            assertNotEquals(Engine.GAIN_AUTO, fake.last("setGain"))
+            val stored = Radio.prefs.autoGainFor("mode-stick", "RADIO:NFM")
+            assert(stored != null) { "the app's gain stored" }
+            Radio.setDemod(Demod.WFM)
+            ticks(300)
+            assertEquals("WFM: the stick", true, Radio.gainStick.value)
+            assertEquals(Engine.GAIN_AUTO, fake.last("setGain"))
+            assertEquals(null, Radio.autoGainDb.value)
+            ticks(5_000)
+            assertEquals("the stick's AGC is left alone", Engine.GAIN_AUTO, fake.last("setGain"))
+            assertEquals("stored gain untouched", stored, Radio.prefs.autoGainFor("mode-stick", "RADIO:NFM"))
+            assertEquals("nothing stored for WFM", null, Radio.prefs.autoGainFor("mode-stick", "RADIO:WFM"))
+            Radio.setDemod(Demod.NFM)
+            ticks(150)
+            assertEquals("back to the app: it acquires", true, control().acquiring)
+            assertEquals(false, Radio.gainStick.value)
+            // forced: the app on WFM, the stick on NFM
+            Radio.updateSettings { it.copy(gainMode = GainMode.STICK) }
+            ticks(300)
+            assertEquals(true, Radio.gainStick.value)
+            assertEquals(Engine.GAIN_AUTO, fake.last("setGain"))
+            Radio.updateSettings { it.copy(gainMode = GainMode.APP) }
+            Radio.setDemod(Demod.WFM)
+            ticks(300)
+            assertEquals(false, Radio.gainStick.value)
+            assertNotEquals(Engine.GAIN_AUTO, fake.last("setGain"))
+            // a fixed value overrides every position
+            Radio.updateSettings { it.copy(gain = 280, gainMode = GainMode.STICK) }
+            ticks(300)
+            assertEquals(280, fake.last("setGain"))
+            assertEquals(false, Radio.gainStick.value)
+        } finally {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO, gainMode = modeBefore) }
+            Radio.setDemod(Demod.NFM)
+            clearStick()
+        }
+    }
+
+    /** A tuner without AGC (FC0012): "Stick" would do nothing there, so the app regulates and says so. */
+    @Test fun gainModeOnATunerWithoutAgc() {
+        stickWithBand({ -60.0 }, { 98_000_000L }, gains = listOf(-99, -40, 71, 179, 192))
+        set(Radio, "_device", DeviceState.Connected("Generic RTL2832U, Tuner FC0012", listOf(-99, -40, 71, 179, 192)))
+        val modeBefore = Radio.settings.value.gainMode
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO, gainMode = GainMode.STICK) }
+            Radio.setDemod(Demod.WFM)
+            start(Function.RADIO)
+            ticks(300)
+            assertEquals(false, Radio.gainStick.value)
+            assertEquals(true, Radio.stickAgcMissing.value)
+            assertNotEquals(Engine.GAIN_AUTO, fake.last("setGain"))
+        } finally {
+            Radio.updateSettings { it.copy(gainMode = modeBefore) }
+            Radio.setDemod(Demod.NFM)
+            clearStick()
+        }
+    }
+
+    /** DAB+ search with the stick's AGC: no acquisition per channel, the decoder is not restarted for a gain, the gain stays the tuner's AGC. */
+    @Test fun dabSearchWithTheStick() {
+        var center = 174_928_000L
+        stickWithBand({ c -> if (c == 174_928_000L) -45.0 else -90.0 }, { center })
+        fake.answers["dabTune"] = { a -> center = a[0] as Long; null }
+        val modeBefore = Radio.settings.value.gainMode
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO, gainMode = GainMode.AUTO) }
+            set(Radio, "_function", Function.DAB)
+            set(Radio, "_dab", Radio.dab.value.copy(channel = "5A", scanning = true))
+            Radio::class.java.getDeclaredMethod("applyGain").apply { isAccessible = true }.invoke(Radio)
+            assertEquals(true, Radio.gainStick.value)
+            fake.clear()
+            scanTune(176_640_000L)
+            assertEquals("tuned once, no restart for a gain", 1, fake.count("dabTune"))
+            assertEquals("no gain set by the app", 0, synchronized(fake.calls) { fake.calls.count { it.name == "setGain" && it.args[0] != Engine.GAIN_AUTO } })
+        } finally {
+            set(Radio, "_dab", Radio.dab.value.copy(scanning = false, channel = ""))
+            set(Radio, "_function", Function.IDLE)
+            Radio.updateSettings { it.copy(gainMode = modeBefore) }
+            fake.answers.remove("dabTune")
+            clearStick()
         }
     }
 
