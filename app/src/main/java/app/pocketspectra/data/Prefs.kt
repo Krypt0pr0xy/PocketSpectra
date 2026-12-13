@@ -88,6 +88,14 @@ class Prefs(context: Context) {
      */
     private fun autoGainKey(device: String, where: String) = "autoGain2_" + device.hashCode().toUInt().toString(16) + "_" + where
 
+    /** Deletes the stored gains of up to 1.17.1 ("autoGain_…"), once. */
+    fun dropOldAutoGains() {
+        if (p.getBoolean("gain_old_dropped", false)) return
+        val e = p.edit()
+        p.all.keys.filter { it.startsWith("autoGain_") }.forEach { e.remove(it) }
+        e.putBoolean("gain_old_dropped", true).apply()
+    }
+
     /** Set once the former app-wide correction was handed to the first stick (1.4). */
     var ppmMigrated: Boolean
         get() = p.getBoolean("ppm_migrated", false)

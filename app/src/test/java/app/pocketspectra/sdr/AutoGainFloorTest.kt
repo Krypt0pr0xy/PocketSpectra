@@ -85,7 +85,7 @@ class AutoGainFloorTest {
         }
     }
 
-    /** Upgrading from 1.17.1 with 49.6 dB stored: the stored values are no longer read (Prefs key "autoGain2_"); from the top step the floor is found too. */
+    /** Upgrading from 1.17.1 with 49.6 dB stored: the stored values are no longer read (Prefs key "autoGain2_"), Radio starts at most 6 dB over the profile's start; started at the top, the control cannot tell and does not store it. */
     @Test
     fun fromTheTopStep() {
         val s = sim(496)
@@ -94,6 +94,8 @@ class AutoGainFloorTest {
         // nothing tells the control that 49.6 dB is useless here (it cannot step up to see the floor);
         // it stays, which is why the stored values of 1.17.1 are not read again
         assertEquals(496, s.ag.bandTenth)
+        // but such a gain, never shown to help, is not stored for the next start
+        assertEquals(null, s.ag.storeTenth)
     }
 
     /** At 2.4 MS/s the noise lies over the floor and follows the gain: the band's own gain as before (the top step on a quiet band). */

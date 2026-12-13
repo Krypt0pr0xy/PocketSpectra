@@ -311,9 +311,10 @@ class RadioFunctionTest {
             assertEquals("5A's gain stored", before, stored)
             set(Radio, "_dab", Radio.dab.value.copy(scanning = true))
             fake.clear()
+            Engine.setGain(before)  // the fake reads the gain from its last call: the tuner still has it
             scanTune(176_640_000L)
             assertEquals("decoder started again at the new gain", 2, fake.count("dabTune"))
-            assert((fake.last("setGain") as Int) > before + 100) { "$before -> ${fake.last("setGain")}" }
+            assert((fake.last("setGain") as Int) > before + 100) { "$before -> ${fake.last("setGain")}: ${synchronized(fake.calls) { fake.calls.filter { it.name == "setGain" || it.name == "dabTune" || it.name == "setTunerFilterWhole" }.map { it.name + it.args } }}" }
             assertEquals("the scan's gain is not stored for $where", stored, Radio.prefs.autoGainFor("fake-stick", where))
             set(Radio, "_dab", Radio.dab.value.copy(scanning = false))  // scan over, 5B still tuned
             ticks(60_000)
@@ -477,6 +478,7 @@ class RadioFunctionTest {
         var level = -80.0
         stickWithBand({ level }, { 145_000_000L })
         try {
+            Radio.setDemod(Demod.NFM)  // the analog profile without UKW's ceiling
             Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
             start(Function.RADIO)
             ticks(3_000)

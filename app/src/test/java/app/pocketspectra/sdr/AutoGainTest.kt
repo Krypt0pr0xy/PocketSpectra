@@ -147,8 +147,8 @@ class AutoGainTest {
         ag.acquire(0)
         assertNull(ag.step(doubleArrayOf(0.0, -60.0, 0.0), 150, gains, 300))     // no samples yet (engine skips the old ones)
         assertNull(ag.step(doubleArrayOf(0.4, -1.0, 1e5), 300, gains, 300))      // first one with samples: dropped
-        for (t in 450L..750L step 150) assertNull(ag.step(doubleArrayOf(0.0, -45.0, 1e5), t, gains, 300))
-        assertEquals(445, ag.step(doubleArrayOf(0.0, -45.0, 1e5), 900, gains, 300))  // 600 ms measured: up by 14.5 dB at once
+        for (t in 450L..750L step 150) assertNull(ag.step(doubleArrayOf(0.0, -40.0, 1e5), t, gains, 300))
+        assertEquals(402, ag.step(doubleArrayOf(0.0, -40.0, 1e5), 900, gains, 300))  // 600 ms measured: up by 11 dB at once (over the engine's floor)
         assertTrue(ag.acquiring)  // and measures again
     }
 

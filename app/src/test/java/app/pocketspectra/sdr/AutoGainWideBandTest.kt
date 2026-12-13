@@ -153,14 +153,17 @@ class AutoGainWideBandTest {
     fun capIsRenewedWhenItHolds() {
         val p = AutoGain.ANALOG
         val band = Band({ listOf(-60.0) }, { t -> if (t < 120_000) listOf(-30.0) else emptyList() })
-        val r = run(p, band, 2_400_000, 300)
+        val r = run(p, band, 3_000_000, 300)
         println("WIDE | neighbour off after 2 min | end ${r.gain / 10.0} | changes ${r.changes}")
         // the station inside the filter is the band's own level now: up to where it reaches the window's lower edge
         val high = stepFor(db(listOf(-60.0, -76.0)), p.lowDbfs)
         assertTrue("end ${r.gain}, expected near $high", r.gain >= high)
-        assertTrue("up within ${AutoGain.CAP_RECHECK_MS / 1000 + 120} s: ${r.changes}", r.changes.any { it.first <= 120_000 + AutoGain.CAP_RECHECK_MS + 120_000 && it.second >= high })
+        // the first re-measurement (a hold after the acquisition, the neighbour still there) did not
+        // raise the cap, so the next waits twice as long: up after about 21 minutes
+        val due = 90_000 + 2 * AutoGain.CAP_RECHECK_MS + 120_000
+        assertTrue("up within ${due / 1000} s: ${r.changes}", r.changes.any { it.first <= due && it.second >= high })
         // then up step by step (beyond the band's acquired gain), and no more: no measurement of the
         // whole band at the rate of the decisions
-        assertTrue("changes ${r.changes}", r.changes.size <= 15 && r.changes.count { it.first > 900_000 } == 0)
+        assertTrue("changes ${r.changes}", r.changes.size <= 15 && r.changes.count { it.first > due + 120_000 } == 0)
     }
 }

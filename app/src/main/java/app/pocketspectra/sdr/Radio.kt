@@ -485,6 +485,7 @@ object Radio : UsbConnector.Listener {
     fun init(ctx: Context) {
         app = ctx.applicationContext
         prefs = Prefs(app)
+        prefs.dropOldAutoGains()
         usb = UsbConnector(app, this)
         rtl433 = Rtl433Runner(app)
         adsb = AdsbRunner(app, scope)
@@ -1929,7 +1930,7 @@ object Radio : UsbConnector.Listener {
         if (!Engine.loaded) return
         val s = _settings.value
         val f = _function.value
-        val profile = AutoGain.profileFor(f)
+        val profile = AutoGain.profileFor(f, _analog.value.demod)
         val gains = controlGains()
         autoGainDirect = directSamplingActive()
         if (s.gain != Engine.GAIN_AUTO || profile == null || gains.isEmpty() || _playback.value != null || autoGainDirect) {
@@ -1946,7 +1947,9 @@ object Radio : UsbConnector.Listener {
         autoGainWhere = where
         val stored = deviceKey?.let { prefs.autoGainFor(it, where) }
         autoGainStored = stored
-        autoGainTenth = AutoGain.nearest(gains, stored ?: profile.startTenthDb)
+        // never higher than the floor bound and the profile's ceiling: a stored high gain is probed
+        // up to again by the acquisition (only where the level follows), never kept blindly
+        autoGainTenth = AutoGain.nearest(gains, minOf(stored ?: profile.startTenthDb, profile.startTenthDb + AutoGain.FLOOR_RISE_TENTH, profile.ceilTenth))
         Engine.setGain(autoGainTenth)
         Engine.takeLevel()  // drop what was measured with the old gain
         _autoGainDb.value = autoGainTenth / 10f
@@ -2005,6 +2008,7 @@ object Radio : UsbConnector.Listener {
             // the engine skips the samples from before the change itself (flushSettling, restartLevel)
             val far = rate != autoGainRate || (center != autoGainCenter && (f == Function.DAB || kotlin.math.abs(center - autoGainCenter) > GAIN_ACQUIRE_HZ))
             if (filter != autoGainFilter) autoGainFilterRestarts++
+            val moved = kotlin.math.abs(center - autoGainCenter)
             autoGainCenter = center
             autoGainRate = rate
             autoGainFilter = filter
@@ -2021,6 +2025,12 @@ object Radio : UsbConnector.Listener {
                 val widened = filter > autoGainFilterTop
                 if (widened) autoGainFilterTop = filter
                 ag.frontEndChanged(now, widened)
+                // beyond the half-width the stick samples: other stations around it, the whole band
+                // is measured again behind a narrowed filter (the cap may only come down)
+                if (moved > GAIN_REMEASURE_HZ && Engine.tunerFilter().getOrElse(0) { -1 } == 1) {
+                    ag.retuned(now)
+                    setGainWide(ag.wantsWide)
+                }
             }
             return
         }
@@ -2041,8 +2051,12 @@ object Radio : UsbConnector.Listener {
 
     /** Opens the tuner filter for the gain control's measurement of the whole band, or gives it back; at once, not at the next poll. */
     private fun setGainWide(on: Boolean) {
-        if (gainWide == on) return
-        gainWide = on
+        // opened only where the filter is narrowed now: elsewhere (DAB+, ADS-B, 240 kS/s, rtl_tcp,
+        // other tuners, the switch off) the readings already are the whole band, and a toggle
+        // would only cost a restart of the measurement
+        val want = on && (gainWide || Engine.tunerFilter().getOrElse(0) { -1 } == 1)
+        if (gainWide == want) return
+        gainWide = want
         syncTunerWhole()
     }
 
@@ -2056,7 +2070,7 @@ object Radio : UsbConnector.Listener {
     private fun storeAutoGain(ag: AutoGain, f: Function, dabScan: Boolean) {
         if (ag.acquiring || dabScan) return
         if (f == Function.DAB && Engine.centerFrequency() != dabChannelFreq(_dab.value.channel)) return
-        val band = ag.bandTenth ?: return
+        val band = ag.storeTenth ?: return
         if (band == autoGainStored) return
         val key = deviceKey ?: return
         prefs.setAutoGainFor(key, autoGainWhere, band)
@@ -3814,6 +3828,9 @@ object Radio : UsbConnector.Listener {
      * the steps of a search or of tuning within a band only restart the measurement.
      */
     private const val GAIN_ACQUIRE_HZ = 5_000_000L
+
+    /** A retune by more than this (about the half-width a 1.92 MS/s stick samples) measures the whole band again for the gain control's cap. */
+    private const val GAIN_REMEASURE_HZ = 900_000L
     /**
      * DAB+ scan: acquisition rounds per channel. Two find any channel from any gain (a 20 dB drop
      * on clipping, then the jump); tracking refines on the channel that is then played.
