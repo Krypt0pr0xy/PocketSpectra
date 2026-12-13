@@ -101,7 +101,10 @@ fun PagerScreen() {
                 markerWidthHz = 12_500,
                 zoom = if (focus) focusZoom(a.sampleRate, 12_500) else 8f,
             )
-            FocusChip(Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp))
+            Row(Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (active) MarkSpurButton(freq, 12_500)
+                FocusChip()
+            }
           }
         }
         item { SectionTitle(tr("Bekannte Kanäle")) }

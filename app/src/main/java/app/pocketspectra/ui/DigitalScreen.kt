@@ -26,6 +26,7 @@ fun DigitalScreen() {
     val fn by Radio.function.collectAsState()
     // tabs in order, each with the functions it runs
     val tabs = listOf(
+        tr("Sensoren") to setOf(Function.ISM), tr("DMR / dPMR / M17") to setOf(Function.DIGIVOICE),
         tr("Pager") to setOf(Function.PAGER), "SSTV" to setOf(Function.SSTV), tr("Fax") to setOf(Function.FAX), "RTTY" to setOf(Function.RTTY),
         tr("Satelliten") to setOf(Function.WXSAT, Function.LRPT), "AIS" to setOf(Function.AIS), "ACARS" to setOf(Function.ACARS),
         "APRS" to setOf(Function.APRS), tr("Sonden") to setOf(Function.SONDE), "VDL2" to setOf(Function.VDL2), "FT8" to setOf(Function.FT8),
@@ -41,20 +42,22 @@ fun DigitalScreen() {
         }
         Box(Modifier.weight(1f)) {
             when (sub) {
-                0 -> PagerScreen()
-                1 -> SstvScreen()
-                2 -> FaxScreen()
-                3 -> RttyScreen()
-                4 -> SatelliteScreen()
-                5 -> AisScreen()
-                6 -> AcarsScreen()
-                7 -> AprsScreen()
-                8 -> SondeScreen()
-                9 -> Vdl2Screen()
-                10 -> Ft8Screen()
-                11 -> Dcf77Screen()
-                12 -> TetraScreen()
-                13 -> TetrapolScreen()
+                0 -> IsmScreen()
+                1 -> DigitalVoiceScreen()
+                2 -> PagerScreen()
+                3 -> SstvScreen()
+                4 -> FaxScreen()
+                5 -> RttyScreen()
+                6 -> SatelliteScreen()
+                7 -> AisScreen()
+                8 -> AcarsScreen()
+                9 -> AprsScreen()
+                10 -> SondeScreen()
+                11 -> Vdl2Screen()
+                12 -> Ft8Screen()
+                13 -> Dcf77Screen()
+                14 -> TetraScreen()
+                15 -> TetrapolScreen()
                 else -> P25Screen()
             }
         }

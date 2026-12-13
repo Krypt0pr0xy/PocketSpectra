@@ -107,7 +107,7 @@ val BAND_PLAN: List<Band> = listOf(
     Band(N("70-cm-Band"), 430 * M, 440 * M, BandCategory.AMATEUR, Demod.NFM, 12_500, 12_500, 438 * M, N("Relais 438,6–439,4")),
     Band(N("Amateursatelliten"), 435 * M, 438 * M, BandCategory.SATELLITE, Demod.NFM, 5_000, 12_500, 436 * M),
     Band("LPD 433", 433_050 * k, 434_790 * k, BandCategory.CITIZEN, Demod.NFM, 25_000, 12_500, 433_075 * k, N("69 Kanäle, Handfunkgeräte")),
-    Band("ISM 433", 433_850 * k, 434_000 * k, BandCategory.DIGITAL, Demod.NFM, 25_000, 25_000, 433_920 * k, N("Wettersensoren, Fernbedienungen (Tab 433 MHz)")),
+    Band("ISM 433", 433_850 * k, 434_000 * k, BandCategory.DIGITAL, Demod.NFM, 25_000, 25_000, 433_920 * k, N("Wettersensoren, Fernbedienungen (Digital → Sensoren)")),
     Band(N("DAPNET Funkruf"), 439_975 * k, 440 * M, BandCategory.DIGITAL, Demod.NFM, 12_500, 12_500, 439_987_500, N("POCSAG (Digital → Pager)")),
     Band(N("Betriebsfunk 70 cm"), 440 * M, 470 * M, BandCategory.UTILITY, Demod.NFM, 12_500, 12_500, 450 * M),
     Band("PMR446", 446 * M, 446_200 * k, BandCategory.CITIZEN, Demod.NFM, 12_500, 12_500, 446_006_250, N("16 Kanäle, Handfunkgeräte")),

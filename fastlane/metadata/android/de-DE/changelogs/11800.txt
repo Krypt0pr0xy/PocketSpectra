@@ -1,0 +1,4 @@
+• Störfilter wieder da (Schalter): Störlinien automatisch erkennen, von Hand markieren per „Störung“ – nie auf dem Träger.
+• Neu: Werksabgleich. Mit 50-Ω-Abschluss statt Antenne lernt der Stick in ca. 5 Minuten seine eigenen Störlinien; danach hält das Tunerfilter sie fern, ohne ein Signal zu verlieren.
+• Bereiche neu: Analog, Digital, DAB+, ADS-B, Extras. „433 MHz“ heißt „Sensoren“ und liegt mit DMR/dPMR/M17 unter Digital.
+• Einstellungen: Häufiges oben, Darstellung und Sprache unten.
