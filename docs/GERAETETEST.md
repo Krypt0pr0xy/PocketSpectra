@@ -12,7 +12,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 **Allgemein**
 - [ ] **A-01** Einstellungen → Sprache → English: alles sofort Englisch; zurück auf Deutsch
 - [ ] **A-02** Stick anstecken: Erlaubnis, „Stick bereit“; Stick kurz ziehen und wieder stecken: verbindet selbst neu
-- [ ] **A-03** Einstellungen → Netzwerk (rtl_tcp) → Verbinden: Radio läuft über WLAN
+- [ ] **A-03** Einstellungen → Netzwerk (rtl_tcp) → Verbinden: Radio läuft über WLAN; **(neu)** „Trennen“: Empfang stoppt, rtl_tcp am Server ist frei (ein zweites Gerät kann sich verbinden), „Verbinden“ oder ein Start verbindet wieder
 - [ ] **A-04** Radio starten, Bildschirm sperren: Ton läuft, Sperrbildschirm zeigt Sender und Knöpfe; Kopfhörertaste „weiter“ wechselt den Sender
 - [ ] **A-05** Bei Radio, DAB+ und ADS-B steht oben „SNR … dB“
 - [ ] **A-06** Handy quer drehen: Leiste links, nichts abgeschnitten

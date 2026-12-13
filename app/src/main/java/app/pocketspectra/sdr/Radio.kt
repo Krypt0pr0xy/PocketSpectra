@@ -959,6 +959,25 @@ object Radio : UsbConnector.Listener {
         }
     }
 
+    /**
+     * Closes the rtl_tcp connection by hand (button "Trennen"), so another client can use the
+     * server's stick. Reception stops; a later start or "Verbinden" connects again.
+     */
+    fun disconnectNet() {
+        if (!_source.value.network) return
+        AppLog.i("rtl_tcp: von Hand getrennt")
+        val previous = recoverJob
+        stop()
+        previous?.cancel()
+        cancelPark()
+        scope.launch(Dispatchers.Main) {
+            previous?.join()
+            withContext(Dispatchers.IO) { Engine.close() }
+            netParked = false
+            _device.value = DeviceState.NoDevice
+        }
+    }
+
     // ------------------------------------------------------------------ recordings
 
     /** Records what is heard (radio, DAB+) as WAV; the name contains the station. */

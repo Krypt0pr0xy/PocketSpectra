@@ -7044,6 +7044,12 @@ es Reconectar
 fr Reconnecter
 pt Reconectar
 zh 重新连接
+@ Trennen
+en Disconnect
+es Desconectar
+fr Déconnecter
+pt Desconectar
+zh 断开
 @ Stick an einem anderen Rechner mit rtl_tcp (rtl_tcp -a 0.0.0.0), im selben Netz. Sensoren, Meteor, ACARS gehen auch über schwaches WLAN; Analog, DAB+, ADS-B brauchen bis 40 Mbit/s. Kein Passwort: nur im eigenen Netz.
 en Stick on another computer running rtl_tcp (rtl_tcp -a 0.0.0.0), on the same network. Sensors, Meteor, ACARS work over weak Wi-Fi; Analogue, DAB+, ADS-B need up to 40 Mbit/s. No password: own network only.
 es Stick en otro ordenador con rtl_tcp (rtl_tcp -a 0.0.0.0), en la misma red. Sensores, Meteor y ACARS van con Wi-Fi débil; Analógico, DAB+ y ADS-B necesitan hasta 40 Mbit/s. Sin contraseña: solo en tu red.

@@ -5,11 +5,11 @@ fr Gain auto (clé)
 pt Ganho auto (stick)
 zh 增益自动（接收器）
 #1496
-en Who regulates
-es Quién regula
-fr Qui régule
-pt Quem regula
-zh 由谁调节
+en Gain control
+es Control de ganancia
+fr Contrôle du gain
+pt Controle de ganho
+zh 增益控制
 #1497
 en Per function
 es Según la función

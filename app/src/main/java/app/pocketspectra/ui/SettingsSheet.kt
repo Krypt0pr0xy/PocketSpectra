@@ -371,6 +371,11 @@ private fun StickSource(dev: DeviceState) {
         FilledTonalButton(enabled = canConnect, onClick = { Radio.setSource(true, host, portNum!!) }, modifier = Modifier.padding(top = 8.dp)) {
             Text(if (same && dev is DeviceState.Connected) tr("Neu verbinden") else tr("Verbinden"))
         }
+        val linked = dev is DeviceState.Connected || dev is DeviceState.Connecting || dev is DeviceState.Reconnecting
+        if (linked) {
+            Spacer(Modifier.width(8.dp))
+            androidx.compose.material3.OutlinedButton(onClick = { Radio.disconnectNet() }, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Trennen")) }
+        }
         status?.let { (t, c) ->
             Text(t, color = c, fontSize = Type.Label, modifier = Modifier.padding(start = 12.dp, top = 8.dp).weight(1f))
         }
