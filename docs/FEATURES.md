@@ -70,7 +70,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 ## Flugzeuge
 
 - **ADS-B** auf 1090 MHz: Liste aller Flugzeuge mit Rufzeichen, Höhe, Geschwindigkeit, Kurs, Steigrate und Squawk.
-- **Karte** mit Flugspuren (Farbe nach Höhe), eingebauter Grundkarte offline und ladbaren Offline-Straßenkarten.
+- **Karte** mit Flugspuren (Farbe nach Höhe), eingebauter Grundkarte offline und ladbaren Offline-Straßenkarten; ein Knopf setzt sie zurück auf den eigenen Standort (auch auf den Karten von AIS, APRS und Sonden).
 - **Radar** mit Entfernung und Richtung zum eigenen Standort.
 - **Foto, Typ, Kennzeichen, Airline und Route** (online, nur wenn eingeschaltet).
 - **Notfall-Codes** 7500/7600/7700 rot markiert; SNR je Flugzeug.
@@ -150,6 +150,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 
 - Kein Konto, kein Tracking, keine Werbung.
 - Alle Decoder laufen auf dem Gerät. Ins Internet geht die App nur für Kartenkacheln, Satelliten-Bahndaten, Offline-Karten, – erst nach dem Einschalten – die Flugzeugabfrage, auf Tipp „Pulse online“ (triq.org im Browser, mit den Pulsdaten in der Adresse) den rtl_tcp-Server, den du einträgst oder antippst, und auf Tipp Projektseiten unter „Lizenzen und Quellcode“ (im Browser); die Testversion vom Branch `apk` prüft außerdem beim Start auf Updates (abschaltbar). Im eigenen lokalen Netz sucht die App einmal beim Start ohne Stick und auf Knopfdruck nach rtl_tcp-Servern. Welche Dienste wann was erhalten, steht in der App unter *Einstellungen → Über*.
+- Der Standort bleibt auf dem Gerät; neu bestimmt wird er nur auf Tipp auf „Zum eigenen Standort“ auf einer Karte (einmal, über den Standortdienst des Geräts, ungefähr).
 - Fehlerbericht nur auf Knopfdruck und ohne Standort, Serveradressen und Nachrichten.
 - Quelloffen (GPL), alle Fremdbibliotheken mit Lizenz unter *Einstellungen → Über → Lizenzen*.
 - Rechtlicher Hinweis unter *Einstellungen → Über → Rechtliches*: allgemein und am Beispiel Deutschlands; was die Gesetze von elf europäischen Ländern sagen, steht in [RECHTSLAGE.md](RECHTSLAGE.md).

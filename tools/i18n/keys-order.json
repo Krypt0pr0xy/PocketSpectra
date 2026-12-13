@@ -6054,5 +6054,41 @@
 [
 "Belegter Kanal: kurze Prüfung, ein Gespräch so lange es dauert. Der Anfang legt das Raster fest: auf den ersten Kanal setzen.",
 "ui/DigitalVoiceScreen.kt:360"
+],
+[
+"Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät, ausgenommen das, was oben unter „Internetzugriffe“ als gesendet genannt ist; die Flugzeugabfrage ist ausgeschaltet, bis du sie einschaltest. Dein Standort (Satelliten, Entfernungen, Karten) bleibt auf dem Gerät; neu bestimmt nur über „Zum eigenen Standort“ auf einer Karte, einmal per Standortdienst des Geräts (der dafür online gehen kann).",
+"ui/About.kt:184"
+],
+[
+"Kein Standort bekannt. Eingeben: Digital → Satelliten → Standort.",
+"ui/MapControls.kt:141"
+],
+[
+"Standort aus. Die Karte zeigt den letzten bekannten.",
+"ui/MapControls.kt:142"
+],
+[
+"Standort aus. Einschalten oder eingeben: Digital → Satelliten → Standort.",
+"ui/MapControls.kt:143"
+],
+[
+"Ohne Standort-Erlaubnis zeigt die Karte den letzten bekannten Standort. Erlauben: Einstellungen → Apps → Pocket Spectra → Berechtigungen.",
+"ui/MapControls.kt:144"
+],
+[
+"Ohne Standort-Erlaubnis kein Standort. Erlauben: Einstellungen → Apps → Pocket Spectra → Berechtigungen; oder eingeben: Digital → Satelliten → Standort.",
+"ui/MapControls.kt:145"
+],
+[
+"Kein aktueller Standort. Die Karte zeigt den letzten bekannten.",
+"ui/MapControls.kt:146"
+],
+[
+"Standort wird bestimmt …",
+"ui/MapControls.kt:194"
+],
+[
+"Zum eigenen Standort",
+"ui/MapControls.kt:195"
 ]
 ]

@@ -68,16 +68,19 @@ Aufbau der App (1.18.0). Unten: Analog · Digital · DAB+ · ADS-B · Extras; ob
       - WAV dekodieren
     - AIS
       - Karte · Schiffe
+      - Zum eigenen Standort
     - ACARS
       - 4 Kanäle · Suche · Filter
     - APRS
       - Karte
+        - Zum eigenen Standort
       - Stationen
       - Pakete
       - 1200 / 9600 Bd
     - Sonden
       - Suche 400–406 MHz
       - Karte · Landeplatz
+      - Zum eigenen Standort
     - VDL2
       - Nur ACARS
     - FT8
@@ -95,6 +98,7 @@ Aufbau der App (1.18.0). Unten: Analog · Digital · DAB+ · ADS-B · Extras; ob
   - **ADS-B**
     - Liste
     - Karte
+      - Zum eigenen Standort
     - Radar
     - Flugdetail (Foto, Route online)
     - Offline-Karten

@@ -33,7 +33,7 @@ Ein Stick, der vor der Installation angesteckt war, kann einmal ab- und wieder a
 - Kein Hintergrunddienst: Der Empfang läuft, solange das Fenster offen ist.
 - Kein Update in der App. Neue Versionen gibt es als neues Paket unter Releases.
 - Ton über PulseAudio oder PipeWire.
-- Kein Standortdienst: Den eigenen Standort (Entfernungen, Überflüge) von Hand eintragen.
+- Kein Standortdienst: Den eigenen Standort (Entfernungen, Überflüge, Knopf „Zum eigenen Standort“ auf den Karten) von Hand eintragen.
 - Offline-Straßenkarten werden unter Linux noch nicht gezeichnet; ohne Internet zeigt die Karte nur die eingebaute Grundkarte.
 - „Teilen“ öffnet den Ordner der Datei im Dateimanager; Text landet in der Zwischenablage.
 - Daten liegen unter `~/.local/share/pocketspectra` (Einstellungen, Aufnahmen, Karten), der Cache unter `~/.cache/pocketspectra`.
@@ -55,6 +55,6 @@ Der Workflow `.github/workflows/linux.yml` baut beide Pakete bei jedem Versions-
 
 ## Aufbau
 
-- `desktop/build.gradle.kts` übersetzt den Kotlin-Code der App (`app/src/main/java`) für den Desktop. Ausgenommen sind die wenigen Android-Dateien, die `desktop/src/main/kotlin` mit gleichem Namen und gleicher Schnittstelle ersetzt: Hauptfenster, USB-Suche über sysfs, Netzwerksuche über Avahi, Karte, Hintergrunddienst.
+- `desktop/build.gradle.kts` übersetzt den Kotlin-Code der App (`app/src/main/java`) für den Desktop. Ausgenommen sind die wenigen Android-Dateien, die `desktop/src/main/kotlin` mit gleichem Namen und gleicher Schnittstelle ersetzt: Hauptfenster, USB-Suche über sysfs, Netzwerksuche über Avahi, Karte, Standort (ohne Standortdienst), Hintergrunddienst.
 - `desktop/src/shim/kotlin` enthält schlanke Gegenstücke der benutzten Android-Klassen (Context, SharedPreferences, Bitmap, Canvas, Uri, …).
 - `desktop/native` baut die unveränderte Engine. Anstelle von AAudio steht eine kleine Schicht auf PulseAudio, anstelle von logcat die Standardfehlerausgabe.

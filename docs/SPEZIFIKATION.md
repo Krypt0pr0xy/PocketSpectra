@@ -10,6 +10,7 @@ Was jede Funktion kann, kurz. Details und Testbezug: [FUNKTIONSLISTE.md](FUNKTIO
 | Hintergrund | Empfang läuft mit gesperrtem Bildschirm weiter. | Benachrichtigung mit Sendername und Tasten; Kopfhörer- und Autotasten. | – |
 | SNR | Zeigt den Signal-Rausch-Abstand der laufenden Funktion. | Kopfleiste neben dem App-Namen. | Nur Funktionen mit einem Kanal, DAB+ und ADS-B. |
 | Sprachen | EN, DE, ES, FR, PT, ZH; Zahlenformat folgt der Sprache. | Einführung oder Einstellungen → Sprache. | – |
+| Eigener Standort | Knopf auf jeder Karte (ADS-B, AIS, APRS, Sonden): zuerst letzter bekannter, dann aktueller Standort. | „Zum eigenen Standort“ unter „Karten“. | Eine Anfrage je Tipp, ungefähr, kein Nachführen. |
 | Fehlerbericht | App-Log, Abstürze, Gerät, Stick. | Einstellungen → Hilfe → Fehlerbericht teilen. | Ohne Standort, Serveradresse, Nachrichten. |
 
 ## Analog

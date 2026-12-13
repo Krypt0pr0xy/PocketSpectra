@@ -12,7 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
@@ -370,6 +372,24 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     }
     @Test fun satellites() { demo(); shot("g13_satelliten") { app.pocketspectra.ui.SatelliteScreen() } }
     @Test fun ais() { demo(Function.AIS); shot("g14_ais") { app.pocketspectra.ui.AisScreen() } }
+    // own-position button while the one current position is being determined, with the dot of the last fix
+    @Test fun aisOwnPosition() {
+        demo(Function.AIS)
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(ctx).grantPermissions(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+        val lm = ctx.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
+        val shadow = org.robolectric.Shadows.shadowOf(lm)
+        shadow.setProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER, true)
+        shadow.setLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER, android.location.Location(android.location.LocationManager.NETWORK_PROVIDER).apply {
+            latitude = 47.63; longitude = 9.22; accuracy = 900f; time = System.currentTimeMillis() - 60_000
+        })
+        try {
+            shot("g14b_ais_standort", setup = { compose.onNodeWithContentDescription("Zum eigenen Standort").performClick() }) { app.pocketspectra.ui.AisScreen() }
+            check(compose.onAllNodesWithContentDescription("Standort wird bestimmt …").fetchSemanticsNodes().isNotEmpty()) { "own position: no pending state" }
+        } finally {
+            app.pocketspectra.ui.OwnPosition.fix.value = null
+        }
+    }
     @Test fun acars() { demo(Function.ACARS); shot("g15_acars") { app.pocketspectra.ui.AcarsScreen() } }
     @Test fun aprs() { demo(Function.APRS); shot("g15b_aprs") { app.pocketspectra.ui.AprsScreen() } }
     // packet monitor at 9600 Bd: APRS, a connection (SABM, UA, I, RR) and NET/ROM
