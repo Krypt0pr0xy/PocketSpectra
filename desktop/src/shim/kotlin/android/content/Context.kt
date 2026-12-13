@@ -73,6 +73,9 @@ open class Context {
 
     fun stopService(i: Intent): Boolean = true
 
+    /** No system broadcasts on Linux: a sticky query (receiver null) finds nothing. */
+    fun registerReceiver(receiver: BroadcastReceiver?, filter: IntentFilter): Intent? = null
+
     val contentResolver: ContentResolver get() = ContentResolver()
 }
 
