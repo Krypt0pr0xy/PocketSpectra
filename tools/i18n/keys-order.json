@@ -5556,8 +5556,124 @@
 "ui/AircraftDetail.kt:35"
 ],
 [
+"Nicht während einer Wiedergabe.",
+"sdr/Radio.kt:2206"
+],
+[
+"Nur mit einem Stick am Handy, nicht über rtl_tcp.",
+"sdr/Radio.kt:2207"
+],
+[
+"Kein Stick verbunden.",
+"sdr/Radio.kt:2208"
+],
+[
+"Der Stick antwortet nicht mehr.",
+"sdr/Radio.kt:2239"
+],
+[
+"Keine Messung erhalten.",
+"sdr/Radio.kt:2246"
+],
+[
+"{0} kHz neben der Stick-Mitte · {1} dB",
+"ui/FactoryCalSection.kt:30"
+],
+[
+"{0} MHz · {1} dB",
+"ui/FactoryCalSection.kt:31"
+],
+[
+"Werksabgleich",
+"ui/FactoryCalSection.kt:50"
+],
+[
+"Misst die Störlinien, die der Stick selbst erzeugt. Dazu die Antenne abschrauben und einen 50-Ω-Abschlusswiderstand aufstecken. Der Stick fährt dann seinen ganzen Bereich ab, etwa 5 Minuten. Feste Linien filtert die App danach heraus wie von Hand markierte, aber nie auf dem Träger eines Senders und nie, solange dort ein Signal stärker ist als die gemessene Linie. Außerdem legt sie die Stick-Mitte so, dass das Tunerfilter möglichst viele dieser Linien fernhält.",
+"ui/FactoryCalSection.kt:52"
+],
+[
+"{0} % · bei {1} MHz",
+"ui/FactoryCalSection.kt:61"
+],
+[
+"Werksabgleich starten",
+"ui/FactoryCalSection.kt:71"
+],
+[
+"Werksabgleich wiederholen",
+"ui/FactoryCalSection.kt:71"
+],
+[
+"Abgebrochen: {0}",
+"ui/FactoryCalSection.kt:74"
+],
+[
+"Abgleich vom {0}: {1} feste Störlinien, {2} mitlaufende.",
+"ui/FactoryCalSection.kt:80"
+],
+[
+"Dabei kamen viele breite Signale vor: war noch eine Antenne angeschlossen? Dann den Abgleich mit Abschlusswiderstand wiederholen.",
+"ui/FactoryCalSection.kt:84"
+],
+[
+"Werksabgleich verwenden",
+"ui/FactoryCalSection.kt:89"
+],
+[
+"Filtert die festen Linien heraus und wählt die Stick-Mitte danach. Aus: die Messung bleibt gespeichert, wirkt aber nicht.",
+"ui/FactoryCalSection.kt:90"
+],
+[
+"Weniger zeigen",
+"ui/FactoryCalSection.kt:97"
+],
+[
+"Alle {0} zeigen",
+"ui/FactoryCalSection.kt:97"
+],
+[
+"Abgleich löschen",
+"ui/FactoryCalSection.kt:99"
+],
+[
+"Werksabgleich starten?",
+"ui/FactoryCalSection.kt:104"
+],
+[
+"Ist die Antenne ab und der 50-Ω-Abschluss aufgesteckt? Mit Antenne hält die App Sender für Störlinien des Sticks. Der laufende Empfang wird beendet.",
+"ui/FactoryCalSection.kt:106"
+],
+[
+"Starten",
+"ui/FactoryCalSection.kt:108"
+],
+[
+"Stellt das ZF-Filter im Tuner so eng, wie die laufende Funktion es braucht. Es liegt hinter Vorverstärker und Mischer und hält starke Signale außerhalb davon vom ZF-Verstärker und vom Wandler fern; nahe an seinen Rändern dämpft es nur wenig. Was im Empfangskanal liegt, lässt es durch. Das Spektrum zeigt den Bereich außerhalb des Filters gedämpft. Aus: das Filter ist so breit wie das ganze Band.",
+"ui/SettingsSheet.kt:168"
+],
+[
+"Sensoren",
+"ui/DigitalScreen.kt:29"
+],
+[
+"UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS",
+"ui/Onboarding.kt:73"
+],
+[
+"Funksensoren (433/868 MHz), DMR, dPMR und M17, Pager, SSTV-Bilder, Wettersatelliten, Schiffe (AIS), ACARS, VDL2, APRS, Wetterballons",
+"ui/Onboarding.kt:74"
+],
+[
+"Starte zuerst eine Funktion (Analog, Sensoren, DAB+, ADS-B …), dann kannst du sie hier aufnehmen.",
+"ui/RecordingsScreen.kt:154"
+],
+[
+"Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Dieses Gerät und der Rechner mit dem Stick müssen im selben Netz sein. Sensoren, Meteor und ACARS laufen auch über schwaches WLAN; Analog, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden.",
+"ui/SettingsSheet.kt:350"
+],
+[
 "Server {0} nicht erreichbar. Läuft rtl_tcp dort und ist dieses Gerät im selben Netz?",
-"sdr/Radio.kt:743"
+"sdr/Radio.kt:759"
 ],
 [
 "Geräteuhr gegenüber DCF77: {0} s (nur Anzeige, ±0,1 s)",
@@ -5573,11 +5689,11 @@
 ],
 [
 "Den Stick anstecken, am Handy über einen USB-OTG-Adapter (USB-C auf USB-A). Unter Android fragt das System beim ersten Mal, ob Pocket Spectra den Stick benutzen darf – mit „OK“ bestätigen.",
-"ui/Onboarding.kt:82"
+"ui/Onboarding.kt:81"
 ],
 [
 "Am Fenster oder draußen ist der Empfang viel besser als im Raum. Ein USB-Verlängerungskabel hilft, den Stick vom Gerät wegzubringen (weniger Störungen).",
-"ui/Onboarding.kt:95"
+"ui/Onboarding.kt:94"
 ],
 [
 "Für die Vorhersage wird dein ungefährer Standort gebraucht. „Eingeben“ erlaubt Koordinaten von Hand; am Handy übernimmt „Bestimmen“ den letzten Standort, den es kennt (ungefähr, geht auch offline; es wird nicht neu gemessen).",
@@ -5592,15 +5708,11 @@
 "ui/About.kt:146"
 ],
 [
-"UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS sowie DMR, dPMR und M17; D-STAR und YSF ohne Sprache (Rufzeichen und Text)",
-"ui/Onboarding.kt:73"
-],
-[
-"Pager, SSTV, Wetterfax, RTTY, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25",
-"ui/Onboarding.kt:77"
+"Funksensoren (433/868 MHz), DMR, dPMR und M17, D-STAR und YSF ohne Sprache, Pager, SSTV-Bilder, Wetterfax, RTTY, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25",
+"ui/Onboarding.kt:74"
 ],
 [
 "Für unterwegs kannst du Straßenkarten für deine Region herunterladen (Karte → „Karten“).",
-"ui/Onboarding.kt:99"
+"ui/Onboarding.kt:98"
 ]
 ]

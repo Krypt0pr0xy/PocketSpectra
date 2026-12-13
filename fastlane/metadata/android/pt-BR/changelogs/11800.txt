@@ -1,0 +1,4 @@
+• Filtro de espúrios de volta (chave): detecção automática e marcação manual, nunca sobre a portadora.
+• Novo: calibração de fábrica. Com uma carga de 50 Ω no lugar da antena, o stick aprende seus espúrios em cerca de 5 minutos; o filtro do sintonizador os mantém fora sem perder sinais.
+• Novas áreas: Analógico, Digital, DAB+, ADS-B, Extras. “433 MHz” agora é “Sensores”, em Digital com DMR/dPMR/M17.
+• Configurações: o mais usado no topo, aparência e idioma embaixo.
