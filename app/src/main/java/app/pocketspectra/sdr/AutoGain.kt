@@ -38,7 +38,11 @@ import app.pocketspectra.i18n.tr
  * - **Down, slowly** when the level lies above the window in [LOUD_WINDOWS] windows of
  *   [Profile.intervalMs] in a row, or clipping over one exceeds [Profile.clipDown]. The level is
  *   the median of the 150 ms readings: the level between bursts, not raised by them or by AM
- *   peaks; an over that fills one window does not count.
+ *   peaks; an over that fills one window does not count. Such a step is a transmission's, kept in
+ *   the memory like a clipped one (it fits there), and the band's own gain stays: a strong but
+ *   clean over does not lower what the weak stations between the overs are received with. Only
+ *   when even the quieter readings of a whole hold ([bandLoud]) lie over the window at the band's
+ *   own gain is it the band itself (more noise, a continuous station), and its gain comes down.
  * - **Back up to the band's own gain**, in one step, never above a remembered transmission's step,
  *   and only as far as every reading of the last [Profile.holdMs] would stay at or under the
  *   window's upper edge there ([reach]), where the slow decision leaves it, so a rise is never
@@ -46,20 +50,28 @@ import app.pocketspectra.i18n.tr
  *   that goes on (also one too weak to count as a sighting at the low gain) is among the readings
  *   checked.
  * - **Beyond the band's own gain, slowly and held**: one step per [Profile.settleMs] +
- *   [Profile.intervalMs], only when no reading of the last [Profile.holdMs] was strong (clipping,
- *   or loud enough that the step up would bring it into the window). That a reading counts as
- *   strong when it would only reach the window after the step is the hysteresis: a step up never
- *   lands where the window's upper edge takes it back. Once after each acquisition, if the band
- *   turns out quieter than it was measured (an over during the measurement), one jump up by
- *   measurement instead of single steps, under the same conditions.
+ *   [Profile.intervalMs], only when the hold is over for it and the band itself is quiet: no
+ *   reading of the last [Profile.holdMs] clipped or would lie over the window one step up, and the
+ *   band's own level, the quieter readings of the hold ([quietDbfs]), would stay under the
+ *   window's lower edge there. Traffic inside the window does not count against it: a weak
+ *   repeater every half minute does not hold the gain down for good. The lower edge for the band
+ *   is the hysteresis: a step up never lands where the window takes it back. After each
+ *   acquisition, if the band turns out quieter than it was measured (an over during the
+ *   measurement), one jump up by measurement instead of single steps, under the same conditions
+ *   and only as far as [reach]; if the traffic of the hold kept it under what it measured, once
+ *   more a hold later ([CORRECTION_TRIES]).
  *
  * Every path that raises the gain waits for the hold (without a clipped reading on the way back,
- * without a strong one beyond); none can act at the rate of traffic, and none takes the gain
- * where a reading of the hold would lie over the window. The exceptions are acquisition (on events) and the
- * one correction of a blind 20 dB step down made where clipping compressed the level: the first
- * clean reading of the same transmission measures the signal, and the gain goes to where it fits
- * if that is higher. A blind step happens only when an over clips near full scale, which the
- * memory prevents for every later over of the same station.
+ * without a reading that would leave the window); none takes the gain where a reading of the hold
+ * would lie over the window, so none can pump at the rate of traffic. The exceptions are
+ * acquisition (on events) and the one correction of a blind 20 dB step down made where clipping
+ * compressed the level: the first clean reading of the same transmission measures the signal,
+ * and the gain goes to where it fits if that is higher. A blind step happens only when an over
+ * clips near full scale, which the memory prevents for every later over of the same station.
+ *
+ * What is stored for the next start is the band's own gain ([bandTenth]): acquisition and the way
+ * up move it, transmissions do not, so a session with strong traffic does not hand a low gain to
+ * the next one.
  *
  * A pure state machine: one [step] per reading, no clock and no engine; the caller sets the gain.
  */
@@ -160,11 +172,17 @@ class AutoGain(val profile: Profile) {
         /** A reading at most this much over the quietest one since acquisition is the floor (band noise or the ADC's own), not a signal. */
         const val NEAR_FLOOR_DB = 3.0
 
+        /** The band's own level is taken from the quietest quarter of the hold's readings: traffic on up to three quarters of it does not raise it. */
+        const val QUIET_SHARE = 0.25
+
         /** Transmissions kept at most (the strongest stay). */
         const val MEMORY_SIGNALS = 8
 
         /** A clipping level at or over this is compressed by the ADC: it says little about the true level. */
         const val COMPRESSED_DBFS = -3.0
+
+        /** Corrections after an acquisition at most: one, and one more if traffic of the hold held the first under what it measured. */
+        const val CORRECTION_TRIES = 2
 
         /** The upward correction after an acquisition: rounds at most. */
         const val CORRECTION_ROUNDS = 2
@@ -207,6 +225,9 @@ class AutoGain(val profile: Profile) {
 
         /** The tuner step nearest to [tenthDb]. */
         fun nearest(gains: List<Int>, tenthDb: Int): Int = gains.minByOrNull { kotlin.math.abs(it - tenthDb) } ?: tenthDb
+
+        /** The highest step at or below [tenthDb], [Int.MAX_VALUE] staying unlimited. */
+        private fun floorStepOrMin(sorted: List<Int>, tenthDb: Int): Int = if (tenthDb == Int.MAX_VALUE) tenthDb else floorStep(sorted, tenthDb)
 
         /** The highest step at or below [tenthDb], the lowest step if there is none. */
         private fun floorStep(sorted: List<Int>, tenthDb: Int): Int = sorted.lastOrNull { it <= tenthDb } ?: sorted.first()
@@ -281,7 +302,6 @@ class AutoGain(val profile: Profile) {
     private var partPow = 0.0
     private var partN = 0.0
     private val parts = ArrayDeque<DoubleArray>()  // per part: clipped share, mean power
-    private var lastStrong = Long.MIN_VALUE / 2
     private var loudWindows = 0      // slow windows in a row whose level lay over the window
 
     /**
@@ -299,13 +319,17 @@ class AutoGain(val profile: Profile) {
     /** A reading of the last [Profile.holdMs]: when, at which gain, its RMS, whether it clipped. */
     private class Reading(val t: Long, val gain: Int, val rms: Double, val clipped: Boolean)
     private val recent = ArrayDeque<Reading>()
+    private var heldFrom = 0L         // readings are kept since then (the last acquisition)
     private var floorDbfs = 0.0       // the quietest reading since acquisition
 
     /** The strongest remembered signal's step, none = [Int.MAX_VALUE]. */
     val memoryTenth: Int get() = memory.minOfOrNull { it.fitTenth } ?: Int.MAX_VALUE
     private var lastLoud = Long.MIN_VALUE / 2
     private var correctionDue = false  // the one upward correction after an acquisition
+    private var correctionAt = 0L      // not before then
+    private var corrections = 0        // corrections since the acquisition
     private var upOnly = false         // that correction runs: a short acquisition that may only go up
+    private var upTo = Int.MAX_VALUE   // ... and not above this (where every reading of the hold stays in the window)
     private var overshootCheck = false // a blind 20 dB step down: the first clean reading of the same transmission may correct it
 
     /**
@@ -317,13 +341,15 @@ class AutoGain(val profile: Profile) {
         acquiring = true
         downOnly = false
         upOnly = false
+        upTo = Int.MAX_VALUE
         correctionDue = false
+        correctionAt = 0L
+        corrections = 0
         overshootCheck = false
         round = 0
         rounds = maxRounds
-        lastStrong = Long.MIN_VALUE / 2
         bandTenth = null
-        forget()
+        forget(now)
         restart(now)
     }
 
@@ -352,9 +378,10 @@ class AutoGain(val profile: Profile) {
         parts.clear()
     }
 
-    private fun forget() {
+    private fun forget(now: Long) {
         memory.clear()
         recent.clear()
+        heldFrom = now
         floorDbfs = 0.0
         lastLoud = Long.MIN_VALUE / 2
     }
@@ -372,7 +399,31 @@ class AutoGain(val profile: Profile) {
         if (recent.any { it.clipped }) return Int.MIN_VALUE
         val quiet = floorDbfs + NEAR_FLOOR_DB
         return recent.filter { it.rms > quiet }.maxOfOrNull { it.rms - it.gain / 10.0 }
-            ?.let { Math.round((profile.highDbfs - it) * 10).toInt() } ?: Int.MAX_VALUE
+            ?.let { Math.floor((profile.highDbfs - it) * 10).toInt() } ?: Int.MAX_VALUE
+    }
+
+    /**
+     * The band's own level at [gainTenth] (dBFS): the readings of the hold referred to the antenna,
+     * the quietest [QUIET_SHARE] of them, so traffic that fills less than the rest of the hold
+     * does not raise it. Null without readings.
+     */
+    private fun quietDbfs(gainTenth: Int): Double? {
+        if (recent.isEmpty()) return null
+        val v = recent.map { it.rms - it.gain / 10.0 }.sorted()
+        return v[((v.size - 1) * QUIET_SHARE).toInt()] + gainTenth / 10.0
+    }
+
+    /**
+     * The band itself is too loud at its own gain [band]: the hold is full (a whole one since the
+     * acquisition) and even its quieter readings ([quietDbfs]) lie over the window there, so it is
+     * not a transmission with pauses but the band (more noise, a continuous station). Readings at
+     * the floor (at a low gain the ADC's own) say nothing about the antenna.
+     */
+    private fun bandLoud(now: Long, band: Int): Boolean {
+        if (now - heldFrom < profile.holdMs || recent.isEmpty()) return false
+        val v = recent.sortedBy { it.rms - it.gain / 10.0 }[((recent.size - 1) * QUIET_SHARE).toInt()]
+        if (v.rms <= floorDbfs + NEAR_FLOOR_DB) return false
+        return v.rms - v.gain / 10.0 + band / 10.0 > profile.highDbfs
     }
 
     /**
@@ -439,12 +490,9 @@ class AutoGain(val profile: Profile) {
         val i = sorted.indexOf(nearest(sorted, current))
         val band = bandTenth ?: current
         bandTenth = band
-        val upDb = if (i + 1 < sorted.size) (sorted[i + 1] - sorted[i]) / 10.0 else 0.0
         val clip = level[0]
         val rms = level[1]
         val n = level[2]
-        // strong: it clips, or the step up would bring it into the window
-        if (clip > p.clipUpMax || rms + upDb >= p.lowDbfs) lastStrong = now
         recent.addLast(Reading(now, current, rms, clip > p.clipUpMax))
         floorDbfs = minOf(floorDbfs, rms)
         while (now - recent.first().t >= p.holdMs) recent.removeFirst()
@@ -463,7 +511,12 @@ class AutoGain(val profile: Profile) {
             if (now - firstAt < p.acquireMs) return null
             var g = acquireStep(p, clipSum / samples, level(), peak, sorted, current)
             if (downOnly) g = minOf(g, current)
-            if (upOnly) g = maxOf(current, minOf(g, limit(sorted)))
+            if (upOnly) {
+                val free = maxOf(current, minOf(g, limit(sorted)))
+                g = maxOf(current, minOf(free, floorStepOrMin(sorted, upTo)))
+                // held under what it measured by traffic of the hold: once more when that has left the hold
+                if (g < free && corrections < CORRECTION_TRIES) { correctionDue = true; correctionAt = now + p.holdMs }
+            }
             round++
             if (g == current || round >= rounds) {
                 acquiring = false
@@ -525,24 +578,41 @@ class AutoGain(val profile: Profile) {
         loudWindows = if (level() > p.highDbfs) loudWindows + 1 else 0
         val lvl = if (loudWindows >= LOUD_WINDOWS) level() else minOf(level(), p.highDbfs)
         if (loudWindows >= LOUD_WINDOWS) loudWindows = 0
-        val quiet = now - lastStrong >= p.holdMs
-        if (correctionDue && quiet) {
+        // the hold is over for a step up when no reading of it clipped or would lie over the window
+        // one step higher; traffic inside the window does not count against it
+        val reach = reach()
+        val next = if (i + 1 < sorted.size) sorted[i + 1] else current
+        val held = reach >= next
+        if (correctionDue && held && now >= correctionAt) {
             // once after an acquisition: the band is quieter than measured (an over during the
             // measurement): measure it again as acquisition does, upwards only, at most
-            // [CORRECTION_ROUNDS] rounds, the loudest reading under the window's top
+            // [CORRECTION_ROUNDS] rounds, the loudest reading under the window's top, never where a
+            // reading of the hold would lie over the window
             correctionDue = false
             if (lvl < p.lowDbfs && clipped <= p.clipUpMax && current < limit) {
+                corrections++
                 acquiring = true
                 upOnly = true
+                upTo = reach
                 round = 0
                 rounds = CORRECTION_ROUNDS
                 restart(now)
                 return null
             }
         }
-        val g = decide(p, clipped, lvl, sorted, current, quiet = quiet, limit = limit, band = band, reach = reach())
-        // the band's own gain moves with what the band asks for, not with a strong signal
-        if ((g < current && clipped <= p.clipDown && lvl > p.highDbfs) || g > band) bandTenth = g
+        // beyond the band's own gain the band itself (its quieter readings, not the traffic) must
+        // also stay under the window's lower edge one step up
+        val quiet = held && (quietDbfs(next)?.let { it < p.lowDbfs } ?: true)
+        val g = decide(p, clipped, lvl, sorted, current, quiet = quiet, limit = limit, band = band, reach = reach)
+        // the band's own gain moves with what the band asks for, not with a strong signal: down
+        // only when the band stayed over the window for a whole hold, between the overs too
+        if (g < current && clipped <= p.clipDown && lvl > p.highDbfs) {
+            // too loud by level: the band itself when it stayed so for a whole hold, else a
+            // transmission, kept as one that fits here (while its traffic goes on and its lifetime
+            // after that), so its next over is not let back up to the edge of the window
+            if (bandLoud(now, band)) bandTenth = g else remember(g, now, sorted)
+        }
+        if (g > band) bandTenth = g
         if (g < current && clipped > p.clipDown) remember(g, now, sorted)  // it clipped here
         restart(now)
         return g.takeIf { it != current }

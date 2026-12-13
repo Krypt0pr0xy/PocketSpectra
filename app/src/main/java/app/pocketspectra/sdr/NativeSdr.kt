@@ -214,5 +214,7 @@ object NativeSdr {
     external fun rawSetFifo(path: String?)
     /** NFM discriminator as 22050 Hz s16 PCM into a FIFO (multimon-ng). null/"" disables. */
     external fun setPcmTap(path: String?)
+    external fun setPagerChannels(hz: LongArray, fifos: Array<String>)
+    external fun pagerLevels(): FloatArray
     external fun setAudioMuted(muted: Boolean)
 }

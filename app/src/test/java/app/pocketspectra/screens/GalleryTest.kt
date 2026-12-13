@@ -12,7 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
@@ -370,8 +372,27 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     }
     @Test fun satellites() { demo(); shot("g13_satelliten") { app.pocketspectra.ui.SatelliteScreen() } }
     @Test fun ais() { demo(Function.AIS); shot("g14_ais") { app.pocketspectra.ui.AisScreen() } }
+    // own-position button while the one current position is being determined, with the dot of the last fix
+    @Test fun aisOwnPosition() {
+        demo(Function.AIS)
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(ctx).grantPermissions(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+        val lm = ctx.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
+        val shadow = org.robolectric.Shadows.shadowOf(lm)
+        shadow.setProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER, true)
+        shadow.setLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER, android.location.Location(android.location.LocationManager.NETWORK_PROVIDER).apply {
+            latitude = 47.63; longitude = 9.22; accuracy = 900f; time = System.currentTimeMillis() - 60_000
+        })
+        try {
+            shot("g14b_ais_standort", setup = { compose.onNodeWithContentDescription("Zum eigenen Standort").performClick() }) { app.pocketspectra.ui.AisScreen() }
+            check(compose.onAllNodesWithContentDescription("Standort wird bestimmt …").fetchSemanticsNodes().isNotEmpty()) { "own position: no pending state" }
+        } finally {
+            app.pocketspectra.ui.OwnPosition.fix.value = null
+        }
+    }
     @Test fun acars() { demo(Function.ACARS); shot("g15_acars") { app.pocketspectra.ui.AcarsScreen() } }
     @Test fun aprs() { demo(Function.APRS); shot("g15b_aprs") { app.pocketspectra.ui.AprsScreen() } }
+    @Test fun aprsInFrame() { demo(Function.APRS); shot("g15b_aprs_rahmen") { app.pocketspectra.ui.DigitalScreen() ; app.pocketspectra.ui.DigitalNav.select("APRS") } }
     // packet monitor at 9600 Bd: APRS, a connection (SABM, UA, I, RR) and NET/ROM
     @Test fun aprsMonitor() {
         demo(Function.APRS)
@@ -496,6 +517,18 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         )
         shot("g15g_dmr_kanalsuche") { app.pocketspectra.ui.DigitalVoiceScreen() }
     }
+    /** D-11: the channel search with an own range (start, end, raster, channels and duration of one pass). */
+    @Test fun digitalVoiceOwnRange() {
+        demo(Function.DIGIVOICE)
+        setFlow(Radio, "_voiceFreq", 430_000_000L)
+        Radio.setVoiceRange(app.pocketspectra.sdr.VoiceRange(430_000_000, 432_000_000, 12_500))
+        // the card alone, own range selected (a click and scroll in the lazy list never settles under the paused clock)
+        shot("g15l_dmr_eigener_bereich") {
+            androidx.compose.foundation.layout.Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                app.pocketspectra.ui.VoiceScanCard(app.pocketspectra.sdr.ScanState(), true, app.pocketspectra.sdr.VoiceMode.DMR, 430_000_000L, ownFirst = true)
+            }
+        }
+    }
     @Test fun digitalTabs() = app(1, "g15f_digital_reiter", Function.VDL2)
     @Test fun radioAmAfc() {
         demo(Function.RADIO)
@@ -531,6 +564,12 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     }
     @Test fun extras() = app(4, "g16_extras_bandplan")
     @Test fun extrasRecordings() = app(4, "g17b_extras_aufnahmen") { compose.onNodeWithText("Aufnahmen").performClick() }
+    @Test fun extrasUserPresets() = app(4, "g17c_extras_schnellwahl") {
+        Radio.userPresets.value.forEach { Radio.deleteUserPreset(it) }
+        Radio.saveUserPreset(app.pocketspectra.data.BandPreset("HB9W Brütten", "Relais", 438_412_500, app.pocketspectra.data.Demod.NFM, 12_500, 12_500, custom = true))
+        Radio.saveUserPreset(app.pocketspectra.data.BandPreset("ATIS Zürich", "", 125_725_000, app.pocketspectra.data.Demod.AM, 8_333, custom = true))
+        compose.onNodeWithText("Schnellwahl").performClick()
+    }
     @Test fun antenna() = app(4, "g17_extras_antennen") { compose.onNodeWithText("Antennen").performClick() }
     @Test fun settings() { demo(); shot("g18_einstellungen") { app.pocketspectra.ui.SettingsSheet {} } }
     @Test fun recordings() {
@@ -575,6 +614,10 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio.voice, "_calls", emptyList<app.pocketspectra.sdr.VoiceCall>())
         setFlow(Radio.pager, "_messages", emptyList<Any>())
         setFlow(Radio.rtl433, "_devices", emptyList<Any>())
+    }
+    @Test fun devPanel() {
+        demo(Function.RADIO); Radio.prefs.lastTab = 0; Radio.prefs.devMode = true
+        try { shot("g15g_entwicklermodus") { app.pocketspectra.App() } } finally { Radio.prefs.devMode = false; app.pocketspectra.ui.DevPanelState.on.value = false }
     }
     @Test fun emptyAdsb() { demo(Function.ADSB); emptyLists(); Radio.prefs.lastTab = 3; shot("g30_leer_fluege") { app.pocketspectra.App() } }
     @Test fun emptyIsm() { demo(Function.ISM); emptyLists(); Radio.prefs.lastTab = 1; shot("g30_leer_433") { app.pocketspectra.App() } }

@@ -79,6 +79,30 @@ internal fun failedCheck(old: SkipState?, sweep: Long, failsToSkip: Int, now: Lo
     return SkipState(0, sweep, level, now + minOf(baseMs shl minOf(level - 1, 20), maxMs))
 }
 
+/** Channels that can be measured with one stick centre frequency. */
+internal class ScanWindow(val center: Long, val channels: List<ScanChannel>)
+
+/** Groups sorted channels so each window needs one retune, avoiding the DC spike and band edges. */
+internal fun planScanWindows(channels: List<ScanChannel>, rate: Int): List<ScanWindow> {
+    val edge = (rate * 0.40).toLong() - 101_000   // same limits as Engine::analogTune
+    val hole = 151_000L
+    // below about 630 kS/s no channel fits between hole and edge: the loop would never end
+    require(edge > hole + 1_000) { "Abtastrate $rate zu klein für den Suchlauf" }
+    val remaining = channels.toMutableList()
+    val out = mutableListOf<ScanWindow>()
+    while (remaining.isNotEmpty()) {
+        val first = remaining.first().freq
+        // the window sits above its first channel; near the top of the tuner it moves down so the
+        // stick is never tuned past MAX_FREQ_HZ (below the first channel when that is in the top hole)
+        var center = minOf(first + edge - 1_000, MAX_FREQ_HZ)
+        if (first > center - hole) center = first - hole - 1_000
+        val inWin = remaining.filter { abs(it.freq - center) in hole until edge }
+        out += ScanWindow(center, inWin)
+        remaining.removeAll(inWin.toSet())
+    }
+    return out
+}
+
 /** Scanner state for the UI: running, what it hears, hold, locked-out channels, hits. */
 data class ScanState(
     val running: Boolean = false,
@@ -286,26 +310,6 @@ class Scanner(private val scope: CoroutineScope) {
 
     // ------------------------------------------------------------------
 
-    /** Channels that can be measured with one stick centre frequency. */
-    private class Window(val center: Long, val channels: List<ScanChannel>)
-
-    /** Groups channels so each window needs one retune, avoiding the DC spike and band edges. */
-    private fun plan(channels: List<ScanChannel>, rate: Int): List<Window> {
-        val edge = (rate * 0.40).toLong() - 101_000   // same limits as Engine::analogTune
-        val hole = 151_000L
-        // below about 630 kS/s no channel fits between hole and edge: the loop would never end
-        require(edge > hole + 1_000) { "Abtastrate $rate zu klein für den Suchlauf" }
-        val remaining = channels.toMutableList()
-        val out = mutableListOf<Window>()
-        while (remaining.isNotEmpty()) {
-            val center = remaining.first().freq + edge - 1_000
-            val inWin = remaining.filter { abs(it.freq - center) in hole until edge }
-            out += Window(center, inWin)
-            remaining.removeAll(inWin.toSet())
-        }
-        return out
-    }
-
     private val spec = FloatArray(NativeSdr.SPECTRUM_BINS)
     private val sorted = FloatArray(NativeSdr.SPECTRUM_BINS)
 
@@ -378,7 +382,7 @@ class Scanner(private val scope: CoroutineScope) {
         mute(true)
         Engine.setSquelch(-200f)  // the scanner mutes by itself
         val rate = Engine.sampleRate()
-        val windows = plan(channels, rate)
+        val windows = planScanWindows(channels, rate)
         _state.update { it.copy(windows = windows.size) }
         var sweepStart = System.currentTimeMillis()
         var idx = 0

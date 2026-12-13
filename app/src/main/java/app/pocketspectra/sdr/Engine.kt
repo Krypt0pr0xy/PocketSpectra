@@ -116,6 +116,10 @@ interface EngineApi {
     fun dabSlide(): ByteArray
     fun rawSetFifo(path: String?)
     fun setPcmTap(path: String?)
+    /** Pager wideband: decodes these channels (Hz) at once, each into its FIFO; empty stops. */
+    fun setPagerChannels(hz: LongArray, fifos: Array<String>)
+    /** Carrier level per wideband pager channel (dB; -200 = outside the stick's band). */
+    fun pagerLevels(): FloatArray
     fun setAudioMuted(muted: Boolean)
 }
 
@@ -239,6 +243,8 @@ object Engine : EngineApi {
     override fun dabSlide(): ByteArray = impl.dabSlide()
     override fun rawSetFifo(path: String?) = impl.rawSetFifo(path)
     override fun setPcmTap(path: String?) = impl.setPcmTap(path)
+    override fun setPagerChannels(hz: LongArray, fifos: Array<String>) = impl.setPagerChannels(hz, fifos)
+    override fun pagerLevels(): FloatArray = impl.pagerLevels()
     override fun setAudioMuted(muted: Boolean) = impl.setAudioMuted(muted)
 
     private object Native : EngineApi {
@@ -349,6 +355,8 @@ object Engine : EngineApi {
         override fun dabSlide(): ByteArray = NativeSdr.dabSlide()
         override fun rawSetFifo(path: String?) = NativeSdr.rawSetFifo(path)
         override fun setPcmTap(path: String?) = NativeSdr.setPcmTap(path)
+        override fun setPagerChannels(hz: LongArray, fifos: Array<String>) = NativeSdr.setPagerChannels(hz, fifos)
+        override fun pagerLevels(): FloatArray = NativeSdr.pagerLevels()
         override fun setAudioMuted(muted: Boolean) = NativeSdr.setAudioMuted(muted)
     }
 }
