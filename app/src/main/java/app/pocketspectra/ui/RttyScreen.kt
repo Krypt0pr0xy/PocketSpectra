@@ -84,7 +84,7 @@ fun RttyScreen() {
             ScreenHeader(
                 icon = Icons.Default.Keyboard,
                 title = "RTTY",
-                description = tr("Funkfernschreiben auf Kurzwelle: Wetterberichte des Deutschen Wetterdienstes und Funkamateure. Zwei Töne, 45,45 bis 75 Baud, Zeichensatz ITA2."),
+                description = tr("Funkfernschreiben (Kurzwelle): Wetter des Deutschen Wetterdienstes und Amateurfunk, 45,45–75 Baud, ITA2."),
                 running = active,
                 startLabel = tr("Empfangen"),
                 onStart = { Radio.startRtty() },
@@ -108,7 +108,7 @@ fun RttyScreen() {
                     fontSize = Type.Hint,
                 )
                 if (!hfCapable()) {
-                    Text(tr("Unter 24 MHz empfängt nur ein RTL-SDR Blog V4 oder ein V3 mit Direct Sampling (Einstellungen)."), color = Warn, fontSize = Type.Hint)
+                    Text(tr("Unter 24 MHz nur mit V4 oder V3 mit Direct Sampling."), color = Warn, fontSize = Type.Hint)
                 }
             }
         }
@@ -188,7 +188,7 @@ fun RttyScreen() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(tr("Nach Leerzeichen Buchstaben"), fontSize = Type.Label)
-                        Text(tr("„Unshift on Space“: Ein Leerzeichen schaltet von Ziffern auf Buchstaben zurück. Aus, wenn nach Leerzeichen Buchstaben statt Zahlen kommen."), color = TextDim, fontSize = Type.Hint)
+                        Text(tr("„Unshift on Space“: Leerzeichen schaltet auf Buchstaben. Aus, falls danach Buchstaben statt Zahlen erscheinen."), color = TextDim, fontSize = Type.Hint)
                     }
                     Switch(checked = s.unshiftOnSpace, onCheckedChange = { Radio.setRtty(s.copy(unshiftOnSpace = it)) })
                 }
@@ -196,7 +196,7 @@ fun RttyScreen() {
         }
         item {
             Text(
-                tr("Normal: Mark (Ruhezustand) ist der höhere Ton, wie bei Funkamateuren. Ziffern und Zeichen nach ITA2 (CCITT), nicht nach der US-Variante. Der Text bleibt nur, bis du die App schließt."),
+                tr("Normal: Mark ist der höhere Ton. Zeichensatz ITA2 (CCITT). Text bleibt bis zum Schließen."),
                 color = TextDim,
                 fontSize = Type.Hint,
                 modifier = Modifier.padding(top = 8.dp),

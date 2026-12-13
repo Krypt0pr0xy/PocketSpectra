@@ -56,6 +56,7 @@ class AircraftDb(private val ctx: Context, private val scope: CoroutineScope) {
     @Volatile var enabled = false   // set from the stored choice (Radio.init, Radio.setAdsbOnline)
 
     init {
+        scope.launch(Dispatchers.IO) { pruneCache(dir) }
         scope.launch(Dispatchers.IO) {
             for ((hex, callsign) in queue) {
                 if (!enabled) continue
@@ -146,8 +147,8 @@ class AircraftDb(private val ctx: Context, private val scope: CoroutineScope) {
             icaoType = s("icao_type"),
             owner = s("registered_owner"),
             country = s("registered_owner_country_name"),
-            photoUrl = s("url_photo"),
-            thumbUrl = s("url_photo_thumbnail"),
+            photoUrl = s("url_photo")?.let(::photoUrlOk),
+            thumbUrl = s("url_photo_thumbnail")?.let(::photoUrlOk),
         )
     }
 
@@ -166,4 +167,23 @@ class AircraftDb(private val ctx: Context, private val scope: CoroutineScope) {
             c.disconnect()
         }
     }.onFailure { AppLog.w("Flugzeugdaten nicht abrufbar: ${it.message}") }.getOrNull()
+}
+
+/**
+ * A photo address from adsbdb's answer, only if it is https on a host known to serve the photos
+ * (airport-data.com, adsbdb's own): the image loader contacts no other host the answer names.
+ */
+internal fun photoUrlOk(url: String): String? {
+    val u = runCatching { java.net.URI(url) }.getOrNull() ?: return null
+    val host = u.host?.lowercase() ?: return null
+    val known = listOf("airport-data.com", "adsbdb.com", "planespotters.net")
+    return url.takeIf { u.scheme == "https" && known.any { host == it || host.endsWith(".$it") } }
+}
+
+/** The details cache: files older than 90 days go, and beyond 5000 files the oldest. */
+internal fun pruneCache(dir: File, now: Long = System.currentTimeMillis()) {
+    val files = dir.listFiles()?.filter { it.isFile } ?: return
+    val old = now - 90L * 24 * 3600 * 1000
+    val keep = files.filter { if (it.lastModified() < old) { it.delete(); false } else true }
+    if (keep.size > 5000) keep.sortedBy { it.lastModified() }.take(keep.size - 5000).forEach { it.delete() }
 }
