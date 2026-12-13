@@ -102,7 +102,7 @@ val BAND_PLAN: List<Band> = listOf(
     Band(N("Seefunk"), 156 * M, 162_025 * k, BandCategory.MARINE, Demod.NFM, 25_000, 25_000, 156_800 * k, N("Kanal 16 = 156,800 MHz (Anruf/Notruf)")),
     Band(N("DAB+ Band III"), 174 * M, 240 * M, BandCategory.DIGITAL, Demod.WFM, 100_000, 180_000, 178_352 * k, N("Digitalradio (Bereich DAB+)")),
     Band(N("Militär-Flugfunk"), 225 * M, 400 * M, BandCategory.AIR, Demod.AM, 25_000, 8_000, 243 * M, N("243,0 MHz Notfrequenz")),
-    Band(N("BOS digital (TETRA)"), 380 * M, 395 * M, BandCategory.UTILITY, Demod.NFM, 25_000, 25_000, 385 * M, N("verschlüsselt, nur Rauschen hörbar")),
+    Band(N("BOS digital (TETRA)"), 380 * M, 395 * M, BandCategory.UTILITY, Demod.NFM, 25_000, 25_000, 385 * M, N("Gespräche nicht hörbar; Netzanzeige (Digital → TETRA)")),
     // ---- UHF
     Band(N("70-cm-Band"), 430 * M, 440 * M, BandCategory.AMATEUR, Demod.NFM, 12_500, 12_500, 438 * M, N("Relais 438,6–439,4")),
     Band(N("Amateursatelliten"), 435 * M, 438 * M, BandCategory.SATELLITE, Demod.NFM, 5_000, 12_500, 436 * M),

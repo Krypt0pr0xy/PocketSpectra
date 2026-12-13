@@ -6270,5 +6270,21 @@
 [
 "Die Vorhersage braucht deinen ungefähren Standort. „Eingeben“: von Hand. „Bestimmen“ (am Handy): letzter bekannter Standort (offline).",
 "ui/SatelliteScreen.kt:336"
+],
+[
+"Gespräche nicht hörbar; Netzanzeige (Digital → TETRA)",
+"data/BandPlan.kt:105"
+],
+[
+"Funkempfänger für RTL-SDR-Sticks am USB-Anschluss oder im Netzwerk. Funktioniert ohne Internet.",
+"ui/About.kt:146"
+],
+[
+"Funksensoren (433/868 MHz), DMR, dPMR und M17, D-STAR und YSF ohne Sprache, Pager, SSTV-Bilder, Wetterfax, RTTY, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25",
+"ui/Onboarding.kt:74"
+],
+[
+"Für unterwegs kannst du Straßenkarten für deine Region herunterladen (Karte → „Karten“).",
+"ui/Onboarding.kt:98"
 ]
 ]

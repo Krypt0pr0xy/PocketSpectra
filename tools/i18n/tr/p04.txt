@@ -424,12 +424,6 @@ es Todo funciona sin internet. Con internet se añaden: teselas de mapa, fotos y
 fr Tout fonctionne sans internet. Avec internet s’ajoutent : tuiles de carte, photos et routes d’avions, données orbitales actuelles des satellites.
 pt Tudo funciona sem internet. Com internet vêm também: blocos de mapa, fotos e rotas de aviões, dados orbitais atuais de satélites.
 zh 所有功能都可离线使用。联网后还可获得：地图瓦片、飞机照片和航线、最新卫星轨道数据。
-#654
-en For travelling you can download street maps for your region (Map → “Maps”).
-es Para salir puedes descargar mapas de calles de tu región (Mapa → «Mapas»).
-fr En déplacement, vous pouvez télécharger des cartes routières de votre région (Carte → « Cartes »).
-pt Para viagens, você pode baixar mapas de ruas da sua região (Mapa → “Mapas”).
-zh 外出时可下载所在地区的街道地图（地图 → “地图”）。
 #655
 en Received messages (pagers, ACARS) stay on the device. Messages not meant for you must not be passed on.
 es Los mensajes recibidos (buscapersonas, ACARS) se quedan en el dispositivo. Los mensajes que no van dirigidos a ti no deben divulgarse.

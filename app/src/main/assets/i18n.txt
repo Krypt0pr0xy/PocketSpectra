@@ -743,12 +743,12 @@ es Servicios de emergencia digital (TETRA)
 fr Services de secours numérique (TETRA)
 pt Serviços de emergência digital (TETRA)
 zh 应急服务数字通信（TETRA）
-@ verschlüsselt, nur Rauschen hörbar
-en encrypted, only noise audible
-es cifrado, solo se oye ruido
-fr chiffré, on n’entend que du bruit
-pt criptografado, só se ouve ruído
-zh 已加密，只能听到噪声
+@ Gespräche nicht hörbar; Netzanzeige (Digital → TETRA)
+en calls not audible; network display (Digital → TETRA)
+es las llamadas no se oyen; indicación de red (Digital → TETRA)
+fr appels non audibles ; affichage réseau (Numérique → TETRA)
+pt chamadas não audíveis; exibição de rede (Digital → TETRA)
+zh 通话不可收听；网络显示（数字 → TETRA）
 @ 70-cm-Band
 en 70 cm band
 es Banda de 70 cm
@@ -2568,12 +2568,12 @@ es Versión {0}
 fr Version {0}
 pt Versão {0}
 zh 版本 {0}
-@ Funkempfänger für RTL-SDR-Sticks: Radio, DAB+, Flugzeuge, Funksensoren, Pager, SSTV, Wettersatelliten, Schiffe, ACARS, VDL2, APRS, Wetterballons und DMR/dPMR – am USB-Anschluss oder im Netzwerk. Funktioniert ohne Internet.
-en Radio receiver for RTL-SDR sticks: radio, DAB+, aircraft, radio sensors, pagers, SSTV, weather satellites, ships, ACARS, VDL2, APRS, weather balloons and DMR/dPMR – on the USB port or over the network. Works without internet.
-es Receptor de radio para sticks RTL-SDR: radio, DAB+, aviones, sensores, buscapersonas, SSTV, satélites meteorológicos, barcos, ACARS, VDL2, APRS, globos sonda y DMR/dPMR – por USB o en red. Funciona sin internet.
-fr Récepteur radio pour clés RTL-SDR : radio, DAB+, avions, capteurs, pagers, SSTV, satellites météo, navires, ACARS, VDL2, APRS, ballons-sondes et DMR/dPMR – sur le port USB ou en réseau. Fonctionne sans internet.
-pt Receptor de rádio para sticks RTL-SDR: rádio, DAB+, aviões, sensores, pagers, SSTV, satélites meteorológicos, navios, ACARS, VDL2, APRS, balões meteorológicos e DMR/dPMR – na porta USB ou pela rede. Funciona sem internet.
-zh RTL-SDR 接收器应用：收音机、DAB+、飞机、无线传感器、寻呼、SSTV、气象卫星、船舶、ACARS、VDL2、APRS、探空气球和 DMR/dPMR——通过 USB 或网络连接。无需联网即可使用。
+@ Funkempfänger für RTL-SDR-Sticks am USB-Anschluss oder im Netzwerk. Funktioniert ohne Internet.
+en Radio receiver for RTL-SDR sticks on the USB port or over the network. Works without internet.
+es Receptor de radio para sticks RTL-SDR por USB o en red. Funciona sin internet.
+fr Récepteur radio pour clés RTL-SDR sur le port USB ou en réseau. Fonctionne sans internet.
+pt Receptor de rádio para sticks RTL-SDR na porta USB ou pela rede. Funciona sem internet.
+zh RTL-SDR 接收器应用，通过 USB 或网络连接。无需联网即可使用。
 @ Lizenz
 en Licence
 es Licencia
@@ -4983,12 +4983,12 @@ es FM con RDS, banda aérea, radioaficionados, onda corta, memorias, escáner, C
 fr FM avec RDS, bande aviation, radioamateur, ondes courtes, mémoires, scanner, CTCSS/DCS
 pt FM com RDS, banda aérea, radioamador, ondas curtas, memórias, scanner, CTCSS/DCS
 zh 带 RDS 的调频广播、航空频段、业余无线电、短波、存储、扫描、CTCSS/DCS
-@ Funksensoren (433/868 MHz), DMR, dPMR und M17, Pager, SSTV-Bilder, Wettersatelliten, Schiffe (AIS), ACARS, VDL2, APRS, Wetterballons
-en Radio sensors (433/868 MHz), DMR, dPMR and M17, pagers, SSTV images, weather satellites, ships (AIS), ACARS, VDL2, APRS, weather balloons
-es Sensores de radio (433/868 MHz), DMR, dPMR y M17, buscapersonas, imágenes SSTV, satélites meteorológicos, barcos (AIS), ACARS, VDL2, APRS, globos meteorológicos
-fr Capteurs radio (433/868 MHz), DMR, dPMR et M17, pagers, images SSTV, satellites météo, navires (AIS), ACARS, VDL2, APRS, ballons-sondes
-pt Sensores de rádio (433/868 MHz), DMR, dPMR e M17, pagers, imagens SSTV, satélites meteorológicos, navios (AIS), ACARS, VDL2, APRS, balões meteorológicos
-zh 无线传感器（433/868 MHz）、DMR、dPMR 和 M17、寻呼、SSTV 图像、气象卫星、船舶（AIS）、ACARS、VDL2、APRS、气象气球
+@ Funksensoren (433/868 MHz), DMR, dPMR und M17, D-STAR und YSF ohne Sprache, Pager, SSTV-Bilder, Wetterfax, RTTY, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25
+en Radio sensors (433/868 MHz), DMR, dPMR and M17, D-STAR and YSF without voice, pagers, SSTV images, weather fax, RTTY, weather satellites, ships (AIS), ACARS, APRS, weather balloons, VDL2, FT8, DCF77 and the network displays for TETRA, Tetrapol and P25
+es Sensores de radio (433/868 MHz), DMR, dPMR y M17, D-STAR y YSF sin voz, buscapersonas, imágenes SSTV, radiofax meteorológico, RTTY, satélites meteorológicos, barcos (AIS), ACARS, APRS, globos meteorológicos, VDL2, FT8, DCF77 y las indicaciones de red de TETRA, Tetrapol y P25
+fr Capteurs radio (433/868 MHz), DMR, dPMR et M17, D-STAR et YSF sans la voix, pagers, images SSTV, fax météo, RTTY, satellites météo, navires (AIS), ACARS, APRS, ballons-sondes, VDL2, FT8, DCF77 et les affichages réseau TETRA, Tetrapol et P25
+pt Sensores de rádio (433/868 MHz), DMR, dPMR e M17, D-STAR e YSF sem voz, pagers, imagens SSTV, fax meteorológico, RTTY, satélites meteorológicos, navios (AIS), ACARS, APRS, balões meteorológicos, VDL2, FT8, DCF77 e as exibições de rede TETRA, Tetrapol e P25
+zh 无线传感器（433/868 MHz）、DMR、dPMR 和 M17、D-STAR 和 YSF（无语音）、寻呼、SSTV 图像、气象传真、RTTY、气象卫星、船舶（AIS）、ACARS、APRS、气象气球、VDL2、FT8、DCF77，以及 TETRA、Tetrapol、P25 网络显示
 @ Digitalradio mit Senderliste, Favoriten und Slideshow
 en Digital radio with station list, favourites and slideshow
 es Radio digital con lista de emisoras, favoritos y diapositivas
@@ -5073,7 +5073,7 @@ es Todo funciona sin conexión. Con internet además: teselas de mapa, órbitas 
 fr Tout fonctionne hors ligne. Avec internet en plus : tuiles de carte, orbites des satellites et – seulement si activé – détails des avions. Liste : Paramètres → À propos.
 pt Tudo funciona offline. Com internet também: blocos de mapa, órbitas de satélites e – só se ativado – detalhes de aviões. Lista: Configurações → Sobre.
 zh 全部功能可离线使用。联网后另有：地图瓦片、卫星轨道数据，以及（仅在开启时）飞机详情。列表：设置 → 关于。
-@ Für unterwegs kannst du Straßenkarten für dein Bundesland herunterladen (Karte → „Karten“).
+@ Für unterwegs kannst du Straßenkarten für deine Region herunterladen (Karte → „Karten“).
 en For travelling you can download street maps for your region (Map → “Maps”).
 es Para salir puedes descargar mapas de calles de tu región (Mapa → «Mapas»).
 fr En déplacement, vous pouvez télécharger des cartes routières de votre région (Carte → « Cartes »).
