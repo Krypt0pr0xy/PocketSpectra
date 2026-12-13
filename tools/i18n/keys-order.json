@@ -5554,5 +5554,41 @@
 [
 "Foto",
 "ui/AircraftDetail.kt:35"
+],
+[
+"Eigener Bereich",
+"sdr/Radio.kt:3169"
+],
+[
+"Frequenzen in MHz eingeben, z. B. 430,000.",
+"sdr/VoiceRange.kt:51"
+],
+[
+"Der Stick empfängt hier {0} bis {1}.",
+"sdr/VoiceRange.kt:53"
+],
+[
+"Das Ende muss über dem Anfang liegen.",
+"sdr/VoiceRange.kt:54"
+],
+[
+"Raster wählen.",
+"sdr/VoiceRange.kt:55"
+],
+[
+"Höchstens {0} Kanäle: kleineren Bereich oder gröberes Raster wählen.",
+"sdr/VoiceRange.kt:57"
+],
+[
+"{0} · {1} Stick-Fenster · ein Durchlauf ohne Funde etwa {2} s",
+"sdr/VoiceRange.kt:74"
+],
+[
+"Raster",
+"ui/DigitalVoiceScreen.kt:332"
+],
+[
+"Jeder belegte Kanal kostet bis zu 1 s Prüfung, ein Gespräch so lange es dauert. Der Anfang legt das Raster fest (z. B. 446,10625 für einen Versatz von 6,25 kHz).",
+"ui/DigitalVoiceScreen.kt:344"
 ]
 ]

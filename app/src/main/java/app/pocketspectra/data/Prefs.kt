@@ -141,6 +141,9 @@ class Prefs(context: Context) {
     var voiceMode: String
         get() = p.getString("voiceMode", "DMR") ?: "DMR"
         set(v) = p.edit().putString("voiceMode", v).apply()
+    /** The own range of the channel search per voice mode ([mode] = VoiceMode name), "from,to,raster"; null = none entered yet. */
+    fun voiceRange(mode: String): String? = p.getString("voiceRange_$mode", null)
+    fun setVoiceRange(mode: String, v: String) = p.edit().putString("voiceRange_$mode", v).apply()
     var vdl2Freq: Long
         get() = p.getLong("vdl2Freq", 136_975_000)
         set(v) = p.edit().putLong("vdl2Freq", v).apply()

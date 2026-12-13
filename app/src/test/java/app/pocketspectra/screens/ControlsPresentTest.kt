@@ -153,6 +153,14 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         see("D-07", "D-STAR")
         see("D-08", "YSF")
         see("D-09", "M17")
+        // the own range: its chip, then start, end, raster and the estimate of one pass
+        see("D-11", "Eigener Bereich")
+        compose.onAllNodes(hasText("Eigener Bereich") and hasClickAction())[0].performScrollTo().performClick()
+        compose.waitForIdle()
+        see("D-11", "von MHz")
+        see("D-11", "bis MHz")
+        see("D-11", "12,5 kHz")
+        see("D-11", "Stick-Fenster")
         done()
     }
 

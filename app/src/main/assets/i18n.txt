@@ -2201,6 +2201,12 @@ es Emisora no recibible. Comprueba la antena o repite la búsqueda.
 fr Station non captée. Vérifiez l’antenne ou relancez la recherche.
 pt Estação sem recepção. Verifique a antena ou repita a busca.
 zh 无法接收该电台。请检查天线或重新搜索。
+@ Eigener Bereich
+en Own range
+es Rango propio
+fr Plage personnalisée
+pt Faixa própria
+zh 自定义范围
 @ PPM (Pulsabstand)
 en PPM (pulse distance)
 es PPM (distancia entre pulsos)
@@ -2274,6 +2280,54 @@ es {0} se ha detenido (código {1})
 fr {0} s’est arrêté (code {1})
 pt {0} parou (código {1})
 zh {0} 已退出（代码 {1}）
+@ Frequenzen in MHz eingeben, z. B. 430,000.
+en Enter frequencies in MHz, e.g. 430.000.
+es Introduce las frecuencias en MHz, p. ej. 430,000.
+fr Saisissez les fréquences en MHz, p. ex. 430,000.
+pt Digite as frequências em MHz, p. ex. 430,000.
+zh 请输入以 MHz 为单位的频率，例如 430.000。
+@ Der Stick empfängt hier {0} bis {1}.
+en Here the stick receives {0} to {1}.
+es Aquí el stick recibe de {0} a {1}.
+fr Ici, la clé reçoit de {0} à {1}.
+pt Aqui o stick recebe de {0} a {1}.
+zh 此处接收器可接收 {0} 至 {1}。
+@ Das Ende muss über dem Anfang liegen.
+en The end must lie above the start.
+es El final debe estar por encima del inicio.
+fr La fin doit être au-dessus du début.
+pt O fim precisa ficar acima do início.
+zh 结束频率必须高于起始频率。
+@ Raster wählen.
+en Choose a channel spacing.
+es Elige una separación de canales.
+fr Choisissez un espacement des canaux.
+pt Escolha um espaçamento de canais.
+zh 请选择信道间隔。
+@ Höchstens {0} Kanäle: kleineren Bereich oder gröberes Raster wählen.
+en At most {0} channels: choose a smaller range or a wider spacing.
+es Como máximo {0} canales: elige un rango más pequeño o una separación mayor.
+fr Au plus {0} canaux : choisissez une plage plus petite ou un espacement plus large.
+pt No máximo {0} canais: escolha uma faixa menor ou um espaçamento maior.
+zh 最多 {0} 个信道：请缩小范围或加大信道间隔。
+@ {0} · {1} Stick-Fenster · ein Durchlauf ohne Funde etwa {2} s
+en {0} · {1} stick windows · one pass without finds takes about {2} s
+es {0} · {1} ventanas del stick · una pasada sin hallazgos dura unos {2} s
+fr {0} · {1} fenêtres de la clé · un passage sans trouvaille dure environ {2} s
+pt {0} · {1} janelas do stick · uma passada sem achados leva cerca de {2} s
+zh {0} · {1} 个接收器窗口 · 无发现时一轮约 {2} 秒
+@ Kanal
+en Channel
+es Canal
+fr Canal
+pt Canal
+zh 信道
+@ Kanäle
+en Channels
+es Canales
+fr Canaux
+pt Canais
+zh 信道
 @ {0} (mit {1})
 en {0} (with {1})
 es {0} (con {1})
@@ -3627,18 +3681,6 @@ es Busca en el rango elegido canales con señales {0}, se detiene en las llamada
 fr Cherche dans la plage choisie des canaux avec des signaux {0}, s’arrête aux appels et reprend 2 s après la fin.
 pt Procura na faixa escolhida canais com sinais {0}, para nas chamadas e continua 2 s após o fim.
 zh 在所选范围内搜索有 {0} 信号的信道，遇到通话时停下，结束 2 秒后继续。
-@ Kanal
-en Channel
-es Canal
-fr Canal
-pt Canal
-zh 信道
-@ Kanäle
-en Channels
-es Canales
-fr Canaux
-pt Canais
-zh 信道
 @ Hier bleiben
 en Stay here
 es Quedarse aquí
@@ -3657,6 +3699,30 @@ es Iniciar recepción y búsqueda
 fr Démarrer la réception et la recherche
 pt Iniciar recepção e busca
 zh 开始接收并搜索
+@ von MHz
+en from MHz
+es desde MHz
+fr de MHz
+pt de MHz
+zh 起始 MHz
+@ bis MHz
+en to MHz
+es hasta MHz
+fr à MHz
+pt até MHz
+zh 结束 MHz
+@ Raster
+en Spacing
+es Separación
+fr Espacement
+pt Espaçamento
+zh 间隔
+@ Jeder belegte Kanal kostet bis zu 1 s Prüfung, ein Gespräch so lange es dauert. Der Anfang legt das Raster fest (z. B. 446,10625 für einen Versatz von 6,25 kHz).
+en Each busy channel costs up to 1 s of checking, a call as long as it lasts. The start sets the channel grid (e.g. 446.10625 for an offset of 6.25 kHz).
+es Cada canal ocupado cuesta hasta 1 s de comprobación, una conversación lo que dure. El inicio fija la rejilla de canales (p. ej. 446,10625 para un desplazamiento de 6,25 kHz).
+fr Chaque canal occupé coûte jusqu’à 1 s de vérification, une conversation le temps qu’elle dure. Le début fixe la grille des canaux (p. ex. 446,10625 pour un décalage de 6,25 kHz).
+pt Cada canal ocupado custa até 1 s de verificação, uma conversa o tempo que ela durar. O início define a grade de canais (p. ex. 446,10625 para um deslocamento de 6,25 kHz).
+zh 每个占用信道最多需要 1 秒检查，通话则持续多久就占多久。起始频率决定信道栅格（例如 446.10625 表示偏移 6.25 kHz）。
 @ an 
 en to 
 es a 
@@ -6122,18 +6188,6 @@ es {0} en pasos de {1}
 fr {0} au pas de {1}
 pt {0} em passos de {1}
 zh {0}，步进 {1}
-@ von MHz
-en from MHz
-es desde MHz
-fr de MHz
-pt de MHz
-zh 起始 MHz
-@ bis MHz
-en to MHz
-es hasta MHz
-fr à MHz
-pt até MHz
-zh 结束 MHz
 @ Modulation: {0} (oben wählbar)
 en Modulation: {0} (selectable above)
 es Modulación: {0} (se elige arriba)

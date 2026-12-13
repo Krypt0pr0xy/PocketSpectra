@@ -15,6 +15,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -239,11 +242,12 @@ private fun VoiceSquelch(active: Boolean, scanning: Boolean) {
 
 private val callTime get() = SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale)  // per use: language may change
 
-/** Channel scan: band choice, start/stop, what it does right now, "Weiter" and "Hier bleiben". */
+/** Channel scan: band or own range, start/stop, what it does right now, "Weiter" and "Hier bleiben". */
 @Composable
 private fun VoiceScanCard(scan: app.pocketspectra.sdr.ScanState, active: Boolean, mode: VoiceMode, freq: Long) {
     val bands = remember(mode, freq) { Radio.voiceBands() }
     var band by rememberSaveable { mutableIntStateOf(0) }
+    var own by rememberSaveable { mutableStateOf(false) }  // the own range instead of a band
     val b = bands[band.coerceIn(0, bands.size - 1)]
     Surface(color = Surface1, shape = RoundedCornerShape(Corner.L), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -254,13 +258,17 @@ private fun VoiceScanCard(scan: app.pocketspectra.sdr.ScanState, active: Boolean
             )
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 bands.forEachIndexed { i, x ->
-                    FilterChip(selected = i == band, enabled = !scan.running, onClick = { band = i }, label = { Text(x.name, maxLines = 1, softWrap = false) })
+                    FilterChip(selected = !own && i == band, enabled = !scan.running, onClick = { band = i; own = false }, label = { Text(x.name, maxLines = 1, softWrap = false) })
                 }
+                FilterChip(selected = own, enabled = !scan.running, onClick = { own = true }, label = { Text(tr("Eigener Bereich"), maxLines = 1, softWrap = false) })
             }
-            Text(
-                "${formatMhz(b.from, 4).removeSuffix(" MHz")} – ${formatMhz(b.to, 4)} · ${countOf(((b.to - b.from) / b.raster + 1).toInt(), tr("Kanal"), tr("Kanäle"))}",
-                color = TextDim, fontSize = Type.Caption,
-            )
+            val range = if (own) OwnVoiceRange(mode, enabled = !scan.running) else null
+            if (!own) {
+                Text(
+                    "${formatMhz(b.from, 4).removeSuffix(" MHz")} – ${formatMhz(b.to, 4)} · ${countOf(((b.to - b.from) / b.raster + 1).toInt(), tr("Kanal"), tr("Kanäle"))}",
+                    color = TextDim, fontSize = Type.Caption,
+                )
+            }
             if (scan.running) {
                 Text(
                     scan.current?.let { "${scan.status} · ${formatMhz(it.freq, 5)}" } ?: scan.status,
@@ -272,13 +280,72 @@ private fun VoiceScanCard(scan: app.pocketspectra.sdr.ScanState, active: Boolean
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = { Radio.startVoiceScan(b) }) { Text(if (active) tr("Suche starten") else tr("Empfang und Suche starten")) }
+                    Button(
+                        onClick = { (if (own) range?.let { Radio.voiceRangeBand(it) } else b)?.let { Radio.startVoiceScan(it) } },
+                        enabled = !own || range != null,
+                    ) { Text(if (active) tr("Suche starten") else tr("Empfang und Suche starten")) }
                     if (scan.hits.isNotEmpty()) TextButton(onClick = { Radio.voiceScanner.clearHits() }) { Text(tr("Liste leeren")) }
                 }
             }
             SkippedChannels(scan, { Radio.voiceScanner.releaseSkipped() })
         }
     }
+}
+
+/** A frequency in MHz for a text field: "430,0125" (the local decimal mark; the field reads both). */
+private fun mhzText(hz: Long) = app.pocketspectra.data.localDecimal(
+    java.math.BigDecimal(hz).movePointLeft(6).stripTrailingZeros().toPlainString().replace('.', ','),
+)
+
+/**
+ * The own range of the channel search: start and end in MHz and the raster, kept per voice mode
+ * (stored as soon as it can be searched). Shows why it cannot be searched, or its channels and
+ * roughly how long one pass takes. Returns the range when it can be searched, else null.
+ */
+@Composable
+private fun OwnVoiceRange(mode: VoiceMode, enabled: Boolean): app.pocketspectra.sdr.VoiceRange? {
+    val stored = remember(mode) { Radio.voiceRange() }
+    var fromText by rememberSaveable(mode) { mutableStateOf(mhzText(stored.from)) }
+    var toText by rememberSaveable(mode) { mutableStateOf(mhzText(stored.to)) }
+    var raster by rememberSaveable(mode) { mutableIntStateOf(stored.raster) }
+    val from = parseFrequency(fromText, 6)
+    val to = parseFrequency(toText, 6)
+    val error = app.pocketspectra.sdr.VoiceRange.check(from, to, raster)
+    val range = if (error == null && from != null && to != null) app.pocketspectra.sdr.VoiceRange(from, to, raster) else null
+    androidx.compose.runtime.LaunchedEffect(range) { range?.let { Radio.setVoiceRange(it) } }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = fromText, onValueChange = { fromText = it }, label = { Text(tr("von MHz"), maxLines = 1) },
+            singleLine = true, enabled = enabled, modifier = Modifier.weight(1f),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        )
+        OutlinedTextField(
+            value = toText, onValueChange = { toText = it }, label = { Text(tr("bis MHz"), maxLines = 1) },
+            singleLine = true, enabled = enabled, modifier = Modifier.weight(1f),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        )
+    }
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(tr("Raster"), color = TextDim, fontSize = Type.Label)
+        app.pocketspectra.sdr.VoiceRange.RASTERS.forEach { r ->
+            FilterChip(selected = raster == r, enabled = enabled, onClick = { raster = r }, label = { Text(app.pocketspectra.data.formatBandwidth(r), maxLines = 1, softWrap = false) })
+        }
+    }
+    val network = Radio.source.collectAsState().value.network
+    Text(
+        error ?: app.pocketspectra.sdr.VoiceRange.summary(range!!, network),
+        color = if (error != null) Warn else TextDim, fontSize = Type.Caption,
+    )
+    if (error == null) {
+        Text(
+            tr("Jeder belegte Kanal kostet bis zu 1 s Prüfung, ein Gespräch so lange es dauert. Der Anfang legt das Raster fest (z. B. 446,10625 für einen Versatz von 6,25 kHz)."),
+            color = TextDim, fontSize = Type.Hint,
+        )
+    }
+    return range
 }
 
 /** The repeaters a call names: D-STAR RPT1 (heard on) and RPT2 (goes on to), System Fusion downlink and uplink; null if none. */

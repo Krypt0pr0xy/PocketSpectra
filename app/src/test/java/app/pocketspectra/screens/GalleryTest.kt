@@ -15,6 +15,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -495,6 +497,21 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
             ),
         )
         shot("g15g_dmr_kanalsuche") { app.pocketspectra.ui.DigitalVoiceScreen() }
+    }
+    /** D-11: the channel search with an own range (start, end, raster, channels and duration of one pass). */
+    @Test fun digitalVoiceOwnRange() {
+        demo(Function.DIGIVOICE)
+        setFlow(Radio, "_voiceFreq", 430_000_000L)
+        Radio.setVoiceRange(app.pocketspectra.sdr.VoiceRange(430_000_000, 432_000_000, 12_500))
+        shot("g15l_dmr_eigener_bereich", setup = {
+            compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0]
+                .performScrollToNode(androidx.compose.ui.test.hasText("Eigener Bereich"))
+            compose.onAllNodes(androidx.compose.ui.test.hasText("Eigener Bereich") and androidx.compose.ui.test.hasClickAction())[0]
+                .performScrollTo().performClick()
+            compose.mainClock.advanceTimeBy(300)
+            compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0]
+                .performScrollToNode(androidx.compose.ui.test.hasText("Stick-Fenster", substring = true))
+        }) { app.pocketspectra.ui.DigitalVoiceScreen() }
     }
     @Test fun digitalTabs() = app(4, "g15f_digital_reiter", Function.VDL2)
     @Test fun radioAmAfc() {

@@ -1040,6 +1040,71 @@ class RadioFunctionTest {
         } finally { listOf("peekSpectrum", "sampleRate", "tunerFilter").forEach { fake.answers.remove(it) } }
     }
 
+    /** D-11: the own range of the channel search is kept per voice mode; one that cannot be searched is not stored. */
+    @Test fun ownVoiceRangeIsStoredPerMode() {
+        val before = Radio.voiceMode.value
+        try {
+            Radio.setVoiceMode(VoiceMode.DMR)
+            val dmr = VoiceRange(430_000_000, 430_500_000, 12_500)
+            Radio.setVoiceRange(dmr)
+            Radio.setVoiceMode(VoiceMode.DPMR)
+            val dpmr = VoiceRange(430_006_250, 430_100_000, 6_250)
+            Radio.setVoiceRange(dpmr)
+            Radio.setVoiceRange(VoiceRange(430_500_000, 430_000_000, 6_250))  // end below start: ignored
+            assertEquals(dpmr, Radio.voiceRange())
+            Radio.setVoiceMode(VoiceMode.DMR)
+            assertEquals(dmr, Radio.voiceRange())
+            assertEquals("430000000,430500000,12500", Radio.prefs.voiceRange("DMR"))
+            assertEquals("430006250,430100000,6250", Radio.prefs.voiceRange("DPMR"))
+        } finally { Radio.setVoiceMode(before) }
+    }
+
+    /**
+     * D-11: a search over an own range is the channel search itself: it visits the range's
+     * channels from one stick centre (41 channels of 12.5 kHz fit one window), checks the busy
+     * one for sync words and lists it as found.
+     */
+    @Test fun ownVoiceRangeSearchFindsAStationInIt() {
+        val station = 430_250_000L
+        val rate = 1_920_000
+        val frame = java.util.concurrent.atomic.AtomicInteger()
+        val syncs = java.util.concurrent.atomic.AtomicLong()
+        fake.answers["sampleRate"] = { rate }
+        // a station at [station], noise elsewhere, seen from wherever the stick is tuned
+        fake.answers["peekSpectrum"] = { a ->
+            val out = a[0] as FloatArray
+            val n = out.size
+            val center = fake.last("setHwFrequency") as? Long ?: 0L
+            val k = ((station - center) / (rate.toDouble() / n) + n / 2).toInt()
+            for (i in out.indices) out[i] = if (kotlin.math.abs(i - k) <= 3) -60f else -100f
+            frame.incrementAndGet()
+        }
+        // sync words only on the station's channel
+        fake.answers["voiceSyncs"] = { if (fake.last("analogTune") == station) syncs.incrementAndGet() else syncs.get() }
+        val before = Radio.voiceMode.value
+        try {
+            Radio.setVoiceMode(VoiceMode.DMR)
+            start(Function.DIGIVOICE)
+            val r = VoiceRange(430_000_000, 430_500_000, 12_500)
+            fake.clear()
+            Radio.startVoiceScan(Radio.voiceRangeBand(r))
+            val end = System.currentTimeMillis() + 10_000
+            while (System.currentTimeMillis() < end && Radio.voiceScanner.state.value.hits.none { it.freq == station }) pump(50)
+            val st = Radio.voiceScanner.state.value
+            assertEquals("found in the own range", listOf(station), st.hits.filter { !it.unverified }.map { it.freq })
+            assertEquals(41, st.channels)
+            assertEquals(1, st.windows)
+            val calls = synchronized(fake.calls) { fake.calls.toList() }
+            val channels = VoiceRange.channels(r.from, r.to, r.raster).toSet()
+            assert(calls.filter { it.name == "analogTune" }.all { it.args.first() in channels }) { "tuned outside the range" }
+            assertEquals("one stick centre for the whole range", 1, calls.filter { it.name == "setHwFrequency" }.map { it.args.first() }.distinct().size)
+        } finally {
+            Radio.stopVoiceScan(); idle()
+            listOf("sampleRate", "peekSpectrum", "voiceSyncs").forEach { fake.answers.remove(it) }
+            Radio.setVoiceMode(before)
+        }
+    }
+
     /** An 8.33 kHz step stored by an older version (8330 Hz) is read as the grid step of the menu. */
     @Test fun storedOldAirBandStepIsTheGridStep() {
         val prefs = app.pocketspectra.data.Prefs(ApplicationProvider.getApplicationContext())
