@@ -73,7 +73,7 @@ fun Vdl2Screen() {
             ScreenHeader(
                 icon = Icons.AutoMirrored.Filled.Message,
                 title = "VDL2",
-                description = tr("Digitaler Datenfunk der Flugzeuge, Nachfolger von ACARS. Antenne für ca. 137 MHz (etwa 52 cm), Reichweite bis ca. 200 km."),
+                description = tr("Flugzeug-Datenfunk, Nachfolger von ACARS. Antenne ca. 52 cm (137 MHz), bis ca. 200 km."),
                 running = active,
                 startLabel = tr("Empfang starten"),
                 onStart = { Radio.startVdl2() },

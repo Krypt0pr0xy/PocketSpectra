@@ -136,7 +136,7 @@ private fun AntennaCalculator() {
             items(AntennaCalc.designs(mhz, k), key = { it.name }) { DesignCard(it) }
             item {
                 Text(
-                    tr("Richtwerte: Etwas länger zuschneiden und dann kürzen. Die Teleskopantenne des Sticks ist ein Dipol – jedes Element auf die Länge „Jedes Element“ ausziehen."),
+                    tr("Richtwerte: länger zuschneiden, dann kürzen. Die Teleskopantenne ist ein Dipol: jedes Element auf „Jedes Element“ ausziehen."),
                     color = TextDim, fontSize = Type.Hint,
                 )
             }
