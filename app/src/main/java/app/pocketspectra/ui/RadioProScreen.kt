@@ -113,6 +113,7 @@ fun RadioProScreen() {
                         Text(widthLabel(a.bandwidth, sig, active), color = TextDim, fontSize = Type.Caption)
                         if (active && a.demod == Demod.WFM && sig.stereo && settings.stereo) StereoBadge(sig)
                         if (active && !sig.squelchOpen) Badge("SQUELCH", Warn)
+                        SpurFilterBadge(a.freq, app.pocketspectra.data.channelWidth(a.bandwidth), active)
                         if (active && a.demod == Demod.NFM) heardLabel(toneHeard)?.let { Badge(it, Accent) }
                         if (active && a.afc && a.demod in AFC_DEMODS && sig.afcHz != 0f) Badge(afcLabel(sig.afcHz), Accent)
                         if (scan.running) Badge("SCAN", Warn)
@@ -126,6 +127,7 @@ fun RadioProScreen() {
             if (a.demod == Demod.CW && cw.on) CwPanel(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, end = 6.dp, bottom = 28.dp), overlay = true)
             // top-right: zoom
             Row(Modifier.align(Alignment.TopEnd).padding(end = 4.dp, top = 26.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (active) MarkSpurButton(a.freq, app.pocketspectra.data.channelWidth(a.bandwidth))
                 FocusChip()
                 if (!focus) Surface(color = Bg.copy(alpha = 0.72f), shape = RoundedCornerShape(Corner.S)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

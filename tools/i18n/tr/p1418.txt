@@ -1,0 +1,54 @@
+#1418
+en Own range
+es Rango propio
+fr Plage personnalisée
+pt Faixa própria
+zh 自定义范围
+#1419
+en Enter frequencies in MHz, e.g. 430.000.
+es Introduce las frecuencias en MHz, p. ej. 430,000.
+fr Saisissez les fréquences en MHz, p. ex. 430,000.
+pt Digite as frequências em MHz, p. ex. 430,000.
+zh 请输入以 MHz 为单位的频率，例如 430.000。
+#1420
+en Here the stick receives {0} to {1}.
+es Aquí el stick recibe de {0} a {1}.
+fr Ici, la clé reçoit de {0} à {1}.
+pt Aqui o stick recebe de {0} a {1}.
+zh 此处接收器可接收 {0} 至 {1}。
+#1421
+en The end must lie above the start.
+es El final debe estar por encima del inicio.
+fr La fin doit être au-dessus du début.
+pt O fim precisa ficar acima do início.
+zh 结束频率必须高于起始频率。
+#1422
+en Choose a channel spacing.
+es Elige una separación de canales.
+fr Choisissez un espacement des canaux.
+pt Escolha um espaçamento de canais.
+zh 请选择信道间隔。
+#1423
+en At most {0} channels: choose a smaller range or a wider spacing.
+es Como máximo {0} canales: elige un rango más pequeño o una separación mayor.
+fr Au plus {0} canaux : choisissez une plage plus petite ou un espacement plus large.
+pt No máximo {0} canais: escolha uma faixa menor ou um espaçamento maior.
+zh 最多 {0} 个信道：请缩小范围或加大信道间隔。
+#1424
+en {0} · {1} stick windows · one pass without finds takes about {2} s
+es {0} · {1} ventanas del stick · una pasada sin hallazgos dura unos {2} s
+fr {0} · {1} fenêtres de la clé · un passage sans trouvaille dure environ {2} s
+pt {0} · {1} janelas do stick · uma passada sem achados leva cerca de {2} s
+zh {0} · {1} 个接收器窗口 · 无发现时一轮约 {2} 秒
+#1425
+en Spacing
+es Separación
+fr Espacement
+pt Espaçamento
+zh 间隔
+#1426
+en Each busy channel costs up to 1 s of checking, a call as long as it lasts. The start sets the channel grid (e.g. 446.10625 for an offset of 6.25 kHz).
+es Cada canal ocupado cuesta hasta 1 s de comprobación, una conversación lo que dure. El inicio fija la rejilla de canales (p. ej. 446,10625 para un desplazamiento de 6,25 kHz).
+fr Chaque canal occupé coûte jusqu’à 1 s de vérification, une conversation le temps qu’elle dure. Le début fixe la grille des canaux (p. ex. 446,10625 pour un décalage de 6,25 kHz).
+pt Cada canal ocupado custa até 1 s de verificação, uma conversa o tempo que ela durar. O início define a grade de canais (p. ex. 446,10625 para um deslocamento de 6,25 kHz).
+zh 每个占用信道最多需要 1 秒检查，通话则持续多久就占多久。起始频率决定信道栅格（例如 446.10625 表示偏移 6.25 kHz）。

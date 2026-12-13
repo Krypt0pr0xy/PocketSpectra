@@ -110,6 +110,46 @@ class Prefs(context: Context) {
     var focus: Boolean
         get() = p.getBoolean("focus", false)
         set(v) = p.edit().putBoolean("focus", v).apply()
+    /**
+     * Automatic search for interference lines of the stick (crystal harmonics, lines moving with the
+     * tuning): found lines are marked and skipped by the scanner, removed only outside the decoder's
+     * spectrum of DAB+/AIS/ACARS. Lines marked by hand are removed whatever this says. On by default.
+     */
+    var spurFilter: Boolean
+        get() = p.getBoolean("spurFilter", true)
+        set(v) = p.edit().putBoolean("spurFilter", v).apply()
+    /**
+     * Interference lines marked by hand on one stick (rtl_tcp: one server), (frequency Hz, width Hz):
+     * a line of one stick or charger does not exist on another. The app-wide list of 1.13/1.14
+     * goes to the first stick that opens.
+     */
+    fun spurManualFor(device: String): List<Pair<Double, Float>> {
+        val k = spurKey(device)
+        if (!p.contains(k) && p.contains("spurManual")) {
+            val old = parseSpurs(p.getString("spurManual", ""))
+            p.edit().putString(k, joinSpurs(old)).remove("spurManual").apply()
+            return old
+        }
+        return parseSpurs(p.getString(k, ""))
+    }
+    fun setSpurManualFor(device: String, v: List<Pair<Double, Float>>) = p.edit().putString(spurKey(device), joinSpurs(v)).apply()
+    private fun spurKey(device: String) = "spurManual_" + device.hashCode().toUInt().toString(16)
+    private fun parseSpurs(s: String?) = (s ?: "").split(';').mapNotNull { e ->
+        val f = e.split(':'); if (f.size != 2) null else f[0].toDoubleOrNull()?.let { hz -> f[1].toFloatOrNull()?.let { hz to it } }
+    }
+    private fun joinSpurs(v: List<Pair<Double, Float>>) = v.joinToString(";") { "${it.first}:${it.second}" }
+    /**
+     * Result of the factory calibration ("Werksabgleich") of one stick, as the app wrote it (JSON,
+     * see Radio.FactoryCal), or null: none made. Per stick like the marked lines.
+     */
+    fun factoryCalFor(device: String): String? = p.getString(factoryKey(device), null)
+    fun setFactoryCalFor(device: String, json: String?) =
+        p.edit().apply { if (json == null) remove(factoryKey(device)) else putString(factoryKey(device), json) }.apply()
+    private fun factoryKey(device: String) = "factoryCal_" + device.hashCode().toUInt().toString(16)
+    /** Use the factory calibration (notches on its lines, the stick centre placed by it). On by default. */
+    var factoryCalOn: Boolean
+        get() = p.getBoolean("factoryCalOn", true)
+        set(v) = p.edit().putBoolean("factoryCalOn", v).apply()
     var biasTee: Boolean
         get() = p.getBoolean("biasTee", false)
         set(v) = p.edit().putBoolean("biasTee", v).apply()
@@ -181,9 +221,11 @@ class Prefs(context: Context) {
     var themeMode: String
         get() = p.getString("themeMode", "DARK") ?: "DARK"
         set(v) = p.edit().putString("themeMode", v).apply()
+    /** Main tab: Analog, Digital, DAB+, ADS-B, Extras (1.18.0; before: Voice, DAB+, ADS-B, 433 MHz, Digital, Extras). */
     var lastTab: Int
-        get() = p.getInt("lastTab", 0)
-        set(v) = p.edit().putInt("lastTab", v).apply()
+        get() = if (p.contains("mainTab")) p.getInt("mainTab", 0)
+            else intArrayOf(0, 2, 3, 1, 1, 4).getOrElse(p.getInt("lastTab", 0)) { 0 }
+        set(v) = p.edit().putInt("mainTab", v).apply()
     var lastDabSid: Int
         get() = p.getInt("lastDabSid", 0)
         set(v) = p.edit().putInt("lastDabSid", v).apply()

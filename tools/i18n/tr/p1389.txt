@@ -1,54 +1,144 @@
 #1389
-en Own range
-es Rango propio
-fr Plage personnalisée
-pt Faixa própria
-zh 自定义范围
+en Not during a playback.
+es No durante una reproducción.
+fr Pas pendant une lecture.
+pt Não durante uma reprodução.
+zh 回放期间不可用。
 #1390
-en Enter frequencies in MHz, e.g. 430.000.
-es Introduce las frecuencias en MHz, p. ej. 430,000.
-fr Saisissez les fréquences en MHz, p. ex. 430,000.
-pt Digite as frequências em MHz, p. ex. 430,000.
-zh 请输入以 MHz 为单位的频率，例如 430.000。
+en Only with a stick on the phone, not over rtl_tcp.
+es Solo con un stick en el móvil, no por rtl_tcp.
+fr Seulement avec une clé sur le téléphone, pas via rtl_tcp.
+pt Só com um stick no celular, não via rtl_tcp.
+zh 仅限连接在手机上的接收棒，不支持 rtl_tcp。
 #1391
-en Here the stick receives {0} to {1}.
-es Aquí el stick recibe de {0} a {1}.
-fr Ici, la clé reçoit de {0} à {1}.
-pt Aqui o stick recebe de {0} a {1}.
-zh 此处接收器可接收 {0} 至 {1}。
+en No stick connected.
+es Ningún stick conectado.
+fr Aucune clé connectée.
+pt Nenhum stick conectado.
+zh 未连接接收棒。
 #1392
-en The end must lie above the start.
-es El final debe estar por encima del inicio.
-fr La fin doit être au-dessus du début.
-pt O fim precisa ficar acima do início.
-zh 结束频率必须高于起始频率。
+en The stick no longer responds.
+es El stick ya no responde.
+fr La clé ne répond plus.
+pt O stick não responde mais.
+zh 接收棒不再响应。
 #1393
-en Choose a channel spacing.
-es Elige una separación de canales.
-fr Choisissez un espacement des canaux.
-pt Escolha um espaçamento de canais.
-zh 请选择信道间隔。
+en No measurement received.
+es No se recibió ninguna medición.
+fr Aucune mesure reçue.
+pt Nenhuma medição recebida.
+zh 未收到测量结果。
 #1394
-en At most {0} channels: choose a smaller range or a wider spacing.
-es Como máximo {0} canales: elige un rango más pequeño o una separación mayor.
-fr Au plus {0} canaux : choisissez une plage plus petite ou un espacement plus large.
-pt No máximo {0} canais: escolha uma faixa menor ou um espaçamento maior.
-zh 最多 {0} 个信道：请缩小范围或加大信道间隔。
+en {0} kHz beside the stick centre · {1} dB
+es {0} kHz junto al centro del stick · {1} dB
+fr {0} kHz à côté du centre de la clé · {1} dB
+pt {0} kHz ao lado do centro do stick · {1} dB
+zh 距接收棒中心 {0} kHz · {1} dB
 #1395
-en {0} · {1} stick windows · one pass without finds takes about {2} s
-es {0} · {1} ventanas del stick · una pasada sin hallazgos dura unos {2} s
-fr {0} · {1} fenêtres de la clé · un passage sans trouvaille dure environ {2} s
-pt {0} · {1} janelas do stick · uma passada sem achados leva cerca de {2} s
-zh {0} · {1} 个接收器窗口 · 无发现时一轮约 {2} 秒
+en {0} MHz · {1} dB
+es {0} MHz · {1} dB
+fr {0} MHz · {1} dB
+pt {0} MHz · {1} dB
+zh {0} MHz · {1} dB
 #1396
-en Spacing
-es Separación
-fr Espacement
-pt Espaçamento
-zh 间隔
+en Factory calibration
+es Calibración de fábrica
+fr Calibrage d'usine
+pt Calibração de fábrica
+zh 出厂校准
 #1397
-en Each busy channel costs up to 1 s of checking, a call as long as it lasts. The start sets the channel grid (e.g. 446.10625 for an offset of 6.25 kHz).
-es Cada canal ocupado cuesta hasta 1 s de comprobación, una conversación lo que dure. El inicio fija la rejilla de canales (p. ej. 446,10625 para un desplazamiento de 6,25 kHz).
-fr Chaque canal occupé coûte jusqu’à 1 s de vérification, une conversation le temps qu’elle dure. Le début fixe la grille des canaux (p. ex. 446,10625 pour un décalage de 6,25 kHz).
-pt Cada canal ocupado custa até 1 s de verificação, uma conversa o tempo que ela durar. O início define a grade de canais (p. ex. 446,10625 para um deslocamento de 6,25 kHz).
-zh 每个占用信道最多需要 1 秒检查，通话则持续多久就占多久。起始频率决定信道栅格（例如 446.10625 表示偏移 6.25 kHz）。
+en Measures the interference lines the stick makes itself. Unscrew the antenna and fit a 50 Ω terminator. The stick then steps across its whole range, about 5 minutes. Afterwards the app filters fixed lines out like lines marked by hand, but never on a station's carrier and never while a signal there is stronger than the measured line. It also places the stick centre so that the tuner filter keeps as many of these lines out as possible.
+es Mide las líneas de interferencia que genera el propio stick. Desenrosca la antena y pon una terminación de 50 Ω. El stick recorre entonces todo su rango, unos 5 minutos. Después la app elimina las líneas fijas como las marcadas a mano, pero nunca sobre la portadora de una emisora y nunca mientras allí haya una señal más fuerte que la línea medida. Además coloca el centro del stick de modo que el filtro del sintonizador deje fuera el mayor número posible de estas líneas.
+fr Mesure les raies parasites que la clé produit elle-même. Dévissez l'antenne et mettez une terminaison de 50 Ω. La clé parcourt alors toute sa plage, environ 5 minutes. Ensuite l'appli retire les raies fixes comme celles marquées à la main, mais jamais sur la porteuse d'un émetteur et jamais tant qu'un signal plus fort que la raie mesurée s'y trouve. Elle place aussi le centre de la clé de façon que le filtre du tuner tienne le plus possible de ces raies à l'écart.
+pt Mede as linhas de interferência que o próprio stick gera. Desatarraxe a antena e coloque uma terminação de 50 Ω. O stick percorre então toda a sua faixa, cerca de 5 minutos. Depois o app remove as linhas fixas como as marcadas à mão, mas nunca sobre a portadora de uma emissora e nunca enquanto houver ali um sinal mais forte que a linha medida. Além disso posiciona o centro do stick para que o filtro do sintonizador deixe de fora o maior número possível dessas linhas.
+zh 测量接收棒自身产生的干扰谱线。请拧下天线并装上 50 Ω 终端负载。接收棒随后扫描其整个频率范围，约 5 分钟。之后应用会像处理手动标记的谱线一样滤除固定谱线，但绝不在电台载波上滤除，也绝不在那里有比测得谱线更强的信号时滤除。此外它会调整接收棒中心频率，使调谐器滤波器尽可能多地挡住这些谱线。
+#1398
+en {0} % · at {1} MHz
+es {0} % · en {1} MHz
+fr {0} % · à {1} MHz
+pt {0} % · em {1} MHz
+zh {0} % · 位于 {1} MHz
+#1399
+en Start factory calibration
+es Iniciar calibración de fábrica
+fr Lancer le calibrage d'usine
+pt Iniciar calibração de fábrica
+zh 开始出厂校准
+#1400
+en Repeat factory calibration
+es Repetir calibración de fábrica
+fr Refaire le calibrage d'usine
+pt Repetir calibração de fábrica
+zh 重新进行出厂校准
+#1401
+en Stopped: {0}
+es Interrumpida: {0}
+fr Interrompu : {0}
+pt Interrompida: {0}
+zh 已中止：{0}
+#1402
+en Calibration of {0}: {1} fixed interference lines, {2} moving with the tuning.
+es Calibración del {0}: {1} líneas de interferencia fijas, {2} que se mueven con la sintonía.
+fr Calibrage du {0} : {1} raies parasites fixes, {2} qui suivent l'accord.
+pt Calibração de {0}: {1} linhas de interferência fixas, {2} que acompanham a sintonia.
+zh {0} 的校准：{1} 条固定干扰谱线，{2} 条随调谐移动。
+#1403
+en Many wide signals showed up: was an antenna still connected? Then repeat the calibration with a terminator.
+es Aparecieron muchas señales anchas: ¿seguía conectada una antena? Entonces repite la calibración con una terminación.
+fr De nombreux signaux larges sont apparus : une antenne était-elle encore branchée ? Refaites alors le calibrage avec une terminaison.
+pt Apareceram muitos sinais largos: ainda havia uma antena conectada? Então repita a calibração com uma terminação.
+zh 出现了许多宽信号：是否仍连接着天线？请装上终端负载后重新校准。
+#1404
+en Use factory calibration
+es Usar calibración de fábrica
+fr Utiliser le calibrage d'usine
+pt Usar calibração de fábrica
+zh 使用出厂校准
+#1405
+en Filters the fixed lines out and chooses the stick centre by them. Off: the measurement stays stored but has no effect.
+es Elimina las líneas fijas y elige el centro del stick según ellas. Apagado: la medición queda guardada, pero no actúa.
+fr Retire les raies fixes et choisit le centre de la clé d'après elles. Désactivé : la mesure reste enregistrée mais n'agit pas.
+pt Remove as linhas fixas e escolhe o centro do stick de acordo com elas. Desligado: a medição continua guardada, mas não atua.
+zh 滤除固定谱线并据此选择接收棒中心频率。关闭：测量结果保留，但不起作用。
+#1406
+en Show less
+es Mostrar menos
+fr Afficher moins
+pt Mostrar menos
+zh 收起
+#1407
+en Show all {0}
+es Mostrar las {0}
+fr Afficher les {0}
+pt Mostrar todas as {0}
+zh 显示全部 {0} 条
+#1408
+en Delete calibration
+es Borrar calibración
+fr Supprimer le calibrage
+pt Apagar calibração
+zh 删除校准
+#1409
+en Start factory calibration?
+es ¿Iniciar calibración de fábrica?
+fr Lancer le calibrage d'usine ?
+pt Iniciar calibração de fábrica?
+zh 开始出厂校准？
+#1410
+en Is the antenna off and the 50 Ω terminator fitted? With an antenna the app takes stations for interference lines of the stick. Reception in progress is stopped.
+es ¿Está quitada la antena y puesta la terminación de 50 Ω? Con antena la app toma las emisoras por líneas de interferencia del stick. La recepción en curso se detiene.
+fr L'antenne est-elle retirée et la terminaison de 50 Ω en place ? Avec une antenne, l'appli prend des émetteurs pour des raies parasites de la clé. La réception en cours s'arrête.
+pt A antena foi retirada e a terminação de 50 Ω colocada? Com antena o app toma emissoras por linhas de interferência do stick. A recepção em curso é interrompida.
+zh 天线是否已拆下并装上了 50 Ω 终端负载？若连着天线，应用会把电台当作接收棒的干扰谱线。正在进行的接收将停止。
+#1411
+en Start
+es Iniciar
+fr Lancer
+pt Iniciar
+zh 开始
+#1412
+en Sets the IF filter in the tuner as narrow as the running function needs. It sits after the preamplifier and the mixer and keeps strong signals outside it away from the IF amplifier and the converter; near its edges it attenuates only a little. Whatever lies in the receive channel it lets through. The spectrum shows the range outside the filter attenuated. Off: the filter is as wide as the whole band.
+es Ajusta el filtro de FI del sintonizador tan estrecho como lo necesita la función en curso. Está detrás del preamplificador y del mezclador y aleja las señales fuertes de fuera de él del amplificador de FI y del convertidor; cerca de sus bordes atenúa poco. Lo que está en el canal de recepción lo deja pasar. El espectro muestra atenuada la zona fuera del filtro. Apagado: el filtro es tan ancho como toda la banda.
+fr Règle le filtre FI du tuner aussi étroit que la fonction en cours le demande. Il se trouve après le préamplificateur et le mélangeur et tient les signaux forts hors de lui à l'écart de l'amplificateur FI et du convertisseur ; près de ses bords, il n'atténue que peu. Ce qui se trouve dans le canal de réception, il le laisse passer. Le spectre montre atténuée la zone hors du filtre. Désactivé : le filtre est aussi large que toute la bande.
+pt Ajusta o filtro de FI do sintonizador tão estreito quanto a função em curso precisa. Fica depois do pré-amplificador e do misturador e afasta os sinais fortes fora dele do amplificador de FI e do conversor; perto das bordas atenua pouco. O que está no canal de recepção ele deixa passar. O espectro mostra atenuada a faixa fora do filtro. Desligado: o filtro é tão largo quanto toda a banda.
+zh 将调谐器中的中频滤波器设得与当前功能所需一样窄。它位于前置放大器和混频器之后，使其外的强信号远离中频放大器和模数转换器；在其边缘附近衰减很小。接收信道内的信号会让其通过。频谱中滤波器外的范围显示为衰减。关闭：滤波器与整个频段同宽。
