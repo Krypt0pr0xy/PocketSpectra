@@ -61,7 +61,7 @@ fun Dcf77Screen() {
             ScreenHeader(
                 icon = Icons.Default.Schedule,
                 title = "DCF77",
-                description = tr("Zeitzeichen der PTB (Mainflingen, 77,5 kHz): Uhrzeit, Datum, Ankündigungen. Erste Zeit nach 2–3 Minuten."),
+                description = tr("Zeitzeichen der PTB (Mainflingen, 77,5 kHz): Uhrzeit, Datum, Ankündigungen."),
                 running = active,
                 startLabel = tr("Empfangen"),
                 onStart = { Radio.startDcf77() },
