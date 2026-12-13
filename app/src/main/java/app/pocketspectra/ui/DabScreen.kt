@@ -239,7 +239,9 @@ private fun NowPlaying() {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(if (s.sync) Good else Bad))
                 Text(if (s.sync) tr("Synchron") else tr("Kein Sync"), color = TextDim, fontSize = Type.Caption)
                 Text("SNR ${s.snr.toInt()} dB", color = TextDim, fontSize = Type.Caption)
-                autoGain?.let { Text(tr("Gain auto {0} dB", Math.round(it)), color = TextDim, fontSize = Type.Caption) }
+                val stick by Radio.gainStick.collectAsState()
+                if (stick) Text(tr("Gain auto (Stick)"), color = TextDim, fontSize = Type.Caption)
+                else autoGain?.let { Text(tr("Gain auto {0} dB", Math.round(it)), color = TextDim, fontSize = Type.Caption) }
                 if (s.audioMode.isNotBlank()) {
                     Text(s.audioMode, color = TextDim, fontSize = Type.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
