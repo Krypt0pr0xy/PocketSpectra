@@ -69,7 +69,7 @@ class SignalSearchTest {
         }
     }
 
-    private fun find(s: Spectra): List<FoundSignal> = s.db().let { (m, x) -> findSignals(m, x, binHz) }
+    private fun find(s: Spectra, profile: SearchProfile = SearchProfile.DMR): List<FoundSignal> = s.db().let { (m, x) -> findSignals(m, x, binHz, profile) }
 
     private fun near(found: List<FoundSignal>, hz: Double, tol: Double = 1_000.0) = found.filter { abs(it.centreHz - hz) <= tol }
 
@@ -119,7 +119,7 @@ class SignalSearchTest {
         val s = Spectra(4)
         s.signal(300_000.0, 4_000.0, 20.0)
         s.signal(306_250.0, 4_000.0, 20.0)
-        val f = find(s)
+        val f = find(s, SearchProfile.DPMR)
         assertEquals(f.toString(), 2, f.size)
         assertEquals(300_000.0, f[0].centreHz, 500.0)
         assertEquals(306_250.0, f[1].centreHz, 500.0)
@@ -128,7 +128,7 @@ class SignalSearchTest {
         val t = Spectra(5)
         t.signal(300_000.0, 4_000.0, 30.0)
         t.signal(306_250.0, 4_000.0, 8.0)
-        val g = find(t)
+        val g = find(t, SearchProfile.DPMR)
         assertEquals(1, near(g, 300_000.0).size)
         println("6.25 kHz neighbours 30/8 dB: ${g.size} signal(s) ${g.map { it.centreHz.toInt() }}")
     }
@@ -147,6 +147,23 @@ class SignalSearchTest {
         }
     }
 
+    /** A line on a modulated signal (in its middle or at its edge) is a carrier of its own and neither hides nor splits the signal. */
+    @Test fun lineOnASignal() {
+        for (at in listOf(0.0, 3_500.0, -6_000.0)) {
+            val s = Spectra(13)
+            s.signal(300_000.0, 8_500.0, 12.0)
+            s.carrier(300_000.0 + at, 35.0)
+            val f = find(s)
+            val kinds = f.map { SearchProfile.DMR.classify(it) }
+            assertEquals("line at $at: $f", 1, kinds.count { it == SignalKind.CANDIDATE })
+            assertEquals("line at $at: $f", 1, kinds.count { it == SignalKind.CARRIER })
+            val sig = f[kinds.indexOf(SignalKind.CANDIDATE)]
+            assertEquals("line at $at", 300_000.0, sig.centreHz, 1_000.0)
+            assertTrue("line at $at: width ${sig.widthHz}", sig.widthHz in 6_000.0..11_000.0)
+            assertEquals(300_000.0 + at, f[kinds.indexOf(SignalKind.CARRIER)].centreHz, 200.0)
+        }
+    }
+
     @Test fun broadcastSignalIsOneAndTooWide() {
         val s = Spectra(7)
         s.signal(-400_000.0, 180_000.0, 30.0)
@@ -161,7 +178,7 @@ class SignalSearchTest {
     @Test fun weakSignalNearTheThreshold() {
         val s = Spectra(8)
         s.signal(200_000.0, 8_500.0, 6.0)
-        s.signal(400_000.0, 8_500.0, 0.5)  // too weak
+        s.signal(400_000.0, 8_500.0, -6.0)  // too weak: 1 dB over the noise
         val f = find(s)
         assertEquals(f.toString(), 1, near(f, 200_000.0).size)
         assertEquals(200_000.0, near(f, 200_000.0)[0].centreHz, 1_000.0)

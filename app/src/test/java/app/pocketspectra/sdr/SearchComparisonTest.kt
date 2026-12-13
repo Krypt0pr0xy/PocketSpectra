@@ -115,15 +115,16 @@ class SearchComparisonTest {
     /** A candidate: frequency beside the window centre it would be checked at. */
     private data class Cand(val offHz: Double)
 
-    private fun methodA(spec: FloatArray, raster: Int, bandwidth: Int): List<Cand> {
+    /** [gridHz]: where the raster lies against the window centre (the channels are at gridHz + k * raster). */
+    private fun methodA(spec: FloatArray, raster: Int, bandwidth: Int, gridHz: Long = 0): List<Cand> {
         val edge = scanEdgeHz(rate)
         val floor = scanNoiseFloor(spec)
         val (level, spread) = scanChannelNoise(spec, bandwidth, rate, floor)
         val thr = AutoSquelch(true, 10f).threshold(level, spread, 0)
         val out = mutableListOf<Cand>()
-        var off = -(edge / raster) * raster
+        var off = -(edge / raster + 1) * raster + gridHz
         while (off < edge) {
-            if (abs(off) >= SCAN_HOLE_HZ) {
+            if (abs(off) in SCAN_HOLE_HZ until edge) {
                 val ch = ScanChannel(centre + off, app.pocketspectra.data.Demod.NFM, bandwidth)
                 if (scanChannelSnr(spec, ch, centre, rate, floor) >= thr) out += Cand(off.toDouble())
             }
@@ -133,7 +134,7 @@ class SearchComparisonTest {
     }
 
     private fun methodB(mean: FloatArray, mx: FloatArray, profile: SearchProfile): List<Cand> =
-        findSignals(mean, mx, rate.toDouble() / mean.size, profile.thresholdDb)
+        findSignals(mean, mx, rate.toDouble() / mean.size, profile)
             .filter { profile.classify(it) == SignalKind.CANDIDATE }.map { Cand(it.centreHz) }
 
     // ---------------------------------------------------------------- scenes
@@ -200,6 +201,7 @@ class SearchComparisonTest {
             Scene("3 kHz off raster", dmr, 12_500, 12_500, four.map { Sig(it + 3_000, Mod.DMR, 15.0, onRaster = false) }),
             Scene("6 kHz off raster", dmr, 12_500, 12_500, four.map { Sig(it + 6_000, Mod.DMR, 15.0, onRaster = false) }),
             Scene("weak 3/6/9/12 dB", dmr, 12_500, 12_500, four.mapIndexed { i, f -> Sig(f, Mod.DMR, 3.0 + 3 * i) }),
+            Scene("very weak -3/-1/1/3 dB", dmr, 12_500, 12_500, four.mapIndexed { i, f -> Sig(f, Mod.DMR, -3.0 + 2 * i) }),
             Scene(
                 "bursts", dmr, 12_500, 12_500,
                 listOf(
@@ -317,10 +319,10 @@ class SearchComparisonTest {
                     val re = FloatArray(dwell) { (((buf[2 * it].toInt() and 0xff)) - 127.4f) / 128f }
                     val im = FloatArray(dwell) { (((buf[2 * it + 1].toInt() and 0xff)) - 127.4f) / 128f }
                     // the raster of the channel search: positions on 12.5 kHz from 0 Hz
-                    val shift = ((fileCentre % 12_500) + 12_500) % 12_500
-                    val a = methodA(displaySpectrum(re, im, 0), 12_500, 12_500).map { it.offHz - shift }
+                    val grid = -(((fileCentre % 12_500) + 12_500) % 12_500)
+                    val a = methodA(displaySpectrum(re, im, 0), 12_500, 12_500, grid).map { it.offHz }
                     val (mean, mx) = searchSpectrum(re, im, 0)
-                    val sigs = findSignals(mean, mx, rate.toDouble() / mean.size)
+                    val sigs = findSignals(mean, mx, rate.toDouble() / mean.size, SearchProfile.DMR)
                     val cands = sigs.filter { SearchProfile.DMR.classify(it) == SignalKind.CANDIDATE }
                     dwells++
                     aN += a.size
