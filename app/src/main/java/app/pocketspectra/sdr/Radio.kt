@@ -968,7 +968,12 @@ object Radio : UsbConnector.Listener {
      * Frequency of the running (or last used) function for the antenna calculator, null where
      * there is none in its range (DCF77 at 77.5 kHz).
      */
-    fun antennaFreq(): Long? = when (if (_function.value != Function.IDLE) _function.value else lastFunction) {
+    fun antennaFreq(): Long? = (if (_function.value != Function.IDLE) _function.value else lastFunction).let { f ->
+        if (f == Function.DCF77) null else frequencyOf(f)
+    }
+
+    /** The frequency [f] receives on (or would, started now); shown above the digital decoders. */
+    fun frequencyOf(f: Function): Long? = when (f) {
         Function.IDLE, Function.RADIO -> _analog.value.freq
         Function.DAB -> _dab.value.let { d -> (d.current?.channel ?: d.channel).let { ch -> DAB_CHANNELS.firstOrNull { it.first == ch }?.second } }
             ?: 202_928_000L
@@ -978,7 +983,7 @@ object Radio : UsbConnector.Listener {
         Function.SSTV -> _sstvFreq.value
         Function.FAX -> FaxStations.dialHz(_faxFreq.value)
         Function.RTTY -> RttyStations.dialHz(_rtty.value.freq)
-        Function.DCF77 -> null
+        Function.DCF77 -> DCF77_HZ
         Function.WXSAT -> wxTarget?.freq ?: 137_500_000L
         Function.LRPT -> wxTarget?.freq ?: 137_900_000L
         Function.AIS -> 162_000_000L

@@ -57,6 +57,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **D-11** Kanalsuche „Eigener Bereich“ über einen Bereich mit einem bekannten aktiven DMR-Kanal (z. B. 2 MHz um ihn, 12,5 kHz): die Suche hält dort, der Kanal steht in der Trefferliste; ein Bereich mit 6,25-kHz-Versatz (Anfang auf dem ersten Kanal) trifft die Kanäle; die angezeigte Dauer passt ungefähr zum Durchlauf ohne Funde (Stick und rtl_tcp); nach Neustart der App steht der Bereich je Betriebsart wieder da
 
 **DAB+**
+- [ ] **G-29** Digital: oben Frequenz und Spektrum für jeden Decoder, darunter die Decoder-Reihe; Stern bei DAB+ → unten erscheint „DAB+“ zwischen Digital und Extras, ein vierter Stern meldet „Höchstens 3 Favoriten“
 - [ ] **B-01** DAB+ Suchlauf: Sender werden gefunden, die Zahl zählt während des Suchlaufs hoch
 - [ ] **B-02** DAB+-Sender: Ton, Radiotext, Slideshow
 - [ ] **B-03** Favorit setzen, Suchfeld filtert

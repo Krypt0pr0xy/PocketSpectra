@@ -59,6 +59,7 @@ private val PAGER_PRESETS get() = listOf(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PagerScreen() {
+    val inFrame = LocalDigitalFrame.current  // the digital frame shows frequency and spectrum
     val fn by Radio.function.collectAsState()
     val freq by Radio.pagerFreq.collectAsState()
     val listen by Radio.pagerListen.collectAsState()
@@ -88,33 +89,7 @@ fun PagerScreen() {
             }
         }
         error?.let { item { Text(it, color = Bad) } }
-        item {
-            val a = Radio.analog.collectAsState().value
-            val focus by Radio.focus.collectAsState()
-          androidx.compose.foundation.layout.Box {
-            SpectrumWaterfall(
-                modifier = Modifier.fillMaxWidth().height(130.dp),
-                active = active,
-                centerHz = if (active) a.center else freq,
-                spanHz = a.sampleRate,
-                markerHz = freq,
-                markerWidthHz = 12_500,
-                zoom = if (focus) focusZoom(a.sampleRate, 12_500) else 8f,
-                // a tap within 12.5 kHz of a signal takes the signal's strongest bin; then it goes
-                // to 2.5 kHz steps from the tuned frequency (pager channels have no common raster,
-                // and a tap on the marker of a 6.25 kHz channel leaves it where it is)
-                snapToSignal = true,
-                snapHz = 2_500,
-                snapFromHz = freq,
-                onTap = if (active) ({ f -> Radio.setPagerFreq(f) }) else null,
-                onDrag = if (active) ({ d -> Radio.setPagerFreq(Radio.pagerFreq.value + d) }) else null,
-            )
-            Row(Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (active) MarkSpurButton(freq, 12_500)
-                FocusChip()
-            }
-          }
-        }
+        if (!inFrame) item { PagerSpectrum() }
         item { SectionTitle(tr("Bekannte Kanäle")) }
         items(PAGER_PRESETS, key = { "preset-${it.freq}" }) { p ->
             val sel = freq == p.freq
@@ -199,3 +174,36 @@ private fun MessageCard(m: PagerMessage) {
         }
     }
 }
+
+/** The pager channel in the stick's band; a tap or drag tunes. */
+@Composable
+fun PagerSpectrum() {
+    val fn by Radio.function.collectAsState()
+    val freq by Radio.pagerFreq.collectAsState()
+    val active = fn == Function.PAGER
+            val a = Radio.analog.collectAsState().value
+            val focus by Radio.focus.collectAsState()
+          androidx.compose.foundation.layout.Box {
+            SpectrumWaterfall(
+                modifier = Modifier.fillMaxWidth().height(130.dp),
+                active = active,
+                centerHz = if (active) a.center else freq,
+                spanHz = a.sampleRate,
+                markerHz = freq,
+                markerWidthHz = 12_500,
+                zoom = if (focus) focusZoom(a.sampleRate, 12_500) else 8f,
+                // a tap within 12.5 kHz of a signal takes the signal's strongest bin; then it goes
+                // to 2.5 kHz steps from the tuned frequency (pager channels have no common raster,
+                // and a tap on the marker of a 6.25 kHz channel leaves it where it is)
+                snapToSignal = true,
+                snapHz = 2_500,
+                snapFromHz = freq,
+                onTap = if (active) ({ f -> Radio.setPagerFreq(f) }) else null,
+                onDrag = if (active) ({ d -> Radio.setPagerFreq(Radio.pagerFreq.value + d) }) else null,
+            )
+            Row(Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (active) MarkSpurButton(freq, 12_500)
+                FocusChip()
+            }
+          }
+        }

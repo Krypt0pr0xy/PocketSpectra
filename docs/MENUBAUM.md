@@ -1,6 +1,6 @@
 # Menübaum
 
-Aufbau der App (1.18.0). Unten: Analog · Digital · DAB+ · ADS-B · Extras; oben: Einstellungen.
+Aufbau der App (1.18.5). Unten: Analog · Digital · bis zu 3 Favoriten · Extras; oben: Einstellungen.
 
 - **Pocket Spectra**
   - **Kopfleiste**
@@ -40,10 +40,23 @@ Aufbau der App (1.18.0). Unten: Analog · Digital · DAB+ · ADS-B · Extras; ob
     - Aufnahme: Ton (WAV) · Rohsignal
     - Querformat: Profi-Ansicht
   - **Digital**
+    - Oben: Frequenz (Tastenfeld, wo abstimmbar) · Stern = Favorit unten · Spektrum
+    - Darunter: Decoder-Reihe
     - Sensoren
       - Geräte erkennen
       - Band 433,92 · 868,3 · 315 · 915 MHz
       - Signalanalyse
+    - DAB+
+      - Suchlauf
+      - Senderliste · Favoriten · Suche
+      - Radiotext · Slideshow
+    - ADS-B
+      - Liste
+      - Karte
+        - Zum eigenen Standort
+      - Radar
+      - Flugdetail (Foto, Route online)
+      - Offline-Karten
     - DMR / dPMR / M17
       - Filter
       - Rauschsperre
@@ -94,17 +107,6 @@ Aufbau der App (1.18.0). Unten: Analog · Digital · DAB+ · ADS-B · Extras; ob
     - TETRA · Tetrapol · P25
       - Netzanzeige · Suchen
       - Spektrum: Tippen, Ziehen
-  - **DAB+**
-    - Suchlauf
-    - Senderliste · Favoriten · Suche
-    - Radiotext · Slideshow
-  - **ADS-B**
-    - Liste
-    - Karte
-      - Zum eigenen Standort
-    - Radar
-    - Flugdetail (Foto, Route online)
-    - Offline-Karten
   - **Extras**
     - Bandplan
     - Antennen-Rechner

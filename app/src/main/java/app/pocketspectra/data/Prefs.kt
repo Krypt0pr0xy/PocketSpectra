@@ -225,11 +225,39 @@ class Prefs(context: Context) {
     var themeMode: String
         get() = p.getString("themeMode", "DARK") ?: "DARK"
         set(v) = p.edit().putString("themeMode", v).apply()
-    /** Main tab: Analog, Digital, DAB+, ADS-B, Extras (1.18.0; before: Voice, DAB+, ADS-B, 433 MHz, Digital, Extras). */
+    /**
+     * Main view: "analog", "digital", "extras" or "fav:<decoder>" (1.18.5). Before: the int
+     * "mainTab" (Analog, Digital, DAB+, ADS-B, Extras; 1.18.0) or "lastTab" (Voice, DAB+, ADS-B,
+     * 433 MHz, Digital, Extras).
+     */
+    var mainView: String
+        get() = p.getString("mainView", null) ?: when (
+            if (p.contains("mainTab")) p.getInt("mainTab", 0) else intArrayOf(0, 2, 3, 1, 1, 4).getOrElse(p.getInt("lastTab", 0)) { 0 }
+        ) { 0 -> "analog"; 1, 2, 3 -> "digital"; else -> "extras" }
+        set(v) = p.edit().putString("mainView", v).apply()
+    /** Decoder chosen in Digital ("DAB", "ADSB", "ISM" … as ui.DIGITAL_MODES names them). */
+    var digitalMode: String
+        get() = p.getString("digitalMode", null) ?: when (if (p.contains("mainTab")) p.getInt("mainTab", 0) else -1) { 2 -> "DAB"; 3 -> "ADSB"; else -> "ISM" }
+        set(v) = p.edit().putString("digitalMode", v).apply()
+    /** Decoders shown as their own entry in the navigation, in order (at most three). */
+    var digitalFavorites: List<String>
+        get() = p.getString("digitalFavorites", "").orEmpty().split(',').filter { it.isNotBlank() }
+        set(v) = p.edit().putString("digitalFavorites", v.joinToString(",")).apply()
+    /**
+     * The former tab numbers, for tests and old callers: 0 Analog, 1 Digital, 2 Digital with
+     * DAB+, 3 Digital with ADS-B, 4 Extras.
+     */
     var lastTab: Int
-        get() = if (p.contains("mainTab")) p.getInt("mainTab", 0)
-            else intArrayOf(0, 2, 3, 1, 1, 4).getOrElse(p.getInt("lastTab", 0)) { 0 }
-        set(v) = p.edit().putInt("mainTab", v).apply()
+        get() = when (mainView) { "analog" -> 0; "extras" -> 4; else -> 1 }
+        set(v) {
+            when (v) {
+                0 -> mainView = "analog"
+                2 -> { mainView = "digital"; digitalMode = "DAB" }
+                3 -> { mainView = "digital"; digitalMode = "ADSB" }
+                1 -> mainView = "digital"
+                else -> mainView = "extras"
+            }
+        }
     var lastDabSid: Int
         get() = p.getInt("lastDabSid", 0)
         set(v) = p.edit().putInt("lastDabSid", v).apply()

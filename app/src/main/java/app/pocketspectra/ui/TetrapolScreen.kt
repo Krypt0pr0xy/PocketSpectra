@@ -48,6 +48,7 @@ import java.text.SimpleDateFormat
  */
 @Composable
 fun TetrapolScreen() {
+    val inFrame = LocalDigitalFrame.current  // the digital frame shows frequency and spectrum
     val fn by Radio.function.collectAsState()
     val freq by Radio.tetrapolFreq.collectAsState()
     val raster by Radio.tetrapolRaster.collectAsState()
@@ -89,7 +90,7 @@ fun TetrapolScreen() {
                 OutlinedButton(onClick = { Radio.setTetrapolFreq(freq + raster) }, modifier = Modifier.weight(1f)) { Text("+$step") }
             }
         }
-        item { NetworkSpectrum(active, freq, 12_500, raster, { Radio.tetrapolFreq.value }) { Radio.setTetrapolFreq(it) } }
+        if (!inFrame) item { TetrapolSpectrum() }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(tr("Kanalraster"), color = TextDim, fontSize = Type.Caption, modifier = Modifier.weight(1f))
@@ -254,4 +255,13 @@ internal fun NetInfoRow(label: String, value: String) {
             textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f),
         )
     }
+}
+
+/** The Tetrapol control channel in the stick's band, on the chosen raster. */
+@Composable
+fun TetrapolSpectrum() {
+    val active = Radio.function.collectAsState().value == Function.TETRAPOL
+    val freq by Radio.tetrapolFreq.collectAsState()
+    val raster by Radio.tetrapolRaster.collectAsState()
+    NetworkSpectrum(active, freq, 12_500, raster, { Radio.tetrapolFreq.value }) { Radio.setTetrapolFreq(it) }
 }

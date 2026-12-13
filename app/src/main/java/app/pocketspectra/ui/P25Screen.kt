@@ -54,6 +54,7 @@ private fun channelText(ch: Int) = "${(ch shr 12) and 15}-${ch and 0xFFF}"
  */
 @Composable
 fun P25Screen() {
+    val inFrame = LocalDigitalFrame.current  // the digital frame shows frequency and spectrum
     val fn by Radio.function.collectAsState()
     val freq by Radio.p25Freq.collectAsState()
     val raster by Radio.p25Raster.collectAsState()
@@ -94,7 +95,7 @@ fun P25Screen() {
                 OutlinedButton(onClick = { Radio.setP25Freq(freq + raster) }, modifier = Modifier.weight(1f)) { Text("+$step") }
             }
         }
-        item { NetworkSpectrum(active, freq, 12_500, raster, { Radio.p25Freq.value }) { Radio.setP25Freq(it) } }
+        if (!inFrame) item { P25Spectrum() }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(tr("Kanalraster"), color = TextDim, fontSize = Type.Caption, modifier = Modifier.weight(1f))
@@ -264,4 +265,13 @@ private fun SiteCard(s: P25Site) {
             Text(tr("Werte wie gesendet (hexadezimal)"), color = TextDim, fontSize = Type.Caption, fontFamily = FontFamily.Monospace)
         }
     }
+}
+
+/** The P25 control channel in the stick's band, on the chosen raster. */
+@Composable
+fun P25Spectrum() {
+    val active = Radio.function.collectAsState().value == Function.P25
+    val freq by Radio.p25Freq.collectAsState()
+    val raster by Radio.p25Raster.collectAsState()
+    NetworkSpectrum(active, freq, 12_500, raster, { Radio.p25Freq.value }) { Radio.setP25Freq(it) }
 }

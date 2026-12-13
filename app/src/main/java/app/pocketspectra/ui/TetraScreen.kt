@@ -73,6 +73,7 @@ private fun serviceName(s: TetraService) = when (s) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TetraScreen() {
+    val inFrame = LocalDigitalFrame.current  // the digital frame shows frequency and spectrum
     val fn by Radio.function.collectAsState()
     val freq by Radio.tetraFreq.collectAsState()
     val searching by Radio.tetraSearching.collectAsState()
@@ -109,7 +110,7 @@ fun TetraScreen() {
                 OutlinedButton(onClick = { Radio.setTetraFreq(freq + 25_000) }, modifier = Modifier.weight(1f)) { Text("+25 kHz") }
             }
         }
-        item { NetworkSpectrum(active, freq, 25_000, 25_000, { Radio.tetraFreq.value }) { Radio.setTetraFreq(it) } }
+        if (!inFrame) item { NetworkSpectrum(active, freq, 25_000, 25_000, { Radio.tetraFreq.value }) { Radio.setTetraFreq(it) } }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 TETRA_BANDS.forEach { b ->

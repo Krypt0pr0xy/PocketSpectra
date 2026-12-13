@@ -35,14 +35,13 @@ Der Stick kann auch an einem anderen Rechner im Heimnetz stecken, z. B. an einem
 **Server suchen:** „Server im Netzwerk suchen“ (in den Einstellungen und im Hinweis „Kein Stick“) listet Server, die sich per DNS-SD als `_rtl_tcp._tcp` ankündigen (Einrichtung: [RTL_TCP_SERVER.md](RTL_TCP_SERVER.md)) und im eigenen Netz liegen, und fragt die Adressen des eigenen WLANs nach einem rtl_tcp-Server ab – nur in privaten Netzen (192.168.x.x, 10.x.x.x, 172.16–31.x.x) und höchstens 253 Adressen; Fortschritt und „Abbrechen“ stehen daneben. Startet die App ohne Stick, sucht sie einmal von selbst. Gefundene Server stehen als Knöpfe da; erst ein Tipp verbindet und stellt den Anschluss auf „Netzwerk“. Ein belegter Server (ein anderes Gerät ist verbunden) meldet sich nicht und fehlt in der Liste.
 
 ### Aufbau der App
-Unten (bzw. auf Tablets und im Querformat links) liegen fünf Bereiche:
+Unten (bzw. auf Tablets und im Querformat links) liegen drei Bereiche, dazu bis zu drei Favoriten:
 
 | Bereich | Inhalt |
 |---|---|
 | **Analog** | UKW, Flugfunk, Amateurfunk, PMR, Kurzwelle … mit Spektrum, Speicher, Scanner und CTCSS/DCS |
-| **Digital** | Sensoren (Funksensoren und Signalanalyse), DMR / dPMR / M17 mit D-STAR und YSF (Anzeige, wer sendet, ohne Sprache), Pager, SSTV-Bilder, Wetterfax, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25 |
-| **DAB+** | Digitalradio |
-| **ADS-B** | Flugzeuge in der Nähe auf der Karte |
+| **Digital** | Oben Frequenz und Spektrum, darunter die Reihe der Decoder: Sensoren (Funksensoren und Signalanalyse), DAB+ (Digitalradio), ADS-B (Flugzeuge auf der Karte), DMR / dPMR / M17 mit D-STAR und YSF (Anzeige, wer sendet, ohne Sprache), Pager, SSTV-Bilder, Wetterfax, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25 |
+| **Favoriten** | Der Stern neben der Frequenz legt einen Decoder als eigenen Bereich unten ab (höchstens drei); nochmal tippen nimmt ihn weg |
 | **Extras** | Bandplan und Antennenrechner, auch ohne Stick |
 
 Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an einem Bereich zeigt, dass dort gerade empfangen wird. Es kann immer nur eine Empfangsart gleichzeitig laufen, weil der Stick nur einen Frequenzbereich auf einmal sieht.
@@ -51,7 +50,7 @@ Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an eine
 
 ## 2. Analog und DMR / dPMR / M17
 
-**Analog** ist der Empfänger für alle Bänder. **DMR / dPMR / M17** (digitaler Sprechfunk; dort auch D-STAR und YSF, bei denen die App anzeigt, wer sendet) liegt unter **Digital** als zweiter Reiter.
+**Analog** ist der Empfänger für alle Bänder. **DMR / dPMR / M17** (digitaler Sprechfunk; dort auch D-STAR und YSF, bei denen die App anzeigt, wer sendet) liegt unter **Digital** in der Decoder-Reihe. Über jedem Decoder stehen seine Frequenz (antippen zum Eingeben, wo sie frei wählbar ist; sonst „fest“) und das Spektrum.
 
 ### Analog
 

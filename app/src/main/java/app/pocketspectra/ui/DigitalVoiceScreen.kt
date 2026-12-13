@@ -111,7 +111,7 @@ fun DigitalVoiceScreen() {
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 VoiceMode.entries.forEach { m -> FilterChip(selected = mode == m, onClick = { Radio.setVoiceMode(m) }, label = { Text(m.label, maxLines = 1, softWrap = false) }) }
-                Surface(onClick = { keypad = true }, color = Surface2, shape = RoundedCornerShape(Corner.M)) {
+                if (!LocalDigitalFrame.current) Surface(onClick = { keypad = true }, color = Surface2, shape = RoundedCornerShape(Corner.M)) {
                     Text(formatMhz(freq, 5), fontSize = Type.Lead, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
                 }
             }
@@ -151,27 +151,7 @@ fun DigitalVoiceScreen() {
             }
         }
         item {
-          val focus by Radio.focus.collectAsState()
-          androidx.compose.foundation.layout.Box {
-            // 240 kHz around the channel; while scanning the stick sees 1.92 MHz (zoomed the same)
-            SpectrumWaterfall(
-                modifier = Modifier.fillMaxWidth().height(120.dp),
-                active = active,
-                centerHz = if (active && center > 0) center else freq,
-                spanHz = rate,
-                markerHz = freq,
-                markerWidthHz = if (filterBw > 0) filterBw else mode.filter,
-                zoom = if (focus) focusZoom(rate, if (filterBw > 0) filterBw else mode.filter) else (rate / 240_000f).coerceAtLeast(1f),
-                snapHz = raster,
-                onTap = if (active && !scan.running) ({ f -> Radio.setVoiceFreq(f) }) else null,  // already on the raster (snapHz)
-                // dragging moves the channel by whole raster steps, as the tap only on a fixed channel
-                onDrag = if (active && !scan.running) ({ d -> Radio.setVoiceFreq(Radio.voiceFreq.value + d) }) else null,
-            )
-            Row(Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (active && !scan.running) MarkSpurButton(freq, if (filterBw > 0) filterBw else mode.filter)
-                FocusChip()
-            }
-          }
+            if (!LocalDigitalFrame.current) VoiceSpectrum()
             if (active) {
                 Text(
                     if (scan.running) tr("Kanalsuche: Stick empfängt 1,92 MHz auf einmal")
@@ -462,3 +442,38 @@ internal fun m17Details(c: VoiceCall): List<String> = if (c.mode != VoiceMode.M1
 /** List keys of the ended calls, unique even for two calls started in the same millisecond. */
 internal fun callKeys(calls: List<app.pocketspectra.sdr.VoiceCall>) = uniqueKeys(calls) { "${it.start}-${it.slot}-${it.mode}" }
 
+
+/** The spectrum around the voice channel: 240 kHz, or 1.92 MHz while the channel search runs. */
+@Composable
+fun VoiceSpectrum() {
+    val fn by Radio.function.collectAsState()
+    val mode by Radio.voiceMode.collectAsState()
+    val freq by Radio.voiceFreq.collectAsState()
+    val active = fn == Function.DIGIVOICE
+    val scan by Radio.voiceScanner.state.collectAsState()
+    val center by Radio.voiceCenter.collectAsState()
+    val rate by Radio.voiceRate.collectAsState()
+    val raster = mode.raster
+    val filterBw by Radio.voiceBw.collectAsState()
+          val focus by Radio.focus.collectAsState()
+          androidx.compose.foundation.layout.Box {
+            // 240 kHz around the channel; while scanning the stick sees 1.92 MHz (zoomed the same)
+            SpectrumWaterfall(
+                modifier = Modifier.fillMaxWidth().height(120.dp),
+                active = active,
+                centerHz = if (active && center > 0) center else freq,
+                spanHz = rate,
+                markerHz = freq,
+                markerWidthHz = if (filterBw > 0) filterBw else mode.filter,
+                zoom = if (focus) focusZoom(rate, if (filterBw > 0) filterBw else mode.filter) else (rate / 240_000f).coerceAtLeast(1f),
+                snapHz = raster,
+                onTap = if (active && !scan.running) ({ f -> Radio.setVoiceFreq(f) }) else null,  // already on the raster (snapHz)
+                // dragging moves the channel by whole raster steps, as the tap only on a fixed channel
+                onDrag = if (active && !scan.running) ({ d -> Radio.setVoiceFreq(Radio.voiceFreq.value + d) }) else null,
+            )
+            Row(Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (active && !scan.running) MarkSpurButton(freq, if (filterBw > 0) filterBw else mode.filter)
+                FocusChip()
+            }
+          }
+}

@@ -6090,5 +6090,21 @@
 [
 "Zum eigenen Standort",
 "ui/MapControls.kt:195"
+],
+[
+"fest",
+"ui/DigitalScreen.kt:220"
+],
+[
+"Höchstens {0} Favoriten",
+"ui/DigitalScreen.kt:225"
+],
+[
+"Favorit entfernen",
+"ui/DigitalScreen.kt:227"
+],
+[
+"Als Favorit unten anzeigen",
+"ui/DigitalScreen.kt:227"
 ]
 ]

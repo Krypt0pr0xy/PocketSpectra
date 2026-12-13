@@ -123,7 +123,7 @@ fun SondeScreen() {
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
         )
         Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(onClick = { keypad = true }, color = Surface2, shape = RoundedCornerShape(Corner.M)) {
+            if (!LocalDigitalFrame.current) Surface(onClick = { keypad = true }, color = Surface2, shape = RoundedCornerShape(Corner.M)) {
                 Text(formatMhz(freq, 3), fontSize = Type.Lead, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
             }
             if (scan.running) OutlinedButton(onClick = { Radio.stopSondeScan() }) { Text(tr("Abbrechen"), maxLines = 1, softWrap = false) }

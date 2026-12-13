@@ -3561,6 +3561,30 @@ es Sondas
 fr Sondes
 pt Sondas
 zh 探空仪
+@ fest
+en fixed
+es fija
+fr fixe
+pt fixa
+zh 固定
+@ Höchstens {0} Favoriten
+en At most {0} favourites
+es Como máximo {0} favoritos
+fr Au plus {0} favoris
+pt No máximo {0} favoritos
+zh 最多 {0} 个收藏
+@ Favorit entfernen
+en Remove favourite
+es Quitar favorito
+fr Retirer le favori
+pt Remover favorito
+zh 取消收藏
+@ Als Favorit unten anzeigen
+en Show as favourite below
+es Mostrar abajo como favorito
+fr Afficher en bas comme favori
+pt Mostrar embaixo como favorito
+zh 作为收藏显示在下方
 @ Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,1–446,2 MHz). Verschlüsseltes bleibt stumm.
 en Digital voice: DMR repeaters (mostly 438–439 MHz) and dPMR446 (446.1–446.2 MHz). Encrypted calls stay muted.
 es Voz digital: repetidores DMR (sobre todo 438–439 MHz) y dPMR446 (446,1–446,2 MHz). Lo cifrado queda en silencio.

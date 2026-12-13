@@ -33,6 +33,10 @@ Was jede Funktion kann, kurz. Details und Testbezug: [FUNKTIONSLISTE.md](FUNKTIO
 
 | Funktion | Kann | Bedienung | Grenzen |
 |---|---|---|---|
+| Rahmen | Frequenz und Spektrum des gewählten Decoders oben, Decoder-Reihe darunter. | Frequenz antippen (wo abstimmbar); Stern: als Favorit unten. | Höchstens 3 Favoriten. |
+| DAB+ | Digitalradio mit Radiotext und Slideshow. | Suchlauf, dann Sender antippen; Favoriten, Suche. | Kanäle 5A–13F. |
+| ADS-B | Flugzeuge in Liste, Karte und Radar. | Start; Flugzeug antippen für Details. | Foto/Route online erst nach „Einschalten“. Notfall-Codes rot. |
+| Offline-Karten | Straßenkarten ohne Internet. | Karten → laden. | – |
 | Sensoren | Erkennt über 250 Funksensoren (rtl_433). | Band wählen → „Geräte erkennen“; „Signalanalyse“ für Unbekanntes. | 433,92 / 868,3 / 315 / 915 MHz. |
 | DMR / dPMR / M17 | Sprache und Kennungen; D-STAR und YSF nur Anzeige. | Frequenz oder Kanalsuche (70 cm, 2 m, PMR446, eigener Bereich mit Raster); ins Spektrum tippen oder ziehen. | Verschlüsseltes bleibt stumm. Eigener Bereich: höchstens 2000 Kanäle. |
 | Pager | POCSAG 512/1200/2400 und FLEX. | Bekannten Kanal wählen; ins Spektrum tippen oder ziehen. | – |
@@ -47,19 +51,6 @@ Was jede Funktion kann, kurz. Details und Testbezug: [FUNKTIONSLISTE.md](FUNKTIO
 | FT8 / FT4 | Dekodiert je Zeitschlitz, Entfernung zur Station. | Band wählen. | Handy-Uhr muss stimmen; Kurzwelle. |
 | DCF77 | Uhrzeit und Datum vom Zeitzeichen. | Start; Mithören. | Kurzwelle-fähiger Stick. |
 | TETRA / Tetrapol / P25 | Netzanzeige ohne Sprache. | „Suchen“; ins Spektrum tippen oder ziehen. | Keine Sprache, kein Entschlüsseln. |
-
-## DAB+
-
-| Funktion | Kann | Bedienung | Grenzen |
-|---|---|---|---|
-| DAB+ | Digitalradio mit Radiotext und Slideshow. | Suchlauf, dann Sender antippen; Favoriten, Suche. | Kanäle 5A–13F. |
-
-## ADS-B
-
-| Funktion | Kann | Bedienung | Grenzen |
-|---|---|---|---|
-| ADS-B | Flugzeuge in Liste, Karte und Radar. | Start; Flugzeug antippen für Details. | Foto/Route online erst nach „Einschalten“. Notfall-Codes rot. |
-| Offline-Karten | Straßenkarten ohne Internet. | Karten → laden. | – |
 
 ## Extras
 

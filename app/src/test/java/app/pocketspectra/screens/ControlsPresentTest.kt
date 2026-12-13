@@ -68,6 +68,9 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         }
         app.pocketspectra.i18n.I18n.setForTest("de", emptyMap())
         Radio.prefs.onboardingDone = true
+        // Digital starts on the first decoder (the choice is stored, one test would leave it for the next)
+        if (tab == 1) Radio.prefs.digitalMode = "ISM"
+        Radio.prefs.digitalFavorites = emptyList()
         Radio.prefs.lastTab = tab
         Radio.prefs.adsbView = 0  // every run (one per theme) starts from the same state
         set(Radio, "_device", DeviceState.Connected("RTL-SDR Blog V4", listOf(0, 90, 200, 496)))
@@ -194,7 +197,8 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
     /** Sonde and channel search: the channels skipped for now are shown, "Freigeben" checks them again. */
     @Test fun sondeSearchShowsSkippedChannels() {
         start(Function.IDLE, Demod.WFM, 1)
-        compose.onAllNodes(hasText("Sonden") and hasClickAction())[0].performScrollTo().performClick()
+        // the decoder row composes only the chips in view: choose it as its chip does
+        compose.runOnUiThread { app.pocketspectra.ui.DigitalNav.select("SONDE") }
         compose.waitForIdle()
         set(Radio.sondeScanner, "_state", ScanState(skipped = setOf(403_200_000L)))
         see("V-14", "1 Kanal vorübergehend übersprungen")
@@ -244,6 +248,8 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
     @Test fun digitalFeatures() {
         start(Function.IDLE, Demod.WFM, 1)
         see("I-01", "Sensoren")
+        see("G-29", "fest")  // Sensoren: the bands are chosen below
+        see("G-29", "Als Favorit unten anzeigen", icon = true)
         click("Pager"); see("G-01", "Pager")
         see("G-02", "Bekannte Kanäle")
         see("G-28", "Spektrum erscheint")

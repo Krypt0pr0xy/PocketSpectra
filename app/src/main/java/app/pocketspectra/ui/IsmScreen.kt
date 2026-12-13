@@ -51,6 +51,7 @@ import kotlinx.coroutines.delay
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun IsmScreen() {
+    val inFrame = LocalDigitalFrame.current  // the digital frame shows frequency and spectrum
     val fn by Radio.function.collectAsState()
     val freq by Radio.ismFreq.collectAsState()
     val analyze by Radio.ismAnalyze.collectAsState()
@@ -91,15 +92,7 @@ fun IsmScreen() {
             }
         }
         error?.let { item { Text(it, color = Bad) } }
-        item {
-            SpectrumWaterfall(
-                modifier = Modifier.fillMaxWidth().height(if (analyze) 170.dp else 130.dp),
-                active = active,
-                centerHz = freq,
-                spanHz = 250_000,
-                markerHz = null,
-            )
-        }
+        if (!inFrame) item { IsmSpectrum() }
         if (analyze) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -246,4 +239,19 @@ private fun ago(ms: Long): String {
         s < 3600 -> tr("vor {0} min", s / 60)
         else -> tr("vor {0} h", s / 3600)
     }
+}
+
+/** 250 kHz around the sensor band. */
+@Composable
+fun IsmSpectrum() {
+    val fn by Radio.function.collectAsState()
+    val freq by Radio.ismFreq.collectAsState()
+    val analyze by Radio.ismAnalyze.collectAsState()
+    SpectrumWaterfall(
+        modifier = Modifier.fillMaxWidth().height(if (analyze) 150.dp else 120.dp),
+        active = fn == Function.ISM,
+        centerHz = freq,
+        spanHz = 250_000,
+        markerHz = null,
+    )
 }
