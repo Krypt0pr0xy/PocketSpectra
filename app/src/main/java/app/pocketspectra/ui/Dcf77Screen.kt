@@ -61,7 +61,7 @@ fun Dcf77Screen() {
             ScreenHeader(
                 icon = Icons.Default.Schedule,
                 title = "DCF77",
-                description = tr("Zeitzeichen der PTB aus Mainflingen auf 77,5 kHz: Uhrzeit, Datum und Ankündigungen. Die erste Uhrzeit braucht zwei bis drei Minuten: eine ganze Minute lesen und mit der nächsten bestätigen."),
+                description = tr("Zeitzeichen der PTB (Mainflingen, 77,5 kHz): Uhrzeit, Datum, Ankündigungen. Erste Zeit nach 2–3 Minuten."),
                 running = active,
                 startLabel = tr("Empfangen"),
                 onStart = { Radio.startDcf77() },
@@ -71,7 +71,7 @@ fun Dcf77Screen() {
             ) {
                 if (!hfCapable()) {
                     Text(
-                        tr("Langwelle braucht einen RTL-SDR Blog V4 oder einen V3 mit Direct Sampling (Einstellungen). Beide sind erst ab etwa 500 kHz angegeben: 77,5 kHz geht nur mit einer langen Drahtantenne oder einer Antenne für Langwelle, in Mitteleuropa oft trotzdem, weil der Sender stark ist."),
+                        tr("Langwelle: V4 oder V3 mit Direct Sampling und eine lange Drahtantenne. Der Sender ist stark, oft reicht weniger."),
                         color = Warn,
                         fontSize = Type.Hint,
                         lineHeight = 15.sp,
