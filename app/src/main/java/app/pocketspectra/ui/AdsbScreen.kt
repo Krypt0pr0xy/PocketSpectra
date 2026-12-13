@@ -153,7 +153,7 @@ fun AdsbScreen() {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(tr("Fotos & Details online"), fontSize = Type.Body)
-                            Text(tr("Sendet die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs an adsbdb.com (Typ, Kennzeichen, Route); Fotos von der Adresse, die adsbdb.com nennt"), color = TextDim, fontSize = Type.Hint)
+                            Text(tr("Sendet ICAO-Adresse und Rufzeichen an adsbdb.com (Typ, Kennzeichen, Route, Foto)"), color = TextDim, fontSize = Type.Hint)
                         }
                         Switch(checked = online, onCheckedChange = setOnline)
                     }
@@ -357,7 +357,7 @@ private fun OnlineLookupHint(onEnable: () -> Unit, onDismiss: () -> Unit) {
         Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp)) {
             Text(tr("Flugzeugdetails online nachschlagen?"), fontSize = Type.Body, fontWeight = FontWeight.SemiBold)
             Text(
-                tr("Ausgeschaltet zeigt die App nur, was die Flugzeuge selbst senden. Eingeschaltet werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs an adsbdb.com gesendet, um Typ, Kennzeichen und Route nachzuschlagen; die Fotos kommen von der Adresse, die adsbdb.com nennt. Später änderbar: Radar → „Fotos & Details online“."),
+                tr("Aus: nur, was die Flugzeuge senden. An: ICAO-Adresse und Rufzeichen gehen an adsbdb.com für Typ, Kennzeichen, Route und Foto. Später: Radar → „Fotos & Details online“."),
                 color = TextDim, fontSize = Type.Hint,
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {

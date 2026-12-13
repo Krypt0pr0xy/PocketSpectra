@@ -88,7 +88,7 @@ fun TetraScreen() {
             ScreenHeader(
                 icon = Icons.Default.CellTower,
                 title = "TETRA",
-                description = tr("Netzanzeige für TETRA-Bündelfunk: Kennung, Frequenz und Dienste der Basisstation, wie sie sie offen für alle Geräte aussendet. Ohne Gespräche, Teilnehmer und Kurznachrichten."),
+                description = tr("TETRA-Netzanzeige: Kennung, Frequenz und Dienste der Basisstation. Ohne Gespräche und Teilnehmer."),
                 running = active,
                 startLabel = tr("Empfang starten"),
                 onStart = { Radio.startTetra() },
@@ -127,7 +127,7 @@ fun TetraScreen() {
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                 Text(
-                    tr("Sucht ab der eingestellten Frequenz in 25-kHz-Schritten bis zum Ende des Bands und bleibt bei der ersten Zelle stehen."),
+                    tr("Sucht ab hier in 25-kHz-Schritten bis Bandende und hält bei der ersten Zelle."),
                     color = TextDim, fontSize = Type.Hint, modifier = Modifier.weight(1f),
                 )
                 if (searching) OutlinedButton(onClick = { Radio.setTetraFreq(freq) }) { Text(tr("Stopp")) }
@@ -171,7 +171,7 @@ fun TetraScreen() {
         }
         item {
             Text(
-                tr("Die Anzeige liest nur die Kenndaten, die jede Basisstation für alle Geräte aussendet; Gespräche, Teilnehmer und Kurznachrichten liest sie nicht. Ob eine Zelle Verschlüsselung ankündigt, steht bei der Zelle. Viele Länder verbieten, Aussendungen abzuhören oder zu dekodieren, die nicht für dich bestimmt sind, oder solche Aussendungen zu verwenden oder weiterzugeben; für die Einhaltung der Gesetze am Ort der Nutzung bist allein du verantwortlich. In Deutschland dürfen Nachrichten, die nicht für dich, für Funkamateure, für die Allgemeinheit oder für einen unbestimmten Personenkreis bestimmt sind, weder abgehört noch in vergleichbarer Weise zur Kenntnis genommen werden, und ihr Inhalt und ihr Empfang dürfen niemandem mitgeteilt werden, auch nach unbeabsichtigtem Empfang; beides ist strafbar (§ 5 Abs. 1 und 2, § 27 Abs. 1 Nr. 1 und 2 TDDDG)."),
+                tr("Liest nur die offenen Kenndaten der Basisstation, keine Gespräche, Teilnehmer oder Kurznachrichten. Fremde Nachrichten abzuhören oder weiterzugeben ist in vielen Ländern verboten, in Deutschland strafbar (§ 5, § 27 TDDDG)."),
                 color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 8.dp),
             )
         }
@@ -223,7 +223,11 @@ private fun CellCard(c: TetraCell) {
 @Composable
 private fun InfoRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth()) {
-        Text(label, color = TextDim, fontSize = Type.Body, modifier = Modifier.weight(1f))
-        Text(value, fontSize = Type.Body, fontWeight = FontWeight.Medium)
+        // the label keeps its width, a long value wraps on the right instead of drawing over the label
+        Text(label, color = TextDim, fontSize = Type.Body, modifier = Modifier.padding(end = 12.dp))
+        Text(
+            value, fontSize = Type.Body, fontWeight = FontWeight.Medium,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f),
+        )
     }
 }
