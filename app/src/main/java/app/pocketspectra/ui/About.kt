@@ -181,7 +181,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     }
                     SectionTitle(tr("Datenschutz"))
                     Text(
-                        tr("Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät, ausgenommen das, was oben unter „Internetzugriffe“ als gesendet genannt ist; die Flugzeugabfrage ist ausgeschaltet, bis du sie einschaltest. Der Standort für die Satellitenvorhersage bleibt auf dem Gerät."),
+                        tr("Pocket Spectra hat kein Konto, keine Werbung und keine Statistik. Empfangene Daten bleiben auf dem Gerät, ausgenommen das, was oben unter „Internetzugriffe“ als gesendet genannt ist; die Flugzeugabfrage ist ausgeschaltet, bis du sie einschaltest. Dein Standort (Satelliten, Entfernungen, Karten) bleibt auf dem Gerät; neu bestimmt nur über „Zum eigenen Standort“ auf einer Karte, einmal per Standortdienst des Geräts (der dafür online gehen kann)."),
                         fontSize = Type.Label, color = TextDim,
                     )
                     SectionTitle(tr("Rechtliches"))

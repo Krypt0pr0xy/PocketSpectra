@@ -82,6 +82,7 @@ int Engine::openFile(const std::string& path, uint32_t rate, int64_t centerHz) {
     if (!f) return err;
     attach(std::unique_ptr<SdrDevice>(f));
     center_ = centerHz;
+    analog.setStickCenter(centerHz);
     return 0;
 }
 
@@ -399,6 +400,7 @@ void Engine::flushSettling(int64_t hz) {
 void Engine::applyFrequency(int64_t hz) {
     if (dev_ && dev_->fixedCenter()) hz = dev_->fixedCenterHz();
     center_ = hz;
+    analog.setStickCenter(hz);
     if (!usable()) return;
     // RTL-SDR Blog V3 style direct sampling (Q branch) for HF below 24 MHz
     int ds = (directSampling_ && hz < 24000000) ? 2 : 0;
@@ -484,6 +486,7 @@ int64_t Engine::analogTune(int64_t hz) {
     analogTuned_ = hz;
     if (dev_ && dev_->fixedCenter()) {  // playback: the recorded band stays, only the NCO moves
         center_ = dev_->fixedCenterHz();
+        analog.setStickCenter(center_);
         analog.setOffset((double)(hz - center_));
         updateTunerFilter();
         return center_;

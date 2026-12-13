@@ -3,6 +3,8 @@ package app.pocketspectra.ui
 
 import app.pocketspectra.i18n.tr
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import app.pocketspectra.Diagnostics
 import app.pocketspectra.sdr.DeviceState
 import app.pocketspectra.sdr.Engine
+import app.pocketspectra.sdr.GainMode
 import app.pocketspectra.sdr.Radio
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -55,7 +58,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Bottom sheet: stick connection (USB / rtl_tcp), gain, frequency correction, FM options, hardware (bias-T, direct sampling), stored data, help, "Über". */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
     var about by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
@@ -77,9 +80,35 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 Radio.updateSettings { it.copy(gain = if (auto) Engine.GAIN_AUTO else (gains.getOrNull(gains.size * 2 / 3) ?: 300)) }
             }
             if (s.gain == Engine.GAIN_AUTO) {
+                // who regulates while "Automatisch" is on; a fixed value (switch off) overrides both
+                Text(tr("Wer regelt"), modifier = Modifier.padding(top = 8.dp))
+                // wraps with large fonts
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((mode, label) in listOf(GainMode.APP to tr("App"), GainMode.STICK to tr("Stick"))) {
+                        FilterChip(
+                            selected = s.gainMode == mode,
+                            onClick = { Radio.updateSettings { it.copy(gainMode = mode) } },
+                            label = { Text(label, maxLines = 1, softWrap = false) },
+                        )
+                    }
+                }
+                Text(
+                    when (s.gainMode) {
+                        GainMode.STICK -> tr("Der Tuner regelt seine Eingangsstufen selbst, schnell, wie bis Version 1.15.")
+                        GainMode.APP -> tr("Die App regelt langsam, damit sie weder der Modulation eines AM-Senders folgt noch in Sprechpausen hochregelt.")
+                    },
+                    color = TextDim, fontSize = Type.Caption,
+                )
                 val agDb by Radio.autoGainDb.collectAsState()
                 val agProfile by Radio.autoGainProfile.collectAsState()
-                agDb?.let {
+                val stick by Radio.gainStick.collectAsState()
+                val noAgc by Radio.stickAgcMissing.collectAsState()
+                if (stick) {
+                    Text(tr("Jetzt regelt der Stick selbst (Tuner-AGC)."), color = TextDim, fontSize = Type.Caption)
+                } else if (noAgc) {
+                    Text(tr("Dieser Tuner hat keine eigene Regelung: es regelt die App."), color = TextDim, fontSize = Type.Caption)
+                }
+                if (!stick) agDb?.let {
                     Text(
                         tr("Regelt die App selbst: {0} dB, Profil {1}", Math.round(it), app.pocketspectra.sdr.AutoGain.label(agProfile)),
                         color = TextDim, fontSize = Type.Caption,
@@ -155,14 +184,14 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
             SectionTitle(tr("Störungen"))
             SwitchRow(
                 tr("Tunerfilter eng stellen"),
-                tr("Stellt das ZF-Filter im Tuner so eng, wie die laufende Funktion es braucht. Es liegt hinter Vorverstärker und Mischer und hält starke Signale außerhalb davon vom ZF-Verstärker und vom Wandler fern; nahe an seinen Rändern dämpft es nur wenig. Was im Empfangskanal liegt, lässt es durch. Das Spektrum zeigt den Bereich außerhalb des Filters gedämpft. Aus: das Filter ist so breit wie das ganze Band."),
+                tr("Stellt das ZF-Filter im Tuner so eng wie die Funktion braucht und hält starke Nachbarsignale vom Wandler fern. Der Empfangskanal bleibt frei. Aus: volle Bandbreite."),
                 s.tunerFilter,
             ) { v -> Radio.updateSettings { it.copy(tunerFilter = v) } }
             val tf by Radio.tunerFilter.collectAsState()
             tf?.let(::tunerFilterText)?.let { Text(it, color = TextDim, fontSize = Type.Caption) }
             SwitchRow(
                 tr("Störlinien automatisch erkennen"),
-                tr("Sucht feste Linien, die kein Sender hat: Oberwellen des Quarzes im Stick und Linien, die mit der Abstimmung wandern. Gefundene Linien werden im Spektrum markiert und vom Scanner übersprungen. Im gehörten oder dekodierten Kanal werden sie nie entfernt, nur bei DAB+, AIS und ACARS außerhalb des genutzten Spektrums."),
+                tr("Findet feste Linien ohne Sender (Quarz-Oberwellen, mitlaufende Linien), markiert sie und lässt den Scanner sie überspringen. Im gehörten Kanal nie entfernt (außer DAB+, AIS, ACARS außerhalb des Nutzsignals)."),
                 s.spurFilter,
             ) { v -> Radio.updateSettings { it.copy(spurFilter = v) } }
             // shown with the switch off too: lines marked by hand are removed either way
@@ -184,7 +213,7 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 }
             }
             ManualSpurList()
-            Text(tr("Von Hand markierte Störsignale werden in jeder Empfangsart entfernt, auch im gehörten Kanal und bei ausgeschalteter automatischer Erkennung, nur nicht auf dem Träger des Senders in AM und FM. Eine schwache Linie dicht neben einem starken Träger kann der Filter oft nicht halten; sie bleibt dann hörbar und gilt als nicht entfernt."), color = TextDim, fontSize = Type.Caption)
+            Text(tr("Von Hand markierte Linien werden überall entfernt, auch im gehörten Kanal – nur nicht auf dem Träger in AM/FM. Dicht neben starkem Träger hält der Filter sie manchmal nicht."), color = TextDim, fontSize = Type.Caption)
 
             FactoryCalSection()
 
@@ -228,7 +257,7 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    tr("Von hier lädt eine geöffnete Karte ihre Kacheln, solange Internet da ist. Leer: tile.openstreetmap.org. Eigener Server: Adresse mit https:// und den Platzhaltern {z}, {x} und {y}. Gilt ab dem nächsten Öffnen einer Karte."),
+                    tr("Kachelquelle für Karten (nur mit Internet). Leer: tile.openstreetmap.org. Eigene: https://…/{z}/{x}/{y}. Gilt ab dem nächsten Öffnen."),
                     color = if (tilesOk) TextDim else Bad,
                     fontSize = Type.Caption,
                     modifier = Modifier.padding(top = 4.dp),
@@ -269,11 +298,13 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
 
             SectionTitle(tr("Hilfe bei Problemen"))
             Text(
-                tr("Stürzt die App ab oder hängt der Stick? Der Fehlerbericht enthält das App-Log, die letzten Abstürze sowie Angaben zu Gerät, System und Stick, unter Android auch die angeschlossenen USB-Geräte – keine Standortdaten und keine empfangenen Nachrichten. Du entscheidest selbst, wem du ihn schickst."),
+                tr("Absturz oder hängender Stick? Der Bericht enthält Log, Abstürze, Gerät, System, Stick und USB-Geräte – keinen Standort, keine Nachrichten. Du wählst, wem du ihn schickst."),
                 color = TextDim,
                 fontSize = Type.Caption,
             )
             ReportButton()
+            var dev by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(Radio.prefs.devMode) }
+            SwitchRow(tr("Entwicklermodus"), tr("Zeigt oben Frequenz, Abtastrate, Filter, Gain, Pegel und mehr."), dev) { dev = it; Radio.prefs.devMode = it; DevPanelState.on.value = it }
 
             SectionTitle(tr("Über"))
             androidx.compose.material3.OutlinedButton(onClick = { about = true }) { Text(tr("Über Pocket Spectra, Lizenzen, Datenschutz")) }
@@ -347,7 +378,7 @@ private fun StickSource(dev: DeviceState) {
     Spacer(Modifier.height(8.dp))
     ServerSearch(portNum ?: 1234) { s -> host = s.host; port = s.port.toString(); Radio.setSource(true, s.host, s.port) }
     Text(
-        tr("Der Stick steckt an einem anderen Rechner (z. B. BeagleBone, Raspberry Pi), auf dem rtl_tcp läuft: rtl_tcp -a 0.0.0.0. Dieses Gerät und der Rechner mit dem Stick müssen im selben Netz sein. Sensoren, Meteor und ACARS laufen auch über schwaches WLAN; Analog, DAB+ und ADS-B brauchen bis zu 40 Mbit/s, am besten den Rechner per Kabel am Router. rtl_tcp hat kein Passwort: nur im eigenen Netz verwenden."),
+        tr("Stick an einem anderen Rechner mit rtl_tcp (rtl_tcp -a 0.0.0.0), im selben Netz. Sensoren, Meteor, ACARS gehen auch über schwaches WLAN; Analog, DAB+, ADS-B brauchen bis 40 Mbit/s. Kein Passwort: nur im eigenen Netz."),
         color = TextDim,
         fontSize = Type.Caption,
         modifier = Modifier.padding(top = 6.dp),
@@ -418,7 +449,7 @@ private fun spurText(auto: Int?, removed: Int): String {
 internal fun tunerFilterText(t: app.pocketspectra.sdr.TunerFilter): String? {
     val w = String.format(app.pocketspectra.i18n.I18n.locale, "%.2f", t.widthHz / 1e6)
     return when (t.state) {
-        1 -> tr("Jetzt {0} MHz breit, eng für die laufende Funktion. Außerhalb der gestrichelten Linien im Spektrum ist das Band gedämpft.", w)
+        1 -> tr("Jetzt {0} MHz breit. Außerhalb der gestrichelten Linien ist das Band gedämpft.", w)
         0 -> tr("Jetzt {0} MHz breit: automatisch, so breit wie die Abtastrate", w)
         -1 -> tr("Dieser Tuner hat kein einstellbares Filter.")
         -2 -> tr("Über rtl_tcp nicht einstellbar.")

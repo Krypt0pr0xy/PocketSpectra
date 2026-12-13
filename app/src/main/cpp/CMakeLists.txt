@@ -131,6 +131,7 @@ add_library(pocketspectra SHARED
     cw.cpp
     noise_reduction.cpp
     rs41.cpp
+    pager_multi.cpp
     sonde_fsk.cpp
     dfm.cpp
     m10.cpp

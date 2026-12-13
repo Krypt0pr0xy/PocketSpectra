@@ -90,6 +90,8 @@ fun AircraftDetail(a: Aircraft, info: AircraftInfo?, route: RouteInfo?, modifier
                     fontSize = Type.Caption,
                     modifier = Modifier.padding(top = 4.dp),
                 )
+                // the values below are the last ones heard
+                if (a.stale) Text(lastHeard(a.seenSec), color = Warn, fontSize = Type.Caption, modifier = Modifier.padding(top = 4.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 6.dp)) {
                     LiveValue(tr("Höhe"), when {
                         a.onGround -> tr("Boden")

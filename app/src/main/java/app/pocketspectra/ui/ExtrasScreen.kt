@@ -44,7 +44,7 @@ import app.pocketspectra.data.AntennaDesign
 import app.pocketspectra.sdr.Radio
 import java.util.Locale
 
-/** Extras: band plan, antenna calculator (no stick needed) and the recordings. */
+/** Extras: band plan, antenna calculator (no stick needed), the recordings and the user's own quick-select entries. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExtrasScreen(onOpenRadio: () -> Unit = {}) {
@@ -56,11 +56,13 @@ fun ExtrasScreen(onOpenRadio: () -> Unit = {}) {
             Tab(selected = page == 0, onClick = { page = 0 }, text = { Text(tr("Bandplan"), maxLines = 1, softWrap = false) })
             Tab(selected = page == 1, onClick = { page = 1 }, text = { Text(tr("Antennen"), maxLines = 1, softWrap = false) })
             Tab(selected = page == 2, onClick = { page = 2 }, text = { Text(tr("Aufnahmen"), maxLines = 1, softWrap = false) })
+            Tab(selected = page == 3, onClick = { page = 3 }, text = { Text(tr("Schnellwahl"), maxLines = 1, softWrap = false) })
         }
         when (page) {
             0 -> BandPlanList(a.freq, onPicked = onOpenRadio)
             1 -> AntennaCalculator()
-            else -> RecordingsScreen()
+            2 -> RecordingsScreen()
+            else -> UserPresetsScreen()
         }
     }
 }
@@ -136,7 +138,7 @@ private fun AntennaCalculator() {
             items(AntennaCalc.designs(mhz, k), key = { it.name }) { DesignCard(it) }
             item {
                 Text(
-                    tr("Richtwerte: Etwas länger zuschneiden und dann kürzen. Die Teleskopantenne des Sticks ist ein Dipol – jedes Element auf die Länge „Jedes Element“ ausziehen."),
+                    tr("Richtwerte: länger zuschneiden, dann kürzen. Die Teleskopantenne ist ein Dipol: jedes Element auf „Jedes Element“ ausziehen."),
                     color = TextDim, fontSize = Type.Hint,
                 )
             }
