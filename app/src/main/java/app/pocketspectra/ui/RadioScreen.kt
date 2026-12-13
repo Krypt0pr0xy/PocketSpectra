@@ -131,11 +131,10 @@ fun RadioScreen() {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     StepSelector(a.step)
-                    // status badges; on a narrow phone they scroll sideways instead of pushing out the star
-                    Row(
-                        Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    // status badges; on a narrow phone they wrap to a second line instead of being cut off
+                    Box(Modifier.weight(1f)) { FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Badge(a.demod.label, Accent)
                         if (rec.audio != null || rec.raw != null) Badge("● REC", Bad)
@@ -145,7 +144,7 @@ fun RadioScreen() {
                         if (active && a.demod == Demod.NFM) heardLabel(toneHeard)?.let { Badge(it, Accent) }
                         if (active && a.afc && a.demod in AFC_DEMODS && sig.afcHz != 0f) Badge(afcLabel(sig.afcHz), Accent)
                         if (scan.running) Badge("SCAN", Warn)
-                    }
+                    } }
                     IconButton(onClick = { if (stored != null) memSheet = true else saveDialog = true }) {
                         Icon(
                             if (stored != null) Icons.Default.Star else Icons.Default.StarBorder,
@@ -179,7 +178,7 @@ fun RadioScreen() {
                 }
                 if (a.freq < 24_000_000 && !hfCapable()) {
                     Text(
-                        tr("Unter 24 MHz empfängt nur ein RTL-SDR Blog V4 oder ein V3 mit Direct Sampling (Einstellungen)."),
+                        tr("Unter 24 MHz nur mit V4 oder V3 mit Direct Sampling."),
                         color = Warn,
                         fontSize = Type.Hint,
                         modifier = Modifier.padding(horizontal = 12.dp),
@@ -300,7 +299,7 @@ fun RadioScreen() {
             }
             if (a.demod == Demod.WFM) {
                 Text(
-                    if (a.bandwidth <= 0) tr("Auto wird bei einem starken Nachbarsender oder sehr schwachem Empfang schmaler und blendet bei Störungen weich auf Mono.")
+                    if (a.bandwidth <= 0) tr("Auto wird bei starkem Nachbarn oder schwachem Signal schmaler und blendet weich auf Mono.")
                     else tr("Schmale Filter unterdrücken Nachbarsender, verzerren aber laute Stellen. 110 und 80 kHz sind Mono."),
                     color = TextDim, fontSize = Type.Caption, modifier = Modifier.padding(top = 2.dp),
                 )
@@ -461,7 +460,7 @@ internal fun PpmSuggestionCard() {
     Surface(color = Selected, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Column(Modifier.padding(12.dp)) {
             Text(
-                tr("Dein Stick liegt etwa {0} ppm daneben (gemessen an {1} Sendern). Korrektur übernehmen? Dann stimmen alle Frequenzen genauer.", kotlin.math.abs(sug.deltaPpm), sug.stations),
+                tr("Dein Stick liegt ca. {0} ppm daneben ({1} Sender). Korrektur übernehmen?", kotlin.math.abs(sug.deltaPpm), sug.stations),
                 fontSize = Type.Label,
             )
             Row(Modifier.padding(top = 4.dp)) {
