@@ -82,6 +82,20 @@ class VoiceRangeTest {
         assertEquals(1, VoiceRange.windows(VoiceRange(430_000_000, 430_500_000, 12_500)))
     }
 
+    /** A range ending at the top of the tuner: no stick centre above MAX_FREQ_HZ, every channel still in a window. */
+    @Test fun windowsNeverTunePastTheTuner() {
+        for (from in listOf(VoiceRange.MAX_HZ - 2_000_000, VoiceRange.MAX_HZ - 500_000, VoiceRange.MAX_HZ - 100_000)) {
+            val chs = VoiceRange.channels(from, VoiceRange.MAX_HZ, 12_500).map { ScanChannel(it, Demod.NFM, 12_500) }
+            val windows = planScanWindows(chs, NativeSdr.RATE_ANALOG)
+            assertTrue("centre above the tuner from $from", windows.all { it.center <= VoiceRange.MAX_HZ })
+            assertEquals(chs.map { it.freq }, windows.flatMap { w -> w.channels.map { it.freq } }.sorted())
+            for (w in windows) for (c in w.channels) assertTrue(kotlin.math.abs(c.freq - w.center) in 151_000L until 667_000L)
+        }
+        // a fixed band far below keeps its windows (centre 666 kHz above the first channel)
+        val low = planScanWindows(listOf(ScanChannel(438_000_000, Demod.NFM, 12_500)), NativeSdr.RATE_ANALOG)
+        assertEquals(438_666_000L, low.single().center)
+    }
+
     @Test fun passEstimate() {
         val r = VoiceRange(430_000_000, 440_000_000, 12_500)
         val w = VoiceRange.windows(r)

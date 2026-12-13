@@ -173,7 +173,10 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         compose.waitForIdle()
         see("D-11", "von MHz")
         see("D-11", "bis MHz")
-        see("D-11", "12,5 kHz")
+        // the raster chips themselves (other texts on the screen also name 12.5 kHz)
+        for (r in listOf("6,25 kHz", "12,5 kHz", "25 kHz")) {
+            if (compose.onAllNodes(hasText(r) and hasClickAction()).fetchSemanticsNodes().isEmpty()) missing += "D-11: chip $r"
+        }
         see("D-11", "Stick-Fenster")
         done()
     }

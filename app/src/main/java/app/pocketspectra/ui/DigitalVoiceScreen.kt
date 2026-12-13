@@ -297,6 +297,11 @@ internal fun VoiceScanCard(scan: app.pocketspectra.sdr.ScanState, active: Boolea
     }
 }
 
+/** "6,25 kHz", "12,5 kHz", "25 kHz": the raster without trailing zeros. */
+internal fun rasterLabel(hz: Int) = app.pocketspectra.data.localDecimal(
+    java.math.BigDecimal(hz).movePointLeft(3).stripTrailingZeros().toPlainString().replace('.', ','),
+) + " kHz"
+
 /** A frequency in MHz for a text field: "430,0125" (the local decimal mark; the field reads both). */
 private fun mhzText(hz: Long) = app.pocketspectra.data.localDecimal(
     java.math.BigDecimal(hz).movePointLeft(6).stripTrailingZeros().toPlainString().replace('.', ','),
@@ -304,7 +309,7 @@ private fun mhzText(hz: Long) = app.pocketspectra.data.localDecimal(
 
 /**
  * The own range of the channel search: start and end in MHz and the raster, kept per voice mode
- * (stored as soon as it can be searched). Shows why it cannot be searched, or its channels and
+ * (stored once the user has entered a range that can be searched). Shows why it cannot be searched, or its channels and
  * roughly how long one pass takes. Returns the range when it can be searched, else null.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -318,16 +323,25 @@ private fun OwnVoiceRange(mode: VoiceMode, enabled: Boolean): app.pocketspectra.
     val to = parseFrequency(toText, 6)
     val error = app.pocketspectra.sdr.VoiceRange.check(from, to, raster)
     val range = if (error == null && from != null && to != null) app.pocketspectra.sdr.VoiceRange(from, to, raster) else null
-    androidx.compose.runtime.LaunchedEffect(range) { range?.let { Radio.setVoiceRange(it) } }
+    // only what the user entered is stored, not the default shown before
+    var edited by rememberSaveable(mode) { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(range, edited) { if (edited) range?.let { Radio.setVoiceRange(it) } }
+    // the message belongs to the field it is about (announced by TalkBack with the field)
+    val fromBad = error != null && (from == null || from < app.pocketspectra.sdr.VoiceRange.MIN_HZ || from > app.pocketspectra.sdr.VoiceRange.MAX_HZ)
+    // the rest is about the end (unreadable, above the stick's range, not above the start, too many channels)
+    val toBad = error != null && !fromBad && raster in app.pocketspectra.sdr.VoiceRange.RASTERS
+    val msgOn = if (fromBad) 0 else if (toBad) 1 else -1
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
-            value = fromText, onValueChange = { fromText = it }, label = { Text(tr("von MHz"), maxLines = 1) },
-            singleLine = true, enabled = enabled, modifier = Modifier.weight(1f),
+            value = fromText, onValueChange = { fromText = it; edited = true }, label = { Text(tr("von MHz"), maxLines = 1) },
+            singleLine = true, enabled = enabled, modifier = Modifier.weight(1f), isError = fromBad,
+            supportingText = if (msgOn == 0) ({ Text(error!!) }) else null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
         OutlinedTextField(
-            value = toText, onValueChange = { toText = it }, label = { Text(tr("bis MHz"), maxLines = 1) },
-            singleLine = true, enabled = enabled, modifier = Modifier.weight(1f),
+            value = toText, onValueChange = { toText = it; edited = true }, label = { Text(tr("bis MHz"), maxLines = 1) },
+            singleLine = true, enabled = enabled, modifier = Modifier.weight(1f), isError = toBad,
+            supportingText = if (msgOn == 1) ({ Text(error!!) }) else null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
     }
@@ -336,19 +350,18 @@ private fun OwnVoiceRange(mode: VoiceMode, enabled: Boolean): app.pocketspectra.
     ) {
         Text(tr("Raster"), color = TextDim, fontSize = Type.Label, modifier = Modifier.align(Alignment.CenterVertically))
         app.pocketspectra.sdr.VoiceRange.RASTERS.forEach { r ->
-            FilterChip(selected = raster == r, enabled = enabled, onClick = { raster = r }, label = { Text(app.pocketspectra.data.formatBandwidth(r), maxLines = 1, softWrap = false) })
+            FilterChip(selected = raster == r, enabled = enabled, onClick = { raster = r; edited = true }, label = { Text(rasterLabel(r), maxLines = 1, softWrap = false) })
         }
     }
     val network = Radio.source.collectAsState().value.network
-    Text(
-        error ?: app.pocketspectra.sdr.VoiceRange.summary(range!!, network),
-        color = if (error != null) Warn else TextDim, fontSize = Type.Caption,
-    )
-    if (error == null) {
+    if (range != null) {
+        Text(app.pocketspectra.sdr.VoiceRange.summary(range, network), color = TextDim, fontSize = Type.Caption)
         Text(
-            tr("Belegter Kanal: bis 1 s Prüfung, ein Gespräch so lange es dauert. Der Anfang legt das Raster fest (z. B. 446,10625: Versatz 6,25 kHz)."),
+            tr("Belegter Kanal: kurze Prüfung, ein Gespräch so lange es dauert. Der Anfang legt das Raster fest: auf den ersten Kanal setzen."),
             color = TextDim, fontSize = Type.Hint,
         )
+    } else if (msgOn < 0 && error != null) {
+        Text(error, color = Warn, fontSize = Type.Caption)
     }
     return range
 }

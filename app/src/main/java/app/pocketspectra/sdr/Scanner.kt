@@ -91,7 +91,11 @@ internal fun planScanWindows(channels: List<ScanChannel>, rate: Int): List<ScanW
     val remaining = channels.toMutableList()
     val out = mutableListOf<ScanWindow>()
     while (remaining.isNotEmpty()) {
-        val center = remaining.first().freq + edge - 1_000
+        val first = remaining.first().freq
+        // the window sits above its first channel; near the top of the tuner it moves down so the
+        // stick is never tuned past MAX_FREQ_HZ (below the first channel when that is in the top hole)
+        var center = minOf(first + edge - 1_000, MAX_FREQ_HZ)
+        if (first > center - hole) center = first - hole - 1_000
         val inWin = remaining.filter { abs(it.freq - center) in hole until edge }
         out += ScanWindow(center, inWin)
         remaining.removeAll(inWin.toSet())

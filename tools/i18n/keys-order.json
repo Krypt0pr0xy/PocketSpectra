@@ -6012,7 +6012,7 @@
 "ui/DigitalVoiceScreen.kt:337"
 ],
 [
-"Belegter Kanal: bis 1 s Prüfung, ein Gespräch so lange es dauert. Der Anfang legt das Raster fest (z. B. 446,10625: Versatz 6,25 kHz).",
-"ui/DigitalVoiceScreen.kt:349"
+"Belegter Kanal: kurze Prüfung, ein Gespräch so lange es dauert. Der Anfang legt das Raster fest: auf den ersten Kanal setzen.",
+"ui/DigitalVoiceScreen.kt:360"
 ]
 ]

@@ -3747,12 +3747,12 @@ es Separación
 fr Espacement
 pt Espaçamento
 zh 间隔
-@ Belegter Kanal: bis 1 s Prüfung, ein Gespräch so lange es dauert. Der Anfang legt das Raster fest (z. B. 446,10625: Versatz 6,25 kHz).
-en Busy channel: up to 1 s of checking, a call as long as it lasts. The start sets the grid (e.g. 446.10625: offset 6.25 kHz).
-es Canal ocupado: hasta 1 s de comprobación, una conversación lo que dure. El inicio fija la rejilla (p. ej. 446,10625: desplazamiento 6,25 kHz).
-fr Canal occupé : jusqu’à 1 s de vérification, une conversation le temps qu’elle dure. Le début fixe la grille (p. ex. 446,10625 : décalage 6,25 kHz).
-pt Canal ocupado: até 1 s de verificação, uma conversa o tempo que durar. O início define a grade (p. ex. 446,10625: deslocamento 6,25 kHz).
-zh 占用信道：最多检查 1 秒，通话则持续多久就占多久。起始频率决定栅格（例如 446.10625：偏移 6.25 kHz）。
+@ Belegter Kanal: kurze Prüfung, ein Gespräch so lange es dauert. Der Anfang legt das Raster fest: auf den ersten Kanal setzen.
+en Busy channel: short check, a call as long as it lasts. The start sets the grid: put it on the first channel.
+es Canal ocupado: comprobación breve, una conversación lo que dure. El inicio fija la rejilla: ponerlo en el primer canal.
+fr Canal occupé : brève vérification, une conversation le temps qu’elle dure. Le début fixe la grille : le placer sur le premier canal.
+pt Canal ocupado: verificação breve, uma conversa o tempo que durar. O início define a grade: colocá-lo no primeiro canal.
+zh 占用信道：短暂检查，通话则持续多久就占多久。起始频率决定栅格：请设为第一个信道。
 @ an 
 en to 
 es a 
