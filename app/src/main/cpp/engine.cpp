@@ -393,6 +393,7 @@ void Engine::flushSettling(int64_t hz) {
     // spectrum at the frequency it was taken at), and so does the gain control's level
     const size_t before = bytesBeforeChange();
     spectrum.flush((int)(before / 2), hz);
+    searchSpectrum.flush((int)(before / 2));
     restartLevel(before);
 }
 
@@ -584,6 +585,7 @@ void Engine::setMode(Mode m) {
     }
     sink_.store(sink);
     spectrum.setSampleRate(rate_);
+    searchSpectrum.setSampleRate(rate_);
     if (usable() && m != Mode::Idle) {
         timed(lost_, "set sample rate", [&] { return dev_->setSampleRate(rate_); });
         if (m == Mode::Analog && analogTuned_ > 0) {
@@ -785,6 +787,7 @@ void Engine::processLoop() {
             while (!lvlSq_.compare_exchange_weak(old, old + sq, std::memory_order_relaxed)) {}
         }
         spectrum.feed(tmp.data(), chunk);
+        searchSpectrum.feed(tmp.data(), chunk);
         // spur filter: hand the confirmed lines to the receiver, relative to the current centre
         int64_t c = spectrum.currentCenter();
         const Mode md = mode_.load();

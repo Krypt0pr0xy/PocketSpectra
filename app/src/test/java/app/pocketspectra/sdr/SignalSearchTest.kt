@@ -1,0 +1,241 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.sdr
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.log10
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.PI
+import kotlin.random.Random
+
+/**
+ * [findSignals], [SearchProfile] and [planSearchWindows] on synthetic search spectra (4096 bins at
+ * 1.92 MS/s, noise floor at -70 dB with the bin-to-bin spread of a 120 ms dwell).
+ */
+class SignalSearchTest {
+    private val rate = 1_920_000
+    private val n = NativeSdr.SEARCH_BINS
+    private val binHz = rate.toDouble() / n
+    private val floor = -70.0
+
+    /** A dwell's mean and maximum: noise only so far. */
+    private inner class Spectra(seed: Int = 1) {
+        val rnd = Random(seed)
+        // power per bin, linear; the noise spread is added at the end
+        val mean = DoubleArray(n) { 10.0.pow(floor / 10) }
+        val max = DoubleArray(n) { 10.0.pow(floor / 10) }
+
+        /** A modulated signal: -10 dB [widthHz] wide, peak [snrDb] over the floor, in the mean and/or the maximum. */
+        fun signal(centreHz: Double, widthHz: Double, snrDb: Double, inMean: Boolean = true, inMax: Boolean = true) {
+            // super-Gaussian: exp(-(x/s)^4) is -10 dB at x = 1.232 s
+            val s = widthHz / 2 / 1.232
+            val peak = 10.0.pow((floor + snrDb) / 10)
+            for (k in 0 until n) {
+                val x = (k - n / 2) * binHz - centreHz
+                val p = peak * exp(-(x / s).pow(4))
+                if (inMean) mean[k] += p
+                if (inMax) max[k] += p
+            }
+        }
+
+        /** An unmodulated carrier as a Hann window shows it (main lobe and the first side lobes). */
+        fun carrier(centreHz: Double, snrDb: Double) {
+            val peak = 10.0.pow((floor + snrDb) / 10)
+            for (k in 0 until n) {
+                val d = (k - n / 2) - centreHz / binHz
+                if (abs(d) > 6) continue
+                fun sinc(x: Double) = if (abs(x) < 1e-9) 1.0 else sin(PI * x) / (PI * x)
+                val h = 0.5 * sinc(d) + 0.25 * sinc(d - 1) + 0.25 * sinc(d + 1)
+                mean[k] += peak * h * h
+                max[k] += peak * h * h
+            }
+        }
+
+        /** In dB with the spread of 57 transforms: about 0.6 dB in the mean, the maximum 6.6 dB higher and 1.1 dB spread. */
+        fun db(): Pair<FloatArray, FloatArray> {
+            val m = FloatArray(n) { (10 * log10(mean[it]) + 0.6 * gauss()).toFloat() }
+            val x = FloatArray(n) { (10 * log10(max[it] + 10.0.pow((floor + 6.6) / 10) - 10.0.pow(floor / 10)) + 1.1 * gauss()).toFloat() }
+            return m to x
+        }
+
+        private fun gauss(): Double {
+            val u1 = rnd.nextDouble().coerceAtLeast(1e-12)
+            return kotlin.math.sqrt(-2 * kotlin.math.ln(u1)) * cos(2 * PI * rnd.nextDouble())
+        }
+    }
+
+    private fun find(s: Spectra): List<FoundSignal> = s.db().let { (m, x) -> findSignals(m, x, binHz) }
+
+    private fun near(found: List<FoundSignal>, hz: Double, tol: Double = 1_000.0) = found.filter { abs(it.centreHz - hz) <= tol }
+
+    @Test fun onRaster() {
+        val s = Spectra()
+        s.signal(200_000.0, 8_500.0, 20.0)
+        val f = find(s)
+        assertEquals(f.toString(), 1, f.size)
+        val sig = f[0]
+        assertEquals(200_000.0, sig.centreHz, 300.0)
+        assertTrue("width ${sig.widthHz}", sig.widthHz in 7_000.0..10_000.0)
+        assertEquals(20.0, sig.snrDb.toDouble(), 1.5)
+        assertTrue(!sig.peakOnly)
+        assertEquals(SignalKind.CANDIDATE, SearchProfile.DMR.classify(sig))
+        assertEquals(430_200_000L, SearchProfile.DMR.name(430_000_000.0 + sig.centreHz))
+    }
+
+    @Test fun halfAChannelOffTheRaster() {
+        val s = Spectra(2)
+        s.signal(-306_250.0, 8_500.0, 15.0)
+        val f = find(s)
+        assertEquals(f.toString(), 1, f.size)
+        assertEquals(-306_250.0, f[0].centreHz, 300.0)
+        // not snapped: named by its own frequency to 100 Hz
+        val named = SearchProfile.DMR.name(430_000_000.0 + f[0].centreHz)
+        assertEquals(0L, named % 100)
+        assertEquals(429_693_750.0, named.toDouble(), 400.0)
+    }
+
+    @Test fun neighbours12k5AreTwoSignals() {
+        for ((a, b) in listOf(20.0 to 20.0, 25.0 to 10.0, 10.0 to 25.0)) {
+            val s = Spectra(3)
+            s.signal(300_000.0, 8_500.0, a)
+            s.signal(312_500.0, 8_500.0, b)
+            val f = find(s)
+            assertEquals("$a/$b dB: $f", 2, f.size)
+            assertEquals(300_000.0, f[0].centreHz, 500.0)
+            assertEquals(312_500.0, f[1].centreHz, 500.0)
+        }
+    }
+
+    /**
+     * dPMR neighbours 6.25 kHz apart (4 kHz wide each): at equal strength the dip between them is
+     * a few dB and they are told apart; a strong one beside a weak one hides it (one signal).
+     */
+    @Test fun neighbours6k25() {
+        val s = Spectra(4)
+        s.signal(300_000.0, 4_000.0, 20.0)
+        s.signal(306_250.0, 4_000.0, 20.0)
+        val f = find(s)
+        assertEquals(f.toString(), 2, f.size)
+        assertEquals(300_000.0, f[0].centreHz, 500.0)
+        assertEquals(306_250.0, f[1].centreHz, 500.0)
+        assertTrue(f.all { SearchProfile.DPMR.classify(it) == SignalKind.CANDIDATE })
+
+        val t = Spectra(5)
+        t.signal(300_000.0, 4_000.0, 30.0)
+        t.signal(306_250.0, 4_000.0, 8.0)
+        val g = find(t)
+        assertEquals(1, near(g, 300_000.0).size)
+        println("6.25 kHz neighbours 30/8 dB: ${g.size} signal(s) ${g.map { it.centreHz.toInt() }}")
+    }
+
+    @Test fun narrowCarrier() {
+        for (off in listOf(250_000.0, 250_000.0 + binHz / 2)) {
+            val s = Spectra(6)
+            s.carrier(off, 30.0)
+            val f = find(s)
+            assertEquals(f.toString(), 1, f.size)
+            assertEquals(off, f[0].centreHz, 100.0)
+            assertTrue("width ${f[0].widthHz}", f[0].widthHz < 2_000)
+            assertEquals(SignalKind.CARRIER, SearchProfile.DMR.classify(f[0]))
+            assertEquals(SignalKind.CARRIER, SearchProfile.DPMR.classify(f[0]))
+            assertEquals(SignalKind.CANDIDATE, SearchProfile.NFM.classify(f[0]))
+        }
+    }
+
+    @Test fun broadcastSignalIsOneAndTooWide() {
+        val s = Spectra(7)
+        s.signal(-400_000.0, 180_000.0, 30.0)
+        val f = find(s)
+        assertEquals(f.toString(), 1, f.size)
+        assertEquals(-400_000.0, f[0].centreHz, 2_000.0)
+        assertTrue("width ${f[0].widthHz}", f[0].widthHz in 160_000.0..200_000.0)
+        assertEquals(SignalKind.TOO_WIDE, SearchProfile.DMR.classify(f[0]))
+        assertEquals(SignalKind.TOO_WIDE, SearchProfile.TETRA.classify(f[0]))
+    }
+
+    @Test fun weakSignalNearTheThreshold() {
+        val s = Spectra(8)
+        s.signal(200_000.0, 8_500.0, 6.0)
+        s.signal(400_000.0, 8_500.0, 0.5)  // too weak
+        val f = find(s)
+        assertEquals(f.toString(), 1, near(f, 200_000.0).size)
+        assertEquals(200_000.0, near(f, 200_000.0)[0].centreHz, 1_000.0)
+        // the too weak one is no candidate (a noise peak on it may show as a narrow line)
+        assertTrue(f.toString(), near(f, 400_000.0, 10_000.0).none { SearchProfile.DMR.classify(it) == SignalKind.CANDIDATE })
+        assertEquals(f.toString(), 1, f.count { SearchProfile.DMR.classify(it) == SignalKind.CANDIDATE })
+    }
+
+    /** Signals in 40 % of the usable bins: the floor (lower quartile) and the SNRs stay right. */
+    @Test fun busyWindow() {
+        val s = Spectra(9)
+        val centres = (0 until 48).map { i -> (if (i % 2 == 0) 1 else -1) * (160_000.0 + (i / 2) * 21_000.0) }
+        centres.forEachIndexed { i, c -> s.signal(c, 8_500.0, 10.0 + (i % 5) * 4) }
+        val f = find(s)
+        for ((i, c) in centres.withIndex()) {
+            val m = near(f, c)
+            assertEquals("$c: $m", 1, m.size)
+            assertEquals("snr at $c", 10.0 + (i % 5) * 4, m[0].snrDb.toDouble(), 1.5)
+        }
+        assertEquals(centres.size, f.size)
+    }
+
+    @Test fun burstOnlyInTheMaximum() {
+        val s = Spectra(10)
+        s.signal(250_000.0, 8_500.0, 15.0, inMean = false)
+        s.signal(-250_000.0, 8_500.0, 15.0)
+        val f = find(s)
+        assertEquals(f.toString(), 2, f.size)
+        assertTrue(near(f, 250_000.0).single().peakOnly)
+        assertTrue(!near(f, -250_000.0).single().peakOnly)
+    }
+
+    @Test fun dcHoleAndEdgesLeftOut() {
+        val s = Spectra(11)
+        s.carrier(0.0, 30.0)                 // the stick's DC spike
+        s.signal(120_000.0, 8_500.0, 20.0)   // inside the hole: the neighbour window has it
+        s.signal(700_000.0, 8_500.0, 20.0)   // beyond the usable edge
+        s.signal(-500_000.0, 8_500.0, 20.0)
+        val f = find(s)
+        assertEquals(f.toString(), 1, f.size)
+        assertEquals(-500_000.0, f[0].centreHz, 500.0)
+    }
+
+    @Test fun naming() {
+        val p = SearchProfile.DMR
+        assertEquals(430_012_500L, p.name(430_013_400.0))     // 900 Hz off: snapped
+        assertEquals(430_014_000L, p.name(430_013_960.0))     // 1460 Hz off: own frequency to 100 Hz
+        // dPMR446: raster through 446.103125 MHz
+        val d = SearchProfile.DPMR
+        assertEquals(446_109_375L, d.name(446_109_900.0, 446_103_125L))
+        assertEquals(446_110_800L, d.name(446_110_750.0, 446_103_125L))
+        // no raster: always the measured frequency
+        assertEquals(430_013_400L, SearchProfile(0, 20_000).name(430_013_449.0))
+    }
+
+    /** Every frequency of a range lies in the usable part of a window; no centre above the tuner's top. */
+    @Test fun windowsCoverEveryFrequency() {
+        val rnd = Random(12)
+        val edge = scanEdgeHz(rate)
+        val ranges = (0 until 60).map {
+            val from = 24_000_000L + rnd.nextLong(1_700_000_000L)
+            from to minOf(MAX_FREQ_HZ, from + rnd.nextLong(1_000, 30_000_000))
+        } + listOf(MAX_FREQ_HZ - 5_000_000 to MAX_FREQ_HZ, MAX_FREQ_HZ - 200_000 to MAX_FREQ_HZ, 430_000_000L to 430_000_001L)
+        for ((from, to) in ranges) {
+            val c = planSearchWindows(from, to, rate)
+            assertTrue(c.all { it <= MAX_FREQ_HZ })
+            var x = from
+            while (x <= to) {
+                assertTrue("$from..$to: $x not covered by $c", c.any { abs(x - it) in SCAN_HOLE_HZ until edge })
+                x += if (x == to) 1 else minOf(997, to - x)
+            }
+            // about two windows per MHz (the usable stretch beside the hole, 516 kHz)
+            assertTrue("$from..$to: ${c.size} windows", c.size <= (to - from) / 500_000 + 2)
+        }
+        println("10 MHz: ${planSearchWindows(430_000_000, 440_000_000, rate).size} windows")
+    }
+}

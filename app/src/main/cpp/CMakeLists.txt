@@ -156,6 +156,7 @@ add_library(pocketspectra SHARED
     fifo_writer.cpp
     audio_out.cpp
     spectrum.cpp
+    search_spectrum.cpp
     spur_filter.cpp
     spur_cal.cpp
     jni.cpp)

@@ -712,6 +712,22 @@ JNIEXPORT jboolean JNICALL FN(getSpectrum)(JNIEnv* env, jobject, jfloatArray out
 
 JNIEXPORT jlong JNICALL FN(spectrumCenter)(JNIEnv*, jobject) { return (jlong)E().spectrum.lastCenter(); }
 
+// The searches' spectrum (search_spectrum.h): one dwell from the next samples after any retune
+JNIEXPORT jint JNICALL FN(searchSpectrumBegin)(JNIEnv*, jobject, jint dwellMs) {
+    return (jint)E().searchSpectrum.begin(dwellMs);
+}
+
+JNIEXPORT jint JNICALL FN(searchSpectrumRead)(JNIEnv* env, jobject, jint id, jfloatArray mean, jfloatArray max) {
+    if (env->GetArrayLength(mean) < SearchSpectrum::N || env->GetArrayLength(max) < SearchSpectrum::N) return -1;
+    std::vector<float> m(SearchSpectrum::N), x(SearchSpectrum::N);
+    const int r = E().searchSpectrum.read((uint32_t)id, m.data(), x.data());
+    if (r == 1) {
+        env->SetFloatArrayRegion(mean, 0, SearchSpectrum::N, m.data());
+        env->SetFloatArrayRegion(max, 0, SearchSpectrum::N, x.data());
+    }
+    return r;
+}
+
 // ---- DAB
 JNIEXPORT void JNICALL FN(dabTune)(JNIEnv*, jobject, jlong hz, jboolean scan) {
     E().setHwFrequency(hz);
