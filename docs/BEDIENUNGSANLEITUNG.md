@@ -41,10 +41,10 @@ Unten (bzw. auf Tablets und im Querformat links) liegen drei Bereiche, dazu bis 
 |---|---|
 | **Analog** | UKW, Flugfunk, Amateurfunk, PMR, Kurzwelle … mit Spektrum, Speicher, Scanner und CTCSS/DCS |
 | **Digital** | Oben Frequenz und Spektrum, darunter die Reihe der Decoder: Sensoren (Funksensoren und Signalanalyse), DAB+ (Digitalradio), ADS-B (Flugzeuge auf der Karte), DMR / dPMR / M17 mit D-STAR und YSF (Anzeige, wer sendet, ohne Sprache), Pager, SSTV-Bilder, Wetterfax, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25 |
-| **Favoriten** | Der Stern neben der Frequenz legt einen Decoder als eigenen Bereich unten ab (höchstens drei); nochmal tippen nimmt ihn weg |
+| **Favoriten** | Der Stern neben der Frequenz (Digital) oder an einem Band der Schnellwahl (Analog) legt den Decoder bzw. das Band als eigenen Bereich unten ab (zusammen höchstens drei); nochmal tippen nimmt ihn weg |
 | **Extras** | Bandplan und Antennenrechner, auch ohne Stick |
 
-Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an einem Bereich zeigt, dass dort gerade empfangen wird. Es kann immer nur eine Empfangsart gleichzeitig laufen, weil der Stick nur einen Frequenzbereich auf einmal sieht.
+Unter jedem Spektrum liegt ein **Griff**: Ziehen macht das Spektrum größer oder kleiner, Antippen klappt es zu (bei Digital samt Frequenzzeile) und wieder auf. Die Höhe merkt sich die App je Bereich und Decoder; bei ADS-B ist es anfangs zugeklappt, damit die Karte Platz hat. Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an einem Bereich zeigt, dass dort gerade empfangen wird. Es kann immer nur eine Empfangsart gleichzeitig laufen, weil der Stick nur einen Frequenzbereich auf einmal sieht.
 
 ---
 

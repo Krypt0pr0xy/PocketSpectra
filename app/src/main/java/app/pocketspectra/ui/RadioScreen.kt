@@ -197,7 +197,9 @@ fun RadioScreen() {
 
         PpmSuggestionCard()
         // ---------------------------------------------------------------- spectrum
-        Box(Modifier.padding(top = 12.dp)) {
+        val defaultH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.3f).coerceIn(230f, 440f).toInt()
+        Box(Modifier.padding(top = 12.dp)) { SpectrumSizer("analog", defaultH, closedLabel = tr("Spektrum")) {
+        Box {
             val markerW = if (a.bandwidth <= 0 && active && sig.wfmWidth > 0) sig.wfmWidth else app.pocketspectra.data.channelWidth(a.bandwidth)
             // Fokus: the view closes around the channel (the tuner filter follows the input, not the view)
             val shownZoom = if (focus) focusZoom(a.sampleRate, markerW) else zoom
@@ -236,6 +238,7 @@ fun RadioScreen() {
                 }
             }
         }
+        } }
 
         if (a.demod == Demod.CW) CwPanel(Modifier.padding(top = 8.dp))
 
@@ -356,13 +359,17 @@ fun RadioScreen() {
                     color = Surface1,
                     shape = RoundedCornerShape(Corner.M),
                 ) {
-                    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp)) {
                         Text(p.name, fontWeight = FontWeight.SemiBold, fontSize = Type.Body)
                         Text(
                             "${p.hint} · ${p.demod.label}" + if (p.hf && !hfCapable()) tr(" · KW-Stick") else "",
                             color = if (p.hf && !hfCapable()) Warn else TextDim,
                             fontSize = Type.Hint,
                         )
+                    }
+                    // as its own entry in the navigation, like a digital decoder
+                    FavoriteStar(bandFavoriteKey(p))
                     }
                 }
             }

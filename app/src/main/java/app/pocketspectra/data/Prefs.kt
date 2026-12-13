@@ -239,6 +239,9 @@ class Prefs(context: Context) {
     var digitalMode: String
         get() = p.getString("digitalMode", null) ?: when (if (p.contains("mainTab")) p.getInt("mainTab", 0) else -1) { 2 -> "DAB"; 3 -> "ADSB"; else -> "ISM" }
         set(v) = p.edit().putString("digitalMode", v).apply()
+    /** Spectrum height in dp per screen (ui.SpectrumSizer), 0 = closed, null = not set. */
+    fun spectrumHeight(key: String): Int? = if (p.contains("spectrumH_$key")) p.getInt("spectrumH_$key", 0) else null
+    fun setSpectrumHeight(key: String, dp: Int) = p.edit().putInt("spectrumH_$key", dp).apply()
     /** Decoders shown as their own entry in the navigation, in order (at most three). */
     var digitalFavorites: List<String>
         get() = p.getString("digitalFavorites", "").orEmpty().split(',').filter { it.isNotBlank() }

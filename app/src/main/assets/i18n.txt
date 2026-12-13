@@ -7273,6 +7273,18 @@ es El espectro aparece en cuanto se inicia la recepción
 fr Le spectre apparaît dès que la réception est lancée
 pt O espectro aparece assim que a recepção começa
 zh 开始接收后将显示频谱
+@ Spektrum kleiner oder größer ziehen, antippen schließt es
+en Drag to make the spectrum smaller or larger, tap to close it
+es Arrastrar para hacer el espectro más pequeño o más grande, tocar para cerrarlo
+fr Glisser pour agrandir ou réduire le spectre, toucher pour le fermer
+pt Arrastar para diminuir ou aumentar o espectro, tocar para fechá-lo
+zh 拖动以缩小或放大频谱，点按关闭
+@ Spektrum öffnen
+en Open spectrum
+es Abrir espectro
+fr Ouvrir le spectre
+pt Abrir espectro
+zh 打开频谱
 @ Störung
 en Interference
 es Interferencia

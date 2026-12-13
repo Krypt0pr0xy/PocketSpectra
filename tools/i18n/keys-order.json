@@ -6106,5 +6106,13 @@
 [
 "Als Favorit unten anzeigen",
 "ui/DigitalScreen.kt:227"
+],
+[
+"Spektrum kleiner oder größer ziehen, antippen schließt es",
+"ui/SpectrumSizer.kt:66"
+],
+[
+"Spektrum öffnen",
+"ui/SpectrumSizer.kt:66"
 ]
 ]

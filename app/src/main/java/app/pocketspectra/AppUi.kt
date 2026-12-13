@@ -35,6 +35,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Flight
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Settings
@@ -94,7 +95,10 @@ private data class Tab(val key: String, val title: String, val icon: androidx.co
 private fun tabs(favorites: List<String>): List<Tab> = buildList {
     add(Tab(TAB_ANALOG, tr("Analog"), Icons.Default.Tune, setOf(Function.RADIO)))
     add(Tab(TAB_DIGITAL, tr("Digital"), Icons.Default.Sms, app.pocketspectra.ui.DIGITAL_MODES.flatMap { it.fns }.toSet()))
-    favorites.forEach { id -> app.pocketspectra.ui.digitalMode(id)?.let { add(Tab(TAB_FAV + id, it.title, it.icon, it.fns)) } }
+    favorites.forEach { id ->
+        app.pocketspectra.ui.digitalMode(id)?.let { add(Tab(TAB_FAV + id, it.title, it.icon, it.fns)) }
+        app.pocketspectra.ui.bandFavorite(id)?.let { add(Tab(TAB_FAV + id, it.name, Icons.Default.GraphicEq, emptySet())) }
+    }
     add(Tab(TAB_EXTRAS, tr("Extras"), Icons.Default.Build, emptySet()))
 }
 private const val TAB_ANALOG = "analog"
@@ -124,7 +128,11 @@ internal fun App() {
     var lastExit by remember { mutableStateOf(Diagnostics.unseenAbnormalExit()) }
     val device by Radio.device.collectAsState()
     val fn by Radio.function.collectAsState()
-    val selectTab: (String) -> Unit = { tabKey = it; Radio.prefs.mainView = it }
+    val selectTab: (String) -> Unit = {
+        tabKey = it; Radio.prefs.mainView = it
+        // an analog band as favourite: the radio on that band
+        app.pocketspectra.ui.bandFavorite(it.removePrefix(TAB_FAV))?.let { p -> Radio.applyPreset(p.freq, p.demod, p.step, p.bandwidth) }
+    }
 
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     val layout = when {
@@ -365,12 +373,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Strin
     }
     // maps and the spectrum use the full width; text screens stay readable on tablets
     val digital by app.pocketspectra.ui.DigitalNav.mode.collectAsState()
-    val shownDigital = if (tab.startsWith(TAB_FAV)) tab.removePrefix(TAB_FAV) else if (tab == TAB_DIGITAL) digital else null
-    val fullWidth = shownDigital == "ADSB" || (tab == TAB_ANALOG && wide)
+    val shownDigital = if (tab.startsWith(TAB_FAV) && !tab.startsWith(TAB_FAV + "band:")) tab.removePrefix(TAB_FAV) else if (tab == TAB_DIGITAL) digital else null
+    val bandTabs = if (tab.startsWith(TAB_FAV + "band:")) setOf(tab) else emptySet()
+    val fullWidth = shownDigital == "ADSB" || ((tab == TAB_ANALOG || tab in bandTabs) && wide)
     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Box(if (fullWidth) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = 760.dp).fillMaxWidth()) {
             when (tab) {
-                TAB_ANALOG -> if (wide) app.pocketspectra.ui.RadioProScreen() else app.pocketspectra.ui.RadioScreen()
+                TAB_ANALOG, in bandTabs -> if (wide) app.pocketspectra.ui.RadioProScreen() else app.pocketspectra.ui.RadioScreen()
                 TAB_DIGITAL -> DigitalScreen()
                 TAB_EXTRAS -> app.pocketspectra.ui.ExtrasScreen(onOpenRadio = { onTab(TAB_ANALOG) })
                 else -> DigitalScreen(fixedId = tab.removePrefix(TAB_FAV))

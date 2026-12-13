@@ -136,7 +136,14 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
 
 fun digitalMode(id: String?): DigitalMode? = DIGITAL_MODES.firstOrNull { it.id == id }
 
-/** Which decoder the Digital tab shows and which ones are favourites in the navigation. */
+/** Favourite key of an analog band from the quick choice ("band:" and its German name). */
+fun bandFavoriteKey(p: app.pocketspectra.data.BandPreset) = "band:" + p.nameDe
+
+/** The quick-choice band a favourite key names, null for a decoder or an unknown band. */
+fun bandFavorite(key: String?): app.pocketspectra.data.BandPreset? =
+    key?.takeIf { it.startsWith("band:") }?.removePrefix("band:")?.let { n -> app.pocketspectra.data.BAND_PRESETS.firstOrNull { it.nameDe == n } }
+
+/** Which decoder the Digital tab shows; the favourites in the navigation (decoders and analog bands). */
 object DigitalNav {
     const val MAX_FAVORITES = 3
     private val _mode = MutableStateFlow(DIGITAL_MODES[0].id)
@@ -146,7 +153,7 @@ object DigitalNav {
 
     /** At the start of the app: the stored choice, or the decoder that is receiving. */
     fun load(running: Function) {
-        _favorites.value = Radio.prefs.digitalFavorites.filter { digitalMode(it) != null }.take(MAX_FAVORITES)
+        _favorites.value = Radio.prefs.digitalFavorites.filter { digitalMode(it) != null || bandFavorite(it) != null }.take(MAX_FAVORITES)
         _mode.value = DIGITAL_MODES.firstOrNull { running in it.fns }?.id ?: digitalMode(Radio.prefs.digitalMode)?.id ?: DIGITAL_MODES[0].id
     }
 
@@ -202,35 +209,49 @@ fun DigitalScreen(fixedId: String? = null) {
 @Composable
 private fun DigitalFrame(m: DigitalMode) {
     val fn by Radio.function.collectAsState()
-    val favorites by DigitalNav.favorites.collectAsState()
     val active = fn in m.fns
     val freq by produceState(Radio.frequencyOf(m.main), m) {
         while (true) { value = Radio.frequencyOf(m.main); delay(250) }
     }
     var keypad by rememberSaveable { mutableStateOf(false) }
-    val context = LocalContext.current
-    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.weight(1f)
-                    .then(if (m.tune != null) Modifier.clickable { keypad = true } else Modifier),
-            ) {
-                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(freq?.let { formatFreq(it) } ?: "–", fontSize = Type.Large, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
-                    Text(if (m.tune != null) tr("ändern") else tr("fest"), color = if (m.tune != null) Accent else TextDim, fontSize = Type.Label)
+    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp)) {
+        // closed: only a line with the frequency, the decoder (a map, a list) gets the room
+        SpectrumSizer(
+            key = m.id,
+            // ADS-B: the map first, the spectrum opens with the handle
+            defaultDp = when (m.id) { "ADSB" -> 0; "DAB" -> 80; else -> 120 },
+            closedLabel = freq?.let { formatFreq(it) },
+            header = {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
+                    Surface(
+                        color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.weight(1f)
+                            .then(if (m.tune != null) Modifier.clickable { keypad = true } else Modifier),
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(freq?.let { formatFreq(it) } ?: "–", fontSize = Type.Large, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                            Text(if (m.tune != null) tr("ändern") else tr("fest"), color = if (m.tune != null) Accent else TextDim, fontSize = Type.Label)
+                        }
+                    }
+                    FavoriteStar(m.id)
                 }
-            }
-            val fav = m.id in favorites
-            IconButton(onClick = {
-                if (!DigitalNav.toggleFavorite(m.id)) Toast.makeText(context, tr("Höchstens {0} Favoriten", DigitalNav.MAX_FAVORITES), Toast.LENGTH_SHORT).show()
-            }) {
-                Icon(if (fav) Icons.Default.Star else Icons.Default.StarBorder, if (fav) tr("Favorit entfernen") else tr("Als Favorit unten anzeigen"), tint = if (fav) Accent else TextDim)
-            }
-        }
-        m.spectrum?.invoke() ?: GenericSpectrum(m, active, freq)
+            },
+        ) { m.spectrum?.invoke() ?: GenericSpectrum(m, active, freq) }
     }
     if (keypad) m.tune?.let { tune ->
         FrequencyKeypadDialog(freq ?: 100_000_000L, onDismiss = { keypad = false }, range = m.range) { keypad = false; tune(it) }
+    }
+}
+
+/** Star: shows [id] (a decoder, or "band:…" for an analog band) as its own entry in the navigation. */
+@Composable
+fun FavoriteStar(id: String, modifier: Modifier = Modifier) {
+    val favorites by DigitalNav.favorites.collectAsState()
+    val context = LocalContext.current
+    val fav = id in favorites
+    IconButton(modifier = modifier, onClick = {
+        if (!DigitalNav.toggleFavorite(id)) Toast.makeText(context, tr("Höchstens {0} Favoriten", DigitalNav.MAX_FAVORITES), Toast.LENGTH_SHORT).show()
+    }) {
+        Icon(if (fav) Icons.Default.Star else Icons.Default.StarBorder, if (fav) tr("Favorit entfernen") else tr("Als Favorit unten anzeigen"), tint = if (fav) Accent else TextDim)
     }
 }
 
@@ -244,8 +265,7 @@ private fun GenericSpectrum(m: DigitalMode, active: Boolean, freq: Long?) {
     val center = band.first.takeIf { active && it > 0 } ?: freq ?: 0L
     val tune = m.tune
     SpectrumWaterfall(
-        // the map and the station list keep their room under a lower picture
-        modifier = Modifier.fillMaxWidth().height(if (m.id == "ADSB" || m.id == "DAB") 80.dp else 110.dp),
+        modifier = Modifier.fillMaxWidth().height(110.dp),
         active = active,
         centerHz = center,
         spanHz = span,

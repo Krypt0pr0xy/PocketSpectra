@@ -1,6 +1,6 @@
 # Menübaum
 
-Aufbau der App (1.18.5). Unten: Analog · Digital · bis zu 3 Favoriten · Extras; oben: Einstellungen.
+Aufbau der App (1.18.6). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder oder Analog-Band) · Extras; oben: Einstellungen. Jedes Spektrum: Griff darunter zum Vergrößern, Verkleinern, Zuklappen.
 
 - **Pocket Spectra**
   - **Kopfleiste**
@@ -12,7 +12,7 @@ Aufbau der App (1.18.5). Unten: Analog · Digital · bis zu 3 Favoriten · Extra
       - Tastenfeld
       - Ziffern wischen
       - ‹ › Schritt
-      - Bänder-Schnellwahl
+      - Bänder-Schnellwahl (Stern = Favorit unten)
     - Spektrum + Wasserfall
       - Lupe 1–8×, zwei Finger bis 16×
       - Spektrum / Fokus

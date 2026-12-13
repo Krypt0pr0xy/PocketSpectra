@@ -226,7 +226,8 @@ fun SpectrumWaterfall(
     val visHi = minOf(viewStart + viewSpan, dataStart + spanHz)
 
     Box(
-        modifier
+        // a height chosen with the handle below (SpectrumSizer) wins over the caller's
+        (LocalSpectrumHeight.current?.let { Modifier.height(it) } ?: Modifier).then(modifier)
             .testTag(SPECTRUM_TAG)
             .clip(RoundedCornerShape(Corner.M))
             .background(CanvasBg)
