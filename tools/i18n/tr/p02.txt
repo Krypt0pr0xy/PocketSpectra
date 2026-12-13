@@ -286,12 +286,6 @@ es rtl_tcp en {0} está ocupado: ya hay otro dispositivo conectado.
 fr rtl_tcp à {0} est occupé : un autre appareil est déjà connecté.
 pt rtl_tcp em {0} está ocupado: outro aparelho já está conectado.
 zh {0} 上的 rtl_tcp 已被占用：已有其他设备连接。
-#328
-en Server {0} not reachable. Is rtl_tcp running there and is the phone on the same network?
-es Servidor {0} no accesible. ¿Se ejecuta rtl_tcp allí y está el móvil en la misma red?
-fr Serveur {0} injoignable. rtl_tcp y tourne-t-il et le téléphone est-il sur le même réseau ?
-pt Servidor {0} inacessível. O rtl_tcp está rodando lá e o celular está na mesma rede?
-zh 无法连接服务器 {0}。rtl_tcp 是否在运行？手机是否在同一网络？
 #329
 en Connection to the stick lost. Unplug the stick and plug it in again.
 es Se perdió la conexión con el stick. Desconéctalo y vuelve a conectarlo.

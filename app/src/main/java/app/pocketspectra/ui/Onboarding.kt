@@ -69,7 +69,7 @@ fun OnboardingDialog(onDone: () -> Unit) {
     val pages = listOf(
         Page(Icons.Default.CellTower, tr("Willkommen bei Pocket Spectra")) {
             LanguagePicker()
-            Para(tr("Pocket Spectra macht dein Handy mit einem RTL-SDR-Stick zum Funkempfänger:"))
+            Para(tr("Pocket Spectra macht dein Gerät mit einem RTL-SDR-Stick zum Funkempfänger:"))
             Bullet(tr("Analog"), tr("UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS"))
             Bullet(tr("Digital"), tr("Funksensoren (433/868 MHz), DMR, dPMR und M17, Pager, SSTV-Bilder, Wettersatelliten, Schiffe (AIS), ACARS, VDL2, APRS, Wetterballons"))
             Bullet("DAB+", tr("Digitalradio mit Senderliste, Favoriten und Slideshow"))
@@ -78,7 +78,7 @@ fun OnboardingDialog(onDone: () -> Unit) {
             Para(tr("Tipp: Halte das Handy im Radio quer – dann siehst du das Spektrum groß."))
         },
         Page(Icons.Default.Usb, tr("Stick anschließen")) {
-            Para(tr("Stick per USB-OTG-Adapter anstecken und Androids Frage mit „OK“ bestätigen."))
+            Para(tr("Stick anstecken, am Handy per USB-OTG-Adapter; unter Android die Frage mit „OK“ bestätigen."))
             Para(tr("Manche Handys schalten OTG ab (z. B. Ulefone, Oppo, Realme): Einstellungen → Weitere Verbindungen → OTG."))
             Para(tr("Der Empfang läuft im Hintergrund weiter. Bricht die Verbindung kurz ab, verbindet die App selbst neu."))
             Para(tr("RTL2832U-Sticks, z. B. RTL-SDR Blog V3/V4, Nooelec. Kurzwelle unter 24 MHz: V4 oder V3 mit Direct Sampling."))
@@ -91,7 +91,7 @@ fun OnboardingDialog(onDone: () -> Unit) {
                     Text(len, fontSize = Type.Label, color = Accent, fontWeight = FontWeight.SemiBold)
                 }
             }
-            Para(tr("Am Fenster oder draußen ist der Empfang viel besser. Ein USB-Verlängerungskabel hält Störungen des Handys fern."))
+            Para(tr("Am Fenster oder draußen ist der Empfang viel besser. Ein USB-Verlängerungskabel hält Störungen des Geräts fern."))
         },
         Page(Icons.Default.CloudOff, tr("Offline und Datenschutz")) {
             Para(tr("Alles geht offline. Mit Internet zusätzlich: Kartenkacheln, Satelliten-Bahndaten und – nur wenn eingeschaltet – Flugzeugdetails. Liste: Einstellungen → Über."))

@@ -6242,5 +6242,33 @@
 [
 "Trennen",
 "ui/SettingsSheet.kt:377"
+],
+[
+"Server {0} nicht erreichbar. Läuft rtl_tcp dort und ist dieses Gerät im selben Netz?",
+"sdr/Radio.kt:777"
+],
+[
+"Geräteuhr gegenüber DCF77: {0} s (nur Anzeige, ±0,1 s)",
+"ui/Dcf77Screen.kt:129"
+],
+[
+"Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). Geräteuhr auf ±1 s genau.",
+"ui/Ft8Screen.kt:102"
+],
+[
+"Pocket Spectra macht dein Gerät mit einem RTL-SDR-Stick zum Funkempfänger:",
+"ui/Onboarding.kt:72"
+],
+[
+"Stick anstecken, am Handy per USB-OTG-Adapter; unter Android die Frage mit „OK“ bestätigen.",
+"ui/Onboarding.kt:81"
+],
+[
+"Am Fenster oder draußen ist der Empfang viel besser. Ein USB-Verlängerungskabel hält Störungen des Geräts fern.",
+"ui/Onboarding.kt:94"
+],
+[
+"Die Vorhersage braucht deinen ungefähren Standort. „Eingeben“: von Hand. „Bestimmen“ (am Handy): letzter bekannter Standort (offline).",
+"ui/SatelliteScreen.kt:336"
 ]
 ]
