@@ -75,6 +75,24 @@ interface EngineApi {
     fun stereoLocked(): Boolean
     fun wfmStatus(): FloatArray
     fun channelSnr(): Float
+    fun setSpurFilter(on: Boolean)
+    fun spurCount(): Int
+    fun spursActive(): Int
+    fun spurCombHz(): Double
+    fun spurReset()
+    fun spurMark(hz: Double, searchHz: Double): DoubleArray
+    fun spurManualAdd(hz: Double, widthHz: Float)
+    fun spurManualRemove(hz: Double)
+    fun spurManualList(): DoubleArray
+    /** Listed lines, five values each: [hz, width Hz, level dBFS, origin (0 automatic, 1 by hand), filtered (0/1)] */
+    fun spurLines(): DoubleArray
+    fun spurFactorySet(lines: DoubleArray)
+    fun setFactoryTable(fixed: DoubleArray, tuning: DoubleArray)
+    fun calStart()
+    fun calTune(hz: Long): Boolean
+    fun calWindowDone(): Boolean
+    fun calStep(): Double
+    fun calFinish(): DoubleArray
     fun scanDetect(): FloatArray
     fun squelchOpen(): Boolean
     fun aisPoll(): ByteArray
@@ -181,6 +199,23 @@ object Engine : EngineApi {
     override fun stereoLocked(): Boolean = impl.stereoLocked()
     override fun wfmStatus(): FloatArray = impl.wfmStatus()
     override fun channelSnr(): Float = impl.channelSnr()
+    override fun setSpurFilter(on: Boolean) = impl.setSpurFilter(on)
+    override fun spurCount(): Int = impl.spurCount()
+    override fun spursActive(): Int = impl.spursActive()
+    override fun spurCombHz(): Double = impl.spurCombHz()
+    override fun spurReset() = impl.spurReset()
+    override fun spurMark(hz: Double, searchHz: Double): DoubleArray = impl.spurMark(hz, searchHz)
+    override fun spurManualAdd(hz: Double, widthHz: Float) = impl.spurManualAdd(hz, widthHz)
+    override fun spurManualRemove(hz: Double) = impl.spurManualRemove(hz)
+    override fun spurManualList(): DoubleArray = impl.spurManualList()
+    override fun spurLines(): DoubleArray = impl.spurLines()
+    override fun spurFactorySet(lines: DoubleArray) = impl.spurFactorySet(lines)
+    override fun setFactoryTable(fixed: DoubleArray, tuning: DoubleArray) = impl.setFactoryTable(fixed, tuning)
+    override fun calStart() = impl.calStart()
+    override fun calTune(hz: Long): Boolean = impl.calTune(hz)
+    override fun calWindowDone(): Boolean = impl.calWindowDone()
+    override fun calStep(): Double = impl.calStep()
+    override fun calFinish(): DoubleArray = impl.calFinish()
     override fun scanDetect(): FloatArray = impl.scanDetect()
     override fun squelchOpen(): Boolean = impl.squelchOpen()
     override fun aisPoll(): ByteArray = impl.aisPoll()
@@ -274,6 +309,23 @@ object Engine : EngineApi {
         override fun stereoLocked(): Boolean = NativeSdr.stereoLocked()
         override fun wfmStatus(): FloatArray = NativeSdr.wfmStatus()
         override fun channelSnr(): Float = NativeSdr.channelSnr()
+        override fun setSpurFilter(on: Boolean) = NativeSdr.setSpurFilter(on)
+        override fun spurCount(): Int = NativeSdr.spurCount()
+        override fun spursActive(): Int = NativeSdr.spursActive()
+        override fun spurCombHz(): Double = NativeSdr.spurCombHz()
+        override fun spurReset() = NativeSdr.spurReset()
+        override fun spurMark(hz: Double, searchHz: Double): DoubleArray = NativeSdr.spurMark(hz, searchHz)
+        override fun spurManualAdd(hz: Double, widthHz: Float) = NativeSdr.spurManualAdd(hz, widthHz)
+        override fun spurManualRemove(hz: Double) = NativeSdr.spurManualRemove(hz)
+        override fun spurManualList(): DoubleArray = NativeSdr.spurManualList()
+        override fun spurLines(): DoubleArray = NativeSdr.spurLines()
+        override fun spurFactorySet(lines: DoubleArray) = NativeSdr.spurFactorySet(lines)
+        override fun setFactoryTable(fixed: DoubleArray, tuning: DoubleArray) = NativeSdr.setFactoryTable(fixed, tuning)
+        override fun calStart() = NativeSdr.calStart()
+        override fun calTune(hz: Long): Boolean = NativeSdr.calTune(hz)
+        override fun calWindowDone(): Boolean = NativeSdr.calWindowDone()
+        override fun calStep(): Double = NativeSdr.calStep()
+        override fun calFinish(): DoubleArray = NativeSdr.calFinish()
         override fun scanDetect(): FloatArray = NativeSdr.scanDetect()
         override fun squelchOpen(): Boolean = NativeSdr.squelchOpen()
         override fun aisPoll(): ByteArray = NativeSdr.aisPoll()

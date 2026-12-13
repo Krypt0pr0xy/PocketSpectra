@@ -151,7 +151,7 @@ private fun RecordControls(fn: Function, rec: app.pocketspectra.sdr.RecState, pl
         }
     }
     if (fn == Function.IDLE) {
-        Text(tr("Starte zuerst eine Funktion (Voice, DAB+, 433 MHz, ADS-B …), dann kannst du sie hier aufnehmen."), color = TextDim, fontSize = Type.Body)
+        Text(tr("Starte zuerst eine Funktion (Analog, Sensoren, DAB+, ADS-B …), dann kannst du sie hier aufnehmen."), color = TextDim, fontSize = Type.Body)
         return
     }
     val audioPossible = fn == Function.RADIO || fn == Function.DAB
