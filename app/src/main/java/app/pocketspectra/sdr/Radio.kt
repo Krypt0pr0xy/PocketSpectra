@@ -3330,20 +3330,20 @@ object Radio : UsbConnector.Listener {
 
     /**
      * Steps from the tuned carrier upwards in 25 kHz steps to [toHz] and stays on the first carrier
-     * whose SYNC decodes. A carrier with bursts gets more time than an empty one.
+     * whose SYNC decodes; the next round starts at [fromHz] (the band's start). A carrier with
+     * bursts gets more time than an empty one.
      */
-    fun searchTetra(toHz: Long) {
+    fun searchTetra(toHz: Long, fromHz: Long = _tetraFreq.value) {
         if (_function.value != Function.TETRA) startTetra()
         if (_function.value != Function.TETRA) return
         tetraSearch?.cancel()
         _tetraSearching.value = true
         syncTunerWhole()
         tetraSearch = scope.launch {
-            val start = _tetraFreq.value
-            var f = start
+            var f = _tetraFreq.value
             // round after round until a cell is found or the search is stopped
             while (isActive) {
-                if (f > toHz) f = start
+                if (f > toHz) f = fromHz
                 // each step on the main thread, where leaving TETRA cancels the search: a step
                 // either runs before that or not at all (never retunes the next function)
                 val stepped = withContext(Dispatchers.Main) {
@@ -3363,7 +3363,7 @@ object Radio : UsbConnector.Listener {
                     if (waited >= 750 && st.bursts == 0L) break  // nothing like TETRA here
                 }
                 if (tetra.cell.value.valid) break
-                f += 25_000
+                f = nextSearchHz(f, 25_000, fromHz, toHz)
             }
             withContext(Dispatchers.Main) {
                 if (!isActive) return@withContext  // the canceller reset the state already
@@ -3374,6 +3374,12 @@ object Radio : UsbConnector.Listener {
             }
         }
     }
+
+    /**
+     * The search's next frequency after [f]: one [step] up, past [toHz] back to [fromHz]. Started
+     * at the band's end, a round so goes through the band instead of retuning the same carrier.
+     */
+    internal fun nextSearchHz(f: Long, step: Long, fromHz: Long, toHz: Long): Long = (f + step).let { if (it > toHz) fromHz else it }
 
     // ------------------------------------------------------------------ Tetrapol (own decoder, network display)
 
