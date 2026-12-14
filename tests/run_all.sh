@@ -280,7 +280,9 @@ for t in $TESTS; do
       # realistic: RDS at 2 kHz deviation, loud compressed music, 5 us multipath echo at -8 dB
       for c in "0.01 8 0 0.027 1" "0.2 8 0 0.027 1"; do set -- $c; echo -n "   Musik + Mehrweg, RDS 2 kHz, Rauschen $1: "; $D/t $@ | tr '\n' ' '; echo; done
       # sample gap at 3 s (retune of the stick, USB hiccup): back within a second
-      for g in 777 5000; do echo -n "   Lücke $g Samples: "; $D/t 0.01 5 0 0.045 0 $g | tr '\n' ' '; echo; done ;;
+      for g in 777 5000; do echo -n "   Lücke $g Samples: "; $D/t 0.01 5 0 0.045 0 $g | tr '\n' ' '; echo; done
+      # dynamic PS (name changes in the middle of a cycle, like SRF 1): never a mix of two names
+      for c in "0.01 24 0" "0.3 24 0"; do set -- $c; echo -n "   Wechselnder Sendername, Rauschen $1: "; $D/t $1 $2 $3 0.045 0 0 1 | tr '\n' ' '; echo; done ;;
     ais)
       D=$(stage ais dsp.h dsp.cpp ais_rx.h ais_rx.cpp common.h)
       cp $T/ais/ais_test.cpp $D/

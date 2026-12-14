@@ -68,7 +68,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | V-07 | UKW: automatische Bandbreite, feste Breiten, weiche Stereo-Überblendung | Analog, WFM | `host:wfm` `ui:V-07` `galerie:g01c_radio_ukw_auto` `galerie:g34c_radio_ukw_110` | ja |
 | V-08 | Auto-Feinabstimmung (AFC), Einrasten beim Tippen, ppm-Vorschlag | Analog | `host:afc` `ui:V-08` `galerie:g01b_radio_am_afc` | ja |
 | V-09 | Rauschunterdrückung (Aus, Leicht, Mittel, Stark) | Analog | `host:nr` `ui:V-09` | ja |
-| V-10 | RDS: Sendername, Radiotext, Programmart, TP/TA, AF, Senderzeit | Analog, WFM | `host:rds` `galerie:g01_radio` | ja |
+| V-10 | RDS: Sendername (auch wechselnde Namen wie bei SRF 1 ohne Mischungen), Radiotext, Programmart, TP/TA, AF, Senderzeit | Analog, WFM | `host:rds` `galerie:g01_radio` | ja |
 | V-11 | Ton aufnehmen (WAV), „● REC“ | Analog | `host:engine` `ui:V-11` `galerie:g34_radio_aufnahme` | ja |
 | V-12 | Speicherkanäle: Stern, Gruppen, Bearbeiten, Scan-Haken, Export und Import | Analog | `junit:UpdateTest` `ui:V-12` `galerie:g04_speicher` `galerie:g05_speichern_dialog` | ja |
 | V-13 | Scanner-Quellen: Spektrum, Speicher, Band, Bereich | Analog → Scanner | `ui:V-13` `galerie:g03_radio_scanner_einstellungen` `galerie:g35b_scanner_band` `galerie:g35c_scanner_bereich` | ja |
