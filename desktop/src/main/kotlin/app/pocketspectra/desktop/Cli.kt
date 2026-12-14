@@ -40,6 +40,8 @@ Optionen für run:
   --json            eine JSON-Zeile je Ergebnis
   --status <n>      Statuszeile (Pegel, Gain, SNR, Überläufe) alle n s auf stderr, 0 = aus (10)
   --mute            ohne Ton (radio, dab, digivoice)
+  --gain <g>        auto oder fester Wert in dB (z. B. 38.6; der Tuner nimmt die nächste Stufe)
+  --gain-control <c> bei auto: app (eigene Regelung) oder stick (Tuner-AGC)
   --shared-settings die Einstellungen des Fensters verwenden (sonst eigenes Profil „cli“)
 
 Beispiele:
@@ -52,7 +54,7 @@ Beispiele:
 
     private class Opts(val fn: Function, val map: Map<String, String>, val flags: Set<String>)
 
-    private val VALUE_OPTS = setOf("freq", "demod", "service", "secs", "server", "file", "center", "rate", "tuned", "status")
+    private val VALUE_OPTS = setOf("freq", "demod", "service", "secs", "server", "file", "center", "rate", "tuned", "status", "gain", "gain-control")
     private val FLAG_OPTS = setOf("json", "mute", "shared-settings")
 
     /** Entry from main(): true when the arguments were a command (the window is not opened). */
@@ -71,8 +73,11 @@ Beispiele:
         val ctx = androidx.compose.ui.platform.DesktopContext.app
         PocketSpectraApp.start(ctx)
         val restoreSource = Radio.source.value
+        val restoreGain = Radio.settings.value.let { it.gain to it.gainMode }
         val code = try { run(o) } finally {
             Radio.stop()
+            // --gain and --gain-control hold for this run only
+            if ("gain" in o.map || "gain-control" in o.map) Radio.updateSettings { it.copy(gain = restoreGain.first, gainMode = restoreGain.second) }
             // --server holds for this run only: the stored connection stays as it was
             if ("server" in o.map) Radio.setSource(restoreSource.network, restoreSource.host, restoreSource.port)
         }
@@ -136,6 +141,15 @@ Beispiele:
         val statusEvery = (o.map["status"]?.toLongOrNull() ?: 10L) * 1000
         val json = "json" in o.flags
         Engine.setAudioMuted("mute" in o.flags)
+        o.map["gain"]?.let { g ->
+            val v = if (g.equals("auto", true)) Engine.GAIN_AUTO
+                else Math.round((g.toDoubleOrNull() ?: fail("--gain: auto oder dB")) * 10).toInt()
+            Radio.updateSettings { it.copy(gain = v) }
+        }
+        o.map["gain-control"]?.let { c ->
+            val m = app.pocketspectra.sdr.GainMode.entries.firstOrNull { it.name.equals(c, true) } ?: fail("--gain-control: app oder stick")
+            Radio.updateSettings { it.copy(gainMode = m) }
+        }
 
         o.map["server"]?.let { s ->
             val host = if (s.startsWith("[")) s.substringBefore("]") + "]" else s.substringBefore(':')
@@ -236,9 +250,15 @@ Beispiele:
         )
         if (loaded) parts += "center=%.4fM rate=%d".format(Locale.ROOT, Engine.centerFrequency() / 1e6, Engine.sampleRate())
         l?.let { parts += "level=%.1fdBFS clip=%.2f%%".format(Locale.ROOT, it[1], it[0] * 100) }
-        Radio.autoGainDb.value?.let { parts += "gain=%.1fdB".format(Locale.ROOT, it) }
+        val st = Radio.settings.value
+        when {
+            st.gain != Engine.GAIN_AUTO -> parts += "gain=%.1fdB(fest)".format(Locale.ROOT, st.gain / 10f)
+            Radio.gainStick.value -> parts += "gain=stick-agc"
+            else -> Radio.autoGainDb.value?.let { parts += "gain=%.1fdB".format(Locale.ROOT, it) }
+        }
         Radio.snr.value?.let { parts += "snr=%.1fdB".format(Locale.ROOT, it) }
         if (loaded) parts += "overruns=${Engine.overruns()}"
+        if (Radio.function.value == Function.RADIO) Radio.rds.value.let { parts += "rds_blocks=${it.blocks} rds_good=${it.goodBlocks}" }
         System.err.println(parts.joinToString(" "))
     }
 

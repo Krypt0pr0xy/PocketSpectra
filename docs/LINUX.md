@@ -57,6 +57,7 @@ pocketspectra help                                        # alle Optionen
 - **Dauer:** `--secs <n>` beendet nach n Sekunden; ohne läuft es bis Strg+C oder SIGTERM (Headless-Betrieb, z. B. als systemd-Dienst). Eine Rohaufnahme (`--file`) wird einmal abgespielt.
 - **Frequenzen:** `147.325M`, `145800k`, `1.09G` oder Hz; eine Zahl unter 100 000 gilt als MHz.
 - **Einstellungen:** Die Kommandozeile hat ein eigenes Profil (`~/.local/share/pocketspectra/cli`), beim ersten Start eine Kopie der Fenster-Einstellungen (Frequenzkorrektur, Gain, Stick). So ändert ein Testlauf nichts am Fenster. `--shared-settings` nimmt die Einstellungen des Fensters.
+- **Gain:** `--gain auto` oder ein fester Wert in dB, `--gain-control app|stick` wählt bei „Automatisch“, wer regelt; beides gilt nur für diesen Lauf. Beim Radio zeigt die Statuszeile auch die RDS-Blöcke (alle / fehlerfrei).
 - **Ton:** Radio, DAB+ und Sprechfunk spielen Ton über PulseAudio/PipeWire; `--mute` schaltet ihn ab. Ohne Tonausgabe (Server) läuft der Empfang trotzdem.
 - Noch nicht in der Kommandozeile: Wettersatelliten (APT, LRPT), DCF77.
 
