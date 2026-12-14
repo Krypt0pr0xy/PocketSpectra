@@ -848,6 +848,18 @@ class RadioFunctionTest {
         Radio.saveUserPreset(p.copy(nameDe = "Zweiter"))
         Radio.moveUserPreset(Radio.userPresets.value.last(), -1)
         assertEquals(listOf("Zweiter", "Brütten"), Radio.userPresets.value.map { it.nameDe })
+        // the name of another own entry is refused: new or renamed, it would drop that entry
+        val zweiter = Radio.userPresets.value.first()
+        assertEquals("a new entry with a used name", false, Radio.saveUserPreset(p.copy(nameDe = " Brütten ", freq = 145_500_000)))
+        assertEquals("renamed to a used name", false, Radio.saveUserPreset(zweiter.copy(nameDe = "Brütten"), zweiter))
+        assertEquals(listOf("Zweiter", "Brütten"), Radio.userPresets.value.map { it.nameDe })
+        assertEquals(438_400_000L, Radio.userPresets.value.last().freq)
+        assertEquals("an entry keeps its own name", true, Radio.saveUserPreset(zweiter.copy(freq = 145_500_000), zweiter))
+        val list = Radio.userPresets.value
+        assertEquals(true, Radio.userPresetNameTaken("Brütten", null, list))
+        assertEquals(true, Radio.userPresetNameTaken(" Brütten", zweiter, list))
+        assertEquals(false, Radio.userPresetNameTaken("Zweiter", zweiter, list))
+        assertEquals(false, Radio.userPresetNameTaken("Dritter", null, list))
         Radio.userPresets.value.forEach { Radio.deleteUserPreset(it) }
         assertEquals(emptyList<String>(), app.pocketspectra.ui.DigitalNav.favorites.value)
         assertEquals(emptyList<app.pocketspectra.data.BandPreset>(), Radio.prefs.userPresets)

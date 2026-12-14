@@ -2656,12 +2656,13 @@ object Radio : UsbConnector.Listener {
 
     /**
      * Stores a quick-select entry of the user's own. [old]: the entry it replaces (edit), null =
-     * new. The name is its key (favourites refer to it): a second entry of the same name replaces
-     * the first. Returns false for an empty name or one of a built-in entry.
+     * new. The name is its key (favourites refer to it). Returns false for an empty name, one of a
+     * built-in entry or one of another own entry (it would be lost without a word).
      */
     fun saveUserPreset(p: BandPreset, old: BandPreset? = null): Boolean {
         val name = p.nameDe.trim()
         if (name.isEmpty() || BAND_PRESETS.any { it.nameDe == name || it.name == name }) return false
+        if (userPresetNameTaken(name, old)) return false
         val n = p.copy(nameDe = name, hintDe = p.hintDe.trim(), custom = true, hf = p.freq < 24_000_000)
         val list = _userPresets.value
         val at = list.indexOfFirst { it.nameDe == (old?.nameDe ?: name) }
@@ -2675,6 +2676,10 @@ object Radio : UsbConnector.Listener {
         if (n.decoder != null) DigitalNav.removeFavorite(bandFavoriteKey(n))  // a decoder entry is no analog band
         return true
     }
+
+    /** Another of the user's entries in [list] has [name]; [old]: the entry being edited, its own name stays free. */
+    fun userPresetNameTaken(name: String, old: BandPreset? = null, list: List<BandPreset> = _userPresets.value): Boolean =
+        name.trim().let { n -> list.any { it.nameDe == n && it.nameDe != old?.nameDe } }
 
     /** Removes one of the user's quick-select entries (and its place in the navigation). */
     fun deleteUserPreset(p: BandPreset) {
