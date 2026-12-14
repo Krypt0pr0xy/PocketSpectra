@@ -312,7 +312,7 @@ private fun DecoderPresets(m: DigitalMode, freq: Long?) {
         }
     }
     if (edit) {
-        val a = Radio.analog.value
+        val a = Radio.analog.collectAsState().value
         UserPresetDialog(
             app.pocketspectra.data.BandPreset("", "", freq ?: m.range.first, a.demod, a.step, a.bandwidth, custom = true, decoder = m.id),
             null, onDismiss = { edit = false },
