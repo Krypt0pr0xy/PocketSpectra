@@ -2672,6 +2672,7 @@ object Radio : UsbConnector.Listener {
         if (old != null && old.nameDe != name) DigitalNav.renameFavorite(
             bandFavoriteKey(old), bandFavoriteKey(n),
         )
+        if (n.decoder != null) DigitalNav.removeFavorite(bandFavoriteKey(n))  // a decoder entry is no analog band
         return true
     }
 

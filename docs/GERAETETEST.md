@@ -132,7 +132,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **X-02** Antennenrechner 145 MHz: Werte plausibel (Dipol ca. 98 cm)
 - [ ] **X-03** Rohsignal aufnehmen, teilen, löschen
 - [ ] **X-04** Rohsignal abspielen: passende Funktion startet ohne Stick
-- [ ] **X-05** Extras → Schnellwahl: „Aktuelle Einstellung“ speichern, erscheint in Analog und Pro; Stern → unten eigener Bereich, öffnet Analog mit Frequenz und Modulation; umbenennen, Favorit bleibt; löschen, Favorit weg
+- [ ] **X-05** Extras → Schnellwahl: „Aktuelle Einstellung“ speichern, erscheint in Analog und Pro; Stern → unten eigener Bereich, öffnet Analog mit Frequenz und Modulation; umbenennen, Favorit bleibt; löschen, Favorit weg; Digital → Pager: „+ Schnellwahl“ speichert die Frequenz, Chip erscheint und stellt nach Frequenzwechsel wieder zurück; Eintrag mit „Für: Pager“ steht nicht in Analog/Pro
 
 **Technik**
 - [ ] **T-01** 30 Minuten UKW im Hintergrund: keine Aussetzer, Akku normal

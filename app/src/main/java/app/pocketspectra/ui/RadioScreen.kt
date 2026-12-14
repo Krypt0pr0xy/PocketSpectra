@@ -351,7 +351,7 @@ fun RadioScreen() {
         }
 
         // ---------------------------------------------------------------- presets
-        val own by Radio.userPresets.collectAsState()
+        val own = Radio.userPresets.collectAsState().value.filter { it.decoder == null }
         SectionTitle(tr("Schnellwahl"))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             (BAND_PRESETS + own).forEach { p ->

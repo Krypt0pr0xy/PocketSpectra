@@ -184,7 +184,7 @@ fun RadioProScreen() {
             }
             if (scan.running) ScanBar()
             PpmSuggestionCard()
-            val own by Radio.userPresets.collectAsState()
+            val own = Radio.userPresets.collectAsState().value.filter { it.decoder == null }
             Text(tr("Schnellwahl"), color = TextDim, fontSize = Type.Caption)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 (app.pocketspectra.data.BAND_PRESETS.filter { !it.hf || hfCapable() } + own).forEach { p ->

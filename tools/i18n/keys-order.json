@@ -6346,5 +6346,13 @@
 [
 "Offline-Grundkarte",
 "data/Prefs.kt:421"
+],
+[
+"Einträge für einen Decoder erscheinen im Digital-Tab über dessen Spektrum.",
+"ui/UserPresetsScreen.kt:69"
+],
+[
+"Für",
+"ui/UserPresetsScreen.kt:161"
 ]
 ]

@@ -426,7 +426,7 @@ fun presetsToJson(list: List<BandPreset>): String {
     list.forEach {
         a.put(
             JSONObject().put("name", it.nameDe).put("hint", it.hintDe).put("freq", it.freq).put("demod", it.demod.id)
-                .put("step", it.step).put("bw", it.bandwidth),
+                .put("step", it.step).put("bw", it.bandwidth).apply { it.decoder?.let { d -> put("decoder", d) } },
         )
     }
     return a.toString()
@@ -443,6 +443,7 @@ fun presetsFromJson(json: String): List<BandPreset> {
                 o.getString("name"), o.optString("hint", ""), o.getLong("freq"), d,
                 o.optInt("step", 12_500).coerceAtLeast(1), o.optInt("bw", d.defaultBandwidth),
                 hf = o.getLong("freq") < 24_000_000, custom = true,
+                decoder = o.optString("decoder", "").ifEmpty { null },
             )
         }.getOrNull()
     }.distinctBy { it.nameDe }
