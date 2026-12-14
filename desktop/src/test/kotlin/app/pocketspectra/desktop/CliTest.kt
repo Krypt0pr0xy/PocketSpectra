@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.desktop
 
+import app.pocketspectra.data.Demod
+import app.pocketspectra.sdr.GainMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class CliTest {
@@ -17,6 +20,27 @@ class CliTest {
         assertEquals(1_090_000_000L, Cli.parseFreq("1090MHz"))
         assertNull(Cli.parseFreq("abc"))
         assertNull(Cli.parseFreq("-5M"))
+    }
+
+    private fun check(vararg a: String) = Cli.check(Cli.parse(a.toList()))
+
+    @Test
+    fun optionsAreCheckedBeforeAnyIsApplied() {
+        val c = check("radio", "--gain", "38.6", "--gain-control", "stick", "--server", "[::1]:1235", "--demod", "nfm", "--freq", "145.5M")
+        assertEquals(386, c.gain)
+        assertEquals(GainMode.STICK, c.gainMode)
+        assertEquals("[::1]" to 1235, c.server)
+        assertEquals(Demod.NFM, c.demod)
+        assertEquals(145_500_000L, c.freq)
+        assertEquals("host" to 1234, check("pager", "--server", "host").server)
+        // a wrong option after --gain or --server: check() fails, so run() never applies them
+        assertFailsWith<Cli.CliError> { check("pager", "--gain", "30", "--gain-control", "x") }
+        assertFailsWith<Cli.CliError> { check("pager", "--server", "host", "--secs", "x") }
+        assertFailsWith<Cli.CliError> { check("radio", "--gain", "auto", "--demod", "xyz") }
+        assertFailsWith<Cli.CliError> { check("pager", "--server", "host", "--file", "rec.cu8", "--rate", "960000") }
+        assertFailsWith<Cli.CliError> { check("fax", "--gain", "30", "--file", "rec.cu8", "--center", "1M", "--rate", "960000") }
+        assertFailsWith<Cli.CliError> { check("dcf77", "--gain", "30") }
+        assertFailsWith<Cli.CliError> { Cli.parse(listOf("pager", "--nope")) }
     }
 
     private enum class Kind { A, B }
