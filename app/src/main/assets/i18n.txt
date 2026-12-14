@@ -2820,12 +2820,12 @@ es Fotos y detalles en línea
 fr Photos et détails en ligne
 pt Fotos e detalhes online
 zh 在线照片和详情
-@ Sendet ICAO-Adresse und Rufzeichen an adsbdb.com (Typ, Kennzeichen, Route, Foto)
-en Sends ICAO address and callsign to adsbdb.com (type, registration, route, photo)
-es Envía la dirección ICAO y el indicativo a adsbdb.com (tipo, matrícula, ruta, foto)
-fr Envoie l’adresse ICAO et l’indicatif à adsbdb.com (type, immatriculation, route, photo)
-pt Envia o endereço ICAO e o indicativo para adsbdb.com (tipo, matrícula, rota, foto)
-zh 将 ICAO 地址和呼号发送到 adsbdb.com（机型、注册号、航线、照片）
+@ Sendet ICAO-Adresse und Rufzeichen an adsbdb.com (Typ, Kennzeichen, Route, Foto), ohne Foto dort die ICAO-Adresse an planespotters.net
+en Sends ICAO address and callsign to adsbdb.com (type, registration, route, photo); without a photo there, the ICAO address to planespotters.net
+es Envía la dirección ICAO y el indicativo a adsbdb.com (tipo, matrícula, ruta, foto); si allí no hay foto, la dirección ICAO a planespotters.net
+fr Envoie l’adresse OACI et l’indicatif à adsbdb.com (type, immatriculation, route, photo) ; sans photo là-bas, l’adresse OACI à planespotters.net
+pt Envia o endereço ICAO e o indicativo para adsbdb.com (tipo, matrícula, rota, foto); sem foto lá, o endereço ICAO para planespotters.net
+zh 将 ICAO 地址和呼号发送到 adsbdb.com（机型、注册号、航线、照片）；那里没有照片时，将 ICAO 地址发送到 planespotters.net
 @ Flugzeuge ({0})
 en Aircraft ({0})
 es Aviones ({0})
@@ -2922,12 +2922,12 @@ es ¿Consultar los detalles de los aviones en línea?
 fr Rechercher les détails des avions en ligne ?
 pt Consultar detalhes dos aviões online?
 zh 在线查询飞机详情？
-@ Aus: nur, was die Flugzeuge senden. An: ICAO-Adresse und Rufzeichen gehen an adsbdb.com für Typ, Kennzeichen, Route und Foto. Später: Radar → „Fotos & Details online“.
-en Off: only what the aircraft transmit. On: ICAO address and callsign go to adsbdb.com for type, registration, route and photo. Later: Radar → “Photos & details online”.
-es Desactivado: solo lo que emiten los aviones. Activado: la dirección ICAO y el indicativo se envían a adsbdb.com para tipo, matrícula, ruta y foto. Después: Radar → «Fotos y detalles en línea».
-fr Désactivé : seulement ce que les avions émettent. Activé : l’adresse ICAO et l’indicatif partent vers adsbdb.com pour le type, l’immatriculation, la route et la photo. Plus tard : Radar → « Photos et détails en ligne ».
-pt Desligado: só o que os aviões transmitem. Ligado: o endereço ICAO e o indicativo vão para adsbdb.com para tipo, matrícula, rota e foto. Depois: Radar → “Fotos e detalhes online”.
-zh 关闭：只显示飞机自己发送的内容。开启：ICAO 地址和呼号发送到 adsbdb.com，查询机型、注册号、航线和照片。之后可在：雷达 → “在线照片和详情”。
+@ Aus: nur, was die Flugzeuge senden. An: ICAO-Adresse und Rufzeichen gehen an adsbdb.com für Typ, Kennzeichen, Route und Foto; hat adsbdb kein Foto, geht die ICAO-Adresse an planespotters.net. Später: Radar → „Fotos & Details online“.
+en Off: only what the aircraft transmit. On: ICAO address and callsign go to adsbdb.com for type, registration, route and photo; if adsbdb has no photo, the ICAO address goes to planespotters.net. Later: Radar → “Photos & details online”.
+es Apagado: solo lo que transmiten los aviones. Encendido: la dirección ICAO y el indicativo van a adsbdb.com para tipo, matrícula, ruta y foto; si adsbdb no tiene foto, la dirección ICAO va a planespotters.net. Más tarde: Radar → «Fotos y detalles en línea».
+fr Désactivé : seulement ce que les avions émettent. Activé : l’adresse OACI et l’indicatif vont à adsbdb.com pour le type, l’immatriculation, la route et la photo ; si adsbdb n’a pas de photo, l’adresse OACI va à planespotters.net. Plus tard : Radar → « Photos et détails en ligne ».
+pt Desligado: só o que as aeronaves transmitem. Ligado: o endereço ICAO e o indicativo vão para adsbdb.com para tipo, matrícula, rota e foto; se adsbdb não tiver foto, o endereço ICAO vai para planespotters.net. Depois: Radar → "Fotos e detalhes online".
+zh 关：只显示飞机发送的内容。开：ICAO 地址和呼号发送到 adsbdb.com 获取机型、注册号、航线和照片；adsbdb 没有照片时，ICAO 地址发送到 planespotters.net。之后：雷达 →“在线照片和详情”。
 @ Nicht jetzt
 en Not now
 es Ahora no
@@ -2976,6 +2976,12 @@ es Foto {0}
 fr Photo {0}
 pt Foto {0}
 zh 照片 {0}
+@ Foto: {0} / planespotters.net
+en Photo: {0} / planespotters.net
+es Foto: {0} / planespotters.net
+fr Photo : {0} / planespotters.net
+pt Foto: {0} / planespotters.net
+zh 照片：{0} / planespotters.net
 @ Steigt
 en Climbing
 es Subiendo

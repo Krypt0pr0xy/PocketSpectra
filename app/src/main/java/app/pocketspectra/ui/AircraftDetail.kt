@@ -4,6 +4,7 @@ package app.pocketspectra.ui
 import app.pocketspectra.i18n.tr
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,13 +50,17 @@ fun AircraftDetail(a: Aircraft, info: AircraftInfo?, route: RouteInfo?, modifier
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
                     )
+                    val uri = androidx.compose.ui.platform.LocalUriHandler.current
                     Text(
-                        photoCredit(photo),
+                        info?.photoBy?.let { tr("Foto: {0} / planespotters.net", it) } ?: photoCredit(photo),
                         fontSize = Type.Tiny,
                         color = TextMain,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        modifier = Modifier.align(Alignment.BottomEnd).background(Bg.copy(alpha = 0.75f)).padding(horizontal = 4.dp),
+                        modifier = Modifier.align(Alignment.BottomEnd).background(Bg.copy(alpha = 0.75f))
+                            // planespotters.net: the credit links to the photo's page
+                            .then(info?.photoLink?.let { l -> Modifier.clickable { runCatching { uri.openUri(l) } } } ?: Modifier)
+                            .padding(horizontal = 4.dp),
                     )
                 }
             }

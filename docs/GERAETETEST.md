@@ -68,7 +68,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 **ADS-B**
 - [ ] **F-01** ADS-B starten: Flugzeuge in der Liste
 - [ ] **F-02** Karte mit Flugspur; ohne Internet Grundkarte
-- [ ] **F-03** Hinweis „Flugzeugdetails online nachschlagen?“ → „Einschalten“; Flugzeug antippen, ▲: Foto und Route (mit Internet). Ausgeschaltet: kein Foto, keine Route
+- [ ] **F-03** Hinweis „Flugzeugdetails online nachschlagen?“ → „Einschalten“; Flugzeug antippen, ▲: Foto und Route (mit Internet). Ausgeschaltet: kein Foto, keine Route. Flugzeug ohne adsbdb-Foto (z. B. HB-JCU): Foto von planespotters.net mit Fotograf, Antippen der Zeile öffnet die Fotoseite
 - [ ] **F-04** Radar zeigt Entfernung und Richtung
 - [ ] **F-06** ADS-B: oben SNR (ohne Flugzeuge 0 dB); Flugzeug-Details mit SNR
 - [ ] **F-07** Karten → Offline-Straßenkarte laden, danach ohne Netz sichtbar
