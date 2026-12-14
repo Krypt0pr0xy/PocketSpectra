@@ -30,8 +30,16 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          cache: gradle
+      # Maven Central answers bursts of requests from shared runners with 429 (Too Many Requests):
+      # try again after a pause instead of failing the release
       - name: Bauen
-        run: bash scripts/build-linux.sh
+        run: |
+          for i in 1 2 3; do
+            bash scripts/build-linux.sh && exit 0
+            echo "Versuch $i fehlgeschlagen, neuer Versuch in $((i * 60)) s"; sleep $((i * 60))
+          done
+          exit 1
       - name: Paket prüfen
         run: |
           dpkg-deb --info build/linux/*.deb
