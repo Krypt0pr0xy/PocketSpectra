@@ -795,6 +795,56 @@ class RadioFunctionTest {
         Radio.setCwDecode(false)
     }
 
+    /**
+     * Tone signalling runs only in the radio's NFM: a new frequency stops the decoders at once and
+     * starts them anew once it stays; another demodulator, another function and a stop end them,
+     * and no process is left behind.
+     */
+    @Test fun toneSignalsFollowTheRadio() {
+        val before = Radio.toneSignals
+        val tools = java.util.Collections.synchronizedList(mutableListOf<FakeToneTool>())
+        val two = setOf(ToneSystem.DTMF, ToneSystem.ZVEI1)
+        fun waitFor(n: Int) {
+            val end = System.currentTimeMillis() + 5_000
+            while (tools.size < n && System.currentTimeMillis() < end) Thread.sleep(20)
+            assertEquals(n, tools.size)
+        }
+        fun allStopped() = synchronized(tools) { tools.all { it.stopped } }
+        Radio.toneSignals = ToneSignalRunner { FakeToneTool().also { tools += it } }
+        try {
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            Radio.setToneSystems(two)
+            waitFor(2)
+            val f = Radio.analog.value.freq
+            assert(Radio.toneSignals.isRunning(f, two))
+            Radio.tune(f + 12_500)
+            assert(allStopped()) { "a new frequency stops the decoders at once" }
+            waitFor(4)
+            assert(Radio.toneSignals.isRunning(f + 12_500, two))
+            Radio.setDemod(Demod.AM)
+            assert(allStopped()) { "AM: no tone signalling" }
+            Thread.sleep(600)
+            assertEquals(4, tools.size)
+            Radio.setDemod(Demod.NFM)
+            waitFor(6)
+            start(Function.DCF77)
+            assert(allStopped()) { "another function ends them" }
+            start(Function.RADIO)
+            Radio.setDemod(Demod.NFM)
+            waitFor(8)
+            Radio.stop(); idle()
+            assert(allStopped()) { "a stop ends them" }
+            Thread.sleep(600)
+            assertEquals(8, tools.size)
+            @Suppress("UNCHECKED_CAST")
+            assertEquals(0, (fake.last("setPcmTaps") as Array<String>).size)
+        } finally {
+            Radio.setToneSystems(emptySet())
+            Radio.toneSignals = before
+        }
+    }
+
     /** A call silences the radio; after a stop during the call the next start is audible again. */
     @Test fun volumeComesBackAfterATransientFocusLoss() {
         start(Function.RADIO)

@@ -331,7 +331,10 @@ fun RadioScreen() {
             )
         }
         if (a.demod != Demod.WFM) {
-            if (a.demod == Demod.NFM) ToneSquelchControls()
+            if (a.demod == Demod.NFM) {
+                ToneSquelchControls()
+                ToneSignalsPanel(Modifier.padding(top = 8.dp))
+            }
             if (a.demod in AFC_DEMODS) {
                 SectionTitle(tr("Auto-Feinabstimmung"))
                 Row(verticalAlignment = Alignment.CenterVertically) {

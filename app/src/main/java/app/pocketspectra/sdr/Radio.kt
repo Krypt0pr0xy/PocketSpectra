@@ -337,6 +337,9 @@ object Radio : UsbConnector.Listener {
         private set
     lateinit var pager: PagerRunner
         private set
+    /** Tone signalling decoders of the radio (DTMF, selcall, dual tones), see [setToneSystems]. */
+    lateinit var toneSignals: ToneSignalRunner
+        internal set  // tests put in a runner with stand-in processes
     lateinit var aircraftDb: AircraftDb
         private set
     lateinit var sstv: SstvRunner
@@ -385,6 +388,9 @@ object Radio : UsbConnector.Listener {
     val tone: StateFlow<ToneSetting> = _tone
     private val _toneHeard = MutableStateFlow(ToneHeard())
     val toneHeard: StateFlow<ToneHeard> = _toneHeard
+    private val _toneSystems = MutableStateFlow<Set<ToneSystem>>(emptySet())
+    /** tone signalling systems the radio decodes in NFM (empty = off) */
+    val toneSystems: StateFlow<Set<ToneSystem>> = _toneSystems
     private val _cw = MutableStateFlow(CwState())
     val cw: StateFlow<CwState> = _cw
     private val _snr = MutableStateFlow<Float?>(null)
@@ -516,6 +522,7 @@ object Radio : UsbConnector.Listener {
         mpt1327 = Mpt1327Runner(scope)
         voice = DigitalVoiceRunner(scope)
         pager = PagerRunner(app)
+        toneSignals = ToneSignalRunner { ToolProcess(app, "multimon") }
         aircraftDb = AircraftDb(app, scope).apply { enabled = prefs.adsbOnline }
         sstv = SstvRunner(app, scope)
         ft8 = Ft8Runner(scope)
@@ -563,6 +570,7 @@ object Radio : UsbConnector.Listener {
         _voiceBw.value = prefs.voiceBw
         _voiceSquelch.value = prefs.voiceSquelch
         _tone.value = ToneSetting(prefs.toneMode, prefs.toneCtcss.coerceIn(0, CTCSS_TONES.size - 1), prefs.toneDcs)
+        _toneSystems.value = prefs.toneSystems
         _voiceMode.value = runCatching { VoiceMode.valueOf(prefs.voiceMode) }.getOrDefault(VoiceMode.DMR)
         _sstvFreq.value = prefs.sstvFreq
         _sstvDemod.value = prefs.sstvDemod
@@ -1295,6 +1303,7 @@ object Radio : UsbConnector.Listener {
         AppLog.i("Funktion ${_function.value} -> $f")
         _function.value = f
         if (f != Function.IDLE) lastFunction = f
+        applyToneSignals()  // after the function is set: a late start of the radio's decoders then sees it
         _snr.value = null  // the poll loop fills it again for the new function
         applyGain()
         snrHold.clear()
@@ -1791,6 +1800,51 @@ object Radio : UsbConnector.Listener {
         applyTone()
     }
 
+    /** Tone signalling decoders of the radio (NFM): the chosen systems, empty = off. */
+    fun setToneSystems(s: Set<ToneSystem>) {
+        prefs.toneSystems = s
+        _toneSystems.value = s
+        applyToneSignals()
+    }
+
+    /** Deletes the list of decoded tone sequences. */
+    fun clearToneLog() = toneSignals.clear()
+
+    private val toneLock = Any()
+    private var toneJob: Job? = null  // under toneLock
+
+    /**
+     * Runs the tone signalling decoders while the radio receives NFM with systems chosen, and stops
+     * them otherwise. A new frequency (or choice) stops them at once and starts them anew once it
+     * has stayed for [TONE_RESTART_MS]: a sequence is never put down for the wrong channel, and
+     * turning the knob or a scan does not start a process per step.
+     */
+    private fun applyToneSignals() = synchronized(toneLock) {
+        if (!this::toneSignals.isInitialized) return@synchronized
+        val sets = _toneSystems.value
+        val f = _analog.value.freq
+        val wanted = { _function.value == Function.RADIO && _analog.value.demod == Demod.NFM && _toneSystems.value.isNotEmpty() && Engine.loaded }
+        if (!wanted()) {
+            stopToneSignals()
+            return@synchronized
+        }
+        if (toneSignals.isRunning(f, sets)) return@synchronized
+        toneSignals.stop()
+        toneJob?.cancel()
+        toneJob = scope.launch {
+            delay(TONE_RESTART_MS)
+            // asked again under the runner's lock: what changed meanwhile stopped it or wins
+            toneSignals.start(f, sets) { wanted() && _analog.value.freq == f && _toneSystems.value == sets }
+        }
+    }
+
+    /** Ends the tone decoders and a start that is still waiting; the next [applyToneSignals] starts them again. */
+    private fun stopToneSignals() = synchronized(toneLock) {
+        toneJob?.cancel()
+        toneJob = null
+        if (this::toneSignals.isInitialized) toneSignals.stop()
+    }
+
     private fun applyTone() {
         if (!Engine.loaded) return
         val t = _tone.value
@@ -1820,6 +1874,7 @@ object Radio : UsbConnector.Listener {
         if (_function.value == Function.RADIO) {
             val center = Engine.analogTune(f)
             _analog.update { it.copy(freq = f, center = center, sampleRate = Engine.sampleRate()) }
+            applyToneSignals()
         } else {
             _analog.update { it.copy(freq = f) }
         }
@@ -1856,6 +1911,7 @@ object Radio : UsbConnector.Listener {
             Engine.setDemod(d.id, bw)
             Engine.setSquelch(_analog.value.squelch)
             applyFocusInput()  // WFM needs the full input, the others take the narrow one in Fokus
+            applyToneSignals()  // NFM only
         }
     }
 
@@ -2748,11 +2804,13 @@ object Radio : UsbConnector.Listener {
     private val scanHost = object : Scanner.Host {
         override fun onWindow(center: Long) {
             _analog.update { it.copy(center = center) }
+            stopToneSignals()  // the stick moves on: the channel heard last is no longer demodulated
         }
 
         override fun onListen(ch: ScanChannel, center: Long) {
             val bw = if (ch.demod == Demod.WFM) ch.demod.normalize(ch.bandwidth) else ch.bandwidth
             _analog.update { it.copy(freq = ch.freq, demod = ch.demod, bandwidth = bw, center = center) }
+            applyToneSignals()  // a channel the scan stops on is decoded too
             RadioService.refresh(app)
         }
 
@@ -2765,6 +2823,7 @@ object Radio : UsbConnector.Listener {
                 val center = Engine.analogTune(a.freq)
                 _analog.update { it.copy(center = center) }
                 applyFocusInput(scanEnded = true)
+                applyToneSignals()
             }
         }
     }
@@ -4107,6 +4166,7 @@ object Radio : UsbConnector.Listener {
 
     private const val AIS_CENTER_HZ = 161_950_000L  // channels A/B at +25/+75 kHz (see ais_rx.h)
     private const val FT8_BANDWIDTH = 3_400             // USB filter 100-3500 Hz around the FT8 window (200-3000 Hz)
+    private const val TONE_RESTART_MS = 300L       // a frequency kept this long gets the tone decoders anew
     private const val STALL_MS = 3000             // no samples for this long = stick hangs
     private const val CAL_FROM_HZ = 24_400_000L   // first centre of the factory calibration (the tuner's lower end, half a band in)
     private const val CAL_WINDOW_MS = 2000L       // longest wait for one step of it
