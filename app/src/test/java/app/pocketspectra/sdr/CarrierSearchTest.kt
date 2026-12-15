@@ -79,6 +79,23 @@ class CarrierSearchTest {
         assertEquals(listOf(t.lockMs, t.bchMs, t.cellMs), m!!.groupValues.drop(1).map { it.toLong() })
     }
 
+    /** A window that cannot be measured is skipped and counted; the pass goes on and ends. */
+    @Test fun unmeasuredWindowIsCounted() = runBlocking {
+        val band = SyntheticBand(seed = 5)
+        band.carriers += SyntheticBand.Carrier(420_300_000, SyntheticBand.Kind.GMSK, 25.0)
+        val windows = planSearchWindows(420_000_000, 422_000_000, band.rate)
+        var last: CarrierSearchProgress? = null
+        val host = object : CarrierSearch.Host<Unit> {
+            override suspend fun look(centerHz: Long, dwellMs: Int) = if (centerHz == windows[1]) null else band.searchSpectrum(centerHz, dwellMs)
+            override suspend fun check(hz: Long) = CarrierCheck<Unit>(CarrierState.IN_SYNC)
+            override fun update(progress: CarrierSearchProgress, carriers: List<FoundCarrier<Unit>>) { last = progress }
+            override fun now(): Long = 0
+        }
+        val list = CarrierSearch(profile, host).run(420_000_000, 422_000_000, band.rate)
+        assertEquals(CarrierSearchProgress(windows.size, windows.size, done = true, skipped = 1), last)
+        assertEquals(1, list.size)
+    }
+
     @Test fun addCarrierTakesTheDecodersFrequencyAndTheRaster() {
         var list = emptyList<FoundCarrier<Unit>>()
         // off the raster: listed where the decoder found it, to 100 Hz

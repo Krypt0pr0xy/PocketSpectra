@@ -7981,6 +7981,12 @@ es Portadoras encontradas ({0})
 fr Porteuses trouvées ({0})
 pt Portadoras encontradas ({0})
 zh 已发现的载波（{0}）
+@ {0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync
+en {0} windows ({1} not measured) in {2} s, {3} carriers in sync
+es {0} ventanas ({1} sin medir) en {2} s, {3} portadoras sincronizadas
+fr {0} fenêtres ({1} non mesurées) en {2} s, {3} porteuses synchronisées
+pt {0} janelas ({1} sem medição) em {2} s, {3} portadoras sincronizadas
+zh {0} 个窗口（{1} 个未测量），用时 {2} 秒，{3} 个载波已同步
 @ {0} Fenster in {1} s, davon {2} Träger in Sync
 en {0} windows in {1} s, {2} carriers in sync
 es {0} ventanas en {1} s, {2} portadoras sincronizadas

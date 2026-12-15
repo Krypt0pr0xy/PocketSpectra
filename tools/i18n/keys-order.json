@@ -6518,5 +6518,9 @@
 [
 "Steuerkanal, Kennung nicht bestätigt",
 "ui/TetrapolScreen.kt:270"
+],
+[
+"{0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync",
+"ui/TetrapolScreen.kt:155"
 ]
 ]

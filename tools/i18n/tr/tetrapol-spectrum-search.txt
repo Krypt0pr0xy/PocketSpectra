@@ -58,3 +58,9 @@ es Canal de control, identidad no confirmada
 fr Canal de contrôle, identité non confirmée
 pt Canal de controle, identidade não confirmada
 zh 控制信道，标识未确认
+#1630
+en {0} windows ({1} not measured) in {2} s, {3} carriers in sync
+es {0} ventanas ({1} sin medir) en {2} s, {3} portadoras sincronizadas
+fr {0} fenêtres ({1} non mesurées) en {2} s, {3} porteuses synchronisées
+pt {0} janelas ({1} sem medição) em {2} s, {3} portadoras sincronizadas
+zh {0} 个窗口（{1} 个未测量），用时 {2} 秒，{3} 个载波已同步

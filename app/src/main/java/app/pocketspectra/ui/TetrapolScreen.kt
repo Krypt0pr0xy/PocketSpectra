@@ -146,7 +146,13 @@ fun TetrapolScreen() {
                     if (carriers.isNotEmpty() && !searching) IconButton(onClick = { Radio.clearTetrapolCarriers() }) { Icon(Icons.Default.DeleteSweep, tr("Liste leeren"), tint = TextDim) }
                 }
                 progress?.takeIf { it.done }?.let { p ->
-                    Text(tr("{0} Fenster in {1} s, davon {2} Träger in Sync", p.windows, (p.elapsedMs + 500) / 1000, carriers.count { it.state != CarrierState.NO_SYNC }), color = TextDim, fontSize = Type.Hint)
+                    val s = (p.elapsedMs + 500) / 1000
+                    val inSync = carriers.count { it.state != CarrierState.NO_SYNC }
+                    Text(
+                        if (p.skipped > 0) tr("{0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync", p.windows, p.skipped, s, inSync)
+                        else tr("{0} Fenster in {1} s, davon {2} Träger in Sync", p.windows, s, inSync),
+                        color = TextDim, fontSize = Type.Hint,
+                    )
                 }
             }
             items(carriers, key = { "c${it.measuredHz}" }) { c -> CarrierRow(c, c.freqHz == freq && active && !searching) }

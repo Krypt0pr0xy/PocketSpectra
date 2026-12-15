@@ -39,8 +39,11 @@ data class CarrierCheck<C>(val state: CarrierState, val info: C? = null, val fre
 /** A carrier of one window, before its check: absolute frequency and level over the floor. */
 data class CarrierCandidate(val hz: Long, val levelDb: Float)
 
-/** Where a search is: window [window] of [windows] (1-based, 0 before the first), the carrier being checked or null. */
-data class CarrierSearchProgress(val window: Int, val windows: Int, val checkingHz: Long? = null, val done: Boolean = false, val elapsedMs: Long = 0)
+/**
+ * Where a search is: window [window] of [windows] (1-based, 0 before the first), the carrier being
+ * checked or null; [skipped] windows so far that could not be measured (nothing found there).
+ */
+data class CarrierSearchProgress(val window: Int, val windows: Int, val checkingHz: Long? = null, val done: Boolean = false, val elapsedMs: Long = 0, val skipped: Int = 0)
 
 /** The spectrum search needs windows that reach past the DC hole: below this rate a search goes step by step. */
 const val MIN_SEARCH_RATE = 1_000_000
@@ -124,19 +127,22 @@ class CarrierSearch<C>(private val profile: SearchProfile, private val host: Hos
         val windows = planSearchWindows(fromHz, toHz, rate)
         val start = host.now()
         var list = emptyList<FoundCarrier<C>>()
+        var skipped = 0
         host.update(CarrierSearchProgress(0, windows.size), list)
         for ((i, centre) in windows.withIndex()) {
             currentCoroutineContext().ensureActive()
-            host.update(CarrierSearchProgress(i + 1, windows.size, elapsedMs = host.now() - start), list)
-            val (mean, max) = host.look(centre, profile.dwellMs(centre)) ?: continue
+            host.update(CarrierSearchProgress(i + 1, windows.size, elapsedMs = host.now() - start, skipped = skipped), list)
+            val look = host.look(centre, profile.dwellMs(centre))
+            if (look == null) { skipped++; continue }
+            val (mean, max) = look
             val signals = findSignals(mean, max, rate.toDouble() / mean.size, profile, stickLines(centre, rate / 2L, ppm))
             for (c in windowCandidates(signals, centre, profile, fromHz, toHz, list)) {
                 currentCoroutineContext().ensureActive()
-                host.update(CarrierSearchProgress(i + 1, windows.size, c.hz, elapsedMs = host.now() - start), list)
+                host.update(CarrierSearchProgress(i + 1, windows.size, c.hz, elapsedMs = host.now() - start, skipped = skipped), list)
                 list = addCarrier(list, c, host.check(c.hz), profile)
             }
         }
-        host.update(CarrierSearchProgress(windows.size, windows.size, done = true, elapsedMs = host.now() - start), list)
+        host.update(CarrierSearchProgress(windows.size, windows.size, done = true, elapsedMs = host.now() - start, skipped = skipped), list)
         return list
     }
 }
