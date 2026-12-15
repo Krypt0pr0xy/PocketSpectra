@@ -101,4 +101,5 @@ jobs:
           java-version: "21"
           cache: gradle
       - name: Tests der Linux-Ausgabe
-        run: cd desktop && ../gradlew --no-daemon -p . test
+        # desktop/ has no gradle.properties of its own: the same memory as the app build
+        run: cd desktop && ../gradlew --no-daemon -p . -Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx3g test
