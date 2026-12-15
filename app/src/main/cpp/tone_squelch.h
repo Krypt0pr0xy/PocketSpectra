@@ -4,10 +4,12 @@
 //   CTCSS: one of 50 tones 67.0-254.1 Hz. Lowpass 300 Hz, every 48th sample (1 kHz), Goertzel
 //          over 0.4 s (Hann) for every tone, every 0.1 s. To open, the strongest tone must hold
 //          most of the sub-audio power, two hits in a row. Once open, the tone only has to stand
-//          out from its neighbours (loud speech has its fundamental in the same range and pushes
-//          the share far down for a few tenths of a second), and it closes after seven misses in a
-//          row; while the receiver's carrier squelch is closed, the opening rule and three misses
-//          apply again, as before.
+//          out from its neighbours and the median (loud speech has its fundamental in the same
+//          range and pushes the share far down for a few tenths of a second), and it closes after
+//          seven misses in a row. Three hard misses close as before: while the carrier squelch is
+//          closed, after it was closed until the opening rule found the tone again, and when the
+//          tone's own power fell 9 dB (gone, not drowned). Another tone that passes the opening
+//          rule twice while the found one does not hold takes over.
 //   DCS:   23-bit Golay word (9-bit octal code, "100", 11 parity bits), sent LSB first without
 //          pause at 134.4 bit/s. Lowpass 300 Hz and 200 Hz, bit clock from the zero crossings, every bit
 //          the last 23 form a rotation of the word: a table of all rotations of all codes (both
@@ -89,8 +91,13 @@ public:
         filled_ = 0;
         ctcss_ = -1;
         cand_ = -1;
-        hits_ = misses_ = 0;
+        hits_ = misses_ = hardMisses_ = 0;
         carrier_ = true;
+        carrierLost_ = false;
+        closedRun_ = 0;
+        back_ = kWin;
+        confirmed_ = false;
+        toneP_ = 0;
         dc_ = 0;
         bitPh_ = 0;
         last_ = 0;
@@ -103,6 +110,10 @@ public:
 
     // one discriminator sample (any scale; only the shape counts)
     void feed(float x) {
+        // the carrier squelch closed for kLostRun samples in a row: the hold has to be earned again,
+        // by the opening rule on a window that lies wholly after the carrier came back
+        if (carrier_) closedRun_ = 0;
+        else if (++closedRun_ >= kLostRun) { carrierLost_ = true; back_ = 0; }
         // two-stage 2nd-order lowpass at 300 Hz (Butterworth biquads)
         float y = lp(x, z1_, z2_);
         y = lp(y, z3_, z4_);
@@ -111,6 +122,7 @@ public:
         dcsStep(lp2(d, z7_, z8_));
         if (++dec_ < kRate / kLowRate) return;
         dec_ = 0;
+        if (carrier_ && back_ < kWin) back_++;
         buf_[pos_] = y;
         pos_ = (pos_ + 1) % kWin;
         if (filled_ < kWin) filled_++;
@@ -122,7 +134,9 @@ public:
 
     // detected CTCSS tone index (into kTones) or -1
     int ctcss() const { return ctcss_; }
-    // the receiver's carrier squelch: the long hold of a found tone only applies while it is open
+    // the receiver's carrier squelch, per block: the long hold of a found tone only applies while
+    // it is open, and after it was closed for 50 ms or more (also between two decisions) only once
+    // the opening rule has found the tone again on a window wholly after it
     void setCarrier(bool on) { carrier_ = on; }
     // detected DCS code: >0 normal, <0 inverted, 0 none
     int dcs() const { return dcs_; }
@@ -134,13 +148,17 @@ private:
     static constexpr int kOpenMisses = 3;   // misses that close: carrier squelch closed (0.3 s)
     static constexpr int kHoldMisses = 7;   // misses that close: carrier present (0.7 s)
     static constexpr float kHoldRatio = 4;  // 6 dB above the strongest tone two or three places away
-    static constexpr int kNear = 3;         // tones this close to the found one cannot take over directly
+    static constexpr float kHoldMedian = 2; // 3 dB above the median of all other tones
+    static constexpr float kHoldFall = 0.125f;  // the tone's own power at most 9 dB under what it was
+    static constexpr int kLostRun = kRate / 20;  // 50 ms: a closed block or two of a fading signal do not count
+    static constexpr int kNear = 3;         // the hold compares the found tone with the tones this close
 
-    // The found tone [k] still holds: it is the strongest of the tones next to it, and 6 dB above
-    // the strongest tone two or three places away. The next one up or down lies within the
-    // window's main lobe (2.3-4 Hz apart, the Hann main lobe is 5 Hz wide on each side) and
-    // gets a good part of the tone itself, so it is only compared, not held to the margin.
-    bool holds(const float* pw, int k) const {
+    // The found tone [k] still holds: it is the strongest of the tones next to it, 6 dB above the
+    // strongest tone two or three places away and 3 dB above the median of all the others. The
+    // next one up or down lies within the window's main lobe (2.3-4 Hz apart, the Hann main lobe
+    // is 5 Hz wide on each side) and gets a good part of the tone itself, so it is only compared,
+    // not held to the margin.
+    bool holds(const float* pw, int k, float median) const {
         float n1 = 0, n23 = 0;
         for (int d = -kNear; d <= kNear; d++) {
             int j = k + d;
@@ -148,7 +166,7 @@ private:
             if (std::abs(d) == 1) n1 = std::max(n1, pw[j]);
             else n23 = std::max(n23, pw[j]);
         }
-        return pw[k] > 0 && pw[k] >= n1 && pw[k] > kHoldRatio * n23;
+        return pw[k] > 0 && pw[k] >= n1 && pw[k] > kHoldRatio * n23 && pw[k] > kHoldMedian * median;
     }
 
     // biquad lowpass 300 Hz at 48 kHz (bilinear, Q 0.707), transposed direct form II
@@ -204,20 +222,45 @@ private:
             cand_ = found;
             hits_ = found >= 0 ? 1 : 0;
         }
+        // the carrier squelch closed since the last decision: the hold has to be earned again
+        if (carrierLost_) confirmed_ = false;
+        carrierLost_ = false;
         if (ctcss_ < 0) {
-            if (hits_ >= 2) { ctcss_ = cand_; misses_ = 0; }
+            if (hits_ >= 2) take(cand_, pw);
             return;
         }
-        // found before: held by the opening rule, or (carrier present) by its neighbours alone
-        if (found == ctcss_ || (carrier_ && holds(pw, ctcss_))) {
-            misses_ = 0;
-        } else if (hits_ >= 2 && std::abs(cand_ - ctcss_) > kNear) {
-            ctcss_ = cand_;  // another tone, clearly apart: another station
-            misses_ = 0;
-        } else if (++misses_ >= (carrier_ ? kHoldMisses : kOpenMisses)) {
-            ctcss_ = hits_ >= 2 ? cand_ : -1;
-            misses_ = 0;
+        // the median of the tones away from the found one, for the hold's floor
+        float rest[kNumTones];
+        int nr = 0;
+        for (int k = 0; k < kNumTones; k++) if (std::abs(k - ctcss_) > 2) rest[nr++] = pw[k];
+        std::nth_element(rest, rest + nr / 2, rest + nr);
+        // found before: held by the opening rule, or (carrier present, opening rule passed since
+        // it was last closed) by its neighbours; a tone whose own power fell 9 dB is gone, not
+        // drowned by speech (that only adds power), and counts as a hard miss
+        const bool gone = pw[ctcss_] < kHoldFall * toneP_;
+        if (found == ctcss_) {
+            misses_ = hardMisses_ = 0;
+            if (back_ >= kWin) {  // not the tail of the tone from before the carrier was lost
+                toneP_ = pw[ctcss_];
+                confirmed_ = true;
+            }
+        } else if (confirmed_ && carrier_ && !gone && holds(pw, ctcss_, rest[nr / 2])) {
+            misses_ = hardMisses_ = 0;
+        } else if (hits_ >= 2) {
+            take(cand_, pw);  // the found tone does not hold, another one passed the opening rule twice
+        } else {
+            misses_++;
+            if (!carrier_ || !confirmed_ || gone) hardMisses_++;
+            if (misses_ >= kHoldMisses || hardMisses_ >= kOpenMisses) ctcss_ = -1;
         }
+    }
+
+    // the opening rule found [k]: lock on it
+    void take(int k, const float* pw) {
+        ctcss_ = k;
+        toneP_ = pw[k];
+        confirmed_ = true;
+        misses_ = hardMisses_ = 0;
     }
 
     void dcsStep(float y) {
@@ -256,8 +299,12 @@ private:
     float b0_ = 0, a1_ = 0, a2_ = 0, c0_ = 0, c1_ = 0, c2_ = 0;
     float z5_ = 0, z6_ = 0, z7_ = 0, z8_ = 0;
     int pos_, dec_, since_, filled_;
-    int ctcss_, cand_, hits_, misses_;
-    bool carrier_ = true;
+    int ctcss_, cand_, hits_, misses_, hardMisses_ = 0;
+    bool carrier_ = true, carrierLost_ = false;
+    int closedRun_ = 0;
+    int back_ = kWin;  // samples (1 kHz) in the window since the carrier squelch last opened after a loss
+    bool confirmed_ = false;  // the opening rule passed for the found tone since the carrier squelch last closed
+    float toneP_ = 0;          // the found tone's power when the opening rule last passed
     float dc_, bitPh_, last_;
     uint32_t reg_;
     int dcsCand_, dcsRun_, dcs_, dcsMiss_;

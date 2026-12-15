@@ -7,6 +7,8 @@
 // speaker signal, closed with the carrier.
 #include "analog_rx.h"
 #include <cstdio>
+#include <array>
+#include <algorithm>
 #include <random>
 static int fails = 0;
 #define CHECK(c, ...) do { bool ok_ = (c); printf("   %s ", ok_ ? "OK  " : "FAIL"); printf(__VA_ARGS__); printf("\n"); if (!ok_) fails++; } while (0)
@@ -186,11 +188,12 @@ int main() {
         // locked on 67.0, a weaker 69.3 (another radio, 6 dB down) joins: stays on 67.0
         Hold n = hold(0, 0.15, 3.0, 8, 5, 1, 3.0, 0.075, true);
         CHECK(n.first >= 0 && n.second < 0 && n.others == 0 && n.end == 0, "67,0 Hz gefunden, schwächerer 69,3 Hz kommt dazu: bleibt 67,0 Hz (zuletzt %.1f Hz)", n.end >= 0 ? ToneSquelch::kTones[n.end] : 0.f);
-        // the tone changes without a break: far away as fast as before, the neighbour after the hold
+        // the tone changes without a break: as fast as before (the new tone passes the opening rule
+        // twice, the old one no longer holds), also to the neighbour
         Hold f = hold(0, 0.15, 1.0, 5, 6, 49, 2.5, 0.15);
         CHECK(f.second >= 0 && f.second <= 0.6 && f.others == 0, "Wechsel 67,0 -> 254,1 Hz: nach %.1f s, kein dritter Ton", f.second);
         Hold g = hold(0, 0.15, 1.0, 5, 7, 1, 2.5, 0.15);
-        CHECK(g.second >= 0 && g.second <= 1.4 && g.others == 0, "Wechsel 67,0 -> 69,3 Hz: nach %.1f s (Halten 0,7 s), kein dritter Ton", g.second);
+        CHECK(g.second >= 0 && g.second <= 0.6 && g.others == 0, "Wechsel 67,0 -> 69,3 Hz: nach %.1f s, kein dritter Ton", g.second);
         // the tone stops, only receiver noise: closes after the hold
         Hold e = hold(31, 0.15, 0, 3.5, 8, 31, 2.0, 0.0);
         CHECK(e.end < 0, "Ton weg, nur Rauschen: nach 1,5 s geschlossen (%d)", e.end);
@@ -243,47 +246,67 @@ int main() {
     rx(8, 0, 1, 8, 0.25, rms, part, ht, hd);
     CHECK(rms > 0.05 && ht == 8, "CTCSS bei schwachem Signal (Rauschen 0,25): offen (%.3f)", rms);
     {
-        // carrier squelch set, CTCSS 88.5 Hz set: a call with the tone ends (carrier off), 0.4 s
-        // later another radio keys up without a tone. The speaker closes with the carrier at once,
-        // and the long hold of the tone does not let the second radio through.
-        const double fs = 1920000, off = 250000;
-        auto call = [&](float sq, std::vector<std::pair<double, double>>& blocks) {
+        // Radio A sends tone [ta] for 3 s (carrier, speech), then the carrier is off for [gap]
+        // (receiver noise), then radio B keys up for 2 s: without a tone (tb = -1) or with tone tb,
+        // speech and loud low speech in the tone range. CTCSS of A set. Per 5 ms block the speaker
+        // output; returns how long the speaker was open for B, and when it last was open before B.
+        // sq: carrier squelch threshold (dB), -200 = fully open; bOn = false: no B, only noise.
+        const double fs = 240000, off = 40000;
+        auto keyUp = [&](int ta, int tb, double gap, bool bOn, float sq, unsigned seed, double& lastA, std::vector<double>* lv) {
             AudioOut ao; AnalogRx r(ao);
-            r.setOffset(off); r.setDemod(Demod::NFM, 12500); r.setSquelch(sq); r.setToneSquelch(1, 8);
-            Voice v; Sig s; s.tone = 8;
-            std::mt19937 rng(11); std::normal_distribution<float> nd(0, 0.05f);
-            std::vector<uint8_t> buf(19200);  // 5 ms
-            double ph = 0, vs = 0, ss = 0;
-            for (long i = 0, bi = 0; i < (long)(4 * fs); i++) {
-                double t = i / fs;
-                bool on = t < 2.0 || t >= 2.4;
-                if (i % 40 == 0) { vs = v.next(); ss = s.next(); }
-                ph += 2 * M_PI * (off + 2500 * 0.6 * vs + (t < 2.0 ? 500 * ss : 0)) / fs;
-                float a = on ? 0.5f : 0.f;
-                buf[bi++] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (a * std::cos(ph) + nd(rng))), 0, 255);
-                buf[bi++] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (a * std::sin(ph) + nd(rng))), 0, 255);
+            r.setInputRate(240000); r.setOffset(off); r.setDemod(Demod::NFM, 12500); r.setSquelch(sq); r.setToneSquelch(1, ta);
+            Voice v; LowVoice low; low.r.seed(seed + 50); Sig sa, sb; sa.tone = ta; sb.tone = tb;
+            std::mt19937 rng(seed); std::normal_distribution<float> nd(0, 0.05f);
+            std::vector<uint8_t> buf(2400);  // 5 ms
+            const double tA = 3.0, tB = tA + gap, tE = tB + 2.0;
+            double ph = 0, vs = 0, ls = 0, ss = 0, open = 0;
+            lastA = 0;
+            for (long i = 0, bi = 0; i < (long)(tE * fs); i++) {
+                const double t = i / fs;
+                const bool a = t < tA, b = bOn && t >= tB;
+                if (i % 5 == 0) { vs = v.next(); ls = low.next(); ss = a ? sa.next() : (tb >= 0 ? sb.next() : 0); }
+                ph += 2 * M_PI * (off + (a || b ? 2500 * 0.6 * vs + 0.5 * 500 * ls * (t > 1 ? 1 : 0) + 500 * ss : 0)) / fs;
+                const float amp = a || b ? 0.5f : 0.f;
+                buf[bi++] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (amp * std::cos(ph) + nd(rng))), 0, 255);
+                buf[bi++] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (amp * std::sin(ph) + nd(rng))), 0, 255);
                 if (bi == (long)buf.size()) {
                     size_t n0 = ao.L.size();
                     r.onSamples(buf.data(), bi); bi = 0;
                     double e = 0; for (size_t k = n0; k < ao.L.size(); k++) e += ao.L[k] * ao.L[k];
-                    blocks.push_back({(i + 1) / fs, sq < -100 ? r.signalDb() : e});
+                    if (lv) lv->push_back(r.signalDb());
+                    if (e > 0 && t < tB) lastA = t;
+                    if (e > 0 && t >= tB) open += 0.005;
                 }
             }
+            return open;
         };
-        std::vector<std::pair<double, double>> lv, sp;
-        call(-200, lv);
-        double con = 0, coff = 0; int non = 0, noff = 0;
-        for (auto [t, db] : lv) { if (t > 0.5 && t < 1.9) { con += db; non++; } if (t > 2.1 && t < 2.35) { coff += db; noff++; } }
-        call((float)(con / non + coff / noff) / 2, sp);
-        double openBefore = 0, after = 0, second = 0, lastOpen = 0;
-        for (auto [t, e] : sp) {
-            if (t > 1.0 && t < 2.0) openBefore += e;
-            if (e > 0) lastOpen = t;
-            if (t > 2.01 && t < 2.4) after += e;
-            if (t >= 2.4) second += e;
+        // carrier squelch threshold: halfway between the carrier and the noise in dB
+        std::vector<double> lv;
+        double dummy;
+        keyUp(8, -1, 1.0, false, -200, 1, dummy, &lv);
+        double con = 0, coff = 0;
+        for (size_t k = 100; k < 500; k++) con += lv[k];
+        for (size_t k = 650; k < 750; k++) coff += lv[k];
+        const float sq = (float)(con / 400 + coff / 100) / 2;
+        auto stats = [](std::vector<double> v) { std::sort(v.begin(), v.end()); return std::array<double, 3>{v[v.size() / 2], v[v.size() * 9 / 10], v.back()}; };
+        double worst = 0;
+        for (int ta : {0, 8}) for (int tb : {-1, ta + 1}) for (double gap : {0.1, 0.2}) {
+            std::vector<double> o;
+            for (unsigned seed = 1; seed <= 6; seed++) o.push_back(keyUp(ta, tb, gap, true, sq, seed, dummy, nullptr));
+            auto st = stats(o);
+            worst = std::max(worst, st[2]);
+            printf("   A %.1f Hz, %.1f s Pause, B %s: B hörbar Median %.2f s, 90 %% %.2f s, max %.2f s\n", ToneSquelch::kTones[ta], gap,
+                   tb < 0 ? "ohne Ton    " : (ta == 0 ? "mit 69,3 Hz " : "mit 91,5 Hz "), st[0], st[1], st[2]);
         }
-        CHECK(openBefore > 0 && lastOpen < 2.01 && after == 0 && second == 0,
-              "Träger weg: Lautsprecher zu nach %.3f s (Träger aus bei 2,000 s), danach Funkgerät ohne Ton: stumm (%.5f)", lastOpen, second);
+        CHECK(worst <= 0.5, "Funkgerät B nach 0,1/0,2 s Pause (ohne Ton, Nachbarton; 67,0 und 88,5 Hz): höchstens %.2f s hörbar (Fensterrest 0,4 s)", worst);
+        double lastA;
+        double second = keyUp(8, -1, 0.4, true, sq, 3, lastA, nullptr);
+        CHECK(lastA < 3.005 && second == 0, "Träger weg: Lautsprecher zu nach %.3f s (Träger aus bei 3,000 s), 0,4 s später Funkgerät ohne Ton: stumm (%.2f s)", lastA, second);
+        // carrier squelch fully open: only the tone squelch; A ends, receiver noise
+        std::vector<double> tail;
+        for (int ta : {0, 31}) for (unsigned seed = 1; seed <= 6; seed++) { keyUp(ta, -1, 2.0, false, -200, seed, lastA, nullptr); tail.push_back(lastA - 3.0); }
+        auto st = stats(tail);
+        CHECK(st[2] <= 1.3, "Rauschsperre ganz offen, nur Rauschen nach dem Ende: Ton noch Median %.2f s, 90 %% %.2f s, max %.2f s", st[0], st[1], st[2]);
     }
     printf(fails ? "TONE TEST FAILED (%d)\n" : "tone: all checks passed\n", fails);
     return fails ? 1 : 0;
