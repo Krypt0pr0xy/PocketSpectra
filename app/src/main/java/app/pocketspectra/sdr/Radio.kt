@@ -560,6 +560,7 @@ object Radio : UsbConnector.Listener {
         _tetraFreq.value = prefs.tetraFreq
         _tetrapolFreq.value = prefs.tetrapolFreq
         _tetrapolRaster.value = if (prefs.tetrapolRaster == 10_000) 10_000 else 12_500
+        _tetrapolStepSearch.value = prefs.tetrapolStepSearch
         _p25Freq.value = prefs.p25Freq
         _p25Raster.value = if (prefs.p25Raster == 6_250) 6_250 else 12_500
         _mpt1327Freq.value = prefs.mpt1327Freq
@@ -3469,6 +3470,7 @@ object Radio : UsbConnector.Listener {
         if (_function.value != Function.TETRAPOL) startTetrapol()
         if (_function.value != Function.TETRAPOL) return
         tetrapolSearch?.cancel()
+        _tetrapolSearchSpectrum.value = false
         _tetrapolSearching.value = true
         syncTunerWhole()
         val step = _tetrapolRaster.value.toLong()
@@ -3503,6 +3505,156 @@ object Radio : UsbConnector.Listener {
                 _tetrapolSearching.value = false
                 syncTunerWhole()
                 tetrapolSearch = null
+            }
+        }
+    }
+
+    private val _tetrapolStepSearch = MutableStateFlow(false)
+    /**
+     * The search tunes every raster step and stops at the first cell ([searchTetrapol], the former
+     * search) instead of the spectrum search ([searchTetrapolSpectrum]); kept until the spectrum
+     * search is confirmed on devices.
+     */
+    val tetrapolStepSearch: StateFlow<Boolean> = _tetrapolStepSearch
+
+    fun setTetrapolStepSearch(on: Boolean) {
+        _tetrapolStepSearch.value = on
+        prefs.tetrapolStepSearch = on
+    }
+
+    private val _tetrapolCarriers = MutableStateFlow<List<FoundCarrier<TetrapolCell>>>(emptyList())
+    /** The carriers the last spectrum search found (kept until the next one or [clearTetrapolCarriers]). */
+    val tetrapolCarriers: StateFlow<List<FoundCarrier<TetrapolCell>>> = _tetrapolCarriers
+    private val _tetrapolSearchProgress = MutableStateFlow<CarrierSearchProgress?>(null)
+    /** Where the spectrum search is, or how the last one ended; null before the first. */
+    val tetrapolSearchProgress: StateFlow<CarrierSearchProgress?> = _tetrapolSearchProgress
+
+    private val _tetrapolSearchSpectrum = MutableStateFlow(false)
+    /** The search running (or last run) is the spectrum search, not the step-by-step one (which a playback or a low rate falls back to). */
+    val tetrapolSearchSpectrum: StateFlow<Boolean> = _tetrapolSearchSpectrum
+
+    /** The decoder's time per carrier in the spectrum search (shorter in the tests). */
+    internal var tetrapolCheckTiming = TetrapolCheckTiming()
+
+    fun clearTetrapolCarriers() {
+        _tetrapolCarriers.value = emptyList()
+        _tetrapolSearchProgress.value = null
+    }
+
+    /** The search the user chose: spectrum search, or the step-by-step search with [tetrapolStepSearch]. */
+    fun searchTetrapolChosen(fromHz: Long, toHz: Long) =
+        if (_tetrapolStepSearch.value) searchTetrapol(fromHz, toHz) else searchTetrapolSpectrum(fromHz, toHz)
+
+    /**
+     * Whether a spectrum search can run now, or would go step by step: during playback of a
+     * recording (it keeps its own centre, the windows' retunes would not move it) and below
+     * [MIN_SEARCH_RATE] (a window must reach past the DC hole). The screen uses the same rule.
+     */
+    fun tetrapolSpectrumPossible(playing: Boolean = _playback.value != null, rate: Int = Engine.sampleRate()): Boolean =
+        !playing && rate >= MIN_SEARCH_RATE
+
+    /**
+     * Spectrum search (SCANNER.md step 3): sweeps [fromHz]..[toHz] in gap-free stick windows, takes
+     * the searches' spectrum of each over a dwell, finds the carriers of Tetrapol's width
+     * ([SearchProfile.TETRAPOL]) and checks each once with the decoder at its own centre
+     * ([TetrapolCheck]): no sync, in sync without a broadcast channel, or a control channel with
+     * its identity. One pass; every carrier goes into [tetrapolCarriers]. Afterwards the decoder
+     * stays on [bestCarrier] (the strongest control channel with its identity, else the strongest
+     * control channel, else the strongest carrier in sync), or goes back to where it was if none
+     * is in sync. Stopped ([setTetrapolFreq] with the shown frequency) it stays on the carrier
+     * being checked. During playback of a recording, or below [MIN_SEARCH_RATE], the search goes
+     * step by step ([searchTetrapol]) instead.
+     */
+    fun searchTetrapolSpectrum(fromHz: Long, toHz: Long) {
+        if (_function.value != Function.TETRAPOL) startTetrapol()
+        if (_function.value != Function.TETRAPOL) return
+        val rate = Engine.sampleRate()
+        if (!tetrapolSpectrumPossible(rate = rate)) {
+            AppLog.i("Tetrapol: ${if (_playback.value != null) "Wiedergabe einer Aufnahme" else "Abtastrate $rate zu klein"}, Suche Schritt für Schritt statt im Spektrum")
+            clearTetrapolCarriers()
+            searchTetrapol(fromHz, toHz)
+            return
+        }
+        tetrapolSearch?.cancel()
+        _tetrapolSearchSpectrum.value = true
+        _tetrapolSearching.value = true
+        syncTunerWhole()
+        val before = _tetrapolFreq.value
+        val profile = SearchProfile.TETRAPOL.copy(rasterHz = _tetrapolRaster.value)
+        val ppm = _settings.value.ppm
+        val network = _source.value.network
+        val timing = tetrapolCheckTiming
+        _tetrapolCarriers.value = emptyList()
+        tetrapolSearch = scope.launch {
+            // each step on the main thread, where leaving Tetrapol cancels the search: a step either
+            // runs before that or not at all (never retunes the next function)
+            suspend fun onMain(step: () -> Unit) {
+                val done = withContext(Dispatchers.Main) {
+                    if (!isActive || _function.value != Function.TETRAPOL) return@withContext false
+                    step()
+                    true
+                }
+                if (!done) throw kotlinx.coroutines.CancellationException("Tetrapol verlassen")
+            }
+            val mean = FloatArray(NativeSdr.SEARCH_BINS)
+            val max = FloatArray(NativeSdr.SEARCH_BINS)
+            val host = object : CarrierSearch.Host<TetrapolCell> {
+                override suspend fun look(centerHz: Long, dwellMs: Int): Pair<FloatArray, FloatArray>? {
+                    onMain {
+                        tetrapol.stop()  // nothing to decode while the stick is looked at
+                        Engine.setHwFrequency(centerHz)
+                        _analog.update { it.copy(center = centerHz) }
+                    }
+                    val id = Engine.searchSpectrumBegin(dwellMs)
+                    // over rtl_tcp the samples still in the network buffers are skipped first
+                    val limit = dwellMs + if (network) 2_500 else 600
+                    var waited = 0
+                    while (waited < limit) {
+                        delay(10)
+                        waited += 10
+                        when (Engine.searchSpectrumRead(id, mean, max)) {
+                            1 -> return mean.copyOf() to max.copyOf()
+                            -1 -> break
+                        }
+                    }
+                    AppLog.i("Tetrapol: Fenster ${centerHz / 1000} kHz nicht gemessen")
+                    return null
+                }
+
+                override suspend fun check(hz: Long): CarrierCheck<TetrapolCell> {
+                    onMain {
+                        _tetrapolFreq.value = hz
+                        // inside the window only the NCO moves, unless a factory calibration table
+                        // has a line where the channel would sit: then Engine::analogTune retunes the stick
+                        tuneShown(hz)
+                        tetrapol.start(hz, timing.pollMs)
+                    }
+                    val check = TetrapolCheck(timing)
+                    val t0 = System.currentTimeMillis()
+                    while (true) {
+                        delay(timing.pollMs)
+                        check.step(System.currentTimeMillis() - t0, tetrapol.stats.value, tetrapol.cell.value)?.let { return it }
+                    }
+                }
+
+                override fun update(progress: CarrierSearchProgress, carriers: List<FoundCarrier<TetrapolCell>>) {
+                    _tetrapolSearchProgress.value = progress
+                    _tetrapolCarriers.value = carriers
+                }
+
+                override fun now(): Long = System.currentTimeMillis()
+            }
+            val list = CarrierSearch(profile, host).run(fromHz, toHz, rate, ppm)
+            AppLog.i("Tetrapol: Spektrumsuche ${fromHz / 1000}–${toHz / 1000} kHz: ${list.size} Träger, ${list.count { it.state != CarrierState.NO_SYNC }} in Sync, ${list.count { it.state == CarrierState.CONTROL }} Steuerkanäle")
+            withContext(Dispatchers.Main) {
+                if (!isActive) return@withContext  // the canceller reset the state already
+                _tetrapolSearching.value = false
+                syncTunerWhole()
+                tetrapolSearch = null
+                val stay = bestCarrier(list)?.freqHz ?: before
+                _tetrapolFreq.value = stay
+                prefs.tetrapolFreq = stay
+                if (_function.value == Function.TETRAPOL) startTetrapol()
             }
         }
     }

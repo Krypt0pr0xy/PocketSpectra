@@ -37,6 +37,69 @@ class TetrapolRunnerTest {
         assertTrue(st.locked && st.superframe)
     }
 
+    /**
+     * The spectrum search starts the decoder on one carrier after the other. A read of the carrier
+     * before that is still in the engine when the next start resets the state must not land in it
+     * (it would give the next carrier the neighbour's cell).
+     */
+    @Test fun lateRecordOfTheCarrierBeforeIsDropped() {
+        val fake = FakeEngine()
+        val engineBefore = Engine.impl
+        val inRead = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val first = java.util.concurrent.atomic.AtomicBoolean(true)
+        fake.answers["tetrapolPoll"] = { _ ->
+            if (first.getAndSet(false)) {
+                inRead.countDown()
+                release.await(2, java.util.concurrent.TimeUnit.SECONDS)
+                record(1, 18, 3, 5, 33).toByteArray(Charsets.ISO_8859_1)
+            } else {
+                ByteArray(0)
+            }
+        }
+        Engine.impl = fake.api
+        try {
+            val r = TetrapolRunner(CoroutineScope(Dispatchers.Default))
+            r.start(380_000_000, 20)
+            assertTrue("first read not started", inRead.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            r.start(380_012_500, 20)  // the next carrier, the first one's read still running
+            release.countDown()
+            Thread.sleep(300)
+            assertFalse("the carrier before's cell", r.cell.value.valid)
+            assertFalse(r.stats.value.locked)
+            assertTrue(r.seen.value.isEmpty())
+            r.stop()
+        } finally {
+            Engine.impl = engineBefore
+        }
+    }
+
+    /**
+     * The search confirms a cell at the carrier's measured centre and then tunes its listed
+     * frequency a few hundred Hz away: one entry, at the frequency tuned last. The same identity
+     * on another channel (12.5 kHz away) is another entry.
+     */
+    @Test fun oneEntryPerCellAndChannel() {
+        val fake = FakeEngine()
+        val engineBefore = Engine.impl
+        Engine.impl = fake.api  // its polls return nothing; the records come from handle()
+        try {
+            val r = TetrapolRunner(CoroutineScope(Dispatchers.Unconfined))
+            r.start(420_233_830, 60_000)
+            r.handle(record(1, 18, 3, 5, 33), 1000)
+            r.start(420_233_700, 60_000)
+            r.handle(record(1, 18, 3, 5, 33), 2000)
+            assertEquals(listOf(420_233_700L), r.seen.value.map { it.tunedHz })
+            assertEquals(2000L, r.seen.value.single().last)
+            r.start(420_246_200, 60_000)
+            r.handle(record(1, 18, 3, 5, 33), 3000)
+            assertEquals(listOf(420_246_200L, 420_233_700L), r.seen.value.map { it.tunedHz })
+            r.stop()
+        } finally {
+            Engine.impl = engineBefore
+        }
+    }
+
     @Test fun locationAreaByMode() {
         assertEquals("5-33", TetrapolCell(laMode = 0, rswId = 5, bsId = 33).locationArea)
         assertEquals("33", TetrapolCell(laMode = 1, rswId = 5, bsId = 33).locationArea)

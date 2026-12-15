@@ -1923,6 +1923,12 @@ es Satélite
 fr Satellite
 pt Satélite
 zh 卫星
+@ UKW
+en FM
+es FM
+fr FM
+pt FM
+zh FM
 @ Analog-Radio
 en Analog radio
 es Radio analógica
@@ -4689,12 +4695,6 @@ es Grabador automático
 fr Enregistreur auto
 pt Gravador automático
 zh 自动录制
-@ UKW
-en FM
-es FM
-fr FM
-pt FM
-zh FM
 @ Wettersat.
 en Weather sat.
 es Sat. meteo
@@ -8425,6 +8425,18 @@ es Red Tetrapol: país, red, zona, celda, parámetros de radio. Sin llamadas ni 
 fr Réseau Tetrapol : pays, réseau, zone, cellule, paramètres radio. Sans appels ni abonnés.
 pt Rede Tetrapol: país, rede, área, célula, parâmetros de rádio. Sem chamadas nem usuários.
 zh Tetrapol 网络显示：国家、网络、区域、小区、无线参数。不含通话和用户。
+@ Suche läuft · prüfe {0}
+en Searching · checking {0}
+es Buscando · comprobando {0}
+fr Recherche · vérification de {0}
+pt Procurando · verificando {0}
+zh 正在搜索 · 检查 {0}
+@ Suche läuft · Fenster {0} von {1}
+en Searching · window {0} of {1}
+es Buscando · ventana {0} de {1}
+fr Recherche · fenêtre {0} sur {1}
+pt Procurando · janela {0} de {1}
+zh 正在搜索 · 窗口 {0}/{1}
 @ Zelle im Inselbetrieb
 en Cell in isolated operation
 es Celda en funcionamiento aislado
@@ -8443,6 +8455,42 @@ es Sin portadora Tetrapol
 fr Pas de porteuse Tetrapol
 pt Sem portadora Tetrapol
 zh 无 Tetrapol 载波
+@ Suche
+en Search
+es Búsqueda
+fr Recherche
+pt Busca
+zh 搜索
+@ Schrittweise
+en Step by step
+es Paso a paso
+fr Pas à pas
+pt Passo a passo
+zh 逐步
+@ Sieht sich den Bereich im Spektrum an, prüft jeden Träger einmal mit dem Decoder und listet alle.
+en Looks at the range in the spectrum, checks every carrier once with the decoder and lists them all.
+es Mira el rango en el espectro, comprueba cada portadora una vez con el decodificador y las lista todas.
+fr Examine la plage dans le spectre, vérifie chaque porteuse une fois avec le décodeur et les liste toutes.
+pt Examina a faixa no espectro, verifica cada portadora uma vez com o decodificador e lista todas.
+zh 在频谱中查看该范围，用解码器逐一检查每个载波一次，并全部列出。
+@ Gefundene Träger ({0})
+en Carriers found ({0})
+es Portadoras encontradas ({0})
+fr Porteuses trouvées ({0})
+pt Portadoras encontradas ({0})
+zh 已发现的载波（{0}）
+@ {0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync
+en {0} windows ({1} not measured) in {2} s, {3} carriers in sync
+es {0} ventanas ({1} sin medir) en {2} s, {3} portadoras sincronizadas
+fr {0} fenêtres ({1} non mesurées) en {2} s, {3} porteuses synchronisées
+pt {0} janelas ({1} sem medição) em {2} s, {3} portadoras sincronizadas
+zh {0} 个窗口（{1} 个未测量），用时 {2} 秒，{3} 个载波已同步
+@ {0} Fenster in {1} s, davon {2} Träger in Sync
+en {0} windows in {1} s, {2} carriers in sync
+es {0} ventanas en {1} s, {2} portadoras sincronizadas
+fr {0} fenêtres en {1} s, {2} porteuses synchronisées
+pt {0} janelas em {1} s, {2} portadoras sincronizadas
+zh {0} 个窗口，用时 {1} 秒，{2} 个载波已同步
 @ {0} Rahmen · {1} Systeminformationen · {2} Prüfsummenfehler · Ablage {3} Hz
 en {0} frames · {1} system information · {2} checksum errors · offset {3} Hz
 es {0} tramas · {1} informaciones de sistema · {2} errores de suma de control · desvío {3} Hz
@@ -8479,6 +8527,24 @@ es Busca con la separación de canales desde la primera hasta la última frecuen
 fr Recherche au pas de canal de la première à la dernière fréquence et s’arrête à la première cellule.
 pt Busca no espaçamento de canais da primeira à última frequência e para na primeira célula.
 zh 按信道间隔从第一个频率搜索到最后一个频率，在找到第一个小区时停止。
+@ kein Tetrapol-Rahmen erkannt
+en no Tetrapol frames found
+es no se encontraron tramas Tetrapol
+fr aucune trame Tetrapol trouvée
+pt nenhum quadro Tetrapol encontrado
+zh 未发现 Tetrapol 帧
+@ Träger in Sync, kein Rundsendekanal
+en Carrier in sync, no broadcast channel
+es Portadora sincronizada, sin canal de difusión
+fr Porteuse synchronisée, pas de canal de diffusion
+pt Portadora sincronizada, sem canal de difusão
+zh 载波已同步，无广播信道
+@ Steuerkanal, Kennung nicht bestätigt
+en Control channel, identity not confirmed
+es Canal de control, identidad no confirmada
+fr Canal de contrôle, identité non confirmée
+pt Canal de controle, identidade não confirmada
+zh 控制信道，标识未确认
 @ Land {0} · Netz {1}
 en Country {0} · network {1}
 es País {0} · red {1}

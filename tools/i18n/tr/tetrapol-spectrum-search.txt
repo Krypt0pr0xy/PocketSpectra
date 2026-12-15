@@ -1,0 +1,66 @@
+#1700
+en Searching · checking {0}
+es Buscando · comprobando {0}
+fr Recherche · vérification de {0}
+pt Procurando · verificando {0}
+zh 正在搜索 · 检查 {0}
+#1701
+en Searching · window {0} of {1}
+es Buscando · ventana {0} de {1}
+fr Recherche · fenêtre {0} sur {1}
+pt Procurando · janela {0} de {1}
+zh 正在搜索 · 窗口 {0}/{1}
+#1702
+en Search
+es Búsqueda
+fr Recherche
+pt Busca
+zh 搜索
+#1703
+en Step by step
+es Paso a paso
+fr Pas à pas
+pt Passo a passo
+zh 逐步
+#1704
+en Looks at the range in the spectrum, checks every carrier once with the decoder and lists them all.
+es Mira el rango en el espectro, comprueba cada portadora una vez con el decodificador y las lista todas.
+fr Examine la plage dans le spectre, vérifie chaque porteuse une fois avec le décodeur et les liste toutes.
+pt Examina a faixa no espectro, verifica cada portadora uma vez com o decodificador e lista todas.
+zh 在频谱中查看该范围，用解码器逐一检查每个载波一次，并全部列出。
+#1705
+en Carriers found ({0})
+es Portadoras encontradas ({0})
+fr Porteuses trouvées ({0})
+pt Portadoras encontradas ({0})
+zh 已发现的载波（{0}）
+#1707
+en {0} windows in {1} s, {2} carriers in sync
+es {0} ventanas en {1} s, {2} portadoras sincronizadas
+fr {0} fenêtres en {1} s, {2} porteuses synchronisées
+pt {0} janelas em {1} s, {2} portadoras sincronizadas
+zh {0} 个窗口，用时 {1} 秒，{2} 个载波已同步
+#1708
+en no Tetrapol frames found
+es no se encontraron tramas Tetrapol
+fr aucune trame Tetrapol trouvée
+pt nenhum quadro Tetrapol encontrado
+zh 未发现 Tetrapol 帧
+#1709
+en Carrier in sync, no broadcast channel
+es Portadora sincronizada, sin canal de difusión
+fr Porteuse synchronisée, pas de canal de diffusion
+pt Portadora sincronizada, sem canal de difusão
+zh 载波已同步，无广播信道
+#1710
+en Control channel, identity not confirmed
+es Canal de control, identidad no confirmada
+fr Canal de contrôle, identité non confirmée
+pt Canal de controle, identidade não confirmada
+zh 控制信道，标识未确认
+#1706
+en {0} windows ({1} not measured) in {2} s, {3} carriers in sync
+es {0} ventanas ({1} sin medir) en {2} s, {3} portadoras sincronizadas
+fr {0} fenêtres ({1} non mesurées) en {2} s, {3} porteuses synchronisées
+pt {0} janelas ({1} sem medição) em {2} s, {3} portadoras sincronizadas
+zh {0} 个窗口（{1} 个未测量），用时 {2} 秒，{3} 个载波已同步
