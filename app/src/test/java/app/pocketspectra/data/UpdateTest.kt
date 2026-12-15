@@ -52,6 +52,27 @@ class UpdateTest {
         assertEquals(-3, again.correctionFor("rtl_tcp 192.168.1.20:1234, Tuner R820T"))
     }
 
+    /**
+     * Before 1.18.0 the tab was "lastTab" (Voice, DAB+, ADS-B, 433 MHz, Digital, Extras): DAB+
+     * and ADS-B users start in Digital on their decoder, not on the sensors.
+     */
+    @Test fun oldTabOpensItsDecoderInDigital() {
+        val prefs = ctx.getSharedPreferences("pocketspectra", Context.MODE_PRIVATE)
+        for ((tab, view, mode) in listOf(
+            Triple(0, "analog", "ISM"), Triple(1, "digital", "DAB"), Triple(2, "digital", "ADSB"),
+            Triple(3, "digital", "ISM"), Triple(4, "digital", "ISM"), Triple(5, "extras", "ISM"),
+        )) {
+            prefs.edit().clear().putInt("lastTab", tab).commit()
+            val p = Prefs(ctx)
+            assertEquals("lastTab $tab", view, p.mainView)
+            assertEquals("lastTab $tab", mode, p.digitalMode)
+        }
+        // 1.18.0 to 1.18.4: "mainTab" (Analog, Digital, DAB+, ADS-B, Extras)
+        prefs.edit().clear().putInt("mainTab", 3).putInt("lastTab", 1).commit()
+        assertEquals("digital", Prefs(ctx).mainView)
+        assertEquals("ADSB", Prefs(ctx).digitalMode)
+    }
+
     @Test fun memoriesSurviveExportAndImport() {
         val list = Demod.entries.mapIndexed { i, d ->
             Memory(1000L + i, "Kanal ${d.label} „ä“", 100_000_000L + i * 12_500, d, d.bandwidths.last(), if (i % 2 == 0) "Flugfunk" else "Allgemein", i % 3 != 0)

@@ -236,13 +236,14 @@ class Prefs(context: Context) {
      * 433 MHz, Digital, Extras).
      */
     var mainView: String
-        get() = p.getString("mainView", null) ?: when (
-            if (p.contains("mainTab")) p.getInt("mainTab", 0) else intArrayOf(0, 2, 3, 1, 1, 4).getOrElse(p.getInt("lastTab", 0)) { 0 }
-        ) { 0 -> "analog"; 1, 2, 3 -> "digital"; else -> "extras" }
+        get() = p.getString("mainView", null) ?: when (formerMainTab()) { 0 -> "analog"; 1, 2, 3 -> "digital"; else -> "extras" }
         set(v) = p.edit().putString("mainView", v).apply()
+    /** The tab of 1.18.0 ("mainTab"), or the one "lastTab" of older versions becomes. */
+    private fun formerMainTab(): Int =
+        if (p.contains("mainTab")) p.getInt("mainTab", 0) else intArrayOf(0, 2, 3, 1, 1, 4).getOrElse(p.getInt("lastTab", 0)) { 0 }
     /** Decoder chosen in Digital ("DAB", "ADSB", "ISM" … as ui.DIGITAL_MODES names them). */
     var digitalMode: String
-        get() = p.getString("digitalMode", null) ?: when (if (p.contains("mainTab")) p.getInt("mainTab", 0) else -1) { 2 -> "DAB"; 3 -> "ADSB"; else -> "ISM" }
+        get() = p.getString("digitalMode", null) ?: when (formerMainTab()) { 2 -> "DAB"; 3 -> "ADSB"; else -> "ISM" }
         set(v) = p.edit().putString("digitalMode", v).apply()
     /** Developer mode: a panel with the receiver's technical values above every screen. */
     var devMode: Boolean
