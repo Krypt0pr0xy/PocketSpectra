@@ -125,6 +125,10 @@ object NativeSdr {
     external fun setP25Decoder(on: Boolean)
     /** P25 site and decoder state, records separated by 0x1E, fields by 0x1F (see jni.cpp p25Poll). */
     external fun p25Poll(): ByteArray
+    /** MPT1327 control channel display on the complex channel samples (NFM 12.5 kHz). */
+    external fun setMpt1327Decoder(on: Boolean)
+    /** MPT1327 decoder state, fields separated by 0x1F (see jni.cpp mpt1327Poll). */
+    external fun mpt1327Poll(): ByteArray
     /** Sonde frames of all types, one per line: type|serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos (sats, battery empty = not sent) */
     /** 9600 Bd packet radio decoder (G3RUH) on the NFM receiver (25 kHz filter). */
     external fun setPacketDecoder(on: Boolean)
