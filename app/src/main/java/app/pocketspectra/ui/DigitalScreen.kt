@@ -311,13 +311,13 @@ private fun DecoderPresets(m: DigitalMode, freq: Long?) {
             )
         }
     }
-    if (edit) {
-        val a = Radio.analog.value
-        UserPresetDialog(
-            app.pocketspectra.data.BandPreset("", "", freq ?: m.range.first, a.demod, a.step, a.bandwidth, custom = true, decoder = m.id),
-            null, onDismiss = { edit = false },
-        )
-    }
+    if (edit) UserPresetDialog(decoderPresetDraft(m, freq), null, onDismiss = { edit = false })
+}
+
+/** A new quick-select entry for decoder [m] at [freq] (outside composition: reads the analog setting once). */
+private fun decoderPresetDraft(m: DigitalMode, freq: Long?): app.pocketspectra.data.BandPreset {
+    val a = Radio.analog.value
+    return app.pocketspectra.data.BandPreset("", "", freq ?: m.range.first, a.demod, a.step, a.bandwidth, custom = true, decoder = m.id)
 }
 
 /** Star: shows [id] (a decoder, or "band:…" for an analog band) as its own entry in the navigation. */
