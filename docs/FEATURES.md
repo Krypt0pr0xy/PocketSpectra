@@ -129,6 +129,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 - **Aufnahmen**: Ton (WAV) und Rohsignal, Speicherplatz, Teilen, Löschen.
 - **Rohsignal abspielen**, als wäre der Stick angeschlossen.
 - **Eigene Schnellwahl**: eigene Einträge (Frequenz, Modulation, Bandbreite, Schritt) für Analog und Pro, auch als Favorit unten; ebenso Frequenz-Einträge für die einstellbaren Digital-Decoder.
+- **Auto-Recorder**: Programme aus Schritten (Analog oder Decoder, Frequenz, Minuten, Satellit), von Hand, zu einer Uhrzeit oder beim nächsten Satelliten-Überflug gestartet, im Hintergrund; am Ende ein Bericht (HTML, als PDF druckbar) mit allen Resultaten.
 
 ## Einstellungen
 

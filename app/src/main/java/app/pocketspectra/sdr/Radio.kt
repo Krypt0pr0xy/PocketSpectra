@@ -311,6 +311,8 @@ data class Settings(
 @SuppressLint("StaticFieldLeak")
 object Radio : UsbConnector.Listener {
     private lateinit var app: Context
+    /** The app's private folder (reports of the auto recorder). */
+    val filesDir: java.io.File get() = app.filesDir
     lateinit var prefs: Prefs
         private set
     private lateinit var usb: UsbConnector

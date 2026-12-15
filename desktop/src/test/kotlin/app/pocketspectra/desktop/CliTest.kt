@@ -22,6 +22,18 @@ class CliTest {
         assertNull(Cli.parseFreq("-5M"))
     }
 
+    @Test
+    fun autorecSteps() {
+        val s = Cli.parseSteps("adsb:10,pager@466.075M:5,radio@100.6M:3")
+        assertEquals(3, s.size)
+        assertEquals(app.pocketspectra.sdr.RecStep(app.pocketspectra.sdr.Function.ADSB, null, null, 10), s[0])
+        assertEquals(466_075_000L, s[1].freq)
+        assertEquals(Demod.WFM, s[2].demod)
+        assertFailsWith<Cli.CliError> { Cli.parseSteps("adsb") }
+        assertFailsWith<Cli.CliError> { Cli.parseSteps("gibtsnicht:5") }
+        assertFailsWith<Cli.CliError> { Cli.parseSteps("pager@abc:5") }
+    }
+
     private fun check(vararg a: String) = Cli.check(Cli.parse(a.toList()))
 
     @Test

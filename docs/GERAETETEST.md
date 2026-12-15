@@ -134,6 +134,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **X-03** Rohsignal aufnehmen, teilen, löschen
 - [ ] **X-04** Rohsignal abspielen: passende Funktion startet ohne Stick
 - [ ] **X-05** Extras → Schnellwahl: „Aktuelle Einstellung“ speichern, erscheint in Analog und Pro; Stern → unten eigener Bereich, öffnet Analog mit Frequenz und Modulation; umbenennen, Favorit bleibt; löschen, Favorit weg; Digital → Pager: „+ Schnellwahl“ speichert die Frequenz, Chip erscheint und stellt nach Frequenzwechsel wieder zurück; Eintrag mit „Für: Pager“ steht nicht in Analog/Pro
+- [ ] **X-06** Extras → Auto-Recorder: „Neues Programm“ mit ADS-B 2 min und Pager 2 min, Start von Hand: Karte „Läuft“ zählt Resultate, Bildschirm aus, nach 4 min Bericht in der Liste; „Öffnen“ zeigt Übersicht und Inhalte, „PDF“ öffnet den Druckdialog (Als PDF speichern), Teilen geht; Stopp mittendrin schreibt einen Bericht „Von Hand gestoppt“; Programm mit Uhrzeit in 3 min: startet von selbst (App im Hintergrund, Bildschirm aus), Hinweis „Genaue Startzeit erlauben“ falls angezeigt; Programm „Satelliten-Überflug“ Meteor-M2-4: nächster Überflug wird angezeigt, Schalter „geplant“ an, nach dem Überflug Bericht mit Bild (oder Hinweis); während eines Programms eine andere Funktion von Hand starten: Programm endet mit Hinweis
 
 **Technik**
 - [ ] **T-01** 30 Minuten UKW im Hintergrund: keine Aussetzer, Akku normal

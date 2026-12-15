@@ -118,6 +118,11 @@ Aufbau der App (1.18.6). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Abspielen · Teilen · Löschen
     - Schnellwahl (eigene Einträge, für Analog oder einen Decoder)
       - Aktuelle Einstellung · Neu · Bearbeiten/Löschen · Reihenfolge · Stern = Favorit unten
+    - Auto-Recorder
+      - Programme: Neues Programm · Starten · Bearbeiten · Löschen · Schalter „geplant“
+        - Schritte (Funktion, Frequenz, Modulation, Satellit, Minuten) · Durchläufe · Start: von Hand / Uhrzeit / Satelliten-Überflug
+      - Läuft: Schritt, Restzeit, Resultate · Stopp
+      - Berichte: Öffnen · PDF · Teilen · Löschen
   - **Einstellungen**
     - Verstärkung (Gain)
       - Automatisch · fest

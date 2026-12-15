@@ -27,7 +27,12 @@ object Cli {
   pocketspectra                     Fenster (wie bisher)
   pocketspectra functions           Funktionen auflisten
   pocketspectra run <funktion> [Optionen]
+  pocketspectra autorec <schritte> [--server <h[:p]>] [--name <n>]
+                                    Auto-Recorder: Schritte nacheinander, am Ende ein HTML-Bericht
   pocketspectra help
+
+Schritte für autorec: funktion[@frequenz]:minuten, mit Komma getrennt
+  z. B. adsb:10,pager@466.075M:10,radio@100.6M:5
 
 Optionen für run:
   --freq <f>        Frequenz: 147.325M, 433.92M, 1090M, 145800k oder Hz
@@ -94,6 +99,7 @@ Beispiele:
             "help", "--help", "-h" -> { print(USAGE); exitProcess(0) }
             "functions" -> { Function.entries.filter { it != Function.IDLE }.forEach { println(it.name.lowercase()) }; exitProcess(0) }
             "run" -> {}
+            "autorec" -> { autorec(args.drop(1)); return }
             else -> fail("Unbekannter Befehl: ${args[0]}")
         }
         val o = parse(args.drop(1))
@@ -116,6 +122,50 @@ Beispiele:
     }
 
     private fun fail(msg: String): Nothing = throw CliError(msg)
+
+    /** "adsb:10,pager@466.075M:10" → steps. */
+    internal fun parseSteps(spec: String): List<app.pocketspectra.sdr.RecStep> = spec.split(',').filter { it.isNotBlank() }.map { part ->
+        val min = part.substringAfterLast(':', "").toIntOrNull()?.takeIf { it in 1..1440 } ?: fail("Minuten fehlen: $part")
+        val head = part.substringBeforeLast(':')
+        val name = head.substringBefore('@')
+        val fn = Function.entries.firstOrNull { it.name.equals(name, true) && it in app.pocketspectra.sdr.AutoRecorder.STEP_FUNCTIONS && it != Function.WXSAT }
+            ?: fail("Unbekannte Funktion: $name")
+        val freq = if ('@' in head) parseFreq(head.substringAfter('@')) ?: fail("Frequenz nicht lesbar: $head") else app.pocketspectra.sdr.AutoRecorder.defaultFreq(fn)
+        app.pocketspectra.sdr.RecStep(fn, if (app.pocketspectra.sdr.AutoRecorder.tunable(fn)) freq else null, if (fn == Function.RADIO) Demod.WFM else null, min)
+    }
+
+    /** Runs a program of steps with the auto recorder and prints the report's path. */
+    private fun autorec(a: List<String>) {
+        val spec = a.firstOrNull { !it.startsWith("--") } ?: fail("Schritte fehlen")
+        val steps = parseSteps(spec)
+        val server = a.indexOf("--server").takeIf { it >= 0 }?.let { a.getOrNull(it + 1) ?: fail("Wert fehlt für --server") }
+        val name = a.indexOf("--name").takeIf { it >= 0 }?.let { a.getOrNull(it + 1) } ?: "CLI"
+        System.setProperty("java.awt.headless", "true")
+        useCliProfile()
+        PocketSpectraApp.start(androidx.compose.ui.platform.DesktopContext.app)
+        app.pocketspectra.sdr.AutoRecorder.load()
+        val restoreSource = Radio.source.value
+        server?.let { s -> Radio.setSource(true, s.substringBefore(':'), s.substringAfter(':', "").toIntOrNull() ?: 1234) }
+        try {
+            Engine.setAudioMuted(true)
+            val rec = app.pocketspectra.sdr.AutoRecorder
+            Runtime.getRuntime().addShutdownHook(Thread { rec.stop(); Thread.sleep(3000) })
+            rec.start(app.pocketspectra.sdr.RecPlan(System.currentTimeMillis(), name, steps))
+            var last = ""
+            while (rec.live.value != null) {
+                Thread.sleep(1000)
+                rec.live.value?.let { l ->
+                    val t = "schritt ${l.step + 1}/${steps.size} ${rec.stepLabel(steps[l.step])} resultate=${l.results}"
+                    if (t != last) { System.err.println(t); last = t }
+                }
+            }
+            println(rec.lastReport.value?.file?.absolutePath ?: "kein Bericht")
+        } finally {
+            if (server != null) Radio.setSource(restoreSource.network, restoreSource.host, restoreSource.port)
+        }
+        Thread.sleep(300)
+        exitProcess(0)
+    }
 
     internal fun parse(a: List<String>): Opts {
         val fnName = a.firstOrNull() ?: fail("Funktion fehlt (pocketspectra functions)")
