@@ -170,6 +170,8 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         see("D-07", "D-STAR")
         see("D-08", "YSF")
         see("D-09", "M17")
+        see("D-12", "NXDN48")
+        see("D-12", "NXDN96")
         see("E-13", "Ganzes Spektrum", icon = true)
         // the own range: its chip, then start, end, raster and the estimate of one pass
         see("D-11", "Eigener Bereich")
@@ -182,6 +184,28 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
             if (compose.onAllNodes(hasText(r) and hasClickAction()).fetchSemanticsNodes().isEmpty()) missing += "D-11: chip $r"
         }
         see("D-11", "Stick-Fenster")
+        done()
+    }
+
+    /** D-12: NXDN shows who talks with the RAN, encrypted calls marked; a control channel shows its site. */
+    @Test fun nxdnShowsCallAndSite() {
+        start(Function.DIGIVOICE, Demod.NFM, 1)
+        val now = System.currentTimeMillis()
+        set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.NXDN48)
+        set(Radio.voice, "_calls", listOf(
+            app.pocketspectra.sdr.VoiceCall(app.pocketspectra.sdr.VoiceMode.NXDN48, now - 3_000, colorCode = 17, source = "4321", target = "77", freq = 438_206_250),
+            app.pocketspectra.sdr.VoiceCall(app.pocketspectra.sdr.VoiceMode.NXDN48, now - 90_000, now - 80_000, colorCode = 1, source = "65000", target = "3", group = false, encrypted = true),
+        ))
+        set(Radio.voice, "_nxdnSite", app.pocketspectra.sdr.NxdnSite(56, 2, 1234, 56, now))
+        compose.waitForIdle()
+        see("D-12", "TG 77")
+        see("D-12", "RAN 17")
+        see("D-12", "Steuerkanal")
+        see("D-12", "System 1234")
+        see("D-12", "VERSCHLÜSSELT")
+        set(Radio.voice, "_calls", emptyList<app.pocketspectra.sdr.VoiceCall>())
+        set(Radio.voice, "_nxdnSite", null)
+        set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
         done()
     }
 

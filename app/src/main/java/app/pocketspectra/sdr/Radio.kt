@@ -3655,7 +3655,7 @@ object Radio : UsbConnector.Listener {
         }
     }
 
-    /** Switches between DMR, dPMR, D-STAR, System Fusion and M17. */
+    /** Switches between DMR, dPMR, NXDN48, NXDN96, D-STAR, System Fusion and M17. */
     fun setVoiceMode(m: VoiceMode) {
         _voiceMode.value = m
         prefs.voiceMode = m.name
@@ -3685,8 +3685,8 @@ object Radio : UsbConnector.Listener {
     val voiceBw: StateFlow<Int> = _voiceBw
 
     /**
-     * Channel filter: the user's choice, or automatically DMR 12.5 kHz, dPMR 8 kHz, D-STAR 8 kHz, M17 10 kHz,
-     * System Fusion 12.5 kHz (best in the host tests: narrower cuts the signal, above all one
+     * Channel filter: the user's choice, or automatically DMR 12.5 kHz, dPMR 8 kHz, NXDN48 8 kHz, NXDN96
+     * 12.5 kHz, D-STAR 8 kHz, M17 10 kHz, System Fusion 12.5 kHz (best in the host tests: narrower cuts the signal, above all one
      * that is off its frequency; wider lets in noise and neighbours).
      */
     fun voiceFilter() = _voiceBw.value.takeIf { it > 0 } ?: _voiceMode.value.filter
@@ -3713,7 +3713,7 @@ object Radio : UsbConnector.Listener {
         _voiceRate.value = Engine.sampleRate()
     }
 
-    /** NFM (channel filter by mode) with the decoder on the discriminator; speech via mbelib (DMR/dPMR) or codec2 (M17), D-STAR/YSF silent. */
+    /** NFM (channel filter by mode) with the decoder on the discriminator; speech via mbelib (DMR/dPMR/NXDN) or codec2 (M17), D-STAR/YSF silent. */
     fun startDigitalVoice() {
         if (!ensureDevice(Function.DIGIVOICE)) return
         switchTo(Function.DIGIVOICE)
@@ -3742,6 +3742,11 @@ object Radio : UsbConnector.Listener {
         return when (_voiceMode.value) {
             VoiceMode.DMR -> amateur + VoiceBand("PMR446", 446_106_250, 446_193_750, 12_500) + around
             VoiceMode.DPMR -> listOf(VoiceBand("PMR446", 446_103_125, 446_196_875, 6_250), around)
+            // NXDN is mostly professional (business bands, too wide to search at once): the amateur
+            // repeater segments, where NXDN repeaters share the DMR channels; NXDN48 on the 6.25 kHz
+            // raster, which finds the 12.5 kHz channels as well
+            VoiceMode.NXDN48 -> amateur.map { it.copy(raster = 6_250) } + around
+            VoiceMode.NXDN96 -> amateur + around
             // D-STAR, System Fusion and M17 are amateur systems: the repeater segments already offered
             // for DMR (repeaters of all of them share them), no band of their own was researched
             VoiceMode.DSTAR, VoiceMode.YSF, VoiceMode.M17 -> amateur + around

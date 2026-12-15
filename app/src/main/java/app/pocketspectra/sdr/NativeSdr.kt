@@ -79,7 +79,7 @@ object NativeSdr {
     external fun setToneSquelch(mode: Int, value: Int)
     /** heard signalling: [CTCSS tone index or -1, DCS code (negative = inverted) or 0] */
     external fun toneHeard(): IntArray
-    /** Sync words of the digital voice decoders found so far: DMR, dPMR, D-STAR, System Fusion; M17 frames that passed their checks (channel scan) */
+    /** Sync words of the digital voice decoders found so far: DMR, dPMR, D-STAR, System Fusion; M17 and NXDN frames that passed their checks (channel scan) */
     external fun voiceSyncs(): Long
     external fun setHwFrequency(hz: Long)
     external fun centerFrequency(): Long
@@ -102,6 +102,8 @@ object NativeSdr {
     /** DMR / dPMR decoders on the NFM discriminator; their speech replaces the FM audio. */
     external fun setDmrDecoder(on: Boolean)
     external fun setDpmrDecoder(on: Boolean)
+    /** NXDN decoder on the NFM discriminator: [baud] 2400 (NXDN48), 4800 (NXDN96), 0 off; its speech replaces the FM audio. */
+    external fun setNxdnDecoder(baud: Int)
     /** Signalling decoder on the NFM discriminator, without voice: 0 off, 1 D-STAR, 2 System Fusion (YSF). */
     external fun setSignallingDecoder(which: Int)
     /** M17 decoder on the NFM discriminator; its Codec 2 speech replaces the FM audio. */
@@ -111,6 +113,7 @@ object NativeSdr {
      * D-STAR: S|V/H/E|MY|suffix|UR|RPT1|RPT2|latitude|longitude|text
      * System Fusion: Y|V/H/E|source|destination|downlink|uplink|data type|call mode|DG-ID
      * M17: M|V/H/E|source|destination|type|CAN|encrypted|signed|latitude|longitude|originator|reflector|text
+     * NXDN: N|V/H/E|RAN|source|destination|group|encrypted|EFR  NXDN control channel: Q|RAN|category|system code|site code
      */
     external fun digitalVoicePoll(): String
     /** VDL2 frames: records 0x1E, fields 0x1F: src|srcType|dst|dstType|kind|acars|reg|label|flight|text|level */

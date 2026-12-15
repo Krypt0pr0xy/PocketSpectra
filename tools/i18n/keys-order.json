@@ -6794,5 +6794,13 @@
 [
 "Auto-Recorder",
 "ui/ExtrasScreen.kt:60"
+],
+[
+"NXDN48 (6,25 kHz) und NXDN96 (12,5 kHz): wer mit wem spricht, RAN und Sprache.",
+"ui/DigitalVoiceScreen.kt:100"
+],
+[
+"NXDN-Bündelfunk: Standort aus den Rundsendungen. Die App folgt den Sprechkanälen nicht.",
+"ui/DigitalVoiceScreen.kt:421"
 ]
 ]

@@ -52,6 +52,7 @@ interface EngineApi {
     fun setVdl2Decoder(on: Boolean)
     fun setDmrDecoder(on: Boolean)
     fun setDpmrDecoder(on: Boolean)
+    fun setNxdnDecoder(baud: Int)
     fun setSignallingDecoder(which: Int)
     fun setM17Decoder(on: Boolean)
     fun digitalVoicePoll(): String
@@ -184,6 +185,7 @@ object Engine : EngineApi {
     override fun setVdl2Decoder(on: Boolean) = impl.setVdl2Decoder(on)
     override fun setDmrDecoder(on: Boolean) = impl.setDmrDecoder(on)
     override fun setDpmrDecoder(on: Boolean) = impl.setDpmrDecoder(on)
+    override fun setNxdnDecoder(baud: Int) = impl.setNxdnDecoder(baud)
     override fun setSignallingDecoder(which: Int) = impl.setSignallingDecoder(which)
     override fun setM17Decoder(on: Boolean) = impl.setM17Decoder(on)
     override fun digitalVoicePoll(): String = impl.digitalVoicePoll()
@@ -300,6 +302,7 @@ object Engine : EngineApi {
         override fun setVdl2Decoder(on: Boolean) = NativeSdr.setVdl2Decoder(on)
         override fun setDmrDecoder(on: Boolean) = NativeSdr.setDmrDecoder(on)
         override fun setDpmrDecoder(on: Boolean) = NativeSdr.setDpmrDecoder(on)
+        override fun setNxdnDecoder(baud: Int) = NativeSdr.setNxdnDecoder(baud)
         override fun setSignallingDecoder(which: Int) = NativeSdr.setSignallingDecoder(which)
         override fun setM17Decoder(on: Boolean) = NativeSdr.setM17Decoder(on)
         override fun digitalVoicePoll(): String = NativeSdr.digitalVoicePoll()
