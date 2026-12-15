@@ -6794,5 +6794,9 @@
 [
 "Auto-Recorder",
 "ui/ExtrasScreen.kt:60"
+],
+[
+"Stick wird zurückgesetzt …",
+"sdr/Radio.kt:782"
 ]
 ]

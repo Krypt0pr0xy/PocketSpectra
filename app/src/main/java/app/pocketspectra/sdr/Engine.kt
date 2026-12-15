@@ -19,6 +19,7 @@ interface EngineApi {
     fun netBytes(): Long
     fun isStreamError(): Boolean
     fun msSinceData(): Int
+    fun usbReset(fd: Int): Int
     fun overruns(): Long
     fun takeLevel(): DoubleArray
     fun isLost(): Boolean
@@ -151,6 +152,7 @@ object Engine : EngineApi {
     override fun netBytes(): Long = impl.netBytes()
     override fun isStreamError(): Boolean = impl.isStreamError()
     override fun msSinceData(): Int = impl.msSinceData()
+    override fun usbReset(fd: Int): Int = impl.usbReset(fd)
     override fun overruns(): Long = impl.overruns()
     override fun takeLevel(): DoubleArray = impl.takeLevel()
     override fun isLost(): Boolean = impl.isLost()
@@ -267,6 +269,7 @@ object Engine : EngineApi {
         override fun netBytes(): Long = NativeSdr.netBytes()
         override fun isStreamError(): Boolean = NativeSdr.isStreamError()
         override fun msSinceData(): Int = NativeSdr.msSinceData()
+        override fun usbReset(fd: Int): Int = NativeSdr.usbReset(fd)
         override fun overruns(): Long = NativeSdr.overruns()
         override fun takeLevel(): DoubleArray = NativeSdr.takeLevel()
         override fun isLost(): Boolean = NativeSdr.isLost()
