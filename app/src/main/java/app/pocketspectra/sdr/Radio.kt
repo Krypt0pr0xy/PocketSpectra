@@ -3602,7 +3602,9 @@ object Radio : UsbConnector.Listener {
                 override suspend fun check(hz: Long): CarrierCheck<TetrapolCell> {
                     onMain {
                         _tetrapolFreq.value = hz
-                        tuneShown(hz)  // inside the window: only the NCO moves
+                        // inside the window only the NCO moves, unless a factory calibration table
+                        // has a line where the channel would sit: then Engine::analogTune retunes the stick
+                        tuneShown(hz)
                         tetrapol.start(hz, timing.pollMs)
                     }
                     val check = TetrapolCheck(timing)
