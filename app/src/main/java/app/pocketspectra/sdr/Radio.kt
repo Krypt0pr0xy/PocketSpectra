@@ -2656,12 +2656,13 @@ object Radio : UsbConnector.Listener {
 
     /**
      * Stores a quick-select entry of the user's own. [old]: the entry it replaces (edit), null =
-     * new. The name is its key (favourites refer to it): a second entry of the same name replaces
-     * the first. Returns false for an empty name or one of a built-in entry.
+     * new. The name is its key (favourites refer to it). Returns false for an empty name, one of a
+     * built-in entry or one of another own entry (it would be lost without a word).
      */
     fun saveUserPreset(p: BandPreset, old: BandPreset? = null): Boolean {
         val name = p.nameDe.trim()
         if (name.isEmpty() || BAND_PRESETS.any { it.nameDe == name || it.name == name }) return false
+        if (userPresetNameTaken(name, old)) return false
         val n = p.copy(nameDe = name, hintDe = p.hintDe.trim(), custom = true, hf = p.freq < 24_000_000)
         val list = _userPresets.value
         val at = list.indexOfFirst { it.nameDe == (old?.nameDe ?: name) }
@@ -2675,6 +2676,10 @@ object Radio : UsbConnector.Listener {
         if (n.decoder != null) DigitalNav.removeFavorite(bandFavoriteKey(n))  // a decoder entry is no analog band
         return true
     }
+
+    /** Another of the user's entries in [list] has [name]; [old]: the entry being edited, its own name stays free. */
+    fun userPresetNameTaken(name: String, old: BandPreset? = null, list: List<BandPreset> = _userPresets.value): Boolean =
+        name.trim().let { n -> list.any { it.nameDe == n && it.nameDe != old?.nameDe } }
 
     /** Removes one of the user's quick-select entries (and its place in the navigation). */
     fun deleteUserPreset(p: BandPreset) {
@@ -3325,20 +3330,20 @@ object Radio : UsbConnector.Listener {
 
     /**
      * Steps from the tuned carrier upwards in 25 kHz steps to [toHz] and stays on the first carrier
-     * whose SYNC decodes. A carrier with bursts gets more time than an empty one.
+     * whose SYNC decodes; the next round starts at [fromHz] (the band's start). A carrier with
+     * bursts gets more time than an empty one.
      */
-    fun searchTetra(toHz: Long) {
+    fun searchTetra(toHz: Long, fromHz: Long = _tetraFreq.value) {
         if (_function.value != Function.TETRA) startTetra()
         if (_function.value != Function.TETRA) return
         tetraSearch?.cancel()
         _tetraSearching.value = true
         syncTunerWhole()
         tetraSearch = scope.launch {
-            val start = _tetraFreq.value
-            var f = start
+            var f = _tetraFreq.value
             // round after round until a cell is found or the search is stopped
             while (isActive) {
-                if (f > toHz) f = start
+                if (f > toHz) f = fromHz
                 // each step on the main thread, where leaving TETRA cancels the search: a step
                 // either runs before that or not at all (never retunes the next function)
                 val stepped = withContext(Dispatchers.Main) {
@@ -3358,7 +3363,7 @@ object Radio : UsbConnector.Listener {
                     if (waited >= 750 && st.bursts == 0L) break  // nothing like TETRA here
                 }
                 if (tetra.cell.value.valid) break
-                f += 25_000
+                f = nextSearchHz(f, 25_000, fromHz, toHz)
             }
             withContext(Dispatchers.Main) {
                 if (!isActive) return@withContext  // the canceller reset the state already
@@ -3369,6 +3374,12 @@ object Radio : UsbConnector.Listener {
             }
         }
     }
+
+    /**
+     * The search's next frequency after [f]: one [step] up, past [toHz] back to [fromHz]. Started
+     * at the band's end, a round so goes through the band instead of retuning the same carrier.
+     */
+    internal fun nextSearchHz(f: Long, step: Long, fromHz: Long, toHz: Long): Long = (f + step).let { if (it > toHz) fromHz else it }
 
     // ------------------------------------------------------------------ Tetrapol (own decoder, network display)
 

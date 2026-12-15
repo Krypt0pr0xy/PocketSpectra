@@ -344,7 +344,7 @@ private fun GenericSpectrum(m: DigitalMode, active: Boolean, freq: Long?) {
     // SSB decoders (SSTV, FT8): the audio lies above the dial; the marker shows that band and a
     // tap on a signal puts the dial below it
     val off = m.dialOffsetHz()
-    val tune = m.tune?.let { t -> { hz: Long -> t(hz - off) } }
+    val tune = m.tune?.let { t -> { hz: Long -> t(tapDialHz(hz, off)) } }
     SpectrumWaterfall(
         modifier = Modifier.fillMaxWidth().height(110.dp),
         active = active,
@@ -357,6 +357,13 @@ private fun GenericSpectrum(m: DigitalMode, active: Boolean, freq: Long?) {
         snapToSignal = tune != null,
         snapFromHz = (freq ?: 0L) + off,
         onTap = if (active && tune != null) tune else null,
-        onDrag = if (active && tune != null) ({ d -> Radio.frequencyOf(m.main)?.let { tune(it + d) } }) else null,
+        // a drag moves the dial itself: no offset, or every drag event would shift it by another one
+        onDrag = m.tune?.takeIf { active }?.let { t -> { d: Long -> Radio.frequencyOf(m.main)?.let { t(dragDialHz(it, d)) } } },
     )
 }
+
+/** Dial frequency for a tap on a signal at [hz]: SSB decoders hear it [offHz] above the dial. */
+internal fun tapDialHz(hz: Long, offHz: Int): Long = hz - offHz
+
+/** Dial frequency after a drag by [d] from the dial [dialHz]: the dial moves by [d] only. */
+internal fun dragDialHz(dialHz: Long, d: Long): Long = dialHz + d
