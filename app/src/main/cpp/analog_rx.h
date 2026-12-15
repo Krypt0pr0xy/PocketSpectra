@@ -13,6 +13,7 @@
 #include "pager_multi.h"
 #include "dmr.h"
 #include "dpmr.h"
+#include "nxdn.h"
 #include <functional>
 #include <memory>
 #include "rds.h"
@@ -140,6 +141,13 @@ public:
     // dPMR decoder (PMR446 digital), same voice path as DMR
     void setDpmrDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !dpmrOn_.load()) dpmr.reset(); dpmrOn_.store(on); }
     DpmrDecoder dpmr;
+    // NXDN decoder, same voice path as DMR: baud 2400 (NXDN48), 4800 (NXDN96), 0 = off
+    void setNxdnDecoder(int baud) {
+        std::lock_guard<std::mutex> l(mtx_);
+        if (baud > 0 && (!nxdnOn_.load() || nxdn.rate() != baud)) nxdn.setRate(baud);
+        nxdnOn_.store(baud > 0);
+    }
+    NxdnDecoder nxdn;
     // Morse decoder on the CW audio before the AGC; text is taken with cw.poll().
     void setCwDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !cwOn_.load()) cw.reset(); cwOn_.store(on); }
     CwDecoder cw{kCwPitch};
@@ -186,9 +194,9 @@ public:
     // NFM via noise quieting, AM/AM-Sync via carrier coherence; other modes: quality -1.
     const SignalDetector& detector() const { return det_; }
     void rdsReset() { std::lock_guard<std::mutex> l(mtx_); rds_.reset(); }
-    // another station: a dPMR call of the old one ends, its IDs are not taken over (the other
+    // another station: a dPMR or NXDN call of the old one ends, its IDs are not taken over (the other
     // voice decoders end a call by themselves within 0.5 s)
-    void voiceRetuned() { std::lock_guard<std::mutex> l(mtx_); dpmr.retuned(); dmr.retuned(); }
+    void voiceRetuned() { std::lock_guard<std::mutex> l(mtx_); dpmr.retuned(); dmr.retuned(); nxdn.retuned(); }
     // Lines marked by hand, relative to the stick centre: removed from the channel, also inside its
     // passband, but not in the guard around the tuned carrier (automatic lines are never given here,
     // see spur_filter.h). resHz: frequency resolution of the spectrum the lines were measured in.
@@ -283,6 +291,7 @@ private:
     std::atomic<bool> vdl2On_{false};
     std::atomic<bool> dmrOn_{false};
     std::atomic<bool> dpmrOn_{false};
+    std::atomic<bool> nxdnOn_{false};
     std::atomic<bool> cwOn_{false};
     std::vector<float> cwBuf_;
     std::atomic<int> dmrPlaySlot_{0};

@@ -480,7 +480,7 @@ void Engine::setHwFrequency(int64_t hz) {
 // and the DC spike of the stick stays outside the channel.
 int64_t Engine::analogTune(int64_t hz) {
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
-    if (hz != analogTuned_) {  // new station: forget the old RDS data and a dPMR call
+    if (hz != analogTuned_) {  // new station: forget the old RDS data and a dPMR or NXDN call
         analog.rdsReset();
         analog.voiceRetuned();
     }
