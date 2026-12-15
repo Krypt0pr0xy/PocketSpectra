@@ -1923,6 +1923,278 @@ es Satélite
 fr Satellite
 pt Satélite
 zh 卫星
+@ UKW
+en FM
+es FM
+fr FM
+pt FM
+zh FM
+@ Analog-Radio
+en Analog radio
+es Radio analógica
+fr Radio analogique
+pt Rádio analógico
+zh 模拟收音
+@ Sensoren
+en Sensors
+es Sensores
+fr Capteurs
+pt Sensores
+zh 传感器
+@ Fax
+@ Sonden
+en Sondes
+es Sondas
+fr Sondes
+pt Sondas
+zh 探空仪
+@ DMR / dPMR / M17
+@ Für Überflüge braucht es den Standort (im Satelliten-Bildschirm).
+en Passes need your location (in the satellite screen).
+es Para los pasos se necesita la ubicación (en la pantalla de satélites).
+fr Les passages nécessitent la position (dans l’écran Satellites).
+pt As passagens precisam da localização (na tela de satélites).
+zh 过境预测需要位置（在卫星界面中设置）。
+@ Kein passender Überflug in den nächsten 3 Tagen.
+en No suitable pass in the next 3 days.
+es Ningún paso adecuado en los próximos 3 días.
+fr Aucun passage adapté dans les 3 prochains jours.
+pt Nenhuma passagem adequada nos próximos 3 dias.
+zh 未来 3 天内没有合适的过境。
+@ Die Startzeit ist vorbei.
+en The start time has passed.
+es La hora de inicio ya pasó.
+fr L’heure de début est passée.
+pt O horário de início já passou.
+zh 开始时间已过。
+@ Ein Programm „Von Hand“ startet mit der Starttaste.
+en A “Manual” program starts with the start button.
+es Un programa «Manual» se inicia con el botón de inicio.
+fr Un programme « Manuel » démarre avec le bouton de lancement.
+pt Um programa “Manual” inicia com o botão de iniciar.
+zh “手动”程序通过开始按钮启动。
+@ Programm beendet
+en Program finished
+es Programa terminado
+fr Programme terminé
+pt Programa concluído
+zh 程序已完成
+@ Abgebrochen: eine andere Funktion wurde von Hand gestartet
+en Aborted: another function was started by hand
+es Interrumpido: se inició otra función a mano
+fr Interrompu : une autre fonction a été lancée manuellement
+pt Interrompido: outra função foi iniciada manualmente
+zh 已中止：手动启动了其他功能
+@ Von Hand gestoppt
+en Stopped by hand
+es Detenido a mano
+fr Arrêté manuellement
+pt Parado manualmente
+zh 已手动停止
+@ Fehler: {0}
+en Error: {0}
+es Error: {0}
+fr Erreur : {0}
+pt Erro: {0}
+zh 错误：{0}
+@ Von Hand unterbrochen
+en Interrupted by hand
+es Interrumpido a mano
+fr Interrompu manuellement
+pt Interrompido manualmente
+zh 已手动中断
+@ Stick-Fehler: {0}
+en Stick error: {0}
+es Error del stick: {0}
+fr Erreur de la clé : {0}
+pt Erro do stick: {0}
+zh 接收棒错误：{0}
+@ Stick nicht verbunden
+en Stick not connected
+es Stick no conectado
+fr Clé non connectée
+pt Stick não conectado
+zh 接收棒未连接
+@ Die Funktion ist nicht gestartet (Stick?)
+en The function did not start (stick?)
+es La función no se inició (¿stick?)
+fr La fonction n’a pas démarré (clé ?)
+pt A função não iniciou (stick?)
+zh 功能未启动（接收棒？）
+@ , Handy weicht {0} ms ab
+en , phone differs by {0} ms
+es , el teléfono difiere {0} ms
+fr , le téléphone diffère de {0} ms
+pt , o telefone difere {0} ms
+zh ，手机偏差 {0} ms
+@ Zeit empfangen: {0} UTC
+en Time received: {0} UTC
+es Hora recibida: {0} UTC
+fr Heure reçue : {0} UTC
+pt Hora recebida: {0} UTC
+zh 收到时间：{0} UTC
+@ Suchlauf nicht fertig geworden
+en Scan did not finish
+es La búsqueda no terminó
+fr La recherche n’a pas abouti
+pt A busca não terminou
+zh 扫描未完成
+@ Steuerkanal: {0}, System {1}, Codewörter gut {2}, schlecht {3}
+en Control channel: {0}, system {1}, codewords good {2}, bad {3}
+es Canal de control: {0}, sistema {1}, palabras código buenas {2}, malas {3}
+fr Canal de contrôle : {0}, système {1}, mots de code bons {2}, mauvais {3}
+pt Canal de controle: {0}, sistema {1}, palavras-código boas {2}, ruins {3}
+zh 控制信道：{0}，系统 {1}，码字正确 {2}，错误 {3}
+@ ja
+en yes
+es sí
+fr oui
+pt sim
+zh 是
+@ nein
+en no
+es no
+fr non
+pt não
+zh 否
+@ Kein Träger gefunden
+en No carrier found
+es No se encontró portadora
+fr Aucune porteuse trouvée
+pt Nenhuma portadora encontrada
+zh 未找到载波
+@ Rahmen
+en frames
+es tramas
+fr trames
+pt quadros
+zh 帧
+@ Farbe
+en colour
+es color
+fr couleur
+pt cor
+zh 色码
+@ verschlüsselt
+en encrypted
+es cifrado
+fr chiffré
+pt criptografado
+zh 已加密
+@ Land {0} Netz {1} BS {2}
+en Country {0} network {1} BS {2}
+es País {0} red {1} BS {2}
+fr Pays {0} réseau {1} BS {2}
+pt País {0} rede {1} BS {2}
+zh 国家 {0} 网络 {1} 基站 {2}
+@ Auto-Recorder: {0}, {1}
+en Auto recorder: {0}, {1}
+es Grabador automático: {0}, {1}
+fr Enregistreur auto : {0}, {1}
+pt Gravador automático: {0}, {1}
+zh 自动录制：{0}，{1}
+@ Start {0}, Ende {1}, Dauer {2}
+en Start {0}, end {1}, duration {2}
+es Inicio {0}, fin {1}, duración {2}
+fr Début {0}, fin {1}, durée {2}
+pt Início {0}, fim {1}, duração {2}
+zh 开始 {0}，结束 {1}，时长 {2}
+@ Quelle: {0}
+en Source: {0}
+es Fuente: {0}
+fr Source : {0}
+pt Fonte: {0}
+zh 信号源：{0}
+@ Übersicht
+en Overview
+es Resumen
+fr Aperçu
+pt Visão geral
+zh 概览
+@ Schritt
+en Step
+es Paso
+fr Pas
+pt Passo
+zh 步进
+@ Funktion
+en Function
+es Función
+fr Fonction
+pt Função
+zh 功能
+@ Frequenz
+en Frequency
+es Frecuencia
+fr Fréquence
+pt Frequência
+zh 频率
+@ Dauer
+en Duration
+es Duración
+fr Durée
+pt Duração
+zh 时长
+@ Resultate
+en Results
+es Resultados
+fr Résultats
+pt Resultados
+zh 结果
+@ SNR Ø / max
+en SNR avg / max
+es SNR prom. / máx.
+fr SNR moy. / max
+pt SNR méd. / máx.
+zh SNR 平均 / 最大
+@ Pegel Ø
+en Level avg
+es Nivel prom.
+fr Niveau moy.
+pt Nível méd.
+zh 电平平均
+@ {0} Resultate insgesamt
+en {0} results in total
+es {0} resultados en total
+fr {0} résultats au total
+pt {0} resultados no total
+zh 共 {0} 条结果
+@ Übersteuerung bis {0} %
+en Overload up to {0} %
+es Saturación hasta {0} %
+fr Saturation jusqu’à {0} %
+pt Saturação até {0} %
+zh 过载最高 {0} %
+@ Nichts empfangen
+en Nothing received
+es No se recibió nada
+fr Rien reçu
+pt Nada recebido
+zh 未收到任何内容
+@ Zeit
+en Time
+es Hora
+fr Heure
+pt Hora
+zh 时间
+@ Inhalt
+en Content
+es Contenido
+fr Contenu
+pt Conteúdo
+zh 内容
+@ … und {0} weitere
+en … and {0} more
+es … y {0} más
+fr … et {0} de plus
+pt … e mais {0}
+zh … 以及另外 {0} 条
+@ USB-Stick
+en USB stick
+es Stick USB
+fr Clé USB
+pt Stick USB
+zh USB 接收棒
 @ FIFO-Fehler: {0}
 en FIFO error: {0}
 es Error de FIFO: {0}
@@ -2109,6 +2381,12 @@ es El stick no responde
 fr La clé ne répond pas
 pt O stick não responde
 zh 接收器无响应
+@ Stick wird zurückgesetzt …
+en Resetting the stick …
+es Reiniciando el stick …
+fr Réinitialisation de la clé …
+pt Reiniciando o stick …
+zh 正在重置接收器 …
 @ Unter {0} antwortet kein rtl_tcp-Server. Stimmt der Port?
 en No rtl_tcp server answers at {0}. Is the port correct?
 es Ningún servidor rtl_tcp responde en {0}. ¿Es correcto el puerto?
@@ -3318,6 +3596,336 @@ es a %.1f km
 fr à %.1f km
 pt a %.1f km
 zh 距离 %.1f km
+@ jeder Überflug
+en every pass
+es cada paso
+fr chaque passage
+pt cada passagem
+zh 每次过境
+@ täglich
+en daily
+es diario
+fr quotidien
+pt diário
+zh 每天
+@ Start von Hand
+en Started by hand
+es Inicio manual
+fr Lancement manuel
+pt Início manual
+zh 手动启动
+@ Start {0}
+en Start {0}
+es Inicio {0}
+fr Début {0}
+pt Início {0}
+zh 开始 {0}
+@ Uhrzeit {0} (nicht geplant)
+en Time {0} (not planned)
+es Hora {0} (no programado)
+fr Heure {0} (non planifié)
+pt Horário {0} (não agendado)
+zh 时间 {0}（未计划）
+@ Überflug {0}: Start {1}
+en Pass {0}: start {1}
+es Paso {0}: inicio {1}
+fr Passage {0} : début {1}
+pt Passagem {0}: início {1}
+zh 过境 {0}：开始 {1}
+@ Überflug {0} (nicht geplant)
+en Pass {0} (not planned)
+es Paso {0} (no programado)
+fr Passage {0} (non planifié)
+pt Passagem {0} (não agendada)
+zh 过境 {0}（未计划）
+@ endlos
+en endless
+es sin fin
+fr sans fin
+pt sem fim
+zh 无限
+@ {0} Durchläufe
+en {0} runs
+es {0} pasadas
+fr {0} passes
+pt {0} execuções
+zh {0} 轮
+@ Ein Programm nimmt nacheinander mit Analog oder Decodern auf, auch mit ausgeschaltetem Bildschirm, und schreibt am Ende einen Bericht mit allen Resultaten (HTML, als PDF druckbar).
+en A program records one step after the other with analog or decoders, also with the screen off, and writes a report with all results at the end (HTML, printable as PDF).
+es Un programa graba paso a paso con analógico o decodificadores, también con la pantalla apagada, y al final escribe un informe con todos los resultados (HTML, imprimible como PDF).
+fr Un programme enregistre étape par étape en analogique ou avec des décodeurs, même écran éteint, et rédige à la fin un rapport avec tous les résultats (HTML, imprimable en PDF).
+pt Um programa grava passo a passo com analógico ou decodificadores, também com a tela desligada, e no fim gera um relatório com todos os resultados (HTML, imprimível como PDF).
+zh 程序依次使用模拟或解码器录制（屏幕关闭时也可），结束时生成包含全部结果的报告（HTML，可打印为 PDF）。
+@ Läuft: {0}
+en Running: {0}
+es En curso: {0}
+fr En cours : {0}
+pt Em execução: {0}
+zh 运行中：{0}
+@ Durchlauf {0}
+en Run {0}
+es Pasada {0}
+fr Passe {0}
+pt Execução {0}
+zh 第 {0} 轮
+@ Schritt {0}/{1}
+en Step {0}/{1}
+es Paso {0}/{1}
+fr Étape {0}/{1}
+pt Etapa {0}/{1}
+zh 步骤 {0}/{1}
+@ noch {0} · {1} Resultate
+en {0} left · {1} results
+es quedan {0} · {1} resultados
+fr reste {0} · {1} résultats
+pt faltam {0} · {1} resultados
+zh 剩余 {0} · {1} 条结果
+@ Android erlaubt keine genauen Startzeiten: geplante Programme können einige Minuten zu spät beginnen.
+en Android does not allow exact start times: planned programs can start a few minutes late.
+es Android no permite horas de inicio exactas: los programas planificados pueden empezar unos minutos tarde.
+fr Android n’autorise pas d’heures de début exactes : les programmes planifiés peuvent démarrer quelques minutes en retard.
+pt O Android não permite horários exatos: programas agendados podem começar alguns minutos atrasados.
+zh Android 不允许精确的开始时间：计划的程序可能会晚几分钟开始。
+@ Genaue Startzeit erlauben
+en Allow exact start time
+es Permitir hora de inicio exacta
+fr Autoriser l’heure de début exacte
+pt Permitir horário exato
+zh 允许精确开始时间
+@ Programme
+en Programs
+es Programas
+fr Programmes
+pt Programas
+zh 程序
+@ Neues Programm
+en New program
+es Nuevo programa
+fr Nouveau programme
+pt Novo programa
+zh 新建程序
+@ Noch keine Programme.
+en No programs yet.
+es Todavía no hay programas.
+fr Aucun programme pour l’instant.
+pt Ainda não há programas.
+zh 暂无程序。
+@ geplant
+en planned
+es planificado
+fr planifié
+pt agendado
+zh 已计划
+@ Jetzt starten
+en Start now
+es Empezar ahora
+fr Démarrer maintenant
+pt Iniciar agora
+zh 立即开始
+@ Bearbeiten
+en Edit
+es Editar
+fr Modifier
+pt Editar
+zh 编辑
+@ Löschen
+en Delete
+es Borrar
+fr Supprimer
+pt Excluir
+zh 删除
+@ Berichte
+en Reports
+es Informes
+fr Rapports
+pt Relatórios
+zh 报告
+@ Noch keine Berichte.
+en No reports yet.
+es Todavía no hay informes.
+fr Aucun rapport pour l’instant.
+pt Ainda não há relatórios.
+zh 暂无报告。
+@ Programm löschen?
+en Delete program?
+es ¿Eliminar programa?
+fr Supprimer le programme ?
+pt Excluir programa?
+zh 删除程序？
+@ Öffnen
+en Open
+es Abrir
+fr Ouvrir
+pt Abrir
+zh 打开
+@ Teilen
+en Share
+es Compartir
+fr Partager
+pt Compartilhar
+zh 分享
+@ Bericht löschen?
+en Delete report?
+es ¿Eliminar informe?
+fr Supprimer le rapport ?
+pt Excluir relatório?
+zh 删除报告？
+@ Programm bearbeiten
+en Edit program
+es Editar programa
+fr Modifier le programme
+pt Editar programa
+zh 编辑程序
+@ Name
+en Name
+es Nombre
+fr Nom
+pt Nome
+zh 名称
+@ Schritte
+en Steps
+es Pasos
+fr Étapes
+pt Etapas
+zh 步骤
+@ ganzer Überflug
+en whole pass
+es paso completo
+fr passage entier
+pt passagem inteira
+zh 整个过境
+@ Nach oben
+en Move up
+es Subir
+fr Monter
+pt Subir
+zh 上移
+@ Schritt hinzufügen
+en Add step
+es Añadir paso
+fr Ajouter une étape
+pt Adicionar etapa
+zh 添加步骤
+@ Durchläufe
+en Runs
+es Pasadas
+fr Passes
+pt Execuções
+zh 轮数
+@ Start
+en Start
+es Iniciar
+fr Démarrer
+pt Iniciar
+zh 开始
+@ Von Hand
+en Manual
+es Manual
+fr Manuel
+pt Manual
+zh 手动
+@ Uhrzeit
+en Time
+es Hora
+fr Heure
+pt Horário
+zh 定时
+@ Satelliten-Überflug
+en Satellite pass
+es Paso de satélite
+fr Passage de satellite
+pt Passagem de satélite
+zh 卫星过境
+@ Heute
+en Today
+es Hoy
+fr Aujourd’hui
+pt Hoje
+zh 今天
+@ Morgen
+en Tomorrow
+es Mañana
+fr Demain
+pt Amanhã
+zh 明天
+@ Übermorgen
+en Day after tomorrow
+es Pasado mañana
+fr Après-demain
+pt Depois de amanhã
+zh 后天
+@ Uhrzeit (HH:MM)
+en Time (HH:MM)
+es Hora (HH:MM)
+fr Heure (HH:MM)
+pt Horário (HH:MM)
+zh 时间（HH:MM）
+@ Jeden Tag wiederholen
+en Repeat every day
+es Repetir cada día
+fr Répéter chaque jour
+pt Repetir todos os dias
+zh 每天重复
+@ Mindesthöhe über dem Horizont
+en Minimum elevation above the horizon
+es Elevación mínima sobre el horizonte
+fr Élévation minimale au-dessus de l’horizon
+pt Elevação mínima acima do horizonte
+zh 最低仰角
+@ Nächster Überflug: {0}, {1}° hoch, {2} min
+en Next pass: {0}, {1}° high, {2} min
+es Próximo paso: {0}, {1}° de altura, {2} min
+fr Prochain passage : {0}, {1}° de haut, {2} min
+pt Próxima passagem: {0}, {1}° de altura, {2} min
+zh 下次过境：{0}，最高 {1}°，{2} 分钟
+@ Jeden Überflug aufnehmen
+en Record every pass
+es Grabar cada paso
+fr Enregistrer chaque passage
+pt Gravar cada passagem
+zh 录制每次过境
+@ Für geplante Starts muss der Stick angesteckt bleiben (oder der rtl_tcp-Server laufen).
+en For planned starts the stick must stay plugged in (or the rtl_tcp server running).
+es Para inicios planificados el stick debe seguir conectado (o el servidor rtl_tcp en marcha).
+fr Pour les lancements planifiés, la clé doit rester branchée (ou le serveur rtl_tcp actif).
+pt Para inícios agendados o stick deve ficar conectado (ou o servidor rtl_tcp em execução).
+zh 计划启动时接收棒必须保持插入（或 rtl_tcp 服务器保持运行）。
+@ Speichern
+en Save
+es Guardar
+fr Enregistrer
+pt Salvar
+zh 保存
+@ Frequenz (MHz)
+en Frequency (MHz)
+es Frecuencia (MHz)
+fr Fréquence (MHz)
+pt Frequência (MHz)
+zh 频率（MHz）
+@ Modulation
+en Modulation
+es Modulación
+fr Modulation
+pt Modulação
+zh 调制方式
+@ Dauer (Minuten)
+en Duration (minutes)
+es Duración (minutos)
+fr Durée (minutes)
+pt Duração (minutos)
+zh 时长（分钟）
+@ Im Programm „Satelliten-Überflug“ dauert der Schritt den ganzen Überflug.
+en In a “Satellite pass” program the step lasts the whole pass.
+es En un programa «Paso de satélite» el paso dura todo el paso del satélite.
+fr Dans un programme « Passage de satellite », l’étape dure tout le passage.
+pt Num programa “Passagem de satélite” a etapa dura a passagem inteira.
+zh 在“卫星过境”程序中，该步骤持续整个过境。
+@ Übernehmen
+en Apply
+es Aplicar
+fr Appliquer
+pt Aplicar
+zh 应用
 @ Vereinfachter Bandplan für Deutschland / IARU Region 1. Tippen stellt Frequenz und Modulation im Radio ein.
 en Simplified band plan for Germany / IARU Region 1. A tap sets frequency and modulation in the radio.
 es Plan de bandas simplificado para Alemania / IARU Región 1. Al tocar se ajustan frecuencia y modulación en la radio.
@@ -3643,18 +4251,6 @@ es AGC del stick
 fr CAG de la clé
 pt AGC do stick
 zh 接收器 AGC
-@ Funktion
-en Function
-es Función
-fr Fonction
-pt Função
-zh 功能
-@ Frequenz
-en Frequency
-es Frecuencia
-fr Fréquence
-pt Frequência
-zh 频率
 @ Stick-Mitte
 en Stick centre
 es Centro del stick
@@ -3721,20 +4317,6 @@ es Batería
 fr Batterie
 pt Bateria
 zh 电池
-@ Sensoren
-en Sensors
-es Sensores
-fr Capteurs
-pt Sensores
-zh 传感器
-@ DMR / dPMR / M17
-@ Fax
-@ Sonden
-en Sondes
-es Sondas
-fr Sondes
-pt Sondas
-zh 探空仪
 @ fest
 en fixed
 es fija
@@ -4107,12 +4689,12 @@ es Grabaciones
 fr Enregistrements
 pt Gravações
 zh 录音
-@ UKW
-en FM
-es FM
-fr FM
-pt FM
-zh FM
+@ Auto-Recorder
+en Auto recorder
+es Grabador automático
+fr Enregistreur auto
+pt Gravador automático
+zh 自动录制
 @ Wettersat.
 en Weather sat.
 es Sat. meteo
@@ -4299,12 +4881,6 @@ es Terminar imagen
 fr Terminer l’image
 pt Terminar imagem
 zh 结束图像
-@ Jetzt starten
-en Start now
-es Empezar ahora
-fr Démarrer maintenant
-pt Iniciar agora
-zh 立即开始
 @ Linker Rand
 en Left edge
 es Borde izquierdo
@@ -4401,12 +4977,6 @@ es Introducir frecuencia
 fr Saisir la fréquence
 pt Digitar frequência
 zh 输入频率
-@ Löschen
-en Delete
-es Borrar
-fr Supprimer
-pt Excluir
-zh 删除
 @ Bereich: {0} – {1} MHz
 en Range: {0} – {1} MHz
 es Rango: {0} – {1} MHz
@@ -4827,12 +5397,6 @@ es Aún no hay canales. Con «+» guardas la frecuencia actual junto con la modu
 fr Aucun canal pour l’instant. Avec « + », vous enregistrez la fréquence actuelle avec la modulation.
 pt Nenhum canal ainda. Com “+” você salva a frequência atual junto com a modulação.
 zh 还没有频道。点“+”保存当前频率及调制方式。
-@ Bearbeiten
-en Edit
-es Editar
-fr Modifier
-pt Editar
-zh 编辑
 @ ☑ = beim Speicher-Scan dabei
 en ☑ = included in the memory scan
 es ☑ = incluido en el escaneo de memorias
@@ -4857,18 +5421,6 @@ es Guardar canal
 fr Enregistrer le canal
 pt Salvar canal
 zh 保存频道
-@ Speichern
-en Save
-es Guardar
-fr Enregistrer
-pt Salvar
-zh 保存
-@ Name
-en Name
-es Nombre
-fr Nom
-pt Nome
-zh 名称
 @ Gruppe
 en Group
 es Grupo
@@ -4947,18 +5499,6 @@ es Identidad del sistema aún no recibida
 fr Identité du système pas encore reçue
 pt Identidade do sistema ainda não recebida
 zh 尚未收到系统识别码
-@ ja
-en yes
-es sí
-fr oui
-pt sim
-zh 是
-@ nein
-en no
-es no
-fr non
-pt não
-zh 否
 @ Kanalart
 en Channel type
 es Tipo de canal
@@ -5634,12 +6174,6 @@ es Bajar frecuencia
 fr Fréquence moins
 pt Baixar frequência
 zh 频率减
-@ Start
-en Start
-es Iniciar
-fr Démarrer
-pt Iniciar
-zh 开始
 @ Frequenz hoch
 en Frequency up
 es Subir frecuencia
@@ -5658,12 +6192,6 @@ es Escáner
 fr Scanner
 pt Scanner
 zh 扫描
-@ Modulation
-en Modulation
-es Modulación
-fr Modulation
-pt Modulação
-zh 调制方式
 @ Squelch: 
 en Squelch: 
 es Squelch: 
@@ -5778,12 +6306,6 @@ es Tu stick se desvía aprox. {0} ppm ({1} emisoras). ¿Aplicar la corrección?
 fr Ta clé est décalée d’env. {0} ppm ({1} stations). Appliquer la correction ?
 pt Seu stick está desviado aprox. {0} ppm ({1} emissoras). Aplicar a correção?
 zh 你的接收棒偏差约 {0} ppm（{1} 个电台）。应用校正？
-@ Übernehmen
-en Apply
-es Aplicar
-fr Appliquer
-pt Aplicar
-zh 应用
 @ Nein danke
 en No thanks
 es No, gracias
@@ -6115,12 +6637,6 @@ es Reproducir
 fr Lire
 pt Reproduzir
 zh 播放
-@ Teilen
-en Share
-es Compartir
-fr Partager
-pt Compartilhar
-zh 分享
 @ Aufnahme teilen
 en Share recording
 es Compartir grabación
@@ -6692,12 +7208,6 @@ es Umbral
 fr Seuil
 pt Limiar
 zh 阈值
-@ Von Hand
-en Manual
-es Manual
-fr Manuel
-pt Manual
-zh 手动
 @ Nachlauf
 en Hang time
 es Espera
@@ -7326,12 +7836,6 @@ es Pulsos
 fr Impulsions
 pt Pulsos
 zh 脉冲
-@ Dauer
-en Duration
-es Duración
-fr Durée
-pt Duração
-zh 时长
 @ Versatz
 en Offset
 es Desviación
@@ -7837,12 +8341,6 @@ es Área de localización {0}
 fr Zone de localisation {0}
 pt Área de localização {0}
 zh 位置区 {0}
-@ verschlüsselt
-en encrypted
-es cifrado
-fr chiffré
-pt criptografado
-zh 已加密
 @ Liest nur die offenen Kenndaten der Basisstation, keine Gespräche, Teilnehmer oder Kurznachrichten. Fremde Nachrichten abzuhören oder weiterzugeben ist in vielen Ländern verboten, in Deutschland strafbar (§ 5, § 27 TDDDG).
 en Reads only the base station’s open identity data, no calls, users or short messages. Listening to or passing on messages not meant for you is illegal in many countries, a criminal offence in Germany (§ 5, § 27 TDDDG).
 es Lee solo los datos abiertos de la estación base, sin llamadas, usuarios ni mensajes cortos. Escuchar o difundir mensajes ajenos está prohibido en muchos países y es delito en Alemania (§ 5, § 27 TDDDG).
@@ -8277,12 +8775,6 @@ es Aún no hay entradas propias.
 fr Pas encore d’entrées personnelles.
 pt Ainda sem entradas próprias.
 zh 还没有自定义条目。
-@ Nach oben
-en Move up
-es Subir
-fr Monter
-pt Subir
-zh 上移
 @ Nach unten
 en Move down
 es Bajar
@@ -8307,24 +8799,12 @@ es Nota (opcional)
 fr Remarque (facultatif)
 pt Nota (opcional)
 zh 备注（可选）
-@ Frequenz (MHz)
-en Frequency (MHz)
-es Frecuencia (MHz)
-fr Fréquence (MHz)
-pt Frequência (MHz)
-zh 频率（MHz）
 @ Für
 en For
 es Para
 fr Pour
 pt Para
 zh 用于
-@ Schritt
-en Step
-es Paso
-fr Pas
-pt Passo
-zh 步进
 @ Diesen Namen hat schon ein eingebauter Eintrag.
 en A built-in entry already has this name.
 es Una entrada integrada ya tiene este nombre.

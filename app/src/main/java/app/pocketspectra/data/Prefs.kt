@@ -288,6 +288,10 @@ class Prefs(context: Context) {
 
     /** Stored channels (memory list with groups). An entry that cannot be read is left out, the others stay. */
     /** The user's own quick-select entries (Extras → Schnellwahl), in their order. */
+    /** Programs of the auto recorder (JSON, see AutoRecorder.plansToJson). */
+    var recPlans: String
+        get() = p.getString("recPlans", "[]") ?: "[]"
+        set(v) = p.edit().putString("recPlans", v).apply()
     var userPresets: List<BandPreset>
         get() = runCatching { presetsFromJson(p.getString("userPresets", "[]")!!) }.getOrDefault(emptyList())
         set(v) = p.edit().putString("userPresets", presetsToJson(v)).apply()

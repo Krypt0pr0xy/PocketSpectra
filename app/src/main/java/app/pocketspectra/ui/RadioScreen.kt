@@ -29,8 +29,9 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.AssistChip
@@ -147,7 +148,7 @@ fun RadioScreen() {
                     } }
                     IconButton(onClick = { if (stored != null) memSheet = true else saveDialog = true }) {
                         Icon(
-                            if (stored != null) Icons.Default.Star else Icons.Default.StarBorder,
+                            if (stored != null) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                             tr("Kanal speichern"),
                             tint = if (stored != null) Warn else TextDim,
                         )
@@ -259,7 +260,7 @@ fun RadioScreen() {
                 Icon(if (active) Icons.Default.Stop else Icons.Default.PlayArrow, if (active) tr("Stopp") else tr("Start"), Modifier.size(32.dp))
             }
             FilledTonalButton(onClick = { memSheet = true }, modifier = Modifier.weight(1f).height(48.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
-                Icon(Icons.Default.Star, null, Modifier.size(18.dp))
+                Icon(Icons.Default.Bookmarks, null, Modifier.size(18.dp))
                 FitText(tr("Speicher"), Modifier.padding(start = 6.dp), maxSize = 15.sp)
             }
             FilledTonalButton(

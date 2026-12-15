@@ -211,7 +211,7 @@ internal fun UserPresetDialog(p: BandPreset, old: BandPreset?, onDismiss: () -> 
 }
 
 /** Hz as a plain MHz number for the input field ("145,5", "7,1"). */
-private fun mhzOf(hz: Long): String =
+internal fun mhzOf(hz: Long): String =
     java.math.BigDecimal(hz).movePointLeft(6).stripTrailingZeros().toPlainString().let {
         if (app.pocketspectra.i18n.I18n.locale.language == "en" || app.pocketspectra.i18n.I18n.locale.language == "zh") it else it.replace('.', ',')
     }

@@ -51,6 +51,8 @@ object NativeSdr {
     external fun isStreamError(): Boolean
     /** ms since the stick delivered data, -1 when not streaming. */
     external fun msSinceData(): Int
+    /** USB port reset of the stick behind [fd] (USBDEVFS_RESET); 0 = done, else -errno. Only with the engine closed. */
+    external fun usbReset(fd: Int): Int
     external fun overruns(): Long
     /** Input level since the last call: [clipped share, RMS dBFS, samples] (gain control). */
     external fun takeLevel(): DoubleArray
