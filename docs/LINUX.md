@@ -49,8 +49,11 @@ pocketspectra run adsb --json                             # Flugzeuge als JSON-Z
 pocketspectra run radio --freq 103.5M --demod WFM         # UKW mit Ton, RDS als Zeilen
 pocketspectra run ism --server 192.168.1.20               # Sensoren über einen rtl_tcp-Server
 pocketspectra run ism --file aufnahme.cu8 --center 433.92M --rate 250000   # Rohaufnahme statt Stick
+pocketspectra autorec adsb:10,pager@466.075M:10,radio@100.6M:5   # Auto-Recorder, am Ende HTML-Bericht
 pocketspectra help                                        # alle Optionen
 ```
+
+- **Auto-Recorder:** `autorec` nimmt die Schritte `funktion[@frequenz]:minuten` nacheinander auf (auch mit `--server`, `--name`) und gibt am Ende den Pfad des HTML-Berichts aus (im Profil `cli`, Ordner `files/autorec`). Programme mit Startzeit oder Satelliten-Überflug plant das Fenster (Extras → Auto-Recorder); dort läuft der Start, solange das Fenster offen ist.
 
 - **Ausgabe:** Jedes neue oder geänderte Ergebnis (Sensor, Funkruf, Flugzeug, Schiff, APRS-Paket, RDS, DAB+-Zustand …) ist eine Zeile auf der Standardausgabe; mit `--json` ein JSON-Objekt je Zeile (`t`, `type`, `data`). Ein Flugzeug erscheint einmal, wenn es zum ersten Mal gehört wird.
 - **Status:** Alle 10 s (`--status <n>`, 0 = aus) eine Zeile auf der Fehlerausgabe: Funktion, Stick, Mitte, Abtastrate, Pegel, Übersteuerung, Gain, SNR, Überläufe. Die Fehlerausgabe enthält auch das Protokoll.

@@ -311,6 +311,8 @@ data class Settings(
 @SuppressLint("StaticFieldLeak")
 object Radio : UsbConnector.Listener {
     private lateinit var app: Context
+    /** The app's private folder (reports of the auto recorder). */
+    val filesDir: java.io.File get() = app.filesDir
     lateinit var prefs: Prefs
         private set
     private lateinit var usb: UsbConnector
@@ -489,6 +491,8 @@ object Radio : UsbConnector.Listener {
     private var pendingDabScan = false
     private var resumeDab: DabStation? = null
     private var recoverJob: Job? = null
+    /** When a reconnect last got the USB stick back (a new failure soon after starts with a reset). */
+    private var lastUsbRecovery = 0L
     // settings, calibrator and AFC estimates are changed from the main thread, the poll loop and
     // the DAB job: every read-modify-write of them holds this lock (reentrant)
     private val calLock = Any()
@@ -700,6 +704,8 @@ object Radio : UsbConnector.Listener {
      */
     private fun recover(reason: String, resume: Function?, initial: Boolean = false) {
         if (recoverJob?.isActive == true) return
+        // a stick that fails again soon after a plain reopen gets the USB reset at once
+        var resetFirst = !initial && System.currentTimeMillis() - lastUsbRecovery < USB_REPEAT_MS
         if (resume != null && resume != Function.IDLE) {
             pendingFunction = resume
             if (resume == Function.DAB) resumeDab = _dab.value.current ?: resumeDab
@@ -730,6 +736,7 @@ object Radio : UsbConnector.Listener {
             withContext(Dispatchers.Main) { if (_function.value != Function.IDLE) switchTo(Function.IDLE, keepService) }
             RadioService.refresh(app)
             val started = System.currentTimeMillis()
+            var usbResets = 0  // a stick that does not come back is not reset endlessly
             var attempt = 0
             var askedPermission = false
             while (isActive && System.currentTimeMillis() - started < timeout) {
@@ -767,6 +774,19 @@ object Radio : UsbConnector.Listener {
                     }
                     continue
                 }
+                // recovery ladder (as in rtl-tcp-android): first a plain reopen; when that fails, or
+                // the stick failed again shortly after one, a USB port reset (USBDEVFS_RESET) first,
+                // which brought a stick back that stayed on the bus but delivered nothing
+                if (usbResetDue(initial, resetFirst, attempt, usbResets)) {
+                    resetFirst = false
+                    usbResets++
+                    val r = withContext(NonCancellable + Dispatchers.IO) {
+                        val fd = usb.open(d)
+                        if (fd < 0) -1 else Engine.usbReset(fd).also { usb.close() }
+                    }
+                    AppLog.w("USB-Reset des Sticks (${usbResets}.): ${if (r == 0) "ok" else "Fehler $r"}")
+                    if (r == 0) { _device.value = DeviceState.Reconnecting(attempt, tr("Stick wird zurückgesetzt …")); delay(1_500); continue }
+                }
                 _device.value = DeviceState.Reconnecting(attempt, reason)
                 // cancelled meanwhile: do not keep the stick open (closed inside the block, see above)
                 val opened = withContext(NonCancellable + Dispatchers.IO) {
@@ -775,6 +795,7 @@ object Radio : UsbConnector.Listener {
                 }
                 if (opened) {
                     AppLog.i("wieder verbunden nach $attempt Versuch(en), ${(System.currentTimeMillis() - started)} ms")
+                    lastUsbRecovery = System.currentTimeMillis()
                     handOver(self, usbToo = true)
                     return@launch
                 }
@@ -2082,7 +2103,8 @@ object Radio : UsbConnector.Listener {
     /** Where the found gain is stored: per mode, for DAB+ per channel (stations differ in strength). */
     private fun autoGainWhere(f: Function): String = when (f) {
         Function.DAB -> "DAB:" + _dab.value.channel
-        Function.RADIO -> "RADIO:" + _analog.value.demod.name  // UKW and CW lie in different bands
+        // UKW and CW lie in different bands; WFM under its own key since its profile (1.18.23): the old value was found for the analog window
+        Function.RADIO -> if (_analog.value.demod == Demod.WFM) "RADIO:UKW" else "RADIO:" + _analog.value.demod.name
         else -> f.name
     }
 
@@ -2110,7 +2132,7 @@ object Radio : UsbConnector.Listener {
         if (!Engine.loaded) return
         val s = _settings.value
         val f = _function.value
-        val profile = AutoGain.profileFor(f)
+        val profile = AutoGain.profileFor(f, _analog.value.demod)
         val gains = controlGains()
         autoGainDirect = directSamplingActive()
         if (s.gain != Engine.GAIN_AUTO || profile == null || gains.isEmpty() || _playback.value != null || autoGainDirect) {
@@ -4242,6 +4264,17 @@ object Radio : UsbConnector.Listener {
     private const val NET_PARK_MS = 30_000L             // idle time before the connection is closed
     private const val PENDING_MS = 120_000L             // a start waiting for the stick is forgotten after this
     private val BACKOFF_MS = longArrayOf(200, 400, 700, 1000, 1500, 2000)
+    /** A stick failing again within this time after a reconnect is reset right away. */
+    private const val USB_REPEAT_MS = 60_000L
+    internal const val MAX_USB_RESETS = 3
+
+    /**
+     * Whether this attempt of a reconnect resets the USB stick (#97): never on the first connection,
+     * else after a failed plain reopen ([attempt] 2 on) or at once ([resetFirst], the stick failed
+     * again soon after the last reconnect); at most [MAX_USB_RESETS] times per reconnect.
+     */
+    internal fun usbResetDue(initial: Boolean, resetFirst: Boolean, attempt: Int, resets: Int): Boolean =
+        !initial && (resetFirst || attempt >= 2) && resets < MAX_USB_RESETS
 }
 
 /**

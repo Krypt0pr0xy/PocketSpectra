@@ -9,6 +9,9 @@
 #include <string>
 #include <thread>
 #include <unistd.h>
+#include <cerrno>
+#include <sys/ioctl.h>
+#include <linux/usbdevice_fs.h>
 #include "engine.h"
 #include "ft8_rx.h"
 #include "packet.h"
@@ -142,6 +145,13 @@ JNIEXPORT jlongArray JNICALL FN(recordBytes)(JNIEnv* env, jobject) {
 JNIEXPORT jlong JNICALL FN(netBytes)(JNIEnv*, jobject) { return (jlong)E().netBytes(); }
 JNIEXPORT jboolean JNICALL FN(isStreamError)(JNIEnv*, jobject) { return E().streamError.load(); }
 JNIEXPORT jint JNICALL FN(msSinceData)(JNIEnv*, jobject) { return E().msSinceData(); }
+// USB port reset of a stick that stopped delivering (USBDEVFS_RESET on its usbfs descriptor, as
+// rtl-tcp-android's recovery and the host's stick_reset do): the device keeps its address, its
+// interfaces are bound again. 0 = done, otherwise -errno. The engine must be closed.
+JNIEXPORT jint JNICALL FN(usbReset)(JNIEnv*, jobject, jint fd) {
+    if (fd < 0) return -EBADF;
+    return ioctl(fd, USBDEVFS_RESET, 0) == 0 ? 0 : -errno;
+}
 JNIEXPORT jboolean JNICALL FN(isLost)(JNIEnv*, jobject) { return E().isLost(); }
 JNIEXPORT jlong JNICALL FN(overruns)(JNIEnv*, jobject) { return (jlong)E().overruns(); }
 

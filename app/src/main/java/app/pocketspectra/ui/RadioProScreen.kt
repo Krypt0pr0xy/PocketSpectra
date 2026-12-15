@@ -22,8 +22,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
@@ -162,7 +163,7 @@ fun RadioProScreen() {
                         FilledTonalIconButton(onClick = { Radio.tuneBy(a.step.toLong()) }) { Icon(Icons.Default.ChevronRight, tr("Frequenz hoch")) }
                         IconButton(onClick = { if (stored != null) memSheet = true else saveDialog = true }) {
                             Icon(
-                                if (stored != null) Icons.Default.Star else Icons.Default.StarBorder,
+                                if (stored != null) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                                 tr("Kanal speichern"),
                                 tint = if (stored != null) Warn else TextDim,
                             )

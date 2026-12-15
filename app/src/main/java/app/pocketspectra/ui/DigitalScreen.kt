@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -285,6 +286,8 @@ private fun DigitalFrame(m: DigitalMode) {
                 }
                 if (m.tune != null) DecoderPresets(m, freq)
             },
+            // closed (ADS-B and APRS start so): the star stays reachable
+            closedTrailing = { FavoriteStar(m.id, Modifier.size(36.dp)) },
         ) { m.spectrum?.invoke() ?: GenericSpectrum(m, active, freq) }
     }
     if (keypad) m.tune?.let { tune ->

@@ -6480,6 +6480,326 @@
 "ui/Mpt1327Screen.kt:127"
 ],
 [
+"Analog-Radio",
+"sdr/AutoRecorder.kt:192"
+],
+[
+"Für Überflüge braucht es den Standort (im Satelliten-Bildschirm).",
+"sdr/AutoRecorder.kt:275"
+],
+[
+"Kein passender Überflug in den nächsten 3 Tagen.",
+"sdr/AutoRecorder.kt:276"
+],
+[
+"Die Startzeit ist vorbei.",
+"sdr/AutoRecorder.kt:277"
+],
+[
+"Ein Programm „Von Hand“ startet mit der Starttaste.",
+"sdr/AutoRecorder.kt:278"
+],
+[
+"Programm beendet",
+"sdr/AutoRecorder.kt:331"
+],
+[
+"Abgebrochen: eine andere Funktion wurde von Hand gestartet",
+"sdr/AutoRecorder.kt:339"
+],
+[
+"Von Hand gestoppt",
+"sdr/AutoRecorder.kt:344"
+],
+[
+"Fehler: {0}",
+"sdr/AutoRecorder.kt:348"
+],
+[
+"Von Hand unterbrochen",
+"sdr/AutoRecorder.kt:378"
+],
+[
+"Stick-Fehler: {0}",
+"sdr/AutoRecorder.kt:381"
+],
+[
+"Stick nicht verbunden",
+"sdr/AutoRecorder.kt:382"
+],
+[
+"Die Funktion ist nicht gestartet (Stick?)",
+"sdr/AutoRecorder.kt:392"
+],
+[
+", Handy weicht {0} ms ab",
+"sdr/AutoRecorder.kt:513"
+],
+[
+"Zeit empfangen: {0} UTC",
+"sdr/AutoRecorder.kt:514"
+],
+[
+"Suchlauf nicht fertig geworden",
+"sdr/AutoRecorder.kt:529"
+],
+[
+"Steuerkanal: {0}, System {1}, Codewörter gut {2}, schlecht {3}",
+"sdr/AutoRecorder.kt:532"
+],
+[
+"Kein Träger gefunden",
+"sdr/AutoRecorder.kt:534"
+],
+[
+"Rahmen",
+"sdr/AutoRecorder.kt:560"
+],
+[
+"Farbe",
+"sdr/AutoRecorder.kt:569"
+],
+[
+"Land {0} Netz {1} BS {2}",
+"sdr/AutoRecorder.kt:570"
+],
+[
+"Auto-Recorder: {0}, {1}",
+"sdr/AutoRecorder.kt:605"
+],
+[
+"Start {0}, Ende {1}, Dauer {2}",
+"sdr/AutoRecorder.kt:615"
+],
+[
+"Quelle: {0}",
+"sdr/AutoRecorder.kt:616"
+],
+[
+"Übersicht",
+"sdr/AutoRecorder.kt:617"
+],
+[
+"Resultate",
+"sdr/AutoRecorder.kt:618"
+],
+[
+"SNR Ø / max",
+"sdr/AutoRecorder.kt:618"
+],
+[
+"Pegel Ø",
+"sdr/AutoRecorder.kt:618"
+],
+[
+"{0} Resultate insgesamt",
+"sdr/AutoRecorder.kt:626"
+],
+[
+"Übersteuerung bis {0} %",
+"sdr/AutoRecorder.kt:630"
+],
+[
+"Nichts empfangen",
+"sdr/AutoRecorder.kt:634"
+],
+[
+"Zeit",
+"sdr/AutoRecorder.kt:637"
+],
+[
+"Inhalt",
+"sdr/AutoRecorder.kt:637"
+],
+[
+"… und {0} weitere",
+"sdr/AutoRecorder.kt:644"
+],
+[
+"USB-Stick",
+"sdr/AutoRecorder.kt:663"
+],
+[
+"jeder Überflug",
+"ui/AutoRecorderScreen.kt:79"
+],
+[
+"täglich",
+"ui/AutoRecorderScreen.kt:79"
+],
+[
+"Start von Hand",
+"ui/AutoRecorderScreen.kt:81"
+],
+[
+"Start {0}",
+"ui/AutoRecorderScreen.kt:82"
+],
+[
+"Uhrzeit {0} (nicht geplant)",
+"ui/AutoRecorderScreen.kt:82"
+],
+[
+"Überflug {0}: Start {1}",
+"ui/AutoRecorderScreen.kt:85"
+],
+[
+"Überflug {0} (nicht geplant)",
+"ui/AutoRecorderScreen.kt:85"
+],
+[
+"endlos",
+"ui/AutoRecorderScreen.kt:92"
+],
+[
+"{0} Durchläufe",
+"ui/AutoRecorderScreen.kt:92"
+],
+[
+"Ein Programm nimmt nacheinander mit Analog oder Decodern auf, auch mit ausgeschaltetem Bildschirm, und schreibt am Ende einen Bericht mit allen Resultaten (HTML, als PDF druckbar).",
+"ui/AutoRecorderScreen.kt:118"
+],
+[
+"Läuft: {0}",
+"ui/AutoRecorderScreen.kt:127"
+],
+[
+"Durchlauf {0}",
+"ui/AutoRecorderScreen.kt:131"
+],
+[
+"Schritt {0}/{1}",
+"ui/AutoRecorderScreen.kt:132"
+],
+[
+"noch {0} · {1} Resultate",
+"ui/AutoRecorderScreen.kt:137"
+],
+[
+"Android erlaubt keine genauen Startzeiten: geplante Programme können einige Minuten zu spät beginnen.",
+"ui/AutoRecorderScreen.kt:151"
+],
+[
+"Genaue Startzeit erlauben",
+"ui/AutoRecorderScreen.kt:152"
+],
+[
+"Programme",
+"ui/AutoRecorderScreen.kt:159"
+],
+[
+"Neues Programm",
+"ui/AutoRecorderScreen.kt:162"
+],
+[
+"Noch keine Programme.",
+"ui/AutoRecorderScreen.kt:166"
+],
+[
+"geplant",
+"ui/AutoRecorderScreen.kt:176"
+],
+[
+"Berichte",
+"ui/AutoRecorderScreen.kt:188"
+],
+[
+"Noch keine Berichte.",
+"ui/AutoRecorderScreen.kt:189"
+],
+[
+"Programm löschen?",
+"ui/AutoRecorderScreen.kt:197"
+],
+[
+"Öffnen",
+"ui/AutoRecorderScreen.kt:223"
+],
+[
+"Bericht löschen?",
+"ui/AutoRecorderScreen.kt:233"
+],
+[
+"Programm bearbeiten",
+"ui/AutoRecorderScreen.kt:281"
+],
+[
+"Schritte",
+"ui/AutoRecorderScreen.kt:285"
+],
+[
+"ganzer Überflug",
+"ui/AutoRecorderScreen.kt:289"
+],
+[
+"Schritt hinzufügen",
+"ui/AutoRecorderScreen.kt:299"
+],
+[
+"Durchläufe",
+"ui/AutoRecorderScreen.kt:301"
+],
+[
+"Uhrzeit",
+"ui/AutoRecorderScreen.kt:310"
+],
+[
+"Satelliten-Überflug",
+"ui/AutoRecorderScreen.kt:315"
+],
+[
+"Heute",
+"ui/AutoRecorderScreen.kt:320"
+],
+[
+"Morgen",
+"ui/AutoRecorderScreen.kt:320"
+],
+[
+"Übermorgen",
+"ui/AutoRecorderScreen.kt:320"
+],
+[
+"Uhrzeit (HH:MM)",
+"ui/AutoRecorderScreen.kt:325"
+],
+[
+"Jeden Tag wiederholen",
+"ui/AutoRecorderScreen.kt:330"
+],
+[
+"Mindesthöhe über dem Horizont",
+"ui/AutoRecorderScreen.kt:344"
+],
+[
+"Nächster Überflug: {0}, {1}° hoch, {2} min",
+"ui/AutoRecorderScreen.kt:351"
+],
+[
+"Jeden Überflug aufnehmen",
+"ui/AutoRecorderScreen.kt:358"
+],
+[
+"Für geplante Starts muss der Stick angesteckt bleiben (oder der rtl_tcp-Server laufen).",
+"ui/AutoRecorderScreen.kt:363"
+],
+[
+"Dauer (Minuten)",
+"ui/AutoRecorderScreen.kt:427"
+],
+[
+"Im Programm „Satelliten-Überflug“ dauert der Schritt den ganzen Überflug.",
+"ui/AutoRecorderScreen.kt:435"
+],
+[
+"Auto-Recorder",
+"ui/ExtrasScreen.kt:60"
+],
+[
+"Stick wird zurückgesetzt …",
+"sdr/Radio.kt:782"
+],
+[
 "Doppelton",
 "sdr/ToneSignals.kt:28"
 ],

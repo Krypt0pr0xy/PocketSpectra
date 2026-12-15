@@ -615,6 +615,18 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         Radio.saveUserPreset(app.pocketspectra.data.BandPreset("ATIS Zürich", "", 125_725_000, app.pocketspectra.data.Demod.AM, 8_333, custom = true))
         compose.onNodeWithText("Schnellwahl").performClick()
     }
+    @Test fun extrasAutoRecorder() {
+        demo()
+        val rec = app.pocketspectra.sdr.AutoRecorder
+        rec.plans.value.forEach { rec.deletePlan(it.id) }
+        rec.savePlan(app.pocketspectra.sdr.RecPlan(1, "Abendrunde", listOf(
+            app.pocketspectra.sdr.RecStep(Function.ADSB, minutes = 10), app.pocketspectra.sdr.RecStep(Function.PAGER, 466_075_000, minutes = 10),
+            app.pocketspectra.sdr.RecStep(Function.RADIO, 100_600_000, app.pocketspectra.data.Demod.WFM, 5)), rounds = 3))
+        rec.savePlan(app.pocketspectra.sdr.RecPlan(2, "Wecker 6 Uhr", listOf(app.pocketspectra.sdr.RecStep(Function.DCF77, minutes = 5)),
+            start = app.pocketspectra.sdr.RecStart.TIME, at = System.currentTimeMillis() + 3_600_000, repeat = true, armed = true))
+        shot("g17d_extras_autorecorder") { app.pocketspectra.ui.AutoRecorderScreen() }
+        rec.plans.value.forEach { rec.deletePlan(it.id) }
+    }
     @Test fun antenna() = app(4, "g17_extras_antennen") { compose.onNodeWithText("Antennen").performClick() }
     @Test fun settings() { demo(); shot("g18_einstellungen") { app.pocketspectra.ui.SettingsSheet {} } }
     @Test fun recordings() {

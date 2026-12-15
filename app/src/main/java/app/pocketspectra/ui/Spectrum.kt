@@ -291,7 +291,7 @@ fun SpectrumWaterfall(
         Canvas(Modifier.matchParentSize()) {
             if (frame < 0) return@Canvas  // reading `frame` makes this redraw on every new spectrum
             val w = size.width
-            val specH = size.height * 0.45f
+            val specH = size.height * 2f / 3f  // spectrum 2 : waterfall 1
             val wfTop = specH
             val wfH = size.height - specH
 
@@ -324,6 +324,24 @@ fun SpectrumWaterfall(
                 val lx = (x - layout.size.width / 2f).coerceIn(0f, max(0f, w - layout.size.width))
                 drawText(layout, topLeft = Offset(lx, specH - layout.size.height - 2f))
                 t += tick
+            }
+
+            // level scale (dB of the FFT, relative to full scale): it follows the noise floor, so
+            // the numbers move with it; a line every 10 dB (20 dB in a low view), labels on the right
+            if (active) {
+                val lo = floor - 5f
+                val top = if (showBands) 17.dp.toPx() else 2.dp.toPx()
+                val stepDb = if (specH < 90.dp.toPx()) 20 else 10
+                var db = (kotlin.math.ceil(lo / stepDb) * stepDb).toInt()
+                while (db <= lo + DB_RANGE + 10f) {
+                    val y = specH - 14f - (db - lo) / (DB_RANGE + 10f) * (specH - 18f)
+                    if (y > top + 4f && y < specH - 16f) {
+                        drawLine(GridLine, Offset(0f, y), Offset(w, y), 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx())))
+                        val layout = measurer.measure("$db dB", labelStyle)
+                        drawText(layout, topLeft = Offset(w - layout.size.width - 2f, y - layout.size.height))
+                    }
+                    db += stepDb
+                }
             }
 
             // spectrum line
