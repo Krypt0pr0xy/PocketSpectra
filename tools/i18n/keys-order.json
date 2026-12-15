@@ -6354,5 +6354,17 @@
 [
 "Für",
 "ui/UserPresetsScreen.kt:161"
+],
+[
+"Sendet ICAO-Adresse und Rufzeichen an adsbdb.com (Typ, Kennzeichen, Route, Foto), ohne Foto dort die ICAO-Adresse an planespotters.net",
+"ui/AdsbScreen.kt:175"
+],
+[
+"Aus: nur, was die Flugzeuge senden. An: ICAO-Adresse und Rufzeichen gehen an adsbdb.com für Typ, Kennzeichen, Route und Foto; hat adsbdb kein Foto, geht die ICAO-Adresse an planespotters.net. Später: Radar → „Fotos & Details online“.",
+"ui/AdsbScreen.kt:382"
+],
+[
+"Foto: {0} / planespotters.net",
+"ui/AircraftDetail.kt:55"
 ]
 ]

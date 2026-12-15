@@ -32,7 +32,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **V-07** UKW: „Auto · 200 kHz“, Stereo bei starkem Sender; schwacher Sender: weich auf Mono
 - [ ] **V-08** Flugfunk AM neben der Frequenz: „AFC +… Hz“ erscheint, Ton klar
 - [ ] **V-09** NFM mit Rauschen: Rauschunterdrückung Mittel macht es leiser, Stimme bleibt
-- [ ] **V-10** UKW-Sender mit RDS: Name nach ca. 1 s, Radiotext folgt
+- [ ] **V-10** UKW-Sender mit RDS: Name nach ca. 1 s, Radiotext folgt; **(neu)** Sender mit wechselndem Namen (z. B. SRF 1, 101,5 MHz in der Ostschweiz) eine Minute hören: nur ganze Wörter oder „SRF 1 SG“, keine Mischungen wie „YEH 1 SG“ oder „BIAATT“
 - [ ] **V-11** Roter Punkt: „● REC“, nach Stopp steht die WAV unter Extras → Aufnahmen und spielt ab
 - [ ] **V-12** Stern speichert Kanal; Speicher → Export und Import
 - [ ] **V-13** Scanner mit Quelle Spektrum, Speicher, Band und Bereich je einmal starten
@@ -68,7 +68,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 **ADS-B**
 - [ ] **F-01** ADS-B starten: Flugzeuge in der Liste
 - [ ] **F-02** Karte mit Flugspur; ohne Internet Grundkarte
-- [ ] **F-03** Hinweis „Flugzeugdetails online nachschlagen?“ → „Einschalten“; Flugzeug antippen, ▲: Foto und Route (mit Internet). Ausgeschaltet: kein Foto, keine Route
+- [ ] **F-03** Hinweis „Flugzeugdetails online nachschlagen?“ → „Einschalten“; Flugzeug antippen, ▲: Foto und Route (mit Internet). Ausgeschaltet: kein Foto, keine Route. Flugzeug ohne adsbdb-Foto (z. B. HB-JCU): Foto von planespotters.net mit Fotograf, Antippen der Zeile öffnet die Fotoseite
 - [ ] **F-04** Radar zeigt Entfernung und Richtung
 - [ ] **F-06** ADS-B: oben SNR (ohne Flugzeuge 0 dB); Flugzeug-Details mit SNR
 - [ ] **F-07** Karten → Offline-Straßenkarte laden, danach ohne Netz sichtbar

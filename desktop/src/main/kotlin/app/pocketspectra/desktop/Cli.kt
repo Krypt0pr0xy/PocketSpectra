@@ -199,6 +199,8 @@ Beispiele:
         c.gainMode?.let { m -> Radio.updateSettings { it.copy(gainMode = m) } }
         c.server?.let { (host, port) -> Radio.setSource(true, host, port) }
 
+        // results stored from earlier runs (pager messages, frames …) are not news of this run
+        val out = Output(json).apply { baseline(o.fn) }
         val file = c.file
         if (file != null) {
             val center = c.center
@@ -213,7 +215,6 @@ Beispiele:
             start(o, freq, c.demod)
         }
 
-        val out = Output(json)
         val done = java.util.concurrent.atomic.AtomicBoolean(false)
         Runtime.getRuntime().addShutdownHook(Thread { done.set(true); Radio.stop(); Thread.sleep(300) })
         val t0 = System.currentTimeMillis()
@@ -308,6 +309,14 @@ Beispiele:
         private val seen = HashMap<String, HashSet<String>>()
         private var lastRds = ""
         private var lastDab = ""
+
+        /** Marks what the lists already hold as seen, without printing it. */
+        fun baseline(fn: Function) {
+            for ((name, flow, key) in sources(fn)) {
+                val set = seen.getOrPut(name) { HashSet() }
+                for (item in flow.value) if (item != null) set.add(key(item))
+            }
+        }
 
         fun poll(fn: Function) {
             for ((name, flow, key) in sources(fn)) {

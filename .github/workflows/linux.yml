@@ -35,11 +35,13 @@ jobs:
       # try again after a pause instead of failing the release
       - name: Bauen
         run: |
+          # only a failed download is tried again; a compile or test error fails at once
           for i in 1 2 3; do
-            bash scripts/build-linux.sh && exit 0
-            echo "Versuch $i fehlgeschlagen, neuer Versuch in $((i * 60)) s"; sleep $((i * 60))
+            bash scripts/build-linux.sh 2>&1 | tee build.log; [ "${PIPESTATUS[0]}" = 0 ] && exit 0
+            grep -qE "Could not (resolve|GET|download)|429|Too Many Requests|Read timed out" build.log || exit 1
+            [ $i = 3 ] && exit 1
+            echo "Download fehlgeschlagen (Versuch $i), neuer Versuch in $((i * 60)) s"; sleep $((i * 60))
           done
-          exit 1
       - name: Paket prüfen
         run: |
           dpkg-deb --info build/linux/*.deb

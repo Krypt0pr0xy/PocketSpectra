@@ -68,7 +68,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | V-07 | UKW: automatische Bandbreite, feste Breiten, weiche Stereo-Überblendung | Analog, WFM | `host:wfm` `ui:V-07` `galerie:g01c_radio_ukw_auto` `galerie:g34c_radio_ukw_110` | ja |
 | V-08 | Auto-Feinabstimmung (AFC), Einrasten beim Tippen, ppm-Vorschlag | Analog | `host:afc` `ui:V-08` `galerie:g01b_radio_am_afc` | ja |
 | V-09 | Rauschunterdrückung (Aus, Leicht, Mittel, Stark) | Analog | `host:nr` `ui:V-09` | ja |
-| V-10 | RDS: Sendername, Radiotext, Programmart, TP/TA, AF, Senderzeit | Analog, WFM | `host:rds` `galerie:g01_radio` | ja |
+| V-10 | RDS: Sendername (auch wechselnde Namen wie bei SRF 1 ohne Mischungen), Radiotext, Programmart, TP/TA, AF, Senderzeit | Analog, WFM | `host:rds` `galerie:g01_radio` | ja |
 | V-11 | Ton aufnehmen (WAV), „● REC“ | Analog | `host:engine` `ui:V-11` `galerie:g34_radio_aufnahme` | ja |
 | V-12 | Speicherkanäle: Stern, Gruppen, Bearbeiten, Scan-Haken, Export und Import | Analog | `junit:UpdateTest` `ui:V-12` `galerie:g04_speicher` `galerie:g05_speichern_dialog` | ja |
 | V-13 | Scanner-Quellen: Spektrum, Speicher, Band, Bereich | Analog → Scanner | `ui:V-13` `galerie:g03_radio_scanner_einstellungen` `galerie:g35b_scanner_band` `galerie:g35c_scanner_bereich` | ja |
@@ -110,7 +110,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 |---|---|---|---|---|
 | F-01 | Empfang mit dump1090, Liste der Flugzeuge, Nachrichtenrate | ADS-B | `host:adsb` `ui:F-01` `galerie:g08_fluege` | ja |
 | F-02 | Karte mit Flugspur, Farbe nach Höhe, eingebaute Grundkarte offline | ADS-B | `ui:F-02` `galerie:g08_fluege` | ja |
-| F-03 | Foto, Typ, Kennzeichen, Route online (adsbdb.com; das Foto von der Adresse, die adsbdb.com nennt): aus, bis es eingeschaltet wird; einmaliger Hinweis mit „Einschalten“ auf der Flugseite, Schalter in der Radar-Ansicht; Fotoadressen nur über https von bekannten Bildquellen (airport-data.com); der Zwischenspeicher der Details löscht Einträge älter als 90 Tage und hält höchstens 5000 | ADS-B | `junit:OnlineLookupTest` `ui:F-03` `junit:AircraftCacheTest` | ja |
+| F-03 | Foto, Typ, Kennzeichen, Route online (adsbdb.com; das Foto von der Adresse, die adsbdb.com nennt, sonst von planespotters.net mit Fotograf und Link): aus, bis es eingeschaltet wird; einmaliger Hinweis mit „Einschalten“ auf der Flugseite, Schalter in der Radar-Ansicht; Fotoadressen nur über https von bekannten Bildquellen (airport-data.com, planespotters.net); der Zwischenspeicher der Details löscht Einträge älter als 90 Tage und hält höchstens 5000 | ADS-B | `junit:OnlineLookupTest` `ui:F-03` `junit:AircraftCacheTest` `junit:OnlineLookupTest.planespottersPhoto` | ja |
 | F-04 | Radar mit Entfernung und Richtung | ADS-B | `ui:F-04` | ja |
 | F-05 | Notfall-Codes 7500/7600/7700 rot | ADS-B | `junit:AdsbTest` | – |
 | F-06 | SNR in der Titelleiste und je Flugzeug | ADS-B | `junit:AdsbTest` `ui:F-06` | ja |

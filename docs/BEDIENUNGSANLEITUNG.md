@@ -326,7 +326,7 @@ Dein Standort bleibt auf dem Gerät. Neu bestimmt wird er nur, wenn du auf einer
 Pocket Spectra hat kein Benutzerkonto, keine Werbung und keine Nutzungsstatistik. Empfangene Daten bleiben auf dem Gerät, ausgenommen die Flugzeugabfrage, wenn du sie einschaltest, und „Pulse online“ (siehe unten). Mit Internet wird nur abgerufen:
 - Kartenkacheln von tile.openstreetmap.org, solange eine Karte geöffnet ist (anderer Server: Einstellungen → Karten),
 - Satelliten-Bahndaten von celestrak.org beim Öffnen der Satellitenseite (höchstens alle 12 Stunden) und über „Abgleichen“,
-- nur wenn du es auf der Flugseite einschaltest: Typ, Kennzeichen und Route von adsbdb.com und Fotos von der Adresse, die adsbdb.com dazu nennt; dafür werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs gesendet,
+- nur wenn du es auf der Flugseite einschaltest: Typ, Kennzeichen und Route von adsbdb.com und Fotos von der Adresse, die adsbdb.com dazu nennt, oder, wenn adsbdb kein Foto hat, von planespotters.net (nur die ICAO-Adresse wird dorthin gesendet; Fotograf steht auf dem Bild, Antippen öffnet die Fotoseite); dafür werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs gesendet,
 - Offline-Straßenkarten von download.mapsforge.org, wenn du die Kartenliste öffnest oder eine Karte lädst,
 - nur wenn du in der Signalanalyse „Pulse online“ antippst: Der Browser öffnet triq.org; die Pulsdaten des Signals stehen in der Adresse,
 - nur wenn du unter Einstellungen → Über → „Lizenzen und Quellcode“ eine Adresse antippst: Der Browser öffnet die Projektseite (Quellcode der App oder einer Komponente),

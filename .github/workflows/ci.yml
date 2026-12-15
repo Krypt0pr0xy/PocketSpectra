@@ -79,3 +79,19 @@ jobs:
           retention-days: 7
       - name: Signaltests
         run: PERF_SECS=60 bash tests/run_all.sh
+
+  # The Linux edition (desktop/) is its own Gradle project: its tests (command line, network,
+  # service discovery) run here, with the JDK the Linux build uses.
+  desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - name: Tests der Linux-Ausgabe
+        # desktop/ has no gradle.properties of its own: the same memory as the app build
+        run: cd desktop && ../gradlew --no-daemon -p . -Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx3g test
