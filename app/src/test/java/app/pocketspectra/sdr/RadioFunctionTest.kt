@@ -848,6 +848,18 @@ class RadioFunctionTest {
         Radio.saveUserPreset(p.copy(nameDe = "Zweiter"))
         Radio.moveUserPreset(Radio.userPresets.value.last(), -1)
         assertEquals(listOf("Zweiter", "Brütten"), Radio.userPresets.value.map { it.nameDe })
+        // the name of another own entry is refused: new or renamed, it would drop that entry
+        val zweiter = Radio.userPresets.value.first()
+        assertEquals("a new entry with a used name", false, Radio.saveUserPreset(p.copy(nameDe = " Brütten ", freq = 145_500_000)))
+        assertEquals("renamed to a used name", false, Radio.saveUserPreset(zweiter.copy(nameDe = "Brütten"), zweiter))
+        assertEquals(listOf("Zweiter", "Brütten"), Radio.userPresets.value.map { it.nameDe })
+        assertEquals(438_400_000L, Radio.userPresets.value.last().freq)
+        assertEquals("an entry keeps its own name", true, Radio.saveUserPreset(zweiter.copy(freq = 145_500_000), zweiter))
+        val list = Radio.userPresets.value
+        assertEquals(true, Radio.userPresetNameTaken("Brütten", null, list))
+        assertEquals(true, Radio.userPresetNameTaken(" Brütten", zweiter, list))
+        assertEquals(false, Radio.userPresetNameTaken("Zweiter", zweiter, list))
+        assertEquals(false, Radio.userPresetNameTaken("Dritter", null, list))
         Radio.userPresets.value.forEach { Radio.deleteUserPreset(it) }
         assertEquals(emptyList<String>(), app.pocketspectra.ui.DigitalNav.favorites.value)
         assertEquals(emptyList<app.pocketspectra.data.BandPreset>(), Radio.prefs.userPresets)
@@ -1018,6 +1030,19 @@ class RadioFunctionTest {
             pump(500)
             assertEquals("radio muted after the scan was stopped", false, fake.last("setAudioMuted"))
         } finally { fake.answers.remove("setAudioMuted"); release.countDown() }
+    }
+
+    /** The search steps up to the band's end and then starts again at its start, also when it started at the end. */
+    @Test fun searchStepsWrapToTheBandStart() {
+        assertEquals(390_025_000L, Radio.nextSearchHz(390_000_000, 25_000, 390_000_000, 395_000_000))
+        assertEquals(395_000_000L, Radio.nextSearchHz(394_975_000, 25_000, 390_000_000, 395_000_000))
+        assertEquals("past the end: the band's start", 390_000_000L, Radio.nextSearchHz(395_000_000, 25_000, 390_000_000, 395_000_000))
+        // started at the band's end: a round goes through the band, never the same carrier twice in a row
+        var f = 395_000_000L
+        val seen = (1..201).map { f = Radio.nextSearchHz(f, 25_000, 390_000_000, 395_000_000); f }
+        assertEquals(390_000_000L, seen.first())
+        assertEquals(395_000_000L, seen.last())
+        assertEquals(201, seen.toSet().size)
     }
 
     /** Leaving TETRA while its carrier search is in a step: nothing of the search acts on the next function. */
