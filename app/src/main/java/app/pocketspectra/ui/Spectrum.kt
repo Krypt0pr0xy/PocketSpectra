@@ -291,7 +291,7 @@ fun SpectrumWaterfall(
         Canvas(Modifier.matchParentSize()) {
             if (frame < 0) return@Canvas  // reading `frame` makes this redraw on every new spectrum
             val w = size.width
-            val specH = size.height * 0.45f
+            val specH = size.height * 2f / 3f  // spectrum 2 : waterfall 1
             val wfTop = specH
             val wfH = size.height - specH
 
