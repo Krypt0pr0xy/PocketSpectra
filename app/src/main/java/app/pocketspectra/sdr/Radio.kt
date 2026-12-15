@@ -3524,6 +3524,14 @@ object Radio : UsbConnector.Listener {
         if (_tetrapolStepSearch.value) searchTetrapol(fromHz, toHz) else searchTetrapolSpectrum(fromHz, toHz)
 
     /**
+     * Whether a spectrum search can run now, or would go step by step: during playback of a
+     * recording (it keeps its own centre, the windows' retunes would not move it) and below
+     * [MIN_SEARCH_RATE] (a window must reach past the DC hole). The screen uses the same rule.
+     */
+    fun tetrapolSpectrumPossible(playing: Boolean = _playback.value != null, rate: Int = Engine.sampleRate()): Boolean =
+        !playing && rate >= MIN_SEARCH_RATE
+
+    /**
      * Spectrum search (SCANNER.md step 3): sweeps [fromHz]..[toHz] in gap-free stick windows, takes
      * the searches' spectrum of each over a dwell, finds the carriers of Tetrapol's width
      * ([SearchProfile.TETRAPOL]) and checks each once with the decoder at its own centre
@@ -3539,15 +3547,8 @@ object Radio : UsbConnector.Listener {
         if (_function.value != Function.TETRAPOL) startTetrapol()
         if (_function.value != Function.TETRAPOL) return
         val rate = Engine.sampleRate()
-        // a window must reach past the DC hole (planSearchWindows); and a recording played back keeps
-        // its own centre, the windows' retunes would not move it: both search step by step
-        val why = when {
-            _playback.value != null -> "Wiedergabe einer Aufnahme"
-            rate < MIN_SEARCH_RATE -> "Abtastrate $rate zu klein"
-            else -> null
-        }
-        if (why != null) {
-            AppLog.i("Tetrapol: $why, Suche Schritt für Schritt statt im Spektrum")
+        if (!tetrapolSpectrumPossible(rate = rate)) {
+            AppLog.i("Tetrapol: ${if (_playback.value != null) "Wiedergabe einer Aufnahme" else "Abtastrate $rate zu klein"}, Suche Schritt für Schritt statt im Spektrum")
             clearTetrapolCarriers()
             searchTetrapol(fromHz, toHz)
             return

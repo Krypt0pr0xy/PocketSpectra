@@ -61,9 +61,12 @@ fun TetrapolScreen() {
     val stepSearch by Radio.tetrapolStepSearch.collectAsState()
     val carriers by Radio.tetrapolCarriers.collectAsState()
     val progress by Radio.tetrapolSearchProgress.collectAsState()
-    // what runs: a search chosen as spectrum search may run step by step (playback, low rate)
+    // what runs, or would run on «Suchen»: a search chosen as spectrum search goes step by step
+    // during playback and at a low rate (the same rule as the start)
     val spectrumRunning by Radio.tetrapolSearchSpectrum.collectAsState()
-    val spectrum = if (searching) spectrumRunning else !stepSearch
+    val playing = Radio.playback.collectAsState().value != null
+    val rate = Radio.analog.collectAsState().value.sampleRate
+    val spectrum = if (searching) spectrumRunning else !stepSearch && Radio.tetrapolSpectrumPossible(playing, rate)
     val active = fn == Function.TETRAPOL
     // which keypad is open: 0 none, 1 frequency, 2 search start, 3 search end
     var keypad by rememberSaveable { mutableStateOf(0) }
