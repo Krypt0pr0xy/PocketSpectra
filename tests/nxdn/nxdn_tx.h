@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // NXDN test transmitter (host tests): frames of NXDN TS 1-A version 1.3 built from the decoder's
 // shared pieces (FSW, LICH, scrambler, SACCH/FACCH1/CAC coding) and the frame layouts of TS 1-A 4.4
 // and TS 1-B 4.1, then 4FSK with the transmit filter of TS 1-A 3.4 (root raised cosine 0.2 times
@@ -39,6 +40,7 @@ struct Call {
     int superframes = 3;
     bool header = true;    // header frame with VCALL in FACCH1 (late entry: false)
     bool release = true;   // TX_REL at the end
+    int releases = 1;      // frames with TX_REL (a radio may send it more than once)
     bool inbound = true;   // from a radio (direction 0) or a repeater (1)
     bool steal = false;    // NXDN48: in each superframe the 3rd frame sends VCALL in FACCH1 in its second half, the 4th in its first
 };
@@ -146,12 +148,31 @@ inline std::vector<int> call(const Call& c, bool nxdn96, std::mt19937& rng, std:
             frame(lich(2, steal, c.inbound), p, sym);
         }
     }
-    if (c.release) {
+    for (int r = 0; c.release && r < c.releases; r++) {
         std::vector<int> p = sacch(0, c.ran, idle);
         auto f = facch1(vcall(c, 0x08));
         p.insert(p.end(), f.begin(), f.end());
         p.insert(p.end(), f.begin(), f.end());
         frame(lich(0, 0, c.inbound), p, sym);
+    }
+    return sym;
+}
+
+// A repeater's hang time after a call: `frames` frames that carry IDLE only, in turn the
+// superframe/idle setting of the LICH (SACCH parts with IDLE) and a non-superframe SACCH with IDLE and
+// two FACCH1 with IDLE (TS 1-A table 5.2-2, 6.4.1.33)
+inline std::vector<int> hangTime(int ran, int frames) {
+    std::vector<int> sym;
+    uint8_t idle[18] = {0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    std::vector<uint8_t> idleMsg(10, 0);
+    idleMsg[0] = 0x10;
+    for (int i = 0; i < frames; i++) {
+        const bool superframe = i % 2 == 0;
+        std::vector<int> p = sacch(superframe ? 3 - (i / 2) % 4 : 0, ran, idle);
+        auto f = facch1(idleMsg);
+        p.insert(p.end(), f.begin(), f.end());
+        p.insert(p.end(), f.begin(), f.end());
+        frame(lich(superframe ? 3 : 0, 0, false), p, sym);
     }
     return sym;
 }

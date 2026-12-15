@@ -1,11 +1,16 @@
-// NXDN host test. First the pieces against NXDN TS 1-A version 1.3: frame sync word (4.4.4 and table
-// 3.3-1), scrambler (4.6), LICH settings and parity (4.5.3, tables 5.2-1/5.2-2), CRCs (4.5.5),
-// convolutional code, puncturing and interleaving (4.5.1, 4.5.2, 4.5.4), each channel's coding
-// through errors, and the two coded EHR test frames of 7.2.1 through the VCH layout and mbelib.
+// SPDX-License-Identifier: GPL-2.0-or-later
+// NXDN host test. First the pieces against NXDN TS 1-A version 1.3, each against its own reference
+// written here from the text (not the decoder's code): frame sync word (4.4.4 and table 3.3-1),
+// scrambler output as literal bits (4.6), LICH settings and parity (4.5.3, tables 5.2-1/5.2-2), CRCs
+// (4.5.5), convolutional code, puncturing and interleaving of SACCH and FACCH1 as literal tables and
+// of the CAC by the examples of 4.5.4, each channel's coding through errors, and the two coded EHR
+// test frames of 7.2.1 through the VCH layout and mbelib.
 // Then the own transmitter (nxdn_tx.h: header, superframes with VCALL in the SACCH, TX_REL; NXDN96
 // with VCH and FACCH1 frames taking turns; a control channel with SITE_INFO) into the decoder:
 // IDs, RAN, all AMBE frames bit-exact, end, at noise levels and in both polarities, both rates; an
-// encrypted call, an EFR call, late entry; no call from noise, random 4FSK or the other rate; the
+// encrypted call, an EFR call, late entry (also into encrypted and EFR calls: no voice at all), a
+// repeater's hang time and repeated TX_RELs start no call; no call from noise, random 4FSK, the
+// other rate or the DMR and dPMR test transmitters' recordings (arguments); the
 // sample count across 2^31 and 2^32 (--wrap). Last the whole receiver: u8 I/Q at 1.92 MS/s with a
 // frequency offset through AnalogRx NFM to the decoder, a table over the offset.
 #include "analog_rx.h"
@@ -52,7 +57,15 @@ static void constantsTest() {
         // the first nine outputs are the start value S0, S1, ... S8 itself
         const int first[9] = {0, 0, 1, 0, 0, 1, 1, 1, 0};
         for (int k = 0; k < 9; k++) same &= NxdnDecoder::pn(k) == first[k];
-        CHECK(same, "Scrambler: 182 Ausgaben wie das Schieberegister von Bild 4.6-1, Start 0E4h");
+        // the 182 output bits written out (worked through by hand from figure 4.6-1; the same sequence
+        // is in other NXDN implementations' scrambler tables), first bit = most significant, 2 bits padding
+        const char* lit = "272AC37A6E450AD3F6496FC9A9980C651A5FD163ACB3C4";
+        for (int k = 0; k < 182; k++) {
+            int x;
+            sscanf(lit + k / 4, "%1x", &x);
+            same &= NxdnDecoder::pn(k) == ((x >> (3 - k % 4)) & 1);
+        }
+        CHECK(same, "Scrambler: 182 Ausgaben wie das Schieberegister von Bild 4.6-1, Start 0E4h, und wie die ausgeschriebene Folge");
     }
     // LICH: the settings of table 5.2-2 (8 voice/data settings per traffic channel and direction,
     // RTCH_C only outbound, 5 on the control channel)
@@ -136,6 +149,74 @@ static void constantsTest() {
         bool good = NxdnDecoder::airBits(NxdnDecoder::Cac) == 300 && NxdnDecoder::airBits(NxdnDecoder::Sacch) == 60 && NxdnDecoder::airBits(NxdnDecoder::Facch1) == 144;
         for (int i = 0; i < 12; i++) good &= de[i] == x[kept[i] - 1];
         CHECK(good, "Punktierung CAC 1111111/1011101: X4 und X12 fallen weg; Längen 60/144/300");
+    }
+    // SACCH and FACCH1 against literal tables: the X numbers (convolutional code output X1, X2, ...;
+    // X(2i-1) from G1, X(2i) from G2) in the order sent, after the puncturing matrices 111111/110110
+    // and 11/01 and the interleavers 5 x 12 and 9 x 16 (4.5.2.1, 4.5.2.2, 4.5.4). The coded bits come
+    // from a reference coder written here: CRC by the shift registers of figure 4.5-13, the generator
+    // polynomials of 4.5.1.1 (4). encode() must send exactly that, decode() must read it back.
+    {
+        static const int kSacchX[60] = {
+            1, 15, 29, 44, 58, 2, 16, 31, 45, 59, 3, 17, 32, 46, 61, 4, 19, 33, 47, 62,
+            5, 20, 34, 49, 63, 7, 21, 35, 50, 64, 8, 22, 37, 51, 65, 9, 23, 38, 52, 67,
+            10, 25, 39, 53, 68, 11, 26, 40, 55, 69, 13, 27, 41, 56, 70, 14, 28, 43, 57, 71,
+        };
+        static const int kFacchX[144] = {
+            1, 23, 44, 65, 87, 108, 129, 151, 172, 3, 24, 45, 67, 88, 109, 131, 152, 173, 4, 25,
+            47, 68, 89, 111, 132, 153, 175, 5, 27, 48, 69, 91, 112, 133, 155, 176, 7, 28, 49, 71,
+            92, 113, 135, 156, 177, 8, 29, 51, 72, 93, 115, 136, 157, 179, 9, 31, 52, 73, 95, 116,
+            137, 159, 180, 11, 32, 53, 75, 96, 117, 139, 160, 181, 12, 33, 55, 76, 97, 119, 140, 161,
+            183, 13, 35, 56, 77, 99, 120, 141, 163, 184, 15, 36, 57, 79, 100, 121, 143, 164, 185, 16,
+            37, 59, 80, 101, 123, 144, 165, 187, 17, 39, 60, 81, 103, 124, 145, 167, 188, 19, 40, 61,
+            83, 104, 125, 147, 168, 189, 20, 41, 63, 84, 105, 127, 148, 169, 191, 21, 43, 64, 85, 107,
+            128, 149, 171, 192,
+        };
+        // CRC: registers S(w-1) ... S0 preset to 1; the input plus S(w-1) is fed into S0 and into the
+        // stages after the polynomial's terms (figure 4.5-13); the CRC is S(w-1) first
+        auto refCrc = [](const std::vector<uint8_t>& m, const std::vector<int>& terms, int w) {
+            std::vector<int> S((size_t)w, 1);
+            for (uint8_t b : m) {
+                const int fb = S[(size_t)(w - 1)] ^ b;
+                for (int i = w - 1; i > 0; i--) S[(size_t)i] = S[(size_t)(i - 1)] ^ (std::find(terms.begin(), terms.end(), i) != terms.end() ? fb : 0);
+                S[0] = fb;
+            }
+            std::vector<uint8_t> c;
+            for (int i = w - 1; i >= 0; i--) c.push_back((uint8_t)S[(size_t)i]);
+            return c;
+        };
+        // convolutional code: G1(D) = 1 + D^3 + D^4, G2(D) = 1 + D + D^2 + D^4 on the input history
+        auto refConv = [](const std::vector<uint8_t>& u) {
+            std::vector<uint8_t> x;
+            auto at = [&](size_t i, int d) { return i >= (size_t)d ? u[i - (size_t)d] : 0; };
+            for (size_t i = 0; i < u.size(); i++) {
+                x.push_back((uint8_t)(at(i, 0) ^ at(i, 3) ^ at(i, 4)));
+                x.push_back((uint8_t)(at(i, 0) ^ at(i, 1) ^ at(i, 2) ^ at(i, 4)));
+            }
+            return x;
+        };
+        struct Ch { NxdnDecoder::Channel ch; const char* name; int info, w; std::vector<int> terms; const int* table; int n; };
+        const Ch chs[2] = {
+            {NxdnDecoder::Sacch, "SACCH", 26, 6, {5, 2, 1}, kSacchX, 60},           // X6 + X5 + X2 + X + 1
+            {NxdnDecoder::Facch1, "FACCH1", 80, 12, {11, 3, 2, 1}, kFacchX, 144},  // X12 + X11 + X3 + X2 + X + 1
+        };
+        for (const Ch& c : chs) {
+            bool good = NxdnDecoder::airBits(c.ch) == c.n;
+            for (int t = 0; t < 50 && good; t++) {
+                std::vector<uint8_t> info((size_t)c.info);
+                for (auto& b : info) b = (uint8_t)(rng() & 1);
+                std::vector<uint8_t> u = info, crcBits = refCrc(info, c.terms, c.w);
+                u.insert(u.end(), crcBits.begin(), crcBits.end());
+                u.insert(u.end(), 4, 0);  // tail
+                const std::vector<uint8_t> x = refConv(u);
+                std::vector<uint8_t> want((size_t)c.n), air((size_t)c.n), back((size_t)c.info);
+                for (int j = 0; j < c.n; j++) want[(size_t)j] = x[(size_t)(c.table[j] - 1)];
+                NxdnDecoder::encode(c.ch, info.data(), air.data());
+                std::vector<float> soft((size_t)c.n);
+                for (int j = 0; j < c.n; j++) soft[(size_t)j] = want[(size_t)j] ? 1.f : -1.f;
+                good &= air == want && NxdnDecoder::decode(c.ch, soft.data(), back.data()) && back == info;
+            }
+            CHECK(good, "%s gegen die ausgeschriebene Tabelle (CRC, Faltungscode, Punktierung, Verschachtelung): gesendet und gelesen wie verlangt", c.name);
+        }
     }
     // each channel through bit errors: corrected; a block of other bits does not pass the CRC
     {
@@ -354,6 +435,71 @@ static void decodeTest() {
         CHECK(h.frames == sent && sent.size() == 4 * 12 && s.calls == 1 && s.ended && s.src == 1234,
               "NXDN48, FACCH1 in der zweiten und in der ersten Rahmenhälfte: %d von %zu AMBE-Rahmen bitgenau, in der Reihenfolge", same(h.frames, sent), sent.size());
     }
+    // a repeater's hang time after a call: frames with IDLE only (6 here, before and after the call) start
+    // no call; a radio that sends TX_REL three times: one call, one end
+    for (int baud : {2400, 4800}) {
+        NxdnDecoder d;
+        d.setRate(baud);
+        Heard h;
+        auto idle = withGaps(nxdntx::hangTime(5, 6), 200, 200);
+        listen(d, discriminator(idle, baud, 0.01f), h);
+        const size_t idleEvents = h.ev.size();
+        nxdntx::Call c;
+        c.releases = 3;
+        c.mode = baud == 4800 ? 2 : 0;
+        std::vector<Frame> sent;
+        auto sym = withGaps(nxdntx::call(c, baud == 4800, rng, sent), 200, 0);
+        auto tail = nxdntx::hangTime(5, 6);
+        sym.insert(sym.end(), tail.begin(), tail.end());
+        nxdntx::randomSymbols(sym, baud, rng);
+        listen(d, discriminator(sym, baud, 0.01f), h);
+        int starts = 0, ends = 0;
+        for (auto& e : h.ev) { starts += e.kind == NxdnDecoder::Event::VoiceStart; ends += e.kind == NxdnDecoder::Event::VoiceEnd; }
+        CHECK(idleEvents == 0 && starts == 1 && ends == 1 && same(h.frames, sent) == (int)sent.size() && h.frames.size() == sent.size(),
+              "%s: 6 IDLE-Rahmen der Haltezeit -> %zu Ereignisse; Gespräch mit 3 x TX_REL und Haltezeit danach -> %d Beginn, %d Ende, %d von %zu AMBE-Rahmen",
+              baud == 2400 ? "NXDN48" : "NXDN96", idleEvents, starts, ends, same(h.frames, sent), sent.size());
+    }
+    // late entry in the middle of a superframe (the first two frames missed) into a DES call (NXDN48)
+    // and into an EFR call (NXDN96): the cipher type and the vocoder come with the next whole SACCH
+    // superframe; until then the voice is held, then dropped: not one frame reaches the codec
+    for (int baud : {2400, 4800}) {
+        nxdntx::Call c;
+        c.header = false;
+        c.release = false;
+        c.superframes = 4;
+        if (baud == 2400) c.cipher = 2; else c.mode = 3;
+        std::vector<Frame> sent;
+        auto call = nxdntx::call(c, false, rng, sent);
+        call.erase(call.begin(), call.begin() + 2 * 192);
+        auto sym = withGaps(call, 200, baud);
+        NxdnDecoder d;
+        d.setRate(baud);
+        Heard h;
+        listen(d, discriminator(sym, baud, 0.01f), h);
+        const Summary s = sum(h.ev);
+        CHECK(s.calls == 1 && (baud == 2400 ? s.enc : s.efr) && h.frames.empty() && s.src == 1234,
+              "Späteinstieg mitten im Superrahmen, %s: erkannt %s, %zu Sprachrahmen ausgegeben",
+              baud == 2400 ? "NXDN48 verschlüsselt (DES)" : "NXDN96 mit EFR", (baud == 2400 ? s.enc : s.efr) ? "ja" : "nein", h.frames.size());
+    }
+    // the same into a clear call: the frames held until VCALL came are played then, in order (all
+    // that fit the hold of 16 frames: the newest)
+    {
+        nxdntx::Call c;
+        c.header = false;
+        c.superframes = 4;
+        std::vector<Frame> sent;
+        auto call = nxdntx::call(c, false, rng, sent);
+        call.erase(call.begin(), call.begin() + 2 * 192);
+        sent.erase(sent.begin(), sent.begin() + 8);
+        auto sym = withGaps(call, 200, 2400);
+        NxdnDecoder d;
+        Heard h;
+        listen(d, discriminator(sym, 2400, 0.01f), h);
+        // 6 frames before VCALL (2 of this superframe, 4 of the next): 24 VCHs, the oldest 8 dropped
+        const std::vector<Frame> want(sent.begin() + 8, sent.end());
+        CHECK(h.frames == want, "Späteinstieg mitten im Superrahmen, klar: %zu von %zu Sprachrahmen ausgegeben, die gehaltenen in der Reihenfolge (%d bitgenau)",
+              h.frames.size(), sent.size(), same(h.frames, want));
+    }
     // encrypted (DES) and full rate (EFR): shown, no voice handed out
     {
         nxdntx::Call c;
@@ -488,9 +634,34 @@ static void clockTest() {
     }
 }
 
+// Recordings of the other test transmitters (float32 discriminator samples at 48 kHz: DMR from
+// tests/dmr/dmr_test --samples, dPMR from tests/dpmr/dpmr_test --samples) into both NXDN decoders:
+// no counted frame, no call, no voice
+static void recordingsTest(int n, char** files) {
+    for (int i = 0; i < n; i++) {
+        FILE* f = fopen(files[i], "rb");
+        std::vector<float> x;
+        if (f) {
+            float b[4096];
+            size_t k;
+            while ((k = fread(b, sizeof(float), 4096, f)) > 0) x.insert(x.end(), b, b + k);
+            fclose(f);
+        }
+        const char* name = strrchr(files[i], '/') ? strrchr(files[i], '/') + 1 : files[i];
+        for (int baud : {2400, 4800}) {
+            NxdnDecoder d;
+            d.setRate(baud);
+            Heard h;
+            listen(d, x, h);
+            CHECK(x.size() > 48000 && h.ev.empty() && h.frames.empty() && d.syncs() == 0, "%s (%.1f s) in den Decoder %s: %zu Ereignisse, %zu Sprachrahmen, %lld geprüfte Rahmen",
+                  name, x.size() / 48000.0, baud == 2400 ? "NXDN48" : "NXDN96", h.ev.size(), h.frames.size(), (long long)d.syncs());
+        }
+    }
+}
+
 // A call long after the decoder was switched on: after 2^25 and 2^27 samples and across 2^31 and
-// 2^32. run_all.sh builds this once more with every `long` of the decoder made 32 bits and the
-// sanitizers on (nxdn_test --wrap).
+// 2^32 (positions are int64_t throughout). run_all.sh builds this once more with the sanitizers on
+// (nxdn_test --wrap).
 static void wrapTest() {
     for (int e : {25, 27, 31, 32}) {
         for (int baud : {2400, 4800}) {
@@ -554,6 +725,7 @@ static bool receiver(int baud, double ferr, float noise, bool print) {
     return ok;
 }
 
+// Usage: nxdn_test [DMR and dPMR recordings, .f32]   nxdn_test --wrap
 int main(int argc, char** argv) {
     if (argc == 2 && std::string(argv[1]) == "--wrap") {
         wrapTest();
@@ -562,6 +734,7 @@ int main(int argc, char** argv) {
     }
     constantsTest();
     vocoderTest();
+    recordingsTest(argc - 1, argv + 1);
     decodeTest();
     clockTest();
     falseTest();

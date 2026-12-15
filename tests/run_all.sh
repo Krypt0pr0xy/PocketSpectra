@@ -58,8 +58,9 @@
 #          interleaving, the EHR vocoder test frames through mbelib); own NXDN48/NXDN96 transmitter (header,
 #          SACCH superframes with VCALL, VCH, FACCH1, TX_REL, control channel with SITE_INFO) -> NxdnDecoder:
 #          IDs, RAN, AMBE frames bit-exact at noise levels, both polarities, late entry, encrypted and EFR calls
-#          muted, retuning; noise, random 4FSK and the other rate start nothing; u8 I/Q through AnalogRx NFM with
-#          a table over the frequency offset
+#          muted (also on late entry), hang time IDLE and repeated TX_REL start no call, retuning; noise, random
+#          4FSK, the other rate and the recordings of the DMR and dPMR test transmitters start nothing; u8 I/Q
+#          through AnalogRx NFM with a table over the frequency offset
 #   dstar  own D-STAR transmitter (header with code, interleaver, scrambler and CRC; voice frames with slow
 #          data: text, header again, NMEA and D-PRS lines; GMSK) -> AnalogRx NFM -> DstarDecoder behind the
 #          signalling sink: all fields, late entry, end, offset, both polarities, clock off, bit errors, noise
@@ -278,15 +279,19 @@ for t in $TESTS; do
       $D/t32 --wrap ;;
     nxdn)
       D=$(stage nxdn dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
-      cp $T/dsp/audio_out.h $T/nxdn/nxdn_test.cpp $T/nxdn/nxdn_tx.h $D/
+      cp $T/dsp/audio_out.h $T/nxdn/nxdn_test.cpp $T/nxdn/nxdn_tx.h $T/dmr/dmr_test.cpp $T/dpmr/dpmr_test.cpp $D/
       # mbelib for the vocoder test frames of TS 1-A 7.2.1
       for f in ecc mbelib ambe3600x2400 ambe3600x2450 imbe7200x4400 imbe7100x4400; do gcc -w -O2 -I$ROOT/third_party/mbelib -c $ROOT/third_party/mbelib/$f.c -o $D/mbe_$f.o; done
       RX="$D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp"
       g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/mbelib -o $D/t $D/nxdn_test.cpp $RX $D/mbe_*.o -pthread -lm
-      $D/t
-      # sample positions across 2^31 and 2^32 with every `long` of the decoder made 32 bits (see dmr)
-      if grep -nE '\b(std::)?labs\(' $APP/nxdn.cpp; then echo "   FAIL labs() on a 64-bit value: 32 bits on armeabi-v7a, use llabs()"; exit 1; fi
-      for f in nxdn.h nxdn.cpp; do perl -pe 's/long long/LL_KEEP/g; s/\blong\b/int32_t/g; s/LL_KEEP/long long/g' $APP/$f > $D/$f; done
+      # the DMR and dPMR test transmitters' recordings: signals that must not start NXDN
+      g++ -O2 -std=c++17 -I$D -o $D/dmr_test $D/dmr_test.cpp $RX -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/dpmr_test $D/dpmr_test.cpp $RX -pthread
+      mkdir -p $D/rec && $D/dmr_test --samples $D/rec && $D/dpmr_test --samples $D/rec
+      $D/t $D/rec/dmr_repeater.f32 $D/rec/dmr_weak_100ppm.f32 $D/rec/dpmr_call.f32
+      # the long-running case once more under AddressSanitizer and UndefinedBehaviorSanitizer (sample
+      # positions are int64_t: there is no `long` to make 32 bits as for dmr and dpmr)
+      if grep -nE '\b(std::)?labs\(|\blong\b' $APP/nxdn.cpp $APP/nxdn.h | grep -v 'long long'; then echo "   FAIL labs() or long in the NXDN decoder: 32 bits on armeabi-v7a"; exit 1; fi
       g++ -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -std=c++17 -I$D -I$ROOT/third_party/mbelib -o $D/t32 $D/nxdn_test.cpp $RX $D/mbe_*.o -pthread -lm
       $D/t32 --wrap ;;
     dstar|ysf)
