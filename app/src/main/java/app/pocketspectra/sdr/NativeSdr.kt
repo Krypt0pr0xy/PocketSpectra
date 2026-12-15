@@ -22,6 +22,8 @@ object NativeSdr {
     const val MODE_CAL = 7
 
     const val SPECTRUM_BINS = 1024
+    /** bins of the searches' spectrum ([searchSpectrumRead]) */
+    const val SEARCH_BINS = 4096
     /** analog input: normal and reduced (one narrow channel, AnalogRx::kNarrowRate) */
     const val RATE_ANALOG = 1_920_000
     const val RATE_NARROW = 240_000
@@ -195,6 +197,18 @@ object NativeSdr {
     external fun spectrumCenter(): Long
     /** Latest spectrum without consuming it; returns the frame number. */
     external fun peekSpectrum(out: FloatArray): Int
+    /**
+     * Starts one dwell of the searches' spectrum ([SEARCH_BINS] bins, every sample, from the first
+     * sample after the last retune); returns its id for [searchSpectrumRead]. A retune, a change
+     * of the tuner filter or of the sample rate drops it. While the engine receives nothing (no
+     * stick, stopped) a dwell never completes: callers must time out.
+     */
+    external fun searchSpectrumBegin(dwellMs: Int): Int
+    /**
+     * Mean and maximum power (dB, DC in the middle) of dwell [id]: 1 = copied, 0 = still running,
+     * -1 = dropped (retuned or rate changed meanwhile, a newer dwell asked for) or unknown.
+     */
+    external fun searchSpectrumRead(id: Int, mean: FloatArray, max: FloatArray): Int
     /** 48 kHz demodulated audio (before squelch/mute) for decoders in Kotlin/Java. */
     external fun setAudioTap(on: Boolean)
     /** true: the tap carries the narrow-mode audio before the AGC (amplitude measurements, DCF77). */

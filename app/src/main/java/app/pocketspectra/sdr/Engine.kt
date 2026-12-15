@@ -105,6 +105,8 @@ interface EngineApi {
     fun getSpectrum(out: FloatArray): Boolean
     fun spectrumCenter(): Long
     fun peekSpectrum(out: FloatArray): Int
+    fun searchSpectrumBegin(dwellMs: Int): Int
+    fun searchSpectrumRead(id: Int, mean: FloatArray, max: FloatArray): Int
     fun setAudioTap(on: Boolean)
     fun setAudioTapRaw(on: Boolean)
     fun readAudioTap(out: FloatArray): Int
@@ -234,6 +236,8 @@ object Engine : EngineApi {
     override fun getSpectrum(out: FloatArray): Boolean = impl.getSpectrum(out)
     override fun spectrumCenter(): Long = impl.spectrumCenter()
     override fun peekSpectrum(out: FloatArray): Int = impl.peekSpectrum(out)
+    override fun searchSpectrumBegin(dwellMs: Int): Int = impl.searchSpectrumBegin(dwellMs)
+    override fun searchSpectrumRead(id: Int, mean: FloatArray, max: FloatArray): Int = impl.searchSpectrumRead(id, mean, max)
     override fun setAudioTap(on: Boolean) = impl.setAudioTap(on)
     override fun setAudioTapRaw(on: Boolean) = impl.setAudioTapRaw(on)
     override fun readAudioTap(out: FloatArray): Int = impl.readAudioTap(out)
@@ -348,6 +352,8 @@ object Engine : EngineApi {
         override fun getSpectrum(out: FloatArray): Boolean = NativeSdr.getSpectrum(out)
         override fun spectrumCenter(): Long = NativeSdr.spectrumCenter()
         override fun peekSpectrum(out: FloatArray): Int = NativeSdr.peekSpectrum(out)
+        override fun searchSpectrumBegin(dwellMs: Int): Int = NativeSdr.searchSpectrumBegin(dwellMs)
+        override fun searchSpectrumRead(id: Int, mean: FloatArray, max: FloatArray): Int = NativeSdr.searchSpectrumRead(id, mean, max)
         override fun setAudioTap(on: Boolean) = NativeSdr.setAudioTap(on)
         override fun setAudioTapRaw(on: Boolean) = NativeSdr.setAudioTapRaw(on)
         override fun readAudioTap(out: FloatArray): Int = NativeSdr.readAudioTap(out)
