@@ -59,8 +59,22 @@ void Mpt1327Decoder::reset() {
     badRun_ = noSystem_ = 0;
     lastSys_ = -1;
     st_ = Stats();
+    publish();
+}
+
+void Mpt1327Decoder::publish() {
     std::lock_guard<std::mutex> l(mtx_);
     pub_ = st_;
+    lastFeed_ = std::chrono::steady_clock::now();
+}
+
+Mpt1327Decoder::Stats Mpt1327Decoder::stats() const {
+    std::lock_guard<std::mutex> l(mtx_);
+    Stats s = pub_;
+    // the lock ends on bad codewords, which need samples: when they stop (a stalled stick), it
+    // would stay on forever
+    if (std::chrono::steady_clock::now() - lastFeed_ > std::chrono::milliseconds(kStallMs)) s.locked = false;
+    return s;
 }
 
 uint16_t Mpt1327Decoder::checkBits(uint64_t info48) {
@@ -111,14 +125,12 @@ void Mpt1327Decoder::feed(const cf* x, size_t n) {
         if (!std::isfinite(a)) a = 0;
         audio(a);
     }
-    std::lock_guard<std::mutex> l(mtx_);
-    pub_ = st_;
+    publish();
 }
 
 void Mpt1327Decoder::feedAudio(const float* x, size_t n) {
     for (size_t i = 0; i < n; i++) audio(std::isfinite(x[i]) ? x[i] : 0.f);
-    std::lock_guard<std::mutex> l(mtx_);
-    pub_ = st_;
+    publish();
 }
 
 void Mpt1327Decoder::audio(float a) {

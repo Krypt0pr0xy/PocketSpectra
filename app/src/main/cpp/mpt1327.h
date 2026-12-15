@@ -23,6 +23,7 @@
 // and FUNC are read (the message type); the prefix, idents, channel numbers and all other fields,
 // and every data codeword other than a system codeword, are never read. Of a system codeword only
 // SYS is read.
+#include <chrono>
 #include <complex>
 #include <cstdint>
 #include <mutex>
@@ -38,6 +39,7 @@ public:
     static constexpr uint16_t kSync = 0xC4D7, kSynt = 0x3B28, kPreamble = 0xAAAA;
     static constexpr int kMaxBadRun = 3;    // bad codewords in a row that end the lock
     static constexpr int kMaxNoSystem = 8;  // codewords without a CCSC that end the lock (2 may be displaced)
+    static constexpr int kStallMs = 1000;   // no samples for this long (the stick stalled): not locked
 
     // message types of address codewords (MPT 1327 5.3)
     enum Msg {
@@ -72,7 +74,8 @@ public:
     void feed(const cf* x, size_t n);
     // FM-demodulated audio at kRate (any scale)
     void feedAudio(const float* x, size_t n);
-    Stats stats() const { std::lock_guard<std::mutex> l(mtx_); return pub_; }
+    // the state after the last block; a lock is not reported once no samples came for kStallMs
+    Stats stats() const;
 
     // ---- building blocks, public for the host test; codeword bit 1 is bit 63 of the uint64 ----
     static uint16_t checkBits(uint64_t info48);  // 16 check bits (3.2.3) of the 48 information bits
@@ -124,6 +127,8 @@ private:
     int badRun_ = 0, noSystem_ = 0;
     int lastSys_ = -1;
     Stats st_;
+    void publish();
     mutable std::mutex mtx_;
     Stats pub_;
+    std::chrono::steady_clock::time_point lastFeed_;
 };

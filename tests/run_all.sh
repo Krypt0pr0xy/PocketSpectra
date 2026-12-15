@@ -44,7 +44,7 @@
 #   mpt1327  own MPT1327 transmitter (codewords with the (63,48) check bits and parity, CCSC with its completion
 #          sequence, control channel slots with displacing data codewords, SYNT messages with DCSC; 1200 bit/s FFSK)
 #          -> audio and AnalogRx NFM 12.5 kHz -> Mpt1327Decoder: lock, system identity code, message types, good and
-#          bad codewords exact; offset, clock, pre-emphasis, bit errors, fade; noise table, noise alone, AFSK, random input.
+#          bad codewords exact; offset, clock, pre-emphasis, bit errors, fade, samples stopping; noise table, noise alone, AFSK, random input.
 #          mpt1327_file replays a recording the same way (recordings not included)
 #   dmr    own DMR repeater transmitter (two slots, LC header/terminator, voice superframes with EMB and
 #          embedded LC) -> DmrDecoder, also at 240 kS/s; late entry, encrypted calls, 20 s calls with clock

@@ -15,6 +15,7 @@
 #include "mpt1327.h"
 #include "mpt1327_tx.h"
 #include <chrono>
+#include <thread>
 
 static std::mt19937 rng(1327);
 using St = Mpt1327Decoder::Stats;
@@ -34,6 +35,27 @@ static St fromAudio(const std::vector<double>& a, bool* lockedEver = nullptr) {
         if (lockedEver) *lockedEver |= dec.stats().locked;
     }
     return dec.stats();
+}
+
+// The samples stop on a locked control channel (a stalled stick): no bad codewords end the lock,
+// so it must end by time; it is reported again as soon as samples of the channel come back
+static void stall() {
+    printf("-- Stillstand der Abtastwerte\n");
+    mpttx::Sent s;
+    auto a = mpttx::ffsk(tail(mpttx::controlChannel(0x1357, 200, s, rng)), 48000);
+    std::vector<float> f(a.begin(), a.end());
+    Mpt1327Decoder dec;
+    const size_t half = f.size() / 2;
+    for (size_t i = 0; i < half; i += 4096) dec.feedAudio(f.data() + i, std::min<size_t>(4096, half - i));
+    const bool before = dec.stats().locked;
+    std::this_thread::sleep_for(std::chrono::milliseconds(Mpt1327Decoder::kStallMs / 2));
+    const bool shortPause = dec.stats().locked;
+    std::this_thread::sleep_for(std::chrono::milliseconds(Mpt1327Decoder::kStallMs / 2 + 200));
+    const bool stalled = dec.stats().locked;
+    dec.feedAudio(f.data() + half, 4096);
+    const bool back = dec.stats().locked;
+    CHECK(before && shortPause && !stalled && back, "eingerastet %d, nach %d ms ohne Abtastwerte %d, nach %d ms %d, mit neuen Abtastwerten %d",
+          before, Mpt1327Decoder::kStallMs / 2, shortPause, Mpt1327Decoder::kStallMs + 200, stalled, back);
 }
 
 // FFSK at 1.5 kHz deviation -> u8 I/Q -> AnalogRx NFM 12.5 kHz -> complex channel samples
@@ -308,6 +330,7 @@ int main(int argc, char** argv) {
     constants();
     controlChannel();
     traffic();
+    stall();
     noiseTable();
     notOurs(noiseSeconds);
     long long n = fuzz(fuzzSeconds);
