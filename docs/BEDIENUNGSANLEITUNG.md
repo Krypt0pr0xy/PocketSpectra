@@ -41,7 +41,7 @@ Unten (bzw. auf Tablets und im Querformat links) liegen drei Bereiche, dazu bis 
 |---|---|
 | **Analog** | UKW, Flugfunk, Amateurfunk, PMR, Kurzwelle … mit Spektrum, Speicher, Scanner und CTCSS/DCS |
 | **Digital** | Oben Frequenz und Spektrum, darunter die Reihe der Decoder: Sensoren (Funksensoren und Signalanalyse), DAB+ (Digitalradio), ADS-B (Flugzeuge auf der Karte), DMR / dPMR / M17 mit D-STAR und YSF (Anzeige, wer sendet, ohne Sprache), Pager, SSTV-Bilder, Wetterfax, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25 |
-| **Favoriten** | Der Stern neben der Frequenz (Digital) oder an einem Band der Schnellwahl (Analog) legt den Decoder bzw. das Band als eigenen Bereich unten ab (zusammen höchstens drei); nochmal tippen nimmt ihn weg |
+| **Favoriten** | Der Stern neben der Frequenz (Digital, bei zugeklapptem Spektrum rechts in der Leiste) oder an einem Band der Schnellwahl (Analog) legt den Decoder bzw. das Band als eigenen Bereich unten ab (zusammen höchstens drei); nochmal tippen nimmt ihn weg. Der Stern bedeutet immer „unten anzeigen“; Speicherkanäle haben ein Lesezeichen |
 | **Extras** | Bandplan und Antennenrechner, auch ohne Stick |
 
 Unter jedem Spektrum liegt ein **Griff**: Ziehen macht das Spektrum größer oder kleiner, Antippen klappt es zu (bei Digital samt Frequenzzeile) und wieder auf. Die Höhe merkt sich die App je Bereich und Decoder; bei ADS-B ist es anfangs zugeklappt, damit die Karte Platz hat. Die Kopfzeile bleibt immer gleich: Name, SNR der laufenden Funktion („SNR –“ ohne Empfang) und ein kleines Stick-Symbol (USB oder WLAN; grün verbunden, gelb verbindet, rot kein Stick; antippen sucht den Stick). Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an einem Bereich zeigt, dass dort gerade empfangen wird. Es kann immer nur eine Empfangsart gleichzeitig laufen, weil der Stick nur einen Frequenzbereich auf einmal sieht.
@@ -63,6 +63,8 @@ Unter jedem Spektrum liegt ein **Griff**: Ziehen macht das Spektrum größer ode
 - im **Spektrum** auf ein Signal tippen oder seitlich ziehen. Beim Ziehen bleibt die Ansicht stehen und die rote Markierung folgt dem Finger; nach dem Loslassen gleitet die Ansicht zurück zur Mitte.
 
 **Spektrum oder Fokus:** Der Knopf oben rechts im Spektrum (Radio, Profi-Ansicht, Pager, DMR/dPMR/M17) schaltet zwischen zwei Ansichten. **Spektrum** zeigt das ganze Band, das der Stick empfängt. **Fokus** zeigt nur den eingestellten Kanal und stellt bei R820T/R828D-Sticks (z. B. V3/V4) das Filter im Tuner so eng wie möglich. Im Radio (außer bei WFM) und im Pager (ohne Breitband) nimmt der Stick dann auch nur noch diesen Ausschnitt auf: 240 kHz statt 1,92 MHz; DMR/dPMR/M17 nehmen auf einem festen Kanal ohnehin nur 240 kHz auf. Starke Sender und Störungen neben dem Kanal werden so schon im Stick, also in Hardware, abgehalten, bevor sie den Empfang stören. Ein Suchlauf nimmt dafür kurz das ganze Band und kehrt danach in den Fokus zurück.
+
+**Pegelskala:** In jedem Spektrum zeigen gestrichelte Linien mit Zahlen rechts den Pegel in dB (bezogen auf den Vollausschlag des Sticks, alle 10 dB, in einem flachen Spektrum alle 20 dB). Die Skala richtet sich nach dem Rauschen: Unten liegt immer etwa das Grundrauschen, die Zahlen wandern mit. Den Abstand eines Signals zum Rauschen liest man als Differenz ab.
 
 **Spektrum zoomen:** mit zwei Fingern auseinander- oder zusammenziehen (bis 16-fach), oder die Lupe oben rechts antippen (1×, 2×, 4×, 8×). Ist das Filter im Tuner eng gestellt (Einstellungen → Störungen), zeigen zwei gestrichelte graue Linien seine Kanten; außerhalb davon ist das Band gedämpft.
 
@@ -92,7 +94,7 @@ Unter jedem Spektrum liegt ein **Griff**: Ziehen macht das Spektrum größer ode
 
 **Aufnehmen:** Der rote Punkt neben „Scanner“ nimmt den Ton als WAV-Datei auf, ein zweites Tippen beendet die Aufnahme. Solange sie läuft, steht oben „● REC“. Alle Aufnahmen stehen unter Extras → Aufnahmen.
 
-**Speicher:** Der **Stern** speichert die aktuelle Frequenz samt Modulation. „Speicher“ zeigt alle Kanäle nach Gruppen. Dort kannst du Kanäle bearbeiten, für den Scanner an- und abhaken sowie exportieren und importieren.
+**Speicher:** Das **Lesezeichen** neben der Modulation speichert die aktuelle Frequenz samt Modulation (gefüllt: schon gespeichert, Antippen öffnet den Speicher). „Speicher“ zeigt alle Kanäle nach Gruppen. Der runde Knopf ● daneben nimmt den Ton auf (WAV, Extras → Aufnahmen). Dort kannst du Kanäle bearbeiten, für den Scanner an- und abhaken sowie exportieren und importieren.
 
 **Scanner:** „Scanner“ öffnet die Einstellungen. Gescannt wird wahlweise
 - das **Spektrum**: genau der Bereich, der gerade rund um die eingestellte Frequenz zu sehen ist, mit der aktuellen Modulation und Schrittweite (Zwei-Finger-Zoom macht ihn kleiner),

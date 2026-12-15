@@ -326,6 +326,24 @@ fun SpectrumWaterfall(
                 t += tick
             }
 
+            // level scale (dB of the FFT, relative to full scale): it follows the noise floor, so
+            // the numbers move with it; a line every 10 dB (20 dB in a low view), labels on the right
+            if (active) {
+                val lo = floor - 5f
+                val top = if (showBands) 17.dp.toPx() else 2.dp.toPx()
+                val stepDb = if (specH < 90.dp.toPx()) 20 else 10
+                var db = (kotlin.math.ceil(lo / stepDb) * stepDb).toInt()
+                while (db <= lo + DB_RANGE + 10f) {
+                    val y = specH - 14f - (db - lo) / (DB_RANGE + 10f) * (specH - 18f)
+                    if (y > top + 4f && y < specH - 16f) {
+                        drawLine(GridLine, Offset(0f, y), Offset(w, y), 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx())))
+                        val layout = measurer.measure("$db dB", labelStyle)
+                        drawText(layout, topLeft = Offset(w - layout.size.width - 2f, y - layout.size.height))
+                    }
+                    db += stepDb
+                }
+            }
+
             // spectrum line
             if (active && visHi > visLo) {
                 val lo = floor - 5f
