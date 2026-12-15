@@ -774,7 +774,7 @@ object Radio : UsbConnector.Listener {
                     when (netError) {
                         -2 -> tr("Unter {0} antwortet kein rtl_tcp-Server. Stimmt der Port?", src.address)
                         -3 -> tr("rtl_tcp unter {0} ist belegt: Ein anderes Gerät ist schon verbunden.", src.address)
-                        else -> tr("Server {0} nicht erreichbar. Läuft rtl_tcp dort und ist das Handy im selben Netz?", src.address)
+                        else -> tr("Server {0} nicht erreichbar. Läuft rtl_tcp dort und ist dieses Gerät im selben Netz?", src.address)
                     },
                 )
             } else {
@@ -956,6 +956,25 @@ object Radio : UsbConnector.Listener {
             netParked = false
             _device.value = DeviceState.NoDevice
             connect()
+        }
+    }
+
+    /**
+     * Closes the rtl_tcp connection by hand (button "Trennen"), so another client can use the
+     * server's stick. Reception stops; a later start or "Verbinden" connects again.
+     */
+    fun disconnectNet() {
+        if (!_source.value.network) return
+        AppLog.i("rtl_tcp: von Hand getrennt")
+        val previous = recoverJob
+        stop()
+        previous?.cancel()
+        cancelPark()
+        scope.launch(Dispatchers.Main) {
+            previous?.join()
+            withContext(Dispatchers.IO) { Engine.close() }
+            netParked = false
+            _device.value = DeviceState.NoDevice
         }
     }
 
@@ -1969,7 +1988,7 @@ object Radio : UsbConnector.Listener {
     private fun controlGains(): List<Int> = (_device.value as? DeviceState.Connected)?.gains.orEmpty().filter { it != Engine.GAIN_AUTO }
 
     /**
-     * Sets the gain: a manual value as it is; "Automatisch" runs what "Wer regelt" chooses for the
+     * Sets the gain: a manual value as it is; "Automatisch" runs what "Gain-Regelung" chooses for the
      * function ([GainMode.effective]): the tuner's AGC, or the app's own control with the
      * function's profile ([AutoGain.profileFor]) from the gain last found for this stick there,
      * found anew ([AutoGain.acquire]). Direct sampling in the signal path (HF without tuner) and
@@ -2653,6 +2672,7 @@ object Radio : UsbConnector.Listener {
         if (old != null && old.nameDe != name) DigitalNav.renameFavorite(
             bandFavoriteKey(old), bandFavoriteKey(n),
         )
+        if (n.decoder != null) DigitalNav.removeFavorite(bandFavoriteKey(n))  // a decoder entry is no analog band
         return true
     }
 

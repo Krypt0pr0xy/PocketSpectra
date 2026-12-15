@@ -588,7 +588,7 @@ class RadioFunctionTest {
     }
 
     /**
-     * "Wer regelt": "App" runs the app's control (an acquisition, a stored gain), "Stick" the tuner's
+     * "Gain-Regelung": "App" runs the app's control (an acquisition, a stored gain), "Stick" the tuner's
      * AGC (the engine gets the value for tuner AGC, the app's control stops and its stored gain is
      * not touched); a fixed value overrides both.
      */
@@ -851,6 +851,25 @@ class RadioFunctionTest {
         Radio.userPresets.value.forEach { Radio.deleteUserPreset(it) }
         assertEquals(emptyList<String>(), app.pocketspectra.ui.DigitalNav.favorites.value)
         assertEquals(emptyList<app.pocketspectra.data.BandPreset>(), Radio.prefs.userPresets)
+    }
+
+    @Test fun decoderPresets() {
+        Radio.userPresets.value.forEach { Radio.deleteUserPreset(it) }
+        val p = app.pocketspectra.data.BandPreset("POCSAG", "", 147_325_000, Demod.NFM, 12_500, custom = true, decoder = "PAGER")
+        assertEquals(true, Radio.saveUserPreset(p))
+        assertEquals("stored with its decoder", "PAGER", Radio.prefs.userPresets.single().decoder)
+        assertEquals("JSON keeps the decoder", p.copy(hf = false), app.pocketspectra.data.presetsFromJson(app.pocketspectra.data.presetsToJson(listOf(p))).single())
+        assertEquals("old entries without decoder are analog", null, app.pocketspectra.data.presetsFromJson("""[{"name":"A","freq":145500000}]""").single().decoder)
+        assertEquals("no analog band favourite", null, app.pocketspectra.ui.bandFavorite("band:POCSAG"))
+        Radio.setPagerFreq(439_987_500)
+        app.pocketspectra.ui.applyUserPreset(Radio.userPresets.value.single())
+        assertEquals(147_325_000L, Radio.pagerFreq.value)
+        assertEquals("PAGER", app.pocketspectra.ui.DigitalNav.mode.value)
+        start(Function.PAGER)
+        assertEquals("current setting takes the running decoder", "PAGER", app.pocketspectra.ui.currentPreset().decoder)
+        assertEquals(147_325_000L, app.pocketspectra.ui.currentPreset().freq)
+        Radio.stop(); idle()
+        Radio.userPresets.value.forEach { Radio.deleteUserPreset(it) }
     }
 
     @Test fun startDuringACallStaysSilent() {

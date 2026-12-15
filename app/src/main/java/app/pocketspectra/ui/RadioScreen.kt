@@ -326,7 +326,7 @@ fun RadioScreen() {
         }
         if (a.demod == Demod.WFM) {
             Text(
-                tr("Stummt schwache oder verrauschte Sender, z. B. beim Durchstimmen. UKW hat einen eigenen Wert."),
+                tr("Schaltet schwache oder verrauschte Sender stumm, z. B. beim Durchstimmen. UKW hat einen eigenen Wert."),
                 color = TextDim, fontSize = Type.Caption,
             )
         }
@@ -351,7 +351,7 @@ fun RadioScreen() {
         }
 
         // ---------------------------------------------------------------- presets
-        val own by Radio.userPresets.collectAsState()
+        val own = Radio.userPresets.collectAsState().value.filter { it.decoder == null }
         SectionTitle(tr("Schnellwahl"))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             (BAND_PRESETS + own).forEach { p ->

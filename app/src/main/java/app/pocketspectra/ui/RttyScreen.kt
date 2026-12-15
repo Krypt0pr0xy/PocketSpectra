@@ -119,7 +119,7 @@ fun RttyScreen() {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 SectionTitle(tr("Text"), Modifier.weight(1f))
                 IconButton(onClick = { Radio.rtty.setPaused(!paused) }) {
-                    Icon(if (paused) Icons.Default.PlayArrow else Icons.Default.Pause, if (paused) tr("Weiter") else tr("Pause"), tint = Accent)
+                    Icon(if (paused) Icons.Default.PlayArrow else Icons.Default.Pause, if (paused) tr("Fortsetzen") else tr("Pause"), tint = Accent)
                 }
                 if (text.isNotEmpty()) {
                     IconButton(onClick = { copy(ctx, text) }) { Icon(Icons.Default.ContentCopy, tr("Kopieren"), tint = Accent) }
@@ -145,7 +145,7 @@ fun RttyScreen() {
             }
         }
         if (paused) {
-            item { Text(tr("Angehalten: Es wird weiter empfangen, der neue Text erscheint mit „Weiter“."), color = Warn, fontSize = Type.Hint) }
+            item { Text(tr("Angehalten: Es wird weiter empfangen, der neue Text erscheint mit „Fortsetzen“."), color = Warn, fontSize = Type.Hint) }
         }
         item { SectionTitle(tr("Sender")) }
         item {

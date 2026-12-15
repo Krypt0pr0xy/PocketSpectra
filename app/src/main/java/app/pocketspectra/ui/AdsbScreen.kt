@@ -172,7 +172,7 @@ fun AdsbScreen() {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(tr("Fotos & Details online"), fontSize = Type.Body)
-                            Text(tr("Sendet ICAO-Adresse und Rufzeichen an adsbdb.com (Typ, Kennzeichen, Route, Foto)"), color = TextDim, fontSize = Type.Hint)
+                            Text(tr("Sendet ICAO-Adresse und Rufzeichen an adsbdb.com (Typ, Kennzeichen, Route, Foto), ohne Foto dort die ICAO-Adresse an planespotters.net"), color = TextDim, fontSize = Type.Hint)
                         }
                         Switch(checked = online, onCheckedChange = setOnline)
                     }
@@ -181,7 +181,7 @@ fun AdsbScreen() {
                 if (aircraft.isEmpty()) {
                     item {
                         Text(
-                            if (active) tr("Warte auf Flugzeuge …") else tr("Starte den Empfang, um Flugzeuge in der Nähe zu sehen."),
+                            if (active) tr("Warte auf Flugzeuge …") else tr("Empfang starten, um Flugzeuge zu sehen"),
                             color = TextDim,
                             fontSize = Type.Body,
                         )
@@ -379,7 +379,7 @@ private fun OnlineLookupHint(onEnable: () -> Unit, onDismiss: () -> Unit) {
         Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp)) {
             Text(tr("Flugzeugdetails online nachschlagen?"), fontSize = Type.Body, fontWeight = FontWeight.SemiBold)
             Text(
-                tr("Aus: nur, was die Flugzeuge senden. An: ICAO-Adresse und Rufzeichen gehen an adsbdb.com für Typ, Kennzeichen, Route und Foto. Später: Radar → „Fotos & Details online“."),
+                tr("Aus: nur, was die Flugzeuge senden. An: ICAO-Adresse und Rufzeichen gehen an adsbdb.com für Typ, Kennzeichen, Route und Foto; hat adsbdb kein Foto, geht die ICAO-Adresse an planespotters.net. Später: Radar → „Fotos & Details online“."),
                 color = TextDim, fontSize = Type.Hint,
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {

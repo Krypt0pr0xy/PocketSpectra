@@ -144,7 +144,7 @@ fun bandFavoriteKey(p: app.pocketspectra.data.BandPreset) = "band:" + p.nameDe
 
 /** The quick-choice band a favourite key names, null for a decoder or an unknown band. */
 fun bandFavorite(key: String?): app.pocketspectra.data.BandPreset? =
-    key?.takeIf { it.startsWith("band:") }?.removePrefix("band:")?.let { n -> allBandPresets().firstOrNull { it.nameDe == n } }
+    key?.takeIf { it.startsWith("band:") }?.removePrefix("band:")?.let { n -> allBandPresets().firstOrNull { it.nameDe == n && it.decoder == null } }
 
 /** The quick-select entries: the built-in ones, then the user's own (Extras → Schnellwahl). */
 fun allBandPresets(): List<app.pocketspectra.data.BandPreset> = app.pocketspectra.data.BAND_PRESETS + Radio.userPresets.value
@@ -279,12 +279,45 @@ private fun DigitalFrame(m: DigitalMode) {
                     }
                     FavoriteStar(m.id)
                 }
+                if (m.tune != null) DecoderPresets(m, freq)
             },
         ) { m.spectrum?.invoke() ?: GenericSpectrum(m, active, freq) }
     }
     if (keypad) m.tune?.let { tune ->
         FrequencyKeypadDialog(freq ?: 100_000_000L, onDismiss = { keypad = false }, range = m.range) { keypad = false; tune(it) }
     }
+}
+
+/**
+ * The user's quick-select entries for [m] as chips (tap: tune), and "+" which stores the shown
+ * frequency as a new one.
+ */
+@Composable
+private fun DecoderPresets(m: DigitalMode, freq: Long?) {
+    val own = Radio.userPresets.collectAsState().value.filter { it.decoder == m.id }
+    var edit by rememberSaveable { mutableStateOf(false) }
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+        itemsIndexed(own, key = { _, p -> p.nameDe }) { _, p ->
+            FilterChip(
+                selected = freq == p.freq,
+                onClick = { applyUserPreset(p) },
+                label = { Text(p.name, maxLines = 1, softWrap = false) },
+            )
+        }
+        item(key = "+") {
+            FilterChip(
+                selected = false, onClick = { edit = true },
+                label = { Text(if (own.isEmpty()) "+ " + tr("Schnellwahl") else "+", maxLines = 1, softWrap = false) },
+            )
+        }
+    }
+    if (edit) UserPresetDialog(decoderPresetDraft(m, freq), null, onDismiss = { edit = false })
+}
+
+/** A new quick-select entry for decoder [m] at [freq] (outside composition: reads the analog setting once). */
+private fun decoderPresetDraft(m: DigitalMode, freq: Long?): app.pocketspectra.data.BandPreset {
+    val a = Radio.analog.value
+    return app.pocketspectra.data.BandPreset("", "", freq ?: m.range.first, a.demod, a.step, a.bandwidth, custom = true, decoder = m.id)
 }
 
 /** Star: shows [id] (a decoder, or "band:…" for an analog band) as its own entry in the navigation. */

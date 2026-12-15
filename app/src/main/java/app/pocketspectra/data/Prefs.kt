@@ -417,13 +417,16 @@ fun tileUrl(template: String, z: Int, x: Int, y: Int): String =
 /** Credit for the OpenStreetMap data, for a map that draws it itself (the Linux map; Android shows osmdroid's overlay). */
 fun osmCredit(): String = tr("© OpenStreetMap-Mitwirkende")
 
+/** Label of the Linux map while it draws the built-in base map (no internet). */
+fun offlineMapLabel(): String = tr("Offline-Grundkarte")
+
 /** The user's quick-select entries as JSON (storage format). */
 fun presetsToJson(list: List<BandPreset>): String {
     val a = JSONArray()
     list.forEach {
         a.put(
             JSONObject().put("name", it.nameDe).put("hint", it.hintDe).put("freq", it.freq).put("demod", it.demod.id)
-                .put("step", it.step).put("bw", it.bandwidth),
+                .put("step", it.step).put("bw", it.bandwidth).apply { it.decoder?.let { d -> put("decoder", d) } },
         )
     }
     return a.toString()
@@ -440,6 +443,7 @@ fun presetsFromJson(json: String): List<BandPreset> {
                 o.getString("name"), o.optString("hint", ""), o.getLong("freq"), d,
                 o.optInt("step", 12_500).coerceAtLeast(1), o.optInt("bw", d.defaultBandwidth),
                 hf = o.getLong("freq") < 24_000_000, custom = true,
+                decoder = o.optString("decoder", "").ifEmpty { null },
             )
         }.getOrNull()
     }.distinctBy { it.nameDe }
