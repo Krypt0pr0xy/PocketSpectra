@@ -128,7 +128,7 @@ fun RadioProScreen() {
                 }
             }
             if (a.demod == Demod.CW && cw.on) CwPanel(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, end = 6.dp, bottom = 28.dp), overlay = true)
-            if (a.demod == Demod.NFM && toneSystems.isNotEmpty()) ToneSignalsPanel(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, end = 6.dp, bottom = 28.dp), overlay = true)
+            if (active && a.demod == Demod.NFM && toneSystems.isNotEmpty()) ToneSignalsPanel(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, end = 6.dp, bottom = 28.dp), overlay = true)
             // top-right: zoom
             Row(Modifier.align(Alignment.TopEnd).padding(end = 4.dp, top = 26.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (active) MarkSpurButton(a.freq, app.pocketspectra.data.channelWidth(a.bandwidth))

@@ -3,6 +3,7 @@ package app.pocketspectra.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
@@ -579,6 +580,16 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     @Test fun radioToneSignals() {
         toneDemo()
         shot("g01h_radio_tonsignale") { app.pocketspectra.ui.ToneSignalsPanel() }
+    }
+    // the list on a narrow phone at twice the font size: the digits move below, never squeezed to nothing
+    @Test fun radioToneSignalsLargeFont() {
+        toneDemo()
+        shot("g01j_radio_tonsignale_schrift200") {
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(d.density, 2f)) {
+                Box(Modifier.width(320.dp)) { app.pocketspectra.ui.ToneSignalsPanel() }
+            }
+        }
     }
     @Test fun radioToneSignalsApp() {
         toneDemo()

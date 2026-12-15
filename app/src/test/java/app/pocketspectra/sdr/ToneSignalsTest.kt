@@ -22,6 +22,8 @@ class FakeToneTool : ToolProcess(ApplicationProvider.getApplicationContext(), "m
     var args: List<String> = emptyList()
     var stopped = false
     var failFifo = false
+    /** Runs inside start(), e.g. to hold a start half way. */
+    var beforeStart: () -> Unit = {}
     private var out: (String) -> Unit = {}
 
     override fun makeFifo(name: String): String {
@@ -32,6 +34,7 @@ class FakeToneTool : ToolProcess(ApplicationProvider.getApplicationContext(), "m
     override fun start(args: List<String>, cwd: File, onStdout: (String) -> Unit, onStderr: (String) -> Unit, onExit: (String?) -> Unit): String? {
         this.args = args
         out = onStdout
+        beforeStart()
         return null
     }
 
@@ -144,7 +147,7 @@ class ToneSignalsTest {
     @Test fun runnerStartsOneProcessPerSystemAndStopsThemAll() {
         val tools = mutableListOf<FakeToneTool>()
         val r = ToneSignalRunner { FakeToneTool().also { tools += it } }
-        r.start(439_000_000, setOf(ToneSystem.CCIR, ToneSystem.DTMF))
+        r.start(setOf(ToneSystem.CCIR, ToneSystem.DTMF), 439_000_000)
         assertEquals(listOf("DTMF", "CCIR"), tools.map { it.args[4] })
         @Suppress("UNCHECKED_CAST")
         val taps = (fake.last("setPcmTaps") as Array<String>).toList()
@@ -165,7 +168,7 @@ class ToneSignalsTest {
         assertEquals(2, r.log.value.size)
 
         // a new run: other FIFO names, the old processes stay out
-        r.start(440_000_000, setOf(ToneSystem.ZVEI1))
+        r.start(setOf(ToneSystem.ZVEI1), 440_000_000)
         assertEquals(3, tools.size)
         assertTrue(tools[2].args.last() !in taps)
         tools[0].line("DTMF: 1")
@@ -180,17 +183,48 @@ class ToneSignalsTest {
     @Test fun runnerStartsNothingWhenNoLongerWanted() {
         val tools = mutableListOf<FakeToneTool>()
         val r = ToneSignalRunner { FakeToneTool().also { tools += it } }
-        r.start(439_000_000, setOf(ToneSystem.DTMF)) { false }
+        r.start(setOf(ToneSystem.DTMF), 439_000_000) { false }
         assertEquals(0, tools.size)
         assertEquals(0, fake.count("setPcmTaps"))
         r.stop()  // nothing ran: the taps (maybe the pager's) are left alone
         assertEquals(0, fake.count("setPcmTaps"))
     }
 
+    /** A start whose processes are coming up when it stops being wanted (the radio retuned) is thrown away whole. */
+    @Test fun runnerDropsAStartThatCameTooLate() {
+        val tools = mutableListOf<FakeToneTool>()
+        var wanted = true
+        val r = ToneSignalRunner { FakeToneTool().also { t -> t.beforeStart = { wanted = false }; tools += t } }
+        r.start(setOf(ToneSystem.DTMF), 439_000_000) { wanted }
+        assertEquals(1, tools.size)
+        assertTrue(tools[0].stopped)
+        assertEquals(null, r.runningSystems())
+        assertEquals(0, fake.count("setPcmTaps"))
+        tools[0].line("DTMF: 1")
+        assertEquals(0, r.log.value.size)
+    }
+
+    /** The scanner keeps the processes and moves the label: lines go to the channel heard, none between channels. */
+    @Test fun runnerLabelsLinesWithTheChannel() {
+        val tools = mutableListOf<FakeToneTool>()
+        val r = ToneSignalRunner { FakeToneTool().also { tools += it } }
+        r.relabel(145_000_000)
+        r.start(setOf(ToneSystem.ZVEI1), null)  // keeps the label
+        assertTrue(r.isRunning(145_000_000, setOf(ToneSystem.ZVEI1)))
+        tools[0].line("ZVEI1: 11111")
+        r.relabel(null)
+        tools[0].line("ZVEI1: 22222")
+        r.relabel(146_000_000)
+        tools[0].line("ZVEI1: 33333")
+        assertEquals(listOf("33333" to 146_000_000L, "11111" to 145_000_000L), r.log.value.map { it.text to it.freqHz })
+        assertEquals(1, tools.size)
+        r.stop()
+    }
+
     @Test fun runnerLeavesNothingWhenAStartFails() {
         val tools = mutableListOf<FakeToneTool>()
         val r = ToneSignalRunner { FakeToneTool().also { it.failFifo = tools.size == 1; tools += it } }
-        r.start(439_000_000, setOf(ToneSystem.DTMF, ToneSystem.ZVEI1))
+        r.start(setOf(ToneSystem.DTMF, ToneSystem.ZVEI1), 439_000_000)
         assertTrue(r.error.value!!.contains("no space"))
         assertTrue(tools[0].stopped)
         assertTrue(!r.isRunning(439_000_000, setOf(ToneSystem.DTMF, ToneSystem.ZVEI1)))

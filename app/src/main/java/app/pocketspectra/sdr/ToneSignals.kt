@@ -85,80 +85,106 @@ fun joinToneSystems(v: Set<ToneSystem>): String = ToneSystem.entries.filter { it
 /**
  * Tone signalling decoders of the radio: one multimon-ng per chosen system (in one process the
  * lines of two systems that hear the same tones would mix), all fed with the same NFM discriminator
- * samples through their own FIFO (Engine.setPcmTaps). The audio output is not touched. Each run
- * belongs to one frequency: a new frequency starts new processes, and lines a stopped process
+ * samples through their own FIFO (Engine.setPcmTaps). The audio output is not touched. Lines are put
+ * down for the channel set by [start] or [relabel] (none: dropped), and lines a stopped process
  * still prints are dropped. [newTool] makes the process (a stand-in in tests).
  */
 class ToneSignalRunner(private val newTool: () -> ToolProcess) {
+    /** One set of running processes with their FIFOs. */
+    private class Run(val systems: Set<ToneSystem>) {
+        val tools = mutableListOf<ToolProcess>()
+        val fifos = mutableListOf<String>()
+    }
+
     private val lock = Any()
-    private val tools = mutableListOf<ToolProcess>()  // under lock
-    private val fifos = mutableListOf<String>()       // under lock
-    private var running: Pair<Long, Set<ToneSystem>>? = null  // under lock
-    @Volatile private var gen = 0
+    @Volatile private var run: Run? = null      // written under lock
+    @Volatile private var label: Long? = null   // channel the lines are put down for; null: none
+    private val runs = java.util.concurrent.atomic.AtomicInteger()
     private val _log = MutableStateFlow<List<ToneEntry>>(emptyList())
     /** Decoded sequences, newest first, at most [TONE_LOG_MAX]. */
     val log: StateFlow<List<ToneEntry>> = _log
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
 
-    /** True while the decoders for exactly these [systems] run on [freqHz]. */
-    fun isRunning(freqHz: Long, systems: Set<ToneSystem>): Boolean = synchronized(lock) { running == freqHz to systems }
+    /** True while the decoders for exactly these [systems] run and put their lines down for [freqHz]. No lock: any thread. */
+    fun isRunning(freqHz: Long?, systems: Set<ToneSystem>): Boolean = run?.systems == systems && label == freqHz
+
+    /** The systems decoded now, null when nothing runs. */
+    fun runningSystems(): Set<ToneSystem>? = run?.systems
+
+    /** Lines from now on belong to [freqHz]; null drops them (the scanner between two channels). */
+    fun relabel(freqHz: Long?) { label = freqHz }
 
     /**
-     * Starts one multimon-ng per system on [freqHz] (stops the old ones first). [wanted] is asked
-     * under the same lock as [stop]: a start that comes late (after the radio stopped or retuned)
-     * starts nothing, and a stop never runs in the middle of a start.
+     * Starts one multimon-ng per system and then replaces the running ones with them. The processes
+     * start outside the lock (a [stop] from the UI thread does not wait for them); [wanted] is asked
+     * again under the lock before they take over: a start that comes late (the radio stopped or
+     * retuned meanwhile) is thrown away instead. [freqHz] becomes the channel of the lines; null
+     * keeps what [relabel] set.
      */
-    fun start(freqHz: Long, systems: Set<ToneSystem>, wanted: () -> Boolean = { true }) = synchronized(lock) {
-        stopLocked()
-        if (systems.isEmpty() || !wanted()) return@synchronized
-        _error.value = null
-        val g = gen
+    fun start(systems: Set<ToneSystem>, freqHz: Long?, wanted: () -> Boolean = { true }) {
+        if (systems.isEmpty() || !wanted()) return
+        val r = Run(systems)
+        val n = runs.incrementAndGet()
+        var err: String? = null
         for (s in ToneSystem.entries.filter { it in systems }) {
             val t = newTool()
             val fifo = try {
-                t.makeFifo("tone$g-${s.name}.fifo")
+                t.makeFifo("tone$n-${s.name}.fifo")
             } catch (e: Exception) {
-                _error.value = tr("FIFO konnte nicht angelegt werden: {0}", e.message)
-                stopLocked()
-                return@synchronized
+                err = tr("FIFO konnte nicht angelegt werden: {0}", e.message)
+                break
             }
-            fifos += fifo
-            val err = t.start(
+            r.fifos += fifo
+            err = t.start(
                 toneArgs(s, fifo),
-                onStdout = { line -> if (gen == g) parseToneLine(s, line.trim())?.let { add(freqHz, s, it) } },
-                onExit = { msg -> if (msg != null && gen == g) _error.value = msg },
+                onStdout = { line -> if (run === r) parseToneLine(s, line.trim())?.let { add(s, it) } },
+                onExit = { msg -> if (msg != null && run === r) _error.value = msg },
             )
-            if (err != null) {
-                _error.value = err
-                stopLocked()
-                return@synchronized
-            }
-            tools += t
+            if (err != null) break
+            r.tools += t
         }
-        Engine.setPcmTaps(fifos.toTypedArray())
-        running = freqHz to systems
+        synchronized(lock) {
+            if (wanted()) {
+                val kept = label
+                stopLocked()  // the old run (another channel or choice), also when this one failed
+                if (err == null) {
+                    _error.value = null
+                    label = freqHz ?: kept
+                    run = r
+                    Engine.setPcmTaps(r.fifos.toTypedArray())
+                    return
+                }
+                _error.value = err
+            }
+        }
+        discard(r)
     }
 
     /** Ends all decoder processes and the taps; nothing to do when none runs. */
     fun stop() = synchronized(lock) { stopLocked() }
 
     private fun stopLocked() {
-        running = null
-        if (tools.isEmpty() && fifos.isEmpty()) return
-        gen++  // lines still on their way belong to the old run
-        tools.forEach { it.stop() }  // first: the end that follows is then not taken for a crash
-        tools.clear()
+        val r = run ?: return
+        run = null  // lines still on their way belong to the old run
+        label = null
+        r.tools.forEach { it.stop() }  // first: the end that follows is then not taken for a crash
         Engine.setPcmTaps(emptyArray())  // EOF: each multimon-ng ends
-        fifos.forEach { File(it).delete() }
-        fifos.clear()
+        r.fifos.forEach { File(it).delete() }
+    }
+
+    /** Ends processes that never got the tap (ToolProcess.stop kills one still waiting in open()). */
+    private fun discard(r: Run) {
+        r.tools.forEach { it.stop() }
+        r.fifos.forEach { File(it).delete() }
     }
 
     /** Deletes the log. */
     fun clear() { _log.value = emptyList() }
 
-    private fun add(freqHz: Long, s: ToneSystem, text: String) {
+    private fun add(s: ToneSystem, text: String) {
+        val f = label ?: return  // between two channels of the scanner
         val now = System.currentTimeMillis()
-        _log.update { addToneEntry(it, now, freqHz, s, text) }  // several reader threads: update is atomic
+        _log.update { addToneEntry(it, now, f, s, text) }  // several reader threads: update is atomic
     }
 }

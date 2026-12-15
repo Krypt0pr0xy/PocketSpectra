@@ -1812,36 +1812,69 @@ object Radio : UsbConnector.Listener {
 
     private val toneLock = Any()
     private var toneJob: Job? = null  // under toneLock
+    private var toneJobSets: Set<ToneSystem>? = null  // what a scanner start on its way decodes, under toneLock
+    /** Counts the stops: a start on its way that sees another value is thrown away (ToneSignalRunner.start). */
+    @Volatile private var toneGen = 0
+
+    /** Whether the tone decoders belong on now: the radio receives NFM and systems are chosen. */
+    private fun toneWanted() = _function.value == Function.RADIO && _analog.value.demod == Demod.NFM && _toneSystems.value.isNotEmpty() && Engine.loaded
 
     /**
      * Runs the tone signalling decoders while the radio receives NFM with systems chosen, and stops
      * them otherwise. A new frequency (or choice) stops them at once and starts them anew once it
      * has stayed for [TONE_RESTART_MS]: a sequence is never put down for the wrong channel, and
-     * turning the knob or a scan does not start a process per step.
+     * turning the knob does not start a process per step. The scanner has its own way, see
+     * [scanToneSignals].
      */
     private fun applyToneSignals() = synchronized(toneLock) {
         if (!this::toneSignals.isInitialized) return@synchronized
-        val sets = _toneSystems.value
-        val f = _analog.value.freq
-        val wanted = { _function.value == Function.RADIO && _analog.value.demod == Demod.NFM && _toneSystems.value.isNotEmpty() && Engine.loaded }
-        if (!wanted()) {
+        if (!toneWanted()) {
             stopToneSignals()
             return@synchronized
         }
+        val sets = _toneSystems.value
+        val f = _analog.value.freq
         if (toneSignals.isRunning(f, sets)) return@synchronized
-        toneSignals.stop()
-        toneJob?.cancel()
+        stopToneSignals()
+        val g = toneGen
         toneJob = scope.launch {
             delay(TONE_RESTART_MS)
-            // asked again under the runner's lock: what changed meanwhile stopped it or wins
-            toneSignals.start(f, sets) { wanted() && _analog.value.freq == f && _toneSystems.value == sets }
+            // asked again under the runner's lock: a stop or a change meanwhile throws the start away
+            toneSignals.start(sets, f) { toneGen == g && toneWanted() && _analog.value.freq == f && _toneSystems.value == sets }
         }
     }
 
-    /** Ends the tone decoders and a start that is still waiting; the next [applyToneSignals] starts them again. */
+    /**
+     * The scanner: the decoders keep running from channel to channel and their lines are put down
+     * for the channel it listens to ([hz]), or dropped while it looks for the next one (null). On a
+     * channel they start at once, without the wait of [applyToneSignals]: the scanner has already
+     * waited for the carrier, and a five-tone call at the start of a transmission is short.
+     */
+    private fun scanToneSignals(hz: Long?) = synchronized(toneLock) {
+        if (!this::toneSignals.isInitialized) return@synchronized
+        if (!toneWanted()) {
+            stopToneSignals()
+            return@synchronized
+        }
+        val sets = _toneSystems.value
+        if (toneSignals.runningSystems() == sets || (toneJob?.isActive == true && toneJobSets == sets)) {
+            toneSignals.relabel(hz)  // a start on its way keeps this label
+            return@synchronized
+        }
+        stopToneSignals()
+        if (hz == null) return@synchronized  // nothing to start between two channels
+        toneSignals.relabel(hz)
+        val g = toneGen
+        toneJobSets = sets
+        toneJob = scope.launch { toneSignals.start(sets, null) { toneGen == g && toneWanted() && _toneSystems.value == sets } }
+    }
+
+    /** Ends the tone decoders and a start that is still on its way; the next [applyToneSignals] starts them again. */
     private fun stopToneSignals() = synchronized(toneLock) {
+        toneGen++  // before the runner's lock: a start that has passed its wait sees it there
         toneJob?.cancel()
         toneJob = null
+        toneJobSets = null
         if (this::toneSignals.isInitialized) toneSignals.stop()
     }
 
@@ -2804,13 +2837,13 @@ object Radio : UsbConnector.Listener {
     private val scanHost = object : Scanner.Host {
         override fun onWindow(center: Long) {
             _analog.update { it.copy(center = center) }
-            stopToneSignals()  // the stick moves on: the channel heard last is no longer demodulated
+            scanToneSignals(null)  // the stick moves on: the channel heard last is no longer demodulated
         }
 
         override fun onListen(ch: ScanChannel, center: Long) {
             val bw = if (ch.demod == Demod.WFM) ch.demod.normalize(ch.bandwidth) else ch.bandwidth
             _analog.update { it.copy(freq = ch.freq, demod = ch.demod, bandwidth = bw, center = center) }
-            applyToneSignals()  // a channel the scan stops on is decoded too
+            scanToneSignals(ch.freq)  // a channel the scan stops on is decoded too
             RadioService.refresh(app)
         }
 
@@ -2823,7 +2856,7 @@ object Radio : UsbConnector.Listener {
                 val center = Engine.analogTune(a.freq)
                 _analog.update { it.copy(center = center) }
                 applyFocusInput(scanEnded = true)
-                applyToneSignals()
+                scanToneSignals(a.freq)  // the decoders of the scan go on, now for the radio's channel
             }
         }
     }

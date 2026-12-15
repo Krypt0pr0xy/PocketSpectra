@@ -66,6 +66,7 @@ fun ToneSignalsPanel(modifier: Modifier = Modifier, overlay: Boolean = false) {
     val on by Radio.toneSystems.collectAsState()
     val log by Radio.toneSignals.log.collectAsState()
     val error by Radio.toneSignals.error.collectAsState()
+    val receiving = Radio.function.collectAsState().value == app.pocketspectra.sdr.Function.RADIO
     var pick by rememberSaveable { mutableStateOf(false) }
     Surface(
         color = if (overlay) Bg.copy(alpha = 0.72f) else Surface1,
@@ -89,7 +90,7 @@ fun ToneSignalsPanel(modifier: Modifier = Modifier, overlay: Boolean = false) {
                 error?.let { Text(it, color = Bad, fontSize = Type.Caption) }
                 Box(Modifier.fillMaxWidth().heightIn(max = if (overlay) 72.dp else 132.dp).verticalScroll(rememberScrollState())) {
                     if (log.isEmpty()) {
-                        Text(tr("Wartet auf Tonfolgen. Der Ton läuft weiter."), color = TextDim, fontSize = Type.Caption)
+                        if (receiving) Text(tr("Wartet auf Tonfolgen. Der Ton läuft weiter."), color = TextDim, fontSize = Type.Caption)
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { log.forEach { ToneRow(it) } }
                     }
@@ -113,16 +114,17 @@ fun ToneSystemsChip() {
     if (pick) ToneSystemsPicker(onDismiss = { pick = false })
 }
 
-/** One sequence: time, channel, system, digits (wrapped when long). */
+/** One sequence: time, channel, system, digits; what does not fit goes to the next line (narrow screen, large font). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ToneRow(e: ToneEntry) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale).format(Date(e.time)) + " · " + formatMhz(e.freqHz, 4).removeSuffix(" MHz"),
             color = TextDim, fontSize = Type.Caption, maxLines = 1, softWrap = false,
         )
         Text(e.system.label, color = Accent, fontSize = Type.Caption, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-        Text(e.text, fontFamily = FontFamily.Monospace, fontSize = Type.Label, modifier = Modifier.weight(1f))
+        Text(e.text, fontFamily = FontFamily.Monospace, fontSize = Type.Label)
     }
 }
 
