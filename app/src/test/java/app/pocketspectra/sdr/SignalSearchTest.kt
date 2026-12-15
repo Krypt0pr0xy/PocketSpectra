@@ -23,8 +23,8 @@ class SignalSearchTest {
     private val binHz = rate.toDouble() / n
     private val floor = -70.0
 
-    /** A dwell's mean and maximum: noise only so far. */
-    private inner class Spectra(seed: Int = 1) {
+    /** A dwell's mean and maximum: noise only so far, its bin-to-bin spread in the mean [spreadDb]. */
+    private inner class Spectra(seed: Int = 1, val spreadDb: Double = 0.6) {
         val rnd = Random(seed)
         // power per bin, linear; the noise spread is added at the end
         val mean = DoubleArray(n) { 10.0.pow(floor / 10) }
@@ -67,7 +67,7 @@ class SignalSearchTest {
 
         /** In dB with the spread of 57 transforms: about 0.6 dB in the mean, the maximum 6.6 dB higher and 1.1 dB spread. */
         fun db(): Pair<FloatArray, FloatArray> {
-            val m = FloatArray(n) { (10 * log10(mean[it]) + 0.6 * gauss()).toFloat() }
+            val m = FloatArray(n) { (10 * log10(mean[it]) + spreadDb * gauss()).toFloat() }
             val x = FloatArray(n) { (10 * log10(max[it] + 10.0.pow((floor + 6.6) / 10) - 10.0.pow(floor / 10)) + 1.1 * gauss()).toFloat() }
             return m to x
         }
@@ -78,7 +78,8 @@ class SignalSearchTest {
         }
     }
 
-    private fun find(s: Spectra, profile: SearchProfile = SearchProfile.DMR): List<FoundSignal> = s.db().let { (m, x) -> findSignals(m, x, binHz, profile) }
+    private fun find(s: Spectra, profile: SearchProfile = SearchProfile.DMR, lines: List<Double> = emptyList()): List<FoundSignal> =
+        s.db().let { (m, x) -> findSignals(m, x, binHz, profile, lines) }
 
     private fun near(found: List<FoundSignal>, hz: Double, tol: Double = 1_000.0) = found.filter { abs(it.centreHz - hz) <= tol }
 
@@ -278,5 +279,98 @@ class SignalSearchTest {
             assertTrue("$from..$to: ${c.size} windows", c.size <= (to - from) / 500_000 + 2)
         }
         println("10 MHz: ${planSearchWindows(430_000_000, 440_000_000, rate).size} windows")
+    }
+
+    /**
+     * A jumpy floor (3 times the spread of a 120 ms dwell) raises the threshold to 8 sigma of it:
+     * a signal a few dB over such a floor is no candidate, a clear one still is.
+     */
+    @Test fun thresholdFollowsAJumpyFloor() {
+        for (seed in 30 until 40) {
+            val s = Spectra(seed, spreadDb = 1.8)
+            s.signal(200_000.0, 8_500.0, 2.0)    // about 4 dB over the floor in a channel measurement
+            s.signal(-300_000.0, 8_500.0, 12.0)
+            val f = find(s).filter { SearchProfile.DMR.classify(it) == SignalKind.CANDIDATE }
+            assertEquals("seed $seed: $f", 1, near(f, -300_000.0).size)
+            assertEquals("seed $seed: $f", 0, near(f, 200_000.0, 5_000.0).size)
+        }
+    }
+
+    /** The stick's lines from the table: comb positions in a window, in the stick's frequency frame. */
+    @Test fun stickLineTable() {
+        // airband: the 600 kHz comb
+        assertEquals(listOf(-600_000.0, 0.0, 600_000.0), stickLines(120_600_000, 960_000))
+        // 28.8 MHz harmonic (14 x 28.8 = 403.2 MHz); no 600 kHz comb outside the airband
+        assertEquals(listOf(-200_000.0), stickLines(403_400_000, 960_000))
+        // 14.4 MHz multiples from 950 MHz (69 x 14.4 = 993.6 MHz), not below
+        assertEquals(listOf(200_000.0), stickLines(993_400_000, 960_000))
+        assertEquals(emptyList<Double>(), stickLines(921_600_000 - 14_400_000, 960_000))   // 907.2 MHz: half the crystal, below 950 MHz
+        assertEquals(emptyList<Double>(), stickLines(430_000_000, 960_000))
+        assertEquals(emptyList<Double>(), stickLines(138_300_000, 960_000))               // 138.0 would be on the comb, beyond 137 MHz
+        // with a correction set on the stick the lines move with it: 403.2 MHz x (1 + 50e-6)
+        assertEquals(-200_000.0 + 403_200_000 * 50e-6, stickLines(403_400_000, 960_000, ppm = 50).single(), 1.0)
+        assertEquals(-200_000.0 - 403_200_000 * 30e-6, stickLines(403_400_000, 960_000, ppm = -30).single(), 1.0)
+    }
+
+    /** A line on the stick's comb is not reported, nor its skirt; a signal beside it is. */
+    @Test fun stickLinesLeftOut() {
+        for (profile in listOf(SearchProfile.DMR, SearchProfile.AM, SearchProfile.NFM)) {
+            val s = Spectra(15)
+            s.carrier(240_000.0, 30.0)                 // the stick's line
+            s.signal(240_000.0 + 1_500.0, 3_000.0, 6.0)  // and its skirt
+            s.signal(260_000.0, 8_500.0, 15.0)         // a station 20 kHz beside it
+            s.carrier(-360_000.0, 30.0)                // a carrier off the comb
+            val f = find(s, profile, lines = listOf(240_000.0))
+            assertEquals("$profile: $f", 0, near(f, 240_000.0, STICK_LINE_HZ.toDouble()).size)
+            assertEquals("$profile: $f", 1, near(f, 260_000.0).size)
+            assertEquals("$profile: $f", 1, near(f, -360_000.0, 200.0).size)
+            // without the table the line is found
+            assertTrue("$profile", near(find(s, profile), 240_000.0, 500.0).isNotEmpty())
+        }
+    }
+
+    /**
+     * AM airband: the carrier is the signal. With a carrier on its sidebands the DMR profile takes
+     * the carrier out as a line of its own (lineOnASignal); the AM profile lists one candidate.
+     */
+    @Test fun amCarrierStaysOneSignal() {
+        for (at in listOf(300_000.0, -420_000.0)) {
+            val s = Spectra(16)
+            s.signal(at, 8_500.0, 12.0)   // speech sidebands (as in lineOnASignal)
+            s.carrier(at, 35.0)
+            val f = find(s, SearchProfile.AM)
+            assertEquals("$at: $f", 1, f.size)
+            // with the line rule the same station would be two signals, the carrier and the rest
+            assertEquals("$at", 2, find(s, SearchProfile.AM.copy(removeLines = true)).size)
+            assertEquals(at, f[0].centreHz, 300.0)
+            assertEquals(SignalKind.CANDIDATE, SearchProfile.AM.classify(f[0]))
+            // a bare carrier (no speech) is a candidate too
+            val t = Spectra(17)
+            t.carrier(at, 30.0)
+            assertEquals(SignalKind.CANDIDATE, SearchProfile.AM.classify(find(t, SearchProfile.AM).single()))
+        }
+        assertTrue(!SearchProfile.AM.removeLines)
+        assertTrue(SearchProfile.DMR.removeLines && SearchProfile.TETRAPOL.removeLines && SearchProfile.NFM.removeLines)
+    }
+
+    /** A long dwell only where bursty systems live and only for the modes that have them; what a pass costs. */
+    @Test fun dwellPerBand() {
+        assertEquals(SearchProfile.LONG_DWELL_MS, SearchProfile.DMR.dwellMs(160_950_000))
+        assertEquals(SearchProfile.LONG_DWELL_MS, SearchProfile.DMR.dwellMs(460_250_000))
+        assertEquals(SearchProfile.LONG_DWELL_MS, SearchProfile.DPMR.dwellMs(446_100_000))
+        assertEquals(SearchProfile.SHORT_DWELL_MS, SearchProfile.DMR.dwellMs(438_500_000))   // 70 cm amateur band
+        assertEquals(SearchProfile.SHORT_DWELL_MS, SearchProfile.DMR.dwellMs(145_000_000))   // 2 m amateur band
+        assertEquals(SearchProfile.SHORT_DWELL_MS, SearchProfile.TETRAPOL.dwellMs(392_000_000))
+        assertEquals(SearchProfile.SHORT_DWELL_MS, SearchProfile.TETRAPOL.dwellMs(160_000_000))
+        assertEquals(SearchProfile.SHORT_DWELL_MS, SearchProfile.AM.dwellMs(127_000_000))
+        // 146-174 MHz: 31 windows; about 30 s instead of 4 s with a USB stick (10 ms per retune)
+        assertEquals(31, planSearchWindows(146_000_000, 174_000_000, rate).size)
+        val long = SearchProfile.DMR.passMs(146_000_000, 174_000_000, rate, 10)
+        val short = SearchProfile.TETRAPOL.passMs(146_000_000, 174_000_000, rate, 10)
+        assertTrue("$long ms", long in 29_000L..32_000L)
+        assertTrue("$short ms", short in 3_500L..4_500L)
+        // the 70 cm amateur band stays quick
+        assertTrue(SearchProfile.DMR.passMs(430_000_000, 439_000_000, rate, 10) < 2_000)
+        println("146-174 MHz: DMR $long ms, short dwell $short ms per pass")
     }
 }
