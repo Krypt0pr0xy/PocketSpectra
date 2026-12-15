@@ -27,6 +27,10 @@
 //     frames that decode to their 49-bit values through exactly this layout (tests/nxdn). At 9600
 //     bit/s with EHR every other frame carries FACCH1 instead of voice (TS 1-B 4.1.2.1); 9600 bit/s
 //     with the full rate vocoder (EFR, 2 x 144-bit VCH) is recognised by its VCALL and not played,
+//   - a call starts only with a frame that carries voice or a VCALL / VCALL_IV (not with the IDLE
+//     frames of a repeater's hang time or repeated TX_RELs); its voice is handed out only once its
+//     VCALL is known (from FACCH1, or on late entry from a whole SACCH superframe) and says clear
+//     EHR: until then it is held (at most 16 frames, 320 ms), then played or dropped,
 //   - encrypted calls (cipher type scramble, DES or AES in VCALL, or a VCALL_IV) are shown as
 //     encrypted; their voice frames are not handed out. Nothing is decrypted,
 //   - control channel (RCCH outbound): the CAC's SITE_INFO and SRV_INFO give the Location ID of the
@@ -135,8 +139,13 @@ private:
     bool inCall_ = false;
     int64_t lastFrame_ = 0;   // sync of the last frame counted for the call
     int64_t firstAt_ = -1;    // a checked frame that may start a call, -1: none
-    char firstVoice_[4][4][24];
-    int firstN_ = 0;
+    bool firstCall_ = false;  // it carried voice or a VCALL / VCALL_IV
+    // Voice held until the call's VCALL says whether it may be played (cipher type, vocoder): at most
+    // kHeld frames (the newest), played when a clear EHR VCALL comes, dropped when it says otherwise.
+    static constexpr int kHeld = 16;
+    char held_[kHeld][4][24];
+    int heldN_ = 0;
+    void voice(const char (*f)[4][24], int n);
     int misses_ = 0;          // expected frames in a row that were not confirmed
     float chainDc_ = 0, chainLevel_ = 1, chainMu_ = 0;
     bool chainInv_ = false;

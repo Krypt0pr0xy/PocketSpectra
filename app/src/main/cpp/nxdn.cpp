@@ -113,7 +113,7 @@ bool NxdnDecoder::lichValid(int l) {
     if (l < 0 || l > 127) return false;
     const int rf = l >> 5, fct = (l >> 3) & 3, opt = (l >> 1) & 3, dir = l & 1;
     if (rf == 0) {  // RCCH
-        if (dir == 0) return opt == 0 && (fct == 1 || fct == 3);  // long and short CAC from the SU
+        if (dir == 0) return opt == 0 && (fct == 1 || fct == 3);  // Long CAC and Short CAC from the SU
         return fct == 0 && opt != 3;                              // CAC: normal, idle, common data
     }
     if (rf == 3 && dir == 0) return false;  // RTCH_C is sent by the repeater only
@@ -230,6 +230,7 @@ void NxdnDecoder::reset() {
     pending_.clear();
     inCall_ = false;
     firstAt_ = -1;
+    heldN_ = 0;
     prevChecked_ = -1;
     misses_ = 0;
     call_ = Call();
@@ -497,7 +498,9 @@ void NxdnDecoder::expect(const Pending& q) {
 
 // A call starts only with two frames in a row, one frame period apart, each with its LICH and a CRC
 // that fits (SACCH, or a FACCH1): this is the receiver's synchronisation of TS 1-A 5.3.1.2 (the FSW
-// several times in a row). The voice of the first frame waits for the second. Inside a call a frame
+// several times in a row). One of them must carry voice or a VCALL / VCALL_IV: the IDLE frames of a
+// repeater's hang time and TX_RELs sent again after the end start nothing (TS 1-B 4.1.3). The voice
+// waits until the call's VCALL is known (voice()). Inside a call a frame
 // counts when a CRC fits or when it comes one period after the last one (a weak frame of the same
 // transmission), at most kWeakMax of those in a row.
 void NxdnDecoder::handleVoice(int64_t se, int lich, const float* sv, bool checked, bool sacchOk, const uint8_t* sacch,
@@ -526,8 +529,10 @@ void NxdnDecoder::handleVoice(int64_t se, int lich, const float* sv, bool checke
     if (checked && (facchOk[0] || facchOk[1] || follows(prevChecked_) || inCall_)) syncs_++;
     if (checked) prevChecked_ = se;
 
+    // what the frame says of the call: its end (TX_REL), a VCALL or VCALL_IV (that a call runs)
+    struct Took { bool end = false, call = false; };
     auto take = [&]() {
-        bool end = false;
+        Took t;
         if (sacchOk) {
             int r = 0;  // RAN: bits 5-0 of the SR (6.3)
             for (int i = 2; i < 8; i++) r = r << 1 | sacch[i];
@@ -547,8 +552,8 @@ void NxdnDecoder::handleVoice(int64_t se, int lich, const float* sv, bool checke
                         uint8_t bits[72], o[9];
                         for (int p = 0; p < 4; p++) memcpy(bits + 18 * p, call_.part[p], 18);
                         octets(bits, 9, o);
-                        if ((o[0] & 0x3F) == kVcall) takeVcall(o);
-                        else if ((o[0] & 0x3F) == kVcallIv) call_.encrypted = true;
+                        if ((o[0] & 0x3F) == kVcall) { takeVcall(o); t.call = true; }
+                        else if ((o[0] & 0x3F) == kVcallIv) { call_.encrypted = true; t.call = true; }
                         call_.nPart = 0;
                     }
                 } else {
@@ -561,8 +566,8 @@ void NxdnDecoder::handleVoice(int64_t se, int lich, const float* sv, bool checke
             uint8_t o[10];
             octets(facch[h], 10, o);
             const int type = o[0] & 0x3F;
-            if (type == kVcall) takeVcall(o);
-            else if (type == kVcallIv) call_.encrypted = true;
+            if (type == kVcall) { takeVcall(o); t.call = true; }
+            else if (type == kVcallIv) { call_.encrypted = true; t.call = true; }
             else if (type == kTxRel) {
                 // the IDs of the transmission that ends (same octets as VCALL, 6.4.1.6)
                 if (!call_.vcall) {
@@ -571,10 +576,10 @@ void NxdnDecoder::handleVoice(int64_t se, int lich, const float* sv, bool checke
                     call_.src = (uint32_t)(o[3] << 8 | o[4]);
                     call_.dst = (uint32_t)(o[5] << 8 | o[6]);
                 }
-                end = true;
+                t.end = true;
             }
         }
-        return end;
+        return t;
     };
 
     if (!inCall_) {
@@ -582,32 +587,47 @@ void NxdnDecoder::handleVoice(int64_t se, int lich, const float* sv, bool checke
         if (!follows(firstAt_)) {
             // possibly the first frame of a call: keep it, the next one decides
             call_ = Call();
-            take();
+            heldN_ = 0;
+            firstCall_ = take().call || nv > 0;
             firstAt_ = se;
-            firstN_ = nv;
-            memcpy(firstVoice_, vf, sizeof vf);
+            voice(vf, nv);  // held until the call is confirmed and its VCALL known
+            return;
+        }
+        const Took t = take();
+        if (!firstCall_ && !t.call && nv == 0) {
+            // two frames without voice or VCALL (hang time IDLE, repeated TX_RELs): no call;
+            // this one may be the first of one
+            firstAt_ = se;
             return;
         }
         firstAt_ = -1;
-        const bool end = take();
         inCall_ = true;
         lastFrame_ = se;
         misses_ = 0;
         toldAny_ = false;
         tell(true);
-        if (!call_.encrypted && !call_.efr) {
-            play(firstVoice_, firstN_);
-            play(vf, nv);
-        }
-        if (end) endCall();
+        voice(vf, nv);
+        if (t.end) endCall();
         return;
     }
     if (!checked && !follows(lastFrame_)) return;  // a chance sync inside the call, not a frame of it
     lastFrame_ = se;
-    const bool end = take();
+    const Took t = take();
     tell(false);
-    if (!call_.encrypted && !call_.efr) play(vf, nv);
-    if (end) endCall();
+    voice(vf, nv);
+    if (t.end) endCall();
+}
+
+// The voice of a frame joins what is held (the newest kHeld frames). Once the call runs and its VCALL
+// is known, all of it is played if the call is clear EHR, else dropped.
+void NxdnDecoder::voice(const char (*f)[4][24], int n) {
+    for (int i = 0; i < n; i++) {
+        if (heldN_ == kHeld) { memmove(held_[0], held_[1], sizeof held_[0] * (kHeld - 1)); heldN_--; }
+        memcpy(held_[heldN_++], f[i], sizeof held_[0]);
+    }
+    if (!inCall_ || !call_.vcall) return;
+    if (!call_.encrypted && !call_.efr) play(held_, heldN_);
+    heldN_ = 0;
 }
 
 // VCALL (6.4.1.1): octet 1 CC option, 2 call type and voice call option, 3-4 source, 5-6 destination,
@@ -661,6 +681,7 @@ void NxdnDecoder::endCall() {
     }
     call_ = Call();
     firstAt_ = -1;
+    heldN_ = 0;
     misses_ = 0;
     pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [](const Pending& p) { return p.expected; }), pending_.end());
 }
