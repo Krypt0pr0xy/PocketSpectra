@@ -583,6 +583,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     // tone squelch: decided per block (the detector itself works in 0.1 s steps)
     const int tm = demod_ == Demod::NFM ? toneMode_.load() : 0, tv = toneValue_.load();
     const bool toneOk = tm == 0 || (tm == 1 && tone_.ctcss() == tv) || (tm == 2 && tone_.dcs() == tv);
+    tone_.setCarrier(open);  // the speaker closes with the carrier at once (below); this ends the long tone hold
     const bool sonde = (sondeOn_.load() || digitalVoice || discSink_) && demod_ == Demod::NFM;
     const bool tapRaw = audioTapRaw_.load(std::memory_order_relaxed);
     sondeBuf_.clear();

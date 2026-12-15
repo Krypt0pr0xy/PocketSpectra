@@ -2,8 +2,12 @@
 // Tone squelch for NFM: finds the sub-audible signalling of PMR and amateur radios in the
 // discriminator output (48 kHz) and opens the audio only for the selected one.
 //   CTCSS: one of 50 tones 67.0-254.1 Hz. Lowpass 300 Hz, every 48th sample (1 kHz), Goertzel
-//          over 0.4 s (Hann) for every tone, every 0.1 s. The strongest tone counts when it holds
-//          most of the sub-audio power; two hits in a row open, three misses close.
+//          over 0.4 s (Hann) for every tone, every 0.1 s. To open, the strongest tone must hold
+//          most of the sub-audio power, two hits in a row. Once open, the tone only has to stand
+//          out from its neighbours (loud speech has its fundamental in the same range and pushes
+//          the share far down for a few tenths of a second), and it closes after seven misses in a
+//          row; while the receiver's carrier squelch is closed, the opening rule and three misses
+//          apply again, as before.
 //   DCS:   23-bit Golay word (9-bit octal code, "100", 11 parity bits), sent LSB first without
 //          pause at 134.4 bit/s. Lowpass 300 Hz and 200 Hz, bit clock from the zero crossings, every bit
 //          the last 23 form a rotation of the word: a table of all rotations of all codes (both
@@ -86,6 +90,7 @@ public:
         ctcss_ = -1;
         cand_ = -1;
         hits_ = misses_ = 0;
+        carrier_ = true;
         dc_ = 0;
         bitPh_ = 0;
         last_ = 0;
@@ -117,6 +122,8 @@ public:
 
     // detected CTCSS tone index (into kTones) or -1
     int ctcss() const { return ctcss_; }
+    // the receiver's carrier squelch: the long hold of a found tone only applies while it is open
+    void setCarrier(bool on) { carrier_ = on; }
     // detected DCS code: >0 normal, <0 inverted, 0 none
     int dcs() const { return dcs_; }
 
@@ -124,6 +131,25 @@ private:
     static constexpr int kLowRate = 1000;
     static constexpr int kWin = 400;   // 0.4 s
     static constexpr int kHop = 100;   // decision every 0.1 s
+    static constexpr int kOpenMisses = 3;   // misses that close: carrier squelch closed (0.3 s)
+    static constexpr int kHoldMisses = 7;   // misses that close: carrier present (0.7 s)
+    static constexpr float kHoldRatio = 4;  // 6 dB above the strongest tone two or three places away
+    static constexpr int kNear = 3;         // tones this close to the found one cannot take over directly
+
+    // The found tone [k] still holds: it is the strongest of the tones next to it, and 6 dB above
+    // the strongest tone two or three places away. The next one up or down lies within the
+    // window's main lobe (2.3-4 Hz apart, the Hann main lobe is 5 Hz wide on each side) and
+    // gets a good part of the tone itself, so it is only compared, not held to the margin.
+    bool holds(const float* pw, int k) const {
+        float n1 = 0, n23 = 0;
+        for (int d = -kNear; d <= kNear; d++) {
+            int j = k + d;
+            if (d == 0 || j < 0 || j >= kNumTones) continue;
+            if (std::abs(d) == 1) n1 = std::max(n1, pw[j]);
+            else n23 = std::max(n23, pw[j]);
+        }
+        return pw[k] > 0 && pw[k] >= n1 && pw[k] > kHoldRatio * n23;
+    }
 
     // biquad lowpass 300 Hz at 48 kHz (bilinear, Q 0.707), transposed direct form II
     float lp2(float x, float& s1, float& s2) const {
@@ -173,13 +199,25 @@ private:
         bool tone = best >= 0 && tot > 1e-12f && bestP > 0.05f * tot * kWin / 3 && bestP > 30.f * other[no / 2];
         int found = tone ? best : -1;
         if (found >= 0 && found == cand_) {
-            if (++hits_ >= 2) { ctcss_ = found; misses_ = 0; }
+            hits_ = std::min(hits_ + 1, 100);
         } else {
             cand_ = found;
             hits_ = found >= 0 ? 1 : 0;
         }
-        if (found != ctcss_ && ctcss_ >= 0 && ++misses_ >= 3) ctcss_ = -1;
-        if (found == ctcss_) misses_ = 0;
+        if (ctcss_ < 0) {
+            if (hits_ >= 2) { ctcss_ = cand_; misses_ = 0; }
+            return;
+        }
+        // found before: held by the opening rule, or (carrier present) by its neighbours alone
+        if (found == ctcss_ || (carrier_ && holds(pw, ctcss_))) {
+            misses_ = 0;
+        } else if (hits_ >= 2 && std::abs(cand_ - ctcss_) > kNear) {
+            ctcss_ = cand_;  // another tone, clearly apart: another station
+            misses_ = 0;
+        } else if (++misses_ >= (carrier_ ? kHoldMisses : kOpenMisses)) {
+            ctcss_ = hits_ >= 2 ? cand_ : -1;
+            misses_ = 0;
+        }
     }
 
     void dcsStep(float y) {
@@ -219,6 +257,7 @@ private:
     float z5_ = 0, z6_ = 0, z7_ = 0, z8_ = 0;
     int pos_, dec_, since_, filled_;
     int ctcss_, cand_, hits_, misses_;
+    bool carrier_ = true;
     float dc_, bitPh_, last_;
     uint32_t reg_;
     int dcsCand_, dcsRun_, dcs_, dcsMiss_;
