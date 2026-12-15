@@ -6366,5 +6366,117 @@
 [
 "Foto: {0} / planespotters.net",
 "ui/AircraftDetail.kt:55"
+],
+[
+"Zuweisung eines Verkehrskanals",
+"sdr/Mpt1327.kt:21"
+],
+[
+"Aloha: Einladung zum Senden",
+"sdr/Mpt1327.kt:22"
+],
+[
+"Ahoy oder Anfrage",
+"sdr/Mpt1327.kt:24"
+],
+[
+"Steuerkanal-Marke",
+"sdr/Mpt1327.kt:25"
+],
+[
+"Verbindungserhalt",
+"sdr/Mpt1327.kt:26"
+],
+[
+"Kanalfreigabe",
+"sdr/Mpt1327.kt:27"
+],
+[
+"Wechsel des Steuerkanals",
+"sdr/Mpt1327.kt:28"
+],
+[
+"Rundsendung von Systemparametern",
+"sdr/Mpt1327.kt:29"
+],
+[
+"Reserviert",
+"sdr/Mpt1327.kt:30"
+],
+[
+"Einzeladressnachricht",
+"sdr/Mpt1327.kt:31"
+],
+[
+"Kurzdatennachricht",
+"sdr/Mpt1327.kt:32"
+],
+[
+"Standarddaten",
+"sdr/Mpt1327.kt:33"
+],
+[
+"Frei belegbare oder reservierte Kategorie",
+"sdr/Mpt1327.kt:34"
+],
+[
+"MPT1327-Kanalanzeige: Steuerkanal, Systemkennung und Nachrichtenarten. Ohne Teilnehmer, Gruppen und Gespräche.",
+"ui/Mpt1327Screen.kt:54"
+],
+[
+"Steuerkanal eingerastet",
+"ui/Mpt1327Screen.kt:61"
+],
+[
+"MPT1327-Nachrichten mit SYNT, kein Steuerkanal",
+"ui/Mpt1327Screen.kt:62"
+],
+[
+"MPT1327-Codewörter, warte auf den Steuerkanal …",
+"ui/Mpt1327Screen.kt:63"
+],
+[
+"Kein MPT1327-Signal",
+"ui/Mpt1327Screen.kt:64"
+],
+[
+"Nachrichtenarten",
+"ui/Mpt1327Screen.kt:78"
+],
+[
+"Liest nur die Art jeder Nachricht und die Systemkennung. Keine Adressen, Gruppen, Kanäle oder Gespräche.",
+"ui/Mpt1327Screen.kt:92"
+],
+[
+"Systemkennung noch nicht empfangen",
+"ui/Mpt1327Screen.kt:112"
+],
+[
+"Kanalart",
+"ui/Mpt1327Screen.kt:117"
+],
+[
+"Steuerkanal (SYNC)",
+"ui/Mpt1327Screen.kt:119"
+],
+[
+"Verkehrs- oder Datenkanal (SYNT)",
+"ui/Mpt1327Screen.kt:120"
+],
+[
+"Gute Codewörter",
+"ui/Mpt1327Screen.kt:124"
+],
+[
+"Fehlerhafte Codewörter",
+"ui/Mpt1327Screen.kt:125"
+],
+[
+"Systemcodewörter",
+"ui/Mpt1327Screen.kt:126"
+],
+[
+"Datencodewörter (nicht gelesen)",
+"ui/Mpt1327Screen.kt:127"
 ]
 ]

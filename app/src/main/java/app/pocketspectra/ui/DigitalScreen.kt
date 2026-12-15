@@ -135,6 +135,10 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
         "P25", { "P25" }, Icons.Default.CellTower, setOf(Function.P25), tune = { Radio.setP25Freq(it) },
         spectrum = { P25Spectrum() },
     ) { P25Screen() },
+    DigitalMode(
+        "MPT1327", { "MPT1327" }, Icons.Default.CellTower, setOf(Function.MPT1327), tune = { Radio.setMpt1327Freq(it) },
+        spectrum = { Mpt1327Spectrum() },
+    ) { Mpt1327Screen() },
 )
 
 fun digitalMode(id: String?): DigitalMode? = DIGITAL_MODES.firstOrNull { it.id == id }

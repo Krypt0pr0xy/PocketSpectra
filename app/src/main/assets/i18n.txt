@@ -1977,6 +1977,90 @@ es No se pudo decodificar ninguna imagen. Señal demasiado débil u otro modo (7
 fr Aucune image décodable. Signal trop faible ou autre mode (72k/80k).
 pt Nenhuma imagem decodificável. Sinal fraco demais ou outro modo (72k/80k).
 zh 无法解码图像。信号太弱或模式不同（72k/80k）。
+@ Zuweisung eines Verkehrskanals
+en Traffic channel assignment
+es Asignación de canal de tráfico
+fr Attribution d’un canal de trafic
+pt Atribuição de canal de tráfego
+zh 业务信道分配
+@ Aloha: Einladung zum Senden
+en Aloha: invitation to transmit
+es Aloha: invitación a transmitir
+fr Aloha : invitation à émettre
+pt Aloha: convite para transmitir
+zh Aloha：发送邀请
+@ Quittung
+en Acknowledgement
+es Acuse de recibo
+fr Accusé de réception
+pt Confirmação
+zh 确认
+@ Ahoy oder Anfrage
+en Ahoy or request
+es Ahoy o solicitud
+fr Ahoy ou demande
+pt Ahoy ou pedido
+zh Ahoy 或请求
+@ Steuerkanal-Marke
+en Control channel marker
+es Marcador de canal de control
+fr Marqueur de canal de contrôle
+pt Marcador de canal de controle
+zh 控制信道标记
+@ Verbindungserhalt
+en Call maintenance
+es Mantenimiento de llamada
+fr Maintien d’appel
+pt Manutenção de chamada
+zh 通话维持
+@ Kanalfreigabe
+en Channel clear-down
+es Liberación de canal
+fr Libération du canal
+pt Liberação de canal
+zh 信道释放
+@ Wechsel des Steuerkanals
+en Move of the control channel
+es Cambio del canal de control
+fr Changement de canal de contrôle
+pt Mudança do canal de controle
+zh 控制信道切换
+@ Rundsendung von Systemparametern
+en Broadcast of system parameters
+es Difusión de parámetros del sistema
+fr Diffusion des paramètres système
+pt Difusão de parâmetros do sistema
+zh 系统参数广播
+@ Reserviert
+en Reserved
+es Reservado
+fr Réservé
+pt Reservado
+zh 保留
+@ Einzeladressnachricht
+en Single address message
+es Mensaje de dirección única
+fr Message à adresse unique
+pt Mensagem de endereço único
+zh 单地址消息
+@ Kurzdatennachricht
+en Short data message
+es Mensaje de datos corto
+fr Message de données court
+pt Mensagem de dados curta
+zh 短数据消息
+@ Standarddaten
+en Standard data
+es Datos estándar
+fr Données standard
+pt Dados padrão
+zh 标准数据
+@ Frei belegbare oder reservierte Kategorie
+en Spare or reserved category
+es Categoría libre o reservada
+fr Catégorie libre ou réservée
+pt Categoria livre ou reservada
+zh 备用或保留类别
 @ Ton
 en Tone
 es Tono
@@ -4809,6 +4893,114 @@ es Exportar canales
 fr Exporter les canaux
 pt Exportar canais
 zh 导出频道
+@ MPT1327-Kanalanzeige: Steuerkanal, Systemkennung und Nachrichtenarten. Ohne Teilnehmer, Gruppen und Gespräche.
+en MPT1327 channel display: control channel, system identity and message types. Without subscribers, groups and calls.
+es Vista de canal MPT1327: canal de control, identidad del sistema y tipos de mensaje. Sin abonados, grupos ni llamadas.
+fr Affichage de canal MPT1327 : canal de contrôle, identité du système et types de messages. Sans abonnés, groupes ni appels.
+pt Exibição de canal MPT1327: canal de controle, identidade do sistema e tipos de mensagem. Sem assinantes, grupos e chamadas.
+zh MPT1327 信道显示：控制信道、系统识别码和消息类型。不含用户、组和通话。
+@ Steuerkanal eingerastet
+en Control channel locked
+es Canal de control enganchado
+fr Canal de contrôle verrouillé
+pt Canal de controle travado
+zh 已锁定控制信道
+@ MPT1327-Nachrichten mit SYNT, kein Steuerkanal
+en MPT1327 messages with SYNT, no control channel
+es Mensajes MPT1327 con SYNT, sin canal de control
+fr Messages MPT1327 avec SYNT, pas de canal de contrôle
+pt Mensagens MPT1327 com SYNT, sem canal de controle
+zh 带 SYNT 的 MPT1327 消息，非控制信道
+@ MPT1327-Codewörter, warte auf den Steuerkanal …
+en MPT1327 codewords, waiting for the control channel …
+es Palabras de código MPT1327, esperando el canal de control …
+fr Mots de code MPT1327, attente du canal de contrôle …
+pt Palavras de código MPT1327, aguardando o canal de controle …
+zh MPT1327 码字，正在等待控制信道 …
+@ Kein MPT1327-Signal
+en No MPT1327 signal
+es Sin señal MPT1327
+fr Pas de signal MPT1327
+pt Sem sinal MPT1327
+zh 无 MPT1327 信号
+@ Nachrichtenarten
+en Message types
+es Tipos de mensaje
+fr Types de messages
+pt Tipos de mensagem
+zh 消息类型
+@ Liest nur die Art jeder Nachricht und die Systemkennung. Keine Adressen, Gruppen, Kanäle oder Gespräche.
+en Reads only the type of each message and the system identity. No addresses, groups, channels or calls.
+es Solo lee el tipo de cada mensaje y la identidad del sistema. Sin direcciones, grupos, canales ni llamadas.
+fr Ne lit que le type de chaque message et l’identité du système. Pas d’adresses, de groupes, de canaux ni d’appels.
+pt Lê apenas o tipo de cada mensagem e a identidade do sistema. Sem endereços, grupos, canais ou chamadas.
+zh 仅读取每条消息的类型和系统识别码。不读取地址、组、信道或通话。
+@ System {0}
+en System {0}
+es Sistema {0}
+fr Système {0}
+pt Sistema {0}
+zh 系统 {0}
+@ Systemkennung noch nicht empfangen
+en System identity not received yet
+es Identidad del sistema aún no recibida
+fr Identité du système pas encore reçue
+pt Identidade do sistema ainda não recebida
+zh 尚未收到系统识别码
+@ ja
+en yes
+es sí
+fr oui
+pt sim
+zh 是
+@ nein
+en no
+es no
+fr non
+pt não
+zh 否
+@ Kanalart
+en Channel type
+es Tipo de canal
+fr Type de canal
+pt Tipo de canal
+zh 信道类型
+@ Steuerkanal (SYNC)
+en Control channel (SYNC)
+es Canal de control (SYNC)
+fr Canal de contrôle (SYNC)
+pt Canal de controle (SYNC)
+zh 控制信道（SYNC）
+@ Verkehrs- oder Datenkanal (SYNT)
+en Traffic or data channel (SYNT)
+es Canal de tráfico o de datos (SYNT)
+fr Canal de trafic ou de données (SYNT)
+pt Canal de tráfego ou de dados (SYNT)
+zh 业务或数据信道（SYNT）
+@ Gute Codewörter
+en Good codewords
+es Palabras de código correctas
+fr Mots de code corrects
+pt Palavras de código corretas
+zh 正确码字
+@ Fehlerhafte Codewörter
+en Faulty codewords
+es Palabras de código erróneas
+fr Mots de code erronés
+pt Palavras de código com erro
+zh 错误码字
+@ Systemcodewörter
+en System codewords
+es Palabras de código de sistema
+fr Mots de code système
+pt Palavras de código de sistema
+zh 系统码字
+@ Datencodewörter (nicht gelesen)
+en Data codewords (not read)
+es Palabras de código de datos (no leídas)
+fr Mots de code de données (non lus)
+pt Palavras de código de dados (não lidas)
+zh 数据码字（未读取）
 @ Straßenkarten für offline (Mapsforge, © OpenStreetMap). Einmal laden. Belegt: {0}.
 en Street maps for offline use (Mapsforge, © OpenStreetMap). Download once. Used: {0}.
 es Mapas de calles sin conexión (Mapsforge, © OpenStreetMap). Descargar una vez. Ocupado: {0}.
@@ -5199,12 +5391,6 @@ es RFSS {0} · estación {1}
 fr RFSS {0} · station {1}
 pt RFSS {0} · estação {1}
 zh RFSS {0} · 站点 {1}
-@ System {0}
-en System {0}
-es Sistema {0}
-fr Système {0}
-pt Sistema {0}
-zh 系统 {0}
 @ ausgefallen
 en failed
 es averiada
@@ -5289,18 +5475,6 @@ es Conexión con la red
 fr Connexion au réseau
 pt Conexão com a rede
 zh 与网络的连接
-@ ja
-en yes
-es sí
-fr oui
-pt sim
-zh 是
-@ nein
-en no
-es no
-fr non
-pt não
-zh 否
 @ Dienstklasse der Station
 en Service class of the station
 es Clase de servicio de la estación
@@ -8139,12 +8313,6 @@ es Gestión del enlace
 fr Gestion de liaison
 pt Gerenciamento de enlace
 zh 链路管理
-@ Quittung
-en Acknowledgement
-es Acuse de recibo
-fr Accusé de réception
-pt Confirmação
-zh 确认
 @ Adresse {0}
 en Address {0}
 es Dirección {0}

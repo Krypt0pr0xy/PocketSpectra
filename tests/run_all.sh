@@ -41,6 +41,11 @@
 #          trellis, interleaving and CRC; C4FM) -> AnalogRx NFM 12.5 kHz -> P25Decoder: TSBKs published with SDRTrunk,
 #          site broadcasts exact, offset, clock, polarity; grants, registrations, affiliations, vendor and protected
 #          blocks dropped by opcode, voice/data carriers only counted; noise table, noise alone, all other signals
+#   mpt1327  own MPT1327 transmitter (codewords with the (63,48) check bits and parity, CCSC with its completion
+#          sequence, control channel slots with displacing data codewords, SYNT messages with DCSC; 1200 bit/s FFSK)
+#          -> audio and AnalogRx NFM 12.5 kHz -> Mpt1327Decoder: lock, system identity code, message types, good and
+#          bad codewords exact; offset, clock, pre-emphasis, bit errors, fade, samples stopping; noise table, noise alone, AFSK, random input.
+#          mpt1327_file replays a recording the same way (recordings not included)
 #   dmr    own DMR repeater transmitter (two slots, LC header/terminator, voice superframes with EMB and
 #          embedded LC) -> DmrDecoder, also at 240 kS/s; late entry, encrypted calls, 20 s calls with clock
 #          offset and noise; speech output (voice_out.h): gaps, clicks, images against the former output
@@ -89,7 +94,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty dcf77 tetra tetrapol p25 mbelib}
+TESTS=${*:-dsp wfm snr tone scan spur tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty dcf77 tetra tetrapol p25 mpt1327 mbelib}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -219,6 +224,13 @@ for t in $TESTS; do
       g++ -O2 -std=c++17 -I$D -o $D/dmr_test $D/dmr_test.cpp $RX -pthread
       mkdir -p $D/dmr && $D/dmr_test --samples $D/dmr
       $D/t $D/dmr/dmr_repeater.f32 $D/dmr/dmr_weak_100ppm.f32 ;;
+    mpt1327)
+      D=$(stage mpt1327 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp mpt1327.h mpt1327.cpp)
+      cp $T/dsp/audio_out.h $T/dstar/dv_signal.h $T/mpt1327/mpt1327_tx.h $T/mpt1327/mpt1327_test.cpp $T/mpt1327/mpt1327_file.cpp $D/
+      RX="$D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/rds.cpp $D/fifo_writer.cpp"
+      g++ -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -std=c++17 -I$D -o $D/t $D/mpt1327_test.cpp $D/mpt1327.cpp $RX -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/mpt1327_file $D/mpt1327_file.cpp $D/mpt1327.cpp $RX -pthread
+      $D/t ;;
     dmr)
       D=$(stage dmr dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dmr/dmr_test.cpp $D/

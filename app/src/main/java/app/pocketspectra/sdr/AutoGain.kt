@@ -122,7 +122,7 @@ class AutoGain(val profile: Profile) {
          */
         val PACKET = Profile("Pakete", startTenthDb = 330, lowDbfs = -32.0, highDbfs = -25.0, clipDown = 5e-4, clipUpMax = 5e-5, intervalMs = 8_000, settleMs = 1_500)
 
-        /** Continuous digital channels (TETRA, TETRAPOL, P25): like DAB+, a little more headroom. */
+        /** Continuous digital channels (TETRA, TETRAPOL, P25, an MPT1327 control channel): like DAB+, a little more headroom. */
         val DIGITAL = Profile("Digital", startTenthDb = 330, lowDbfs = -26.0, highDbfs = -18.0, clipDown = 2e-4, clipUpMax = 2e-5, intervalMs = 4_000, settleMs = 1_500)
 
         /**
@@ -217,7 +217,7 @@ class AutoGain(val profile: Profile) {
             Function.ADSB -> ADSB
             Function.DAB -> DAB
             Function.ISM, Function.AIS, Function.ACARS, Function.APRS, Function.VDL2, Function.PAGER, Function.SONDE -> PACKET
-            Function.TETRA, Function.TETRAPOL, Function.P25 -> DIGITAL
+            Function.TETRA, Function.TETRAPOL, Function.P25, Function.MPT1327 -> DIGITAL
             Function.DIGIVOICE -> DIGITAL_VOICE
             Function.WXSAT, Function.LRPT -> SAT
             Function.RADIO, Function.SSTV, Function.FAX, Function.RTTY, Function.FT8, Function.DCF77 -> ANALOG

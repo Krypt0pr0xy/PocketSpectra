@@ -45,7 +45,7 @@ class RadioFunctionTest {
         Function.VDL2 to { Radio.startVdl2() }, Function.TETRA to { Radio.startTetra() }, Function.DIGIVOICE to { Radio.startDigitalVoice() },
         Function.AIS to { Radio.startAis() }, Function.ACARS to { Radio.startAcars() }, Function.ISM to { Radio.startIsm() },
         Function.ADSB to { Radio.startAdsb() }, Function.TETRAPOL to { Radio.startTetrapol() },
-        Function.P25 to { Radio.startP25() },
+        Function.P25 to { Radio.startP25() }, Function.MPT1327 to { Radio.startMpt1327() },
     )
 
     private fun start(f: Function) { starts.getValue(f)(); idle(); assertEquals(f, Radio.function.value) }
@@ -772,7 +772,7 @@ class RadioFunctionTest {
     /** A settings change (gain, ppm …) keeps the AFC the function set, whatever the radio's switch says. */
     @Test fun settingsChangeKeepsTheAfcOfTheFunction() {
         Radio.setAfc(true)
-        val expected = mapOf(Function.DCF77 to false, Function.VDL2 to false, Function.TETRA to false, Function.TETRAPOL to false, Function.P25 to false, Function.SONDE to true, Function.RADIO to true)
+        val expected = mapOf(Function.DCF77 to false, Function.VDL2 to false, Function.TETRA to false, Function.TETRAPOL to false, Function.P25 to false, Function.MPT1327 to false, Function.SONDE to true, Function.RADIO to true)
         for ((f, afc) in expected) {
             start(f)
             Radio.updateSettings { it.copy(gain = it.gain) }
@@ -1209,6 +1209,22 @@ class RadioFunctionTest {
             pump(1_300)
             assertEquals(true, fake.count("p25Poll") >= 2)
         } finally { fake.answers.remove("p25Poll") }
+    }
+
+    /** The same for the MPT1327 control channel display; leaving it stops the decoder. */
+    @Test fun failingMpt1327PollRoundDoesNotEndTheLoop() {
+        var thrown = false
+        fake.answers["mpt1327Poll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
+        try {
+            start(Function.MPT1327)
+            assertEquals(true, fake.last("setMpt1327Decoder"))
+            assertEquals(true, fake.last("setAudioMuted"))
+            pump(1_300)
+            assertEquals(true, fake.count("mpt1327Poll") >= 2)
+            start(Function.RADIO)
+            assertEquals(false, fake.last("setMpt1327Decoder"))
+            assertEquals(false, fake.last("setAudioMuted"))
+        } finally { fake.answers.remove("mpt1327Poll") }
     }
 
     /**
