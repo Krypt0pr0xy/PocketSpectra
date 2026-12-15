@@ -1,7 +1,9 @@
 // dPMR host test: own transmitter (FS2 frame pairs: CCH with Hamming(12,8)/CRC7/interleave/
-// scrambler carrying called ID 1234567 and calling ID 7654321, channel code, 8 AMBE frames per
-// pair), 4FSK 2400 Bd at +-350/+-1050 Hz -> AnalogRx NFM -> DpmrDecoder. Checks the IDs and that
-// all AMBE frames arrive bit-exact, with noise and a frequency offset.
+// scrambler carrying called ID 1234567 and calling ID 7654321, channel code 577577, 8 AMBE frames
+// per pair; optional header frame with FS1 and end frame with FS3), 4FSK 2400 Bd at +-350/+-1050 Hz
+// -> AnalogRx NFM -> DpmrDecoder. Checks the IDs and that all AMBE frames arrive bit-exact, with
+// noise and a frequency offset; the sensitivity at falling SNR; signals that are not dPMR (noise,
+// analogue FM, DMR, D-STAR-like, random 4FSK) give no frame, no call.
 #include "analog_rx.h"
 #include <algorithm>
 #include <cmath>
@@ -48,29 +50,50 @@ static void tch(std::vector<int>& s, const Frame& f) {
     for (int t = 0; t < 36; t++) s.push_back(f[DmrDecoder::rW[t]][DmrDecoder::rX[t]] << 1 | f[DmrDecoder::rY[t]][DmrDecoder::rZ[t]]);
 }
 
+// channel code 577577 (TS 102 490 table 6.1, the first channel of group A) as 12 symbols
+static const int kCc[12] = {1, 1, 1, 3, 1, 3, 1, 1, 1, 3, 1, 3};
+// header and end syncs (TS 102 490 V1.8.1 6.1.1, 6.1.3: 57FF5F75D577, 7DDFF5; '1' = +3, '3' = -3)
+static const char* const kFs1 = "111333331133131131111313";
+static const char* const kFs3 = "133131333311";
+static void syncSymbols(std::vector<int>& s, const char* p) { for (; *p; p++) s.push_back(*p == '1' ? 1 : 3); }
+
 // symbols of one call: `pairs` FS2 frame pairs, the called ID in the even pairs and the calling ID
-// in the odd ones (two 12-bit halves each), 8 AMBE frames per pair appended to `sent`
-static std::vector<int> callSymbols(uint32_t called, uint32_t calling, int pairs, std::vector<Frame>& sent) {
+// in the odd ones (two 12-bit halves each), 8 AMBE frames per pair appended to `sent`. With
+// `header`, a header frame first (FS1, 60 symbols of header information, the channel code, 60
+// more; its information is random here, the receiver only uses the sync and the channel code),
+// with `end` the end frame (FS3 and 36 symbols of random end data) where the next FS2 would come.
+static std::vector<int> callSymbols(uint32_t called, uint32_t calling, int pairs, std::vector<Frame>& sent, bool header = false, bool end = false) {
     std::vector<int> sym;
+    auto rnd = [&](int n) { for (int i = 0; i < n; i++) sym.push_back((int)(rng() & 3)); };
+    if (header) {
+        syncSymbols(sym, kFs1);
+        rnd(60);
+        sym.insert(sym.end(), kCc, kCc + 12);
+        rnd(60);
+    }
     for (int pair = 0; pair < pairs; pair++) {
-        for (char c : std::string(DpmrDecoder::kSyncFs2)) sym.push_back(c == '1' ? 1 : 3);
+        syncSymbols(sym, DpmrDecoder::kSyncFs2);
         bool ids = pair % 2 == 0;
         uint32_t id = ids ? called : calling;
         auto a = cch(ids ? 0 : 2, (id >> 12) & 0xFFF);
         sym.insert(sym.end(), a.begin(), a.end());
         for (int k = 0; k < 4; k++) { sent.push_back(randomFrame()); tch(sym, sent.back()); }
-        for (int k = 0; k < 12; k++) sym.push_back(k & 1 ? 1 : (int)(rng() & 3));  // channel code
+        sym.insert(sym.end(), kCc, kCc + 12);
         auto b = cch(ids ? 1 : 3, id & 0xFFF);
         sym.insert(sym.end(), b.begin(), b.end());
         for (int k = 0; k < 4; k++) { sent.push_back(randomFrame()); tch(sym, sent.back()); }
+    }
+    if (end) {
+        syncSymbols(sym, kFs3);
+        rnd(36);
     }
     return sym;
 }
 static void randomSymbols(std::vector<int>& sym, int n) { for (int i = 0; i < n; i++) sym.push_back((int)(rng() & 3)); }
 
 // frequency deviation in Hz at sample rate fs: 4FSK 2400 Bd, +-350/+-1050 Hz, raised cosine pulses
-static std::vector<double> deviation(const std::vector<int>& sym, double fs) {
-    const double sps = fs / 2400;
+static std::vector<double> deviation(const std::vector<int>& sym, double fs, double baud = 2400, double step = 350) {
+    const double sps = fs / baud;
     size_t ns = (size_t)(sym.size() * sps);
     std::vector<double> dev(ns, 0.0);
     for (size_t s = 0; s < sym.size(); s++) {
@@ -82,7 +105,7 @@ static std::vector<double> deviation(const std::vector<int>& sym, double fs) {
             double sinc = std::fabs(t) < 1e-9 ? 1 : sin(M_PI * t) / (M_PI * t);
             double den = 1 - 4 * a * a * t * t;
             double rc = std::fabs(den) < 1e-6 ? M_PI / 4 * sinc : sinc * cos(M_PI * a * t) / den;
-            dev[i] += lv[sym[s]] * 350.0 * rc;
+            dev[i] += lv[sym[s]] * step * rc;
         }
     }
     return dev;
@@ -203,7 +226,7 @@ static void idTest() {
 // Other signals into the decoder alone, 60 s each: a two-level 4800 bit/s signal (what D-STAR's GMSK
 // looks like after the discriminator: every 2400 Bd symbol at +-3, so the 12-symbol sync matches
 // about once a second), random 4FSK at 2400 Bd, noise. No call, no voice frame, no counted frame.
-// Then dPMR frames whose CCHs are all damaged: synced, but never a call.
+// Then dPMR frames whose CCHs are all damaged (below).
 static void falseTest() {
     struct Case { const char* name; std::vector<float> x; } cases[3];
     {
@@ -236,26 +259,189 @@ static void falseTest() {
               c.name, h.ev.size(), h.frames.size(), (long long)d.syncs());
     }
     {
-        std::vector<Frame> sent;
-        std::vector<int> sym = callSymbols(airId("1234567"), airId("7654321"), 20, sent);
         // invert 8 symbols of every CCH (positions as in callSymbols): more than Hamming corrects,
-        // CRC-7 fails; the sync stays
-        for (size_t pair = 0; pair < 20; pair++) {
-            const size_t at = pair * 384 + 12;
-            for (int k = 4; k < 12; k++) { sym[at + k] ^= 3; sym[at + 36 + 144 + 12 + k] ^= 3; }
+        // CRC-7 fails; the sync stays. With a channel code that changes from frame to frame (a sync
+        // alone): never a call. With the same code in every frame: a call from the third frame on,
+        // its voice, but no ID and no CCH counted as passed.
+        for (int sameCode = 0; sameCode < 2; sameCode++) {
+            std::vector<Frame> sent;
+            std::vector<int> sym = callSymbols(airId("1234567"), airId("7654321"), 20, sent);
+            for (size_t pair = 0; pair < 20; pair++) {
+                const size_t at = pair * 384 + 12;
+                for (int k = 4; k < 12; k++) { sym[at + k] ^= 3; sym[at + 36 + 144 + 12 + k] ^= 3; }
+                if (!sameCode) for (int k = 0; k < 12; k++) sym[at + 36 + 144 + k] = (int)(rng() & 1) ? 1 : 3;
+            }
+            randomSymbols(sym, 2400);
+            DpmrDecoder d;
+            d.reset();
+            Heard h;
+            listen(d, discriminator(sym), h);
+            bool ids = false;
+            for (auto& e : h.ev) ids |= !e.called.empty() || !e.calling.empty();
+            if (!sameCode)
+                CHECK(h.ev.empty() && h.frames.empty() && d.syncs() == 0, "dPMR-Rahmen mit beschädigten CCH, Kanalcode wechselt: %zu Ereignisse, %zu Sprachrahmen", h.ev.size(), h.frames.size());
+            else
+                CHECK(h.ev.size() == 2 && h.frames.size() == 18 * 8 && !ids && d.stats().crc == 0 && same(h.frames, std::vector<Frame>(sent.begin() + 16, sent.end())) == 18 * 8,
+                      "dPMR-Rahmen mit beschädigten CCH, gleicher Kanalcode: Gespräch ab dem 3. Rahmen, %zu Sprachrahmen, keine Nummer, %lld CCH bestanden",
+                      h.frames.size(), (long long)d.stats().crc);
         }
-        DpmrDecoder d;
-        d.reset();
-        Heard h;
-        listen(d, discriminator(sym), h);
-        CHECK(h.ev.empty() && h.frames.empty(), "dPMR-Rahmen mit beschädigten CCH: %zu Ereignisse, %zu Sprachrahmen", h.ev.size(), h.frames.size());
     }
+}
+
+// FM at 240 kS/s (the stick's rate on a fixed channel) through AnalogRx (NFM, 8 kHz filter as the
+// app uses for dPMR) into the dPMR decoder. devHz: deviation per sample; snr: in 6 kHz (dB), the
+// carrier off where devHz is NaN; -1: no carrier at all, receiver noise only.
+struct Rx {
+    std::vector<Frame> frames;
+    std::vector<DpmrDecoder::Event> ev;
+    std::vector<double> evAt;  // seconds
+    int64_t syncs = 0;
+    DpmrDecoder::Stats st;
+};
+static Rx receive(const std::vector<double>& devHz, double snr, unsigned seed) {
+    const double fs = 240000, off = -40000, A = 20;
+    const double sigma = snr < 0 ? 8 : A / std::sqrt(0.05 * std::pow(10, snr / 10));
+    std::mt19937 r(seed);
+    std::normal_distribution<double> nd(0, sigma);
+    std::vector<uint8_t> cu8(2 * devHz.size());
+    double ph = 0;
+    for (size_t i = 0; i < devHz.size(); i++) {
+        const bool on = snr >= 0 && !std::isnan(devHz[i]);
+        ph += 2 * M_PI * (off + (on ? devHz[i] : 0)) / fs;
+        cu8[2 * i] = (uint8_t)std::clamp((int)lrint(127.4 + (on ? A : 0) * cos(ph) + nd(r)), 0, 255);
+        cu8[2 * i + 1] = (uint8_t)std::clamp((int)lrint(127.4 + (on ? A : 0) * sin(ph) + nd(r)), 0, 255);
+    }
+    AudioOut ao;
+    AnalogRx rx(ao);
+    rx.setInputRate(240000);
+    rx.setOffset(off);
+    rx.setDemod(Demod::NFM, 8000);
+    rx.setSquelch(-200);
+    Rx out;
+    rx.dpmr.setVoiceSink([&](int, const char f[4][24]) { Frame x{}; for (int k = 0; k < 4; k++) for (int c = 0; c < 24; c++) x[k][c] = f[k][c]; out.frames.push_back(x); });
+    rx.setDpmrDecoder(true);
+    for (size_t i = 0; i + 9600 <= cu8.size(); i += 9600) {
+        rx.onSamples(cu8.data() + i, 9600);
+        for (auto& e : rx.dpmr.poll()) { out.ev.push_back(e); out.evAt.push_back((double)(i + 9600) / 2 / fs); }
+    }
+    out.syncs = rx.dpmr.syncs();
+    out.st = rx.dpmr.stats();
+    return out;
+}
+
+// A call of the test transmitter at falling SNR (in 6 kHz), 6 frame pairs (about 1 s), 8 calls
+// each, without and with header and end frame. Before this decoder searched the sync on correlation
+// alone and tracked the call, the same chain needed 19-21 dB (no frame at 17.5 dB in a host run).
+static void snrTest() {
+    printf("Empfindlichkeit (Testsender, 240 kS/s durch AnalogRx, je 8 Gespräche zu 6 Rahmenpaaren):\n");
+    printf("     SNR  Kopf  Beginn  CCH ok  Rahmen  Sprache bitgenau  Bitfehler vor FEC  Ende < 0,2 s\n");
+    struct Row { double snr; int started, cch, frames, exact, fs3; double ber; };
+    std::vector<Row> rows[2];
+    for (int hdr = 0; hdr < 2; hdr++) {
+        for (double snr : {20.0, 14.0, 12.0, 10.0, 8.0}) {
+            Row row{snr, 0, 0, 0, 0, 0, 0};
+            long bitErr = 0, bits = 0;
+            for (int c = 0; c < 8; c++) {
+                rng.seed(1000 + c);
+                std::vector<Frame> sent;
+                std::vector<int> sym;
+                randomSymbols(sym, 600);
+                auto call = callSymbols(airId("1234567"), airId("7654321"), 6, sent, hdr, hdr);
+                const size_t on = 300, offAt = sym.size() + call.size();
+                sym.insert(sym.end(), call.begin(), call.end());
+                randomSymbols(sym, 2400);
+                std::vector<double> dev = deviation(sym, 240000);
+                for (size_t i = 0; i < dev.size(); i++) if (i / 100 < on || i / 100 >= offAt) dev[i] = NAN;  // carrier from 300 symbols before
+                Rx r = receive(dev, snr, 77 + c);
+                bool st = false;
+                for (size_t k = 0; k < r.ev.size(); k++) {
+                    st |= r.ev[k].kind == DpmrDecoder::Event::VoiceStart;
+                    if (r.ev[k].kind == DpmrDecoder::Event::VoiceEnd && r.evAt[k] - offAt / 2400.0 < 0.2) row.fs3++;
+                }
+                row.started += st;
+                row.cch += (int)r.st.crc;
+                row.frames += (int)r.syncs;
+                for (auto& g : r.frames) {
+                    int best = 1 << 30;
+                    for (auto& x : sent) { int d = 0; for (int k = 0; k < 4; k++) for (int b = 0; b < 24; b++) d += g[k][b] != x[k][b]; best = std::min(best, d); }
+                    row.exact += best == 0;
+                    bitErr += best;
+                    bits += 72;
+                }
+            }
+            row.ber = bits ? (double)bitErr / (double)bits : 0;
+            printf("   %5.1f  %4s  %4d/8  %3d/48  %3d/48  %5d/384         %5.1f %%           %d/8\n", snr, hdr ? "ja" : "nein", row.started, row.cch, row.frames, row.exact, 100 * row.ber, row.fs3);
+            rows[hdr].push_back(row);
+        }
+    }
+    auto at = [&](int hdr, double snr) { for (auto& r : rows[hdr]) if (r.snr == snr) return r; return Row{}; };
+    CHECK(at(0, 14).started == 8 && at(0, 14).cch >= 40 && at(0, 14).exact >= 200, "14 dB: alle Gespräche, %d von 48 CCH, %d AMBE-Rahmen bitgenau", at(0, 14).cch, at(0, 14).exact);
+    CHECK(at(0, 12).started == 8 && at(0, 12).cch >= 30, "12 dB: alle Gespräche, %d von 48 CCH", at(0, 12).cch);
+    CHECK(at(0, 10).started == 8 && at(0, 10).cch >= 15 && at(0, 10).frames >= 36, "10 dB: alle Gespräche, %d von 48 CCH, %d von 48 Rahmen", at(0, 10).cch, at(0, 10).frames);
+    CHECK(at(1, 8).started >= 7 && at(1, 8).frames >= 40, "8 dB mit Kopf: %d von 8 Gespräche, %d von 48 Rahmen", at(1, 8).started, at(1, 8).frames);
+    CHECK(at(1, 20).fs3 == 8 && at(1, 12).fs3 == 8, "Ende über FS3 (statt 0,5 s Pause): %d/8 bei 20 dB, %d/8 bei 12 dB", at(1, 20).fs3, at(1, 12).fs3);
+}
+
+// Signals that are not dPMR through the receiver, 60 s each: receiver noise without a carrier,
+// analogue FM speech with CTCSS, DMR (4FSK 4800 Bd, +-648/+-1944 Hz, base station voice sync every
+// 30 ms). The sync search hands frames out many times a second here; none may pass its CCH, none
+// may be counted, no call.
+static void falseRxTest() {
+    const double fs = 240000;
+    const size_t n = (size_t)(60 * fs);
+    std::mt19937 r(5);
+    std::vector<double> noise(n, 0.0), voice(n), dmr;
+    double ph[8] = {}, pc = 0;
+    for (size_t i = 0; i < n; i++) {
+        double t = i / fs, f0 = 140 + 80 * std::sin(2 * M_PI * 0.37 * t) + 30 * std::sin(2 * M_PI * 2.3 * t);
+        double env = std::pow(std::fabs(std::sin(2 * M_PI * 1.7 * t)), 0.5), v = 0;
+        for (int h = 0; h < 8; h++) { ph[h] += 2 * M_PI * f0 * (h + 2) / fs; v += std::sin(ph[h]) / (h + 1); }
+        pc += 2 * M_PI * 88.5 / fs;
+        voice[i] = 1500 * env * v + 300 * std::sin(pc);
+    }
+    {
+        std::vector<int> sym;
+        const char* sync = "755FD7DF75F7";  // BS voice sync, TS 102 361-1 table 9.2, as hex dibits
+        while (sym.size() < 60 * 4800) {
+            for (int k = 0; k < 54; k++) sym.push_back((int)(r() & 3));
+            for (const char* p = sync; *p; p++) { int h = *p <= '9' ? *p - '0' : *p - 'A' + 10; sym.push_back(h >> 2); sym.push_back(h & 3); }
+            for (int k = 0; k < 66; k++) sym.push_back((int)(r() & 3));
+        }
+        dmr = deviation(sym, fs, 4800, 648);
+        dmr.resize(n);
+    }
+    struct Case { const char* name; const std::vector<double>* dev; double snr; } cases[] = {
+        {"Empfängerrauschen ohne Träger", &noise, -1}, {"analoges FM, Sprache mit CTCSS, 20 dB", &voice, 20}, {"DMR 4800 Bd, 20 dB", &dmr, 20}};
+    for (auto& c : cases) {
+        Rx x = receive(*c.dev, c.snr, 3);
+        CHECK(x.ev.empty() && x.frames.empty() && x.syncs == 0 && x.st.crc == 0,
+              "%s, 60 s: %.0f Syncs/s gefunden, %lld CCH zufällig bestanden, %lld Rahmen gezählt, %zu Ereignisse", c.name, x.st.syncs / 60.0,
+              (long long)x.st.crc, (long long)x.syncs, x.ev.size());
+    }
+}
+
+// Inside a call the next sync is looked for where it must be: a frame whose sync is damaged (two
+// of its twelve symbols wrong, under the search threshold) still counts by its CCH.
+static void trackTest() {
+    std::vector<Frame> sent;
+    std::vector<int> sym;
+    randomSymbols(sym, 200);
+    auto c = callSymbols(airId("1234567"), airId("7654321"), 6, sent);
+    for (int k : {2, 7}) c[3 * 384 + k] ^= 2;  // the fourth FS2: +3 <-> -3
+    sym.insert(sym.end(), c.begin(), c.end());
+    randomSymbols(sym, 2400);
+    DpmrDecoder d;
+    d.reset();
+    Heard h;
+    listen(d, discriminator(sym), h);
+    CHECK(h.frames == sent && d.syncs() == 6, "Gespräch mit beschädigtem Sync im 4. Rahmen: %zu von 48 AMBE-Rahmen, %lld Rahmen gezählt", h.frames.size(), (long long)d.syncs());
 }
 
 int main(int argc, char** argv) {
     wrapTest();
     idTest();
     falseTest();
+    trackTest();
     if (argc == 2 && std::string(argv[1]) == "--wrap") {
         printf(fails ? "DPMR TEST FAILED (%d)\n" : "dpmr --wrap: all checks passed\n", fails);
         return fails ? 1 : 0;
@@ -303,6 +489,8 @@ int main(int argc, char** argv) {
               "Rauschen %.3f, Ablage %.0f Hz: %d von %zu AMBE-Rahmen bitgenau (%zu empfangen), gerufen %s, rufend %s, Ende %s",
               noise, ferr, match, sent.size(), got.size(), c1.c_str(), c2.c_str(), ended ? "ja" : "nein");
     }
+    falseRxTest();
+    snrTest();
     printf(fails ? "DPMR TEST FAILED (%d)\n" : "dpmr: all checks passed\n", fails);
     return fails ? 1 : 0;
 }
