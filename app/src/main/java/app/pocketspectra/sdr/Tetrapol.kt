@@ -97,26 +97,41 @@ class TetrapolRunner(private val scope: CoroutineScope) {
     val seen: StateFlow<List<TetrapolSeen>> = _seen
     private var job: Job? = null
     private var freq = 0L
+    /**
+     * Which start a poll belongs to. Cancelling the poll loop does not stop a read already in the
+     * engine: without this, a late record of the carrier before would land after the reset and
+     * could give the next carrier its neighbour's cell or sync (the spectrum search checks one
+     * carrier after the other). Changed and compared under [lock] with the state it guards.
+     */
+    private var generation = 0
+    private val lock = Any()
 
-    /** Starts the decoder (fresh state) on [freqHz]. */
-    fun start(freqHz: Long) {
+    /** Starts the decoder (fresh state) on [freqHz]; reads its state every [pollMs]. */
+    fun start(freqHz: Long, pollMs: Long = POLL_MS) {
         stop()
-        freq = freqHz
-        _cell.value = TetrapolCell()
-        _stats.value = TetrapolStats()
+        val gen = synchronized(lock) {
+            freq = freqHz
+            _cell.value = TetrapolCell()
+            _stats.value = TetrapolStats()
+            ++generation
+        }
         Engine.setTetrapolDecoder(true)
         job = scope.launch {
             while (isActive) {
-                pollRound("Tetrapol") { handle(String(Engine.tetrapolPoll(), Charsets.ISO_8859_1), System.currentTimeMillis()) }
-                delay(400)
+                pollRound("Tetrapol") {
+                    val raw = String(Engine.tetrapolPoll(), Charsets.ISO_8859_1)
+                    synchronized(lock) { if (gen == generation) handle(raw, System.currentTimeMillis()) }
+                }
+                delay(pollMs)
             }
         }
     }
 
-    /** Stops polling. */
+    /** Stops polling; a read still running is dropped. */
     fun stop() {
         job?.cancel()
         job = null
+        synchronized(lock) { generation++ }
         if (Engine.loaded) Engine.setTetrapolDecoder(false)
     }
 
@@ -158,5 +173,50 @@ class TetrapolRunner(private val scope: CoroutineScope) {
     companion object {
         /** Entries not heard for 30 minutes leave the list. */
         const val KEEP_MS = 30 * 60_000L
+        /** The decoder's state is read this often while it runs on a carrier the user chose. */
+        const val POLL_MS = 400L
+    }
+}
+
+/**
+ * How long the spectrum search gives the decoder on one carrier ([TetrapolCheck]), in ms from
+ * the decoder's start:
+ *  - [lockMs] for frame synchronisation (the decoder locks after 8 frames in a row, 160 ms, plus
+ *    its search; the host test `tetrapol` measured up to 1.1 s on a weak carrier checked 600 Hz
+ *    beside its centre, 0.2 s on a strong one; weak carriers on a stick over rtl_tcp locked after
+ *    up to 1.6 s);
+ *  - after the lock [bchMs] for the broadcast channel: on a control channel the BCH comes every
+ *    2 s (frames 0-3 and 100-103 of the 4 s superframe), a traffic channel never sends it; two
+ *    chances, as a weak or off-centre carrier misses one now and then (3.4 s measured at 18 dB,
+ *    1 kHz beside the centre);
+ *  - after the first D_SYSTEM_INFO [cellMs] for the second one with the same identity (the
+ *    decoder shows a cell only then; 2 s apart).
+ * A carrier without sync so costs [lockMs], a traffic channel [lockMs] + [bchMs] at most, a control
+ * channel about 2.5 to 8 s.
+ * [pollMs]: how often the decoder's state is read meanwhile.
+ */
+data class TetrapolCheckTiming(val lockMs: Long = 2_000, val bchMs: Long = 4_500, val cellMs: Long = 2_500, val pollMs: Long = 100)
+
+/**
+ * The check of one carrier: fed the decoder's state as it comes in ([step]), it decides as soon as
+ * it can. No sync within [TetrapolCheckTiming.lockMs]: [CarrierState.NO_SYNC]. In sync, no
+ * broadcast within [TetrapolCheckTiming.bchMs] of the lock: [CarrierState.IN_SYNC] (a traffic
+ * channel, or a control channel whose broadcast the decoder does not read). A confirmed cell:
+ * [CarrierState.CONTROL] with it; a broadcast seen but not confirmed in time: CONTROL without one.
+ */
+class TetrapolCheck(private val t: TetrapolCheckTiming = TetrapolCheckTiming()) {
+    private var lockedAt = -1L
+    private var bchAt = -1L
+
+    /** The verdict at [elapsedMs] after the decoder's start, or null while it is still open. */
+    fun step(elapsedMs: Long, st: TetrapolStats, cell: TetrapolCell): CarrierCheck<TetrapolCell>? {
+        if (cell.valid) return CarrierCheck(CarrierState.CONTROL, cell, st.freqErrHz)
+        if (lockedAt < 0 && (st.locked || st.syncs > 0)) lockedAt = elapsedMs
+        if (bchAt < 0 && st.sysinfos > 0) bchAt = elapsedMs
+        return when {
+            lockedAt < 0 -> if (elapsedMs >= t.lockMs) CarrierCheck(CarrierState.NO_SYNC) else null
+            bchAt >= 0 -> if (elapsedMs - bchAt >= t.cellMs) CarrierCheck(CarrierState.CONTROL, null, st.freqErrHz) else null
+            else -> if (elapsedMs - lockedAt >= t.bchMs) CarrierCheck(CarrierState.IN_SYNC, null, st.freqErrHz) else null
+        }
     }
 }

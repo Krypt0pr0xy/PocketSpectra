@@ -13,6 +13,9 @@
 //     its highest bits) never reach the channel decoder,
 //   - carrier loss: the cell leaves the display 10 s after its last D_SYSTEM_INFO, also when the
 //     decoder has lost the frames,
+//   - the spectrum search's check: lock, broadcast and confirmed cell within its times at the
+//     centre the search measured, weak and strong, beside a neighbour and a line; traffic channels
+//     in sync without a broadcast; no sync on a line, noise or 4FSK,
 //   - noise sweep (table), noise alone, the other digital signals of the test tree against every
 //     decoder (netid_signals.h), random and bit-flipped input.
 // Usage: tetrapol_test [DMR samples from dmr_test --samples] [--fuzz seconds] [--noise seconds]
@@ -339,6 +342,137 @@ static void noiseTable() {
     }
 }
 
+// The spectrum search's check of one carrier (Tetrapol.kt TetrapolCheck, TetrapolCheckTiming): the
+// decoder is started on the centre the search spectrum measured, which can be up to about 1 kHz
+// beside the carrier, among neighbours 12.5 kHz away and the stick's lines. Measured here: when
+// the decoder locks, when the first D_SYSTEM_INFO and the confirmed cell come, read every 100 ms
+// like the search does. The search gives 2 s for the lock (weak carriers on a stick took up to 1.6 s), then 4.5 s for the broadcast (two
+// chances: a weak or off-centre carrier misses one BCH now and then), then 2.5 s for the
+// confirmation; these times must hold at every start position in the superframe down to 18 dB.
+// At 14 dB the carrier is always in sync, the broadcast is read in most runs (noise table: about
+// nine in ten BCH blocks there). A line inside the channel (6 kHz beside the centre at -6 dB) stops
+// the decoder altogether; the search cannot help that.
+static constexpr int kCheckLockMs = 2000, kCheckBchMs = 4500, kCheckCellMs = 2500;
+
+struct BandSignal { std::vector<double> dev; double off; double amp; };  // dev empty: an unmodulated line
+
+// several signals and noise -> u8 I/Q at kFs, as the stick delivers them
+static std::vector<uint8_t> band(const std::vector<BandSignal>& sigs, size_t n, float noise, std::mt19937& g) {
+    std::normal_distribution<float> nd(0, noise);
+    std::vector<double> re(n), im(n);
+    for (const auto& s : sigs) {
+        double ph = 0;
+        for (size_t i = 0; i < n; i++) {
+            ph += 2 * M_PI * (s.off + (i < s.dev.size() ? s.dev[i] : 0)) / kFs;
+            re[i] += s.amp * cos(ph);
+            im[i] += s.amp * sin(ph);
+        }
+    }
+    std::vector<uint8_t> cu8(2 * n);
+    for (size_t i = 0; i < n; i++) {
+        cu8[2 * i] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (re[i] + nd(g))), 0, 255);
+        cu8[2 * i + 1] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (im[i] + nd(g))), 0, 255);
+    }
+    return cu8;
+}
+
+// ms after the start of the decoder: lock, first D_SYSTEM_INFO, confirmed cell (-1 = not within the samples)
+struct CheckTimes { int lock = -1, bch = -1, cell = -1; TetrapolDecoder::Cell c; };
+
+static CheckTimes checkTimes(const std::vector<uint8_t>& cu8, double tuneOff) {
+    AudioOut ao;
+    AnalogRx rx(ao);
+    TetrapolDecoder dec;
+    rx.setInputRate(AnalogRx::kNarrowRate);
+    rx.setOffset(tuneOff);
+    rx.setDemod(Demod::NFM, 12500);
+    rx.setSquelch(-200.f);
+    rx.setIqSink([&](const std::complex<float>* p, size_t n) { dec.feed(p, n); });
+    CheckTimes t;
+    const size_t step = 2 * (size_t)(kFs / 10);  // 100 ms
+    for (size_t i = 0; i < cu8.size(); i += step) {
+        rx.onSamples(cu8.data() + i, std::min(step, cu8.size() - i));
+        const int ms = (int)((i + step) / 2 * 1000 / (size_t)kFs);
+        const auto st = dec.stats();
+        if (t.lock < 0 && (st.locked || st.syncs > 0)) t.lock = ms;
+        if (t.bch < 0 && st.sysinfos > 0) t.bch = ms;
+        if (t.cell < 0 && dec.cell().valid) { t.cell = ms; t.c = dec.cell(); }
+    }
+    return t;
+}
+
+static void searchCheck() {
+    printf("Prüfung eines Trägers in der Spektrumsuche (Decoder auf der gemessenen Mitte; Sync bis %d ms, Rundsendung bis %d ms danach, Bestätigung bis %d ms danach):\n",
+           kCheckLockMs, kCheckBchMs, kCheckCellMs);
+    std::mt19937 g(29);
+    const size_t n = (size_t)(kFs * (kCheckLockMs + kCheckBchMs + kCheckCellMs + 400) / 1000);
+    auto control = [&](int first, int scr) {
+        tptx::ControlChannel cc;
+        cc.scr = scr;
+        cc.rng.seed(g());
+        cc.frames((int)(n / kFs * 50) + 2, first);
+        return tptx::gmsk(cc.bits, kFs, false, 0, 0.0, 0.0);
+    };
+    auto traffic = [&]() { return tptx::gmsk(tptx::voiceChannel((int)(n / kFs * 50) + 2, 13, g), kFs, false, 0, 0.0, 0.0); };
+    // control channels: strong and weak, the search's centre up to 1 kHz off, every eighth of the superframe
+    struct Case { const char* name; double err; float noise; double neighbour; bool weak; };
+    const Case cases[] = {
+        {"stark, Mitte genau", 0, 0.05f, 0, false},
+        {"stark, Mitte +1 kHz daneben", 1000, 0.05f, 0, false},
+        {"18 dB, Mitte -1 kHz daneben", -1000, 0.2f, 0, false},
+        {"Nachbar 12,5 kHz daneben 6 dB stärker, Linie 10 kHz daneben", 500, 0.06f, -12500, false},
+        {"14 dB, Mitte -600 Hz", -600, 0.3f, 0, true},
+    };
+    for (const Case& k : cases) {
+        int worstLock = 0, worstBch = 0, worstCell = 0, ok = 0, runs = 0, synced = 0;
+        bool idOk = true;
+        for (int first = 0; first < 200; first += 25, runs++) {
+            // the band's sum stays below full scale: with the neighbour the control channel is lower
+            std::vector<BandSignal> sigs = {{control(first, 21), kOff + k.err, k.neighbour != 0 ? 0.3 : 0.5}};
+            if (k.neighbour != 0) {
+                sigs.push_back({traffic(), kOff + k.err + k.neighbour, 0.6});
+                sigs.push_back({{}, kOff + k.err + 10000, 0.15});
+            }
+            const CheckTimes t = checkTimes(band(sigs, n, k.noise, g), kOff);
+            const bool in = t.lock >= 0 && t.lock <= kCheckLockMs && t.bch >= 0 && t.bch - t.lock <= kCheckBchMs && t.cell >= 0 && t.cell - t.bch <= kCheckCellMs;
+            ok += in;
+            synced += t.lock >= 0 && t.lock <= kCheckLockMs;
+            idOk &= t.cell < 0 || (t.c.bnId == 7 && t.c.rswId == 5 && t.c.bsId == 33);
+            worstLock = std::max(worstLock, t.lock < 0 ? 99999 : t.lock);
+            worstBch = std::max(worstBch, t.bch < 0 ? 99999 : t.bch - std::max(0, t.lock));
+            worstCell = std::max(worstCell, t.cell < 0 ? 99999 : t.cell - std::max(0, t.bch));
+        }
+        CHECK((k.weak ? synced == runs && 2 * ok >= runs : ok == runs) && idOk,
+              "Steuerkanal %s: %d/%d in Sync, %d/%d mit Zelle in der Zeit, längstens Sync %d ms, Rundsendung %d ms danach, Zelle %d ms danach",
+              k.name, synced, runs, ok, runs, worstLock, worstBch, worstCell);
+    }
+    // a traffic channel: in sync, never a broadcast; also weak and off-centre
+    for (const Case& k : {Case{"stark", 0, 0.05f, 0}, Case{"schwach (14 dB), Mitte +800 Hz", 800, 0.3f, 0}}) {
+        int worstLock = 0, ok = 0, runs = 4;
+        for (int r = 0; r < runs; r++) {
+            const CheckTimes t = checkTimes(band({{traffic(), kOff + k.err, 0.5}}, n, k.noise, g), kOff);
+            ok += t.lock >= 0 && t.lock <= kCheckLockMs && t.bch < 0 && t.cell < 0;
+            worstLock = std::max(worstLock, t.lock < 0 ? 99999 : t.lock);
+        }
+        CHECK(ok == runs, "Verkehrskanal %s: %d/%d in Sync ohne Rundsendung, längstens Sync %d ms", k.name, ok, runs, worstLock);
+    }
+    // what is no Tetrapol carrier: no sync within the check's first part
+    {
+        const size_t m = (size_t)(kFs * kCheckLockMs / 1000);
+        const CheckTimes line = checkTimes(band({{{}, kOff + 300, 0.5}}, m, 0.05f, g), kOff);
+        const CheckTimes noise = checkTimes(band({}, m, 0.3f, g), kOff);
+        std::vector<double> fsk(m);  // 4FSK 4800 Bd like DMR, ±648/±1944 Hz
+        double d = 648;
+        for (size_t i = 0; i < m; i++) {
+            if (i % 50 == 0) d = (g() % 2 ? 1 : -1) * (g() % 2 ? 648.0 : 1944.0);
+            fsk[i] = d;
+        }
+        const CheckTimes other = checkTimes(band({{fsk, kOff, 0.5}}, m, 0.05f, g), kOff);
+        CHECK(line.lock < 0 && noise.lock < 0 && other.lock < 0, "unmodulierte Linie, Rauschen, 4FSK: kein Sync in %d ms (%d, %d, %d)",
+              kCheckLockMs, line.lock, noise.lock, other.lock);
+    }
+}
+
 static void noiseAlone(double seconds) {
     std::normal_distribution<float> nd(0, 0.3f);
     std::vector<uint8_t> cu8((size_t)(2 * kFs * seconds));
@@ -461,6 +595,7 @@ int main(int argc, char** argv) {
     carrierLoss();
     otherCodes();
     noiseTable();
+    searchCheck();
     noiseAlone(noiseSeconds);
     matrix(dmrFiles);
     long long n = fuzz(fuzzSeconds);
