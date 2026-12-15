@@ -25,6 +25,7 @@ class FakeToneTool : ToolProcess(ApplicationProvider.getApplicationContext(), "m
     /** Runs inside start(), e.g. to hold a start half way. */
     var beforeStart: () -> Unit = {}
     private var out: (String) -> Unit = {}
+    private var end: (String?) -> Unit = {}
 
     override fun makeFifo(name: String): String {
         if (failFifo) throw IllegalStateException("no space")
@@ -34,6 +35,7 @@ class FakeToneTool : ToolProcess(ApplicationProvider.getApplicationContext(), "m
     override fun start(args: List<String>, cwd: File, onStdout: (String) -> Unit, onStderr: (String) -> Unit, onExit: (String?) -> Unit): String? {
         this.args = args
         out = onStdout
+        end = onExit
         beforeStart()
         return null
     }
@@ -41,6 +43,9 @@ class FakeToneTool : ToolProcess(ApplicationProvider.getApplicationContext(), "m
     override fun stop() { stopped = true }
 
     fun line(s: String) = out(s)
+
+    /** The process ends by itself (ToolProcess reports that with a message). */
+    fun exit(msg: String) = end(msg)
 }
 
 /**
@@ -207,18 +212,56 @@ class ToneSignalsTest {
     /** The scanner keeps the processes and moves the label: lines go to the channel heard, none between channels. */
     @Test fun runnerLabelsLinesWithTheChannel() {
         val tools = mutableListOf<FakeToneTool>()
-        val r = ToneSignalRunner { FakeToneTool().also { tools += it } }
+        var now = 0L
+        val r = ToneSignalRunner({ now }) { FakeToneTool().also { tools += it } }
         r.relabel(145_000_000)
         r.start(setOf(ToneSystem.ZVEI1), null)  // keeps the label
         assertTrue(r.isRunning(145_000_000, setOf(ToneSystem.ZVEI1)))
+        now += 1_000
         tools[0].line("ZVEI1: 11111")
         r.relabel(null)
         tools[0].line("ZVEI1: 22222")
         r.relabel(146_000_000)
+        now += 1_000
         tools[0].line("ZVEI1: 33333")
         assertEquals(listOf("33333" to 146_000_000L, "11111" to 145_000_000L), r.log.value.map { it.text to it.freqHz })
         assertEquals(1, tools.size)
         r.stop()
+    }
+
+    /**
+     * A line that ends just after the scanner moved on was mostly heard on the channel before
+     * (multimon-ng ends a sequence 60 ms after its last tone): dropped, not put down for the new one.
+     */
+    @Test fun runnerDropsALineThatEndsRightAfterAMove() {
+        val tools = mutableListOf<FakeToneTool>()
+        var now = 10_000L
+        val r = ToneSignalRunner({ now }) { FakeToneTool().also { tools += it } }
+        r.start(setOf(ToneSystem.ZVEI1), 145_000_000)
+        r.relabel(146_000_000)
+        now += TONE_RELABEL_GUARD_MS - 1
+        tools[0].line("ZVEI1: 12345")  // channel A's call, ended on B
+        assertEquals(0, r.log.value.size)
+        now += 1
+        tools[0].line("ZVEI1: 54321")
+        assertEquals(listOf("54321" to 146_000_000L), r.log.value.map { it.text to it.freqHz })
+        r.relabel(146_000_000)  // the same channel again: no new guard
+        tools[0].line("ZVEI1: 67890")
+        assertEquals(2, r.log.value.size)
+        r.stop()
+    }
+
+    /** An exit the runner caused (or that came with the engine closing the tap) leaves no error after the stop. */
+    @Test fun runnerStopClearsTheError() {
+        val tools = mutableListOf<FakeToneTool>()
+        val r = ToneSignalRunner { FakeToneTool().also { tools += it } }
+        r.start(setOf(ToneSystem.DTMF), 145_000_000)
+        tools[0].exit("multimon hat sich beendet (Code 0)")  // the engine closed the tap (stick unplugged)
+        assertEquals("multimon hat sich beendet (Code 0)", r.error.value)
+        r.stop()
+        assertEquals(null, r.error.value)
+        tools[0].exit("late")  // an exit after the stop is not reported
+        assertEquals(null, r.error.value)
     }
 
     @Test fun runnerLeavesNothingWhenAStartFails() {

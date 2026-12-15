@@ -894,34 +894,38 @@ class RadioFunctionTest {
             while ((tools.size < n || Radio.toneSignals.runningSystems() == null) && System.currentTimeMillis() < end) Thread.sleep(5)
             assertEquals(n, tools.size)
         }
-        Radio.toneSignals = ToneSignalRunner { FakeToneTool().also { tools += it } }
+        var now = 0L  // the runner's clock: moved past its guard after each new channel
+        Radio.toneSignals = ToneSignalRunner({ now }) { FakeToneTool().also { tools += it } }
         try {
             Radio.setDemod(Demod.NFM)
             start(Function.RADIO)
             Radio.setToneSystems(setOf(ToneSystem.ZVEI1))
             waitFor(1)
+            Radio.toneRestartMs = 600_000  // a start that waited would not come within this test
             scanHost.onWindow(0)
             scanHost.onListen(ScanChannel(446_006_250, Demod.NFM, 12_500, ""), 0)
+            now += 1_000
             tools[0].line("ZVEI1: 12345")
             scanHost.onWindow(0)
             tools[0].line("ZVEI1: 99999")  // between channels: dropped
             scanHost.onListen(ScanChannel(446_018_750, Demod.NFM, 12_500, ""), 0)
+            now += 1_000
             tools[0].line("ZVEI1: 54321")
             assertEquals(1, tools.size)
             assertEquals(listOf("54321" to 446_018_750L, "12345" to 446_006_250L), Radio.toneSignals.log.value.map { it.text to it.freqHz })
-            // an AM channel ends them, the next NFM channel starts them at once
+            // an AM channel ends them, the next NFM channel starts them at once: with the wait of a
+            // start by hand set to 10 minutes, they could not come otherwise
             scanHost.onListen(ScanChannel(118_100_000, Demod.AM, 8_333, ""), 0)
             assert(tools[0].stopped)
-            val t0 = System.currentTimeMillis()
             scanHost.onListen(ScanChannel(446_031_250, Demod.NFM, 12_500, ""), 0)
             waitFor(2)
-            assert(System.currentTimeMillis() - t0 < 2_000)
             assert(Radio.toneSignals.isRunning(446_031_250, setOf(ToneSystem.ZVEI1)))
             scanHost.onScanStopped()
             assert(Radio.toneSignals.isRunning(Radio.analog.value.freq, setOf(ToneSystem.ZVEI1)))
             assertEquals(2, tools.size)
             Radio.clearToneLog()
         } finally {
+            Radio.toneRestartMs = 300
             Radio.setToneSystems(emptySet())
             Radio.toneSignals = before
         }

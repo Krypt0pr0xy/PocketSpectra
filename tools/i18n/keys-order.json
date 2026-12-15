@@ -6485,22 +6485,22 @@
 ],
 [
 "Tonsignale",
-"ui/ToneSignalsPanel.kt:78"
+"ui/ToneSignalsPanel.kt:79"
 ],
 [
 "Liste löschen",
-"ui/ToneSignalsPanel.kt:85"
+"ui/ToneSignalsPanel.kt:86"
 ],
 [
 "Wartet auf Tonfolgen. Der Ton läuft weiter.",
-"ui/ToneSignalsPanel.kt:92"
+"ui/ToneSignalsPanel.kt:93"
 ],
 [
 "Tonsignale: {0}",
-"ui/ToneSignalsPanel.kt:111"
+"ui/ToneSignalsPanel.kt:112"
 ],
 [
 "Liest DTMF, Fünftonfolgen und Doppeltöne neben dem Ton mit, nur bei NFM. Mehrere gleichzeitig sind möglich: ZVEI1, ZVEI2, ZVEI3 und PZVEI haben dieselben Ziffertöne, eine Folge steht dann bei jedem davon. A bis F sind die Sondertöne der Norm (z. B. Wiederholton).",
-"ui/ToneSignalsPanel.kt:151"
+"ui/ToneSignalsPanel.kt:153"
 ]
 ]

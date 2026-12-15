@@ -61,6 +61,13 @@ fun toneArgs(system: ToneSystem, fifo: String): List<String> = listOf("-q", "-t"
 /** The log keeps this many sequences, newest first. */
 const val TONE_LOG_MAX = 50
 
+/**
+ * Lines that end this soon (ms) after the scanner moved the label to another channel are dropped:
+ * multimon-ng ends a sequence 60 ms after its last tone, so such a line was mostly heard on the
+ * channel before.
+ */
+const val TONE_RELABEL_GUARD_MS = 150L
+
 /** DTMF keys this close together (ms) on one channel belong to one sequence. */
 const val DTMF_GAP_MS = 2_000L
 
@@ -87,9 +94,13 @@ fun joinToneSystems(v: Set<ToneSystem>): String = ToneSystem.entries.filter { it
  * lines of two systems that hear the same tones would mix), all fed with the same NFM discriminator
  * samples through their own FIFO (Engine.setPcmTaps). The audio output is not touched. Lines are put
  * down for the channel set by [start] or [relabel] (none: dropped), and lines a stopped process
- * still prints are dropped. [newTool] makes the process (a stand-in in tests).
+ * still prints are dropped. [newTool] makes the process (a stand-in in tests); [clockMs] is a
+ * monotonic clock in ms (tests move it by hand).
  */
-class ToneSignalRunner(private val newTool: () -> ToolProcess) {
+class ToneSignalRunner(
+    private val clockMs: () -> Long = { System.nanoTime() / 1_000_000 },
+    private val newTool: () -> ToolProcess,
+) {
     /** One set of running processes with their FIFOs. */
     private class Run(val systems: Set<ToneSystem>) {
         val tools = mutableListOf<ToolProcess>()
@@ -98,7 +109,8 @@ class ToneSignalRunner(private val newTool: () -> ToolProcess) {
 
     private val lock = Any()
     @Volatile private var run: Run? = null      // written under lock
-    @Volatile private var label: Long? = null   // channel the lines are put down for; null: none
+    @Volatile private var label: Long? = null   // channel the lines are put down for; null: none; written under lock
+    @Volatile private var labelSince = Long.MIN_VALUE / 2  // clockMs of the last relabel to a channel
     private val runs = java.util.concurrent.atomic.AtomicInteger()
     private val _log = MutableStateFlow<List<ToneEntry>>(emptyList())
     /** Decoded sequences, newest first, at most [TONE_LOG_MAX]. */
@@ -112,8 +124,14 @@ class ToneSignalRunner(private val newTool: () -> ToolProcess) {
     /** The systems decoded now, null when nothing runs. */
     fun runningSystems(): Set<ToneSystem>? = run?.systems
 
-    /** Lines from now on belong to [freqHz]; null drops them (the scanner between two channels). */
-    fun relabel(freqHz: Long?) { label = freqHz }
+    /**
+     * Lines from now on belong to [freqHz]; null drops them (the scanner between two channels). A
+     * line that ends within [TONE_RELABEL_GUARD_MS] after a move to another channel is dropped.
+     */
+    fun relabel(freqHz: Long?) = synchronized(lock) {
+        if (freqHz != null && freqHz != label) labelSince = clockMs()
+        label = freqHz
+    }
 
     /**
      * Starts one multimon-ng per system and then replaces the running ones with them. The processes
@@ -168,6 +186,7 @@ class ToneSignalRunner(private val newTool: () -> ToolProcess) {
         val r = run ?: return
         run = null  // lines still on their way belong to the old run
         label = null
+        _error.value = null  // an end we caused (the engine closed the tap first) is no error
         r.tools.forEach { it.stop() }  // first: the end that follows is then not taken for a crash
         Engine.setPcmTaps(emptyArray())  // EOF: each multimon-ng ends
         r.fifos.forEach { File(it).delete() }
@@ -184,6 +203,7 @@ class ToneSignalRunner(private val newTool: () -> ToolProcess) {
 
     private fun add(s: ToneSystem, text: String) {
         val f = label ?: return  // between two channels of the scanner
+        if (clockMs() - labelSince < TONE_RELABEL_GUARD_MS) return  // most of it was the channel before
         val now = System.currentTimeMillis()
         _log.update { addToneEntry(it, now, f, s, text) }  // several reader threads: update is atomic
     }
