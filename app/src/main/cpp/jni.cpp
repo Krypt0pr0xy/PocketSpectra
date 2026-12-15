@@ -19,6 +19,7 @@
 #include "tetra.h"
 #include "tetrapol.h"
 #include "p25.h"
+#include "mpt1327.h"
 #include <algorithm>
 
 // librtlsdr and libusb report USB problems ("cb transfer status", "PLL not locked", ...) on
@@ -353,6 +354,30 @@ JNIEXPORT jbyteArray JNICALL FN(p25Poll)(JNIEnv* env, jobject) {
     if (!arr) return nullptr;  // out of memory: exception pending in Java
     env->SetByteArrayRegion(arr, 0, (jsize)out.size(), reinterpret_cast<const jbyte*>(out.data()));
     return arr;
+}
+// MPT1327 control channel display: decoder kept here, fed with the complex channel samples (NFM 12.5 kHz)
+static Mpt1327Decoder mpt1327Rx;
+JNIEXPORT void JNICALL FN(setMpt1327Decoder)(JNIEnv*, jobject, jboolean on) {
+    E().analog.setIqSink(nullptr);  // waits for a feed() in progress
+    if (on) {
+        mpt1327Rx.reset();
+        E().analog.setIqSink([](const std::complex<float>* x, size_t n) { mpt1327Rx.feed(x, n); });
+    }
+}
+/** Decoder state, fields separated by 0x1F:
+ *  locked|channel(0 none, 1 control SYNC, 2 traffic/data SYNT)|sys(-1 none)|syncs|good|bad|systemCodewords|dataCodewords|
+ *  then the address codewords per message type in the order of Mpt1327Decoder::Msg */
+JNIEXPORT jbyteArray JNICALL FN(mpt1327Poll)(JNIEnv* env, jobject) {
+    Mpt1327Decoder::Stats st = mpt1327Rx.stats();
+    char b[512];
+    int n = snprintf(b, sizeof b, "%d\x1f%d\x1f%d\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld", st.locked, st.channel, st.sys, st.syncs, st.good, st.bad,
+                     st.systemCodewords, st.dataCodewords);
+    for (int i = 0; i < Mpt1327Decoder::MsgCount && n > 0 && n < (int)sizeof b; i++) n += snprintf(b + n, sizeof b - (size_t)n, "\x1f%lld", st.msg[i]);
+    n = std::max(0, std::min(n, (int)sizeof b - 1));
+    jbyteArray out = env->NewByteArray(n);
+    if (!out) return nullptr;  // out of memory: exception pending in Java
+    env->SetByteArrayRegion(out, 0, n, reinterpret_cast<const jbyte*>(b));
+    return out;
 }
 // M17: decoder and Codec 2 speech kept here, fed through the receiver's signalling sink; the
 // speech goes to the same output as DMR's (voicePcm, then level, 48 kHz and playout buffer)

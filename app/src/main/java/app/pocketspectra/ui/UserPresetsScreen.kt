@@ -145,13 +145,15 @@ internal fun UserPresetDialog(p: BandPreset, old: BandPreset?, onDismiss: () -> 
     var error by remember { mutableStateOf<String?>(null) }
     val freq = parseFrequency(mhz, 6)
     val range = digitalMode(decoder)?.range ?: 1..2_000_000_000L
+    // another own entry has this name: saving would replace it, so the field shows it as invalid
+    val taken = Radio.userPresetNameTaken(name, old)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Surface1,
         title = { Text(if (old == null) tr("Neuer Eintrag") else tr("Eintrag bearbeiten")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(name, { name = it; error = null }, label = { Text(tr("Name")) }, singleLine = true)
+                OutlinedTextField(name, { name = it; error = null }, label = { Text(tr("Name")) }, singleLine = true, isError = taken)
                 OutlinedTextField(hint, { hint = it }, label = { Text(tr("Hinweis (optional)")) }, singleLine = true)
                 OutlinedTextField(
                     mhz, { mhz = it }, label = { Text(tr("Frequenz (MHz)")) }, singleLine = true,
@@ -194,7 +196,7 @@ internal fun UserPresetDialog(p: BandPreset, old: BandPreset?, onDismiss: () -> 
             }
         },
         confirmButton = {
-            TextButton(enabled = freq != null && freq in range && name.isNotBlank(), onClick = {
+            TextButton(enabled = freq != null && freq in range && name.isNotBlank() && !taken, onClick = {
                 val ok = Radio.saveUserPreset(BandPreset(name, hint, freq!!, demod, step, bw, custom = true, decoder = decoder), old)
                 if (ok) onDismiss() else error = tr("Diesen Namen hat schon ein eingebauter Eintrag.")
             }) { Text(tr("Speichern")) }

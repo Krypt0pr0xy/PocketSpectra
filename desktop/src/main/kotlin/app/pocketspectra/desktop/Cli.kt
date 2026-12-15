@@ -7,6 +7,7 @@ import app.pocketspectra.data.Recording
 import app.pocketspectra.sdr.DeviceState
 import app.pocketspectra.sdr.Engine
 import app.pocketspectra.sdr.Function
+import app.pocketspectra.sdr.GainMode
 import app.pocketspectra.sdr.Radio
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
@@ -52,7 +53,27 @@ Beispiele:
   pocketspectra run pager --file rec.cu8 --center 147325000 --rate 960000
 """
 
-    private class Opts(val fn: Function, val map: Map<String, String>, val flags: Set<String>)
+    internal class Opts(val fn: Function, val map: Map<String, String>, val flags: Set<String>)
+
+    /**
+     * The options of run, read and checked before anything is applied: a wrong option ends the
+     * run before --gain, --gain-control or --server change a stored setting.
+     */
+    internal class Checked(
+        val freq: Long?, val secs: Long?, val gain: Int?, val gainMode: GainMode?,
+        val server: Pair<String, Int>?, val file: String?, val center: Long, val rate: Int, val tuned: Long,
+        val demod: Demod?,
+    )
+
+    /** A wrong command or option: main() prints it and ends with code 2, after the restoring finally. */
+    internal class CliError(msg: String) : Exception(msg)
+
+    /** Functions start() can run from the stick. */
+    private val LIVE = setOf(
+        Function.RADIO, Function.DAB, Function.ISM, Function.ADSB, Function.PAGER, Function.APRS, Function.SONDE,
+        Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.DIGIVOICE, Function.AIS,
+        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY,
+    )
 
     private val VALUE_OPTS = setOf("freq", "demod", "service", "secs", "server", "file", "center", "rate", "tuned", "status", "gain", "gain-control")
     private val FLAG_OPTS = setOf("json", "mute", "shared-settings")
@@ -61,6 +82,14 @@ Beispiele:
     fun handles(args: Array<String>): Boolean = args.isNotEmpty()
 
     fun main(args: Array<String>) {
+        try { command(args) } catch (e: CliError) {
+            System.err.println(e.message)
+            System.err.println("pocketspectra help zeigt die Optionen.")
+            exitProcess(2)
+        }
+    }
+
+    private fun command(args: Array<String>) {
         when (args[0]) {
             "help", "--help", "-h" -> { print(USAGE); exitProcess(0) }
             "functions" -> { Function.entries.filter { it != Function.IDLE }.forEach { println(it.name.lowercase()) }; exitProcess(0) }
@@ -68,13 +97,14 @@ Beispiele:
             else -> fail("Unbekannter Befehl: ${args[0]}")
         }
         val o = parse(args.drop(1))
+        val c = check(o)
         System.setProperty("java.awt.headless", "true")
         if ("shared-settings" !in o.flags) useCliProfile()
         val ctx = androidx.compose.ui.platform.DesktopContext.app
         PocketSpectraApp.start(ctx)
         val restoreSource = Radio.source.value
         val restoreGain = Radio.settings.value.let { it.gain to it.gainMode }
-        val code = try { run(o) } finally {
+        val code = try { run(o, c) } finally {
             Radio.stop()
             // --gain and --gain-control hold for this run only
             if ("gain" in o.map || "gain-control" in o.map) Radio.updateSettings { it.copy(gain = restoreGain.first, gainMode = restoreGain.second) }
@@ -85,13 +115,9 @@ Beispiele:
         exitProcess(code)
     }
 
-    private fun fail(msg: String): Nothing {
-        System.err.println(msg)
-        System.err.println("pocketspectra help zeigt die Optionen.")
-        exitProcess(2)
-    }
+    private fun fail(msg: String): Nothing = throw CliError(msg)
 
-    private fun parse(a: List<String>): Opts {
+    internal fun parse(a: List<String>): Opts {
         val fnName = a.firstOrNull() ?: fail("Funktion fehlt (pocketspectra functions)")
         val fn = Function.entries.firstOrNull { it.name.equals(fnName, true) && it != Function.IDLE } ?: fail("Unbekannte Funktion: $fnName")
         val map = HashMap<String, String>()
@@ -135,43 +161,58 @@ Beispiele:
         return Math.round(hz).takeIf { it > 0 }
     }
 
-    private fun run(o: Opts): Int {
+    /** Reads and checks every option of run without applying any; fails on the first wrong one. */
+    internal fun check(o: Opts): Checked {
         val freq = o.map["freq"]?.let { parseFreq(it) ?: fail("Frequenz nicht lesbar: $it") }
         val secs = o.map["secs"]?.let { it.toLongOrNull() ?: fail("--secs: Zahl erwartet") }
+        val gain = o.map["gain"]?.let { g ->
+            if (g.equals("auto", true)) Engine.GAIN_AUTO
+            else Math.round((g.toDoubleOrNull() ?: fail("--gain: auto oder dB")) * 10).toInt()
+        }
+        val gainMode = o.map["gain-control"]?.let { c -> GainMode.entries.firstOrNull { it.name.equals(c, true) } ?: fail("--gain-control: app oder stick") }
+        val server = o.map["server"]?.let { s ->
+            val host = if (s.startsWith("[")) s.substringBefore("]") + "]" else s.substringBefore(':')
+            val port = (if (s.startsWith("[")) s.substringAfter("]").removePrefix(":") else s.substringAfter(':', "")).toIntOrNull() ?: 1234
+            host to port
+        }
+        val file = o.map["file"]
+        var center = 0L
+        var rate = 0
+        var tuned = 0L
+        if (file != null) {
+            center = o.map["center"]?.let { parseFreq(it) } ?: fail("--file braucht --center")
+            rate = o.map["rate"]?.toIntOrNull() ?: fail("--file braucht --rate")
+            tuned = o.map["tuned"]?.let { parseFreq(it) } ?: freq ?: center
+            if (o.fn !in Recording.PLAYABLE) fail("${o.fn.name.lowercase()} lässt sich nicht aus einer Aufnahme abspielen")
+        } else if (o.fn !in LIVE) fail("${o.fn.name.lowercase()} gibt es in der Kommandozeile noch nicht")
+        val demod = if (file == null && o.fn == Function.RADIO) o.map["demod"]?.let { d -> Demod.entries.firstOrNull { it.name.equals(d, true) } ?: fail("Unbekannte Demodulation: $d") } else null
+        return Checked(freq, secs, gain, gainMode, server, file, center, rate, tuned, demod)
+    }
+
+    private fun run(o: Opts, c: Checked): Int {
+        val freq = c.freq
+        val secs = c.secs
         val statusEvery = (o.map["status"]?.toLongOrNull() ?: 10L) * 1000
         val json = "json" in o.flags
         Engine.setAudioMuted("mute" in o.flags)
-        o.map["gain"]?.let { g ->
-            val v = if (g.equals("auto", true)) Engine.GAIN_AUTO
-                else Math.round((g.toDoubleOrNull() ?: fail("--gain: auto oder dB")) * 10).toInt()
-            Radio.updateSettings { it.copy(gain = v) }
-        }
-        o.map["gain-control"]?.let { c ->
-            val m = app.pocketspectra.sdr.GainMode.entries.firstOrNull { it.name.equals(c, true) } ?: fail("--gain-control: app oder stick")
-            Radio.updateSettings { it.copy(gainMode = m) }
-        }
-
-        o.map["server"]?.let { s ->
-            val host = if (s.startsWith("[")) s.substringBefore("]") + "]" else s.substringBefore(':')
-            val port = (if (s.startsWith("[")) s.substringAfter("]").removePrefix(":") else s.substringAfter(':', "")).toIntOrNull() ?: 1234
-            Radio.setSource(true, host, port)
-        }
+        c.gain?.let { v -> Radio.updateSettings { it.copy(gain = v) } }
+        c.gainMode?.let { m -> Radio.updateSettings { it.copy(gainMode = m) } }
+        c.server?.let { (host, port) -> Radio.setSource(true, host, port) }
 
         // results stored from earlier runs (pager messages, frames …) are not news of this run
         val out = Output(json).apply { baseline(o.fn) }
-        val file = o.map["file"]
+        val file = c.file
         if (file != null) {
-            val center = o.map["center"]?.let { parseFreq(it) } ?: fail("--file braucht --center")
-            val rate = o.map["rate"]?.toIntOrNull() ?: fail("--file braucht --rate")
-            val tuned = o.map["tuned"]?.let { parseFreq(it) } ?: freq ?: center
-            if (o.fn !in Recording.PLAYABLE) fail("${o.fn.name.lowercase()} lässt sich nicht aus einer Aufnahme abspielen")
+            val center = c.center
+            val rate = c.rate
+            val tuned = c.tuned
             val dir = Files.createTempDirectory("pocketspectra-cli").toFile().apply { deleteOnExit() }
             val link = File(dir, "cli_${o.fn.name}_${center}_${rate}_$tuned.cu8")
             Files.createSymbolicLink(link.toPath(), File(file).absoluteFile.toPath())
             link.deleteOnExit()
             Radio.playRecording(Recording(link))
         } else {
-            start(o, freq)
+            start(o, freq, c.demod)
         }
 
         val done = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -213,11 +254,11 @@ Beispiele:
         return 0
     }
 
-    private fun start(o: Opts, freq: Long?) {
+    private fun start(o: Opts, freq: Long?, demod: Demod?) {
         val f = freq
         when (o.fn) {
             Function.RADIO -> {
-                o.map["demod"]?.let { d -> Radio.setDemod(Demod.entries.firstOrNull { it.name.equals(d, true) } ?: fail("Unbekannte Demodulation: $d")) }
+                demod?.let { Radio.setDemod(it) }
                 if (f != null) Radio.tuneOrStart(f) else Radio.startRadio()
             }
             Function.DAB -> Radio.dabScan()
@@ -230,6 +271,7 @@ Beispiele:
             Function.TETRA -> { f?.let { Radio.setTetraFreq(it) }; Radio.startTetra() }
             Function.TETRAPOL -> { f?.let { Radio.setTetrapolFreq(it) }; Radio.startTetrapol() }
             Function.P25 -> { f?.let { Radio.setP25Freq(it) }; Radio.startP25() }
+            Function.MPT1327 -> { f?.let { Radio.setMpt1327Freq(it) }; Radio.startMpt1327() }
             Function.DIGIVOICE -> { f?.let { Radio.setVoiceFreq(it) }; Radio.startDigitalVoice() }
             Function.AIS -> Radio.startAis()
             Function.ACARS -> Radio.startAcars()
@@ -260,6 +302,9 @@ Beispiele:
         Radio.snr.value?.let { parts += "snr=%.1fdB".format(Locale.ROOT, it) }
         if (loaded) parts += "overruns=${Engine.overruns()}"
         if (Radio.function.value == Function.RADIO) Radio.rds.value.let { parts += "rds_blocks=${it.blocks} rds_good=${it.goodBlocks}" }
+        if (Radio.function.value == Function.MPT1327) Radio.mpt1327.stats.value.let {
+            parts += "mpt1327_locked=${it.locked} channel=${it.channel.name.lowercase()} sys=${it.sys ?: "-"} good=${it.good} bad=${it.bad}"
+        }
         System.err.println(parts.joinToString(" "))
     }
 

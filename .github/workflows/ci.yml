@@ -67,8 +67,16 @@ jobs:
           name: jniLibs-rebuilt
           path: app/src/main/jniLibs
           retention-days: 7
+      # Maven Central and the plugin portal answer bursts from shared runners with 429 (Too Many
+      # Requests): as in the Linux build, only a failed download is tried again after a pause
       - name: JUnit, Lint, Release-Build
-        run: ./gradlew --no-daemon lintDebug testDebugUnitTest assembleRelease
+        run: |
+          for i in 1 2 3; do
+            ./gradlew --no-daemon lintDebug testDebugUnitTest assembleRelease 2>&1 | tee gradle.log; [ "${PIPESTATUS[0]}" = 0 ] && exit 0
+            grep -qiE "Could not (resolve|GET|download)|status code 429|Too Many Requests|Read timed out" gradle.log || exit 1
+            [ $i = 3 ] && exit 1
+            echo "Download fehlgeschlagen (Versuch $i), neuer Versuch in $((i * 60)) s"; sleep $((i * 60))
+          done
       # The unsigned release build of this commit, to compare with a build made elsewhere
       # (reproducibility, docs/RELEASE.md).
       - name: Release-APK hochladen
@@ -93,4 +101,5 @@ jobs:
           java-version: "21"
           cache: gradle
       - name: Tests der Linux-Ausgabe
-        run: cd desktop && ../gradlew --no-daemon -p . test
+        # desktop/ has no gradle.properties of its own: the same memory as the app build
+        run: cd desktop && ../gradlew --no-daemon -p . -Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx3g test

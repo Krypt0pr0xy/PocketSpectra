@@ -133,7 +133,7 @@ fun TetraScreen() {
                     color = TextDim, fontSize = Type.Hint, modifier = Modifier.weight(1f),
                 )
                 if (searching) OutlinedButton(onClick = { Radio.setTetraFreq(freq) }) { Text(tr("Stopp")) }
-                else OutlinedButton(onClick = { Radio.searchTetra(band?.second ?: (freq + 5_000_000)) }) { Text(tr("Suchen")) }
+                else OutlinedButton(onClick = { band?.let { Radio.searchTetra(it.second, it.first) } ?: Radio.searchTetra(freq + 5_000_000) }) { Text(tr("Suchen")) }
             }
         }
         if (cell.valid) item { CellCard(cell) }

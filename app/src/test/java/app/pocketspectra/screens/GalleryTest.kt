@@ -370,6 +370,16 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio, "_p25Freq", 852_825_000L)
         shot("g12h_p25") { app.pocketspectra.ui.P25Screen() }
     }
+    // MPT1327: a locked control channel with its system identity code and message counts
+    @Test fun mpt1327() {
+        demo(Function.MPT1327)
+        setFlow(Radio.mpt1327, "_stats", app.pocketspectra.sdr.Mpt1327Stats(
+            locked = true, channel = app.pocketspectra.sdr.Mpt1327Channel.CONTROL, sys = 0x2B5C, syncs = 1, good = 2412, bad = 9,
+            systemCodewords = 1160, dataCodewords = 64, messages = listOf(38, 1012, 41, 22, 0, 31, 12, 0, 6, 0, 0, 3, 0, 0),
+        ))
+        setFlow(Radio, "_mpt1327Freq", 170_012_500L)
+        shot("g12i_mpt1327") { app.pocketspectra.ui.Mpt1327Screen() }
+    }
     @Test fun satellites() { demo(); shot("g13_satelliten") { app.pocketspectra.ui.SatelliteScreen() } }
     @Test fun ais() { demo(Function.AIS); shot("g14_ais") { app.pocketspectra.ui.AisScreen() } }
     // own-position button while the one current position is being determined, with the dot of the last fix
