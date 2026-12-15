@@ -74,6 +74,32 @@ class TetrapolRunnerTest {
         }
     }
 
+    /**
+     * The search confirms a cell at the carrier's measured centre and then tunes its listed
+     * frequency a few hundred Hz away: one entry, at the frequency tuned last. The same identity
+     * on another channel (12.5 kHz away) is another entry.
+     */
+    @Test fun oneEntryPerCellAndChannel() {
+        val fake = FakeEngine()
+        val engineBefore = Engine.impl
+        Engine.impl = fake.api  // its polls return nothing; the records come from handle()
+        try {
+            val r = TetrapolRunner(CoroutineScope(Dispatchers.Unconfined))
+            r.start(420_233_830, 60_000)
+            r.handle(record(1, 18, 3, 5, 33), 1000)
+            r.start(420_233_700, 60_000)
+            r.handle(record(1, 18, 3, 5, 33), 2000)
+            assertEquals(listOf(420_233_700L), r.seen.value.map { it.tunedHz })
+            assertEquals(2000L, r.seen.value.single().last)
+            r.start(420_246_200, 60_000)
+            r.handle(record(1, 18, 3, 5, 33), 3000)
+            assertEquals(listOf(420_246_200L, 420_233_700L), r.seen.value.map { it.tunedHz })
+            r.stop()
+        } finally {
+            Engine.impl = engineBefore
+        }
+    }
+
     @Test fun locationAreaByMode() {
         assertEquals("5-33", TetrapolCell(laMode = 0, rswId = 5, bsId = 33).locationArea)
         assertEquals("33", TetrapolCell(laMode = 1, rswId = 5, bsId = 33).locationArea)

@@ -1164,6 +1164,7 @@ class RadioFunctionTest {
         try {
             start(Function.TETRAPOL)
             Radio.setTetrapolStepSearch(false)
+            Radio.tetrapol.clear()
             fake.clear()
             Radio.searchTetrapolChosen(380_000_000, 381_000_000)
             val end = System.currentTimeMillis() + 60_000
@@ -1184,6 +1185,10 @@ class RadioFunctionTest {
             assertEquals(true, Radio.tetrapolSearchProgress.value?.done)
             assertEquals("stays on the control channel", control, Radio.tetrapolFreq.value)
             assertEquals("decoder tuned there", control, calls.last { it.first == "analogTune" }.second)
+            // the cell was confirmed at the measured centre and again on the listed frequency: one
+            // entry in «Gefundene Zellen», at the listed frequency (a tap tunes there)
+            pump(TetrapolRunner.POLL_MS + 300)
+            assertEquals(listOf(control), Radio.tetrapol.seen.value.map { it.tunedHz })
         } finally {
             Radio.tetrapolCheckTiming = timing
             listOf("sampleRate", "setHwFrequency", "analogTune", "searchSpectrumBegin", "searchSpectrumRead", "tetrapolPoll").forEach { fake.answers.remove(it) }

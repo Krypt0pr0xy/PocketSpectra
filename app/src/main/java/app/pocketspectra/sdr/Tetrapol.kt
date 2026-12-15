@@ -74,7 +74,7 @@ data class TetrapolStats(
     val freqErrHz: Int = 0,
 )
 
-/** A cell seen during this session, one entry per identity and tuned frequency; forgotten after [TetrapolRunner.KEEP_MS]. */
+/** A cell seen during this session, one entry per identity and channel (tuned frequencies within [CARRIER_MERGE_HZ] are one); forgotten after [TetrapolRunner.KEEP_MS]. */
 data class TetrapolSeen(
     val countryCode: Int,
     val network: Int,
@@ -159,11 +159,15 @@ class TetrapolRunner(private val scope: CoroutineScope) {
         _seen.value = if (!c.valid) {
             list
         } else {
+            // one entry per cell and channel: the same identity tuned up to [CARRIER_MERGE_HZ] away
+            // (the search checks at the measured centre, then tunes the listed frequency) is the
+            // same entry, which keeps the frequency tuned last (a tap on the row tunes there)
             val idx = list.indexOfFirst {
-                it.countryCode == c.countryCode && it.network == c.network && it.bnId == c.bnId && it.rswId == c.rswId && it.bsId == c.bsId && it.tunedHz == freq
+                it.countryCode == c.countryCode && it.network == c.network && it.bnId == c.bnId && it.rswId == c.rswId && it.bsId == c.bsId &&
+                    kotlin.math.abs(it.tunedHz - freq) <= CARRIER_MERGE_HZ
             }
             if (idx >= 0) {
-                list.toMutableList().also { it[idx] = it[idx].copy(last = now, la = c.locationArea) }
+                list.toMutableList().also { it[idx] = it[idx].copy(last = now, la = c.locationArea, tunedHz = freq) }
             } else {
                 listOf(TetrapolSeen(c.countryCode, c.network, c.bnId, c.rswId, c.bsId, c.locationArea, freq, now, now)) + list
             }
