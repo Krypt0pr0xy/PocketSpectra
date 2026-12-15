@@ -68,11 +68,12 @@ class Mpt1327Runner(private val scope: CoroutineScope) {
         }
     }
 
-    /** Stops polling. */
+    /** Stops polling; the counts stay on screen, the channel is no longer shown as locked. */
     fun stop() {
         job?.cancel()
         job = null
         if (Engine.loaded) Engine.setMpt1327Decoder(false)
+        _stats.value = _stats.value.copy(locked = false)
     }
 
     /** One state record from jni.cpp mpt1327Poll (fields separated by 0x1F). */
