@@ -82,6 +82,27 @@ static void constants() {
     CHECK(wrong == 0, "Prüfbits wie die Polynomdivision des Senders (2000 Codewörter, %d falsch)", wrong);
     CHECK((uint16_t)~Mpt1327Decoder::kSync == Mpt1327Decoder::kSynt && Mpt1327Decoder::kSync == mpttx::kSync, "SYNC C4D7, SYNT ist sein Komplement");
 
+    // A codeword whose check bits come from outside this code: the CRC catalogue of Greg Cook
+    // (reveng, "CRC-15/MPT1327": poly 0x6815, init 0, not reflected, xorout 0x0001, check 0x2566 for
+    // the ASCII string "123456789"). The 72 message bits and the 15 CRC bits form a word of the
+    // cyclic code; as X^63 = 1 modulo the generator (a (63,48) cyclic code), folding it to 63 bits
+    // (bit i XOR bit i+63) keeps it a code word, the catalogue's xorout is the inverted bit 63, and an
+    // even parity bit (3.2.3) completes it: 0x34353637385B2EAA, folded by hand from the catalogue
+    // entry, not with this code.
+    {
+        const uint64_t ext = 0x34353637385B2EAAULL;
+        int flips = 0;
+        for (int i = 0; i < 64; i++) flips += Mpt1327Decoder::codewordOk(ext ^ (1ULL << i));
+        CHECK(Mpt1327Decoder::codewordOk(ext) && flips == 0, "Codewort aus dem CRC-Katalog (CRC-15/MPT1327, Prüfwert 0x2566) angenommen, mit jedem einzelnen falschen Bit abgelehnt (%d angenommen)", flips);
+        // MPT 1327 Appendix 4, step 4: bit 6, 31 or 32 changed together with the printed sequence in
+        // bits 33-48 leaves the check bits as they are (here as a change of any codeword)
+        auto bit = [](int k) { return 1ULL << (64 - k); };
+        auto field = [&](unsigned p) { uint64_t m = 0; for (int i = 0; i < 16; i++) if ((p >> (15 - i)) & 1) m |= bit(33 + i); return m; };
+        const bool a4 = Mpt1327Decoder::codewordOk(ext ^ bit(6) ^ field(0x402E)) && Mpt1327Decoder::codewordOk(ext ^ bit(31) ^ field(0x707E)) &&
+                        Mpt1327Decoder::codewordOk(ext ^ bit(32) ^ field(0x383F)) && !Mpt1327Decoder::codewordOk(ext ^ bit(6));
+        CHECK(a4, "Folgen aus Anhang 4 des Standards (0100000000101110, 0111000001111110, 0011100000111111) erhalten die Prüfbits");
+    }
+
     int sysOk = 0, appOk = 0, decOk = 0;
     const int sysList[] = {1, 0x1234, 0x2AAA, 0x5555, 0x7FFE, (int)(rng() & 0x7FFF), (int)(rng() & 0x7FFF), (int)(rng() & 0x7FFF)};
     for (int sys : sysList) {
