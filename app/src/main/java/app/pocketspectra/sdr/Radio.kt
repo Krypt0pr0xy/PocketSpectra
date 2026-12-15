@@ -3760,8 +3760,8 @@ object Radio : UsbConnector.Listener {
             VoiceBand("2 m", 145_587_500, 145_787_500, 12_500),
         )
         return when (_voiceMode.value) {
-            VoiceMode.DMR -> amateur + VoiceBand("PMR446", 446_106_250, 446_193_750, 12_500) + around
-            VoiceMode.DPMR -> listOf(VoiceBand("PMR446", 446_103_125, 446_196_875, 6_250), around)
+            VoiceMode.DMR -> amateur + VoiceBand("PMR446", Pmr446.FIRST_12K5, Pmr446.LAST_12K5, Pmr446.RASTER_12K5) + around
+            VoiceMode.DPMR -> listOf(VoiceBand("PMR446", Pmr446.FIRST_6K25, Pmr446.LAST_6K25, Pmr446.RASTER_6K25), around)
             // D-STAR, System Fusion and M17 are amateur systems: the repeater segments already offered
             // for DMR (repeaters of all of them share them), no band of their own was researched
             VoiceMode.DSTAR, VoiceMode.YSF, VoiceMode.M17 -> amateur + around

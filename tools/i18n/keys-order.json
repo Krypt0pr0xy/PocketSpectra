@@ -6798,5 +6798,9 @@
 [
 "Stick wird zurückgesetzt …",
 "sdr/Radio.kt:782"
+],
+[
+"Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,0–446,2 MHz). Verschlüsseltes bleibt stumm.",
+"ui/DigitalVoiceScreen.kt:91"
 ]
 ]
