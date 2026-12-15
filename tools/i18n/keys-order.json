@@ -6796,6 +6796,10 @@
 "ui/ExtrasScreen.kt:60"
 ],
 [
+"Stick wird zurückgesetzt …",
+"sdr/Radio.kt:782"
+],
+[
 "NXDN48 (6,25 kHz) und NXDN96 (12,5 kHz): wer mit wem spricht, RAN und Sprache.",
 "ui/DigitalVoiceScreen.kt:100"
 ],

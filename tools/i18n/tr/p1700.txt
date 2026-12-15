@@ -1,10 +1,10 @@
-#1699
+#1700
 en NXDN48 (6.25 kHz) and NXDN96 (12.5 kHz): who talks to whom, RAN and speech.
 es NXDN48 (6,25 kHz) y NXDN96 (12,5 kHz): quién habla con quién, RAN y voz.
 fr NXDN48 (6,25 kHz) et NXDN96 (12,5 kHz) : qui parle à qui, RAN et voix.
 pt NXDN48 (6,25 kHz) e NXDN96 (12,5 kHz): quem fala com quem, RAN e voz.
 zh NXDN48（6.25 kHz）和 NXDN96（12.5 kHz）：谁与谁通话、RAN 和语音。
-#1700
+#1701
 en NXDN trunking: site from the broadcasts. The app does not follow the traffic channels.
 es Trunking NXDN: sitio según las difusiones. La app no sigue los canales de tráfico.
 fr Réseau à ressources partagées NXDN : site d’après les diffusions. L’app ne suit pas les canaux de trafic.

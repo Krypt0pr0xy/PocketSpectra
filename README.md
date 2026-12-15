@@ -25,7 +25,7 @@
 | | |
 |---|---|
 | 📻 **Radio** | UKW-Stereo mit RDS (Sendername meist nach unter 1 s, Radiotext, Verkehrsfunk), NFM, AM, AM-Sync, USB, LSB, CW, DSB; Lang-, Mittel- und Kurzwelle mit RTL-SDR Blog V4 oder Direct Sampling |
-| 📈 **Spektrum & Wasserfall** | Mit Bandplan-Streifen, Zwei-Finger-Zoom, großes Spektrum im Querformat; Filter im Tuner so eng wie nötig (R820T/R828D); Störlinien von Hand oder per Werksabgleich herausfiltern |
+| 📈 **Spektrum & Wasserfall** | Mit dB-Skala und Bandplan-Streifen, Zwei-Finger-Zoom, großes Spektrum im Querformat; Filter im Tuner so eng wie nötig (R820T/R828D); Störlinien von Hand oder per Werksabgleich herausfiltern |
 | 🔎 **Scanner** | Sichtbares Spektrum, Speicherkanäle, Bänder und Bereiche, mit automatischer Rauschsperre; CTCSS und DCS |
 | 🎶 **DAB+** | Sendersuchlauf 5A–13F, Favoriten, Radiotext und Slideshow |
 | ✈️ **Flugzeuge** | ADS-B auf 1090 MHz mit Karte, Flugspuren, Radar, Foto, Airline und Route; ACARS (4 Kanäle) und VDL2 |
@@ -35,6 +35,9 @@
 | 🚢 **Schiffe & APRS** | AIS auf beiden Kanälen, APRS 1200/9600 Bd mit Karte und Paket-Monitor |
 | 📟 **Digitale Betriebsarten** | Pager (POCSAG, FLEX), SSTV, Wetterfax, RTTY, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25, MPT1327-Kanalanzeige, Morse-Decoder |
 | 📶 **SNR-Anzeige** | Signal-Rausch-Abstand der laufenden Funktion oben in der App und in der Benachrichtigung |
+| 🎚️ **Eigene Gain-Regelung** | Ein Profil je Signalart (UKW, Analog, DAB+, ADS-B, Pakete, Digital, Satellit), auf echten Sticks eingemessen; wahlweise die Tuner-AGC |
+| 🔌 **Stabil am USB** | Verbindet nach Wackelkontakt selbst neu; ein hängender Stick wird zurückgesetzt wie Ab- und Anstecken |
+| ⭐ **Favoriten-Leiste** | Jede Funktion, auch DAB+ oder ADS-B, und eigene Frequenzen als Favorit unten in der Leiste |
 | 🌐 **Stick im Netzwerk** | Stick an einem Raspberry Pi oder BeagleBone mit rtl_tcp; die App sucht Server im eigenen WLAN und bietet sie an, verbunden wird nur auf Tipp |
 | 📐 **Extras** | Bandplan, Antennenrechner (startet mit der Frequenz der aktuellen Funktion), Aufnahmen als WAV und Rohsignal, Auto-Recorder (Programme im Hintergrund, geplant oder beim Satelliten-Überflug, Bericht als HTML/PDF) |
 | 🎨 **5 Designs** | Standard, Kontrast, Feuilleton, Magazin, Terminal, jeweils hell und dunkel, gleich wie in allen Pocket-Apps |

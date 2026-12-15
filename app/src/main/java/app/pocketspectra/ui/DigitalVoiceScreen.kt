@@ -254,7 +254,7 @@ internal fun VoiceScanCard(scan: app.pocketspectra.sdr.ScanState, active: Boolea
                 }
                 FilterChip(selected = own, enabled = !scan.running, onClick = { own = true }, label = { Text(tr("Eigener Bereich"), maxLines = 1, softWrap = false) })
             }
-            val range = if (own) OwnVoiceRange(mode, enabled = !scan.running) else null
+            val range = if (own) ownVoiceRange(mode, enabled = !scan.running) else null
             if (!own) {
                 Text(
                     "${formatMhz(b.from, 4).removeSuffix(" MHz")} – ${formatMhz(b.to, 4)} · ${countOf(((b.to - b.from) / b.raster + 1).toInt(), tr("Kanal"), tr("Kanäle"))}",
@@ -301,7 +301,7 @@ private fun mhzText(hz: Long) = app.pocketspectra.data.localDecimal(
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun OwnVoiceRange(mode: VoiceMode, enabled: Boolean): app.pocketspectra.sdr.VoiceRange? {
+private fun ownVoiceRange(mode: VoiceMode, enabled: Boolean): app.pocketspectra.sdr.VoiceRange? {
     val stored = remember(mode) { Radio.voiceRange() }
     var fromText by rememberSaveable(mode) { mutableStateOf(mhzText(stored.from)) }
     var toText by rememberSaveable(mode) { mutableStateOf(mhzText(stored.to)) }

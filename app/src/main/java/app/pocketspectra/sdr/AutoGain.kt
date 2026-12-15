@@ -2,6 +2,7 @@
 package app.pocketspectra.sdr
 
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.data.Demod
 
 /**
  * The app's own gain control with "Automatisch", one profile per kind of signal. The tuner's AGC is made
@@ -146,6 +147,14 @@ class AutoGain(val profile: Profile) {
          */
         val ANALOG = Profile("Analog", startTenthDb = 300, lowDbfs = -30.0, highDbfs = -17.0, clipDown = 3e-4, clipUpMax = 3e-5, intervalMs = 5_000, settleMs = 1_500)
 
+        /**
+         * FM broadcast (WFM): a band of strong stations next to each other. Measured on the stick
+         * (#76): RDS decodes best with the level well under [ANALOG]'s window, at -32 to -28 dBFS
+         * (about 76 % good blocks against 70 % at -21 dBFS, where the tuner's AGC sat); more gain
+         * only adds the neighbours' intermodulation. Starts lower and keeps the level there.
+         */
+        val WFM = ANALOG.copy(name = "UKW", startTenthDb = 229, lowDbfs = -34.0, highDbfs = -25.0)
+
         /** Prompt step down: so many consecutive parts of [CLIP_PART_MS] must each clip more than [Profile.clipDown]. */
         const val CLIP_PARTS = 3
         const val CLIP_PART_MS = 500L
@@ -208,11 +217,13 @@ class AutoGain(val profile: Profile) {
             "Digital" -> tr("Digital")
             "Satellit" -> tr("Satellit")
             "Analog" -> tr("Analog")
+            "UKW" -> tr("UKW")
             else -> name
         }
 
-        /** Profile of [f], null where nothing is received. */
-        fun profileFor(f: Function): Profile? = when (f) {
+        /** Profile of [f] (the radio by its demodulator [demod]), null where nothing is received. */
+        fun profileFor(f: Function, demod: Demod? = null): Profile? = when (f) {
+            Function.RADIO -> if (demod == Demod.WFM) WFM else ANALOG
             Function.IDLE -> null
             Function.ADSB -> ADSB
             Function.DAB -> DAB
@@ -220,7 +231,7 @@ class AutoGain(val profile: Profile) {
             Function.TETRA, Function.TETRAPOL, Function.P25, Function.MPT1327 -> DIGITAL
             Function.DIGIVOICE -> DIGITAL_VOICE
             Function.WXSAT, Function.LRPT -> SAT
-            Function.RADIO, Function.SSTV, Function.FAX, Function.RTTY, Function.FT8, Function.DCF77 -> ANALOG
+            Function.SSTV, Function.FAX, Function.RTTY, Function.FT8, Function.DCF77 -> ANALOG
         }
 
         /** The tuner step nearest to [tenthDb]. */

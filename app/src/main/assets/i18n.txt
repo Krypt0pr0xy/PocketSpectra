@@ -1923,6 +1923,12 @@ es Satélite
 fr Satellite
 pt Satélite
 zh 卫星
+@ UKW
+en FM
+es FM
+fr FM
+pt FM
+zh FM
 @ Analog-Radio
 en Analog radio
 es Radio analógica
@@ -2375,6 +2381,12 @@ es El stick no responde
 fr La clé ne répond pas
 pt O stick não responde
 zh 接收器无响应
+@ Stick wird zurückgesetzt …
+en Resetting the stick …
+es Reiniciando el stick …
+fr Réinitialisation de la clé …
+pt Reiniciando o stick …
+zh 正在重置接收器 …
 @ Unter {0} antwortet kein rtl_tcp-Server. Stimmt der Port?
 en No rtl_tcp server answers at {0}. Is the port correct?
 es Ningún servidor rtl_tcp responde en {0}. ¿Es correcto el puerto?
@@ -4707,12 +4719,6 @@ es Grabador automático
 fr Enregistreur auto
 pt Gravador automático
 zh 自动录制
-@ UKW
-en FM
-es FM
-fr FM
-pt FM
-zh FM
 @ Wettersat.
 en Weather sat.
 es Sat. meteo

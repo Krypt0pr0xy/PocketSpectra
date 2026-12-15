@@ -89,7 +89,7 @@ class RadioFunctionTest {
             start(f)
             val g = fake.last("setGain") as Int
             assert(g == 0 || g == 100) { "$f: gain $g" }
-            assertEquals(AutoGain.profileFor(f)!!.name, Radio.autoGainProfile.value)
+            assertEquals(AutoGain.profileFor(f, Radio.analog.value.demod)!!.name, Radio.autoGainProfile.value)
             assertNotEquals(null, Radio.autoGainDb.value)
             Radio.stop(); idle()
             assertEquals("$f: tuner AGC after stop", -1, fake.last("setGain"))
@@ -1809,4 +1809,13 @@ class FakeEngine {
     fun last(name: String): Any? = synchronized(calls) { calls.lastOrNull { it.name == name }?.args?.firstOrNull() }
 
     fun count(name: String) = synchronized(calls) { calls.count { it.name == name } }
+
+    /** #97: the reconnect resets the USB stick only after a failed reopen or right after a recent reconnect, and not endlessly. */
+    @Test fun usbResetLadder() {
+        assertEquals(false, Radio.usbResetDue(initial = true, resetFirst = true, attempt = 5, resets = 0))
+        assertEquals(false, Radio.usbResetDue(initial = false, resetFirst = false, attempt = 1, resets = 0))  // plain reopen first
+        assertEquals(true, Radio.usbResetDue(initial = false, resetFirst = false, attempt = 2, resets = 0))
+        assertEquals(true, Radio.usbResetDue(initial = false, resetFirst = true, attempt = 1, resets = 0))  // failed again soon
+        assertEquals(false, Radio.usbResetDue(initial = false, resetFirst = false, attempt = 9, resets = Radio.MAX_USB_RESETS))
+    }
 }
