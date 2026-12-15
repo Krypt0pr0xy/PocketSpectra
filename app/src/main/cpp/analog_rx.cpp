@@ -57,19 +57,20 @@ void AnalogRx::voicePcm(int slot, const float* pcm8k) {
     voiceOut_.push(pcm8k);
 }
 
-// Starts/stops the discriminator tap for multimon-ng (pager): 8 kHz lowpass, DC removal,
-// resampling to 22050 Hz, 16 bit into the FIFO at path.
-void AnalogRx::setPcmTap(const std::string& path) {
+// Starts/stops the discriminator tap for multimon-ng (pager, tone signalling): 8 kHz lowpass, DC
+// removal, resampling to 22050 Hz, 16 bit into the FIFOs at paths (each gets every sample).
+void AnalogRx::setPcmTaps(const std::vector<std::string>& paths) {
     std::lock_guard<std::mutex> l(mtx_);
-    if (path.empty()) {
-        tapOn_.store(false);
-        tap_.close();
-        return;
-    }
+    tapOn_.store(false);
+    taps_.clear();  // closing a FIFO ends its reader (EOF)
+    if (paths.empty()) return;
     tapLp_.init(1, 63, 8000.f, kAudioRate);
     tapDc_ = 0;
     tapPhase_ = 0;
-    tap_.setPath(path);
+    for (const auto& p : paths) {
+        taps_.push_back(std::make_unique<FifoWriter>());
+        taps_.back()->setPath(p);
+    }
     tapOn_.store(true);
 }
 
@@ -91,7 +92,7 @@ void AnalogRx::feedTap(size_t n) {
         tapPhase_ -= 1.0;
         tapPrev_ = x;
     }
-    tap_.write(tapOut_.data(), tapOut_.size() * sizeof(int16_t));
+    for (auto& t : taps_) t->write(tapOut_.data(), tapOut_.size() * sizeof(int16_t));
 }
 
 void AnalogRx::setInputRate(int rate) {
