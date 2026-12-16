@@ -532,7 +532,29 @@ static void trackTest() {
     CHECK(h.frames == sent && d.syncs() == 6, "Gespräch mit beschädigtem Sync im 4. Rahmen: %zu von 48 AMBE-Rahmen, %lld Rahmen gezählt", h.frames.size(), (long long)d.syncs());
 }
 
+// dpmr_test --samples <dir>: writes dpmr_call.f32 (discriminator samples at 48 kHz, float32, 1.0 =
+// 10 kHz) of two calls with noise around them, for the other decoders' tests (NXDN: no call from
+// it), instead of testing
+static int writeSamples(const std::string& dir) {
+    std::vector<Frame> sent;
+    std::vector<int> sym;
+    randomSymbols(sym, 2400);
+    auto a = callSymbols(airId("1234567"), airId("7654321"), 20, sent);
+    sym.insert(sym.end(), a.begin(), a.end());
+    randomSymbols(sym, 2400);
+    auto b = callSymbols(airId("0000042"), airId("0999999"), 20, sent);
+    sym.insert(sym.end(), b.begin(), b.end());
+    randomSymbols(sym, 2400);
+    std::vector<float> x = discriminator(sym, 0.01f);
+    FILE* f = fopen((dir + "/dpmr_call.f32").c_str(), "wb");
+    if (!f) return 1;
+    fwrite(x.data(), 4, x.size(), f);
+    fclose(f);
+    return 0;
+}
+
 int main(int argc, char** argv) {
+    if (argc == 3 && std::string(argv[1]) == "--samples") return writeSamples(argv[2]);
     wrapTest();
     idTest();
     falseTest();

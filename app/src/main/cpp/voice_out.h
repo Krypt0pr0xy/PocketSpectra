@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Output stage for digital voice (DMR/dPMR): 8 kHz speech frames from the codec -> 48 kHz audio.
+// Output stage for digital voice (DMR/dPMR/NXDN): 8 kHz speech frames from the codec -> 48 kHz audio.
 //   - level control like DSD: the gain follows the loudest frame of the last 0.5 s (not every
 //     single frame, which pumped and stepped at every 20 ms boundary), it falls at once when
 //     speech gets louder and rises slowly, and it is ramped sample by sample across a frame, so

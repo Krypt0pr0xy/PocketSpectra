@@ -31,7 +31,7 @@ AnalogRx::AnalogRx(AudioOut& audio) : audio_(audio) {
         hpA2_ = (float)((1 - K / q + K * K) * n);
     }
 #ifdef PS_WITH_MBE
-    // DMR speech: frames of the slot that talks first go through mbelib, then voicePcm()
+    // DMR/dPMR/NXDN speech: frames of the slot that talks first go through mbelib, then voicePcm()
     auto voice = std::make_shared<DmrVoice>();
     dmrVoice_ = voice;
     auto sink = [this, voice](int slot, const char f[4][24]) {
@@ -44,6 +44,7 @@ AnalogRx::AnalogRx(AudioOut& audio) : audio_(audio) {
     };
     dmr.setVoiceSink(sink);
     dpmr.setVoiceSink(sink);
+    nxdn.setVoiceSink(sink);
 #endif
     std::lock_guard<std::mutex> l(mtx_);
     rebuild();
@@ -580,7 +581,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     const bool tap = tapOn_.load() && demod_ == Demod::NFM;
     if (tap && tapIn_.size() < m) tapIn_.resize(m);
     const bool muted = audioMuted_.load();
-    const bool digitalVoice = dmrOn_.load() || dpmrOn_.load() || sigSink_;
+    const bool digitalVoice = dmrOn_.load() || dpmrOn_.load() || nxdnOn_.load() || sigSink_;
     // tone squelch: decided per block (the detector itself works in 0.1 s steps)
     const int tm = demod_ == Demod::NFM ? toneMode_.load() : 0, tv = toneValue_.load();
     const bool toneOk = tm == 0 || (tm == 1 && tone_.ctcss() == tv) || (tm == 2 && tone_.dcs() == tv);
@@ -697,6 +698,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
         }
         if (dmrOn_.load()) dmr.feed(sondeBuf_.data(), sondeBuf_.size());
         if (dpmrOn_.load()) dpmr.feed(sondeBuf_.data(), sondeBuf_.size());
+        if (nxdnOn_.load()) nxdn.feed(sondeBuf_.data(), sondeBuf_.size());
         if (discSink_) discSink_(sondeBuf_.data(), sondeBuf_.size());
         if (sigSink_) sigSink_(sondeBuf_.data(), sondeBuf_.size());
     }

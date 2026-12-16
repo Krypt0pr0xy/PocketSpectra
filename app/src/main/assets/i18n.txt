@@ -4359,6 +4359,12 @@ es Voz digital: repetidores DMR (sobre todo 438–439 MHz) y dPMR446 (446,0–44
 fr Voix numérique : relais DMR (surtout 438–439 MHz) et dPMR446 (446,0–446,2 MHz). Le chiffré reste muet.
 pt Voz digital: repetidoras DMR (geralmente 438–439 MHz) e dPMR446 (446,0–446,2 MHz). O criptografado fica mudo.
 zh 数字语音：DMR 中继（多为 438–439 MHz）和 dPMR446（446.0–446.2 MHz）。加密通话保持静音。
+@ NXDN48 (6,25 kHz) und NXDN96 (12,5 kHz): wer mit wem spricht, RAN und Sprache.
+en NXDN48 (6.25 kHz) and NXDN96 (12.5 kHz): who talks to whom, RAN and speech.
+es NXDN48 (6,25 kHz) y NXDN96 (12,5 kHz): quién habla con quién, RAN y voz.
+fr NXDN48 (6,25 kHz) et NXDN96 (12,5 kHz) : qui parle à qui, RAN et voix.
+pt NXDN48 (6,25 kHz) e NXDN96 (12,5 kHz): quem fala com quem, RAN e voz.
+zh NXDN48（6.25 kHz）和 NXDN96（12.5 kHz）：谁与谁通话、RAN 和语音。
 @ D-STAR und YSF: zeigt, wer sendet (ohne Sprache).
 en D-STAR and YSF: shows who is transmitting (no voice).
 es D-STAR y YSF: muestra quién transmite (sin voz).
@@ -4605,6 +4611,30 @@ es Trunking Motorola: canal de reposo, sitio, vecinos y canales ocupados. La app
 fr Ressources partagées Motorola : canal de repos, site, voisins et canaux occupés. L’app ne suit pas le canal de repos.
 pt Trunking Motorola: canal de repouso, site, vizinhos e canais ocupados. O app não segue o canal de repouso.
 zh 摩托罗拉集群：空闲信道、站点、邻站和占用信道。应用不会跟随空闲信道。
+@ Steuerkanal
+en Control channel
+es Canal de control
+fr Canal de contrôle
+pt Canal de controle
+zh 控制信道
+@ System {0}
+en System {0}
+es Sistema {0}
+fr Système {0}
+pt Sistema {0}
+zh 系统 {0}
+@ Standort {0}
+en Site {0}
+es Sitio {0}
+fr Site {0}
+pt Site {0}
+zh 站点 {0}
+@ NXDN-Bündelfunk: Standort aus den Rundsendungen. Die App folgt den Sprechkanälen nicht.
+en NXDN trunking: site from the broadcasts. The app does not follow the traffic channels.
+es Trunking NXDN: sitio según las difusiones. La app no sigue los canales de tráfico.
+fr Réseau à ressources partagées NXDN : site d’après les diffusions. L’app ne suit pas les canaux de trafic.
+pt Trunking NXDN: local a partir das difusões. O app não segue os canais de tráfego.
+zh NXDN 集群：站点来自广播信息。应用不会跟随业务信道。
 @ Ruhekanal LSN {0}: Relais {1}, Zeitschlitz {2}
 en Rest channel LSN {0}: repeater {1}, time slot {2}
 es Canal de reposo LSN {0}: repetidor {1}, intervalo {2}
@@ -4635,12 +4665,6 @@ es LSN {0} (repetidor {1}, intervalo {2}): grupo de conversación {3}
 fr LSN {0} (relais {1}, intervalle {2}) : groupe de conversation {3}
 pt LSN {0} (repetidora {1}, intervalo {2}): grupo de conversa {3}
 zh LSN {0}（中继台 {1}，时隙 {2}）：通话组 {3}
-@ Standort {0}
-en Site {0}
-es Sitio {0}
-fr Site {0}
-pt Site {0}
-zh 站点 {0}
 @ Nachbarstandorte: {0}
 en Neighbouring sites: {0}
 es Sitios vecinos: {0}
@@ -5493,12 +5517,6 @@ es Solo lee el tipo de cada mensaje y la identidad del sistema. Sin direcciones,
 fr Ne lit que le type de chaque message et l’identité du système. Pas d’adresses, de groupes, de canaux ni d’appels.
 pt Lê apenas o tipo de cada mensagem e a identidade do sistema. Sem endereços, grupos, canais ou chamadas.
 zh 仅读取每条消息的类型和系统识别码。不读取地址、组、信道或通话。
-@ System {0}
-en System {0}
-es Sistema {0}
-fr Système {0}
-pt Sistema {0}
-zh 系统 {0}
 @ Systemkennung noch nicht empfangen
 en System identity not received yet
 es Identidad del sistema aún no recibida
@@ -5979,12 +5997,6 @@ es Código de acceso a la red (NAC)
 fr Code d’accès au réseau (NAC)
 pt Código de acesso à rede (NAC)
 zh 网络接入码 (NAC)
-@ Steuerkanal
-en Control channel
-es Canal de control
-fr Canal de contrôle
-pt Canal de controle
-zh 控制信道
 @ Sprache||TETRA
 en Voice
 es Voz

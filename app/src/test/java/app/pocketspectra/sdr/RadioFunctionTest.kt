@@ -1283,6 +1283,36 @@ class RadioFunctionTest {
         assertEquals(false, holdsFocus())
     }
 
+    /**
+     * D-12: NXDN48 and NXDN96 start the NXDN decoder at their rate with their channel filter (and
+     * only it: DMR and dPMR off), switching to DMR stops it; the channel scan bands follow the raster.
+     */
+    @Test fun nxdnModesStartTheirDecoder() {
+        val before = Radio.voiceMode.value
+        try {
+            for ((m, baud, filter) in listOf(Triple(VoiceMode.NXDN48, 2400, 8_000), Triple(VoiceMode.NXDN96, 4800, 12_500))) {
+                Radio.setVoiceMode(m)
+                start(Function.DIGIVOICE)
+                assertEquals(baud, fake.last("setNxdnDecoder"))
+                assertEquals(false, fake.last("setDmrDecoder"))
+                assertEquals(false, fake.last("setDpmrDecoder"))
+                val demod = synchronized(fake.calls) { fake.calls.last { it.name == "setDemod" } }
+                assertEquals(filter, demod.args[1])
+                assertEquals("NXDN speaks", true, holdsFocus())
+                val bands = Radio.voiceBands()
+                org.junit.Assert.assertTrue(bands.any { it.name == "70 cm" })
+                org.junit.Assert.assertTrue("${m.label}: ${bands.map { it.raster }}", bands.all { it.raster == m.raster })
+                Radio.stop(); idle()
+                assertEquals(0, fake.last("setNxdnDecoder"))
+            }
+            Radio.setVoiceMode(VoiceMode.DMR)
+            start(Function.DIGIVOICE)
+            assertEquals(0, fake.last("setNxdnDecoder"))
+            assertEquals(true, fake.last("setDmrDecoder"))
+            Radio.stop(); idle()
+        } finally { Radio.setVoiceMode(before) }
+    }
+
     /** playsSound follows the function, the voice mode and the listen switches (what a media service type must follow). */
     @Test fun playsSoundFollowsWhatPlays() {
         start(Function.PAGER)

@@ -250,6 +250,8 @@ JNIEXPORT jbyteArray JNICALL FN(vdl2Poll)(JNIEnv* env, jobject) {
 }
 JNIEXPORT void JNICALL FN(setDmrDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setDmrDecoder(on); }
 JNIEXPORT void JNICALL FN(setDpmrDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setDpmrDecoder(on); }
+// NXDN: baud 2400 (NXDN48), 4800 (NXDN96), 0 off
+JNIEXPORT void JNICALL FN(setNxdnDecoder)(JNIEnv*, jobject, jint baud) { E().analog.setNxdnDecoder(baud); }
 // D-STAR and System Fusion: only the signalling is read (callsigns, text, position), no voice.
 // The decoders are kept here and fed through the receiver's signalling sink.
 static DstarDecoder dstarRx;
@@ -415,7 +417,10 @@ JNIEXPORT void JNICALL FN(setM17Decoder)(JNIEnv*, jobject, jboolean on) {
  *  each M record tells all that is known of the transmission; the text is the last field and holds no '|')
  *  DMR Capacity Plus: C|cc|linked|rest LSN|site|neighbours as site:rest separated by ','|busy logical slots as
  *  LSN:G:talk group or LSN:P:radio ID (private or data call) separated by ',' ("" none, "?" not known); 0 = not known.
- *  At most one per poll, when a Capacity Plus CSBK came since the last one and the system was seen at least twice */
+ *  At most one per poll, when a Capacity Plus CSBK came since the last one and the system was seen at least twice
+ *  NXDN: N|kind(V/H/E)|RAN|source|destination|group|encrypted|EFR (RAN -1 and IDs 0 = not known yet)
+ *  NXDN control channel: Q|RAN|category (0 global, 2 regional, 1 local)|system code|site code; at most one per poll,
+ *  when a CAC with the site's Location ID came since the last one and the site was seen at least twice */
 JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
     std::string s;
     char line[160];
@@ -446,6 +451,16 @@ JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
     for (auto& e : E().analog.dpmr.poll()) {
         char k = e.kind == DpmrDecoder::Event::VoiceStart ? 'V' : e.kind == DpmrDecoder::Event::Ids ? 'I' : 'E';
         s += std::string("P|") + k + "|" + field(e.called, "|") + "|" + field(e.calling, "|") + "\n";
+    }
+    for (auto& e : E().analog.nxdn.poll()) {
+        const char k = e.kind == NxdnDecoder::Event::VoiceStart ? 'V' : e.kind == NxdnDecoder::Event::Header ? 'H' : 'E';
+        snprintf(line, sizeof line, "N|%c|%d|%u|%u|%d|%d|%d\n", k, e.ran, e.src, e.dst, e.group ? 1 : 0, e.encrypted ? 1 : 0, e.efr ? 1 : 0);
+        s += line;
+    }
+    NxdnDecoder::Site site;
+    if (E().analog.nxdn.site(&site)) {
+        snprintf(line, sizeof line, "Q|%d|%d|%u|%u\n", site.ran, site.category, site.system, site.site);
+        s += line;
     }
     static const char kKind[] = {'V', 'H', 'E'};
     for (auto& e : dstarRx.poll()) {
@@ -491,7 +506,7 @@ JNIEXPORT void JNICALL FN(setVolume)(JNIEnv*, jobject, jfloat v) { E().audio.set
 
 // Sync words of the digital voice decoders found so far (the channel scan checks whether a
 // channel carries the chosen mode); M17 counts frames that passed their checks
-JNIEXPORT jlong JNICALL FN(voiceSyncs)(JNIEnv*, jobject) { return E().analog.dmr.syncs() + E().analog.dpmr.syncs() + dstarRx.syncs() + ysfRx.syncs() + m17Rx.syncs(); }
+JNIEXPORT jlong JNICALL FN(voiceSyncs)(JNIEnv*, jobject) { return E().analog.dmr.syncs() + E().analog.dpmr.syncs() + E().analog.nxdn.syncs() + dstarRx.syncs() + ysfRx.syncs() + m17Rx.syncs(); }
 // NFM tone squelch: mode 0 noise, 1 CTCSS (tone index), 2 DCS (code, negative = inverted)
 JNIEXPORT void JNICALL FN(setToneSquelch)(JNIEnv*, jobject, jint mode, jint value) { E().analog.setToneSquelch(mode, value); }
 // heard signalling: [CTCSS index or -1, DCS code (negative = inverted) or 0]

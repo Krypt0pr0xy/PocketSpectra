@@ -105,6 +105,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio, "_tone", app.pocketspectra.sdr.ToneSetting())
         setFlow(Radio, "_voiceBw", 0)
         setFlow(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
+        setFlow(Radio.voice, "_nxdnSite", null)
         setFlow(Radio, "_toneHeard", app.pocketspectra.sdr.ToneHeard())
         setFlow(Radio, "_cw", app.pocketspectra.sdr.CwState())
         setFlow(Radio, "_toneSystems", emptySet<app.pocketspectra.sdr.ToneSystem>())
@@ -503,6 +504,36 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         ))
     }
     @Test fun digitalVoiceM17() { m17Demo(); shot("g15k_m17") { app.pocketspectra.ui.DigitalVoiceScreen() } }
+    // NXDN48: a running group call with its RAN, an individual encrypted call, a group call not known yet;
+    // the site of a control channel (shown on a fixed channel only)
+    private fun nxdnDemo() {
+        demo(Function.DIGIVOICE)
+        val now = System.currentTimeMillis()
+        val m = app.pocketspectra.sdr.VoiceMode.NXDN48
+        setFlow(Radio, "_voiceMode", m)
+        setFlow(Radio, "_voiceFreq", 438_206_250L)
+        setFlow(Radio.voice, "_calls", listOf(
+            app.pocketspectra.sdr.VoiceCall(m, now - 5_000, colorCode = 17, source = "4321", target = "77", freq = 438_206_250),
+            app.pocketspectra.sdr.VoiceCall(m, now - 120_000, now - 104_000, colorCode = 1, source = "65000", target = "3", group = false, encrypted = true, freq = 438_206_250),
+            app.pocketspectra.sdr.VoiceCall(m, now - 300_000, now - 299_000, colorCode = 17, freq = 438_206_250),
+        ))
+        setFlow(Radio.voice, "_nxdnSite", app.pocketspectra.sdr.NxdnSite(56, 2, 1234, 56, now))
+    }
+    @Test fun digitalVoiceNxdn() { nxdnDemo(); shot("g15m_nxdn") { app.pocketspectra.ui.DigitalVoiceScreen() } }
+    /** The site card and the call cards of NXDN on their own (on the screen they sit below the fold). */
+    @Test fun digitalVoiceNxdnCards() {
+        nxdnDemo()
+        val calls = Radio.voice.calls.value
+        val site = Radio.voice.nxdnSite.value!!
+        shot("g15n_nxdn_gespraeche") {
+            androidx.compose.foundation.layout.Column(
+                Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
+                app.pocketspectra.ui.NxdnSiteCard(site)
+                calls.forEach { app.pocketspectra.ui.CallCard(it, it.running) }
+            }
+        }
+    }
     // the call list itself (below the controls on a phone)
     @Test fun digitalVoiceM17Calls() {
         m17Demo()

@@ -144,6 +144,7 @@ add_library(pocketspectra SHARED
     mpt1327.cpp
     dmr.cpp
     dpmr.cpp
+    nxdn.cpp
     dstar.cpp
     ysf.cpp
     dmr_voice.cpp

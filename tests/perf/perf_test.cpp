@@ -84,6 +84,16 @@ int main(int argc, char** argv) {
         CHECK(nar < wide / 2, "fester Kanal braucht weniger als die Hälfte (%.1f× weniger, dazu 1/8 der USB-Daten)", wide / std::max(nar, 1e-9));
     }
     {
+        // NXDN48 on a fixed channel: the longest receive filter of the voice decoders (121 taps at 48 kHz)
+        auto s = makeSignal(AnalogRx::kNarrowRate, -50000, 2000);
+        AudioOut ao; AnalogRx rx(ao);
+        rx.setInputRate(AnalogRx::kNarrowRate);
+        rx.setOffset(-50000); rx.setDemod(Demod::NFM, 8000); rx.setNxdnDecoder(2400);
+        double l = load(s, AnalogRx::kNarrowRate, 20, [&](const uint8_t* p, size_t n) { rx.onSamples(p, n); });
+        printf("   NXDN48, 240 kS/s (fester Kanal)      %5.1f %%\n", l * 100);
+        CHECK(l < 0.30, "NXDN48 unter 30 %% eines Kerns");
+    }
+    {
         auto s = makeSignal(1920000, 100000, 0);
         AudioOut ao; AnalogRx rx(ao); rx.setOffset(100000); rx.setDemod(Demod::AM, 8000);
         double l = load(s, 1920000, 20, [&](const uint8_t* p, size_t n) { rx.onSamples(p, n); });
