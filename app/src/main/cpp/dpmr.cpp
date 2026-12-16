@@ -113,6 +113,11 @@ void DpmrDecoder::retuned() {
     pending_.clear();
     bestEnd_ = bestHdrEnd_ = -1;
     bestCorr_ = bestHdr_ = 0;
+    // the history of the old channel must not take part in a start on the new one (the three-frame
+    // start looks two periods back)
+    std::fill(hist_.begin(), hist_.end(), 0.f);
+    std::fill(std::begin(avg_), std::end(avg_), 0.f);
+    avgSum_ = 0;
 }
 
 float DpmrDecoder::sampleAt(double pos) const {
@@ -179,6 +184,13 @@ void DpmrDecoder::feed(const float* x, size_t n) {
             }
         }
         if (inCall_ && end - lastFrame_ > 48000 / 2 + (int64_t)kFrameSyms * kSps) endCall();
+        // A start that waits for a frame expires once that frame's time has passed and nothing is
+        // expected any more: whatever came there has been checked by then (or nothing came), and a
+        // start left waiting would keep every later start out.
+        if (startCode_ >= 0 && expect_ < 0 && end > startAt_ + kTrackWin + (int64_t)kFrameSyms * kSps + 4) {
+            firstAt_ = -1;
+            startCode_ = -1;
+        }
     }
 }
 
@@ -219,7 +231,8 @@ DpmrDecoder::Cand DpmrDecoder::measure(int64_t se, const char* p, int n, bool he
 void DpmrDecoder::queue(const Cand& c) {
     for (auto& q : pending_)
         if (q.header == c.header && std::llabs(q.se - c.se) <= kTrackWin) {
-            q.tracked = q.tracked || c.tracked;
+            // the one found where it was expected wins: its place is the one that is checked
+            if (c.tracked && !q.tracked) q = c;
             return;
         }
     pending_.push_back(c);

@@ -475,6 +475,46 @@ static void falseRxTest() {
     }
 }
 
+// A start that waits for its second frame must always end. One frame pair whose CCH passes, then a
+// sync d samples from where the next frame must be (the blind search and the expectation both
+// find it, at different places), then 2 s later a whole call: the call must be heard for every d.
+// The decoder used to keep the first start waiting for good when d put the two finds just beyond
+// each other's reach (about -50..-40 samples) and heard nothing after it.
+static void staleStartTest() {
+    const uint32_t called = airId("1234567"), calling = airId("7654321");
+    int heard = 0, n = 0;
+    std::string missed;
+    for (int d = -90; d <= 90; d += 5) for (int seed = 0; seed < 2; seed++) {
+        rng.seed(500 + seed);
+        std::vector<Frame> s1, s2;
+        std::vector<int> a, b;
+        randomSymbols(a, 200);
+        auto p = callSymbols(called, calling, 1, s1);
+        a.insert(a.end(), p.begin(), p.end());
+        randomSymbols(a, 40);
+        syncSymbols(b, DpmrDecoder::kSyncFs2);
+        randomSymbols(b, 372 + 4800);
+        auto c = callSymbols(called, calling, 8, s2);
+        b.insert(b.end(), c.begin(), c.end());
+        randomSymbols(b, 2400);
+        std::vector<float> xa = discriminator(a), xb = discriminator(b);
+        const long cut = 4230 + 7680 + d - 230;  // the second FS2 ends d samples from one period after the first
+        std::vector<float> x(xa.begin(), xa.begin() + cut);
+        x.insert(x.end(), xb.begin(), xb.end());
+        DpmrDecoder dec;
+        dec.reset();
+        Heard h;
+        listen(dec, x, h);
+        int starts = 0;
+        for (auto& e : h.ev) starts += e.kind == DpmrDecoder::Event::VoiceStart;
+        n++;
+        if (starts >= 1 && h.frames.size() >= 64) heard++;
+        else missed += " " + std::to_string(d);
+    }
+    CHECK(heard == n, "Sync neben der erwarteten Stelle (-90..+90 Abtastwerte), danach ein Gespräch: %d von %d gehört%s%s", heard, n,
+          missed.empty() ? "" : ", verpasst bei", missed.c_str());
+}
+
 // Inside a call the next sync is looked for where it must be: a frame whose sync is damaged (two
 // of its twelve symbols wrong, under the search threshold) still counts by its CCH.
 static void trackTest() {
@@ -497,6 +537,7 @@ int main(int argc, char** argv) {
     idTest();
     falseTest();
     trackTest();
+    staleStartTest();
     if (argc == 2 && std::string(argv[1]) == "--wrap") {
         printf(fails ? "DPMR TEST FAILED (%d)\n" : "dpmr --wrap: all checks passed\n", fails);
         return fails ? 1 : 0;
