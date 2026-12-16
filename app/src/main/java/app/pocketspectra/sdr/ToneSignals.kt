@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.sdr
+
+import app.pocketspectra.i18n.tr
+import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+
+/**
+ * Audio tone signalling that multimon-ng decodes on the NFM discriminator: DTMF, the five-tone
+ * selective calling sets (selcall) and the TR-BOS dual tones. [id] is multimon-ng's demodulator
+ * name, which is also the start of each line it prints.
+ */
+enum class ToneSystem(val id: String) {
+    DTMF("DTMF"),
+    ZVEI1("ZVEI1"),
+    ZVEI2("ZVEI2"),
+    ZVEI3("ZVEI3"),
+    DZVEI("DZVEI"),
+    PZVEI("PZVEI"),
+    CCIR("CCIR"),
+    EEA("EEA"),
+    EIA("EIA"),
+    DUALTONE("DUALTONE");
+
+    /** Name shown in the app: the standard's name, the dual tones in words. */
+    val label: String get() = if (this == DUALTONE) tr("Doppelton") else id
+}
+
+/** One decoded sequence: first and last tone ([time], [last]), channel, system and the digits. */
+data class ToneEntry(val time: Long, val last: Long, val freqHz: Long, val system: ToneSystem, val text: String)
+
+/**
+ * Selcall sequences shorter than this are dropped: multimon-ng prints every tone it hears, also
+ * single ones out of speech or out of another set's sequence (CCIR hears "3" in a ZVEI call).
+ */
+const val SELCALL_MIN_TONES = 3
+
+/**
+ * Reads one output line of a multimon-ng running [system] alone: "DTMF: 5" (one line per key),
+ * "ZVEI1: 12E45" (one line per sequence, one hex digit per tone as in the set's table; E is the
+ * repeat tone in most sets) or "DUALTONE: fs4,fs5". Returns the digits, null for anything else
+ * and for selcall sequences shorter than [SELCALL_MIN_TONES].
+ */
+fun parseToneLine(system: ToneSystem, line: String): String? {
+    val prefix = system.id + ": "
+    if (!line.startsWith(prefix)) return null
+    val v = line.substring(prefix.length).trim()
+    val ok = when (system) {
+        ToneSystem.DTMF -> v.length == 1 && v[0] in "0123456789ABCD*#"
+        ToneSystem.DUALTONE -> v == "fs4,fs5" || v == "fs4,fs7"
+        else -> v.length >= SELCALL_MIN_TONES && v.all { it in "0123456789ABCDEF" }
+    }
+    return if (ok) v else null
+}
+
+/** multimon-ng arguments for one tone system reading 22050 Hz s16 PCM from [fifo]. */
+fun toneArgs(system: ToneSystem, fifo: String): List<String> = listOf("-q", "-t", "raw", "-a", system.id, fifo)
+
+/** The log keeps this many sequences, newest first. */
+const val TONE_LOG_MAX = 50
+
+/**
+ * Lines that end this soon (ms) after the scanner moved the label to another channel are dropped:
+ * multimon-ng ends a sequence 60 ms after its last tone, so such a line was mostly heard on the
+ * channel before.
+ */
+const val TONE_RELABEL_GUARD_MS = 150L
+
+/** DTMF keys this close together (ms) on one channel belong to one sequence. */
+const val DTMF_GAP_MS = 2_000L
+
+/**
+ * Adds a decoded [text] to [log] (newest first, at most [max] entries). DTMF comes key by key:
+ * a key within [DTMF_GAP_MS] of the newest DTMF entry on the same channel is appended to it.
+ */
+fun addToneEntry(log: List<ToneEntry>, time: Long, freqHz: Long, system: ToneSystem, text: String, max: Int = TONE_LOG_MAX): List<ToneEntry> {
+    val top = log.firstOrNull()
+    if (system == ToneSystem.DTMF && top != null && top.system == system && top.freqHz == freqHz && time - top.last in 0..DTMF_GAP_MS) {
+        return listOf(top.copy(last = time, text = top.text + text)) + log.drop(1)
+    }
+    return (listOf(ToneEntry(time, time, freqHz, system, text)) + log).take(max)
+}
+
+/** Stored choice of tone systems ("DTMF,ZVEI1"); unknown names are left out. */
+fun parseToneSystems(s: String?): Set<ToneSystem> =
+    (s ?: "").split(',').mapNotNull { n -> ToneSystem.entries.firstOrNull { it.name == n.trim() } }.toSet()
+
+fun joinToneSystems(v: Set<ToneSystem>): String = ToneSystem.entries.filter { it in v }.joinToString(",") { it.name }
+
+/**
+ * Tone signalling decoders of the radio: one multimon-ng per chosen system (in one process the
+ * lines of two systems that hear the same tones would mix), all fed with the same NFM discriminator
+ * samples through their own FIFO (Engine.setPcmTaps). The audio output is not touched. Lines are put
+ * down for the channel set by [start] or [relabel] (none: dropped), and lines a stopped process
+ * still prints are dropped. [newTool] makes the process (a stand-in in tests); [clockMs] is a
+ * monotonic clock in ms (tests move it by hand).
+ */
+class ToneSignalRunner(
+    private val clockMs: () -> Long = { System.nanoTime() / 1_000_000 },
+    private val newTool: () -> ToolProcess,
+) {
+    /** One set of running processes with their FIFOs. */
+    private class Run(val systems: Set<ToneSystem>) {
+        val tools = mutableListOf<ToolProcess>()
+        val fifos = mutableListOf<String>()
+    }
+
+    private val lock = Any()
+    @Volatile private var run: Run? = null      // written under lock
+    @Volatile private var label: Long? = null   // channel the lines are put down for; null: none; written under lock
+    @Volatile private var labelSince = Long.MIN_VALUE / 2  // clockMs of the last relabel to a channel
+    private val runs = java.util.concurrent.atomic.AtomicInteger()
+    private val _log = MutableStateFlow<List<ToneEntry>>(emptyList())
+    /** Decoded sequences, newest first, at most [TONE_LOG_MAX]. */
+    val log: StateFlow<List<ToneEntry>> = _log
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error
+
+    /** True while the decoders for exactly these [systems] run and put their lines down for [freqHz]. No lock: any thread. */
+    fun isRunning(freqHz: Long?, systems: Set<ToneSystem>): Boolean = run?.systems == systems && label == freqHz
+
+    /** The systems decoded now, null when nothing runs. */
+    fun runningSystems(): Set<ToneSystem>? = run?.systems
+
+    /**
+     * Lines from now on belong to [freqHz]; null drops them (the scanner between two channels). A
+     * line that ends within [TONE_RELABEL_GUARD_MS] after a move to another channel is dropped.
+     */
+    fun relabel(freqHz: Long?) = synchronized(lock) {
+        if (freqHz != null && freqHz != label) labelSince = clockMs()
+        label = freqHz
+    }
+
+    /**
+     * Starts one multimon-ng per system and then replaces the running ones with them. The processes
+     * start outside the lock (a [stop] from the UI thread does not wait for them); [wanted] is asked
+     * again under the lock before they take over: a start that comes late (the radio stopped or
+     * retuned meanwhile) is thrown away instead. [freqHz] becomes the channel of the lines; null
+     * keeps what [relabel] set.
+     */
+    fun start(systems: Set<ToneSystem>, freqHz: Long?, wanted: () -> Boolean = { true }) {
+        if (systems.isEmpty() || !wanted()) return
+        val r = Run(systems)
+        val n = runs.incrementAndGet()
+        var err: String? = null
+        for (s in ToneSystem.entries.filter { it in systems }) {
+            val t = newTool()
+            val fifo = try {
+                t.makeFifo("tone$n-${s.name}.fifo")
+            } catch (e: Exception) {
+                err = tr("FIFO konnte nicht angelegt werden: {0}", e.message)
+                break
+            }
+            r.fifos += fifo
+            err = t.start(
+                toneArgs(s, fifo),
+                onStdout = { line -> if (run === r) parseToneLine(s, line.trim())?.let { add(s, it) } },
+                onExit = { msg -> if (msg != null && run === r) _error.value = msg },
+            )
+            if (err != null) break
+            r.tools += t
+        }
+        synchronized(lock) {
+            if (wanted()) {
+                val kept = label
+                stopLocked()  // the old run (another channel or choice), also when this one failed
+                if (err == null) {
+                    _error.value = null
+                    label = freqHz ?: kept
+                    run = r
+                    Engine.setPcmTaps(r.fifos.toTypedArray())
+                    return
+                }
+                _error.value = err
+            }
+        }
+        discard(r)
+    }
+
+    /** Ends all decoder processes and the taps; nothing to do when none runs. */
+    fun stop() = synchronized(lock) { stopLocked() }
+
+    private fun stopLocked() {
+        val r = run ?: return
+        run = null  // lines still on their way belong to the old run
+        label = null
+        _error.value = null  // an end we caused (the engine closed the tap first) is no error
+        r.tools.forEach { it.stop() }  // first: the end that follows is then not taken for a crash
+        Engine.setPcmTaps(emptyArray())  // EOF: each multimon-ng ends
+        r.fifos.forEach { File(it).delete() }
+    }
+
+    /** Ends processes that never got the tap (ToolProcess.stop kills one still waiting in open()). */
+    private fun discard(r: Run) {
+        r.tools.forEach { it.stop() }
+        r.fifos.forEach { File(it).delete() }
+    }
+
+    /** Deletes the log. */
+    fun clear() { _log.value = emptyList() }
+
+    private fun add(s: ToneSystem, text: String) {
+        val f = label ?: return  // between two channels of the scanner
+        if (clockMs() - labelSince < TONE_RELABEL_GUARD_MS) return  // most of it was the channel before
+        val now = System.currentTimeMillis()
+        _log.update { addToneEntry(it, now, f, s, text) }  // several reader threads: update is atomic
+    }
+}

@@ -6800,11 +6800,39 @@
 "sdr/Radio.kt:782"
 ],
 [
+"Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,0–446,2 MHz). Verschlüsseltes bleibt stumm.",
+"ui/DigitalVoiceScreen.kt:91"
+],
+[
+"Doppelton",
+"sdr/ToneSignals.kt:28"
+],
+[
+"Tonsignale",
+"ui/ToneSignalsPanel.kt:79"
+],
+[
+"Liste löschen",
+"ui/ToneSignalsPanel.kt:86"
+],
+[
+"Wartet auf Tonfolgen. Der Ton läuft weiter.",
+"ui/ToneSignalsPanel.kt:93"
+],
+[
+"Tonsignale: {0}",
+"ui/ToneSignalsPanel.kt:112"
+],
+[
+"Liest DTMF, Fünftonfolgen und Doppeltöne neben dem Ton mit, nur bei NFM. Mehrere gleichzeitig sind möglich: ZVEI1, ZVEI2, ZVEI3 und PZVEI haben dieselben Ziffertöne, eine Folge steht dann bei jedem davon. A bis F sind die Sondertöne der Norm (z. B. Wiederholton).",
+"ui/ToneSignalsPanel.kt:153"
+],
+[
 "NXDN48 (6,25 kHz) und NXDN96 (12,5 kHz): wer mit wem spricht, RAN und Sprache.",
-"ui/DigitalVoiceScreen.kt:100"
+"ui/DigitalVoiceScreen.kt:95"
 ],
 [
 "NXDN-Bündelfunk: Standort aus den Rundsendungen. Die App folgt den Sprechkanälen nicht.",
-"ui/DigitalVoiceScreen.kt:421"
+"ui/DigitalVoiceScreen.kt:416"
 ]
 ]

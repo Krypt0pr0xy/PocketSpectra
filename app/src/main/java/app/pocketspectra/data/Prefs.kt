@@ -64,6 +64,10 @@ class Prefs(context: Context) {
     var toneDcs: Int
         get() = p.getInt("toneDcs", 23)
         set(v) = p.edit().putInt("toneDcs", v).apply()
+    /** Tone signalling decoders of the radio (NFM); empty = off. */
+    var toneSystems: Set<app.pocketspectra.sdr.ToneSystem>
+        get() = app.pocketspectra.sdr.parseToneSystems(p.getString("toneSystems", ""))
+        set(v) = p.edit().putString("toneSystems", app.pocketspectra.sdr.joinToneSystems(v)).apply()
     var gain: Int  // tenth dB, -1 = auto
         get() = p.getInt("gain", -1)
         set(v) = p.edit().putInt("gain", v).apply()

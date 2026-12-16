@@ -1,0 +1,276 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+package app.pocketspectra.sdr
+
+import androidx.test.core.app.ApplicationProvider
+import app.pocketspectra.data.Prefs
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+/**
+ * A multimon-ng stand-in: records its arguments and whether it was stopped; [line] plays a line
+ * of its output, as the reader thread of ToolProcess would hand it over.
+ */
+class FakeToneTool : ToolProcess(ApplicationProvider.getApplicationContext(), "multimon") {
+    var args: List<String> = emptyList()
+    var stopped = false
+    var failFifo = false
+    /** Runs inside start(), e.g. to hold a start half way. */
+    var beforeStart: () -> Unit = {}
+    private var out: (String) -> Unit = {}
+    private var end: (String?) -> Unit = {}
+
+    override fun makeFifo(name: String): String {
+        if (failFifo) throw IllegalStateException("no space")
+        return "/cache/$name"
+    }
+
+    override fun start(args: List<String>, cwd: File, onStdout: (String) -> Unit, onStderr: (String) -> Unit, onExit: (String?) -> Unit): String? {
+        this.args = args
+        out = onStdout
+        end = onExit
+        beforeStart()
+        return null
+    }
+
+    override fun stop() { stopped = true }
+
+    fun line(s: String) = out(s)
+
+    /** The process ends by itself (ToolProcess reports that with a message). */
+    fun exit(msg: String) = end(msg)
+}
+
+/**
+ * Tone signalling (DTMF, selcall, dual tones through multimon-ng): the output lines of every
+ * system as multimon-ng prints them, the arguments, the log and its cap, the stored choice and
+ * the life of the decoder processes.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
+class ToneSignalsTest {
+    private val fake = FakeEngine()
+    private var engineBefore: EngineApi? = null
+
+    @Before fun setUp() {
+        engineBefore = Engine.impl
+        Engine.impl = fake.api
+    }
+
+    @After fun tearDown() { engineBefore?.let { Engine.impl = it } }
+
+    // Line formats from third_party/multimon-ng: demod_dtmf.c verbprintf(0, "DTMF: %c\n"); selcall.c
+    // prints "%s: " with the demodulator's name, then "%1X" per tone and "\n" after 60 ms without a
+    // tone; demod_dualtone.c verbprintf(0, "DUALTONE: fs4,fs%d\n") with 5 or 7.
+    @Test fun parsesEveryMode() {
+        for (k in "0123456789ABCD*#") assertEquals("$k", parseToneLine(ToneSystem.DTMF, "DTMF: $k"))
+        for (s in listOf(ToneSystem.ZVEI1, ToneSystem.ZVEI2, ToneSystem.ZVEI3, ToneSystem.DZVEI, ToneSystem.PZVEI, ToneSystem.CCIR, ToneSystem.EEA, ToneSystem.EIA)) {
+            assertEquals(s.name, "12345", parseToneLine(s, "${s.id}: 12345"))
+            assertEquals(s.name, "0123456789ABCDEF", parseToneLine(s, "${s.id}: 0123456789ABCDEF"))
+            assertEquals(s.name, "12E45", parseToneLine(s, "${s.id}: 12E45"))
+        }
+        assertEquals("fs4,fs5", parseToneLine(ToneSystem.DUALTONE, "DUALTONE: fs4,fs5"))
+        assertEquals("fs4,fs7", parseToneLine(ToneSystem.DUALTONE, "DUALTONE: fs4,fs7"))
+    }
+
+    @Test fun ignoresWhatIsNotASequence() {
+        assertNull(parseToneLine(ToneSystem.DTMF, "DTMF: E"))
+        assertNull(parseToneLine(ToneSystem.DTMF, "DTMF: 12"))
+        assertNull(parseToneLine(ToneSystem.DTMF, "DTMF:"))
+        assertNull(parseToneLine(ToneSystem.ZVEI1, "ZVEI2: 12345"))  // another system's line
+        assertNull(parseToneLine(ToneSystem.ZVEI1, "ZVEI1: 12a45"))
+        assertNull(parseToneLine(ToneSystem.ZVEI1, "ZVEI1: "))
+        assertNull(parseToneLine(ToneSystem.EIA, "Enabled demodulators: EIA"))
+        assertNull(parseToneLine(ToneSystem.DUALTONE, "DUALTONE: fs4,fs6"))
+        assertNull(parseToneLine(ToneSystem.DZVEI, "ZVEI1: 12345"))  // "DZVEI" is not "ZVEI1"
+        // a tone or two heard out of speech or out of another set's sequence
+        assertNull(parseToneLine(ToneSystem.CCIR, "CCIR: 3"))
+        assertNull(parseToneLine(ToneSystem.CCIR, "CCIR: AF"))
+        assertEquals("FCE", parseToneLine(ToneSystem.ZVEI1, "ZVEI1: FCE"))
+    }
+
+    @Test fun argumentsPerSystem() {
+        assertEquals(listOf("-q", "-t", "raw", "-a", "ZVEI1", "/c/f"), toneArgs(ToneSystem.ZVEI1, "/c/f"))
+        assertEquals(listOf("-q", "-t", "raw", "-a", "DTMF", "/c/f"), toneArgs(ToneSystem.DTMF, "/c/f"))
+        assertEquals(listOf("-q", "-t", "raw", "-a", "DUALTONE", "/c/f"), toneArgs(ToneSystem.DUALTONE, "/c/f"))
+    }
+
+    /** Every system the app offers is a demodulator of the shipped multimon-ng, for every ABI. */
+    @Test fun shippedLibraryHasEveryDemodulator() {
+        for (abi in listOf("arm64-v8a", "armeabi-v7a", "x86_64")) {
+            val bytes = File("src/main/jniLibs/$abi/libmultimon.so").readBytes().toString(Charsets.ISO_8859_1)
+            for (s in ToneSystem.entries) assertTrue("$abi: ${s.id}", "\u0000${s.id}\u0000" in bytes)
+        }
+    }
+
+    @Test fun logKeepsTheNewest50() {
+        var log = emptyList<ToneEntry>()
+        for (i in 0 until 60) log = addToneEntry(log, 1000L * i, 446_000_000, ToneSystem.ZVEI1, "%05d".format(i))
+        assertEquals(TONE_LOG_MAX, log.size)
+        assertEquals("00059", log.first().text)
+        assertEquals("00010", log.last().text)
+    }
+
+    @Test fun dtmfKeysMakeOneSequence() {
+        var log = emptyList<ToneEntry>()
+        for ((i, k) in "1234".withIndex()) log = addToneEntry(log, 10_000L + 300 * i, 145_000_000, ToneSystem.DTMF, "$k")
+        assertEquals(1, log.size)
+        assertEquals("1234", log[0].text)
+        assertEquals(10_000L, log[0].time)
+        assertEquals(10_900L, log[0].last)
+        // a pause longer than 2 s, another channel or a selcall in between start a new entry
+        log = addToneEntry(log, 10_900L + DTMF_GAP_MS + 1, 145_000_000, ToneSystem.DTMF, "5")
+        log = addToneEntry(log, 13_000L, 145_012_500, ToneSystem.DTMF, "6")
+        log = addToneEntry(log, 13_100L, 145_012_500, ToneSystem.ZVEI1, "12345")
+        log = addToneEntry(log, 13_200L, 145_012_500, ToneSystem.DTMF, "7")
+        assertEquals(listOf("7", "12345", "6", "5", "1234"), log.map { it.text })
+        // selcall lines are never merged
+        log = addToneEntry(log, 13_300L, 145_012_500, ToneSystem.ZVEI1, "12345")
+        assertEquals(6, log.size)
+    }
+
+    @Test fun choiceIsStored() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        Prefs(ctx).toneSystems = setOf(ToneSystem.DUALTONE, ToneSystem.DTMF, ToneSystem.CCIR)
+        assertEquals(setOf(ToneSystem.DTMF, ToneSystem.CCIR, ToneSystem.DUALTONE), Prefs(ctx).toneSystems)
+        Prefs(ctx).toneSystems = ToneSystem.entries.toSet()
+        assertEquals(ToneSystem.entries.toSet(), Prefs(ctx).toneSystems)
+        Prefs(ctx).toneSystems = emptySet()
+        assertEquals(emptySet<ToneSystem>(), Prefs(ctx).toneSystems)
+        // a name a later version does not know any more is left out
+        assertEquals(setOf(ToneSystem.DTMF, ToneSystem.ZVEI2), parseToneSystems("DTMF,FOO,ZVEI2"))
+        assertEquals(emptySet<ToneSystem>(), parseToneSystems(null))
+    }
+
+    @Test fun runnerStartsOneProcessPerSystemAndStopsThemAll() {
+        val tools = mutableListOf<FakeToneTool>()
+        val r = ToneSignalRunner { FakeToneTool().also { tools += it } }
+        r.start(setOf(ToneSystem.CCIR, ToneSystem.DTMF), 439_000_000)
+        assertEquals(listOf("DTMF", "CCIR"), tools.map { it.args[4] })
+        @Suppress("UNCHECKED_CAST")
+        val taps = (fake.last("setPcmTaps") as Array<String>).toList()
+        assertEquals(tools.map { it.args.last() }, taps)
+        assertTrue(r.isRunning(439_000_000, setOf(ToneSystem.DTMF, ToneSystem.CCIR)))
+
+        tools[1].line("CCIR: 12345")
+        tools[0].line("DTMF: 9")
+        assertEquals(listOf("9", "12345"), r.log.value.map { it.text })
+        assertEquals(439_000_000L, r.log.value[0].freqHz)
+
+        r.stop()
+        assertTrue(tools.all { it.stopped })
+        @Suppress("UNCHECKED_CAST")
+        assertEquals(0, (fake.last("setPcmTaps") as Array<String>).size)
+        // what a stopped process still prints (the end of its last line) is not taken
+        tools[1].line("CCIR: 678")
+        assertEquals(2, r.log.value.size)
+
+        // a new run: other FIFO names, the old processes stay out
+        r.start(setOf(ToneSystem.ZVEI1), 440_000_000)
+        assertEquals(3, tools.size)
+        assertTrue(tools[2].args.last() !in taps)
+        tools[0].line("DTMF: 1")
+        tools[2].line("ZVEI1: 54321")
+        assertEquals(listOf("54321", "9", "12345"), r.log.value.map { it.text })
+        assertEquals(440_000_000L, r.log.value[0].freqHz)
+        r.clear()
+        assertEquals(0, r.log.value.size)
+        r.stop()
+    }
+
+    @Test fun runnerStartsNothingWhenNoLongerWanted() {
+        val tools = mutableListOf<FakeToneTool>()
+        val r = ToneSignalRunner { FakeToneTool().also { tools += it } }
+        r.start(setOf(ToneSystem.DTMF), 439_000_000) { false }
+        assertEquals(0, tools.size)
+        assertEquals(0, fake.count("setPcmTaps"))
+        r.stop()  // nothing ran: the taps (maybe the pager's) are left alone
+        assertEquals(0, fake.count("setPcmTaps"))
+    }
+
+    /** A start whose processes are coming up when it stops being wanted (the radio retuned) is thrown away whole. */
+    @Test fun runnerDropsAStartThatCameTooLate() {
+        val tools = mutableListOf<FakeToneTool>()
+        var wanted = true
+        val r = ToneSignalRunner { FakeToneTool().also { t -> t.beforeStart = { wanted = false }; tools += t } }
+        r.start(setOf(ToneSystem.DTMF), 439_000_000) { wanted }
+        assertEquals(1, tools.size)
+        assertTrue(tools[0].stopped)
+        assertEquals(null, r.runningSystems())
+        assertEquals(0, fake.count("setPcmTaps"))
+        tools[0].line("DTMF: 1")
+        assertEquals(0, r.log.value.size)
+    }
+
+    /** The scanner keeps the processes and moves the label: lines go to the channel heard, none between channels. */
+    @Test fun runnerLabelsLinesWithTheChannel() {
+        val tools = mutableListOf<FakeToneTool>()
+        var now = 0L
+        val r = ToneSignalRunner({ now }) { FakeToneTool().also { tools += it } }
+        r.relabel(145_000_000)
+        r.start(setOf(ToneSystem.ZVEI1), null)  // keeps the label
+        assertTrue(r.isRunning(145_000_000, setOf(ToneSystem.ZVEI1)))
+        now += 1_000
+        tools[0].line("ZVEI1: 11111")
+        r.relabel(null)
+        tools[0].line("ZVEI1: 22222")
+        r.relabel(146_000_000)
+        now += 1_000
+        tools[0].line("ZVEI1: 33333")
+        assertEquals(listOf("33333" to 146_000_000L, "11111" to 145_000_000L), r.log.value.map { it.text to it.freqHz })
+        assertEquals(1, tools.size)
+        r.stop()
+    }
+
+    /**
+     * A line that ends just after the scanner moved on was mostly heard on the channel before
+     * (multimon-ng ends a sequence 60 ms after its last tone): dropped, not put down for the new one.
+     */
+    @Test fun runnerDropsALineThatEndsRightAfterAMove() {
+        val tools = mutableListOf<FakeToneTool>()
+        var now = 10_000L
+        val r = ToneSignalRunner({ now }) { FakeToneTool().also { tools += it } }
+        r.start(setOf(ToneSystem.ZVEI1), 145_000_000)
+        r.relabel(146_000_000)
+        now += TONE_RELABEL_GUARD_MS - 1
+        tools[0].line("ZVEI1: 12345")  // channel A's call, ended on B
+        assertEquals(0, r.log.value.size)
+        now += 1
+        tools[0].line("ZVEI1: 54321")
+        assertEquals(listOf("54321" to 146_000_000L), r.log.value.map { it.text to it.freqHz })
+        r.relabel(146_000_000)  // the same channel again: no new guard
+        tools[0].line("ZVEI1: 67890")
+        assertEquals(2, r.log.value.size)
+        r.stop()
+    }
+
+    /** An exit the runner caused (or that came with the engine closing the tap) leaves no error after the stop. */
+    @Test fun runnerStopClearsTheError() {
+        val tools = mutableListOf<FakeToneTool>()
+        val r = ToneSignalRunner { FakeToneTool().also { tools += it } }
+        r.start(setOf(ToneSystem.DTMF), 145_000_000)
+        tools[0].exit("multimon hat sich beendet (Code 0)")  // the engine closed the tap (stick unplugged)
+        assertEquals("multimon hat sich beendet (Code 0)", r.error.value)
+        r.stop()
+        assertEquals(null, r.error.value)
+        tools[0].exit("late")  // an exit after the stop is not reported
+        assertEquals(null, r.error.value)
+    }
+
+    @Test fun runnerLeavesNothingWhenAStartFails() {
+        val tools = mutableListOf<FakeToneTool>()
+        val r = ToneSignalRunner { FakeToneTool().also { it.failFifo = tools.size == 1; tools += it } }
+        r.start(setOf(ToneSystem.DTMF, ToneSystem.ZVEI1), 439_000_000)
+        assertTrue(r.error.value!!.contains("no space"))
+        assertTrue(tools[0].stopped)
+        assertTrue(!r.isRunning(439_000_000, setOf(ToneSystem.DTMF, ToneSystem.ZVEI1)))
+        assertTrue("no tap was set", synchronized(fake.calls) { fake.calls.filter { it.name == "setPcmTaps" }.all { (it.args[0] as Array<*>).isEmpty() } })
+    }
+}

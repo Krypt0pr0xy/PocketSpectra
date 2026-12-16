@@ -81,7 +81,10 @@ public:
     void setDeemphasis(float tauUs);
     // Data tap for digital decoders (multimon-ng): raw FM discriminator output,
     // 22050 Hz signed 16 bit mono into a FIFO. Empty path disables it.
-    void setPcmTap(const std::string& path);
+    void setPcmTap(const std::string& path) { setPcmTaps(path.empty() ? std::vector<std::string>{} : std::vector<std::string>{path}); }
+    // The same samples into several FIFOs, one per decoder process (tone signalling runs one
+    // multimon-ng per tone set: in one process the lines of two sets would mix). Empty disables.
+    void setPcmTaps(const std::vector<std::string>& paths);
     // Pager wideband: further NFM channels from the raw input (pager_multi.h), each to its own
     // FIFO. The engine tells the stick centre (setStickCenter) so they find their offsets.
     MultiNfm multi;
@@ -328,7 +331,7 @@ private:
     // data tap state
     static constexpr int kTapRate = 22050;
     std::atomic<int64_t> stickCenter_{0};
-    FifoWriter tap_;
+    std::vector<std::unique_ptr<FifoWriter>> taps_;  // under mtx_
     std::atomic<bool> tapOn_{false};
     dsp::DecimatorR tapLp_;      // 8 kHz anti-alias lowpass at 48 kHz (decim 1)
     float tapDc_ = 0;            // very slow DC removal (keeps NRZ data intact)
@@ -336,7 +339,7 @@ private:
     float tapPrev_ = 0;
     std::vector<float> tapIn_, tapFilt_;
     std::vector<int16_t> tapOut_;
-    // Resamples the last n discriminator samples to 22050 Hz and writes them into the pager FIFO.
+    // Resamples the last n discriminator samples to 22050 Hz and writes them into the tap FIFOs.
     void feedTap(size_t n);
 
     SpscRing<float> audioTap_{kAudioRate * 8};  // 8 s

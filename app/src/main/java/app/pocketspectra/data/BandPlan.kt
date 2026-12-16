@@ -36,6 +36,8 @@ data class Band(
     val bandwidth: Int = demod.defaultBandwidth,
     val freq: Long = start,
     val noteDe: String = "",
+    /** Centre of the lowest channel for the band scan, when the raster does not start at the band edge (PMR446). */
+    val firstChannel: Long = start,
 ) {
     val name: String get() = tr(nameDe)
     val note: String get() = if (noteDe.isEmpty()) "" else tr(noteDe)
@@ -110,7 +112,7 @@ val BAND_PLAN: List<Band> = listOf(
     Band("ISM 433", 433_850 * k, 434_000 * k, BandCategory.DIGITAL, Demod.NFM, 25_000, 25_000, 433_920 * k, N("Wettersensoren, Fernbedienungen (Digital → Sensoren)")),
     Band(N("DAPNET Funkruf"), 439_975 * k, 440 * M, BandCategory.DIGITAL, Demod.NFM, 12_500, 12_500, 439_987_500, N("POCSAG (Digital → Pager)")),
     Band(N("Betriebsfunk 70 cm"), 440 * M, 470 * M, BandCategory.UTILITY, Demod.NFM, 12_500, 12_500, 450 * M),
-    Band("PMR446", 446 * M, 446_200 * k, BandCategory.CITIZEN, Demod.NFM, 12_500, 12_500, 446_006_250, N("16 Kanäle, Handfunkgeräte")),
+    Band("PMR446", 446 * M, 446_200 * k, BandCategory.CITIZEN, Demod.NFM, 12_500, 12_500, 446_006_250, N("16 Kanäle, Handfunkgeräte"), firstChannel = app.pocketspectra.sdr.Pmr446.FIRST_12K5),
     Band("DVB-T2", 470 * M, 694 * M, BandCategory.DIGITAL, Demod.WFM, 8_000_000, 180_000, 474 * M, N("Digitalfernsehen (nicht hörbar)")),
     Band("SRD 868", 868 * M, 870 * M, BandCategory.DIGITAL, Demod.NFM, 25_000, 25_000, 868_300 * k, N("Sensoren, Smart Home, LoRa")),
     Band("ADS-B", 1_089 * M, 1_091 * M, BandCategory.DIGITAL, Demod.AM, 100_000, 15_000, 1_090 * M, N("Flugzeug-Transponder (Tab ADS-B)")),

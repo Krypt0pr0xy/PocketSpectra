@@ -795,6 +795,142 @@ class RadioFunctionTest {
         Radio.setCwDecode(false)
     }
 
+    /**
+     * Tone signalling runs only in the radio's NFM: a new frequency stops the decoders at once and
+     * starts them anew once it stays; another demodulator, another function and a stop end them,
+     * and no process is left behind.
+     */
+    @Test fun toneSignalsFollowTheRadio() {
+        val before = Radio.toneSignals
+        val tools = java.util.Collections.synchronizedList(mutableListOf<FakeToneTool>())
+        val two = setOf(ToneSystem.DTMF, ToneSystem.ZVEI1)
+        // n processes made, and taken over: they come up before the runner commits them
+        fun waitFor(n: Int) {
+            val end = System.currentTimeMillis() + 5_000
+            while ((tools.size < n || Radio.toneSignals.runningSystems() == null) && System.currentTimeMillis() < end) Thread.sleep(5)
+            assertEquals(n, tools.size)
+        }
+        fun allStopped() = synchronized(tools) { tools.all { it.stopped } }
+        Radio.toneSignals = ToneSignalRunner { FakeToneTool().also { tools += it } }
+        try {
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            Radio.setToneSystems(two)
+            waitFor(2)
+            val f = Radio.analog.value.freq
+            assert(Radio.toneSignals.isRunning(f, two))
+            Radio.tune(f + 12_500)
+            assert(allStopped()) { "a new frequency stops the decoders at once" }
+            waitFor(4)
+            assert(Radio.toneSignals.isRunning(f + 12_500, two))
+            Radio.setDemod(Demod.AM)
+            assert(allStopped()) { "AM: no tone signalling" }
+            Thread.sleep(600)
+            assertEquals(4, tools.size)
+            Radio.setDemod(Demod.NFM)
+            waitFor(6)
+            start(Function.DCF77)
+            assert(allStopped()) { "another function ends them" }
+            start(Function.RADIO)
+            Radio.setDemod(Demod.NFM)
+            waitFor(8)
+            Radio.stop(); idle()
+            assert(allStopped()) { "a stop ends them" }
+            Thread.sleep(600)
+            assertEquals(8, tools.size)
+            @Suppress("UNCHECKED_CAST")
+            assertEquals(0, (fake.last("setPcmTaps") as Array<String>).size)
+        } finally {
+            Radio.setToneSystems(emptySet())
+            Radio.toneSignals = before
+        }
+    }
+
+    private val scanHost get() = Radio::class.java.getDeclaredField("scanHost").apply { isAccessible = true }.get(Radio) as Scanner.Host
+
+    /**
+     * The scanner moving on while the tone decoders are coming up (their start has passed its wait):
+     * the start is thrown away, nothing takes the tap and nothing is put down for the channel left.
+     */
+    @Test fun toneSignalsStartLosesAgainstTheScannerMovingOn() {
+        val before = Radio.toneSignals
+        val tools = java.util.Collections.synchronizedList(mutableListOf<FakeToneTool>())
+        val inStart = java.util.concurrent.CountDownLatch(1)
+        val go = java.util.concurrent.CountDownLatch(1)
+        Radio.toneSignals = ToneSignalRunner {
+            FakeToneTool().also { t -> t.beforeStart = { inStart.countDown(); go.await(5, java.util.concurrent.TimeUnit.SECONDS) }; tools += t }
+        }
+        try {
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            Radio.setToneSystems(setOf(ToneSystem.DTMF))
+            assert(inStart.await(5, java.util.concurrent.TimeUnit.SECONDS)) { "the start did not come" }
+            scanHost.onWindow(Radio.analog.value.center)
+            go.countDown()
+            Thread.sleep(500)
+            assertEquals(null, Radio.toneSignals.runningSystems())
+            assert(synchronized(tools) { tools.all { it.stopped } })
+            assert(synchronized(fake.calls) { fake.calls.filter { it.name == "setPcmTaps" }.all { (it.args[0] as Array<*>).isEmpty() } }) { "a tap was set" }
+            tools[0].line("DTMF: 1")
+            assertEquals(0, Radio.toneSignals.log.value.size)
+        } finally {
+            go.countDown()
+            Radio.setToneSystems(emptySet())
+            Radio.toneSignals = before
+        }
+    }
+
+    /**
+     * Scanner: on a channel the decoders start without the 300 ms wait, keep running from channel
+     * to channel (no new process), put lines down for the channel heard and none between channels;
+     * after the scan they go on for the radio's channel.
+     */
+    @Test fun toneSignalsFollowTheScanner() {
+        val before = Radio.toneSignals
+        val tools = java.util.Collections.synchronizedList(mutableListOf<FakeToneTool>())
+        // n processes made, and taken over: they come up before the runner commits them
+        fun waitFor(n: Int) {
+            val end = System.currentTimeMillis() + 5_000
+            while ((tools.size < n || Radio.toneSignals.runningSystems() == null) && System.currentTimeMillis() < end) Thread.sleep(5)
+            assertEquals(n, tools.size)
+        }
+        var now = 0L  // the runner's clock: moved past its guard after each new channel
+        Radio.toneSignals = ToneSignalRunner({ now }) { FakeToneTool().also { tools += it } }
+        try {
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            Radio.setToneSystems(setOf(ToneSystem.ZVEI1))
+            waitFor(1)
+            Radio.toneRestartMs = 600_000  // a start that waited would not come within this test
+            scanHost.onWindow(0)
+            scanHost.onListen(ScanChannel(446_006_250, Demod.NFM, 12_500, ""), 0)
+            now += 1_000
+            tools[0].line("ZVEI1: 12345")
+            scanHost.onWindow(0)
+            tools[0].line("ZVEI1: 99999")  // between channels: dropped
+            scanHost.onListen(ScanChannel(446_018_750, Demod.NFM, 12_500, ""), 0)
+            now += 1_000
+            tools[0].line("ZVEI1: 54321")
+            assertEquals(1, tools.size)
+            assertEquals(listOf("54321" to 446_018_750L, "12345" to 446_006_250L), Radio.toneSignals.log.value.map { it.text to it.freqHz })
+            // an AM channel ends them, the next NFM channel starts them at once: with the wait of a
+            // start by hand set to 10 minutes, they could not come otherwise
+            scanHost.onListen(ScanChannel(118_100_000, Demod.AM, 8_333, ""), 0)
+            assert(tools[0].stopped)
+            scanHost.onListen(ScanChannel(446_031_250, Demod.NFM, 12_500, ""), 0)
+            waitFor(2)
+            assert(Radio.toneSignals.isRunning(446_031_250, setOf(ToneSystem.ZVEI1)))
+            scanHost.onScanStopped()
+            assert(Radio.toneSignals.isRunning(Radio.analog.value.freq, setOf(ToneSystem.ZVEI1)))
+            assertEquals(2, tools.size)
+            Radio.clearToneLog()
+        } finally {
+            Radio.toneRestartMs = 300
+            Radio.setToneSystems(emptySet())
+            Radio.toneSignals = before
+        }
+    }
+
     /** A call silences the radio; after a stop during the call the next start is audible again. */
     @Test fun volumeComesBackAfterATransientFocusLoss() {
         start(Function.RADIO)

@@ -12,15 +12,15 @@ import kotlin.concurrent.thread
 
 /**
  * Runs one of the bundled decoder executables (packaged as lib<name>.so so Android lets us exec it)
- * and feeds it through a named pipe created in the cache directory.
+ * and feeds it through a named pipe created in the cache directory. Open for stand-ins in tests.
  */
-class ToolProcess(private val ctx: Context, private val lib: String) {
+open class ToolProcess(private val ctx: Context, private val lib: String) {
     @Volatile private var process: Process? = null
 
     val isRunning: Boolean get() = process?.isAlive == true
 
     /** Creates a fresh FIFO and returns its path, or throws. */
-    fun makeFifo(name: String): String {
+    open fun makeFifo(name: String): String {
         val f = File(ctx.cacheDir, name)
         f.delete()
         Os.mkfifo(f.absolutePath, 384 /* 0600 */)
@@ -31,7 +31,7 @@ class ToolProcess(private val ctx: Context, private val lib: String) {
      * Starts the tool. Returns null on success or an error message. [onExit] gets a message when
      * the tool ended by itself (crashed, could not load, gave up), null after [stop].
      */
-    fun start(
+    open fun start(
         args: List<String>,
         cwd: File = ctx.cacheDir,
         onStdout: (String) -> Unit = {},
@@ -74,7 +74,7 @@ class ToolProcess(private val ctx: Context, private val lib: String) {
      * after 1.5 s, SIGKILL 1 s later (a tool blocked in open() on a FIFO without a writer does not
      * react to SIGTERM), and waits for it so it does not stay a zombie.
      */
-    fun stop() {
+    open fun stop() {
         val p = process ?: return
         process = null
         thread(isDaemon = true) {

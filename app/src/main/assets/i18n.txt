@@ -2660,6 +2660,12 @@ es Tiempo de espera …
 fr Temporisation …
 pt Tempo de espera …
 zh 延时中 …
+@ Doppelton
+en Dual tone
+es Doble tono
+fr Double ton
+pt Tom duplo
+zh 双音
 @ {0} konnte nicht gestartet werden: {1}
 en {0} could not be started: {1}
 es No se pudo iniciar {0}: {1}
@@ -4347,12 +4353,12 @@ es Mostrar abajo como favorito
 fr Afficher en bas comme favori
 pt Mostrar embaixo como favorito
 zh 作为收藏显示在下方
-@ Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,1–446,2 MHz). Verschlüsseltes bleibt stumm.
-en Digital voice: DMR repeaters (mostly 438–439 MHz) and dPMR446 (446.1–446.2 MHz). Encrypted calls stay muted.
-es Voz digital: repetidores DMR (sobre todo 438–439 MHz) y dPMR446 (446,1–446,2 MHz). Lo cifrado queda en silencio.
-fr Voix numérique : relais DMR (surtout 438–439 MHz) et dPMR446 (446,1–446,2 MHz). Le chiffré reste muet.
-pt Voz digital: repetidoras DMR (geralmente 438–439 MHz) e dPMR446 (446,1–446,2 MHz). O criptografado fica mudo.
-zh 数字语音：DMR 中继（多为 438–439 MHz）和 dPMR446（446.1–446.2 MHz）。加密通话保持静音。
+@ Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,0–446,2 MHz). Verschlüsseltes bleibt stumm.
+en Digital voice: DMR repeaters (mostly 438–439 MHz) and dPMR446 (446.0–446.2 MHz). Encrypted calls stay muted.
+es Voz digital: repetidores DMR (sobre todo 438–439 MHz) y dPMR446 (446,0–446,2 MHz). Lo cifrado queda en silencio.
+fr Voix numérique : relais DMR (surtout 438–439 MHz) et dPMR446 (446,0–446,2 MHz). Le chiffré reste muet.
+pt Voz digital: repetidoras DMR (geralmente 438–439 MHz) e dPMR446 (446,0–446,2 MHz). O criptografado fica mudo.
+zh 数字语音：DMR 中继（多为 438–439 MHz）和 dPMR446（446.0–446.2 MHz）。加密通话保持静音。
 @ NXDN48 (6,25 kHz) und NXDN96 (12,5 kHz): wer mit wem spricht, RAN und Sprache.
 en NXDN48 (6.25 kHz) and NXDN96 (12.5 kHz): who talks to whom, RAN and speech.
 es NXDN48 (6,25 kHz) y NXDN96 (12,5 kHz): quién habla con quién, RAN y voz.
@@ -8637,6 +8643,36 @@ es Oscuro
 fr Sombre
 pt Escuro
 zh 深色
+@ Tonsignale
+en Tone signalling
+es Señalización por tonos
+fr Signalisation par tonalités
+pt Sinalização por tons
+zh 音频信令
+@ Liste löschen
+en Clear list
+es Borrar lista
+fr Effacer la liste
+pt Apagar lista
+zh 清除列表
+@ Wartet auf Tonfolgen. Der Ton läuft weiter.
+en Waiting for tone sequences. The audio keeps playing.
+es Esperando secuencias de tonos. El audio sigue sonando.
+fr En attente de séquences de tonalités. Le son continue.
+pt Aguardando sequências de tons. O áudio continua tocando.
+zh 正在等待音频序列。声音照常播放。
+@ Tonsignale: {0}
+en Tone signalling: {0}
+es Señalización por tonos: {0}
+fr Signalisation par tonalités : {0}
+pt Sinalização por tons: {0}
+zh 音频信令：{0}
+@ Liest DTMF, Fünftonfolgen und Doppeltöne neben dem Ton mit, nur bei NFM. Mehrere gleichzeitig sind möglich: ZVEI1, ZVEI2, ZVEI3 und PZVEI haben dieselben Ziffertöne, eine Folge steht dann bei jedem davon. A bis F sind die Sondertöne der Norm (z. B. Wiederholton).
+en Reads DTMF, five-tone sequences and dual tones alongside the audio, in NFM only. Several at once are possible: ZVEI1, ZVEI2, ZVEI3 and PZVEI share the same digit tones, so a sequence then appears under each of them. A to F are the standard's special tones (e.g. the repeat tone).
+es Lee DTMF, secuencias de cinco tonos y dobles tonos junto con el audio, solo en NFM. Se pueden elegir varios a la vez: ZVEI1, ZVEI2, ZVEI3 y PZVEI comparten los tonos de las cifras, así que una secuencia aparece entonces en cada uno. De la A a la F son los tonos especiales de la norma (p. ej. el tono de repetición).
+fr Lit le DTMF, les séquences à cinq tons et les doubles tons en même temps que le son, en NFM seulement. Plusieurs à la fois sont possibles : ZVEI1, ZVEI2, ZVEI3 et PZVEI ont les mêmes tons de chiffres, une séquence apparaît alors sous chacun d’eux. A à F sont les tons spéciaux de la norme (p. ex. le ton de répétition).
+pt Lê DTMF, sequências de cinco tons e tons duplos junto com o áudio, apenas em NFM. É possível escolher vários ao mesmo tempo: ZVEI1, ZVEI2, ZVEI3 e PZVEI usam os mesmos tons para os dígitos, então uma sequência aparece em cada um deles. De A a F são os tons especiais da norma (por ex. o tom de repetição).
+zh 仅在 NFM 下，与声音同时解读 DTMF、五音序列和双音。可同时选择多个：ZVEI1、ZVEI2、ZVEI3 和 PZVEI 的数字音相同，同一序列会在每个所选制式下各出现一次。A 至 F 为该标准的特殊音（例如重复音）。
 @ Squelch-Typ
 en Squelch type
 es Tipo de squelch

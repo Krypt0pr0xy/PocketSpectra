@@ -78,13 +78,14 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | V-17 | Großes Spektrum im Querformat und auf Tablets | Analog quer | `junit:GalleryTest` | ja |
 | V-18 | Fester schmaler Kanal: Stick mit 240 kS/s statt 1,92 MS/s | Analog | `host:dmr` `galerie:g34c_radio_ukw_110` | ja |
 | V-19 | Morse-Decoder bei CW: schreibt den Text unter dem Spektrum mit, zeigt das Tempo (WPM), Löschen; folgt Tempo und Ton (±100 Hz), schreibt ohne klaren Ton nichts | Analog, CW | `host:cw` `junit:CwStateTest` `ui:V-19` `galerie:g01g_radio_cw` | ja |
+| V-20 | Tonsignale bei NFM: DTMF, Fünftonfolgen ZVEI1, ZVEI2, ZVEI3, DZVEI, PZVEI, CCIR, EEA, EIA und Doppelton (TR-BOS fs4+fs5/fs7) über multimon-ng, einzeln oder mehrere zugleich (je ein Prozess), neben dem Ton; Liste mit Zeit, Frequenz, Norm und Folge (die neuesten 50, DTMF-Tasten zu einer Folge zusammengefasst), Löschen; neue Frequenz, andere Modulation, andere Funktion oder Stopp beendet die Decoder; beim Scanner laufen sie von Kanal zu Kanal weiter und starten auf einem Kanal sofort | Analog, NFM | `host:selcall` `junit:ToneSignalsTest` `junit:RadioFunctionTest` `ui:V-20` `galerie:g01h_radio_tonsignale` `galerie:g01i_radio_tonsignale_app` `galerie:g01j_radio_tonsignale_schrift200` | ja |
 
 ## D – Digital: DMR / dPMR
 
 | Nr | Funktion | Wo | Automatisch geprüft | Gerätetest |
 |---|---|---|---|---|
 | D-01 | DMR: Sync, Zeitschlitze, Kennungen (TG, ID, Farbcode; bei Späteinstieg aus der eingebetteten Signalisierung), Sprache über mbelib, saubere Sprachausgabe | DMR / dPMR | `host:dmr` `host:mbelib` `ui:D-01` `galerie:g01e_voice_dmr` | ja |
-| D-02 | dPMR: Kennungen, Sprache, die 16 dPMR446-Kanäle in 446,1–446,2 MHz (6,25-kHz-Raster) | DMR / dPMR | `host:dpmr` `ui:D-02` | ja |
+| D-02 | dPMR: Kennungen, Sprache, die 32 dPMR446-Kanäle in 446,0–446,2 MHz (6,25-kHz-Raster, ECC/DEC/(15)05) | DMR / dPMR | `host:dpmr` `junit:Pmr446Test` `ui:D-02` | ja |
 | D-03 | Filter (Auto, 6,25–25 kHz) | DMR / dPMR | `ui:D-03` | ja |
 | D-04 | Rauschsperre: stummt den Ton, Gesprächsliste läuft weiter | DMR / dPMR | `host:dmr` `ui:D-04` | ja |
 | D-05 | Kanalsuche (70 cm, 2 m, PMR446, ±500 kHz), Weiter, Hier bleiben, Trefferliste | DMR / dPMR | `ui:D-05` `galerie:g15g_dmr_kanalsuche` | ja |

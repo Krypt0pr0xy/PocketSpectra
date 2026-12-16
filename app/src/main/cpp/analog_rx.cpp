@@ -58,19 +58,20 @@ void AnalogRx::voicePcm(int slot, const float* pcm8k) {
     voiceOut_.push(pcm8k);
 }
 
-// Starts/stops the discriminator tap for multimon-ng (pager): 8 kHz lowpass, DC removal,
-// resampling to 22050 Hz, 16 bit into the FIFO at path.
-void AnalogRx::setPcmTap(const std::string& path) {
+// Starts/stops the discriminator tap for multimon-ng (pager, tone signalling): 8 kHz lowpass, DC
+// removal, resampling to 22050 Hz, 16 bit into the FIFOs at paths (each gets every sample).
+void AnalogRx::setPcmTaps(const std::vector<std::string>& paths) {
     std::lock_guard<std::mutex> l(mtx_);
-    if (path.empty()) {
-        tapOn_.store(false);
-        tap_.close();
-        return;
-    }
+    tapOn_.store(false);
+    taps_.clear();  // closing a FIFO ends its reader (EOF)
+    if (paths.empty()) return;
     tapLp_.init(1, 63, 8000.f, kAudioRate);
     tapDc_ = 0;
     tapPhase_ = 0;
-    tap_.setPath(path);
+    for (const auto& p : paths) {
+        taps_.push_back(std::make_unique<FifoWriter>());
+        taps_.back()->setPath(p);
+    }
     tapOn_.store(true);
 }
 
@@ -92,7 +93,7 @@ void AnalogRx::feedTap(size_t n) {
         tapPhase_ -= 1.0;
         tapPrev_ = x;
     }
-    tap_.write(tapOut_.data(), tapOut_.size() * sizeof(int16_t));
+    for (auto& t : taps_) t->write(tapOut_.data(), tapOut_.size() * sizeof(int16_t));
 }
 
 void AnalogRx::setInputRate(int rate) {
@@ -584,6 +585,10 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     // tone squelch: decided per block (the detector itself works in 0.1 s steps)
     const int tm = demod_ == Demod::NFM ? toneMode_.load() : 0, tv = toneValue_.load();
     const bool toneOk = tm == 0 || (tm == 1 && tone_.ctcss() == tv) || (tm == 2 && tone_.dcs() == tv);
+    tone_.setCarrier(open);  // the speaker closes with the carrier at once (below); this ends the long tone hold
+    // with the carrier squelch fully open: no quieting of the discriminator noise means no carrier,
+    // and the tone hold must not live on in it
+    tone_.setQuiet(det_.lastMetric() >= 1.5f);  // dB of quieting; receiver noise alone gives 0-1 dB
     const bool sonde = (sondeOn_.load() || digitalVoice || discSink_) && demod_ == Demod::NFM;
     const bool tapRaw = audioTapRaw_.load(std::memory_order_relaxed);
     sondeBuf_.clear();

@@ -59,11 +59,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-
-
-/** dPMR446 channels (6.25 kHz raster from 446.103125 MHz). */
-private val PMR446_DIGITAL = (0 until 16).map { 446_103_125L + it * 6_250L }
-
 /**
  * DMR, dPMR and NXDN: digital radio voice (amateur repeaters, professional users, digital PMR446).
  * Who talks (talk group / target, radio ID, time slot, colour code), call log, speech through the
@@ -96,7 +91,7 @@ fun DigitalVoiceScreen() {
             ScreenHeader(
                 icon = Icons.AutoMirrored.Filled.Message,
                 title = tr("DMR / dPMR / M17"),
-                description = tr("Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,1–446,2 MHz). Verschlüsseltes bleibt stumm.") +
+                description = tr("Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,0–446,2 MHz). Verschlüsseltes bleibt stumm.") +
                     " " + tr("NXDN48 (6,25 kHz) und NXDN96 (12,5 kHz): wer mit wem spricht, RAN und Sprache.") +
                     " " + tr("D-STAR und YSF: zeigt, wer sendet (ohne Sprache).") +
                     " " + tr("M17: Rufzeichen, Text, Position und Sprache."),
@@ -140,7 +135,7 @@ fun DigitalVoiceScreen() {
             if (mode == VoiceMode.DPMR) {
                 Text(tr("PMR446-Kanal"), color = TextDim, fontSize = Type.Caption, modifier = Modifier.padding(top = 6.dp))
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PMR446_DIGITAL.forEachIndexed { i, f ->
+                    app.pocketspectra.sdr.Pmr446.dpmrChannels.forEachIndexed { i, f ->
                         FilterChip(selected = freq == f, onClick = { Radio.setVoiceFreq(f) }, label = { Text("${i + 1}", fontSize = Type.Caption, maxLines = 1, softWrap = false) })
                     }
                 }

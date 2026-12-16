@@ -808,6 +808,17 @@ JNIEXPORT void JNICALL FN(rawSetFifo)(JNIEnv* env, jobject, jstring path) {
     else E().raw.fifo.setPath(jstr(env, path));
 }
 JNIEXPORT void JNICALL FN(setPcmTap)(JNIEnv* env, jobject, jstring path) { E().analog.setPcmTap(jstr(env, path)); }
+// the same tap into several FIFOs (tone signalling: one multimon-ng per tone set); empty stops
+JNIEXPORT void JNICALL FN(setPcmTaps)(JNIEnv* env, jobject, jobjectArray fifos) {
+    std::vector<std::string> p;
+    const jsize m = fifos ? env->GetArrayLength(fifos) : 0;
+    for (jsize i = 0; i < m; i++) {
+        auto s = (jstring)env->GetObjectArrayElement(fifos, i);
+        p.push_back(jstr(env, s));
+        env->DeleteLocalRef(s);
+    }
+    E().analog.setPcmTaps(p);
+}
 // Pager wideband: channels (Hz) with one FIFO each; empty arrays stop
 JNIEXPORT void JNICALL FN(setPagerChannels)(JNIEnv* env, jobject, jlongArray hz, jobjectArray fifos) {
     std::vector<int64_t> f;
