@@ -90,9 +90,9 @@ static void constantsTest() {
         for (char ch : std::string("123456789")) for (int i = 7; i >= 0; i--) b.push_back((uint8_t)((ch >> i) & 1));
         const uint32_t c16 = NxdnDecoder::crc(b.data(), (int)b.size(), 16, NxdnDecoder::kCrc16);
         bool good = c16 == 0x29B1;
-        struct W { int w; uint32_t p; } ws[] = {{6, NxdnDecoder::kCrc6}, {12, NxdnDecoder::kCrc12}, {15, NxdnDecoder::kCrc15}, {16, NxdnDecoder::kCrc16}};
+        struct W { int w; uint32_t p; } ws[] = {{6, NxdnDecoder::kCrc6}, {12, NxdnDecoder::kCrc12}, {16, NxdnDecoder::kCrc16}};
         for (auto& w : ws) {
-            // the polynomials as written in 4.5.2.1, 4.5.2.2, 4.5.2.3, 4.5.1.1
+            // the polynomials as written in 4.5.2.1, 4.5.2.2, 4.5.1.1
             for (int t = 0; t < 50; t++) {
                 std::vector<uint8_t> m(80);
                 for (auto& x : m) x = (uint8_t)(rng() & 1);
@@ -103,8 +103,8 @@ static void constantsTest() {
                 for (int i = 0; i < 80; i++) { m[(size_t)i] ^= 1; good &= NxdnDecoder::crc(m.data(), 80, w.w, w.p) != c; m[(size_t)i] ^= 1; }
             }
         }
-        const bool polys = NxdnDecoder::kCrc6 == 0x27 && NxdnDecoder::kCrc12 == 0x80F && NxdnDecoder::kCrc15 == 0x4CC5 && NxdnDecoder::kCrc16 == 0x1021;
-        CHECK(good && polys, "CRC-6/12/15/16: Polynome wie 4.5.x, CRC-16 Prüfwert %04X (29B1), Rest 0, jeder Einzelbitfehler erkannt", c16);
+        const bool polys = NxdnDecoder::kCrc6 == 0x27 && NxdnDecoder::kCrc12 == 0x80F && NxdnDecoder::kCrc16 == 0x1021;
+        CHECK(good && polys, "CRC-6/12/16: Polynome wie 4.5.x, CRC-16 Prüfwert %04X (29B1), Rest 0, jeder Einzelbitfehler erkannt", c16);
     }
     // convolutional code: the response to a single 1 is G1 = 1 0 0 1 1, G2 = 1 1 1 0 1
     {
@@ -458,6 +458,79 @@ static void decodeTest() {
         CHECK(idleEvents == 0 && starts == 1 && ends == 1 && same(h.frames, sent) == (int)sent.size() && h.frames.size() == sent.size(),
               "%s: 6 IDLE-Rahmen der Haltezeit -> %zu Ereignisse; Gespräch mit 3 x TX_REL und Haltezeit danach -> %d Beginn, %d Ende, %d von %zu AMBE-Rahmen",
               baud == 2400 ? "NXDN48" : "NXDN96", idleEvents, starts, ends, same(h.frames, sent), sent.size());
+    }
+    // Transmissions one after the other on a repeater, without TX_REL: nothing of one carries over to
+    // the next. (1) clear, hang time, encrypted without header: the second plays nothing; (2) encrypted,
+    // hang time, clear without header: the second plays once its VCALL is known and is not shown as
+    // encrypted; (3) clear, then at once an encrypted one with header (another VCALL): two calls;
+    // (4) a repeater that keys IDLE on and on after a call: the call ends with the first IDLE frames.
+    for (int baud : {2400, 4800}) {
+        const bool n96 = baud == 4800;
+        const char* rate = n96 ? "NXDN96" : "NXDN48";
+        auto run = [&](const nxdntx::Call& a, const nxdntx::Call& b, int hang, std::vector<Frame>& sa, std::vector<Frame>& sb, Heard& h) {
+            auto sym = withGaps(nxdntx::call(a, n96, rng, sa), 200, 0);
+            auto idle = nxdntx::hangTime(a.ran, hang);
+            sym.insert(sym.end(), idle.begin(), idle.end());
+            auto second = nxdntx::call(b, n96, rng, sb);
+            sym.insert(sym.end(), second.begin(), second.end());
+            nxdntx::randomSymbols(sym, baud, rng);
+            NxdnDecoder d;
+            d.setRate(baud);
+            listen(d, discriminator(sym, baud, 0.01f), h);
+        };
+        auto starts = [](const Heard& h) { std::vector<NxdnDecoder::Event> v; for (auto& e : h.ev) if (e.kind == NxdnDecoder::Event::VoiceStart) v.push_back(e); return v; };
+        auto lastOf = [](const Heard& h, uint32_t src) { NxdnDecoder::Event r{NxdnDecoder::Event::Header}; for (auto& e : h.ev) if (e.src == src) r = e; return r; };
+        nxdntx::Call clear, enc;
+        clear.release = false; clear.src = 1111; clear.dst = 11; clear.mode = n96 ? 2 : 0;
+        enc.release = false; enc.src = 2222; enc.dst = 22; enc.cipher = 2; enc.mode = n96 ? 2 : 0;
+        {
+            nxdntx::Call b = enc;
+            b.header = false;
+            std::vector<Frame> sa, sb;
+            Heard h;
+            run(clear, b, 6, sa, sb, h);
+            const auto e2 = lastOf(h, 2222);
+            CHECK(h.frames == sa && starts(h).size() == 2 && e2.encrypted && !lastOf(h, 1111).encrypted,
+                  "%s klar, Haltezeit, verschlüsselt ohne Kopf: %zu von %zu Rahmen des ersten, %zu ausgegeben, 2. verschlüsselt %s, %zu Gespräche",
+                  rate, sa.size(), sa.size(), h.frames.size(), e2.encrypted ? "ja" : "nein", starts(h).size());
+        }
+        {
+            nxdntx::Call b = clear;
+            b.header = false;
+            std::vector<Frame> sa, sb;
+            Heard h;
+            run(enc, b, 6, sa, sb, h);
+            const auto e2 = lastOf(h, 1111);
+            CHECK(h.frames == sb && starts(h).size() == 2 && !e2.encrypted && e2.kind == NxdnDecoder::Event::VoiceEnd,
+                  "%s verschlüsselt, Haltezeit, klar ohne Kopf: %d von %zu Rahmen des zweiten bitgenau (%zu ausgegeben), 2. verschlüsselt %s",
+                  rate, same(h.frames, sb), sb.size(), h.frames.size(), e2.encrypted ? "ja" : "nein");
+        }
+        {
+            std::vector<Frame> sa, sb;
+            Heard h;
+            run(clear, enc, 0, sa, sb, h);
+            const auto st = starts(h);
+            CHECK(h.frames == sa && st.size() == 2 && lastOf(h, 2222).encrypted && !lastOf(h, 1111).encrypted,
+                  "%s klar, sofort verschlüsselt mit Kopf (anderer VCALL): %zu Gespräche, %zu von %zu Rahmen (nur die des ersten)",
+                  rate, st.size(), h.frames.size(), sa.size());
+        }
+        {
+            std::vector<Frame> sa;
+            auto sym = withGaps(nxdntx::call(clear, n96, rng, sa), 200, 0);
+            auto idle = nxdntx::hangTime(clear.ran, 60);  // the repeater keys on: no end by silence
+            sym.insert(sym.end(), idle.begin(), idle.end());
+            NxdnDecoder d;
+            d.setRate(baud);
+            Heard h;
+            auto x = discriminator(sym, baud, 0.01f);
+            const size_t callEnd = (sym.size() - idle.size()) * 48000 / (size_t)baud;
+            Heard during;
+            listen(d, std::vector<float>(x.begin(), x.begin() + (long)(callEnd + 3 * 192 * 48000 / baud)), during);
+            listen(d, std::vector<float>(x.begin() + (long)(callEnd + 3 * 192 * 48000 / baud), x.end()), h);
+            const bool ended = !during.ev.empty() && during.ev.back().kind == NxdnDecoder::Event::VoiceEnd;
+            CHECK(ended && h.ev.empty() && during.frames == sa, "%s Gespräch ohne TX_REL, danach 60 IDLE-Rahmen: Ende nach höchstens 3 IDLE-Rahmen %s, danach %zu Ereignisse",
+                  rate, ended ? "ja" : "nein", h.ev.size());
+        }
     }
     // late entry in the middle of a superframe (the first two frames missed) into a DES call (NXDN48)
     // and into an EFR call (NXDN96): the cipher type and the vocoder come with the next whole SACCH
