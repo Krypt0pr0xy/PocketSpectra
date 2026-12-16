@@ -7,9 +7,10 @@
 //          out from its neighbours and the median (loud speech has its fundamental in the same
 //          range and pushes the share far down for a few tenths of a second), and it closes after
 //          seven misses in a row. Three hard misses close as before: while the carrier squelch is
-//          closed, after it was closed until the opening rule found the tone again, and when the
-//          tone's own power fell 9 dB (gone, not drowned). Another tone that passes the opening
-//          rule twice while the found one does not hold takes over.
+//          closed, after it was closed until the opening rule found the tone again, when the
+//          receiver's noise measurement saw no quieting (no carrier) for two decisions in a row,
+//          and when the tone's own power fell 9 dB (gone, not drowned). Another tone that passes
+//          the opening rule twice while the found one does not hold takes over.
 //   DCS:   23-bit Golay word (9-bit octal code, "100", 11 parity bits), sent LSB first without
 //          pause at 134.4 bit/s. Lowpass 300 Hz and 200 Hz, bit clock from the zero crossings, every bit
 //          the last 23 form a rotation of the word: a table of all rotations of all codes (both
@@ -95,6 +96,7 @@ public:
         carrier_ = true;
         carrierLost_ = false;
         closedRun_ = 0;
+        noiseSeen_ = noisePrev_ = false;
         back_ = kWin;
         confirmed_ = false;
         toneP_ = 0;
@@ -138,6 +140,8 @@ public:
     // it is open, and after it was closed for 50 ms or more (also between two decisions) only once
     // the opening rule has found the tone again on a window wholly after it
     void setCarrier(bool on) { carrier_ = on; }
+    // the noise squelch measurement, per block: false = the discriminator is not quieted, no carrier
+    void setQuiet(bool on) { if (!on) noiseSeen_ = true; }
     // detected DCS code: >0 normal, <0 inverted, 0 none
     int dcs() const { return dcs_; }
 
@@ -225,6 +229,12 @@ private:
         // the carrier squelch closed since the last decision: the hold has to be earned again
         if (carrierLost_) confirmed_ = false;
         carrierLost_ = false;
+        // noise without quieting (no carrier, also with the carrier squelch fully open) before this
+        // decision and the one before: no hold, a hard miss. One such step alone is a fade, as a
+        // carrier at the edge of the range shows them every few seconds, and only stops the hold.
+        const bool noise = noiseSeen_ && noisePrev_, noiseNow = noiseSeen_;
+        noisePrev_ = noiseSeen_;
+        noiseSeen_ = false;
         if (ctcss_ < 0) {
             if (hits_ >= 2) take(cand_, pw);
             return;
@@ -244,13 +254,13 @@ private:
                 toneP_ = pw[ctcss_];
                 confirmed_ = true;
             }
-        } else if (confirmed_ && carrier_ && !gone && holds(pw, ctcss_, rest[nr / 2])) {
+        } else if (confirmed_ && carrier_ && !noiseNow && !gone && holds(pw, ctcss_, rest[nr / 2])) {
             misses_ = hardMisses_ = 0;
         } else if (hits_ >= 2) {
             take(cand_, pw);  // the found tone does not hold, another one passed the opening rule twice
         } else {
             misses_++;
-            if (!carrier_ || !confirmed_ || gone) hardMisses_++;
+            if (!carrier_ || noise || !confirmed_ || gone) hardMisses_++;
             if (misses_ >= kHoldMisses || hardMisses_ >= kOpenMisses) ctcss_ = -1;
         }
     }
@@ -302,6 +312,7 @@ private:
     int ctcss_, cand_, hits_, misses_, hardMisses_ = 0;
     bool carrier_ = true, carrierLost_ = false;
     int closedRun_ = 0;
+    bool noiseSeen_ = false, noisePrev_ = false;
     int back_ = kWin;  // samples (1 kHz) in the window since the carrier squelch last opened after a loss
     bool confirmed_ = false;  // the opening rule passed for the found tone since the carrier squelch last closed
     float toneP_ = 0;          // the found tone's power when the opening rule last passed

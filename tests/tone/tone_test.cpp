@@ -289,16 +289,24 @@ int main() {
         for (size_t k = 650; k < 750; k++) coff += lv[k];
         const float sq = (float)(con / 400 + coff / 100) / 2;
         auto stats = [](std::vector<double> v) { std::sort(v.begin(), v.end()); return std::array<double, 3>{v[v.size() / 2], v[v.size() * 9 / 10], v.back()}; };
-        double worst = 0;
-        for (int ta : {0, 8}) for (int tb : {-1, ta + 1}) for (double gap : {0.1, 0.2}) {
-            std::vector<double> o;
-            for (unsigned seed = 1; seed <= 6; seed++) o.push_back(keyUp(ta, tb, gap, true, sq, seed, dummy, nullptr));
-            auto st = stats(o);
-            worst = std::max(worst, st[2]);
-            printf("   A %.1f Hz, %.1f s Pause, B %s: B hörbar Median %.2f s, 90 %% %.2f s, max %.2f s\n", ToneSquelch::kTones[ta], gap,
-                   tb < 0 ? "ohne Ton    " : (ta == 0 ? "mit 69,3 Hz " : "mit 91,5 Hz "), st[0], st[1], st[2]);
+        // with the carrier squelch set, and fully open (only the tone squelch; the receiver's default)
+        for (float sqUse : {sq, -200.f}) {
+            const bool open = sqUse < -100;
+            double worst = 0, worstLong = 0;
+            for (int ta : {0, 8}) for (int tb : {-1, ta + 1}) for (double gap : open ? std::vector<double>{0.1, 0.2, 0.5} : std::vector<double>{0.1, 0.2}) {
+                std::vector<double> o;
+                for (unsigned seed = 1; seed <= 6; seed++) o.push_back(keyUp(ta, tb, gap, true, sqUse, seed, dummy, nullptr));
+                auto st = stats(o);
+                (gap > 0.3 ? worstLong : worst) = std::max(gap > 0.3 ? worstLong : worst, st[2]);
+                printf("   %s, A %.1f Hz, %.1f s Pause, B %s: B hörbar Median %.2f s, 90 %% %.2f s, max %.2f s\n", open ? "Rauschsperre offen " : "Rauschsperre gesetzt",
+                       ToneSquelch::kTones[ta], gap, tb < 0 ? "ohne Ton    " : (ta == 0 ? "mit 69,3 Hz " : "mit 91,5 Hz "), st[0], st[1], st[2]);
+            }
+            // carrier squelch set: at most the window's tail (0.4 s), as before the hold; fully open
+            // (noise without quieting ends the hold): 0.5 s, before the hold 0.4 s
+            CHECK(worst <= (open ? 0.505 : 0.405), "%s: Funkgerät B nach 0,1/0,2 s Pause (ohne Ton, Nachbarton; 67,0 und 88,5 Hz): höchstens %.2f s hörbar (erlaubt %s s)",
+                  open ? "Rauschsperre ganz offen" : "Rauschsperre gesetzt", worst, open ? "0,5" : "0,4");
+            if (open) CHECK(worstLong < 0.05, "Rauschsperre ganz offen: Funkgerät B nach 0,5 s Pause nicht hörbar (%.2f s)", worstLong);
         }
-        CHECK(worst <= 0.5, "Funkgerät B nach 0,1/0,2 s Pause (ohne Ton, Nachbarton; 67,0 und 88,5 Hz): höchstens %.2f s hörbar (Fensterrest 0,4 s)", worst);
         double lastA;
         double second = keyUp(8, -1, 0.4, true, sq, 3, lastA, nullptr);
         CHECK(lastA < 3.005 && second == 0, "Träger weg: Lautsprecher zu nach %.3f s (Träger aus bei 3,000 s), 0,4 s später Funkgerät ohne Ton: stumm (%.2f s)", lastA, second);
@@ -306,7 +314,7 @@ int main() {
         std::vector<double> tail;
         for (int ta : {0, 31}) for (unsigned seed = 1; seed <= 6; seed++) { keyUp(ta, -1, 2.0, false, -200, seed, lastA, nullptr); tail.push_back(lastA - 3.0); }
         auto st = stats(tail);
-        CHECK(st[2] <= 1.3, "Rauschsperre ganz offen, nur Rauschen nach dem Ende: Ton noch Median %.2f s, 90 %% %.2f s, max %.2f s", st[0], st[1], st[2]);
+        CHECK(st[2] <= 0.6, "Rauschsperre ganz offen, nur Rauschen nach dem Ende: Ton noch Median %.2f s, 90 %% %.2f s, max %.2f s", st[0], st[1], st[2]);
     }
     printf(fails ? "TONE TEST FAILED (%d)\n" : "tone: all checks passed\n", fails);
     return fails ? 1 : 0;

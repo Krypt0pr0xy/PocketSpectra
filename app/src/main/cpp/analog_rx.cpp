@@ -584,6 +584,9 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     const int tm = demod_ == Demod::NFM ? toneMode_.load() : 0, tv = toneValue_.load();
     const bool toneOk = tm == 0 || (tm == 1 && tone_.ctcss() == tv) || (tm == 2 && tone_.dcs() == tv);
     tone_.setCarrier(open);  // the speaker closes with the carrier at once (below); this ends the long tone hold
+    // with the carrier squelch fully open: no quieting of the discriminator noise means no carrier,
+    // and the tone hold must not live on in it
+    tone_.setQuiet(det_.lastMetric() >= 1.5f);  // dB of quieting; receiver noise alone gives 0-1 dB
     const bool sonde = (sondeOn_.load() || digitalVoice || discSink_) && demod_ == Demod::NFM;
     const bool tapRaw = audioTapRaw_.load(std::memory_order_relaxed);
     sondeBuf_.clear();
