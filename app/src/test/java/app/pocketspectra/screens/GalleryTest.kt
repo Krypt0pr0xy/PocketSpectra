@@ -3,6 +3,7 @@ package app.pocketspectra.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
@@ -106,6 +107,8 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
         setFlow(Radio, "_toneHeard", app.pocketspectra.sdr.ToneHeard())
         setFlow(Radio, "_cw", app.pocketspectra.sdr.CwState())
+        setFlow(Radio, "_toneSystems", emptySet<app.pocketspectra.sdr.ToneSystem>())
+        setFlow(Radio.toneSignals, "_log", emptyList<app.pocketspectra.sdr.ToneEntry>())
         setFlow(Radio, "_analog", AnalogState(100_400_000, Demod.WFM, 0, 100_000, -100f))
         setFlow(Radio, "_signal", SignalState(-42f, stereo = true, wfmWidth = 200_000, stereoShare = 1f))
         setFlow(Radio, "_calibration", app.pocketspectra.sdr.CalState(true, -2, System.currentTimeMillis(), listOf("SRF 1", "SRF 3", "DAB 12C")))
@@ -559,6 +562,38 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         ))
         Radio.prefs.lastTab = 0
         shot("g01g_radio_cw") { app.pocketspectra.App() }
+    }
+    // NFM with tone signalling: DTMF, ZVEI1 and CCIR on, a few decoded sequences
+    private fun toneDemo() {
+        demo(Function.RADIO)
+        setFlow(Radio, "_analog", AnalogState(439_987_500, Demod.NFM, 12_500, 12_500, -70f))
+        setFlow(Radio, "_signal", SignalState(-58f))
+        setFlow(Radio, "_toneSystems", setOf(app.pocketspectra.sdr.ToneSystem.DTMF, app.pocketspectra.sdr.ToneSystem.ZVEI1, app.pocketspectra.sdr.ToneSystem.CCIR))
+        val t = System.currentTimeMillis()
+        setFlow(Radio.toneSignals, "_log", listOf(
+            app.pocketspectra.sdr.ToneEntry(t - 4_000, t - 4_000, 439_987_500, app.pocketspectra.sdr.ToneSystem.ZVEI1, "21E47"),
+            app.pocketspectra.sdr.ToneEntry(t - 61_000, t - 58_000, 439_987_500, app.pocketspectra.sdr.ToneSystem.DTMF, "*0815#A12345678901234"),
+            app.pocketspectra.sdr.ToneEntry(t - 300_000, t - 300_000, 439_975_000, app.pocketspectra.sdr.ToneSystem.CCIR, "12345"),
+        ))
+        Radio.prefs.lastTab = 0
+    }
+    @Test fun radioToneSignals() {
+        toneDemo()
+        shot("g01h_radio_tonsignale") { app.pocketspectra.ui.ToneSignalsPanel() }
+    }
+    // the list on a narrow phone at twice the font size: the digits move below, never squeezed to nothing
+    @Test fun radioToneSignalsLargeFont() {
+        toneDemo()
+        shot("g01j_radio_tonsignale_schrift200") {
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(d.density, 2f)) {
+                Box(Modifier.width(320.dp)) { app.pocketspectra.ui.ToneSignalsPanel() }
+            }
+        }
+    }
+    @Test fun radioToneSignalsApp() {
+        toneDemo()
+        shot("g01i_radio_tonsignale_app") { app.pocketspectra.App() }
     }
     // UKW with a strong neighbour: automatic width narrowed, stereo partly blended to mono
     @Test fun radioWfmAuto() {

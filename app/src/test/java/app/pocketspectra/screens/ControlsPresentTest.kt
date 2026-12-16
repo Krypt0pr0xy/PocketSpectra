@@ -145,6 +145,22 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         done()
     }
 
+    @Test fun toneSignalsFeatures() {
+        start(Function.RADIO, Demod.NFM, 0)
+        Radio.setToneSystems(setOf(app.pocketspectra.sdr.ToneSystem.DTMF))
+        try {
+            see("V-20", "Tonsignale")
+            see("V-20", "Wartet auf Tonfolgen")
+            see("V-20", "Liste löschen", icon = true)
+            click("DTMF")  // the choice
+            for (s in listOf("ZVEI1", "ZVEI2", "ZVEI3", "DZVEI", "PZVEI", "CCIR", "EEA", "EIA", "Doppelton")) see("V-20", s)
+            click("Schließen")
+            done()
+        } finally {
+            Radio.setToneSystems(emptySet())
+        }
+    }
+
     @Test fun cwFeatures() {
         start(Function.RADIO, Demod.CW, 0, bandwidth = 500)
         see("V-19", "Morse-Decoder")
