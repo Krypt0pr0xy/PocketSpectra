@@ -1,0 +1,1 @@
+• Linux: a janela cabe na tela; se for grande demais, abre maximizada.

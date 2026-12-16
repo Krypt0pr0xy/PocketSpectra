@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import app.pocketspectra.App
@@ -43,7 +44,8 @@ fun main(args: Array<String>) {
     AppTheme.load(Radio.prefs)
     AppTheme.systemDark = desktopPrefersDark()
     application {
-        val state = rememberWindowState(size = startSize(extra))
+        val (size, maximized) = startState(extra)
+        val state = rememberWindowState(size = size, placement = if (maximized) WindowPlacement.Maximized else WindowPlacement.Floating)
         Window(
             onCloseRequest = { Radio.stop(); exitApplication() },
             state = state,
@@ -66,13 +68,19 @@ fun main(args: Array<String>) {
 }
 
 /**
- * 1100 × 760 dp of the app ([extra] of them per unit of the window), but at most 95 % of the usable
- * screen: with 150 % on a 1080p laptop the full size would be taller than the screen.
+ * 1100 × 760 dp of the app ([extra] of them per unit of the window) on the screen the window opens
+ * on (its own bounds without panels, not the area of all screens together). Where that does not fit
+ * into 90 % of it (a laptop at 150 %), the window opens maximized: the desktop fits it to the screen.
  */
-private fun startSize(extra: Double): DpSize = runCatching {
-    val r = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
-    DpSize(minOf(1100 * extra, r.width * 0.95).toInt().dp, minOf(760 * extra, r.height * 0.95).toInt().dp)
-}.getOrDefault(DpSize(1100.dp, 760.dp))
+private fun startState(extra: Double): Pair<DpSize, Boolean> = runCatching {
+    val gc = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration
+    val b = gc.bounds
+    val i = java.awt.Toolkit.getDefaultToolkit().getScreenInsets(gc)
+    val w = b.width - i.left - i.right
+    val h = b.height - i.top - i.bottom
+    val fits = 1100 * extra <= w * 0.9 && 760 * extra <= h * 0.9
+    DpSize(minOf(1100 * extra, w * 0.9).toInt().dp, minOf(760 * extra, h * 0.9).toInt().dp) to !fits
+}.getOrDefault(DpSize(1100.dp, 760.dp) to false)
 
 /** Shows android.widget.Toast messages for 2.5 s. */
 @androidx.compose.runtime.Composable
