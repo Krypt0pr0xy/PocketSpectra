@@ -395,7 +395,7 @@ void DpmrDecoder::processFrame(const Cand& c) {
         }
         // a frame right after a header starts the call only by its CCH (a code alone: see above);
         // two frames that only share their code must not be the same frame twice (see differ)
-        if (checked || (match && firstAt_ >= 0 && (!startHdr_ || differ(first_, v)))) {
+        if (checked || (match && firstAt_ >= 0 && (!startHdr_ || differ(voiceBack(1), v)))) {
             if (!checked) stats_.ccOnly++;
             if (startHdr_ && firstAt_ < 0) forgetIds();
             takeIds(ok, fn, id);
@@ -425,11 +425,8 @@ void DpmrDecoder::processFrame(const Cand& c) {
             const int pc = codeAt(kFrameCode);
             // its voice read exactly k periods back with this frame's level, DC and timing: a
             // signal that repeats itself reads the same there, a call does not
-            Voice pv;
-            syncEnd_ = c.se - k * kPeriod; dc_ = c.dc; mu_ = c.mu;
-            readVoice(pv);
-            syncEnd_ = c.se;
-            if (pc != code || !differ(pv, v)) return;
+            syncEnd_ = c.se; dc_ = c.dc; mu_ = c.mu;
+            if (pc != code || !differ(voiceBack(k), v)) return;
         }
         stats_.ccOnly++;
         forgetIds();
@@ -482,6 +479,17 @@ void DpmrDecoder::readVoice(Voice& v) const {
     };
     for (int k = 0; k < 4; k++) tch(1 + 36 + 36 * k, v.f[k]);
     for (int k = 0; k < 4; k++) tch(1 + 36 + 144 + 12 + 36 + 36 * k, v.f[4 + k]);
+}
+
+// The voice exactly k periods before the frame behind syncEnd_, read with its level, DC and timing:
+// a signal that repeats itself reads the same there, a call does not.
+DpmrDecoder::Voice DpmrDecoder::voiceBack(int k) {
+    const int64_t se = syncEnd_;
+    syncEnd_ = se - k * kPeriod;
+    Voice v;
+    readVoice(v);
+    syncEnd_ = se;
+    return v;
 }
 
 // Voice changes from frame to frame: two frames of a call agree in about half of their 576 voice
