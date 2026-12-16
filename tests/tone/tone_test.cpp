@@ -1,11 +1,14 @@
 // Tone squelch (tone_squelch.h): CTCSS tones and DCS codes in front of "speech" (harmonics
 // 300-3000 Hz under a syllable envelope, as radios filter the voice above 300 Hz when signalling)
 // and noise. First the detector alone on a discriminator-like signal (every tone incl. the
-// closest neighbours, DCS normal/inverted, false alarms on speech, noise and the other kind),
-// then the whole NFM path through AnalogRx: audio only with the right tone/code, the tone itself
-// removed from the speaker signal.
+// closest neighbours, DCS normal/inverted, false alarms on speech, noise and the other kind; a found
+// tone held through loud speech in the tone range, neighbours, tone changes), then the whole NFM
+// path through AnalogRx: audio only with the right tone/code, the tone itself removed from the
+// speaker signal, closed with the carrier.
 #include "analog_rx.h"
 #include <cstdio>
+#include <array>
+#include <algorithm>
 #include <random>
 static int fails = 0;
 #define CHECK(c, ...) do { bool ok_ = (c); printf("   %s ", ok_ ? "OK  " : "FAIL"); printf(__VA_ARGS__); printf("\n"); if (!ok_) fails++; } while (0)
@@ -68,6 +71,61 @@ static Run detect(Sig sig, double va, double sa, double na, double secs, int wan
     return out;
 }
 
+// loud speech in the tone range, as speech-like noise: Gaussian noise in 60-300 Hz under syllables
+// (2.6 per second). On air (PMR446, CTCSS 173.8 and 67.0 Hz) loud speech left the tone only 3-6 %
+// of the sub-audio power and 6-11 dB over the other tones for 0.2-0.3 s; the detector used to drop
+// it then (three misses) and cut the audio mid-word. Noise, not a voice with harmonics: a voice
+// whose fundamental stays on one frequency for 0.4 s is a tone to any detector.
+struct LowVoice {
+    std::mt19937 r{77};
+    std::normal_distribution<double> nd{0, 1};
+    double t = 0, z[6] = {};
+    static double bq(double x, double* s, double fc, bool high) {
+        const double K = std::tan(M_PI * fc / FS), q = std::sqrt(0.5), n = 1 / (1 + K / q + K * K);
+        const double b0 = high ? n : K * K * n, b1 = high ? -2 * n : 2 * K * K * n, a1 = 2 * (K * K - 1) * n, a2 = (1 - K / q + K * K) * n;
+        double y = b0 * x + s[0];
+        s[0] = b1 * x - a1 * y + s[1];
+        s[1] = b0 * x - a2 * y;
+        return y;
+    }
+    double next() {
+        t += 1 / FS;
+        double env = std::pow(std::fabs(std::sin(2 * M_PI * 1.3 * t)), 0.7);
+        return env * bq(bq(bq(nd(r), z, 60, true), z + 2, 300, false), z + 4, 300, false);
+    }
+};
+
+// tone [tone] (amplitude sa) under loud low speech (va, from 1 s on) and some noise for secs. From
+// t2 on [tone2] (amplitude sa2) is sent as well, and [tone] stops unless keep. Counts, in the 0.1 s steps after
+// the first detection: the times the tone was lost before t2, the steps that showed a tone other
+// than [tone] (before t2) or other than [tone] and [tone2] (after t2), and when [tone2] was shown.
+struct Hold { double first = -1, second = -1; int drops = 0, others = 0, end = -1; };
+static Hold hold(int tone, double sa, double va, double secs, unsigned seed, int tone2 = -1, double t2 = 1e9, double sa2 = 0, bool keep = false) {
+    ToneSquelch d; LowVoice v; v.r.seed(seed + 100); std::mt19937 r(seed); std::normal_distribution<double> nd(0, 1);
+    double ph = 0, ph2 = 0; Hold h; int last = -1;
+    for (long i = 0; i < (long)(secs * FS); i++) {
+        double t = i / FS;
+        ph += 2 * M_PI * ToneSquelch::kTones[tone] / FS;
+        double x = (t >= 1.0 ? va * v.next() : 0) + 0.05 * nd(r);  // the talker starts 1 s after key-up
+        if (t < t2 || keep) x += sa * std::sin(ph);
+        if (tone2 >= 0 && t >= t2) { ph2 += 2 * M_PI * ToneSquelch::kTones[tone2] / FS; x += sa2 * std::sin(ph2); }
+        d.feed((float)x);
+        if (i % 4800) continue;  // the detector decides every 0.1 s
+        int c = d.ctcss();
+        if (h.first < 0 && c == tone) h.first = t;
+        if (t < t2) {
+            if (h.first >= 0 && c != tone && last == tone) h.drops++;
+            if (c >= 0 && c != tone) h.others++;
+        } else {
+            if (h.second < 0 && c == tone2) h.second = t - t2;
+            if (c >= 0 && c != tone && c != tone2) h.others++;
+        }
+        last = c;
+    }
+    h.end = d.ctcss();
+    return h;
+}
+
 int main() {
     printf("Detektor allein (Sprache 1, Signal 0,15, Rauschen 0,3):\n");
     int ok = 0, n = 0; double worst = 0;
@@ -102,6 +160,43 @@ int main() {
             falseD += (a.dcs != 0) + (b.dcs != 0) + (d.dcs != 0);
         }
         CHECK(falseT == 0 && falseD == 0, "keine Fehlerkennung in 4×(10 s Sprache, 10 s Rauschen, 5 s DCS/CTCSS): CTCSS %d, DCS %d", falseT, falseD);
+    }
+
+    {
+        // opening: unchanged, two hits of the full test in a row after the 0.4 s window has filled
+        Sig s; s.tone = 31;
+        Run a = detect(s, 0, 0.15, 0.05, 1.0, 31, 0, 3);
+        s.tone = 0;
+        Run b = detect(s, 0, 0.15, 0.05, 1.0, 0, 0, 3);
+        CHECK(std::fabs(a.t - 0.5) < 0.002 && std::fabs(b.t - 0.5) < 0.002, "Öffnen wie bisher: 173,8 Hz nach %.3f s, 67,0 Hz nach %.3f s", a.t, b.t);
+    }
+    printf("Halten bei lauter Sprache (sprachähnliches Rauschen 60-300 Hz im Tonbereich):\n");
+    {
+        int drops = 0, others = 0, never = 0;
+        for (int tone : {0, 1, 3, 31, 49}) for (unsigned seed = 1; seed <= 4; seed++) {
+            Hold h = hold(tone, 0.15, 3.0, 12, seed);
+            drops += h.drops; others += h.others; never += h.first < 0;
+        }
+        CHECK(drops == 0 && others == 0 && never == 0, "Ton bleibt: 5 Töne × 4 × 12 s, verloren %d-mal, anderer Ton %d Schritte, nie erkannt %d", drops, others, never);
+        // a neighbour that is sent does not open the tone beside it, also under loud speech
+        int wrong = 0;
+        for (int sent : {0, 1, 2, 3, 30, 32}) for (unsigned seed = 1; seed <= 3; seed++) wrong += hold(sent, 0.15, 3.0, 8, seed).others;
+        CHECK(wrong == 0, "Nachbartöne 67,0/69,3/71,9/74,4 und 171,3/177,3 unter lauter Sprache: %d Schritte mit falschem Ton", wrong);
+        int falseT = 0;
+        for (unsigned seed = 1; seed <= 4; seed++) { Hold h = hold(0, 0, 3.0, 12, seed); falseT += h.others + (h.first >= 0); }
+        CHECK(falseT == 0, "laute Sprache ohne Ton: %d Schritte mit einem Ton", falseT);
+        // locked on 67.0, a weaker 69.3 (another radio, 6 dB down) joins: stays on 67.0
+        Hold n = hold(0, 0.15, 3.0, 8, 5, 1, 3.0, 0.075, true);
+        CHECK(n.first >= 0 && n.second < 0 && n.others == 0 && n.end == 0, "67,0 Hz gefunden, schwächerer 69,3 Hz kommt dazu: bleibt 67,0 Hz (zuletzt %.1f Hz)", n.end >= 0 ? ToneSquelch::kTones[n.end] : 0.f);
+        // the tone changes without a break: as fast as before (the new tone passes the opening rule
+        // twice, the old one no longer holds), also to the neighbour
+        Hold f = hold(0, 0.15, 1.0, 5, 6, 49, 2.5, 0.15);
+        CHECK(f.second >= 0 && f.second <= 0.6 && f.others == 0, "Wechsel 67,0 -> 254,1 Hz: nach %.1f s, kein dritter Ton", f.second);
+        Hold g = hold(0, 0.15, 1.0, 5, 7, 1, 2.5, 0.15);
+        CHECK(g.second >= 0 && g.second <= 0.6 && g.others == 0, "Wechsel 67,0 -> 69,3 Hz: nach %.1f s, kein dritter Ton", g.second);
+        // the tone stops, only receiver noise: closes after the hold
+        Hold e = hold(31, 0.15, 0, 3.5, 8, 31, 2.0, 0.0);
+        CHECK(e.end < 0, "Ton weg, nur Rauschen: nach 1,5 s geschlossen (%d)", e.end);
     }
 
     printf("NFM durch AnalogRx (Sprache 2,5 kHz Hub, Ton 0,5 kHz Hub):\n");
@@ -150,6 +245,77 @@ int main() {
     CHECK(rms > 0.05 && ht < 0 && hd == 0, "Squelch-Typ Rauschen: Ton offen (%.3f), nichts gehört", rms);
     rx(8, 0, 1, 8, 0.25, rms, part, ht, hd);
     CHECK(rms > 0.05 && ht == 8, "CTCSS bei schwachem Signal (Rauschen 0,25): offen (%.3f)", rms);
+    {
+        // Radio A sends tone [ta] for 3 s (carrier, speech), then the carrier is off for [gap]
+        // (receiver noise), then radio B keys up for 2 s: without a tone (tb = -1) or with tone tb,
+        // speech and loud low speech in the tone range. CTCSS of A set. Per 5 ms block the speaker
+        // output; returns how long the speaker was open for B, and when it last was open before B.
+        // sq: carrier squelch threshold (dB), -200 = fully open; bOn = false: no B, only noise.
+        const double fs = 240000, off = 40000;
+        auto keyUp = [&](int ta, int tb, double gap, bool bOn, float sq, unsigned seed, double& lastA, std::vector<double>* lv) {
+            AudioOut ao; AnalogRx r(ao);
+            r.setInputRate(240000); r.setOffset(off); r.setDemod(Demod::NFM, 12500); r.setSquelch(sq); r.setToneSquelch(1, ta);
+            Voice v; LowVoice low; low.r.seed(seed + 50); Sig sa, sb; sa.tone = ta; sb.tone = tb;
+            std::mt19937 rng(seed); std::normal_distribution<float> nd(0, 0.05f);
+            std::vector<uint8_t> buf(2400);  // 5 ms
+            const double tA = 3.0, tB = tA + gap, tE = tB + 2.0;
+            double ph = 0, vs = 0, ls = 0, ss = 0, open = 0;
+            lastA = 0;
+            for (long i = 0, bi = 0; i < (long)(tE * fs); i++) {
+                const double t = i / fs;
+                const bool a = t < tA, b = bOn && t >= tB;
+                if (i % 5 == 0) { vs = v.next(); ls = low.next(); ss = a ? sa.next() : (tb >= 0 ? sb.next() : 0); }
+                ph += 2 * M_PI * (off + (a || b ? 2500 * 0.6 * vs + 0.5 * 500 * ls * (t > 1 ? 1 : 0) + 500 * ss : 0)) / fs;
+                const float amp = a || b ? 0.5f : 0.f;
+                buf[bi++] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (amp * std::cos(ph) + nd(rng))), 0, 255);
+                buf[bi++] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (amp * std::sin(ph) + nd(rng))), 0, 255);
+                if (bi == (long)buf.size()) {
+                    size_t n0 = ao.L.size();
+                    r.onSamples(buf.data(), bi); bi = 0;
+                    double e = 0; for (size_t k = n0; k < ao.L.size(); k++) e += ao.L[k] * ao.L[k];
+                    if (lv) lv->push_back(r.signalDb());
+                    if (e > 0 && t < tB) lastA = t;
+                    if (e > 0 && t >= tB) open += 0.005;
+                }
+            }
+            return open;
+        };
+        // carrier squelch threshold: halfway between the carrier and the noise in dB
+        std::vector<double> lv;
+        double dummy;
+        keyUp(8, -1, 1.0, false, -200, 1, dummy, &lv);
+        double con = 0, coff = 0;
+        for (size_t k = 100; k < 500; k++) con += lv[k];
+        for (size_t k = 650; k < 750; k++) coff += lv[k];
+        const float sq = (float)(con / 400 + coff / 100) / 2;
+        auto stats = [](std::vector<double> v) { std::sort(v.begin(), v.end()); return std::array<double, 3>{v[v.size() / 2], v[v.size() * 9 / 10], v.back()}; };
+        // with the carrier squelch set, and fully open (only the tone squelch; the receiver's default)
+        for (float sqUse : {sq, -200.f}) {
+            const bool open = sqUse < -100;
+            double worst = 0, worstLong = 0;
+            for (int ta : {0, 8}) for (int tb : {-1, ta + 1}) for (double gap : open ? std::vector<double>{0.1, 0.2, 0.5} : std::vector<double>{0.1, 0.2}) {
+                std::vector<double> o;
+                for (unsigned seed = 1; seed <= 6; seed++) o.push_back(keyUp(ta, tb, gap, true, sqUse, seed, dummy, nullptr));
+                auto st = stats(o);
+                (gap > 0.3 ? worstLong : worst) = std::max(gap > 0.3 ? worstLong : worst, st[2]);
+                printf("   %s, A %.1f Hz, %.1f s Pause, B %s: B hörbar Median %.2f s, 90 %% %.2f s, max %.2f s\n", open ? "Rauschsperre offen " : "Rauschsperre gesetzt",
+                       ToneSquelch::kTones[ta], gap, tb < 0 ? "ohne Ton    " : (ta == 0 ? "mit 69,3 Hz " : "mit 91,5 Hz "), st[0], st[1], st[2]);
+            }
+            // carrier squelch set: at most the window's tail (0.4 s), as before the hold; fully open
+            // (noise without quieting ends the hold): 0.5 s, before the hold 0.4 s
+            CHECK(worst <= (open ? 0.505 : 0.405), "%s: Funkgerät B nach 0,1/0,2 s Pause (ohne Ton, Nachbarton; 67,0 und 88,5 Hz): höchstens %.2f s hörbar (erlaubt %s s)",
+                  open ? "Rauschsperre ganz offen" : "Rauschsperre gesetzt", worst, open ? "0,5" : "0,4");
+            if (open) CHECK(worstLong < 0.05, "Rauschsperre ganz offen: Funkgerät B nach 0,5 s Pause nicht hörbar (%.2f s)", worstLong);
+        }
+        double lastA;
+        double second = keyUp(8, -1, 0.4, true, sq, 3, lastA, nullptr);
+        CHECK(lastA < 3.005 && second == 0, "Träger weg: Lautsprecher zu nach %.3f s (Träger aus bei 3,000 s), 0,4 s später Funkgerät ohne Ton: stumm (%.2f s)", lastA, second);
+        // carrier squelch fully open: only the tone squelch; A ends, receiver noise
+        std::vector<double> tail;
+        for (int ta : {0, 31}) for (unsigned seed = 1; seed <= 6; seed++) { keyUp(ta, -1, 2.0, false, -200, seed, lastA, nullptr); tail.push_back(lastA - 3.0); }
+        auto st = stats(tail);
+        CHECK(st[2] <= 0.6, "Rauschsperre ganz offen, nur Rauschen nach dem Ende: Ton noch Median %.2f s, 90 %% %.2f s, max %.2f s", st[0], st[1], st[2]);
+    }
     printf(fails ? "TONE TEST FAILED (%d)\n" : "tone: all checks passed\n", fails);
     return fails ? 1 : 0;
 }
