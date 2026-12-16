@@ -1,0 +1,2 @@
+• ADS-B y APRS en ventanas anchas: mapa o radar a la izquierda, lista fija a la derecha en lugar del panel deslizable.
+• Linux: el mapa ya no se dibuja fuera de su zona.
