@@ -27,7 +27,7 @@ sudo pacman -U ./pocketspectra-<version>-1-x86_64.pkg.tar.zst
 
 Den Stick bekommt der angemeldete Benutzer (uaccess), eine Gruppe braucht es nicht. Den DVB-T-Treiber hält das Paket vom Stick fern; ist der Stick beim Installieren schon eingesteckt, einmal ab- und wieder anstecken. Entfernen mit `sudo pacman -R pocketspectra`.
 
-**Bildschirm-Skalierung:** Das Fenster übernimmt die Skalierung des Desktops, z. B. 150 % auf einem Laptop. Es liest sie aus KDE Plasma (auch unter Wayland), aus `Xft.dpi`, aus `GDK_SCALE` und aus `QT_SCALE_FACTOR`/`QT_SCREEN_SCALE_FACTORS`. Passt die Grösse nicht, legst du sie selbst fest: `POCKETSPECTRA_SCALE=1.5 pocketspectra` (oder `150%`; `1` schaltet die Skalierung aus).
+**Bildschirm-Skalierung:** Das Fenster übernimmt die Skalierung des Desktops, z. B. 150 % auf einem Laptop. Es liest sie aus KDE Plasma (auch unter Wayland), aus `Xft.dpi`, aus `GDK_SCALE` und aus `QT_SCALE_FACTOR`/`QT_SCREEN_SCALE_FACTORS`. Passt die Grösse nicht, legst du sie selbst fest: `POCKETSPECTRA_SCALE=1.5 pocketspectra` (oder `150%`; `1` schaltet die Skalierung aus). Im Fenster selbst vergrössert **Strg +** und verkleinert **Strg −**, **Strg 0** setzt zurück; das gilt auf jedem Bildschirm und bleibt für den nächsten Start gespeichert. Die Ansicht passt sich der Fenstergrösse laufend an.
 
 ## Stick
 

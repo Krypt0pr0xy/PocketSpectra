@@ -1,0 +1,2 @@
+• Digital em janelas largas (tablet na horizontal, notebook): espectro à esquerda em toda a altura, decodificadores à direita; acompanha o tamanho da janela.
+• Linux: zoom com Ctrl + / Ctrl − / Ctrl 0, extras mais largos.

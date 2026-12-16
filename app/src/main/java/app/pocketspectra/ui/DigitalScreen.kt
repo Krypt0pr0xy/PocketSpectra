@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -220,12 +222,37 @@ object DigitalNav {
  * Digital: on top the frequency and the spectrum of the chosen decoder, below the row of
  * decoders, then the decoder itself. [fixedId]: a favourite tab, only that decoder, no row.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun DigitalScreen(fixedId: String? = null) {
     val fn by Radio.function.collectAsState()
     val chosen by DigitalNav.mode.collectAsState()
     val m = digitalMode(fixedId ?: chosen) ?: DIGITAL_MODES[0]
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     CompositionLocalProvider(LocalDigitalFrame provides true) {
+        // wide windows (tablet, laptop): the spectrum large on the left, the decoders on the right;
+        // the maps (ADS-B, APRS) keep the whole width
+        if (digitalTwoPane(cfg.screenWidthDp, cfg.screenHeightDp, m.id)) {
+            Row(Modifier.fillMaxSize()) {
+                Column(Modifier.weight(1.25f).fillMaxHeight()) { DigitalFrame(m, wide = true) }
+                Column(Modifier.weight(1f).widthIn(max = 640.dp).fillMaxHeight()) {
+                    if (fixedId == null) androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    ) {
+                        DIGITAL_MODES.forEach { d ->
+                            FilterChip(
+                                selected = d === m,
+                                onClick = { DigitalNav.select(d.id) },
+                                label = { Text(if (fn in d.fns) "● ${d.title}" else d.title, maxLines = 1, softWrap = false) },
+                            )
+                        }
+                    }
+                    Box(Modifier.weight(1f)) { m.screen() }
+                }
+            }
+            return@CompositionLocalProvider
+        }
         Column(Modifier.fillMaxSize()) {
             val sheetUp by MapSheet.expanded
             AnimatedVisibility(!sheetUp) { DigitalFrame(m) }
@@ -253,42 +280,68 @@ fun DigitalScreen(fixedId: String? = null) {
     }
 }
 
+/** Digital in two panes: a wide window (at least 900 dp, wider than high), not for the maps. */
+internal fun digitalTwoPane(widthDp: Int, heightDp: Int, id: String): Boolean =
+    widthDp >= 900 && widthDp > heightDp && id != "ADSB" && id != "APRS"
+
 /** Frequency (tap: keypad, where the decoder can be tuned), favourite star and spectrum. */
 @Composable
-private fun DigitalFrame(m: DigitalMode) {
+private fun DigitalFrame(m: DigitalMode, wide: Boolean = false) {
     val fn by Radio.function.collectAsState()
     val active = fn in m.fns
     val freq by produceState(Radio.frequencyOf(m.main), m) {
         while (true) { value = Radio.frequencyOf(m.main); delay(250) }
     }
     var keypad by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp)) {
-        // closed: only a line with the frequency, the decoder (a map, a list) gets the room
-        SpectrumSizer(
-            key = m.id,
-            // ADS-B: the map first, the spectrum opens with the handle
-            defaultDp = when (m.id) { "ADSB", "APRS" -> 0; "DAB" -> 80; else -> 120 },
-            closedLabel = freq?.let { formatFreq(it) },
-            // frequency line, spectrum, decoder row and the decoder's own start must stay visible
-            maxFraction = 0.4f,
-            header = {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
-                    Surface(
-                        color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.weight(1f)
-                            .then(if (m.tune != null) Modifier.clickable { keypad = true } else Modifier),
-                    ) {
-                        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(freq?.let { formatFreq(it) } ?: "–", fontSize = Type.Large, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
-                            Text(if (m.tune != null) tr("ändern") else tr("fest"), color = if (m.tune != null) Accent else TextDim, fontSize = Type.Label)
-                        }
+    if (wide) {
+        // two panes: the spectrum fills the left column to its bottom, at any window size
+        Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
+                Surface(
+                    color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.weight(1f)
+                        .then(if (m.tune != null) Modifier.clickable { keypad = true } else Modifier),
+                ) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(freq?.let { formatFreq(it) } ?: "–", fontSize = Type.Large, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                        Text(if (m.tune != null) tr("ändern") else tr("fest"), color = if (m.tune != null) Accent else TextDim, fontSize = Type.Label)
                     }
-                    FavoriteStar(m.id)
                 }
-                if (m.tune != null) DecoderPresets(m, freq)
-            },
-            // closed (ADS-B and APRS start so): the star stays reachable
-            closedTrailing = { FavoriteStar(m.id, Modifier.size(36.dp)) },
-        ) { m.spectrum?.invoke() ?: GenericSpectrum(m, active, freq) }
+                FavoriteStar(m.id)
+            }
+            if (m.tune != null) DecoderPresets(m, freq)
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                CompositionLocalProvider(LocalSpectrumHeight provides maxHeight) { m.spectrum?.invoke() ?: GenericSpectrum(m, active, freq) }
+            }
+        }
+    } else {
+        Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp)) {
+            // closed: only a line with the frequency, the decoder (a map, a list) gets the room
+            SpectrumSizer(
+                key = m.id,
+                // ADS-B: the map first, the spectrum opens with the handle
+                defaultDp = when (m.id) { "ADSB", "APRS" -> 0; "DAB" -> 80; else -> 120 },
+                closedLabel = freq?.let { formatFreq(it) },
+                // frequency line, spectrum, decoder row and the decoder's own start must stay visible
+                maxFraction = 0.4f,
+                header = {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
+                        Surface(
+                            color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.weight(1f)
+                                .then(if (m.tune != null) Modifier.clickable { keypad = true } else Modifier),
+                        ) {
+                            Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(freq?.let { formatFreq(it) } ?: "–", fontSize = Type.Large, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                                Text(if (m.tune != null) tr("ändern") else tr("fest"), color = if (m.tune != null) Accent else TextDim, fontSize = Type.Label)
+                            }
+                        }
+                        FavoriteStar(m.id)
+                    }
+                    if (m.tune != null) DecoderPresets(m, freq)
+                },
+                // closed (ADS-B and APRS start so): the star stays reachable
+                closedTrailing = { FavoriteStar(m.id, Modifier.size(36.dp)) },
+            ) { m.spectrum?.invoke() ?: GenericSpectrum(m, active, freq) }
+        }
     }
     if (keypad) m.tune?.let { tune ->
         FrequencyKeypadDialog(freq ?: 100_000_000L, onDismiss = { keypad = false }, range = m.range) { keypad = false; tune(it) }

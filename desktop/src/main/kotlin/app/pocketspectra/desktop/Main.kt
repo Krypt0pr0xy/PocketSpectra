@@ -11,6 +11,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.Configuration
@@ -46,14 +52,25 @@ fun main(args: Array<String>) {
     application {
         val (size, maximized) = startState(extra)
         val state = rememberWindowState(size = size, placement = if (maximized) WindowPlacement.Maximized else WindowPlacement.Floating)
+        // own zoom on top of the desktop's scaling: Ctrl + / Ctrl - / Ctrl 0, kept for the next start
+        var zoom by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(DisplayScale.zoom) }
         Window(
+            onKeyEvent = { e ->
+                val z = if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && (e.isCtrlPressed || e.isMetaPressed)) when (e.key) {
+                    Key.Equals, Key.Plus, Key.NumPadAdd -> zoom * 1.1f
+                    Key.Minus, Key.NumPadSubtract -> zoom / 1.1f
+                    Key.Zero, Key.NumPad0 -> 1f
+                    else -> null
+                } else null
+                z?.let { zoom = DisplayScale.storeZoom(it); true } ?: false
+            },
             onCloseRequest = { Radio.stop(); exitApplication() },
             state = state,
             title = "Pocket Spectra",
             icon = painterResource("pocketspectra-icon.png"),
         ) {
             val base = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(base.density * extra.toFloat(), base.fontScale)) {
+            CompositionLocalProvider(LocalDensity provides Density(base.density * extra.toFloat() * zoom, base.fontScale)) {
             android.content.Context.density = LocalDensity.current.density
             LaunchedEffect(Unit) { if (Radio.device.value == DeviceState.NoDevice) Radio.connect() }
             BoxWithConstraints {

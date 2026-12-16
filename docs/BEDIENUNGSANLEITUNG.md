@@ -184,6 +184,8 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 
 ## 6. Digital
 
+**Breite Fenster** (Tablet quer, Laptop): ab 900 dp Breite steht links das Spektrum über die ganze Höhe und rechts die Decoder-Auswahl mit dem Decoder; ADS-B und APRS behalten die ganze Breite für die Karte. Wird das Fenster schmaler, wechselt die Ansicht von selbst zurück.
+
 **Pager:** Funkrufe nach POCSAG und FLEX. Die Liste „Bekannte Kanäle“ enthält DAPNET (Amateurfunk, 439,9875 MHz), die drei e*Message-Kanäle in Deutschland (465,970 / 466,075 / 466,230 MHz) P2000 aus den Niederlanden (169,650 MHz, FLEX) und die Funkrufkanäle F1–F5 (147,400 / 147,375 / 147,325 / 147,300 / 169,700 MHz, POCSAG 1200, F1 teils 512); antippen stellt den Kanal ein. Regionale Kanäle, z. B. die Alarmierung von Feuerwehr und Rettungsdienst, oben eintippen oder während des Empfangs im Spektrum auf ein Signal tippen (ein Tipp bis 12,5 kHz daneben nimmt die stärkste Stelle des Signals) bzw. seitlich ziehen; beides in 2,5-kHz-Schritten ab der eingestellten Frequenz. Nachrichten bleiben nur auf dem Gerät. „Mithören“ macht die Töne hörbar. **Mehrere Kanäle gleichzeitig:** Der Schalter dekodiert alle bekannten Kanäle bis 500 kHz neben der eingestellten Frequenz zugleich, z. B. auf 147,325 MHz die vier Kanäle F1–F4. Darunter steht jeder Kanal mit seinem Pegel („außerhalb“: liegt nicht im Band des Sticks); jede Nachricht zeigt ihren Kanal. Der Stick läuft dabei immer mit voller Abtastrate (kein Fokus), „Mithören“ bleibt beim eingestellten Kanal.
 
 **SSTV:** Bilder per Funk, z. B. von der ISS bei besonderen Anlässen auf 145,800 MHz oder von Funkamateuren auf Kurzwelle. Der Bildmodus wird automatisch erkannt. Fertige Bilder landen in der Galerie.

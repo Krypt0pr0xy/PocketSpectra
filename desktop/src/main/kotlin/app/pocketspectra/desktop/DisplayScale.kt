@@ -19,6 +19,18 @@ internal object DisplayScale {
         }
     }
 
+    private val store = java.util.prefs.Preferences.userRoot().node("app/pocketspectra/window")
+
+    /** The user's own zoom on top of the desktop's scaling (Ctrl + / Ctrl -), 0.5 to 3. */
+    val zoom: Float get() = runCatching { store.getFloat("zoom", 1f) }.getOrDefault(1f).coerceIn(0.5f, 3f)
+
+    /** Keeps [z] (bounded, 1 when within 3 % of it) for the next start and returns it. */
+    fun storeZoom(z: Float): Float {
+        val v = z.coerceIn(0.5f, 3f).let { if (kotlin.math.abs(it - 1f) < 0.03f) 1f else it }
+        runCatching { store.putFloat("zoom", v) }
+        return v
+    }
+
     /** What remains for Compose after Java's own scaling [javaScale] (GDK_SCALE, a whole number). */
     fun extra(javaScale: Double): Double = (wanted / javaScale.coerceAtLeast(1.0)).let { if (it < 1.05) 1.0 else it }
 
