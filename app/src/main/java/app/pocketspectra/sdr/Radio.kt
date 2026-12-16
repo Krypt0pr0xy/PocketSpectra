@@ -2827,6 +2827,9 @@ object Radio : UsbConnector.Listener {
         return rangeChannels(start, a.freq + span / 2, step, a.demod, a.bandwidth)
     }
 
+    /** The channels of a band for the scanner: from its first channel (PMR446: 446.00625, not the band edge) in its step. */
+    fun bandChannels(b: app.pocketspectra.data.Band): List<ScanChannel> = rangeChannels(b.firstChannel, b.end, b.step, b.demod, b.bandwidth)
+
     fun rangeChannels(start: Long, end: Long, step: Int, demod: Demod, bandwidth: Int): List<ScanChannel> {
         if (end <= start || step <= 0) return emptyList()
         // 8.33 kHz air band channels are 25 kHz / 3 apart: 8333 Hz steps drift by ~760 Hz over the band

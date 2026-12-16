@@ -140,7 +140,7 @@ fun ScannerPanel() {
                             }
                         }
                         Text(
-                            tr("{0} im {1}-Raster", countOf((b.end - b.firstChannel) / b.step + 1, tr("Kanal"), tr("Kanäle")), formatBandwidth(b.step)),
+                            tr("{0} im {1}-Raster", countOf(Radio.bandChannels(b).size, tr("Kanal"), tr("Kanäle")), formatBandwidth(b.step)),
                             color = TextDim,
                             fontSize = Type.Caption,
                         )
@@ -215,7 +215,7 @@ fun ScannerPanel() {
                                 val ch = when (source) {
                                     ScanSource.SPECTRUM -> Radio.visibleChannels()
                                     ScanSource.MEMORY -> Radio.memoryChannels(group)
-                                    ScanSource.BAND -> SCAN_BANDS[bandIdx].let { b -> Radio.rangeChannels(b.firstChannel, b.end, b.step, b.demod, b.bandwidth) }
+                                    ScanSource.BAND -> Radio.bandChannels(SCAN_BANDS[bandIdx])
                                     ScanSource.RANGE -> {
                                         val s = parseFrequency(startMhz, 6)
                                         val e = parseFrequency(endMhz, 6)
