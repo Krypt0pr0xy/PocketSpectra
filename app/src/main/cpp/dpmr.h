@@ -66,6 +66,8 @@ private:
     void processFrame(const Cand& c);
     struct Voice;
     void startCall(const Voice* first, const Voice& v, int frames, int code, int64_t se);
+    void readVoice(Voice& v) const;
+    static bool differ(const Voice& a, const Voice& b);
     bool decodeCch(const uint8_t raw[72], int& frameNo, uint32_t& id12);
     void endCall();     // VoiceEnd, then the IDs are forgotten
     void forgetIds();

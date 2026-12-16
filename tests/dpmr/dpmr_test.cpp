@@ -92,20 +92,30 @@ static std::vector<int> callSymbols(uint32_t called, uint32_t calling, int pairs
 static void randomSymbols(std::vector<int>& sym, int n) { for (int i = 0; i < n; i++) sym.push_back((int)(rng() & 3)); }
 
 // frequency deviation in Hz at sample rate fs: 4FSK 2400 Bd, +-350/+-1050 Hz, raised cosine pulses
-static std::vector<double> deviation(const std::vector<int>& sym, double fs, double baud = 2400, double step = 350) {
-    const double sps = fs / baud;
+// srrc: root raised cosine pulses (alpha 0.2) as TS 102 490 12.2.2.2 puts in the transmitter;
+// otherwise raised cosine (what a receiver's matching filter would leave)
+static std::vector<double> deviation(const std::vector<int>& sym, double fs, double baud = 2400, double step = 350, bool srrc = false) {
+    const double sps = fs / baud, a = 0.2, norm = 1 - a + 4 * a / M_PI;
     size_t ns = (size_t)(sym.size() * sps);
     std::vector<double> dev(ns, 0.0);
     for (size_t s = 0; s < sym.size(); s++) {
         static const double lv[4] = {1, 3, -1, -3};
         double c = (s + 0.5) * sps;
-        for (long i = (long)(c - 6 * sps); i <= (long)(c + 6 * sps); i++) {
+        for (long i = (long)(c - 8 * sps); i <= (long)(c + 8 * sps); i++) {
             if (i < 0 || i >= (long)ns) continue;
-            double t = (i - c) / sps, a = 0.2;
-            double sinc = std::fabs(t) < 1e-9 ? 1 : sin(M_PI * t) / (M_PI * t);
-            double den = 1 - 4 * a * a * t * t;
-            double rc = std::fabs(den) < 1e-6 ? M_PI / 4 * sinc : sinc * cos(M_PI * a * t) / den;
-            dev[i] += lv[sym[s]] * step * rc;
+            double t = (i - c) / sps, h;
+            if (!srrc) {
+                double sinc = std::fabs(t) < 1e-9 ? 1 : sin(M_PI * t) / (M_PI * t);
+                double den = 1 - 4 * a * a * t * t;
+                h = std::fabs(den) < 1e-6 ? M_PI / 4 * sinc : sinc * cos(M_PI * a * t) / den;
+            } else if (std::fabs(t) < 1e-9) {
+                h = 1;
+            } else if (std::fabs(std::fabs(4 * a * t) - 1) < 1e-6) {
+                h = a / std::sqrt(2.0) * ((1 + 2 / M_PI) * sin(M_PI / (4 * a)) + (1 - 2 / M_PI) * cos(M_PI / (4 * a))) / norm;
+            } else {
+                h = (sin(M_PI * t * (1 - a)) + 4 * a * t * cos(M_PI * t * (1 + a))) / (M_PI * t * (1 - 16 * a * a * t * t)) / norm;
+            }
+            dev[i] += lv[sym[s]] * step * h;
         }
     }
     return dev;
@@ -298,7 +308,7 @@ struct Rx {
     int64_t syncs = 0;
     DpmrDecoder::Stats st;
 };
-static Rx receive(const std::vector<double>& devHz, double snr, unsigned seed) {
+static Rx receive(const std::vector<double>& devHz, double snr, unsigned seed, double txOff = 0) {
     const double fs = 240000, off = -40000, A = 20;
     const double sigma = snr < 0 ? 8 : A / std::sqrt(0.05 * std::pow(10, snr / 10));
     std::mt19937 r(seed);
@@ -307,7 +317,7 @@ static Rx receive(const std::vector<double>& devHz, double snr, unsigned seed) {
     double ph = 0;
     for (size_t i = 0; i < devHz.size(); i++) {
         const bool on = snr >= 0 && !std::isnan(devHz[i]);
-        ph += 2 * M_PI * (off + (on ? devHz[i] : 0)) / fs;
+        ph += 2 * M_PI * (off + txOff + (on ? devHz[i] : 0)) / fs;
         cu8[2 * i] = (uint8_t)std::clamp((int)lrint(127.4 + (on ? A : 0) * cos(ph) + nd(r)), 0, 255);
         cu8[2 * i + 1] = (uint8_t)std::clamp((int)lrint(127.4 + (on ? A : 0) * sin(ph) + nd(r)), 0, 255);
     }
@@ -330,14 +340,16 @@ static Rx receive(const std::vector<double>& devHz, double snr, unsigned seed) {
 }
 
 // A call of the test transmitter at falling SNR (in 6 kHz), 6 frame pairs (about 1 s), 8 calls
-// each, without and with header and end frame. Before this decoder searched the sync on correlation
-// alone and tracked the call, the same chain needed 19-21 dB (no frame at 17.5 dB in a host run).
+// each: without header, with header and end frame, and without header with root raised cosine
+// pulses as real radios send them. Before this decoder searched the sync on correlation alone and
+// tracked the call, the same chain needed 19-21 dB (no frame at 17.5 dB in a host run).
 static void snrTest() {
     printf("Empfindlichkeit (Testsender, 240 kS/s durch AnalogRx, je 8 Gespräche zu 6 Rahmenpaaren):\n");
-    printf("     SNR  Kopf  Beginn  CCH ok  Rahmen  Sprache bitgenau  Bitfehler vor FEC  Ende < 0,2 s\n");
+    printf("     SNR  Art   Beginn  CCH ok  Rahmen  Sprache bitgenau  Bitfehler vor FEC  Ende < 0,2 s\n");
     struct Row { double snr; int started, cch, frames, exact, fs3; double ber; };
-    std::vector<Row> rows[2];
-    for (int hdr = 0; hdr < 2; hdr++) {
+    std::vector<Row> rows[3];
+    for (int var = 0; var < 3; var++) {
+        const bool hdr = var == 1, srrc = var == 2;
         for (double snr : {20.0, 14.0, 12.0, 10.0, 8.0}) {
             Row row{snr, 0, 0, 0, 0, 0, 0};
             long bitErr = 0, bits = 0;
@@ -350,7 +362,7 @@ static void snrTest() {
                 const size_t on = 300, offAt = sym.size() + call.size();
                 sym.insert(sym.end(), call.begin(), call.end());
                 randomSymbols(sym, 2400);
-                std::vector<double> dev = deviation(sym, 240000);
+                std::vector<double> dev = deviation(sym, 240000, 2400, 350, srrc);
                 for (size_t i = 0; i < dev.size(); i++) if (i / 100 < on || i / 100 >= offAt) dev[i] = NAN;  // carrier from 300 symbols before
                 Rx r = receive(dev, snr, 77 + c);
                 bool st = false;
@@ -370,8 +382,8 @@ static void snrTest() {
                 }
             }
             row.ber = bits ? (double)bitErr / (double)bits : 0;
-            printf("   %5.1f  %4s  %4d/8  %3d/48  %3d/48  %5d/384         %5.1f %%           %d/8\n", snr, hdr ? "ja" : "nein", row.started, row.cch, row.frames, row.exact, 100 * row.ber, row.fs3);
-            rows[hdr].push_back(row);
+            printf("   %5.1f  %-4s  %4d/8  %3d/48  %3d/48  %5d/384         %5.1f %%           %d/8\n", snr, hdr ? "Kopf" : srrc ? "RRC" : "-", row.started, row.cch, row.frames, row.exact, 100 * row.ber, row.fs3);
+            rows[var].push_back(row);
         }
     }
     auto at = [&](int hdr, double snr) { for (auto& r : rows[hdr]) if (r.snr == snr) return r; return Row{}; };
@@ -380,6 +392,8 @@ static void snrTest() {
     CHECK(at(0, 10).started == 8 && at(0, 10).cch >= 15 && at(0, 10).frames >= 36, "10 dB: alle Gespräche, %d von 48 CCH, %d von 48 Rahmen", at(0, 10).cch, at(0, 10).frames);
     CHECK(at(1, 8).started >= 7 && at(1, 8).frames >= 40, "8 dB mit Kopf: %d von 8 Gespräche, %d von 48 Rahmen", at(1, 8).started, at(1, 8).frames);
     CHECK(at(1, 20).fs3 == 8 && at(1, 12).fs3 == 8, "Ende über FS3 (statt 0,5 s Pause): %d/8 bei 20 dB, %d/8 bei 12 dB", at(1, 20).fs3, at(1, 12).fs3);
+    CHECK(at(2, 20).exact >= 370 && at(2, 12).started == 8 && at(2, 12).cch >= 30, "Wurzel-Kosinus-Impulse: 20 dB %d AMBE-Rahmen bitgenau, 12 dB alle Gespräche, %d von 48 CCH",
+          at(2, 20).exact, at(2, 12).cch);
 }
 
 // Signals that are not dPMR through the receiver, 60 s each: receiver noise without a carrier,
@@ -417,6 +431,47 @@ static void falseRxTest() {
         CHECK(x.ev.empty() && x.frames.empty() && x.syncs == 0 && x.st.crc == 0,
               "%s, 60 s: %.0f Syncs/s gefunden, %lld CCH zufällig bestanden, %lld Rahmen gezählt, %zu Ereignisse", c.name, x.st.syncs / 60.0,
               (long long)x.st.crc, (long long)x.syncs, x.ev.size());
+    }
+    // 2400 Bd signals that repeat every 80 or 160 ms: a sync-like stretch and a channel-code-like
+    // stretch 181 symbols later recur at the same place in every period (what a start on channel
+    // codes alone looks for). 30 variants of 2 s each per kind, 0.2 s carrier off between them:
+    // an NXDN48-like carrier (FSW and LICH every 80 ms, idle: the same payload, voice: random),
+    // a block of data repeated every 80 or 160 ms, and a dPMR call with another channel code
+    // (group B) 6.25 kHz beside the tuned channel.
+    const int fsw[10] = {3, 0, 3, 1, 3, 3, 1, 1, 2, 1};  // NXDN FSW CDF59 (dibit indices: +3 = 1, +1 = 0, -1 = 2, -3 = 3)
+    const int ccB[12] = {3, 3, 1, 3, 1, 1, 1, 3, 1, 1, 1, 3};  // channel code F75757
+    const char* names[] = {"NXDN48-artig, Leerlauf (gleiche Nutzdaten)", "NXDN48-artig, Sprache", "Daten, alle 80 ms gleich", "Daten, alle 160 ms gleich",
+                           "dPMR mit anderem Kanalcode, 6,25 kHz daneben"};
+    for (int kind = 0; kind < 5; kind++) {
+        std::vector<double> dev;
+        for (int v = 0; v < 30; v++) {
+            std::vector<int> sym, block;
+            auto rnd = [&](std::vector<int>& out, int k) { for (int i = 0; i < k; i++) out.push_back((int)(r() & 3)); };
+            if (kind <= 1) {
+                std::vector<int> lich, pay;
+                for (int i = 0; i < 8; i++) lich.push_back((r() & 1) ? 1 : 3);
+                rnd(pay, 174);
+                for (int f = 0; f < 25; f++) {
+                    sym.insert(sym.end(), fsw, fsw + 10);
+                    sym.insert(sym.end(), lich.begin(), lich.end());
+                    if (kind == 1) rnd(sym, 174); else sym.insert(sym.end(), pay.begin(), pay.end());
+                }
+            } else if (kind <= 3) {
+                rnd(block, kind == 2 ? 192 : 384);
+                while (sym.size() < 4800) sym.insert(sym.end(), block.begin(), block.end());
+            } else {
+                std::vector<Frame> sent;
+                sym = callSymbols(airId("1234567"), airId("7654321"), 12, sent, true, true);
+                for (int k = 0; k < 12; k++) sym[84 + k] = ccB[k];
+                for (int p = 0; p < 12; p++) for (int k = 0; k < 12; k++) sym[156 + p * 384 + 192 + k] = ccB[k];
+            }
+            std::vector<double> d = deviation(sym, fs);
+            dev.insert(dev.end(), d.begin(), d.end());
+            dev.insert(dev.end(), (size_t)(0.2 * fs), NAN);
+        }
+        Rx x = receive(dev, 25, 9, kind == 4 ? 6250 : 0);
+        CHECK(x.ev.empty() && x.frames.empty() && x.syncs == 0, "%s, 25 dB, 30 x 2 s: %zu Ereignisse, %lld Rahmen gezählt, %lld CCH bestanden", names[kind],
+              x.ev.size(), (long long)x.syncs, (long long)x.st.crc);
     }
 }
 

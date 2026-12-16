@@ -307,13 +307,16 @@ bool DpmrDecoder::decodeCch(const uint8_t raw[72], int& frameNo, uint32_t& id12)
 // A frame is believed only by its own checks: its CCHs (Hamming, CRC-7, a frame number that fits
 // its place: CCH1 0 or 2, CCH2 the next one) and its channel code. A sync alone says little
 // (see kSearch), a channel code alone not much more (1 in 300 random codes is within one symbol).
-// A call starts
+// "Code matches" below means at most one of its 12 symbols differs (kCode). A call starts
 //   - with a frame whose CCH passes, confirmed one period later by the next frame (its CCH passes
-//     or its channel code is the same); the voice of the first frame waits for the second;
+//     or its code matches the first one's); the voice of the first frame waits for the second;
 //   - with a header (FS1) and the first frame 144 symbols after it, if that frame's CCH passes;
-//     or if its channel code is the header's and so is the next frame's (or that one's CCH passes).
+//     or, if the header's code is a table code, when that frame's code matches it and so does the
+//     next frame's (or that one's CCH passes), the two frames not being the same twice (differ);
+//   - with three frames one period apart whose codes are exactly the same table code and whose
+//     voice differs (see below).
 // Inside a call the next frame is looked for where it must be (see track) and counts when its CCH
-// passes or its channel code is the call's; FS3 there ends the call, else it ends 0.5 s after the
+// passes or its code matches the call's; FS3 there ends the call, else it ends 0.5 s after the
 // last frame.
 void DpmrDecoder::processFrame(const Cand& c) {
     syncEnd_ = c.se;
@@ -345,14 +348,6 @@ void DpmrDecoder::processFrame(const Cand& c) {
             out[2 * i + 1] = (uint8_t)(dbt & 1);
         }
     };
-    auto tch = [&](int from, char f[4][24]) {
-        memset(f, 0, 4 * 24);
-        for (int t = 0; t < 36; t++) {
-            int dbt = dibitAt(from + t);
-            f[DmrDecoder::rW[t]][DmrDecoder::rX[t]] = (char)((dbt >> 1) & 1);
-            f[DmrDecoder::rY[t]][DmrDecoder::rZ[t]] = (char)(dbt & 1);
-        }
-    };
     uint8_t raw[2][72];
     bits(1, 36, raw[0]);
     bits(1 + 36 + 144 + 12, 36, raw[1]);
@@ -368,8 +363,7 @@ void DpmrDecoder::processFrame(const Cand& c) {
     if (checked) stats_.crc++;
 
     Voice v;
-    for (int k = 0; k < 4; k++) tch(1 + 36 + 36 * k, v.f[k]);
-    for (int k = 0; k < 4; k++) tch(1 + 36 + 144 + 12 + 36 + 36 * k, v.f[4 + k]);
+    readVoice(v);
 
     if (inCall_) {
         if (!c.tracked) return;
@@ -399,8 +393,9 @@ void DpmrDecoder::processFrame(const Cand& c) {
             stats_.ccOnly++;
             return;
         }
-        // a frame right after a header starts the call only by its CCH (a code alone: see above)
-        if (checked || (match && firstAt_ >= 0)) {
+        // a frame right after a header starts the call only by its CCH (a code alone: see above);
+        // two frames that only share their code must not be the same frame twice (see differ)
+        if (checked || (match && firstAt_ >= 0 && (!startHdr_ || differ(first_, v)))) {
             if (!checked) stats_.ccOnly++;
             if (startHdr_ && firstAt_ < 0) forgetIds();
             takeIds(ok, fn, id);
@@ -412,14 +407,15 @@ void DpmrDecoder::processFrame(const Cand& c) {
     }
     if (!checked) {
         // Three frames one period apart with the same channel code, one of the codes of the
-        // standard: a call whose CCHs cannot be read. The two frames before this one are looked
-        // up in the history (sync and code).
+        // standard, and voice that differs from frame to frame: a call whose CCHs cannot be read.
+        // The two frames before this one are looked up in the history (sync, code, voice).
         if ((startCode_ >= 0 && !startHdr_) || !knownCode(code)) return;
         for (int k = 1; k <= 2; k++) {
             const int64_t at = c.se - k * kPeriod;
             float best = 0;
             int64_t e = -1;
-            for (int64_t t = at - kTrackWin; t <= at + kTrackWin; t++) {
+            // a call keeps its symbol clock: the earlier syncs lie a whole number of periods back
+            for (int64_t t = at - kSps / 4; t <= at + kSps / 4; t++) {
                 float cv, r = match(t, kSyncFs2, 12, &cv);
                 if (r > kTrack && cv > best) { best = cv; e = t; }
             }
@@ -427,8 +423,13 @@ void DpmrDecoder::processFrame(const Cand& c) {
             const Cand p = measure(e, kSyncFs2, 12, false, false);
             syncEnd_ = p.se; dc_ = p.dc; mu_ = p.mu;
             const int pc = codeAt(kFrameCode);
-            syncEnd_ = c.se; dc_ = c.dc; mu_ = c.mu;
-            if (pc != code) return;
+            // its voice read exactly k periods back with this frame's level, DC and timing: a
+            // signal that repeats itself reads the same there, a call does not
+            Voice pv;
+            syncEnd_ = c.se - k * kPeriod; dc_ = c.dc; mu_ = c.mu;
+            readVoice(pv);
+            syncEnd_ = c.se;
+            if (pc != code || !differ(pv, v)) return;
         }
         stats_.ccOnly++;
         forgetIds();
@@ -467,6 +468,33 @@ void DpmrDecoder::startCall(const Voice* first, const Voice& v, int frames, int 
     expect_ = se + kPeriod;
     bestEnd_ = bestHdrEnd_ = -1;  // the blind search rests during the call; nothing of it is left
     bestCorr_ = bestHdr_ = 0;
+}
+
+// The eight AMBE frames of the frame pair behind syncEnd_ (with its level, DC and timing).
+void DpmrDecoder::readVoice(Voice& v) const {
+    auto tch = [&](int from, char f[4][24]) {
+        memset(f, 0, 4 * 24);
+        for (int t = 0; t < 36; t++) {
+            int dbt = dibitAt(from + t);
+            f[DmrDecoder::rW[t]][DmrDecoder::rX[t]] = (char)((dbt >> 1) & 1);
+            f[DmrDecoder::rY[t]][DmrDecoder::rZ[t]] = (char)(dbt & 1);
+        }
+    };
+    for (int k = 0; k < 4; k++) tch(1 + 36 + 36 * k, v.f[k]);
+    for (int k = 0; k < 4; k++) tch(1 + 36 + 144 + 12 + 36 + 36 * k, v.f[4 + k]);
+}
+
+// Voice changes from frame to frame: two frames of a call agree in about half of their 576 voice
+// bits. A signal that repeats every 80 or 160 ms (data, an idle NXDN carrier) agrees in nearly all
+// of them and can show a sync and a channel code at the same place every time.
+bool DpmrDecoder::differ(const Voice& a, const Voice& b) {
+    int same = 0;
+    for (int k = 0; k < 8; k++)
+        for (int t = 0; t < 36; t++) {
+            same += a.f[k][DmrDecoder::rW[t]][DmrDecoder::rX[t]] == b.f[k][DmrDecoder::rW[t]][DmrDecoder::rX[t]];
+            same += a.f[k][DmrDecoder::rY[t]][DmrDecoder::rZ[t]] == b.f[k][DmrDecoder::rY[t]][DmrDecoder::rZ[t]];
+        }
+    return same < 576 * 2 / 3;
 }
 
 void DpmrDecoder::play(const Voice& v) {
