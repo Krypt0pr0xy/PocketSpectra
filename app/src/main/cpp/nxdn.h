@@ -31,6 +31,10 @@
 //     frames of a repeater's hang time or repeated TX_RELs); its voice is handed out only once its
 //     VCALL is known (from FACCH1, or on late entry from a whole SACCH superframe) and says clear
 //     EHR: until then it is held (at most 16 frames, 320 ms), then played or dropped,
+//   - a call (one transmission) ends with TX_REL; without it at the first frame that carries only
+//     IDLE (a repeater's hang time), after three frames in a row without voice or VCALL, at a VCALL
+//     with other IDs, call type, cipher or vocoder (the next transmission, which starts at once), or
+//     after 0.5 s without a frame. Nothing of it (IDs, cipher, VCALL) carries over to the next,
 //   - encrypted calls (cipher type scramble, DES or AES in VCALL, or a VCALL_IV) are shown as
 //     encrypted; their voice frames are not handed out. Nothing is decrypted,
 //   - control channel (RCCH outbound): the CAC's SITE_INFO and SRV_INFO give the Location ID of the
@@ -91,7 +95,7 @@ public:
     static int lichParity(int lich7);           // even parity over bits 6-3
     // CRC of TS 1-A 4.5.5: `width` bits, register all ones, the polynomial without its top term
     static uint32_t crc(const uint8_t* bits, int n, int width, uint32_t poly);
-    static constexpr uint32_t kCrc6 = 0x27, kCrc12 = 0x80F, kCrc15 = 0x4CC5, kCrc16 = 0x1021;
+    static constexpr uint32_t kCrc6 = 0x27, kCrc12 = 0x80F, kCrc16 = 0x1021;
     // convolutional code of TS 1-A 4.5.1.1 (4): n input bits (tail included) -> 2n bits G1, G2, ...
     static void convEncode(const uint8_t* in, int n, uint8_t* out);
     // the three channels: info bits (SR included where there is one) <-> bits on the air
@@ -147,11 +151,11 @@ private:
     int heldN_ = 0;
     void voice(const char (*f)[4][24], int n);
     int misses_ = 0;          // expected frames in a row that were not confirmed
-    float chainDc_ = 0, chainLevel_ = 1, chainMu_ = 0;
-    bool chainInv_ = false;
+    int noVoice_ = 0;         // frames of the call in a row without voice and without VCALL
     struct Call {
         int ran = -1, ranCand = -1;
         bool vcall = false, group = true, encrypted = false, efr = false;
+        int cipher = 0;
         int callType = -1;
         uint32_t src = 0, dst = 0;
         uint8_t part[4][18];  // SACCH superframe parts 1/4..4/4

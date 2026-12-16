@@ -14,7 +14,8 @@ constexpr int kFrameSyms = 192;      // FSW 10 + LICH 8 + 174
 constexpr int kAfter = 182;          // symbols after the last FSW symbol up to the end of the frame
 constexpr int kWeakMax = 3;          // a call is followed over at most this many frames in a row without a CRC that fits
 // message types (table 6.4-1, 6.4-10)
-constexpr int kVcall = 0x01, kVcallIv = 0x03, kTxRel = 0x08, kSiteInfo = 0x18, kSrvInfo = 0x19;
+constexpr int kVcall = 0x01, kVcallIv = 0x03, kTxRel = 0x08, kIdle = 0x10, kSiteInfo = 0x18, kSrvInfo = 0x19;
+constexpr int kNoVoiceMax = 3;      // frames of a call in a row without voice or VCALL: the transmission has ended
 
 // the scrambler (4.6): x^9 + x^4 + 1, S8..S0 = 0 1 1 1 0 0 1 0 0 at the start of every frame, the
 // output is S0 and S0 + S4 goes into S8; one output per symbol from the first LICH symbol on
@@ -480,10 +481,6 @@ void NxdnDecoder::processFrame(Pending q) {
     handleVoice(q.se, lich, sv, sacchOk || facchOk[0] || facchOk[1], sacchOk, sacch, facchOk, facch);
     if (inCall_ && lastFrame_ == q.se) {
         misses_ = (sacchOk || facchOk[0] || facchOk[1]) ? 0 : misses_ + 1;
-        chainDc_ = q.dc;
-        chainLevel_ = q.level;
-        chainMu_ = q.mu;
-        chainInv_ = q.inv;
         if (misses_ <= kWeakMax) expect(q);
     }
 }
@@ -530,12 +527,17 @@ void NxdnDecoder::handleVoice(int64_t se, int lich, const float* sv, bool checke
     if (checked) prevChecked_ = se;
 
     // what the frame says of the call: its end (TX_REL), a VCALL or VCALL_IV (that a call runs)
-    struct Took { bool end = false, call = false; };
+    // idle: an IDLE message (6.4.1.33) in a FACCH1, a single SACCH or the first part of a superframe SACCH
+    struct Took { bool end = false, call = false, idle = false; };
     auto take = [&]() {
         Took t;
         if (sacchOk) {
             int r = 0;  // RAN: bits 5-0 of the SR (6.3)
             for (int i = 2; i < 8; i++) r = r << 1 | sacch[i];
+            int type = 0;  // message type: bits 5-0 of the first octet of the message
+            for (int i = 10; i < 16; i++) type = type << 1 | sacch[i];
+            const bool first = fct == 0 || (sacch[0] && sacch[1]);  // single SACCH or 1/4
+            if (first && type == kIdle) t.idle = true;
             if (call_.ranCand == r) call_.ran = r;
             call_.ranCand = r;
             // superframe SACCH (fct 2, 3): structure 3 = 1/4 ... 0 = 4/4 (table 6.3-2)
@@ -568,9 +570,11 @@ void NxdnDecoder::handleVoice(int64_t se, int lich, const float* sv, bool checke
             const int type = o[0] & 0x3F;
             if (type == kVcall) { takeVcall(o); t.call = true; }
             else if (type == kVcallIv) { call_.encrypted = true; t.call = true; }
+            else if (type == kIdle) t.idle = true;
             else if (type == kTxRel) {
-                // the IDs of the transmission that ends (same octets as VCALL, 6.4.1.6)
-                if (!call_.vcall) {
+                // the IDs of the transmission that ends (same octets as VCALL, 6.4.1.6); not from
+                // a TX_REL heard before a call (a repeated one of the transmission before)
+                if (inCall_ && !call_.vcall) {
                     call_.callType = o[2] >> 5;
                     call_.group = call_.callType <= 1;
                     call_.src = (uint32_t)(o[3] << 8 | o[4]);
@@ -604,6 +608,7 @@ void NxdnDecoder::handleVoice(int64_t se, int lich, const float* sv, bool checke
         inCall_ = true;
         lastFrame_ = se;
         misses_ = 0;
+        noVoice_ = 0;
         toldAny_ = false;
         tell(true);
         voice(vf, nv);
@@ -612,7 +617,43 @@ void NxdnDecoder::handleVoice(int64_t se, int lich, const float* sv, bool checke
     }
     if (!checked && !follows(lastFrame_)) return;  // a chance sync inside the call, not a frame of it
     lastFrame_ = se;
+    const Call before = call_;
     const Took t = take();
+    if (nv == 0 && !t.call && (t.idle || ++noVoice_ >= kNoVoiceMax)) {
+        // the transmission has ended (TX_REL with its IDLE SACCH, or without TX_REL: hang time IDLE,
+        // or no voice for a while)
+        endCall();
+        return;
+    }
+    if (nv > 0 || t.call) noVoice_ = 0;
+    if (before.vcall && call_.vcall &&
+        (call_.src != before.src || call_.dst != before.dst || call_.callType != before.callType || call_.cipher != before.cipher || call_.efr != before.efr)) {
+        // a VCALL of another transmission (its TX_REL and the hang time between were missed): the
+        // call before ends, this one starts with nothing of it
+        Call next = Call();
+        next.vcall = true;
+        next.callType = call_.callType;
+        next.group = call_.group;
+        next.src = call_.src;
+        next.dst = call_.dst;
+        next.cipher = call_.cipher;
+        next.efr = call_.efr;
+        next.encrypted = call_.cipher != 0;
+        next.ran = call_.ran;
+        next.ranCand = call_.ranCand;
+        call_ = before;
+        endCall();
+        call_ = next;
+        inCall_ = true;
+        lastFrame_ = se;
+        misses_ = 0;
+        noVoice_ = 0;
+        toldAny_ = false;
+        tell(true);
+        voice(vf, nv);
+        if (t.end) endCall();
+        return;
+    }
     tell(false);
     voice(vf, nv);
     if (t.end) endCall();
@@ -639,7 +680,8 @@ void NxdnDecoder::takeVcall(const uint8_t* o) {
     call_.efr = (o[2] & 7) == 3;        // transmission mode 9600 bit/s EFR (table 6.5-9)
     call_.src = (uint32_t)(o[3] << 8 | o[4]);
     call_.dst = (uint32_t)(o[5] << 8 | o[6]);
-    if ((o[7] >> 6) != 0) call_.encrypted = true;  // cipher type (table 6.5-24)
+    call_.cipher = o[7] >> 6;                       // cipher type (table 6.5-24)
+    if (call_.cipher != 0) call_.encrypted = true;
 }
 
 // VoiceStart, or a Header when what is known of the call changed since the last event
