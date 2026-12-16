@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.DesktopContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -33,6 +34,8 @@ import kotlinx.coroutines.delay
 
 fun main(args: Array<String>) {
     if (Cli.handles(args)) return Cli.main(args)
+    // Java does not read KDE's or Xft's scaling, and only whole numbers: the rest goes into the density
+    val extra = DisplayScale.extra(DisplayScale.javaScale())
     val ctx = DesktopContext.app
     PocketSpectraApp.start(ctx)
     app.pocketspectra.ReportView.impl = DesktopReportView
@@ -40,13 +43,15 @@ fun main(args: Array<String>) {
     AppTheme.load(Radio.prefs)
     AppTheme.systemDark = desktopPrefersDark()
     application {
-        val state = rememberWindowState(size = DpSize(1100.dp, 760.dp))
+        val state = rememberWindowState(size = startSize(extra))
         Window(
             onCloseRequest = { Radio.stop(); exitApplication() },
             state = state,
             title = "Pocket Spectra",
             icon = painterResource("pocketspectra-icon.png"),
         ) {
+            val base = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(base.density * extra.toFloat(), base.fontScale)) {
             android.content.Context.density = LocalDensity.current.density
             LaunchedEffect(Unit) { if (Radio.device.value == DeviceState.NoDevice) Radio.connect() }
             BoxWithConstraints {
@@ -55,9 +60,19 @@ fun main(args: Array<String>) {
                 }
                 ToastHost(Modifier.align(Alignment.BottomCenter))
             }
+            }
         }
     }
 }
+
+/**
+ * 1100 × 760 dp of the app ([extra] of them per unit of the window), but at most 95 % of the usable
+ * screen: with 150 % on a 1080p laptop the full size would be taller than the screen.
+ */
+private fun startSize(extra: Double): DpSize = runCatching {
+    val r = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+    DpSize(minOf(1100 * extra, r.width * 0.95).toInt().dp, minOf(760 * extra, r.height * 0.95).toInt().dp)
+}.getOrDefault(DpSize(1100.dp, 760.dp))
 
 /** Shows android.widget.Toast messages for 2.5 s. */
 @androidx.compose.runtime.Composable

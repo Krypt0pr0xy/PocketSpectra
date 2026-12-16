@@ -1,0 +1,1 @@
+• Linux: la ventana sigue el escalado de pantalla del escritorio (KDE/Wayland, p. ej. CachyOS), también 125 % o 150 %.

@@ -1,0 +1,1 @@
+• Linux：窗口跟随桌面的显示缩放（KDE/Wayland，例如 CachyOS），也支持 125 % 或 150 %。
