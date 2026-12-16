@@ -61,9 +61,9 @@
 
 Die neueste Version ist immer die APK oben. Die [Releases](https://github.com/Krypt0pr0xy/PocketSpectra/releases) mit Versions-Tag (z. B. `v1.18.15`) sind getestete Stände, auf die sich Fehlerberichte beziehen können; bitte im Bericht die Version aus *Einstellungen → Über* angeben.
 
-### Linux (Debian, Ubuntu, Raspberry Pi)
+### Linux (Debian, Ubuntu, Raspberry Pi, Arch, CachyOS)
 
-Die gleiche App lässt sich als .deb für PC (amd64) und Raspberry Pi (arm64) bauen: `scripts/build-linux.sh`, dann `sudo apt install ./build/linux/pocketspectra_<version>_<arch>.deb`. Fertige Pakete hängen ab dem ersten Versions-Tag mit Linux-Build an den [Releases](https://github.com/Krypt0pr0xy/PocketSpectra/releases). Unter Linux gibt es zusätzlich eine Kommandozeile ohne Fenster (`pocketspectra run adsb --json`, auch als Dienst auf einem Pi ohne Bildschirm). Mehr dazu in [docs/LINUX.md](docs/LINUX.md).
+Die gleiche App lässt sich als .deb für PC (amd64) und Raspberry Pi (arm64) bauen: `scripts/build-linux.sh`, dann `sudo apt install ./build/linux/pocketspectra_<version>_<arch>.deb`; für Arch und CachyOS entsteht daneben ein pacman-Paket (`sudo pacman -U ./pocketspectra-<version>-1-x86_64.pkg.tar.zst`). Fertige Pakete hängen ab dem ersten Versions-Tag mit Linux-Build an den [Releases](https://github.com/Krypt0pr0xy/PocketSpectra/releases). Unter Linux gibt es zusätzlich eine Kommandozeile ohne Fenster (`pocketspectra run adsb --json`, auch als Dienst auf einem Pi ohne Bildschirm). Mehr dazu in [docs/LINUX.md](docs/LINUX.md).
 
 ## Offline und Datenschutz
 

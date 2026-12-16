@@ -135,3 +135,10 @@ EOF
 DEB=$OUT/pocketspectra_${VERSION}_$ARCH.deb
 dpkg-deb --root-owner-group -Zxz --build "$P" "$DEB" >/dev/null
 echo "  $DEB ($(du -h --apparent-size "$DEB" | cut -f1))"
+
+# the same tree as a pacman package for Arch and its derivatives (CachyOS, EndeavourOS, Manjaro)
+if command -v bsdtar >/dev/null && command -v zstd >/dev/null; then
+  bash "$ROOT/scripts/pack-arch.sh" "$P" "$VERSION" "$ARCH" "$OUT"
+else
+  echo "  (kein Arch-Paket: bsdtar und zstd fehlen)"
+fi
