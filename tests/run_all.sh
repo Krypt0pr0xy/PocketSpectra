@@ -53,7 +53,8 @@
 #          offset and noise; speech output (voice_out.h): gaps, clicks, images against the former output
 #   mbelib the AMBE+2 speech synthesis (third_party/mbelib, local patch): two frames of the lowest
 #          pitch in a row must not read past the amplitude table (ASan/UBSan)
-#   dpmr   own dPMR transmitter (FS2 frames, CCH with IDs, AMBE frames) -> DpmrDecoder
+#   dpmr   own dPMR transmitter (header with FS1, FS2 frames, CCH with IDs, channel code, AMBE frames, end with
+#          FS3) -> DpmrDecoder: sensitivity table 20-8 dB, noise/analogue FM/DMR/random 4FSK give no frame
 #   dstar  own D-STAR transmitter (header with code, interleaver, scrambler and CRC; voice frames with slow
 #          data: text, header again, NMEA and D-PRS lines; GMSK) -> AnalogRx NFM -> DstarDecoder behind the
 #          signalling sink: all fields, late entry, end, offset, both polarities, clock off, bit errors, noise
