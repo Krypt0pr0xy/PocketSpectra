@@ -35,6 +35,8 @@ jobs:
       # Maven Central answers bursts of requests from shared runners with 429 (Too Many Requests):
       # try again after a pause instead of failing the release
       - name: Bauen
+        # bash: the container's default shell (sh) has no PIPESTATUS
+        shell: bash
         run: |
           # only a failed download is tried again; a compile or test error fails at once
           for i in 1 2 3; do
