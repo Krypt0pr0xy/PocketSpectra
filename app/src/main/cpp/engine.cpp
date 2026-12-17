@@ -142,6 +142,9 @@ int Engine::attach(std::unique_ptr<SdrDevice> d) {
     lost_.store(false);
     overrun_.store(0);
     int tuner = dev_->tunerType();
+    // an RTL-SDR Blog V4 upconverts below 28.8 MHz: no lowest centre (tunerLowest). Asked once here:
+    // describe() reads the USB strings (control transfers), too slow for every tuning step
+    upconverts_ = tuner == tunerfilter::kR828D && (dev_->isNetwork() || dev_->describe().find("V4") != std::string::npos);
     dev_->setGainMode(false);
     dev_->setAgc(false);
     dsActive_ = -1;
@@ -282,7 +285,10 @@ void Engine::setDirectSampling(bool on) {
 void Engine::setTunerFilter(bool on) {
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     tfOn_ = on;
-    updateTunerFilter();
+    // switched on, the tuner's lowest centre may rise (any narrower step may come): an analog
+    // station whose stick centre now lies under it is tuned again (analogTune sets the width too)
+    if (mode_.load() == Mode::Analog && analogTuned_ > 0 && center_.load() < tunerLowest()) analogTune(analogTuned_);
+    else updateTunerFilter();
 }
 
 void Engine::setTunerFilterWhole(bool whole) {
@@ -493,7 +499,7 @@ int64_t Engine::tunerLowest() {
     if (!usable() || dev_->fixedCenter()) return 0;
     const int t = dev_->tunerType();
     if (!tunerfilter::settable(t)) return 0;
-    if (t == tunerfilter::kR828D && (dev_->isNetwork() || dev_->describe().find("V4") != std::string::npos)) return 0;
+    if (upconverts_) return 0;
     if (dev_->isNetwork() || !tfOn_) return tunerfilter::r82xxLowestCentre((int)rate_.load());
     return tunerfilter::r82xxLowestCentreAnyWidth(rate_.load());
 }
@@ -521,7 +527,9 @@ int64_t Engine::analogTune(int64_t hz) {
     // below the tuner's lowest centre (direct sampling aside) the stick centre stays at that limit
     // and the station moves down in the band: stations down to the limit minus the NCO's reach work
     const int64_t lowest = tunerLowest();
-    const bool lift = lowest > 0 && !(directSampling_ && hz < 24000000) && hz >= lowest - (edge - margin);
+    // (strictly inside the NCO's reach from the limit, as the check below wants it: a station right
+    // at the reach would be retuned on every call)
+    const bool lift = lowest > 0 && !(directSampling_ && hz < 24000000) && hz > lowest - (edge - margin);
     const bool dead = lift && center_ < lowest;  // a station further down stays where it was: nothing helps there
     bool ok = !retune_ && !dead && std::llabs(off) > dcGuard && std::llabs(off) < edge - margin && !calTuningHit(off);
     if (!ok) {

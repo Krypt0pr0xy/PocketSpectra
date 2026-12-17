@@ -159,6 +159,7 @@ private:
     std::atomic<int> tfState_{-5}, tfWidth_{0}, tfLowest_{0}, tfLowestStation_{0};
     // Lowest stick centre the tuner receives at (0 = no limit). Caller holds mtx_.
     int64_t tunerLowest();
+    bool upconverts_ = false;  // the stick is an RTL-SDR Blog V4 (attach): no lowest centre
     SpurCanceller wideSpur_;  // processing thread only
     // the part of the band each wideband mode's decoder uses, relative to the stick centre
     std::vector<std::pair<double, double>> occupied(Mode m, int64_t center);

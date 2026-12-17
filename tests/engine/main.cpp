@@ -806,7 +806,27 @@ int main(int argc, char** argv) {
         const int64_t c7 = e.analogTune(25400000);
         e.tunerFilter(st);
         CHECK(c7 == tunerfilter::r82xxLowestCentre(e.sampleRate()) && st[2] == c7, "tuner filter off: the automatic width's limit, 25.4 MHz -> centre %.4f MHz", c7 / 1e6);
+        // a station right at the NCO's reach from the limit is not lifted (it would be retuned on
+        // every call), one step inside it is, and a second call does not retune
+        const int64_t reach = c7 - 668000;
+        e.analogTune(26000000);
+        const int64_t c8 = e.analogTune(reach);
+        fake::lastFreq = -1;
+        const int64_t c8b = e.analogTune(reach);
+        const bool again = fake::lastFreq != -1;
+        e.analogTune(26000000);
+        const int64_t c9 = e.analogTune(reach + 1000);
+        fake::lastFreq = -1;
+        e.analogTune(reach + 1000);
+        CHECK(c8 == reach + 300000 && c8b == c8 && !again && c9 == c7 && fake::lastFreq == -1,
+              "at the reach (%.4f MHz): not lifted (centre %.4f), no retune on the next call; 1 kHz inside: centre at the limit %.4f MHz, kept",
+              reach / 1e6, c8 / 1e6, c9 / 1e6);
+        // switching the tuner filter on raises the limit: the centre is lifted again
+        const int64_t c10 = e.analogTune(25600000);
         e.setTunerFilter(true);
+        const int64_t c11 = e.centerFrequency();
+        CHECK(c10 == c7 && c11 == tunerfilter::r82xxLowestCentreAnyWidth(e.sampleRate()) && fake::lastFreq == c11,
+              "tuner filter switched on at 25.6 MHz: centre %.4f -> %.4f MHz (the filter's limit)", c10 / 1e6, c11 / 1e6);
         e.setAnalogNarrow(true, true);
         const int64_t narrow = tunerfilter::r82xxLowestCentre(e.sampleRate());
         const int64_t c5 = e.analogTune(25490000);
@@ -817,6 +837,19 @@ int main(int argc, char** argv) {
               "direct sampling below 24 MHz: no limit (centre %.3f); narrow input: lowest %.4f MHz, 25.49 -> %.4f, 25.47 -> %.4f",
               c4 / 1e6, narrow / 1e6, c5 / 1e6, c6 / 1e6);
         e.setAnalogNarrow(false, false);
+        // an R828D: whether it is a V4 (no limit) is asked once when it is opened, not on every
+        // tuning step (describe() reads the USB strings, control transfers under the engine's lock)
+        e.close();
+        fake::tuner = 6;
+        e.open(stickFd());
+        e.setMode(Mode::Analog);
+        const int strings = fake::usbStrings;
+        for (int k = 0; k < 20; k++) e.analogTune(25600000 + k * 12500);
+        e.tunerFilter(st);
+        CHECK(fake::usbStrings == strings && st[2] > 0, "R828D (not a V4): USB strings read %d times in 20 tuning steps, limit %d Hz", fake::usbStrings - strings, st[2]);
+        e.close();
+        fake::tuner = 5;
+        e.open(stickFd());
         e.setMode(Mode::Idle);
         // after a reconnect the new stick is tuned too, even though the frequency did not change
         e.setMode(Mode::Analog);

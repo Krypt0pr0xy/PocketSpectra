@@ -13,6 +13,7 @@
 struct rtlsdr_dev { int fd = -1; dev_t fdDev = 0; ino_t fdIno = 0; std::atomic<bool> cancel{false}; bool lost = false; uint32_t rate = 2400000; uint8_t next = 0; std::atomic<int64_t> freq{100000000}; double ph = 0, ph2 = 0, ph3 = 0; uint32_t bw = 0; };
 namespace fake {
 std::atomic<int> controlCalls{0};
+std::atomic<int> tuner{5}, usbStrings{0};  // tuner type (5 R820T, 6 R828D); calls of rtlsdr_get_usb_strings
 std::atomic<bool> stall{false};
 std::atomic<uint64_t> delivered{0};
 std::atomic<bool> closedAsLost{false};
@@ -71,8 +72,8 @@ int rtlsdr_close(rtlsdr_dev_t* d) {
     delete d; return 0;
 }
 int rtlsdr_mark_lost(rtlsdr_dev_t* d) { d->lost = true; return 0; }
-int rtlsdr_get_tuner_type(rtlsdr_dev_t*) { return 5; }
-int rtlsdr_get_usb_strings(rtlsdr_dev_t*, char* m, char* p, char*) { m[0] = 'F'; m[1] = 0; p[0] = 0; return ctl(); }
+int rtlsdr_get_tuner_type(rtlsdr_dev_t*) { return fake::tuner; }
+int rtlsdr_get_usb_strings(rtlsdr_dev_t*, char* m, char* p, char*) { fake::usbStrings++; m[0] = 'F'; m[1] = 0; p[0] = 0; return ctl(); }
 int rtlsdr_get_tuner_gains(rtlsdr_dev_t*, int* g) { if (g) g[0] = 0; return 1; }
 int rtlsdr_set_tuner_gain_mode(rtlsdr_dev_t*, int) { return ctl(); }
 int rtlsdr_set_tuner_gain(rtlsdr_dev_t*, int) { return ctl(); }
