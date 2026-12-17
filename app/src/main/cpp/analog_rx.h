@@ -348,6 +348,11 @@ private:
     std::vector<float> audioTapTmp_;
 
     std::atomic<float> squelchDb_{-200.f}, signalDb_{-120.f};
+    static constexpr int64_t kSqHang = kAudioRate / 5;  // squelch hang time, 200 ms
+    static constexpr float kSqDropDb = 8.f;  // this far under the close threshold: carrier gone
+    static constexpr float kSqStepDb = 6.f;  // this far under the recent level: carrier gone
+    int64_t sqBelow_ = 0;  // samples the open squelch has been under its close threshold
+    float sqRef_ = -120.f;  // the open squelch's recent level
     float wfmSqGain_ = 1.f;  // WFM squelch fades over ~10 ms instead of clicking
     std::atomic<bool> audioMuted_{false};
     std::atomic<bool> blendOn_{true};

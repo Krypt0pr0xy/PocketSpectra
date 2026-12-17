@@ -72,6 +72,7 @@ public:
 
     float quality() const { return quality_.load(); }  // 0..1, -1 = not supported for this mode
     bool present() const { return present_.load(); }
+    Kind kind() const { return kind_; }
     bool modulated() const { return modulated_.load(); }
     int seq() const { return seq_.load(); }            // counts the 50 ms decisions
     float lastMetric() const { return metric_.load(); } // NFM quieting dB / AM coherence (tests)
