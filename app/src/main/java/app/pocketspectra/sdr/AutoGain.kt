@@ -151,9 +151,10 @@ class AutoGain(val profile: Profile) {
          * FM broadcast (WFM): a band of strong stations next to each other. Measured on the stick
          * (#76): RDS decodes best with the level well under [ANALOG]'s window, at -32 to -28 dBFS
          * (about 76 % good blocks against 70 % at -21 dBFS, where the tuner's AGC sat); more gain
-         * only adds the neighbours' intermodulation. Starts lower and keeps the level there.
+         * only adds the neighbours' intermodulation. Starts lower and keeps the level there; not
+         * under -30 dBFS: with strong stations RDS got clearly worse below about -29 dBFS (1.18.29).
          */
-        val WFM = ANALOG.copy(name = "UKW", startTenthDb = 229, lowDbfs = -34.0, highDbfs = -25.0)
+        val WFM = ANALOG.copy(name = "UKW", startTenthDb = 229, lowDbfs = -30.0, highDbfs = -25.0)
 
         /** Prompt step down: so many consecutive parts of [CLIP_PART_MS] must each clip more than [Profile.clipDown]. */
         const val CLIP_PARTS = 3

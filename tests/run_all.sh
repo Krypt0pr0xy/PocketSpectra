@@ -1,7 +1,8 @@
 #!/bin/bash
 # Host tests for all signal paths of Pocket Spectra, using the app's own native code
 # (copied next to stub headers for AAudio/Android log) and host builds of the decoders.
-#   dsp    synthetic FM stereo / NFM / AM / SSB / squelch through AnalogRx
+#   dsp    synthetic FM stereo / NFM / AM / SSB / squelch through AnalogRx; CB FM (+-2 kHz) at the level of 5 kHz FM,
+#          its 10 kHz filter against the neighbour channel
 #   dab    real DAB+ recording (Melbourne 9A) through DabRx + welle.io
 #   ism    real sensor recordings through FifoWriter -> rtl_433
 #   adsb   real Mode-S recording, live-paced through a FIFO -> dump1090
@@ -9,12 +10,14 @@
 #          raise the SINAD of NFM/AM/UKW, leave clean signals and the channel centre untouched; the
 #          factory calibration (spur_cal) finds the stick's own lines in a sweep and loses no station
 #   tunerfilter  width of the tuner's IF filter: the mirror of the driver's steps and its centred IF
-#          against the bundled r82xx_set_bandwidth() itself, and the width each function asks for;
+#          against the bundled r82xx_set_bandwidth() itself, its IF and the lowest stick centre (PLL limit), and the
+#          width each function asks for;
 #          the SNR noise floor of WfmMonitor only inside the filter
 #   nr     noise reduction: tone in noise, clean tone, bypass
 #   wfm    UKW: automatic filter width against neighbours, stereo blend, carrier offset for the calibration
 #   snr    global SNR display: true in-channel SNR of FM/AM stations vs. the shown value
-#   tone   tone squelch: CTCSS (all 50 tones) and DCS (104 codes, both polarities) in speech and noise, NFM path
+#   tone   tone squelch: CTCSS (all 50 tones) and DCS (104 codes, both polarities) in speech and noise, NFM path;
+#          hum on a carrier (100 Hz, 133.3/200 Hz, tens of Hz of deviation) is no tone
 #   scan   scanner automatic squelch: noise / carrier / speech detection (NFM quieting, AM coherence)
 #   search the searches' spectrum (search_spectrum.h): a tone in its bin at its level at several rates, mean and
 #          maximum of a burst, a retune during a dwell drops it, noise spread against the display spectrum, cost
@@ -79,7 +82,7 @@
 #          NFM 20 kHz -> PacketDecoder: frames byte for byte, shared flags, offset, inverted, clock off,
 #          bad CRC, noise sweep, filter widths, noise alone; the same bits must decode in multimon-ng's
 #          FSK9600 (independent scrambler and CRC). packet_file replays a recording (not included)
-#   engine USB ring buffer, stall watchdog, hung-stick close and reconnect (fake driver), rtl_tcp source (fake server), raw recording + playback, WAV
+#   engine USB ring buffer, the R820T's lowest stick centre, stall watchdog, hung-stick close and reconnect (fake driver), rtl_tcp source (fake server), raw recording + playback, WAV
 #   apt    own NOAA APT encoder: WAV import and wide FM through AnalogRx -> AptDecoder
 #   lrpt   own LRPT link-layer transmitter (RS, scrambler, K=7 code, QPSK 72k, Doppler) as
 #          u8 I/Q at 250 kS/s -> meteor_demod -> meteor_decode: sync, Viterbi and RS must succeed

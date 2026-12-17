@@ -1,0 +1,6 @@
+• CTCSS: zumbido numa portadora não conta mais como tom.
+• Silenciador: breve retenção com portadora oscilante (NFM, AM).
+• R820T: aviso abaixo da frequência mínima do sintonizador; predefinição CB também sem stick HF.
+• APRS e sensores: qualquer frequência, canais de pacotes CB 24/25.
+• Ganho FM não fica mais abaixo de −30 dBFS.
+Obrigado ao Raven!
