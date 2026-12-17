@@ -12,6 +12,46 @@ uint16_t PacketDecoder::crc16(const uint8_t* p, size_t n) {
     return (uint16_t)~c;
 }
 
+bool HdlcDeframer::fcsOk(const uint8_t* p, size_t n) {
+    return n >= 3 && PacketDecoder::crc16(p, n - 2) == (uint16_t)(p[n - 2] | p[n - 1] << 8);
+}
+
+void HdlcDeframer::reset() {
+    hdlc_ = 0;
+    inFrame_ = false;
+    buf_.clear();
+    done_.clear();
+    cur_ = nbits_ = 0;
+}
+
+HdlcDeframer::Event HdlcDeframer::bit(int b) {
+    hdlc_ = (hdlc_ << 1) | (uint32_t)b;
+    if ((hdlc_ & 0xFF) == 0x7E) {  // flag: ends a frame and starts the next
+        // the first seven bits of the closing flag are still in cur_: a whole frame leaves exactly them
+        Event e = inFrame_ && nbits_ == 7 && !buf_.empty() ? Frame : Flag;
+        if (e == Frame) done_.swap(buf_);
+        inFrame_ = true;
+        buf_.clear();
+        cur_ = nbits_ = 0;
+        return e;
+    }
+    if (!inFrame_) return None;
+    if ((hdlc_ & 0x7F) == 0x7F) {  // seven ones: abort
+        inFrame_ = false;
+        return None;
+    }
+    if ((hdlc_ & 0x3F) == 0x3E) return None;  // zero after five ones: stuffed bit
+    cur_ |= b << nbits_;                      // bytes arrive LSB first
+    if (++nbits_ < 8) return None;
+    if (buf_.size() >= max_) {
+        inFrame_ = false;
+        return None;
+    }
+    buf_.push_back((uint8_t)cur_);
+    cur_ = nbits_ = 0;
+    return None;
+}
+
 bool PacketDecoder::ax25Addresses(const uint8_t* p, size_t n) {
     for (size_t a = 0; a < 10; a++) {  // destination, source, up to 8 digipeaters
         if (n < (a + 1) * 7 + 1) return false;
@@ -38,10 +78,9 @@ void PacketDecoder::reset() {
     for (float& h : hist_) h = 0;
     histPos_ = 0;
     hi_ = lo_ = prev_ = t_ = 0;
-    scr_ = hdlc_ = 0;
+    scr_ = 0;
     prevD_ = 0;
-    inFrame_ = false;
-    buf_.clear();
+    hdlc_.reset();
     std::lock_guard<std::mutex> l(mtx_);
     out_.clear();
 }
@@ -85,39 +124,16 @@ void PacketDecoder::bit(int raw) {
     int b = d == prevD_ ? 1 : 0;  // NRZI
     prevD_ = d;
 
-    hdlc_ = (hdlc_ << 1) | (uint32_t)b;
-    if ((hdlc_ & 0xFF) == 0x7E) {  // flag: ends a frame and starts the next
-        if (inFrame_) endFrame();
-        inFrame_ = true;
-        buf_.clear();
-        cur_ = nbits_ = 0;
-        return;
-    }
-    if (!inFrame_) return;
-    if ((hdlc_ & 0x7F) == 0x7F) {  // seven ones: abort
-        inFrame_ = false;
-        return;
-    }
-    if ((hdlc_ & 0x3F) == 0x3E) return;  // zero after five ones: stuffed bit
-    cur_ |= b << nbits_;                 // bytes arrive LSB first
-    if (++nbits_ < 8) return;
-    if (buf_.size() >= kMaxFrame) {
-        inFrame_ = false;
-        return;
-    }
-    buf_.push_back((uint8_t)cur_);
-    cur_ = nbits_ = 0;
+    if (hdlc_.bit(b) == HdlcDeframer::Frame) endFrame(hdlc_.frame());
 }
 
-void PacketDecoder::endFrame() {
-    // the first seven bits of the closing flag are still in cur_: a whole frame leaves exactly them
-    size_t n = buf_.size();
-    if (nbits_ != 7 || n < 17) return;
-    if (crc16(buf_.data(), n - 2) != (uint16_t)(buf_[n - 2] | buf_[n - 1] << 8)) return;
-    if (!ax25Addresses(buf_.data(), n - 2)) return;
+void PacketDecoder::endFrame(const std::vector<uint8_t>& f) {
+    size_t n = f.size();
+    if (n < 17 || !HdlcDeframer::fcsOk(f.data(), n)) return;
+    if (!ax25Addresses(f.data(), n - 2)) return;
     frames_++;
     std::lock_guard<std::mutex> l(mtx_);
-    if (out_.size() < 256) out_.emplace_back(buf_.begin(), buf_.end() - 2);
+    if (out_.size() < 256) out_.emplace_back(f.begin(), f.end() - 2);
 }
 
 std::vector<std::vector<uint8_t>> PacketDecoder::poll() {
