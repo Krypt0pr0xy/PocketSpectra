@@ -91,8 +91,10 @@ fun RadioScreen() {
     val rds by Radio.rds.collectAsState()
     val memories by Radio.memories.collectAsState()
     val settings by Radio.settings.collectAsState()
+    val tunerFilter by Radio.tunerFilter.collectAsState()
     val scan by Radio.scanner.state.collectAsState()
     val active = fn == Function.RADIO
+    val dead = tunerFilter?.takeIf { active && it.deadAt(a.center, settings.directSampling) }
     var keypad by rememberSaveable { mutableStateOf(false) }
     var saveDialog by rememberSaveable { mutableStateOf(false) }
     var memSheet by rememberSaveable { mutableStateOf(false) }
@@ -180,6 +182,14 @@ fun RadioScreen() {
                 if (a.freq < 24_000_000 && !hfCapable()) {
                     Text(
                         tr("Unter 24 MHz nur mit V4 oder V3 mit Direct Sampling."),
+                        color = Warn,
+                        fontSize = Type.Hint,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                } else if (dead != null) {
+                    // R820T/R828D: its PLL does not reach this far down (the gain would run to the top on an empty floor)
+                    Text(
+                        tr("Unter {0} empfängt dieser Tuner nichts.", app.pocketspectra.data.formatMhz(dead.lowestStationHz.toLong())),
                         color = Warn,
                         fontSize = Type.Hint,
                         modifier = Modifier.padding(horizontal = 12.dp),

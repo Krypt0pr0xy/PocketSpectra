@@ -9,7 +9,8 @@
 #          raise the SINAD of NFM/AM/UKW, leave clean signals and the channel centre untouched; the
 #          factory calibration (spur_cal) finds the stick's own lines in a sweep and loses no station
 #   tunerfilter  width of the tuner's IF filter: the mirror of the driver's steps and its centred IF
-#          against the bundled r82xx_set_bandwidth() itself, and the width each function asks for;
+#          against the bundled r82xx_set_bandwidth() itself, its IF and the lowest stick centre (PLL limit), and the
+#          width each function asks for;
 #          the SNR noise floor of WfmMonitor only inside the filter
 #   nr     noise reduction: tone in noise, clean tone, bypass
 #   wfm    UKW: automatic filter width against neighbours, stereo blend, carrier offset for the calibration
@@ -79,7 +80,7 @@
 #          NFM 20 kHz -> PacketDecoder: frames byte for byte, shared flags, offset, inverted, clock off,
 #          bad CRC, noise sweep, filter widths, noise alone; the same bits must decode in multimon-ng's
 #          FSK9600 (independent scrambler and CRC). packet_file replays a recording (not included)
-#   engine USB ring buffer, stall watchdog, hung-stick close and reconnect (fake driver), rtl_tcp source (fake server), raw recording + playback, WAV
+#   engine USB ring buffer, the R820T's lowest stick centre, stall watchdog, hung-stick close and reconnect (fake driver), rtl_tcp source (fake server), raw recording + playback, WAV
 #   apt    own NOAA APT encoder: WAV import and wide FM through AnalogRx -> AptDecoder
 #   lrpt   own LRPT link-layer transmitter (RS, scrambler, K=7 code, QPSK 72k, Doppler) as
 #          u8 I/Q at 250 kS/s -> meteor_demod -> meteor_decode: sync, Viterbi and RS must succeed

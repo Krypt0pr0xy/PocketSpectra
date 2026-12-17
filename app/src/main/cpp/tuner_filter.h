@@ -49,6 +49,40 @@ inline int r82xxWidth(int req) {
     return real + lp[i - 1];
 }
 
+// The IF (Hz) r82xx_set_bandwidth() sets for a request of [req] Hz: 3.57/4.57 MHz for the 6/7/8 MHz
+// modes, else the middle of the low-IF passband (upper edge 2.3 MHz plus the high-pass corners in use).
+inline int r82xxIf(int req) {
+    static const int lp[] = {1700000, 1600000, 1550000, 1450000, 1200000, 900000, 700000, 550000, 450000, 350000};
+    const int hp1 = 350000, hp2 = 380000;
+    if (req > 6000000) return 4570000;
+    if (req > lp[0] + hp1 + hp2) return 3570000;
+    int bw = req, real = 0, upper = 2300000;
+    if (bw > lp[0] + hp1) { bw -= hp2; real += hp2; upper += hp2; }
+    if (bw > lp[0]) { bw -= hp1; real += hp1; upper += hp1; }
+    int i = 0;
+    while (i < 10 && !(bw > lp[i])) i++;
+    return upper - (real + lp[i - 1]) / 2;
+}
+
+// Lowest stick centre (Hz) at which an R820T/R828D still receives without direct sampling or an
+// upconverter. r82xx_set_pll() runs the VCO from 1.77 to 3.54 GHz and divides it by at most 64,
+// so the local oscillator (centre + IF) cannot go below 1.77 GHz / 64 = 27.656 MHz (the driver
+// rounds to whole kHz: 27656.5 kHz and up). Below that the PLL does not lock, the floor drops to
+// the ADC's own noise and nothing says so. [widthReq]: the filter request, or the sample rate when
+// the width follows it (automatic; also what an rtl_tcp server sets). 1.92 MS/s: 25.98 MHz,
+// 2.048 MS/s: 26.03 MHz, 240/256 kS/s: 25.53 MHz.
+constexpr int64_t kR82xxLowestLoHz = 27656500;
+inline int64_t r82xxLowestCentre(int widthReq) { return kR82xxLowestLoHz - r82xxIf(widthReq); }
+
+// The same for any width request() may set at [rate] (all steps up to the automatic one): a
+// narrower step without the high-pass corners has a lower IF (1.7 MHz: 1.45 MHz), so the limit is
+// the highest of them. 1.92 MS/s: 26.21 MHz; 240 kS/s: 25.53 MHz (no narrower step).
+inline int64_t r82xxLowestCentreAnyWidth(uint32_t rate) {
+    int64_t hi = r82xxLowestCentre((int)rate);
+    for (int req = 350000; req < (int)rate; req += 10000) hi = std::max(hi, r82xxLowestCentre(req));
+    return hi;
+}
+
 // Margin between the outermost used frequency and the nominal filter edge, on each side: the
 // driver's widths are an empirical table, not measured edges, and the filter is shallow near its
 // edge. 50 kHz, or 10 % of the distance from the centre if that is more.

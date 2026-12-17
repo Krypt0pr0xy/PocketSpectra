@@ -181,7 +181,7 @@ static void tcpTests(Engine& e, const char* fifo) {
         e.setMode(Mode::Analog);
         e.analogTune(145500000);
         e.refreshTunerFilter();
-        int st[2];
+        int st[4];
         e.tunerFilter(st);
         bool other = false;
         { std::lock_guard<std::mutex> l(srv.m); for (auto& x : srv.cmds) other |= x.first > 0x0e; }
@@ -210,7 +210,7 @@ static bool fdOpen(int fd) { return fd >= 0 && fcntl(fd, F_GETFD) != -1; }
 // driver. Whole band for scanners/searches and the raw recording, automatic where narrowing does
 // not help.
 static void tunerFilterTests(Engine& e) {
-    int st[2];
+    int st[4];
     auto state = [&] { e.tunerFilter(st); return st[0]; };
     {
         // what the receiver uses around the tuned frequency, with the AFC's real limit
@@ -784,6 +784,40 @@ int main(int argc, char** argv) {
             CHECK(ok, "%s, started twice: centre %lld, stick tuned to %lld (want %lld)", c.what, (long long)got, (long long)fake::lastFreq.load(), (long long)want);
         }
         e.setAnalogNarrow(false, false);
+        // 4c) the R820T's lowest stick centre (its PLL does not lock below LO 27.656 MHz, see
+        //     tunerfilter::r82xxLowestCentre): a station near it is received with the centre at the
+        //     limit, one further down is left where it was (no retune on every step) and reported
+        e.setMode(Mode::Analog);
+        int st[4];
+        // with the tuner filter on (default) any of its narrower steps may come: the highest limit
+        const int64_t wide = tunerfilter::r82xxLowestCentreAnyWidth(e.sampleRate());
+        int64_t c1 = e.analogTune(26000000), c2 = e.analogTune(25600000);
+        const int64_t tunedTo = fake::lastFreq;
+        e.tunerFilter(st);
+        const int64_t c3 = e.analogTune(25200000), c3b = e.analogTune(25195000);
+        CHECK(c1 == 26300000 && c2 == wide && c2 - 25600000 < 668000 && tunedTo == c2 && st[2] == wide && st[3] == wide - 668000,
+              "lowest centre at %d S/s: %.4f MHz (26.0 MHz -> centre %.3f, 25.6 MHz -> centre %.4f, stick %.4f, reported %d / station %d)",
+              (int)e.sampleRate(), wide / 1e6, c1 / 1e6, c2 / 1e6, tunedTo / 1e6, st[2], st[3]);
+        CHECK(c3 == 25500000 && c3b == c3, "a station below the reach (25.2 MHz) is tuned as before (centre %.4f MHz), no retune per step", c3 / 1e6);
+        e.setDirectSampling(true);
+        const int64_t c4 = e.analogTune(20000000);
+        e.setDirectSampling(false);
+        e.setTunerFilter(false);
+        const int64_t c7 = e.analogTune(25400000);
+        e.tunerFilter(st);
+        CHECK(c7 == tunerfilter::r82xxLowestCentre(e.sampleRate()) && st[2] == c7, "tuner filter off: the automatic width's limit, 25.4 MHz -> centre %.4f MHz", c7 / 1e6);
+        e.setTunerFilter(true);
+        e.setAnalogNarrow(true, true);
+        const int64_t narrow = tunerfilter::r82xxLowestCentre(e.sampleRate());
+        const int64_t c5 = e.analogTune(25490000);
+        e.analogTune(26000000);
+        const int64_t c6 = e.analogTune(25470000);
+        e.tunerFilter(st);
+        CHECK(c4 == 20300000 && narrow == 25531500 && c5 == 25540000 && c6 == narrow && st[2] == narrow,
+              "direct sampling below 24 MHz: no limit (centre %.3f); narrow input: lowest %.4f MHz, 25.49 -> %.4f, 25.47 -> %.4f",
+              c4 / 1e6, narrow / 1e6, c5 / 1e6, c6 / 1e6);
+        e.setAnalogNarrow(false, false);
+        e.setMode(Mode::Idle);
         // after a reconnect the new stick is tuned too, even though the frequency did not change
         e.setMode(Mode::Analog);
         e.analogTune(648000);
