@@ -3258,11 +3258,15 @@ object Radio : UsbConnector.Listener {
     /** APRS frequency: 144.800 MHz in Europe, 144.390 MHz in North America. */
     val aprsFreq: StateFlow<Long> = _aprsFreq
 
-    /** APRS frequency (144.800 / 144.390 MHz …); restarts the decoder if running. */
+    /**
+     * APRS frequency (144.800 / 144.390 MHz …); a running decoder goes on: only the receiver is
+     * retuned (tapping or dragging in the spectrum calls this many times a second, a restart of
+     * multimon-ng each time would lose frames).
+     */
     fun setAprsFreq(hz: Long) {
         _aprsFreq.value = hz
         prefs.aprsFreq = hz
-        if (_function.value == Function.APRS) startAprs()
+        if (_function.value == Function.APRS) applyAprsTuning()
     }
 
     private val _aprsBaud = MutableStateFlow(1200)
@@ -3277,21 +3281,48 @@ object Radio : UsbConnector.Listener {
     }
 
     /**
-     * NFM receiver; 1200 Bd: 12.5 kHz filter and the discriminator tap into multimon-ng in APRS
-     * mode. 9600 Bd: 20 kHz filter (deviation 3 kHz + 4.8 kHz signal + 2 kHz offset on each
-     * side) and the engine's own decoder.
+     * NFM receiver; 1200 Bd: 12.5 kHz filter (10 kHz on CB, whose channels are 10 kHz apart) and the
+     * discriminator tap into multimon-ng in APRS mode. 9600 Bd: 20 kHz filter (deviation 3 kHz +
+     * 4.8 kHz signal + 2 kHz offset on each side) and the engine's own decoder.
      */
     fun startAprs() {
         if (!ensureDevice(Function.APRS)) return
         switchTo(Function.APRS)
-        val baud = _aprsBaud.value
-        Engine.setDemod(Demod.NFM.id, if (baud == 9600) 20_000 else 12_500)
         Engine.setSquelch(-200f)
         Engine.setAudioMuted(true)  // the data bursts are loud and unpleasant
-        Engine.analogTune(_aprsFreq.value)
-        aprs.start(lastLocation(), baud)?.let { Engine.setPcmTap(it) }
+        aprsWidthSet = 0  // the receiver may have had another mode or width: set it anew
+        applyAprsTuning()
+        aprs.start(lastLocation(), _aprsBaud.value)?.let { Engine.setPcmTap(it) }
         RadioService.refresh(app)
     }
+
+    /**
+     * Filter and frequency of the running APRS receiver; the decoder is left as it is. The filter is
+     * set only when its width changes (crossing into or out of CB): setDemod rebuilds the receiver's
+     * filters, and a frame arriving during a drag would be cut.
+     */
+    private fun applyAprsTuning() {
+        val hz = _aprsFreq.value
+        val w = aprsWidth(hz, _aprsBaud.value)
+        if (w != aprsWidthSet) {
+            Engine.setDemod(Demod.NFM.id, w)
+            aprsWidthSet = w
+        }
+        Engine.analogTune(hz)
+    }
+
+    /** The width startAprs/applyAprsTuning last set (0: set it at the next tuning). */
+    private var aprsWidthSet = 0
+
+    /** Channel filter of the APRS receiver at [hz]. */
+    internal fun aprsWidth(hz: Long, baud: Int): Int = when {
+        baud == 9600 -> 20_000
+        hz in CB_PACKET_RANGE -> 10_000
+        else -> 12_500
+    }
+
+    /** CB radio (channels 1-80): 10 kHz raster. */
+    private val CB_PACKET_RANGE = 26_560_000L..27_410_000L
 
     // ------------------------------------------------------------------ Radiosondes (own RS41 decoder)
 
