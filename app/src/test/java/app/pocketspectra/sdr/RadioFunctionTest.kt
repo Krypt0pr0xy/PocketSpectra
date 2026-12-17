@@ -586,6 +586,44 @@ class RadioFunctionTest {
     }
 
     /**
+     * The engine's lowest stick centre for an R820T/R828D (its PLL does not lock below it) reaches
+     * the radio screen: the warning shows only with the centre below it, not while direct sampling
+     * takes over below 24 MHz, and not when the engine knows no limit (an older answer of two values).
+     */
+    @Test fun tunerLowestCentre() {
+        fake.answers["tunerFilter"] = { intArrayOf(-2, 0, 25_981_500, 25_313_500) }  // rtl_tcp, R820T at 1.92 MS/s
+        fake.answers["sampleRate"] = { 1_920_000 }
+        try {
+            start(Function.RADIO)
+            pump(400)
+            val v = Radio.tunerFilter.value!!
+            assertEquals(TunerFilter(-2, 0, 25_981_500, 25_313_500), v)
+            assert(v.deadAt(25_700_000, directSampling = false)) { "centre 25.7 MHz is below the limit" }
+            assert(!v.deadAt(25_981_500, directSampling = false) && !v.deadAt(27_115_000, directSampling = false)) { "at and above the limit" }
+            assert(!v.deadAt(20_000_000, directSampling = true)) { "direct sampling below 24 MHz" }
+            assert(v.deadAt(25_000_000, directSampling = true)) { "direct sampling is not used from 24 MHz up" }
+            assert(!v.deadAt(0, directSampling = false)) { "no centre yet" }
+            assert(!TunerFilter(-2, 0).deadAt(25_700_000, directSampling = false)) { "no limit known" }
+            // switching the tuner filter on can move the stick centre in the engine (a higher limit):
+            // the screen's centre follows at once, also through Fokus
+            val before = Radio.settings.value.tunerFilter
+            fake.answers["centerFrequency"] = { 26_206_500L }
+            Radio.updateSettings { it.copy(tunerFilter = !before) }
+            assertEquals(26_206_500L, Radio.analog.value.center)
+            fake.answers["centerFrequency"] = { 25_981_500L }
+            fake.answers["analogTune"] = { 25_981_500L }  // Fokus also retunes the radio on its new input
+            Radio.setFocus(!Radio.focus.value)
+            assertEquals(25_981_500L, Radio.analog.value.center)
+            Radio.setFocus(!Radio.focus.value)
+            Radio.updateSettings { it.copy(tunerFilter = before) }
+        } finally {
+            fake.answers.remove("centerFrequency"); fake.answers.remove("analogTune")
+            listOf("tunerFilter", "sampleRate").forEach { fake.answers.remove(it) }
+            Radio.stop(); idle()
+        }
+    }
+
+    /**
      * "Fokus" changes the sample rate (and with it the filter width): one acquisition per switch,
      * also when the engine's new width is seen a poll after the new rate; what is stored then is
      * the result, under the same key.

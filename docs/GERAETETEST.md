@@ -43,6 +43,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **V-18** NFM-Kanal fest: Stick läuft mit 240 kS/s (Spektrum 240 kHz breit), Ton sauber
 - [ ] **V-19** CW-Sender (z. B. Bake oder Amateurfunk auf Kurzwelle) einstellen, Morse-Decoder ein: Text und Tempo (WPM) erscheinen; neben dem Sender im Rauschen bleibt das Feld leer
 - [ ] **V-20** NFM-Kanal mit Fünftonfolge oder DTMF (z. B. Relais-Steuerung, Funkgerät mit Selektivruf), Tonsignale mit der passenden Norm ein: Folge erscheint mit Zeit und Frequenz, der Ton läuft ohne Aussetzer weiter; Frequenz wechseln oder Radio stoppen beendet die multimon-ng-Prozesse
+- [ ] **V-21** R820T-Stick (kein V4), Direct Sampling aus: 25,9 MHz einstellen, Rauschen und Linien wie auf 26,5 MHz (Stick-Mitte über etwa 26 MHz); 25,0 MHz: Hinweis „Unter … empfängt dieser Tuner nichts.“
 
 **Digital: DMR / dPMR / M17**
 - [ ] **D-01** DMR-Relais: Sprache verständlich, TG/ID/Farbcode angezeigt

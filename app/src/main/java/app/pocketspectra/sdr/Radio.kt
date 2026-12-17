@@ -220,8 +220,15 @@ fun dcsLabel(code: Int): String = "D%03d%s".format(kotlin.math.abs(code), if (co
  * The tuner's IF filter as the engine has set it: [state] 1 narrowed, 0 automatic (as wide as the
  * sample rate), -1 tuner without filter control, -2 rtl_tcp, -3 direct sampling, -4 playback,
  * -5 no stick, -6 the last write failed (width unknown); [widthHz] its width (0 = unknown).
+ * [lowestCentreHz]: an R820T/R828D (not a V4) receives nothing with the stick centre below it, its
+ * PLL does not lock there (0 = no such limit); the analog receiver keeps the centre above it for a
+ * station down to [lowestStationHz].
  */
-data class TunerFilter(val state: Int, val widthHz: Int)
+data class TunerFilter(val state: Int, val widthHz: Int, val lowestCentreHz: Int = 0, val lowestStationHz: Int = 0) {
+    /** True when the stick centre lies where the tuner receives nothing (direct sampling takes over below 24 MHz). */
+    fun deadAt(centerHz: Long, directSampling: Boolean): Boolean =
+        lowestCentreHz > 0 && centerHz in 1 until lowestCentreHz && !(directSampling && centerHz < 24_000_000)
+}
 
 /**
  * The engine's list of interference lines, five values per line: [hz, width Hz, level dBFS,
@@ -920,7 +927,7 @@ object Radio : UsbConnector.Listener {
         Engine.setDirectSampling(s.directSampling)
         Engine.setStereo(s.stereo)
         Engine.setDeemphasis(if (s.deemph75) 75f else 50f)
-        Engine.setTunerFilter(s.tunerFilter || _focus.value)
+        setTunerFilter(s.tunerFilter || _focus.value)
         Engine.setSpurFilter(s.spurFilter)
         Engine.setVolume(1f) // no in-app volume: the phone buttons set the level
         Engine.setNoiseReduction(_analog.value.nr)
@@ -1613,10 +1620,12 @@ object Radio : UsbConnector.Listener {
     private fun updateTunerFilter() {
         syncTunerWhole()
         val t = Engine.tunerFilter()
-        val v = TunerFilter(t.getOrElse(0) { 0 }, t.getOrElse(1) { 0 })
+        val v = TunerFilter(t.getOrElse(0) { 0 }, t.getOrElse(1) { 0 }, t.getOrElse(2) { 0 }, t.getOrElse(3) { 0 })
         if (v != _tunerFilter.value) {
             if (v.state >= 0 && v.widthHz != _tunerFilter.value?.widthHz)
                 AppLog.i("Tunerfilter ${v.widthHz / 1000} kHz (${if (v.state == 1) "eng" else "automatisch"})")
+            if (v.lowestCentreHz != (_tunerFilter.value?.lowestCentreHz ?: 0) && v.lowestCentreHz > 0)
+                AppLog.i("Tuner: kein Empfang mit der Stick-Mitte unter ${v.lowestCentreHz / 1000} kHz")
             _tunerFilter.value = v
         }
     }
@@ -1787,8 +1796,20 @@ object Radio : UsbConnector.Listener {
         _focus.value = on
         AppLog.i(if (on) "Fokus: nur das eingestellte Signal" else "Fokus aus: ganzes Spektrum")
         if (!Engine.loaded) return
-        Engine.setTunerFilter(_settings.value.tunerFilter || on)
+        setTunerFilter(_settings.value.tunerFilter || on)
         applyFocusInput()
+    }
+
+    /**
+     * Switches the tuner filter. Switched on, it can raise an R820T's lowest stick centre, and the
+     * engine then moves the stick centre of the radio itself: the screen's centre is read back.
+     */
+    private fun setTunerFilter(on: Boolean) {
+        Engine.setTunerFilter(on)
+        if (_function.value == Function.RADIO) {
+            val c = Engine.centerFrequency()
+            if (c > 0 && c != _analog.value.center) _analog.update { it.copy(center = c) }
+        }
     }
 
     /** Whether the running function takes the narrow input now (Fokus; never while the radio scans or in WFM). */
