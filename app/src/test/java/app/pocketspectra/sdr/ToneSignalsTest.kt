@@ -254,14 +254,88 @@ class ToneSignalsTest {
     /** An exit the runner caused (or that came with the engine closing the tap) leaves no error after the stop. */
     @Test fun runnerStopClearsTheError() {
         val tools = mutableListOf<FakeToneTool>()
-        val r = ToneSignalRunner { FakeToneTool().also { tools += it } }
+        val tasks = mutableListOf<() -> Unit>()
+        val r = ToneSignalRunner(later = { _, task -> tasks += task }) { FakeToneTool().also { tools += it } }
         r.start(setOf(ToneSystem.DTMF), 145_000_000)
-        tools[0].exit("multimon hat sich beendet (Code 0)")  // the engine closed the tap (stick unplugged)
+        // the engine closed the tap (stick unplugged): every restart ends at once
+        tools.last().exit("multimon hat sich beendet (Code 0)")
+        while (tasks.isNotEmpty()) {
+            tasks.removeAt(0)()
+            tools.last().exit("multimon hat sich beendet (Code 0)")
+        }
         assertEquals("multimon hat sich beendet (Code 0)", r.error.value)
         r.stop()
         assertEquals(null, r.error.value)
-        tools[0].exit("late")  // an exit after the stop is not reported
+        tools.last().exit("late")  // an exit after the stop is not reported, nor restarted
         assertEquals(null, r.error.value)
+        assertTrue(tasks.isEmpty())
+    }
+
+    /**
+     * A multimon-ng that ends by itself is started again on its FIFO after 1, 3 and 10 s, without
+     * touching the taps (the engine reconnects the FIFO when the new reader opens it); the error
+     * shows only once the tries are used up, and a process that ran for a minute gets them back.
+     */
+    @Test fun runnerRestartsAProcessThatEndedByItself() {
+        val tools = mutableListOf<FakeToneTool>()
+        val tasks = mutableListOf<Pair<Long, () -> Unit>>()
+        var now = 0L
+        val r = ToneSignalRunner({ now }, { ms, task -> tasks += ms to task }) { FakeToneTool().also { tools += it } }
+        r.start(setOf(ToneSystem.DTMF, ToneSystem.ZVEI1), 439_000_000)
+        val taps = fake.count("setPcmTaps")
+        val zveiArgs = tools[1].args
+        val crash = "multimon hat sich beendet (Code 139)"
+        for ((i, wait) in TONE_RESTART_DELAYS_MS.withIndex()) {
+            tools.last().exit(crash)
+            assertNull("no error while it is restarted", r.error.value)
+            assertEquals(wait, tasks.single().first)
+            tasks.removeAt(0).second()
+            assertEquals(3 + i, tools.size)
+            assertEquals("the same arguments and FIFO", zveiArgs, tools.last().args)
+            now += 5_000
+        }
+        assertEquals("the taps are left as they are", taps, fake.count("setPcmTaps"))
+        tools.last().line("ZVEI1: 12345")
+        assertEquals(listOf("12345"), r.log.value.map { it.text })
+        tools.last().exit(crash)
+        assertEquals("tries used up: the error shows", crash, r.error.value)
+        assertTrue(tasks.isEmpty())
+        // the other system ran on all the time
+        tools[0].line("DTMF: 7")
+        assertEquals(2, r.log.value.size)
+
+        // ran stably for a minute: the tries start afresh
+        tools[0].exit(crash)
+        tasks.removeAt(0).second()
+        now += TONE_RESTART_STABLE_MS
+        tools.last().exit(crash)
+        assertEquals(TONE_RESTART_DELAYS_MS[0], tasks.single().first)
+
+        // stopped before the wait is over: nothing is started
+        val made = tools.size
+        r.stop()
+        tasks.removeAt(0).second()
+        assertEquals(made, tools.size)
+        assertTrue(tools.all { it.stopped })
+        assertNull(r.error.value)
+    }
+
+    /** A restart that is coming up when the runner stops is thrown away. */
+    @Test fun runnerDropsARestartThatCameTooLate() {
+        val tools = mutableListOf<FakeToneTool>()
+        val tasks = mutableListOf<() -> Unit>()
+        lateinit var r: ToneSignalRunner
+        r = ToneSignalRunner(later = { _, task -> tasks += task }) {
+            FakeToneTool().also { t -> if (tools.size == 1) t.beforeStart = { r.stop() }; tools += t }
+        }
+        r.start(setOf(ToneSystem.DTMF), 439_000_000)
+        tools[0].exit("multimon hat sich beendet (Code 1)")
+        tasks.single()()
+        assertEquals(2, tools.size)
+        assertTrue(tools[1].stopped)
+        assertEquals(null, r.runningSystems())
+        tools[1].line("DTMF: 1")
+        assertEquals(0, r.log.value.size)
     }
 
     @Test fun runnerLeavesNothingWhenAStartFails() {
