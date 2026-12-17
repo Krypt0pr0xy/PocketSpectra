@@ -93,8 +93,13 @@ private fun CountsCard(st: Hdlc4800Stats) {
             NetInfoRow(tr("Rahmen mit gültiger FCS"), "${st.frames}")
             NetInfoRow(tr("Rahmen pro Sekunde"), one(st.perSecond))
             if (st.frames > 0) {
-                val common = st.commonLengths().joinToString(", ") { (octets, n) -> "$octets: ${(100 * n / st.frames)} %" }
-                NetInfoRow(tr("Länge in Oktetten (mit FCS)"), "${st.minOctets}–${st.maxOctets} ($common)")
+                NetInfoRow(tr("Länge in Oktetten (mit FCS)"), "${st.minOctets}–${st.maxOctets}")
+                // the most frequent lengths on a line of their own: octets and share of the frames
+                Text(
+                    st.commonLengths().joinToString("  ·  ") { (octets, n) -> "$octets:\u00a0${100 * n / st.frames}\u00a0%" },
+                    color = TextDim, fontSize = Type.Hint, modifier = Modifier.fillMaxWidth(),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                )
                 NetInfoRow(tr("Zeitraster"), st.gridMs?.let { one(it) + " ms" } ?: tr("kein festes Raster"))
                 NetInfoRow(
                     tr("Modulation"),
