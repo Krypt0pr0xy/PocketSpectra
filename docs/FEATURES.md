@@ -34,6 +34,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **Auto-Feinabstimmung (AFC)** und Einrasten beim Tippen.
 - **Rauschunterdrückung** in drei Stufen (Leicht, Mittel, Stark).
 - **Morse-Decoder** bei CW: schreibt den Text mit und zeigt das Tempo (WPM).
+- **CB-Funk** in NFM mit 10 kHz Bandbreite (Kanalraster) und auf ±2 kHz Hub abgestimmter Lautstärke, so laut wie andere FM-Kanäle.
 - **Tonsignale** bei NFM: DTMF, Fünftonfolgen (ZVEI1/2/3, DZVEI, PZVEI, CCIR, EEA, EIA) und Doppeltöne (TR-BOS), einzeln oder mehrere zugleich; Liste mit Zeit, Frequenz, Norm und Folge, auch beim Scannen.
 - **Aufnahme** als WAV.
 - Frequenz eingeben per Tastenfeld, Ziffern wischen, Pfeiltasten oder Tippen und Ziehen im Spektrum.
@@ -50,7 +51,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **Scanner** über das sichtbare Spektrum, die Speicherkanäle, ein Band oder einen freien Bereich.
 - Schwelle automatisch (Signaldetektor) oder von Hand; Nachlauf. Störträger (z. B. Oberwellen des Stick-Quarzes): unmodulierte Kanäle werden beim zweiten Besuch gesperrt; bei Sonden- und Kanalsuche wird ein Kanal, dessen Prüfung wiederholt scheitert, einige Minuten übersprungen und dann wieder geprüft.
 - Bedienleiste mit Stopp, Weiter, Halten und Sperren; Trefferliste mit „Speichern“.
-- Schnellwahl der Bänder.
+- Schnellwahl der Bänder; nur die Einträge unter 24 MHz brauchen einen KW-fähigen Stick, CB-Funk (27 MHz) geht mit jedem.
 
 ## DAB+
 

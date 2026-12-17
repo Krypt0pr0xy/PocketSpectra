@@ -578,6 +578,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     sqOpen_.store(open);
 
     const float nfmScale = (float)kAudioRate / (2 * kPi * 5000.f) * 0.5f;
+    const float nfmGain = nfmAudioGain_.load(std::memory_order_relaxed);  // speaker only (setNfmDeviation)
     const bool tap = tapOn_.load() && demod_ == Demod::NFM;
     if (tap && tapIn_.size() < m) tapIn_.resize(m);
     const bool muted = audioMuted_.load();
@@ -670,6 +671,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
         }
         if (audioTapOn_.load(std::memory_order_relaxed)) audioTapTmp_.push_back(tapRaw ? pre : y);  // decoders get it unfiltered
         y = nr_.step(y);
+        if (demod_ == Demod::NFM) y *= nfmGain;
         if (!open || muted || !toneOk) y = 0;
         stereoOut_[2 * i] = y;
         stereoOut_[2 * i + 1] = y;

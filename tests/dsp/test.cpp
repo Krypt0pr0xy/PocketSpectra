@@ -44,6 +44,27 @@ int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
     for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
     double s=tonePower(ao.L,1000,48000,12000), tot=rms(ao.L,12000)*sqrt(2);
     printf("NFM: 1kHz=%.3f total=%.3f  signal=%.1f dB\n", s, tot, rx.signalDb()); }
+  // ---- CB FM (ETSI EN 300 433: +-2 kHz on a 10 kHz raster): the speaker scale for 2 kHz brings it
+  //      to the level of 5 kHz FM elsewhere; the 10 kHz filter keeps the neighbour channel out
+  {
+    auto fm=[&](double dev, double neighbour, int bw, float scaleHz, double* sinad){
+      AudioOut ao; AnalogRx rx(ao); rx.setOffset(250000); rx.setDemod(Demod::NFM,bw); rx.setNfmDeviation(scaleHz);
+      double ph=0, ph2=0;
+      auto b=gen(1.5,fs,[&](double t){ ph+=2*M_PI*(250000+dev*sin(2*M_PI*1000*t))/fs; ph2+=2*M_PI*(260000+dev*sin(2*M_PI*1700*t))/fs;
+        return std::complex<float>(0.1*cos(ph)+neighbour*cos(ph2), 0.1*sin(ph)+neighbour*sin(ph2)); });
+      for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
+      double s=tonePower(ao.L,1000,48000,24000), tot=rms(ao.L,24000);
+      if (sinad) *sinad=20*log10(tot/sqrt(std::max(tot*tot-s*s/2,1e-12)));
+      return s; };
+    const bool bands = nfmDeviationAt(27'065'000)==2000 && nfmDeviationAt(26'565'000)==2000 && nfmDeviationAt(27'405'000)==2000
+      && nfmDeviationAt(26'550'000)==5000 && nfmDeviationAt(27'420'000)==5000 && nfmDeviationAt(446'006'250)==5000 && nfmDeviationAt(145'500'000)==5000;
+    double ref=fm(5000,0,12500,5000,nullptr), old=fm(2000,0,12500,5000,nullptr), cb=fm(2000,0,10000,nfmDeviationAt(27'065'000),nullptr);
+    double s10=0, s12=0, clean=0; fm(2000,0.1,10000,2000,&s10); fm(2000,0.1,12500,2000,&s12); fm(2000,0,10000,2000,&clean);
+    printf("CB FM 2 kHz: %.1f dB under 5 kHz FM on the 5 kHz scale, %+.1f dB on the CB scale; SINAD %.1f dB alone, "
+           "neighbour 10 kHz away at the same level: %.1f dB in 10 kHz, %.1f dB in 12.5 kHz\n",
+           20*log10(ref/old), 20*log10(cb/ref), clean, s10, s12);
+    if (!bands || std::fabs(20*log10(cb/ref))>0.5 || clean<30 || s10<s12+6) { printf("FAIL CB FM: Pegel, Bereich oder Nachbarkanal\n"); g_fail++; }
+  }
   // ---- AM 80% with 800 Hz
   { AudioOut ao; AnalogRx rx(ao); rx.setOffset(-250000); rx.setDemod(Demod::AM,8000);
     auto b=gen(1.0,fs,[&](double t){ double a=0.3*(1+0.8*sin(2*M_PI*800*t)); double w=2*M_PI*-250000*t; return std::complex<float>(a*cos(w),a*sin(w)); });
@@ -87,6 +108,6 @@ int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
     for (float v : ao.L) if (!std::isfinite(v)) { bad++; break; }
   }
   printf("%s Filterbreite 0 in NFM/AM/USB/LSB/CW: %d Betriebsarten mit NaN\n", bad ? "FAIL" : "OK  ", bad);
-  if (!g_fail && !bad) printf("OK   Stereo-Trennung über 30 dB, Seiten richtig; USB unterdrückt die Gegenseite\n");
+  if (!g_fail && !bad) printf("OK   Stereo-Trennung über 30 dB, Seiten richtig; USB unterdrückt die Gegenseite; CB-FM so laut wie 5-kHz-FM\n");
   return (bad || g_fail) ? 1 : 0;
 }

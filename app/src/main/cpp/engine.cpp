@@ -485,6 +485,7 @@ int64_t Engine::analogTune(int64_t hz) {
         analog.voiceRetuned();
     }
     analogTuned_ = hz;
+    analog.setNfmDeviation(nfmDeviationAt(hz));
     if (dev_ && dev_->fixedCenter()) {  // playback: the recorded band stays, only the NCO moves
         center_ = dev_->fixedCenterHz();
         analog.setStickCenter(center_);
