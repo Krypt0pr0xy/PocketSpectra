@@ -30,7 +30,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - Modulationen **WFM (UKW-Stereo), NFM, AM, AM-Sync, USB, LSB, CW, DSB**; die App schlägt die passende Modulation zum Band vor.
 - **RDS**: Sendername (meist nach unter 1 s), Radiotext, Programmart, Verkehrsfunk (TP/TA), Alternativfrequenzen, Senderzeit.
 - UKW mit automatischer Bandbreite, festen Breiten und weicher Stereo-Überblendung; Deemphasis 50/75 µs.
-- **Rauschsperre** für alle Modulationen (hält einen schwankenden Träger 0,2 s lang offen, schliesst aber sofort, wenn er weg ist), mit **CTCSS** (50 Töne) und **DCS** (104 Codes); ein gehörter Ton lässt sich übernehmen und hält auch bei lauter Sprache.
+- **Rauschsperre** für alle Modulationen (bei NFM und AM hält sie einen schwankenden Träger 0,2 s lang offen, schliesst aber sofort, wenn er weg ist), mit **CTCSS** (50 Töne) und **DCS** (104 Codes); ein gehörter Ton lässt sich übernehmen und hält auch bei lauter Sprache.
 - **Auto-Feinabstimmung (AFC)** und Einrasten beim Tippen.
 - **Rauschunterdrückung** in drei Stufen (Leicht, Mittel, Stark).
 - **Morse-Decoder** bei CW: schreibt den Text mit und zeigt das Tempo (WPM).

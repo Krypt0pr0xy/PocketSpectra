@@ -570,11 +570,14 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     if (vdl2On_.load(std::memory_order_relaxed)) vdl2.feed(nar_.data(), m);
     if (iqSink_) iqSink_(nar_.data(), m);
 
-    // squelch with 3 dB hysteresis and a hang time: a slow dip under the threshold (a carrier fading
-    // as its source moves) closes only once it lasted kSqHang. A carrier that is gone closes at once,
-    // so the tail after a transmission stays as it was: the level falls kSqStepDb or more under its
-    // own recent level (sqRef_, ~150 ms) in a block or two, or lies kSqDropDb under the threshold,
-    // or (NFM, AM, AM-Sync) the signal detector sees no carrier any more
+    // squelch with 3 dB hysteresis and, in NFM, AM and AM-Sync, a hang time: a slow dip under the
+    // threshold (a carrier fading as its source moves) closes only once it lasted kSqHang. Only
+    // where the signal detector can tell a carrier from noise: with a threshold close to the noise
+    // floor, noise alone crosses it again and again and would keep a hang from ever ending. A
+    // carrier that is gone closes at once, so the tail after a transmission stays as it was: the
+    // detector's last 50 ms show no carrier (quality under 0.5), the level falls kSqStepDb or more
+    // under its own recent level (sqRef_, ~150 ms) in a block or two, or lies kSqDropDb under the
+    // threshold. USB, LSB, CW and DSB close at the first block under the threshold, as before.
     float sq = squelchDb_.load();
     bool open = sqOpen_.load();
     if (!open) {
@@ -582,10 +585,11 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     } else {
         if (db >= sq - 1.5f) {
             sqBelow_ = 0;
+        } else if (det_.kind() == SignalDetector::kNone) {
+            open = false;
         } else {
             sqBelow_ += (int64_t)m;
-            const bool gone = db < sqRef_ - kSqStepDb || db < sq - 1.5f - kSqDropDb
-                || (det_.kind() != SignalDetector::kNone && !det_.present());
+            const bool gone = det_.quality() < 0.5f || db < sqRef_ - kSqStepDb || db < sq - 1.5f - kSqDropDb;
             if (gone || sqBelow_ >= kSqHang) open = false;
         }
         sqRef_ += (float)m / ((float)m + 0.15f * kAudioRate) * (db - sqRef_);

@@ -356,7 +356,7 @@ private:
     // squelch hang time (processNarrow)
     static constexpr int64_t kSqHang = kAudioRate / 5;  // squelch hang time, 200 ms
     static constexpr float kSqDropDb = 8.f;  // this far under the close threshold: carrier gone
-    static constexpr float kSqStepDb = 6.f;  // this far under the recent level: carrier gone
+    static constexpr float kSqStepDb = 5.f;  // this far under the recent level: carrier gone
     int64_t sqBelow_ = 0;  // samples the open squelch has been under its close threshold
     float sqRef_ = -120.f;  // the open squelch's recent level
 };
