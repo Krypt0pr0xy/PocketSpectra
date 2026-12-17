@@ -2797,7 +2797,7 @@ object Radio : UsbConnector.Listener {
         val name = p.nameDe.trim()
         if (name.isEmpty() || BAND_PRESETS.any { it.nameDe == name || it.name == name }) return false
         if (userPresetNameTaken(name, old)) return false
-        val n = p.copy(nameDe = name, hintDe = p.hintDe.trim(), custom = true, hf = p.freq < 24_000_000)
+        val n = p.copy(nameDe = name, hintDe = p.hintDe.trim(), custom = true)
         val list = _userPresets.value
         val at = list.indexOfFirst { it.nameDe == (old?.nameDe ?: name) }
         val rest = list.filter { it.nameDe != name && it.nameDe != old?.nameDe }

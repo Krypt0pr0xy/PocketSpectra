@@ -453,7 +453,7 @@ fun presetsFromJson(json: String): List<BandPreset> {
             BandPreset(
                 o.getString("name"), o.optString("hint", ""), o.getLong("freq"), d,
                 o.optInt("step", 12_500).coerceAtLeast(1), o.optInt("bw", d.defaultBandwidth),
-                hf = o.getLong("freq") < 24_000_000, custom = true,
+                custom = true,
                 decoder = o.optString("decoder", "").ifEmpty { null },
             )
         }.getOrNull()

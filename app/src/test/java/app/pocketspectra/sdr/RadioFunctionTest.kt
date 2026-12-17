@@ -1041,7 +1041,7 @@ class RadioFunctionTest {
         val p = app.pocketspectra.data.BandPreset("POCSAG", "", 147_325_000, Demod.NFM, 12_500, custom = true, decoder = "PAGER")
         assertEquals(true, Radio.saveUserPreset(p))
         assertEquals("stored with its decoder", "PAGER", Radio.prefs.userPresets.single().decoder)
-        assertEquals("JSON keeps the decoder", p.copy(hf = false), app.pocketspectra.data.presetsFromJson(app.pocketspectra.data.presetsToJson(listOf(p))).single())
+        assertEquals("JSON keeps the decoder", p, app.pocketspectra.data.presetsFromJson(app.pocketspectra.data.presetsToJson(listOf(p))).single())
         assertEquals("old entries without decoder are analog", null, app.pocketspectra.data.presetsFromJson("""[{"name":"A","freq":145500000}]""").single().decoder)
         assertEquals("no analog band favourite", null, app.pocketspectra.ui.bandFavorite("band:POCSAG"))
         Radio.setPagerFreq(439_987_500)
