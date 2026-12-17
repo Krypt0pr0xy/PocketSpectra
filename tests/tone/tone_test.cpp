@@ -400,7 +400,10 @@ int main() {
         const int afterDemod = r.heardCtcss();
         CHECK(before == 3 && afterTune < 0 && afterDemod < 0, "nach Neustart/Umschalten kein alter Ton: vorher %.1f Hz, nach setOffset %d, nach AM und zurück zu NFM %d",
               before >= 0 ? ToneSquelch::kTones[before] : 0.f, afterTune, afterDemod);
-        // receiver noise for a minute: no tone in any 0.2 s snapshot
+        // receiver noise for a minute: no tone in any 0.2 s snapshot. Main's detector passes this
+        // too (white noise never makes a line strong enough); it guards against the carrier rule
+        // or the clearing above letting something through, the rule itself is checked by the
+        // detector-alone case above (no quieting: never; main finds that tone)
         r.setOffset(off);
         int noisy = 0;
         for (int k = 0; k < 300; k++) { feed(0.2, -99, 0, 0); noisy += r.heardCtcss() >= 0; }
