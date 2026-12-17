@@ -36,7 +36,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **Rauschunterdrückung** in drei Stufen (Leicht, Mittel, Stark).
 - **Morse-Decoder** bei CW: schreibt den Text mit und zeigt das Tempo (WPM).
 - **CB-Funk** in NFM mit 10 kHz Bandbreite (Kanalraster) und auf ±2 kHz Hub abgestimmter Lautstärke, so laut wie andere FM-Kanäle.
-- **Tonsignale** bei NFM: DTMF, Fünftonfolgen (ZVEI1/2/3, DZVEI, PZVEI, CCIR, EEA, EIA) und Doppeltöne (TR-BOS), einzeln oder mehrere zugleich; Liste mit Zeit, Frequenz, Norm und Folge, auch beim Scannen.
+- **Tonsignale** bei NFM: DTMF, Fünftonfolgen (ZVEI1/2/3, DZVEI, PZVEI, CCIR, EEA, EIA) und Doppeltöne (TR-BOS), einzeln oder mehrere zugleich; Liste mit Zeit, Frequenz, Norm und Folge (der Wiederholton als die Ziffer davor), auch beim Scannen; auf Wunsch bleibt der Ton stumm bis zur eigenen Adresse oder zum DTMF-Code (Selektivruf-Sperre).
 - **Aufnahme** als WAV.
 - Frequenz eingeben per Tastenfeld, Ziffern wischen, Pfeiltasten oder Tippen und Ziehen im Spektrum.
 

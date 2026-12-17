@@ -242,4 +242,6 @@ object NativeSdr {
     external fun setPagerChannels(hz: LongArray, fifos: Array<String>)
     external fun pagerLevels(): FloatArray
     external fun setAudioMuted(muted: Boolean)
+    /** Selcall/DTMF squelch: true keeps the NFM speaker silent (taps and decoders go on), apart from [setAudioMuted]. */
+    external fun setCallSquelch(closed: Boolean)
 }

@@ -96,6 +96,149 @@ class ToneSignalsTest {
         assertEquals("FCE", parseToneLine(ToneSystem.ZVEI1, "ZVEI1: FCE"))
     }
 
+    /** The repeat tone (E) becomes the digit before it; the raw digits stay in the entry. */
+    @Test fun repeatToneIsExpanded() {
+        for (s in ToneSystem.entries.filter { it != ToneSystem.DTMF && it != ToneSystem.DUALTONE }) {
+            assertEquals(s.name, "12245", expandRepeatTone(s, "12E45"))
+            assertEquals(s.name, "11111", expandRepeatTone(s, "1E1E1"))
+            assertEquals(s.name, "1000", expandRepeatTone(s, "10E0"))
+            assertEquals(s.name, "AA3", expandRepeatTone(s, "AE3"))  // also after a special tone
+            assertEquals(s.name, "E12", expandRepeatTone(s, "E12"))  // nothing before it: stays
+            assertEquals(s.name, "12345", expandRepeatTone(s, "12345"))
+        }
+        // DTMF has no repeat tone, the dual tones no digits: untouched
+        assertEquals("1EE", expandRepeatTone(ToneSystem.DTMF, "1EE"))
+        assertEquals("fs4,fs5", expandRepeatTone(ToneSystem.DUALTONE, "fs4,fs5"))
+        val e = addToneEntry(emptyList(), 1, 446_000_000, ToneSystem.ZVEI1, "12E45").single()
+        assertEquals("12E45", e.text)
+        assertEquals("12245", e.digits)
+    }
+
+    /**
+     * The repeat tone sits at E in each of multimon-ng's tables (ZVEI1 2600 Hz, ZVEI2/ZVEI3 970 Hz,
+     * DZVEI 2400 Hz, CCIR/EEA 2110 Hz, EIA 459 Hz). PZVEI's table has 2400 Hz at E (and at 0 too,
+     * so neither decodes); charts give its repeat tone as 2600 Hz.
+     */
+    @Test fun repeatToneIsAtEInMultimonsTables() {
+        val repeatHz = mapOf(
+            ToneSystem.ZVEI1 to 2600, ToneSystem.ZVEI2 to 970, ToneSystem.ZVEI3 to 970, ToneSystem.DZVEI to 2400,
+            ToneSystem.PZVEI to 2400, ToneSystem.CCIR to 2110, ToneSystem.EEA to 2110, ToneSystem.EIA to 459,
+        )
+        for ((s, hz) in repeatHz) {
+            val src = File("../third_party/multimon-ng/demod_${s.id.lowercase()}.c").readText()
+            val table = Regex("_freq\\[16\\] = \\{([^}]*)\\}").find(src)!!.groupValues[1]
+            val freqs = Regex("PHINC\\((\\d+)\\)").findAll(table).map { it.groupValues[1].toInt() }.toList()
+            assertEquals(s.name, 16, freqs.size)
+            assertEquals(s.name, hz, freqs["${s.repeatDigit}".toInt(16)])
+        }
+    }
+
+    // Selcall/DTMF squelch. The addresses and codes are made up.
+
+    @Test fun callCodeIsNormalized() {
+        assertEquals("12A45", normalizeToneCall(" 12a-45 "))
+        assertEquals("*0815#", normalizeToneCall("*0815#"))
+        assertEquals("", normalizeToneCall("xyz"))
+        assertEquals(TONE_CALL_MAX, normalizeToneCall("1".repeat(40)).length)
+    }
+
+    @Test fun callMatchesTheOwnAddressOrCode() {
+        fun e(s: ToneSystem, t: String) = ToneEntry(0, 0, 446_000_000, s, t)
+        assertTrue(toneCallMatches(e(ToneSystem.ZVEI1, "12345"), "12345"))
+        assertTrue("dialled: the repeat tone expanded", toneCallMatches(e(ToneSystem.ZVEI1, "12E45"), "12245"))
+        assertTrue("typed as sent", toneCallMatches(e(ToneSystem.CCIR, "12E45"), "12E45"))
+        assertTrue("a tone heard before the call", toneCallMatches(e(ToneSystem.EEA, "712345"), "12345"))
+        assertTrue(toneCallMatches(e(ToneSystem.DTMF, "*0815#"), "0815"))
+        assertTrue(!toneCallMatches(e(ToneSystem.ZVEI1, "12346"), "12345"))
+        assertTrue(!toneCallMatches(e(ToneSystem.ZVEI1, "1234"), "12345"))
+        assertTrue(!toneCallMatches(e(ToneSystem.DTMF, "081"), "0815"))  // not yet all keys
+        assertTrue(!toneCallMatches(e(ToneSystem.DUALTONE, "fs4,fs5"), "4"))
+        assertTrue(!toneCallMatches(e(ToneSystem.ZVEI1, "12345"), ""))
+    }
+
+    /** A code none of the chosen systems can decode would never open the call squelch. */
+    @Test fun callCodeMustBeDecodable() {
+        assertTrue(toneCallPossible(setOf(ToneSystem.ZVEI1), "12E45"))
+        assertTrue(toneCallPossible(setOf(ToneSystem.DTMF), "*0815#"))
+        assertTrue(!toneCallPossible(setOf(ToneSystem.DUALTONE), "12345"))
+        assertTrue(!toneCallPossible(setOf(ToneSystem.ZVEI1, ToneSystem.CCIR), "*12"))
+        assertTrue(!toneCallPossible(setOf(ToneSystem.DTMF), "E12"))
+        assertTrue(!toneCallPossible(setOf(ToneSystem.DTMF), "F12"))
+        assertTrue(!toneCallPossible(setOf(ToneSystem.PZVEI), "10234"))  // PZVEI never decodes 0
+        assertTrue(toneCallPossible(setOf(ToneSystem.DTMF, ToneSystem.ZVEI1), "*12"))
+        assertTrue(!toneCallPossible(emptySet(), "12345"))
+        assertTrue(!toneCallPossible(setOf(ToneSystem.ZVEI1), ""))
+    }
+
+    /** A steady carrier without speech (a spur, an idle repeater) closes it after a while; speech in between keeps it. */
+    @Test fun callSquelchClosesOnAnIdleCarrier() {
+        var now = 0L
+        val q = CallSquelch { now }
+        val f = 446_006_250L
+        assertTrue(q.heard(ToneEntry(0, 0, f, ToneSystem.ZVEI1, "12345"), "12345"))
+        assertTrue(q.update(f, carrier = true, idle = true))
+        now += CALL_IDLE_MS - 1
+        assertTrue(q.update(f, carrier = true, idle = true))
+        assertTrue("speech restarts the idle time", q.update(f, carrier = true, idle = false))
+        now += CALL_IDLE_MS - 1
+        assertTrue(q.update(f, carrier = true, idle = true))
+        now += CALL_IDLE_MS
+        assertTrue(!q.update(f, carrier = true, idle = true))
+    }
+
+    /** Silent until the own call, open for the rest of its carrier on its channel, fading gaps kept. */
+    @Test fun callSquelchOpensForTheCallAndClosesAfterTheCarrier() {
+        var now = 1_000L
+        val q = CallSquelch { now }
+        val f = 446_006_250L
+        assertTrue("closed before any call", !q.update(f, carrier = true))
+        assertTrue(!q.heard(ToneEntry(0, 0, f, ToneSystem.ZVEI1, "54321"), "12345"))
+        assertTrue(!q.update(f, carrier = true))
+        assertTrue(q.heard(ToneEntry(0, 0, f, ToneSystem.ZVEI1, "12345"), "12345"))
+        assertTrue(q.update(f, carrier = true))
+        now += 60_000
+        assertTrue("a long call stays open", q.update(f, carrier = true))
+        now += CALL_HANG_MS - 1
+        assertTrue("a gap shorter than the hang", q.update(f, carrier = false))
+        assertTrue(q.update(f, carrier = true))
+        now += CALL_HANG_MS
+        assertTrue("closed once the carrier is gone for the hang", !q.update(f, carrier = false))
+        assertTrue("and stays closed for the next transmission", !q.update(f, carrier = true))
+
+        // another channel (tuned by hand or the scanner moving on) closes at once
+        assertTrue(q.heard(ToneEntry(0, 0, f, ToneSystem.DTMF, "*0815#"), "0815"))
+        assertTrue(q.update(f, carrier = true))
+        assertTrue(!q.update(f + 12_500, carrier = true))
+        assertTrue(!q.update(f, carrier = true))
+        assertTrue(q.heard(ToneEntry(0, 0, f, ToneSystem.DTMF, "0815"), "0815"))
+        assertTrue("between two channels of the scanner", !q.update(null, carrier = false))
+        assertTrue(q.heard(ToneEntry(0, 0, f, ToneSystem.DTMF, "0815"), "0815"))
+        q.reset()
+        assertTrue(!q.update(f, carrier = true))
+    }
+
+    /** The runner hands over every new entry, and a DTMF entry each time a key joins it. */
+    @Test fun runnerHandsOverEachEntry() {
+        val tools = mutableListOf<FakeToneTool>()
+        val r = ToneSignalRunner { FakeToneTool().also { tools += it } }
+        val seen = mutableListOf<String>()
+        r.onEntry = { seen += "${it.system.id}:${it.text}" }
+        r.start(setOf(ToneSystem.DTMF, ToneSystem.ZVEI1), 439_000_000)
+        for (k in "0815") tools[0].line("DTMF: $k")
+        tools[1].line("ZVEI1: 12E45")
+        tools[1].line("ZVEI1: 9")  // too short: no entry
+        assertEquals(listOf("DTMF:0", "DTMF:08", "DTMF:081", "DTMF:0815", "ZVEI1:12E45"), seen)
+        r.stop()
+    }
+
+    @Test fun callCodeIsStored() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        Prefs(ctx).toneCall = "12345"
+        assertEquals("12345", Prefs(ctx).toneCall)
+        Prefs(ctx).toneCall = ""
+        assertEquals("", Prefs(ctx).toneCall)
+    }
+
     @Test fun argumentsPerSystem() {
         assertEquals(listOf("-q", "-t", "raw", "-a", "ZVEI1", "/c/f"), toneArgs(ToneSystem.ZVEI1, "/c/f"))
         assertEquals(listOf("-q", "-t", "raw", "-a", "DTMF", "/c/f"), toneArgs(ToneSystem.DTMF, "/c/f"))
