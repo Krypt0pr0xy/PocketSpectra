@@ -26,10 +26,37 @@ enum class ToneSystem(val id: String) {
 
     /** Name shown in the app: the standard's name, the dual tones in words. */
     val label: String get() = if (this == DUALTONE) tr("Doppelton") else id
+
+    /**
+     * The set's repeat tone as multimon-ng prints it, null for DTMF and the dual tones. A digit
+     * sent twice in a row would be one long tone, so the second one is sent as the repeat tone:
+     * ZVEI1 12245 goes on air as 12E45. In multimon-ng's tables (demod_zvei1.c to demod_eia.c)
+     * it is E in every set, as in the standards: ZVEI1 2600 Hz, ZVEI2 and ZVEI3 970 Hz, DZVEI
+     * 2400 Hz, CCIR and EEA 2110 Hz, EIA 459 Hz. PZVEI's is 2600 Hz in the standard, but
+     * multimon-ng's table has 2400 Hz at E as well as at 0, so it never decodes either.
+     */
+    val repeatDigit: Char? get() = if (this == DTMF || this == DUALTONE) null else 'E'
 }
 
-/** One decoded sequence: first and last tone ([time], [last]), channel, system and the digits. */
-data class ToneEntry(val time: Long, val last: Long, val freqHz: Long, val system: ToneSystem, val text: String)
+/**
+ * [digits] as dialled: each repeat tone of [system] becomes the digit before it (ZVEI1 12E45 ->
+ * 12245, 1E1E1 -> 11111). A repeat tone at the start has no digit before it and stays.
+ */
+fun expandRepeatTone(system: ToneSystem, digits: String): String {
+    val rep = system.repeatDigit ?: return digits
+    val out = StringBuilder(digits.length)
+    for (c in digits) out.append(if (c == rep && out.isNotEmpty()) out.last() else c)
+    return out.toString()
+}
+
+/**
+ * One decoded sequence: first and last tone ([time], [last]), channel, system and the digits as
+ * multimon-ng printed them ([text]); [digits] is what is shown.
+ */
+data class ToneEntry(val time: Long, val last: Long, val freqHz: Long, val system: ToneSystem, val text: String) {
+    /** The digits as dialled, the repeat tone expanded ([expandRepeatTone]). */
+    val digits: String get() = expandRepeatTone(system, text)
+}
 
 /**
  * Selcall sequences shorter than this are dropped: multimon-ng prints every tone it hears, also
@@ -40,7 +67,7 @@ const val SELCALL_MIN_TONES = 3
 /**
  * Reads one output line of a multimon-ng running [system] alone: "DTMF: 5" (one line per key),
  * "ZVEI1: 12E45" (one line per sequence, one hex digit per tone as in the set's table; E is the
- * repeat tone in most sets) or "DUALTONE: fs4,fs5". Returns the digits, null for anything else
+ * repeat tone, see [ToneSystem.repeatDigit]) or "DUALTONE: fs4,fs5". Returns the digits, null for anything else
  * and for selcall sequences shorter than [SELCALL_MIN_TONES].
  */
 fun parseToneLine(system: ToneSystem, line: String): String? {
