@@ -3,7 +3,8 @@
 // discriminator output (48 kHz) and opens the audio only for the selected one.
 //   CTCSS: one of 50 tones 67.0-254.1 Hz. Lowpass 300 Hz, every 48th sample (1 kHz), Goertzel
 //          over 0.4 s (Hann) for every tone, every 0.1 s. To open, the strongest tone must hold
-//          most of the sub-audio power, two hits in a row. Once open, the tone only has to stand
+//          most of the sub-audio power, two hits in a row, and the receiver's noise measurement
+//          must have seen quieting (a carrier) in each hit's step or the one before. Once open, the tone only has to stand
 //          out from its neighbours and the median (loud speech has its fundamental in the same
 //          range and pushes the share far down for a few tenths of a second), and it closes after
 //          seven misses in a row. Three hard misses close as before: while the carrier squelch is
@@ -233,21 +234,25 @@ private:
         // bestP = A^2 kWin^2 / 16 with the Hann window, times the lowpasses' gain at the tone
         bool tone = best >= 0 && tot > 1e-12f && bestP > 0.05f * tot * kWin / 3 && bestP > 30.f * other[no / 2] && bestP >= minToneP_ * lpGain_[best];
         int found = tone ? best : -1;
-        if (found >= 0 && found == cand_) {
-            hits_ = std::min(hits_ + 1, 100);
-        } else {
-            cand_ = found;
-            hits_ = found >= 0 ? 1 : 0;
-        }
-        // the carrier squelch closed since the last decision: the hold has to be earned again
-        if (carrierLost_) confirmed_ = false;
-        carrierLost_ = false;
         // noise without quieting (no carrier, also with the carrier squelch fully open) before this
         // decision and the one before: no hold, a hard miss. One such step alone is a fade, as a
         // carrier at the edge of the range shows them every few seconds, and only stops the hold.
         const bool noise = noiseSeen_ && noisePrev_, noiseNow = noiseSeen_;
         noisePrev_ = noiseSeen_;
         noiseSeen_ = false;
+        // the opening rule counts only with a carrier: not in a step that, like the one before it,
+        // saw no quieting (the hold's hard miss). Without a carrier the discriminator gives noise
+        // whatever lines it carries; one such step alone is a fade of a weak carrier, as before.
+        const int opening = noise ? -1 : found;
+        if (opening >= 0 && opening == cand_) {
+            hits_ = std::min(hits_ + 1, 100);
+        } else {
+            cand_ = opening;
+            hits_ = opening >= 0 ? 1 : 0;
+        }
+        // the carrier squelch closed since the last decision: the hold has to be earned again
+        if (carrierLost_) confirmed_ = false;
+        carrierLost_ = false;
         if (ctcss_ < 0) {
             if (hits_ >= 2) take(cand_, pw);
             return;

@@ -919,6 +919,20 @@ class RadioFunctionTest {
         }
     }
 
+    /** The tone heard in the last run is not shown on the next start: the poll fills it from the new station. */
+    @Test fun heardToneIsClearedOnAStart() {
+        fake.answers["toneHeard"] = { intArrayOf(-1, 0) }  // the engine: nothing heard yet
+        Radio.setDemod(Demod.NFM)
+        start(Function.RADIO)
+        set(Radio, "_toneHeard", ToneHeard(3, 0))  // 74.4 Hz, heard before
+        Radio.stop(); idle()
+        assertEquals(ToneHeard(), Radio.toneHeard.value)
+        set(Radio, "_toneHeard", ToneHeard(3, 0))
+        start(Function.RADIO)
+        assertEquals(ToneHeard(), Radio.toneHeard.value)
+        fake.answers.remove("toneHeard")
+    }
+
     private val scanHost get() = Radio::class.java.getDeclaredField("scanHost").apply { isAccessible = true }.get(Radio) as Scanner.Host
 
     /**
