@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.sdr
 
+import app.pocketspectra.AppLog
 import app.pocketspectra.i18n.tr
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -83,6 +84,16 @@ fun addToneEntry(log: List<ToneEntry>, time: Long, freqHz: Long, system: ToneSys
     return (listOf(ToneEntry(time, time, freqHz, system, text)) + log).take(max)
 }
 
+/**
+ * A multimon-ng that ended by itself is started again after these waits (ms), one per try; the
+ * error shows only once they are used up. A process that ran [TONE_RESTART_STABLE_MS] since its
+ * last start has its tries back.
+ */
+val TONE_RESTART_DELAYS_MS = longArrayOf(1_000, 3_000, 10_000)
+
+/** A restarted multimon-ng that runs this long (ms) counts as recovered: the next end starts the tries afresh. */
+const val TONE_RESTART_STABLE_MS = 60_000L
+
 /** Stored choice of tone systems ("DTMF,ZVEI1"); unknown names are left out. */
 fun parseToneSystems(s: String?): Set<ToneSystem> =
     (s ?: "").split(',').mapNotNull { n -> ToneSystem.entries.firstOrNull { it.name == n.trim() } }.toSet()
@@ -94,17 +105,27 @@ fun joinToneSystems(v: Set<ToneSystem>): String = ToneSystem.entries.filter { it
  * lines of two systems that hear the same tones would mix), all fed with the same NFM discriminator
  * samples through their own FIFO (Engine.setPcmTaps). The audio output is not touched. Lines are put
  * down for the channel set by [start] or [relabel] (none: dropped), and lines a stopped process
- * still prints are dropped. [newTool] makes the process (a stand-in in tests); [clockMs] is a
- * monotonic clock in ms (tests move it by hand).
+ * still prints are dropped. A process that ends by itself is started again on its FIFO (the engine
+ * reconnects the tap by itself), after [TONE_RESTART_DELAYS_MS]. [newTool] makes the process (a
+ * stand-in in tests); [clockMs] is a monotonic clock in ms (tests move it by hand); [later] runs a
+ * task after a wait in ms (tests run it by hand).
  */
 class ToneSignalRunner(
     private val clockMs: () -> Long = { System.nanoTime() / 1_000_000 },
+    private val later: (Long, () -> Unit) -> Unit = ::runLater,
     private val newTool: () -> ToolProcess,
 ) {
     /** One set of running processes with their FIFOs. */
     private class Run(val systems: Set<ToneSystem>) {
         val tools = mutableListOf<ToolProcess>()
         val fifos = mutableListOf<String>()
+        /** Per system: its FIFO, its tries used since it last ran stably, when it last started. Under the runner's lock once running. */
+        val fifoOf = mutableMapOf<ToneSystem, String>()
+        val tries = mutableMapOf<ToneSystem, Int>()
+        val startedAt = mutableMapOf<ToneSystem, Long>()
+        /** Ends that came while the run was still starting (before it took over), under the runner's lock. */
+        val early = mutableMapOf<ToneSystem, String>()
+        var settled = false  // took over or thrown away, under the runner's lock
     }
 
     private val lock = Any()
@@ -154,11 +175,9 @@ class ToneSignalRunner(
                 break
             }
             r.fifos += fifo
-            err = t.start(
-                toneArgs(s, fifo),
-                onStdout = { line -> if (run === r) parseToneLine(s, line.trim())?.let { add(s, it) } },
-                onExit = { msg -> if (msg != null && run === r) _error.value = msg },
-            )
+            r.fifoOf[s] = fifo
+            r.startedAt[s] = clockMs()
+            err = startTool(t, r, s, fifo)
             if (err != null) break
             r.tools += t
         }
@@ -170,13 +189,69 @@ class ToneSignalRunner(
                     _error.value = null
                     label = freqHz ?: kept
                     run = r
+                    r.settled = true
                     Engine.setPcmTaps(r.fifos.toTypedArray())
+                    // a process that ended while the others were still starting is restarted now
+                    r.early.forEach { (s, msg) -> endedLocked(r, s, msg) }
+                    r.early.clear()
                     return
                 }
                 _error.value = err
             }
+            r.settled = true
         }
         discard(r)
+    }
+
+    private fun startTool(t: ToolProcess, r: Run, s: ToneSystem, fifo: String): String? = t.start(
+        toneArgs(s, fifo),
+        onStdout = { line -> if (run === r) parseToneLine(s, line.trim())?.let { add(s, it) } },
+        onExit = { msg -> if (msg != null) ended(r, s, msg) },
+    )
+
+    /**
+     * A process of [r] ended by itself ([msg]): started again after the next wait of
+     * [TONE_RESTART_DELAYS_MS], on its FIFO; once the tries are used up the error shows.
+     */
+    private fun ended(r: Run, s: ToneSystem, msg: String) = synchronized(lock) {
+        if (run !== r) {
+            if (!r.settled) r.early[s] = msg  // still starting: handled once it takes over
+            return@synchronized  // else stopped or replaced meanwhile: an end we caused
+        }
+        endedLocked(r, s, msg)
+    }
+
+    private fun endedLocked(r: Run, s: ToneSystem, msg: String) {
+        if (clockMs() - (r.startedAt[s] ?: 0L) >= TONE_RESTART_STABLE_MS) r.tries[s] = 0
+        val n = r.tries[s] ?: 0
+        if (n >= TONE_RESTART_DELAYS_MS.size) {
+            _error.value = msg
+            return
+        }
+        r.tries[s] = n + 1
+        AppLog.w("Tonsignale: ${s.id} neu starten (${n + 1}/${TONE_RESTART_DELAYS_MS.size}): $msg")
+        later(TONE_RESTART_DELAYS_MS[n]) { restart(r, s) }
+    }
+
+    /** Starts the process of [s] in [r] again, outside the lock; it takes over only if [r] still runs. */
+    private fun restart(r: Run, s: ToneSystem) {
+        if (run !== r) return
+        val fifo = r.fifoOf[s] ?: return
+        val t = newTool()
+        val started = clockMs()
+        val err = startTool(t, r, s, fifo)
+        synchronized(lock) {
+            if (run === r) {
+                if (err == null) {
+                    r.tools += t
+                    r.startedAt[s] = started
+                } else {
+                    _error.value = err
+                }
+                return
+            }
+        }
+        t.stop()  // stopped meanwhile: stopLocked has already closed the tap, this one ends at once
     }
 
     /** Ends all decoder processes and the taps; nothing to do when none runs. */
@@ -206,5 +281,13 @@ class ToneSignalRunner(
         if (clockMs() - labelSince < TONE_RELABEL_GUARD_MS) return  // most of it was the channel before
         val now = System.currentTimeMillis()
         _log.update { addToneEntry(it, now, f, s, text) }  // several reader threads: update is atomic
+    }
+}
+
+/** Runs [task] on a daemon thread after [ms]. */
+private fun runLater(ms: Long, task: () -> Unit) {
+    kotlin.concurrent.thread(isDaemon = true, name = "tone-restart") {
+        Thread.sleep(ms)
+        task()
     }
 }
