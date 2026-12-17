@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Satellite
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sensors
@@ -142,6 +143,10 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
         "MPT1327", { "MPT1327" }, Icons.Default.CellTower, setOf(Function.MPT1327), tune = { Radio.setMpt1327Freq(it) },
         spectrum = { Mpt1327Spectrum() },
     ) { Mpt1327Screen() },
+    DigitalMode(
+        "HDLC4800", { "HDLC 4800" }, Icons.Default.Router, setOf(Function.HDLC4800), tune = { Radio.setHdlc4800Freq(it) },
+        spectrum = { Hdlc4800Spectrum() },
+    ) { Hdlc4800Screen() },
 )
 
 fun digitalMode(id: String?): DigitalMode? = DIGITAL_MODES.firstOrNull { it.id == id }
