@@ -115,9 +115,9 @@ class ToneSignalsTest {
     }
 
     /**
-     * The repeat tone sits at E in each of multimon-ng's tables, at the standard's frequency
-     * (ZVEI1 2600 Hz, ZVEI2/ZVEI3 970 Hz, DZVEI 2400 Hz, CCIR/EEA 2110 Hz, EIA 459 Hz). PZVEI's
-     * table has 2400 Hz at E instead of the standard's 2600 Hz (and at 0 too, so neither decodes).
+     * The repeat tone sits at E in each of multimon-ng's tables (ZVEI1 2600 Hz, ZVEI2/ZVEI3 970 Hz,
+     * DZVEI 2400 Hz, CCIR/EEA 2110 Hz, EIA 459 Hz). PZVEI's table has 2400 Hz at E (and at 0 too,
+     * so neither decodes); charts give its repeat tone as 2600 Hz.
      */
     @Test fun repeatToneIsAtEInMultimonsTables() {
         val repeatHz = mapOf(

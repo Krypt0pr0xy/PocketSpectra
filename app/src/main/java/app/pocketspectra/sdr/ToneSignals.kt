@@ -31,9 +31,11 @@ enum class ToneSystem(val id: String) {
      * The set's repeat tone as multimon-ng prints it, null for DTMF and the dual tones. A digit
      * sent twice in a row would be one long tone, so the second one is sent as the repeat tone:
      * ZVEI1 12245 goes on air as 12E45. In multimon-ng's tables (demod_zvei1.c to demod_eia.c)
-     * it is E in every set, as in the standards: ZVEI1 2600 Hz, ZVEI2 and ZVEI3 970 Hz, DZVEI
-     * 2400 Hz, CCIR and EEA 2110 Hz, EIA 459 Hz. PZVEI's is 2600 Hz in the standard, but
-     * multimon-ng's table has 2400 Hz at E as well as at 0, so it never decodes either.
+     * the repeat tone is E in every set: ZVEI1 2600 Hz, ZVEI2 and ZVEI3 970 Hz, DZVEI 2400 Hz,
+     * CCIR and EEA 2110 Hz, EIA 459 Hz. Published charts agree for most sets but not all (some
+     * give ZVEI3 another layout with the repeat tone at 2400 Hz); multimon-ng's tables are what
+     * the app decodes with. PZVEI's table has 2400 Hz at E as well as at 0 (charts give E
+     * 2600 Hz), so it never decodes either.
      */
     val repeatDigit: Char? get() = if (this == DTMF || this == DUALTONE) null else 'E'
 }
