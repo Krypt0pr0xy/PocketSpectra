@@ -141,6 +141,35 @@ class RadioFunctionTest {
      * hard-clipping band: 20 dB down at once), a retune across 24 MHz with direct sampling on
      * switches it off and on again, and a manual gain is left alone.
      */
+    /**
+     * A new APRS frequency while it runs (keypad, tapping or dragging in the spectrum) only retunes
+     * the receiver: the decoder is not started again (a restart of multimon-ng per drag step lost
+     * frames). 1200 Bd on CB uses the 10 kHz raster's width.
+     */
+    @Test fun aprsRetuneKeepsTheDecoder() {
+        val before = Radio.aprsFreq.value to Radio.aprsBaud.value
+        try {
+            Radio.setAprsBaud(9600)  // the engine's own decoder: its start shows as setPacketDecoder(true)
+            Radio.setAprsFreq(432_500_000)
+            start(Function.APRS)
+            val starts = fake.count("setPacketDecoder")
+            for (k in 0 until 10) Radio.setAprsFreq(432_500_000L + k * 1_000)
+            assertEquals("no decoder restart while tuning", starts, fake.count("setPacketDecoder"))
+            assertEquals(432_509_000L, fake.last("analogTune"))
+            assertEquals(20_000, fake.calls.last { it.name == "setDemod" }.args[1])
+            Radio.setAprsBaud(1200)
+            Radio.setAprsFreq(27_235_000)
+            assertEquals(27_235_000L, fake.last("analogTune"))
+            assertEquals("CB: 10 kHz raster", 10_000, fake.calls.last { it.name == "setDemod" }.args[1])
+            Radio.setAprsFreq(144_800_000)
+            assertEquals(12_500, fake.calls.last { it.name == "setDemod" }.args[1])
+        } finally {
+            Radio.stop(); idle()
+            Radio.setAprsBaud(before.second)
+            Radio.setAprsFreq(before.first)
+        }
+    }
+
     @Test fun gainControlFollowsTheReceiver() {
         set(Radio, "_device", DeviceState.Connected("fake", r820t))
         deviceKey.set(Radio, null)  // no stored gain (another test may have left its stick)
