@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -23,6 +24,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,12 +38,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.data.formatMhz
 import app.pocketspectra.sdr.Radio
 import app.pocketspectra.sdr.ToneEntry
 import app.pocketspectra.sdr.ToneSystem
+import app.pocketspectra.sdr.normalizeToneCall
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -66,6 +70,8 @@ fun ToneSignalsPanel(modifier: Modifier = Modifier, overlay: Boolean = false) {
     val on by Radio.toneSystems.collectAsState()
     val log by Radio.toneSignals.log.collectAsState()
     val error by Radio.toneSignals.error.collectAsState()
+    val call by Radio.toneCall.collectAsState()
+    val callOpen by Radio.toneCallOpen.collectAsState()
     val receiving = Radio.function.collectAsState().value == app.pocketspectra.sdr.Function.RADIO
     var pick by rememberSaveable { mutableStateOf(false) }
     Surface(
@@ -88,9 +94,17 @@ fun ToneSignalsPanel(modifier: Modifier = Modifier, overlay: Boolean = false) {
             }
             if (on.isNotEmpty()) {
                 error?.let { Text(it, color = Bad, fontSize = Type.Caption) }
+                if (call.isNotEmpty() && receiving) {
+                    // selcall/DTMF squelch: silent until the own call, open for the rest of it
+                    Text(
+                        if (callOpen) tr("Ruf {0} empfangen: Ton offen", call)
+                        else tr("Ton stumm bis Ruf {0}", call),
+                        color = if (callOpen) Good else Warn, fontSize = Type.Caption,
+                    )
+                }
                 Box(Modifier.fillMaxWidth().heightIn(max = if (overlay) 72.dp else 132.dp).verticalScroll(rememberScrollState())) {
                     if (log.isEmpty()) {
-                        if (receiving) Text(tr("Wartet auf Tonfolgen. Der Ton läuft weiter."), color = TextDim, fontSize = Type.Caption)
+                        if (receiving && call.isEmpty()) Text(tr("Wartet auf Tonfolgen. Der Ton läuft weiter."), color = TextDim, fontSize = Type.Caption)
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { log.forEach { ToneRow(it) } }
                     }
@@ -128,11 +142,13 @@ private fun ToneRow(e: ToneEntry) {
     }
 }
 
-/** Choice of the tone systems: none (off) or any number of them. */
+/** Choice of the tone systems: none (off) or any number of them; the own call that opens the speaker. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ToneSystemsPicker(onDismiss: () -> Unit) {
     val on by Radio.toneSystems.collectAsState()
+    val call by Radio.toneCall.collectAsState()
+    var editCall by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Surface1,
@@ -153,8 +169,38 @@ private fun ToneSystemsPicker(onDismiss: () -> Unit) {
                     tr("Liest DTMF, Fünftonfolgen und Doppeltöne neben dem Ton mit, nur bei NFM. Mehrere gleichzeitig sind möglich: ZVEI1, ZVEI2, ZVEI3 und PZVEI haben dieselben Ziffertöne, eine Folge steht dann bei jedem davon. A bis F sind die Sondertöne der Norm (z. B. Wiederholton)."),
                     color = TextDim, fontSize = Type.Hint,
                 )
+                // selcall/DTMF squelch: the own call in a dialog of its own
+                TextButton(onClick = { editCall = true }) {
+                    Text(tr("Ton erst bei Ruf") + ": " + call.ifEmpty { tr("Aus") }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Schließen")) } },
+    )
+    if (editCall) ToneCallEditor(onDismiss = { editCall = false })
+}
+
+/** The own selcall address or DTMF code: the speaker stays silent until it is heard; empty = off. */
+@Composable
+private fun ToneCallEditor(onDismiss: () -> Unit) {
+    var draft by rememberSaveable { mutableStateOf(Radio.toneCall.value) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Surface1,
+        title = { Text(tr("Ton erst bei Ruf")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    draft, { draft = normalizeToneCall(it) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                )
+                Text(
+                    tr("Eigene Adresse (z. B. 12345) oder DTMF-Code: der Ton bleibt stumm, bis diese Folge empfangen wird, und schließt 2 s nach dem Ende des Trägers wieder. Leer: Ton immer an."),
+                    color = TextDim, fontSize = Type.Hint,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { Radio.setToneCall(draft); onDismiss() }) { Text(tr("Übernehmen")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) } },
     )
 }

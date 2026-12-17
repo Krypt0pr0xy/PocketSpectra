@@ -154,6 +154,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
             see("V-20", "Liste löschen", icon = true)
             click("DTMF")  // the choice
             for (s in listOf("ZVEI1", "ZVEI2", "ZVEI3", "DZVEI", "PZVEI", "CCIR", "EEA", "EIA", "Doppelton")) see("V-20", s)
+            see("V-21", "Ton erst bei Ruf")
             click("Schließen")
             done()
         } finally {

@@ -8655,6 +8655,18 @@ es Borrar lista
 fr Effacer la liste
 pt Apagar lista
 zh 清除列表
+@ Ruf {0} empfangen: Ton offen
+en Call {0} received: audio open
+es Llamada {0} recibida: audio abierto
+fr Appel {0} reçu : son ouvert
+pt Chamada {0} recebida: áudio aberto
+zh 已收到呼叫 {0}：声音打开
+@ Ton stumm bis Ruf {0}
+en Audio muted until call {0}
+es Audio silenciado hasta la llamada {0}
+fr Son coupé jusqu’à l’appel {0}
+pt Áudio mudo até a chamada {0}
+zh 静音，直到收到呼叫 {0}
 @ Wartet auf Tonfolgen. Der Ton läuft weiter.
 en Waiting for tone sequences. The audio keeps playing.
 es Esperando secuencias de tonos. El audio sigue sonando.
@@ -8673,6 +8685,18 @@ es Lee DTMF, secuencias de cinco tonos y dobles tonos junto con el audio, solo e
 fr Lit le DTMF, les séquences à cinq tons et les doubles tons en même temps que le son, en NFM seulement. Plusieurs à la fois sont possibles : ZVEI1, ZVEI2, ZVEI3 et PZVEI ont les mêmes tons de chiffres, une séquence apparaît alors sous chacun d’eux. A à F sont les tons spéciaux de la norme (p. ex. le ton de répétition).
 pt Lê DTMF, sequências de cinco tons e tons duplos junto com o áudio, apenas em NFM. É possível escolher vários ao mesmo tempo: ZVEI1, ZVEI2, ZVEI3 e PZVEI usam os mesmos tons para os dígitos, então uma sequência aparece em cada um deles. De A a F são os tons especiais da norma (por ex. o tom de repetição).
 zh 仅在 NFM 下，与声音同时解读 DTMF、五音序列和双音。可同时选择多个：ZVEI1、ZVEI2、ZVEI3 和 PZVEI 的数字音相同，同一序列会在每个所选制式下各出现一次。A 至 F 为该标准的特殊音（例如重复音）。
+@ Ton erst bei Ruf
+en Audio only on call
+es Audio solo con llamada
+fr Son seulement sur appel
+pt Áudio só com chamada
+zh 仅在呼叫时出声
+@ Eigene Adresse (z. B. 12345) oder DTMF-Code: der Ton bleibt stumm, bis diese Folge empfangen wird, und schließt 2 s nach dem Ende des Trägers wieder. Leer: Ton immer an.
+en Own address (e.g. 12345) or DTMF code: the audio stays muted until this sequence is received, and closes again 2 s after the carrier ends. Empty: audio always on.
+es Dirección propia (p. ej. 12345) o código DTMF: el audio permanece silenciado hasta que se recibe esta secuencia y se vuelve a cerrar 2 s después de que termine la portadora. Vacío: audio siempre activo.
+fr Adresse propre (p. ex. 12345) ou code DTMF : le son reste coupé jusqu’à la réception de cette séquence et se referme 2 s après la fin de la porteuse. Vide : son toujours actif.
+pt Endereço próprio (por ex. 12345) ou código DTMF: o áudio fica mudo até que esta sequência seja recebida e volta a fechar 2 s após o fim da portadora. Vazio: áudio sempre ligado.
+zh 本机地址（例如 12345）或 DTMF 码：在收到该序列之前保持静音，载波结束 2 秒后再次关闭。留空：始终出声。
 @ Squelch-Typ
 en Squelch type
 es Tipo de squelch

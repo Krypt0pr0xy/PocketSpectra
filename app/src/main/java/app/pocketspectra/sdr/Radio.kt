@@ -393,6 +393,12 @@ object Radio : UsbConnector.Listener {
     private val _toneSystems = MutableStateFlow<Set<ToneSystem>>(emptySet())
     /** tone signalling systems the radio decodes in NFM (empty = off) */
     val toneSystems: StateFlow<Set<ToneSystem>> = _toneSystems
+    private val _toneCall = MutableStateFlow("")
+    /** Selcall address or DTMF code that opens the speaker (NFM with tone signalling on); empty = off. */
+    val toneCall: StateFlow<String> = _toneCall
+    private val _toneCallOpen = MutableStateFlow(false)
+    /** True while the own call opened the speaker (until the carrier ended). */
+    val toneCallOpen: StateFlow<Boolean> = _toneCallOpen
     private val _cw = MutableStateFlow(CwState())
     val cw: StateFlow<CwState> = _cw
     private val _snr = MutableStateFlow<Float?>(null)
@@ -575,6 +581,7 @@ object Radio : UsbConnector.Listener {
         _voiceSquelch.value = prefs.voiceSquelch
         _tone.value = ToneSetting(prefs.toneMode, prefs.toneCtcss.coerceIn(0, CTCSS_TONES.size - 1), prefs.toneDcs)
         _toneSystems.value = prefs.toneSystems
+        _toneCall.value = prefs.toneCall
         _voiceMode.value = runCatching { VoiceMode.valueOf(prefs.voiceMode) }.getOrDefault(VoiceMode.DMR)
         _sstvFreq.value = prefs.sstvFreq
         _sstvDemod.value = prefs.sstvDemod
@@ -1325,6 +1332,7 @@ object Radio : UsbConnector.Listener {
         _function.value = f
         if (f != Function.IDLE) lastFunction = f
         applyToneSignals()  // after the function is set: a late start of the radio's decoders then sees it
+        applyCallSquelch()  // only the radio has it (the pager shares its NFM path)
         _snr.value = null  // the poll loop fills it again for the new function
         applyGain()
         snrHold.clear()
@@ -1510,6 +1518,7 @@ object Radio : UsbConnector.Listener {
                             val wpm = Engine.cwWpm()
                             _cw.update { it.append(more, wpm) }
                         }
+                        if (_function.value == Function.RADIO) applyCallSquelch()
                         if (_function.value == Function.RADIO && _analog.value.demod == Demod.NFM) {
                             val h = Engine.toneHeard()
                             val heard = ToneHeard(h[0], h[1])
@@ -1826,10 +1835,44 @@ object Radio : UsbConnector.Listener {
         prefs.toneSystems = s
         _toneSystems.value = s
         applyToneSignals()
+        applyCallSquelch()
     }
 
     /** Deletes the list of decoded tone sequences. */
     fun clearToneLog() = toneSignals.clear()
+
+    /** Own selcall address or DTMF code: the speaker stays silent until it is heard; empty = off. */
+    fun setToneCall(code: String) {
+        val c = normalizeToneCall(code)
+        prefs.toneCall = c
+        _toneCall.value = c
+        callSquelch.reset()  // a call heard for the old code does not count for the new one
+        applyCallSquelch()
+    }
+
+    private val callSquelch = CallSquelch()
+    /** Every sequence decoded: the own call opens the speaker. Set on the runner before each start (tests swap the runner). */
+    private val onToneEntry: (ToneEntry) -> Unit = { e -> if (callSquelch.heard(e, _toneCall.value)) applyCallSquelch() }
+
+    /**
+     * Closes or opens the speaker for the selcall/DTMF squelch: armed while the tone decoders
+     * belong on and a code is set; then open only from the own call to the end of its carrier
+     * (the noise squelch closed or the detector's quieting gone). Called by the signal poll, on a
+     * call heard and on every change of function or code.
+     */
+    private fun applyCallSquelch() = synchronized(callSquelch) {
+        if (!Engine.loaded) return@synchronized
+        val open = if (toneWanted() && _toneCall.value.isNotEmpty()) {
+            val hz = if (scanner.running) scanToneHz else _analog.value.freq
+            val carrier = Engine.squelchOpen() && (Engine.scanDetect().getOrNull(1) ?: 0f) > 0.5f
+            callSquelch.update(hz, carrier).also { Engine.setCallSquelch(!it) }
+        } else {
+            callSquelch.reset()
+            Engine.setCallSquelch(false)
+            false
+        }
+        if (_toneCallOpen.value != open) _toneCallOpen.value = open
+    }
 
     private val toneLock = Any()
     private var toneJob: Job? = null  // under toneLock
@@ -1861,6 +1904,7 @@ object Radio : UsbConnector.Listener {
             scanToneSignals(scanToneHz)
             return@synchronized
         }
+        toneSignals.onEntry = onToneEntry
         val sets = _toneSystems.value
         val f = _analog.value.freq
         if (toneSignals.isRunning(f, sets)) return@synchronized
@@ -1886,6 +1930,7 @@ object Radio : UsbConnector.Listener {
             stopToneSignals()
             return@synchronized
         }
+        toneSignals.onEntry = onToneEntry
         val sets = _toneSystems.value
         if (toneSignals.runningSystems() == sets || (toneJob?.isActive == true && toneJobSets == sets)) {
             toneSignals.relabel(hz)  // a start on its way keeps this label
@@ -1938,6 +1983,7 @@ object Radio : UsbConnector.Listener {
             val center = Engine.analogTune(f)
             _analog.update { it.copy(freq = f, center = center, sampleRate = Engine.sampleRate()) }
             applyToneSignals()
+            applyCallSquelch()  // a call heard on the channel before does not open this one
         } else {
             _analog.update { it.copy(freq = f) }
         }
@@ -1975,6 +2021,7 @@ object Radio : UsbConnector.Listener {
             Engine.setSquelch(_analog.value.squelch)
             applyFocusInput()  // WFM needs the full input, the others take the narrow one in Fokus
             applyToneSignals()  // NFM only
+            applyCallSquelch()
         }
     }
 
@@ -2869,12 +2916,14 @@ object Radio : UsbConnector.Listener {
         override fun onWindow(center: Long) {
             _analog.update { it.copy(center = center) }
             scanToneSignals(null)  // the stick moves on: the channel heard last is no longer demodulated
+            applyCallSquelch()
         }
 
         override fun onListen(ch: ScanChannel, center: Long) {
             val bw = if (ch.demod == Demod.WFM) ch.demod.normalize(ch.bandwidth) else ch.bandwidth
             _analog.update { it.copy(freq = ch.freq, demod = ch.demod, bandwidth = bw, center = center) }
             scanToneSignals(ch.freq)  // a channel the scan stops on is decoded too
+            applyCallSquelch()  // closed until the own call is heard on this channel
             RadioService.refresh(app)
         }
 
@@ -2889,6 +2938,7 @@ object Radio : UsbConnector.Listener {
                 applyFocusInput(scanEnded = true)
                 scanToneSignals(a.freq)  // the decoders of the scan go on, now for the radio's channel
                 scanToneHz = null
+                applyCallSquelch()
             }
         }
     }

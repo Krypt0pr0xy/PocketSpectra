@@ -6834,5 +6834,21 @@
 [
 "NXDN-Bündelfunk: Standort aus den Rundsendungen. Die App folgt den Sprechkanälen nicht.",
 "ui/DigitalVoiceScreen.kt:416"
+],
+[
+"Ruf {0} empfangen: Ton offen",
+"ui/ToneSignalsPanel.kt:100"
+],
+[
+"Ton stumm bis Ruf {0}",
+"ui/ToneSignalsPanel.kt:101"
+],
+[
+"Ton erst bei Ruf",
+"ui/ToneSignalsPanel.kt:174"
+],
+[
+"Eigene Adresse (z. B. 12345) oder DTMF-Code: der Ton bleibt stumm, bis diese Folge empfangen wird, und schließt 2 s nach dem Ende des Trägers wieder. Leer: Ton immer an.",
+"ui/ToneSignalsPanel.kt:198"
 ]
 ]

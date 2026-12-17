@@ -68,6 +68,10 @@ class Prefs(context: Context) {
     var toneSystems: Set<app.pocketspectra.sdr.ToneSystem>
         get() = app.pocketspectra.sdr.parseToneSystems(p.getString("toneSystems", ""))
         set(v) = p.edit().putString("toneSystems", app.pocketspectra.sdr.joinToneSystems(v)).apply()
+    /** Selcall address or DTMF code that opens the radio's speaker (NFM); empty = off. */
+    var toneCall: String
+        get() = app.pocketspectra.sdr.normalizeToneCall(p.getString("toneCall", "") ?: "")
+        set(v) = p.edit().putString("toneCall", v).apply()
     var gain: Int  // tenth dB, -1 = auto
         get() = p.getInt("gain", -1)
         set(v) = p.edit().putInt("gain", v).apply()

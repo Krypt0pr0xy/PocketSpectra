@@ -5,7 +5,7 @@ import app.pocketspectra.i18n.tr
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 
 /**
  * Audio tone signalling that multimon-ng decodes on the NFM discriminator: DTMF, the five-tone
@@ -110,6 +110,63 @@ fun addToneEntry(log: List<ToneEntry>, time: Long, freqHz: Long, system: ToneSys
     return (listOf(ToneEntry(time, time, freqHz, system, text)) + log).take(max)
 }
 
+/** Characters of a selcall address or DTMF code, at most this many. */
+const val TONE_CALL_MAX = 16
+
+/** What may be typed as own address: the digits of the sets and DTMF keys, upper case, at most [TONE_CALL_MAX]. */
+fun normalizeToneCall(s: String): String = s.uppercase().filter { it in "0123456789ABCDEF*#" }.take(TONE_CALL_MAX)
+
+/**
+ * Whether [e] is the own call [code]: a selcall sequence that has the code in it, as dialled
+ * ([ToneEntry.digits]) or as sent (repeat tone as E); a DTMF sequence (the keys of one entry) that
+ * has it in it. multimon-ng may put a tone heard before the call in front of it, so a part is
+ * enough. The dual tones carry no address.
+ */
+fun toneCallMatches(e: ToneEntry, code: String): Boolean = when {
+    code.isEmpty() || e.system == ToneSystem.DUALTONE -> false
+    else -> code in e.digits || code in e.text
+}
+
+/** The call squelch closes this long (ms) after the carrier of the call ended; fading gaps do not close it. */
+const val CALL_HANG_MS = 2_000L
+
+/**
+ * Selcall/DTMF squelch, as radios with selective calling do it: the speaker stays silent until
+ * the own address (or DTMF code) is heard, then stays open for the rest of that transmission on
+ * that channel. It closes [CALL_HANG_MS] after the carrier ended, and at once on another channel.
+ * [clockMs] is a monotonic clock in ms (tests move it by hand). Any thread.
+ */
+class CallSquelch(private val clockMs: () -> Long = { System.nanoTime() / 1_000_000 }) {
+    private var openHz: Long? = null  // channel of the call heard, null: closed
+    private var carrierAt = 0L
+
+    /** A decoded sequence: opens for its channel when it is the call [code]. True if it opened. */
+    @Synchronized fun heard(e: ToneEntry, code: String): Boolean {
+        if (!toneCallMatches(e, code)) return false
+        openHz = e.freqHz
+        carrierAt = clockMs()
+        return true
+    }
+
+    /**
+     * Whether the speaker may play on [freqHz] now (null: between two channels of the scanner);
+     * [carrier]: a carrier is on the channel. Closes after the carrier or on another channel.
+     */
+    @Synchronized fun update(freqHz: Long?, carrier: Boolean): Boolean {
+        val f = openHz ?: return false
+        val now = clockMs()
+        if (f != freqHz || (!carrier && now - carrierAt >= CALL_HANG_MS)) {
+            openHz = null
+            return false
+        }
+        if (carrier) carrierAt = now
+        return true
+    }
+
+    /** Closes (the call squelch was switched off, or the radio stopped). */
+    @Synchronized fun reset() { openHz = null }
+}
+
 /** Stored choice of tone systems ("DTMF,ZVEI1"); unknown names are left out. */
 fun parseToneSystems(s: String?): Set<ToneSystem> =
     (s ?: "").split(',').mapNotNull { n -> ToneSystem.entries.firstOrNull { it.name == n.trim() } }.toSet()
@@ -144,6 +201,8 @@ class ToneSignalRunner(
     val log: StateFlow<List<ToneEntry>> = _log
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
+    /** Gets every new or grown entry (a DTMF key joined to the one before), on the reader thread. */
+    @Volatile var onEntry: (ToneEntry) -> Unit = {}
 
     /** True while the decoders for exactly these [systems] run and put their lines down for [freqHz]. No lock: any thread. */
     fun isRunning(freqHz: Long?, systems: Set<ToneSystem>): Boolean = run?.systems == systems && label == freqHz
@@ -232,6 +291,8 @@ class ToneSignalRunner(
         val f = label ?: return  // between two channels of the scanner
         if (clockMs() - labelSince < TONE_RELABEL_GUARD_MS) return  // most of it was the channel before
         val now = System.currentTimeMillis()
-        _log.update { addToneEntry(it, now, f, s, text) }  // several reader threads: update is atomic
+        // several reader threads: update is atomic
+        val log = _log.updateAndGet { addToneEntry(it, now, f, s, text) }
+        log.firstOrNull { it.system == s && it.freqHz == f }?.let { onEntry(it) }
     }
 }

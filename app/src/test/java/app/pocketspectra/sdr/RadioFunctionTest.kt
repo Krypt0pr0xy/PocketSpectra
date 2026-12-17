@@ -846,6 +846,69 @@ class RadioFunctionTest {
         }
     }
 
+    /**
+     * Selcall/DTMF squelch: with a code set, the NFM speaker is closed until the own call is
+     * decoded, then open; another channel closes it again, and it is open (off) in another
+     * function, after Stop and without a code. The address is made up.
+     */
+    @Test fun toneCallSquelchFollowsTheRadio() {
+        val before = Radio.toneSignals
+        val tools = java.util.Collections.synchronizedList(mutableListOf<FakeToneTool>())
+        fun waitFor(n: Int) {
+            val end = System.currentTimeMillis() + 5_000
+            while ((tools.size < n || Radio.toneSignals.runningSystems() == null) && System.currentTimeMillis() < end) Thread.sleep(5)
+            assertEquals(n, tools.size)
+        }
+        fun closed() = fake.last("setCallSquelch") as Boolean
+        fake.answers["squelchOpen"] = { true }
+        fake.answers["scanDetect"] = { floatArrayOf(1f, 1f, 1f, 0f) }  // a carrier
+        Radio.toneSignals = ToneSignalRunner { FakeToneTool().also { tools += it } }
+        try {
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            Radio.setToneSystems(setOf(ToneSystem.ZVEI1))
+            assertEquals(false, closed())  // no code: the speaker is not touched
+            Radio.setToneCall("12245")
+            assert(closed()) { "a code closes the speaker" }
+            waitFor(1)
+            tools[0].line("ZVEI1: 54321")
+            assert(closed()) { "another address" }
+            assertEquals(false, Radio.toneCallOpen.value)
+            tools[0].line("ZVEI1: 12E45")
+            assert(!closed()) { "the own call opens it" }
+            assertEquals(true, Radio.toneCallOpen.value)
+
+            val f = Radio.analog.value.freq
+            Radio.tune(f + 12_500)
+            assert(closed()) { "another channel closes it" }
+            assertEquals(false, Radio.toneCallOpen.value)
+            waitFor(2)
+            tools[1].line("ZVEI1: 12E45")
+            assert(!closed())
+
+            start(Function.DCF77)
+            assert(!closed()) { "only the radio has it" }
+            start(Function.RADIO)
+            Radio.setDemod(Demod.NFM)
+            assert(closed()) { "a new start waits for the call again" }
+            Radio.setDemod(Demod.AM)
+            assert(!closed()) { "NFM only" }
+            Radio.setDemod(Demod.NFM)
+            assert(closed())
+            Radio.setToneCall("")
+            assert(!closed()) { "no code: off" }
+            Radio.setToneCall("12245")
+            Radio.stop(); idle()
+            assert(!closed()) { "Stop leaves it open" }
+        } finally {
+            Radio.setToneCall("")
+            Radio.setToneSystems(emptySet())
+            Radio.toneSignals = before
+            fake.answers.remove("squelchOpen")
+            fake.answers.remove("scanDetect")
+        }
+    }
+
     private val scanHost get() = Radio::class.java.getDeclaredField("scanHost").apply { isAccessible = true }.get(Radio) as Scanner.Host
 
     /**
