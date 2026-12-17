@@ -142,9 +142,12 @@ int Engine::attach(std::unique_ptr<SdrDevice> d) {
     lost_.store(false);
     overrun_.store(0);
     int tuner = dev_->tunerType();
-    // an RTL-SDR Blog V4 upconverts below 28.8 MHz: no lowest centre (tunerLowest). Asked once here:
-    // describe() reads the USB strings (control transfers), too slow for every tuning step
-    upconverts_ = tuner == tunerfilter::kR828D && (dev_->isNetwork() || dev_->describe().find("V4") != std::string::npos);
+    // an RTL-SDR Blog V4 or V4 Lite upconverts below 28.8 MHz: no lowest centre (tunerLowest). The
+    // bundled driver reports the V4 Lite as an R820T (librtlsdr.c), so its name decides; over
+    // rtl_tcp (no name) an R828D is taken as a V4, as in the app. Asked once here: describe() reads
+    // the USB strings (control transfers), too slow for every tuning step
+    upconverts_ = tunerfilter::settable(tuner) &&
+        ((dev_->isNetwork() && tuner == tunerfilter::kR828D) || dev_->describe().find("V4") != std::string::npos);
     dev_->setGainMode(false);
     dev_->setAgc(false);
     dsActive_ = -1;

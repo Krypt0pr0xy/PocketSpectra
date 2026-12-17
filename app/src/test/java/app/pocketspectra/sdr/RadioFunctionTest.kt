@@ -569,7 +569,20 @@ class RadioFunctionTest {
             assert(v.deadAt(25_000_000, directSampling = true)) { "direct sampling is not used from 24 MHz up" }
             assert(!v.deadAt(0, directSampling = false)) { "no centre yet" }
             assert(!TunerFilter(-2, 0).deadAt(25_700_000, directSampling = false)) { "no limit known" }
+            // switching the tuner filter on can move the stick centre in the engine (a higher limit):
+            // the screen's centre follows at once, also through Fokus
+            val before = Radio.settings.value.tunerFilter
+            fake.answers["centerFrequency"] = { 26_206_500L }
+            Radio.updateSettings { it.copy(tunerFilter = !before) }
+            assertEquals(26_206_500L, Radio.analog.value.center)
+            fake.answers["centerFrequency"] = { 25_981_500L }
+            fake.answers["analogTune"] = { 25_981_500L }  // Fokus also retunes the radio on its new input
+            Radio.setFocus(!Radio.focus.value)
+            assertEquals(25_981_500L, Radio.analog.value.center)
+            Radio.setFocus(!Radio.focus.value)
+            Radio.updateSettings { it.copy(tunerFilter = before) }
         } finally {
+            fake.answers.remove("centerFrequency"); fake.answers.remove("analogTune")
             listOf("tunerFilter", "sampleRate").forEach { fake.answers.remove(it) }
             Radio.stop(); idle()
         }

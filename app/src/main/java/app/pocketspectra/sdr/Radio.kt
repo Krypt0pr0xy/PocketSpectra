@@ -927,7 +927,7 @@ object Radio : UsbConnector.Listener {
         Engine.setDirectSampling(s.directSampling)
         Engine.setStereo(s.stereo)
         Engine.setDeemphasis(if (s.deemph75) 75f else 50f)
-        Engine.setTunerFilter(s.tunerFilter || _focus.value)
+        setTunerFilter(s.tunerFilter || _focus.value)
         Engine.setSpurFilter(s.spurFilter)
         Engine.setVolume(1f) // no in-app volume: the phone buttons set the level
         Engine.setNoiseReduction(_analog.value.nr)
@@ -1796,8 +1796,20 @@ object Radio : UsbConnector.Listener {
         _focus.value = on
         AppLog.i(if (on) "Fokus: nur das eingestellte Signal" else "Fokus aus: ganzes Spektrum")
         if (!Engine.loaded) return
-        Engine.setTunerFilter(_settings.value.tunerFilter || on)
+        setTunerFilter(_settings.value.tunerFilter || on)
         applyFocusInput()
+    }
+
+    /**
+     * Switches the tuner filter. Switched on, it can raise an R820T's lowest stick centre, and the
+     * engine then moves the stick centre of the radio itself: the screen's centre is read back.
+     */
+    private fun setTunerFilter(on: Boolean) {
+        Engine.setTunerFilter(on)
+        if (_function.value == Function.RADIO) {
+            val c = Engine.centerFrequency()
+            if (c > 0 && c != _analog.value.center) _analog.update { it.copy(center = c) }
+        }
     }
 
     /** Whether the running function takes the narrow input now (Fokus; never while the radio scans or in WFM). */

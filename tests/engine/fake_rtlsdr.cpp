@@ -14,6 +14,7 @@ struct rtlsdr_dev { int fd = -1; dev_t fdDev = 0; ino_t fdIno = 0; std::atomic<b
 namespace fake {
 std::atomic<int> controlCalls{0};
 std::atomic<int> tuner{5}, usbStrings{0};  // tuner type (5 R820T, 6 R828D); calls of rtlsdr_get_usb_strings
+std::atomic<bool> v4Name{false};  // the stick names itself «RTLSDRBlog Blog V4» (a V4 Lite reports an R820T)
 std::atomic<bool> stall{false};
 std::atomic<uint64_t> delivered{0};
 std::atomic<bool> closedAsLost{false};
@@ -73,7 +74,11 @@ int rtlsdr_close(rtlsdr_dev_t* d) {
 }
 int rtlsdr_mark_lost(rtlsdr_dev_t* d) { d->lost = true; return 0; }
 int rtlsdr_get_tuner_type(rtlsdr_dev_t*) { return fake::tuner; }
-int rtlsdr_get_usb_strings(rtlsdr_dev_t*, char* m, char* p, char*) { fake::usbStrings++; m[0] = 'F'; m[1] = 0; p[0] = 0; return ctl(); }
+int rtlsdr_get_usb_strings(rtlsdr_dev_t*, char* m, char* p, char*) {
+    fake::usbStrings++;
+    if (fake::v4Name) { strcpy(m, "RTLSDRBlog"); strcpy(p, "Blog V4"); } else { m[0] = 'F'; m[1] = 0; p[0] = 0; }
+    return ctl();
+}
 int rtlsdr_get_tuner_gains(rtlsdr_dev_t*, int* g) { if (g) g[0] = 0; return 1; }
 int rtlsdr_set_tuner_gain_mode(rtlsdr_dev_t*, int) { return ctl(); }
 int rtlsdr_set_tuner_gain(rtlsdr_dev_t*, int) { return ctl(); }

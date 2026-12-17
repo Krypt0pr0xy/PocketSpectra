@@ -39,6 +39,7 @@ extern std::atomic<bool> stall;         // stop delivering samples, like a hung 
 extern std::atomic<uint64_t> delivered; // bytes handed to the callback
 extern std::atomic<int64_t> lastFreq;   // last frequency set on the stick
 extern std::atomic<int> tuner, usbStrings;  // tuner type the stick reports; calls of rtlsdr_get_usb_strings
+extern std::atomic<bool> v4Name;  // the stick names itself «RTLSDRBlog Blog V4»
 extern std::atomic<bool> hang;          // the reader ignores cancel and markLost (a stick that never lets go)
 extern std::atomic<bool> closedAsLost;
 extern std::atomic<bool> slowControl;

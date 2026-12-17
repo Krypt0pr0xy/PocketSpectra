@@ -847,8 +847,18 @@ int main(int argc, char** argv) {
         for (int k = 0; k < 20; k++) e.analogTune(25600000 + k * 12500);
         e.tunerFilter(st);
         CHECK(fake::usbStrings == strings && st[2] > 0, "R828D (not a V4): USB strings read %d times in 20 tuning steps, limit %d Hz", fake::usbStrings - strings, st[2]);
+        // an RTL-SDR Blog V4 Lite: the driver reports an R820T, its name says V4, and it upconverts
+        // below 28.8 MHz: no limit, a 40 m station is tuned as usual and gets no warning
         e.close();
         fake::tuner = 5;
+        fake::v4Name = true;
+        e.open(stickFd());
+        e.setMode(Mode::Analog);
+        const int64_t hf = e.analogTune(7100000);
+        e.tunerFilter(st);
+        CHECK(st[2] == 0 && st[3] == 0 && hf == 7400000, "V4 Lite (R820T named V4): no lowest centre (%d), 7.1 MHz -> centre %.3f MHz", st[2], hf / 1e6);
+        e.close();
+        fake::v4Name = false;
         e.open(stickFd());
         e.setMode(Mode::Idle);
         // after a reconnect the new stick is tuned too, even though the frequency did not change
