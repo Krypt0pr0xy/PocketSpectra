@@ -83,14 +83,14 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 ## Funksensoren (433/868/315/915 MHz)
 
 - Erkennt **über 250 Gerätetypen**: Funk-Thermometer, Wetterstationen, Funkschalter, Reifendrucksensoren, Rauchmelder und mehr (rtl_433).
-- Bänder 433,92 / 868,3 / 315 / 915 MHz.
+- Bänder 433,92 / 868,3 / 315 / 915 MHz, jede andere Frequenz (z. B. 27 MHz) über das Frequenzfeld.
 - Zeigt, wie viele Funksignale ankommen und wie viele davon von einem bekannten Gerät stammen.
 - **Signalanalyse** unbekannter Sender: Modulation (OOK/FSK), Pulsbreiten, Pegel, Frequenzversatz, Decoder-Vorschlag; Rohsignal speichern und teilen.
 
 ## Schiffe und APRS
 
 - **AIS** auf beiden Kanälen, Schiffe auf der Karte.
-- **APRS** mit 1200 und 9600 Baud, alle Formate (auch Mic-E), Karte mit Spur.
+- **APRS** mit 1200 und 9600 Baud, alle Formate (auch Mic-E), Karte mit Spur; Packet-Radio auch auf CB-Kanal 24/25 (27,235/27,245 MHz) und jeder anderen Frequenz über das Frequenzfeld.
 - **Packet-Radio**-Monitor: jeder AX.25-Rahmen mit Rufzeichen, Weg und Text; Frequenzen u. a. für die ISS.
 
 ## Satelliten und Wetter
