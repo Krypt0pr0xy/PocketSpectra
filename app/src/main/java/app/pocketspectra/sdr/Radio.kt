@@ -403,9 +403,9 @@ object Radio : UsbConnector.Listener {
     private val _toneCall = MutableStateFlow("")
     /** Selcall address or DTMF code that opens the speaker (NFM with tone signalling on); empty = off. */
     val toneCall: StateFlow<String> = _toneCall
-    private val _toneCallOpen = MutableStateFlow(false)
-    /** True while the own call opened the speaker (until the carrier ended). */
-    val toneCallOpen: StateFlow<Boolean> = _toneCallOpen
+    private val _toneCallState = MutableStateFlow(ToneCallState.OFF)
+    /** What the selcall/DTMF squelch does now: off, waiting for the call, open after it, or open because it cannot work. */
+    val toneCallState: StateFlow<ToneCallState> = _toneCallState
     private val _cw = MutableStateFlow(CwState())
     val cw: StateFlow<CwState> = _cw
     private val _snr = MutableStateFlow<Float?>(null)
@@ -1871,28 +1871,41 @@ object Radio : UsbConnector.Listener {
         applyCallSquelch()
     }
 
-    private val callSquelch = CallSquelch()
+    /** Clock of the call squelch's hang and idle times (tests move it by hand). */
+    @Volatile internal var callClock: () -> Long = { System.nanoTime() / 1_000_000 }
+    private val callSquelch = CallSquelch { callClock() }
     /** Every sequence decoded: the own call opens the speaker. Set on the runner before each start (tests swap the runner). */
     private val onToneEntry: (ToneEntry) -> Unit = { e -> if (callSquelch.heard(e, _toneCall.value)) applyCallSquelch() }
 
     /**
-     * Closes or opens the speaker for the selcall/DTMF squelch: armed while the tone decoders
-     * belong on and a code is set; then open only from the own call to the end of its carrier
-     * (the noise squelch closed or the detector's quieting gone). Called by the signal poll, on a
-     * call heard and on every change of function or code.
+     * Closes or opens the speaker for the selcall/DTMF squelch. Armed while the tone decoders
+     * belong on and a code is set that one of the chosen systems can decode; not while a decoder
+     * has failed (nothing could open it then: the speaker stays open). Armed, it is open only from
+     * the own call on the channel the decoders label their lines with ([ToneSignalRunner.channel]:
+     * a retune or the scanner moving on closes it) to the end of the carrier: the level squelch
+     * closed when one is set (also the scanner's), else the detector's quieting gone; or a carrier
+     * without speech for [CALL_IDLE_MS]. Called by the signal poll, on a call heard and on every
+     * change of function, frequency, systems or code.
      */
     private fun applyCallSquelch() = synchronized(callSquelch) {
         if (!Engine.loaded) return@synchronized
-        val open = if (toneWanted() && _toneCall.value.isNotEmpty()) {
-            val hz = if (scanner.running) scanToneHz else _analog.value.freq
-            val carrier = Engine.squelchOpen() && (Engine.scanDetect().getOrNull(1) ?: 0f) > 0.5f
-            callSquelch.update(hz, carrier).also { Engine.setCallSquelch(!it) }
-        } else {
-            callSquelch.reset()
-            Engine.setCallSquelch(false)
-            false
+        val code = _toneCall.value
+        val state = when {
+            !toneWanted() || code.isEmpty() -> ToneCallState.OFF
+            !toneCallPossible(_toneSystems.value, code) -> ToneCallState.NO_MATCH
+            toneSignals.error.value != null -> ToneCallState.NO_DECODER
+            else -> {
+                val det = Engine.scanDetect()
+                val present = (det.getOrNull(1) ?: 0f) > 0.5f
+                val level = scanner.running || _analog.value.squelch > SQUELCH_OFF_DB
+                val carrier = if (level) Engine.squelchOpen() else present
+                val idle = present && (det.getOrNull(2) ?: 0f) < 0.5f
+                if (callSquelch.update(toneSignals.channel(), carrier, idle)) ToneCallState.OPEN else ToneCallState.WAITING
+            }
         }
-        if (_toneCallOpen.value != open) _toneCallOpen.value = open
+        if (state != ToneCallState.OPEN && state != ToneCallState.WAITING) callSquelch.reset()
+        Engine.setCallSquelch(state == ToneCallState.WAITING)
+        if (_toneCallState.value != state) _toneCallState.value = state
     }
 
     private val toneLock = Any()

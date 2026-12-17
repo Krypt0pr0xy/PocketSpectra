@@ -127,35 +127,68 @@ fun toneCallMatches(e: ToneEntry, code: String): Boolean = when {
     else -> code in e.digits || code in e.text
 }
 
+/**
+ * The characters a decoder of [system] can print: DTMF keys, the 16 tones of a selcall set (PZVEI
+ * never decodes 0 or E, multimon-ng's table has 2400 Hz at both), nothing for the dual tones.
+ */
+fun toneAlphabet(system: ToneSystem): String = when (system) {
+    ToneSystem.DTMF -> "0123456789ABCD*#"
+    ToneSystem.DUALTONE -> ""
+    ToneSystem.PZVEI -> "123456789ABCDF"
+    else -> "0123456789ABCDEF"
+}
+
+/** Whether one of [systems] can decode [code] at all ([toneCallMatches] could ever be true). */
+fun toneCallPossible(systems: Set<ToneSystem>, code: String): Boolean =
+    code.isNotEmpty() && systems.any { s -> code.all { it in toneAlphabet(s) } && toneAlphabet(s).isNotEmpty() }
+
+/** What the selcall/DTMF squelch does: off, silent until the call, open after it, or open because it cannot work. */
+enum class ToneCallState { OFF, WAITING, OPEN, NO_MATCH, NO_DECODER }
+
+/** The level squelch at or below this (dB) is off: the slider's lowest value is -100. */
+const val SQUELCH_OFF_DB = -99.5f
+
 /** The call squelch closes this long (ms) after the carrier of the call ended; fading gaps do not close it. */
 const val CALL_HANG_MS = 2_000L
 
 /**
+ * A carrier without speech for this long (ms) closes the call squelch too: a steady unmodulated
+ * carrier or a spur on the channel would keep it open after one call otherwise.
+ */
+const val CALL_IDLE_MS = 30_000L
+
+/**
  * Selcall/DTMF squelch, as radios with selective calling do it: the speaker stays silent until
  * the own address (or DTMF code) is heard, then stays open for the rest of that transmission on
- * that channel. It closes [CALL_HANG_MS] after the carrier ended, and at once on another channel.
+ * that channel. It closes [CALL_HANG_MS] after the carrier ended, after [CALL_IDLE_MS] of a carrier
+ * without speech, and at once on another channel.
  * [clockMs] is a monotonic clock in ms (tests move it by hand). Any thread.
  */
 class CallSquelch(private val clockMs: () -> Long = { System.nanoTime() / 1_000_000 }) {
     private var openHz: Long? = null  // channel of the call heard, null: closed
     private var carrierAt = 0L
+    private var idleSince: Long? = null  // since when the carrier carries no speech
 
     /** A decoded sequence: opens for its channel when it is the call [code]. True if it opened. */
     @Synchronized fun heard(e: ToneEntry, code: String): Boolean {
         if (!toneCallMatches(e, code)) return false
         openHz = e.freqHz
         carrierAt = clockMs()
+        idleSince = null
         return true
     }
 
     /**
      * Whether the speaker may play on [freqHz] now (null: between two channels of the scanner);
-     * [carrier]: a carrier is on the channel. Closes after the carrier or on another channel.
+     * [carrier]: a carrier is on the channel; [idle]: a clear carrier without speech. Closes after
+     * the carrier, after a long idle carrier or on another channel.
      */
-    @Synchronized fun update(freqHz: Long?, carrier: Boolean): Boolean {
+    @Synchronized fun update(freqHz: Long?, carrier: Boolean, idle: Boolean = false): Boolean {
         val f = openHz ?: return false
         val now = clockMs()
-        if (f != freqHz || (!carrier && now - carrierAt >= CALL_HANG_MS)) {
+        idleSince = if (idle) idleSince ?: now else null
+        val stale = idleSince?.let { now - it >= CALL_IDLE_MS } == true
+        if (f != freqHz || stale || (!carrier && now - carrierAt >= CALL_HANG_MS)) {
             openHz = null
             return false
         }
@@ -206,6 +239,9 @@ class ToneSignalRunner(
 
     /** True while the decoders for exactly these [systems] run and put their lines down for [freqHz]. No lock: any thread. */
     fun isRunning(freqHz: Long?, systems: Set<ToneSystem>): Boolean = run?.systems == systems && label == freqHz
+
+    /** The channel the lines are put down for now; null while nothing runs or between two channels of the scanner. */
+    fun channel(): Long? = label
 
     /** The systems decoded now, null when nothing runs. */
     fun runningSystems(): Set<ToneSystem>? = run?.systems

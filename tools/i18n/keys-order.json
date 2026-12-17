@@ -6854,5 +6854,13 @@
 [
 "Eigene Adresse (z. B. 12345) oder DTMF-Code: der Ton bleibt stumm, bis diese Folge empfangen wird, und schließt 2 s nach dem Ende des Trägers wieder. Leer: Ton immer an.",
 "ui/ToneSignalsPanel.kt:198"
+],
+[
+"Ruf {0} kann mit den gewählten Normen nicht kommen: Ton offen",
+"ui/ToneSignalsPanel.kt:105"
+],
+[
+"Ohne laufenden Decoder bleibt der Ton offen.",
+"ui/ToneSignalsPanel.kt:106"
 ]
 ]

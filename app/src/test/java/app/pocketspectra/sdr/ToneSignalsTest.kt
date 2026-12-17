@@ -156,6 +156,36 @@ class ToneSignalsTest {
         assertTrue(!toneCallMatches(e(ToneSystem.ZVEI1, "12345"), ""))
     }
 
+    /** A code none of the chosen systems can decode would never open the call squelch. */
+    @Test fun callCodeMustBeDecodable() {
+        assertTrue(toneCallPossible(setOf(ToneSystem.ZVEI1), "12E45"))
+        assertTrue(toneCallPossible(setOf(ToneSystem.DTMF), "*0815#"))
+        assertTrue(!toneCallPossible(setOf(ToneSystem.DUALTONE), "12345"))
+        assertTrue(!toneCallPossible(setOf(ToneSystem.ZVEI1, ToneSystem.CCIR), "*12"))
+        assertTrue(!toneCallPossible(setOf(ToneSystem.DTMF), "E12"))
+        assertTrue(!toneCallPossible(setOf(ToneSystem.DTMF), "F12"))
+        assertTrue(!toneCallPossible(setOf(ToneSystem.PZVEI), "10234"))  // PZVEI never decodes 0
+        assertTrue(toneCallPossible(setOf(ToneSystem.DTMF, ToneSystem.ZVEI1), "*12"))
+        assertTrue(!toneCallPossible(emptySet(), "12345"))
+        assertTrue(!toneCallPossible(setOf(ToneSystem.ZVEI1), ""))
+    }
+
+    /** A steady carrier without speech (a spur, an idle repeater) closes it after a while; speech in between keeps it. */
+    @Test fun callSquelchClosesOnAnIdleCarrier() {
+        var now = 0L
+        val q = CallSquelch { now }
+        val f = 446_006_250L
+        assertTrue(q.heard(ToneEntry(0, 0, f, ToneSystem.ZVEI1, "12345"), "12345"))
+        assertTrue(q.update(f, carrier = true, idle = true))
+        now += CALL_IDLE_MS - 1
+        assertTrue(q.update(f, carrier = true, idle = true))
+        assertTrue("speech restarts the idle time", q.update(f, carrier = true, idle = false))
+        now += CALL_IDLE_MS - 1
+        assertTrue(q.update(f, carrier = true, idle = true))
+        now += CALL_IDLE_MS
+        assertTrue(!q.update(f, carrier = true, idle = true))
+    }
+
     /** Silent until the own call, open for the rest of its carrier on its channel, fading gaps kept. */
     @Test fun callSquelchOpensForTheCallAndClosesAfterTheCarrier() {
         var now = 1_000L

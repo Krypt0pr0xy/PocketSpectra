@@ -45,7 +45,9 @@ import app.pocketspectra.data.formatMhz
 import app.pocketspectra.sdr.Radio
 import app.pocketspectra.sdr.ToneEntry
 import app.pocketspectra.sdr.ToneSystem
+import app.pocketspectra.sdr.ToneCallState
 import app.pocketspectra.sdr.normalizeToneCall
+import app.pocketspectra.sdr.toneCallPossible
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -71,7 +73,7 @@ fun ToneSignalsPanel(modifier: Modifier = Modifier, overlay: Boolean = false) {
     val log by Radio.toneSignals.log.collectAsState()
     val error by Radio.toneSignals.error.collectAsState()
     val call by Radio.toneCall.collectAsState()
-    val callOpen by Radio.toneCallOpen.collectAsState()
+    val callState by Radio.toneCallState.collectAsState()
     val receiving = Radio.function.collectAsState().value == app.pocketspectra.sdr.Function.RADIO
     var pick by rememberSaveable { mutableStateOf(false) }
     Surface(
@@ -94,17 +96,22 @@ fun ToneSignalsPanel(modifier: Modifier = Modifier, overlay: Boolean = false) {
             }
             if (on.isNotEmpty()) {
                 error?.let { Text(it, color = Bad, fontSize = Type.Caption) }
-                if (call.isNotEmpty() && receiving) {
-                    // selcall/DTMF squelch: silent until the own call, open for the rest of it
+                if (call.isNotEmpty() && receiving && callState != ToneCallState.OFF) {
+                    // selcall/DTMF squelch: silent until the own call, open for the rest of it; open
+                    // when it cannot work (a decoder failed: the error above says which)
                     Text(
-                        if (callOpen) tr("Ruf {0} empfangen: Ton offen", call)
-                        else tr("Ton stumm bis Ruf {0}", call),
-                        color = if (callOpen) Good else Warn, fontSize = Type.Caption,
+                        when (callState) {
+                            ToneCallState.OPEN -> tr("Ruf {0} empfangen: Ton offen", call)
+                            ToneCallState.NO_MATCH -> tr("Ruf {0} kann mit den gewählten Normen nicht kommen: Ton offen", call)
+                            ToneCallState.NO_DECODER -> tr("Ohne laufenden Decoder bleibt der Ton offen.")
+                            else -> tr("Ton stumm bis Ruf {0}", call)
+                        },
+                        color = if (callState == ToneCallState.WAITING) Warn else Good, fontSize = Type.Caption,
                     )
                 }
                 Box(Modifier.fillMaxWidth().heightIn(max = if (overlay) 72.dp else 132.dp).verticalScroll(rememberScrollState())) {
                     if (log.isEmpty()) {
-                        if (receiving && call.isEmpty()) Text(tr("Wartet auf Tonfolgen. Der Ton läuft weiter."), color = TextDim, fontSize = Type.Caption)
+                        if (receiving && callState == ToneCallState.OFF) Text(tr("Wartet auf Tonfolgen. Der Ton läuft weiter."), color = TextDim, fontSize = Type.Caption)
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { log.forEach { ToneRow(it) } }
                     }
@@ -184,6 +191,9 @@ private fun ToneSystemsPicker(onDismiss: () -> Unit) {
 @Composable
 private fun ToneCallEditor(onDismiss: () -> Unit) {
     var draft by rememberSaveable { mutableStateOf(Radio.toneCall.value) }
+    val on by Radio.toneSystems.collectAsState()
+    // a code none of the chosen systems can decode would never open the speaker: not taken
+    val possible = draft.isEmpty() || toneCallPossible(on, draft)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Surface1,
@@ -191,16 +201,17 @@ private fun ToneCallEditor(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    draft, { draft = normalizeToneCall(it) }, singleLine = true,
+                    draft, { draft = normalizeToneCall(it) }, singleLine = true, isError = !possible,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                 )
+                if (!possible) Text(tr("Ruf {0} kann mit den gewählten Normen nicht kommen: Ton offen", draft), color = Bad, fontSize = Type.Caption)
                 Text(
                     tr("Eigene Adresse (z. B. 12345) oder DTMF-Code: der Ton bleibt stumm, bis diese Folge empfangen wird, und schließt 2 s nach dem Ende des Trägers wieder. Leer: Ton immer an."),
                     color = TextDim, fontSize = Type.Hint,
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { Radio.setToneCall(draft); onDismiss() }) { Text(tr("Übernehmen")) } },
+        confirmButton = { TextButton(onClick = { Radio.setToneCall(draft); onDismiss() }, enabled = possible) { Text(tr("Übernehmen")) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) } },
     )
 }

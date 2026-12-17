@@ -8667,6 +8667,18 @@ es Llamada {0} recibida: audio abierto
 fr Appel {0} reçu : son ouvert
 pt Chamada {0} recebida: áudio aberto
 zh 已收到呼叫 {0}：声音打开
+@ Ruf {0} kann mit den gewählten Normen nicht kommen: Ton offen
+en Call {0} cannot come in the chosen systems: audio open
+es La llamada {0} no puede llegar con los sistemas elegidos: audio abierto
+fr L’appel {0} ne peut pas venir avec les systèmes choisis : son ouvert
+pt A chamada {0} não pode chegar com os sistemas escolhidos: áudio aberto
+zh 所选制式无法收到呼叫 {0}：声音打开
+@ Ohne laufenden Decoder bleibt der Ton offen.
+en Without a running decoder the audio stays open.
+es Sin un decodificador en marcha, el audio sigue abierto.
+fr Sans décodeur en marche, le son reste ouvert.
+pt Sem um decodificador em execução, o áudio fica aberto.
+zh 没有运行中的解码器时，声音保持打开。
 @ Ton stumm bis Ruf {0}
 en Audio muted until call {0}
 es Audio silenciado hasta la llamada {0}
