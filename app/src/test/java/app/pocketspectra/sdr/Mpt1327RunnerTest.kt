@@ -39,6 +39,17 @@ class Mpt1327RunnerTest {
         assertNull(r.stats.value.sys)
     }
 
+    @Test fun stopKeepsTheCountsButNotTheLock() {
+        val r = Mpt1327Runner(CoroutineScope(Dispatchers.Unconfined))
+        r.handle(record(1, 1, 0x2B5C))
+        r.stop()
+        val st = r.stats.value
+        assertFalse(st.locked)
+        assertEquals(Mpt1327Channel.CONTROL, st.channel)
+        assertEquals(0x2B5C, st.sys)
+        assertEquals(3456L, st.good)
+    }
+
     @Test fun shortOrBrokenRecordKeepsTheLastState() {
         val r = Mpt1327Runner(CoroutineScope(Dispatchers.Unconfined))
         r.handle(record(1, 1, 99))
