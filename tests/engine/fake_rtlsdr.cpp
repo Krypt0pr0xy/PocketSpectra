@@ -1,5 +1,6 @@
 // Fake librtlsdr for the engine host test: delivers synthetic samples from its own thread and can
 // simulate a stalled or lost stick, so the engine's watchdog and reconnect paths can be tested.
+#include <cstring>
 #include <atomic>
 #include <mutex>
 #include <chrono>
@@ -76,7 +77,7 @@ int rtlsdr_mark_lost(rtlsdr_dev_t* d) { d->lost = true; return 0; }
 int rtlsdr_get_tuner_type(rtlsdr_dev_t*) { return fake::tuner; }
 int rtlsdr_get_usb_strings(rtlsdr_dev_t*, char* m, char* p, char*) {
     fake::usbStrings++;
-    if (fake::v4Name) { strcpy(m, "RTLSDRBlog"); strcpy(p, "Blog V4"); } else { m[0] = 'F'; m[1] = 0; p[0] = 0; }
+    if (fake::v4Name) { std::strcpy(m, "RTLSDRBlog"); std::strcpy(p, "Blog V4"); } else { m[0] = 'F'; m[1] = 0; p[0] = 0; }
     return ctl();
 }
 int rtlsdr_get_tuner_gains(rtlsdr_dev_t*, int* g) { if (g) g[0] = 0; return 1; }
