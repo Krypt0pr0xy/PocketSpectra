@@ -64,7 +64,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | V-03 | Modulationen WFM, NFM, AM, AM-Sync, USB, LSB, CW, DSB; Vorschlag der passenden Modulation zum Band | Analog | `host:dsp` `ui:V-03` | ja |
 | V-04 | Spektrum zeigt den Bandnamen, „… empfohlen“ bei falscher Modulation | Analog | `galerie:g34b_radio_squelch_zu` | ja |
 | V-05 | Rauschsperre (Squelch) für alle Modulationen, WFM mit eigenem Wert, SQUELCH-Anzeige, Schwelle in der Pegelanzeige | Analog | `host:dsp` `host:wfm` `ui:V-05` `galerie:g34b_radio_squelch_zu` | ja |
-| V-06 | Squelch-Typ CTCSS (50 Töne) und DCS (104 Codes), gehörter Ton mit „Übernehmen“; ein CTCSS-Ton braucht mindestens 100 Hz Hub (Brummen eines Trägers, 100 Hz oder Bahn-Oberwellen 133,3/200 Hz mit einigen zehn Hz Hub, ist kein Ton) | Analog, NFM | `host:tone` `ui:V-06` `galerie:g01f_radio_ctcss` | ja |
+| V-06 | Squelch-Typ CTCSS (50 Töne) und DCS (104 Codes), gehörter Ton mit „Übernehmen“ | Analog, NFM | `host:tone` `ui:V-06` `galerie:g01f_radio_ctcss` | ja |
 | V-07 | UKW: automatische Bandbreite, feste Breiten, weiche Stereo-Überblendung | Analog, WFM | `host:wfm` `ui:V-07` `galerie:g01c_radio_ukw_auto` `galerie:g34c_radio_ukw_110` | ja |
 | V-08 | Auto-Feinabstimmung (AFC), Einrasten beim Tippen, ppm-Vorschlag | Analog | `host:afc` `ui:V-08` `galerie:g01b_radio_am_afc` | ja |
 | V-09 | Rauschunterdrückung (Aus, Leicht, Mittel, Stark) | Analog | `host:nr` `ui:V-09` | ja |
