@@ -4,6 +4,7 @@
 //    the filter registers it wrote (0x0a, 0x0b);
 //    The IF it returns is checked too: by the driver's own model of the filter (upper edge fixed by
 //    the high-pass corners in use) the passband is centred on the tuned frequency for every step;
+//  - r82xxIf() against the IF it returns, and the lowest stick centre that follows from its PLL;
 //  - request(): what each function asks for, and automatic where narrowing would not help;
 //  - WfmMonitor (the SNR/CNR noise floor of the analog receiver) only inside the filter.
 #include "tuner_filter.h"
@@ -77,6 +78,28 @@ int main() {
         } else if (iff < w / 2) below0++;
     }
     CHECK(steps > 0 && offCentre == 0 && below0 == 0, "IF in the middle of the passband for every step (%d requests off centre, %d reaching below 0 Hz IF)", offCentre, below0);
+
+    // the IF mirror against the driver, and the lowest stick centre it gives (PLL limit, LO >= 27.656 MHz)
+    int ifBad = 0, ifFirst = 0;
+    for (int req = 100000; req <= 9000000; req += 10000) {
+        int iff = 0;
+        driverWidth(req, &iff);
+        if (r82xxIf(req) != iff) { if (!ifBad++) ifFirst = req; }
+    }
+    CHECK(ifBad == 0, "r82xxIf() equals the IF of the bundled r82xx_set_bandwidth() for 891 requests (%d differ, first at %d Hz)", ifBad, ifFirst);
+    // a CB survey on an R820T over rtl_tcp (the server's width follows the rate) found the edges:
+    // 2.048 MS/s works at a centre of 26.04 MHz and is dead at 26.02; 256 kS/s works at 25.60 and is
+    // dead at 25.50; the app's narrow input (240 kS/s) works at 25.95 and is dead at 25.454
+    const int64_t l2048 = r82xxLowestCentre(2048000), l256 = r82xxLowestCentre(256000), l240 = r82xxLowestCentre(240000), l1920 = r82xxLowestCentre(1920000);
+    CHECK(l2048 > 26020000 && l2048 <= 26040000 && l256 > 25500000 && l256 <= 25600000 && l240 > 25454000 && l240 <= 25950000,
+          "lowest centre: %.4f MHz at 2.048 MS/s, %.4f at 256 kS/s, %.4f at 240 kS/s, %.4f at 1.92 MS/s: inside the measured edges",
+          l2048 / 1e6, l256 / 1e6, l240 / 1e6, l1920 / 1e6);
+    // with the app's own filter any narrower step may be set: the highest limit of them
+    bool covers = true;
+    for (int req = 350000; req < 1920000; req += 10000) covers &= r82xxLowestCentre(req) <= r82xxLowestCentreAnyWidth(1920000);
+    CHECK(covers && r82xxLowestCentreAnyWidth(1920000) == kR82xxLowestLoHz - 1450000 && r82xxLowestCentreAnyWidth(240000) == l240,
+          "with the tuner filter: lowest centre %.4f MHz at 1.92 MS/s (1.7 MHz step, IF 1.45 MHz), %.4f at 240 kS/s",
+          r82xxLowestCentreAnyWidth(1920000) / 1e6, r82xxLowestCentreAnyWidth(240000) / 1e6);
 
     // what the functions ask for (half span around the stick centre -> request): the nominal edge
     // at least 50 kHz (or 10 %) beyond the outermost used frequency

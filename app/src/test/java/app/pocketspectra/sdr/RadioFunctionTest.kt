@@ -141,6 +141,41 @@ class RadioFunctionTest {
      * hard-clipping band: 20 dB down at once), a retune across 24 MHz with direct sampling on
      * switches it off and on again, and a manual gain is left alone.
      */
+    /**
+     * A new APRS frequency while it runs (keypad, tapping or dragging in the spectrum) only retunes
+     * the receiver: the decoder is not started again (a restart of multimon-ng per drag step lost
+     * frames). 1200 Bd on CB uses the 10 kHz raster's width.
+     */
+    @Test fun aprsRetuneKeepsTheDecoder() {
+        val before = Radio.aprsFreq.value to Radio.aprsBaud.value
+        try {
+            Radio.setAprsBaud(9600)  // the engine's own decoder: its start shows as setPacketDecoder(true)
+            Radio.setAprsFreq(432_500_000)
+            start(Function.APRS)
+            val starts = fake.count("setPacketDecoder")
+            val demods = fake.count("setDemod")
+            for (k in 0 until 10) Radio.setAprsFreq(432_500_000L + k * 1_000)
+            assertEquals("no decoder restart while tuning", starts, fake.count("setPacketDecoder"))
+            assertEquals("the receiver's filters are not rebuilt while the width stays", demods, fake.count("setDemod"))
+            assertEquals(432_509_000L, fake.last("analogTune"))
+            assertEquals(20_000, fake.calls.last { it.name == "setDemod" }.args[1])
+            Radio.setAprsBaud(1200)
+            Radio.setAprsFreq(27_235_000)
+            assertEquals(27_235_000L, fake.last("analogTune"))
+            assertEquals("CB: 10 kHz raster", 10_000, fake.calls.last { it.name == "setDemod" }.args[1])
+            val atCb = fake.count("setDemod")
+            Radio.setAprsFreq(27_245_000)
+            assertEquals("CB 24 -> 25: same width, no rebuild", atCb, fake.count("setDemod"))
+            Radio.setAprsFreq(144_800_000)
+            assertEquals(12_500, fake.calls.last { it.name == "setDemod" }.args[1])
+            assertEquals("out of CB: one rebuild for the new width", atCb + 1, fake.count("setDemod"))
+        } finally {
+            Radio.stop(); idle()
+            Radio.setAprsBaud(before.second)
+            Radio.setAprsFreq(before.first)
+        }
+    }
+
     @Test fun gainControlFollowsTheReceiver() {
         set(Radio, "_device", DeviceState.Connected("fake", r820t))
         deviceKey.set(Radio, null)  // no stored gain (another test may have left its stick)
@@ -548,6 +583,44 @@ class RadioFunctionTest {
             assert((fake.last("setGain") as Int) < g0) { "wider: ${fake.last("setGain")}" }
             assertEquals(mem, control().memoryTenth)
         } finally { clearStick(); fake.answers.remove("tunerFilter") }
+    }
+
+    /**
+     * The engine's lowest stick centre for an R820T/R828D (its PLL does not lock below it) reaches
+     * the radio screen: the warning shows only with the centre below it, not while direct sampling
+     * takes over below 24 MHz, and not when the engine knows no limit (an older answer of two values).
+     */
+    @Test fun tunerLowestCentre() {
+        fake.answers["tunerFilter"] = { intArrayOf(-2, 0, 25_981_500, 25_313_500) }  // rtl_tcp, R820T at 1.92 MS/s
+        fake.answers["sampleRate"] = { 1_920_000 }
+        try {
+            start(Function.RADIO)
+            pump(400)
+            val v = Radio.tunerFilter.value!!
+            assertEquals(TunerFilter(-2, 0, 25_981_500, 25_313_500), v)
+            assert(v.deadAt(25_700_000, directSampling = false)) { "centre 25.7 MHz is below the limit" }
+            assert(!v.deadAt(25_981_500, directSampling = false) && !v.deadAt(27_115_000, directSampling = false)) { "at and above the limit" }
+            assert(!v.deadAt(20_000_000, directSampling = true)) { "direct sampling below 24 MHz" }
+            assert(v.deadAt(25_000_000, directSampling = true)) { "direct sampling is not used from 24 MHz up" }
+            assert(!v.deadAt(0, directSampling = false)) { "no centre yet" }
+            assert(!TunerFilter(-2, 0).deadAt(25_700_000, directSampling = false)) { "no limit known" }
+            // switching the tuner filter on can move the stick centre in the engine (a higher limit):
+            // the screen's centre follows at once, also through Fokus
+            val before = Radio.settings.value.tunerFilter
+            fake.answers["centerFrequency"] = { 26_206_500L }
+            Radio.updateSettings { it.copy(tunerFilter = !before) }
+            assertEquals(26_206_500L, Radio.analog.value.center)
+            fake.answers["centerFrequency"] = { 25_981_500L }
+            fake.answers["analogTune"] = { 25_981_500L }  // Fokus also retunes the radio on its new input
+            Radio.setFocus(!Radio.focus.value)
+            assertEquals(25_981_500L, Radio.analog.value.center)
+            Radio.setFocus(!Radio.focus.value)
+            Radio.updateSettings { it.copy(tunerFilter = before) }
+        } finally {
+            fake.answers.remove("centerFrequency"); fake.answers.remove("analogTune")
+            listOf("tunerFilter", "sampleRate").forEach { fake.answers.remove(it) }
+            Radio.stop(); idle()
+        }
     }
 
     /**
@@ -1006,7 +1079,7 @@ class RadioFunctionTest {
         val p = app.pocketspectra.data.BandPreset("POCSAG", "", 147_325_000, Demod.NFM, 12_500, custom = true, decoder = "PAGER")
         assertEquals(true, Radio.saveUserPreset(p))
         assertEquals("stored with its decoder", "PAGER", Radio.prefs.userPresets.single().decoder)
-        assertEquals("JSON keeps the decoder", p.copy(hf = false), app.pocketspectra.data.presetsFromJson(app.pocketspectra.data.presetsToJson(listOf(p))).single())
+        assertEquals("JSON keeps the decoder", p, app.pocketspectra.data.presetsFromJson(app.pocketspectra.data.presetsToJson(listOf(p))).single())
         assertEquals("old entries without decoder are analog", null, app.pocketspectra.data.presetsFromJson("""[{"name":"A","freq":145500000}]""").single().decoder)
         assertEquals("no analog band favourite", null, app.pocketspectra.ui.bandFavorite("band:POCSAG"))
         Radio.setPagerFreq(439_987_500)

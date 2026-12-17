@@ -34,6 +34,11 @@ enum class Demod : int { WFM = 0, NFM = 1, AM = 2, USB = 3, LSB = 4, CW = 5, SAM
 //   WFM: FM discriminator -> MPX (mono, 19 kHz pilot PLL for stereo, RDS at 57 kHz) -> 48 kHz.
 //   Narrow modes: further decimation to 48 kHz -> channel filter -> NFM / AM / SAM / SSB / CW / DSB.
 // All setters may be called from the UI thread; the DSP state is rebuilt under mtx_.
+// Peak FM deviation (Hz) to scale the NFM audio for at a frequency: CB radio (channels 1-80,
+// 26.565-27.405 MHz) uses +-2 kHz (ETSI EN 300 433), heard on the 5 kHz scale about 8 dB quieter
+// than other FM; everything else keeps 5 kHz.
+inline float nfmDeviationAt(int64_t hz) { return hz >= 26'560'000 && hz <= 27'410'000 ? 2000.f : 5000.f; }
+
 class AnalogRx : public SampleSink {
 public:
     static constexpr int kInputRate = 1920000;
@@ -75,6 +80,9 @@ public:
     // For WFM a bandwidth of 0 means automatic (WfmMonitor picks 200/150/110/80 kHz).
     void setDemod(Demod d, int bandwidthHz);
     void setSquelch(float db) { squelchDb_.store(db); }
+    // Peak deviation (Hz) the NFM speaker audio is scaled for: 5 kHz everywhere, 2 kHz for CB FM
+    // (nfmDeviationAt). Only the speaker: the taps and decoders keep the 5 kHz scale.
+    void setNfmDeviation(float hz) { nfmAudioGain_.store(5000.f / std::max(hz, 500.f)); }
     void setStereo(bool on) { stereoEnabled_.store(on); }
     // Stereo blend by noise and neighbours (on by default; off only for tests/comparisons)
     void setStereoBlend(bool on) { blendOn_.store(on); }
@@ -348,9 +356,16 @@ private:
     std::vector<float> audioTapTmp_;
 
     std::atomic<float> squelchDb_{-200.f}, signalDb_{-120.f};
+    std::atomic<float> nfmAudioGain_{1.f};  // setNfmDeviation
     float wfmSqGain_ = 1.f;  // WFM squelch fades over ~10 ms instead of clicking
     std::atomic<bool> audioMuted_{false};
     std::atomic<bool> blendOn_{true};
     std::atomic<int> carrierSeq_{0};
     std::atomic<bool> stereoEnabled_{true}, stereoLocked_{false}, sqOpen_{true};
+    // squelch hang time (processNarrow)
+    static constexpr int64_t kSqHang = kAudioRate / 5;  // squelch hang time, 200 ms
+    static constexpr float kSqDropDb = 8.f;  // this far under the close threshold: carrier gone
+    static constexpr float kSqStepDb = 5.f;  // this far under the recent level: carrier gone
+    int64_t sqBelow_ = 0;  // samples the open squelch has been under its close threshold
+    float sqRef_ = -120.f;  // the open squelch's recent level
 };

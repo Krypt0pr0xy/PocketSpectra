@@ -6834,5 +6834,9 @@
 [
 "NXDN-Bündelfunk: Standort aus den Rundsendungen. Die App folgt den Sprechkanälen nicht.",
 "ui/DigitalVoiceScreen.kt:416"
+],
+[
+"Unter {0} empfängt dieser Tuner nichts.",
+"ui/RadioScreen.kt:192"
 ]
 ]

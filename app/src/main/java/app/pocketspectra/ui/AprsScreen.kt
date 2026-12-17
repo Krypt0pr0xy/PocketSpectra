@@ -9,6 +9,7 @@ import app.pocketspectra.i18n.tr
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import app.pocketspectra.data.countOf
+import app.pocketspectra.data.localDecimal
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -74,11 +75,14 @@ import org.osmdroid.views.overlay.Overlay
  * ISS and of other amateur satellites (AMSAT, "Live Digipeater Satellites",
  * amsat.org/live-digipeater-satellites: "ISS 145.825 MHz (1k2 AFSK/APRS)"); 432.500 MHz is the
  * APRS frequency on 70 cm in IARU Region 1 (IARU R1 UHF band plan 2020, read in the copy at
- * irts.ie/dnloads/IARU-R1-Bandplan-UHF-2020.pdf: "432.500 New APRS frequency").
+ * irts.ie/dnloads/IARU-R1-Bandplan-UHF-2020.pdf: "432.500 New APRS frequency"). CB channels 24 and
+ * 25 (27.235/27.245 MHz) carry packet radio (1200 Bd AFSK) in Germany and Switzerland. Any other
+ * frequency: the digital frame's frequency field.
  */
 private val APRS_FREQS get() = listOf(
     144_800_000L to tr("144,800 (Europa)"), 144_390_000L to "144,390 (USA)",
     145_825_000L to tr("145,825 (ISS, Satelliten)"), 432_500_000L to tr("432,500 (70 cm)"),
+    27_235_000L to localDecimal("27,235 (CB 24)"), 27_245_000L to localDecimal("27,245 (CB 25)"),
 )
 
 /**

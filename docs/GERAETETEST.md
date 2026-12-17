@@ -27,7 +27,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **V-02** Spektrum mit zwei Fingern und der Lupe zoomen; Spektrum zu Wasserfall etwa 2:1 (Spektrum oben doppelt so hoch); Pegelskala: Radio UKW, Pager, DAB+ und ADS-B (Spektrum aufgeklappt): rechts gestrichelte Linien mit „… dB“, ein starker Sender liegt sichtbar viele dB über dem Rauschen; Spektrum flach gezogen: Linien alle 20 dB, Zahlen überdecken die Frequenzen nicht
 - [ ] **V-03** Jede Modulation einmal: UKW (WFM), Flugfunk (AM), 2 m (NFM), Kurzwelle (AM-Sync, LSB/USB)
 - [ ] **V-04** UKW-Frequenz mit NFM: Hinweis „WFM empfohlen“
-- [ ] **V-05** Squelch bei NFM und WFM über den Pegel ziehen: Ton aus, „SQUELCH“ oben; „Aus“: Ton wieder da
+- [ ] **V-05** Squelch bei NFM und WFM über den Pegel ziehen: Ton aus, „SQUELCH“ oben; „Aus“: Ton wieder da; Squelch knapp unter einem schwankenden Signal: bleibt offen, nach dem Ende der Sendung schliesst er ohne längeren Rauschschwanz
 - [ ] **V-06** PMR446 mit CTCSS-Funkgerät: gehörter Ton wird angezeigt, „Übernehmen“ öffnet nur für diesen Ton
 - [ ] **V-07** UKW: „Auto · 200 kHz“, Stereo bei starkem Sender; schwacher Sender: weich auf Mono
 - [ ] **V-08** Flugfunk AM neben der Frequenz: „AFC +… Hz“ erscheint, Ton klar
@@ -43,6 +43,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **V-18** NFM-Kanal fest: Stick läuft mit 240 kS/s (Spektrum 240 kHz breit), Ton sauber
 - [ ] **V-19** CW-Sender (z. B. Bake oder Amateurfunk auf Kurzwelle) einstellen, Morse-Decoder ein: Text und Tempo (WPM) erscheinen; neben dem Sender im Rauschen bleibt das Feld leer
 - [ ] **V-20** NFM-Kanal mit Fünftonfolge oder DTMF (z. B. Relais-Steuerung, Funkgerät mit Selektivruf), Tonsignale mit der passenden Norm ein: Folge erscheint mit Zeit und Frequenz (eine doppelte Ziffer wie 12245 als 12245, nicht 12E45), der Ton läuft ohne Aussetzer weiter; Frequenz wechseln oder Radio stoppen beendet die multimon-ng-Prozesse
+- [ ] **V-21** R820T-Stick (kein V4), Direct Sampling aus: 25,9 MHz einstellen, Rauschen und Linien wie auf 26,5 MHz (Stick-Mitte über etwa 26 MHz); 25,0 MHz: Hinweis „Unter … empfängt dieser Tuner nichts.“
 
 **Digital: DMR / dPMR / M17**
 - [ ] **D-01** DMR-Relais: Sprache verständlich, TG/ID/Farbcode angezeigt

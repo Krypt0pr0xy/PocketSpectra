@@ -1,0 +1,6 @@
+• CTCSS : un ronflement sur une porteuse ne compte plus comme tonalité.
+• Squelch : court maintien sur une porteuse qui fluctue (NFM, AM).
+• R820T : avertissement sous la fréquence minimale du tuner ; préréglage CB aussi sans clé HF.
+• APRS et capteurs : toute fréquence, canaux paquets CB 24/25.
+• Gain FM plus jamais sous −30 dBFS.
+Merci à Raven !
