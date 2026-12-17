@@ -96,6 +96,43 @@ class ToneSignalsTest {
         assertEquals("FCE", parseToneLine(ToneSystem.ZVEI1, "ZVEI1: FCE"))
     }
 
+    /** The repeat tone (E) becomes the digit before it; the raw digits stay in the entry. */
+    @Test fun repeatToneIsExpanded() {
+        for (s in ToneSystem.entries.filter { it != ToneSystem.DTMF && it != ToneSystem.DUALTONE }) {
+            assertEquals(s.name, "12245", expandRepeatTone(s, "12E45"))
+            assertEquals(s.name, "11111", expandRepeatTone(s, "1E1E1"))
+            assertEquals(s.name, "1000", expandRepeatTone(s, "10E0"))
+            assertEquals(s.name, "AA3", expandRepeatTone(s, "AE3"))  // also after a special tone
+            assertEquals(s.name, "E12", expandRepeatTone(s, "E12"))  // nothing before it: stays
+            assertEquals(s.name, "12345", expandRepeatTone(s, "12345"))
+        }
+        // DTMF has no repeat tone, the dual tones no digits: untouched
+        assertEquals("1EE", expandRepeatTone(ToneSystem.DTMF, "1EE"))
+        assertEquals("fs4,fs5", expandRepeatTone(ToneSystem.DUALTONE, "fs4,fs5"))
+        val e = addToneEntry(emptyList(), 1, 446_000_000, ToneSystem.ZVEI1, "12E45").single()
+        assertEquals("12E45", e.text)
+        assertEquals("12245", e.digits)
+    }
+
+    /**
+     * The repeat tone sits at E in each of multimon-ng's tables (ZVEI1 2600 Hz, ZVEI2/ZVEI3 970 Hz,
+     * DZVEI 2400 Hz, CCIR/EEA 2110 Hz, EIA 459 Hz). PZVEI's table has 2400 Hz at E (and at 0 too,
+     * so neither decodes); charts give its repeat tone as 2600 Hz.
+     */
+    @Test fun repeatToneIsAtEInMultimonsTables() {
+        val repeatHz = mapOf(
+            ToneSystem.ZVEI1 to 2600, ToneSystem.ZVEI2 to 970, ToneSystem.ZVEI3 to 970, ToneSystem.DZVEI to 2400,
+            ToneSystem.PZVEI to 2400, ToneSystem.CCIR to 2110, ToneSystem.EEA to 2110, ToneSystem.EIA to 459,
+        )
+        for ((s, hz) in repeatHz) {
+            val src = File("../third_party/multimon-ng/demod_${s.id.lowercase()}.c").readText()
+            val table = Regex("_freq\\[16\\] = \\{([^}]*)\\}").find(src)!!.groupValues[1]
+            val freqs = Regex("PHINC\\((\\d+)\\)").findAll(table).map { it.groupValues[1].toInt() }.toList()
+            assertEquals(s.name, 16, freqs.size)
+            assertEquals(s.name, hz, freqs["${s.repeatDigit}".toInt(16)])
+        }
+    }
+
     @Test fun argumentsPerSystem() {
         assertEquals(listOf("-q", "-t", "raw", "-a", "ZVEI1", "/c/f"), toneArgs(ToneSystem.ZVEI1, "/c/f"))
         assertEquals(listOf("-q", "-t", "raw", "-a", "DTMF", "/c/f"), toneArgs(ToneSystem.DTMF, "/c/f"))

@@ -114,7 +114,7 @@ fun ToneSystemsChip() {
     if (pick) ToneSystemsPicker(onDismiss = { pick = false })
 }
 
-/** One sequence: time, channel, system, digits; what does not fit goes to the next line (narrow screen, large font). */
+/** One sequence: time, channel, system, digits (repeat tone expanded); what does not fit goes to the next line (narrow screen, large font). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ToneRow(e: ToneEntry) {
@@ -124,7 +124,7 @@ private fun ToneRow(e: ToneEntry) {
             color = TextDim, fontSize = Type.Caption, maxLines = 1, softWrap = false,
         )
         Text(e.system.label, color = Accent, fontSize = Type.Caption, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-        Text(e.text, fontFamily = FontFamily.Monospace, fontSize = Type.Label)
+        Text(e.digits, fontFamily = FontFamily.Monospace, fontSize = Type.Label)
     }
 }
 
