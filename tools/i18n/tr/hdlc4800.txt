@@ -1,46 +1,46 @@
-#1709
+#1710
 en Recognises data radio at 4800 bit/s with HDLC frames on a 12.5 kHz channel and counts the frames. Reads no contents and no addresses.
 es Reconoce radio de datos a 4800 bit/s con tramas HDLC en un canal de 12,5 kHz y cuenta las tramas. No lee contenidos ni direcciones.
 fr Reconnaît une radio de données à 4800 bit/s avec des trames HDLC sur un canal de 12,5 kHz et compte les trames. Ne lit ni contenu ni adresses.
 pt Reconhece rádio de dados a 4800 bit/s com quadros HDLC num canal de 12,5 kHz e conta os quadros. Não lê conteúdos nem endereços.
 zh 识别 12.5 kHz 信道上 4800 bit/s 的 HDLC 帧数据电台并统计帧数。不读取内容，也不读取地址。
-#1710
+#1711
 en HDLC 4800 data (NRZI, X.25 FCS)
 es Datos HDLC 4800 (NRZI, FCS X.25)
 fr Données HDLC 4800 (NRZI, FCS X.25)
 pt Dados HDLC 4800 (NRZI, FCS X.25)
 zh HDLC 4800 数据（NRZI，X.25 FCS）
-#1711
+#1712
 en No HDLC 4800 data
 es Sin datos HDLC 4800
 fr Pas de données HDLC 4800
 pt Sem dados HDLC 4800
 zh 无 HDLC 4800 数据
-#1712
+#1713
 en Frames with valid FCS
 es Tramas con FCS válida
 fr Trames avec FCS valide
 pt Quadros com FCS válida
 zh FCS 有效的帧
-#1713
+#1714
 en Frames per second
 es Tramas por segundo
 fr Trames par seconde
 pt Quadros por segundo
 zh 每秒帧数
-#1714
+#1715
 en Length in octets (with FCS)
 es Longitud en octetos (con FCS)
 fr Longueur en octets (avec FCS)
 pt Comprimento em octetos (com FCS)
 zh 长度（字节，含 FCS）
-#1715
+#1716
 en Time grid
 es Retícula temporal
 fr Grille temporelle
 pt Grade temporal
 zh 时间栅格
-#1716
+#1717
 en no fixed grid
 es sin retícula fija
 fr pas de grille fixe

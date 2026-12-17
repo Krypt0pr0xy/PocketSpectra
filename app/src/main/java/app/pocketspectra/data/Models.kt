@@ -15,7 +15,7 @@ enum class Demod(
     val defaultStep: Int,
 ) {
     WFM(0, "WFM", N("UKW-Rundfunk (Breitband-FM, Stereo)"), listOf(0, 200_000, 150_000, 110_000, 80_000), 0, 100_000),
-    NFM(1, "NFM", N("Funkgeräte, Amateur-, See- und Betriebsfunk; 40 kHz für Wettersatelliten"), listOf(6_250, 12_500, 25_000, 40_000), 12_500, 12_500),
+    NFM(1, "NFM", N("Funkgeräte, Amateur-, See- und Betriebsfunk; 40 kHz für Wettersatelliten"), listOf(6_250, 10_000, 12_500, 25_000, 40_000), 12_500, 12_500),
     AM(2, "AM", N("Flugfunk, Lang-, Mittel- und Kurzwelle"), listOf(3_000, 5_000, 8_000, 10_000, 15_000), 8_000, 5_000),
     SAM(6, "AM-Sync", N("Synchron-AM: Kurzwelle mit Fading, weniger Verzerrung"), listOf(3_000, 5_000, 8_000, 10_000), 8_000, 5_000),
     USB(3, "USB", N("Oberes Seitenband: Amateurfunk über 10 MHz, Flugfunk/Wetter auf KW"), listOf(1_800, 2_400, 2_700, 3_000), 2_700, 100),
@@ -42,13 +42,17 @@ data class BandPreset(
     val demod: Demod,
     val step: Int,
     val bandwidth: Int = demod.defaultBandwidth,
-    val hf: Boolean = false,   // needs a HF-capable stick (V4 or direct sampling)
     val custom: Boolean = false, // made by the user (Extras → Schnellwahl): name and hint as typed
     val decoder: String? = null, // a digital decoder's id (PAGER, VOICE …): the entry tunes that decoder, not Analog
 ) {
     val name: String get() = if (custom) nameDe else tr(nameDe)
     val hint: String get() = if (custom) hintDe else localDecimal(tr(hintDe))
+    /** Needs a HF-capable stick (V4 or direct sampling): below 24 MHz, as for the band plan. CB at 27 MHz does not. */
+    val hf: Boolean get() = freq < HF_BELOW_HZ
 }
+
+/** Below this the R820T/R828D tuners need direct sampling or a V4's upconverter (see [Band.hf]). */
+const val HF_BELOW_HZ = 24_000_000L
 
 val BAND_PRESETS = listOf(
     BandPreset(N("UKW-Radio"), "87,5–108 MHz", 100_000_000, Demod.WFM, 100_000),
@@ -59,13 +63,13 @@ val BAND_PRESETS = listOf(
     BandPreset(N("70-cm-Band"), N("Amateurfunk"), 438_000_000, Demod.NFM, 12_500),
     BandPreset(N("Seefunk"), N("Kanal 16"), 156_800_000, Demod.NFM, 25_000, 25_000),
     BandPreset("ISS", "145,800 MHz", 145_800_000, Demod.NFM, 5_000, 25_000),
-    BandPreset(N("CB-Funk"), N("Kanal 9"), 27_065_000, Demod.NFM, 10_000, hf = true),
-    BandPreset(N("Langwelle"), "153–279 kHz", 153_000, Demod.AM, 9_000, hf = true),
-    BandPreset(N("Mittelwelle"), "531–1602 kHz", 999_000, Demod.AM, 9_000, hf = true),
-    BandPreset(N("Kurzwelle 49 m"), "5,9–6,2 MHz", 6_070_000, Demod.SAM, 5_000, hf = true),
-    BandPreset(N("Kurzwelle 31 m"), "9,4–9,9 MHz", 9_420_000, Demod.SAM, 5_000, hf = true),
-    BandPreset(N("40-m-Band"), N("Amateurfunk SSB"), 7_100_000, Demod.LSB, 100, hf = true),
-    BandPreset(N("20-m-Band"), N("Amateurfunk SSB"), 14_200_000, Demod.USB, 100, hf = true),
+    BandPreset(N("CB-Funk"), N("Kanal 9"), 27_065_000, Demod.NFM, 10_000, 10_000),
+    BandPreset(N("Langwelle"), "153–279 kHz", 153_000, Demod.AM, 9_000),
+    BandPreset(N("Mittelwelle"), "531–1602 kHz", 999_000, Demod.AM, 9_000),
+    BandPreset(N("Kurzwelle 49 m"), "5,9–6,2 MHz", 6_070_000, Demod.SAM, 5_000),
+    BandPreset(N("Kurzwelle 31 m"), "9,4–9,9 MHz", 9_420_000, Demod.SAM, 5_000),
+    BandPreset(N("40-m-Band"), N("Amateurfunk SSB"), 7_100_000, Demod.LSB, 100),
+    BandPreset(N("20-m-Band"), N("Amateurfunk SSB"), 14_200_000, Demod.USB, 100),
 )
 
 /** A stored channel. */

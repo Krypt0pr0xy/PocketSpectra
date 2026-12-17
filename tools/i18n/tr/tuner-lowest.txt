@@ -1,0 +1,6 @@
+#1709
+en This tuner receives nothing below {0}.
+es Este sintonizador no recibe nada por debajo de {0}.
+fr Ce tuner ne reçoit rien en dessous de {0}.
+pt Este sintonizador não recebe nada abaixo de {0}.
+zh 此调谐器在 {0} 以下收不到任何信号。

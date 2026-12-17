@@ -6836,6 +6836,10 @@
 "ui/DigitalVoiceScreen.kt:416"
 ],
 [
+"Unter {0} empfängt dieser Tuner nichts.",
+"ui/RadioScreen.kt:192"
+],
+[
 "Erkennt Datenfunk mit 4800 bit/s und HDLC-Rahmen auf einem 12,5-kHz-Kanal und zählt die Rahmen. Liest keine Inhalte und keine Adressen.",
 "ui/Hdlc4800Screen.kt:53"
 ],

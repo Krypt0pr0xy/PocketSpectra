@@ -524,12 +524,12 @@ JNIEXPORT void JNICALL FN(setDirectSampling)(JNIEnv*, jobject, jboolean on) { E(
 JNIEXPORT void JNICALL FN(setTunerFilter)(JNIEnv*, jobject, jboolean on) { E().setTunerFilter(on); }
 JNIEXPORT void JNICALL FN(setTunerFilterWhole)(JNIEnv*, jobject, jboolean whole) { E().setTunerFilterWhole(whole); }
 JNIEXPORT jintArray JNICALL FN(tunerFilter)(JNIEnv* env, jobject) {
-    int v[2];
+    int v[4];
     E().tunerFilter(v);
-    jint j[2] = {v[0], v[1]};
-    jintArray r = env->NewIntArray(2);
+    jint j[4] = {v[0], v[1], v[2], v[3]};
+    jintArray r = env->NewIntArray(4);
     if (!r) return nullptr;
-    env->SetIntArrayRegion(r, 0, 2, j);
+    env->SetIntArrayRegion(r, 0, 4, j);
     return r;
 }
 JNIEXPORT void JNICALL FN(setMode)(JNIEnv*, jobject, jint m) { E().setMode((Mode)m); }

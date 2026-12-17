@@ -6300,6 +6300,12 @@ es Fuera de las bandas conocidas
 fr Hors des bandes connues
 pt Fora das bandas conhecidas
 zh 不在已知频段内
+@ Unter {0} empfängt dieser Tuner nichts.
+en This tuner receives nothing below {0}.
+es Este sintonizador no recibe nada por debajo de {0}.
+fr Ce tuner ne reçoit rien en dessous de {0}.
+pt Este sintonizador não recebe nada abaixo de {0}.
+zh 此调谐器在 {0} 以下收不到任何信号。
 @ Tippen zum Eingeben · Ziffern hoch/runter wischen
 en Tap to enter · swipe digits up/down
 es Toca para introducir · desliza las cifras arriba/abajo

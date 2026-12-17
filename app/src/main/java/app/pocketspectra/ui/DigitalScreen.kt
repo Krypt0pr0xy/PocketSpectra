@@ -105,7 +105,8 @@ class DigitalMode(
 
 /** All digital decoders in chip order. */
 val DIGITAL_MODES: List<DigitalMode> = listOf(
-    DigitalMode("ISM", { tr("Sensoren") }, Icons.Default.Sensors, setOf(Function.ISM), spectrum = { IsmSpectrum() }) { IsmScreen() },
+    // any frequency (e.g. 27 MHz devices), the usual bands are chips on the screen
+    DigitalMode("ISM", { tr("Sensoren") }, Icons.Default.Sensors, setOf(Function.ISM), tune = { Radio.setIsmFreq(it) }, spectrum = { IsmSpectrum() }) { IsmScreen() },
     DigitalMode("DAB", { "DAB+" }, Icons.Default.Radio, setOf(Function.DAB), channelHz = 1_536_000) { DabScreen() },
     DigitalMode("ADSB", { "ADS-B" }, Icons.Default.Flight, setOf(Function.ADSB)) { AdsbScreen() },
     DigitalMode(
@@ -119,7 +120,8 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
     DigitalMode("SAT", { tr("Satelliten") }, Icons.Default.Satellite, setOf(Function.WXSAT, Function.LRPT), channelHz = 40_000, zoom = 2f) { SatelliteScreen() },
     DigitalMode("AIS", { "AIS" }, Icons.Default.DirectionsBoat, setOf(Function.AIS)) { AisScreen() },
     DigitalMode("ACARS", { "ACARS" }, Icons.Default.FlightTakeoff, setOf(Function.ACARS)) { AcarsScreen() },
-    DigitalMode("APRS", { "APRS" }, Icons.Default.Place, setOf(Function.APRS), channelHz = 12_500, zoom = 8f) { AprsScreen() },
+    // any frequency (packet radio on CB channels 24/25, 10 m …), the usual ones are chips on the screen
+    DigitalMode("APRS", { "APRS" }, Icons.Default.Place, setOf(Function.APRS), channelHz = 12_500, zoom = 8f, tune = { Radio.setAprsFreq(it) }) { AprsScreen() },
     DigitalMode(
         "SONDE", { tr("Sonden") }, Icons.Default.Air, setOf(Function.SONDE), channelHz = 12_500, zoom = 4f,
         tune = { Radio.setSondeFreq(it) }, range = 400_000_000L..406_100_000L,
