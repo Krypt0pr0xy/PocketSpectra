@@ -1,5 +1,6 @@
 // Analog receiver host test: generates test signals (WFM stereo/mono, NFM, AM, SAM, USB, DSB)
 // as cu8, runs them through the app's AnalogRx and measures tone levels, stereo separation and pilot lock.
+// Also the narrow modes' squelch: hang time on a fading carrier, tail after the carrier goes off.
 #include "analog_rx.h"
 #include <algorithm>
 #include <cstdio>
@@ -121,6 +122,7 @@ int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
            nm, fade.changes, fade.openShare, near.tailMs, far.tailMs, far.openMs);
     if (fade.changes > 1 || fade.openShare < 95 || near.tailMs > 60 || far.tailMs > 60 || far.openMs > 90 || slow.changes < 2) {
       printf("FAIL Rauschsperre %s: flattert oder Nachlauf länger (Wechsel %d, Nachlauf %.0f/%.0f ms, langer Schwund %d Wechsel)\n", nm, fade.changes, near.tailMs, far.tailMs, slow.changes); g_fail++; }
+    else printf("OK   Rauschsperre %s hält bei Schwund, Nachlauf unverändert\n", nm);
   }
   // ---- filter width 0 in a narrow mode (a stored or imported value): audio must stay finite
   int bad = 0;
@@ -131,6 +133,6 @@ int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
     for (float v : ao.L) if (!std::isfinite(v)) { bad++; break; }
   }
   printf("%s Filterbreite 0 in NFM/AM/USB/LSB/CW: %d Betriebsarten mit NaN\n", bad ? "FAIL" : "OK  ", bad);
-  if (!g_fail && !bad) printf("OK   Stereo-Trennung über 30 dB, Seiten richtig; USB unterdrückt die Gegenseite; Rauschsperre hält bei Schwund, Nachlauf unverändert\n");
+  if (!g_fail && !bad) printf("OK   Stereo-Trennung über 30 dB, Seiten richtig; USB unterdrückt die Gegenseite\n");
   return (bad || g_fail) ? 1 : 0;
 }

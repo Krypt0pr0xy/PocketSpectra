@@ -1,7 +1,7 @@
 #!/bin/bash
 # Host tests for all signal paths of Pocket Spectra, using the app's own native code
 # (copied next to stub headers for AAudio/Android log) and host builds of the decoders.
-#   dsp    synthetic FM stereo / NFM / AM / SSB / squelch through AnalogRx; squelch hang time on a fading carrier, tail unchanged
+#   dsp    synthetic FM stereo / NFM / AM / SSB / squelch through AnalogRx
 #   dab    real DAB+ recording (Melbourne 9A) through DabRx + welle.io
 #   ism    real sensor recordings through FifoWriter -> rtl_433
 #   adsb   real Mode-S recording, live-paced through a FIFO -> dump1090
