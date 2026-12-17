@@ -316,6 +316,46 @@ int main() {
         auto st = stats(tail);
         CHECK(st[2] <= 0.6, "Rauschsperre ganz offen, nur Rauschen nach dem Ende: Ton noch Median %.2f s, 90 %% %.2f s, max %.2f s", st[0], st[1], st[2]);
     }
+    {
+        // hum is no tone: a carrier with a pure sub-audible FM component of a few tens of Hz (mains
+        // hum, 100 Hz; a train's 16.7 Hz harmonics 133.3 and 200 Hz). A CB survey (1.18.23) showed
+        // 100.0 Hz and 136.5/199.5 Hz on such carriers; before the level gate these cases showed the
+        // tone in every snapshot. A real tone of 100 Hz deviation and more is still found.
+        // Narrow input (240 kS/s), carrier squelch open, the heard tone every 0.2 s for 20 s.
+        const double fs = 240000, off = 40000;
+        auto heard = [&](double levDb, std::vector<std::pair<double, double>> fm, double& share, int& which) {
+            AudioOut ao; AnalogRx r(ao); r.setInputRate(240000); r.setOffset(off); r.setDemod(Demod::NFM, 12500); r.setSquelch(-200);
+            std::mt19937 rng(1); std::normal_distribution<float> nd(0, 1.f); std::vector<uint8_t> buf(2 * 4800);
+            const double amp = std::pow(10.0, levDb / 20) * std::sqrt(12500.0 / fs);
+            double ph = 0; int snaps = 0, hit = 0; long bi = 0; which = -1;
+            for (long i = 0; i < (long)(20 * fs); i++) {
+                const double t = i / fs; double df = 0;
+                for (auto& [f, d] : fm) df += d * std::sin(2 * M_PI * f * t);
+                ph += 2 * M_PI * (off + df) / fs;
+                buf[bi++] = (uint8_t)std::clamp((int)lrint(127.4 + 3 * (amp * std::cos(ph) + nd(rng))), 0, 255);
+                buf[bi++] = (uint8_t)std::clamp((int)lrint(127.4 + 3 * (amp * std::sin(ph) + nd(rng))), 0, 255);
+                if (bi == (long)buf.size()) {
+                    r.onSamples(buf.data(), bi); bi = 0;
+                    if ((i + 1) % 48000 == 0 && t > 1) { snaps++; if (r.heardCtcss() >= 0) { hit++; which = r.heardCtcss(); } }
+                }
+            }
+            share = 100.0 * hit / snaps;
+        };
+        double h1, h2, h3, h4, real1, real2; int w;
+        heard(20, {{100, 10}}, h1, w); heard(10, {{100, 30}}, h2, w); heard(20, {{100, 60}}, h3, w);
+        heard(20, {{133.33, 60}, {200, 60}}, h4, w);
+        heard(10, {{100, 150}}, real1, w); const bool right1 = w == 12;
+        heard(10, {{254.1, 120}}, real2, w); const bool right2 = w == 49;
+        CHECK(h1 == 0 && h2 == 0 && h3 == 0 && h4 == 0, "Brummen ist kein Ton: 100 Hz mit 10/30/60 Hz Hub, 133,3+200 Hz mit 60 Hz Hub: %.0f/%.0f/%.0f/%.0f %% der Momente mit Ton", h1, h2, h3, h4);
+        CHECK(real1 > 90 && right1 && real2 > 90 && right2, "echter Ton ab 100 Hz Hub: 100,0 Hz mit 150 Hz %.0f %%, 254,1 Hz mit 120 Hz %.0f %%", real1, real2);
+        // the limit itself: 90 Hz deviation is no tone, 110 Hz is one (low and high end of the tones,
+        // strong carrier: the noise adds almost nothing)
+        double b[4]; int wb[4];
+        heard(20, {{67.0, 90}}, b[0], wb[0]); heard(20, {{67.0, 110}}, b[1], wb[1]);
+        heard(20, {{254.1, 90}}, b[2], wb[2]); heard(20, {{254.1, 110}}, b[3], wb[3]);
+        CHECK(b[0] == 0 && b[2] == 0 && b[1] > 90 && wb[1] == 0 && b[3] > 90 && wb[3] == 49,
+              "Grenze 100 Hz Hub: 67,0 Hz mit 90/110 Hz %.0f/%.0f %%, 254,1 Hz mit 90/110 Hz %.0f/%.0f %%", b[0], b[1], b[2], b[3]);
+    }
     printf(fails ? "TONE TEST FAILED (%d)\n" : "tone: all checks passed\n", fails);
     return fails ? 1 : 0;
 }

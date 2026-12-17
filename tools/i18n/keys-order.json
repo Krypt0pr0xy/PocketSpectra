@@ -6836,6 +6836,10 @@
 "ui/DigitalVoiceScreen.kt:416"
 ],
 [
+"Unter {0} empfängt dieser Tuner nichts.",
+"ui/RadioScreen.kt:192"
+],
+[
 "Ruf {0} empfangen: Ton offen",
 "ui/ToneSignalsPanel.kt:100"
 ],

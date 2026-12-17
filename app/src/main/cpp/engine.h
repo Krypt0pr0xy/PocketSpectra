@@ -71,7 +71,8 @@ public:
     // out[0]: 1 narrowed, 0 automatic, -1 tuner without filter control, -2 rtl_tcp, -3 direct
     // sampling, -4 playback, -5 no stick, -6 the last write failed (width unknown);
     // out[1]: width of the filter now (Hz, 0 = unknown).
-    void tunerFilter(int out[2]) const { out[0] = tfState_.load(); out[1] = tfWidth_.load(); }
+    // [state, width Hz, lowest stick centre Hz, lowest analog station Hz] (the last two 0: no limit, see tunerLowest())
+    void tunerFilter(int out[4]) const { out[0] = tfState_.load(); out[1] = tfWidth_.load(); out[2] = tfLowest_.load(); out[3] = tfLowestStation_.load(); }
 
     // Switches the receiver: stops the stream, sets sample rate / buffer size for the mode and
     // restarts. Idle stops streaming entirely.
@@ -155,7 +156,10 @@ private:
     std::atomic<int64_t> recSkip_{0};  // bytes the raw recording skips after the filter changed
     uint32_t tfSent_ = 0;    // request in force on the stick
     bool tfForce_ = true;    // the stick's filter is unknown (new stick, tuner set up anew)
-    std::atomic<int> tfState_{-5}, tfWidth_{0};
+    std::atomic<int> tfState_{-5}, tfWidth_{0}, tfLowest_{0}, tfLowestStation_{0};
+    // Lowest stick centre the tuner receives at (0 = no limit). Caller holds mtx_.
+    int64_t tunerLowest();
+    bool upconverts_ = false;  // the stick is an RTL-SDR Blog V4 (attach): no lowest centre
     SpurCanceller wideSpur_;  // processing thread only
     // the part of the band each wideband mode's decoder uses, relative to the stick centre
     std::vector<std::pair<double, double>> occupied(Mode m, int64_t center);

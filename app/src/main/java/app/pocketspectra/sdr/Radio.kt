@@ -220,8 +220,15 @@ fun dcsLabel(code: Int): String = "D%03d%s".format(kotlin.math.abs(code), if (co
  * The tuner's IF filter as the engine has set it: [state] 1 narrowed, 0 automatic (as wide as the
  * sample rate), -1 tuner without filter control, -2 rtl_tcp, -3 direct sampling, -4 playback,
  * -5 no stick, -6 the last write failed (width unknown); [widthHz] its width (0 = unknown).
+ * [lowestCentreHz]: an R820T/R828D (not a V4) receives nothing with the stick centre below it, its
+ * PLL does not lock there (0 = no such limit); the analog receiver keeps the centre above it for a
+ * station down to [lowestStationHz].
  */
-data class TunerFilter(val state: Int, val widthHz: Int)
+data class TunerFilter(val state: Int, val widthHz: Int, val lowestCentreHz: Int = 0, val lowestStationHz: Int = 0) {
+    /** True when the stick centre lies where the tuner receives nothing (direct sampling takes over below 24 MHz). */
+    fun deadAt(centerHz: Long, directSampling: Boolean): Boolean =
+        lowestCentreHz > 0 && centerHz in 1 until lowestCentreHz && !(directSampling && centerHz < 24_000_000)
+}
 
 /**
  * The engine's list of interference lines, five values per line: [hz, width Hz, level dBFS,
@@ -927,7 +934,7 @@ object Radio : UsbConnector.Listener {
         Engine.setDirectSampling(s.directSampling)
         Engine.setStereo(s.stereo)
         Engine.setDeemphasis(if (s.deemph75) 75f else 50f)
-        Engine.setTunerFilter(s.tunerFilter || _focus.value)
+        setTunerFilter(s.tunerFilter || _focus.value)
         Engine.setSpurFilter(s.spurFilter)
         Engine.setVolume(1f) // no in-app volume: the phone buttons set the level
         Engine.setNoiseReduction(_analog.value.nr)
@@ -1622,10 +1629,12 @@ object Radio : UsbConnector.Listener {
     private fun updateTunerFilter() {
         syncTunerWhole()
         val t = Engine.tunerFilter()
-        val v = TunerFilter(t.getOrElse(0) { 0 }, t.getOrElse(1) { 0 })
+        val v = TunerFilter(t.getOrElse(0) { 0 }, t.getOrElse(1) { 0 }, t.getOrElse(2) { 0 }, t.getOrElse(3) { 0 })
         if (v != _tunerFilter.value) {
             if (v.state >= 0 && v.widthHz != _tunerFilter.value?.widthHz)
                 AppLog.i("Tunerfilter ${v.widthHz / 1000} kHz (${if (v.state == 1) "eng" else "automatisch"})")
+            if (v.lowestCentreHz != (_tunerFilter.value?.lowestCentreHz ?: 0) && v.lowestCentreHz > 0)
+                AppLog.i("Tuner: kein Empfang mit der Stick-Mitte unter ${v.lowestCentreHz / 1000} kHz")
             _tunerFilter.value = v
         }
     }
@@ -1796,8 +1805,20 @@ object Radio : UsbConnector.Listener {
         _focus.value = on
         AppLog.i(if (on) "Fokus: nur das eingestellte Signal" else "Fokus aus: ganzes Spektrum")
         if (!Engine.loaded) return
-        Engine.setTunerFilter(_settings.value.tunerFilter || on)
+        setTunerFilter(_settings.value.tunerFilter || on)
         applyFocusInput()
+    }
+
+    /**
+     * Switches the tuner filter. Switched on, it can raise an R820T's lowest stick centre, and the
+     * engine then moves the stick centre of the radio itself: the screen's centre is read back.
+     */
+    private fun setTunerFilter(on: Boolean) {
+        Engine.setTunerFilter(on)
+        if (_function.value == Function.RADIO) {
+            val c = Engine.centerFrequency()
+            if (c > 0 && c != _analog.value.center) _analog.update { it.copy(center = c) }
+        }
     }
 
     /** Whether the running function takes the narrow input now (Fokus; never while the radio scans or in WFM). */
@@ -2844,7 +2865,7 @@ object Radio : UsbConnector.Listener {
         val name = p.nameDe.trim()
         if (name.isEmpty() || BAND_PRESETS.any { it.nameDe == name || it.name == name }) return false
         if (userPresetNameTaken(name, old)) return false
-        val n = p.copy(nameDe = name, hintDe = p.hintDe.trim(), custom = true, hf = p.freq < 24_000_000)
+        val n = p.copy(nameDe = name, hintDe = p.hintDe.trim(), custom = true)
         val list = _userPresets.value
         val at = list.indexOfFirst { it.nameDe == (old?.nameDe ?: name) }
         val rest = list.filter { it.nameDe != name && it.nameDe != old?.nameDe }
@@ -3308,11 +3329,15 @@ object Radio : UsbConnector.Listener {
     /** APRS frequency: 144.800 MHz in Europe, 144.390 MHz in North America. */
     val aprsFreq: StateFlow<Long> = _aprsFreq
 
-    /** APRS frequency (144.800 / 144.390 MHz …); restarts the decoder if running. */
+    /**
+     * APRS frequency (144.800 / 144.390 MHz …); a running decoder goes on: only the receiver is
+     * retuned (tapping or dragging in the spectrum calls this many times a second, a restart of
+     * multimon-ng each time would lose frames).
+     */
     fun setAprsFreq(hz: Long) {
         _aprsFreq.value = hz
         prefs.aprsFreq = hz
-        if (_function.value == Function.APRS) startAprs()
+        if (_function.value == Function.APRS) applyAprsTuning()
     }
 
     private val _aprsBaud = MutableStateFlow(1200)
@@ -3327,21 +3352,48 @@ object Radio : UsbConnector.Listener {
     }
 
     /**
-     * NFM receiver; 1200 Bd: 12.5 kHz filter and the discriminator tap into multimon-ng in APRS
-     * mode. 9600 Bd: 20 kHz filter (deviation 3 kHz + 4.8 kHz signal + 2 kHz offset on each
-     * side) and the engine's own decoder.
+     * NFM receiver; 1200 Bd: 12.5 kHz filter (10 kHz on CB, whose channels are 10 kHz apart) and the
+     * discriminator tap into multimon-ng in APRS mode. 9600 Bd: 20 kHz filter (deviation 3 kHz +
+     * 4.8 kHz signal + 2 kHz offset on each side) and the engine's own decoder.
      */
     fun startAprs() {
         if (!ensureDevice(Function.APRS)) return
         switchTo(Function.APRS)
-        val baud = _aprsBaud.value
-        Engine.setDemod(Demod.NFM.id, if (baud == 9600) 20_000 else 12_500)
         Engine.setSquelch(-200f)
         Engine.setAudioMuted(true)  // the data bursts are loud and unpleasant
-        Engine.analogTune(_aprsFreq.value)
-        aprs.start(lastLocation(), baud)?.let { Engine.setPcmTap(it) }
+        aprsWidthSet = 0  // the receiver may have had another mode or width: set it anew
+        applyAprsTuning()
+        aprs.start(lastLocation(), _aprsBaud.value)?.let { Engine.setPcmTap(it) }
         RadioService.refresh(app)
     }
+
+    /**
+     * Filter and frequency of the running APRS receiver; the decoder is left as it is. The filter is
+     * set only when its width changes (crossing into or out of CB): setDemod rebuilds the receiver's
+     * filters, and a frame arriving during a drag would be cut.
+     */
+    private fun applyAprsTuning() {
+        val hz = _aprsFreq.value
+        val w = aprsWidth(hz, _aprsBaud.value)
+        if (w != aprsWidthSet) {
+            Engine.setDemod(Demod.NFM.id, w)
+            aprsWidthSet = w
+        }
+        Engine.analogTune(hz)
+    }
+
+    /** The width startAprs/applyAprsTuning last set (0: set it at the next tuning). */
+    private var aprsWidthSet = 0
+
+    /** Channel filter of the APRS receiver at [hz]. */
+    internal fun aprsWidth(hz: Long, baud: Int): Int = when {
+        baud == 9600 -> 20_000
+        hz in CB_PACKET_RANGE -> 10_000
+        else -> 12_500
+    }
+
+    /** CB radio (channels 1-80): 10 kHz raster. */
+    private val CB_PACKET_RANGE = 26_560_000L..27_410_000L
 
     // ------------------------------------------------------------------ Radiosondes (own RS41 decoder)
 

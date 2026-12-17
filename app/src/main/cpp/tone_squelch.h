@@ -79,7 +79,12 @@ public:
         c2_ = (float)((1 - K2 / q + K2 * K2) * n2);
         win_.resize(kWin);
         for (int i = 0; i < kWin; i++) win_[i] = 0.5f - 0.5f * std::cos(2 * 3.14159265f * i / (kWin - 1));
-        for (int k = 0; k < kNumTones; k++) coef_[k] = 2 * std::cos(2 * 3.14159265f * kTones[k] / kLowRate);
+        for (int k = 0; k < kNumTones; k++) {
+            coef_[k] = 2 * std::cos(2 * 3.14159265f * kTones[k] / kLowRate);
+            // power gain of the two 300 Hz lowpasses at the tone (each |H|^2 = 1 / (1 + (f/300)^4))
+            const float r4 = std::pow(kTones[k] / 300.f, 4.f);
+            lpGain_[k] = 1.f / ((1.f + r4) * (1.f + r4));
+        }
         reset();
     }
 
@@ -110,7 +115,8 @@ public:
         dcsMiss_ = 0;
     }
 
-    // one discriminator sample (any scale; only the shape counts)
+    // one discriminator sample: any scale while setMinTone is 0 (only the shape counts), else the
+    // scale setMinTone was given in (AnalogRx: 1.0 = 10 kHz)
     void feed(float x) {
         // the carrier squelch closed for kLostRun samples in a row: the hold has to be earned again,
         // by the opening rule on a window that lies wholly after the carrier came back
@@ -144,6 +150,11 @@ public:
     void setQuiet(bool on) { if (!on) noiseSeen_ = true; }
     // detected DCS code: >0 normal, <0 inverted, 0 none
     int dcs() const { return dcs_; }
+    // Smallest tone amplitude (peak, in the units fed) the opening rule takes; 0 = any (the detector
+    // alone works on any scale). A carrier's hum is a pure sub-audible tone too: mains hum on a
+    // transmitter or interference (100 Hz), a train's 16.7 Hz harmonics (133.3, 200 Hz), a few
+    // tens of Hz of deviation; CTCSS is sent with 10-20 % of the peak deviation, hundreds of Hz.
+    void setMinTone(float amp) { minToneP_ = amp > 0 ? amp * amp * kWin * kWin / 16.f : 0.f; }
 
 private:
     static constexpr int kLowRate = 1000;
@@ -218,7 +229,9 @@ private:
         int no = 0;
         for (int k = 0; k < kNumTones; k++) if (std::abs(k - best) > 2) other[no++] = pw[k];
         std::nth_element(other, other + no / 2, other + no);
-        bool tone = best >= 0 && tot > 1e-12f && bestP > 0.05f * tot * kWin / 3 && bestP > 30.f * other[no / 2];
+        // and (setMinTone) be strong enough for a CTCSS tone: a pure tone of peak amplitude A gives
+        // bestP = A^2 kWin^2 / 16 with the Hann window, times the lowpasses' gain at the tone
+        bool tone = best >= 0 && tot > 1e-12f && bestP > 0.05f * tot * kWin / 3 && bestP > 30.f * other[no / 2] && bestP >= minToneP_ * lpGain_[best];
         int found = tone ? best : -1;
         if (found >= 0 && found == cand_) {
             hits_ = std::min(hits_ + 1, 100);
@@ -304,7 +317,7 @@ private:
     std::unordered_map<uint32_t, int> dcsTable_;
     std::vector<float> win_, buf_;
     float w_[kWin];
-    float coef_[kNumTones];
+    float coef_[kNumTones], lpGain_[kNumTones];
     float z1_, z2_, z3_, z4_;
     float b0_ = 0, a1_ = 0, a2_ = 0, c0_ = 0, c1_ = 0, c2_ = 0;
     float z5_ = 0, z6_ = 0, z7_ = 0, z8_ = 0;
@@ -316,6 +329,7 @@ private:
     int back_ = kWin;  // samples (1 kHz) in the window since the carrier squelch last opened after a loss
     bool confirmed_ = false;  // the opening rule passed for the found tone since the carrier squelch last closed
     float toneP_ = 0;          // the found tone's power when the opening rule last passed
+    float minToneP_ = 0;       // setMinTone, as a Goertzel power
     float dc_, bitPh_, last_;
     uint32_t reg_;
     int dcsCand_, dcsRun_, dcs_, dcsMiss_;

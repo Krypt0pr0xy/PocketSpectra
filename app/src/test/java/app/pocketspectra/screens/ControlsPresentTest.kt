@@ -154,7 +154,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
             see("V-20", "Liste löschen", icon = true)
             click("DTMF")  // the choice
             for (s in listOf("ZVEI1", "ZVEI2", "ZVEI3", "DZVEI", "PZVEI", "CCIR", "EEA", "EIA", "Doppelton")) see("V-20", s)
-            see("V-21", "Ton erst bei Ruf")
+            see("V-22", "Ton erst bei Ruf")
             click("Schließen")
             done()
         } finally {
@@ -290,7 +290,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
     @Test fun digitalFeatures() {
         start(Function.IDLE, Demod.WFM, 1)
         see("I-01", "Sensoren")
-        see("G-29", "fest")  // Sensoren: the bands are chosen below
+        see("G-29", "ändern")  // Sensoren: any frequency, the usual bands are chips below
         see("G-29", "Als Favorit unten anzeigen", icon = true)
         click("Pager"); see("G-01", "Pager")
         see("G-02", "Bekannte Kanäle")
@@ -302,8 +302,8 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         see("G-23", "Deutscher Wetterdienst"); see("G-23", "10100,8 kHz"); see("G-23", "20 m")
         click("Satelliten"); see("G-04", "Standort"); see("G-07", "Beim Überflug"); see("G-05", "NOAA"); see("G-06", "Meteor")
         click("AIS"); see("G-08", "Schiffe"); see("F-10", "Zum eigenen Standort", icon = true)
-        click("ACARS"); see("G-09", "ACARS")
-        click("APRS"); see("G-10", "APRS"); see("G-19", "9600 Bd"); see("G-19", "432,500"); see("G-20", "Pakete"); see("G-20", "Stationen"); see("F-10", "Zum eigenen Standort", icon = true)
+        click("ACARS"); see("G-09", "ACARS"); see("G-29", "fest")
+        click("APRS"); see("G-10", "APRS"); see("G-19", "9600 Bd"); see("G-19", "432,500"); see("G-19", "27,235 (CB 24)"); see("G-20", "Pakete"); see("G-20", "Stationen"); see("F-10", "Zum eigenen Standort", icon = true)
         click("Sonden"); see("G-11", "Radiosonden"); see("G-14", "Suchen"); see("F-10", "Zum eigenen Standort", icon = true)
         click("VDL2"); see("G-12", "VDL2")
         click("FT8"); see("G-16", "FT8 / FT4"); see("G-17", "20 m"); see("G-18", "Stationen (")

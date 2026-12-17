@@ -1,22 +1,22 @@
-#1709
+#1710
 en Call {0} received: audio open
 es Llamada {0} recibida: audio abierto
 fr Appel {0} reçu : son ouvert
 pt Chamada {0} recebida: áudio aberto
 zh 已收到呼叫 {0}：声音打开
-#1710
+#1711
 en Audio muted until call {0}
 es Audio silenciado hasta la llamada {0}
 fr Son coupé jusqu’à l’appel {0}
 pt Áudio mudo até a chamada {0}
 zh 静音，直到收到呼叫 {0}
-#1711
+#1712
 en Audio only on call
 es Audio solo con llamada
 fr Son seulement sur appel
 pt Áudio só com chamada
 zh 仅在呼叫时出声
-#1712
+#1713
 en Own address (e.g. 12345) or DTMF code: the audio stays muted until this sequence is received, and closes again 2 s after the carrier ends. Empty: audio always on.
 es Dirección propia (p. ej. 12345) o código DTMF: el audio permanece silenciado hasta que se recibe esta secuencia y se vuelve a cerrar 2 s después de que termine la portadora. Vacío: audio siempre activo.
 fr Adresse propre (p. ex. 12345) ou code DTMF : le son reste coupé jusqu’à la réception de cette séquence et se referme 2 s après la fin de la porteuse. Vide : son toujours actif.
