@@ -228,6 +228,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - Von jeder Nachricht liest die App nur ihre Art; Adressen, Gruppen, Kanalnummern und Gespräche liest sie nicht.
 
 **HDLC 4800:** Zeigt, ob auf der eingestellten Frequenz Datenfunk mit 4800 bit/s in HDLC-Rahmen sendet (NRZI, Prüfsumme nach X.25, 12,5-kHz-Kanal; Phasenmodulation wie bei einem Modem am Funkgerät oder FSK): „HDLC-4800-Daten (NRZI, X.25-FCS)“, sobald in 10 s mindestens zwei Rahmen mit gültiger Prüfsumme kamen. Dazu: Rahmen mit gültiger Prüfsumme, Rahmen pro Sekunde, kürzeste und längste Länge in Oktetten mit den häufigsten Längen, das Zeitraster, auf dem die Rahmen beginnen (z. B. 60 ms, oder „kein festes Raster“), PM oder FM und das SNR der Rahmen (letzter, kleinster … größter Wert). Eine Suche gibt es nicht; die Frequenz wird eingegeben, in 12,5-kHz-Schritten verstellt oder im Spektrum angetippt.
+- Ein Rahmen zählt erst, wenn innerhalb von 60 s ein zweiter mit gültiger Prüfsumme kommt: auf reinem Rauschen besteht etwa alle 3–4 Stunden ein zufälliger Rahmen die Prüfsumme, zwei so nah beieinander praktisch nie. Ein einzelner Rahmen allein (z. B. ein seltener Sender) wird deshalb nicht gezählt.
 - Vom Inhalt eines Rahmens liest die App nichts, auch keine Adressfelder; sie zählt nur.
 
 **Satelliten:**

@@ -152,6 +152,22 @@ inline Burst downlink(double seconds, Sent& sent, std::mt19937& rng, double slot
     return b;
 }
 
+// Frames back to back, each closing flag also the next opening flag: the highest frame rate
+// (4 octets with the FCS: about 40 bits a frame, some 120 frames a second)
+inline Burst backToBack(double start, int frames, int octets, std::mt19937& rng) {
+    Burst b;
+    b.start = start;
+    b.bits.assign(32, 1);
+    auto f = frameBits(randomFrame(octets, rng));
+    b.bits.insert(b.bits.end(), f.begin(), f.end());     // preamble, flag, frame, flag
+    for (int k = 1; k < frames; k++) {
+        f = frameBits(randomFrame(octets, rng), 0);
+        b.bits.insert(b.bits.end(), f.begin() + 8, f.end());  // without its opening flag
+    }
+    b.bits.insert(b.bits.end(), 32, 1);
+    return b;
+}
+
 // One uplink burst at `start`: key-up of `keyMs` carrier, preamble, flag, frame, flag, a little idle
 inline Burst uplinkBurst(double start, int octets, std::mt19937& rng, double keyMs = 15) {
     Burst b;

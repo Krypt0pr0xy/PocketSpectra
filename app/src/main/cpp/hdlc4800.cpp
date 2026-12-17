@@ -6,7 +6,6 @@
 namespace {
 constexpr float kPi = 3.14159265358979f;
 constexpr int kDecim = Hdlc4800Decoder::kRate / Hdlc4800Decoder::kInnerRate;
-constexpr size_t kEnds = 256;
 
 // windowed-sinc low-pass (Hamming), unity gain at DC
 std::vector<float> lowpass(int taps, float cutoff, float fs) {
@@ -53,8 +52,9 @@ void Hdlc4800Decoder::reset() {
         for (auto& d : dec_[p]) d = Deframer();
     }
     pend_ = Pending();
-    ends_.assign(kEnds, -1);
-    endsAt_ = 0;
+    held_ = Pending();
+    lastCounted_ = -1;
+    ends_.clear();
     starts_.clear();
     st_ = Stats();
     publish();
@@ -163,6 +163,20 @@ void Hdlc4800Decoder::goodFrame(int path, const Deframer& d, int octets) {
 void Hdlc4800Decoder::commit() {
     const Pending f = pend_;
     pend_.valid = false;
+    const long long confirm = (long long)kConfirmMs * kInnerRate / 1000;
+    if (lastCounted_ >= 0 && f.end - lastCounted_ <= confirm) {
+        count(f);
+    } else if (held_.valid && f.end - held_.end <= confirm) {
+        count(held_);
+        count(f);
+        held_.valid = false;
+    } else {
+        held_ = f;  // alone so far (an older one without a partner is dropped)
+    }
+}
+
+void Hdlc4800Decoder::count(const Pending& f) {
+    lastCounted_ = f.end;
     st_.frames++;
     pathFrames_[f.votes[1] > f.votes[0] ? 1 : 0]++;
     st_.modulation = pathFrames_[1] > pathFrames_[0] ? ModFrequency : ModPhase;
@@ -174,8 +188,7 @@ void Hdlc4800Decoder::commit() {
         st_.minSnrDb = std::isfinite(st_.minSnrDb) ? std::min(st_.minSnrDb, f.snr) : f.snr;
         st_.maxSnrDb = std::isfinite(st_.maxSnrDb) ? std::max(st_.maxSnrDb, f.snr) : f.snr;
     }
-    ends_[endsAt_] = f.end;
-    endsAt_ = (endsAt_ + 1) % kEnds;
+    ends_.push_back(f.end);
     starts_.push_back(f.start);
     if (starts_.size() > (size_t)kGridIntervals + 1) starts_.erase(starts_.begin());
     grid();
@@ -221,8 +234,8 @@ void Hdlc4800Decoder::grid() {
 void Hdlc4800Decoder::publish() {
     // frames per second and the recognition from the frames ending in the last kRecentMs
     const long long window = (long long)kRecentMs * kInnerRate / 1000;
-    int recent = 0;
-    for (long long e : ends_) if (e >= 0 && n_ - e <= window) recent++;
+    while (!ends_.empty() && n_ - ends_.front() > window) ends_.pop_front();
+    const int recent = (int)ends_.size();
     st_.recognised = recent >= kMinRecent;
     const long long span = std::min(window, std::max<long long>(n_, kInnerRate));
     st_.perSecond = (float)recent * kInnerRate / (float)span;

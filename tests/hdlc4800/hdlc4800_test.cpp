@@ -8,6 +8,8 @@
 //     offset, clock error, other phase steps, frames with a wrong FCS,
 //   - uplink bursts on a 60 ms grid from many senders (offsets, levels, fades),
 //   - frequency modulation (FSK) of the same frames, frames at random times (no grid),
+//   - a frame every 30 ms and 4-octet frames back to back (about 120 a second): every frame, the rate,
+//   - one good frame alone is not counted, two within 60 s are,
 //   - a table over the SNR,
 //   - noise alone, a bare carrier, analog FM, POCSAG, AFSK 1200 packet, 9600 Bd G3RUH packet,
 //     MPT1327, D-STAR, System Fusion, M17, dPMR, P25, Tetrapol, TETRA and DMR give no frame,
@@ -135,6 +137,39 @@ static void downlink() {
               "20 dB: %lld/%d Rahmen, %.1f Rahmen/s (gesendet %.1f), SNR gemessen %.1f dB (gewählt 20 dB, in 12,5 kHz)", r.st.frames, s.frames,
               r.st.perSecond, rate, r.st.snrDb);
     }
+}
+
+static void rates() {
+    printf("-- Hohe Rahmenraten\n");
+    {
+        htx::Sent s;
+        htx::Burst b = htx::downlink(20, s, rng, 30);
+        Rx r = receiveBursts({b}, 20, 30);
+        const double rate = s.frames / 19.9;
+        CHECK(r.st.frames == s.frames && sameLengths(r.st, s) && std::fabs(r.st.perSecond - rate) < 1.0 && std::fabs(r.st.gridMs - 30) < 0.1,
+              "alle 30 ms ein Rahmen: %lld/%d Rahmen, %.1f Rahmen/s (gesendet %.1f/s), Raster %.2f ms", r.st.frames, s.frames, r.st.perSecond, rate, r.st.gridMs);
+    }
+    {
+        // frames of 4 octets back to back for 12 s: the counter's window (10 s) full at the highest rate
+        const int n = 1300;
+        htx::Burst b = htx::backToBack(0.1, n, 4, rng);
+        const double secs = b.bits.size() / htx::kBitRate;
+        Rx r = receiveBursts({b}, secs + 0.3, 30);
+        const double rate = (n - 1) / ((b.bits.size() - 64.0) / htx::kBitRate);
+        CHECK(r.st.frames == n && r.st.minOctets == 4 && r.st.maxOctets == 4 && std::fabs(r.st.perSecond - rate) < rate * 0.03,
+              "Rahmen zu 4 Oktetten dicht an dicht: %lld/%d Rahmen, %.1f Rahmen/s (gesendet %.1f/s)", r.st.frames, n, r.st.perSecond, rate);
+    }
+}
+
+// A good frame counts only with a second one within 60 s: one alone (a wrong frame on noise looks
+// like that) is not counted, two 40 s apart are
+static void confirmation() {
+    printf("-- Einzelner Rahmen\n");
+    Rx one = receiveBursts({htx::uplinkBurst(2, 18, rng)}, 20, 30);
+    CHECK(one.st.frames == 0 && !one.everRecognised, "ein Rahmen allein in 20 s: %lld gezählt", one.st.frames);
+    Rx two = receiveBursts({htx::uplinkBurst(2, 18, rng), htx::uplinkBurst(42, 12, rng)}, 43, 30);
+    CHECK(two.st.frames == 2 && two.st.minOctets == 12 && two.st.maxOctets == 18 && !two.everRecognised,
+          "zwei Rahmen 40 s auseinander: %lld gezählt (%d und %d Oktette), nicht erkannt (2 in 10 s nötig)", two.st.frames, two.st.minOctets, two.st.maxOctets);
 }
 
 static void frequencyModulation() {
@@ -363,6 +398,8 @@ int main(int argc, char** argv) {
     }
     constants();
     downlink();
+    rates();
+    confirmation();
     frequencyModulation();
     uplink();
     noiseTable();

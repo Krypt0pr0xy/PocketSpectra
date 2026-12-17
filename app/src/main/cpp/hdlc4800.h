@@ -23,11 +23,14 @@
 //      frame from neighbouring phases or the other path (ends within 2 bits) count once.
 // What is counted for a good frame: its length in octets with the FCS, its start (the end of its
 // opening flag) for the frame grid, and the SNR from the phase noise in its bits without a change.
+// A good frame counts only when another one comes within 60 s of it (kConfirmMs): about 5 frames a
+// second reach the FCS on noise, so one wrong frame passes in about 3-4 hours; it stays uncounted.
 #include "packet.h"
 #include <chrono>
 #include <cmath>
 #include <complex>
 #include <cstdint>
+#include <deque>
 #include <mutex>
 #include <vector>
 
@@ -45,6 +48,9 @@ public:
     static constexpr int kRecentMs = 10000;     // frames per second and the recognition over this window
     static constexpr int kMinRecent = 2;        // good frames in that window that recognise the signal
     static constexpr int kStallMs = 1000;       // no samples for this long (the stick stalled): not recognised
+    // a good frame counts only with another good frame within this time (before or after it): on
+    // noise about one wrong frame in 3-4 hours passes the FCS, two so close together practically never
+    static constexpr int kConfirmMs = 60000;
     static constexpr int kGridIntervals = 63;   // frame starts kept for the grid
     static constexpr int kMinIntervals = 12;    // intervals needed before a grid is named
 
@@ -95,6 +101,7 @@ private:
     void decide(int path, int phase, float q);
     void goodFrame(int path, const Deframer& d, int octets);
     void commit();
+    void count(const Pending& f);
     void grid();
     void publish();
 
@@ -119,9 +126,10 @@ private:
     float amp_[kPaths] = {};           // pulse amplitude per path
     Deframer dec_[kPaths][kPhases];
     Pending pend_;
+    Pending held_;                     // a good frame without a partner yet (not counted)
+    long long lastCounted_ = -1;       // inner sample of the end of the last counted frame
     long long pathFrames_[kPaths] = {};
-    std::vector<long long> ends_;      // inner sample of the last good frames' ends (ring of 256)
-    size_t endsAt_ = 0;
+    std::deque<long long> ends_;       // inner sample of the ends of the frames counted in the last kRecentMs
     std::vector<long long> starts_;    // the last good frames' starts, oldest first
     double snrCorr_ = 0;               // dB from the low-pass's bandwidth to 12.5 kHz
     Stats st_;
