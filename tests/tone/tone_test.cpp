@@ -348,6 +348,13 @@ int main() {
         heard(10, {{254.1, 120}}, real2, w); const bool right2 = w == 49;
         CHECK(h1 == 0 && h2 == 0 && h3 == 0 && h4 == 0, "Brummen ist kein Ton: 100 Hz mit 10/30/60 Hz Hub, 133,3+200 Hz mit 60 Hz Hub: %.0f/%.0f/%.0f/%.0f %% der Momente mit Ton", h1, h2, h3, h4);
         CHECK(real1 > 90 && right1 && real2 > 90 && right2, "echter Ton ab 100 Hz Hub: 100,0 Hz mit 150 Hz %.0f %%, 254,1 Hz mit 120 Hz %.0f %%", real1, real2);
+        // the limit itself: 90 Hz deviation is no tone, 110 Hz is one (low and high end of the tones,
+        // strong carrier: the noise adds almost nothing)
+        double b[4]; int wb[4];
+        heard(20, {{67.0, 90}}, b[0], wb[0]); heard(20, {{67.0, 110}}, b[1], wb[1]);
+        heard(20, {{254.1, 90}}, b[2], wb[2]); heard(20, {{254.1, 110}}, b[3], wb[3]);
+        CHECK(b[0] == 0 && b[2] == 0 && b[1] > 90 && wb[1] == 0 && b[3] > 90 && wb[3] == 49,
+              "Grenze 100 Hz Hub: 67,0 Hz mit 90/110 Hz %.0f/%.0f %%, 254,1 Hz mit 90/110 Hz %.0f/%.0f %%", b[0], b[1], b[2], b[3]);
     }
     printf(fails ? "TONE TEST FAILED (%d)\n" : "tone: all checks passed\n", fails);
     return fails ? 1 : 0;

@@ -115,7 +115,8 @@ public:
         dcsMiss_ = 0;
     }
 
-    // one discriminator sample (any scale; only the shape counts)
+    // one discriminator sample: any scale while setMinTone is 0 (only the shape counts), else the
+    // scale setMinTone was given in (AnalogRx: 1.0 = 10 kHz)
     void feed(float x) {
         // the carrier squelch closed for kLostRun samples in a row: the hold has to be earned again,
         // by the opening rule on a window that lies wholly after the carrier came back
