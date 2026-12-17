@@ -15,7 +15,8 @@
 #   nr     noise reduction: tone in noise, clean tone, bypass
 #   wfm    UKW: automatic filter width against neighbours, stereo blend, carrier offset for the calibration
 #   snr    global SNR display: true in-channel SNR of FM/AM stations vs. the shown value
-#   tone   tone squelch: CTCSS (all 50 tones) and DCS (104 codes, both polarities) in speech and noise, NFM path
+#   tone   tone squelch: CTCSS (all 50 tones) and DCS (104 codes, both polarities) in speech and noise, NFM path;
+#          hum on a carrier (100 Hz, 133.3/200 Hz, tens of Hz of deviation) is no tone
 #   scan   scanner automatic squelch: noise / carrier / speech detection (NFM quieting, AM coherence)
 #   search the searches' spectrum (search_spectrum.h): a tone in its bin at its level at several rates, mean and
 #          maximum of a burst, a retune during a dwell drops it, noise spread against the display spectrum, cost

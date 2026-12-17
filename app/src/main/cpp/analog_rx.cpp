@@ -24,6 +24,9 @@ float AnalogRx::highpass(float x, float* z) const {
 }
 
 AnalogRx::AnalogRx(AudioOut& audio) : audio_(audio) {
+    // CTCSS opens only on a tone of 100 Hz peak deviation or more (the discriminator gives 1.0 for
+    // 10 kHz): hum of a few tens of Hz on a carrier is no tone
+    tone_.setMinTone(100.f / 10000.f);
     {
         const double K = std::tan(kPi * 300.0 / kAudioRate), q = std::sqrt(0.5), n = 1 / (1 + K / q + K * K);
         hpB0_ = (float)n;
