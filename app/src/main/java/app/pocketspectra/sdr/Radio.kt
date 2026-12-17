@@ -3290,17 +3290,29 @@ object Radio : UsbConnector.Listener {
         switchTo(Function.APRS)
         Engine.setSquelch(-200f)
         Engine.setAudioMuted(true)  // the data bursts are loud and unpleasant
+        aprsWidthSet = 0  // the receiver may have had another mode or width: set it anew
         applyAprsTuning()
         aprs.start(lastLocation(), _aprsBaud.value)?.let { Engine.setPcmTap(it) }
         RadioService.refresh(app)
     }
 
-    /** Filter and frequency of the running APRS receiver; the decoder is left as it is. */
+    /**
+     * Filter and frequency of the running APRS receiver; the decoder is left as it is. The filter is
+     * set only when its width changes (crossing into or out of CB): setDemod rebuilds the receiver's
+     * filters, and a frame arriving during a drag would be cut.
+     */
     private fun applyAprsTuning() {
         val hz = _aprsFreq.value
-        Engine.setDemod(Demod.NFM.id, aprsWidth(hz, _aprsBaud.value))
+        val w = aprsWidth(hz, _aprsBaud.value)
+        if (w != aprsWidthSet) {
+            Engine.setDemod(Demod.NFM.id, w)
+            aprsWidthSet = w
+        }
         Engine.analogTune(hz)
     }
+
+    /** The width startAprs/applyAprsTuning last set (0: set it at the next tuning). */
+    private var aprsWidthSet = 0
 
     /** Channel filter of the APRS receiver at [hz]. */
     internal fun aprsWidth(hz: Long, baud: Int): Int = when {
