@@ -257,18 +257,31 @@ class ToneSignalsTest {
         val tasks = mutableListOf<() -> Unit>()
         val r = ToneSignalRunner(later = { _, task -> tasks += task }) { FakeToneTool().also { tools += it } }
         r.start(setOf(ToneSystem.DTMF), 145_000_000)
-        // the engine closed the tap (stick unplugged): every restart ends at once
-        tools.last().exit("multimon hat sich beendet (Code 0)")
+        // a multimon-ng that crashes again after every restart: the error shows once the tries are used up
+        tools.last().exit("multimon hat sich beendet (Code 139)")
         while (tasks.isNotEmpty()) {
             tasks.removeAt(0)()
-            tools.last().exit("multimon hat sich beendet (Code 0)")
+            tools.last().exit("multimon hat sich beendet (Code 139)")
         }
-        assertEquals("multimon hat sich beendet (Code 0)", r.error.value)
+        assertEquals("multimon hat sich beendet (Code 139)", r.error.value)
         r.stop()
         assertEquals(null, r.error.value)
         tools.last().exit("late")  // an exit after the stop is not reported, nor restarted
         assertEquals(null, r.error.value)
         assertTrue(tasks.isEmpty())
+
+        // the stick unplugged: the engine closes the tap, multimon-ng ends (code 0) and a restart
+        // is scheduled; the radio stops the runner before its wait is over (Radio.recover), so the
+        // restart starts nothing and no error is left (a restarted multimon-ng would otherwise wait
+        // in open() for a writer that never comes)
+        r.start(setOf(ToneSystem.DTMF), 145_000_000)
+        val made = tools.size
+        tools.last().exit("multimon hat sich beendet (Code 0)")
+        assertNull(r.error.value)
+        r.stop()
+        tasks.removeAt(0)()
+        assertEquals(made, tools.size)
+        assertNull(r.error.value)
     }
 
     /**
@@ -318,6 +331,25 @@ class ToneSignalsTest {
         assertEquals(made, tools.size)
         assertTrue(tools.all { it.stopped })
         assertNull(r.error.value)
+    }
+
+    /** A process that ends while the others of its run are still starting is restarted once the run takes over. */
+    @Test fun runnerRestartsAProcessThatEndedWhileStarting() {
+        val tools = mutableListOf<FakeToneTool>()
+        val tasks = mutableListOf<Pair<Long, () -> Unit>>()
+        val r = ToneSignalRunner(later = { ms, task -> tasks += ms to task }) {
+            FakeToneTool().also { t -> if (tools.isEmpty()) t.beforeStart = { t.exit("multimon hat sich beendet (Code 1)") }; tools += t }
+        }
+        r.start(setOf(ToneSystem.DTMF, ToneSystem.ZVEI1), 439_000_000)
+        assertEquals(setOf(ToneSystem.DTMF, ToneSystem.ZVEI1), r.runningSystems())
+        assertEquals(TONE_RESTART_DELAYS_MS[0], tasks.single().first)
+        assertNull(r.error.value)
+        tasks.removeAt(0).second()
+        assertEquals(3, tools.size)
+        assertEquals(tools[0].args, tools[2].args)
+        tools[2].line("DTMF: 5")
+        assertEquals(listOf("5"), r.log.value.map { it.text })
+        r.stop()
     }
 
     /** A restart that is coming up when the runner stops is thrown away. */

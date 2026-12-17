@@ -123,6 +123,9 @@ class ToneSignalRunner(
         val fifoOf = mutableMapOf<ToneSystem, String>()
         val tries = mutableMapOf<ToneSystem, Int>()
         val startedAt = mutableMapOf<ToneSystem, Long>()
+        /** Ends that came while the run was still starting (before it took over), under the runner's lock. */
+        val early = mutableMapOf<ToneSystem, String>()
+        var settled = false  // took over or thrown away, under the runner's lock
     }
 
     private val lock = Any()
@@ -186,11 +189,16 @@ class ToneSignalRunner(
                     _error.value = null
                     label = freqHz ?: kept
                     run = r
+                    r.settled = true
                     Engine.setPcmTaps(r.fifos.toTypedArray())
+                    // a process that ended while the others were still starting is restarted now
+                    r.early.forEach { (s, msg) -> endedLocked(r, s, msg) }
+                    r.early.clear()
                     return
                 }
                 _error.value = err
             }
+            r.settled = true
         }
         discard(r)
     }
@@ -206,12 +214,19 @@ class ToneSignalRunner(
      * [TONE_RESTART_DELAYS_MS], on its FIFO; once the tries are used up the error shows.
      */
     private fun ended(r: Run, s: ToneSystem, msg: String) = synchronized(lock) {
-        if (run !== r) return@synchronized  // stopped or replaced meanwhile: an end we caused
+        if (run !== r) {
+            if (!r.settled) r.early[s] = msg  // still starting: handled once it takes over
+            return@synchronized  // else stopped or replaced meanwhile: an end we caused
+        }
+        endedLocked(r, s, msg)
+    }
+
+    private fun endedLocked(r: Run, s: ToneSystem, msg: String) {
         if (clockMs() - (r.startedAt[s] ?: 0L) >= TONE_RESTART_STABLE_MS) r.tries[s] = 0
         val n = r.tries[s] ?: 0
         if (n >= TONE_RESTART_DELAYS_MS.size) {
             _error.value = msg
-            return@synchronized
+            return
         }
         r.tries[s] = n + 1
         AppLog.w("Tonsignale: ${s.id} neu starten (${n + 1}/${TONE_RESTART_DELAYS_MS.size}): $msg")
