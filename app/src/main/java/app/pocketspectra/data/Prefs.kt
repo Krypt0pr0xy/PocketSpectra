@@ -210,6 +210,9 @@ class Prefs(context: Context) {
     var mpt1327Freq: Long
         get() = p.getLong("mpt1327Freq", 170_000_000)
         set(v) = p.edit().putLong("mpt1327Freq", v).apply()
+    var hdlc4800Freq: Long
+        get() = p.getLong("hdlc4800Freq", 424_000_000)
+        set(v) = p.edit().putLong("hdlc4800Freq", v).apply()
     var p25Raster: Int
         get() = p.getInt("p25Raster", 12_500)
         set(v) = p.edit().putInt("p25Raster", v).apply()
