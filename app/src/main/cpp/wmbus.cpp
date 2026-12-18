@@ -6,7 +6,7 @@
 #include <cstring>
 
 namespace {
-constexpr float kCutoff = 150000.f;  // channel filter: +-50 kHz shift, 100 kchip/s, offset of the meter
+constexpr float kCutoff = 120000.f;  // channel filter: +-50 kHz shift, 100 kchip/s, offset of the meter (best of 90-180 kHz on a recording and the test table)
 
 // 3-of-6 code of mode T (EN 13757-4 table, as rtl_433 m_bus.c): 6 chips -> nibble, 0xFF invalid
 struct Table3of6 {

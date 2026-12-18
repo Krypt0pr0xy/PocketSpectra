@@ -8,7 +8,7 @@
 //
 // Both modes send 2-FSK at 100 kchip/s with about +-50 kHz (T1: 3-of-6 coded, C1: NRZ):
 //   1. the stick runs at 1.2 MS/s with its centre kOffsetHz below the channel (away from the stick's
-//      own line at the centre); mix, low-pass and decimation by 3 -> 400 kS/s, 4 samples per chip,
+//      own line at the centre); mix, low-pass (120 kHz) and decimation by 3 -> 400 kS/s, 4 samples per chip,
 //   2. FM discriminator (phase change per sample), summed over one chip,
 //   3. sync search by 4 searchers, each with its own chip clock (a timing loop on the crossings of
 //      the threshold, started a quarter chip apart, so one of them is near the chip centre before
