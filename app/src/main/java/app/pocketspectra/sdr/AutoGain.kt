@@ -228,7 +228,7 @@ class AutoGain(val profile: Profile) {
             Function.IDLE -> null
             Function.ADSB -> ADSB
             Function.DAB -> DAB
-            Function.ISM, Function.AIS, Function.ACARS, Function.APRS, Function.VDL2, Function.PAGER, Function.SONDE -> PACKET
+            Function.ISM, Function.AIS, Function.ACARS, Function.APRS, Function.VDL2, Function.PAGER, Function.SONDE, Function.WMBUS -> PACKET
             Function.TETRA, Function.TETRAPOL, Function.P25, Function.MPT1327 -> DIGITAL
             Function.DIGIVOICE -> DIGITAL_VOICE
             Function.WXSAT, Function.LRPT -> SAT

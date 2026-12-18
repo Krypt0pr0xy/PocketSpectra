@@ -113,6 +113,8 @@ Aufbau der App (1.18.6). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - MPT1327
       - Kanalanzeige · Frequenz in 12,5-kHz-Schritten
       - Spektrum: Tippen, Ziehen
+    - Wireless M-Bus
+      - Zähler · 868,95 MHz fest
   - **Extras**
     - Bandplan
     - Antennen-Rechner

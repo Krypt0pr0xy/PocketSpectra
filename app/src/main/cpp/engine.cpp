@@ -115,6 +115,12 @@ bool Engine::recordIq(const std::string& path) {
         else tfPending_ = true;
         return true;
     }
+    // Wireless M-Bus: a raw recording would hold every meter's identity, which the recogniser never
+    // hands out (wmbus.h); no recording in that mode
+    if (mode_.load() == Mode::Wmbus) {
+        LOGI("raw recording refused: Wireless M-Bus");
+        return false;
+    }
     // the file keeps the whole band: the automatic width is set before the first sample, and what
     // was taken before the change (and while the tuner settles) does not go into the file
     rawRec_ = true;
@@ -328,6 +334,7 @@ double Engine::usedHalfSpan() {
         // any narrower filter, and its SNR would read too high
         case Mode::Ais: return channels({161975000, 162025000}, 15000);
         case Mode::Acars: return channels(acars.channels(), 15000);
+        case Mode::Wmbus: return channels({WmbusRx::kChannelHz}, 150000);
         default: return whole;  // ADS-B pulses and 433 MHz sensors may be anywhere in the band
     }
 }
@@ -566,6 +573,8 @@ void Engine::setAnalogNarrow(bool on, bool restart) {
 void Engine::setMode(Mode m) {
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     stopStream();
+    // a telegram cut off by leaving the mode: nothing of it stays in the recogniser
+    if (mode_.load() == Mode::Wmbus && m != Mode::Wmbus) wmbus.reset();
     mode_ = m;
     SampleSink* sink = nullptr;
     if (m != Mode::Dab) dab.shutdown();
@@ -608,6 +617,17 @@ void Engine::setMode(Mode m) {
             rate_ = AcarsRx::kInputRate;
             bufLen_ = 8 * 4096;
             sink = &acars;
+            audio.stop();
+            break;
+        case Mode::Wmbus:
+            // no raw recording of the meters (see recordIq)
+            iqRec.stop();
+            rawRec_ = false;
+            recSkip_ = 0;
+            rate_ = WmbusRx::kInputRate;
+            bufLen_ = 8 * 4096;
+            sink = &wmbus;
+            wmbus.reset();
             audio.stop();
             break;
         case Mode::Cal:
@@ -774,6 +794,7 @@ std::vector<std::pair<double, double>> Engine::occupied(Mode m, int64_t center) 
             for (int64_t f : acars.channels()) o.push_back({(double)(f - center) - 15e3, (double)(f - center) + 15e3});
             return o;
         }
+        case Mode::Wmbus: return {{(double)(WmbusRx::kChannelHz - center) - 150e3, (double)(WmbusRx::kChannelHz - center) + 150e3}};
         default: return {{-whole, whole}};  // ADS-B pulses and 433 MHz sensors may be anywhere in the band
     }
 }

@@ -23,6 +23,7 @@
 #include "tetrapol.h"
 #include "p25.h"
 #include "mpt1327.h"
+#include "wmbus.h"
 #include <algorithm>
 
 // librtlsdr and libusb report USB problems ("cb transfer status", "PLL not locked", ...) on
@@ -389,6 +390,14 @@ JNIEXPORT jbyteArray JNICALL FN(mpt1327Poll)(JNIEnv* env, jobject) {
     jbyteArray out = env->NewByteArray(n);
     if (!out) return nullptr;  // out of memory: exception pending in Java
     env->SetByteArrayRegion(out, 0, n, reinterpret_cast<const jbyte*>(b));
+    return out;
+}
+// Wireless M-Bus recogniser (engine mode Wmbus): counts only, see WmbusRx::record for the fields
+JNIEXPORT jbyteArray JNICALL FN(wmbusPoll)(JNIEnv* env, jobject) {
+    const std::string r = WmbusRx::record(E().wmbus.stats());
+    jbyteArray out = env->NewByteArray((jsize)r.size());
+    if (!out) return nullptr;  // out of memory: exception pending in Java
+    env->SetByteArrayRegion(out, 0, (jsize)r.size(), reinterpret_cast<const jbyte*>(r.data()));
     return out;
 }
 // M17: decoder and Codec 2 speech kept here, fed through the receiver's signalling sink; the

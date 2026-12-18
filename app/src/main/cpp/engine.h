@@ -18,6 +18,7 @@
 #include "spur_cal.h"
 #include "spur_filter.h"
 #include "tuner_filter.h"
+#include "wmbus.h"
 #include <memory>
 #include <mutex>
 #include <string>
@@ -25,7 +26,8 @@
 
 // Analog also serves the pager decoder (NFM + PCM tap); Ism and Adsb stream raw samples into a FIFO
 // Cal: the factory calibration (spur_cal.h): 1.92 MS/s into FactoryCal, no receiver
-enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7 };
+// Wmbus: the Wireless M-Bus recogniser (wmbus.h), 1.2 MS/s
+enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7, Wmbus = 8 };
 
 // Singleton. Public methods are thread-safe: they lock mtx_ or only read atomics.
 class Engine {
@@ -114,6 +116,7 @@ public:
     DabRx dab{audio};
     AisRx ais;
     AcarsRx acars;
+    WmbusRx wmbus;
     RawFifoSink raw;  // rtl_433 (Ism) and dump1090 (Adsb)
     Spectrum spectrum;
     // the signal searches' spectrum: computed only during a dwell a search asked for

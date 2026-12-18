@@ -77,7 +77,7 @@ Beispiele:
     private val LIVE = setOf(
         Function.RADIO, Function.DAB, Function.ISM, Function.ADSB, Function.PAGER, Function.APRS, Function.SONDE,
         Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.DIGIVOICE, Function.AIS,
-        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY,
+        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.WMBUS,
     )
 
     private val VALUE_OPTS = setOf("freq", "demod", "service", "secs", "server", "file", "center", "rate", "tuned", "status", "gain", "gain-control")
@@ -324,6 +324,7 @@ Beispiele:
             Function.MPT1327 -> { f?.let { Radio.setMpt1327Freq(it) }; Radio.startMpt1327() }
             Function.DIGIVOICE -> { f?.let { Radio.setVoiceFreq(it) }; Radio.startDigitalVoice() }
             Function.AIS -> Radio.startAis()
+            Function.WMBUS -> Radio.startWmbus()
             Function.ACARS -> Radio.startAcars()
             Function.FT8 -> { f?.let { Radio.setFt8(it, Radio.ft8Mode.value) }; Radio.startFt8() }
             Function.SSTV -> { f?.let { Radio.setSstv(it, Radio.sstvDemod.value) }; Radio.startSstv() }
@@ -352,6 +353,10 @@ Beispiele:
         Radio.snr.value?.let { parts += "snr=%.1fdB".format(Locale.ROOT, it) }
         if (loaded) parts += "overruns=${Engine.overruns()}"
         if (Radio.function.value == Function.RADIO) Radio.rds.value.let { parts += "rds_blocks=${it.blocks} rds_good=${it.goodBlocks}" }
+        // counts only: the recogniser hands out no meter identity
+        if (Radio.function.value == Function.WMBUS) Radio.wmbus.stats.value.let {
+            parts += "wmbus_recognised=${it.recognised} synced=${it.synced} good=${it.good} t1=${it.modeT} c1=${it.modeC} per_s=${"%.2f".format(Locale.ROOT, it.perSecond)}"
+        }
         if (Radio.function.value == Function.MPT1327) Radio.mpt1327.stats.value.let {
             parts += "mpt1327_locked=${it.locked} channel=${it.channel.name.lowercase()} sys=${it.sys ?: "-"} good=${it.good} bad=${it.bad}"
         }
