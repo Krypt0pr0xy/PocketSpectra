@@ -1,0 +1,72 @@
+#1710
+en burst
+es ráfaga
+fr salve
+pt rajada
+zh 突发
+#1711
+en bursts
+es ráfagas
+fr salves
+pt rajadas
+zh 突发
+#1712
+en Recognises the bursts of the Iridium satellites at 1624.5–1626.5 MHz by length, width and the 90 ms frame and counts them. Reads no messages and no positions.
+es Reconoce las ráfagas de los satélites Iridium en 1624,5–1626,5 MHz por su duración, su anchura y la trama de 90 ms, y las cuenta. No lee mensajes ni posiciones.
+fr Reconnaît les salves des satellites Iridium à 1624,5–1626,5 MHz par leur durée, leur largeur et la trame de 90 ms, et les compte. Ne lit ni messages ni positions.
+pt Reconhece as rajadas dos satélites Iridium em 1624,5–1626,5 MHz pela duração, largura e trama de 90 ms, e conta-as. Não lê mensagens nem posições.
+zh 按时长、带宽和 90 ms 帧识别 1624.5–1626.5 MHz 上 Iridium 卫星的突发并计数。不读取消息，也不读取位置。
+#1713
+en Iridium recognised
+es Iridium reconocido
+fr Iridium reconnu
+pt Iridium reconhecido
+zh 已识别 Iridium
+#1714
+en No Iridium
+es Sin Iridium
+fr Pas d'Iridium
+pt Sem Iridium
+zh 无 Iridium
+#1715
+en Iridium-shaped bursts
+es Ráfagas con forma Iridium
+fr Salves de forme Iridium
+pt Rajadas com forma Iridium
+zh Iridium 形态的突发
+#1716
+en Bursts per second
+es Ráfagas por segundo
+fr Salves par seconde
+pt Rajadas por segundo
+zh 每秒突发数
+#1717
+en On the 90 ms frame
+es En la trama de 90 ms
+fr Dans la trame de 90 ms
+pt Na trama de 90 ms
+zh 位于 90 ms 帧上
+#1718
+en Channel raster 41.667 kHz
+es Trama de canales 41,667 kHz
+fr Grille des canaux 41,667 kHz
+pt Grelha de canais 41,667 kHz
+zh 信道间隔 41.667 kHz
+#1719
+en Last burst
+es Última ráfaga
+fr Dernière salve
+pt Última rajada
+zh 最近一次突发
+#1720
+en Other bursts
+es Otras ráfagas
+fr Autres salves
+pt Outras rajadas
+zh 其他突发
+#1721
+en The offset from the channel raster is the satellites' Doppler and the stick's deviation. No content is demodulated.
+es El desplazamiento respecto a la trama de canales es el Doppler de los satélites y la desviación del stick. No se demodula ningún contenido.
+fr L'écart par rapport à la grille des canaux est le Doppler des satellites et la dérive de la clé. Aucun contenu n'est démodulé.
+pt O desvio em relação à grelha de canais é o Doppler dos satélites e o desvio do stick. Nenhum conteúdo é desmodulado.
+zh 与信道间隔的偏差来自卫星的多普勒频移和接收棒的频偏。不解调任何内容。

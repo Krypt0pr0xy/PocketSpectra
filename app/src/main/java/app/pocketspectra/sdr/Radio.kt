@@ -68,7 +68,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327 }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, IRIDIUM }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -342,6 +342,8 @@ object Radio : UsbConnector.Listener {
         private set
     lateinit var mpt1327: Mpt1327Runner
         private set
+    lateinit var iridium: IridiumRunner
+        private set
     lateinit var voice: DigitalVoiceRunner
         private set
     lateinit var pager: PagerRunner
@@ -531,6 +533,7 @@ object Radio : UsbConnector.Listener {
         tetrapol = TetrapolRunner(scope)
         p25 = P25Runner(scope)
         mpt1327 = Mpt1327Runner(scope)
+        iridium = IridiumRunner(scope)
         voice = DigitalVoiceRunner(scope)
         pager = PagerRunner(app)
         toneSignals = ToneSignalRunner { ToolProcess(app, "multimon") }
@@ -693,6 +696,7 @@ object Radio : UsbConnector.Listener {
                 Function.TETRAPOL -> startTetrapol()
                 Function.P25 -> startP25()
                 Function.MPT1327 -> startMpt1327()
+                Function.IRIDIUM -> startIridium()
                 Function.IDLE -> {}
             }
         }
@@ -1072,6 +1076,7 @@ object Radio : UsbConnector.Listener {
         Function.TETRAPOL -> _tetrapolFreq.value
         Function.P25 -> _p25Freq.value
         Function.MPT1327 -> _mpt1327Freq.value
+        Function.IRIDIUM -> IRIDIUM_CENTER_HZ
     }
 
     /** Records the raw samples of the running function (cu8 with metadata in the file name). */
@@ -1088,6 +1093,7 @@ object Radio : UsbConnector.Listener {
             Function.TETRAPOL -> _tetrapolFreq.value
             Function.P25 -> _p25Freq.value
             Function.MPT1327 -> _mpt1327Freq.value
+            Function.IRIDIUM -> IRIDIUM_CENTER_HZ
             Function.DIGIVOICE -> _voiceFreq.value
             Function.FT8 -> _ft8Freq.value
             Function.ISM -> _ismFreq.value
@@ -1168,6 +1174,7 @@ object Radio : UsbConnector.Listener {
                 }
                 Function.ADSB -> startAdsb()
                 Function.AIS -> startAis()
+                Function.IRIDIUM -> startIridium()
                 Function.ACARS -> startAcars()
                 Function.APRS -> {
                     _aprsFreq.value = r.tunedHz
@@ -1272,6 +1279,7 @@ object Radio : UsbConnector.Listener {
                 wxStopJob?.cancel()
             }
             Function.AIS -> ais.stop()
+            Function.IRIDIUM -> iridium.stop()
             Function.ACARS -> acars.stop()
             Function.APRS -> {
                 aprs.stop()
@@ -1362,6 +1370,7 @@ object Radio : UsbConnector.Listener {
                 Function.TETRAPOL -> NativeSdr.MODE_ANALOG
                 Function.P25 -> NativeSdr.MODE_ANALOG
                 Function.MPT1327 -> NativeSdr.MODE_ANALOG
+                Function.IRIDIUM -> NativeSdr.MODE_IRIDIUM
             },
         )
         if (f == Function.IDLE) {
@@ -1561,7 +1570,7 @@ object Radio : UsbConnector.Listener {
         Function.DAB -> _dab.value.takeIf { it.sync }?.snr
         Function.ADSB -> adsb.snr.value?.toFloat()
         // no channel measurement of their own: the strongest line of the spectrum over its noise floor
-        Function.ISM, Function.AIS, Function.ACARS, Function.LRPT -> spectrumSnr()
+        Function.ISM, Function.AIS, Function.ACARS, Function.LRPT, Function.IRIDIUM -> spectrumSnr()
         else -> null
     }?.let { Math.round(it.coerceIn(0f, 60f)).toFloat() }
 
@@ -1654,6 +1663,7 @@ object Radio : UsbConnector.Listener {
         Function.TETRAPOL -> "Tetrapol · ${formatMhz(_tetrapolFreq.value, 4)}"
         Function.P25 -> "P25 · ${formatMhz(_p25Freq.value, 4)}"
         Function.MPT1327 -> "MPT1327 · ${formatMhz(_mpt1327Freq.value, 4)}"
+        Function.IRIDIUM -> "Iridium · ${countOf(iridium.stats.value.bursts, tr("Burst"), tr("Bursts"))}"
         Function.IDLE -> tr("Gestoppt")
     }
 
@@ -4277,6 +4287,17 @@ object Radio : UsbConnector.Listener {
         RadioService.refresh(app)
     }
 
+    // ------------------------------------------------------------------ Iridium (own recogniser, timing and shape only)
+
+    /** Iridium bursts at 1624.5-1626.5 MHz (engine mode IRIDIUM, 2.4 MS/s around 1625.5 MHz): counts only, nothing demodulated. */
+    fun startIridium() {
+        if (!ensureDevice(Function.IRIDIUM)) return
+        switchTo(Function.IRIDIUM)
+        Engine.setHwFrequency(IRIDIUM_CENTER_HZ)
+        iridium.start()
+        RadioService.refresh(app)
+    }
+
     // ------------------------------------------------------------------ ACARS
 
     /** The four European ACARS channels at once (engine mode ACARS, 960 kS/s). */
@@ -4290,6 +4311,7 @@ object Radio : UsbConnector.Listener {
     }
 
     private const val AIS_CENTER_HZ = 161_950_000L  // channels A/B at +25/+75 kHz (see ais_rx.h)
+    const val IRIDIUM_CENTER_HZ = 1_625_500_000L  // 1624.4-1626.6 MHz: the simplex channels and the top duplex ones (see iridium.h)
     private const val FT8_BANDWIDTH = 3_400             // USB filter 100-3500 Hz around the FT8 window (200-3000 Hz)
     private const val TONE_RESTART_MS = 300L       // a frequency kept this long gets the tone decoders anew
     private const val STALL_MS = 3000             // no samples for this long = stick hangs

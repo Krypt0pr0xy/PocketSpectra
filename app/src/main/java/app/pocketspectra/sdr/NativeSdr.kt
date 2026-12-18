@@ -20,6 +20,8 @@ object NativeSdr {
     const val MODE_ACARS = 6
     /** factory calibration: 1.92 MS/s into the sweep analysis, no receiver */
     const val MODE_CAL = 7
+    /** Iridium recogniser: 2.4 MS/s around 1625.5 MHz */
+    const val MODE_IRIDIUM = 8
 
     const val SPECTRUM_BINS = 1024
     /** bins of the searches' spectrum ([searchSpectrumRead]) */
@@ -136,6 +138,8 @@ object NativeSdr {
     external fun setMpt1327Decoder(on: Boolean)
     /** MPT1327 decoder state, fields separated by 0x1F (see jni.cpp mpt1327Poll). */
     external fun mpt1327Poll(): ByteArray
+    /** Iridium recogniser counts (MODE_IRIDIUM), fields separated by 0x1F (see jni.cpp iridiumPoll). */
+    external fun iridiumPoll(): ByteArray
     /** Sonde frames of all types, one per line: type|serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos (sats, battery empty = not sent) */
     /** 9600 Bd packet radio decoder (G3RUH) on the NFM receiver (25 kHz filter). */
     external fun setPacketDecoder(on: Boolean)

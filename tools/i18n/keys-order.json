@@ -6838,5 +6838,53 @@
 [
 "Unter {0} empfängt dieser Tuner nichts.",
 "ui/RadioScreen.kt:192"
+],
+[
+"Burst",
+"sdr/Radio.kt:1666"
+],
+[
+"Bursts",
+"sdr/Radio.kt:1666"
+],
+[
+"Erkennt die Bursts der Iridium-Satelliten bei 1624,5–1626,5 MHz an Länge, Breite und dem 90-ms-Rahmen und zählt sie. Liest keine Nachrichten und keine Positionen.",
+"ui/IridiumScreen.kt:43"
+],
+[
+"Iridium erkannt",
+"ui/IridiumScreen.kt:50"
+],
+[
+"Kein Iridium",
+"ui/IridiumScreen.kt:51"
+],
+[
+"Bursts in Iridium-Form",
+"ui/IridiumScreen.kt:65"
+],
+[
+"Bursts pro Sekunde",
+"ui/IridiumScreen.kt:66"
+],
+[
+"Im 90-ms-Rahmen",
+"ui/IridiumScreen.kt:68"
+],
+[
+"Kanalraster 41,667 kHz",
+"ui/IridiumScreen.kt:71"
+],
+[
+"Letzter Burst",
+"ui/IridiumScreen.kt:74"
+],
+[
+"Andere Bursts",
+"ui/IridiumScreen.kt:79"
+],
+[
+"Die Ablage vom Kanalraster ist der Doppler der Satelliten und die Abweichung des Sticks. Inhalte werden nicht demoduliert.",
+"ui/IridiumScreen.kt:80"
 ]
 ]
