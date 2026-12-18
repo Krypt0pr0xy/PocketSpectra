@@ -227,6 +227,13 @@ class RetuneCheckTest {
         assertEquals(RetuneVerdict.NOT_MEASURED, r.verdict)
         assertEquals(2, s.looks.size.coerceAtLeast(r.looks))
         assertTrue(r.elapsedMs <= 1_400)
+        // a look that hangs (a retune over the network): cancelled when the budget is used up
+        val t0 = System.currentTimeMillis()
+        val r3 = runBlocking {
+            retuneCheck(c1 + 300_000.0, c1, 1_920_000, { _, _ -> kotlinx.coroutines.delay(10_000); null }, System::currentTimeMillis, budgetMs = 300)
+        }
+        assertEquals(RetuneVerdict.NOT_MEASURED, r3.verdict)
+        assertTrue("took ${System.currentTimeMillis() - t0} ms", System.currentTimeMillis() - t0 < 2_000)
         // a look that cannot be measured
         val r2 = runBlocking { retuneCheck(c1 + 300_000.0, c1, 1_920_000, { _, _ -> null }, { 0L }) }
         assertEquals(RetuneVerdict.NOT_MEASURED, r2.verdict)

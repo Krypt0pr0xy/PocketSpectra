@@ -3,6 +3,7 @@ package app.pocketspectra.sdr
 
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.max
@@ -26,7 +27,9 @@ import kotlin.math.sqrt
  *
  * What it cannot tell: a line from electronics near the antenna (a switching supply, a clock) is on
  * the air as far as the stick knows and stays; so do the crystal's own harmonics (28.8 MHz, the
- * 600 kHz comb): those are in the stick's line table ([STICK_COMBS]) and in the spur filter.
+ * 600 kHz comb): those are in the stick's line table ([STICK_COMBS]) and in the spur filter. Nor
+ * do third-order products of two strong signals, made in the stick's front end: they are fixed in
+ * frequency like the signals.
  * Bursts are not decided: whether one is there in a look is chance (a line on for part of a look,
  * or there in one look at a centre and not in the next, is [RetuneVerdict.BURSTY]).
  *
@@ -36,7 +39,11 @@ import kotlin.math.sqrt
 
 /** What the retune check found out about a line. */
 enum class RetuneVerdict {
-    /** Still at its frequency with a similar level after the retune: a signal on the air (or from close by). */
+    /**
+     * Still at its frequency with a similar level after the retune: no image and nothing tied to
+     * the centre. A signal on the air, interference from close by, or a mixing product of strong
+     * signals made in the stick itself (intermodulation is fixed in frequency too).
+     */
     STAYS,
     /** At the same distance from the stick centre after the retune: made in the receiver. */
     MOVED,
@@ -286,8 +293,9 @@ typealias RetuneLook = Pair<FloatArray, FloatArray>
  * [centreHz] and [rate]. [look] retunes the stick (centre, rate) and returns the searches'
  * spectrum over one dwell, or null if it could not be measured; [first] is a look already taken
  * at [centreHz] (a search's window), so it is not taken again. [secondRate]: one more look there
- * for lines tied to the rate (null: none). The check stops with [RetuneVerdict.NOT_MEASURED] when
- * [budgetMs] are used up before a look ([now]: a clock in ms). The caller puts the stick back.
+ * for lines tied to the rate (null: none; the app's button and [checkWindowLines] do not use it).
+ * The check stops with [RetuneVerdict.NOT_MEASURED] when [budgetMs] are used up ([now]: a clock in
+ * ms; a look still running then is cancelled). The caller puts the stick back.
  *
  * Looks: 1 at [centreHz] (finds the line; a burst ends the check), 2 at [retuneCentre]; a line
  * that stays at its frequency and level is [RetuneVerdict.STAYS] (with [secondRate] only after a
@@ -315,9 +323,11 @@ suspend fun retuneCheck(
         RetuneResult(v, hz, level, shift, second, looks, now() - start)
     suspend fun take(c: Long, r: Int): RetuneLook? {
         currentCoroutineContext().ensureActive()
-        if (now() - start >= budgetMs) return null
+        val left = budgetMs - (now() - start)
+        if (left <= 0) return null
         looks++
-        return look(c, r)
+        // the budget holds inside a look too: over the network a retune and its skip take seconds
+        return withTimeoutOrNull(left) { look(c, r) }
     }
     val tol = retuneToleranceHz(rate)
     val bin = rate.toDouble() / NativeSdr.SEARCH_BINS

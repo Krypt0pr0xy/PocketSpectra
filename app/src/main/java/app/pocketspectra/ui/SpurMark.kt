@@ -106,7 +106,7 @@ fun MarkSpurButton(freqHz: Long, channelHz: Int, modifier: Modifier = Modifier) 
         confirmButton = {
             Row {
                 if (checkable && check == null) TextButton(
-                    onClick = { checking = true; scope.launch { check = Radio.checkLine(r.hz); checking = false } },
+                    onClick = { checking = true; scope.launch { try { check = Radio.checkLine(r.hz) } finally { checking = false } } },
                     enabled = !checking,
                 ) { Text(tr("Umstimmen und prüfen")) }
                 TextButton(onClick = close) { Text("OK") }
@@ -118,7 +118,7 @@ fun MarkSpurButton(freqHz: Long, channelHz: Int, modifier: Modifier = Modifier) 
 
 /** What a retune check ([Radio.checkLine]) found, for the dialog. */
 private fun retuneText(c: RetuneResult): String = when (c.verdict) {
-    RetuneVerdict.STAYS -> tr("Bleibt bei {0} MHz, als der Stick um {1} kHz verstimmt wurde ({2} dB, vorher {3} dB): ein Signal von außen, nicht vom Stick. Es kann trotzdem eine Störung aus der Nähe sein (Netzteil, Ladegerät, Uhr).",
+    RetuneVerdict.STAYS -> tr("Bleibt bei {0} MHz, als der Stick um {1} kHz verstimmt wurde ({2} dB, vorher {3} dB): kein Spiegel und keine Linie, die mit der Mitte des Sticks wandert. Ein Signal von außen, eine Störung aus der Nähe (Netzteil, Ladegerät, Uhr) oder ein Mischprodukt starker Sender.",
         mhz(c.lineHz), kotlin.math.abs(c.shiftHz / 1000).toString(), (c.secondLevelDb ?: 0f).toInt(), c.levelDb.toInt())
     RetuneVerdict.MOVED -> tr("Wandert mit der Mitte des Sticks: eine Linie des Empfängers selbst, kein Signal.")
     RetuneVerdict.GONE, RetuneVerdict.RATE -> tr("Nach dem Umstimmen weg, zurück wieder da: entsteht im Empfänger (Spiegelbild, Übersteuerung oder Mischprodukt), kein Signal.")

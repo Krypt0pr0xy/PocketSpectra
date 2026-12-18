@@ -1221,6 +1221,8 @@ object Radio : UsbConnector.Listener {
             scanner.stop()
             // the Morse decoder belongs to the radio: DCF77 uses the same CW receiver
             if (Engine.loaded) Engine.setCwDecoder(false)
+            // a retune check muted the radio: the next function starts from its own mute state
+            if (Engine.loaded && _lineChecking.value) Engine.setAudioMuted(false)
         }
         when (_function.value) {
             Function.DAB -> {
@@ -2512,20 +2514,25 @@ object Radio : UsbConnector.Listener {
      * [RetuneVerdict.NOT_MEASURED] at once when it cannot run ([lineCheckPossible]).
      */
     suspend fun checkLine(hz: Double): RetuneResult {
-        val start = withContext(Dispatchers.Main) {
-            if (!lineCheckPossible()) return@withContext null
-            _lineChecking.value = true
-            syncTunerWhole()
-            Engine.setAudioMuted(true)
-            Engine.centerFrequency() to Engine.sampleRate()
-        } ?: return RetuneResult(RetuneVerdict.NOT_MEASURED, hz)
-        val (centre, rate) = start
-        val network = _source.value.network
-        // the tuner's lowest centre with the filter as wide as the rate, and some room
-        val minCentre = maxOf(24_000_000L, (_tunerFilter.value?.lowestCentreHz ?: 0) + 200_000L)
-        val mean = FloatArray(NativeSdr.SEARCH_BINS)
-        val max = FloatArray(NativeSdr.SEARCH_BINS)
+        // set on the main thread once the check has muted the radio and widened the filter: from
+        // then on the restore runs, also when the caller is cancelled while the setup returns
+        var started = false
+        var centre = 0L
         try {
+            val rate = withContext(Dispatchers.Main) {
+                if (!lineCheckPossible()) return@withContext null
+                _lineChecking.value = true
+                started = true
+                syncTunerWhole()
+                Engine.setAudioMuted(true)
+                centre = Engine.centerFrequency()
+                Engine.sampleRate()
+            } ?: return RetuneResult(RetuneVerdict.NOT_MEASURED, hz)
+            val network = _source.value.network
+            // the tuner's lowest centre with the filter as wide as the rate, and some room
+            val minCentre = maxOf(24_000_000L, (_tunerFilter.value?.lowestCentreHz ?: 0) + 200_000L)
+            val mean = FloatArray(NativeSdr.SEARCH_BINS)
+            val max = FloatArray(NativeSdr.SEARCH_BINS)
             val r = retuneCheck(
                 hz, centre, rate,
                 look = { c, _ ->
@@ -2544,17 +2551,24 @@ object Radio : UsbConnector.Listener {
             AppLog.i("Umstimm-Prüfung: " + r.describe())
             return r
         } finally {
-            withContext(NonCancellable + Dispatchers.Main) {
-                _lineChecking.value = false
-                syncTunerWhole()
-                if (_function.value == Function.RADIO) {
-                    // back where the check found the stick; the radio is tuned as it is now (the
-                    // user may have tuned meanwhile)
-                    if (Engine.centerFrequency() != centre) Engine.setHwFrequency(centre)
-                    tuneInternal(_analog.value.freq)
-                    Engine.setAudioMuted(false)
-                }
-            }
+            if (started) withContext(NonCancellable + Dispatchers.Main) { endLineCheck(centre) }
+        }
+    }
+
+    /**
+     * After a retune check: the filter's whole band and the gain hold end; in the radio the stick
+     * goes back to [centre], the radio is tuned as it is now (the user may have tuned meanwhile)
+     * and unmuted. Another function has set its own mute (switchTo unmuted when the radio was left).
+     * Main thread; a second call does nothing.
+     */
+    private fun endLineCheck(centre: Long) {
+        if (!_lineChecking.value) return
+        _lineChecking.value = false
+        syncTunerWhole()
+        if (_function.value == Function.RADIO && Engine.loaded) {
+            if (Engine.centerFrequency() != centre) Engine.setHwFrequency(centre)
+            tuneInternal(_analog.value.freq)
+            Engine.setAudioMuted(false)
         }
     }
 

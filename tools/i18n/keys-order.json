@@ -6852,7 +6852,7 @@
 "ui/SpurMark.kt:111"
 ],
 [
-"Bleibt bei {0} MHz, als der Stick um {1} kHz verstimmt wurde ({2} dB, vorher {3} dB): ein Signal von außen, nicht vom Stick. Es kann trotzdem eine Störung aus der Nähe sein (Netzteil, Ladegerät, Uhr).",
+"Bleibt bei {0} MHz, als der Stick um {1} kHz verstimmt wurde ({2} dB, vorher {3} dB): kein Spiegel und keine Linie, die mit der Mitte des Sticks wandert. Ein Signal von außen, eine Störung aus der Nähe (Netzteil, Ladegerät, Uhr) oder ein Mischprodukt starker Sender.",
 "ui/SpurMark.kt:121"
 ],
 [
