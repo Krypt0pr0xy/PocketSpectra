@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Satellite
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Air
@@ -144,6 +145,7 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
         "MPT1327", { "MPT1327" }, Icons.Default.CellTower, setOf(Function.MPT1327), tune = { Radio.setMpt1327Freq(it) },
         spectrum = { Mpt1327Spectrum() },
     ) { Mpt1327Screen() },
+    DigitalMode("WMBUS", { "Wireless M-Bus" }, Icons.Default.Speed, setOf(Function.WMBUS), channelHz = 200_000, zoom = 2f) { WmbusScreen() },
 )
 
 fun digitalMode(id: String?): DigitalMode? = DIGITAL_MODES.firstOrNull { it.id == id }

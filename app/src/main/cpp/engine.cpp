@@ -328,6 +328,7 @@ double Engine::usedHalfSpan() {
         // any narrower filter, and its SNR would read too high
         case Mode::Ais: return channels({161975000, 162025000}, 15000);
         case Mode::Acars: return channels(acars.channels(), 15000);
+        case Mode::Wmbus: return channels({WmbusRx::kChannelHz}, 150000);
         default: return whole;  // ADS-B pulses and 433 MHz sensors may be anywhere in the band
     }
 }
@@ -610,6 +611,13 @@ void Engine::setMode(Mode m) {
             sink = &acars;
             audio.stop();
             break;
+        case Mode::Wmbus:
+            rate_ = WmbusRx::kInputRate;
+            bufLen_ = 8 * 4096;
+            sink = &wmbus;
+            wmbus.reset();
+            audio.stop();
+            break;
         case Mode::Cal:
             rate_ = AnalogRx::kInputRate;
             bufLen_ = 16 * 4096;
@@ -774,6 +782,7 @@ std::vector<std::pair<double, double>> Engine::occupied(Mode m, int64_t center) 
             for (int64_t f : acars.channels()) o.push_back({(double)(f - center) - 15e3, (double)(f - center) + 15e3});
             return o;
         }
+        case Mode::Wmbus: return {{(double)(WmbusRx::kChannelHz - center) - 150e3, (double)(WmbusRx::kChannelHz - center) + 150e3}};
         default: return {{-whole, whole}};  // ADS-B pulses and 433 MHz sensors may be anywhere in the band
     }
 }

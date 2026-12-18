@@ -66,6 +66,7 @@ interface EngineApi {
     fun p25Poll(): ByteArray
     fun setMpt1327Decoder(on: Boolean)
     fun mpt1327Poll(): ByteArray
+    fun wmbusPoll(): ByteArray
     fun setPacketDecoder(on: Boolean)
     fun packetPoll(): String
     fun sondePoll(): String
@@ -202,6 +203,7 @@ object Engine : EngineApi {
     override fun p25Poll(): ByteArray = impl.p25Poll()
     override fun setMpt1327Decoder(on: Boolean) = impl.setMpt1327Decoder(on)
     override fun mpt1327Poll(): ByteArray = impl.mpt1327Poll()
+    override fun wmbusPoll(): ByteArray = impl.wmbusPoll()
     override fun setPacketDecoder(on: Boolean) = impl.setPacketDecoder(on)
     override fun packetPoll(): String = impl.packetPoll()
     override fun sondePoll(): String = impl.sondePoll()
@@ -321,6 +323,7 @@ object Engine : EngineApi {
         override fun p25Poll(): ByteArray = NativeSdr.p25Poll()
         override fun setMpt1327Decoder(on: Boolean) = NativeSdr.setMpt1327Decoder(on)
         override fun mpt1327Poll(): ByteArray = NativeSdr.mpt1327Poll()
+        override fun wmbusPoll(): ByteArray = NativeSdr.wmbusPoll()
         override fun setPacketDecoder(on: Boolean) = NativeSdr.setPacketDecoder(on)
         override fun packetPoll(): String = NativeSdr.packetPoll()
         override fun sondePoll(): String = NativeSdr.sondePoll()
