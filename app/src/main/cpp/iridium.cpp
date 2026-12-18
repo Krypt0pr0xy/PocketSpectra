@@ -44,6 +44,7 @@ void IridiumRx::reset() {
     ticks_ = 0;
     open_.clear();
     seen_.clear();
+    seenChanged_ = true;
     taken_.clear();
     st_ = Stats();
     publish();
@@ -142,7 +143,25 @@ void IridiumRx::tick() {
             for (int d = -2; d <= 2; d++) { w += p_[o.first + d]; f += floor_[o.first + d]; }
             const bool raw = w > thr * f;
             if (raw && o.tStart < 0) o.tStart = ticks_;
-            const bool pre = o.tStart >= 0 && o.preN < kPreTicks;
+            // the carrier preamble: its first kPreTicks ticks, then every tick while the tick on its
+            // own is still a carrier at the same bins (a simplex preamble lasts 2.56 ms, 12 ticks)
+            bool pre = false;
+            if (o.tStart >= 0 && o.preN < kPreTicks) {
+                pre = true;
+            } else if (o.tStart >= 0 && o.tone) {
+                int mp = 0;
+                for (int i = 1; i < kAcc; i++) if (o.pre[i] > o.pre[mp]) mp = i;
+                double in = 0, all = 0;
+                for (int i = std::max(0, mp - 8); i <= std::min(kAcc - 1, mp + 8); i++) {
+                    const int k = o.first - kAccHalf + i;
+                    if (k < 0 || k >= kFft) continue;
+                    const double x = std::max(0.f, p_[k] - floor_[k]);
+                    all += x;
+                    if (std::abs(i - mp) <= 1) in += x;
+                }
+                pre = all > 0 && in >= kPreambleShare * all;
+                if (!pre) o.tone = false;
+            }
             if (pre) o.preN++;
             for (int i = 0; i < kAcc; i++) {
                 const int k = o.first - kAccHalf + i;
@@ -173,16 +192,30 @@ void IridiumRx::close(const Open& o) {
     b.startMs = (double)(t0 - 1) * kTickMs;
     // the 3-tick sum stays on 2 ticks after the end
     b.lengthMs = (double)std::max(1LL, o.t1 - t0 - 1) * kTickMs;
+    // the modulated part: the whole burst without its carrier preamble; width and centre come from
+    // it (with a 2.56 ms preamble a short burst would otherwise look as narrow as a carrier)
+    float body[kAcc];
+    double eBody = 0, ePre = 0;
+    for (int i = 0; i < kAcc; i++) {
+        body[i] = o.acc[i] - o.pre[i];
+        eBody += std::max(0.f, body[i]);
+        ePre += std::max(0.f, o.pre[i]);
+    }
+    const int bodyTicks = o.ticks - o.preN - 2;  // the 3-tick sum is on 2 ticks after the end
+    // a body worth its name: at least 2 ticks with at least 30 % of the preamble's power per tick
+    // (a constant-envelope burst has the same power in both; a pulsed carrier has no body)
+    const bool hasBody = bodyTicks >= 2 && o.preN > 0 && eBody / bodyTicks >= 0.3 * ePre / o.preN;
+    const float* shape = hasBody ? body : o.acc;
     int m = 0;
-    for (int i = 1; i < kAcc; i++) if (o.acc[i] > o.acc[m]) m = i;
-    const float top = o.acc[m];
+    for (int i = 1; i < kAcc; i++) if (shape[i] > shape[m]) m = i;
+    const float top = shape[m];
     int lo = m, hi = m;
-    while (lo > 0 && o.acc[lo - 1] >= top / 10) lo--;
-    while (hi < kAcc - 1 && o.acc[hi + 1] >= top / 10) hi++;
+    while (lo > 0 && shape[lo - 1] >= top / 10) lo--;
+    while (hi < kAcc - 1 && shape[hi + 1] >= top / 10) hi++;
     b.widthHz = (hi - lo + 1) * kBinHz;
     double sw = 0, swf = 0, sig = 0;
     for (int i = lo; i <= hi; i++) {
-        const double v = std::max(0.f, o.acc[i]);
+        const double v = std::max(0.f, shape[i]);
         const double f = (double)(o.first - kAccHalf + i - kHalf) * kBinHz;
         sw += v;
         swf += v * f;
@@ -192,8 +225,8 @@ void IridiumRx::close(const Open& o) {
     // the floor of one bin is the noise in kBinHz (the window scales signal and noise alike)
     const double noise = (double)o.floor * (kRasterHz / kBinHz);
     b.snrDb = (float)(sig > 0 && noise > 0 && o.ticks > 0 ? 10 * std::log10(sig / std::max(1, o.ticks - 2) / noise) : -99.0);
-    // a carrier at the start: most of the first ticks' power in three bins, clearly more than of the
-    // whole burst's power (a modulated burst without a carrier is as wide at its start as later)
+    // a carrier at the start: most of the preamble's power in three bins, clearly more than of the
+    // body's (a modulated burst without a carrier is as wide at its start as later)
     auto share = [](const float* v) {
         int mp = 0;
         for (int i = 1; i < kAcc; i++) if (v[i] > v[mp]) mp = i;
@@ -205,8 +238,8 @@ void IridiumRx::close(const Open& o) {
         }
         return all > 0 ? in / all : 0.0;
     };
-    const double pre = share(o.pre), body = share(o.acc);
-    b.preamble = pre >= kPreambleShare && pre - body >= kPreambleContrast;
+    const double pre = share(o.pre), bodyShare = share(body);
+    b.preamble = hasBody && pre >= kPreambleShare && pre - bodyShare >= kPreambleContrast;
     const bool steady = o.ticks >= kMinOnShare * (double)(o.t1 - o.t0 + 1);
     b.shaped = steady && b.preamble && b.lengthMs >= kMinBurstMs && b.lengthMs <= kMaxBurstMs && b.widthHz >= kMinWidthHz && b.widthHz <= kMaxWidthHz;
     if (keep_) taken_.push_back(b);
@@ -227,6 +260,7 @@ void IridiumRx::close(const Open& o) {
         if (!s.onGrid) { s.onGrid = true; st_.onGrid++; }
     }
     seen_.push_back(s);
+    seenChanged_ = true;
     st_.lastLengthMs = (float)b.lengthMs;
     st_.lastWidthHz = (float)b.widthHz;
     st_.snrDb = b.snrDb;
@@ -236,33 +270,71 @@ void IridiumRx::close(const Open& o) {
 
 void IridiumRx::publish() {
     const long long window = (long long)(kRecentMs / kTickMs);
-    while (!seen_.empty() && ticks_ - seen_.front().t0 > window) seen_.pop_front();
+    while (!seen_.empty() && ticks_ - seen_.front().t0 > window) {
+        seen_.pop_front();
+        seenChanged_ = true;
+    }
     const int n = (int)seen_.size();
     int grid = 0;
-    std::complex<double> sum(0, 0);
-    for (const Seen& s : seen_) {
-        if (s.onGrid) grid++;
-        sum += std::polar(1.0, 2 * M_PI * (s.hz - kRasterBaseHz) / kRasterHz);
-    }
+    for (const Seen& s : seen_) if (s.onGrid) grid++;
     const double span = std::min((double)window, std::max((double)ticks_, 1000.0 / kTickMs)) * kTickMs / 1000.0;
     st_.perSecond = (float)(n / span);
     st_.gridFit = n > 0 ? (float)grid / (float)n : NAN;
-    if (n >= 2) {
-        st_.rasterFit = (float)(std::abs(sum) / n);
-        const double off = std::arg(sum) / (2 * M_PI) * kRasterHz;
-        st_.rasterOffsetHz = (float)off;
-        std::set<long long> ch;
-        for (const Seen& s : seen_) ch.insert(std::llround((s.hz - off - kRasterBaseHz) / kRasterHz));
-        st_.channels = (int)ch.size();
-    } else {
-        st_.rasterFit = NAN;
-        st_.rasterOffsetHz = NAN;
-        st_.channels = n;
+    if (seenChanged_) {
+        seenChanged_ = false;
+        raster();
     }
     st_.recognised = grid >= kMinOnGrid && 2 * grid >= n;
     std::lock_guard<std::mutex> l(mtx_);
     pub_ = st_;
     lastFeed_ = std::chrono::steady_clock::now();
+}
+
+// The bursts' place on the 41.667 kHz raster. Each satellite has its own Doppler (up to about
+// +-37 kHz), so the centres of two satellites' bursts lie on two shifted rasters: the largest group
+// of centres within kRasterTolHz of one offset, then the largest of the rest (at least 2 each).
+void IridiumRx::raster() {
+    const int n = (int)seen_.size();
+    std::vector<double> ph(n);
+    for (int i = 0; i < n; i++) ph[i] = std::fmod(std::fmod(seen_[i].hz - kRasterBaseHz, kRasterHz) + kRasterHz, kRasterHz);
+    auto dist = [](double a, double b) {
+        const double d = std::fabs(a - b);
+        return std::min(d, kRasterHz - d);
+    };
+    std::vector<char> used(n, 0);
+    double off[2] = {NAN, NAN};
+    int groups = 0, grouped = 0;
+    for (int g = 0; g < 2; g++) {
+        int best = -1, bestN = 0;
+        for (int i = 0; i < n; i++) {
+            if (used[i]) continue;
+            int c = 0;
+            for (int j = 0; j < n; j++) if (!used[j] && dist(ph[i], ph[j]) <= kRasterTolHz) c++;
+            if (c > bestN) { bestN = c; best = i; }
+        }
+        if (bestN < 2) break;
+        std::complex<double> sum(0, 0);
+        for (int j = 0; j < n; j++)
+            if (!used[j] && dist(ph[best], ph[j]) <= kRasterTolHz) sum += std::polar(1.0, 2 * M_PI * ph[j] / kRasterHz);
+        const double o = std::arg(sum) / (2 * M_PI) * kRasterHz;  // -R/2 .. R/2
+        const double po = std::fmod(o + kRasterHz, kRasterHz);
+        for (int j = 0; j < n; j++)
+            if (!used[j] && dist(po, ph[j]) <= kRasterTolHz) { used[j] = 1; grouped++; }
+        off[groups++] = o;
+    }
+    std::set<long long> ch;
+    for (int i = 0; i < n; i++) {
+        double o = 0;  // without a group: the nominal raster
+        if (groups > 0) {
+            o = off[0];
+            if (groups > 1 && dist(std::fmod(off[1] + kRasterHz, kRasterHz), ph[i]) < dist(std::fmod(off[0] + kRasterHz, kRasterHz), ph[i])) o = off[1];
+        }
+        ch.insert(std::llround((seen_[i].hz - o - kRasterBaseHz) / kRasterHz));
+    }
+    st_.channels = (int)ch.size();
+    st_.rasterFit = n >= 2 ? (float)grouped / (float)n : NAN;
+    st_.rasterOffsetHz = groups > 0 ? (float)off[0] : NAN;
+    st_.rasterOffset2Hz = groups > 1 ? (float)off[1] : NAN;
 }
 
 IridiumRx::Stats IridiumRx::stats() const {
@@ -288,7 +360,7 @@ std::string IridiumRx::record(const Stats& s) {
     char b[256];
     snprintf(b, sizeof b, "%d\x1f%lld\x1f%lld\x1f%lld\x1f%.3f\x1f%d\x1f", s.recognised ? 1 : 0, s.bursts, s.onGrid, s.other,
              s.perSecond, s.channels);
-    return b + num(s.gridFit, "%.3f") + "\x1f" + num(s.rasterFit, "%.3f") + "\x1f" + num(s.rasterOffsetHz, "%.0f") + "\x1f" +
+    return b + num(s.gridFit, "%.3f") + "\x1f" + num(s.rasterFit, "%.3f") + "\x1f" + num(s.rasterOffsetHz, "%.0f") + "\x1f" + num(s.rasterOffset2Hz, "%.0f") + "\x1f" +
            num(s.lastLengthMs, "%.2f") + "\x1f" + num(s.lastWidthHz, "%.0f") + "\x1f" + num(s.snrDb, "%.1f") + "\x1f" + num(s.minSnrDb, "%.1f") +
            "\x1f" + num(s.maxSnrDb, "%.1f");
 }

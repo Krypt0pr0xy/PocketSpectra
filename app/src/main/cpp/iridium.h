@@ -16,22 +16,27 @@
 //   3. a burst is a segment that stays on (gaps of up to 2 ticks bridged, on in kMinOnShare of its
 //      ticks; a segment continues a burst when it overlaps the burst's last one or peaks within 3
 //      bins of where it began) for at least kMinBurstMs;
-//      while it lasts its spectrum is summed (25 bins around its first peak): the centre (power
-//      weighted), the width at -10 dB, the SNR in 41.667 kHz and, from its first 3 ticks, whether
-//      it starts with a carrier (kPreambleShare of the power in 3 bins, kPreambleContrast more than
-//      of the whole burst),
+//      while it lasts its spectrum is summed (25 bins around its first peak), and separately that
+//      of its carrier preamble: the first 3 ticks and every further tick that on its own is still
+//      a carrier at the same bins. The body (the burst without the preamble) gives the centre (power
+//      weighted) and the width at -10 dB; the whole burst the SNR in 41.667 kHz. It starts with a
+//      carrier when the preamble has kPreambleShare of its power in 3 bins, kPreambleContrast more
+//      than the body, and the body is at least 2 ticks long with 30 % of the preamble's power per tick,
 //   4. Iridium-shaped: kMinBurstMs..kMaxBurstMs long, kMinWidthHz..kMaxWidthHz wide and starting
-//      with a carrier (two unsynchronised trains of other bursts, e.g. TETRA uplinks of two cells,
-//      can line up on 90 ms by chance; their bursts have no carrier at the start),
+//      with a carrier. On its own the carrier check is weak: on the test's TETRA and FSK pager
+//      signals about 5 % of the bursts pass it by chance. It keeps those from lining up on the grid
+//      in bulk; what keeps them from being recognised is rule 6 (at least half on the grid),
 //   5. frame grid: such a burst whose start lies k x 90 ms (k = 1..16, within kGridTolMs) from the
 //      start of another one within the last 1.44 s is on the grid, and so is that one. 1.44 s stays
 //      below 1530 ms, the first common multiple of Iridium's frame and TETRA's (56.67 ms), so a
 //      TETRA uplink in one slot never lines up;
 //   6. recognised: at least kMinOnGrid bursts on the grid in the last kRecentMs, and at least half
 //      of that time's bursts (Iridium-shaped bursts at random times: about 5 % per burst a second).
-// Shown: bursts per second, channels active (raster positions after the common offset), the share
-// of bursts on the frame grid, how well the centres fit the raster (mean resultant length of their
-// phase on the raster) and its offset (Doppler and the stick's ppm), the SNR of the bursts.
+// Shown: bursts per second, the share of bursts on the frame grid, the SNR of the bursts and their
+// place on the raster. Each satellite has its own Doppler, so the centres are grouped by their
+// offset from the raster (up to two groups, kRasterTolHz): the share of centres in a group, the
+// groups' offsets (Doppler and the stick's ppm) and the channels (raster positions after the offset
+// of each burst's group). With more than two satellites in view the share drops.
 #include "common.h"
 #include <chrono>
 #include <cmath>
@@ -59,7 +64,8 @@ public:
     static constexpr double kMinBurstMs = 1.5, kMaxBurstMs = 21.5;  // the simplex slot is 20.32 ms
     static constexpr double kMinWidthHz = 17000, kMaxWidthHz = 50000;
     static constexpr float kPreambleShare = 0.7f;
-    static constexpr float kPreambleContrast = 0.2f;  // that share minus the whole burst's
+    static constexpr float kPreambleContrast = 0.2f;  // that share minus the body's
+    static constexpr double kRasterTolHz = 3000;     // a centre this close to an offset raster belongs to it
     static constexpr float kMinOnShare = 0.8f;       // of its ticks a burst must be on
     static constexpr double kGridTolMs = 0.75;
     static constexpr int kGridFrames = 16;           // 16 x 90 = 1440 ms back at most
@@ -75,8 +81,9 @@ public:
         float perSecond = 0;            // Iridium-shaped bursts per second over the last kRecentMs
         int channels = 0;               // raster positions with a burst in the last kRecentMs
         float gridFit = NAN;            // share of the last kRecentMs's bursts on the grid
-        float rasterFit = NAN;          // 0..1: how well their centres fit the 41.667 kHz raster
-        float rasterOffsetHz = NAN;     // their common offset from the raster
+        float rasterFit = NAN;          // 0..1: share of their centres within kRasterTolHz of one of up to two offset rasters
+        float rasterOffsetHz = NAN;     // the offset of the largest group from the raster (Doppler and ppm)
+        float rasterOffset2Hz = NAN;    //   and of the second (another satellite), NAN when there is none
         float lastLengthMs = NAN, lastWidthHz = NAN;
         float snrDb = NAN, minSnrDb = NAN, maxSnrDb = NAN;  // in 41.667 kHz: last, lowest, highest
     };
@@ -101,7 +108,7 @@ public:
     void reset();
     Stats stats() const;
     // jni.cpp's record, fields separated by 0x1F (a value not known yet is "-"):
-    // recognised|bursts|on grid|other|per second|channels|grid fit|raster fit|raster offset Hz|
+    // recognised|bursts|on grid|other|per second|channels|grid fit|raster fit|raster offset Hz|second offset Hz|
     // last length ms|last width Hz|SNR dB last|lowest|highest
     static std::string record(const Stats& s);
     // test only (processing thread): the bursts closed since the last call
@@ -115,9 +122,10 @@ private:
         long long t0 = 0, t1 = 0;       // first and last tick on
         long long tStart = -1;          // first tick its window was on without the smoothing
         int preN = 0;                   // ticks in pre
+        bool tone = true;               // the preamble may still go on
         int ticks = 0;                  // ticks summed (the ticks it was on)
         float acc[25] = {};             // power over the floor, summed
-        float pre[25] = {};             //   the same over its first 3 ticks from tStart
+        float pre[25] = {};             //   the same over its carrier preamble (from tStart)
         float floor = 0;                // mean floor per bin there
         float peakRatio = 0;
     };
@@ -130,6 +138,7 @@ private:
     void tick();
     void close(const Open& o);
     void publish();
+    void raster();
 
     kiss_fft_state* cfg_ = nullptr;
     std::vector<float> win_;
@@ -141,6 +150,7 @@ private:
     long long ticks_ = 0;
     std::vector<Open> open_;
     std::deque<Seen> seen_;
+    bool seenChanged_ = true;
     std::vector<Burst> taken_;
     bool keep_ = false;
     Stats st_;

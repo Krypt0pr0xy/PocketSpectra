@@ -10,8 +10,8 @@
 
 static void print(const char* when, double sec, const IridiumRx::Stats& s) {
     printf("%s %6.1f s: %lld Bursts (%lld im Rahmenraster), %lld andere, %.2f/s, %d Kanäle, Raster der Rahmen %.2f, Kanalraster %.2f "
-           "(Ablage %.1f kHz), SNR %.1f (%.1f … %.1f) dB, erkannt %d\n",
-           when, sec, s.bursts, s.onGrid, s.other, s.perSecond, s.channels, s.gridFit, s.rasterFit, s.rasterOffsetHz / 1000, s.snrDb,
+           "(Ablage %.1f / %.1f kHz), SNR %.1f (%.1f … %.1f) dB, erkannt %d\n",
+           when, sec, s.bursts, s.onGrid, s.other, s.perSecond, s.channels, s.gridFit, s.rasterFit, s.rasterOffsetHz / 1000, s.rasterOffset2Hz / 1000, s.snrDb,
            s.minSnrDb, s.maxSnrDb, s.recognised);
     fflush(stdout);
 }

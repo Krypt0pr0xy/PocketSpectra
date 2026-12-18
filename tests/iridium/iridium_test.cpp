@@ -143,6 +143,47 @@ static void dopplerAndU8() {
     CHECK(r.st.rasterFit > 0.95f && std::fabs(r.st.rasterOffsetHz - expect) < 2000, "Ablage vom Raster");
 }
 
+// two satellites in view, each with its own Doppler: two offset rasters, the channels after each
+static void twoSatellites() {
+    printf("Zwei Satelliten: Doppler +31 kHz (Kanäle 247, 205) und -20 kHz (Kanäle 249, 204)\n");
+    Scene sc(0.05, 61);
+    traffic(sc, 30, 15, 0.25, 0.25, 247, 205, 31000, 0, 3);
+    traffic(sc, 30, 15, 0.25, 0.25, 249, 204, -20000, 0, 4, 0.3 + 0.0071);  // the other satellite's frame 7.1 ms later
+    Run r = run(sc, 30);
+    const double e1 = 31000 - IridiumRx::kRasterHz, e2 = -20000;
+    const bool both = (std::fabs(r.st.rasterOffsetHz - e1) < 2000 && std::fabs(r.st.rasterOffset2Hz - e2) < 2000) ||
+                      (std::fabs(r.st.rasterOffsetHz - e2) < 2000 && std::fabs(r.st.rasterOffset2Hz - e1) < 2000);
+    printf("  %lld Bursts, %d Kanäle, Raster %.2f, Ablagen %.1f und %.1f kHz (erwartet %.1f und %.1f), im Rahmen %.2f, erkannt %d\n", r.st.bursts,
+           r.st.channels, r.st.rasterFit, r.st.rasterOffsetHz / 1000, r.st.rasterOffset2Hz / 1000, e1 / 1000, e2 / 1000, r.st.gridFit, r.st.recognised);
+    CHECK(r.st.recognised && r.st.channels == 4, "zwei Satelliten: erkannt, vier Kanäle");
+    CHECK(r.st.rasterFit > 0.95f && both, "zwei Ablagen");
+}
+
+// short bursts with the simplex preamble (64 symbols, 2.56 ms): the width comes from the body
+static void shortBursts() {
+    printf("Kurze Bursts mit langer Präambel (64 Symbole = 2,56 ms), 20 dB, je 60 Bursts\n");
+    for (double len : {3.0, 4.0, 5.0, 6.5, 8.3, 20.3}) {
+        Scene sc(0.05, 71);
+        for (int k = 0; k < 60; k++) {
+            Burst b;
+            b.startS = 0.3 + k * 0.18;
+            b.offHz = irtx::channelOff(247);
+            b.lengthS = len / 1000;
+            b.preSymbols = 64;
+            b.snrDb = 20;
+            b.seed = 100 + k;
+            sc.add(b);
+        }
+        Run r = run(sc, 11.5);
+        int ok = 0;
+        double wMin = 1e9, wMax = 0;
+        for (const Burst& tx : sc.bursts())
+            if (const IridiumRx::Burst* b = found(r, tx)) { ok++; wMin = std::min(wMin, b->widthHz); wMax = std::max(wMax, b->widthHz); }
+        printf("  %4.1f ms: %2d von 60 in Iridium-Form, Breite %.1f–%.1f kHz, erkannt %d\n", len, ok, ok ? wMin / 1000 : 0, ok ? wMax / 1000 : 0, r.st.recognised);
+        if (len >= 3.0) CHECK(ok >= 57, "%.1f ms mit langer Präambel: %d/60", len, ok);
+    }
+}
+
 static void sensitivity(bool full) {
     printf("Empfindlichkeit (SNR in 41,667 kHz; Bursts gefunden; erkannt nach 30 s bei einem Burst je Sekunde im Raster)\n");
     printf("   SNR   Simplex 20,3 ms   Duplex 8,3 ms   SNR gemessen   erkannt\n");
@@ -266,11 +307,11 @@ static void stallAndRecord() {
     const std::string rec = IridiumRx::record(rx.stats());
     int fields = 1;
     for (char c : rec) if (c == 0x1f) fields++;
-    CHECK(fields == 14, "14 Felder (%d)", fields);
+    CHECK(fields == 15, "15 Felder (%d)", fields);
     std::this_thread::sleep_for(std::chrono::milliseconds(IridiumRx::kStallMs + 200));
     CHECK(!rx.stats().recognised, "nach 1 s ohne Abtastwerte nicht erkannt");
     const std::string empty = IridiumRx::record(IridiumRx::Stats());
-    CHECK(empty == "0\x1f" "0\x1f" "0\x1f" "0\x1f" "0.000\x1f" "0\x1f-\x1f-\x1f-\x1f-\x1f-\x1f-\x1f-\x1f-", "leerer Datensatz: %s", empty.c_str());
+    CHECK(empty == "0\x1f" "0\x1f" "0\x1f" "0\x1f" "0.000\x1f" "0\x1f-\x1f-\x1f-\x1f-\x1f-\x1f-\x1f-\x1f-\x1f-", "leerer Datensatz: %s", empty.c_str());
     rx.reset();
     CHECK(rx.stats().bursts == 0, "reset");
 }
@@ -279,6 +320,8 @@ int main(int argc, char** argv) {
     const bool full = argc > 1 && !strcmp(argv[1], "full");
     cleanTraffic();
     dopplerAndU8();
+    twoSatellites();
+    shortBursts();
     timing();
     randomTimes();
     sensitivity(full);
