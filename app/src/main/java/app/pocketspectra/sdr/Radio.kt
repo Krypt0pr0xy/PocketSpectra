@@ -686,7 +686,6 @@ object Radio : UsbConnector.Listener {
                 Function.WXSAT -> wxTarget?.let { startWx(it.freq, it.name, it.northbound, it.until) }
                 Function.LRPT -> wxTarget?.let { startLrpt(it.freq, it.name, it.until) }
                 Function.AIS -> startAis()
-                Function.IRIDIUM -> startIridium()
                 Function.ACARS -> startAcars()
                 Function.APRS -> startAprs()
                 Function.SONDE -> startSonde()
@@ -1175,6 +1174,7 @@ object Radio : UsbConnector.Listener {
                 }
                 Function.ADSB -> startAdsb()
                 Function.AIS -> startAis()
+                Function.IRIDIUM -> startIridium()
                 Function.ACARS -> startAcars()
                 Function.APRS -> {
                     _aprsFreq.value = r.tunedHz
