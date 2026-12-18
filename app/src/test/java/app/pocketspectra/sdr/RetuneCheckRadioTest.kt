@@ -104,7 +104,9 @@ class RetuneCheckRadioTest {
         assertEquals(Radio.analog.value.center, before)
         // muted and the whole band only while it ran
         assertEquals(listOf(true, false), muted())
-        assertEquals(true, whole().first())
+        // (the poll loop also writes the filter's state: whole before the first hop, narrow again at the end)
+        val firstHop = fake.calls.indexOfFirst { it.name == "setHwFrequency" }
+        assertEquals(true, fake.calls.take(firstHop).lastOrNull { it.name == "setTunerFilterWhole" }?.args?.get(0))
         assertEquals(false, whole().last())
         assertEquals(false, Radio.lineChecking.value)
     }

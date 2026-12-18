@@ -125,7 +125,7 @@ private fun retuneText(c: RetuneResult): String = when (c.verdict) {
     RetuneVerdict.LEVEL -> tr("Bleibt bei {0} MHz, aber mit {1} dB statt {2} dB: nicht eindeutig (eine Übersteuerung ändert ihren Pegel beim Umstimmen).",
         mhz(c.lineHz), (c.secondLevelDb ?: 0f).toInt(), c.levelDb.toInt())
     RetuneVerdict.ENDED -> tr("Nach dem Umstimmen weg und zurück auch: das Signal hat aufgehört. Nochmal prüfen, wenn es wieder da ist.")
-    RetuneVerdict.BURSTY -> tr("Kommt und geht: kurze Sendungen werden nicht geprüft.")
+    RetuneVerdict.BURSTY -> tr("Kommt und geht: das lässt sich durch Umstimmen nicht beurteilen.")
     RetuneVerdict.NO_LINE -> tr("Keine Linie mindestens 10 dB über dem Rauschen bei {0} MHz.", mhz(c.lineHz))
     RetuneVerdict.NOT_MEASURED -> tr("Nicht gemessen: nur im Radio mit dem Stick (keine Wiedergabe, keine Aufnahme, kein Suchlauf), ab 1 MS/s und über 24 MHz.")
 }

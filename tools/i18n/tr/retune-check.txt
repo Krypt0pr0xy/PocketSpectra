@@ -47,11 +47,11 @@ fr Disparaît après le réaccord et ne revient pas au retour : le signal s’es
 pt Some após a ressintonia e também não volta no retorno: o sinal parou. Verifique de novo quando voltar.
 zh 重调谐后消失，调回后也没有：信号已停止。等它再出现时再检查。
 #1738
-en Comes and goes: short transmissions are not checked.
-es Va y viene: las transmisiones cortas no se comprueban.
-fr Va et vient : les émissions courtes ne sont pas vérifiées.
-pt Vai e vem: transmissões curtas não são verificadas.
-zh 时有时无：短暂发射不做检查。
+en Comes and goes: retuning cannot judge that.
+es Va y viene: eso no se puede juzgar resintonizando.
+fr Va et vient : le réaccord ne permet pas d’en juger.
+pt Vai e vem: isso não se pode avaliar ressintonizando.
+zh 时有时无：无法通过重调谐判断。
 #1739
 en No line at least 10 dB above the noise at {0} MHz.
 es No hay ninguna línea al menos 10 dB sobre el ruido en {0} MHz.
