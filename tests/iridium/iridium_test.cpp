@@ -188,12 +188,12 @@ static void shortBursts() {
 // simplex channels (1626.1458, 1626.3125, 1626.4792 MHz), each with a 20.32 ms burst at the start of
 // every third frame now and then. Low satellites: one channel with a burst every 48 frames (4.32 s),
 // two more alternating 23 and 25 frames apart, two of the three on a second satellite (frame 7.1 ms
-// later), 3-6 dB (about two in three found), so a burst's next partner on the channel is 2-4 s away. All with the 64-symbol carrier
-// preamble, one in seven 7.7 ms long, the body more peaked at the carrier than random data (3-bin
-// share up to 0.7, as on the most peaked channel measured), the offset from -10 kHz on falling by
-// 72 Hz/s (one satellite's Doppler and the stick's ppm).
+// later), 3-6 dB (about two in three found), so a burst's next partner on the channel is 2-4 s
+// away. All with the 64-symbol carrier preamble, one in seven 7.7 ms long, the body more peaked at
+// the carrier than random data (3-bin share up to 0.7, as on the most peaked channel measured), the
+// offset from -10 kHz on falling by 78 Hz/s (one satellite's Doppler and the stick's ppm).
 static void measuredTraffic() {
-    printf("Verkehr wie am Stick gemessen (Simplex-Kanäle, Ablage ab -10 kHz mit -72 Hz/s)\n");
+    printf("Verkehr wie am Stick gemessen (Simplex-Kanäle, Ablage ab -10 kHz mit -78 Hz/s)\n");
     for (int strong = 0; strong < 2; strong++) {
         Scene sc(0.05, 81 + strong);
         uint32_t s = 900 + strong;
@@ -212,7 +212,7 @@ static void measuredTraffic() {
                 const bool other = !strong && c != 1;
                 Burst b;
                 b.startS = t + (other ? 0.0071 : 0);
-                b.offHz = irtx::channelOff(ch[c]) + (other ? -20000 : -10000 - 72 * t);
+                b.offHz = irtx::channelOff(ch[c]) + (other ? -20000 : -10000 - 78 * t);
                 b.lengthS = (irtx::xs(s) % 7) ? 0.02032 : 0.0077;
                 b.preSymbols = 64;
                 b.holdShare = 0.3;
