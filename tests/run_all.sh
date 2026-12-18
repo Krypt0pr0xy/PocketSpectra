@@ -55,7 +55,7 @@
 #          mode C1 NRZ, 2-FSK 100 kchip/s at 1.2 MS/s) -> WmbusRx: telegrams counted once, mode, CRC, SNR; the
 #          record for the app has counts only (no meter identity); bad CRC, offset +-30 kHz, shift 40-80 kHz,
 #          inverted, chip rate +-2/5/10 %, u8 input; sensitivity table; random 2-FSK, preamble alone, SRD
-#          sensors, carrier, G3RUH packet, MPT1327 and 5 min of noise give no telegram.
+#          sensors, carrier, G3RUH packet, MPT1327 and 2 min of noise give no telegram (t full: 10 min).
 #          wmbus_file replays a recording (or standard input) the same way and prints counts only
 #   dmr    own DMR repeater transmitter (two slots, LC header/terminator, voice superframes with EMB and
 #          embedded LC) -> DmrDecoder, also at 240 kS/s; late entry, encrypted calls, 20 s calls with clock

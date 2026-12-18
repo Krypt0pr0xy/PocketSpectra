@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Host test of the Wireless M-Bus recogniser (app/src/main/cpp/wmbus.cpp) with the test transmitter
 // wmbus_tx.h: counts, modes, CRC, level, sensitivity, timing and frequency tolerance, and no
-// recognition on noise and on other signals. Usage: t [quick | seconds of noise, default 300]
+// recognition on noise and on other signals. Usage: t [quick | full]: 40 telegrams per sensitivity
+// cell and 2 min of noise (CI), quick 20 and 30 s, full 100 and 10 min
 #include "wmbus.h"
 #include "wmbus_tx.h"
 #include "packet_tx.h"
@@ -259,14 +260,14 @@ static void falseRecognition(double noiseSeconds) {
 }
 
 int main(int argc, char** argv) {
-    const bool quick = argc > 1 && !strcmp(argv[1], "quick");
+    const bool quick = argc > 1 && !strcmp(argv[1], "quick"), full = argc > 1 && !strcmp(argv[1], "full");
     printf("== CRC\n"); crcAndTable();
     printf("== sauberer Empfang, Datensatz\n"); clean();
     printf("== u8-Eingang\n"); cu8Path();
     printf("== falsche CRC\n"); badCrc();
     printf("== Toleranzen bei 20 dB\n"); tolerance();
-    printf("== Empfindlichkeit\n"); sensitivity(quick ? 20 : 100);
-    printf("== keine Falscherkennung\n"); falseRecognition(quick ? 30 : argc > 1 ? atof(argv[1]) : 300);
+    printf("== Empfindlichkeit\n"); sensitivity(quick ? 20 : full ? 100 : 40);
+    printf("== keine Falscherkennung\n"); falseRecognition(quick ? 30 : full ? 600 : 120);
     printf(fails ? "%d FEHLER\n" : "OK\n", fails);
     return fails ? 1 : 0;
 }
