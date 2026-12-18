@@ -51,6 +51,12 @@
 #          -> audio and AnalogRx NFM 12.5 kHz -> Mpt1327Decoder: lock, system identity code, message types, good and
 #          bad codewords exact; offset, clock, pre-emphasis, bit errors, fade, samples stopping; noise table, noise alone, AFSK, random input.
 #          mpt1327_file replays a recording the same way (recordings not included)
+#   iridium own Iridium-like transmitter at 2.4 MS/s (carrier preamble, unique word, random DQPSK 25 ksym/s, RRC 0.4;
+#          simplex 20.32 ms and duplex 8.28 ms bursts on the 90 ms frame and the 41.667 kHz raster) -> IridiumRx: bursts
+#          counted once, length, width, centre, SNR, carrier preamble, frame grid, channels, raster fit and offset (Doppler),
+#          u8 input; sensitivity table; timing jitter and clock; Iridium-shaped bursts at random times, TETRA (uplink
+#          bursts and downlink), DMR, GSM-like bursts, FSK pager, carriers and 2 min of noise are not recognised (t full:
+#          longer table and an hour of noise). iridium_file replays a recording (or standard input) and prints counts only
 #   dmr    own DMR repeater transmitter (two slots, LC header/terminator, voice superframes with EMB and
 #          embedded LC) -> DmrDecoder, also at 240 kS/s; late entry, encrypted calls, 20 s calls with clock
 #          offset and noise; speech output (voice_out.h): gaps, clicks, images against the former output
@@ -110,7 +116,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty dcf77 tetra tetrapol p25 mpt1327 mbelib selcall}
+TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty dcf77 tetra tetrapol p25 mpt1327 iridium mbelib selcall}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -253,6 +259,13 @@ for t in $TESTS; do
       g++ -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -std=c++17 -I$D -o $D/t $D/mpt1327_test.cpp $D/mpt1327.cpp $RX -pthread
       g++ -O2 -std=c++17 -I$D -o $D/mpt1327_file $D/mpt1327_file.cpp $D/mpt1327.cpp $RX -pthread
       $D/t ;;
+    iridium)
+      D=$(stage iridium dsp.h dsp.cpp iridium.h iridium.cpp common.h)
+      cp $T/iridium/iridium_tx.h $T/iridium/iridium_test.cpp $T/iridium/iridium_file.cpp $D/
+      KF=$ROOT/third_party/welle.io/src/libs/kiss_fft
+      g++ -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -std=c++17 -I$D -I$ROOT/third_party/welle.io/src -o $D/t $D/iridium_test.cpp $D/iridium.cpp $D/dsp.cpp $KF/kiss_fft.c -pthread
+      g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/welle.io/src -o $D/iridium_file $D/iridium_file.cpp $D/iridium.cpp $D/dsp.cpp $KF/kiss_fft.c -pthread
+      $D/t ;;
     dmr)
       D=$(stage dmr dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dmr/dmr_test.cpp $D/
@@ -346,10 +359,10 @@ for t in $TESTS; do
       g++ -O2 -std=c++17 -I$D -o $D/t $D/acars_test.cpp $D/dsp.cpp $D/acars_rx.cpp -pthread
       for c in "0.01 0 0" "0.01 1 0" "0.15 1 -200" "0.5 0 200"; do set -- $c; echo -n "   Rauschen $1, Konvention $2, Bitrate $3 ppm: "; $D/t $1 $2 $3; done ;;
     engine)
-      D=$(stage engine engine.h engine.cpp tuner_filter.h spur_cal.h spur_cal.cpp sdr_device.h sdr_device.cpp recorder.h recorder.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp ais_rx.h ais_rx.cpp acars_rx.h acars_rx.cpp dsp.h dsp.cpp spectrum.h spectrum.cpp search_spectrum.h search_spectrum.cpp fifo_writer.h fifo_writer.cpp common.h)
+      D=$(stage engine engine.h engine.cpp tuner_filter.h spur_cal.h spur_cal.cpp sdr_device.h sdr_device.cpp recorder.h recorder.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp ais_rx.h ais_rx.cpp acars_rx.h acars_rx.cpp iridium.h iridium.cpp dsp.h dsp.cpp spectrum.h spectrum.cpp search_spectrum.h search_spectrum.cpp fifo_writer.h fifo_writer.cpp common.h)
       cp $T/engine/*.h $T/engine/*.cpp $D/
       KF=$ROOT/third_party/welle.io/src/libs/kiss_fft
-      g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/welle.io/src -o $D/t $D/main.cpp $D/engine.cpp $D/spur_cal.cpp $D/sdr_device.cpp $D/recorder.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/ais_rx.cpp $D/acars_rx.cpp $D/dsp.cpp $D/spectrum.cpp $D/search_spectrum.cpp $D/fifo_writer.cpp $D/fake_rtlsdr.cpp $KF/kiss_fft.c -pthread
+      g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/welle.io/src -o $D/t $D/main.cpp $D/engine.cpp $D/spur_cal.cpp $D/sdr_device.cpp $D/recorder.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/ais_rx.cpp $D/acars_rx.cpp $D/iridium.cpp $D/dsp.cpp $D/spectrum.cpp $D/search_spectrum.cpp $D/fifo_writer.cpp $D/fake_rtlsdr.cpp $KF/kiss_fft.c -pthread
       $D/t $D/fifo 2>&1 | grep -v "^PocketSpectra" ;;
     dab)
       D=$(stage dab dab_rx.h dab_rx.cpp common.h)

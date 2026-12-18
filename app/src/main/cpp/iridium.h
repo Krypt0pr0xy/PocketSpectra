@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#pragma once
+// Iridium recogniser: tells whether the satellites of the Iridium network are heard in the upper
+// part of their band (1616-1626.5 MHz) and counts their bursts, by timing and shape only. Nothing
+// is demodulated: no symbol, no frame content, no message, no position.
+//
+// What it uses of the system: TDMA with a 90 ms frame (the simplex slot of 20.32 ms at its start,
+// then four uplink and four downlink slots of 8.28 ms), FDMA on a 41.667 kHz raster (channel
+// centres 1616 MHz + (n + 1/2) x 41.667 kHz, the 12 simplex channels above 1626.0 MHz), DQPSK at
+// 25 ksym/s (about 31 kHz occupied) and a burst that starts with an unmodulated carrier (preamble).
+//   1. the stick runs at 2.4 MS/s around 1625.5 MHz (1624.5-1626.5 MHz used); 512-point FFTs
+//      (4.69 kHz bins, Hann) without overlap, one per 213 us ("tick"),
+//   2. per bin a noise floor (slow mean of the values below 3 times it); a 5-bin window (23 kHz)
+//      summed over the last 3 ticks at least kOnDb over its floor is "on"; neighbouring windows that
+//      are on form one segment,
+//   3. a burst is a segment that stays on (gaps of up to 2 ticks bridged, on in kMinOnShare of its
+//      ticks; a segment continues a burst when it overlaps the burst's last one or peaks within 3
+//      bins of where it began) for at least kMinBurstMs;
+//      while it lasts its spectrum is summed (25 bins around its first peak): the centre (power
+//      weighted), the width at -10 dB, the SNR in 41.667 kHz and, from its first 3 ticks, whether
+//      it starts with a carrier (kPreambleShare of the power in 3 bins, kPreambleContrast more than
+//      of the whole burst),
+//   4. Iridium-shaped: kMinBurstMs..kMaxBurstMs long, kMinWidthHz..kMaxWidthHz wide and starting
+//      with a carrier (two unsynchronised trains of other bursts, e.g. TETRA uplinks of two cells,
+//      can line up on 90 ms by chance; their bursts have no carrier at the start),
+//   5. frame grid: such a burst whose start lies k x 90 ms (k = 1..16, within kGridTolMs) from the
+//      start of another one within the last 1.44 s is on the grid, and so is that one. 1.44 s stays
+//      below 1530 ms, the first common multiple of Iridium's frame and TETRA's (56.67 ms), so a
+//      TETRA uplink in one slot never lines up;
+//   6. recognised: at least kMinOnGrid bursts on the grid in the last kRecentMs, and at least half
+//      of that time's bursts (Iridium-shaped bursts at random times: about 5 % per burst a second).
+// Shown: bursts per second, channels active (raster positions after the common offset), the share
+// of bursts on the frame grid, how well the centres fit the raster (mean resultant length of their
+// phase on the raster) and its offset (Doppler and the stick's ppm), the SNR of the bursts.
+#include "common.h"
+#include <chrono>
+#include <cmath>
+#include <complex>
+#include <cstdint>
+#include <deque>
+#include <mutex>
+#include <string>
+#include <vector>
+
+struct kiss_fft_state;
+
+class IridiumRx : public SampleSink {
+public:
+    static constexpr int kInputRate = 2400000;
+    static constexpr int64_t kCenterHz = 1625500000;   // stick centre: 1624.5-1626.5 MHz used
+    static constexpr double kRasterHz = 125000.0 / 3;  // 41.667 kHz
+    static constexpr double kRasterBaseHz = 1616000000.0 + kRasterHz / 2;  // channel 1
+    static constexpr int kFft = 512;
+    static constexpr double kBinHz = (double)kInputRate / kFft;  // 4687.5 Hz
+    static constexpr double kTickMs = 1000.0 * kFft / kInputRate;  // 0.2133 ms
+    static constexpr double kFrameMs = 90.0;
+    static constexpr double kUsedHalfHz = 1100000.0;   // the stick's filter rolls off beyond
+    static constexpr float kOnDb = 5.f;               // a 5-bin window over 3 ticks (23 kHz, 0.64 ms)
+    static constexpr double kMinBurstMs = 1.5, kMaxBurstMs = 21.5;  // the simplex slot is 20.32 ms
+    static constexpr double kMinWidthHz = 17000, kMaxWidthHz = 50000;
+    static constexpr float kPreambleShare = 0.7f;
+    static constexpr float kPreambleContrast = 0.2f;  // that share minus the whole burst's
+    static constexpr float kMinOnShare = 0.8f;       // of its ticks a burst must be on
+    static constexpr double kGridTolMs = 0.75;
+    static constexpr int kGridFrames = 16;           // 16 x 90 = 1440 ms back at most
+    static constexpr int kRecentMs = 30000;
+    static constexpr int kMinOnGrid = 3;
+    static constexpr int kStallMs = 1000;
+
+    struct Stats {
+        bool recognised = false;
+        long long bursts = 0;           // Iridium-shaped bursts since the start
+        long long onGrid = 0;           // of them on the 90 ms frame grid
+        long long other = 0;            // bursts of another length or width or without the carrier (not counted above)
+        float perSecond = 0;            // Iridium-shaped bursts per second over the last kRecentMs
+        int channels = 0;               // raster positions with a burst in the last kRecentMs
+        float gridFit = NAN;            // share of the last kRecentMs's bursts on the grid
+        float rasterFit = NAN;          // 0..1: how well their centres fit the 41.667 kHz raster
+        float rasterOffsetHz = NAN;     // their common offset from the raster
+        float lastLengthMs = NAN, lastWidthHz = NAN;
+        float snrDb = NAN, minSnrDb = NAN, maxSnrDb = NAN;  // in 41.667 kHz: last, lowest, highest
+    };
+
+    // One burst as the detector measured it (test and replay tool; no content: timing and shape)
+    struct Burst {
+        double startMs = 0, lengthMs = 0;
+        double hz = 0;                  // centre, absolute
+        double widthHz = 0;
+        float snrDb = 0;
+        bool preamble = false;
+        bool shaped = false;
+    };
+
+    IridiumRx();
+    ~IridiumRx() override;
+    IridiumRx(const IridiumRx&) = delete;
+    IridiumRx& operator=(const IridiumRx&) = delete;
+    void onSamples(const uint8_t* cu8, size_t nBytes) override;
+    // complex samples at kInputRate around kCenterHz (also used by the host test)
+    void process(const cf* x, size_t n);
+    void reset();
+    Stats stats() const;
+    // jni.cpp's record, fields separated by 0x1F (a value not known yet is "-"):
+    // recognised|bursts|on grid|other|per second|channels|grid fit|raster fit|raster offset Hz|
+    // last length ms|last width Hz|SNR dB last|lowest|highest
+    static std::string record(const Stats& s);
+    // test only (processing thread): the bursts closed since the last call
+    std::vector<Burst> takeBursts();
+    void keepBursts(bool on) { keep_ = on; }
+
+private:
+    struct Open {
+        int first = 0;                  // bin of the first peak (centre of acc)
+        int lo = 0, hi = 0;             // bins of the segment in the last tick it was on
+        long long t0 = 0, t1 = 0;       // first and last tick on
+        long long tStart = -1;          // first tick its window was on without the smoothing
+        int preN = 0;                   // ticks in pre
+        int ticks = 0;                  // ticks summed (the ticks it was on)
+        float acc[25] = {};             // power over the floor, summed
+        float pre[25] = {};             //   the same over its first 3 ticks from tStart
+        float floor = 0;                // mean floor per bin there
+        float peakRatio = 0;
+    };
+    struct Seen {                       // an Iridium-shaped burst of the last kRecentMs
+        long long t0;
+        double startMs;
+        double hz;
+        bool onGrid;
+    };
+    void tick();
+    void close(const Open& o);
+    void publish();
+
+    kiss_fft_state* cfg_ = nullptr;
+    std::vector<float> win_;
+    std::vector<cf> frame_, out_, conv_;
+    int fill_ = 0;
+    std::vector<float> p_, floor_;      // per bin, in the order of frequency (bin kFft/2 = centre)
+    std::vector<float> p1_, p2_, ps_;   // the two ticks before, the sum of the three
+    std::vector<char> on_;
+    long long ticks_ = 0;
+    std::vector<Open> open_;
+    std::deque<Seen> seen_;
+    std::vector<Burst> taken_;
+    bool keep_ = false;
+    Stats st_;
+    mutable std::mutex mtx_;
+    Stats pub_;
+    std::chrono::steady_clock::time_point lastFeed_;
+};
