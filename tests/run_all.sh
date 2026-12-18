@@ -54,9 +54,10 @@
 #   iridium own Iridium-like transmitter at 2.4 MS/s (carrier preamble, unique word, random DQPSK 25 ksym/s, RRC 0.4;
 #          simplex 20.32 ms and duplex 8.28 ms bursts on the 90 ms frame and the 41.667 kHz raster) -> IridiumRx: bursts
 #          counted once, length, width, centre, SNR, carrier preamble, frame grid, channels, raster fit and offset (Doppler),
-#          u8 input; sensitivity table; timing jitter and clock; Iridium-shaped bursts at random times, TETRA (uplink
-#          bursts and downlink), DMR, GSM-like bursts, FSK pager, carriers and 2 min of noise are not recognised (t full:
-#          longer table and an hour of noise). iridium_file replays a recording (or standard input) and prints counts only
+#          u8 input; traffic of the form measured on a stick (sparse low satellites); sensitivity table; timing jitter
+#          and clock; Iridium-shaped bursts at random times, TETRA (uplink bursts and downlink), DMR, GSM-like bursts,
+#          FSK pager, carriers and 2 min of noise are not recognised (t full: longer table and an hour of noise).
+#          iridium_file replays a recording (or standard input) and prints counts only
 #   dmr    own DMR repeater transmitter (two slots, LC header/terminator, voice superframes with EMB and
 #          embedded LC) -> DmrDecoder, also at 240 kS/s; late entry, encrypted calls, 20 s calls with clock
 #          offset and noise; speech output (voice_out.h): gaps, clicks, images against the former output

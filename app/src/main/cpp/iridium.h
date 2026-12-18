@@ -29,7 +29,11 @@
 //   5. frame grid: such a burst whose start lies k x 90 ms (k = 1..16, within kGridTolMs) from the
 //      start of another one within the last 1.44 s is on the grid, and so is that one. 1.44 s stays
 //      below 1530 ms, the first common multiple of Iridium's frame and TETRA's (56.67 ms), so a
-//      TETRA uplink in one slot never lines up;
+//      TETRA uplink in one slot never lines up. Further back, up to kSameChannelFrames (5.94 s),
+//      only the previous burst on the same channel (centres within kSameChannelHz) counts, and
+//      never at a multiple of kTetraFrames (17 frames = 1530 ms). Weak real bursts are found only
+//      one in a few, so their partner within 1.44 s is often missing, while a satellite keeps
+//      sending on the same channel in its frame for seconds;
 //   6. recognised: at least kMinOnGrid bursts on the grid in the last kRecentMs, and at least half
 //      of that time's bursts (Iridium-shaped bursts at random times: about 5 % per burst a second).
 // Shown: bursts per second, the share of bursts on the frame grid, the SNR of the bursts and their
@@ -68,7 +72,10 @@ public:
     static constexpr double kRasterTolHz = 3000;     // a centre this close to an offset raster belongs to it
     static constexpr float kMinOnShare = 0.8f;       // of its ticks a burst must be on
     static constexpr double kGridTolMs = 0.75;
-    static constexpr int kGridFrames = 16;           // 16 x 90 = 1440 ms back at most
+    static constexpr int kGridFrames = 16;           // 16 x 90 = 1440 ms back, any channel
+    static constexpr int kSameChannelFrames = 66;    // 66 x 90 = 5940 ms back, the same channel only
+    static constexpr double kSameChannelHz = 8000;   // a satellite's Doppler moves less than 2 kHz in 6 s
+    static constexpr int kTetraFrames = 17;          // 17 x 90 ms = 27 x 56.67 ms (TETRA): never counted
     static constexpr int kRecentMs = 30000;
     static constexpr int kMinOnGrid = 3;
     static constexpr int kStallMs = 1000;

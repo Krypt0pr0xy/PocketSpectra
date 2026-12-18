@@ -250,12 +250,19 @@ void IridiumRx::close(const Open& o) {
     }
     st_.bursts++;
     Seen s{t0, b.startMs, b.hz, false};
+    // the previous burst on the same channel: the only one that counts further back than 1.44 s
+    // (one partner more per burst at most, so bursts at random times rarely line up by chance)
+    const Seen* prev = nullptr;
+    for (auto it = seen_.rbegin(); it != seen_.rend() && !prev; ++it)
+        if (std::fabs(s.hz - it->hz) <= kSameChannelHz) prev = &*it;
     for (Seen& e : seen_) {
         const double d = std::fabs(s.startMs - e.startMs);
-        if (d > kGridFrames * kFrameMs + kGridTolMs) continue;
-        const double k = std::round(d / kFrameMs);
+        if (d > kSameChannelFrames * kFrameMs + kGridTolMs) continue;
+        const int k = (int)std::lround(d / kFrameMs);
         if (std::fabs(d - k * kFrameMs) > kGridTolMs) continue;
         if (k < 1) continue;
+        // further back than 1.44 s: that previous burst only, and not where TETRA's frame lines up
+        if (k > kGridFrames && (&e != prev || k % kTetraFrames == 0)) continue;
         if (!e.onGrid) { e.onGrid = true; st_.onGrid++; }
         if (!s.onGrid) { s.onGrid = true; st_.onGrid++; }
     }

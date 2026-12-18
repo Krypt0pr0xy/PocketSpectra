@@ -43,6 +43,8 @@ struct Burst {
     double snrDb = 20;      // in 41.667 kHz against the scene's noise
     Kind kind = IRIDIUM;
     int preSymbols = 64;    // Iridium: carrier preamble (simplex 64, duplex 16; 0 none)
+    double holdShare = 0;   // Iridium: share of the body's symbols without a phase step on top of the
+                            // random ones (real bursts' bodies are more peaked at the carrier than random data)
     uint32_t seed = 1;
 };
 
@@ -68,6 +70,7 @@ inline std::vector<cf> render(const Burst& b) {
             if (ir) {
                 if (k < b.preSymbols) {}
                 else if (k < b.preSymbols + 12) ph += uw[k - b.preSymbols] * M_PI / 2;
+                else if (b.holdShare > 0 && (xs(s) % 1000) < b.holdShare * 1000) {}
                 else ph += (xs(s) & 3) * M_PI / 2;
             } else {
                 static const double steps[4] = {M_PI / 4, 3 * M_PI / 4, -M_PI / 4, -3 * M_PI / 4};

@@ -184,6 +184,82 @@ static void shortBursts() {
     }
 }
 
+// Traffic of the form measured on a stick (timing and shape only), satellite overhead: three of the
+// simplex channels (1626.1458, 1626.3125, 1626.4792 MHz), each with a 20.32 ms burst at the start of
+// every third frame now and then. Low satellites: one channel with a burst every 48 frames (4.32 s),
+// two more alternating 23 and 25 frames apart, two of the three on a second satellite (frame 7.1 ms
+// later), 3-6 dB (about two in three found), so a burst's next partner on the channel is 2-4 s away. All with the 64-symbol carrier
+// preamble, one in seven 7.7 ms long, the body more peaked at the carrier than random data (3-bin
+// share up to 0.7, as on the most peaked channel measured), the offset from -10 kHz on falling by
+// 72 Hz/s (one satellite's Doppler and the stick's ppm).
+static void measuredTraffic() {
+    printf("Verkehr wie am Stick gemessen (Simplex-Kanäle, Ablage ab -10 kHz mit -72 Hz/s)\n");
+    for (int strong = 0; strong < 2; strong++) {
+        Scene sc(0.05, 81 + strong);
+        uint32_t s = 900 + strong;
+        const double secs = 90, t0 = 0.3;
+        const int ch[3] = {244, 248, 252};
+        const int first[3] = {0, 7, 30};  // low satellites: each channel's first frame
+        for (int k = 0; t0 + (k + 1) * 0.09 < secs; k++) {
+            const double t = t0 + k * 0.09;
+            for (int c = 0; c < 3; c++) {
+                if (strong && (k % 3 != c || (irtx::xs(s) % 1000) >= 150)) continue;
+                if (!strong) {
+                    const int j = k - first[c];
+                    if (j < 0 || (c == 0 ? j % 48 != 0 : (j % 48 != 0 && j % 48 != 23))) continue;
+                }
+                // low satellites: channels 1626.1458 and 1626.4792 MHz on a second one, its frame 7.1 ms later
+                const bool other = !strong && c != 1;
+                Burst b;
+                b.startS = t + (other ? 0.0071 : 0);
+                b.offHz = irtx::channelOff(ch[c]) + (other ? -20000 : -10000 - 72 * t);
+                b.lengthS = (irtx::xs(s) % 7) ? 0.02032 : 0.0077;
+                b.preSymbols = 64;
+                b.holdShare = 0.3;
+                b.snrDb = strong ? 12 + (irtx::xs(s) % 900) / 100.0 : 3 + (irtx::xs(s) % 300) / 100.0;
+                b.seed = irtx::xs(s);
+                sc.add(b);
+            }
+        }
+        IridiumRx rx;
+        rx.keepBursts(true);
+        std::vector<cf> x;
+        std::vector<IridiumRx::Burst> got;
+        int marks = 0, recognisedMarks = 0;
+        for (long long i = 0, n = 0; i < (long long)(secs * irtx::kRate); i += 8192, n++) {
+            sc.block(i, 8192, x);
+            rx.process(x.data(), 8192);
+            for (auto& v : rx.takeBursts()) got.push_back(v);
+            // once a second after the first 30 s
+            if (i >= 30 * irtx::kRate && n % 293 == 0) { marks++; if (rx.stats().recognised) recognisedMarks++; }
+        }
+        Run r;
+        r.bursts = got;
+        int tx = 0, ok = 0, lenOk = 0;
+        double wMin = 1e9, wMax = 0;
+        for (const Burst& b : sc.bursts()) {
+            tx++;
+            const IridiumRx::Burst* f = found(r, b);
+            if (!f) continue;
+            ok++;
+            if (std::fabs(f->lengthMs - b.lengthS * 1000) <= 0.7) lenOk++;
+            wMin = std::min(wMin, f->widthHz);
+            wMax = std::max(wMax, f->widthHz);
+        }
+        const IridiumRx::Stats st = rx.stats();
+        printf("  %s: %d von %d in Iridium-Form, Länge ±0,7 ms %d, Breite %.1f–%.1f kHz, %.2f/s, im Rahmen %lld von %lld, erkannt in %d von %d s\n",
+               strong ? "Satellit hoch, 12–21 dB" : "Satelliten tief, 3–6 dB", ok, tx, lenOk, wMin / 1000, wMax / 1000, st.perSecond, st.onGrid, st.bursts, recognisedMarks, marks);
+        if (strong) {
+            CHECK(ok >= tx * 95 / 100 && lenOk >= ok * 95 / 100, "gemessene Form, stark: %d/%d", ok, tx);
+            CHECK(recognisedMarks == marks, "stark immer erkannt");
+        } else {
+            CHECK(ok >= tx * 40 / 100, "gemessene Form, schwach: %d/%d", ok, tx);
+            CHECK(recognisedMarks >= marks * 9 / 10, "schwach, dünn: erkannt in %d von %d s", recognisedMarks, marks);
+            CHECK(st.onGrid >= st.bursts * 8 / 10, "schwach, dünn: im Rahmen %lld von %lld", st.onGrid, st.bursts);
+        }
+    }
+}
+
 static void sensitivity(bool full) {
     printf("Empfindlichkeit (SNR in 41,667 kHz; Bursts gefunden; erkannt nach 30 s bei einem Burst je Sekunde im Raster)\n");
     printf("   SNR   Simplex 20,3 ms   Duplex 8,3 ms   SNR gemessen   erkannt\n");
@@ -322,6 +398,7 @@ int main(int argc, char** argv) {
     dopplerAndU8();
     twoSatellites();
     shortBursts();
+    measuredTraffic();
     timing();
     randomTimes();
     sensitivity(full);
