@@ -6870,5 +6870,9 @@
 [
 "Zählernummern, Hersteller und Zählerstände werden nicht gelesen, gespeichert oder angezeigt.",
 "ui/WmbusScreen.kt:83"
+],
+[
+"Wireless M-Bus wird nicht aufgenommen: ein Rohsignal enthielte die Zählernummern und Zählerstände.",
+"ui/RecordingsScreen.kt:158"
 ]
 ]

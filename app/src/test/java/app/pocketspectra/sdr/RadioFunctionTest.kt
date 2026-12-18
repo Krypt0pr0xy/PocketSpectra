@@ -1485,6 +1485,33 @@ class RadioFunctionTest {
     }
 
     /**
+     * Wireless M-Bus is never recorded raw: a recording would hold every meter's identity. The
+     * start is refused without touching the engine, and a raw recording of the function before is
+     * stopped when Wireless M-Bus starts.
+     */
+    @Test fun wmbusIsNeverRecordedRaw() {
+        fake.answers["recordIq"] = { true }
+        try {
+            start(Function.RADIO)
+            assertEquals(true, Radio.startRawRecording())
+            assertNotEquals(null, Radio.rec.value.raw)
+            start(Function.WMBUS)
+            assertEquals(null, Radio.rec.value.raw)
+            assertEquals("the recording of the radio was ended", null, fake.last("recordIq"))
+            val before = fake.count("recordIq")
+            assertEquals(false, Radio.rawRecordingAllowed())
+            assertEquals(false, Radio.startRawRecording())
+            assertEquals(null, Radio.rec.value.raw)
+            assertEquals("no recording asked of the engine", before, fake.count("recordIq"))
+            start(Function.RADIO)
+            assertEquals(true, Radio.rawRecordingAllowed())
+        } finally {
+            fake.answers.remove("recordIq")
+            Radio.stopRecordings()
+        }
+    }
+
+    /**
      * "Fokus": the radio takes the narrow input (240 kS/s) in every mode but WFM, the pager too; the
      * tuner filter is narrowed whatever the switch says; a scan runs on the whole band and goes back
      * to the narrow input when it ends; "Spektrum" gives the whole band back.

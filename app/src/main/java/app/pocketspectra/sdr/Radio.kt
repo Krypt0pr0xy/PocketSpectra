@@ -1079,9 +1079,19 @@ object Radio : UsbConnector.Listener {
         Function.WMBUS -> WMBUS_CHANNEL_HZ
     }
 
+    /**
+     * The running function may be recorded raw: not Wireless M-Bus, whose recording would hold every
+     * meter's identity and readings, which the recogniser never hands out.
+     */
+    fun rawRecordingAllowed(f: Function = _function.value): Boolean = f != Function.WMBUS
+
     /** Records the raw samples of the running function (cu8 with metadata in the file name). */
     fun startRawRecording(): Boolean {
         val f = _function.value
+        if (!rawRecordingAllowed(f)) {
+            AppLog.i("Rohsignal-Aufnahme abgelehnt: Wireless M-Bus wird nicht aufgenommen (Zählernummern)")
+            return false
+        }
         if (_rec.value.raw != null || f == Function.IDLE || _playback.value != null) return false
         val tuned = when (f) {
             Function.RADIO -> _analog.value.freq
@@ -1173,7 +1183,6 @@ object Radio : UsbConnector.Listener {
                 }
                 Function.ADSB -> startAdsb()
                 Function.AIS -> startAis()
-                Function.WMBUS -> startWmbus()
                 Function.ACARS -> startAcars()
                 Function.APRS -> {
                     _aprsFreq.value = r.tunedHz

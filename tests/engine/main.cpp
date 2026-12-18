@@ -381,6 +381,19 @@ static void tunerFilterTests(Engine& e) {
     e.acars.setChannels(131675000, {131525000, 131725000, 131825000, 131850000});
     e.setMode(Mode::Acars);
     CHECK(fake::lastBw == 550000 && state() == 1, "tuner filter ACARS Europe: %lld (550 kHz)", (long long)fake::lastBw.load());
+    // Wireless M-Bus: its channel 868.95 MHz +-150 kHz, 250 kHz above the centre. A raw recording
+    // running before ends on entering the mode, none starts in it (it would hold the meters'
+    // identities), and the recogniser keeps nothing of a telegram after the mode is left
+    const bool recBefore = e.recordIq("/tmp/engine_test_wmbus.cu8");
+    e.setHwFrequency(WmbusRx::kCenterHz);
+    e.setMode(Mode::Wmbus);
+    CHECK(recBefore && !e.iqRec.active(), "Wireless M-Bus: the raw recording running before ended (%d)", (int)e.iqRec.active());
+    CHECK(!e.recordIq("/tmp/engine_test_wmbus2.cu8") && !e.iqRec.active(), "Wireless M-Bus: no raw recording in the mode");
+    std::this_thread::sleep_for(milliseconds(300));
+    e.setMode(Mode::Idle);
+    CHECK(e.wmbus.readersClear(), "Wireless M-Bus: the frame readers are empty after leaving the mode");
+    remove("/tmp/engine_test_wmbus.cu8");
+    remove("/tmp/engine_test_wmbus2.cu8");
     e.setMode(Mode::Idle);
     CHECK(fake::lastBw == 0, "tuner filter back to automatic when the function ends");
 }

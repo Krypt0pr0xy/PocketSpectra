@@ -46,3 +46,9 @@ es Los números de contador, fabricantes y lecturas no se leen, guardan ni muest
 fr Les numéros de compteur, fabricants et relevés ne sont ni lus, ni enregistrés, ni affichés.
 pt Os números de contador, fabricantes e leituras não são lidos, guardados nem mostrados.
 zh 不读取、不保存、不显示表号、制造商和读数。
+#1718
+en Wireless M-Bus is not recorded: a raw signal would contain the meter numbers and readings.
+es Wireless M-Bus no se graba: una señal en bruto contendría los números de contador y las lecturas.
+fr Wireless M-Bus n'est pas enregistré : un signal brut contiendrait les numéros de compteur et les relevés.
+pt O Wireless M-Bus não é gravado: um sinal bruto conteria os números de contador e as leituras.
+zh 不录制无线 M-Bus：原始信号会包含表号和读数。

@@ -6583,6 +6583,12 @@ es Inicia primero una función (Analógico, Sensores, DAB+, ADS-B …) y luego p
 fr Lance d’abord une fonction (Analogique, Capteurs, DAB+, ADS-B …), puis tu pourras l’enregistrer ici.
 pt Inicie primeiro uma função (Analógico, Sensores, DAB+, ADS-B …) e depois poderá gravá-la aqui.
 zh 请先启动一个功能（模拟、传感器、DAB+、ADS-B …），然后即可在此录制。
+@ Wireless M-Bus wird nicht aufgenommen: ein Rohsignal enthielte die Zählernummern und Zählerstände.
+en Wireless M-Bus is not recorded: a raw signal would contain the meter numbers and readings.
+es Wireless M-Bus no se graba: una señal en bruto contendría los números de contador y las lecturas.
+fr Wireless M-Bus n'est pas enregistré : un signal brut contiendrait les numéros de compteur et les relevés.
+pt O Wireless M-Bus não é gravado: um sinal bruto conteria os números de contador e as leituras.
+zh 不录制无线 M-Bus：原始信号会包含表号和读数。
 @  Ton stoppen
 en  Stop audio
 es  Detener audio

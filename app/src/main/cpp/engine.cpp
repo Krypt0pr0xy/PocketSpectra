@@ -115,6 +115,12 @@ bool Engine::recordIq(const std::string& path) {
         else tfPending_ = true;
         return true;
     }
+    // Wireless M-Bus: a raw recording would hold every meter's identity, which the recogniser never
+    // hands out (wmbus.h); no recording in that mode
+    if (mode_.load() == Mode::Wmbus) {
+        LOGI("raw recording refused: Wireless M-Bus");
+        return false;
+    }
     // the file keeps the whole band: the automatic width is set before the first sample, and what
     // was taken before the change (and while the tuner settles) does not go into the file
     rawRec_ = true;
@@ -567,6 +573,8 @@ void Engine::setAnalogNarrow(bool on, bool restart) {
 void Engine::setMode(Mode m) {
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     stopStream();
+    // a telegram cut off by leaving the mode: nothing of it stays in the recogniser
+    if (mode_.load() == Mode::Wmbus && m != Mode::Wmbus) wmbus.reset();
     mode_ = m;
     SampleSink* sink = nullptr;
     if (m != Mode::Dab) dab.shutdown();
@@ -612,6 +620,10 @@ void Engine::setMode(Mode m) {
             audio.stop();
             break;
         case Mode::Wmbus:
+            // no raw recording of the meters (see recordIq)
+            iqRec.stop();
+            rawRec_ = false;
+            recSkip_ = 0;
             rate_ = WmbusRx::kInputRate;
             bufLen_ = 8 * 4096;
             sink = &wmbus;
