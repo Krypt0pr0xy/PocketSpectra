@@ -27,7 +27,7 @@ int main(int argc, char** argv) {
         FILE* f = fopen(argv[a], "rb");
         if (!f) { perror(argv[a]); return 2; }
         if (offsets.empty()) offsets.push_back(0);
-        struct Chan { std::unique_ptr<AudioOut> ao; std::unique_ptr<AnalogRx> rx; std::unique_ptr<Hdlc4800Decoder> dec; bool ever = false; };
+        struct Chan { std::unique_ptr<AudioOut> ao; std::unique_ptr<AnalogRx> rx; std::unique_ptr<Hdlc4800Decoder> dec; bool ever = false, everSparse = false; };
         std::vector<Chan> ch;
         for (double off : offsets) {
             Chan c;
@@ -47,7 +47,9 @@ int main(int argc, char** argv) {
         for (size_t n; (n = fread(buf.data(), 1, buf.size(), f)) > 0;) {
             for (auto& c : ch) {
                 c.rx->onSamples(buf.data(), n & ~(size_t)1);
-                c.ever |= c.dec->stats().recognised;
+                const auto s = c.dec->stats();
+                c.ever |= s.recognised;
+                c.everSparse |= s.sparse;
             }
             total += n;
         }
@@ -56,7 +58,7 @@ int main(int argc, char** argv) {
         printf("%.1f s at %d S/s\n", secs, rate);
         for (size_t k = 0; k < ch.size(); k++) {
             auto st = ch[k].dec->stats();
-            printf("  offset %+8.0f Hz: %s, %s, %lld frames with good FCS (%.2f/s over the take)", offsets[k], ch[k].ever ? "recognised" : "not recognised",
+            printf("  offset %+8.0f Hz: %s, %s, %lld frames with good FCS (%.2f/s over the take)", offsets[k], ch[k].ever ? "recognised" : ch[k].everSparse ? "sparse link" : "not recognised",
                    st.modulation == Hdlc4800Decoder::ModPhase ? "PM" : st.modulation == Hdlc4800Decoder::ModFrequency ? "FM" : "-", st.frames, st.frames / secs);
             if (st.frames) {
                 printf(", %d-%d octets", st.minOctets, st.maxOctets);

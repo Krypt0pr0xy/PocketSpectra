@@ -9,7 +9,8 @@
 //   - uplink bursts on a 60 ms grid from many senders (offsets, levels, fades),
 //   - frequency modulation (FSK) of the same frames, frames at random times (no grid),
 //   - a frame every 30 ms and 4-octet frames back to back (about 120 a second): every frame, the rate,
-//   - one good frame alone is not counted, two within 60 s are,
+//   - one good frame alone is not counted, two within 60 s are; a sparse uplink (a burst every
+//     11-20 s) reads «sparse» from its second frame on,
 //   - a table over the SNR,
 //   - noise alone, a bare carrier, analog FM, POCSAG, AFSK 1200 packet, 9600 Bd G3RUH packet,
 //     MPT1327, D-STAR, System Fusion, M17, dPMR, P25, Tetrapol, TETRA and DMR give no frame,
@@ -30,7 +31,8 @@ using St = Hdlc4800Decoder::Stats;
 
 struct Rx {
     St st;
-    bool everRecognised = false;
+    bool everRecognised = false, everSparse = false;
+    std::vector<std::pair<double, int>> states;  // (s, 0 nothing / 1 recognised / 2 sparse) after each block
 };
 
 // u8 I/Q at `rate` -> AnalogRx NFM 12.5 kHz -> Hdlc4800Decoder
@@ -46,7 +48,10 @@ static Rx receive(const std::vector<uint8_t>& cu8, int rate = (int)kFs, double o
     Rx r;
     for (size_t i = 0; i < cu8.size(); i += 16384) {
         rx.onSamples(cu8.data() + i, std::min<size_t>(16384, cu8.size() - i));
-        r.everRecognised |= dec.stats().recognised;
+        const St s = dec.stats();
+        r.everRecognised |= s.recognised;
+        r.everSparse |= s.sparse;
+        r.states.push_back({(i + 16384) / 2.0 / rate, s.recognised ? 1 : s.sparse ? 2 : 0});
     }
     r.st = dec.stats();
     return r;
@@ -166,10 +171,38 @@ static void rates() {
 static void confirmation() {
     printf("-- Einzelner Rahmen\n");
     Rx one = receiveBursts({htx::uplinkBurst(2, 18, rng)}, 20, 30);
-    CHECK(one.st.frames == 0 && !one.everRecognised, "ein Rahmen allein in 20 s: %lld gezählt", one.st.frames);
+    CHECK(one.st.frames == 0 && !one.everRecognised && !one.everSparse, "ein Rahmen allein in 20 s: %lld gezählt", one.st.frames);
     Rx two = receiveBursts({htx::uplinkBurst(2, 18, rng), htx::uplinkBurst(42, 12, rng)}, 43, 30);
     CHECK(two.st.frames == 2 && two.st.minOctets == 12 && two.st.maxOctets == 18 && !two.everRecognised,
           "zwei Rahmen 40 s auseinander: %lld gezählt (%d und %d Oktette), nicht erkannt (2 in 10 s nötig)", two.st.frames, two.st.minOctets, two.st.maxOctets);
+}
+
+// A sparse uplink as heard live on 414 MHz: one burst every 11-20 s on the 60 ms grid, at
+// different levels. Never 2 frames in 10 s (not «recognised»), but from the second frame on the
+// display must say «sparse» all the time, and every frame counts
+static void sparseUplink() {
+    printf("-- Dünne Verbindung (ein Burst alle 11–20 s)\n");
+    std::uniform_real_distribution<double> u(0, 1);
+    std::vector<htx::Burst> bursts;
+    std::vector<double> ends;
+    int slot = 50;
+    while (slot * 0.060 < 100) {
+        htx::Burst b = htx::uplinkBurst(slot * 0.060, 17 + (int)(rng() % 3), rng);
+        b.ferr = 300 + (u(rng) - 0.5) * 450;
+        b.amp = 0.5 * std::pow(10.0, -(u(rng) * 15) / 20);  // 20 to 35 dB
+        b.phase0 = u(rng) * 2 * M_PI;
+        ends.push_back(b.start + b.bits.size() / htx::kBitRate);
+        bursts.push_back(b);
+        slot += (int)((11 + u(rng) * 9) / 0.060);
+    }
+    const double secs = ends.back() + 2;
+    Rx r = receive(htx::render(bursts, secs, kFs, kOff, htx::sigmaFor(35, 0.5, kFs), rng));
+    int shown = 0, after = 0;
+    for (auto& [t, s] : r.states)
+        if (t > ends[1] + 0.05) { after++; if (s == 2) shown++; }
+    CHECK(r.st.frames == (long long)bursts.size() && !r.everRecognised && shown == after && r.st.sparse,
+          "%lld/%zu Rahmen in %.0f s, nie «erkannt», ab dem zweiten Rahmen «vereinzelt» in %d von %d Ablesungen", r.st.frames, bursts.size(), secs,
+          shown, after);
 }
 
 static void frequencyModulation() {
@@ -243,7 +276,7 @@ static void noiseTable() {
 
 static void none(const char* name, const std::vector<uint8_t>& cu8, int rate = (int)kFs, double off = kOff) {
     Rx r = receive(cu8, rate, off);
-    CHECK(r.st.frames == 0 && !r.everRecognised, "%s (%.1f s): %lld Rahmen", name, cu8.size() / 2.0 / rate, r.st.frames);
+    CHECK(r.st.frames == 0 && !r.everRecognised && !r.everSparse, "%s (%.1f s): %lld Rahmen", name, cu8.size() / 2.0 / rate, r.st.frames);
 }
 
 // deviation in Hz at kFs from NRZ symbols (+1/-1) at `baud`, raised-cosine edges of a fifth symbol
@@ -400,6 +433,7 @@ int main(int argc, char** argv) {
     downlink();
     rates();
     confirmation();
+    sparseUplink();
     frequencyModulation();
     uplink();
     noiseTable();

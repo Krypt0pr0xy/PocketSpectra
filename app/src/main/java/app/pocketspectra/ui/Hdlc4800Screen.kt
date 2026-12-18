@@ -58,6 +58,7 @@ fun Hdlc4800Screen() {
                 status = when {
                     !active -> null
                     st.recognised -> tr("HDLC-4800-Daten (NRZI, X.25-FCS)")
+                    st.sparse -> tr("HDLC-4800-Daten, vereinzelte Rahmen")
                     else -> tr("Keine HDLC-4800-Daten")
                 },
             )
@@ -87,7 +88,11 @@ private fun CountsCard(st: Hdlc4800Stats) {
     Surface(color = Surface1, shape = RoundedCornerShape(Corner.L), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                if (st.recognised) tr("HDLC-4800-Daten (NRZI, X.25-FCS)") else tr("Keine HDLC-4800-Daten"),
+                when {
+                    st.recognised -> tr("HDLC-4800-Daten (NRZI, X.25-FCS)")
+                    st.sparse -> tr("HDLC-4800-Daten, vereinzelte Rahmen")
+                    else -> tr("Keine HDLC-4800-Daten")
+                },
                 fontSize = Type.Title, fontWeight = FontWeight.SemiBold,
             )
             NetInfoRow(tr("Rahmen mit gültiger FCS"), "${st.frames}")

@@ -357,7 +357,7 @@ Beispiele:
             parts += "mpt1327_locked=${it.locked} channel=${it.channel.name.lowercase()} sys=${it.sys ?: "-"} good=${it.good} bad=${it.bad}"
         }
         if (Radio.function.value == Function.HDLC4800) Radio.hdlc4800.stats.value.let {
-            parts += "hdlc4800_recognised=${it.recognised} frames=${it.frames} per_s=${"%.1f".format(Locale.ROOT, it.perSecond)} octets=${it.minOctets}-${it.maxOctets} grid_ms=${it.gridMs ?: "-"}"
+            parts += "hdlc4800_recognised=${it.recognised} sparse=${it.sparse} frames=${it.frames} per_s=${"%.1f".format(Locale.ROOT, it.perSecond)} octets=${it.minOctets}-${it.maxOctets} grid_ms=${it.gridMs ?: "-"}"
         }
         System.err.println(parts.joinToString(" "))
     }

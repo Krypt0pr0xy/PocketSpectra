@@ -25,6 +25,7 @@
 // opening flag) for the frame grid, and the SNR from the phase noise in its bits without a change.
 // A good frame counts only when another one comes within 60 s of it (kConfirmMs): about 5 frames a
 // second reach the FCS on noise, so one wrong frame passes in about 3-4 hours; it stays uncounted.
+// Recognised: 2 counted frames in the last 10 s; a sparse link: 2 in the last 60 s, fewer in 10 s.
 #include "packet.h"
 #include <chrono>
 #include <cmath>
@@ -51,6 +52,10 @@ public:
     // a good frame counts only with another good frame within this time (before or after it): on
     // noise about one wrong frame in 3-4 hours passes the FCS, two so close together practically never
     static constexpr int kConfirmMs = 60000;
+    // a sparse link (an uplink with a burst every 10-30 s): at least kMinRecent counted frames in this
+    // window but fewer in kRecentMs. Two counted frames are already a confirmed pair, so on noise this
+    // needs two wrong frames within 60 s: with about 0.28 an hour, once in some 400 hours
+    static constexpr int kSparseMs = 60000;
     static constexpr int kGridIntervals = 63;   // frame starts kept for the grid
     static constexpr int kMinIntervals = 12;    // intervals needed before a grid is named
 
@@ -58,6 +63,7 @@ public:
 
     struct Stats {
         bool recognised = false;       // at least kMinRecent good frames in the last kRecentMs
+        bool sparse = false;           // not recognised, but at least kMinRecent in the last kSparseMs
         int modulation = ModNone;      // the path that decoded most frames
         long long frames = 0;          // frames with a good FCS (each once)
         float perSecond = 0;           // of them over the last kRecentMs (or since the start)
@@ -71,7 +77,7 @@ public:
     void reset();
     // complex channel samples at kRate (NFM channel filter)
     void feed(const cf* x, size_t n);
-    // the state after the last block; not recognised once no samples came for kStallMs
+    // the state after the last block; neither recognised nor sparse once no samples came for kStallMs
     Stats stats() const;
 
     // ---- building blocks, public for the host test
@@ -129,7 +135,7 @@ private:
     Pending held_;                     // a good frame without a partner yet (not counted)
     long long lastCounted_ = -1;       // inner sample of the end of the last counted frame
     long long pathFrames_[kPaths] = {};
-    std::deque<long long> ends_;       // inner sample of the ends of the frames counted in the last kRecentMs
+    std::deque<long long> ends_;       // inner sample of the ends of the frames counted in the last kSparseMs
     std::vector<long long> starts_;    // the last good frames' starts, oldest first
     double snrCorr_ = 0;               // dB from the low-pass's bandwidth to 12.5 kHz
     Stats st_;

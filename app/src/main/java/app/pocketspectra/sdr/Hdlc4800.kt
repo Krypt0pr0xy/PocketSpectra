@@ -19,6 +19,8 @@ enum class Hdlc4800Modulation { NONE, PHASE, FREQUENCY }
 data class Hdlc4800Stats(
     /** Good frames in the last 10 s. */
     val recognised: Boolean = false,
+    /** Not [recognised], but good frames in the last 60 s: a sparse link (bursts every 10-30 s). */
+    val sparse: Boolean = false,
     val modulation: Hdlc4800Modulation = Hdlc4800Modulation.NONE,
     val frames: Long = 0,
     val perSecond: Float = 0f,
@@ -77,6 +79,7 @@ class Hdlc4800Runner(private val scope: CoroutineScope) {
         fun x(k: Int) = f[k].toFloatOrNull()?.takeIf { it.isFinite() }
         _stats.value = Hdlc4800Stats(
             recognised = i(0) == 1,
+            sparse = i(0) == 2,
             modulation = Hdlc4800Modulation.entries.getOrElse(i(1)) { Hdlc4800Modulation.NONE },
             frames = l(2),
             perSecond = x(3) ?: 0f,

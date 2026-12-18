@@ -402,7 +402,7 @@ JNIEXPORT void JNICALL FN(setHdlc4800Decoder)(JNIEnv*, jobject, jboolean on) {
     }
 }
 /** Recogniser state, fields separated by 0x1F (a value that is not known yet is "-"):
- *  recognised|modulation(0 none, 1 phase, 2 frequency)|frames|frames per second|min octets|max octets|grid ms (0 none)|
+ *  state(0 nothing, 1 recognised, 2 sparse link)|modulation(0 none, 1 phase, 2 frequency)|frames|frames per second|min octets|max octets|grid ms (0 none)|
  *  SNR dB of the last frame|lowest|highest|then the frames per length in octets 0..63 (63: 63 and more) */
 JNIEXPORT jbyteArray JNICALL FN(hdlc4800Poll)(JNIEnv* env, jobject) {
     const Hdlc4800Decoder::Stats st = hdlc4800Rx.stats();
@@ -413,7 +413,7 @@ JNIEXPORT jbyteArray JNICALL FN(hdlc4800Poll)(JNIEnv* env, jobject) {
         if (std::isfinite(v[i])) snprintf(snr[i], sizeof snr[i], "%.1f", v[i]);
         else snprintf(snr[i], sizeof snr[i], "-");
     }
-    int n = snprintf(b, sizeof b, "%d\x1f%d\x1f%lld\x1f%.2f\x1f%d\x1f%d\x1f%.2f\x1f%s\x1f%s\x1f%s", st.recognised, st.modulation, st.frames, st.perSecond,
+    int n = snprintf(b, sizeof b, "%d\x1f%d\x1f%lld\x1f%.2f\x1f%d\x1f%d\x1f%.2f\x1f%s\x1f%s\x1f%s", st.recognised ? 1 : st.sparse ? 2 : 0, st.modulation, st.frames, st.perSecond,
                      st.minOctets, st.maxOctets, st.gridMs, snr[0], snr[1], snr[2]);
     for (int i = 0; i < Hdlc4800Decoder::kLenBins && n > 0 && n < (int)sizeof b; i++) n += snprintf(b + n, sizeof b - (size_t)n, "\x1f%lld", st.lengths[i]);
     n = std::max(0, std::min(n, (int)sizeof b - 1));

@@ -232,11 +232,14 @@ void Hdlc4800Decoder::grid() {
 }
 
 void Hdlc4800Decoder::publish() {
-    // frames per second and the recognition from the frames ending in the last kRecentMs
-    const long long window = (long long)kRecentMs * kInnerRate / 1000;
-    while (!ends_.empty() && n_ - ends_.front() > window) ends_.pop_front();
-    const int recent = (int)ends_.size();
+    // frames per second and the recognition from the frames ending in the last kRecentMs, a sparse
+    // link from those in the last kSparseMs
+    const long long window = (long long)kRecentMs * kInnerRate / 1000, longWindow = (long long)kSparseMs * kInnerRate / 1000;
+    while (!ends_.empty() && n_ - ends_.front() > longWindow) ends_.pop_front();
+    int recent = 0;
+    for (auto it = ends_.rbegin(); it != ends_.rend() && n_ - *it <= window; ++it) recent++;
     st_.recognised = recent >= kMinRecent;
+    st_.sparse = !st_.recognised && (int)ends_.size() >= kMinRecent;
     const long long span = std::min(window, std::max<long long>(n_, kInnerRate));
     st_.perSecond = (float)recent * kInnerRate / (float)span;
     std::lock_guard<std::mutex> l(mtx_);
@@ -247,6 +250,6 @@ void Hdlc4800Decoder::publish() {
 Hdlc4800Decoder::Stats Hdlc4800Decoder::stats() const {
     std::lock_guard<std::mutex> l(mtx_);
     Stats s = pub_;
-    if (std::chrono::steady_clock::now() - lastFeed_ > std::chrono::milliseconds(kStallMs)) s.recognised = false;
+    if (std::chrono::steady_clock::now() - lastFeed_ > std::chrono::milliseconds(kStallMs)) s.recognised = s.sparse = false;
     return s;
 }

@@ -6870,5 +6870,9 @@
 [
 "kein festes Raster",
 "ui/Hdlc4800Screen.kt:98"
+],
+[
+"HDLC-4800-Daten, vereinzelte Rahmen",
+"ui/Hdlc4800Screen.kt:61"
 ]
 ]

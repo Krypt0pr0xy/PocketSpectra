@@ -46,3 +46,9 @@ es sin retícula fija
 fr pas de grille fixe
 pt sem grade fixa
 zh 无固定栅格
+#1718
+en HDLC 4800 data, sparse frames
+es Datos HDLC 4800, tramas esporádicas
+fr Données HDLC 4800, trames éparses
+pt Dados HDLC 4800, quadros esparsos
+zh HDLC 4800 数据，零星帧

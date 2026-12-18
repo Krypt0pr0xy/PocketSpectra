@@ -5061,6 +5061,12 @@ es Datos HDLC 4800 (NRZI, FCS X.25)
 fr Données HDLC 4800 (NRZI, FCS X.25)
 pt Dados HDLC 4800 (NRZI, FCS X.25)
 zh HDLC 4800 数据（NRZI，X.25 FCS）
+@ HDLC-4800-Daten, vereinzelte Rahmen
+en HDLC 4800 data, sparse frames
+es Datos HDLC 4800, tramas esporádicas
+fr Données HDLC 4800, trames éparses
+pt Dados HDLC 4800, quadros esparsos
+zh HDLC 4800 数据，零星帧
 @ Keine HDLC-4800-Daten
 en No HDLC 4800 data
 es Sin datos HDLC 4800

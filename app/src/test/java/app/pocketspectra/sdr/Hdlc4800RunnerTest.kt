@@ -19,6 +19,7 @@ class Hdlc4800RunnerTest {
         r.handle(record(1, 1, "60.00", listOf("31.2", "27.0", "35.6")))
         val st = r.stats.value
         assertTrue(st.recognised)
+        assertFalse(st.sparse)
         assertEquals(Hdlc4800Modulation.PHASE, st.modulation)
         assertEquals(1918L, st.frames)
         assertEquals(16.05f, st.perSecond, 1e-4f)
@@ -39,6 +40,15 @@ class Hdlc4800RunnerTest {
         assertEquals(Hdlc4800Modulation.NONE, r.stats.value.modulation)
         assertNull(r.stats.value.gridMs)
         assertNull(r.stats.value.snrDb)
+    }
+
+    @Test fun sparseLink() {
+        val r = Hdlc4800Runner(CoroutineScope(Dispatchers.Unconfined))
+        r.handle(record(2, 1, "0.00", listOf("15.0", "9.9", "23.8")))
+        assertFalse(r.stats.value.recognised)
+        assertTrue(r.stats.value.sparse)
+        r.handle(record(0, 1, "0.00", listOf("15.0", "9.9", "23.8")))
+        assertFalse(r.stats.value.sparse)
     }
 
     @Test fun shortOrBrokenRecordKeepsTheLastState() {
