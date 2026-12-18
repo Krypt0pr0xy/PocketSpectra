@@ -123,6 +123,52 @@ static void badCrc() {
     CHECK(s.synced == 12 && s.good == 0 && !s.recognised, "falsche CRC gezählt");
 }
 
+// frame format B over 127 octets (block 3 with its own CRC): the first CRC still counts it
+static void longFormatB() {
+    wtx::Air air;
+    wtx::setSnr(air, 30);
+    std::mt19937 rng(21);
+    std::vector<cf> x;
+    wtx::noise(x, air, 0.3, rng);
+    int minL = 255, maxL = 0;
+    for (int i = 0; i < 12; i++) {
+        const wtx::Bytes t = wtx::formatB(wtx::randomMeter(rng), wtx::randomData(rng, 120 + rng() % 120));
+        minL = std::min(minL, (int)t[0]);
+        maxL = std::max(maxL, (int)t[0]);
+        CHECK(t.size() == (size_t)t[0] + 1, "Länge %zu bei L %d", t.size(), t[0]);
+        wtx::transmit(x, wtx::modeC(t, true), air, 0.05, rng);
+    }
+    wtx::noise(x, air, 0.05, rng);
+    WmbusRx rx;
+    feed(rx, x);
+    const auto s = rx.stats();
+    printf("   Format B mit L %d…%d: %lld synchron, %lld gut\n", minL, maxL, s.synced, s.good);
+    CHECK(minL >= 128 && s.synced == 12 && s.good == 12 && s.modeC == 12, "lange Format-B-Telegramme");
+}
+
+// a stop in the middle of a telegram: after reset() (the engine calls it on leaving the mode)
+// nothing of the telegram is left in the frame readers
+static void stopMidTelegram() {
+    wtx::Air air;
+    wtx::setSnr(air, 30);
+    std::mt19937 rng(23);
+    std::vector<cf> x;
+    wtx::noise(x, air, 0.3, rng);
+    const size_t start = x.size();
+    const wtx::Bytes t = wtx::formatB(wtx::randomMeter(rng), wtx::randomData(rng, 200));
+    wtx::transmit(x, wtx::modeC(t, true), air, 0, rng);
+    // up to the 60th octet: preamble 32, sync words 32 chips, 12 samples per chip
+    const size_t cut = start + (size_t)(32 + 32 + 60 * 8) * 12;
+    WmbusRx rx;
+    feed(rx, std::vector<cf>(x.begin(), x.begin() + (long)cut));
+    const bool during = rx.readersClear();
+    rx.reset();
+    printf("   Stopp mitten im Telegramm: Leser vorher %s, nach reset() %s\n", during ? "leer" : "mit Oktetten", rx.readersClear() ? "leer" : "NICHT leer");
+    CHECK(!during, "der Test schneidet nicht mitten in ein Telegramm");
+    CHECK(rx.readersClear(), "nach reset() noch Oktette im Leser");
+    CHECK(rx.stats().synced == 0 && rx.stats().good == 0, "Zählerstand nach reset()");
+}
+
 static void tolerance() {
     // min: telegrams of the 30 that must be good; the chip clock is followed up to 12 %, at 10 %
     // only part of them come through (shown, not checked)
@@ -265,6 +311,7 @@ int main(int argc, char** argv) {
     printf("== sauberer Empfang, Datensatz\n"); clean();
     printf("== u8-Eingang\n"); cu8Path();
     printf("== falsche CRC\n"); badCrc();
+    printf("== langes Format B, Stopp mitten im Telegramm\n"); longFormatB(); stopMidTelegram();
     printf("== Toleranzen bei 20 dB\n"); tolerance();
     printf("== Empfindlichkeit\n"); sensitivity(quick ? 20 : full ? 100 : 40);
     printf("== keine Falscherkennung\n"); falseRecognition(quick ? 30 : full ? 600 : 120);

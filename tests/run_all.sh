@@ -54,7 +54,8 @@
 #   wmbus  own Wireless M-Bus transmitter (EN 13757-4 frame formats A and B with their CRC, mode T1 3-of-6 and
 #          mode C1 NRZ, 2-FSK 100 kchip/s at 1.2 MS/s) -> WmbusRx: telegrams counted once, mode, CRC, SNR; the
 #          record for the app has counts only (no meter identity); bad CRC, offset +-30 kHz, shift 40-80 kHz,
-#          inverted, chip rate +-2/5/10 %, u8 input; sensitivity table; random 2-FSK, preamble alone, SRD
+#          inverted, chip rate +-2/5/10 %, u8 input, format B over 127 octets, a stop mid-telegram leaves the
+#          readers empty; sensitivity table; random 2-FSK, preamble alone, SRD
 #          sensors, carrier, G3RUH packet, MPT1327 and 2 min of noise give no telegram (t full: 10 min).
 #          wmbus_file replays a recording (or standard input) the same way and prints counts only
 #   dmr    own DMR repeater transmitter (two slots, LC header/terminator, voice superframes with EMB and

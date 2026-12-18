@@ -61,6 +61,8 @@ public:
 
     WmbusRx();
     void onSamples(const uint8_t* cu8, size_t nBytes) override;
+    // the engine calls reset() when it enters the mode and when it leaves it, so a telegram cut off
+    // by a stop leaves nothing behind in the readers
     // complex samples at kInputRate with the channel at +kOffsetHz (also used by the host test)
     void process(const cf* x, size_t n);
     void reset();
@@ -73,6 +75,8 @@ public:
     static std::string record(const Stats& s);
     // test only (processing thread): sync patterns seen before the level check
     long long huntHits() const { return huntHits_; }
+    // test only (processing thread): no octet or chip of a telegram is left in the frame readers
+    bool readersClear() const;
 
 private:
     struct Clock {                     // chip clock: next sampling instant (inner samples) and the chip period

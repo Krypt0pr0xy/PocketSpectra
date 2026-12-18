@@ -68,12 +68,20 @@ inline Bytes formatA(const Meter& m, const Bytes& data) {
     return out;
 }
 
-// Frame format B (up to 125 octets in L): blocks 1 and 2 with one CRC at the end; L counts it.
+// Frame format B: blocks 1 and 2 (at most 126 octets with L) with one CRC; a longer telegram has
+// a block 3 with the rest and its own CRC. L counts every octet after it, the CRCs included.
 inline Bytes formatB(const Meter& m, const Bytes& data) {
-    Bytes b = {(uint8_t)(9 + data.size() + 2), m.c, m.m[0], m.m[1], m.id[0], m.id[1], m.id[2], m.id[3], m.version, m.type};
+    Bytes b = {0, m.c, m.m[0], m.m[1], m.id[0], m.id[1], m.id[2], m.id[3], m.version, m.type};
     b.insert(b.end(), data.begin(), data.end());
     Bytes out;
-    appendCrc(out, b);
+    if (b.size() + 2 <= 128) {
+        b[0] = (uint8_t)(b.size() + 1);
+        appendCrc(out, b);
+    } else {
+        b[0] = (uint8_t)(b.size() + 3);
+        appendCrc(out, Bytes(b.begin(), b.begin() + 126));
+        appendCrc(out, Bytes(b.begin() + 126, b.end()));
+    }
     return out;
 }
 

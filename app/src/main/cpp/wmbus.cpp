@@ -313,6 +313,15 @@ WmbusRx::Stats WmbusRx::stats() const {
     return s;
 }
 
+bool WmbusRx::readersClear() const {
+    for (const auto& r : rd_) {
+        if (r.active || r.word != 0 || r.octets != 0) return false;
+        for (uint8_t b : r.buf)
+            if (b) return false;
+    }
+    return true;
+}
+
 std::string WmbusRx::record(const Stats& s) {
     char snr[3][16];
     const float v[3] = {s.snrDb, s.minSnrDb, s.maxSnrDb};
