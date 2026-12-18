@@ -1221,6 +1221,8 @@ object Radio : UsbConnector.Listener {
             scanner.stop()
             // the Morse decoder belongs to the radio: DCF77 uses the same CW receiver
             if (Engine.loaded) Engine.setCwDecoder(false)
+            // a retune check muted the radio: the next function starts from its own mute state
+            if (Engine.loaded && _lineChecking.value) Engine.setAudioMuted(false)
         }
         when (_function.value) {
             Function.DAB -> {
@@ -1606,7 +1608,7 @@ object Radio : UsbConnector.Listener {
         if (!Engine.loaded) return@synchronized
         Engine.setTunerFilterWhole(
             scanStarting || scanner.running || sondeScanner.running || voiceScanner.running ||
-                _tetraSearching.value || _tetrapolSearching.value || _p25Searching.value,
+                _tetraSearching.value || _tetrapolSearching.value || _p25Searching.value || _lineChecking.value,
         )
     }
 
@@ -2228,7 +2230,8 @@ object Radio : UsbConnector.Listener {
         val ag = autoGain ?: return
         val f = _function.value
         val now = gainClock()
-        if (f == Function.RADIO && scanner.running) { Engine.takeLevel(); ag.restart(now); return }
+        // a scan or a retune check hops across the band: the gain stays, and is measured anew afterwards
+        if (f == Function.RADIO && (scanner.running || _lineChecking.value)) { Engine.takeLevel(); ag.restart(now); return }
         if (f == Function.DAB && dabScanHold) { dabScanLevel(ag, now); return }
         val dabScan = f == Function.DAB && _dab.value.scanning
         if (autoGainWhere(f) != autoGainWhere) { applyGain(); return }  // another DAB channel or demodulator
@@ -2486,6 +2489,104 @@ object Radio : UsbConnector.Listener {
     fun removeManualSpur(hz: Double) {
         deviceKey?.let { k -> prefs.setSpurManualFor(k, prefs.spurManualFor(k).filter { kotlin.math.abs(it.first - hz) > 1.0 }) }
         if (Engine.loaded) Engine.spurManualRemove(hz)
+    }
+
+    private val _lineChecking = MutableStateFlow(false)
+    /** A retune check ([checkLine]) is running. */
+    val lineChecking: StateFlow<Boolean> = _lineChecking
+
+    /**
+     * Whether [checkLine] can run now: the radio on a stick (no recording played back, none being
+     * made, no scan), at [RETUNE_MIN_RATE] or more (the windows must reach past the DC hole), with the
+     * stick above 24 MHz (below, the tuner's lowest centre and direct sampling are in the way).
+     */
+    fun lineCheckPossible(): Boolean =
+        Engine.loaded && _function.value == Function.RADIO && _device.value is DeviceState.Connected && _playback.value == null &&
+            _rec.value.raw == null && _rec.value.audio == null && !scanner.running && !_lineChecking.value &&
+            Engine.sampleRate() >= RETUNE_MIN_RATE && Engine.centerFrequency() >= 24_000_000L
+
+    /**
+     * Retune check of the line at [hz] in the radio's band ([retuneCheck]): is it on the air, or
+     * made by the receiver? The stick moves by about half its band and back, with the audio muted,
+     * the tuner filter as wide as the rate and the gain held; afterwards the radio is tuned again
+     * where it is.
+     * About half a second with a USB stick, 2 to 4 s over the network.
+     * [RetuneVerdict.NOT_MEASURED] at once when it cannot run ([lineCheckPossible]).
+     */
+    suspend fun checkLine(hz: Double): RetuneResult {
+        // set on the main thread once the check has muted the radio and widened the filter: from
+        // then on the restore runs, also when the caller is cancelled while the setup returns
+        var started = false
+        var centre = 0L
+        try {
+            val rate = withContext(Dispatchers.Main) {
+                if (!lineCheckPossible()) return@withContext null
+                _lineChecking.value = true
+                started = true
+                syncTunerWhole()
+                Engine.setAudioMuted(true)
+                centre = Engine.centerFrequency()
+                Engine.sampleRate()
+            } ?: return RetuneResult(RetuneVerdict.NOT_MEASURED, hz)
+            val network = _source.value.network
+            // the tuner's lowest centre with the filter as wide as the rate, and some room
+            val minCentre = maxOf(24_000_000L, (_tunerFilter.value?.lowestCentreHz ?: 0) + 200_000L)
+            val mean = FloatArray(NativeSdr.SEARCH_BINS)
+            val max = FloatArray(NativeSdr.SEARCH_BINS)
+            val r = retuneCheck(
+                hz, centre, rate,
+                look = { c, _ ->
+                    withContext(Dispatchers.Main) {
+                        if (_function.value != Function.RADIO) throw kotlinx.coroutines.CancellationException("Radio verlassen")
+                        if (c != Engine.centerFrequency()) {
+                            Engine.setHwFrequency(c)
+                            _analog.update { it.copy(center = c) }
+                        }
+                    }
+                    lookOnce(mean, max, RETUNE_DWELL_MS, network)
+                },
+                now = System::currentTimeMillis,
+                minCentreHz = minCentre,
+            )
+            AppLog.i("Umstimm-Prüfung: " + r.describe())
+            return r
+        } finally {
+            if (started) withContext(NonCancellable + Dispatchers.Main) { endLineCheck(centre) }
+        }
+    }
+
+    /**
+     * After a retune check: the filter's whole band and the gain hold end; in the radio the stick
+     * goes back to [centre], the radio is tuned as it is now (the user may have tuned meanwhile)
+     * and unmuted. Another function has set its own mute (switchTo unmuted when the radio was left).
+     * Main thread; a second call does nothing.
+     */
+    private fun endLineCheck(centre: Long) {
+        if (!_lineChecking.value) return
+        _lineChecking.value = false
+        syncTunerWhole()
+        if (_function.value == Function.RADIO && Engine.loaded) {
+            if (Engine.centerFrequency() != centre) Engine.setHwFrequency(centre)
+            tuneInternal(_analog.value.freq)
+            Engine.setAudioMuted(false)
+        }
+    }
+
+    /** One dwell of the searches' spectrum at the stick's centre now, into [mean] and [max] (copied out); null if dropped or timed out. */
+    private suspend fun lookOnce(mean: FloatArray, max: FloatArray, dwellMs: Int, network: Boolean): RetuneLook? {
+        val id = Engine.searchSpectrumBegin(dwellMs)
+        // over rtl_tcp the samples still in the network buffers are skipped first
+        val limit = dwellMs + if (network) 2_500 else 600
+        var waited = 0
+        while (waited < limit) {
+            delay(10)
+            waited += 10
+            when (Engine.searchSpectrumRead(id, mean, max)) {
+                1 -> return mean.copyOf() to max.copyOf()
+                -1 -> return null
+            }
+        }
+        return null
     }
 
     /**
