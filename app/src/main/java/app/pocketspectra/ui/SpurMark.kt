@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +36,10 @@ import androidx.compose.ui.unit.dp
 import app.pocketspectra.i18n.I18n
 import app.pocketspectra.i18n.tr
 import app.pocketspectra.sdr.Radio
+import app.pocketspectra.sdr.RetuneResult
+import app.pocketspectra.sdr.RetuneVerdict
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private fun mhz(hz: Double) = String.format(I18n.locale, "%.4f", hz / 1e6)
 private fun khz(hz: Double) = String.format(I18n.locale, "%.1f", hz / 1e3)
@@ -46,8 +50,9 @@ private fun khz(hz: Double) = String.format(I18n.locale, "%.1f", hz / 1e3)
  * switch of the automatic search is not touched). In AM, FM and the modes decoded from FM the
  * engine never takes the station's carrier: the strongest line in the channel, wherever it lies, or
  * a line at the tuned frequency (code 6; such a line is marked in CW or USB). The result is shown in a
- * dialog, with "Undo" (removes the mark again) when a line was added. [channelHz]: channel width,
- * limits the search outside the analog receiver.
+ * dialog, with "Undo" (removes the mark again) when a line was added, and, in the radio, a retune
+ * check of the line found (Radio.checkLine: on the air or made by the receiver?). [channelHz]:
+ * channel width, limits the search outside the analog receiver.
  */
 @Composable
 fun MarkSpurButton(freqHz: Long, channelHz: Int, modifier: Modifier = Modifier) {
@@ -80,13 +85,49 @@ fun MarkSpurButton(freqHz: Long, channelHz: Int, modifier: Modifier = Modifier) 
             tr("Bei {0} MHz ist die stärkste Linie im Kanal der Träger des Senders – der wird in AM/FM nie markiert. Ist sie selbst die Störung, markiere sie in CW (genau drauf) oder USB (ca. 1 kHz darunter).", mhz(r.hz))
         else -> tr("Noch kein Spektrum") to tr("Starte den Empfang und warte eine Sekunde, dann nochmal.")
     }
+    // a narrow line was found (marked now, marked before, or the station's carrier): it can be checked by retuning
+    val checkable = r.code in listOf(0, 5, 6) && r.hz > 0 && Radio.lineCheckPossible()
+    var check by remember(r) { mutableStateOf<RetuneResult?>(null) }
+    var checking by remember(r) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = close,
         title = { Text(title) },
-        text = { Text(text) },
-        confirmButton = { TextButton(onClick = close) { Text("OK") } },
+        text = {
+            Column {
+                Text(text)
+                if (checking || check != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(tr("Umstimm-Prüfung"), fontSize = Type.Label)
+                    Text(check?.let { retuneText(it) } ?: tr("Prüft: der Stick wird kurz um etwa die halbe Bandbreite verstimmt …"), color = TextDim, fontSize = Type.Caption)
+                }
+            }
+        },
+        confirmButton = {
+            Row {
+                if (checkable && check == null) TextButton(
+                    onClick = { checking = true; scope.launch { check = Radio.checkLine(r.hz); checking = false } },
+                    enabled = !checking,
+                ) { Text(tr("Umstimmen und prüfen")) }
+                TextButton(onClick = close) { Text("OK") }
+            }
+        },
         dismissButton = if (r.ok) ({ TextButton(onClick = { Radio.undoSpurMark(r); close() }) { Text(tr("Rückgängig")) } }) else null,
     )
+}
+
+/** What a retune check ([Radio.checkLine]) found, for the dialog. */
+private fun retuneText(c: RetuneResult): String = when (c.verdict) {
+    RetuneVerdict.STAYS -> tr("Bleibt bei {0} MHz, als der Stick um {1} kHz verstimmt wurde ({2} dB, vorher {3} dB): ein Signal von außen, nicht vom Stick. Es kann trotzdem eine Störung aus der Nähe sein (Netzteil, Ladegerät, Uhr).",
+        mhz(c.lineHz), kotlin.math.abs(c.shiftHz / 1000).toString(), (c.secondLevelDb ?: 0f).toInt(), c.levelDb.toInt())
+    RetuneVerdict.MOVED -> tr("Wandert mit der Mitte des Sticks: eine Linie des Empfängers selbst, kein Signal.")
+    RetuneVerdict.GONE, RetuneVerdict.RATE -> tr("Nach dem Umstimmen weg, zurück wieder da: entsteht im Empfänger (Spiegelbild, Übersteuerung oder Mischprodukt), kein Signal.")
+    RetuneVerdict.LEVEL -> tr("Bleibt bei {0} MHz, aber mit {1} dB statt {2} dB: nicht eindeutig (eine Übersteuerung ändert ihren Pegel beim Umstimmen).",
+        mhz(c.lineHz), (c.secondLevelDb ?: 0f).toInt(), c.levelDb.toInt())
+    RetuneVerdict.ENDED -> tr("Nach dem Umstimmen weg und zurück auch: das Signal hat aufgehört. Nochmal prüfen, wenn es wieder da ist.")
+    RetuneVerdict.BURSTY -> tr("Kommt und geht: kurze Sendungen werden nicht geprüft.")
+    RetuneVerdict.NO_LINE -> tr("Keine Linie mindestens 10 dB über dem Rauschen bei {0} MHz.", mhz(c.lineHz))
+    RetuneVerdict.NOT_MEASURED -> tr("Nicht gemessen: nur im Radio mit dem Stick (keine Wiedergabe, keine Aufnahme, kein Suchlauf), ab 1 MS/s und über 24 MHz.")
 }
 
 /** How the spectrum marks an interference line (Spectrum.kt); not by colour alone. */
