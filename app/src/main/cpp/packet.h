@@ -19,6 +19,29 @@
 #include <mutex>
 #include <vector>
 
+// HDLC deframing (ISO/IEC 13239) of decoded bits (after NRZI): flags 0x7E, also shared between
+// frames, bit de-stuffing, abort on seven ones, octets LSB first. Used by PacketDecoder and
+// Hdlc4800Decoder.
+class HdlcDeframer {
+public:
+    enum Event { None, Flag, Frame };
+    explicit HdlcDeframer(size_t maxFrame) : max_(maxFrame) {}
+    void reset();
+    // One bit. Flag: a flag ended, a frame may start after it. Frame: the flag also closed a frame
+    // of whole octets (frame(), with its two FCS octets), and the next may start after it.
+    Event bit(int b);
+    const std::vector<uint8_t>& frame() const { return done_; }
+    // the last two octets of [p, p+n) are the CRC-16/X.25 of the ones before (low octet first)
+    static bool fcsOk(const uint8_t* p, size_t n);
+
+private:
+    size_t max_;
+    uint32_t hdlc_ = 0;  // last bits, newest at bit 0
+    bool inFrame_ = false;
+    std::vector<uint8_t> buf_, done_;
+    int cur_ = 0, nbits_ = 0;
+};
+
 class PacketDecoder {
 public:
     static constexpr int kRate = 48000;
@@ -40,7 +63,7 @@ public:
 
 private:
     void bit(int raw);
-    void endFrame();
+    void endFrame(const std::vector<uint8_t>& f);
 
     static constexpr int kTaps = 21;
     float taps_[kTaps] = {0};
@@ -49,10 +72,7 @@ private:
     float hi_ = 0, lo_ = 0, prev_ = 0, t_ = 0;
     uint32_t scr_ = 0;   // received bits for the descrambler
     int prevD_ = 0;      // last descrambled bit (NRZI)
-    uint32_t hdlc_ = 0;  // last decoded bits, newest at bit 0
-    bool inFrame_ = false;
-    std::vector<uint8_t> buf_;
-    int cur_ = 0, nbits_ = 0;
+    HdlcDeframer hdlc_{kMaxFrame};
     std::mutex mtx_;
     std::vector<std::vector<uint8_t>> out_;
     std::atomic<long> frames_{0};
