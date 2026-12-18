@@ -154,6 +154,7 @@ add_library(pocketspectra SHARED
     rds.cpp
     ais_rx.cpp
     acars_rx.cpp
+    iridium.cpp
     dab_rx.cpp
     fifo_writer.cpp
     audio_out.cpp

@@ -46,6 +46,7 @@ class RadioFunctionTest {
         Function.AIS to { Radio.startAis() }, Function.ACARS to { Radio.startAcars() }, Function.ISM to { Radio.startIsm() },
         Function.ADSB to { Radio.startAdsb() }, Function.TETRAPOL to { Radio.startTetrapol() },
         Function.P25 to { Radio.startP25() }, Function.MPT1327 to { Radio.startMpt1327() },
+        Function.IRIDIUM to { Radio.startIridium() },
     )
 
     private fun start(f: Function) { starts.getValue(f)(); idle(); assertEquals(f, Radio.function.value) }
@@ -1464,6 +1465,23 @@ class RadioFunctionTest {
             assertEquals(false, fake.last("setMpt1327Decoder"))
             assertEquals(false, fake.last("setAudioMuted"))
         } finally { fake.answers.remove("mpt1327Poll") }
+    }
+
+    /** Iridium: its own engine mode at 1625.5 MHz; a failing poll round does not end the loop; leaving it stops polling. */
+    @Test fun iridiumRunsInItsOwnModeAndKeepsPolling() {
+        var thrown = false
+        fake.answers["iridiumPoll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
+        try {
+            start(Function.IRIDIUM)
+            assertEquals(NativeSdr.MODE_IRIDIUM, fake.last("setMode"))
+            assertEquals(1_625_500_000L, fake.last("setHwFrequency"))
+            pump(1_300)
+            assertEquals(true, fake.count("iridiumPoll") >= 2)
+            start(Function.RADIO)
+            val n = fake.count("iridiumPoll")
+            pump(1_300)
+            assertEquals(n, fake.count("iridiumPoll"))
+        } finally { fake.answers.remove("iridiumPoll") }
     }
 
     /**

@@ -11,6 +11,7 @@
 #include "audio_out.h"
 #include "dab_rx.h"
 #include "fifo_writer.h"
+#include "iridium.h"
 #include "recorder.h"
 #include "sdr_device.h"
 #include "search_spectrum.h"
@@ -25,7 +26,8 @@
 
 // Analog also serves the pager decoder (NFM + PCM tap); Ism and Adsb stream raw samples into a FIFO
 // Cal: the factory calibration (spur_cal.h): 1.92 MS/s into FactoryCal, no receiver
-enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7 };
+// Iridium: the Iridium burst recogniser (iridium.h), 2.4 MS/s around 1625.5 MHz
+enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7, Iridium = 8 };
 
 // Singleton. Public methods are thread-safe: they lock mtx_ or only read atomics.
 class Engine {
@@ -114,6 +116,7 @@ public:
     DabRx dab{audio};
     AisRx ais;
     AcarsRx acars;
+    IridiumRx iridium;
     RawFifoSink raw;  // rtl_433 (Ism) and dump1090 (Adsb)
     Spectrum spectrum;
     // the signal searches' spectrum: computed only during a dwell a search asked for

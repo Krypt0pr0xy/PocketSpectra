@@ -125,6 +125,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 - **Tetrapol** (UHF): Netz- und Zellkennung.
 - **P25 Phase 1**: Netzzugangscode, Art des Trägers; vom Steuerkanal einer Station außerdem Netz- und Stationskennung, Kanalplan, Nachbarstationen und Systemdienste.
 - **MPT1327**: ob ein Steuerkanal eingerastet ist, Kanalart, Systemkennung und die Anzahl der Codewörter je Nachrichtenart.
+- **Iridium** (1624,5–1626,5 MHz): erkennt die Bursts der Satelliten an Länge, Breite, dem Träger am Anfang und dem 90-ms-Rahmen und zählt nur: Bursts pro Sekunde, belegte Kanäle, Anteil im Rahmen, Kanalraster mit Ablage (Doppler), SNR. Nichts wird demoduliert.
 
 ## Extras
 
