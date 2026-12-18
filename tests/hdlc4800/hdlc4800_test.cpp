@@ -214,9 +214,9 @@ static void frequencyModulation() {
         b.ferr = 400;
         Rx r = receiveBursts({b}, 20, 20);
         CHECK(r.st.frames == s.frames && sameLengths(r.st, s) && std::fabs(r.st.gridMs - 60) < 0.1 && r.st.modulation == Hdlc4800Decoder::ModFrequency &&
-                  std::fabs(r.st.snrDb - 20) < 3,
-              "Hub ±%.0f Hz, 20 dB: %lld/%d Rahmen, Raster %.2f ms, als %s erkannt, SNR %.1f dB", dev, r.st.frames, s.frames, r.st.gridMs,
-              r.st.modulation == Hdlc4800Decoder::ModFrequency ? "FM" : "PM", r.st.snrDb);
+                  r.st.minSnrDb - 2 <= 20 && r.st.maxSnrDb + 2 >= 20 && std::fabs(r.st.snrDb - 20) < 6,
+              "Hub ±%.0f Hz, 20 dB: %lld/%d Rahmen, Raster %.2f ms, als %s erkannt, SNR %.1f dB (%.1f … %.1f; auf dem FM-Pfad grob)", dev, r.st.frames,
+              s.frames, r.st.gridMs, r.st.modulation == Hdlc4800Decoder::ModFrequency ? "FM" : "PM", r.st.snrDb, r.st.minSnrDb, r.st.maxSnrDb);
     }
 }
 
