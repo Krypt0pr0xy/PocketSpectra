@@ -67,7 +67,9 @@ private fun CountsCard(st: IridiumStats) {
             NetInfoRow(tr("Kanäle"), "${st.channels}")
             st.gridFit?.let { NetInfoRow(tr("Im 90-ms-Rahmen"), "${Math.round(100 * it)} %") }
             st.rasterFit?.let { fit ->
-                val off = st.rasterOffsetHz?.let { " · " + fmt("%+.1f", it / 1000) + " kHz" } ?: ""
+                // one offset per satellite (its Doppler): the largest group first
+                val offs = listOfNotNull(st.rasterOffsetHz, st.rasterOffset2Hz)
+                val off = if (offs.isEmpty()) "" else " · " + offs.joinToString(" / ") { fmt("%+.1f", it / 1000) } + " kHz"
                 NetInfoRow(tr("Kanalraster 41,667 kHz"), "${Math.round(100 * fit)} %$off")
             }
             if (st.lastLengthMs != null && st.lastWidthHz != null) {

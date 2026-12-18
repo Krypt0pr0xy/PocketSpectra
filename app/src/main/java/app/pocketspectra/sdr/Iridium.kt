@@ -28,9 +28,13 @@ data class IridiumStats(
     val channels: Int = 0,
     /** Share of the last 30 s's bursts on the frame grid, 0..1. */
     val gridFit: Float? = null,
-    /** How well their centres fit the 41.667 kHz raster, 0..1, and their common offset from it (Doppler, ppm). */
+    /**
+     * Share of their centres on the 41.667 kHz raster, 0..1, shifted by one of up to two offsets: each
+     * satellite has its own Doppler. [rasterOffsetHz] of the largest group, [rasterOffset2Hz] of a second.
+     */
     val rasterFit: Float? = null,
     val rasterOffsetHz: Float? = null,
+    val rasterOffset2Hz: Float? = null,
     val lastLengthMs: Float? = null,
     val lastWidthHz: Float? = null,
     /** SNR in 41.667 kHz: last, lowest, highest. */
@@ -66,7 +70,7 @@ class IridiumRunner(private val scope: CoroutineScope) {
     /** One state record from jni.cpp iridiumPoll (fields separated by 0x1F). */
     internal fun handle(raw: String) {
         val f = raw.split('\u001f')
-        if (f.size < 14) return
+        if (f.size < 15) return
         fun l(k: Int) = f[k].toLongOrNull() ?: 0L
         fun x(k: Int) = f[k].toFloatOrNull()?.takeIf { it.isFinite() }
         _stats.value = IridiumStats(
@@ -79,11 +83,12 @@ class IridiumRunner(private val scope: CoroutineScope) {
             gridFit = x(6),
             rasterFit = x(7),
             rasterOffsetHz = x(8),
-            lastLengthMs = x(9),
-            lastWidthHz = x(10),
-            snrDb = x(11),
-            minSnrDb = x(12),
-            maxSnrDb = x(13),
+            rasterOffset2Hz = x(9),
+            lastLengthMs = x(10),
+            lastWidthHz = x(11),
+            snrDb = x(12),
+            minSnrDb = x(13),
+            maxSnrDb = x(14),
         )
     }
 }

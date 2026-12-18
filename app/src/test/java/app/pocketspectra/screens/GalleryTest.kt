@@ -389,7 +389,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         demo(Function.IRIDIUM)
         setFlow(Radio.iridium, "_stats", app.pocketspectra.sdr.IridiumStats(
             recognised = true, bursts = 412, onGrid = 396, other = 23, perSecond = 1.37f, channels = 4, gridFit = 0.96f, rasterFit = 0.93f,
-            rasterOffsetHz = 12_400f, lastLengthMs = 20.3f, lastWidthHz = 32_800f, snrDb = 9.6f, minSnrDb = 4.8f, maxSnrDb = 18.2f,
+            rasterOffsetHz = 12_400f, rasterOffset2Hz = -20_100f, lastLengthMs = 20.3f, lastWidthHz = 32_800f, snrDb = 9.6f, minSnrDb = 4.8f, maxSnrDb = 18.2f,
         ))
         shot("g12l_iridium") { app.pocketspectra.ui.IridiumScreen() }
     }
