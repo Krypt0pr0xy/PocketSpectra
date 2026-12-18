@@ -92,8 +92,12 @@ const val RETUNE_MIN_DB = 10f
 const val RETUNE_PRESENT_DB = 6f
 /** Levels within this of each other are the same line (the tuner's passband and the dwell's spread). */
 const val RETUNE_LEVEL_DB = 6f
-/** The maximum over the mean at a line's peak may exceed what a steady line of its level shows by this much. */
-const val RETUNE_BURST_DB = 3f
+/**
+ * The maximum over the mean at a line's peak may exceed what a steady line of its level shows by
+ * this much. On the stick a line with mains hum on it (73.378 MHz, 11 dB) came up to 3.9 dB over;
+ * a carrier on for 15 % of the dwell is about 7 dB over.
+ */
+const val RETUNE_BURST_DB = 5f
 /** The smallest centre move that tells anything: well beyond a line's width and the frequency tolerance. */
 const val RETUNE_MIN_SHIFT_HZ = 100_000L
 /** The odd part of the shift keeps the shift at least this far from a multiple of the receiver's comb spacings. */
@@ -225,10 +229,12 @@ fun lineAt(mean: FloatArray, max: FloatArray, binHz: Double, offsetHz: Double, t
         sx += w * k
     }
     val c = if (sw > 0) sx / sw else p.toDouble()
+    // within 10 dB of the peak, but not below half its level over the floor (a weak line)
+    val edge = max(mean[p] - 10f, floorDb + (mean[p] - floorDb) / 2)
     var lo = p
-    while (lo > 0 && mean[lo - 1] >= mean[p] - 10f) lo--
+    while (lo > 0 && mean[lo - 1] >= edge) lo--
     var hi = p
-    while (hi < n - 1 && mean[hi + 1] >= mean[p] - 10f) hi++
+    while (hi < n - 1 && mean[hi + 1] >= edge) hi++
     return LineLevel((c - n / 2) * binHz, mean[p] - floorDb, max[p] - mean[p], (hi - lo + 1) * binHz)
 }
 
@@ -246,7 +252,7 @@ fun noiseBurstDb(mean: FloatArray, max: FloatArray, binHz: Double): Float {
  * modulation, by the maximum over the mean of the noise ([noiseBurstDb]) plus [RETUNE_BURST_DB].
  */
 fun isBurst(l: LineLevel, noiseBurstDb: Float): Boolean =
-    if (l.widthHz <= RETUNE_LINE_MAX_HZ) l.burstDb > steadyBurstLimitDb(l.levelDb) else l.burstDb > noiseBurstDb + RETUNE_BURST_DB
+    if (l.widthHz <= RETUNE_LINE_MAX_HZ) l.burstDb > steadyBurstLimitDb(l.levelDb, noiseBurstDb) else l.burstDb > noiseBurstDb + RETUNE_BURST_DB
 
 /** Whether the maximum of look [l] shows a line at [offsetHz] (on for part of the dwell). */
 private fun inMax(l: RetuneLook, binHz: Double, offsetHz: Double, tolHz: Double): Boolean =
@@ -262,12 +268,13 @@ fun lookFloor(mean: FloatArray, binHz: Double): Float {
 
 /**
  * What the maximum over the mean at a steady line [levelDb] over the floor is at most (dB): the
- * line plus the highest noise of the dwell's transforms (about 4 times the noise power, ln 57),
- * plus [RETUNE_BURST_DB]. More than that and the line was on for only part of the dwell.
+ * line plus the highest noise of the dwell's transforms, whose maximum over its mean the noise
+ * shows ([noiseBurstDb]: about 4.5 to 5.5 times its power for 57 to 150 transforms), plus
+ * [RETUNE_BURST_DB]. More than that and the line was on for only part of the dwell.
  */
-fun steadyBurstLimitDb(levelDb: Float): Float {
+fun steadyBurstLimitDb(levelDb: Float, noiseBurstDb: Float): Float {
     val s = 10.0.pow(levelDb / 10.0)
-    val peak = (sqrt(s) + 2.0).pow(2)
+    val peak = (sqrt(s) + sqrt(10.0.pow(noiseBurstDb / 10.0))).pow(2)
     return (10 * log10(peak / (s + 1))).toFloat() + RETUNE_BURST_DB
 }
 
