@@ -26,7 +26,7 @@ template<class Env> static SqRun sqRun(Demod d, int bw, float sqDb, double secs,
     const size_t k = std::min(chunk, n - i0);
     for (size_t i = 0; i < k; i++) { const double t = (i0 + i) / fs, a = (t >= onAt && t < offAt) ? std::pow(10.0, env(t) / 20) : 0; ph += 2 * M_PI * off / fs;
       b[2*i] = std::clamp((int)lrint(127.4 + a * cos(ph) + nd(rng)), 0, 255); b[2*i+1] = std::clamp((int)lrint(127.4 + a * sin(ph) + nd(rng)), 0, 255); }
-    rx.onSamples(b.data(), k);
+    rx.onSamples(b.data(), 2 * k);  // bytes: two per sample
     const double t = (i0 + k) / fs; const bool o = rx.squelchOpen();
     if (t > 0.3) { if (o != last) r.changes++; opened += o; total++; }
     if (t >= offAt && !o && r.tailMs < 0) r.tailMs = (t - offAt) * 1000;
@@ -132,7 +132,7 @@ int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
     auto level = [&](double aDb) { AudioOut ao; AnalogRx rx(ao); rx.setOffset(250000); rx.setDemod(d, bw);
       std::mt19937 g(3); std::normal_distribution<float> nd(0, 1.f); std::vector<uint8_t> bb(2 * 65536); double ph = 0, a = aDb < -90 ? 0 : std::pow(10.0, aDb / 20);
       for (int c = 0; c < 10; c++) { for (int i = 0; i < 65536; i++) { ph += 2 * M_PI * 250000 / 1920000.0;
-        bb[2*i] = std::clamp((int)lrint(127.4 + a * cos(ph) + nd(g)), 0, 255); bb[2*i+1] = std::clamp((int)lrint(127.4 + a * sin(ph) + nd(g)), 0, 255); } rx.onSamples(bb.data(), 65536); }
+        bb[2*i] = std::clamp((int)lrint(127.4 + a * cos(ph) + nd(g)), 0, 255); bb[2*i+1] = std::clamp((int)lrint(127.4 + a * sin(ph) + nd(g)), 0, 255); } rx.onSamples(bb.data(), 2 * 65536); }
       return (double)rx.signalDb(); };
     const double floor = level(-99);
     double a0 = 0; for (int it = 0; it < 6; it++) a0 += floor + 10 - level(a0);
@@ -152,7 +152,9 @@ int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
   //      (240 kS/s, 5 ms blocks). Noise alone crosses such a threshold again and again: it must not
   //      keep the squelch open (USB, LSB, DSB have no signal detector; an earlier version of the hang
   //      time stayed open on noise there 87-100 % of the time), and the tail of a weak carrier stays
-  //      short. Main: open on noise 0-5 %, tails 10-25 ms.
+  //      short. Main: open on noise 0-5 %, tails 10-25 ms. NFM now 70-85 ms: the end of a carrier
+  //      only 5 dB over the floor looks like a fade until the discriminator has shown no quieting
+  //      for 67 ms (a fast fade drops a weak carrier that far within a block, see below).
   {
     const double nfs = 240000, noff = 40000;
     auto narrow = [&](Demod d, int bw, double sigOff, double ampDb, float sq, double secs, double offAt, unsigned seed, double& tailMs) {
@@ -162,7 +164,7 @@ int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
       for (long i0 = 0; i0 < (long)(secs * nfs); i0 += 1200) {
         for (int i = 0; i < 1200; i++) { const double t = (i0 + i) / nfs, aa = t >= 0.5 && t < offAt ? a : 0; ph += 2 * M_PI * (noff + sigOff) / nfs;
           b[2*i] = std::clamp((int)lrint(127.4 + aa * cos(ph) + nd(rng)), 0, 255); b[2*i+1] = std::clamp((int)lrint(127.4 + aa * sin(ph) + nd(rng)), 0, 255); }
-        rx.onSamples(b.data(), 1200);
+        rx.onSamples(b.data(), 2400);
         const double t = (i0 + 1200) / nfs; const bool o = rx.squelchOpen();
         if (t >= offAt && !o && tailMs < 0) tailMs = (t - offAt) * 1000;
         if (t > offAt + 0.3) { opened += o; total++; }
@@ -175,7 +177,7 @@ int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
       { AudioOut ao; AnalogRx rx(ao); rx.setInputRate(240000); rx.setOffset(noff); rx.setDemod(m.d, m.bw);  // the floor
         std::mt19937 g(9); std::normal_distribution<float> nd(0, 1.f); std::vector<uint8_t> bb(16000);
         for (int it = 0; it < 30; it++) { for (int i = 0; i < 8000; i++) { bb[2*i] = std::clamp((int)lrint(127.4 + nd(g)), 0, 255); bb[2*i+1] = std::clamp((int)lrint(127.4 + nd(g)), 0, 255); }
-          rx.onSamples(bb.data(), 8000); if (it > 5) { acc += rx.signalDb(); c++; } } }
+          rx.onSamples(bb.data(), 16000); if (it > 5) { acc += rx.signalDb(); c++; } } }
       const double fl = acc / c;
       double worstOpen = 0, worstTail = 0;
       for (double th : {1.5, 2.0, 3.0}) for (unsigned seed = 1; seed <= 4; seed++) {
@@ -190,14 +192,74 @@ int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
         std::mt19937 g(9); std::normal_distribution<float> nd(0, 1.f); std::vector<uint8_t> bb(16000); double ph = 0, a = std::pow(10.0, -6 / 20.0); acc = 0; c = 0;
         for (int it = 0; it < 30; it++) { for (int i = 0; i < 8000; i++) { ph += 2 * M_PI * (noff + m.so) / nfs;
             bb[2*i] = std::clamp((int)lrint(127.4 + a * cos(ph) + nd(g)), 0, 255); bb[2*i+1] = std::clamp((int)lrint(127.4 + a * sin(ph) + nd(g)), 0, 255); }
-          rx.onSamples(bb.data(), 8000); if (it > 5) { acc += rx.signalDb(); c++; } }
+          rx.onSamples(bb.data(), 16000); if (it > 5) { acc += rx.signalDb(); c++; } }
         cl = acc / c; }
       for (double below : {2.0, 4.0}) for (unsigned seed = 1; seed <= 4; seed++) {
         narrow(m.d, m.bw, m.so, -6, (float)(cl - below), 3.0, 2.0, seed, tl);
         worstTail = std::max(worstTail, tl);
       }
       printf("Squelch %s, threshold 1.5-3 dB over the floor or 2-4 dB under a weak carrier (+%.1f dB): open on noise alone at most %.0f %%, tail of the carrier at most %.0f ms\n", m.nm, cl - fl, worstOpen, worstTail);
-      if (worstOpen > 10 || worstTail > 50) { printf("FAIL Rauschsperre %s: bleibt auf Rauschen offen oder langer Nachlauf\n", m.nm); g_fail++; }
+      if (worstOpen > 10 || worstTail > (m.d == Demod::NFM ? 110 : 50)) { printf("FAIL Rauschsperre %s: bleibt auf Rauschen offen oder langer Nachlauf\n", m.nm); g_fail++; }
+    }
+  }
+  // ---- NFM on a weak carrier in fast fading: Rayleigh, Doppler 2-20 Hz (walking to driving at
+  //      446 MHz), FM with a CTCSS tone and a tone mix as speech, in the engine's 16 KiB chunks (34 ms
+  //      on the narrow input, 4.3 ms on the full one). Such a fade drops the level 5 dB and more
+  //      within a block while the discriminator is still quieted. A live check (PMR446, a station
+  //      +6-11 dB over the floor, the squelch at the floor + 8 dB) saw 31 closures in a 26 s
+  //      transmission, 22 of them shorter than the hang time. Closures in 10 s, and the tail after
+  //      the carrier goes off (where it was open then); the carrier at the floor + 10 dB.
+  //      Main: narrow 15-30 closures in 10 s, tails 34-65 ms; full input 30-130 closures, 4-9 ms.
+  {
+    struct Fade { std::vector<double> w, ph; };
+    auto fader = [](double fd, unsigned seed) { Fade f; std::mt19937 g(seed * 7919 + 13); std::uniform_real_distribution<double> u(0, 2 * M_PI);
+      const double th = u(g); for (int i = 0; i < 16; i++) { f.w.push_back(2 * M_PI * fd * cos((2 * M_PI * i + th) / 16)); f.ph.push_back(u(g)); } return f; };
+    auto gain = [](const Fade& f, double t) { std::complex<double> s = 0; for (int i = 0; i < 16; i++) s += std::polar(1.0, f.w[i] * t + f.ph[i]); return s * 0.25; };
+    // closures while the carrier is on (after it first opened), and the tail; carrier from 0.3 s
+    // for txSecs; fs 240 kS/s or 1.92 MS/s, 8192 samples per chunk as the engine
+    auto run = [&](double fs, double a, float sq, double fd, unsigned seed, double txSecs, int& closures, double& tailMs) {
+      const double off = fs < 1e6 ? 40000 : 250000; const int ch = 8192;
+      AudioOut ao; AnalogRx rx(ao); rx.setInputRate((int)fs); rx.setOffset(off); rx.setDemod(Demod::NFM, 12500); rx.setSquelch(sq);
+      std::mt19937 rng(seed); std::normal_distribution<float> nd(0, 1.f); std::vector<uint8_t> b(2 * ch); Fade f = fader(fd, seed);
+      const double t0 = 0.3 + (seed % 7) / 7.0 * ch / fs, t1 = t0 + txSecs; double ph = 0; std::complex<double> h = 0;
+      bool last = false, opened = false, openAtEnd = false; closures = 0; tailMs = -1;
+      for (long i0 = 0; i0 < (long)((t1 + 0.4) * fs); i0 += ch) {
+        for (int i = 0; i < ch; i++) { const double t = (i0 + i) / fs; std::complex<double> s = 0;
+          if (t >= t0 && t < t1) { const double tt = t - t0, env = 0.6 + 0.4 * sin(2 * M_PI * 3.7 * tt);
+            const double dev = 500 * sin(2 * M_PI * 110.9 * tt) + env * (1300 * sin(2 * M_PI * 520 * tt) + 800 * sin(2 * M_PI * 1130 * tt + 1) + 400 * sin(2 * M_PI * 2210 * tt + 2));
+            ph += 2 * M_PI * (off + dev) / fs; if ((i & 7) == 0) h = gain(f, tt); s = a * h * std::polar(1.0, ph); }
+          b[2*i] = std::clamp((int)lrint(127.4 + s.real() + nd(rng)), 0, 255); b[2*i+1] = std::clamp((int)lrint(127.4 + s.imag() + nd(rng)), 0, 255); }
+        rx.onSamples(b.data(), 2 * ch);
+        const double t = (i0 + ch) / fs; const bool o = rx.squelchOpen();
+        if (t > t0 && t <= t1) { if (o) opened = true; if (opened && last && !o) closures++; }
+        if (t > t1 && t <= t1 + (double)ch / fs) openAtEnd = o;
+        if (t > t1 && openAtEnd && tailMs < 0 && !o) tailMs = (t - t1) * 1000;
+        last = o;
+      }
+      if (openAtEnd && tailMs < 0) tailMs = 400; };
+    for (double fs : {240000.0, 1920000.0}) {
+      const bool full = fs > 1e6;
+      // floor and the amplitude of a steady carrier 10 dB over it
+      auto level = [&](double a) { AudioOut ao; AnalogRx rx(ao); rx.setInputRate((int)fs); rx.setOffset(full ? 250000 : 40000); rx.setDemod(Demod::NFM, 12500);
+        std::mt19937 g(9); std::normal_distribution<float> nd(0, 1.f); std::vector<uint8_t> bb(16384); double ph = 0, acc = 0; int c = 0;
+        for (int it = 0; it < (full ? 120 : 30); it++) { for (int i = 0; i < 8192; i++) { ph += 2 * M_PI * (full ? 250000 : 40000) / fs;
+            bb[2*i] = std::clamp((int)lrint(127.4 + a * cos(ph) + nd(g)), 0, 255); bb[2*i+1] = std::clamp((int)lrint(127.4 + a * sin(ph) + nd(g)), 0, 255); }
+          rx.onSamples(bb.data(), 16384); if (it > (full ? 24 : 6)) { acc += rx.signalDb(); c++; } }
+        return acc / c; };
+      const double fl = level(0); double aDb = 0;
+      for (int it = 0; it < 6; it++) aDb += fl + 10 - level(std::pow(10.0, aDb / 20));
+      const double a0 = std::pow(10.0, aDb / 20);
+      int worstClosures = 0; double worstTail = 0;
+      for (double thr : {5.0, 8.0}) for (double fd : full ? std::vector<double>{5, 20} : std::vector<double>{2, 5, 20}) {
+        int cl = 0, n; double tl;
+        for (unsigned seed = 1; seed <= 2; seed++) { run(fs, a0, (float)(fl + thr), fd, seed, full ? 5.0 : 10.0, n, tl); cl += n; }
+        if (!full) cl /= 2;  // per 10 s
+        double t = 0; for (unsigned seed = 11; seed <= (full ? 13u : 16u); seed++) { run(fs, a0, (float)(fl + thr), fd, seed, 0.8, n, tl); t = std::max(t, tl); }
+        printf("Squelch NFM %s input, carrier floor+10 dB in Rayleigh fading %2.0f Hz, threshold floor+%.0f: %2d closures in 10 s, tail at most %3.0f ms\n", full ? "full  " : "narrow", fd, thr, cl, t);
+        worstClosures = std::max(worstClosures, cl); worstTail = std::max(worstTail, t);
+      }
+      if (worstClosures > 10 || worstTail > 110) { printf("FAIL Rauschsperre NFM bei schnellem Schwund (%s): %d Schliessungen in 10 s, Nachlauf %.0f ms\n", full ? "voller Eingang" : "schmaler Eingang", worstClosures, worstTail); g_fail++; }
+      else printf("OK   Rauschsperre NFM hält bei schnellem Schwund (%s), Nachlauf höchstens %.0f ms\n", full ? "voller Eingang" : "schmaler Eingang", worstTail);
     }
   }
   // ---- filter width 0 in a narrow mode (a stored or imported value): audio must stay finite
