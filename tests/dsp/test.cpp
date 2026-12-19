@@ -209,7 +209,10 @@ int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
   //      +6-11 dB over the floor, the squelch at the floor + 8 dB) saw 31 closures in a 26 s
   //      transmission, 22 of them shorter than the hang time. Closures in 10 s, and the tail after
   //      the carrier goes off (where it was open then); the carrier at the floor + 10 dB.
-  //      Main: narrow 15-30 closures in 10 s, tails 34-65 ms; full input 30-130 closures, 4-9 ms.
+  //      Main (macOS): narrow 5-27 closures in 10 s, tails 51-65 ms; full input 38-155 closures,
+  //      7 ms. Now (macOS / Linux CI): narrow 0-4 closures, tails 65-95 / 65-90 ms; full input 0-4,
+  //      58-92 / 92 ms. A tail can reach about 100 ms: the rest of the window holding the end, then
+  //      the two windows without quieting (the bound leaves room for that, not more).
   {
     struct Fade { std::vector<double> w, ph; };
     auto fader = [](double fd, unsigned seed) { Fade f; std::mt19937 g(seed * 7919 + 13); std::uniform_real_distribution<double> u(0, 2 * M_PI);
@@ -260,6 +263,73 @@ int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
       }
       if (worstClosures > 10 || worstTail > 110) { printf("FAIL Rauschsperre NFM bei schnellem Schwund (%s): %d Schliessungen in 10 s, Nachlauf %.0f ms\n", full ? "voller Eingang" : "schmaler Eingang", worstClosures, worstTail); g_fail++; }
       else printf("OK   Rauschsperre NFM hält bei schnellem Schwund (%s), Nachlauf höchstens %.0f ms\n", full ? "voller Eingang" : "schmaler Eingang", worstTail);
+    }
+  }
+  // ---- NFM: a weak call that starts in a fade, and a retune or mode switch with the squelch open.
+  //      The windows of discriminator noise counted before the carrier must not close it in its
+  //      first syllable (on the full input main closed it 4 times in 4 runs on the detector's stale
+  //      result, a first version of this rule twice; on the narrow input the opening block already
+  //      fills a window, so it does not show there); a retune away closes, a
+  //      retune back or a switch to AM and back opens again and holds. Steady levels, FM as above.
+  {
+    for (double fs : {240000.0, 1920000.0}) {
+      const bool full = fs > 1e6; const double off = full ? 250000 : 40000; const int ch = 8192;
+      AudioOut ao0; AnalogRx probe(ao0);  // floor and amplitude for a level over it
+      auto level = [&](double a) { AudioOut ao; AnalogRx rx(ao); rx.setInputRate((int)fs); rx.setOffset(off); rx.setDemod(Demod::NFM, 12500);
+        std::mt19937 g(9); std::normal_distribution<float> nd(0, 1.f); std::vector<uint8_t> bb(2 * ch); double ph = 0, acc = 0; int c = 0;
+        for (int it = 0; it < (full ? 120 : 30); it++) { for (int i = 0; i < ch; i++) { ph += 2 * M_PI * off / fs;
+            bb[2*i] = std::clamp((int)lrint(127.4 + a * cos(ph) + nd(g)), 0, 255); bb[2*i+1] = std::clamp((int)lrint(127.4 + a * sin(ph) + nd(g)), 0, 255); }
+          rx.onSamples(bb.data(), 2 * ch); if (it > (full ? 24 : 6)) { acc += rx.signalDb(); c++; } }
+        return acc / c; };
+      const double fl = level(0);
+      auto amp = [&](double over) { double aDb = 0; for (int it = 0; it < 6; it++) aDb += fl + over - level(std::pow(10.0, aDb / 20)); return std::pow(10.0, aDb / 20); };
+      const double aHi = amp(12), aDip = amp(6);
+      // stream: amplitude by time, actions at times; returns the squelch per chunk
+      auto stream = [&](AnalogRx& rx, double secs, auto ampAt, auto act, unsigned seed) {
+        std::mt19937 rng(seed); std::normal_distribution<float> nd(0, 1.f); std::vector<uint8_t> b(2 * ch); double ph = 0; std::vector<std::pair<double, bool>> tr;
+        for (long i0 = 0; i0 < (long)(secs * fs); i0 += ch) {
+          act((double)i0 / fs);
+          for (int i = 0; i < ch; i++) { const double t = (i0 + i) / fs, a = ampAt(t);
+            const double dev = 500 * sin(2 * M_PI * 110.9 * t) + 1300 * sin(2 * M_PI * 520 * t) + 800 * sin(2 * M_PI * 1130 * t + 1);
+            ph += 2 * M_PI * (off + (a > 0 ? dev : 0)) / fs;
+            b[2*i] = std::clamp((int)lrint(127.4 + a * cos(ph) + nd(rng)), 0, 255); b[2*i+1] = std::clamp((int)lrint(127.4 + a * sin(ph) + nd(rng)), 0, 255); }
+          rx.onSamples(b.data(), 2 * ch); tr.push_back({(double)(i0 + ch) / fs, rx.squelchOpen()});
+        }
+        return tr; };
+      auto closuresAfterOpen = [](const std::vector<std::pair<double, bool>>& tr, double from, double to, double& openedAt) {
+        int n = 0; bool last = false; openedAt = -1;
+        for (auto& [t, o] : tr) { if (t <= from || t > to) { last = o; continue; } if (o && openedAt < 0) openedAt = t; if (openedAt >= 0 && last && !o) n++; last = o; }
+        return n; };
+      // a call opens at the floor + 12 dB for 12 ms (40 ms on the narrow input: a block), dips to the
+      // floor + 6 dB (under the close threshold, floor + 7.5) for 120 ms, then goes on at + 12 dB;
+      // threshold floor + 9
+      int startClosed = 0; double op = 0;
+      for (unsigned seed = 1; seed <= 4; seed++) {
+        AudioOut ao; AnalogRx rx(ao); rx.setInputRate((int)fs); rx.setOffset(off); rx.setDemod(Demod::NFM, 12500); rx.setSquelch((float)(fl + 9));
+        const double t0 = 1.0 + seed * 0.0011;
+        const double burst = full ? 0.012 : 0.04;
+        auto tr = stream(rx, 2.0, [&](double t) { return t < t0 ? 0.0 : t < t0 + burst ? aHi : t < t0 + burst + 0.12 ? aDip : aHi; }, [](double) {}, seed);
+        startClosed += closuresAfterOpen(tr, t0, 1.9, op);
+      }
+      // retune with the squelch open: away to an empty channel (60 kHz off), then back; then AM and back
+      double tailAway = -1, reopen = -1, reopenMode = -1; int afterBack = 0, afterMode = 0;
+      {
+        AudioOut ao; AnalogRx rx(ao); rx.setInputRate((int)fs); rx.setOffset(off); rx.setDemod(Demod::NFM, 12500); rx.setSquelch((float)(fl + 9));
+        auto tr = stream(rx, 4.0, [&](double t) { return t >= 0.3 ? aHi : 0.0; }, [&](double t) {
+            static thread_local int st = 0; if (t < 0.01) st = 0;
+            if (st == 0 && t >= 1.0) { rx.setOffset(off + 60000); st = 1; }
+            if (st == 1 && t >= 1.6) { rx.setOffset(off); st = 2; }
+            if (st == 2 && t >= 2.6) { rx.setDemod(Demod::AM, 8000); st = 3; }
+            if (st == 3 && t >= 2.8) { rx.setDemod(Demod::NFM, 12500); st = 4; } }, 5);
+        for (auto& [t, o] : tr) if (t > 1.0 && t < 1.6 && !o && tailAway < 0) tailAway = (t - 1.0) * 1000;
+        afterBack = closuresAfterOpen(tr, 1.6, 2.6, reopen); reopen = reopen < 0 ? 1e3 : (reopen - 1.6) * 1000;
+        afterMode = closuresAfterOpen(tr, 2.8, 4.0, reopenMode); reopenMode = reopenMode < 0 ? 1e3 : (reopenMode - 2.8) * 1000;
+      }
+      printf("Squelch NFM %s input: a call that starts in a 120 ms fade %d closures in 4 runs; retune away closed after %.0f ms, back open after %.0f ms with %d closures in 1 s, AM and back open after %.0f ms with %d closures\n",
+             full ? "full" : "narrow", startClosed, tailAway, reopen, afterBack, reopenMode, afterMode);
+      if (startClosed > 0 || tailAway < 0 || tailAway > 110 || reopen > 110 || afterBack > 0 || reopenMode > 110 || afterMode > 0) {
+        printf("FAIL Rauschsperre NFM (%s): Anfang im Schwund, Umstimmen oder Wechsel der Betriebsart\n", full ? "voller Eingang" : "schmaler Eingang"); g_fail++; }
+      else printf("OK   Rauschsperre NFM (%s): Anfang im Schwund hält, nach Umstimmen und Betriebsartwechsel richtig\n", full ? "voller Eingang" : "schmaler Eingang");
     }
   }
   // ---- filter width 0 in a narrow mode (a stored or imported value): audio must stay finite

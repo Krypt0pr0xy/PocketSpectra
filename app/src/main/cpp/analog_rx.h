@@ -367,9 +367,13 @@ private:
     static constexpr int64_t kSqHang = kAudioRate / 5;  // squelch hang time, 200 ms
     static constexpr float kSqDropDb = 8.f;  // this far under the close threshold: carrier gone
     static constexpr float kSqStepDb = 5.f;  // AM: this far under the recent level: carrier gone
-    // NFM: the discriminator noise above 8 kHz in windows of kSqWin (sqNoiseWindow). A window under
-    // kSqNoiseDb of quieting holds no carrier; kSqGoneWins of them in a row, or one with the level
-    // kSqStepNfmDb under its recent level, mean the carrier is gone
+    // NFM: the discriminator noise above 8 kHz in windows of kSqWin (sqNoiseWindow). Noise alone
+    // reads 0-1 dB of quieting, a carrier more; a window under kSqNoiseDb counts as no carrier.
+    // That is not absolute: heavy over-deviation cuts the quieting of even a strong carrier (7.5 kHz
+    // in the 12.5 kHz filter: 5-9 dB with a 1-3 kHz tone in the host model, near 2 dB in another
+    // check), so such a signal may close at a dip after 67 ms instead of 0.2 s. No regression: the
+    // 5 dB step closed it at once before. kSqGoneWins such windows in a row, or one
+    // with the level kSqStepNfmDb under its recent level, mean the carrier is gone
     static constexpr int kSqWin = kAudioRate / 30;  // 33 ms
     static constexpr float kSqNoiseDb = 2.f;
     static constexpr int kSqGoneWins = 2;

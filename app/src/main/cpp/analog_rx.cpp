@@ -613,7 +613,15 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     float sq = squelchDb_.load();
     bool open = sqOpen_.load();
     if (!open) {
-        if (db > sq + 1.5f) { open = true; sqBelow_ = 0; sqRef_ = db; }
+        if (db > sq + 1.5f) {
+            open = true;
+            sqBelow_ = 0;
+            sqRef_ = db;
+            // the windows so far held the noise before the carrier: start counting afresh, or a
+            // call that begins in a fade would close in its first syllable
+            sqHf_ = 0;
+            sqHfN_ = sqNoiseWins_ = 0;
+        }
     } else {
         if (db >= sq - 1.5f) {
             sqBelow_ = 0;
