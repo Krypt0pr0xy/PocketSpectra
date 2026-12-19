@@ -140,6 +140,29 @@ void AnalogRx::resetDetector() {
     SignalDetector::Kind k = demod_ == Demod::NFM ? SignalDetector::kFm
         : (demod_ == Demod::AM || demod_ == Demod::SAM) ? SignalDetector::kAm : SignalDetector::kNone;
     det_.reset(k, bandwidth_);
+    sqPrev_ = {0, 0};
+    sqLp_ = sqHf_ = 0;
+    sqHfN_ = sqNoiseWins_ = 0;
+}
+
+// NFM squelch: the discriminator noise above 8 kHz of the channel samples, as the signal detector
+// measures it, but over windows of kSqWin and before the squelch decides on the block (the
+// detector's 50 ms blocks would come up to a block late). Noise alone gives 0-1 dB of quieting.
+void AnalogRx::sqNoiseWindow(size_t m) {
+    for (size_t i = 0; i < m; i++) {
+        const cf d = nar_[i] * std::conj(sqPrev_);
+        sqPrev_ = nar_[i];
+        float hz = fastAtan2(d.imag(), d.real()) * (kAudioRate / (2 * kPi));
+        if (!std::isfinite(hz)) hz = 0.f;
+        sqLp_ += 0.65f * (hz - sqLp_);  // 8 kHz lowpass: the rest is the noise above it
+        sqHf_ += (hz - sqLp_) * (hz - sqLp_);
+    }
+    sqHfN_ += (int)m;
+    if (sqHfN_ < kSqWin) return;
+    const float quiet = 20.f * std::log10(0.3f * std::max(bandwidth_, 1000) / 2.f / (std::sqrt(sqHf_ / sqHfN_) + 1e-3f));
+    sqNoiseWins_ = quiet < kSqNoiseDb ? sqNoiseWins_ + 1 : 0;
+    sqHf_ = 0;
+    sqHfN_ = 0;
 }
 
 void AnalogRx::resetCarrier() {
@@ -569,22 +592,36 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     }
     float db = 10.f * std::log10(p / std::max<size_t>(m, 1) + 1e-12f);
     signalDb_.store(db);
+    if (demod_ == Demod::NFM) sqNoiseWindow(m);
     afcUpdate(m);
     if (vdl2On_.load(std::memory_order_relaxed)) vdl2.feed(nar_.data(), m);
     if (iqSink_) iqSink_(nar_.data(), m);
 
-    // squelch with 3 dB hysteresis and, in NFM, AM and AM-Sync, a hang time: a slow dip under the
+    // squelch with 3 dB hysteresis and, in NFM, AM and AM-Sync, a hang time: a dip under the
     // threshold (a carrier fading as its source moves) closes only once it lasted kSqHang. Only
-    // where the signal detector can tell a carrier from noise: with a threshold close to the noise
-    // floor, noise alone crosses it again and again and would keep a hang from ever ending. A
-    // carrier that is gone closes at once, so the tail after a transmission stays as it was: the
-    // detector's last 50 ms show no carrier (quality under 0.5), the level falls kSqStepDb or more
-    // under its own recent level (sqRef_, ~150 ms) in a block or two, or lies kSqDropDb under the
-    // threshold. USB, LSB, CW and DSB close at the first block under the threshold, as before.
+    // where the carrier can be told from noise: with a threshold close to the noise floor, noise
+    // alone crosses it again and again and would keep a hang from ever ending. A carrier that is
+    // gone closes at once, so the tail after a transmission stays about as it was: the level lies
+    // kSqDropDb under the threshold, or
+    //   NFM: the discriminator noise shows no quieting for kSqGoneWins windows (67 ms), or for one
+    //        with the level kSqStepNfmDb under its own recent level (sqRef_, ~150 ms). A level step
+    //        alone is no proof there: a weak carrier fading fast (Rayleigh, walking or driving at
+    //        446 MHz) drops 5 dB and more in a block, yet still quiets the discriminator;
+    //   AM, AM-Sync: the detector's last 50 ms show no carrier (quality under 0.5), or the level
+    //        falls kSqStepDb or more under its own recent level in a block or two.
+    // USB, LSB, CW and DSB close at the first block under the threshold, as before.
     float sq = squelchDb_.load();
     bool open = sqOpen_.load();
     if (!open) {
-        if (db > sq + 1.5f) { open = true; sqBelow_ = 0; sqRef_ = db; }
+        if (db > sq + 1.5f) {
+            open = true;
+            sqBelow_ = 0;
+            sqRef_ = db;
+            // the windows so far held the noise before the carrier: start counting afresh, or a
+            // call that begins in a fade would close in its first syllable
+            sqHf_ = 0;
+            sqHfN_ = sqNoiseWins_ = 0;
+        }
     } else {
         if (db >= sq - 1.5f) {
             sqBelow_ = 0;
@@ -592,7 +629,11 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
             open = false;
         } else {
             sqBelow_ += (int64_t)m;
-            const bool gone = det_.quality() < 0.5f || db < sqRef_ - kSqStepDb || db < sq - 1.5f - kSqDropDb;
+            bool gone = db < sq - 1.5f - kSqDropDb;
+            if (demod_ == Demod::NFM)
+                gone = gone || sqNoiseWins_ >= kSqGoneWins || (sqNoiseWins_ >= 1 && db < sqRef_ - kSqStepNfmDb);
+            else
+                gone = gone || det_.quality() < 0.5f || db < sqRef_ - kSqStepDb;
             if (gone || sqBelow_ >= kSqHang) open = false;
         }
         sqRef_ += (float)m / ((float)m + 0.15f * kAudioRate) * (db - sqRef_);
