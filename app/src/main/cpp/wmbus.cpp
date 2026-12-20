@@ -51,6 +51,10 @@ double WmbusRx::noiseBandwidth() const {
 }
 
 void WmbusRx::reset() {
+    // the raw samples of the last block too
+    std::fill(conv_.begin(), conv_.end(), cf(0, 0));
+    std::fill(mix_.begin(), mix_.end(), cf(0, 0));
+    std::fill(base_.begin(), base_.end(), cf(0, 0));
     dec_.reset();
     last_ = cf(0, 0);
     std::fill(d_, d_ + kSpc, 0.f);

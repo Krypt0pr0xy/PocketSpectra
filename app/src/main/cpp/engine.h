@@ -224,6 +224,7 @@ private:
     std::atomic<uint64_t> overrun_{0};
     // read without mtx_ by mode(), centerFrequency(), sampleRate() (poll loop, recorder)
     std::atomic<Mode> mode_{Mode::Idle};
+    std::atomic<Mode> modeTarget_{Mode::Idle};  // the mode the last setMode() or close() goes to (set before the lock)
     std::atomic<int64_t> center_{100000000};
     int64_t analogTuned_ = 0;
     std::vector<std::pair<double, float>> calFixed_;  // under mtx_, see setFactoryTable()

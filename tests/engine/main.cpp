@@ -10,6 +10,7 @@
 #include <thread>
 #include <unistd.h>
 #include "engine.h"
+#include "wmbus_tx.h"
 #include "rtl-sdr.h"
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -464,6 +465,32 @@ static void tunerFilterTuningTests(Engine& e) {
         e.analogTune(150000000);
         CHECK(fake::lastBw == 900000, "tuner filter after a retune of the stick: %lld (900 kHz again)", (long long)fake::lastBw.load());
     }
+}
+
+// Wireless M-Bus and a lost stick: close() (the app calls it before it goes idle) leaves nothing of
+// a telegram cut off in the middle in the recogniser. The stick stalls, so the recogniser is fed
+// here alone: the first 60 octets of a long telegram.
+static void wmbusCloseTest(Engine& e) {
+    fake::stall = false;
+    CHECK(e.open(stickFd()) > 0, "wmbus close: open");
+    e.setHwFrequency(WmbusRx::kCenterHz);
+    e.setMode(Mode::Wmbus);
+    std::this_thread::sleep_for(milliseconds(300));
+    fake::stall = true;
+    std::this_thread::sleep_for(milliseconds(300));  // the ring runs empty
+    std::mt19937 rng(5);
+    wtx::Air air;
+    wtx::setSnr(air, 30);
+    std::vector<wtx::cf> x;
+    wtx::noise(x, air, 0.3, rng);
+    const size_t start = x.size();
+    wtx::transmit(x, wtx::modeC(wtx::formatB(wtx::randomMeter(rng), wtx::randomData(rng, 200)), true), air, 0, rng);
+    x.resize(start + (size_t)(32 + 32 + 60 * 8) * 12);
+    for (size_t i = 0; i < x.size(); i += 16384) e.wmbus.process(x.data() + i, std::min<size_t>(16384, x.size() - i));
+    const bool caught = !e.wmbus.readersClear();
+    e.close();
+    CHECK(caught && e.wmbus.readersClear(), "wmbus close: a telegram cut off by close() leaves the readers empty (caught mid-telegram %d)", (int)caught);
+    fake::stall = false;
 }
 
 // Raw recording of the stick, then playing the file back as the sample source; WAV header.
@@ -1062,6 +1089,7 @@ int main(int argc, char** argv) {
 
     // 8) recordings and playback
     recordingTests(e, fifo);
+    wmbusCloseTest(e);
     stalledRecordingTest(fifo);
     wavPositionUnknownTest(fifo);
     unlink(fifo);

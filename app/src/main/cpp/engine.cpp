@@ -116,8 +116,8 @@ bool Engine::recordIq(const std::string& path) {
         return true;
     }
     // Wireless M-Bus: a raw recording would hold every meter's identity, which the recogniser never
-    // hands out (wmbus.h); no recording in that mode
-    if (mode_.load() == Mode::Wmbus) {
+    // hands out (wmbus.h); no recording in that mode, nor while a change to it waits for the lock
+    if (mode_.load() == Mode::Wmbus || (!locked && modeTarget_.load() == Mode::Wmbus)) {
         LOGI("raw recording refused: Wireless M-Bus");
         return false;
     }
@@ -170,7 +170,9 @@ int Engine::attach(std::unique_ptr<SdrDevice> d) {
 // Stops everything and releases the stick; safe to call repeatedly.
 void Engine::close() {
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
+    modeTarget_ = Mode::Idle;
     stopStream();
+    wmbus.reset();  // a telegram cut off by a lost stick: nothing of it stays in the recogniser
     iqRec.stop();  // a raw recording belongs to one stick and one sample rate
     rawRec_ = false;
     dab.shutdown();
@@ -571,6 +573,7 @@ void Engine::setAnalogNarrow(bool on, bool restart) {
 }
 
 void Engine::setMode(Mode m) {
+    modeTarget_ = m;  // before the lock: recordIq() without the lock sees where the change goes
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     stopStream();
     // a telegram cut off by leaving the mode: nothing of it stays in the recogniser
