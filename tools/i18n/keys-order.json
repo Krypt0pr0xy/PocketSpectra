@@ -6862,5 +6862,41 @@
 [
 "Ohne laufenden Decoder bleibt der Ton offen.",
 "ui/ToneSignalsPanel.kt:106"
+],
+[
+"Erkennt Datenfunk mit 4800 bit/s und HDLC-Rahmen auf einem 12,5-kHz-Kanal und zählt die Rahmen. Liest keine Inhalte und keine Adressen.",
+"ui/Hdlc4800Screen.kt:53"
+],
+[
+"HDLC-4800-Daten (NRZI, X.25-FCS)",
+"ui/Hdlc4800Screen.kt:60"
+],
+[
+"Keine HDLC-4800-Daten",
+"ui/Hdlc4800Screen.kt:61"
+],
+[
+"Rahmen mit gültiger FCS",
+"ui/Hdlc4800Screen.kt:93"
+],
+[
+"Rahmen pro Sekunde",
+"ui/Hdlc4800Screen.kt:94"
+],
+[
+"Länge in Oktetten (mit FCS)",
+"ui/Hdlc4800Screen.kt:97"
+],
+[
+"Zeitraster",
+"ui/Hdlc4800Screen.kt:98"
+],
+[
+"kein festes Raster",
+"ui/Hdlc4800Screen.kt:98"
+],
+[
+"HDLC-4800-Daten, vereinzelte Rahmen",
+"ui/Hdlc4800Screen.kt:61"
 ]
 ]

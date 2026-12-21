@@ -231,6 +231,7 @@ object AutoRecorder {
         Function.TETRAPOL -> "Tetrapol"
         Function.P25 -> "P25"
         Function.MPT1327 -> "MPT1327"
+        Function.HDLC4800 -> "HDLC 4800"
         Function.IDLE -> "-"
     }
 
@@ -456,7 +457,7 @@ object AutoRecorder {
             Function.FAX -> { f?.let { Radio.setFax(it) }; Radio.startFax() }
             Function.RTTY -> { f?.let { Radio.setRtty(Radio.rttySettings.value.copy(freq = it)) }; Radio.startRtty() }
             Function.DCF77 -> Radio.startDcf77()
-            Function.WXSAT, Function.LRPT, Function.IDLE -> {}
+            Function.WXSAT, Function.LRPT, Function.HDLC4800, Function.IDLE -> {}
         }
         return s.fn
     }

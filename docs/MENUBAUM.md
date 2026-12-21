@@ -113,6 +113,9 @@ Aufbau der App (1.18.6). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - MPT1327
       - Kanalanzeige · Frequenz in 12,5-kHz-Schritten
       - Spektrum: Tippen, Ziehen
+    - HDLC 4800
+      - Zähler · Frequenz in 12,5-kHz-Schritten
+      - Spektrum: Tippen, Ziehen
   - **Extras**
     - Bandplan
     - Antennen-Rechner

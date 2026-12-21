@@ -68,7 +68,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327 }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, HDLC4800 }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -342,6 +342,8 @@ object Radio : UsbConnector.Listener {
         private set
     lateinit var mpt1327: Mpt1327Runner
         private set
+    lateinit var hdlc4800: Hdlc4800Runner
+        private set
     lateinit var voice: DigitalVoiceRunner
         private set
     lateinit var pager: PagerRunner
@@ -537,6 +539,7 @@ object Radio : UsbConnector.Listener {
         tetrapol = TetrapolRunner(scope)
         p25 = P25Runner(scope)
         mpt1327 = Mpt1327Runner(scope)
+        hdlc4800 = Hdlc4800Runner(scope)
         voice = DigitalVoiceRunner(scope)
         pager = PagerRunner(app)
         toneSignals = ToneSignalRunner { ToolProcess(app, "multimon") }
@@ -583,6 +586,7 @@ object Radio : UsbConnector.Listener {
         _p25Freq.value = prefs.p25Freq
         _p25Raster.value = if (prefs.p25Raster == 6_250) 6_250 else 12_500
         _mpt1327Freq.value = prefs.mpt1327Freq
+        _hdlc4800Freq.value = prefs.hdlc4800Freq
         _voiceFreq.value = prefs.voiceFreq
         _voiceBw.value = prefs.voiceBw
         _voiceSquelch.value = prefs.voiceSquelch
@@ -700,6 +704,7 @@ object Radio : UsbConnector.Listener {
                 Function.TETRAPOL -> startTetrapol()
                 Function.P25 -> startP25()
                 Function.MPT1327 -> startMpt1327()
+                Function.HDLC4800 -> startHdlc4800()
                 Function.IDLE -> {}
             }
         }
@@ -947,7 +952,7 @@ object Radio : UsbConnector.Listener {
      * itself (DCF77), always on for the sondes, the radio's switch otherwise.
      */
     private fun afcFor(f: Function): Boolean = when (f) {
-        Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.MPT1327, Function.DCF77 -> false
+        Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.MPT1327, Function.HDLC4800, Function.DCF77 -> false
         Function.SONDE -> true
         else -> _analog.value.afc
     }
@@ -1079,6 +1084,7 @@ object Radio : UsbConnector.Listener {
         Function.TETRAPOL -> _tetrapolFreq.value
         Function.P25 -> _p25Freq.value
         Function.MPT1327 -> _mpt1327Freq.value
+        Function.HDLC4800 -> _hdlc4800Freq.value
     }
 
     /** Records the raw samples of the running function (cu8 with metadata in the file name). */
@@ -1095,6 +1101,7 @@ object Radio : UsbConnector.Listener {
             Function.TETRAPOL -> _tetrapolFreq.value
             Function.P25 -> _p25Freq.value
             Function.MPT1327 -> _mpt1327Freq.value
+            Function.HDLC4800 -> _hdlc4800Freq.value
             Function.DIGIVOICE -> _voiceFreq.value
             Function.FT8 -> _ft8Freq.value
             Function.ISM -> _ismFreq.value
@@ -1331,6 +1338,11 @@ object Radio : UsbConnector.Listener {
                 Engine.setAudioMuted(false)
                 Engine.setAfc(_analog.value.afc)
             }
+            Function.HDLC4800 -> {
+                hdlc4800.stop()
+                Engine.setAudioMuted(false)
+                Engine.setAfc(_analog.value.afc)
+            }
             else -> {}
         }
         stopRecordings()  // the sample rate changes, a raw recording would become unusable
@@ -1371,6 +1383,7 @@ object Radio : UsbConnector.Listener {
                 Function.TETRAPOL -> NativeSdr.MODE_ANALOG
                 Function.P25 -> NativeSdr.MODE_ANALOG
                 Function.MPT1327 -> NativeSdr.MODE_ANALOG
+                Function.HDLC4800 -> NativeSdr.MODE_ANALOG
             },
         )
         if (f == Function.IDLE) {
@@ -1567,7 +1580,7 @@ object Radio : UsbConnector.Listener {
      */
     private fun currentSnr(): Float? = when (_function.value) {
         Function.RADIO, Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.DCF77, Function.WXSAT, Function.APRS, Function.SONDE,
-        Function.VDL2, Function.DIGIVOICE, Function.FT8, Function.TETRA, Function.TETRAPOL, Function.P25, Function.MPT1327 -> Engine.channelSnr().takeIf { !it.isNaN() }
+        Function.VDL2, Function.DIGIVOICE, Function.FT8, Function.TETRA, Function.TETRAPOL, Function.P25, Function.MPT1327, Function.HDLC4800 -> Engine.channelSnr().takeIf { !it.isNaN() }
         Function.DAB -> _dab.value.takeIf { it.sync }?.snr
         Function.ADSB -> adsb.snr.value?.toFloat()
         // no channel measurement of their own: the strongest line of the spectrum over its noise floor
@@ -1664,6 +1677,7 @@ object Radio : UsbConnector.Listener {
         Function.TETRAPOL -> "Tetrapol · ${formatMhz(_tetrapolFreq.value, 4)}"
         Function.P25 -> "P25 · ${formatMhz(_p25Freq.value, 4)}"
         Function.MPT1327 -> "MPT1327 · ${formatMhz(_mpt1327Freq.value, 4)}"
+        Function.HDLC4800 -> "HDLC 4800 · ${formatMhz(_hdlc4800Freq.value, 4)}"
         Function.IDLE -> tr("Gestoppt")
     }
 
@@ -3843,6 +3857,32 @@ object Radio : UsbConnector.Listener {
         Engine.setAfc(false)
         tuneShown(_mpt1327Freq.value)
         mpt1327.start()
+        RadioService.refresh(app)
+    }
+
+    // ------------------------------------------------------------------ HDLC 4800 data (own recogniser, counts only)
+
+    private val _hdlc4800Freq = MutableStateFlow(424_000_000L)
+    /** Tuned channel of the HDLC 4800 data recogniser. */
+    val hdlc4800Freq: StateFlow<Long> = _hdlc4800Freq
+
+    /** HDLC 4800 channel; restarts the recogniser if running. */
+    fun setHdlc4800Freq(hz: Long) {
+        _hdlc4800Freq.value = hz
+        prefs.hdlc4800Freq = hz
+        if (_function.value == Function.HDLC4800) startHdlc4800()
+    }
+
+    /** NFM 12.5 kHz channel filter with the 4800 bit/s HDLC recogniser on the complex samples; no AFC, no audio. */
+    fun startHdlc4800() {
+        if (!ensureDevice(Function.HDLC4800)) return
+        if (_function.value != Function.HDLC4800) switchTo(Function.HDLC4800)
+        Engine.setDemod(Demod.NFM.id, 12_500)
+        Engine.setSquelch(-200f)
+        Engine.setAudioMuted(true)
+        Engine.setAfc(false)
+        tuneShown(_hdlc4800Freq.value)
+        hdlc4800.start()
         RadioService.refresh(app)
     }
 
