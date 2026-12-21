@@ -384,6 +384,17 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio, "_mpt1327Freq", 170_012_500L)
         shot("g12i_mpt1327") { app.pocketspectra.ui.Mpt1327Screen() }
     }
+    // HDLC 4800: a recognised channel with a frame every 60 ms, counts only
+    @Test fun hdlc4800() {
+        demo(Function.HDLC4800)
+        setFlow(Radio.hdlc4800, "_stats", app.pocketspectra.sdr.Hdlc4800Stats(
+            recognised = true, modulation = app.pocketspectra.sdr.Hdlc4800Modulation.PHASE, frames = 1926, perSecond = 16.1f,
+            minOctets = 7, maxOctets = 34, gridMs = 60.0f, snrDb = 31.2f, minSnrDb = 27.0f, maxSnrDb = 35.6f,
+            lengths = List(app.pocketspectra.sdr.Hdlc4800Stats.LENGTH_BINS) { when (it) { 7 -> 11L; 10 -> 1755L; 17 -> 78L; 34 -> 74L; else -> 0L } },
+        ))
+        setFlow(Radio, "_hdlc4800Freq", 424_012_500L)
+        shot("g12j_hdlc4800") { app.pocketspectra.ui.Hdlc4800Screen() }
+    }
     @Test fun satellites() { demo(); shot("g13_satelliten") { app.pocketspectra.ui.SatelliteScreen() } }
     @Test fun ais() { demo(Function.AIS); shot("g14_ais") { app.pocketspectra.ui.AisScreen() } }
     // own-position button while the one current position is being determined, with the dot of the last fix

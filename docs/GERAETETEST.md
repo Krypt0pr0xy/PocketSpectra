@@ -28,7 +28,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **V-03** Jede Modulation einmal: UKW (WFM), Flugfunk (AM), 2 m (NFM), Kurzwelle (AM-Sync, LSB/USB)
 - [ ] **V-04** UKW-Frequenz mit NFM: Hinweis „WFM empfohlen“
 - [ ] **V-05** Squelch bei NFM und WFM über den Pegel ziehen: Ton aus, „SQUELCH“ oben; „Aus“: Ton wieder da; Squelch knapp unter einem schwankenden Signal (auch einem schwachen PMR446-Gerät, mit dem jemand geht oder fährt): bleibt offen, nach dem Ende der Sendung schliesst er ohne längeren Rauschschwanz (NFM höchstens etwa 0,1 s)
-- [ ] **V-06** PMR446 mit CTCSS-Funkgerät: gehörter Ton wird angezeigt, „Übernehmen“ öffnet nur für diesen Ton
+- [ ] **V-06** PMR446 mit CTCSS-Funkgerät: gehörter Ton wird angezeigt, „Übernehmen“ öffnet nur für diesen Ton; danach auf einen leeren Kanal (nur Rauschen) wechseln oder Radio stoppen und neu starten: kein Ton mehr angezeigt, auch nicht in der ersten Sekunde
 - [ ] **V-07** UKW: „Auto · 200 kHz“, Stereo bei starkem Sender; schwacher Sender: weich auf Mono
 - [ ] **V-08** Flugfunk AM neben der Frequenz: „AFC +… Hz“ erscheint, Ton klar
 - [ ] **V-09** NFM mit Rauschen: Rauschunterdrückung Mittel macht es leiser, Stimme bleibt
@@ -42,8 +42,9 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **V-17** Radio quer: großes Spektrum, Bedienung rechts
 - [ ] **V-18** NFM-Kanal fest: Stick läuft mit 240 kS/s (Spektrum 240 kHz breit), Ton sauber
 - [ ] **V-19** CW-Sender (z. B. Bake oder Amateurfunk auf Kurzwelle) einstellen, Morse-Decoder ein: Text und Tempo (WPM) erscheinen; neben dem Sender im Rauschen bleibt das Feld leer
-- [ ] **V-20** NFM-Kanal mit Fünftonfolge oder DTMF (z. B. Relais-Steuerung, Funkgerät mit Selektivruf), Tonsignale mit der passenden Norm ein: Folge erscheint mit Zeit und Frequenz, der Ton läuft ohne Aussetzer weiter; Frequenz wechseln oder Radio stoppen beendet die multimon-ng-Prozesse
+- [ ] **V-20** NFM-Kanal mit Fünftonfolge oder DTMF (z. B. Relais-Steuerung, Funkgerät mit Selektivruf), Tonsignale mit der passenden Norm ein: Folge erscheint mit Zeit und Frequenz (eine doppelte Ziffer wie 12245 als 12245, nicht 12E45), der Ton läuft ohne Aussetzer weiter; Frequenz wechseln oder Radio stoppen beendet die multimon-ng-Prozesse
 - [ ] **V-21** R820T-Stick (kein V4), Direct Sampling aus: 25,9 MHz einstellen, Rauschen und Linien wie auf 26,5 MHz (Stick-Mitte über etwa 26 MHz); 25,0 MHz: Hinweis „Unter … empfängt dieser Tuner nichts.“
+- [ ] **V-22** Wie V-20, dazu unter „Ton erst bei Ruf“ die Adresse (oder den DTMF-Code) eines Funkgeräts eintragen, das selbst gerufen werden kann: der Ton bleibt bei Sprache ohne Ruf stumm („Ton stumm bis Ruf …“), öffnet nach dem Ruf und schließt etwa 2 s nach dem Ende der Aussendung; eine andere Adresse öffnet nicht
 
 **Digital: DMR / dPMR / M17**
 - [ ] **D-01** DMR-Relais: Sprache verständlich, TG/ID/Farbcode angezeigt
@@ -112,6 +113,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **G-26** Tetrapol (nur wo ein Tetrapol-Netz in Reichweite ist; Bereich eingeben oder „±1 MHz“, „Suchen“): Zelle wird gefunden, Land, Netz und Zelle bleiben bei jeder Systeminformation gleich, Ablage unter 1 kHz; auf leerer Frequenz und auf TETRA-, DMR- oder Analogträgern kein Eintrag
 - [ ] **G-27** P25 (nur wo ein P25-Netz in Reichweite ist; Bereich eingeben, „Suchen“): Steuerkanal wird gefunden, NAC, WACN, System, RFSS und Station bleiben gleich, Kanalplan ergibt die eingestellte Frequenz als Steuerkanal; Sprachträger zeigen nur NAC und „Sprache“; auf leerer Frequenz kein Eintrag
 - [ ] **G-32** MPT1327 (nur wo ein MPT1327-Netz in Reichweite ist; Frequenz des Steuerkanals eingeben): „Steuerkanal eingerastet“, Systemkennung bleibt gleich, gute Codewörter steigen gleichmäßig (etwa 18 je Sekunde), kaum fehlerhafte; auf leerer Frequenz, DMR- oder Analogträgern keine guten Codewörter
+- [ ] **G-33** HDLC 4800 (nur wo ein solches Datennetz in Reichweite ist; Frequenz eingeben): „HDLC-4800-Daten (NRZI, X.25-FCS)“, Rahmen steigen gleichmäßig, bei einem Sender mit festem Takt ein Zeitraster (z. B. 60,0 ms), Längen und SNR plausibel; auf leerer Frequenz, Analog-, DMR- oder Pagerträgern keine Rahmen
 - [ ] **G-28** Spektrum in den Digitalfunktionen: Pager, DMR, TETRA, Tetrapol und P25 starten, im Spektrum neben den Träger tippen: Frequenzfeld springt dorthin (TETRA in 25-kHz-Schritten ab der eingestellten Frequenz, Tetrapol/P25 im gewählten Kanalraster), Wasserfall läuft weiter; mit dem Finger ziehen: Frequenz wandert in Rasterschritten, nach dem Loslassen gleitet die Ansicht zurück auf den Träger; während einer TETRA-Suche tippen beendet die Suche; DMR-Kanalsuche: Tippen und Ziehen tun nichts
 - [ ] **G-24** DCF77 (V4 oder V3 mit Direct Sampling, lange Drahtantenne): Träger gefunden, Sekundentakt rastet ein, nach 2–3 min bestätigte Uhrzeit wie die Handy-Uhr (±1 s); ohne Antenne keine Uhrzeit
 

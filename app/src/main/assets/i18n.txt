@@ -5049,6 +5049,60 @@ es en pausa
 fr en pause
 pt em pausa
 zh 已暂停
+@ Erkennt Datenfunk mit 4800 bit/s und HDLC-Rahmen auf einem 12,5-kHz-Kanal und zählt die Rahmen. Liest keine Inhalte und keine Adressen.
+en Recognises data radio at 4800 bit/s with HDLC frames on a 12.5 kHz channel and counts the frames. Reads no contents and no addresses.
+es Reconoce radio de datos a 4800 bit/s con tramas HDLC en un canal de 12,5 kHz y cuenta las tramas. No lee contenidos ni direcciones.
+fr Reconnaît une radio de données à 4800 bit/s avec des trames HDLC sur un canal de 12,5 kHz et compte les trames. Ne lit ni contenu ni adresses.
+pt Reconhece rádio de dados a 4800 bit/s com quadros HDLC num canal de 12,5 kHz e conta os quadros. Não lê conteúdos nem endereços.
+zh 识别 12.5 kHz 信道上 4800 bit/s 的 HDLC 帧数据电台并统计帧数。不读取内容，也不读取地址。
+@ HDLC-4800-Daten (NRZI, X.25-FCS)
+en HDLC 4800 data (NRZI, X.25 FCS)
+es Datos HDLC 4800 (NRZI, FCS X.25)
+fr Données HDLC 4800 (NRZI, FCS X.25)
+pt Dados HDLC 4800 (NRZI, FCS X.25)
+zh HDLC 4800 数据（NRZI，X.25 FCS）
+@ HDLC-4800-Daten, vereinzelte Rahmen
+en HDLC 4800 data, sparse frames
+es Datos HDLC 4800, tramas esporádicas
+fr Données HDLC 4800, trames éparses
+pt Dados HDLC 4800, quadros esparsos
+zh HDLC 4800 数据，零星帧
+@ Keine HDLC-4800-Daten
+en No HDLC 4800 data
+es Sin datos HDLC 4800
+fr Pas de données HDLC 4800
+pt Sem dados HDLC 4800
+zh 无 HDLC 4800 数据
+@ Rahmen mit gültiger FCS
+en Frames with valid FCS
+es Tramas con FCS válida
+fr Trames avec FCS valide
+pt Quadros com FCS válida
+zh FCS 有效的帧
+@ Rahmen pro Sekunde
+en Frames per second
+es Tramas por segundo
+fr Trames par seconde
+pt Quadros por segundo
+zh 每秒帧数
+@ Länge in Oktetten (mit FCS)
+en Length in octets (with FCS)
+es Longitud en octetos (con FCS)
+fr Longueur en octets (avec FCS)
+pt Comprimento em octetos (com FCS)
+zh 长度（字节，含 FCS）
+@ Zeitraster
+en Time grid
+es Retícula temporal
+fr Grille temporelle
+pt Grade temporal
+zh 时间栅格
+@ kein festes Raster
+en no fixed grid
+es sin retícula fija
+fr pas de grille fixe
+pt sem grade fixa
+zh 无固定栅格
 @ Signalanalyse
 en Signal analysis
 es Análisis de señal
@@ -8661,6 +8715,30 @@ es Borrar lista
 fr Effacer la liste
 pt Apagar lista
 zh 清除列表
+@ Ruf {0} empfangen: Ton offen
+en Call {0} received: audio open
+es Llamada {0} recibida: audio abierto
+fr Appel {0} reçu : son ouvert
+pt Chamada {0} recebida: áudio aberto
+zh 已收到呼叫 {0}：声音打开
+@ Ruf {0} kann mit den gewählten Normen nicht kommen: Ton offen
+en Call {0} cannot come in the chosen systems: audio open
+es La llamada {0} no puede llegar con los sistemas elegidos: audio abierto
+fr L’appel {0} ne peut pas venir avec les systèmes choisis : son ouvert
+pt A chamada {0} não pode chegar com os sistemas escolhidos: áudio aberto
+zh 所选制式无法收到呼叫 {0}：声音打开
+@ Ohne laufenden Decoder bleibt der Ton offen.
+en Without a running decoder the audio stays open.
+es Sin un decodificador en marcha, el audio sigue abierto.
+fr Sans décodeur en marche, le son reste ouvert.
+pt Sem um decodificador em execução, o áudio fica aberto.
+zh 没有运行中的解码器时，声音保持打开。
+@ Ton stumm bis Ruf {0}
+en Audio muted until call {0}
+es Audio silenciado hasta la llamada {0}
+fr Son coupé jusqu’à l’appel {0}
+pt Áudio mudo até a chamada {0}
+zh 静音，直到收到呼叫 {0}
 @ Wartet auf Tonfolgen. Der Ton läuft weiter.
 en Waiting for tone sequences. The audio keeps playing.
 es Esperando secuencias de tonos. El audio sigue sonando.
@@ -8679,6 +8757,18 @@ es Lee DTMF, secuencias de cinco tonos y dobles tonos junto con el audio, solo e
 fr Lit le DTMF, les séquences à cinq tons et les doubles tons en même temps que le son, en NFM seulement. Plusieurs à la fois sont possibles : ZVEI1, ZVEI2, ZVEI3 et PZVEI ont les mêmes tons de chiffres, une séquence apparaît alors sous chacun d’eux. A à F sont les tons spéciaux de la norme (p. ex. le ton de répétition).
 pt Lê DTMF, sequências de cinco tons e tons duplos junto com o áudio, apenas em NFM. É possível escolher vários ao mesmo tempo: ZVEI1, ZVEI2, ZVEI3 e PZVEI usam os mesmos tons para os dígitos, então uma sequência aparece em cada um deles. De A a F são os tons especiais da norma (por ex. o tom de repetição).
 zh 仅在 NFM 下，与声音同时解读 DTMF、五音序列和双音。可同时选择多个：ZVEI1、ZVEI2、ZVEI3 和 PZVEI 的数字音相同，同一序列会在每个所选制式下各出现一次。A 至 F 为该标准的特殊音（例如重复音）。
+@ Ton erst bei Ruf
+en Audio only on call
+es Audio solo con llamada
+fr Son seulement sur appel
+pt Áudio só com chamada
+zh 仅在呼叫时出声
+@ Eigene Adresse (z. B. 12345) oder DTMF-Code: der Ton bleibt stumm, bis diese Folge empfangen wird, und schließt 2 s nach dem Ende des Trägers wieder. Leer: Ton immer an.
+en Own address (e.g. 12345) or DTMF code: the audio stays muted until this sequence is received, and closes again 2 s after the carrier ends. Empty: audio always on.
+es Dirección propia (p. ej. 12345) o código DTMF: el audio permanece silenciado hasta que se recibe esta secuencia y se vuelve a cerrar 2 s después de que termine la portadora. Vacío: audio siempre activo.
+fr Adresse propre (p. ex. 12345) ou code DTMF : le son reste coupé jusqu’à la réception de cette séquence et se referme 2 s après la fin de la porteuse. Vide : son toujours actif.
+pt Endereço próprio (por ex. 12345) ou código DTMF: o áudio fica mudo até que esta sequência seja recebida e volta a fechar 2 s após o fim da portadora. Vazio: áudio sempre ligado.
+zh 本机地址（例如 12345）或 DTMF 码：在收到该序列之前保持静音，载波结束 2 秒后再次关闭。留空：始终出声。
 @ Squelch-Typ
 en Squelch type
 es Tipo de squelch

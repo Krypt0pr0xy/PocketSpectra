@@ -1,0 +1,36 @@
+#1710
+en Call {0} received: audio open
+es Llamada {0} recibida: audio abierto
+fr Appel {0} reçu : son ouvert
+pt Chamada {0} recebida: áudio aberto
+zh 已收到呼叫 {0}：声音打开
+#1711
+en Audio muted until call {0}
+es Audio silenciado hasta la llamada {0}
+fr Son coupé jusqu’à l’appel {0}
+pt Áudio mudo até a chamada {0}
+zh 静音，直到收到呼叫 {0}
+#1712
+en Audio only on call
+es Audio solo con llamada
+fr Son seulement sur appel
+pt Áudio só com chamada
+zh 仅在呼叫时出声
+#1713
+en Own address (e.g. 12345) or DTMF code: the audio stays muted until this sequence is received, and closes again 2 s after the carrier ends. Empty: audio always on.
+es Dirección propia (p. ej. 12345) o código DTMF: el audio permanece silenciado hasta que se recibe esta secuencia y se vuelve a cerrar 2 s después de que termine la portadora. Vacío: audio siempre activo.
+fr Adresse propre (p. ex. 12345) ou code DTMF : le son reste coupé jusqu’à la réception de cette séquence et se referme 2 s après la fin de la porteuse. Vide : son toujours actif.
+pt Endereço próprio (por ex. 12345) ou código DTMF: o áudio fica mudo até que esta sequência seja recebida e volta a fechar 2 s após o fim da portadora. Vazio: áudio sempre ligado.
+zh 本机地址（例如 12345）或 DTMF 码：在收到该序列之前保持静音，载波结束 2 秒后再次关闭。留空：始终出声。
+#1714
+en Call {0} cannot come in the chosen systems: audio open
+es La llamada {0} no puede llegar con los sistemas elegidos: audio abierto
+fr L’appel {0} ne peut pas venir avec les systèmes choisis : son ouvert
+pt A chamada {0} não pode chegar com os sistemas escolhidos: áudio aberto
+zh 所选制式无法收到呼叫 {0}：声音打开
+#1715
+en Without a running decoder the audio stays open.
+es Sin un decodificador en marcha, el audio sigue abierto.
+fr Sans décodeur en marche, le son reste ouvert.
+pt Sem um decodificador em execução, o áudio fica aberto.
+zh 没有运行中的解码器时，声音保持打开。
