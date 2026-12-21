@@ -98,6 +98,10 @@ public:
     MultiNfm multi;
     void setStickCenter(int64_t hz) { stickCenter_.store(hz); }
     void setAudioMuted(bool m) { audioMuted_.store(m); }
+    // Selcall/DTMF squelch (the app decides with multimon-ng): closed keeps the NFM speaker silent
+    // until the own call was heard. Its own flag, so the scanner's muting does not undo it; the PCM
+    // taps are read before it, the decoders go on hearing the channel.
+    void setCallSquelch(bool closed) { callClosed_.store(closed); }
     // Noise reduction for NFM/AM/SSB/CW: 0 off, 1 light, 2 medium, 3 strong (not for WFM).
     void setNoiseReduction(int level) { nrLevel_.store(level); }
     // Automatic fine tuning (AFC) for AM, AM-Sync, NFM and CW: pulls the carrier into the centre
@@ -251,6 +255,7 @@ private:
     void setWfmWidth(int bw);
     void resetCarrier();
     void processNarrow(const cf* in, size_t n, bool atAudioRate);
+    void sqNoiseWindow(size_t m);
     float highpass(float x, float* z) const;
     // Peak-following AGC for AM/SSB/CW audio.
     float agc(float x);
@@ -358,14 +363,28 @@ private:
     std::atomic<float> squelchDb_{-200.f}, signalDb_{-120.f};
     std::atomic<float> nfmAudioGain_{1.f};  // setNfmDeviation
     float wfmSqGain_ = 1.f;  // WFM squelch fades over ~10 ms instead of clicking
-    std::atomic<bool> audioMuted_{false};
+    std::atomic<bool> audioMuted_{false}, callClosed_{false};
     std::atomic<bool> blendOn_{true};
     std::atomic<int> carrierSeq_{0};
     std::atomic<bool> stereoEnabled_{true}, stereoLocked_{false}, sqOpen_{true};
     // squelch hang time (processNarrow)
     static constexpr int64_t kSqHang = kAudioRate / 5;  // squelch hang time, 200 ms
     static constexpr float kSqDropDb = 8.f;  // this far under the close threshold: carrier gone
-    static constexpr float kSqStepDb = 5.f;  // this far under the recent level: carrier gone
+    static constexpr float kSqStepDb = 5.f;  // AM: this far under the recent level: carrier gone
+    // NFM: the discriminator noise above 8 kHz in windows of kSqWin (sqNoiseWindow). Noise alone
+    // reads 0-1 dB of quieting, a carrier more; a window under kSqNoiseDb counts as no carrier.
+    // That is not absolute: heavy over-deviation cuts the quieting of even a strong carrier (7.5 kHz
+    // in the 12.5 kHz filter: 5-9 dB with a 1-3 kHz tone in the host model, near 2 dB in another
+    // check), so such a signal may close at a dip after 67 ms instead of 0.2 s. No regression: the
+    // 5 dB step closed it at once before. kSqGoneWins such windows in a row, or one
+    // with the level kSqStepNfmDb under its recent level, mean the carrier is gone
+    static constexpr int kSqWin = kAudioRate / 30;  // 33 ms
+    static constexpr float kSqNoiseDb = 2.f;
+    static constexpr int kSqGoneWins = 2;
+    static constexpr float kSqStepNfmDb = 10.f;
     int64_t sqBelow_ = 0;  // samples the open squelch has been under its close threshold
     float sqRef_ = -120.f;  // the open squelch's recent level
+    cf sqPrev_{0, 0};
+    float sqLp_ = 0, sqHf_ = 0;
+    int sqHfN_ = 0, sqNoiseWins_ = 0;  // samples in the window so far, windows without quieting in a row
 };

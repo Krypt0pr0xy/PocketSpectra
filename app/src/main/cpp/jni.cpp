@@ -23,6 +23,7 @@
 #include "tetrapol.h"
 #include "p25.h"
 #include "mpt1327.h"
+#include "hdlc4800.h"
 #include "wmbus.h"
 #include <algorithm>
 
@@ -386,6 +387,36 @@ JNIEXPORT jbyteArray JNICALL FN(mpt1327Poll)(JNIEnv* env, jobject) {
     int n = snprintf(b, sizeof b, "%d\x1f%d\x1f%d\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld", st.locked, st.channel, st.sys, st.syncs, st.good, st.bad,
                      st.systemCodewords, st.dataCodewords);
     for (int i = 0; i < Mpt1327Decoder::MsgCount && n > 0 && n < (int)sizeof b; i++) n += snprintf(b + n, sizeof b - (size_t)n, "\x1f%lld", st.msg[i]);
+    n = std::max(0, std::min(n, (int)sizeof b - 1));
+    jbyteArray out = env->NewByteArray(n);
+    if (!out) return nullptr;  // out of memory: exception pending in Java
+    env->SetByteArrayRegion(out, 0, n, reinterpret_cast<const jbyte*>(b));
+    return out;
+}
+// HDLC 4800 data recogniser: kept here, fed with the complex channel samples (NFM 12.5 kHz); counts only
+static Hdlc4800Decoder hdlc4800Rx;
+JNIEXPORT void JNICALL FN(setHdlc4800Decoder)(JNIEnv*, jobject, jboolean on) {
+    E().analog.setIqSink(nullptr);  // waits for a feed() in progress
+    if (on) {
+        hdlc4800Rx.reset();
+        E().analog.setIqSink([](const std::complex<float>* x, size_t n) { hdlc4800Rx.feed(x, n); });
+    }
+}
+/** Recogniser state, fields separated by 0x1F (a value that is not known yet is "-"):
+ *  state(0 nothing, 1 recognised, 2 sparse link)|modulation(0 none, 1 phase, 2 frequency)|frames|frames per second|min octets|max octets|grid ms (0 none)|
+ *  SNR dB of the last frame|lowest|highest|then the frames per length in octets 0..63 (63: 63 and more) */
+JNIEXPORT jbyteArray JNICALL FN(hdlc4800Poll)(JNIEnv* env, jobject) {
+    const Hdlc4800Decoder::Stats st = hdlc4800Rx.stats();
+    char b[1024];
+    char snr[3][16];
+    const float v[3] = {st.snrDb, st.minSnrDb, st.maxSnrDb};
+    for (int i = 0; i < 3; i++) {
+        if (std::isfinite(v[i])) snprintf(snr[i], sizeof snr[i], "%.1f", v[i]);
+        else snprintf(snr[i], sizeof snr[i], "-");
+    }
+    int n = snprintf(b, sizeof b, "%d\x1f%d\x1f%lld\x1f%.2f\x1f%d\x1f%d\x1f%.2f\x1f%s\x1f%s\x1f%s", st.recognised ? 1 : st.sparse ? 2 : 0, st.modulation, st.frames, st.perSecond,
+                     st.minOctets, st.maxOctets, st.gridMs, snr[0], snr[1], snr[2]);
+    for (int i = 0; i < Hdlc4800Decoder::kLenBins && n > 0 && n < (int)sizeof b; i++) n += snprintf(b + n, sizeof b - (size_t)n, "\x1f%lld", st.lengths[i]);
     n = std::max(0, std::min(n, (int)sizeof b - 1));
     jbyteArray out = env->NewByteArray(n);
     if (!out) return nullptr;  // out of memory: exception pending in Java
@@ -853,5 +884,6 @@ JNIEXPORT jfloatArray JNICALL FN(pagerLevels)(JNIEnv* env, jobject) {
     return a;
 }
 JNIEXPORT void JNICALL FN(setAudioMuted)(JNIEnv*, jobject, jboolean m) { E().analog.setAudioMuted(m); }
+JNIEXPORT void JNICALL FN(setCallSquelch)(JNIEnv*, jobject, jboolean c) { E().analog.setCallSquelch(c); }
 
 }  // extern "C"

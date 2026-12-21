@@ -23,6 +23,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **Tiefste Frequenz des R820T/R828D**: Sein Oszillator kommt nicht unter 27,66 MHz, darunter empfängt der Tuner ohne Direct Sampling nichts. Die App hält die Stick-Mitte über dieser Grenze (etwa 26 MHz) und empfängt so auch das ganze 11-m-Rundfunkband (Sender bis etwa 25,3–25,5 MHz); noch tiefer sagt sie es, statt ein leeres Band zu zeigen.
 - **Störlinien-Filter**: erkennt Störträger, die im Stick oder im Ladegerät entstehen, und zeigt sie an; einzelne Störungen per Knopf „Störung“ von Hand entfernen, nie auf dem Träger des Senders.
 - **Werksabgleich**: mit 50-Ω-Abschluss statt Antenne fährt der Stick seinen ganzen Bereich ab und merkt sich seine eigenen Störlinien. Die App legt danach die Stick-Mitte so, dass das Tunerfilter sie fernhält, und filtert feste Linien heraus, ohne ein Signal zu verlieren (nie auf einem Träger, nie wenn dort etwas Stärkeres liegt).
+- **Umstimm-Prüfung**: im Dialog von „Störung“ prüft die App, ob eine Linie von außen kommt oder vom Empfänger selbst: Sie stimmt den Stick kurz um etwa die halbe Bandbreite um und wieder zurück. Was mit der Mitte wandert oder verschwindet und zurück wieder da ist, macht der Empfänger (eigene Linien, Spiegel, Übersteuerung); was an seiner Frequenz bleibt, ist kein Spiegel und keine eigene Linie des Sticks (ein Signal, eine Störung aus der Nähe oder ein Mischprodukt starker Sender). Kurze Sendungen werden nicht geprüft.
 - **SNR-Anzeige** (Signal-Rausch-Abstand) der laufenden Funktion oben in der App und in der Benachrichtigung.
 - **Empfang im Hintergrund** mit Benachrichtigung, Sperrbildschirm-Steuerung, Kopfhörer- und Autotasten.
 
@@ -36,7 +37,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **Rauschunterdrückung** in drei Stufen (Leicht, Mittel, Stark).
 - **Morse-Decoder** bei CW: schreibt den Text mit und zeigt das Tempo (WPM).
 - **CB-Funk** in NFM mit 10 kHz Bandbreite (Kanalraster) und auf ±2 kHz Hub abgestimmter Lautstärke, so laut wie andere FM-Kanäle.
-- **Tonsignale** bei NFM: DTMF, Fünftonfolgen (ZVEI1/2/3, DZVEI, PZVEI, CCIR, EEA, EIA) und Doppeltöne (TR-BOS), einzeln oder mehrere zugleich; Liste mit Zeit, Frequenz, Norm und Folge, auch beim Scannen.
+- **Tonsignale** bei NFM: DTMF, Fünftonfolgen (ZVEI1/2/3, DZVEI, PZVEI, CCIR, EEA, EIA) und Doppeltöne (TR-BOS), einzeln oder mehrere zugleich; Liste mit Zeit, Frequenz, Norm und Folge (der Wiederholton als die Ziffer davor), auch beim Scannen; auf Wunsch bleibt der Ton stumm bis zur eigenen Adresse oder zum DTMF-Code (Selektivruf-Sperre).
 - **Aufnahme** als WAV.
 - Frequenz eingeben per Tastenfeld, Ziffern wischen, Pfeiltasten oder Tippen und Ziehen im Spektrum.
 
@@ -125,6 +126,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 - **Tetrapol** (UHF): Netz- und Zellkennung.
 - **P25 Phase 1**: Netzzugangscode, Art des Trägers; vom Steuerkanal einer Station außerdem Netz- und Stationskennung, Kanalplan, Nachbarstationen und Systemdienste.
 - **MPT1327**: ob ein Steuerkanal eingerastet ist, Kanalart, Systemkennung und die Anzahl der Codewörter je Nachrichtenart.
+- **HDLC 4800**: erkennt Datenfunk mit 4800 bit/s in HDLC-Rahmen (NRZI, X.25-Prüfsumme) auf einem 12,5-kHz-Kanal, phasen- oder frequenzmoduliert, und zählt nur: Rahmen mit gültiger Prüfsumme, Rahmen pro Sekunde, Längen, Zeitraster der Rahmenanfänge, SNR. Kein Inhalt, keine Adressen.
 - **Wireless M-Bus** (Funk-Zähler für Wasser, Wärme, Strom, EN 13757-4, Modus T1 und C1 auf 868,95 MHz): erkennt die Telegramme an Präambel, Synchronwort und Prüfsumme und zählt nur: Telegramme mit gültiger CRC, Telegramme pro Sekunde, Modus, Anteil gültiger CRC, SNR. Keine Zählernummern, Hersteller oder Zählerstände.
 
 ## Extras

@@ -322,6 +322,7 @@ Beispiele:
             Function.TETRAPOL -> { f?.let { Radio.setTetrapolFreq(it) }; Radio.startTetrapol() }
             Function.P25 -> { f?.let { Radio.setP25Freq(it) }; Radio.startP25() }
             Function.MPT1327 -> { f?.let { Radio.setMpt1327Freq(it) }; Radio.startMpt1327() }
+            Function.HDLC4800 -> { f?.let { Radio.setHdlc4800Freq(it) }; Radio.startHdlc4800() }
             Function.DIGIVOICE -> { f?.let { Radio.setVoiceFreq(it) }; Radio.startDigitalVoice() }
             Function.AIS -> Radio.startAis()
             Function.WMBUS -> Radio.startWmbus()
@@ -359,6 +360,9 @@ Beispiele:
         }
         if (Radio.function.value == Function.MPT1327) Radio.mpt1327.stats.value.let {
             parts += "mpt1327_locked=${it.locked} channel=${it.channel.name.lowercase()} sys=${it.sys ?: "-"} good=${it.good} bad=${it.bad}"
+        }
+        if (Radio.function.value == Function.HDLC4800) Radio.hdlc4800.stats.value.let {
+            parts += "hdlc4800_recognised=${it.recognised} sparse=${it.sparse} frames=${it.frames} per_s=${"%.1f".format(Locale.ROOT, it.perSecond)} octets=${it.minOctets}-${it.maxOctets} grid_ms=${it.gridMs ?: "-"}"
         }
         System.err.println(parts.joinToString(" "))
     }
