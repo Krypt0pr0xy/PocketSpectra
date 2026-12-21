@@ -154,6 +154,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
             see("V-20", "Liste löschen", icon = true)
             click("DTMF")  // the choice
             for (s in listOf("ZVEI1", "ZVEI2", "ZVEI3", "DZVEI", "PZVEI", "CCIR", "EEA", "EIA", "Doppelton")) see("V-20", s)
+            see("V-22", "Ton erst bei Ruf")
             click("Schließen")
             done()
         } finally {
@@ -311,6 +312,8 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         click("Tetrapol"); see("G-26", "Tetrapol-Netzanzeige"); see("G-26", "Kanalraster"); see("G-26", "±1 MHz"); see("G-26", "Suchen"); see("G-28", "Spektrum erscheint")
         click("P25"); see("G-27", "P25-Netzanzeige"); see("G-27", "Kanalraster"); see("G-27", "6,25 kHz"); see("G-27", "Suchen"); see("G-28", "Spektrum erscheint")
         click("MPT1327"); see("G-32", "MPT1327-Kanalanzeige"); see("G-32", "Liest nur die Art jeder Nachricht"); see("G-28", "Spektrum erscheint")
+        click("HDLC 4800"); see("G-33", "Erkennt Datenfunk mit 4800 bit/s"); see("G-33", "Liest keine Inhalte und keine Adressen"); see("G-28", "Spektrum erscheint")
+        click("Wireless M-Bus"); see("G-34", "Erkennt Funk-Zähler"); see("G-34", "Zählernummern, Hersteller und Zählerstände liest die App nicht"); see("G-29", "fest")
         click("Iridium"); see("G-35", "Erkennt die Bursts der Iridium-Satelliten"); see("G-35", "Liest keine Nachrichten und keine Positionen"); see("G-29", "fest")
         done()
     }

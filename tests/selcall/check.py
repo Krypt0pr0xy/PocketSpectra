@@ -1,7 +1,9 @@
 # Tone signalling end to end, as the app runs it: the test transmitter (tone_gen.py) -> AnalogRx NFM
 # -> PCM tap into one FIFO per tone system (tap_multi) -> one multimon-ng per system with the app's
 # arguments (ToneSignals.kt, toneArgs). Every system must print exactly what was sent, at two noise
-# levels; a carrier without modulation must give no line in any of them.
+# levels; a carrier without modulation must give no line in any of them. With the selcall/DTMF
+# squelch closed (the app's call squelch before the own call) every system must print the same
+# while the speaker stays silent.
 # Usage: check.py multimon-ng tap_multi workdir
 import os, subprocess, sys, time
 
@@ -17,7 +19,7 @@ SENT['PZVEI'] = '123456789ABCDF'
 DTMF_KEYS = '123A456B789C*0#D'
 
 
-def run(name, noise, segments):
+def run(name, noise, segments, closed=False):
     sig = os.path.join(D, name + '.cu8')
     subprocess.run([sys.executable, '-I', GEN, sig, str(OFFSET), str(noise)] + segments, check=True)
     procs, outs, fifos = [], {}, []
@@ -31,7 +33,7 @@ def run(name, noise, segments):
         procs.append(subprocess.Popen([MM, '-q', '-t', 'raw', '-a', s, fifo], stdout=out, stderr=subprocess.DEVNULL))
         outs[s] = out
     time.sleep(0.3)
-    tap = subprocess.run([TAP, sig, str(OFFSET)] + fifos, capture_output=True, text=True)
+    tap = subprocess.run([TAP, sig, str(OFFSET)] + (['--closed'] if closed else []) + fifos, capture_output=True, text=True)
     for p in procs:
         p.wait(timeout=30)
     for o in outs.values():
@@ -70,6 +72,11 @@ def main():
                 want = f'{s}: {SENT[s]}'
             print(f'   {"OK  " if ok else "FAIL"} {s:8} {want}' + ('' if ok else f'   got: {got}'))
             fails += not ok
+        if noise == 0.05:
+            audio_c, res_c = run('closed', noise, segments, closed=True)
+            same = res_c == res
+            print(f'   {"OK  " if same else "FAIL"} call squelch closed: {audio_c}, every system prints the same' + ('' if same else f'   got: {res_c}'))
+            fails += not same
     _, res = run('carrier', 0.05, ['NOISE:', 'NOISE:'])
     quiet = all(not v for v in res.values())
     print(f'   {"OK  " if quiet else "FAIL"} carrier without tones: ' + ('no line' if quiet else str({k: v for k, v in res.items() if v})))

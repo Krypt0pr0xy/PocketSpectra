@@ -20,8 +20,10 @@ object NativeSdr {
     const val MODE_ACARS = 6
     /** factory calibration: 1.92 MS/s into the sweep analysis, no receiver */
     const val MODE_CAL = 7
+    /** Wireless M-Bus recogniser: 1.2 MS/s, the channel 868.95 MHz 250 kHz above the centre */
+    const val MODE_WMBUS = 8
     /** Iridium recogniser: 2.4 MS/s around 1625.5 MHz */
-    const val MODE_IRIDIUM = 8
+    const val MODE_IRIDIUM = 9
 
     const val SPECTRUM_BINS = 1024
     /** bins of the searches' spectrum ([searchSpectrumRead]) */
@@ -138,6 +140,12 @@ object NativeSdr {
     external fun setMpt1327Decoder(on: Boolean)
     /** MPT1327 decoder state, fields separated by 0x1F (see jni.cpp mpt1327Poll). */
     external fun mpt1327Poll(): ByteArray
+    /** HDLC 4800 data recogniser on the complex channel samples (NFM 12.5 kHz). */
+    external fun setHdlc4800Decoder(on: Boolean)
+    /** HDLC 4800 recogniser counts, fields separated by 0x1F (see jni.cpp hdlc4800Poll). */
+    external fun hdlc4800Poll(): ByteArray
+    /** Wireless M-Bus recogniser counts (MODE_WMBUS), fields separated by 0x1F (see jni.cpp wmbusPoll). */
+    external fun wmbusPoll(): ByteArray
     /** Iridium recogniser counts (MODE_IRIDIUM), fields separated by 0x1F (see jni.cpp iridiumPoll). */
     external fun iridiumPoll(): ByteArray
     /** Sonde frames of all types, one per line: type|serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos (sats, battery empty = not sent) */
@@ -246,4 +254,6 @@ object NativeSdr {
     external fun setPagerChannels(hz: LongArray, fifos: Array<String>)
     external fun pagerLevels(): FloatArray
     external fun setAudioMuted(muted: Boolean)
+    /** Selcall/DTMF squelch: true keeps the NFM speaker silent (taps and decoders go on), apart from [setAudioMuted]. */
+    external fun setCallSquelch(closed: Boolean)
 }

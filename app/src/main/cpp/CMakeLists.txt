@@ -142,6 +142,7 @@ add_library(pocketspectra SHARED
     tetrapol.cpp
     p25.cpp
     mpt1327.cpp
+    hdlc4800.cpp
     dmr.cpp
     dpmr.cpp
     nxdn.cpp
@@ -154,6 +155,7 @@ add_library(pocketspectra SHARED
     rds.cpp
     ais_rx.cpp
     acars_rx.cpp
+    wmbus.cpp
     iridium.cpp
     dab_rx.cpp
     fifo_writer.cpp

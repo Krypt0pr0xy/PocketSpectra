@@ -2533,6 +2533,18 @@ es Radiosonda · {0}
 fr Radiosonde · {0}
 pt Radiossonda · {0}
 zh 探空仪 · {0}
+@ Telegramm
+en Telegram
+es Telegrama
+fr Trame
+pt Telegrama
+zh 报文
+@ Telegramme
+en Telegrams
+es Telegramas
+fr Trames
+pt Telegramas
+zh 报文
 @ Burst
 en burst
 es ráfaga
@@ -5061,6 +5073,60 @@ es en pausa
 fr en pause
 pt em pausa
 zh 已暂停
+@ Erkennt Datenfunk mit 4800 bit/s und HDLC-Rahmen auf einem 12,5-kHz-Kanal und zählt die Rahmen. Liest keine Inhalte und keine Adressen.
+en Recognises data radio at 4800 bit/s with HDLC frames on a 12.5 kHz channel and counts the frames. Reads no contents and no addresses.
+es Reconoce radio de datos a 4800 bit/s con tramas HDLC en un canal de 12,5 kHz y cuenta las tramas. No lee contenidos ni direcciones.
+fr Reconnaît une radio de données à 4800 bit/s avec des trames HDLC sur un canal de 12,5 kHz et compte les trames. Ne lit ni contenu ni adresses.
+pt Reconhece rádio de dados a 4800 bit/s com quadros HDLC num canal de 12,5 kHz e conta os quadros. Não lê conteúdos nem endereços.
+zh 识别 12.5 kHz 信道上 4800 bit/s 的 HDLC 帧数据电台并统计帧数。不读取内容，也不读取地址。
+@ HDLC-4800-Daten (NRZI, X.25-FCS)
+en HDLC 4800 data (NRZI, X.25 FCS)
+es Datos HDLC 4800 (NRZI, FCS X.25)
+fr Données HDLC 4800 (NRZI, FCS X.25)
+pt Dados HDLC 4800 (NRZI, FCS X.25)
+zh HDLC 4800 数据（NRZI，X.25 FCS）
+@ HDLC-4800-Daten, vereinzelte Rahmen
+en HDLC 4800 data, sparse frames
+es Datos HDLC 4800, tramas esporádicas
+fr Données HDLC 4800, trames éparses
+pt Dados HDLC 4800, quadros esparsos
+zh HDLC 4800 数据，零星帧
+@ Keine HDLC-4800-Daten
+en No HDLC 4800 data
+es Sin datos HDLC 4800
+fr Pas de données HDLC 4800
+pt Sem dados HDLC 4800
+zh 无 HDLC 4800 数据
+@ Rahmen mit gültiger FCS
+en Frames with valid FCS
+es Tramas con FCS válida
+fr Trames avec FCS valide
+pt Quadros com FCS válida
+zh FCS 有效的帧
+@ Rahmen pro Sekunde
+en Frames per second
+es Tramas por segundo
+fr Trames par seconde
+pt Quadros por segundo
+zh 每秒帧数
+@ Länge in Oktetten (mit FCS)
+en Length in octets (with FCS)
+es Longitud en octetos (con FCS)
+fr Longueur en octets (avec FCS)
+pt Comprimento em octetos (com FCS)
+zh 长度（字节，含 FCS）
+@ Zeitraster
+en Time grid
+es Retícula temporal
+fr Grille temporelle
+pt Grade temporal
+zh 时间栅格
+@ kein festes Raster
+en no fixed grid
+es sin retícula fija
+fr pas de grille fixe
+pt sem grade fixa
+zh 无固定栅格
 @ Erkennt die Bursts der Iridium-Satelliten bei 1624,5–1626,5 MHz an Länge, Breite und dem 90-ms-Rahmen und zählt sie. Liest keine Nachrichten und keine Positionen.
 en Recognises the bursts of the Iridium satellites at 1624.5–1626.5 MHz by length, width and the 90 ms frame and counts them. Reads no messages and no positions.
 es Reconoce las ráfagas de los satélites Iridium en 1624,5–1626,5 MHz por su duración, su anchura y la trama de 90 ms, y las cuenta. No lee mensajes ni posiciones.
@@ -5157,18 +5223,6 @@ es Señales
 fr Signaux
 pt Sinais
 zh 信号
-@ Telegramm
-en Telegram
-es Telegrama
-fr Trame
-pt Telegrama
-zh 报文
-@ Telegramme
-en Telegrams
-es Telegramas
-fr Trames
-pt Telegramas
-zh 报文
 @ Geräte erkennen
 en Detect devices
 es Reconocer dispositivos
@@ -6655,6 +6709,12 @@ es Inicia primero una función (Analógico, Sensores, DAB+, ADS-B …) y luego p
 fr Lance d’abord une fonction (Analogique, Capteurs, DAB+, ADS-B …), puis tu pourras l’enregistrer ici.
 pt Inicie primeiro uma função (Analógico, Sensores, DAB+, ADS-B …) e depois poderá gravá-la aqui.
 zh 请先启动一个功能（模拟、传感器、DAB+、ADS-B …），然后即可在此录制。
+@ Wireless M-Bus wird nicht aufgenommen: ein Rohsignal enthielte die Zählernummern und Zählerstände.
+en Wireless M-Bus is not recorded: a raw signal would contain the meter numbers and readings.
+es Wireless M-Bus no se graba: una señal en bruto contendría los números de contador y las lecturas.
+fr Wireless M-Bus n'est pas enregistré : un signal brut contiendrait les numéros de compteur et les relevés.
+pt O Wireless M-Bus não é gravado: um sinal bruto conteria os números de contador e as leituras.
+zh 不录制无线 M-Bus：原始信号会包含表号和读数。
 @  Ton stoppen
 en  Stop audio
 es  Detener audio
@@ -8257,12 +8317,78 @@ es Inicia la recepción y espera un segundo; luego inténtalo de nuevo.
 fr Lancez la réception et attendez une seconde, puis réessayez.
 pt Inicie a recepção e aguarde um segundo; depois tente de novo.
 zh 请开始接收并等待一秒，然后重试。
+@ Umstimm-Prüfung
+en Retune check
+es Prueba de resintonía
+fr Test de réaccord
+pt Teste de resintonia
+zh 重调谐检查
+@ Prüft: der Stick wird kurz um etwa die halbe Bandbreite verstimmt …
+en Checking: the stick is retuned by about half its bandwidth for a moment …
+es Comprobando: el stick se desintoniza un momento en aproximadamente la mitad de su ancho de banda …
+fr Vérification : la clé est désaccordée un instant d’environ la moitié de sa bande …
+pt Verificando: o stick é dessintonizado por um momento em cerca de metade da sua largura de banda …
+zh 检查中：接收器暂时偏调约一半带宽……
+@ Umstimmen und prüfen
+en Retune and check
+es Resintonizar y comprobar
+fr Réaccorder et vérifier
+pt Ressintonizar e verificar
+zh 重调谐并检查
 @ Rückgängig
 en Undo
 es Deshacer
 fr Annuler
 pt Desfazer
 zh 撤销
+@ Bleibt bei {0} MHz, als der Stick um {1} kHz verstimmt wurde ({2} dB, vorher {3} dB): kein Spiegel und keine Linie, die mit der Mitte des Sticks wandert. Ein Signal von außen, eine Störung aus der Nähe (Netzteil, Ladegerät, Uhr) oder ein Mischprodukt starker Sender.
+en Stays at {0} MHz when the stick was retuned by {1} kHz ({2} dB, before {3} dB): no image and no line that moves with the stick's centre. A signal from outside, interference from close by (power supply, charger, clock) or a mixing product of strong stations.
+es Se queda en {0} MHz al desintonizar el stick {1} kHz ({2} dB, antes {3} dB): ni una imagen ni una línea que se mueva con el centro del stick. Una señal de fuera, una interferencia cercana (fuente de alimentación, cargador, reloj) o un producto de mezcla de emisoras fuertes.
+fr Reste à {0} MHz quand la clé est désaccordée de {1} kHz ({2} dB, avant {3} dB) : ni une image ni une raie qui suit le centre de la clé. Un signal de l’extérieur, une perturbation proche (alimentation, chargeur, horloge) ou un produit de mélange d’émetteurs forts.
+pt Fica em {0} MHz quando o stick foi dessintonizado {1} kHz ({2} dB, antes {3} dB): nem uma imagem nem uma linha que se move com o centro do stick. Um sinal de fora, interferência próxima (fonte, carregador, relógio) ou um produto de mistura de emissoras fortes.
+zh 接收器偏调 {1} kHz 后仍在 {0} MHz（{2} dB，之前 {3} dB）：不是镜像，也不是随接收器中心移动的谱线。可能是外部信号、附近的干扰（电源、充电器、时钟）或强电台的混频产物。
+@ Wandert mit der Mitte des Sticks: eine Linie des Empfängers selbst, kein Signal.
+en Moves with the stick's centre: a line of the receiver itself, not a signal.
+es Se mueve con el centro del stick: una línea del propio receptor, no una señal.
+fr Se déplace avec le centre de la clé : une raie du récepteur lui-même, pas un signal.
+pt Move-se com o centro do stick: uma linha do próprio receptor, não um sinal.
+zh 随接收器中心移动：接收机自身的谱线，不是信号。
+@ Nach dem Umstimmen weg, zurück wieder da: entsteht im Empfänger (Spiegelbild, Übersteuerung oder Mischprodukt), kein Signal.
+en Gone after the retune, back again on return: made in the receiver (image, overload or mixing product), not a signal.
+es Desaparece al resintonizar y vuelve al regresar: se genera en el receptor (imagen, saturación o producto de mezcla), no es una señal.
+fr Disparaît après le réaccord, revient au retour : produit dans le récepteur (image, saturation ou produit de mélange), pas un signal.
+pt Some após a ressintonia e volta no retorno: gerado no receptor (imagem, saturação ou produto de mistura), não é um sinal.
+zh 重调谐后消失，调回后又出现：由接收机产生（镜像、过载或混频产物），不是信号。
+@ Bleibt bei {0} MHz, aber mit {1} dB statt {2} dB: nicht eindeutig (eine Übersteuerung ändert ihren Pegel beim Umstimmen).
+en Stays at {0} MHz, but at {1} dB instead of {2} dB: not clear (an overload changes its level when the stick is retuned).
+es Se queda en {0} MHz, pero con {1} dB en vez de {2} dB: no está claro (una saturación cambia su nivel al resintonizar).
+fr Reste à {0} MHz, mais à {1} dB au lieu de {2} dB : pas clair (une saturation change de niveau au réaccord).
+pt Fica em {0} MHz, mas com {1} dB em vez de {2} dB: não está claro (uma saturação muda de nível na ressintonia).
+zh 仍在 {0} MHz，但为 {1} dB 而不是 {2} dB：无法确定（过载产物在重调谐时电平会变化）。
+@ Nach dem Umstimmen weg und zurück auch: das Signal hat aufgehört. Nochmal prüfen, wenn es wieder da ist.
+en Gone after the retune and not back on return either: the signal has stopped. Check again when it is back.
+es Desaparece al resintonizar y tampoco vuelve al regresar: la señal ha terminado. Compruébalo de nuevo cuando vuelva.
+fr Disparaît après le réaccord et ne revient pas au retour : le signal s’est arrêté. Vérifier à nouveau quand il revient.
+pt Some após a ressintonia e também não volta no retorno: o sinal parou. Verifique de novo quando voltar.
+zh 重调谐后消失，调回后也没有：信号已停止。等它再出现时再检查。
+@ Kommt und geht: das lässt sich durch Umstimmen nicht beurteilen.
+en Comes and goes: retuning cannot judge that.
+es Va y viene: eso no se puede juzgar resintonizando.
+fr Va et vient : le réaccord ne permet pas d’en juger.
+pt Vai e vem: isso não se pode avaliar ressintonizando.
+zh 时有时无：无法通过重调谐判断。
+@ Keine Linie mindestens 10 dB über dem Rauschen bei {0} MHz.
+en No line at least 10 dB above the noise at {0} MHz.
+es No hay ninguna línea al menos 10 dB sobre el ruido en {0} MHz.
+fr Aucune raie à au moins 10 dB au-dessus du bruit à {0} MHz.
+pt Nenhuma linha pelo menos 10 dB acima do ruído em {0} MHz.
+zh {0} MHz 处没有高出噪声至少 10 dB 的谱线。
+@ Nicht gemessen: nur im Radio mit dem Stick (keine Wiedergabe, keine Aufnahme, kein Suchlauf), ab 1 MS/s und über 24 MHz.
+en Not measured: only in the radio with the stick (no playback, no recording, no scan), from 1 MS/s and above 24 MHz.
+es No medido: solo en la radio con el stick (sin reproducción, sin grabación, sin búsqueda), desde 1 MS/s y por encima de 24 MHz.
+fr Non mesuré : seulement dans la radio avec la clé (pas de lecture, pas d’enregistrement, pas de balayage), à partir de 1 MS/s et au-dessus de 24 MHz.
+pt Não medido: só no rádio com o stick (sem reprodução, sem gravação, sem varredura), a partir de 1 MS/s e acima de 24 MHz.
+zh 未测量：仅限使用接收器的收音机功能（无回放、无录制、无扫描），采样率至少 1 MS/s 且频率高于 24 MHz。
 @ Eigene Störsignale: keine. Störung in den Kanal legen und „Störung“ tippen.
 en Your own interference lines: none. Put the interference in the channel and tap “Interference”.
 es Interferencias propias: ninguna. Pon la interferencia en el canal y toca «Interferencia».
@@ -8733,6 +8859,30 @@ es Borrar lista
 fr Effacer la liste
 pt Apagar lista
 zh 清除列表
+@ Ruf {0} empfangen: Ton offen
+en Call {0} received: audio open
+es Llamada {0} recibida: audio abierto
+fr Appel {0} reçu : son ouvert
+pt Chamada {0} recebida: áudio aberto
+zh 已收到呼叫 {0}：声音打开
+@ Ruf {0} kann mit den gewählten Normen nicht kommen: Ton offen
+en Call {0} cannot come in the chosen systems: audio open
+es La llamada {0} no puede llegar con los sistemas elegidos: audio abierto
+fr L’appel {0} ne peut pas venir avec les systèmes choisis : son ouvert
+pt A chamada {0} não pode chegar com os sistemas escolhidos: áudio aberto
+zh 所选制式无法收到呼叫 {0}：声音打开
+@ Ohne laufenden Decoder bleibt der Ton offen.
+en Without a running decoder the audio stays open.
+es Sin un decodificador en marcha, el audio sigue abierto.
+fr Sans décodeur en marche, le son reste ouvert.
+pt Sem um decodificador em execução, o áudio fica aberto.
+zh 没有运行中的解码器时，声音保持打开。
+@ Ton stumm bis Ruf {0}
+en Audio muted until call {0}
+es Audio silenciado hasta la llamada {0}
+fr Son coupé jusqu’à l’appel {0}
+pt Áudio mudo até a chamada {0}
+zh 静音，直到收到呼叫 {0}
 @ Wartet auf Tonfolgen. Der Ton läuft weiter.
 en Waiting for tone sequences. The audio keeps playing.
 es Esperando secuencias de tonos. El audio sigue sonando.
@@ -8751,6 +8901,18 @@ es Lee DTMF, secuencias de cinco tonos y dobles tonos junto con el audio, solo e
 fr Lit le DTMF, les séquences à cinq tons et les doubles tons en même temps que le son, en NFM seulement. Plusieurs à la fois sont possibles : ZVEI1, ZVEI2, ZVEI3 et PZVEI ont les mêmes tons de chiffres, une séquence apparaît alors sous chacun d’eux. A à F sont les tons spéciaux de la norme (p. ex. le ton de répétition).
 pt Lê DTMF, sequências de cinco tons e tons duplos junto com o áudio, apenas em NFM. É possível escolher vários ao mesmo tempo: ZVEI1, ZVEI2, ZVEI3 e PZVEI usam os mesmos tons para os dígitos, então uma sequência aparece em cada um deles. De A a F são os tons especiais da norma (por ex. o tom de repetição).
 zh 仅在 NFM 下，与声音同时解读 DTMF、五音序列和双音。可同时选择多个：ZVEI1、ZVEI2、ZVEI3 和 PZVEI 的数字音相同，同一序列会在每个所选制式下各出现一次。A 至 F 为该标准的特殊音（例如重复音）。
+@ Ton erst bei Ruf
+en Audio only on call
+es Audio solo con llamada
+fr Son seulement sur appel
+pt Áudio só com chamada
+zh 仅在呼叫时出声
+@ Eigene Adresse (z. B. 12345) oder DTMF-Code: der Ton bleibt stumm, bis diese Folge empfangen wird, und schließt 2 s nach dem Ende des Trägers wieder. Leer: Ton immer an.
+en Own address (e.g. 12345) or DTMF code: the audio stays muted until this sequence is received, and closes again 2 s after the carrier ends. Empty: audio always on.
+es Dirección propia (p. ej. 12345) o código DTMF: el audio permanece silenciado hasta que se recibe esta secuencia y se vuelve a cerrar 2 s después de que termine la portadora. Vacío: audio siempre activo.
+fr Adresse propre (p. ex. 12345) ou code DTMF : le son reste coupé jusqu’à la réception de cette séquence et se referme 2 s après la fin de la porteuse. Vide : son toujours actif.
+pt Endereço próprio (por ex. 12345) ou código DTMF: o áudio fica mudo até que esta sequência seja recebida e volta a fechar 2 s após o fim da portadora. Vazio: áudio sempre ligado.
+zh 本机地址（例如 12345）或 DTMF 码：在收到该序列之前保持静音，载波结束 2 秒后再次关闭。留空：始终出声。
 @ Squelch-Typ
 en Squelch type
 es Tipo de squelch
@@ -8926,6 +9088,54 @@ fr Adresse {0}
 pt Endereço {0}
 zh 地址 {0}
 @ Auto · {0} kHz
+@ Erkennt Funk-Zähler (Wasser, Wärme, Strom) auf 868,95 MHz, Modus T1 und C1, und zählt ihre Telegramme. Zählernummern, Hersteller und Zählerstände liest die App nicht.
+en Recognises wireless meters (water, heat, electricity) on 868.95 MHz, modes T1 and C1, and counts their telegrams. The app does not read meter numbers, manufacturers or readings.
+es Reconoce contadores inalámbricos (agua, calor, electricidad) en 868,95 MHz, modos T1 y C1, y cuenta sus telegramas. La app no lee números de contador, fabricantes ni lecturas.
+fr Reconnaît les compteurs radio (eau, chaleur, électricité) sur 868,95 MHz, modes T1 et C1, et compte leurs trames. L'app ne lit ni numéros de compteur, ni fabricants, ni relevés.
+pt Reconhece contadores sem fios (água, calor, eletricidade) em 868,95 MHz, modos T1 e C1, e conta os seus telegramas. A app não lê números de contador, fabricantes nem leituras.
+zh 识别 868.95 MHz 上的无线计量表（水、热、电），T1 和 C1 模式，并统计其报文。应用不读取表号、制造商或读数。
+@ Wireless M-Bus erkannt
+en Wireless M-Bus recognised
+es Wireless M-Bus reconocido
+fr Wireless M-Bus reconnu
+pt Wireless M-Bus reconhecido
+zh 已识别无线 M-Bus
+@ Kein Wireless M-Bus
+en No Wireless M-Bus
+es Sin Wireless M-Bus
+fr Pas de Wireless M-Bus
+pt Sem Wireless M-Bus
+zh 无无线 M-Bus
+@ Telegramme mit gültiger CRC
+en Telegrams with valid CRC
+es Telegramas con CRC válido
+fr Trames avec CRC valide
+pt Telegramas com CRC válido
+zh CRC 有效的报文
+@ Telegramme pro Sekunde
+en Telegrams per second
+es Telegramas por segundo
+fr Trames par seconde
+pt Telegramas por segundo
+zh 每秒报文数
+@ Modus
+en Mode
+es Modo
+fr Mode
+pt Modo
+zh 模式
+@ CRC gültig
+en CRC valid
+es CRC válido
+fr CRC valide
+pt CRC válido
+zh CRC 有效
+@ Zählernummern, Hersteller und Zählerstände werden nicht gelesen, gespeichert oder angezeigt.
+en Meter numbers, manufacturers and readings are not read, stored or shown.
+es Los números de contador, fabricantes y lecturas no se leen, guardan ni muestran.
+fr Les numéros de compteur, fabricants et relevés ne sont ni lus, ni enregistrés, ni affichés.
+pt Os números de contador, fabricantes e leituras não são lidos, guardados nem mostrados.
+zh 不读取、不保存、不显示表号、制造商和读数。
 @ Updates dieser Testversion
 en Updates of this test build
 es Actualizaciones de esta versión de prueba

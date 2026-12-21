@@ -51,6 +51,19 @@
 #          -> audio and AnalogRx NFM 12.5 kHz -> Mpt1327Decoder: lock, system identity code, message types, good and
 #          bad codewords exact; offset, clock, pre-emphasis, bit errors, fade, samples stopping; noise table, noise alone, AFSK, random input.
 #          mpt1327_file replays a recording the same way (recordings not included)
+#   hdlc4800  own transmitter of 4800 bit/s HDLC data (X.25 FCS of the packet test transmitter, bit stuffing, NRZI;
+#          phase modulation with a 68 degree step or FSK; a frame every 60 ms or bursts on a 60 ms grid from many
+#          senders) -> AnalogRx NFM 12.5 kHz -> Hdlc4800Decoder: frames counted once, lengths, grid, frames/s, SNR;
+#          offset, clock, phase step, bad FCS, random times; SNR table; noise, carrier, analog FM, POCSAG, AFSK and
+#          G3RUH packet, MPT1327, D-STAR, YSF, M17, dPMR, P25, Tetrapol, TETRA and DMR give no frame.
+#          hdlc4800_file replays a recording the same way and prints counts only (recordings not included)
+#   wmbus  own Wireless M-Bus transmitter (EN 13757-4 frame formats A and B with their CRC, mode T1 3-of-6 and
+#          mode C1 NRZ, 2-FSK 100 kchip/s at 1.2 MS/s) -> WmbusRx: telegrams counted once, mode, CRC, SNR; the
+#          record for the app has counts only (no meter identity); bad CRC, offset +-30 kHz, shift 40-80 kHz,
+#          inverted, chip rate +-2/5/10 %, u8 input, format B over 127 octets, a stop mid-telegram leaves the
+#          readers empty; sensitivity table; random 2-FSK, preamble alone, SRD
+#          sensors, carrier, G3RUH packet, MPT1327 and 2 min of noise give no telegram (t full: 10 min).
+#          wmbus_file replays a recording (or standard input) the same way and prints counts only
 #   iridium own Iridium-like transmitter at 2.4 MS/s (carrier preamble, unique word, random DQPSK 25 ksym/s, RRC 0.4;
 #          simplex 20.32 ms and duplex 8.28 ms bursts on the 90 ms frame and the 41.667 kHz raster) -> IridiumRx: bursts
 #          counted once, length, width, centre, SNR, carrier preamble, frame grid, channels, raster fit and offset (Doppler),
@@ -101,7 +114,8 @@
 #   pager  synthetic POCSAG 512/1200/2400 -> AnalogRx NFM + PCM tap -> multimon-ng
 #   selcall tone signalling: DTMF, the five-tone sets (ZVEI1/2/3, DZVEI, PZVEI, CCIR, EEA, EIA) and the dual
 #          tones from an own transmitter -> AnalogRx NFM -> PCM tap into one FIFO per set -> one multimon-ng
-#          each, as the radio runs them; two noise levels, a bare carrier gives no line, audio unchanged
+#          each, as the radio runs them; two noise levels, a bare carrier gives no line, audio unchanged;
+#          a decoder restarted on its FIFO gets the tap again without the engine being told
 #   ft8    own FT8/FT4 transmitter (messages coded by ft8_lib's encoder, GFSK) on a USB carrier -> AnalogRx
 #          -> audio tap -> Ft8Rx (12 kHz, time slots by a simulated clock) -> ft8_lib: several stations per
 #          slot, noise sweep, empty band, wrong clock, consecutive slots, lost samples. ft8_file replays a
@@ -117,7 +131,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty dcf77 tetra tetrapol p25 mpt1327 iridium mbelib selcall}
+TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium mbelib selcall}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -260,6 +274,21 @@ for t in $TESTS; do
       g++ -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -std=c++17 -I$D -o $D/t $D/mpt1327_test.cpp $D/mpt1327.cpp $RX -pthread
       g++ -O2 -std=c++17 -I$D -o $D/mpt1327_file $D/mpt1327_file.cpp $D/mpt1327.cpp $RX -pthread
       $D/t ;;
+    hdlc4800)
+      D=$(stage hdlc4800 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h dstar.h dstar.cpp ysf.h ysf.cpp m17.h m17.cpp tetra.h tetra.cpp tetrapol.h tetrapol.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp packet.h packet.cpp hdlc4800.h hdlc4800.cpp)
+      cp $T/dsp/audio_out.h $T/dstar/dv_signal.h $T/dstar/dstar_tx.h $T/ysf/ysf_tx.h $T/m17/m17_tx.h $T/tetrapol/netid_signals.h $T/tetrapol/tetrapol_tx.h $T/p25/p25_tx.h $T/mpt1327/mpt1327_tx.h $T/packet/packet_tx.h $T/hdlc4800/hdlc4800_tx.h $T/hdlc4800/hdlc4800_test.cpp $T/hdlc4800/hdlc4800_file.cpp $T/dmr/dmr_test.cpp $D/
+      RX="$D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp"
+      g++ -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -std=c++17 -I$D -o $D/t $D/hdlc4800_test.cpp $D/hdlc4800.cpp $D/packet.cpp $D/tetrapol.cpp $D/tetra.cpp $D/dstar.cpp $D/ysf.cpp $D/m17.cpp $RX -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/hdlc4800_file $D/hdlc4800_file.cpp $D/hdlc4800.cpp $D/packet.cpp $RX -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/dmr_test $D/dmr_test.cpp $RX -pthread
+      mkdir -p $D/dmr && $D/dmr_test --samples $D/dmr
+      $D/t $D/dmr/dmr_repeater.f32 $D/dmr/dmr_weak_100ppm.f32 ;;
+    wmbus)
+      D=$(stage wmbus dsp.h dsp.cpp wmbus.h wmbus.cpp common.h)
+      cp $T/wmbus/wmbus_tx.h $T/wmbus/wmbus_test.cpp $T/wmbus/wmbus_file.cpp $T/packet/packet_tx.h $T/mpt1327/mpt1327_tx.h $D/
+      g++ -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -std=c++17 -I$D -o $D/t $D/wmbus_test.cpp $D/wmbus.cpp $D/dsp.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/wmbus_file $D/wmbus_file.cpp $D/wmbus.cpp $D/dsp.cpp -pthread
+      $D/t ;;
     iridium)
       D=$(stage iridium dsp.h dsp.cpp iridium.h iridium.cpp common.h)
       cp $T/iridium/iridium_tx.h $T/iridium/iridium_test.cpp $T/iridium/iridium_file.cpp $D/
@@ -360,10 +389,10 @@ for t in $TESTS; do
       g++ -O2 -std=c++17 -I$D -o $D/t $D/acars_test.cpp $D/dsp.cpp $D/acars_rx.cpp -pthread
       for c in "0.01 0 0" "0.01 1 0" "0.15 1 -200" "0.5 0 200"; do set -- $c; echo -n "   Rauschen $1, Konvention $2, Bitrate $3 ppm: "; $D/t $1 $2 $3; done ;;
     engine)
-      D=$(stage engine engine.h engine.cpp tuner_filter.h spur_cal.h spur_cal.cpp sdr_device.h sdr_device.cpp recorder.h recorder.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp ais_rx.h ais_rx.cpp acars_rx.h acars_rx.cpp iridium.h iridium.cpp dsp.h dsp.cpp spectrum.h spectrum.cpp search_spectrum.h search_spectrum.cpp fifo_writer.h fifo_writer.cpp common.h)
-      cp $T/engine/*.h $T/engine/*.cpp $D/
+      D=$(stage engine engine.h engine.cpp tuner_filter.h spur_cal.h spur_cal.cpp sdr_device.h sdr_device.cpp recorder.h recorder.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp ais_rx.h ais_rx.cpp acars_rx.h acars_rx.cpp wmbus.h wmbus.cpp iridium.h iridium.cpp dsp.h dsp.cpp spectrum.h spectrum.cpp search_spectrum.h search_spectrum.cpp fifo_writer.h fifo_writer.cpp common.h)
+      cp $T/engine/*.h $T/engine/*.cpp $T/wmbus/wmbus_tx.h $D/
       KF=$ROOT/third_party/welle.io/src/libs/kiss_fft
-      g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/welle.io/src -o $D/t $D/main.cpp $D/engine.cpp $D/spur_cal.cpp $D/sdr_device.cpp $D/recorder.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/ais_rx.cpp $D/acars_rx.cpp $D/iridium.cpp $D/dsp.cpp $D/spectrum.cpp $D/search_spectrum.cpp $D/fifo_writer.cpp $D/fake_rtlsdr.cpp $KF/kiss_fft.c -pthread
+      g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/welle.io/src -o $D/t $D/main.cpp $D/engine.cpp $D/spur_cal.cpp $D/sdr_device.cpp $D/recorder.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/ais_rx.cpp $D/acars_rx.cpp $D/wmbus.cpp $D/iridium.cpp $D/dsp.cpp $D/spectrum.cpp $D/search_spectrum.cpp $D/fifo_writer.cpp $D/fake_rtlsdr.cpp $KF/kiss_fft.c -pthread
       $D/t $D/fifo 2>&1 | grep -v "^PocketSpectra" ;;
     dab)
       D=$(stage dab dab_rx.h dab_rx.cpp common.h)
@@ -615,7 +644,9 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
     selcall)
       host_tools
       D=$(stage selcall dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
-      cp $T/dsp/audio_out.h $T/selcall/tap_multi.cpp $D/
+      cp $T/dsp/audio_out.h $T/selcall/tap_multi.cpp $T/selcall/fifo_reopen.cpp $D/
+      g++ -O2 -std=c++17 -I$D -o $D/fifo_reopen $D/fifo_reopen.cpp $D/fifo_writer.cpp -pthread
+      $D/fifo_reopen $D
       g++ -O2 -std=c++17 -I$D -o $D/tap_multi $D/tap_multi.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       python3 -I $T/selcall/check.py $H/multimon/multimon-ng $D/tap_multi $D ;;
   esac

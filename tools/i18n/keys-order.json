@@ -6840,6 +6840,146 @@
 "ui/RadioScreen.kt:192"
 ],
 [
+"Ruf {0} empfangen: Ton offen",
+"ui/ToneSignalsPanel.kt:100"
+],
+[
+"Ton stumm bis Ruf {0}",
+"ui/ToneSignalsPanel.kt:101"
+],
+[
+"Ton erst bei Ruf",
+"ui/ToneSignalsPanel.kt:174"
+],
+[
+"Eigene Adresse (z. B. 12345) oder DTMF-Code: der Ton bleibt stumm, bis diese Folge empfangen wird, und schließt 2 s nach dem Ende des Trägers wieder. Leer: Ton immer an.",
+"ui/ToneSignalsPanel.kt:198"
+],
+[
+"Ruf {0} kann mit den gewählten Normen nicht kommen: Ton offen",
+"ui/ToneSignalsPanel.kt:105"
+],
+[
+"Ohne laufenden Decoder bleibt der Ton offen.",
+"ui/ToneSignalsPanel.kt:106"
+],
+[
+"Erkennt Datenfunk mit 4800 bit/s und HDLC-Rahmen auf einem 12,5-kHz-Kanal und zählt die Rahmen. Liest keine Inhalte und keine Adressen.",
+"ui/Hdlc4800Screen.kt:53"
+],
+[
+"HDLC-4800-Daten (NRZI, X.25-FCS)",
+"ui/Hdlc4800Screen.kt:60"
+],
+[
+"Keine HDLC-4800-Daten",
+"ui/Hdlc4800Screen.kt:61"
+],
+[
+"Rahmen mit gültiger FCS",
+"ui/Hdlc4800Screen.kt:93"
+],
+[
+"Rahmen pro Sekunde",
+"ui/Hdlc4800Screen.kt:94"
+],
+[
+"Länge in Oktetten (mit FCS)",
+"ui/Hdlc4800Screen.kt:97"
+],
+[
+"Zeitraster",
+"ui/Hdlc4800Screen.kt:98"
+],
+[
+"kein festes Raster",
+"ui/Hdlc4800Screen.kt:98"
+],
+[
+"HDLC-4800-Daten, vereinzelte Rahmen",
+"ui/Hdlc4800Screen.kt:61"
+],
+[
+"Umstimm-Prüfung",
+"ui/SpurMark.kt:101"
+],
+[
+"Prüft: der Stick wird kurz um etwa die halbe Bandbreite verstimmt …",
+"ui/SpurMark.kt:102"
+],
+[
+"Umstimmen und prüfen",
+"ui/SpurMark.kt:111"
+],
+[
+"Bleibt bei {0} MHz, als der Stick um {1} kHz verstimmt wurde ({2} dB, vorher {3} dB): kein Spiegel und keine Linie, die mit der Mitte des Sticks wandert. Ein Signal von außen, eine Störung aus der Nähe (Netzteil, Ladegerät, Uhr) oder ein Mischprodukt starker Sender.",
+"ui/SpurMark.kt:121"
+],
+[
+"Wandert mit der Mitte des Sticks: eine Linie des Empfängers selbst, kein Signal.",
+"ui/SpurMark.kt:123"
+],
+[
+"Nach dem Umstimmen weg, zurück wieder da: entsteht im Empfänger (Spiegelbild, Übersteuerung oder Mischprodukt), kein Signal.",
+"ui/SpurMark.kt:124"
+],
+[
+"Bleibt bei {0} MHz, aber mit {1} dB statt {2} dB: nicht eindeutig (eine Übersteuerung ändert ihren Pegel beim Umstimmen).",
+"ui/SpurMark.kt:125"
+],
+[
+"Nach dem Umstimmen weg und zurück auch: das Signal hat aufgehört. Nochmal prüfen, wenn es wieder da ist.",
+"ui/SpurMark.kt:127"
+],
+[
+"Kommt und geht: das lässt sich durch Umstimmen nicht beurteilen.",
+"ui/SpurMark.kt:128"
+],
+[
+"Keine Linie mindestens 10 dB über dem Rauschen bei {0} MHz.",
+"ui/SpurMark.kt:129"
+],
+[
+"Nicht gemessen: nur im Radio mit dem Stick (keine Wiedergabe, keine Aufnahme, kein Suchlauf), ab 1 MS/s und über 24 MHz.",
+"ui/SpurMark.kt:130"
+],
+[
+"Erkennt Funk-Zähler (Wasser, Wärme, Strom) auf 868,95 MHz, Modus T1 und C1, und zählt ihre Telegramme. Zählernummern, Hersteller und Zählerstände liest die App nicht.",
+"ui/WmbusScreen.kt:43"
+],
+[
+"Wireless M-Bus erkannt",
+"ui/WmbusScreen.kt:50"
+],
+[
+"Kein Wireless M-Bus",
+"ui/WmbusScreen.kt:51"
+],
+[
+"Telegramme mit gültiger CRC",
+"ui/WmbusScreen.kt:68"
+],
+[
+"Telegramme pro Sekunde",
+"ui/WmbusScreen.kt:69"
+],
+[
+"Modus",
+"ui/WmbusScreen.kt:71"
+],
+[
+"CRC gültig",
+"ui/WmbusScreen.kt:79"
+],
+[
+"Zählernummern, Hersteller und Zählerstände werden nicht gelesen, gespeichert oder angezeigt.",
+"ui/WmbusScreen.kt:83"
+],
+[
+"Wireless M-Bus wird nicht aufgenommen: ein Rohsignal enthielte die Zählernummern und Zählerstände.",
+"ui/RecordingsScreen.kt:158"
+],
+[
 "Burst",
 "sdr/Radio.kt:1666"
 ],

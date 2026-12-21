@@ -19,6 +19,7 @@
 #include "spur_cal.h"
 #include "spur_filter.h"
 #include "tuner_filter.h"
+#include "wmbus.h"
 #include <memory>
 #include <mutex>
 #include <string>
@@ -26,8 +27,9 @@
 
 // Analog also serves the pager decoder (NFM + PCM tap); Ism and Adsb stream raw samples into a FIFO
 // Cal: the factory calibration (spur_cal.h): 1.92 MS/s into FactoryCal, no receiver
+// Wmbus: the Wireless M-Bus recogniser (wmbus.h), 1.2 MS/s
 // Iridium: the Iridium burst recogniser (iridium.h), 2.4 MS/s around 1625.5 MHz
-enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7, Iridium = 8 };
+enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7, Wmbus = 8, Iridium = 9 };
 
 // Singleton. Public methods are thread-safe: they lock mtx_ or only read atomics.
 class Engine {
@@ -116,6 +118,7 @@ public:
     DabRx dab{audio};
     AisRx ais;
     AcarsRx acars;
+    WmbusRx wmbus;
     IridiumRx iridium;
     RawFifoSink raw;  // rtl_433 (Ism) and dump1090 (Adsb)
     Spectrum spectrum;
@@ -224,6 +227,7 @@ private:
     std::atomic<uint64_t> overrun_{0};
     // read without mtx_ by mode(), centerFrequency(), sampleRate() (poll loop, recorder)
     std::atomic<Mode> mode_{Mode::Idle};
+    std::atomic<Mode> modeTarget_{Mode::Idle};  // the mode the last setMode() or close() goes to (set before the lock)
     std::atomic<int64_t> center_{100000000};
     int64_t analogTuned_ = 0;
     std::vector<std::pair<double, float>> calFixed_;  // under mtx_, see setFactoryTable()
