@@ -403,6 +403,15 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         ))
         shot("g12k_wmbus") { app.pocketspectra.ui.WmbusScreen() }
     }
+    // Iridium: bursts on the 90 ms frame grid, counts only
+    @Test fun iridium() {
+        demo(Function.IRIDIUM)
+        setFlow(Radio.iridium, "_stats", app.pocketspectra.sdr.IridiumStats(
+            recognised = true, bursts = 412, onGrid = 396, other = 23, perSecond = 1.37f, channels = 4, gridFit = 0.96f, rasterFit = 0.93f,
+            rasterOffsetHz = 12_400f, rasterOffset2Hz = -20_100f, lastLengthMs = 20.3f, lastWidthHz = 32_800f, snrDb = 9.6f, minSnrDb = 4.8f, maxSnrDb = 18.2f,
+        ))
+        shot("g12l_iridium") { app.pocketspectra.ui.IridiumScreen() }
+    }
     @Test fun satellites() { demo(); shot("g13_satelliten") { app.pocketspectra.ui.SatelliteScreen() } }
     @Test fun ais() { demo(Function.AIS); shot("g14_ais") { app.pocketspectra.ui.AisScreen() } }
     // own-position button while the one current position is being determined, with the dot of the last fix

@@ -22,6 +22,8 @@ object NativeSdr {
     const val MODE_CAL = 7
     /** Wireless M-Bus recogniser: 1.2 MS/s, the channel 868.95 MHz 250 kHz above the centre */
     const val MODE_WMBUS = 8
+    /** Iridium recogniser: 2.4 MS/s around 1625.5 MHz */
+    const val MODE_IRIDIUM = 9
 
     const val SPECTRUM_BINS = 1024
     /** bins of the searches' spectrum ([searchSpectrumRead]) */
@@ -144,6 +146,8 @@ object NativeSdr {
     external fun hdlc4800Poll(): ByteArray
     /** Wireless M-Bus recogniser counts (MODE_WMBUS), fields separated by 0x1F (see jni.cpp wmbusPoll). */
     external fun wmbusPoll(): ByteArray
+    /** Iridium recogniser counts (MODE_IRIDIUM), fields separated by 0x1F (see jni.cpp iridiumPoll). */
+    external fun iridiumPoll(): ByteArray
     /** Sonde frames of all types, one per line: type|serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos (sats, battery empty = not sent) */
     /** 9600 Bd packet radio decoder (G3RUH) on the NFM receiver (25 kHz filter). */
     external fun setPacketDecoder(on: Boolean)

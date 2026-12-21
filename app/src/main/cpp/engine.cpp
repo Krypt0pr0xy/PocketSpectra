@@ -633,6 +633,13 @@ void Engine::setMode(Mode m) {
             wmbus.reset();
             audio.stop();
             break;
+        case Mode::Iridium:
+            rate_ = IridiumRx::kInputRate;
+            bufLen_ = 16 * 4096;
+            sink = &iridium;
+            iridium.reset();
+            audio.stop();
+            break;
         case Mode::Cal:
             rate_ = AnalogRx::kInputRate;
             bufLen_ = 16 * 4096;

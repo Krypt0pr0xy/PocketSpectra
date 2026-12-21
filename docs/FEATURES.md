@@ -128,6 +128,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 - **MPT1327**: ob ein Steuerkanal eingerastet ist, Kanalart, Systemkennung und die Anzahl der Codewörter je Nachrichtenart.
 - **HDLC 4800**: erkennt Datenfunk mit 4800 bit/s in HDLC-Rahmen (NRZI, X.25-Prüfsumme) auf einem 12,5-kHz-Kanal, phasen- oder frequenzmoduliert, und zählt nur: Rahmen mit gültiger Prüfsumme, Rahmen pro Sekunde, Längen, Zeitraster der Rahmenanfänge, SNR. Kein Inhalt, keine Adressen.
 - **Wireless M-Bus** (Funk-Zähler für Wasser, Wärme, Strom, EN 13757-4, Modus T1 und C1 auf 868,95 MHz): erkennt die Telegramme an Präambel, Synchronwort und Prüfsumme und zählt nur: Telegramme mit gültiger CRC, Telegramme pro Sekunde, Modus, Anteil gültiger CRC, SNR. Keine Zählernummern, Hersteller oder Zählerstände.
+- **Iridium** (1624,5–1626,5 MHz): erkennt die Bursts der Satelliten an Länge, Breite, dem Träger am Anfang und dem 90-ms-Rahmen und zählt nur: Bursts pro Sekunde, belegte Kanäle, Anteil im Rahmen, Kanalraster mit den Ablagen (Doppler je Satellit), SNR. Nichts wird demoduliert.
 
 ## Extras
 
