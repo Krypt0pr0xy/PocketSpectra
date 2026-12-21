@@ -131,6 +131,8 @@ interface EngineApi {
     /** Carrier level per wideband pager channel (dB; -200 = outside the stick's band). */
     fun pagerLevels(): FloatArray
     fun setAudioMuted(muted: Boolean)
+    /** Selcall/DTMF squelch: true keeps the NFM speaker silent until the own call; the taps go on. */
+    fun setCallSquelch(closed: Boolean)
 }
 
 object Engine : EngineApi {
@@ -265,6 +267,7 @@ object Engine : EngineApi {
     override fun setPagerChannels(hz: LongArray, fifos: Array<String>) = impl.setPagerChannels(hz, fifos)
     override fun pagerLevels(): FloatArray = impl.pagerLevels()
     override fun setAudioMuted(muted: Boolean) = impl.setAudioMuted(muted)
+    override fun setCallSquelch(closed: Boolean) = impl.setCallSquelch(closed)
 
     private object Native : EngineApi {
         override fun open(fd: Int): Int = NativeSdr.open(fd)
@@ -386,5 +389,6 @@ object Engine : EngineApi {
         override fun setPagerChannels(hz: LongArray, fifos: Array<String>) = NativeSdr.setPagerChannels(hz, fifos)
         override fun pagerLevels(): FloatArray = NativeSdr.pagerLevels()
         override fun setAudioMuted(muted: Boolean) = NativeSdr.setAudioMuted(muted)
+        override fun setCallSquelch(closed: Boolean) = NativeSdr.setCallSquelch(closed)
     }
 }

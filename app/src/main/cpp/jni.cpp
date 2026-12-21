@@ -875,5 +875,6 @@ JNIEXPORT jfloatArray JNICALL FN(pagerLevels)(JNIEnv* env, jobject) {
     return a;
 }
 JNIEXPORT void JNICALL FN(setAudioMuted)(JNIEnv*, jobject, jboolean m) { E().analog.setAudioMuted(m); }
+JNIEXPORT void JNICALL FN(setCallSquelch)(JNIEnv*, jobject, jboolean c) { E().analog.setCallSquelch(c); }
 
 }  // extern "C"

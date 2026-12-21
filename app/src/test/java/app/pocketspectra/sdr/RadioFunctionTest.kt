@@ -920,6 +920,220 @@ class RadioFunctionTest {
         }
     }
 
+    /**
+     * Selcall/DTMF squelch: with a code set, the NFM speaker is closed until the own call is
+     * decoded, then open; another channel closes it again, and it is open (off) in another
+     * function, after Stop and without a code. The address is made up.
+     */
+    @Test fun toneCallSquelchFollowsTheRadio() {
+        val before = Radio.toneSignals
+        val tools = java.util.Collections.synchronizedList(mutableListOf<FakeToneTool>())
+        fun waitFor(n: Int) {
+            val end = System.currentTimeMillis() + 5_000
+            while ((tools.size < n || Radio.toneSignals.runningSystems() == null) && System.currentTimeMillis() < end) Thread.sleep(5)
+            assertEquals(n, tools.size)
+        }
+        fun closed() = fake.last("setCallSquelch") as Boolean
+        fake.answers["squelchOpen"] = { true }
+        fake.answers["scanDetect"] = { floatArrayOf(1f, 1f, 1f, 0f) }  // a carrier
+        Radio.toneSignals = ToneSignalRunner { FakeToneTool().also { tools += it } }
+        try {
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            Radio.setToneSystems(setOf(ToneSystem.ZVEI1))
+            assertEquals(false, closed())  // no code: the speaker is not touched
+            Radio.setToneCall("12245")
+            assert(closed()) { "a code closes the speaker" }
+            waitFor(1)
+            tools[0].line("ZVEI1: 54321")
+            assert(closed()) { "another address" }
+            assertEquals(ToneCallState.WAITING, Radio.toneCallState.value)
+            tools[0].line("ZVEI1: 12E45")
+            assert(!closed()) { "the own call opens it" }
+            assertEquals(ToneCallState.OPEN, Radio.toneCallState.value)
+
+            val f = Radio.analog.value.freq
+            Radio.tune(f + 12_500)
+            assert(closed()) { "another channel closes it" }
+            assertEquals(ToneCallState.WAITING, Radio.toneCallState.value)
+            waitFor(2)
+            tools[1].line("ZVEI1: 12E45")
+            assert(!closed())
+
+            start(Function.DCF77)
+            assert(!closed()) { "only the radio has it" }
+            start(Function.RADIO)
+            Radio.setDemod(Demod.NFM)
+            assert(closed()) { "a new start waits for the call again" }
+            Radio.setDemod(Demod.AM)
+            assert(!closed()) { "NFM only" }
+            Radio.setDemod(Demod.NFM)
+            assert(closed())
+            Radio.setToneCall("")
+            assert(!closed()) { "no code: off" }
+            Radio.setToneCall("12245")
+            Radio.stop(); idle()
+            assert(!closed()) { "Stop leaves it open" }
+        } finally {
+            Radio.setToneCall("")
+            Radio.setToneSystems(emptySet())
+            Radio.toneSignals = before
+            fake.answers.remove("squelchOpen")
+            fake.answers.remove("scanDetect")
+        }
+    }
+
+    /** Runs [body] in the radio (NFM) with stand-in tone decoders for [systems] and the call code [code]. */
+    private fun withCallSquelch(systems: Set<ToneSystem>, code: String, body: (tools: MutableList<FakeToneTool>, waitFor: (Int) -> Unit) -> Unit) {
+        val before = Radio.toneSignals
+        val tools = java.util.Collections.synchronizedList(mutableListOf<FakeToneTool>())
+        fun waitFor(n: Int) {
+            val end = System.currentTimeMillis() + 5_000
+            while ((tools.size < n || Radio.toneSignals.runningSystems() == null) && System.currentTimeMillis() < end) Thread.sleep(5)
+            assertEquals(n, tools.size)
+        }
+        var now = 0L  // the runner's clock: moved past its guard after a new channel
+        // restarts of an ended multimon-ng (#112) run at once instead of after 1, 3 and 10 s
+        Radio.toneSignals = ToneSignalRunner({ now += 1_000; now }, { _, task -> kotlin.concurrent.thread(isDaemon = true) { task() } }) { FakeToneTool().also { tools += it } }
+        try {
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            Radio.setToneSystems(systems)
+            Radio.setToneCall(code)
+            body(tools, ::waitFor)
+        } finally {
+            Radio.setToneCall("")
+            Radio.setToneSystems(emptySet())
+            Radio.toneSignals = before
+            Radio.callClock = { System.nanoTime() / 1_000_000 }
+            Radio.toneRestartMs = 300
+            fake.answers.remove("squelchOpen")
+            fake.answers.remove("scanDetect")
+        }
+    }
+
+    /** Waits (the signal poll runs every 150 ms) until the call squelch is in [want]. */
+    private fun waitCall(want: ToneCallState) {
+        val end = System.currentTimeMillis() + 3_000
+        while (Radio.toneCallState.value != want && System.currentTimeMillis() < end) Thread.sleep(10)
+        assertEquals(want, Radio.toneCallState.value)
+        Thread.sleep(200)  // and the engine got it from the poll
+        assertEquals(want == ToneCallState.WAITING, fake.last("setCallSquelch"))
+    }
+
+    /**
+     * The call squelch does not close the speaker when nothing could open it: only the dual tones
+     * chosen, a code none of the chosen systems decodes, or a decoder that failed. Made-up codes.
+     */
+    @Test fun toneCallSquelchStaysOpenWhenItCannotWork() {
+        withCallSquelch(setOf(ToneSystem.DUALTONE), "12345") { _, _ -> waitCall(ToneCallState.NO_MATCH) }
+        withCallSquelch(setOf(ToneSystem.ZVEI1), "*12") { _, _ -> waitCall(ToneCallState.NO_MATCH) }
+        withCallSquelch(setOf(ToneSystem.DTMF), "E12") { _, _ -> waitCall(ToneCallState.NO_MATCH) }
+        withCallSquelch(setOf(ToneSystem.DTMF, ToneSystem.ZVEI1), "*12") { _, _ -> waitCall(ToneCallState.WAITING) }
+        withCallSquelch(setOf(ToneSystem.ZVEI1), "12345") { tools, waitFor ->
+            waitFor(1)
+            waitCall(ToneCallState.WAITING)
+            // the error stands only once the restarts are used up
+            for (i in 0..TONE_RESTART_DELAYS_MS.size) {
+                waitFor(i + 1)
+                tools[i].exit("multimon hat sich beendet (Code 139)")
+                if (i < TONE_RESTART_DELAYS_MS.size) assertEquals(ToneCallState.WAITING, Radio.toneCallState.value)
+            }
+            waitCall(ToneCallState.NO_DECODER)
+            Radio.setToneSystems(setOf(ToneSystem.ZVEI2))  // new decoders: armed again
+            waitFor(TONE_RESTART_DELAYS_MS.size + 2)
+            waitCall(ToneCallState.WAITING)
+        }
+    }
+
+    /**
+     * Through the signal poll: the call opens on its channel and closes 2 s after the carrier
+     * ended; with the level squelch set its carrier counts (a weak station the detector does not
+     * call present stays open); a clear carrier without speech closes it after 30 s.
+     */
+    @Test fun toneCallSquelchClosesAtTheEndOfTheCarrier() {
+        var clk = 0L
+        Radio.callClock = { clk }
+        var present = true
+        var modulated = true
+        var level = true
+        fake.answers["scanDetect"] = { floatArrayOf(1f, if (present) 1f else 0f, if (modulated) 1f else 0f, 0f) }
+        fake.answers["squelchOpen"] = { level }
+        val squelchBefore = Radio.analog.value.squelch
+        withCallSquelch(setOf(ToneSystem.ZVEI1), "12345") { tools, waitFor ->
+            waitFor(1)
+            tools[0].line("ZVEI1: 12345")
+            waitCall(ToneCallState.OPEN)
+            present = false  // squelch off: the detector decides
+            clk += CALL_HANG_MS - 100
+            Thread.sleep(400)
+            assertEquals(ToneCallState.OPEN, Radio.toneCallState.value)
+            clk += 200
+            waitCall(ToneCallState.WAITING)
+
+            Radio.setSquelch(-60f)  // level squelch set: a weak station it passes keeps it open
+            tools[0].line("ZVEI1: 12345")
+            waitCall(ToneCallState.OPEN)
+            clk += 10_000
+            Thread.sleep(400)
+            assertEquals(ToneCallState.OPEN, Radio.toneCallState.value)
+            level = false
+            Thread.sleep(400)
+            clk += CALL_HANG_MS
+            waitCall(ToneCallState.WAITING)
+
+            level = true; present = true; modulated = false  // a steady carrier without speech
+            tools[0].line("ZVEI1: 12345")
+            waitCall(ToneCallState.OPEN)
+            Thread.sleep(400)
+            clk += CALL_IDLE_MS
+            waitCall(ToneCallState.WAITING)
+        }
+        Radio.setSquelch(squelchBefore)
+    }
+
+    /** The scanner: moving on closes it, the call on the channel listened to opens it, and it stays open when the scan stops there. */
+    @Test fun toneCallSquelchFollowsTheScanner() {
+        fake.answers["squelchOpen"] = { true }
+        fake.answers["scanDetect"] = { floatArrayOf(1f, 1f, 1f, 0f) }
+        withCallSquelch(setOf(ToneSystem.ZVEI1), "12345") { tools, waitFor ->
+            waitFor(1)
+            Radio.toneRestartMs = 600_000
+            scanHost.onWindow(0)
+            scanHost.onListen(ScanChannel(446_006_250, Demod.NFM, 12_500, ""), 0)
+            waitCall(ToneCallState.WAITING)
+            tools[0].line("ZVEI1: 12345")
+            waitCall(ToneCallState.OPEN)
+            scanHost.onWindow(0)  // the stick moves on
+            waitCall(ToneCallState.WAITING)
+            scanHost.onListen(ScanChannel(446_006_250, Demod.NFM, 12_500, ""), 0)
+            waitCall(ToneCallState.WAITING)  // the same channel again: a new transmission waits for its call
+            tools[0].line("ZVEI1: 12345")
+            waitCall(ToneCallState.OPEN)
+            scanHost.onListen(ScanChannel(446_018_750, Demod.NFM, 12_500, ""), 0)
+            waitCall(ToneCallState.WAITING)  // another channel
+            tools[0].line("ZVEI1: 12345")
+            waitCall(ToneCallState.OPEN)
+            scanHost.onScanStopped()  // the scan ends on this channel: the call goes on
+            waitCall(ToneCallState.OPEN)
+            assertEquals(1, tools.size)
+        }
+    }
+
+    /** The tone heard in the last run is not shown on the next start: the poll fills it from the new station. */
+    @Test fun heardToneIsClearedOnAStart() {
+        fake.answers["toneHeard"] = { intArrayOf(-1, 0) }  // the engine: nothing heard yet
+        Radio.setDemod(Demod.NFM)
+        start(Function.RADIO)
+        set(Radio, "_toneHeard", ToneHeard(3, 0))  // 74.4 Hz, heard before
+        Radio.stop(); idle()
+        assertEquals(ToneHeard(), Radio.toneHeard.value)
+        set(Radio, "_toneHeard", ToneHeard(3, 0))
+        start(Function.RADIO)
+        assertEquals(ToneHeard(), Radio.toneHeard.value)
+        fake.answers.remove("toneHeard")
+    }
+
     private val scanHost get() = Radio::class.java.getDeclaredField("scanHost").apply { isAccessible = true }.get(Radio) as Scanner.Host
 
     /**
