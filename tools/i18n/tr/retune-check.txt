@@ -1,64 +1,64 @@
-#1710
+#1725
 en Retune check
 es Prueba de resintonía
 fr Test de réaccord
 pt Teste de resintonia
 zh 重调谐检查
-#1711
+#1726
 en Checking: the stick is retuned by about half its bandwidth for a moment …
 es Comprobando: el stick se desintoniza un momento en aproximadamente la mitad de su ancho de banda …
 fr Vérification : la clé est désaccordée un instant d’environ la moitié de sa bande …
 pt Verificando: o stick é dessintonizado por um momento em cerca de metade da sua largura de banda …
 zh 检查中：接收器暂时偏调约一半带宽……
-#1712
+#1727
 en Retune and check
 es Resintonizar y comprobar
 fr Réaccorder et vérifier
 pt Ressintonizar e verificar
 zh 重调谐并检查
-#1713
+#1728
 en Stays at {0} MHz when the stick was retuned by {1} kHz ({2} dB, before {3} dB): no image and no line that moves with the stick's centre. A signal from outside, interference from close by (power supply, charger, clock) or a mixing product of strong stations.
 es Se queda en {0} MHz al desintonizar el stick {1} kHz ({2} dB, antes {3} dB): ni una imagen ni una línea que se mueva con el centro del stick. Una señal de fuera, una interferencia cercana (fuente de alimentación, cargador, reloj) o un producto de mezcla de emisoras fuertes.
 fr Reste à {0} MHz quand la clé est désaccordée de {1} kHz ({2} dB, avant {3} dB) : ni une image ni une raie qui suit le centre de la clé. Un signal de l’extérieur, une perturbation proche (alimentation, chargeur, horloge) ou un produit de mélange d’émetteurs forts.
 pt Fica em {0} MHz quando o stick foi dessintonizado {1} kHz ({2} dB, antes {3} dB): nem uma imagem nem uma linha que se move com o centro do stick. Um sinal de fora, interferência próxima (fonte, carregador, relógio) ou um produto de mistura de emissoras fortes.
 zh 接收器偏调 {1} kHz 后仍在 {0} MHz（{2} dB，之前 {3} dB）：不是镜像，也不是随接收器中心移动的谱线。可能是外部信号、附近的干扰（电源、充电器、时钟）或强电台的混频产物。
-#1714
+#1729
 en Moves with the stick's centre: a line of the receiver itself, not a signal.
 es Se mueve con el centro del stick: una línea del propio receptor, no una señal.
 fr Se déplace avec le centre de la clé : une raie du récepteur lui-même, pas un signal.
 pt Move-se com o centro do stick: uma linha do próprio receptor, não um sinal.
 zh 随接收器中心移动：接收机自身的谱线，不是信号。
-#1715
+#1730
 en Gone after the retune, back again on return: made in the receiver (image, overload or mixing product), not a signal.
 es Desaparece al resintonizar y vuelve al regresar: se genera en el receptor (imagen, saturación o producto de mezcla), no es una señal.
 fr Disparaît après le réaccord, revient au retour : produit dans le récepteur (image, saturation ou produit de mélange), pas un signal.
 pt Some após a ressintonia e volta no retorno: gerado no receptor (imagem, saturação ou produto de mistura), não é um sinal.
 zh 重调谐后消失，调回后又出现：由接收机产生（镜像、过载或混频产物），不是信号。
-#1716
+#1731
 en Stays at {0} MHz, but at {1} dB instead of {2} dB: not clear (an overload changes its level when the stick is retuned).
 es Se queda en {0} MHz, pero con {1} dB en vez de {2} dB: no está claro (una saturación cambia su nivel al resintonizar).
 fr Reste à {0} MHz, mais à {1} dB au lieu de {2} dB : pas clair (une saturation change de niveau au réaccord).
 pt Fica em {0} MHz, mas com {1} dB em vez de {2} dB: não está claro (uma saturação muda de nível na ressintonia).
 zh 仍在 {0} MHz，但为 {1} dB 而不是 {2} dB：无法确定（过载产物在重调谐时电平会变化）。
-#1717
+#1732
 en Gone after the retune and not back on return either: the signal has stopped. Check again when it is back.
 es Desaparece al resintonizar y tampoco vuelve al regresar: la señal ha terminado. Compruébalo de nuevo cuando vuelva.
 fr Disparaît après le réaccord et ne revient pas au retour : le signal s’est arrêté. Vérifier à nouveau quand il revient.
 pt Some após a ressintonia e também não volta no retorno: o sinal parou. Verifique de novo quando voltar.
 zh 重调谐后消失，调回后也没有：信号已停止。等它再出现时再检查。
-#1718
+#1733
 en Comes and goes: retuning cannot judge that.
 es Va y viene: eso no se puede juzgar resintonizando.
 fr Va et vient : le réaccord ne permet pas d’en juger.
 pt Vai e vem: isso não se pode avaliar ressintonizando.
 zh 时有时无：无法通过重调谐判断。
-#1719
+#1734
 en No line at least 10 dB above the noise at {0} MHz.
 es No hay ninguna línea al menos 10 dB sobre el ruido en {0} MHz.
 fr Aucune raie à au moins 10 dB au-dessus du bruit à {0} MHz.
 pt Nenhuma linha pelo menos 10 dB acima do ruído em {0} MHz.
 zh {0} MHz 处没有高出噪声至少 10 dB 的谱线。
-#1720
+#1735
 en Not measured: only in the radio with the stick (no playback, no recording, no scan), from 1 MS/s and above 24 MHz.
 es No medido: solo en la radio con el stick (sin reproducción, sin grabación, sin búsqueda), desde 1 MS/s y por encima de 24 MHz.
 fr Non mesuré : seulement dans la radio avec la clé (pas de lecture, pas d’enregistrement, pas de balayage), à partir de 1 MS/s et au-dessus de 24 MHz.
