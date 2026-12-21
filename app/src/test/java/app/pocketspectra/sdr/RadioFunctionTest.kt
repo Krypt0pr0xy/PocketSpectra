@@ -992,7 +992,8 @@ class RadioFunctionTest {
             assertEquals(n, tools.size)
         }
         var now = 0L  // the runner's clock: moved past its guard after a new channel
-        Radio.toneSignals = ToneSignalRunner({ now += 1_000; now }) { FakeToneTool().also { tools += it } }
+        // restarts of an ended multimon-ng (#112) run at once instead of after 1, 3 and 10 s
+        Radio.toneSignals = ToneSignalRunner({ now += 1_000; now }, { _, task -> kotlin.concurrent.thread(isDaemon = true) { task() } }) { FakeToneTool().also { tools += it } }
         try {
             Radio.setDemod(Demod.NFM)
             start(Function.RADIO)
@@ -1031,10 +1032,15 @@ class RadioFunctionTest {
         withCallSquelch(setOf(ToneSystem.ZVEI1), "12345") { tools, waitFor ->
             waitFor(1)
             waitCall(ToneCallState.WAITING)
-            tools[0].exit("multimon hat sich beendet (Code 139)")
+            // the error stands only once the restarts are used up
+            for (i in 0..TONE_RESTART_DELAYS_MS.size) {
+                waitFor(i + 1)
+                tools[i].exit("multimon hat sich beendet (Code 139)")
+                if (i < TONE_RESTART_DELAYS_MS.size) assertEquals(ToneCallState.WAITING, Radio.toneCallState.value)
+            }
             waitCall(ToneCallState.NO_DECODER)
             Radio.setToneSystems(setOf(ToneSystem.ZVEI2))  // new decoders: armed again
-            waitFor(2)
+            waitFor(TONE_RESTART_DELAYS_MS.size + 2)
             waitCall(ToneCallState.WAITING)
         }
     }
@@ -1111,6 +1117,20 @@ class RadioFunctionTest {
             waitCall(ToneCallState.OPEN)
             assertEquals(1, tools.size)
         }
+    }
+
+    /** The tone heard in the last run is not shown on the next start: the poll fills it from the new station. */
+    @Test fun heardToneIsClearedOnAStart() {
+        fake.answers["toneHeard"] = { intArrayOf(-1, 0) }  // the engine: nothing heard yet
+        Radio.setDemod(Demod.NFM)
+        start(Function.RADIO)
+        set(Radio, "_toneHeard", ToneHeard(3, 0))  // 74.4 Hz, heard before
+        Radio.stop(); idle()
+        assertEquals(ToneHeard(), Radio.toneHeard.value)
+        set(Radio, "_toneHeard", ToneHeard(3, 0))
+        start(Function.RADIO)
+        assertEquals(ToneHeard(), Radio.toneHeard.value)
+        fake.answers.remove("toneHeard")
     }
 
     private val scanHost get() = Radio::class.java.getDeclaredField("scanHost").apply { isAccessible = true }.get(Radio) as Scanner.Host

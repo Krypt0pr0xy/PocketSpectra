@@ -131,6 +131,10 @@ void AnalogRx::setOffset(double hz) {
     // new station: measure from scratch (automatic width starts wide)
     wfmMon_.reset();
     tone_.reset();
+    // what was heard belongs to the station before: not shown until this one has been heard (the
+    // first samples after a start or retune may take a while, the gain settles first)
+    heardCtcss_.store(-1);
+    heardDcs_.store(0);
     resetDetector();
     resetCarrier();
     if (demod_ == Demod::WFM && bandwidth_ <= 0) setWfmWidth(WfmMonitor::kWidths[0]);
@@ -273,6 +277,11 @@ void AnalogRx::afcUpdate(size_t m) {
 
 void AnalogRx::setDemod(Demod d, int bw) {
     std::lock_guard<std::mutex> l(mtx_);
+    if (d != demod_) {  // the tone squelch only hears NFM: back in NFM it starts afresh
+        tone_.reset();
+        heardCtcss_.store(-1);
+        heardDcs_.store(0);
+    }
     demod_ = d;
     bandwidth_ = bw;
     demodPub_.store((int)d);

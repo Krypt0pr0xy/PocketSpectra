@@ -356,6 +356,74 @@ int main() {
         CHECK(b[0] == 0 && b[2] == 0 && b[1] > 90 && wb[1] == 0 && b[3] > 90 && wb[3] == 49,
               "Grenze 100 Hz Hub: 67,0 Hz mit 90/110 Hz %.0f/%.0f %%, 254,1 Hz mit 90/110 Hz %.0f/%.0f %%", b[0], b[1], b[2], b[3]);
     }
+    {
+        // the opening rule needs a carrier: a step that, like the one before, the receiver's noise
+        // measurement did not see quieted (setQuiet(false)) does not count; one such step is a
+        // fade. The detector alone, a pure 100.0 Hz tone of 500 Hz deviation (1.0 = 10 kHz, the
+        // level gate of AnalogRx), quieting per 10 ms block.
+        auto alone = [](int pattern) {  // 0 quiet all the time, 1 never, 2 not in one 0.1 s step of five
+            ToneSquelch t; t.setMinTone(0.01f);
+            int first = -1;
+            for (int i = 0; i < 3 * 48000; i++) {
+                if (i % 480 == 0) t.setQuiet(pattern == 0 || (pattern == 2 && (i / 4800) % 5 != 2));
+                t.feed(0.05f * std::sin(2 * M_PI * 100.0 * i / 48000));
+                if (first < 0 && t.ctcss() == 12) first = i;
+            }
+            return first < 0 ? -1.0 : first / 48000.0;
+        };
+        const double q0 = alone(0), q1 = alone(1), q2 = alone(2);
+        CHECK(q0 > 0 && q0 < 0.6 && q1 < 0 && q2 > 0 && q2 < 0.8, "Öffnen nur mit Träger: Ton gefunden nach %.2f s mit Ruhe im Diskriminator, nie ohne (%s), mit einem Schritt ohne Ruhe in fünf nach %.2f s",
+              q0, q1 < 0 ? "nie" : "gefunden", q2);
+
+        // through AnalogRx (narrow input, 240 kS/s, carrier squelch open): what was heard belongs to
+        // the station before a retune or start; until the new one is heard nothing is shown (a live
+        // run showed 74.4 Hz in the first 0.6 s after a start, before samples came)
+        const double fs = 240000, off = 40000;
+        AudioOut ao; AnalogRx r(ao); r.setInputRate(240000); r.setOffset(off); r.setDemod(Demod::NFM, 12500); r.setSquelch(-200);
+        std::mt19937 rng(5); std::normal_distribution<float> nd(0, 1.f);
+        std::vector<uint8_t> buf(2 * 2400); double ph = 0; long bi = 0, n = 0;
+        auto feed = [&](double secs, double levDb, double tone, double dev) {
+            const double amp = levDb < -90 ? 0 : std::pow(10.0, levDb / 20) * std::sqrt(12500.0 / fs);
+            for (long i = 0; i < (long)(secs * fs); i++, n++) {
+                ph += 2 * M_PI * (off + dev * std::sin(2 * M_PI * tone * n / fs)) / fs;
+                buf[bi++] = (uint8_t)std::clamp((int)lrint(127.4 + 3 * (amp * std::cos(ph) + nd(rng))), 0, 255);
+                buf[bi++] = (uint8_t)std::clamp((int)lrint(127.4 + 3 * (amp * std::sin(ph) + nd(rng))), 0, 255);
+                if (bi == (long)buf.size()) { r.onSamples(buf.data(), bi); bi = 0; }
+            }
+        };
+        feed(2, 20, 74.4, 500);
+        const int before = r.heardCtcss();
+        r.setOffset(off);  // the app's analogTune on a start or retune
+        const int afterTune = r.heardCtcss();
+        feed(2, 20, 74.4, 500);
+        r.setDemod(Demod::AM, 10000); r.setDemod(Demod::NFM, 12500);
+        const int afterDemod = r.heardCtcss();
+        CHECK(before == 3 && afterTune < 0 && afterDemod < 0, "nach Neustart/Umschalten kein alter Ton: vorher %.1f Hz, nach setOffset %d, nach AM und zurück zu NFM %d",
+              before >= 0 ? ToneSquelch::kTones[before] : 0.f, afterTune, afterDemod);
+        // receiver noise for a minute: no tone in any 0.2 s snapshot. Main's detector passes this
+        // too (white noise never makes a line strong enough); it guards against the carrier rule
+        // or the clearing above letting something through, the rule itself is checked by the
+        // detector-alone case above (no quieting: never; main finds that tone)
+        r.setOffset(off);
+        int noisy = 0;
+        for (int k = 0; k < 300; k++) { feed(0.2, -99, 0, 0); noisy += r.heardCtcss() >= 0; }
+        CHECK(noisy == 0, "Rauschen 1 min: %d von 300 Momenten mit Ton", noisy);
+
+        // real tones of 300/500/750 Hz deviation are still found: +4 dB (near the noise measurement's
+        // limit: 4.3 dB quieting) and +6 dB, 20 s each, share of the 0.2 s snapshots with the right tone
+        int toneIdx[] = {0, 12, 21, 49};
+        double worst4 = 100, worst6 = 100;
+        for (int ti : toneIdx) for (double dev : {300.0, 500.0, 750.0}) for (double lev : {4.0, 6.0}) {
+            r.setOffset(off);
+            int ok = 0, tot = 0;
+            for (int k = 0; k < 100; k++) { feed(0.2, lev, ToneSquelch::kTones[ti], dev); if (k >= 5) { tot++; ok += r.heardCtcss() == ti; } }
+            double share = 100.0 * ok / tot;
+            if (lev > 5) worst6 = std::min(worst6, share);
+            else if (dev > 400) worst4 = std::min(worst4, share);  // 300 Hz at +4 dB: the noise's limit, as before (254.1 Hz 0 %)
+            printf("   %5.1f Hz, %3.0f Hz Hub, %+2.0f dB: %3.0f %%\n", ToneSquelch::kTones[ti], dev, lev, share);
+        }
+        CHECK(worst6 == 100 && worst4 >= 95, "echte Töne: 300-750 Hz Hub bei +6 dB mindestens %.0f %%, 500-750 Hz Hub bei +4 dB mindestens %.0f %% der Momente", worst6, worst4);
+    }
     printf(fails ? "TONE TEST FAILED (%d)\n" : "tone: all checks passed\n", fails);
     return fails ? 1 : 0;
 }

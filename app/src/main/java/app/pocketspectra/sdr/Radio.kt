@@ -1340,6 +1340,7 @@ object Radio : UsbConnector.Listener {
         if (f != Function.IDLE) lastFunction = f
         applyToneSignals()  // after the function is set: a late start of the radio's decoders then sees it
         applyCallSquelch()  // only the radio has it (the pager shares its NFM path)
+        _toneHeard.value = ToneHeard()  // the station of the last run is not heard any more; the poll fills it anew
         _snr.value = null  // the poll loop fills it again for the new function
         applyGain()
         snrHold.clear()
