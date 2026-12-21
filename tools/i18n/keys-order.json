@@ -6898,5 +6898,49 @@
 [
 "HDLC-4800-Daten, vereinzelte Rahmen",
 "ui/Hdlc4800Screen.kt:61"
+],
+[
+"Umstimm-Prüfung",
+"ui/SpurMark.kt:101"
+],
+[
+"Prüft: der Stick wird kurz um etwa die halbe Bandbreite verstimmt …",
+"ui/SpurMark.kt:102"
+],
+[
+"Umstimmen und prüfen",
+"ui/SpurMark.kt:111"
+],
+[
+"Bleibt bei {0} MHz, als der Stick um {1} kHz verstimmt wurde ({2} dB, vorher {3} dB): kein Spiegel und keine Linie, die mit der Mitte des Sticks wandert. Ein Signal von außen, eine Störung aus der Nähe (Netzteil, Ladegerät, Uhr) oder ein Mischprodukt starker Sender.",
+"ui/SpurMark.kt:121"
+],
+[
+"Wandert mit der Mitte des Sticks: eine Linie des Empfängers selbst, kein Signal.",
+"ui/SpurMark.kt:123"
+],
+[
+"Nach dem Umstimmen weg, zurück wieder da: entsteht im Empfänger (Spiegelbild, Übersteuerung oder Mischprodukt), kein Signal.",
+"ui/SpurMark.kt:124"
+],
+[
+"Bleibt bei {0} MHz, aber mit {1} dB statt {2} dB: nicht eindeutig (eine Übersteuerung ändert ihren Pegel beim Umstimmen).",
+"ui/SpurMark.kt:125"
+],
+[
+"Nach dem Umstimmen weg und zurück auch: das Signal hat aufgehört. Nochmal prüfen, wenn es wieder da ist.",
+"ui/SpurMark.kt:127"
+],
+[
+"Kommt und geht: das lässt sich durch Umstimmen nicht beurteilen.",
+"ui/SpurMark.kt:128"
+],
+[
+"Keine Linie mindestens 10 dB über dem Rauschen bei {0} MHz.",
+"ui/SpurMark.kt:129"
+],
+[
+"Nicht gemessen: nur im Radio mit dem Stick (keine Wiedergabe, keine Aufnahme, kein Suchlauf), ab 1 MS/s und über 24 MHz.",
+"ui/SpurMark.kt:130"
 ]
 ]
