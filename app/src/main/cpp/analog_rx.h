@@ -98,6 +98,10 @@ public:
     MultiNfm multi;
     void setStickCenter(int64_t hz) { stickCenter_.store(hz); }
     void setAudioMuted(bool m) { audioMuted_.store(m); }
+    // Selcall/DTMF squelch (the app decides with multimon-ng): closed keeps the NFM speaker silent
+    // until the own call was heard. Its own flag, so the scanner's muting does not undo it; the PCM
+    // taps are read before it, the decoders go on hearing the channel.
+    void setCallSquelch(bool closed) { callClosed_.store(closed); }
     // Noise reduction for NFM/AM/SSB/CW: 0 off, 1 light, 2 medium, 3 strong (not for WFM).
     void setNoiseReduction(int level) { nrLevel_.store(level); }
     // Automatic fine tuning (AFC) for AM, AM-Sync, NFM and CW: pulls the carrier into the centre
@@ -358,7 +362,7 @@ private:
     std::atomic<float> squelchDb_{-200.f}, signalDb_{-120.f};
     std::atomic<float> nfmAudioGain_{1.f};  // setNfmDeviation
     float wfmSqGain_ = 1.f;  // WFM squelch fades over ~10 ms instead of clicking
-    std::atomic<bool> audioMuted_{false};
+    std::atomic<bool> audioMuted_{false}, callClosed_{false};
     std::atomic<bool> blendOn_{true};
     std::atomic<int> carrierSeq_{0};
     std::atomic<bool> stereoEnabled_{true}, stereoLocked_{false}, sqOpen_{true};
