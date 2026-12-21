@@ -1,0 +1,6 @@
+• New: recognises HDLC 4800 data radio, radio meters (Wireless M-Bus) and Iridium satellites, counts only.
+• Tone signalling: selcall/DTMF squelch (audio only on your own call), repeat tone as digit, decoder restarts itself.
+• CTCSS: no tone without a carrier, no old tone after a retune.
+• NFM squelch bridges fast fades.
+• Retune check: real line or made by the receiver.
+Thanks to Raven!
