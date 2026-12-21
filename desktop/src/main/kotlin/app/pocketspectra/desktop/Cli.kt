@@ -77,7 +77,7 @@ Beispiele:
     private val LIVE = setOf(
         Function.RADIO, Function.DAB, Function.ISM, Function.ADSB, Function.PAGER, Function.APRS, Function.SONDE,
         Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.DIGIVOICE, Function.AIS,
-        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.WMBUS, Function.IRIDIUM,
+        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM,
     )
 
     private val VALUE_OPTS = setOf("freq", "demod", "service", "secs", "server", "file", "center", "rate", "tuned", "status", "gain", "gain-control")
