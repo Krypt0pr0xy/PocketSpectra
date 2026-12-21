@@ -33,7 +33,7 @@
 | 🎙️ **Digitaler Sprechfunk** | DMR, dPMR, NXDN und M17 mit Sprache; D-STAR und System Fusion: wer sendet |
 | 🛰️ **Satelliten & Wetter** | Überflugvorhersage, Meteor-LRPT, automatischer Empfang am Überflug; Radiosonden (RS41, DFM, M10/M20) mit Flugbahn und Landeschätzung |
 | 🚢 **Schiffe & APRS** | AIS auf beiden Kanälen, APRS 1200/9600 Bd mit Karte und Paket-Monitor |
-| 📟 **Digitale Betriebsarten** | Pager (POCSAG, FLEX), SSTV, Wetterfax, RTTY, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25, MPT1327-Kanalanzeige, Erkennung von HDLC-Datenfunk mit 4800 bit/s, Morse-Decoder |
+| 📟 **Digitale Betriebsarten** | Pager (POCSAG, FLEX), SSTV, Wetterfax, RTTY, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25, MPT1327-Kanalanzeige, Erkennung von HDLC-Datenfunk mit 4800 bit/s, Erkennung von Funk-Zählern (Wireless M-Bus), Morse-Decoder |
 | 📶 **SNR-Anzeige** | Signal-Rausch-Abstand der laufenden Funktion oben in der App und in der Benachrichtigung |
 | 🎚️ **Eigene Gain-Regelung** | Ein Profil je Signalart (UKW, Analog, DAB+, ADS-B, Pakete, Digital, Satellit), auf echten Sticks eingemessen; wahlweise die Tuner-AGC |
 | 🔌 **Stabil am USB** | Verbindet nach Wackelkontakt selbst neu; ein hängender Stick wird zurückgesetzt wie Ab- und Anstecken |

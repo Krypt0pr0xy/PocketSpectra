@@ -395,6 +395,14 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio, "_hdlc4800Freq", 424_012_500L)
         shot("g12j_hdlc4800") { app.pocketspectra.ui.Hdlc4800Screen() }
     }
+    // Wireless M-Bus: smart meters recognised, counts only
+    @Test fun wmbus() {
+        demo(Function.WMBUS)
+        setFlow(Radio.wmbus, "_stats", app.pocketspectra.sdr.WmbusStats(
+            recognised = true, synced = 183, good = 171, modeT = 164, modeC = 7, perSecond = 0.18f, snrDb = 21.4f, minSnrDb = 9.8f, maxSnrDb = 33.0f,
+        ))
+        shot("g12k_wmbus") { app.pocketspectra.ui.WmbusScreen() }
+    }
     @Test fun satellites() { demo(); shot("g13_satelliten") { app.pocketspectra.ui.SatelliteScreen() } }
     @Test fun ais() { demo(Function.AIS); shot("g14_ais") { app.pocketspectra.ui.AisScreen() } }
     // own-position button while the one current position is being determined, with the dot of the last fix

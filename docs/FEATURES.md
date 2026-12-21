@@ -127,6 +127,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 - **P25 Phase 1**: Netzzugangscode, Art des Trägers; vom Steuerkanal einer Station außerdem Netz- und Stationskennung, Kanalplan, Nachbarstationen und Systemdienste.
 - **MPT1327**: ob ein Steuerkanal eingerastet ist, Kanalart, Systemkennung und die Anzahl der Codewörter je Nachrichtenart.
 - **HDLC 4800**: erkennt Datenfunk mit 4800 bit/s in HDLC-Rahmen (NRZI, X.25-Prüfsumme) auf einem 12,5-kHz-Kanal, phasen- oder frequenzmoduliert, und zählt nur: Rahmen mit gültiger Prüfsumme, Rahmen pro Sekunde, Längen, Zeitraster der Rahmenanfänge, SNR. Kein Inhalt, keine Adressen.
+- **Wireless M-Bus** (Funk-Zähler für Wasser, Wärme, Strom, EN 13757-4, Modus T1 und C1 auf 868,95 MHz): erkennt die Telegramme an Präambel, Synchronwort und Prüfsumme und zählt nur: Telegramme mit gültiger CRC, Telegramme pro Sekunde, Modus, Anteil gültiger CRC, SNR. Keine Zählernummern, Hersteller oder Zählerstände.
 
 ## Extras
 

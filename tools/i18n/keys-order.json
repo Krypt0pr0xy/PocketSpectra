@@ -6942,5 +6942,41 @@
 [
 "Nicht gemessen: nur im Radio mit dem Stick (keine Wiedergabe, keine Aufnahme, kein Suchlauf), ab 1 MS/s und über 24 MHz.",
 "ui/SpurMark.kt:130"
+],
+[
+"Erkennt Funk-Zähler (Wasser, Wärme, Strom) auf 868,95 MHz, Modus T1 und C1, und zählt ihre Telegramme. Zählernummern, Hersteller und Zählerstände liest die App nicht.",
+"ui/WmbusScreen.kt:43"
+],
+[
+"Wireless M-Bus erkannt",
+"ui/WmbusScreen.kt:50"
+],
+[
+"Kein Wireless M-Bus",
+"ui/WmbusScreen.kt:51"
+],
+[
+"Telegramme mit gültiger CRC",
+"ui/WmbusScreen.kt:68"
+],
+[
+"Telegramme pro Sekunde",
+"ui/WmbusScreen.kt:69"
+],
+[
+"Modus",
+"ui/WmbusScreen.kt:71"
+],
+[
+"CRC gültig",
+"ui/WmbusScreen.kt:79"
+],
+[
+"Zählernummern, Hersteller und Zählerstände werden nicht gelesen, gespeichert oder angezeigt.",
+"ui/WmbusScreen.kt:83"
+],
+[
+"Wireless M-Bus wird nicht aufgenommen: ein Rohsignal enthielte die Zählernummern und Zählerstände.",
+"ui/RecordingsScreen.kt:158"
 ]
 ]
