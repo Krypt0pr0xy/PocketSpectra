@@ -3,6 +3,9 @@
 // on the NFM discriminator at 48 kHz (20 samples per symbol).
 //   one voice frame pair (160 ms) after the 12-symbol sync FS2:
 //     CCH 36 | 4 x TCH 36 | CC 12 | CCH 36 | 4 x TCH 36 symbols
+//   header (before the first pair): FS1 24 | header information 60 | CC 12 | header information 60
+//   end: FS3 12 | end data 36, where the next FS2 would be
+//   CC: the channel code, 12 symbols of +-3, the same in every frame of a call
 //   CCH (control channel): scrambled (9-bit LFSR, start all ones), 6x12 interleaved, 6 x
 //     Hamming(12,8), 7-bit CRC; frame number 0..3, 12 bits of the called (0/1) or calling
 //     (2/3) ID per frame; IDs are shown as 7 digits in base 11 ('*' = 10)
@@ -37,19 +40,35 @@ public:
     std::vector<Event> poll();
     // frames that passed their checks (the channel scan asks for it)
     int64_t syncs() const { return syncs_.load(std::memory_order_relaxed); }
+    // what the receive side saw, for the host tests (receive thread only)
+    struct Stats { int64_t syncs = 0, headers = 0, crc = 0, ccOnly = 0, ends = 0; };
+    const Stats& stats() const { return stats_; }
 
     // shared with the host test transmitter
-    static const char* const kSyncFs2;
+    static const char* const kSyncFs1, * const kSyncFs2, * const kSyncFs3;
     static void hamming128(const uint8_t* d, uint8_t* p);
     static uint8_t crc7(const uint8_t* bits, int n);
     static void scramble(uint8_t* bits, int n);  // in place, LFSR 0x1FF
     static std::string idString(uint32_t id);
 
 private:
+    // a sync found: its last symbol's sample, level, DC and timing of the frame behind it
+    struct Cand { int64_t se; float level, dc, mu, r; bool header, tracked; };
     float sampleAt(double pos) const;
     int dibitAt(int64_t sym) const;  // symbol index relative to the sync end
-    void checkSync(int64_t end);
-    void processFrame(int64_t se);
+    int codeAt(int64_t sym) const;   // the 12 symbols of a channel code from symbol sym on, as signs
+    static bool knownCode(int code);  // one of the channel codes of TS 102 490 (12 signs)
+    float match(int64_t end, const char* p, int n, float* cov = nullptr) const;
+    Cand measure(int64_t se, const char* p, int n, bool header, bool tracked) const;
+    void queue(const Cand& c);
+    void search(int64_t end);
+    void track(int64_t end);
+    void processFrame(const Cand& c);
+    struct Voice;
+    void startCall(const Voice* first, const Voice& v, int frames, int code, int64_t se);
+    void readVoice(Voice& v) const;
+    Voice voiceBack(int k);
+    static bool differ(const Voice& a, const Voice& b);
     bool decodeCch(const uint8_t raw[72], int& frameNo, uint32_t& id12);
     void endCall();     // VoiceEnd, then the IDs are forgotten
     void forgetIds();
@@ -59,13 +78,27 @@ private:
     int64_t firstAt_ = -1;  // sync end of a checked frame that may start a call (-1: none)
     Voice first_;           // its voice, handed out once the next frame confirms the call
 
-    std::vector<float> hist_;
+    // moving average over kAvg samples in front of everything (see feed())
+    static constexpr int kAvg = 16;
+    std::vector<float> hist_;  // the discriminator after it
+    float avg_[kAvg] = {};
+    double avgSum_ = 0;
     int64_t head_ = 0;  // samples since reset(); positions are 64-bit, the history is indexed with a mask
     float dc_ = 0, level_ = 1, mu_ = 0;
     int64_t syncEnd_ = 0;
-    float bestCorr_ = 0;
-    int64_t bestEnd_ = -1;
-    std::vector<int64_t> pending_;
+    float bestCorr_ = 0, bestHdr_ = 0;
+    int64_t bestEnd_ = -1, bestHdrEnd_ = -1;
+    std::vector<Cand> pending_;
+    // the sync expected next (sample of its last symbol, -1: none): the next frame of a call, the
+    // frame that confirms a start, or the first frame after a header
+    int64_t expect_ = -1;
+    int startCode_ = -1;  // channel code a start is confirmed with (-1: no start pending)
+    bool startHdr_ = false;  // that start began with a header
+    float startR_ = 0;       // the header's sync correlation
+    int64_t startAt_ = -1;   // where the frame that decides it must be (its sync's last sample)
+    int callCode_ = -1;   // channel code of the running call
+    float callLevel_ = 1, callDc_ = 0, callMu_ = 0;  // its level and DC (smoothed over its frames), timing
+    Stats stats_;
     bool inCall_ = false;
     int64_t lastFrame_ = 0;
     uint32_t idPart_[4] = {0, 0, 0, 0};

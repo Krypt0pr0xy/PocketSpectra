@@ -154,9 +154,15 @@ internal fun App() {
     val device by Radio.device.collectAsState()
     val fn by Radio.function.collectAsState()
     val selectTab: (String) -> Unit = {
+        val again = it == tabKey
         tabKey = it; Radio.prefs.mainView = it
-        // an analog band as favourite: the radio on that band
-        app.pocketspectra.ui.bandFavorite(it.removePrefix(TAB_FAV))?.let { p -> Radio.applyPreset(p.freq, p.demod, p.step, p.bandwidth) }
+        // an analog band as favourite: the radio on that band, but only when nothing else is
+        // receiving (a decoder or a satellite pass is not ended by a look at the tab) and not on a
+        // second tap (that would throw away the tuning inside the band)
+        val running = Radio.function.value
+        if (!again && (running == app.pocketspectra.sdr.Function.IDLE || running == app.pocketspectra.sdr.Function.RADIO)) {
+            app.pocketspectra.ui.bandFavorite(it.removePrefix(TAB_FAV))?.let { p -> Radio.applyPreset(p.freq, p.demod, p.step, p.bandwidth) }
+        }
     }
 
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
@@ -378,7 +384,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Strin
                 tr("Bitte erlaube den Zugriff auf den USB-Stick im Systemdialog."),
                 tr("Zugriff anfragen"),
             ) { Radio.connect() }
-            is DeviceState.Error -> DeviceHint(d.message, tr("Erneut verbinden")) { Radio.connect() }
+            is DeviceState.Error -> DeviceHint(d.message, tr("Neu verbinden")) { Radio.connect() }
             is DeviceState.Reconnecting -> DeviceHint(
                 tr("{0} – verbinde automatisch neu", d.reason) + (if (d.attempt > 0) tr(" (Versuch {0})", d.attempt) else "") + " …",
                 tr("Abbrechen"),
@@ -407,11 +413,15 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Strin
     val digital by app.pocketspectra.ui.DigitalNav.mode.collectAsState()
     val shownDigital = if (tab.startsWith(TAB_FAV) && !tab.startsWith(TAB_FAV + "band:")) tab.removePrefix(TAB_FAV) else if (tab == TAB_DIGITAL) digital else null
     val bandTabs = if (tab.startsWith(TAB_FAV + "band:")) setOf(tab) else emptySet()
-    val fullWidth = shownDigital == "ADSB" || shownDigital == "APRS" || ((tab == TAB_ANALOG || tab in bandTabs) && wide)
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    val fullWidth = shownDigital == "ADSB" || shownDigital == "APRS" || ((tab == TAB_ANALOG || tab in bandTabs) && wide) ||
+        (shownDigital != null && app.pocketspectra.ui.digitalTwoPane(cfg.screenWidthDp, cfg.screenHeightDp, shownDigital))
+    // the extras' lists and forms: wider on a laptop or tablet, still readable
+    val maxWidth = if (tab == TAB_EXTRAS && cfg.screenWidthDp >= 900) 1100.dp else 760.dp
     // developer mode: the receiver's technical values, on every screen but the extras
     if (tab != TAB_EXTRAS) app.pocketspectra.ui.DevPanel()
     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        Box(if (fullWidth) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = 760.dp).fillMaxWidth()) {
+        Box(if (fullWidth) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = maxWidth).fillMaxWidth()) {
             when (tab) {
                 TAB_ANALOG, in bandTabs -> if (wide) app.pocketspectra.ui.RadioProScreen() else app.pocketspectra.ui.RadioScreen()
                 TAB_DIGITAL -> DigitalScreen()
@@ -427,8 +437,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Strin
 private fun DeviceChip(d: DeviceState) {
     val (text, color) = when (d) {
         is DeviceState.Connected -> tr("Stick bereit") to Good
-        DeviceState.WaitingForPermission -> tr("Freigabe…") to Warn
-        is DeviceState.Reconnecting, is DeviceState.Connecting -> tr("Verbinde…") to Warn
+        DeviceState.WaitingForPermission -> tr("Freigabe …") to Warn
+        is DeviceState.Reconnecting, is DeviceState.Connecting -> tr("Verbinde …") to Warn
         else -> tr("Kein Stick") to Bad
     }
     val source by Radio.source.collectAsState()

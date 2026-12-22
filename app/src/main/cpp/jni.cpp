@@ -9,6 +9,9 @@
 #include <string>
 #include <thread>
 #include <unistd.h>
+#include <cerrno>
+#include <sys/ioctl.h>
+#include <linux/usbdevice_fs.h>
 #include "engine.h"
 #include "ft8_rx.h"
 #include "packet.h"
@@ -19,6 +22,10 @@
 #include "tetra.h"
 #include "tetrapol.h"
 #include "p25.h"
+#include "mpt1327.h"
+#include "hdlc4800.h"
+#include "wmbus.h"
+#include "iridium.h"
 #include <algorithm>
 
 // librtlsdr and libusb report USB problems ("cb transfer status", "PLL not locked", ...) on
@@ -141,6 +148,13 @@ JNIEXPORT jlongArray JNICALL FN(recordBytes)(JNIEnv* env, jobject) {
 JNIEXPORT jlong JNICALL FN(netBytes)(JNIEnv*, jobject) { return (jlong)E().netBytes(); }
 JNIEXPORT jboolean JNICALL FN(isStreamError)(JNIEnv*, jobject) { return E().streamError.load(); }
 JNIEXPORT jint JNICALL FN(msSinceData)(JNIEnv*, jobject) { return E().msSinceData(); }
+// USB port reset of a stick that stopped delivering (USBDEVFS_RESET on its usbfs descriptor, as
+// rtl-tcp-android's recovery and the host's stick_reset do): the device keeps its address, its
+// interfaces are bound again. 0 = done, otherwise -errno. The engine must be closed.
+JNIEXPORT jint JNICALL FN(usbReset)(JNIEnv*, jobject, jint fd) {
+    if (fd < 0) return -EBADF;
+    return ioctl(fd, USBDEVFS_RESET, 0) == 0 ? 0 : -errno;
+}
 JNIEXPORT jboolean JNICALL FN(isLost)(JNIEnv*, jobject) { return E().isLost(); }
 JNIEXPORT jlong JNICALL FN(overruns)(JNIEnv*, jobject) { return (jlong)E().overruns(); }
 
@@ -239,6 +253,8 @@ JNIEXPORT jbyteArray JNICALL FN(vdl2Poll)(JNIEnv* env, jobject) {
 }
 JNIEXPORT void JNICALL FN(setDmrDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setDmrDecoder(on); }
 JNIEXPORT void JNICALL FN(setDpmrDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setDpmrDecoder(on); }
+// NXDN: baud 2400 (NXDN48), 4800 (NXDN96), 0 off
+JNIEXPORT void JNICALL FN(setNxdnDecoder)(JNIEnv*, jobject, jint baud) { E().analog.setNxdnDecoder(baud); }
 // D-STAR and System Fusion: only the signalling is read (callsigns, text, position), no voice.
 // The decoders are kept here and fed through the receiver's signalling sink.
 static DstarDecoder dstarRx;
@@ -354,6 +370,76 @@ JNIEXPORT jbyteArray JNICALL FN(p25Poll)(JNIEnv* env, jobject) {
     env->SetByteArrayRegion(arr, 0, (jsize)out.size(), reinterpret_cast<const jbyte*>(out.data()));
     return arr;
 }
+// MPT1327 control channel display: decoder kept here, fed with the complex channel samples (NFM 12.5 kHz)
+static Mpt1327Decoder mpt1327Rx;
+JNIEXPORT void JNICALL FN(setMpt1327Decoder)(JNIEnv*, jobject, jboolean on) {
+    E().analog.setIqSink(nullptr);  // waits for a feed() in progress
+    if (on) {
+        mpt1327Rx.reset();
+        E().analog.setIqSink([](const std::complex<float>* x, size_t n) { mpt1327Rx.feed(x, n); });
+    }
+}
+/** Decoder state, fields separated by 0x1F:
+ *  locked|channel(0 none, 1 control SYNC, 2 traffic/data SYNT)|sys(-1 none)|syncs|good|bad|systemCodewords|dataCodewords|
+ *  then the address codewords per message type in the order of Mpt1327Decoder::Msg */
+JNIEXPORT jbyteArray JNICALL FN(mpt1327Poll)(JNIEnv* env, jobject) {
+    Mpt1327Decoder::Stats st = mpt1327Rx.stats();
+    char b[512];
+    int n = snprintf(b, sizeof b, "%d\x1f%d\x1f%d\x1f%lld\x1f%lld\x1f%lld\x1f%lld\x1f%lld", st.locked, st.channel, st.sys, st.syncs, st.good, st.bad,
+                     st.systemCodewords, st.dataCodewords);
+    for (int i = 0; i < Mpt1327Decoder::MsgCount && n > 0 && n < (int)sizeof b; i++) n += snprintf(b + n, sizeof b - (size_t)n, "\x1f%lld", st.msg[i]);
+    n = std::max(0, std::min(n, (int)sizeof b - 1));
+    jbyteArray out = env->NewByteArray(n);
+    if (!out) return nullptr;  // out of memory: exception pending in Java
+    env->SetByteArrayRegion(out, 0, n, reinterpret_cast<const jbyte*>(b));
+    return out;
+}
+// HDLC 4800 data recogniser: kept here, fed with the complex channel samples (NFM 12.5 kHz); counts only
+static Hdlc4800Decoder hdlc4800Rx;
+JNIEXPORT void JNICALL FN(setHdlc4800Decoder)(JNIEnv*, jobject, jboolean on) {
+    E().analog.setIqSink(nullptr);  // waits for a feed() in progress
+    if (on) {
+        hdlc4800Rx.reset();
+        E().analog.setIqSink([](const std::complex<float>* x, size_t n) { hdlc4800Rx.feed(x, n); });
+    }
+}
+/** Recogniser state, fields separated by 0x1F (a value that is not known yet is "-"):
+ *  state(0 nothing, 1 recognised, 2 sparse link)|modulation(0 none, 1 phase, 2 frequency)|frames|frames per second|min octets|max octets|grid ms (0 none)|
+ *  SNR dB of the last frame|lowest|highest|then the frames per length in octets 0..63 (63: 63 and more) */
+JNIEXPORT jbyteArray JNICALL FN(hdlc4800Poll)(JNIEnv* env, jobject) {
+    const Hdlc4800Decoder::Stats st = hdlc4800Rx.stats();
+    char b[1024];
+    char snr[3][16];
+    const float v[3] = {st.snrDb, st.minSnrDb, st.maxSnrDb};
+    for (int i = 0; i < 3; i++) {
+        if (std::isfinite(v[i])) snprintf(snr[i], sizeof snr[i], "%.1f", v[i]);
+        else snprintf(snr[i], sizeof snr[i], "-");
+    }
+    int n = snprintf(b, sizeof b, "%d\x1f%d\x1f%lld\x1f%.2f\x1f%d\x1f%d\x1f%.2f\x1f%s\x1f%s\x1f%s", st.recognised ? 1 : st.sparse ? 2 : 0, st.modulation, st.frames, st.perSecond,
+                     st.minOctets, st.maxOctets, st.gridMs, snr[0], snr[1], snr[2]);
+    for (int i = 0; i < Hdlc4800Decoder::kLenBins && n > 0 && n < (int)sizeof b; i++) n += snprintf(b + n, sizeof b - (size_t)n, "\x1f%lld", st.lengths[i]);
+    n = std::max(0, std::min(n, (int)sizeof b - 1));
+    jbyteArray out = env->NewByteArray(n);
+    if (!out) return nullptr;  // out of memory: exception pending in Java
+    env->SetByteArrayRegion(out, 0, n, reinterpret_cast<const jbyte*>(b));
+    return out;
+}
+// Wireless M-Bus recogniser (engine mode Wmbus): counts only, see WmbusRx::record for the fields
+JNIEXPORT jbyteArray JNICALL FN(wmbusPoll)(JNIEnv* env, jobject) {
+    const std::string r = WmbusRx::record(E().wmbus.stats());
+    jbyteArray out = env->NewByteArray((jsize)r.size());
+    if (!out) return nullptr;  // out of memory: exception pending in Java
+    env->SetByteArrayRegion(out, 0, (jsize)r.size(), reinterpret_cast<const jbyte*>(r.data()));
+    return out;
+}
+// Iridium recogniser (engine mode Iridium): counts only, see IridiumRx::record for the fields
+JNIEXPORT jbyteArray JNICALL FN(iridiumPoll)(JNIEnv* env, jobject) {
+    const std::string r = IridiumRx::record(E().iridium.stats());
+    jbyteArray out = env->NewByteArray((jsize)r.size());
+    if (!out) return nullptr;  // out of memory: exception pending in Java
+    env->SetByteArrayRegion(out, 0, (jsize)r.size(), reinterpret_cast<const jbyte*>(r.data()));
+    return out;
+}
 // M17: decoder and Codec 2 speech kept here, fed through the receiver's signalling sink; the
 // speech goes to the same output as DMR's (voicePcm, then level, 48 kHz and playout buffer)
 static M17Decoder m17Rx;
@@ -380,7 +466,10 @@ JNIEXPORT void JNICALL FN(setM17Decoder)(JNIEnv*, jobject, jboolean on) {
  *  each M record tells all that is known of the transmission; the text is the last field and holds no '|')
  *  DMR Capacity Plus: C|cc|linked|rest LSN|site|neighbours as site:rest separated by ','|busy logical slots as
  *  LSN:G:talk group or LSN:P:radio ID (private or data call) separated by ',' ("" none, "?" not known); 0 = not known.
- *  At most one per poll, when a Capacity Plus CSBK came since the last one and the system was seen at least twice */
+ *  At most one per poll, when a Capacity Plus CSBK came since the last one and the system was seen at least twice
+ *  NXDN: N|kind(V/H/E)|RAN|source|destination|group|encrypted|EFR (RAN -1 and IDs 0 = not known yet)
+ *  NXDN control channel: Q|RAN|category (0 global, 2 regional, 1 local)|system code|site code; at most one per poll,
+ *  when a CAC with the site's Location ID came since the last one and the site was seen at least twice */
 JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
     std::string s;
     char line[160];
@@ -411,6 +500,16 @@ JNIEXPORT jstring JNICALL FN(digitalVoicePoll)(JNIEnv* env, jobject) {
     for (auto& e : E().analog.dpmr.poll()) {
         char k = e.kind == DpmrDecoder::Event::VoiceStart ? 'V' : e.kind == DpmrDecoder::Event::Ids ? 'I' : 'E';
         s += std::string("P|") + k + "|" + field(e.called, "|") + "|" + field(e.calling, "|") + "\n";
+    }
+    for (auto& e : E().analog.nxdn.poll()) {
+        const char k = e.kind == NxdnDecoder::Event::VoiceStart ? 'V' : e.kind == NxdnDecoder::Event::Header ? 'H' : 'E';
+        snprintf(line, sizeof line, "N|%c|%d|%u|%u|%d|%d|%d\n", k, e.ran, e.src, e.dst, e.group ? 1 : 0, e.encrypted ? 1 : 0, e.efr ? 1 : 0);
+        s += line;
+    }
+    NxdnDecoder::Site site;
+    if (E().analog.nxdn.site(&site)) {
+        snprintf(line, sizeof line, "Q|%d|%d|%u|%u\n", site.ran, site.category, site.system, site.site);
+        s += line;
     }
     static const char kKind[] = {'V', 'H', 'E'};
     for (auto& e : dstarRx.poll()) {
@@ -443,12 +542,12 @@ JNIEXPORT void JNICALL FN(setDirectSampling)(JNIEnv*, jobject, jboolean on) { E(
 JNIEXPORT void JNICALL FN(setTunerFilter)(JNIEnv*, jobject, jboolean on) { E().setTunerFilter(on); }
 JNIEXPORT void JNICALL FN(setTunerFilterWhole)(JNIEnv*, jobject, jboolean whole) { E().setTunerFilterWhole(whole); }
 JNIEXPORT jintArray JNICALL FN(tunerFilter)(JNIEnv* env, jobject) {
-    int v[2];
+    int v[4];
     E().tunerFilter(v);
-    jint j[2] = {v[0], v[1]};
-    jintArray r = env->NewIntArray(2);
+    jint j[4] = {v[0], v[1], v[2], v[3]};
+    jintArray r = env->NewIntArray(4);
     if (!r) return nullptr;
-    env->SetIntArrayRegion(r, 0, 2, j);
+    env->SetIntArrayRegion(r, 0, 4, j);
     return r;
 }
 JNIEXPORT void JNICALL FN(setMode)(JNIEnv*, jobject, jint m) { E().setMode((Mode)m); }
@@ -456,7 +555,7 @@ JNIEXPORT void JNICALL FN(setVolume)(JNIEnv*, jobject, jfloat v) { E().audio.set
 
 // Sync words of the digital voice decoders found so far (the channel scan checks whether a
 // channel carries the chosen mode); M17 counts frames that passed their checks
-JNIEXPORT jlong JNICALL FN(voiceSyncs)(JNIEnv*, jobject) { return E().analog.dmr.syncs() + E().analog.dpmr.syncs() + dstarRx.syncs() + ysfRx.syncs() + m17Rx.syncs(); }
+JNIEXPORT jlong JNICALL FN(voiceSyncs)(JNIEnv*, jobject) { return E().analog.dmr.syncs() + E().analog.dpmr.syncs() + E().analog.nxdn.syncs() + dstarRx.syncs() + ysfRx.syncs() + m17Rx.syncs(); }
 // NFM tone squelch: mode 0 noise, 1 CTCSS (tone index), 2 DCS (code, negative = inverted)
 JNIEXPORT void JNICALL FN(setToneSquelch)(JNIEnv*, jobject, jint mode, jint value) { E().analog.setToneSquelch(mode, value); }
 // heard signalling: [CTCSS index or -1, DCS code (negative = inverted) or 0]
@@ -712,6 +811,22 @@ JNIEXPORT jboolean JNICALL FN(getSpectrum)(JNIEnv* env, jobject, jfloatArray out
 
 JNIEXPORT jlong JNICALL FN(spectrumCenter)(JNIEnv*, jobject) { return (jlong)E().spectrum.lastCenter(); }
 
+// The searches' spectrum (search_spectrum.h): one dwell from the next samples after any retune
+JNIEXPORT jint JNICALL FN(searchSpectrumBegin)(JNIEnv*, jobject, jint dwellMs) {
+    return (jint)E().searchSpectrum.begin(dwellMs);
+}
+
+JNIEXPORT jint JNICALL FN(searchSpectrumRead)(JNIEnv* env, jobject, jint id, jfloatArray mean, jfloatArray max) {
+    if (env->GetArrayLength(mean) < SearchSpectrum::N || env->GetArrayLength(max) < SearchSpectrum::N) return -1;
+    std::vector<float> m(SearchSpectrum::N), x(SearchSpectrum::N);
+    const int r = E().searchSpectrum.read((uint32_t)id, m.data(), x.data());
+    if (r == 1) {
+        env->SetFloatArrayRegion(mean, 0, SearchSpectrum::N, m.data());
+        env->SetFloatArrayRegion(max, 0, SearchSpectrum::N, x.data());
+    }
+    return r;
+}
+
 // ---- DAB
 JNIEXPORT void JNICALL FN(dabTune)(JNIEnv*, jobject, jlong hz, jboolean scan) {
     E().setHwFrequency(hz);
@@ -742,6 +857,17 @@ JNIEXPORT void JNICALL FN(rawSetFifo)(JNIEnv* env, jobject, jstring path) {
     else E().raw.fifo.setPath(jstr(env, path));
 }
 JNIEXPORT void JNICALL FN(setPcmTap)(JNIEnv* env, jobject, jstring path) { E().analog.setPcmTap(jstr(env, path)); }
+// the same tap into several FIFOs (tone signalling: one multimon-ng per tone set); empty stops
+JNIEXPORT void JNICALL FN(setPcmTaps)(JNIEnv* env, jobject, jobjectArray fifos) {
+    std::vector<std::string> p;
+    const jsize m = fifos ? env->GetArrayLength(fifos) : 0;
+    for (jsize i = 0; i < m; i++) {
+        auto s = (jstring)env->GetObjectArrayElement(fifos, i);
+        p.push_back(jstr(env, s));
+        env->DeleteLocalRef(s);
+    }
+    E().analog.setPcmTaps(p);
+}
 // Pager wideband: channels (Hz) with one FIFO each; empty arrays stop
 JNIEXPORT void JNICALL FN(setPagerChannels)(JNIEnv* env, jobject, jlongArray hz, jobjectArray fifos) {
     std::vector<int64_t> f;
@@ -767,5 +893,6 @@ JNIEXPORT jfloatArray JNICALL FN(pagerLevels)(JNIEnv* env, jobject) {
     return a;
 }
 JNIEXPORT void JNICALL FN(setAudioMuted)(JNIEnv*, jobject, jboolean m) { E().analog.setAudioMuted(m); }
+JNIEXPORT void JNICALL FN(setCallSquelch)(JNIEnv*, jobject, jboolean c) { E().analog.setCallSquelch(c); }
 
 }  // extern "C"

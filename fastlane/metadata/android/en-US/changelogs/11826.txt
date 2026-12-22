@@ -1,0 +1,1 @@
+• Linux: the window fits the screen; if it is too large for it, it opens maximized.

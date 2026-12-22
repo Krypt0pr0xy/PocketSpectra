@@ -68,7 +68,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25 }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, HDLC4800, WMBUS, IRIDIUM }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -220,8 +220,15 @@ fun dcsLabel(code: Int): String = "D%03d%s".format(kotlin.math.abs(code), if (co
  * The tuner's IF filter as the engine has set it: [state] 1 narrowed, 0 automatic (as wide as the
  * sample rate), -1 tuner without filter control, -2 rtl_tcp, -3 direct sampling, -4 playback,
  * -5 no stick, -6 the last write failed (width unknown); [widthHz] its width (0 = unknown).
+ * [lowestCentreHz]: an R820T/R828D (not a V4) receives nothing with the stick centre below it, its
+ * PLL does not lock there (0 = no such limit); the analog receiver keeps the centre above it for a
+ * station down to [lowestStationHz].
  */
-data class TunerFilter(val state: Int, val widthHz: Int)
+data class TunerFilter(val state: Int, val widthHz: Int, val lowestCentreHz: Int = 0, val lowestStationHz: Int = 0) {
+    /** True when the stick centre lies where the tuner receives nothing (direct sampling takes over below 24 MHz). */
+    fun deadAt(centerHz: Long, directSampling: Boolean): Boolean =
+        lowestCentreHz > 0 && centerHz in 1 until lowestCentreHz && !(directSampling && centerHz < 24_000_000)
+}
 
 /**
  * The engine's list of interference lines, five values per line: [hz, width Hz, level dBFS,
@@ -311,6 +318,8 @@ data class Settings(
 @SuppressLint("StaticFieldLeak")
 object Radio : UsbConnector.Listener {
     private lateinit var app: Context
+    /** The app's private folder (reports of the auto recorder). */
+    val filesDir: java.io.File get() = app.filesDir
     lateinit var prefs: Prefs
         private set
     private lateinit var usb: UsbConnector
@@ -331,10 +340,21 @@ object Radio : UsbConnector.Listener {
         private set
     lateinit var p25: P25Runner
         private set
+    lateinit var mpt1327: Mpt1327Runner
+        private set
+    lateinit var hdlc4800: Hdlc4800Runner
+        private set
+    lateinit var wmbus: WmbusRunner
+        private set
+    lateinit var iridium: IridiumRunner
+        private set
     lateinit var voice: DigitalVoiceRunner
         private set
     lateinit var pager: PagerRunner
         private set
+    /** Tone signalling decoders of the radio (DTMF, selcall, dual tones), see [setToneSystems]. */
+    lateinit var toneSignals: ToneSignalRunner
+        internal set  // tests put in a runner with stand-in processes
     lateinit var aircraftDb: AircraftDb
         private set
     lateinit var sstv: SstvRunner
@@ -383,6 +403,15 @@ object Radio : UsbConnector.Listener {
     val tone: StateFlow<ToneSetting> = _tone
     private val _toneHeard = MutableStateFlow(ToneHeard())
     val toneHeard: StateFlow<ToneHeard> = _toneHeard
+    private val _toneSystems = MutableStateFlow<Set<ToneSystem>>(emptySet())
+    /** tone signalling systems the radio decodes in NFM (empty = off) */
+    val toneSystems: StateFlow<Set<ToneSystem>> = _toneSystems
+    private val _toneCall = MutableStateFlow("")
+    /** Selcall address or DTMF code that opens the speaker (NFM with tone signalling on); empty = off. */
+    val toneCall: StateFlow<String> = _toneCall
+    private val _toneCallState = MutableStateFlow(ToneCallState.OFF)
+    /** What the selcall/DTMF squelch does now: off, waiting for the call, open after it, or open because it cannot work. */
+    val toneCallState: StateFlow<ToneCallState> = _toneCallState
     private val _cw = MutableStateFlow(CwState())
     val cw: StateFlow<CwState> = _cw
     private val _snr = MutableStateFlow<Float?>(null)
@@ -481,6 +510,8 @@ object Radio : UsbConnector.Listener {
     private var pendingDabScan = false
     private var resumeDab: DabStation? = null
     private var recoverJob: Job? = null
+    /** When a reconnect last got the USB stick back (a new failure soon after starts with a reset). */
+    private var lastUsbRecovery = 0L
     // settings, calibrator and AFC estimates are changed from the main thread, the poll loop and
     // the DAB job: every read-modify-write of them holds this lock (reentrant)
     private val calLock = Any()
@@ -511,8 +542,13 @@ object Radio : UsbConnector.Listener {
         tetra = TetraRunner(scope)
         tetrapol = TetrapolRunner(scope)
         p25 = P25Runner(scope)
+        mpt1327 = Mpt1327Runner(scope)
+        hdlc4800 = Hdlc4800Runner(scope)
+        wmbus = WmbusRunner(scope)
+        iridium = IridiumRunner(scope)
         voice = DigitalVoiceRunner(scope)
         pager = PagerRunner(app)
+        toneSignals = ToneSignalRunner { ToolProcess(app, "multimon") }
         aircraftDb = AircraftDb(app, scope).apply { enabled = prefs.adsbOnline }
         sstv = SstvRunner(app, scope)
         ft8 = Ft8Runner(scope)
@@ -555,10 +591,14 @@ object Radio : UsbConnector.Listener {
         _tetrapolRaster.value = if (prefs.tetrapolRaster == 10_000) 10_000 else 12_500
         _p25Freq.value = prefs.p25Freq
         _p25Raster.value = if (prefs.p25Raster == 6_250) 6_250 else 12_500
+        _mpt1327Freq.value = prefs.mpt1327Freq
+        _hdlc4800Freq.value = prefs.hdlc4800Freq
         _voiceFreq.value = prefs.voiceFreq
         _voiceBw.value = prefs.voiceBw
         _voiceSquelch.value = prefs.voiceSquelch
         _tone.value = ToneSetting(prefs.toneMode, prefs.toneCtcss.coerceIn(0, CTCSS_TONES.size - 1), prefs.toneDcs)
+        _toneSystems.value = prefs.toneSystems
+        _toneCall.value = prefs.toneCall
         _voiceMode.value = runCatching { VoiceMode.valueOf(prefs.voiceMode) }.getOrDefault(VoiceMode.DMR)
         _sstvFreq.value = prefs.sstvFreq
         _sstvDemod.value = prefs.sstvDemod
@@ -669,6 +709,10 @@ object Radio : UsbConnector.Listener {
                 Function.TETRA -> startTetra()
                 Function.TETRAPOL -> startTetrapol()
                 Function.P25 -> startP25()
+                Function.MPT1327 -> startMpt1327()
+                Function.HDLC4800 -> startHdlc4800()
+                Function.WMBUS -> startWmbus()
+                Function.IRIDIUM -> startIridium()
                 Function.IDLE -> {}
             }
         }
@@ -687,6 +731,8 @@ object Radio : UsbConnector.Listener {
      */
     private fun recover(reason: String, resume: Function?, initial: Boolean = false) {
         if (recoverJob?.isActive == true) return
+        // a stick that fails again soon after a plain reopen gets the USB reset at once
+        var resetFirst = !initial && System.currentTimeMillis() - lastUsbRecovery < USB_REPEAT_MS
         if (resume != null && resume != Function.IDLE) {
             pendingFunction = resume
             if (resume == Function.DAB) resumeDab = _dab.value.current ?: resumeDab
@@ -717,6 +763,7 @@ object Radio : UsbConnector.Listener {
             withContext(Dispatchers.Main) { if (_function.value != Function.IDLE) switchTo(Function.IDLE, keepService) }
             RadioService.refresh(app)
             val started = System.currentTimeMillis()
+            var usbResets = 0  // a stick that does not come back is not reset endlessly
             var attempt = 0
             var askedPermission = false
             while (isActive && System.currentTimeMillis() - started < timeout) {
@@ -754,6 +801,19 @@ object Radio : UsbConnector.Listener {
                     }
                     continue
                 }
+                // recovery ladder (as in rtl-tcp-android): first a plain reopen; when that fails, or
+                // the stick failed again shortly after one, a USB port reset (USBDEVFS_RESET) first,
+                // which brought a stick back that stayed on the bus but delivered nothing
+                if (usbResetDue(initial, resetFirst, attempt, usbResets)) {
+                    resetFirst = false
+                    usbResets++
+                    val r = withContext(NonCancellable + Dispatchers.IO) {
+                        val fd = usb.open(d)
+                        if (fd < 0) -1 else Engine.usbReset(fd).also { usb.close() }
+                    }
+                    AppLog.w("USB-Reset des Sticks (${usbResets}.): ${if (r == 0) "ok" else "Fehler $r"}")
+                    if (r == 0) { _device.value = DeviceState.Reconnecting(attempt, tr("Stick wird zurückgesetzt …")); delay(1_500); continue }
+                }
                 _device.value = DeviceState.Reconnecting(attempt, reason)
                 // cancelled meanwhile: do not keep the stick open (closed inside the block, see above)
                 val opened = withContext(NonCancellable + Dispatchers.IO) {
@@ -762,6 +822,7 @@ object Radio : UsbConnector.Listener {
                 }
                 if (opened) {
                     AppLog.i("wieder verbunden nach $attempt Versuch(en), ${(System.currentTimeMillis() - started)} ms")
+                    lastUsbRecovery = System.currentTimeMillis()
                     handOver(self, usbToo = true)
                     return@launch
                 }
@@ -774,7 +835,7 @@ object Radio : UsbConnector.Listener {
                     when (netError) {
                         -2 -> tr("Unter {0} antwortet kein rtl_tcp-Server. Stimmt der Port?", src.address)
                         -3 -> tr("rtl_tcp unter {0} ist belegt: Ein anderes Gerät ist schon verbunden.", src.address)
-                        else -> tr("Server {0} nicht erreichbar. Läuft rtl_tcp dort und ist das Handy im selben Netz?", src.address)
+                        else -> tr("Server {0} nicht erreichbar. Läuft rtl_tcp dort und ist dieses Gerät im selben Netz?", src.address)
                     },
                 )
             } else {
@@ -886,7 +947,7 @@ object Radio : UsbConnector.Listener {
         Engine.setDirectSampling(s.directSampling)
         Engine.setStereo(s.stereo)
         Engine.setDeemphasis(if (s.deemph75) 75f else 50f)
-        Engine.setTunerFilter(s.tunerFilter || _focus.value)
+        setTunerFilter(s.tunerFilter || _focus.value)
         Engine.setSpurFilter(s.spurFilter)
         Engine.setVolume(1f) // no in-app volume: the phone buttons set the level
         Engine.setNoiseReduction(_analog.value.nr)
@@ -899,7 +960,7 @@ object Radio : UsbConnector.Listener {
      * itself (DCF77), always on for the sondes, the radio's switch otherwise.
      */
     private fun afcFor(f: Function): Boolean = when (f) {
-        Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.DCF77 -> false
+        Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.MPT1327, Function.HDLC4800, Function.DCF77 -> false
         Function.SONDE -> true
         else -> _analog.value.afc
     }
@@ -956,6 +1017,25 @@ object Radio : UsbConnector.Listener {
             netParked = false
             _device.value = DeviceState.NoDevice
             connect()
+        }
+    }
+
+    /**
+     * Closes the rtl_tcp connection by hand (button "Trennen"), so another client can use the
+     * server's stick. Reception stops; a later start or "Verbinden" connects again.
+     */
+    fun disconnectNet() {
+        if (!_source.value.network) return
+        AppLog.i("rtl_tcp: von Hand getrennt")
+        val previous = recoverJob
+        stop()
+        previous?.cancel()
+        cancelPark()
+        scope.launch(Dispatchers.Main) {
+            previous?.join()
+            withContext(Dispatchers.IO) { Engine.close() }
+            netParked = false
+            _device.value = DeviceState.NoDevice
         }
     }
 
@@ -1016,11 +1096,25 @@ object Radio : UsbConnector.Listener {
         Function.TETRA -> _tetraFreq.value
         Function.TETRAPOL -> _tetrapolFreq.value
         Function.P25 -> _p25Freq.value
+        Function.MPT1327 -> _mpt1327Freq.value
+        Function.HDLC4800 -> _hdlc4800Freq.value
+        Function.WMBUS -> WMBUS_CHANNEL_HZ
+        Function.IRIDIUM -> IRIDIUM_CENTER_HZ
     }
+
+    /**
+     * The running function may be recorded raw: not Wireless M-Bus, whose recording would hold every
+     * meter's identity and readings, which the recogniser never hands out.
+     */
+    fun rawRecordingAllowed(f: Function = _function.value): Boolean = f != Function.WMBUS
 
     /** Records the raw samples of the running function (cu8 with metadata in the file name). */
     fun startRawRecording(): Boolean {
         val f = _function.value
+        if (!rawRecordingAllowed(f)) {
+            AppLog.i("Rohsignal-Aufnahme abgelehnt: Wireless M-Bus wird nicht aufgenommen (Zählernummern)")
+            return false
+        }
         if (_rec.value.raw != null || f == Function.IDLE || _playback.value != null) return false
         val tuned = when (f) {
             Function.RADIO -> _analog.value.freq
@@ -1031,6 +1125,9 @@ object Radio : UsbConnector.Listener {
             Function.TETRA -> _tetraFreq.value
             Function.TETRAPOL -> _tetrapolFreq.value
             Function.P25 -> _p25Freq.value
+            Function.MPT1327 -> _mpt1327Freq.value
+            Function.HDLC4800 -> _hdlc4800Freq.value
+            Function.IRIDIUM -> IRIDIUM_CENTER_HZ
             Function.DIGIVOICE -> _voiceFreq.value
             Function.FT8 -> _ft8Freq.value
             Function.ISM -> _ismFreq.value
@@ -1111,6 +1208,7 @@ object Radio : UsbConnector.Listener {
                 }
                 Function.ADSB -> startAdsb()
                 Function.AIS -> startAis()
+                Function.IRIDIUM -> startIridium()
                 Function.ACARS -> startAcars()
                 Function.APRS -> {
                     _aprsFreq.value = r.tunedHz
@@ -1164,6 +1262,8 @@ object Radio : UsbConnector.Listener {
             scanner.stop()
             // the Morse decoder belongs to the radio: DCF77 uses the same CW receiver
             if (Engine.loaded) Engine.setCwDecoder(false)
+            // a retune check muted the radio: the next function starts from its own mute state
+            if (Engine.loaded && _lineChecking.value) Engine.setAudioMuted(false)
         }
         when (_function.value) {
             Function.DAB -> {
@@ -1215,6 +1315,8 @@ object Radio : UsbConnector.Listener {
                 wxStopJob?.cancel()
             }
             Function.AIS -> ais.stop()
+            Function.WMBUS -> wmbus.stop()
+            Function.IRIDIUM -> iridium.stop()
             Function.ACARS -> acars.stop()
             Function.APRS -> {
                 aprs.stop()
@@ -1262,6 +1364,16 @@ object Radio : UsbConnector.Listener {
                 Engine.setAudioMuted(false)
                 Engine.setAfc(_analog.value.afc)
             }
+            Function.MPT1327 -> {
+                mpt1327.stop()
+                Engine.setAudioMuted(false)
+                Engine.setAfc(_analog.value.afc)
+            }
+            Function.HDLC4800 -> {
+                hdlc4800.stop()
+                Engine.setAudioMuted(false)
+                Engine.setAfc(_analog.value.afc)
+            }
             else -> {}
         }
         stopRecordings()  // the sample rate changes, a raw recording would become unusable
@@ -1269,6 +1381,9 @@ object Radio : UsbConnector.Listener {
         AppLog.i("Funktion ${_function.value} -> $f")
         _function.value = f
         if (f != Function.IDLE) lastFunction = f
+        applyToneSignals()  // after the function is set: a late start of the radio's decoders then sees it
+        applyCallSquelch()  // only the radio has it (the pager shares its NFM path)
+        _toneHeard.value = ToneHeard()  // the station of the last run is not heard any more; the poll fills it anew
         _snr.value = null  // the poll loop fills it again for the new function
         applyGain()
         snrHold.clear()
@@ -1298,6 +1413,10 @@ object Radio : UsbConnector.Listener {
                 Function.TETRA -> NativeSdr.MODE_ANALOG
                 Function.TETRAPOL -> NativeSdr.MODE_ANALOG
                 Function.P25 -> NativeSdr.MODE_ANALOG
+                Function.MPT1327 -> NativeSdr.MODE_ANALOG
+                Function.HDLC4800 -> NativeSdr.MODE_ANALOG
+                Function.WMBUS -> NativeSdr.MODE_WMBUS
+                Function.IRIDIUM -> NativeSdr.MODE_IRIDIUM
             },
         )
         if (f == Function.IDLE) {
@@ -1453,6 +1572,7 @@ object Radio : UsbConnector.Listener {
                             val wpm = Engine.cwWpm()
                             _cw.update { it.append(more, wpm) }
                         }
+                        if (_function.value == Function.RADIO) applyCallSquelch()
                         if (_function.value == Function.RADIO && _analog.value.demod == Demod.NFM) {
                             val h = Engine.toneHeard()
                             val heard = ToneHeard(h[0], h[1])
@@ -1493,11 +1613,11 @@ object Radio : UsbConnector.Listener {
      */
     private fun currentSnr(): Float? = when (_function.value) {
         Function.RADIO, Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.DCF77, Function.WXSAT, Function.APRS, Function.SONDE,
-        Function.VDL2, Function.DIGIVOICE, Function.FT8, Function.TETRA, Function.TETRAPOL, Function.P25 -> Engine.channelSnr().takeIf { !it.isNaN() }
+        Function.VDL2, Function.DIGIVOICE, Function.FT8, Function.TETRA, Function.TETRAPOL, Function.P25, Function.MPT1327, Function.HDLC4800 -> Engine.channelSnr().takeIf { !it.isNaN() }
         Function.DAB -> _dab.value.takeIf { it.sync }?.snr
         Function.ADSB -> adsb.snr.value?.toFloat()
         // no channel measurement of their own: the strongest line of the spectrum over its noise floor
-        Function.ISM, Function.AIS, Function.ACARS, Function.LRPT -> spectrumSnr()
+        Function.ISM, Function.AIS, Function.ACARS, Function.LRPT, Function.WMBUS, Function.IRIDIUM -> spectrumSnr()
         else -> null
     }?.let { Math.round(it.coerceIn(0f, 60f)).toFloat() }
 
@@ -1542,7 +1662,7 @@ object Radio : UsbConnector.Listener {
         if (!Engine.loaded) return@synchronized
         Engine.setTunerFilterWhole(
             scanStarting || scanner.running || sondeScanner.running || voiceScanner.running ||
-                _tetraSearching.value || _tetrapolSearching.value || _p25Searching.value,
+                _tetraSearching.value || _tetrapolSearching.value || _p25Searching.value || _lineChecking.value,
         )
     }
 
@@ -1556,10 +1676,12 @@ object Radio : UsbConnector.Listener {
     private fun updateTunerFilter() {
         syncTunerWhole()
         val t = Engine.tunerFilter()
-        val v = TunerFilter(t.getOrElse(0) { 0 }, t.getOrElse(1) { 0 })
+        val v = TunerFilter(t.getOrElse(0) { 0 }, t.getOrElse(1) { 0 }, t.getOrElse(2) { 0 }, t.getOrElse(3) { 0 })
         if (v != _tunerFilter.value) {
             if (v.state >= 0 && v.widthHz != _tunerFilter.value?.widthHz)
                 AppLog.i("Tunerfilter ${v.widthHz / 1000} kHz (${if (v.state == 1) "eng" else "automatisch"})")
+            if (v.lowestCentreHz != (_tunerFilter.value?.lowestCentreHz ?: 0) && v.lowestCentreHz > 0)
+                AppLog.i("Tuner: kein Empfang mit der Stick-Mitte unter ${v.lowestCentreHz / 1000} kHz")
             _tunerFilter.value = v
         }
     }
@@ -1569,7 +1691,7 @@ object Radio : UsbConnector.Listener {
         Function.RADIO -> "${_analog.value.demod.label} · ${formatMhz(_analog.value.freq)}"
         Function.DAB -> _dab.value.current?.let { "DAB+ · ${it.label}" } ?: "DAB+"
         Function.ISM -> (if (_ismAnalyze.value) tr("Signalanalyse · ") else tr("Sensoren · ")) + formatMhz(_ismFreq.value, 2)
-        Function.ADSB -> "ADS-B · ${countOf(adsb.aircraft.value.size, tr("Flugzeug"), tr("Flugzeuge"))}"
+        Function.ADSB -> "ADS-B · ${countOf(adsb.aircraft.value.count { !it.stale }, tr("Flugzeug"), tr("Flugzeuge"))}"
         Function.PAGER -> tr("Pager · {0}", formatMhz(_pagerFreq.value, 4))
         Function.SSTV -> "SSTV · ${formatFreq(_sstvFreq.value)}"
         Function.FAX -> tr("Wetterfax · {0}", formatFreq(_faxFreq.value))
@@ -1587,6 +1709,10 @@ object Radio : UsbConnector.Listener {
         Function.TETRA -> "TETRA · ${formatMhz(_tetraFreq.value, 4)}"
         Function.TETRAPOL -> "Tetrapol · ${formatMhz(_tetrapolFreq.value, 4)}"
         Function.P25 -> "P25 · ${formatMhz(_p25Freq.value, 4)}"
+        Function.MPT1327 -> "MPT1327 · ${formatMhz(_mpt1327Freq.value, 4)}"
+        Function.HDLC4800 -> "HDLC 4800 · ${formatMhz(_hdlc4800Freq.value, 4)}"
+        Function.WMBUS -> "Wireless M-Bus · ${countOf(wmbus.stats.value.good, tr("Telegramm"), tr("Telegramme"))}"
+        Function.IRIDIUM -> "Iridium · ${countOf(iridium.stats.value.bursts, tr("Burst"), tr("Bursts"))}"
         Function.IDLE -> tr("Gestoppt")
     }
 
@@ -1729,8 +1855,20 @@ object Radio : UsbConnector.Listener {
         _focus.value = on
         AppLog.i(if (on) "Fokus: nur das eingestellte Signal" else "Fokus aus: ganzes Spektrum")
         if (!Engine.loaded) return
-        Engine.setTunerFilter(_settings.value.tunerFilter || on)
+        setTunerFilter(_settings.value.tunerFilter || on)
         applyFocusInput()
+    }
+
+    /**
+     * Switches the tuner filter. Switched on, it can raise an R820T's lowest stick centre, and the
+     * engine then moves the stick centre of the radio itself: the screen's centre is read back.
+     */
+    private fun setTunerFilter(on: Boolean) {
+        Engine.setTunerFilter(on)
+        if (_function.value == Function.RADIO) {
+            val c = Engine.centerFrequency()
+            if (c > 0 && c != _analog.value.center) _analog.update { it.copy(center = c) }
+        }
     }
 
     /** Whether the running function takes the narrow input now (Fokus; never while the radio scans or in WFM). */
@@ -1763,6 +1901,142 @@ object Radio : UsbConnector.Listener {
         applyTone()
     }
 
+    /** Tone signalling decoders of the radio (NFM): the chosen systems, empty = off. */
+    fun setToneSystems(s: Set<ToneSystem>) {
+        prefs.toneSystems = s
+        _toneSystems.value = s
+        applyToneSignals()
+        applyCallSquelch()
+    }
+
+    /** Deletes the list of decoded tone sequences. */
+    fun clearToneLog() = toneSignals.clear()
+
+    /** Own selcall address or DTMF code: the speaker stays silent until it is heard; empty = off. */
+    fun setToneCall(code: String) {
+        val c = normalizeToneCall(code)
+        prefs.toneCall = c
+        _toneCall.value = c
+        callSquelch.reset()  // a call heard for the old code does not count for the new one
+        applyCallSquelch()
+    }
+
+    /** Clock of the call squelch's hang and idle times (tests move it by hand). */
+    @Volatile internal var callClock: () -> Long = { System.nanoTime() / 1_000_000 }
+    private val callSquelch = CallSquelch { callClock() }
+    /** Every sequence decoded: the own call opens the speaker. Set on the runner before each start (tests swap the runner). */
+    private val onToneEntry: (ToneEntry) -> Unit = { e -> if (callSquelch.heard(e, _toneCall.value)) applyCallSquelch() }
+
+    /**
+     * Closes or opens the speaker for the selcall/DTMF squelch. Armed while the tone decoders
+     * belong on and a code is set that one of the chosen systems can decode; not while a decoder
+     * has failed (nothing could open it then: the speaker stays open). Armed, it is open only from
+     * the own call on the channel the decoders label their lines with ([ToneSignalRunner.channel]:
+     * a retune or the scanner moving on closes it) to the end of the carrier: the level squelch
+     * closed when one is set (also the scanner's), else the detector's quieting gone; or a carrier
+     * without speech for [CALL_IDLE_MS]. Called by the signal poll, on a call heard and on every
+     * change of function, frequency, systems or code.
+     */
+    private fun applyCallSquelch() = synchronized(callSquelch) {
+        if (!Engine.loaded) return@synchronized
+        val code = _toneCall.value
+        val state = when {
+            !toneWanted() || code.isEmpty() -> ToneCallState.OFF
+            !toneCallPossible(_toneSystems.value, code) -> ToneCallState.NO_MATCH
+            toneSignals.error.value != null -> ToneCallState.NO_DECODER
+            else -> {
+                val det = Engine.scanDetect()
+                val present = (det.getOrNull(1) ?: 0f) > 0.5f
+                val level = scanner.running || _analog.value.squelch > SQUELCH_OFF_DB
+                val carrier = if (level) Engine.squelchOpen() else present
+                val idle = present && (det.getOrNull(2) ?: 0f) < 0.5f
+                if (callSquelch.update(toneSignals.channel(), carrier, idle)) ToneCallState.OPEN else ToneCallState.WAITING
+            }
+        }
+        if (state != ToneCallState.OPEN && state != ToneCallState.WAITING) callSquelch.reset()
+        Engine.setCallSquelch(state == ToneCallState.WAITING)
+        if (_toneCallState.value != state) _toneCallState.value = state
+    }
+
+    private val toneLock = Any()
+    private var toneJob: Job? = null  // under toneLock
+    private var toneJobSets: Set<ToneSystem>? = null  // what a scanner start on its way decodes, under toneLock
+    /** Counts the stops: a start on its way that sees another value is thrown away (ToneSignalRunner.start). */
+    @Volatile private var toneGen = 0
+    /** The channel the scanner listens to now, null while it looks for the next one (or does not run). */
+    @Volatile private var scanToneHz: Long? = null
+    /** Wait before the decoders start on a frequency tuned by hand ([TONE_RESTART_MS]; tests make it long). */
+    @Volatile internal var toneRestartMs = TONE_RESTART_MS
+
+    /** Whether the tone decoders belong on now: the radio receives NFM and systems are chosen. */
+    private fun toneWanted() = _function.value == Function.RADIO && _analog.value.demod == Demod.NFM && _toneSystems.value.isNotEmpty() && Engine.loaded
+
+    /**
+     * Runs the tone signalling decoders while the radio receives NFM with systems chosen, and stops
+     * them otherwise. A new frequency (or choice) stops them at once and starts them anew once it
+     * has stayed for [TONE_RESTART_MS]: a sequence is never put down for the wrong channel, and
+     * turning the knob does not start a process per step. While the scanner runs it has its own
+     * way, see [scanToneSignals]: [_analog]'s frequency is then only the channel heard last.
+     */
+    private fun applyToneSignals() = synchronized(toneLock) {
+        if (!this::toneSignals.isInitialized) return@synchronized
+        if (!toneWanted()) {
+            stopToneSignals()
+            return@synchronized
+        }
+        if (scanner.running) {
+            scanToneSignals(scanToneHz)
+            return@synchronized
+        }
+        toneSignals.onEntry = onToneEntry
+        val sets = _toneSystems.value
+        val f = _analog.value.freq
+        if (toneSignals.isRunning(f, sets)) return@synchronized
+        stopToneSignals()
+        val g = toneGen
+        toneJob = scope.launch {
+            delay(toneRestartMs)
+            // asked again under the runner's lock: a stop or a change meanwhile throws the start away
+            toneSignals.start(sets, f) { toneGen == g && toneWanted() && _analog.value.freq == f && _toneSystems.value == sets }
+        }
+    }
+
+    /**
+     * The scanner: the decoders keep running from channel to channel and their lines are put down
+     * for the channel it listens to ([hz]), or dropped while it looks for the next one (null). On a
+     * channel they start at once, without the wait of [applyToneSignals]: the scanner has already
+     * waited for the carrier, and a five-tone call at the start of a transmission is short.
+     */
+    private fun scanToneSignals(hz: Long?) = synchronized(toneLock) {
+        scanToneHz = hz
+        if (!this::toneSignals.isInitialized) return@synchronized
+        if (!toneWanted()) {
+            stopToneSignals()
+            return@synchronized
+        }
+        toneSignals.onEntry = onToneEntry
+        val sets = _toneSystems.value
+        if (toneSignals.runningSystems() == sets || (toneJob?.isActive == true && toneJobSets == sets)) {
+            toneSignals.relabel(hz)  // a start on its way keeps this label
+            return@synchronized
+        }
+        stopToneSignals()
+        if (hz == null) return@synchronized  // nothing to start between two channels
+        toneSignals.relabel(hz)
+        val g = toneGen
+        toneJobSets = sets
+        toneJob = scope.launch { toneSignals.start(sets, null) { toneGen == g && toneWanted() && _toneSystems.value == sets } }
+    }
+
+    /** Ends the tone decoders and a start that is still on its way; the next [applyToneSignals] starts them again. */
+    private fun stopToneSignals() = synchronized(toneLock) {
+        toneGen++  // before the runner's lock: a start that has passed its wait sees it there
+        toneJob?.cancel()
+        toneJob = null
+        toneJobSets = null
+        if (this::toneSignals.isInitialized) toneSignals.stop()
+    }
+
     private fun applyTone() {
         if (!Engine.loaded) return
         val t = _tone.value
@@ -1792,6 +2066,8 @@ object Radio : UsbConnector.Listener {
         if (_function.value == Function.RADIO) {
             val center = Engine.analogTune(f)
             _analog.update { it.copy(freq = f, center = center, sampleRate = Engine.sampleRate()) }
+            applyToneSignals()
+            applyCallSquelch()  // a call heard on the channel before does not open this one
         } else {
             _analog.update { it.copy(freq = f) }
         }
@@ -1828,6 +2104,8 @@ object Radio : UsbConnector.Listener {
             Engine.setDemod(d.id, bw)
             Engine.setSquelch(_analog.value.squelch)
             applyFocusInput()  // WFM needs the full input, the others take the narrow one in Fokus
+            applyToneSignals()  // NFM only
+            applyCallSquelch()
         }
     }
 
@@ -1956,7 +2234,8 @@ object Radio : UsbConnector.Listener {
     /** Where the found gain is stored: per mode, for DAB+ per channel (stations differ in strength). */
     private fun autoGainWhere(f: Function): String = when (f) {
         Function.DAB -> "DAB:" + _dab.value.channel
-        Function.RADIO -> "RADIO:" + _analog.value.demod.name  // UKW and CW lie in different bands
+        // UKW and CW lie in different bands; WFM under its own key since its profile (1.18.23): the old value was found for the analog window
+        Function.RADIO -> if (_analog.value.demod == Demod.WFM) "RADIO:UKW" else "RADIO:" + _analog.value.demod.name
         else -> f.name
     }
 
@@ -1974,7 +2253,7 @@ object Radio : UsbConnector.Listener {
     private fun controlGains(): List<Int> = (_device.value as? DeviceState.Connected)?.gains.orEmpty().filter { it != Engine.GAIN_AUTO }
 
     /**
-     * Sets the gain: a manual value as it is; "Automatisch" runs what "Wer regelt" chooses for the
+     * Sets the gain: a manual value as it is; "Automatisch" runs what "Gain-Regelung" chooses for the
      * function ([GainMode.effective]): the tuner's AGC, or the app's own control with the
      * function's profile ([AutoGain.profileFor]) from the gain last found for this stick there,
      * found anew ([AutoGain.acquire]). Direct sampling in the signal path (HF without tuner) and
@@ -1984,7 +2263,7 @@ object Radio : UsbConnector.Listener {
         if (!Engine.loaded) return
         val s = _settings.value
         val f = _function.value
-        val profile = AutoGain.profileFor(f)
+        val profile = AutoGain.profileFor(f, _analog.value.demod)
         val gains = controlGains()
         autoGainDirect = directSamplingActive()
         if (s.gain != Engine.GAIN_AUTO || profile == null || gains.isEmpty() || _playback.value != null || autoGainDirect) {
@@ -2059,7 +2338,8 @@ object Radio : UsbConnector.Listener {
         val ag = autoGain ?: return
         val f = _function.value
         val now = gainClock()
-        if (f == Function.RADIO && scanner.running) { Engine.takeLevel(); ag.restart(now); return }
+        // a scan or a retune check hops across the band: the gain stays, and is measured anew afterwards
+        if (f == Function.RADIO && (scanner.running || _lineChecking.value)) { Engine.takeLevel(); ag.restart(now); return }
         if (f == Function.DAB && dabScanHold) { dabScanLevel(ag, now); return }
         val dabScan = f == Function.DAB && _dab.value.scanning
         if (autoGainWhere(f) != autoGainWhere) { applyGain(); return }  // another DAB channel or demodulator
@@ -2317,6 +2597,104 @@ object Radio : UsbConnector.Listener {
     fun removeManualSpur(hz: Double) {
         deviceKey?.let { k -> prefs.setSpurManualFor(k, prefs.spurManualFor(k).filter { kotlin.math.abs(it.first - hz) > 1.0 }) }
         if (Engine.loaded) Engine.spurManualRemove(hz)
+    }
+
+    private val _lineChecking = MutableStateFlow(false)
+    /** A retune check ([checkLine]) is running. */
+    val lineChecking: StateFlow<Boolean> = _lineChecking
+
+    /**
+     * Whether [checkLine] can run now: the radio on a stick (no recording played back, none being
+     * made, no scan), at [RETUNE_MIN_RATE] or more (the windows must reach past the DC hole), with the
+     * stick above 24 MHz (below, the tuner's lowest centre and direct sampling are in the way).
+     */
+    fun lineCheckPossible(): Boolean =
+        Engine.loaded && _function.value == Function.RADIO && _device.value is DeviceState.Connected && _playback.value == null &&
+            _rec.value.raw == null && _rec.value.audio == null && !scanner.running && !_lineChecking.value &&
+            Engine.sampleRate() >= RETUNE_MIN_RATE && Engine.centerFrequency() >= 24_000_000L
+
+    /**
+     * Retune check of the line at [hz] in the radio's band ([retuneCheck]): is it on the air, or
+     * made by the receiver? The stick moves by about half its band and back, with the audio muted,
+     * the tuner filter as wide as the rate and the gain held; afterwards the radio is tuned again
+     * where it is.
+     * About half a second with a USB stick, 2 to 4 s over the network.
+     * [RetuneVerdict.NOT_MEASURED] at once when it cannot run ([lineCheckPossible]).
+     */
+    suspend fun checkLine(hz: Double): RetuneResult {
+        // set on the main thread once the check has muted the radio and widened the filter: from
+        // then on the restore runs, also when the caller is cancelled while the setup returns
+        var started = false
+        var centre = 0L
+        try {
+            val rate = withContext(Dispatchers.Main) {
+                if (!lineCheckPossible()) return@withContext null
+                _lineChecking.value = true
+                started = true
+                syncTunerWhole()
+                Engine.setAudioMuted(true)
+                centre = Engine.centerFrequency()
+                Engine.sampleRate()
+            } ?: return RetuneResult(RetuneVerdict.NOT_MEASURED, hz)
+            val network = _source.value.network
+            // the tuner's lowest centre with the filter as wide as the rate, and some room
+            val minCentre = maxOf(24_000_000L, (_tunerFilter.value?.lowestCentreHz ?: 0) + 200_000L)
+            val mean = FloatArray(NativeSdr.SEARCH_BINS)
+            val max = FloatArray(NativeSdr.SEARCH_BINS)
+            val r = retuneCheck(
+                hz, centre, rate,
+                look = { c, _ ->
+                    withContext(Dispatchers.Main) {
+                        if (_function.value != Function.RADIO) throw kotlinx.coroutines.CancellationException("Radio verlassen")
+                        if (c != Engine.centerFrequency()) {
+                            Engine.setHwFrequency(c)
+                            _analog.update { it.copy(center = c) }
+                        }
+                    }
+                    lookOnce(mean, max, RETUNE_DWELL_MS, network)
+                },
+                now = System::currentTimeMillis,
+                minCentreHz = minCentre,
+            )
+            AppLog.i("Umstimm-Prüfung: " + r.describe())
+            return r
+        } finally {
+            if (started) withContext(NonCancellable + Dispatchers.Main) { endLineCheck(centre) }
+        }
+    }
+
+    /**
+     * After a retune check: the filter's whole band and the gain hold end; in the radio the stick
+     * goes back to [centre], the radio is tuned as it is now (the user may have tuned meanwhile)
+     * and unmuted. Another function has set its own mute (switchTo unmuted when the radio was left).
+     * Main thread; a second call does nothing.
+     */
+    private fun endLineCheck(centre: Long) {
+        if (!_lineChecking.value) return
+        _lineChecking.value = false
+        syncTunerWhole()
+        if (_function.value == Function.RADIO && Engine.loaded) {
+            if (Engine.centerFrequency() != centre) Engine.setHwFrequency(centre)
+            tuneInternal(_analog.value.freq)
+            Engine.setAudioMuted(false)
+        }
+    }
+
+    /** One dwell of the searches' spectrum at the stick's centre now, into [mean] and [max] (copied out); null if dropped or timed out. */
+    private suspend fun lookOnce(mean: FloatArray, max: FloatArray, dwellMs: Int, network: Boolean): RetuneLook? {
+        val id = Engine.searchSpectrumBegin(dwellMs)
+        // over rtl_tcp the samples still in the network buffers are skipped first
+        val limit = dwellMs + if (network) 2_500 else 600
+        var waited = 0
+        while (waited < limit) {
+            delay(10)
+            waited += 10
+            when (Engine.searchSpectrumRead(id, mean, max)) {
+                1 -> return mean.copyOf() to max.copyOf()
+                -1 -> return null
+            }
+        }
+        return null
     }
 
     /**
@@ -2642,13 +3020,14 @@ object Radio : UsbConnector.Listener {
 
     /**
      * Stores a quick-select entry of the user's own. [old]: the entry it replaces (edit), null =
-     * new. The name is its key (favourites refer to it): a second entry of the same name replaces
-     * the first. Returns false for an empty name or one of a built-in entry.
+     * new. The name is its key (favourites refer to it). Returns false for an empty name, one of a
+     * built-in entry or one of another own entry (it would be lost without a word).
      */
     fun saveUserPreset(p: BandPreset, old: BandPreset? = null): Boolean {
         val name = p.nameDe.trim()
         if (name.isEmpty() || BAND_PRESETS.any { it.nameDe == name || it.name == name }) return false
-        val n = p.copy(nameDe = name, hintDe = p.hintDe.trim(), custom = true, hf = p.freq < 24_000_000)
+        if (userPresetNameTaken(name, old)) return false
+        val n = p.copy(nameDe = name, hintDe = p.hintDe.trim(), custom = true)
         val list = _userPresets.value
         val at = list.indexOfFirst { it.nameDe == (old?.nameDe ?: name) }
         val rest = list.filter { it.nameDe != name && it.nameDe != old?.nameDe }
@@ -2658,8 +3037,13 @@ object Radio : UsbConnector.Listener {
         if (old != null && old.nameDe != name) DigitalNav.renameFavorite(
             bandFavoriteKey(old), bandFavoriteKey(n),
         )
+        if (n.decoder != null) DigitalNav.removeFavorite(bandFavoriteKey(n))  // a decoder entry is no analog band
         return true
     }
+
+    /** Another of the user's entries in [list] has [name]; [old]: the entry being edited, its own name stays free. */
+    fun userPresetNameTaken(name: String, old: BandPreset? = null, list: List<BandPreset> = _userPresets.value): Boolean =
+        name.trim().let { n -> list.any { it.nameDe == n && it.nameDe != old?.nameDe } }
 
     /** Removes one of the user's quick-select entries (and its place in the navigation). */
     fun deleteUserPreset(p: BandPreset) {
@@ -2714,11 +3098,15 @@ object Radio : UsbConnector.Listener {
     private val scanHost = object : Scanner.Host {
         override fun onWindow(center: Long) {
             _analog.update { it.copy(center = center) }
+            scanToneSignals(null)  // the stick moves on: the channel heard last is no longer demodulated
+            applyCallSquelch()
         }
 
         override fun onListen(ch: ScanChannel, center: Long) {
             val bw = if (ch.demod == Demod.WFM) ch.demod.normalize(ch.bandwidth) else ch.bandwidth
             _analog.update { it.copy(freq = ch.freq, demod = ch.demod, bandwidth = bw, center = center) }
+            scanToneSignals(ch.freq)  // a channel the scan stops on is decoded too
+            applyCallSquelch()  // closed until the own call is heard on this channel
             RadioService.refresh(app)
         }
 
@@ -2731,6 +3119,9 @@ object Radio : UsbConnector.Listener {
                 val center = Engine.analogTune(a.freq)
                 _analog.update { it.copy(center = center) }
                 applyFocusInput(scanEnded = true)
+                scanToneSignals(a.freq)  // the decoders of the scan go on, now for the radio's channel
+                scanToneHz = null
+                applyCallSquelch()
             }
         }
     }
@@ -2770,6 +3161,9 @@ object Radio : UsbConnector.Listener {
         val start = ((a.freq - span / 2) / step + 1) * step
         return rangeChannels(start, a.freq + span / 2, step, a.demod, a.bandwidth)
     }
+
+    /** The channels of a band for the scanner: from its first channel (PMR446: 446.00625, not the band edge) in its step. */
+    fun bandChannels(b: app.pocketspectra.data.Band): List<ScanChannel> = rangeChannels(b.firstChannel, b.end, b.step, b.demod, b.bandwidth)
 
     fun rangeChannels(start: Long, end: Long, step: Int, demod: Demod, bandwidth: Int): List<ScanChannel> {
         if (end <= start || step <= 0) return emptyList()
@@ -2997,7 +3391,15 @@ object Radio : UsbConnector.Listener {
      * position stored in the settings (also set by hand). Null if never known.
      */
     @SuppressLint("MissingPermission")
-    fun lastLocation(): Pair<Double, Double>? {
+    fun lastLocation(fromPhone: Boolean = false): Pair<Double, Double>? {
+        // entered by hand (an antenna on the roof, a stick over rtl_tcp): kept until «Bestimmen»
+        // asks for the phone's position again ([fromPhone])
+        if (fromPhone) prefs.obsManual = false
+        if (prefs.obsManual) {
+            val lat = prefs.obsLat
+            val lon = prefs.obsLon
+            if (!lat.isNaN() && !lon.isNaN()) return lat to lon
+        }
         val granted = app.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
         val fix = if (granted) {
@@ -3021,6 +3423,7 @@ object Radio : UsbConnector.Listener {
     fun setManualLocation(lat: Double, lon: Double) {
         prefs.obsLat = lat
         prefs.obsLon = lon
+        prefs.obsManual = true
     }
 
     // ------------------------------------------------------------------ Pager / multimon-ng
@@ -3088,11 +3491,15 @@ object Radio : UsbConnector.Listener {
     /** APRS frequency: 144.800 MHz in Europe, 144.390 MHz in North America. */
     val aprsFreq: StateFlow<Long> = _aprsFreq
 
-    /** APRS frequency (144.800 / 144.390 MHz …); restarts the decoder if running. */
+    /**
+     * APRS frequency (144.800 / 144.390 MHz …); a running decoder goes on: only the receiver is
+     * retuned (tapping or dragging in the spectrum calls this many times a second, a restart of
+     * multimon-ng each time would lose frames).
+     */
     fun setAprsFreq(hz: Long) {
         _aprsFreq.value = hz
         prefs.aprsFreq = hz
-        if (_function.value == Function.APRS) startAprs()
+        if (_function.value == Function.APRS) applyAprsTuning()
     }
 
     private val _aprsBaud = MutableStateFlow(1200)
@@ -3107,21 +3514,48 @@ object Radio : UsbConnector.Listener {
     }
 
     /**
-     * NFM receiver; 1200 Bd: 12.5 kHz filter and the discriminator tap into multimon-ng in APRS
-     * mode. 9600 Bd: 20 kHz filter (deviation 3 kHz + 4.8 kHz signal + 2 kHz offset on each
-     * side) and the engine's own decoder.
+     * NFM receiver; 1200 Bd: 12.5 kHz filter (10 kHz on CB, whose channels are 10 kHz apart) and the
+     * discriminator tap into multimon-ng in APRS mode. 9600 Bd: 20 kHz filter (deviation 3 kHz +
+     * 4.8 kHz signal + 2 kHz offset on each side) and the engine's own decoder.
      */
     fun startAprs() {
         if (!ensureDevice(Function.APRS)) return
         switchTo(Function.APRS)
-        val baud = _aprsBaud.value
-        Engine.setDemod(Demod.NFM.id, if (baud == 9600) 20_000 else 12_500)
         Engine.setSquelch(-200f)
         Engine.setAudioMuted(true)  // the data bursts are loud and unpleasant
-        Engine.analogTune(_aprsFreq.value)
-        aprs.start(lastLocation(), baud)?.let { Engine.setPcmTap(it) }
+        aprsWidthSet = 0  // the receiver may have had another mode or width: set it anew
+        applyAprsTuning()
+        aprs.start(lastLocation(), _aprsBaud.value)?.let { Engine.setPcmTap(it) }
         RadioService.refresh(app)
     }
+
+    /**
+     * Filter and frequency of the running APRS receiver; the decoder is left as it is. The filter is
+     * set only when its width changes (crossing into or out of CB): setDemod rebuilds the receiver's
+     * filters, and a frame arriving during a drag would be cut.
+     */
+    private fun applyAprsTuning() {
+        val hz = _aprsFreq.value
+        val w = aprsWidth(hz, _aprsBaud.value)
+        if (w != aprsWidthSet) {
+            Engine.setDemod(Demod.NFM.id, w)
+            aprsWidthSet = w
+        }
+        Engine.analogTune(hz)
+    }
+
+    /** The width startAprs/applyAprsTuning last set (0: set it at the next tuning). */
+    private var aprsWidthSet = 0
+
+    /** Channel filter of the APRS receiver at [hz]. */
+    internal fun aprsWidth(hz: Long, baud: Int): Int = when {
+        baud == 9600 -> 20_000
+        hz in CB_PACKET_RANGE -> 10_000
+        else -> 12_500
+    }
+
+    /** CB radio (channels 1-80): 10 kHz raster. */
+    private val CB_PACKET_RANGE = 26_560_000L..27_410_000L
 
     // ------------------------------------------------------------------ Radiosondes (own RS41 decoder)
 
@@ -3301,20 +3735,20 @@ object Radio : UsbConnector.Listener {
 
     /**
      * Steps from the tuned carrier upwards in 25 kHz steps to [toHz] and stays on the first carrier
-     * whose SYNC decodes. A carrier with bursts gets more time than an empty one.
+     * whose SYNC decodes; the next round starts at [fromHz] (the band's start). A carrier with
+     * bursts gets more time than an empty one.
      */
-    fun searchTetra(toHz: Long) {
+    fun searchTetra(toHz: Long, fromHz: Long = _tetraFreq.value) {
         if (_function.value != Function.TETRA) startTetra()
         if (_function.value != Function.TETRA) return
         tetraSearch?.cancel()
         _tetraSearching.value = true
         syncTunerWhole()
         tetraSearch = scope.launch {
-            val start = _tetraFreq.value
-            var f = start
+            var f = _tetraFreq.value
             // round after round until a cell is found or the search is stopped
             while (isActive) {
-                if (f > toHz) f = start
+                if (f > toHz) f = fromHz
                 // each step on the main thread, where leaving TETRA cancels the search: a step
                 // either runs before that or not at all (never retunes the next function)
                 val stepped = withContext(Dispatchers.Main) {
@@ -3334,7 +3768,7 @@ object Radio : UsbConnector.Listener {
                     if (waited >= 750 && st.bursts == 0L) break  // nothing like TETRA here
                 }
                 if (tetra.cell.value.valid) break
-                f += 25_000
+                f = nextSearchHz(f, 25_000, fromHz, toHz)
             }
             withContext(Dispatchers.Main) {
                 if (!isActive) return@withContext  // the canceller reset the state already
@@ -3345,6 +3779,12 @@ object Radio : UsbConnector.Listener {
             }
         }
     }
+
+    /**
+     * The search's next frequency after [f]: one [step] up, past [toHz] back to [fromHz]. Started
+     * at the band's end, a round so goes through the band instead of retuning the same carrier.
+     */
+    internal fun nextSearchHz(f: Long, step: Long, fromHz: Long, toHz: Long): Long = (f + step).let { if (it > toHz) fromHz else it }
 
     // ------------------------------------------------------------------ Tetrapol (own decoder, network display)
 
@@ -3528,6 +3968,58 @@ object Radio : UsbConnector.Listener {
         }
     }
 
+    // ------------------------------------------------------------------ MPT1327 (own decoder, control channel display)
+
+    private val _mpt1327Freq = MutableStateFlow(170_000_000L)
+    /** Tuned MPT1327 channel. */
+    val mpt1327Freq: StateFlow<Long> = _mpt1327Freq
+
+    /** MPT1327 channel; restarts the decoder if running. */
+    fun setMpt1327Freq(hz: Long) {
+        _mpt1327Freq.value = hz
+        prefs.mpt1327Freq = hz
+        if (_function.value == Function.MPT1327) startMpt1327()
+    }
+
+    /** NFM 12.5 kHz channel filter with the 1200 bit/s FFSK decoder on the complex samples; no AFC, no audio. */
+    fun startMpt1327() {
+        if (!ensureDevice(Function.MPT1327)) return
+        if (_function.value != Function.MPT1327) switchTo(Function.MPT1327)
+        Engine.setDemod(Demod.NFM.id, 12_500)
+        Engine.setSquelch(-200f)
+        Engine.setAudioMuted(true)
+        Engine.setAfc(false)
+        tuneShown(_mpt1327Freq.value)
+        mpt1327.start()
+        RadioService.refresh(app)
+    }
+
+    // ------------------------------------------------------------------ HDLC 4800 data (own recogniser, counts only)
+
+    private val _hdlc4800Freq = MutableStateFlow(424_000_000L)
+    /** Tuned channel of the HDLC 4800 data recogniser. */
+    val hdlc4800Freq: StateFlow<Long> = _hdlc4800Freq
+
+    /** HDLC 4800 channel; restarts the recogniser if running. */
+    fun setHdlc4800Freq(hz: Long) {
+        _hdlc4800Freq.value = hz
+        prefs.hdlc4800Freq = hz
+        if (_function.value == Function.HDLC4800) startHdlc4800()
+    }
+
+    /** NFM 12.5 kHz channel filter with the 4800 bit/s HDLC recogniser on the complex samples; no AFC, no audio. */
+    fun startHdlc4800() {
+        if (!ensureDevice(Function.HDLC4800)) return
+        if (_function.value != Function.HDLC4800) switchTo(Function.HDLC4800)
+        Engine.setDemod(Demod.NFM.id, 12_500)
+        Engine.setSquelch(-200f)
+        Engine.setAudioMuted(true)
+        Engine.setAfc(false)
+        tuneShown(_hdlc4800Freq.value)
+        hdlc4800.start()
+        RadioService.refresh(app)
+    }
+
     // ------------------------------------------------------------------ DMR / dPMR / M17 (own decoders, mbelib, codec2), D-STAR / YSF (signalling only)
 
     /** Functions whose sound the user listens to; D-STAR and System Fusion are read without voice and stay silent. */
@@ -3578,7 +4070,7 @@ object Radio : UsbConnector.Listener {
         }
     }
 
-    /** Switches between DMR, dPMR, D-STAR, System Fusion and M17. */
+    /** Switches between DMR, dPMR, NXDN48, NXDN96, D-STAR, System Fusion and M17. */
     fun setVoiceMode(m: VoiceMode) {
         _voiceMode.value = m
         prefs.voiceMode = m.name
@@ -3608,8 +4100,8 @@ object Radio : UsbConnector.Listener {
     val voiceBw: StateFlow<Int> = _voiceBw
 
     /**
-     * Channel filter: the user's choice, or automatically DMR 12.5 kHz, dPMR 8 kHz, D-STAR 8 kHz, M17 10 kHz,
-     * System Fusion 12.5 kHz (best in the host tests: narrower cuts the signal, above all one
+     * Channel filter: the user's choice, or automatically DMR 12.5 kHz, dPMR 8 kHz, NXDN48 8 kHz, NXDN96
+     * 12.5 kHz, D-STAR 8 kHz, M17 10 kHz, System Fusion 12.5 kHz (best in the host tests: narrower cuts the signal, above all one
      * that is off its frequency; wider lets in noise and neighbours).
      */
     fun voiceFilter() = _voiceBw.value.takeIf { it > 0 } ?: _voiceMode.value.filter
@@ -3636,7 +4128,7 @@ object Radio : UsbConnector.Listener {
         _voiceRate.value = Engine.sampleRate()
     }
 
-    /** NFM (channel filter by mode) with the decoder on the discriminator; speech via mbelib (DMR/dPMR) or codec2 (M17), D-STAR/YSF silent. */
+    /** NFM (channel filter by mode) with the decoder on the discriminator; speech via mbelib (DMR/dPMR/NXDN) or codec2 (M17), D-STAR/YSF silent. */
     fun startDigitalVoice() {
         if (!ensureDevice(Function.DIGIVOICE)) return
         switchTo(Function.DIGIVOICE)
@@ -3663,8 +4155,13 @@ object Radio : UsbConnector.Listener {
             VoiceBand("2 m", 145_587_500, 145_787_500, 12_500),
         )
         return when (_voiceMode.value) {
-            VoiceMode.DMR -> amateur + VoiceBand("PMR446", 446_106_250, 446_193_750, 12_500) + around
-            VoiceMode.DPMR -> listOf(VoiceBand("PMR446", 446_103_125, 446_196_875, 6_250), around)
+            VoiceMode.DMR -> amateur + VoiceBand("PMR446", Pmr446.FIRST_12K5, Pmr446.LAST_12K5, Pmr446.RASTER_12K5) + around
+            VoiceMode.DPMR -> listOf(VoiceBand("PMR446", Pmr446.FIRST_6K25, Pmr446.LAST_6K25, Pmr446.RASTER_6K25), around)
+            // NXDN is mostly professional (business bands, too wide to search at once): the amateur
+            // repeater segments, where NXDN repeaters share the DMR channels; NXDN48 on the 6.25 kHz
+            // raster, which finds the 12.5 kHz channels as well
+            VoiceMode.NXDN48 -> amateur.map { it.copy(raster = 6_250) } + around
+            VoiceMode.NXDN96 -> amateur + around
             // D-STAR, System Fusion and M17 are amateur systems: the repeater segments already offered
             // for DMR (repeaters of all of them share them), no band of their own was researched
             VoiceMode.DSTAR, VoiceMode.YSF, VoiceMode.M17 -> amateur + around
@@ -4018,6 +4515,28 @@ object Radio : UsbConnector.Listener {
         RadioService.refresh(app)
     }
 
+    // ------------------------------------------------------------------ Wireless M-Bus (own recogniser, counts only)
+
+    /** Smart meters' telegrams in modes T1 and C1 at 868.95 MHz (engine mode WMBUS, 1.2 MS/s, the channel 250 kHz above the stick centre). */
+    fun startWmbus() {
+        if (!ensureDevice(Function.WMBUS)) return
+        switchTo(Function.WMBUS)
+        Engine.setHwFrequency(WMBUS_CHANNEL_HZ - WMBUS_OFFSET_HZ)
+        wmbus.start()
+        RadioService.refresh(app)
+    }
+
+    // ------------------------------------------------------------------ Iridium (own recogniser, timing and shape only)
+
+    /** Iridium bursts at 1624.5-1626.5 MHz (engine mode IRIDIUM, 2.4 MS/s around 1625.5 MHz): counts only, nothing demodulated. */
+    fun startIridium() {
+        if (!ensureDevice(Function.IRIDIUM)) return
+        switchTo(Function.IRIDIUM)
+        Engine.setHwFrequency(IRIDIUM_CENTER_HZ)
+        iridium.start()
+        RadioService.refresh(app)
+    }
+
     // ------------------------------------------------------------------ ACARS
 
     /** The four European ACARS channels at once (engine mode ACARS, 960 kS/s). */
@@ -4031,7 +4550,11 @@ object Radio : UsbConnector.Listener {
     }
 
     private const val AIS_CENTER_HZ = 161_950_000L  // channels A/B at +25/+75 kHz (see ais_rx.h)
+    const val WMBUS_CHANNEL_HZ = 868_950_000L  // modes T1 and C1, meter to other device (see wmbus.h)
+    private const val WMBUS_OFFSET_HZ = 250_000L    // the channel above the stick centre (WmbusRx::kOffsetHz)
+    const val IRIDIUM_CENTER_HZ = 1_625_500_000L  // 1624.4-1626.6 MHz: the simplex channels and the top duplex ones (see iridium.h)
     private const val FT8_BANDWIDTH = 3_400             // USB filter 100-3500 Hz around the FT8 window (200-3000 Hz)
+    private const val TONE_RESTART_MS = 300L       // a frequency kept this long gets the tone decoders anew
     private const val STALL_MS = 3000             // no samples for this long = stick hangs
     private const val CAL_FROM_HZ = 24_400_000L   // first centre of the factory calibration (the tuner's lower end, half a band in)
     private const val CAL_WINDOW_MS = 2000L       // longest wait for one step of it
@@ -4064,6 +4587,17 @@ object Radio : UsbConnector.Listener {
     private const val NET_PARK_MS = 30_000L             // idle time before the connection is closed
     private const val PENDING_MS = 120_000L             // a start waiting for the stick is forgotten after this
     private val BACKOFF_MS = longArrayOf(200, 400, 700, 1000, 1500, 2000)
+    /** A stick failing again within this time after a reconnect is reset right away. */
+    private const val USB_REPEAT_MS = 60_000L
+    internal const val MAX_USB_RESETS = 3
+
+    /**
+     * Whether this attempt of a reconnect resets the USB stick (#97): never on the first connection,
+     * else after a failed plain reopen ([attempt] 2 on) or at once ([resetFirst], the stick failed
+     * again soon after the last reconnect); at most [MAX_USB_RESETS] times per reconnect.
+     */
+    internal fun usbResetDue(initial: Boolean, resetFirst: Boolean, attempt: Int, resets: Int): Boolean =
+        !initial && (resetFirst || attempt >= 2) && resets < MAX_USB_RESETS
 }
 
 /**

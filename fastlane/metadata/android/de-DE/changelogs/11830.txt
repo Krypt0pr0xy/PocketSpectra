@@ -1,0 +1,6 @@
+• Neu: Erkennung von HDLC-4800-Datenfunk, Funk-Zählern (Wireless M-Bus) und Iridium-Satelliten, nur Zählwerte.
+• Tonsignale: Selcall/DTMF-Rauschsperre (Ton nur bei eigenem Ruf), Wiederholton als Ziffer, Decoder startet selbst neu.
+• CTCSS: kein Ton ohne Träger, kein alter Ton nach Frequenzwechsel.
+• NFM-Rauschsperre überbrückt schnellen Schwund.
+• Umstimm-Prüfung: echte Linie oder vom Empfänger.
+Danke an Raven!

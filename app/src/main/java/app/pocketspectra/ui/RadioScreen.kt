@@ -29,8 +29,9 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.AssistChip
@@ -90,8 +91,10 @@ fun RadioScreen() {
     val rds by Radio.rds.collectAsState()
     val memories by Radio.memories.collectAsState()
     val settings by Radio.settings.collectAsState()
+    val tunerFilter by Radio.tunerFilter.collectAsState()
     val scan by Radio.scanner.state.collectAsState()
     val active = fn == Function.RADIO
+    val dead = tunerFilter?.takeIf { active && it.deadAt(a.center, settings.directSampling) }
     var keypad by rememberSaveable { mutableStateOf(false) }
     var saveDialog by rememberSaveable { mutableStateOf(false) }
     var memSheet by rememberSaveable { mutableStateOf(false) }
@@ -147,7 +150,7 @@ fun RadioScreen() {
                     } }
                     IconButton(onClick = { if (stored != null) memSheet = true else saveDialog = true }) {
                         Icon(
-                            if (stored != null) Icons.Default.Star else Icons.Default.StarBorder,
+                            if (stored != null) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                             tr("Kanal speichern"),
                             tint = if (stored != null) Warn else TextDim,
                         )
@@ -179,6 +182,14 @@ fun RadioScreen() {
                 if (a.freq < 24_000_000 && !hfCapable()) {
                     Text(
                         tr("Unter 24 MHz nur mit V4 oder V3 mit Direct Sampling."),
+                        color = Warn,
+                        fontSize = Type.Hint,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                } else if (dead != null) {
+                    // R820T/R828D: its PLL does not reach this far down (the gain would run to the top on an empty floor)
+                    Text(
+                        tr("Unter {0} empfängt dieser Tuner nichts.", app.pocketspectra.data.formatMhz(dead.lowestStationHz.toLong())),
                         color = Warn,
                         fontSize = Type.Hint,
                         modifier = Modifier.padding(horizontal = 12.dp),
@@ -259,7 +270,7 @@ fun RadioScreen() {
                 Icon(if (active) Icons.Default.Stop else Icons.Default.PlayArrow, if (active) tr("Stopp") else tr("Start"), Modifier.size(32.dp))
             }
             FilledTonalButton(onClick = { memSheet = true }, modifier = Modifier.weight(1f).height(48.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
-                Icon(Icons.Default.Star, null, Modifier.size(18.dp))
+                Icon(Icons.Default.Bookmarks, null, Modifier.size(18.dp))
                 FitText(tr("Speicher"), Modifier.padding(start = 6.dp), maxSize = 15.sp)
             }
             FilledTonalButton(
@@ -326,12 +337,15 @@ fun RadioScreen() {
         }
         if (a.demod == Demod.WFM) {
             Text(
-                tr("Stummt schwache oder verrauschte Sender, z. B. beim Durchstimmen. UKW hat einen eigenen Wert."),
+                tr("Schaltet schwache oder verrauschte Sender stumm, z. B. beim Durchstimmen. UKW hat einen eigenen Wert."),
                 color = TextDim, fontSize = Type.Caption,
             )
         }
         if (a.demod != Demod.WFM) {
-            if (a.demod == Demod.NFM) ToneSquelchControls()
+            if (a.demod == Demod.NFM) {
+                ToneSquelchControls()
+                ToneSignalsPanel(Modifier.padding(top = 8.dp))
+            }
             if (a.demod in AFC_DEMODS) {
                 SectionTitle(tr("Auto-Feinabstimmung"))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -351,7 +365,7 @@ fun RadioScreen() {
         }
 
         // ---------------------------------------------------------------- presets
-        val own by Radio.userPresets.collectAsState()
+        val own = Radio.userPresets.collectAsState().value.filter { it.decoder == null }
         SectionTitle(tr("Schnellwahl"))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             (BAND_PRESETS + own).forEach { p ->

@@ -1,0 +1,1 @@
+• Linux: Fenster passt auf den Bildschirm; zu gross für den Bildschirm öffnet es maximiert.

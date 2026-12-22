@@ -1,0 +1,6 @@
+• Nouveau : reconnaît la radio de données HDLC 4800, les compteurs radio (Wireless M-Bus) et les satellites Iridium, comptage seul.
+• Signaux de tonalité : squelch selcall/DTMF (son sur son propre appel), tonalité de répétition comme chiffre, le décodeur redémarre seul.
+• CTCSS : pas de tonalité sans porteuse, ni ancienne tonalité après réaccord.
+• Le squelch NFM franchit les évanouissements rapides.
+• Test de réaccord : vraie raie ou produite par le récepteur.
+Merci à Raven !

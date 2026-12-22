@@ -1,0 +1,2 @@
+• ADS-B und APRS in breiten Fenstern: Karte oder Radar links, Liste fest rechts statt Hochzieh-Feld.
+• Linux: Karte zeichnet nicht mehr über das Fenster hinaus.

@@ -1,0 +1,6 @@
+• CTCSS: Brummen auf einem Träger gilt nicht mehr als Ton.
+• Rauschsperre: kurzer Nachlauf bei schwankendem Träger (NFM, AM).
+• R820T: Warnung unter der tiefsten Tunerfrequenz; CB-Schnellwahl auch ohne Kurzwellen-Stick.
+• APRS und Sensoren: beliebige Frequenz, CB-Paketkanäle 24/25.
+• UKW-Gain nicht mehr unter −30 dBFS.
+Danke an Raven!

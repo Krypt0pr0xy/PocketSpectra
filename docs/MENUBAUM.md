@@ -28,6 +28,8 @@ Aufbau der App (1.18.6). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Aus · Leicht · Mittel · Stark
     - AFC (Auto-Feinabstimmung)
     - RDS (nur UKW)
+    - Tonsignale (nur NFM)
+      - Aus · DTMF · ZVEI1/2/3 · DZVEI · PZVEI · CCIR · EEA · EIA · Doppelton
     - Morse-Decoder (nur CW)
     - Speicher
       - Stern, Gruppen, Bearbeiten
@@ -57,7 +59,7 @@ Aufbau der App (1.18.6). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Radar
       - Flugdetail (Foto, Route online)
       - Offline-Karten
-    - DMR / dPMR / M17
+    - DMR / dPMR / NXDN48 / NXDN96 / M17
       - Filter
       - Rauschsperre
       - Kanalsuche
@@ -108,13 +110,28 @@ Aufbau der App (1.18.6). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - TETRA · Tetrapol · P25
       - Netzanzeige · Suchen
       - Spektrum: Tippen, Ziehen
+    - MPT1327
+      - Kanalanzeige · Frequenz in 12,5-kHz-Schritten
+      - Spektrum: Tippen, Ziehen
+    - HDLC 4800
+      - Zähler · Frequenz in 12,5-kHz-Schritten
+      - Spektrum: Tippen, Ziehen
+    - Wireless M-Bus
+      - Zähler · 868,95 MHz fest
+    - Iridium
+      - Zähler · 1625,5 MHz fest
   - **Extras**
     - Bandplan
     - Antennen-Rechner
     - Aufnahmen
       - Abspielen · Teilen · Löschen
-    - Schnellwahl (eigene Einträge)
+    - Schnellwahl (eigene Einträge, für Analog oder einen Decoder)
       - Aktuelle Einstellung · Neu · Bearbeiten/Löschen · Reihenfolge · Stern = Favorit unten
+    - Auto-Recorder
+      - Programme: Neues Programm · Starten · Bearbeiten · Löschen · Schalter „geplant“
+        - Schritte (Funktion, Frequenz, Modulation, Satellit, Minuten) · Durchläufe · Start: von Hand / Uhrzeit / Satelliten-Überflug
+      - Läuft: Schritt, Restzeit, Resultate · Stopp
+      - Berichte: Öffnen · PDF · Teilen · Löschen
   - **Einstellungen**
     - Verstärkung (Gain)
       - Automatisch · fest

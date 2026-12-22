@@ -13,6 +13,7 @@
 #include "pager_multi.h"
 #include "dmr.h"
 #include "dpmr.h"
+#include "nxdn.h"
 #include <functional>
 #include <memory>
 #include "rds.h"
@@ -33,6 +34,11 @@ enum class Demod : int { WFM = 0, NFM = 1, AM = 2, USB = 3, LSB = 4, CW = 5, SAM
 //   WFM: FM discriminator -> MPX (mono, 19 kHz pilot PLL for stereo, RDS at 57 kHz) -> 48 kHz.
 //   Narrow modes: further decimation to 48 kHz -> channel filter -> NFM / AM / SAM / SSB / CW / DSB.
 // All setters may be called from the UI thread; the DSP state is rebuilt under mtx_.
+// Peak FM deviation (Hz) to scale the NFM audio for at a frequency: CB radio (channels 1-80,
+// 26.565-27.405 MHz) uses +-2 kHz (ETSI EN 300 433), heard on the 5 kHz scale about 8 dB quieter
+// than other FM; everything else keeps 5 kHz.
+inline float nfmDeviationAt(int64_t hz) { return hz >= 26'560'000 && hz <= 27'410'000 ? 2000.f : 5000.f; }
+
 class AnalogRx : public SampleSink {
 public:
     static constexpr int kInputRate = 1920000;
@@ -74,18 +80,28 @@ public:
     // For WFM a bandwidth of 0 means automatic (WfmMonitor picks 200/150/110/80 kHz).
     void setDemod(Demod d, int bandwidthHz);
     void setSquelch(float db) { squelchDb_.store(db); }
+    // Peak deviation (Hz) the NFM speaker audio is scaled for: 5 kHz everywhere, 2 kHz for CB FM
+    // (nfmDeviationAt). Only the speaker: the taps and decoders keep the 5 kHz scale.
+    void setNfmDeviation(float hz) { nfmAudioGain_.store(5000.f / std::max(hz, 500.f)); }
     void setStereo(bool on) { stereoEnabled_.store(on); }
     // Stereo blend by noise and neighbours (on by default; off only for tests/comparisons)
     void setStereoBlend(bool on) { blendOn_.store(on); }
     void setDeemphasis(float tauUs);
     // Data tap for digital decoders (multimon-ng): raw FM discriminator output,
     // 22050 Hz signed 16 bit mono into a FIFO. Empty path disables it.
-    void setPcmTap(const std::string& path);
+    void setPcmTap(const std::string& path) { setPcmTaps(path.empty() ? std::vector<std::string>{} : std::vector<std::string>{path}); }
+    // The same samples into several FIFOs, one per decoder process (tone signalling runs one
+    // multimon-ng per tone set: in one process the lines of two sets would mix). Empty disables.
+    void setPcmTaps(const std::vector<std::string>& paths);
     // Pager wideband: further NFM channels from the raw input (pager_multi.h), each to its own
     // FIFO. The engine tells the stick centre (setStickCenter) so they find their offsets.
     MultiNfm multi;
     void setStickCenter(int64_t hz) { stickCenter_.store(hz); }
     void setAudioMuted(bool m) { audioMuted_.store(m); }
+    // Selcall/DTMF squelch (the app decides with multimon-ng): closed keeps the NFM speaker silent
+    // until the own call was heard. Its own flag, so the scanner's muting does not undo it; the PCM
+    // taps are read before it, the decoders go on hearing the channel.
+    void setCallSquelch(bool closed) { callClosed_.store(closed); }
     // Noise reduction for NFM/AM/SSB/CW: 0 off, 1 light, 2 medium, 3 strong (not for WFM).
     void setNoiseReduction(int level) { nrLevel_.store(level); }
     // Automatic fine tuning (AFC) for AM, AM-Sync, NFM and CW: pulls the carrier into the centre
@@ -140,6 +156,13 @@ public:
     // dPMR decoder (PMR446 digital), same voice path as DMR
     void setDpmrDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !dpmrOn_.load()) dpmr.reset(); dpmrOn_.store(on); }
     DpmrDecoder dpmr;
+    // NXDN decoder, same voice path as DMR: baud 2400 (NXDN48), 4800 (NXDN96), 0 = off
+    void setNxdnDecoder(int baud) {
+        std::lock_guard<std::mutex> l(mtx_);
+        if (baud > 0 && (!nxdnOn_.load() || nxdn.rate() != baud)) nxdn.setRate(baud);
+        nxdnOn_.store(baud > 0);
+    }
+    NxdnDecoder nxdn;
     // Morse decoder on the CW audio before the AGC; text is taken with cw.poll().
     void setCwDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !cwOn_.load()) cw.reset(); cwOn_.store(on); }
     CwDecoder cw{kCwPitch};
@@ -186,9 +209,9 @@ public:
     // NFM via noise quieting, AM/AM-Sync via carrier coherence; other modes: quality -1.
     const SignalDetector& detector() const { return det_; }
     void rdsReset() { std::lock_guard<std::mutex> l(mtx_); rds_.reset(); }
-    // another station: a dPMR call of the old one ends, its IDs are not taken over (the other
+    // another station: a dPMR or NXDN call of the old one ends, its IDs are not taken over (the other
     // voice decoders end a call by themselves within 0.5 s)
-    void voiceRetuned() { std::lock_guard<std::mutex> l(mtx_); dpmr.retuned(); dmr.retuned(); }
+    void voiceRetuned() { std::lock_guard<std::mutex> l(mtx_); dpmr.retuned(); dmr.retuned(); nxdn.retuned(); }
     // Lines marked by hand, relative to the stick centre: removed from the channel, also inside its
     // passband, but not in the guard around the tuned carrier (automatic lines are never given here,
     // see spur_filter.h). resHz: frequency resolution of the spectrum the lines were measured in.
@@ -232,6 +255,7 @@ private:
     void setWfmWidth(int bw);
     void resetCarrier();
     void processNarrow(const cf* in, size_t n, bool atAudioRate);
+    void sqNoiseWindow(size_t m);
     float highpass(float x, float* z) const;
     // Peak-following AGC for AM/SSB/CW audio.
     float agc(float x);
@@ -283,6 +307,7 @@ private:
     std::atomic<bool> vdl2On_{false};
     std::atomic<bool> dmrOn_{false};
     std::atomic<bool> dpmrOn_{false};
+    std::atomic<bool> nxdnOn_{false};
     std::atomic<bool> cwOn_{false};
     std::vector<float> cwBuf_;
     std::atomic<int> dmrPlaySlot_{0};
@@ -319,7 +344,7 @@ private:
     // data tap state
     static constexpr int kTapRate = 22050;
     std::atomic<int64_t> stickCenter_{0};
-    FifoWriter tap_;
+    std::vector<std::unique_ptr<FifoWriter>> taps_;  // under mtx_
     std::atomic<bool> tapOn_{false};
     dsp::DecimatorR tapLp_;      // 8 kHz anti-alias lowpass at 48 kHz (decim 1)
     float tapDc_ = 0;            // very slow DC removal (keeps NRZ data intact)
@@ -327,7 +352,7 @@ private:
     float tapPrev_ = 0;
     std::vector<float> tapIn_, tapFilt_;
     std::vector<int16_t> tapOut_;
-    // Resamples the last n discriminator samples to 22050 Hz and writes them into the pager FIFO.
+    // Resamples the last n discriminator samples to 22050 Hz and writes them into the tap FIFOs.
     void feedTap(size_t n);
 
     SpscRing<float> audioTap_{kAudioRate * 8};  // 8 s
@@ -336,9 +361,30 @@ private:
     std::vector<float> audioTapTmp_;
 
     std::atomic<float> squelchDb_{-200.f}, signalDb_{-120.f};
+    std::atomic<float> nfmAudioGain_{1.f};  // setNfmDeviation
     float wfmSqGain_ = 1.f;  // WFM squelch fades over ~10 ms instead of clicking
-    std::atomic<bool> audioMuted_{false};
+    std::atomic<bool> audioMuted_{false}, callClosed_{false};
     std::atomic<bool> blendOn_{true};
     std::atomic<int> carrierSeq_{0};
     std::atomic<bool> stereoEnabled_{true}, stereoLocked_{false}, sqOpen_{true};
+    // squelch hang time (processNarrow)
+    static constexpr int64_t kSqHang = kAudioRate / 5;  // squelch hang time, 200 ms
+    static constexpr float kSqDropDb = 8.f;  // this far under the close threshold: carrier gone
+    static constexpr float kSqStepDb = 5.f;  // AM: this far under the recent level: carrier gone
+    // NFM: the discriminator noise above 8 kHz in windows of kSqWin (sqNoiseWindow). Noise alone
+    // reads 0-1 dB of quieting, a carrier more; a window under kSqNoiseDb counts as no carrier.
+    // That is not absolute: heavy over-deviation cuts the quieting of even a strong carrier (7.5 kHz
+    // in the 12.5 kHz filter: 5-9 dB with a 1-3 kHz tone in the host model, near 2 dB in another
+    // check), so such a signal may close at a dip after 67 ms instead of 0.2 s. No regression: the
+    // 5 dB step closed it at once before. kSqGoneWins such windows in a row, or one
+    // with the level kSqStepNfmDb under its recent level, mean the carrier is gone
+    static constexpr int kSqWin = kAudioRate / 30;  // 33 ms
+    static constexpr float kSqNoiseDb = 2.f;
+    static constexpr int kSqGoneWins = 2;
+    static constexpr float kSqStepNfmDb = 10.f;
+    int64_t sqBelow_ = 0;  // samples the open squelch has been under its close threshold
+    float sqRef_ = -120.f;  // the open squelch's recent level
+    cf sqPrev_{0, 0};
+    float sqLp_ = 0, sqHf_ = 0;
+    int sqHfN_ = 0, sqNoiseWins_ = 0;  // samples in the window so far, windows without quieting in a row
 };

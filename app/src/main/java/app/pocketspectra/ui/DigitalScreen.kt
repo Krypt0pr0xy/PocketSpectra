@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import app.pocketspectra.i18n.tr
 
 import android.widget.Toast
@@ -14,6 +15,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -31,9 +35,12 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Satellite
+import androidx.compose.material.icons.filled.SatelliteAlt
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Air
@@ -90,6 +97,8 @@ class DigitalMode(
     val tune: ((Long) -> Unit)? = null,
     val range: LongRange = app.pocketspectra.sdr.MIN_FREQ_HZ..app.pocketspectra.sdr.MAX_FREQ_HZ,
     val spectrum: (@Composable () -> Unit)? = null,
+    /** where the signal lies from the tuned (dial) frequency: SSB decoders hear it above the dial */
+    val dialOffsetHz: () -> Int = { 0 },
     val screen: @Composable () -> Unit,
 ) {
     val title: String get() = label()
@@ -98,7 +107,8 @@ class DigitalMode(
 
 /** All digital decoders in chip order. */
 val DIGITAL_MODES: List<DigitalMode> = listOf(
-    DigitalMode("ISM", { tr("Sensoren") }, Icons.Default.Sensors, setOf(Function.ISM), spectrum = { IsmSpectrum() }) { IsmScreen() },
+    // any frequency (e.g. 27 MHz devices), the usual bands are chips on the screen
+    DigitalMode("ISM", { tr("Sensoren") }, Icons.Default.Sensors, setOf(Function.ISM), tune = { Radio.setIsmFreq(it) }, spectrum = { IsmSpectrum() }) { IsmScreen() },
     DigitalMode("DAB", { "DAB+" }, Icons.Default.Radio, setOf(Function.DAB), channelHz = 1_536_000) { DabScreen() },
     DigitalMode("ADSB", { "ADS-B" }, Icons.Default.Flight, setOf(Function.ADSB)) { AdsbScreen() },
     DigitalMode(
@@ -106,19 +116,20 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
         tune = { Radio.setVoiceFreq(it) }, range = 24_000_000L..1_766_000_000L, spectrum = { VoiceSpectrum() },
     ) { DigitalVoiceScreen() },
     DigitalMode("PAGER", { tr("Pager") }, Icons.Default.Notifications, setOf(Function.PAGER), tune = { Radio.setPagerFreq(it) }, spectrum = { PagerSpectrum() }) { PagerScreen() },
-    DigitalMode("SSTV", { "SSTV" }, Icons.Default.Image, setOf(Function.SSTV), channelHz = 3_000, zoom = 8f, tune = { Radio.setSstv(it, Radio.sstvDemod.value) }) { SstvScreen() },
+    DigitalMode("SSTV", { "SSTV" }, Icons.Default.Image, setOf(Function.SSTV), channelHz = 3_000, zoom = 8f, tune = { Radio.setSstv(it, Radio.sstvDemod.value) }, dialOffsetHz = { ssbOffset(Radio.sstvDemod.value) }) { SstvScreen() },
     DigitalMode("FAX", { tr("Fax") }, Icons.Default.Map, setOf(Function.FAX), channelHz = 3_000, zoom = 8f, tune = { Radio.setFax(it) }) { FaxScreen() },
     DigitalMode("RTTY", { "RTTY" }, Icons.Default.Keyboard, setOf(Function.RTTY), channelHz = 3_000, zoom = 8f, tune = { Radio.setRtty(Radio.rttySettings.value.copy(freq = it)) }) { RttyScreen() },
     DigitalMode("SAT", { tr("Satelliten") }, Icons.Default.Satellite, setOf(Function.WXSAT, Function.LRPT), channelHz = 40_000, zoom = 2f) { SatelliteScreen() },
     DigitalMode("AIS", { "AIS" }, Icons.Default.DirectionsBoat, setOf(Function.AIS)) { AisScreen() },
     DigitalMode("ACARS", { "ACARS" }, Icons.Default.FlightTakeoff, setOf(Function.ACARS)) { AcarsScreen() },
-    DigitalMode("APRS", { "APRS" }, Icons.Default.Place, setOf(Function.APRS), channelHz = 12_500, zoom = 8f) { AprsScreen() },
+    // any frequency (packet radio on CB channels 24/25, 10 m …), the usual ones are chips on the screen
+    DigitalMode("APRS", { "APRS" }, Icons.Default.Place, setOf(Function.APRS), channelHz = 12_500, zoom = 8f, tune = { Radio.setAprsFreq(it) }) { AprsScreen() },
     DigitalMode(
         "SONDE", { tr("Sonden") }, Icons.Default.Air, setOf(Function.SONDE), channelHz = 12_500, zoom = 4f,
         tune = { Radio.setSondeFreq(it) }, range = 400_000_000L..406_100_000L,
     ) { SondeScreen() },
     DigitalMode("VDL2", { "VDL2" }, Icons.AutoMirrored.Filled.Message, setOf(Function.VDL2), channelHz = 25_000, zoom = 4f) { Vdl2Screen() },
-    DigitalMode("FT8", { "FT8" }, Icons.Default.Public, setOf(Function.FT8), channelHz = 3_000, zoom = 8f, tune = { Radio.setFt8(it, Radio.ft8Mode.value) }) { Ft8Screen() },
+    DigitalMode("FT8", { "FT8" }, Icons.Default.Public, setOf(Function.FT8), channelHz = 3_000, zoom = 8f, tune = { Radio.setFt8(it, Radio.ft8Mode.value) }, dialOffsetHz = { 1_500 }) { Ft8Screen() },
     DigitalMode("DCF77", { "DCF77" }, Icons.Default.Schedule, setOf(Function.DCF77), zoom = 8f) { Dcf77Screen() },
     DigitalMode(
         "TETRA", { "TETRA" }, Icons.Default.CellTower, setOf(Function.TETRA), tune = { Radio.setTetraFreq(it) },
@@ -132,6 +143,16 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
         "P25", { "P25" }, Icons.Default.CellTower, setOf(Function.P25), tune = { Radio.setP25Freq(it) },
         spectrum = { P25Spectrum() },
     ) { P25Screen() },
+    DigitalMode(
+        "MPT1327", { "MPT1327" }, Icons.Default.CellTower, setOf(Function.MPT1327), tune = { Radio.setMpt1327Freq(it) },
+        spectrum = { Mpt1327Spectrum() },
+    ) { Mpt1327Screen() },
+    DigitalMode(
+        "HDLC4800", { "HDLC 4800" }, Icons.Default.Router, setOf(Function.HDLC4800), tune = { Radio.setHdlc4800Freq(it) },
+        spectrum = { Hdlc4800Spectrum() },
+    ) { Hdlc4800Screen() },
+    DigitalMode("WMBUS", { "Wireless M-Bus" }, Icons.Default.Speed, setOf(Function.WMBUS), channelHz = 200_000, zoom = 2f) { WmbusScreen() },
+    DigitalMode("IRIDIUM", { "Iridium" }, Icons.Default.SatelliteAlt, setOf(Function.IRIDIUM), channelHz = 41_667) { IridiumScreen() },
 )
 
 fun digitalMode(id: String?): DigitalMode? = DIGITAL_MODES.firstOrNull { it.id == id }
@@ -141,12 +162,19 @@ fun bandFavoriteKey(p: app.pocketspectra.data.BandPreset) = "band:" + p.nameDe
 
 /** The quick-choice band a favourite key names, null for a decoder or an unknown band. */
 fun bandFavorite(key: String?): app.pocketspectra.data.BandPreset? =
-    key?.takeIf { it.startsWith("band:") }?.removePrefix("band:")?.let { n -> allBandPresets().firstOrNull { it.nameDe == n } }
+    key?.takeIf { it.startsWith("band:") }?.removePrefix("band:")?.let { n -> allBandPresets().firstOrNull { it.nameDe == n && it.decoder == null } }
 
 /** The quick-select entries: the built-in ones, then the user's own (Extras → Schnellwahl). */
 fun allBandPresets(): List<app.pocketspectra.data.BandPreset> = app.pocketspectra.data.BAND_PRESETS + Radio.userPresets.value
 
 /** Which decoder the Digital tab shows; the favourites in the navigation (decoders and analog bands). */
+/** Audio of an SSB channel above (USB) or below (LSB) the dial; FM/AM: none. */
+internal fun ssbOffset(d: app.pocketspectra.data.Demod): Int = when (d) {
+    app.pocketspectra.data.Demod.USB -> 1_500
+    app.pocketspectra.data.Demod.LSB -> -1_500
+    else -> 0
+}
+
 /**
  * A map's list sheet (ADS-B, APRS) is pulled all the way up: the digital frame, the decoder row
  * and the screen's own header step aside, so the list gets the whole height.
@@ -205,16 +233,41 @@ object DigitalNav {
  * Digital: on top the frequency and the spectrum of the chosen decoder, below the row of
  * decoders, then the decoder itself. [fixedId]: a favourite tab, only that decoder, no row.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun DigitalScreen(fixedId: String? = null) {
     val fn by Radio.function.collectAsState()
     val chosen by DigitalNav.mode.collectAsState()
     val m = digitalMode(fixedId ?: chosen) ?: DIGITAL_MODES[0]
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     CompositionLocalProvider(LocalDigitalFrame provides true) {
+        // wide windows (tablet, laptop): the spectrum large on the left, the decoders on the right;
+        // the maps (ADS-B, APRS) keep the whole width
+        if (digitalTwoPane(cfg.screenWidthDp, cfg.screenHeightDp, m.id)) {
+            Row(Modifier.fillMaxSize()) {
+                Column(Modifier.weight(1.25f).fillMaxHeight()) { DigitalFrame(m, wide = true) }
+                Column(Modifier.weight(1f).widthIn(max = 640.dp).fillMaxHeight()) {
+                    if (fixedId == null) androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    ) {
+                        DIGITAL_MODES.forEach { d ->
+                            FilterChip(
+                                selected = d === m,
+                                onClick = { DigitalNav.select(d.id) },
+                                label = { Text(if (fn in d.fns) "● ${d.title}" else d.title, maxLines = 1, softWrap = false) },
+                            )
+                        }
+                    }
+                    Box(Modifier.weight(1f)) { m.screen() }
+                }
+            }
+            return@CompositionLocalProvider
+        }
         Column(Modifier.fillMaxSize()) {
             val sheetUp by MapSheet.expanded
-            if (!sheetUp) DigitalFrame(m)
-            if (fixedId == null && !sheetUp) {
+            AnimatedVisibility(!sheetUp) { DigitalFrame(m) }
+            if (fixedId == null) AnimatedVisibility(!sheetUp) {
                 val list = rememberLazyListState()
                 val index = DIGITAL_MODES.indexOf(m)
                 LaunchedEffect(index) { if (index >= 0) list.animateScrollToItem((index - 1).coerceAtLeast(0)) }
@@ -238,43 +291,104 @@ fun DigitalScreen(fixedId: String? = null) {
     }
 }
 
+/** Digital in two panes: a wide window (at least 900 dp, wider than high), not for the maps. */
+internal fun digitalTwoPane(widthDp: Int, heightDp: Int, id: String): Boolean =
+    widthDp >= 900 && widthDp > heightDp && id != "ADSB" && id != "APRS"
+
 /** Frequency (tap: keypad, where the decoder can be tuned), favourite star and spectrum. */
 @Composable
-private fun DigitalFrame(m: DigitalMode) {
+private fun DigitalFrame(m: DigitalMode, wide: Boolean = false) {
     val fn by Radio.function.collectAsState()
     val active = fn in m.fns
     val freq by produceState(Radio.frequencyOf(m.main), m) {
         while (true) { value = Radio.frequencyOf(m.main); delay(250) }
     }
     var keypad by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp)) {
-        // closed: only a line with the frequency, the decoder (a map, a list) gets the room
-        SpectrumSizer(
-            key = m.id,
-            // ADS-B: the map first, the spectrum opens with the handle
-            defaultDp = when (m.id) { "ADSB", "APRS" -> 0; "DAB" -> 80; else -> 120 },
-            closedLabel = freq?.let { formatFreq(it) },
-            // frequency line, spectrum, decoder row and the decoder's own start must stay visible
-            maxFraction = 0.4f,
-            header = {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
-                    Surface(
-                        color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.weight(1f)
-                            .then(if (m.tune != null) Modifier.clickable { keypad = true } else Modifier),
-                    ) {
-                        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(freq?.let { formatFreq(it) } ?: "–", fontSize = Type.Large, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
-                            Text(if (m.tune != null) tr("ändern") else tr("fest"), color = if (m.tune != null) Accent else TextDim, fontSize = Type.Label)
-                        }
+    if (wide) {
+        // two panes: the spectrum fills the left column to its bottom, at any window size
+        Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
+                Surface(
+                    color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.weight(1f)
+                        .then(if (m.tune != null) Modifier.clickable { keypad = true } else Modifier),
+                ) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(freq?.let { formatFreq(it) } ?: "–", fontSize = Type.Large, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                        Text(if (m.tune != null) tr("ändern") else tr("fest"), color = if (m.tune != null) Accent else TextDim, fontSize = Type.Label)
                     }
-                    FavoriteStar(m.id)
                 }
-            },
-        ) { m.spectrum?.invoke() ?: GenericSpectrum(m, active, freq) }
+                FavoriteStar(m.id)
+            }
+            if (m.tune != null) DecoderPresets(m, freq)
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                CompositionLocalProvider(LocalSpectrumHeight provides maxHeight) { m.spectrum?.invoke() ?: GenericSpectrum(m, active, freq) }
+            }
+        }
+    } else {
+        Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp)) {
+            // closed: only a line with the frequency, the decoder (a map, a list) gets the room
+            SpectrumSizer(
+                key = m.id,
+                // ADS-B: the map first, the spectrum opens with the handle
+                defaultDp = when (m.id) { "ADSB", "APRS" -> 0; "DAB" -> 80; else -> 120 },
+                closedLabel = freq?.let { formatFreq(it) },
+                // frequency line, spectrum, decoder row and the decoder's own start must stay visible
+                maxFraction = 0.4f,
+                header = {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
+                        Surface(
+                            color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.weight(1f)
+                                .then(if (m.tune != null) Modifier.clickable { keypad = true } else Modifier),
+                        ) {
+                            Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(freq?.let { formatFreq(it) } ?: "–", fontSize = Type.Large, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                                Text(if (m.tune != null) tr("ändern") else tr("fest"), color = if (m.tune != null) Accent else TextDim, fontSize = Type.Label)
+                            }
+                        }
+                        FavoriteStar(m.id)
+                    }
+                    if (m.tune != null) DecoderPresets(m, freq)
+                },
+                // closed (ADS-B and APRS start so): the star stays reachable
+                closedTrailing = { FavoriteStar(m.id, Modifier.size(36.dp)) },
+            ) { m.spectrum?.invoke() ?: GenericSpectrum(m, active, freq) }
+        }
     }
     if (keypad) m.tune?.let { tune ->
         FrequencyKeypadDialog(freq ?: 100_000_000L, onDismiss = { keypad = false }, range = m.range) { keypad = false; tune(it) }
     }
+}
+
+/**
+ * The user's quick-select entries for [m] as chips (tap: tune), and "+" which stores the shown
+ * frequency as a new one.
+ */
+@Composable
+private fun DecoderPresets(m: DigitalMode, freq: Long?) {
+    val own = Radio.userPresets.collectAsState().value.filter { it.decoder == m.id }
+    var edit by rememberSaveable { mutableStateOf(false) }
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+        itemsIndexed(own, key = { _, p -> p.nameDe }) { _, p ->
+            FilterChip(
+                selected = freq == p.freq,
+                onClick = { applyUserPreset(p) },
+                label = { Text(p.name, maxLines = 1, softWrap = false) },
+            )
+        }
+        item(key = "+") {
+            FilterChip(
+                selected = false, onClick = { edit = true },
+                label = { Text(if (own.isEmpty()) "+ " + tr("Schnellwahl") else "+", maxLines = 1, softWrap = false) },
+            )
+        }
+    }
+    if (edit) UserPresetDialog(decoderPresetDraft(m, freq), null, onDismiss = { edit = false })
+}
+
+/** A new quick-select entry for decoder [m] at [freq] (outside composition: reads the analog setting once). */
+private fun decoderPresetDraft(m: DigitalMode, freq: Long?): app.pocketspectra.data.BandPreset {
+    val a = Radio.analog.value
+    return app.pocketspectra.data.BandPreset("", "", freq ?: m.range.first, a.demod, a.step, a.bandwidth, custom = true, decoder = m.id)
 }
 
 /** Star: shows [id] (a decoder, or "band:…" for an analog band) as its own entry in the navigation. */
@@ -298,19 +412,29 @@ private fun GenericSpectrum(m: DigitalMode, active: Boolean, freq: Long?) {
     }
     val span = band.second.takeIf { active && it > 0 } ?: 2_400_000
     val center = band.first.takeIf { active && it > 0 } ?: freq ?: 0L
-    val tune = m.tune
+    // SSB decoders (SSTV, FT8): the audio lies above the dial; the marker shows that band and a
+    // tap on a signal puts the dial below it
+    val off = m.dialOffsetHz()
+    val tune = m.tune?.let { t -> { hz: Long -> t(tapDialHz(hz, off)) } }
     SpectrumWaterfall(
         modifier = Modifier.fillMaxWidth().height(110.dp),
         active = active,
         centerHz = center,
         spanHz = span,
-        markerHz = freq?.takeIf { m.channelHz > 0 },
+        markerHz = freq?.takeIf { m.channelHz > 0 }?.plus(off),
         markerWidthHz = m.channelHz,
         zoom = m.zoom,
         snapHz = m.rasterHz,
         snapToSignal = tune != null,
-        snapFromHz = freq ?: 0L,
+        snapFromHz = (freq ?: 0L) + off,
         onTap = if (active && tune != null) tune else null,
-        onDrag = if (active && tune != null) ({ d -> Radio.frequencyOf(m.main)?.let { tune(it + d) } }) else null,
+        // a drag moves the dial itself: no offset, or every drag event would shift it by another one
+        onDrag = m.tune?.takeIf { active }?.let { t -> { d: Long -> Radio.frequencyOf(m.main)?.let { t(dragDialHz(it, d)) } } },
     )
 }
+
+/** Dial frequency for a tap on a signal at [hz]: SSB decoders hear it [offHz] above the dial. */
+internal fun tapDialHz(hz: Long, offHz: Int): Long = hz - offHz
+
+/** Dial frequency after a drag by [d] from the dial [dialHz]: the dial moves by [d] only. */
+internal fun dragDialHz(dialHz: Long, d: Long): Long = dialHz + d

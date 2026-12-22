@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -37,10 +38,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.data.OfflineBaseMap
 import app.pocketspectra.data.isOnline
+import app.pocketspectra.data.offlineMapLabel
 import app.pocketspectra.data.osmCredit
 import app.pocketspectra.data.tileUrl
 import app.pocketspectra.data.validTileServer
-import app.pocketspectra.i18n.tr
 import app.pocketspectra.sdr.Aircraft
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -119,7 +120,8 @@ fun AircraftMap(
         return MapView(zoom, Projection(zoom, ox, oy), BoundingBox(nw.latitude, se.longitude, se.latitude, nw.longitude))
     }
 
-    Box(modifier.background(Color(0xFFF2EFE9))) {
+    // clipped: the tiles around the visible ones are drawn whole and would cover the screen around the map
+    Box(modifier.clipToBounds().background(Color(0xFFF2EFE9))) {
         Canvas(
             Modifier.matchParentSize()
                 .pointerInput(Unit) { detectDragGestures(onDragStart = { OwnPosition.userMoved() }) { ch, d -> ch.consume(); center = (center.first - d.x) to (center.second - d.y) } }
@@ -175,7 +177,7 @@ fun AircraftMap(
             }
         }
         Text(
-            if (online) osmCredit() else tr("Offline-Grundkarte"),
+            if (online) osmCredit() else offlineMapLabel(),
             fontSize = Type.Hint, color = TextDim,
             modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).background(Bg.copy(alpha = 0.75f), RoundedCornerShape(Corner.S)).padding(horizontal = 6.dp, vertical = 2.dp),
         )

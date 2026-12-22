@@ -141,8 +141,11 @@ add_library(pocketspectra SHARED
     tetra.cpp
     tetrapol.cpp
     p25.cpp
+    mpt1327.cpp
+    hdlc4800.cpp
     dmr.cpp
     dpmr.cpp
+    nxdn.cpp
     dstar.cpp
     ysf.cpp
     dmr_voice.cpp
@@ -152,10 +155,13 @@ add_library(pocketspectra SHARED
     rds.cpp
     ais_rx.cpp
     acars_rx.cpp
+    wmbus.cpp
+    iridium.cpp
     dab_rx.cpp
     fifo_writer.cpp
     audio_out.cpp
     spectrum.cpp
+    search_spectrum.cpp
     spur_filter.cpp
     spur_cal.cpp
     jni.cpp)

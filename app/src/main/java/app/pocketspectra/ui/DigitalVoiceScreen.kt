@@ -50,6 +50,8 @@ import app.pocketspectra.data.countOf
 import app.pocketspectra.data.formatMhz
 import app.pocketspectra.sdr.CapacityPlus
 import app.pocketspectra.sdr.Function
+import app.pocketspectra.sdr.NxdnSite
+import app.pocketspectra.sdr.nxdnBaud
 import app.pocketspectra.sdr.Radio
 import app.pocketspectra.sdr.VoiceCall
 import app.pocketspectra.sdr.VoiceMode
@@ -57,13 +59,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-
-
-/** dPMR446 channels (6.25 kHz raster from 446.103125 MHz). */
-private val PMR446_DIGITAL = (0 until 16).map { 446_103_125L + it * 6_250L }
-
 /**
- * DMR and dPMR: digital radio voice (amateur repeaters, professional users, digital PMR446).
+ * DMR, dPMR and NXDN: digital radio voice (amateur repeaters, professional users, digital PMR446).
  * Who talks (talk group / target, radio ID, time slot, colour code), call log, speech through the
  * phone speaker. Encrypted calls stay silent. D-STAR and System Fusion (YSF), the other two
  * amateur systems: who transmits (callsigns, repeaters, text, position); their voice is not decoded.
@@ -87,13 +84,15 @@ fun DigitalVoiceScreen() {
     val raster = mode.raster
     val filterBw by Radio.voiceBw.collectAsState()
     val capacityPlus by Radio.voice.capacityPlus.collectAsState()
+    val nxdnSite by Radio.voice.nxdnSite.collectAsState()
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
         item {
             ScreenHeader(
                 icon = Icons.AutoMirrored.Filled.Message,
                 title = tr("DMR / dPMR / M17"),
-                description = tr("Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,1–446,2 MHz). Verschlüsseltes bleibt stumm.") +
+                description = tr("Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,0–446,2 MHz). Verschlüsseltes bleibt stumm.") +
+                    " " + tr("NXDN48 (6,25 kHz) und NXDN96 (12,5 kHz): wer mit wem spricht, RAN und Sprache.") +
                     " " + tr("D-STAR und YSF: zeigt, wer sendet (ohne Sprache).") +
                     " " + tr("M17: Rufzeichen, Text, Position und Sprache."),
                 running = active,
@@ -136,7 +135,7 @@ fun DigitalVoiceScreen() {
             if (mode == VoiceMode.DPMR) {
                 Text(tr("PMR446-Kanal"), color = TextDim, fontSize = Type.Caption, modifier = Modifier.padding(top = 6.dp))
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PMR446_DIGITAL.forEachIndexed { i, f ->
+                    app.pocketspectra.sdr.Pmr446.dpmrChannels.forEachIndexed { i, f ->
                         FilterChip(selected = freq == f, onClick = { Radio.setVoiceFreq(f) }, label = { Text("${i + 1}", fontSize = Type.Caption, maxLines = 1, softWrap = false) })
                     }
                 }
@@ -161,6 +160,7 @@ fun DigitalVoiceScreen() {
             }
         }
         capacityPlus?.let { c -> if (active && mode == VoiceMode.DMR) item { CapacityPlusCard(c) } }
+        nxdnSite?.let { c -> if (active && mode.nxdnBaud > 0) item { NxdnSiteCard(c) } }
         if (now != null) item { CallCard(now, highlight = true) }
         item { VoiceScanCard(scan, active, mode, freq) }
         if (scan.hits.isNotEmpty()) {
@@ -249,7 +249,7 @@ internal fun VoiceScanCard(scan: app.pocketspectra.sdr.ScanState, active: Boolea
                 }
                 FilterChip(selected = own, enabled = !scan.running, onClick = { own = true }, label = { Text(tr("Eigener Bereich"), maxLines = 1, softWrap = false) })
             }
-            val range = if (own) OwnVoiceRange(mode, enabled = !scan.running) else null
+            val range = if (own) ownVoiceRange(mode, enabled = !scan.running) else null
             if (!own) {
                 Text(
                     "${formatMhz(b.from, 4).removeSuffix(" MHz")} – ${formatMhz(b.to, 4)} · ${countOf(((b.to - b.from) / b.raster + 1).toInt(), tr("Kanal"), tr("Kanäle"))}",
@@ -296,7 +296,7 @@ private fun mhzText(hz: Long) = app.pocketspectra.data.localDecimal(
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun OwnVoiceRange(mode: VoiceMode, enabled: Boolean): app.pocketspectra.sdr.VoiceRange? {
+private fun ownVoiceRange(mode: VoiceMode, enabled: Boolean): app.pocketspectra.sdr.VoiceRange? {
     val stored = remember(mode) { Radio.voiceRange() }
     var fromText by rememberSaveable(mode) { mutableStateOf(mhzText(stored.from)) }
     var toText by rememberSaveable(mode) { mutableStateOf(mhzText(stored.to)) }
@@ -361,7 +361,7 @@ internal fun CallCard(c: VoiceCall, highlight: Boolean) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    (if (c.mode == VoiceMode.DMR && c.group) "TG " else tr("an ")) + c.target.ifEmpty { "?" },
+                    (if ((c.mode == VoiceMode.DMR || c.mode.nxdnBaud > 0) && c.group) "TG " else tr("an ")) + c.target.ifEmpty { "?" },
                     fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(end = 8.dp),
                 )
                 // takes the free width; next to a badge on a narrow phone a long callsign wraps instead of pushing the badge out
@@ -379,9 +379,9 @@ internal fun CallCard(c: VoiceCall, highlight: Boolean) {
                     "${c.seconds} s",
                     c.mode.label,
                     c.info.ifEmpty { null },
-                    if (!c.mode.speech) tr("ohne Sprache") else null,
+                    if (!c.mode.speech || (c.mode.nxdnBaud > 0 && c.info == "EFR")) tr("ohne Sprache") else null,
                     if (c.mode == VoiceMode.DMR && c.slot > 0) tr("Zeitschlitz {0}", c.slot) else null,
-                    if (c.colorCode >= 0) tr("Farbcode {0}", c.colorCode) else null,
+                    if (c.colorCode < 0) null else if (c.mode.nxdnBaud > 0) "RAN ${c.colorCode}" else tr("Farbcode {0}", c.colorCode),
                 ).plus(m17Details(c)).joinToString(" · "),
                 color = TextDim, fontSize = Type.Hint,
             )
@@ -399,6 +399,21 @@ internal fun CapacityPlusCard(c: CapacityPlus) {
             capacityPlusLines(c).forEach { Text(it, fontSize = Type.Body) }
             Text(
                 tr("Motorola-Bündelfunk: Ruhekanal, Standort, Nachbarn und belegte Kanäle. Die App folgt dem Ruhekanal nicht."),
+                color = TextDim, fontSize = Type.Hint,
+            )
+        }
+    }
+}
+
+/** NXDN: the control channel's site (RAN, system and site code of its Location ID). */
+@Composable
+internal fun NxdnSiteCard(c: NxdnSite) {
+    Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text("NXDN · " + tr("Steuerkanal"), fontWeight = FontWeight.SemiBold, fontSize = Type.Lead)
+            Text(listOf("RAN ${c.ran}", tr("System {0}", c.system), tr("Standort {0}", c.site)).joinToString(" · "), fontSize = Type.Body)
+            Text(
+                tr("NXDN-Bündelfunk: Standort aus den Rundsendungen. Die App folgt den Sprechkanälen nicht."),
                 color = TextDim, fontSize = Type.Hint,
             )
         }

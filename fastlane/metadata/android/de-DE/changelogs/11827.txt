@@ -1,0 +1,2 @@
+• Digital in breiten Fenstern (Tablet quer, Laptop): Spektrum links über die ganze Höhe, Decoder rechts; passt sich der Fenstergrösse an.
+• Linux: Zoom mit Strg + / Strg − / Strg 0, Extras breiter.

@@ -64,6 +64,14 @@ class Prefs(context: Context) {
     var toneDcs: Int
         get() = p.getInt("toneDcs", 23)
         set(v) = p.edit().putInt("toneDcs", v).apply()
+    /** Tone signalling decoders of the radio (NFM); empty = off. */
+    var toneSystems: Set<app.pocketspectra.sdr.ToneSystem>
+        get() = app.pocketspectra.sdr.parseToneSystems(p.getString("toneSystems", ""))
+        set(v) = p.edit().putString("toneSystems", app.pocketspectra.sdr.joinToneSystems(v)).apply()
+    /** Selcall address or DTMF code that opens the radio's speaker (NFM); empty = off. */
+    var toneCall: String
+        get() = app.pocketspectra.sdr.normalizeToneCall(p.getString("toneCall", "") ?: "")
+        set(v) = p.edit().putString("toneCall", v).apply()
     var gain: Int  // tenth dB, -1 = auto
         get() = p.getInt("gain", -1)
         set(v) = p.edit().putInt("gain", v).apply()
@@ -203,6 +211,12 @@ class Prefs(context: Context) {
     var p25Freq: Long
         get() = p.getLong("p25Freq", 380_000_000)
         set(v) = p.edit().putLong("p25Freq", v).apply()
+    var mpt1327Freq: Long
+        get() = p.getLong("mpt1327Freq", 170_000_000)
+        set(v) = p.edit().putLong("mpt1327Freq", v).apply()
+    var hdlc4800Freq: Long
+        get() = p.getLong("hdlc4800Freq", 424_000_000)
+        set(v) = p.edit().putLong("hdlc4800Freq", v).apply()
     var p25Raster: Int
         get() = p.getInt("p25Raster", 12_500)
         set(v) = p.edit().putInt("p25Raster", v).apply()
@@ -282,6 +296,10 @@ class Prefs(context: Context) {
 
     /** Stored channels (memory list with groups). An entry that cannot be read is left out, the others stay. */
     /** The user's own quick-select entries (Extras → Schnellwahl), in their order. */
+    /** Programs of the auto recorder (JSON, see AutoRecorder.plansToJson). */
+    var recPlans: String
+        get() = p.getString("recPlans", "[]") ?: "[]"
+        set(v) = p.edit().putString("recPlans", v).apply()
     var userPresets: List<BandPreset>
         get() = runCatching { presetsFromJson(p.getString("userPresets", "[]")!!) }.getOrDefault(emptyList())
         set(v) = p.edit().putString("userPresets", presetsToJson(v)).apply()
@@ -321,6 +339,10 @@ class Prefs(context: Context) {
             .putInt("rttyPolarity", v.polarity).putBoolean("rttyUsos", v.unshiftOnSpace).apply()
 
     /** Last known position (degrees), kept for offline use; NaN = unknown. */
+    /** The observer position was entered by hand: the phone's fix does not replace it. */
+    var obsManual: Boolean
+        get() = p.getBoolean("obsManual", false)
+        set(v) = p.edit().putBoolean("obsManual", v).apply()
     var obsLat: Double
         get() = p.getString("obsLat", null)?.toDoubleOrNull() ?: Double.NaN
         set(v) = p.edit().putString("obsLat", v.toString()).apply()
@@ -414,13 +436,16 @@ fun tileUrl(template: String, z: Int, x: Int, y: Int): String =
 /** Credit for the OpenStreetMap data, for a map that draws it itself (the Linux map; Android shows osmdroid's overlay). */
 fun osmCredit(): String = tr("© OpenStreetMap-Mitwirkende")
 
+/** Label of the Linux map while it draws the built-in base map (no internet). */
+fun offlineMapLabel(): String = tr("Offline-Grundkarte")
+
 /** The user's quick-select entries as JSON (storage format). */
 fun presetsToJson(list: List<BandPreset>): String {
     val a = JSONArray()
     list.forEach {
         a.put(
             JSONObject().put("name", it.nameDe).put("hint", it.hintDe).put("freq", it.freq).put("demod", it.demod.id)
-                .put("step", it.step).put("bw", it.bandwidth),
+                .put("step", it.step).put("bw", it.bandwidth).apply { it.decoder?.let { d -> put("decoder", d) } },
         )
     }
     return a.toString()
@@ -436,7 +461,8 @@ fun presetsFromJson(json: String): List<BandPreset> {
             BandPreset(
                 o.getString("name"), o.optString("hint", ""), o.getLong("freq"), d,
                 o.optInt("step", 12_500).coerceAtLeast(1), o.optInt("bw", d.defaultBandwidth),
-                hf = o.getLong("freq") < 24_000_000, custom = true,
+                custom = true,
+                decoder = o.optString("decoder", "").ifEmpty { null },
             )
         }.getOrNull()
     }.distinctBy { it.nameDe }

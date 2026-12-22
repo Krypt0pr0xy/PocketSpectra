@@ -36,10 +36,12 @@ data class Band(
     val bandwidth: Int = demod.defaultBandwidth,
     val freq: Long = start,
     val noteDe: String = "",
+    /** Centre of the lowest channel for the band scan, when the raster does not start at the band edge (PMR446). */
+    val firstChannel: Long = start,
 ) {
     val name: String get() = tr(nameDe)
     val note: String get() = if (noteDe.isEmpty()) "" else tr(noteDe)
-    val hf: Boolean get() = start < 24_000_000
+    val hf: Boolean get() = start < HF_BELOW_HZ
     val width: Long get() = end - start
     /** True if [hz] lies in this band. */
     operator fun contains(hz: Long) = hz in start..end
@@ -86,7 +88,7 @@ val BAND_PLAN: List<Band> = listOf(
     Band(N("KW 13 m"), 21_450 * k, 21_850 * k, BandCategory.BROADCAST, Demod.SAM, 5_000, 8_000),
     Band(N("12-m-Band"), 24_890 * k, 24_990 * k, BandCategory.AMATEUR, Demod.USB, 100, 2_700),
     Band(N("KW 11 m"), 25_670 * k, 26_100 * k, BandCategory.BROADCAST, Demod.SAM, 5_000, 8_000),
-    Band(N("CB-Funk"), 26_565 * k, 27_405 * k, BandCategory.CITIZEN, Demod.NFM, 10_000, 12_500, 27_065 * k, N("80 Kanäle, FM/AM; Kanal 9 Notruf")),
+    Band(N("CB-Funk"), 26_565 * k, 27_405 * k, BandCategory.CITIZEN, Demod.NFM, 10_000, 10_000, 27_065 * k, N("80 Kanäle, FM/AM; Kanal 9 Notruf")),
     Band(N("10-m-Band"), 28_000 * k, 29_700 * k, BandCategory.AMATEUR, Demod.USB, 100, 2_700, 28_500 * k, N("oberhalb 29,5 MHz FM")),
     // ---- VHF
     Band(N("6-m-Band"), 50 * M, 52 * M, BandCategory.AMATEUR, Demod.USB, 100, 2_700, 50_150 * k),
@@ -100,20 +102,20 @@ val BAND_PLAN: List<Band> = listOf(
     Band(N("Betriebsfunk 2 m"), 146 * M, 174 * M, BandCategory.UTILITY, Demod.NFM, 12_500, 12_500, 150 * M, N("Taxi, Firmen, Bahn (teils digital)")),
     Band(N("Freenet"), 149_025 * k, 149_118_750, BandCategory.CITIZEN, Demod.NFM, 12_500, 12_500, 149_025 * k, N("6 Kanäle, anmeldefrei")),
     Band(N("Seefunk"), 156 * M, 162_025 * k, BandCategory.MARINE, Demod.NFM, 25_000, 25_000, 156_800 * k, N("Kanal 16 = 156,800 MHz (Anruf/Notruf)")),
-    Band(N("DAB+ Band III"), 174 * M, 240 * M, BandCategory.DIGITAL, Demod.WFM, 100_000, 180_000, 178_352 * k, N("Digitalradio (Bereich DAB+)")),
+    Band(N("DAB+ Band III"), 174 * M, 240 * M, BandCategory.DIGITAL, Demod.WFM, 100_000, 180_000, 178_352 * k, N("Digitalradio (Tab DAB+)")),
     Band(N("Militär-Flugfunk"), 225 * M, 400 * M, BandCategory.AIR, Demod.AM, 25_000, 8_000, 243 * M, N("243,0 MHz Notfrequenz")),
-    Band(N("BOS digital (TETRA)"), 380 * M, 395 * M, BandCategory.UTILITY, Demod.NFM, 25_000, 25_000, 385 * M, N("verschlüsselt, nur Rauschen hörbar")),
+    Band(N("BOS digital (TETRA)"), 380 * M, 395 * M, BandCategory.UTILITY, Demod.NFM, 25_000, 25_000, 385 * M, N("Gespräche nicht hörbar; Netzanzeige (Digital → TETRA)")),
     // ---- UHF
     Band(N("70-cm-Band"), 430 * M, 440 * M, BandCategory.AMATEUR, Demod.NFM, 12_500, 12_500, 438 * M, N("Relais 438,6–439,4")),
     Band(N("Amateursatelliten"), 435 * M, 438 * M, BandCategory.SATELLITE, Demod.NFM, 5_000, 12_500, 436 * M),
-    Band("LPD 433", 433_050 * k, 434_790 * k, BandCategory.CITIZEN, Demod.NFM, 25_000, 12_500, 433_075 * k, N("69 Kanäle, Funkgeräte")),
-    Band("ISM 433", 433_850 * k, 434_000 * k, BandCategory.DIGITAL, Demod.NFM, 25_000, 25_000, 433_920 * k, N("Wettersensoren, Fernbedienungen (Bereich 433 MHz)")),
+    Band("LPD 433", 433_050 * k, 434_790 * k, BandCategory.CITIZEN, Demod.NFM, 25_000, 12_500, 433_075 * k, N("69 Kanäle, Handfunkgeräte")),
+    Band("ISM 433", 433_850 * k, 434_000 * k, BandCategory.DIGITAL, Demod.NFM, 25_000, 25_000, 433_920 * k, N("Wettersensoren, Fernbedienungen (Digital → Sensoren)")),
     Band(N("DAPNET Funkruf"), 439_975 * k, 440 * M, BandCategory.DIGITAL, Demod.NFM, 12_500, 12_500, 439_987_500, N("POCSAG (Digital → Pager)")),
     Band(N("Betriebsfunk 70 cm"), 440 * M, 470 * M, BandCategory.UTILITY, Demod.NFM, 12_500, 12_500, 450 * M),
-    Band("PMR446", 446 * M, 446_200 * k, BandCategory.CITIZEN, Demod.NFM, 12_500, 12_500, 446_006_250, N("16 Kanäle, Handfunkgeräte")),
+    Band("PMR446", 446 * M, 446_200 * k, BandCategory.CITIZEN, Demod.NFM, 12_500, 12_500, 446_006_250, N("16 Kanäle, Handfunkgeräte"), firstChannel = app.pocketspectra.sdr.Pmr446.FIRST_12K5),
     Band("DVB-T2", 470 * M, 694 * M, BandCategory.DIGITAL, Demod.WFM, 8_000_000, 180_000, 474 * M, N("Digitalfernsehen (nicht hörbar)")),
     Band("SRD 868", 868 * M, 870 * M, BandCategory.DIGITAL, Demod.NFM, 25_000, 25_000, 868_300 * k, N("Sensoren, Smart Home, LoRa")),
-    Band("ADS-B", 1_089 * M, 1_091 * M, BandCategory.DIGITAL, Demod.AM, 100_000, 15_000, 1_090 * M, N("Flugzeug-Transponder (Bereich ADS-B)")),
+    Band("ADS-B", 1_089 * M, 1_091 * M, BandCategory.DIGITAL, Demod.AM, 100_000, 15_000, 1_090 * M, N("Flugzeug-Transponder (Tab ADS-B)")),
     Band(N("23-cm-Band"), 1_240 * M, 1_300 * M, BandCategory.AMATEUR, Demod.NFM, 12_500, 12_500, 1_296 * M),
     Band(N("Inmarsat"), 1_525 * M, 1_559 * M, BandCategory.SATELLITE, Demod.USB, 1_000, 3_000, 1_545 * M, N("Satellitenkommunikation, braucht Patchantenne + LNA")),
 )

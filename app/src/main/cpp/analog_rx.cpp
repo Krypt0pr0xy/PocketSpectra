@@ -24,6 +24,9 @@ float AnalogRx::highpass(float x, float* z) const {
 }
 
 AnalogRx::AnalogRx(AudioOut& audio) : audio_(audio) {
+    // CTCSS opens only on a tone of 100 Hz peak deviation or more (the discriminator gives 1.0 for
+    // 10 kHz): hum of a few tens of Hz on a carrier is no tone
+    tone_.setMinTone(100.f / 10000.f);
     {
         const double K = std::tan(kPi * 300.0 / kAudioRate), q = std::sqrt(0.5), n = 1 / (1 + K / q + K * K);
         hpB0_ = (float)n;
@@ -31,7 +34,7 @@ AnalogRx::AnalogRx(AudioOut& audio) : audio_(audio) {
         hpA2_ = (float)((1 - K / q + K * K) * n);
     }
 #ifdef PS_WITH_MBE
-    // DMR speech: frames of the slot that talks first go through mbelib, then voicePcm()
+    // DMR/dPMR/NXDN speech: frames of the slot that talks first go through mbelib, then voicePcm()
     auto voice = std::make_shared<DmrVoice>();
     dmrVoice_ = voice;
     auto sink = [this, voice](int slot, const char f[4][24]) {
@@ -44,6 +47,7 @@ AnalogRx::AnalogRx(AudioOut& audio) : audio_(audio) {
     };
     dmr.setVoiceSink(sink);
     dpmr.setVoiceSink(sink);
+    nxdn.setVoiceSink(sink);
 #endif
     std::lock_guard<std::mutex> l(mtx_);
     rebuild();
@@ -57,19 +61,20 @@ void AnalogRx::voicePcm(int slot, const float* pcm8k) {
     voiceOut_.push(pcm8k);
 }
 
-// Starts/stops the discriminator tap for multimon-ng (pager): 8 kHz lowpass, DC removal,
-// resampling to 22050 Hz, 16 bit into the FIFO at path.
-void AnalogRx::setPcmTap(const std::string& path) {
+// Starts/stops the discriminator tap for multimon-ng (pager, tone signalling): 8 kHz lowpass, DC
+// removal, resampling to 22050 Hz, 16 bit into the FIFOs at paths (each gets every sample).
+void AnalogRx::setPcmTaps(const std::vector<std::string>& paths) {
     std::lock_guard<std::mutex> l(mtx_);
-    if (path.empty()) {
-        tapOn_.store(false);
-        tap_.close();
-        return;
-    }
+    tapOn_.store(false);
+    taps_.clear();  // closing a FIFO ends its reader (EOF)
+    if (paths.empty()) return;
     tapLp_.init(1, 63, 8000.f, kAudioRate);
     tapDc_ = 0;
     tapPhase_ = 0;
-    tap_.setPath(path);
+    for (const auto& p : paths) {
+        taps_.push_back(std::make_unique<FifoWriter>());
+        taps_.back()->setPath(p);
+    }
     tapOn_.store(true);
 }
 
@@ -91,7 +96,7 @@ void AnalogRx::feedTap(size_t n) {
         tapPhase_ -= 1.0;
         tapPrev_ = x;
     }
-    tap_.write(tapOut_.data(), tapOut_.size() * sizeof(int16_t));
+    for (auto& t : taps_) t->write(tapOut_.data(), tapOut_.size() * sizeof(int16_t));
 }
 
 void AnalogRx::setInputRate(int rate) {
@@ -126,6 +131,10 @@ void AnalogRx::setOffset(double hz) {
     // new station: measure from scratch (automatic width starts wide)
     wfmMon_.reset();
     tone_.reset();
+    // what was heard belongs to the station before: not shown until this one has been heard (the
+    // first samples after a start or retune may take a while, the gain settles first)
+    heardCtcss_.store(-1);
+    heardDcs_.store(0);
     resetDetector();
     resetCarrier();
     if (demod_ == Demod::WFM && bandwidth_ <= 0) setWfmWidth(WfmMonitor::kWidths[0]);
@@ -135,6 +144,29 @@ void AnalogRx::resetDetector() {
     SignalDetector::Kind k = demod_ == Demod::NFM ? SignalDetector::kFm
         : (demod_ == Demod::AM || demod_ == Demod::SAM) ? SignalDetector::kAm : SignalDetector::kNone;
     det_.reset(k, bandwidth_);
+    sqPrev_ = {0, 0};
+    sqLp_ = sqHf_ = 0;
+    sqHfN_ = sqNoiseWins_ = 0;
+}
+
+// NFM squelch: the discriminator noise above 8 kHz of the channel samples, as the signal detector
+// measures it, but over windows of kSqWin and before the squelch decides on the block (the
+// detector's 50 ms blocks would come up to a block late). Noise alone gives 0-1 dB of quieting.
+void AnalogRx::sqNoiseWindow(size_t m) {
+    for (size_t i = 0; i < m; i++) {
+        const cf d = nar_[i] * std::conj(sqPrev_);
+        sqPrev_ = nar_[i];
+        float hz = fastAtan2(d.imag(), d.real()) * (kAudioRate / (2 * kPi));
+        if (!std::isfinite(hz)) hz = 0.f;
+        sqLp_ += 0.65f * (hz - sqLp_);  // 8 kHz lowpass: the rest is the noise above it
+        sqHf_ += (hz - sqLp_) * (hz - sqLp_);
+    }
+    sqHfN_ += (int)m;
+    if (sqHfN_ < kSqWin) return;
+    const float quiet = 20.f * std::log10(0.3f * std::max(bandwidth_, 1000) / 2.f / (std::sqrt(sqHf_ / sqHfN_) + 1e-3f));
+    sqNoiseWins_ = quiet < kSqNoiseDb ? sqNoiseWins_ + 1 : 0;
+    sqHf_ = 0;
+    sqHfN_ = 0;
 }
 
 void AnalogRx::resetCarrier() {
@@ -268,6 +300,11 @@ void AnalogRx::afcUpdate(size_t m) {
 
 void AnalogRx::setDemod(Demod d, int bw) {
     std::lock_guard<std::mutex> l(mtx_);
+    if (d != demod_) {  // the tone squelch only hears NFM: back in NFM it starts afresh
+        tone_.reset();
+        heardCtcss_.store(-1);
+        heardDcs_.store(0);
+    }
     demod_ = d;
     bandwidth_ = bw;
     demodPub_.store((int)d);
@@ -564,25 +601,68 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     }
     float db = 10.f * std::log10(p / std::max<size_t>(m, 1) + 1e-12f);
     signalDb_.store(db);
+    if (demod_ == Demod::NFM) sqNoiseWindow(m);
     afcUpdate(m);
     if (vdl2On_.load(std::memory_order_relaxed)) vdl2.feed(nar_.data(), m);
     if (iqSink_) iqSink_(nar_.data(), m);
 
-    // squelch with 3 dB hysteresis
+    // squelch with 3 dB hysteresis and, in NFM, AM and AM-Sync, a hang time: a dip under the
+    // threshold (a carrier fading as its source moves) closes only once it lasted kSqHang. Only
+    // where the carrier can be told from noise: with a threshold close to the noise floor, noise
+    // alone crosses it again and again and would keep a hang from ever ending. A carrier that is
+    // gone closes at once, so the tail after a transmission stays about as it was: the level lies
+    // kSqDropDb under the threshold, or
+    //   NFM: the discriminator noise shows no quieting for kSqGoneWins windows (67 ms), or for one
+    //        with the level kSqStepNfmDb under its own recent level (sqRef_, ~150 ms). A level step
+    //        alone is no proof there: a weak carrier fading fast (Rayleigh, walking or driving at
+    //        446 MHz) drops 5 dB and more in a block, yet still quiets the discriminator;
+    //   AM, AM-Sync: the detector's last 50 ms show no carrier (quality under 0.5), or the level
+    //        falls kSqStepDb or more under its own recent level in a block or two.
+    // USB, LSB, CW and DSB close at the first block under the threshold, as before.
     float sq = squelchDb_.load();
     bool open = sqOpen_.load();
-    if (open && db < sq - 1.5f) open = false;
-    else if (!open && db > sq + 1.5f) open = true;
+    if (!open) {
+        if (db > sq + 1.5f) {
+            open = true;
+            sqBelow_ = 0;
+            sqRef_ = db;
+            // the windows so far held the noise before the carrier: start counting afresh, or a
+            // call that begins in a fade would close in its first syllable
+            sqHf_ = 0;
+            sqHfN_ = sqNoiseWins_ = 0;
+        }
+    } else {
+        if (db >= sq - 1.5f) {
+            sqBelow_ = 0;
+        } else if (det_.kind() == SignalDetector::kNone) {
+            open = false;
+        } else {
+            sqBelow_ += (int64_t)m;
+            bool gone = db < sq - 1.5f - kSqDropDb;
+            if (demod_ == Demod::NFM)
+                gone = gone || sqNoiseWins_ >= kSqGoneWins || (sqNoiseWins_ >= 1 && db < sqRef_ - kSqStepNfmDb);
+            else
+                gone = gone || det_.quality() < 0.5f || db < sqRef_ - kSqStepDb;
+            if (gone || sqBelow_ >= kSqHang) open = false;
+        }
+        sqRef_ += (float)m / ((float)m + 0.15f * kAudioRate) * (db - sqRef_);
+    }
     sqOpen_.store(open);
 
     const float nfmScale = (float)kAudioRate / (2 * kPi * 5000.f) * 0.5f;
+    const float nfmGain = nfmAudioGain_.load(std::memory_order_relaxed);  // speaker only (setNfmDeviation)
     const bool tap = tapOn_.load() && demod_ == Demod::NFM;
     if (tap && tapIn_.size() < m) tapIn_.resize(m);
     const bool muted = audioMuted_.load();
-    const bool digitalVoice = dmrOn_.load() || dpmrOn_.load() || sigSink_;
+    const bool digitalVoice = dmrOn_.load() || dpmrOn_.load() || nxdnOn_.load() || sigSink_;
     // tone squelch: decided per block (the detector itself works in 0.1 s steps)
     const int tm = demod_ == Demod::NFM ? toneMode_.load() : 0, tv = toneValue_.load();
-    const bool toneOk = tm == 0 || (tm == 1 && tone_.ctcss() == tv) || (tm == 2 && tone_.dcs() == tv);
+    const bool toneOk = (tm == 0 || (tm == 1 && tone_.ctcss() == tv) || (tm == 2 && tone_.dcs() == tv)) &&
+                        !(demod_ == Demod::NFM && callClosed_.load());  // selcall/DTMF squelch
+    tone_.setCarrier(open);  // the speaker closes with the carrier at once (below); this ends the long tone hold
+    // with the carrier squelch fully open: no quieting of the discriminator noise means no carrier,
+    // and the tone hold must not live on in it
+    tone_.setQuiet(det_.lastMetric() >= 1.5f);  // dB of quieting; receiver noise alone gives 0-1 dB
     const bool sonde = (sondeOn_.load() || digitalVoice || discSink_) && demod_ == Demod::NFM;
     const bool tapRaw = audioTapRaw_.load(std::memory_order_relaxed);
     sondeBuf_.clear();
@@ -664,6 +744,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
         }
         if (audioTapOn_.load(std::memory_order_relaxed)) audioTapTmp_.push_back(tapRaw ? pre : y);  // decoders get it unfiltered
         y = nr_.step(y);
+        if (demod_ == Demod::NFM) y *= nfmGain;
         if (!open || muted || !toneOk) y = 0;
         stereoOut_[2 * i] = y;
         stereoOut_[2 * i + 1] = y;
@@ -692,6 +773,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
         }
         if (dmrOn_.load()) dmr.feed(sondeBuf_.data(), sondeBuf_.size());
         if (dpmrOn_.load()) dpmr.feed(sondeBuf_.data(), sondeBuf_.size());
+        if (nxdnOn_.load()) nxdn.feed(sondeBuf_.data(), sondeBuf_.size());
         if (discSink_) discSink_(sondeBuf_.data(), sondeBuf_.size());
         if (sigSink_) sigSink_(sondeBuf_.data(), sondeBuf_.size());
     }

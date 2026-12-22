@@ -1,0 +1,2 @@
+• ADS-B and APRS in wide windows: map or radar on the left, list fixed on the right instead of the pull-up sheet.
+• Linux: the map no longer draws outside its area.

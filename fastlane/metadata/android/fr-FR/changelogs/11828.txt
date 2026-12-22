@@ -1,0 +1,2 @@
+• ADS-B et APRS dans les fenêtres larges : carte ou radar à gauche, liste fixe à droite au lieu du panneau à tirer.
+• Linux : la carte ne déborde plus de sa zone.

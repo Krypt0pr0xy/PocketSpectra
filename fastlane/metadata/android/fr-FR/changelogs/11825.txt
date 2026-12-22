@@ -1,0 +1,1 @@
+• Linux : la fenêtre suit la mise à l’échelle du bureau (KDE/Wayland, p. ex. CachyOS), aussi 125 % ou 150 %.

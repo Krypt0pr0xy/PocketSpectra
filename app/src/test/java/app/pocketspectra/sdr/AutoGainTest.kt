@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.sdr
 
+import app.pocketspectra.data.Demod
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -99,15 +100,20 @@ class AutoGainTest {
         assertEquals(AutoGain.DIGITAL_VOICE, AutoGain.profileFor(Function.DIGIVOICE))
         assertEquals(AutoGain.SAT, AutoGain.profileFor(Function.LRPT))
         assertEquals(AutoGain.ANALOG, AutoGain.profileFor(Function.RADIO))
+        assertEquals(AutoGain.ANALOG, AutoGain.profileFor(Function.RADIO, Demod.NFM))
+        assertEquals(AutoGain.WFM, AutoGain.profileFor(Function.RADIO, Demod.WFM))
+        // FM broadcast is held lower than the other analog modes (#76: RDS decodes best there)
+        assert(AutoGain.WFM.highDbfs < AutoGain.ANALOG.highDbfs && AutoGain.WFM.startTenthDb < AutoGain.ANALOG.startTenthDb)
         assertEquals(AutoGain.ANALOG, AutoGain.profileFor(Function.FT8))
         assertNull(AutoGain.profileFor(Function.IDLE))
         for (f in Function.entries) if (f != Function.IDLE) {
-            val p = AutoGain.profileFor(f)!!
+            for (p in listOfNotNull(AutoGain.profileFor(f), AutoGain.profileFor(f, Demod.WFM))) {
             assert(p.lowDbfs < p.highDbfs && p.clipUpMax < p.clipDown) { f }
             // a step up waits longer than the pauses of PMR and packets, and longer than a slow decision
             assert(p.holdMs >= 20_000 && p.holdMs > p.settleMs + p.intervalMs) { f }
             // one acquisition round is short against the slow interval
             assert(p.acquireMs * 4 <= p.intervalMs) { f }
+            }
         }
     }
 

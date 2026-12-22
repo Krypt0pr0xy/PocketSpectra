@@ -20,8 +20,14 @@ object NativeSdr {
     const val MODE_ACARS = 6
     /** factory calibration: 1.92 MS/s into the sweep analysis, no receiver */
     const val MODE_CAL = 7
+    /** Wireless M-Bus recogniser: 1.2 MS/s, the channel 868.95 MHz 250 kHz above the centre */
+    const val MODE_WMBUS = 8
+    /** Iridium recogniser: 2.4 MS/s around 1625.5 MHz */
+    const val MODE_IRIDIUM = 9
 
     const val SPECTRUM_BINS = 1024
+    /** bins of the searches' spectrum ([searchSpectrumRead]) */
+    const val SEARCH_BINS = 4096
     /** analog input: normal and reduced (one narrow channel, AnalogRx::kNarrowRate) */
     const val RATE_ANALOG = 1_920_000
     const val RATE_NARROW = 240_000
@@ -49,6 +55,8 @@ object NativeSdr {
     external fun isStreamError(): Boolean
     /** ms since the stick delivered data, -1 when not streaming. */
     external fun msSinceData(): Int
+    /** USB port reset of the stick behind [fd] (USBDEVFS_RESET); 0 = done, else -errno. Only with the engine closed. */
+    external fun usbReset(fd: Int): Int
     external fun overruns(): Long
     /** Input level since the last call: [clipped share, RMS dBFS, samples] (gain control). */
     external fun takeLevel(): DoubleArray
@@ -77,7 +85,7 @@ object NativeSdr {
     external fun setToneSquelch(mode: Int, value: Int)
     /** heard signalling: [CTCSS tone index or -1, DCS code (negative = inverted) or 0] */
     external fun toneHeard(): IntArray
-    /** Sync words of the digital voice decoders found so far: DMR, dPMR, D-STAR, System Fusion; M17 frames that passed their checks (channel scan) */
+    /** Sync words of the digital voice decoders found so far: DMR, dPMR, D-STAR, System Fusion; M17 and NXDN frames that passed their checks (channel scan) */
     external fun voiceSyncs(): Long
     external fun setHwFrequency(hz: Long)
     external fun centerFrequency(): Long
@@ -100,6 +108,8 @@ object NativeSdr {
     /** DMR / dPMR decoders on the NFM discriminator; their speech replaces the FM audio. */
     external fun setDmrDecoder(on: Boolean)
     external fun setDpmrDecoder(on: Boolean)
+    /** NXDN decoder on the NFM discriminator: [baud] 2400 (NXDN48), 4800 (NXDN96), 0 off; its speech replaces the FM audio. */
+    external fun setNxdnDecoder(baud: Int)
     /** Signalling decoder on the NFM discriminator, without voice: 0 off, 1 D-STAR, 2 System Fusion (YSF). */
     external fun setSignallingDecoder(which: Int)
     /** M17 decoder on the NFM discriminator; its Codec 2 speech replaces the FM audio. */
@@ -109,6 +119,7 @@ object NativeSdr {
      * D-STAR: S|V/H/E|MY|suffix|UR|RPT1|RPT2|latitude|longitude|text
      * System Fusion: Y|V/H/E|source|destination|downlink|uplink|data type|call mode|DG-ID
      * M17: M|V/H/E|source|destination|type|CAN|encrypted|signed|latitude|longitude|originator|reflector|text
+     * NXDN: N|V/H/E|RAN|source|destination|group|encrypted|EFR  NXDN control channel: Q|RAN|category|system code|site code
      */
     external fun digitalVoicePoll(): String
     /** VDL2 frames: records 0x1E, fields 0x1F: src|srcType|dst|dstType|kind|acars|reg|label|flight|text|level */
@@ -125,6 +136,18 @@ object NativeSdr {
     external fun setP25Decoder(on: Boolean)
     /** P25 site and decoder state, records separated by 0x1E, fields by 0x1F (see jni.cpp p25Poll). */
     external fun p25Poll(): ByteArray
+    /** MPT1327 control channel display on the complex channel samples (NFM 12.5 kHz). */
+    external fun setMpt1327Decoder(on: Boolean)
+    /** MPT1327 decoder state, fields separated by 0x1F (see jni.cpp mpt1327Poll). */
+    external fun mpt1327Poll(): ByteArray
+    /** HDLC 4800 data recogniser on the complex channel samples (NFM 12.5 kHz). */
+    external fun setHdlc4800Decoder(on: Boolean)
+    /** HDLC 4800 recogniser counts, fields separated by 0x1F (see jni.cpp hdlc4800Poll). */
+    external fun hdlc4800Poll(): ByteArray
+    /** Wireless M-Bus recogniser counts (MODE_WMBUS), fields separated by 0x1F (see jni.cpp wmbusPoll). */
+    external fun wmbusPoll(): ByteArray
+    /** Iridium recogniser counts (MODE_IRIDIUM), fields separated by 0x1F (see jni.cpp iridiumPoll). */
+    external fun iridiumPoll(): ByteArray
     /** Sonde frames of all types, one per line: type|serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos (sats, battery empty = not sent) */
     /** 9600 Bd packet radio decoder (G3RUH) on the NFM receiver (25 kHz filter). */
     external fun setPacketDecoder(on: Boolean)
@@ -191,6 +214,18 @@ object NativeSdr {
     external fun spectrumCenter(): Long
     /** Latest spectrum without consuming it; returns the frame number. */
     external fun peekSpectrum(out: FloatArray): Int
+    /**
+     * Starts one dwell of the searches' spectrum ([SEARCH_BINS] bins, every sample, from the first
+     * sample after the last retune); returns its id for [searchSpectrumRead]. A retune, a change
+     * of the tuner filter or of the sample rate drops it. While the engine receives nothing (no
+     * stick, stopped) a dwell never completes: callers must time out.
+     */
+    external fun searchSpectrumBegin(dwellMs: Int): Int
+    /**
+     * Mean and maximum power (dB, DC in the middle) of dwell [id]: 1 = copied, 0 = still running,
+     * -1 = dropped (retuned or rate changed meanwhile, a newer dwell asked for) or unknown.
+     */
+    external fun searchSpectrumRead(id: Int, mean: FloatArray, max: FloatArray): Int
     /** 48 kHz demodulated audio (before squelch/mute) for decoders in Kotlin/Java. */
     external fun setAudioTap(on: Boolean)
     /** true: the tap carries the narrow-mode audio before the AGC (amplitude measurements, DCF77). */
@@ -214,7 +249,11 @@ object NativeSdr {
     external fun rawSetFifo(path: String?)
     /** NFM discriminator as 22050 Hz s16 PCM into a FIFO (multimon-ng). null/"" disables. */
     external fun setPcmTap(path: String?)
+    /** The same PCM into several FIFOs (one multimon-ng per tone set); empty disables. */
+    external fun setPcmTaps(fifos: Array<String>)
     external fun setPagerChannels(hz: LongArray, fifos: Array<String>)
     external fun pagerLevels(): FloatArray
     external fun setAudioMuted(muted: Boolean)
+    /** Selcall/DTMF squelch: true keeps the NFM speaker silent (taps and decoders go on), apart from [setAudioMuted]. */
+    external fun setCallSquelch(closed: Boolean)
 }

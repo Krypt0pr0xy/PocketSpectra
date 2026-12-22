@@ -65,13 +65,16 @@ fun UserPresetsScreen() {
                 tr("Eigene Einträge erscheinen in Analog und Pro unter „Schnellwahl“. Mit dem Stern kommen sie unten in die Navigation."),
                 color = TextDim, fontSize = Type.Label,
             )
+            Text(
+                tr("Einträge für einen Decoder erscheinen im Digital-Tab über dessen Spektrum."),
+                color = TextDim, fontSize = Type.Label,
+            )
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = {
-                    val a = Radio.analog.value
                     editOld = null
-                    edit = BandPreset("", "", a.freq, a.demod, a.step, a.bandwidth, custom = true)
+                    edit = currentPreset()
                 }, modifier = Modifier.weight(1f)) { FitText(tr("Aktuelle Einstellung")) }
                 FilledTonalButton(onClick = {
                     editOld = null
@@ -89,14 +92,15 @@ fun UserPresetsScreen() {
                     Column(Modifier.weight(1f).padding(start = 12.dp, top = 8.dp, bottom = 8.dp)) {
                         Text(p.name, fontWeight = FontWeight.SemiBold, fontSize = Type.Body)
                         Text(
-                            listOf(p.hint, formatFreq(p.freq), p.demod.label, formatBandwidth(p.bandwidth)).filter { it.isNotBlank() }.joinToString(" · "),
+                            (if (p.decoder != null) listOf(p.hint, formatFreq(p.freq), digitalMode(p.decoder)?.title ?: p.decoder)
+                            else listOf(p.hint, formatFreq(p.freq), p.demod.label, formatBandwidth(p.bandwidth))).filter { it.isNotBlank() }.joinToString(" · "),
                             color = TextDim, fontSize = Type.Hint,
                         )
                     }
                     IconButton(onClick = { Radio.moveUserPreset(p, -1) }, enabled = i > 0) { Icon(Icons.Default.KeyboardArrowUp, tr("Nach oben")) }
                     IconButton(onClick = { Radio.moveUserPreset(p, 1) }, enabled = i < own.size - 1) { Icon(Icons.Default.KeyboardArrowDown, tr("Nach unten")) }
                     IconButton(onClick = { editOld = p; edit = p }) { Icon(Icons.Default.Edit, tr("Bearbeiten")) }
-                    FavoriteStar(bandFavoriteKey(p))
+                    if (p.decoder == null) FavoriteStar(bandFavoriteKey(p))
                 }
             }
         }
@@ -104,31 +108,66 @@ fun UserPresetsScreen() {
     edit?.let { p -> UserPresetDialog(p, editOld, onDismiss = { edit = null; editOld = null }) }
 }
 
-/** Name, hint, frequency, modulation, bandwidth and step of one entry; [old] null = a new one. */
+/** Decoders whose frequency can be set: only these can have quick-select entries. */
+internal val TUNABLE_DECODERS: List<DigitalMode> get() = DIGITAL_MODES.filter { it.tune != null }
+
+/**
+ * A new entry from what runs now: a tunable decoder that receives (or is shown in Digital while
+ * nothing receives) gives its frequency, otherwise the analog setting.
+ */
+internal fun currentPreset(): BandPreset {
+    val a = Radio.analog.value
+    val fn = Radio.function.value
+    val m = TUNABLE_DECODERS.firstOrNull { fn in it.fns }
+    val f = m?.let { Radio.frequencyOf(it.main) }
+    return if (m != null && f != null) BandPreset("", "", f, a.demod, a.step, a.bandwidth, custom = true, decoder = m.id)
+    else BandPreset("", "", a.freq, a.demod, a.step, a.bandwidth, custom = true)
+}
+
+/** Tunes what [p] names: a decoder's frequency (and shows it in Digital), or the analog setting. */
+fun applyUserPreset(p: BandPreset) {
+    val m = digitalMode(p.decoder)
+    if (m?.tune != null) { DigitalNav.select(m.id); m.tune.invoke(p.freq) }
+    else Radio.applyPreset(p.freq, p.demod, p.step, p.bandwidth)
+}
+
+/** Name, hint, frequency, target (Analog or a decoder), modulation, bandwidth and step of one entry; [old] null = a new one. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun UserPresetDialog(p: BandPreset, old: BandPreset?, onDismiss: () -> Unit) {
+internal fun UserPresetDialog(p: BandPreset, old: BandPreset?, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(p.nameDe) }
     var hint by remember { mutableStateOf(p.hintDe) }
     var mhz by remember { mutableStateOf(mhzOf(p.freq)) }
     var demod by remember { mutableStateOf(p.demod) }
     var bw by remember { mutableStateOf(p.bandwidth) }
     var step by remember { mutableStateOf(p.step) }
+    var decoder by remember { mutableStateOf(p.decoder) }
     var error by remember { mutableStateOf<String?>(null) }
     val freq = parseFrequency(mhz, 6)
+    val range = digitalMode(decoder)?.range ?: 1..2_000_000_000L
+    // another own entry has this name: saving would replace it, so the field shows it as invalid
+    val taken = Radio.userPresetNameTaken(name, old)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Surface1,
         title = { Text(if (old == null) tr("Neuer Eintrag") else tr("Eintrag bearbeiten")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(name, { name = it; error = null }, label = { Text(tr("Name")) }, singleLine = true)
+                OutlinedTextField(name, { name = it; error = null }, label = { Text(tr("Name")) }, singleLine = true, isError = taken)
                 OutlinedTextField(hint, { hint = it }, label = { Text(tr("Hinweis (optional)")) }, singleLine = true)
                 OutlinedTextField(
                     mhz, { mhz = it }, label = { Text(tr("Frequenz (MHz)")) }, singleLine = true,
-                    isError = freq == null || freq !in 1..2_000_000_000L,
+                    isError = freq == null || freq !in range,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
+                Text(tr("Für"), color = TextDim, fontSize = Type.Caption)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FilterChip(selected = decoder == null, onClick = { decoder = null }, label = { Text(tr("Analog"), fontSize = Type.Caption, maxLines = 1, softWrap = false) })
+                    TUNABLE_DECODERS.forEach { m ->
+                        FilterChip(selected = decoder == m.id, onClick = { decoder = m.id }, label = { Text(m.title, fontSize = Type.Caption, maxLines = 1, softWrap = false) })
+                    }
+                }
+                if (decoder == null) {
                 Text(tr("Modulation"), color = TextDim, fontSize = Type.Caption)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Demod.entries.forEach { d ->
@@ -152,12 +191,13 @@ private fun UserPresetDialog(p: BandPreset, old: BandPreset?, onDismiss: () -> U
                         FilterChip(selected = step == s, onClick = { step = s }, label = { Text(formatBandwidth(s), fontSize = Type.Caption, maxLines = 1, softWrap = false) })
                     }
                 }
+                }
                 error?.let { Text(it, color = Bad, fontSize = Type.Caption) }
             }
         },
         confirmButton = {
-            TextButton(enabled = freq != null && freq in 1..2_000_000_000L && name.isNotBlank(), onClick = {
-                val ok = Radio.saveUserPreset(BandPreset(name, hint, freq!!, demod, step, bw, custom = true), old)
+            TextButton(enabled = freq != null && freq in range && name.isNotBlank() && !taken, onClick = {
+                val ok = Radio.saveUserPreset(BandPreset(name, hint, freq!!, demod, step, bw, custom = true, decoder = decoder), old)
                 if (ok) onDismiss() else error = tr("Diesen Namen hat schon ein eingebauter Eintrag.")
             }) { Text(tr("Speichern")) }
         },
@@ -171,7 +211,7 @@ private fun UserPresetDialog(p: BandPreset, old: BandPreset?, onDismiss: () -> U
 }
 
 /** Hz as a plain MHz number for the input field ("145,5", "7,1"). */
-private fun mhzOf(hz: Long): String =
+internal fun mhzOf(hz: Long): String =
     java.math.BigDecimal(hz).movePointLeft(6).stripTrailingZeros().toPlainString().let {
         if (app.pocketspectra.i18n.I18n.locale.language == "en" || app.pocketspectra.i18n.I18n.locale.language == "zh") it else it.replace('.', ',')
     }

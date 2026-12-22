@@ -64,7 +64,13 @@ internal fun reopenDp(storedDp: Float, defaultDp: Int): Float = when {
  * (and [header] is left out too, so a map or list gets the room). Stored in the settings.
  */
 @Composable
-fun SpectrumSizer(key: String, defaultDp: Int, closedLabel: String? = null, maxFraction: Float = 0.75f, header: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
+fun SpectrumSizer(
+    key: String, defaultDp: Int, closedLabel: String? = null, maxFraction: Float = 0.75f,
+    header: (@Composable () -> Unit)? = null,
+    /** shown at the right of the closed bar (Digital: the favourite star, which sits in [header] when open) */
+    closedTrailing: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
     // at most part of the window: the handle must stay above the screen below (a map draws over
     // what lies under it, the handle could not be reached there again)
     val maxDp = LocalConfiguration.current.screenHeightDp * maxFraction
@@ -109,6 +115,7 @@ fun SpectrumSizer(key: String, defaultDp: Int, closedLabel: String? = null, maxF
                 )
                 Text(tr("Spektrum"), color = TextDim, fontSize = Type.Caption, maxLines = 1)
                 Icon(Icons.Default.ExpandMore, null, Modifier.size(20.dp), tint = TextDim)
+                closedTrailing?.invoke()
             }
         }
     }

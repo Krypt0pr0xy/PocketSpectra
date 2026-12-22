@@ -1,0 +1,6 @@
+#1700
+en Digital voice: DMR repeaters (mostly 438–439 MHz) and dPMR446 (446.0–446.2 MHz). Encrypted calls stay muted.
+es Voz digital: repetidores DMR (sobre todo 438–439 MHz) y dPMR446 (446,0–446,2 MHz). Lo cifrado queda en silencio.
+fr Voix numérique : relais DMR (surtout 438–439 MHz) et dPMR446 (446,0–446,2 MHz). Le chiffré reste muet.
+pt Voz digital: repetidoras DMR (geralmente 438–439 MHz) e dPMR446 (446,0–446,2 MHz). O criptografado fica mudo.
+zh 数字语音：DMR 中继（多为 438–439 MHz）和 dPMR446（446.0–446.2 MHz）。加密通话保持静音。

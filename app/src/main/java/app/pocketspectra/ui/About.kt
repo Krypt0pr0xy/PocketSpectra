@@ -143,7 +143,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                         IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, tr("Schließen")) }
                     }
                     Text(
-                        tr("Funkempfänger für RTL-SDR-Sticks: Radio, DAB+, Flugzeuge, Funksensoren, Pager, SSTV, Wettersatelliten, Schiffe, ACARS, VDL2, APRS, Wetterballons und DMR/dPMR – am USB-Anschluss oder im Netzwerk. Funktioniert ohne Internet."),
+                        tr("Funkempfänger für RTL-SDR-Sticks am USB-Anschluss oder im Netzwerk. Funktioniert ohne Internet."),
                         fontSize = Type.Body,
                     )
                     SectionTitle(tr("Lizenz"))

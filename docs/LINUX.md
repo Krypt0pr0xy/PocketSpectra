@@ -1,4 +1,4 @@
-# Pocket Spectra für Linux (Debian, Ubuntu, Raspberry Pi OS)
+# Pocket Spectra für Linux (Debian, Ubuntu, Raspberry Pi OS, Arch, CachyOS)
 
 Die Linux-Ausgabe ist dieselbe App wie auf Android. Bedienung, Empfangsfunktionen, Decoder und Engine sind dieselben (was anders ist, steht unter „Unterschiede zu Android“), nur die Fensteroberfläche läuft mit Compose Desktop statt auf Android.
 
@@ -19,6 +19,16 @@ Danach findet sich Pocket Spectra im Startmenü (je nach Oberfläche unter *Mult
 
 Voraussetzung ist Debian 12, Raspberry Pi OS (Bookworm), Ubuntu 24.04 oder neuer. Java muss nicht installiert sein, das Paket bringt seine eigene Laufzeit mit.
 
+**Arch Linux, CachyOS, EndeavourOS, Manjaro:** Paket `pocketspectra-<version>-1-x86_64.pkg.tar.zst` (Raspberry Pi mit Arch: `aarch64`) aus den Releases:
+
+```
+sudo pacman -U ./pocketspectra-<version>-1-x86_64.pkg.tar.zst
+```
+
+Den Stick bekommt der angemeldete Benutzer (uaccess), eine Gruppe braucht es nicht. Den DVB-T-Treiber hält das Paket vom Stick fern; ist der Stick beim Installieren schon eingesteckt, einmal ab- und wieder anstecken. Entfernen mit `sudo pacman -R pocketspectra`.
+
+**Bildschirm-Skalierung:** Das Fenster übernimmt die Skalierung des Desktops, z. B. 150 % auf einem Laptop. Es liest sie aus KDE Plasma (auch unter Wayland), aus `Xft.dpi`, aus `GDK_SCALE` und aus `QT_SCALE_FACTOR`/`QT_SCREEN_SCALE_FACTORS`. Passt die Grösse nicht, legst du sie selbst fest: `POCKETSPECTRA_SCALE=1.5 pocketspectra` (oder `150%`; `1` schaltet die Skalierung aus). Im Fenster selbst vergrössert **Strg +** und verkleinert **Strg −**, **Strg 0** setzt zurück; das gilt auf jedem Bildschirm und bleibt für den nächsten Start gespeichert. Die Ansicht passt sich der Fenstergrösse laufend an.
+
 ## Stick
 
 Das Paket richtet den Zugriff auf den RTL-SDR-Stick ein:
@@ -38,18 +48,61 @@ Ein Stick, der vor der Installation angesteckt war, kann einmal ab- und wieder a
 - „Teilen“ öffnet den Ordner der Datei im Dateimanager; Text landet in der Zwischenablage.
 - Daten liegen unter `~/.local/share/pocketspectra` (Einstellungen, Aufnahmen, Karten), der Cache unter `~/.cache/pocketspectra`.
 
+## Kommandozeile und Headless-Betrieb
+
+Mit Argumenten startet `pocketspectra` ohne Fenster: dieselbe Empfangstechnik, dieselben Decoder, nur die Ergebnisse kommen als Zeilen ins Terminal. Das geht auch per SSH auf einem Pi ohne Bildschirm.
+
+```sh
+pocketspectra functions                                   # alle Funktionen
+pocketspectra run pager --freq 147.325M --secs 60         # 60 s Funkrufe
+pocketspectra run adsb --json                             # Flugzeuge als JSON-Zeilen, bis Strg+C
+pocketspectra run radio --freq 103.5M --demod WFM         # UKW mit Ton, RDS als Zeilen
+pocketspectra run ism --server 192.168.1.20               # Sensoren über einen rtl_tcp-Server
+pocketspectra run ism --file aufnahme.cu8 --center 433.92M --rate 250000   # Rohaufnahme statt Stick
+pocketspectra autorec adsb:10,pager@466.075M:10,radio@100.6M:5   # Auto-Recorder, am Ende HTML-Bericht
+pocketspectra help                                        # alle Optionen
+```
+
+- **Auto-Recorder:** `autorec` nimmt die Schritte `funktion[@frequenz]:minuten` nacheinander auf (auch mit `--server`, `--name`) und gibt am Ende den Pfad des HTML-Berichts aus (im Profil `cli`, Ordner `files/autorec`). Programme mit Startzeit oder Satelliten-Überflug plant das Fenster (Extras → Auto-Recorder); dort läuft der Start, solange das Fenster offen ist.
+
+- **Ausgabe:** Jedes neue oder geänderte Ergebnis (Sensor, Funkruf, Flugzeug, Schiff, APRS-Paket, RDS, DAB+-Zustand …) ist eine Zeile auf der Standardausgabe; mit `--json` ein JSON-Objekt je Zeile (`t`, `type`, `data`). Ein Flugzeug erscheint einmal, wenn es zum ersten Mal gehört wird.
+- **Status:** Alle 10 s (`--status <n>`, 0 = aus) eine Zeile auf der Fehlerausgabe: Funktion, Stick, Mitte, Abtastrate, Pegel, Übersteuerung, Gain, SNR, Überläufe. Die Fehlerausgabe enthält auch das Protokoll.
+- **Dauer:** `--secs <n>` beendet nach n Sekunden; ohne läuft es bis Strg+C oder SIGTERM (Headless-Betrieb, z. B. als systemd-Dienst). Eine Rohaufnahme (`--file`) wird einmal abgespielt.
+- **Frequenzen:** `147.325M`, `145800k`, `1.09G` oder Hz; eine Zahl unter 100 000 gilt als MHz.
+- **Einstellungen:** Die Kommandozeile hat ein eigenes Profil (`~/.local/share/pocketspectra/cli`), beim ersten Start eine Kopie der Fenster-Einstellungen (Frequenzkorrektur, Gain, Stick). So ändert ein Testlauf nichts am Fenster. `--shared-settings` nimmt die Einstellungen des Fensters.
+- **Gain:** `--gain auto` oder ein fester Wert in dB, `--gain-control app|stick` wählt bei „Automatisch“, wer regelt; beides gilt nur für diesen Lauf. Beim Radio zeigt die Statuszeile auch die RDS-Blöcke (alle / fehlerfrei).
+- **Ton:** Radio, DAB+ und Sprechfunk spielen Ton über PulseAudio/PipeWire; `--mute` schaltet ihn ab. Ohne Tonausgabe (Server) läuft der Empfang trotzdem.
+- Noch nicht in der Kommandozeile: Wettersatelliten (APT, LRPT), DCF77.
+
+Headless als Dienst, Beispiel `/etc/systemd/system/pocketspectra-adsb.service`:
+
+```ini
+[Unit]
+Description=Pocket Spectra ADS-B
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/pocketspectra run adsb --json --status 60
+StandardOutput=append:/var/log/pocketspectra-adsb.jsonl
+User=pi
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
 ## Selbst bauen
 
 Auf dem Rechner, für den das Paket sein soll (amd64 oder arm64):
 
 ```sh
 sudo apt install build-essential cmake pkg-config libpulse-dev dpkg-dev openjdk-21-jdk   # Debian 13, Ubuntu 24.04; unter Debian 12 / Bookworm JDK 21 von Adoptium (Paket temurin-21-jdk) installieren
-scripts/build-linux.sh        # -> build/linux/pocketspectra_<version>_<arch>.deb
+scripts/build-linux.sh        # -> build/linux/pocketspectra_<version>_<arch>.deb, mit bsdtar und zstd (Pakete libarchive-tools, zstd) auch das Arch-Paket
 ```
 
 Das Skript baut die Engine (`app/src/main/cpp`, über `desktop/native`) und die Decoder rtl_433, dump1090, multimon-ng und meteor aus `third_party/`. Danach baut es die Anwendung (`desktop/`) mit eigener Java-Laufzeit und packt alles in ein .deb.
 
-Zum Entwickeln ohne Paket: `desktop/native` mit CMake nach `build/linux-native` bauen, die Decoder nach `build/linux-tools` legen, dann `cd desktop && ../gradlew -p . runLocal`.
+Zum Entwickeln ohne Paket: `desktop/native` mit CMake nach `build/linux-native` bauen, die Decoder nach `build/linux-tools` legen, dann `cd desktop && ../gradlew -p . runLocal` (Kommandozeile: `runLocal --args='run adsb --secs 30'`). Tests der Linux-Ausgabe: `cd desktop && ../gradlew -p . test`.
 
 Der Workflow `.github/workflows/linux.yml` baut beide Pakete bei jedem Versions-Tag `v*` in Debian 12 und hängt sie an das GitHub-Release.
 

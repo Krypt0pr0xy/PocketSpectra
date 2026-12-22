@@ -21,7 +21,7 @@ Die Quellen aller nativen Bibliotheken liegen vollständig in `third_party/` (ve
 | meteor_demod | https://github.com/dbdexter-dev/meteor_demod.git | bf8f6eb (1.0) | MIT | Meteor-LRPT QPSK-Demodulator |
 | meteor_decode | https://github.com/dbdexter-dev/meteor_decode.git | e7ca456 (1.1.2) | MIT | Meteor-LRPT-Decoder (Bild als BMP) |
 | Robot36 | https://github.com/xdsopl/robot36.git | 2af2390 (2.17) | 0BSD | SSTV-Decoder (Java, Klassen in `app/src/main/java/xdsopl/robot36/`) |
-| mbelib | https://github.com/lwvmobile/mbelib.git | 34adf9f (1.3.0) | ISC | AMBE+2-Sprachsynthese für DMR/dPMR (in `libpocketspectra` gelinkt). Hinweis: Nach dem Patenthinweis von mbelib können daraus gebaute Programme von Patenten erfasst sein (Wortlaut in `notices/mbelib.txt`); geprüft ist das nicht. Seit 1.8.2 sind veröffentlichte APKs mit mbelib im Umlauf; ob es in Store-Ausgaben bleibt oder entfernt wird, ist noch nicht entschieden |
+| mbelib | https://github.com/lwvmobile/mbelib.git | 34adf9f (1.3.0) | ISC | AMBE+2-Sprachsynthese für DMR/dPMR/NXDN (in `libpocketspectra` gelinkt). Hinweis: Nach dem Patenthinweis von mbelib können daraus gebaute Programme von Patenten erfasst sein (Wortlaut in `notices/mbelib.txt`); geprüft ist das nicht. Seit 1.8.2 sind veröffentlichte APKs mit mbelib im Umlauf; ob es in Store-Ausgaben bleibt oder entfernt wird, ist noch nicht entschieden |
 | ft8_lib | https://github.com/kgoba/ft8_lib.git | 9fec6ca (2.0 + 1 Commit) | MIT | FT8/FT4-Decoder (in `libpocketspectra` gelinkt) |
 | – KISS FFT | in ft8_lib, `fft` | – | BSD-3-Clause | FFT mit reeller Eingabe (fehlt in der Kopie von welle.io) |
 | Codec 2 | https://github.com/drowe67/codec2.git | 06d4c11 (1.2.0) | LGPL-2.1-only | Sprachsynthese für M17, Betriebsarten 3200 und 1600 (in `libpocketspectra` gelinkt) |
@@ -88,6 +88,7 @@ Die Quellbäume entsprechen dem Upstream-Stand der Tabelle, ohne diese Teile (Re
 - **download.mapsforge.org** für Offline-Straßenkarten, nur auf Wunsch des Nutzers.
 - **triq.org**: Die Signalanalyse (433 MHz) zeigt einen Link auf den Pulse-Viewer von rtl_433. Er öffnet sich nur, wenn du darauf tippst.
 - **adsbdb.com** für Flugzeugtyp, Kennzeichen, Route und Foto-Adresse (die Fotos lädt die App von der Adresse, die adsbdb.com nennt). Ausgeschaltet, bis du es auf der Flugseite einschaltest (Hinweis beim ersten Öffnen oder Schalter in der Radar-Ansicht). Dann werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs gesendet.
+- **planespotters.net** für ein Foto, wenn adsbdb.com keines hat (gleicher Schalter). Gesendet wird nur die 24-Bit-Adresse; die Fotos kommen von t.plnspttrs.net, mit Fotograf und Link zur Fotoseite, wie planespotters.net es verlangt.
 - **Projektseiten** unter Einstellungen → Über → „Lizenzen und Quellcode“ (Quellcode der App und Seiten der Komponenten): Der Browser öffnet sie nur, wenn du eine Adresse antippst.
 - **GitHub** (raw.githubusercontent.com, github.com), nur Testversion vom Branch `apk`: Update-Prüfung beim Start (abschaltbar) und auf Knopfdruck; gesendet wird nur die Anfrage mit der Kennung „PocketSpectra-Android“. Die Store-Ausgabe enthält das nicht.
 - **Eigenes Netz**: Suche nach rtl_tcp-Servern (DNS-SD `_rtl_tcp._tcp` und Port 1234 an den Adressen des eigenen privaten Netzes), einmal beim Start ohne Stick und auf Knopfdruck; nichts davon verlässt das lokale Netz.

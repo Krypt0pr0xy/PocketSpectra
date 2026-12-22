@@ -1,0 +1,2 @@
+• Numérique dans les fenêtres larges (tablette en paysage, portable) : spectre à gauche sur toute la hauteur, décodeurs à droite ; suit la taille de la fenêtre.
+• Linux : zoom avec Ctrl + / Ctrl − / Ctrl 0, extras plus larges.

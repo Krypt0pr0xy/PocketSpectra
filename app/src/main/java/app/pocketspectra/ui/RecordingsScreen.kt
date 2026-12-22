@@ -154,6 +154,10 @@ private fun RecordControls(fn: Function, rec: app.pocketspectra.sdr.RecState, pl
         Text(tr("Starte zuerst eine Funktion (Analog, Sensoren, DAB+, ADS-B …), dann kannst du sie hier aufnehmen."), color = TextDim, fontSize = Type.Body)
         return
     }
+    if (!Radio.rawRecordingAllowed(fn)) {
+        Text(tr("Wireless M-Bus wird nicht aufgenommen: ein Rohsignal enthielte die Zählernummern und Zählerstände."), color = TextDim, fontSize = Type.Body)
+        return
+    }
     val audioPossible = fn == Function.RADIO || fn == Function.DAB
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (audioPossible) {

@@ -1,0 +1,6 @@
+• New: NXDN48 and NXDN96 in digital voice.
+• New: tone signalling in the radio (NFM): DTMF, five-tone selcall (ZVEI, CCIR, EEA, EIA), dual tones.
+• dPMR: much more sensitive (about 10–12 dB instead of 19–21 dB).
+• CTCSS: a found tone holds through loud speech.
+• PMR446: search and dPMR channels on the whole band 446.0–446.2 MHz.
+Thanks to Raven!

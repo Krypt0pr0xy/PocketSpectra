@@ -1,0 +1,6 @@
+• Novo: NXDN48 e NXDN96 na voz digital.
+• Novo: sinais de tom no rádio (NFM): DTMF, chamada seletiva de cinco tons (ZVEI, CCIR, EEA, EIA), tons duplos.
+• dPMR: muito mais sensível (cerca de 10–12 dB em vez de 19–21 dB).
+• CTCSS: um tom detectado se mantém com voz alta.
+• PMR446: busca e canais dPMR em toda a faixa 446,0–446,2 MHz.
+Obrigado ao Raven!

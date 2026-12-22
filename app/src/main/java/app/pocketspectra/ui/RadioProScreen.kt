@@ -22,8 +22,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
@@ -65,6 +66,7 @@ fun RadioProScreen() {
     val sig by Radio.signal.collectAsState()
     val toneHeard by Radio.toneHeard.collectAsState()
     val cw by Radio.cw.collectAsState()
+    val toneSystems by Radio.toneSystems.collectAsState()
     val rec by Radio.rec.collectAsState()
     val rds by Radio.rds.collectAsState()
     val memories by Radio.memories.collectAsState()
@@ -127,6 +129,7 @@ fun RadioProScreen() {
                 }
             }
             if (a.demod == Demod.CW && cw.on) CwPanel(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, end = 6.dp, bottom = 28.dp), overlay = true)
+            if (active && a.demod == Demod.NFM && toneSystems.isNotEmpty()) ToneSignalsPanel(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, end = 6.dp, bottom = 28.dp), overlay = true)
             // top-right: zoom
             Row(Modifier.align(Alignment.TopEnd).padding(end = 4.dp, top = 26.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (active) MarkSpurButton(a.freq, app.pocketspectra.data.channelWidth(a.bandwidth))
@@ -160,7 +163,7 @@ fun RadioProScreen() {
                         FilledTonalIconButton(onClick = { Radio.tuneBy(a.step.toLong()) }) { Icon(Icons.Default.ChevronRight, tr("Frequenz hoch")) }
                         IconButton(onClick = { if (stored != null) memSheet = true else saveDialog = true }) {
                             Icon(
-                                if (stored != null) Icons.Default.Star else Icons.Default.StarBorder,
+                                if (stored != null) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                                 tr("Kanal speichern"),
                                 tint = if (stored != null) Warn else TextDim,
                             )
@@ -184,7 +187,7 @@ fun RadioProScreen() {
             }
             if (scan.running) ScanBar()
             PpmSuggestionCard()
-            val own by Radio.userPresets.collectAsState()
+            val own = Radio.userPresets.collectAsState().value.filter { it.decoder == null }
             Text(tr("Schnellwahl"), color = TextDim, fontSize = Type.Caption)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 (app.pocketspectra.data.BAND_PRESETS.filter { !it.hf || hfCapable() } + own).forEach { p ->
@@ -215,7 +218,10 @@ fun RadioProScreen() {
             )
             Slider(value = a.squelch, onValueChange = { Radio.setSquelch(it) }, valueRange = squelchRange(a.demod))
             if (a.demod != Demod.WFM) {
-                if (a.demod == Demod.NFM) ToneSquelchControls(compact = true)
+                if (a.demod == Demod.NFM) {
+                    ToneSquelchControls(compact = true)
+                    ToneSystemsChip()
+                }
                 if (a.demod in AFC_DEMODS) FilterChip(
                     selected = a.afc,
                     onClick = { Radio.setAfc(!a.afc) },

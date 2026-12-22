@@ -61,7 +61,7 @@ fun Dcf77Screen() {
             ScreenHeader(
                 icon = Icons.Default.Schedule,
                 title = "DCF77",
-                description = tr("Zeitzeichen der PTB (Mainflingen, 77,5 kHz): Uhrzeit, Datum, Ankündigungen. Erste Zeit nach 2–3 Minuten."),
+                description = tr("Zeitzeichen der PTB (Mainflingen, 77,5 kHz): Uhrzeit, Datum, Ankündigungen."),
                 running = active,
                 startLabel = tr("Empfangen"),
                 onStart = { Radio.startDcf77() },
@@ -126,7 +126,7 @@ private fun TimeCard(s: Dcf77State) {
                 )
                 s.phoneDiffMs?.let { d ->
                     Text(
-                        tr("Handy-Uhr gegenüber DCF77: {0} s (nur Anzeige, ±0,1 s)", "%+.1f".format(I18n.locale, -d / 1000.0)),
+                        tr("Geräteuhr gegenüber DCF77: {0} s (nur Anzeige, ±0,1 s)", "%+.1f".format(I18n.locale, -d / 1000.0)),
                         color = TextDim,
                         fontSize = Type.Caption,
                         lineHeight = 16.sp,
