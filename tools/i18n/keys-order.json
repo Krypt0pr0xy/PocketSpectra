@@ -7026,5 +7026,49 @@
 [
 "Die Ablage vom Kanalraster ist der Doppler der Satelliten und die Abweichung des Sticks. Inhalte werden nicht demoduliert.",
 "ui/IridiumScreen.kt:80"
+],
+[
+"Suche läuft · prüfe {0}",
+"ui/TetrapolScreen.kt:89"
+],
+[
+"Suche läuft · Fenster {0} von {1}",
+"ui/TetrapolScreen.kt:89"
+],
+[
+"Suche",
+"ui/TetrapolScreen.kt:125"
+],
+[
+"Schrittweise",
+"ui/TetrapolScreen.kt:126"
+],
+[
+"Sieht sich den Bereich im Spektrum an, prüft jeden Träger einmal mit dem Decoder und listet alle.",
+"ui/TetrapolScreen.kt:142"
+],
+[
+"Gefundene Träger ({0})",
+"ui/TetrapolScreen.kt:148"
+],
+[
+"{0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync",
+"ui/TetrapolScreen.kt:155"
+],
+[
+"{0} Fenster in {1} s, davon {2} Träger in Sync",
+"ui/TetrapolScreen.kt:156"
+],
+[
+"kein Tetrapol-Rahmen erkannt",
+"ui/TetrapolScreen.kt:280"
+],
+[
+"Träger in Sync, kein Rundsendekanal",
+"ui/TetrapolScreen.kt:281"
+],
+[
+"Steuerkanal, Kennung nicht bestätigt",
+"ui/TetrapolScreen.kt:282"
 ]
 ]

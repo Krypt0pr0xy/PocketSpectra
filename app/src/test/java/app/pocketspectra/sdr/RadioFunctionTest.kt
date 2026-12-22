@@ -18,6 +18,7 @@ import org.robolectric.annotation.Config
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import java.lang.reflect.Proxy
+import kotlin.math.abs
 
 /**
  * Function starts and stops against a fake engine ([FakeEngine]): what one function sets (mute,
@@ -1552,6 +1553,153 @@ class RadioFunctionTest {
             assertEquals("retuned by the search after leaving P25", 0, fake.count("analogTune"))
             assertEquals(false, Radio.p25Searching.value)
         } finally { fake.answers.remove("analogTune") }
+    }
+
+    /**
+     * A Tetrapol decoder record (jni.cpp tetrapolPoll): [cell] valid with a made-up identity (the
+     * test base station's: country 18, network 3, base network 7, cell 5/33), else none; [locked],
+     * [sysinfos], offset [errHz].
+     */
+    private fun tetrapolRecord(cell: Boolean, locked: Boolean, sysinfos: Long, errHz: Long): ByteArray =
+        listOf(
+            if (cell) 1 else 0, 0, 0, 0, 0, if (cell) 18 else -1, if (cell) 3 else -1, 1, 0, -1, if (cell) 7 else 0, 0, if (cell) 5 else 0, if (cell) 33 else 0,
+            -1, 0, 0, 0, 0, -1, -1, -1, -1, 0, 0, 0, -1, -1, 41,
+            if (locked) 50L else 0L, if (locked) 50L else 0L, sysinfos, 0L, 0L, 0L, 0L, 0L, 0L, 0L, if (locked) 1 else 0, if (sysinfos > 0) 1 else 0, "$errHz",
+        ).joinToString("\u001f").toByteArray(Charsets.ISO_8859_1)
+
+    /**
+     * The Tetrapol spectrum search through Radio, against the fake engine: the searches' spectrum
+     * of each window comes from a synthetic band ([SyntheticBand]: a control channel and a traffic
+     * channel off the raster, an unmodulated spur), the decoder's record from what is on the air
+     * where the search tuned the receiver. The whole band is set before the first window and given
+     * back at the end; every carrier is listed once with what the decoder said, the spur is not;
+     * afterwards the decoder stays on the control channel.
+     */
+    @Test fun tetrapolSpectrumSearchListsTheCarriers() {
+        val band = SyntheticBand(seed = 3)
+        val control = 380_233_700L
+        val traffic = 380_581_200L
+        band.carriers += SyntheticBand.Carrier(control, SyntheticBand.Kind.GMSK, 28.0)
+        band.carriers += SyntheticBand.Carrier(traffic, SyntheticBand.Kind.GMSK, 14.0)
+        band.carriers += SyntheticBand.Carrier(380_700_000, SyntheticBand.Kind.CW, 25.0)
+        var centre = 0L
+        var tuned = 0L
+        var looks = 0
+        fake.answers["sampleRate"] = { 1_920_000 }
+        fake.answers["setHwFrequency"] = { a -> centre = a[0] as Long; null }
+        fake.answers["analogTune"] = { a ->
+            tuned = a[0] as Long
+            if (abs(tuned - centre) !in SCAN_HOLE_HZ..scanEdgeHz(1_920_000)) centre = tuned - 300_000
+            centre
+        }
+        fake.answers["searchSpectrumBegin"] = { ++looks }
+        fake.answers["searchSpectrumRead"] = { a ->
+            val (mean, max) = band.searchSpectrum(centre, SearchProfile.SHORT_DWELL_MS, a[0] as Int)
+            mean.copyInto(a[1] as FloatArray)
+            max.copyInto(a[2] as FloatArray)
+            1
+        }
+        fake.answers["tetrapolPoll"] = { _ ->
+            when {
+                abs(tuned - control) <= 1_500 -> tetrapolRecord(true, true, 2, control - tuned)
+                abs(tuned - traffic) <= 1_500 -> tetrapolRecord(false, true, 0, traffic - tuned)
+                else -> tetrapolRecord(false, false, 0, 0)
+            }
+        }
+        val timing = Radio.tetrapolCheckTiming
+        Radio.tetrapolCheckTiming = TetrapolCheckTiming(lockMs = 150, bchMs = 300, cellMs = 300, pollMs = 20)
+        try {
+            start(Function.TETRAPOL)
+            Radio.setTetrapolStepSearch(false)
+            Radio.tetrapol.clear()
+            fake.clear()
+            Radio.searchTetrapolChosen(380_000_000, 381_000_000)
+            val end = System.currentTimeMillis() + 60_000
+            pump(100)
+            while (Radio.tetrapolSearching.value && System.currentTimeMillis() < end) pump(50)
+            assertEquals("search ended", false, Radio.tetrapolSearching.value)
+            val calls = synchronized(fake.calls) { fake.calls.map { it.name to it.args.firstOrNull() } }
+            val whole = calls.indexOfFirst { it.first == "setTunerFilterWhole" && it.second == true }
+            val firstLook = calls.indexOfFirst { it.first == "setHwFrequency" }
+            assert(whole in 0 until firstLook) { "whole band not set before the first window" }
+            assertEquals("whole band given back", false, calls.last { it.first == "setTunerFilterWhole" }.second)
+            assertEquals("every window looked at once", planSearchWindows(380_000_000, 381_000_000, 1_920_000).size, looks)
+            val list = Radio.tetrapolCarriers.value
+            assertEquals(list.toString(), listOf(control, traffic), list.map { it.freqHz })
+            assertEquals(listOf(CarrierState.CONTROL, CarrierState.IN_SYNC), list.map { it.state })
+            assertEquals(7, list[0].info?.bnId)
+            assertEquals(33, list[0].info?.bsId)
+            assertEquals(true, Radio.tetrapolSearchProgress.value?.done)
+            assertEquals("stays on the control channel", control, Radio.tetrapolFreq.value)
+            assertEquals("decoder tuned there", control, calls.last { it.first == "analogTune" }.second)
+            // the cell was confirmed at the measured centre and again on the listed frequency: one
+            // entry in «Gefundene Zellen», at the listed frequency (a tap tunes there)
+            pump(TetrapolRunner.POLL_MS + 300)
+            assertEquals(listOf(control), Radio.tetrapol.seen.value.map { it.tunedHz })
+        } finally {
+            Radio.tetrapolCheckTiming = timing
+            listOf("sampleRate", "setHwFrequency", "analogTune", "searchSpectrumBegin", "searchSpectrumRead", "tetrapolPoll").forEach { fake.answers.remove(it) }
+        }
+    }
+
+    /** The step-by-step search stays reachable: with it chosen, the search tunes raster steps and looks at no spectrum. */
+    @Test fun tetrapolStepSearchStaysReachable() {
+        fake.answers["sampleRate"] = { 1_920_000 }
+        try {
+            start(Function.TETRAPOL)
+            Radio.setTetrapolStepSearch(true)
+            fake.clear()
+            Radio.searchTetrapolChosen(380_000_000, 381_000_000)
+            pump(300)
+            assert(fake.count("analogTune") > 0) { "no step tuned" }
+            assertEquals(0, fake.count("searchSpectrumBegin"))
+        } finally {
+            Radio.setTetrapolStepSearch(false)
+            fake.answers.remove("sampleRate")
+        }
+    }
+
+    /**
+     * Playing back a recording the engine keeps the recording's centre, so the windows of the
+     * spectrum search would not move it: the search goes step by step, and the screen shows no
+     * list or progress of an earlier spectrum search.
+     */
+    @Test fun tetrapolSearchDuringPlaybackGoesStepByStep() {
+        fake.answers["sampleRate"] = { 1_920_000 }
+        try {
+            start(Function.TETRAPOL)
+            set(Radio, "_tetrapolCarriers", listOf(FoundCarrier<TetrapolCell>(380_100_000, 380_100_000, 20f, CarrierState.IN_SYNC)))
+            set(Radio, "_tetrapolSearchProgress", CarrierSearchProgress(3, 3, done = true))
+            set(Radio, "_playback", app.pocketspectra.data.Recording(java.io.File("PS_TETRAPOL_380000000_1920000_380000000_20261215-120000.cu8")))
+            fake.clear()
+            Radio.searchTetrapolSpectrum(380_000_000, 381_000_000)
+            pump(300)
+            assertEquals(0, fake.count("searchSpectrumBegin") + fake.count("setHwFrequency"))
+            assert(fake.count("analogTune") > 0) { "no step tuned" }
+            assertEquals(false, Radio.tetrapolSearchSpectrum.value)
+            assertEquals(emptyList<FoundCarrier<TetrapolCell>>(), Radio.tetrapolCarriers.value)
+            assertEquals(null, Radio.tetrapolSearchProgress.value)
+        } finally {
+            set(Radio, "_playback", null)
+            fake.answers.remove("sampleRate")
+        }
+    }
+
+    /** Leaving Tetrapol while the spectrum search waits for a window: it neither retunes nor starts its decoder again. */
+    @Test fun tetrapolSpectrumSearchStopsWithTheFunction() {
+        fake.answers["sampleRate"] = { 1_920_000 }
+        try {
+            start(Function.TETRAPOL)
+            Radio.searchTetrapolSpectrum(380_000_000, 381_000_000)
+            pump(100)
+            assert(fake.count("searchSpectrumBegin") > 0) { "no window asked for" }
+            start(Function.RADIO)
+            fake.clear()
+            pump(1_000)
+            assertEquals("Tetrapol decoder started after leaving Tetrapol", 0, fake.count("setTetrapolDecoder").let { n -> if (fake.last("setTetrapolDecoder") == true) n else 0 })
+            assertEquals("retuned by the search after leaving Tetrapol", 0, fake.count("setHwFrequency") + fake.count("analogTune"))
+            assertEquals(false, Radio.tetrapolSearching.value)
+        } finally { fake.answers.remove("sampleRate") }
     }
 
     private fun stickOpened() { Radio.javaClass.getDeclaredMethod("onOpened").apply { isAccessible = true }.invoke(Radio); idle() }
