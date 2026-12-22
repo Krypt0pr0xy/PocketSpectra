@@ -101,5 +101,5 @@ jobs:
           java-version: "21"
           cache: gradle
       - name: Tests der Linux-Ausgabe
-        # desktop/ has no gradle.properties of its own: the same memory as the app build
-        run: cd desktop && ../gradlew --no-daemon -p . -Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx3g test
+        # Gradle's 4 GB come from desktop/gradle.properties (also for scripts/build-linux.sh); the Kotlin daemon gets 3 GB here
+        run: cd desktop && ../gradlew --no-daemon -p . -Pkotlin.daemon.jvmargs=-Xmx3g test
