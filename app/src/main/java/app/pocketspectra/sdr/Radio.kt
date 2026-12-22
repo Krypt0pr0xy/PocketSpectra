@@ -1067,7 +1067,12 @@ object Radio : UsbConnector.Listener {
         if (f == Function.DCF77) null else frequencyOf(f)
     }
 
-    /** The frequency [f] receives on (or would, started now); shown above the digital decoders. */
+    /**
+     * The frequency of [f] (the one it receives on, or would, started now) as the user sets it;
+     * shown above the digital decoders, where the keypad and the spectrum tune it again. Fax: the
+     * assigned frequency of the station lists, RTTY: the centre between the tones; both receive
+     * in USB below it (FaxStations.dialHz, RttyStations.dialHz).
+     */
     fun frequencyOf(f: Function): Long? = when (f) {
         Function.IDLE, Function.RADIO -> _analog.value.freq
         Function.DAB -> _dab.value.let { d -> (d.current?.channel ?: d.channel).let { ch -> DAB_CHANNELS.firstOrNull { it.first == ch }?.second } }
@@ -1076,8 +1081,8 @@ object Radio : UsbConnector.Listener {
         Function.ADSB -> 1_090_000_000L
         Function.PAGER -> _pagerFreq.value
         Function.SSTV -> _sstvFreq.value
-        Function.FAX -> FaxStations.dialHz(_faxFreq.value)
-        Function.RTTY -> RttyStations.dialHz(_rtty.value.freq)
+        Function.FAX -> _faxFreq.value
+        Function.RTTY -> _rtty.value.freq
         Function.DCF77 -> DCF77_HZ
         Function.WXSAT -> wxTarget?.freq ?: 137_500_000L
         Function.LRPT -> wxTarget?.freq ?: 137_900_000L

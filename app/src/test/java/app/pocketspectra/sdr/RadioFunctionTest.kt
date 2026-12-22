@@ -71,6 +71,27 @@ class RadioFunctionTest {
         if (Radio.settings.value.gainMode != GainMode.APP) Radio.updateSettings { it.copy(gainMode = GainMode.APP) }
     }
 
+    /**
+     * The frequency above the digital decoders, its keypad and a drag in its spectrum tune what
+     * is shown: tuning to the shown frequency leaves the decoder where it was. Fax shows the
+     * assigned frequency and RTTY the centre between the tones, as their station lists do; both
+     * receive 1.9 kHz and 1 kHz below in USB.
+     */
+    @Test fun digitalFrameTunesWhatItShows() {
+        Radio.setFax(7_880_000L)
+        Radio.setRtty(Radio.rttySettings.value.copy(freq = 10_100_800L))
+        for (id in listOf("FAX", "RTTY", "SSTV", "FT8")) {
+            val m = app.pocketspectra.ui.digitalMode(id)!!
+            val shown = Radio.frequencyOf(m.main)!!
+            m.tune!!(shown)
+            assertEquals(id, shown, Radio.frequencyOf(m.main))
+        }
+        assertEquals(7_880_000L, Radio.faxFreq.value)
+        assertEquals(10_100_800L, Radio.rttySettings.value.freq)
+        assertEquals(7_880_000L, Radio.frequencyOf(Function.FAX))
+        assertEquals(10_100_800L, Radio.frequencyOf(Function.RTTY))
+    }
+
     /** The automatic interference filter as it was before the test: no test depends on its default or changes it for the next. */
     private var filterBefore = false
 

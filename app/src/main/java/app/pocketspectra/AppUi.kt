@@ -103,6 +103,15 @@ private fun tabs(favorites: List<String>): List<Tab> = buildList {
     }
     add(Tab(TAB_EXTRAS, tr("Extras"), Icons.Default.Build, emptySet()))
 }
+/**
+ * Where the tab [key] goes when it is no longer in the navigation (its favourite was taken out):
+ * an analog band to Analog, a decoder to Digital with that decoder (second), else Analog.
+ */
+internal fun fallbackTab(key: String): Pair<String, String?> = when {
+    key.startsWith(TAB_FAV + "band:") -> TAB_ANALOG to null
+    key.startsWith(TAB_FAV) -> TAB_DIGITAL to key.removePrefix(TAB_FAV).takeIf { app.pocketspectra.ui.digitalMode(it) != null }
+    else -> TAB_ANALOG to null
+}
 private const val TAB_ANALOG = "analog"
 private const val TAB_DIGITAL = "digital"
 private const val TAB_FAV = "fav:"
@@ -128,8 +137,17 @@ internal fun App() {
     }.collectAsState()
     var tabKey by rememberSaveable { mutableStateOf(Radio.prefs.mainView) }
     val tabs = tabs(favorites)
-    // a favourite taken out of the navigation: back to Digital
-    val tab = tabs.firstOrNull { it.key == tabKey }?.key ?: if (tabKey.startsWith(TAB_FAV)) TAB_DIGITAL else TAB_ANALOG
+    // a favourite taken out of the navigation: back to its area
+    val tab = tabs.firstOrNull { it.key == tabKey }?.key ?: fallbackTab(tabKey).first
+    LaunchedEffect(tab, tabKey) {
+        if (tab != tabKey) {
+            // Digital shows the decoder that was open; the way back is kept, so starring it again
+            // later does not jump to its tab
+            fallbackTab(tabKey).second?.let { app.pocketspectra.ui.DigitalNav.select(it) }
+            tabKey = tab
+            Radio.prefs.mainView = tab
+        }
+    }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var intro by rememberSaveable { mutableStateOf(!Radio.prefs.onboardingDone) }
     var lastExit by remember { mutableStateOf(Diagnostics.unseenAbnormalExit()) }
