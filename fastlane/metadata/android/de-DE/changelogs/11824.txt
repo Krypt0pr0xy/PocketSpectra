@@ -1,0 +1,6 @@
+• Neu: NXDN48 und NXDN96 im digitalen Sprechfunk.
+• Neu: Tonsignale im Radio (NFM): DTMF, Fünftonruf (ZVEI, CCIR, EEA, EIA), Doppeltöne.
+• dPMR: viel empfindlicher (etwa 10–12 dB statt 19–21 dB).
+• CTCSS: ein erkannter Ton hält auch bei lauter Sprache.
+• PMR446: Suche und dPMR-Kanäle auf dem ganzen Band 446,0–446,2 MHz.
+Danke an Raven!

@@ -47,6 +47,9 @@ class RadioFunctionTest {
         Function.AIS to { Radio.startAis() }, Function.ACARS to { Radio.startAcars() }, Function.ISM to { Radio.startIsm() },
         Function.ADSB to { Radio.startAdsb() }, Function.TETRAPOL to { Radio.startTetrapol() },
         Function.P25 to { Radio.startP25() }, Function.MPT1327 to { Radio.startMpt1327() },
+        Function.HDLC4800 to { Radio.startHdlc4800() },
+        Function.WMBUS to { Radio.startWmbus() },
+        Function.IRIDIUM to { Radio.startIridium() },
     )
 
     private fun start(f: Function) { starts.getValue(f)(); idle(); assertEquals(f, Radio.function.value) }
@@ -142,6 +145,41 @@ class RadioFunctionTest {
      * hard-clipping band: 20 dB down at once), a retune across 24 MHz with direct sampling on
      * switches it off and on again, and a manual gain is left alone.
      */
+    /**
+     * A new APRS frequency while it runs (keypad, tapping or dragging in the spectrum) only retunes
+     * the receiver: the decoder is not started again (a restart of multimon-ng per drag step lost
+     * frames). 1200 Bd on CB uses the 10 kHz raster's width.
+     */
+    @Test fun aprsRetuneKeepsTheDecoder() {
+        val before = Radio.aprsFreq.value to Radio.aprsBaud.value
+        try {
+            Radio.setAprsBaud(9600)  // the engine's own decoder: its start shows as setPacketDecoder(true)
+            Radio.setAprsFreq(432_500_000)
+            start(Function.APRS)
+            val starts = fake.count("setPacketDecoder")
+            val demods = fake.count("setDemod")
+            for (k in 0 until 10) Radio.setAprsFreq(432_500_000L + k * 1_000)
+            assertEquals("no decoder restart while tuning", starts, fake.count("setPacketDecoder"))
+            assertEquals("the receiver's filters are not rebuilt while the width stays", demods, fake.count("setDemod"))
+            assertEquals(432_509_000L, fake.last("analogTune"))
+            assertEquals(20_000, fake.calls.last { it.name == "setDemod" }.args[1])
+            Radio.setAprsBaud(1200)
+            Radio.setAprsFreq(27_235_000)
+            assertEquals(27_235_000L, fake.last("analogTune"))
+            assertEquals("CB: 10 kHz raster", 10_000, fake.calls.last { it.name == "setDemod" }.args[1])
+            val atCb = fake.count("setDemod")
+            Radio.setAprsFreq(27_245_000)
+            assertEquals("CB 24 -> 25: same width, no rebuild", atCb, fake.count("setDemod"))
+            Radio.setAprsFreq(144_800_000)
+            assertEquals(12_500, fake.calls.last { it.name == "setDemod" }.args[1])
+            assertEquals("out of CB: one rebuild for the new width", atCb + 1, fake.count("setDemod"))
+        } finally {
+            Radio.stop(); idle()
+            Radio.setAprsBaud(before.second)
+            Radio.setAprsFreq(before.first)
+        }
+    }
+
     @Test fun gainControlFollowsTheReceiver() {
         set(Radio, "_device", DeviceState.Connected("fake", r820t))
         deviceKey.set(Radio, null)  // no stored gain (another test may have left its stick)
@@ -552,6 +590,44 @@ class RadioFunctionTest {
     }
 
     /**
+     * The engine's lowest stick centre for an R820T/R828D (its PLL does not lock below it) reaches
+     * the radio screen: the warning shows only with the centre below it, not while direct sampling
+     * takes over below 24 MHz, and not when the engine knows no limit (an older answer of two values).
+     */
+    @Test fun tunerLowestCentre() {
+        fake.answers["tunerFilter"] = { intArrayOf(-2, 0, 25_981_500, 25_313_500) }  // rtl_tcp, R820T at 1.92 MS/s
+        fake.answers["sampleRate"] = { 1_920_000 }
+        try {
+            start(Function.RADIO)
+            pump(400)
+            val v = Radio.tunerFilter.value!!
+            assertEquals(TunerFilter(-2, 0, 25_981_500, 25_313_500), v)
+            assert(v.deadAt(25_700_000, directSampling = false)) { "centre 25.7 MHz is below the limit" }
+            assert(!v.deadAt(25_981_500, directSampling = false) && !v.deadAt(27_115_000, directSampling = false)) { "at and above the limit" }
+            assert(!v.deadAt(20_000_000, directSampling = true)) { "direct sampling below 24 MHz" }
+            assert(v.deadAt(25_000_000, directSampling = true)) { "direct sampling is not used from 24 MHz up" }
+            assert(!v.deadAt(0, directSampling = false)) { "no centre yet" }
+            assert(!TunerFilter(-2, 0).deadAt(25_700_000, directSampling = false)) { "no limit known" }
+            // switching the tuner filter on can move the stick centre in the engine (a higher limit):
+            // the screen's centre follows at once, also through Fokus
+            val before = Radio.settings.value.tunerFilter
+            fake.answers["centerFrequency"] = { 26_206_500L }
+            Radio.updateSettings { it.copy(tunerFilter = !before) }
+            assertEquals(26_206_500L, Radio.analog.value.center)
+            fake.answers["centerFrequency"] = { 25_981_500L }
+            fake.answers["analogTune"] = { 25_981_500L }  // Fokus also retunes the radio on its new input
+            Radio.setFocus(!Radio.focus.value)
+            assertEquals(25_981_500L, Radio.analog.value.center)
+            Radio.setFocus(!Radio.focus.value)
+            Radio.updateSettings { it.copy(tunerFilter = before) }
+        } finally {
+            fake.answers.remove("centerFrequency"); fake.answers.remove("analogTune")
+            listOf("tunerFilter", "sampleRate").forEach { fake.answers.remove(it) }
+            Radio.stop(); idle()
+        }
+    }
+
+    /**
      * "Fokus" changes the sample rate (and with it the filter width): one acquisition per switch,
      * also when the engine's new width is seen a poll after the new rate; what is stored then is
      * the result, under the same key.
@@ -773,7 +849,7 @@ class RadioFunctionTest {
     /** A settings change (gain, ppm …) keeps the AFC the function set, whatever the radio's switch says. */
     @Test fun settingsChangeKeepsTheAfcOfTheFunction() {
         Radio.setAfc(true)
-        val expected = mapOf(Function.DCF77 to false, Function.VDL2 to false, Function.TETRA to false, Function.TETRAPOL to false, Function.P25 to false, Function.MPT1327 to false, Function.SONDE to true, Function.RADIO to true)
+        val expected = mapOf(Function.DCF77 to false, Function.VDL2 to false, Function.TETRA to false, Function.TETRAPOL to false, Function.P25 to false, Function.MPT1327 to false, Function.HDLC4800 to false, Function.SONDE to true, Function.RADIO to true)
         for ((f, afc) in expected) {
             start(f)
             Radio.updateSettings { it.copy(gain = it.gain) }
@@ -794,6 +870,356 @@ class RadioFunctionTest {
         start(Function.RADIO)
         assertEquals(true, fake.last("setCwDecoder"))
         Radio.setCwDecode(false)
+    }
+
+    /**
+     * Tone signalling runs only in the radio's NFM: a new frequency stops the decoders at once and
+     * starts them anew once it stays; another demodulator, another function and a stop end them,
+     * and no process is left behind.
+     */
+    @Test fun toneSignalsFollowTheRadio() {
+        val before = Radio.toneSignals
+        val tools = java.util.Collections.synchronizedList(mutableListOf<FakeToneTool>())
+        val two = setOf(ToneSystem.DTMF, ToneSystem.ZVEI1)
+        // n processes made, and taken over: they come up before the runner commits them
+        fun waitFor(n: Int) {
+            val end = System.currentTimeMillis() + 5_000
+            while ((tools.size < n || Radio.toneSignals.runningSystems() == null) && System.currentTimeMillis() < end) Thread.sleep(5)
+            assertEquals(n, tools.size)
+        }
+        fun allStopped() = synchronized(tools) { tools.all { it.stopped } }
+        Radio.toneSignals = ToneSignalRunner { FakeToneTool().also { tools += it } }
+        try {
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            Radio.setToneSystems(two)
+            waitFor(2)
+            val f = Radio.analog.value.freq
+            assert(Radio.toneSignals.isRunning(f, two))
+            Radio.tune(f + 12_500)
+            assert(allStopped()) { "a new frequency stops the decoders at once" }
+            waitFor(4)
+            assert(Radio.toneSignals.isRunning(f + 12_500, two))
+            Radio.setDemod(Demod.AM)
+            assert(allStopped()) { "AM: no tone signalling" }
+            Thread.sleep(600)
+            assertEquals(4, tools.size)
+            Radio.setDemod(Demod.NFM)
+            waitFor(6)
+            start(Function.DCF77)
+            assert(allStopped()) { "another function ends them" }
+            start(Function.RADIO)
+            Radio.setDemod(Demod.NFM)
+            waitFor(8)
+            Radio.stop(); idle()
+            assert(allStopped()) { "a stop ends them" }
+            Thread.sleep(600)
+            assertEquals(8, tools.size)
+            @Suppress("UNCHECKED_CAST")
+            assertEquals(0, (fake.last("setPcmTaps") as Array<String>).size)
+        } finally {
+            Radio.setToneSystems(emptySet())
+            Radio.toneSignals = before
+        }
+    }
+
+    /**
+     * Selcall/DTMF squelch: with a code set, the NFM speaker is closed until the own call is
+     * decoded, then open; another channel closes it again, and it is open (off) in another
+     * function, after Stop and without a code. The address is made up.
+     */
+    @Test fun toneCallSquelchFollowsTheRadio() {
+        val before = Radio.toneSignals
+        val tools = java.util.Collections.synchronizedList(mutableListOf<FakeToneTool>())
+        fun waitFor(n: Int) {
+            val end = System.currentTimeMillis() + 5_000
+            while ((tools.size < n || Radio.toneSignals.runningSystems() == null) && System.currentTimeMillis() < end) Thread.sleep(5)
+            assertEquals(n, tools.size)
+        }
+        fun closed() = fake.last("setCallSquelch") as Boolean
+        fake.answers["squelchOpen"] = { true }
+        fake.answers["scanDetect"] = { floatArrayOf(1f, 1f, 1f, 0f) }  // a carrier
+        Radio.toneSignals = ToneSignalRunner { FakeToneTool().also { tools += it } }
+        try {
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            Radio.setToneSystems(setOf(ToneSystem.ZVEI1))
+            assertEquals(false, closed())  // no code: the speaker is not touched
+            Radio.setToneCall("12245")
+            assert(closed()) { "a code closes the speaker" }
+            waitFor(1)
+            tools[0].line("ZVEI1: 54321")
+            assert(closed()) { "another address" }
+            assertEquals(ToneCallState.WAITING, Radio.toneCallState.value)
+            tools[0].line("ZVEI1: 12E45")
+            assert(!closed()) { "the own call opens it" }
+            assertEquals(ToneCallState.OPEN, Radio.toneCallState.value)
+
+            val f = Radio.analog.value.freq
+            Radio.tune(f + 12_500)
+            assert(closed()) { "another channel closes it" }
+            assertEquals(ToneCallState.WAITING, Radio.toneCallState.value)
+            waitFor(2)
+            tools[1].line("ZVEI1: 12E45")
+            assert(!closed())
+
+            start(Function.DCF77)
+            assert(!closed()) { "only the radio has it" }
+            start(Function.RADIO)
+            Radio.setDemod(Demod.NFM)
+            assert(closed()) { "a new start waits for the call again" }
+            Radio.setDemod(Demod.AM)
+            assert(!closed()) { "NFM only" }
+            Radio.setDemod(Demod.NFM)
+            assert(closed())
+            Radio.setToneCall("")
+            assert(!closed()) { "no code: off" }
+            Radio.setToneCall("12245")
+            Radio.stop(); idle()
+            assert(!closed()) { "Stop leaves it open" }
+        } finally {
+            Radio.setToneCall("")
+            Radio.setToneSystems(emptySet())
+            Radio.toneSignals = before
+            fake.answers.remove("squelchOpen")
+            fake.answers.remove("scanDetect")
+        }
+    }
+
+    /** Runs [body] in the radio (NFM) with stand-in tone decoders for [systems] and the call code [code]. */
+    private fun withCallSquelch(systems: Set<ToneSystem>, code: String, body: (tools: MutableList<FakeToneTool>, waitFor: (Int) -> Unit) -> Unit) {
+        val before = Radio.toneSignals
+        val tools = java.util.Collections.synchronizedList(mutableListOf<FakeToneTool>())
+        fun waitFor(n: Int) {
+            val end = System.currentTimeMillis() + 5_000
+            while ((tools.size < n || Radio.toneSignals.runningSystems() == null) && System.currentTimeMillis() < end) Thread.sleep(5)
+            assertEquals(n, tools.size)
+        }
+        var now = 0L  // the runner's clock: moved past its guard after a new channel
+        // restarts of an ended multimon-ng (#112) run at once instead of after 1, 3 and 10 s
+        Radio.toneSignals = ToneSignalRunner({ now += 1_000; now }, { _, task -> kotlin.concurrent.thread(isDaemon = true) { task() } }) { FakeToneTool().also { tools += it } }
+        try {
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            Radio.setToneSystems(systems)
+            Radio.setToneCall(code)
+            body(tools, ::waitFor)
+        } finally {
+            Radio.setToneCall("")
+            Radio.setToneSystems(emptySet())
+            Radio.toneSignals = before
+            Radio.callClock = { System.nanoTime() / 1_000_000 }
+            Radio.toneRestartMs = 300
+            fake.answers.remove("squelchOpen")
+            fake.answers.remove("scanDetect")
+        }
+    }
+
+    /** Waits (the signal poll runs every 150 ms) until the call squelch is in [want]. */
+    private fun waitCall(want: ToneCallState) {
+        val end = System.currentTimeMillis() + 3_000
+        while (Radio.toneCallState.value != want && System.currentTimeMillis() < end) Thread.sleep(10)
+        assertEquals(want, Radio.toneCallState.value)
+        Thread.sleep(200)  // and the engine got it from the poll
+        assertEquals(want == ToneCallState.WAITING, fake.last("setCallSquelch"))
+    }
+
+    /**
+     * The call squelch does not close the speaker when nothing could open it: only the dual tones
+     * chosen, a code none of the chosen systems decodes, or a decoder that failed. Made-up codes.
+     */
+    @Test fun toneCallSquelchStaysOpenWhenItCannotWork() {
+        withCallSquelch(setOf(ToneSystem.DUALTONE), "12345") { _, _ -> waitCall(ToneCallState.NO_MATCH) }
+        withCallSquelch(setOf(ToneSystem.ZVEI1), "*12") { _, _ -> waitCall(ToneCallState.NO_MATCH) }
+        withCallSquelch(setOf(ToneSystem.DTMF), "E12") { _, _ -> waitCall(ToneCallState.NO_MATCH) }
+        withCallSquelch(setOf(ToneSystem.DTMF, ToneSystem.ZVEI1), "*12") { _, _ -> waitCall(ToneCallState.WAITING) }
+        withCallSquelch(setOf(ToneSystem.ZVEI1), "12345") { tools, waitFor ->
+            waitFor(1)
+            waitCall(ToneCallState.WAITING)
+            // the error stands only once the restarts are used up
+            for (i in 0..TONE_RESTART_DELAYS_MS.size) {
+                waitFor(i + 1)
+                tools[i].exit("multimon hat sich beendet (Code 139)")
+                if (i < TONE_RESTART_DELAYS_MS.size) assertEquals(ToneCallState.WAITING, Radio.toneCallState.value)
+            }
+            waitCall(ToneCallState.NO_DECODER)
+            Radio.setToneSystems(setOf(ToneSystem.ZVEI2))  // new decoders: armed again
+            waitFor(TONE_RESTART_DELAYS_MS.size + 2)
+            waitCall(ToneCallState.WAITING)
+        }
+    }
+
+    /**
+     * Through the signal poll: the call opens on its channel and closes 2 s after the carrier
+     * ended; with the level squelch set its carrier counts (a weak station the detector does not
+     * call present stays open); a clear carrier without speech closes it after 30 s.
+     */
+    @Test fun toneCallSquelchClosesAtTheEndOfTheCarrier() {
+        var clk = 0L
+        Radio.callClock = { clk }
+        var present = true
+        var modulated = true
+        var level = true
+        fake.answers["scanDetect"] = { floatArrayOf(1f, if (present) 1f else 0f, if (modulated) 1f else 0f, 0f) }
+        fake.answers["squelchOpen"] = { level }
+        val squelchBefore = Radio.analog.value.squelch
+        withCallSquelch(setOf(ToneSystem.ZVEI1), "12345") { tools, waitFor ->
+            waitFor(1)
+            tools[0].line("ZVEI1: 12345")
+            waitCall(ToneCallState.OPEN)
+            present = false  // squelch off: the detector decides
+            clk += CALL_HANG_MS - 100
+            Thread.sleep(400)
+            assertEquals(ToneCallState.OPEN, Radio.toneCallState.value)
+            clk += 200
+            waitCall(ToneCallState.WAITING)
+
+            Radio.setSquelch(-60f)  // level squelch set: a weak station it passes keeps it open
+            tools[0].line("ZVEI1: 12345")
+            waitCall(ToneCallState.OPEN)
+            clk += 10_000
+            Thread.sleep(400)
+            assertEquals(ToneCallState.OPEN, Radio.toneCallState.value)
+            level = false
+            Thread.sleep(400)
+            clk += CALL_HANG_MS
+            waitCall(ToneCallState.WAITING)
+
+            level = true; present = true; modulated = false  // a steady carrier without speech
+            tools[0].line("ZVEI1: 12345")
+            waitCall(ToneCallState.OPEN)
+            Thread.sleep(400)
+            clk += CALL_IDLE_MS
+            waitCall(ToneCallState.WAITING)
+        }
+        Radio.setSquelch(squelchBefore)
+    }
+
+    /** The scanner: moving on closes it, the call on the channel listened to opens it, and it stays open when the scan stops there. */
+    @Test fun toneCallSquelchFollowsTheScanner() {
+        fake.answers["squelchOpen"] = { true }
+        fake.answers["scanDetect"] = { floatArrayOf(1f, 1f, 1f, 0f) }
+        withCallSquelch(setOf(ToneSystem.ZVEI1), "12345") { tools, waitFor ->
+            waitFor(1)
+            Radio.toneRestartMs = 600_000
+            scanHost.onWindow(0)
+            scanHost.onListen(ScanChannel(446_006_250, Demod.NFM, 12_500, ""), 0)
+            waitCall(ToneCallState.WAITING)
+            tools[0].line("ZVEI1: 12345")
+            waitCall(ToneCallState.OPEN)
+            scanHost.onWindow(0)  // the stick moves on
+            waitCall(ToneCallState.WAITING)
+            scanHost.onListen(ScanChannel(446_006_250, Demod.NFM, 12_500, ""), 0)
+            waitCall(ToneCallState.WAITING)  // the same channel again: a new transmission waits for its call
+            tools[0].line("ZVEI1: 12345")
+            waitCall(ToneCallState.OPEN)
+            scanHost.onListen(ScanChannel(446_018_750, Demod.NFM, 12_500, ""), 0)
+            waitCall(ToneCallState.WAITING)  // another channel
+            tools[0].line("ZVEI1: 12345")
+            waitCall(ToneCallState.OPEN)
+            scanHost.onScanStopped()  // the scan ends on this channel: the call goes on
+            waitCall(ToneCallState.OPEN)
+            assertEquals(1, tools.size)
+        }
+    }
+
+    /** The tone heard in the last run is not shown on the next start: the poll fills it from the new station. */
+    @Test fun heardToneIsClearedOnAStart() {
+        fake.answers["toneHeard"] = { intArrayOf(-1, 0) }  // the engine: nothing heard yet
+        Radio.setDemod(Demod.NFM)
+        start(Function.RADIO)
+        set(Radio, "_toneHeard", ToneHeard(3, 0))  // 74.4 Hz, heard before
+        Radio.stop(); idle()
+        assertEquals(ToneHeard(), Radio.toneHeard.value)
+        set(Radio, "_toneHeard", ToneHeard(3, 0))
+        start(Function.RADIO)
+        assertEquals(ToneHeard(), Radio.toneHeard.value)
+        fake.answers.remove("toneHeard")
+    }
+
+    private val scanHost get() = Radio::class.java.getDeclaredField("scanHost").apply { isAccessible = true }.get(Radio) as Scanner.Host
+
+    /**
+     * The scanner moving on while the tone decoders are coming up (their start has passed its wait):
+     * the start is thrown away, nothing takes the tap and nothing is put down for the channel left.
+     */
+    @Test fun toneSignalsStartLosesAgainstTheScannerMovingOn() {
+        val before = Radio.toneSignals
+        val tools = java.util.Collections.synchronizedList(mutableListOf<FakeToneTool>())
+        val inStart = java.util.concurrent.CountDownLatch(1)
+        val go = java.util.concurrent.CountDownLatch(1)
+        Radio.toneSignals = ToneSignalRunner {
+            FakeToneTool().also { t -> t.beforeStart = { inStart.countDown(); go.await(5, java.util.concurrent.TimeUnit.SECONDS) }; tools += t }
+        }
+        try {
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            Radio.setToneSystems(setOf(ToneSystem.DTMF))
+            assert(inStart.await(5, java.util.concurrent.TimeUnit.SECONDS)) { "the start did not come" }
+            scanHost.onWindow(Radio.analog.value.center)
+            go.countDown()
+            Thread.sleep(500)
+            assertEquals(null, Radio.toneSignals.runningSystems())
+            assert(synchronized(tools) { tools.all { it.stopped } })
+            assert(synchronized(fake.calls) { fake.calls.filter { it.name == "setPcmTaps" }.all { (it.args[0] as Array<*>).isEmpty() } }) { "a tap was set" }
+            tools[0].line("DTMF: 1")
+            assertEquals(0, Radio.toneSignals.log.value.size)
+        } finally {
+            go.countDown()
+            Radio.setToneSystems(emptySet())
+            Radio.toneSignals = before
+        }
+    }
+
+    /**
+     * Scanner: on a channel the decoders start without the 300 ms wait, keep running from channel
+     * to channel (no new process), put lines down for the channel heard and none between channels;
+     * after the scan they go on for the radio's channel.
+     */
+    @Test fun toneSignalsFollowTheScanner() {
+        val before = Radio.toneSignals
+        val tools = java.util.Collections.synchronizedList(mutableListOf<FakeToneTool>())
+        // n processes made, and taken over: they come up before the runner commits them
+        fun waitFor(n: Int) {
+            val end = System.currentTimeMillis() + 5_000
+            while ((tools.size < n || Radio.toneSignals.runningSystems() == null) && System.currentTimeMillis() < end) Thread.sleep(5)
+            assertEquals(n, tools.size)
+        }
+        var now = 0L  // the runner's clock: moved past its guard after each new channel
+        Radio.toneSignals = ToneSignalRunner({ now }) { FakeToneTool().also { tools += it } }
+        try {
+            Radio.setDemod(Demod.NFM)
+            start(Function.RADIO)
+            Radio.setToneSystems(setOf(ToneSystem.ZVEI1))
+            waitFor(1)
+            Radio.toneRestartMs = 600_000  // a start that waited would not come within this test
+            scanHost.onWindow(0)
+            scanHost.onListen(ScanChannel(446_006_250, Demod.NFM, 12_500, ""), 0)
+            now += 1_000
+            tools[0].line("ZVEI1: 12345")
+            scanHost.onWindow(0)
+            tools[0].line("ZVEI1: 99999")  // between channels: dropped
+            scanHost.onListen(ScanChannel(446_018_750, Demod.NFM, 12_500, ""), 0)
+            now += 1_000
+            tools[0].line("ZVEI1: 54321")
+            assertEquals(1, tools.size)
+            assertEquals(listOf("54321" to 446_018_750L, "12345" to 446_006_250L), Radio.toneSignals.log.value.map { it.text to it.freqHz })
+            // an AM channel ends them, the next NFM channel starts them at once: with the wait of a
+            // start by hand set to 10 minutes, they could not come otherwise
+            scanHost.onListen(ScanChannel(118_100_000, Demod.AM, 8_333, ""), 0)
+            assert(tools[0].stopped)
+            scanHost.onListen(ScanChannel(446_031_250, Demod.NFM, 12_500, ""), 0)
+            waitFor(2)
+            assert(Radio.toneSignals.isRunning(446_031_250, setOf(ToneSystem.ZVEI1)))
+            scanHost.onScanStopped()
+            assert(Radio.toneSignals.isRunning(Radio.analog.value.freq, setOf(ToneSystem.ZVEI1)))
+            assertEquals(2, tools.size)
+            Radio.clearToneLog()
+        } finally {
+            Radio.toneRestartMs = 300
+            Radio.setToneSystems(emptySet())
+            Radio.toneSignals = before
+        }
     }
 
     /** A call silences the radio; after a stop during the call the next start is audible again. */
@@ -871,7 +1297,7 @@ class RadioFunctionTest {
         val p = app.pocketspectra.data.BandPreset("POCSAG", "", 147_325_000, Demod.NFM, 12_500, custom = true, decoder = "PAGER")
         assertEquals(true, Radio.saveUserPreset(p))
         assertEquals("stored with its decoder", "PAGER", Radio.prefs.userPresets.single().decoder)
-        assertEquals("JSON keeps the decoder", p.copy(hf = false), app.pocketspectra.data.presetsFromJson(app.pocketspectra.data.presetsToJson(listOf(p))).single())
+        assertEquals("JSON keeps the decoder", p, app.pocketspectra.data.presetsFromJson(app.pocketspectra.data.presetsToJson(listOf(p))).single())
         assertEquals("old entries without decoder are analog", null, app.pocketspectra.data.presetsFromJson("""[{"name":"A","freq":145500000}]""").single().decoder)
         assertEquals("no analog band favourite", null, app.pocketspectra.ui.bandFavorite("band:POCSAG"))
         Radio.setPagerFreq(439_987_500)
@@ -1295,6 +1721,36 @@ class RadioFunctionTest {
         assertEquals(false, holdsFocus())
     }
 
+    /**
+     * D-12: NXDN48 and NXDN96 start the NXDN decoder at their rate with their channel filter (and
+     * only it: DMR and dPMR off), switching to DMR stops it; the channel scan bands follow the raster.
+     */
+    @Test fun nxdnModesStartTheirDecoder() {
+        val before = Radio.voiceMode.value
+        try {
+            for ((m, baud, filter) in listOf(Triple(VoiceMode.NXDN48, 2400, 8_000), Triple(VoiceMode.NXDN96, 4800, 12_500))) {
+                Radio.setVoiceMode(m)
+                start(Function.DIGIVOICE)
+                assertEquals(baud, fake.last("setNxdnDecoder"))
+                assertEquals(false, fake.last("setDmrDecoder"))
+                assertEquals(false, fake.last("setDpmrDecoder"))
+                val demod = synchronized(fake.calls) { fake.calls.last { it.name == "setDemod" } }
+                assertEquals(filter, demod.args[1])
+                assertEquals("NXDN speaks", true, holdsFocus())
+                val bands = Radio.voiceBands()
+                org.junit.Assert.assertTrue(bands.any { it.name == "70 cm" })
+                org.junit.Assert.assertTrue("${m.label}: ${bands.map { it.raster }}", bands.all { it.raster == m.raster })
+                Radio.stop(); idle()
+                assertEquals(0, fake.last("setNxdnDecoder"))
+            }
+            Radio.setVoiceMode(VoiceMode.DMR)
+            start(Function.DIGIVOICE)
+            assertEquals(0, fake.last("setNxdnDecoder"))
+            assertEquals(true, fake.last("setDmrDecoder"))
+            Radio.stop(); idle()
+        } finally { Radio.setVoiceMode(before) }
+    }
+
     /** playsSound follows the function, the voice mode and the listen switches (what a media service type must follow). */
     @Test fun playsSoundFollowsWhatPlays() {
         start(Function.PAGER)
@@ -1373,6 +1829,83 @@ class RadioFunctionTest {
             assertEquals(false, fake.last("setMpt1327Decoder"))
             assertEquals(false, fake.last("setAudioMuted"))
         } finally { fake.answers.remove("mpt1327Poll") }
+    }
+
+    /** The same for the HDLC 4800 recogniser; leaving it stops it. */
+    @Test fun failingHdlc4800PollRoundDoesNotEndTheLoop() {
+        var thrown = false
+        fake.answers["hdlc4800Poll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
+        try {
+            start(Function.HDLC4800)
+            assertEquals(true, fake.last("setHdlc4800Decoder"))
+            assertEquals(true, fake.last("setAudioMuted"))
+            pump(1_300)
+            assertEquals(true, fake.count("hdlc4800Poll") >= 2)
+            start(Function.RADIO)
+            assertEquals(false, fake.last("setHdlc4800Decoder"))
+            assertEquals(false, fake.last("setAudioMuted"))
+        } finally { fake.answers.remove("hdlc4800Poll") }
+    }
+
+    /** Wireless M-Bus: its own engine mode at 868.7 MHz (the channel 250 kHz above); a failing poll round does not end the loop; leaving it stops polling. */
+    @Test fun wmbusRunsInItsOwnModeAndKeepsPolling() {
+        var thrown = false
+        fake.answers["wmbusPoll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
+        try {
+            start(Function.WMBUS)
+            assertEquals(NativeSdr.MODE_WMBUS, fake.last("setMode"))
+            assertEquals(868_700_000L, fake.last("setHwFrequency"))
+            pump(1_300)
+            assertEquals(true, fake.count("wmbusPoll") >= 2)
+            start(Function.RADIO)
+            val n = fake.count("wmbusPoll")
+            pump(1_300)
+            assertEquals(n, fake.count("wmbusPoll"))
+        } finally { fake.answers.remove("wmbusPoll") }
+    }
+
+    /**
+     * Wireless M-Bus is never recorded raw: a recording would hold every meter's identity. The
+     * start is refused without touching the engine, and a raw recording of the function before is
+     * stopped when Wireless M-Bus starts.
+     */
+    @Test fun wmbusIsNeverRecordedRaw() {
+        fake.answers["recordIq"] = { true }
+        try {
+            start(Function.RADIO)
+            assertEquals(true, Radio.startRawRecording())
+            assertNotEquals(null, Radio.rec.value.raw)
+            start(Function.WMBUS)
+            assertEquals(null, Radio.rec.value.raw)
+            assertEquals("the recording of the radio was ended", null, fake.last("recordIq"))
+            val before = fake.count("recordIq")
+            assertEquals(false, Radio.rawRecordingAllowed())
+            assertEquals(false, Radio.startRawRecording())
+            assertEquals(null, Radio.rec.value.raw)
+            assertEquals("no recording asked of the engine", before, fake.count("recordIq"))
+            start(Function.RADIO)
+            assertEquals(true, Radio.rawRecordingAllowed())
+        } finally {
+            fake.answers.remove("recordIq")
+            Radio.stopRecordings()
+        }
+    }
+
+    /** Iridium: its own engine mode at 1625.5 MHz; a failing poll round does not end the loop; leaving it stops polling. */
+    @Test fun iridiumRunsInItsOwnModeAndKeepsPolling() {
+        var thrown = false
+        fake.answers["iridiumPoll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
+        try {
+            start(Function.IRIDIUM)
+            assertEquals(NativeSdr.MODE_IRIDIUM, fake.last("setMode"))
+            assertEquals(1_625_500_000L, fake.last("setHwFrequency"))
+            pump(1_300)
+            assertEquals(true, fake.count("iridiumPoll") >= 2)
+            start(Function.RADIO)
+            val n = fake.count("iridiumPoll")
+            pump(1_300)
+            assertEquals(n, fake.count("iridiumPoll"))
+        } finally { fake.answers.remove("iridiumPoll") }
     }
 
     /**

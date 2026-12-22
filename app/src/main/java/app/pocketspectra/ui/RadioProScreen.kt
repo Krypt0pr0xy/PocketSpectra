@@ -66,6 +66,7 @@ fun RadioProScreen() {
     val sig by Radio.signal.collectAsState()
     val toneHeard by Radio.toneHeard.collectAsState()
     val cw by Radio.cw.collectAsState()
+    val toneSystems by Radio.toneSystems.collectAsState()
     val rec by Radio.rec.collectAsState()
     val rds by Radio.rds.collectAsState()
     val memories by Radio.memories.collectAsState()
@@ -128,6 +129,7 @@ fun RadioProScreen() {
                 }
             }
             if (a.demod == Demod.CW && cw.on) CwPanel(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, end = 6.dp, bottom = 28.dp), overlay = true)
+            if (active && a.demod == Demod.NFM && toneSystems.isNotEmpty()) ToneSignalsPanel(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, end = 6.dp, bottom = 28.dp), overlay = true)
             // top-right: zoom
             Row(Modifier.align(Alignment.TopEnd).padding(end = 4.dp, top = 26.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (active) MarkSpurButton(a.freq, app.pocketspectra.data.channelWidth(a.bandwidth))
@@ -216,7 +218,10 @@ fun RadioProScreen() {
             )
             Slider(value = a.squelch, onValueChange = { Radio.setSquelch(it) }, valueRange = squelchRange(a.demod))
             if (a.demod != Demod.WFM) {
-                if (a.demod == Demod.NFM) ToneSquelchControls(compact = true)
+                if (a.demod == Demod.NFM) {
+                    ToneSquelchControls(compact = true)
+                    ToneSystemsChip()
+                }
                 if (a.demod in AFC_DEMODS) FilterChip(
                     selected = a.afc,
                     onClick = { Radio.setAfc(!a.afc) },

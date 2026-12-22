@@ -395,11 +395,15 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Strin
     val digital by app.pocketspectra.ui.DigitalNav.mode.collectAsState()
     val shownDigital = if (tab.startsWith(TAB_FAV) && !tab.startsWith(TAB_FAV + "band:")) tab.removePrefix(TAB_FAV) else if (tab == TAB_DIGITAL) digital else null
     val bandTabs = if (tab.startsWith(TAB_FAV + "band:")) setOf(tab) else emptySet()
-    val fullWidth = shownDigital == "ADSB" || shownDigital == "APRS" || ((tab == TAB_ANALOG || tab in bandTabs) && wide)
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    val fullWidth = shownDigital == "ADSB" || shownDigital == "APRS" || ((tab == TAB_ANALOG || tab in bandTabs) && wide) ||
+        (shownDigital != null && app.pocketspectra.ui.digitalTwoPane(cfg.screenWidthDp, cfg.screenHeightDp, shownDigital))
+    // the extras' lists and forms: wider on a laptop or tablet, still readable
+    val maxWidth = if (tab == TAB_EXTRAS && cfg.screenWidthDp >= 900) 1100.dp else 760.dp
     // developer mode: the receiver's technical values, on every screen but the extras
     if (tab != TAB_EXTRAS) app.pocketspectra.ui.DevPanel()
     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        Box(if (fullWidth) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = 760.dp).fillMaxWidth()) {
+        Box(if (fullWidth) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = maxWidth).fillMaxWidth()) {
             when (tab) {
                 TAB_ANALOG, in bandTabs -> if (wide) app.pocketspectra.ui.RadioProScreen() else app.pocketspectra.ui.RadioScreen()
                 TAB_DIGITAL -> DigitalScreen()

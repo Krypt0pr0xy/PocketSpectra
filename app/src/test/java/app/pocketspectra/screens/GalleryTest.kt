@@ -3,6 +3,7 @@ package app.pocketspectra.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
@@ -104,8 +105,11 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio, "_tone", app.pocketspectra.sdr.ToneSetting())
         setFlow(Radio, "_voiceBw", 0)
         setFlow(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
+        setFlow(Radio.voice, "_nxdnSite", null)
         setFlow(Radio, "_toneHeard", app.pocketspectra.sdr.ToneHeard())
         setFlow(Radio, "_cw", app.pocketspectra.sdr.CwState())
+        setFlow(Radio, "_toneSystems", emptySet<app.pocketspectra.sdr.ToneSystem>())
+        setFlow(Radio.toneSignals, "_log", emptyList<app.pocketspectra.sdr.ToneEntry>())
         setFlow(Radio, "_analog", AnalogState(100_400_000, Demod.WFM, 0, 100_000, -100f))
         setFlow(Radio, "_signal", SignalState(-42f, stereo = true, wfmWidth = 200_000, stereoShare = 1f))
         setFlow(Radio, "_calibration", app.pocketspectra.sdr.CalState(true, -2, System.currentTimeMillis(), listOf("SRF 1", "SRF 3", "DAB 12C")))
@@ -380,6 +384,34 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio, "_mpt1327Freq", 170_012_500L)
         shot("g12i_mpt1327") { app.pocketspectra.ui.Mpt1327Screen() }
     }
+    // HDLC 4800: a recognised channel with a frame every 60 ms, counts only
+    @Test fun hdlc4800() {
+        demo(Function.HDLC4800)
+        setFlow(Radio.hdlc4800, "_stats", app.pocketspectra.sdr.Hdlc4800Stats(
+            recognised = true, modulation = app.pocketspectra.sdr.Hdlc4800Modulation.PHASE, frames = 1926, perSecond = 16.1f,
+            minOctets = 7, maxOctets = 34, gridMs = 60.0f, snrDb = 31.2f, minSnrDb = 27.0f, maxSnrDb = 35.6f,
+            lengths = List(app.pocketspectra.sdr.Hdlc4800Stats.LENGTH_BINS) { when (it) { 7 -> 11L; 10 -> 1755L; 17 -> 78L; 34 -> 74L; else -> 0L } },
+        ))
+        setFlow(Radio, "_hdlc4800Freq", 424_012_500L)
+        shot("g12j_hdlc4800") { app.pocketspectra.ui.Hdlc4800Screen() }
+    }
+    // Wireless M-Bus: smart meters recognised, counts only
+    @Test fun wmbus() {
+        demo(Function.WMBUS)
+        setFlow(Radio.wmbus, "_stats", app.pocketspectra.sdr.WmbusStats(
+            recognised = true, synced = 183, good = 171, modeT = 164, modeC = 7, perSecond = 0.18f, snrDb = 21.4f, minSnrDb = 9.8f, maxSnrDb = 33.0f,
+        ))
+        shot("g12k_wmbus") { app.pocketspectra.ui.WmbusScreen() }
+    }
+    // Iridium: bursts on the 90 ms frame grid, counts only
+    @Test fun iridium() {
+        demo(Function.IRIDIUM)
+        setFlow(Radio.iridium, "_stats", app.pocketspectra.sdr.IridiumStats(
+            recognised = true, bursts = 412, onGrid = 396, other = 23, perSecond = 1.37f, channels = 4, gridFit = 0.96f, rasterFit = 0.93f,
+            rasterOffsetHz = 12_400f, rasterOffset2Hz = -20_100f, lastLengthMs = 20.3f, lastWidthHz = 32_800f, snrDb = 9.6f, minSnrDb = 4.8f, maxSnrDb = 18.2f,
+        ))
+        shot("g12l_iridium") { app.pocketspectra.ui.IridiumScreen() }
+    }
     @Test fun satellites() { demo(); shot("g13_satelliten") { app.pocketspectra.ui.SatelliteScreen() } }
     @Test fun ais() { demo(Function.AIS); shot("g14_ais") { app.pocketspectra.ui.AisScreen() } }
     // own-position button while the one current position is being determined, with the dot of the last fix
@@ -500,6 +532,36 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         ))
     }
     @Test fun digitalVoiceM17() { m17Demo(); shot("g15k_m17") { app.pocketspectra.ui.DigitalVoiceScreen() } }
+    // NXDN48: a running group call with its RAN, an individual encrypted call, a group call not known yet;
+    // the site of a control channel (shown on a fixed channel only)
+    private fun nxdnDemo() {
+        demo(Function.DIGIVOICE)
+        val now = System.currentTimeMillis()
+        val m = app.pocketspectra.sdr.VoiceMode.NXDN48
+        setFlow(Radio, "_voiceMode", m)
+        setFlow(Radio, "_voiceFreq", 438_206_250L)
+        setFlow(Radio.voice, "_calls", listOf(
+            app.pocketspectra.sdr.VoiceCall(m, now - 5_000, colorCode = 17, source = "4321", target = "77", freq = 438_206_250),
+            app.pocketspectra.sdr.VoiceCall(m, now - 120_000, now - 104_000, colorCode = 1, source = "65000", target = "3", group = false, encrypted = true, freq = 438_206_250),
+            app.pocketspectra.sdr.VoiceCall(m, now - 300_000, now - 299_000, colorCode = 17, freq = 438_206_250),
+        ))
+        setFlow(Radio.voice, "_nxdnSite", app.pocketspectra.sdr.NxdnSite(56, 2, 1234, 56, now))
+    }
+    @Test fun digitalVoiceNxdn() { nxdnDemo(); shot("g15m_nxdn") { app.pocketspectra.ui.DigitalVoiceScreen() } }
+    /** The site card and the call cards of NXDN on their own (on the screen they sit below the fold). */
+    @Test fun digitalVoiceNxdnCards() {
+        nxdnDemo()
+        val calls = Radio.voice.calls.value
+        val site = Radio.voice.nxdnSite.value!!
+        shot("g15n_nxdn_gespraeche") {
+            androidx.compose.foundation.layout.Column(
+                Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
+                app.pocketspectra.ui.NxdnSiteCard(site)
+                calls.forEach { app.pocketspectra.ui.CallCard(it, it.running) }
+            }
+        }
+    }
     // the call list itself (below the controls on a phone)
     @Test fun digitalVoiceM17Calls() {
         m17Demo()
@@ -559,6 +621,38 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         ))
         Radio.prefs.lastTab = 0
         shot("g01g_radio_cw") { app.pocketspectra.App() }
+    }
+    // NFM with tone signalling: DTMF, ZVEI1 and CCIR on, a few decoded sequences
+    private fun toneDemo() {
+        demo(Function.RADIO)
+        setFlow(Radio, "_analog", AnalogState(439_987_500, Demod.NFM, 12_500, 12_500, -70f))
+        setFlow(Radio, "_signal", SignalState(-58f))
+        setFlow(Radio, "_toneSystems", setOf(app.pocketspectra.sdr.ToneSystem.DTMF, app.pocketspectra.sdr.ToneSystem.ZVEI1, app.pocketspectra.sdr.ToneSystem.CCIR))
+        val t = System.currentTimeMillis()
+        setFlow(Radio.toneSignals, "_log", listOf(
+            app.pocketspectra.sdr.ToneEntry(t - 4_000, t - 4_000, 439_987_500, app.pocketspectra.sdr.ToneSystem.ZVEI1, "21E47"),
+            app.pocketspectra.sdr.ToneEntry(t - 61_000, t - 58_000, 439_987_500, app.pocketspectra.sdr.ToneSystem.DTMF, "*0815#A12345678901234"),
+            app.pocketspectra.sdr.ToneEntry(t - 300_000, t - 300_000, 439_975_000, app.pocketspectra.sdr.ToneSystem.CCIR, "12345"),
+        ))
+        Radio.prefs.lastTab = 0
+    }
+    @Test fun radioToneSignals() {
+        toneDemo()
+        shot("g01h_radio_tonsignale") { app.pocketspectra.ui.ToneSignalsPanel() }
+    }
+    // the list on a narrow phone at twice the font size: the digits move below, never squeezed to nothing
+    @Test fun radioToneSignalsLargeFont() {
+        toneDemo()
+        shot("g01j_radio_tonsignale_schrift200") {
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(d.density, 2f)) {
+                Box(Modifier.width(320.dp)) { app.pocketspectra.ui.ToneSignalsPanel() }
+            }
+        }
+    }
+    @Test fun radioToneSignalsApp() {
+        toneDemo()
+        shot("g01i_radio_tonsignale_app") { app.pocketspectra.App() }
     }
     // UKW with a strong neighbour: automatic width narrowed, stereo partly blended to mono
     @Test fun radioWfmAuto() {

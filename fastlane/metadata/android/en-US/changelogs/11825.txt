@@ -1,0 +1,1 @@
+• Linux: the window follows the desktop's display scaling (KDE/Wayland, e.g. CachyOS), also 125 % or 150 %.

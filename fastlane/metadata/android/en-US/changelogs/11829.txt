@@ -1,0 +1,6 @@
+• CTCSS: hum on a carrier no longer counts as a tone.
+• Squelch: short hang time on a fading carrier (NFM, AM).
+• R820T: warning below the tuner's lowest frequency; CB preset also without an HF stick.
+• APRS and sensors: any frequency, CB packet channels 24/25.
+• FM gain no longer below −30 dBFS.
+Thanks to Raven!

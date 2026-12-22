@@ -64,6 +64,14 @@ class Prefs(context: Context) {
     var toneDcs: Int
         get() = p.getInt("toneDcs", 23)
         set(v) = p.edit().putInt("toneDcs", v).apply()
+    /** Tone signalling decoders of the radio (NFM); empty = off. */
+    var toneSystems: Set<app.pocketspectra.sdr.ToneSystem>
+        get() = app.pocketspectra.sdr.parseToneSystems(p.getString("toneSystems", ""))
+        set(v) = p.edit().putString("toneSystems", app.pocketspectra.sdr.joinToneSystems(v)).apply()
+    /** Selcall address or DTMF code that opens the radio's speaker (NFM); empty = off. */
+    var toneCall: String
+        get() = app.pocketspectra.sdr.normalizeToneCall(p.getString("toneCall", "") ?: "")
+        set(v) = p.edit().putString("toneCall", v).apply()
     var gain: Int  // tenth dB, -1 = auto
         get() = p.getInt("gain", -1)
         set(v) = p.edit().putInt("gain", v).apply()
@@ -210,6 +218,9 @@ class Prefs(context: Context) {
     var mpt1327Freq: Long
         get() = p.getLong("mpt1327Freq", 170_000_000)
         set(v) = p.edit().putLong("mpt1327Freq", v).apply()
+    var hdlc4800Freq: Long
+        get() = p.getLong("hdlc4800Freq", 424_000_000)
+        set(v) = p.edit().putLong("hdlc4800Freq", v).apply()
     var p25Raster: Int
         get() = p.getInt("p25Raster", 12_500)
         set(v) = p.edit().putInt("p25Raster", v).apply()
@@ -453,7 +464,7 @@ fun presetsFromJson(json: String): List<BandPreset> {
             BandPreset(
                 o.getString("name"), o.optString("hint", ""), o.getLong("freq"), d,
                 o.optInt("step", 12_500).coerceAtLeast(1), o.optInt("bw", d.defaultBandwidth),
-                hf = o.getLong("freq") < 24_000_000, custom = true,
+                custom = true,
                 decoder = o.optString("decoder", "").ifEmpty { null },
             )
         }.getOrNull()

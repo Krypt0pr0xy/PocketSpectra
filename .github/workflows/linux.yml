@@ -1,4 +1,5 @@
-# Linux edition (docs/LINUX.md): a .deb for amd64 (PC) and arm64 (Raspberry Pi), built by
+# Linux edition (docs/LINUX.md): a .deb and an Arch package (.pkg.tar.zst, CachyOS and other Arch
+# derivatives) for amd64 (PC) and arm64 (Raspberry Pi), built by
 # scripts/build-linux.sh in Debian 12 so it also runs there and on Raspberry Pi OS (glibc 2.36).
 # A release tag attaches both packages to its GitHub release; on demand (workflow_dispatch) they are
 # only kept as artifacts of the run.
@@ -23,7 +24,7 @@ jobs:
         run: |
           apt-get update -qq
           apt-get install -y -qq --no-install-recommends build-essential cmake pkg-config libpulse-dev \
-            dpkg-dev ca-certificates git >/dev/null
+            dpkg-dev ca-certificates git libarchive-tools zstd >/dev/null
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # the JDK whose jlink makes the runtime in the package (Debian 12 itself only has 17)
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -34,6 +35,8 @@ jobs:
       # Maven Central answers bursts of requests from shared runners with 429 (Too Many Requests):
       # try again after a pause instead of failing the release
       - name: Bauen
+        # bash: the container's default shell (sh) has no PIPESTATUS
+        shell: bash
         run: |
           # only a failed download is tried again; a compile or test error fails at once
           for i in 1 2 3; do
@@ -49,7 +52,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deb-${{ matrix.runner }}
-          path: build/linux/*.deb
+          path: |
+            build/linux/*.deb
+            build/linux/*.pkg.tar.zst
           retention-days: 14
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -67,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          ls -l *.deb
+          ls -l *.deb *.pkg.tar.zst
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
             gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "$TAG" --notes "Pocket Spectra $TAG"
-          gh release upload "$TAG" *.deb -R "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$TAG" *.deb *.pkg.tar.zst -R "$GITHUB_REPOSITORY" --clobber

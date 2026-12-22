@@ -1,0 +1,6 @@
+• Nuevo: reconoce radio de datos HDLC 4800, contadores por radio (Wireless M-Bus) y satélites Iridium, solo recuentos.
+• Señales de tono: silenciador selcall/DTMF (audio solo con la llamada propia), tono de repetición como dígito, el decodificador se reinicia solo.
+• CTCSS: sin tono sin portadora, sin tono antiguo tras cambiar de frecuencia.
+• El silenciador NFM supera desvanecimientos rápidos.
+• Prueba de resintonía: línea real o del receptor.
+¡Gracias a Raven!

@@ -1,0 +1,6 @@
+• Nouveau : NXDN48 et NXDN96 en voix numérique.
+• Nouveau : signaux de tonalité dans la radio (NFM) : DTMF, appel sélectif à cinq tons (ZVEI, CCIR, EEA, EIA), doubles tons.
+• dPMR : bien plus sensible (environ 10–12 dB au lieu de 19–21 dB).
+• CTCSS : une tonalité détectée tient malgré une voix forte.
+• PMR446 : recherche et canaux dPMR sur toute la bande 446,0–446,2 MHz.
+Merci à Raven !

@@ -26,14 +26,14 @@
 |---|---|
 | 📻 **Radio** | UKW-Stereo mit RDS (Sendername meist nach unter 1 s, Radiotext, Verkehrsfunk), NFM, AM, AM-Sync, USB, LSB, CW, DSB; Lang-, Mittel- und Kurzwelle mit RTL-SDR Blog V4 oder Direct Sampling |
 | 📈 **Spektrum & Wasserfall** | Mit dB-Skala und Bandplan-Streifen, Zwei-Finger-Zoom, großes Spektrum im Querformat; Filter im Tuner so eng wie nötig (R820T/R828D); Störlinien von Hand oder per Werksabgleich herausfiltern |
-| 🔎 **Scanner** | Sichtbares Spektrum, Speicherkanäle, Bänder und Bereiche, mit automatischer Rauschsperre; CTCSS und DCS |
+| 🔎 **Scanner** | Sichtbares Spektrum, Speicherkanäle, Bänder und Bereiche, mit automatischer Rauschsperre; CTCSS und DCS; Tonsignale DTMF, Fünftonruf und Doppelton |
 | 🎶 **DAB+** | Sendersuchlauf 5A–13F, Favoriten, Radiotext und Slideshow |
 | ✈️ **Flugzeuge** | ADS-B auf 1090 MHz mit Karte, Flugspuren, Radar, Foto, Airline und Route; ACARS (4 Kanäle) und VDL2 |
 | 🌡️ **Funksensoren** | Über 250 Sensortypen auf 433 / 868 / 315 / 915 MHz (rtl_433), dazu Signalanalyse mit Rohsignal |
-| 🎙️ **Digitaler Sprechfunk** | DMR, dPMR und M17 mit Sprache; D-STAR und System Fusion: wer sendet |
+| 🎙️ **Digitaler Sprechfunk** | DMR, dPMR, NXDN und M17 mit Sprache; D-STAR und System Fusion: wer sendet |
 | 🛰️ **Satelliten & Wetter** | Überflugvorhersage, Meteor-LRPT, automatischer Empfang am Überflug; Radiosonden (RS41, DFM, M10/M20) mit Flugbahn und Landeschätzung |
 | 🚢 **Schiffe & APRS** | AIS auf beiden Kanälen, APRS 1200/9600 Bd mit Karte und Paket-Monitor |
-| 📟 **Digitale Betriebsarten** | Pager (POCSAG, FLEX), SSTV, Wetterfax, RTTY, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25, MPT1327-Kanalanzeige, Morse-Decoder |
+| 📟 **Digitale Betriebsarten** | Pager (POCSAG, FLEX), SSTV, Wetterfax, RTTY, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25, MPT1327-Kanalanzeige, Erkennung von HDLC-Datenfunk mit 4800 bit/s, Erkennung von Funk-Zählern (Wireless M-Bus), Erkennung der Iridium-Satelliten, Morse-Decoder |
 | 📶 **SNR-Anzeige** | Signal-Rausch-Abstand der laufenden Funktion oben in der App und in der Benachrichtigung |
 | 🎚️ **Eigene Gain-Regelung** | Ein Profil je Signalart (UKW, Analog, DAB+, ADS-B, Pakete, Digital, Satellit), auf echten Sticks eingemessen; wahlweise die Tuner-AGC |
 | 🔌 **Stabil am USB** | Verbindet nach Wackelkontakt selbst neu; ein hängender Stick wird zurückgesetzt wie Ab- und Anstecken |
@@ -61,9 +61,9 @@
 
 Die neueste Version ist immer die APK oben. Die [Releases](https://github.com/Krypt0pr0xy/PocketSpectra/releases) mit Versions-Tag (z. B. `v1.18.15`) sind getestete Stände, auf die sich Fehlerberichte beziehen können; bitte im Bericht die Version aus *Einstellungen → Über* angeben.
 
-### Linux (Debian, Ubuntu, Raspberry Pi)
+### Linux (Debian, Ubuntu, Raspberry Pi, Arch, CachyOS)
 
-Die gleiche App lässt sich als .deb für PC (amd64) und Raspberry Pi (arm64) bauen: `scripts/build-linux.sh`, dann `sudo apt install ./build/linux/pocketspectra_<version>_<arch>.deb`. Fertige Pakete hängen ab dem ersten Versions-Tag mit Linux-Build an den [Releases](https://github.com/Krypt0pr0xy/PocketSpectra/releases). Unter Linux gibt es zusätzlich eine Kommandozeile ohne Fenster (`pocketspectra run adsb --json`, auch als Dienst auf einem Pi ohne Bildschirm). Mehr dazu in [docs/LINUX.md](docs/LINUX.md).
+Die gleiche App lässt sich als .deb für PC (amd64) und Raspberry Pi (arm64) bauen: `scripts/build-linux.sh`, dann `sudo apt install ./build/linux/pocketspectra_<version>_<arch>.deb`; für Arch und CachyOS entsteht daneben ein pacman-Paket (`sudo pacman -U ./pocketspectra-<version>-1-x86_64.pkg.tar.zst`). Fertige Pakete hängen ab dem ersten Versions-Tag mit Linux-Build an den [Releases](https://github.com/Krypt0pr0xy/PocketSpectra/releases). Unter Linux gibt es zusätzlich eine Kommandozeile ohne Fenster (`pocketspectra run adsb --json`, auch als Dienst auf einem Pi ohne Bildschirm). Mehr dazu in [docs/LINUX.md](docs/LINUX.md).
 
 ## Offline und Datenschutz
 

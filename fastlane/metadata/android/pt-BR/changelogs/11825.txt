@@ -1,0 +1,1 @@
+• Linux: a janela segue a escala de tela da área de trabalho (KDE/Wayland, p. ex. CachyOS), também 125 % ou 150 %.

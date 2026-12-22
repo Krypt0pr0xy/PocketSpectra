@@ -11,6 +11,7 @@
 #include "audio_out.h"
 #include "dab_rx.h"
 #include "fifo_writer.h"
+#include "iridium.h"
 #include "recorder.h"
 #include "sdr_device.h"
 #include "search_spectrum.h"
@@ -18,6 +19,7 @@
 #include "spur_cal.h"
 #include "spur_filter.h"
 #include "tuner_filter.h"
+#include "wmbus.h"
 #include <memory>
 #include <mutex>
 #include <string>
@@ -25,7 +27,9 @@
 
 // Analog also serves the pager decoder (NFM + PCM tap); Ism and Adsb stream raw samples into a FIFO
 // Cal: the factory calibration (spur_cal.h): 1.92 MS/s into FactoryCal, no receiver
-enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7 };
+// Wmbus: the Wireless M-Bus recogniser (wmbus.h), 1.2 MS/s
+// Iridium: the Iridium burst recogniser (iridium.h), 2.4 MS/s around 1625.5 MHz
+enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7, Wmbus = 8, Iridium = 9 };
 
 // Singleton. Public methods are thread-safe: they lock mtx_ or only read atomics.
 class Engine {
@@ -71,7 +75,8 @@ public:
     // out[0]: 1 narrowed, 0 automatic, -1 tuner without filter control, -2 rtl_tcp, -3 direct
     // sampling, -4 playback, -5 no stick, -6 the last write failed (width unknown);
     // out[1]: width of the filter now (Hz, 0 = unknown).
-    void tunerFilter(int out[2]) const { out[0] = tfState_.load(); out[1] = tfWidth_.load(); }
+    // [state, width Hz, lowest stick centre Hz, lowest analog station Hz] (the last two 0: no limit, see tunerLowest())
+    void tunerFilter(int out[4]) const { out[0] = tfState_.load(); out[1] = tfWidth_.load(); out[2] = tfLowest_.load(); out[3] = tfLowestStation_.load(); }
 
     // Switches the receiver: stops the stream, sets sample rate / buffer size for the mode and
     // restarts. Idle stops streaming entirely.
@@ -113,6 +118,8 @@ public:
     DabRx dab{audio};
     AisRx ais;
     AcarsRx acars;
+    WmbusRx wmbus;
+    IridiumRx iridium;
     RawFifoSink raw;  // rtl_433 (Ism) and dump1090 (Adsb)
     Spectrum spectrum;
     // the signal searches' spectrum: computed only during a dwell a search asked for
@@ -155,7 +162,10 @@ private:
     std::atomic<int64_t> recSkip_{0};  // bytes the raw recording skips after the filter changed
     uint32_t tfSent_ = 0;    // request in force on the stick
     bool tfForce_ = true;    // the stick's filter is unknown (new stick, tuner set up anew)
-    std::atomic<int> tfState_{-5}, tfWidth_{0};
+    std::atomic<int> tfState_{-5}, tfWidth_{0}, tfLowest_{0}, tfLowestStation_{0};
+    // Lowest stick centre the tuner receives at (0 = no limit). Caller holds mtx_.
+    int64_t tunerLowest();
+    bool upconverts_ = false;  // the stick is an RTL-SDR Blog V4 (attach): no lowest centre
     SpurCanceller wideSpur_;  // processing thread only
     // the part of the band each wideband mode's decoder uses, relative to the stick centre
     std::vector<std::pair<double, double>> occupied(Mode m, int64_t center);
@@ -217,6 +227,7 @@ private:
     std::atomic<uint64_t> overrun_{0};
     // read without mtx_ by mode(), centerFrequency(), sampleRate() (poll loop, recorder)
     std::atomic<Mode> mode_{Mode::Idle};
+    std::atomic<Mode> modeTarget_{Mode::Idle};  // the mode the last setMode() or close() goes to (set before the lock)
     std::atomic<int64_t> center_{100000000};
     int64_t analogTuned_ = 0;
     std::vector<std::pair<double, float>> calFixed_;  // under mtx_, see setFactoryTable()

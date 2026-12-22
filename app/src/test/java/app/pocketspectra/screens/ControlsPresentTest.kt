@@ -145,6 +145,23 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         done()
     }
 
+    @Test fun toneSignalsFeatures() {
+        start(Function.RADIO, Demod.NFM, 0)
+        Radio.setToneSystems(setOf(app.pocketspectra.sdr.ToneSystem.DTMF))
+        try {
+            see("V-20", "Tonsignale")
+            see("V-20", "Wartet auf Tonfolgen")
+            see("V-20", "Liste löschen", icon = true)
+            click("DTMF")  // the choice
+            for (s in listOf("ZVEI1", "ZVEI2", "ZVEI3", "DZVEI", "PZVEI", "CCIR", "EEA", "EIA", "Doppelton")) see("V-20", s)
+            see("V-22", "Ton erst bei Ruf")
+            click("Schließen")
+            done()
+        } finally {
+            Radio.setToneSystems(emptySet())
+        }
+    }
+
     @Test fun cwFeatures() {
         start(Function.RADIO, Demod.CW, 0, bandwidth = 500)
         see("V-19", "Morse-Decoder")
@@ -170,6 +187,8 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         see("D-07", "D-STAR")
         see("D-08", "YSF")
         see("D-09", "M17")
+        see("D-12", "NXDN48")
+        see("D-12", "NXDN96")
         see("E-13", "Ganzes Spektrum", icon = true)
         // the own range: its chip, then start, end, raster and the estimate of one pass
         see("D-11", "Eigener Bereich")
@@ -182,6 +201,28 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
             if (compose.onAllNodes(hasText(r) and hasClickAction()).fetchSemanticsNodes().isEmpty()) missing += "D-11: chip $r"
         }
         see("D-11", "Stick-Fenster")
+        done()
+    }
+
+    /** D-12: NXDN shows who talks with the RAN, encrypted calls marked; a control channel shows its site. */
+    @Test fun nxdnShowsCallAndSite() {
+        start(Function.DIGIVOICE, Demod.NFM, 1)
+        val now = System.currentTimeMillis()
+        set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.NXDN48)
+        set(Radio.voice, "_calls", listOf(
+            app.pocketspectra.sdr.VoiceCall(app.pocketspectra.sdr.VoiceMode.NXDN48, now - 3_000, colorCode = 17, source = "4321", target = "77", freq = 438_206_250),
+            app.pocketspectra.sdr.VoiceCall(app.pocketspectra.sdr.VoiceMode.NXDN48, now - 90_000, now - 80_000, colorCode = 1, source = "65000", target = "3", group = false, encrypted = true),
+        ))
+        set(Radio.voice, "_nxdnSite", app.pocketspectra.sdr.NxdnSite(56, 2, 1234, 56, now))
+        compose.waitForIdle()
+        see("D-12", "TG 77")
+        see("D-12", "RAN 17")
+        see("D-12", "Steuerkanal")
+        see("D-12", "System 1234")
+        see("D-12", "VERSCHLÜSSELT")
+        set(Radio.voice, "_calls", emptyList<app.pocketspectra.sdr.VoiceCall>())
+        set(Radio.voice, "_nxdnSite", null)
+        set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
         done()
     }
 
@@ -249,7 +290,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
     @Test fun digitalFeatures() {
         start(Function.IDLE, Demod.WFM, 1)
         see("I-01", "Sensoren")
-        see("G-29", "fest")  // Sensoren: the bands are chosen below
+        see("G-29", "ändern")  // Sensoren: any frequency, the usual bands are chips below
         see("G-29", "Als Favorit unten anzeigen", icon = true)
         click("Pager"); see("G-01", "Pager")
         see("G-02", "Bekannte Kanäle")
@@ -261,8 +302,8 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         see("G-23", "Deutscher Wetterdienst"); see("G-23", "10100,8 kHz"); see("G-23", "20 m")
         click("Satelliten"); see("G-04", "Standort"); see("G-07", "Beim Überflug"); see("G-05", "NOAA"); see("G-06", "Meteor")
         click("AIS"); see("G-08", "Schiffe"); see("F-10", "Zum eigenen Standort", icon = true)
-        click("ACARS"); see("G-09", "ACARS")
-        click("APRS"); see("G-10", "APRS"); see("G-19", "9600 Bd"); see("G-19", "432,500"); see("G-20", "Pakete"); see("G-20", "Stationen"); see("F-10", "Zum eigenen Standort", icon = true)
+        click("ACARS"); see("G-09", "ACARS"); see("G-29", "fest")
+        click("APRS"); see("G-10", "APRS"); see("G-19", "9600 Bd"); see("G-19", "432,500"); see("G-19", "27,235 (CB 24)"); see("G-20", "Pakete"); see("G-20", "Stationen"); see("F-10", "Zum eigenen Standort", icon = true)
         click("Sonden"); see("G-11", "Radiosonden"); see("G-14", "Suchen"); see("F-10", "Zum eigenen Standort", icon = true)
         click("VDL2"); see("G-12", "VDL2")
         click("FT8"); see("G-16", "FT8 / FT4"); see("G-17", "20 m"); see("G-18", "Stationen (")
@@ -271,6 +312,9 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         click("Tetrapol"); see("G-26", "Tetrapol-Netzanzeige"); see("G-26", "Kanalraster"); see("G-26", "±1 MHz"); see("G-26", "Suchen"); see("G-28", "Spektrum erscheint")
         click("P25"); see("G-27", "P25-Netzanzeige"); see("G-27", "Kanalraster"); see("G-27", "6,25 kHz"); see("G-27", "Suchen"); see("G-28", "Spektrum erscheint")
         click("MPT1327"); see("G-32", "MPT1327-Kanalanzeige"); see("G-32", "Liest nur die Art jeder Nachricht"); see("G-28", "Spektrum erscheint")
+        click("HDLC 4800"); see("G-33", "Erkennt Datenfunk mit 4800 bit/s"); see("G-33", "Liest keine Inhalte und keine Adressen"); see("G-28", "Spektrum erscheint")
+        click("Wireless M-Bus"); see("G-34", "Erkennt Funk-Zähler"); see("G-34", "Zählernummern, Hersteller und Zählerstände liest die App nicht"); see("G-29", "fest")
+        click("Iridium"); see("G-35", "Erkennt die Bursts der Iridium-Satelliten"); see("G-35", "Liest keine Nachrichten und keine Positionen"); see("G-29", "fest")
         done()
     }
 

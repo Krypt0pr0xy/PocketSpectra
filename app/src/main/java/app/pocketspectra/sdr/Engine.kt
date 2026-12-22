@@ -53,6 +53,7 @@ interface EngineApi {
     fun setVdl2Decoder(on: Boolean)
     fun setDmrDecoder(on: Boolean)
     fun setDpmrDecoder(on: Boolean)
+    fun setNxdnDecoder(baud: Int)
     fun setSignallingDecoder(which: Int)
     fun setM17Decoder(on: Boolean)
     fun digitalVoicePoll(): String
@@ -65,6 +66,10 @@ interface EngineApi {
     fun p25Poll(): ByteArray
     fun setMpt1327Decoder(on: Boolean)
     fun mpt1327Poll(): ByteArray
+    fun setHdlc4800Decoder(on: Boolean)
+    fun hdlc4800Poll(): ByteArray
+    fun wmbusPoll(): ByteArray
+    fun iridiumPoll(): ByteArray
     fun setPacketDecoder(on: Boolean)
     fun packetPoll(): String
     fun sondePoll(): String
@@ -121,11 +126,15 @@ interface EngineApi {
     fun dabSlide(): ByteArray
     fun rawSetFifo(path: String?)
     fun setPcmTap(path: String?)
+    /** The same NFM discriminator PCM into several FIFOs (tone signalling); empty stops. */
+    fun setPcmTaps(fifos: Array<String>)
     /** Pager wideband: decodes these channels (Hz) at once, each into its FIFO; empty stops. */
     fun setPagerChannels(hz: LongArray, fifos: Array<String>)
     /** Carrier level per wideband pager channel (dB; -200 = outside the stick's band). */
     fun pagerLevels(): FloatArray
     fun setAudioMuted(muted: Boolean)
+    /** Selcall/DTMF squelch: true keeps the NFM speaker silent until the own call; the taps go on. */
+    fun setCallSquelch(closed: Boolean)
 }
 
 object Engine : EngineApi {
@@ -186,6 +195,7 @@ object Engine : EngineApi {
     override fun setVdl2Decoder(on: Boolean) = impl.setVdl2Decoder(on)
     override fun setDmrDecoder(on: Boolean) = impl.setDmrDecoder(on)
     override fun setDpmrDecoder(on: Boolean) = impl.setDpmrDecoder(on)
+    override fun setNxdnDecoder(baud: Int) = impl.setNxdnDecoder(baud)
     override fun setSignallingDecoder(which: Int) = impl.setSignallingDecoder(which)
     override fun setM17Decoder(on: Boolean) = impl.setM17Decoder(on)
     override fun digitalVoicePoll(): String = impl.digitalVoicePoll()
@@ -198,6 +208,10 @@ object Engine : EngineApi {
     override fun p25Poll(): ByteArray = impl.p25Poll()
     override fun setMpt1327Decoder(on: Boolean) = impl.setMpt1327Decoder(on)
     override fun mpt1327Poll(): ByteArray = impl.mpt1327Poll()
+    override fun setHdlc4800Decoder(on: Boolean) = impl.setHdlc4800Decoder(on)
+    override fun hdlc4800Poll(): ByteArray = impl.hdlc4800Poll()
+    override fun wmbusPoll(): ByteArray = impl.wmbusPoll()
+    override fun iridiumPoll(): ByteArray = impl.iridiumPoll()
     override fun setPacketDecoder(on: Boolean) = impl.setPacketDecoder(on)
     override fun packetPoll(): String = impl.packetPoll()
     override fun sondePoll(): String = impl.sondePoll()
@@ -253,9 +267,11 @@ object Engine : EngineApi {
     override fun dabSlide(): ByteArray = impl.dabSlide()
     override fun rawSetFifo(path: String?) = impl.rawSetFifo(path)
     override fun setPcmTap(path: String?) = impl.setPcmTap(path)
+    override fun setPcmTaps(fifos: Array<String>) = impl.setPcmTaps(fifos)
     override fun setPagerChannels(hz: LongArray, fifos: Array<String>) = impl.setPagerChannels(hz, fifos)
     override fun pagerLevels(): FloatArray = impl.pagerLevels()
     override fun setAudioMuted(muted: Boolean) = impl.setAudioMuted(muted)
+    override fun setCallSquelch(closed: Boolean) = impl.setCallSquelch(closed)
 
     private object Native : EngineApi {
         override fun open(fd: Int): Int = NativeSdr.open(fd)
@@ -303,6 +319,7 @@ object Engine : EngineApi {
         override fun setVdl2Decoder(on: Boolean) = NativeSdr.setVdl2Decoder(on)
         override fun setDmrDecoder(on: Boolean) = NativeSdr.setDmrDecoder(on)
         override fun setDpmrDecoder(on: Boolean) = NativeSdr.setDpmrDecoder(on)
+        override fun setNxdnDecoder(baud: Int) = NativeSdr.setNxdnDecoder(baud)
         override fun setSignallingDecoder(which: Int) = NativeSdr.setSignallingDecoder(which)
         override fun setM17Decoder(on: Boolean) = NativeSdr.setM17Decoder(on)
         override fun digitalVoicePoll(): String = NativeSdr.digitalVoicePoll()
@@ -315,6 +332,10 @@ object Engine : EngineApi {
         override fun p25Poll(): ByteArray = NativeSdr.p25Poll()
         override fun setMpt1327Decoder(on: Boolean) = NativeSdr.setMpt1327Decoder(on)
         override fun mpt1327Poll(): ByteArray = NativeSdr.mpt1327Poll()
+        override fun setHdlc4800Decoder(on: Boolean) = NativeSdr.setHdlc4800Decoder(on)
+        override fun hdlc4800Poll(): ByteArray = NativeSdr.hdlc4800Poll()
+        override fun wmbusPoll(): ByteArray = NativeSdr.wmbusPoll()
+        override fun iridiumPoll(): ByteArray = NativeSdr.iridiumPoll()
         override fun setPacketDecoder(on: Boolean) = NativeSdr.setPacketDecoder(on)
         override fun packetPoll(): String = NativeSdr.packetPoll()
         override fun sondePoll(): String = NativeSdr.sondePoll()
@@ -370,8 +391,10 @@ object Engine : EngineApi {
         override fun dabSlide(): ByteArray = NativeSdr.dabSlide()
         override fun rawSetFifo(path: String?) = NativeSdr.rawSetFifo(path)
         override fun setPcmTap(path: String?) = NativeSdr.setPcmTap(path)
+        override fun setPcmTaps(fifos: Array<String>) = NativeSdr.setPcmTaps(fifos)
         override fun setPagerChannels(hz: LongArray, fifos: Array<String>) = NativeSdr.setPagerChannels(hz, fifos)
         override fun pagerLevels(): FloatArray = NativeSdr.pagerLevels()
         override fun setAudioMuted(muted: Boolean) = NativeSdr.setAudioMuted(muted)
+        override fun setCallSquelch(closed: Boolean) = NativeSdr.setCallSquelch(closed)
     }
 }

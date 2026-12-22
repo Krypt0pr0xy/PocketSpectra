@@ -9,6 +9,7 @@ import app.pocketspectra.i18n.tr
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import app.pocketspectra.data.countOf
+import app.pocketspectra.data.localDecimal
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -74,11 +75,14 @@ import org.osmdroid.views.overlay.Overlay
  * ISS and of other amateur satellites (AMSAT, "Live Digipeater Satellites",
  * amsat.org/live-digipeater-satellites: "ISS 145.825 MHz (1k2 AFSK/APRS)"); 432.500 MHz is the
  * APRS frequency on 70 cm in IARU Region 1 (IARU R1 UHF band plan 2020, read in the copy at
- * irts.ie/dnloads/IARU-R1-Bandplan-UHF-2020.pdf: "432.500 New APRS frequency").
+ * irts.ie/dnloads/IARU-R1-Bandplan-UHF-2020.pdf: "432.500 New APRS frequency"). CB channels 24 and
+ * 25 (27.235/27.245 MHz) carry packet radio (1200 Bd AFSK) in Germany and Switzerland. Any other
+ * frequency: the digital frame's frequency field.
  */
 private val APRS_FREQS get() = listOf(
     144_800_000L to tr("144,800 (Europa)"), 144_390_000L to "144,390 (USA)",
     145_825_000L to tr("145,825 (ISS, Satelliten)"), 432_500_000L to tr("432,500 (70 cm)"),
+    27_235_000L to localDecimal("27,235 (CB 24)"), 27_245_000L to localDecimal("27,245 (CB 25)"),
 )
 
 /**
@@ -144,88 +148,74 @@ fun AprsScreen() {
                 FilterChip(selected = baud == b, onClick = { Radio.setAprsBaud(b) }, label = { Text("$b Bd", fontSize = Type.Caption, maxLines = 1, softWrap = false) })
             }
         }
-        val scaffold = rememberBottomSheetScaffoldState()
-        val sheetScope = androidx.compose.runtime.rememberCoroutineScope()
-        val expanded = scaffold.bottomSheetState.targetValue == androidx.compose.material3.SheetValue.Expanded
-        ReportMapSheet(scaffold.bottomSheetState.currentValue == androidx.compose.material3.SheetValue.Expanded)
-        BottomSheetScaffold(
-            scaffoldState = scaffold,
-            modifier = Modifier.weight(1f),
-            // like the ADS-B map: closed only the count and the list switch, a chosen station its summary
-            sheetPeekHeight = if (sel != null) mapSheetPeek(true) + 28.dp else 104.dp,
-            sheetContainerColor = Surface1,
-            containerColor = Bg,
-            sheetContent = {
-                Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(horizontal = 12.dp)) {
-                    // what the list shows: the stations (APRS) or every packet heard
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = !monitor, onClick = { monitor = false }, label = { Text(tr("Stationen"), fontSize = Type.Caption, maxLines = 1, softWrap = false) })
-                        FilterChip(selected = monitor, onClick = { monitor = true }, label = { Text(tr("Pakete"), fontSize = Type.Caption, maxLines = 1, softWrap = false) })
-                        Spacer(Modifier.weight(1f))
-                        if (monitor) {
-                            TextButton(onClick = { Radio.aprs.setPaused(!paused) }) { Text(if (paused) tr("Fortsetzen") else tr("Pause"), maxLines = 1, softWrap = false) }
-                            if (frames.isNotEmpty()) IconButton(onClick = { Radio.aprs.clearFrames() }) { Icon(Icons.Default.DeleteSweep, tr("Liste leeren"), tint = TextDim) }
-                        } else if (sel != null) TextButton(onClick = { selected = null }) { Text(tr("Schließen")) }
-                        IconButton(onClick = {
-                            sheetScope.launch { if (expanded) scaffold.bottomSheetState.partialExpand() else scaffold.bottomSheetState.expand() }
-                        }) {
-                            Icon(
-                                if (expanded) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
-                                if (expanded) tr("Liste einklappen") else tr("Liste und Details aufklappen"),
-                            )
-                        }
-                    }
+        // like the ADS-B map: closed only the count and the list switch, a chosen station its summary
+        MapWithList(
+            peek = if (sel != null) mapSheetPeek(true) + 28.dp else 104.dp,
+            list = { panel, open, toggle ->
+                // what the list shows: the stations (APRS) or every packet heard
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !monitor, onClick = { monitor = false }, label = { Text(tr("Stationen"), fontSize = Type.Caption, maxLines = 1, softWrap = false) })
+                    FilterChip(selected = monitor, onClick = { monitor = true }, label = { Text(tr("Pakete"), fontSize = Type.Caption, maxLines = 1, softWrap = false) })
+                    Spacer(Modifier.weight(1f))
                     if (monitor) {
-                        PacketMonitor(frames, paused, active, baud)
-                        return@Column
+                        TextButton(onClick = { Radio.aprs.setPaused(!paused) }) { Text(if (paused) tr("Fortsetzen") else tr("Pause"), maxLines = 1, softWrap = false) }
+                        if (frames.isNotEmpty()) IconButton(onClick = { Radio.aprs.clearFrames() }) { Icon(Icons.Default.DeleteSweep, tr("Liste leeren"), tint = TextDim) }
+                    } else if (sel != null) TextButton(onClick = { selected = null }) { Text(tr("Schließen")) }
+                    if (!panel) IconButton(onClick = toggle) {
+                        Icon(
+                            if (open) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
+                            if (open) tr("Liste einklappen") else tr("Liste und Details aufklappen"),
+                        )
                     }
-                    if (sel != null) StationDetail(sel)
-                    Text(
-                        if (stations.isEmpty()) (if (active) tr("Warte auf Stationen … Antenne ca. 50 cm senkrecht") else tr("Empfang starten, um Stationen zu sehen"))
-                        else tr("{0} · zuletzt gehört zuerst", countOf(stations.size, tr("Station"), tr("Stationen"))),
-                        fontSize = Type.Label, color = TextDim,
-                    )
-                    LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        items(stations, key = { it.call }) { s ->
-                            Surface(
-                                onClick = {
-                                    selected = s.call
-                                    if (s.lat != null && s.lon != null) { focus = s.lat to s.lon; focusKey++ }
-                                },
-                                color = if (s.call == selected) Selected else Surface2, border = selectedBorder(s.call == selected),
-                                shape = RoundedCornerShape(Corner.M),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(s.call, fontWeight = FontWeight.Bold, maxLines = 1)
-                                        Text(
-                                            listOfNotNull(s.kind, s.comment.takeIf { it.isNotBlank() }).joinToString(" · ").ifEmpty { "–" },
-                                            color = TextDim, fontSize = Type.Hint, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text(SimpleDateFormat("HH:mm", app.pocketspectra.i18n.I18n.locale).format(Date(s.lastSeen)), fontSize = Type.Label)
-                                        Text(
-                                            s.distanceKm?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%.0f km", it) } ?: if (s.lat == null) tr("ohne Position") else "",
-                                            color = TextDim, fontSize = Type.Hint,
-                                        )
-                                    }
+                }
+                if (monitor) {
+                    PacketMonitor(frames, paused, active, baud)
+                    return@MapWithList
+                }
+                if (sel != null) StationDetail(sel)
+                Text(
+                    if (stations.isEmpty()) (if (active) tr("Warte auf Stationen … Antenne ca. 50 cm senkrecht") else tr("Empfang starten, um Stationen zu sehen"))
+                    else tr("{0} · zuletzt gehört zuerst", countOf(stations.size, tr("Station"), tr("Stationen"))),
+                    fontSize = Type.Label, color = TextDim,
+                )
+                LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(stations, key = { it.call }) { s ->
+                        Surface(
+                            onClick = {
+                                selected = s.call
+                                if (s.lat != null && s.lon != null) { focus = s.lat to s.lon; focusKey++ }
+                            },
+                            color = if (s.call == selected) Selected else Surface2, border = selectedBorder(s.call == selected),
+                            shape = RoundedCornerShape(Corner.M),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(s.call, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text(
+                                        listOfNotNull(s.kind, s.comment.takeIf { it.isNotBlank() }).joinToString(" · ").ifEmpty { "–" },
+                                        color = TextDim, fontSize = Type.Hint, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(SimpleDateFormat("HH:mm", app.pocketspectra.i18n.I18n.locale).format(Date(s.lastSeen)), fontSize = Type.Label)
+                                    Text(
+                                        s.distanceKm?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%.0f km", it) } ?: if (s.lat == null) tr("ohne Position") else "",
+                                        color = TextDim, fontSize = Type.Hint,
+                                    )
                                 }
                             }
                         }
                     }
                 }
             },
-        ) { pad ->
-            Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
-                AircraftMap(
-                    Modifier.matchParentSize(), emptyList(), emptyMap(), Radio.aprs.home, null,
-                    onSelect = { if (it == null) selected = null }, offlineMaps = offline, focus = focus, focusKey = focusKey,
-                    extra = layer, rings = intArrayOf(25, 50, 100),
-                )
-                MapButtons(offline.size, onMaps = { mapsSheet = true }) { focus = it; focusKey++ }
-            }
+        ) {
+            AircraftMap(
+                Modifier.matchParentSize(), emptyList(), emptyMap(), Radio.aprs.home, null,
+                onSelect = { if (it == null) selected = null }, offlineMaps = offline, focus = focus, focusKey = focusKey,
+                extra = layer, rings = intArrayOf(25, 50, 100),
+            )
+            MapButtons(offline.size, onMaps = { mapsSheet = true }) { focus = it; focusKey++ }
         }
     }
     if (mapsSheet) OfflineMapsSheet { mapsSheet = false }

@@ -1,0 +1,1 @@
+• Linux: Das Fenster übernimmt die Bildschirm-Skalierung des Desktops (KDE/Wayland, z. B. CachyOS), auch 125 % oder 150 %.

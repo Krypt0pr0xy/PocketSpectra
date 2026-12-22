@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -116,8 +118,10 @@ fun AdsbScreen() {
         // the list is pulled all the way up
         val sheetUp by MapSheet.expanded
         if (!sheetUp || view != 0) Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            BigActionButton(if (active) tr("Stopp") else tr("Empfang starten"), active, onClick = { if (active) Radio.stop() else start() }, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(12.dp))
+            // wide windows: a button of normal size, not across the whole screen
+            val wide = mapWide()
+            BigActionButton(if (active) tr("Stopp") else tr("Empfang starten"), active, onClick = { if (active) Radio.stop() else start() }, modifier = if (wide) Modifier.widthIn(max = 420.dp).fillMaxWidth() else Modifier.weight(1f))
+            Spacer(if (wide) Modifier.weight(1f) else Modifier.width(12.dp))
             // view switch as two icons in one box: fits beside the button in every language
             androidx.compose.material3.Surface(color = Surface1, shape = RoundedCornerShape(Corner.M)) {
                 Row(Modifier.padding(4.dp)) {
@@ -147,27 +151,27 @@ fun AdsbScreen() {
         if (view == 0) {
             MapView(aircraft, tracks, home, active, selected, infos, routes) { selected = it }
         } else {
-            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    Box {
-                        Radar(aircraft, home, RANGES[rangeIdx], selected) { selected = it }
-                        if (home == null && active) {
-                            Text(
-                                tr("Ohne Standort: Ansicht um die Flugzeuge zentriert"),
-                                color = TextDim,
-                                fontSize = Type.Hint,
-                                modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp),
-                            )
-                        }
+            val radarBox: @Composable () -> Unit = {
+                Box {
+                    Radar(aircraft, home, RANGES[rangeIdx], selected) { selected = it }
+                    if (home == null && active) {
+                        Text(
+                            tr("Ohne Standort: Ansicht um die Flugzeuge zentriert"),
+                            color = TextDim,
+                            fontSize = Type.Hint,
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp),
+                        )
                     }
                 }
+            }
+            val listItems: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
                 item {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         RANGES.forEachIndexed { i, r ->
                             FilterChip(selected = rangeIdx == i, onClick = { rangeIdx = i }, label = { Text("$r km", maxLines = 1, softWrap = false) })
                         }
                     }
-                }
+            }
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -176,7 +180,7 @@ fun AdsbScreen() {
                         }
                         Switch(checked = online, onCheckedChange = setOnline)
                     }
-                }
+            }
                 item { SectionTitle(tr("Flugzeuge ({0})", aircraft.size)) }
                 if (aircraft.isEmpty()) {
                     item {
@@ -186,7 +190,7 @@ fun AdsbScreen() {
                             fontSize = Type.Body,
                         )
                     }
-                }
+            }
                 items(aircraft, key = { it.hex }) { a ->
                     if (a.hex == selected) {
                         Box(Modifier.fillMaxWidth().clickable { selected = null }) {
@@ -195,6 +199,21 @@ fun AdsbScreen() {
                     } else {
                         AircraftCard(a, infos[a.hex]?.type, false) { selected = a.hex }
                     }
+            }
+            }
+            if (mapWide()) {
+                // wide window: the radar as large as the height allows, the list beside it
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(16.dp)) {
+                        val side = minOf(maxWidth, maxHeight)
+                        Box(Modifier.size(side).align(Alignment.Center)) { radarBox() }
+                    }
+                    LazyColumn(Modifier.width(400.dp).fillMaxHeight(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { listItems() }
+                }
+            } else {
+                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item { radarBox() }
+                    listItems()
                 }
             }
         }
@@ -407,89 +426,73 @@ private fun androidx.compose.foundation.layout.ColumnScope.MapView(
     var focusKey by remember { mutableIntStateOf(0) }
     var focus by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     val sel = aircraft.firstOrNull { it.hex == selected }
-    val scaffold = androidx.compose.material3.rememberBottomSheetScaffoldState()
-    val sheetScope = androidx.compose.runtime.rememberCoroutineScope()
-    val expanded = scaffold.bottomSheetState.targetValue == androidx.compose.material3.SheetValue.Expanded
-    // only once the sheet has settled at the top: hiding the header while the finger still
-    // drags made the layout jump
-    ReportMapSheet(scaffold.bottomSheetState.currentValue == androidx.compose.material3.SheetValue.Expanded)
-    androidx.compose.material3.BottomSheetScaffold(
-        scaffoldState = scaffold,
-        modifier = Modifier.weight(1f),
-        sheetPeekHeight = if (sel != null) 150.dp else 76.dp,
-        sheetContainerColor = Surface1,
-        containerColor = Bg,
-        sheetContent = {
-            Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(horizontal = 12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (aircraft.isEmpty()) (if (active) tr("Warte auf Flugzeuge …") else tr("Empfang starten, um Flugzeuge zu sehen"))
-                        else "${countOf(aircraft.count { !it.stale }, tr("Flugzeug"), tr("Flugzeuge"))}",
-                        fontSize = Type.Label,
-                        color = TextDim,
-                        modifier = Modifier.weight(1f),
+    MapWithList(
+        peek = if (sel != null) 150.dp else 76.dp,
+        list = { panel, open, toggle ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (aircraft.isEmpty()) (if (active) tr("Warte auf Flugzeuge …") else tr("Empfang starten, um Flugzeuge zu sehen"))
+                    else "${countOf(aircraft.count { !it.stale }, tr("Flugzeug"), tr("Flugzeuge"))}",
+                    fontSize = Type.Label,
+                    color = TextDim,
+                    modifier = Modifier.weight(1f),
+                )
+                if (sel != null) androidx.compose.material3.TextButton(onClick = { onSelect(null) }) { Text(tr("Schließen")) }
+                if (!panel) androidx.compose.material3.IconButton(onClick = toggle) {
+                    androidx.compose.material3.Icon(
+                        if (open) androidx.compose.material.icons.Icons.Default.KeyboardArrowDown else androidx.compose.material.icons.Icons.Default.KeyboardArrowUp,
+                        if (open) tr("Liste einklappen") else tr("Liste und Details aufklappen"),
                     )
-                    if (sel != null) androidx.compose.material3.TextButton(onClick = { onSelect(null) }) { Text(tr("Schließen")) }
-                    androidx.compose.material3.IconButton(onClick = {
-                        sheetScope.launch { if (expanded) scaffold.bottomSheetState.partialExpand() else scaffold.bottomSheetState.expand() }
-                    }) {
-                        androidx.compose.material3.Icon(
-                            if (expanded) androidx.compose.material.icons.Icons.Default.KeyboardArrowDown else androidx.compose.material.icons.Icons.Default.KeyboardArrowUp,
-                            if (expanded) tr("Liste einklappen") else tr("Liste und Details aufklappen"),
-                        )
-                    }
                 }
-                if (sel != null && !expanded) AircraftSummary(sel, routes[sel.callsign ?: ""])
-                LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (sel != null && expanded) item(key = "detail") {
-                        AircraftDetail(sel, infos[sel.hex], sel.callsign?.let { routes[it] }, Modifier.padding(bottom = 8.dp))
-                    }
-                    items(aircraft, key = { it.hex }) { a ->
-                        Surface(
-                            onClick = {
-                                onSelect(a.hex)
-                                if (a.lat != null && a.lon != null) { focus = a.lat to a.lon; focusKey++ }
-                            },
-                            color = if (a.hex == selected) Selected else Surface2, border = selectedBorder(a.hex == selected),
-                            shape = RoundedCornerShape(Corner.M),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(a.callsign ?: a.hex, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                                    Text(
-                                        listOfNotNull(app.pocketspectra.data.Airlines.name(a.callsign), infos[a.hex]?.type).joinToString(" · ").ifEmpty { a.hex },
-                                        color = TextDim, fontSize = Type.Hint, maxLines = 1,
-                                    )
-                                }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(
-                                        when {
-                                            a.onGround -> tr("Boden")
-                                            a.altitudeFt != null -> String.format(app.pocketspectra.i18n.I18n.locale, "%,d m", (a.altitudeFt * 0.3048).toInt())
-                                            else -> "–"
-                                        },
-                                        fontSize = Type.Label,
-                                    )
-                                    Text(
-                                        a.distanceKm?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%.0f km", it) } ?: if (a.lat == null) tr("ohne Position") else "",
-                                        color = TextDim, fontSize = Type.Hint,
-                                    )
-                                }
+            }
+            if (sel != null && !open) AircraftSummary(sel, routes[sel.callsign ?: ""])
+            LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (sel != null && open) item(key = "detail") {
+                    AircraftDetail(sel, infos[sel.hex], sel.callsign?.let { routes[it] }, Modifier.padding(bottom = 8.dp))
+                }
+                items(aircraft, key = { it.hex }) { a ->
+                    Surface(
+                        onClick = {
+                            onSelect(a.hex)
+                            if (a.lat != null && a.lon != null) { focus = a.lat to a.lon; focusKey++ }
+                        },
+                        color = if (a.hex == selected) Selected else Surface2, border = selectedBorder(a.hex == selected),
+                        shape = RoundedCornerShape(Corner.M),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(a.callsign ?: a.hex, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                                Text(
+                                    listOfNotNull(app.pocketspectra.data.Airlines.name(a.callsign), infos[a.hex]?.type).joinToString(" · ").ifEmpty { a.hex },
+                                    color = TextDim, fontSize = Type.Hint, maxLines = 1,
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    when {
+                                        a.onGround -> tr("Boden")
+                                        a.altitudeFt != null -> String.format(app.pocketspectra.i18n.I18n.locale, "%,d m", (a.altitudeFt * 0.3048).toInt())
+                                        else -> "–"
+                                    },
+                                    fontSize = Type.Label,
+                                )
+                                Text(
+                                    a.distanceKm?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%.0f km", it) } ?: if (a.lat == null) tr("ohne Position") else "",
+                                    color = TextDim, fontSize = Type.Hint,
+                                )
                             }
                         }
                     }
                 }
             }
         },
-    ) { pad ->
-        Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
+    ) {
             AircraftMap(
                 Modifier.matchParentSize(), aircraft, tracks, home, selected,
                 onSelect = onSelect, offlineMaps = offline, focus = focus, focusKey = focusKey,
             )
             MapButtons(offline.size, onMaps = { mapsSheet = true }) { focus = it; focusKey++ }
-        }
     }
     if (mapsSheet) OfflineMapsSheet { mapsSheet = false }
 }

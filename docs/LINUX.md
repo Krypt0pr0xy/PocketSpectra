@@ -1,4 +1,4 @@
-# Pocket Spectra für Linux (Debian, Ubuntu, Raspberry Pi OS)
+# Pocket Spectra für Linux (Debian, Ubuntu, Raspberry Pi OS, Arch, CachyOS)
 
 Die Linux-Ausgabe ist dieselbe App wie auf Android. Bedienung, Empfangsfunktionen, Decoder und Engine sind dieselben (was anders ist, steht unter „Unterschiede zu Android“), nur die Fensteroberfläche läuft mit Compose Desktop statt auf Android.
 
@@ -18,6 +18,16 @@ sudo apt install ./pocketspectra_<version>_amd64.deb
 Danach findet sich Pocket Spectra im Startmenü (je nach Oberfläche unter *Multimedia* oder *Amateurfunk*). Im Terminal startet es mit `pocketspectra`.
 
 Voraussetzung ist Debian 12, Raspberry Pi OS (Bookworm), Ubuntu 24.04 oder neuer. Java muss nicht installiert sein, das Paket bringt seine eigene Laufzeit mit.
+
+**Arch Linux, CachyOS, EndeavourOS, Manjaro:** Paket `pocketspectra-<version>-1-x86_64.pkg.tar.zst` (Raspberry Pi mit Arch: `aarch64`) aus den Releases:
+
+```
+sudo pacman -U ./pocketspectra-<version>-1-x86_64.pkg.tar.zst
+```
+
+Den Stick bekommt der angemeldete Benutzer (uaccess), eine Gruppe braucht es nicht. Den DVB-T-Treiber hält das Paket vom Stick fern; ist der Stick beim Installieren schon eingesteckt, einmal ab- und wieder anstecken. Entfernen mit `sudo pacman -R pocketspectra`.
+
+**Bildschirm-Skalierung:** Das Fenster übernimmt die Skalierung des Desktops, z. B. 150 % auf einem Laptop. Es liest sie aus KDE Plasma (auch unter Wayland), aus `Xft.dpi`, aus `GDK_SCALE` und aus `QT_SCALE_FACTOR`/`QT_SCREEN_SCALE_FACTORS`. Passt die Grösse nicht, legst du sie selbst fest: `POCKETSPECTRA_SCALE=1.5 pocketspectra` (oder `150%`; `1` schaltet die Skalierung aus). Im Fenster selbst vergrössert **Strg +** und verkleinert **Strg −**, **Strg 0** setzt zurück; das gilt auf jedem Bildschirm und bleibt für den nächsten Start gespeichert. Die Ansicht passt sich der Fenstergrösse laufend an.
 
 ## Stick
 
@@ -87,7 +97,7 @@ Auf dem Rechner, für den das Paket sein soll (amd64 oder arm64):
 
 ```sh
 sudo apt install build-essential cmake pkg-config libpulse-dev dpkg-dev openjdk-21-jdk   # Debian 13, Ubuntu 24.04; unter Debian 12 / Bookworm JDK 21 von Adoptium (Paket temurin-21-jdk) installieren
-scripts/build-linux.sh        # -> build/linux/pocketspectra_<version>_<arch>.deb
+scripts/build-linux.sh        # -> build/linux/pocketspectra_<version>_<arch>.deb, mit bsdtar und zstd (Pakete libarchive-tools, zstd) auch das Arch-Paket
 ```
 
 Das Skript baut die Engine (`app/src/main/cpp`, über `desktop/native`) und die Decoder rtl_433, dump1090, multimon-ng und meteor aus `third_party/`. Danach baut es die Anwendung (`desktop/`) mit eigener Java-Laufzeit und packt alles in ein .deb.

@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -119,7 +120,8 @@ fun AircraftMap(
         return MapView(zoom, Projection(zoom, ox, oy), BoundingBox(nw.latitude, se.longitude, se.latitude, nw.longitude))
     }
 
-    Box(modifier.background(Color(0xFFF2EFE9))) {
+    // clipped: the tiles around the visible ones are drawn whole and would cover the screen around the map
+    Box(modifier.clipToBounds().background(Color(0xFFF2EFE9))) {
         Canvas(
             Modifier.matchParentSize()
                 .pointerInput(Unit) { detectDragGestures(onDragStart = { OwnPosition.userMoved() }) { ch, d -> ch.consume(); center = (center.first - d.x) to (center.second - d.y) } }

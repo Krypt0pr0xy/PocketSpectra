@@ -115,6 +115,12 @@ bool Engine::recordIq(const std::string& path) {
         else tfPending_ = true;
         return true;
     }
+    // Wireless M-Bus: a raw recording would hold every meter's identity, which the recogniser never
+    // hands out (wmbus.h); no recording in that mode, nor while a change to it waits for the lock
+    if (mode_.load() == Mode::Wmbus || (!locked && modeTarget_.load() == Mode::Wmbus)) {
+        LOGI("raw recording refused: Wireless M-Bus");
+        return false;
+    }
     // the file keeps the whole band: the automatic width is set before the first sample, and what
     // was taken before the change (and while the tuner settles) does not go into the file
     rawRec_ = true;
@@ -142,6 +148,12 @@ int Engine::attach(std::unique_ptr<SdrDevice> d) {
     lost_.store(false);
     overrun_.store(0);
     int tuner = dev_->tunerType();
+    // an RTL-SDR Blog V4 or V4 Lite upconverts below 28.8 MHz: no lowest centre (tunerLowest). The
+    // bundled driver reports the V4 Lite as an R820T (librtlsdr.c), so its name decides; over
+    // rtl_tcp (no name) an R828D is taken as a V4, as in the app. Asked once here: describe() reads
+    // the USB strings (control transfers), too slow for every tuning step
+    upconverts_ = tunerfilter::settable(tuner) &&
+        ((dev_->isNetwork() && tuner == tunerfilter::kR828D) || dev_->describe().find("V4") != std::string::npos);
     dev_->setGainMode(false);
     dev_->setAgc(false);
     dsActive_ = -1;
@@ -158,7 +170,9 @@ int Engine::attach(std::unique_ptr<SdrDevice> d) {
 // Stops everything and releases the stick; safe to call repeatedly.
 void Engine::close() {
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
+    modeTarget_ = Mode::Idle;
     stopStream();
+    wmbus.reset();  // a telegram cut off by a lost stick: nothing of it stays in the recogniser
     iqRec.stop();  // a raw recording belongs to one stick and one sample rate
     rawRec_ = false;
     dab.shutdown();
@@ -282,7 +296,10 @@ void Engine::setDirectSampling(bool on) {
 void Engine::setTunerFilter(bool on) {
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     tfOn_ = on;
-    updateTunerFilter();
+    // switched on, the tuner's lowest centre may rise (any narrower step may come): an analog
+    // station whose stick centre now lies under it is tuned again (analogTune sets the width too)
+    if (mode_.load() == Mode::Analog && analogTuned_ > 0 && center_.load() < tunerLowest()) analogTune(analogTuned_);
+    else updateTunerFilter();
 }
 
 void Engine::setTunerFilterWhole(bool whole) {
@@ -319,6 +336,7 @@ double Engine::usedHalfSpan() {
         // any narrower filter, and its SNR would read too high
         case Mode::Ais: return channels({161975000, 162025000}, 15000);
         case Mode::Acars: return channels(acars.channels(), 15000);
+        case Mode::Wmbus: return channels({WmbusRx::kChannelHz}, 150000);
         default: return whole;  // ADS-B pulses and 433 MHz sensors may be anywhere in the band
     }
 }
@@ -376,6 +394,11 @@ void Engine::updateTunerFilter(bool follow) {
     // a raw recording started without the lock (recordIq): from now on, after the settling
     if (pending && rawRec_) recSkip_.store(tfSent_ != sentBefore && usable() ? (int64_t)settlingSkip() * 2 : 0);
     tfState_ = state;
+    {
+        const int64_t lo = tunerLowest();
+        tfLowest_ = (int)lo;
+        tfLowestStation_ = lo > 0 ? (int)(lo - (int64_t)analogWindowHalf()) : 0;
+    }
     tfWidth_ = state == 1 ? tunerfilter::r82xxWidth((int)tfSent_) : state == 0 ? tunerfilter::r82xxWidth((int)rate_.load()) : 0;
     analog.setTunerPassband(state == 1 ? tfWidth_.load() / 2 : 0);
 }
@@ -478,13 +501,29 @@ void Engine::setHwFrequency(int64_t hz) {
 // The analog receiver does not tune the stick to the station itself: the station sits at an
 // offset inside the 1.92 MHz wide band, so small steps only move the NCO (no retune, no gap)
 // and the DC spike of the stick stays outside the channel.
+// An R820T/R828D tuned below tunerfilter::r82xxLowestCentre() receives nothing (its PLL does not
+// lock). Not for direct sampling (below 24 MHz, when switched on), not for an RTL-SDR Blog V4 (its
+// driver upconverts below 28.8 MHz; over rtl_tcp an R828D is taken as a V4, as in the app), not for
+// playback. The limit depends on the tuner filter's width (its IF): over rtl_tcp and with the filter
+// off it follows the rate; with the filter on any narrower step may come with the next retune, so
+// the highest limit of them counts.
+int64_t Engine::tunerLowest() {
+    if (!usable() || dev_->fixedCenter()) return 0;
+    const int t = dev_->tunerType();
+    if (!tunerfilter::settable(t)) return 0;
+    if (upconverts_) return 0;
+    if (dev_->isNetwork() || !tfOn_) return tunerfilter::r82xxLowestCentre((int)rate_.load());
+    return tunerfilter::r82xxLowestCentreAnyWidth(rate_.load());
+}
+
 int64_t Engine::analogTune(int64_t hz) {
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
-    if (hz != analogTuned_) {  // new station: forget the old RDS data and a dPMR call
+    if (hz != analogTuned_) {  // new station: forget the old RDS data and a dPMR or NXDN call
         analog.rdsReset();
         analog.voiceRetuned();
     }
     analogTuned_ = hz;
+    analog.setNfmDeviation(nfmDeviationAt(hz));
     if (dev_ && dev_->fixedCenter()) {  // playback: the recorded band stays, only the NCO moves
         center_ = dev_->fixedCenterHz();
         analog.setStickCenter(center_);
@@ -498,9 +537,18 @@ int64_t Engine::analogTune(int64_t hz) {
     // (narrow input: 240 kHz wide, the station sits 50 kHz beside the centre)
     const bool narrow = rate_ < 1000000;
     const int64_t dcGuard = narrow ? 25000 : 150000, margin = narrow ? 15000 : 100000, shift = narrow ? 50000 : 300000;
-    bool ok = !retune_ && std::llabs(off) > dcGuard && std::llabs(off) < edge - margin && !calTuningHit(off);
+    // below the tuner's lowest centre (direct sampling aside) the stick centre stays at that limit
+    // and the station moves down in the band: stations down to the limit minus the NCO's reach work
+    const int64_t lowest = tunerLowest();
+    // (strictly inside the NCO's reach from the limit, as the check below wants it: a station right
+    // at the reach would be retuned on every call)
+    const bool lift = lowest > 0 && !(directSampling_ && hz < 24000000) && hz > lowest - (edge - margin);
+    const bool dead = lift && center_ < lowest;  // a station further down stays where it was: nothing helps there
+    bool ok = !retune_ && !dead && std::llabs(off) > dcGuard && std::llabs(off) < edge - margin && !calTuningHit(off);
     if (!ok) {
-        applyFrequency(calCentre(hz, shift, dcGuard, edge - margin));
+        int64_t c = calCentre(hz, shift, dcGuard, edge - margin);
+        if (lift && c < lowest) c = std::max(lowest, hz + dcGuard + 1);
+        applyFrequency(c);
         off = hz - center_;
         retune_ = false;
     }
@@ -525,8 +573,11 @@ void Engine::setAnalogNarrow(bool on, bool restart) {
 }
 
 void Engine::setMode(Mode m) {
+    modeTarget_ = m;  // before the lock: recordIq() without the lock sees where the change goes
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     stopStream();
+    // a telegram cut off by leaving the mode: nothing of it stays in the recogniser
+    if (mode_.load() == Mode::Wmbus && m != Mode::Wmbus) wmbus.reset();
     mode_ = m;
     SampleSink* sink = nullptr;
     if (m != Mode::Dab) dab.shutdown();
@@ -569,6 +620,24 @@ void Engine::setMode(Mode m) {
             rate_ = AcarsRx::kInputRate;
             bufLen_ = 8 * 4096;
             sink = &acars;
+            audio.stop();
+            break;
+        case Mode::Wmbus:
+            // no raw recording of the meters (see recordIq)
+            iqRec.stop();
+            rawRec_ = false;
+            recSkip_ = 0;
+            rate_ = WmbusRx::kInputRate;
+            bufLen_ = 8 * 4096;
+            sink = &wmbus;
+            wmbus.reset();
+            audio.stop();
+            break;
+        case Mode::Iridium:
+            rate_ = IridiumRx::kInputRate;
+            bufLen_ = 16 * 4096;
+            sink = &iridium;
+            iridium.reset();
             audio.stop();
             break;
         case Mode::Cal:
@@ -735,6 +804,7 @@ std::vector<std::pair<double, double>> Engine::occupied(Mode m, int64_t center) 
             for (int64_t f : acars.channels()) o.push_back({(double)(f - center) - 15e3, (double)(f - center) + 15e3});
             return o;
         }
+        case Mode::Wmbus: return {{(double)(WmbusRx::kChannelHz - center) - 150e3, (double)(WmbusRx::kChannelHz - center) + 150e3}};
         default: return {{-whole, whole}};  // ADS-B pulses and 433 MHz sensors may be anywhere in the band
     }
 }

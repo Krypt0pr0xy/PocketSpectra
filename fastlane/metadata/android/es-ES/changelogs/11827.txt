@@ -1,0 +1,2 @@
+• Digital en ventanas anchas (tableta horizontal, portátil): espectro a la izquierda a toda altura, decodificadores a la derecha; se adapta al tamaño de la ventana.
+• Linux: zoom con Ctrl + / Ctrl − / Ctrl 0, extras más anchos.

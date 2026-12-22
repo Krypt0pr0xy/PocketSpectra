@@ -1,0 +1,2 @@
+• Digital in wide windows (tablet landscape, laptop): spectrum on the left at full height, decoders on the right; follows the window size.
+• Linux: zoom with Ctrl + / Ctrl − / Ctrl 0, wider extras.
