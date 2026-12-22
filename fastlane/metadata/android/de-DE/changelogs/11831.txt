@@ -1,0 +1,5 @@
+• Tetrapol: Suchlauf listet jeden Träger im Band.
+• Signalsuche: ein Sender auf einer Störlinie des Sticks bleibt erhalten.
+• MPT1327: nach Stopp nicht mehr als eingerastet angezeigt.
+• Spektrum: Tippen öffnet ein geschlossenes Spektrum (ADS-B, APRS); Fax und RTTY stimmen die angezeigte Frequenz ab; Favorit entfernen führt zurück in seinen Bereich.
+Danke an Raven!

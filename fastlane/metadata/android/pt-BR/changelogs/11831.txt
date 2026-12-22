@@ -1,0 +1,5 @@
+• Tetrapol: a busca lista cada portadora da banda.
+• Busca de sinais: uma estação sobre uma linha do stick é mantida.
+• MPT1327: não aparece mais travado após parar.
+• Espectro: um toque abre um espectro fechado (ADS-B, APRS); fax e RTTY sintonizam a frequência mostrada; remover um favorito volta à sua área.
+Obrigado ao Raven!

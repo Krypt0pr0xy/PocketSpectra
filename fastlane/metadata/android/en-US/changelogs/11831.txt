@@ -1,0 +1,5 @@
+• Tetrapol: search lists every carrier in the band.
+• Signal search: a station on one of the stick's lines is kept.
+• MPT1327: no longer shown as locked after Stop.
+• Spectrum: a tap opens a closed spectrum (ADS-B, APRS); fax and RTTY tune the shown frequency; removing a favourite returns to its own area.
+Thanks to Raven!

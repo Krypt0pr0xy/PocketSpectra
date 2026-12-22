@@ -1,0 +1,5 @@
+• Tetrapol : la recherche liste chaque porteuse de la bande.
+• Recherche de signaux : une station sur une raie de la clé est gardée.
+• MPT1327 : plus affiché comme verrouillé après l'arrêt.
+• Spectre : un toucher ouvre un spectre fermé (ADS-B, APRS) ; fax et RTTY accordent la fréquence affichée ; retirer un favori ramène à sa zone.
+Merci à Raven !
