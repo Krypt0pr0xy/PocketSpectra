@@ -17,6 +17,12 @@ class AircraftCacheTest {
         assertNull("no address", photoUrlOk("not a url"))
     }
 
+    /** Addresses dump1090 marks as not ICAO ("~") are not looked up: the services answer 404 for each. */
+    @Test fun onlyIcaoAddressesAreLookedUp() {
+        assertEquals(true, isIcaoAddress("3C6444"))
+        assertEquals(false, isIcaoAddress("~2A1B3C"))
+    }
+
     @Test fun cachePruned() {
         val dir = File(System.getProperty("java.io.tmpdir"), "acdb-" + System.nanoTime()).apply { mkdirs() }
         try {

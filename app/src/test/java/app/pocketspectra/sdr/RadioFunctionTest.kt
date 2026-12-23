@@ -853,6 +853,39 @@ class RadioFunctionTest {
         }
     }
 
+    /**
+     * Wideband pager: a drag in the spectrum (a call per 2.5 kHz step) retunes at once, and the
+     * decoders start anew only once, after the frequency rests; back on a channel of the running
+     * set they are not restarted at all.
+     */
+    @Test fun pagerWidebandDragRestartsOnce() {
+        try {
+            Radio.pagerRestartMs = 300
+            Radio.setPagerFreq(147_325_000)
+            Radio.setPagerWide(true)
+            start(Function.PAGER)
+            val set = Radio.pagerChannels.value
+            fake.clear()
+            for (i in 1..10) Radio.setPagerFreq(147_325_000 + i * 2_500L)
+            idle()
+            assertEquals("decoders restarted during the drag", 0, fake.count("setPagerChannels"))
+            assertEquals("the receiver follows", 10, fake.count("analogTune"))
+            Radio.setPagerFreq(147_325_000)  // back where it was: the same channels
+            Thread.sleep(600); idle()
+            assertEquals("same channels, no restart", 0, fake.count("setPagerChannels"))
+            assertEquals(set, Radio.pagerChannels.value)
+            fake.clear()
+            for (i in 1..10) Radio.setPagerFreq(147_325_000 + i * 2_500L)
+            Thread.sleep(800); idle()
+            assertEquals("one restart after the drag", 1, fake.count("setDemod"))
+            assertEquals(pagerWideChannels(147_350_000), Radio.pagerChannels.value)
+        } finally {
+            Radio.stop(); idle()
+            Radio.pagerRestartMs = 400
+            Radio.setPagerWide(false)
+        }
+    }
+
     @Test fun pagerListenSwitchDoesNotMuteTheRadio() {
         start(Function.RADIO)
         fake.clear()

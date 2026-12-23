@@ -162,7 +162,8 @@ fun channelWidth(bw: Int): Int = if (bw <= 0) 200_000 else bw
 fun formatBandwidth(hz: Int): String = when {
     hz <= 0 -> tr("Auto")
     hz >= 1000 && hz % 1000 == 0 -> "${hz / 1000} kHz"
-    hz >= 1000 -> String.format(app.pocketspectra.i18n.I18n.locale, "%.2f kHz", hz / 1000.0).replace(",00", "").replace(".00", "")
+    // "12,5 kHz", "8,33 kHz": no zeros at the end
+    hz >= 1000 -> String.format(app.pocketspectra.i18n.I18n.locale, "%.2f kHz", hz / 1000.0).replace(Regex("[.,]?0+(?= kHz)"), "")
     else -> "$hz Hz"
 }
 

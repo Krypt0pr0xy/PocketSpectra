@@ -7170,5 +7170,13 @@
 [
 "Eintrag löschen?",
 "ui/UserPresetsScreen.kt:217"
+],
+[
+"Digitalradio (Digital → DAB+)",
+"data/BandPlan.kt:105"
+],
+[
+"Flugzeug-Transponder (Digital → ADS-B)",
+"data/BandPlan.kt:118"
 ]
 ]
