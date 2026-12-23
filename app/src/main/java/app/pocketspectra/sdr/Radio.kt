@@ -3077,10 +3077,16 @@ object Radio : UsbConnector.Listener {
     fun exportMemories(): String = memoriesToJson(_memories.value)
 
     /** Imports channels from JSON; returns how many were added. */
-    fun importMemories(json: String): Int {
+    fun importMemories(json: String): Int = addMemories(parseMemories(json))
+
+    /** The channels of an export file [json] (reading it may take a while: call off the main thread). */
+    fun parseMemories(json: String): List<Memory> =
         // only what the receiver can tune; a filter width out of range gets the mode's default
-        val incoming = memoriesFromJson(json).filter { it.freq in MIN_FREQ_HZ..MAX_FREQ_HZ }
+        memoriesFromJson(json).filter { it.freq in MIN_FREQ_HZ..MAX_FREQ_HZ }
             .map { m -> if (m.bandwidth < 0 || m.bandwidth > 400_000) m.copy(bandwidth = m.demod.defaultBandwidth) else m }
+
+    /** Adds the channels of [incoming] that are not stored yet; returns how many were added. */
+    fun addMemories(incoming: List<Memory>): Int {
         val existing = _memories.value
         // ids above every existing one: currentTimeMillis() + i could meet ids of an earlier import
         val base = maxOf(System.currentTimeMillis(), (existing.maxOfOrNull { it.id } ?: 0L) + 1)
