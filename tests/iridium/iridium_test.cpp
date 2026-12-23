@@ -1,8 +1,17 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Host test of the Iridium recogniser (iridium.h) with the test transmitters of iridium_tx.h.
 // "t full": the sensitivity table with more bursts and an hour of noise (the false-recognition rate).
+// "t quick": every part once and short, for the build with the sanitizers (about five times slower):
+// two rows of the sensitivity table, the other signals for 5 s each, 10 s of noise, no timing tables.
+// The tables in full are run by the plain build.
 #include "iridium.h"
 #include "iridium_tx.h"
+#include <chrono>
+#include <cmath>
+#include <complex>
+#include <random>
+#include <vector>
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -260,11 +269,12 @@ static void measuredTraffic() {
     }
 }
 
-static void sensitivity(bool full) {
+static void sensitivity(bool full, bool quick) {
     printf("Empfindlichkeit (SNR in 41,667 kHz; Bursts gefunden; erkannt nach 30 s bei einem Burst je Sekunde im Raster)\n");
     printf("   SNR   Simplex 20,3 ms   Duplex 8,3 ms   SNR gemessen   erkannt\n");
-    const double secs = full ? 60 : 20;
+    const double secs = full ? 60 : quick ? 10 : 20;
     for (int snr = 0; snr <= 14; snr += 2) {
+        if (quick && snr != 8 && snr != 14) continue;
         Scene sc(0.05, 100 + snr);
         traffic(sc, secs, snr, 0.25, 0.25, 247, 204, 0, 0, 10 + snr);
         Run r = run(sc, secs);
@@ -328,8 +338,8 @@ static void randomTimes() {
     CHECK(r.st.onGrid * 10 < r.st.bursts, "selten zufällig im Raster");
 }
 
-static void others(double noiseSeconds) {
-    printf("Keine Erkennung auf anderen Signalen (je 60 s, 20 dB) und auf Rauschen (%.0f s)\n", noiseSeconds);
+static void others(double noiseSeconds, double each = 60) {
+    printf("Keine Erkennung auf anderen Signalen (je %.0f s, 20 dB) und auf Rauschen (%.0f s)\n", each, noiseSeconds);
     struct Case { const char* name; std::vector<Burst> b; double secs; };
     std::vector<Case> cases;
     auto periodic = [](irtx::Kind k, double off, double len, double period, double secs, double snr, double phase = 0.1) {
@@ -342,20 +352,20 @@ static void others(double noiseSeconds) {
         return v;
     };
     {   // TETRA uplink in one slot of two carriers (14.17 ms every 56.67 ms) and a continuous downlink
-        auto v = periodic(irtx::TETRA, -300000, 0.01417, 0.17 / 3, 60, 20);
-        auto w = periodic(irtx::TETRA, 200000, 0.01417, 0.17 / 3, 60, 20, 0.12);
+        auto v = periodic(irtx::TETRA, -300000, 0.01417, 0.17 / 3, each, 20);
+        auto w = periodic(irtx::TETRA, 200000, 0.01417, 0.17 / 3, each, 20, 0.12);
         v.insert(v.end(), w.begin(), w.end());
-        Burst d; d.kind = irtx::TETRA; d.startS = 0.05; d.lengthS = 59.9; d.offHz = 600000; d.snrDb = 20; d.preSymbols = 0;
+        Burst d; d.kind = irtx::TETRA; d.startS = 0.05; d.lengthS = each - 0.1; d.offHz = 600000; d.snrDb = 20; d.preSymbols = 0;
         v.push_back(d);
-        cases.push_back({"TETRA", v, 60});
+        cases.push_back({"TETRA", v, each});
     }
-    cases.push_back({"DMR (27,5 ms alle 60 ms)", periodic(irtx::DMR, 150000, 0.0275, 0.060, 60, 25), 60});
-    cases.push_back({"GSM-artig (0,577 ms alle 4,615 ms, 200 kHz)", periodic(irtx::GSM, -500000, 0.000577, 0.004615, 60, 20), 60});
-    cases.push_back({"Pager (FSK ±4,5 kHz, 1 s alle 3 s)", periodic(irtx::PAGER, 400000, 1.0, 3.0, 60, 25), 60});
-    cases.push_back({"Träger 20 ms alle 90 ms", periodic(irtx::CARRIER, irtx::channelOff(247), 0.02032, 0.090, 60, 25), 60});
+    cases.push_back({"DMR (27,5 ms alle 60 ms)", periodic(irtx::DMR, 150000, 0.0275, 0.060, each, 25), each});
+    cases.push_back({"GSM-artig (0,577 ms alle 4,615 ms, 200 kHz)", periodic(irtx::GSM, -500000, 0.000577, 0.004615, each, 20), each});
+    cases.push_back({"Pager (FSK ±4,5 kHz, 1 s alle 3 s)", periodic(irtx::PAGER, 400000, 1.0, 3.0, each, 25), each});
+    cases.push_back({"Träger 20 ms alle 90 ms", periodic(irtx::CARRIER, irtx::channelOff(247), 0.02032, 0.090, each, 25), each});
     {
-        Burst c; c.kind = irtx::CARRIER; c.startS = 0.05; c.lengthS = 59.9; c.offHz = 333000; c.snrDb = 30; c.preSymbols = 0;
-        cases.push_back({"Dauerträger", {c}, 60});
+        Burst c; c.kind = irtx::CARRIER; c.startS = 0.05; c.lengthS = each - 0.1; c.offHz = 333000; c.snrDb = 30; c.preSymbols = 0;
+        cases.push_back({"Dauerträger", {c}, each});
     }
     cases.push_back({"Rauschen", {}, noiseSeconds});
     for (const Case& c : cases) {
@@ -392,18 +402,96 @@ static void stallAndRecord() {
     CHECK(rx.stats().bursts == 0, "reset");
 }
 
+// The raster grouping against the plain form of its rule (every centre compared with every other),
+// and its cost: with a good antenna it runs for well over a thousand bursts after nearly every block.
+static void rasterReference(const std::vector<double>& hz, IridiumRx::Stats& st) {
+    const double R = IridiumRx::kRasterHz, tol = IridiumRx::kRasterTolHz;
+    const int n = (int)hz.size();
+    std::vector<double> ph(n);
+    for (int i = 0; i < n; i++) ph[i] = std::fmod(std::fmod(hz[i] - IridiumRx::kRasterBaseHz, R) + R, R);
+    auto dist = [&](double a, double b) { const double d = std::fabs(a - b); return std::min(d, R - d); };
+    std::vector<char> used(n, 0);
+    double off[2] = {NAN, NAN};
+    int groups = 0, grouped = 0;
+    for (int g = 0; g < 2; g++) {
+        int best = -1, bestN = 0;
+        for (int i = 0; i < n; i++) {
+            if (used[i]) continue;
+            int c = 0;
+            for (int j = 0; j < n; j++) if (!used[j] && dist(ph[i], ph[j]) <= tol) c++;
+            if (c > bestN) { bestN = c; best = i; }
+        }
+        if (bestN < 2) break;
+        std::complex<double> sum(0, 0);
+        for (int j = 0; j < n; j++) if (!used[j] && dist(ph[best], ph[j]) <= tol) sum += std::polar(1.0, 2 * M_PI * ph[j] / R);
+        const double o = std::arg(sum) / (2 * M_PI) * R, po = std::fmod(o + R, R);
+        for (int j = 0; j < n; j++) if (!used[j] && dist(po, ph[j]) <= tol) { used[j] = 1; grouped++; }
+        off[groups++] = o;
+    }
+    st.rasterFit = n >= 2 ? (float)grouped / (float)n : NAN;
+    st.rasterOffsetHz = groups > 0 ? (float)off[0] : NAN;
+    st.rasterOffset2Hz = groups > 1 ? (float)off[1] : NAN;
+}
+
+static void rasterGrouping() {
+    printf("Kanalraster: Gruppen wie beim Vergleich aller Paare, Rechenzeit\n");
+    std::mt19937 rng(11);
+    auto scene = [&](int n, double off1, double off2, double share2, double sigma, double stray) {
+        std::vector<double> hz(n);
+        std::normal_distribution<double> nd(0, sigma);
+        std::uniform_real_distribution<double> u(0, 1);
+        for (auto& v : hz) {
+            const int ch = (int)(u(rng) * 240);
+            const double x = u(rng);
+            v = IridiumRx::kRasterBaseHz + ch * IridiumRx::kRasterHz + (x < stray ? u(rng) * IridiumRx::kRasterHz : (x < stray + share2 ? off2 : off1) + nd(rng));
+        }
+        return hz;
+    };
+    auto same = [](float a, float b) { return (std::isnan(a) && std::isnan(b)) || a == b; };
+    int cases = 0, equal = 0;
+    for (int n : {0, 1, 2, 3, 10, 100, 700, 1800})
+        for (double off1 : {0.0, 9000.0, -20000.0, 20700.0})        // 20.7 kHz: the group lies across the raster's wrap
+            for (double share2 : {0.0, 0.4})
+                for (double stray : {0.0, 0.3, 1.0}) {
+                    const std::vector<double> hz = scene(n, off1, off1 + 14000, share2, 1200, stray);
+                    IridiumRx::Stats a, b;
+                    IridiumRx::rasterOf(hz, a);
+                    rasterReference(hz, b);
+                    cases++;
+                    if (same(a.rasterFit, b.rasterFit) && same(a.rasterOffsetHz, b.rasterOffsetHz) && same(a.rasterOffset2Hz, b.rasterOffset2Hz)) equal++;
+                }
+    CHECK(equal == cases, "Gruppen gleich in %d von %d Fällen", equal, cases);
+    // the cost grows about with the number of bursts, not with its square: 8 times the bursts take
+    // far less than 64 times as long (best of several runs each)
+    auto cost = [&](int n) {
+        const std::vector<double> hz = scene(n, 9000, 23000, 0.4, 1200, 0.2);
+        double best = 1e9;
+        for (int k = 0; k < 20; k++) {
+            IridiumRx::Stats s;
+            const auto t0 = std::chrono::steady_clock::now();
+            IridiumRx::rasterOf(hz, s);
+            best = std::min(best, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+        }
+        return best;
+    };
+    const double t1 = cost(2000), t8 = cost(16000);
+    printf("  2000 Bursts %.3f ms, 16000 Bursts %.3f ms (Faktor %.1f)\n", t1 * 1e3, t8 * 1e3, t8 / t1);
+    CHECK(t8 < 24 * t1, "Rechenzeit wächst nicht mit dem Quadrat: Faktor %.1f bei 8-facher Zahl", t8 / t1);
+}
+
 int main(int argc, char** argv) {
-    const bool full = argc > 1 && !strcmp(argv[1], "full");
+    const bool full = argc > 1 && !strcmp(argv[1], "full"), quick = argc > 1 && !strcmp(argv[1], "quick");
     cleanTraffic();
     dopplerAndU8();
     twoSatellites();
     shortBursts();
     measuredTraffic();
-    timing();
-    randomTimes();
-    sensitivity(full);
-    others(full ? 3600 : 120);
+    if (!quick) { timing(); randomTimes(); }
+    sensitivity(full, quick);
+    if (quick) others(10, 5);
+    else others(full ? 3600 : 120);
     stallAndRecord();
+    rasterGrouping();
     printf(fails ? "iridium: %d FEHLER\n" : "iridium: alles gut\n", fails);
     return fails ? 1 : 0;
 }

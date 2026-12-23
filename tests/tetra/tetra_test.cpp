@@ -194,6 +194,17 @@ static bool fieldsOk(const TetraDecoder::Cell& c, const CellCfg& e) {
 }
 
 int main() {
+    // The transmitter above codes its blocks with the decoder's own encodeBlock(): a mistake there
+    // would cancel on both sides. For its CRC there is a value published outside this project:
+    // X^16 + X^12 + X^5 + 1 from all ones over "123456789" leaves 0x29B1 (CRC-16/IBM-3740 in the
+    // CRC catalogues), sent inverted as 0xD64E (CRC-16/GENIBUS).
+    {
+        const char* m = "123456789";
+        uint8_t bits[72];
+        for (int i = 0; i < 9; i++) for (int k = 0; k < 8; k++) bits[8 * i + k] = (uint8_t)((m[i] >> (7 - k)) & 1);
+        const uint16_t r = TetraDecoder::crc16(bits, 72);
+        CHECK(r == 0x29B1 && (uint16_t)~r == 0xD64E, "CRC gegen den veröffentlichten Prüfwert: %04X (29B1), gesendet %04X (D64E)", r, (uint16_t)~r);
+    }
     // building blocks against the standard's own definitions
     {
         B t1(60);

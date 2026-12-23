@@ -10,7 +10,7 @@
 //     the middle; noise table,
 //   - single messages with SYNT on a traffic or data channel, with and without DCSC,
 //   - noise alone, 1200 Bd AFSK (APRS tones) and random input give no good codeword.
-// Usage: mpt1327_test [--noise seconds] [--fuzz seconds]
+// Usage: mpt1327_test [--noise seconds] [--fuzz seconds (880 blocks each)]
 #include "dv_signal.h"
 #include "mpt1327.h"
 #include "mpt1327_tx.h"
@@ -294,14 +294,16 @@ static void notOurs(double noiseSeconds) {
     }
 }
 
+// A fixed number of blocks (880 for each second asked for, what the sanitizer build did on the CI
+// runner): the same inputs on every machine, not as many as its speed allows.
 static long long fuzz(double seconds) {
     long long blocks = 0;
-    const auto t0 = std::chrono::steady_clock::now();
+    const long long want = (long long)(seconds * 880);
     Mpt1327Decoder dec;
     std::vector<float> a(4096);
     std::vector<std::complex<float>> c(4096);
     std::normal_distribution<float> nd(0, 1);
-    while (std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < seconds) {
+    while (blocks < want) {
         for (auto& v : a) v = (rng() % 50 == 0) ? (rng() & 1 ? INFINITY : NAN) : nd(rng) * 3;
         dec.feedAudio(a.data(), a.size());
         for (auto& v : c) v = {nd(rng), nd(rng)};
@@ -334,7 +336,7 @@ int main(int argc, char** argv) {
     noiseTable();
     notOurs(noiseSeconds);
     long long n = fuzz(fuzzSeconds);
-    printf("   OK   Zufallseingaben mit NaN und Unendlich: %lld Blöcke in %.0f s ohne Absturz\n", n, fuzzSeconds);
+    printf("   OK   Zufallseingaben mit NaN und Unendlich: %lld Blöcke ohne Absturz\n", n);
     printf(fails ? "MPT1327 TEST FAILED (%d)\n" : "mpt1327: all checks passed\n", fails);
     return fails ? 1 : 0;
 }
