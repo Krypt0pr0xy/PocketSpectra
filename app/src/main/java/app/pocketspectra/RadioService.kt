@@ -9,8 +9,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.media.AudioManager
@@ -22,6 +24,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import app.pocketspectra.sdr.Radio
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -36,6 +39,12 @@ class RadioService : Service() {
     private var typeJob: kotlinx.coroutines.Job? = null
     /** The foreground service types in force, as last set by [goForeground]; -1 before and after a failure. */
     @Volatile private var foregroundTypes = -1
+    /** Earphones pulled, Bluetooth speaker gone: without this the sound would go on from the loudspeaker. */
+    private val noisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (i.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) Radio.soundRouteLost()
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -82,6 +91,10 @@ class RadioService : Service() {
                 override fun onPause() = Radio.stop()
             })
         }
+        // sent by the system only: not open to other apps
+        ContextCompat.registerReceiver(
+            this, noisyReceiver, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         refresh(this)
     }
 
@@ -142,6 +155,7 @@ class RadioService : Service() {
         running = false
         snrJob?.cancel()
         typeJob?.cancel()
+        runCatching { unregisterReceiver(noisyReceiver) }
         // a refresh() from a background thread may have posted it again after the stop
         getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
         wakeLock?.let { if (it.isHeld) it.release() }

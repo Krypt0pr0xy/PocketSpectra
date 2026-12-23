@@ -116,6 +116,7 @@ fun TetraScreen() {
                 TETRA_BANDS.forEach { b ->
                     val sel = band == b
                     Surface(
+                        selected = sel,  // announced, not only drawn
                         onClick = { Radio.setTetraFreq(b.first) },
                         color = if (sel) Selected else Surface1, border = selectedBorder(sel),
                         shape = RoundedCornerShape(Corner.S), modifier = Modifier.weight(1f),

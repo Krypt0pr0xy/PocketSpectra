@@ -113,6 +113,7 @@ fun TetrapolScreen() {
                 listOf(10_000 to "10 kHz", 12_500 to "12,5 kHz").forEach { (hz, label) ->
                     val sel = raster == hz
                     Surface(
+                        selected = sel,  // announced, not only drawn
                         onClick = { Radio.setTetrapolRaster(hz) },
                         color = if (sel) Selected else Surface1, border = selectedBorder(sel),
                         shape = RoundedCornerShape(Corner.S),
@@ -128,6 +129,7 @@ fun TetrapolScreen() {
                 listOf(false to tr("Spektrum"), true to tr("Schrittweise")).forEach { (step, label) ->
                     val sel = stepSearch == step
                     Surface(
+                        selected = sel,  // announced, not only drawn
                         onClick = { Radio.setTetrapolStepSearch(step) }, enabled = !searching,
                         color = if (sel) Selected else Surface1, border = selectedBorder(sel),
                         shape = RoundedCornerShape(Corner.S), modifier = Modifier.alpha(if (searching) 0.5f else 1f),
@@ -268,6 +270,7 @@ private fun RangeEnd(label: String, hz: Long, onClick: () -> Unit, modifier: Mod
 @Composable
 private fun CarrierRow(c: FoundCarrier<TetrapolCell>, tuned: Boolean) {
     Surface(
+        selected = tuned,  // announced, not only drawn
         onClick = { Radio.setTetrapolFreq(c.freqHz) },
         color = if (tuned) Selected else Surface1, border = selectedBorder(tuned), shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),
     ) {

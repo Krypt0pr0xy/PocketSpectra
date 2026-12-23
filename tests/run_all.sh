@@ -144,6 +144,45 @@ stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
   echo $d
 }
 
+# The receiver behind AnalogRx and the decoders at its sinks: compiled once per flag set into
+# build/host/rx/<name>-<key>/rx.a, its files side by side, and linked by every test that used to
+# compile all of them for itself (a quarter of the whole run's time). The key is a checksum over the
+# sources, the headers, the stubs, the flags and the compiler's version: a later run builds the
+# library again only when one of them changed. It is built beside its place and moved there when
+# complete, so two runs at once do not see each other's half. The tests stage the same headers.
+RXLIB="dsp analog_rx pager_multi spur_filter cw noise_reduction rs41 sonde_fsk dfm m10 m20 vdl2 dmr dpmr nxdn rds fifo_writer tetra tetrapol p25 dstar ysf m17 packet mpt1327 hdlc4800"
+ASAN="-O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
+rxlib() { # name flags... -> prints the library's path (nothing when it did not build)
+  local n=$1 f key d tmp; shift
+  key=$({ g++ --version; echo "$@"; cat $T/android/log.h $T/dsp/audio_out.h $APP/*.h; for f in $RXLIB; do cat $APP/$f.cpp; done; } | cksum | awk '{print $1 "-" $2}') || return 1
+  d=$H/rx/$n-$key
+  if [ ! -f $d/rx.a ]; then
+    tmp=$d.tmp$$
+    rm -rf $tmp; mkdir -p $tmp/android || return 1
+    cp $T/android/log.h $tmp/android/ && cp $APP/*.h $tmp/ && cp $T/dsp/audio_out.h $tmp/ || return 1
+    for f in $RXLIB; do cp $APP/$f.cpp $tmp/ || return 1; done
+    printf '%s\n' $RXLIB | xargs -P "$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)" -I{} g++ "$@" -std=c++17 -I$tmp -c $tmp/{}.cpp -o $tmp/{}.o >&2 || return 1
+    ar rcs $tmp/rx.a $(for f in $RXLIB; do echo $tmp/$f.o; done) || return 1
+    mv $tmp $d 2>/dev/null || rm -rf $tmp  # another run was first: its library is the same
+    [ -f $d/rx.a ] || return 1
+  fi
+  echo $d/rx.a
+}
+
+samples() { # dmr|dpmr -> prints the folder with the recordings of that test transmitter, made once per library and test source
+  local n=$1 lib d tmp
+  lib=$(rxlib plain -O2) && [ -n "$lib" ] || return 1
+  d=$(dirname $lib)/samples-$n-$(cksum < $T/$n/${n}_test.cpp | awk '{print $1 "-" $2}')
+  if [ ! -f $d/.done ]; then
+    tmp=$d.tmp$$
+    rm -rf $tmp; mkdir -p $tmp || return 1
+    g++ -O2 -std=c++17 -I$(dirname $lib) -o $tmp/${n}_test $T/$n/${n}_test.cpp $lib -pthread >&2 && $tmp/${n}_test --samples $tmp >&2 && touch $tmp/.done || return 1
+    mv $tmp $d 2>/dev/null || rm -rf $tmp
+    [ -f $d/.done ] || return 1
+  fi
+  echo $d
+}
+
 report() { # label command... -> prints the label and the command's output, fails when the command does
   local l=$1 out rc=0; shift
   out=$("$@") || rc=$?
@@ -159,23 +198,28 @@ host_tools() {
 # real-world recordings without a licence statement are downloaded, not stored in git
 case " $TESTS " in *" dab "*|*" ism "*) bash $ROOT/scripts/fetch_testdata.sh ;; esac
 
+FAILED=
 for t in $TESTS; do
   echo "================ $t"
+  # every test in its own shell: a failing one ends there and the others still run; the failed ones
+  # are listed at the end. (Not `( ... ) || ...`: in such a list bash ignores set -e inside.)
+  set +e
+  (set -e
   case $t in
     dsp)
       D=$(stage dsp dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dsp/test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/test.cpp $(rxlib plain -O2) -pthread
       $D/t ;;
     snr)
       D=$(stage snr dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/snr/snr_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/snr_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/snr_test.cpp $(rxlib plain -O2) -pthread
       $D/t ${SNR_ARGS:-} ;;
     tone)
       D=$(stage tone dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/tone/tone_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/tone_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/tone_test.cpp $(rxlib plain -O2) -pthread
       $D/t ;;
     nr)
       D=$(stage nr noise_reduction.h noise_reduction.cpp)
@@ -185,12 +229,12 @@ for t in $TESTS; do
     wfm)
       D=$(stage wfm dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/wfm/wfm_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/wfm_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/wfm_test.cpp $(rxlib plain -O2) -pthread
       $D/t ${WFM_ARGS:-} ;;
     scan)
       D=$(stage scan dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/scan/scan_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/scan_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/scan_test.cpp $(rxlib plain -O2) -pthread
       $D/t ${SCAN_ARGS:-} ;;
     tunerfilter)
       D=$(stage tunerfilter tuner_filter.h wfm_monitor.h common.h)
@@ -219,24 +263,24 @@ for t in $TESTS; do
     afc)
       D=$(stage afc dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/afc/afc_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/afc_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/afc_test.cpp $(rxlib plain -O2) -pthread
       $D/t ;;
     cw)
       D=$(stage cw dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h cw.h cw.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/cw/cw_path.h $T/cw/cw_test.cpp $T/cw/cw_file.cpp $D/
       for p in cw_test cw_file; do
-        g++ -O2 -std=c++17 -I$D -o $D/$p $D/$p.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+        g++ -O2 -std=c++17 -I$D -o $D/$p $D/$p.cpp $(rxlib plain -O2) -pthread
       done
       $D/cw_test ;;
     sonde)
       D=$(stage sonde dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sonde/rs41_tx.h $T/sonde/rs41_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/rs41_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/rs41_test.cpp $(rxlib plain -O2) -pthread
       $D/t ;;
     sonde_types)
       D=$(stage sonde_types dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sonde/sonde_tx.h $T/sonde/rs41_tx.h $T/sonde/dfm_tx.h $T/sonde/m10_tx.h $T/sonde/m20_tx.h $T/sonde/types_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/types_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/types_test.cpp $(rxlib plain -O2) -pthread
       $D/t ;;
     sonde_dfm|sonde_m10|sonde_m20)
       n=${t#sonde_}
@@ -247,62 +291,59 @@ for t in $TESTS; do
     vdl2)
       D=$(stage vdl2 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/vdl2/vdl2_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/vdl2_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/vdl2_test.cpp $(rxlib plain -O2) -pthread
       $D/t ;;
     tetra)
       D=$(stage tetra dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp tetra.h tetra.cpp)
       cp $T/dsp/audio_out.h $T/tetra/tetra_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/tetra_test.cpp $D/tetra.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/tetra_test.cpp $(rxlib plain -O2) -pthread
       $D/t ;;
     tetrapol)
       D=$(stage tetrapol dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h dstar.h dstar.cpp ysf.h ysf.cpp m17.h m17.cpp tetra.h tetra.cpp tetrapol.h tetrapol.cpp p25.h p25.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dstar/dv_signal.h $T/dstar/dstar_tx.h $T/ysf/ysf_tx.h $T/m17/m17_tx.h $T/tetrapol/netid_signals.h $T/tetrapol/tetrapol_tx.h $T/tetrapol/tetrapol_test.cpp $T/p25/p25_tx.h $T/dmr/dmr_test.cpp $D/
-      RX="$D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp"
-      g++ -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -std=c++17 -DNETID_P25 -I$D -o $D/t $D/tetrapol_test.cpp $D/tetrapol.cpp $D/p25.cpp $D/tetra.cpp $D/dstar.cpp $D/ysf.cpp $D/m17.cpp $RX -pthread
-      g++ -O2 -std=c++17 -I$D -o $D/dmr_test $D/dmr_test.cpp $RX -pthread
-      mkdir -p $D/dmr && $D/dmr_test --samples $D/dmr
-      $D/t $D/dmr/dmr_repeater.f32 $D/dmr/dmr_weak_100ppm.f32 ;;
+      g++ $ASAN -std=c++17 -DNETID_P25 -I$D -o $D/t $D/tetrapol_test.cpp $(rxlib asan $ASAN) -pthread
+      S=$(samples dmr)
+      $D/t $S/dmr_repeater.f32 $S/dmr_weak_100ppm.f32 ;;
     p25)
       D=$(stage p25 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h dstar.h dstar.cpp ysf.h ysf.cpp m17.h m17.cpp tetra.h tetra.cpp tetrapol.h tetrapol.cpp p25.h p25.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dstar/dv_signal.h $T/dstar/dstar_tx.h $T/ysf/ysf_tx.h $T/m17/m17_tx.h $T/tetrapol/netid_signals.h $T/tetrapol/tetrapol_tx.h $T/p25/p25_tx.h $T/p25/p25_test.cpp $T/dmr/dmr_test.cpp $D/
-      RX="$D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp"
-      g++ -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -std=c++17 -I$D -o $D/t $D/p25_test.cpp $D/p25.cpp $D/tetrapol.cpp $D/tetra.cpp $D/dstar.cpp $D/ysf.cpp $D/m17.cpp $RX -pthread
-      g++ -O2 -std=c++17 -I$D -o $D/dmr_test $D/dmr_test.cpp $RX -pthread
-      mkdir -p $D/dmr && $D/dmr_test --samples $D/dmr
-      $D/t $D/dmr/dmr_repeater.f32 $D/dmr/dmr_weak_100ppm.f32 ;;
+      g++ $ASAN -std=c++17 -I$D -o $D/t $D/p25_test.cpp $(rxlib asan $ASAN) -pthread
+      S=$(samples dmr)
+      $D/t $S/dmr_repeater.f32 $S/dmr_weak_100ppm.f32 ;;
     mpt1327)
       D=$(stage mpt1327 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp mpt1327.h mpt1327.cpp)
       cp $T/dsp/audio_out.h $T/dstar/dv_signal.h $T/mpt1327/mpt1327_tx.h $T/mpt1327/mpt1327_test.cpp $T/mpt1327/mpt1327_file.cpp $D/
-      RX="$D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp"
-      g++ -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -std=c++17 -I$D -o $D/t $D/mpt1327_test.cpp $D/mpt1327.cpp $RX -pthread
-      g++ -O2 -std=c++17 -I$D -o $D/mpt1327_file $D/mpt1327_file.cpp $D/mpt1327.cpp $RX -pthread
+      g++ $ASAN -std=c++17 -I$D -o $D/t $D/mpt1327_test.cpp $(rxlib asan $ASAN) -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/mpt1327_file $D/mpt1327_file.cpp $(rxlib plain -O2) -pthread
       $D/t ;;
     hdlc4800)
       D=$(stage hdlc4800 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h dstar.h dstar.cpp ysf.h ysf.cpp m17.h m17.cpp tetra.h tetra.cpp tetrapol.h tetrapol.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp packet.h packet.cpp hdlc4800.h hdlc4800.cpp)
       cp $T/dsp/audio_out.h $T/dstar/dv_signal.h $T/dstar/dstar_tx.h $T/ysf/ysf_tx.h $T/m17/m17_tx.h $T/tetrapol/netid_signals.h $T/tetrapol/tetrapol_tx.h $T/p25/p25_tx.h $T/mpt1327/mpt1327_tx.h $T/packet/packet_tx.h $T/hdlc4800/hdlc4800_tx.h $T/hdlc4800/hdlc4800_test.cpp $T/hdlc4800/hdlc4800_file.cpp $T/dmr/dmr_test.cpp $D/
-      RX="$D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp"
-      g++ -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -std=c++17 -I$D -o $D/t $D/hdlc4800_test.cpp $D/hdlc4800.cpp $D/packet.cpp $D/tetrapol.cpp $D/tetra.cpp $D/dstar.cpp $D/ysf.cpp $D/m17.cpp $RX -pthread
-      g++ -O2 -std=c++17 -I$D -o $D/hdlc4800_file $D/hdlc4800_file.cpp $D/hdlc4800.cpp $D/packet.cpp $RX -pthread
-      g++ -O2 -std=c++17 -I$D -o $D/dmr_test $D/dmr_test.cpp $RX -pthread
-      mkdir -p $D/dmr && $D/dmr_test --samples $D/dmr
-      $D/t $D/dmr/dmr_repeater.f32 $D/dmr/dmr_weak_100ppm.f32 ;;
+      g++ $ASAN -std=c++17 -I$D -o $D/t $D/hdlc4800_test.cpp $(rxlib asan $ASAN) -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/hdlc4800_file $D/hdlc4800_file.cpp $(rxlib plain -O2) -pthread
+      S=$(samples dmr)
+      $D/t $S/dmr_repeater.f32 $S/dmr_weak_100ppm.f32 ;;
     wmbus)
       D=$(stage wmbus dsp.h dsp.cpp wmbus.h wmbus.cpp common.h)
       cp $T/wmbus/wmbus_tx.h $T/wmbus/wmbus_test.cpp $T/wmbus/wmbus_file.cpp $T/packet/packet_tx.h $T/mpt1327/mpt1327_tx.h $D/
-      g++ -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -std=c++17 -I$D -o $D/t $D/wmbus_test.cpp $D/wmbus.cpp $D/dsp.cpp -pthread
+      g++ $ASAN -std=c++17 -I$D -o $D/t $D/wmbus_test.cpp $D/wmbus.cpp $D/dsp.cpp -pthread
       g++ -O2 -std=c++17 -I$D -o $D/wmbus_file $D/wmbus_file.cpp $D/wmbus.cpp $D/dsp.cpp -pthread
       $D/t ;;
     iridium)
       D=$(stage iridium dsp.h dsp.cpp iridium.h iridium.cpp common.h)
       cp $T/iridium/iridium_tx.h $T/iridium/iridium_test.cpp $T/iridium/iridium_file.cpp $D/
       KF=$ROOT/third_party/welle.io/src/libs/kiss_fft
-      g++ -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -std=c++17 -I$D -I$ROOT/third_party/welle.io/src -o $D/t $D/iridium_test.cpp $D/iridium.cpp $D/dsp.cpp $KF/kiss_fft.c -pthread
+      # the tables with the plain build; every part once more, short ("quick"), with the sanitizers,
+      # which take about five times as long here
+      g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/welle.io/src -o $D/t $D/iridium_test.cpp $D/iridium.cpp $D/dsp.cpp $KF/kiss_fft.c -pthread
+      g++ $ASAN -std=c++17 -I$D -I$ROOT/third_party/welle.io/src -o $D/ta $D/iridium_test.cpp $D/iridium.cpp $D/dsp.cpp $KF/kiss_fft.c -pthread
       g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/welle.io/src -o $D/iridium_file $D/iridium_file.cpp $D/iridium.cpp $D/dsp.cpp $KF/kiss_fft.c -pthread
-      $D/t ;;
+      $D/t
+      echo "mit AddressSanitizer und UndefinedBehaviorSanitizer (kurz):"; $D/ta quick ;;
     dmr)
       D=$(stage dmr dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dmr/dmr_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/dmr_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/dmr_test.cpp $(rxlib plain -O2) -pthread
       $D/t
       # sample positions across 2^31 and 2^32 with every `long` of the decoder made 32 bits, as on
       # armeabi-v7a, under AddressSanitizer and UndefinedBehaviorSanitizer. This models only the word
@@ -323,7 +364,7 @@ for t in $TESTS; do
     dpmr)
       D=$(stage dpmr dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dpmr/dpmr_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/dpmr_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/dpmr_test.cpp $(rxlib plain -O2) -pthread
       $D/t
       # sample positions across 2^31 and 2^32 with every `long` of the decoder made 32 bits, as on
       # armeabi-v7a, under AddressSanitizer and UndefinedBehaviorSanitizer (only the word `long`, see dmr)
@@ -335,29 +376,24 @@ for t in $TESTS; do
       cp $T/dsp/audio_out.h $T/nxdn/nxdn_test.cpp $T/nxdn/nxdn_tx.h $T/dmr/dmr_test.cpp $T/dpmr/dpmr_test.cpp $D/
       # mbelib for the vocoder test frames of TS 1-A 7.2.1
       for f in ecc mbelib ambe3600x2400 ambe3600x2450 imbe7200x4400 imbe7100x4400; do gcc -w -O2 -I$ROOT/third_party/mbelib -c $ROOT/third_party/mbelib/$f.c -o $D/mbe_$f.o; done
-      RX="$D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp"
-      g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/mbelib -o $D/t $D/nxdn_test.cpp $RX $D/mbe_*.o -pthread -lm
+      g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/mbelib -o $D/t $D/nxdn_test.cpp $(rxlib plain -O2) $D/mbe_*.o -pthread -lm
       # the DMR and dPMR test transmitters' recordings: signals that must not start NXDN
-      g++ -O2 -std=c++17 -I$D -o $D/dmr_test $D/dmr_test.cpp $RX -pthread
-      g++ -O2 -std=c++17 -I$D -o $D/dpmr_test $D/dpmr_test.cpp $RX -pthread
-      mkdir -p $D/rec && $D/dmr_test --samples $D/rec && $D/dpmr_test --samples $D/rec
-      $D/t $D/rec/dmr_repeater.f32 $D/rec/dmr_weak_100ppm.f32 $D/rec/dpmr_call.f32
+      S=$(samples dmr); S2=$(samples dpmr)
+      $D/t $S/dmr_repeater.f32 $S/dmr_weak_100ppm.f32 $S2/dpmr_call.f32
       # the long-running case once more under AddressSanitizer and UndefinedBehaviorSanitizer (sample
       # positions are int64_t: there is no `long` to make 32 bits as for dmr and dpmr)
       if grep -nE '\b(std::)?labs\(|\blong\b' $APP/nxdn.cpp $APP/nxdn.h | grep -v 'long long'; then echo "   FAIL labs() or long in the NXDN decoder: 32 bits on armeabi-v7a"; exit 1; fi
-      g++ -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -std=c++17 -I$D -I$ROOT/third_party/mbelib -o $D/t32 $D/nxdn_test.cpp $RX $D/mbe_*.o -pthread -lm
+      g++ -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -std=c++17 -I$D -I$ROOT/third_party/mbelib -o $D/t32 $D/nxdn_test.cpp $(rxlib asan1 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined) $D/mbe_*.o -pthread -lm
       $D/t32 --wrap ;;
     dstar|ysf)
       # the decoders sit behind AnalogRx's signalling sink, so only these two tests stage them; the DMR
       # test transmitter is built here once more: its recordings are the DMR signals that must not start them
       D=$(stage $t dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h dstar.h dstar.cpp ysf.h ysf.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dstar/dv_signal.h $T/dstar/dstar_tx.h $T/ysf/ysf_tx.h $T/dstar/dstar_test.cpp $T/ysf/ysf_test.cpp $T/dstar/dv_file.cpp $T/dmr/dmr_test.cpp $D/
-      RX="$D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp"
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/${t}_test.cpp $D/dstar.cpp $D/ysf.cpp $RX -pthread
-      g++ -O2 -std=c++17 -I$D -o $D/dv_file $D/dv_file.cpp $D/dstar.cpp $D/ysf.cpp $RX -pthread
-      g++ -O2 -std=c++17 -I$D -o $D/dmr_test $D/dmr_test.cpp $RX -pthread
-      mkdir -p $D/dmr && $D/dmr_test --samples $D/dmr
-      $D/t $D/dmr/dmr_repeater.wav $D/dmr/dmr_alias_gps.f32 $D/dmr/dmr_weak_100ppm.f32 ;;
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/${t}_test.cpp $(rxlib plain -O2) -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/dv_file $D/dv_file.cpp $(rxlib plain -O2) -pthread
+      S=$(samples dmr)
+      $D/t $S/dmr_repeater.wav $S/dmr_alias_gps.f32 $S/dmr_weak_100ppm.f32 ;;
     m17)
       D=$(stage m17 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp m17.h m17.cpp m17_voice.h m17_voice.cpp)
       cp $T/dsp/audio_out.h $T/m17/m17_test.cpp $T/m17/m17_tx.h $D/
@@ -367,12 +403,12 @@ for t in $TESTS; do
       for f in src/codec2 src/codec2_fft src/interp src/lpc src/lsp src/mbest src/newamp1 src/nlp src/pack src/phase src/postfilter src/quantise src/sine src/kiss_fft src/kiss_fftr generated/codebook generated/codebookd generated/codebookjmv generated/codebookge generated/codebooknewamp1 generated/codebooknewamp1_energy; do
         gcc -O2 -w $C2DEF -I$C2/src -I$C2/generated -c $C2/$f.c -o $D/c2_$(basename $f).o
       done
-      g++ -O2 -std=c++17 $C2DEF -I$D -I$C2/src -I$C2/generated -o $D/t $D/m17_test.cpp $D/m17.cpp $D/m17_voice.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp $D/c2_*.o -pthread -lm
+      g++ -O2 -std=c++17 $C2DEF -I$D -I$C2/src -I$C2/generated -o $D/t $D/m17_test.cpp $D/m17_voice.cpp $(rxlib plain -O2) $D/c2_*.o -pthread -lm
       $D/t ;;
     rds)
       D=$(stage rds dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/rds/rds_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/rds_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/rds_test.cpp $(rxlib plain -O2) -pthread
       for c in "0.01 8 0" "0.3 8 3000" "0.6 10 -2000"; do set -- $c; echo -n "   Rauschen $1, Ablage $3 Hz: "; $D/t $1 $2 $3 | tr '\n' ' '; echo; done
       # realistic: RDS at 2 kHz deviation, loud compressed music, 5 us multipath echo at -8 dB
       for c in "0.01 8 0 0.027 1" "0.2 8 0 0.027 1"; do set -- $c; echo -n "   Musik + Mehrweg, RDS 2 kHz, Rauschen $1: "; $D/t $@ | tr '\n' ' '; echo; done
@@ -447,11 +483,18 @@ open(sys.argv[2],'wb').write(noise+weak+noise)" $T/data/nexus_433.92M_250k.cu8 $
       host_tools
       D=$H/adsb; mkdir -p $D/json; rm -rf $D/json/* $D/fifo; mkfifo $D/fifo
       $H/dump1090/dump1090 --ifile $D/fifo --iformat UC8 --write-json $D/json --write-json-every 1 --quiet --lat 37.5 --lon 15.0 >/dev/null 2>&1 &
-      sleep 0.3; python3 -I $T/adsb_pace.py $T/data/adsb_modes1_2400k.cu8 $D/fifo 4800000 & sleep 2
+      sleep 0.3; python3 -I $T/adsb_pace.py $T/data/adsb_modes1_2400k.cu8 $D/fifo 4800000 &
+      # reads the list as soon as it has the aircraft with its position, for up to 30 s (not after a
+      # fixed pause: a slow runner had nothing yet, a fast one waited for nothing)
       python3 -I -c "
-import json,sys; a=json.load(open(sys.argv[1]))
+import json,sys,time
+t0=time.time(); a={'aircraft':[]}; ok=False
+while not ok and time.time()-t0<30:
+  try: a=json.load(open(sys.argv[1]))
+  except (OSError,ValueError): pass
+  ok=any(x.get('hex')=='4d2023' and (x.get('flight') or '').strip()=='AMC421' and abs(x.get('lat',0)-36.956)<0.01 and abs(x.get('lon',0)-13.858)<0.01 for x in a['aircraft'])
+  if not ok: time.sleep(0.2)
 for x in a['aircraft']: print('  ',{k:x.get(k) for k in ('hex','flight','alt_baro','gs','track','lat','lon')})
-ok=any(x.get('hex')=='4d2023' and (x.get('flight') or '').strip()=='AMC421' and abs(x.get('lat',0)-36.956)<0.01 and abs(x.get('lon',0)-13.858)<0.01 for x in a['aircraft'])
 print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit Position nicht dekodiert'); sys.exit(0 if ok else 1)" $D/json/aircraft.json; wait ;;
     aprs)
       host_tools
@@ -471,7 +514,7 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       # the decoder is fed through AnalogRx's discriminator sink, so only this test stages it
       D=$(stage packet dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h packet.h packet.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/packet/packet_tx.h $T/packet/packet_test.cpp $T/packet/packet_file.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/packet_test $D/packet_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/packet.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/packet_test $D/packet_test.cpp $(rxlib plain -O2) -pthread
       g++ -O2 -std=c++17 -I$D -o $D/packet_file $D/packet_file.cpp $D/packet.cpp
       # the test transmitter against an independent decoder: multimon-ng must read all five frames
       $D/packet_test bits $D/bits.raw
@@ -484,14 +527,16 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       # PySSTV test card over FM (ISS) and USB (shortwave) -> AnalogRx audio tap -> Robot36 decoder
       D=$(stage sstv dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $(rxlib plain -O2) -pthread
       python3 -I $T/sstv/gen_sstv.py $D
       mkdir -p $D/java/stub/android/graphics $D/java/out
       cp $T/sstv/stubs/*.java $D/java/stub/android/graphics/
       javac -nowarn -d $D/java/out $D/java/stub/android/graphics/*.java $ROOT/app/src/main/java/xdsopl/robot36/*.java $T/sstv/SstvTest.java
+      # Robot36 through the receiver's full input (1.92 MS/s, as the app runs SSTV); the other modes
+      # test the decoder behind it and take the reduced input (240 kS/s): an eighth of the samples
       for m in robot36 martin1 pd120 scottie1; do
         for mod in fm usb; do
-          $D/tap $D/$m.f32 $D/$m-$mod.f32 $mod 25
+          $D/tap $D/$m.f32 $D/$m-$mod.f32 $mod 25 0 $([ $m = robot36 ] || echo narrow)
           r=$(java -cp $D/java/out SstvTest $D/$m-$mod.f32 $D/$m-$mod.ppm)
           report "$m über $mod: $r · " python3 -I $T/sstv/compare.py $D/${m}_ref.png $D/$m-$mod.ppm
         done
@@ -499,13 +544,15 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
     fax)
       D=$(stage fax dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $(rxlib plain -O2) -pthread
       mkdir -p $D/java
       javac -nowarn -d $D/java $ROOT/app/src/main/java/app/pocketspectra/fax/*.java $T/fax/FaxTest.java
       fx() { # name label "transmitter options" snr_db [test options ...]
         local n=$1 l=$2 g=$3 snr=$4; shift 4
         python3 -I $T/fax/gen_fax.py $D/$n.f32 $D/$n.pgm lines=60 $g >/dev/null
-        $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr
+        # "clean" through the receiver's full input (1.92 MS/s, as the app runs fax); the others test
+        # the decoder behind it and take the reduced input (240 kS/s): an eighth of the samples
+        $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr 0 $([ $n = clean ] || echo narrow)
         # FaxTest.compare is not JIT-compiled: C2 of OpenJDK 21.0.13 (Debian) aborts the JVM while
         # compiling it (Internal Error type.cpp:1283); interpreted it gives the same result
         report "$l: " java -XX:CompileCommand=quiet -XX:CompileCommand=exclude,FaxTest::compare -cp $D/java FaxTest $D/$n-usb.f32 $D/$n.pgm $D/$n-out.pgm "$@"
@@ -525,7 +572,7 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
     rtty)
       D=$(stage rtty dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $(rxlib plain -O2) -pthread
       mkdir -p $D/java
       javac -nowarn -d $D/java $ROOT/app/src/main/java/app/pocketspectra/rtty/*.java $T/rtty/RttyTest.java
       # SNR: the tap's argument is signal over noise in 48 kHz with the generator's 0.8 amplitude;
@@ -533,7 +580,9 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       rt() { # name label "transmitter options" tap_snr [test options ...]
         local n=$1 l=$2 g=$3 snr=$4; shift 4
         python3 -I $T/rtty/gen_rtty.py $D/$n.f32 $D/$n.txt $g >/dev/null
-        $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr 1800
+        # the two plain cases through the receiver's full input (1.92 MS/s, as the app runs RTTY); the
+        # others test the decoder behind it and take the reduced input (240 kS/s): an eighth of the samples
+        $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr 1800 $([ $n = a170 ] || [ $n = a450 ] || echo narrow)
         report "$l: " java -cp $D/java RttyTest $D/$n-usb.f32 $D/$n.txt "$@"
       }
       rt a170 "45,45 Bd, 170 Hz" "" 20
@@ -561,7 +610,7 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
         rt w$snr "SNR $((snr + 10)) dB in 3 kHz, 450 Hz" "repeat=2 baud=50 shift=450" $snr baud=50 shift=450 cer=$([ $snr -ge -10 ] && echo 0.01 || echo 0.25)
       done
       python3 -I $T/rtty/gen_rtty.py $D/noise.f32 $D/noise.txt parts=none seconds=300 >/dev/null
-      $D/tap $D/noise.f32 $D/noise-usb.f32 usb 0 1800
+      $D/tap $D/noise.f32 $D/noise-usb.f32 usb 0 1800 narrow
       report "nur Rauschen, 5 min, 170 Hz: " java -cp $D/java RttyTest $D/noise-usb.f32 $D/noise.txt expect=none
       report "nur Rauschen, 5 min, 450 Hz: " java -cp $D/java RttyTest $D/noise-usb.f32 $D/noise.txt expect=none baud=50 shift=450
       rt carrier "Träger in der Mitte" "parts=carrier seconds=60" 10 expect=none
@@ -569,7 +618,7 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
     dcf77)
       D=$(stage dcf77 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dcf77/dcf77_rx.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/rx $D/dcf77_rx.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/rx $D/dcf77_rx.cpp $(rxlib plain -O2) -pthread
       mkdir -p $D/java
       javac -nowarn -d $D/java $ROOT/app/src/main/java/app/pocketspectra/timecode/*.java $T/dcf77/Dcf77Test.java
       # Each run sends from second 45 of a minute: the second clock locks within ~10 s, the next minute
@@ -594,7 +643,7 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
     apt)
       D=$(stage apt dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $(rxlib plain -O2) -pthread
       python3 -I $T/apt/gen_apt.py $D 240
       mkdir -p $D/java
       javac -nowarn -d $D/java $ROOT/app/src/main/java/app/pocketspectra/apt/*.java $T/apt/AptTest.java
@@ -627,14 +676,14 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
           -Dkiss_fft_cleanup=ft8_kiss_fft_cleanup -Dkiss_fft_next_fast_size=ft8_kiss_fft_next_fast_size -c $c -o $D/lib/$(basename $c .c).o
       done
       for p in ft8_test ft8_file; do
-        g++ -O2 -std=c++17 -I$D -I$F -o $D/$p $D/$p.cpp $D/ft8_rx.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/sonde_fsk.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp $D/lib/*.o -pthread
+        g++ -O2 -std=c++17 -I$D -I$F -o $D/$p $D/$p.cpp $D/ft8_rx.cpp $(rxlib plain -O2) $D/lib/*.o -pthread
       done
       $D/ft8_test ;;
     pager)
       host_tools
       D=$(stage pager dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/pager/tap_test.cpp $T/pager/wide_test.cpp $D/
-      g++ -O2 -std=c++17 -I$D -o $D/tap $D/tap_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/tap $D/tap_test.cpp $(rxlib plain -O2) -pthread
       for baud in 512 1200 2400; do
         python3 -I $T/pager/pocsag_gen.py $D/p$baud.cu8 1234567 3 "Hallo Pocket Spectra $baud Baud" $baud 250000
         rm -f $D/fifo; mkfifo $D/fifo
@@ -665,7 +714,12 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       cp $T/dsp/audio_out.h $T/selcall/tap_multi.cpp $T/selcall/fifo_reopen.cpp $D/
       g++ -O2 -std=c++17 -I$D -o $D/fifo_reopen $D/fifo_reopen.cpp $D/fifo_writer.cpp -pthread
       $D/fifo_reopen $D
-      g++ -O2 -std=c++17 -I$D -o $D/tap_multi $D/tap_multi.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
+      g++ -O2 -std=c++17 -I$D -o $D/tap_multi $D/tap_multi.cpp $(rxlib plain -O2) -pthread
       python3 -I $T/selcall/check.py $H/multimon/multimon-ng $D/tap_multi $D ;;
   esac
+  )
+  rc=$?
+  set -e
+  [ $rc = 0 ] || { echo "================ $t: FAILED (exit $rc)"; FAILED="$FAILED $t"; }
 done
+[ -z "$FAILED" ] || { echo "================ FAILED:$FAILED"; exit 1; }
