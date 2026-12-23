@@ -1267,7 +1267,7 @@ object Radio : UsbConnector.Listener {
         if (_function.value == f) return
         // leave the old function
         if (_function.value == Function.RADIO) {
-            scanner.stop()
+            stopLeaving(scanner)
             // the Morse decoder belongs to the radio: DCF77 uses the same CW receiver
             if (Engine.loaded) Engine.setCwDecoder(false)
             // a retune check muted the radio: the next function starts from its own mute state
@@ -1337,7 +1337,7 @@ object Radio : UsbConnector.Listener {
                 Engine.setAudioMuted(false)
             }
             Function.DIGIVOICE -> {
-                voiceScanner.stop()
+                stopLeaving(voiceScanner)
                 voice.stop()
             }
             Function.VDL2 -> {
@@ -1881,6 +1881,19 @@ object Radio : UsbConnector.Listener {
         }
     }
 
+    /** A scanner is being stopped because its function is left, see [stopLeaving]. */
+    @Volatile private var leaving = false
+
+    /**
+     * Stops the scanner of the function that is being left. Its host then does not put the receiver
+     * back on the channel heard last: the next function sets the input and tunes itself, and a
+     * change of the input here would restart the stream once for nothing (slow over rtl_tcp).
+     */
+    private fun stopLeaving(s: Scanner) {
+        leaving = true
+        try { s.stop() } finally { leaving = false }
+    }
+
     /**
      * Whether the running function takes the narrow input now (Fokus; never while the radio scans or
      * in WFM). During playback the recording decides: it was made with the narrow input or without.
@@ -1949,7 +1962,8 @@ object Radio : UsbConnector.Listener {
      * has failed (nothing could open it then: the speaker stays open). Armed, it is open only from
      * the own call on the channel the decoders label their lines with ([ToneSignalRunner.channel]:
      * a retune or the scanner moving on closes it) to the end of the carrier: the level squelch
-     * closed when one is set (also the scanner's), else the detector's quieting gone; or a carrier
+     * closed when one is set, the scanner hearing nothing more on its channel ([Scanner.signal]),
+     * else the detector's quieting gone; or a carrier
      * without speech for [CALL_IDLE_MS]. Called by the signal poll, on a call heard and on every
      * change of function, frequency, systems or code.
      */
@@ -1963,8 +1977,10 @@ object Radio : UsbConnector.Listener {
             else -> {
                 val det = Engine.scanDetect()
                 val present = (det.getOrNull(1) ?: 0f) > 0.5f
-                val level = scanner.running || _analog.value.squelch > SQUELCH_OFF_DB
-                val carrier = if (level) Engine.squelchOpen() else present
+                // the scanner opens the engine's squelch fully: what it hears on its channel is the carrier
+                val scanning = scanner.running
+                val level = _analog.value.squelch > SQUELCH_OFF_DB
+                val carrier = if (scanning) scanner.signal else if (level) Engine.squelchOpen() else present
                 val idle = present && (det.getOrNull(2) ?: 0f) < 0.5f
                 if (callSquelch.update(toneSignals.channel(), carrier, idle)) ToneCallState.OPEN else ToneCallState.WAITING
             }
@@ -3138,6 +3154,10 @@ object Radio : UsbConnector.Listener {
             if (_function.value == Function.RADIO) {
                 Engine.setDemod(a.demod.id, a.bandwidth)
                 Engine.setSquelch(a.squelch)
+                if (leaving) {  // the radio is being left: nothing to tune or to decode any more
+                    scanToneHz = null
+                    return
+                }
                 val center = Engine.analogTune(a.freq)
                 _analog.update { it.copy(center = center) }
                 applyFocusInput(scanEnded = true)
@@ -3191,7 +3211,7 @@ object Radio : UsbConnector.Listener {
         if (end <= start || step <= 0) return emptyList()
         // 8.33 kHz air band channels are 25 kHz / 3 apart: 8333 Hz steps drift by ~760 Hz over the band
         val exact = if (step == 8_333) 25_000.0 / 3 else step.toDouble()
-        val n = ((end - start) / exact).toLong().coerceAtMost(20_000)
+        val n = ((end - start) / exact).toLong().coerceAtMost(MAX_RANGE_CHANNELS.toLong())
         return (0..n).map { ScanChannel(start + kotlin.math.round(it * exact).toLong(), demod, bandwidth) }
     }
 
@@ -4409,7 +4429,7 @@ object Radio : UsbConnector.Listener {
                 prefs.voiceFreq = _voiceFreq.value
                 Engine.setAudioMuted(false)
                 Engine.setSquelch(voiceSquelchNative())
-                tuneVoice()
+                if (!leaving) tuneVoice()  // (leaving: the next function sets its own input)
             }
         }
     }
