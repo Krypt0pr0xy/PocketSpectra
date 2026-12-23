@@ -3236,6 +3236,18 @@ es Inicia la recepción para ver aviones
 fr Démarrez la réception pour voir les avions
 pt Inicie a recepção para ver aviões
 zh 开始接收以查看飞机
+@ Radar: Flugzeuge mit Position: {0}
+en Radar: aircraft with a position: {0}
+es Radar: aeronaves con posición: {0}
+fr Radar : avions avec position : {0}
+pt Radar: aeronaves com posição: {0}
+zh 雷达：有位置的飞机：{0}
+@ Radar: Flugzeuge mit Position: {0}, das nächste {1} km entfernt
+en Radar: aircraft with a position: {0}, the nearest {1} km away
+es Radar: aeronaves con posición: {0}, la más cercana a {1} km
+fr Radar : avions avec position : {0}, le plus proche à {1} km
+pt Radar: aeronaves com posição: {0}, a mais próxima a {1} km
+zh 雷达：有位置的飞机：{0}，最近的距离 {1} km
 @ Zuletzt gehört vor {0} min
 en Last heard {0} min ago
 es Oído por última vez hace {0} min
@@ -5031,6 +5043,18 @@ es Introducir frecuencia
 fr Saisir la fréquence
 pt Digitar frequência
 zh 输入频率
+@ {0} höher
+en {0} up
+es {0} más arriba
+fr {0} plus haut
+pt {0} acima
+zh 调高 {0}
+@ {0} tiefer
+en {0} down
+es {0} más abajo
+fr {0} plus bas
+pt {0} abaixo
+zh 调低 {0}
 @ Bereich: {0} – {1} MHz
 en Range: {0} – {1} MHz
 es Rango: {0} – {1} MHz
@@ -8053,6 +8077,18 @@ es Cargando …
 fr Chargement …
 pt Carregando …
 zh 正在加载 …
+@ Frequenzverlauf des Signals über die Zeit
+en Frequency of the signal over time
+es Frecuencia de la señal a lo largo del tiempo
+fr Fréquence du signal au fil du temps
+pt Frequência do sinal ao longo do tempo
+zh 信号频率随时间的变化
+@ Hüllkurve des Signals über die Zeit
+en Envelope of the signal over time
+es Envolvente de la señal a lo largo del tiempo
+fr Enveloppe du signal au fil du temps
+pt Envolvente do sinal ao longo do tempo
+zh 信号包络随时间的变化
 @ Gesamtdauer {0} ms · seitlich scrollen
 en Total duration {0} ms · scroll sideways
 es Duración total {0} ms · desplaza de lado
@@ -8209,6 +8245,12 @@ es  (aproximado, sin relieve)
 fr  (approximatif, sans relief)
 pt  (aproximado, sem relevo)
 zh （粗略估计，未考虑地形）
+@ Spektrum und Wasserfall, {0} bis {1}
+en Spectrum and waterfall, {0} to {1}
+es Espectro y cascada, de {0} a {1}
+fr Spectre et cascade, de {0} à {1}
+pt Espectro e cascata, de {0} a {1}
+zh 频谱和瀑布图，{0} 至 {1}
 @ Spektrum erscheint, sobald der Empfang läuft
 en The spectrum appears as soon as reception is running
 es El espectro aparece en cuanto se inicia la recepción

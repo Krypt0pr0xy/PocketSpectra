@@ -72,9 +72,12 @@ import app.pocketspectra.sdr.Aircraft
 import app.pocketspectra.sdr.Function
 import app.pocketspectra.sdr.Radio
 import java.util.Locale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.launch
 
@@ -220,6 +223,14 @@ fun AdsbScreen() {
     }
 }
 
+/**
+ * What a screen reader says for the radar picture: how many aircraft it shows and, when the
+ * receiver's place is known, how far the nearest one is. The list below has each aircraft.
+ */
+internal fun radarDescription(shown: Int, nearestKm: Double?): String =
+    if (nearestKm == null) tr("Radar: Flugzeuge mit Position: {0}", shown)
+    else tr("Radar: Flugzeuge mit Position: {0}, das nächste {1} km entfernt", shown, nearestKm.roundToInt())
+
 /** Classic radar view: aircraft by bearing and distance around the receiver, rings every quarter of [rangeKm]. */
 @Composable
 private fun Radar(list: List<Aircraft>, home: Pair<Double, Double>?, rangeKm: Int, selected: String?, onSelect: (String?) -> Unit) {
@@ -234,12 +245,14 @@ private fun Radar(list: List<Aircraft>, home: Pair<Double, Double>?, rangeKm: In
         val (d, b) = if (centre != null) AdsbRunner.distanceBearing(centre.first, centre.second, a.lat!!, a.lon!!) else 0.0 to 0.0
         Triple(a, d * sin(Math.toRadians(b)), d * cos(Math.toRadians(b)))
     }
+    val described = radarDescription(points.size, if (home != null) points.minOfOrNull { (_, x, y) -> hypot(x, y) } else null)
     Canvas(
         Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
             .clip(RoundedCornerShape(Corner.L))
             .background(CanvasBg)
+            .semantics { contentDescription = described }
             .pointerInput(points, rangeKm) {
                 detectTapGestures { pos ->
                     val r = min(size.width, size.height) / 2f

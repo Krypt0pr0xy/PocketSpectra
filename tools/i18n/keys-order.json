@@ -7070,5 +7070,33 @@
 [
 "Steuerkanal, Kennung nicht bestätigt",
 "ui/TetrapolScreen.kt:282"
+],
+[
+"Radar: Flugzeuge mit Position: {0}",
+"ui/AdsbScreen.kt:231"
+],
+[
+"Radar: Flugzeuge mit Position: {0}, das nächste {1} km entfernt",
+"ui/AdsbScreen.kt:232"
+],
+[
+"{0} höher",
+"ui/FrequencyInput.kt:126"
+],
+[
+"{0} tiefer",
+"ui/FrequencyInput.kt:127"
+],
+[
+"Frequenzverlauf des Signals über die Zeit",
+"ui/SignalAnalysis.kt:172"
+],
+[
+"Hüllkurve des Signals über die Zeit",
+"ui/SignalAnalysis.kt:172"
+],
+[
+"Spektrum und Wasserfall, {0} bis {1}",
+"ui/Spectrum.kt:235"
 ]
 ]
