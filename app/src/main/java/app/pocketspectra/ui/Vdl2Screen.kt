@@ -87,6 +87,7 @@ fun Vdl2Screen() {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 VDL2_CHANNELS.forEach { f ->
                     Surface(
+                        selected = f == freq,  // announced, not only drawn
                         onClick = { Radio.setVdl2Freq(f) },
                         color = if (f == freq) Selected else Surface1, border = selectedBorder(f == freq),
                         shape = RoundedCornerShape(Corner.S),
