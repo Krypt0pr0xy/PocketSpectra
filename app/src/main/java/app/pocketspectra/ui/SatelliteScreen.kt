@@ -480,6 +480,13 @@ private fun PassCard(sp: SatPass, now: Long, receiving: Boolean, onClick: () -> 
     }
 }
 
+/**
+ * Radius of the sky plot in a canvas of [w] × [h] px: the horizon circle leaves room on every side
+ * for a compass letter of [labelW] × [labelH] px and [gap] px before and after it.
+ */
+internal fun skyPlotRadius(w: Float, h: Float, labelW: Float, labelH: Float, gap: Float): Float =
+    min(w / 2f - labelW, h / 2f - labelH) - 2 * gap
+
 /** Sky track of a pass (polar plot, green = rise, red = set) and the button to receive it. */
 @Composable
 private fun PassDetailDialog(sp: SatPass, loc: Pair<Double, Double>, tle: app.pocketspectra.sat.Tle, onDismiss: () -> Unit) {
@@ -498,16 +505,20 @@ private fun PassDetailDialog(sp: SatPass, loc: Pair<Double, Double>, tle: app.po
             Column {
                 // polar sky plot: centre = zenith, edge = horizon, north up
                 Canvas(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(Corner.M)).background(Bg)) {
-                    val r = min(size.width, size.height) / 2f - 16f
+                    // sizes in dp and from the measured labels: in pixels the letters were cut off on dense screens
+                    val st = TextStyle(color = TextDim, fontSize = Type.Hint)
+                    val labels = listOf(0.0, 90.0, 180.0, 270.0).map { measurer.measure(compass(it), st) }
+                    val gap = 2.dp.toPx()
+                    val r = skyPlotRadius(size.width, size.height, labels.maxOf { it.size.width }.toFloat(), labels.maxOf { it.size.height }.toFloat(), gap)
                     val c = Offset(size.width / 2, size.height / 2)
-                    for (e in listOf(0, 30, 60)) drawCircle(Accent.copy(alpha = 0.2f), r * (90 - e) / 90f, c, style = Stroke(1.5f))
+                    for (e in listOf(0, 30, 60)) drawCircle(Accent.copy(alpha = 0.2f), r * (90 - e) / 90f, c, style = Stroke(1.dp.toPx()))
                     drawLine(GridLineDim, Offset(c.x, c.y - r), Offset(c.x, c.y + r))
                     drawLine(GridLineDim, Offset(c.x - r, c.y), Offset(c.x + r, c.y))
-                    val st = TextStyle(color = TextDim, fontSize = Type.Hint)
-                    drawText(measurer.measure(compass(0.0), st), topLeft = Offset(c.x - 4, c.y - r - 14))
-                    drawText(measurer.measure(compass(180.0), st), topLeft = Offset(c.x - 4, c.y + r))
-                    drawText(measurer.measure(compass(90.0), st), topLeft = Offset(c.x + r + 2, c.y - 7))
-                    drawText(measurer.measure(compass(270.0), st), topLeft = Offset(c.x - r - 14, c.y - 7))
+                    val (n, e, so, w) = labels
+                    drawText(n, topLeft = Offset(c.x - n.size.width / 2f, c.y - r - gap - n.size.height))
+                    drawText(so, topLeft = Offset(c.x - so.size.width / 2f, c.y + r + gap))
+                    drawText(e, topLeft = Offset(c.x + r + gap, c.y - e.size.height / 2f))
+                    drawText(w, topLeft = Offset(c.x - r - gap - w.size.width, c.y - w.size.height / 2f))
                     fun pos(az: Double, el: Double): Offset {
                         val d = r * (90 - el.coerceAtLeast(0.0)) / 90.0
                         val a = Math.toRadians(az)
@@ -515,9 +526,9 @@ private fun PassDetailDialog(sp: SatPass, loc: Pair<Double, Double>, tle: app.po
                     }
                     val path = Path()
                     track.forEachIndexed { i, l -> val o = pos(l.azimuth, l.elevation); if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y) }
-                    drawPath(path, Warn, style = Stroke(3f))
-                    track.firstOrNull()?.let { drawCircle(Good, 7f, pos(it.azimuth, it.elevation)) }
-                    track.lastOrNull()?.let { drawCircle(Bad, 7f, pos(it.azimuth, it.elevation)) }
+                    drawPath(path, Warn, style = Stroke(1.5.dp.toPx()))
+                    track.firstOrNull()?.let { drawCircle(Good, 3.dp.toPx(), pos(it.azimuth, it.elevation)) }
+                    track.lastOrNull()?.let { drawCircle(Bad, 3.dp.toPx(), pos(it.azimuth, it.elevation)) }
                 }
                 Text(
                     tr("Aufgang {0} im {1} ({2}°)\nHöchster Punkt {3}: {4}° im {5}\nUntergang {6} im {7} ({8}°)\n", timeFmt.format(Date(sp.pass.aos)), compass(aos.azimuth), aos.azimuth.toInt(), timeFmt.format(Date(sp.pass.tca)), tca.elevation.toInt(), compass(tca.azimuth), timeFmt.format(Date(sp.pass.los)), compass(sp.pass.losAzimuth), sp.pass.losAzimuth.toInt()) +

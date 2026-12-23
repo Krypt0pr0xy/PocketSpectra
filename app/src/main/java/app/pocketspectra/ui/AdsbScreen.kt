@@ -181,7 +181,8 @@ fun AdsbScreen() {
                         Switch(checked = online, onCheckedChange = setOnline)
                     }
             }
-                item { SectionTitle(tr("Flugzeuge ({0})", aircraft.size)) }
+                // the number of the status line: aircraft heard in the last minute (the faded rows are not counted)
+                item { SectionTitle(tr("Flugzeuge ({0})", aircraft.count { !it.stale })) }
                 if (aircraft.isEmpty()) {
                     item {
                         Text(
@@ -219,6 +220,11 @@ fun AdsbScreen() {
         }
     }
 }
+
+/** "6,25 km" / "12,5 km" / "25 km": ring [k] of four up to [rangeKm], not cut to whole kilometres. */
+internal fun ringLabel(rangeKm: Int, k: Int): String =
+    java.math.BigDecimal(rangeKm * k).divide(java.math.BigDecimal(4)).stripTrailingZeros().toPlainString()
+        .replace('.', java.text.DecimalFormatSymbols.getInstance(app.pocketspectra.i18n.I18n.locale).decimalSeparator) + " km"
 
 /** Classic radar view: aircraft by bearing and distance around the receiver, rings every quarter of [rangeKm]. */
 @Composable
@@ -263,7 +269,7 @@ private fun Radar(list: List<Aircraft>, home: Pair<Double, Double>?, rangeKm: In
         for (k in 1..4) {
             val rr = r * k / 4f
             drawCircle(GridLineDim, rr, c, style = Stroke(1.dp.toPx()))
-            val t = measurer.measure("${rangeKm * k / 4} km", style)
+            val t = measurer.measure(ringLabel(rangeKm, k), style)
             drawText(t, topLeft = Offset(c.x + 4f, c.y - rr + 2f))
         }
         drawLine(GridLineDim, Offset(c.x, c.y - r), Offset(c.x, c.y + r))

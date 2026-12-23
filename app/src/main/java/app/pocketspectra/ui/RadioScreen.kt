@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -221,11 +222,13 @@ fun RadioScreen() {
                 active = active,
                 centerHz = a.center,
                 spanHz = a.sampleRate,
-                markerHz = a.freq,
+                // SSB is heard beside the dial: the band is marked there, the line stays on the dial
+                markerHz = a.freq + passbandOffsetHz(a.demod, markerW),
                 markerWidthHz = markerW,
+                dialHz = a.freq,
                 zoom = shownZoom,
                 onZoom = if (focus) null else { z -> zoom = z },
-                snapToSignal = a.afc && a.demod != Demod.WFM,
+                snapToSignal = tapSnaps(a.afc, a.demod),
                 snapHz = a.step,
                 showBands = true,
                 onTap = { Radio.tuneOrStart(it) },
@@ -332,7 +335,10 @@ fun RadioScreen() {
                 if (a.squelch <= -99f) tr("Aus") else "${a.squelch.toInt()} dB",
                 color = TextDim,
                 fontSize = Type.Label,
-                modifier = Modifier.width(64.dp).padding(start = 8.dp),
+                maxLines = 1,
+                softWrap = false,
+                // at least as wide as "-100 dB" at the normal font size; wider with a larger font, never wrapped
+                modifier = Modifier.widthIn(min = 64.dp).padding(start = 8.dp),
             )
         }
         if (a.demod == Demod.WFM) {
@@ -461,6 +467,25 @@ internal fun StepSelector(step: Int) {
 /** Modulations the automatic fine tuning works with (SSB/DSB have no carrier to follow). */
 internal val AFC_DEMODS = setOf(Demod.AM, Demod.SAM, Demod.NFM, Demod.CW)
 
+/**
+ * A tap on the spectrum goes to the peak next to it only where the AFC switch is shown: left on in
+ * NFM, it would otherwise pull every tap in SSB (and WFM) to the strongest line nearby.
+ */
+internal fun tapSnaps(afc: Boolean, d: Demod): Boolean = afc && d in AFC_DEMODS
+
+/**
+ * Centre of what is heard, relative to the dial, for a filter of [bw] Hz: SSB passes 100 Hz to
+ * 100 Hz + [bw] on its side of the dial (AnalogRx::band in analog_rx.cpp), the others lie around it.
+ */
+internal fun passbandOffsetHz(d: Demod, bw: Int): Int = when (d) {
+    Demod.USB -> SSB_LOW_HZ + bw / 2
+    Demod.LSB -> -(SSB_LOW_HZ + bw / 2)
+    else -> 0
+}
+
+/** Lower edge of the SSB filter above the carrier, as in analog_rx.cpp. */
+internal const val SSB_LOW_HZ = 100
+
 /** "AFC +240 Hz" / "AFC -1,2 kHz" */
 internal fun afcLabel(hz: Float): String = if (kotlin.math.abs(hz) >= 1000f)
     String.format(app.pocketspectra.i18n.I18n.locale, "AFC %+.1f kHz", hz / 1000f) else String.format(app.pocketspectra.i18n.I18n.locale, "AFC %+.0f Hz", hz)
@@ -508,7 +533,7 @@ internal fun SignalMeter(db: Float, squelch: Float?) {
     val hi = 0f
     val frac = ((db - lo) / (hi - lo)).coerceIn(0f, 1f)
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(tr("Signal"), color = TextDim, fontSize = Type.Hint, modifier = Modifier.width(44.dp))
+        Text(tr("Signal"), color = TextDim, fontSize = Type.Hint, maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = 44.dp))
         Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(Corner.XS)).background(Surface2)) {
             LinearProgressIndicator(
                 progress = { frac },
@@ -533,7 +558,9 @@ internal fun SignalMeter(db: Float, squelch: Float?) {
             if (db <= -119f) "–" else "${db.toInt()} dB",
             color = TextDim,
             fontSize = Type.Hint,
-            modifier = Modifier.width(52.dp).padding(start = 6.dp),
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.widthIn(min = 52.dp).padding(start = 6.dp),
         )
     }
 }
