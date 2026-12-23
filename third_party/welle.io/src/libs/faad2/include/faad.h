@@ -30,7 +30,7 @@
 /* warn people for update */
 #pragma message("please update faad2 include filename and function names!")
 
-#define FAAD2_VERSION "2.11.4"
+#define FAAD2_VERSION "2.11.3"
 
 /* Backwards compatible link */
 #include "neaacdec.h"

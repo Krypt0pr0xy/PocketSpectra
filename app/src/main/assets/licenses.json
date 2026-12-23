@@ -100,7 +100,7 @@
     {
       "id": "faad2",
       "name": "FAAD2 (AAC decoder, in welle.io)",
-      "version": "2.11.4",
+      "version": "2.11.3",
       "url": "https://github.com/knik0/faad2",
       "kind": "app",
       "path": "third_party/welle.io/src/libs/faad2",
