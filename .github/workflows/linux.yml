@@ -35,12 +35,14 @@ jobs:
       # Maven Central answers bursts of requests from shared runners with 429 (Too Many Requests):
       # try again after a pause instead of failing the release
       - name: Bauen
-        # bash: the container's default shell (sh) has no PIPESTATUS
+        # bash: the container's default shell (sh) has no pipefail. With "shell: bash" the step runs as
+        # "bash -eo pipefail", so a failed build must be the condition of an "if": as a plain command
+        # it would end the step before the test for a failed download.
         shell: bash
         run: |
           # only a failed download is tried again; a compile or test error fails at once
           for i in 1 2 3; do
-            bash scripts/build-linux.sh 2>&1 | tee build.log; [ "${PIPESTATUS[0]}" = 0 ] && exit 0
+            if bash scripts/build-linux.sh 2>&1 | tee build.log; then exit 0; fi
             grep -qE "Could not (resolve|GET|download)|status code 429|Too Many Requests|Read timed out" build.log || exit 1
             [ $i = 3 ] && exit 1
             echo "Download fehlgeschlagen (Versuch $i), neuer Versuch in $((i * 60)) s"; sleep $((i * 60))
