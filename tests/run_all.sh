@@ -158,8 +158,13 @@ host_tools() {
 # real-world recordings without a licence statement are downloaded, not stored in git
 case " $TESTS " in *" dab "*|*" ism "*) bash $ROOT/scripts/fetch_testdata.sh ;; esac
 
+FAILED=
 for t in $TESTS; do
   echo "================ $t"
+  # every test in its own shell: a failing one ends there and the others still run; the failed ones
+  # are listed at the end. (Not `( ... ) || ...`: in such a list bash ignores set -e inside.)
+  set +e
+  (set -e
   case $t in
     dsp)
       D=$(stage dsp dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
@@ -446,11 +451,18 @@ open(sys.argv[2],'wb').write(noise+weak+noise)" $T/data/nexus_433.92M_250k.cu8 $
       host_tools
       D=$H/adsb; mkdir -p $D/json; rm -rf $D/json/* $D/fifo; mkfifo $D/fifo
       $H/dump1090/dump1090 --ifile $D/fifo --iformat UC8 --write-json $D/json --write-json-every 1 --quiet --lat 37.5 --lon 15.0 >/dev/null 2>&1 &
-      sleep 0.3; python3 -I $T/adsb_pace.py $T/data/adsb_modes1_2400k.cu8 $D/fifo 4800000 & sleep 2
+      sleep 0.3; python3 -I $T/adsb_pace.py $T/data/adsb_modes1_2400k.cu8 $D/fifo 4800000 &
+      # reads the list as soon as it has the aircraft with its position, for up to 30 s (not after a
+      # fixed pause: a slow runner had nothing yet, a fast one waited for nothing)
       python3 -I -c "
-import json,sys; a=json.load(open(sys.argv[1]))
+import json,sys,time
+t0=time.time(); a={'aircraft':[]}; ok=False
+while not ok and time.time()-t0<30:
+  try: a=json.load(open(sys.argv[1]))
+  except (OSError,ValueError): pass
+  ok=any(x.get('hex')=='4d2023' and (x.get('flight') or '').strip()=='AMC421' and abs(x.get('lat',0)-36.956)<0.01 and abs(x.get('lon',0)-13.858)<0.01 for x in a['aircraft'])
+  if not ok: time.sleep(0.2)
 for x in a['aircraft']: print('  ',{k:x.get(k) for k in ('hex','flight','alt_baro','gs','track','lat','lon')})
-ok=any(x.get('hex')=='4d2023' and (x.get('flight') or '').strip()=='AMC421' and abs(x.get('lat',0)-36.956)<0.01 and abs(x.get('lon',0)-13.858)<0.01 for x in a['aircraft'])
 print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit Position nicht dekodiert'); sys.exit(0 if ok else 1)" $D/json/aircraft.json; wait ;;
     aprs)
       host_tools
@@ -667,4 +679,9 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       g++ -O2 -std=c++17 -I$D -o $D/tap_multi $D/tap_multi.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       python3 -I $T/selcall/check.py $H/multimon/multimon-ng $D/tap_multi $D ;;
   esac
+  )
+  rc=$?
+  set -e
+  [ $rc = 0 ] || { echo "================ $t: FAILED (exit $rc)"; FAILED="$FAILED $t"; }
 done
+[ -z "$FAILED" ] || { echo "================ FAILED:$FAILED"; exit 1; }
