@@ -78,15 +78,16 @@ fun MemorySheet(currentFreq: Long, onDismiss: () -> Unit) {
         // off the main thread and at most 1 MB: a raw recording picked by mistake (hundreds of
         // MB, the picker allows any file) must not freeze the app
         scope.launch {
-            val text = withContext(Dispatchers.IO) {
+            // reading the JSON (up to 1 MB) there too; only adding the channels is done here
+            val read = withContext(Dispatchers.IO) {
                 runCatching {
                     ctx.contentResolver.openInputStream(uri)!!.use { inp ->
                         val b = inp.readNBytesCompat(IMPORT_MAX + 1)
-                        if (b.size > IMPORT_MAX) null else String(b, Charsets.UTF_8)
+                        if (b.size > IMPORT_MAX) null else Radio.parseMemories(String(b, Charsets.UTF_8))
                     }
                 }.getOrNull()
             }
-            val n = text?.let { t -> runCatching { Radio.importMemories(t) }.getOrElse { -1 } } ?: -1
+            val n = read?.let { Radio.addMemories(it) } ?: -1
             Toast.makeText(ctx, if (n >= 0) tr("{0} importiert", countOf(n, tr("Kanal"), tr("Kanäle"))) else tr("Datei konnte nicht gelesen werden"), Toast.LENGTH_SHORT).show()
         }
     }
@@ -148,7 +149,7 @@ fun MemorySheet(currentFreq: Long, onDismiss: () -> Unit) {
         Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 28.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(tr("☑ = beim Speicher-Scan dabei"), color = TextDim, fontSize = Type.Hint, modifier = Modifier.weight(1f))
             TextButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text(tr("Import")) }
-            TextButton(onClick = { exportMemories(ctx) }, enabled = all.isNotEmpty()) { Text(tr("Export")) }
+            TextButton(onClick = { scope.launch { exportMemories(ctx) } }, enabled = all.isNotEmpty()) { Text(tr("Export")) }
         }
     }
 
@@ -181,6 +182,7 @@ private fun EditMemoryDialog(m: Memory, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(m.name) }
     var group by remember { mutableStateOf(m.group) }
     var scan by remember { mutableStateOf(m.scan) }
+    var confirmDelete by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Surface1,
@@ -194,11 +196,14 @@ private fun EditMemoryDialog(m: Memory, onDismiss: () -> Unit) {
         },
         dismissButton = {
             Row {
-                TextButton(onClick = { Radio.deleteMemory(m); onDismiss() }) { Text(tr("Löschen"), color = Bad) }
+                TextButton(onClick = { confirmDelete = true }) { Text(tr("Löschen"), color = Bad) }
                 TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) }
             }
         },
     )
+    if (confirmDelete) {
+        ConfirmDeleteDialog(tr("Kanal löschen?"), m.name, onConfirm = { Radio.deleteMemory(m); onDismiss() }, onDismiss = { confirmDelete = false })
+    }
 }
 
 /** Shared input fields of the save and edit dialogs. */
@@ -212,8 +217,9 @@ private fun MemoryFields(
     Column(Modifier.verticalScroll(rememberScrollState())) {
         OutlinedTextField(value = name, onValueChange = onName, label = { Text(tr("Name")) }, singleLine = true)
         OutlinedTextField(
-            value = group,
-            onValueChange = onGroup,
+            // the built-in groups are stored in German and shown (and typed) in the app language
+            value = Memory.groupLabel(group),
+            onValueChange = { onGroup(Memory.groupOfLabel(it)) },
             label = { Text(tr("Gruppe")) },
             singleLine = true,
             modifier = Modifier.padding(top = 8.dp),
@@ -231,10 +237,9 @@ private fun MemoryFields(
     }
 }
 
-/** Writes the memory channels to a JSON file and opens the share sheet. */
-private fun exportMemories(ctx: Context) {
-    val dir = File(ctx.cacheDir, "exports").apply { mkdirs() }
-    val f = File(dir, "pocketspectra-kanaele.json").apply { writeText(Radio.exportMemories()) }
+/** Writes the memory channels to a JSON file (off the main thread) and opens the share sheet. */
+private suspend fun exportMemories(ctx: Context) {
+    val f = withContext(Dispatchers.IO) { writeMemoriesExport(ctx.cacheDir, Radio.exportMemories()) }
     val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
     val send = Intent(Intent.ACTION_SEND)
         .setType("application/json")
@@ -242,6 +247,12 @@ private fun exportMemories(ctx: Context) {
         .putExtra(Intent.EXTRA_SUBJECT, tr("Pocket Spectra Speicherkanäle"))
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     ctx.startActivity(Intent.createChooser(send, tr("Kanäle exportieren")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+/** The export file with [json] in the "exports" folder of [cacheDir] (shared through the FileProvider). */
+internal fun writeMemoriesExport(cacheDir: File, json: String): File {
+    val dir = File(cacheDir, "exports").apply { mkdirs() }
+    return File(dir, "pocketspectra-kanaele.json").apply { writeText(json) }
 }
 
 private const val IMPORT_MAX = 1 shl 20

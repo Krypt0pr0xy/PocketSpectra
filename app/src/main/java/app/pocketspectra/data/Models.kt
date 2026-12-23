@@ -89,9 +89,15 @@ data class Memory(
 
         /** The built-in group names are stored in German and shown in the app language. */
         fun groupLabel(g: String): String = when (g) {
-            DEFAULT_GROUP -> app.pocketspectra.i18n.tr("Allgemein")
-            SCAN_GROUP -> app.pocketspectra.i18n.tr("Scanner-Funde")
+            // bare tr(): the key collector (tools/i18n/keys.py) skips qualified calls
+            DEFAULT_GROUP -> tr("Allgemein")
+            SCAN_GROUP -> tr("Scanner-Funde")
             else -> g
+        }
+
+        /** The stored name for what the group field shows: a built-in group typed in the app language is that group. */
+        fun groupOfLabel(label: String): String = label.trim().let { l ->
+            listOf(DEFAULT_GROUP, SCAN_GROUP).firstOrNull { groupLabel(it).equals(l, ignoreCase = true) } ?: label
         }
     }
 }
@@ -156,7 +162,8 @@ fun channelWidth(bw: Int): Int = if (bw <= 0) 200_000 else bw
 fun formatBandwidth(hz: Int): String = when {
     hz <= 0 -> tr("Auto")
     hz >= 1000 && hz % 1000 == 0 -> "${hz / 1000} kHz"
-    hz >= 1000 -> String.format(app.pocketspectra.i18n.I18n.locale, "%.2f kHz", hz / 1000.0).replace(",00", "").replace(".00", "")
+    // "12,5 kHz", "8,33 kHz": no zeros at the end
+    hz >= 1000 -> String.format(app.pocketspectra.i18n.I18n.locale, "%.2f kHz", hz / 1000.0).replace(Regex("[.,]?0+(?= kHz)"), "")
     else -> "$hz Hz"
 }
 

@@ -52,6 +52,9 @@ private fun channelText(ch: Int) = "${(ch shr 12) and 15}-${ch and 0xFFF}"
  * code, what kinds of data units the carrier sends, and on a control channel only the broadcasts in
  * which the site describes itself; no grants, no registrations, no unit or talkgroup IDs, no voice.
  */
+/** The P25 search range last shown, kept while the app runs (the screen is built anew when another decoder was shown in between). */
+private var p25Range: Pair<Long, Long>? = null
+
 @Composable
 fun P25Screen() {
     val inFrame = LocalDigitalFrame.current  // the digital frame shows frequency and spectrum
@@ -64,8 +67,9 @@ fun P25Screen() {
     val seen by Radio.p25.seen.collectAsState()
     val active = fn == Function.P25
     var keypad by rememberSaveable { mutableStateOf(0) }
-    var from by rememberSaveable { mutableLongStateOf(freq - 1_000_000) }
-    var to by rememberSaveable { mutableLongStateOf(freq + 1_000_000) }
+    var from by rememberSaveable { mutableLongStateOf(p25Range?.first ?: (freq - 1_000_000)) }
+    var to by rememberSaveable { mutableLongStateOf(p25Range?.second ?: (freq + 1_000_000)) }
+    androidx.compose.runtime.SideEffect { p25Range = from to to }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
         item {
@@ -90,7 +94,7 @@ fun P25Screen() {
         item {
             FrequencyField(formatFreq(freq)) { keypad = 1 }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                val step = if (raster == 6_250) "6,25 kHz" else "12,5 kHz"
+                val step = app.pocketspectra.data.localDecimal(if (raster == 6_250) "6,25 kHz" else "12,5 kHz")
                 OutlinedButton(onClick = { Radio.setP25Freq(freq - raster) }, modifier = Modifier.weight(1f)) { Text("−$step") }
                 OutlinedButton(onClick = { Radio.setP25Freq(freq + raster) }, modifier = Modifier.weight(1f)) { Text("+$step") }
             }
@@ -201,7 +205,7 @@ fun P25Screen() {
         }
         item {
             Text(
-                tr("Liest nur die Rundsendungen des Steuerkanals. Keine Zuteilungen, Kennungen, Schlüssel oder Sprache; die Liste gilt bis zum Schließen."),
+                tr("Liest nur die Rundsendungen des Steuerkanals. Keine Zuteilungen, Kennungen, Schlüssel oder Sprache. Die Liste wird nicht gespeichert; was 30 Minuten nicht gehört wurde, verschwindet."),
                 color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 8.dp),
             )
         }

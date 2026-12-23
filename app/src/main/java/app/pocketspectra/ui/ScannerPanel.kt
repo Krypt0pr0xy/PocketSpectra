@@ -64,6 +64,15 @@ private val SCAN_BANDS = BAND_PLAN.filter {
         it.category != app.pocketspectra.data.BandCategory.DIGITAL
 }.sortedBy { it.start }
 
+/** Why the range cannot be scanned (one sentence for the screen), null if it can. */
+internal fun rangeScanProblem(start: Long?, end: Long?, step: Int): String? = when {
+    start == null || end == null -> tr("In MHz eingeben, z. B. 430,000.")
+    end <= start -> tr("Ende muss über dem Anfang liegen.")
+    step > 0 && (end - start) / step > app.pocketspectra.sdr.MAX_RANGE_CHANNELS ->
+        tr("Höchstens {0} Kanäle: Bereich kleiner oder Raster gröber.", app.pocketspectra.sdr.MAX_RANGE_CHANNELS)
+    else -> null
+}
+
 /** Scanner set-up (source, threshold, hang time) and the list of hits. */
 @Composable
 fun ScannerPanel() {
@@ -164,6 +173,10 @@ fun ScannerPanel() {
                             }
                         }
                         Text(tr("Modulation: {0} (oben wählbar)", a.demod.label), color = TextDim, fontSize = Type.Caption)
+                        // why "Scannen" would not start
+                        rangeScanProblem(parseFrequency(startMhz, 6), parseFrequency(endMhz, 6), step)?.let {
+                            Text(it, color = Warn, fontSize = Type.Caption)
+                        }
                     }
                 }
 
@@ -219,7 +232,7 @@ fun ScannerPanel() {
                                     ScanSource.RANGE -> {
                                         val s = parseFrequency(startMhz, 6)
                                         val e = parseFrequency(endMhz, 6)
-                                        if (s == null || e == null) emptyList()
+                                        if (s == null || e == null || rangeScanProblem(s, e, step) != null) emptyList()
                                         else Radio.rangeChannels(s, e, step, a.demod, a.bandwidth)
                                     }
                                 }

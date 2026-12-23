@@ -64,8 +64,10 @@ void Vdl2Decoder::reset() {
 }
 
 Vdl2Decoder::cf Vdl2Decoder::sampleAt(double pos) const {
-    size_t i = (size_t)pos;
-    float f = (float)(pos - i);
+    // 64 bits: pos counts all samples (head_), and a 32-bit size_t would be past its range after
+    // 24.9 h at 48 kHz (armeabi-v7a)
+    const uint64_t i = (uint64_t)pos;
+    float f = (float)(pos - (double)i);
     return hist_[i % kHist] * (1 - f) + hist_[(i + 1) % kHist] * f;
 }
 
