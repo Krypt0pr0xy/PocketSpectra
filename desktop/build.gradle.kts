@@ -55,6 +55,8 @@ sourceSets {
         java.exclude(skip)
         kotlin.exclude(skip)
         resources.srcDir("../app/src/main/assets")
+        // the licence texts the licences screen shows (assets of the Android build too)
+        resources.srcDir("../LICENSES")
         resources.srcDir(genResources)
         resources.srcDir("../app/src/main/res/xml")
     }

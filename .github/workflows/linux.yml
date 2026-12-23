@@ -51,6 +51,11 @@ jobs:
         run: |
           dpkg-deb --info build/linux/*.deb
           dpkg-deb --contents build/linux/*.deb | grep -E 'usr/lib/pocketspectra/lib(pocketspectra|rtl_433|dump1090|multimon|meteor_demod|meteor_decode)\.so'
+          # the licence notices of the Java runtime, the list of components and their licence texts
+          for f in opt/pocketspectra/lib/runtime/legal/java.base/ usr/share/doc/pocketspectra/copyright \
+              usr/share/doc/pocketspectra/LICENSES/GPL-3.0-or-later.txt usr/share/doc/pocketspectra/notices/; do
+            dpkg-deb --contents build/linux/*.deb | grep -F -m1 "$f" || { echo "fehlt im Paket: $f"; exit 1; }
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deb-${{ matrix.runner }}

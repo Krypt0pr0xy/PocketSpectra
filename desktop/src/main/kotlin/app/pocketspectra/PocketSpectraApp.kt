@@ -4,6 +4,9 @@ package app.pocketspectra
 import android.content.Context
 import app.pocketspectra.sdr.Radio
 
+/** The edition this is: selects the components of assets/licenses.json. */
+const val PLATFORM = "linux"
+
 /** Linux: the same start-up as Android's Application (crash log, log file, language, radio). */
 object PocketSpectraApp {
     fun start(ctx: Context) {
