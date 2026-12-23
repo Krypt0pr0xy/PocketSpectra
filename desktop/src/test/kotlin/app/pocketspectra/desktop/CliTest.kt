@@ -145,6 +145,11 @@ class CliTest {
         // the list was empty for a moment (function restarted): what was stored before the run stays known
         news.fresh(emptyList())
         assertEquals(listOf(1), news.fresh(listOf("stored message", "new message", "new message")))
+        // keyed by the aircraft's address: once in the whole run, also when it was out of the list
+        val once = Cli.News(forget = false)
+        assertEquals(listOf(0), once.fresh(listOf("4B1234")))
+        once.fresh(emptyList())
+        assertEquals(listOf(1), once.fresh(listOf("4B1234", "3C6789")))
     }
 
     @Test

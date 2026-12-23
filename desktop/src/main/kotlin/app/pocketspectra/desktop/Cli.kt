@@ -469,13 +469,13 @@ Beispiele:
 
         /** Marks what the lists already hold as seen, without printing it. */
         fun baseline(fn: Function) {
-            for ((name, flow, key) in sources(fn)) seen.getOrPut(name) { News() }.baseline(flow.value.filterNotNull().map(key))
+            for ((name, flow, key, once) in sources(fn)) seen.getOrPut(name) { News(forget = !once) }.baseline(flow.value.filterNotNull().map(key))
         }
 
         fun poll(fn: Function) {
-            for ((name, flow, key) in sources(fn)) {
+            for ((name, flow, key, once) in sources(fn)) {
                 val items = flow.value.filterNotNull()
-                for (i in seen.getOrPut(name) { News() }.fresh(items.map(key))) emit(name, items[i])
+                for (i in seen.getOrPut(name) { News(forget = !once) }.fresh(items.map(key))) emit(name, items[i])
             }
             if (fn == Function.RADIO) {
                 // only what a listener sees changes (station, name, text, sync), not the block counters
@@ -497,10 +497,11 @@ Beispiele:
             System.out.flush()
         }
 
-        private data class Src(val name: String, val flow: StateFlow<List<Any?>>, val key: (Any) -> String)
+        /** [once]: keyed by what the entry is (an aircraft's address), printed once in the whole run. */
+        private data class Src(val name: String, val flow: StateFlow<List<Any?>>, val key: (Any) -> String, val once: Boolean)
 
         @Suppress("UNCHECKED_CAST")
-        private fun src(name: String, f: StateFlow<List<*>>, key: (Any) -> String = { it.toString() }) = Src(name, f as StateFlow<List<Any?>>, key)
+        private fun src(name: String, f: StateFlow<List<*>>, key: ((Any) -> String)? = null) = Src(name, f as StateFlow<List<Any?>>, key ?: { it.toString() }, key != null)
 
         private fun sources(fn: Function): List<Src> = when (fn) {
             Function.ISM -> listOf(src("ism", Radio.rtl433.devices))
@@ -527,9 +528,10 @@ Beispiele:
      * Tells what is new in a result list by the entries' keys (their text: a changed entry counts
      * as new). It remembers only the keys the list held at the last look, so a run of weeks whose
      * entries change all the time (ship and sonde positions) does not grow; what was there before
-     * the run started stays known.
+     * the run started stays known. Without [forget] every key is kept (keys that name a thing, not
+     * its state: as many as there are things).
      */
-    internal class News {
+    internal class News(private val forget: Boolean = true) {
         private val before = HashSet<String>()
         private var last: Set<String> = emptySet()
         val size: Int get() = before.size + last.size
@@ -541,7 +543,7 @@ Beispiele:
             val now = HashSet<String>(keys.size * 2)
             val out = ArrayList<Int>()
             keys.forEachIndexed { i, k -> if (now.add(k) && k !in before && k !in last) out += i }
-            last = now
+            last = if (forget) now else last + now
             return out
         }
     }
