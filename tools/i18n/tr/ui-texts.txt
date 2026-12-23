@@ -63,7 +63,7 @@ en Delete channel?
 es ¿Borrar el canal?
 fr Supprimer le canal ?
 pt Excluir o canal?
-zh 删除频道？
+zh 删除信道？
 #1779
 en Reads only the control channel broadcasts. No grants, IDs, keys or voice. The list is not stored; what has not been heard for 30 minutes disappears.
 es Lee solo las difusiones del canal de control. Sin asignaciones, identificadores, claves ni voz. La lista no se guarda; lo que no se oye durante 30 minutos desaparece.

@@ -5636,7 +5636,7 @@ en Delete channel?
 es ¿Borrar el canal?
 fr Supprimer le canal ?
 pt Excluir o canal?
-zh 删除频道？
+zh 删除信道？
 @ Gruppe
 en Group
 es Grupo
