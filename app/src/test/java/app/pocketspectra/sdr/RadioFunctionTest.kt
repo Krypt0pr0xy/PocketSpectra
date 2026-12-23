@@ -540,11 +540,13 @@ class RadioFunctionTest {
             Radio.dabScanSleep = { ms ->
                 acc += ms
                 while (acc >= 150) { tick.invoke(Radio); clock += 150; acc -= 150 }
-                counts += Radio.dab.value.scanFound
+                synchronized(counts) { counts += Radio.dab.value.scanFound }
             }
             Radio.dabScan()
             val hold = Radio::class.java.getDeclaredField("dabScanHold").apply { isAccessible = true }
             val end = System.currentTimeMillis() + 20_000
+            // the search starts on another thread: wait for it first (a hold left by an earlier test hid this)
+            while (System.currentTimeMillis() < end && !Radio.dab.value.scanning && synchronized(counts) { counts.isEmpty() }) Thread.sleep(1)
             while (System.currentTimeMillis() < end && (Radio.dab.value.scanning || hold.get(Radio) == true)) { idle(); Thread.sleep(5) }
             assertEquals(3, Radio.dab.value.scanFound)
             assertEquals("counted up one by one while running", listOf(0, 1, 2, 3), counts.distinct())
@@ -849,6 +851,39 @@ class RadioFunctionTest {
             assertEquals("wideband takes the whole band", false, narrow)
         } finally {
             Radio.stop(); idle()
+            Radio.setPagerWide(false)
+        }
+    }
+
+    /**
+     * Wideband pager: a drag in the spectrum (a call per 2.5 kHz step) retunes at once, and the
+     * decoders start anew only once, after the frequency rests; back on a channel of the running
+     * set they are not restarted at all.
+     */
+    @Test fun pagerWidebandDragRestartsOnce() {
+        try {
+            Radio.pagerRestartMs = 300
+            Radio.setPagerFreq(147_325_000)
+            Radio.setPagerWide(true)
+            start(Function.PAGER)
+            val set = Radio.pagerChannels.value
+            fake.clear()
+            for (i in 1..10) Radio.setPagerFreq(147_325_000 + i * 2_500L)
+            idle()
+            assertEquals("decoders restarted during the drag", 0, fake.count("setPagerChannels"))
+            assertEquals("the receiver follows", 10, fake.count("analogTune"))
+            Radio.setPagerFreq(147_325_000)  // back where it was: the same channels
+            Thread.sleep(600); idle()
+            assertEquals("same channels, no restart", 0, fake.count("setPagerChannels"))
+            assertEquals(set, Radio.pagerChannels.value)
+            fake.clear()
+            for (i in 1..10) Radio.setPagerFreq(147_325_000 + i * 2_500L)
+            Thread.sleep(800); idle()
+            assertEquals("one restart after the drag", 1, fake.count("setDemod"))
+            assertEquals(pagerWideChannels(147_350_000), Radio.pagerChannels.value)
+        } finally {
+            Radio.stop(); idle()
+            Radio.pagerRestartMs = 400
             Radio.setPagerWide(false)
         }
     }
@@ -1550,7 +1585,7 @@ class RadioFunctionTest {
             start(Function.RADIO)
             fake.clear()
             pump(1_000)
-            assertEquals("TETRA decoder started after leaving TETRA", 0, fake.count("setTetraDecoder").let { n -> if (fake.last("setTetraDecoder") == true) n else 0 })
+            assertEquals("TETRA decoder started after leaving TETRA", 0, startsOf("setTetraDecoder"))
             assertEquals("retuned by the search after leaving TETRA", 0, fake.count("analogTune"))
         } finally { fake.answers.remove("analogTune") }
     }
@@ -1570,7 +1605,7 @@ class RadioFunctionTest {
             start(Function.RADIO)
             fake.clear()
             pump(1_000)
-            assertEquals("Tetrapol decoder started after leaving Tetrapol", 0, fake.count("setTetrapolDecoder").let { n -> if (fake.last("setTetrapolDecoder") == true) n else 0 })
+            assertEquals("Tetrapol decoder started after leaving Tetrapol", 0, startsOf("setTetrapolDecoder"))
             assertEquals("retuned by the search after leaving Tetrapol", 0, fake.count("analogTune"))
             assertEquals(false, Radio.tetrapolSearching.value)
         } finally { fake.answers.remove("analogTune") }
@@ -1591,7 +1626,7 @@ class RadioFunctionTest {
             start(Function.RADIO)
             fake.clear()
             pump(1_000)
-            assertEquals("P25 decoder started after leaving P25", 0, fake.count("setP25Decoder").let { n -> if (fake.last("setP25Decoder") == true) n else 0 })
+            assertEquals("P25 decoder started after leaving P25", 0, startsOf("setP25Decoder"))
             assertEquals("retuned by the search after leaving P25", 0, fake.count("analogTune"))
             assertEquals(false, Radio.p25Searching.value)
         } finally { fake.answers.remove("analogTune") }
@@ -1738,10 +1773,145 @@ class RadioFunctionTest {
             start(Function.RADIO)
             fake.clear()
             pump(1_000)
-            assertEquals("Tetrapol decoder started after leaving Tetrapol", 0, fake.count("setTetrapolDecoder").let { n -> if (fake.last("setTetrapolDecoder") == true) n else 0 })
+            assertEquals("Tetrapol decoder started after leaving Tetrapol", 0, startsOf("setTetrapolDecoder"))
             assertEquals("retuned by the search after leaving Tetrapol", 0, fake.count("setHwFrequency") + fake.count("analogTune"))
             assertEquals(false, Radio.tetrapolSearching.value)
         } finally { fake.answers.remove("sampleRate") }
+    }
+
+    /** How often the engine was told to switch [decoder] on (a decoder switched on and off again counts). */
+    private fun startsOf(decoder: String) = synchronized(fake.calls) { fake.calls.count { it.name == decoder && it.args[0] == true } }
+
+    /** «Suchen» on a cell goes on with the raster step after it; anywhere else the search starts at the range's start. */
+    @Test fun searchAfterAFindGoesOnWithTheNextStep() {
+        val from = 380_000_000L
+        val to = 381_000_000L
+        assertEquals(from, Radio.searchStartHz(380_500_000, onCell = false, 12_500, from, to))
+        assertEquals(380_512_500L, Radio.searchStartHz(380_500_000, onCell = true, 12_500, from, to))
+        assertEquals("tuned beside the raster: the next step of the range's raster", 380_512_500L, Radio.searchStartHz(380_500_900, onCell = true, 12_500, from, to))
+        assertEquals("on the last step: round again", from, Radio.searchStartHz(to, onCell = true, 12_500, from, to))
+        assertEquals("a cell outside the range", from, Radio.searchStartHz(390_000_000, onCell = true, 12_500, from, to))
+
+        // through Radio: the receiver stands on a Tetrapol cell, the search does not tune that carrier first
+        fake.answers["tetrapolPoll"] = { tetrapolRecord(cell = true, locked = true, sysinfos = 2, errHz = 0) }
+        try {
+            Radio.setTetrapolRaster(12_500)
+            Radio.setTetrapolFreq(380_500_000)
+            start(Function.TETRAPOL)
+            val end = System.currentTimeMillis() + 3_000
+            while (!Radio.tetrapol.cell.value.valid && System.currentTimeMillis() < end) pump(20)
+            assertEquals(true, Radio.tetrapol.cell.value.valid)
+            fake.answers["tetrapolPoll"] = { tetrapolRecord(cell = false, locked = false, sysinfos = 0, errHz = 0) }
+            fake.clear()
+            Radio.searchTetrapol(from, to)
+            pump(200)
+            val tuned = synchronized(fake.calls) { fake.calls.filter { it.name == "analogTune" }.map { it.args[0] } }
+            assertEquals("first carrier of the search", 380_512_500L, tuned.first())
+            Radio.setTetrapolFreq(380_000_000)
+        } finally { fake.answers.remove("tetrapolPoll") }
+    }
+
+    /**
+     * «Stopp» during the Tetrapol spectrum search stays on the carrier at the frequency the list
+     * names it by, not at the measured centre the search checks it on.
+     */
+    @Test fun tetrapolSearchStopStaysOnTheListedFrequency() {
+        start(Function.TETRAPOL)
+        Radio.setTetrapolRaster(12_500)
+        fun searchingOn(hz: Long, checking: Long?) {
+            set(Radio, "_tetrapolFreq", hz)
+            set(Radio, "_tetrapolSearchSpectrum", true)
+            set(Radio, "_tetrapolSearching", true)
+            set(Radio, "_tetrapolSearchProgress", CarrierSearchProgress(1, 3, checking))
+        }
+        try {
+            // stopped while a carrier is checked: its raster position
+            searchingOn(380_012_900, 380_012_900)
+            Radio.stopTetrapolSearch()
+            assertEquals(380_012_500L, Radio.tetrapolFreq.value)
+            assertEquals(false, Radio.tetrapolSearching.value)
+            // stopped after its check: the frequency of its row (here corrected by the decoder's offset)
+            set(Radio, "_tetrapolCarriers", listOf(FoundCarrier<TetrapolCell>(380_025_000, 380_024_100, 20f, CarrierState.IN_SYNC)))
+            searchingOn(380_024_100, null)
+            Radio.stopTetrapolSearch()
+            assertEquals(380_025_000L, Radio.tetrapolFreq.value)
+            // stopped before the first check: the frequency set before stays as it is
+            searchingOn(380_033_300, null)
+            Radio.stopTetrapolSearch()
+            assertEquals(380_033_300L, Radio.tetrapolFreq.value)
+        } finally {
+            Radio.clearTetrapolCarriers()
+            Radio.setTetrapolFreq(380_000_000)
+        }
+    }
+
+    /** "Next station" (headset, steering wheel) during the DAB+ channel scan does not end it; a station started by hand does, and the screen shows the scan as over. */
+    @Test fun nextStationDuringADabScanLeavesItRunning() {
+        val st = app.pocketspectra.data.DabStation(0xD3A2, "SWR3", "SWR BW S", "8D", 128)
+        val before = Radio.dab.value
+        set(Radio, "_dab", before.copy(stations = listOf(st), favorites = emptySet(), scanning = false, current = null))
+        try {
+            Radio.dabScan()
+            val end = System.currentTimeMillis() + 3_000
+            while (!Radio.dab.value.scanning && System.currentTimeMillis() < end) pump(20)
+            assertEquals(true, Radio.dab.value.scanning)
+            Radio.skipStation(1)
+            pump(300)
+            assertEquals("scan ended by the key", true, Radio.dab.value.scanning)
+            assertEquals(null, Radio.dab.value.current)
+            Radio.dabPlay(st)
+            pump(300)
+            assertEquals("shown as scanning after the scan was cancelled", false, Radio.dab.value.scanning)
+            assertEquals(st, Radio.dab.value.current)
+        } finally {
+            Radio.stop(); idle()
+            set(Radio, "_dab", before.copy(scanning = false, current = null))
+        }
+    }
+
+    private val recoverJob get() = Radio::class.java.getDeclaredField("recoverJob").apply { isAccessible = true }.get(Radio) as kotlinx.coroutines.Job?
+
+    /** A reconnect (here: the stream stalled) with [resume] running, up to where the stick is waited for; then the stick is back. */
+    private fun reconnect(resume: Function, beforeOpen: () -> Unit = {}) {
+        Radio::class.java.getDeclaredMethod("recover", String::class.java, Function::class.java, Boolean::class.javaPrimitiveType)
+            .apply { isAccessible = true }.invoke(Radio, "Test", resume, false)
+        val end = System.currentTimeMillis() + 5_000
+        while (Radio.function.value != Function.IDLE && System.currentTimeMillis() < end) pump(20)
+        assertEquals(Function.IDLE, Radio.function.value)
+        recoverJob?.let { j -> j.cancel(); val until = System.currentTimeMillis() + 5_000; while (!j.isCompleted && System.currentTimeMillis() < until) pump(20) }
+        beforeOpen()
+        stickOpened()
+    }
+
+    /** A DAB+ channel scan interrupted by a reconnect starts again when the stick is back. */
+    @Test fun dabScanStartsAgainAfterAReconnect() {
+        val before = Radio.dab.value
+        set(Radio, "_dab", before.copy(scanning = false, current = null))
+        try {
+            Radio.dabScan()
+            val end = System.currentTimeMillis() + 3_000
+            while (!Radio.dab.value.scanning && System.currentTimeMillis() < end) pump(20)
+            assertEquals(true, Radio.dab.value.scanning)
+            reconnect(Function.DAB)
+            assertEquals(Function.DAB, Radio.function.value)
+            val again = System.currentTimeMillis() + 3_000
+            while (!Radio.dab.value.scanning && System.currentTimeMillis() < again) pump(20)
+            assertEquals("scan not resumed", true, Radio.dab.value.scanning)
+        } finally {
+            Radio.stop(); idle()
+            set(Radio, "_dab", before.copy(scanning = false, current = null))
+        }
+    }
+
+    /** A reconnect after which nothing is resumed lets the audio focus go (it was kept for what would come back). */
+    @Test fun reconnectWithoutResumeLetsTheFocusGo() {
+        Radio.setDemod(Demod.NFM)
+        start(Function.RADIO)
+        assertEquals(true, holdsFocus())
+        // the start asked for is too old by the time the stick is back
+        reconnect(Function.RADIO) { Radio::class.java.getDeclaredField("pendingSince").apply { isAccessible = true }.setLong(Radio, 0L) }
+        assertEquals(Function.IDLE, Radio.function.value)
+        assertEquals("audio focus still held", false, holdsFocus())
     }
 
     private fun stickOpened() { Radio.javaClass.getDeclaredMethod("onOpened").apply { isAccessible = true }.invoke(Radio); idle() }

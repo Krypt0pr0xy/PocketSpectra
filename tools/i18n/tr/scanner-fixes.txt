@@ -1,4 +1,4 @@
-#1768
+#1795
 en All channels locked or skipped
 es Todos los canales bloqueados u omitidos
 fr Tous les canaux verrouillés ou ignorés

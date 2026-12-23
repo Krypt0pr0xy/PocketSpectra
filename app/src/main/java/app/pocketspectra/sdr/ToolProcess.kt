@@ -17,7 +17,7 @@ import kotlin.concurrent.thread
 open class ToolProcess(private val ctx: Context, private val lib: String) {
     @Volatile private var process: Process? = null
 
-    val isRunning: Boolean get() = process?.isAlive == true
+    open val isRunning: Boolean get() = process?.isAlive == true
 
     /** Creates a fresh FIFO and returns its path, or throws. */
     open fun makeFifo(name: String): String {

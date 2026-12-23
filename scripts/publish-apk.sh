@@ -6,6 +6,8 @@
 # version.json dort liest die Update-Funktion der App.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# version.json and the commit message name HEAD: the APK must be built from exactly that
+[ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "uncommitted changes: the APK would not be the commit it names (commit or stash first)" >&2; exit 1; }
 # the "direct" distribution: the only one with the in-app update (store builds have none)
 if [ "${1:-}" != "--no-build" ]; then ./gradlew -q assembleDirectRelease; fi
 APK=app/build/outputs/apk/direct/release/app-direct-release.apk

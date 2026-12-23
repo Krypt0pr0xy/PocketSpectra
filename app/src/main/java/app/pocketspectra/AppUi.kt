@@ -386,7 +386,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Strin
             ) { Radio.connect() }
             is DeviceState.Error -> DeviceHint(d.message, tr("Neu verbinden")) { Radio.connect() }
             is DeviceState.Reconnecting -> DeviceHint(
-                tr("{0} – verbinde automatisch neu", d.reason) + (if (d.attempt > 0) tr(" (Versuch {0})", d.attempt) else "") + " …",
+                if (d.attempt > 0) tr("{0} – verbinde automatisch neu (Versuch {1}) …", d.reason, d.attempt) else tr("{0} – verbinde automatisch neu …", d.reason),
                 tr("Abbrechen"),
             ) { Radio.stop() }
         }

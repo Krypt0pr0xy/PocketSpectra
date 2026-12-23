@@ -15,7 +15,11 @@ if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
     # the NDK's own headers too: their absolute paths end up in the debug information, from which
     # the linker computes the build ID that stays in the stripped library, so it would depend on
     # where the SDK is installed
-    add_compile_options(-ffile-prefix-map=${ANDROID_NDK}=/ndk)
+    # only where there is an NDK: in the Linux build the variable is empty, and a map with an empty
+    # old prefix matches every path, so the repository map above would never apply
+    if(ANDROID_NDK)
+        add_compile_options(-ffile-prefix-map=${ANDROID_NDK}=/ndk)
+    endif()
 endif()
 
 # ---------------------------------------------------------------- libusb
