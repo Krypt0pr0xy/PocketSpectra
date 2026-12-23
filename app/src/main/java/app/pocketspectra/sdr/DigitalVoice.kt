@@ -152,6 +152,13 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
     private val _calls = MutableStateFlow<List<VoiceCall>>(emptyList())
     val calls: StateFlow<List<VoiceCall>> = _calls
     private var job: Job? = null
+    /**
+     * Which start a poll belongs to. Cancelling the poll loop does not stop a read already in the
+     * engine: without this, its records would land after [stop] and leave a call "running" for
+     * good. Changed and compared under [lock], which also keeps [clear] out of a poll's update.
+     */
+    private var generation = 0
+    private val lock = Any()
     private var mode = VoiceMode.DMR
     private val lastHeader = mutableMapOf<Int, VoiceCall>()
     private val _capacityPlus = MutableStateFlow<CapacityPlus?>(null)
@@ -188,11 +195,13 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         Engine.setNxdnDecoder(m.nxdnBaud)
         if (m == VoiceMode.M17) Engine.setM17Decoder(true)  // each of the two sets the one sink, the last call counts
         else Engine.setSignallingDecoder(if (m == VoiceMode.DSTAR) 1 else if (m == VoiceMode.YSF) 2 else 0)
+        val gen = synchronized(lock) { ++generation }
         job = scope.launch {
             while (isActive) {
                 pollRound("Digitalfunk") {
                     val polledAt = clock()
-                    Engine.digitalVoicePoll().lineSequence().filter { it.isNotBlank() }.forEach { handle(it, polledAt = polledAt) }
+                    val lines = Engine.digitalVoicePoll().lineSequence().filter { it.isNotBlank() }.toList()
+                    synchronized(lock) { if (gen == generation) lines.forEach { handle(it, polledAt = polledAt) } }
                 }
                 expire()
                 delay(200)
@@ -212,9 +221,12 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
             Engine.setM17Decoder(false)
         }
         val now = System.currentTimeMillis()
-        _calls.value = _calls.value.map { if (it.running) it.copy(end = now) else it }
-        _capacityPlus.value = null
-        _nxdnSite.value = null
+        synchronized(lock) {
+            generation++
+            _calls.value = _calls.value.map { if (it.running) it.copy(end = now) else it }
+            _capacityPlus.value = null
+            _nxdnSite.value = null
+        }
     }
 
     /**
@@ -229,7 +241,7 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
     }
 
     /** Forgets the call list. */
-    fun clear() {
+    fun clear() = synchronized(lock) {  // not between a poll's read of the list and its write
         _calls.value = _calls.value.filter { it.running }
     }
 
@@ -268,7 +280,7 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
                 }
                 "V" -> if (i < 0) {
                     val h = lastHeader[slot]?.takeIf { now - it.start < 3000 }
-                    list.add(0, VoiceCall(VoiceMode.DMR, now, slot = slot, colorCode = h?.colorCode ?: -1, source = h?.source ?: "", target = h?.target ?: "", group = h?.group ?: true, freq = freq, encrypted = h?.encrypted ?: false))
+                    list.add(0, VoiceCall(VoiceMode.DMR, now, slot = slot, colorCode = h?.colorCode ?: -1, source = h?.source ?: "", target = h?.target ?: "", group = h?.group ?: true, freq = freq, encrypted = h?.encrypted ?: false, alias = h?.alias ?: "", position = h?.position ?: ""))
                 }
                 "E" -> if (i >= 0) list[i] = list[i].copy(end = now, source = list[i].source.ifEmpty { src }, target = list[i].target.ifEmpty { dst }, encrypted = list[i].encrypted || enc)
             }

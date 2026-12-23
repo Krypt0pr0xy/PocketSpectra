@@ -31,6 +31,12 @@ import kotlinx.coroutines.launch
 data class WxImage(val file: File, val title: String, val time: Long)
 
 /**
+ * True for a picture [width] pixels wide if it is an APT picture: two channels side by side in
+ * lines of [AptDecoder.LINE] pixels. Meteor LRPT pictures (one colour picture, 1568 pixels) are not.
+ */
+fun isAptPicture(width: Int): Boolean = width == AptDecoder.LINE
+
+/**
  * NOAA APT reception: live from the receiver's audio tap (NFM 40 kHz) or from a WAV recording.
  * Pictures are saved as PNG in the app's private storage.
  */
@@ -92,13 +98,18 @@ class AptRunner(private val ctx: Context, private val scope: CoroutineScope) {
 
     /** Stops live decoding; saves the picture if it has enough lines. */
     fun stop(save: Boolean = true) {
-        job?.cancel()
+        val j = job
+        j?.cancel()
         job = null
         Engine.setAudioTap(false)
         val dec = decoder ?: return
         decoder = null
-        if (save && dec.lineCount() >= MIN_LINES) {
-            scope.launch(Dispatchers.IO) { store(dec, satName, flip) }
+        if (!save) return
+        val name = satName
+        val rotate = flip
+        scope.launch(Dispatchers.IO) {
+            j?.join()  // a round still in the decoder adds its lines first: the decoder is not made for two threads
+            if (dec.lineCount() >= MIN_LINES) store(dec, name, rotate)
         }
     }
 
@@ -129,7 +140,7 @@ class AptRunner(private val ctx: Context, private val scope: CoroutineScope) {
                     }
                 }
             } catch (e: Exception) {
-                _status.value = tr("Datei nicht lesbar: {0}", e.message)
+                _status.value = tr("Datei nicht lesbar: {0}", wavErrorText(e.message))
             }
         }
     }
@@ -175,4 +186,14 @@ class AptRunner(private val ctx: Context, private val scope: CoroutineScope) {
     private companion object {
         const val MIN_LINES = 40
     }
+}
+
+/** The reasons WavReader (Java, outside the translation tools) gives, in the app language; anything else as it is. */
+internal fun wavErrorText(msg: String?): String? = when {
+    msg == "keine WAV-Datei" -> tr("keine WAV-Datei")
+    msg == "WAV-Kopf unvollständig" -> tr("WAV-Kopf unvollständig")
+    msg == "WAV-Abtastrate oder Kanalzahl unplausibel" -> tr("WAV-Abtastrate oder Kanalzahl unplausibel")
+    msg != null && msg.startsWith("Format nicht unterstützt (") ->
+        tr("Format nicht unterstützt ({0} Bit)", msg.substringAfter('(').substringBefore(' '))
+    else -> msg
 }

@@ -50,13 +50,14 @@ internal const val OPEN_DP = 120
 
 /**
  * Height a tap on the closed handle opens to: the stored height when it is a usable one, else
- * [defaultDp], or [OPEN_DP] when that is closed too (ADS-B and APRS start closed).
+ * [defaultDp], or [OPEN_DP] when that is closed too (ADS-B and APRS start closed); never more than
+ * [maxDp], what the window has room for.
  */
-internal fun reopenDp(storedDp: Float, defaultDp: Int): Float = when {
+internal fun reopenDp(storedDp: Float, defaultDp: Int, maxDp: Float = Float.MAX_VALUE): Float = when {
     storedDp >= MIN_DP -> storedDp
     defaultDp >= MIN_DP -> defaultDp.toFloat()
     else -> OPEN_DP.toFloat()
-}
+}.coerceAtMost(maxDp)
 
 /**
  * A spectrum whose height the user sets per screen ([key]): drag the handle below it, a tap on
@@ -76,6 +77,8 @@ fun SpectrumSizer(
     val maxDp = LocalConfiguration.current.screenHeightDp * maxFraction
     var h by remember(key) { mutableFloatStateOf((Radio.prefs.spectrumHeight(key)?.toFloat() ?: defaultDp.toFloat()).coerceAtMost(maxDp)) }
     var lastOpen by remember(key) { mutableFloatStateOf(reopenDp(h, defaultDp)) }
+    // the window got shorter (the phone was turned, the screen and its height stay): back into it
+    androidx.compose.runtime.LaunchedEffect(maxDp) { if (h > maxDp) h = maxDp }
     val density = LocalDensity.current
     val open = h > 0f
     Column(Modifier.fillMaxWidth()) {
@@ -87,7 +90,7 @@ fun SpectrumSizer(
             Modifier.fillMaxWidth().height(if (open) 18.dp else 44.dp)
                 .semantics { contentDescription = if (open) tr("Spektrum kleiner oder größer ziehen, antippen schließt es") else tr("Spektrum öffnen") }
                 .clickable {
-                    if (open) { lastOpen = h.coerceAtLeast(MIN_DP); h = 0f } else h = lastOpen
+                    if (open) { lastOpen = h.coerceAtLeast(MIN_DP); h = 0f } else h = reopenDp(lastOpen, defaultDp, maxDp)
                     Radio.prefs.setSpectrumHeight(key, h.toInt())
                 }
                 .draggable(
