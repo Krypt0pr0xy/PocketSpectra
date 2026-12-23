@@ -1480,26 +1480,22 @@ class RadioFunctionTest {
     }
 
     /**
-     * Leaving [f] while its carrier search ([search]) is in a step: nothing of the search acts on the
-     * next function. It neither retunes nor starts its decoder ([decoder]) again.
+     * Leaving [f] while its carrier search ([search]) runs: nothing of the search acts on the next
+     * function. It neither retunes nor starts its decoder ([decoder]) again. The search takes each
+     * step on the main thread, so a step runs before the function is left or not at all; the test
+     * waits until the search has tuned a step (it passed before without the search ever running).
      */
     private fun searchStopsWithTheFunction(f: Function, decoder: String, search: () -> Unit) {
         start(f)
-        val inStep = java.util.concurrent.CountDownLatch(1)
-        fake.answers["analogTune"] = { a ->
-            if (Looper.myLooper() != Looper.getMainLooper()) { inStep.countDown(); Thread.sleep(300) }
-            a[0]
-        }
-        try {
-            search()
-            pump(100)
-            assertEquals("the search never came to a step: nothing was tested", true, inStep.await(1, java.util.concurrent.TimeUnit.SECONDS))
-            start(Function.RADIO)
-            fake.clear()
-            pump(1_000)
-            assertEquals("$f decoder started after leaving $f", 0, fake.count(decoder).let { n -> if (fake.last(decoder) == true) n else 0 })
-            assertEquals("retuned by the search after leaving $f", 0, fake.count("analogTune"))
-        } finally { fake.answers.remove("analogTune") }
+        val tuned = fake.count("analogTune")
+        search()
+        waitFor(2_000) { fake.count("analogTune") > tuned }
+        assertEquals("the search never tuned a step: nothing was tested", true, fake.count("analogTune") > tuned)
+        start(Function.RADIO)
+        fake.clear()
+        pump(1_000)
+        assertEquals("$f decoder started after leaving $f", 0, fake.count(decoder).let { n -> if (fake.last(decoder) == true) n else 0 })
+        assertEquals("retuned by the search after leaving $f", 0, fake.count("analogTune"))
     }
 
     @Test fun tetraSearchStopsWithTheFunction() =
