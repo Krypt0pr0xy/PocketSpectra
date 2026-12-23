@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
+import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
 
 import app.pocketspectra.data.countOf
 
@@ -103,7 +105,7 @@ fun AisScreen() {
             )
         }
         Text(
-            if (active) tr("{0} Meldungen/min · 161,975 und 162,025 MHz", rate) else tr("161,975 / 162,025 MHz · Antenne ca. 46 cm senkrecht, möglichst hoch"),
+            if (active) trCount(rate, N("{0} Meldung/min · 161,975 und 162,025 MHz"), N("{0} Meldungen/min · 161,975 und 162,025 MHz"), rate) else tr("161,975 / 162,025 MHz · Antenne ca. 46 cm senkrecht, möglichst hoch"),
             color = TextDim, fontSize = Type.Caption, maxLines = 1,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
         )
@@ -247,7 +249,7 @@ private fun ShipDetail(s: Ship, modifier: Modifier = Modifier) {
                 s.lengthM?.let { tr("Größe") to (if (s.widthM != null) "$it × ${s.widthM} m" else "$it m") },
                 s.draughtM?.let { tr("Tiefgang") to String.format(app.pocketspectra.i18n.I18n.locale, "%.1f m", it) },
                 s.distanceKm?.let { tr("Entfernung") to String.format(app.pocketspectra.i18n.I18n.locale, "%.1f km", it) },
-                tr("Zuletzt") to SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale).format(Date(s.lastSeen)) + tr(" · {0} Meldungen", s.messages),
+                tr("Zuletzt") to SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale).format(Date(s.lastSeen)) + trCount(s.messages, N(" · {0} Meldung"), N(" · {0} Meldungen"), s.messages),
             )
             rows.forEach { (k, v) ->
                 Row(Modifier.padding(top = 2.dp)) {

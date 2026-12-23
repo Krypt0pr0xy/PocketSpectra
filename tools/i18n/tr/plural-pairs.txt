@@ -1,0 +1,126 @@
+#1795
+en Frame
+es Trama
+fr Trame
+pt Quadro
+zh 帧
+#1796
+en {0} result in total
+es {0} resultado en total
+fr {0} résultat au total
+pt {0} resultado no total
+zh 共 {0} 条结果
+#1797
+en … and {0} more
+es … y {0} más
+fr … et {0} de plus
+pt … e mais {0}
+zh … 以及另外 {0} 条
+#1798
+en {0} · {1} stick window · pass without finds approx. {2} s
+es {0} · {1} ventana del stick · pasada sin hallazgos aprox. {2} s
+fr {0} · {1} fenêtre de la clé · passage sans trouvaille env. {2} s
+pt {0} · {1} janela do stick · passada sem achados aprox. {2} s
+zh {0} · {1} 个接收器窗口 · 无发现时一轮约 {2} 秒
+#1799
+en {0} character corrupted
+es {0} carácter dañado
+fr {0} caractère altéré
+pt {0} caractere corrompido
+zh {0} 个字符受损
+#1800
+en {0} report/min · 161.975 and 162.025 MHz
+es {0} mensaje/min · 161,975 y 162,025 MHz
+fr {0} message/min · 161,975 et 162,025 MHz
+pt {0} mensagem/min · 161,975 e 162,025 MHz
+zh {0} 条/分钟 · 161.975 和 162.025 MHz
+#1801
+en  · {0} report
+es  · {0} mensaje
+fr  · {0} message
+pt  · {0} mensagem
+zh  · {0} 条报文
+#1802
+en {0} byte
+es {0} byte
+fr {0} octet
+pt {0} byte
+zh {0} 字节
+#1803
+en {0} left · {1} result
+es quedan {0} · {1} resultado
+fr reste {0} · {1} résultat
+pt faltam {0} · {1} resultado
+zh 剩余 {0} · {1} 条结果
+#1804
+en Channel {0} · {1} station found
+es Canal {0} · {1} emisora encontrada
+fr Canal {0} · {1} station trouvée
+pt Canal {0} · {1} estação encontrada
+zh 频道 {0} · 已找到 {1} 个电台
+#1805
+en Picture: {0} line
+es Imagen: {0} línea
+fr Image : {0} ligne
+pt Imagem: {0} linha
+zh 图像：{0} 行
+#1806
+en {0} radio signal, {1} from known devices. Unknown ones are in the signal analysis.
+es {0} señal, {1} de dispositivos conocidos. Las desconocidas están en el análisis de señal.
+fr {0} signal, {1} d’appareils connus. Les inconnus sont dans l’analyse du signal.
+pt {0} sinal, {1} de dispositivos conhecidos. Os desconhecidos estão na análise de sinal.
+zh {0} 个信号，其中 {1} 个来自已知设备。未知信号见信号分析。
+#1807
+en {0} imported
+es {0} importado
+fr {0} importé
+pt {0} importado
+zh 已导入 {0}
+#1808
+en Last scan: {0} discarded
+es Último escaneo: {0} descartada
+fr Dernier balayage : {0} écartée
+pt Última varredura: {0} descartado
+zh 上次扫描：舍弃 {0}
+#1809
+en , {0} interfering carrier locked
+es , {0} portadora parásita bloqueada
+fr , {0} porteuse parasite bloquée
+pt , {0} portadora interferente bloqueada
+zh ，屏蔽 {0} 个干扰载波
+#1810
+en  · {0} locked
+es  · {0} bloqueada
+fr  · {0} bloquée
+pt  · {0} bloqueado
+zh  · 已屏蔽 {0}
+#1811
+en {0} not decoded
+es {0} sin decodificar
+fr {0} non décodée
+pt {0} não decodificada
+zh {0}未解码
+#1812
+en {0} windows ({1} not measured) in {2} s, {3} carrier in sync
+es {0} ventanas ({1} sin medir) en {2} s, {3} portadora sincronizada
+fr {0} fenêtres ({1} non mesurées) en {2} s, {3} porteuse synchronisée
+pt {0} janelas ({1} sem medição) em {2} s, {3} portadora sincronizada
+zh {0} 个窗口（{1} 个未测量），用时 {2} 秒，{3} 个载波已同步
+#1813
+en {0} windows in {1} s, {2} carrier in sync
+es {0} ventanas en {1} s, {2} portadora sincronizada
+fr {0} fenêtres en {1} s, {2} porteuse synchronisée
+pt {0} janelas em {1} s, {2} portadora sincronizada
+zh {0} 个窗口，用时 {1} 秒，{2} 个载波已同步
+#1814
+en Participant
+es Participante
+fr Participant
+pt Participante
+zh 个参与者
+#1815
+en Participants
+es Participantes
+fr Participants
+pt Participantes
+zh 个参与者

@@ -2105,6 +2105,12 @@ es No se encontró portadora
 fr Aucune porteuse trouvée
 pt Nenhuma portadora encontrada
 zh 未找到载波
+@ Rahmen||Einzahl
+en Frame
+es Trama
+fr Trame
+pt Quadro
+zh 帧
 @ Rahmen
 en frames
 es tramas
@@ -2195,6 +2201,12 @@ es Nivel prom.
 fr Niveau moy.
 pt Nível méd.
 zh 电平平均
+@ {0} Resultat insgesamt
+en {0} result in total
+es {0} resultado en total
+fr {0} résultat au total
+pt {0} resultado no total
+zh 共 {0} 条结果
 @ {0} Resultate insgesamt
 en {0} results in total
 es {0} resultados en total
@@ -2225,6 +2237,12 @@ es Contenido
 fr Contenu
 pt Conteúdo
 zh 内容
+@ … und {0} weiteres
+en … and {0} more
+es … y {0} más
+fr … et {0} de plus
+pt … e mais {0}
+zh … 以及另外 {0} 条
 @ … und {0} weitere
 en … and {0} more
 es … y {0} más
@@ -2774,6 +2792,12 @@ es Como máximo {0} canales: rango menor o separación mayor.
 fr Au plus {0} canaux : plage plus petite ou espacement plus large.
 pt No máximo {0} canais: faixa menor ou espaçamento maior.
 zh 最多 {0} 个信道：缩小范围或加大间隔。
+@ {0} · {1} Stick-Fenster · Durchlauf ohne Funde ca. {2} s||Einzahl
+en {0} · {1} stick window · pass without finds approx. {2} s
+es {0} · {1} ventana del stick · pasada sin hallazgos aprox. {2} s
+fr {0} · {1} fenêtre de la clé · passage sans trouvaille env. {2} s
+pt {0} · {1} janela do stick · passada sem achados aprox. {2} s
+zh {0} · {1} 个接收器窗口 · 无发现时一轮约 {2} 秒
 @ {0} · {1} Stick-Fenster · Durchlauf ohne Funde ca. {2} s
 en {0} · {1} stick windows · pass without finds approx. {2} s
 es {0} · {1} ventanas del stick · pasada sin hallazgos aprox. {2} s
@@ -3188,6 +3212,12 @@ es Continúa
 fr À suivre
 pt Continua
 zh 未完待续
+@ {0} Zeichen gestört||Einzahl
+en {0} character corrupted
+es {0} carácter dañado
+fr {0} caractère altéré
+pt {0} caractere corrompido
+zh {0} 个字符受损
 @ {0} Zeichen gestört
 en {0} characters corrupted
 es {0} caracteres dañados
@@ -3440,6 +3470,12 @@ es AIS · Barcos
 fr AIS · Navires
 pt AIS · Navios
 zh AIS · 船舶
+@ {0} Meldung/min · 161,975 und 162,025 MHz
+en {0} report/min · 161.975 and 162.025 MHz
+es {0} mensaje/min · 161,975 y 162,025 MHz
+fr {0} message/min · 161,975 et 162,025 MHz
+pt {0} mensagem/min · 161,975 e 162,025 MHz
+zh {0} 条/分钟 · 161.975 和 162.025 MHz
 @ {0} Meldungen/min · 161,975 und 162,025 MHz
 en {0} reports/min · 161.975 and 162.025 MHz
 es {0} mensajes/min · 161,975 y 162,025 MHz
@@ -3542,6 +3578,12 @@ es Último
 fr Dernier
 pt Último
 zh 最近
+@  · {0} Meldung
+en  · {0} report
+es  · {0} mensaje
+fr  · {0} message
+pt  · {0} mensagem
+zh  · {0} 条报文
 @  · {0} Meldungen
 en  · {0} reports
 es  · {0} mensajes
@@ -3650,6 +3692,12 @@ es vía {0}
 fr via {0}
 pt via {0}
 zh 经由 {0}
+@ {0} Byte
+en {0} byte
+es {0} byte
+fr {0} octet
+pt {0} byte
+zh {0} 字节
 @ {0} Bytes
 en {0} bytes
 es {0} bytes
@@ -3746,6 +3794,12 @@ es Paso {0}/{1}
 fr Étape {0}/{1}
 pt Etapa {0}/{1}
 zh 步骤 {0}/{1}
+@ noch {0} · {1} Resultat
+en {0} left · {1} result
+es quedan {0} · {1} resultado
+fr reste {0} · {1} résultat
+pt faltam {0} · {1} resultado
+zh 剩余 {0} · {1} 条结果
 @ noch {0} · {1} Resultate
 en {0} left · {1} results
 es quedan {0} · {1} resultados
@@ -4053,6 +4107,12 @@ es Búsqueda de emisoras …
 fr Recherche des stations …
 pt Busca de estações …
 zh 正在搜索电台 …
+@ Kanal {0} · {1} Sender gefunden||Einzahl
+en Channel {0} · {1} station found
+es Canal {0} · {1} emisora encontrada
+fr Canal {0} · {1} station trouvée
+pt Canal {0} · {1} estação encontrada
+zh 频道 {0} · 已找到 {1} 个电台
 @ Kanal {0} · {1} Sender gefunden
 en Channel {0} · {1} stations found
 es Canal {0} · {1} emisoras encontradas
@@ -5037,6 +5097,12 @@ es Tono de inicio detectado, esperando la imagen …
 fr Tonalité de départ détectée, attente de l’image …
 pt Tom de início detectado, aguardando a imagem …
 zh 已检测到起始音，等待图像 …
+@ Bild: {0} Zeile
+en Picture: {0} line
+es Imagen: {0} línea
+fr Image : {0} ligne
+pt Imagem: {0} linha
+zh 图像：{0} 行
 @ Bild: {0} Zeilen
 en Picture: {0} lines
 es Imagen: {0} líneas
@@ -5319,6 +5385,12 @@ es Inicia la recepción para encontrar dispositivos a tu alrededor.
 fr Démarrez la réception pour trouver les appareils alentour.
 pt Inicie a recepção para encontrar dispositivos ao redor.
 zh 开始接收以查找周围的设备。
+@ {0} Funksignal, {1} von bekannten Geräten. Unbekannte zeigt die Signalanalyse.
+en {0} radio signal, {1} from known devices. Unknown ones are in the signal analysis.
+es {0} señal, {1} de dispositivos conocidos. Las desconocidas están en el análisis de señal.
+fr {0} signal, {1} d’appareils connus. Les inconnus sont dans l’analyse du signal.
+pt {0} sinal, {1} de dispositivos conhecidos. Os desconhecidos estão na análise de sinal.
+zh {0} 个信号，其中 {1} 个来自已知设备。未知信号见信号分析。
 @ {0} Funksignale, {1} von bekannten Geräten. Unbekannte zeigt die Signalanalyse.
 en {0} radio signals, {1} from known devices. Unknown ones are in the signal analysis.
 es {0} señales, {1} de dispositivos conocidos. Las desconocidas están en el análisis de señal.
@@ -5577,6 +5649,12 @@ es Ir a mi ubicación
 fr Aller à ma position
 pt Ir para minha localização
 zh 回到我的位置
+@ {0} importiert||Einzahl
+en {0} imported
+es {0} importado
+fr {0} importé
+pt {0} importado
+zh 已导入 {0}
 @ {0} importiert
 en {0} imported
 es {0} importados
@@ -7472,6 +7550,12 @@ es Quitar bloqueos ({0})
 fr Lever les blocages ({0})
 pt Remover bloqueios ({0})
 zh 解除屏蔽（{0}）
+@ Letzter Scan: {0} verworfen||Einzahl
+en Last scan: {0} discarded
+es Último escaneo: {0} descartada
+fr Dernier balayage : {0} écartée
+pt Última varredura: {0} descartado
+zh 上次扫描：舍弃 {0}
 @ Letzter Scan: {0} verworfen
 en Last scan: {0} discarded
 es Último escaneo: {0} descartadas
@@ -7490,6 +7574,12 @@ es Falsas alarmas
 fr Fausses alertes
 pt Alarmes falsos
 zh 误报
+@ , {0} Störträger gesperrt||Einzahl
+en , {0} interfering carrier locked
+es , {0} portadora parásita bloqueada
+fr , {0} porteuse parasite bloquée
+pt , {0} portadora interferente bloqueada
+zh ，屏蔽 {0} 个干扰载波
 @ , {0} Störträger gesperrt
 en , {0} interfering carriers locked
 es , {0} portadoras parásitas bloqueadas
@@ -7538,6 +7628,12 @@ es  · barrido %.1f s
 fr  · passage %.1f s
 pt  · varredura %.1f s
 zh  · 一轮 %.1f 秒
+@  · {0} gesperrt||Einzahl
+en  · {0} locked
+es  · {0} bloqueada
+fr  · {0} bloquée
+pt  · {0} bloqueado
+zh  · 已屏蔽 {0}
 @  · {0} gesperrt
 en  · {0} locked
 es  · {0} bloqueadas
@@ -8191,11 +8287,17 @@ es {0} · ventana {1} de {2}
 fr {0} · fenêtre {1} sur {2}
 pt {0} · janela {1} de {2}
 zh {0} · 第 {1} 窗，共 {2} 窗
+@ {0} nicht dekodiert||Einzahl
+en {0} not decoded
+es {0} sin decodificar
+fr {0} non décodée
+pt {0} não decodificada
+zh {0}未解码
 @ {0} nicht dekodiert
 en {0} not decoded
 es {0} sin decodificar
-fr {0} non décodée(s)
-pt {0} não decodificada(s)
+fr {0} non décodées
+pt {0} não decodificadas
 zh {0}未解码
 @ Träger||Mehrzahl
 en Carriers
@@ -8779,12 +8881,24 @@ es Portadoras encontradas ({0})
 fr Porteuses trouvées ({0})
 pt Portadoras encontradas ({0})
 zh 已发现的载波（{0}）
+@ {0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync||Einzahl
+en {0} windows ({1} not measured) in {2} s, {3} carrier in sync
+es {0} ventanas ({1} sin medir) en {2} s, {3} portadora sincronizada
+fr {0} fenêtres ({1} non mesurées) en {2} s, {3} porteuse synchronisée
+pt {0} janelas ({1} sem medição) em {2} s, {3} portadora sincronizada
+zh {0} 个窗口（{1} 个未测量），用时 {2} 秒，{3} 个载波已同步
 @ {0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync
 en {0} windows ({1} not measured) in {2} s, {3} carriers in sync
 es {0} ventanas ({1} sin medir) en {2} s, {3} portadoras sincronizadas
 fr {0} fenêtres ({1} non mesurées) en {2} s, {3} porteuses synchronisées
 pt {0} janelas ({1} sem medição) em {2} s, {3} portadoras sincronizadas
 zh {0} 个窗口（{1} 个未测量），用时 {2} 秒，{3} 个载波已同步
+@ {0} Fenster in {1} s, davon {2} Träger in Sync||Einzahl
+en {0} windows in {1} s, {2} carrier in sync
+es {0} ventanas en {1} s, {2} portadora sincronizada
+fr {0} fenêtres en {1} s, {2} porteuse synchronisée
+pt {0} janelas em {1} s, {2} portadora sincronizada
+zh {0} 个窗口，用时 {1} 秒，{2} 个载波已同步
 @ {0} Fenster in {1} s, davon {2} Träger in Sync
 en {0} windows in {1} s, {2} carriers in sync
 es {0} ventanas en {1} s, {2} portadoras sincronizadas
@@ -9195,12 +9309,18 @@ es Datos de aviones, sucesor de ACARS. Antena aprox. 52 cm (137 MHz), hasta apro
 fr Liaison de données des avions, successeur d’ACARS. Antenne env. 52 cm (137 MHz), jusqu’à env. 200 km.
 pt Dados de aviões, sucessor do ACARS. Antena aprox. 52 cm (137 MHz), até aprox. 200 km.
 zh 飞机数据链，ACARS 的后继。天线约 52 cm（137 MHz），距离可达约 200 km。
-@ {0} Rahmen · {1} Teilnehmer
-en {0} frames · {1} participants
-es {0} tramas · {1} participantes
-fr {0} trames · {1} participants
-pt {0} quadros · {1} participantes
-zh {0} 帧 · {1} 个参与者
+@ Teilnehmer||Einzahl
+en Participant
+es Participante
+fr Participant
+pt Participante
+zh 个参与者
+@ Teilnehmer||Mehrzahl
+en Participants
+es Participantes
+fr Participants
+pt Participantes
+zh 个参与者
 @ Kennzeichen, Flug, Adresse oder Text
 en Registration, flight, address or text
 es Matrícula, vuelo, dirección o texto

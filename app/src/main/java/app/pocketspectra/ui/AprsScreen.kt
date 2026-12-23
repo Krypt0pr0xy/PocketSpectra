@@ -4,7 +4,9 @@ package app.pocketspectra.ui
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
@@ -252,7 +254,7 @@ internal fun PacketMonitor(frames: List<Ax25Frame>, paused: Boolean, active: Boo
                             f.path.takeIf { it.isNotEmpty() }?.let { tr("über {0}", it) },
                             "${f.baud} Bd",
                             f.pidText,
-                            tr("{0} Bytes", f.info.size),
+                            trCount(f.info.size, N("{0} Byte"), N("{0} Bytes"), f.info.size),
                         ).joinToString(" · "),
                         color = TextDim, fontSize = Type.Hint, maxLines = 2,
                     )

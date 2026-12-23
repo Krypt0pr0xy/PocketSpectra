@@ -25,8 +25,8 @@ zh {0} · 第 {1} 窗，共 {2} 窗
 #1034
 en {0} not decoded
 es {0} sin decodificar
-fr {0} non décodée(s)
-pt {0} não decodificada(s)
+fr {0} non décodées
+pt {0} não decodificadas
 zh {0}未解码
 #1035
 en Carrier

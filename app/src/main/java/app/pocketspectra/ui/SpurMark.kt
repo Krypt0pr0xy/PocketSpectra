@@ -34,7 +34,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.i18n.I18n
+import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
 import app.pocketspectra.sdr.Radio
 import app.pocketspectra.sdr.RetuneResult
 import app.pocketspectra.sdr.RetuneVerdict
@@ -196,7 +198,7 @@ fun SpurFilterBadge(freqHz: Long, bandwidth: Int, active: Boolean) {
         title = { Text(tr("Störungen")) },
         text = {
             Column {
-                Text(if (n == 1) tr("1 von Hand markierte Störlinie wird im Empfangskanal entfernt.") else tr("{0} von Hand markierte Störlinien werden im Empfangskanal entfernt.", n))
+                Text(trCount(n, N("1 von Hand markierte Störlinie wird im Empfangskanal entfernt."), N("{0} von Hand markierte Störlinien werden im Empfangskanal entfernt."), n))
                 Spacer(Modifier.height(8.dp))
                 Text(tr("Automatisch gefundene Linien bleiben im Empfangskanal. Markierte wieder hören: ✕."), color = TextDim, fontSize = Type.Caption)
                 Spacer(Modifier.height(8.dp))

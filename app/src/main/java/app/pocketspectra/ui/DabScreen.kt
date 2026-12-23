@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
+import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
 
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.Image
@@ -70,7 +72,7 @@ fun DabScreen() {
                     Column(Modifier.padding(16.dp)) {
                         Text(tr("Sendersuchlauf …"), fontSize = Type.Large, fontWeight = FontWeight.SemiBold)
                         Text(
-                            tr("Kanal {0} · {1} Sender gefunden", s.scanChannel, s.scanFound),
+                            trCount(s.scanFound, N("Kanal {0} · {1} Sender gefunden||Einzahl"), N("Kanal {0} · {1} Sender gefunden"), s.scanChannel, s.scanFound),
                             color = TextDim,
                             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
                         )

@@ -3,6 +3,7 @@ package app.pocketspectra.ui
 
 import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
 
 import app.pocketspectra.data.countOf
 
@@ -233,8 +234,8 @@ fun ScannerPanel() {
                 }
                 if (st.falseAlarms > 0 || st.carriers.isNotEmpty()) {
                     Text(
-                        tr("Letzter Scan: {0} verworfen", countOf(st.falseAlarms, tr("Fehlalarm"), tr("Fehlalarme"))) +
-                            (if (st.carriers.isNotEmpty()) tr(", {0} Störträger gesperrt", st.carriers.size) else ""),
+                        trCount(st.falseAlarms, N("Letzter Scan: {0} verworfen||Einzahl"), N("Letzter Scan: {0} verworfen"), countOf(st.falseAlarms, tr("Fehlalarm"), tr("Fehlalarme"))) +
+                            (if (st.carriers.isNotEmpty()) trCount(st.carriers.size, N(", {0} Störträger gesperrt||Einzahl"), N(", {0} Störträger gesperrt"), st.carriers.size) else ""),
                         color = TextDim, fontSize = Type.Hint,
                     )
                 }
@@ -306,7 +307,7 @@ fun ScanBar(modifier: Modifier = Modifier) {
             Text(
                 (if (cur != null) st.status + " · " else "") + "${countOf(st.channels, tr("Kanal"), tr("Kanäle"))}" +
                     (if (st.sweepMs > 0) String.format(app.pocketspectra.i18n.I18n.locale, tr(" · Durchlauf %.1f s"), st.sweepMs / 1000.0) else "") +
-                    (if (st.locked.isNotEmpty()) tr(" · {0} gesperrt", st.locked.size) else "") +
+                    (if (st.locked.isNotEmpty()) trCount(st.locked.size, N(" · {0} gesperrt||Einzahl"), N(" · {0} gesperrt"), st.locked.size) else "") +
                     (if (st.auto && st.threshold > 0f) tr(" · Auto {0} dB", st.threshold.toInt()) else ""),
                 color = TextDim, fontSize = Type.Hint, maxLines = 1,
             )
@@ -352,5 +353,4 @@ fun SkippedChannels(st: app.pocketspectra.sdr.ScanState, onRelease: () -> Unit, 
 
 /** One sentence per number: the languages inflect the whole sentence, not only the noun. */
 internal fun skippedText(n: Int): String =
-    if (n == 1) tr("1 Kanal vorübergehend übersprungen, wird in einigen Minuten neu geprüft")
-    else tr("{0} Kanäle vorübergehend übersprungen, werden in einigen Minuten neu geprüft", n)
+    trCount(n, N("1 Kanal vorübergehend übersprungen, wird in einigen Minuten neu geprüft"), N("{0} Kanäle vorübergehend übersprungen, werden in einigen Minuten neu geprüft"), n)

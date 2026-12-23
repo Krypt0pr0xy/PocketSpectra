@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
+import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
 
 import app.pocketspectra.data.countOf
 
@@ -87,7 +89,7 @@ fun MemorySheet(currentFreq: Long, onDismiss: () -> Unit) {
                 }.getOrNull()
             }
             val n = read?.let { Radio.addMemories(it) } ?: -1
-            Toast.makeText(ctx, if (n >= 0) tr("{0} importiert", countOf(n, tr("Kanal"), tr("Kanäle"))) else tr("Datei konnte nicht gelesen werden"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, if (n >= 0) trCount(n, N("{0} importiert||Einzahl"), N("{0} importiert"), countOf(n, tr("Kanal"), tr("Kanäle"))) else tr("Datei konnte nicht gelesen werden"), Toast.LENGTH_SHORT).show()
         }
     }
 
