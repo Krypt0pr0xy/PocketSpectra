@@ -276,6 +276,25 @@ static void tunerFilterTests(Engine& e) {
           "tuner filter while scanning: automatic at once (%lld, %d Hz)", (long long)fake::lastBw.load(), st[1]);
     e.setTunerFilterWhole(false);
     CHECK(fake::lastBw == 900000, "tuner filter after the scan: narrow again (%lld)", (long long)fake::lastBw.load());
+    {
+        // Pager wideband: its further channels come from the same input and must pass the filter
+        // too. One 200 kHz above the station (100 kHz from the centre) is covered by the width in
+        // force, and so is one outside the usable band (900 kHz from the centre: not decoded). One
+        // 500 kHz below the station (800 kHz from the centre) needs more than 1.77 MHz. Without
+        // the channels the filter is narrow again.
+        const std::vector<std::string> fifos = {"/tmp/engine_test_p1", "/tmp/engine_test_p2", "/tmp/engine_test_p3"};
+        calls = fake::bwCalls;
+        e.setPagerChannels({144900000, 145500000, 145700000}, fifos);
+        const bool nearKept = fake::lastBw == 900000 && fake::bwCalls == calls;
+        e.setPagerChannels({145000000, 145500000, 145700000}, fifos);
+        const int64_t wide = fake::lastBw;
+        e.tunerFilter(st);
+        const int wideHz = st[1];
+        e.setPagerChannels({}, {});
+        CHECK(nearKept && (wide == 0 || wide >= 1777600) && wideHz >= 1777600 && fake::lastBw == 900000,
+              "tuner filter with wideband pager channels: near ones keep 900 kHz (%s), one 800 kHz from the centre: request %lld, %d Hz; without them %lld",
+              nearKept ? "yes" : "no", (long long)wide, wideHz, (long long)fake::lastBw.load());
+    }
     // the raw recording keeps the whole band from its first sample: what was taken before the width
     // changed, and while the tuner settles (40 ms, here 2 x 76.8 kB), does not go into the file
     // (the fake tags its samples: 0x55 before the change, 100 kB of 0x77 while the tuner settles, then 0xAA)
