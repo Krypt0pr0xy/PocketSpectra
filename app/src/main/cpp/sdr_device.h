@@ -4,6 +4,7 @@
 // pairs through the same callback, so everything behind the Engine works unchanged.
 #pragma once
 #include <atomic>
+#include <climits>
 #include <condition_variable>
 #include <cstdint>
 #include <mutex>
@@ -161,7 +162,7 @@ private:
 
     int fd_;
     int tuner_;
-    int ppm_ = 0;
+    int ppm_ = INT_MIN;  // nothing sent yet: 0 is sent too (the server keeps the last client's correction)
     std::string peer_;
     std::atomic<bool> dead_{false}, quit_{false};
     std::mutex sendMtx_;
