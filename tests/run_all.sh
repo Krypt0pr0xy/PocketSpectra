@@ -646,16 +646,16 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       # wideband: two channels of one stick window at once, each into its own multimon-ng; the stick's
       # centre moves in between without a restart
       g++ -O2 -std=c++17 -I$D -o $D/wide $D/wide_test.cpp $D/dsp.cpp $D/pager_multi.cpp $D/fifo_writer.cpp -pthread
-      python3 -I $T/pager/pocsag_gen.py $D/wa.cu8 1234567 3 "Kanal A" 1200 250000
-      python3 -I $T/pager/pocsag_gen.py $D/wb.cu8 7654321 1 "Kanal B" 2400 -150000
+      python3 -I $T/pager/pocsag_gen.py $D/wa.cu8 1234567 3 "Breitband Kanal A 1200 Baud" 1200 250000
+      python3 -I $T/pager/pocsag_gen.py $D/wb.cu8 654321 3 "Breitband Kanal B 2400 Baud" 2400 -150000
       for c in a b c; do
         rm -f $D/fifo$c; mkfifo $D/fifo$c
         $H/multimon/multimon-ng -q -t raw -a POCSAG512 -a POCSAG1200 -a POCSAG2400 -a FLEX -e -u -C DE $D/fifo$c > $D/wide$c.txt 2>&1 &
       done
-      sleep 0.2; $D/wide $D/wa.cu8 250000 $D/wb.cu8 -150000 $D/fifoa $D/fifob $D/fifoc || { echo "   FAIL Breitband: Pegel oder verlorene Daten"; exit 1; }
+      sleep 0.2; $D/wide $D/wa.cu8 250000 $D/wb.cu8 -150000 $D/fifoa $D/fifob $D/fifoc 2>/dev/null || { echo "   FAIL Breitband: Pegel oder verlorene Daten"; exit 1; }
       wait
-      [ "$(grep -c "POCSAG1200: Address: 1234567 .*Kanal A" $D/widea.txt)" = 2 ] && ! grep -q "7654321" $D/widea.txt || { echo "   FAIL Breitband Kanal A: $(cat $D/widea.txt)"; exit 1; }
-      [ "$(grep -c "POCSAG2400: Address: 7654321 .*Kanal B" $D/wideb.txt)" = 2 ] && ! grep -q "1234567" $D/wideb.txt || { echo "   FAIL Breitband Kanal B: $(cat $D/wideb.txt)"; exit 1; }
+      [ "$(grep -c "POCSAG1200: Address: 1234567 .*Breitband Kanal A 1200 Baud" $D/widea.txt)" = 2 ] && ! grep -q "Kanal B" $D/widea.txt || { echo "   FAIL Breitband Kanal A: $(cat $D/widea.txt)"; exit 1; }
+      [ "$(grep -c "POCSAG2400: Address:  *654321 .*Breitband Kanal B 2400 Baud" $D/wideb.txt)" = 2 ] && ! grep -q "Kanal A" $D/wideb.txt || { echo "   FAIL Breitband Kanal B: $(cat $D/wideb.txt)"; exit 1; }
       [ ! -s $D/widec.txt ] || { echo "   FAIL Breitband: leerer Kanal dekodiert: $(cat $D/widec.txt)"; exit 1; }
       echo "   OK   Breitband: zwei Kanäle zugleich, je einmal vor und nach dem Versetzen der Stick-Mitte, leerer Kanal still" ;;
     selcall)

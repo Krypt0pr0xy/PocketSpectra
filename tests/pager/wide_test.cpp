@@ -34,10 +34,12 @@ int main(int argc, char** argv) {
             std::this_thread::sleep_for(std::chrono::milliseconds(2));
         }
     };
-    feed(x, center);
+    // the level of each channel while both carriers are on (the first quarter second of the files)
+    feed(std::vector<cf>(x.begin(), x.begin() + std::min(x.size(), (size_t)rate / 2)), center);
     int rc = 0;
     const std::vector<float> lv = m.levels();
     if (lv.size() != 3 || lv[0] < lv[2] + 10 || lv[1] < lv[2] + 10) { fprintf(stderr, "levels %g %g %g\n", lv.size() > 0 ? lv[0] : 0, lv.size() > 1 ? lv[1] : 0, lv.size() > 2 ? lv[2] : 0); rc = 1; }
+    feed(std::vector<cf>(x.begin() + std::min(x.size(), (size_t)rate / 2), x.end()), center);
     // the stick moves 37.5 kHz up: the same signals now sit 37.5 kHz lower in its window
     const double shift = 37500;
     std::vector<cf> y(x.size());
