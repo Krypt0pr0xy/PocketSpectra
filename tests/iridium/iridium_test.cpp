@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Host test of the Iridium recogniser (iridium.h) with the test transmitters of iridium_tx.h.
 // "t full": the sensitivity table with more bursts and an hour of noise (the false-recognition rate).
+// "t quick": every part once and short, for the build with the sanitizers (about five times slower):
+// two rows of the sensitivity table, the other signals for 5 s each, 10 s of noise, no timing tables.
+// The tables in full are run by the plain build.
 #include "iridium.h"
 #include "iridium_tx.h"
 #include <cstdio>
@@ -260,11 +263,12 @@ static void measuredTraffic() {
     }
 }
 
-static void sensitivity(bool full) {
+static void sensitivity(bool full, bool quick) {
     printf("Empfindlichkeit (SNR in 41,667 kHz; Bursts gefunden; erkannt nach 30 s bei einem Burst je Sekunde im Raster)\n");
     printf("   SNR   Simplex 20,3 ms   Duplex 8,3 ms   SNR gemessen   erkannt\n");
-    const double secs = full ? 60 : 20;
+    const double secs = full ? 60 : quick ? 10 : 20;
     for (int snr = 0; snr <= 14; snr += 2) {
+        if (quick && snr != 8 && snr != 14) continue;
         Scene sc(0.05, 100 + snr);
         traffic(sc, secs, snr, 0.25, 0.25, 247, 204, 0, 0, 10 + snr);
         Run r = run(sc, secs);
@@ -328,8 +332,8 @@ static void randomTimes() {
     CHECK(r.st.onGrid * 10 < r.st.bursts, "selten zufällig im Raster");
 }
 
-static void others(double noiseSeconds) {
-    printf("Keine Erkennung auf anderen Signalen (je 60 s, 20 dB) und auf Rauschen (%.0f s)\n", noiseSeconds);
+static void others(double noiseSeconds, double each = 60) {
+    printf("Keine Erkennung auf anderen Signalen (je %.0f s, 20 dB) und auf Rauschen (%.0f s)\n", each, noiseSeconds);
     struct Case { const char* name; std::vector<Burst> b; double secs; };
     std::vector<Case> cases;
     auto periodic = [](irtx::Kind k, double off, double len, double period, double secs, double snr, double phase = 0.1) {
@@ -342,20 +346,20 @@ static void others(double noiseSeconds) {
         return v;
     };
     {   // TETRA uplink in one slot of two carriers (14.17 ms every 56.67 ms) and a continuous downlink
-        auto v = periodic(irtx::TETRA, -300000, 0.01417, 0.17 / 3, 60, 20);
-        auto w = periodic(irtx::TETRA, 200000, 0.01417, 0.17 / 3, 60, 20, 0.12);
+        auto v = periodic(irtx::TETRA, -300000, 0.01417, 0.17 / 3, each, 20);
+        auto w = periodic(irtx::TETRA, 200000, 0.01417, 0.17 / 3, each, 20, 0.12);
         v.insert(v.end(), w.begin(), w.end());
-        Burst d; d.kind = irtx::TETRA; d.startS = 0.05; d.lengthS = 59.9; d.offHz = 600000; d.snrDb = 20; d.preSymbols = 0;
+        Burst d; d.kind = irtx::TETRA; d.startS = 0.05; d.lengthS = each - 0.1; d.offHz = 600000; d.snrDb = 20; d.preSymbols = 0;
         v.push_back(d);
-        cases.push_back({"TETRA", v, 60});
+        cases.push_back({"TETRA", v, each});
     }
-    cases.push_back({"DMR (27,5 ms alle 60 ms)", periodic(irtx::DMR, 150000, 0.0275, 0.060, 60, 25), 60});
-    cases.push_back({"GSM-artig (0,577 ms alle 4,615 ms, 200 kHz)", periodic(irtx::GSM, -500000, 0.000577, 0.004615, 60, 20), 60});
-    cases.push_back({"Pager (FSK ±4,5 kHz, 1 s alle 3 s)", periodic(irtx::PAGER, 400000, 1.0, 3.0, 60, 25), 60});
-    cases.push_back({"Träger 20 ms alle 90 ms", periodic(irtx::CARRIER, irtx::channelOff(247), 0.02032, 0.090, 60, 25), 60});
+    cases.push_back({"DMR (27,5 ms alle 60 ms)", periodic(irtx::DMR, 150000, 0.0275, 0.060, each, 25), each});
+    cases.push_back({"GSM-artig (0,577 ms alle 4,615 ms, 200 kHz)", periodic(irtx::GSM, -500000, 0.000577, 0.004615, each, 20), each});
+    cases.push_back({"Pager (FSK ±4,5 kHz, 1 s alle 3 s)", periodic(irtx::PAGER, 400000, 1.0, 3.0, each, 25), each});
+    cases.push_back({"Träger 20 ms alle 90 ms", periodic(irtx::CARRIER, irtx::channelOff(247), 0.02032, 0.090, each, 25), each});
     {
-        Burst c; c.kind = irtx::CARRIER; c.startS = 0.05; c.lengthS = 59.9; c.offHz = 333000; c.snrDb = 30; c.preSymbols = 0;
-        cases.push_back({"Dauerträger", {c}, 60});
+        Burst c; c.kind = irtx::CARRIER; c.startS = 0.05; c.lengthS = each - 0.1; c.offHz = 333000; c.snrDb = 30; c.preSymbols = 0;
+        cases.push_back({"Dauerträger", {c}, each});
     }
     cases.push_back({"Rauschen", {}, noiseSeconds});
     for (const Case& c : cases) {
@@ -393,16 +397,16 @@ static void stallAndRecord() {
 }
 
 int main(int argc, char** argv) {
-    const bool full = argc > 1 && !strcmp(argv[1], "full");
+    const bool full = argc > 1 && !strcmp(argv[1], "full"), quick = argc > 1 && !strcmp(argv[1], "quick");
     cleanTraffic();
     dopplerAndU8();
     twoSatellites();
     shortBursts();
     measuredTraffic();
-    timing();
-    randomTimes();
-    sensitivity(full);
-    others(full ? 3600 : 120);
+    if (!quick) { timing(); randomTimes(); }
+    sensitivity(full, quick);
+    if (quick) others(10, 5);
+    else others(full ? 3600 : 120);
     stallAndRecord();
     printf(fails ? "iridium: %d FEHLER\n" : "iridium: alles gut\n", fails);
     return fails ? 1 : 0;
