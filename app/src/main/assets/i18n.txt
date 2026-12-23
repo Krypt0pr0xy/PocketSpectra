@@ -162,6 +162,18 @@ es Cerrar
 fr Fermer
 pt Fechar
 zh 关闭
+@ Pocket Spectra ist am {0} abgestürzt.
+en Pocket Spectra crashed on {0}.
+es Pocket Spectra se cerró inesperadamente el {0}.
+fr Pocket Spectra s'est arrêté de façon inattendue le {0}.
+pt O Pocket Spectra falhou em {0}.
+zh Pocket Spectra 于 {0} 崩溃。
+@ Pocket Spectra hat am {0} nicht mehr reagiert.
+en Pocket Spectra stopped responding on {0}.
+es Pocket Spectra dejó de responder el {0}.
+fr Pocket Spectra n'a plus répondu le {0}.
+pt O Pocket Spectra deixou de responder em {0}.
+zh Pocket Spectra 于 {0} 停止响应。
 @ Fehlerbericht teilen
 en Share error report
 es Compartir informe de errores

@@ -172,8 +172,9 @@ class Rtl433Runner(private val ctx: Context) {
     /** A statistics report: the packets since the last one ("count" OOK, "fsk"; "events" decoded). */
     private fun handleReport(f: JSONObject) {
         val got = f.optInt("count") + f.optInt("fsk")
-        val ok = f.optInt("events")
         if (got == 0) return
+        // a frame that two decoders know gives two events: never more decoded than received
+        val ok = f.optInt("events").coerceAtMost(got)
         val total = _packets.updateAndGet { IsmPackets(it.received + got, it.decoded + ok) }
         AppLog.i("rtl_433: $got Funkpakete in 10 s, $ok erkannt (gesamt ${total.received}/${total.decoded})")
     }

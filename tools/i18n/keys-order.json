@@ -7070,5 +7070,13 @@
 [
 "Steuerkanal, Kennung nicht bestätigt",
 "ui/TetrapolScreen.kt:282"
+],
+[
+"Pocket Spectra ist am {0} abgestürzt.",
+"Diagnostics.kt:75"
+],
+[
+"Pocket Spectra hat am {0} nicht mehr reagiert.",
+"Diagnostics.kt:76"
 ]
 ]

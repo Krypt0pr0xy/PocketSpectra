@@ -141,12 +141,19 @@ fun formatMhz(hz: Long, decimals: Int = 3): String {
     return "$s MHz"
 }
 
-/** kHz below 30 MHz (as usual on long/medium/short wave), MHz above. */
+/**
+ * kHz below 30 MHz (as usual on long/medium/short wave), MHz above. As many decimals as the
+ * frequency needs down to 10 Hz, so a 6.25 kHz channel ("446,00625 MHz") and the 10 Hz steps
+ * of the CW bands are not shown rounded.
+ */
 fun formatFreq(hz: Long): String = if (hz < 30_000_000) {
-    String.format(app.pocketspectra.i18n.I18n.locale, "%.${if (hz % 1000 == 0L) 0 else 1}f kHz", hz / 1e3)
+    String.format(app.pocketspectra.i18n.I18n.locale, "%.${freqDecimals(hz)}f kHz", hz / 1e3)
 } else {
-    formatMhz(hz, if (hz % 1000 == 0L) 3 else 4)
+    formatMhz(hz, 3 + freqDecimals(hz))
 }
+
+/** Decimals below 1 kHz that [hz] needs: none on a whole kHz, one on a whole 100 Hz, else two. */
+private fun freqDecimals(hz: Long): Int = if (hz % 1000 == 0L) 0 else if (hz % 100 == 0L) 1 else 2
 
 /** "12,5 kHz" / "1,5 MHz" style text for filter widths. */
 /** Channel width in Hz for spectrum marker and scanner; the automatic WFM width (0) counts as 200 kHz. */
