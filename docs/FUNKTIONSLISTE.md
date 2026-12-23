@@ -217,6 +217,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | T-07 | Decoder-Programme laufen auf Geräten mit 16-KB-Speicherseiten (Android 15+, Google Play) und enthalten keine Pfade des Build-Rechners | – | `junit:NativeLibsTest` | – |
 | T-08 | Manifest: keine Android-Sicherung und keine Geräteübertragung der Einstellungen (Standort, Serveradressen), Ziel-API 36 oder höher (Google Play), Hintergrunddienst als „verbundenes Gerät“ und nur zusätzlich „Medienwiedergabe“, USB-Host nicht Pflicht | – | `junit:ManifestTest` | – |
 | T-09 | Linux-Ausgabe: Kommandozeile und Headless-Betrieb (`pocketspectra run <funktion>`): Frequenz, Demodulation, Dauer, rtl_tcp-Server, Rohaufnahme statt Stick, Ergebnisse als Text oder JSON-Zeilen, Statuszeile; eigenes Einstellungsprofil; Linux-Hilfsklassen (Netzwerk-Shim, Server-Suche über Avahi); Fenster mit der Bildschirm-Skalierung des Desktops (POCKETSPECTRA_SCALE, GDK_SCALE, QT_SCALE_FACTOR, KDE-Xwayland-Skalierung, Xft.dpi; Rest nach Javas ganzzahliger Skalierung in der Dichte; Startgrösse höchstens 90 % des eigenen Bildschirms ohne Leisten, passt sie nicht: maximiert; Zoom mit Strg +/−/0, gespeichert) | Linux | `linux:CliTest` `linux:NetTest` `linux:NsdBrowserTest` `linux:DisplayScaleTest` | – |
+| T-10 | Store-Eintrag (`fastlane/metadata/android`): Titel, Kurzbeschreibung, Beschreibung und Änderungstexte bleiben in jeder Sprache unter den Grenzen von Google Play und F-Droid (30, 80, 4000 und 500 Zeichen) | – | `junit:ListingLimitsTest` | – |
 
 ## Entfernt
 
