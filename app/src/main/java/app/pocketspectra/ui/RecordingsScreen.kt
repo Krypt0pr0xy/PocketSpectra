@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import app.pocketspectra.data.Recording
+import app.pocketspectra.data.RecordingInfo
 import app.pocketspectra.data.RecordingStore
 import app.pocketspectra.data.formatFreq
 import app.pocketspectra.sdr.Function
@@ -57,7 +58,9 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** German name of a function for the recordings list. */
 /** "12,3 MB" */
@@ -82,9 +85,10 @@ fun RecordingsScreen() {
     val rec by Radio.rec.collectAsState()
     val playback by Radio.playback.collectAsState()
     var refresh by remember { mutableIntStateOf(0) }
-    var files by remember { mutableStateOf(emptyList<Recording>()) }
+    var files by remember { mutableStateOf(emptyList<RecordingInfo>()) }
     var confirmDelete by remember { mutableStateOf<Recording?>(null) }
-    LaunchedEffect(refresh, rec.audio, rec.raw) { files = RecordingStore.list(ctx.filesDir) }
+    // folder listing, sizes, dates and WAV headers: not on the main thread
+    LaunchedEffect(refresh, rec.audio, rec.raw) { files = withContext(Dispatchers.IO) { RecordingStore.listInfo(ctx.filesDir) } }
     // the running recording grows: refresh the list every few seconds
     LaunchedEffect(rec.audio != null || rec.raw != null) {
         while (rec.audio != null || rec.raw != null) {
@@ -102,9 +106,10 @@ fun RecordingsScreen() {
         if (files.isEmpty()) {
             item { Text(tr("Noch keine Aufnahmen."), color = TextDim, fontSize = Type.Body) }
         }
-        items(files, key = { it.file.name }) { r ->
+        items(files, key = { it.file.name }) { info ->
+            val r = info.rec
             RecordingRow(
-                r,
+                info,
                 playing = playback?.file == r.file,
                 recording = r.file == rec.audio || r.file == rec.raw,
                 onPlay = { Radio.playRecording(r) },
@@ -179,10 +184,16 @@ private fun RecordControls(fn: Function, rec: app.pocketspectra.sdr.RecState, pl
         }
         Text("● ${formatDuration(secs)} · ${parts.joinToString(" · ")}", color = Bad, fontSize = Type.Body, modifier = Modifier.padding(top = 6.dp))
         if (rec.raw != null) {
+            // asked every few seconds off the main thread, not with every redraw
             @SuppressLint("UsableSpace")  // only a rough estimate for the display
-            val free = ctx.filesDir.usableSpace
+            val free by androidx.compose.runtime.produceState(-1L) {
+                while (true) {
+                    value = withContext(Dispatchers.IO) { ctx.filesDir.usableSpace }
+                    delay(3000)
+                }
+            }
             val perSec = (rec.rawBytes / secs.coerceAtLeast(1)).coerceAtLeast(1)
-            Text(tr("Speicher reicht noch für etwa {0}", formatDuration(free / perSec)), color = TextDim, fontSize = Type.Caption)
+            if (free >= 0) Text(tr("Speicher reicht noch für etwa {0}", formatDuration(free / perSec)), color = TextDim, fontSize = Type.Caption)
         }
         if (rec.dropped > 0) Text(tr("Speicher zu langsam: {0} verloren", formatBytes(rec.dropped)), color = Warn, fontSize = Type.Caption)
     } else if (playing) {
@@ -193,7 +204,7 @@ private fun RecordControls(fn: Function, rec: app.pocketspectra.sdr.RecState, pl
 /** One recording: name, function, frequency, length, size; play/stop, share, delete. */
 @Composable
 private fun RecordingRow(
-    r: Recording,
+    info: RecordingInfo,
     playing: Boolean,
     recording: Boolean,
     onPlay: () -> Unit,
@@ -201,7 +212,8 @@ private fun RecordingRow(
     onShare: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val date = SimpleDateFormat("dd.MM.yyyy HH:mm", app.pocketspectra.i18n.I18n.locale).format(Date(r.file.lastModified()))
+    val r = info.rec
+    val date = SimpleDateFormat("dd.MM.yyyy HH:mm", app.pocketspectra.i18n.I18n.locale).format(Date(info.modified))
     Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -209,7 +221,7 @@ private fun RecordingRow(
                 Text(title, fontSize = Type.Lead, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val kind = if (r.isRaw) tr("Rohsignal") else tr("Ton||Aufnahme")
                 Text(
-                    "$kind · $date · ${formatDuration(r.seconds)} · ${formatBytes(r.sizeBytes)}" + if (recording) tr(" · läuft") else "",
+                    "$kind · $date · ${formatDuration(info.seconds)} · ${formatBytes(info.sizeBytes)}" + if (recording) tr(" · läuft") else "",
                     color = if (recording) Bad else TextDim, fontSize = Type.Caption,
                 )
             }

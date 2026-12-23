@@ -34,12 +34,16 @@ data class LrptStatus(
  * file). After the pass meteor_decode turns the symbols into a colour picture (BMP -> PNG), which
  * goes into the weather picture gallery.
  */
-class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, private val apt: AptRunner, private val onEnd: () -> Unit = {}) {
-    private val demod = ToolProcess(ctx, "meteor_demod")
+class LrptRunner(
+    private val ctx: Context, private val scope: CoroutineScope, private val apt: AptRunner,
+    private val demod: ToolProcess = ToolProcess(ctx, "meteor_demod"), private val onEnd: () -> Unit = {},
+) {
     private val dir = File(ctx.filesDir, "lrpt").apply { mkdirs() }
     private val _status = MutableStateFlow(LrptStatus())
     val status: StateFlow<LrptStatus> = _status
     private var soft: File? = null
+    /** The symbol file meteor_decode is reading, null when none is. */
+    @Volatile private var decoding: File? = null
     private var title = ""
     private var interleaved = false
     private var progress: Job? = null
@@ -61,6 +65,9 @@ class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, pr
         }
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val out = File(dir, "$stamp.s")
+        // symbol files are up to 400 MB each: what an earlier pass left behind (interrupted, not
+        // decodable, the app ended meanwhile) goes when the next pass starts
+        dir.listFiles()?.forEach { if (it != decoding && it.nameWithoutExtension != decoding?.nameWithoutExtension) it.delete() }
         soft = out
         val args = mutableListOf("--bps", "8", "-s", "250000", "-B", "-R", "1000", "-r", symRate.toString(), "-o", out.absolutePath)
         if (oqpsk) args += listOf("-m", "oqpsk")
@@ -121,10 +128,21 @@ class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, pr
         progress?.cancel()
         progress = null
         val s = soft
+        soft = null
         _status.update { it.copy(running = false, message = if (decode) tr("Dekodiere …") else "") }
-        if (decode && s != null) scope.launch(Dispatchers.IO) {
-            delay(2000)  // let meteor_demod flush its output
-            decodeFile(s)
+        if (s == null) return
+        if (decode) {
+            decoding = s
+            scope.launch(Dispatchers.IO) {
+                try {
+                    delay(2000)  // let meteor_demod flush its output
+                    decodeFile(s)
+                } finally {
+                    decoding = null
+                }
+            }
+        } else {
+            s.delete()  // thrown away: meteor_demod may write on for a moment, the space is free when it ends
         }
     }
 
@@ -159,8 +177,7 @@ class LrptRunner(private val ctx: Context, private val scope: CoroutineScope, pr
             bmp.delete()
         }
         _status.value = LrptStatus(message = tr("Kein Bild dekodierbar. Signal zu schwach oder anderer Modus (72k/80k)."))
-        // keep the symbol file of the last pass for a later try, drop older ones
-        dir.listFiles { f -> f.name.endsWith(".s") && f != s }?.forEach { it.delete() }
+        // the symbol file of this pass stays until the next pass starts (start() drops it)
     }
 
     /** Runs a bundled tool to completion; true on exit code 0. */

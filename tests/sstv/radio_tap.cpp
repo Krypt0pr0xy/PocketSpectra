@@ -1,6 +1,10 @@
 // Puts SSTV audio on a radio carrier (FM like the ISS, or USB like shortwave), receives it with
 // the app's AnalogRx at 1.92 MS/s and writes what the audio tap delivers (48 kHz float32).
-// Usage: radio_tap <in.f32> <out.f32> <fm|fmw|usb> [snr_db] [bandwidth_hz]   (fmw = wide FM, 17 kHz deviation, like NOAA APT)
+// Usage: radio_tap <in.f32> <out.f32> <fm|fmw|usb> [snr_db] [bandwidth_hz] [narrow]
+//   fmw = wide FM, 17 kHz deviation, like NOAA APT; bandwidth 0 = the mode's own
+//   narrow = at AnalogRx's reduced input rate (240 kS/s, the input of a fixed channel in the app):
+//   an eighth of the samples to make and to receive. The SNR in the channel is the same at both
+//   rates. For the tables that test a decoder behind the receiver, not the receiver's full input.
 #include "analog_rx.h"
 #include <cmath>
 #include <fstream>
@@ -16,8 +20,9 @@ int main(int argc, char** argv) {
     const bool fm = mode == "fm" || wide;
     const double dev = wide ? 17000.0 : 3000.0;
     const double snrDb = argc > 4 ? atof(argv[4]) : 30;
-    const int bw = argc > 5 ? atoi(argv[5]) : wide ? 40000 : fm ? 12500 : 3000;
-    const double fs = 1920000, off = 200000, up = fs / 48000;  // x40
+    const int bw = argc > 5 && atoi(argv[5]) > 0 ? atoi(argv[5]) : wide ? 40000 : fm ? 12500 : 3000;
+    const bool narrow = argc > 6 && std::string(argv[6]) == "narrow";
+    const double fs = narrow ? AnalogRx::kNarrowRate : 1920000, off = narrow ? 30000 : 200000, up = fs / 48000;  // x5 or x40
 
     // analytic audio for USB (Hilbert FIR, Blackman window)
     std::vector<std::complex<float>> ana(audio.size());
@@ -44,6 +49,7 @@ int main(int argc, char** argv) {
     std::normal_distribution<float> nd(0.f, (float)noise);
     AudioOut ao;
     AnalogRx rx(ao);
+    if (narrow) rx.setInputRate(AnalogRx::kNarrowRate);
     rx.setOffset(off);
     rx.setDemod(fm ? Demod::NFM : Demod::USB, bw);
     rx.setAudioTap(true);

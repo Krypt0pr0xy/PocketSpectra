@@ -553,8 +553,27 @@ static int writeSamples(const std::string& dir) {
     return 0;
 }
 
+// The transmitter above takes CRC and scrambler from the decoder: a mistake there would cancel on
+// both sides. So both against values published outside this project: the CRC x^7 + x^3 + 1 from zero
+// (CRC-7/MMC in the CRC catalogues) over "123456789" is 0x75; the scrambler x^9 + x^5 + 1 from all
+// ones is the PN9 sequence FF 83 DF 17 32 09 4E D1 (first bit first in each octet).
+static void knownAnswers() {
+    const char* m = "123456789";
+    uint8_t bits[72];
+    for (int i = 0; i < 9; i++) for (int k = 0; k < 8; k++) bits[8 * i + k] = (uint8_t)((m[i] >> (7 - k)) & 1);
+    const uint8_t crc = DpmrDecoder::crc7(bits, 72);
+    CHECK(crc == 0x75, "CRC-7 gegen den veröffentlichten Prüfwert: %02X (75)", crc);
+    static const uint8_t pn9[8] = {0xFF, 0x83, 0xDF, 0x17, 0x32, 0x09, 0x4E, 0xD1};
+    uint8_t z[64] = {0};
+    DpmrDecoder::scramble(z, 64);
+    int same = 0;
+    for (int i = 0; i < 64; i++) same += z[i] == ((pn9[i / 8] >> (7 - i % 8)) & 1);
+    CHECK(same == 64, "Verwürfler gegen die veröffentlichte PN9-Folge: %d von 64 Bits", same);
+}
+
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--samples") return writeSamples(argv[2]);
+    knownAnswers();
     wrapTest();
     idTest();
     falseTest();

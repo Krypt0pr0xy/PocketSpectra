@@ -4,6 +4,7 @@
 // pairs through the same callback, so everything behind the Engine works unchanged.
 #pragma once
 #include <atomic>
+#include <climits>
 #include <condition_variable>
 #include <cstdint>
 #include <mutex>
@@ -54,6 +55,8 @@ public:
     // Playback of a recording: the centre frequency is that of the recording and cannot change.
     virtual bool fixedCenter() const { return false; }
     virtual int64_t fixedCenterHz() const { return 0; }
+    // and so is its sample rate (0: a stick, any rate)
+    virtual uint32_t fixedRate() const { return 0; }
 };
 
 // Stick on the phone's USB port.
@@ -107,6 +110,7 @@ public:
     void cancel() override { stop_.store(true); }
     bool fixedCenter() const override { return true; }
     int64_t fixedCenterHz() const override { return center_; }
+    uint32_t fixedRate() const override { return rate_; }
     // 0..1 position in the file
     float progress() const { return size_ ? (float)pos_.load() / (float)size_ : 0.f; }
 
@@ -161,7 +165,7 @@ private:
 
     int fd_;
     int tuner_;
-    int ppm_ = 0;
+    int ppm_ = INT_MIN;  // nothing sent yet: 0 is sent too (the server keeps the last client's correction)
     std::string peer_;
     std::atomic<bool> dead_{false}, quit_{false};
     std::mutex sendMtx_;

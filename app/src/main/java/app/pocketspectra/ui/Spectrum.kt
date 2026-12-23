@@ -129,6 +129,7 @@ fun SpectrumWaterfall(
     onZoom: ((Float) -> Unit)? = null,
     snapToSignal: Boolean = false,
     snapFromHz: Long = 0,
+    dialHz: Long? = null,  // where the tuning line is drawn if not in the middle of the marked band (SSB)
 ) {
     val bins = remember { FloatArray(N) }
     val smooth = remember { FloatArray(N) { -120f } }
@@ -435,7 +436,8 @@ fun SpectrumWaterfall(
                 val x = ((markerHz - viewStart).toFloat() / viewSpan) * w
                 val bwPx = max(markerWidthHz.toFloat() / viewSpan * w, 2f)
                 drawRect(ChannelMarker, Offset(x - bwPx / 2, 0f), Size(bwPx, size.height))
-                drawLine(TuneLine, Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx())
+                val lineX = if (dialHz != null) ((dialHz - viewStart).toFloat() / viewSpan) * w else x
+                drawLine(TuneLine, Offset(lineX, 0f), Offset(lineX, size.height), 1.5.dp.toPx())
             }
             drawLine(ChannelMarker, Offset(0f, specH), Offset(w, specH), 1f)
         }

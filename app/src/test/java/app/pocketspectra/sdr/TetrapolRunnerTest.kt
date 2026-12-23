@@ -100,6 +100,29 @@ class TetrapolRunnerTest {
         }
     }
 
+    /**
+     * Entries of one identity never end on the same frequency (the screen's list key holds identity
+     * and frequency): two entries 5 kHz apart, then tuned between them and on the first again, are one.
+     */
+    @Test fun entriesOfOneIdentityNeverShareAFrequency() {
+        val fake = FakeEngine()
+        val engineBefore = Engine.impl
+        Engine.impl = fake.api
+        try {
+            val r = TetrapolRunner(CoroutineScope(Dispatchers.Unconfined))
+            for ((i, hz) in listOf(420_230_000L, 420_235_000L, 420_232_500L, 420_230_000L).withIndex()) {
+                r.start(hz, 60_000)
+                r.handle(record(1, 18, 3, 5, 33), 1000L * (i + 1))
+                val tuned = r.seen.value.map { it.tunedHz }
+                assertEquals("after tuning $hz: $tuned", tuned.distinct(), tuned)
+            }
+            assertEquals(1000L, r.seen.value.minOf { it.first })
+            r.stop()
+        } finally {
+            Engine.impl = engineBefore
+        }
+    }
+
     @Test fun locationAreaByMode() {
         assertEquals("5-33", TetrapolCell(laMode = 0, rswId = 5, bsId = 33).locationArea)
         assertEquals("33", TetrapolCell(laMode = 1, rswId = 5, bsId = 33).locationArea)
