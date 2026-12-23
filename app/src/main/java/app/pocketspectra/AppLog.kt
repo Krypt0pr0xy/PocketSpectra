@@ -37,9 +37,7 @@ object AppLog {
     /** Opens the log file in the app's files folder and tells the native engine to log into it as well. */
     fun init(ctx: Context) {
         val f = File(ctx.filesDir, "pocketspectra.log")
-        runCatching {  // keep the file small: last ~400 KB
-            if (f.length() > 1_000_000) f.writeText(f.readText().takeLast(400_000))
-        }
+        trim(f)
         file = f
         Engine.setLogFile(f.absolutePath)
     }
@@ -61,6 +59,19 @@ object AppLog {
             else -> Log.i(TAG, msg)
         }
         runCatching { file?.appendText("${fmt.format(Date())} K $level $msg\n") }
+        // also while the app runs (a receiver left on for days), not only at the next start
+        if (++lines % TRIM_EVERY == 0) file?.let { trim(it) }
+    }
+
+    private var lines = 0
+    private const val TRIM_EVERY = 500
+
+    /**
+     * Keeps the file small: over [max] bytes only the last [keep] characters stay. The native
+     * engine appends to the same file (opened for appending), so it goes on at the new end.
+     */
+    internal fun trim(f: File, max: Long = 1_000_000, keep: Int = 400_000) {
+        runCatching { if (f.length() > max) f.writeText(f.readText().takeLast(keep)) }
     }
 
     /** The last [maxChars] characters of the log, for the error report. */

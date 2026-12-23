@@ -950,7 +950,9 @@ object Radio : UsbConnector.Listener {
         Engine.setDeemphasis(if (s.deemph75) 75f else 50f)
         setTunerFilter(s.tunerFilter || _focus.value)
         Engine.setSpurFilter(s.spurFilter)
-        Engine.setVolume(1f) // no in-app volume: the phone buttons set the level
+        // no in-app volume: the phone buttons set the level. What the audio focus asked for (silent
+        // during a call, quieter under a navigation prompt) stays through a settings write
+        Engine.setVolume(focusVolume)
         Engine.setNoiseReduction(_analog.value.nr)
         Engine.setAfc(afcFor(_function.value))
     }
@@ -974,6 +976,7 @@ object Radio : UsbConnector.Listener {
             _settings.value = s
             if (s.ppm != old.ppm) {
                 calibrator.reset()  // all values were measured against the old correction
+                forgetPpmSuggestion()
                 ppmChangedAt = System.currentTimeMillis()
                 deviceKey?.let { prefs.setPpmFor(it, s.ppm) }
             }
@@ -1605,6 +1608,15 @@ object Radio : UsbConnector.Listener {
                 }
                 delay(150)
             }
+        }.also { job ->
+            // the stop cancels without waiting: a round that was under way then has published the
+            // data rate and the tuner filter once more, after the stop had cleared them
+            job.invokeOnCompletion {
+                if (_function.value == Function.IDLE) {
+                    _netLink.value = null
+                    _tunerFilter.value = null
+                }
+            }
         }
     }
 
@@ -1786,23 +1798,12 @@ object Radio : UsbConnector.Listener {
             )
             .setOnAudioFocusChangeListener { change ->
                 when (change) {
-                    AudioManager.AUDIOFOCUS_LOSS -> scope.launch(Dispatchers.Main) {
-                        val f = _function.value
-                        if (playsAudio(f)) {
-                            stop()
-                        } else if (focusRequest === req) {
-                            // a data function with "listen" on keeps receiving, silent; the request
-                            // is given up so the next start or listen switch asks for it again
-                            audioManager.abandonAudioFocusRequest(req)
-                            focusRequest = null
-                            Engine.setVolume(0f)
-                        }
-                    }
+                    AudioManager.AUDIOFOCUS_LOSS -> scope.launch(Dispatchers.Main) { soundTaken(req) }
                     // phone call, voice assistant: silent until it is over
-                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> Engine.setVolume(0f)
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> setFocusVolume(0f)
                     // navigation prompt: quieter underneath
-                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> Engine.setVolume(0.2f)
-                    AudioManager.AUDIOFOCUS_GAIN -> Engine.setVolume(1f)
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> setFocusVolume(0.2f)
+                    AudioManager.AUDIOFOCUS_GAIN -> setFocusVolume(1f)
                 }
             }
             .build()
@@ -1811,12 +1812,12 @@ object Radio : UsbConnector.Listener {
                 focusRequest = req
                 // a loss under the previous request (call, then stop) left the volume at 0 or
                 // ducked, and a new request gets no callback when it is granted
-                Engine.setVolume(1f)
+                setFocusVolume(1f)
             }
             AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> {
                 // a call is going on: silent until Android grants the focus (AUDIOFOCUS_GAIN)
                 focusRequest = req
-                Engine.setVolume(0f)
+                setFocusVolume(0f)
             }
             // not held: no loss will ever be reported for it; the next start asks again. The
             // volume stays as it is: never turned up while the focus was refused
@@ -1827,7 +1828,45 @@ object Radio : UsbConnector.Listener {
     private fun abandonFocus() {
         focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
         focusRequest = null
+        focusVolume = 1f
         if (Engine.loaded) Engine.setVolume(1f)  // no callback comes any more to undo a loss
+    }
+
+    /** The volume the audio focus allows now (1 = full); [applySettings] writes it again. */
+    @Volatile private var focusVolume = 1f
+
+    private fun setFocusVolume(v: Float) {
+        focusVolume = v
+        Engine.setVolume(v)
+    }
+
+    /**
+     * The sound is taken away for good: another app took the audio focus ([req] is the request
+     * that lost it), or the earphones were pulled or the Bluetooth speaker went away ([req] null),
+     * where Android would go on from the loudspeaker. What is listened to stops; a data function
+     * with "listen" on keeps receiving, silent, and the request is given up so the next start or
+     * listen switch asks for it again.
+     */
+    private fun soundTaken(req: AudioFocusRequest?) {
+        val held = focusRequest
+        if (playsAudio(_function.value)) {
+            stop()
+        } else if (req == null || held === req) {
+            held?.let { audioManager.abandonAudioFocusRequest(it) }
+            focusRequest = null
+            setFocusVolume(0f)
+        }
+    }
+
+    /**
+     * Earphones pulled or the Bluetooth speaker gone (Android's "becoming noisy", reported by the
+     * service): see [soundTaken]. Does nothing while no sound plays.
+     */
+    fun soundRouteLost() {
+        if (!_playsSound.value) return
+        AppLog.i("Kopfhörer oder Bluetooth getrennt: Ton aus")
+        soundTaken(null)
+        RadioService.refresh(app)
     }
 
     // ------------------------------------------------------------------ analog radio
@@ -2149,6 +2188,12 @@ object Radio : UsbConnector.Listener {
     private var ppmDismissed = false
     private var afcLast = 0f
     private var afcStableSince = 0L
+
+    /** The AFC estimates and the suggestion made from them belong to one stick and one correction. */
+    private fun forgetPpmSuggestion() = synchronized(calLock) {
+        ppmEstimates.clear()
+        _ppmSuggestion.value = null
+    }
 
     /**
      * Collects the AFC correction of stations it holds steadily for 3 s. An error that scales with
@@ -2949,6 +2994,7 @@ object Radio : UsbConnector.Listener {
             calibrator.reset()
             ppmChangedAt = System.currentTimeMillis()
             val key = Engine.info().takeIf { it.isNotEmpty() && _playback.value == null }
+            if (key != deviceKey) forgetPpmSuggestion()  // measured on another stick
             deviceKey = key
             if (key == null) return
             val v = prefs.correctionFor(key)
@@ -3261,7 +3307,6 @@ object Radio : UsbConnector.Listener {
         if (!ensureDevice(Function.DAB)) { resumeDab = st; pendingDabScan = false; return }
         val freq = dabChannelFreq(st.channel) ?: return
         switchTo(Function.DAB)
-        prefs.lastDabSid = st.sid
         dabJob?.cancel()
         dabJob = scope.launch {
             val sameChannel = _dab.value.channel == st.channel && _dab.value.services.isNotEmpty()
