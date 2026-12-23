@@ -2213,9 +2213,12 @@ object Radio : UsbConnector.Listener {
 
     /**
      * Developer view: reads the input level when no gain control does (a fixed gain or the
-     * stick's AGC); while the app's control runs it publishes what it measured itself.
+     * stick's AGC); while the app's control runs it publishes what it measured itself. Under the
+     * control's lock: taking the level empties it, so a poll (developer view, the command line's
+     * status thread) that looked just before the control started would take the control's first
+     * reading away.
      */
-    fun pollInputLevel() {
+    fun pollInputLevel(): Unit = synchronized(autoGainLock) {
         if (!Engine.loaded || autoGain != null) return
         val l = Engine.takeLevel()
         if (l.size >= 3 && l[2] > 0) _inputLevel.value = l

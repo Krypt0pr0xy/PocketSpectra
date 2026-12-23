@@ -5,7 +5,12 @@ import android.app.Application
 import app.pocketspectra.sdr.Radio
 
 /** Application: sets up crash handling, the log, offline maps and the [app.pocketspectra.sdr.Radio] controller before any screen opens. */
-class PocketSpectraApp : Application() {
+class PocketSpectraApp : Application(), coil.ImageLoaderFactory {
+    /** The image loader of the whole app: only the aircraft photos come from the network, through [photoHostGuard]. */
+    override fun newImageLoader(): coil.ImageLoader = coil.ImageLoader.Builder(this)
+        .okHttpClient { okhttp3.OkHttpClient.Builder().addNetworkInterceptor(photoHostGuard).build() }
+        .build()
+
     override fun onCreate() {
         super.onCreate()
         Diagnostics.install(this)
@@ -21,4 +26,15 @@ class PocketSpectraApp : Application() {
         ReportView.impl = AndroidReportView
         app.pocketspectra.sdr.AutoRecorder.load()
     }
+}
+
+/**
+ * Every request the image loader sends, also one a redirect leads to, goes only to an address
+ * [app.pocketspectra.sdr.photoUrlOk] accepts (https, a known photo host): one of those hosts cannot
+ * send the app on to another host.
+ */
+internal val photoHostGuard = okhttp3.Interceptor { chain ->
+    val url = chain.request().url
+    if (app.pocketspectra.sdr.photoUrlOk(url.toString()) == null) throw java.io.IOException("Foto: Adresse nicht zugelassen (${url.host})")
+    chain.proceed(chain.request())
 }

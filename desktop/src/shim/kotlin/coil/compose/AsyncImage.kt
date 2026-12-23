@@ -33,12 +33,8 @@ fun AsyncImage(
             runCatching {
                 val bytes = when (model) {
                     is java.io.File -> model.readBytes()
-                    is String -> if (model.startsWith("http")) {
-                        val c = java.net.URI(model).toURL().openConnection()
-                        c.setRequestProperty("User-Agent", "PocketSpectra")
-                        c.connectTimeout = 10000; c.readTimeout = 15000
-                        c.getInputStream().use { it.readBytes() }
-                    } else java.io.File(model).readBytes()
+                    is String -> if (model.startsWith("http")) httpBytes(model) { app.pocketspectra.sdr.photoUrlOk(it) != null }
+                    else java.io.File(model).readBytes()
                     else -> null
                 }
                 bytes?.let { SkImage.makeFromEncoded(it).toComposeImageBitmap() }
@@ -48,4 +44,28 @@ fun AsyncImage(
     val i = img
     if (i != null) Image(i, contentDescription, modifier, alignment = alignment, contentScale = contentScale)
     else Box(modifier)
+}
+
+/**
+ * The bytes at [url]. A redirect is followed by hand, at most five times and only to an address
+ * [redirectOk] accepts (the aircraft photos: https on a known photo host, as for the first
+ * address); null where it leads elsewhere.
+ */
+internal fun httpBytes(url: String, redirectOk: (String) -> Boolean): ByteArray? {
+    var at = url
+    repeat(6) {
+        val c = java.net.URI(at).toURL().openConnection() as java.net.HttpURLConnection
+        try {
+            c.instanceFollowRedirects = false
+            c.setRequestProperty("User-Agent", "PocketSpectra")
+            c.connectTimeout = 10000; c.readTimeout = 15000
+            if (c.responseCode !in 300..399) return c.inputStream.use { it.readBytes() }
+            val next = c.getHeaderField("Location")?.let { java.net.URI(at).resolve(it).toString() } ?: return null
+            if (!redirectOk(next)) return null
+            at = next
+        } finally {
+            c.disconnect()
+        }
+    }
+    return null
 }
