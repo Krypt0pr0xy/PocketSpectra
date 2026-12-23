@@ -60,7 +60,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | Nr | Funktion | Wo | Automatisch geprüft | Gerätetest |
 |---|---|---|---|---|
 | V-01 | Frequenz eingeben: Tippen (Tastenfeld), Ziffern wischen, ‹ ›, im Spektrum tippen und ziehen | Analog | `ui:V-01` `galerie:g06_frequenz_eingabe` | ja |
-| V-02 | Spektrum und Wasserfall (Höhe 2:1), Zoom per Lupe und zwei Fingern, Bandplan-Leiste, Pegelskala in dB (alle Spektren, folgt dem Rauschen) | Analog | `ui:V-02` `galerie:g01_radio` | ja |
+| V-02 | Spektrum und Wasserfall (Höhe 2:1), Zoom per Lupe und zwei Fingern, Bandplan-Leiste, Pegelskala in dB (alle Spektren, folgt dem Rauschen) | Analog | `ui:V-02` `galerie:g01_radio` `junit:SmallUiFixesTest` | ja |
 | V-03 | Modulationen WFM, NFM, AM, AM-Sync, USB, LSB, CW, DSB; Vorschlag der passenden Modulation zum Band | Analog | `host:dsp` `ui:V-03` | ja |
 | V-04 | Spektrum zeigt den Bandnamen, „… empfohlen“ bei falscher Modulation | Analog | `galerie:g34b_radio_squelch_zu` | ja |
 | V-05 | Rauschsperre (Squelch) für alle Modulationen, WFM mit eigenem Wert; NFM, AM und AM-Sync mit 0,2 s Haltezeit bei Schwund unter der Schwelle (in NFM auch beim schnellen Schwund eines schwachen Senders in Bewegung), ein verschwundener Träger schliesst ohne Haltezeit, in NFM nach höchstens etwa 0,1 s (8 dB unter der Schwelle; NFM: der Diskriminator zeigt 67 ms lang keine Rauschunterdrückung, oder 33 ms und der Pegel ist um 10 dB gefallen; AM: Signaldetektor ohne Träger oder Pegelsturz um 5 dB); USB, LSB, CW und DSB ohne Haltezeit (kein Signaldetektor: Rauschen nahe der Schwelle hielte sie offen), SQUELCH-Anzeige, Schwelle in der Pegelanzeige | Analog | `host:dsp` `host:wfm` `ui:V-05` `galerie:g34b_radio_squelch_zu` | ja |
