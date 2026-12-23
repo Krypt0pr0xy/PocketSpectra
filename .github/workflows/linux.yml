@@ -45,7 +45,20 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
+      # Gradle's dependency and wrapper caches, as in ci.yml: a run whose key is new starts from the
+      # newest older entry instead of an empty cache, so it depends less on Maven Central answering.
+      # Own keys per architecture (this build runs in the container and fetches Skiko and Compose
+      # for its architecture). Only a run on main (workflow_dispatch there) writes an entry: one
+      # written for a tag or a pull request could not be read by other runs anyway.
+      - name: Gradle-Cache
+        id: gradle-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-linux-${{ runner.arch }}-${{ hashFiles('desktop/*.gradle.kts', 'desktop/gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-linux-${{ runner.arch }}-
       # Maven Central answers bursts of requests from shared runners with 429 (Too Many Requests):
       # try again after a pause instead of failing the release
       - name: Bauen
@@ -61,6 +74,15 @@ jobs:
             [ $i = 3 ] && exit 1
             echo "Download fehlgeschlagen (Versuch $i), neuer Versuch in $((i * 60)) s"; sleep $((i * 60))
           done
+      # Only after a build that went through, as in ci.yml
+      - name: Gradle-Cache sichern
+        if: github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
       # which Java built the package and which runtime jlink put into it (also in the package:
       # /usr/share/doc/pocketspectra/copyright)
       - name: Java-Laufzeit
