@@ -198,7 +198,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | Nr | Funktion | Wo | Automatisch geprüft | Gerätetest |
 |---|---|---|---|---|
 | X-01 | Bandplan mit Filter, Antippen stellt das Band im Radio ein | Extras → Bandplan | `ui:X-01` `galerie:g16_extras_bandplan` | ja |
-| X-02 | Antennenrechner (Dipol, Monopol, 5/8, V-Dipol, J-Pole, Koax), Verkürzungsfaktor | Extras → Antennen | `junit:AntennaCalcTest` `ui:X-02` `galerie:g17_extras_antennen` | ja |
+| X-02 | Antennenrechner (Dipol, Monopol, 5/8, V-Dipol, J-Pole, Koax), Verkürzungsfaktor | Extras → Antennen | `junit:AntennaCalcTest` `junit:LargeFontTest` `ui:X-02` `galerie:g17_extras_antennen` | ja |
 | X-03 | Aufnahmen: Ton (WAV) und Rohsignal, Speicherplatz, Teilen, Löschen | Extras → Aufnahmen | `host:engine` `ui:X-03` `galerie:g17b_extras_aufnahmen` `galerie:g18c_aufnahmen` | ja |
 | X-04 | Rohsignal abspielen, als wäre der Stick angeschlossen | Extras → Aufnahmen | `host:engine` `galerie:g33_wiedergabe` | ja |
 | X-05 | Eigene Schnellwahl-Einträge (Name, Hinweis, Frequenz, Modulation, Bandbreite, Schritt): anlegen aus der aktuellen Einstellung oder neu, bearbeiten, löschen, sortieren; erscheinen in Analog und Pro unter „Schnellwahl“, mit Stern als Favorit unten; Einträge für einen Decoder (Sensoren, Pager, DMR/dPMR/M17, APRS, Sonden, TETRA, Tetrapol, P25, MPT1327, HDLC 4800, SSTV, Fax, RTTY, FT8) erscheinen als Chips im Digital-Tab über dessen Spektrum, „+“ speichert die gezeigte Frequenz | Extras → Schnellwahl, Digital | `junit:RadioFunctionTest.userPresets` `junit:RadioFunctionTest.decoderPresets` `galerie:g17c_extras_schnellwahl` | ja |

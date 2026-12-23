@@ -16,6 +16,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -24,6 +25,20 @@ import kotlinx.coroutines.launch
 /** A map screen in a wide window (tablet held sideways, laptop): the list beside the map, no sheet. */
 @Composable
 internal fun mapWide(): Boolean = LocalConfiguration.current.let { it.screenWidthDp >= 900 && it.screenWidthDp > it.screenHeightDp }
+
+/**
+ * For what stands above a map in a column (a hint card): it takes at most the height that leaves
+ * [room] to the map below. With large font on a narrow phone a long card left the map about as
+ * high as its sheet's closed part, and the map's buttons lay under the sheet.
+ */
+internal fun Modifier.leaveRoomBelow(room: Dp): Modifier = layout { measurable, constraints ->
+    val max = if (constraints.hasBoundedHeight) (constraints.maxHeight - room.roundToPx()).coerceAtLeast(0) else constraints.maxHeight
+    val p = measurable.measure(constraints.copy(minHeight = minOf(constraints.minHeight, max), maxHeight = max))
+    layout(p.width, p.height) { p.place(0, 0) }
+}
+
+/** Height of the map above its closed sheet that keeps the buttons in its corners free. */
+internal val MapMinHeight = 120.dp
 
 /**
  * A map with its list (ADS-B, APRS). Narrow: the list in a sheet over the map that is pulled up

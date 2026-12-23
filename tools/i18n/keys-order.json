@@ -7070,5 +7070,9 @@
 [
 "Steuerkanal, Kennung nicht bestätigt",
 "ui/TetrapolScreen.kt:282"
+],
+[
+"Angehalten: Es wird weiter empfangen, der neue Text erscheint, sobald du ▶ antippst.",
+"ui/RttyScreen.kt:148"
 ]
 ]

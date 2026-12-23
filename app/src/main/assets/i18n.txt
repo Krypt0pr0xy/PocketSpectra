@@ -6847,12 +6847,12 @@ es Inicia la recepción para ver texto.
 fr Lancez la réception pour voir du texte.
 pt Inicie a recepção para ver texto.
 zh 开始接收即可看到文本。
-@ Angehalten: Es wird weiter empfangen, der neue Text erscheint mit „Fortsetzen“.
-en Paused: reception goes on, the new text appears with “Resume”.
-es En pausa: la recepción sigue, el texto nuevo aparece con «Reanudar».
-fr En pause : la réception continue, le nouveau texte apparaît avec « Reprendre ».
-pt Em pausa: a recepção continua, o texto novo aparece com “Retomar”.
-zh 已暂停：接收继续进行，点“继续”后显示新文本。
+@ Angehalten: Es wird weiter empfangen, der neue Text erscheint, sobald du ▶ antippst.
+en Paused: reception goes on, the new text appears as soon as you tap ▶.
+es En pausa: la recepción sigue, el texto nuevo aparece en cuanto toques ▶.
+fr En pause : la réception continue, le nouveau texte apparaît dès que vous touchez ▶.
+pt Em pausa: a recepção continua, o texto novo aparece assim que tocar em ▶.
+zh 已暂停：接收继续进行，点 ▶ 后显示新文本。
 @ Sender
 en Stations
 es Emisoras

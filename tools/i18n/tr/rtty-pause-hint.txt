@@ -1,0 +1,6 @@
+#1768
+en Paused: reception goes on, the new text appears as soon as you tap ▶.
+es En pausa: la recepción sigue, el texto nuevo aparece en cuanto toques ▶.
+fr En pause : la réception continue, le nouveau texte apparaît dès que vous touchez ▶.
+pt Em pausa: a recepção continua, o texto novo aparece assim que tocar em ▶.
+zh 已暂停：接收继续进行，点 ▶ 后显示新文本。
