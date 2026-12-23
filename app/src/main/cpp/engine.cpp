@@ -30,9 +30,12 @@ static int timed(std::atomic<bool>& lost, const char* what, F f, bool logFail = 
     return r;
 }
 
+// Never destroyed: where the process ends through exit() (Linux: SIGTERM, Ctrl+C, logging out),
+// the static destructors run while the reader and processing threads may still be going, and
+// destroying a joinable std::thread ends the process with std::terminate (SIGABRT, core dump).
 Engine& Engine::get() {
-    static Engine e;
-    return e;
+    static Engine* e = new Engine;
+    return *e;
 }
 
 // Opens the stick from the USB file descriptor Android granted (no root needed: librtlsdr is
