@@ -151,6 +151,13 @@ public:
     void setQuiet(bool on) { if (!on) noiseSeen_ = true; }
     // detected DCS code: >0 normal, <0 inverted, 0 none
     int dcs() const { return dcs_; }
+    // The name dcs() gives for the setting [code] (>0 normal, <0 inverted). The codes come in pairs
+    // with the same bit stream (023 inverted is a rotation of 047 normal) and the table keeps one
+    // name per pair, so a setting is compared through this, not by its own name.
+    int dcsName(int code) const {
+        auto it = dcsTable_.find(encode(std::abs(code), code < 0));
+        return it == dcsTable_.end() ? code : it->second;
+    }
     // Smallest tone amplitude (peak, in the units fed) the opening rule takes; 0 = any (the detector
     // alone works on any scale). A carrier's hum is a pure sub-audible tone too: mains hum on a
     // transmitter or interference (100 Hz), a train's 16.7 Hz harmonics (133.3, 200 Hz), a few

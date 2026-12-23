@@ -143,8 +143,9 @@ internal fun UserPresetDialog(p: BandPreset, old: BandPreset?, onDismiss: () -> 
     var step by remember { mutableStateOf(p.step) }
     var decoder by remember { mutableStateOf(p.decoder) }
     var error by remember { mutableStateOf<String?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
     val freq = parseFrequency(mhz, 6)
-    val range = digitalMode(decoder)?.range ?: 1..2_000_000_000L
+    val range = presetRange(decoder)
     // another own entry has this name: saving would replace it, so the field shows it as invalid
     val taken = Radio.userPresetNameTaken(name, old)
     AlertDialog(
@@ -153,11 +154,15 @@ internal fun UserPresetDialog(p: BandPreset, old: BandPreset?, onDismiss: () -> 
         title = { Text(if (old == null) tr("Neuer Eintrag") else tr("Eintrag bearbeiten")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(name, { name = it; error = null }, label = { Text(tr("Name")) }, singleLine = true, isError = taken)
+                OutlinedTextField(name, { name = it; error = null }, label = { Text(tr("Name")) }, singleLine = true, isError = taken,
+                    // the red field says why
+                    supportingText = if (taken) { { Text(tr("Diesen Namen hat schon ein anderer Eintrag.")) } } else null,
+                )
                 OutlinedTextField(hint, { hint = it }, label = { Text(tr("Hinweis (optional)")) }, singleLine = true)
                 OutlinedTextField(
                     mhz, { mhz = it }, label = { Text(tr("Frequenz (MHz)")) }, singleLine = true,
                     isError = freq == null || freq !in range,
+                    supportingText = if (freq != null && freq !in range) { { Text(tr("Bereich: {0} – {1} MHz", rangeMhz(range.first), rangeMhz(range.last))) } } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
                 Text(tr("Für"), color = TextDim, fontSize = Type.Caption)
@@ -203,12 +208,19 @@ internal fun UserPresetDialog(p: BandPreset, old: BandPreset?, onDismiss: () -> 
         },
         dismissButton = {
             Row {
-                if (old != null) TextButton(onClick = { Radio.deleteUserPreset(old); onDismiss() }) { Text(tr("Löschen"), color = Bad) }
+                if (old != null) TextButton(onClick = { confirmDelete = true }) { Text(tr("Löschen"), color = Bad) }
                 TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) }
             }
         },
     )
+    if (confirmDelete && old != null) {
+        ConfirmDeleteDialog(tr("Eintrag löschen?"), old.name, onConfirm = { Radio.deleteUserPreset(old); onDismiss() }, onDismiss = { confirmDelete = false })
+    }
 }
+
+/** What an entry's frequency may be: the decoder's range, for Analog what the receiver tunes. */
+internal fun presetRange(decoder: String?): LongRange =
+    digitalMode(decoder)?.range ?: app.pocketspectra.sdr.MIN_FREQ_HZ..app.pocketspectra.sdr.MAX_FREQ_HZ
 
 /** Hz as a plain MHz number for the input field ("145,5", "7,1"). */
 internal fun mhzOf(hz: Long): String =

@@ -102,7 +102,7 @@ val BAND_PLAN: List<Band> = listOf(
     Band(N("Betriebsfunk 2 m"), 146 * M, 174 * M, BandCategory.UTILITY, Demod.NFM, 12_500, 12_500, 150 * M, N("Taxi, Firmen, Bahn (teils digital)")),
     Band(N("Freenet"), 149_025 * k, 149_118_750, BandCategory.CITIZEN, Demod.NFM, 12_500, 12_500, 149_025 * k, N("6 Kanäle, anmeldefrei")),
     Band(N("Seefunk"), 156 * M, 162_025 * k, BandCategory.MARINE, Demod.NFM, 25_000, 25_000, 156_800 * k, N("Kanal 16 = 156,800 MHz (Anruf/Notruf)")),
-    Band(N("DAB+ Band III"), 174 * M, 240 * M, BandCategory.DIGITAL, Demod.WFM, 100_000, 180_000, 178_352 * k, N("Digitalradio (Tab DAB+)")),
+    Band(N("DAB+ Band III"), 174 * M, 240 * M, BandCategory.DIGITAL, Demod.WFM, 100_000, 180_000, 178_352 * k, N("Digitalradio (Digital → DAB+)")),
     Band(N("Militär-Flugfunk"), 225 * M, 400 * M, BandCategory.AIR, Demod.AM, 25_000, 8_000, 243 * M, N("243,0 MHz Notfrequenz")),
     Band(N("BOS digital (TETRA)"), 380 * M, 395 * M, BandCategory.UTILITY, Demod.NFM, 25_000, 25_000, 385 * M, N("Gespräche nicht hörbar; Netzanzeige (Digital → TETRA)")),
     // ---- UHF
@@ -115,7 +115,7 @@ val BAND_PLAN: List<Band> = listOf(
     Band("PMR446", 446 * M, 446_200 * k, BandCategory.CITIZEN, Demod.NFM, 12_500, 12_500, 446_006_250, N("16 Kanäle, Handfunkgeräte"), firstChannel = app.pocketspectra.sdr.Pmr446.FIRST_12K5),
     Band("DVB-T2", 470 * M, 694 * M, BandCategory.DIGITAL, Demod.WFM, 8_000_000, 180_000, 474 * M, N("Digitalfernsehen (nicht hörbar)")),
     Band("SRD 868", 868 * M, 870 * M, BandCategory.DIGITAL, Demod.NFM, 25_000, 25_000, 868_300 * k, N("Sensoren, Smart Home, LoRa")),
-    Band("ADS-B", 1_089 * M, 1_091 * M, BandCategory.DIGITAL, Demod.AM, 100_000, 15_000, 1_090 * M, N("Flugzeug-Transponder (Tab ADS-B)")),
+    Band("ADS-B", 1_089 * M, 1_091 * M, BandCategory.DIGITAL, Demod.AM, 100_000, 15_000, 1_090 * M, N("Flugzeug-Transponder (Digital → ADS-B)")),
     Band(N("23-cm-Band"), 1_240 * M, 1_300 * M, BandCategory.AMATEUR, Demod.NFM, 12_500, 12_500, 1_296 * M),
     Band(N("Inmarsat"), 1_525 * M, 1_559 * M, BandCategory.SATELLITE, Demod.USB, 1_000, 3_000, 1_545 * M, N("Satellitenkommunikation, braucht Patchantenne + LNA")),
 )

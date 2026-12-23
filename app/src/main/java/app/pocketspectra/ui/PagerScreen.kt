@@ -88,7 +88,7 @@ fun PagerScreen() {
                 startLabel = tr("Dekodieren"),
                 onStart = { Radio.startPager() },
                 onStop = { Radio.stop() },
-                status = if (active) String.format(app.pocketspectra.i18n.I18n.locale, tr("Signal %.0f dB · %d Funkrufe"), sig.db, msgs.size) else null,
+                status = if (active) tr("Signal {0} dB · {1}", String.format(app.pocketspectra.i18n.I18n.locale, "%.0f", sig.db), app.pocketspectra.data.countOf(msgs.size, tr("Funkruf||einer"), tr("Funkrufe"))) else null,
                 trailing = { ListenSwitch(listen) { Radio.setPagerListen(it) } },
             ) {
                 FrequencyField(formatMhz(freq, 4)) { keypad = true }
@@ -101,6 +101,7 @@ fun PagerScreen() {
         items(PAGER_PRESETS, key = { "preset-${it.freq}" }) { p ->
             val sel = freq == p.freq
             Surface(
+                selected = sel,  // announced, not only drawn
                 onClick = { Radio.setPagerFreq(p.freq) },
                 color = if (sel) Selected else Surface1, border = selectedBorder(sel),
                 shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),

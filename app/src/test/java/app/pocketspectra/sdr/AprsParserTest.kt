@@ -47,6 +47,18 @@ class AprsParserTest {
         assertEquals("Treffpunkt", p.comment)
     }
 
+    /** Objects and items their sender has withdrawn ("_" instead of "*" / "!") are marked. */
+    @Test fun killedObjectAndItem() {
+        assertEquals(false, AprsParser.parseLine("APRS: DL3ABC>APRS:;LEADER   *092345z4903.50N/07201.75W>Treffpunkt")!!.killed)
+        val o = AprsParser.parseLine("APRS: DL3ABC>APRS:;LEADER   _092345z4903.50N/07201.75W>Treffpunkt")!!
+        assertEquals("LEADER", o.name)
+        assertTrue(o.killed)
+        assertEquals(false, AprsParser.parseLine("APRS: DL3ABC>APRS:)AID #2!4903.50N/07201.75WA")!!.killed)
+        val i = AprsParser.parseLine("APRS: DL3ABC>APRS:)AID #2_4903.50N/07201.75WA")!!
+        assertEquals("AID #2", i.name)
+        assertTrue(i.killed)
+    }
+
     /** Mic-E built by the rules of the spec: 48°08.25' N, 11°34.50' E, 50 kn, course 123°, car. */
     @Test fun micE() {
         // latitude digits 4 8 0 8 2 5: T = 4, P = 0 (message bits), X = 8 with the North flag
