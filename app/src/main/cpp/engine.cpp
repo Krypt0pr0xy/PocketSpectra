@@ -620,6 +620,7 @@ void Engine::setMode(Mode m) {
             rate_ = AcarsRx::kInputRate;
             bufLen_ = 8 * 4096;
             sink = &acars;
+            acars.clear();
             audio.stop();
             break;
         case Mode::Wmbus:

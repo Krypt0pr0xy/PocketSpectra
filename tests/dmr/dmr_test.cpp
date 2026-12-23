@@ -864,6 +864,36 @@ static void voiceQuietTest() {
           played, v.buffered(), (long)v.underruns());
 }
 
+// A retune in the middle of a call: the call ends there (as in the dPMR and NXDN decoders), and
+// the voice that follows on the new channel is a call of its own, not the old one with new IDs.
+static void retuneEndsCallTest() {
+    std::vector<Frame> sent;
+    std::vector<std::vector<int>> slot1, slot2;
+    for (int i = 0; i < 2; i++) slot1.push_back(dataBurst(5, 9, 0, 0, false));
+    slot1.push_back(dataBurst(5, 1, 262, 2621234, false));
+    for (auto& b : voiceCall(3, sent)) slot1.push_back(b);
+    slot1.push_back(dataBurst(5, 2, 262, 2621234, false));
+    for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(dataBurst(5, 9, 0, 0, false));
+    const std::vector<float> x = discriminator(bsSymbols(slot1, slot2));
+    const size_t cut = bsBurstAt(3 + 8);  // in the second superframe
+    Listener l;
+    for (size_t i = 0; i < cut; i += 480) {
+        l.dec.feed(x.data() + i, std::min<size_t>(480, cut - i));
+        for (auto& e : l.dec.poll()) l.h.ev.push_back(e);
+    }
+    const int startsBefore = l.h.count(DmrDecoder::Event::VoiceStart), endsBefore = l.h.count(DmrDecoder::Event::VoiceEnd);
+    l.dec.retuned();
+    int endsAtRetune = 0;
+    for (auto& e : l.dec.poll()) { l.h.ev.push_back(e); endsAtRetune += e.kind == DmrDecoder::Event::VoiceEnd; }
+    for (size_t i = cut; i < x.size(); i += 480) {
+        l.dec.feed(x.data() + i, std::min<size_t>(480, x.size() - i));
+        for (auto& e : l.dec.poll()) l.h.ev.push_back(e);
+    }
+    CHECK(startsBefore == 1 && endsBefore == 0 && endsAtRetune == 1 && l.h.count(DmrDecoder::Event::VoiceStart) == 2 && l.h.count(DmrDecoder::Event::VoiceEnd) == 2,
+          "Umstimmen im Ruf: davor %d Beginn, %d Ende; beim Umstimmen %d Ende (1); danach ein eigener Ruf (%d Beginn, %d Ende insgesamt)",
+          startsBefore, endsBefore, endsAtRetune, l.h.count(DmrDecoder::Event::VoiceStart), l.h.count(DmrDecoder::Event::VoiceEnd));
+}
+
 // ---- Motorola Capacity Plus (feature set ID 10h). The layout is the one SDRTrunk and DSD-FME
 // read (see dmr.cpp); all values here are made up.
 // CSBK (data type 3): octet 0 LB | PF | CSBKO, octet 1 FID, octets 2-9 data, CRC-CCITT of
@@ -1253,6 +1283,7 @@ int main(int argc, char** argv) {
     }
     wrapTest();
     voiceQuietTest();
+    retuneEndsCallTest();
     if (argc >= 2 && std::string(argv[1]) == "--measure") {
         gPulse = argc > 3 && std::string(argv[3]) == "rc";
         if (argc > 4) gNoise = (float)atof(argv[4]);

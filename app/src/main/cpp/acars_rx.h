@@ -34,6 +34,8 @@ public:
     void process(const cf* in, size_t n);
     // messages decoded since the last call (thread-safe)
     std::vector<Message> poll();
+    // a new start: messages decoded after the last poll() of the run before are not shown again
+    void clear() { std::lock_guard<std::mutex> l(mtx_); out_.clear(); }
     long badCrc() const { return badCrc_.load(); }
     std::vector<float> levels();  // carrier level per channel (dB)
 
