@@ -7070,5 +7070,9 @@
 [
 "Steuerkanal, Kennung nicht bestätigt",
 "ui/TetrapolScreen.kt:282"
+],
+[
+"Alle Kanäle gesperrt oder übersprungen",
+"sdr/Scanner.kt:458"
 ]
 ]

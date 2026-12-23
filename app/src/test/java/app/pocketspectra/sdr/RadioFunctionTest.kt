@@ -1480,6 +1480,48 @@ class RadioFunctionTest {
         } finally { fake.answers.remove("setAudioMuted"); release.countDown() }
     }
 
+    /**
+     * Leaving the radio or digital voice while its scanner runs: the scan's end does not tune the
+     * function that is being left once more or change its input (a restart of the stream for nothing).
+     */
+    @Test fun leavingDuringAScanDoesNotRetuneTheOldFunction() {
+        fake.answers["sampleRate"] = { 1_920_000 }
+        val focusBefore = Radio.focus.value
+        try {
+            Radio.setDemod(Demod.NFM)
+            Radio.setFocus(true)
+            start(Function.RADIO)
+            Radio.startScan(listOf(ScanChannel(145_500_000, Demod.NFM, 12_500, "A"), ScanChannel(145_600_000, Demod.NFM, 12_500, "B")))
+            assertEquals(true, Radio.scanner.running)
+            fake.clear()
+            Radio.stop(); idle()
+            fun narrowed() = synchronized(fake.calls) { fake.calls.count { it.name == "setAnalogNarrow" && it.args[0] == true } }
+            assertEquals("radio: input changed for the function left", 0, narrowed())
+            assertEquals("radio: tuned once more", 0, fake.count("analogTune"))
+            assertEquals("the user's squelch is back", Radio.analog.value.squelch, fake.last("setSquelch"))
+
+            start(Function.DIGIVOICE)
+            Radio.startVoiceScan(Radio.VoiceBand("Test", 430_000_000, 431_000_000, 12_500))
+            assertEquals(true, Radio.voiceScanner.running)
+            fake.clear()
+            Radio.stop(); idle()
+            assertEquals("digital voice: input changed for the function left", 0, narrowed())
+            assertEquals("digital voice: tuned once more", 0, fake.count("analogTune"))
+            assertEquals(false, Radio.voiceScanner.running)
+
+            // a scan stopped by hand still goes back to normal listening
+            start(Function.DIGIVOICE)
+            Radio.startVoiceScan(Radio.VoiceBand("Test", 430_000_000, 431_000_000, 12_500))
+            fake.clear()
+            Radio.stopVoiceScan()
+            assertEquals(1, narrowed())
+            assertEquals(1, fake.count("analogTune"))
+        } finally {
+            fake.answers.remove("sampleRate")
+            Radio.setFocus(focusBefore)
+        }
+    }
+
     /** The search steps up to the band's end and then starts again at its start, also when it started at the end. */
     @Test fun searchStepsWrapToTheBandStart() {
         assertEquals(390_025_000L, Radio.nextSearchHz(390_000_000, 25_000, 390_000_000, 395_000_000))
