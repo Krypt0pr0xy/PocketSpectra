@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-import org.jetbrains.compose.desktop.application.dsl.TargetFormat
-
 plugins {
     kotlin("jvm") version "2.3.21"
     id("org.jetbrains.kotlin.plugin.compose") version "2.3.21"
     id("org.jetbrains.compose") version "1.10.3"
+}
+
+// The Android stand-ins use java.time API of JDK 19 and later (android/text/format/DateFormat.kt);
+// with JDK 17 the compiler stops with type errors that do not name the Java version. With the
+// toolchain Gradle looks for an installed JDK 21 (also when it runs on another one) and says so
+// when there is none. CI and the release build use Temurin 21.
+kotlin {
+    jvmToolchain(21)
 }
 
 // version from the Android build: one number for both
@@ -78,8 +84,10 @@ compose.desktop {
             // log lines with umlauts also in a terminal without a UTF-8 locale
             "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8",
         )
+        // No target format: scripts/build-linux.sh is the only packager. It takes the app image of
+        // createDistributable and adds the engine, the decoders and the udev rule; a package made by
+        // packageDeb would lack them.
         nativeDistributions {
-            targetFormats(TargetFormat.Deb)
             // runtime trimmed by jlink: suggestRuntimeModules plus TLS with EC keys (map tiles,
             // photos) and the locale data for the date formats
             modules("java.instrument", "jdk.unsupported", "jdk.crypto.ec", "jdk.localedata")
