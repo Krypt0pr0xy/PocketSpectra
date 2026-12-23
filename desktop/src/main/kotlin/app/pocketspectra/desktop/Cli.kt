@@ -78,7 +78,11 @@ Beispiele:
         Function.RADIO, Function.DAB, Function.ISM, Function.ADSB, Function.PAGER, Function.APRS, Function.SONDE,
         Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.DIGIVOICE, Function.AIS,
         Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM,
+        Function.MPT1327,
     )
+
+    /** What "functions" prints: the functions run takes, not every one the app has. */
+    internal fun runnable(): List<Function> = Function.entries.filter { it in LIVE }
 
     private val VALUE_OPTS = setOf("freq", "demod", "service", "secs", "server", "file", "center", "rate", "tuned", "status", "gain", "gain-control")
     private val FLAG_OPTS = setOf("json", "mute", "shared-settings")
@@ -97,7 +101,7 @@ Beispiele:
     private fun command(args: Array<String>) {
         when (args[0]) {
             "help", "--help", "-h" -> { print(USAGE); exitProcess(0) }
-            "functions" -> { Function.entries.filter { it != Function.IDLE }.forEach { println(it.name.lowercase()) }; exitProcess(0) }
+            "functions" -> { runnable().forEach { println(it.name.lowercase()) }; exitProcess(0) }
             "run" -> {}
             "autorec" -> { autorec(args.drop(1)); return }
             else -> fail("Unbekannter Befehl: ${args[0]}")
@@ -106,22 +110,109 @@ Beispiele:
         val c = check(o)
         System.setProperty("java.awt.headless", "true")
         if ("shared-settings" !in o.flags) useCliProfile()
+        useOwnCache()
         val ctx = androidx.compose.ui.platform.DesktopContext.app
         PocketSpectraApp.start(ctx)
         val restoreSource = Radio.source.value
         val restoreGain = Radio.settings.value.let { it.gain to it.gainMode }
-        val code = try { run(o, c) } finally {
+        val code = untilSignal(body = { done -> run(o, c, done) }, restore = {
             Radio.stop()
             // --gain and --gain-control hold for this run only
             if ("gain" in o.map || "gain-control" in o.map) Radio.updateSettings { it.copy(gain = restoreGain.first, gainMode = restoreGain.second) }
             // --server holds for this run only: the stored connection stays as it was
             if ("server" in o.map) Radio.setSource(restoreSource.network, restoreSource.host, restoreSource.port)
-        }
+        })
         Thread.sleep(300)
         exitProcess(code)
     }
 
     private fun fail(msg: String): Nothing = throw CliError(msg)
+
+    /**
+     * Runs [body] with the flag that Ctrl+C or SIGTERM sets, then [restore]. The JVM ends as soon
+     * as its shutdown hooks return, whatever the main thread still does: the hook therefore waits
+     * until [restore] has put the stored settings back (it used to sleep 300 ms and hope).
+     */
+    internal fun <T> untilSignal(
+        addHook: (Thread) -> Unit = Runtime.getRuntime()::addShutdownHook,
+        body: (java.util.concurrent.atomic.AtomicBoolean) -> T,
+        restore: () -> Unit,
+    ): T {
+        val done = java.util.concurrent.atomic.AtomicBoolean(false)
+        val restored = java.util.concurrent.CountDownLatch(1)
+        addHook(Thread {
+            done.set(true)
+            // a main thread that hangs in the stick does not hold the shutdown for ever
+            if (!restored.await(5, java.util.concurrent.TimeUnit.SECONDS)) runCatching { Radio.stop() }
+        })
+        try { return body(done) } finally {
+            try { restore() } finally { restored.countDown() }
+        }
+    }
+
+    /**
+     * Why a run from the stick ends with an error, or null. [started]: reception ran at some time;
+     * [ended]: --secs is over. A connection the radio gave up (also to a --server) ends the run;
+     * a run whose time is over without reception ever starting (no stick, server not reached in
+     * time) is an error too, not a quiet exit 0.
+     */
+    internal fun failure(dev: DeviceState, started: Boolean, idle: Boolean, elapsedMs: Long, ended: Boolean): String? = when {
+        dev is DeviceState.Error && dev.message.isNotBlank() && idle && elapsedMs > 15_000 -> dev.message
+        ended && !started -> when (dev) {
+            is DeviceState.Error -> dev.message.ifBlank { "Empfang nicht gestartet" }
+            DeviceState.NoDevice -> "Kein Stick gefunden"
+            else -> "Empfang nicht gestartet"
+        }
+        else -> null
+    }
+
+    /** "host", "host:1235", "[::1]:1235" → host and port (1234 when none is given). */
+    internal fun parseServer(s: String): Pair<String, Int> {
+        val host = if (s.startsWith("[")) s.substringBefore("]") + "]" else s.substringBefore(':')
+        val port = (if (s.startsWith("[")) s.substringAfter("]").removePrefix(":") else s.substringAfter(':', "")).toIntOrNull() ?: 1234
+        return host to port
+    }
+
+    internal class Autorec(val steps: List<app.pocketspectra.sdr.RecStep>, val server: Pair<String, Int>?, val name: String)
+
+    /** The arguments of autorec, checked like those of run: an unknown option or a second word is an error. */
+    internal fun parseAutorec(a: List<String>): Autorec {
+        var spec: String? = null
+        var server: Pair<String, Int>? = null
+        var name = "CLI"
+        var i = 0
+        while (i < a.size) {
+            when {
+                a[i] == "--server" -> server = parseServer(a.getOrNull(++i) ?: fail("Wert fehlt für --server"))
+                a[i] == "--name" -> name = a.getOrNull(++i) ?: fail("Wert fehlt für --name")
+                a[i].startsWith("--") -> fail("Unbekannte Option: ${a[i]}")
+                spec != null -> fail("Unerwartet: ${a[i]}")
+                else -> spec = a[i]
+            }
+            i++
+        }
+        return Autorec(parseSteps(spec ?: fail("Schritte fehlen")), server, name)
+    }
+
+    /**
+     * An own cache folder for this run, removed at its end: the decoders' pipes and work files have
+     * fixed names there, and a run next to the open window (or a second run) took them over.
+     */
+    private fun useOwnCache() {
+        val base = File(System.getenv("XDG_CACHE_HOME")?.takeIf { it.isNotBlank() } ?: (System.getProperty("user.home") + "/.cache"), "pocketspectra")
+        val own = ownCache(base, ProcessHandle.current().pid()) { ProcessHandle.of(it).isPresent }
+        Runtime.getRuntime().addShutdownHook(Thread { own.deleteRecursively() })
+        System.setProperty("pocketspectra.cache", own.absolutePath)
+    }
+
+    /** cli-<pid> under [base]; the folders of runs that no longer live (killed) are removed. */
+    internal fun ownCache(base: File, pid: Long, alive: (Long) -> Boolean): File {
+        base.listFiles { f -> f.isDirectory && f.name.startsWith("cli-") }?.forEach { d ->
+            val p = d.name.removePrefix("cli-").toLongOrNull()
+            if (p != null && p != pid && !alive(p)) d.deleteRecursively()
+        }
+        return File(base, "cli-$pid").apply { mkdirs() }
+    }
 
     /** "adsb:10,pager@466.075M:10" → steps. */
     internal fun parseSteps(spec: String): List<app.pocketspectra.sdr.RecStep> = spec.split(',').filter { it.isNotBlank() }.map { part ->
@@ -136,16 +227,17 @@ Beispiele:
 
     /** Runs a program of steps with the auto recorder and prints the report's path. */
     private fun autorec(a: List<String>) {
-        val spec = a.firstOrNull { !it.startsWith("--") } ?: fail("Schritte fehlen")
-        val steps = parseSteps(spec)
-        val server = a.indexOf("--server").takeIf { it >= 0 }?.let { a.getOrNull(it + 1) ?: fail("Wert fehlt für --server") }
-        val name = a.indexOf("--name").takeIf { it >= 0 }?.let { a.getOrNull(it + 1) } ?: "CLI"
+        val p = parseAutorec(a)
+        val steps = p.steps
+        val server = p.server
+        val name = p.name
         System.setProperty("java.awt.headless", "true")
         useCliProfile()
+        useOwnCache()
         PocketSpectraApp.start(androidx.compose.ui.platform.DesktopContext.app)
         app.pocketspectra.sdr.AutoRecorder.load()
         val restoreSource = Radio.source.value
-        server?.let { s -> Radio.setSource(true, s.substringBefore(':'), s.substringAfter(':', "").toIntOrNull() ?: 1234) }
+        server?.let { (host, port) -> Radio.setSource(true, host, port) }
         try {
             Engine.setAudioMuted(true)
             val rec = app.pocketspectra.sdr.AutoRecorder
@@ -220,11 +312,7 @@ Beispiele:
             else Math.round((g.toDoubleOrNull() ?: fail("--gain: auto oder dB")) * 10).toInt()
         }
         val gainMode = o.map["gain-control"]?.let { c -> GainMode.entries.firstOrNull { it.name.equals(c, true) } ?: fail("--gain-control: app oder stick") }
-        val server = o.map["server"]?.let { s ->
-            val host = if (s.startsWith("[")) s.substringBefore("]") + "]" else s.substringBefore(':')
-            val port = (if (s.startsWith("[")) s.substringAfter("]").removePrefix(":") else s.substringAfter(':', "")).toIntOrNull() ?: 1234
-            host to port
-        }
+        val server = o.map["server"]?.let { parseServer(it) }
         val file = o.map["file"]
         var center = 0L
         var rate = 0
@@ -239,7 +327,7 @@ Beispiele:
         return Checked(freq, secs, gain, gainMode, server, file, center, rate, tuned, demod)
     }
 
-    private fun run(o: Opts, c: Checked): Int {
+    private fun run(o: Opts, c: Checked, done: java.util.concurrent.atomic.AtomicBoolean): Int {
         val freq = c.freq
         val secs = c.secs
         val statusEvery = (o.map["status"]?.toLongOrNull() ?: 10L) * 1000
@@ -265,20 +353,22 @@ Beispiele:
             start(o, freq, c.demod)
         }
 
-        val done = java.util.concurrent.atomic.AtomicBoolean(false)
-        Runtime.getRuntime().addShutdownHook(Thread { done.set(true); Radio.stop(); Thread.sleep(300) })
         val t0 = System.currentTimeMillis()
         var lastStatus = t0
         var sawPlayback = false
         var halfway = false
         var dabPlayed = false
+        var started = false
         while (!done.get()) {
             Thread.sleep(200)
             out.poll(o.fn)
             val now = System.currentTimeMillis()
             val dev = Radio.device.value
-            if (dev is DeviceState.Error && file == null && o.map["server"] == null && dev.message.isNotBlank() && now - t0 > 15_000 && Radio.function.value == Function.IDLE) {
-                System.err.println("Fehler: ${dev.message}")
+            val idle = Radio.function.value == Function.IDLE
+            if (!idle) started = true
+            val ended = secs != null && now - t0 >= secs * 1000
+            if (file == null) failure(dev, started, idle, now - t0, ended)?.let {
+                System.err.println("Fehler: $it")
                 return 1
             }
             if (file != null) {
@@ -298,7 +388,7 @@ Beispiele:
                 else if (Radio.dab.value.stations.isNotEmpty()) { System.err.println("DAB: kein Sender „$want“"); return 1 }
             }
             if (statusEvery > 0 && now - lastStatus >= statusEvery) { lastStatus = now; status() }
-            if (secs != null && now - t0 >= secs * 1000) break
+            if (ended) break
         }
         out.poll(o.fn)
         return 0
@@ -373,26 +463,19 @@ Beispiele:
 
     /** Prints what is new in the function's result lists (a changed entry counts as new). */
     private class Output(val json: Boolean) {
-        private val seen = HashMap<String, HashSet<String>>()
+        private val seen = HashMap<String, News>()
         private var lastRds = ""
         private var lastDab = ""
 
         /** Marks what the lists already hold as seen, without printing it. */
         fun baseline(fn: Function) {
-            for ((name, flow, key) in sources(fn)) {
-                val set = seen.getOrPut(name) { HashSet() }
-                for (item in flow.value) if (item != null) set.add(key(item))
-            }
+            for ((name, flow, key) in sources(fn)) seen.getOrPut(name) { News() }.baseline(flow.value.filterNotNull().map(key))
         }
 
         fun poll(fn: Function) {
             for ((name, flow, key) in sources(fn)) {
-                val set = seen.getOrPut(name) { HashSet() }
-                for (item in flow.value) {
-                    if (item == null) continue
-                    val k = key(item)
-                    if (set.add(k)) emit(name, item)
-                }
+                val items = flow.value.filterNotNull()
+                for (i in seen.getOrPut(name) { News() }.fresh(items.map(key))) emit(name, items[i])
             }
             if (fn == Function.RADIO) {
                 // only what a listener sees changes (station, name, text, sync), not the block counters
@@ -437,6 +520,29 @@ Beispiele:
             Function.SSTV -> listOf(src("image", Radio.sstv.images))
             Function.FAX -> listOf(src("image", Radio.fax.images))
             else -> emptyList()
+        }
+    }
+
+    /**
+     * Tells what is new in a result list by the entries' keys (their text: a changed entry counts
+     * as new). It remembers only the keys the list held at the last look, so a run of weeks whose
+     * entries change all the time (ship and sonde positions) does not grow; what was there before
+     * the run started stays known.
+     */
+    internal class News {
+        private val before = HashSet<String>()
+        private var last: Set<String> = emptySet()
+        val size: Int get() = before.size + last.size
+
+        fun baseline(keys: List<String>) { before += keys }
+
+        /** Indexes of the entries that are new since the last look. */
+        fun fresh(keys: List<String>): List<Int> {
+            val now = HashSet<String>(keys.size * 2)
+            val out = ArrayList<Int>()
+            keys.forEachIndexed { i, k -> if (now.add(k) && k !in before && k !in last) out += i }
+            last = now
+            return out
         }
     }
 
