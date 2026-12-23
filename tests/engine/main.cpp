@@ -161,7 +161,7 @@ static void tcpTests(Engine& e, const char* fifo) {
         e.setPpm(7);
         std::this_thread::sleep_for(milliseconds(100));
         CHECK(first == 1 && srv.has(0x05, 0) && srv.has(0x05, 7) && ppmCmds() == 2,
-              "rtl_tcp: ppm 0 sent once at the start (%d), a repeated value not again (%d commands for 0, 7, 7)", first, ppmCmds() - first);
+              "rtl_tcp: ppm 0 sent once at the start (%d), a repeated value not again (%d more for 0, 7, 7)", first, ppmCmds() - first);
     }
     // I/Q alignment survives a mode change (samples are dropped while switching)
     e.setMode(Mode::Adsb);
