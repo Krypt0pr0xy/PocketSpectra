@@ -44,7 +44,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | A-03 | Stick im Netzwerk (rtl_tcp): Verbinden, Trennen, Fehlermeldungen, Datenrate | Einstellungen | `host:engine` `ui:A-03` `galerie:g18b_einstellungen_netzwerk` `galerie:g32c_rtl_tcp_belegt` `galerie:g32d_wlan_langsam` | ja |
 | A-04 | Empfang im Hintergrund, Benachrichtigung und Sperrbildschirm mit Sendername und Knöpfen, Kopfhörer- und Autotasten | Benachrichtigung | `junit:MediaTextTest` | ja |
 | A-05 | SNR-Anzeige neben dem App-Namen für alle Funktionen mit einem Kanal, DAB+ und ADS-B | oben | `host:snr` `ui:F-06` `galerie:g01_radio` | ja |
-| A-06 | Hochformat, Querformat, Tablet, große Schrift (130 %) | überall | `junit:GalleryTest` | ja |
+| A-06 | Hochformat, Querformat, Tablet, große Schrift (130 %); beim Drehen bleibt, was offen ist (Tastenfeld mit den getippten Ziffern, Dialoge, die Unterseite in Extras, der Spektrum-Zoom) | überall | `junit:GalleryTest` `junit:RotationStateTest` | ja |
 | A-07 | Update von älteren Versionen: Einstellungen, ppm und Speicher bleiben erhalten | – | `junit:UpdateTest` | ja |
 | A-08 | Protokoll und Fehlerbericht ohne Standort, Serveradresse und Nachrichten | Einstellungen | `junit:AppLogTest` `ui:A-08` | – |
 | A-09 | „Über“: Version, Lizenzen, Datenquellen, Internetzugriffe (Dienst, Zweck, wann und was gesendet wird), Datenschutz, rechtlicher Hinweis mit Verweis auf `docs/RECHTSLAGE.md` | Einstellungen | `ui:A-09` `galerie:g24_ueber` | – |

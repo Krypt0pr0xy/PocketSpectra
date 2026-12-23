@@ -82,7 +82,7 @@ internal val STEPS = listOf(100, 1_000, 5_000, 6_250, 8_333, 10_000, 12_500, 25_
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
-fun RadioScreen() {
+internal fun RadioScreen(ui: RadioUi) {
     val a by Radio.analog.collectAsState()
     val fn by Radio.function.collectAsState()
     val sig by Radio.signal.collectAsState()
@@ -95,12 +95,6 @@ fun RadioScreen() {
     val scan by Radio.scanner.state.collectAsState()
     val active = fn == Function.RADIO
     val dead = tunerFilter?.takeIf { active && it.deadAt(a.center, settings.directSampling) }
-    var keypad by rememberSaveable { mutableStateOf(false) }
-    var saveDialog by rememberSaveable { mutableStateOf(false) }
-    var memSheet by rememberSaveable { mutableStateOf(false) }
-    var scannerOpen by rememberSaveable { mutableStateOf(false) }
-    var memGroup by rememberSaveable { mutableStateOf<String?>(null) }
-    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     val focus by Radio.focus.collectAsState()
     val stored = memories.firstOrNull { it.freq == a.freq }
     val band = bandAt(a.freq)
@@ -122,7 +116,7 @@ fun RadioScreen() {
                         Icon(Icons.Default.ChevronLeft, tr("Frequenz runter"))
                     }
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        FrequencyDisplay(a.freq, onDelta = { Radio.tuneBy(it) }, onTap = { keypad = true })
+                        FrequencyDisplay(a.freq, onDelta = { Radio.tuneBy(it) }, onTap = { ui.keypad = true })
                     }
                     FilledTonalIconButton(onClick = { Radio.tuneBy(a.step.toLong()) }) {
                         Icon(Icons.Default.ChevronRight, tr("Frequenz hoch"))
@@ -148,7 +142,7 @@ fun RadioScreen() {
                         if (active && a.afc && a.demod in AFC_DEMODS && sig.afcHz != 0f) Badge(afcLabel(sig.afcHz), Accent)
                         if (scan.running) Badge("SCAN", Warn)
                     } }
-                    IconButton(onClick = { if (stored != null) memSheet = true else saveDialog = true }) {
+                    IconButton(onClick = { if (stored != null) ui.memSheet = true else ui.saveDialog = true }) {
                         Icon(
                             if (stored != null) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                             tr("Kanal speichern"),
@@ -213,7 +207,7 @@ fun RadioScreen() {
         Box {
             val markerW = if (a.bandwidth <= 0 && active && sig.wfmWidth > 0) sig.wfmWidth else app.pocketspectra.data.channelWidth(a.bandwidth)
             // Fokus: the view closes around the channel (the tuner filter follows the input, not the view)
-            val shownZoom = if (focus) focusZoom(a.sampleRate, markerW) else zoom
+            val shownZoom = if (focus) focusZoom(a.sampleRate, markerW) else ui.zoom
             androidx.compose.runtime.SideEffect { Radio.spectrumZoom = shownZoom }  // scan source "Spektrum"
             SpectrumWaterfall(
                 // grows with the screen: 230 dp on phones, more on tablets
@@ -224,7 +218,7 @@ fun RadioScreen() {
                 markerHz = a.freq,
                 markerWidthHz = markerW,
                 zoom = shownZoom,
-                onZoom = if (focus) null else { z -> zoom = z },
+                onZoom = if (focus) null else { z -> ui.zoom = z },
                 snapToSignal = a.afc && a.demod != Demod.WFM,
                 snapHz = a.step,
                 showBands = true,
@@ -238,13 +232,13 @@ fun RadioScreen() {
                 // the zoom belongs to the whole spectrum; Fokus sets its own
                 if (!focus) Surface(
                     // next power of two (also after pinching to an odd value), back to 1× after 8×
-                    onClick = { zoom = if (zoom >= 8f) 1f else (1 shl (kotlin.math.log2(zoom).toInt() + 1)).toFloat() },
+                    onClick = { ui.zoom = if (ui.zoom >= 8f) 1f else (1 shl (kotlin.math.log2(ui.zoom).toInt() + 1)).toFloat() },
                     color = Bg.copy(alpha = 0.7f),
                     shape = RoundedCornerShape(Corner.S),
                 ) {
                     Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.ZoomIn, null, Modifier.size(16.dp), tint = TextDim)
-                        Text(" ${formatZoom(zoom)}", fontSize = Type.Caption, color = TextDim)
+                        Text(" ${formatZoom(ui.zoom)}", fontSize = Type.Caption, color = TextDim)
                     }
                 }
             }
@@ -269,15 +263,15 @@ fun RadioScreen() {
             ) {
                 Icon(if (active) Icons.Default.Stop else Icons.Default.PlayArrow, if (active) tr("Stopp") else tr("Start"), Modifier.size(32.dp))
             }
-            FilledTonalButton(onClick = { memSheet = true }, modifier = Modifier.weight(1f).height(48.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
+            FilledTonalButton(onClick = { ui.memSheet = true }, modifier = Modifier.weight(1f).height(48.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
                 Icon(Icons.Default.Bookmarks, null, Modifier.size(18.dp))
                 FitText(tr("Speicher"), Modifier.padding(start = 6.dp), maxSize = 15.sp)
             }
             FilledTonalButton(
-                onClick = { scannerOpen = !scannerOpen },
+                onClick = { ui.scanner = !ui.scanner },
                 modifier = Modifier.weight(1f).height(48.dp),
                 contentPadding = PaddingValues(horizontal = 10.dp),
-                colors = if (scannerOpen || scan.running) androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = AccentDim)
+                colors = if (ui.scanner || scan.running) androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = AccentDim)
                 else androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(),
             ) {
                 Icon(Icons.Default.Search, null, Modifier.size(18.dp))
@@ -285,7 +279,7 @@ fun RadioScreen() {
             }
             RecordButton(active)
         }
-        if (scannerOpen || scan.running) ScannerPanel()
+        if (ui.scanner || scan.running) ScannerPanel()
 
         // ---------------------------------------------------------------- demodulation
         SectionTitle(tr("Modulation"))
@@ -395,18 +389,18 @@ fun RadioScreen() {
         // ---------------------------------------------------------------- memories
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionTitle(tr("Speicherkanäle"), Modifier.weight(1f))
-            TextButton(onClick = { memSheet = true }) { Text(tr("Alle verwalten")) }
+            TextButton(onClick = { ui.memSheet = true }) { Text(tr("Alle verwalten")) }
         }
         if (memories.isEmpty()) {
             Text(tr("Mit dem Stern speicherst du die aktuelle Frequenz samt Modulation."), color = TextDim, fontSize = Type.Label)
         } else {
             val groups = Radio.memoryGroups.filter { g -> memories.any { it.group == g } }
             // a remembered filter whose group is now empty (last channel moved) would hide everything
-            if (memGroup != null && (memGroup !in groups || groups.size <= 1)) memGroup = null
+            if (ui.memGroup != null && (ui.memGroup !in groups || groups.size <= 1)) ui.memGroup = null
             if (groups.size > 1) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = memGroup == null, onClick = { memGroup = null }, label = { Text(tr("Alle"), maxLines = 1, softWrap = false) })
-                    groups.forEach { g -> FilterChip(selected = memGroup == g, onClick = { memGroup = g }, label = { Text(app.pocketspectra.data.Memory.groupLabel(g), maxLines = 1, softWrap = false) }) }
+                    FilterChip(selected = ui.memGroup == null, onClick = { ui.memGroup = null }, label = { Text(tr("Alle"), maxLines = 1, softWrap = false) })
+                    groups.forEach { g -> FilterChip(selected = ui.memGroup == g, onClick = { ui.memGroup = g }, label = { Text(app.pocketspectra.data.Memory.groupLabel(g), maxLines = 1, softWrap = false) }) }
                 }
             }
             FlowRow(
@@ -414,13 +408,13 @@ fun RadioScreen() {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                memories.filter { memGroup == null || it.group == memGroup }.take(40).forEach { m ->
+                memories.filter { ui.memGroup == null || it.group == ui.memGroup }.take(40).forEach { m ->
                     Surface(
                         color = if (m.freq == a.freq) Selected else Surface1, border = selectedBorder(m.freq == a.freq),
                         shape = RoundedCornerShape(Corner.M),
                         modifier = Modifier
                             .clip(RoundedCornerShape(Corner.M))
-                            .combinedClickable(onClick = { Radio.tuneMemory(m) }, onLongClick = { memSheet = true }),
+                            .combinedClickable(onClick = { Radio.tuneMemory(m) }, onLongClick = { ui.memSheet = true }),
                     ) {
                         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                             Text(m.name, fontWeight = FontWeight.SemiBold, fontSize = Type.Body)
@@ -433,14 +427,53 @@ fun RadioScreen() {
         Spacer(Modifier.height(24.dp))
     }
 
-    if (keypad) {
-        FrequencyKeypadDialog(a.freq, onDismiss = { keypad = false }) {
-            keypad = false
+}
+
+/**
+ * What is open on the radio screen: the keypad, the save dialog, the memory sheet, the scanner,
+ * the memory group shown and the spectrum zoom. One holder for both layouts ([RadioScreen] and
+ * [RadioProScreen]), so turning the phone keeps it.
+ */
+@androidx.compose.runtime.Stable
+internal class RadioUi(
+    keypad: Boolean = false, saveDialog: Boolean = false, memSheet: Boolean = false, scanner: Boolean = false, scanSheet: Boolean = false,
+    memGroup: String? = null, zoom: Float = 1f,
+) {
+    var keypad by mutableStateOf(keypad)
+    var saveDialog by mutableStateOf(saveDialog)
+    var memSheet by mutableStateOf(memSheet)
+    /** Portrait: the scanner panel is unfolded. */
+    var scanner by mutableStateOf(scanner)
+    /** Landscape: the scanner's sheet is open (its own flag: an unfolded panel must not cover the large spectrum after a turn). */
+    var scanSheet by mutableStateOf(scanSheet)
+    var memGroup by mutableStateOf(memGroup)
+    var zoom by mutableFloatStateOf(zoom)
+
+    companion object {
+        val Saver = androidx.compose.runtime.saveable.listSaver<RadioUi, Any?>(
+            save = { listOf(it.keypad, it.saveDialog, it.memSheet, it.scanner, it.scanSheet, it.memGroup, it.zoom) },
+            restore = { RadioUi(it[0] as Boolean, it[1] as Boolean, it[2] as Boolean, it[3] as Boolean, it[4] as Boolean, it[5] as String?, it[6] as Float) },
+        )
+    }
+}
+
+/**
+ * The radio in the layout for the window: [RadioProScreen] when [wide], else [RadioScreen]. The
+ * dialogs sit outside the two layouts, so an open keypad keeps its digits when the phone is turned.
+ */
+@Composable
+fun AnalogScreen(wide: Boolean) {
+    val ui = rememberSaveable(saver = RadioUi.Saver) { RadioUi() }
+    if (wide) RadioProScreen(ui) else RadioScreen(ui)
+    val a by Radio.analog.collectAsState()
+    if (ui.keypad) {
+        FrequencyKeypadDialog(a.freq, onDismiss = { ui.keypad = false }) {
+            ui.keypad = false
             Radio.tuneOrStart(it)
         }
     }
-    if (saveDialog) SaveMemoryDialog(a.freq, memGroup ?: app.pocketspectra.data.Memory.DEFAULT_GROUP, onDismiss = { saveDialog = false })
-    if (memSheet) MemorySheet(a.freq, onDismiss = { memSheet = false })
+    if (ui.saveDialog) SaveMemoryDialog(a.freq, ui.memGroup ?: app.pocketspectra.data.Memory.DEFAULT_GROUP, onDismiss = { ui.saveDialog = false })
+    if (ui.memSheet) MemorySheet(a.freq, onDismiss = { ui.memSheet = false })
 }
 
 
