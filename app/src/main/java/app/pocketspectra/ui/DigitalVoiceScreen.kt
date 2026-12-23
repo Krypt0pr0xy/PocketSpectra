@@ -231,8 +231,10 @@ private val callTime get() = SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun VoiceScanCard(scan: app.pocketspectra.sdr.ScanState, active: Boolean, mode: VoiceMode, freq: Long, ownFirst: Boolean = false) {
-    val bands = remember(mode, freq) { Radio.voiceBands() }
-    var band by rememberSaveable { mutableIntStateOf(0) }
+    // while the search runs the bands stay as they were at its start: "± 500 kHz" is the range
+    // being searched, not one that follows every channel heard
+    val bands = remember(mode, if (scan.running) null else freq) { Radio.voiceBands() }
+    var band by rememberSaveable(mode) { mutableIntStateOf(0) }  // per mode: the modes have different bands
     var own by rememberSaveable { mutableStateOf(ownFirst) }  // the own range instead of a band
     val b = bands[band.coerceIn(0, bands.size - 1)]
     Surface(color = Surface1, shape = RoundedCornerShape(Corner.L), modifier = Modifier.fillMaxWidth()) {

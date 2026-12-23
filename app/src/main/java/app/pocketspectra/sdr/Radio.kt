@@ -720,6 +720,7 @@ object Radio : UsbConnector.Listener {
         resumeDab = null
         pendingDabScan = false
         if (_function.value == Function.IDLE) {
+            abandonFocus()  // kept through the reconnect for what would be resumed: nothing was
             stopRxService()
             scheduleNetPark()
         }
@@ -736,7 +737,10 @@ object Radio : UsbConnector.Listener {
         var resetFirst = !initial && System.currentTimeMillis() - lastUsbRecovery < USB_REPEAT_MS
         if (resume != null && resume != Function.IDLE) {
             pendingFunction = resume
-            if (resume == Function.DAB) resumeDab = _dab.value.current ?: resumeDab
+            // a channel scan that was running starts again (what it found so far is stored)
+            if (resume == Function.DAB) {
+                if (_dab.value.scanning) pendingDabScan = true else resumeDab = _dab.value.current ?: resumeDab
+            }
         }
         val keepService = pendingFunction != null
         val src = _source.value
@@ -875,6 +879,7 @@ object Radio : UsbConnector.Listener {
     private fun leaveReconnect() {
         pendingFunction = null
         resumeDab = null
+        pendingDabScan = false
         if (_function.value == Function.IDLE) {
             abandonFocus()
             stopRxService()
@@ -1005,7 +1010,9 @@ object Radio : UsbConnector.Listener {
         previous?.cancel()
         cancelPark()
         pendingFunction = running.takeIf { it != Function.IDLE }
-        if (running == Function.DAB) resumeDab = _dab.value.current
+        if (running == Function.DAB) {
+            if (_dab.value.scanning) pendingDabScan = true else resumeDab = _dab.value.current
+        }
         switchTo(Function.IDLE)
         _source.value = s
         AppLog.serverHost = _source.value.host.trim('[', ']').ifBlank { null }
@@ -1758,6 +1765,8 @@ object Radio : UsbConnector.Listener {
             }
             Function.DAB -> {
                 val d = _dab.value
+                // not during the channel scan: a key on the headset or the steering wheel would end it
+                if (d.scanning) return
                 val list = d.stations.filter { it.sid in d.favorites }.ifEmpty { d.stations }
                 if (list.isEmpty()) return
                 val i = list.indexOfFirst { it.sid == d.current?.sid }
@@ -3271,8 +3280,9 @@ object Radio : UsbConnector.Listener {
         dabJob?.cancel()
         dabJob = scope.launch {
             val sameChannel = _dab.value.channel == st.channel && _dab.value.services.isNotEmpty()
+            // (a channel scan that was running has been cancelled above: it is over for the screen too)
             _dab.update {
-                it.copy(current = st, dls = "", slide = null, audioMode = "", status = tr("Verbinde mit {0} …", st.label))
+                it.copy(scanning = false, current = st, dls = "", slide = null, audioMode = "", status = tr("Verbinde mit {0} …", st.label))
             }
             if (!sameChannel) {
                 _dab.update { it.copy(channel = st.channel, services = emptyList(), ensemble = "") }
@@ -3769,8 +3779,10 @@ object Radio : UsbConnector.Listener {
         tetraSearch?.cancel()
         _tetraSearching.value = true
         syncTunerWhole()
+        // "Suchen" on a cell (after a find): on from the next carrier, not the same cell again
+        val start = if (tetra.cell.value.valid) nextSearchHz(_tetraFreq.value, 25_000, fromHz, toHz) else _tetraFreq.value
         tetraSearch = scope.launch {
-            var f = _tetraFreq.value
+            var f = start
             // round after round until a cell is found or the search is stopped
             while (isActive) {
                 if (f > toHz) f = fromHz
@@ -3811,6 +3823,17 @@ object Radio : UsbConnector.Listener {
      */
     internal fun nextSearchHz(f: Long, step: Long, fromHz: Long, toHz: Long): Long = (f + step).let { if (it > toHz) fromHz else it }
 
+    /**
+     * Where a step-by-step search over [fromHz]..[toHz] starts: at [fromHz], or, when the receiver
+     * stands on a cell inside the range ([onCell]: «Suchen» after a find), on the raster step after
+     * it (past [toHz]: [fromHz]). The search so goes on to the next cell instead of finding the
+     * same one again.
+     */
+    internal fun searchStartHz(tuned: Long, onCell: Boolean, step: Long, fromHz: Long, toHz: Long): Long {
+        if (!onCell || step <= 0 || tuned !in fromHz..toHz) return fromHz
+        return (fromHz + ((tuned - fromHz) / step + 1) * step).let { if (it > toHz) fromHz else it }
+    }
+
     // ------------------------------------------------------------------ Tetrapol (own decoder, network display)
 
     private val _tetrapolFreq = MutableStateFlow(380_000_000L)
@@ -3833,6 +3856,19 @@ object Radio : UsbConnector.Listener {
         _tetrapolFreq.value = hz
         prefs.tetrapolFreq = hz
         if (_function.value == Function.TETRAPOL) startTetrapol()
+    }
+
+    /**
+     * «Stopp» during a search: stays on the carrier, at the frequency the list names it by. The
+     * spectrum search checks a carrier at its measured centre, up to about 1 kHz beside the channel.
+     */
+    fun stopTetrapolSearch() {
+        val hz = _tetrapolFreq.value
+        val listed = if (!_tetrapolSearching.value || !_tetrapolSearchSpectrum.value) null
+        else _tetrapolCarriers.value.firstOrNull { it.measuredHz == hz }?.freqHz
+            ?: hz.takeIf { it == _tetrapolSearchProgress.value?.checkingHz }
+                ?.let { SearchProfile.TETRAPOL.copy(rasterHz = _tetrapolRaster.value).name(it.toDouble()) }
+        setTetrapolFreq(listed ?: hz)
     }
 
     fun setTetrapolRaster(hz: Int) {
@@ -3859,16 +3895,17 @@ object Radio : UsbConnector.Listener {
      * its broadcast channel, which repeats every 2 s; anything else 0.5 s.
      */
     fun searchTetrapol(fromHz: Long, toHz: Long) {
-        _tetrapolFreq.value = fromHz
+        val step = _tetrapolRaster.value.toLong()
+        val start = searchStartHz(_tetrapolFreq.value, _function.value == Function.TETRAPOL && tetrapol.cell.value.valid, step, fromHz, toHz)
+        _tetrapolFreq.value = start
         if (_function.value != Function.TETRAPOL) startTetrapol()
         if (_function.value != Function.TETRAPOL) return
         tetrapolSearch?.cancel()
         _tetrapolSearchSpectrum.value = false
         _tetrapolSearching.value = true
         syncTunerWhole()
-        val step = _tetrapolRaster.value.toLong()
         tetrapolSearch = scope.launch {
-            var f = fromHz
+            var f = start
             // round after round until a carrier is found or the search is stopped
             while (isActive) {
                 if (f > toHz) f = fromHz
@@ -4089,15 +4126,16 @@ object Radio : UsbConnector.Listener {
      * that only carries voice or data is passed; anything else 0.4 s.
      */
     fun searchP25(fromHz: Long, toHz: Long) {
-        _p25Freq.value = fromHz
+        val step = _p25Raster.value.toLong()
+        val start = searchStartHz(_p25Freq.value, _function.value == Function.P25 && p25.site.value.valid, step, fromHz, toHz)
+        _p25Freq.value = start
         if (_function.value != Function.P25) startP25()
         if (_function.value != Function.P25) return
         p25Search?.cancel()
         _p25Searching.value = true
         syncTunerWhole()
-        val step = _p25Raster.value.toLong()
         p25Search = scope.launch {
-            var f = fromHz
+            var f = start
             // round after round until a carrier is found or the search is stopped
             while (isActive) {
                 if (f > toHz) f = fromHz

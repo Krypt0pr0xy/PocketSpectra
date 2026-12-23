@@ -52,6 +52,9 @@ private fun channelText(ch: Int) = "${(ch shr 12) and 15}-${ch and 0xFFF}"
  * code, what kinds of data units the carrier sends, and on a control channel only the broadcasts in
  * which the site describes itself; no grants, no registrations, no unit or talkgroup IDs, no voice.
  */
+/** The P25 search range last shown, kept while the app runs (the screen is built anew when another decoder was shown in between). */
+private var p25Range: Pair<Long, Long>? = null
+
 @Composable
 fun P25Screen() {
     val inFrame = LocalDigitalFrame.current  // the digital frame shows frequency and spectrum
@@ -64,8 +67,9 @@ fun P25Screen() {
     val seen by Radio.p25.seen.collectAsState()
     val active = fn == Function.P25
     var keypad by rememberSaveable { mutableStateOf(0) }
-    var from by rememberSaveable { mutableLongStateOf(freq - 1_000_000) }
-    var to by rememberSaveable { mutableLongStateOf(freq + 1_000_000) }
+    var from by rememberSaveable { mutableLongStateOf(p25Range?.first ?: (freq - 1_000_000)) }
+    var to by rememberSaveable { mutableLongStateOf(p25Range?.second ?: (freq + 1_000_000)) }
+    androidx.compose.runtime.SideEffect { p25Range = from to to }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
         item {
