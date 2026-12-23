@@ -16,6 +16,13 @@ void MultiNfm::set(const std::vector<int64_t>& hz, const std::vector<std::string
     on_.store(!ch_.empty());
 }
 
+std::vector<int64_t> MultiNfm::channels() {
+    std::lock_guard<std::mutex> l(mtx_);
+    std::vector<int64_t> r;
+    for (auto& c : ch_) r.push_back(c->hz);
+    return r;
+}
+
 void MultiNfm::setup(Channel& c, double off, int rate) {
     c.off = off;
     c.rate = rate;
@@ -82,7 +89,7 @@ void MultiNfm::process(const cf* x, size_t n, int64_t center, int rate) {
         Channel& c = *cp;
         const double off = (double)(c.hz - center);
         // the channel must lie inside the stick's usable band
-        c.inside = std::fabs(off) < rate * 0.45 - 8000;
+        c.inside = inWindow(off, rate);
         if (!c.inside) { c.levelDb = -200; continue; }
         if (off != c.off || rate != c.rate) setup(c, off, rate);
         run(c, x, n);

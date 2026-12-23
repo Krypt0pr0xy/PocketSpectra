@@ -51,6 +51,14 @@ data class Recording(val file: File) {
     }
 }
 
+/**
+ * What the list shows of a recording, read once: size, date and length each ask the file system,
+ * and the length of a WAV file is in its header. [RecordingStore.listInfo] reads them off the main thread.
+ */
+data class RecordingInfo(val rec: Recording, val sizeBytes: Long, val seconds: Long, val modified: Long) {
+    val file: File get() = rec.file
+}
+
 /** The recordings folder in the app's private storage (shared via FileProvider). */
 object RecordingStore {
     /** Folder of all recordings (created if missing); shared via the FileProvider path "recordings". */
@@ -60,6 +68,10 @@ object RecordingStore {
     fun list(filesDir: File): List<Recording> =
         dir(filesDir).listFiles { f -> f.name.endsWith(".wav") || f.name.endsWith(".cu8") }
             ?.sortedByDescending { it.lastModified() }?.map { Recording(it) } ?: emptyList()
+
+    /** [list] with what each row shows; reads every file's size, date and (WAV) header: not for the main thread. */
+    fun listInfo(filesDir: File): List<RecordingInfo> =
+        list(filesDir).map { RecordingInfo(it, it.sizeBytes, it.seconds, it.file.lastModified()) }
 
     private fun stamp(): String = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
 

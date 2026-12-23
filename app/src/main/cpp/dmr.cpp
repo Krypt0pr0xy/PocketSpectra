@@ -1162,7 +1162,25 @@ void DmrDecoder::retuned() {
     // called between two feed() calls (AnalogRx holds its lock for both): head_ is not moving
     capFrom_ = head_ + kRetuneGuard;
     for (auto& f : capFrag_) f.n = 0;
+    // a call does not go on over a retune: the voice of the new channel would carry on the old
+    // channel's call with its own IDs. Its expected bursts and the voice bursts still waiting to
+    // be read go with it (data bursts stay: they are read, their CSBKs do not count, see capFrom_)
+    pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [](const Pending& q) { return q.voice; }), pending_.end());
+    bool ended[3];
+    for (int s = 0; s < 3; s++) {
+        ended[s] = inCall_[s];
+        inCall_[s] = false;
+        call_[s] = Call();
+        endChain(s);
+    }
     std::lock_guard<std::mutex> l(mtx_);
+    for (int s = 0; s < 3; s++) {
+        if (!ended[s]) continue;
+        Event e;
+        e.kind = Event::VoiceEnd;
+        e.slot = s;
+        pushOut(e);
+    }
     cap_ = CapacityPlus();
     capFresh_ = false;
 }

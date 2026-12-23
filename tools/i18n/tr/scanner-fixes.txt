@@ -1,0 +1,6 @@
+#1795
+en All channels locked or skipped
+es Todos los canales bloqueados u omitidos
+fr Tous les canaux verrouillés ou ignorés
+pt Todos os canais bloqueados ou ignorados
+zh 所有信道均已屏蔽或跳过

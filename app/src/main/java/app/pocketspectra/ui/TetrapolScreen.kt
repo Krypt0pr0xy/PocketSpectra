@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -70,8 +71,9 @@ fun TetrapolScreen() {
     val active = fn == Function.TETRAPOL
     // which keypad is open: 0 none, 1 frequency, 2 search start, 3 search end
     var keypad by rememberSaveable { mutableStateOf(0) }
-    var from by rememberSaveable { mutableLongStateOf(freq - 1_000_000) }
-    var to by rememberSaveable { mutableLongStateOf(freq + 1_000_000) }
+    var from by rememberSaveable { mutableLongStateOf(tetrapolRange?.first ?: (freq - 1_000_000)) }
+    var to by rememberSaveable { mutableLongStateOf(tetrapolRange?.second ?: (freq + 1_000_000)) }
+    androidx.compose.runtime.SideEffect { tetrapolRange = from to to }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
         item {
@@ -126,9 +128,9 @@ fun TetrapolScreen() {
                 listOf(false to tr("Spektrum"), true to tr("Schrittweise")).forEach { (step, label) ->
                     val sel = stepSearch == step
                     Surface(
-                        onClick = { if (!searching) Radio.setTetrapolStepSearch(step) },
+                        onClick = { Radio.setTetrapolStepSearch(step) }, enabled = !searching,
                         color = if (sel) Selected else Surface1, border = selectedBorder(sel),
-                        shape = RoundedCornerShape(Corner.S),
+                        shape = RoundedCornerShape(Corner.S), modifier = Modifier.alpha(if (searching) 0.5f else 1f),
                     ) {
                         Text(label, fontSize = Type.Caption, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
                     }
@@ -138,7 +140,7 @@ fun TetrapolScreen() {
         item {
             SearchRange(
                 from, to, searching, onFrom = { keypad = 2 }, onTo = { keypad = 3 }, onAround = { from = freq - 1_000_000; to = freq + 1_000_000 },
-                onSearch = { Radio.searchTetrapolChosen(from, to) }, onStop = { Radio.setTetrapolFreq(freq) },
+                onSearch = { Radio.searchTetrapolChosen(from, to) }, onStop = { Radio.stopTetrapolSearch() },
                 hint = if (!spectrum) null else tr("Sieht sich den Bereich im Spektrum an, prüft jeden Träger einmal mit dem Decoder und listet alle."),
             )
         }
@@ -198,7 +200,7 @@ fun TetrapolScreen() {
         }
         item {
             Text(
-                tr("Liest nur die Systeminformation des Rundsendekanals. Keine Gruppen, Adressen oder Gespräche; die Liste gilt bis zum Schließen."),
+                tr("Liest nur die Systeminformation des Rundsendekanals. Keine Gruppen, Adressen oder Gespräche. Die Liste wird nicht gespeichert; was 30 Minuten nicht gehört wurde, verschwindet."),
                 color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 8.dp),
             )
         }
@@ -221,6 +223,12 @@ fun TetrapolScreen() {
         }
     }
 }
+
+/**
+ * The Tetrapol search range last shown, kept while the app runs: the screen is built anew when
+ * another decoder was shown in between, and the range entered would be lost with it.
+ */
+private var tetrapolRange: Pair<Long, Long>? = null
 
 /**
  * Search range of the network displays: start and end entered freely, or one MHz either side of the
