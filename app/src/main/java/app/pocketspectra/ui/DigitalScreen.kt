@@ -350,7 +350,7 @@ private fun DigitalFrame(m: DigitalMode, wide: Boolean = false) {
                 }
                 FavoriteStar(m.id)
             }
-            if (m.tune != null) DecoderPresets(m, freq)
+            if (m.tune != null) DecoderPresets(m, freq, Modifier.fillMaxWidth().padding(bottom = 4.dp))
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 CompositionLocalProvider(LocalSpectrumHeight provides maxHeight) { m.spectrum?.invoke() ?: GenericSpectrum(m, active, freq) }
             }
@@ -379,7 +379,7 @@ private fun DigitalFrame(m: DigitalMode, wide: Boolean = false) {
                         if (low && m.tune != null) DecoderPresets(m, freq, Modifier.weight(1f).padding(start = 8.dp))
                         FavoriteStar(m.id)
                     }
-                    if (!low && m.tune != null) DecoderPresets(m, freq)
+                    if (!low && m.tune != null) DecoderPresets(m, freq, Modifier.fillMaxWidth().padding(bottom = 4.dp))
                 },
                 // closed (ADS-B and APRS start so): the star stays reachable
                 closedTrailing = { FavoriteStar(m.id, Modifier.size(36.dp)) },
@@ -396,7 +396,7 @@ private fun DigitalFrame(m: DigitalMode, wide: Boolean = false) {
  * frequency as a new one.
  */
 @Composable
-private fun DecoderPresets(m: DigitalMode, freq: Long?, modifier: Modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+private fun DecoderPresets(m: DigitalMode, freq: Long?, modifier: Modifier = Modifier) {
     val own = Radio.userPresets.collectAsState().value.filter { it.decoder == m.id }
     var edit by rememberSaveable { mutableStateOf(false) }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier) {
