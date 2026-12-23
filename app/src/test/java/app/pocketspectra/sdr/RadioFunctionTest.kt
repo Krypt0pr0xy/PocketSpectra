@@ -811,21 +811,16 @@ class RadioFunctionTest {
             assert((fake.last("setGain") as Int) < g0) { "wider: ${fake.last("setGain")}" }
         } finally { clearStick() }
     }
-    /** Every function starts and stops cleanly; stopping leaves the receiver unmuted. */
-    @Test fun everyFunctionStartsAndStops() {
+    /**
+     * Every function starts and stops cleanly; stopping leaves the receiver unmuted. After any
+     * function, the radio plays: not muted, full volume, the user's AFC, no Morse decoder unless chosen.
+     */
+    @Test fun everyFunctionStartsAndStopsAndLeavesNothingForTheRadio() {
         for (f in starts.keys) {
             start(f)
             Radio.stop(); idle()
             assertEquals(Function.IDLE, Radio.function.value)
             assertNotEquals("$f left the receiver muted", true, fake.last("setAudioMuted"))
-        }
-    }
-
-    /** After any function, the radio plays: not muted, full volume, the user's AFC, no Morse decoder unless chosen. */
-    @Test fun nothingIsLeftForTheRadio() {
-        for (f in starts.keys) {
-            start(f)
-            Radio.stop(); idle()
             fake.clear()
             start(Function.RADIO)
             val muted = fake.last("setAudioMuted")
@@ -938,11 +933,7 @@ class RadioFunctionTest {
         val tools = java.util.Collections.synchronizedList(mutableListOf<FakeToneTool>())
         val two = setOf(ToneSystem.DTMF, ToneSystem.ZVEI1)
         // n processes made, and taken over: they come up before the runner commits them
-        fun waitFor(n: Int) {
-            val end = System.currentTimeMillis() + 5_000
-            while ((tools.size < n || Radio.toneSignals.runningSystems() == null) && System.currentTimeMillis() < end) Thread.sleep(5)
-            assertEquals(n, tools.size)
-        }
+        fun waitFor(n: Int) = waitTools(tools, n)
         fun allStopped() = synchronized(tools) { tools.all { it.stopped } }
         Radio.toneSignals = ToneSignalRunner { FakeToneTool().also { tools += it } }
         try {
@@ -987,11 +978,7 @@ class RadioFunctionTest {
     @Test fun toneCallSquelchFollowsTheRadio() {
         val before = Radio.toneSignals
         val tools = java.util.Collections.synchronizedList(mutableListOf<FakeToneTool>())
-        fun waitFor(n: Int) {
-            val end = System.currentTimeMillis() + 5_000
-            while ((tools.size < n || Radio.toneSignals.runningSystems() == null) && System.currentTimeMillis() < end) Thread.sleep(5)
-            assertEquals(n, tools.size)
-        }
+        fun waitFor(n: Int) = waitTools(tools, n)
         fun closed() = fake.last("setCallSquelch") as Boolean
         fake.answers["squelchOpen"] = { true }
         fake.answers["scanDetect"] = { floatArrayOf(1f, 1f, 1f, 0f) }  // a carrier
@@ -1046,11 +1033,7 @@ class RadioFunctionTest {
     private fun withCallSquelch(systems: Set<ToneSystem>, code: String, body: (tools: MutableList<FakeToneTool>, waitFor: (Int) -> Unit) -> Unit) {
         val before = Radio.toneSignals
         val tools = java.util.Collections.synchronizedList(mutableListOf<FakeToneTool>())
-        fun waitFor(n: Int) {
-            val end = System.currentTimeMillis() + 5_000
-            while ((tools.size < n || Radio.toneSignals.runningSystems() == null) && System.currentTimeMillis() < end) Thread.sleep(5)
-            assertEquals(n, tools.size)
-        }
+        fun waitFor(n: Int) = waitTools(tools, n)
         var now = 0L  // the runner's clock: moved past its guard after a new channel
         // restarts of an ended multimon-ng (#112) run at once instead of after 1, 3 and 10 s
         Radio.toneSignals = ToneSignalRunner({ now += 1_000; now }, { _, task -> kotlin.concurrent.thread(isDaemon = true) { task() } }) { FakeToneTool().also { tools += it } }
@@ -1071,12 +1054,19 @@ class RadioFunctionTest {
         }
     }
 
-    /** Waits (the signal poll runs every 150 ms) until the call squelch is in [want]. */
+    /** Waits until [n] stand-in tone decoders were made and taken over: they come up before the runner commits them. */
+    private fun waitTools(tools: List<FakeToneTool>, n: Int) {
+        val end = System.currentTimeMillis() + 5_000
+        while ((tools.size < n || Radio.toneSignals.runningSystems() == null) && System.currentTimeMillis() < end) Thread.sleep(5)
+        assertEquals(n, tools.size)
+    }
+
+    /** Waits (the signal poll runs every 150 ms) until the call squelch is in [want] and the engine got it from the poll. */
     private fun waitCall(want: ToneCallState) {
         val end = System.currentTimeMillis() + 3_000
         while (Radio.toneCallState.value != want && System.currentTimeMillis() < end) Thread.sleep(10)
         assertEquals(want, Radio.toneCallState.value)
-        Thread.sleep(200)  // and the engine got it from the poll
+        while (fake.last("setCallSquelch") != (want == ToneCallState.WAITING) && System.currentTimeMillis() < end) Thread.sleep(10)
         assertEquals(want == ToneCallState.WAITING, fake.last("setCallSquelch"))
     }
 
@@ -1236,11 +1226,7 @@ class RadioFunctionTest {
         val before = Radio.toneSignals
         val tools = java.util.Collections.synchronizedList(mutableListOf<FakeToneTool>())
         // n processes made, and taken over: they come up before the runner commits them
-        fun waitFor(n: Int) {
-            val end = System.currentTimeMillis() + 5_000
-            while ((tools.size < n || Radio.toneSignals.runningSystems() == null) && System.currentTimeMillis() < end) Thread.sleep(5)
-            assertEquals(n, tools.size)
-        }
+        fun waitFor(n: Int) = waitTools(tools, n)
         var now = 0L  // the runner's clock: moved past its guard after each new channel
         Radio.toneSignals = ToneSignalRunner({ now }) { FakeToneTool().also { tools += it } }
         try {
@@ -1570,66 +1556,36 @@ class RadioFunctionTest {
         assertEquals(201, seen.toSet().size)
     }
 
-    /** Leaving TETRA while its carrier search is in a step: nothing of the search acts on the next function. */
-    @Test fun tetraSearchStopsWithTheFunction() {
-        start(Function.TETRA)
-        val inStep = java.util.concurrent.CountDownLatch(1)
-        fake.answers["analogTune"] = { a ->
-            if (Looper.myLooper() != Looper.getMainLooper()) { inStep.countDown(); Thread.sleep(300) }
-            a[0]
-        }
-        try {
-            Radio.searchTetra(Radio.tetraFreq.value + 1_000_000)
-            pump(100)
-            inStep.await(1, java.util.concurrent.TimeUnit.SECONDS)
-            start(Function.RADIO)
-            fake.clear()
-            pump(1_000)
-            assertEquals("TETRA decoder started after leaving TETRA", 0, startsOf("setTetraDecoder"))
-            assertEquals("retuned by the search after leaving TETRA", 0, fake.count("analogTune"))
-        } finally { fake.answers.remove("analogTune") }
+    /**
+     * Leaving [f] while its carrier search ([search]) runs: nothing of the search acts on the next
+     * function. It neither retunes nor starts its decoder ([decoder]) again. The search takes each
+     * step on the main thread, so a step runs before the function is left or not at all; the test
+     * waits until the search has tuned a step (it passed before without the search ever running).
+     */
+    private fun searchStopsWithTheFunction(f: Function, decoder: String, search: () -> Unit) {
+        start(f)
+        val tuned = fake.count("analogTune")
+        search()
+        waitFor(2_000) { fake.count("analogTune") > tuned }
+        assertEquals("the search never tuned a step: nothing was tested", true, fake.count("analogTune") > tuned)
+        start(Function.RADIO)
+        fake.clear()
+        pump(1_000)
+        assertEquals("$f decoder started after leaving $f", 0, startsOf(decoder))
+        assertEquals("retuned by the search after leaving $f", 0, fake.count("analogTune"))
     }
 
-    /** Leaving Tetrapol while its carrier search is in a step: the search neither retunes nor starts its decoder again. */
+    @Test fun tetraSearchStopsWithTheFunction() =
+        searchStopsWithTheFunction(Function.TETRA, "setTetraDecoder") { Radio.searchTetra(Radio.tetraFreq.value + 1_000_000) }
+
     @Test fun tetrapolSearchStopsWithTheFunction() {
-        start(Function.TETRAPOL)
-        val inStep = java.util.concurrent.CountDownLatch(1)
-        fake.answers["analogTune"] = { a ->
-            if (Looper.myLooper() != Looper.getMainLooper()) { inStep.countDown(); Thread.sleep(300) }
-            a[0]
-        }
-        try {
-            Radio.searchTetrapol(Radio.tetrapolFreq.value, Radio.tetrapolFreq.value + 1_000_000)
-            pump(100)
-            inStep.await(1, java.util.concurrent.TimeUnit.SECONDS)
-            start(Function.RADIO)
-            fake.clear()
-            pump(1_000)
-            assertEquals("Tetrapol decoder started after leaving Tetrapol", 0, startsOf("setTetrapolDecoder"))
-            assertEquals("retuned by the search after leaving Tetrapol", 0, fake.count("analogTune"))
-            assertEquals(false, Radio.tetrapolSearching.value)
-        } finally { fake.answers.remove("analogTune") }
+        searchStopsWithTheFunction(Function.TETRAPOL, "setTetrapolDecoder") { Radio.searchTetrapol(Radio.tetrapolFreq.value, Radio.tetrapolFreq.value + 1_000_000) }
+        assertEquals(false, Radio.tetrapolSearching.value)
     }
 
-    /** Leaving P25 while its carrier search is in a step: the search neither retunes nor starts its decoder again. */
     @Test fun p25SearchStopsWithTheFunction() {
-        start(Function.P25)
-        val inStep = java.util.concurrent.CountDownLatch(1)
-        fake.answers["analogTune"] = { a ->
-            if (Looper.myLooper() != Looper.getMainLooper()) { inStep.countDown(); Thread.sleep(300) }
-            a[0]
-        }
-        try {
-            Radio.searchP25(Radio.p25Freq.value, Radio.p25Freq.value + 1_000_000)
-            pump(100)
-            inStep.await(1, java.util.concurrent.TimeUnit.SECONDS)
-            start(Function.RADIO)
-            fake.clear()
-            pump(1_000)
-            assertEquals("P25 decoder started after leaving P25", 0, startsOf("setP25Decoder"))
-            assertEquals("retuned by the search after leaving P25", 0, fake.count("analogTune"))
-            assertEquals(false, Radio.p25Searching.value)
-        } finally { fake.answers.remove("analogTune") }
+        searchStopsWithTheFunction(Function.P25, "setP25Decoder") { Radio.searchP25(Radio.p25Freq.value, Radio.p25Freq.value + 1_000_000) }
+        assertEquals(false, Radio.p25Searching.value)
     }
 
     /**
@@ -2015,87 +1971,57 @@ class RadioFunctionTest {
         assertEquals(Function.IDLE, Radio.function.value)
     }
 
-    /** One failing poll round (a decoder throws) does not end the decoder's loop. */
+    /**
+     * One failing poll round (a decoder throws) does not end the loop of [f]: [poll] is asked again.
+     * Waits for that second round, not for a fixed time. [running] checks what the start set,
+     * [left] what leaving for the radio sets back.
+     */
+    private fun pollSurvivesAFailingRound(f: Function, poll: String, running: () -> Unit = {}, left: (() -> Unit)? = null) {
+        var thrown = false
+        fake.answers[poll] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
+        try {
+            start(f)
+            running()
+            waitFor(3_000) { fake.count(poll) >= 2 }
+            assertEquals("$f: polled again after the failed round", true, fake.count(poll) >= 2)
+            if (left != null) { start(Function.RADIO); left() }
+        } finally { fake.answers.remove(poll) }
+    }
+
+    /** No more rounds of [poll] once the function was left. */
+    private fun pollingEnded(poll: String) {
+        val n = fake.count(poll)
+        pump(1_300)
+        assertEquals(n, fake.count(poll))
+    }
+
+    /** The decoders with a poll loop of their own and nothing else to check: TETRA and the Tetrapol and P25 network displays. */
     @Test fun failingPollRoundDoesNotEndTheLoop() {
-        var thrown = false
-        fake.answers["tetraPoll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
-        try {
-            start(Function.TETRA)
-            pump(1_300)
-            assertEquals(true, fake.count("tetraPoll") >= 2)
-        } finally { fake.answers.remove("tetraPoll") }
+        for ((f, poll) in listOf(Function.TETRA to "tetraPoll", Function.TETRAPOL to "tetrapolPoll", Function.P25 to "p25Poll")) {
+            pollSurvivesAFailingRound(f, poll)
+            Radio.stop(); idle()
+        }
     }
 
-    /** The same for the Tetrapol network display: a failing round does not end its loop. */
-    @Test fun failingTetrapolPollRoundDoesNotEndTheLoop() {
-        var thrown = false
-        fake.answers["tetrapolPoll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
-        try {
-            start(Function.TETRAPOL)
-            pump(1_300)
-            assertEquals(true, fake.count("tetrapolPoll") >= 2)
-        } finally { fake.answers.remove("tetrapolPoll") }
-    }
-
-    /** The same for the P25 network display. */
-    @Test fun failingP25PollRoundDoesNotEndTheLoop() {
-        var thrown = false
-        fake.answers["p25Poll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
-        try {
-            start(Function.P25)
-            pump(1_300)
-            assertEquals(true, fake.count("p25Poll") >= 2)
-        } finally { fake.answers.remove("p25Poll") }
-    }
-
-    /** The same for the MPT1327 control channel display; leaving it stops the decoder. */
-    @Test fun failingMpt1327PollRoundDoesNotEndTheLoop() {
-        var thrown = false
-        fake.answers["mpt1327Poll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
-        try {
-            start(Function.MPT1327)
-            assertEquals(true, fake.last("setMpt1327Decoder"))
-            assertEquals(true, fake.last("setAudioMuted"))
-            pump(1_300)
-            assertEquals(true, fake.count("mpt1327Poll") >= 2)
-            start(Function.RADIO)
-            assertEquals(false, fake.last("setMpt1327Decoder"))
-            assertEquals(false, fake.last("setAudioMuted"))
-        } finally { fake.answers.remove("mpt1327Poll") }
-    }
-
-    /** The same for the HDLC 4800 recogniser; leaving it stops it. */
-    @Test fun failingHdlc4800PollRoundDoesNotEndTheLoop() {
-        var thrown = false
-        fake.answers["hdlc4800Poll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
-        try {
-            start(Function.HDLC4800)
-            assertEquals(true, fake.last("setHdlc4800Decoder"))
-            assertEquals(true, fake.last("setAudioMuted"))
-            pump(1_300)
-            assertEquals(true, fake.count("hdlc4800Poll") >= 2)
-            start(Function.RADIO)
-            assertEquals(false, fake.last("setHdlc4800Decoder"))
-            assertEquals(false, fake.last("setAudioMuted"))
-        } finally { fake.answers.remove("hdlc4800Poll") }
+    /** The same for the MPT1327 control channel display and the HDLC 4800 recogniser; leaving them stops the decoder. */
+    @Test fun failingPollRoundOfTheMutedRecognisers() {
+        for ((f, poll, decoder) in listOf(Triple(Function.MPT1327, "mpt1327Poll", "setMpt1327Decoder"), Triple(Function.HDLC4800, "hdlc4800Poll", "setHdlc4800Decoder"))) {
+            pollSurvivesAFailingRound(f, poll, running = {
+                assertEquals("$f", true, fake.last(decoder))
+                assertEquals("$f", true, fake.last("setAudioMuted"))
+            }, left = {
+                assertEquals("$f", false, fake.last(decoder))
+                assertEquals("$f", false, fake.last("setAudioMuted"))
+            })
+            Radio.stop(); idle()
+        }
     }
 
     /** Wireless M-Bus: its own engine mode at 868.7 MHz (the channel 250 kHz above); a failing poll round does not end the loop; leaving it stops polling. */
-    @Test fun wmbusRunsInItsOwnModeAndKeepsPolling() {
-        var thrown = false
-        fake.answers["wmbusPoll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
-        try {
-            start(Function.WMBUS)
-            assertEquals(NativeSdr.MODE_WMBUS, fake.last("setMode"))
-            assertEquals(868_700_000L, fake.last("setHwFrequency"))
-            pump(1_300)
-            assertEquals(true, fake.count("wmbusPoll") >= 2)
-            start(Function.RADIO)
-            val n = fake.count("wmbusPoll")
-            pump(1_300)
-            assertEquals(n, fake.count("wmbusPoll"))
-        } finally { fake.answers.remove("wmbusPoll") }
-    }
+    @Test fun wmbusRunsInItsOwnModeAndKeepsPolling() = pollSurvivesAFailingRound(Function.WMBUS, "wmbusPoll", running = {
+        assertEquals(NativeSdr.MODE_WMBUS, fake.last("setMode"))
+        assertEquals(868_700_000L, fake.last("setHwFrequency"))
+    }, left = { pollingEnded("wmbusPoll") })
 
     /**
      * Wireless M-Bus is never recorded raw: a recording would hold every meter's identity. The
@@ -2125,21 +2051,10 @@ class RadioFunctionTest {
     }
 
     /** Iridium: its own engine mode at 1625.5 MHz; a failing poll round does not end the loop; leaving it stops polling. */
-    @Test fun iridiumRunsInItsOwnModeAndKeepsPolling() {
-        var thrown = false
-        fake.answers["iridiumPoll"] = { if (!thrown) { thrown = true; throw IllegalStateException("bad record") }; ByteArray(0) }
-        try {
-            start(Function.IRIDIUM)
-            assertEquals(NativeSdr.MODE_IRIDIUM, fake.last("setMode"))
-            assertEquals(1_625_500_000L, fake.last("setHwFrequency"))
-            pump(1_300)
-            assertEquals(true, fake.count("iridiumPoll") >= 2)
-            start(Function.RADIO)
-            val n = fake.count("iridiumPoll")
-            pump(1_300)
-            assertEquals(n, fake.count("iridiumPoll"))
-        } finally { fake.answers.remove("iridiumPoll") }
-    }
+    @Test fun iridiumRunsInItsOwnModeAndKeepsPolling() = pollSurvivesAFailingRound(Function.IRIDIUM, "iridiumPoll", running = {
+        assertEquals(NativeSdr.MODE_IRIDIUM, fake.last("setMode"))
+        assertEquals(1_625_500_000L, fake.last("setHwFrequency"))
+    }, left = { pollingEnded("iridiumPoll") })
 
     /**
      * "Fokus": the radio takes the narrow input (240 kS/s) in every mode but WFM, the pager too; the
@@ -2652,6 +2567,14 @@ class RadioFunctionTest {
         assertEquals(null, Radio.FactoryCal.fromJson(null))
     }
 
+    /** #97: the reconnect resets the USB stick only after a failed reopen or right after a recent reconnect, and not endlessly. */
+    @Test fun usbResetLadder() {
+        assertEquals(false, Radio.usbResetDue(initial = true, resetFirst = true, attempt = 5, resets = 0))
+        assertEquals(false, Radio.usbResetDue(initial = false, resetFirst = false, attempt = 1, resets = 0))  // plain reopen first
+        assertEquals(true, Radio.usbResetDue(initial = false, resetFirst = false, attempt = 2, resets = 0))
+        assertEquals(true, Radio.usbResetDue(initial = false, resetFirst = true, attempt = 1, resets = 0))  // failed again soon
+        assertEquals(false, Radio.usbResetDue(initial = false, resetFirst = false, attempt = 9, resets = Radio.MAX_USB_RESETS))
+    }
 }
 
 /**
@@ -2693,13 +2616,4 @@ class FakeEngine {
     fun last(name: String): Any? = synchronized(calls) { calls.lastOrNull { it.name == name }?.args?.firstOrNull() }
 
     fun count(name: String) = synchronized(calls) { calls.count { it.name == name } }
-
-    /** #97: the reconnect resets the USB stick only after a failed reopen or right after a recent reconnect, and not endlessly. */
-    @Test fun usbResetLadder() {
-        assertEquals(false, Radio.usbResetDue(initial = true, resetFirst = true, attempt = 5, resets = 0))
-        assertEquals(false, Radio.usbResetDue(initial = false, resetFirst = false, attempt = 1, resets = 0))  // plain reopen first
-        assertEquals(true, Radio.usbResetDue(initial = false, resetFirst = false, attempt = 2, resets = 0))
-        assertEquals(true, Radio.usbResetDue(initial = false, resetFirst = true, attempt = 1, resets = 0))  // failed again soon
-        assertEquals(false, Radio.usbResetDue(initial = false, resetFirst = false, attempt = 9, resets = Radio.MAX_USB_RESETS))
-    }
 }
