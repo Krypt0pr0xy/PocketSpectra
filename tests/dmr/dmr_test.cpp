@@ -864,8 +864,11 @@ static void voiceQuietTest() {
           played, v.buffered(), (long)v.underruns());
 }
 
-// A retune in the middle of a call: the call ends there (as in the dPMR and NXDN decoders), and
-// the voice that follows on the new channel is a call of its own, not the old one with new IDs.
+// A retune in the middle of a call. To another channel (half the 12.5 kHz spacing or more from
+// where the channel began): the call ends there (as in the other voice decoders), and the voice
+// that follows on the new channel is a call of its own, not the old one with new IDs. Fine tuning
+// (less than that): the call goes on, nothing is cut. Small steps that add up to another channel
+// end it at the step that gets there.
 static void retuneEndsCallTest() {
     std::vector<Frame> sent;
     std::vector<std::vector<int>> slot1, slot2;
@@ -876,22 +879,35 @@ static void retuneEndsCallTest() {
     for (size_t i = 0; i < slot1.size(); i++) slot2.push_back(dataBurst(5, 9, 0, 0, false));
     const std::vector<float> x = discriminator(bsSymbols(slot1, slot2));
     const size_t cut = bsBurstAt(3 + 8);  // in the second superframe
-    Listener l;
-    for (size_t i = 0; i < cut; i += 480) {
-        l.dec.feed(x.data() + i, std::min<size_t>(480, cut - i));
-        for (auto& e : l.dec.poll()) l.h.ev.push_back(e);
+    const int64_t f0 = 433000000;
+    struct Case { const char* name; std::vector<int> steps; bool ends; };
+    for (const Case& c : {Case{"einen Kanal weiter (12,5 kHz)", {12500}, true}, Case{"um den halben Kanalabstand (6,25 kHz)", {-6250}, true},
+                          Case{"Feinabstimmung um 6,249 kHz", {6249}, false}, Case{"Feinabstimmung um 300 Hz und zurück", {-300, 300}, false},
+                          Case{"zwei Schritte von 4 kHz", {4000, 4000}, true}}) {
+        Listener l;
+        l.dec.retuned(f0);
+        for (size_t i = 0; i < cut; i += 480) {
+            l.dec.feed(x.data() + i, std::min<size_t>(480, cut - i));
+            for (auto& e : l.dec.poll()) l.h.ev.push_back(e);
+        }
+        const int startsBefore = l.h.count(DmrDecoder::Event::VoiceStart), endsBefore = l.h.count(DmrDecoder::Event::VoiceEnd);
+        int64_t f = f0;
+        int endsAtRetune = 0, endsAtFirst = 0;
+        for (size_t k = 0; k < c.steps.size(); k++) {
+            l.dec.retuned(f += c.steps[k]);
+            for (auto& e : l.dec.poll()) { l.h.ev.push_back(e); endsAtRetune += e.kind == DmrDecoder::Event::VoiceEnd; }
+            if (k == 0) endsAtFirst = endsAtRetune;
+        }
+        for (size_t i = cut; i < x.size(); i += 480) {
+            l.dec.feed(x.data() + i, std::min<size_t>(480, x.size() - i));
+            for (auto& e : l.dec.poll()) l.h.ev.push_back(e);
+        }
+        const int starts = l.h.count(DmrDecoder::Event::VoiceStart), ends = l.h.count(DmrDecoder::Event::VoiceEnd);
+        const bool atLast = c.steps.size() == 1 || endsAtFirst == 0;  // small steps: not before the one that leaves the channel
+        CHECK(startsBefore == 1 && endsBefore == 0 && endsAtRetune == (c.ends ? 1 : 0) && atLast && starts == (c.ends ? 2 : 1) && ends == (c.ends ? 2 : 1),
+              "Umstimmen im Ruf, %s: davor %d Beginn, %d Ende; beim Umstimmen %d Ende (%d); insgesamt %d Beginn, %d Ende (%s)",
+              c.name, startsBefore, endsBefore, endsAtRetune, c.ends ? 1 : 0, starts, ends, c.ends ? "danach ein eigener Ruf: je 2" : "der Ruf läuft weiter: je 1");
     }
-    const int startsBefore = l.h.count(DmrDecoder::Event::VoiceStart), endsBefore = l.h.count(DmrDecoder::Event::VoiceEnd);
-    l.dec.retuned();
-    int endsAtRetune = 0;
-    for (auto& e : l.dec.poll()) { l.h.ev.push_back(e); endsAtRetune += e.kind == DmrDecoder::Event::VoiceEnd; }
-    for (size_t i = cut; i < x.size(); i += 480) {
-        l.dec.feed(x.data() + i, std::min<size_t>(480, x.size() - i));
-        for (auto& e : l.dec.poll()) l.h.ev.push_back(e);
-    }
-    CHECK(startsBefore == 1 && endsBefore == 0 && endsAtRetune == 1 && l.h.count(DmrDecoder::Event::VoiceStart) == 2 && l.h.count(DmrDecoder::Event::VoiceEnd) == 2,
-          "Umstimmen im Ruf: davor %d Beginn, %d Ende; beim Umstimmen %d Ende (1); danach ein eigener Ruf (%d Beginn, %d Ende insgesamt)",
-          startsBefore, endsBefore, endsAtRetune, l.h.count(DmrDecoder::Event::VoiceStart), l.h.count(DmrDecoder::Event::VoiceEnd));
 }
 
 // ---- Motorola Capacity Plus (feature set ID 10h). The layout is the one SDRTrunk and DSD-FME
@@ -1209,7 +1225,7 @@ static void capacityPlusTest() {
             const size_t cut = bsBurstAt(2) + 1392;  // the first fragment read, the last one begins 31 ms later
             l.dec.feed(sig.data(), cut);
             const int read = l.h.traced(DmrDecoder::Burst::Csbk);
-            l.dec.retuned();
+            l.dec.retuned(12500);
             l.dec.feed(sig.data() + cut, sig.size() - cut);
             DmrDecoder::CapacityPlus cp;
             const bool got = l.dec.capacityPlus(&cp);
@@ -1225,12 +1241,25 @@ static void capacityPlusTest() {
         DmrDecoder::CapacityPlus cp;
         l.dec.feed(x.data(), x.size());
         const bool before = l.dec.capacityPlus(&cp);
-        l.dec.retuned();
+        l.dec.retuned(12500);
         l.dec.feed(one.data(), one.size());
         const bool after = l.dec.capacityPlus(&cp);
         l.dec.feed(one.data(), one.size());
         const bool second = l.dec.capacityPlus(&cp) && cp.rest == 9;
         CHECK(before && !after && second, "neuer Kanal: vorher erkannt %d, nach einer Meldung auf dem neuen Kanal %d, nach zwei %d", before, after, second);
+    }
+    // fine tuning (less than half the channel spacing): the same carrier, the system stays known
+    {
+        Listener l;
+        const auto x = discriminator(bsSymbols({csbkBurst(4, capStatus(7)), idle()}, {csbkBurst(4, capStatus(7)), idle()}));
+        DmrDecoder::CapacityPlus cp;
+        l.dec.retuned(433000000);
+        l.dec.feed(x.data(), x.size());
+        const bool before = l.dec.capacityPlus(&cp);
+        l.dec.retuned(433000000 + 2000);
+        l.dec.feed(x.data(), x.size());
+        const bool after = l.dec.capacityPlus(&cp) && cp.rest == 7 && cp.sightings == 4;
+        CHECK(before && after, "Feinabstimmung um 2 kHz: System vorher erkannt %d, danach weiter bekannt (Ruhekanal 7, 4 Meldungen) %d", before, after);
     }
     // a CSBK of the old channel that is still in the decoder (received, not yet read) when the
     // retune comes does not count on the new one
@@ -1241,7 +1270,7 @@ static void capacityPlusTest() {
         const size_t cut = bsBurstAt(0) + 132 * 10 + 20;  // the whole burst is in, it is read later
         l.dec.feed(x.data(), cut);
         const int readBefore = l.h.traced(DmrDecoder::Burst::Csbk);
-        l.dec.retuned();
+        l.dec.retuned(12500);
         l.dec.feed(x.data() + cut, x.size() - cut);
         const int readAfter = l.h.traced(DmrDecoder::Burst::Csbk);
         l.dec.feed(one.data(), one.size());
@@ -1258,7 +1287,7 @@ static void capacityPlusTest() {
         DmrDecoder::CapacityPlus a, b;
         l.dec.feed(linked.data(), linked.size());
         const bool first = l.dec.capacityPlus(&a) && a.linked && a.site == 9;
-        if (how == 0) l.dec.retuned();
+        if (how == 0) l.dec.retuned(12500);
         else l.dec.skipForTest(31 * 48000);
         l.dec.feed(plain.data(), plain.size());
         const bool second = l.dec.capacityPlus(&b);

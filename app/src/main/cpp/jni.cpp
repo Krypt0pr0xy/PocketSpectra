@@ -95,11 +95,13 @@ std::string field(const std::string& in, const char* seps) {
 }
 }  // namespace
 static Engine& E() { return Engine::get(); }
+static void voiceRetuned(int64_t hz);  // below, with the voice decoders kept in this file
 
 extern "C" {
 
 JNIEXPORT jint JNI_OnLoad(JavaVM*, void*) {
     signal(SIGPIPE, SIG_IGN);  // writing to a closed rtl_433 pipe must not kill the app
+    E().analog.setRetuneSink(voiceRetuned);
     return JNI_VERSION_1_6;
 }
 
@@ -444,6 +446,13 @@ JNIEXPORT jbyteArray JNICALL FN(iridiumPoll)(JNIEnv* env, jobject) {
 // speech goes to the same output as DMR's (voicePcm, then level, 48 kHz and playout buffer)
 static M17Decoder m17Rx;
 static M17Voice m17Voice;  // used only on the processing thread, inside the sink
+// Every frequency change of the receiver (AnalogRx::voiceRetuned, under its lock): the decoders
+// kept here end a call when it is another channel, as the ones inside AnalogRx do
+static void voiceRetuned(int64_t hz) {
+    dstarRx.retuned(hz);
+    ysfRx.retuned(hz);
+    m17Rx.retuned(hz);
+}
 JNIEXPORT void JNICALL FN(setM17Decoder)(JNIEnv*, jobject, jboolean on) {
     E().analog.setSignallingSink(nullptr);  // waits for a feed() in progress
     if (!on) return;

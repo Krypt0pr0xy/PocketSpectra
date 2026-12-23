@@ -3,6 +3,7 @@
 #include "ysf.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstddef>
 #include <cstring>
 
@@ -315,6 +316,19 @@ void YsfDecoder::emit(Event::Kind k) {
     call_.kind = k;
     std::lock_guard<std::mutex> l(mtx_);
     pushOut(call_);
+}
+
+void YsfDecoder::retuned(int64_t hz) {
+    if (std::llabs(hz - tunedHz_) < kChannelHz / 2) return;  // fine tuning: still the same channel
+    tunedHz_ = hz;
+    if (inCall_) {
+        inCall_ = false;
+        emit(Event::End);
+    }
+    // the frames of the old channel still waiting and its best sync so far are not read on the new one
+    pending_.clear();
+    bestEnd_ = -1;
+    bestCorr_ = 0;
 }
 
 std::vector<YsfDecoder::Event> YsfDecoder::poll() {

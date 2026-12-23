@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdlib>
 #include <cstdio>
 #include <cstring>
 
@@ -189,6 +190,16 @@ void M17Decoder::reset() {
     golayTable();
     std::lock_guard<std::mutex> l(mtx_);
     out_.clear();
+}
+
+void M17Decoder::retuned(int64_t hz) {
+    if (std::llabs(hz - tunedHz_) < kChannelHz / 2) return;  // fine tuning: still the same channel
+    tunedHz_ = hz;
+    endCall();
+    // the frames of the old channel still waiting and its best sync so far are not read on the new one
+    pending_.clear();
+    bestEnd_ = -1;
+    bestCorr_ = 0;
 }
 
 std::vector<M17Decoder::Event> M17Decoder::poll() {
