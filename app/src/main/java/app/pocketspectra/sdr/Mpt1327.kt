@@ -54,26 +54,42 @@ class Mpt1327Runner(private val scope: CoroutineScope) {
     private val _stats = MutableStateFlow(Mpt1327Stats())
     val stats: StateFlow<Mpt1327Stats> = _stats
     private var job: Job? = null
+    /**
+     * Which start a poll belongs to. Cancelling the poll loop does not stop a read already in the
+     * engine: without this, its record would land after [stop] and show the channel as locked
+     * again. Changed and compared under [lock] with the state it guards.
+     */
+    private var generation = 0
+    private val lock = Any()
 
     /** Starts the decoder with fresh counts. */
     fun start() {
         stop()
-        _stats.value = Mpt1327Stats()
+        val gen = synchronized(lock) {
+            _stats.value = Mpt1327Stats()
+            ++generation
+        }
         Engine.setMpt1327Decoder(true)
         job = scope.launch {
             while (isActive) {
-                pollRound("MPT1327") { handle(String(Engine.mpt1327Poll(), Charsets.ISO_8859_1)) }
+                pollRound("MPT1327") {
+                    val raw = String(Engine.mpt1327Poll(), Charsets.ISO_8859_1)
+                    synchronized(lock) { if (gen == generation) handle(raw) }
+                }
                 delay(400)
             }
         }
     }
 
-    /** Stops polling; the counts stay on screen, the channel is no longer shown as locked. */
+    /** Stops polling; a read still running is dropped. The counts stay on screen, the channel is no longer shown as locked. */
     fun stop() {
         job?.cancel()
         job = null
         if (Engine.loaded) Engine.setMpt1327Decoder(false)
-        _stats.value = _stats.value.copy(locked = false)
+        synchronized(lock) {
+            generation++
+            _stats.value = _stats.value.copy(locked = false)
+        }
     }
 
     /** One state record from jni.cpp mpt1327Poll (fields separated by 0x1F). */

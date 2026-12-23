@@ -37,11 +37,11 @@ private:
 
     std::mutex mtx_;
     AAudioStream* stream_ = nullptr;
-    int rate_ = 0;
+    std::atomic<int> rate_{0};  // set by start()/stop(), read by the DSP thread (write) and the error callback
     SpscRing<float> ring_;
     std::atomic<float> volume_{1.0f};
     std::atomic<bool> flushReq_{false};
-    bool prebuffering_ = true;
+    std::atomic<bool> prebuffering_{true};  // the audio callback's state, read by write()
     std::atomic<int> bufferMs_{150};
     std::atomic<WavRecorder*> rec_{nullptr};
     int prebufFrames_ = 0, lowFrames_ = 0, highFrames_ = 0;  // derived from bufferMs_ in start()

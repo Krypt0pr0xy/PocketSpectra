@@ -13,19 +13,20 @@ import kotlin.math.min
  *    idle repeater) is skipped; on its second such visit it is locked out as "Störträger". This
  *    is learnt with a manual threshold too (the detector judges modulation either way).
  * With [auto] = false the fixed [manualDb] is used and the threshold learns nothing.
+ * Any thread: the scan asks and learns on its own thread, the user releases carriers on the main one.
  */
 class AutoSquelch(val auto: Boolean, private val manualDb: Float) {
     private var penalty = 0f
     private var lastAdjust = 0L
     private val carrierVisits = HashMap<Long, Int>()
-    var falseAlarms = 0
+    @get:Synchronized var falseAlarms = 0
         private set
 
     /**
      * Threshold in dB above the noise floor. [levelDb] and [spreadDb] describe empty channels:
      * the median channel level and median minus 10 % quantile, measured over channel-wide groups.
      */
-    fun threshold(levelDb: Float, spreadDb: Float, now: Long): Float {
+    @Synchronized fun threshold(levelDb: Float, spreadDb: Float, now: Long): Float {
         if (!auto) return manualDb
         // without false alarms the penalty decays by 0.5 dB every 10 s
         if (penalty > 0 && now - lastAdjust >= DECAY_MS) {
@@ -36,7 +37,7 @@ class AutoSquelch(val auto: Boolean, private val manualDb: Float) {
     }
 
     /** Power said "busy", the detector said "noise". */
-    fun onFalseAlarm(now: Long) {
+    @Synchronized fun onFalseAlarm(now: Long) {
         falseAlarms++
         if (!auto) return
         penalty = min(MAX_PENALTY, penalty + 1f)
@@ -50,7 +51,7 @@ class AutoSquelch(val auto: Boolean, private val manualDb: Float) {
      * End of a listen on [freq]: [unmodulatedMs] = how long it was strong and unmodulated in a row,
      * [modulated] = whether modulation was seen at all.
      */
-    fun onListenEnd(freq: Long, unmodulatedMs: Long, modulated: Boolean): Verdict {
+    @Synchronized fun onListenEnd(freq: Long, unmodulatedMs: Long, modulated: Boolean): Verdict {
         if (modulated) {
             carrierVisits.remove(freq)
             return Verdict.NORMAL
@@ -62,7 +63,7 @@ class AutoSquelch(val auto: Boolean, private val manualDb: Float) {
     }
 
     /** The user released a locked carrier: learn it from scratch. */
-    fun forget(freq: Long) = carrierVisits.remove(freq)
+    @Synchronized fun forget(freq: Long) { carrierVisits.remove(freq) }
 
     companion object {
         const val BASE_DB = 3f

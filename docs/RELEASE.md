@@ -47,7 +47,9 @@ Branch `apk` lag.
    ```
 
    `storeFile` in `keystore.properties` muss dafür ein absoluter Pfad sein. Ohne `KEYSTORE`
-   entsteht eine unsignierte APK, wie F-Droid sie baut.
+   entstehen unsignierte APKs, wie F-Droid sie baut. Sie heißen `PocketSpectra-1.17.0-unsigned.apk`
+   und `PocketSpectra-1.17.0-direct-unsigned.apk`, ihre Prüfsummen stehen in `SHA256SUMS-unsigned`:
+   Ein unsignierter Lauf überschreibt so nie die signierten Dateien derselben Version.
 
    `SHA256SUMS` nennt beide APKs (`PocketSpectra-*.apk`). Ins Release kommt nur die Ausgabe ohne
    Updater; die `-direct.apk` (mit Updater) gehört nicht hinein (Grundsatz 2). Damit `sha256sum -c SHA256SUMS`

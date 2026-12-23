@@ -52,18 +52,22 @@ fun IridiumScreen() {
                 },
             )
         }
-        if (active || st.bursts > 0 || st.other > 0) item { CountsCard(st) }
+        if (active || st.bursts > 0 || st.other > 0) item { CountsCard(st, active) }
     }
 }
 
-/** Recognition and the counts. */
+/** Headline of a counts card: the recognition while the function runs, afterwards that these are the last counts. */
+internal fun countsHeadline(active: Boolean, recognised: Boolean, yes: String, no: String): String =
+    if (!active) tr("Gestoppt") else if (recognised) yes else no
+
+/** Recognition and the counts; after Stop the last counts, without the recognition and the rate. */
 @Composable
-private fun CountsCard(st: IridiumStats) {
+private fun CountsCard(st: IridiumStats, active: Boolean) {
     Surface(color = Surface1, shape = RoundedCornerShape(Corner.L), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(if (st.recognised) tr("Iridium erkannt") else tr("Kein Iridium"), fontSize = Type.Title, fontWeight = FontWeight.SemiBold)
+            Text(countsHeadline(active, st.recognised, tr("Iridium erkannt"), tr("Kein Iridium")), fontSize = Type.Title, fontWeight = FontWeight.SemiBold)
             NetInfoRow(tr("Bursts in Iridium-Form"), "${st.bursts}")
-            NetInfoRow(tr("Bursts pro Sekunde"), fmt("%.2f", st.perSecond))
+            if (active) NetInfoRow(tr("Bursts pro Sekunde"), fmt("%.2f", st.perSecond))
             NetInfoRow(tr("Kanäle"), "${st.channels}")
             st.gridFit?.let { NetInfoRow(tr("Im 90-ms-Rahmen"), "${Math.round(100 * it)} %") }
             st.rasterFit?.let { fit ->

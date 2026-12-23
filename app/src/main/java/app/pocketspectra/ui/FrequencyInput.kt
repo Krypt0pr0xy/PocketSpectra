@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material3.AlertDialog
@@ -145,7 +147,8 @@ fun FrequencyKeypadDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Frequenz eingeben")) },
         text = {
-            Column {
+            // scrolls: a phone held sideways is too low for the display and four rows of keys
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Box(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.M)).background(Surface2).padding(14.dp),
                 ) {
@@ -246,7 +249,7 @@ internal fun parseFrequency(text: String, shift: Int): Long? = runCatching {
         .setScale(0, java.math.RoundingMode.HALF_UP).longValueExact()
 }.getOrNull()
 
-/** "0,01" / "1766" for the range hint. */
-private fun rangeMhz(hz: Long): String =
-    java.math.BigDecimal(hz).movePointLeft(6).stripTrailingZeros().toPlainString().replace('.', ',')
+/** "0,01" / "1766" for the range hint, with the decimal mark of the app language. */
+internal fun rangeMhz(hz: Long): String =
+    app.pocketspectra.data.localDecimal(java.math.BigDecimal(hz).movePointLeft(6).stripTrailingZeros().toPlainString().replace('.', ','))
 
