@@ -564,6 +564,48 @@ static void recordingTests(Engine& e, const char* fifo) {
     unlink(wav.c_str());
 }
 
+// Playback in the radio: the recording's own rate and centre count, not what was set before it.
+static void playbackRadioTest(Engine& e, const char* fifo) {
+    std::string narrowFile = std::string(fifo) + ".n.cu8", wideFile = std::string(fifo) + ".w.cu8";
+    for (auto& p : {narrowFile, wideFile}) {
+        std::vector<uint8_t> z(400000, 127);
+        FILE* f = fopen(p.c_str(), "wb");
+        if (f) { fwrite(z.data(), 1, z.size(), f); fclose(f); }
+    }
+    // the stick, whole band, at 100 MHz: the spectrum is tagged there
+    CHECK(e.open(stickFd()) > 0, "play radio: open");
+    e.setAnalogNarrow(false, false);
+    e.setMode(Mode::Analog);
+    e.analog.setDemod(Demod::NFM, 12500);
+    e.analogTune(100000000);
+    std::this_thread::sleep_for(milliseconds(300));
+    const int64_t stick = e.spectrum.currentCenter();
+    // a recording made with Fokus (240 kS/s) in another band, played with Fokus off
+    CHECK(e.openFile(narrowFile, AnalogRx::kNarrowRate, 145000000) == 0, "play radio: narrow recording opened");
+    e.setMode(Mode::Analog);
+    e.analogTune(145050000);
+    std::this_thread::sleep_for(milliseconds(500));
+    CHECK(e.sampleRate() == (uint32_t)AnalogRx::kNarrowRate, "play radio: a 240 kS/s recording runs at its rate with Fokus off (%u S/s)", e.sampleRate());
+    CHECK(stick != 145000000 && e.spectrum.currentCenter() == 145000000,
+          "play radio: the spectrum is tagged with the recording's centre (%lld, the stick before: %lld)", (long long)e.spectrum.currentCenter(), (long long)stick);
+    e.close();
+    // and one made without it, played with Fokus on
+    e.setAnalogNarrow(true, false);
+    CHECK(e.openFile(wideFile, AnalogRx::kInputRate, 145000000) == 0, "play radio: wide recording opened");
+    e.setMode(Mode::Analog);
+    e.analogTune(145050000);
+    CHECK(e.sampleRate() == (uint32_t)AnalogRx::kInputRate, "play radio: a 1.92 MS/s recording runs at its rate with Fokus on (%u S/s)", e.sampleRate());
+    e.close();
+    // back on the stick the setting counts again
+    CHECK(e.open(stickFd()) > 0, "play radio: stick again");
+    e.setMode(Mode::Analog);
+    CHECK(e.sampleRate() == (uint32_t)AnalogRx::kNarrowRate, "play radio: the stick takes the narrow input again (%u S/s)", e.sampleRate());
+    e.close();
+    e.setAnalogNarrow(false, false);
+    unlink(narrowFile.c_str());
+    unlink(wideFile.c_str());
+}
+
 // Raw recording while the storage stalls: the ring fills up and blocks are dropped. What is written
 // must stay whole I/Q pairs (I bytes even, Q bytes odd here), otherwise the rest of the file has I and
 // Q swapped. The stall is a FIFO whose reader does not read until all blocks were handed over.
@@ -1089,6 +1131,7 @@ int main(int argc, char** argv) {
 
     // 8) recordings and playback
     recordingTests(e, fifo);
+    playbackRadioTest(e, fifo);
     wmbusCloseTest(e);
     stalledRecordingTest(fifo);
     wavPositionUnknownTest(fifo);
