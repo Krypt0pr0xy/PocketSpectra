@@ -318,13 +318,9 @@ for t in $TESTS; do
     wmbus)
       D=$(stage wmbus dsp.h dsp.cpp wmbus.h wmbus.cpp common.h)
       cp $T/wmbus/wmbus_tx.h $T/wmbus/wmbus_test.cpp $T/wmbus/wmbus_file.cpp $T/packet/packet_tx.h $T/mpt1327/mpt1327_tx.h $D/
-      # the tables with the plain build; every part once more, short ("quick"), with the sanitizers,
-      # which take about three times as long
-      g++ -O2 -std=c++17 -I$D -o $D/t $D/wmbus_test.cpp $D/wmbus.cpp $D/dsp.cpp -pthread
-      g++ $ASAN -std=c++17 -I$D -o $D/ta $D/wmbus_test.cpp $D/wmbus.cpp $D/dsp.cpp -pthread
+      g++ $ASAN -std=c++17 -I$D -o $D/t $D/wmbus_test.cpp $D/wmbus.cpp $D/dsp.cpp -pthread
       g++ -O2 -std=c++17 -I$D -o $D/wmbus_file $D/wmbus_file.cpp $D/wmbus.cpp $D/dsp.cpp -pthread
-      $D/t
-      echo "mit AddressSanitizer und UndefinedBehaviorSanitizer (kurz):"; $D/ta quick ;;
+      $D/t ;;
     iridium)
       D=$(stage iridium dsp.h dsp.cpp iridium.h iridium.cpp common.h)
       cp $T/iridium/iridium_tx.h $T/iridium/iridium_test.cpp $T/iridium/iridium_file.cpp $D/
