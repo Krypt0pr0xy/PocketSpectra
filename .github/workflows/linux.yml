@@ -1,13 +1,25 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Linux edition (docs/LINUX.md): a .deb and an Arch package (.pkg.tar.zst, CachyOS and other Arch
 # derivatives) for amd64 (PC) and arm64 (Raspberry Pi), built by
 # scripts/build-linux.sh in Debian 12 so it also runs there and on Raspberry Pi OS (glibc 2.36).
-# A release tag attaches both packages to its GitHub release; on demand (workflow_dispatch) they are
-# only kept as artifacts of the run.
+# A release tag attaches both packages to its GitHub release; on demand (workflow_dispatch) and for a
+# pull request that changes the packaging (the paths below) they are only kept as artifacts of the
+# run, so the first run of a change is not the release. Shared code is compiled for Linux by the
+# job "desktop" of ci.yml on every pull request.
 # Actions are pinned to commits (the tag is in the comment); update both together.
 name: Linux
 on:
   push:
     tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/linux.yml
+      - scripts/build-linux.sh
+      - scripts/pack-arch.sh
+      - scripts/linux-copyright.pl
+      - app/src/main/assets/licenses.json
+      - desktop/build.gradle.kts
+      - desktop/native/**
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,7 +29,9 @@ jobs:
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
-    container: debian:bookworm
+    # Debian 12 by digest (the list for both architectures), so the same commit is built in the same
+    # system. For Debian's updates take the digest "docker pull debian:bookworm" prints.
+    container: debian:bookworm@sha256:b67460dbc208490b4a9bc304fbf64bdbba683ac535343686e2fe5639eeffd9e6
     timeout-minutes: 60
     steps:
       - name: Werkzeuge
@@ -47,6 +61,13 @@ jobs:
             [ $i = 3 ] && exit 1
             echo "Download fehlgeschlagen (Versuch $i), neuer Versuch in $((i * 60)) s"; sleep $((i * 60))
           done
+      # which Java built the package and which runtime jlink put into it (also in the package:
+      # /usr/share/doc/pocketspectra/copyright)
+      - name: Java-Laufzeit
+        run: |
+          java -version
+          cat "$JAVA_HOME/release"
+          cat desktop/build/compose/binaries/main/app/pocketspectra/lib/runtime/release
       - name: Paket prüfen
         run: |
           dpkg-deb --info build/linux/*.deb
@@ -56,6 +77,16 @@ jobs:
               usr/share/doc/pocketspectra/LICENSES/GPL-3.0-or-later.txt usr/share/doc/pocketspectra/notices/; do
             dpkg-deb --contents build/linux/*.deb | grep -F -m1 "$f" || { echo "fehlt im Paket: $f"; exit 1; }
           done
+      # Not for a release tag (a mirror that does not answer must not stop the release): the package
+      # installs with its Depends alone, and every library its programs link is there then.
+      - name: Probeinstallation
+        if: github.event_name != 'push'
+        run: |
+          apt-get install -y -qq --no-install-recommends ./build/linux/*.deb >/dev/null
+          # libjvm.so is found by the launcher, not by the system's search path
+          missing=$(for f in /usr/lib/pocketspectra/*.so /opt/pocketspectra/lib/app/*.so /opt/pocketspectra/lib/runtime/lib/*.so; do
+            ldd "$f" 2>&1 | grep 'not found' | grep -v 'libjvm\.so' | sed "s|^|$f:|"; done; true)
+          [ -z "$missing" ] || { echo "Depends unvollständig:"; echo "$missing"; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deb-${{ matrix.runner }}
