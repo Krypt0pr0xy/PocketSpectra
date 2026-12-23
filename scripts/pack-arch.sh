@@ -5,7 +5,8 @@
 # .PKGINFO, .MTREE and .INSTALL in front of the files, compressed with zstd.
 # Usage: scripts/pack-arch.sh <staged tree> <version> <deb arch> <output dir>
 # Needs: bsdtar (libarchive-tools) and zstd. Output: pocketspectra-<version>-1-<arch>.pkg.tar.zst
-set -e
+# pipefail: a failed bsdtar must not leave a truncated package behind a zstd that ended well
+set -eo pipefail
 SRC=$1 VERSION=$2 DEBARCH=$3 OUT=$4
 case "$DEBARCH" in amd64) ARCH=x86_64 ;; arm64) ARCH=aarch64 ;; *) echo "Architektur $DEBARCH?"; exit 1 ;; esac
 W=$(mktemp -d); trap 'rm -rf "${W:?}"' EXIT
@@ -51,5 +52,5 @@ LANG=C bsdtar -czf .MTREE --format=mtree \
 PKG=$OUT/pocketspectra-$VERSION-1-$ARCH.pkg.tar.zst
 rm -f "$PKG"
 LANG=C bsdtar -cf - --uid 0 --gid 0 --uname root --gname root .MTREE .PKGINFO .INSTALL \
-  $(ls -A | grep -v '^\.\(PKGINFO\|INSTALL\|MTREE\)$') | zstd -q -19 -T0 -o "$PKG"
+  $(ls -A | grep -v '^\.\(PKGINFO\|INSTALL\|MTREE\)$') | zstd -q -19 -T0 -o "$PKG" || { rm -f "$PKG"; exit 1; }
 echo "  $PKG ($(du -h --apparent-size "$PKG" | cut -f1))"
