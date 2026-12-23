@@ -1,0 +1,150 @@
+#1768
+en {0} – reconnecting automatically (attempt {1}) …
+es {0} – reconectando automáticamente (intento {1}) …
+fr {0} – reconnexion automatique (tentative {1}) …
+pt {0} – reconectando automaticamente (tentativa {1}) …
+zh {0} – 正在自动重新连接（第 {1} 次尝试）…
+#1769
+en {0} – reconnecting automatically …
+es {0} – reconectando automáticamente …
+fr {0} – reconnexion automatique …
+pt {0} – reconectando automaticamente …
+zh {0} – 正在自动重新连接 …
+#1770
+en General
+es General
+fr Général
+pt Geral
+zh 常规
+#1771
+en EMERGENCY (AIS-SART)
+es EMERGENCIA (AIS-SART)
+fr URGENCE (AIS-SART)
+pt EMERGÊNCIA (AIS-SART)
+zh 紧急情况（AIS-SART）
+#1772
+en not a WAV file
+es no es un archivo WAV
+fr pas un fichier WAV
+pt não é um arquivo WAV
+zh 不是 WAV 文件
+#1773
+en WAV header incomplete
+es cabecera WAV incompleta
+fr en-tête WAV incomplet
+pt cabeçalho WAV incompleto
+zh WAV 文件头不完整
+#1774
+en WAV sample rate or channel count implausible
+es frecuencia de muestreo o número de canales WAV no plausibles
+fr fréquence d’échantillonnage ou nombre de canaux WAV invraisemblables
+pt taxa de amostragem ou número de canais WAV implausíveis
+zh WAV 采样率或声道数不合理
+#1775
+en format not supported ({0} bit)
+es formato no compatible ({0} bits)
+fr format non pris en charge ({0} bits)
+pt formato não suportado ({0} bits)
+zh 不支持的格式（{0} 位）
+#1776
+en Delete calibration?
+es ¿Borrar la calibración?
+fr Supprimer le calibrage ?
+pt Apagar a calibração?
+zh 删除校准？
+#1777
+en A new measurement takes about 5 minutes and needs the 50 Ω terminator.
+es Una nueva medición dura unos 5 minutos y necesita la carga de 50 Ω.
+fr Une nouvelle mesure dure environ 5 minutes et demande la charge 50 Ω.
+pt Uma nova medição leva cerca de 5 minutos e precisa da carga de 50 Ω.
+zh 重新测量约需 5 分钟，并需要 50 Ω 终端。
+#1778
+en Delete channel?
+es ¿Borrar el canal?
+fr Supprimer le canal ?
+pt Excluir o canal?
+zh 删除频道？
+#1779
+en Reads only the control channel broadcasts. No grants, IDs, keys or voice. The list is not stored; what has not been heard for 30 minutes disappears.
+es Lee solo las difusiones del canal de control. Sin asignaciones, identificadores, claves ni voz. La lista no se guarda; lo que no se oye durante 30 minutos desaparece.
+fr Lit seulement les diffusions du canal de contrôle. Ni attributions, identifiants, clés ni voix. La liste n’est pas enregistrée ; ce qui n’a pas été entendu depuis 30 minutes disparaît.
+pt Lê só as difusões do canal de controle. Sem atribuições, IDs, chaves ou voz. A lista não é salva; o que não é ouvido por 30 minutos desaparece.
+zh 只读取控制信道的广播。不解码分配、标识、密钥或语音。列表不会保存；30 分钟未收到的条目会消失。
+#1780
+en Signal {0} dB · {1}
+es Señal {0} dB · {1}
+fr Signal {0} dB · {1}
+pt Sinal {0} dB · {1}
+zh 信号 {0} dB · {1}
+#1781
+en Page
+es Mensaje
+fr Message
+pt Mensagem
+zh 条寻呼
+#1782
+en Pages
+es Mensajes
+fr Messages
+pt Mensagens
+zh 条寻呼
+#1783
+en SW stick
+es stick OC
+fr clé OC
+pt stick OC
+zh 短波接收器
+#1784
+en With the bookmark you store the current frequency together with the modulation.
+es Con el marcador guardas la frecuencia actual junto con la modulación.
+fr Avec le signet, vous enregistrez la fréquence actuelle avec la modulation.
+pt Com o marcador você salva a frequência atual junto com a modulação.
+zh 点书签保存当前频率及调制方式。
+#1785
+en Your stick is off by approx. {0} ppm ({1}). Apply the correction?
+es Tu stick se desvía aprox. {0} ppm ({1}). ¿Aplicar la corrección?
+fr Ta clé est décalée d’env. {0} ppm ({1}). Appliquer la correction ?
+pt Seu stick está desviado aprox. {0} ppm ({1}). Aplicar a correção?
+zh 你的接收棒偏差约 {0} ppm（{1}）。应用校正？
+#1786
+en Station
+es Emisora
+fr Station
+pt Estação
+zh 电台
+#1787
+en Station time {0}
+es Hora de la emisora {0}
+fr Heure de la station {0}
+pt Hora da estação {0}
+zh 电台时间 {0}
+#1788
+en {0} incl. favourites. A new scan only adds to the list.
+es {0} incl. favoritos. Una nueva búsqueda solo amplía la lista.
+fr {0}, favoris compris. Une nouvelle recherche ne fait que compléter la liste.
+pt {0} incl. favoritos. Uma nova busca só amplia a lista.
+zh {0}（含收藏）。重新搜索只会补充列表。
+#1789
+en The stored list ({0}) and the favourites will be removed. A new scan is needed afterwards.
+es Se eliminarán la lista guardada ({0}) y los favoritos. Después hará falta una nueva búsqueda.
+fr La liste enregistrée ({0}) et les favoris seront supprimés. Une nouvelle recherche sera ensuite nécessaire.
+pt A lista salva ({0}) e os favoritos serão removidos. Depois será preciso uma nova busca.
+zh 将删除已保存的列表（{0}）和收藏。之后需要重新搜索。
+#1790
+en Reads only the system information on the broadcast channel. No groups, addresses or calls. The list is not stored; what has not been heard for 30 minutes disappears.
+es Lee solo la información del sistema del canal de difusión. Sin grupos, direcciones ni llamadas. La lista no se guarda; lo que no se oye durante 30 minutos desaparece.
+fr Lit seulement l’information système du canal de diffusion. Ni groupes, ni adresses, ni appels. La liste n’est pas enregistrée ; ce qui n’a pas été entendu depuis 30 minutes disparaît.
+pt Lê só a informação do sistema do canal de difusão. Sem grupos, endereços ou chamadas. A lista não é salva; o que não é ouvido por 30 minutos desaparece.
+zh 只读取广播信道的系统信息。不解码组、地址或通话。列表不会保存；30 分钟未收到的条目会消失。
+#1791
+en Another entry already has this name.
+es Otra entrada ya tiene este nombre.
+fr Une autre entrée porte déjà ce nom.
+pt Outra entrada já tem este nome.
+zh 已有其他条目使用此名称。
+#1792
+en Delete entry?
+es ¿Borrar la entrada?
+fr Supprimer l’entrée ?
+pt Excluir a entrada?
+zh 删除条目？

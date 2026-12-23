@@ -90,18 +90,18 @@ es Reconectar
 fr Reconnecter
 pt Reconectar
 zh 重新连接
-@ {0} – verbinde automatisch neu
-en {0} – reconnecting automatically
-es {0} – reconectando automáticamente
-fr {0} – reconnexion automatique
-pt {0} – reconectando automaticamente
-zh {0} – 正在自动重新连接
-@  (Versuch {0})
-en  (attempt {0})
-es  (intento {0})
-fr  (tentative {0})
-pt  (tentativa {0})
-zh （第 {0} 次尝试）
+@ {0} – verbinde automatisch neu (Versuch {1}) …
+en {0} – reconnecting automatically (attempt {1}) …
+es {0} – reconectando automáticamente (intento {1}) …
+fr {0} – reconnexion automatique (tentative {1}) …
+pt {0} – reconectando automaticamente (tentativa {1}) …
+zh {0} – 正在自动重新连接（第 {1} 次尝试）…
+@ {0} – verbinde automatisch neu …
+en {0} – reconnecting automatically …
+es {0} – reconectando automáticamente …
+fr {0} – reconnexion automatique …
+pt {0} – reconectando automaticamente …
+zh {0} – 正在自动重新连接 …
 @ Wiedergabe der Aufnahme „{0}“ ({1} %) statt des Sticks.
 en Playing the recording “{0}” ({1} %) instead of the stick.
 es Reproduciendo la grabación «{0}» ({1} %) en lugar del stick.
@@ -924,6 +924,18 @@ es Radioaficionados BLU
 fr Radioamateur BLU
 pt Radioamador SSB
 zh 业余无线电单边带
+@ Allgemein
+en General
+es General
+fr Général
+pt Geral
+zh 常规
+@ Scanner-Funde
+en Scanner finds
+es Hallazgos del escáner
+fr Trouvailles du scanner
+pt Achados do scanner
+zh 扫描结果
 @ Auto
 en Auto
 es Auto
@@ -1503,6 +1515,12 @@ es navegando a vela
 fr en route à la voile
 pt navegando a vela
 zh 帆航中
+@ NOTFALL (AIS-SART)
+en EMERGENCY (AIS-SART)
+es EMERGENCIA (AIS-SART)
+fr URGENCE (AIS-SART)
+pt EMERGÊNCIA (AIS-SART)
+zh 紧急情况（AIS-SART）
 @ Küstenstation
 en Coast station
 es Estación costera
@@ -1911,6 +1929,30 @@ es Archivo no legible: {0}
 fr Fichier illisible : {0}
 pt Arquivo ilegível: {0}
 zh 文件无法读取：{0}
+@ keine WAV-Datei
+en not a WAV file
+es no es un archivo WAV
+fr pas un fichier WAV
+pt não é um arquivo WAV
+zh 不是 WAV 文件
+@ WAV-Kopf unvollständig
+en WAV header incomplete
+es cabecera WAV incompleta
+fr en-tête WAV incomplet
+pt cabeçalho WAV incompleto
+zh WAV 文件头不完整
+@ WAV-Abtastrate oder Kanalzahl unplausibel
+en WAV sample rate or channel count implausible
+es frecuencia de muestreo o número de canales WAV no plausibles
+fr fréquence d’échantillonnage ou nombre de canaux WAV invraisemblables
+pt taxa de amostragem ou número de canais WAV implausíveis
+zh WAV 采样率或声道数不合理
+@ Format nicht unterstützt ({0} Bit)
+en format not supported ({0} bit)
+es formato no compatible ({0} bits)
+fr format non pris en charge ({0} bits)
+pt formato não suportado ({0} bits)
+zh 不支持的格式（{0} 位）
 @ Pakete
 en Packets
 es Paquetes
@@ -4893,6 +4935,18 @@ es Borrar calibración
 fr Supprimer le calibrage
 pt Apagar calibração
 zh 删除校准
+@ Abgleich löschen?
+en Delete calibration?
+es ¿Borrar la calibración?
+fr Supprimer le calibrage ?
+pt Apagar a calibração?
+zh 删除校准？
+@ Eine neue Messung dauert etwa 5 Minuten und braucht den 50-Ω-Abschluss.
+en A new measurement takes about 5 minutes and needs the 50 Ω terminator.
+es Una nueva medición dura unos 5 minutos y necesita la carga de 50 Ω.
+fr Une nouvelle mesure dure environ 5 minutes et demande la charge 50 Ω.
+pt Uma nova medição leva cerca de 5 minutos e precisa da carga de 50 Ω.
+zh 重新测量约需 5 分钟，并需要 50 Ω 终端。
 @ Werksabgleich starten?
 en Start factory calibration?
 es ¿Iniciar calibración de fábrica?
@@ -5577,6 +5631,12 @@ es Guardar canal
 fr Enregistrer le canal
 pt Salvar canal
 zh 保存频道
+@ Kanal löschen?
+en Delete channel?
+es ¿Borrar el canal?
+fr Supprimer le canal ?
+pt Excluir o canal?
+zh 删除频道？
 @ Gruppe
 en Group
 es Grupo
@@ -6111,12 +6171,12 @@ es Inicia la recepción, introduce un rango y toca «Buscar».
 fr Démarrez la réception, saisissez une plage et touchez « Chercher ».
 pt Inicie a recepção, digite uma faixa e toque em “Buscar”.
 zh 开始接收，输入范围并点击“搜索”。
-@ Liest nur die Rundsendungen des Steuerkanals. Keine Zuteilungen, Kennungen, Schlüssel oder Sprache; die Liste gilt bis zum Schließen.
-en Reads only the control channel broadcasts. No grants, IDs, keys or voice; the list lasts until the app closes.
-es Lee solo las difusiones del canal de control. Sin asignaciones, identificadores, claves ni voz; la lista dura hasta cerrar la app.
-fr Lit seulement les diffusions du canal de contrôle. Ni attributions, identifiants, clés ni voix ; la liste dure jusqu’à la fermeture.
-pt Lê só as difusões do canal de controle. Sem atribuições, IDs, chaves ou voz; a lista vale até fechar o app.
-zh 只读取控制信道的广播。不解码分配、标识、密钥或语音；列表保留到关闭应用。
+@ Liest nur die Rundsendungen des Steuerkanals. Keine Zuteilungen, Kennungen, Schlüssel oder Sprache. Die Liste wird nicht gespeichert; was 30 Minuten nicht gehört wurde, verschwindet.
+en Reads only the control channel broadcasts. No grants, IDs, keys or voice. The list is not stored; what has not been heard for 30 minutes disappears.
+es Lee solo las difusiones del canal de control. Sin asignaciones, identificadores, claves ni voz. La lista no se guarda; lo que no se oye durante 30 minutos desaparece.
+fr Lit seulement les diffusions du canal de contrôle. Ni attributions, identifiants, clés ni voix. La liste n’est pas enregistrée ; ce qui n’a pas été entendu depuis 30 minutes disparaît.
+pt Lê só as difusões do canal de controle. Sem atribuições, IDs, chaves ou voz. A lista não é salva; o que não é ouvido por 30 minutos desaparece.
+zh 只读取控制信道的广播。不解码分配、标识、密钥或语音。列表不会保存；30 分钟未收到的条目会消失。
 @ Netzzugangscode (NAC)
 en Network access code (NAC)
 es Código de acceso a la red (NAC)
@@ -6234,12 +6294,24 @@ es Decodificar
 fr Décoder
 pt Decodificar
 zh 解码
-@ Signal %.0f dB · %d Funkrufe
-en Signal %.0f dB · %d pages
-es Señal %.0f dB · %d mensajes
-fr Signal %.0f dB · %d messages
-pt Sinal %.0f dB · %d mensagens
-zh 信号 %.0f dB · %d 条寻呼
+@ Signal {0} dB · {1}
+en Signal {0} dB · {1}
+es Señal {0} dB · {1}
+fr Signal {0} dB · {1}
+pt Sinal {0} dB · {1}
+zh 信号 {0} dB · {1}
+@ Funkruf||einer
+en Page
+es Mensaje
+fr Message
+pt Mensagem
+zh 条寻呼
+@ Funkrufe
+en Pages
+es Mensajes
+fr Messages
+pt Mensagens
+zh 条寻呼
 @ Bekannte Kanäle
 en Known channels
 es Canales conocidos
@@ -6420,12 +6492,12 @@ es Reducción de ruido
 fr Réduction du bruit
 pt Redução de ruído
 zh 降噪
-@  · KW-Stick
-en  · SW stick
-es  · stick OC
-fr  · clé OC
-pt  · stick OC
-zh  · 短波接收器
+@ KW-Stick
+en SW stick
+es stick OC
+fr clé OC
+pt stick OC
+zh 短波接收器
 @ Eigene Einträge: Extras → Schnellwahl
 en Your own entries: Extras → Quick select
 es Entradas propias: Extras → Selección rápida
@@ -6438,30 +6510,42 @@ es Gestionar todo
 fr Tout gérer
 pt Gerenciar tudo
 zh 全部管理
-@ Mit dem Stern speicherst du die aktuelle Frequenz samt Modulation.
-en With the star you store the current frequency together with the modulation.
-es Con la estrella guardas la frecuencia actual junto con la modulación.
-fr Avec l’étoile, vous enregistrez la fréquence actuelle avec la modulation.
-pt Com a estrela você salva a frequência atual junto com a modulação.
-zh 点星标保存当前频率及调制方式。
+@ Mit dem Lesezeichen speicherst du die aktuelle Frequenz samt Modulation.
+en With the bookmark you store the current frequency together with the modulation.
+es Con el marcador guardas la frecuencia actual junto con la modulación.
+fr Avec le signet, vous enregistrez la fréquence actuelle avec la modulation.
+pt Com o marcador você salva a frequência atual junto com a modulação.
+zh 点书签保存当前频率及调制方式。
 @ Schritt {0}
 en Step {0}
 es Paso {0}
 fr Pas {0}
 pt Passo {0}
 zh 步进 {0}
-@ Dein Stick liegt ca. {0} ppm daneben ({1} Sender). Korrektur übernehmen?
-en Your stick is off by approx. {0} ppm ({1} stations). Apply the correction?
-es Tu stick se desvía aprox. {0} ppm ({1} emisoras). ¿Aplicar la corrección?
-fr Ta clé est décalée d’env. {0} ppm ({1} stations). Appliquer la correction ?
-pt Seu stick está desviado aprox. {0} ppm ({1} emissoras). Aplicar a correção?
-zh 你的接收棒偏差约 {0} ppm（{1} 个电台）。应用校正？
+@ Dein Stick liegt ca. {0} ppm daneben ({1}). Korrektur übernehmen?
+en Your stick is off by approx. {0} ppm ({1}). Apply the correction?
+es Tu stick se desvía aprox. {0} ppm ({1}). ¿Aplicar la corrección?
+fr Ta clé est décalée d’env. {0} ppm ({1}). Appliquer la correction ?
+pt Seu stick está desviado aprox. {0} ppm ({1}). Aplicar a correção?
+zh 你的接收棒偏差约 {0} ppm（{1}）。应用校正？
 @ Nein danke
 en No thanks
 es No, gracias
 fr Non merci
 pt Não, obrigado
 zh 不用了
+@ Sender||einer
+en Station
+es Emisora
+fr Station
+pt Estação
+zh 电台
+@ Sender
+en Stations
+es Emisoras
+fr Stations
+pt Estações
+zh 电台
 @ Leicht
 en Light
 es Suave
@@ -6667,12 +6751,12 @@ es TRÁFICO
 fr TRAFIC
 pt TRÂNSITO
 zh 交通
-@ Senderzeit 
-en Station time 
-es Hora de la emisora 
-fr Heure de la station 
-pt Hora da estação 
-zh 电台时间 
+@ Senderzeit {0}
+en Station time {0}
+es Hora de la emisora {0}
+fr Heure de la station {0}
+pt Hora da estação {0}
+zh 电台时间 {0}
 @ Aufnehmen
 en Record
 es Grabar
@@ -6853,12 +6937,6 @@ es En pausa: la recepción sigue, el texto nuevo aparece con «Reanudar».
 fr En pause : la réception continue, le nouveau texte apparaît avec « Reprendre ».
 pt Em pausa: a recepção continua, o texto novo aparece com “Retomar”.
 zh 已暂停：接收继续进行，点“继续”后显示新文本。
-@ Sender
-en Stations
-es Emisoras
-fr Stations
-pt Estações
-zh 电台
 @ Deutscher Wetterdienst (50 Baud)
 en German weather service DWD (50 baud)
 es Servicio meteorológico alemán DWD (50 baudios)
@@ -7762,24 +7840,24 @@ es Lista de emisoras DAB+
 fr Liste des stations DAB+
 pt Lista de estações DAB+
 zh DAB+ 电台列表
-@ {0} Sender inkl. Favoriten. Ein neuer Suchlauf ergänzt die Liste nur.
-en {0} stations incl. favourites. A new scan only adds to the list.
-es {0} emisoras incl. favoritos. Una nueva búsqueda solo amplía la lista.
-fr {0} stations, favoris compris. Une nouvelle recherche ne fait que compléter la liste.
-pt {0} estações incl. favoritos. Uma nova busca só amplia a lista.
-zh {0} 个电台（含收藏）。重新搜索只会补充列表。
+@ {0} inkl. Favoriten. Ein neuer Suchlauf ergänzt die Liste nur.
+en {0} incl. favourites. A new scan only adds to the list.
+es {0} incl. favoritos. Una nueva búsqueda solo amplía la lista.
+fr {0}, favoris compris. Une nouvelle recherche ne fait que compléter la liste.
+pt {0} incl. favoritos. Uma nova busca só amplia a lista.
+zh {0}（含收藏）。重新搜索只会补充列表。
 @ DAB+-Senderliste löschen?
 en Delete DAB+ station list?
 es ¿Borrar la lista de emisoras DAB+?
 fr Supprimer la liste des stations DAB+ ?
 pt Excluir a lista de estações DAB+?
 zh 删除 DAB+ 电台列表？
-@ Alle {0} gespeicherten Sender und Favoriten werden entfernt. Danach ist ein neuer Suchlauf nötig.
-en All {0} stored stations and favourites will be removed. A new scan is needed afterwards.
-es Se eliminarán las {0} emisoras guardadas y los favoritos. Después hará falta una nueva búsqueda.
-fr Les {0} stations enregistrées et les favoris seront supprimés. Une nouvelle recherche sera ensuite nécessaire.
-pt Todas as {0} estações salvas e os favoritos serão removidos. Depois será preciso uma nova busca.
-zh 将删除全部 {0} 个已保存电台和收藏。之后需要重新搜索。
+@ Die gespeicherte Liste ({0}) und die Favoriten werden entfernt. Danach ist ein neuer Suchlauf nötig.
+en The stored list ({0}) and the favourites will be removed. A new scan is needed afterwards.
+es Se eliminarán la lista guardada ({0}) y los favoritos. Después hará falta una nueva búsqueda.
+fr La liste enregistrée ({0}) et les favoris seront supprimés. Une nouvelle recherche sera ensuite nécessaire.
+pt A lista salva ({0}) e os favoritos serão removidos. Depois será preciso uma nova busca.
+zh 将删除已保存的列表（{0}）和收藏。之后需要重新搜索。
 @ Darstellung
 en Appearance
 es Apariencia
@@ -8737,12 +8815,12 @@ es Celda {0}/{1}
 fr Cellule {0}/{1}
 pt Célula {0}/{1}
 zh 小区 {0}/{1}
-@ Liest nur die Systeminformation des Rundsendekanals. Keine Gruppen, Adressen oder Gespräche; die Liste gilt bis zum Schließen.
-en Reads only the system information on the broadcast channel. No groups, addresses or calls; the list lasts until the app closes.
-es Lee solo la información del sistema del canal de difusión. Sin grupos, direcciones ni llamadas; la lista dura hasta cerrar la app.
-fr Lit seulement l’information système du canal de diffusion. Ni groupes, ni adresses, ni appels ; la liste dure jusqu’à la fermeture.
-pt Lê só a informação do sistema do canal de difusão. Sem grupos, endereços ou chamadas; a lista vale até fechar o app.
-zh 只读取广播信道的系统信息。不解码组、地址或通话；列表保留到关闭应用。
+@ Liest nur die Systeminformation des Rundsendekanals. Keine Gruppen, Adressen oder Gespräche. Die Liste wird nicht gespeichert; was 30 Minuten nicht gehört wurde, verschwindet.
+en Reads only the system information on the broadcast channel. No groups, addresses or calls. The list is not stored; what has not been heard for 30 minutes disappears.
+es Lee solo la información del sistema del canal de difusión. Sin grupos, direcciones ni llamadas. La lista no se guarda; lo que no se oye durante 30 minutos desaparece.
+fr Lit seulement l’information système du canal de diffusion. Ni groupes, ni adresses, ni appels. La liste n’est pas enregistrée ; ce qui n’a pas été entendu depuis 30 minutes disparaît.
+pt Lê só a informação do sistema do canal de difusão. Sem grupos, endereços ou chamadas. A lista não é salva; o que não é ouvido por 30 minutos desaparece.
+zh 只读取广播信道的系统信息。不解码组、地址或通话。列表不会保存；30 分钟未收到的条目会消失。
 @ Sucht im Kanalraster von der ersten bis zur letzten Frequenz und bleibt bei der ersten Zelle stehen.
 en Searches at the channel spacing from the first to the last frequency and stops at the first cell.
 es Busca con la separación de canales desde la primera hasta la última frecuencia y se detiene en la primera celda.
@@ -9081,6 +9159,12 @@ es Editar entrada
 fr Modifier l’entrée
 pt Editar entrada
 zh 编辑条目
+@ Diesen Namen hat schon ein anderer Eintrag.
+en Another entry already has this name.
+es Otra entrada ya tiene este nombre.
+fr Une autre entrée porte déjà ce nom.
+pt Outra entrada já tem este nome.
+zh 已有其他条目使用此名称。
 @ Hinweis (optional)
 en Hint (optional)
 es Nota (opcional)
@@ -9099,6 +9183,12 @@ es Una entrada integrada ya tiene este nombre.
 fr Une entrée intégrée porte déjà ce nom.
 pt Uma entrada integrada já tem este nome.
 zh 已有内置条目使用此名称。
+@ Eintrag löschen?
+en Delete entry?
+es ¿Borrar la entrada?
+fr Supprimer l’entrée ?
+pt Excluir a entrada?
+zh 删除条目？
 @ Flugzeug-Datenfunk, Nachfolger von ACARS. Antenne ca. 52 cm (137 MHz), bis ca. 200 km.
 en Aircraft data link, successor of ACARS. Antenna approx. 52 cm (137 MHz), up to approx. 200 km.
 es Datos de aviones, sucesor de ACARS. Antena aprox. 52 cm (137 MHz), hasta aprox. 200 km.
