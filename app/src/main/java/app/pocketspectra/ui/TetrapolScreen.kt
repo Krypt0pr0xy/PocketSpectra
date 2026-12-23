@@ -198,7 +198,7 @@ fun TetrapolScreen() {
         }
         item {
             Text(
-                tr("Liest nur die Systeminformation des Rundsendekanals. Keine Gruppen, Adressen oder Gespräche; die Liste gilt bis zum Schließen."),
+                tr("Liest nur die Systeminformation des Rundsendekanals. Keine Gruppen, Adressen oder Gespräche. Die Liste wird nicht gespeichert; was 30 Minuten nicht gehört wurde, verschwindet."),
                 color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 8.dp),
             )
         }

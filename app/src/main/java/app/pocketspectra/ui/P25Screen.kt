@@ -90,7 +90,7 @@ fun P25Screen() {
         item {
             FrequencyField(formatFreq(freq)) { keypad = 1 }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                val step = if (raster == 6_250) "6,25 kHz" else "12,5 kHz"
+                val step = app.pocketspectra.data.localDecimal(if (raster == 6_250) "6,25 kHz" else "12,5 kHz")
                 OutlinedButton(onClick = { Radio.setP25Freq(freq - raster) }, modifier = Modifier.weight(1f)) { Text("−$step") }
                 OutlinedButton(onClick = { Radio.setP25Freq(freq + raster) }, modifier = Modifier.weight(1f)) { Text("+$step") }
             }
@@ -200,7 +200,7 @@ fun P25Screen() {
         }
         item {
             Text(
-                tr("Liest nur die Rundsendungen des Steuerkanals. Keine Zuteilungen, Kennungen, Schlüssel oder Sprache; die Liste gilt bis zum Schließen."),
+                tr("Liest nur die Rundsendungen des Steuerkanals. Keine Zuteilungen, Kennungen, Schlüssel oder Sprache. Die Liste wird nicht gespeichert; was 30 Minuten nicht gehört wurde, verschwindet."),
                 color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 8.dp),
             )
         }

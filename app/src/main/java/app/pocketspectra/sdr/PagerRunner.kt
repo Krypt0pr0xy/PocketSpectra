@@ -30,11 +30,21 @@ class PagerRunner(private val ctx: Context) {
     private val tool = ToolProcess(ctx, "multimon")
     private val wide = mutableListOf<ToolProcess>()  // wideband: one multimon-ng per channel
     private val logFile = File(ctx.filesDir, "pager_log.jsonl")
-    private val _messages = MutableStateFlow(loadLog())
+    private val _messages = MutableStateFlow<List<PagerMessage>>(emptyList())
     val messages: StateFlow<List<PagerMessage>> = _messages
+    @Volatile private var cleared = false
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
     private var freq = 0L
+
+    init {
+        // the runner is made at app start on the main thread: the log (up to 500 kB of JSON lines)
+        // is read beside it. Pages decoded meanwhile are newer and stay in front.
+        kotlin.concurrent.thread(name = "pager-log", isDaemon = true) {
+            val old = synchronized(logFile) { loadLog() }
+            _messages.update { if (cleared) it else (it + old).take(500) }
+        }
+    }
 
     private val pocsag = Regex("^(POCSAG\\d+): Address:\\s*(\\d+)\\s+Function:\\s*(\\d+)\\s*(?:(Alpha|Numeric|Skyper):\\s*(.*))?$")
 
@@ -107,6 +117,7 @@ class PagerRunner(private val ctx: Context) {
 
     /** Deletes all messages including the local log. */
     fun clear() {
+        cleared = true  // a log still being read at start-up is not shown afterwards
         synchronized(logFile) {  // not between a decoder thread's list update and its log entry
             _messages.value = emptyList()
             logFile.delete()

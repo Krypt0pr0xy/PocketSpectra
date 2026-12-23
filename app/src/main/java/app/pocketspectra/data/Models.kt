@@ -89,9 +89,15 @@ data class Memory(
 
         /** The built-in group names are stored in German and shown in the app language. */
         fun groupLabel(g: String): String = when (g) {
-            DEFAULT_GROUP -> app.pocketspectra.i18n.tr("Allgemein")
-            SCAN_GROUP -> app.pocketspectra.i18n.tr("Scanner-Funde")
+            // bare tr(): the key collector (tools/i18n/keys.py) skips qualified calls
+            DEFAULT_GROUP -> tr("Allgemein")
+            SCAN_GROUP -> tr("Scanner-Funde")
             else -> g
+        }
+
+        /** The stored name for what the group field shows: a built-in group typed in the app language is that group. */
+        fun groupOfLabel(label: String): String = label.trim().let { l ->
+            listOf(DEFAULT_GROUP, SCAN_GROUP).firstOrNull { groupLabel(it).equals(l, ignoreCase = true) } ?: label
         }
     }
 }
