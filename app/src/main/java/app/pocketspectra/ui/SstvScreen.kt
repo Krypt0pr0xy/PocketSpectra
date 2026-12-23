@@ -59,7 +59,6 @@ import app.pocketspectra.sdr.Function
 import app.pocketspectra.sdr.Radio
 import app.pocketspectra.sdr.SstvImage
 import coil.compose.AsyncImage
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
@@ -113,7 +112,7 @@ fun SstvScreen() {
                         FilterChip(
                             selected = freq == p.freq,
                             onClick = { Radio.setSstv(p.freq, p.demod) },
-                            label = { Text("${p.name} · ${p.demod.label}" + if (p.hf && !hfCapable()) " (KW)" else "", maxLines = 1, softWrap = false) },
+                            label = { Text("${p.name} · ${p.demod.label}" + if (p.hf && !hfCapable()) " · " + tr("KW-Stick") else "", maxLines = 1, softWrap = false) },
                         )
                     }
                 }
@@ -219,7 +218,7 @@ fun PictureDialog(img: SstvImage, shareTitle: String, onDelete: () -> Unit, onDi
                 )
                 Text(tr("Antippen: Vollbild, mit zwei Fingern zoomen"), color = TextDim, fontSize = Type.Hint)
                 Text(
-                    SimpleDateFormat("dd.MM.yyyy HH:mm:ss", app.pocketspectra.i18n.I18n.locale).format(Date(img.time)),
+                    java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.MEDIUM, app.pocketspectra.i18n.I18n.locale).format(Date(img.time)),
                     color = TextDim,
                     fontSize = Type.Caption,
                     modifier = Modifier.padding(top = 6.dp),

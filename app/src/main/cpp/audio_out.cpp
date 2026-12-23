@@ -62,7 +62,7 @@ bool AudioOut::open() {
         return false;
     }
     int actual = AAudioStream_getSampleRate(stream_);
-    if (actual != rate_) LOGW("AAudio rate %d != requested %d (resampled by system)", actual, rate_);
+    if (actual != rate_) LOGW("AAudio rate %d != requested %d (resampled by system)", actual, rate_.load());
     r = AAudioStream_requestStart(stream_);
     if (r != AAUDIO_OK) {  // opened but not running: the same as not opened
         LOGE("AAudio start failed: %s", AAudio_convertResultToText(r));
@@ -84,8 +84,9 @@ void AudioOut::close() {
 // Producer side (DSP thread). The fill level drifts slowly because stick and sound card run on
 // different clocks; dropping or repeating a single frame now and then is inaudible.
 void AudioOut::write(const float* stereo, size_t frames) {
-    if (!rate_ || frames == 0) return;
-    if (WavRecorder* r = rec_.load(std::memory_order_relaxed)) r->writeFloat(stereo, frames, rate_);
+    const int rate = rate_.load(std::memory_order_relaxed);
+    if (!rate || frames == 0) return;
+    if (WavRecorder* r = rec_.load(std::memory_order_relaxed)) r->writeFloat(stereo, frames, rate);
     const size_t fill = ring_.available() / 2;
     const size_t high = (size_t)highFrames_, low = (size_t)lowFrames_;
     if (fill > high && frames > 1) {

@@ -45,6 +45,35 @@ class AdsbTest {
         assertEquals(null to null, AdsbRunner.signalNoise(JSONObject("""{"latest":{"local":{"modes":0}}}""")))
     }
 
+    /** After Stop the aircraft do not stay "just heard": they age on the list and leave it as during reception. */
+    @Test fun aircraftFadeAfterStop() {
+        val before = app.pocketspectra.sdr.Engine.impl
+        app.pocketspectra.sdr.Engine.impl = app.pocketspectra.sdr.FakeEngine().api
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default)
+        try {
+            val r = AdsbRunner(androidx.test.core.app.ApplicationProvider.getApplicationContext(), scope)
+            var now = 1_000_000L
+            r.clock = { now }
+            r.fadeMs = 20
+            r.parse(JSONObject("""{"aircraft":[{"hex":"3c6444","flight":"DLH123","seen":0.5,"messages":10}]}"""))
+            r.stop()
+            fun waitFor(what: String, ok: () -> Boolean) {
+                val end = System.currentTimeMillis() + 3_000
+                while (!ok() && System.currentTimeMillis() < end) Thread.sleep(10)
+                assertEquals(what, true, ok())
+            }
+            waitFor("still listed") { r.aircraft.value.singleOrNull()?.callsign == "DLH123" }
+            assertEquals(false, r.aircraft.value.single().stale)
+            now += 2 * 60_000
+            waitFor("shown as last heard two minutes ago") { r.aircraft.value.singleOrNull()?.let { it.stale && it.seenSec > 119 } == true }
+            now += 9 * 60_000
+            waitFor("gone after ten minutes") { r.aircraft.value.isEmpty() }
+        } finally {
+            kotlinx.coroutines.runBlocking { scope.coroutineContext[kotlinx.coroutines.Job]?.let { it.cancel(); it.join() } }
+            app.pocketspectra.sdr.Engine.impl = before
+        }
+    }
+
     /** An aircraft that dump1090 forgets stays 10 min with its last call sign and position, then goes. */
     @Test fun aircraftStayAfterTheyFade() {
         val m = app.pocketspectra.sdr.AircraftMemory()
