@@ -51,10 +51,10 @@ public:
     // clears sync and pending events; feed(): discriminator samples at 48 kHz
     void reset();
     void feed(const float* x, size_t n);
-    // The receiver is tuned to hz now. Another channel (half the 12.5 kHz spacing the app uses for D-STAR or more from the
-    // frequency this was last taken as a new channel at): a transmission being followed ends here
-    // (Event::End), what the new channel carries is another one and gets nothing of it. A smaller
-    // move is fine tuning: nothing changes. Not to be called during feed().
+    // The receiver is tuned to hz now. Another channel (half the 12.5 kHz spacing the app uses for
+    // D-STAR or more from the frequency this was last taken as a new channel at): a transmission
+    // being followed ends here (Event::End), what the new channel carries is another one and gets
+    // nothing of it. A smaller move is fine tuning: nothing changes. Not to be called during feed().
     void retuned(int64_t hz);
     static constexpr int kChannelHz = 12500;
     // events since the last call (thread-safe)
