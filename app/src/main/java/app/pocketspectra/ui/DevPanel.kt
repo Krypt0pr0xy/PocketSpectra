@@ -77,7 +77,7 @@ fun DevPanel() {
     }
     val rows = listOf(
         tr("Funktion") to (fn.name + if (fn == Function.RADIO) " " + analog.demod.name else ""),
-        tr("Frequenz") to (Radio.frequencyOf(fn)?.let { app.pocketspectra.data.formatMhz(it, 4).removeSuffix(" MHz") + " M" } ?: "–"),
+        tr("Frequenz") to (dialOf(fn, Radio.frequencyOf(fn))?.let { app.pocketspectra.data.formatMhz(it, 4).removeSuffix(" MHz") + " M" } ?: "–"),
         tr("Stick-Mitte") to (if (center > 0) app.pocketspectra.data.formatMhz(center, 4).removeSuffix(" MHz") + " M" else "–"),
         tr("Abtastrate") to (if (rate > 0) "%.3f MS/s".format(rate / 1e6) else "–"),
         tr("Tunerfilter") to (tf?.let { if (it.state == 1) "%.0f kHz".format(it.widthHz / 1e3) else if (it.state == 0) tr("voll") else tr("unbekannt") } ?: "–"),
@@ -111,4 +111,14 @@ fun DevPanel() {
 private fun DevCell(k: String, v: String) {
     Text(k, color = TextDim, fontSize = Type.Hint, maxLines = 1, softWrap = false, modifier = Modifier.width(72.dp))
     Text(v, fontSize = Type.Hint, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+}
+
+/**
+ * What the receiver is tuned to for [fn] showing [freq]: fax and RTTY show the assigned frequency
+ * and receive in USB below it; this panel shows the dial.
+ */
+internal fun dialOf(fn: Function, freq: Long?): Long? = when (fn) {
+    Function.FAX -> freq?.let { app.pocketspectra.sdr.FaxStations.dialHz(it) }
+    Function.RTTY -> freq?.let { app.pocketspectra.sdr.RttyStations.dialHz(it) }
+    else -> freq
 }

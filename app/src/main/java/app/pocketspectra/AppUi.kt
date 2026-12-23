@@ -9,7 +9,6 @@ package app.pocketspectra
 import app.pocketspectra.i18n.tr
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -61,7 +61,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -175,6 +177,18 @@ internal fun App() {
     val wide = cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenWidthDp >= 600
 
     val snr by Radio.snr.collectAsState()
+    // the screen moves with its state between the two navigation frames below: the activity handles
+    // a rotation itself, and a second call site would start every screen afresh (an open keypad
+    // with its digits, a dialog, the Extras sub-page, the spectrum zoom)
+    val curTab by rememberUpdatedState(tab)
+    val curWide by rememberUpdatedState(wide)
+    val content = remember {
+        movableContentOf<Modifier> { m ->
+            Column(m) {
+                AppContent(curTab, curWide, lastExit, introOpen = intro, onTab = selectTab, onSettings = { showSettings = true }) { lastExit = null }
+            }
+        }
+    }
     when (layout) {
         Layout.PHONE -> Scaffold(
             containerColor = Bg,
@@ -190,9 +204,7 @@ internal fun App() {
             },
             bottomBar = { BottomBar(tabs, tab, fn, selectTab) },
         ) { pad ->
-            Column(Modifier.fillMaxSize().padding(pad)) {
-                AppContent(tab, wide, lastExit, introOpen = intro, onTab = selectTab, onSettings = { showSettings = true }) { lastExit = null }
-            }
+            content(Modifier.fillMaxSize().padding(pad))
         }
         else -> Row(Modifier.fillMaxSize().background(Bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
             val labels = layout == Layout.TABLET
@@ -215,7 +227,7 @@ internal fun App() {
                     Spacer(Modifier.weight(1f))
                 }
             } else {
-                CompactRail(tabs, tab, fn, device is DeviceState.Connected, onSettings = { showSettings = true }, onSelect = selectTab)
+                CompactRail(tabs, tab, fn, device, onSettings = { showSettings = true }, onSelect = selectTab)
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 if (labels) {
@@ -227,7 +239,7 @@ internal fun App() {
                         windowInsets = WindowInsets(0),
                     )
                 }
-                AppContent(tab, wide, lastExit, introOpen = intro, onTab = selectTab, onSettings = { showSettings = true }) { lastExit = null }
+                content(Modifier.weight(1f).fillMaxWidth())
             }
         }
     }
@@ -270,27 +282,24 @@ private fun TabIcon(t: Tab, fn: Function) {
 
 /** Narrow side bar for phones held sideways: six tabs must fit into ~360 dp of height. */
 @Composable
-private fun CompactRail(tabs: List<Tab>, tab: String, fn: Function, connected: Boolean, onSettings: () -> Unit, onSelect: (String) -> Unit) {
+private fun CompactRail(tabs: List<Tab>, tab: String, fn: Function, device: DeviceState, onSettings: () -> Unit, onSelect: (String) -> Unit) {
     Surface(color = Surface1, modifier = Modifier.fillMaxHeight()) {
         Column(
             Modifier.width(64.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         ) {
-            Box {
-                IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, tr("Einstellungen")) }
-                Box(
-                    Modifier.padding(6.dp).size(8.dp).clip(CircleShape).align(Alignment.TopEnd)
-                        .background(if (connected) Good else Bad),
-                )
-            }
+            IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, tr("Einstellungen")) }
+            // the stick's state as on the top bar of the other layouts: in words for TalkBack, and
+            // the way to "Kein Stick" (search again, rtl_tcp servers)
+            DeviceChip(device)
             Radio.snr.collectAsState().value?.let { app.pocketspectra.ui.SnrBadgeCompact(it) }
             tabs.forEach { t ->
                 val sel = tab == t.key
                 Box(
                     Modifier.size(width = 52.dp, height = 44.dp).clip(RoundedCornerShape(14.dp))
                         .background(if (sel) AccentDim else Color.Transparent)
-                        .clickable(role = androidx.compose.ui.semantics.Role.Tab) { onSelect(t.key) },
+                        .selectable(selected = sel, role = androidx.compose.ui.semantics.Role.Tab) { onSelect(t.key) },
                     contentAlignment = Alignment.Center,
                 ) {
                     CompositionLocalProvider(LocalContentColor provides if (sel) TextMain else TextDim) { TabIcon(t, fn) }
@@ -316,7 +325,8 @@ private fun BottomBar(tabs: List<Tab>, tab: String, fn: Function, onSelect: (Str
                 val sel = tab == t.key
                 Column(
                     Modifier.weight(1f).fillMaxHeight()
-                        .clickable(
+                        .selectable(
+                            selected = sel,
                             interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                             indication = androidx.compose.material3.ripple(bounded = false, radius = 32.dp),
                             role = androidx.compose.ui.semantics.Role.Tab,
@@ -386,7 +396,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Strin
             ) { Radio.connect() }
             is DeviceState.Error -> DeviceHint(d.message, tr("Neu verbinden")) { Radio.connect() }
             is DeviceState.Reconnecting -> DeviceHint(
-                tr("{0} – verbinde automatisch neu", d.reason) + (if (d.attempt > 0) tr(" (Versuch {0})", d.attempt) else "") + " …",
+                if (d.attempt > 0) tr("{0} – verbinde automatisch neu (Versuch {1}) …", d.reason, d.attempt) else tr("{0} – verbinde automatisch neu …", d.reason),
                 tr("Abbrechen"),
             ) { Radio.stop() }
         }
@@ -423,7 +433,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Strin
     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Box(if (fullWidth) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = maxWidth).fillMaxWidth()) {
             when (tab) {
-                TAB_ANALOG, in bandTabs -> if (wide) app.pocketspectra.ui.RadioProScreen() else app.pocketspectra.ui.RadioScreen()
+                TAB_ANALOG, in bandTabs -> app.pocketspectra.ui.AnalogScreen(wide)
                 TAB_DIGITAL -> DigitalScreen()
                 TAB_EXTRAS -> app.pocketspectra.ui.ExtrasScreen(onOpenRadio = { onTab(TAB_ANALOG) })
                 else -> DigitalScreen(fixedId = tab.removePrefix(TAB_FAV))

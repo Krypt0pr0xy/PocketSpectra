@@ -149,6 +149,29 @@ int main() {
     }
     CHECK(ok == n && worst < 0.8, "DCS: %d von %d Codes (normal und invertiert) richtig erkannt, spätestens nach %.2f s", ok, n, worst);
     {
+        // every code has a twin with the same bit stream (023I = 047N); the detector shows one name of
+        // the two, and dcsName() gives that name for both settings: all 208 settings can open
+        ToneSquelch d;
+        std::unordered_map<int, int> uses;
+        int named = 0, opens = 0;
+        for (int c : ToneSquelch::kCodes) for (int inv = 0; inv < 2; inv++) {
+            const int set = inv ? -c : c, name = d.dcsName(set);
+            uses[name]++;
+            uint32_t a = ToneSquelch::encode(c, inv), b = ToneSquelch::encode(std::abs(name), name < 0);
+            bool same = false;
+            for (int k = 0; k < 23; k++) { if (a == b) same = true; b = ((b >> 1) | ((b & 1) << 22)) & 0x7FFFFF; }
+            named += same;
+            Sig s; s.code = set;
+            Run r = detect(s, 1, 0.15, 0.3, 1.0, -1, name, c + inv);
+            if (r.t >= 0 && r.dcs == name) opens++;
+            else printf("   DCS %03d%c eingestellt und gesendet: gefunden %d, Name der Einstellung %d\n", c, inv ? 'I' : 'N', r.dcs, name);
+        }
+        int pairs = 0;
+        for (auto& u : uses) pairs += u.second == 2;
+        CHECK(named == 208 && pairs == 104 && (int)uses.size() == 104, "DCS: %d von 208 Einstellungen haben einen Namen mit demselben Bitstrom, %d Paare", named, pairs);
+        CHECK(opens == 208, "DCS: %d von 208 Einstellungen (104 Codes, normal und invertiert) öffnen bei ihrem eigenen Code", opens);
+    }
+    {
         int falseT = 0, falseD = 0;
         for (unsigned seed = 1; seed <= 4; seed++) {
             Sig none;
@@ -241,6 +264,12 @@ int main() {
     CHECK(rms > 0.05 && hd == 23, "DCS 023N eingestellt und gesendet: Ton offen (%.3f), gehört %d", rms, hd);
     rx(-1, -23, 2, 23, 0.05, rms, part, ht, hd);
     CHECK(rms < 1e-4 && hd == -23, "DCS 023N eingestellt, 023I gesendet: stumm (%.5f), gehört %d", rms, hd);
+    rx(-1, 47, 2, 47, 0.05, rms, part, ht, hd);
+    CHECK(rms > 0.05 && hd == 47, "DCS 047N eingestellt und gesendet (Bitstrom von 023I): Ton offen (%.3f), gehört %d", rms, hd);
+    rx(-1, -23, 2, 47, 0.05, rms, part, ht, hd);
+    CHECK(rms > 0.05 && hd == 47, "DCS 047N eingestellt, 023I gesendet (derselbe Bitstrom): Ton offen (%.3f), gehört %d", rms, hd);
+    rx(-1, 23, 2, 47, 0.05, rms, part, ht, hd);
+    CHECK(rms < 1e-4 && hd != 47, "DCS 047N eingestellt, 023N gesendet: stumm (%.5f), gehört %d", rms, hd);
     rx(-1, 0, 0, 0, 0.05, rms, part, ht, hd);
     CHECK(rms > 0.05 && ht < 0 && hd == 0, "Squelch-Typ Rauschen: Ton offen (%.3f), nichts gehört", rms);
     rx(8, 0, 1, 8, 0.25, rms, part, ht, hd);

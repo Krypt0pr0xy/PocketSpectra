@@ -7072,8 +7072,120 @@
 "ui/TetrapolScreen.kt:282"
 ],
 [
+"{0} – verbinde automatisch neu (Versuch {1}) …",
+"AppUi.kt:389"
+],
+[
+"{0} – verbinde automatisch neu …",
+"AppUi.kt:389"
+],
+[
+"Allgemein",
+"data/Models.kt:93"
+],
+[
+"NOTFALL (AIS-SART)",
+"sdr/Ais.kt:197"
+],
+[
+"keine WAV-Datei",
+"sdr/AptRunner.kt:182"
+],
+[
+"WAV-Kopf unvollständig",
+"sdr/AptRunner.kt:183"
+],
+[
+"WAV-Abtastrate oder Kanalzahl unplausibel",
+"sdr/AptRunner.kt:184"
+],
+[
+"Format nicht unterstützt ({0} Bit)",
+"sdr/AptRunner.kt:186"
+],
+[
+"Abgleich löschen?",
+"ui/FactoryCalSection.kt:104"
+],
+[
+"Eine neue Messung dauert etwa 5 Minuten und braucht den 50-Ω-Abschluss.",
+"ui/FactoryCalSection.kt:104"
+],
+[
+"Kanal löschen?",
+"ui/MemorySheet.kt:202"
+],
+[
+"Liest nur die Rundsendungen des Steuerkanals. Keine Zuteilungen, Kennungen, Schlüssel oder Sprache. Die Liste wird nicht gespeichert; was 30 Minuten nicht gehört wurde, verschwindet.",
+"ui/P25Screen.kt:203"
+],
+[
+"Signal {0} dB · {1}",
+"ui/PagerScreen.kt:91"
+],
+[
+"Funkruf||einer",
+"ui/PagerScreen.kt:91"
+],
+[
+"Funkrufe",
+"ui/PagerScreen.kt:91"
+],
+[
+"KW-Stick",
+"ui/RadioScreen.kt:381"
+],
+[
+"Mit dem Lesezeichen speicherst du die aktuelle Frequenz samt Modulation.",
+"ui/RadioScreen.kt:401"
+],
+[
+"Dein Stick liegt ca. {0} ppm daneben ({1}). Korrektur übernehmen?",
+"ui/RadioScreen.kt:487"
+],
+[
+"Sender||einer",
+"ui/RadioScreen.kt:499"
+],
+[
+"Senderzeit {0}",
+"ui/RadioScreen.kt:607"
+],
+[
+"{0} inkl. Favoriten. Ein neuer Suchlauf ergänzt die Liste nur.",
+"ui/SettingsSheet.kt:273"
+],
+[
+"Die gespeicherte Liste ({0}) und die Favoriten werden entfernt. Danach ist ein neuer Suchlauf nötig.",
+"ui/SettingsSheet.kt:284"
+],
+[
+"Liest nur die Systeminformation des Rundsendekanals. Keine Gruppen, Adressen oder Gespräche. Die Liste wird nicht gespeichert; was 30 Minuten nicht gehört wurde, verschwindet.",
+"ui/TetrapolScreen.kt:201"
+],
+[
+"Diesen Namen hat schon ein anderer Eintrag.",
+"ui/UserPresetsScreen.kt:159"
+],
+[
+"Eintrag löschen?",
+"ui/UserPresetsScreen.kt:217"
+],
+[
+"Digitalradio (Digital → DAB+)",
+"data/BandPlan.kt:105"
+],
+[
+"Flugzeug-Transponder (Digital → ADS-B)",
+"data/BandPlan.kt:118"
+],
+[
+"Alle Kanäle gesperrt oder übersprungen",
+"sdr/Scanner.kt:458"
+],
+[
 "Pocket Spectra läuft bereits. Bitte das offene Fenster verwenden.",
-"data/Prefs.kt:447"
+"data/Prefs.kt:437"
 ],
 [
 "Unter Linux zeichnet die Karte keine Offline-Karten. Geladene Karten kannst du hier löschen.",

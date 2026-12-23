@@ -37,7 +37,8 @@ class StartOffer {
 /**
  * Self update of the "direct" distribution (scripts/publish-apk.sh, branch "apk" on GitHub).
  * Only in that build (src/direct): store and F-Droid builds contain none of this code.
- * Contacts GitHub only when the user taps "Nach Updates suchen" or switched on the check at start.
+ * Contacts GitHub only when the user taps "Nach Updates suchen", and at start as long as the
+ * check at start is switched on (it is until the user switches it off, as the README says).
  * The rules a download must pass are in [UpdateRules].
  */
 object Updater {

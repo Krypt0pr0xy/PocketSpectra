@@ -15,7 +15,7 @@
 //   - noise alone, a bare carrier, analog FM, POCSAG, AFSK 1200 packet, 9600 Bd G3RUH packet,
 //     MPT1327, D-STAR, System Fusion, M17, dPMR, P25, Tetrapol, TETRA and DMR give no frame,
 //   - samples stopping (stalled stick), random input with NaN and infinity.
-// Usage: hdlc4800_test [--noise seconds] [--fuzz seconds] [dmr.f32 ...]
+// Usage: hdlc4800_test [--noise seconds] [--fuzz seconds (550 blocks each)] [dmr.f32 ...]
 #include "dv_signal.h"
 #include "hdlc4800.h"
 #include "hdlc4800_tx.h"
@@ -402,13 +402,15 @@ static void stall() {
           Hdlc4800Decoder::kStallMs / 2, shortPause, Hdlc4800Decoder::kStallMs + 200, stalled, back);
 }
 
+// A fixed number of blocks (550 for each second asked for, what the sanitizer build did on the CI
+// runner): the same inputs on every machine, not as many as its speed allows.
 static long long fuzz(double seconds) {
     long long blocks = 0;
-    const auto t0 = std::chrono::steady_clock::now();
+    const long long want = (long long)(seconds * 550);
     Hdlc4800Decoder dec;
     std::vector<std::complex<float>> c(4096);
     std::normal_distribution<float> nd(0, 1);
-    while (std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < seconds) {
+    while (blocks < want) {
         for (auto& v : c) v = {nd(rng) * 3, nd(rng) * 3};
         if (rng() % 3 == 0) c[rng() % c.size()] = {NAN, 0};
         if (rng() % 5 == 0) c[rng() % c.size()] = {INFINITY, -INFINITY};
@@ -440,7 +442,7 @@ int main(int argc, char** argv) {
     stall();
     notOurs(noiseSeconds, dmrFiles);
     long long n = fuzz(fuzzSeconds);
-    printf("   OK   Zufallseingaben mit NaN und Unendlich: %lld Blöcke in %.0f s ohne Absturz\n", n, fuzzSeconds);
+    printf("   OK   Zufallseingaben mit NaN und Unendlich: %lld Blöcke ohne Absturz\n", n);
     printf(fails ? "HDLC4800 TEST FAILED (%d)\n" : "hdlc4800: all checks passed\n", fails);
     return fails ? 1 : 0;
 }

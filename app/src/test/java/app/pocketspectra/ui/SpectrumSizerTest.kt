@@ -21,4 +21,11 @@ class SpectrumSizerTest {
         assertEquals(OPEN_DP.toFloat(), reopenDp(0f, 0))
         assertEquals(OPEN_DP.toFloat(), reopenDp(10f, 0))
     }
+
+    /** A very short window (maxDp below the stored or default height): the tap opens only as far as the window allows. */
+    @Test fun neverOpensBeyondTheWindow() {
+        assertEquals(80f, reopenDp(0f, 0, maxDp = 80f))
+        assertEquals(134f, reopenDp(200f, 120, maxDp = 134f))
+        assertEquals(120f, reopenDp(0f, 120, maxDp = 300f))
+    }
 }

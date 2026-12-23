@@ -11,13 +11,6 @@ import org.json.JSONObject
 class Prefs(context: Context) {
     private val p: SharedPreferences = context.getSharedPreferences("pocketspectra", Context.MODE_PRIVATE)
 
-    init {
-        // the software interference filter of 1.11-1.16.2 is gone: its switch and the lines marked by
-        // hand (per stick) are removed once
-        val old = p.all.keys.filter { it == "spurFilter" || it == "spurManual" || it.startsWith("spurManual_") }
-        if (old.isNotEmpty()) p.edit().apply { old.forEach { remove(it) } }.apply()
-    }
-
     var lastFreq: Long
         get() = p.getLong("lastFreq", 100_000_000)
         set(v) = p.edit().putLong("lastFreq", v).apply()
@@ -289,9 +282,6 @@ class Prefs(context: Context) {
                 else -> mainView = "extras"
             }
         }
-    var lastDabSid: Int
-        get() = p.getInt("lastDabSid", 0)
-        set(v) = p.edit().putInt("lastDabSid", v).apply()
 
     /** Filter width last used with each demodulator. */
     fun bandwidthFor(d: Demod): Int = d.normalize(p.getInt("bw_${d.name}", d.defaultBandwidth))
