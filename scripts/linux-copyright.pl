@@ -6,26 +6,35 @@
 # licence, copyright lines and notice, as the licences screen of the app shows them.
 # The licence texts (LICENSES/) and the components' own notices (assets/notices/) are installed
 # next to the file; the entries name them.
-# Usage: linux-copyright.pl <repository> <version> [<release file of the Java runtime>] > copyright
+# Usage: linux-copyright.pl <repository> <version> [<release file of the packaged Java runtime>
+#        [<release file of the JDK it was made from>]] > copyright
 # Needs only what dpkg-dev brings along (perl with JSON::PP).
 use strict;
 use warnings;
 use JSON::PP;
 
-my ($root, $version, $release) = @ARGV;
-die "usage: $0 <repository> <version> [<runtime release file>]\n" unless defined $version;
+my ($root, $version, $release, $jdk_release) = @ARGV;
+die "usage: $0 <repository> <version> [<runtime release file> [<JDK release file>]]\n" unless defined $version;
 open(my $in, '<:raw', "$root/app/src/main/assets/licenses.json") or die "licenses.json: $!\n";
 my $lic = JSON::PP->new->utf8->decode(do { local $/; <$in> });
 close $in;
 binmode STDOUT, ':encoding(UTF-8)';
 my $doc = '/usr/share/doc/pocketspectra';
 
-# the Java runtime really packaged: IMPLEMENTOR, JAVA_RUNTIME_VERSION … of its "release" file
-my %rel;
-if (defined $release && open(my $r, '<', $release)) {
-    while (<$r>) { $rel{$1} = $2 if /^(\w+)="?(.*?)"?\s*$/ }
-    close $r;
+# The Java runtime really packaged: jlink leaves JAVA_VERSION in its "release" file. Who built the
+# JDK and from which source (IMPLEMENTOR, JAVA_RUNTIME_VERSION, SOURCE) is in the "release" file of
+# the JDK; it counts only when it is the same version.
+sub release_file {
+    my %v;
+    if (defined $_[0] && open(my $r, '<', $_[0])) {
+        while (<$r>) { $v{$1} = $2 if /^(\w+)="?(.*?)"?\s*$/ }
+        close $r;
+    }
+    return %v;
 }
+my %rel = release_file($release);
+my %jdk = release_file($jdk_release);
+%rel = (%jdk, %rel) if defined $rel{JAVA_VERSION} && ($jdk{JAVA_VERSION} // '') eq $rel{JAVA_VERSION};
 
 my $p = $lic->{project};
 print "$p->{name} $version\n";
@@ -52,10 +61,10 @@ for my $k (@kinds) {
         $count++;
         print "\n$c->{name}\n";
         print "  Version: $c->{version}\n" if $c->{version} ne "\x{2013}";
-        if ($c->{id} eq 'openjdk' && %rel) {
-            my $built = join(' ', grep { defined } @rel{qw(IMPLEMENTOR JAVA_RUNTIME_VERSION)});
-            $built = $rel{JAVA_VERSION} // '' if $built eq '';
-            print "  In this package: $built", (defined $rel{SOURCE} ? " (source $rel{SOURCE})" : ''), "\n";
+        if ($c->{id} eq 'openjdk' && defined $rel{JAVA_VERSION}) {
+            print "  In this package: ", join(', ', "version $rel{JAVA_VERSION}",
+                map { defined $rel{ $_->[1] } ? "$_->[0] $rel{ $_->[1] }" : () }
+                    ['built by', 'IMPLEMENTOR'], ['build', 'JAVA_RUNTIME_VERSION'], ['source', 'SOURCE']), "\n";
         }
         print "  Source: $c->{url}\n";
         my @texts;
