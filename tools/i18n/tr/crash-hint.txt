@@ -1,10 +1,10 @@
-#1768
+#1796
 en Pocket Spectra crashed on {0}.
 es Pocket Spectra se cerró inesperadamente el {0}.
 fr Pocket Spectra s'est arrêté de façon inattendue le {0}.
 pt O Pocket Spectra falhou em {0}.
 zh Pocket Spectra 于 {0} 崩溃。
-#1769
+#1797
 en Pocket Spectra stopped responding on {0}.
 es Pocket Spectra dejó de responder el {0}.
 fr Pocket Spectra n'a plus répondu le {0}.

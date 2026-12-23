@@ -8,6 +8,7 @@
 #include "dsp.h"
 #include "fifo_writer.h"
 #include <atomic>
+#include <cmath>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -21,6 +22,11 @@ public:
     // Channels as absolute frequencies with one FIFO each; empty lists stop all.
     void set(const std::vector<int64_t>& hz, const std::vector<std::string>& fifos);
     bool active() const { return on_.load(std::memory_order_relaxed); }
+    // The channels (absolute Hz) and what each uses around its frequency, for the width of the
+    // tuner filter; and whether a channel [off] Hz from the stick centre lies in the usable band
+    std::vector<int64_t> channels();
+    static constexpr double kUsedHalfHz = 8000;
+    static bool inWindow(double off, int rate) { return std::fabs(off) < rate * 0.45 - 8000; }
     // [x]: n input samples at [rate] around the stick centre [center]
     void process(const cf* x, size_t n, int64_t center, int rate);
     // per channel: carrier level (dB, -200 = outside the window, not decoded)

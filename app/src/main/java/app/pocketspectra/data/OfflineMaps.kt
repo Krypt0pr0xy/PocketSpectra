@@ -31,7 +31,7 @@ class OfflineMapStore(private val ctx: Context, private val scope: CoroutineScop
     private val dm = ctx.getSystemService(DownloadManager::class.java)
     private val prefs = ctx.getSharedPreferences("offline_maps", Context.MODE_PRIVATE)
 
-    private val _installed = MutableStateFlow(scan())
+    private val _installed = MutableStateFlow<List<File>>(emptyList())
     val installed: StateFlow<List<File>> = _installed
     private val _downloads = MutableStateFlow<Map<String, MapDownload>>(emptyMap())
     val downloads: StateFlow<Map<String, MapDownload>> = _downloads
@@ -43,15 +43,22 @@ class OfflineMapStore(private val ctx: Context, private val scope: CoroutineScop
     private val failed = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     private val receiver = object : BroadcastReceiver() {
-        override fun onReceive(c: Context, i: Intent) = refresh()
+        override fun onReceive(c: Context, i: Intent) = refreshLater()
     }
 
     init {
         ContextCompat.registerReceiver(
             ctx, receiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_EXPORTED,
         )
-        refresh()
+        refreshLater()
     }
+
+    /**
+     * [refresh] off the main thread: it asks the DownloadManager about every running download and
+     * lists the map folder. The store is made at app start, the receiver and the buttons run on the
+     * main thread; what a button changes is shown at once by the caller.
+     */
+    private fun refreshLater() { scope.launch(Dispatchers.IO) { refresh() } }
 
     /** Installed map files. */
     private fun scan(): List<File> = dir.listFiles { f -> f.name.endsWith(".map") }?.sortedBy { it.name } ?: emptyList()
@@ -85,7 +92,8 @@ class OfflineMapStore(private val ctx: Context, private val scope: CoroutineScop
         val id = dm.enqueue(req)
         prefs.edit().putLong(r.id, id).apply()
         AppLog.i("Offline-Karte ${r.name}: Download gestartet")
-        refresh()
+        _downloads.update { it + (r.id to MapDownload(r.id, 0, 0)) }
+        refreshLater()
         return true
     }
 
@@ -95,14 +103,20 @@ class OfflineMapStore(private val ctx: Context, private val scope: CoroutineScop
         if (id >= 0) dm.remove(id)
         failed.remove(r.id)
         prefs.edit().remove(r.id).apply()
-        File(dir, "${r.id}.map.part").delete()
-        refresh()
+        _downloads.update { it - r.id }
+        scope.launch(Dispatchers.IO) {
+            File(dir, "${r.id}.map.part").delete()
+            refresh()
+        }
     }
 
     /** Deletes an installed map. */
     fun delete(r: MapRegion) {
-        File(dir, "${r.id}.map").delete()
-        refresh()
+        _installed.update { list -> list.filter { it.name != "${r.id}.map" } }
+        scope.launch(Dispatchers.IO) {
+            File(dir, "${r.id}.map").delete()
+            refresh()
+        }
     }
 
     /** Updates progress of running downloads and installs finished ones. */

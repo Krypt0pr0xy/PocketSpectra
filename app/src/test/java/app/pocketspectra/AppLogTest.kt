@@ -36,4 +36,20 @@ class AppLogTest {
         val s = "UKW 100,400 MHz · Pegel -42 dB · Version 1.6.0"
         assertEquals(s, AppLog.redact(s))
     }
+
+    /** A file over the limit keeps its newest part; a small one is left alone. */
+    @Test
+    fun longFileKeepsItsEnd() {
+        val f = java.io.File.createTempFile("pocketspectra", ".log")
+        try {
+            f.writeText("alt\n".repeat(300) + "neu\n")
+            AppLog.trim(f, max = 10_000, keep = 400)
+            assertEquals(f.readText(), "alt\n".repeat(300) + "neu\n")
+            AppLog.trim(f, max = 1_000, keep = 400)
+            assertEquals(400L, f.length())
+            assertEquals("neu\n", f.readText().takeLast(4))
+        } finally {
+            f.delete()
+        }
+    }
 }

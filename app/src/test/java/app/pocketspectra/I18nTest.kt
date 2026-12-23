@@ -30,6 +30,14 @@ class I18nTest {
         assertEquals("中国之声", app.pocketspectra.data.safeLabel("中国之声"))
         assertEquals("a-b", app.pocketspectra.data.safeLabel("a_/b"))
         assertEquals("O", compass(90.0))
+        // widths without zeros at the end
+        assertEquals("12,5 kHz", app.pocketspectra.data.formatBandwidth(12_500))
+        assertEquals("6,25 kHz", app.pocketspectra.data.formatBandwidth(6_250))
+        assertEquals("8,33 kHz", app.pocketspectra.data.formatBandwidth(8_333))
+        assertEquals("10 kHz", app.pocketspectra.data.formatBandwidth(10_000))
+        assertEquals("100 kHz", app.pocketspectra.data.formatBandwidth(100_000))
+        assertEquals("1 kHz", app.pocketspectra.data.formatBandwidth(1_004))
+        assertEquals("500 Hz", app.pocketspectra.data.formatBandwidth(500))
         assertEquals("47,400° N, 8,500° O", formatPosition(47.4, 8.5, I18n.locale))
     }
 
@@ -49,6 +57,7 @@ class I18nTest {
         // numbers written with a decimal comma in the code follow the language
         assertEquals("87.5–108 MHz", app.pocketspectra.data.localDecimal("87,5–108 MHz"))
         assertEquals("Kanal 1, 2", app.pocketspectra.data.localDecimal("Kanal 1, 2"))
+        assertEquals("12.5 kHz", app.pocketspectra.data.formatBandwidth(12_500))
         assertEquals("Messages", tr("Nachrichten"))
         assertEquals("3 channels", countOf(3, tr("Kanal"), tr("Kanäle")))
         assertEquals("Rise 12:00 in the N (3°)\nHighest point 12:05: 40° in the E\nSet 12:10 in the S (2°)\n",

@@ -54,8 +54,7 @@ data class SignalCapture(
  * reads with "-r cu8:<fifo>". Decoded messages arrive as JSON on stdout; in analysis mode the
  * pulse analyzer report arrives on stderr and unknown signals are saved as .cu8 files.
  */
-class Rtl433Runner(private val ctx: Context) {
-    private val tool = ToolProcess(ctx, "rtl_433")
+class Rtl433Runner(private val ctx: Context, private val tool: ToolProcess = ToolProcess(ctx, "rtl_433")) {
 
     private val _devices = MutableStateFlow<List<IsmDevice>>(emptyList())
     val devices: StateFlow<List<IsmDevice>> = _devices
@@ -78,6 +77,12 @@ class Rtl433Runner(private val ctx: Context) {
     private var sessionDir: File? = null
     private var freq = 0L
     private var captureId = 0
+    /**
+     * Which start the output lines belong to. An rtl_433 that was stopped may write for a while
+     * yet (it ends on the FIFO's EOF, or is killed seconds later): its lines after the next start
+     * must not land in that run's analyzer report, folder or device list.
+     */
+    @Volatile private var run = 0
     @Volatile private var lastDecodedModel: String? = null
     @Volatile private var lastDecodedTime = 0L
 
@@ -103,6 +108,11 @@ class Rtl433Runner(private val ctx: Context) {
             "-Y", "autolevel",
         )
         var cwd = ctx.cacheDir
+        val mine = synchronized(this) {
+            block = null
+            sessionDir = null
+            ++run
+        }
         if (analyze) {
             // one folder per session: rtl_433 numbers its files from g001 on every start
             val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
@@ -110,13 +120,12 @@ class Rtl433Runner(private val ctx: Context) {
             sessionDir = cwd
             args += listOf("-A", "-S", "unknown")
         }
-        block = null
         _packets.value = IsmPackets()
         _error.value = tool.start(
             args, cwd,
-            onStdout = { if (it.startsWith("{")) handleJson(it) },
-            onStderr = { if (analyze) handleAnalyzer(it) },
-            onExit = { msg -> if (msg != null) _error.value = msg },
+            onStdout = { if (mine == run && it.startsWith("{")) handleJson(it) },
+            onStderr = { if (analyze) handleAnalyzer(it, mine) },
+            onExit = { msg -> if (msg != null && mine == run) _error.value = msg },
         )
         if (_error.value == null) Engine.rawSetFifo(fifo)
         kotlin.concurrent.thread(name = "rtl_433 prune") { pruneOldCaptures() }  // not on the main thread
@@ -136,10 +145,11 @@ class Rtl433Runner(private val ctx: Context) {
         _packets.value = IsmPackets()
     }
 
-    /** Deletes all analysed signals and their saved sample files. */
+    /** Deletes all analysed signals and their saved sample files; a running analysis keeps its folder (rtl_433 writes there). */
     fun clearCaptures() {
         _captures.value = emptyList()
-        capturesRoot.listFiles()?.forEach { if (it != sessionDir) it.deleteRecursively() }
+        val keep = sessionDir.takeIf { tool.isRunning }
+        capturesRoot.listFiles()?.forEach { if (it != keep) it.deleteRecursively() }
     }
 
     /** One decoded message: updates the device it belongs to (model + id + channel). */
@@ -183,7 +193,8 @@ class Rtl433Runner(private val ctx: Context) {
 
     // stderr thread and stop() (main thread) both touch the parse state
     @Synchronized
-    private fun handleAnalyzer(line: String) {
+    private fun handleAnalyzer(line: String, of: Int) {
+        if (of != run) return
         val l = line.trimEnd()
         when {
             l.startsWith("Detected OOK package") || l.startsWith("Detected FSK package") -> {

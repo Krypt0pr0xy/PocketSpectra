@@ -34,6 +34,13 @@ class SondeRunnerTest {
         assertEquals(10, s.landingMin)
     }
 
+    /** The list keeps 50 sondes; the track of one that left it goes too. */
+    @Test fun tracksOfDroppedSondesGo() {
+        for (i in 1..60) r.handle("RS41|T$i|1|48.1|11.5|1000.0|0|0|2|9|2.9|1")
+        assertEquals(50, r.sondes.value.size)
+        assertEquals(r.sondes.value.map { it.serial }.toSet(), r.tracks.value.keys)
+    }
+
     @Test fun statusWithoutPositionKeepsOldPosition() {
         r.handle("RS41|T1|1|48.1|11.5|1000.0|0|0|2|9|2.9|1")
         r.handle("RS41|T1|2|0|0|0|0|0|0||2.9|0")  // GPS block lost: no satellites in this frame

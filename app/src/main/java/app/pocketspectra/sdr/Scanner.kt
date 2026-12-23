@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
 
 /** One channel to scan. */
@@ -78,6 +77,9 @@ internal fun failedCheck(old: SkipState?, sweep: Long, failsToSkip: Int, now: Lo
     val level = (old?.level ?: 0) + 1
     return SkipState(0, sweep, level, now + minOf(baseMs shl minOf(level - 1, 20), maxMs))
 }
+
+/** The most channels a range scan takes (see Radio.rangeScanProblem). */
+const val MAX_RANGE_CHANNELS = 20_000
 
 /** Channels that can be measured with one stick centre frequency. */
 internal class ScanWindow(val center: Long, val channels: List<ScanChannel>)
@@ -223,7 +225,7 @@ class Scanner(private val scope: CoroutineScope) {
 
     val running: Boolean get() = job?.isActive == true
 
-    private var squelch = AutoSquelch(true, 10f)
+    @Volatile private var squelch = AutoSquelch(true, 10f)
     /**
      * Searches with an activity check: a channel whose check fails in [Activity.failsToSkip]
      * consecutive sweeps is skipped for [SKIP_BASE_MS], then checked again; each further skip of
@@ -254,18 +256,24 @@ class Scanner(private val scope: CoroutineScope) {
         val sorted = channels.distinctBy { it.freq }.sortedBy { it.freq }
         // what was learnt (carriers, false alarm level) stays while the settings stay the same
         if (squelch.auto != auto || (!auto)) squelch = AutoSquelch(auto, thresholdDb)
-        _state.update { it.copy(running = true, status = tr("Starte …"), current = null, hold = false, channels = sorted.size, auto = auto) }
-        AppLog.i("Scanner: ${countOf(sorted.size, "Kanal", "Kanäle")}, Schwelle ${if (auto) "automatisch" else "$thresholdDb dB"}, Nachlauf $hangMs ms")
+        // before the state: from here on the scan stopped above no longer writes its end over this one
         val stopped = java.util.concurrent.atomic.AtomicBoolean(false)
         stopFlag = stopped
         this.host = host
+        _state.update { it.copy(running = true, status = tr("Starte …"), current = null, hold = false, channels = sorted.size, auto = auto) }
+        AppLog.i("Scanner: ${countOf(sorted.size, "Kanal", "Kanäle")}, Schwelle ${if (auto) "automatisch" else "$thresholdDb dB"}, Nachlauf $hangMs ms")
         job = scope.launch(RunFlag(stopped)) {
             try {
                 run(sorted, thresholdDb, hangMs, host)
             } finally {
-                // nothing is skipped once the search has ended (the next start begins afresh anyway)
-                skips.clear()
-                _state.update { it.copy(running = false, current = null, hold = false, status = tr("Gestoppt"), skipped = emptySet()) }
+                // a scan started meanwhile (a second tap on "Scannen") has its own state: the end
+                // of this one is not written over it
+                if (stopFlag === stopped) {
+                    signal = false
+                    // nothing is skipped once the search has ended (the next start begins afresh anyway)
+                    skips.clear()
+                    _state.update { it.copy(running = false, current = null, hold = false, status = tr("Gestoppt"), skipped = emptySet()) }
+                }
                 // ended by itself: restore here. Ended by stop(): stop() already did it, and by now
                 // another function may run that must not be unmuted or retuned
                 if (!stopped.get()) {
@@ -276,8 +284,16 @@ class Scanner(private val scope: CoroutineScope) {
         }
     }
 
-    private var stopFlag: java.util.concurrent.atomic.AtomicBoolean? = null
+    @Volatile private var stopFlag: java.util.concurrent.atomic.AtomicBoolean? = null
     private var host: Host? = null
+
+    /**
+     * Whether the channel listened to carries its signal right now (false while the scanner looks
+     * for the next channel, checks one or waits through the hang time). The scanner sets the
+     * engine's squelch fully open, so this is the "carrier" for what needs one while it runs.
+     */
+    @Volatile var signal = false
+        private set
 
     /**
      * Stops the scan at once: unmutes and calls Host.onScanStopped() (normal listening) on the
@@ -311,6 +327,17 @@ class Scanner(private val scope: CoroutineScope) {
     private suspend fun mute(on: Boolean) {
         val flag = kotlinx.coroutines.currentCoroutineContext()[RunFlag]?.stopped
         synchronized(muteLock) { if (flag?.get() != true) Engine.setAudioMuted(on) }
+    }
+
+    /**
+     * A retune by the scan with what it tells the host, never after [stop] has put the receiver
+     * back (same lock as [mute]): a stop between the scan's last check and its retune would
+     * otherwise leave the radio on the scanned channel. A stopped scan ends here.
+     */
+    private suspend fun <T> retune(block: () -> T): T {
+        val flag = currentCoroutineContext()[RunFlag]?.stopped
+        synchronized(muteLock) { if (flag?.get() != true) return block() }
+        throw kotlinx.coroutines.CancellationException("Scan gestoppt")
     }
 
     /** "Weiter": leaves the current channel and continues scanning. */
@@ -393,7 +420,7 @@ class Scanner(private val scope: CoroutineScope) {
         host: Host,
     ) {
         mute(true)
-        Engine.setSquelch(-200f)  // the scanner mutes by itself
+        retune { Engine.setSquelch(-200f) }  // the scanner mutes by itself (not after a stop: the user's squelch is back by then)
         val rate = Engine.sampleRate()
         val windows = planScanWindows(channels, rate)
         _state.update { it.copy(windows = windows.size) }
@@ -403,8 +430,10 @@ class Scanner(private val scope: CoroutineScope) {
         // then the scanner moves on, so busy windows cannot keep it from the rest of the band
         val heardInVisit = HashSet<Long>()
         var revisit = false
+        var empty = 0  // windows in a row with nothing to measure
         while (isActive) {
-            if (idx == 0 && windows.size > 1) {
+            // (not when window 0 is looked at again for a second busy channel: the pass goes on)
+            if (idx == 0 && windows.size > 1 && !revisit) {
                 val now = System.currentTimeMillis()
                 _state.update { it.copy(sweepMs = now - sweepStart) }
                 sweepStart = now
@@ -421,14 +450,25 @@ class Scanner(private val scope: CoroutineScope) {
             if (skippedNow != _state.value.skipped) _state.update { it.copy(skipped = skippedNow) }
             val candidates = w.channels.filter { it.freq !in locked && it.freq !in heardInVisit && it.freq !in skippedNow }
             if (candidates.isEmpty()) {
-                if (windows.size == 1) delay(200)
+                // a whole pass without a channel to measure (all locked, skipped or just heard):
+                // wait, the loop would otherwise run without a pause until "Stop"
+                if (++empty >= windows.size) {
+                    empty = 0
+                    if (w.channels.none { it.freq in heardInVisit }) {
+                        _state.update { it.copy(current = null, snr = 0f, status = tr("Alle Kanäle gesperrt oder übersprungen")) }
+                    }
+                    delay(200)
+                }
                 continue
             }
+            empty = 0
 
             val before = Engine.peekSpectrum(spec)
-            currentCoroutineContext().ensureActive()  // stopped meanwhile: do not retune
-            Engine.setHwFrequency(w.center)
-            host.onWindow(w.center)
+            // the centre the stick really has: a recording that is played back keeps its own
+            val center = retune {
+                Engine.setHwFrequency(w.center)
+                (Engine.centerFrequency().takeIf { it > 0 } ?: w.center).also { host.onWindow(it) }
+            }
             _state.update {
                 it.copy(
                     current = null, snr = 0f, window = number,
@@ -441,11 +481,13 @@ class Scanner(private val scope: CoroutineScope) {
             val (level, spread) = channelNoise(app.pocketspectra.data.channelWidth(candidates.first().bandwidth), rate, floor)
             val thr = squelch.threshold(level, spread, System.currentTimeMillis())
             if (thr != _state.value.threshold) _state.update { it.copy(threshold = thr) }
-            val best = candidates.map { it to snr(it, w.center, rate, floor) }.maxByOrNull { it.second } ?: continue
+            // only what the spectrum at that centre shows can be measured
+            val best = candidates.filter { abs(it.freq - center) < rate / 2 }
+                .map { it to snr(it, center, rate, floor) }.maxByOrNull { it.second } ?: continue
             if (best.second < thr) continue
 
             val ch = best.first
-            val r = listen(ch, w.center, rate, thr, hangMs, host)
+            val r = try { listen(ch, center, rate, thr, hangMs, host) } finally { signal = false }
             when (r.outcome) {
                 Outcome.FOUND -> return  // the caller's finally block hands over to the host
                 Outcome.FALSE_ALARM -> if (activity == null) {
@@ -486,14 +528,16 @@ class Scanner(private val scope: CoroutineScope) {
      * nothing recorded) and then decides "active" instead of the power; a channel that stays strong
      * and unmodulated for [AutoSquelch.CARRIER_MS] is left early (carrier learning).
      */
-    private suspend fun listen(ch: ScanChannel, center: Long, rate: Int, threshold: Float, hangMs: Int, host: Host): ListenResult {
+    private suspend fun listen(ch: ScanChannel, windowCenter: Long, rate: Int, threshold: Float, hangMs: Int, host: Host): ListenResult {
         skipReq = false
         val start = System.currentTimeMillis()
         var quietSeen = false
-        currentCoroutineContext().ensureActive()
-        Engine.setDemod(ch.demod.id, ch.bandwidth)
-        Engine.analogTune(ch.freq)
-        host.onListen(ch, center)
+        // the engine moves the stick when the channel sits on one of its own lines there: the
+        // level is then measured at the centre it reports
+        val center = retune {
+            Engine.setDemod(ch.demod.id, ch.bandwidth)
+            (Engine.analogTune(ch.freq).takeIf { it > 0 } ?: windowCenter).also { host.onListen(ch, it) }
+        }
         val ext = activity
         // the signal detector exists for NFM and AM: with the automatic squelch it decides; with a
         // manual threshold the power decides, and the detector still tells an unmodulated carrier
@@ -519,6 +563,7 @@ class Scanner(private val scope: CoroutineScope) {
         val (listed, beside) = ext?.hit(ch) ?: (ch to 0)
         recordHit(listed, threshold, offsetHz = beside)
         if (ext?.stopOnHit == true) return ListenResult(Outcome.FOUND)
+        signal = true
         var lastActive = System.currentTimeMillis()
         var unmodSince = 0L
         var unmodMs = 0L
@@ -544,6 +589,7 @@ class Scanner(private val scope: CoroutineScope) {
             }
             val active = if (ext != null) ext.active() else if (useDet) present else s >= threshold - 3f  // hysteresis
             mute(!active)
+            signal = active
             if (active) lastActive = now else quietSeen = true
             val st = _state.value
             _state.update {
