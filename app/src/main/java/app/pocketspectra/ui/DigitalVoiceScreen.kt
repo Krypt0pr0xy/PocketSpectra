@@ -471,6 +471,8 @@ fun VoiceSpectrum() {
     val raster = mode.raster
     val filterBw by Radio.voiceBw.collectAsState()
           val focus by Radio.focus.collectAsState()
+          // two fingers zoom as in the radio (also during the channel search); Fokus sets its own view
+          val (zoom, onZoom) = rememberPinchZoom((rate / 240_000f).coerceAtLeast(1f))
           androidx.compose.foundation.layout.Box {
             // 240 kHz around the channel; while scanning the stick sees 1.92 MHz (zoomed the same)
             SpectrumWaterfall(
@@ -480,7 +482,8 @@ fun VoiceSpectrum() {
                 spanHz = rate,
                 markerHz = freq,
                 markerWidthHz = if (filterBw > 0) filterBw else mode.filter,
-                zoom = if (focus) focusZoom(rate, if (filterBw > 0) filterBw else mode.filter) else (rate / 240_000f).coerceAtLeast(1f),
+                zoom = if (focus) focusZoom(rate, if (filterBw > 0) filterBw else mode.filter) else zoom,
+                onZoom = if (focus) null else onZoom,
                 snapHz = raster,
                 onTap = if (active && !scan.running) ({ f -> Radio.setVoiceFreq(f) }) else null,  // already on the raster (snapHz)
                 // dragging moves the channel by whole raster steps, as the tap only on a fixed channel

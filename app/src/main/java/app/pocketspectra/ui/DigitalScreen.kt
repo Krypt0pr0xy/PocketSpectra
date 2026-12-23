@@ -416,6 +416,8 @@ private fun GenericSpectrum(m: DigitalMode, active: Boolean, freq: Long?) {
     // tap on a signal puts the dial below it
     val off = m.dialOffsetHz()
     val tune = m.tune?.let { t -> { hz: Long -> t(tapDialHz(hz, off)) } }
+    // two fingers zoom as in the radio, from the decoder's own view
+    val (zoom, onZoom) = rememberPinchZoom(m.zoom, m.id)
     SpectrumWaterfall(
         modifier = Modifier.fillMaxWidth().height(110.dp),
         active = active,
@@ -423,7 +425,8 @@ private fun GenericSpectrum(m: DigitalMode, active: Boolean, freq: Long?) {
         spanHz = span,
         markerHz = freq?.takeIf { m.channelHz > 0 }?.plus(off),
         markerWidthHz = m.channelHz,
-        zoom = m.zoom,
+        zoom = zoom,
+        onZoom = onZoom,
         snapHz = m.rasterHz,
         snapToSignal = tune != null,
         snapFromHz = (freq ?: 0L) + off,
