@@ -3,6 +3,7 @@
 #pragma once
 #include "common.h"
 #include <aaudio/AAudio.h>
+#include <condition_variable>
 #include <mutex>
 
 class WavRecorder;
@@ -34,6 +35,7 @@ private:
     static void errorCb(AAudioStream*, void* user, aaudio_result_t err);
     bool open();
     void close();
+    void reopen(AAudioStream* failed);
 
     std::mutex mtx_;
     AAudioStream* stream_ = nullptr;
@@ -46,4 +48,8 @@ private:
     std::atomic<WavRecorder*> rec_{nullptr};
     int prebufFrames_ = 0, lowFrames_ = 0, highFrames_ = 0;  // derived from bufferMs_ in start()
     std::vector<float> tmp_;
+    // Reopening after a stream error: threads still at it, and what ends their pause early
+    // (stop(), a start() that opened the stream, the last thread leaving)
+    std::atomic<int> reopeners_{0};
+    std::condition_variable reopenCv_;
 };
