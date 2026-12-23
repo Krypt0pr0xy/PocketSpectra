@@ -1985,6 +1985,12 @@ es Interrumpido: se inició otra función a mano
 fr Interrompu : une autre fonction a été lancée manuellement
 pt Interrompido: outra função foi iniciada manualmente
 zh 已中止：手动启动了其他功能
+@ Läuft: {0}
+en Running: {0}
+es En curso: {0}
+fr En cours : {0}
+pt Em execução: {0}
+zh 运行中：{0}
 @ Von Hand gestoppt
 en Stopped by hand
 es Detenido a mano
@@ -3686,12 +3692,6 @@ es Un programa graba paso a paso con analógico o decodificadores, también con 
 fr Un programme enregistre étape par étape en analogique ou avec des décodeurs, même écran éteint, et rédige à la fin un rapport avec tous les résultats (HTML, imprimable en PDF).
 pt Um programa grava passo a passo com analógico ou decodificadores, também com a tela desligada, e no fim gera um relatório com todos os resultados (HTML, imprimível como PDF).
 zh 程序依次使用模拟或解码器录制（屏幕关闭时也可），结束时生成包含全部结果的报告（HTML，可打印为 PDF）。
-@ Läuft: {0}
-en Running: {0}
-es En curso: {0}
-fr En cours : {0}
-pt Em execução: {0}
-zh 运行中：{0}
 @ Durchlauf {0}
 en Run {0}
 es Pasada {0}
@@ -3938,6 +3938,12 @@ es Modulación
 fr Modulation
 pt Modulação
 zh 调制方式
+@ Modus
+en Mode
+es Modo
+fr Mode
+pt Modo
+zh 模式
 @ Dauer (Minuten)
 en Duration (minutes)
 es Duración (minutos)
@@ -9184,12 +9190,6 @@ es Telegramas por segundo
 fr Trames par seconde
 pt Telegramas por segundo
 zh 每秒报文数
-@ Modus
-en Mode
-es Modo
-fr Mode
-pt Modo
-zh 模式
 @ CRC gültig
 en CRC valid
 es CRC válido
