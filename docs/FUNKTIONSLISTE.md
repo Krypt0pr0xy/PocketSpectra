@@ -201,7 +201,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | X-02 | Antennenrechner (Dipol, Monopol, 5/8, V-Dipol, J-Pole, Koax), Verkürzungsfaktor | Extras → Antennen | `junit:AntennaCalcTest` `ui:X-02` `galerie:g17_extras_antennen` | ja |
 | X-03 | Aufnahmen: Ton (WAV) und Rohsignal, Speicherplatz, Teilen, Löschen | Extras → Aufnahmen | `host:engine` `ui:X-03` `galerie:g17b_extras_aufnahmen` `galerie:g18c_aufnahmen` | ja |
 | X-04 | Rohsignal abspielen, als wäre der Stick angeschlossen | Extras → Aufnahmen | `host:engine` `galerie:g33_wiedergabe` | ja |
-| X-05 | Eigene Schnellwahl-Einträge (Name, Hinweis, Frequenz, Modulation, Bandbreite, Schritt): anlegen aus der aktuellen Einstellung oder neu, bearbeiten, löschen, sortieren; erscheinen in Analog und Pro unter „Schnellwahl“, mit Stern als Favorit unten; Einträge für einen Decoder (Sensoren, Pager, DMR/dPMR/M17, APRS, Sonden, TETRA, Tetrapol, P25, MPT1327, HDLC 4800, SSTV, Fax, RTTY, FT8) erscheinen als Chips im Digital-Tab über dessen Spektrum, „+“ speichert die gezeigte Frequenz | Extras → Schnellwahl, Digital | `junit:RadioFunctionTest.userPresets` `junit:RadioFunctionTest.decoderPresets` `galerie:g17c_extras_schnellwahl` | ja |
+| X-05 | Eigene Schnellwahl-Einträge (Name, Hinweis, Frequenz, Modulation, Bandbreite, Schritt): anlegen aus der aktuellen Einstellung oder neu, bearbeiten, löschen, sortieren; erscheinen in Analog und Pro unter „Schnellwahl“, mit Stern als Favorit unten; Einträge für einen Decoder (Sensoren, Pager, DMR/dPMR/M17, APRS, Sonden, TETRA, Tetrapol, P25, MPT1327, HDLC 4800, SSTV, Fax, RTTY, FT8) erscheinen als Chips im Digital-Tab über dessen Spektrum, „+“ speichert die gezeigte Frequenz | Extras → Schnellwahl, Digital | `junit:RadioFunctionTest.userPresets` `junit:RadioFunctionTest.decoderPresets` `galerie:g17c_extras_schnellwahl` `junit:DeleteConfirmTest` | ja |
 | X-06 | Auto-Recorder: Programme aus Schritten (Analog mit Modulation oder ein Decoder, Frequenz, Minuten; ein Satellit), 1–12 Durchläufe oder endlos; Start von Hand, zu einer Uhrzeit (auch täglich) oder beim nächsten Überflug eines Satelliten mit Mindesthöhe (auch jeder Überflug); läuft im Hintergrund; am Ende ein HTML-Bericht mit Übersicht (Dauer, Anzahl, SNR, Pegel) und allen Resultaten samt Inhalt und Bildern, öffnen, teilen, als PDF drucken; Linux: `pocketspectra autorec` | Extras → Auto-Recorder | `junit:AutoRecorderTest` `galerie:g17d_extras_autorecorder` `linux:CliTest` | ja |
 
 ## T – Technik im Hintergrund
@@ -209,7 +209,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | Nr | Funktion | Wo | Automatisch geprüft | Gerätetest |
 |---|---|---|---|---|
 | T-01 | Rechenlast aller Signalwege, 10-Minuten-Langlauf UKW (Speicher, Tonlücken) | – | `host:perf` | ja |
-| T-02 | Jeder Text in allen Sprachen vorhanden | – | `junit:I18nTest` | – |
+| T-02 | Jeder Text in allen Sprachen vorhanden | – | `junit:I18nTest` `junit:UiTextsTest` | – |
 | T-03 | Leere Zustände ohne Absturz (keine Daten, kein Empfang) | alle Bereiche | `galerie:g30_leer_fluege` `galerie:g30_leer_dab` `galerie:g30_leer_dmr` | – |
 | T-04 | Diese Liste stimmt mit den Tests überein | – | `junit:FeatureListTest` | – |
 | T-05 | Bedienelemente in der echten Handy-Oberfläche erreichbar | – | `junit:ControlsPresentTest` | – |

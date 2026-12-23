@@ -246,7 +246,7 @@ internal fun parseFrequency(text: String, shift: Int): Long? = runCatching {
         .setScale(0, java.math.RoundingMode.HALF_UP).longValueExact()
 }.getOrNull()
 
-/** "0,01" / "1766" for the range hint. */
-private fun rangeMhz(hz: Long): String =
-    java.math.BigDecimal(hz).movePointLeft(6).stripTrailingZeros().toPlainString().replace('.', ',')
+/** "0,01" / "1766" for the range hint, with the decimal mark of the app language. */
+internal fun rangeMhz(hz: Long): String =
+    app.pocketspectra.data.localDecimal(java.math.BigDecimal(hz).movePointLeft(6).stripTrailingZeros().toPlainString().replace('.', ','))
 

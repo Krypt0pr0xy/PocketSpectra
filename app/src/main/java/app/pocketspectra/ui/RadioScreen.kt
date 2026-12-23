@@ -378,7 +378,7 @@ fun RadioScreen() {
                     Column(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp)) {
                         Text(p.name, fontWeight = FontWeight.SemiBold, fontSize = Type.Body)
                         Text(
-                            listOf(p.hint, p.demod.label).filter { it.isNotBlank() }.joinToString(" · ") + if (p.hf && !hfCapable()) tr(" · KW-Stick") else "",
+                            listOf(p.hint, p.demod.label, if (p.hf && !hfCapable()) tr("KW-Stick") else "").filter { it.isNotBlank() }.joinToString(" · "),
                             color = if (p.hf && !hfCapable()) Warn else TextDim,
                             fontSize = Type.Hint,
                         )
@@ -398,7 +398,7 @@ fun RadioScreen() {
             TextButton(onClick = { memSheet = true }) { Text(tr("Alle verwalten")) }
         }
         if (memories.isEmpty()) {
-            Text(tr("Mit dem Stern speicherst du die aktuelle Frequenz samt Modulation."), color = TextDim, fontSize = Type.Label)
+            Text(tr("Mit dem Lesezeichen speicherst du die aktuelle Frequenz samt Modulation."), color = TextDim, fontSize = Type.Label)
         } else {
             val groups = Radio.memoryGroups.filter { g -> memories.any { it.group == g } }
             // a remembered filter whose group is now empty (last channel moved) would hide everything
@@ -484,7 +484,7 @@ internal fun PpmSuggestionCard() {
     Surface(color = Selected, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Column(Modifier.padding(12.dp)) {
             Text(
-                tr("Dein Stick liegt ca. {0} ppm daneben ({1} Sender). Korrektur übernehmen?", kotlin.math.abs(sug.deltaPpm), sug.stations),
+                tr("Dein Stick liegt ca. {0} ppm daneben ({1}). Korrektur übernehmen?", kotlin.math.abs(sug.deltaPpm), stationCount(sug.stations)),
                 fontSize = Type.Label,
             )
             Row(Modifier.padding(top = 4.dp)) {
@@ -494,6 +494,9 @@ internal fun PpmSuggestionCard() {
         }
     }
 }
+
+/** "1 Sender" / "3 Sender": the German word is the same, the other languages have two forms. */
+internal fun stationCount(n: Int): String = app.pocketspectra.data.countOf(n, tr("Sender||einer"), tr("Sender"))
 
 /** Names of the noise reduction levels 0-3. */
 internal val NR_LEVELS get() = listOf(tr("Aus"), tr("Leicht"), tr("Mittel"), tr("Stark"))
@@ -601,7 +604,7 @@ internal fun RdsPanel(r: app.pocketspectra.sdr.RdsState) {
             else if (r.rtPartial.trim('·', ' ').isNotEmpty()) Text(r.rtPartial.trimEnd('·', ' '), fontSize = Type.Label, maxLines = 2, color = TextDim, modifier = Modifier.padding(top = 2.dp))
             val info = buildList {
                 if (r.pi >= 0) add("PI " + String.format("%04X", r.pi))
-                if (r.clock.length >= 16) add(tr("Senderzeit ") + r.clock.substring(11, 16))
+                if (r.clock.length >= 16) add(tr("Senderzeit {0}", r.clock.substring(11, 16)))
                 if (r.af.isNotEmpty()) add("AF " + r.af.take(6).joinToString(", ") { String.format(app.pocketspectra.i18n.I18n.locale, "%.1f", 87.5 + it / 10.0) })
             }
             if (info.isNotEmpty()) Text(info.joinToString(" · "), color = TextDim, fontSize = Type.Hint, maxLines = 1)

@@ -200,7 +200,7 @@ fun P25Screen() {
         }
         item {
             Text(
-                tr("Liest nur die Rundsendungen des Steuerkanals. Keine Zuteilungen, Kennungen, Schlüssel oder Sprache; die Liste gilt bis zum Schließen."),
+                tr("Liest nur die Rundsendungen des Steuerkanals. Keine Zuteilungen, Kennungen, Schlüssel oder Sprache. Die Liste wird nicht gespeichert; was 30 Minuten nicht gehört wurde, verschwindet."),
                 color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 8.dp),
             )
         }

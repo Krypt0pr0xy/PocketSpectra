@@ -179,6 +179,7 @@ private fun EditMemoryDialog(m: Memory, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(m.name) }
     var group by remember { mutableStateOf(m.group) }
     var scan by remember { mutableStateOf(m.scan) }
+    var confirmDelete by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Surface1,
@@ -192,11 +193,14 @@ private fun EditMemoryDialog(m: Memory, onDismiss: () -> Unit) {
         },
         dismissButton = {
             Row {
-                TextButton(onClick = { Radio.deleteMemory(m); onDismiss() }) { Text(tr("Löschen"), color = Bad) }
+                TextButton(onClick = { confirmDelete = true }) { Text(tr("Löschen"), color = Bad) }
                 TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) }
             }
         },
     )
+    if (confirmDelete) {
+        ConfirmDeleteDialog(tr("Kanal löschen?"), m.name, onConfirm = { Radio.deleteMemory(m); onDismiss() }, onDismiss = { confirmDelete = false })
+    }
 }
 
 /** Shared input fields of the save and edit dialogs. */
@@ -209,8 +213,9 @@ private fun MemoryFields(
     Column {
         OutlinedTextField(value = name, onValueChange = onName, label = { Text(tr("Name")) }, singleLine = true)
         OutlinedTextField(
-            value = group,
-            onValueChange = onGroup,
+            // the built-in groups are stored in German and shown (and typed) in the app language
+            value = Memory.groupLabel(group),
+            onValueChange = { onGroup(Memory.groupOfLabel(it)) },
             label = { Text(tr("Gruppe")) },
             singleLine = true,
             modifier = Modifier.padding(top = 8.dp),

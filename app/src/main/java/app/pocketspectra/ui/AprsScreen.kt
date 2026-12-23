@@ -80,7 +80,7 @@ import org.osmdroid.views.overlay.Overlay
  * frequency: the digital frame's frequency field.
  */
 private val APRS_FREQS get() = listOf(
-    144_800_000L to tr("144,800 (Europa)"), 144_390_000L to "144,390 (USA)",
+    144_800_000L to tr("144,800 (Europa)"), 144_390_000L to localDecimal("144,390 (USA)"),
     145_825_000L to tr("145,825 (ISS, Satelliten)"), 432_500_000L to tr("432,500 (70 cm)"),
     27_235_000L to localDecimal("27,235 (CB 24)"), 27_245_000L to localDecimal("27,245 (CB 25)"),
 )
