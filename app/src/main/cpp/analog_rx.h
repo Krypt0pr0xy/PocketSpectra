@@ -178,6 +178,9 @@ public:
     // the signal's amplitude (DCF77 in CW: the carrier as a 700 Hz tone at its received level).
     void setAudioTapRaw(bool on) { audioTapRaw_.store(on); }
     size_t readAudioTap(float* out, size_t max) {
+        // one reader at a time: a restarted decoder's loop may overlap the old one for a moment,
+        // and the ring is made for a single consumer
+        std::lock_guard<std::mutex> l(audioTapReadMtx_);
         if (audioTapClear_.exchange(false)) audioTap_.clear();  // consumer side: start empty
         return audioTap_.read(out, max);
     }
@@ -363,6 +366,7 @@ private:
 
     SpscRing<float> audioTap_{kAudioRate * 8};  // 8 s
     std::atomic<bool> audioTapClear_{false};  // set by setAudioTap(true), done by the reader
+    std::mutex audioTapReadMtx_;
     std::atomic<bool> audioTapOn_{false}, audioTapRaw_{false};
     std::vector<float> audioTapTmp_;
 

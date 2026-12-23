@@ -141,6 +141,7 @@ static void tcpTests(Engine& e, const char* fifo) {
     e.setMode(Mode::Ism);
     e.setHwFrequency(433920000);
     e.setGain(297);
+    e.setPpm(0);  // the first correction of a connection goes out, also 0: the server keeps the last client's
     std::this_thread::sleep_for(milliseconds(1500));
     CHECK(got > 500000 && errors == 0 && e.msSinceData() >= 0 && e.msSinceData() < 500,
           "rtl_tcp: %.2f MB samples without gaps (errors %llu)", got / 1e6, (unsigned long long)errors.load());
@@ -152,6 +153,16 @@ static void tcpTests(Engine& e, const char* fifo) {
     }
     CHECK(srv.has(0x02, 250000) && srv.has(0x01, 433920000) && srv.has(0x03, 1) && srv.has(0x04, 297),
           "rtl_tcp: rate, frequency and gain commands reached the server");
+    {
+        auto ppmCmds = [&] { int n = 0; std::lock_guard<std::mutex> l(srv.m); for (auto& c : srv.cmds) n += c.first == 0x05; return n; };
+        const int first = ppmCmds();
+        e.setPpm(0);
+        e.setPpm(7);
+        e.setPpm(7);
+        std::this_thread::sleep_for(milliseconds(100));
+        CHECK(first == 1 && srv.has(0x05, 0) && srv.has(0x05, 7) && ppmCmds() == 2,
+              "rtl_tcp: ppm 0 sent once at the start (%d), a repeated value not again (%d more for 0, 7, 7)", first, ppmCmds() - first);
+    }
     // I/Q alignment survives a mode change (samples are dropped while switching)
     e.setMode(Mode::Adsb);
     e.setMode(Mode::Ism);
@@ -276,6 +287,25 @@ static void tunerFilterTests(Engine& e) {
           "tuner filter while scanning: automatic at once (%lld, %d Hz)", (long long)fake::lastBw.load(), st[1]);
     e.setTunerFilterWhole(false);
     CHECK(fake::lastBw == 900000, "tuner filter after the scan: narrow again (%lld)", (long long)fake::lastBw.load());
+    {
+        // Pager wideband: its further channels come from the same input and must pass the filter
+        // too. One 200 kHz above the station (100 kHz from the centre) is covered by the width in
+        // force, and so is one outside the usable band (900 kHz from the centre: not decoded). One
+        // 500 kHz below the station (800 kHz from the centre) needs more than 1.77 MHz. Without
+        // the channels the filter is narrow again.
+        const std::vector<std::string> fifos = {"/tmp/engine_test_p1", "/tmp/engine_test_p2", "/tmp/engine_test_p3"};
+        calls = fake::bwCalls;
+        e.setPagerChannels({144900000, 145500000, 145700000}, fifos);
+        const bool nearKept = fake::lastBw == 900000 && fake::bwCalls == calls;
+        e.setPagerChannels({145000000, 145500000, 145700000}, fifos);
+        const int64_t wide = fake::lastBw;
+        e.tunerFilter(st);
+        const int wideHz = st[1];
+        e.setPagerChannels({}, {});
+        CHECK(nearKept && (wide == 0 || wide >= 1777600) && wideHz >= 1777600 && fake::lastBw == 900000,
+              "tuner filter with wideband pager channels: near ones keep 900 kHz (%s), one 800 kHz from the centre: request %lld, %d Hz; without them %lld",
+              nearKept ? "yes" : "no", (long long)wide, wideHz, (long long)fake::lastBw.load());
+    }
     // the raw recording keeps the whole band from its first sample: what was taken before the width
     // changed, and while the tuner settles (40 ms, here 2 x 76.8 kB), does not go into the file
     // (the fake tags its samples: 0x55 before the change, 100 kB of 0x77 while the tuner settles, then 0xAA)
@@ -510,6 +540,24 @@ static void recordingTests(Engine& e, const char* fifo) {
     uint64_t seqErr = 0;
     for (size_t i = 1; i < data.size(); i++) if ((uint8_t)(data[i - 1] + 1) != data[i]) seqErr++;
     CHECK(data.size() > 400000 && seqErr == 0 && e.iqRec.dropped() == 0, "rec: %.2f MB recorded, %llu gaps", data.size() / 1e6, (unsigned long long)seqErr);
+    {
+        // Fokus switched during a raw recording of the radio: the rate changes, and the file (named
+        // after one rate) ends with the old one; the same mode at the same rate keeps it
+        e.setAnalogNarrow(false, false);
+        e.setMode(Mode::Analog);
+        e.analogTune(145500000);
+        const std::string radio = raw + ".radio";
+        const bool started = e.recordIq(radio);
+        std::this_thread::sleep_for(milliseconds(200));
+        e.setMode(Mode::Analog);
+        const bool kept = e.iqRec.active();
+        e.setAnalogNarrow(true, true);
+        CHECK(started && kept && e.sampleRate() == (uint32_t)AnalogRx::kNarrowRate && !e.iqRec.active(),
+              "rec: a new sample rate ends the raw recording (same rate: %s, after the change: %s)", kept ? "runs" : "ended", e.iqRec.active() ? "runs" : "ended");
+        e.recordIq("");
+        e.setAnalogNarrow(false, false);
+        unlink(radio.c_str());
+    }
     e.close();
 
     // playback: the file comes out of the FIFO in order, at about the recorded rate, in a loop
@@ -562,6 +610,48 @@ static void recordingTests(Engine& e, const char* fifo) {
     CHECK(!memcmp(h, "RIFF", 4) && rateH == 32000 && dataH == 10 * 4800 * 4 && sz == 44 + (long)dataH,
           "wav: %u Hz, %u data bytes, file %ld bytes", rateH, dataH, sz);
     unlink(wav.c_str());
+}
+
+// Playback in the radio: the recording's own rate and centre count, not what was set before it.
+static void playbackRadioTest(Engine& e, const char* fifo) {
+    std::string narrowFile = std::string(fifo) + ".n.cu8", wideFile = std::string(fifo) + ".w.cu8";
+    for (auto& p : {narrowFile, wideFile}) {
+        std::vector<uint8_t> z(400000, 127);
+        FILE* f = fopen(p.c_str(), "wb");
+        if (f) { fwrite(z.data(), 1, z.size(), f); fclose(f); }
+    }
+    // the stick, whole band, at 100 MHz: the spectrum is tagged there
+    CHECK(e.open(stickFd()) > 0, "play radio: open");
+    e.setAnalogNarrow(false, false);
+    e.setMode(Mode::Analog);
+    e.analog.setDemod(Demod::NFM, 12500);
+    e.analogTune(100000000);
+    std::this_thread::sleep_for(milliseconds(300));
+    const int64_t stick = e.spectrum.currentCenter();
+    // a recording made with Fokus (240 kS/s) in another band, played with Fokus off
+    CHECK(e.openFile(narrowFile, AnalogRx::kNarrowRate, 145000000) == 0, "play radio: narrow recording opened");
+    e.setMode(Mode::Analog);
+    e.analogTune(145050000);
+    std::this_thread::sleep_for(milliseconds(500));
+    CHECK(e.sampleRate() == (uint32_t)AnalogRx::kNarrowRate, "play radio: a 240 kS/s recording runs at its rate with Fokus off (%u S/s)", e.sampleRate());
+    CHECK(stick != 145000000 && e.spectrum.currentCenter() == 145000000,
+          "play radio: the spectrum is tagged with the recording's centre (%lld, the stick before: %lld)", (long long)e.spectrum.currentCenter(), (long long)stick);
+    e.close();
+    // and one made without it, played with Fokus on
+    e.setAnalogNarrow(true, false);
+    CHECK(e.openFile(wideFile, AnalogRx::kInputRate, 145000000) == 0, "play radio: wide recording opened");
+    e.setMode(Mode::Analog);
+    e.analogTune(145050000);
+    CHECK(e.sampleRate() == (uint32_t)AnalogRx::kInputRate, "play radio: a 1.92 MS/s recording runs at its rate with Fokus on (%u S/s)", e.sampleRate());
+    e.close();
+    // back on the stick the setting counts again
+    CHECK(e.open(stickFd()) > 0, "play radio: stick again");
+    e.setMode(Mode::Analog);
+    CHECK(e.sampleRate() == (uint32_t)AnalogRx::kNarrowRate, "play radio: the stick takes the narrow input again (%u S/s)", e.sampleRate());
+    e.close();
+    e.setAnalogNarrow(false, false);
+    unlink(narrowFile.c_str());
+    unlink(wideFile.c_str());
 }
 
 // Raw recording while the storage stalls: the ring fills up and blocks are dropped. What is written
@@ -1019,6 +1109,21 @@ int main(int argc, char** argv) {
               "the lone line marked in USB (code %d, %+.0f Hz): removed there (%d notch); in AM beside it again not removed (%d notches, listed as not removed: %s)",
               ssb.code, ssb.hz - 145500000, ssbNotches, e.spursActive(), amNotRep ? "yes" : "no");
         for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
+        // AFC on, tuned 5 kHz above the station: the passband follows the carrier, and the button
+        // searches where the receiver listens. A whistle 5.6 kHz below the carrier is heard (inside
+        // the corrected channel) and lies 3.7 kHz outside the nominal one.
+        e.analog.setAfc(true);
+        e.analogTune(145505000);
+        fake::tx2Freq = 145494400;
+        std::this_thread::sleep_for(milliseconds(2500));
+        const float afc = e.analog.afcHz();
+        SpurMark pulled = e.markSpur(145505000, 6000);
+        CHECK(std::fabs(afc + 5000) < 500 && pulled.code == SpurMark::Ok && std::fabs(pulled.hz - 145494400) < 1875,
+              "AFC pulled the channel by %+.0f Hz: the button marks the whistle in the corrected channel (code %d, %+.0f Hz from the carrier)",
+              afc, pulled.code, pulled.hz - 145500000);
+        e.analog.setAfc(false);
+        fake::tx2Freq = 0;
+        for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
         fake::txFreq = 0;
     }
 
@@ -1089,6 +1194,7 @@ int main(int argc, char** argv) {
 
     // 8) recordings and playback
     recordingTests(e, fifo);
+    playbackRadioTest(e, fifo);
     wmbusCloseTest(e);
     stalledRecordingTest(fifo);
     wavPositionUnknownTest(fifo);

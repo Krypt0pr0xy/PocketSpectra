@@ -12,7 +12,7 @@
 //     decoded: neither back to back with inbound status symbols nor as single transmissions,
 //   - two stations on one channel: values are kept per NAC, never mixed,
 //   - noise alone, the other digital signals against every decoder, random input.
-// Usage: p25_test [DMR samples from dmr_test --samples] [--fuzz seconds] [--noise seconds]
+// Usage: p25_test [DMR samples from dmr_test --samples] [--fuzz seconds (4200 rounds each)] [--noise seconds]
 #define NETID_P25
 #include "netid_signals.h"
 #include "p25_tx.h"
@@ -410,12 +410,14 @@ static void matrix(const std::vector<std::string>& dmrFiles) {
     }
 }
 
+// A fixed number of rounds (4200 for each second asked for, what the sanitizer build did on the CI
+// runner): the same inputs on every machine, not as many as its speed allows.
 static long long fuzz(double seconds) {
-    auto t0 = std::chrono::steady_clock::now();
+    const long long rounds = (long long)(seconds * 4200);
     long long n = 0;
     p25tx::SiteCfg cfg;
     auto bc = p25tx::broadcasts(cfg);
-    while (std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < seconds) {
+    while (n < rounds) {
         // NID words: random and flipped codewords
         uint64_t w = n & 1 ? p25tx::nid((int)(rng() & 0xFFF), (int)(rng() & 15)) ^ (1ULL << (rng() % 64)) ^ (1ULL << (rng() % 64)) : ((uint64_t)rng() << 32 | rng());
         int nac, du, e;
@@ -469,7 +471,7 @@ int main(int argc, char** argv) {
     noiseAlone(noiseSeconds);
     matrix(dmrFiles);
     long long n = fuzz(fuzzSeconds);
-    printf("   OK   Zufalls- und Bitfehler-Eingaben: %lld NID-Wörter und TSBKs in %.0f s ohne Absturz\n", n, fuzzSeconds);
+    printf("   OK   Zufalls- und Bitfehler-Eingaben: %lld NID-Wörter und TSBKs ohne Absturz\n", n);
     printf(fails ? "P25 TEST FAILED (%d)\n" : "p25: all checks passed\n", fails);
     return fails ? 1 : 0;
 }
