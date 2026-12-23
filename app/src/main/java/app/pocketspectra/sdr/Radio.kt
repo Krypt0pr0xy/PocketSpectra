@@ -1872,11 +1872,17 @@ object Radio : UsbConnector.Listener {
         }
     }
 
-    /** Whether the running function takes the narrow input now (Fokus; never while the radio scans or in WFM). */
-    private fun narrowInput(scanEnded: Boolean = false): Boolean = _focus.value && when (_function.value) {
-        Function.RADIO -> _analog.value.demod != Demod.WFM && (scanEnded || !scanner.running)
-        Function.PAGER -> !_pagerWide.value  // wideband needs the whole band
-        else -> false
+    /**
+     * Whether the running function takes the narrow input now (Fokus; never while the radio scans or
+     * in WFM). During playback the recording decides: it was made with the narrow input or without.
+     */
+    private fun narrowInput(scanEnded: Boolean = false): Boolean {
+        _playback.value?.let { return it.sampleRate < 1_000_000 }
+        return _focus.value && when (_function.value) {
+            Function.RADIO -> _analog.value.demod != Demod.WFM && (scanEnded || !scanner.running)
+            Function.PAGER -> !_pagerWide.value  // wideband needs the whole band
+            else -> false
+        }
     }
 
     /** Puts the radio or the pager on the input [narrowInput] asks for and retunes it there. */

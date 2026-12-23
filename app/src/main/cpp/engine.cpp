@@ -83,6 +83,9 @@ int Engine::openFile(const std::string& path, uint32_t rate, int64_t centerHz) {
     attach(std::unique_ptr<SdrDevice>(f));
     center_ = centerHz;
     analog.setStickCenter(centerHz);
+    // the band on the screen is the recording's from now on: no function retunes a file, so the
+    // spectrum would keep the tag (and the spur detector the frequencies) of the stick before it
+    flushSettling(centerHz);
     return 0;
 }
 
@@ -584,13 +587,19 @@ void Engine::setMode(Mode m) {
     if (m != Mode::Ism && m != Mode::Adsb) raw.fifo.close();
     if (m != Mode::Analog) analog.setPcmTap("");
     switch (m) {
-        case Mode::Analog:
-            rate_ = analogNarrow_ ? AnalogRx::kNarrowRate : AnalogRx::kInputRate;
-            bufLen_ = analogNarrow_ ? 4 * 4096 : 16 * 4096;  // ~17 ms either way
+        case Mode::Analog: {
+            // playback: the recording was made with the narrow input or without it, and that decides,
+            // not the setting now (a file cannot change its rate: 240 kS/s read as 1.92 MS/s plays
+            // at 1/8 of the speed)
+            const uint32_t file = dev_ ? dev_->fixedRate() : 0;
+            const bool narrow = file == (uint32_t)AnalogRx::kNarrowRate || (file != (uint32_t)AnalogRx::kInputRate && analogNarrow_);
+            rate_ = narrow ? AnalogRx::kNarrowRate : AnalogRx::kInputRate;
+            bufLen_ = narrow ? 4 * 4096 : 16 * 4096;  // ~17 ms either way
             analog.setInputRate((int)rate_);
             sink = &analog;
             audio.start(AnalogRx::kAudioRate);
             break;
+        }
         case Mode::Dab:
             rate_ = DabRx::kInputRate;
             bufLen_ = 16 * 4096;
