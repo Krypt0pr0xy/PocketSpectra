@@ -3438,15 +3438,32 @@ object Radio : UsbConnector.Listener {
         _analog.update { it.copy(center = center, sampleRate = Engine.sampleRate()) }
     }
 
-    /** Pager frequency; retunes at once if the pager decoder is running. */
+    private var pagerRestart: Job? = null
+    /** Wideband pager: how long the frequency must rest before the decoders start anew (tests shorten it). */
+    @Volatile internal var pagerRestartMs = 400L
+
+    /**
+     * Pager frequency; retunes at once if the pager decoder is running. Wideband: the decoders
+     * (one multimon-ng per channel) start anew only when the set of channels changes, and only
+     * once the frequency rests: a drag in the spectrum calls this for every 2.5 kHz step.
+     */
     fun setPagerFreq(hz: Long) {
         _pagerFreq.value = hz
         prefs.pagerFreq = hz
         if (_function.value == Function.PAGER) {
-            if (_pagerWide.value) { startPager(); return }  // other channels: start anew
             tuneShown(hz)
             pager.retune(hz)  // no restart of multimon-ng: it decodes whatever the tap delivers
-            _pagerChannels.value = listOf(hz)
+            pagerRestart?.cancel()
+            val now = _pagerChannels.value
+            val want = if (_pagerWide.value) pagerWideChannels(hz) else listOf(hz)
+            if (now.size <= 1 && want.size <= 1) { _pagerChannels.value = listOf(hz); return }
+            if (want == now) return  // the engine places the channels by the stick's centre itself
+            pagerRestart = scope.launch {
+                delay(pagerRestartMs)
+                withContext(Dispatchers.Main) {
+                    if (_function.value == Function.PAGER && _pagerFreq.value == hz) startPager()
+                }
+            }
         }
     }
 
@@ -3468,6 +3485,7 @@ object Radio : UsbConnector.Listener {
     /** NFM receiver with the discriminator tap into multimon-ng (POCSAG/FLEX). */
     fun startPager() {
         if (!ensureDevice(Function.PAGER)) return
+        pagerRestart?.cancel()
         switchTo(Function.PAGER)
         Engine.setDemod(Demod.NFM.id, 12_500)
         Engine.setSquelch(-200f)  // data must never be squelched

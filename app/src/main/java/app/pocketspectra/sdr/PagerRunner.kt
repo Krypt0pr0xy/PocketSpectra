@@ -107,8 +107,10 @@ class PagerRunner(private val ctx: Context) {
 
     /** Deletes all messages including the local log. */
     fun clear() {
-        _messages.value = emptyList()
-        logFile.delete()
+        synchronized(logFile) {  // not between a decoder thread's list update and its log entry
+            _messages.value = emptyList()
+            logFile.delete()
+        }
     }
 
     /** Parses one output line of multimon-ng ("POCSAG1200: Address: ... Alpha: ..." or "FLEX|..."). */
@@ -131,8 +133,10 @@ class PagerRunner(private val ctx: Context) {
                 parts.getOrNull(5) ?: "", clean(parts.drop(6).joinToString("|")),
             )
         } else return
-        _messages.update { (listOf(msg) + it).take(500) }
-        synchronized(logFile) { appendLog(msg) }  // wideband: several multimon-ng threads
+        synchronized(logFile) {  // wideband: several multimon-ng threads; and clear()
+            _messages.update { (listOf(msg) + it).take(500) }
+            appendLog(msg)
+        }
     }
 
     /** Removes the control character tags multimon-ng prints. */

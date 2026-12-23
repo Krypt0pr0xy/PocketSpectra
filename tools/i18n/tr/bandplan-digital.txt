@@ -1,0 +1,12 @@
+#1768
+en Digital radio (Digital → DAB+)
+es Radio digital (Digital → DAB+)
+fr Radio numérique (Numérique → DAB+)
+pt Rádio digital (Digital → DAB+)
+zh 数字广播（数字 → DAB+）
+#1769
+en Aircraft transponders (Digital → ADS-B)
+es Transpondedores de aviones (Digital → ADS-B)
+fr Transpondeurs d’avions (Numérique → ADS-B)
+pt Transponders de aviões (Digital → ADS-B)
+zh 飞机应答机（数字 → ADS-B）

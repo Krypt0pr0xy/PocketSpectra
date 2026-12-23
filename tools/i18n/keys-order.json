@@ -7070,5 +7070,13 @@
 [
 "Steuerkanal, Kennung nicht bestätigt",
 "ui/TetrapolScreen.kt:282"
+],
+[
+"Digitalradio (Digital → DAB+)",
+"data/BandPlan.kt:105"
+],
+[
+"Flugzeug-Transponder (Digital → ADS-B)",
+"data/BandPlan.kt:118"
 ]
 ]

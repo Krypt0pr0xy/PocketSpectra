@@ -112,6 +112,8 @@
 #   fax    own radiofax transmitter (start tone, phasing, chart, stop tone) in USB -> AnalogRx audio tap -> FaxDecoder:
 #          clock error with slant correction, tuning error, manual start in the middle, noise, false starts
 #   pager  synthetic POCSAG 512/1200/2400 -> AnalogRx NFM + PCM tap -> multimon-ng
+#          wideband: two POCSAG channels in one stick window -> MultiNfm -> one multimon-ng each, the
+#          stick's centre moved in between; a channel without a signal decodes nothing
 #   selcall tone signalling: DTMF, the five-tone sets (ZVEI1/2/3, DZVEI, PZVEI, CCIR, EEA, EIA) and the dual
 #          tones from an own transmitter -> AnalogRx NFM -> PCM tap into one FIFO per set -> one multimon-ng
 #          each, as the radio runs them; two noise levels, a bare carrier gives no line, audio unchanged;
@@ -630,7 +632,7 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
     pager)
       host_tools
       D=$(stage pager dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
-      cp $T/dsp/audio_out.h $T/pager/tap_test.cpp $D/
+      cp $T/dsp/audio_out.h $T/pager/tap_test.cpp $T/pager/wide_test.cpp $D/
       g++ -O2 -std=c++17 -I$D -o $D/tap $D/tap_test.cpp $D/dsp.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/fifo_writer.cpp -pthread
       for baud in 512 1200 2400; do
         python3 -I $T/pager/pocsag_gen.py $D/p$baud.cu8 1234567 3 "Hallo Pocket Spectra $baud Baud" $baud 250000
@@ -640,7 +642,22 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
         echo "   $(cat $D/out$baud.txt)"
         grep -q "Address: 1234567 .*Hallo Pocket Spectra $baud Baud" $D/out$baud.txt || { echo "   FAIL POCSAG $baud: Text nicht empfangen"; exit 1; }
       done
-      echo "   OK   POCSAG 512/1200/2400: Adresse und Text" ;;
+      echo "   OK   POCSAG 512/1200/2400: Adresse und Text"
+      # wideband: two channels of one stick window at once, each into its own multimon-ng; the stick's
+      # centre moves in between without a restart
+      g++ -O2 -std=c++17 -I$D -o $D/wide $D/wide_test.cpp $D/dsp.cpp $D/pager_multi.cpp $D/fifo_writer.cpp -pthread
+      python3 -I $T/pager/pocsag_gen.py $D/wa.cu8 1234567 3 "Kanal A" 1200 250000
+      python3 -I $T/pager/pocsag_gen.py $D/wb.cu8 7654321 1 "Kanal B" 2400 -150000
+      for c in a b c; do
+        rm -f $D/fifo$c; mkfifo $D/fifo$c
+        $H/multimon/multimon-ng -q -t raw -a POCSAG512 -a POCSAG1200 -a POCSAG2400 -a FLEX -e -u -C DE $D/fifo$c > $D/wide$c.txt 2>&1 &
+      done
+      sleep 0.2; $D/wide $D/wa.cu8 250000 $D/wb.cu8 -150000 $D/fifoa $D/fifob $D/fifoc || { echo "   FAIL Breitband: Pegel oder verlorene Daten"; exit 1; }
+      wait
+      [ "$(grep -c "POCSAG1200: Address: 1234567 .*Kanal A" $D/widea.txt)" = 2 ] && ! grep -q "7654321" $D/widea.txt || { echo "   FAIL Breitband Kanal A: $(cat $D/widea.txt)"; exit 1; }
+      [ "$(grep -c "POCSAG2400: Address: 7654321 .*Kanal B" $D/wideb.txt)" = 2 ] && ! grep -q "1234567" $D/wideb.txt || { echo "   FAIL Breitband Kanal B: $(cat $D/wideb.txt)"; exit 1; }
+      [ ! -s $D/widec.txt ] || { echo "   FAIL Breitband: leerer Kanal dekodiert: $(cat $D/widec.txt)"; exit 1; }
+      echo "   OK   Breitband: zwei Kanäle zugleich, je einmal vor und nach dem Versetzen der Stick-Mitte, leerer Kanal still" ;;
     selcall)
       host_tools
       D=$(stage selcall dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)

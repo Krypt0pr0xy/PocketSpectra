@@ -59,6 +59,46 @@ class DigitalVoiceRunnerTest {
         assertEquals("2621234", c.source)
     }
 
+    /** A header with alias and position just before the voice starts (the next over of the same radio): the call shows them at once. */
+    @Test fun dmrAliasAndPositionFromTheHeaderBefore() {
+        val r = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined))
+        r.handle("D|H|1|5|2621234|262|1|0|52.52000|13.40500|DL1ABC Erika", now = 1000)
+        r.handle("D|V|1|0|0|0|1|0|||", now = 1100)
+        val c = r.calls.value.single()
+        assertEquals("DL1ABC Erika", c.alias)
+        assertEquals("52.52000, 13.40500", c.position)
+    }
+
+    /** A read still in the engine when the function stops must not start a call that then runs for good. */
+    @Test fun lateRecordAfterStopIsDropped() {
+        val fake = FakeEngine()
+        val engineBefore = Engine.impl
+        val inRead = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val first = java.util.concurrent.atomic.AtomicBoolean(true)
+        fake.answers["digitalVoicePoll"] = { _ ->
+            if (first.getAndSet(false)) {
+                inRead.countDown()
+                release.await(2, java.util.concurrent.TimeUnit.SECONDS)
+                "D|V|1|0|0|0|1"
+            } else {
+                ""
+            }
+        }
+        Engine.impl = fake.api
+        try {
+            val r = DigitalVoiceRunner(CoroutineScope(Dispatchers.Default))
+            r.start(VoiceMode.DMR)
+            assertTrue("first read not started", inRead.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            r.stop()
+            release.countDown()
+            Thread.sleep(300)
+            assertTrue("a call after the stop", r.calls.value.isEmpty())
+        } finally {
+            Engine.impl = engineBefore
+        }
+    }
+
     @Test fun dmrSlotsSeparate() {
         val r = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined))
         r.handle("D|V|1|0|0|0|1", now = 1000)

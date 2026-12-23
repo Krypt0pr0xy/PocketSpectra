@@ -719,12 +719,12 @@ fr Canal 16 = 156,800 MHz (appel/détresse)
 pt Canal 16 = 156,800 MHz (chamada/socorro)
 zh 16 信道 = 156.800 MHz（呼叫/遇险）
 @ DAB+ Band III
-@ Digitalradio (Tab DAB+)
-en Digital radio (DAB+ tab)
-es Radio digital (pestaña DAB+)
-fr Radio numérique (onglet DAB+)
-pt Rádio digital (aba DAB+)
-zh 数字广播（DAB+ 页）
+@ Digitalradio (Digital → DAB+)
+en Digital radio (Digital → DAB+)
+es Radio digital (Digital → DAB+)
+fr Radio numérique (Numérique → DAB+)
+pt Rádio digital (Digital → DAB+)
+zh 数字广播（数字 → DAB+）
 @ Militär-Flugfunk
 en Military airband
 es Banda aérea militar
@@ -815,12 +815,12 @@ es Sensores, hogar inteligente, LoRa
 fr Capteurs, maison connectée, LoRa
 pt Sensores, casa inteligente, LoRa
 zh 传感器、智能家居、LoRa
-@ Flugzeug-Transponder (Tab ADS-B)
-en Aircraft transponders (ADS-B tab)
-es Transpondedores de aviones (pestaña ADS-B)
-fr Transpondeurs d’avions (onglet ADS-B)
-pt Transponders de aviões (aba ADS-B)
-zh 飞机应答机（ADS-B 页）
+@ Flugzeug-Transponder (Digital → ADS-B)
+en Aircraft transponders (Digital → ADS-B)
+es Transpondedores de aviones (Digital → ADS-B)
+fr Transpondeurs d’avions (Numérique → ADS-B)
+pt Transponders de aviões (Digital → ADS-B)
+zh 飞机应答机（数字 → ADS-B）
 @ 23-cm-Band
 en 23 cm band
 es Banda de 23 cm
