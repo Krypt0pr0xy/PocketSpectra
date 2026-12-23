@@ -43,13 +43,14 @@ class SstvRunner(ctx: Context, private val scope: CoroutineScope) {
     val images: StateFlow<List<SstvImage>> = _images
     private var job: Job? = null
 
-    /** Starts reading the audio tap and decoding; a picture is saved when it is complete or the signal ends. */
+    /** Starts reading the audio tap and decoding; a picture is saved when it is complete or the signal ends, and what was received of one when the decoder is stopped. */
     fun start() {
         stop()
         Engine.setAudioTap(true)
         _progress.value = -1f
         job = scope.launch(Dispatchers.Default) {
             val bridge = SstvBridge(RATE)
+            try {
             val block = FloatArray(BLOCK)
             var fill = 0
             var lastLine = -1
@@ -99,6 +100,11 @@ class SstvRunner(ctx: Context, private val scope: CoroutineScope) {
                     delay(100)
                 }
             }
+            } finally {
+                // stopped in the middle of a picture: what was received of it is kept
+                val lines = bridge.line()
+                if (lines >= MIN_PARTIAL_LINES && !bridge.complete()) runCatching { save(bridge, lines) }
+            }
         }
     }
 
@@ -127,10 +133,10 @@ class SstvRunner(ctx: Context, private val scope: CoroutineScope) {
         return bmp.asImageBitmap()
     }
 
-    /** Saves the current picture as PNG. */
-    private fun save(b: SstvBridge) {
+    /** Saves the current picture as PNG; a picture in progress with its first [lines] lines. */
+    private fun save(b: SstvBridge, lines: Int = b.height()) {
         val mode = b.modeName()
-        val bmp = Bitmap.createBitmap(b.pixels(), 0, b.width(), b.width(), b.height(), Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap(b.pixels(), 0, b.width(), b.width(), lines.coerceIn(1, b.height()), Bitmap.Config.ARGB_8888)
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val f = File(dir, "$stamp-${mode.replace(' ', '_')}.png")
         runCatching { f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } }
@@ -152,5 +158,7 @@ class SstvRunner(ctx: Context, private val scope: CoroutineScope) {
         const val RATE = 48000
         const val BLOCK = 1024
         const val MAX_IMAGES = 300
+        /** A picture stopped in the middle is kept from this many lines on. */
+        const val MIN_PARTIAL_LINES = 32
     }
 }

@@ -86,6 +86,9 @@ int Engine::openFile(const std::string& path, uint32_t rate, int64_t centerHz) {
     attach(std::unique_ptr<SdrDevice>(f));
     center_ = centerHz;
     analog.setStickCenter(centerHz);
+    // the band on the screen is the recording's from now on: no function retunes a file, so the
+    // spectrum would keep the tag (and the spur detector the frequencies) of the stick before it
+    flushSettling(centerHz);
     return 0;
 }
 
@@ -208,7 +211,9 @@ SpurMark Engine::markSpur(double hz, double searchHz) {
         guards.push_back({t + analog.afcHz(), b.guard});
     }
     if (std::fabs(hz - t) > 1000) LOGW("markSpur: %.0f Hz asked, receiver tuned to %.0f Hz: its channel is searched", hz, t);
-    return spurs.mark(t + b.lo - 0.5 * res, t + b.hi + 0.5 * res, guards);
+    // the passband itself follows the AFC: that is where the line is heard
+    const double c = t + analog.afcHz();
+    return spurs.mark(c + b.lo - 0.5 * res, c + b.hi + 0.5 * res, guards);
 }
 
 // Readable stick description for the UI, e.g. "RTLSDRBlog Blog V4, Tuner R828D" or
@@ -305,6 +310,12 @@ void Engine::setTunerFilter(bool on) {
     else updateTunerFilter();
 }
 
+void Engine::setPagerChannels(const std::vector<int64_t>& hz, const std::vector<std::string>& fifos) {
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
+    analog.multi.set(hz, fifos);
+    updateTunerFilter();  // the filter covers the channels now decoded (usedHalfSpan)
+}
+
 void Engine::setTunerFilterWhole(bool whole) {
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     // called on every poll tick: only a change sets the width, or a width recordIq() could not set
@@ -333,7 +344,15 @@ double Engine::usedHalfSpan() {
         case Mode::Analog: {
             const double off = (double)(analogTuned_ - center_.load());
             const double h = analog.usedHalfWidth();
-            return analogTuned_ > 0 ? tunerfilter::halfSpan(off - h, off + h) : whole;
+            if (analogTuned_ <= 0) return whole;
+            double span = tunerfilter::halfSpan(off - h, off + h);
+            // pager wideband: its further channels are decoded from the same input and must pass
+            // the filter too (those in the usable band; the others are not decoded)
+            for (int64_t x : analog.multi.channels()) {
+                const double o = (double)x - c;
+                if (MultiNfm::inWindow(o, (int)rate_.load())) span = std::max(span, tunerfilter::halfSpan(o - MultiNfm::kUsedHalfHz, o + MultiNfm::kUsedHalfHz));
+            }
+            return span;
         }
         // DAB+ stays automatic: welle.io measures its noise 788-954 kHz from the centre, outside
         // any narrower filter, and its SNR would read too high
@@ -579,6 +598,7 @@ void Engine::setMode(Mode m) {
     modeTarget_ = m;  // before the lock: recordIq() without the lock sees where the change goes
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     stopStream();
+    const uint32_t rateBefore = rate_;
     // a telegram cut off by leaving the mode: nothing of it stays in the recogniser
     if (mode_.load() == Mode::Wmbus && m != Mode::Wmbus) wmbus.reset();
     mode_ = m;
@@ -587,13 +607,19 @@ void Engine::setMode(Mode m) {
     if (m != Mode::Ism && m != Mode::Adsb) raw.fifo.close();
     if (m != Mode::Analog) analog.setPcmTap("");
     switch (m) {
-        case Mode::Analog:
-            rate_ = analogNarrow_ ? AnalogRx::kNarrowRate : AnalogRx::kInputRate;
-            bufLen_ = analogNarrow_ ? 4 * 4096 : 16 * 4096;  // ~17 ms either way
+        case Mode::Analog: {
+            // playback: the recording was made with the narrow input or without it, and that decides,
+            // not the setting now (a file cannot change its rate: 240 kS/s read as 1.92 MS/s plays
+            // at 1/8 of the speed)
+            const uint32_t file = dev_ ? dev_->fixedRate() : 0;
+            const bool narrow = file == (uint32_t)AnalogRx::kNarrowRate || (file != (uint32_t)AnalogRx::kInputRate && analogNarrow_);
+            rate_ = narrow ? AnalogRx::kNarrowRate : AnalogRx::kInputRate;
+            bufLen_ = narrow ? 4 * 4096 : 16 * 4096;  // ~17 ms either way
             analog.setInputRate((int)rate_);
             sink = &analog;
             audio.start(AnalogRx::kAudioRate);
             break;
+        }
         case Mode::Dab:
             rate_ = DabRx::kInputRate;
             bufLen_ = 16 * 4096;
@@ -623,6 +649,7 @@ void Engine::setMode(Mode m) {
             rate_ = AcarsRx::kInputRate;
             bufLen_ = 8 * 4096;
             sink = &acars;
+            acars.clear();
             audio.stop();
             break;
         case Mode::Wmbus:
@@ -654,6 +681,13 @@ void Engine::setMode(Mode m) {
             // rtl_tcp keeps streaming while idle: the lowest rate saves network and battery
             if (usable() && dev_->isNetwork()) timed(lost_, "idle rate", [&] { return dev_->setSampleRate(250000); });
             break;
+    }
+    // a raw recording belongs to one sample rate (its file name carries it): Fokus switched during
+    // it, or another mode, ends it here, before a sample at the new rate could follow
+    if (rate_ != rateBefore && rawRec_) {
+        iqRec.stop();
+        rawRec_ = false;
+        recSkip_ = 0;
     }
     sink_.store(sink);
     spectrum.setSampleRate(rate_);

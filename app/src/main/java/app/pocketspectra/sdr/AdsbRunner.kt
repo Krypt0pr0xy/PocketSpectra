@@ -75,6 +75,12 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
     private var poll: Job? = null
+    /** After [stop]: lets the aircraft on the list age and go as they do during reception. */
+    private var fade: Job? = null
+    /** How often the stopped list is aged (tests shorten it). */
+    @Volatile internal var fadeMs = 10_000L
+    /** Clock of the aircraft ages (tests set their own). */
+    @Volatile internal var clock: () -> Long = ::monoMs
 
     /** Flown path per aircraft (lat, lon), newest last, for the map. */
     private val _tracks = MutableStateFlow<Map<String, List<Pair<Double, Double>>>>(emptyMap())
@@ -90,11 +96,13 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
     /** Starts dump1090 on a fresh FIFO; [home] (lat, lon) is the receiver position for the distance. */
     fun start(home: Pair<Double, Double>?) {
         stop()
+        fade?.cancel()
+        fade = null
         this.home = home
         _error.value = null
         // the aircraft heard before stay (a reconnected stick restarts dump1090): only what has
         // been quiet longer than KEEP_MS goes, at the next update
-        _aircraft.value = memory.update(emptyList(), monoMs(), home)
+        _aircraft.value = memory.update(emptyList(), clock(), home)
         _tracks.value = _tracks.value.filterKeys { k -> _aircraft.value.any { it.hex == k } }
         // a folder of its own per start: the previous dump1090 is stopped in the background and
         // may still write its JSON for a moment, which must not land in the new reception
@@ -152,7 +160,7 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
         }
     }
 
-    /** Ends dump1090 and the JSON polling. */
+    /** Ends dump1090 and the JSON polling; the aircraft heard stay and age. */
     fun stop() {
         tool.stop()  // first: its end is then not taken for a crash
         Engine.rawSetFifo(null)
@@ -161,6 +169,18 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
         _msgRate.value = 0.0
         _snr.value = null
         noiseDbfs = null
+        // the aircraft stay on the list and the map, but not as if still heard: their age goes on
+        // ("Zuletzt gehört vor …" after a minute) and they leave after KEEP_MS, as during reception
+        fade?.cancel()
+        fade = scope.launch {
+            while (isActive) {
+                delay(fadeMs)
+                val list = memory.update(emptyList(), clock(), home)
+                _aircraft.value = list
+                _tracks.value = _tracks.value.filterKeys { k -> list.any { it.hex == k } }
+                if (list.isEmpty()) break
+            }
+        }
     }
 
     /**
@@ -196,7 +216,7 @@ class AdsbRunner(private val ctx: Context, private val scope: CoroutineScope) {
     private val memory = AircraftMemory()
 
     /** Converts aircraft.json into [Aircraft] objects, merged with the ones heard before. */
-    private fun parse(o: JSONObject): List<Aircraft> = memory.update(parseJson(o), monoMs(), home)
+    internal fun parse(o: JSONObject): List<Aircraft> = memory.update(parseJson(o), clock(), home)
 
     /** aircraft.json as [Aircraft] objects, as dump1090 has them now. */
     private fun parseJson(o: JSONObject): List<Aircraft> {
@@ -320,7 +340,9 @@ class AircraftMemory {
                 seenPosSec = m.posMs?.let { (now - it) / 1000.0 },
                 distanceKm = db?.first, bearingDeg = db?.second,
             )
-        }.sortedWith(compareBy<Aircraft> { it.stale }.thenBy { it.distanceKm ?: Double.MAX_VALUE }.thenBy { it.seenSec })
+        // nearest first; without a position (or at the same distance) a fixed order: by the time of
+        // the last message the rows changed places with every message, under the finger
+        }.sortedWith(compareBy<Aircraft> { it.stale }.thenBy { it.distanceKm ?: Double.MAX_VALUE }.thenBy { it.hex })
     }
 }
 

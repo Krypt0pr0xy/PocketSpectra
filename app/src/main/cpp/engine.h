@@ -115,6 +115,9 @@ public:
     // takes the line at the tuned frequency (ChannelBand::guard) nor the strongest line in the
     // channel, wherever it lies: that is most likely the station, SpurMark::AtCarrier.
     SpurMark markSpur(double hz, double searchHz);
+    // Pager wideband: the further channels (absolute Hz) with one FIFO each, empty lists stop them
+    // (MultiNfm::set); the tuner filter is set to cover them.
+    void setPagerChannels(const std::vector<int64_t>& hz, const std::vector<std::string>& fifos);
     DabRx dab{audio};
     AisRx ais;
     AcarsRx acars;

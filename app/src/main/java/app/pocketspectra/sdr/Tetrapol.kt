@@ -162,12 +162,15 @@ class TetrapolRunner(private val scope: CoroutineScope) {
             // one entry per cell and channel: the same identity tuned up to [CARRIER_MERGE_HZ] away
             // (the search checks at the measured centre, then tunes the listed frequency) is the
             // same entry, which keeps the frequency tuned last (a tap on the row tunes there)
-            val idx = list.indexOfFirst {
+            fun same(it: TetrapolSeen) =
                 it.countryCode == c.countryCode && it.network == c.network && it.bnId == c.bnId && it.rswId == c.rswId && it.bsId == c.bsId &&
                     kotlin.math.abs(it.tunedHz - freq) <= CARRIER_MERGE_HZ
-            }
+            val idx = list.indexOfFirst { same(it) }
             if (idx >= 0) {
-                list.toMutableList().also { it[idx] = it[idx].copy(last = now, la = c.locationArea, tunedHz = freq) }
+                // every entry it merges with becomes this one: two of them would otherwise end on
+                // the same frequency (one identity twice in the list, the same key twice on the screen)
+                val merged = list[idx].copy(first = list.filter { same(it) }.minOf { it.first }, last = now, la = c.locationArea, tunedHz = freq)
+                list.filterIndexed { i, it -> i == idx || !same(it) }.map { if (it === list[idx]) merged else it }
             } else {
                 listOf(TetrapolSeen(c.countryCode, c.network, c.bnId, c.rswId, c.bsId, c.locationArea, freq, now, now)) + list
             }

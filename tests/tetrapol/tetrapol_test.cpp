@@ -18,7 +18,7 @@
 //     in sync without a broadcast; no sync on a line, noise or 4FSK,
 //   - noise sweep (table), noise alone, the other digital signals of the test tree against every
 //     decoder (netid_signals.h), random and bit-flipped input.
-// Usage: tetrapol_test [DMR samples from dmr_test --samples] [--fuzz seconds] [--noise seconds]
+// Usage: tetrapol_test [DMR samples from dmr_test --samples] [--fuzz seconds (36000 rounds each)] [--noise seconds]
 #include "netid_signals.h"
 #include "tetrapol_tx.h"
 #ifdef NETID_P25
@@ -529,14 +529,16 @@ static void matrix(const std::vector<std::string>& dmrFiles) {
     }
 }
 
-// Random and bit-flipped input into every stage that reads received bits
+// Random and bit-flipped input into every stage that reads received bits. A fixed number of rounds
+// (36000 for each second asked for, what the sanitizer build did on the CI runner): the same inputs
+// on every machine, not as many as its speed allows.
 static long long fuzz(double seconds) {
-    auto t0 = std::chrono::steady_clock::now();
+    const long long rounds = (long long)(seconds * 36000);
     long long n = 0;
     std::uniform_real_distribution<float> u(-3.f, 3.f);
     tptx::ControlChannel cc;
     cc.frames(8, 0);
-    while (std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < seconds) {
+    while (n < rounds) {
         // stage 1: soft frames (random, or a real BCH frame with flipped bits) -> coded -> decoded
         float m[160], c[152];
         const bool real = n & 1;
@@ -599,7 +601,7 @@ int main(int argc, char** argv) {
     noiseAlone(noiseSeconds);
     matrix(dmrFiles);
     long long n = fuzz(fuzzSeconds);
-    printf("   OK   Zufalls- und Bitfehler-Eingaben: %lld Rahmen/Nachrichten in %.0f s ohne Absturz\n", n, fuzzSeconds);
+    printf("   OK   Zufalls- und Bitfehler-Eingaben: %lld Rahmen/Nachrichten ohne Absturz\n", n);
     printf(fails ? "TETRAPOL TEST FAILED (%d)\n" : "tetrapol: all checks passed\n", fails);
     return fails ? 1 : 0;
 }

@@ -1,4 +1,4 @@
-#1768
+#1796
 en No access to the stick. Plug it in again; if that does not help, reinstall the package. Without a desktop session (SSH): add the account to the group plugdev.
 es Sin acceso al stick. Vuelve a conectarlo; si no ayuda, reinstala el paquete. Sin sesión de escritorio (SSH): añade la cuenta al grupo plugdev.
 fr Pas d’accès à la clé. Rebranche-la ; si cela ne suffit pas, réinstalle le paquet. Sans session de bureau (SSH) : ajoute le compte au groupe plugdev.
