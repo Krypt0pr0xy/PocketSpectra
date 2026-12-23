@@ -208,7 +208,9 @@ SpurMark Engine::markSpur(double hz, double searchHz) {
         guards.push_back({t + analog.afcHz(), b.guard});
     }
     if (std::fabs(hz - t) > 1000) LOGW("markSpur: %.0f Hz asked, receiver tuned to %.0f Hz: its channel is searched", hz, t);
-    return spurs.mark(t + b.lo - 0.5 * res, t + b.hi + 0.5 * res, guards);
+    // the passband itself follows the AFC: that is where the line is heard
+    const double c = t + analog.afcHz();
+    return spurs.mark(c + b.lo - 0.5 * res, c + b.hi + 0.5 * res, guards);
 }
 
 // Readable stick description for the UI, e.g. "RTLSDRBlog Blog V4, Tuner R828D" or
@@ -579,6 +581,7 @@ void Engine::setMode(Mode m) {
     modeTarget_ = m;  // before the lock: recordIq() without the lock sees where the change goes
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     stopStream();
+    const uint32_t rateBefore = rate_;
     // a telegram cut off by leaving the mode: nothing of it stays in the recogniser
     if (mode_.load() == Mode::Wmbus && m != Mode::Wmbus) wmbus.reset();
     mode_ = m;
@@ -660,6 +663,13 @@ void Engine::setMode(Mode m) {
             // rtl_tcp keeps streaming while idle: the lowest rate saves network and battery
             if (usable() && dev_->isNetwork()) timed(lost_, "idle rate", [&] { return dev_->setSampleRate(250000); });
             break;
+    }
+    // a raw recording belongs to one sample rate (its file name carries it): Fokus switched during
+    // it, or another mode, ends it here, before a sample at the new rate could follow
+    if (rate_ != rateBefore && rawRec_) {
+        iqRec.stop();
+        rawRec_ = false;
+        recSkip_ = 0;
     }
     sink_.store(sink);
     spectrum.setSampleRate(rate_);

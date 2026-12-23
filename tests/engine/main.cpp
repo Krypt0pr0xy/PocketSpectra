@@ -141,6 +141,7 @@ static void tcpTests(Engine& e, const char* fifo) {
     e.setMode(Mode::Ism);
     e.setHwFrequency(433920000);
     e.setGain(297);
+    e.setPpm(0);  // the first correction of a connection goes out, also 0: the server keeps the last client's
     std::this_thread::sleep_for(milliseconds(1500));
     CHECK(got > 500000 && errors == 0 && e.msSinceData() >= 0 && e.msSinceData() < 500,
           "rtl_tcp: %.2f MB samples without gaps (errors %llu)", got / 1e6, (unsigned long long)errors.load());
@@ -152,6 +153,16 @@ static void tcpTests(Engine& e, const char* fifo) {
     }
     CHECK(srv.has(0x02, 250000) && srv.has(0x01, 433920000) && srv.has(0x03, 1) && srv.has(0x04, 297),
           "rtl_tcp: rate, frequency and gain commands reached the server");
+    {
+        auto ppmCmds = [&] { int n = 0; std::lock_guard<std::mutex> l(srv.m); for (auto& c : srv.cmds) n += c.first == 0x05; return n; };
+        const int first = ppmCmds();
+        e.setPpm(0);
+        e.setPpm(7);
+        e.setPpm(7);
+        std::this_thread::sleep_for(milliseconds(100));
+        CHECK(first == 1 && srv.has(0x05, 0) && srv.has(0x05, 7) && ppmCmds() == 2,
+              "rtl_tcp: ppm 0 sent once at the start (%d), a repeated value not again (%d more for 0, 7, 7)", first, ppmCmds() - first);
+    }
     // I/Q alignment survives a mode change (samples are dropped while switching)
     e.setMode(Mode::Adsb);
     e.setMode(Mode::Ism);
@@ -510,6 +521,24 @@ static void recordingTests(Engine& e, const char* fifo) {
     uint64_t seqErr = 0;
     for (size_t i = 1; i < data.size(); i++) if ((uint8_t)(data[i - 1] + 1) != data[i]) seqErr++;
     CHECK(data.size() > 400000 && seqErr == 0 && e.iqRec.dropped() == 0, "rec: %.2f MB recorded, %llu gaps", data.size() / 1e6, (unsigned long long)seqErr);
+    {
+        // Fokus switched during a raw recording of the radio: the rate changes, and the file (named
+        // after one rate) ends with the old one; the same mode at the same rate keeps it
+        e.setAnalogNarrow(false, false);
+        e.setMode(Mode::Analog);
+        e.analogTune(145500000);
+        const std::string radio = raw + ".radio";
+        const bool started = e.recordIq(radio);
+        std::this_thread::sleep_for(milliseconds(200));
+        e.setMode(Mode::Analog);
+        const bool kept = e.iqRec.active();
+        e.setAnalogNarrow(true, true);
+        CHECK(started && kept && e.sampleRate() == (uint32_t)AnalogRx::kNarrowRate && !e.iqRec.active(),
+              "rec: a new sample rate ends the raw recording (same rate: %s, after the change: %s)", kept ? "runs" : "ended", e.iqRec.active() ? "runs" : "ended");
+        e.recordIq("");
+        e.setAnalogNarrow(false, false);
+        unlink(radio.c_str());
+    }
     e.close();
 
     // playback: the file comes out of the FIFO in order, at about the recorded rate, in a loop
@@ -1060,6 +1089,21 @@ int main(int argc, char** argv) {
         CHECK(ssb.code == SpurMark::Ok && std::fabs(ssb.hz - 145500000) < 1200 && ssbNotches == 1 && e.spursActive() == 0 && amNotRep,
               "the lone line marked in USB (code %d, %+.0f Hz): removed there (%d notch); in AM beside it again not removed (%d notches, listed as not removed: %s)",
               ssb.code, ssb.hz - 145500000, ssbNotches, e.spursActive(), amNotRep ? "yes" : "no");
+        for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
+        // AFC on, tuned 5 kHz above the station: the passband follows the carrier, and the button
+        // searches where the receiver listens. A whistle 5.6 kHz below the carrier is heard (inside
+        // the corrected channel) and lies 3.7 kHz outside the nominal one.
+        e.analog.setAfc(true);
+        e.analogTune(145505000);
+        fake::tx2Freq = 145494400;
+        std::this_thread::sleep_for(milliseconds(2500));
+        const float afc = e.analog.afcHz();
+        SpurMark pulled = e.markSpur(145505000, 6000);
+        CHECK(std::fabs(afc + 5000) < 500 && pulled.code == SpurMark::Ok && std::fabs(pulled.hz - 145494400) < 1875,
+              "AFC pulled the channel by %+.0f Hz: the button marks the whistle in the corrected channel (code %d, %+.0f Hz from the carrier)",
+              afc, pulled.code, pulled.hz - 145500000);
+        e.analog.setAfc(false);
+        fake::tx2Freq = 0;
         for (auto& m : e.spurs.manualLines()) e.spurs.removeManual(m.hz);
         fake::txFreq = 0;
     }
