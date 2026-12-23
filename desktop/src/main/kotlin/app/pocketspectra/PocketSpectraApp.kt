@@ -14,6 +14,13 @@ object PocketSpectraApp {
         val lang = prefs.language ?: (systemLanguage() ?: app.pocketspectra.i18n.I18n.DEFAULT)
         app.pocketspectra.i18n.I18n.load(ctx, lang)
         Radio.init(ctx)
+        // Window closed, Ctrl+C or SIGTERM while receiving: the process ends through exit(), which
+        // destroys the engine with its reader and processing threads still running, and C++ then
+        // ends the process with std::terminate (SIGABRT, core dump). Stop them first.
+        Runtime.getRuntime().addShutdownHook(Thread({
+            runCatching { Radio.stop() }
+            runCatching { if (app.pocketspectra.sdr.Engine.loaded) app.pocketspectra.sdr.Engine.close() }
+        }, "engine-close"))
     }
 
     /** The desktop's language if the app has it, else null (then the setup asks). */
