@@ -354,5 +354,5 @@ fun TetrapolSpectrum() {
     val active = Radio.function.collectAsState().value == Function.TETRAPOL
     val freq by Radio.tetrapolFreq.collectAsState()
     val raster by Radio.tetrapolRaster.collectAsState()
-    NetworkSpectrum(active, freq, 12_500, raster, { Radio.tetrapolFreq.value }) { Radio.setTetrapolFreq(it) }
+    NetworkSpectrum(active, freq, 12_500, raster, { Radio.tetrapolFreq.value }, focusable = true) { Radio.setTetrapolFreq(it) }
 }

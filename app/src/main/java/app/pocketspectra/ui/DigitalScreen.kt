@@ -133,7 +133,7 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
     DigitalMode("DCF77", { "DCF77" }, Icons.Default.Schedule, setOf(Function.DCF77), zoom = 8f) { Dcf77Screen() },
     DigitalMode(
         "TETRA", { "TETRA" }, Icons.Default.CellTower, setOf(Function.TETRA), tune = { Radio.setTetraFreq(it) },
-        spectrum = { NetworkSpectrum(Radio.function.collectAsState().value == Function.TETRA, Radio.tetraFreq.collectAsState().value, 25_000, 25_000, { Radio.tetraFreq.value }) { Radio.setTetraFreq(it) } },
+        spectrum = { NetworkSpectrum(Radio.function.collectAsState().value == Function.TETRA, Radio.tetraFreq.collectAsState().value, 25_000, 25_000, { Radio.tetraFreq.value }, focusable = true) { Radio.setTetraFreq(it) } },
     ) { TetraScreen() },
     DigitalMode(
         "TETRAPOL", { "Tetrapol" }, Icons.Default.CellTower, setOf(Function.TETRAPOL), tune = { Radio.setTetrapolFreq(it) },

@@ -243,7 +243,9 @@ fun PagerSpectrum() {
     val freq by Radio.pagerFreq.collectAsState()
     val active = fn == Function.PAGER
             val a = Radio.analog.collectAsState().value
-            val focus by Radio.focus.collectAsState()
+            // several channels at once take the whole band: no Fokus on one of them, so no button for it
+            val several = Radio.pagerWide.collectAsState().value && app.pocketspectra.sdr.pagerWideChannels(freq).size > 1
+            val focus = Radio.focus.collectAsState().value && !several
           androidx.compose.foundation.layout.Box {
             SpectrumWaterfall(
                 modifier = Modifier.fillMaxWidth().height(130.dp),
@@ -264,7 +266,7 @@ fun PagerSpectrum() {
             )
             Row(Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (active) MarkSpurButton(freq, 12_500)
-                FocusChip()
+                if (!several) FocusChip()
             }
           }
         }

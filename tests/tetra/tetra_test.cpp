@@ -1,6 +1,6 @@
 // TETRA host test: own base station transmitter after ETSI EN 300 392-2 (synchronization and
 // normal continuous downlink bursts, BSCH/SCH-HD coding with CRC, RCPC 2/3, interleaving and
-// scrambling, pi/4-DQPSK with root raised cosine pulses) at 1.92 MS/s -> AnalogRx 25 kHz channel
+// scrambling, pi/4-DQPSK with root raised cosine pulses) at 1.92 MS/s (and 240 kS/s) -> AnalogRx 25 kHz channel
 // -> TetraDecoder. Checks the cell identity (SYNC) and the system information (SYSINFO), with
 // noise, a carrier offset, a sample clock error, a cell change and noise alone. The transmitter maps
 // the broadcast channels like a control carrier (clause 9.5.2, table 9.29): in frame 18 the BSCH in
@@ -149,8 +149,9 @@ static double rrc(double t) {
 
 struct Result { TetraDecoder::Cell cell; TetraDecoder::Stats st; std::vector<TetraDecoder::Cell> seen; int validBlocks = 0; std::vector<int> mccs; };
 
-static Result run(const std::vector<std::complex<double>>& sym, double noise, double ferr, double ppm) {
-    const double fs = 1920000, off = -300000, sps = fs / (18000.0 * (1 + ppm * 1e-6));
+// narrow: the reduced input (240 kS/s, AnalogRx::kNarrowRate) the app takes in "Fokus" on one carrier
+static Result run(const std::vector<std::complex<double>>& sym, double noise, double ferr, double ppm, bool narrow = false) {
+    const double fs = narrow ? AnalogRx::kNarrowRate : 1920000, off = narrow ? -50000 : -300000, sps = fs / (18000.0 * (1 + ppm * 1e-6));
     const size_t ns = (size_t)(sym.size() * sps) + 2000;
     std::vector<std::complex<double>> bb(ns);
     const int span = 8;
@@ -161,7 +162,9 @@ static Result run(const std::vector<std::complex<double>>& sym, double noise, do
             if (i >= 0 && i < (long)ns) bb[(size_t)i] += sym[s] * rrc((i - c) / sps);
     }
     std::mt19937 rng(7);
-    auto nd = [&](std::mt19937& g) { return noise * gauss(g); };
+    // the same noise density in the channel at both rates (as dmr_test does)
+    const double sigma = narrow ? noise / std::sqrt(8.0) : noise;
+    auto nd = [&](std::mt19937& g) { return sigma * gauss(g); };
     std::vector<uint8_t> cu8(2 * ns);
     for (size_t i = 0; i < ns; i++) {
         std::complex<double> x = bb[i] * 0.12 * std::polar(1.0, 2 * M_PI * (off + ferr) * i / fs);
@@ -171,6 +174,7 @@ static Result run(const std::vector<std::complex<double>>& sym, double noise, do
     AudioOut ao;
     AnalogRx rx(ao);
     TetraDecoder dec;
+    if (narrow) rx.setInputRate(AnalogRx::kNarrowRate);
     rx.setOffset(off);
     rx.setDemod(Demod::AM, 25000);
     rx.setSquelch(-200);
@@ -255,6 +259,23 @@ int main() {
         CHECK(fieldsOk(r.cell, b) && r.cell.dlHz == 431006250 && r.st.syncs >= 3 && std::fabs(r.st.freqErrHz - 900) < 150,
               "Rauschen, 900 Hz Ablage, Takt 40 ppm: MCC %d MNC %d, %.5f MHz, %ld SYNC, %ld SYSINFO, %ld CRC-Fehler, Ablage %.0f Hz, Güte %.2f",
               r.cell.mcc, r.cell.mnc, r.cell.dlHz / 1e6, r.st.syncs, r.st.sysinfos, r.st.crcErrors, r.st.freqErrHz, r.st.quality);
+    }
+    {
+        // "Fokus" on one carrier: the stick delivers 240 kS/s, AnalogRx goes to 48 kHz in one step
+        // (flat to +-13 kHz, the 25 kHz channel filter after it). The same carriers as above.
+        std::mt19937 rng(3);
+        std::vector<std::complex<double>> sym;
+        carrier(sym, a, 4 * 18 * 4, rng);
+        Result r = run(sym, 0.002, 0, 0, true);
+        CHECK(fieldsOk(r.cell, a) && r.cell.dlHz == 392500000 && r.st.syncs == 4 && r.st.sysinfos == 2 && r.st.crcErrors == 0,
+              "240 kS/s, sauber: MCC %d MNC %d, %ld SYNC, %ld SYSINFO, %ld CRC-Fehler", r.cell.mcc, r.cell.mnc, r.st.syncs, r.st.sysinfos, r.st.crcErrors);
+        std::mt19937 rng2(4);
+        std::vector<std::complex<double>> sym2;
+        carrier(sym2, b, 4 * 18 * 4, rng2);
+        Result w = run(sym2, 0.3, 900, 40), n = run(sym2, 0.3, 900, 40, true);
+        CHECK(fieldsOk(n.cell, b) && n.st.syncs >= 3 && n.st.syncs >= w.st.syncs && n.st.crcErrors <= w.st.crcErrors && std::fabs(n.st.freqErrHz - 900) < 150,
+              "240 kS/s, Rauschen, 900 Hz Ablage, Takt 40 ppm: %ld SYNC, %ld SYSINFO, %ld CRC-Fehler, Güte %.2f (bei 1,92 MS/s: %ld SYNC, %ld SYSINFO, %ld CRC-Fehler, Güte %.2f)",
+              n.st.syncs, n.st.sysinfos, n.st.crcErrors, n.st.quality, w.st.syncs, w.st.sysinfos, w.st.crcErrors, w.st.quality);
     }
     {
         std::mt19937 rng(5);

@@ -277,5 +277,5 @@ fun P25Spectrum() {
     val active = Radio.function.collectAsState().value == Function.P25
     val freq by Radio.p25Freq.collectAsState()
     val raster by Radio.p25Raster.collectAsState()
-    NetworkSpectrum(active, freq, 12_500, raster, { Radio.p25Freq.value }) { Radio.setP25Freq(it) }
+    NetworkSpectrum(active, freq, 12_500, raster, { Radio.p25Freq.value }, focusable = true) { Radio.setP25Freq(it) }
 }

@@ -36,7 +36,8 @@
 #   sonde_types  the transmitters of RS41, DFM, M10, M20 at 240 kS/s -> AnalogRx with all sonde decoders: type and
 #          serial per frame, no frame starts on other types or noise, frame starts and frames over the filter width
 #   vdl2   own VDL2 transmitter (AVLC/ACARS, HDLC, RS interleave, header FEC, scrambler, D8PSK) -> Vdl2Decoder
-#   tetra  own TETRA base station (SYNC/SYSINFO, RCPC, interleaving, scrambling, pi/4-DQPSK) -> TetraDecoder (network display)
+#   tetra  own TETRA base station (SYNC/SYSINFO, RCPC, interleaving, scrambling, pi/4-DQPSK) -> TetraDecoder (network display),
+#          also at 240 kS/s (the input in "Fokus" on one carrier)
 #   tetrapol  own Tetrapol base station (D_SYSTEM_INFO in HDLC/DU, multi-block frames, CRC, convolutional code, UHF
 #          interleaving and precoding, scrambling, GMSK) -> AnalogRx NFM 12.5 kHz -> TetrapolDecoder: frames published
 #          with tetrapol-kit, all fields, offset, clock, polarity, SCR, BSC mode; paging, RACH answers, signalling and
