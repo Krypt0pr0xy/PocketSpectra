@@ -67,7 +67,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **B-01** DAB+ Suchlauf: Sender werden gefunden, die Zahl zählt während des Suchlaufs hoch
 - [ ] **B-02** DAB+-Sender: Ton, Radiotext, Slideshow
 - [ ] **B-03** Favorit setzen, Suchfeld filtert
-- [ ] **B-04** Gain „Automatisch“: unter dem Sender steht „Gain auto xx dB“; auf einem schon gehörten Kanal sofort der gespeicherte Wert, auf einem neuen Kanal ändert er sich alle paar Sekunden um eine Stufe und steht nach spätestens ein bis zwei Minuten; SNR nicht schlechter als mit festem Gain
+- [ ] **B-04** Gain „Automatisch“: unter dem Sender steht „Gain auto xx dB“; beim Start einer schon benutzten Funktion sofort der gespeicherte Wert (je Stick und Funktion, DAB+ je Kanal); nach einem Wechsel der Funktion oder des Bandes (über 5 MHz) springt er in höchstens vier Schritten und steht nach 1–3 s (über rtl_tcp nach wenigen Sekunden), danach ändert er sich nur noch selten; SNR nicht schlechter als mit festem Gain
 
 **ADS-B**
 - [ ] **F-01** ADS-B starten: Flugzeuge in der Liste
