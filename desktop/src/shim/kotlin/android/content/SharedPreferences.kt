@@ -105,7 +105,6 @@ internal class FilePreferences(private val file: File, private val delayMs: Long
 
     @Synchronized private fun save() {
         dirty = false
-        writes++
         val p = Properties()
         for ((k, v) in map) {
             p.setProperty(k, when (v) {
@@ -120,6 +119,7 @@ internal class FilePreferences(private val file: File, private val delayMs: Long
         val tmp = File(file.path + "." + ProcessHandle.current().pid() + ".tmp")
         tmp.outputStream().use { p.store(it, null) }
         tmp.renameTo(file)
+        writes++
     }
 
     private inner class Ed : SharedPreferences.Editor {
