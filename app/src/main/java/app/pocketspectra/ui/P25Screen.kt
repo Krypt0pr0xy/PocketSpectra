@@ -102,6 +102,7 @@ fun P25Screen() {
                 listOf(6_250 to "6,25 kHz", 12_500 to "12,5 kHz").forEach { (hz, label) ->
                     val sel = raster == hz
                     Surface(
+                        selected = sel,  // announced, not only drawn
                         onClick = { Radio.setP25Raster(hz) },
                         color = if (sel) Selected else Surface1, border = selectedBorder(sel),
                         shape = RoundedCornerShape(Corner.S),

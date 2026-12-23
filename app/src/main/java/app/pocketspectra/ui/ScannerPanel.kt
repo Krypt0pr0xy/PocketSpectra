@@ -249,6 +249,7 @@ fun ScannerPanel() {
                 val fmt = SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale)
                 st.hits.take(30).forEach { h ->
                     Surface(
+                        selected = st.current?.freq == h.freq,  // announced, not only drawn
                         onClick = { Radio.applyPreset(h.freq, h.demod, a.step, h.bandwidth) },
                         color = if (st.current?.freq == h.freq) Selected else Surface2, border = selectedBorder(st.current?.freq == h.freq),
                         shape = RoundedCornerShape(Corner.M),

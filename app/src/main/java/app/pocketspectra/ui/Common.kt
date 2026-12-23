@@ -83,6 +83,7 @@ fun ScreenHeader(
                     color = if (running) Good else TextDim,
                     fontSize = Type.Caption,
                     maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(start = 12.dp),
                 )
                 trailing?.invoke(this)

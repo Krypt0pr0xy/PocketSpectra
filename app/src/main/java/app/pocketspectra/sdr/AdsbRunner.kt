@@ -320,7 +320,9 @@ class AircraftMemory {
                 seenPosSec = m.posMs?.let { (now - it) / 1000.0 },
                 distanceKm = db?.first, bearingDeg = db?.second,
             )
-        }.sortedWith(compareBy<Aircraft> { it.stale }.thenBy { it.distanceKm ?: Double.MAX_VALUE }.thenBy { it.seenSec })
+        // nearest first; without a position (or at the same distance) a fixed order: by the time of
+        // the last message the rows changed places with every message, under the finger
+        }.sortedWith(compareBy<Aircraft> { it.stale }.thenBy { it.distanceKm ?: Double.MAX_VALUE }.thenBy { it.hex })
     }
 }
 

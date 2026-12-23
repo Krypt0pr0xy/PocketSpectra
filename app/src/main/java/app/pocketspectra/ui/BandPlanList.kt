@@ -85,6 +85,7 @@ private fun BandRow(b: Band, current: Boolean, hfOk: Boolean, onClick: () -> Uni
     // the band colours are made readable on the row's own background
     val bg = if (current) Selected else Surface2
     Surface(
+        selected = current,  // announced, not only drawn
         onClick = onClick,
         color = bg, border = selectedBorder(current),
         shape = RoundedCornerShape(Corner.M),

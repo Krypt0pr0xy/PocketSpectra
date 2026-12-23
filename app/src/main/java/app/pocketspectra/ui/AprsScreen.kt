@@ -181,6 +181,7 @@ fun AprsScreen() {
                 LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(stations, key = { it.call }) { s ->
                         Surface(
+                            selected = s.call == selected,  // announced, not only drawn
                             onClick = {
                                 selected = s.call
                                 if (s.lat != null && s.lon != null) { focus = s.lat to s.lon; focusKey++ }

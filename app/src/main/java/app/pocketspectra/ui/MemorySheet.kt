@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
@@ -123,6 +124,7 @@ fun MemorySheet(currentFreq: Long, onDismiss: () -> Unit) {
             }
             items(list, key = { it.id }) { m ->
                 Surface(
+                    selected = m.freq == currentFreq,  // announced, not only drawn
                     onClick = { Radio.tuneMemory(m); onDismiss() },
                     color = if (m.freq == currentFreq) Selected else Surface2, border = selectedBorder(m.freq == currentFreq),
                     shape = RoundedCornerShape(Corner.M),
@@ -206,7 +208,8 @@ private fun MemoryFields(
     group: String, onGroup: (String) -> Unit,
     scan: Boolean, onScan: (Boolean) -> Unit,
 ) {
-    Column {
+    // scrolls: with the keyboard open (or a phone held sideways) the dialog is lower than its fields
+    Column(Modifier.verticalScroll(rememberScrollState())) {
         OutlinedTextField(value = name, onValueChange = onName, label = { Text(tr("Name")) }, singleLine = true)
         OutlinedTextField(
             value = group,

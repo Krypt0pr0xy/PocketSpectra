@@ -64,6 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -247,7 +248,10 @@ fun DigitalScreen(fixedId: String? = null) {
             Row(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1.25f).fillMaxHeight()) { DigitalFrame(m, wide = true) }
                 Column(Modifier.weight(1f).widthIn(max = 640.dp).fillMaxHeight()) {
-                    if (fixedId == null) androidx.compose.foundation.layout.FlowRow(
+                    // a low wide window (a car radio, 1024 x 600): one row that scrolls, as in one
+                    // pane; all the decoders wrapped took about half its height
+                    if (fixedId == null && cfg.screenHeightDp < WRAP_DECODERS_DP) DecoderRow(m, fn)
+                    else if (fixedId == null) androidx.compose.foundation.layout.FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                     ) {
@@ -267,29 +271,53 @@ fun DigitalScreen(fixedId: String? = null) {
         Column(Modifier.fillMaxSize()) {
             val sheetUp by MapSheet.expanded
             AnimatedVisibility(!sheetUp) { DigitalFrame(m) }
-            if (fixedId == null) AnimatedVisibility(!sheetUp) {
-                val list = rememberLazyListState()
-                val index = DIGITAL_MODES.indexOf(m)
-                LaunchedEffect(index) { if (index >= 0) list.animateScrollToItem((index - 1).coerceAtLeast(0)) }
-                LazyRow(
-                    state = list,
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                ) {
-                    itemsIndexed(DIGITAL_MODES, key = { _, d -> d.id }) { _, d ->
-                        FilterChip(
-                            selected = d === m,
-                            onClick = { DigitalNav.select(d.id) },
-                            label = { Text(if (fn in d.fns) "● ${d.title}" else d.title, maxLines = 1, softWrap = false) },
-                        )
-                    }
-                }
-            }
+            if (fixedId == null) AnimatedVisibility(!sheetUp) { DecoderRow(m, fn) }
             Box(Modifier.weight(1f)) { m.screen() }
         }
     }
 }
+
+/** The decoders as one row of chips that scrolls to the chosen one [m]; "●" marks the one receiving. */
+@Composable
+private fun DecoderRow(m: DigitalMode, fn: Function) {
+    val list = rememberLazyListState()
+    val index = DIGITAL_MODES.indexOf(m)
+    LaunchedEffect(index) { if (index >= 0) list.animateScrollToItem((index - 1).coerceAtLeast(0)) }
+    LazyRow(
+        state = list,
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag(DECODER_ROW_TAG),
+    ) {
+        itemsIndexed(DIGITAL_MODES, key = { _, d -> d.id }) { _, d ->
+            FilterChip(
+                selected = d === m,
+                onClick = { DigitalNav.select(d.id) },
+                label = { Text(if (fn in d.fns) "● ${d.title}" else d.title, maxLines = 1, softWrap = false) },
+            )
+        }
+    }
+}
+
+/** Two panes: from this window height all the decoders are shown as wrapping chips, below it as one row. */
+internal const val WRAP_DECODERS_DP = 720
+
+/** Below this window height (a phone held sideways) Digital saves height: see [digitalSpectrumFraction]. */
+internal const val LOW_WINDOW_DP = 480
+
+/** Height of the frequency line above the spectrum in a low window (the entries sit beside it there). */
+private const val LOW_HEADER_DP = 56
+
+/**
+ * Share of the window height the spectrum in Digital may take. Normally 40 %; in a low window the
+ * frequency line and the spectrum together stay within those 40 %, so the row of decoders and the
+ * decoder below it (its start button, a map) keep more than a third of the window.
+ */
+internal fun digitalSpectrumFraction(heightDp: Int): Float =
+    if (heightDp >= LOW_WINDOW_DP) 0.4f else ((0.4f * heightDp - LOW_HEADER_DP) / heightDp).coerceAtLeast(0.15f)
+
+/** Test tag of the row of decoder chips in Digital. */
+internal const val DECODER_ROW_TAG = "decoderRow"
 
 /** Digital in two panes: a wide window (at least 900 dp, wider than high), not for the maps. */
 internal fun digitalTwoPane(widthDp: Int, heightDp: Int, id: String): Boolean =
@@ -304,6 +332,9 @@ private fun DigitalFrame(m: DigitalMode, wide: Boolean = false) {
         while (true) { value = Radio.frequencyOf(m.main); delay(250) }
     }
     var keypad by rememberSaveable { mutableStateOf(false) }
+    val heightDp = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    // a low window (a phone held sideways): the quick-select entries beside the frequency
+    val low = heightDp < LOW_WINDOW_DP
     if (wide) {
         // two panes: the spectrum fills the left column to its bottom, at any window size
         Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)) {
@@ -333,11 +364,11 @@ private fun DigitalFrame(m: DigitalMode, wide: Boolean = false) {
                 defaultDp = when (m.id) { "ADSB", "APRS" -> 0; "DAB" -> 80; else -> 120 },
                 closedLabel = freq?.let { formatFreq(it) },
                 // frequency line, spectrum, decoder row and the decoder's own start must stay visible
-                maxFraction = 0.4f,
+                maxFraction = digitalSpectrumFraction(heightDp),
                 header = {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
                         Surface(
-                            color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.weight(1f)
+                            color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.weight(1.3f)
                                 .then(if (m.tune != null) Modifier.clickable { keypad = true } else Modifier),
                         ) {
                             Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -345,9 +376,10 @@ private fun DigitalFrame(m: DigitalMode, wide: Boolean = false) {
                                 Text(if (m.tune != null) tr("ändern") else tr("fest"), color = if (m.tune != null) Accent else TextDim, fontSize = Type.Label)
                             }
                         }
+                        if (low && m.tune != null) DecoderPresets(m, freq, Modifier.weight(1f).padding(start = 8.dp))
                         FavoriteStar(m.id)
                     }
-                    if (m.tune != null) DecoderPresets(m, freq)
+                    if (!low && m.tune != null) DecoderPresets(m, freq)
                 },
                 // closed (ADS-B and APRS start so): the star stays reachable
                 closedTrailing = { FavoriteStar(m.id, Modifier.size(36.dp)) },
@@ -364,10 +396,10 @@ private fun DigitalFrame(m: DigitalMode, wide: Boolean = false) {
  * frequency as a new one.
  */
 @Composable
-private fun DecoderPresets(m: DigitalMode, freq: Long?) {
+private fun DecoderPresets(m: DigitalMode, freq: Long?, modifier: Modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
     val own = Radio.userPresets.collectAsState().value.filter { it.decoder == m.id }
     var edit by rememberSaveable { mutableStateOf(false) }
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier) {
         itemsIndexed(own, key = { _, p -> p.nameDe }) { _, p ->
             FilterChip(
                 selected = freq == p.freq,

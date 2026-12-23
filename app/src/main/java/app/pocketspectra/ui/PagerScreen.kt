@@ -101,6 +101,7 @@ fun PagerScreen() {
         items(PAGER_PRESETS, key = { "preset-${it.freq}" }) { p ->
             val sel = freq == p.freq
             Surface(
+                selected = sel,  // announced, not only drawn
                 onClick = { Radio.setPagerFreq(p.freq) },
                 color = if (sel) Selected else Surface1, border = selectedBorder(sel),
                 shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),
