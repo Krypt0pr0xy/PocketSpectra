@@ -137,21 +137,27 @@ fun AisScreen() {
                     if (sel != null && !expanded) Surface(color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
                             Text(sel.label, fontWeight = FontWeight.Bold, maxLines = 1)
-                            Text(
-                                listOfNotNull(
-                                    kindName(sel),
-                                    sel.sogKn?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%.1f kn", it) },
-                                    sel.destination?.let { "→ $it" },
-                                    sel.distanceKm?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%.1f km", it) },
-                                ).joinToString(" · ") + tr("  · Pfeil ▲ für Details"),
-                                color = TextDim, fontSize = Type.Caption, maxLines = 1,
-                            )
+                            // the hint keeps its room; the values give way with "…"
+                            Row {
+                                Text(
+                                    listOfNotNull(
+                                        kindName(sel),
+                                        sel.sogKn?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%.1f kn", it) },
+                                        sel.destination?.let { "→ $it" },
+                                        sel.distanceKm?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%.1f km", it) },
+                                    ).joinToString(" · "),
+                                    color = TextDim, fontSize = Type.Caption, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                Text(tr("  · Pfeil ▲ für Details"), color = TextDim, fontSize = Type.Caption, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            }
                         }
                     }
                     LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (sel != null && expanded) item(key = "detail") { ShipDetail(sel, Modifier.padding(bottom = 8.dp)) }
                         items(ships, key = { it.mmsi }) { s ->
                             Surface(
+                                selected = s.mmsi == selected,  // announced, not only drawn
                                 onClick = {
                                     selected = s.mmsi
                                     if (s.lat != null && s.lon != null) { focus = s.lat to s.lon; focusKey++ }

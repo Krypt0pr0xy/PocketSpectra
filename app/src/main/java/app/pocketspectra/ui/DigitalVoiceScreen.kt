@@ -167,6 +167,7 @@ fun DigitalVoiceScreen() {
             item { SectionTitle(tr("Gefundene Kanäle ({0})", scan.hits.size)) }
             items(scan.hits, key = { "hit-${it.freq}" }) { h ->
                 Surface(
+                    selected = h.freq == freq,  // announced, not only drawn
                     onClick = { Radio.setVoiceFreq(h.freq) },
                     color = if (h.freq == freq) Selected else Surface1, border = selectedBorder(h.freq == freq),
                     shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),

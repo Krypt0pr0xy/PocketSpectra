@@ -9,7 +9,6 @@ package app.pocketspectra
 import app.pocketspectra.i18n.tr
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -227,7 +227,7 @@ internal fun App() {
                     Spacer(Modifier.weight(1f))
                 }
             } else {
-                CompactRail(tabs, tab, fn, device is DeviceState.Connected, onSettings = { showSettings = true }, onSelect = selectTab)
+                CompactRail(tabs, tab, fn, device, onSettings = { showSettings = true }, onSelect = selectTab)
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 if (labels) {
@@ -282,27 +282,24 @@ private fun TabIcon(t: Tab, fn: Function) {
 
 /** Narrow side bar for phones held sideways: six tabs must fit into ~360 dp of height. */
 @Composable
-private fun CompactRail(tabs: List<Tab>, tab: String, fn: Function, connected: Boolean, onSettings: () -> Unit, onSelect: (String) -> Unit) {
+private fun CompactRail(tabs: List<Tab>, tab: String, fn: Function, device: DeviceState, onSettings: () -> Unit, onSelect: (String) -> Unit) {
     Surface(color = Surface1, modifier = Modifier.fillMaxHeight()) {
         Column(
             Modifier.width(64.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         ) {
-            Box {
-                IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, tr("Einstellungen")) }
-                Box(
-                    Modifier.padding(6.dp).size(8.dp).clip(CircleShape).align(Alignment.TopEnd)
-                        .background(if (connected) Good else Bad),
-                )
-            }
+            IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, tr("Einstellungen")) }
+            // the stick's state as on the top bar of the other layouts: in words for TalkBack, and
+            // the way to "Kein Stick" (search again, rtl_tcp servers)
+            DeviceChip(device)
             Radio.snr.collectAsState().value?.let { app.pocketspectra.ui.SnrBadgeCompact(it) }
             tabs.forEach { t ->
                 val sel = tab == t.key
                 Box(
                     Modifier.size(width = 52.dp, height = 44.dp).clip(RoundedCornerShape(14.dp))
                         .background(if (sel) AccentDim else Color.Transparent)
-                        .clickable(role = androidx.compose.ui.semantics.Role.Tab) { onSelect(t.key) },
+                        .selectable(selected = sel, role = androidx.compose.ui.semantics.Role.Tab) { onSelect(t.key) },
                     contentAlignment = Alignment.Center,
                 ) {
                     CompositionLocalProvider(LocalContentColor provides if (sel) TextMain else TextDim) { TabIcon(t, fn) }
@@ -328,7 +325,8 @@ private fun BottomBar(tabs: List<Tab>, tab: String, fn: Function, onSelect: (Str
                 val sel = tab == t.key
                 Column(
                     Modifier.weight(1f).fillMaxHeight()
-                        .clickable(
+                        .selectable(
+                            selected = sel,
                             interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                             indication = androidx.compose.material3.ripple(bounded = false, radius = 32.dp),
                             role = androidx.compose.ui.semantics.Role.Tab,
