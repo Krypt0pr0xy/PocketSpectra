@@ -504,8 +504,29 @@ object Radio : UsbConnector.Listener {
     private var lastSlideId = -1
     /** Function to start once the stick is open; forgotten after [PENDING_MS] or a stop. */
     private var pendingFunction: Function? = null
-        set(v) { field = v; pendingSince = System.currentTimeMillis() }
+        set(v) {
+            field = v
+            pendingSince = System.currentTimeMillis()
+            if (v != pendingSearch?.first) pendingSearch = null
+        }
     private var pendingSince = 0L
+    /**
+     * A search asked for together with the start of its function ("Empfang und Suche starten")
+     * while that start waits for the stick: run once the function has started in [onOpened].
+     * Forgotten with the pending start.
+     */
+    private var pendingSearch: Pair<Function, () -> Unit>? = null
+
+    /**
+     * For a search right after the start of its function [f]: true when [f] runs. When the start
+     * waits for the stick instead (rtl_tcp connects in the background, the USB permission is
+     * asked), [search] is remembered and run once the stick is open.
+     */
+    private fun runsOrWaits(f: Function, search: () -> Unit): Boolean {
+        if (_function.value == f) return true
+        if (pendingFunction == f) pendingSearch = f to search
+        return false
+    }
     /** The pending DAB start is a station scan, not a station. */
     private var pendingDabScan = false
     private var resumeDab: DabStation? = null
@@ -617,6 +638,7 @@ object Radio : UsbConnector.Listener {
      * starts once it is open.
      */
     fun connect(): Boolean {
+        netDisconnected = false
         if (_device.value is DeviceState.Connected && !netParked) return true
         if (recoverJob?.isActive == true) {
             kick.trySend(Unit)
@@ -686,6 +708,7 @@ object Radio : UsbConnector.Listener {
         // a start asked for long ago (stick plugged in an hour later) is not carried out
         if (System.currentTimeMillis() - pendingSince > PENDING_MS) pendingFunction = null
         AppLog.i("Stick verbunden: ${Engine.info()} · Funktion fortsetzen: $pendingFunction")
+        val search = pendingSearch
         pendingFunction?.let { f ->
             pendingFunction = null
             when (f) {
@@ -716,10 +739,13 @@ object Radio : UsbConnector.Listener {
                 Function.IRIDIUM -> startIridium()
                 Function.IDLE -> {}
             }
+            // the search that was asked for with this start
+            if (search?.first == f && _function.value == f) search.second()
         }
         resumeDab = null
         pendingDabScan = false
         if (_function.value == Function.IDLE) {
+            abandonFocus()  // kept through the reconnect for what would be resumed: nothing was
             stopRxService()
             scheduleNetPark()
         }
@@ -736,7 +762,10 @@ object Radio : UsbConnector.Listener {
         var resetFirst = !initial && System.currentTimeMillis() - lastUsbRecovery < USB_REPEAT_MS
         if (resume != null && resume != Function.IDLE) {
             pendingFunction = resume
-            if (resume == Function.DAB) resumeDab = _dab.value.current ?: resumeDab
+            // a channel scan that was running starts again (what it found so far is stored)
+            if (resume == Function.DAB) {
+                if (_dab.value.scanning) pendingDabScan = true else resumeDab = _dab.value.current ?: resumeDab
+            }
         }
         val keepService = pendingFunction != null
         val src = _source.value
@@ -752,9 +781,12 @@ object Radio : UsbConnector.Listener {
         val timeout = if (initial) NET_CONNECT_TIMEOUT_MS else RECONNECT_TIMEOUT_MS
         var netError = -1
         val previous = recoverJob
+        val closing = netClosing
         recoverJob = scope.launch {
-            // a cancelled attempt finishes its open (and closes it again) before this one starts
+            // a cancelled attempt finishes its open (and closes it again) before this one starts,
+            // and so does the close of "Trennen": it must not close what is opened here
             previous?.join()
+            closing?.join()
             val self = coroutineContext.job
             // close the driver first, off the main thread: cancelling a hung stream can take a second
             withContext(Dispatchers.IO) {
@@ -875,6 +907,7 @@ object Radio : UsbConnector.Listener {
     private fun leaveReconnect() {
         pendingFunction = null
         resumeDab = null
+        pendingDabScan = false
         if (_function.value == Function.IDLE) {
             abandonFocus()
             stopRxService()
@@ -950,7 +983,9 @@ object Radio : UsbConnector.Listener {
         Engine.setDeemphasis(if (s.deemph75) 75f else 50f)
         setTunerFilter(s.tunerFilter || _focus.value)
         Engine.setSpurFilter(s.spurFilter)
-        Engine.setVolume(1f) // no in-app volume: the phone buttons set the level
+        // no in-app volume: the phone buttons set the level. What the audio focus asked for (silent
+        // during a call, quieter under a navigation prompt) stays through a settings write
+        Engine.setVolume(focusVolume)
         Engine.setNoiseReduction(_analog.value.nr)
         Engine.setAfc(afcFor(_function.value))
     }
@@ -974,6 +1009,7 @@ object Radio : UsbConnector.Listener {
             _settings.value = s
             if (s.ppm != old.ppm) {
                 calibrator.reset()  // all values were measured against the old correction
+                forgetPpmSuggestion()
                 ppmChangedAt = System.currentTimeMillis()
                 deviceKey?.let { prefs.setPpmFor(it, s.ppm) }
             }
@@ -1000,12 +1036,15 @@ object Radio : UsbConnector.Listener {
         prefs.netHost = s.host
         prefs.netPort = s.port
         AppLog.i("Stick-Anschluss: ${if (s.network) "Netzwerk ${s.address}" else "USB"}")
+        netDisconnected = false
         val running = _function.value
         val previous = recoverJob
         previous?.cancel()
         cancelPark()
         pendingFunction = running.takeIf { it != Function.IDLE }
-        if (running == Function.DAB) resumeDab = _dab.value.current
+        if (running == Function.DAB) {
+            if (_dab.value.scanning) pendingDabScan = true else resumeDab = _dab.value.current
+        }
         switchTo(Function.IDLE)
         _source.value = s
         AppLog.serverHost = _source.value.host.trim('[', ']').ifBlank { null }
@@ -1032,12 +1071,33 @@ object Radio : UsbConnector.Listener {
         stop()
         previous?.cancel()
         cancelPark()
-        scope.launch(Dispatchers.Main) {
+        // not connected from this moment, not only once the close below has run: a start in
+        // between connects anew (after the close, see recover) instead of running on the
+        // connection that is being closed
+        netParked = false
+        netDisconnected = true
+        _device.value = DeviceState.NoDevice
+        val before = netClosing
+        netClosing = scope.launch(Dispatchers.Main) {
+            before?.join()
             previous?.join()
             withContext(Dispatchers.IO) { Engine.close() }
-            netParked = false
-            _device.value = DeviceState.NoDevice
         }
+    }
+
+    /** The close of [disconnectNet] that may still run; the next connect waits for it. */
+    private var netClosing: Job? = null
+
+    /**
+     * The rtl_tcp connection was closed with "Trennen" (the server's stick is for another client
+     * now): coming back to the app does not take it again. A start or "Verbinden" does.
+     */
+    @Volatile private var netDisconnected = false
+
+    /** Back in the foreground: looks for a stick again if none was found before, not after "Trennen". */
+    fun connectOnResume() {
+        // only from a clean state, otherwise the permission dialog would loop
+        if (_device.value == DeviceState.NoDevice && !netDisconnected) connect()
     }
 
     // ------------------------------------------------------------------ recordings
@@ -1260,7 +1320,7 @@ object Radio : UsbConnector.Listener {
         if (_function.value == f) return
         // leave the old function
         if (_function.value == Function.RADIO) {
-            scanner.stop()
+            stopLeaving(scanner)
             // the Morse decoder belongs to the radio: DCF77 uses the same CW receiver
             if (Engine.loaded) Engine.setCwDecoder(false)
             // a retune check muted the radio: the next function starts from its own mute state
@@ -1330,7 +1390,7 @@ object Radio : UsbConnector.Listener {
                 Engine.setAudioMuted(false)
             }
             Function.DIGIVOICE -> {
-                voiceScanner.stop()
+                stopLeaving(voiceScanner)
                 voice.stop()
             }
             Function.VDL2 -> {
@@ -1439,19 +1499,23 @@ object Radio : UsbConnector.Listener {
             // "started" is what this object asked for, not the service's own flag: that turns false
             // only in onDestroy, a main-loop turn after stopService(), so a start in the same turn
             // as a stop would have started nothing
-            if (!serviceWanted) {
-                serviceWanted = true
-                runCatching { ContextCompat.startForegroundService(app, Intent(app, RadioService::class.java)) }
-                    .onFailure {
-                        serviceWanted = false
-                        AppLog.w("Hintergrunddienst nicht startbar (${it.javaClass.simpleName}): Empfang läuft ohne Benachrichtigung und kann von Android beendet werden")
-                    }
-            }
+            startRxService()
         }
         RadioService.refresh(app)
     }
 
-    private var serviceWanted = false
+    @Volatile private var serviceWanted = false
+
+    /** The foreground service (notification, wake lock) for as long as the stick works. */
+    private fun startRxService() {
+        if (serviceWanted) return
+        serviceWanted = true
+        runCatching { ContextCompat.startForegroundService(app, Intent(app, RadioService::class.java)) }
+            .onFailure {
+                serviceWanted = false
+                AppLog.w("Hintergrunddienst nicht startbar (${it.javaClass.simpleName}): Empfang läuft ohne Benachrichtigung und kann von Android beendet werden")
+            }
+    }
 
     private fun stopRxService() {
         serviceWanted = false
@@ -1491,6 +1555,8 @@ object Radio : UsbConnector.Listener {
 
     /** Stops reception (also cancels a running reconnect). */
     fun stop() {
+        // "Stopp" in the notification ends a factory calibration too (it would go on without the service)
+        cancelFactoryCal()
         // a start that waits for the stick is called off too
         pendingFunction = null
         resumeDab = null
@@ -1605,6 +1671,15 @@ object Radio : UsbConnector.Listener {
                 }
                 delay(150)
             }
+        }.also { job ->
+            // the stop cancels without waiting: a round that was under way then has published the
+            // data rate and the tuner filter once more, after the stop had cleared them
+            job.invokeOnCompletion {
+                if (_function.value == Function.IDLE) {
+                    _netLink.value = null
+                    _tunerFilter.value = null
+                }
+            }
         }
     }
 
@@ -1688,7 +1763,8 @@ object Radio : UsbConnector.Listener {
     }
 
     /** Short text for the notification. */
-    fun nowPlaying(): String = if (_device.value is DeviceState.Reconnecting) tr("Verbinde neu mit dem Stick …") else when (_function.value) {
+    fun nowPlaying(): String = if (_device.value is DeviceState.Reconnecting) tr("Verbinde neu mit dem Stick …")
+    else if (_factoryCalState.value.running) tr("Werksabgleich") else when (_function.value) {
         Function.RADIO -> "${_analog.value.demod.label} · ${formatMhz(_analog.value.freq)}"
         Function.DAB -> _dab.value.current?.let { "DAB+ · ${it.label}" } ?: "DAB+"
         Function.ISM -> (if (_ismAnalyze.value) tr("Signalanalyse · ") else tr("Sensoren · ")) + formatMhz(_ismFreq.value, 2)
@@ -1758,6 +1834,8 @@ object Radio : UsbConnector.Listener {
             }
             Function.DAB -> {
                 val d = _dab.value
+                // not during the channel scan: a key on the headset or the steering wheel would end it
+                if (d.scanning) return
                 val list = d.stations.filter { it.sid in d.favorites }.ifEmpty { d.stations }
                 if (list.isEmpty()) return
                 val i = list.indexOfFirst { it.sid == d.current?.sid }
@@ -1786,23 +1864,12 @@ object Radio : UsbConnector.Listener {
             )
             .setOnAudioFocusChangeListener { change ->
                 when (change) {
-                    AudioManager.AUDIOFOCUS_LOSS -> scope.launch(Dispatchers.Main) {
-                        val f = _function.value
-                        if (playsAudio(f)) {
-                            stop()
-                        } else if (focusRequest === req) {
-                            // a data function with "listen" on keeps receiving, silent; the request
-                            // is given up so the next start or listen switch asks for it again
-                            audioManager.abandonAudioFocusRequest(req)
-                            focusRequest = null
-                            Engine.setVolume(0f)
-                        }
-                    }
+                    AudioManager.AUDIOFOCUS_LOSS -> scope.launch(Dispatchers.Main) { soundTaken(req) }
                     // phone call, voice assistant: silent until it is over
-                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> Engine.setVolume(0f)
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> setFocusVolume(0f)
                     // navigation prompt: quieter underneath
-                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> Engine.setVolume(0.2f)
-                    AudioManager.AUDIOFOCUS_GAIN -> Engine.setVolume(1f)
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> setFocusVolume(0.2f)
+                    AudioManager.AUDIOFOCUS_GAIN -> setFocusVolume(1f)
                 }
             }
             .build()
@@ -1811,12 +1878,12 @@ object Radio : UsbConnector.Listener {
                 focusRequest = req
                 // a loss under the previous request (call, then stop) left the volume at 0 or
                 // ducked, and a new request gets no callback when it is granted
-                Engine.setVolume(1f)
+                setFocusVolume(1f)
             }
             AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> {
                 // a call is going on: silent until Android grants the focus (AUDIOFOCUS_GAIN)
                 focusRequest = req
-                Engine.setVolume(0f)
+                setFocusVolume(0f)
             }
             // not held: no loss will ever be reported for it; the next start asks again. The
             // volume stays as it is: never turned up while the focus was refused
@@ -1827,7 +1894,45 @@ object Radio : UsbConnector.Listener {
     private fun abandonFocus() {
         focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
         focusRequest = null
+        focusVolume = 1f
         if (Engine.loaded) Engine.setVolume(1f)  // no callback comes any more to undo a loss
+    }
+
+    /** The volume the audio focus allows now (1 = full); [applySettings] writes it again. */
+    @Volatile private var focusVolume = 1f
+
+    private fun setFocusVolume(v: Float) {
+        focusVolume = v
+        Engine.setVolume(v)
+    }
+
+    /**
+     * The sound is taken away for good: another app took the audio focus ([req] is the request
+     * that lost it), or the earphones were pulled or the Bluetooth speaker went away ([req] null),
+     * where Android would go on from the loudspeaker. What is listened to stops; a data function
+     * with "listen" on keeps receiving, silent, and the request is given up so the next start or
+     * listen switch asks for it again.
+     */
+    private fun soundTaken(req: AudioFocusRequest?) {
+        val held = focusRequest
+        if (playsAudio(_function.value)) {
+            stop()
+        } else if (req == null || held === req) {
+            held?.let { audioManager.abandonAudioFocusRequest(it) }
+            focusRequest = null
+            setFocusVolume(0f)
+        }
+    }
+
+    /**
+     * Earphones pulled or the Bluetooth speaker gone (Android's "becoming noisy", reported by the
+     * service): see [soundTaken]. Does nothing while no sound plays.
+     */
+    fun soundRouteLost() {
+        if (!_playsSound.value) return
+        AppLog.i("Kopfhörer oder Bluetooth getrennt: Ton aus")
+        soundTaken(null)
+        RadioService.refresh(app)
     }
 
     // ------------------------------------------------------------------ analog radio
@@ -1872,11 +1977,30 @@ object Radio : UsbConnector.Listener {
         }
     }
 
-    /** Whether the running function takes the narrow input now (Fokus; never while the radio scans or in WFM). */
-    private fun narrowInput(scanEnded: Boolean = false): Boolean = _focus.value && when (_function.value) {
-        Function.RADIO -> _analog.value.demod != Demod.WFM && (scanEnded || !scanner.running)
-        Function.PAGER -> !_pagerWide.value  // wideband needs the whole band
-        else -> false
+    /** A scanner is being stopped because its function is left, see [stopLeaving]. */
+    @Volatile private var leaving = false
+
+    /**
+     * Stops the scanner of the function that is being left. Its host then does not put the receiver
+     * back on the channel heard last: the next function sets the input and tunes itself, and a
+     * change of the input here would restart the stream once for nothing (slow over rtl_tcp).
+     */
+    private fun stopLeaving(s: Scanner) {
+        leaving = true
+        try { s.stop() } finally { leaving = false }
+    }
+
+    /**
+     * Whether the running function takes the narrow input now (Fokus; never while the radio scans or
+     * in WFM). During playback the recording decides: it was made with the narrow input or without.
+     */
+    private fun narrowInput(scanEnded: Boolean = false): Boolean {
+        _playback.value?.let { return it.sampleRate < 1_000_000 }
+        return _focus.value && when (_function.value) {
+            Function.RADIO -> _analog.value.demod != Demod.WFM && (scanEnded || !scanner.running)
+            Function.PAGER -> !_pagerWide.value  // wideband needs the whole band
+            else -> false
+        }
     }
 
     /** Puts the radio or the pager on the input [narrowInput] asks for and retunes it there. */
@@ -1934,7 +2058,8 @@ object Radio : UsbConnector.Listener {
      * has failed (nothing could open it then: the speaker stays open). Armed, it is open only from
      * the own call on the channel the decoders label their lines with ([ToneSignalRunner.channel]:
      * a retune or the scanner moving on closes it) to the end of the carrier: the level squelch
-     * closed when one is set (also the scanner's), else the detector's quieting gone; or a carrier
+     * closed when one is set, the scanner hearing nothing more on its channel ([Scanner.signal]),
+     * else the detector's quieting gone; or a carrier
      * without speech for [CALL_IDLE_MS]. Called by the signal poll, on a call heard and on every
      * change of function, frequency, systems or code.
      */
@@ -1948,8 +2073,10 @@ object Radio : UsbConnector.Listener {
             else -> {
                 val det = Engine.scanDetect()
                 val present = (det.getOrNull(1) ?: 0f) > 0.5f
-                val level = scanner.running || _analog.value.squelch > SQUELCH_OFF_DB
-                val carrier = if (level) Engine.squelchOpen() else present
+                // the scanner opens the engine's squelch fully: what it hears on its channel is the carrier
+                val scanning = scanner.running
+                val level = _analog.value.squelch > SQUELCH_OFF_DB
+                val carrier = if (scanning) scanner.signal else if (level) Engine.squelchOpen() else present
                 val idle = present && (det.getOrNull(2) ?: 0f) < 0.5f
                 if (callSquelch.update(toneSignals.channel(), carrier, idle)) ToneCallState.OPEN else ToneCallState.WAITING
             }
@@ -2149,6 +2276,12 @@ object Radio : UsbConnector.Listener {
     private var ppmDismissed = false
     private var afcLast = 0f
     private var afcStableSince = 0L
+
+    /** The AFC estimates and the suggestion made from them belong to one stick and one correction. */
+    private fun forgetPpmSuggestion() = synchronized(calLock) {
+        ppmEstimates.clear()
+        _ppmSuggestion.value = null
+    }
 
     /**
      * Collects the AFC correction of stations it holds steadily for 3 s. An error that scales with
@@ -2791,9 +2924,14 @@ object Radio : UsbConnector.Listener {
         val gains = (_device.value as? DeviceState.Connected)?.gains.orEmpty()
         _factoryCalState.value = FactoryCalState(running = true)
         AppLog.i("Werksabgleich gestartet")
+        // about five minutes with nothing "running": without the service (wake lock) the phone
+        // sleeps when the screen locks, and the steps time out
+        startRxService()
+        RadioService.refresh(app)
         factoryJob = scope.launch(Dispatchers.IO) {
             var error: String? = null
             var done = false
+            var missed = 0  // steps that did not finish in time
             try {
                 // the old table must not steer or notch what is measured now
                 Engine.spurFactorySet(DoubleArray(0))
@@ -2808,6 +2946,7 @@ object Radio : UsbConnector.Listener {
                     if (!Engine.calTune(c)) { error = tr("Der Stick antwortet nicht mehr."); break }
                     val t0 = System.currentTimeMillis()
                     while (!Engine.calWindowDone() && System.currentTimeMillis() - t0 < CAL_WINDOW_MS) delay(5)
+                    if (!Engine.calWindowDone()) missed++
                     _factoryCalState.value = FactoryCalState(true, (i + 1f) / centres.size, c)
                 }
                 if (error == null) {
@@ -2815,6 +2954,7 @@ object Radio : UsbConnector.Listener {
                     if (r == null || r.windows == 0) error = tr("Keine Messung erhalten.")
                     else {
                         prefs.setFactoryCalFor(key, r.toJson())
+                        if (missed > 0) AppLog.w("Werksabgleich: $missed von ${centres.size} Schritten nicht rechtzeitig fertig")
                         AppLog.i("Werksabgleich: ${r.windows} Schritte, ${r.fixed.size} feste, ${r.moving.size} mitlaufende Linien, ${r.unstable} einmalige${if (r.antenna) ", viele breite Signale (Antenne?)" else ""}")
                         done = true
                     }
@@ -2831,6 +2971,8 @@ object Radio : UsbConnector.Listener {
                     }
                     if (error != null) AppLog.w("Werksabgleich: $error")
                     _factoryCalState.value = FactoryCalState(running = false, progress = if (done) 1f else 0f, error = error)
+                    // a function that ended the run waits for this (cancelFactoryCal) and starts the service again itself
+                    if (_function.value == Function.IDLE) stopRxService()
                 }
             }
         }
@@ -2949,6 +3091,7 @@ object Radio : UsbConnector.Listener {
             calibrator.reset()
             ppmChangedAt = System.currentTimeMillis()
             val key = Engine.info().takeIf { it.isNotEmpty() && _playback.value == null }
+            if (key != deviceKey) forgetPpmSuggestion()  // measured on another stick
             deviceKey = key
             if (key == null) return
             val v = prefs.correctionFor(key)
@@ -3077,10 +3220,16 @@ object Radio : UsbConnector.Listener {
     fun exportMemories(): String = memoriesToJson(_memories.value)
 
     /** Imports channels from JSON; returns how many were added. */
-    fun importMemories(json: String): Int {
+    fun importMemories(json: String): Int = addMemories(parseMemories(json))
+
+    /** The channels of an export file [json] (reading it may take a while: call off the main thread). */
+    fun parseMemories(json: String): List<Memory> =
         // only what the receiver can tune; a filter width out of range gets the mode's default
-        val incoming = memoriesFromJson(json).filter { it.freq in MIN_FREQ_HZ..MAX_FREQ_HZ }
+        memoriesFromJson(json).filter { it.freq in MIN_FREQ_HZ..MAX_FREQ_HZ }
             .map { m -> if (m.bandwidth < 0 || m.bandwidth > 400_000) m.copy(bandwidth = m.demod.defaultBandwidth) else m }
+
+    /** Adds the channels of [incoming] that are not stored yet; returns how many were added. */
+    fun addMemories(incoming: List<Memory>): Int {
         val existing = _memories.value
         // ids above every existing one: currentTimeMillis() + i could meet ids of an earlier import
         val base = maxOf(System.currentTimeMillis(), (existing.maxOfOrNull { it.id } ?: 0L) + 1)
@@ -3117,6 +3266,10 @@ object Radio : UsbConnector.Listener {
             if (_function.value == Function.RADIO) {
                 Engine.setDemod(a.demod.id, a.bandwidth)
                 Engine.setSquelch(a.squelch)
+                if (leaving) {  // the radio is being left: nothing to tune or to decode any more
+                    scanToneHz = null
+                    return
+                }
                 val center = Engine.analogTune(a.freq)
                 _analog.update { it.copy(center = center) }
                 applyFocusInput(scanEnded = true)
@@ -3170,7 +3323,7 @@ object Radio : UsbConnector.Listener {
         if (end <= start || step <= 0) return emptyList()
         // 8.33 kHz air band channels are 25 kHz / 3 apart: 8333 Hz steps drift by ~760 Hz over the band
         val exact = if (step == 8_333) 25_000.0 / 3 else step.toDouble()
-        val n = ((end - start) / exact).toLong().coerceAtMost(20_000)
+        val n = ((end - start) / exact).toLong().coerceAtMost(MAX_RANGE_CHANNELS.toLong())
         return (0..n).map { ScanChannel(start + kotlin.math.round(it * exact).toLong(), demod, bandwidth) }
     }
 
@@ -3261,12 +3414,12 @@ object Radio : UsbConnector.Listener {
         if (!ensureDevice(Function.DAB)) { resumeDab = st; pendingDabScan = false; return }
         val freq = dabChannelFreq(st.channel) ?: return
         switchTo(Function.DAB)
-        prefs.lastDabSid = st.sid
         dabJob?.cancel()
         dabJob = scope.launch {
             val sameChannel = _dab.value.channel == st.channel && _dab.value.services.isNotEmpty()
+            // (a channel scan that was running has been cancelled above: it is over for the screen too)
             _dab.update {
-                it.copy(current = st, dls = "", slide = null, audioMode = "", status = tr("Verbinde mit {0} …", st.label))
+                it.copy(scanning = false, current = st, dls = "", slide = null, audioMode = "", status = tr("Verbinde mit {0} …", st.label))
             }
             if (!sameChannel) {
                 _dab.update { it.copy(channel = st.channel, services = emptyList(), ensemble = "") }
@@ -3438,15 +3591,32 @@ object Radio : UsbConnector.Listener {
         _analog.update { it.copy(center = center, sampleRate = Engine.sampleRate()) }
     }
 
-    /** Pager frequency; retunes at once if the pager decoder is running. */
+    private var pagerRestart: Job? = null
+    /** Wideband pager: how long the frequency must rest before the decoders start anew (tests shorten it). */
+    @Volatile internal var pagerRestartMs = 400L
+
+    /**
+     * Pager frequency; retunes at once if the pager decoder is running. Wideband: the decoders
+     * (one multimon-ng per channel) start anew only when the set of channels changes, and only
+     * once the frequency rests: a drag in the spectrum calls this for every 2.5 kHz step.
+     */
     fun setPagerFreq(hz: Long) {
         _pagerFreq.value = hz
         prefs.pagerFreq = hz
         if (_function.value == Function.PAGER) {
-            if (_pagerWide.value) { startPager(); return }  // other channels: start anew
             tuneShown(hz)
             pager.retune(hz)  // no restart of multimon-ng: it decodes whatever the tap delivers
-            _pagerChannels.value = listOf(hz)
+            pagerRestart?.cancel()
+            val now = _pagerChannels.value
+            val want = if (_pagerWide.value) pagerWideChannels(hz) else listOf(hz)
+            if (now.size <= 1 && want.size <= 1) { _pagerChannels.value = listOf(hz); return }
+            if (want == now) return  // the engine places the channels by the stick's centre itself
+            pagerRestart = scope.launch {
+                delay(pagerRestartMs)
+                withContext(Dispatchers.Main) {
+                    if (_function.value == Function.PAGER && _pagerFreq.value == hz) startPager()
+                }
+            }
         }
     }
 
@@ -3468,6 +3638,7 @@ object Radio : UsbConnector.Listener {
     /** NFM receiver with the discriminator tap into multimon-ng (POCSAG/FLEX). */
     fun startPager() {
         if (!ensureDevice(Function.PAGER)) return
+        pagerRestart?.cancel()
         switchTo(Function.PAGER)
         Engine.setDemod(Demod.NFM.id, 12_500)
         Engine.setSquelch(-200f)  // data must never be squelched
@@ -3741,12 +3912,14 @@ object Radio : UsbConnector.Listener {
      */
     fun searchTetra(toHz: Long, fromHz: Long = _tetraFreq.value) {
         if (_function.value != Function.TETRA) startTetra()
-        if (_function.value != Function.TETRA) return
+        if (!runsOrWaits(Function.TETRA) { searchTetra(toHz, fromHz) }) return
         tetraSearch?.cancel()
         _tetraSearching.value = true
         syncTunerWhole()
+        // "Suchen" on a cell (after a find): on from the next carrier, not the same cell again
+        val start = if (tetra.cell.value.valid) nextSearchHz(_tetraFreq.value, 25_000, fromHz, toHz) else _tetraFreq.value
         tetraSearch = scope.launch {
-            var f = _tetraFreq.value
+            var f = start
             // round after round until a cell is found or the search is stopped
             while (isActive) {
                 if (f > toHz) f = fromHz
@@ -3787,6 +3960,17 @@ object Radio : UsbConnector.Listener {
      */
     internal fun nextSearchHz(f: Long, step: Long, fromHz: Long, toHz: Long): Long = (f + step).let { if (it > toHz) fromHz else it }
 
+    /**
+     * Where a step-by-step search over [fromHz]..[toHz] starts: at [fromHz], or, when the receiver
+     * stands on a cell inside the range ([onCell]: «Suchen» after a find), on the raster step after
+     * it (past [toHz]: [fromHz]). The search so goes on to the next cell instead of finding the
+     * same one again.
+     */
+    internal fun searchStartHz(tuned: Long, onCell: Boolean, step: Long, fromHz: Long, toHz: Long): Long {
+        if (!onCell || step <= 0 || tuned !in fromHz..toHz) return fromHz
+        return (fromHz + ((tuned - fromHz) / step + 1) * step).let { if (it > toHz) fromHz else it }
+    }
+
     // ------------------------------------------------------------------ Tetrapol (own decoder, network display)
 
     private val _tetrapolFreq = MutableStateFlow(380_000_000L)
@@ -3809,6 +3993,19 @@ object Radio : UsbConnector.Listener {
         _tetrapolFreq.value = hz
         prefs.tetrapolFreq = hz
         if (_function.value == Function.TETRAPOL) startTetrapol()
+    }
+
+    /**
+     * «Stopp» during a search: stays on the carrier, at the frequency the list names it by. The
+     * spectrum search checks a carrier at its measured centre, up to about 1 kHz beside the channel.
+     */
+    fun stopTetrapolSearch() {
+        val hz = _tetrapolFreq.value
+        val listed = if (!_tetrapolSearching.value || !_tetrapolSearchSpectrum.value) null
+        else _tetrapolCarriers.value.firstOrNull { it.measuredHz == hz }?.freqHz
+            ?: hz.takeIf { it == _tetrapolSearchProgress.value?.checkingHz }
+                ?.let { SearchProfile.TETRAPOL.copy(rasterHz = _tetrapolRaster.value).name(it.toDouble()) }
+        setTetrapolFreq(listed ?: hz)
     }
 
     fun setTetrapolRaster(hz: Int) {
@@ -3835,16 +4032,17 @@ object Radio : UsbConnector.Listener {
      * its broadcast channel, which repeats every 2 s; anything else 0.5 s.
      */
     fun searchTetrapol(fromHz: Long, toHz: Long) {
-        _tetrapolFreq.value = fromHz
+        val step = _tetrapolRaster.value.toLong()
+        val start = searchStartHz(_tetrapolFreq.value, _function.value == Function.TETRAPOL && tetrapol.cell.value.valid, step, fromHz, toHz)
+        _tetrapolFreq.value = start
         if (_function.value != Function.TETRAPOL) startTetrapol()
-        if (_function.value != Function.TETRAPOL) return
+        if (!runsOrWaits(Function.TETRAPOL) { searchTetrapol(fromHz, toHz) }) return
         tetrapolSearch?.cancel()
         _tetrapolSearchSpectrum.value = false
         _tetrapolSearching.value = true
         syncTunerWhole()
-        val step = _tetrapolRaster.value.toLong()
         tetrapolSearch = scope.launch {
-            var f = fromHz
+            var f = start
             // round after round until a carrier is found or the search is stopped
             while (isActive) {
                 if (f > toHz) f = fromHz
@@ -3936,7 +4134,7 @@ object Radio : UsbConnector.Listener {
      */
     fun searchTetrapolSpectrum(fromHz: Long, toHz: Long) {
         if (_function.value != Function.TETRAPOL) startTetrapol()
-        if (_function.value != Function.TETRAPOL) return
+        if (!runsOrWaits(Function.TETRAPOL) { searchTetrapolSpectrum(fromHz, toHz) }) return
         val rate = Engine.sampleRate()
         if (!tetrapolSpectrumPossible(rate = rate)) {
             AppLog.i("Tetrapol: ${if (_playback.value != null) "Wiedergabe einer Aufnahme" else "Abtastrate $rate zu klein"}, Suche Schritt für Schritt statt im Spektrum")
@@ -4065,15 +4263,16 @@ object Radio : UsbConnector.Listener {
      * that only carries voice or data is passed; anything else 0.4 s.
      */
     fun searchP25(fromHz: Long, toHz: Long) {
-        _p25Freq.value = fromHz
+        val step = _p25Raster.value.toLong()
+        val start = searchStartHz(_p25Freq.value, _function.value == Function.P25 && p25.site.value.valid, step, fromHz, toHz)
+        _p25Freq.value = start
         if (_function.value != Function.P25) startP25()
-        if (_function.value != Function.P25) return
+        if (!runsOrWaits(Function.P25) { searchP25(fromHz, toHz) }) return
         p25Search?.cancel()
         _p25Searching.value = true
         syncTunerWhole()
-        val step = _p25Raster.value.toLong()
         p25Search = scope.launch {
-            var f = fromHz
+            var f = start
             // round after round until a carrier is found or the search is stopped
             while (isActive) {
                 if (f > toHz) f = fromHz
@@ -4341,7 +4540,7 @@ object Radio : UsbConnector.Listener {
                 prefs.voiceFreq = _voiceFreq.value
                 Engine.setAudioMuted(false)
                 Engine.setSquelch(voiceSquelchNative())
-                tuneVoice()
+                if (!leaving) tuneVoice()  // (leaving: the next function sets its own input)
             }
         }
     }
@@ -4387,7 +4586,7 @@ object Radio : UsbConnector.Listener {
     fun startVoiceScan(band: VoiceBand) {
         if (_function.value != Function.DIGIVOICE) {
             startDigitalVoice()
-            if (_function.value != Function.DIGIVOICE) return
+            if (!runsOrWaits(Function.DIGIVOICE) { startVoiceScan(band) }) return
         }
         val channels = VoiceRange.channels(band.from, band.to, band.raster).map { ScanChannel(it, Demod.NFM, voiceFilter()) }
         Engine.setAnalogNarrow(false, true)

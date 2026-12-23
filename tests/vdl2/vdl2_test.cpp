@@ -105,6 +105,18 @@ static std::vector<int> burst(int headerError) {
 }
 
 int main() {
+    // The transmitter above takes its frame check from the decoder: a mistake there would cancel on
+    // both sides. So the check itself against a value published outside this project: the FCS of
+    // ISO/IEC 13239 (CRC-16/X-25 in the CRC catalogues) over "123456789" is 0x906E, the remainder
+    // over a frame with its FCS 0xF0B8.
+    {
+        const uint8_t m[] = "123456789";
+        const uint16_t c = (uint16_t)~Vdl2Decoder::fcs(m, 9);
+        uint8_t f[11];
+        memcpy(f, m, 9);
+        f[9] = (uint8_t)(c & 0xFF); f[10] = (uint8_t)(c >> 8);
+        CHECK(c == 0x906E && Vdl2Decoder::fcs(f, 11) == 0xF0B8, "FCS gegen den veröffentlichten Prüfwert: %04X (906E), Rest %04X (F0B8)", c, Vdl2Decoder::fcs(f, 11));
+    }
     const double fs = 1920000, off = -300000, sps = fs / 10500;
     struct V { float noise; double ferr; int hdrErr; } vars[] = {{0.005f, 0, 0}, {0.05f, 250, 1}};
     for (auto v : vars) {

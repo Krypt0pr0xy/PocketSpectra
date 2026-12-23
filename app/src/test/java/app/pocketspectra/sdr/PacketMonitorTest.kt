@@ -26,6 +26,19 @@ class PacketMonitorTest {
     private val position = addr("APRS") + addr("N0CALL", 9) + addr("DB0XYZ", 0, flag = true, last = true) + "03F0" + hex("!4903.50N/07201.75W-Test 9600")
     private val rr = addr("DB0XYZ", 7, flag = true) + addr("N0CALL", last = true) + "71"
 
+    /** An object its sender withdraws leaves the list and the map; the sender's other objects stay. */
+    @Test fun killedObjectLeavesTheList() {
+        val r = runner()
+        r.handleLine("APRS: DL3ABC>APRS:;LEADER   *092345z4903.50N/07201.75W>Treffpunkt")
+        r.handleLine("APRS: DL3ABC>APRS:;START    *092345z4904.50N/07201.75W>Start")
+        assertEquals(setOf("LEADER", "START"), r.stations.value.map { it.call }.toSet())
+        assertTrue(r.tracks.value.containsKey("LEADER"))
+        r.handleLine("APRS: DL3ABC>APRS:;LEADER   _092345z4903.50N/07201.75W>Treffpunkt")
+        assertEquals(listOf("START"), r.stations.value.map { it.call })
+        assertEquals(false, r.tracks.value.containsKey("LEADER"))
+        assertEquals(3, r.packets.value)
+    }
+
     @Test fun fastFramesFillMonitorAndStations() {
         val r = runner()
         r.handleFrame(position)

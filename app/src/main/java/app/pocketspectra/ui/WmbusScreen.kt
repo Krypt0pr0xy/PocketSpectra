@@ -52,21 +52,21 @@ fun WmbusScreen() {
                 },
             )
         }
-        if (active || st.synced > 0) item { CountsCard(st) }
+        if (active || st.synced > 0) item { CountsCard(st, active) }
     }
 }
 
-/** Recognition and the counts. */
+/** Recognition and the counts; after Stop the last counts, without the recognition and the rate. */
 @Composable
-private fun CountsCard(st: WmbusStats) {
+private fun CountsCard(st: WmbusStats, active: Boolean) {
     Surface(color = Surface1, shape = RoundedCornerShape(Corner.L), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                if (st.recognised) tr("Wireless M-Bus erkannt") else tr("Kein Wireless M-Bus"),
+                countsHeadline(active, st.recognised, tr("Wireless M-Bus erkannt"), tr("Kein Wireless M-Bus")),
                 fontSize = Type.Title, fontWeight = FontWeight.SemiBold,
             )
             NetInfoRow(tr("Telegramme mit gültiger CRC"), "${st.good}")
-            NetInfoRow(tr("Telegramme pro Sekunde"), String.format(app.pocketspectra.i18n.I18n.locale, "%.2f", st.perSecond))
+            if (active) NetInfoRow(tr("Telegramme pro Sekunde"), String.format(app.pocketspectra.i18n.I18n.locale, "%.2f", st.perSecond))
             NetInfoRow(
                 tr("Modus"),
                 when {

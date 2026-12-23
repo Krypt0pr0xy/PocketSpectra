@@ -53,7 +53,7 @@ Ein Stick, der vor der Installation angesteckt war, kann einmal ab- und wieder a
 Mit Argumenten startet `pocketspectra` ohne Fenster: dieselbe Empfangstechnik, dieselben Decoder, nur die Ergebnisse kommen als Zeilen ins Terminal. Das geht auch per SSH auf einem Pi ohne Bildschirm.
 
 ```sh
-pocketspectra functions                                   # alle Funktionen
+pocketspectra functions                                   # die Funktionen, die run kennt
 pocketspectra run pager --freq 147.325M --secs 60         # 60 s Funkrufe
 pocketspectra run adsb --json                             # Flugzeuge als JSON-Zeilen, bis Strg+C
 pocketspectra run radio --freq 103.5M --demod WFM         # UKW mit Ton, RDS als Zeilen
@@ -68,6 +68,7 @@ pocketspectra help                                        # alle Optionen
 - **Ausgabe:** Jedes neue oder geänderte Ergebnis (Sensor, Funkruf, Flugzeug, Schiff, APRS-Paket, RDS, DAB+-Zustand …) ist eine Zeile auf der Standardausgabe; mit `--json` ein JSON-Objekt je Zeile (`t`, `type`, `data`). Ein Flugzeug erscheint einmal, wenn es zum ersten Mal gehört wird.
 - **Status:** Alle 10 s (`--status <n>`, 0 = aus) eine Zeile auf der Fehlerausgabe: Funktion, Stick, Mitte, Abtastrate, Pegel, Übersteuerung, Gain, SNR, Überläufe. Die Fehlerausgabe enthält auch das Protokoll.
 - **Dauer:** `--secs <n>` beendet nach n Sekunden; ohne läuft es bis Strg+C oder SIGTERM (Headless-Betrieb, z. B. als systemd-Dienst). Eine Rohaufnahme (`--file`) wird einmal abgespielt.
+- **Rückgabewert:** 0 nach einem Lauf mit Empfang, 2 bei einer falschen Option. 1, wenn die Verbindung zum Stick oder zum rtl_tcp-Server aufgegeben wurde, und auch, wenn die Zeit von `--secs` um ist, ohne dass der Empfang je lief (kein Stick, Server nicht erreichbar); der Grund steht auf der Fehlerausgabe.
 - **Frequenzen:** `147.325M`, `145800k`, `1.09G` oder Hz; eine Zahl unter 100 000 gilt als MHz.
 - **Einstellungen:** Die Kommandozeile hat ein eigenes Profil (`~/.local/share/pocketspectra/cli`), beim ersten Start eine Kopie der Fenster-Einstellungen (Frequenzkorrektur, Gain, Stick). So ändert ein Testlauf nichts am Fenster. `--shared-settings` nimmt die Einstellungen des Fensters.
 - **Gain:** `--gain auto` oder ein fester Wert in dB, `--gain-control app|stick` wählt bei „Automatisch“, wer regelt; beides gilt nur für diesen Lauf. Beim Radio zeigt die Statuszeile auch die RDS-Blöcke (alle / fehlerfrei).
