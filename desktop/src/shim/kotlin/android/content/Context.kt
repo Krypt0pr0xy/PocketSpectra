@@ -27,7 +27,8 @@ open class Context {
 
         // the command line sets pocketspectra.data to its own profile (see Cli)
         val dataDir: File by lazy { (System.getProperty("pocketspectra.data")?.let(::File) ?: xdg("XDG_DATA_HOME", ".local/share")).apply { mkdirs() } }
-        val cache: File by lazy { xdg("XDG_CACHE_HOME", ".cache").apply { mkdirs() } }
+        // the command line sets pocketspectra.cache to a folder of its own run (see Cli)
+        val cache: File by lazy { (System.getProperty("pocketspectra.cache")?.let(::File) ?: xdg("XDG_CACHE_HOME", ".cache")).apply { mkdirs() } }
         val libDir: String get() = System.getProperty("pocketspectra.libdir") ?: "/usr/lib/pocketspectra"
 
         /** Density of the screen in Android's sense (1 = 160 dpi); set by the window. */
