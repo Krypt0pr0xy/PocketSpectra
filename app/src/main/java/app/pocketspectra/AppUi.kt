@@ -61,7 +61,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -175,6 +177,18 @@ internal fun App() {
     val wide = cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenWidthDp >= 600
 
     val snr by Radio.snr.collectAsState()
+    // the screen moves with its state between the two navigation frames below: the activity handles
+    // a rotation itself, and a second call site would start every screen afresh (an open keypad
+    // with its digits, a dialog, the Extras sub-page, the spectrum zoom)
+    val curTab by rememberUpdatedState(tab)
+    val curWide by rememberUpdatedState(wide)
+    val content = remember {
+        movableContentOf<Modifier> { m ->
+            Column(m) {
+                AppContent(curTab, curWide, lastExit, introOpen = intro, onTab = selectTab, onSettings = { showSettings = true }) { lastExit = null }
+            }
+        }
+    }
     when (layout) {
         Layout.PHONE -> Scaffold(
             containerColor = Bg,
@@ -190,9 +204,7 @@ internal fun App() {
             },
             bottomBar = { BottomBar(tabs, tab, fn, selectTab) },
         ) { pad ->
-            Column(Modifier.fillMaxSize().padding(pad)) {
-                AppContent(tab, wide, lastExit, introOpen = intro, onTab = selectTab, onSettings = { showSettings = true }) { lastExit = null }
-            }
+            content(Modifier.fillMaxSize().padding(pad))
         }
         else -> Row(Modifier.fillMaxSize().background(Bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
             val labels = layout == Layout.TABLET
@@ -227,7 +239,7 @@ internal fun App() {
                         windowInsets = WindowInsets(0),
                     )
                 }
-                AppContent(tab, wide, lastExit, introOpen = intro, onTab = selectTab, onSettings = { showSettings = true }) { lastExit = null }
+                content(Modifier.weight(1f).fillMaxWidth())
             }
         }
     }
@@ -423,7 +435,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.AppContent(tab: Strin
     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Box(if (fullWidth) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = maxWidth).fillMaxWidth()) {
             when (tab) {
-                TAB_ANALOG, in bandTabs -> if (wide) app.pocketspectra.ui.RadioProScreen() else app.pocketspectra.ui.RadioScreen()
+                TAB_ANALOG, in bandTabs -> app.pocketspectra.ui.AnalogScreen(wide)
                 TAB_DIGITAL -> DigitalScreen()
                 TAB_EXTRAS -> app.pocketspectra.ui.ExtrasScreen(onOpenRadio = { onTab(TAB_ANALOG) })
                 else -> DigitalScreen(fixedId = tab.removePrefix(TAB_FAV))
