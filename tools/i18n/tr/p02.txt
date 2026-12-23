@@ -329,8 +329,8 @@ fr Connexion réseau interrompue
 pt Conexão de rede interrompida
 zh 网络连接中断
 #336
-en USB transfer disturbed
-es Transferencia USB alterada
+en USB transfer errors
+es Fallos en la transferencia USB
 fr Transfert USB perturbé
 pt Transferência USB com falhas
 zh USB 传输异常
@@ -364,7 +364,12 @@ es Aviones
 fr Avions
 pt Aviões
 zh 飞机
-#342 =
+#342
+en Pager · {0}
+es Pager · {0}
+fr Pager · {0}
+pt Pager · {0}
+zh 寻呼 · {0}
 #343
 en Weather satellite · {0} · {1}
 es Satélite meteorológico · {0} · {1}
@@ -491,11 +496,11 @@ zh 正在检查 …
 en Held
 es Retenido
 fr Maintenu
-pt Retido
+pt Mantido
 zh 已保持
 #367
 en Hang time …
-es Tiempo de espera …
+es Retardo …
 fr Temporisation …
 pt Tempo de espera …
 zh 延时中 …
@@ -770,7 +775,7 @@ pt Mapa base offline (baixe mapas de ruas em “Mapas”)
 zh 离线底图（在“地图”中下载街道地图）
 #423
 en Ground
-es Suelo
+es Tierra
 fr Sol
 pt Solo
 zh 地面

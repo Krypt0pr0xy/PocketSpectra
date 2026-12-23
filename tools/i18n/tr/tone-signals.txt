@@ -29,7 +29,7 @@ fr Signalisation par tonalités : {0}
 pt Sinalização por tons: {0}
 zh 音频信令：{0}
 #1706
-en Reads DTMF, five-tone sequences and dual tones alongside the audio, in NFM only. Several at once are possible: ZVEI1, ZVEI2, ZVEI3 and PZVEI share the same digit tones, so a sequence then appears under each of them. A to F are the standard's special tones (e.g. the repeat tone).
+en Reads DTMF, five-tone sequences and dual tones alongside the audio, in NFM only. Several at once are possible: ZVEI1, ZVEI2, ZVEI3 and PZVEI share the same digit tones, so a sequence then appears under each of them. A to F are the standard’s special tones (e.g. the repeat tone).
 es Lee DTMF, secuencias de cinco tonos y dobles tonos junto con el audio, solo en NFM. Se pueden elegir varios a la vez: ZVEI1, ZVEI2, ZVEI3 y PZVEI comparten los tonos de las cifras, así que una secuencia aparece entonces en cada uno. De la A a la F son los tonos especiales de la norma (p. ej. el tono de repetición).
 fr Lit le DTMF, les séquences à cinq tons et les doubles tons en même temps que le son, en NFM seulement. Plusieurs à la fois sont possibles : ZVEI1, ZVEI2, ZVEI3 et PZVEI ont les mêmes tons de chiffres, une séquence apparaît alors sous chacun d’eux. A à F sont les tons spéciaux de la norme (p. ex. le ton de répétition).
 pt Lê DTMF, sequências de cinco tons e tons duplos junto com o áudio, apenas em NFM. É possível escolher vários ao mesmo tempo: ZVEI1, ZVEI2, ZVEI3 e PZVEI usam os mesmos tons para os dígitos, então uma sequência aparece em cada um deles. De A a F são os tons especiais da norma (por ex. o tom de repetição).

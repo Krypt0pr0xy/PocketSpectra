@@ -32,7 +32,7 @@ zh 开启
 en Tile server
 es Servidor de teselas
 fr Serveur de tuiles
-pt Servidor de blocos de mapa
+pt Servidor de blocos
 zh 瓦片服务器
 #987
 en An open map loads its tiles from here while there is internet. Empty: tile.openstreetmap.org. Your own server: address with https:// and the placeholders {z}, {x} and {y}. Applies the next time a map is opened.
@@ -62,7 +62,7 @@ zh 卫星轨道数据
 en When Digital → Satellites is opened and the stored orbit data is older than 12 hours, and with “Update”. The catalogue numbers of the six satellites are transmitted.
 es Al abrir Digital → Satélites, si los datos orbitales guardados tienen más de 12 horas, y con «Actualizar». Se transmiten los números de catálogo de los seis satélites.
 fr À l’ouverture de Numérique → Satellites, si les données orbitales enregistrées ont plus de 12 heures, et avec « Mettre à jour ». Les numéros de catalogue des six satellites sont transmis.
-pt Ao abrir Digital → Satélites, se os dados orbitais guardados tiverem mais de 12 horas, e com “Atualizar”. São transmitidos os números de catálogo dos seis satélites.
+pt Ao abrir Digital → Satélites, se os dados orbitais salvos tiverem mais de 12 horas, e com “Atualizar”. São transmitidos os números de catálogo dos seis satélites.
 zh 打开“数字 → 卫星”且已保存的轨道数据超过 12 小时时，以及点按“更新”时。会传输六颗卫星的编目号。
 #992
 en Aircraft type, registration, route

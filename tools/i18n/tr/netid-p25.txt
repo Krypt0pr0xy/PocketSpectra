@@ -33,7 +33,7 @@ en Channel plan ({0})
 es Plan de canales ({0})
 fr Plan de canaux ({0})
 pt Plano de canais ({0})
-zh 信道规划 ({0})
+zh 信道规划（{0}）
 #1286
 en Identifier {0} · from {1}
 es Identificador {0} · desde {1}
@@ -55,21 +55,21 @@ zh 发射偏移 {0} MHz
 #1289
 en Bandwidth {0} kHz
 es Ancho de banda {0} kHz
-fr Largeur de bande {0} kHz
+fr Bande passante {0} kHz
 pt Largura de banda {0} kHz
 zh 带宽 {0} kHz
 #1290
-en TDMA (phase 2), {0} timeslots
+en TDMA (phase 2), {0} time slots
 es TDMA (fase 2), {0} intervalos de tiempo
 fr TDMA (phase 2), {0} intervalles de temps
-pt TDMA (fase 2), {0} intervalos de tempo
+pt TDMA (fase 2), {0} slots de tempo
 zh TDMA（第 2 阶段），{0} 个时隙
 #1291
 en Neighbouring stations ({0})
 es Estaciones vecinas ({0})
 fr Stations voisines ({0})
 pt Estações vizinhas ({0})
-zh 相邻站点 ({0})
+zh 相邻站点（{0}）
 #1292
 en RFSS {0} · station {1}
 es RFSS {0} · estación {1}
@@ -105,13 +105,13 @@ en Stations found ({0})
 es Estaciones encontradas ({0})
 fr Stations trouvées ({0})
 pt Estações encontradas ({0})
-zh 找到的站点 ({0})
+zh 找到的站点（{0}）
 #1299
 en Network access code (NAC)
 es Código de acceso a la red (NAC)
 fr Code d’accès au réseau (NAC)
 pt Código de acesso à rede (NAC)
-zh 网络接入码 (NAC)
+zh 网络接入码（NAC）
 #1300
 en Control channel
 es Canal de control
@@ -129,13 +129,13 @@ en Subsystem (RFSS) and station
 es Subsistema (RFSS) y estación
 fr Sous-système (RFSS) et station
 pt Subsistema (RFSS) e estação
-zh 子系统 (RFSS) 和站点
+zh 子系统（RFSS）和站点
 #1303
 en Registration area (LRA)
 es Área de registro (LRA)
 fr Zone d’enregistrement (LRA)
 pt Área de registro (LRA)
-zh 登记区 (LRA)
+zh 登记区（LRA）
 #1304
 en Connection to the network
 es Conexión con la red

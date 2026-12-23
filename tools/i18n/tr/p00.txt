@@ -358,7 +358,7 @@ en Radio clock transmitter Mainflingen (second pulses)
 es Emisor horario de Mainflingen (pulsos de segundo)
 fr Émetteur horaire de Mainflingen (impulsions de seconde)
 pt Transmissor horário de Mainflingen (pulsos de segundo)
-zh 美因夫林根授时台（秒脉冲）
+zh 美因弗林根授时台（秒脉冲）
 #64
 en 2200 m band
 es Banda de 2200 m

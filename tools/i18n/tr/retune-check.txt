@@ -17,13 +17,13 @@ fr Réaccorder et vérifier
 pt Ressintonizar e verificar
 zh 重调谐并检查
 #1728
-en Stays at {0} MHz when the stick was retuned by {1} kHz ({2} dB, before {3} dB): no image and no line that moves with the stick's centre. A signal from outside, interference from close by (power supply, charger, clock) or a mixing product of strong stations.
+en Stays at {0} MHz when the stick was retuned by {1} kHz ({2} dB, before {3} dB): no image and no line that moves with the stick’s centre. A signal from outside, interference from close by (power supply, charger, clock) or a mixing product of strong stations.
 es Se queda en {0} MHz al desintonizar el stick {1} kHz ({2} dB, antes {3} dB): ni una imagen ni una línea que se mueva con el centro del stick. Una señal de fuera, una interferencia cercana (fuente de alimentación, cargador, reloj) o un producto de mezcla de emisoras fuertes.
 fr Reste à {0} MHz quand la clé est désaccordée de {1} kHz ({2} dB, avant {3} dB) : ni une image ni une raie qui suit le centre de la clé. Un signal de l’extérieur, une perturbation proche (alimentation, chargeur, horloge) ou un produit de mélange d’émetteurs forts.
 pt Fica em {0} MHz quando o stick foi dessintonizado {1} kHz ({2} dB, antes {3} dB): nem uma imagem nem uma linha que se move com o centro do stick. Um sinal de fora, interferência próxima (fonte, carregador, relógio) ou um produto de mistura de emissoras fortes.
 zh 接收器偏调 {1} kHz 后仍在 {0} MHz（{2} dB，之前 {3} dB）：不是镜像，也不是随接收器中心移动的谱线。可能是外部信号、附近的干扰（电源、充电器、时钟）或强电台的混频产物。
 #1729
-en Moves with the stick's centre: a line of the receiver itself, not a signal.
+en Moves with the stick’s centre: a line of the receiver itself, not a signal.
 es Se mueve con el centro del stick: una línea del propio receptor, no una señal.
 fr Se déplace avec le centre de la clé : une raie du récepteur lui-même, pas un signal.
 pt Move-se com o centro do stick: uma linha do próprio receptor, não um sinal.
