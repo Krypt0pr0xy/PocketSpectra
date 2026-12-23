@@ -95,7 +95,8 @@ class MainThreadIoTest {
         assertEquals(listOf("A", "B", "breit"), parsed!!.map { it.name })
         assertEquals(Demod.NFM.defaultBandwidth, parsed!!.last().bandwidth)
         assertEquals(3, Radio.addMemories(parsed!!))
-        assertEquals(listOf("A", "B", "breit"), Radio.memories.value.map { it.name })
+        // stored by group, then frequency
+        assertEquals(listOf("B", "A", "breit"), Radio.memories.value.map { it.name })
         // a second time: all known
         assertEquals(0, Radio.importMemories(json))
         assertTrue(runCatching { Radio.parseMemories("no json") }.isFailure)
