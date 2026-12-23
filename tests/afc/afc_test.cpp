@@ -1,5 +1,7 @@
 // AFC host test: stations that lie beside the tuned frequency must be pulled in (AM, NFM, CW),
-// pure noise and a strong neighbouring channel must not move the AFC, switched off it stays 0.
+// a strong neighbouring channel must not move the AFC, switched off it stays 0. Noise alone: with
+// the squelch closed the AFC stays at 0; with the squelch open it wanders (the channel filter makes
+// noise coherent from sample to sample), and the test bounds that walk over 10 noise seeds.
 #include "analog_rx.h"
 #include <algorithm>
 #include <cstdio>
@@ -7,33 +9,42 @@
 static int fails = 0;
 #define CHECK(c, ...) do { bool ok_ = (c); printf("   %s ", ok_ ? "OK  " : "FAIL"); printf(__VA_ARGS__); printf("\n"); if (!ok_) fails++; } while (0)
 
+// Gaussian noise from the generator's raw output (Box-Muller): the same numbers with every standard
+// library, unlike std::normal_distribution
+static double gauss(std::mt19937& rng) {
+    const double u1 = (rng() + 0.5) / 4294967296.0, u2 = (rng() + 0.5) / 4294967296.0;
+    return std::sqrt(-2 * std::log(u1)) * std::cos(2 * M_PI * u2);
+}
+
 template <class G>
-static std::vector<uint8_t> gen(double secs, double fs, float noise, G g) {
+static std::vector<uint8_t> gen(double secs, double fs, float noise, G g, unsigned seed) {
     size_t n = secs * fs;
     std::vector<uint8_t> b(2 * n);
-    std::mt19937 rng(7);
-    std::normal_distribution<float> nd(0, noise);
+    std::mt19937 rng(seed);
     for (size_t i = 0; i < n; i++) {
         auto c = g(i / fs);
-        b[2 * i] = std::clamp((int)lrint(127.4 + 100 * (c.real() + nd(rng))), 0, 255);
-        b[2 * i + 1] = std::clamp((int)lrint(127.4 + 100 * (c.imag() + nd(rng))), 0, 255);
+        b[2 * i] = std::clamp((int)lrint(127.4 + 100 * (c.real() + noise * gauss(rng))), 0, 255);
+        b[2 * i + 1] = std::clamp((int)lrint(127.4 + 100 * (c.imag() + noise * gauss(rng))), 0, 255);
     }
     return b;
 }
 
-// Runs the signal and returns the AFC value at the end; afcOn switches the AFC.
+// Runs the signal and returns the AFC value at the end; afcOn switches the AFC. squelch: -200 is
+// always open; peak, if given, gets the largest AFC value on the way.
 template <class G>
-static float run(Demod d, int bw, double secs, float noise, bool afcOn, G g, float* audioTone = nullptr) {
+static float run(Demod d, int bw, double secs, float noise, bool afcOn, G g, unsigned seed = 7, float squelch = -200, float* peak = nullptr) {
     const double fs = 1920000, off = -250000;
     AudioOut ao;
     AnalogRx rx(ao);
     rx.setOffset(off);
     rx.setDemod(d, bw);
-    rx.setSquelch(-200);
+    rx.setSquelch(squelch);
     rx.setAfc(afcOn);
-    auto b = gen(secs, fs, noise, [&](double t) { return g(t, off); });
-    for (size_t i = 0; i < b.size(); i += 65536) rx.onSamples(b.data() + i, std::min<size_t>(65536, b.size() - i));
-    (void)audioTone;
+    auto b = gen(secs, fs, noise, [&](double t) { return g(t, off); }, seed);
+    for (size_t i = 0; i < b.size(); i += 65536) {
+        rx.onSamples(b.data() + i, std::min<size_t>(65536, b.size() - i));
+        if (peak) *peak = std::max(*peak, std::fabs(rx.afcHz()));
+    }
     return rx.afcHz();
 }
 
@@ -69,16 +80,37 @@ int main() {
         return std::complex<float>(key * cos(w), key * sin(w));
     });
     CHECK(std::fabs(a + 300) < 30, "CW 300 Hz daneben -> AFC %.0f Hz", a);
-    // noise only: must stay near zero
-    a = run(Demod::AM, 8000, 2.0, 0.2f, true, [&](double, double) { return std::complex<float>(0, 0); });
-    CHECK(std::fabs(a) < 200, "nur Rauschen -> AFC %.0f Hz (bleibt ruhig)", a);
-    // strong neighbour 8.33 kHz away (aviation channel spacing), no signal on our channel
-    a = run(Demod::AM, 8000, 2.0, 0.01f, true, [&](double t, double off) {
-        double m = 0.6 * (1 + 0.7 * sin(2 * PI * 800 * t));
-        double w = 2 * PI * (off + 8333) * t;
-        return std::complex<float>(m * cos(w), m * sin(w));
-    });
-    CHECK(std::fabs(a) < 400, "starker Nachbarkanal 8,33 kHz -> AFC %.0f Hz (nicht eingefangen)", a);
+    // noise only. The squelch closed (10 dB above this noise, as a listener sets it): nothing moves.
+    const auto none = [&](double, double) { return std::complex<float>(0, 0); };
+    float peak = 0;
+    a = run(Demod::AM, 8000, 2.0, 0.2f, true, none, 7, -30, &peak);
+    CHECK(a == 0.f && peak == 0.f, "nur Rauschen, Rauschsperre zu -> AFC %.0f Hz (höchstens %.0f Hz)", a, peak);
+    // The squelch open: the AFC follows the noise in the 8 kHz filter in a random walk (measured over
+    // 40 seeds: 150 Hz RMS after 2 s, at most 410 Hz on the way; its limit is +-4000 Hz). One seed against
+    // 200 Hz failed for every fifth seed and with another standard library's noise, so 10 seeds are
+    // run and the walk as a whole is bounded: capturing the noise like a carrier would run to the limit.
+    double sum2 = 0;
+    peak = 0;
+    for (unsigned seed = 1; seed <= 10; seed++) {
+        a = run(Demod::AM, 8000, 2.0, 0.2f, true, none, seed, -200, &peak);
+        sum2 += (double)a * a;
+    }
+    const double rms = std::sqrt(sum2 / 10);
+    CHECK(rms < 300 && peak < 1000, "nur Rauschen, Rauschsperre offen, 10 Folgen -> AFC %.0f Hz RMS nach 2 s, höchstens %.0f Hz (wandert, wird nicht gefangen)", rms, peak);
+    // strong neighbour 8.33 kHz away (aviation channel spacing), no signal on our channel. What the
+    // filter lets through of it pulls the walk to its side (measured over 8 seeds: 290 to 610 Hz after
+    // 2 s, up to 1100 Hz after 6 s), so one seed against 400 Hz passed by luck here too. Captured
+    // would be the limit of 4000 Hz: 6 seeds, none beyond 1500 Hz.
+    peak = 0;
+    double sum = 0;
+    for (unsigned seed = 1; seed <= 6; seed++) {
+        sum += run(Demod::AM, 8000, 2.0, 0.01f, true, [&](double t, double off) {
+            double m = 0.6 * (1 + 0.7 * sin(2 * PI * 800 * t));
+            double w = 2 * PI * (off + 8333) * t;
+            return std::complex<float>(m * cos(w), m * sin(w));
+        }, seed, -200, &peak);
+    }
+    CHECK(peak < 1500, "starker Nachbarkanal 8,33 kHz, 6 Folgen -> AFC im Mittel %.0f Hz, höchstens %.0f Hz (nicht eingefangen)", sum / 6, peak);
     // switched off: stays at 0
     a = run(Demod::AM, 8000, 1.0, 0.01f, false, [&](double t, double off) {
         double w = 2 * PI * (off + 1400) * t;

@@ -7180,6 +7180,10 @@
 "data/BandPlan.kt:118"
 ],
 [
+"Alle Kanäle gesperrt oder übersprungen",
+"sdr/Scanner.kt:458"
+],
+[
 "Rahmen||Einzahl",
 "sdr/AutoRecorder.kt:587"
 ],
@@ -7233,15 +7237,15 @@
 ],
 [
 "Letzter Scan: {0} verworfen||Einzahl",
-"ui/ScannerPanel.kt:237"
+"ui/ScannerPanel.kt:250"
 ],
 [
 ", {0} Störträger gesperrt||Einzahl",
-"ui/ScannerPanel.kt:238"
+"ui/ScannerPanel.kt:251"
 ],
 [
 " · {0} gesperrt||Einzahl",
-"ui/ScannerPanel.kt:310"
+"ui/ScannerPanel.kt:323"
 ],
 [
 "{0} nicht dekodiert||Einzahl",

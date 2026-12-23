@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
-import app.pocketspectra.sdr.DeviceState
 import app.pocketspectra.sdr.Radio
 import app.pocketspectra.ui.PocketSpectraTheme
 
@@ -59,7 +58,6 @@ class MainActivity : ComponentActivity() {
     /** Back in the foreground: look for a stick again if none was found before. */
     override fun onResume() {
         super.onResume()
-        // only auto-connect from a clean state, otherwise the permission dialog would loop
-        if (Radio.device.value == DeviceState.NoDevice) Radio.connect()
+        Radio.connectOnResume()
     }
 }

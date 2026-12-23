@@ -2525,6 +2525,12 @@ es Reconectando con el stick …
 fr Reconnexion à la clé …
 pt Reconectando ao stick …
 zh 正在重新连接接收器 …
+@ Werksabgleich
+en Factory calibration
+es Calibración de fábrica
+fr Calibrage d'usine
+pt Calibração de fábrica
+zh 出厂校准
 @ Signalanalyse · 
 en Signal analysis · 
 es Análisis de señal · 
@@ -2720,6 +2726,12 @@ es Iniciando …
 fr Démarrage …
 pt Iniciando …
 zh 正在启动 …
+@ Alle Kanäle gesperrt oder übersprungen
+en All channels locked or skipped
+es Todos los canales bloqueados u omitidos
+fr Tous les canaux verrouillés ou ignorés
+pt Todos os canais bloqueados ou ignorados
+zh 所有信道均已屏蔽或跳过
 @ Suche {0} – 
 en Searching {0} – 
 es Buscando {0} – 
@@ -4917,12 +4929,6 @@ es {0} MHz · {1} dB
 fr {0} MHz · {1} dB
 pt {0} MHz · {1} dB
 zh {0} MHz · {1} dB
-@ Werksabgleich
-en Factory calibration
-es Calibración de fábrica
-fr Calibrage d'usine
-pt Calibração de fábrica
-zh 出厂校准
 @ Lernt die Störlinien des Sticks: Antenne ab, 50-Ω-Abschluss auf, starten (ca. 5 min). Danach filtert die App diese Linien – nie auf einem Träger oder unter einem stärkeren Signal – und legt die Stick-Mitte so, dass das Tunerfilter sie fernhält.
 en Learns the stick’s own spurs: antenna off, 50 Ω terminator on, start (approx. 5 min). The app then filters these lines – never on a carrier or under a stronger signal – and places the stick centre so the tuner filter keeps them out.
 es Aprende las espurias del stick: quita la antena, pon una carga de 50 Ω e inicia (aprox. 5 min). Después la app filtra esas líneas – nunca sobre una portadora ni bajo una señal más fuerte – y sitúa el centro del stick para que el filtro del sintonizador las deje fuera.

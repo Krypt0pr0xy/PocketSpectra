@@ -40,10 +40,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -60,7 +56,7 @@ import app.pocketspectra.sdr.Radio
  */
 @OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun RadioProScreen() {
+internal fun RadioProScreen(ui: RadioUi) {
     val a by Radio.analog.collectAsState()
     val fn by Radio.function.collectAsState()
     val sig by Radio.signal.collectAsState()
@@ -73,12 +69,7 @@ fun RadioProScreen() {
     val settings by Radio.settings.collectAsState()
     val scan by Radio.scanner.state.collectAsState()
     val active = fn == Function.RADIO
-    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     val focus by Radio.focus.collectAsState()
-    var keypad by rememberSaveable { mutableStateOf(false) }
-    var saveDialog by rememberSaveable { mutableStateOf(false) }
-    var memSheet by rememberSaveable { mutableStateOf(false) }
-    var scanSheet by rememberSaveable { mutableStateOf(false) }
     val stored = memories.firstOrNull { it.freq == a.freq }
     val band = bandAt(a.freq)
 
@@ -86,7 +77,7 @@ fun RadioProScreen() {
         // ---------------------------------------------------------------- spectrum
         Box(Modifier.weight(1f).fillMaxHeight().padding(start = 4.dp, top = 4.dp, bottom = 4.dp)) {
             val markerW = if (a.bandwidth <= 0 && active && sig.wfmWidth > 0) sig.wfmWidth else app.pocketspectra.data.channelWidth(a.bandwidth)
-            val shownZoom = if (focus) focusZoom(a.sampleRate, markerW) else zoom
+            val shownZoom = if (focus) focusZoom(a.sampleRate, markerW) else ui.zoom
             androidx.compose.runtime.SideEffect { Radio.spectrumZoom = shownZoom }  // scan source "Spektrum"
             SpectrumWaterfall(
                 modifier = Modifier.fillMaxSize(),
@@ -98,7 +89,7 @@ fun RadioProScreen() {
                 markerWidthHz = markerW,
                 dialHz = a.freq,
                 zoom = shownZoom,
-                onZoom = if (focus) null else { z -> zoom = z },
+                onZoom = if (focus) null else { z -> ui.zoom = z },
                 snapToSignal = tapSnaps(a.afc, a.demod),
                 snapHz = a.step,
                 showBands = true,
@@ -138,9 +129,9 @@ fun RadioProScreen() {
                 FocusChip()
                 if (!focus) Surface(color = Bg.copy(alpha = 0.72f), shape = RoundedCornerShape(Corner.S)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { zoom = (zoom / 2).coerceAtLeast(1f) }, enabled = zoom > 1f) { Icon(Icons.Default.ZoomOut, tr("Verkleinern")) }
-                        Text(formatZoom(zoom), fontSize = Type.Caption, color = TextDim)
-                        IconButton(onClick = { zoom = (zoom * 2).coerceAtMost(MAX_ZOOM) }, enabled = zoom < MAX_ZOOM) { Icon(Icons.Default.ZoomIn, tr("Vergrößern")) }
+                        IconButton(onClick = { ui.zoom = (ui.zoom / 2).coerceAtLeast(1f) }, enabled = ui.zoom > 1f) { Icon(Icons.Default.ZoomOut, tr("Verkleinern")) }
+                        Text(formatZoom(ui.zoom), fontSize = Type.Caption, color = TextDim)
+                        IconButton(onClick = { ui.zoom = (ui.zoom * 2).coerceAtMost(MAX_ZOOM) }, enabled = ui.zoom < MAX_ZOOM) { Icon(Icons.Default.ZoomIn, tr("Vergrößern")) }
                     }
                 }
             }
@@ -154,7 +145,7 @@ fun RadioProScreen() {
         ) {
             Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    FrequencyDisplay(a.freq, onDelta = { Radio.tuneBy(it) }, onTap = { keypad = true }, compact = true)
+                    FrequencyDisplay(a.freq, onDelta = { Radio.tuneBy(it) }, onTap = { ui.keypad = true }, compact = true)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         FilledTonalIconButton(onClick = { Radio.tuneBy(-a.step.toLong()) }) { Icon(Icons.Default.ChevronLeft, tr("Frequenz runter")) }
                         FilledIconButton(
@@ -163,7 +154,7 @@ fun RadioProScreen() {
                             modifier = Modifier.padding(horizontal = 4.dp),
                         ) { Icon(if (active) Icons.Default.Stop else Icons.Default.PlayArrow, if (active) tr("Stopp") else tr("Start")) }
                         FilledTonalIconButton(onClick = { Radio.tuneBy(a.step.toLong()) }) { Icon(Icons.Default.ChevronRight, tr("Frequenz hoch")) }
-                        IconButton(onClick = { if (stored != null) memSheet = true else saveDialog = true }) {
+                        IconButton(onClick = { if (stored != null) ui.memSheet = true else ui.saveDialog = true }) {
                             Icon(
                                 if (stored != null) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                                 tr("Kanal speichern"),
@@ -177,11 +168,11 @@ fun RadioProScreen() {
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                androidx.compose.material3.FilledTonalButton(onClick = { memSheet = true }, modifier = Modifier.weight(1f)) {
+                androidx.compose.material3.FilledTonalButton(onClick = { ui.memSheet = true }, modifier = Modifier.weight(1f)) {
                     FitText(tr("Speicher"))
                 }
                 androidx.compose.material3.FilledTonalButton(
-                    onClick = { scanSheet = true },
+                    onClick = { ui.scanSheet = true },
                     modifier = Modifier.weight(1f),
                     colors = if (scan.running) androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = AccentDim)
                     else androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(),
@@ -249,16 +240,8 @@ fun RadioProScreen() {
         }
     }
 
-    if (keypad) {
-        FrequencyKeypadDialog(a.freq, onDismiss = { keypad = false }) {
-            keypad = false
-            Radio.tuneOrStart(it)
-        }
-    }
-    if (saveDialog) SaveMemoryDialog(a.freq, app.pocketspectra.data.Memory.DEFAULT_GROUP, onDismiss = { saveDialog = false })
-    if (memSheet) MemorySheet(a.freq, onDismiss = { memSheet = false })
-    if (scanSheet) {
-        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { scanSheet = false }, containerColor = Bg) {
+    if (ui.scanSheet) {
+        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { ui.scanSheet = false }, containerColor = Bg) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
                 ScannerPanel()
             }
