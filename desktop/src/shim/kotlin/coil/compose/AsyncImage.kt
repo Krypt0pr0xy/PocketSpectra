@@ -18,6 +18,31 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Image as SkImage
 
+/** The largest image fetched from the network; the app's photos and thumbnails are far below. */
+internal const val MAX_IMAGE_BYTES = 8 shl 20
+
+private fun openHttps(address: String): java.io.InputStream {
+    val c = java.net.URI(address).toURL().openConnection()
+    c.setRequestProperty("User-Agent", "PocketSpectra")
+    c.connectTimeout = 10000; c.readTimeout = 15000
+    return c.getInputStream()
+}
+
+/**
+ * The bytes of [model]: a file, a file path or an https address. Plain http is not fetched
+ * (Android does not allow the app cleartext traffic either), and a network answer beyond [max]
+ * bytes is given up instead of read into memory whole.
+ */
+internal fun imageBytes(model: Any?, max: Int = MAX_IMAGE_BYTES, open: (String) -> java.io.InputStream = ::openHttps): ByteArray? = when (model) {
+    is java.io.File -> model.readBytes()
+    is String -> when {
+        model.startsWith("https://") -> open(model).use { it.readNBytes(max + 1) }.takeIf { it.size <= max }
+        model.startsWith("http://") -> null
+        else -> java.io.File(model).readBytes()
+    }
+    else -> null
+}
+
 /** Loads an image from a file or an https address in the background, as coil's AsyncImage does. */
 @Composable
 fun AsyncImage(
@@ -31,17 +56,7 @@ fun AsyncImage(
     LaunchedEffect(model) {
         img = withContext(Dispatchers.IO) {
             runCatching {
-                val bytes = when (model) {
-                    is java.io.File -> model.readBytes()
-                    is String -> if (model.startsWith("http")) {
-                        val c = java.net.URI(model).toURL().openConnection()
-                        c.setRequestProperty("User-Agent", "PocketSpectra")
-                        c.connectTimeout = 10000; c.readTimeout = 15000
-                        c.getInputStream().use { it.readBytes() }
-                    } else java.io.File(model).readBytes()
-                    else -> null
-                }
-                bytes?.let { SkImage.makeFromEncoded(it).toComposeImageBitmap() }
+                imageBytes(model)?.let { SkImage.makeFromEncoded(it).toComposeImageBitmap() }
             }.getOrNull()
         }
     }

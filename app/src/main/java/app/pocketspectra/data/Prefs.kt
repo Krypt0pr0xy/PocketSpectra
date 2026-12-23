@@ -443,6 +443,9 @@ fun osmCredit(): String = tr("© OpenStreetMap-Mitwirkende")
 /** Label of the Linux map while it draws the built-in base map (no internet). */
 fun offlineMapLabel(): String = tr("Offline-Grundkarte")
 
+/** Linux: what a second window says before it ends (one window per settings folder). */
+fun alreadyRunningText(): String = tr("Pocket Spectra läuft bereits. Bitte das offene Fenster verwenden.")
+
 /** The user's quick-select entries as JSON (storage format). */
 fun presetsToJson(list: List<BandPreset>): String {
     val a = JSONArray()

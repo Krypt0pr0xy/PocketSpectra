@@ -196,6 +196,22 @@ private fun httpTile(url: String): ByteArray {
     return c.getInputStream().use { it.readBytes() }
 }
 
+private val pruned = java.util.concurrent.atomic.AtomicBoolean()
+
+/**
+ * Keeps the tile folder [root] (all servers) from growing without end: removes the tiles fetched
+ * more than [maxAgeMs] ago (a tile is fetched again after 30 days when it is shown, so these were
+ * not looked at for a long time) and then, oldest first, what goes beyond [maxBytes].
+ */
+internal fun pruneTiles(root: File, now: Long = System.currentTimeMillis(), maxAgeMs: Long = 90L * 86_400_000, maxBytes: Long = 256L shl 20) {
+    val files = root.walkTopDown().filter { it.isFile }.map { Triple(it, it.lastModified(), it.length()) }.sortedBy { it.second }.toList()
+    var total = files.sumOf { it.third }
+    for ((f, time, length) in files) {
+        if (now - time <= maxAgeMs && total <= maxBytes) break
+        if (f.delete()) total -= length
+    }
+}
+
 /** Map tiles from the server in the settings (else tile.openstreetmap.org), on disk and in memory. */
 internal class TileCache(
     server: String,
@@ -212,6 +228,11 @@ internal class TileCache(
     @Volatile var reachable = true
         private set
     @Volatile private var failed: Triple<Int, Int, Int>? = null
+
+    init {
+        // once per start, behind the first tile requests
+        if (pruned.compareAndSet(false, true)) tilePool.execute { runCatching { pruneTiles(File(cache, "tiles")) } }
+    }
 
     /** Asks again for the tile that failed last: when the server answers, [reachable] is true again. */
     fun retry() { failed?.let { (z, x, y) -> get(z, x, y) } }

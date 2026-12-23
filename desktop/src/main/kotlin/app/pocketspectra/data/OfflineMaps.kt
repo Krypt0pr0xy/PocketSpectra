@@ -19,6 +19,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
+/** The Linux map draws tiles and the built-in base map, not the downloaded street maps: they are not offered. */
+internal const val OFFLINE_MAPS_DRAWN = false
+
 /**
  * Linux: offline street maps downloaded over HTTPS into ~/.local/share/pocketspectra/files/maps
  * (as *.part, renamed when complete). Same API as the Android store.

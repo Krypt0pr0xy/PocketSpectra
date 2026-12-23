@@ -66,6 +66,7 @@ fun OfflineMapsSheet(onDismiss: () -> Unit) {
                 color = TextDim,
                 fontSize = Type.Caption,
             )
+            if (!app.pocketspectra.data.OFFLINE_MAPS_DRAWN) Text(tr("Unter Linux zeichnet die Karte keine Offline-Karten. Geladene Karten kannst du hier löschen."), color = Warn, fontSize = Type.Caption)
             noSpace?.let { Text(tr("Zu wenig freier Speicher für die Karte {0}.", it), color = Bad, fontSize = Type.Caption) }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                 Text(tr("Nur über WLAN laden"), modifier = Modifier.weight(1f))

@@ -1,0 +1,12 @@
+#1768
+en Pocket Spectra is already running. Please use the open window.
+es Pocket Spectra ya se está ejecutando. Usa la ventana abierta.
+fr Pocket Spectra est déjà en cours d’exécution. Utilise la fenêtre ouverte.
+pt O Pocket Spectra já está em execução. Use a janela aberta.
+zh Pocket Spectra 已在运行。请使用已打开的窗口。
+#1769
+en On Linux the map does not draw offline maps. You can delete downloaded maps here.
+es En Linux el mapa no dibuja mapas sin conexión. Aquí puedes borrar los mapas descargados.
+fr Sous Linux, la carte n’affiche pas les cartes hors ligne. Tu peux supprimer ici les cartes téléchargées.
+pt No Linux o mapa não desenha mapas offline. Aqui você pode apagar os mapas baixados.
+zh 在 Linux 上地图不绘制离线地图。可在此删除已下载的地图。

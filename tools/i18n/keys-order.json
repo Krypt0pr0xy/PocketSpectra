@@ -7070,5 +7070,13 @@
 [
 "Steuerkanal, Kennung nicht bestätigt",
 "ui/TetrapolScreen.kt:282"
+],
+[
+"Pocket Spectra läuft bereits. Bitte das offene Fenster verwenden.",
+"data/Prefs.kt:447"
+],
+[
+"Unter Linux zeichnet die Karte keine Offline-Karten. Geladene Karten kannst du hier löschen.",
+"ui/OfflineMapsSheet.kt:69"
 ]
 ]
