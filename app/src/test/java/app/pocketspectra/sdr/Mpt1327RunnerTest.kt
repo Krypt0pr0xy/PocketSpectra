@@ -50,6 +50,37 @@ class Mpt1327RunnerTest {
         assertEquals(3456L, st.good)
     }
 
+    /** A read still in the engine when the function stops must not show the channel as locked again. */
+    @Test fun lateRecordAfterStopIsDropped() {
+        val fake = FakeEngine()
+        val engineBefore = Engine.impl
+        val inRead = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val first = java.util.concurrent.atomic.AtomicBoolean(true)
+        fake.answers["mpt1327Poll"] = { _ ->
+            if (first.getAndSet(false)) {
+                inRead.countDown()
+                release.await(2, java.util.concurrent.TimeUnit.SECONDS)
+                record(1, 1, 0x2B5C).toByteArray(Charsets.ISO_8859_1)
+            } else {
+                ByteArray(0)
+            }
+        }
+        Engine.impl = fake.api
+        try {
+            val r = Mpt1327Runner(CoroutineScope(Dispatchers.Default))
+            r.start()
+            assertTrue("first read not started", inRead.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            r.stop()
+            release.countDown()
+            Thread.sleep(300)
+            assertFalse("locked after the stop", r.stats.value.locked)
+            assertNull(r.stats.value.sys)
+        } finally {
+            Engine.impl = engineBefore
+        }
+    }
+
     @Test fun shortOrBrokenRecordKeepsTheLastState() {
         val r = Mpt1327Runner(CoroutineScope(Dispatchers.Unconfined))
         r.handle(record(1, 1, 99))

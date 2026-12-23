@@ -68,10 +68,15 @@ internal object Desktop {
 
     /** Shows the file in the file manager (selected where it supports that), else opens its folder. */
     fun showInFileManager(f: File) {
+        // --print-reply: dbus-send waits for the answer and ends with an error when no file manager
+        // owns the name; without it the call is only sent and always "works"
         val ok = runCatching {
-            ProcessBuilder("dbus-send", "--session", "--dest=org.freedesktop.FileManager1", "--type=method_call",
+            val p = ProcessBuilder("dbus-send", "--session", "--print-reply", "--reply-timeout=3000",
+                "--dest=org.freedesktop.FileManager1", "--type=method_call",
                 "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1.ShowItems",
-                "array:string:" + f.toURI().toString(), "string:").start().waitFor() == 0
+                "array:string:" + f.toURI().toString(), "string:")
+                .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+            if (!p.waitFor(4, java.util.concurrent.TimeUnit.SECONDS)) { p.destroy(); false } else p.exitValue() == 0
         }.getOrDefault(false)
         if (!ok) open(f.parentFile?.absolutePath ?: f.absolutePath)
     }

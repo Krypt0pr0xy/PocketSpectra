@@ -156,3 +156,15 @@ fun hfCapable(): Boolean {
     return remember(d, s, src) { app.pocketspectra.sdr.Radio.hfCapable }
 }
 
+/** Asks before something of the user's is deleted: [title] is the question, [what] names the entry. */
+@Composable
+fun ConfirmDeleteDialog(title: String, what: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Surface1,
+        title = { Text(title) },
+        text = { Text(what) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onConfirm) { Text(tr("Löschen"), color = Bad) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) } },
+    )
+}

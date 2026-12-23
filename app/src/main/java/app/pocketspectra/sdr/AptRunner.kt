@@ -140,7 +140,7 @@ class AptRunner(private val ctx: Context, private val scope: CoroutineScope) {
                     }
                 }
             } catch (e: Exception) {
-                _status.value = tr("Datei nicht lesbar: {0}", e.message)
+                _status.value = tr("Datei nicht lesbar: {0}", wavErrorText(e.message))
             }
         }
     }
@@ -186,4 +186,14 @@ class AptRunner(private val ctx: Context, private val scope: CoroutineScope) {
     private companion object {
         const val MIN_LINES = 40
     }
+}
+
+/** The reasons WavReader (Java, outside the translation tools) gives, in the app language; anything else as it is. */
+internal fun wavErrorText(msg: String?): String? = when {
+    msg == "keine WAV-Datei" -> tr("keine WAV-Datei")
+    msg == "WAV-Kopf unvollständig" -> tr("WAV-Kopf unvollständig")
+    msg == "WAV-Abtastrate oder Kanalzahl unplausibel" -> tr("WAV-Abtastrate oder Kanalzahl unplausibel")
+    msg != null && msg.startsWith("Format nicht unterstützt (") ->
+        tr("Format nicht unterstützt ({0} Bit)", msg.substringAfter('(').substringBefore(' '))
+    else -> msg
 }

@@ -36,6 +36,9 @@ data class AircraftInfo(
 fun shownInfos(infos: Map<String, AircraftInfo?>, online: Boolean): Map<String, AircraftInfo?> =
     if (online) infos else infos.mapValues { it.value?.copy(photoUrl = null, thumbUrl = null, photoBy = null, photoLink = null) }
 
+/** False for "~…", dump1090's mark for an address that is not an ICAO one (TIS-B, ADS-R): no service knows it. */
+internal fun isIcaoAddress(hex: String): Boolean = !hex.startsWith("~")
+
 /** Planned route for a callsign (scheduled flights only). */
 data class RouteInfo(
     val airline: String?,
@@ -88,6 +91,7 @@ class AircraftDb(private val ctx: Context, private val scope: CoroutineScope) {
     @Synchronized
     fun request(hex: String, callsign: String?) {
         if (!enabled) return
+        if (!isIcaoAddress(hex)) return
         val key = "$hex|${callsign ?: ""}"
         if (!requested.add(key)) return
         // disk cache first, without network

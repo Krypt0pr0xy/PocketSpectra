@@ -194,7 +194,7 @@ object AisParser {
         6 -> tr("auf Grund gelaufen")
         7 -> tr("beim Fischen")
         8 -> tr("segelnd")
-        14 -> "NOTFALL (AIS-SART)"
+        14 -> tr("NOTFALL (AIS-SART)")
         else -> null
     }
 
