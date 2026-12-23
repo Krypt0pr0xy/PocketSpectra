@@ -1,19 +1,19 @@
 /*
 ** FAAD2 - Freeware Advanced Audio (AAC) Decoder including SBR decoding
 ** Copyright (C) 2003-2005 M. Bakker, Nero AG, http://www.nero.com
-**  
+**
 ** This program is free software; you can redistribute it and/or modify
 ** it under the terms of the GNU General Public License as published by
 ** the Free Software Foundation; either version 2 of the License, or
 ** (at your option) any later version.
-** 
+**
 ** This program is distributed in the hope that it will be useful,
 ** but WITHOUT ANY WARRANTY; without even the implied warranty of
 ** MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 ** GNU General Public License for more details.
-** 
+**
 ** You should have received a copy of the GNU General Public License
-** along with this program; if not, write to the Free Software 
+** along with this program; if not, write to the Free Software
 ** Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 **
 ** Any non-GPL usage of this software or parts of this software is strictly
@@ -25,7 +25,7 @@
 ** Commercial non-GPL licensing of this software is possible.
 ** For more info contact Nero AG through Mpeg4AAClicense@nero.com.
 **
-** $Id: mp4.c,v 1.40 2009/02/06 03:39:58 menno Exp $
+** $Id: mp4.c,v 1.41 2016/11/11 11:25:58 knik Exp $
 **/
 
 #include "common.h"
@@ -33,7 +33,6 @@
 
 #include <stdlib.h>
 
-#include "bits.h"
 #include "mp4.h"
 #include "syntax.h"
 
@@ -108,13 +107,17 @@ static uint8_t ObjectTypesTable[32] = {
     0, /* 27 ER Parametric */
 #endif
     0, /* 28 (Reserved) */
-    0, /* 29 (Reserved) */
+#ifdef PS_DEC
+    1, /* 29 AAC LC + SBR + PS */
+#else
+    0, /* 29 AAC LC + SBR + PS */
+#endif
     0, /* 30 (Reserved) */
     0  /* 31 (Reserved) */
 };
 
 /* Table 1.6.1 */
-char NEAACDECAPI NeAACDecAudioSpecificConfig(unsigned char *pBuffer,
+char NeAACDecAudioSpecificConfig(unsigned char *pBuffer,
                                              unsigned long buffer_size,
                                              mp4AudioSpecificConfig *mp4ASC)
 {
@@ -126,9 +129,9 @@ int8_t AudioSpecificConfigFromBitfile(bitfile *ld,
                             program_config *pce, uint32_t buffer_size, uint8_t short_form)
 {
     int8_t result = 0;
-    uint32_t startpos = faad_get_processed_bits(ld);
 #ifdef SBR_DEC
-    int8_t bits_to_decode = 0;
+    uint32_t startpos = faad_get_processed_bits(ld);
+    int32_t bits_to_decode = 0;
 #endif
 
     if (mp4ASC == NULL)
@@ -164,22 +167,17 @@ int8_t AudioSpecificConfigFromBitfile(bitfile *ld,
         return -3;
     }
 
-#if (defined(PS_DEC) || defined(DRM_PS))
-    /* check if we have a mono file */
-    if (mp4ASC->channelsConfiguration == 1)
-    {
-        /* upMatrix to 2 channels for implicit signalling of PS */
-        mp4ASC->channelsConfiguration = 2;
-    }
-#endif
-
 #ifdef SBR_DEC
     mp4ASC->sbr_present_flag = -1;
-    if (mp4ASC->objectTypeIndex == 5)
+    mp4ASC->ps_present_flag = -1;
+    if (mp4ASC->objectTypeIndex == 5 || mp4ASC->objectTypeIndex == 29)
     {
         uint8_t tmp;
 
         mp4ASC->sbr_present_flag = 1;
+        if (mp4ASC->objectTypeIndex == 29)
+            mp4ASC->ps_present_flag = 1;
+
         tmp = (uint8_t)faad_getbits(ld, 4
             DEBUGVAR(1,5,"parse_audio_decoder_specific_info(): extensionSamplingFrequencyIndex"));
         /* check for downsampled SBR */
@@ -230,9 +228,9 @@ int8_t AudioSpecificConfigFromBitfile(bitfile *ld,
     if(short_form)
         bits_to_decode = 0;
     else
-		bits_to_decode = (int8_t)(buffer_size*8 - (startpos-faad_get_processed_bits(ld)));
+		bits_to_decode = (int32_t)(buffer_size*8 - (faad_get_processed_bits(ld) - startpos));
 
-    if ((mp4ASC->objectTypeIndex != 5) && (bits_to_decode >= 16))
+    if ((mp4ASC->objectTypeIndex != 5 && mp4ASC->objectTypeIndex != 29) && (bits_to_decode >= 16))
     {
         int16_t syncExtensionType = (int16_t)faad_getbits(ld, 11
             DEBUGVAR(1,9,"parse_audio_decoder_specific_info(): syncExtensionType"));
@@ -242,7 +240,7 @@ int8_t AudioSpecificConfigFromBitfile(bitfile *ld,
             uint8_t tmp_OTi = (uint8_t)faad_getbits(ld, 5
                 DEBUGVAR(1,10,"parse_audio_decoder_specific_info(): extensionAudioObjectType"));
 
-            if (tmp_OTi == 5)
+            if (tmp_OTi == 5 || tmp_OTi == 29)
             {
                 mp4ASC->sbr_present_flag = (uint8_t)faad_get1bit(ld
                     DEBUGVAR(1,11,"parse_audio_decoder_specific_info(): sbr_present_flag"));
@@ -251,8 +249,13 @@ int8_t AudioSpecificConfigFromBitfile(bitfile *ld,
                 {
                     uint8_t tmp;
 
-					/* Don't set OT to SBR until checked that it is actually there */
-					mp4ASC->objectTypeIndex = tmp_OTi;
+					/* Don't set OT to SBR until checked that it is actually there.
+					 * PS is carried by ps_present_flag: an object type >= 17
+					 * would send the LC core down the ER syntax path. */
+					mp4ASC->objectTypeIndex = HE_AAC;
+
+                    if (tmp_OTi == 29)
+                        mp4ASC->ps_present_flag = 1;
 
                     tmp = (uint8_t)faad_getbits(ld, 4
                         DEBUGVAR(1,12,"parse_audio_decoder_specific_info(): extensionSamplingFrequencyIndex"));
@@ -269,6 +272,18 @@ int8_t AudioSpecificConfigFromBitfile(bitfile *ld,
                     } else {
                         mp4ASC->samplingFrequency = get_sample_rate(mp4ASC->samplingFrequencyIndex);
                     }
+
+                    bits_to_decode = (int32_t)(buffer_size*8 - (faad_get_processed_bits(ld) - startpos));
+                    if (bits_to_decode >= 12)
+                    {
+                        syncExtensionType = (int16_t)faad_getbits(ld, 11
+                            DEBUGVAR(1,14,"parse_audio_decoder_specific_info(): syncExtensionType"));
+                        if (syncExtensionType == 0x548)
+                        {
+                            mp4ASC->ps_present_flag = (uint8_t)faad_get1bit(ld
+                                DEBUGVAR(1,15,"parse_audio_decoder_specific_info(): ps_present_flag"));
+                        }
+                    }
                 }
             }
         }
@@ -276,7 +291,7 @@ int8_t AudioSpecificConfigFromBitfile(bitfile *ld,
 
     /* no SBR signalled, this could mean either implicit signalling or no SBR in this file */
     /* MPEG specification states: assume SBR on files with samplerate <= 24000 Hz */
-    if (mp4ASC->sbr_present_flag == -1)
+    if (mp4ASC->sbr_present_flag == (char)-1) /* cannot be -1 on systems with unsigned char */
     {
         if (mp4ASC->samplingFrequency <= 24000)
         {
@@ -302,7 +317,8 @@ int8_t AudioSpecificConfig2(uint8_t *pBuffer,
     uint8_t ret = 0;
     bitfile ld;
     faad_initbits(&ld, pBuffer, buffer_size);
-    faad_byte_align(&ld);
+    if (ld.error != 0)
+        return -7;
     ret = AudioSpecificConfigFromBitfile(&ld, mp4ASC, pce, buffer_size, short_form);
     faad_endbits(&ld);
     return ret;
