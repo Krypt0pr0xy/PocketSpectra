@@ -19,6 +19,17 @@ void AisRx::reset() {
     out_.clear();
     recent_.clear();
     afc_ = 0;
+    // the channels: levels, discriminator, the slicers with a frame begun, the counters the
+    // frames are timed with (the filters keep their taps and run in within a few samples)
+    for (auto& c : ch_) {
+        c.last = {1, 0};
+        c.pwr = 1e-9f;
+        c.noise = 1e-3f;
+        c.dc = c.h1 = c.h2 = 0;
+        for (auto& s : c.slicers) s = Slicer();
+        c.phase = 0;
+        c.sampleNo = c.strongSamples = 0;
+    }
 }
 
 void AisRx::onSamples(const uint8_t* cu8, size_t nBytes) {

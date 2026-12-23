@@ -810,6 +810,29 @@ class AutoGainTest {
         assertEquals("overs of the strongest starting clipped after its first", 0, s.clippedStarts(strongest.drop(1)))
     }
 
+    /**
+     * The slow "too loud" decision needs two windows in a row. A window that was too loud before a
+     * far retune (a new acquisition) is not one of them: an over that fills one window of the new
+     * band does not step the gain down.
+     */
+    @Test
+    fun aLoudWindowBeforeARetuneDoesNotCount() {
+        val p = AutoGain.ANALOG
+        val window = p.settleMs + p.intervalMs + 450
+        for (loudBefore in listOf(false, true)) {
+            val s = quietBand(p)
+            // a transmission 4 dB over the window at this gain, far from clipping
+            fun over(g: Int) = reading(g, -80.0, p.highDbfs + 4 - s.gain / 10.0)
+            var t0 = s.t
+            if (loudBefore) s.run(window) { _, g -> over(g) }
+            assertEquals("one loud window alone changes nothing", 0, s.changesAfter(t0))
+            s.acquire { _, g -> reading(g, -80.0) }  // the far retune, to an equally quiet band
+            t0 = s.t
+            s.run(window) { _, g -> over(g) }
+            assertEquals("loud before the retune: $loudBefore; changes ${s.changes.filter { it.first > t0 }}", 0, s.changesAfter(t0))
+        }
+    }
+
     // --- Fourth review: the way back up stays inside the window; the floor's margin ----------
 
     /**

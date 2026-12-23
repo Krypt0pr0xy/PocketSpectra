@@ -883,7 +883,7 @@ JNIEXPORT void JNICALL FN(setPagerChannels)(JNIEnv* env, jobject, jlongArray hz,
         p.push_back(jstr(env, s));
         env->DeleteLocalRef(s);
     }
-    E().analog.multi.set(f, p);
+    E().setPagerChannels(f, p);
 }
 JNIEXPORT jfloatArray JNICALL FN(pagerLevels)(JNIEnv* env, jobject) {
     auto v = E().analog.multi.levels();
