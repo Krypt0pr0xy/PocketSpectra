@@ -211,7 +211,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | T-01 | Rechenlast aller Signalwege, 10-Minuten-Langlauf UKW (Speicher, Tonlücken) | – | `host:perf` | ja |
 | T-02 | Jeder Text in allen Sprachen vorhanden | – | `junit:I18nTest` | – |
 | T-03 | Leere Zustände ohne Absturz (keine Daten, kein Empfang) | alle Bereiche | `galerie:g30_leer_fluege` `galerie:g30_leer_dab` `galerie:g30_leer_dmr` | – |
-| T-04 | Diese Liste stimmt mit den Tests überein | – | `junit:FeatureListTest` | – |
+| T-04 | Diese Liste stimmt mit den Tests überein; in der Übersicht `docs/FEATURES.md` führen Inhaltsverzeichnis und Verweise zum Ziel, und ihre Modulationen, Gain-Profile und Zeiten der Verstärkungsregelung sind die des Codes | – | `junit:FeatureListTest` `junit:FeaturesDocTest` | – |
 | T-05 | Bedienelemente in der echten Handy-Oberfläche erreichbar | – | `junit:ControlsPresentTest` | – |
 | T-06 | Versionsnummer: versionCode und versionName stehen für F-Droid lesbar in der Build-Datei und passen zusammen (ab 1.8.3: Haupt × 10000 + Neben × 100 + Patch) | – | `junit:VersionCodeTest` | – |
 | T-07 | Decoder-Programme laufen auf Geräten mit 16-KB-Speicherseiten (Android 15+, Google Play) und enthalten keine Pfade des Build-Rechners | – | `junit:NativeLibsTest` | – |

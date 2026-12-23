@@ -154,7 +154,7 @@ host_tools() {
 }
 
 # real-world recordings without a licence statement are downloaded, not stored in git
-case " $TESTS " in *" dab "*|*" ism "*) bash $ROOT/scripts/fetch_testdata.sh ;; esac
+for t in ism dab; do case " $TESTS " in *" $t "*) bash $ROOT/scripts/fetch_testdata.sh $t ;; esac; done  # each only its own: ism needs neither NumPy/SciPy nor the DAB download
 
 for t in $TESTS; do
   echo "================ $t"

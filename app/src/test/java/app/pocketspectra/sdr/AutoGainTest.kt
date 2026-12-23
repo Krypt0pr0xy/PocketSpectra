@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Ignore
 import org.junit.Test
 import kotlin.math.exp
 import kotlin.math.log10
@@ -38,16 +39,34 @@ class AutoGainTest {
 
     /**
      * What the engine measures with the tuner at [gainTenth]: band noise [noiseDb] and a signal
-     * [signalDb] (null: none) at the antenna, the ADC's own floor at -55 dBFS. Gaussian I and Q
-     * (power split evenly): a sample clips beyond full scale on its axis.
+     * [signalDb] (null: none) at the antenna, the ADC's own floor at [floorDbfs]. Gaussian I and Q
+     * (power split evenly): a sample clips beyond full scale on its axis. [outsideDb]: a signal
+     * outside the tuner filter. It never reaches the ADC itself; what the reading gets is the
+     * third-order product the stages before the filter make of it ([product]).
      */
-    private fun reading(gainTenth: Int, noiseDb: Double, signalDb: Double? = null, extraClip: Double = 0.0): DoubleArray {
+    private fun reading(gainTenth: Int, noiseDb: Double, signalDb: Double? = null, extraClip: Double = 0.0, floorDbfs: Double = -55.0, outsideDb: Double? = null): DoubleArray {
         val g = gainTenth / 10.0
-        var pow = 10.0.pow((noiseDb + g) / 10) + 10.0.pow(-5.5)
+        var pow = 10.0.pow((noiseDb + g) / 10) + 10.0.pow(floorDbfs / 10)
         if (signalDb != null) pow += 10.0.pow((signalDb + g) / 10)
+        if (outsideDb != null) pow += 10.0.pow(product(outsideDb, g) / 10)
         val clip = minOf(0.5, erfc(1 / sqrt(pow)) + extraClip)
         return doubleArrayOf(clip, minOf(10 * log10(pow), -1.0), 360_000.0)
     }
+
+    /**
+     * The 8-bit ADC's floor: with nothing at the input the samples alternate between the two codes
+     * around the middle, half a step of 127.5 each, 20 log10(0.5 / 127.5) dBFS. Recordings of a quiet
+     * channel at 240 kS/s sit there (#54); the other tests keep the -55 dBFS they were written with.
+     */
+    private val quantFloor = 20 * log10(0.5 / 127.5)
+
+    /**
+     * Level (dBFS) of the third-order product in the channel from a signal [outsideDb] outside the
+     * tuner filter at [gainDb]: 3 dB per dB of the signal after the gain, as strong as that signal
+     * where it would reach [INTERCEPT_DBFS] (the usual intercept model; the stage's real intercept
+     * differs per tuner and gain split, the slope does not).
+     */
+    private fun product(outsideDb: Double, gainDb: Double) = 3 * (outsideDb + gainDb) - 2 * INTERCEPT_DBFS
 
     /** The control and the gain it set, one reading every 150 ms. */
     private class Sim(profile: AutoGain.Profile, val gains: List<Int>, var gain: Int) {
@@ -86,6 +105,11 @@ class AutoGainTest {
         /** Overs (start, end) whose first 300 ms clipped. */
         fun clippedStarts(overs: List<LongRange>): Int =
             overs.count { o -> trace.any { it.first in o.first..(o.first + 300) && it.third } }
+    }
+
+    private companion object {
+        /** Third-order intercept of the stages before the tuner filter, as a level after the gain (dBFS). */
+        const val INTERCEPT_DBFS = 0.0
     }
 
     private fun inWindow(p: AutoGain.Profile, r: DoubleArray) = r[1] in p.lowDbfs..p.highDbfs && r[0] <= p.clipDown
@@ -908,5 +932,92 @@ class AutoGainTest {
         assertEquals(-10, s.gain)
         s.run(2_400_000) { _, g -> reading(g, -80.0) }
         assertTrue("quiet band after the station: ${s.gain}", s.gain >= 290)
+    }
+
+    // --- What the model left out (#69): the ADC's floor, signals outside the tuner filter ------
+
+    /** The model's floor case: with nothing at the antenna the reading is the ADC's floor at every step, under every profile's window. */
+    @Test
+    fun aSilentChannelReadsTheAdcFloorAtEveryGain() {
+        for (g in gains) assertEquals("at ${g / 10.0} dB", quantFloor, reading(g, -150.0, floorDbfs = quantFloor)[1], 0.01)
+        for (f in Function.entries) AutoGain.profileFor(f)?.let { assertTrue("${it.name}: the floor is under the window", quantFloor < it.lowDbfs) }
+    }
+
+    /**
+     * What the control does there today: the reading never rises, so acquisition climbs to the top
+     * step, and that is the band's own gain, the value stored for the next start. #54 (point 1)
+     * calls this a bug. This test only records it, like [stepsInsideTheTable]; it decides nothing.
+     * When the behaviour changes, this is the test to change, and
+     * [silentChannelDoesNotEndOnTheTopStep] the one to switch on.
+     */
+    @Test
+    fun silentChannelEndsOnTheTopStepToday() {
+        for (p in listOf(AutoGain.DIGITAL_VOICE, AutoGain.ANALOG, AutoGain.PACKET, AutoGain.DAB)) {
+            val s = Sim(p, gains, AutoGain.nearest(gains, p.startTenthDb))
+            s.acquire { _, g -> reading(g, -150.0, floorDbfs = quantFloor) }
+            assertFalse(s.ag.acquiring)
+            s.run(600_000) { _, g -> reading(g, -150.0, floorDbfs = quantFloor) }
+            assertEquals("${p.name}: gain", gains.last(), s.gain)
+            assertEquals("${p.name}: the band's own gain (what is stored)", gains.last(), s.ag.bandTenth)
+        }
+    }
+
+    /** What #69 asks for in the floor case. Off until #54 decides what the control does instead. */
+    @Ignore("#54 point 1: today a channel at the ADC's floor ends on the top step, see silentChannelEndsOnTheTopStepToday")
+    @Test
+    fun silentChannelDoesNotEndOnTheTopStep() {
+        val p = AutoGain.DIGITAL_VOICE
+        val s = Sim(p, gains, AutoGain.nearest(gains, p.startTenthDb))
+        s.acquire { _, g -> reading(g, -150.0, floorDbfs = quantFloor) }
+        s.run(600_000) { _, g -> reading(g, -150.0, floorDbfs = quantFloor) }
+        assertTrue("gain ${s.gain}", s.gain < gains.last())
+        assertTrue("the band's own gain ${s.ag.bandTenth}", (s.ag.bandTenth ?: 0) < gains.last())
+    }
+
+    /** An hour of a quiet band (-80 dB) with a signal [outsideDb] outside the tuner filter (null: none). */
+    private fun hourWithOutside(p: AutoGain.Profile, outsideDb: Double?): Sim {
+        val s = Sim(p, gains, AutoGain.nearest(gains, p.startTenthDb))
+        s.acquire { _, g -> reading(g, -80.0, outsideDb = outsideDb) }
+        s.run(3_600_000) { _, g -> reading(g, -80.0, outsideDb = outsideDb) }
+        return s
+    }
+
+    /** A signal outside the filter whose product stays under the band's noise at every step changes nothing. */
+    @Test
+    fun weakSignalOutsideTheFilterChangesNothing() {
+        assertTrue(product(-70.0, gains.last() / 10.0) < -80.0 + gains.last() / 10.0 - 20)
+        for (p in listOf(AutoGain.ANALOG, AutoGain.WFM, AutoGain.DIGITAL_VOICE, AutoGain.PACKET))
+            assertEquals(p.name, hourWithOutside(p, null).changes, hourWithOutside(p, -70.0).changes)
+    }
+
+    /**
+     * A strong one, today: the control cannot tell its product from the band. It ends lower than
+     * without it, but where the product, not the band's noise, fills the reading (here more than
+     * 20 dB over the noise). #54 (point 2) describes this; the test records it and decides nothing.
+     */
+    @Test
+    fun strongSignalOutsideTheFilterIsTakenForTheBandToday() {
+        for (p in listOf(AutoGain.ANALOG, AutoGain.DIGITAL_VOICE)) {
+            val s = hourWithOutside(p, -35.0)
+            assertTrue("${p.name}: ${s.gain} against ${hourWithOutside(p, null).gain} without", s.gain < hourWithOutside(p, null).gain)
+            val over = product(-35.0, s.gain / 10.0) - (-80.0 + s.gain / 10.0)
+            assertTrue("${p.name}: product $over dB over the noise at ${s.gain / 10.0} dB", over > 20)
+        }
+    }
+
+    /**
+     * What a control that meets such a product should at least do: settle. Today it does not: a
+     * step computed for 1 dB per dB lands 3 dB per dB away, under the window, and the way back up
+     * lands in clipping again (in this model up to 24 changes an hour, with clipped readings each
+     * time). Off until #54 decides how the control treats what it cannot see.
+     */
+    @Ignore("#54 point 2: today the control hunts on a third-order product, see strongSignalOutsideTheFilterIsTakenForTheBandToday")
+    @Test
+    fun strongSignalOutsideTheFilterDoesNotMakeTheGainHunt() {
+        for (p in listOf(AutoGain.ANALOG, AutoGain.WFM, AutoGain.DIGITAL_VOICE, AutoGain.PACKET)) for (out in listOf(-45.0, -35.0, -25.0)) {
+            val s = hourWithOutside(p, out)
+            assertTrue("${p.name}, $out dB: ${s.changesAfter(600_000)} changes after the first ten minutes", s.changesAfter(600_000) <= 2)
+            assertEquals("${p.name}, $out dB: clipped readings after the first ten minutes", 0, s.trace.count { it.first > 600_000 && it.third })
+        }
     }
 }

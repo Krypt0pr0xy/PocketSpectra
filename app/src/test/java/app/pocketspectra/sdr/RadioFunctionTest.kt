@@ -686,6 +686,37 @@ class RadioFunctionTest {
     }
 
     /**
+     * A stored gain is only where the next start begins, never its result: whatever is stored for
+     * the stick (the top step an earlier session ended on, the bottom, a value that is no step of
+     * this tuner, the value that means "tuner AGC"), the start measures anew, ends where the
+     * station lies at the window, and that replaces the stored value.
+     */
+    @Test fun badStoredGainIsMeasuredAnewAndReplaced() {
+        val station = -48.0  // inside the analog window from 18 to 31 dB
+        stickWithBand({ station }, { 145_000_000L })
+        deviceKey.set(Radio, "bad-stick")
+        Radio.setDemod(Demod.NFM)
+        val where = "RADIO:NFM"
+        // from below the acquisition aims 1 dB over the lower edge and takes the step under that: up to 3.5 dB under it here
+        val window = AutoGain.ANALOG.lowDbfs - 3.5..AutoGain.ANALOG.highDbfs
+        try {
+            Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO) }
+            for (bad in listOf(496, 0, 9_999, -500, Engine.GAIN_AUTO)) {
+                Radio.prefs.setAutoGainFor("bad-stick", where, bad)
+                fake.clear()
+                start(Function.RADIO)
+                val first = fake.last("setGain") as Int
+                assertEquals("stored $bad: starts at the tuner's step nearest to it", AutoGain.nearest(r820t, bad), first)
+                ticks(4_000)
+                val g = fake.last("setGain") as Int
+                assert(station + g / 10.0 in window) { "stored $bad: ended at $g, the station at ${station + g / 10.0} dBFS" }
+                assertEquals("stored $bad: replaced by what was measured", g, Radio.prefs.autoGainFor("bad-stick", where))
+                Radio.stop(); idle()
+            }
+        } finally { clearStick() }
+    }
+
+    /**
      * "Gain-Regelung": "App" runs the app's control (an acquisition, a stored gain), "Stick" the tuner's
      * AGC (the engine gets the value for tuner AGC, the app's control stops and its stored gain is
      * not touched); a fixed value overrides both.
