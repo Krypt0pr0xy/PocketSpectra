@@ -307,6 +307,12 @@ void Engine::setTunerFilter(bool on) {
     else updateTunerFilter();
 }
 
+void Engine::setPagerChannels(const std::vector<int64_t>& hz, const std::vector<std::string>& fifos) {
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
+    analog.multi.set(hz, fifos);
+    updateTunerFilter();  // the filter covers the channels now decoded (usedHalfSpan)
+}
+
 void Engine::setTunerFilterWhole(bool whole) {
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     // called on every poll tick: only a change sets the width, or a width recordIq() could not set
@@ -335,7 +341,15 @@ double Engine::usedHalfSpan() {
         case Mode::Analog: {
             const double off = (double)(analogTuned_ - center_.load());
             const double h = analog.usedHalfWidth();
-            return analogTuned_ > 0 ? tunerfilter::halfSpan(off - h, off + h) : whole;
+            if (analogTuned_ <= 0) return whole;
+            double span = tunerfilter::halfSpan(off - h, off + h);
+            // pager wideband: its further channels are decoded from the same input and must pass
+            // the filter too (those in the usable band; the others are not decoded)
+            for (int64_t x : analog.multi.channels()) {
+                const double o = (double)x - c;
+                if (MultiNfm::inWindow(o, (int)rate_.load())) span = std::max(span, tunerfilter::halfSpan(o - MultiNfm::kUsedHalfHz, o + MultiNfm::kUsedHalfHz));
+            }
+            return span;
         }
         // DAB+ stays automatic: welle.io measures its noise 788-954 kHz from the centre, outside
         // any narrower filter, and its SNR would read too high
