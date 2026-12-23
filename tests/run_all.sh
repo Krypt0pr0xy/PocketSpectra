@@ -141,31 +141,41 @@ stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
   echo $d
 }
 
-# The receiver behind AnalogRx and the decoders at its sinks: compiled once per run and flag set into
-# build/host/rx/<name>/rx.a, its files side by side, and linked by every test that used to compile
-# all of them for itself (a quarter of the whole run's time). The tests stage the same headers.
+# The receiver behind AnalogRx and the decoders at its sinks: compiled once per flag set into
+# build/host/rx/<name>-<key>/rx.a, its files side by side, and linked by every test that used to
+# compile all of them for itself (a quarter of the whole run's time). The key is a checksum over the
+# sources, the headers, the stubs, the flags and the compiler's version: a later run builds the
+# library again only when one of them changed. It is built beside its place and moved there when
+# complete, so two runs at once do not see each other's half. The tests stage the same headers.
 RXLIB="dsp analog_rx pager_multi spur_filter cw noise_reduction rs41 sonde_fsk dfm m10 m20 vdl2 dmr dpmr nxdn rds fifo_writer tetra tetrapol p25 dstar ysf m17 packet mpt1327 hdlc4800"
 ASAN="-O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
 rxlib() { # name flags... -> prints the library's path (nothing when it did not build)
-  local n=$1 d=$H/rx/$1 f; shift
-  if [ ! -f $d/.run$$ ]; then
-    rm -rf $d; mkdir -p $d/android || return 1
-    cp $T/android/log.h $d/android/ && cp $APP/*.h $d/ && cp $T/dsp/audio_out.h $d/ || return 1
-    for f in $RXLIB; do cp $APP/$f.cpp $d/ || return 1; done
-    printf '%s\n' $RXLIB | xargs -P "$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)" -I{} g++ "$@" -std=c++17 -I$d -c $d/{}.cpp -o $d/{}.o >&2 || return 1
-    ar rcs $d/rx.a $(for f in $RXLIB; do echo $d/$f.o; done) || return 1
-    touch $d/.run$$
+  local n=$1 f key d tmp; shift
+  key=$({ g++ --version; echo "$@"; cat $T/android/log.h $T/dsp/audio_out.h $APP/*.h; for f in $RXLIB; do cat $APP/$f.cpp; done; } | cksum | awk '{print $1 "-" $2}') || return 1
+  d=$H/rx/$n-$key
+  if [ ! -f $d/rx.a ]; then
+    tmp=$d.tmp$$
+    rm -rf $tmp; mkdir -p $tmp/android || return 1
+    cp $T/android/log.h $tmp/android/ && cp $APP/*.h $tmp/ && cp $T/dsp/audio_out.h $tmp/ || return 1
+    for f in $RXLIB; do cp $APP/$f.cpp $tmp/ || return 1; done
+    printf '%s\n' $RXLIB | xargs -P "$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)" -I{} g++ "$@" -std=c++17 -I$tmp -c $tmp/{}.cpp -o $tmp/{}.o >&2 || return 1
+    ar rcs $tmp/rx.a $(for f in $RXLIB; do echo $tmp/$f.o; done) || return 1
+    mv $tmp $d 2>/dev/null || rm -rf $tmp  # another run was first: its library is the same
+    [ -f $d/rx.a ] || return 1
   fi
   echo $d/rx.a
 }
 
-samples() { # dmr|dpmr -> prints build/host/samples: the recordings of that test transmitter, made once per run
-  local n=$1 d=$H/samples lib
-  if [ ! -f $d/.$n$$ ]; then
-    lib=$(rxlib plain -O2) && [ -n "$lib" ] || return 1
-    rm -f $d/.$n*; mkdir -p $d
-    g++ -O2 -std=c++17 -I$H/rx/plain -o $d/${n}_test $T/$n/${n}_test.cpp $lib -pthread >&2 && $d/${n}_test --samples $d >&2 || return 1
-    touch $d/.$n$$
+samples() { # dmr|dpmr -> prints the folder with the recordings of that test transmitter, made once per library and test source
+  local n=$1 lib d tmp
+  lib=$(rxlib plain -O2) && [ -n "$lib" ] || return 1
+  d=$(dirname $lib)/samples-$n-$(cksum < $T/$n/${n}_test.cpp | awk '{print $1 "-" $2}')
+  if [ ! -f $d/.done ]; then
+    tmp=$d.tmp$$
+    rm -rf $tmp; mkdir -p $tmp || return 1
+    g++ -O2 -std=c++17 -I$(dirname $lib) -o $tmp/${n}_test $T/$n/${n}_test.cpp $lib -pthread >&2 && $tmp/${n}_test --samples $tmp >&2 && touch $tmp/.done || return 1
+    mv $tmp $d 2>/dev/null || rm -rf $tmp
+    [ -f $d/.done ] || return 1
   fi
   echo $d
 }
@@ -364,8 +374,8 @@ for t in $TESTS; do
       for f in ecc mbelib ambe3600x2400 ambe3600x2450 imbe7200x4400 imbe7100x4400; do gcc -w -O2 -I$ROOT/third_party/mbelib -c $ROOT/third_party/mbelib/$f.c -o $D/mbe_$f.o; done
       g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/mbelib -o $D/t $D/nxdn_test.cpp $(rxlib plain -O2) $D/mbe_*.o -pthread -lm
       # the DMR and dPMR test transmitters' recordings: signals that must not start NXDN
-      S=$(samples dmr); samples dpmr >/dev/null
-      $D/t $S/dmr_repeater.f32 $S/dmr_weak_100ppm.f32 $S/dpmr_call.f32
+      S=$(samples dmr); S2=$(samples dpmr)
+      $D/t $S/dmr_repeater.f32 $S/dmr_weak_100ppm.f32 $S2/dpmr_call.f32
       # the long-running case once more under AddressSanitizer and UndefinedBehaviorSanitizer (sample
       # positions are int64_t: there is no `long` to make 32 bits as for dmr and dpmr)
       if grep -nE '\b(std::)?labs\(|\blong\b' $APP/nxdn.cpp $APP/nxdn.h | grep -v 'long long'; then echo "   FAIL labs() or long in the NXDN decoder: 32 bits on armeabi-v7a"; exit 1; fi
