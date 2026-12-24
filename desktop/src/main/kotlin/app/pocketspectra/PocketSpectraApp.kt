@@ -10,9 +10,7 @@ object PocketSpectraApp {
         Diagnostics.install(ctx)
         AppLog.init(ctx)
         AppLog.i("App gestartet, Version ${BuildInfo.VERSION} (Linux ${System.getProperty("os.arch")})")
-        val prefs = app.pocketspectra.data.Prefs(ctx)
-        val lang = prefs.language ?: (systemLanguage() ?: app.pocketspectra.i18n.I18n.DEFAULT)
-        app.pocketspectra.i18n.I18n.load(ctx, lang)
+        loadLanguage(ctx)
         Radio.init(ctx)
         // Window closed, Ctrl+C or SIGTERM while receiving: the process ends through exit(), which
         // destroys the engine with its reader and processing threads still running, and C++ then
@@ -21,6 +19,13 @@ object PocketSpectraApp {
             runCatching { Radio.stop() }
             runCatching { if (app.pocketspectra.sdr.Engine.loaded) app.pocketspectra.sdr.Engine.close() }
         }, "engine-close"))
+    }
+
+    /** The language from the settings, else the desktop's (also for the message of a second window, which starts nothing else). */
+    fun loadLanguage(ctx: Context) {
+        val prefs = app.pocketspectra.data.Prefs(ctx)
+        val lang = prefs.language ?: (systemLanguage() ?: app.pocketspectra.i18n.I18n.DEFAULT)
+        app.pocketspectra.i18n.I18n.load(ctx, lang)
     }
 
     /** The desktop's language if the app has it, else null (then the setup asks). */

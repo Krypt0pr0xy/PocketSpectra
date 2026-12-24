@@ -179,7 +179,8 @@ internal fun BoxScope.MapButtons(offlineCount: Int, onMaps: () -> Unit, onCentre
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Surface(
+        // where the map does not draw them (Linux) only to remove maps downloaded earlier
+        if (app.pocketspectra.data.OFFLINE_MAPS_DRAWN || offlineCount > 0) Surface(
             onClick = onMaps,
             color = Surface1.copy(alpha = 0.92f),
             shape = RoundedCornerShape(Corner.M),

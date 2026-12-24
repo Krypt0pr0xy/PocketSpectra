@@ -7186,5 +7186,13 @@
 [
 "Kein Zugriff auf den Stick. Stick neu einstecken; hilft das nicht, das Paket neu installieren. Ohne Desktop-Sitzung (SSH): das Konto in die Gruppe plugdev aufnehmen.",
 "sdr/Radio.kt:239"
+],
+[
+"Pocket Spectra läuft bereits. Bitte das offene Fenster verwenden.",
+"data/Prefs.kt:437"
+],
+[
+"Unter Linux zeichnet die Karte keine Offline-Karten. Geladene Karten kannst du hier löschen.",
+"ui/OfflineMapsSheet.kt:69"
 ]
 ]

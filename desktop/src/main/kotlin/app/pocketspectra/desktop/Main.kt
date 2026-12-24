@@ -44,6 +44,13 @@ fun main(args: Array<String>) {
     // Java does not read KDE's or Xft's scaling, and only whole numbers: the rest goes into the density
     val extra = DisplayScale.extra(DisplayScale.javaScale())
     val ctx = DesktopContext.app
+    if (!InstanceLock.take(android.content.Context.dataDir)) {
+        PocketSpectraApp.loadLanguage(ctx)
+        val text = app.pocketspectra.data.alreadyRunningText()
+        System.err.println(text)
+        runCatching { javax.swing.JOptionPane.showMessageDialog(null, text, "Pocket Spectra", javax.swing.JOptionPane.INFORMATION_MESSAGE) }
+        kotlin.system.exitProcess(1)
+    }
     PocketSpectraApp.start(ctx)
     app.pocketspectra.ReportView.impl = DesktopReportView
     app.pocketspectra.sdr.AutoRecorder.load()

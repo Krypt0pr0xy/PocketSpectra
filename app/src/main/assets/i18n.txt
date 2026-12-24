@@ -1128,6 +1128,12 @@ es Mapa base sin conexión
 fr Fond de carte hors ligne
 pt Mapa base offline
 zh 离线底图
+@ Pocket Spectra läuft bereits. Bitte das offene Fenster verwenden.
+en Pocket Spectra is already running. Please use the open window.
+es Pocket Spectra ya se está ejecutando. Usa la ventana abierta.
+fr Pocket Spectra est déjà en cours d’exécution. Utilise la fenêtre ouverte.
+pt O Pocket Spectra já está em execução. Use a janela aberta.
+zh Pocket Spectra 已在运行。请使用已打开的窗口。
 @ Audio
 en Audio
 es Audio
@@ -5769,6 +5775,12 @@ es Mapas de calles sin conexión (Mapsforge, © OpenStreetMap). Descargar una ve
 fr Cartes routières hors ligne (Mapsforge, © OpenStreetMap). Télécharger une fois. Occupé : {0}.
 pt Mapas de ruas offline (Mapsforge, © OpenStreetMap). Baixar uma vez. Ocupado: {0}.
 zh 离线街道地图（Mapsforge，© OpenStreetMap）。下载一次即可。已用：{0}。
+@ Unter Linux zeichnet die Karte keine Offline-Karten. Geladene Karten kannst du hier löschen.
+en On Linux the map does not draw offline maps. You can delete downloaded maps here.
+es En Linux el mapa no dibuja mapas sin conexión. Aquí puedes borrar los mapas descargados.
+fr Sous Linux, la carte n’affiche pas les cartes hors ligne. Tu peux supprimer ici les cartes téléchargées.
+pt No Linux o mapa não desenha mapas offline. Aqui você pode apagar os mapas baixados.
+zh 在 Linux 上地图不绘制离线地图。可在此删除已下载的地图。
 @ Zu wenig freier Speicher für die Karte {0}.
 en Not enough free storage for the map {0}.
 es No hay espacio libre suficiente para el mapa {0}.
