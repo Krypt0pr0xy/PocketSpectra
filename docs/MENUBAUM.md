@@ -120,6 +120,8 @@ Aufbau der App (1.18.6). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Zähler · 868,95 MHz fest
     - Iridium
       - Zähler · 1625,5 MHz fest
+    - DECT-Belegung (nur HackRF One / rad1o)
+      - Zähler · 1880–1900 MHz, fünf Fenster reihum
   - **Extras**
     - Bandplan
     - Antennen-Rechner

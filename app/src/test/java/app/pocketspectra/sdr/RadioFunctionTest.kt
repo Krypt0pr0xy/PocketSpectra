@@ -50,6 +50,8 @@ class RadioFunctionTest {
         Function.HDLC4800 to { Radio.startHdlc4800() },
         Function.WMBUS to { Radio.startWmbus() },
         Function.IRIDIUM to { Radio.startIridium() },
+        // only a HackRF reaches the DECT band: the start takes one
+        Function.DECT to { set(Radio, "_device", DeviceState.Connected("HackRF One", listOf(0, 100), hackRf = true)); Radio.startDect() },
     )
 
     private fun start(f: Function) { starts.getValue(f)(); idle(); assertEquals(f, Radio.function.value) }
@@ -2075,6 +2077,48 @@ class RadioFunctionTest {
             assertEquals("no recording asked of the engine", before, fake.count("recordIq"))
             start(Function.RADIO)
             assertEquals(true, Radio.rawRecordingAllowed())
+        } finally {
+            fake.answers.remove("recordIq")
+            Radio.stopRecordings()
+        }
+    }
+
+    /**
+     * DECT band occupancy: only with a HackRF (an RTL stick cannot reach 1.9 GHz: nothing starts);
+     * its own engine mode; the five windows tuned in turn, the counters read after each; energy
+     * only: no raw or sound recording and no decoder is switched on while it runs, a raw
+     * recording of the function before is ended, and none can be started; leaving it stops.
+     */
+    @Test fun dectHopsOverTheBandAndRecordsNothing() {
+        fake.answers["recordIq"] = { true }
+        try {
+            Radio.startDect(); idle()
+            assertEquals("an RTL stick: no DECT", Function.IDLE, Radio.function.value)
+            assertEquals(null, fake.last("setMode"))
+            start(Function.RADIO)
+            assertEquals(true, Radio.startRawRecording())
+            fake.clear()
+            start(Function.DECT)
+            assertEquals(null, Radio.rec.value.raw)
+            assertEquals("the recording of the radio was ended", null, fake.last("recordIq"))
+            assertEquals(NativeSdr.MODE_DECT, fake.last("setMode"))
+            pump(2 * 5 * DectRunner.DWELL_MS + 200)
+            val tuned = synchronized(fake.calls) { fake.calls.filter { it.name == "setHwFrequency" }.map { it.args.first() as Long } }
+            val windows = (0 until DectRunner.WINDOWS).map { DectRunner.windowHz(it) }
+            assertEquals("the windows in turn", windows + windows, tuned.take(10))
+            assert(fake.count("dectPoll") >= 9) { "polls: ${fake.count("dectPoll")}" }
+            assertEquals(false, Radio.rawRecordingAllowed())
+            assertEquals(false, Radio.startRawRecording())
+            synchronized(fake.calls) {
+                val bad = fake.calls.filter { c ->
+                    c.name == "recordIq" || c.name == "recordAudio" || (c.name.endsWith("Decoder") && c.args.firstOrNull() != false && c.args.firstOrNull() != 0)
+                }
+                assertEquals("no recording, no decoder: $bad", emptyList<Any>(), bad)
+            }
+            Radio.stop(); idle()
+            val n = fake.count("dectPoll")
+            pump(2 * DectRunner.DWELL_MS)
+            assertEquals(n, fake.count("dectPoll"))
         } finally {
             fake.answers.remove("recordIq")
             Radio.stopRecordings()

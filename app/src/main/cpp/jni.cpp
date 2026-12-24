@@ -26,6 +26,7 @@
 #include "hdlc4800.h"
 #include "wmbus.h"
 #include "iridium.h"
+#include "dect.h"
 #include <algorithm>
 
 // librtlsdr and libusb report USB problems ("cb transfer status", "PLL not locked", ...) on
@@ -429,6 +430,14 @@ JNIEXPORT jbyteArray JNICALL FN(hdlc4800Poll)(JNIEnv* env, jobject) {
 // Wireless M-Bus recogniser (engine mode Wmbus): counts only, see WmbusRx::record for the fields
 JNIEXPORT jbyteArray JNICALL FN(wmbusPoll)(JNIEnv* env, jobject) {
     const std::string r = WmbusRx::record(E().wmbus.stats());
+    jbyteArray out = env->NewByteArray((jsize)r.size());
+    if (!out) return nullptr;  // out of memory: exception pending in Java
+    env->SetByteArrayRegion(out, 0, (jsize)r.size(), reinterpret_cast<const jbyte*>(r.data()));
+    return out;
+}
+// DECT band occupancy (engine mode Dect): counters of burst energy only, see DectRx::record
+JNIEXPORT jbyteArray JNICALL FN(dectPoll)(JNIEnv* env, jobject) {
+    const std::string r = DectRx::record(E().dect.stats());
     jbyteArray out = env->NewByteArray((jsize)r.size());
     if (!out) return nullptr;  // out of memory: exception pending in Java
     env->SetByteArrayRegion(out, 0, (jsize)r.size(), reinterpret_cast<const jbyte*>(r.data()));

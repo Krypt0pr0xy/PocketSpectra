@@ -754,6 +754,24 @@ static void hackRfTest(Engine& e) {
     e.setAnalogNarrow(false, true);
     e.setMode(Mode::Dab);
     CHECK(fakehrf::rate == 4096000.0, "HackRF DAB+: 2.048 MS/s from %.0f", fakehrf::rate.load());
+    // DECT band occupancy: its rate, the window after a retune, bursts counted, no raw recording
+    const bool recBefore = e.recordIq("/tmp/engine_test_dect.cu8");
+    fakehrf::set({{864000, 25, 0, 368e-6, 0.01}}, 1.0);  // carrier 2 of window 1: one burst a frame
+    e.setMode(Mode::Dect);
+    const bool recEnded = !e.iqRec.active();
+    e.setHwFrequency(DectRx::windowHz(1));
+    CHECK(fakehrf::rate == 6912000.0 && e.sampleRate() == (uint32_t)DectRx::kInputRate && e.dect.stats().window == 1,
+          "HackRF DECT: 3.456 MS/s from %.0f, window %d", fakehrf::rate.load(), e.dect.stats().window);
+    CHECK(recBefore && recEnded && !e.recordIq("/tmp/engine_test_dect2.cu8") && !e.iqRec.active(),
+          "DECT: the raw recording running before ended, none can start in the mode");
+    std::this_thread::sleep_for(milliseconds(700));
+    const DectRx::Stats ds = e.dect.stats();
+    const double spf = ds.c[2].frames ? (double)ds.c[2].slots / (double)ds.c[2].frames : 0;
+    CHECK(ds.c[2].frames >= 30 && std::fabs(spf - 1) < 0.1 && ds.c[3].slots == 0,
+          "DECT through the engine: carrier 2 %.2f slots per frame over %llu frames, carrier 3 %llu slots", spf,
+          (unsigned long long)ds.c[2].frames, (unsigned long long)ds.c[3].slots);
+    e.setMode(Mode::Idle);
+    unlink("/tmp/engine_test_dect.cu8");
     e.close();
     fakehrf::realtime = false;
     fakehrf::set({}, 0);
