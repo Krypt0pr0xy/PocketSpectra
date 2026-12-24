@@ -119,6 +119,8 @@ class RadioConnectTest {
             Triple(Function.TETRAPOL, { Radio.searchTetrapol(380_000_000L, 381_000_000L) }, { Radio.tetrapolSearching.value }),
             Triple(Function.DIGIVOICE, { Radio.startVoiceScan(Radio.VoiceBand("Test", 446_000_000L, 446_200_000L, 12_500)) }, { Radio.voiceScanner.running }),
         )
+        // a stick rate the channel scan can plan with: at 0 it ends at once, often before it is looked at
+        fake.answers["sampleRate"] = { 1_920_000 }
         for ((f, search, searching) in searches) {
             flow("_device").value = DeviceState.NoDevice
             search(); idle()
@@ -181,6 +183,49 @@ class RadioConnectTest {
             assertEquals(true, wanted())
         } finally {
             Radio.stop(); idle()
+            Radio.cancelFactoryCal(wait = true)
+            Radio.deleteFactoryCal()
+            listOf("info", "calTune", "calStep").forEach { fake.answers.remove(it) }
+        }
+    }
+
+    /** "Stopp" right after the start, before the run got a thread: the run still ends (no "Werksabgleich" left forever). */
+    @Test fun factoryCalibrationStoppedAtOnceEnds() {
+        fake.answers["info"] = { "Stick A" }
+        fake.answers["calTune"] = { true }
+        fake.answers["calStep"] = { 768_000.0 }
+        try {
+            stickOpened()
+            repeat(20) { i ->
+                Radio.startFactoryCal()
+                Radio.stop()
+                waitFor(2_000) { !Radio.factoryCalState.value.running }
+                assertEquals("start $i", false, Radio.factoryCalState.value.running)
+                assertEquals("start $i: service", false, field("serviceWanted").getBoolean(Radio))
+            }
+        } finally {
+            Radio.cancelFactoryCal(wait = true)
+            Radio.deleteFactoryCal()
+            listOf("info", "calTune", "calStep").forEach { fake.answers.remove(it) }
+        }
+    }
+
+    /** cancelFactoryCal(wait = true) after "Stopp" waits for the run's clean-up too, as a function's start needs it. */
+    @Test fun factoryCalibrationCancelWaitsAfterStop() {
+        fake.answers["info"] = { "Stick A" }
+        fake.answers["calTune"] = { true }
+        fake.answers["calStep"] = { 768_000.0 }
+        fake.answers["setMode"] = { Thread.sleep(200); null }  // the clean-up takes a while
+        try {
+            stickOpened()
+            Radio.startFactoryCal()
+            waitFor(3_000) { fake.count("calTune") > 0 }
+            Radio.stop()
+            Radio.cancelFactoryCal(wait = true)
+            assertEquals("returned before the run ended", false, Radio.factoryCalState.value.running)
+            assertEquals(false, field("serviceWanted").getBoolean(Radio))
+        } finally {
+            fake.answers.remove("setMode")
             Radio.cancelFactoryCal(wait = true)
             Radio.deleteFactoryCal()
             listOf("info", "calTune", "calStep").forEach { fake.answers.remove(it) }
