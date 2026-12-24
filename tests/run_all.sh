@@ -403,10 +403,12 @@ for t in $TESTS; do
 import sys,json; s=json.loads(sys.stdin.read()[6:]); print('ensemble:',s['ensemble'],'| services:',len(s['services']),'| sync:',s['sync'],'| snr: %.1f'%s['snr'],'| mode:',s['mode'],'| Frequenzkorrektur:',s['corr'],'Hz')
 ok=s['ensemble'].strip()=='DAB Melbourne 1' and len(s['services'])>=20 and s['sync']==1 and 'HE-AAC' in s['mode']
 print('   OK   Ensemble, 20+ Sender, Sync, HE-AAC-Ton' if ok else '   FAIL DAB: Ensemble, Sender, Sync oder Tonformat falsch'); sys.exit(0 if ok else 1)"
+      # exactly 6.08 s of stereo: a decoder that takes the HE-AAC v2 stream for mono (as FAAD2 2.11.4
+      # reports it) doubles every sample: 11.92 s instead of 6.08 s
       $D/b/dabtest $T/data/dab_melbourne_9A_2048k.cu8 2>/dev/null | python3 -I -c "
 import sys,re; t=sys.stdin.read(); m=re.search(r'audio frames=(\d+).*rms=(\d+)', t)
-ok=m and int(m.group(1))>100000 and int(m.group(2))>100
-print('   OK   Ton dekodiert (%s Abtastwerte, RMS %s)'%(m.group(1),m.group(2)) if ok else '   FAIL DAB: kein Ton'); sys.exit(0 if ok else 1)"
+ok=m and int(m.group(1))==291840 and int(m.group(2))>100
+print('   OK   Ton dekodiert (%s Abtastwerte, RMS %s)'%(m.group(1),m.group(2)) if ok else '   FAIL DAB: Ton fehlt oder nicht 291840 Abtastwerte (%s)'%(m.group(1) if m else 'keine')); sys.exit(0 if ok else 1)"
       # calibration source: the recording shifted by +2500 Hz must show 2500 Hz more correction
       C0=$($D/b/dabtest $T/data/dab_melbourne_9A_2048k.cu8 2>/dev/null | grep STATE | sed 's/.*"corr":\(-*[0-9]*\).*/\1/')
       C1=$($D/b/dabtest $T/data/dab_melbourne_9A_2048k.cu8 2500 2>/dev/null | grep STATE | sed 's/.*"corr":\(-*[0-9]*\).*/\1/')
