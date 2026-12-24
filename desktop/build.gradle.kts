@@ -8,7 +8,8 @@ plugins {
 // The Android stand-ins use java.time API of JDK 19 and later (android/text/format/DateFormat.kt);
 // with JDK 17 the compiler stops with type errors that do not name the Java version. With the
 // toolchain Gradle looks for an installed JDK 21 (also when it runs on another one) and says so
-// when there is none. CI and the release build use Temurin 21.
+// when there is none; the package's runtime comes from it too (javaHome below). CI and the
+// release build use Temurin 21.
 kotlin {
     jvmToolchain(21)
 }
@@ -78,6 +79,9 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "app.pocketspectra.desktop.MainKt"
+        // jlink and jpackage of the toolchain's JDK 21: by default they come from the JDK Gradle
+        // runs on, and on JDK 17 the package would carry a 17 runtime for classes made for 21
+        javaHome = javaToolchains.launcherFor(java.toolchain).get().metadata.installationPath.asFile.absolutePath
         // the .deb (scripts/build-linux.sh) installs the engine and the decoders there
         jvmArgs += listOf(
             "-Djava.library.path=/usr/lib/pocketspectra",
