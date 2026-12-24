@@ -469,6 +469,7 @@ fun NetworkSpectrum(active: Boolean, freq: Long, channelHz: Int, rasterHz: Int, 
     // the stick's centre as the function's start stored it; a centre whose band does not hold the
     // carrier (not started yet) is not used, the carrier stands in
     val center = a.center.takeIf { active && it > 0 && abs(freq - it) < span / 2 } ?: freq
+    val (zoom, onZoom) = rememberPinchZoom(8f)
     SpectrumWaterfall(
         modifier = Modifier.fillMaxWidth().height(130.dp),
         active = active,
@@ -476,7 +477,8 @@ fun NetworkSpectrum(active: Boolean, freq: Long, channelHz: Int, rasterHz: Int, 
         spanHz = span,
         markerHz = freq,
         markerWidthHz = channelHz,
-        zoom = 8f,
+        zoom = zoom,
+        onZoom = onZoom,
         snapToSignal = true,
         snapHz = rasterHz,
         snapFromHz = freq,
