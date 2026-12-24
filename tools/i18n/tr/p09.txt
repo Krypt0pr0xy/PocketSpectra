@@ -29,7 +29,7 @@ fr Licences
 pt Licenças
 zh 许可证
 #1010
-en Pocket Spectra's own code is under GPL-2.0-or-later. The included components have their own licences, some of them GPL-3.0-or-later; they are listed one by one below.
+en Pocket Spectra’s own code is under GPL-2.0-or-later. The included components have their own licences, some of them GPL-3.0-or-later; they are listed one by one below.
 es El código propio de Pocket Spectra está bajo GPL-2.0-or-later. Los componentes incluidos tienen sus propias licencias, algunos GPL-3.0-or-later; se enumeran uno a uno más abajo.
 fr Le code propre à Pocket Spectra est sous GPL-2.0-or-later. Les composants inclus ont leurs propres licences, certains GPL-3.0-or-later ; ils sont listés un par un ci-dessous.
 pt O código próprio do Pocket Spectra está sob GPL-2.0-or-later. Os componentes incluídos têm licenças próprias, alguns GPL-3.0-or-later; eles estão listados um a um abaixo.

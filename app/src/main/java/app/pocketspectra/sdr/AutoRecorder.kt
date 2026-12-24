@@ -14,7 +14,9 @@ import app.pocketspectra.sat.SatInfo
 import app.pocketspectra.sat.SatMode
 import app.pocketspectra.sat.findPasses
 import java.io.File
+import java.io.RandomAccessFile
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
@@ -33,7 +35,9 @@ import org.json.JSONObject
 /**
  * One step of a recording program: a function (analog radio or a decoder) on a frequency for a
  * time. [sat] (a catalogue number) makes it a satellite reception; in a program that starts at a
- * pass of that satellite the step lasts until the satellite has set.
+ * pass of that satellite the step lasts until the satellite has set. [demod] is the modulation
+ * of an analog or SSTV step, [mode] the kind of a digital voice step (a [VoiceMode] name) or
+ * FT8/FT4 (a [Ft8Mode] name); a step without one runs with what is set when it starts.
  */
 data class RecStep(
     val fn: Function,
@@ -41,7 +45,11 @@ data class RecStep(
     val demod: Demod? = null,
     val minutes: Int = 10,
     val sat: Int? = null,
-)
+    val mode: String? = null,
+) {
+    val voiceMode: VoiceMode? get() = if (fn == Function.DIGIVOICE) VoiceMode.entries.firstOrNull { it.name == mode } else null
+    val ft8Mode: Ft8Mode? get() = if (fn == Function.FT8) Ft8Mode.entries.firstOrNull { it.name == mode } else null
+}
 
 /** When a program starts: by hand, at a time, or at the next pass of a satellite. */
 enum class RecStart { NOW, TIME, PASS }
@@ -78,6 +86,8 @@ data class RecLive(
     val stepEnd: Long,
     val results: Int,
     val note: String = "",
+    /** the recorder has seen the step's function run */
+    val started: Boolean = false,
 )
 
 /** A finished report on disk. */
@@ -91,6 +101,9 @@ internal class StepResult(val step: RecStep, val round: Int, val start: Long) {
     var end = start
     var freq: Long? = step.freq
     val items = LinkedHashMap<String, RecItem>()
+    private var released = -1
+    /** How many lines the step brought, also after [release]. */
+    val count: Int get() = if (released >= 0) released else items.size
     val notes = mutableListOf<String>()
     var summary = ""
     private var snrN = 0
@@ -108,6 +121,9 @@ internal class StepResult(val step: RecStep, val round: Int, val start: Long) {
     }
 
     fun note(s: String) { if (s !in notes) notes += s }
+
+    /** Drops the lines once they are in the report file: a long program does not keep them all in memory. */
+    fun release() { released = items.size; items.clear() }
 }
 
 /**
@@ -154,6 +170,10 @@ object AutoRecorder {
 
     private var job: Job? = null
     private var loaded = false
+
+    /** How often a running step looks at the radio, and the length of a step's minute (both shortened by the tests). */
+    @Volatile internal var tickMs = 1_000L
+    @Volatile internal var minuteMs = 60_000L
 
     /** Functions a step can run (the satellite step is [Function.WXSAT] with a satellite). */
     val STEP_FUNCTIONS: List<Function> = listOf(
@@ -241,10 +261,13 @@ object AutoRecorder {
 
     fun stepLabel(s: RecStep): String {
         val sat = s.sat?.let { c -> SATELLITES.firstOrNull { it.catalog == c } }
-        val what = if (sat != null) sat.name else label(s.fn)
+        val what = if (sat != null) sat.name else fnLabel(s)
         val f = (sat?.freqHz ?: s.freq)?.let { " " + formatFreq(it) }.orEmpty()
         return what + f
     }
+
+    /** The function's name, or the kind the step is planned for (DMR, FT4 …). */
+    private fun fnLabel(s: RecStep): String = s.voiceMode?.label ?: s.ft8Mode?.label ?: label(s.fn)
 
     private fun reportDir(): File = File(Radio.filesDir, "autorec").apply { mkdirs() }
 
@@ -253,6 +276,7 @@ object AutoRecorder {
         if (!loaded) {
             loaded = true
             _plans.value = runCatching { plansFromJson(Radio.prefs.recPlans) }.getOrDefault(emptyList())
+            if (_live.value == null) closeInterrupted()
             refreshReports()
         }
         rearm()
@@ -275,15 +299,19 @@ object AutoRecorder {
         Radio.prefs.recPlans = plansToJson(list)
     }
 
-    /** Adds or replaces a program; an armed one is planned again. */
+    /**
+     * Adds or replaces a program; an armed one is planned again. One that cannot be planned (no
+     * location, no pass, the time has passed) is kept all the same, not planned, and the reason
+     * is returned.
+     */
     fun savePlan(p: RecPlan): String? {
-        var plan = p
-        if (p.armed) plan = plannedNext(p, System.currentTimeMillis()) ?: return armError(p)
-        else alarm.cancel(p.id)
+        val planned = if (p.armed) plannedNext(p, System.currentTimeMillis()) else null
+        val plan = planned ?: p.copy(armed = false, nextAt = 0, passEnd = 0)
+        if (!plan.armed) runCatching { alarm.cancel(p.id) }
         val list = _plans.value.filter { it.id != plan.id } + plan
         save(list.sortedBy { it.id })
         if (plan.armed) runCatching { alarm.set(plan) }
-        return null
+        return if (p.armed && planned == null) armError(p) else null
     }
 
     fun deletePlan(id: Long) {
@@ -308,11 +336,24 @@ object AutoRecorder {
     internal fun plannedNext(p: RecPlan, now: Long): RecPlan? = when (p.start) {
         RecStart.NOW -> null
         RecStart.TIME -> {
-            var t = p.at
-            if (p.repeat) while (t <= now) t += 86_400_000L
+            val t = if (p.repeat) nextDaily(p.at, now) else p.at
             if (t <= now) null else p.copy(armed = true, nextAt = t, passEnd = 0)
         }
         RecStart.PASS -> nextPass(p, now)?.let { pass -> p.copy(armed = true, nextAt = pass.aos - 60_000, passEnd = pass.los) }
+    }
+
+    /**
+     * The first start after [now] at the clock time of [at]: whole calendar days later, not
+     * multiples of 24 hours, so 06:00 stays 06:00 across a change of summer time.
+     */
+    internal fun nextDaily(at: Long, now: Long): Long {
+        if (at > now) return at
+        var days = ((now - at) / 86_400_000L - 1).coerceAtLeast(0).toInt()
+        while (true) {
+            val t = Calendar.getInstance().apply { timeInMillis = at; add(Calendar.DAY_OF_MONTH, days) }.timeInMillis
+            if (t > now) return t
+            days++
+        }
     }
 
     /** Next pass of the program's satellite with at least its minimum elevation (3 days ahead). */
@@ -344,6 +385,9 @@ object AutoRecorder {
     /** Starts [p] now. [passEnd]: satellite steps of the program's satellite end with the pass. */
     fun start(p: RecPlan, passEnd: Long? = null) {
         if (job?.isActive == true || p.steps.isEmpty()) return
+        // what a run that was killed left behind
+        closeInterrupted()
+        reportDir().listFiles { f -> f.name.endsWith(PART) || f.name.endsWith(".tmp") }?.forEach { it.delete() }
         val t0 = System.currentTimeMillis()
         _live.value = RecLive(p, 1, 0, t0, t0, 0)
         job = Radio.scope.launch(Dispatchers.Default) { run(p, passEnd, t0) }
@@ -352,9 +396,33 @@ object AutoRecorder {
     /** Stops the running program; the report of what came so far is still written. */
     fun stop() { job?.cancel() }
 
+    /** The function the running step started (IDLE: none). */
+    @Volatile private var stepFn = Function.IDLE
+
     private suspend fun run(p: RecPlan, passEnd: Long?, t0: Long) {
         val results = mutableListOf<StepResult>()
+        val file = reportFile(p, t0)
+        val parts = File(file.path + PART)
+        var written = 0
         var ending = tr("Programm beendet")
+        var taken = false
+        // each step goes to the disk as it ends and the report is written anew: a process that
+        // is killed has lost nothing but the running step, and an endless program stays small
+        fun flush(state: String, done: Boolean) {
+            while (written < results.size) {
+                // a write that failed half way is cut off again: the next flush writes the step once
+                val before = parts.length()
+                try {
+                    parts.appendText(stepHtml(written, results[written]))
+                } catch (e: Exception) {
+                    runCatching { RandomAccessFile(parts, "rw").use { it.setLength(before) } }
+                    throw e
+                }
+                results[written++].release()
+            }
+            writeReport(p, t0, System.currentTimeMillis(), results, state, file, parts, done)
+        }
+        stepFn = Function.IDLE
         try {
             var round = 1
             while (p.rounds == 0 || round <= p.rounds) {
@@ -362,7 +430,9 @@ object AutoRecorder {
                     val r = StepResult(s, round, System.currentTimeMillis())
                     results += r
                     val ok = runStep(p, round, i, s, r, passEnd)
-                    if (!ok) { ending = tr("Abgebrochen: eine andere Funktion wurde von Hand gestartet"); return }
+                    if (!ok) { taken = true; ending = tr("Abgebrochen: eine andere Funktion wurde von Hand gestartet"); return }
+                    runCatching { flush(tr("Läuft: {0}", p.name), false) }
+                        .onFailure { AppLog.e("Auto-Recorder: Bericht nicht geschrieben: $it") }
                 }
                 round++
             }
@@ -374,38 +444,52 @@ object AutoRecorder {
             ending = tr("Fehler: {0}", e.toString())
         } finally {
             withContext(NonCancellable) {
-                runCatching { withContext(Dispatchers.Main) { Radio.stop() } }
-                runCatching { writeReport(p, t0, System.currentTimeMillis(), results, ending) }
+                // what the user started by hand meanwhile is not the recorder's to stop
+                runCatching { withContext(Dispatchers.Main) { if (!taken && ownsRadio(stepFn)) Radio.stop() } }
+                runCatching { flush(ending, true) }
                     .onFailure { AppLog.e("Auto-Recorder: Bericht nicht geschrieben: $it") }
+                parts.delete()
                 _live.value = null
+                // the service the program kept between its steps
+                runCatching { withContext(Dispatchers.Main) { Radio.programEnded() } }
             }
         }
     }
+
+    /** Whether the radio runs the step's function [want], or nothing (a start that waits for the stick is the recorder's too). */
+    private fun ownsRadio(want: Function): Boolean = Radio.function.value.let { it == want || it == Function.IDLE }
 
     /** Runs one step; false when the user took the stick for something else. */
     private suspend fun runStep(p: RecPlan, round: Int, index: Int, s: RecStep, r: StepResult, passEnd: Long?): Boolean {
         val sat = s.sat?.let { c -> SATELLITES.firstOrNull { it.catalog == c } }
         val now = System.currentTimeMillis()
         val end = if (sat != null && passEnd != null && p.sat == sat.catalog) maxOf(passEnd + 30_000, now + 60_000)
-        else now + s.minutes.coerceAtLeast(1) * 60_000L
+        else now + s.minutes.coerceAtLeast(1) * minuteMs
         _live.value = RecLive(p, round, index, now, end, 0)
-        val want = withContext(Dispatchers.Main) { startStep(s, sat, end) }
+        val want = withContext(Dispatchers.Main) { startStep(s, sat, end).also { stepFn = it } }
         r.freq = sat?.freqHz ?: s.freq
         val col = Collector(want, r.start)
         var started = false
         var away = 0
+        var lost = false
         while (System.currentTimeMillis() < end) {
-            delay(1_000)
+            delay(tickMs)
             val fn = Radio.function.value
+            val dev = Radio.device.value
             if (fn == want) { started = true; away = 0 }
             else if (started) {
-                // the satellite reception ends by itself at the pass end
-                if (fn == Function.IDLE && want in setOf(Function.WXSAT, Function.LRPT)) break
-                if (++away >= 5) { r.note(tr("Von Hand unterbrochen")); r.end = System.currentTimeMillis(); col.finish(r); return false }
+                // without the stick nobody took it: the radio stops the function while it connects
+                // again (a loose plug) and resumes it; a stick that stays away costs this step only
+                if (dev !is DeviceState.Connected) away = 0
+                // the satellite reception ends by itself at the pass end, the DAB+ search when it is through
+                else if (fn == Function.IDLE && want in setOf(Function.WXSAT, Function.LRPT)) break
+                else if (fn == Function.IDLE && want == Function.DAB && Radio.dab.value.let { !it.scanning && it.scanProgress >= 1f }) break
+                else if (++away >= 5) { r.note(tr("Von Hand unterbrochen")); r.end = System.currentTimeMillis(); col.finish(r); return false }
             }
-            when (val d = Radio.device.value) {
-                is DeviceState.Error -> r.note(tr("Stick-Fehler: {0}", d.message))
+            when (dev) {
+                is DeviceState.Error -> r.note(tr("Stick-Fehler: {0}", dev.message))
                 DeviceState.NoDevice -> r.note(tr("Stick nicht verbunden"))
+                is DeviceState.Reconnecting -> if (!lost) { lost = true; r.note(dev.reason) }
                 else -> {}
             }
             if (started) {
@@ -413,12 +497,12 @@ object AutoRecorder {
                 r.sample(Radio.snr.value, Radio.inputLevel.value)
                 col.poll(r)
             }
-            _live.update { it?.copy(results = r.items.size) }
+            _live.update { it?.copy(results = r.items.size, started = started) }
         }
         if (!started) r.note(tr("Die Funktion ist nicht gestartet (Stick?)"))
         // satellite pictures are made after the reception: stop and wait for them
         if (want in setOf(Function.WXSAT, Function.LRPT) && started) {
-            withContext(Dispatchers.Main) { Radio.stop() }
+            withContext(Dispatchers.Main) { if (ownsRadio(want)) Radio.stop() }
             val until = System.currentTimeMillis() + 180_000
             while (System.currentTimeMillis() < until && r.items.isEmpty()) { delay(2_000); col.poll(r) }
         }
@@ -453,11 +537,23 @@ object AutoRecorder {
             Function.TETRAPOL -> { f?.let { Radio.setTetrapolFreq(it) }; Radio.startTetrapol() }
             Function.P25 -> { f?.let { Radio.setP25Freq(it) }; Radio.startP25() }
             Function.MPT1327 -> { f?.let { Radio.setMpt1327Freq(it) }; Radio.startMpt1327() }
-            Function.DIGIVOICE -> { f?.let { Radio.setVoiceFreq(it) }; Radio.startDigitalVoice() }
+            Function.DIGIVOICE -> {
+                s.voiceMode?.let { if (it != Radio.voiceMode.value) Radio.setVoiceMode(it) }
+                f?.let { Radio.setVoiceFreq(it) }
+                Radio.startDigitalVoice()
+            }
             Function.AIS -> Radio.startAis()
             Function.ACARS -> Radio.startAcars()
-            Function.FT8 -> { f?.let { Radio.setFt8(it, Radio.ft8Mode.value) }; Radio.startFt8() }
-            Function.SSTV -> { f?.let { Radio.setSstv(it, Radio.sstvDemod.value) }; Radio.startSstv() }
+            Function.FT8 -> {
+                val mode = s.ft8Mode ?: Radio.ft8Mode.value
+                if (f != null || mode != Radio.ft8Mode.value) Radio.setFt8(f ?: Radio.ft8Freq.value, mode)
+                Radio.startFt8()
+            }
+            Function.SSTV -> {
+                val demod = s.demod ?: Radio.sstvDemod.value
+                if (f != null || demod != Radio.sstvDemod.value) Radio.setSstv(f ?: Radio.sstvFreq.value, demod)
+                Radio.startSstv()
+            }
             Function.FAX -> { f?.let { Radio.setFax(it) }; Radio.startFax() }
             Function.RTTY -> { f?.let { Radio.setRtty(Radio.rttySettings.value.copy(freq = it)) }; Radio.startRtty() }
             Function.DCF77 -> Radio.startDcf77()
@@ -627,25 +723,76 @@ object AutoRecorder {
         return if (s >= 3600) String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) else String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60)
     }
 
-    /** Writes the HTML report (pictures embedded, so the one file can be shared or printed). */
-    internal fun writeReport(p: RecPlan, t0: Long, t1: Long, results: List<StepResult>, ending: String): File {
-        val title = reportTitle(p, t0)
-        val total = results.sumOf { it.items.size }
+    /** Ending of the file that collects the steps of a running program. */
+    private const val PART = ".part"
+
+    private fun reportFile(p: RecPlan, t0: Long): File {
         val safe = p.name.replace(Regex("[^A-Za-z0-9äöüÄÖÜ_-]+"), "_").take(40)
-        val f = File(reportDir(), "${timeText(t0, "yyyyMMdd-HHmmss")}_$safe.html")
-        f.writeText(reportHtml(p, t0, t1, results, ending, sourceText()))
-        AppLog.i("Auto-Recorder: Bericht ${f.name}, $total Resultate")
-        refreshReports()
-        _lastReport.value = RecReport(f, title, f.lastModified())
+        return File(reportDir(), "${timeText(t0, "yyyyMMdd-HHmmss")}_$safe.html")
+    }
+
+    /**
+     * Writes the HTML report (pictures embedded, so the one file can be shared or printed) to
+     * [f]: the head with the overview of [results], then the steps as [parts] holds them.
+     * [done]: the program has ended (before that the report says that it still runs).
+     */
+    internal fun writeReport(p: RecPlan, t0: Long, t1: Long, results: List<StepResult>, ending: String, f: File, parts: File, done: Boolean): File {
+        val fresh = !f.exists()
+        val tmp = File(f.path + ".tmp")
+        tmp.bufferedWriter().use { w ->
+            w.write(reportHead(p, t0, t1, results, ending, sourceText(), running = !done))
+            if (parts.isFile) parts.bufferedReader().use { it.copyTo(w) }
+            w.write(REPORT_END)
+        }
+        if (!tmp.renameTo(f)) { tmp.copyTo(f, overwrite = true); tmp.delete() }
+        if (fresh || done) refreshReports()
+        if (done) {
+            AppLog.i("Auto-Recorder: Bericht ${f.name}, ${results.sumOf { it.count }} Resultate")
+            _lastReport.value = RecReport(f, reportTitle(p, t0), f.lastModified())
+        }
         return f
+    }
+
+    private const val REPORT_END = "</body></html>"
+
+    /** Around the ending of a report whose program still runs (in the head's line, see [closeInterrupted]). */
+    private const val RUNNING = "<!--running-->"
+    private const val RUNNING_END = "<!--/running-->"
+
+    /**
+     * A report that still says "Läuft" while no program runs is from a run that was killed (the
+     * process ended by Android or by hand): its ending says so instead. Its time is kept, so the
+     * list keeps its order.
+     */
+    internal fun closeInterrupted() {
+        reportDir().listFiles { f -> f.name.endsWith(".html") }?.forEach { f ->
+            runCatching {
+                val head = f.bufferedReader().use { it.readLine() } ?: return@runCatching
+                if (RUNNING !in head) return@runCatching
+                val time = f.lastModified()
+                val fixed = head.replace(Regex(Regex.escape(RUNNING) + ".*?" + Regex.escape(RUNNING_END))) { esc(tr("Unterbrochen: die App wurde beendet")) }
+                val tmp = File(f.path + ".tmp")
+                f.bufferedReader().use { r ->
+                    r.readLine()
+                    tmp.bufferedWriter().use { w -> w.write(fixed); w.write("\n"); r.copyTo(w) }
+                }
+                if (!tmp.renameTo(f)) { tmp.copyTo(f, overwrite = true); tmp.delete() }
+                f.setLastModified(time)
+                AppLog.i("Auto-Recorder: Bericht ${f.name} als unterbrochen markiert")
+            }.onFailure { AppLog.w("Auto-Recorder: Bericht ${f.name} nicht markiert: $it") }
+        }
     }
 
     private fun reportTitle(p: RecPlan, t0: Long) = tr("Auto-Recorder: {0}, {1}", p.name, timeText(t0, "dd.MM.yyyy HH:mm"))
 
     /** The report as one HTML page (pictures embedded). */
-    internal fun reportHtml(p: RecPlan, t0: Long, t1: Long, results: List<StepResult>, ending: String, source: String): String {
+    internal fun reportHtml(p: RecPlan, t0: Long, t1: Long, results: List<StepResult>, ending: String, source: String): String =
+        reportHead(p, t0, t1, results, ending, source) + results.mapIndexed { i, r -> stepHtml(i, r) }.joinToString("") + REPORT_END
+
+    /** Title, times, ending and the overview table. The title stays in the first line ([titleOf] reads it). */
+    private fun reportHead(p: RecPlan, t0: Long, t1: Long, results: List<StepResult>, ending: String, source: String, running: Boolean = false): String {
         val title = reportTitle(p, t0)
-        val total = results.sumOf { it.items.size }
+        val total = results.sumOf { it.count }
         val h = StringBuilder()
         h.append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
         h.append("<title>").append(esc(title)).append("</title><style>")
@@ -655,44 +802,51 @@ object AutoRecorder {
         h.append("</style></head><body>")
         h.append("<h1>").append(esc(title)).append("</h1>")
         h.append("<p class=\"dim\">").append(esc(tr("Start {0}, Ende {1}, Dauer {2}", timeText(t0), timeText(t1), duration(t1 - t0)))).append("<br>")
-        h.append(esc(tr("Quelle: {0}", source))).append("<br>").append(esc(ending)).append(" · PocketSpectra</p>")
+        h.append(esc(tr("Quelle: {0}", source))).append("<br>")
+        if (running) h.append(RUNNING).append(esc(ending)).append(RUNNING_END) else h.append(esc(ending))
+        h.append(" · PocketSpectra</p>")
         h.append("<h2>").append(esc(tr("Übersicht"))).append("</h2><table><tr>")
         listOf(tr("Schritt"), tr("Funktion"), tr("Frequenz"), tr("Dauer"), tr("Resultate"), tr("SNR Ø / max"), tr("Pegel Ø")).forEach { h.append("<th>").append(esc(it)).append("</th>") }
         h.append("</tr>")
         results.forEachIndexed { i, r ->
             h.append("<tr><td>").append(i + 1).append(if (p.rounds != 1) " (${r.round})" else "").append("</td><td>").append(esc(stepName(r.step)))
             h.append("</td><td>").append(esc(r.freq?.let { formatFreq(it) } ?: "-")).append("</td><td>").append(duration(r.end - r.start))
-            h.append("</td><td>").append(r.items.size).append("</td><td>").append(f1(r.snrAvg)).append(" / ").append(f1(r.snrMax?.toDouble()))
+            h.append("</td><td>").append(r.count).append("</td><td>").append(f1(r.snrAvg)).append(" / ").append(f1(r.snrMax?.toDouble()))
             h.append(" dB</td><td>").append(r.levelAvg?.let { f1(it) + " dBFS" } ?: "-").append("</td></tr>")
         }
-        h.append("</table><p>").append(esc(trCount(total, N("{0} Resultat insgesamt"), N("{0} Resultate insgesamt"), total))).append("</p>")
-        results.forEachIndexed { i, r ->
-            h.append("<h2>").append(i + 1).append(". ").append(esc(stepName(r.step))).append(r.freq?.let { " · " + esc(formatFreq(it)) } ?: "").append("</h2>")
-            h.append("<p class=\"dim\">").append(esc("${timeText(r.start, "HH:mm:ss")} – ${timeText(r.end, "HH:mm:ss")}"))
-            if (r.clipMax > 0.001) h.append(" · ").append(esc(tr("Übersteuerung bis {0} %", f1(r.clipMax * 100))))
-            h.append("</p>")
-            if (r.summary.isNotBlank()) h.append("<p>").append(esc(r.summary)).append("</p>")
-            r.notes.forEach { h.append("<p class=\"note\">").append(esc(it)).append("</p>") }
-            if (r.items.isEmpty()) h.append("<p class=\"dim\">").append(esc(tr("Nichts empfangen"))).append("</p>")
-            else if (r.step.fn == Function.RTTY) r.items.values.forEach { h.append("<pre>").append(esc(it.text)).append("</pre>") }
-            else {
-                h.append("<table><tr><th>").append(esc(tr("Zeit"))).append("</th><th>").append(esc(tr("Inhalt"))).append("</th></tr>")
-                r.items.values.sortedBy { it.time }.take(5_000).forEach { item ->
-                    h.append("<tr><td class=\"t\">").append(timeText(item.time, "HH:mm:ss")).append("</td><td>").append(esc(item.text))
-                    item.image?.let { img -> embed(img)?.let { h.append("<br><img src=\"").append(it).append("\">") } }
-                    h.append("</td></tr>")
-                }
-                h.append("</table>")
-                if (r.items.size > 5_000) h.append("<p class=\"dim\">").append(esc(trCount(r.items.size - 5_000, N("… und {0} weiteres"), N("… und {0} weitere"), r.items.size - 5_000))).append("</p>")
-            }
-        }
-        h.append("</body></html>")
+        h.append("</table><p>").append(esc(trCount(total, N("{0} Resultat insgesamt"), N("{0} Resultate insgesamt"), total))).append("</p>\n")
         return h.toString()
+    }
+
+    /** One step of the report: its notes and what it received. */
+    private fun stepHtml(i: Int, r: StepResult): String {
+        val h = StringBuilder()
+        h.append("<h2>").append(i + 1).append(". ").append(esc(stepName(r.step))).append(r.freq?.let { " · " + esc(formatFreq(it)) } ?: "").append("</h2>")
+        h.append("<p class=\"dim\">").append(esc("${timeText(r.start, "HH:mm:ss")} – ${timeText(r.end, "HH:mm:ss")}"))
+        if (r.clipMax > 0.001) h.append(" · ").append(esc(tr("Übersteuerung bis {0} %", f1(r.clipMax * 100))))
+        h.append("</p>")
+        if (r.summary.isNotBlank()) h.append("<p>").append(esc(r.summary)).append("</p>")
+        r.notes.forEach { h.append("<p class=\"note\">").append(esc(it)).append("</p>") }
+        if (r.items.isEmpty()) h.append("<p class=\"dim\">").append(esc(tr("Nichts empfangen"))).append("</p>")
+        else if (r.step.fn == Function.RTTY) r.items.values.forEach { h.append("<pre>").append(esc(it.text)).append("</pre>") }
+        else {
+            h.append("<table><tr><th>").append(esc(tr("Zeit"))).append("</th><th>").append(esc(tr("Inhalt"))).append("</th></tr>")
+            r.items.values.sortedBy { it.time }.take(5_000).forEach { item ->
+                h.append("<tr><td class=\"t\">").append(timeText(item.time, "HH:mm:ss")).append("</td><td>").append(esc(item.text))
+                item.image?.let { img -> embed(img)?.let { h.append("<br><img src=\"").append(it).append("\">") } }
+                h.append("</td></tr>")
+            }
+            h.append("</table>")
+            if (r.items.size > 5_000) h.append("<p class=\"dim\">").append(esc(trCount(r.items.size - 5_000, N("… und {0} weiteres"), N("… und {0} weitere"), r.items.size - 5_000))).append("</p>")
+        }
+        return h.append("\n").toString()
     }
 
     private fun stepName(s: RecStep): String {
         val sat = s.sat?.let { c -> SATELLITES.firstOrNull { it.catalog == c } }
-        return sat?.name ?: (label(s.fn) + (if (s.fn == Function.RADIO) s.demod?.let { " " + it.label } ?: "" else ""))
+        // SSTV's NFM is "FM", as in the step dialog
+        val demod = s.demod?.let { if (s.fn == Function.SSTV && it == Demod.NFM) "FM" else it.label }
+        return sat?.name ?: (fnLabel(s) + (if (s.fn == Function.RADIO || s.fn == Function.SSTV) demod?.let { " $it" } ?: "" else ""))
     }
 
     private fun sourceText(): String = Radio.source.value.let { src ->
@@ -714,7 +868,7 @@ object AutoRecorder {
             val steps = JSONArray()
             p.steps.forEach { s ->
                 steps.put(JSONObject().put("fn", s.fn.name).put("min", s.minutes).apply {
-                    s.freq?.let { put("freq", it) }; s.demod?.let { put("demod", it.id) }; s.sat?.let { put("sat", it) }
+                    s.freq?.let { put("freq", it) }; s.demod?.let { put("demod", it.id) }; s.sat?.let { put("sat", it) }; s.mode?.let { put("mode", it) }
                 })
             }
             a.put(
@@ -738,6 +892,7 @@ object AutoRecorder {
                     RecStep(
                         fn, if (s.has("freq")) s.getLong("freq") else null, if (s.has("demod")) Demod.byId(s.getInt("demod")) else null,
                         s.optInt("min", 10).coerceIn(1, 24 * 60), if (s.has("sat")) s.getInt("sat") else null,
+                        if (s.has("mode")) s.getString("mode") else null,
                     )
                 }
                 RecPlan(

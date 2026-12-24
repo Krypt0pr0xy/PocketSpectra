@@ -57,11 +57,15 @@ import app.pocketspectra.i18n.tr
 import app.pocketspectra.i18n.trCount
 import app.pocketspectra.sat.SATELLITES
 import app.pocketspectra.sdr.AutoRecorder
+import app.pocketspectra.sdr.FT8_BANDS
+import app.pocketspectra.sdr.Ft8Mode
 import app.pocketspectra.sdr.Function
+import app.pocketspectra.sdr.Radio
 import app.pocketspectra.sdr.RecPlan
 import app.pocketspectra.sdr.RecReport
 import app.pocketspectra.sdr.RecStart
 import app.pocketspectra.sdr.RecStep
+import app.pocketspectra.sdr.VoiceMode
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -387,7 +391,11 @@ private fun PlanDialog(p: RecPlan, onDismiss: () -> Unit, onSaved: (String?) -> 
 private fun StepDialog(s: RecStep, onDismiss: () -> Unit, onDone: (RecStep) -> Unit) {
     var fn by remember { mutableStateOf(s.fn) }
     var mhz by remember { mutableStateOf((s.freq ?: AutoRecorder.defaultFreq(s.fn))?.let { mhzOf(it) } ?: "") }
-    var demod by remember { mutableStateOf(s.demod ?: Demod.WFM) }
+    var demod by remember { mutableStateOf(s.demod.takeIf { s.fn == Function.RADIO } ?: Demod.WFM) }
+    // the kind a decoder step runs with: as planned, for a new step what is set now
+    var voiceMode by remember { mutableStateOf(s.voiceMode ?: Radio.voiceMode.value) }
+    var ft8Mode by remember { mutableStateOf(s.ft8Mode ?: Radio.ft8Mode.value) }
+    var sstvDemod by remember { mutableStateOf(s.demod.takeIf { s.fn == Function.SSTV } ?: Radio.sstvDemod.value) }
     var minutes by remember { mutableStateOf(s.minutes.toString()) }
     var sat by remember { mutableStateOf(s.sat ?: SATELLITES.first { it.active }.catalog) }
     val freq = parseFrequency(mhz, 6)
@@ -428,6 +436,28 @@ private fun StepDialog(s: RecStep, onDismiss: () -> Unit, onDone: (RecStep) -> U
                         }
                     }
                 }
+                if (fn == Function.DIGIVOICE || fn == Function.FT8) {
+                    Text(tr("Modus"), color = TextDim, fontSize = Type.Caption)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (fn == Function.DIGIVOICE) VoiceMode.entries.forEach { m ->
+                            FilterChip(selected = voiceMode == m, onClick = { voiceMode = m }, label = { Text(m.label, fontSize = Type.Caption) })
+                        } else Ft8Mode.entries.forEach { m ->
+                            FilterChip(selected = ft8Mode == m, onClick = {
+                                // a band's frequency follows the kind, as in the FT8 screen
+                                FT8_BANDS.firstOrNull { it.freq(ft8Mode) == freq }?.freq(m)?.let { mhz = mhzOf(it) }
+                                ft8Mode = m
+                            }, label = { Text(m.label, fontSize = Type.Caption) })
+                        }
+                    }
+                }
+                if (fn == Function.SSTV) {
+                    Text(tr("Modulation"), color = TextDim, fontSize = Type.Caption)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(Demod.NFM, Demod.USB, Demod.LSB).forEach { d ->
+                            FilterChip(selected = sstvDemod == d, onClick = { sstvDemod = d }, label = { Text(if (d == Demod.NFM) "FM" else d.label, fontSize = Type.Caption) })
+                        }
+                    }
+                }
                 OutlinedTextField(
                     minutes, { minutes = it }, label = { Text(tr("Dauer (Minuten)")) }, singleLine = true, isError = min == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -444,8 +474,10 @@ private fun StepDialog(s: RecStep, onDismiss: () -> Unit, onDone: (RecStep) -> U
             TextButton(enabled = ok, onClick = {
                 onDone(
                     RecStep(
-                        fn, if (tunable) freq else null, if (fn == Function.RADIO) demod else null, min ?: 10,
+                        fn, if (tunable) freq else null,
+                        when (fn) { Function.RADIO -> demod; Function.SSTV -> sstvDemod; else -> null }, min ?: 10,
                         if (fn == Function.WXSAT) sat else null,
+                        when (fn) { Function.DIGIVOICE -> voiceMode.name; Function.FT8 -> ft8Mode.name; else -> null },
                     ),
                 )
             }) { Text(tr("Übernehmen")) }

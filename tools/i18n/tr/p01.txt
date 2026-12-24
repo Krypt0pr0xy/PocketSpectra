@@ -9,7 +9,7 @@ en POCSAG (Digital → Pager)
 es POCSAG (Digital → Pager)
 fr POCSAG (Numérique → Pager)
 pt POCSAG (Digital → Pager)
-zh POCSAG（数字 → Pager）
+zh POCSAG（数字 → 寻呼）
 #134
 en Business radio 70 cm
 es Radio profesional 70 cm
@@ -341,7 +341,12 @@ es Vuelos
 fr Vols
 pt Voos
 zh 航班
-#190 =
+#190
+en Pager
+es Pager
+fr Pager
+pt Pager
+zh 寻呼
 #191
 en Weather satellite
 es Satélite meteorológico

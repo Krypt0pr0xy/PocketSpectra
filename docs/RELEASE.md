@@ -103,6 +103,14 @@ Branch `apk` lag.
 5. Danach, wenn gewünscht: Testkanal mit `scripts/publish-apk.sh` (Ausgabe mit Updater).
 6. Google Play: dieselbe Version als App Bundle der Store-Ausgabe (`./gradlew bundleStoreRelease`).
    Nie die Ausgabe mit Updater hochladen.
+   Geprüft am 23.12.2026 mit 1.18.31: Der Befehl baut ohne Keystore ein unsigniertes Bundle
+   (`app/build/outputs/bundle/storeRelease/app-store-release.aab`, etwa 17 MB) mit den drei ABIs
+   und allen Decoder-Programmen (`librtl_433.so`, `libdump1090.so`, `libmultimon.so`,
+   `libmeteor_demod.so`, `libmeteor_decode.so`); das Manifest im Bundle trägt
+   `extractNativeLibs="true"`. **Nicht geprüft:** eine Installation aus dem Bundle
+   (`bundletool build-apks`, dann `install-apks`) und ob die Programme danach starten.
+   Die Texte unter `fastlane/metadata/android/` prüft `ListingLimitsTest` gegen die Grenzen der
+   Stores.
 
 ## Warum frisch aus dem Tag bauen
 

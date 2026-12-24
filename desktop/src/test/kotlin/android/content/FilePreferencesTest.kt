@@ -65,4 +65,21 @@ class FilePreferencesTest {
         FilePreferences(f).edit().putInt("a", 1).commit()
         assertEquals(listOf(f.name), f.parentFile.list()!!.toList())
     }
+
+    /** The result of the rename was ignored: commit() said true and the values counted as stored. */
+    @Test fun aFileThatCannotBeReplacedIsReportedAndWrittenLater() {
+        val f = file()
+        val p = FilePreferences(f, delayMs = 60_000)
+        // a folder with something in it where the settings file belongs: the rename fails
+        f.mkdirs()
+        val block = File(f, "x").apply { writeText("x") }
+        assertFalse(p.edit().putInt("a", 1).commit())
+        assertEquals(0, p.writes)
+        assertEquals(1, p.getInt("a", 0), "the value stays for the running program")
+        assertTrue(f.parentFile.listFiles()!!.none { it.name.endsWith(".tmp") }, "no temporary file left")
+        block.delete(); f.delete()
+        p.flush()
+        assertEquals(1, p.writes)
+        assertEquals(1, FilePreferences(f).getInt("a", 0))
+    }
 }

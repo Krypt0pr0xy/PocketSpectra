@@ -50,6 +50,7 @@ import app.pocketspectra.data.memoriesToJson
 import app.pocketspectra.sat.SatelliteStore
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -229,6 +230,14 @@ data class TunerFilter(val state: Int, val widthHz: Int, val lowestCentreHz: Int
     fun deadAt(centerHz: Long, directSampling: Boolean): Boolean =
         lowestCentreHz > 0 && centerHz in 1 until lowestCentreHz && !(directSampling && centerHz < 24_000_000)
 }
+
+/**
+ * What the screen says when the stick may not be used. Android asked the user ([asks]); on Linux
+ * nobody was asked: the udev rule of the package has not taken effect for this stick or this session.
+ */
+internal fun usbDeniedText(asks: Boolean): String =
+    if (asks) tr("USB-Zugriff wurde verweigert")
+    else tr("Kein Zugriff auf den Stick. Stick neu einstecken; hilft das nicht, das Paket neu installieren. Ohne Desktop-Sitzung (SSH): das Konto in die Gruppe plugdev aufnehmen.")
 
 /**
  * The engine's list of interference lines, five values per line: [hz, width Hz, level dBFS,
@@ -746,7 +755,7 @@ object Radio : UsbConnector.Listener {
         pendingDabScan = false
         if (_function.value == Function.IDLE) {
             abandonFocus()  // kept through the reconnect for what would be resumed: nothing was
-            stopRxService()
+            if (!programRuns()) stopRxService()
             scheduleNetPark()
         }
     }
@@ -910,7 +919,7 @@ object Radio : UsbConnector.Listener {
         pendingDabScan = false
         if (_function.value == Function.IDLE) {
             abandonFocus()
-            stopRxService()
+            if (!programRuns()) stopRxService()
         }
         RadioService.refresh(app)
     }
@@ -922,7 +931,7 @@ object Radio : UsbConnector.Listener {
             connect()
         } else {
             recoverJob?.cancel()
-            _device.value = DeviceState.Error(tr("USB-Zugriff wurde verweigert"))
+            _device.value = DeviceState.Error(usbDeniedText(UsbConnector.ASKS))
             leaveReconnect()
         }
     }
@@ -1487,7 +1496,7 @@ object Radio : UsbConnector.Listener {
             _playsSound.value = false
             if (!keepService) {
                 abandonFocus()
-                stopRxService()
+                if (!programRuns()) stopRxService()
                 scheduleNetPark()
             }
         } else {
@@ -1520,6 +1529,18 @@ object Radio : UsbConnector.Listener {
     private fun stopRxService() {
         serviceWanted = false
         app.stopService(Intent(app, RadioService::class.java))
+    }
+
+    /**
+     * A running Auto-Recorder program keeps the service between its steps (after a DAB+ search,
+     * a reconnect that gave up, the stop before the satellite pictures): the next step's start
+     * would come from the background, and Android 12+ refuses to start the service from there.
+     */
+    private fun programRuns() = AutoRecorder.live.value != null
+
+    /** The end of an Auto-Recorder program: the service it kept goes, unless something still receives or connects. */
+    internal fun programEnded() {
+        if (_function.value == Function.IDLE && recoverJob?.isActive != true && pendingFunction == null) stopRxService()
     }
 
     /**
@@ -2346,9 +2367,12 @@ object Radio : UsbConnector.Listener {
 
     /**
      * Developer view: reads the input level when no gain control does (a fixed gain or the
-     * stick's AGC); while the app's control runs it publishes what it measured itself.
+     * stick's AGC); while the app's control runs it publishes what it measured itself. Under the
+     * control's lock: taking the level empties it, so a poll (developer view, the command line's
+     * status thread) that looked just before the control started would take the control's first
+     * reading away.
      */
-    fun pollInputLevel() {
+    fun pollInputLevel(): Unit = synchronized(autoGainLock) {
         if (!Engine.loaded || autoGain != null) return
         val l = Engine.takeLevel()
         if (l.size >= 3 && l[2] > 0) _inputLevel.value = l
@@ -2917,9 +2941,11 @@ object Radio : UsbConnector.Listener {
      * is stored for this stick and used at once. About five minutes; [cancelFactoryCal] stops it
      * (nothing stored). A function started meanwhile ends it first.
      */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)  // CoroutineStart.ATOMIC
     fun startFactoryCal() {
         if (factoryJob?.isActive == true || factoryCalBlocked() != null) return
         stop()
+        cancelFactoryCal(wait = true)  // a run that "Stopp" ended just now: its clean-up first
         val key = deviceKey ?: return
         val gains = (_device.value as? DeviceState.Connected)?.gains.orEmpty()
         _factoryCalState.value = FactoryCalState(running = true)
@@ -2928,11 +2954,15 @@ object Radio : UsbConnector.Listener {
         // sleeps when the screen locks, and the steps time out
         startRxService()
         RadioService.refresh(app)
-        factoryJob = scope.launch(Dispatchers.IO) {
+        // ATOMIC: the block below runs even when it is cancelled before it got a thread, so its
+        // finally always ends what was set up here (state, service)
+        factoryJob = scope.launch(Dispatchers.IO, CoroutineStart.ATOMIC) {
             var error: String? = null
             var done = false
             var missed = 0  // steps that did not finish in time
             try {
+                // cancelled before it got a thread (ATOMIC still runs it): set nothing up, only the finally below
+                ensureActive()
                 // the old table must not steer or notch what is measured now
                 Engine.spurFactorySet(DoubleArray(0))
                 Engine.setFactoryTable(DoubleArray(0), DoubleArray(0))
@@ -2970,9 +3000,10 @@ object Radio : UsbConnector.Listener {
                         if (deviceKey == key) loadFactoryCal()
                     }
                     if (error != null) AppLog.w("Werksabgleich: $error")
-                    _factoryCalState.value = FactoryCalState(running = false, progress = if (done) 1f else 0f, error = error)
                     // a function that ended the run waits for this (cancelFactoryCal) and starts the service again itself
                     if (_function.value == Function.IDLE) stopRxService()
+                    // last: whoever sees the run ended finds it cleaned up
+                    _factoryCalState.value = FactoryCalState(running = false, progress = if (done) 1f else 0f, error = error)
                 }
             }
         }
@@ -2981,7 +3012,8 @@ object Radio : UsbConnector.Listener {
     /** Stops a running factory calibration; nothing is stored. [wait]: returns once the stick is free. */
     fun cancelFactoryCal(wait: Boolean = false) {
         val j = factoryJob ?: return
-        if (!j.isActive) return
+        // also one cancelled before (by "Stopp") whose clean-up still runs: [wait] waits for that too
+        if (j.isCompleted) return
         j.cancel()
         if (wait) kotlinx.coroutines.runBlocking { j.join() }
     }

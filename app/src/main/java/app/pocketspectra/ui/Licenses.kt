@@ -46,7 +46,7 @@ import app.pocketspectra.data.LicensedComponent
 import app.pocketspectra.data.Licenses
 import app.pocketspectra.i18n.tr
 
-// "Lizenzen": every component in the APK with its licence, copyright lines and notices, the full
+// "Lizenzen": every component in the APK or the Linux package with its licence, copyright lines and notices, the full
 // licence texts and where the source code is. The list is assets/licenses.json; the licence texts
 // (repository folder LICENSES/) and the notices are assets too. Names, copyright lines and licence
 // texts are shown as they are, in no language but their own.

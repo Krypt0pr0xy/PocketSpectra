@@ -166,7 +166,7 @@ en Stop playback
 es Detener reproducción
 fr Arrêter la lecture
 pt Parar reprodução
-zh 停止回放
+zh 停止播放
 #759
 en Play
 es Reproducir
@@ -310,8 +310,8 @@ zh 轨道数据
 en %.1f days old
 es de hace %.1f días
 fr vieilles de %.1f jours
-pt de %.1f dias atrás
-zh 已 %.1f 天
+pt com %.1f dias
+zh %.1f 天前的数据
 #784
 en  · updated 
 es  · actualizado 
@@ -551,7 +551,7 @@ en No memory channels with a scan tick. Store channels first.
 es No hay canales de memoria marcados para escanear. Guarda canales primero.
 fr Aucun canal mémoire coché pour le balayage. Enregistrez d’abord des canaux.
 pt Nenhum canal de memória marcado para varredura. Salve canais primeiro.
-zh 没有勾选参与扫描的存储频道。请先保存频道。
+zh 没有勾选参与扫描的存储信道。请先保存信道。
 #826
 en {0} in {1} steps
 es {0} en pasos de {1}
@@ -590,8 +590,8 @@ pt Manual
 zh 手动
 #832
 en Hang time
-es Espera
-fr Temporisation
+es Retardo
+fr Maintien
 pt Espera
 zh 延时
 #833
@@ -663,8 +663,8 @@ zh 干扰载波（未调制）· 已屏蔽
 #844
 en {0}× · last {1} · max. {2} dB · {3}
 es {0}× · último {1} · máx. {2} dB · {3}
-fr {0}× · dernier {1} · max. {2} dB · {3}
-pt {0}× · último {1} · máx. {2} dB · {3}
+fr {0}× · vu à {1} · max. {2} dB · {3}
+pt {0}× · última vez {1} · máx. {2} dB · {3}
 zh {0}× · 最近 {1} · 最大 {2} dB · {3}
 #845
 en Unlock
@@ -707,7 +707,7 @@ zh 释放
 en Hold
 es Retener
 fr Maintenir
-pt Reter
+pt Manter
 zh 保持
 #853
 en Lock out
@@ -738,7 +738,7 @@ en Recommended to start with
 es Recomendada para empezar
 fr Recommandé pour commencer
 pt Recomendado para começar
-zh 建议初次使用
+zh 推荐初次使用时选择
 #858
 en Too much gain overloads (many ghost signals), too little makes weak stations inaudible.
 es Demasiada ganancia satura (muchas señales fantasma), poca hace inaudibles las emisoras débiles.

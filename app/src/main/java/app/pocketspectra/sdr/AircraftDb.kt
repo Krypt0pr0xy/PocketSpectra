@@ -225,9 +225,14 @@ class AircraftDb(private val ctx: Context, private val scope: CoroutineScope) {
  */
 internal fun photoUrlOk(url: String): String? {
     val u = runCatching { java.net.URI(url) }.getOrNull() ?: return null
-    val host = u.host?.lowercase() ?: return null
+    return url.takeIf { photoHostOk(u.scheme, u.host) }
+}
+
+/** Whether [scheme] and [host] are https on one of the photo hosts [photoUrlOk] accepts. */
+internal fun photoHostOk(scheme: String?, host: String?): Boolean {
+    val h = host?.lowercase() ?: return false
     val known = listOf("airport-data.com", "adsbdb.com", "planespotters.net", "plnspttrs.net")
-    return url.takeIf { u.scheme == "https" && known.any { host == it || host.endsWith(".$it") } }
+    return scheme == "https" && known.any { h == it || h.endsWith(".$it") }
 }
 
 /** The stored planespotters answer as photo fields; null without a usable photo. Photo page only on planespotters.net. */

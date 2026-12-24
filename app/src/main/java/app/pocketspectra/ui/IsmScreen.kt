@@ -249,11 +249,14 @@ fun IsmSpectrum() {
     val fn by Radio.function.collectAsState()
     val freq by Radio.ismFreq.collectAsState()
     val analyze by Radio.ismAnalyze.collectAsState()
+    val (zoom, onZoom) = rememberPinchZoom(1f)  // only the view: the decoder keeps the whole band
     SpectrumWaterfall(
         modifier = Modifier.fillMaxWidth().height(if (analyze) 150.dp else 120.dp),
         active = fn == Function.ISM,
         centerHz = freq,
         spanHz = 250_000,
         markerHz = null,
+        zoom = zoom,
+        onZoom = onZoom,
     )
 }

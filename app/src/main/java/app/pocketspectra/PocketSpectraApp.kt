@@ -3,9 +3,15 @@ package app.pocketspectra
 
 import android.app.Application
 import app.pocketspectra.sdr.Radio
+import coil.ImageLoader
+import coil.ImageLoaderFactory
+import okhttp3.OkHttpClient
+
+/** The edition this is: selects the components of assets/licenses.json (the Linux edition has its own value). */
+const val PLATFORM = "android"
 
 /** Application: sets up crash handling, the log, offline maps and the [app.pocketspectra.sdr.Radio] controller before any screen opens. */
-class PocketSpectraApp : Application() {
+class PocketSpectraApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         Diagnostics.install(this)
@@ -21,4 +27,29 @@ class PocketSpectraApp : Application() {
         ReportView.impl = AndroidReportView
         app.pocketspectra.sdr.AutoRecorder.load()
     }
+
+    /**
+     * Coil's loader for the aircraft photos: names the app like the other requests, not OkHttp's
+     * default agent, and goes only to known photo hosts ([photoHostGuard], also after a redirect).
+     */
+    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
+        .okHttpClient { appHttpClient().newBuilder().addNetworkInterceptor(photoHostGuard).build() }
+        .build()
+}
+
+/** OkHttp client that sends the identifier "PocketSpectra-Android" instead of OkHttp's own agent. */
+internal fun appHttpClient(): OkHttpClient = OkHttpClient.Builder()
+    .addNetworkInterceptor { chain -> chain.proceed(chain.request().newBuilder().header("User-Agent", "PocketSpectra-Android").build()) }
+    .build()
+
+/**
+ * Every request the image loader sends, also one a redirect leads to, goes only to an address
+ * [app.pocketspectra.sdr.photoHostOk] accepts (https, a known photo host): one of those hosts cannot
+ * send the app on to another host. Scheme and host are OkHttp's own (parsed already): an address
+ * OkHttp sends but java.net.URI would refuse (a "|" in the query) is not turned away.
+ */
+internal val photoHostGuard = okhttp3.Interceptor { chain ->
+    val url = chain.request().url
+    if (!app.pocketspectra.sdr.photoHostOk(url.scheme, url.host)) throw java.io.IOException("Foto: Adresse nicht zugelassen (${url.host})")
+    chain.proceed(chain.request())
 }

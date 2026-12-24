@@ -26,5 +26,5 @@ zh 飞机应答机（ADS-B 页）
 en Mutes weak or noisy stations, e.g. while tuning. FM broadcast keeps its own value.
 es Silencia emisoras débiles o con ruido, p. ej. al sintonizar. FM tiene su propio valor.
 fr Coupe les stations faibles ou bruitées, p. ex. en changeant de fréquence. La FM garde sa propre valeur.
-pt Silencia emissoras fracas ou com ruído, p. ex. ao sintonizar. FM tem seu próprio valor.
+pt Silencia estações fracas ou com ruído, por ex. ao sintonizar. FM tem seu próprio valor.
 zh 静音弱台或噪声大的电台，例如调台时。调频广播有单独的设置值。

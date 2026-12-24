@@ -7184,6 +7184,62 @@
 "sdr/Scanner.kt:458"
 ],
 [
+"Kein Zugriff auf den Stick. Stick neu einstecken; hilft das nicht, das Paket neu installieren. Ohne Desktop-Sitzung (SSH): das Konto in die Gruppe plugdev aufnehmen.",
+"sdr/Radio.kt:239"
+],
+[
+"Pocket Spectra läuft bereits. Bitte das offene Fenster verwenden.",
+"data/Prefs.kt:437"
+],
+[
+"Unter Linux zeichnet die Karte keine Offline-Karten. Geladene Karten kannst du hier löschen.",
+"ui/OfflineMapsSheet.kt:69"
+],
+[
+"Pocket Spectra ist am {0} abgestürzt.",
+"Diagnostics.kt:75"
+],
+[
+"Pocket Spectra hat am {0} nicht mehr reagiert.",
+"Diagnostics.kt:76"
+],
+[
+"Unterbrochen: die App wurde beendet",
+"sdr/AutoRecorder.kt:771"
+],
+[
+"Radar: Flugzeuge mit Position: {0}",
+"ui/AdsbScreen.kt:232"
+],
+[
+"Radar: Flugzeuge mit Position: {0}, das nächste {1} km entfernt",
+"ui/AdsbScreen.kt:233"
+],
+[
+"{0} höher",
+"ui/FrequencyInput.kt:128"
+],
+[
+"{0} tiefer",
+"ui/FrequencyInput.kt:129"
+],
+[
+"Frequenzverlauf des Signals über die Zeit",
+"ui/SignalAnalysis.kt:172"
+],
+[
+"Hüllkurve des Signals über die Zeit",
+"ui/SignalAnalysis.kt:172"
+],
+[
+"Spektrum und Wasserfall, {0} bis {1}",
+"ui/Spectrum.kt:236"
+],
+[
+"Angehalten: Es wird weiter empfangen, der neue Text erscheint, sobald du ▶ antippst.",
+"ui/RttyScreen.kt:148"
+],
+[
 "Rahmen||Einzahl",
 "sdr/AutoRecorder.kt:587"
 ],
