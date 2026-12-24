@@ -46,7 +46,9 @@ public:
     // Any rate the engine asks for whose multiple hackrf::factor() allows; the HackRF runs at
     // hackrf::hwRate(rate), libhackrf sets the baseband filter with it.
     int setSampleRate(uint32_t rate) override;
-    int resetBuffer() override { return 0; }
+    // Engine::startStream() calls it before each new reader: a cancel() left over from stopping the
+    // stream before (the engine repeats it until the reader has gone) must not end the new one at once.
+    int resetBuffer() override;
     // Starts receiving and blocks until cancel(), or until the device stops (pulled out: kNoDevice).
     // The samples come in libhackrf's transfers (256 kB at the HackRF's rate); bufLen does not apply.
     int readAsync(SampleCallback cb, void* ctx, uint32_t bufLen) override;

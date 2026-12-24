@@ -754,6 +754,10 @@ static void hackRfTest(Engine& e) {
     e.setAnalogNarrow(false, true);
     e.setMode(Mode::Dab);
     CHECK(fakehrf::rate == 4096000.0, "HackRF DAB+: 2.048 MS/s from %.0f", fakehrf::rate.load());
+    // after several mode changes (the engine repeats its cancel until the reader has gone) the stream runs
+    std::this_thread::sleep_for(milliseconds(400));
+    const int msDab = e.msSinceData();
+    CHECK(msDab >= 0 && msDab < 300, "HackRF: samples arrive after the mode changes (%d ms since the last)", msDab);
     // DECT band occupancy: its rate, the window after a retune, bursts counted, no raw recording
     const bool recBefore = e.recordIq("/tmp/engine_test_dect.cu8");
     fakehrf::set({{864000, 25, 0, 368e-6, 0.01}}, 1.0);  // carrier 2 of window 1: one burst a frame
