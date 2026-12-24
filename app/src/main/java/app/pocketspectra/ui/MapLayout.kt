@@ -16,7 +16,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -29,16 +37,47 @@ internal fun mapWide(): Boolean = LocalConfiguration.current.let { it.screenWidt
 /**
  * For what stands above a map in a column (a hint card): it takes at most the height that leaves
  * [room] to the map below. With large font on a narrow phone a long card left the map about as
- * high as its sheet's closed part, and the map's buttons lay under the sheet.
+ * high as its sheet's closed part, and the map's buttons lay under the sheet. It is not cut below
+ * its smallest height (its min. intrinsic height: a card that squeezes its text with [Squeezable]
+ * keeps its title and answers); for that the map may shrink to [least], and where not even that
+ * fits (a phone held sideways) the card is left out.
  */
-internal fun Modifier.leaveRoomBelow(room: Dp): Modifier = layout { measurable, constraints ->
-    val max = if (constraints.hasBoundedHeight) (constraints.maxHeight - room.roundToPx()).coerceAtLeast(0) else constraints.maxHeight
+internal fun Modifier.leaveRoomBelow(room: Dp, least: Dp = room): Modifier = layout { measurable, constraints ->
+    if (!constraints.hasBoundedHeight) {
+        val p = measurable.measure(constraints)
+        return@layout layout(p.width, p.height) { p.place(0, 0) }
+    }
+    val floor = measurable.minIntrinsicHeight(constraints.maxWidth)
+    if (floor > constraints.maxHeight - least.roundToPx()) return@layout layout(constraints.minWidth, 0) {}
+    val max = (constraints.maxHeight - room.roundToPx()).coerceAtLeast(floor)
     val p = measurable.measure(constraints.copy(minHeight = minOf(constraints.minHeight, max), maxHeight = max))
     layout(p.width, p.height) { p.place(0, 0) }
 }
 
+/**
+ * [content] that a column may squeeze down to nothing (give it a weight with fill = false and let
+ * the content scroll): it adds nothing to the column's smallest height, which [leaveRoomBelow] keeps.
+ */
+@Composable
+internal fun Squeezable(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier, object : MeasurePolicy {
+        override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+            val p = measurables.map { it.measure(constraints) }
+            return layout(
+                (p.maxOfOrNull { it.width } ?: 0).coerceIn(constraints.minWidth, constraints.maxWidth),
+                (p.maxOfOrNull { it.height } ?: 0).coerceIn(constraints.minHeight, constraints.maxHeight),
+            ) { p.forEach { it.place(0, 0) } }
+        }
+
+        override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = 0
+    })
+}
+
 /** Height of the map above its closed sheet that keeps the buttons in its corners free. */
 internal val MapMinHeight = 120.dp
+
+/** Height of the map above its closed sheet that still shows its "Karten" button (top right). */
+internal val MapLeastHeight = 56.dp
 
 /**
  * A map with its list (ADS-B, APRS). Narrow: the list in a sheet over the map that is pulled up

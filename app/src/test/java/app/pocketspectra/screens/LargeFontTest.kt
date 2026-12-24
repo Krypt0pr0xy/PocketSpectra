@@ -10,7 +10,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.toSize
 import androidx.test.core.app.ApplicationProvider
@@ -18,6 +17,7 @@ import app.pocketspectra.sdr.DeviceState
 import app.pocketspectra.sdr.Function
 import app.pocketspectra.sdr.Radio
 import app.pocketspectra.ui.PocketSpectraTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -75,25 +75,57 @@ class LargeFontTest {
 
     private fun laidOut(text: String) = compose.onAllNodesWithText(text).onFirst().fetchSemanticsNode().laidOut
 
-    /** The map keeps at least 100 dp between the question and its closed sheet, with "Karten" on it; the answers can be reached. */
-    private fun mapButtonAboveTheSheet(fontScale: Float) {
+    /** Opens the ADS-B map with the online lookup question not answered yet. */
+    private fun showMap(fontScale: Float) {
         Radio.prefs.lastTab = 3
         Radio.prefs.adsbView = 0
-        // not answered yet: the question stands above the map
         ApplicationProvider.getApplicationContext<android.content.Context>().getSharedPreferences("pocketspectra", android.content.Context.MODE_PRIVATE).edit().remove("adsbOnline").commit()
         show(fontScale) { app.pocketspectra.App() }
+    }
+
+    /**
+     * The question's title and both answers: true when all are whole on the screen, false when the
+     * card is left out; a card cut short (some of them clipped) fails.
+     */
+    private fun questionShown(): Boolean {
+        val parts = listOf("Flugzeugdetails online nachschlagen?", "Nicht jetzt", "Einschalten").map { text ->
+            // shown: whole on the screen; left out: not there or not laid out (a card cut to a strip still lays them out)
+            text to compose.onAllNodesWithText(text).fetchSemanticsNodes().firstOrNull()?.let { it.boundsInRoot.height to it.size.height.toFloat() }
+        }
+        val whole = parts.all { (_, h) -> h != null && h.second > 10f && h.first >= h.second - 1f }
+        val out = parts.all { (_, h) -> h == null || h.second == 0f }
+        assertTrue("question cut short: $parts", whole || out)
+        return whole
+    }
+
+    /**
+     * The map keeps "Karten" above its closed sheet; the question is whole (title and answers, its
+     * text scrolls between them) with at least 56 dp of map below it, or left out where it does not
+     * fit beside the map. [shown]: whether it must be shown.
+     */
+    private fun mapButtonAboveTheSheet(fontScale: Float, shown: Boolean? = null) {
+        showMap(fontScale)
         val d = compose.density.density
         val maps = laidOut("Karten")
         val sheet = laidOut("Empfang starten, um Flugzeuge zu sehen")
         assertTrue("\"Karten\" $maps under the sheet (from ${sheet.top})", maps.height > 10f && maps.bottom <= sheet.top)
-        compose.onAllNodesWithText("Einschalten").onFirst().performScrollTo()
-        frames()
-        val answer = compose.onAllNodesWithText("Einschalten").onFirst().fetchSemanticsNode().boundsInRoot
-        assertTrue("answer of the question not on the card: $answer", answer.height > 10f && answer.bottom <= maps.top)
-        assertTrue("map only ${(sheet.top - answer.bottom) / d} dp high", sheet.top - answer.bottom >= 100 * d)
+        val whole = questionShown()
+        shown?.let { assertEquals("question shown", it, whole) }
+        if (whole) {
+            val answer = compose.onAllNodesWithText("Einschalten").onFirst().fetchSemanticsNode().boundsInRoot
+            assertTrue("answer of the question below \"Karten\": $answer", answer.bottom <= maps.top)
+            assertTrue("map only ${(sheet.top - answer.bottom) / d} dp high", sheet.top - answer.bottom >= 56 * d)
+        }
     }
 
-    @Test fun adsbMapAt130Percent() = mapButtonAboveTheSheet(1.3f)
+    /** A phone held sideways: no room for the question beside the map; before, it was cut to a strip of a few dp. */
+    @Test @Config(qualifiers = "w780dp-h360dp") fun adsbQuestionOnAPhoneSidewaysAt100Percent() { showMap(1f); questionShown() }
+
+    @Test @Config(qualifiers = "w780dp-h360dp") fun adsbQuestionOnAPhoneSidewaysAt130Percent() { showMap(1.3f); questionShown() }
+
+    @Test @Config(qualifiers = "w640dp-h360dp") fun adsbQuestionOnASmallPhoneSideways() { showMap(1f); questionShown() }
+
+    @Test fun adsbMapAt130Percent() = mapButtonAboveTheSheet(1.3f, shown = true)
 
     @Test fun adsbMapAt200Percent() = mapButtonAboveTheSheet(2f)
 

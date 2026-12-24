@@ -147,10 +147,11 @@ fun AdsbScreen() {
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
         )
         error?.let { Text(it, color = Bad, modifier = Modifier.padding(horizontal = 16.dp)) }
-        // above the map the card leaves the map its closed sheet and room for its buttons; the card scrolls then
+        // above the map the card leaves the map its closed sheet and room for its buttons: its text
+        // scrolls then, and where not even its question and answers fit (sideways) it waits for the portrait view
         if (!chosen) OnlineLookupHint(
             onEnable = { setOnline(true) }, onDismiss = { setOnline(false) },
-            modifier = if (view == 0 && !mapWide()) Modifier.leaveRoomBelow(adsbSheetPeek(sel != null) + MapMinHeight) else Modifier,
+            modifier = if (view == 0 && !mapWide()) Modifier.leaveRoomBelow(adsbSheetPeek(sel != null) + MapMinHeight, least = adsbSheetPeek(sel != null) + MapLeastHeight) else Modifier,
         )
 
         if (view == 0) {
@@ -412,13 +413,16 @@ private fun AircraftSummary(a: Aircraft, route: app.pocketspectra.sdr.RouteInfo?
 @Composable
 private fun OnlineLookupHint(onEnable: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
-        // scrolls when the card is cut short (leaveRoomBelow), down to the two answers
-        Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 10.dp)) {
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp)) {
             Text(tr("Flugzeugdetails online nachschlagen?"), fontSize = Type.Body, fontWeight = FontWeight.SemiBold)
-            Text(
-                tr("Aus: nur, was die Flugzeuge senden. An: ICAO-Adresse und Rufzeichen gehen an adsbdb.com für Typ, Kennzeichen, Route und Foto; hat adsbdb kein Foto, geht die ICAO-Adresse an planespotters.net. Später: Radar → „Fotos & Details online“."),
-                color = TextDim, fontSize = Type.Hint,
-            )
+            // when the card is cut short (leaveRoomBelow) the text scrolls; the question and the answers stay
+            Squeezable(Modifier.weight(1f, fill = false)) {
+                Text(
+                    tr("Aus: nur, was die Flugzeuge senden. An: ICAO-Adresse und Rufzeichen gehen an adsbdb.com für Typ, Kennzeichen, Route und Foto; hat adsbdb kein Foto, geht die ICAO-Adresse an planespotters.net. Später: Radar → „Fotos & Details online“."),
+                    color = TextDim, fontSize = Type.Hint,
+                    modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                )
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 androidx.compose.material3.TextButton(onClick = onDismiss) { Text(tr("Nicht jetzt")) }
                 androidx.compose.material3.TextButton(onClick = onEnable) { Text(tr("Einschalten")) }
