@@ -95,7 +95,8 @@ std::string field(const std::string& in, const char* seps) {
 }
 }  // namespace
 static Engine& E() { return Engine::get(); }
-static void voiceRetuned(int64_t hz);  // below, with the voice decoders kept in this file
+// below (inside extern "C"), with the voice decoders kept in this file
+extern "C" { static void voiceRetuned(int64_t hz); }
 // A reset of one of them (switched on, from the UI thread) against the retune notice (under the
 // receiver's lock, which the reset does not hold)
 static std::mutex voiceRetuneMtx;
