@@ -4,7 +4,9 @@ package app.pocketspectra.sdr
 import app.pocketspectra.AppLog
 import app.pocketspectra.data.Demod
 import app.pocketspectra.data.formatFreq
+import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
 import app.pocketspectra.sat.Observer
 import app.pocketspectra.sat.Pass
 import app.pocketspectra.sat.SATELLITES
@@ -679,7 +681,7 @@ object AutoRecorder {
         is Ax25Frame -> item.tnc2() ?: "${item.source}>${item.dest}: ${item.text}"
         is Sonde -> listOfNotNull(item.type, item.serial.ifEmpty { null }, item.altM?.let { "${it.toInt()} m" },
             if (item.lat != null && item.lon != null) String.format(Locale.ROOT, "%.4f, %.4f", item.lat, item.lon) else null,
-            item.climb?.let { "${f1(it)} m/s" }, item.distanceKm?.let { "${f1(it)} km" }, "${item.frames} " + tr("Rahmen")).joinToString(" · ")
+            item.climb?.let { "${f1(it)} m/s" }, item.distanceKm?.let { "${f1(it)} km" }, app.pocketspectra.data.countOf(item.frames, tr("Rahmen||Einzahl"), tr("Rahmen"))).joinToString(" · ")
         is Vdl2Message -> listOf("${item.src} → ${item.dst}", item.registration, item.flight, item.label).filter { it.isNotBlank() }.joinToString(" · ") +
             (if (item.text.isNotBlank()) ": " + item.text else "")
         is AcarsMessage -> listOfNotNull(item.registration.ifBlank { null }, item.flight?.ifBlank { null }, item.label.ifBlank { null }).joinToString(" · ") +
@@ -813,7 +815,7 @@ object AutoRecorder {
             h.append("</td><td>").append(r.count).append("</td><td>").append(f1(r.snrAvg)).append(" / ").append(f1(r.snrMax?.toDouble()))
             h.append(" dB</td><td>").append(r.levelAvg?.let { f1(it) + " dBFS" } ?: "-").append("</td></tr>")
         }
-        h.append("</table><p>").append(esc(tr("{0} Resultate insgesamt", total))).append("</p>\n")
+        h.append("</table><p>").append(esc(trCount(total, N("{0} Resultat insgesamt"), N("{0} Resultate insgesamt"), total))).append("</p>\n")
         return h.toString()
     }
 
@@ -836,7 +838,7 @@ object AutoRecorder {
                 h.append("</td></tr>")
             }
             h.append("</table>")
-            if (r.items.size > 5_000) h.append("<p class=\"dim\">").append(esc(tr("… und {0} weitere", r.items.size - 5_000))).append("</p>")
+            if (r.items.size > 5_000) h.append("<p class=\"dim\">").append(esc(trCount(r.items.size - 5_000, N("… und {0} weiteres"), N("… und {0} weitere"), r.items.size - 5_000))).append("</p>")
         }
         return h.append("\n").toString()
     }

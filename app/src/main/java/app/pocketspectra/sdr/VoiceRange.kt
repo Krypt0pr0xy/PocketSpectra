@@ -3,7 +3,9 @@ package app.pocketspectra.sdr
 
 import app.pocketspectra.data.countOf
 import app.pocketspectra.data.formatMhz
+import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
 
 /**
  * A range of the user's own for the DMR/dPMR/M17/D-STAR/YSF channel search: channels from [from]
@@ -71,7 +73,8 @@ data class VoiceRange(val from: Long, val to: Long, val raster: Int) {
         fun summary(r: VoiceRange, network: Boolean): String {
             val n = count(r.from, r.to, r.raster).toInt()
             val s = String.format(app.pocketspectra.i18n.I18n.locale, "%.1f", passMs(r, network) / 1000.0)
-            return tr("{0} · {1} Stick-Fenster · Durchlauf ohne Funde ca. {2} s", countOf(n, tr("Kanal"), tr("Kanäle")), windows(r), s)
+            val w = windows(r)
+            return trCount(w, N("{0} · {1} Stick-Fenster · Durchlauf ohne Funde ca. {2} s||Einzahl"), N("{0} · {1} Stick-Fenster · Durchlauf ohne Funde ca. {2} s"), countOf(n, tr("Kanal"), tr("Kanäle")), w, s)
         }
     }
 }

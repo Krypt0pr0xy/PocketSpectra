@@ -96,11 +96,16 @@ std::string field(const std::string& in, const char* seps) {
 }
 }  // namespace
 static Engine& E() { return Engine::get(); }
+static void voiceRetuned(int64_t hz);  // below, with the voice decoders kept in this file
+// A reset of one of them (switched on, from the UI thread) against the retune notice (under the
+// receiver's lock, which the reset does not hold)
+static std::mutex voiceRetuneMtx;
 
 extern "C" {
 
 JNIEXPORT jint JNI_OnLoad(JavaVM*, void*) {
     signal(SIGPIPE, SIG_IGN);  // writing to a closed rtl_433 pipe must not kill the app
+    E().analog.setRetuneSink(voiceRetuned);
     return JNI_VERSION_1_6;
 }
 
@@ -265,10 +270,10 @@ static YsfDecoder ysfRx;
 JNIEXPORT void JNICALL FN(setSignallingDecoder)(JNIEnv*, jobject, jint which) {  // 0 off, 1 D-STAR, 2 System Fusion
     E().analog.setSignallingSink(nullptr);  // waits for a feed() in progress
     if (which == 1) {
-        dstarRx.reset();
+        { std::lock_guard<std::mutex> l(voiceRetuneMtx); dstarRx.reset(); }
         E().analog.setSignallingSink([](const float* x, size_t n) { dstarRx.feed(x, n); });
     } else if (which == 2) {
-        ysfRx.reset();
+        { std::lock_guard<std::mutex> l(voiceRetuneMtx); ysfRx.reset(); }
         E().analog.setSignallingSink([](const float* x, size_t n) { ysfRx.feed(x, n); });
     }
 }
@@ -455,10 +460,18 @@ JNIEXPORT jbyteArray JNICALL FN(iridiumPoll)(JNIEnv* env, jobject) {
 // speech goes to the same output as DMR's (voicePcm, then level, 48 kHz and playout buffer)
 static M17Decoder m17Rx;
 static M17Voice m17Voice;  // used only on the processing thread, inside the sink
+// Every frequency change of the receiver (AnalogRx::voiceRetuned, under its lock): the decoders
+// kept here end a call when it is another channel, as the ones inside AnalogRx do
+static void voiceRetuned(int64_t hz) {
+    std::lock_guard<std::mutex> l(voiceRetuneMtx);
+    dstarRx.retuned(hz);
+    ysfRx.retuned(hz);
+    m17Rx.retuned(hz);
+}
 JNIEXPORT void JNICALL FN(setM17Decoder)(JNIEnv*, jobject, jboolean on) {
     E().analog.setSignallingSink(nullptr);  // waits for a feed() in progress
     if (!on) return;
-    m17Rx.reset();
+    { std::lock_guard<std::mutex> l(voiceRetuneMtx); m17Rx.reset(); }
     m17Rx.setVoiceSink([](int codec, const uint8_t* payload, bool first) {
         float pcm[320];
         m17Voice.frame(codec, payload, first, pcm);

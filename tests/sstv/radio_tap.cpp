@@ -1,10 +1,15 @@
 // Puts SSTV audio on a radio carrier (FM like the ISS, or USB like shortwave), receives it with
 // the app's AnalogRx at 1.92 MS/s and writes what the audio tap delivers (48 kHz float32).
-// Usage: radio_tap <in.f32> <out.f32> <fm|fmw|usb> [snr_db] [bandwidth_hz] [narrow]
+// Usage: radio_tap <in.f32> <out.f32> <fm|fmw|usb> [snr_db] [bandwidth_hz] [narrow|full|narrow-agc|full-agc] [pcm.raw]
 //   fmw = wide FM, 17 kHz deviation, like NOAA APT; bandwidth 0 = the mode's own
 //   narrow = at AnalogRx's reduced input rate (240 kS/s, the input of a fixed channel in the app):
 //   an eighth of the samples to make and to receive. The SNR in the channel is the same at both
 //   rates. For the tables that test a decoder behind the receiver, not the receiver's full input.
+//   -agc: signal and noise are turned down together where the noise would pass 35 converter steps
+//   (as the gain control keeps the converter out of clipping), for comparing the two inputs at a low
+//   SNR: without it the noise per sample, 2.8 times as high at the full input, clips the 8 bits there.
+//   pcm.raw (an existing file): the discriminator tap for multimon-ng (22050 Hz s16) is written
+//   there too, as the app feeds APRS at 1200 Bd.
 #include "analog_rx.h"
 #include <cmath>
 #include <fstream>
@@ -21,7 +26,8 @@ int main(int argc, char** argv) {
     const double dev = wide ? 17000.0 : 3000.0;
     const double snrDb = argc > 4 ? atof(argv[4]) : 30;
     const int bw = argc > 5 && atoi(argv[5]) > 0 ? atoi(argv[5]) : wide ? 40000 : fm ? 12500 : 3000;
-    const bool narrow = argc > 6 && std::string(argv[6]) == "narrow";
+    const std::string in = argc > 6 ? argv[6] : "";
+    const bool narrow = in.rfind("narrow", 0) == 0, agc = in.size() > 4 && in.compare(in.size() - 4, 4, "-agc") == 0;
     const double fs = narrow ? AnalogRx::kNarrowRate : 1920000, off = narrow ? 30000 : 200000, up = fs / 48000;  // x5 or x40
 
     // analytic audio for USB (Hilbert FIR, Blackman window)
@@ -45,7 +51,8 @@ int main(int argc, char** argv) {
     }
 
     std::mt19937 rng(7);
-    const double sigAmp = 0.35, noise = sigAmp / std::pow(10.0, snrDb / 20) * std::sqrt(up / 2);
+    double sigAmp = 0.35, noise = sigAmp / std::pow(10.0, snrDb / 20) * std::sqrt(up / 2);
+    if (agc && noise > 0.35) { sigAmp *= 0.35 / noise; noise = 0.35; }
     std::normal_distribution<float> nd(0.f, (float)noise);
     AudioOut ao;
     AnalogRx rx(ao);
@@ -53,6 +60,7 @@ int main(int argc, char** argv) {
     rx.setOffset(off);
     rx.setDemod(fm ? Demod::NFM : Demod::USB, bw);
     rx.setAudioTap(true);
+    if (argc > 7) rx.setPcmTap(argv[7]);
     std::ofstream o(argv[2], std::ios::binary);
     std::vector<uint8_t> buf;
     std::vector<float> tap(48000);
@@ -83,4 +91,5 @@ int main(int argc, char** argv) {
             while ((n = rx.readAudioTap(tap.data(), tap.size())) > 0) o.write((char*)tap.data(), n * 4);
         }
     }
+    rx.setPcmTap("");
 }

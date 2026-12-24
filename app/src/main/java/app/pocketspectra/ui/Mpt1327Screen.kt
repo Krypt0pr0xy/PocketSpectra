@@ -134,5 +134,5 @@ private fun ChannelCard(st: Mpt1327Stats) {
 fun Mpt1327Spectrum() {
     val active = Radio.function.collectAsState().value == Function.MPT1327
     val freq by Radio.mpt1327Freq.collectAsState()
-    NetworkSpectrum(active, freq, 12_500, 12_500, { Radio.mpt1327Freq.value }) { Radio.setMpt1327Freq(it) }
+    NetworkSpectrum(active, freq, 12_500, 12_500, { Radio.mpt1327Freq.value }, focusable = true) { Radio.setMpt1327Freq(it) }
 }

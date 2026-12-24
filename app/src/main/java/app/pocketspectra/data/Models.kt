@@ -185,7 +185,7 @@ fun localDecimal(s: String): String {
 }
 
 fun countOf(n: Number, one: String, many: String): String {
-    val w = if (n.toLong() == 1L) one else many
+    val w = if (app.pocketspectra.i18n.isOne(n)) one else many
     // the nouns are translated capitalised (as headings); after a number only German keeps that
     return "$n ${if (app.pocketspectra.i18n.I18n.lang == "de") w else w.replaceFirstChar { it.lowercaseChar() }}"
 }

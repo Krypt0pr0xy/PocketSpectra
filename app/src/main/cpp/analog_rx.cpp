@@ -119,8 +119,8 @@ void AnalogRx::setOffset(double hz) {
     std::lock_guard<std::mutex> l(mtx_);
     offsetHz_ = hz;
     afcHz_.store(0);  // new station: start the fine tuning from zero
-    afcAcc_ = {0, 0};
-    afcPow_ = 0;
+    afcAcc_ = afcLagAcc_ = {0, 0};
+    afcPow_ = afcPow4_ = 0;
     afcCount_ = 0;
     afcPeak_ = afcWidePeak_ = afcWidePow_ = 0;
     afcLocked_ = false;
@@ -188,10 +188,25 @@ void AnalogRx::setWfmWidth(int bw) {
 }
 
 // AFC: the mean phase step between consecutive channel samples is the frequency of the
-// dominant signal in the channel (AM/CW carrier, centre of an FM signal). Its magnitude relative
-// to the power tells how coherent it is: a carrier gives ~1, noise ~0, so in noise nothing moves.
-// Every 50 ms a quarter of the measured error is corrected; the limit is half the channel filter,
-// so a neighbouring channel can never be captured (it is outside the filter anyway).
+// dominant signal in the channel (AM/CW carrier, centre of an FM signal). Every 50 ms a quarter
+// of the measured error is corrected; the limit is half the channel filter, so a neighbouring
+// channel can never be captured (it is outside the filter anyway).
+// Only a block with a signal counts. Consecutive samples do not tell: the channel filter makes
+// noise alike from one sample to the next (8 kHz filter at 48 kHz: 0.95 of the power), and its
+// random phase would move the correction in a random walk whenever the squelch is open. So the
+// samples are compared afcLag_ apart, where the filter's noise has lost its likeness (about one
+// over the bandwidth, from the taps in rebuild()): a carrier still agrees with itself there, with
+// modulation less (NFM at full deviation 0.4 to 0.55), noise gives about 1/sqrt(samples / lag)
+// (measured: 8 kHz 0.05 to 0.15, CW 500 Hz 0.1 to 0.4). The block counts above kAfcCoherence;
+// in the narrow filters, where 50 ms hold few independent samples, above three times that noise
+// value, at most kAfcCoherenceNarrow (a CW signal as strong as the noise in the filter gives 0.5).
+// NFM with a deviation large for the filter (a steady tone or AFSK at 0.3 of the filter width and
+// more) has turned its phase so far at that lag that it no longer agrees with itself (0.05 to
+// 0.35). Its envelope tells instead: FM keeps it constant, noise does not. E|z|^4 / (E|z|^2)^2 is 1
+// for a constant envelope and 2 for noise; an NFM block also counts below kAfcEnvelope (measured
+// over 50 ms: FM at 0.4 of the filter width 1.0 to 1.35, about 1.4 at 6 dB SNR in the channel;
+// noise in the 6.25 to 46 kHz filters 1.74 at the lowest, its spread about 1.35 sqrt(lag / samples),
+// so a narrower filter asks for less: 2 - 8 sqrt(lag / samples)).
 //
 // Sondes (sonde decoders on, NFM): only the frames of the sonde count. Between its frames an RS41
 // switches the carrier off, and an M10 or M20 idles on one of its two tones, 6 kHz beside the
@@ -280,13 +295,22 @@ void AnalogRx::afcUpdate(size_t m) {
     }
     for (size_t i = 0; i < m; i++) {
         afcAcc_ += nar_[i] * std::conj(afcPrev_);
-        afcPow_ += std::norm(nar_[i]);
+        afcLagAcc_ += nar_[i] * std::conj(afcRing_[afcRingPos_]);
+        const float p = std::norm(nar_[i]);
+        afcPow_ += p;
+        afcPow4_ += p * p;
         afcPrev_ = nar_[i];
+        afcRing_[afcRingPos_] = nar_[i];
+        if (++afcRingPos_ >= afcLag_) afcRingPos_ = 0;
     }
     afcCount_ += (int)m;
     if (afcCount_ < kAudioRate / 20) return;
-    float coherence = std::abs(afcAcc_) / (afcPow_ + 1e-20f);
-    if (coherence > 0.35f && sqOpen_.load()) {
+    const float coherence = std::abs(afcLagAcc_) / (afcPow_ + 1e-20f);
+    const float need = std::clamp(3.f * std::sqrt((float)afcLag_ / afcCount_), kAfcCoherence, kAfcCoherenceNarrow);
+    afcLagAcc_ = {0, 0};
+    const float envelope = std::min(kAfcEnvelope, 2.f - 8.f * std::sqrt((float)afcLag_ / afcCount_));
+    const bool fm = demod_ == Demod::NFM && afcPow4_ * afcCount_ < envelope * afcPow_ * afcPow_;
+    if ((coherence > need || fm) && sqOpen_.load()) {
         float err = std::arg(afcAcc_) * kAudioRate / (2 * kPi);
         float limit = demod_ == Demod::CW ? 500.f : bandwidth_ / 2.f;
         float a = std::clamp(afcHz_.load() + 0.25f * err, -limit, limit);
@@ -294,7 +318,7 @@ void AnalogRx::afcUpdate(size_t m) {
         nco_.setFreq(-(offsetHz_ + a), inRate_);
     }
     afcAcc_ = {0, 0};
-    afcPow_ = 0;
+    afcPow_ = afcPow4_ = 0;
     afcCount_ = 0;
 }
 
@@ -394,6 +418,20 @@ void AnalogRx::rebuild() {
         }
     }
     chan_.init(taps);
+    // AFC: the first lag at which noise through this filter no longer agrees with itself (the
+    // filter's autocorrelation crosses zero), see afcUpdate
+    afcLag_ = kAfcMaxLag;
+    for (int lag = 1; lag < kAfcMaxLag && lag < (int)taps.size(); lag++) {
+        float r = 0;
+        for (size_t k = lag; k < taps.size(); k++) r += (taps[k] * std::conj(taps[k - lag])).real();
+        if (r <= 0) {
+            afcLag_ = lag;
+            break;
+        }
+    }
+    std::fill(afcRing_.begin(), afcRing_.end(), cf(0, 0));
+    afcRingPos_ = 0;
+    afcLagAcc_ = {0, 0};
     agcPeak_ = 1e-3f;
     resetDetector();
 }

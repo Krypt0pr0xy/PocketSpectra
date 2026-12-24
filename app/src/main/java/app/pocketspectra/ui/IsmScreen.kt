@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
+import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
@@ -133,7 +135,7 @@ fun IsmScreen() {
                 item {
                     Column {
                         Text(
-                            tr("{0} Funksignale, {1} von bekannten Geräten. Unbekannte zeigt die Signalanalyse.", packets.received, packets.decoded),
+                            trCount(packets.received, N("{0} Funksignal, {1} von bekannten Geräten. Unbekannte zeigt die Signalanalyse."), N("{0} Funksignale, {1} von bekannten Geräten. Unbekannte zeigt die Signalanalyse."), packets.received, packets.decoded),
                             color = TextDim,
                             fontSize = Type.Caption,
                         )

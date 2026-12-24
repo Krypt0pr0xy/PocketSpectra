@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // FT8 / FT4 through the app's receive path (see ft8_path.h): several stations in one slot at
-// different audio frequencies and levels, noise sweep, empty slots, wrong phone clock,
-// consecutive slots with a late start and lost samples. Exit code 1 on any failed check.
+// different audio frequencies and levels, noise sweep (also at the narrow input of "Fokus",
+// 240 kS/s), empty slots, wrong phone clock, consecutive slots with a late start and lost samples.
+// Exit code 1 on any failed check.
 #include "ft8_path.h"
 #include <algorithm>
 #include <cstdio>
@@ -24,8 +25,8 @@ static const int64_t kSlot0 = 1700000010000LL - 1700000010000LL % 15000;
 
 // One slot of stations starting 0.5 s after a slot boundary; the phone clock is [clockErrS] fast.
 // Returns what the app decodes for the slot its clock puts them in.
-static Slot oneSlot(bool ft4, const std::vector<Tx>& txs, double clockErrS = 0) {
-    RadioPath path(ft4);
+static Slot oneSlot(bool ft4, const std::vector<Tx>& txs, double clockErrS = 0, bool narrow = false) {
+    RadioPath path(ft4, narrow);
     const double len = ft4 ? 7.5 : 15.0;
     auto base = silence(len + std::fabs(clockErrS) + 0.4);  // until the app's slot is surely finished
     for (const auto& t : txs) check(addSignal(base, ft4, t.text, t.freq, 0.5, RadioPath::amp(t.snr)), "message encodable");
@@ -104,20 +105,25 @@ int main() {
         verify(label, oneSlot(true, one), one, true, 0, true, 3);
     }
 
-    // ---- noise sweep: ten stations of the same level per slot
-    for (int mode = 0; mode < 2; mode++) {
-        const bool f4 = mode == 1;
-        printf("   %s Rauschtest (10 Stationen je Pegel):", f4 ? "FT4" : "FT8");
+    // ---- noise sweep: ten stations of the same level per slot, at the full input and at the narrow
+    //      one of "Fokus": the same checks, and there at most one station less per level
+    std::vector<int> fullOk;
+    for (int pass = 0; pass < 4; pass++) {
+        const int mode = pass % 2;
+        const bool f4 = mode == 1, narrow = pass >= 2;
+        printf("   %s Rauschtest (10 Stationen je Pegel%s):", f4 ? "FT4" : "FT8", narrow ? ", 240 kS/s" : "");
         static const char* calls[10] = {"DL1ABC", "HB9XYZ", "OE3KAB", "F4XYZ", "G4ABC", "I2XYZ", "PA3ABC", "ON4XY", "SM5ABC", "OK1XYZ"};
         for (int snr = -6; snr >= -22; snr -= 2) {
             std::vector<Tx> txs;
             std::vector<std::string> texts;
             for (int i = 0; i < 10; i++) texts.push_back(std::string("CQ ") + calls[i] + " JN" + std::to_string(40 + i + (snr & 7)));
             for (int i = 0; i < 10; i++) txs.push_back({texts[(size_t)i].c_str(), 300.0 + 270 * i, (double)snr});
-            const Slot r = oneSlot(f4, txs);
+            const Slot r = oneSlot(f4, txs, 0, narrow);
             int ok = 0;
             for (const auto& t : txs) if (find(r, t.text)) ok++;
             printf(" %d dB %d", snr, ok);
+            if (!narrow) fullOk.push_back(ok);
+            else check(ok >= fullOk[(size_t)(mode * 9 + (-6 - snr) / 2)] - 1, "240 kS/s decodes as 1.92 MS/s");
             timing(r);
             check((int)r.msgs.size() == ok, "no false decode in the sweep");
             if (snr >= (f4 ? -8 : -12)) check(ok == 10, "all decoded at this level");

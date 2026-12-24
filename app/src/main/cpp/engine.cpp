@@ -570,9 +570,9 @@ int64_t Engine::tunerLowest() {
 
 int64_t Engine::analogTune(int64_t hz) {
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
-    if (hz != analogTuned_) {  // new station: forget the old RDS data and a dPMR or NXDN call
+    if (hz != analogTuned_) {  // new station: forget the old RDS data; the voice decoders end a call if it is another channel
         analog.rdsReset();
-        analog.voiceRetuned();
+        analog.voiceRetuned(hz);
     }
     analogTuned_ = hz;
     analog.setNfmDeviation(nfmDeviationAt(hz));
