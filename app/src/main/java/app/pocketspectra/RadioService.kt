@@ -131,12 +131,16 @@ class RadioService : Service() {
         }.onFailure { app.pocketspectra.AppLog.e("startForeground fehlgeschlagen: $it") }
     }
 
-    /** Stays in the foreground; the "Stopp" action of the notification ends reception. */
+    /**
+     * Stays in the foreground; the "Stopp" action of the notification ends everything
+     * ([Radio.shutdown]), and lets the stick go unless the app is on screen (there the stick
+     * stays ready, as after its own stop button).
+     */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         goForeground()
         when (intent?.action) {
             ACTION_STOP -> {
-                Radio.stop()
+                Radio.shutdown(release = !Radio.screenShown)
                 stopSelf()
             }
             ACTION_PREV -> Radio.skipStation(-1)
@@ -149,6 +153,18 @@ class RadioService : Service() {
             )
         }
         return START_NOT_STICKY
+    }
+
+    /**
+     * The app was swiped away in the recent apps: everything ends and the stick is let go
+     * ([Radio.shutdown]), the service and its notification go. Home, Back or the screen turning
+     * off do not come here: reception and sound go on in the background.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        AppLog.i("App aus der Übersicht entfernt")
+        Radio.shutdown()
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
