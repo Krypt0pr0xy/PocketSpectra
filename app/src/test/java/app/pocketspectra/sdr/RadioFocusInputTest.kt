@@ -159,7 +159,7 @@ class RadioFocusInputTest {
     /** A TETRA search that finds a cell by itself: the decoder goes on (not started anew) at the narrow input in Fokus. */
     @Test fun aSearchThatFindsACarrierGoesNarrowInFokus() {
         // tetraPoll's record (Tetra.kt handle): field 0 = cell valid
-        fake.answers["tetraPoll"] = { List(28) { if (it == 0) "1" else "0" }.joinToString("\u001f").toByteArray(Charsets.ISO_8859_1) }
+        fake.answers["tetraPoll"] = { List(48) { if (it == 0) "1" else "0" }.joinToString("\u001f").toByteArray(Charsets.ISO_8859_1) }
         try {
             for (focus in listOf(true, false)) {
                 Radio.setFocus(focus)
