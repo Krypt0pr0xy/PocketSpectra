@@ -40,9 +40,11 @@ Unten (bzw. auf Tablets und im Querformat links) liegen drei Bereiche, dazu bis 
 | Bereich | Inhalt |
 |---|---|
 | **Analog** | UKW, Flugfunk, Amateurfunk, PMR, Kurzwelle … mit Spektrum, Speicher, Scanner und CTCSS/DCS |
-| **Digital** | Oben Frequenz und Spektrum, darunter die Reihe der Decoder: Sensoren (Funksensoren und Signalanalyse), DAB+ (Digitalradio), ADS-B (Flugzeuge auf der Karte), DMR / dPMR / NXDN / M17 mit D-STAR und YSF (Anzeige, wer sendet, ohne Sprache), Pager, SSTV-Bilder, Wetterfax, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25 |
+| **Digital** | Übersicht aller Decoder nach Frequenz; nach der Auswahl oben Frequenz und Spektrum, darunter der Bereich mit seinen Decodern: Sensoren (Funksensoren und Signalanalyse), DAB+ (Digitalradio), ADS-B (Flugzeuge auf der Karte), DMR / dPMR / NXDN / M17 mit D-STAR und YSF (Anzeige, wer sendet, ohne Sprache), Pager, SSTV-Bilder, Wetterfax, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25 |
 | **Favoriten** | Der Stern neben der Frequenz (Digital, bei zugeklapptem Spektrum rechts in der Leiste) oder an einem Band der Schnellwahl (Analog) legt den Decoder bzw. das Band als eigenen Bereich unten ab (zusammen höchstens drei); nochmal tippen nimmt ihn weg. Der Stern bedeutet immer „unten anzeigen“; Speicherkanäle haben ein Lesezeichen |
 | **Extras** | Bandplan und Antennenrechner, auch ohne Stick |
+
+**Auswahl nach Frequenz:** Bänder (Analog) und Decoder (Digital) sind nach Frequenzbereich sortiert: LW / MW, Kurzwelle, VHF, UHF, L-Band und „VHF und UHF“ für Decoder ohne feste Frequenz. Der umrandete Knopf mit dem Bereich (z. B. „VHF ▾“) öffnet die ganze Übersicht, daneben stehen die Einträge dieses Bereichs zum direkten Wechseln. Ein zweiter Tipp auf „Analog“ oder „Digital“ unten öffnet und schließt die Übersicht ebenfalls. „Digital“ beginnt mit der Übersicht, solange kein Decoder empfängt; läuft etwas, steht es dort ganz oben mit „Stopp“. Breite Fenster zeigen alle Bereiche direkt neben dem Spektrum.
 
 Unter jedem Spektrum liegt ein **Griff**: Ziehen macht das Spektrum größer oder kleiner, Antippen klappt es zu (bei Digital samt Frequenzzeile) und wieder auf. Die Höhe merkt sich die App je Bereich und Decoder; bei ADS-B ist es anfangs zugeklappt, damit die Karte Platz hat. Die Kopfzeile bleibt immer gleich: Name, SNR der laufenden Funktion („SNR –“ ohne Empfang) und ein kleines Stick-Symbol (USB oder WLAN; grün verbunden, gelb verbindet, rot kein Stick; antippen sucht den Stick). Oben rechts öffnet das **Zahnrad** die Einstellungen. Ein grüner Punkt an einem Bereich zeigt, dass dort gerade empfangen wird. Es kann immer nur eine Empfangsart gleichzeitig laufen, weil der Stick nur einen Frequenzbereich auf einmal sieht.
 
@@ -50,7 +52,7 @@ Unter jedem Spektrum liegt ein **Griff**: Ziehen macht das Spektrum größer ode
 
 ## 2. Analog und DMR / dPMR / M17
 
-**Analog** ist der Empfänger für alle Bänder. **DMR / dPMR / M17** (digitaler Sprechfunk; dort auch D-STAR und YSF, bei denen die App anzeigt, wer sendet) liegt unter **Digital** in der Decoder-Reihe. Über jedem Decoder stehen seine Frequenz (antippen zum Eingeben, wo sie frei wählbar ist; sonst „fest“) und das Spektrum.
+**Analog** ist der Empfänger für alle Bänder. **DMR / dPMR / M17** (digitaler Sprechfunk; dort auch D-STAR und YSF, bei denen die App anzeigt, wer sendet) liegt unter **Digital** im Bereich „VHF und UHF“. Über jedem Decoder stehen seine Frequenz (antippen zum Eingeben, wo sie frei wählbar ist; sonst „fest“) und das Spektrum.
 
 ### Analog
 

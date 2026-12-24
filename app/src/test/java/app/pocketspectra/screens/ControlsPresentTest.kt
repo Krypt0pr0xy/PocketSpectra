@@ -69,6 +69,8 @@ class ControlsPresentTest {
         if (tab == 1) Radio.prefs.digitalMode = "ISM"
         Radio.prefs.digitalFavorites = emptyList()
         Radio.prefs.lastTab = tab
+        app.pocketspectra.ui.BandNav.analog.value = false
+        app.pocketspectra.ui.BandNav.digital.value = false
         Radio.prefs.adsbView = 0  // every test starts from the same state
         set(Radio, "_device", DeviceState.Connected("RTL-SDR Blog V4", listOf(0, 90, 200, 496)))
         set(Radio, "_function", fn)
@@ -117,6 +119,13 @@ class ControlsPresentTest {
         compose.waitForIdle()
     }
 
+    /** Digital: opens the overview by frequency and chooses the decoder [name] there. */
+    private fun decoder(name: String) {
+        compose.onNode(hasContentDescription("Alle nach Frequenz anzeigen")).performClick()
+        compose.waitForIdle()
+        click(name)
+    }
+
     private fun done() = check(missing.isEmpty()) { "missing in the app:\n" + missing.joinToString("\n") }
 
     @Test fun voiceAnalogFeatures() {
@@ -131,7 +140,9 @@ class ControlsPresentTest {
         see("V-08", "Auto-Feinabstimmung")
         see("V-09", "Rauschunterdrückung")
         see("V-12", "Speicherkanäle")
-        see("V-16", "Schnellwahl")
+        // the range tuned to with its bands; the button opens all of them by frequency
+        see("V-16", "2-m-Band")
+        see("V-16", "Alle nach Frequenz anzeigen", icon = true)
         see("V-11", "Ton aufnehmen", icon = true)
         see("E-10", "Störung")
         click("Störung"); see("E-10", "Noch kein Spektrum")   // no native code here: the answer for "no data"
@@ -226,6 +237,46 @@ class ControlsPresentTest {
         done()
     }
 
+    /** Analog → range button: every quick-select band under its frequency range, a choice goes back to the radio. */
+    @Test fun analogBandsByFrequency() {
+        start(Function.IDLE, Demod.NFM, 0)
+        compose.onNode(hasContentDescription("Alle nach Frequenz anzeigen")).performClick()
+        compose.waitForIdle()
+        for (t in listOf("LW / MW", "Kurzwelle", "VHF", "UHF")) see("V-16", t)
+        app.pocketspectra.data.BAND_PRESETS.forEach { see("V-16", it.name) }
+        see("V-16", "Eigene Einträge: Extras")
+        see("V-16", "Als Favorit unten anzeigen", icon = true)
+        // the entry's own action, without the receiver it would start (its spectrum never comes to rest)
+        val before = app.pocketspectra.sdr.Engine.impl
+        app.pocketspectra.sdr.Engine.impl = app.pocketspectra.sdr.FakeEngine().api
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.onAllNodes(hasText("PMR446") and hasClickAction())[0].performScrollTo().performClick()
+            compose.runOnUiThread { Radio.stop() }
+        } finally { app.pocketspectra.sdr.Engine.impl = before; compose.mainClock.autoAdvance = true }
+        check(!app.pocketspectra.ui.BandNav.analog.value) { "the overview stayed open" }
+        set(Radio, "_function", Function.IDLE)
+        set(Radio, "_analog", AnalogState(446_006_250, Demod.NFM, 12_500, 12_500, -60f))
+        compose.waitForIdle()
+        see("V-16", "Rauschsperre (Squelch)")
+        see("V-16", "70-cm-Band")   // the row now shows UHF
+        done()
+    }
+
+    /** Digital: the range button and a second tap on the tab open all decoders by frequency. */
+    @Test fun decodersByFrequency() {
+        start(Function.IDLE, Demod.WFM, 1)
+        compose.onNode(hasContentDescription("Alle nach Frequenz anzeigen")).performClick()
+        compose.waitForIdle()
+        for (t in listOf("LW / MW", "Kurzwelle", "VHF", "UHF", "L-Band", "VHF und UHF")) see("G-13", t)
+        app.pocketspectra.ui.DIGITAL_MODES.forEach { see("G-13", it.title) }
+        click("VDL2")
+        check(app.pocketspectra.ui.DigitalNav.mode.value == "VDL2")
+        check(!app.pocketspectra.ui.BandNav.digital.value) { "the overview stayed open" }
+        see("G-13", "ACARS")
+        done()
+    }
+
     /** Carriers locked with a manual threshold are counted under the scanner too. */
     @Test fun scannerCountsCarriersWithAManualThreshold() {
         start(Function.RADIO, Demod.NFM, 0)
@@ -292,30 +343,58 @@ class ControlsPresentTest {
         see("I-01", "Sensoren")
         see("G-29", "ändern")  // Sensoren: any frequency, the usual bands are chips below
         see("G-29", "Als Favorit unten anzeigen", icon = true)
-        click("Pager"); see("G-01", "Pager")
+        decoder("Pager"); see("G-01", "Pager")
         see("G-02", "Bekannte Kanäle")
         see("G-28", "Spektrum erscheint")
         see("E-13", "Ganzes Spektrum", icon = true)
-        click("SSTV"); see("G-03", "SSTV")
-        click("Fax"); see("G-21", "Wetterfax"); see("G-21", "DWD"); see("G-21", "Northwood")
-        click("RTTY"); see("G-22", "Polarität"); see("G-22", "Nach Leerzeichen Buchstaben"); see("G-22", "Pause", icon = true)
+        decoder("SSTV"); see("G-03", "SSTV"); see("E-13", "Ganzes Spektrum", icon = true)
+        decoder("Fax"); see("G-21", "Wetterfax"); see("G-21", "DWD"); see("G-21", "Northwood"); see("E-13", "Ganzes Spektrum", icon = true)
+        decoder("RTTY"); see("G-22", "Polarität"); see("G-22", "Nach Leerzeichen Buchstaben"); see("G-22", "Pause", icon = true); see("E-13", "Ganzes Spektrum", icon = true)
         see("G-23", "Deutscher Wetterdienst"); see("G-23", "10100,8 kHz"); see("G-23", "20 m")
-        click("Satelliten"); see("G-04", "Standort"); see("G-07", "Beim Überflug"); see("G-05", "NOAA"); see("G-06", "Meteor")
-        click("AIS"); see("G-08", "Schiffe"); see("F-10", "Zum eigenen Standort", icon = true)
-        click("ACARS"); see("G-09", "ACARS"); see("G-29", "fest")
-        click("APRS"); see("G-10", "APRS"); see("G-19", "9600 Bd"); see("G-19", "432,500"); see("G-19", "27,235 (CB 24)"); see("G-20", "Pakete"); see("G-20", "Stationen"); see("F-10", "Zum eigenen Standort", icon = true)
-        click("Sonden"); see("G-11", "Radiosonden"); see("G-14", "Suchen"); see("F-10", "Zum eigenen Standort", icon = true)
-        click("VDL2"); see("G-12", "VDL2")
-        click("FT8"); see("G-16", "FT8 / FT4"); see("G-17", "20 m"); see("G-18", "Stationen (")
-        click("DCF77"); see("G-24", "Zeitzeichen der PTB"); see("G-24", "Mithören")
-        click("TETRA"); see("G-25", "TETRA-Netzanzeige"); see("G-25", "Suchen"); see("G-28", "Spektrum erscheint")
-        click("Tetrapol"); see("G-26", "Tetrapol-Netzanzeige"); see("G-26", "Kanalraster"); see("G-26", "±1 MHz"); see("G-26", "Suchen"); see("G-28", "Spektrum erscheint")
-        click("P25"); see("G-27", "P25-Netzanzeige"); see("G-27", "Kanalraster"); see("G-27", "6,25 kHz"); see("G-27", "Suchen"); see("G-28", "Spektrum erscheint")
-        click("MPT1327"); see("G-32", "MPT1327-Kanalanzeige"); see("G-32", "Liest nur die Art jeder Nachricht"); see("G-28", "Spektrum erscheint")
-        click("HDLC 4800"); see("G-33", "Erkennt Datenfunk mit 4800 bit/s"); see("G-33", "Liest keine Inhalte und keine Adressen"); see("G-28", "Spektrum erscheint")
-        click("Wireless M-Bus"); see("G-34", "Erkennt Funk-Zähler"); see("G-34", "Zählernummern, Hersteller und Zählerstände liest die App nicht"); see("G-29", "fest")
-        click("Iridium"); see("G-35", "Erkennt die Bursts der Iridium-Satelliten"); see("G-35", "Liest keine Nachrichten und keine Positionen"); see("G-29", "fest")
+        decoder("Satelliten"); see("G-04", "Standort"); see("G-07", "Beim Überflug"); see("G-05", "NOAA"); see("G-06", "Meteor")
+        decoder("AIS"); see("G-08", "Schiffe"); see("F-10", "Zum eigenen Standort", icon = true)
+        decoder("ACARS"); see("G-09", "ACARS"); see("G-29", "fest")
+        noFocusButton("ACARS")  // four channels at once: the whole band
+        decoder("APRS"); see("G-10", "APRS"); see("G-19", "9600 Bd"); see("G-19", "432,500"); see("G-19", "27,235 (CB 24)"); see("G-20", "Pakete"); see("G-20", "Stationen"); see("F-10", "Zum eigenen Standort", icon = true)  // APRS starts with the spectrum (and its Fokus button) closed
+        decoder("Sonden"); see("G-11", "Radiosonden"); see("G-14", "Suchen"); see("F-10", "Zum eigenen Standort", icon = true); see("E-13", "Ganzes Spektrum", icon = true)
+        decoder("VDL2"); see("G-12", "VDL2"); see("E-13", "Ganzes Spektrum", icon = true)
+        decoder("FT8"); see("G-16", "FT8 / FT4"); see("G-17", "20 m"); see("G-18", "Stationen ("); see("E-13", "Ganzes Spektrum", icon = true)
+        decoder("DCF77"); see("G-24", "Zeitzeichen der PTB"); see("G-24", "Mithören")
+        decoder("TETRA"); see("G-25", "TETRA-Netzanzeige"); see("G-25", "Suchen"); see("G-28", "Spektrum erscheint"); see("E-13", "Ganzes Spektrum", icon = true)
+        decoder("Tetrapol"); see("G-26", "Tetrapol-Netzanzeige"); see("G-26", "Kanalraster"); see("G-26", "±1 MHz"); see("G-26", "Suchen"); see("G-28", "Spektrum erscheint"); see("E-13", "Ganzes Spektrum", icon = true)
+        decoder("P25"); see("G-27", "P25-Netzanzeige"); see("G-27", "Kanalraster"); see("G-27", "6,25 kHz"); see("G-27", "Suchen"); see("G-28", "Spektrum erscheint"); see("E-13", "Ganzes Spektrum", icon = true)
+        decoder("MPT1327"); see("G-32", "MPT1327-Kanalanzeige"); see("G-32", "Liest nur die Art jeder Nachricht"); see("G-28", "Spektrum erscheint"); see("E-13", "Ganzes Spektrum", icon = true)
+        decoder("HDLC 4800"); see("G-33", "Erkennt Datenfunk mit 4800 bit/s"); see("G-33", "Liest keine Inhalte und keine Adressen"); see("G-28", "Spektrum erscheint"); see("E-13", "Ganzes Spektrum", icon = true)
+        decoder("Wireless M-Bus"); see("G-34", "Erkennt Funk-Zähler"); see("G-34", "Zählernummern, Hersteller und Zählerstände liest die App nicht"); see("G-29", "fest")
+        decoder("Iridium"); see("G-35", "Erkennt die Bursts der Iridium-Satelliten"); see("G-35", "Liest keine Nachrichten und keine Positionen"); see("G-29", "fest")
         done()
+    }
+
+    /** No "Fokus" button on the screen of [what] (a function that takes the whole band). */
+    private fun noFocusButton(what: String) {
+        compose.waitForIdle()
+        check(compose.onAllNodes(hasContentDescription("Ganzes Spektrum", substring = true)).fetchSemanticsNodes().isEmpty()) { "$what: Fokus button shown" }
+    }
+
+    /** E-13: the pager on several channels at once takes the whole band, so it offers no "Fokus"; on one channel it does. */
+    @Test fun pagerOnSeveralChannelsHasNoFocusButton() {
+        val chip = hasContentDescription("Ganzes Spektrum", substring = true)
+        val freq = Radio.pagerFreq.value
+        try {
+            Radio.setPagerFreq(147_325_000)  // three more known channels within 500 kHz
+            Radio.setPagerWide(true)
+            start(Function.IDLE, Demod.WFM, 1)
+            decoder("Pager")
+            see("G-01", "Mehrere Kanäle gleichzeitig")
+            check(compose.onAllNodes(chip).fetchSemanticsNodes().isEmpty()) { "Fokus button shown with several channels" }
+            Radio.setPagerWide(false)
+            compose.waitForIdle()
+            check(compose.onAllNodes(chip).fetchSemanticsNodes().isNotEmpty()) { "no Fokus button on one channel" }
+            done()
+        } finally {
+            Radio.setPagerWide(false)
+            Radio.setPagerFreq(freq)
+        }
     }
 
     @Test fun extrasFeatures() {

@@ -67,18 +67,22 @@ struct Slot {
     double decodeMs;
 };
 
-// The receive path of the app, fed with a complex baseband (48 kHz) put on a carrier.
+// The receive path of the app, fed with a complex baseband (48 kHz) put on a carrier: at the full
+// input, or ([narrow]) at the narrow one of "Fokus" (240 kS/s, the carrier 50 kHz beside the
+// centre) with the noise scaled to the same density.
 struct RadioPath {
-    static constexpr double kFs = AnalogRx::kInputRate, kOff = 200000;
-    static constexpr double kSigma = 0.1;  // noise per I and Q, full scale 1 (12.7 LSB)
+    static constexpr double kSigma = 0.1;  // noise per I and Q at the full input, full scale 1 (12.7 LSB)
+    const double kFs, kOff, sigma;
     AudioOut ao;
     AnalogRx rx{ao};
     Ft8Rx ft8;
     std::mt19937 rng{11};
     double carrier = 0;
-    uint64_t fed = 0;  // samples at 1.92 MS/s so far
+    uint64_t fed = 0;  // samples at kFs so far
 
-    explicit RadioPath(bool ft4) {
+    explicit RadioPath(bool ft4, bool narrow = false)
+        : kFs(narrow ? AnalogRx::kNarrowRate : AnalogRx::kInputRate), kOff(narrow ? 50000 : 200000), sigma(kSigma * std::sqrt(kFs / AnalogRx::kInputRate)) {
+        rx.setInputRate((int)kFs);
         rx.setOffset(kOff);
         rx.setDemod(Demod::USB, 3400);  // as Radio.startFt8()
         rx.setSquelch(-200);
@@ -86,14 +90,14 @@ struct RadioPath {
         ft8.start(ft4);
     }
 
-    // Amplitude of a signal with [snrDb] in 2500 Hz against the noise of this path.
-    static double amp(double snrDb) { return std::sqrt(std::pow(10.0, snrDb / 10) * 2 * kSigma * kSigma * 2500 / kFs); }
+    // Amplitude of a signal with [snrDb] in 2500 Hz against the noise of this path (the same at both inputs).
+    static double amp(double snrDb) { return std::sqrt(std::pow(10.0, snrDb / 10) * 2 * kSigma * kSigma * 2500 / AnalogRx::kInputRate); }
 
     // Receives [base]; the wall clock shows [clockMs] at its first sample ([noise] off: clean signal).
     // Every finished slot is decoded at once and handed to [onSlot].
     void run(const std::vector<cfl>& base, int64_t clockMs, const std::function<void(const Slot&)>& onSlot, bool noise = true) {
-        const int up = (int)(kFs / kBaseRate);  // x40, linear interpolation: its images are far outside the channel
-        std::normal_distribution<float> nd(0.f, noise ? (float)kSigma : 0.f);
+        const int up = (int)(kFs / kBaseRate);  // x40 (x5), linear interpolation: its images are far outside the channel
+        std::normal_distribution<float> nd(0.f, noise ? (float)sigma : 0.f);
         std::vector<uint8_t> buf;
         std::vector<float> tap(48000);
         const uint64_t fed0 = fed;

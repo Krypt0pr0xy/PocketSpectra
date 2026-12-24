@@ -1,7 +1,7 @@
 // Packet radio host test: own G3RUH transmitter (packet_tx.h) at 1.92 MS/s -> AnalogRx NFM 20 kHz
 // -> PacketDecoder. Frames must come out byte for byte: bursts with a frequency offset, frames
 // sharing one flag, inverted deviation, bit clock off by 0.5 %, damaged frames, noise alone, a
-// noise sweep and the loss with a too narrow channel filter.
+// noise sweep (also at 240 kS/s, the input in "Fokus") and the loss with a too narrow channel filter.
 //   packet_test                 runs the checks
 //   packet_test bits out.raw    writes the reference frames as 22050 Hz s16 baseband (for the
 //                               comparison with multimon-ng's FSK9600 decoder in run_all.sh)
@@ -40,7 +40,8 @@ struct Rx {
     AnalogRx rx{ao};
     PacketDecoder dec;
     std::vector<Bytes> got;
-    explicit Rx(int bw = 20000, double carrier = 200000) {
+    explicit Rx(int bw = 20000, double carrier = 200000, double fs = 1920000) {
+        rx.setInputRate((int)fs);
         rx.setOffset(carrier);
         rx.setDemod(Demod::NFM, bw);
         rx.setSquelch(-200);
@@ -62,7 +63,7 @@ struct Rx {
 static std::vector<Bytes> receive(const Channel& c, int bursts, bool each, int bw = 20000, int corrupt = -1) {
     auto ref = reference();
     std::mt19937 rng(c.seed);
-    Rx r(bw, c.carrier);
+    Rx r(bw, c.carrier, c.fs);
     std::vector<uint8_t> iq;
     for (int b = 0; b < bursts; b++) {
         if (each)
@@ -75,6 +76,9 @@ static std::vector<Bytes> receive(const Channel& c, int bursts, bool each, int b
     r.run(iq);
     return r.got;
 }
+
+// frames of the noise sweep at 1.92 MS/s, step by step, for the same sweep at 240 kS/s
+static int narrowRef[7];
 
 static int matching(const std::vector<Bytes>& got) {
     auto ref = reference();
@@ -215,12 +219,35 @@ int main(int argc, char** argv) {
             auto got = receive(c, 25, true);
             int n = matching(got);
             row.push_back({snrDb(c), n});
+            narrowRef[row.size() - 1] = n;
             printf("     %5.1f dB  %3d  (%3.0f %%)%s\n", snrDb(c), n, 100.0 * n / (ref.size() * 25), (int)got.size() != n ? "  FALSCHER RAHMEN" : "");
             if ((int)got.size() != n) fails++;
         }
         CHECK(row[6].second == (int)ref.size() * 25, "bei %.0f dB alle Rahmen", row[6].first);
         CHECK(row[5].second >= (int)(ref.size() * 25 * 0.95), "bei %.0f dB mindestens 95 %%: %d", row[5].first, row[5].second);
         CHECK(row[4].second >= (int)(ref.size() * 25 * 0.8), "bei %.0f dB mindestens 80 %%: %d", row[4].first, row[4].second);
+    }
+    // --- the same sweep at 240 kS/s, the input in "Fokus" (the station 50 kHz beside the centre),
+    //     the noise scaled to the same S/N: at least as many frames at every step (5 % less at most)
+    {
+        printf("   dieselbe Rauschreihe bei 240 kS/s (Rahmen bei 1,92 MS/s -> 240 kS/s):\n");
+        int k = 0;
+        bool close = true;
+        for (double amp : {6.5, 7.5, 9.0, 11.0, 14.0, 20.0, 50.0}) {
+            Channel c = clean;
+            c.fs = 240000;
+            c.carrier = 50000;
+            c.noise = 30 * std::sqrt(c.fs / 1920000);
+            c.amp = amp;
+            c.seed = 11;
+            auto got = receive(c, 25, true);
+            int n = matching(got);
+            printf("     %5.1f dB  %3d -> %3d%s\n", snrDb(c), narrowRef[k], n, (int)got.size() != n ? "  FALSCHER RAHMEN" : "");
+            if ((int)got.size() != n) fails++;
+            close &= n >= narrowRef[k] - (int)(ref.size() * 25 * 0.05);
+            k++;
+        }
+        CHECK(close, "240 kS/s mindestens wie 1,92 MS/s: höchstens 5 %% der Rahmen weniger je Stufe");
     }
     // --- channel filter: the 12.5 kHz of APRS at 1200 Bd is too narrow once the sender is off
     //     frequency; 25 kHz lets more noise in than the signal needs

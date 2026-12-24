@@ -100,6 +100,8 @@ class DigitalMode(
     val spectrum: (@Composable () -> Unit)? = null,
     /** where the signal lies from the tuned (dial) frequency: SSB decoders hear it above the dial */
     val dialOffsetHz: () -> Int = { 0 },
+    /** the generic spectrum shows the "Fokus" button: the decoder sits on one channel (Radio.narrowInput) */
+    val focusable: Boolean = false,
     val screen: @Composable () -> Unit,
 ) {
     val title: String get() = label()
@@ -117,24 +119,24 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
         tune = { Radio.setVoiceFreq(it) }, range = 24_000_000L..1_766_000_000L, spectrum = { VoiceSpectrum() },
     ) { DigitalVoiceScreen() },
     DigitalMode("PAGER", { tr("Pager") }, Icons.Default.Notifications, setOf(Function.PAGER), tune = { Radio.setPagerFreq(it) }, spectrum = { PagerSpectrum() }) { PagerScreen() },
-    DigitalMode("SSTV", { "SSTV" }, Icons.Default.Image, setOf(Function.SSTV), channelHz = 3_000, zoom = 8f, tune = { Radio.setSstv(it, Radio.sstvDemod.value) }, dialOffsetHz = { ssbOffset(Radio.sstvDemod.value) }) { SstvScreen() },
-    DigitalMode("FAX", { tr("Fax") }, Icons.Default.Map, setOf(Function.FAX), channelHz = 3_000, zoom = 8f, tune = { Radio.setFax(it) }) { FaxScreen() },
-    DigitalMode("RTTY", { "RTTY" }, Icons.Default.Keyboard, setOf(Function.RTTY), channelHz = 3_000, zoom = 8f, tune = { Radio.setRtty(Radio.rttySettings.value.copy(freq = it)) }) { RttyScreen() },
+    DigitalMode("SSTV", { "SSTV" }, Icons.Default.Image, setOf(Function.SSTV), channelHz = 3_000, zoom = 8f, tune = { Radio.setSstv(it, Radio.sstvDemod.value) }, dialOffsetHz = { ssbOffset(Radio.sstvDemod.value) }, focusable = true) { SstvScreen() },
+    DigitalMode("FAX", { tr("Fax") }, Icons.Default.Map, setOf(Function.FAX), channelHz = 3_000, zoom = 8f, tune = { Radio.setFax(it) }, focusable = true) { FaxScreen() },
+    DigitalMode("RTTY", { "RTTY" }, Icons.Default.Keyboard, setOf(Function.RTTY), channelHz = 3_000, zoom = 8f, tune = { Radio.setRtty(Radio.rttySettings.value.copy(freq = it)) }, focusable = true) { RttyScreen() },
     DigitalMode("SAT", { tr("Satelliten") }, Icons.Default.Satellite, setOf(Function.WXSAT, Function.LRPT), channelHz = 40_000, zoom = 2f) { SatelliteScreen() },
     DigitalMode("AIS", { "AIS" }, Icons.Default.DirectionsBoat, setOf(Function.AIS)) { AisScreen() },
     DigitalMode("ACARS", { "ACARS" }, Icons.Default.FlightTakeoff, setOf(Function.ACARS)) { AcarsScreen() },
     // any frequency (packet radio on CB channels 24/25, 10 m …), the usual ones are chips on the screen
-    DigitalMode("APRS", { "APRS" }, Icons.Default.Place, setOf(Function.APRS), channelHz = 12_500, zoom = 8f, tune = { Radio.setAprsFreq(it) }) { AprsScreen() },
+    DigitalMode("APRS", { "APRS" }, Icons.Default.Place, setOf(Function.APRS), channelHz = 12_500, zoom = 8f, tune = { Radio.setAprsFreq(it) }, focusable = true) { AprsScreen() },
     DigitalMode(
         "SONDE", { tr("Sonden") }, Icons.Default.Air, setOf(Function.SONDE), channelHz = 12_500, zoom = 4f,
-        tune = { Radio.setSondeFreq(it) }, range = 400_000_000L..406_100_000L,
+        tune = { Radio.setSondeFreq(it) }, range = 400_000_000L..406_100_000L, focusable = true,
     ) { SondeScreen() },
-    DigitalMode("VDL2", { "VDL2" }, Icons.AutoMirrored.Filled.Message, setOf(Function.VDL2), channelHz = 25_000, zoom = 4f) { Vdl2Screen() },
-    DigitalMode("FT8", { "FT8" }, Icons.Default.Public, setOf(Function.FT8), channelHz = 3_000, zoom = 8f, tune = { Radio.setFt8(it, Radio.ft8Mode.value) }, dialOffsetHz = { 1_500 }) { Ft8Screen() },
+    DigitalMode("VDL2", { "VDL2" }, Icons.AutoMirrored.Filled.Message, setOf(Function.VDL2), channelHz = 25_000, zoom = 4f, focusable = true) { Vdl2Screen() },
+    DigitalMode("FT8", { "FT8" }, Icons.Default.Public, setOf(Function.FT8), channelHz = 3_000, zoom = 8f, tune = { Radio.setFt8(it, Radio.ft8Mode.value) }, dialOffsetHz = { 1_500 }, focusable = true) { Ft8Screen() },
     DigitalMode("DCF77", { "DCF77" }, Icons.Default.Schedule, setOf(Function.DCF77), zoom = 8f) { Dcf77Screen() },
     DigitalMode(
         "TETRA", { "TETRA" }, Icons.Default.CellTower, setOf(Function.TETRA), tune = { Radio.setTetraFreq(it) },
-        spectrum = { NetworkSpectrum(Radio.function.collectAsState().value == Function.TETRA, Radio.tetraFreq.collectAsState().value, 25_000, 25_000, { Radio.tetraFreq.value }) { Radio.setTetraFreq(it) } },
+        spectrum = { NetworkSpectrum(Radio.function.collectAsState().value == Function.TETRA, Radio.tetraFreq.collectAsState().value, 25_000, 25_000, { Radio.tetraFreq.value }, focusable = true) { Radio.setTetraFreq(it) } },
     ) { TetraScreen() },
     DigitalMode(
         "TETRAPOL", { "Tetrapol" }, Icons.Default.CellTower, setOf(Function.TETRAPOL), tune = { Radio.setTetrapolFreq(it) },
@@ -200,11 +202,12 @@ object DigitalNav {
 
     /** At the start of the app: the stored choice, or the decoder that is receiving. */
     fun load(running: Function) {
+        BandNav.analog.value = false; BandNav.digital.value = false
         _favorites.value = Radio.prefs.digitalFavorites.filter { digitalMode(it) != null || bandFavorite(it) != null }.take(MAX_FAVORITES)
         _mode.value = DIGITAL_MODES.firstOrNull { running in it.fns }?.id ?: digitalMode(Radio.prefs.digitalMode)?.id ?: DIGITAL_MODES[0].id
     }
 
-    fun select(id: String) { _mode.value = id; Radio.prefs.digitalMode = id }
+    fun select(id: String) { _mode.value = id; Radio.prefs.digitalMode = id; BandNav.digital.value = false }
 
     /** Adds or removes [id]; false when it would be one favourite too many. */
     fun toggleFavorite(id: String): Boolean {
@@ -234,7 +237,6 @@ object DigitalNav {
  * Digital: on top the frequency and the spectrum of the chosen decoder, below the row of
  * decoders, then the decoder itself. [fixedId]: a favourite tab, only that decoder, no row.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun DigitalScreen(fixedId: String? = null) {
     val fn by Radio.function.collectAsState()
@@ -242,27 +244,27 @@ fun DigitalScreen(fixedId: String? = null) {
     val m = digitalMode(fixedId ?: chosen) ?: DIGITAL_MODES[0]
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     CompositionLocalProvider(LocalDigitalFrame provides true) {
+        val twoPane = digitalTwoPane(cfg.screenWidthDp, cfg.screenHeightDp, m.id)
+        // all decoders by frequency; a high wide window has them beside the decoder anyway
+        val overview by BandNav.digital.collectAsState()
+        if (overview && fixedId == null && !(twoPane && cfg.screenHeightDp >= WRAP_DECODERS_DP)) {
+            val running = DIGITAL_MODES.firstOrNull { fn in it.fns }
+            BandOverview(
+                tr("Decoder nach Frequenz"), decoderGroups(m, fn), tr("Nochmals auf Digital tippen öffnet und schließt diese Übersicht."),
+                running?.let { it.title to Radio.frequencyOf(it.main) },
+            ) { if (running != null) DigitalNav.select(running.id) else BandNav.digital.value = false }
+            return@CompositionLocalProvider
+        }
         // wide windows (tablet, laptop): the spectrum large on the left, the decoders on the right;
         // the maps (ADS-B, APRS) keep the whole width
-        if (digitalTwoPane(cfg.screenWidthDp, cfg.screenHeightDp, m.id)) {
+        if (twoPane) {
             Row(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1.25f).fillMaxHeight()) { DigitalFrame(m, wide = true) }
                 Column(Modifier.weight(1f).widthIn(max = 640.dp).fillMaxHeight()) {
-                    // a low wide window (a car radio, 1024 x 600): one row that scrolls, as in one
-                    // pane; all the decoders wrapped took about half its height
+                    // a low wide window (a car radio, 1024 x 600): one row, as in one pane; all the
+                    // decoders by range took about half its height
                     if (fixedId == null && cfg.screenHeightDp < WRAP_DECODERS_DP) DecoderRow(m, fn)
-                    else if (fixedId == null) androidx.compose.foundation.layout.FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                    ) {
-                        DIGITAL_MODES.forEach { d ->
-                            FilterChip(
-                                selected = d === m,
-                                onClick = { DigitalNav.select(d.id) },
-                                label = { Text(if (fn in d.fns) "● ${d.title}" else d.title, maxLines = 1, softWrap = false) },
-                            )
-                        }
-                    }
+                    else if (fixedId == null) BandGroupsCompact(decoderGroups(m, fn), Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp))
                     Box(Modifier.weight(1f)) { m.screen() }
                 }
             }
@@ -279,27 +281,10 @@ fun DigitalScreen(fixedId: String? = null) {
     }
 }
 
-/** The decoders as one row of chips that scrolls to the chosen one [m]; "●" marks the one receiving. */
+/** The range of the chosen decoder [m] (tap: all decoders by frequency) and the decoders in it. */
 @Composable
-private fun DecoderRow(m: DigitalMode, fn: Function) {
-    val list = rememberLazyListState()
-    val index = DIGITAL_MODES.indexOf(m)
-    LaunchedEffect(index) { if (index >= 0) list.animateScrollToItem((index - 1).coerceAtLeast(0)) }
-    LazyRow(
-        state = list,
-        contentPadding = PaddingValues(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag(DECODER_ROW_TAG),
-    ) {
-        itemsIndexed(DIGITAL_MODES, key = { _, d -> d.id }) { _, d ->
-            FilterChip(
-                selected = d === m,
-                onClick = { DigitalNav.select(d.id) },
-                label = { Text(if (fn in d.fns) "● ${d.title}" else d.title, maxLines = 1, softWrap = false) },
-            )
-        }
-    }
-}
+private fun DecoderRow(m: DigitalMode, fn: Function) =
+    BandRow(decoderGroups(m, fn), decoderBand(m.id), { BandNav.digital.value = true }, Modifier.padding(start = 12.dp, bottom = 4.dp).testTag(DECODER_ROW_TAG))
 
 /** Two panes: from this window height all the decoders are shown as wrapping chips, below it as one row. */
 internal const val WRAP_DECODERS_DP = 720
@@ -438,7 +423,10 @@ fun FavoriteStar(id: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** The stick's band as the engine delivers it, with the decoder's channel marked. */
+/**
+ * The stick's band as the engine delivers it, with the decoder's channel marked. A [DigitalMode.focusable]
+ * decoder shows the "Fokus" button, and in Fokus only its channel.
+ */
 @Composable
 private fun GenericSpectrum(m: DigitalMode, active: Boolean, freq: Long?) {
     val band by produceState(0L to 0, active) {
@@ -452,22 +440,26 @@ private fun GenericSpectrum(m: DigitalMode, active: Boolean, freq: Long?) {
     val tune = m.tune?.let { t -> { hz: Long -> t(tapDialHz(hz, off)) } }
     // two fingers zoom as in the radio, from the decoder's own view
     val (zoom, onZoom) = rememberPinchZoom(m.zoom, m.id)
-    SpectrumWaterfall(
-        modifier = Modifier.fillMaxWidth().height(110.dp),
-        active = active,
-        centerHz = center,
-        spanHz = span,
-        markerHz = freq?.takeIf { m.channelHz > 0 }?.plus(off),
-        markerWidthHz = m.channelHz,
-        zoom = zoom,
-        onZoom = onZoom,
-        snapHz = m.rasterHz,
-        snapToSignal = tune != null,
-        snapFromHz = (freq ?: 0L) + off,
-        onTap = if (active && tune != null) tune else null,
-        // a drag moves the dial itself: no offset, or every drag event would shift it by another one
-        onDrag = m.tune?.takeIf { active }?.let { t -> { d: Long -> Radio.frequencyOf(m.main)?.let { t(dragDialHz(it, d)) } } },
-    )
+    val focus = m.focusable && Radio.focus.collectAsState().value
+    Box {
+        SpectrumWaterfall(
+            modifier = Modifier.fillMaxWidth().height(110.dp),
+            active = active,
+            centerHz = center,
+            spanHz = span,
+            markerHz = freq?.takeIf { m.channelHz > 0 }?.plus(off),
+            markerWidthHz = m.channelHz,
+            zoom = if (focus) focusZoom(span, m.channelHz) else zoom,
+            onZoom = if (focus) null else onZoom,  // Fokus sets its own view
+            snapHz = m.rasterHz,
+            snapToSignal = tune != null,
+            snapFromHz = (freq ?: 0L) + off,
+            onTap = if (active && tune != null) tune else null,
+            // a drag moves the dial itself: no offset, or every drag event would shift it by another one
+            onDrag = m.tune?.takeIf { active }?.let { t -> { d: Long -> Radio.frequencyOf(m.main)?.let { t(dragDialHz(it, d)) } } },
+        )
+        if (m.focusable) FocusChip(Modifier.align(Alignment.TopEnd).padding(6.dp))
+    }
 }
 
 /** Dial frequency for a tap on a signal at [hz]: SSB decoders hear it [offHz] above the dial. */

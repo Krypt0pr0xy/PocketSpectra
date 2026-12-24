@@ -53,7 +53,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **Scanner** über das sichtbare Spektrum, die Speicherkanäle, ein Band oder einen freien Bereich.
 - Schwelle automatisch (Signaldetektor) oder von Hand; Nachlauf. Störträger (z. B. Oberwellen des Stick-Quarzes): unmodulierte Kanäle werden beim zweiten Besuch gesperrt; bei Sonden- und Kanalsuche wird ein Kanal, dessen Prüfung wiederholt scheitert, einige Minuten übersprungen und dann wieder geprüft.
 - Bedienleiste mit Stopp, Weiter, Halten und Sperren; Trefferliste mit „Speichern“.
-- Schnellwahl der Bänder; nur die Einträge unter 24 MHz brauchen einen KW-fähigen Stick, CB-Funk (27 MHz) geht mit jedem.
+- Schnellwahl der Bänder, nach Frequenzbereich sortiert (ebenso die Decoder in Digital); nur die Einträge unter 24 MHz brauchen einen KW-fähigen Stick, CB-Funk (27 MHz) geht mit jedem.
 
 ## DAB+
 

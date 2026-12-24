@@ -142,6 +142,13 @@ class ThemeEquivalenceTest {
         compose.waitForIdle()
     }
 
+    /** Digital: all decoders by frequency (the clock stands still here, so the page needs a push). */
+    private fun overview() {
+        click("Alle nach Frequenz anzeigen", icon = true)
+        compose.mainClock.advanceTimeBy(600)
+        compose.waitForIdle()
+    }
+
     @Test fun everyThemeSameControlsNoNewCuts() {
         app.pocketspectra.Diagnostics.install(ApplicationProvider.getApplicationContext())
         Radio.init(ApplicationProvider.getApplicationContext())
@@ -160,8 +167,8 @@ class ThemeEquivalenceTest {
         screen("analog") { }
         screen("digital") { click("Digital") }
         screen("sensoren") { click("Sensoren") }
-        screen("dab") { click("DAB+") }
-        screen("adsb") { click("ADS-B") }
+        screen("dab") { overview(); click("DAB+") }
+        screen("adsb") { overview(); click("ADS-B") }
         screen("extras") { click("Extras") }
         screen("settings") { click("Einstellungen", icon = true) }
 

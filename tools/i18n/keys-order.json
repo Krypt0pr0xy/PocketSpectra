@@ -7340,6 +7340,42 @@
 "ui/SpurMark.kt:201"
 ],
 [
+"Decoder nach Frequenz",
+"ui/DigitalScreen.kt:253"
+],
+[
+"Nochmals auf Digital tippen öffnet und schließt diese Übersicht.",
+"ui/DigitalScreen.kt:253"
+],
+[
+"bis 3 MHz",
+"ui/FrequencyBands.kt:60"
+],
+[
+"Kurzwelle",
+"ui/FrequencyBands.kt:61"
+],
+[
+"über 1 GHz",
+"ui/FrequencyBands.kt:64"
+],
+[
+"VHF und UHF",
+"ui/FrequencyBands.kt:66"
+],
+[
+"frei wählbar",
+"ui/FrequencyBands.kt:66"
+],
+[
+"Alle nach Frequenz anzeigen",
+"ui/FrequencyBands.kt:164"
+],
+[
+"Schnellwahl nach Frequenz",
+"ui/RadioScreen.kt:453"
+],
+[
 "Uplink",
 "ui/TetraScreen.kt:192"
 ],

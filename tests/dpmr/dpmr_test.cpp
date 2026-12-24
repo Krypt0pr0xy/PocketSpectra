@@ -208,8 +208,9 @@ static void idTest() {
         CHECK(good && !h2.ev.empty() && h2.ev.front().kind == DpmrDecoder::Event::VoiceStart && got2 == "0000042/0999999",
               "zweites Gespräch mit anderen Nummern: keine Nummer des ersten, keine gemischte, am Ende %s", got2.c_str());
     }
-    {
-        // channel A: a call that is cut off by tuning to channel B, where another call runs
+    // channel A: a call that is cut off by tuning to channel B (half the 6.25 kHz spacing or more
+    // away), where another call runs
+    for (int move : {6250, -3125}) {
         std::vector<Frame> sent;
         std::vector<int> sa, sb;
         randomSymbols(sa, 200);
@@ -220,16 +221,44 @@ static void idTest() {
         randomSymbols(sb, 2400);
         DpmrDecoder d;
         d.reset();
+        d.retuned(446100000);
         Heard ha, hb;
         listen(d, discriminator(sa), ha);
-        d.retuned();
+        d.retuned(446100000 + move);
         listen(d, discriminator(sb), hb);
         bool good = true;
         bool endA = !hb.ev.empty() && hb.ev.front().kind == DpmrDecoder::Event::VoiceEnd && ok(hb.ev.front(), c1);
         if (endA) hb.ev.erase(hb.ev.begin());
         for (auto& e : hb.ev) good &= ok(e, c2);
         std::string gotB = hb.ev.empty() ? "-" : hb.ev.back().called + "/" + hb.ev.back().calling;
-        CHECK(endA && good && gotB == "0000042/0999999", "Kanalwechsel mitten im Gespräch: Ende gemeldet, danach nur die Nummern des neuen Kanals (%s)", gotB.c_str());
+        CHECK(endA && good && gotB == "0000042/0999999", "Kanalwechsel mitten im Gespräch (%d Hz): Ende gemeldet, danach nur die Nummern des neuen Kanals (%s)", move, gotB.c_str());
+    }
+    // fine tuning in a call (less than half the channel spacing): the call goes on, one start and one end
+    {
+        std::vector<Frame> sent;
+        std::vector<int> s;
+        randomSymbols(s, 200);
+        auto a = callSymbols(airId(c1.called), airId(c1.calling), 8, sent);
+        s.insert(s.end(), a.begin(), a.end());
+        randomSymbols(s, 2400);
+        const std::vector<float> x = discriminator(s);
+        const size_t cut = (200 + a.size() / 2) * (x.size() / s.size());  // in the middle of the call
+        DpmrDecoder d;
+        d.reset();
+        d.retuned(446100000);
+        Heard ha, hb;
+        listen(d, std::vector<float>(x.begin(), x.begin() + (long)cut), ha);
+        d.retuned(446100000 + 3124);
+        const size_t atRetune = d.poll().size();
+        listen(d, std::vector<float>(x.begin() + (long)cut, x.end()), hb);
+        int starts = 0, ends = 0;
+        bool good = true;
+        for (auto* h : {&ha, &hb}) for (auto& e : h->ev) { starts += e.kind == DpmrDecoder::Event::VoiceStart; ends += e.kind == DpmrDecoder::Event::VoiceEnd; good &= ok(e, c1); }
+        const bool running = !ha.ev.empty() && ha.ev.front().kind == DpmrDecoder::Event::VoiceStart;
+        const bool whole = ha.frames.size() + hb.frames.size() == sent.size();
+        CHECK(running && atRetune == 0 && starts == 1 && ends == 1 && good && whole && !hb.ev.empty() && hb.ev.back().kind == DpmrDecoder::Event::VoiceEnd,
+              "Feinabstimmung um 3,124 kHz mitten im Gespräch: kein Ereignis beim Umstimmen (%zu), %d Beginn, %d Ende, %zu von %zu Sprachrahmen",
+              atRetune, starts, ends, ha.frames.size() + hb.frames.size(), sent.size());
     }
 }
 

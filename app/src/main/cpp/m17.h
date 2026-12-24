@@ -65,6 +65,12 @@ public:
 
     M17Decoder();
     void reset();
+    // The receiver is tuned to hz now. Another channel (half the 12.5 kHz spacing or more from the
+    // frequency this was last taken as a new channel at): a transmission being followed ends here
+    // (Event::End), what the new channel carries is another one and gets nothing of it. A smaller
+    // move is fine tuning: nothing changes. Not to be called during feed().
+    void retuned(int64_t hz);
+    static constexpr int kChannelHz = 12500;
     void setVoiceSink(VoiceSink s) { sink_ = std::move(s); }
     void setPolarityAuto(bool on) { autoPolarity_ = on; }  // default on (host test switches it)
     // discriminator samples at 48 kHz
@@ -126,6 +132,7 @@ private:
     static constexpr long kHist = 8192;
     std::vector<float> fir_, raw_, hist_;
     int64_t head_ = 0;  // samples since reset() (64 bits: 32-bit ABIs too)
+    int64_t tunedHz_ = 0;  // receive thread: where the channel was last taken as new (retuned())
     std::vector<Pending> pending_;
     // sync search
     float bestCorr_ = 0;

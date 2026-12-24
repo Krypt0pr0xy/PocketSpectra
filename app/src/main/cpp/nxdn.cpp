@@ -4,6 +4,7 @@
 #include "dmr.h"  // the AMBE+2 frame layout of mbelib (rW/rX/rY/rZ), the same 72 bits in a VCH
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 
 namespace {
@@ -243,7 +244,9 @@ void NxdnDecoder::reset() {
     siteFrom_ = 0;
 }
 
-void NxdnDecoder::retuned() {
+void NxdnDecoder::retuned(int64_t hz) {
+    if (std::llabs(hz - tunedHz_) < (baud_ == 4800 ? 12500 : 6250) / 2) return;  // fine tuning: still the same channel
+    tunedHz_ = hz;
     endCall();
     pending_.clear();
     bestEnd_ = -1;

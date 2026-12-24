@@ -1,7 +1,7 @@
-// AFC host test: stations that lie beside the tuned frequency must be pulled in (AM, NFM, CW),
-// a strong neighbouring channel must not move the AFC, switched off it stays 0. Noise alone: with
-// the squelch closed the AFC stays at 0; with the squelch open it wanders (the channel filter makes
-// noise coherent from sample to sample), and the test bounds that walk over 10 noise seeds.
+// AFC host test: stations that lie beside the tuned frequency must be pulled in (AM, NFM also at
+// a deviation large for the filter, CW), noise alone must not move the AFC, with the squelch
+// closed, open or switched off, and neither must a strong neighbouring channel; switched off it
+// stays 0.
 #include "analog_rx.h"
 #include <algorithm>
 #include <cstdio>
@@ -73,6 +73,38 @@ int main() {
         return std::complex<float>(0.5 * cos(ph), 0.5 * sin(ph));
     });
     CHECK(std::fabs(a - 3000) < 80, "NFM 3000 Hz daneben -> AFC %.0f Hz", a);
+    // NFM with a deviation of 0.4 of the filter width (a steady tone or AFSK, as a data or test
+    // signal sends it): its phase turns so far that it hardly agrees with itself at the AFC's lag;
+    // it is pulled in by its constant envelope
+    struct { int bw; double dev, tone, offHz; const char* name; } wide[] = {{12500, 5000, 1000, 2000, "12,5"}, {6250, 2500, 1000, 800, "6,25"}};
+    for (auto& c : wide) {
+        ph = 0, last = 0;
+        a = run(Demod::NFM, c.bw, 2.0, 0.01f, true, [&](double t, double off) {
+            double dt = t - last;
+            last = t;
+            ph += 2 * PI * (off + c.offHz + c.dev * sin(2 * PI * c.tone * t)) * dt;
+            return std::complex<float>(0.3 * cos(ph), 0.3 * sin(ph));
+        });
+        CHECK(std::fabs(a - c.offHz) < 60, "NFM %.0f Hz Hub im %s-kHz-Filter, %.0f Hz daneben -> AFC %.0f Hz", c.dev, c.name, c.offHz, a);
+    }
+    // continuous 1200 Bd AFSK (1200/2200 Hz), 4 kHz deviation in the 12.5 kHz filter, 1.5 kHz too high
+    {
+        std::mt19937 bits(5);
+        double aph = 0;
+        int bit = 0;
+        long sym = -1;
+        ph = 0, last = 0;
+        a = run(Demod::NFM, 12500, 3.0, 0.01f, true, [&](double t, double off) {
+            double dt = t - last;
+            last = t;
+            long k = (long)(t * 1200);
+            if (k != sym) { sym = k; bit = bits() & 1; }
+            aph += 2 * PI * (bit ? 1200 : 2200) * dt;
+            ph += 2 * PI * (off + 1500 + 4000 * sin(aph)) * dt;
+            return std::complex<float>(0.3 * cos(ph), 0.3 * sin(ph));
+        });
+        CHECK(std::fabs(a - 1500) < 60, "AFSK 1200 Bd, 4 kHz Hub, 1500 Hz daneben -> AFC %.0f Hz", a);
+    }
     // CW: carrier 300 Hz low, keyed on/off
     a = run(Demod::CW, 500, 1.5, 0.01f, true, [&](double t, double off) {
         double key = fmod(t, 0.2) < 0.12 ? 0.3 : 0.0;
@@ -80,37 +112,45 @@ int main() {
         return std::complex<float>(key * cos(w), key * sin(w));
     });
     CHECK(std::fabs(a + 300) < 30, "CW 300 Hz daneben -> AFC %.0f Hz", a);
+    // CW as strong as the noise in the 500 Hz filter while the key is down: still pulled in
+    a = run(Demod::CW, 500, 3.0, 0.2f, true, [&](double t, double off) {
+        double key = fmod(t, 0.2) < 0.12 ? 0.01 : 0.0;
+        double w = 2 * PI * (off - 300) * t;
+        return std::complex<float>(key * cos(w), key * sin(w));
+    });
+    CHECK(std::fabs(a + 300) < 60, "schwaches CW im Rauschen, 300 Hz daneben -> AFC %.0f Hz", a);
     // noise only. The squelch closed (10 dB above this noise, as a listener sets it): nothing moves.
     const auto none = [&](double, double) { return std::complex<float>(0, 0); };
     float peak = 0;
     a = run(Demod::AM, 8000, 2.0, 0.2f, true, none, 7, -30, &peak);
     CHECK(a == 0.f && peak == 0.f, "nur Rauschen, Rauschsperre zu -> AFC %.0f Hz (höchstens %.0f Hz)", a, peak);
-    // The squelch open: the AFC follows the noise in the 8 kHz filter in a random walk (measured over
-    // 40 seeds: 150 Hz RMS after 2 s, at most 410 Hz on the way; its limit is +-4000 Hz). One seed against
-    // 200 Hz failed for every fifth seed and with another standard library's noise, so 10 seeds are
-    // run and the walk as a whole is bounded: capturing the noise like a carrier would run to the limit.
-    double sum2 = 0;
-    peak = 0;
-    for (unsigned seed = 1; seed <= 10; seed++) {
-        a = run(Demod::AM, 8000, 2.0, 0.2f, true, none, seed, -200, &peak);
-        sum2 += (double)a * a;
+    // The squelch open (its threshold 20 dB under this noise) or switched off (-200): the AFC has
+    // to tell by itself that there is no station. The channel filter makes noise alike from sample
+    // to sample, and an AFC that takes that for a carrier follows the noise's phase in a random
+    // walk (measured before the fix, 8 kHz filter: 150 Hz RMS after 2 s, 330 Hz after 8 s, up to
+    // 580 Hz on the way; 12.5 kHz NFM up to 690 Hz, CW 140 Hz). Three noise seeds per mode and
+    // squelch setting; one single step in a narrow filter would be about 20 Hz.
+    struct { Demod d; int bw; const char* name; } modes[] = {{Demod::AM, 8000, "AM 8 kHz"}, {Demod::SAM, 8000, "AM-Sync 8 kHz"}, {Demod::NFM, 12500, "NFM 12,5 kHz"}, {Demod::NFM, 6250, "NFM 6,25 kHz"}, {Demod::CW, 500, "CW 500 Hz"}};
+    for (auto& mo : modes) {
+        for (float sq : {-60.f, -200.f}) {
+            peak = 0;
+            for (unsigned seed = 1; seed <= 3; seed++) run(mo.d, mo.bw, 2.0, 0.2f, true, none, seed, sq, &peak);
+            CHECK(peak < 50, "nur Rauschen, %s, Rauschsperre %s, 3 Folgen -> AFC höchstens %.0f Hz (bleibt ruhig)", mo.name, sq > -100 ? "offen" : "aus", peak);
+        }
     }
-    const double rms = std::sqrt(sum2 / 10);
-    CHECK(rms < 300 && peak < 1000, "nur Rauschen, Rauschsperre offen, 10 Folgen -> AFC %.0f Hz RMS nach 2 s, höchstens %.0f Hz (wandert, wird nicht gefangen)", rms, peak);
-    // strong neighbour 8.33 kHz away (aviation channel spacing), no signal on our channel. What the
-    // filter lets through of it pulls the walk to its side (measured over 8 seeds: 290 to 610 Hz after
-    // 2 s, up to 1100 Hz after 6 s), so one seed against 400 Hz passed by luck here too. Captured
-    // would be the limit of 4000 Hz: 6 seeds, none beyond 1500 Hz.
+    // strong neighbour 8.33 kHz away (aviation channel spacing), no signal on our channel: what the
+    // filter lets through of it is far weaker than the noise in the channel and does not count
+    // (before the fix it pulled the walk to its side: 290 to 610 Hz after 2 s). Captured would be
+    // the limit of 4000 Hz.
     peak = 0;
-    double sum = 0;
-    for (unsigned seed = 1; seed <= 6; seed++) {
-        sum += run(Demod::AM, 8000, 2.0, 0.01f, true, [&](double t, double off) {
+    for (unsigned seed = 1; seed <= 3; seed++) {
+        run(Demod::AM, 8000, 2.0, 0.01f, true, [&](double t, double off) {
             double m = 0.6 * (1 + 0.7 * sin(2 * PI * 800 * t));
             double w = 2 * PI * (off + 8333) * t;
             return std::complex<float>(m * cos(w), m * sin(w));
         }, seed, -200, &peak);
     }
-    CHECK(peak < 1500, "starker Nachbarkanal 8,33 kHz, 6 Folgen -> AFC im Mittel %.0f Hz, höchstens %.0f Hz (nicht eingefangen)", sum / 6, peak);
+    CHECK(peak < 200, "starker Nachbarkanal 8,33 kHz, 3 Folgen -> AFC höchstens %.0f Hz (nicht eingefangen)", peak);
     // switched off: stays at 0
     a = run(Demod::AM, 8000, 1.0, 0.01f, false, [&](double t, double off) {
         double w = 2 * PI * (off + 1400) * t;

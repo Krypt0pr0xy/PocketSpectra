@@ -131,11 +131,14 @@ public:
     // The busy list of a site status from bit 24 on (octets 3-9 of the first CSBK, then 3-9 of each
     // continuation): sets c->busy*, false if it cannot be read without doubt (shared with the host test)
     static bool capStatusBusy(const uint8_t* d, int n, CapacityPlus* c);
-    // Another channel: what was heard of a Capacity Plus system there is forgotten, and no CSBK of
-    // a burst that began before this call (or within 30 ms after it) counts. A running call ends
-    // here (Event::VoiceEnd), as in the dPMR and NXDN decoders: what the new channel carries is
-    // another call. Not to be called during feed().
-    void retuned();
+    // The receiver is tuned to hz now. Another channel (half the channel spacing or more from the
+    // frequency this was last taken as a new channel at): what was heard of a Capacity Plus system
+    // is forgotten, and no CSBK of a burst that began before this call (or within 30 ms after it)
+    // counts. A running call ends here (Event::VoiceEnd), as in the other voice decoders: what the
+    // new channel carries is another call. A smaller move is fine tuning on the same carrier and
+    // changes nothing: the call goes on, the system is the same. Not to be called during feed().
+    void retuned(int64_t hz);
+    static constexpr int kChannelHz = 12500;
 
     // What became of one burst: for host tools that replay recordings (tests/dmr/dmr_file.cpp);
     // the app does not use it. Called from feed().
@@ -270,5 +273,6 @@ private:
     // a site status being joined, per time slot (receive thread)
     struct CapFrag { int n = 0, cc = -1; int64_t lastAt = 0; uint8_t data[7 * 7]; };
     CapFrag capFrag_[3];
+    int64_t tunedHz_ = 0;    // receive thread: where the channel was last taken as new (retuned())
     int64_t capFrom_ = 0;    // receive thread: CSBKs of bursts that began before this sample do not count (retuned())
 };

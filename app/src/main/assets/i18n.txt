@@ -4524,6 +4524,18 @@ es Batería
 fr Batterie
 pt Bateria
 zh 电池
+@ Decoder nach Frequenz
+en Decoders by frequency
+es Decodificadores por frecuencia
+fr Décodeurs par fréquence
+pt Decodificadores por frequência
+zh 按频率排列的解码器
+@ Nochmals auf Digital tippen öffnet und schließt diese Übersicht.
+en Tap Digital again to open or close this overview.
+es Toca Digital otra vez para abrir o cerrar esta vista.
+fr Touche à nouveau Numérique pour ouvrir ou fermer cet aperçu.
+pt Toque em Digital novamente para abrir ou fechar esta visão geral.
+zh 再次点按“数字”可打开或关闭此概览。
 @ fest
 en fixed
 es fija
@@ -5214,6 +5226,48 @@ es Todo el espectro. Toca para enfocar la señal y filtrar en el sintonizador.
 fr Tout le spectre. Touchez pour faire le focus sur le signal et filtrer dans le tuner.
 pt Todo o espectro. Toque para focar o sinal e filtrar no sintonizador.
 zh 整个频谱。点按聚焦到信号并在调谐器中滤波。
+@ bis 3 MHz
+en up to 3 MHz
+es hasta 3 MHz
+fr jusqu’à 3 MHz
+pt até 3 MHz
+zh 3 MHz 以下
+@ Kurzwelle
+en Shortwave
+es Onda corta
+fr Ondes courtes
+pt Ondas curtas
+zh 短波
+@ über 1 GHz
+en above 1 GHz
+es más de 1 GHz
+fr plus de 1 GHz
+pt acima de 1 GHz
+zh 1 GHz 以上
+@ VHF und UHF
+en VHF and UHF
+es VHF y UHF
+fr VHF et UHF
+pt VHF e UHF
+zh VHF 和 UHF
+@ frei wählbar
+en free choice
+es libre
+fr au choix
+pt livre
+zh 自由选择
+@ KW-Stick
+en SW stick
+es stick OC
+fr clé OC
+pt stick OC
+zh 短波接收器
+@ Alle nach Frequenz anzeigen
+en Show all by frequency
+es Mostrar todo por frecuencia
+fr Tout afficher par fréquence
+pt Mostrar tudo por frequência
+zh 按频率显示全部
 @ Frequenz eingeben
 en Enter frequency
 es Introducir frecuencia
@@ -6657,18 +6711,6 @@ es Reducción de ruido
 fr Réduction du bruit
 pt Redução de ruído
 zh 降噪
-@ KW-Stick
-en SW stick
-es stick OC
-fr clé OC
-pt stick OC
-zh 短波接收器
-@ Eigene Einträge: Extras → Schnellwahl
-en Your own entries: Extras → Quick select
-es Entradas propias: Extras → Selección rápida
-fr Entrées personnelles : Extras → Sélection rapide
-pt Entradas próprias: Extras → Seleção rápida
-zh 自定义条目：工具 → 快速选择
 @ Alle verwalten
 en Manage all
 es Gestionar todo
@@ -6681,6 +6723,18 @@ es Con el marcador guardas la frecuencia actual junto con la modulación.
 fr Avec le signet, vous enregistrez la fréquence actuelle avec la modulation.
 pt Com o marcador você salva a frequência atual junto com a modulação.
 zh 点书签保存当前频率及调制方式。
+@ Schnellwahl nach Frequenz
+en Quick select by frequency
+es Selección rápida por frecuencia
+fr Sélection rapide par fréquence
+pt Seleção rápida por frequência
+zh 按频率快速选择
+@ Eigene Einträge: Extras → Schnellwahl
+en Your own entries: Extras → Quick select
+es Entradas propias: Extras → Selección rápida
+fr Entrées personnelles : Extras → Sélection rapide
+pt Entradas próprias: Extras → Seleção rápida
+zh 自定义条目：工具 → 快速选择
 @ Schritt {0}
 en Step {0}
 es Paso {0}

@@ -4,6 +4,7 @@
 #include "dmr.h"  // AMBE interleave tables (identical in dPMR)
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 
 namespace {
@@ -106,7 +107,9 @@ void DpmrDecoder::endCall() {
     forgetIds();
 }
 
-void DpmrDecoder::retuned() {
+void DpmrDecoder::retuned(int64_t hz) {
+    if (std::llabs(hz - tunedHz_) < kChannelHz / 2) return;  // fine tuning: still the same channel
+    tunedHz_ = hz;
     endCall();
     firstAt_ = -1;
     startCode_ = -1;

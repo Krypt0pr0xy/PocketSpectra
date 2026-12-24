@@ -180,17 +180,7 @@ internal fun RadioProScreen(ui: RadioUi) {
             }
             if (scan.running) ScanBar()
             PpmSuggestionCard()
-            val own = Radio.userPresets.collectAsState().value.filter { it.decoder == null }
-            Text(tr("Schnellwahl"), color = TextDim, fontSize = Type.Caption)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                (app.pocketspectra.data.BAND_PRESETS.filter { !it.hf || hfCapable() } + own).forEach { p ->
-                    FilterChip(
-                        selected = a.freq == p.freq && a.demod == p.demod,
-                        onClick = { Radio.applyPreset(p.freq, p.demod, p.step, p.bandwidth) },
-                        label = { Text(p.name, fontSize = Type.Caption, maxLines = 1, softWrap = false) },
-                    )
-                }
-            }
+            BandGroupsCompact(presetGroups())
             Text(tr("Modulation"), color = TextDim, fontSize = Type.Caption)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Demod.entries.forEach { d ->

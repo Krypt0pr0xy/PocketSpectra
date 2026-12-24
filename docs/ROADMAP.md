@@ -1,6 +1,6 @@
 # Projektplan Pocket Spectra
 
-Stand: 04.12.2026 · aktuelle Version 1.18.31 (22.12.2026)
+Stand: 04.12.2026 · aktuelle Version 1.19.0 (24.12.2026)
 
 Grundsätze für jede Etappe:
 1. **Offline zuerst.** Jede Funktion muss ohne Internet laufen. Online-Daten (Kartenkacheln, Bahndaten, Fotos) sind ein Zusatz, werden gespeichert und bei Verbindung aufgefrischt.

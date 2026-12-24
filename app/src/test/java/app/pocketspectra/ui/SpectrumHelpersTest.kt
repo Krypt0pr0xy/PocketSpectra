@@ -48,4 +48,13 @@ class SpectrumHelpersTest {
         bins[n / 2 + 8] = -100f
         assertEquals(null, peakNear(100_000_000L, 3_000, dataStart, span, bins, -100f))
     }
+
+    /** A network display shows 240 kHz of the stick's band, in Fokus the carrier: at the full and at the narrow input. */
+    @Test fun networkZoomFollowsTheInputRate() {
+        assertEquals(8f, networkZoom(1_920_000, 25_000, focus = false))
+        assertEquals("a recording made with the narrow input: all of it", 1f, networkZoom(240_000, 12_500, focus = false))
+        assertEquals("TETRA in Fokus: 50 kHz of 240 kHz", 4.8f, networkZoom(240_000, 25_000, focus = true), 1e-4f)
+        assertEquals("Tetrapol and P25 in Fokus: 25 kHz of 240 kHz", 9.6f, networkZoom(240_000, 12_500, focus = true), 1e-4f)
+        assertEquals("during a search in Fokus the stick has the whole band", MAX_ZOOM, networkZoom(1_920_000, 25_000, focus = true))
+    }
 }
