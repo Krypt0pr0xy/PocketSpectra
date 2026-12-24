@@ -3,34 +3,70 @@
 # derivatives) for amd64 (PC) and arm64 (Raspberry Pi), built by
 # scripts/build-linux.sh in Debian 12 so it also runs there and on Raspberry Pi OS (glibc 2.36).
 # A release tag attaches both packages to its GitHub release; on demand (workflow_dispatch) and for a
-# pull request that changes the packaging (the paths below) they are only kept as artifacts of the
-# run, so the first run of a change is not the release. Shared code is compiled for Linux by the
-# job "desktop" of ci.yml on every pull request.
+# pull request or a push to main that changes the packaging (the paths below) they are only kept as
+# artifacts of the run, so the first run of a change is not the release. Path filters do not apply
+# to tags: every release tag builds. Shared code is compiled for Linux by the job "desktop" of
+# ci.yml on every pull request.
 # Actions are pinned to commits (the tag is in the comment); update both together.
 name: Linux
 on:
   push:
     tags: ["v*"]
-  pull_request:
+    # also on main, with the same paths: that run writes the Gradle cache the pull requests read
+    branches: [main]
     paths:
       - .github/workflows/linux.yml
       - scripts/build-linux.sh
       - scripts/pack-arch.sh
       - scripts/linux-copyright.pl
+      - scripts/android_stubs/**
       - app/src/main/assets/licenses.json
+      - app/src/main/assets/notices/**
+      - app/src/main/res/xml/device_filter.xml
+      - app/src/main/cpp/**
+      - third_party/**
+      - LICENSES/**
       - desktop/build.gradle.kts
+      - desktop/settings.gradle.kts
+      - desktop/gradle.properties
       - desktop/native/**
+      - gradle/wrapper/**
+  pull_request:
+    # what scripts/build-linux.sh reads; the shared Kotlin code is compiled by ci.yml's "desktop"
+    paths:
+      - .github/workflows/linux.yml
+      - scripts/build-linux.sh
+      - scripts/pack-arch.sh
+      - scripts/linux-copyright.pl
+      - scripts/android_stubs/**
+      - app/src/main/assets/licenses.json
+      - app/src/main/assets/notices/**
+      - app/src/main/res/xml/device_filter.xml
+      - app/src/main/cpp/**
+      - third_party/**
+      - LICENSES/**
+      - desktop/build.gradle.kts
+      - desktop/settings.gradle.kts
+      - desktop/gradle.properties
+      - desktop/native/**
+      - gradle/wrapper/**
   workflow_dispatch:
 permissions:
   contents: read
+# A new push to a pull request ends the run of the push before it, as in ci.yml. Runs on main and
+# on tags are never ended.
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   deb:
     strategy:
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
-    # Debian 12 by digest (the list for both architectures), so the same commit is built in the same
-    # system. For Debian's updates take the digest "docker pull debian:bookworm" prints.
+    # Debian 12 by digest (the list for both architectures): the base image is fixed, the packages
+    # "Werkzeuge" installs are the day's versions from Debian's mirror. For Debian's updates take the
+    # digest "docker pull debian:bookworm" prints.
     container: debian:bookworm@sha256:b67460dbc208490b4a9bc304fbf64bdbba683ac535343686e2fe5639eeffd9e6
     timeout-minutes: 60
     steps:
@@ -48,8 +84,9 @@ jobs:
       # Gradle's dependency and wrapper caches, as in ci.yml: a run whose key is new starts from the
       # newest older entry instead of an empty cache, so it depends less on Maven Central answering.
       # Own keys per architecture (this build runs in the container and fetches Skiko and Compose
-      # for its architecture). Only a run on main (workflow_dispatch there) writes an entry: one
-      # written for a tag or a pull request could not be read by other runs anyway.
+      # for its architecture). Only a run on main (a push there that changes the paths above, or
+      # workflow_dispatch) writes an entry: one written for a tag or a pull request could not be
+      # read by other runs anyway.
       - name: Gradle-Cache
         id: gradle-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -102,7 +139,7 @@ jobs:
       # Not for a release tag (a mirror that does not answer must not stop the release): the package
       # installs with its Depends alone, and every library its programs link is there then.
       - name: Probeinstallation
-        if: github.event_name != 'push'
+        if: "!startsWith(github.ref, 'refs/tags/')"
         run: |
           apt-get install -y -qq --no-install-recommends ./build/linux/*.deb >/dev/null
           # libjvm.so is found by the launcher, not by the system's search path
