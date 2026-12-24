@@ -66,6 +66,8 @@ data class AprsPacket(
     val course: Int? = null,
     val altitudeM: Int? = null,
     val isObject: Boolean = false,
+    /** An object or item its sender has withdrawn ("killed"): it is no longer there. */
+    val killed: Boolean = false,
 )
 
 /**
@@ -122,11 +124,11 @@ object AprsParser {
             '!', '=' -> position(base, info.substring(1))
             '/', '@' -> if (info.length > 8) position(base, info.substring(8)) else base
             ';' -> if (info.length >= 18) {  // object: 9-char name, '*' live / '_' killed, 7-char time
-                position(base.copy(name = info.substring(1, 10).trim(), isObject = true), info.substring(18))
+                position(base.copy(name = info.substring(1, 10).trim(), isObject = true, killed = info[10] == '_'), info.substring(18))
             } else base
             ')' -> {  // item: name up to '!' or '_' (3-9 chars)
                 val end = info.indexOfAny(charArrayOf('!', '_'), 1)
-                if (end in 4..10) position(base.copy(name = info.substring(1, end), isObject = true), info.substring(end + 1)) else base
+                if (end in 4..10) position(base.copy(name = info.substring(1, end), isObject = true, killed = info[end] == '_'), info.substring(end + 1)) else base
             }
             '`', '\'', '\u001c', '\u001d' -> micE(base, dest, info)
             '>' -> base.copy(comment = info.substring(1).trim())
@@ -383,6 +385,11 @@ class AprsRunner(ctx: Context, private val scope: CoroutineScope) {
     private fun station(line: String) {
         val p = AprsParser.lineOrNull(line) ?: return
         _packets.value++
+        if (p.killed) {  // withdrawn by its sender: off the list and the map
+            _stations.value = _stations.value.filter { it.call != p.name }
+            _tracks.value = _tracks.value - p.name
+            return
+        }
         val now = System.currentTimeMillis()
         val old = _stations.value.firstOrNull { it.call == p.name }
         val lat = p.lat ?: old?.lat

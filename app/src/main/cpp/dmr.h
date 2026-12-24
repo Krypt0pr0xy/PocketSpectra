@@ -132,8 +132,9 @@ public:
     // continuation): sets c->busy*, false if it cannot be read without doubt (shared with the host test)
     static bool capStatusBusy(const uint8_t* d, int n, CapacityPlus* c);
     // Another channel: what was heard of a Capacity Plus system there is forgotten, and no CSBK of
-    // a burst that began before this call (or within 30 ms after it) counts. Calls and voice are
-    // not touched. Not to be called during feed().
+    // a burst that began before this call (or within 30 ms after it) counts. A running call ends
+    // here (Event::VoiceEnd), as in the dPMR and NXDN decoders: what the new channel carries is
+    // another call. Not to be called during feed().
     void retuned();
 
     // What became of one burst: for host tools that replay recordings (tests/dmr/dmr_file.cpp);

@@ -23,8 +23,10 @@ public:
     void onSamples(const uint8_t* cu8, size_t nBytes) override;
     // feeds complex samples at 288 kHz (also used by the host test)
     void process(const cf* in, size_t n);
-    // frames decoded since the last call (thread-safe); reset() clears all channel state
+    // frames decoded since the last call (thread-safe)
     std::vector<Frame> poll();
+    // clears all channel state and the frames not yet polled; not during process() (the engine
+    // calls it with the stream stopped)
     void reset();
     long badCrc() const { return badCrc_.load(); }
     long good() const { return good_.load(); }

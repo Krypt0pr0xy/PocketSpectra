@@ -161,6 +161,7 @@ fun DabScreen() {
 @Composable
 private fun StationRow(st: app.pocketspectra.data.DabStation, playing: Boolean, fav: Boolean, enabled: Boolean) {
     Surface(
+        selected = playing,  // announced, not only drawn
         onClick = { Radio.dabPlay(st) },
         enabled = enabled,
         color = if (playing) Selected else Surface1, border = selectedBorder(playing),

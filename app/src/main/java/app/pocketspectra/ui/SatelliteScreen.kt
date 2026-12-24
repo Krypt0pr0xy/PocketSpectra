@@ -112,7 +112,8 @@ fun SatelliteScreen() {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var detail by remember { mutableStateOf<SatPass?>(null) }
     var editLocation by remember { mutableStateOf(false) }
-    val online = remember(lastSync, syncing) { isOnline(ctx) }
+    // asked again with the clock (every 30 s): a connection that came back enables "Abgleichen" without a sync
+    val online = remember(lastSync, syncing, now) { isOnline(ctx) }
     val fn by Radio.function.collectAsState()
     val wxLive by Radio.apt.live.collectAsState()
     val wxLines by Radio.apt.lines.collectAsState()
@@ -424,7 +425,7 @@ fun SatelliteScreen() {
             dismissButton = { TextButton(onClick = { editLocation = false }) { Text(tr("Abbrechen")) } },
         )
     }
-    detail?.let { sp -> PassDetailDialog(sp, location!!, tles[sp.sat.catalog]!!) { detail = null } }
+    detail?.let { sp -> PassDetailDialog(sp, location!!, tles[sp.sat.catalog]!!, passStartable(sp.pass, now, receiving)) { detail = null } }
 }
 
 // per use, in the date order of the language (the language may change while the app runs)
@@ -432,12 +433,19 @@ private val dayFmt get() = localFmt("EEEddMM")
 private val timeFmt get() = SimpleDateFormat("HH:mm", app.pocketspectra.i18n.I18n.locale)
 private fun localFmt(skeleton: String) = app.pocketspectra.i18n.I18n.locale.let { SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(it, skeleton), it) }
 
+/**
+ * Whether the reception of [p] can be started at [now]: while it is in the sky or up to 15 minutes
+ * before (the receiver then waits for it), and not while a pass is being received (a start would
+ * throw that picture away).
+ */
+internal fun passStartable(p: Pass, now: Long, receiving: Boolean): Boolean =
+    !receiving && (now in p.aos..p.los || p.aos - now in 0..15 * 60_000)
+
 /** One pass: time, maximum elevation, direction; highlighted while it is being received. */
 @Composable
 private fun PassCard(sp: SatPass, now: Long, receiving: Boolean, onClick: () -> Unit) {
     val p = sp.pass
     val live = now in p.aos..p.los
-    val soon = p.aos - now in 0..15 * 60_000
     Surface(
         onClick = onClick,
         color = if (live) Selected else Surface1, border = selectedBorder(live),
@@ -458,7 +466,7 @@ private fun PassCard(sp: SatPass, now: Long, receiving: Boolean, onClick: () -> 
                     fontSize = Type.Caption,
                 )
                 if (!sp.sat.active) Text(sp.sat.note + tr(" – kein Signal"), color = Bad, fontSize = Type.Hint)
-                if ((live || soon) && !receiving) {
+                if (passStartable(p, now, receiving)) {
                     FilledTonalButton(onClick = { startReception(sp.sat, p, northbound = p.aosAzimuth in 90.0..270.0) }, modifier = Modifier.padding(top = 6.dp)) {
                         Text(if (live) tr("Jetzt empfangen") else tr("Empfang starten (wartet auf Aufgang)"))
                     }
@@ -480,9 +488,19 @@ private fun PassCard(sp: SatPass, now: Long, receiving: Boolean, onClick: () -> 
     }
 }
 
-/** Sky track of a pass (polar plot, green = rise, red = set) and the button to receive it. */
+/**
+ * Radius of the sky plot in a canvas of [w] × [h] px: the horizon circle leaves room on every side
+ * for a compass letter of [labelW] × [labelH] px and [gap] px before and after it.
+ */
+internal fun skyPlotRadius(w: Float, h: Float, labelW: Float, labelH: Float, gap: Float): Float =
+    min(w / 2f - labelW, h / 2f - labelH) - 2 * gap
+
+/**
+ * Sky track of a pass (polar plot, green = rise, red = set) and, if it is [startable] (as on its
+ * card), the button to receive it; setting the frequency of an FM satellite is always offered.
+ */
 @Composable
-private fun PassDetailDialog(sp: SatPass, loc: Pair<Double, Double>, tle: app.pocketspectra.sat.Tle, onDismiss: () -> Unit) {
+private fun PassDetailDialog(sp: SatPass, loc: Pair<Double, Double>, tle: app.pocketspectra.sat.Tle, startable: Boolean, onDismiss: () -> Unit) {
     val obs = Observer(loc.first, loc.second)
     val track = remember(sp) { skyTrack(tle, obs, sp.pass) }
     val sgp = remember(tle) { Sgp4(tle) }
@@ -498,16 +516,20 @@ private fun PassDetailDialog(sp: SatPass, loc: Pair<Double, Double>, tle: app.po
             Column {
                 // polar sky plot: centre = zenith, edge = horizon, north up
                 Canvas(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(Corner.M)).background(Bg)) {
-                    val r = min(size.width, size.height) / 2f - 16f
+                    // sizes in dp and from the measured labels: in pixels the letters were cut off on dense screens
+                    val st = TextStyle(color = TextDim, fontSize = Type.Hint)
+                    val labels = listOf(0.0, 90.0, 180.0, 270.0).map { measurer.measure(compass(it), st) }
+                    val gap = 2.dp.toPx()
+                    val r = skyPlotRadius(size.width, size.height, labels.maxOf { it.size.width }.toFloat(), labels.maxOf { it.size.height }.toFloat(), gap)
                     val c = Offset(size.width / 2, size.height / 2)
-                    for (e in listOf(0, 30, 60)) drawCircle(Accent.copy(alpha = 0.2f), r * (90 - e) / 90f, c, style = Stroke(1.5f))
+                    for (e in listOf(0, 30, 60)) drawCircle(Accent.copy(alpha = 0.2f), r * (90 - e) / 90f, c, style = Stroke(1.dp.toPx()))
                     drawLine(GridLineDim, Offset(c.x, c.y - r), Offset(c.x, c.y + r))
                     drawLine(GridLineDim, Offset(c.x - r, c.y), Offset(c.x + r, c.y))
-                    val st = TextStyle(color = TextDim, fontSize = Type.Hint)
-                    drawText(measurer.measure(compass(0.0), st), topLeft = Offset(c.x - 4, c.y - r - 14))
-                    drawText(measurer.measure(compass(180.0), st), topLeft = Offset(c.x - 4, c.y + r))
-                    drawText(measurer.measure(compass(90.0), st), topLeft = Offset(c.x + r + 2, c.y - 7))
-                    drawText(measurer.measure(compass(270.0), st), topLeft = Offset(c.x - r - 14, c.y - 7))
+                    val (n, e, so, w) = labels
+                    drawText(n, topLeft = Offset(c.x - n.size.width / 2f, c.y - r - gap - n.size.height))
+                    drawText(so, topLeft = Offset(c.x - so.size.width / 2f, c.y + r + gap))
+                    drawText(e, topLeft = Offset(c.x + r + gap, c.y - e.size.height / 2f))
+                    drawText(w, topLeft = Offset(c.x - r - gap - w.size.width, c.y - w.size.height / 2f))
                     fun pos(az: Double, el: Double): Offset {
                         val d = r * (90 - el.coerceAtLeast(0.0)) / 90.0
                         val a = Math.toRadians(az)
@@ -515,9 +537,9 @@ private fun PassDetailDialog(sp: SatPass, loc: Pair<Double, Double>, tle: app.po
                     }
                     val path = Path()
                     track.forEachIndexed { i, l -> val o = pos(l.azimuth, l.elevation); if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y) }
-                    drawPath(path, Warn, style = Stroke(3f))
-                    track.firstOrNull()?.let { drawCircle(Good, 7f, pos(it.azimuth, it.elevation)) }
-                    track.lastOrNull()?.let { drawCircle(Bad, 7f, pos(it.azimuth, it.elevation)) }
+                    drawPath(path, Warn, style = Stroke(1.5.dp.toPx()))
+                    track.firstOrNull()?.let { drawCircle(Good, 3.dp.toPx(), pos(it.azimuth, it.elevation)) }
+                    track.lastOrNull()?.let { drawCircle(Bad, 3.dp.toPx(), pos(it.azimuth, it.elevation)) }
                 }
                 Text(
                     tr("Aufgang {0} im {1} ({2}°)\nHöchster Punkt {3}: {4}° im {5}\nUntergang {6} im {7} ({8}°)\n", timeFmt.format(Date(sp.pass.aos)), compass(aos.azimuth), aos.azimuth.toInt(), timeFmt.format(Date(sp.pass.tca)), tca.elevation.toInt(), compass(tca.azimuth), timeFmt.format(Date(sp.pass.los)), compass(sp.pass.losAzimuth), sp.pass.losAzimuth.toInt()) +
@@ -529,7 +551,7 @@ private fun PassDetailDialog(sp: SatPass, loc: Pair<Double, Double>, tle: app.po
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            if (startable || sp.sat.mode == SatMode.FM) TextButton(onClick = {
                 when (sp.sat.mode) {
                     SatMode.FM -> Radio.setSstv(sp.sat.freqHz, Demod.NFM)
                     // northbound passes rise in the south; their pictures are rotated by 180°
@@ -551,7 +573,7 @@ private fun PassDetailDialog(sp: SatPass, loc: Pair<Double, Double>, tle: app.po
     )
 }
 
-/** Full-screen picture with channel choice (A/B/both), rotation and sharing. */
+/** Full-screen picture with channel choice (A/B/both, APT pictures only), rotation and sharing. */
 @Composable
 private fun WxImageDialog(img: app.pocketspectra.sdr.WxImage, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
@@ -563,12 +585,15 @@ private fun WxImageDialog(img: app.pocketspectra.sdr.WxImage, onDismiss: () -> U
         title = { Text(img.title) },
         text = {
             Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // the two halves are the channels of an APT picture only; a Meteor picture is one colour picture
+                val src = remember(img) { android.graphics.BitmapFactory.decodeFile(img.file.absolutePath) }
+                val apt = src != null && app.pocketspectra.sdr.isAptPicture(src.width)
+                if (apt) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("A + B", tr("Kanal A"), tr("Kanal B")).forEachIndexed { i, t ->
                         FilterChip(selected = channel == i, onClick = { channel = i }, label = { Text(t, maxLines = 1, softWrap = false) })
                     }
                 }
-                val bmp = remember(img, rotate, channel) { wxBitmap(img.file, rotate, channel) }
+                val bmp = remember(src, rotate, channel) { src?.let { wxBitmap(it, rotate, channel) } }
                 if (bmp != null) {
                     androidx.compose.foundation.Image(
                         bmp, img.title,
@@ -576,7 +601,7 @@ private fun WxImageDialog(img: app.pocketspectra.sdr.WxImage, onDismiss: () -> U
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(Corner.S)),
                     )
                 }
-                Text(tr("Kanal A: meist sichtbares Licht (tagsüber), Kanal B: Infrarot (auch nachts)."), color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 4.dp))
+                if (apt) Text(tr("Kanal A: meist sichtbares Licht (tagsüber), Kanal B: Infrarot (auch nachts)."), color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 4.dp))
             }
         },
         confirmButton = {
@@ -594,9 +619,8 @@ private fun WxImageDialog(img: app.pocketspectra.sdr.WxImage, onDismiss: () -> U
     )
 }
 
-/** Loads a saved APT picture, optionally only one channel and rotated by 180°. */
-private fun wxBitmap(f: java.io.File, rotate: Boolean, channel: Int): androidx.compose.ui.graphics.ImageBitmap? {
-    val src = android.graphics.BitmapFactory.decodeFile(f.absolutePath) ?: return null
+/** A saved picture as shown: of an APT picture optionally only one channel, rotated by 180° if asked. */
+private fun wxBitmap(src: android.graphics.Bitmap, rotate: Boolean, channel: Int): androidx.compose.ui.graphics.ImageBitmap {
     val half = src.width / 2
     var bmp = when (channel) {
         1 -> android.graphics.Bitmap.createBitmap(src, 0, 0, half, src.height)

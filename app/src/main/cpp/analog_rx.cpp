@@ -657,7 +657,9 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     const bool digitalVoice = dmrOn_.load() || dpmrOn_.load() || nxdnOn_.load() || sigSink_;
     // tone squelch: decided per block (the detector itself works in 0.1 s steps)
     const int tm = demod_ == Demod::NFM ? toneMode_.load() : 0, tv = toneValue_.load();
-    const bool toneOk = (tm == 0 || (tm == 1 && tone_.ctcss() == tv) || (tm == 2 && tone_.dcs() == tv)) &&
+    // DCS: the same bit stream has two names (023 inverted = 047 normal), the detector knows one
+    const bool dcsMine = tm == 2 && tone_.dcs() != 0 && tone_.dcs() == tone_.dcsName(tv);
+    const bool toneOk = (tm == 0 || (tm == 1 && tone_.ctcss() == tv) || dcsMine) &&
                         !(demod_ == Demod::NFM && callClosed_.load());  // selcall/DTMF squelch
     tone_.setCarrier(open);  // the speaker closes with the carrier at once (below); this ends the long tone hold
     // with the carrier squelch fully open: no quieting of the discriminator noise means no carrier,
@@ -752,7 +754,9 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     samplesIn_ += (int64_t)m;
     if (demod_ == Demod::NFM) {
         heardCtcss_.store(tone_.ctcss());
-        heardDcs_.store(tone_.dcs());
+        // under the name that is set when it is that code's bit stream ("Empfangen: D047N", not its twin D023I)
+        const int hd = tone_.dcs();
+        heardDcs_.store(tm == 2 && hd != 0 && hd == tone_.dcsName(tv) ? tv : hd);
     }
     if (digitalVoice) {
         // digital voice replaces the (noise of the) FM audio; the squelch mutes weak signals, the
