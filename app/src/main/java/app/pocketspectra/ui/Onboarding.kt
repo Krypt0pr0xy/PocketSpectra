@@ -95,7 +95,7 @@ fun OnboardingDialog(onDone: () -> Unit) {
         },
         Page(Icons.Default.CloudOff, tr("Offline und Datenschutz")) {
             Para(tr("Alles geht offline. Mit Internet zusätzlich: Kartenkacheln, Satelliten-Bahndaten und – nur wenn eingeschaltet – Flugzeugdetails. Liste: Einstellungen → Über."))
-            Para(tr("Für unterwegs kannst du Straßenkarten für deine Region herunterladen (Karte → „Karten“)."))
+            if (app.pocketspectra.data.OFFLINE_MAPS_DRAWN) Para(tr("Für unterwegs kannst du Straßenkarten für deine Region herunterladen (Karte → „Karten“)."))
             Para(tr("Nachrichten bleiben auf dem Gerät. Fremde Aussendungen abzuhören oder weiterzugeben ist in vielen Ländern verboten; dafür bist du verantwortlich. Mehr: Einstellungen → Über."))
             Para(tr("Bei Problemen: Einstellungen → „Fehlerbericht teilen“. Den Bericht verschickst nur du selbst."))
         },

@@ -1128,6 +1128,12 @@ es Mapa base sin conexión
 fr Fond de carte hors ligne
 pt Mapa base offline
 zh 离线底图
+@ Pocket Spectra läuft bereits. Bitte das offene Fenster verwenden.
+en Pocket Spectra is already running. Please use the open window.
+es Pocket Spectra ya se está ejecutando. Usa la ventana abierta.
+fr Pocket Spectra est déjà en cours d’exécution. Utilise la fenêtre ouverte.
+pt O Pocket Spectra já está em execução. Use a janela aberta.
+zh Pocket Spectra 已在运行。请使用已打开的窗口。
 @ Audio
 en Audio
 es Audio
@@ -2415,6 +2421,18 @@ es Sintonizador desconocido
 fr Tuner inconnu
 pt Sintonizador desconhecido
 zh 调谐器未知
+@ USB-Zugriff wurde verweigert
+en USB access was denied
+es Se denegó el acceso USB
+fr L’accès USB a été refusé
+pt O acesso USB foi negado
+zh USB 访问被拒绝
+@ Kein Zugriff auf den Stick. Stick neu einstecken; hilft das nicht, das Paket neu installieren. Ohne Desktop-Sitzung (SSH): das Konto in die Gruppe plugdev aufnehmen.
+en No access to the stick. Plug it in again; if that does not help, reinstall the package. Without a desktop session (SSH): add the account to the group plugdev.
+es Sin acceso al stick. Vuelve a conectarlo; si no ayuda, reinstala el paquete. Sin sesión de escritorio (SSH): añade la cuenta al grupo plugdev.
+fr Pas d’accès à la clé. Rebranche-la ; si cela ne suffit pas, réinstalle le paquet. Sans session de bureau (SSH) : ajoute le compte au groupe plugdev.
+pt Sem acesso ao stick. Conecte-o de novo; se não ajudar, reinstale o pacote. Sem sessão de desktop (SSH): adicione a conta ao grupo plugdev.
+zh 无法访问接收棒。请重新插上；仍不行则重新安装软件包。没有桌面会话（SSH）时：把账户加入 plugdev 组。
 @ Warte auf Stick …
 en Waiting for stick …
 es Esperando el stick …
@@ -2463,12 +2481,6 @@ es Se perdió la conexión con el stick. Desconéctalo y vuelve a conectarlo.
 fr Connexion à la clé perdue. Débranchez puis rebranchez la clé.
 pt Conexão com o stick perdida. Desconecte e conecte o stick novamente.
 zh 与接收器的连接已断开。请拔下后重新插入。
-@ USB-Zugriff wurde verweigert
-en USB access was denied
-es Se denegó el acceso USB
-fr L’accès USB a été refusé
-pt O acesso USB foi negado
-zh USB 访问被拒绝
 @ Stick wurde getrennt
 en Stick was disconnected
 es El stick se desconectó
@@ -5778,6 +5790,12 @@ es Mapas de calles sin conexión (Mapsforge, © OpenStreetMap). Descargar una ve
 fr Cartes routières hors ligne (Mapsforge, © OpenStreetMap). Télécharger une fois. Occupé : {0}.
 pt Mapas de ruas offline (Mapsforge, © OpenStreetMap). Baixar uma vez. Ocupado: {0}.
 zh 离线街道地图（Mapsforge，© OpenStreetMap）。下载一次即可。已用：{0}。
+@ Unter Linux zeichnet die Karte keine Offline-Karten. Geladene Karten kannst du hier löschen.
+en On Linux the map does not draw offline maps. You can delete downloaded maps here.
+es En Linux el mapa no dibuja mapas sin conexión. Aquí puedes borrar los mapas descargados.
+fr Sous Linux, la carte n’affiche pas les cartes hors ligne. Tu peux supprimer ici les cartes téléchargées.
+pt No Linux o mapa não desenha mapas offline. Aqui você pode apagar os mapas baixados.
+zh 在 Linux 上地图不绘制离线地图。可在此删除已下载的地图。
 @ Zu wenig freier Speicher für die Karte {0}.
 en Not enough free storage for the map {0}.
 es No hay espacio libre suficiente para el mapa {0}.

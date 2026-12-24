@@ -133,5 +133,7 @@ class UsbConnector(private val ctx: Context, private val listener: Listener) {
 
     companion object {
         const val ACTION_PERMISSION = "app.pocketspectra.USB_PERMISSION"
+        /** The system asks the user for access to the stick (Linux: a udev rule gives it, nobody is asked). */
+        const val ASKS = true
     }
 }
