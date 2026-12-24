@@ -23,27 +23,24 @@ import app.pocketspectra.ui.PocketSpectraTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
  * The controls the user relies on are reachable in the real app layout (phone, portrait).
  * Every check carries the number of its feature in docs/FUNKTIONSLISTE.md ("ui:V-05" there);
- * FeatureListTest keeps both in step. Runs once per theme (style x light/dark): a theme changes
- * colours and shapes only, every control must be there in each of them.
+ * FeatureListTest keeps both in step. Runs in one theme (Standard, dark): a theme changes colours
+ * and shapes only, and ThemeEquivalenceTest holds every other theme, light and dark, to the same
+ * controls as this one on every main screen. (It ran once per theme before: ten times the time.)
  */
-@RunWith(ParameterizedRobolectricTestRunner::class)
+@RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w360dp-h780dp-xxhdpi")
-class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, private val dark: Boolean) {
+class ControlsPresentTest {
     @get:Rule(order = 0) val activity = ComposeActivityRule()
     @get:Rule(order = 1) val compose = createComposeRule()
 
     companion object {
         private var ready = false
-
-        @JvmStatic
-        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}-dark={1}")
-        fun themes() = app.pocketspectra.ui.ThemeStyle.entries.flatMap { s -> listOf(arrayOf<Any>(s, true), arrayOf<Any>(s, false)) }
     }
 
     private fun set(owner: Any, name: String, value: Any?) {
@@ -72,13 +69,14 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         if (tab == 1) Radio.prefs.digitalMode = "ISM"
         Radio.prefs.digitalFavorites = emptyList()
         Radio.prefs.lastTab = tab
-        Radio.prefs.adsbView = 0  // every run (one per theme) starts from the same state
+        Radio.prefs.adsbView = 0  // every test starts from the same state
         set(Radio, "_device", DeviceState.Connected("RTL-SDR Blog V4", listOf(0, 90, 200, 496)))
         set(Radio, "_function", fn)
         set(Radio, "_analog", AnalogState(145_500_000, demod, bandwidth, 12_500, -60f))
         set(Radio.scanner, "_state", ScanState())
-        app.pocketspectra.ui.AppTheme.style = style
-        app.pocketspectra.ui.AppTheme.mode = if (dark) app.pocketspectra.ui.ThemeMode.DARK else app.pocketspectra.ui.ThemeMode.LIGHT
+        // the theme another test class may have left is not this test's
+        app.pocketspectra.ui.AppTheme.style = app.pocketspectra.ui.ThemeStyle.STANDARD
+        app.pocketspectra.ui.AppTheme.mode = app.pocketspectra.ui.ThemeMode.DARK
         compose.setContent { PocketSpectraTheme { app.pocketspectra.App() } }
         compose.waitForIdle()
     }
@@ -141,6 +139,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         click("Scanner")
         for (src in listOf("Spektrum", "Speicher", "Band", "Bereich")) see("V-13", src)
         see("V-14", "Von Hand")
+        compose.onAllNodesWithText("Auto").fetchSemanticsNodes().let { check(it.isNotEmpty()) { "no Auto chip" } }
         see("V-14", "Nachlauf")
         done()
     }
@@ -171,6 +170,7 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
 
     @Test fun voiceWfmFeatures() {
         start(Function.RADIO, Demod.WFM, 0, bandwidth = 0)
+        see("V-05", "Rauschsperre (Squelch)")  // UKW radio has a squelch too (user wish 28.11.2026)
         see("V-05", "UKW hat einen eigenen Wert")
         see("V-07", "Auto wird bei starkem Nachbarn")
         done()
@@ -380,26 +380,6 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
         done()
     }
 
-    @Test fun analogNfmHasSquelchAndScannerAuto() {
-        start(Function.RADIO, Demod.NFM, 0)
-        scrollTo("Rauschsperre (Squelch)")
-        exists("Rauschsperre (Squelch)")
-        scrollTo("Squelch-Typ")
-        compose.onAllNodesWithText("Scanner")[0].performClick()
-        compose.waitForIdle()
-        scrollTo("Von Hand")
-        exists("Von Hand")
-        compose.onAllNodesWithText("Auto").fetchSemanticsNodes().let { check(it.isNotEmpty()) { "no Auto chip" } }
-    }
-
-    /** UKW radio (WFM) has a squelch too (user wish 28.11.2026) */
-    @Test fun analogWfmHasSquelch() {
-        start(Function.RADIO, Demod.WFM, 0)
-        scrollTo("Rauschsperre (Squelch)")
-        exists("Rauschsperre (Squelch)")
-        exists("UKW hat einen eigenen Wert")
-    }
-
     /** D-STAR and System Fusion are read without voice: the screen says so instead of offering a squelch for the sound. */
     @Test fun signallingModesSayNoVoice() {
         start(Function.DIGIVOICE, Demod.NFM, 1)
@@ -411,13 +391,6 @@ class ControlsPresentTest(private val style: app.pocketspectra.ui.ThemeStyle, pr
             check(compose.onAllNodes(hasText("Rauschsperre (Squelch)", substring = true)).fetchSemanticsNodes().isEmpty()) { "squelch shown for ${m.label}" }
         }
         set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
-    }
-
-    @Test fun dmrHasSquelch() {
-        start(Function.DIGIVOICE, Demod.NFM, 1)
-        compose.waitForIdle()
-        scrollTo("Rauschsperre (Squelch)")
-        exists("Rauschsperre (Squelch)")
     }
 
     @Test fun adsbShowsSnrInTitle() {
