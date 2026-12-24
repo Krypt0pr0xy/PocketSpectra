@@ -46,6 +46,7 @@ open class ToolProcess(private val ctx: Context, private val lib: String) {
             return tr("{0} konnte nicht gestartet werden: {1}", lib, e.message)
         }
         process = p
+        ToolProcesses.add(p)
         thread(name = "$lib-out", isDaemon = true) {
             // one line that the handler cannot take must not end the reader: the tool would then
             // block on a full pipe
@@ -57,6 +58,7 @@ open class ToolProcess(private val ctx: Context, private val lib: String) {
             val unexpected = process === p
             if (unexpected) process = null
             val code = runCatching { p.waitFor() }.getOrNull()
+            ToolProcesses.remove(p)
             if (unexpected) AppLog.w("$lib beendet (Code $code)")
             onExit(if (unexpected) tr("{0} hat sich beendet (Code {1})", lib, code ?: "?") else null)
         }
@@ -72,7 +74,8 @@ open class ToolProcess(private val ctx: Context, private val lib: String) {
      * Call before closing the FIFO (EOF then ends the tool, and that end is not reported as a
      * crash). Ends the tool if it lingers: SIGTERM
      * after 1.5 s, SIGKILL 1 s later (a tool blocked in open() on a FIFO without a writer does not
-     * react to SIGTERM), and waits for it so it does not stay a zombie.
+     * react to SIGTERM), and waits for it so it does not stay a zombie. That happens in a daemon
+     * thread, which the end of the program does not wait for: [ToolProcesses] does it then.
      */
     open fun stop() {
         val p = process ?: return
@@ -86,5 +89,37 @@ open class ToolProcess(private val ctx: Context, private val lib: String) {
                 }
             }
         }
+    }
+}
+
+/**
+ * The decoder processes that have not ended yet. Where the program ends through exit() (Linux:
+ * window closed, SIGTERM, Ctrl+C), nothing waits for the daemon thread of [ToolProcess.stop], and
+ * a decoder blocked on its FIFO would stay behind: a shutdown hook ends them the same way.
+ */
+internal object ToolProcesses {
+    private val live = java.util.concurrent.ConcurrentHashMap.newKeySet<Process>()
+    private val hooked = java.util.concurrent.atomic.AtomicBoolean()
+
+    fun add(p: Process) {
+        // fails when the program is already ending: then nothing is left to do here
+        if (hooked.compareAndSet(false, true)) runCatching { Runtime.getRuntime().addShutdownHook(Thread({ endAll() }, "tools-end")) }
+        live += p
+    }
+
+    fun remove(p: Process) { live -= p }
+
+    /** Waits [graceMs] for the processes to end by themselves (their FIFOs are being closed), then SIGTERM, [termMs] later SIGKILL. */
+    fun endAll(graceMs: Long = 1500, termMs: Long = 1000) {
+        val all = live.toList()
+        fun waitAll(ms: Long) {
+            val until = System.nanoTime() + ms * 1_000_000
+            for (p in all) runCatching { p.waitFor(maxOf(0L, until - System.nanoTime()), TimeUnit.NANOSECONDS) }
+        }
+        waitAll(graceMs)
+        all.filter { it.isAlive }.forEach { it.destroy() }
+        waitAll(termMs)
+        all.filter { it.isAlive }.forEach { it.destroyForcibly() }
+        live.removeAll { !it.isAlive }
     }
 }

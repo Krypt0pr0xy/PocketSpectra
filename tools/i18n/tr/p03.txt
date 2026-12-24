@@ -241,8 +241,8 @@ zh 吃水
 #471
 en Last seen
 es Último
-fr Dernier
-pt Último
+fr Vu à
+pt Última vez
 zh 最近
 #472
 en  · {0} reports
@@ -518,8 +518,8 @@ zh 已找到的信道（{0}）
 #518
 en {0} · last {1}
 es {0} · último {1}
-fr {0} · dernier {1}
-pt {0} · último {1}
+fr {0} · vu à {1}
+pt {0} · última vez {1}
 zh {0} · 最近 {1}
 #519
 en Times
@@ -596,7 +596,7 @@ zh 开始搜索
 #531
 en Start receiving and search
 es Iniciar recepción y búsqueda
-fr Démarrer la réception et la recherche
+fr Recevoir et chercher
 pt Iniciar recepção e busca
 zh 开始接收并搜索
 #532
@@ -614,8 +614,8 @@ zh 来自
 #534
 en Time slot {0}
 es Intervalo {0}
-fr Intervalle {0}
-pt Intervalo {0}
+fr Intervalle de temps {0}
+pt Slot de tempo {0}
 zh 时隙 {0}
 #535
 en Colour code {0}

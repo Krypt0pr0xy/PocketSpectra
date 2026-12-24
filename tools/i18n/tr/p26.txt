@@ -47,9 +47,9 @@ fr Centre de la clé
 pt Centro do stick
 zh 接收器中心
 #1209
-en This is the stick's own DC spike; it is already hidden.
+en This is the stick’s own DC spike; it is already hidden.
 es Aquí está el pico de continua del propio stick; ya se oculta.
-fr C'est le pic continu de la clé elle-même ; il est déjà masqué.
+fr C’est le pic continu de la clé elle-même ; il est déjà masqué.
 pt Aqui fica o pico DC do próprio stick; ele já é ocultado.
 zh 这里是接收器自身的直流尖峰，已被隐藏。
 #1210
@@ -71,7 +71,7 @@ fr Pas encore de spectre
 pt Ainda sem espectro
 zh 尚无频谱
 #1213
-en Start reception and wait a second, then try again.
+en Start receiving and wait a second, then try again.
 es Inicia la recepción y espera un segundo; luego inténtalo de nuevo.
 fr Lancez la réception et attendez une seconde, puis réessayez.
 pt Inicie a recepção e aguarde um segundo; depois tente de novo.

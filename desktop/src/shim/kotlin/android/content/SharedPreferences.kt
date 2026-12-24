@@ -97,13 +97,17 @@ internal class FilePreferences(private val file: File, private val delayMs: Long
 
     @Synchronized private fun saveLater() {
         dirty = true
-        if (closing || delayMs <= 0) return save()
+        if (closing || delayMs <= 0) { save(); return }
         if (scheduled) return
         scheduled = true
         writer.schedule({ runCatching { flush() } }, delayMs, java.util.concurrent.TimeUnit.MILLISECONDS)
     }
 
-    @Synchronized private fun save() {
+    /**
+     * Writes the file. False when the new file could not take the place of the old one: the old
+     * one stays, and the values stay marked for the next write (the next apply(), or the end).
+     */
+    @Synchronized private fun save(): Boolean {
         dirty = false
         val p = Properties()
         for ((k, v) in map) {
@@ -118,8 +122,14 @@ internal class FilePreferences(private val file: File, private val delayMs: Long
         // --shared-settings write the same file
         val tmp = File(file.path + "." + ProcessHandle.current().pid() + ".tmp")
         tmp.outputStream().use { p.store(it, null) }
-        tmp.renameTo(file)
+        if (!tmp.renameTo(file)) {
+            tmp.delete()
+            dirty = true
+            System.err.println("Einstellungen nicht gespeichert: ${file.path} lässt sich nicht ersetzen")
+            return false
+        }
         writes++
+        return true
     }
 
     private inner class Ed : SharedPreferences.Editor {
@@ -133,10 +143,10 @@ internal class FilePreferences(private val file: File, private val delayMs: Long
         override fun putStringSet(key: String, v: Set<String>?) = apply { put[key] = v?.toSet() }
         override fun remove(key: String) = apply { put[key] = null }
         override fun clear() = apply { clear = true }
-        override fun apply() = change { saveLater() }
-        override fun commit(): Boolean { change { save() }; return true }
+        override fun apply() { change { saveLater() } }
+        override fun commit(): Boolean = change { save() }
 
-        private fun change(store: () -> Unit) = synchronized(this@FilePreferences) {
+        private fun <T> change(store: () -> T): T = synchronized(this@FilePreferences) {
             if (clear) map.clear()
             for ((k, v) in put) if (v == null) map.remove(k) else map[k] = v
             store()
