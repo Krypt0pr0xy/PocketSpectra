@@ -26,7 +26,7 @@ zh 已确认
 en running on, last confirmed {0} min ago
 es sigue corriendo, confirmada por última vez hace {0} min
 fr continue, dernière confirmation il y a {0} min
-pt continua a contar, confirmada pela última vez há {0} min
+pt continua contando, confirmada pela última vez há {0} min
 zh 继续走时，上次确认于 {0} 分钟前
 #1120
 en Read: {0}, will be confirmed by the next minute
@@ -91,7 +91,7 @@ zh 1–14 第三方数据（预警、天气），不显示 · 15 呼叫位 · 16
 #1130
 en {0} dB above noise · {1} Hz off
 es {0} dB sobre el ruido · desvío {1} Hz
-fr {0} dB au-dessus du bruit · écart {1} Hz
+fr {0} dB au-dessus du bruit · décalage {1} Hz
 pt {0} dB acima do ruído · desvio {1} Hz
 zh 高于噪声 {0} dB · 偏差 {1} Hz
 #1131

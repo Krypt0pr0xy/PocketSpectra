@@ -7,8 +7,8 @@ zh 摩托罗拉集群通信：显示的是中继台关于自身的广播。应�
 #1330
 en Rest channel LSN {0}: repeater {1}, time slot {2}
 es Canal de reposo LSN {0}: repetidor {1}, intervalo {2}
-fr Canal de repos LSN {0} : relais {1}, intervalle {2}
-pt Canal de repouso LSN {0}: repetidora {1}, intervalo {2}
+fr Canal de repos LSN {0} : relais {1}, intervalle de temps {2}
+pt Canal de repouso LSN {0}: repetidora {1}, slot {2}
 zh 空闲信道 LSN {0}：中继台 {1}，时隙 {2}
 #1331
 en Site {0}
@@ -25,14 +25,14 @@ zh 相邻站点：{0}
 #1333
 en LSN {0} (repeater {1}, time slot {2}): private or data call to {3}
 es LSN {0} (repetidor {1}, intervalo {2}): llamada privada o de datos a {3}
-fr LSN {0} (relais {1}, intervalle {2}) : appel privé ou de données vers {3}
-pt LSN {0} (repetidora {1}, intervalo {2}): chamada privada ou de dados para {3}
+fr LSN {0} (relais {1}, intervalle de temps {2}) : appel privé ou de données vers {3}
+pt LSN {0} (repetidora {1}, slot {2}): chamada privada ou de dados para {3}
 zh LSN {0}（中继台 {1}，时隙 {2}）：个呼或数据呼叫至 {3}
 #1334
 en LSN {0} (repeater {1}, time slot {2}): talk group {3}
 es LSN {0} (repetidor {1}, intervalo {2}): grupo de conversación {3}
-fr LSN {0} (relais {1}, intervalle {2}) : groupe de conversation {3}
-pt LSN {0} (repetidora {1}, intervalo {2}): grupo de conversa {3}
+fr LSN {0} (relais {1}, intervalle de temps {2}) : groupe de conversation {3}
+pt LSN {0} (repetidora {1}, slot {2}): grupo de conversação {3}
 zh LSN {0}（中继台 {1}，时隙 {2}）：通话组 {3}
 #1335
 en Busy channels: not known

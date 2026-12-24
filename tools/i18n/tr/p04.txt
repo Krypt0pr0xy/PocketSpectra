@@ -93,7 +93,7 @@ en Memory channels
 es Canales de memoria
 fr Canaux mémoire
 pt Canais de memória
-zh 存储频道
+zh 存储信道
 #596
 en All ({0})
 es Todos ({0})
@@ -105,7 +105,7 @@ en No channels yet. With “+” you store the current frequency together with t
 es Aún no hay canales. Con «+» guardas la frecuencia actual junto con la modulación.
 fr Aucun canal pour l’instant. Avec « + », vous enregistrez la fréquence actuelle avec la modulation.
 pt Nenhum canal ainda. Com “+” você salva a frequência atual junto com a modulação.
-zh 还没有频道。点“+”保存当前频率及调制方式。
+zh 还没有信道。点“+”保存当前频率及调制方式。
 #598
 en Edit
 es Editar
@@ -117,7 +117,7 @@ en ☑ = included in the memory scan
 es ☑ = incluido en el escaneo de memorias
 fr ☑ = inclus dans le balayage des mémoires
 pt ☑ = incluído na varredura de memórias
-zh ☑ = 参与存储频道扫描
+zh ☑ = 参与存储信道扫描
 #600
 en Import
 es Importar
@@ -135,7 +135,7 @@ en Save channel
 es Guardar canal
 fr Enregistrer le canal
 pt Salvar canal
-zh 保存频道
+zh 保存信道
 #603
 en Save
 es Guardar
@@ -165,13 +165,13 @@ en Pocket Spectra memory channels
 es Canales de memoria de Pocket Spectra
 fr Canaux mémoire Pocket Spectra
 pt Canais de memória do Pocket Spectra
-zh Pocket Spectra 存储频道
+zh Pocket Spectra 存储信道
 #608
 en Export channels
 es Exportar canales
 fr Exporter les canaux
 pt Exportar canais
-zh 导出频道
+zh 导出信道
 #609
 en Offline maps
 es Mapas sin conexión
@@ -193,7 +193,7 @@ zh 仅通过 Wi-Fi 下载
 #612
 en No internet connection – downloads start as soon as there is one.
 es Sin conexión a internet: las descargas empiezan en cuanto haya una.
-fr Pas de connexion internet – les téléchargements démarrent dès qu’elle revient.
+fr Pas de connexion Internet – les téléchargements démarrent dès qu’elle revient.
 pt Sem conexão com a internet – os downloads começam assim que houver uma.
 zh 无网络连接——联网后将自动开始下载。
 #613
@@ -264,7 +264,7 @@ pt aprox. 53 cm, dipolo em V
 zh 约 53 cm，V 形偶极子
 #624
 en 2 m band, ISS, pager (145 MHz)
-es Banda de 2 m, ISS, pager (145 MHz)
+es Banda de 2 m, ISS, buscapersonas (145 MHz)
 fr Bande des 2 m, ISS, pager (145 MHz)
 pt Banda de 2 m, ISS, pager (145 MHz)
 zh 2 米波段、ISS、寻呼（145 MHz）
@@ -504,7 +504,7 @@ en Known channels
 es Canales conocidos
 fr Canaux connus
 pt Canais conhecidos
-zh 常用频道
+zh 常用信道
 #671
 en Type other channels (e.g. fire and rescue alerting, different by region) into the frequency above.
 es Introduce otros canales (p. ej. la alerta de bomberos y emergencias, distinta según la región) arriba en la frecuencia.
@@ -576,7 +576,7 @@ en Memory
 es Memoria
 fr Mémoire
 pt Memória
-zh 频道
+zh 存储
 #683
 en Scanner
 es Escáner
@@ -660,7 +660,7 @@ en Squelch
 es Silenciador (squelch)
 fr Silencieux (squelch)
 pt Silenciador (squelch)
-zh 静噪（Squelch）
+zh 静噪
 #697
 en Off
 es Apagado
@@ -833,7 +833,7 @@ zh 其他音乐
 en Weather
 es Tiempo
 fr Météo
-pt Tempo
+pt Meteorologia
 zh 天气
 #726
 en Finance

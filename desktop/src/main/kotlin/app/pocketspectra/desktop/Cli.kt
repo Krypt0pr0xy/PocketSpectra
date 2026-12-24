@@ -200,7 +200,7 @@ Beispiele:
      */
     private fun useOwnCache() {
         val base = File(System.getenv("XDG_CACHE_HOME")?.takeIf { it.isNotBlank() } ?: (System.getProperty("user.home") + "/.cache"), "pocketspectra")
-        val own = ownCache(base, ProcessHandle.current().pid()) { ProcessHandle.of(it).isPresent }
+        val own = ownCache(android.content.Context.privateDir(base), ProcessHandle.current().pid()) { ProcessHandle.of(it).isPresent }
         Runtime.getRuntime().addShutdownHook(Thread { own.deleteRecursively() })
         System.setProperty("pocketspectra.cache", own.absolutePath)
     }
@@ -281,7 +281,7 @@ Beispiele:
     /** Own settings profile, so a test run never changes the window's settings; first run copies them. */
     private fun useCliProfile() {
         val base = File(System.getenv("XDG_DATA_HOME")?.takeIf { it.isNotBlank() } ?: (System.getProperty("user.home") + "/.local/share"), "pocketspectra")
-        val cli = File(base, "cli")
+        val cli = File(android.content.Context.privateDir(base), "cli")
         if (!cli.exists()) {
             cli.mkdirs()
             base.listFiles { f -> f.isFile && f.name.endsWith(".properties") }?.forEach { it.copyTo(File(cli, it.name)) }
