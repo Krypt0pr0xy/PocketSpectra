@@ -9,10 +9,10 @@ en Centre between the tones. Received in USB on {0} (1 kHz below).
 es Centro entre los tonos. Recepción en USB en {0} (1 kHz por debajo).
 fr Milieu entre les tonalités. Réception en USB sur {0} (1 kHz en dessous).
 pt Centro entre os tons. Recepção em USB em {0} (1 kHz abaixo).
-zh 两音之间的中心频率。以 USB 接收 {0}（低 1 kHz）。
+zh 两音之间的中心频率。以上边带（USB）接收 {0}（低 1 kHz）。
 #1082
 en Amateur radio {0}: digimodes {1} to {2}.
-es Radioafición {0}: modos digitales de {1} a {2}.
+es Radioaficionados {0}: modos digitales de {1} a {2}.
 fr Radioamateur {0} : modes numériques de {1} à {2}.
 pt Radioamador {0}: modos digitais de {1} a {2}.
 zh 业余无线电 {0}：数字模式 {1} 至 {2}。
@@ -24,7 +24,7 @@ pt Serviço meteorológico alemão DWD (50 baud)
 zh 德国气象局 DWD（50 波特）
 #1084
 en Amateur radio (45.45 baud, 170 Hz)
-es Radioafición (45,45 baudios, 170 Hz)
+es Radioaficionados (45,45 baudios, 170 Hz)
 fr Radioamateur (45,45 bauds, 170 Hz)
 pt Radioamador (45,45 baud, 170 Hz)
 zh 业余无线电（45.45 波特，170 Hz）
@@ -41,7 +41,7 @@ fr En attente de texte …
 pt Aguardando texto …
 zh 等待文本 …
 #1087
-en Start reception to see text.
+en Start receiving to see text.
 es Inicia la recepción para ver texto.
 fr Lancez la réception pour voir du texte.
 pt Inicie a recepção para ver texto.
@@ -56,7 +56,7 @@ zh 波特
 en Shift
 es Desplazamiento
 fr Décalage
-pt Desvio
+pt Shift
 zh 频移
 #1091
 en Polarity
@@ -102,8 +102,8 @@ pt Não há dois tons separados por {0} Hz. Toque em um sinal para trazê-lo ao 
 zh 未找到相距 {0} Hz 的两个音。点按信号可将其移到中心。
 #1098
 en Mark {0} Hz (green), space {1} Hz (yellow), offset {2} Hz, {3}
-es Marca {0} Hz (verde), espacio {1} Hz (amarillo), desviación {2} Hz, {3}
-fr Marque {0} Hz (vert), espace {1} Hz (jaune), écart {2} Hz, {3}
+es Marca {0} Hz (verde), espacio {1} Hz (amarillo), desvío {2} Hz, {3}
+fr Marque {0} Hz (vert), espace {1} Hz (jaune), décalage {2} Hz, {3}
 pt Marca {0} Hz (verde), espaço {1} Hz (amarelo), desvio {2} Hz, {3}
 zh 传号 {0} Hz（绿），空号 {1} Hz（黄），偏移 {2} Hz，{3}
 #1099

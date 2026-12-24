@@ -390,7 +390,7 @@ en Radio clock transmitter Mainflingen (second pulses)
 es Emisor horario de Mainflingen (pulsos de segundo)
 fr Émetteur horaire de Mainflingen (impulsions de seconde)
 pt Transmissor horário de Mainflingen (pulsos de segundo)
-zh 美因夫林根授时台（秒脉冲）
+zh 美因弗林根授时台（秒脉冲）
 @ 2200-m-Band
 en 2200 m band
 es Banda de 2200 m
@@ -790,7 +790,7 @@ en POCSAG (Digital → Pager)
 es POCSAG (Digital → Pager)
 fr POCSAG (Numérique → Pager)
 pt POCSAG (Digital → Pager)
-zh POCSAG（数字 → Pager）
+zh POCSAG（数字 → 寻呼）
 @ Betriebsfunk 70 cm
 en Business radio 70 cm
 es Radio profesional 70 cm
@@ -1128,6 +1128,12 @@ es Mapa base sin conexión
 fr Fond de carte hors ligne
 pt Mapa base offline
 zh 离线底图
+@ Pocket Spectra läuft bereits. Bitte das offene Fenster verwenden.
+en Pocket Spectra is already running. Please use the open window.
+es Pocket Spectra ya se está ejecutando. Usa la ventana abierta.
+fr Pocket Spectra est déjà en cours d’exécution. Utilise la fenêtre ouverte.
+pt O Pocket Spectra já está em execução. Use a janela aberta.
+zh Pocket Spectra 已在运行。请使用已打开的窗口。
 @ Audio
 en Audio
 es Audio
@@ -1141,6 +1147,11 @@ fr Radio
 pt Rádio
 zh 收音机
 @ Pager
+en Pager
+es Pager
+fr Pager
+pt Pager
+zh 寻呼
 @ Wetterfax
 en Weather fax
 es Radiofax meteorológico
@@ -1984,6 +1995,11 @@ fr Capteurs
 pt Sensores
 zh 传感器
 @ Fax
+en Fax
+es Fax
+fr Fax
+pt Fax
+zh 传真
 @ Sonden
 en Sondes
 es Sondas
@@ -2405,6 +2421,18 @@ es Sintonizador desconocido
 fr Tuner inconnu
 pt Sintonizador desconhecido
 zh 调谐器未知
+@ USB-Zugriff wurde verweigert
+en USB access was denied
+es Se denegó el acceso USB
+fr L’accès USB a été refusé
+pt O acesso USB foi negado
+zh USB 访问被拒绝
+@ Kein Zugriff auf den Stick. Stick neu einstecken; hilft das nicht, das Paket neu installieren. Ohne Desktop-Sitzung (SSH): das Konto in die Gruppe plugdev aufnehmen.
+en No access to the stick. Plug it in again; if that does not help, reinstall the package. Without a desktop session (SSH): add the account to the group plugdev.
+es Sin acceso al stick. Vuelve a conectarlo; si no ayuda, reinstala el paquete. Sin sesión de escritorio (SSH): añade la cuenta al grupo plugdev.
+fr Pas d’accès à la clé. Rebranche-la ; si cela ne suffit pas, réinstalle le paquet. Sans session de bureau (SSH) : ajoute le compte au groupe plugdev.
+pt Sem acesso ao stick. Conecte-o de novo; se não ajudar, reinstale o pacote. Sem sessão de desktop (SSH): adicione a conta ao grupo plugdev.
+zh 无法访问接收棒。请重新插上；仍不行则重新安装软件包。没有桌面会话（SSH）时：把账户加入 plugdev 组。
 @ Warte auf Stick …
 en Waiting for stick …
 es Esperando el stick …
@@ -2453,12 +2481,6 @@ es Se perdió la conexión con el stick. Desconéctalo y vuelve a conectarlo.
 fr Connexion à la clé perdue. Débranchez puis rebranchez la clé.
 pt Conexão com o stick perdida. Desconecte e conecte o stick novamente.
 zh 与接收器的连接已断开。请拔下后重新插入。
-@ USB-Zugriff wurde verweigert
-en USB access was denied
-es Se denegó el acceso USB
-fr L’accès USB a été refusé
-pt O acesso USB foi negado
-zh USB 访问被拒绝
 @ Stick wurde getrennt
 en Stick was disconnected
 es El stick se desconectó
@@ -2490,8 +2512,8 @@ fr Connexion réseau interrompue
 pt Conexão de rede interrompida
 zh 网络连接中断
 @ USB-Übertragung gestört
-en USB transfer disturbed
-es Transferencia USB alterada
+en USB transfer errors
+es Fallos en la transferencia USB
 fr Transfert USB perturbé
 pt Transferência USB com falhas
 zh USB 传输异常
@@ -2507,6 +2529,12 @@ es Reconectando con el stick …
 fr Reconnexion à la clé …
 pt Reconectando ao stick …
 zh 正在重新连接接收器 …
+@ Werksabgleich
+en Factory calibration
+es Calibración de fábrica
+fr Calibrage d’usine
+pt Calibração de fábrica
+zh 出厂校准
 @ Signalanalyse · 
 en Signal analysis · 
 es Análisis de señal · 
@@ -2526,6 +2554,11 @@ fr Avions
 pt Aviões
 zh 飞机
 @ Pager · {0}
+en Pager · {0}
+es Pager · {0}
+fr Pager · {0}
+pt Pager · {0}
+zh 寻呼 · {0}
 @ Wetterfax · {0}
 en Weather fax · {0}
 es Radiofax meteorológico · {0}
@@ -2724,11 +2757,11 @@ zh 正在检查 …
 en Held
 es Retenido
 fr Maintenu
-pt Retido
+pt Mantido
 zh 已保持
 @ Nachlauf …
 en Hang time …
-es Tiempo de espera …
+es Retardo …
 fr Temporisation …
 pt Tempo de espera …
 zh 延时中 …
@@ -2834,7 +2867,7 @@ fr Décodage de la voix DMR/dPMR (AMBE+2)
 pt Decodificação de voz DMR/dPMR (AMBE+2)
 zh DMR/dPMR 语音解码（AMBE+2）
 @ Sprachdekodierung M17 (Codec 2)
-en Speech decoding M17 (Codec 2)
+en Voice decoding M17 (Codec 2)
 es Decodificación de voz M17 (Codec 2)
 fr Décodage de la parole M17 (Codec 2)
 pt Decodificação de voz M17 (Codec 2)
@@ -2895,10 +2928,10 @@ fr Compagnies aériennes : OpenFlights (Open Database License 1.0, opendatacommo
 pt Companhias aéreas: OpenFlights (Open Database License 1.0, opendatacommons.org/licenses/odbl/1-0)
 zh 航空公司：OpenFlights（Open Database License 1.0，opendatacommons.org/licenses/odbl/1-0）
 @ Flugzeugtyp, Kennzeichen, Route: adsbdb.com; Fotos von der Adresse, die adsbdb.com nennt
-en Aircraft type, registration, route: adsbdb.com; photos from the address adsbdb.com names
+en Aircraft type, registration, route: adsbdb.com; photos from the address adsbdb.com gives
 es Tipo de avión, matrícula, ruta: adsbdb.com; fotos de la dirección que indica adsbdb.com
 fr Type d’avion, immatriculation, route : adsbdb.com ; photos à l’adresse indiquée par adsbdb.com
-pt Tipo de avião, matrícula, rota: adsbdb.com; fotos do endereço que adsbdb.com indica
+pt Tipo de avião, matrícula, rota: adsbdb.com; fotos do endereço que o adsbdb.com indica
 zh 机型、注册号、航线：adsbdb.com；照片来自 adsbdb.com 给出的地址
 @ Satelliten-Bahndaten: CelesTrak
 en Satellite orbit data: CelesTrak
@@ -2928,7 +2961,7 @@ zh 卫星轨道数据
 en When Digital → Satellites is opened and the stored orbit data is older than 12 hours, and with “Update”. The catalogue numbers of the six satellites are transmitted.
 es Al abrir Digital → Satélites, si los datos orbitales guardados tienen más de 12 horas, y con «Actualizar». Se transmiten los números de catálogo de los seis satélites.
 fr À l’ouverture de Numérique → Satellites, si les données orbitales enregistrées ont plus de 12 heures, et avec « Mettre à jour ». Les numéros de catalogue des six satellites sont transmis.
-pt Ao abrir Digital → Satélites, se os dados orbitais guardados tiverem mais de 12 horas, e com “Atualizar”. São transmitidos os números de catálogo dos seis satélites.
+pt Ao abrir Digital → Satélites, se os dados orbitais salvos tiverem mais de 12 horas, e com “Atualizar”. São transmitidos os números de catálogo dos seis satélites.
 zh 打开“数字 → 卫星”且已保存的轨道数据超过 12 小时时，以及点按“更新”时。会传输六颗卫星的编目号。
 @ Flugzeugtyp, Kennzeichen, Route
 en Aircraft type, registration, route
@@ -3005,7 +3038,7 @@ zh 网络中的接收器
 @ Der Server, den du in den Einstellungen einträgst oder aus der Suche antippst. Die Suche fragt die Adressen deines lokalen Netzes (WLAN oder Ethernet, nur private Netze) nach rtl_tcp ab: einmal, wenn die App ohne Stick startet, und wenn du „Server im Netzwerk suchen“ antippst. Sie verbindet nie von selbst.
 en The server you enter in the settings or tap in the search results. The search asks the addresses of your local network (Wi-Fi or Ethernet, private networks only) for rtl_tcp: once when the app starts without a stick, and when you tap “Search the network for servers”. It never connects by itself.
 es El servidor que introduces en los ajustes o tocas en los resultados de la búsqueda. La búsqueda pregunta a las direcciones de tu red local (Wi-Fi o Ethernet, solo redes privadas) por rtl_tcp: una vez cuando la app se inicia sin stick, y cuando tocas «Buscar servidores en la red». Nunca se conecta por sí sola.
-fr Le serveur que vous saisissez dans les paramètres ou touchez dans les résultats de la recherche. La recherche interroge les adresses de votre réseau local (Wi-Fi ou Ethernet, réseaux privés uniquement) sur rtl_tcp : une fois quand l’app démarre sans clé, et quand vous touchez « Rechercher des serveurs sur le réseau ». Elle ne se connecte jamais d’elle-même.
+fr Le serveur que vous saisissez dans les paramètres ou touchez dans les résultats de la recherche. La recherche interroge les adresses de votre réseau local (Wi-Fi ou Ethernet, réseaux privés uniquement) sur rtl_tcp : une fois quand l’application démarre sans clé, et quand vous touchez « Rechercher des serveurs sur le réseau ». Elle ne se connecte jamais d’elle-même.
 pt O servidor que você informa nas configurações ou toca nos resultados da busca. A busca pergunta aos endereços da sua rede local (Wi-Fi ou Ethernet, só redes privadas) por rtl_tcp: uma vez quando o app inicia sem stick, e quando você toca em “Procurar servidores na rede”. Ela nunca se conecta sozinha.
 zh 你在设置中输入的服务器，或在搜索结果中点按的服务器。搜索会向你本地网络（Wi-Fi 或以太网，仅限私有网络）中的地址询问 rtl_tcp：在应用无接收器启动时一次，以及你点按“在网络中搜索服务器”时。它从不自行连接。
 @ Version {0}
@@ -3017,7 +3050,7 @@ zh 版本 {0}
 @ Funkempfänger für RTL-SDR-Sticks am USB-Anschluss oder im Netzwerk. Funktioniert ohne Internet.
 en Radio receiver for RTL-SDR sticks on the USB port or over the network. Works without internet.
 es Receptor de radio para sticks RTL-SDR por USB o en red. Funciona sin internet.
-fr Récepteur radio pour clés RTL-SDR sur le port USB ou en réseau. Fonctionne sans internet.
+fr Récepteur radio pour clés RTL-SDR sur le port USB ou en réseau. Fonctionne sans Internet.
 pt Receptor de rádio para sticks RTL-SDR na porta USB ou pela rede. Funciona sem internet.
 zh RTL-SDR 接收器应用，通过 USB 或网络连接。无需联网即可使用。
 @ Lizenz
@@ -3214,7 +3247,7 @@ pt Mapa base offline (baixe mapas de ruas em “Mapas”)
 zh 离线底图（在“地图”中下载街道地图）
 @ Boden
 en Ground
-es Suelo
+es Tierra
 fr Sol
 pt Solo
 zh 地面
@@ -3545,8 +3578,8 @@ zh 吃水
 @ Zuletzt
 en Last seen
 es Último
-fr Dernier
-pt Último
+fr Vu à
+pt Última vez
 zh 最近
 @  · {0} Meldungen
 en  · {0} reports
@@ -3637,11 +3670,11 @@ en Waiting for packets …
 es Esperando paquetes …
 fr En attente de paquets …
 pt Aguardando pacotes …
-zh 等待数据包…
+zh 等待数据包 …
 @ Empfang starten, um Pakete zu sehen
-en Start reception to see packets
+en Start receiving to see packets
 es Inicia la recepción para ver paquetes
-fr Démarrer la réception pour voir les paquets
+fr Démarrez la réception pour voir les paquets
 pt Inicie a recepção para ver pacotes
 zh 开始接收以查看数据包
 @ 1200 Bd zeigt nur APRS-Pakete (UI); 9600 Bd alle Rahmenarten.
@@ -4051,7 +4084,7 @@ zh 清除文本
 en Waiting for Morse code. Tune the station to within 100 Hz.
 es Esperando señales Morse. Sintoniza la emisora con una precisión de 100 Hz.
 fr En attente de signaux Morse. Réglez la station à 100 Hz près.
-pt A aguardar sinais Morse. Sintonize a estação com precisão de 100 Hz.
+pt Aguardando sinais Morse. Sintonize a estação com precisão de 100 Hz.
 zh 正在等待莫尔斯电码。请将电台调准到 100 Hz 以内。
 @ Sendersuchlauf …
 en Station scan …
@@ -4195,7 +4228,7 @@ zh 已确认
 en running on, last confirmed {0} min ago
 es sigue corriendo, confirmada por última vez hace {0} min
 fr continue, dernière confirmation il y a {0} min
-pt continua a contar, confirmada pela última vez há {0} min
+pt continua contando, confirmada pela última vez há {0} min
 zh 继续走时，上次确认于 {0} 分钟前
 @ Geräteuhr gegenüber DCF77: {0} s (nur Anzeige, ±0,1 s)
 en Device clock compared to DCF77: {0} s (display only, ±0.1 s)
@@ -4272,7 +4305,7 @@ zh 载波
 @ {0} dB über Rauschen · {1} Hz Ablage
 en {0} dB above noise · {1} Hz off
 es {0} dB sobre el ruido · desvío {1} Hz
-fr {0} dB au-dessus du bruit · écart {1} Hz
+fr {0} dB au-dessus du bruit · décalage {1} Hz
 pt {0} dB acima do ruído · desvio {1} Hz
 zh 高于噪声 {0} dB · 偏差 {1} Hz
 @ nicht gefunden
@@ -4338,7 +4371,7 @@ zh 接收器中心
 @ Abtastrate
 en Sample rate
 es Frecuencia de muestreo
-fr Taux d'échantillonnage
+fr Taux d’échantillonnage
 pt Taxa de amostragem
 zh 采样率
 @ Tunerfilter
@@ -4432,7 +4465,7 @@ fr Voix numérique : relais DMR (surtout 438–439 MHz) et dPMR446 (446,0–446,
 pt Voz digital: repetidoras DMR (geralmente 438–439 MHz) e dPMR446 (446,0–446,2 MHz). O criptografado fica mudo.
 zh 数字语音：DMR 中继（多为 438–439 MHz）和 dPMR446（446.0–446.2 MHz）。加密通话保持静音。
 @ NXDN48 (6,25 kHz) und NXDN96 (12,5 kHz): wer mit wem spricht, RAN und Sprache.
-en NXDN48 (6.25 kHz) and NXDN96 (12.5 kHz): who talks to whom, RAN and speech.
+en NXDN48 (6.25 kHz) and NXDN96 (12.5 kHz): who talks to whom, RAN and voice.
 es NXDN48 (6,25 kHz) y NXDN96 (12,5 kHz): quién habla con quién, RAN y voz.
 fr NXDN48 (6,25 kHz) et NXDN96 (12,5 kHz) : qui parle à qui, RAN et voix.
 pt NXDN48 (6,25 kHz) e NXDN96 (12,5 kHz): quem fala com quem, RAN e voz.
@@ -4512,8 +4545,8 @@ zh 已找到的信道（{0}）
 @ {0} · zuletzt {1}
 en {0} · last {1}
 es {0} · último {1}
-fr {0} · dernier {1}
-pt {0} · último {1}
+fr {0} · vu à {1}
+pt {0} · última vez {1}
 zh {0} · 最近 {1}
 @ Mal||einmal
 en Time
@@ -4556,7 +4589,7 @@ en Squelch
 es Silenciador (squelch)
 fr Silencieux (squelch)
 pt Silenciador (squelch)
-zh 静噪（Squelch）
+zh 静噪
 @ Aus
 en Off
 es Apagado
@@ -4568,7 +4601,7 @@ en Signal below the threshold: sound muted, the call list keeps running.
 es Señal por debajo del umbral: sonido silenciado, la lista de llamadas sigue funcionando.
 fr Signal sous le seuil : son coupé, la liste des appels continue.
 pt Sinal abaixo do limiar: som silenciado, a lista de chamadas continua.
-zh 信号低于门限：声音静音，通话列表继续记录。
+zh 信号低于阈值：声音静音，通话列表继续记录。
 @ Schaltet den Ton bei schwachen, verstümmelten Signalen ab. Die Kanalsuche hat ihre eigene Erkennung.
 en Mutes the sound of weak, garbled signals. The channel scan has its own detection.
 es Silencia el sonido de señales débiles y distorsionadas. La búsqueda de canales tiene su propia detección.
@@ -4608,7 +4641,7 @@ zh 开始搜索
 @ Empfang und Suche starten
 en Start receiving and search
 es Iniciar recepción y búsqueda
-fr Démarrer la réception et la recherche
+fr Recevoir et chercher
 pt Iniciar recepção e busca
 zh 开始接收并搜索
 @ von MHz
@@ -4668,8 +4701,8 @@ zh 无语音
 @ Zeitschlitz {0}
 en Time slot {0}
 es Intervalo {0}
-fr Intervalle {0}
-pt Intervalo {0}
+fr Intervalle de temps {0}
+pt Slot de tempo {0}
 zh 时隙 {0}
 @ Farbcode {0}
 en Colour code {0}
@@ -4680,7 +4713,7 @@ zh 色码 {0}
 @ Motorola-Bündelfunk: Ruhekanal, Standort, Nachbarn und belegte Kanäle. Die App folgt dem Ruhekanal nicht.
 en Motorola trunking: rest channel, site, neighbours and busy channels. The app does not follow the rest channel.
 es Trunking Motorola: canal de reposo, sitio, vecinos y canales ocupados. La app no sigue el canal de reposo.
-fr Ressources partagées Motorola : canal de repos, site, voisins et canaux occupés. L’app ne suit pas le canal de repos.
+fr Ressources partagées Motorola : canal de repos, site, voisins et canaux occupés. L’appli ne suit pas le canal de repos.
 pt Trunking Motorola: canal de repouso, site, vizinhos e canais ocupados. O app não segue o canal de repouso.
 zh 摩托罗拉集群：空闲信道、站点、邻站和占用信道。应用不会跟随空闲信道。
 @ Steuerkanal
@@ -4704,14 +4737,14 @@ zh 站点 {0}
 @ NXDN-Bündelfunk: Standort aus den Rundsendungen. Die App folgt den Sprechkanälen nicht.
 en NXDN trunking: site from the broadcasts. The app does not follow the traffic channels.
 es Trunking NXDN: sitio según las difusiones. La app no sigue los canales de tráfico.
-fr Réseau à ressources partagées NXDN : site d’après les diffusions. L’app ne suit pas les canaux de trafic.
+fr Réseau à ressources partagées NXDN : site d’après les diffusions. L’appli ne suit pas les canaux de trafic.
 pt Trunking NXDN: local a partir das difusões. O app não segue os canais de tráfego.
 zh NXDN 集群：站点来自广播信息。应用不会跟随业务信道。
 @ Ruhekanal LSN {0}: Relais {1}, Zeitschlitz {2}
 en Rest channel LSN {0}: repeater {1}, time slot {2}
 es Canal de reposo LSN {0}: repetidor {1}, intervalo {2}
-fr Canal de repos LSN {0} : relais {1}, intervalle {2}
-pt Canal de repouso LSN {0}: repetidora {1}, intervalo {2}
+fr Canal de repos LSN {0} : relais {1}, intervalle de temps {2}
+pt Canal de repouso LSN {0}: repetidora {1}, slot {2}
 zh 空闲信道 LSN {0}：中继台 {1}，时隙 {2}
 @ Belegte Kanäle: nicht bekannt
 en Busy channels: not known
@@ -4728,14 +4761,14 @@ zh 无占用信道
 @ LSN {0} (Relais {1}, Zeitschlitz {2}): Einzel- oder Datenruf an {3}
 en LSN {0} (repeater {1}, time slot {2}): private or data call to {3}
 es LSN {0} (repetidor {1}, intervalo {2}): llamada privada o de datos a {3}
-fr LSN {0} (relais {1}, intervalle {2}) : appel privé ou de données vers {3}
-pt LSN {0} (repetidora {1}, intervalo {2}): chamada privada ou de dados para {3}
+fr LSN {0} (relais {1}, intervalle de temps {2}) : appel privé ou de données vers {3}
+pt LSN {0} (repetidora {1}, slot {2}): chamada privada ou de dados para {3}
 zh LSN {0}（中继台 {1}，时隙 {2}）：个呼或数据呼叫至 {3}
 @ LSN {0} (Relais {1}, Zeitschlitz {2}): Sprechgruppe {3}
 en LSN {0} (repeater {1}, time slot {2}): talk group {3}
 es LSN {0} (repetidor {1}, intervalo {2}): grupo de conversación {3}
-fr LSN {0} (relais {1}, intervalle {2}) : groupe de conversation {3}
-pt LSN {0} (repetidora {1}, intervalo {2}): grupo de conversa {3}
+fr LSN {0} (relais {1}, intervalle de temps {2}) : groupe de conversation {3}
+pt LSN {0} (repetidora {1}, slot {2}): grupo de conversação {3}
 zh LSN {0}（中继台 {1}，时隙 {2}）：通话组 {3}
 @ Nachbarstandorte: {0}
 en Neighbouring sites: {0}
@@ -4863,16 +4896,10 @@ es {0} MHz · {1} dB
 fr {0} MHz · {1} dB
 pt {0} MHz · {1} dB
 zh {0} MHz · {1} dB
-@ Werksabgleich
-en Factory calibration
-es Calibración de fábrica
-fr Calibrage d'usine
-pt Calibração de fábrica
-zh 出厂校准
 @ Lernt die Störlinien des Sticks: Antenne ab, 50-Ω-Abschluss auf, starten (ca. 5 min). Danach filtert die App diese Linien – nie auf einem Träger oder unter einem stärkeren Signal – und legt die Stick-Mitte so, dass das Tunerfilter sie fernhält.
 en Learns the stick’s own spurs: antenna off, 50 Ω terminator on, start (approx. 5 min). The app then filters these lines – never on a carrier or under a stronger signal – and places the stick centre so the tuner filter keeps them out.
 es Aprende las espurias del stick: quita la antena, pon una carga de 50 Ω e inicia (aprox. 5 min). Después la app filtra esas líneas – nunca sobre una portadora ni bajo una señal más fuerte – y sitúa el centro del stick para que el filtro del sintonizador las deje fuera.
-fr Apprend les parasites de la clé : antenne retirée, charge 50 Ω en place, démarrer (env. 5 min). L’app filtre ensuite ces raies – jamais sur une porteuse ni sous un signal plus fort – et place le centre de la clé pour que le filtre du tuner les écarte.
+fr Apprend les parasites de la clé : antenne retirée, charge 50 Ω en place, démarrer (env. 5 min). L’appli filtre ensuite ces raies – jamais sur une porteuse ni sous un signal plus fort – et place le centre de la clé pour que le filtre du tuner les écarte.
 pt Aprende os espúrios do stick: tire a antena, coloque a carga de 50 Ω e inicie (aprox. 5 min). Depois o app filtra essas linhas – nunca sobre uma portadora nem sob um sinal mais forte – e posiciona o centro do stick para o filtro do sintonizador mantê-las fora.
 zh 学习接收棒自身的干扰线：拆下天线，接上 50 Ω 终端，开始（约 5 分钟）。之后应用过滤这些干扰线——绝不作用于载波或更强信号——并设置中心频率，让调谐器滤波器挡住它们。
 @ {0} % · bei {1} MHz
@@ -4884,13 +4911,13 @@ zh {0} % · 位于 {1} MHz
 @ Werksabgleich starten
 en Start factory calibration
 es Iniciar calibración de fábrica
-fr Lancer le calibrage d'usine
+fr Lancer le calibrage d’usine
 pt Iniciar calibração de fábrica
 zh 开始出厂校准
 @ Werksabgleich wiederholen
 en Repeat factory calibration
 es Repetir calibración de fábrica
-fr Refaire le calibrage d'usine
+fr Refaire le calibrage d’usine
 pt Repetir calibração de fábrica
 zh 重新进行出厂校准
 @ Abgebrochen: {0}
@@ -4902,7 +4929,7 @@ zh 已中止：{0}
 @ Abgleich vom {0}: {1} feste Störlinien, {2} mitlaufende.
 en Calibration of {0}: {1} fixed interference lines, {2} moving with the tuning.
 es Calibración del {0}: {1} líneas de interferencia fijas, {2} que se mueven con la sintonía.
-fr Calibrage du {0} : {1} raies parasites fixes, {2} qui suivent l'accord.
+fr Calibrage du {0} : {1} raies parasites fixes, {2} qui suivent l’accord.
 pt Calibração de {0}: {1} linhas de interferência fixas, {2} que acompanham a sintonia.
 zh {0} 的校准：{1} 条固定干扰谱线，{2} 条随调谐移动。
 @ Viele breite Signale: war noch eine Antenne dran? Mit Abschlusswiderstand wiederholen.
@@ -4914,7 +4941,7 @@ zh 宽信号很多：是否还接着天线？请接终端电阻重做。
 @ Werksabgleich verwenden
 en Use factory calibration
 es Usar calibración de fábrica
-fr Utiliser le calibrage d'usine
+fr Utiliser le calibrage d’usine
 pt Usar calibração de fábrica
 zh 使用出厂校准
 @ Filtert feste Linien und wählt die Stick-Mitte danach. Aus: Messung bleibt gespeichert.
@@ -4956,13 +4983,13 @@ zh 重新测量约需 5 分钟，并需要 50 Ω 终端。
 @ Werksabgleich starten?
 en Start factory calibration?
 es ¿Iniciar calibración de fábrica?
-fr Lancer le calibrage d'usine ?
+fr Lancer le calibrage d’usine ?
 pt Iniciar calibração de fábrica?
 zh 开始出厂校准？
 @ Antenne ab, 50-Ω-Abschluss drauf? Mit Antenne hält die App Sender für Störlinien. Laufender Empfang endet.
 en Antenna off, 50 Ω terminator on? With an antenna the app takes stations for spurs. Current reception stops.
 es ¿Antena quitada y carga de 50 Ω puesta? Con antena la app toma emisoras por espurias. La recepción actual se detiene.
-fr Antenne retirée, charge 50 Ω en place ? Avec une antenne, l’app prend des stations pour des parasites. La réception en cours s’arrête.
+fr Antenne retirée, charge 50 Ω en place ? Avec une antenne, l’appli prend des stations pour des parasites. La réception en cours s’arrête.
 pt Antena tirada e carga de 50 Ω colocada? Com antena o app confunde emissoras com espúrios. A recepção atual para.
 zh 已拆下天线并接上 50 Ω 终端？接着天线时应用会把电台当成干扰线。当前接收将停止。
 @ Starten
@@ -4982,7 +5009,7 @@ en Received in USB on {0} (1.9 kHz below the broadcast frequency)
 es Recepción en USB en {0} (1,9 kHz por debajo de la frecuencia de emisión)
 fr Réception en USB sur {0} (1,9 kHz sous la fréquence d’émission)
 pt Recepção em USB em {0} (1,9 kHz abaixo da frequência de emissão)
-zh 以 USB 接收 {0}（比发射频率低 1.9 kHz）
+zh 以上边带（USB）接收 {0}（比发射频率低 1.9 kHz）
 @ Unter 24 MHz nur mit V4 oder V3 mit Direct Sampling.
 en Below 24 MHz only with a V4, or a V3 with direct sampling.
 es Bajo 24 MHz solo con V4 o V3 con muestreo directo.
@@ -5202,7 +5229,7 @@ zh 已识别 Iridium
 @ Kein Iridium
 en No Iridium
 es Sin Iridium
-fr Pas d'Iridium
+fr Pas d’Iridium
 pt Sem Iridium
 zh 无 Iridium
 @ Bursts in Iridium-Form
@@ -5242,9 +5269,9 @@ fr Autres salves
 pt Outras rajadas
 zh 其他突发
 @ Die Ablage vom Kanalraster ist der Doppler der Satelliten und die Abweichung des Sticks. Inhalte werden nicht demoduliert.
-en The offset from the channel raster is the satellites' Doppler and the stick's deviation. No content is demodulated.
+en The offset from the channel raster is the satellites’ Doppler and the stick’s deviation. No content is demodulated.
 es El desplazamiento respecto a la trama de canales es el Doppler de los satélites y la desviación del stick. No se demodula ningún contenido.
-fr L'écart par rapport à la grille des canaux est le Doppler des satellites et la dérive de la clé. Aucun contenu n'est démodulé.
+fr Le décalage par rapport à la grille des canaux est le Doppler des satellites et la dérive de la clé. Aucun contenu n’est démodulé.
 pt O desvio em relação à grelha de canais é o Doppler dos satélites e o desvio do stick. Nenhum conteúdo é desmodulado.
 zh 与信道间隔的偏差来自卫星的多普勒频移和接收棒的频偏。不解调任何内容。
 @ Signalanalyse
@@ -5494,7 +5521,7 @@ fr Licences
 pt Licenças
 zh 许可证
 @ Der eigene Code von Pocket Spectra steht unter GPL-2.0-or-later. Die enthaltenen Komponenten haben eigene Lizenzen, einige GPL-3.0-or-later; sie stehen unten einzeln.
-en Pocket Spectra's own code is under GPL-2.0-or-later. The included components have their own licences, some of them GPL-3.0-or-later; they are listed one by one below.
+en Pocket Spectra’s own code is under GPL-2.0-or-later. The included components have their own licences, some of them GPL-3.0-or-later; they are listed one by one below.
 es El código propio de Pocket Spectra está bajo GPL-2.0-or-later. Los componentes incluidos tienen sus propias licencias, algunos GPL-3.0-or-later; se enumeran uno a uno más abajo.
 fr Le code propre à Pocket Spectra est sous GPL-2.0-or-later. Les composants inclus ont leurs propres licences, certains GPL-3.0-or-later ; ils sont listés un par un ci-dessous.
 pt O código próprio do Pocket Spectra está sob GPL-2.0-or-later. Os componentes incluídos têm licenças próprias, alguns GPL-3.0-or-later; eles estão listados um a um abaixo.
@@ -5600,7 +5627,7 @@ en Memory channels
 es Canales de memoria
 fr Canaux mémoire
 pt Canais de memória
-zh 存储频道
+zh 存储信道
 @ Alle ({0})
 en All ({0})
 es Todos ({0})
@@ -5612,13 +5639,13 @@ en No channels yet. With “+” you store the current frequency together with t
 es Aún no hay canales. Con «+» guardas la frecuencia actual junto con la modulación.
 fr Aucun canal pour l’instant. Avec « + », vous enregistrez la fréquence actuelle avec la modulation.
 pt Nenhum canal ainda. Com “+” você salva a frequência atual junto com a modulação.
-zh 还没有频道。点“+”保存当前频率及调制方式。
+zh 还没有信道。点“+”保存当前频率及调制方式。
 @ ☑ = beim Speicher-Scan dabei
 en ☑ = included in the memory scan
 es ☑ = incluido en el escaneo de memorias
 fr ☑ = inclus dans le balayage des mémoires
 pt ☑ = incluído na varredura de memórias
-zh ☑ = 参与存储频道扫描
+zh ☑ = 参与存储信道扫描
 @ Import
 en Import
 es Importar
@@ -5636,7 +5663,7 @@ en Save channel
 es Guardar canal
 fr Enregistrer le canal
 pt Salvar canal
-zh 保存频道
+zh 保存信道
 @ Kanal löschen?
 en Delete channel?
 es ¿Borrar el canal?
@@ -5660,13 +5687,13 @@ en Pocket Spectra memory channels
 es Canales de memoria de Pocket Spectra
 fr Canaux mémoire Pocket Spectra
 pt Canais de memória do Pocket Spectra
-zh Pocket Spectra 存储频道
+zh Pocket Spectra 存储信道
 @ Kanäle exportieren
 en Export channels
 es Exportar canales
 fr Exporter les canaux
 pt Exportar canais
-zh 导出频道
+zh 导出信道
 @ MPT1327-Kanalanzeige: Steuerkanal, Systemkennung und Nachrichtenarten. Ohne Teilnehmer, Gruppen und Gespräche.
 en MPT1327 channel display: control channel, system identity and message types. Without subscribers, groups and calls.
 es Vista de canal MPT1327: canal de control, identidad del sistema y tipos de mensaje. Sin abonados, grupos ni llamadas.
@@ -5763,6 +5790,12 @@ es Mapas de calles sin conexión (Mapsforge, © OpenStreetMap). Descargar una ve
 fr Cartes routières hors ligne (Mapsforge, © OpenStreetMap). Télécharger une fois. Occupé : {0}.
 pt Mapas de ruas offline (Mapsforge, © OpenStreetMap). Baixar uma vez. Ocupado: {0}.
 zh 离线街道地图（Mapsforge，© OpenStreetMap）。下载一次即可。已用：{0}。
+@ Unter Linux zeichnet die Karte keine Offline-Karten. Geladene Karten kannst du hier löschen.
+en On Linux the map does not draw offline maps. You can delete downloaded maps here.
+es En Linux el mapa no dibuja mapas sin conexión. Aquí puedes borrar los mapas descargados.
+fr Sous Linux, la carte n’affiche pas les cartes hors ligne. Tu peux supprimer ici les cartes téléchargées.
+pt No Linux o mapa não desenha mapas offline. Aqui você pode apagar os mapas baixados.
+zh 在 Linux 上地图不绘制离线地图。可在此删除已下载的地图。
 @ Zu wenig freier Speicher für die Karte {0}.
 en Not enough free storage for the map {0}.
 es No hay espacio libre suficiente para el mapa {0}.
@@ -5778,7 +5811,7 @@ zh 仅通过 Wi-Fi 下载
 @ Keine Internetverbindung – Downloads starten, sobald eine besteht.
 en No internet connection – downloads start as soon as there is one.
 es Sin conexión a internet: las descargas empiezan en cuanto haya una.
-fr Pas de connexion internet – les téléchargements démarrent dès qu’elle revient.
+fr Pas de connexion Internet – les téléchargements démarrent dès qu’elle revient.
 pt Sem conexão com a internet – os downloads começam assim que houver uma.
 zh 无网络连接——联网后将自动开始下载。
 @ installiert, {0}
@@ -5849,7 +5882,7 @@ pt aprox. 53 cm, dipolo em V
 zh 约 53 cm，V 形偶极子
 @ 2-m-Band, ISS, Pager (145 MHz)
 en 2 m band, ISS, pager (145 MHz)
-es Banda de 2 m, ISS, pager (145 MHz)
+es Banda de 2 m, ISS, buscapersonas (145 MHz)
 fr Bande des 2 m, ISS, pager (145 MHz)
 pt Banda de 2 m, ISS, pager (145 MHz)
 zh 2 米波段、ISS、寻呼（145 MHz）
@@ -6018,7 +6051,7 @@ zh 离线与隐私
 @ Alles geht offline. Mit Internet zusätzlich: Kartenkacheln, Satelliten-Bahndaten und – nur wenn eingeschaltet – Flugzeugdetails. Liste: Einstellungen → Über.
 en Everything works offline. With internet also: map tiles, satellite orbits and – only if switched on – aircraft details. List: Settings → About.
 es Todo funciona sin conexión. Con internet además: teselas de mapa, órbitas de satélites y – solo si lo activas – detalles de aviones. Lista: Ajustes → Acerca de.
-fr Tout fonctionne hors ligne. Avec internet en plus : tuiles de carte, orbites des satellites et – seulement si activé – détails des avions. Liste : Paramètres → À propos.
+fr Tout fonctionne hors ligne. Avec Internet en plus : tuiles de carte, orbites des satellites et – seulement si activé – détails des avions. Liste : Paramètres → À propos.
 pt Tudo funciona offline. Com internet também: blocos de mapa, órbitas de satélites e – só se ativado – detalhes de aviões. Lista: Configurações → Sobre.
 zh 全部功能可离线使用。联网后另有：地图瓦片、卫星轨道数据，以及（仅在开启时）飞机详情。列表：设置 → 关于。
 @ Für unterwegs kannst du Straßenkarten für deine Region herunterladen (Karte → „Karten“).
@@ -6104,7 +6137,7 @@ en Channel plan ({0})
 es Plan de canales ({0})
 fr Plan de canaux ({0})
 pt Plano de canais ({0})
-zh 信道规划 ({0})
+zh 信道规划（{0}）
 @ Kennung {0} · ab {1}
 en Identifier {0} · from {1}
 es Identificador {0} · desde {1}
@@ -6126,21 +6159,21 @@ zh 发射偏移 {0} MHz
 @ Bandbreite {0} kHz
 en Bandwidth {0} kHz
 es Ancho de banda {0} kHz
-fr Largeur de bande {0} kHz
+fr Bande passante {0} kHz
 pt Largura de banda {0} kHz
 zh 带宽 {0} kHz
 @ TDMA (Phase 2), {0} Zeitschlitze
-en TDMA (phase 2), {0} timeslots
+en TDMA (phase 2), {0} time slots
 es TDMA (fase 2), {0} intervalos de tiempo
 fr TDMA (phase 2), {0} intervalles de temps
-pt TDMA (fase 2), {0} intervalos de tempo
+pt TDMA (fase 2), {0} slots de tempo
 zh TDMA（第 2 阶段），{0} 个时隙
 @ Nachbarstationen ({0})
 en Neighbouring stations ({0})
 es Estaciones vecinas ({0})
 fr Stations voisines ({0})
 pt Estações vizinhas ({0})
-zh 相邻站点 ({0})
+zh 相邻站点（{0}）
 @ RFSS {0} · Station {1}
 en RFSS {0} · station {1}
 es RFSS {0} · estación {1}
@@ -6170,13 +6203,13 @@ en Stations found ({0})
 es Estaciones encontradas ({0})
 fr Stations trouvées ({0})
 pt Estações encontradas ({0})
-zh 找到的站点 ({0})
+zh 找到的站点（{0}）
 @ Starte den Empfang, gib einen Bereich ein und tippe auf „Suchen“.
-en Start reception, enter a range and tap “Search”.
+en Start receiving, enter a range and tap “Search”.
 es Inicia la recepción, introduce un rango y toca «Buscar».
 fr Démarrez la réception, saisissez une plage et touchez « Chercher ».
 pt Inicie a recepção, digite uma faixa e toque em “Buscar”.
-zh 开始接收，输入范围并点击“搜索”。
+zh 开始接收，输入范围并点按“搜索”。
 @ Liest nur die Rundsendungen des Steuerkanals. Keine Zuteilungen, Kennungen, Schlüssel oder Sprache. Die Liste wird nicht gespeichert; was 30 Minuten nicht gehört wurde, verschwindet.
 en Reads only the control channel broadcasts. No grants, IDs, keys or voice. The list is not stored; what has not been heard for 30 minutes disappears.
 es Lee solo las difusiones del canal de control. Sin asignaciones, identificadores, claves ni voz. La lista no se guarda; lo que no se oye durante 30 minutos desaparece.
@@ -6188,7 +6221,7 @@ en Network access code (NAC)
 es Código de acceso a la red (NAC)
 fr Code d’accès au réseau (NAC)
 pt Código de acesso à rede (NAC)
-zh 网络接入码 (NAC)
+zh 网络接入码（NAC）
 @ Sprache||TETRA
 en Voice
 es Voz
@@ -6212,13 +6245,13 @@ en Subsystem (RFSS) and station
 es Subsistema (RFSS) y estación
 fr Sous-système (RFSS) et station
 pt Subsistema (RFSS) e estação
-zh 子系统 (RFSS) 和站点
+zh 子系统（RFSS）和站点
 @ Anmeldebereich (LRA)
 en Registration area (LRA)
 es Área de registro (LRA)
 fr Zone d’enregistrement (LRA)
 pt Área de registro (LRA)
-zh 登记区 (LRA)
+zh 登记区（LRA）
 @ Verbindung zum Netz
 en Connection to the network
 es Conexión con la red
@@ -6323,7 +6356,7 @@ en Known channels
 es Canales conocidos
 fr Canaux connus
 pt Canais conhecidos
-zh 常用频道
+zh 常用信道
 @ Andere Kanäle (z. B. Feuerwehr-Alarmierung) oben eintippen.
 en Type other channels (e.g. fire brigade paging) at the top.
 es Escribe otros canales (p. ej. avisos de bomberos) arriba.
@@ -6407,7 +6440,7 @@ en Memory
 es Memoria
 fr Mémoire
 pt Memória
-zh 频道
+zh 存储
 @ Scanner
 en Scanner
 es Escáner
@@ -6484,7 +6517,7 @@ zh 窄滤波器可抑制邻台，但响亮段落会失真。110 和 80 kHz 为�
 en Mutes weak or noisy stations, e.g. while tuning. FM broadcast keeps its own value.
 es Silencia emisoras débiles o con ruido, p. ej. al sintonizar. FM tiene su propio valor.
 fr Coupe les stations faibles ou bruitées, p. ex. en changeant de fréquence. La FM garde sa propre valeur.
-pt Silencia emissoras fracas ou com ruído, p. ex. ao sintonizar. FM tem seu próprio valor.
+pt Silencia estações fracas ou com ruído, por ex. ao sintonizar. FM tem seu próprio valor.
 zh 静音弱台或噪声大的电台，例如调台时。调频广播有单独的设置值。
 @ Zieht den Sender genau in die Mitte und rastet beim Antippen im Spektrum auf das Signal ein.
 en Pulls the station exactly into the centre and locks onto the signal when tapping in the spectrum.
@@ -6664,7 +6697,7 @@ zh 其他音乐
 en Weather
 es Tiempo
 fr Météo
-pt Tempo
+pt Meteorologia
 zh 天气
 @ Wirtschaft
 en Finance
@@ -6784,7 +6817,7 @@ zh 还没有录音。
 @ Rohsignale (.cu8) spielt die App ab wie einen Stick; auch für rtl_433, SDR++, SDR#. Analog ca. 230 MB/min, Sensoren ca. 30 MB/min.
 en The app plays raw signals (.cu8) like a stick; also for rtl_433, SDR++, SDR#. Analogue approx. 230 MB/min, sensors approx. 30 MB/min.
 es La app reproduce señales en bruto (.cu8) como un stick; también para rtl_433, SDR++, SDR#. Analógico aprox. 230 MB/min, sensores aprox. 30 MB/min.
-fr L’app lit les signaux bruts (.cu8) comme une clé ; aussi pour rtl_433, SDR++, SDR#. Analogique env. 230 Mo/min, capteurs env. 30 Mo/min.
+fr L’appli lit les signaux bruts (.cu8) comme une clé ; aussi pour rtl_433, SDR++, SDR#. Analogique env. 230 Mo/min, capteurs env. 30 Mo/min.
 pt O app reproduz sinais brutos (.cu8) como um stick; também para rtl_433, SDR++, SDR#. Analógico aprox. 230 MB/min, sensores aprox. 30 MB/min.
 zh 应用可像接收棒一样回放原始信号（.cu8），也可用 rtl_433、SDR++、SDR# 打开。模拟约 230 MB/分钟，传感器约 30 MB/分钟。
 @ Aufnahme löschen?
@@ -6802,7 +6835,7 @@ zh 请先启动一个功能（模拟、传感器、DAB+、ADS-B …），然后�
 @ Wireless M-Bus wird nicht aufgenommen: ein Rohsignal enthielte die Zählernummern und Zählerstände.
 en Wireless M-Bus is not recorded: a raw signal would contain the meter numbers and readings.
 es Wireless M-Bus no se graba: una señal en bruto contendría los números de contador y las lecturas.
-fr Wireless M-Bus n'est pas enregistré : un signal brut contiendrait les numéros de compteur et les relevés.
+fr Wireless M-Bus n’est pas enregistré : un signal brut contiendrait les numéros de compteur et les relevés.
 pt O Wireless M-Bus não é gravado: um sinal bruto conteria os números de contador e as leituras.
 zh 不录制无线 M-Bus：原始信号会包含表号和读数。
 @  Ton stoppen
@@ -6876,7 +6909,7 @@ en Stop playback
 es Detener reproducción
 fr Arrêter la lecture
 pt Parar reprodução
-zh 停止回放
+zh 停止播放
 @ Abspielen
 en Play
 es Reproducir
@@ -6912,10 +6945,10 @@ en Centre between the tones. Received in USB on {0} (1 kHz below).
 es Centro entre los tonos. Recepción en USB en {0} (1 kHz por debajo).
 fr Milieu entre les tonalités. Réception en USB sur {0} (1 kHz en dessous).
 pt Centro entre os tons. Recepção em USB em {0} (1 kHz abaixo).
-zh 两音之间的中心频率。以 USB 接收 {0}（低 1 kHz）。
+zh 两音之间的中心频率。以上边带（USB）接收 {0}（低 1 kHz）。
 @ Amateurfunk {0}: Digimodes {1} bis {2}.
 en Amateur radio {0}: digimodes {1} to {2}.
-es Radioafición {0}: modos digitales de {1} a {2}.
+es Radioaficionados {0}: modos digitales de {1} a {2}.
 fr Radioamateur {0} : modes numériques de {1} à {2}.
 pt Radioamador {0}: modos digitais de {1} a {2}.
 zh 业余无线电 {0}：数字模式 {1} 至 {2}。
@@ -6932,7 +6965,7 @@ fr En attente de texte …
 pt Aguardando texto …
 zh 等待文本 …
 @ Starte den Empfang, um Text zu sehen.
-en Start reception to see text.
+en Start receiving to see text.
 es Inicia la recepción para ver texto.
 fr Lancez la réception pour voir du texte.
 pt Inicie a recepção para ver texto.
@@ -6951,7 +6984,7 @@ pt Serviço meteorológico alemão DWD (50 baud)
 zh 德国气象局 DWD（50 波特）
 @ Amateurfunk (45,45 Baud, 170 Hz)
 en Amateur radio (45.45 baud, 170 Hz)
-es Radioafición (45,45 baudios, 170 Hz)
+es Radioaficionados (45,45 baudios, 170 Hz)
 fr Radioamateur (45,45 bauds, 170 Hz)
 pt Radioamador (45,45 baud, 170 Hz)
 zh 业余无线电（45.45 波特，170 Hz）
@@ -6965,7 +6998,7 @@ zh 波特
 en Shift
 es Desplazamiento
 fr Décalage
-pt Desvio
+pt Shift
 zh 频移
 @ Polarität
 en Polarity
@@ -7011,8 +7044,8 @@ pt Não há dois tons separados por {0} Hz. Toque em um sinal para trazê-lo ao 
 zh 未找到相距 {0} Hz 的两个音。点按信号可将其移到中心。
 @ Mark {0} Hz (grün), Space {1} Hz (gelb), Ablage {2} Hz, {3}
 en Mark {0} Hz (green), space {1} Hz (yellow), offset {2} Hz, {3}
-es Marca {0} Hz (verde), espacio {1} Hz (amarillo), desviación {2} Hz, {3}
-fr Marque {0} Hz (vert), espace {1} Hz (jaune), écart {2} Hz, {3}
+es Marca {0} Hz (verde), espacio {1} Hz (amarillo), desvío {2} Hz, {3}
+fr Marque {0} Hz (vert), espace {1} Hz (jaune), décalage {2} Hz, {3}
 pt Marca {0} Hz (verde), espaço {1} Hz (amarelo), desvio {2} Hz, {3}
 zh 传号 {0} Hz（绿），空号 {1} Hz（黄），偏移 {2} Hz，{3}
 @ umgekehrt
@@ -7164,8 +7197,8 @@ zh 轨道数据
 en %.1f days old
 es de hace %.1f días
 fr vieilles de %.1f jours
-pt de %.1f dias atrás
-zh 已 %.1f 天
+pt com %.1f dias
+zh %.1f 天前的数据
 @  · Abgleich 
 en  · updated 
 es  · actualizado 
@@ -7429,7 +7462,7 @@ en No memory channels with a scan tick. Store channels first.
 es No hay canales de memoria marcados para escanear. Guarda canales primero.
 fr Aucun canal mémoire coché pour le balayage. Enregistrez d’abord des canaux.
 pt Nenhum canal de memória marcado para varredura. Salve canais primeiro.
-zh 没有勾选参与扫描的存储频道。请先保存频道。
+zh 没有勾选参与扫描的存储信道。请先保存信道。
 @ {0} im {1}-Raster
 en {0} in {1} steps
 es {0} en pasos de {1}
@@ -7450,8 +7483,8 @@ pt Limiar
 zh 阈值
 @ Nachlauf
 en Hang time
-es Espera
-fr Temporisation
+es Retardo
+fr Maintien
 pt Espera
 zh 延时
 @ Auto: Schwelle folgt dem Rauschen. Bei NFM/AM prüft der Scanner jeden Fund per Rauschsperre und lernt Störträger.
@@ -7459,7 +7492,7 @@ en Auto: the threshold follows the noise. In NFM/AM the scanner checks each hit 
 es Auto: el umbral sigue al ruido. En NFM/AM el escáner comprueba cada hallazgo con el silenciador y aprende portadoras parásitas.
 fr Auto : le seuil suit le bruit. En NFM/AM le scanner vérifie chaque trouvaille au squelch et apprend les porteuses parasites.
 pt Auto: o limiar segue o ruído. Em NFM/AM o scanner verifica cada achado com o squelch e aprende portadoras parasitas.
-zh 自动：门限跟随噪声。NFM/AM 下扫描器用静噪检查每个结果，并学习干扰载波。
+zh 自动：阈值跟随噪声。NFM/AM 下扫描器用静噪检查每个结果，并学习干扰载波。
 @ Schwelle = wie weit ein Signal über dem Rauschen liegen muss. Kleiner = empfindlicher, aber mehr Fehlalarme.
 en Threshold = how far a signal must be above the noise. Smaller = more sensitive, but more false alarms.
 es Umbral = cuánto debe superar una señal al ruido. Menor = más sensible, pero más falsas alarmas.
@@ -7523,8 +7556,8 @@ zh 干扰载波（未调制）· 已屏蔽
 @ {0}× · zuletzt {1} · max. {2} dB · {3}
 en {0}× · last {1} · max. {2} dB · {3}
 es {0}× · último {1} · máx. {2} dB · {3}
-fr {0}× · dernier {1} · max. {2} dB · {3}
-pt {0}× · último {1} · máx. {2} dB · {3}
+fr {0}× · vu à {1} · max. {2} dB · {3}
+pt {0}× · última vez {1} · máx. {2} dB · {3}
 zh {0}× · 最近 {1} · 最大 {2} dB · {3}
 @ Freigeben
 en Unlock
@@ -7561,7 +7594,7 @@ zh 释放
 en Hold
 es Retener
 fr Maintenir
-pt Reter
+pt Manter
 zh 保持
 @ Sperren
 en Lock out
@@ -7640,7 +7673,7 @@ en Recommended to start with
 es Recomendada para empezar
 fr Recommandé pour commencer
 pt Recomendado para começar
-zh 建议初次使用
+zh 推荐初次使用时选择
 @ Gain-Regelung
 en Gain control
 es Control de ganancia
@@ -7826,12 +7859,12 @@ zh 适用于 RTL-SDR Blog V3 接收 24 MHz 以下。V4 无需此选项即可接�
 en Tile server
 es Servidor de teselas
 fr Serveur de tuiles
-pt Servidor de blocos de mapa
+pt Servidor de blocos
 zh 瓦片服务器
 @ Kachelquelle für Karten (nur mit Internet). Leer: tile.openstreetmap.org. Eigene: https://…/{z}/{x}/{y}. Gilt ab dem nächsten Öffnen.
 en Tile source for maps (internet only). Empty: tile.openstreetmap.org. Own: https://…/{z}/{x}/{y}. Applies from the next map opened.
 es Fuente de teselas (solo con internet). Vacío: tile.openstreetmap.org. Propia: https://…/{z}/{x}/{y}. Vale desde el próximo mapa abierto.
-fr Source des tuiles (internet seulement). Vide : tile.openstreetmap.org. Propre : https://…/{z}/{x}/{y}. Vaut dès la prochaine carte ouverte.
+fr Source des tuiles (Internet seulement). Vide : tile.openstreetmap.org. Propre : https://…/{z}/{x}/{y}. Vaut dès la prochaine carte ouverte.
 pt Fonte de blocos (só com internet). Vazio: tile.openstreetmap.org. Própria: https://…/{z}/{x}/{y}. Vale a partir do próximo mapa aberto.
 zh 地图瓦片来源（仅联网时）。留空：tile.openstreetmap.org。自定义：https://…/{z}/{x}/{y}。下次打开地图时生效。
 @ Gespeicherte Daten
@@ -8013,13 +8046,13 @@ zh 当前带宽 {0} MHz。虚线以外的频段被衰减。
 @ Jetzt {0} MHz breit: automatisch, so breit wie die Abtastrate
 en Now {0} MHz wide: automatic, as wide as the sample rate
 es Ahora {0} MHz de ancho: automático, tan ancho como la frecuencia de muestreo
-fr Actuellement {0} MHz de large : automatique, aussi large que la fréquence d'échantillonnage
+fr Actuellement {0} MHz de large : automatique, aussi large que la fréquence d’échantillonnage
 pt Agora {0} MHz de largura: automático, tão largo quanto a taxa de amostragem
 zh 当前宽度 {0} MHz：自动，与采样率同宽
 @ Dieser Tuner hat kein einstellbares Filter.
 en This tuner has no adjustable filter.
 es Este sintonizador no tiene un filtro ajustable.
-fr Ce tuner n'a pas de filtre réglable.
+fr Ce tuner n’a pas de filtre réglable.
 pt Este sintonizador não tem filtro ajustável.
 zh 此调谐器没有可调滤波器。
 @ Über rtl_tcp nicht einstellbar.
@@ -8031,19 +8064,19 @@ zh 通过 rtl_tcp 无法设置。
 @ Bei Direct Sampling liegt kein Tuner im Signalweg.
 en With direct sampling there is no tuner in the signal path.
 es Con muestreo directo no hay sintonizador en la ruta de la señal.
-fr En échantillonnage direct, aucun tuner n'est dans le trajet du signal.
+fr En échantillonnage direct, aucun tuner n’est dans le trajet du signal.
 pt Com amostragem direta não há sintonizador no caminho do sinal.
 zh 直接采样时信号路径中没有调谐器。
 @ Bei der Wiedergabe gibt es keinen Tuner.
 en There is no tuner during playback.
 es Durante la reproducción no hay sintonizador.
-fr Pendant la lecture, il n'y a pas de tuner.
+fr Pendant la lecture, il n’y a pas de tuner.
 pt Durante a reprodução não há sintonizador.
 zh 回放时没有调谐器。
 @ Der Stick hat die Filterbreite nicht übernommen; sie ist gerade unbekannt.
 en The stick did not take the filter width; it is unknown right now.
 es El stick no aceptó el ancho del filtro; ahora mismo es desconocido.
-fr La clé n'a pas pris la largeur du filtre ; elle est inconnue pour le moment.
+fr La clé n’a pas pris la largeur du filtre ; elle est inconnue pour le moment.
 pt O stick não aceitou a largura do filtro; neste momento é desconhecida.
 zh 接收棒未接受滤波器宽度；目前宽度未知。
 @ Noch keine Messung. Hör kurz einen UKW-Sender mit RDS oder ein DAB+-Programm.
@@ -8078,9 +8111,9 @@ pt Pulsos
 zh 脉冲
 @ Versatz
 en Offset
-es Desviación
+es Desvío
 fr Décalage
-pt Desvio
+pt Deslocamento
 zh 频偏
 @ Erkannt als {0}
 en Detected as {0}
@@ -8180,9 +8213,9 @@ fr Ballons-sondes (RS41, DFM, M10, M20)
 pt Balões meteorológicos (RS41, DFM, M10, M20)
 zh 探空气球（RS41、DFM、M10、M20）
 @ Weitersuchen
-en Search on
+en Keep searching
 es Seguir buscando
-fr Continuer la recherche
+fr Poursuivre
 pt Continuar buscando
 zh 继续搜索
 @ Suchen
@@ -8201,8 +8234,8 @@ zh {0} · 第 {1} 窗，共 {2} 窗
 en {0} not decoded
 es {0} sin decodificar
 fr {0} non décodée(s)
-pt {0} não decodificada(s)
-zh {0}未解码
+pt {0} sem decodificar
+zh {0} 未解码
 @ Träger||Mehrzahl
 en Carriers
 es Portadoras
@@ -8272,8 +8305,8 @@ zh 电池 %.1f V
 @ zuletzt 
 en last 
 es último 
-fr dernier 
-pt último 
+fr vu à 
+pt última vez 
 zh 最近 
 @ Landung ca. in {0} min
 en Landing in about {0} min
@@ -8360,9 +8393,9 @@ fr Centre de la clé
 pt Centro do stick
 zh 接收器中心
 @ Hier liegt die Gleichspannungsspitze des Sticks selbst; sie wird schon ausgeblendet.
-en This is the stick's own DC spike; it is already hidden.
+en This is the stick’s own DC spike; it is already hidden.
 es Aquí está el pico de continua del propio stick; ya se oculta.
-fr C'est le pic continu de la clé elle-même ; il est déjà masqué.
+fr C’est le pic continu de la clé elle-même ; il est déjà masqué.
 pt Aqui fica o pico DC do próprio stick; ele já é ocultado.
 zh 这里是接收器自身的直流尖峰，已被隐藏。
 @ Schon in der Liste
@@ -8396,7 +8429,7 @@ fr Pas encore de spectre
 pt Ainda sem espectro
 zh 尚无频谱
 @ Starte den Empfang und warte eine Sekunde, dann nochmal.
-en Start reception and wait a second, then try again.
+en Start receiving and wait a second, then try again.
 es Inicia la recepción y espera un segundo; luego inténtalo de nuevo.
 fr Lancez la réception et attendez une seconde, puis réessayez.
 pt Inicie a recepção e aguarde um segundo; depois tente de novo.
@@ -8426,13 +8459,13 @@ fr Annuler
 pt Desfazer
 zh 撤销
 @ Bleibt bei {0} MHz, als der Stick um {1} kHz verstimmt wurde ({2} dB, vorher {3} dB): kein Spiegel und keine Linie, die mit der Mitte des Sticks wandert. Ein Signal von außen, eine Störung aus der Nähe (Netzteil, Ladegerät, Uhr) oder ein Mischprodukt starker Sender.
-en Stays at {0} MHz when the stick was retuned by {1} kHz ({2} dB, before {3} dB): no image and no line that moves with the stick's centre. A signal from outside, interference from close by (power supply, charger, clock) or a mixing product of strong stations.
+en Stays at {0} MHz when the stick was retuned by {1} kHz ({2} dB, before {3} dB): no image and no line that moves with the stick’s centre. A signal from outside, interference from close by (power supply, charger, clock) or a mixing product of strong stations.
 es Se queda en {0} MHz al desintonizar el stick {1} kHz ({2} dB, antes {3} dB): ni una imagen ni una línea que se mueva con el centro del stick. Una señal de fuera, una interferencia cercana (fuente de alimentación, cargador, reloj) o un producto de mezcla de emisoras fuertes.
 fr Reste à {0} MHz quand la clé est désaccordée de {1} kHz ({2} dB, avant {3} dB) : ni une image ni une raie qui suit le centre de la clé. Un signal de l’extérieur, une perturbation proche (alimentation, chargeur, horloge) ou un produit de mélange d’émetteurs forts.
 pt Fica em {0} MHz quando o stick foi dessintonizado {1} kHz ({2} dB, antes {3} dB): nem uma imagem nem uma linha que se move com o centro do stick. Um sinal de fora, interferência próxima (fonte, carregador, relógio) ou um produto de mistura de emissoras fortes.
 zh 接收器偏调 {1} kHz 后仍在 {0} MHz（{2} dB，之前 {3} dB）：不是镜像，也不是随接收器中心移动的谱线。可能是外部信号、附近的干扰（电源、充电器、时钟）或强电台的混频产物。
 @ Wandert mit der Mitte des Sticks: eine Linie des Empfängers selbst, kein Signal.
-en Moves with the stick's centre: a line of the receiver itself, not a signal.
+en Moves with the stick’s centre: a line of the receiver itself, not a signal.
 es Se mueve con el centro del stick: una línea del propio receptor, no una señal.
 fr Se déplace avec le centre de la clé : une raie du récepteur lui-même, pas un signal.
 pt Move-se com o centro do stick: uma linha do próprio receptor, não um sinal.
@@ -8626,7 +8659,7 @@ zh 从此处以 25 kHz 步进搜索到频段末尾，找到第一个小区即停
 @ Bursts {0} · SYNC {1} · SYSINFO {2} · CRC-Fehler {3} · Ablage {4} Hz · Güte {5} %
 en Bursts {0} · SYNC {1} · SYSINFO {2} · CRC errors {3} · offset {4} Hz · quality {5} %
 es Ráfagas {0} · SYNC {1} · SYSINFO {2} · errores CRC {3} · desvío {4} Hz · calidad {5} %
-fr Salves {0} · SYNC {1} · SYSINFO {2} · erreurs CRC {3} · écart {4} Hz · qualité {5} %
+fr Salves {0} · SYNC {1} · SYSINFO {2} · erreurs CRC {3} · décalage {4} Hz · qualité {5} %
 pt Rajadas {0} · SYNC {1} · SYSINFO {2} · erros CRC {3} · desvio {4} Hz · qualidade {5} %
 zh 突发 {0} · SYNC {1} · SYSINFO {2} · CRC 错误 {3} · 偏差 {4} Hz · 质量 {5} %
 @ Gefundene Zellen ({0})
@@ -8636,11 +8669,11 @@ fr Cellules trouvées ({0})
 pt Células encontradas ({0})
 zh 已发现的小区（{0}）
 @ Starte den Empfang, wähle ein Band und tippe auf „Suchen“.
-en Start reception, choose a band and tap “Search”.
+en Start receiving, choose a band and tap “Search”.
 es Inicia la recepción, elige una banda y toca «Buscar».
 fr Lancez la réception, choisissez une bande et touchez « Chercher ».
 pt Inicie a recepção, escolha uma banda e toque em “Buscar”.
-zh 开始接收，选择频段，然后点击“搜索”。
+zh 开始接收，选择频段，然后点按“搜索”。
 @ Ortsbereich {0}
 en Location area {0}
 es Área de localización {0}
@@ -8676,7 +8709,7 @@ en Access from
 es Acceso desde
 fr Accès à partir de
 pt Acesso a partir de
-zh 接入门限
+zh 接入阈值
 @ Funkgerät max. {0} dBm
 en radio max. {0} dBm
 es equipo máx. {0} dBm
@@ -8708,10 +8741,10 @@ fr élevée
 pt alta
 zh 高
 @ Zeitschlitz
-en Timeslot
+en Time slot
 es Intervalo de tiempo
 fr Intervalle de temps
-pt Intervalo de tempo
+pt Slot de tempo
 zh 时隙
 @ Rahmen {0} · Multirahmen {1}
 en frame {0} · multiframe {1}
@@ -8874,7 +8907,7 @@ en Cell (RSW/BS)
 es Celda (RSW/BS)
 fr Cellule (RSW/BS)
 pt Célula (RSW/BS)
-zh 小区 (RSW/BS)
+zh 小区（RSW/BS）
 @ Heimat-Basisnetz der Zelle
 en Home base network of the cell
 es Red base de origen de la celda
@@ -8892,7 +8925,7 @@ en Minimum class registration/service
 es Clase mínima registro/servicio
 fr Classe minimale enregistrement/service
 pt Classe mínima registro/serviço
-zh 最低等级 登记/业务
+zh 最低等级（登记/业务）
 @ Superrahmen-Zähler
 en Superframe counter
 es Contador de supertramas
@@ -8926,7 +8959,7 @@ zh 无线交换机断开
 @ nur eigene Geräte
 en home terminals only
 es solo terminales propios
-fr terminaux propres seulement
+fr terminaux du réseau d’origine seulement
 pt só terminais próprios
 zh 仅限本网终端
 @ Versuchszelle
@@ -9046,7 +9079,7 @@ fr Signalisation par tonalités : {0}
 pt Sinalização por tons: {0}
 zh 音频信令：{0}
 @ Liest DTMF, Fünftonfolgen und Doppeltöne neben dem Ton mit, nur bei NFM. Mehrere gleichzeitig sind möglich: ZVEI1, ZVEI2, ZVEI3 und PZVEI haben dieselben Ziffertöne, eine Folge steht dann bei jedem davon. A bis F sind die Sondertöne der Norm (z. B. Wiederholton).
-en Reads DTMF, five-tone sequences and dual tones alongside the audio, in NFM only. Several at once are possible: ZVEI1, ZVEI2, ZVEI3 and PZVEI share the same digit tones, so a sequence then appears under each of them. A to F are the standard's special tones (e.g. the repeat tone).
+en Reads DTMF, five-tone sequences and dual tones alongside the audio, in NFM only. Several at once are possible: ZVEI1, ZVEI2, ZVEI3 and PZVEI share the same digit tones, so a sequence then appears under each of them. A to F are the standard’s special tones (e.g. the repeat tone).
 es Lee DTMF, secuencias de cinco tonos y dobles tonos junto con el audio, solo en NFM. Se pueden elegir varios a la vez: ZVEI1, ZVEI2, ZVEI3 y PZVEI comparten los tonos de las cifras, así que una secuencia aparece entonces en cada uno. De la A a la F son los tonos especiales de la norma (p. ej. el tono de repetición).
 fr Lit le DTMF, les séquences à cinq tons et les doubles tons en même temps que le son, en NFM seulement. Plusieurs à la fois sont possibles : ZVEI1, ZVEI2, ZVEI3 et PZVEI ont les mêmes tons de chiffres, une séquence apparaît alors sous chacun d’eux. A à F sont les tons spéciaux de la norme (p. ex. le ton de répétition).
 pt Lê DTMF, sequências de cinco tons e tons duplos junto com o áudio, apenas em NFM. É possível escolher vários ao mesmo tempo: ZVEI1, ZVEI2, ZVEI3 e PZVEI usam os mesmos tons para os dígitos, então uma sequência aparece em cada um deles. De A a F são os tons especiais da norma (por ex. o tom de repetição).
@@ -9094,10 +9127,10 @@ fr S’ouvre seulement pour les stations avec ce {0} (p. ex. sous-canal PMR446, 
 pt Só abre para estações com este {0} (ex.: subcanal PMR446, repetidora). O tom é filtrado.
 zh 仅在电台使用此 {0} 时打开（如 PMR446 子信道、中继）。该音调会被滤除。
 @ Pilotton
-en pilot tone
-es tono piloto
+en sub-audible tone
+es subtono
 fr ton pilote
-pt tom piloto
+pt subtom
 zh 亚音频
 @ Code
 en code
@@ -9110,7 +9143,7 @@ en CTCSS tone
 es Tono CTCSS
 fr Ton CTCSS
 pt Tom CTCSS
-zh CTCSS 亚音
+zh CTCSS 亚音频
 @ DCS-Code
 en DCS code
 es Código DCS
@@ -9253,7 +9286,7 @@ zh 地址 {0}
 @ Erkennt Funk-Zähler (Wasser, Wärme, Strom) auf 868,95 MHz, Modus T1 und C1, und zählt ihre Telegramme. Zählernummern, Hersteller und Zählerstände liest die App nicht.
 en Recognises wireless meters (water, heat, electricity) on 868.95 MHz, modes T1 and C1, and counts their telegrams. The app does not read meter numbers, manufacturers or readings.
 es Reconoce contadores inalámbricos (agua, calor, electricidad) en 868,95 MHz, modos T1 y C1, y cuenta sus telegramas. La app no lee números de contador, fabricantes ni lecturas.
-fr Reconnaît les compteurs radio (eau, chaleur, électricité) sur 868,95 MHz, modes T1 et C1, et compte leurs trames. L'app ne lit ni numéros de compteur, ni fabricants, ni relevés.
+fr Reconnaît les compteurs radio (eau, chaleur, électricité) sur 868,95 MHz, modes T1 et C1, et compte leurs trames. L’application ne lit ni numéros de compteur, ni fabricants, ni relevés.
 pt Reconhece contadores sem fios (água, calor, eletricidade) em 868,95 MHz, modos T1 e C1, e conta os seus telegramas. A app não lê números de contador, fabricantes nem leituras.
 zh 识别 868.95 MHz 上的无线计量表（水、热、电），T1 和 C1 模式，并统计其报文。应用不读取表号、制造商或读数。
 @ Wireless M-Bus erkannt
@@ -9296,7 +9329,7 @@ zh CRC 有效
 en Meter numbers, manufacturers and readings are not read, stored or shown.
 es Los números de contador, fabricantes y lecturas no se leen, guardan ni muestran.
 fr Les numéros de compteur, fabricants et relevés ne sont ni lus, ni enregistrés, ni affichés.
-pt Os números de contador, fabricantes e leituras não são lidos, guardados nem mostrados.
+pt Os números de contador, fabricantes e leituras não são lidos, salvos nem mostrados.
 zh 不读取、不保存、不显示表号、制造商和读数。
 @ Updates dieser Testversion
 en Updates of this test build
@@ -9308,7 +9341,7 @@ zh 此测试版的更新
 en Only when you tap “Check for updates” in the settings, and at start while “Check for updates at start” is on. Only the request for the latest version is sent, identified as “PocketSpectra-Android” instead of device model and Android version. The download starts only after “Install”.
 es Solo cuando tocas «Buscar actualizaciones» en los ajustes, y al iniciar mientras «Buscar actualizaciones al iniciar» esté activado. Solo se envía la consulta de la versión más reciente, identificada como «PocketSpectra-Android» en lugar del modelo del dispositivo y la versión de Android. La descarga empieza solo tras «Instalar».
 fr Uniquement quand vous touchez « Rechercher des mises à jour » dans les paramètres, et au démarrage tant que « Rechercher des mises à jour au démarrage » est activé. Seule la demande de la dernière version est envoyée, identifiée comme « PocketSpectra-Android » au lieu du modèle de l’appareil et de la version d’Android. Le téléchargement ne commence qu’après « Installer ».
-pt Só quando você toca em “Verificar atualizações” nos ajustes, e ao iniciar enquanto “Verificar atualizações ao iniciar” estiver ativado. Só é enviada a consulta da versão mais recente, identificada como “PocketSpectra-Android” em vez do modelo do aparelho e da versão do Android. O download só começa depois de “Instalar”.
+pt Só quando você toca em “Verificar atualizações” nas configurações, e ao iniciar enquanto “Verificar atualizações ao iniciar” estiver ativado. Só é enviada a consulta da versão mais recente, identificada como “PocketSpectra-Android” em vez do modelo do aparelho e da versão do Android. O download só começa depois de “Instalar”.
 zh 仅在你于设置中点按“检查更新”时，以及在“启动时检查更新”开启期间启动时。只发送对最新版本的查询，标识为“PocketSpectra-Android”，不发送设备型号和 Android 版本。只有点按“安装”后才会下载。
 @ Suche Update …
 en Checking for update …
@@ -9337,7 +9370,7 @@ zh 有可用更新
 @ Version {0} ({1}) liegt auf GitHub, {2} MB. „Installieren“ lädt sie herunter und prüft, ob sie mit demselben Schlüssel signiert ist wie diese App; danach fragt Android.
 en Version {0} ({1}) is on GitHub, {2} MB. “Install” downloads it and checks that it is signed with the same key as this app; then Android asks.
 es La versión {0} ({1}) está en GitHub, {2} MB. «Instalar» la descarga y comprueba que esté firmada con la misma clave que esta app; después pregunta Android.
-fr La version {0} ({1}) est sur GitHub, {2} Mo. « Installer » la télécharge et vérifie qu’elle est signée avec la même clé que cette app ; ensuite Android demande.
+fr La version {0} ({1}) est sur GitHub, {2} Mo. « Installer » la télécharge et vérifie qu’elle est signée avec la même clé que cette application ; ensuite Android demande.
 pt A versão {0} ({1}) está no GitHub, {2} MB. “Instalar” a baixa e verifica se ela está assinada com a mesma chave deste app; depois o Android pergunta.
 zh 版本 {0}（{1}）已在 GitHub 上，{2} MB。“安装”会下载它并检查其签名密钥是否与本应用相同；之后由 Android 询问。
 @ Installieren

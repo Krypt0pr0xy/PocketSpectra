@@ -21,6 +21,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** The map draws the downloaded street maps (the Linux edition does not, and does not offer them). */
+internal const val OFFLINE_MAPS_DRAWN = true
+
 /**
  * Offline street maps: downloaded once (Android DownloadManager, resumable) into the app's own
  * external files folder, then used without internet. Files are written as *.part and renamed

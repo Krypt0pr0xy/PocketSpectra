@@ -35,11 +35,11 @@ fr {0} trames · {1} informations système · {2} erreurs de somme de contrôle 
 pt {0} quadros · {1} informações de sistema · {2} erros de soma de verificação · desvio {3} Hz
 zh {0} 帧 · {1} 条系统信息 · {2} 个校验错误 · 偏移 {3} Hz
 #1256
-en Start reception, enter a range and tap “Search”.
+en Start receiving, enter a range and tap “Search”.
 es Inicia la recepción, introduce un rango y toca «Buscar».
 fr Démarrez la réception, saisissez une plage et touchez « Chercher ».
 pt Inicie a recepção, digite uma faixa e toque em “Buscar”.
-zh 开始接收，输入范围并点击“搜索”。
+zh 开始接收，输入范围并点按“搜索”。
 #1257
 en Isolated operation
 es Funcionamiento aislado
@@ -87,7 +87,7 @@ en Cell (RSW/BS)
 es Celda (RSW/BS)
 fr Cellule (RSW/BS)
 pt Célula (RSW/BS)
-zh 小区 (RSW/BS)
+zh 小区（RSW/BS）
 #1266
 en Home base network of the cell
 es Red base de origen de la celda
@@ -105,7 +105,7 @@ en Minimum class registration/service
 es Clase mínima registro/servicio
 fr Classe minimale enregistrement/service
 pt Classe mínima registro/serviço
-zh 最低等级 登记/业务
+zh 最低等级（登记/业务）
 #1269
 en Superframe counter
 es Contador de supertramas
@@ -139,7 +139,7 @@ zh 无线交换机断开
 #1274
 en home terminals only
 es solo terminales propios
-fr terminaux propres seulement
+fr terminaux du réseau d’origine seulement
 pt só terminais próprios
 zh 仅限本网终端
 #1275

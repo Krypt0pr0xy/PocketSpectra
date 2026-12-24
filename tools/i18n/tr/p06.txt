@@ -127,9 +127,9 @@ pt Duração
 zh 时长
 #902
 en Offset
-es Desviación
+es Desvío
 fr Décalage
-pt Desvio
+pt Deslocamento
 zh 频偏
 #903
 en Detected as {0}
@@ -267,8 +267,8 @@ zh 电池 %.1f V
 #926
 en last 
 es último 
-fr dernier 
-pt último 
+fr vu à 
+pt última vez 
 zh 最近 
 #927
 en Landing in about {0} min
@@ -361,10 +361,10 @@ fr Le haut-parleur ne s’ouvre que pour les stations avec ce {0} (p. ex. canal 
 pt O alto-falante só abre para estações com este {0} (ex.: canal PMR446 com subcanal, repetidora). O próprio tom é filtrado.
 zh 只有带此{0}的电台才会打开扬声器（如带子信道的 PMR446 信道、中继）。音调本身会被滤除。
 #942
-en pilot tone
-es tono piloto
+en sub-audible tone
+es subtono
 fr ton pilote
-pt tom piloto
+pt subtom
 zh 亚音频
 #943
 en code
@@ -377,7 +377,7 @@ en CTCSS tone
 es Tono CTCSS
 fr Ton CTCSS
 pt Tom CTCSS
-zh CTCSS 亚音
+zh CTCSS 亚音频
 #945
 en DCS code
 es Código DCS

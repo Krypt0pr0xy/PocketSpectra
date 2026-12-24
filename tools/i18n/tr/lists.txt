@@ -7,7 +7,7 @@ zh 通话不可收听；网络显示（数字 → TETRA）
 #1569
 en Radio receiver for RTL-SDR sticks on the USB port or over the network. Works without internet.
 es Receptor de radio para sticks RTL-SDR por USB o en red. Funciona sin internet.
-fr Récepteur radio pour clés RTL-SDR sur le port USB ou en réseau. Fonctionne sans internet.
+fr Récepteur radio pour clés RTL-SDR sur le port USB ou en réseau. Fonctionne sans Internet.
 pt Receptor de rádio para sticks RTL-SDR na porta USB ou pela rede. Funciona sem internet.
 zh RTL-SDR 接收器应用，通过 USB 或网络连接。无需联网即可使用。
 #1570

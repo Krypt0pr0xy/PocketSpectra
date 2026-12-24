@@ -231,6 +231,14 @@ data class TunerFilter(val state: Int, val widthHz: Int, val lowestCentreHz: Int
 }
 
 /**
+ * What the screen says when the stick may not be used. Android asked the user ([asks]); on Linux
+ * nobody was asked: the udev rule of the package has not taken effect for this stick or this session.
+ */
+internal fun usbDeniedText(asks: Boolean): String =
+    if (asks) tr("USB-Zugriff wurde verweigert")
+    else tr("Kein Zugriff auf den Stick. Stick neu einstecken; hilft das nicht, das Paket neu installieren. Ohne Desktop-Sitzung (SSH): das Konto in die Gruppe plugdev aufnehmen.")
+
+/**
  * The engine's list of interference lines, five values per line: [hz, width Hz, level dBFS,
  * origin (0 automatic, 1 marked by hand, 2 factory calibration), filtered (1 removed now, 0 listed
  * only)]. An incomplete
@@ -926,7 +934,7 @@ object Radio : UsbConnector.Listener {
             connect()
         } else {
             recoverJob?.cancel()
-            _device.value = DeviceState.Error(tr("USB-Zugriff wurde verweigert"))
+            _device.value = DeviceState.Error(usbDeniedText(UsbConnector.ASKS))
             leaveReconnect()
         }
     }
