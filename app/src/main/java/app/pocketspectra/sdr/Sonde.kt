@@ -126,7 +126,8 @@ class SondeRunner(private val scope: CoroutineScope) {
             if (lat != null && lon != null) home?.let { AprsParser.distKm(it.first, it.second, lat, lon) } else null,
             landing ?: old?.landing.takeIf { old?.descending == true }, landingMin ?: old?.landingMin,
         )
-        _sondes.value = (listOf(s) + _sondes.value.filter { it.serial != serial && it !== unnamed }).take(50)
+        val list = (listOf(s) + _sondes.value.filter { it.serial != serial && it !== unnamed }).take(50)
+        _sondes.value = list
         var t = _tracks.value
         // the track flown before the serial was known goes to the sonde
         if (unnamed != null) t = (t - "").let { rest -> t[""]?.let { rest + (serial to (rest[serial].orEmpty() + it).takeLast(4000)) } ?: rest }
@@ -134,6 +135,8 @@ class SondeRunner(private val scope: CoroutineScope) {
             val list = t[serial].orEmpty()
             if (list.lastOrNull() != (lat to lon)) t = t + (serial to (list + (lat to lon)).takeLast(4000))
         }
+        // a sonde that left the list takes its track with it
+        if (t.keys.any { k -> list.none { it.serial == k } }) t = t.filterKeys { k -> list.any { it.serial == k } }
         if (t != _tracks.value) _tracks.value = t
     }
 }

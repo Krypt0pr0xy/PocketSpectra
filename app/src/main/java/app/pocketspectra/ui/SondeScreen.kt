@@ -163,6 +163,7 @@ fun SondeScreen() {
                     LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         items(sondes, key = { it.serial }) { s ->
                             Surface(
+                                selected = s.serial == sel?.serial,  // announced, not only drawn
                                 onClick = {
                                     selected = s.serial
                                     if (s.lat != null && s.lon != null) { focus = s.lat to s.lon; focusKey++ }
@@ -188,6 +189,7 @@ fun SondeScreen() {
                             }
                             items(scan.hits, key = { "hit-${it.freq}" }) { h ->
                                 Surface(
+                                    selected = h.freq == freq,  // announced, not only drawn
                                     onClick = { Radio.setSondeFreq(h.freq) },
                                     color = if (h.freq == freq) Selected else Surface2, border = selectedBorder(h.freq == freq),
                                     shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),

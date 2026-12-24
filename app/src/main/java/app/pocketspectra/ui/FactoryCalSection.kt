@@ -46,6 +46,7 @@ fun FactoryCalSection() {
     val blocked = remember(dev, st.running) { Radio.factoryCalBlocked() }
     var ask by remember { mutableStateOf(false) }
     var showAll by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
 
     SectionTitle(tr("Werksabgleich"))
     Text(
@@ -96,9 +97,13 @@ fun FactoryCalSection() {
             if (c.lines.size > 5) TextButton(onClick = { showAll = !showAll }) {
                 Text(if (showAll) tr("Weniger zeigen") else tr("Alle {0} zeigen", c.lines.size))
             }
-            TextButton(onClick = { Radio.deleteFactoryCal() }) { Text(tr("Abgleich löschen")) }
+            TextButton(onClick = { confirmDelete = true }) { Text(tr("Abgleich löschen")) }
         }
     }
+    if (confirmDelete) ConfirmDeleteDialog(
+        tr("Abgleich löschen?"), tr("Eine neue Messung dauert etwa 5 Minuten und braucht den 50-Ω-Abschluss."),
+        onConfirm = { confirmDelete = false; Radio.deleteFactoryCal() }, onDismiss = { confirmDelete = false },
+    )
     if (ask) AlertDialog(
         onDismissRequest = { ask = false },
         title = { Text(tr("Werksabgleich starten?")) },

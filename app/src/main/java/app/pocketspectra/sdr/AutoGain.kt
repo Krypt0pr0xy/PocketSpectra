@@ -361,6 +361,7 @@ class AutoGain(val profile: Profile) {
         round = 0
         rounds = maxRounds
         bandTenth = null
+        loudWindows = 0  // a loud window of the old situation does not count towards the new one
         forget(now)
         restart(now)
     }
