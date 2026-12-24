@@ -270,7 +270,9 @@ fun DigitalScreen(fixedId: String? = null) {
         }
         Column(Modifier.fillMaxSize()) {
             val sheetUp by MapSheet.expanded
-            AnimatedVisibility(!sheetUp) { DigitalFrame(m) }
+            // the frame's state (the pinch zoom, kept per decoder) stays while the list sheet hides it
+            val frame = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+            AnimatedVisibility(!sheetUp) { frame.SaveableStateProvider("frame") { DigitalFrame(m) } }
             if (fixedId == null) AnimatedVisibility(!sheetUp) { DecoderRow(m, fn) }
             Box(Modifier.weight(1f)) { m.screen() }
         }

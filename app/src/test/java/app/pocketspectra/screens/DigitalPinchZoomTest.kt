@@ -19,6 +19,7 @@ import app.pocketspectra.sdr.EngineApi
 import app.pocketspectra.sdr.FakeEngine
 import app.pocketspectra.sdr.Radio
 import app.pocketspectra.ui.MAX_ZOOM
+import app.pocketspectra.ui.MapSheet
 import app.pocketspectra.ui.PocketSpectraTheme
 import app.pocketspectra.ui.SPECTRUM_TAG
 import app.pocketspectra.ui.pinchFactor
@@ -80,6 +81,7 @@ class DigitalPinchZoomTest {
     }
 
     @After fun tearDown() {
+        MapSheet.expanded.value = false
         Radio.stop(); idle()
         Radio.setFocus(false)
         engineBefore?.let { Engine.impl = it }
@@ -127,9 +129,24 @@ class DigitalPinchZoomTest {
         pinchOut()
         assertEquals("the pinch must not tune", 392_512_500L, Radio.tetraFreq.value)
         tapAt(0.75f)
-        // 240 kHz wide the tap lands 50 kHz above (two raster steps); zoomed in one step at most
-        val moved = Radio.tetraFreq.value - 392_512_500L
-        assertTrue("moved $moved", moved in 0L..25_000L)
+        // 240 kHz wide the tap lands 50 kHz above (two raster steps); zoomed in one step
+        assertEquals("zoomed in, the tap lands one raster step above", 25_000L, Radio.tetraFreq.value - 392_512_500L)
+    }
+
+    /** The list sheet of a map hides the frame with the spectrum: the zoom is still there when the sheet goes down. */
+    @Test fun zoomSurvivesTheListSheet() {
+        Radio.startTetra(); idle()
+        Radio.setTetraFreq(392_512_500); idle()
+        compose.setContent { PocketSpectraTheme { app.pocketspectra.ui.DigitalScreen("TETRA") } }
+        frames()
+        pinchOut()
+        MapSheet.expanded.value = true
+        idle(); compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithTag(SPECTRUM_TAG).assertDoesNotExist()
+        MapSheet.expanded.value = false
+        idle(); compose.mainClock.advanceTimeBy(1_000)
+        tapAt(0.75f)
+        assertEquals("still zoomed in: one raster step, not two", 25_000L, Radio.tetraFreq.value - 392_512_500L)
     }
 
     @Test fun digitalVoicePinchZoomsIn() {
