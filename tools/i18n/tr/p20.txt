@@ -1,5 +1,5 @@
 #1106
-en Speech decoding M17 (Codec 2)
+en Voice decoding M17 (Codec 2)
 es Decodificación de voz M17 (Codec 2)
 fr Décodage de la parole M17 (Codec 2)
 pt Decodificação de voz M17 (Codec 2)

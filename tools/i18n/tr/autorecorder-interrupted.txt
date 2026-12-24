@@ -1,4 +1,4 @@
-#1796
+#1799
 en Interrupted: the app was closed
 es Interrumpido: la app se cerró
 fr Interrompu : l'app a été fermée

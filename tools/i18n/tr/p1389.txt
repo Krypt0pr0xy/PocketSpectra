@@ -43,7 +43,7 @@ zh {0} MHz · {1} dB
 #1396
 en Factory calibration
 es Calibración de fábrica
-fr Calibrage d'usine
+fr Calibrage d’usine
 pt Calibração de fábrica
 zh 出厂校准
 #1397
@@ -61,13 +61,13 @@ zh {0} % · 位于 {1} MHz
 #1399
 en Start factory calibration
 es Iniciar calibración de fábrica
-fr Lancer le calibrage d'usine
+fr Lancer le calibrage d’usine
 pt Iniciar calibração de fábrica
 zh 开始出厂校准
 #1400
 en Repeat factory calibration
 es Repetir calibración de fábrica
-fr Refaire le calibrage d'usine
+fr Refaire le calibrage d’usine
 pt Repetir calibração de fábrica
 zh 重新进行出厂校准
 #1401
@@ -79,7 +79,7 @@ zh 已中止：{0}
 #1402
 en Calibration of {0}: {1} fixed interference lines, {2} moving with the tuning.
 es Calibración del {0}: {1} líneas de interferencia fijas, {2} que se mueven con la sintonía.
-fr Calibrage du {0} : {1} raies parasites fixes, {2} qui suivent l'accord.
+fr Calibrage du {0} : {1} raies parasites fixes, {2} qui suivent l’accord.
 pt Calibração de {0}: {1} linhas de interferência fixas, {2} que acompanham a sintonia.
 zh {0} 的校准：{1} 条固定干扰谱线，{2} 条随调谐移动。
 #1403
@@ -91,7 +91,7 @@ zh 出现了许多宽信号：是否仍连接着天线？请装上终端负载�
 #1404
 en Use factory calibration
 es Usar calibración de fábrica
-fr Utiliser le calibrage d'usine
+fr Utiliser le calibrage d’usine
 pt Usar calibração de fábrica
 zh 使用出厂校准
 #1405
@@ -121,7 +121,7 @@ zh 删除校准
 #1409
 en Start factory calibration?
 es ¿Iniciar calibración de fábrica?
-fr Lancer le calibrage d'usine ?
+fr Lancer le calibrage d’usine ?
 pt Iniciar calibração de fábrica?
 zh 开始出厂校准？
 #1410
