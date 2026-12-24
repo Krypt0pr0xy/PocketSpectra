@@ -296,26 +296,54 @@ class ControlsPresentTest {
         see("G-02", "Bekannte Kanäle")
         see("G-28", "Spektrum erscheint")
         see("E-13", "Ganzes Spektrum", icon = true)
-        click("SSTV"); see("G-03", "SSTV")
-        click("Fax"); see("G-21", "Wetterfax"); see("G-21", "DWD"); see("G-21", "Northwood")
-        click("RTTY"); see("G-22", "Polarität"); see("G-22", "Nach Leerzeichen Buchstaben"); see("G-22", "Pause", icon = true)
+        click("SSTV"); see("G-03", "SSTV"); see("E-13", "Ganzes Spektrum", icon = true)
+        click("Fax"); see("G-21", "Wetterfax"); see("G-21", "DWD"); see("G-21", "Northwood"); see("E-13", "Ganzes Spektrum", icon = true)
+        click("RTTY"); see("G-22", "Polarität"); see("G-22", "Nach Leerzeichen Buchstaben"); see("G-22", "Pause", icon = true); see("E-13", "Ganzes Spektrum", icon = true)
         see("G-23", "Deutscher Wetterdienst"); see("G-23", "10100,8 kHz"); see("G-23", "20 m")
         click("Satelliten"); see("G-04", "Standort"); see("G-07", "Beim Überflug"); see("G-05", "NOAA"); see("G-06", "Meteor")
         click("AIS"); see("G-08", "Schiffe"); see("F-10", "Zum eigenen Standort", icon = true)
         click("ACARS"); see("G-09", "ACARS"); see("G-29", "fest")
-        click("APRS"); see("G-10", "APRS"); see("G-19", "9600 Bd"); see("G-19", "432,500"); see("G-19", "27,235 (CB 24)"); see("G-20", "Pakete"); see("G-20", "Stationen"); see("F-10", "Zum eigenen Standort", icon = true)
-        click("Sonden"); see("G-11", "Radiosonden"); see("G-14", "Suchen"); see("F-10", "Zum eigenen Standort", icon = true)
-        click("VDL2"); see("G-12", "VDL2")
-        click("FT8"); see("G-16", "FT8 / FT4"); see("G-17", "20 m"); see("G-18", "Stationen (")
+        noFocusButton("ACARS")  // four channels at once: the whole band
+        click("APRS"); see("G-10", "APRS"); see("G-19", "9600 Bd"); see("G-19", "432,500"); see("G-19", "27,235 (CB 24)"); see("G-20", "Pakete"); see("G-20", "Stationen"); see("F-10", "Zum eigenen Standort", icon = true)  // APRS starts with the spectrum (and its Fokus button) closed
+        click("Sonden"); see("G-11", "Radiosonden"); see("G-14", "Suchen"); see("F-10", "Zum eigenen Standort", icon = true); see("E-13", "Ganzes Spektrum", icon = true)
+        click("VDL2"); see("G-12", "VDL2"); see("E-13", "Ganzes Spektrum", icon = true)
+        click("FT8"); see("G-16", "FT8 / FT4"); see("G-17", "20 m"); see("G-18", "Stationen ("); see("E-13", "Ganzes Spektrum", icon = true)
         click("DCF77"); see("G-24", "Zeitzeichen der PTB"); see("G-24", "Mithören")
-        click("TETRA"); see("G-25", "TETRA-Netzanzeige"); see("G-25", "Suchen"); see("G-28", "Spektrum erscheint")
-        click("Tetrapol"); see("G-26", "Tetrapol-Netzanzeige"); see("G-26", "Kanalraster"); see("G-26", "±1 MHz"); see("G-26", "Suchen"); see("G-28", "Spektrum erscheint")
-        click("P25"); see("G-27", "P25-Netzanzeige"); see("G-27", "Kanalraster"); see("G-27", "6,25 kHz"); see("G-27", "Suchen"); see("G-28", "Spektrum erscheint")
-        click("MPT1327"); see("G-32", "MPT1327-Kanalanzeige"); see("G-32", "Liest nur die Art jeder Nachricht"); see("G-28", "Spektrum erscheint")
-        click("HDLC 4800"); see("G-33", "Erkennt Datenfunk mit 4800 bit/s"); see("G-33", "Liest keine Inhalte und keine Adressen"); see("G-28", "Spektrum erscheint")
+        click("TETRA"); see("G-25", "TETRA-Netzanzeige"); see("G-25", "Suchen"); see("G-28", "Spektrum erscheint"); see("E-13", "Ganzes Spektrum", icon = true)
+        click("Tetrapol"); see("G-26", "Tetrapol-Netzanzeige"); see("G-26", "Kanalraster"); see("G-26", "±1 MHz"); see("G-26", "Suchen"); see("G-28", "Spektrum erscheint"); see("E-13", "Ganzes Spektrum", icon = true)
+        click("P25"); see("G-27", "P25-Netzanzeige"); see("G-27", "Kanalraster"); see("G-27", "6,25 kHz"); see("G-27", "Suchen"); see("G-28", "Spektrum erscheint"); see("E-13", "Ganzes Spektrum", icon = true)
+        click("MPT1327"); see("G-32", "MPT1327-Kanalanzeige"); see("G-32", "Liest nur die Art jeder Nachricht"); see("G-28", "Spektrum erscheint"); see("E-13", "Ganzes Spektrum", icon = true)
+        click("HDLC 4800"); see("G-33", "Erkennt Datenfunk mit 4800 bit/s"); see("G-33", "Liest keine Inhalte und keine Adressen"); see("G-28", "Spektrum erscheint"); see("E-13", "Ganzes Spektrum", icon = true)
         click("Wireless M-Bus"); see("G-34", "Erkennt Funk-Zähler"); see("G-34", "Zählernummern, Hersteller und Zählerstände liest die App nicht"); see("G-29", "fest")
         click("Iridium"); see("G-35", "Erkennt die Bursts der Iridium-Satelliten"); see("G-35", "Liest keine Nachrichten und keine Positionen"); see("G-29", "fest")
         done()
+    }
+
+    /** No "Fokus" button on the screen of [what] (a function that takes the whole band). */
+    private fun noFocusButton(what: String) {
+        compose.waitForIdle()
+        check(compose.onAllNodes(hasContentDescription("Ganzes Spektrum", substring = true)).fetchSemanticsNodes().isEmpty()) { "$what: Fokus button shown" }
+    }
+
+    /** E-13: the pager on several channels at once takes the whole band, so it offers no "Fokus"; on one channel it does. */
+    @Test fun pagerOnSeveralChannelsHasNoFocusButton() {
+        val chip = hasContentDescription("Ganzes Spektrum", substring = true)
+        val freq = Radio.pagerFreq.value
+        try {
+            Radio.setPagerFreq(147_325_000)  // three more known channels within 500 kHz
+            Radio.setPagerWide(true)
+            start(Function.IDLE, Demod.WFM, 1)
+            click("Pager")
+            see("G-01", "Mehrere Kanäle gleichzeitig")
+            check(compose.onAllNodes(chip).fetchSemanticsNodes().isEmpty()) { "Fokus button shown with several channels" }
+            Radio.setPagerWide(false)
+            compose.waitForIdle()
+            check(compose.onAllNodes(chip).fetchSemanticsNodes().isNotEmpty()) { "no Fokus button on one channel" }
+            done()
+        } finally {
+            Radio.setPagerWide(false)
+            Radio.setPagerFreq(freq)
+        }
     }
 
     @Test fun extrasFeatures() {

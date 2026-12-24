@@ -27,7 +27,8 @@
 #          CwDecoder: texts with prosigns, speed changes, tone beside the pitch, neighbour, noise sweep,
 #          noise alone. cw_file replays a recording the same way (recordings not included)
 #   sonde  own RS41 radiosonde transmitter (GFSK, scrambled frames, GPS) -> AnalogRx NFM -> Rs41Decoder
-#          Reed-Solomon: frames published from real sondes, byte errors, bursts, noise sweep with/without
+#          Reed-Solomon: frames published from real sondes, byte errors, bursts, noise sweep with/without; the sweep with
+#          the correction and the fine tuning also at 240 kS/s (the input in "Fokus")
 #   sonde_dfm  own Graw DFM transmitter (DFM-09/17/06: Hamming, interleaving, Manchester, serial over several
 #          frames) -> channel filter + discriminator -> DfmDecoder; lost and damaged frames, noise, filter width
 #   sonde_m10  own Meteomodem M10 transmitter (Trimble/Gtop frames, checksum and coding against the reference
@@ -35,8 +36,10 @@
 #   sonde_m20  own Meteomodem M20 transmitter -> M20Decoder; M10 and M20 do not take each other's frames
 #   sonde_types  the transmitters of RS41, DFM, M10, M20 at 240 kS/s -> AnalogRx with all sonde decoders: type and
 #          serial per frame, no frame starts on other types or noise, frame starts and frames over the filter width
-#   vdl2   own VDL2 transmitter (AVLC/ACARS, HDLC, RS interleave, header FEC, scrambler, D8PSK) -> Vdl2Decoder
-#   tetra  own TETRA base station (SYNC/SYSINFO, RCPC, interleaving, scrambling, pi/4-DQPSK) -> TetraDecoder (network display)
+#   vdl2   own VDL2 transmitter (AVLC/ACARS, HDLC, RS interleave, header FEC, scrambler, D8PSK) -> Vdl2Decoder,
+#          at 1.92 MS/s and at 240 kS/s (the input in "Fokus") with a noise sweep at both
+#   tetra  own TETRA base station (SYNC/SYSINFO, RCPC, interleaving, scrambling, pi/4-DQPSK) -> TetraDecoder (network display),
+#          also at 240 kS/s (the input in "Fokus" on one carrier)
 #   tetrapol  own Tetrapol base station (D_SYSTEM_INFO in HDLC/DU, multi-block frames, CRC, convolutional code, UHF
 #          interleaving and precoding, scrambling, GMSK) -> AnalogRx NFM 12.5 kHz -> TetrapolDecoder: frames published
 #          with tetrapol-kit, all fields, offset, clock, polarity, SCR, BSC mode; paging, RACH answers, signalling and
@@ -49,12 +52,13 @@
 #   mpt1327  own MPT1327 transmitter (codewords with the (63,48) check bits and parity, CCSC with its completion
 #          sequence, control channel slots with displacing data codewords, SYNT messages with DCSC; 1200 bit/s FFSK)
 #          -> audio and AnalogRx NFM 12.5 kHz -> Mpt1327Decoder: lock, system identity code, message types, good and
-#          bad codewords exact; offset, clock, pre-emphasis, bit errors, fade, samples stopping; noise table, noise alone, AFSK, random input.
+#          bad codewords exact; offset, clock, pre-emphasis, bit errors, fade, samples stopping; noise table (its edge also
+#          at 1.92 MS/s against 240 kS/s), noise alone, AFSK, random input.
 #          mpt1327_file replays a recording the same way (recordings not included)
 #   hdlc4800  own transmitter of 4800 bit/s HDLC data (X.25 FCS of the packet test transmitter, bit stuffing, NRZI;
 #          phase modulation with a 68 degree step or FSK; a frame every 60 ms or bursts on a 60 ms grid from many
 #          senders) -> AnalogRx NFM 12.5 kHz -> Hdlc4800Decoder: frames counted once, lengths, grid, frames/s, SNR;
-#          offset, clock, phase step, bad FCS, random times; SNR table; noise, carrier, analog FM, POCSAG, AFSK and
+#          offset, clock, phase step, bad FCS, random times; SNR table (its edge also at 1.92 MS/s); noise, carrier, analog FM, POCSAG, AFSK and
 #          G3RUH packet, MPT1327, D-STAR, YSF, M17, dPMR, P25, Tetrapol, TETRA and DMR give no frame.
 #          hdlc4800_file replays a recording the same way and prints counts only (recordings not included)
 #   wmbus  own Wireless M-Bus transmitter (EN 13757-4 frame formats A and B with their CRC, mode T1 3-of-6 and
@@ -97,10 +101,11 @@
 #          stream frames with LICH, Codec 2 speech from codec2's encoder) -> AnalogRx -> M17Decoder
 #          -> codec2: payload bit-exact, speech as codec2's decoder, late entry, noise sweep,
 #          offsets, polarity, no wrong callsigns, noise and DMR/dPMR without M17 calls
-#   aprs   AFSK1200 test transmitter -> multimon-ng -A (APRS mode) at two noise levels
+#   aprs   AFSK1200 test transmitter -> multimon-ng -A (APRS mode) at two noise levels; the same packets on an NFM
+#          carrier through AnalogRx's discriminator tap at 1.92 MS/s and 240 kS/s (the input in "Fokus"), noise sweep
 #   packet own 9600 Bd packet transmitter (AX.25, CRC, bit stuffing, NRZI, G3RUH scrambler, FSK) -> AnalogRx
 #          NFM 20 kHz -> PacketDecoder: frames byte for byte, shared flags, offset, inverted, clock off,
-#          bad CRC, noise sweep, filter widths, noise alone; the same bits must decode in multimon-ng's
+#          bad CRC, noise sweep (also at 240 kS/s, the input in "Fokus"), filter widths, noise alone; the same bits must decode in multimon-ng's
 #          FSK9600 (independent scrambler and CRC). packet_file replays a recording (not included)
 #   engine USB ring buffer, the R820T's lowest stick centre, stall watchdog, hung-stick close and reconnect (fake driver), rtl_tcp source (fake server), raw recording + playback, WAV
 #   apt    own NOAA APT encoder: WAV import and wide FM through AnalogRx -> AptDecoder
@@ -110,7 +115,8 @@
 #   ais    own AIS transmitter (real AIVDM payloads, HDLC, NRZI, GMSK) on both channels -> AisRx
 #   acars  own ACARS transmitter (ARINC 618 frames, MSK on AM, both tone conventions) -> AcarsRx
 #   fax    own radiofax transmitter (start tone, phasing, chart, stop tone) in USB -> AnalogRx audio tap -> FaxDecoder:
-#          clock error with slant correction, tuning error, manual start in the middle, noise, false starts
+#          clock error with slant correction, tuning error, manual start in the middle, noise, false starts; the clean
+#          picture and SNR 5 dB at 1.92 MS/s and 240 kS/s (the input in "Fokus")
 #   pager  synthetic POCSAG 512/1200/2400 -> AnalogRx NFM + PCM tap -> multimon-ng
 #          wideband: two POCSAG channels in one stick window -> MultiNfm -> one multimon-ng each, the
 #          stick's centre moved in between; a channel without a signal decodes nothing
@@ -120,11 +126,12 @@
 #          a decoder restarted on its FIFO gets the tap again without the engine being told
 #   ft8    own FT8/FT4 transmitter (messages coded by ft8_lib's encoder, GFSK) on a USB carrier -> AnalogRx
 #          -> audio tap -> Ft8Rx (12 kHz, time slots by a simulated clock) -> ft8_lib: several stations per
-#          slot, noise sweep, empty band, wrong clock, consecutive slots, lost samples. ft8_file replays a
+#          slot, noise sweep (also at 240 kS/s, the input in "Fokus"), empty band, wrong clock, consecutive slots,
+#          lost samples. ft8_file replays a
 #          recording of a slot the same way (tests/ft8/compare.py against WSJT-X lists; recordings not included)
 #   rtty   own RTTY transmitter (ITA2 with shifts, start/stop bits, two-tone FSK) in USB -> AnalogRx audio tap ->
 #          RttyDecoder: 45.45/170 and 50/450, polarity, tuning and baud error, weak or fading tone, noise sweep,
-#          noise only and a carrier give no text
+#          noise only and a carrier give no text; the plain signal and two noise levels at 1.92 MS/s and 240 kS/s
 #   dcf77  own DCF77 transmitter (time code from UTC, 15 % reductions, phase modulation) at 240 kS/s -> AnalogRx
 #          CW, raw audio tap -> Dcf77Decoder: year/month ends, 29 February, CET/CEST changes, leap second,
 #          ±20/50 Hz off, fading, impulses, loss and return, sample clock error, weak signal; noise and a plain
@@ -515,7 +522,29 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
         echo "   Rauschen $nz: $N von ${#PKTS[@]} Paketen"
         [ "$N" = "${#PKTS[@]}" ] || { echo "   APRS FAIL"; exit 1; }
       done
-      $H/multimon/multimon-ng -q -t raw -A $D/a0.15.raw 2>/dev/null | sed 's/^/     /' ;;
+      $H/multimon/multimon-ng -q -t raw -A $D/a0.15.raw 2>/dev/null | sed 's/^/     /'
+      # the same packets on an NFM carrier (3 kHz deviation, 12.5 kHz filter) through AnalogRx's
+      # discriminator tap as the app feeds multimon-ng, at the full input and at the narrow one of
+      # "Fokus" (240 kS/s), with noise in the channel (levels kept inside the converter, see
+      # radio_tap.cpp): at the narrow one at least as many (one less at most)
+      D=$(stage aprs dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
+      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $(rxlib plain -O2) -pthread
+      ALL=(); for i in 1 2 3 4; do ALL+=("${PKTS[@]}"); done
+      python3 -I $T/aprs/gen_afsk.py $D/rf.raw 0 "${ALL[@]}"
+      # 22050 Hz s16 -> 48 kHz float32 at 0.8 of full scale (radio_tap's full deviation)
+      python3 -I -c 'import sys, numpy as np; a = np.fromfile(sys.argv[1], "<i2") / 32767 * 1.6; t = np.arange(int(len(a) * 48000 / 22050)) * 22050 / 48000; np.interp(t, np.arange(len(a)), a).astype("<f4").tofile(sys.argv[2])' $D/rf.raw $D/rf.f32
+      echo "   NFM durch AnalogRx (Pakete von ${#ALL[@]}): S/N in 48 kHz  1,92 MS/s  240 kS/s"
+      for snr in 10 5 4 3 2 1; do
+        for r in full narrow; do
+          : > $D/pcm-$r.raw
+          $D/tap $D/rf.f32 $D/out.f32 fm $snr 12500 $r-agc $D/pcm-$r.raw 2>/dev/null
+          eval N_$r=$($H/multimon/multimon-ng -q -t raw -A $D/pcm-$r.raw 2>/dev/null | grep -c "^APRS: " || true)
+        done
+        echo "     $snr dB  $N_full  $N_narrow"
+        if [ $snr -ge 10 ] && { [ "$N_full" != "${#ALL[@]}" ] || [ "$N_narrow" != "${#ALL[@]}" ]; }; then echo "   APRS FAIL: nicht alle Pakete bei $snr dB"; exit 1; fi
+        [ "$N_narrow" -ge $((N_full - 1)) ] || { echo "   APRS FAIL: 240 kS/s schlechter als 1,92 MS/s bei $snr dB"; exit 1; }
+      done ;;
     packet)
       host_tools
       # the decoder is fed through AnalogRx's discriminator sink, so only this test stages it
@@ -547,6 +576,12 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
           r=$(java -cp $D/java/out SstvTest $D/$m-$mod.f32 $D/$m-$mod.ppm)
           report "$m über $mod: $r · " python3 -I $T/sstv/compare.py $D/${m}_ref.png $D/$m-$mod.ppm
         done
+      done
+      # Robot36 once more at the reduced input, the input of "Fokus": the same picture as at the full one
+      for mod in fm usb; do
+        $D/tap $D/robot36.f32 $D/robot36-$mod-n.f32 $mod 25 0 narrow
+        r=$(java -cp $D/java/out SstvTest $D/robot36-$mod-n.f32 $D/robot36-$mod-n.ppm)
+        report "robot36 über $mod, 240 kS/s: $r · " python3 -I $T/sstv/compare.py $D/robot36_ref.png $D/robot36-$mod-n.ppm
       done ;;
     fax)
       D=$(stage fax dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
@@ -557,14 +592,17 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       fx() { # name label "transmitter options" snr_db [test options ...]
         local n=$1 l=$2 g=$3 snr=$4; shift 4
         python3 -I $T/fax/gen_fax.py $D/$n.f32 $D/$n.pgm lines=60 $g >/dev/null
-        # "clean" through the receiver's full input (1.92 MS/s, as the app runs fax); the others test
-        # the decoder behind it and take the reduced input (240 kS/s): an eighth of the samples
-        $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr 0 $([ $n = clean ] || echo narrow)
+        # "clean" through the receiver's full input (1.92 MS/s, as the app runs fax without "Fokus");
+        # the others test the decoder behind it and take the reduced input (240 kS/s, the input in
+        # "Fokus"): an eighth of the samples. _full and _narrow compare the two inputs, with the
+        # levels kept inside the converter (radio_tap.cpp)
+        $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr 0 $(case $n in (clean) ;; (*_full) echo full-agc ;; (*_narrow) echo narrow-agc ;; (*) echo narrow ;; esac)
         # FaxTest.compare is not JIT-compiled: C2 of OpenJDK 21.0.13 (Debian) aborts the JVM while
         # compiling it (Internal Error type.cpp:1283); interpreted it gives the same result
         report "$l: " java -XX:CompileCommand=quiet -XX:CompileCommand=exclude,FaxTest::compare -cp $D/java FaxTest $D/$n-usb.f32 $D/$n.pgm $D/$n-out.pgm "$@"
       }
       fx clean "USB, SNR 25 dB" "" 25 offset=0
+      fx clean_narrow "USB, SNR 25 dB, 240 kS/s" "" 25 offset=0
       fx ioc288 "IOC 288" "ioc=288" 25
       fx ppm50 "Takt +50 ppm, Schräglage korrigiert" "ppm=50" 25 slant=50
       fx ppm200 "Takt +200 ppm, Schräglage korrigiert" "ppm=200" 25 slant=200
@@ -574,6 +612,8 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       fx middle "Start von Hand mitten im Bild, Rand gesucht" "skip=50.3" 25 now=1 edge=search skip=30
       fx snr10 "SNR 10 dB" "" 10
       fx snr5 "SNR 5 dB" "" 5 mae=16
+      fx snr5_full "SNR 5 dB, 1,92 MS/s, ohne Übersteuerung" "" 5 mae=16
+      fx snr5_narrow "SNR 5 dB, 240 kS/s, ohne Übersteuerung" "" 5 mae=16
       fx noise "nur Rauschen" "parts=" 10 expect=none
       fx tone "Startton ohne Bild" "parts=t" 25 expect=none ;;
     rtty)
@@ -587,12 +627,15 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       rt() { # name label "transmitter options" tap_snr [test options ...]
         local n=$1 l=$2 g=$3 snr=$4; shift 4
         python3 -I $T/rtty/gen_rtty.py $D/$n.f32 $D/$n.txt $g >/dev/null
-        # the two plain cases through the receiver's full input (1.92 MS/s, as the app runs RTTY); the
-        # others test the decoder behind it and take the reduced input (240 kS/s): an eighth of the samples
-        $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr 1800 $([ $n = a170 ] || [ $n = a450 ] || echo narrow)
+        # the two plain cases through the receiver's full input (1.92 MS/s, as the app runs RTTY without
+        # "Fokus"); the others test the decoder behind it and take the reduced input (240 kS/s, the input
+        # in "Fokus"): an eighth of the samples. _full and _narrow compare the two inputs, with the
+        # levels kept inside the converter (radio_tap.cpp)
+        $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr 1800 $(case $n in (a170|a450) ;; (*_full) echo full-agc ;; (*_narrow) echo narrow-agc ;; (*) echo narrow ;; esac)
         report "$l: " java -cp $D/java RttyTest $D/$n-usb.f32 $D/$n.txt "$@"
       }
       rt a170 "45,45 Bd, 170 Hz" "" 20
+      rt a170_narrow "45,45 Bd, 170 Hz, 240 kS/s" "" 20
       rt a450 "50 Bd, 450 Hz" "baud=50 shift=450" 20 baud=50 shift=450
       rt rev "umgekehrt, erkannt" "reverse=1" 20 reversed=1
       rt revfix "umgekehrt, fest eingestellt" "reverse=1 baud=50 shift=450" 20 baud=50 shift=450 polarity=reverse
@@ -615,6 +658,10 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       for snr in -6 -10 -12 -14; do
         rt n$snr "SNR $((snr + 10)) dB in 3 kHz, 170 Hz" "repeat=2" $snr cer=$([ $snr -ge -10 ] && echo 0.01 || echo 0.15)
         rt w$snr "SNR $((snr + 10)) dB in 3 kHz, 450 Hz" "repeat=2 baud=50 shift=450" $snr baud=50 shift=450 cer=$([ $snr -ge -10 ] && echo 0.01 || echo 0.25)
+      done
+      for snr in -12 -14; do
+        rt n${snr}_full "SNR $((snr + 10)) dB in 3 kHz, 170 Hz, 1,92 MS/s, ohne Übersteuerung" "repeat=2" $snr cer=0.15
+        rt n${snr}_narrow "SNR $((snr + 10)) dB in 3 kHz, 170 Hz, 240 kS/s, ohne Übersteuerung" "repeat=2" $snr cer=0.15
       done
       python3 -I $T/rtty/gen_rtty.py $D/noise.f32 $D/noise.txt parts=none seconds=300 >/dev/null
       $D/tap $D/noise.f32 $D/noise-usb.f32 usb 0 1800 narrow

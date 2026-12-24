@@ -1,7 +1,8 @@
 // VDL2 host test: own transmitter (AVLC frames with ACARS + an XID frame, HDLC, interleaving over
 // RS blocks, header with FEC, LFSR scrambling, D8PSK 10500 Bd with raised-cosine pulses) at
-// 1.92 MS/s -> AnalogRx AM 25 kHz channel -> Vdl2Decoder. Checks addresses, frame kinds and the
-// ACARS fields, with noise, a carrier offset and a header bit error.
+// 1.92 MS/s and 240 kS/s (the input in "Fokus") -> AnalogRx AM 25 kHz channel -> Vdl2Decoder.
+// Checks addresses, frame kinds and the ACARS fields, with noise, a carrier offset and a header bit
+// error, and a noise sweep at both inputs.
 #include "analog_rx.h"
 #include <algorithm>
 #include <cmath>
@@ -117,14 +118,16 @@ int main() {
         f[9] = (uint8_t)(c & 0xFF); f[10] = (uint8_t)(c >> 8);
         CHECK(c == 0x906E && Vdl2Decoder::fcs(f, 11) == 0xF0B8, "FCS gegen den veröffentlichten Prüfwert: %04X (906E), Rest %04X (F0B8)", c, Vdl2Decoder::fcs(f, 11));
     }
-    const double fs = 1920000, off = -300000, sps = fs / 10500;
-    struct V { float noise; double ferr; int hdrErr; } vars[] = {{0.005f, 0, 0}, {0.05f, 250, 1}};
-    for (auto v : vars) {
+    // At the full input and at the narrow one of "Fokus" (240 kS/s, the station 50 kHz beside the
+    // centre as Engine::analogTune puts it), with the same noise density.
+    struct Got { int frames = 0, acars = 0, xid = 0; bool fieldsOk = true; std::string first; };
+    auto receive = [&](double fs, float noise, double ferr, int hdrErr, int bursts) {
+        const double off = fs > 1e6 ? -300000 : -50000, sps = fs / 10500;
         std::vector<std::complex<double>> sym;
         auto gap = [&](int n) { for (int i = 0; i < n; i++) sym.push_back(0); };
         gap(500);
-        for (int k = 0; k < 2; k++) {
-            for (int p : burst(v.hdrErr)) sym.push_back(std::polar(1.0, p * M_PI / 4 + 0.7));
+        for (int k = 0; k < bursts; k++) {
+            for (int p : burst(hdrErr)) sym.push_back(std::polar(1.0, p * M_PI / 4 + 0.7));
             gap(800);
         }
         // raised cosine (alpha 0.6) pulses, +-5 symbols
@@ -143,17 +146,21 @@ int main() {
                 bb[i] += sym[s] * rc;
             }
         }
+        // the same noise density at both rates; signal and noise turned down together where the
+        // noise would pass 30 converter steps, as the gain control keeps the converter out of clipping
+        const double sigma = noise * std::sqrt(fs / 1920000), k = std::min(1.0, 0.3 / sigma);
         std::mt19937 rng(5);
-        std::normal_distribution<float> nd(0, v.noise);
+        std::normal_distribution<float> nd(0, (float)(sigma * k));
         std::vector<uint8_t> cu8(2 * ns);
         for (size_t i = 0; i < ns; i++) {
-            double w = 2 * M_PI * (off + v.ferr) * i / fs;
-            std::complex<double> x = bb[i] * 0.4 * std::polar(1.0, w);
+            double w = 2 * M_PI * (off + ferr) * i / fs;
+            std::complex<double> x = bb[i] * 0.4 * k * std::polar(1.0, w);
             cu8[2 * i] = std::clamp((int)lrint(127.4 + 100 * (x.real() + nd(rng))), 0, 255);
             cu8[2 * i + 1] = std::clamp((int)lrint(127.4 + 100 * (x.imag() + nd(rng))), 0, 255);
         }
         AudioOut ao;
         AnalogRx rx(ao);
+        rx.setInputRate((int)fs);
         rx.setOffset(off);
         rx.setDemod(Demod::AM, 25000);
         rx.setSquelch(-200);
@@ -163,18 +170,37 @@ int main() {
             rx.onSamples(cu8.data() + i, std::min<size_t>(65536, cu8.size() - i));
             for (auto& m : rx.vdl2.poll()) got.push_back(m);
         }
-        int acars = 0, xid = 0;
-        bool fieldsOk = true;
+        Got g;
+        g.frames = (int)got.size();
         for (auto& m : got) {
-            fieldsOk &= m.src == 0x3C6444 && m.srcType == 1 && m.dst == 0x10918A && m.dstType == 4;
+            g.fieldsOk &= m.src == 0x3C6444 && m.srcType == 1 && m.dst == 0x10918A && m.dstType == 4;
             if (m.acars) {
-                acars++;
-                fieldsOk &= m.reg == "D-AIRA" && m.label == "H1" && m.flight == "LH1234" && m.text == "HELLO POCKET SPECTRA";
-            } else if (m.kind == 'U') xid++;
+                g.acars++;
+                g.fieldsOk &= m.reg == "D-AIRA" && m.label == "H1" && m.flight == "LH1234" && m.text == "HELLO POCKET SPECTRA";
+            } else if (m.kind == 'U') g.xid++;
         }
-        CHECK(acars == 2 && xid == 2 && fieldsOk, "Rauschen %.3f, Ablage %.0f Hz, Kopf-Bitfehler %d: %zu Rahmen (ACARS %d, XID %d), Felder %s%s",
-              v.noise, v.ferr, v.hdrErr, got.size(), acars, xid, fieldsOk ? "ok" : "falsch",
-              got.empty() ? "" : (" · " + got[0].reg + " " + got[0].flight + " \"" + got[0].text + "\"").c_str());
+        if (!got.empty()) g.first = " · " + got[0].reg + " " + got[0].flight + " \"" + got[0].text + "\"";
+        return g;
+    };
+    struct V { float noise; double ferr; int hdrErr; } vars[] = {{0.005f, 0, 0}, {0.05f, 250, 1}};
+    for (double fs : {1920000.0, 240000.0})
+        for (auto v : vars) {
+            Got g = receive(fs, v.noise, v.ferr, v.hdrErr, 2);
+            CHECK(g.acars == 2 && g.xid == 2 && g.fieldsOk, "%s Rauschen %.3f, Ablage %.0f Hz, Kopf-Bitfehler %d: %d Rahmen (ACARS %d, XID %d), Felder %s%s",
+                  fs > 1e6 ? "1,92 MS/s," : "240 kS/s (Fokus),", v.noise, v.ferr, v.hdrErr, g.frames, g.acars, g.xid, g.fieldsOk ? "ok" : "falsch", g.first.c_str());
+        }
+    // noise sweep at both inputs: frames of 10 bursts (20 frames) each
+    {
+        printf("   Rauschreihe (Rahmen von 20): Rauschen  1,92 MS/s  240 kS/s\n");
+        bool same = true, allClean = true;
+        for (float noise : {0.1f, 0.2f, 0.25f, 0.3f, 0.35f, 0.4f}) {
+            Got a = receive(1920000, noise, 250, 0, 10), b = receive(240000, noise, 250, 0, 10);
+            printf("     %.3f  %2d  %2d\n", noise, a.frames, b.frames);
+            same &= b.frames >= a.frames - 2 && a.fieldsOk && b.fieldsOk;
+            if (noise <= 0.1f) allClean &= a.frames == 20 && b.frames == 20;
+        }
+        CHECK(allClean, "bis Rauschen 0,1 alle Rahmen an beiden Eingängen");
+        CHECK(same, "240 kS/s empfängt wie 1,92 MS/s (höchstens 2 Rahmen weniger je Stufe)");
     }
     printf(fails ? "VDL2 TEST FAILED (%d)\n" : "vdl2: all checks passed\n", fails);
     return fails ? 1 : 0;

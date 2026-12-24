@@ -179,11 +179,12 @@ static void reedSolomonChecks() {
 }
 
 // --- the radio path: GFSK (Gaussian-shaped frequency, BT 0.5) at 1.92 MS/s -> AnalogRx NFM -> decoder ---
+// ([narrow]: at 240 kS/s, the input in "Fokus", the sonde 50 kHz beside the centre)
 struct Radio {
-    static constexpr double fs = 1920000, off = 200000;
-    static constexpr int spb = 400;  // samples per bit
+    const double fs, off;
+    const int spb;                   // samples per bit
     std::vector<float> pulse;        // frequency answer of one bit, from 2 bits before to 3 bits after its start
-    Radio() : pulse(5 * spb) {
+    explicit Radio(bool narrow = false) : fs(narrow ? 240000 : 1920000), off(narrow ? 50000 : 200000), spb(narrow ? 50 : 400), pulse(5 * spb) {
         int half = 2 * spb;
         std::vector<double> g(2 * half + 1);
         double sigma = sqrt(log(2.0)) / (2 * M_PI * 0.5) * spb, gs = 0;
@@ -207,6 +208,7 @@ struct Radio {
         std::normal_distribution<float> nd(0, noise);
         AudioOut ao;
         AnalogRx rx(ao);
+        rx.setInputRate((int)fs);
         rx.setOffset(off + tuned);
         rx.setDemod(Demod::NFM, 15000);
         rx.setSquelch(-200);
@@ -305,13 +307,14 @@ int main(int argc, char** argv) {
     bool wide = argc > 1 && !strcmp(argv[1], "--sweep");
     std::vector<double> levels = wide ? std::vector<double>{16, 14, 13, 12, 11, 10, 9, 8} : std::vector<double>{13, 11, 10};
     int n = wide ? 100 : 20, sumOn = 0, sumOff = 0;
+    std::vector<int> fullWithPos;
     auto bits = transmission(n, 240, 2880);
     bool ok = true;
     printf("   Träger/Rauschen   ohne Korrektur          mit Korrektur\n");
     printf("   in 15 kHz         gemeldet vollständig    gemeldet vollständig  korrigiert  Byte  nicht korrigierbar\n");
     for (double db : levels) {
         const float noise = 0.3f;
-        double amp = noise * sqrt(2 * pow(10, db / 10) * 15000 / Radio::fs);
+        double amp = noise * sqrt(2 * pow(10, db / 10) * 15000 / radio.fs);
         Tally off, on;
         radio.run(bits, noise, 0, false, &off, amp);
         radio.run(bits, noise, 0, true, &on, amp);
@@ -319,14 +322,31 @@ int main(int argc, char** argv) {
                on.corrected, on.bytes, on.uncorrectable, n);
         ok &= on.wrong == 0 && off.wrong == 0 && on.withPos >= off.withPos && on.reported >= off.reported;
         sumOn += on.withPos; sumOff += off.withPos;
+        fullWithPos.push_back(on.withPos);
     }
     CHECK(ok && sumOn > sumOff, "Rauschreihe: mit Korrektur %d vollständige Rahmen, ohne %d, kein falscher Wert", sumOn, sumOff);
+    // the same sweep at the narrow input of "Fokus" (240 kS/s, the noise scaled to the same density)
+    {
+        Radio narrow(true);
+        bool same = true;
+        printf("   bei 240 kS/s mit Korrektur, vollständig (1,92 MS/s):");
+        for (size_t k = 0; k < levels.size(); k++) {
+            const float noise = 0.3f * (float)sqrt(narrow.fs / radio.fs);
+            double amp = noise * sqrt(2 * pow(10, levels[k] / 10) * 15000 / narrow.fs);
+            Tally on;
+            narrow.run(bits, noise, 0, true, &on, amp);
+            printf(" %.0f dB %d (%d)", levels[k], on.withPos, fullWithPos[k]);
+            same &= on.wrong == 0 && on.withPos >= fullWithPos[k] - n / 10;
+        }
+        printf("\n");
+        CHECK(same, "240 kS/s mindestens wie 1,92 MS/s (höchstens %d Rahmen weniger je Stufe), kein falscher Wert", n / 10);
+    }
     // frequency search: the counter of frame headers says "a sonde is on this channel". One header
     // per frame on the channel, none on noise, on a bare carrier and on the channels of the raster
     // around the sonde (they are above the threshold too and must not count as a second sonde).
     {
         const float noise = 0.3f;
-        auto amp = [&](double db) { return noise * sqrt(2 * pow(10, db / 10) * 15000 / Radio::fs); };
+        auto amp = [&](double db) { return noise * sqrt(2 * pow(10, db / 10) * 15000 / radio.fs); };
         auto five = transmission(5, 320, 4800);
         Tally on, weak, none, carrier;
         radio.run(five, noise, 0, true, &on, amp(20));
@@ -349,9 +369,12 @@ int main(int argc, char** argv) {
     }
     // fine tuning of the sonde function: a sonde (or the stick) is often some kHz beside the raster.
     // The receiver has to find its centre from the frames alone: an RS41 sends nothing between them.
-    {
-        const float noise = 0.3f;
-        auto amp = [&](double db) { return noise * sqrt(2 * pow(10, db / 10) * 15000 / Radio::fs); };
+    // At the full input and at the narrow one of "Fokus" (the noise scaled to the same density).
+    for (bool nar : {false, true}) {
+        Radio tuning(nar);
+        const char* at = nar ? " (240 kS/s)" : "";
+        const float noise = 0.3f * (float)sqrt(tuning.fs / 1920000);
+        auto amp = [&](double db) { return noise * sqrt(2 * pow(10, db / 10) * 15000 / tuning.fs); };
         // as a sonde sends: preamble, frame, then the carrier off for the rest of the second
         auto bursts = [](int n, int first) {
             std::vector<int> bits;
@@ -363,7 +386,6 @@ int main(int argc, char** argv) {
             return bits;
         };
         auto six = bursts(6, 0);
-        Radio tuning;
         bool ok = true, without = true;
         char line[256] = "";
         for (double beside : {-7000.0, -5000.0, -3000.0, 3000.0, 5000.0, 7000.0}) {
@@ -379,7 +401,7 @@ int main(int argc, char** argv) {
             without &= off.withPos <= 2 || std::fabs(beside) < 4000;
             snprintf(line + strlen(line), sizeof line - strlen(line), " %+.0f kHz: %d/%d (%+.0f Hz)", beside / 1000, off.withPos, on.withPos, on.afc);
         }
-        CHECK(ok && without, "Feinabstimmung, Empfänger neben der Sonde, Rahmen von 6 ohne/mit (Ablage gefunden):%s", line);
+        CHECK(ok && without, "Feinabstimmung%s, Empfänger neben der Sonde, Rahmen von 6 ohne/mit (Ablage gefunden):%s", at, line);
         // nothing there, and a sonde that fades: the value does not move
         Tally none, faded;
         tuning.run(std::vector<int>(60 * 4800, 2), noise, 0, true, &none, amp(20));
@@ -387,7 +409,7 @@ int main(int argc, char** argv) {
         gone.insert(gone.end(), 15 * 4800, 2);
         tuning.run(gone, noise, 0, true, &faded, amp(20), 4000);
         CHECK(none.afc == 0 && std::fabs(faded.afc + 4000) < 300 && faded.withPos >= 2,
-              "Feinabstimmung: 60 s Rauschen %+.0f Hz, nach 15 s ohne Signal noch %+.0f Hz (Sonde bei -4000)", none.afc, faded.afc);
+              "Feinabstimmung%s: 60 s Rauschen %+.0f Hz, nach 15 s ohne Signal noch %+.0f Hz (Sonde bei -4000)", at, none.afc, faded.afc);
         // a second sonde 20 kHz above, 10 dB stronger: the receiver stays with its own
         Tally two;
         tuning.other = bursts(6, 500);
@@ -396,7 +418,7 @@ int main(int argc, char** argv) {
         auto got = tuning.run(six, noise, 0, true, &two, amp(20), -3000);
         int own = 0, foreign = 0;
         for (auto& f : got) (f.frame < 1500 ? own : foreign)++;
-        CHECK(own >= 4 && foreign == 0 && std::fabs(two.afc - 3000) < 300, "Feinabstimmung mit einer 10 dB stärkeren Sonde 20 kHz daneben: %d von 6 eigenen Rahmen, %d fremde, Ablage %+.0f Hz (Sonde bei +3000)", own, foreign, two.afc);
+        CHECK(own >= 4 && foreign == 0 && std::fabs(two.afc - 3000) < 300, "Feinabstimmung%s mit einer 10 dB stärkeren Sonde 20 kHz daneben: %d von 6 eigenen Rahmen, %d fremde, Ablage %+.0f Hz (Sonde bei +3000)", at, own, foreign, two.afc);
     }
     printf(fails ? "SONDE TEST FAILED (%d)\n" : "sonde: all checks passed\n", fails);
     return fails ? 1 : 0;
