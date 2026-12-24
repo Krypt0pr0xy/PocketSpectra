@@ -66,6 +66,17 @@ class AutoRecorderRunTest {
 
     private fun reportDir() = File(Radio.filesDir, "autorec")
 
+    /** How often the radio's foreground service was stopped since the last call. */
+    private fun serviceStops(): Int {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        var n = 0
+        while (shadowOf(app).nextStoppedService != null) n++
+        return n
+    }
+
+    /** Until the recorder has seen the running step's function (from then on a missing function counts). */
+    private fun waitStarted() = waitFor("the recorder sees the step run") { AutoRecorder.live.value?.started == true }
+
     @Before fun setUp() {
         engineBefore = Engine.impl
         Engine.impl = fake.api
@@ -75,6 +86,7 @@ class AutoRecorderRunTest {
         AutoRecorder.minuteMs = 300
         reportDir().deleteRecursively()
         seen.clear()
+        serviceStops()
     }
 
     @After fun tearDown() {
@@ -91,7 +103,13 @@ class AutoRecorderRunTest {
     @Test fun dabSearchEndsItsStepNotTheProgram() {
         // an empty band, each wait of the search a millisecond: through in about a second
         Radio.dabScanSleep = { delay(1) }
-        val html = runToEnd(plan(RecStep(Function.DAB, minutes = 200), RecStep(Function.ADSB, minutes = 1)))
+        AutoRecorder.start(plan(RecStep(Function.DAB, minutes = 200), RecStep(Function.ADSB, minutes = 1)))
+        waitFor("the step behind the search runs") { Radio.function.value == Function.ADSB }
+        // the search ends with a stop: the service stays for the next step (Android 12+ would not start it again from the background)
+        assertEquals("the service was stopped between the steps", 0, serviceStops())
+        waitFor("the program ends") { AutoRecorder.live.value == null }
+        waitFor("the service goes with the program") { serviceStops() == 1 }
+        val html = report()
         assertTrue("the step behind the search ran: $seen", Function.ADSB in seen)
         assertTrue(html.contains("Programm beendet"))
         assertFalse(html.contains("Von Hand unterbrochen"))
@@ -104,7 +122,7 @@ class AutoRecorderRunTest {
         Radio.dabScanSleep = { delay(20) }
         AutoRecorder.start(plan(RecStep(Function.DAB, minutes = 200), RecStep(Function.ADSB, minutes = 1)))
         waitFor("the search runs") { Radio.function.value == Function.DAB && Radio.dab.value.scanning }
-        Thread.sleep(50)
+        waitStarted()
         Radio.stop()
         waitFor("the program ends") { AutoRecorder.live.value == null }
         assertTrue(report().contains("Von Hand unterbrochen"))
@@ -114,8 +132,7 @@ class AutoRecorderRunTest {
     /** What the user starts by hand while a program runs ends the program, and keeps running. */
     @Test fun functionStartedByHandIsLeftRunning() {
         AutoRecorder.start(plan(RecStep(Function.ADSB, minutes = 200), RecStep(Function.PAGER, minutes = 1)))
-        waitFor("the step runs") { Radio.function.value == Function.ADSB }
-        Thread.sleep(50)
+        waitStarted()
         Radio.startAis()
         waitFor("the program ends") { AutoRecorder.live.value == null }
         idle()
@@ -142,8 +159,7 @@ class AutoRecorderRunTest {
      */
     @Test fun lostStickDoesNotEndTheProgram() {
         AutoRecorder.start(plan(RecStep(Function.ADSB, minutes = 3), RecStep(Function.AIS, minutes = 1)))
-        waitFor("the step runs") { Radio.function.value == Function.ADSB }
-        Thread.sleep(50)
+        waitStarted()
         // what recover() leaves while it tries: no function, the device "reconnecting"
         Radio.stop(); idle()
         set("_device", DeviceState.Reconnecting(0, "Stick wurde getrennt"))
@@ -166,12 +182,15 @@ class AutoRecorderRunTest {
     /** A stick that does not come back costs the step, not the program: the next step tries again. */
     @Test fun stickThatStaysAwayCostsTheStepOnly() {
         AutoRecorder.start(plan(RecStep(Function.ADSB, minutes = 1), RecStep(Function.AIS, minutes = 1)))
-        waitFor("the step runs") { Radio.function.value == Function.ADSB }
-        Thread.sleep(50)
+        waitStarted()
         Radio.stop(); idle()
+        set("_device", DeviceState.Error("Verbindung zum Stick verloren."))
+        // a reconnect that gives up (here: USB access refused) lets the service go, but not while a program runs
+        Radio.onPermissionResult(false); idle()
         set("_device", DeviceState.Error("Verbindung zum Stick verloren."))
         waitFor("the second step begins") { AutoRecorder.live.value?.step == 1 || AutoRecorder.live.value == null }
         assertEquals("the program went on to the next step", 1, AutoRecorder.live.value?.step)
+        assertEquals("the service was stopped during the program", 0, serviceStops())
         set("_device", DeviceState.Connected("fake", listOf(0, 100)))
         AutoRecorder.stop()
         waitFor("the program ends") { AutoRecorder.live.value == null }
@@ -243,6 +262,34 @@ class AutoRecorderRunTest {
         assertEquals("each step once", 1, Regex("<h2>1\\. Pager").findAll(html).count())
         assertTrue(html.contains("<h2>2. ADS-B"))
         assertTrue(html.trimEnd().endsWith("</body></html>"))
+    }
+
+    /** A report of a run that was killed says so at the next start, not "Läuft" for ever; its place in the list stays. */
+    @Test fun killedRunIsMarkedInterrupted() {
+        // what a killed process leaves: the report as written after a step
+        val file = File(reportDir().apply { mkdirs() }, "20261224-060000_Nacht.html")
+        val running = AutoRecorder.writeReport(
+            plan(RecStep(Function.PAGER)).copy(name = "Nacht"), 0, 60_000, emptyList(), "Läuft: Nacht", file, File(file.path + ".part"), done = false,
+        )
+        assertTrue(running.readText().contains("Läuft: Nacht"))
+        running.setLastModified(1_000_000_000_000)
+        AutoRecorder.closeInterrupted()
+        val html = file.readText()
+        assertFalse(html.contains("Läuft: Nacht"))
+        assertTrue(html.contains("Unterbrochen: die App wurde beendet · PocketSpectra"))
+        assertTrue(html.trimEnd().endsWith("</body></html>"))
+        assertEquals(1_000_000_000_000, file.lastModified())
+        // a finished report is left as it is
+        AutoRecorder.closeInterrupted()
+        assertEquals(html, file.readText())
+    }
+
+    /** SSTV's NFM is named "FM" in the report, as on the step dialog's chip. */
+    @Test fun sstvFmIsNamedAsOnTheChip() {
+        val r = StepResult(RecStep(Function.SSTV, 145_800_000, Demod.NFM), 1, 0)
+        val html = AutoRecorder.reportHtml(plan(r.step), 0, 60_000, listOf(r), "Programm beendet", "fake")
+        assertTrue(html.contains("SSTV FM"))
+        assertFalse(html.contains("SSTV NFM"))
     }
 
     /** Lines of a step that is written stay counted in the overview. */

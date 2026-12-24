@@ -12,6 +12,7 @@ import app.pocketspectra.sat.SatInfo
 import app.pocketspectra.sat.SatMode
 import app.pocketspectra.sat.findPasses
 import java.io.File
+import java.io.RandomAccessFile
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -83,6 +84,8 @@ data class RecLive(
     val stepEnd: Long,
     val results: Int,
     val note: String = "",
+    /** the recorder has seen the step's function run */
+    val started: Boolean = false,
 )
 
 /** A finished report on disk. */
@@ -271,6 +274,7 @@ object AutoRecorder {
         if (!loaded) {
             loaded = true
             _plans.value = runCatching { plansFromJson(Radio.prefs.recPlans) }.getOrDefault(emptyList())
+            if (_live.value == null) closeInterrupted()
             refreshReports()
         }
         rearm()
@@ -380,6 +384,7 @@ object AutoRecorder {
     fun start(p: RecPlan, passEnd: Long? = null) {
         if (job?.isActive == true || p.steps.isEmpty()) return
         // what a run that was killed left behind
+        closeInterrupted()
         reportDir().listFiles { f -> f.name.endsWith(PART) || f.name.endsWith(".tmp") }?.forEach { it.delete() }
         val t0 = System.currentTimeMillis()
         _live.value = RecLive(p, 1, 0, t0, t0, 0)
@@ -403,7 +408,14 @@ object AutoRecorder {
         // is killed has lost nothing but the running step, and an endless program stays small
         fun flush(state: String, done: Boolean) {
             while (written < results.size) {
-                parts.appendText(stepHtml(written, results[written]))
+                // a write that failed half way is cut off again: the next flush writes the step once
+                val before = parts.length()
+                try {
+                    parts.appendText(stepHtml(written, results[written]))
+                } catch (e: Exception) {
+                    runCatching { RandomAccessFile(parts, "rw").use { it.setLength(before) } }
+                    throw e
+                }
                 results[written++].release()
             }
             writeReport(p, t0, System.currentTimeMillis(), results, state, file, parts, done)
@@ -436,6 +448,8 @@ object AutoRecorder {
                     .onFailure { AppLog.e("Auto-Recorder: Bericht nicht geschrieben: $it") }
                 parts.delete()
                 _live.value = null
+                // the service the program kept between its steps
+                runCatching { withContext(Dispatchers.Main) { Radio.programEnded() } }
             }
         }
     }
@@ -481,7 +495,7 @@ object AutoRecorder {
                 r.sample(Radio.snr.value, Radio.inputLevel.value)
                 col.poll(r)
             }
-            _live.update { it?.copy(results = r.items.size) }
+            _live.update { it?.copy(results = r.items.size, started = started) }
         }
         if (!started) r.note(tr("Die Funktion ist nicht gestartet (Stick?)"))
         // satellite pictures are made after the reception: stop and wait for them
@@ -724,7 +738,7 @@ object AutoRecorder {
         val fresh = !f.exists()
         val tmp = File(f.path + ".tmp")
         tmp.bufferedWriter().use { w ->
-            w.write(reportHead(p, t0, t1, results, ending, sourceText()))
+            w.write(reportHead(p, t0, t1, results, ending, sourceText(), running = !done))
             if (parts.isFile) parts.bufferedReader().use { it.copyTo(w) }
             w.write(REPORT_END)
         }
@@ -739,6 +753,34 @@ object AutoRecorder {
 
     private const val REPORT_END = "</body></html>"
 
+    /** Around the ending of a report whose program still runs (in the head's line, see [closeInterrupted]). */
+    private const val RUNNING = "<!--running-->"
+    private const val RUNNING_END = "<!--/running-->"
+
+    /**
+     * A report that still says "Läuft" while no program runs is from a run that was killed (the
+     * process ended by Android or by hand): its ending says so instead. Its time is kept, so the
+     * list keeps its order.
+     */
+    internal fun closeInterrupted() {
+        reportDir().listFiles { f -> f.name.endsWith(".html") }?.forEach { f ->
+            runCatching {
+                val head = f.bufferedReader().use { it.readLine() } ?: return@runCatching
+                if (RUNNING !in head) return@runCatching
+                val time = f.lastModified()
+                val fixed = head.replace(Regex(Regex.escape(RUNNING) + ".*?" + Regex.escape(RUNNING_END))) { esc(tr("Unterbrochen: die App wurde beendet")) }
+                val tmp = File(f.path + ".tmp")
+                f.bufferedReader().use { r ->
+                    r.readLine()
+                    tmp.bufferedWriter().use { w -> w.write(fixed); w.write("\n"); r.copyTo(w) }
+                }
+                if (!tmp.renameTo(f)) { tmp.copyTo(f, overwrite = true); tmp.delete() }
+                f.setLastModified(time)
+                AppLog.i("Auto-Recorder: Bericht ${f.name} als unterbrochen markiert")
+            }.onFailure { AppLog.w("Auto-Recorder: Bericht ${f.name} nicht markiert: $it") }
+        }
+    }
+
     private fun reportTitle(p: RecPlan, t0: Long) = tr("Auto-Recorder: {0}, {1}", p.name, timeText(t0, "dd.MM.yyyy HH:mm"))
 
     /** The report as one HTML page (pictures embedded). */
@@ -746,7 +788,7 @@ object AutoRecorder {
         reportHead(p, t0, t1, results, ending, source) + results.mapIndexed { i, r -> stepHtml(i, r) }.joinToString("") + REPORT_END
 
     /** Title, times, ending and the overview table. The title stays in the first line ([titleOf] reads it). */
-    private fun reportHead(p: RecPlan, t0: Long, t1: Long, results: List<StepResult>, ending: String, source: String): String {
+    private fun reportHead(p: RecPlan, t0: Long, t1: Long, results: List<StepResult>, ending: String, source: String, running: Boolean = false): String {
         val title = reportTitle(p, t0)
         val total = results.sumOf { it.count }
         val h = StringBuilder()
@@ -758,7 +800,9 @@ object AutoRecorder {
         h.append("</style></head><body>")
         h.append("<h1>").append(esc(title)).append("</h1>")
         h.append("<p class=\"dim\">").append(esc(tr("Start {0}, Ende {1}, Dauer {2}", timeText(t0), timeText(t1), duration(t1 - t0)))).append("<br>")
-        h.append(esc(tr("Quelle: {0}", source))).append("<br>").append(esc(ending)).append(" · PocketSpectra</p>")
+        h.append(esc(tr("Quelle: {0}", source))).append("<br>")
+        if (running) h.append(RUNNING).append(esc(ending)).append(RUNNING_END) else h.append(esc(ending))
+        h.append(" · PocketSpectra</p>")
         h.append("<h2>").append(esc(tr("Übersicht"))).append("</h2><table><tr>")
         listOf(tr("Schritt"), tr("Funktion"), tr("Frequenz"), tr("Dauer"), tr("Resultate"), tr("SNR Ø / max"), tr("Pegel Ø")).forEach { h.append("<th>").append(esc(it)).append("</th>") }
         h.append("</tr>")
@@ -798,7 +842,9 @@ object AutoRecorder {
 
     private fun stepName(s: RecStep): String {
         val sat = s.sat?.let { c -> SATELLITES.firstOrNull { it.catalog == c } }
-        return sat?.name ?: (fnLabel(s) + (if (s.fn == Function.RADIO || s.fn == Function.SSTV) s.demod?.let { " " + it.label } ?: "" else ""))
+        // SSTV's NFM is "FM", as in the step dialog
+        val demod = s.demod?.let { if (s.fn == Function.SSTV && it == Demod.NFM) "FM" else it.label }
+        return sat?.name ?: (fnLabel(s) + (if (s.fn == Function.RADIO || s.fn == Function.SSTV) demod?.let { " $it" } ?: "" else ""))
     }
 
     private fun sourceText(): String = Radio.source.value.let { src ->

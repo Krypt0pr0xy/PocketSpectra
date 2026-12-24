@@ -2135,6 +2135,12 @@ es País {0} red {1} BS {2}
 fr Pays {0} réseau {1} BS {2}
 pt País {0} rede {1} BS {2}
 zh 国家 {0} 网络 {1} 基站 {2}
+@ Unterbrochen: die App wurde beendet
+en Interrupted: the app was closed
+es Interrumpido: la app se cerró
+fr Interrompu : l'app a été fermée
+pt Interrompido: a app foi fechada
+zh 已中断：应用已被关闭
 @ Auto-Recorder: {0}, {1}
 en Auto recorder: {0}, {1}
 es Grabador automático: {0}, {1}

@@ -1,0 +1,6 @@
+#1796
+en Interrupted: the app was closed
+es Interrumpido: la app se cerró
+fr Interrompu : l'app a été fermée
+pt Interrompido: a app foi fechada
+zh 已中断：应用已被关闭
