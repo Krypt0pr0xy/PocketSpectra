@@ -8,9 +8,13 @@
 #                               to cu8 at 2.048 MS/s by tests/dab/convert_sdrsharp_wav.py
 #                               (checked is the download: the converted file differs in single
 #                               samples between NumPy/SciPy versions, so only its length is fixed)
-# Usage: scripts/fetch_testdata.sh   (missing, wrong or outdated files are fetched; the others
-#                                     are checked and kept)
+# Usage: scripts/fetch_testdata.sh [ism] [dab]   (missing, wrong or outdated files are fetched; the
+#                                                 others are checked and kept)
+# Without an argument all three; "ism" only the two sensor recordings (no NumPy/SciPy, no DAB
+# download), "dab" only the DAB one.
 set -e
+WANT=" ${*:-ism dab} "
+for w in $WANT; do case $w in ism|dab) ;; *) echo "Unbekannt: $w (ism, dab)"; exit 2 ;; esac; done
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 D=$ROOT/tests/data
 # a fixed commit of rtl_433_tests (2026-11-29), not the moving branch master
@@ -31,8 +35,10 @@ fetch() { # file url sha256
   fi
 }
 
+case "$WANT" in *" ism "*)
 fetch nexus_433.92M_250k.cu8 "$B/nexus/03/g027_433.92M_250k.cu8" c537b7416cc710dfd0d666cd8ff406ef24b5c57ea36a3d3a62cff4e12119002a
 fetch acurite3n1_433.92M_250k.cu8 "$B/acurite/Acurite_3-in-1/02/g001_433.92M_250k.cu8" d3d964b90b3861ddeeed7edb4e982714bcbedba29f177fa31faaeec9cea6c641
+;; esac
 
 # The DAB file is converted, and its bytes depend on the NumPy/SciPy version, so it has no fixed
 # hash. Its inputs do: the download's hash and the converter. They are written next to it
@@ -41,6 +47,7 @@ DAB=dab_melbourne_9A_2048k.cu8
 ZIP_SHA=abc086cfe05cce3707351162a4613b3f435212e78ac049948a9961c50fce5936
 CONV=$ROOT/tests/dab/convert_sdrsharp_wav.py
 INPUTS="zip $ZIP_SHA converter $(sha "$CONV")"
+case "$WANT" in *" dab "*) ;; *) echo "Testaufnahmen vollständig (ism): $D"; exit 0 ;; esac
 if [ -f "$D/$DAB" ] && { [ "$(cat "$D/$DAB.inputs" 2>/dev/null)" != "$INPUTS" ] || [ "$(wc -c < "$D/$DAB")" -ne 29313152 ]; }; then
   echo "Umrechnung veraltet, rechne neu: $DAB"; rm -f "$D/$DAB" "$D/$DAB.inputs"
 fi
