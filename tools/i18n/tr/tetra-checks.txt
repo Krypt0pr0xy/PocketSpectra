@@ -1,0 +1,253 @@
+#1799
+en Uplink
+es Enlace ascendente
+fr Liaison montante
+pt Uplink
+zh 上行
+#1800
+en Band {0} · no. {1} · offset {2}
+es Banda {0} · n.º {1} · desplazamiento {2}
+fr Bande {0} · n° {1} · décalage {2}
+pt Banda {0} · n.º {1} · deslocamento {2}
+zh 频段 {0} · 编号 {1} · 偏移 {2}
+#1801
+en duplex {0}
+es dúplex {0}
+fr duplex {0}
+pt duplex {0}
+zh 双工间隔 {0}
+#1802
+en Unencrypted radios
+es Equipos sin cifrado
+fr Terminaux non chiffrés
+pt Rádios sem criptografia
+zh 未加密终端
+#1803
+en admitted
+es admitidos
+fr admis
+pt admitidos
+zh 允许
+#1804
+en not admitted
+es no admitidos
+fr non admis
+pt não admitidos
+zh 不允许
+#1805
+en Authentication
+es Autenticación
+fr Authentification
+pt Autenticação
+zh 鉴权
+#1806
+en required
+es obligatoria
+fr exigée
+pt obrigatória
+zh 必须
+#1807
+en not required
+es no obligatoria
+fr non exigée
+pt não obrigatória
+zh 无需
+#1808
+en Access parameter
+es Parámetro de acceso
+fr Paramètre d’accès
+pt Parâmetro de acesso
+zh 接入参数
+#1809
+en Further control channels
+es Otros canales de control
+fr Autres canaux de contrôle
+pt Outros canais de controle
+zh 附加控制信道
+#1810
+en Link loss
+es Pérdida de enlace
+fr Perte de liaison
+pt Perda de enlace
+zh 链路中断
+#1811
+en after {0} s without reception
+es tras {0} s sin recepción
+fr après {0} s sans réception
+pt após {0} s sem recepção
+zh 无接收 {0} 秒后
+#1812
+en Carrier operation
+es Funcionamiento de la portadora
+fr Fonctionnement de la porteuse
+pt Operação da portadora
+zh 载波工作方式
+#1813
+en carrier shared
+es portadora compartida
+fr porteuse partagée
+pt portadora compartilhada
+zh 共享载波
+#1814
+en control channel shared
+es canal de control compartido
+fr canal de contrôle partagé
+pt canal de controle compartilhado
+zh 共享控制信道
+#1815
+en traffic carrier shared
+es portadora de tráfico compartida
+fr porteuse de trafic partagée
+pt portadora de tráfego compartilhada
+zh 共享业务载波
+#1816
+en continuous
+es continuo
+fr continu
+pt contínuo
+zh 连续
+#1817
+en Neighbour cells
+es Celdas vecinas
+fr Cellules voisines
+pt Células vizinhas
+zh 邻区
+#1818
+en broadcast, also on request
+es emitidas, también a petición
+fr diffusées, aussi sur demande
+pt transmitidas, também a pedido
+zh 广播，也可按请求
+#1819
+en broadcast
+es emitidas
+fr diffusées
+pt transmitidas
+zh 广播
+#1820
+en on request
+es a petición
+fr sur demande
+pt a pedido
+zh 按请求
+#1821
+en not announced
+es no anunciadas
+fr non annoncées
+pt não anunciadas
+zh 未通告
+#1822
+en The cell sends all of this openly to every radio. The app does not read the list of neighbour cells or any other message.
+es La celda envía todo esto abiertamente a cada equipo. La app no lee la lista de celdas vecinas ni ningún otro mensaje.
+fr La cellule envoie tout ceci en clair à chaque terminal. L’app ne lit ni la liste des cellules voisines ni aucun autre message.
+pt A célula envia tudo isto abertamente a cada rádio. O app não lê a lista de células vizinhas nem nenhuma outra mensagem.
+zh 以上内容均由小区公开发送给每台终端。本应用不读取邻区列表，也不读取任何其他消息。
+#1823
+en no (class 1)
+es no (clase 1)
+fr non (classe 1)
+pt não (classe 1)
+zh 否（1 类）
+#1824
+en yes, class 2
+es sí, clase 2
+fr oui, classe 2
+pt sim, classe 2
+zh 是，2 类
+#1825
+en yes, class 3
+es sí, clase 3
+fr oui, classe 3
+pt sim, classe 3
+zh 是，3 类
+#1826
+en yes, class not announced
+es sí, clase no anunciada
+fr oui, classe non annoncée
+pt sim, classe não anunciada
+zh 是，未通告类别
+#1827
+en {0} of {1}
+es {0} de {1}
+fr {0} sur {1}
+pt {0} de {1}
+zh {1} 中的 {0}
+#1828
+en Carrier {0}
+es Portadora {0}
+fr Porteuse {0}
+pt Portadora {0}
+zh 载波 {0}
+#1829
+en Secondary carrier
+es Portadora secundaria
+fr Porteuse secondaire
+pt Portadora secundária
+zh 辅载波
+#1830
+en The cell names {0} as its main carrier.
+es La celda indica {0} como portadora principal.
+fr La cellule indique {0} comme porteuse principale.
+pt A célula indica {0} como portadora principal.
+zh 该小区将 {0} 标为主载波。
+#1831
+en Tune
+es Sintonizar
+fr Régler
+pt Sintonizar
+zh 调谐
+#1832
+en Modulation error (EVM)
+es Error de modulación (EVM)
+fr Erreur de modulation (EVM)
+pt Erro de modulação (EVM)
+zh 调制误差（EVM）
+#1833
+en SYNC in its place
+es SYNC en su posición
+fr SYNC à sa place
+pt SYNC na sua posição
+zh 应在位置的 SYNC
+#1834
+en CRC errors BSCH
+es Errores CRC BSCH
+fr Erreurs CRC BSCH
+pt Erros CRC BSCH
+zh BSCH CRC 错误
+#1835
+en CRC errors BNCH
+es Errores CRC BNCH
+fr Erreurs CRC BNCH
+pt Erros CRC BNCH
+zh BNCH CRC 错误
+#1836
+en Offset
+es Desvío
+fr Décalage
+pt Desvio
+zh 偏差
+#1837
+en Level (dBFS)
+es Nivel (dBFS)
+fr Niveau (dBFS)
+pt Nível (dBFS)
+zh 电平（dBFS）
+#1838 =
+#1839
+en SYNC in its place (%)
+es SYNC en su posición (%)
+fr SYNC à sa place (%)
+pt SYNC na sua posição (%)
+zh 应在位置的 SYNC（%）
+#1840
+en Counted since the carrier was tuned; the curves show the last 2 minutes. Level in dBFS at the gain set. The EVM includes noise, the radio path and the stick, so it is at best as good as the transmitter.
+es Contado desde que se sintonizó la portadora; las curvas muestran los últimos 2 minutos. Nivel en dBFS con la ganancia ajustada. El EVM incluye el ruido, el trayecto de radio y el stick, así que es como mucho tan bueno como el transmisor.
+fr Compté depuis le réglage de la porteuse ; les courbes montrent les 2 dernières minutes. Niveau en dBFS au gain réglé. L’EVM comprend le bruit, le trajet radio et la clé, il est donc au mieux aussi bon que l’émetteur.
+pt Contado desde que a portadora foi sintonizada; as curvas mostram os últimos 2 minutos. Nível em dBFS com o ganho definido. O EVM inclui o ruído, o percurso de rádio e o stick, portanto é no máximo tão bom quanto o transmissor.
+zh 自调谐到该载波起计数，曲线显示最近 2 分钟。电平为当前增益下的 dBFS。EVM 包含噪声、无线路径和接收棒的误差，因此最多与发射机一样好。
+#1841
+en Main carrier, announced, not received
+es Portadora principal, anunciada, no recibida
+fr Porteuse principale, annoncée, non reçue
+pt Portadora principal, anunciada, não recebida
+zh 主载波，已通告，未收到

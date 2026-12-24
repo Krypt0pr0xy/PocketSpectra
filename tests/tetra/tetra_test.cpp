@@ -6,6 +6,10 @@
 // the broadcast channels like a control carrier (clause 9.5.2, table 9.29): in frame 18 the BSCH in
 // the synchronization burst of the timeslot with (MN + TN) mod 4 = 3, with other signalling (SCH/HD)
 // in its block 2, and the BNCH in block 2 of the normal burst with (MN + TN) mod 4 = 1.
+// The station checks: the error vector magnitude of the symbols over a noise sweep, burst and SYNC
+// success at the positions the cell must send them, the CRC of BSCH and BNCH counted apart, the
+// further SYSINFO fields with the security flags of the extended services broadcast, and a carrier
+// whose other blocks all hold decodable SYSINFO of another cell: none of them may be read.
 #include "analog_rx.h"
 #include "tetra.h"
 #include <algorithm>
@@ -26,7 +30,15 @@ static double gauss(std::mt19937& rng) {
 using B = std::vector<uint8_t>;
 static void put(B& b, long v, int n) { for (int i = n - 1; i >= 0; i--) b.push_back((uint8_t)((v >> i) & 1)); }
 
-struct CellCfg { int mcc, mnc, cc, la, band, carrier, offset, bs; bool cck = false; };
+struct CellCfg {
+    int mcc, mnc, cc, la, band, carrier, offset, bs; bool cck = false;
+    // SYSINFO fields the first tests leave at these values; opt/optVal: optional field flag and its 20 bits
+    int duplex = 1, reverse = 0, secondary = 0, access = 0, timeout = 0, opt = 0; long optVal = 0;
+};
+// When set, every block the decoder must leave alone (block 2 of the synchronization bursts, both
+// half slots of the other signalling bursts) carries a SYSINFO of this cell instead, with a right CRC
+// and the real cell's scrambling: had the decoder read any of them, its values would show.
+static const CellCfg* gDecoy = nullptr;
 
 static B syncPdu(const CellCfg& c, int tn, int fn, int mn) {
     B b;
@@ -38,12 +50,13 @@ static B syncPdu(const CellCfg& c, int tn, int fn, int mn) {
 static B sysinfoPdu(const CellCfg& c) {
     B b;
     put(b, 2, 2); put(b, 0, 2); put(b, c.carrier, 12); put(b, c.band, 4); put(b, c.offset, 2);
-    put(b, 1, 3); put(b, 0, 1); put(b, 0, 2); put(b, 5, 3); put(b, 2, 4); put(b, 0, 4); put(b, 0, 4);
-    put(b, c.cck, 1); put(b, 0x1234, 16); put(b, 0, 2); put(b, 0, 20);  // hyperframe number or CCK id
+    put(b, c.duplex, 3); put(b, c.reverse, 1); put(b, c.secondary, 2); put(b, 5, 3); put(b, 2, 4); put(b, c.access, 4); put(b, c.timeout, 4);
+    put(b, c.cck, 1); put(b, 0x1234, 16); put(b, c.opt, 2); put(b, c.optVal, 20);  // hyperframe number or CCK id
     put(b, c.la, 14); put(b, 0xFFFF, 16); put(b, c.bs, 12);
     return b;
 }
 static B otherPdu(std::mt19937& rng) {  // MAC-RESOURCE-like block (type 00): the decoder must not use it
+    if (gDecoy) return sysinfoPdu(*gDecoy);
     B b;
     put(b, 0, 2);
     for (int i = 2; i < 124; i++) b.push_back((uint8_t)(rng() & 1));
@@ -325,6 +338,90 @@ int main() {
         sym.insert(sym.end(), 18000 * 12, 0);  // 12 s nothing
         Result r = run(sym, 0.01, 0, 0);
         CHECK(r.validBlocks > 0 && !r.cell.valid && !r.st.locked, "Träger weg: nach 12 s keine Zelle, keine Synchronisation mehr");
+    }
+    {
+        // signal quality of the carrier: the error vector magnitude of the symbols grows with the
+        // noise, monotonically; burst and SYNC success and the CRC of the broadcast blocks are counted
+        // at the positions the cell must send them
+        const double noise[] = {0.002, 0.05, 0.1, 0.2, 0.3};
+        float last = -1;
+        bool rising = true;
+        Result clean;
+        for (double nz : noise) {
+            std::mt19937 rng(13);
+            std::vector<std::complex<double>> sym;
+            carrier(sym, a, 4 * 18 * 6, rng);
+            Result r = run(sym, nz, 300, 10);
+            if (nz == noise[0]) clean = r;
+            rising &= r.st.evm > last;
+            last = r.st.evm;
+            printf("        Rauschen %.3f: EVM %.1f %% (MER %.1f dB), Bursts %ld/%ld, SYNC %ld/%ld, BSCH %ld/%ld, BNCH %ld/%ld fehlerhaft\n", nz, r.st.evm * 100,
+                   -20 * std::log10(std::max(r.st.evm, 1e-6f)), r.st.bursts, r.st.burstSlots, r.st.syncHit, r.st.syncDue, r.st.bschBad, r.st.bschBlocks, r.st.bnchBad, r.st.bnchBlocks);
+        }
+        CHECK(rising && clean.st.evm < 0.02f && last > 3 * clean.st.evm, "EVM steigt mit dem Rauschen: %.1f %% sauber, %.1f %% bei 0,3", clean.st.evm * 100, last * 100);
+        CHECK(clean.st.burstSlots > 0 && clean.st.bursts == clean.st.burstSlots && clean.st.syncDue >= 4 && clean.st.syncHit == clean.st.syncDue &&
+              clean.st.bschBlocks == clean.st.syncs && clean.st.bschBad == 0 && clean.st.bnchBad == 0 && clean.st.bnchBlocks == clean.st.sysinfos,
+              "sauber: %ld von %ld Bursts, %ld von %ld SYNC an ihrer Stelle, keine CRC-Fehler", clean.st.bursts, clean.st.burstSlots, clean.st.syncHit, clean.st.syncDue);
+    }
+    {
+        // every second SYNC spoiled: half of the SYNC positions hit, each spoiled BSCH a CRC error
+        std::mt19937 rng(14);
+        std::vector<std::complex<double>> sym;
+        TxLog log;
+        carrier(sym, a, 4 * 18 * 9, rng, 2, {}, &log);
+        Result r = run(sym, 0.004, 0, 0);
+        CHECK(r.cell.valid && r.st.syncDue >= 4 && 2 * r.st.syncHit >= r.st.syncDue - 1 && 2 * r.st.syncHit <= r.st.syncDue + 1 && r.st.bschBad >= 4 &&
+              r.st.bschBad + r.st.syncs == r.st.bschBlocks && (long)log.sync.size() == r.st.bschBlocks,
+              "jede zweite SYNC verdorben: %ld von %ld SYNC-Stellen getroffen, %ld von %ld BSCH mit CRC-Fehler", r.st.syncHit, r.st.syncDue, r.st.bschBad, r.st.bschBlocks);
+    }
+    {
+        // the further SYSINFO fields and the security information of the extended services broadcast
+        // (optional field 11): authentication required, class 1 not admitted, class 3; the key
+        // details after these three flags are set but not read
+        std::mt19937 rng(15);
+        std::vector<std::complex<double>> s1, s2;
+        CellCfg x = a;
+        x.duplex = 0; x.reverse = 1; x.secondary = 2; x.access = 7; x.timeout = 3; x.opt = 3;
+        x.optVal = (1L << 19) | (0L << 18) | (1L << 17) | (0x1FL << 12) | 0x5A5;
+        CellCfg y = b;
+        y.opt = 3; y.optVal = (0L << 19) | (1L << 18) | (0L << 17) | (0x11L << 12);
+        carrier(s1, x, 4 * 18 * 3, rng);
+        carrier(s2, y, 4 * 18 * 3, rng);
+        Result r1 = run(s1, 0.004, 0, 0), r2 = run(s2, 0.004, 0, 0), r0 = run(s2, 0.004, 0, 0);
+        const auto& c = r1.cell;
+        CHECK(c.sysinfo && c.duplex == 0 && c.reverse && c.secondaryCch == 2 && c.accessParam == 7 && c.dlTimeout == 3 &&
+              c.extServices && c.authRequired && !c.class1 && c.class3,
+              "SYSINFO: Duplex %d, umgekehrt %d, Zweitkontrollkanäle %d, Zugangsparameter %d, Funkausfall %d, Sicherheit: Authentisierung %d, Klasse 1 %d, Klasse 3 %d",
+              c.duplex, c.reverse, c.secondaryCch, c.accessParam, c.dlTimeout, c.authRequired, c.class1, c.class3);
+        CHECK(r2.cell.extServices && !r2.cell.authRequired && r2.cell.class1 && !r2.cell.class3,
+              "Klasse 2 mit Klasse 1 zugelassen: Authentisierung %d, Klasse 1 %d, Klasse 3 %d", r2.cell.authRequired, r2.cell.class1, r2.cell.class3);
+        std::mt19937 rng2(16);
+        std::vector<std::complex<double>> s3;
+        carrier(s3, a, 4 * 18 * 3, rng2);
+        Result r3 = run(s3, 0.004, 0, 0);
+        CHECK(r3.cell.sysinfo && !r3.cell.extServices && !r3.cell.authRequired && !r3.cell.class3 && r0.cell.extServices,
+              "ohne erweiterte Dienste: keine Sicherheitsangaben (%d)", r3.cell.extServices);
+    }
+    {
+        // nothing but the broadcast is read: every other signalling block carries a SYSINFO of
+        // another cell with a right CRC (it would show its location area and carrier if decoded),
+        // the traffic timeslots carry speech-like bits. Only the BSCH blocks and the one BNCH
+        // position per multiframe are channel-decoded; the location area stays the real one.
+        const CellCfg decoy{a.mcc, a.mnc, a.cc, 999, 4, 100, 0, 0};
+        gDecoy = &decoy;
+        std::mt19937 rng(17);
+        std::vector<std::complex<double>> sym;
+        TxLog log;
+        carrier(sym, a, 4 * 18 * 8, rng, 0, {}, &log);
+        gDecoy = nullptr;
+        Result r = run(sym, 0.002, 0, 0);
+        long bnch = 0;
+        for (int s : log.bnch) bnch += s > log.sync[1];
+        const long decoded = r.st.bschBlocks + r.st.bnchBlocks;
+        CHECK(fieldsOk(r.cell, a) && r.cell.la == a.la && r.cell.dlHz == 392500000 && r.st.sysinfos == bnch && r.st.bnchBlocks == bnch &&
+              r.st.bschBlocks == (long)log.sync.size() && decoded == (long)log.sync.size() + bnch && r.st.dropped >= 6,
+              "nur Rundsendung gelesen: %ld Blöcke decodiert (%zu BSCH, %ld BNCH), LA %d (nie 999), %ld Blöcke 2 ungelesen verworfen",
+              decoded, log.sync.size(), bnch, r.cell.la, r.st.dropped);
     }
     {
         // filtered noise straight into the decoder (the 25 kHz channel as AnalogRx gives it), 3 minutes:

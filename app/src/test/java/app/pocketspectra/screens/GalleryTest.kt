@@ -327,15 +327,30 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio.dcf77, "_state", app.pocketspectra.sdr.Dcf77State(running = true, carrier = true, offsetHz = 31.0, snrDb = 9.0))
         shot("g12e_dcf77_sucht") { app.pocketspectra.ui.Dcf77Screen() }
     }
-    // TETRA network display: a cell with services and two cells in the list
+    // TETRA network display: the tuned carrier's quality with its history, a cell with its announced
+    // parameters and security class, and two cells in the list: one on its main and a secondary
+    // carrier, one received only on a secondary carrier (its main carrier marked as not received)
     @Test fun tetra() {
         demo(Function.TETRA)
         val now = System.currentTimeMillis()
-        setFlow(Radio.tetra, "_cell", app.pocketspectra.sdr.TetraCell(true, 262, 1001, 17, 3, 0, 1, 2, true, 1, 18, 42, true, 392_512_500, 4711, 0xEE2, 2, 5, false, 0x1234))
-        setFlow(Radio.tetra, "_stats", app.pocketspectra.sdr.TetraStats(12, 240, 3, 2100, true, 140, 0.93f, "BTTT"))
+        setFlow(Radio.tetra, "_cell", app.pocketspectra.sdr.TetraCell(
+            true, 262, 1001, 17, 3, 0, 1, 2, true, 1, 18, 42, true, 392_512_500, 4711, 0xEE2, 2, 5, false, 0x1234,
+            band = 3, carrier = 3700, offset = 3, duplex = 0, secondaryCch = 1, accessParam = 7, dlTimeout = 2,
+            extServices = true, authRequired = true, class1 = false, class3 = true,
+        ))
+        setFlow(Radio.tetra, "_stats", app.pocketspectra.sdr.TetraStats(
+            12, 240, 3, 2100, true, 140, 0.93f, "BTTT", burstSlots = 2104, syncDue = 12, syncHit = 12, bschBlocks = 13, bschBad = 1, bnchBlocks = 12, bnchBad = 2, evm = 0.046f,
+        ))
+        setFlow(Radio.tetra, "_quality", List(40) { i ->
+            app.pocketspectra.sdr.TetraQuality(
+                now - (40 - i) * 2_000L, levelDb = -38f - 3f * kotlin.math.sin(i / 5f), snrDb = 27f + 2f * kotlin.math.cos(i / 4f),
+                evm = 0.04f + 0.012f * kotlin.math.sin(i / 3f).let { it * it }, burstRate = 1f, syncRate = if (i == 23) 0.5f else 1f, crcRate = 0f,
+            )
+        })
         setFlow(Radio.tetra, "_seen", listOf(
-            app.pocketspectra.sdr.TetraSeen(262, 1001, 17, 4711, 392_512_500, 392_512_500, true, now - 60_000, now),
-            app.pocketspectra.sdr.TetraSeen(262, 1001, 21, 4702, 391_037_500, 391_037_500, true, now - 600_000, now - 420_000),
+            app.pocketspectra.sdr.TetraSeen(262, 1001, 17, 4711, 392_512_500, 392_512_500, true, now - 60_000, now, -38.2f, 0.046f, 1f),
+            app.pocketspectra.sdr.TetraSeen(262, 1001, 17, 4711, 392_637_500, 392_512_500, true, now - 240_000, now - 200_000, -51.5f, 0.081f, 1f),
+            app.pocketspectra.sdr.TetraSeen(262, 1001, 21, 4702, 391_062_500, 391_037_500, true, now - 600_000, now - 420_000, -63.0f, 0.142f, 0.5f),
         ))
         setFlow(Radio, "_tetraFreq", 392_512_500L)
         shot("g12f_tetra") { app.pocketspectra.ui.TetraScreen() }
