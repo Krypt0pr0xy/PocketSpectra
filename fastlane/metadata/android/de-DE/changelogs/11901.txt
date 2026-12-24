@@ -1,0 +1,2 @@
+• Linux: die Engine lässt sich wieder bauen (Fehler aus 1.19.0). Android, .deb und Arch-Paket sind wieder auf demselben Stand.
+• Enthält alles aus 1.19.0: Digital und Analog nach Frequenz sortiert, mit Übersicht.
