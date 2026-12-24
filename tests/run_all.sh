@@ -431,7 +431,13 @@ for t in $TESTS; do
       cp $T/engine/*.h $T/engine/*.cpp $T/wmbus/wmbus_tx.h $D/
       KF=$ROOT/third_party/welle.io/src/libs/kiss_fft
       g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/welle.io/src -o $D/t $D/main.cpp $D/engine.cpp $D/spur_cal.cpp $D/sdr_device.cpp $D/recorder.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/ais_rx.cpp $D/acars_rx.cpp $D/wmbus.cpp $D/iridium.cpp $D/dsp.cpp $D/spectrum.cpp $D/search_spectrum.cpp $D/fifo_writer.cpp $D/fake_rtlsdr.cpp $KF/kiss_fft.c -pthread
-      $D/t $D/fifo 2>&1 | grep -v "^PocketSpectra" ;;
+      $D/t $D/fifo 2>&1 | grep -v "^PocketSpectra"
+      # the real audio_out.cpp (the engine test above has a stub) against a scripted AAudio:
+      # reopening after a stream error
+      D=$(stage audioout audio_out.h audio_out.cpp recorder.h recorder.cpp common.h)
+      mkdir -p $D/aaudio; cp $ROOT/desktop/native/shim/aaudio/AAudio.h $D/aaudio/; cp $T/audioout/audio_out_test.cpp $D/
+      g++ -O2 -std=c++17 -I$D -o $D/t $D/audio_out_test.cpp $D/audio_out.cpp $D/recorder.cpp -pthread
+      $D/t 2>&1 | grep -v "^PocketSpectra" ;;
     dab)
       D=$(stage dab dab_rx.h dab_rx.cpp common.h)
       cp $T/dab/audio_out.h $T/dab/main.cpp $D/
