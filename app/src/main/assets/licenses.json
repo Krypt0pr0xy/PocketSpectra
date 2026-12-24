@@ -1,11 +1,15 @@
 {
   "_comment": [
-    "Everything that is compiled or packaged into the APK, with its licence. Read by the licences screen",
-    "(ui/Licenses.kt) and checked by LicensesTest against CMakeLists.txt, scripts/build_tools.sh,",
-    "app/build.gradle.kts and the notices in third_party/.",
+    "Everything that is compiled or packaged into the APK or the Linux package, with its licence. Read by",
+    "the licences screen (ui/Licenses.kt) and by scripts/linux-copyright.pl (the copyright file of the Linux",
+    "package), checked by LicensesTest against CMakeLists.txt, scripts/build_tools.sh, app/build.gradle.kts,",
+    "desktop/build.gradle.kts and the notices in third_party/, and by the LicensesTest of desktop/ against",
+    "the class path of the Linux edition.",
+    "platform: android or linux for a component only one of the two contains; without it, both do.",
     "license: SPDX expression. Every identifier in it needs an entry in 'texts' (file in LICENSES/),",
     "except LicenseRef-* (no licence text exists; the notice says why).",
-    "kind: app = linked into libpocketspectra.so or the dex code, tool = separate program started by the app,",
+    "kind: app = linked into libpocketspectra.so or the dex code, tool = separate program started by the app",
+    "(on Linux also the Java runtime that runs it),",
     "library = Maven dependency, data = bundled data.",
     "copyright: lines as they stand in the built source files; for Maven libraries without such lines,",
     "the developers named in the POM.",
@@ -26,6 +30,7 @@
     "LGPL-3.0-only": "LGPL-3.0-or-later.txt",
     "Apache-2.0": "Apache-2.0.txt",
     "LLVM-exception": "LLVM-exception.txt",
+    "Classpath-exception-2.0": "Classpath-exception-2.0.txt",
     "MPL-2.0": "MPL-2.0.txt",
     "MIT": "MIT.txt",
     "ISC": "ISC.txt",
@@ -247,6 +252,7 @@
     },
     {
       "id": "libcxx",
+      "platform": "android",
       "name": "LLVM libc++ (libc++_shared.so, Android NDK 27.0.12077973)",
       "version": "NDK r27",
       "url": "https://libcxx.llvm.org",
@@ -414,6 +420,7 @@
     },
     {
       "id": "androidx",
+      "platform": "android",
       "name": "AndroidX and Jetpack Compose",
       "version": "Compose BOM 2024.09.03, core-ktx 1.13.1, activity 1.9.2, lifecycle 2.8.6",
       "url": "https://developer.android.com/jetpack/androidx",
@@ -426,6 +433,7 @@
     },
     {
       "id": "kotlin",
+      "platform": "android",
       "name": "Kotlin standard library, kotlinx.coroutines, JetBrains annotations",
       "version": "2.0.20, 1.8.1, 23.0.0",
       "url": "https://github.com/JetBrains/kotlin",
@@ -438,6 +446,7 @@
     },
     {
       "id": "osmdroid",
+      "platform": "android",
       "name": "osmdroid",
       "version": "6.1.20",
       "url": "https://github.com/osmdroid/osmdroid",
@@ -450,6 +459,7 @@
     },
     {
       "id": "osmdroid-mapsforge",
+      "platform": "android",
       "name": "osmdroid-mapsforge",
       "version": "6.1.20",
       "url": "https://github.com/osmdroid/osmdroid",
@@ -463,6 +473,7 @@
     },
     {
       "id": "mapsforge",
+      "platform": "android",
       "name": "mapsforge (core, map, map-android, map-reader, themes)",
       "version": "0.21.0",
       "url": "https://github.com/mapsforge/mapsforge",
@@ -478,6 +489,7 @@
     },
     {
       "id": "androidsvg",
+      "platform": "android",
       "name": "AndroidSVG (used by mapsforge)",
       "version": "1.4",
       "url": "https://github.com/BigBadaboom/androidsvg",
@@ -490,6 +502,7 @@
     },
     {
       "id": "coil",
+      "platform": "android",
       "name": "Coil",
       "version": "2.7.0",
       "url": "https://github.com/coil-kt/coil",
@@ -502,6 +515,7 @@
     },
     {
       "id": "okhttp",
+      "platform": "android",
       "name": "OkHttp and Okio (used by Coil)",
       "version": "4.12.0, 3.9.0",
       "url": "https://github.com/square/okhttp",
@@ -514,6 +528,7 @@
     },
     {
       "id": "publicsuffix",
+      "platform": "android",
       "name": "Public Suffix List (in OkHttp)",
       "version": "as in OkHttp 4.12.0",
       "url": "https://publicsuffix.org",
@@ -524,6 +539,7 @@
     },
     {
       "id": "accompanist",
+      "platform": "android",
       "name": "Accompanist Drawable Painter (used by Coil)",
       "version": "0.32.0",
       "url": "https://github.com/google/accompanist",
@@ -536,6 +552,7 @@
     },
     {
       "id": "listenablefuture",
+      "platform": "android",
       "name": "Guava ListenableFuture (used by AndroidX)",
       "version": "1.0",
       "url": "https://github.com/google/guava",
@@ -576,6 +593,131 @@
       "license": "LicenseRef-NoLicenceStated",
       "copyright": [],
       "notice": "Two-line element sets of a few weather satellites and the ISS from CelesTrak, as an offline fallback. CelesTrak makes the data freely available and states no licence."
+    },
+    {
+      "id": "openjdk",
+      "platform": "linux",
+      "name": "OpenJDK runtime (the Java runtime in the package, made by jlink)",
+      "version": "21",
+      "url": "https://openjdk.org",
+      "kind": "tool",
+      "license": "GPL-2.0-only WITH Classpath-exception-2.0",
+      "copyright": [
+        "Oracle and/or its affiliates and the contributors of OpenJDK"
+      ],
+      "notice": "Made by jlink from the JDK the package was built with; the packages of the releases are built with Eclipse Temurin 21 (https://adoptium.net). The runtime's own licence and third-party notices are installed with it, one folder per module: /opt/pocketspectra/lib/runtime/legal/. The exact version is in /opt/pocketspectra/lib/runtime/release and in /usr/share/doc/pocketspectra/copyright. Source code: https://github.com/adoptium/jdk21u (Eclipse Temurin) and https://github.com/openjdk/jdk21u, at the tag of that version."
+    },
+    {
+      "id": "compose-multiplatform",
+      "platform": "linux",
+      "name": "Compose Multiplatform (with its Material, lifecycle and savedstate libraries)",
+      "version": "1.10.3 (Material 3 1.9.0-beta03, Material Icons 1.7.3, lifecycle 2.9.6, savedstate 1.3.6)",
+      "url": "https://github.com/JetBrains/compose-multiplatform",
+      "kind": "library",
+      "maven": [
+        "org.jetbrains.compose.*",
+        "org.jetbrains.androidx.*"
+      ],
+      "license": "Apache-2.0",
+      "copyright": [
+        "JetBrains s.r.o. and contributors (developers named in the POM files: Compose Multiplatform Team)",
+        "The Android Open Source Project"
+      ]
+    },
+    {
+      "id": "androidx-linux",
+      "platform": "linux",
+      "name": "AndroidX (annotation, collection, Compose runtime, lifecycle, navigationevent, savedstate; used by Compose Multiplatform)",
+      "version": "annotation 1.9.1, arch core 2.2.0, collection 1.5.0, Compose runtime 1.10.5, lifecycle 2.9.4, navigationevent 1.0.2, savedstate 1.3.3",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "kind": "library",
+      "maven": [
+        "androidx.*"
+      ],
+      "license": "Apache-2.0",
+      "copyright": [
+        "The Android Open Source Project"
+      ]
+    },
+    {
+      "id": "skiko",
+      "platform": "linux",
+      "name": "Skiko with Skia (drawing, used by Compose Multiplatform)",
+      "version": "0.9.37.4",
+      "url": "https://github.com/JetBrains/skiko",
+      "kind": "library",
+      "maven": [
+        "org.jetbrains.skiko:*"
+      ],
+      "license": "Apache-2.0 AND BSD-3-Clause",
+      "copyright": [
+        "JetBrains s.r.o. and contributors (developers named in the POM files: Compose Multiplatform Team)",
+        "Copyright (c) 2011 Google Inc. All rights reserved."
+      ],
+      "notice": "Skiko is under the Apache License 2.0. Its native library contains Skia (https://skia.org, BSD-3-Clause, the second copyright line) and the libraries Skia is built with; their notices are in Skia's source tree under third_party/."
+    },
+    {
+      "id": "jbr-api",
+      "platform": "linux",
+      "name": "JetBrains Runtime API (used by Skiko)",
+      "version": "1.5.0",
+      "url": "https://github.com/JetBrains/JetBrainsRuntimeApi",
+      "kind": "library",
+      "maven": [
+        "org.jetbrains.runtime:jbr-api"
+      ],
+      "license": "Apache-2.0",
+      "copyright": [
+        "JetBrains s.r.o. (developers named in the POM file: Nikita Gubarkov)"
+      ]
+    },
+    {
+      "id": "kotlin-linux",
+      "platform": "linux",
+      "name": "Kotlin standard library, kotlinx (coroutines, atomicfu, datetime, serialization), JetBrains annotations",
+      "version": "2.3.21, coroutines 1.10.2, atomicfu 0.23.2, datetime 0.7.1, serialization 1.7.3, annotations 23.0.0",
+      "url": "https://github.com/JetBrains/kotlin",
+      "kind": "library",
+      "maven": [
+        "org.jetbrains.kotlin:*",
+        "org.jetbrains.kotlinx:*",
+        "org.jetbrains:annotations"
+      ],
+      "license": "Apache-2.0",
+      "copyright": [
+        "JetBrains s.r.o. and contributors (developers named in the POM files: Kotlin Team, JetBrains Team)"
+      ]
+    },
+    {
+      "id": "jspecify",
+      "platform": "linux",
+      "name": "JSpecify annotations (used by AndroidX)",
+      "version": "1.0.0",
+      "url": "https://jspecify.dev",
+      "kind": "library",
+      "maven": [
+        "org.jspecify:jspecify"
+      ],
+      "license": "Apache-2.0",
+      "copyright": [
+        "The JSpecify Authors (developers named in the POM file: Kevin Bourrillion)"
+      ]
+    },
+    {
+      "id": "org-json",
+      "platform": "linux",
+      "name": "JSON-java (org.json, in place of Android's own)",
+      "version": "20240303",
+      "url": "https://github.com/stleary/JSON-java",
+      "kind": "library",
+      "maven": [
+        "org.json:json"
+      ],
+      "license": "LicenseRef-PublicDomain",
+      "copyright": [
+        "Douglas Crockford (developer named in the POM file)"
+      ],
+      "notice": "JSON-java is in the public domain; its LICENSE file reads: Public Domain."
     }
   ]
 }

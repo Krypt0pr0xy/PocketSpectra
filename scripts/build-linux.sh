@@ -7,7 +7,9 @@
 #   /usr/bin/pocketspectra             start command
 #   /usr/lib/udev/rules.d/60-pocketspectra.rules     stick access for the logged-in user and plugdev
 #   /etc/modprobe.d/pocketspectra-blacklist.conf keeps the DVB-T driver off the stick
+#   /usr/share/doc/pocketspectra       copyright (every component with its licence), LICENSES/, notices/
 # Needs: build-essential cmake pkg-config libpulse-dev openjdk-21-jdk (with jpackage), dpkg-dev
+# (dpkg-shlibdeps and perl come with dpkg-dev)
 # Output: build/linux/pocketspectra_<version>_<arch>.deb
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -65,7 +67,12 @@ cp -a "$IMG" "$P/opt/pocketspectra"
 cp -a "$LIB" "$P/usr/lib/pocketspectra"
 ln -s /opt/pocketspectra/bin/pocketspectra "$P/usr/bin/pocketspectra"
 cp "$ROOT/desktop/src/main/resources/pocketspectra-icon.png" "$P/usr/share/icons/hicolor/512x512/apps/pocketspectra.png"
-cp "$ROOT/LICENSE" "$P/usr/share/doc/pocketspectra/copyright"
+# the components of the package with their licences, as the app's licences screen lists them, the
+# licence texts and the components' own notices; the Java runtime brings its own (lib/runtime/legal)
+JDK=${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}
+perl "$ROOT/scripts/linux-copyright.pl" "$ROOT" "$VERSION" "$P/opt/pocketspectra/lib/runtime/release" "$JDK/release" \
+  > "$P/usr/share/doc/pocketspectra/copyright"
+cp -r "$ROOT/LICENSES" "$ROOT/app/src/main/assets/notices" "$P/usr/share/doc/pocketspectra/"
 cat > "$P/usr/share/applications/pocketspectra.desktop" <<EOF
 [Desktop Entry]
 Type=Application
@@ -116,13 +123,20 @@ EOF
 chmod 755 "$P/DEBIAN/postinst" "$P/DEBIAN/postrm"
 echo /etc/modprobe.d/pocketspectra-blacklist.conf > "$P/DEBIAN/conffiles"
 SIZE=$(du -sk --apparent-size --exclude=DEBIAN "$P" | cut -f1)
+# what the engine and the five programs are linked against, with the versions of this system
+# (dpkg-shlibdeps wants a debian/control in its folder; an empty one does). The rest is what the
+# Java runtime and Skiko open: sound, X11, fonts and OpenGL (libskiko links libGL.so.1: without
+# libgl1 the window does not open on a system without a desktop's graphics libraries).
+S=$OUT/shlibdeps; rm -rf "$S"; mkdir -p "$S/debian"; : > "$S/debian/control"
+SHLIBS=$(cd "$S" && dpkg-shlibdeps -O "$LIB"/*.so | sed -n 's/^shlibs:Depends=//p')
+[ -n "$SHLIBS" ] || { echo "dpkg-shlibdeps nennt keine Abhängigkeiten"; exit 1; }
 cat > "$P/DEBIAN/control" <<EOF
 Package: pocketspectra
 Version: $VERSION
 Architecture: $ARCH
 Maintainer: Pocket Spectra <pocketspectra@users.noreply.github.com>
 Installed-Size: $SIZE
-Depends: libpulse0, libc6, libstdc++6, libasound2 | libasound2t64, libx11-6, libxext6, libxrender1, libxtst6, libxi6, libfreetype6, libfontconfig1
+Depends: $SHLIBS, libasound2 | libasound2t64, libx11-6, libxext6, libxrender1, libxtst6, libxi6, libfreetype6, libfontconfig1, libgl1
 Recommends: pulseaudio | pipewire-pulse, avahi-utils, xdg-utils
 Section: hamradio
 Priority: optional
