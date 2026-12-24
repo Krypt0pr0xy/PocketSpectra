@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -149,7 +150,12 @@ fun AdsbScreen() {
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
         )
         error?.let { Text(it, color = Bad, modifier = Modifier.padding(horizontal = 16.dp)) }
-        if (!chosen) OnlineLookupHint(onEnable = { setOnline(true) }, onDismiss = { setOnline(false) })
+        // above the map the card leaves the map its closed sheet and room for its buttons: its text
+        // scrolls then, and where not even its question and answers fit (sideways) it waits for the portrait view
+        if (!chosen) OnlineLookupHint(
+            onEnable = { setOnline(true) }, onDismiss = { setOnline(false) },
+            modifier = if (view == 0 && !mapWide()) Modifier.leaveRoomBelow(adsbSheetPeek(sel != null) + MapMinHeight, least = adsbSheetPeek(sel != null) + MapLeastHeight) else Modifier,
+        )
 
         if (view == 0) {
             MapView(aircraft, tracks, home, active, selected, infos, routes) { selected = it }
@@ -418,14 +424,18 @@ private fun AircraftSummary(a: Aircraft, route: app.pocketspectra.sdr.RouteInfo?
 
 /** Shown until answered: the online lookup is off and nothing is sent unless the user turns it on here or in the radar view. */
 @Composable
-private fun OnlineLookupHint(onEnable: () -> Unit, onDismiss: () -> Unit) {
-    Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+private fun OnlineLookupHint(onEnable: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
         Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp)) {
             Text(tr("Flugzeugdetails online nachschlagen?"), fontSize = Type.Body, fontWeight = FontWeight.SemiBold)
-            Text(
-                tr("Aus: nur, was die Flugzeuge senden. An: ICAO-Adresse und Rufzeichen gehen an adsbdb.com für Typ, Kennzeichen, Route und Foto; hat adsbdb kein Foto, geht die ICAO-Adresse an planespotters.net. Später: Radar → „Fotos & Details online“."),
-                color = TextDim, fontSize = Type.Hint,
-            )
+            // when the card is cut short (leaveRoomBelow) the text scrolls; the question and the answers stay
+            Squeezable(Modifier.weight(1f, fill = false)) {
+                Text(
+                    tr("Aus: nur, was die Flugzeuge senden. An: ICAO-Adresse und Rufzeichen gehen an adsbdb.com für Typ, Kennzeichen, Route und Foto; hat adsbdb kein Foto, geht die ICAO-Adresse an planespotters.net. Später: Radar → „Fotos & Details online“."),
+                    color = TextDim, fontSize = Type.Hint,
+                    modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                )
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 androidx.compose.material3.TextButton(onClick = onDismiss) { Text(tr("Nicht jetzt")) }
                 androidx.compose.material3.TextButton(onClick = onEnable) { Text(tr("Einschalten")) }
@@ -433,6 +443,9 @@ private fun OnlineLookupHint(onEnable: () -> Unit, onDismiss: () -> Unit) {
         }
     }
 }
+
+/** Closed height of the map's list sheet: the count line, with a chosen aircraft also its summary. */
+private fun adsbSheetPeek(selected: Boolean) = if (selected) 150.dp else 76.dp
 
 @Composable
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -452,7 +465,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MapView(
     var focus by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     val sel = aircraft.firstOrNull { it.hex == selected }
     MapWithList(
-        peek = if (sel != null) 150.dp else 76.dp,
+        peek = adsbSheetPeek(sel != null),
         list = { panel, open, toggle ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

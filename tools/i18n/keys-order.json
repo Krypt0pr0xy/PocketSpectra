@@ -7234,5 +7234,9 @@
 [
 "Spektrum und Wasserfall, {0} bis {1}",
 "ui/Spectrum.kt:236"
+],
+[
+"Angehalten: Es wird weiter empfangen, der neue Text erscheint, sobald du ▶ antippst.",
+"ui/RttyScreen.kt:148"
 ]
 ]
