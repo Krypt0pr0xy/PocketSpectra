@@ -52,10 +52,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.data.bandsIn
+import app.pocketspectra.data.formatFreq
 import app.pocketspectra.sdr.Engine
 import app.pocketspectra.sdr.NativeSdr
 import app.pocketspectra.sdr.Radio
 import java.util.Locale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -230,6 +233,7 @@ fun SpectrumWaterfall(
         // a height chosen with the handle below (SpectrumSizer) wins over the caller's
         (LocalSpectrumHeight.current?.let { Modifier.height(it) } ?: Modifier).then(modifier)
             .testTag(SPECTRUM_TAG)
+            .semantics { contentDescription = tr("Spektrum und Wasserfall, {0} bis {1}", formatFreq(visLo), formatFreq(visHi)) }
             .clip(RoundedCornerShape(Corner.M))
             .background(CanvasBg)
             .pointerInput(Unit) {
