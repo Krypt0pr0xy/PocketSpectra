@@ -2111,7 +2111,9 @@ class RadioFunctionTest {
             assertEquals(false, Radio.startRawRecording())
             synchronized(fake.calls) {
                 val bad = fake.calls.filter { c ->
-                    c.name == "recordIq" || c.name == "recordAudio" || (c.name.endsWith("Decoder") && c.args.firstOrNull() != false && c.args.firstOrNull() != 0)
+                    // a recording started (a stop has no path: the radio's recording ending is that)
+                    ((c.name == "recordIq" || c.name == "recordAudio") && c.args.firstOrNull() != null) ||
+                        (c.name.endsWith("Decoder") && c.args.firstOrNull() != false && c.args.firstOrNull() != 0)
                 }
                 assertEquals("no recording, no decoder: $bad", emptyList<Any>(), bad)
             }

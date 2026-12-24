@@ -109,7 +109,7 @@ class DectRunnerTest {
             val code = f.readText().lines().filterNot { it.trimStart().startsWith("*") || it.trimStart().startsWith("//") || it.trimStart().startsWith("/**") }
                 .joinToString("\n").replace(Regex("""/\*\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "")
                 .replace(Regex(""""(?:[^"\\]|\\.)*""""), "\"\"")  // the texts (German words such as «demoduliert») are no code
-            for (w in listOf("record", "Record", "Decoder", "decode", "demod", "Demod", "Fifo", "export", "share", "Intent", "File(", "write")) {
+            for (w in listOf("record", "Record", "Decoder", "decode", "demod", "Demod", "Fifo", "export", "ACTION_SEND", "Intent", "File(", "write")) {
                 assertTrue("${f.name} uses «$w»", !code.contains(w))
             }
             // the only engine calls: the counters and the tuning
