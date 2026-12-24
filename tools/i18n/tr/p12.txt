@@ -25,7 +25,7 @@ zh {0} · 第 {1} 窗，共 {2} 窗
 #1034
 en {0} not decoded
 es {0} sin decodificar
-fr {0} non décodée(s)
+fr {0} non décodées
 pt {0} sem decodificar
 zh {0} 未解码
 #1035

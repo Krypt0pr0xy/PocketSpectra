@@ -54,6 +54,8 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlin.math.atan2
 import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
@@ -166,7 +168,8 @@ private fun PulsePlot(file: File, fsk: Boolean) {
                     .width(maxOf(widthDp, 280.dp))
                     .height(120.dp)
                     .clip(RoundedCornerShape(Corner.S))
-                    .background(Bg),
+                    .background(Bg)
+                    .semantics { contentDescription = if (fsk) tr("Frequenzverlauf des Signals über die Zeit") else tr("Hüllkurve des Signals über die Zeit") },
             ) {
                 val max = d.maxOrNull()?.takeIf { it > 0 } ?: 1f
                 val min = d.minOrNull() ?: 0f

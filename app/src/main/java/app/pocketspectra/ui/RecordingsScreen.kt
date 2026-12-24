@@ -88,7 +88,13 @@ fun RecordingsScreen() {
     var files by remember { mutableStateOf(emptyList<RecordingInfo>()) }
     var confirmDelete by remember { mutableStateOf<Recording?>(null) }
     // folder listing, sizes, dates and WAV headers: not on the main thread
-    LaunchedEffect(refresh, rec.audio, rec.raw) { files = withContext(Dispatchers.IO) { RecordingStore.listInfo(ctx.filesDir) } }
+    LaunchedEffect(refresh, rec.audio, rec.raw) {
+        val list = withContext(Dispatchers.IO) { RecordingStore.listInfo(ctx.filesDir) }
+        // the lazy list's items are set on the main thread: a list changed from another thread while
+        // the main thread measures it breaks the list (IndexOutOfBoundsException). The app's effects
+        // already go on there; under the UI tests' unconfined dispatcher they stay on the IO thread
+        withContext(Dispatchers.Main.immediate) { files = list }
+    }
     // the running recording grows: refresh the list every few seconds
     LaunchedEffect(rec.audio != null || rec.raw != null) {
         while (rec.audio != null || rec.raw != null) {

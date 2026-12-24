@@ -247,6 +247,7 @@ fun PagerSpectrum() {
             // several channels at once take the whole band: no Fokus on one of them, so no button for it
             val several = Radio.pagerWide.collectAsState().value && app.pocketspectra.sdr.pagerWideChannels(freq).size > 1
             val focus = Radio.focus.collectAsState().value && !several
+            val (zoom, onZoom) = rememberPinchZoom(8f)
           androidx.compose.foundation.layout.Box {
             SpectrumWaterfall(
                 modifier = Modifier.fillMaxWidth().height(130.dp),
@@ -255,7 +256,9 @@ fun PagerSpectrum() {
                 spanHz = a.sampleRate,
                 markerHz = freq,
                 markerWidthHz = 12_500,
-                zoom = if (focus) focusZoom(a.sampleRate, 12_500) else 8f,
+                // two fingers zoom as in the radio; Fokus sets its own view
+                zoom = if (focus) focusZoom(a.sampleRate, 12_500) else zoom,
+                onZoom = if (focus) null else onZoom,
                 // a tap within 12.5 kHz of a signal takes the signal's strongest bin; then it goes
                 // to 2.5 kHz steps from the tuned frequency (pager channels have no common raster,
                 // and a tap on the marker of a 6.25 kHz channel leaves it where it is)
