@@ -80,6 +80,13 @@ class ScannerRunTest {
         return cond()
     }
 
+    /** Like [waitFor], without sleeping: sees a value the moment it is set. */
+    private fun spinFor(ms: Long, cond: () -> Boolean): Boolean {
+        val end = System.nanoTime() + ms * 1_000_000
+        while (System.nanoTime() < end) { if (cond()) return true; Thread.onSpinWait() }
+        return cond()
+    }
+
     private fun nfm(hz: Long) = ScanChannel(hz, Demod.NFM, 12_500)
 
     /** Two windows whose channels are all skipped: the scan says so and waits instead of running in a tight loop. */
@@ -188,7 +195,8 @@ class ScannerRunTest {
         val s = Scanner(scope)
         assertFalse(s.signal)
         s.start(listOf(nfm(a)), false, 10f, 5_000, host)
-        assertTrue("heard", waitFor(5_000) { s.signal })
+        // the moment the signal is up, the channel it is on is shown
+        assertTrue("heard", spinFor(5_000) { s.signal })
         assertEquals(a, s.state.value.current?.freq)
         lines = emptyList()  // the transmission ends; the scanner stays for the hang time
         assertTrue("quiet", waitFor(2_000) { !s.signal })
