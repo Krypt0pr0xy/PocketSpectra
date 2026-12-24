@@ -991,33 +991,110 @@ class AutoGainTest {
     }
 
     /**
-     * A strong one, today: the control cannot tell its product from the band. It ends lower than
-     * without it, but where the product, not the band's noise, fills the reading (here more than
-     * 20 dB over the noise). #54 (point 2) describes this; the test records it and decides nothing.
+     * A strong one: the control still cannot tell its product from the band. It ends lower than
+     * without it, where the product, not the band's noise, fills the reading (here more than 20 dB
+     * over the noise). But it ends there settled: the reading does not clip and is not over the
+     * window, and that gain is the band's own (what is stored for the next start).
      */
     @Test
-    fun strongSignalOutsideTheFilterIsTakenForTheBandToday() {
+    fun strongSignalOutsideTheFilterIsTakenForTheBand() {
         for (p in listOf(AutoGain.ANALOG, AutoGain.DIGITAL_VOICE)) {
             val s = hourWithOutside(p, -35.0)
             assertTrue("${p.name}: ${s.gain} against ${hourWithOutside(p, null).gain} without", s.gain < hourWithOutside(p, null).gain)
             val over = product(-35.0, s.gain / 10.0) - (-80.0 + s.gain / 10.0)
             assertTrue("${p.name}: product $over dB over the noise at ${s.gain / 10.0} dB", over > 20)
+            val r = reading(s.gain, -80.0, outsideDb = -35.0)
+            assertTrue("${p.name}: ${r.toList()} at ${s.gain / 10.0} dB", r[0] <= p.clipUpMax && r[1] <= p.highDbfs)
+            assertEquals("${p.name}: the band's own gain", s.gain, s.ag.bandTenth)
         }
     }
 
     /**
-     * What a control that meets such a product should at least do: settle. Today it does not: a
-     * step computed for 1 dB per dB lands 3 dB per dB away, under the window, and the way back up
-     * lands in clipping again (in this model up to 24 changes an hour, with clipped readings each
-     * time). Off until #54 decides how the control treats what it cannot see.
+     * What a control that meets such a product must do: settle. It measures on its own steps how
+     * far the reading moves per dB ([AutoGain.slope], 3 dB here) and sizes its jumps by that, and
+     * a step up that clips at once is taken back and not taken again for ten minutes. Before, a
+     * step computed for 1 dB per dB landed 3 dB per dB away, under the window, and the way back up
+     * landed in clipping again: up to 24 changes an hour, with clipped readings each time.
      */
-    @Ignore("#54 point 2: today the control hunts on a third-order product, see strongSignalOutsideTheFilterIsTakenForTheBandToday")
     @Test
     fun strongSignalOutsideTheFilterDoesNotMakeTheGainHunt() {
         for (p in listOf(AutoGain.ANALOG, AutoGain.WFM, AutoGain.DIGITAL_VOICE, AutoGain.PACKET)) for (out in listOf(-45.0, -35.0, -25.0)) {
             val s = hourWithOutside(p, out)
             assertTrue("${p.name}, $out dB: ${s.changesAfter(600_000)} changes after the first ten minutes", s.changesAfter(600_000) <= 2)
             assertEquals("${p.name}, $out dB: clipped readings after the first ten minutes", 0, s.trace.count { it.first > 600_000 && it.third })
+        }
+    }
+
+    /**
+     * The slope behind it: measured on the control's own steps, about 3 dB per dB against such a
+     * product, exactly 1 for the band alone (its reading never moves more than the gain).
+     */
+    @Test
+    fun theSlopeIsMeasuredOnTheControlsOwnSteps() {
+        for (p in listOf(AutoGain.ANALOG, AutoGain.WFM, AutoGain.DIGITAL_VOICE, AutoGain.PACKET)) {
+            assertTrue("${p.name}: ${hourWithOutside(p, -35.0).ag.slope}", hourWithOutside(p, -35.0).ag.slope >= 2.0)
+            assertEquals(p.name, 1.0, hourWithOutside(p, null).ag.slope, 0.0)
+        }
+    }
+
+    /**
+     * The signal outside the filter comes up after the band was acquired quiet (the band's own
+     * gain near the top): the first step down is blind, the way back up meets the product. Within
+     * the first ten minutes the control settles; after that at most one change, nothing clips.
+     * Before, up to 22 changes and 65 clipped readings in the 50 minutes after.
+     */
+    @Test
+    fun strongSignalOutsideTheFilterComingUpLaterDoesNotMakeTheGainHunt() {
+        for (p in listOf(AutoGain.ANALOG, AutoGain.WFM, AutoGain.DIGITAL_VOICE, AutoGain.DAB)) for (out in listOf(-45.0, -40.0)) {
+            val s = Sim(p, gains, AutoGain.nearest(gains, p.startTenthDb))
+            s.acquire { _, g -> reading(g, -80.0) }
+            s.run(120_000) { _, g -> reading(g, -80.0) }
+            val t0 = s.t + 600_000
+            s.run(3_600_000) { _, g -> reading(g, -80.0, outsideDb = out) }
+            assertTrue("${p.name}, $out dB: ${s.changesAfter(t0)} changes after ten minutes", s.changesAfter(t0) <= 1)
+            assertEquals("${p.name}, $out dB: clipped readings after ten minutes", 0, s.trace.count { it.first > t0 && it.third })
+        }
+    }
+
+    /**
+     * Clipping that follows the gain where the slope cannot show it: here the reading moves 1 dB
+     * per dB, but from 25.4 dB on it clips (standing in for what overloads the stick without
+     * reaching the reading's level). Its step is far under the band's own gain, so the memory of
+     * strong signals keeps it only for the hold. The step up that clips at once is the bound: the
+     * tries under it halve the distance to the highest step that does not clip, then the clipping
+     * step is tried again only once every ten minutes. Before, the gain went back up to the
+     * band's gain after every hold: 60 changes and 715 clipped readings in 50 minutes.
+     */
+    @Test
+    fun aStepUpThatClipsAtOnceIsNotTakenAgainForTenMinutes() {
+        for (p in listOf(AutoGain.ANALOG, AutoGain.DAB)) {
+            val lv = { _: Long, g: Int -> reading(g, -80.0, extraClip = if (g >= 254) 1e-3 else 0.0) }
+            val s = Sim(p, gains, AutoGain.nearest(gains, p.startTenthDb))
+            s.acquire(level = lv)
+            s.run(3_600_000, lv)
+            val t0 = 900_000L
+            val ups = s.changes.filter { it.first > t0 && it.second >= 254 }
+            assertTrue("${p.name}: ${s.changes.filter { it.first > t0 }}", ups.zipWithNext().all { (a, b) -> b.first - a.first >= AutoGain.MEMORY_MS })
+            assertTrue("${p.name}: ${s.changesAfter(t0)} changes", s.changesAfter(t0) <= 2 * ups.size)
+            assertTrue("${p.name}: clipped readings", s.trace.count { it.first > t0 && it.third } <= 15 * ups.size)
+            assertEquals("${p.name}: it settles on the highest step that does not clip", 229, s.gain)
+        }
+    }
+
+    /**
+     * Readings that jitter (the product by up to 9 dB): the slope is then measured seldom or not
+     * at all, the bound and the way back from an acquisition's jump that clipped carry it. After
+     * the first ten minutes nothing clips. Before, 6 of these 16 runs clipped again and again.
+     */
+    @Test
+    fun jitteringReadingsOfAProductDoNotClipAgain() {
+        for (p in listOf(AutoGain.ANALOG, AutoGain.WFM, AutoGain.DIGITAL_VOICE, AutoGain.PACKET)) for (out in listOf(-45.0, -25.0)) for (j in listOf(10, 30)) {
+            val rnd = java.util.Random(7)
+            val lv = { _: Long, g: Int -> reading(g + rnd.nextInt(2 * j + 1) - j, -80.0, outsideDb = out) }
+            val s = Sim(p, gains, AutoGain.nearest(gains, p.startTenthDb))
+            s.acquire(level = lv)
+            s.run(3_600_000, lv)
+            assertEquals("${p.name}, $out dB, ±${j / 10} dB: clipped readings after ten minutes", 0, s.trace.count { it.first > 600_000 && it.third })
         }
     }
 }
