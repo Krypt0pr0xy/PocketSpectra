@@ -1,0 +1,3 @@
+• Novo: Digital e Analógico estão ordenados por frequência (OL/OM, ondas curtas, VHF, UHF, banda L). O botão da faixa ou um segundo toque embaixo abre a visão geral.
+• Ao lado ficam as bandas e os decodificadores da mesma faixa.
+• Muitas pequenas correções. Obrigado ao Raven!

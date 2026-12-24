@@ -1,0 +1,3 @@
+• Neu: Digital und Analog sind nach Frequenz sortiert (LW/MW, Kurzwelle, VHF, UHF, L-Band). Der Knopf mit dem Bereich oder ein zweiter Tipp unten öffnet die Übersicht.
+• Daneben stehen die Bänder und Decoder desselben Bereichs zum schnellen Wechseln.
+• Viele kleine Korrekturen. Danke an Raven!

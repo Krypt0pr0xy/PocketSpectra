@@ -158,6 +158,7 @@ internal fun App() {
     val selectTab: (String) -> Unit = {
         val again = it == tabKey
         tabKey = it; Radio.prefs.mainView = it
+        app.pocketspectra.ui.BandNav.onTab(it == TAB_ANALOG, it == TAB_DIGITAL, again, app.pocketspectra.ui.DIGITAL_MODES.any { m -> Radio.function.value in m.fns })
         // an analog band as favourite: the radio on that band, but only when nothing else is
         // receiving (a decoder or a satellite pass is not ended by a look at the tab) and not on a
         // second tap (that would throw away the tuning inside the band)

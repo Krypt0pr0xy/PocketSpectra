@@ -1,6 +1,6 @@
 # Menübaum
 
-Aufbau der App (1.18.6). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder oder Analog-Band) · Extras; oben: Einstellungen. Jedes Spektrum: Griff darunter zum Vergrößern, Verkleinern, Zuklappen.
+Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder oder Analog-Band) · Extras; oben: Einstellungen. Jedes Spektrum: Griff darunter zum Vergrößern, Verkleinern, Zuklappen.
 
 - **Pocket Spectra**
   - **Kopfleiste**
@@ -8,11 +8,11 @@ Aufbau der App (1.18.6). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - Stick-Status (USB / Netzwerk)
     - Zahnrad → Einstellungen
   - **Analog**
+    - Bereich ▾ → Schnellwahl nach Frequenz (LW / MW · Kurzwelle · VHF · UHF; Stern = Favorit unten), daneben die Bänder des Bereichs
     - Frequenz
       - Tastenfeld
       - Ziffern wischen
       - ‹ › Schritt
-      - Bänder-Schnellwahl (Stern = Favorit unten)
     - Spektrum + Wasserfall
       - Lupe 1–8×, zwei Finger bis 16×
       - Spektrum / Fokus
@@ -42,8 +42,9 @@ Aufbau der App (1.18.6). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - Aufnahme: Ton (WAV) · Rohsignal
     - Querformat: Profi-Ansicht
   - **Digital**
+    - Bereich ▾ → Decoder nach Frequenz (LW / MW · Kurzwelle · VHF · UHF · L-Band · VHF und UHF); auch beim zweiten Tipp auf „Digital“
     - Oben: Frequenz (Tastenfeld, wo abstimmbar) · Stern = Favorit unten · Spektrum
-    - Darunter: Decoder-Reihe
+    - Darunter: Bereich ▾ und seine Decoder
     - Sensoren
       - Geräte erkennen
       - Band 433,92 · 868,3 · 315 · 915 MHz
