@@ -139,6 +139,12 @@ int HackRfSdr::readAsync(SampleCallback cb, void* ctx, uint32_t) {
     return r;
 }
 
+int HackRfSdr::resetBuffer() {
+    std::lock_guard<std::mutex> l(mtx_);
+    stop_ = false;
+    return 0;
+}
+
 void HackRfSdr::cancel() {
     std::lock_guard<std::mutex> l(mtx_);
     stop_ = true;

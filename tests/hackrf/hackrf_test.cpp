@@ -70,6 +70,7 @@ struct Capture {
     // reads until [bytes] have come (or the device stops) and returns readAsync's result
     int run(HackRfSdr* d, size_t bytes) {
         dev = d; buf.clear(); want = bytes; total = 0; cancelled = false;
+        d->resetBuffer();  // as Engine::startStream() does
         return d->readAsync(&Capture::cb, this, 0);
     }
 };
@@ -264,6 +265,15 @@ int main(int argc, char** argv) {
         CHECK(fakehrf::freq == 1000000000 && fakehrf::rate == 3840000.0, "0 ppm: back to the plain values");
         CHECK(d->setSampleRate(12000000) == -1 && fakehrf::rate == 3840000.0, "a rate that cannot be made is refused, the old one stays");
         CHECK(d->inFlightBytes() == (262144 + 32768) / 2, "samples in flight counted at the engine's rate (%zu bytes)", d->inFlightBytes());
+
+        // a cancel left over from stopping the stream before (the engine repeats it until the reader
+        // has gone) does not end the next stream: the engine resets the device first
+        d->cancel();
+        d->cancel();
+        c.run(d, 100000);
+        CHECK(c.buf.size() >= 100000, "a stale cancel before the next stream: it still runs (%zu bytes)", c.buf.size());
+        d->cancel();
+        CHECK(d->readAsync(&Capture::cb, &c, 0) == 0, "a cancel before readAsync without a reset in between: returns at once");
 
         // pulled out while receiving
         fakehrf::stopAfter = 3;

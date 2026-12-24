@@ -754,6 +754,10 @@ static void hackRfTest(Engine& e) {
     e.setAnalogNarrow(false, true);
     e.setMode(Mode::Dab);
     CHECK(fakehrf::rate == 4096000.0, "HackRF DAB+: 2.048 MS/s from %.0f", fakehrf::rate.load());
+    // after several mode changes (the engine repeats its cancel until the reader has gone) the stream runs
+    std::this_thread::sleep_for(milliseconds(400));
+    const int msDab = e.msSinceData();
+    CHECK(msDab >= 0 && msDab < 300, "HackRF: samples arrive after the mode changes (%d ms since the last)", msDab);
     e.close();
     fakehrf::realtime = false;
     fakehrf::set({}, 0);
