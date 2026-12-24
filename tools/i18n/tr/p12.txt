@@ -5,9 +5,9 @@ fr Ballons-sondes, Vaisala RS41 · laissez l’appli chercher la fréquence ou t
 pt Balões meteorológicos, Vaisala RS41 · deixe o app buscar a frequência ou toque nela
 zh 探空气球，Vaisala RS41 · 让应用搜索频率，或点按频率修改
 #1031
-en Search on
+en Keep searching
 es Seguir buscando
-fr Continuer la recherche
+fr Poursuivre
 pt Continuar buscando
 zh 继续搜索
 #1032
@@ -26,8 +26,8 @@ zh {0} · 第 {1} 窗，共 {2} 窗
 en {0} not decoded
 es {0} sin decodificar
 fr {0} non décodée(s)
-pt {0} não decodificada(s)
-zh {0}未解码
+pt {0} sem decodificar
+zh {0} 未解码
 #1035
 en Carrier
 es Portadora

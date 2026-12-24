@@ -25,7 +25,7 @@ zh 已识别 Iridium
 #1749
 en No Iridium
 es Sin Iridium
-fr Pas d'Iridium
+fr Pas d’Iridium
 pt Sem Iridium
 zh 无 Iridium
 #1750
@@ -65,8 +65,8 @@ fr Autres salves
 pt Outras rajadas
 zh 其他突发
 #1756
-en The offset from the channel raster is the satellites' Doppler and the stick's deviation. No content is demodulated.
+en The offset from the channel raster is the satellites’ Doppler and the stick’s deviation. No content is demodulated.
 es El desplazamiento respecto a la trama de canales es el Doppler de los satélites y la desviación del stick. No se demodula ningún contenido.
-fr L'écart par rapport à la grille des canaux est le Doppler des satellites et la dérive de la clé. Aucun contenu n'est démodulé.
+fr Le décalage par rapport à la grille des canaux est le Doppler des satellites et la dérive de la clé. Aucun contenu n’est démodulé.
 pt O desvio em relação à grelha de canais é o Doppler dos satélites e o desvio do stick. Nenhum conteúdo é desmodulado.
 zh 与信道间隔的偏差来自卫星的多普勒频移和接收棒的频偏。不解调任何内容。
