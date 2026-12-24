@@ -145,7 +145,7 @@ fun RttyScreen() {
             }
         }
         if (paused) {
-            item { Text(tr("Angehalten: Es wird weiter empfangen, der neue Text erscheint mit „Fortsetzen“."), color = Warn, fontSize = Type.Hint) }
+            item { Text(tr("Angehalten: Es wird weiter empfangen, der neue Text erscheint, sobald du ▶ antippst."), color = Warn, fontSize = Type.Hint) }
         }
         item { SectionTitle(tr("Sender")) }
         item {

@@ -755,7 +755,7 @@ object Radio : UsbConnector.Listener {
         pendingDabScan = false
         if (_function.value == Function.IDLE) {
             abandonFocus()  // kept through the reconnect for what would be resumed: nothing was
-            stopRxService()
+            if (!programRuns()) stopRxService()
             scheduleNetPark()
         }
     }
@@ -919,7 +919,7 @@ object Radio : UsbConnector.Listener {
         pendingDabScan = false
         if (_function.value == Function.IDLE) {
             abandonFocus()
-            stopRxService()
+            if (!programRuns()) stopRxService()
         }
         RadioService.refresh(app)
     }
@@ -1496,7 +1496,7 @@ object Radio : UsbConnector.Listener {
             _playsSound.value = false
             if (!keepService) {
                 abandonFocus()
-                stopRxService()
+                if (!programRuns()) stopRxService()
                 scheduleNetPark()
             }
         } else {
@@ -1529,6 +1529,18 @@ object Radio : UsbConnector.Listener {
     private fun stopRxService() {
         serviceWanted = false
         app.stopService(Intent(app, RadioService::class.java))
+    }
+
+    /**
+     * A running Auto-Recorder program keeps the service between its steps (after a DAB+ search,
+     * a reconnect that gave up, the stop before the satellite pictures): the next step's start
+     * would come from the background, and Android 12+ refuses to start the service from there.
+     */
+    private fun programRuns() = AutoRecorder.live.value != null
+
+    /** The end of an Auto-Recorder program: the service it kept goes, unless something still receives or connects. */
+    internal fun programEnded() {
+        if (_function.value == Function.IDLE && recoverJob?.isActive != true && pendingFunction == null) stopRxService()
     }
 
     /**
@@ -2355,9 +2367,12 @@ object Radio : UsbConnector.Listener {
 
     /**
      * Developer view: reads the input level when no gain control does (a fixed gain or the
-     * stick's AGC); while the app's control runs it publishes what it measured itself.
+     * stick's AGC); while the app's control runs it publishes what it measured itself. Under the
+     * control's lock: taking the level empties it, so a poll (developer view, the command line's
+     * status thread) that looked just before the control started would take the control's first
+     * reading away.
      */
-    fun pollInputLevel() {
+    fun pollInputLevel(): Unit = synchronized(autoGainLock) {
         if (!Engine.loaded || autoGain != null) return
         val l = Engine.takeLevel()
         if (l.size >= 3 && l[2] > 0) _inputLevel.value = l

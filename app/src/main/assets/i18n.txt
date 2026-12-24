@@ -2055,6 +2055,12 @@ es Interrumpido: se inició otra función a mano
 fr Interrompu : une autre fonction a été lancée manuellement
 pt Interrompido: outra função foi iniciada manualmente
 zh 已中止：手动启动了其他功能
+@ Läuft: {0}
+en Running: {0}
+es En curso: {0}
+fr En cours : {0}
+pt Em execução: {0}
+zh 运行中：{0}
 @ Von Hand gestoppt
 en Stopped by hand
 es Detenido a mano
@@ -2157,6 +2163,12 @@ es País {0} red {1} BS {2}
 fr Pays {0} réseau {1} BS {2}
 pt País {0} rede {1} BS {2}
 zh 国家 {0} 网络 {1} 基站 {2}
+@ Unterbrochen: die App wurde beendet
+en Interrupted: the app was closed
+es Interrumpido: la app se cerró
+fr Interrompu : l'app a été fermée
+pt Interrompido: a app foi fechada
+zh 已中断：应用已被关闭
 @ Auto-Recorder: {0}, {1}
 en Auto recorder: {0}, {1}
 es Grabador automático: {0}, {1}
@@ -3329,6 +3341,18 @@ es Inicia la recepción para ver aviones
 fr Démarrez la réception pour voir les avions
 pt Inicie a recepção para ver aviões
 zh 开始接收以查看飞机
+@ Radar: Flugzeuge mit Position: {0}
+en Radar: aircraft with a position: {0}
+es Radar: aeronaves con posición: {0}
+fr Radar : avions avec position : {0}
+pt Radar: aeronaves com posição: {0}
+zh 雷达：有位置的飞机：{0}
+@ Radar: Flugzeuge mit Position: {0}, das nächste {1} km entfernt
+en Radar: aircraft with a position: {0}, the nearest {1} km away
+es Radar: aeronaves con posición: {0}, la más cercana a {1} km
+fr Radar : avions avec position : {0}, le plus proche à {1} km
+pt Radar: aeronaves com posição: {0}, a mais próxima a {1} km
+zh 雷达：有位置的飞机：{0}，最近的距离 {1} km
 @ Zuletzt gehört vor {0} min
 en Last heard {0} min ago
 es Oído por última vez hace {0} min
@@ -3779,12 +3803,6 @@ es Un programa graba paso a paso con analógico o decodificadores, también con 
 fr Un programme enregistre étape par étape en analogique ou avec des décodeurs, même écran éteint, et rédige à la fin un rapport avec tous les résultats (HTML, imprimable en PDF).
 pt Um programa grava passo a passo com analógico ou decodificadores, também com a tela desligada, e no fim gera um relatório com todos os resultados (HTML, imprimível como PDF).
 zh 程序依次使用模拟或解码器录制（屏幕关闭时也可），结束时生成包含全部结果的报告（HTML，可打印为 PDF）。
-@ Läuft: {0}
-en Running: {0}
-es En curso: {0}
-fr En cours : {0}
-pt Em execução: {0}
-zh 运行中：{0}
 @ Durchlauf {0}
 en Run {0}
 es Pasada {0}
@@ -4031,6 +4049,12 @@ es Modulación
 fr Modulation
 pt Modulação
 zh 调制方式
+@ Modus
+en Mode
+es Modo
+fr Mode
+pt Modo
+zh 模式
 @ Dauer (Minuten)
 en Duration (minutes)
 es Duración (minutos)
@@ -5130,6 +5154,18 @@ es Introducir frecuencia
 fr Saisir la fréquence
 pt Digitar frequência
 zh 输入频率
+@ {0} höher
+en {0} up
+es {0} más arriba
+fr {0} plus haut
+pt {0} acima
+zh 调高 {0}
+@ {0} tiefer
+en {0} down
+es {0} más abajo
+fr {0} plus bas
+pt {0} abaixo
+zh 调低 {0}
 @ Bereich: {0} – {1} MHz
 en Range: {0} – {1} MHz
 es Rango: {0} – {1} MHz
@@ -6982,12 +7018,12 @@ es Inicia la recepción para ver texto.
 fr Lancez la réception pour voir du texte.
 pt Inicie a recepção para ver texto.
 zh 开始接收即可看到文本。
-@ Angehalten: Es wird weiter empfangen, der neue Text erscheint mit „Fortsetzen“.
-en Paused: reception goes on, the new text appears with “Resume”.
-es En pausa: la recepción sigue, el texto nuevo aparece con «Reanudar».
-fr En pause : la réception continue, le nouveau texte apparaît avec « Reprendre ».
-pt Em pausa: a recepção continua, o texto novo aparece com “Retomar”.
-zh 已暂停：接收继续进行，点“继续”后显示新文本。
+@ Angehalten: Es wird weiter empfangen, der neue Text erscheint, sobald du ▶ antippst.
+en Paused: reception goes on, the new text appears as soon as you tap ▶.
+es En pausa: la recepción sigue, el texto nuevo aparece en cuanto toques ▶.
+fr En pause : la réception continue, le nouveau texte apparaît dès que vous touchez ▶.
+pt Em pausa: a recepção continua, o texto novo aparece assim que tocar em ▶.
+zh 已暂停：接收继续进行，点 ▶ 后显示新文本。
 @ Deutscher Wetterdienst (50 Baud)
 en German weather service DWD (50 baud)
 es Servicio meteorológico alemán DWD (50 baudios)
@@ -8182,6 +8218,18 @@ es Cargando …
 fr Chargement …
 pt Carregando …
 zh 正在加载 …
+@ Frequenzverlauf des Signals über die Zeit
+en Frequency of the signal over time
+es Frecuencia de la señal a lo largo del tiempo
+fr Fréquence du signal au fil du temps
+pt Frequência do sinal ao longo do tempo
+zh 信号频率随时间的变化
+@ Hüllkurve des Signals über die Zeit
+en Envelope of the signal over time
+es Envolvente de la señal a lo largo del tiempo
+fr Enveloppe du signal au fil du temps
+pt Envolvente do sinal ao longo do tempo
+zh 信号包络随时间的变化
 @ Gesamtdauer {0} ms · seitlich scrollen
 en Total duration {0} ms · scroll sideways
 es Duración total {0} ms · desplaza de lado
@@ -8338,6 +8386,12 @@ es  (aproximado, sin relieve)
 fr  (approximatif, sans relief)
 pt  (aproximado, sem relevo)
 zh （粗略估计，未考虑地形）
+@ Spektrum und Wasserfall, {0} bis {1}
+en Spectrum and waterfall, {0} to {1}
+es Espectro y cascada, de {0} a {1}
+fr Spectre et cascade, de {0} à {1}
+pt Espectro e cascata, de {0} a {1}
+zh 频谱和瀑布图，{0} 至 {1}
 @ Spektrum erscheint, sobald der Empfang läuft
 en The spectrum appears as soon as reception is running
 es El espectro aparece en cuanto se inicia la recepción
@@ -9572,12 +9626,6 @@ es Telegramas por segundo
 fr Trames par seconde
 pt Telegramas por segundo
 zh 每秒报文数
-@ Modus
-en Mode
-es Modo
-fr Mode
-pt Modo
-zh 模式
 @ CRC gültig
 en CRC valid
 es CRC válido
