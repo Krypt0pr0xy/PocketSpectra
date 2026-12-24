@@ -30,11 +30,12 @@ class PocketSpectraApp : Application(), coil.ImageLoaderFactory {
 
 /**
  * Every request the image loader sends, also one a redirect leads to, goes only to an address
- * [app.pocketspectra.sdr.photoUrlOk] accepts (https, a known photo host): one of those hosts cannot
- * send the app on to another host.
+ * [app.pocketspectra.sdr.photoHostOk] accepts (https, a known photo host): one of those hosts cannot
+ * send the app on to another host. Scheme and host are OkHttp's own (parsed already): an address
+ * OkHttp sends but java.net.URI would refuse (a "|" in the query) is not turned away.
  */
 internal val photoHostGuard = okhttp3.Interceptor { chain ->
     val url = chain.request().url
-    if (app.pocketspectra.sdr.photoUrlOk(url.toString()) == null) throw java.io.IOException("Foto: Adresse nicht zugelassen (${url.host})")
+    if (!app.pocketspectra.sdr.photoHostOk(url.scheme, url.host)) throw java.io.IOException("Foto: Adresse nicht zugelassen (${url.host})")
     chain.proceed(chain.request())
 }

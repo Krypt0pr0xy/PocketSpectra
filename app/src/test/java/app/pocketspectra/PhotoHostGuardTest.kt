@@ -36,6 +36,15 @@ class PhotoHostGuardTest {
         assertEquals(2, sent)
     }
 
+    /** An address OkHttp takes but java.net.URI does not (a "|" in the query) is checked by its host, not refused. */
+    @Test fun aQueryJavaNetUriRefusesGoesOut() {
+        val url = "https://t.plnspttrs.net/1/2_280.jpg?v=a|b"
+        assertThrows(java.net.URISyntaxException::class.java) { java.net.URI(url) }
+        assertEquals(200, photoHostGuard.intercept(chain(url)).code)
+        assertThrows(IOException::class.java) { photoHostGuard.intercept(chain("https://evil.example/x.jpg?v=a|b")) }
+        assertEquals(1, sent)
+    }
+
     /** What a redirect from a photo host may name: another host, or the same one without TLS. */
     @Test fun aRedirectElsewhereIsNotFollowed() {
         for (url in listOf("https://evil.example/x.jpg", "http://www.airport-data.com/x.jpg", "https://airport-data.com.evil.example/x.jpg", "http://192.168.1.1/")) {
