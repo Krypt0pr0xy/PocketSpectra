@@ -1,6 +1,7 @@
-// AFC host test: stations that lie beside the tuned frequency must be pulled in (AM, NFM, CW),
-// noise alone must not move the AFC, with the squelch closed, open or switched off, and neither
-// must a strong neighbouring channel; switched off it stays 0.
+// AFC host test: stations that lie beside the tuned frequency must be pulled in (AM, NFM also at
+// a deviation large for the filter, CW), noise alone must not move the AFC, with the squelch
+// closed, open or switched off, and neither must a strong neighbouring channel; switched off it
+// stays 0.
 #include "analog_rx.h"
 #include <algorithm>
 #include <cstdio>
@@ -72,6 +73,38 @@ int main() {
         return std::complex<float>(0.5 * cos(ph), 0.5 * sin(ph));
     });
     CHECK(std::fabs(a - 3000) < 80, "NFM 3000 Hz daneben -> AFC %.0f Hz", a);
+    // NFM with a deviation of 0.4 of the filter width (a steady tone or AFSK, as a data or test
+    // signal sends it): its phase turns so far that it hardly agrees with itself at the AFC's lag;
+    // it is pulled in by its constant envelope
+    struct { int bw; double dev, tone, offHz; const char* name; } wide[] = {{12500, 5000, 1000, 2000, "12,5"}, {6250, 2500, 1000, 800, "6,25"}};
+    for (auto& c : wide) {
+        ph = 0, last = 0;
+        a = run(Demod::NFM, c.bw, 2.0, 0.01f, true, [&](double t, double off) {
+            double dt = t - last;
+            last = t;
+            ph += 2 * PI * (off + c.offHz + c.dev * sin(2 * PI * c.tone * t)) * dt;
+            return std::complex<float>(0.3 * cos(ph), 0.3 * sin(ph));
+        });
+        CHECK(std::fabs(a - c.offHz) < 60, "NFM %.0f Hz Hub im %s-kHz-Filter, %.0f Hz daneben -> AFC %.0f Hz", c.dev, c.name, c.offHz, a);
+    }
+    // continuous 1200 Bd AFSK (1200/2200 Hz), 4 kHz deviation in the 12.5 kHz filter, 1.5 kHz too high
+    {
+        std::mt19937 bits(5);
+        double aph = 0;
+        int bit = 0;
+        long sym = -1;
+        ph = 0, last = 0;
+        a = run(Demod::NFM, 12500, 3.0, 0.01f, true, [&](double t, double off) {
+            double dt = t - last;
+            last = t;
+            long k = (long)(t * 1200);
+            if (k != sym) { sym = k; bit = bits() & 1; }
+            aph += 2 * PI * (bit ? 1200 : 2200) * dt;
+            ph += 2 * PI * (off + 1500 + 4000 * sin(aph)) * dt;
+            return std::complex<float>(0.3 * cos(ph), 0.3 * sin(ph));
+        });
+        CHECK(std::fabs(a - 1500) < 60, "AFSK 1200 Bd, 4 kHz Hub, 1500 Hz daneben -> AFC %.0f Hz", a);
+    }
     // CW: carrier 300 Hz low, keyed on/off
     a = run(Demod::CW, 500, 1.5, 0.01f, true, [&](double t, double off) {
         double key = fmod(t, 0.2) < 0.12 ? 0.3 : 0.0;
@@ -97,7 +130,7 @@ int main() {
     // walk (measured before the fix, 8 kHz filter: 150 Hz RMS after 2 s, 330 Hz after 8 s, up to
     // 580 Hz on the way; 12.5 kHz NFM up to 690 Hz, CW 140 Hz). Three noise seeds per mode and
     // squelch setting; one single step in a narrow filter would be about 20 Hz.
-    struct { Demod d; int bw; const char* name; } modes[] = {{Demod::AM, 8000, "AM 8 kHz"}, {Demod::SAM, 8000, "AM-Sync 8 kHz"}, {Demod::NFM, 12500, "NFM 12,5 kHz"}, {Demod::CW, 500, "CW 500 Hz"}};
+    struct { Demod d; int bw; const char* name; } modes[] = {{Demod::AM, 8000, "AM 8 kHz"}, {Demod::SAM, 8000, "AM-Sync 8 kHz"}, {Demod::NFM, 12500, "NFM 12,5 kHz"}, {Demod::NFM, 6250, "NFM 6,25 kHz"}, {Demod::CW, 500, "CW 500 Hz"}};
     for (auto& mo : modes) {
         for (float sq : {-60.f, -200.f}) {
             peak = 0;

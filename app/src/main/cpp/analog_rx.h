@@ -325,12 +325,12 @@ private:
     std::atomic<float> afcHz_{0};
     cf afcPrev_{0, 0}, afcAcc_{0, 0};
     // the signal test of the AFC: the channel samples against those afcLag_ samples earlier
-    static constexpr float kAfcCoherence = 0.35f, kAfcCoherenceNarrow = 0.5f;
+    static constexpr float kAfcCoherence = 0.35f, kAfcCoherenceNarrow = 0.5f, kAfcEnvelope = 1.5f;
     static constexpr int kAfcMaxLag = 256;
     int afcLag_ = 1, afcRingPos_ = 0;
     std::vector<cf> afcRing_ = std::vector<cf>(kAfcMaxLag);
     cf afcLagAcc_{0, 0};
-    float afcPow_ = 0, afcPeak_ = 0;
+    float afcPow_ = 0, afcPow4_ = 0, afcPeak_ = 0;
     int afcCount_ = 0;
     // sondes: phase steps of the current 50 ms block after and before the channel filter
     std::vector<float> afcSteps_, afcWide_;

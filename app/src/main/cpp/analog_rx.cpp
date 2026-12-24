@@ -120,7 +120,7 @@ void AnalogRx::setOffset(double hz) {
     offsetHz_ = hz;
     afcHz_.store(0);  // new station: start the fine tuning from zero
     afcAcc_ = afcLagAcc_ = {0, 0};
-    afcPow_ = 0;
+    afcPow_ = afcPow4_ = 0;
     afcCount_ = 0;
     afcPeak_ = afcWidePeak_ = afcWidePow_ = 0;
     afcLocked_ = false;
@@ -200,6 +200,13 @@ void AnalogRx::setWfmWidth(int bw) {
 // (measured: 8 kHz 0.05 to 0.15, CW 500 Hz 0.1 to 0.4). The block counts above kAfcCoherence;
 // in the narrow filters, where 50 ms hold few independent samples, above three times that noise
 // value, at most kAfcCoherenceNarrow (a CW signal as strong as the noise in the filter gives 0.5).
+// NFM with a deviation large for the filter (a steady tone or AFSK at 0.3 of the filter width and
+// more) has turned its phase so far at that lag that it no longer agrees with itself (0.05 to
+// 0.35). Its envelope tells instead: FM keeps it constant, noise does not. E|z|^4 / (E|z|^2)^2 is 1
+// for a constant envelope and 2 for noise; an NFM block also counts below kAfcEnvelope (measured
+// over 50 ms: FM at 0.4 of the filter width 1.0 to 1.35, about 1.4 at 6 dB SNR in the channel;
+// noise in the 6.25 to 46 kHz filters 1.74 at the lowest, its spread about 1.35 sqrt(lag / samples),
+// so a narrower filter asks for less: 2 - 8 sqrt(lag / samples)).
 //
 // Sondes (sonde decoders on, NFM): only the frames of the sonde count. Between its frames an RS41
 // switches the carrier off, and an M10 or M20 idles on one of its two tones, 6 kHz beside the
@@ -289,7 +296,9 @@ void AnalogRx::afcUpdate(size_t m) {
     for (size_t i = 0; i < m; i++) {
         afcAcc_ += nar_[i] * std::conj(afcPrev_);
         afcLagAcc_ += nar_[i] * std::conj(afcRing_[afcRingPos_]);
-        afcPow_ += std::norm(nar_[i]);
+        const float p = std::norm(nar_[i]);
+        afcPow_ += p;
+        afcPow4_ += p * p;
         afcPrev_ = nar_[i];
         afcRing_[afcRingPos_] = nar_[i];
         if (++afcRingPos_ >= afcLag_) afcRingPos_ = 0;
@@ -299,7 +308,9 @@ void AnalogRx::afcUpdate(size_t m) {
     const float coherence = std::abs(afcLagAcc_) / (afcPow_ + 1e-20f);
     const float need = std::clamp(3.f * std::sqrt((float)afcLag_ / afcCount_), kAfcCoherence, kAfcCoherenceNarrow);
     afcLagAcc_ = {0, 0};
-    if (coherence > need && sqOpen_.load()) {
+    const float envelope = std::min(kAfcEnvelope, 2.f - 8.f * std::sqrt((float)afcLag_ / afcCount_));
+    const bool fm = demod_ == Demod::NFM && afcPow4_ * afcCount_ < envelope * afcPow_ * afcPow_;
+    if ((coherence > need || fm) && sqOpen_.load()) {
         float err = std::arg(afcAcc_) * kAudioRate / (2 * kPi);
         float limit = demod_ == Demod::CW ? 500.f : bandwidth_ / 2.f;
         float a = std::clamp(afcHz_.load() + 0.25f * err, -limit, limit);
@@ -307,7 +318,7 @@ void AnalogRx::afcUpdate(size_t m) {
         nco_.setFreq(-(offsetHz_ + a), inRate_);
     }
     afcAcc_ = {0, 0};
-    afcPow_ = 0;
+    afcPow_ = afcPow4_ = 0;
     afcCount_ = 0;
 }
 
