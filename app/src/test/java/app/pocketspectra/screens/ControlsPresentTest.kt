@@ -384,7 +384,7 @@ class ControlsPresentTest {
             Radio.setPagerFreq(147_325_000)  // three more known channels within 500 kHz
             Radio.setPagerWide(true)
             start(Function.IDLE, Demod.WFM, 1)
-            click("Pager")
+            decoder("Pager")
             see("G-01", "Mehrere Kanäle gleichzeitig")
             check(compose.onAllNodes(chip).fetchSemanticsNodes().isEmpty()) { "Fokus button shown with several channels" }
             Radio.setPagerWide(false)
