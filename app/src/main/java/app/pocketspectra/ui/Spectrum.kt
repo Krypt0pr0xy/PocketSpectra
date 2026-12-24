@@ -52,10 +52,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.data.bandsIn
+import app.pocketspectra.data.formatFreq
 import app.pocketspectra.sdr.Engine
 import app.pocketspectra.sdr.NativeSdr
 import app.pocketspectra.sdr.Radio
 import java.util.Locale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -230,6 +233,7 @@ fun SpectrumWaterfall(
         // a height chosen with the handle below (SpectrumSizer) wins over the caller's
         (LocalSpectrumHeight.current?.let { Modifier.height(it) } ?: Modifier).then(modifier)
             .testTag(SPECTRUM_TAG)
+            .semantics { contentDescription = tr("Spektrum und Wasserfall, {0} bis {1}", formatFreq(visLo), formatFreq(visHi)) }
             .clip(RoundedCornerShape(Corner.M))
             .background(CanvasBg)
             .pointerInput(Unit) {
@@ -455,7 +459,9 @@ fun SpectrumWaterfall(
 
 /**
  * Spectrum and waterfall of a network display on the analog receiver (TETRA, Tetrapol, P25): 240 kHz
- * around the carrier, as in the pager. While the function runs, a tap tunes to the channel there (a
+ * around the carrier, as in the pager. With [focusable] the "Fokus" button is shown, and in Fokus
+ * only the carrier (the stick then takes 240 kS/s while the function sits on one carrier,
+ * Radio.narrowInput). While the function runs, a tap tunes to the channel there (a
  * tap within one channel width of a carrier takes the carrier's strongest bin first) and
  * a drag moves the carrier along, both in steps of [rasterHz] from the tuned carrier (as the step
  * buttons and the search do) and through the function's own [tune], which
@@ -463,27 +469,40 @@ fun SpectrumWaterfall(
  * at each drag step, so quick steps add up before the screen recomposes.
  */
 @Composable
-fun NetworkSpectrum(active: Boolean, freq: Long, channelHz: Int, rasterHz: Int, current: () -> Long, tune: (Long) -> Unit) {
+fun NetworkSpectrum(active: Boolean, freq: Long, channelHz: Int, rasterHz: Int, current: () -> Long, focusable: Boolean = false, tune: (Long) -> Unit) {
     val a by Radio.analog.collectAsState()
     val span = a.sampleRate.takeIf { it > 0 } ?: NativeSdr.RATE_ANALOG
     // the stick's centre as the function's start stored it; a centre whose band does not hold the
     // carrier (not started yet) is not used, the carrier stands in
     val center = a.center.takeIf { active && it > 0 && abs(freq - it) < span / 2 } ?: freq
-    SpectrumWaterfall(
-        modifier = Modifier.fillMaxWidth().height(130.dp),
-        active = active,
-        centerHz = center,
-        spanHz = span,
-        markerHz = freq,
-        markerWidthHz = channelHz,
-        zoom = 8f,
-        snapToSignal = true,
-        snapHz = rasterHz,
-        snapFromHz = freq,
-        onTap = if (active) tune else null,
-        onDrag = if (active) ({ d -> tune(current() + d) }) else null,
-    )
+    val (zoom, onZoom) = rememberPinchZoom(networkZoom(span, channelHz, false))
+    val focus = focusable && Radio.focus.collectAsState().value
+    Box {
+        SpectrumWaterfall(
+            modifier = Modifier.fillMaxWidth().height(130.dp),
+            active = active,
+            centerHz = center,
+            spanHz = span,
+            markerHz = freq,
+            markerWidthHz = channelHz,
+            zoom = if (focus) networkZoom(span, channelHz, true) else zoom,
+            onZoom = if (focus) null else onZoom,  // Fokus sets its own view
+            snapToSignal = true,
+            snapHz = rasterHz,
+            snapFromHz = freq,
+            onTap = if (active) tune else null,
+            onDrag = if (active) ({ d -> tune(current() + d) }) else null,
+        )
+        if (focusable) FocusChip(Modifier.align(Alignment.TopEnd).padding(6.dp))
+    }
 }
+
+/**
+ * Zoom of a network display's spectrum: in Fokus the carrier ([focusZoom]), otherwise 240 kHz of
+ * the stick's [spanHz] (1.92 MHz: 8; the narrow input of a recording: all of it).
+ */
+internal fun networkZoom(spanHz: Int, channelHz: Int, focus: Boolean): Float =
+    if (focus) focusZoom(spanHz, channelHz) else (spanHz / 240_000f).coerceIn(1f, MAX_ZOOM)
 
 /**
  * Frequency of the strongest spectrum bin within +-[range] Hz of [hz], if it stands at least

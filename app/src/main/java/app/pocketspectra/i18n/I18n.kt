@@ -114,6 +114,26 @@ fun tr(s: String, vararg args: Any?): String {
     return sb.toString()
 }
 
+/**
+ * Whether the count [n] takes the singular in the app language: 1, and in French and Portuguese
+ * also 0 ("0 canal"), as the CLDR plural rules have it. The other languages of the app use the
+ * plural for 0; Chinese has one form, there the two texts of a pair read the same.
+ */
+fun isOne(n: Number): Boolean {
+    val v = n.toLong()
+    return v == 1L || (v == 0L && (I18n.lang == "fr" || I18n.lang == "pt"))
+}
+
+/**
+ * One of a pair of texts by the count [n]: [one] for a single thing, else [many]; both are German
+ * texts marked with N(), and [args] fill their {0}, {1}, … (the count is not added by itself).
+ * Languages inflect more than the noun after a number ("1 canal importado", "3 canales
+ * importados"), so a sentence with a count needs both forms.
+ *
+ *     trCount(n, N("Bild: {0} Zeile"), N("Bild: {0} Zeilen"), n)
+ */
+fun trCount(n: Number, one: String, many: String, vararg args: Any?): String = tr(if (isOne(n)) one else many, *args)
+
 /** Marks a German text for translation where it is stored (lists, enums); tr() is applied when shown. */
 @Suppress("FunctionName")
 fun N(s: String): String = s

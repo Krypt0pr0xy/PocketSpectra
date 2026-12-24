@@ -5,6 +5,11 @@ The German text in the Kotlin code is the key: `tr("Empfang starten")`, with arg
 `N("…")` and translated where they are shown (getter calling `tr`). Equal German words with
 different meanings get a context: `tr("Nachrichten||PTY")`.
 
+A text with a count comes as a pair, because the other languages inflect more than the noun:
+`trCount(n, N("{0} Zeile"), N("{0} Zeilen"), n)` takes the first text for one thing (in French and
+Portuguese also for none) and the second otherwise. Where the German is the same in both, the
+singular gets the context `||Einzahl`. A bare counted noun is `countOf(n, tr("Kanal"), tr("Kanäle"))`.
+
 After adding or changing texts:
 
 1. `python3 -I tools/i18n/number.py app/src/main/java/app/pocketspectra <first new number>`

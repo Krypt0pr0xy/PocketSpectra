@@ -692,8 +692,8 @@ pt  · varredura %.1f s
 zh  · 一轮 %.1f 秒
 #849
 en  · {0} locked
-es  · {0} bloqueadas
-fr  · {0} bloquées
+es  · {0} bloqueados
+fr  · {0} bloqués
 pt  · {0} bloqueados
 zh  · 已屏蔽 {0}
 #850 =

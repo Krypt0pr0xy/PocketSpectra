@@ -1,6 +1,10 @@
 /* config.h.  Generated from config.h.in by configure.  */
 /* config.h.in.  Generated from configure.in by autoheader.  */
 
+/* Apply dynamic range control, as the CMake build of FAAD2 does by default
+   (FAAD_APPLY_DRC); 2.7 always did. */
+#define APPLY_DRC 1
+
 /* Define if you want to use libfaad together with Digital Radio Mondiale
    (DRM) */
 /* #undef DRM */
@@ -97,7 +101,7 @@
 #define PACKAGE_TARNAME ""
 
 /* Define to the version of this package. */
-#define PACKAGE_VERSION ""
+#define PACKAGE_VERSION "2.11.3"
 
 /* Define to 1 if you have the ANSI C header files. */
 #define STDC_HEADERS 1
@@ -106,7 +110,7 @@
 #define TIME_WITH_SYS_TIME 1
 
 /* Version number of package */
-#define VERSION "2.7.0"
+#define VERSION "2.11.3"
 
 /* Define to 1 if your processor stores words with the most significant byte
    first (like Motorola and SPARC, unlike Intel and VAX). */

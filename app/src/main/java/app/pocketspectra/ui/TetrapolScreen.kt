@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
+import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -156,8 +158,8 @@ fun TetrapolScreen() {
                     val s = (p.elapsedMs + 500) / 1000
                     val inSync = carriers.count { it.state != CarrierState.NO_SYNC }
                     Text(
-                        if (p.skipped > 0) tr("{0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync", p.windows, p.skipped, s, inSync)
-                        else tr("{0} Fenster in {1} s, davon {2} Träger in Sync", p.windows, s, inSync),
+                        if (p.skipped > 0) trCount(inSync, N("{0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync||Einzahl"), N("{0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync"), p.windows, p.skipped, s, inSync)
+                        else trCount(inSync, N("{0} Fenster in {1} s, davon {2} Träger in Sync||Einzahl"), N("{0} Fenster in {1} s, davon {2} Träger in Sync"), p.windows, s, inSync),
                         color = TextDim, fontSize = Type.Hint,
                     )
                 }
@@ -357,5 +359,5 @@ fun TetrapolSpectrum() {
     val active = Radio.function.collectAsState().value == Function.TETRAPOL
     val freq by Radio.tetrapolFreq.collectAsState()
     val raster by Radio.tetrapolRaster.collectAsState()
-    NetworkSpectrum(active, freq, 12_500, raster, { Radio.tetrapolFreq.value }) { Radio.setTetrapolFreq(it) }
+    NetworkSpectrum(active, freq, 12_500, raster, { Radio.tetrapolFreq.value }, focusable = true) { Radio.setTetrapolFreq(it) }
 }

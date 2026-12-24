@@ -174,6 +174,49 @@ int main(int argc, char** argv) {
         Heard h = hear(fmIq(c4fm(symbols(kCall, 2, 8, true, false), kFs, 900, 0, 0.05, 1.5), 0, 0.02f, rng));
         CHECK(h.ev.size() >= 2 && h.ev.back().kind == YsfDecoder::Event::End && isCall(h.ev.back()), "Sender ohne Terminator (nur Träger danach): Ende nach 0,5 s ohne Rahmen");
     }
+    // a retune in a call onto a channel where another call runs (Voice FR: no callsigns until its
+    // terminator). Another channel (half the 12.5 kHz spacing or more): the call ends there and the
+    // frames that follow are a call of their own, without the old callsigns. Fine tuning: it goes on.
+    for (int move : {12500, -6250, 6249, -300}) {
+        const bool far = std::abs(move) >= 6250;
+        const YsfTx::Call b{"CQCQCQ    ", "DL1BBB    ", "DB0BBB    ", "DB0CCC    "};
+        std::vector<int> sym = symbols(kCall, 3, 6, true, false), sb = symbols(b, 3, 10, false, true);
+        sym.insert(sym.end(), sb.begin(), sb.end());
+        const size_t at = 2400 + 7 * 4800 + 7200;  // discriminator samples: lead, header + 6 frames, 1.5 frames of the second call
+        YsfDecoder dec;
+        dec.retuned(433000000);
+        std::vector<YsfDecoder::Event> ev;
+        size_t fed = 0, evBefore = 0, evAt = 0;
+        bool done = false;
+        receive(fmIq(c4fm(sym, kFs), 0, 0.02f, rng), kBw, [&](const float* x, size_t n) {
+            for (size_t i = 0; i < n; i++, fed++) {
+                if (fed == at) {
+                    for (auto& e : dec.poll()) ev.push_back(e);
+                    evBefore = ev.size();
+                    dec.retuned(433000000 + move);
+                    for (auto& e : dec.poll()) ev.push_back(e);
+                    evAt = ev.size() - evBefore;
+                    done = true;
+                }
+                dec.feed(x + i, 1);
+            }
+        }, [&] { for (auto& e : dec.poll()) ev.push_back(e); });
+        int starts = 0, ends = 0;
+        bool oldAfter = false;
+        for (size_t i = 0; i < ev.size(); i++) {
+            starts += ev[i].kind == YsfDecoder::Event::Start;
+            ends += ev[i].kind == YsfDecoder::Event::End;
+            if (i > evBefore) oldAfter |= ev[i].src == "N0CALL    " || ev[i].down == "DB0XYZ    ";
+        }
+        const bool before = evBefore == 1 && ev[0].kind == YsfDecoder::Event::Start && isCall(ev[0]);
+        const bool last = !ev.empty() && ev.back().kind == YsfDecoder::Event::End && ev.back().src == "DL1BBB    ";
+        if (far)
+            CHECK(done && before && evAt == 1 && ev[evBefore].kind == YsfDecoder::Event::End && isCall(ev[evBefore]) && starts == 2 && ends == 2 && !oldAfter && last,
+                  "Kanalwechsel im Gespräch (%d Hz): Ende beim Umstimmen (%zu Ereignis), danach ein eigenes Gespräch ohne die alten Rufzeichen (%d Beginn, %d Ende)", move, evAt, starts, ends);
+        else
+            CHECK(done && before && evAt == 0 && starts == 1 && ends == 1 && last, "Feinabstimmung im Gespräch (%d Hz): kein Ereignis beim Umstimmen (%zu), das Gespräch läuft weiter (%d Beginn, %d Ende)",
+                  move, evAt, starts, ends);
+    }
     for (double ferr : {-1500.0, -1000.0, -500.0, 500.0, 1000.0, 1500.0}) {
         Heard h = hear(fmIq(c4fm(symbols(kCall, 2, 16, false), kFs), ferr, 0.05f, rng));
         const auto* end = h.last(YsfDecoder::Event::End);

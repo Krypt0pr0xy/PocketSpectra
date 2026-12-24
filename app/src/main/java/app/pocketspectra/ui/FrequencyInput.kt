@@ -40,6 +40,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -64,6 +71,12 @@ fun FrequencyDisplay(freqHz: Long, onDelta: (Long) -> Unit, onTap: () -> Unit, c
         FrequencyDigits(freqHz, onDelta, onTap, big, small, unit)
     }
 }
+
+/** The readout as it is read out: "100,300 MHz", with the Hz digits only when they are not zero. */
+internal fun readoutText(freqHz: Long): String = app.pocketspectra.data.formatMhz(freqHz, if (freqHz % 1_000 == 0L) 3 else 6)
+
+/** The digit swipes offered to a screen reader as actions: name and size of the step in Hz. */
+private val READOUT_STEPS = listOf("1 MHz" to 1_000_000L, "100 kHz" to 100_000L, "10 kHz" to 10_000L, "1 kHz" to 1_000L)
 
 /** Draws the digits; each one reacts to vertical swipes by changing its own decimal place. */
 @Composable
@@ -102,7 +115,21 @@ private fun FrequencyDigits(freqHz: Long, onDelta: (Long) -> Unit, onTap: () -> 
 
     Row(
         verticalAlignment = Alignment.Bottom,
-        modifier = Modifier.pointerInput(Unit) { detectTapGestures { onTap() } },
+        // For a screen reader the readout is one button: it says the frequency instead of single
+        // digits, a double tap opens the keypad, and the swipes on the digits are in its actions menu.
+        modifier = Modifier
+            .pointerInput(Unit) { detectTapGestures { onTap() } }
+            .clearAndSetSemantics {
+                contentDescription = readoutText(freqHz)
+                role = Role.Button
+                onClick(label = tr("Frequenz eingeben")) { onTap(); true }
+                customActions = READOUT_STEPS.flatMap { (name, hz) ->
+                    listOf(
+                        CustomAccessibilityAction(tr("{0} höher", name)) { curDelta(hz); true },
+                        CustomAccessibilityAction(tr("{0} tiefer", name)) { curDelta(-hz); true },
+                    )
+                }
+            },
     ) {
         mhz.forEachIndexed { i, c ->
             var place = 1_000_000L

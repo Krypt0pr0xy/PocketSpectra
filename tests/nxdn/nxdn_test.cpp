@@ -611,24 +611,45 @@ static void decodeTest() {
               "%s Steuerkanal: Standort %s, Kategorie %d, System %u, Standort %u, RAN %d, %d mal, %lld geprüfte Rahmen, keine Rufe",
               baud == 4800 ? "NXDN96 (invertiert)" : "NXDN48", got ? "ja" : "nein", st.category, st.system, st.site, st.ran, st.sightings, (long long)d.syncs());
     }
-    // a call cut off by retuning: its end is told, the next channel's call has nothing of it
-    {
+    // a call cut off by retuning to another channel (half the spacing or more away: 3.125 kHz for
+    // NXDN48, 6.25 kHz for NXDN96): its end is told, the next channel's call has nothing of it.
+    // Fine tuning (less) keeps the call: what follows is taken as the same call going on.
+    // (the cases added to the first one leave the random generator as they found it: the checks
+    // that follow keep their signals)
+    struct Retune { int baud; bool far; };
+    auto keep = rng;
+    for (const Retune& c : {Retune{2400, true}, Retune{2400, false}, Retune{4800, true}, Retune{4800, false}}) {
+        const int baud = c.baud;
+        const bool far = c.far;
+        const int move = (baud == 4800 ? 6250 : 3125) - (far ? 0 : 1);
         nxdntx::Call a, b;
         a.src = 1111; a.dst = 11; a.ran = 3; a.release = false;
         b.src = 2222; b.dst = 22; b.ran = 4; b.header = false;
         std::vector<Frame> sent;
-        auto sa = withGaps(nxdntx::call(a, false, rng, sent), 200, 0);
-        auto sb = withGaps(nxdntx::call(b, false, rng, sent), 0, 2400);
+        auto sa = withGaps(nxdntx::call(a, baud == 4800, rng, sent), 200, 0);
+        auto sb = withGaps(nxdntx::call(b, baud == 4800, rng, sent), 0, baud);
         NxdnDecoder d;
+        d.setRate(baud);
+        d.retuned(446100000);
         Heard ha, hb;
-        listen(d, discriminator(sa, 2400, 0.003f), ha);
-        d.retuned();
-        listen(d, discriminator(sb, 2400, 0.003f), hb);
-        const bool endA = !hb.ev.empty() && hb.ev.front().kind == NxdnDecoder::Event::VoiceEnd && hb.ev.front().src == 1111;
-        bool clean = true;
-        for (size_t i = endA ? 1 : 0; i < hb.ev.size(); i++) clean &= (hb.ev[i].src == 0 || hb.ev[i].src == 2222) && (hb.ev[i].ran == -1 || hb.ev[i].ran == 4);
-        CHECK(endA && clean && sum(hb.ev).src == 2222, "Kanalwechsel mitten im Gespräch: Ende gemeldet, danach nur Nummer und RAN des neuen Kanals");
+        listen(d, discriminator(sa, baud, 0.003f), ha);
+        d.retuned(446100000 - move);
+        hb.ev = d.poll();
+        const size_t atRetune = hb.ev.size();
+        listen(d, discriminator(sb, baud, 0.003f), hb);
+        if (baud == 2400 && far) keep = rng;
+        if (far) {
+            const bool endA = !hb.ev.empty() && hb.ev.front().kind == NxdnDecoder::Event::VoiceEnd && hb.ev.front().src == 1111;
+            bool clean = true;
+            for (size_t i = endA ? 1 : 0; i < hb.ev.size(); i++) clean &= (hb.ev[i].src == 0 || hb.ev[i].src == 2222) && (hb.ev[i].ran == -1 || hb.ev[i].ran == 4);
+            CHECK(endA && clean && sum(hb.ev).src == 2222, "%s, Kanalwechsel mitten im Gespräch (%d Hz): Ende gemeldet, danach nur Nummer und RAN des neuen Kanals",
+                  baud == 4800 ? "NXDN96" : "NXDN48", move);
+        } else {
+            CHECK(sum(ha.ev).calls == 1 && !sum(ha.ev).ended && atRetune == 0, "%s, Feinabstimmung mitten im Gespräch (%d Hz): kein Ende beim Umstimmen (%zu Ereignisse)",
+                  baud == 4800 ? "NXDN96" : "NXDN48", move, atRetune);
+        }
     }
+    rng = keep;
 }
 
 // Other signals, 60 s each, into both decoders: noise, random 4FSK at both rates, a two-level 4800

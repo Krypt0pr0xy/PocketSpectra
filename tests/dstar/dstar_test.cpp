@@ -281,6 +281,49 @@ int main(int argc, char** argv) {
         Heard h = hear(fmIq(dev, 0, 0.02f, rng));
         CHECK(h.ev.size() == 2 && h.ev[1].kind == DstarDecoder::Event::End && isHdr(h.ev[1]), "Sender ohne Endmuster (nur Träger danach): Ende nach zwei fehlenden Daten-Syncs");
     }
+    // a retune in a call onto a channel where another transmission runs (bit clock and superframes
+    // in step: the worst case, nothing is missing). Another channel (half the 12.5 kHz spacing or
+    // more): the call ends there, what follows is a call of its own without the old header. Fine
+    // tuning: it goes on.
+    for (int move : {12500, -6250, 6249, -300}) {
+        const bool far = std::abs(move) >= 6250;
+        std::vector<uint8_t> bits = transmission(kHdr, {}, 2, true, false), b = transmission(kHdr, {}, 4, false, true);
+        bits.insert(bits.end(), b.begin(), b.end());
+        const size_t at = 2400 + (64 + 15 + 660 + 2 * 2016 + 1000) * 10;  // discriminator samples: lead, the first call, 1000 bits of the second
+        DstarDecoder dec;
+        dec.retuned(433000000);
+        std::vector<DstarDecoder::Event> ev;
+        size_t fed = 0, evBefore = 0, evAt = 0;
+        bool done = false;
+        receive(fmIq(gmsk(bits, kFs), 0, 0.02f, rng), kBw, [&](const float* x, size_t n) {
+            for (size_t i = 0; i < n; i++, fed++) {
+                if (fed == at) {
+                    for (auto& e : dec.poll()) ev.push_back(e);
+                    evBefore = ev.size();
+                    dec.retuned(433000000 + move);
+                    for (auto& e : dec.poll()) ev.push_back(e);
+                    evAt = ev.size() - evBefore;
+                    done = true;
+                }
+                dec.feed(x + i, 1);
+            }
+        }, [&] { for (auto& e : dec.poll()) ev.push_back(e); });
+        int starts = 0, ends = 0;
+        bool oldAfter = false;
+        for (size_t i = 0; i < ev.size(); i++) {
+            starts += ev[i].kind == DstarDecoder::Event::Start;
+            ends += ev[i].kind == DstarDecoder::Event::End;
+            if (i > evBefore) oldAfter |= ev[i].header;
+        }
+        const bool before = evBefore == 1 && ev[0].kind == DstarDecoder::Event::Start && isHdr(ev[0]);
+        const bool last = !ev.empty() && ev.back().kind == DstarDecoder::Event::End;
+        if (far)
+            CHECK(done && before && evAt == 1 && ev[evBefore].kind == DstarDecoder::Event::End && isHdr(ev[evBefore]) && starts == 2 && ends == 2 && !oldAfter && last,
+                  "Kanalwechsel im Gespräch (%d Hz): Ende beim Umstimmen (%zu Ereignis), danach ein eigenes Gespräch ohne den alten Kopf (%d Beginn, %d Ende)", move, evAt, starts, ends);
+        else
+            CHECK(done && before && evAt == 0 && starts == 1 && ends == 1 && last && isHdr(ev.back()),
+                  "Feinabstimmung im Gespräch (%d Hz): kein Ereignis beim Umstimmen (%zu), das Gespräch läuft weiter (%d Beginn, %d Ende)", move, evAt, starts, ends);
+    }
     // frequency offset, inverted polarity, the Gaussian filter of MMDVM's transmitter, clock error
     for (double ferr : {-1000.0, -500.0, 500.0, 1000.0}) {
         Heard h = hear(fmIq(gmsk(transmission(kHdr, blocks, 8), kFs), ferr, 0.05f, rng));

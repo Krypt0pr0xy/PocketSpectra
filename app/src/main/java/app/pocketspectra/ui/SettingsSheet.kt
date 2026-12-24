@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
+import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
 
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
@@ -439,12 +441,10 @@ private fun spurText(auto: Int?, removed: Int): String {
     val head = when (auto) {
         null -> null
         0 -> tr("Keine Störlinien erkannt.")
-        1 -> tr("1 Störlinie erkannt")
-        else -> tr("{0} Störlinien erkannt", auto)
+        else -> trCount(auto, N("{0} Störlinie erkannt"), N("{0} Störlinien erkannt"), auto)
     }
     val tail = when {
-        removed == 1 -> tr("1 Kerbe filtert gerade eine Störlinie heraus")
-        removed > 1 -> tr("{0} Kerben filtern gerade Störlinien heraus", removed)
+        removed >= 1 -> trCount(removed, N("{0} Kerbe filtert gerade eine Störlinie heraus"), N("{0} Kerben filtern gerade Störlinien heraus"), removed)
         else -> null
     }
     return listOfNotNull(head, tail).joinToString("\n")

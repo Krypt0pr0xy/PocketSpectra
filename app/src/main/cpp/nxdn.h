@@ -75,8 +75,11 @@ public:
     void reset();
     // Host test: go on as if this many samples had passed since reset()
     void skipForTest(int64_t samples) { head_ += samples; }
-    // Another channel: a running call ends (VoiceEnd), the site is forgotten. Not during feed().
-    void retuned();
+    // The receiver is tuned to hz now. Another channel (half the spacing or more, 6.25 kHz for
+    // NXDN48 and 12.5 kHz for NXDN96, from the frequency this was last taken as a new channel at):
+    // a running call ends (VoiceEnd), the site is forgotten. A smaller move is fine tuning: nothing
+    // changes. Not during feed().
+    void retuned(int64_t hz);
     void setVoiceSink(VoiceSink s) { sink_ = std::move(s); }
     // discriminator samples at 48 kHz
     void feed(const float* x, size_t n);
@@ -174,5 +177,6 @@ private:
     std::atomic<int64_t> syncs_{0};
     Site site_;          // guarded by mtx_
     bool siteFresh_ = false;
+    int64_t tunedHz_ = 0;   // receive thread: where the channel was last taken as new (retuned())
     int64_t siteFrom_ = 0;  // receive thread: CACs of frames before this sample do not count (retuned())
 };

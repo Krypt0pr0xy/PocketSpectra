@@ -32,8 +32,11 @@ public:
     // Host test: go on as if this many samples had passed since reset() (sample positions are 64-bit:
     // a 32-bit count would wrap after 12 h 25 min at 48 kHz).
     void skipForTest(int64_t samples) { head_ += samples; }
-    // Another channel: a call being received ends here (VoiceEnd), nothing of it carries over.
-    void retuned();
+    // The receiver is tuned to hz now. Another channel (half the 6.25 kHz spacing or more from the
+    // frequency this was last taken as a new channel at): a call being received ends here
+    // (VoiceEnd), nothing of it carries over. A smaller move is fine tuning: nothing changes.
+    void retuned(int64_t hz);
+    static constexpr int kChannelHz = 6250;
     void setVoiceSink(VoiceSink s) { sink_ = std::move(s); }
     void feed(const float* x, size_t n);
     // call events since the last call (thread-safe)
@@ -83,6 +86,7 @@ private:
     std::vector<float> hist_;  // the discriminator after it
     float avg_[kAvg] = {};
     double avgSum_ = 0;
+    int64_t tunedHz_ = 0;  // receive thread: where the channel was last taken as new (retuned())
     int64_t head_ = 0;  // samples since reset(); positions are 64-bit, the history is indexed with a mask
     float dc_ = 0, level_ = 1, mu_ = 0;
     int64_t syncEnd_ = 0;

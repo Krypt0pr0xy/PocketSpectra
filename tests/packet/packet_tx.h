@@ -113,16 +113,18 @@ inline void transmit(std::vector<uint8_t>& iq, const std::vector<int>& lineBits,
     for (size_t i = 0; i < (size_t)(gap * c.fs); i++) put(0, 0);
     const double spb = c.fs / c.baud;
     size_t ns = (size_t)(lineBits.size() * spb);
-    // Gaussian low-pass on the NRZ signal (BT 0.5), computed every 8th sample
+    // Gaussian low-pass on the NRZ signal (BT 0.5), computed every 25th of a bit (every 8th sample
+    // at 1.92 MS/s, every sample at 240 kS/s)
+    const int st = std::max(1, (int)(spb / 25));
     int half = (int)(1.5 * spb);
     std::vector<float> g(2 * half + 1);
     double sigma = sqrt(log(2.0)) / (2 * M_PI * 0.5) * spb, gs = 0;
-    for (int i = -half; i <= half; i += 8) gs += g[i + half] = (float)exp(-i * i / (2 * sigma * sigma));
+    for (int i = -half; i <= half; i += st) gs += g[i + half] = (float)exp(-i * i / (2 * sigma * sigma));
     double ph = 0, s = 0;
     for (size_t i = 0; i < ns; i++) {
-        if (i % 8 == 0) {
+        if (i % st == 0) {
             s = 0;
-            for (int k = -half; k <= half; k += 8) {
+            for (int k = -half; k <= half; k += st) {
                 long j = (long)i + k;
                 int bit = j < 0 ? lineBits.front() : lineBits[std::min((size_t)(j / spb), lineBits.size() - 1)];
                 s += (bit ? 1 : -1) * g[k + half];
