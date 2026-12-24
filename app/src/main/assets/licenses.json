@@ -121,7 +121,7 @@
     {
       "id": "faad2",
       "name": "FAAD2 (AAC decoder, in welle.io)",
-      "version": "2.7",
+      "version": "2.11.3",
       "url": "https://github.com/knik0/faad2",
       "kind": "app",
       "path": "third_party/welle.io/src/libs/faad2",
@@ -135,13 +135,13 @@
     {
       "id": "mpg123",
       "name": "libmpg123 (MPEG audio decoder, in welle.io)",
-      "version": "1.25.10",
+      "version": "1.34.1",
       "url": "https://www.mpg123.de",
       "kind": "app",
       "path": "third_party/welle.io/src/libs/mpg123",
       "license": "LGPL-2.1-only AND MirOS",
       "copyright": [
-        "Copyright (c) 1995-2013 by Michael Hipp and others, free software under the terms of the LGPL v2.1",
+        "Copyright (c) 1995-2020 by Michael Hipp and others, free software under the terms of the LGPL v2.1",
         "Copyright (c) 2008 Thorsten Glaser <tg@mirbsd.org> (icy2utf8.c, MirOS licence)"
       ],
       "noticeFile": "notices/mpg123.txt"

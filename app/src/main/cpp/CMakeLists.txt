@@ -61,15 +61,20 @@ target_link_libraries(hackrf usb1)
 # ---------------------------------------------------------------- welle.io DAB backend
 set(W ${TP}/welle.io/src)
 file(GLOB MPG123_SRC
-    ${W}/libs/mpg123/compat.c ${W}/libs/mpg123/compat_str.c ${W}/libs/mpg123/parse.c
-    ${W}/libs/mpg123/frame.c ${W}/libs/mpg123/format.c ${W}/libs/mpg123/dct64.c
-    ${W}/libs/mpg123/equalizer.c ${W}/libs/mpg123/id3.c ${W}/libs/mpg123/icy.c
-    ${W}/libs/mpg123/icy2utf8.c ${W}/libs/mpg123/optimize.c ${W}/libs/mpg123/readers.c
-    ${W}/libs/mpg123/tabinit.c ${W}/libs/mpg123/libmpg123.c ${W}/libs/mpg123/index.c
-    ${W}/libs/mpg123/layer1.c ${W}/libs/mpg123/layer2.c ${W}/libs/mpg123/layer3.c
-    ${W}/libs/mpg123/dither.c ${W}/libs/mpg123/feature.c ${W}/libs/mpg123/synth.c
-    ${W}/libs/mpg123/synth_real.c ${W}/libs/mpg123/ntom.c ${W}/libs/mpg123/synth_8bit.c
-    ${W}/libs/mpg123/synth_s32.c ${W}/libs/mpg123/stringbuf.c)
+    ${W}/libs/mpg123/compat/compat.c ${W}/libs/mpg123/compat/compat_str.c
+    ${W}/libs/mpg123/libmpg123/parse.c ${W}/libs/mpg123/libmpg123/frame.c
+    ${W}/libs/mpg123/libmpg123/format.c ${W}/libs/mpg123/libmpg123/dct64.c
+    ${W}/libs/mpg123/libmpg123/equalizer.c ${W}/libs/mpg123/libmpg123/id3.c
+    ${W}/libs/mpg123/libmpg123/icy.c ${W}/libs/mpg123/libmpg123/icy2utf8.c
+    ${W}/libs/mpg123/libmpg123/optimize.c ${W}/libs/mpg123/libmpg123/readers.c
+    ${W}/libs/mpg123/libmpg123/tabinit.c ${W}/libs/mpg123/libmpg123/libmpg123.c
+    ${W}/libs/mpg123/libmpg123/lfs_wrap.c ${W}/libs/mpg123/libmpg123/index.c
+    ${W}/libs/mpg123/libmpg123/layer1.c ${W}/libs/mpg123/libmpg123/layer2.c
+    ${W}/libs/mpg123/libmpg123/layer3.c ${W}/libs/mpg123/libmpg123/dither.c
+    ${W}/libs/mpg123/libmpg123/feature.c ${W}/libs/mpg123/libmpg123/synth.c
+    ${W}/libs/mpg123/libmpg123/synth_real.c ${W}/libs/mpg123/libmpg123/ntom.c
+    ${W}/libs/mpg123/libmpg123/synth_8bit.c ${W}/libs/mpg123/libmpg123/synth_s32.c
+    ${W}/libs/mpg123/libmpg123/stringbuf.c)
 file(GLOB FAAD_SRC ${W}/libs/faad2/libfaad/*.c)
 add_library(welle STATIC
     ${W}/backend/dab-audio.cpp ${W}/backend/decoder_adapter.cpp ${W}/backend/dab_decoder.cpp
@@ -87,7 +92,7 @@ add_library(welle STATIC
     ${MPG123_SRC} ${FAAD_SRC})
 target_include_directories(welle PUBLIC
     ${W} ${W}/backend ${W}/various ${W}/input ${W}/libs/fec ${W}/libs/kiss_fft
-    PRIVATE ${W}/libs/mpg123 ${W}/libs/faad2 ${W}/libs/faad2/include ${W}/libs/faad2/libfaad
+    PRIVATE ${W}/libs/mpg123 ${W}/libs/mpg123/include ${W}/libs/faad2 ${W}/libs/faad2/include ${W}/libs/faad2/libfaad
     ${W}/libs/faad2/libfaad/codebook)
 target_compile_definitions(welle PUBLIC KISSFFT DABLIN_AAC_FAAD2 PRIVATE OPT_GENERIC HAVE_CONFIG_H)
 target_compile_options(welle PRIVATE -w)

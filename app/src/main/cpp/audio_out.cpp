@@ -2,9 +2,19 @@
 // Audio output for analog radio and DAB+, see audio_out.h.
 #include "audio_out.h"
 #include "recorder.h"
+#include <chrono>
 #include <thread>
 
-AudioOut::~AudioOut() { stop(); }
+// After a stream error open() is tried this often, with this pause in between: while the route
+// changes (headphones, Bluetooth) or the sound server restarts, the first tries may be refused.
+static const int kReopenTries = 5, kReopenPauseMs = 300;
+
+AudioOut::~AudioOut() {
+    stop();
+    // a reopen thread still holds this object: stop() has ended its pause, wait until it is gone
+    std::unique_lock<std::mutex> l(mtx_);
+    reopenCv_.wait(l, [this] { return reopeners_.load() == 0; });
+}
 
 // Opens a stream at the given rate (no-op if already running at that rate).
 bool AudioOut::start(int sampleRate) {
@@ -18,13 +28,16 @@ bool AudioOut::start(int sampleRate) {
     highFrames_ = sampleRate * (ms + 200) / 1000;    // above: drop frames (USB: 350 ms)
     ring_.resize((size_t)sampleRate * 2 /*ch*/ * (ms + 450) / 1000);  // USB: 600 ms
     prebuffering_ = true;
-    return open();
+    const bool ok = open();
+    reopenCv_.notify_all();
+    return ok;
 }
 
 void AudioOut::stop() {
     std::lock_guard<std::mutex> l(mtx_);
     close();
     rate_ = 0;
+    reopenCv_.notify_all();
 }
 
 // Shared, power-saving media stream; AAudio pulls samples via dataCb().
@@ -50,7 +63,13 @@ bool AudioOut::open() {
     }
     int actual = AAudioStream_getSampleRate(stream_);
     if (actual != rate_) LOGW("AAudio rate %d != requested %d (resampled by system)", actual, rate_.load());
-    AAudioStream_requestStart(stream_);
+    r = AAudioStream_requestStart(stream_);
+    if (r != AAUDIO_OK) {  // opened but not running: the same as not opened
+        LOGE("AAudio start failed: %s", AAudio_convertResultToText(r));
+        AAudioStream_close(stream_);
+        stream_ = nullptr;
+        return false;
+    }
     return true;
 }
 
@@ -120,14 +139,35 @@ aaudio_data_callback_result_t AudioOut::dataCb(AAudioStream*, void* user, void* 
     return AAUDIO_CALLBACK_RESULT_CONTINUE;
 }
 
-void AudioOut::errorCb(AAudioStream*, void* user, aaudio_result_t err) {
+void AudioOut::errorCb(AAudioStream* failed, void* user, aaudio_result_t err) {
     // e.g. headphones plugged/unplugged: the stream must be reopened from another thread
     auto* self = static_cast<AudioOut*>(user);
     LOGW("AAudio error %s, reopening", AAudio_convertResultToText(err));
-    std::thread([self]() {
-        std::lock_guard<std::mutex> l(self->mtx_);
-        if (!self->rate_) return;
-        self->close();
-        self->open();
-    }).detach();
+    self->reopeners_++;
+    std::thread([self, failed]() { self->reopen(failed); }).detach();
+}
+
+// Runs on its own thread after an error of the stream "failed". An open() that is refused is
+// repeated after a pause, as long as the output is still wanted (rate_) and nobody else has opened
+// it; the lock is free during the pause, so start() and stop() do not wait for it.
+void AudioOut::reopen(AAudioStream* failed) {
+    std::unique_lock<std::mutex> l(mtx_);
+    // not the current stream any more: start(), stop() or an earlier error has dealt with it
+    if (rate_ && stream_ == failed) {
+        close();
+        for (int n = 1;; n++) {
+            // what was buffered before the error is old by now: the new stream starts empty and
+            // prebuffers, as after a start
+            flushReq_.store(true);
+            if (open()) break;
+            if (n == kReopenTries) {
+                LOGE("AAudio: no output after %d tries, silent until the next start", n);
+                break;
+            }
+            reopenCv_.wait_for(l, std::chrono::milliseconds(kReopenPauseMs), [this] { return !rate_ || stream_; });
+            if (!rate_ || stream_) break;
+        }
+    }
+    reopeners_--;
+    reopenCv_.notify_all();
 }
