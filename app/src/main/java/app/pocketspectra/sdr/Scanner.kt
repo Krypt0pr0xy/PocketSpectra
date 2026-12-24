@@ -563,6 +563,8 @@ class Scanner(private val scope: CoroutineScope) {
         val (listed, beside) = ext?.hit(ch) ?: (ch to 0)
         recordHit(listed, threshold, offsetHz = beside)
         if (ext?.stopOnHit == true) return ListenResult(Outcome.FOUND)
+        // the channel first, then the signal: whoever sees [signal] finds the channel it is on
+        _state.update { it.copy(current = ch) }
         signal = true
         var lastActive = System.currentTimeMillis()
         var unmodSince = 0L
