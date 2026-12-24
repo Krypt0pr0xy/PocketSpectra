@@ -42,7 +42,7 @@ data class Ship(
     val levelDb: Float = 0f,
     val distanceKm: Double? = null,
 ) {
-    /** Vessel, base station (type 4), aid to navigation (type 21), search-and-rescue aircraft (MMSI 111…). */
+    /** Vessel, base station (type 4), aid to navigation (type 21), search-and-rescue aircraft (type 9 or MMSI 111…). */
     enum class Kind { SHIP, BASE, AID, SAR }
 
     val label get() = name?.takeIf { it.isNotBlank() } ?: callsign?.takeIf { it.isNotBlank() } ?: mmsi.toString()
@@ -107,7 +107,7 @@ object AisParser {
     private fun cog(v: Long) = if (v >= 3600) null else v / 10.0
     private fun hdg(v: Long) = if (v >= 360) null else v.toInt()
 
-    /** Decodes position reports (1-3, 18, 19, 27 long range), base station (4), static data (5, 24) and AtoN (21). */
+    /** Decodes position reports (1-3, 18, 19, 27 long range), base station (4), static data (5, 24), SAR aircraft (9) and AtoN (21). */
     fun parse(bytes: ByteArray): AisMessage? {
         if (bytes.size < 5) return null
         val b = Bits(bytes)
@@ -120,8 +120,10 @@ object AisParser {
             )
             4 -> if (b.size < 134) null else AisMessage(type, mmsi, lat = lat(b.s(107, 27)), lon = lon(b.s(79, 28)))
             5 -> if (b.size < 420) null else {
+                // hour 24 and minute 60 mean "not available": then the day alone
+                val timed = b.u(283, 5) < 24 && b.u(288, 6) < 60
                 val eta = String.format(
-                    app.pocketspectra.i18n.I18n.locale, "%02d.%02d. %02d:%02d",
+                    app.pocketspectra.i18n.I18n.locale, if (timed) "%02d.%02d. %02d:%02d" else "%02d.%02d.",
                     b.u(278, 5), b.u(274, 4), b.u(283, 5), b.u(288, 6),
                 ).takeIf { b.u(274, 4) in 1..12 && b.u(278, 5) in 1..31 }
                 AisMessage(
@@ -131,6 +133,11 @@ object AisParser {
                     draughtM = (b.u(294, 8) / 10.0).takeIf { it > 0 }, destination = b.text(302, 20),
                 )
             }
+            // search-and-rescue aircraft: speed in whole knots (1023 = not available), no heading
+            9 -> if (b.size < 128) null else AisMessage(
+                type, mmsi, lat = lat(b.s(89, 27)), lon = lon(b.s(61, 28)), sogKn = b.u(50, 10).toDouble().takeIf { it < 1023 },
+                cogDeg = cog(b.u(116, 12)),
+            )
             18 -> if (b.size < 133) null else AisMessage(
                 type, mmsi, lat = lat(b.s(85, 27)), lon = lon(b.s(57, 28)), sogKn = sog(b.u(46, 10)),
                 cogDeg = cog(b.u(112, 12)), headingDeg = hdg(b.u(124, 9)),
@@ -194,7 +201,7 @@ object AisParser {
         6 -> tr("auf Grund gelaufen")
         7 -> tr("beim Fischen")
         8 -> tr("segelnd")
-        14 -> "NOTFALL (AIS-SART)"
+        14 -> tr("NOTFALL (AIS-SART)")
         else -> null
     }
 
@@ -217,7 +224,7 @@ object AisParser {
             203 -> tr("Österreich"); 269 -> tr("Schweiz"); 270 -> tr("Tschechien"); 236 -> tr("Gibraltar")
             636 -> tr("Liberia"); 538 -> tr("Marshallinseln"); in 351..357, in 370..373 -> tr("Panama"); 477 -> tr("Hongkong")
             in 563..566 -> tr("Singapur"); 308, 309, 311 -> tr("Bahamas"); 305 -> tr("Antigua und Barbuda"); 314 -> tr("Barbados")
-            in 412..414 -> tr("China"); 431, 432 -> tr("Japan"); 440, 441 -> tr("Südkorea"); in 338..369 -> "USA"; 316 -> tr("Kanada")
+            in 412..414 -> tr("China"); 431, 432 -> tr("Japan"); 440, 441 -> tr("Südkorea"); 303, 338, in 366..369 -> "USA"; 316 -> tr("Kanada")
             else -> null
         }
     }
@@ -293,7 +300,7 @@ class AisRunner(private val scope: CoroutineScope) {
         val kind = when {
             m.type == 4 -> Ship.Kind.BASE
             m.type == 21 -> Ship.Kind.AID
-            m.mmsi.toString().startsWith("111") -> Ship.Kind.SAR
+            m.type == 9 || m.mmsi.toString().startsWith("111") -> Ship.Kind.SAR
             else -> old.kind
         }
         // a position is taken whole: a message with only one valid coordinate keeps the old pair

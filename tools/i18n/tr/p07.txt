@@ -63,7 +63,7 @@ en Signal below the threshold: sound muted, the call list keeps running.
 es Señal por debajo del umbral: sonido silenciado, la lista de llamadas sigue funcionando.
 fr Signal sous le seuil : son coupé, la liste des appels continue.
 pt Sinal abaixo do limiar: som silenciado, a lista de chamadas continua.
-zh 信号低于门限：声音静音，通话列表继续记录。
+zh 信号低于阈值：声音静音，通话列表继续记录。
 #971
 en Mutes the sound of weak, garbled signals. The channel scan has its own detection.
 es Silencia el sonido de señales débiles y distorsionadas. La búsqueda de canales tiene su propia detección.

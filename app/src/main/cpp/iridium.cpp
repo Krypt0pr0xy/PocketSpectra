@@ -92,7 +92,8 @@ void IridiumRx::tick() {
         else fl += (p_[j] - fl) * (kFloorAlpha / 20);
     }
     // segments of neighbouring windows that are on, each joined to the burst it continues
-    std::vector<char> fed(open_.size(), 0);
+    fed_.assign(open_.size(), 0);  // a member: no allocation in every tick
+    std::vector<char>& fed = fed_;
     for (int j = kLo + 2; j <= kHi - 2; j++) {
         if (!on_[j]) continue;
         int a = j;
@@ -301,22 +302,45 @@ void IridiumRx::publish() {
 // +-37 kHz), so the centres of two satellites' bursts lie on two shifted rasters: the largest group
 // of centres within kRasterTolHz of one offset, then the largest of the rest (at least 2 each).
 void IridiumRx::raster() {
-    const int n = (int)seen_.size();
+    std::vector<double> hz(seen_.size());
+    for (size_t i = 0; i < seen_.size(); i++) hz[i] = seen_[i].hz;
+    rasterOf(hz, st_);
+}
+
+// With a good antenna there are well over a thousand bursts in the window and this runs after
+// nearly every one of them: the neighbours of each centre are counted in the sorted offsets
+// (n log n), not by comparing every centre with every other.
+void IridiumRx::rasterOf(const std::vector<double>& hz, Stats& st) {
+    const int n = (int)hz.size();
     std::vector<double> ph(n);
-    for (int i = 0; i < n; i++) ph[i] = std::fmod(std::fmod(seen_[i].hz - kRasterBaseHz, kRasterHz) + kRasterHz, kRasterHz);
+    for (int i = 0; i < n; i++) ph[i] = std::fmod(std::fmod(hz[i] - kRasterBaseHz, kRasterHz) + kRasterHz, kRasterHz);
     auto dist = [](double a, double b) {
         const double d = std::fabs(a - b);
         return std::min(d, kRasterHz - d);
     };
     std::vector<char> used(n, 0);
+    std::vector<double> sorted;
+    sorted.reserve(n);
+    // the offsets in `sorted` within kRasterTolHz of a, around the raster's wrap: four runs of the
+    // sorted list, each found with the comparison dist() makes
+    auto near = [&](double a) {
+        const auto b = sorted.begin(), e = sorted.end();
+        const auto farBelow = std::partition_point(b, e, [&](double v) { return v < a && a - v > kRasterTolHz; });
+        const auto nearAbove = std::partition_point(b, e, [&](double v) { return v < a || v - a <= kRasterTolHz; });
+        const auto wrapBelow = std::partition_point(b, e, [&](double v) { return v < a && kRasterHz - (a - v) <= kRasterTolHz; });
+        const auto wrapAbove = std::partition_point(b, e, [&](double v) { return v <= a || !(kRasterHz - (v - a) <= kRasterTolHz); });
+        return (int)((nearAbove - farBelow) + (wrapBelow - b) + (e - wrapAbove));
+    };
     double off[2] = {NAN, NAN};
     int groups = 0, grouped = 0;
     for (int g = 0; g < 2; g++) {
+        sorted.clear();
+        for (int i = 0; i < n; i++) if (!used[i]) sorted.push_back(ph[i]);
+        std::sort(sorted.begin(), sorted.end());
         int best = -1, bestN = 0;
         for (int i = 0; i < n; i++) {
             if (used[i]) continue;
-            int c = 0;
-            for (int j = 0; j < n; j++) if (!used[j] && dist(ph[i], ph[j]) <= kRasterTolHz) c++;
+            const int c = near(ph[i]);
             if (c > bestN) { bestN = c; best = i; }
         }
         if (bestN < 2) break;
@@ -336,12 +360,12 @@ void IridiumRx::raster() {
             o = off[0];
             if (groups > 1 && dist(std::fmod(off[1] + kRasterHz, kRasterHz), ph[i]) < dist(std::fmod(off[0] + kRasterHz, kRasterHz), ph[i])) o = off[1];
         }
-        ch.insert(std::llround((seen_[i].hz - o - kRasterBaseHz) / kRasterHz));
+        ch.insert(std::llround((hz[i] - o - kRasterBaseHz) / kRasterHz));
     }
-    st_.channels = (int)ch.size();
-    st_.rasterFit = n >= 2 ? (float)grouped / (float)n : NAN;
-    st_.rasterOffsetHz = groups > 0 ? (float)off[0] : NAN;
-    st_.rasterOffset2Hz = groups > 1 ? (float)off[1] : NAN;
+    st.channels = (int)ch.size();
+    st.rasterFit = n >= 2 ? (float)grouped / (float)n : NAN;
+    st.rasterOffsetHz = groups > 0 ? (float)off[0] : NAN;
+    st.rasterOffset2Hz = groups > 1 ? (float)off[1] : NAN;
 }
 
 IridiumRx::Stats IridiumRx::stats() const {

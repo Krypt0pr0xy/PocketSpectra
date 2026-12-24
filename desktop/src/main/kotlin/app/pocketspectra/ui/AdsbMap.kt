@@ -99,6 +99,8 @@ fun AircraftMap(
     LaunchedEffect(Unit) {
         base.data = withContext(Dispatchers.IO) { OfflineBaseMap.get(ctx) }
         while (true) {
+            // a failed tile switched to the base map: ask for it again, the answer counts next time
+            if (!tiles.reachable) tiles.retry()
             online = isOnline(ctx) && tiles.reachable
             base.show = !online
             redraw++
@@ -184,32 +186,71 @@ fun AircraftMap(
     }
 }
 
+/** One pool for every map screen: each screen has its own [TileCache], the threads would stay behind. */
+private val tilePool = Executors.newFixedThreadPool(2) { r -> Thread(r, "tiles").apply { isDaemon = true } }
+
+private fun httpTile(url: String): ByteArray {
+    val c = java.net.URI(url).toURL().openConnection()
+    c.setRequestProperty("User-Agent", "PocketSpectra-Linux")
+    c.connectTimeout = 8000; c.readTimeout = 12000
+    return c.getInputStream().use { it.readBytes() }
+}
+
+/** Tile folders pruned in this run (one per cache folder). */
+private val pruned = ConcurrentHashMap.newKeySet<String>()
+
+/**
+ * Keeps the tile folder [root] (all servers) from growing without end: removes the tiles fetched
+ * more than [maxAgeMs] ago (a tile is fetched again after 30 days when it is shown, so these were
+ * not looked at for a long time) and then, oldest first, what goes beyond [maxBytes].
+ * Runs only once a tile came from the server (see [TileCache]): offline, the old tiles are all
+ * the map there is, however long ago they were fetched.
+ */
+internal fun pruneTiles(root: File, now: Long = System.currentTimeMillis(), maxAgeMs: Long = 90L * 86_400_000, maxBytes: Long = 256L shl 20) {
+    val files = root.walkTopDown().filter { it.isFile }.map { Triple(it, it.lastModified(), it.length()) }.sortedBy { it.second }.toList()
+    var total = files.sumOf { it.third }
+    for ((f, time, length) in files) {
+        if (now - time <= maxAgeMs && total <= maxBytes) break
+        if (f.delete()) total -= length
+    }
+}
+
 /** Map tiles from the server in the settings (else tile.openstreetmap.org), on disk and in memory. */
-private class TileCache(server: String) {
+internal class TileCache(
+    server: String,
+    cache: File = android.content.Context.cache,
+    private val fetch: (String) -> ByteArray = ::httpTile,
+) {
     private val template = if (validTileServer(server)) server else "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-    private val dir = File(android.content.Context.cache, "tiles/" + Integer.toHexString(template.hashCode())).apply { mkdirs() }
+    private val root = File(cache, "tiles")
+    private val dir = File(root, Integer.toHexString(template.hashCode())).apply { mkdirs() }
     private val mem = object : LinkedHashMap<String, ImageBitmap>(256, 0.75f, true) {
         override fun removeEldestEntry(e: MutableMap.MutableEntry<String, ImageBitmap>?) = size > 300
     }
     private val loading = ConcurrentHashMap.newKeySet<String>()
-    private val pool = Executors.newFixedThreadPool(2) { r -> Thread(r, "tiles").apply { isDaemon = true } }
     @Volatile var onLoaded: () -> Unit = {}
     @Volatile var reachable = true
+        private set
+    @Volatile private var failed: Triple<Int, Int, Int>? = null
+
+    /** Asks again for the tile that failed last: when the server answers, [reachable] is true again. */
+    fun retry() { failed?.let { (z, x, y) -> get(z, x, y) } }
 
     fun get(z: Int, x: Int, y: Int): ImageBitmap? {
         val key = "$z/$x/$y"
         synchronized(mem) { mem[key]?.let { return it } }
-        if (loading.add(key)) pool.execute {
+        if (loading.add(key)) tilePool.execute {
             val f = File(dir, "$key.png")
             val bytes = runCatching {
                 if (f.exists() && System.currentTimeMillis() - f.lastModified() < 30L * 86_400_000) f.readBytes()
                 else {
-                    val c = java.net.URI(tileUrl(template, z, x, y)).toURL().openConnection()
-                    c.setRequestProperty("User-Agent", "PocketSpectra-Linux")
-                    c.connectTimeout = 8000; c.readTimeout = 12000
-                    c.getInputStream().use { it.readBytes() }.also { f.parentFile.mkdirs(); f.writeBytes(it); reachable = true }
+                    fetch(tileUrl(template, z, x, y)).also {
+                        f.parentFile.mkdirs(); f.writeBytes(it); reachable = true
+                        // once per start, after the first tile the server sent: the map is online
+                        if (pruned.add(root.path)) tilePool.execute { runCatching { pruneTiles(root) } }
+                    }
                 }
-            }.onFailure { if (!f.exists()) reachable = false }.getOrNull() ?: f.takeIf { it.exists() }?.readBytes()
+            }.onFailure { if (!f.exists()) { failed = Triple(z, x, y); reachable = false } }.getOrNull() ?: f.takeIf { it.exists() }?.readBytes()
             val img = bytes?.let { runCatching { SkImage.makeFromEncoded(it).toComposeImageBitmap() }.getOrNull() }
             if (img != null) synchronized(mem) { mem[key] = img }
             loading.remove(key)

@@ -67,7 +67,7 @@ zh 搜索 {0} 信道，遇到通话停下，结束 2 秒后继续。
 #1429
 en Motorola trunking: rest channel, site, neighbours and busy channels. The app does not follow the rest channel.
 es Trunking Motorola: canal de reposo, sitio, vecinos y canales ocupados. La app no sigue el canal de reposo.
-fr Ressources partagées Motorola : canal de repos, site, voisins et canaux occupés. L’app ne suit pas le canal de repos.
+fr Ressources partagées Motorola : canal de repos, site, voisins et canaux occupés. L’appli ne suit pas le canal de repos.
 pt Trunking Motorola: canal de repouso, site, vizinhos e canais ocupados. O app não segue o canal de repouso.
 zh 摩托罗拉集群：空闲信道、站点、邻站和占用信道。应用不会跟随空闲信道。
 #1430
@@ -79,7 +79,7 @@ zh 参考值：先留长再修短。伸缩天线是偶极子：每节拉到“�
 #1431
 en Learns the stick’s own spurs: antenna off, 50 Ω terminator on, start (approx. 5 min). The app then filters these lines – never on a carrier or under a stronger signal – and places the stick centre so the tuner filter keeps them out.
 es Aprende las espurias del stick: quita la antena, pon una carga de 50 Ω e inicia (aprox. 5 min). Después la app filtra esas líneas – nunca sobre una portadora ni bajo una señal más fuerte – y sitúa el centro del stick para que el filtro del sintonizador las deje fuera.
-fr Apprend les parasites de la clé : antenne retirée, charge 50 Ω en place, démarrer (env. 5 min). L’app filtre ensuite ces raies – jamais sur une porteuse ni sous un signal plus fort – et place le centre de la clé pour que le filtre du tuner les écarte.
+fr Apprend les parasites de la clé : antenne retirée, charge 50 Ω en place, démarrer (env. 5 min). L’appli filtre ensuite ces raies – jamais sur une porteuse ni sous un signal plus fort – et place le centre de la clé pour que le filtre du tuner les écarte.
 pt Aprende os espúrios do stick: tire a antena, coloque a carga de 50 Ω e inicie (aprox. 5 min). Depois o app filtra essas linhas – nunca sobre uma portadora nem sob um sinal mais forte – e posiciona o centro do stick para o filtro do sintonizador mantê-las fora.
 zh 学习接收棒自身的干扰线：拆下天线，接上 50 Ω 终端，开始（约 5 分钟）。之后应用过滤这些干扰线——绝不作用于载波或更强信号——并设置中心频率，让调谐器滤波器挡住它们。
 #1432
@@ -97,7 +97,7 @@ zh 过滤固定干扰线并据此选择接收棒中心频率。关闭：测量�
 #1434
 en Antenna off, 50 Ω terminator on? With an antenna the app takes stations for spurs. Current reception stops.
 es ¿Antena quitada y carga de 50 Ω puesta? Con antena la app toma emisoras por espurias. La recepción actual se detiene.
-fr Antenne retirée, charge 50 Ω en place ? Avec une antenne, l’app prend des stations pour des parasites. La réception en cours s’arrête.
+fr Antenne retirée, charge 50 Ω en place ? Avec une antenne, l’appli prend des stations pour des parasites. La réception en cours s’arrête.
 pt Antena tirada e carga de 50 Ω colocada? Com antena o app confunde emissoras com espúrios. A recepção atual para.
 zh 已拆下天线并接上 50 Ω 终端？接着天线时应用会把电台当成干扰线。当前接收将停止。
 #1435
@@ -169,7 +169,7 @@ zh 在窗边或室外接收效果好得多。USB 延长线可远离手机干扰�
 #1446
 en Everything works offline. With internet also: map tiles, satellite orbits and – only if switched on – aircraft details. List: Settings → About.
 es Todo funciona sin conexión. Con internet además: teselas de mapa, órbitas de satélites y – solo si lo activas – detalles de aviones. Lista: Ajustes → Acerca de.
-fr Tout fonctionne hors ligne. Avec internet en plus : tuiles de carte, orbites des satellites et – seulement si activé – détails des avions. Liste : Paramètres → À propos.
+fr Tout fonctionne hors ligne. Avec Internet en plus : tuiles de carte, orbites des satellites et – seulement si activé – détails des avions. Liste : Paramètres → À propos.
 pt Tudo funciona offline. Com internet também: blocos de mapa, órbitas de satélites e – só se ativado – detalhes de aviões. Lista: Configurações → Sobre.
 zh 全部功能可离线使用。联网后另有：地图瓦片、卫星轨道数据，以及（仅在开启时）飞机详情。列表：设置 → 关于。
 #1447
@@ -217,7 +217,7 @@ zh 你的接收棒偏差约 {0} ppm（{1} 个电台）。应用校正？
 #1454
 en The app plays raw signals (.cu8) like a stick; also for rtl_433, SDR++, SDR#. Analogue approx. 230 MB/min, sensors approx. 30 MB/min.
 es La app reproduce señales en bruto (.cu8) como un stick; también para rtl_433, SDR++, SDR#. Analógico aprox. 230 MB/min, sensores aprox. 30 MB/min.
-fr L’app lit les signaux bruts (.cu8) comme une clé ; aussi pour rtl_433, SDR++, SDR#. Analogique env. 230 Mo/min, capteurs env. 30 Mo/min.
+fr L’appli lit les signaux bruts (.cu8) comme une clé ; aussi pour rtl_433, SDR++, SDR#. Analogique env. 230 Mo/min, capteurs env. 30 Mo/min.
 pt O app reproduz sinais brutos (.cu8) como um stick; também para rtl_433, SDR++, SDR#. Analógico aprox. 230 MB/min, sensores aprox. 30 MB/min.
 zh 应用可像接收棒一样回放原始信号（.cu8），也可用 rtl_433、SDR++、SDR# 打开。模拟约 230 MB/分钟，传感器约 30 MB/分钟。
 #1455
@@ -267,7 +267,7 @@ en Auto: the threshold follows the noise. In NFM/AM the scanner checks each hit 
 es Auto: el umbral sigue al ruido. En NFM/AM el escáner comprueba cada hallazgo con el silenciador y aprende portadoras parásitas.
 fr Auto : le seuil suit le bruit. En NFM/AM le scanner vérifie chaque trouvaille au squelch et apprend les porteuses parasites.
 pt Auto: o limiar segue o ruído. Em NFM/AM o scanner verifica cada achado com o squelch e aprende portadoras parasitas.
-zh 自动：门限跟随噪声。NFM/AM 下扫描器用静噪检查每个结果，并学习干扰载波。
+zh 自动：阈值跟随噪声。NFM/AM 下扫描器用静噪检查每个结果，并学习干扰载波。
 #1463
 en 1 channel skipped for now, checked again in a few minutes
 es 1 canal omitido por ahora, se revisa de nuevo en unos minutos
@@ -301,7 +301,7 @@ zh 手动标记的干扰线在所有地方移除，包括正在收听的信道�
 #1468
 en Tile source for maps (internet only). Empty: tile.openstreetmap.org. Own: https://…/{z}/{x}/{y}. Applies from the next map opened.
 es Fuente de teselas (solo con internet). Vacío: tile.openstreetmap.org. Propia: https://…/{z}/{x}/{y}. Vale desde el próximo mapa abierto.
-fr Source des tuiles (internet seulement). Vide : tile.openstreetmap.org. Propre : https://…/{z}/{x}/{y}. Vaut dès la prochaine carte ouverte.
+fr Source des tuiles (Internet seulement). Vide : tile.openstreetmap.org. Propre : https://…/{z}/{x}/{y}. Vaut dès la prochaine carte ouverte.
 pt Fonte de blocos (só com internet). Vazio: tile.openstreetmap.org. Própria: https://…/{z}/{x}/{y}. Vale a partir do próximo mapa aberto.
 zh 地图瓦片来源（仅联网时）。留空：tile.openstreetmap.org。自定义：https://…/{z}/{x}/{y}。下次打开地图时生效。
 #1469

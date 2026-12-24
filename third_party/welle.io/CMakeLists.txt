@@ -110,34 +110,36 @@ else()
     add_definitions(-DOPT_GENERIC)
     include_directories(
         src/libs/mpg123
+        src/libs/mpg123/include
     )
     set(mpg123_sources
-        src/libs/mpg123/compat.c
-        src/libs/mpg123/compat_str.c
-        src/libs/mpg123/parse.c
-        src/libs/mpg123/frame.c
-        src/libs/mpg123/format.c
-        src/libs/mpg123/dct64.c
-        src/libs/mpg123/equalizer.c
-        src/libs/mpg123/id3.c
-        src/libs/mpg123/icy.c
-        src/libs/mpg123/icy2utf8.c
-        src/libs/mpg123/optimize.c
-        src/libs/mpg123/readers.c
-        src/libs/mpg123/tabinit.c
-        src/libs/mpg123/libmpg123.c
-        src/libs/mpg123/index.c
-        src/libs/mpg123/layer1.c
-        src/libs/mpg123/layer2.c
-        src/libs/mpg123/layer3.c
-        src/libs/mpg123/dither.c
-        src/libs/mpg123/feature.c
-        src/libs/mpg123/synth.c
-        src/libs/mpg123/synth_real.c
-        src/libs/mpg123/ntom.c
-        src/libs/mpg123/synth_8bit.c
-        src/libs/mpg123/synth_s32.c
-        src/libs/mpg123/stringbuf.c
+        src/libs/mpg123/compat/compat.c
+        src/libs/mpg123/compat/compat_str.c
+        src/libs/mpg123/libmpg123/parse.c
+        src/libs/mpg123/libmpg123/frame.c
+        src/libs/mpg123/libmpg123/format.c
+        src/libs/mpg123/libmpg123/dct64.c
+        src/libs/mpg123/libmpg123/equalizer.c
+        src/libs/mpg123/libmpg123/id3.c
+        src/libs/mpg123/libmpg123/icy.c
+        src/libs/mpg123/libmpg123/icy2utf8.c
+        src/libs/mpg123/libmpg123/optimize.c
+        src/libs/mpg123/libmpg123/readers.c
+        src/libs/mpg123/libmpg123/tabinit.c
+        src/libs/mpg123/libmpg123/libmpg123.c
+        src/libs/mpg123/libmpg123/lfs_wrap.c
+        src/libs/mpg123/libmpg123/index.c
+        src/libs/mpg123/libmpg123/layer1.c
+        src/libs/mpg123/libmpg123/layer2.c
+        src/libs/mpg123/libmpg123/layer3.c
+        src/libs/mpg123/libmpg123/dither.c
+        src/libs/mpg123/libmpg123/feature.c
+        src/libs/mpg123/libmpg123/synth.c
+        src/libs/mpg123/libmpg123/synth_real.c
+        src/libs/mpg123/libmpg123/ntom.c
+        src/libs/mpg123/libmpg123/synth_8bit.c
+        src/libs/mpg123/libmpg123/synth_s32.c
+        src/libs/mpg123/libmpg123/stringbuf.c
     )
 
     # For FAAD

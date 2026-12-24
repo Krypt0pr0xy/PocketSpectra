@@ -14,9 +14,11 @@ import java.io.File
 
 /**
  * assets/licenses.json against what is really built: every directory CMakeLists.txt and
- * scripts/build_tools.sh compile from, every Gradle dependency and every bundled data file is in
- * the list, every licence named has its text in LICENSES/ (and in the assets), and the notices
- * are word for word those of the sources. A new library fails here until it is listed.
+ * scripts/build_tools.sh compile from, every Gradle dependency (of the Android app and of the
+ * Linux edition in desktop/) and every bundled data file is in the list, every licence named has
+ * its text in LICENSES/ (and in the assets), and the notices are word for word those of the
+ * sources. A new library fails here until it is listed. The LicensesTest of desktop/ checks the
+ * Linux list against the jars on its class path.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class)
@@ -24,6 +26,8 @@ class LicensesTest {
     private val root = File("..")
     private val assets = File("src/main/assets")
     private val lic = Licenses.parse(File(assets, Licenses.FILE).readText())
+    private val android = lic.forPlatform("android")
+    private val linux = lic.forPlatform("linux")
     private val paths = lic.components.mapNotNull { it.path }.toSet()
 
     @Test fun entriesAreComplete() {
@@ -32,6 +36,7 @@ class LicensesTest {
         assertTrue("few entries", lic.components.size > 25)
         for (c in lic.components) {
             assertTrue("${c.id}: kind ${c.kind}", c.kind in Licenses.KINDS)
+            assertTrue("${c.id}: platform ${c.platform}", c.platform in setOf(null, "android", "linux"))
             assertTrue("${c.id}: name, version, url", c.name.isNotBlank() && c.version.isNotBlank() && c.url.startsWith("http"))
             assertTrue("${c.id}: path ${c.path} does not exist", c.path == null || File(root, c.path!!).exists())
             assertTrue("${c.id}: a library needs its Maven coordinates", (c.kind == "library") == c.maven.isNotEmpty())
@@ -62,7 +67,7 @@ class LicensesTest {
     @Test fun textsArePackaged() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val packaged = Licenses.load(ctx)
-        assertEquals(lic.components, packaged.components)
+        assertEquals(android.components, packaged.components)
         for (f in packaged.texts.values.toSet() + packaged.components.mapNotNull { it.noticeFile }) {
             assertTrue("asset $f", ctx.assets.open(f).use { it.readBytes().size } > 100)
         }
@@ -96,10 +101,35 @@ class LicensesTest {
             .filter { m -> gradle.substring(gradle.lastIndexOf('\n', m.range.first) + 1, m.range.first).trim().let { !it.startsWith("test") && !it.startsWith("debug") && !it.startsWith("//") } }
             .map { "${it.groupValues[1]}:${it.groupValues[2]}" }.toSet()
         assertTrue("no dependencies found", deps.size >= 10)
-        val patterns = lic.components.flatMap { it.maven }
-        fun covered(d: String) = patterns.any { p -> if (p.endsWith("*")) d.startsWith(p.dropLast(1)) else d == p }
-        val missing = deps.filterNot(::covered)
+        val missing = deps.filterNot { covered(android, it) }
         assertTrue("dependencies not in licenses.json: $missing", missing.isEmpty())
+    }
+
+    private fun covered(l: Licenses, dep: String) =
+        l.components.flatMap { it.maven }.any { p -> if (p.endsWith("*")) dep.startsWith(p.dropLast(1)) else dep == p }
+
+    /**
+     * The Linux edition (desktop/build.gradle.kts): its dependencies are in the Linux list, with
+     * the Java runtime of the package, and the libraries only the APK contains are not.
+     */
+    @Test fun linuxListIsItsOwn() {
+        val gradle = File(root, "desktop/build.gradle.kts").readText()
+        val deps = Regex("""^\s*implementation\("([\w.\-]+):([\w.\-]+)""", RegexOption.MULTILINE).findAll(gradle)
+            .map { "${it.groupValues[1]}:${it.groupValues[2]}" }.toSet() +
+            // the Compose plugin's own names (compose.desktop.currentOs, compose.material3 …) and the Kotlin plugin
+            setOf("org.jetbrains.compose.desktop:desktop", "org.jetbrains.skiko:skiko", "org.jetbrains.kotlin:kotlin-stdlib")
+        assertTrue("implementation(compose.…) in desktop/build.gradle.kts", "implementation(compose." in gradle)
+        assertTrue("no dependencies found in desktop/build.gradle.kts: $deps", deps.size >= 5)
+        val missing = deps.filterNot { covered(linux, it) }
+        assertTrue("dependencies of desktop/ not in the Linux list of licenses.json: $missing", missing.isEmpty())
+        assertTrue("the Java runtime of the Linux package", linux.component("openjdk") != null && android.component("openjdk") == null)
+        for (id in listOf("osmdroid", "mapsforge", "coil", "libcxx")) {
+            assertTrue("$id is in the APK only", android.component(id) != null && linux.component(id) == null)
+        }
+        // what both contain: the engine's libraries, the five programs, the data files
+        val both = lic.components.filter { it.platform == null }
+        assertEquals(both, android.components.filter { it in linux.components })
+        assertTrue("the shared part", both.count { it.kind == "tool" } >= 5 && both.any { it.id == "libusb" } && both.none { it.kind == "library" })
     }
 
     /** Java sources of others (app/src/main/java/xdsopl) and bundled data files have an entry. */

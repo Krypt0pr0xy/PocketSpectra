@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Every push to main, every release tag and every pull request: decoder programs rebuilt from third_party/ (must give the
 # committed files bit for bit), JUnit, lint, release build (unsigned) in the job "build"; the host signal tests
 # (tests/run_all.sh) in four jobs side by side, with "signal-tests" as their one result.
@@ -43,8 +44,20 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          # Gradle's dependency and wrapper caches, keyed on the build files
-          cache: gradle
+      # Gradle's dependency and wrapper caches. The key is the build files, and a run whose key is
+      # new (every version bump changes app/build.gradle.kts) starts from the newest older entry
+      # instead of an empty cache: it fetches only what changed, so it depends far less on Maven
+      # Central and the plugin portal answering. Only runs on main write entries (the step after
+      # the build), so pull requests do not push main's entries out of the repository's 10 GB.
+      - name: Gradle-Cache
+        id: gradle-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-app-${{ hashFiles('*.gradle.kts', 'app/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-app-
       # What the tests fetch outside Gradle: Robolectric's Android runtime jars (into ~/.m2 at the
       # first test run; versioned file names, so an older entry is a safe start). From the cache a
       # run does not depend on that host being reachable.
@@ -86,6 +99,16 @@ jobs:
             [ $i = 3 ] && exit 1
             echo "Download fehlgeschlagen (Versuch $i), neuer Versuch in $((i * 60)) s"; sleep $((i * 60))
           done
+      # Only after a build that went through: a cache without what a failed download left out
+      # would be found under this key from then on and never be filled.
+      - name: Gradle-Cache sichern
+        if: github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
       # The unsigned release build of this commit, to compare with a build made elsewhere
       # (reproducibility, docs/RELEASE.md).
       - name: Release-APK hochladen
@@ -173,7 +196,25 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
+      # As in "build", under its own key: the Linux edition has other dependencies, and with one
+      # key for both jobs the one that finished first would have written the entry for both.
+      - name: Gradle-Cache
+        id: gradle-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-desktop-${{ hashFiles('desktop/*.gradle.kts', 'desktop/gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-desktop-
       - name: Tests der Linux-Ausgabe
         # Gradle's 4 GB come from desktop/gradle.properties (also for scripts/build-linux.sh); the Kotlin daemon gets 3 GB here
         run: cd desktop && ../gradlew --no-daemon -p . -Pkotlin.daemon.jvmargs=-Xmx3g test
+      - name: Gradle-Cache sichern
+        if: github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}

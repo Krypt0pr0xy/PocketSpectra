@@ -270,7 +270,7 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
                     Text(tr("DAB+-Senderliste"), fontSize = Type.Lead)
-                    Text(tr("{0} Sender inkl. Favoriten. Ein neuer Suchlauf ergänzt die Liste nur.", dabCount), color = TextDim, fontSize = Type.Caption)
+                    Text(tr("{0} inkl. Favoriten. Ein neuer Suchlauf ergänzt die Liste nur.", stationCount(dabCount)), color = TextDim, fontSize = Type.Caption)
                 }
                 androidx.compose.material3.TextButton(onClick = { confirmDab = true }, enabled = dabCount > 0) {
                     Text(tr("Löschen"), color = if (dabCount > 0) Bad else TextDim)
@@ -281,7 +281,7 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                     onDismissRequest = { confirmDab = false },
                     containerColor = Surface1,
                     title = { Text(tr("DAB+-Senderliste löschen?")) },
-                    text = { Text(tr("Alle {0} gespeicherten Sender und Favoriten werden entfernt. Danach ist ein neuer Suchlauf nötig.", dabCount)) },
+                    text = { Text(tr("Die gespeicherte Liste ({0}) und die Favoriten werden entfernt. Danach ist ein neuer Suchlauf nötig.", stationCount(dabCount))) },
                     confirmButton = { androidx.compose.material3.TextButton(onClick = { Radio.removeDabStations(); confirmDab = false }) { Text(tr("Löschen"), color = Bad) } },
                     dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmDab = false }) { Text(tr("Abbrechen")) } },
                 )

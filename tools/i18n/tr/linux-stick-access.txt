@@ -1,0 +1,6 @@
+#1796
+en No access to the stick. Plug it in again; if that does not help, reinstall the package. Without a desktop session (SSH): add the account to the group plugdev.
+es Sin acceso al stick. Vuelve a conectarlo; si no ayuda, reinstala el paquete. Sin sesión de escritorio (SSH): añade la cuenta al grupo plugdev.
+fr Pas d’accès à la clé. Rebranche-la ; si cela ne suffit pas, réinstalle le paquet. Sans session de bureau (SSH) : ajoute le compte au groupe plugdev.
+pt Sem acesso ao stick. Conecte-o de novo; se não ajudar, reinstale o pacote. Sem sessão de desktop (SSH): adicione a conta ao grupo plugdev.
+zh 无法访问接收棒。请重新插上；仍不行则重新安装软件包。没有桌面会话（SSH）时：把账户加入 plugdev 组。

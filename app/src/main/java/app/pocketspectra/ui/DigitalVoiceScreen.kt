@@ -77,7 +77,8 @@ fun DigitalVoiceScreen() {
     var keypad by rememberSaveable { mutableStateOf(false) }
     var tick by remember { mutableLongStateOf(0L) }
     androidx.compose.runtime.LaunchedEffect(active) { while (active) { tick = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
-    val now = calls.firstOrNull { it.running }
+    // DMR carries a call on each of its two time slots: every running call is shown
+    val now = calls.filter { it.running }
     val scan by Radio.voiceScanner.state.collectAsState()
     val center by Radio.voiceCenter.collectAsState()
     val rate by Radio.voiceRate.collectAsState()
@@ -99,7 +100,7 @@ fun DigitalVoiceScreen() {
                 startLabel = tr("Empfang starten"),
                 onStart = { Radio.startDigitalVoice() },
                 onStop = { Radio.stop() },
-                status = if (active) (if (now != null) tr("Gespräch läuft") else tr("Warte auf Gespräch …")) else null,
+                status = if (active) (if (now.isNotEmpty()) tr("Gespräch läuft") else tr("Warte auf Gespräch …")) else null,
                 trailing = { if (calls.isNotEmpty()) IconButton(onClick = { Radio.voice.clear() }) { Icon(Icons.Default.DeleteSweep, tr("Liste leeren"), tint = TextDim) } },
             )
         }
@@ -161,12 +162,14 @@ fun DigitalVoiceScreen() {
         }
         capacityPlus?.let { c -> if (active && mode == VoiceMode.DMR) item { CapacityPlusCard(c) } }
         nxdnSite?.let { c -> if (active && mode.nxdnBaud > 0) item { NxdnSiteCard(c) } }
-        if (now != null) item { CallCard(now, highlight = true) }
+        val nowKeys = callKeys(now)
+        itemsIndexed(now, key = { i, _ -> "now-${nowKeys[i]}" }) { _, c -> CallCard(c, highlight = true) }
         item { VoiceScanCard(scan, active, mode, freq) }
         if (scan.hits.isNotEmpty()) {
             item { SectionTitle(tr("Gefundene Kanäle ({0})", scan.hits.size)) }
             items(scan.hits, key = { "hit-${it.freq}" }) { h ->
                 Surface(
+                    selected = h.freq == freq,  // announced, not only drawn
                     onClick = { Radio.setVoiceFreq(h.freq) },
                     color = if (h.freq == freq) Selected else Surface1, border = selectedBorder(h.freq == freq),
                     shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),
@@ -231,8 +234,10 @@ private val callTime get() = SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun VoiceScanCard(scan: app.pocketspectra.sdr.ScanState, active: Boolean, mode: VoiceMode, freq: Long, ownFirst: Boolean = false) {
-    val bands = remember(mode, freq) { Radio.voiceBands() }
-    var band by rememberSaveable { mutableIntStateOf(0) }
+    // while the search runs the bands stay as they were at its start: "± 500 kHz" is the range
+    // being searched, not one that follows every channel heard
+    val bands = remember(mode, if (scan.running) null else freq) { Radio.voiceBands() }
+    var band by rememberSaveable(mode) { mutableIntStateOf(0) }  // per mode: the modes have different bands
     var own by rememberSaveable { mutableStateOf(ownFirst) }  // the own range instead of a band
     val b = bands[band.coerceIn(0, bands.size - 1)]
     Surface(color = Surface1, shape = RoundedCornerShape(Corner.L), modifier = Modifier.fillMaxWidth()) {
@@ -471,6 +476,8 @@ fun VoiceSpectrum() {
     val raster = mode.raster
     val filterBw by Radio.voiceBw.collectAsState()
           val focus by Radio.focus.collectAsState()
+          // two fingers zoom as in the radio (also during the channel search); Fokus sets its own view
+          val (zoom, onZoom) = rememberPinchZoom((rate / 240_000f).coerceAtLeast(1f))
           androidx.compose.foundation.layout.Box {
             // 240 kHz around the channel; while scanning the stick sees 1.92 MHz (zoomed the same)
             SpectrumWaterfall(
@@ -480,7 +487,8 @@ fun VoiceSpectrum() {
                 spanHz = rate,
                 markerHz = freq,
                 markerWidthHz = if (filterBw > 0) filterBw else mode.filter,
-                zoom = if (focus) focusZoom(rate, if (filterBw > 0) filterBw else mode.filter) else (rate / 240_000f).coerceAtLeast(1f),
+                zoom = if (focus) focusZoom(rate, if (filterBw > 0) filterBw else mode.filter) else zoom,
+                onZoom = if (focus) null else onZoom,
                 snapHz = raster,
                 onTap = if (active && !scan.running) ({ f -> Radio.setVoiceFreq(f) }) else null,  // already on the raster (snapHz)
                 // dragging moves the channel by whole raster steps, as the tap only on a fixed channel

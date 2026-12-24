@@ -7,21 +7,35 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URI
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+
+/** The Linux map draws tiles and the built-in base map, not the downloaded street maps: they are not offered. */
+internal const val OFFLINE_MAPS_DRAWN = false
 
 /**
  * Linux: offline street maps downloaded over HTTPS into ~/.local/share/pocketspectra/files/maps
  * (as *.part, renamed when complete). Same API as the Android store.
  */
-class OfflineMapStore(private val ctx: Context, private val scope: CoroutineScope) {
-    val dir: File = File(ctx.filesDir, "maps").apply { mkdirs() }
+class OfflineMapStore internal constructor(val dir: File, private val scope: CoroutineScope, private val base: String) {
+    constructor(ctx: Context, scope: CoroutineScope) : this(File(ctx.filesDir, "maps"), scope, BASE)
+
+    private val attempt = AtomicInteger()
+
+    init {
+        dir.mkdirs()
+        // left by a run that ended in the middle of a download
+        dir.listFiles { f -> f.name.endsWith(".part") }?.forEach { it.delete() }
+    }
 
     private val _installed = MutableStateFlow(scan())
     val installed: StateFlow<List<File>> = _installed
@@ -40,12 +54,13 @@ class OfflineMapStore(private val ctx: Context, private val scope: CoroutineScop
             return false
         }
         if (jobs.containsKey(r.id)) return true
-        val part = File(dir, "${r.id}.map.part")
-        part.delete()
+        // an own file per attempt: a cancelled download can still be connecting or writing when the
+        // next one of the same region runs, and would open (and empty) that one's file
+        val part = File(dir, "${r.id}.map.${attempt.incrementAndGet()}.part")
         _downloads.update { it + (r.id to MapDownload(r.id, 0, need ?: 0)) }
-        jobs[r.id] = scope.launch(Dispatchers.IO) {
+        val job = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
             val ok = runCatching {
-                val c = URI(BASE + r.path).toURL().openConnection() as HttpURLConnection
+                val c = URI(base + r.path).toURL().openConnection() as HttpURLConnection
                 c.connectTimeout = 15000; c.readTimeout = 30000
                 c.setRequestProperty("User-Agent", "PocketSpectra-Linux")
                 val total = c.contentLengthLong
@@ -65,7 +80,9 @@ class OfflineMapStore(private val ctx: Context, private val scope: CoroutineScop
                 }
                 isActive && (total <= 0 || part.length() == total)
             }.getOrDefault(false)
-            jobs.remove(r.id)
+            // cancelled, and perhaps followed by a new download of the region: its entry in the job
+            // list and its progress are not this one's to end
+            if (!jobs.remove(r.id, coroutineContext.job)) { part.delete(); return@launch }
             if (ok) {
                 part.renameTo(File(dir, "${r.id}.map"))
                 AppLog.i("Offline-Karte ${r.name} installiert")
@@ -76,13 +93,14 @@ class OfflineMapStore(private val ctx: Context, private val scope: CoroutineScop
             }
             _installed.value = scan()
         }
+        jobs[r.id] = job
+        job.start()
         AppLog.i("Offline-Karte ${r.name}: Download gestartet")
         return true
     }
 
     fun cancel(r: MapRegion) {
-        jobs.remove(r.id)?.cancel()
-        File(dir, "${r.id}.map.part").delete()
+        jobs.remove(r.id)?.cancel()  // the download deletes its own part file when it ends
         _downloads.update { it - r.id }
     }
 
@@ -98,7 +116,7 @@ class OfflineMapStore(private val ctx: Context, private val scope: CoroutineScop
         scope.launch(Dispatchers.IO) {
             for (r in MAP_REGIONS) {
                 val len = runCatching {
-                    val c = URI(BASE + r.path).toURL().openConnection() as HttpURLConnection
+                    val c = URI(base + r.path).toURL().openConnection() as HttpURLConnection
                     c.requestMethod = "HEAD"; c.connectTimeout = 8000; c.readTimeout = 8000
                     c.setRequestProperty("User-Agent", "PocketSpectra-Linux")
                     try { c.contentLengthLong } finally { c.disconnect() }

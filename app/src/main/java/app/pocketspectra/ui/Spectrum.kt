@@ -126,6 +126,7 @@ fun SpectrumWaterfall(
     onZoom: ((Float) -> Unit)? = null,
     snapToSignal: Boolean = false,
     snapFromHz: Long = 0,
+    dialHz: Long? = null,  // where the tuning line is drawn if not in the middle of the marked band (SSB)
 ) {
     val bins = remember { FloatArray(N) }
     val smooth = remember { FloatArray(N) { -120f } }
@@ -431,7 +432,8 @@ fun SpectrumWaterfall(
                 val x = ((markerHz - viewStart).toFloat() / viewSpan) * w
                 val bwPx = max(markerWidthHz.toFloat() / viewSpan * w, 2f)
                 drawRect(ChannelMarker, Offset(x - bwPx / 2, 0f), Size(bwPx, size.height))
-                drawLine(TuneLine, Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx())
+                val lineX = if (dialHz != null) ((dialHz - viewStart).toFloat() / viewSpan) * w else x
+                drawLine(TuneLine, Offset(lineX, 0f), Offset(lineX, size.height), 1.5.dp.toPx())
             }
             drawLine(ChannelMarker, Offset(0f, specH), Offset(w, specH), 1f)
         }
@@ -467,6 +469,7 @@ fun NetworkSpectrum(active: Boolean, freq: Long, channelHz: Int, rasterHz: Int, 
     // the stick's centre as the function's start stored it; a centre whose band does not hold the
     // carrier (not started yet) is not used, the carrier stands in
     val center = a.center.takeIf { active && it > 0 && abs(freq - it) < span / 2 } ?: freq
+    val (zoom, onZoom) = rememberPinchZoom(8f)
     SpectrumWaterfall(
         modifier = Modifier.fillMaxWidth().height(130.dp),
         active = active,
@@ -474,7 +477,8 @@ fun NetworkSpectrum(active: Boolean, freq: Long, channelHz: Int, rasterHz: Int, 
         spanHz = span,
         markerHz = freq,
         markerWidthHz = channelHz,
-        zoom = 8f,
+        zoom = zoom,
+        onZoom = onZoom,
         snapToSignal = true,
         snapHz = rasterHz,
         snapFromHz = freq,

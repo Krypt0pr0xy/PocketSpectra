@@ -118,6 +118,9 @@ public:
     // recognised|bursts|on grid|other|per second|channels|grid fit|raster fit|raster offset Hz|second offset Hz|
     // last length ms|last width Hz|SNR dB last|lowest|highest
     static std::string record(const Stats& s);
+    // The raster part of Stats (channels, rasterFit, rasterOffsetHz, rasterOffset2Hz) for burst
+    // centres [hz] (absolute); used for the bursts of the last kRecentMs, and by the host test
+    static void rasterOf(const std::vector<double>& hz, Stats& st);
     // test only (processing thread): the bursts closed since the last call
     std::vector<Burst> takeBursts();
     void keepBursts(bool on) { keep_ = on; }
@@ -153,7 +156,7 @@ private:
     int fill_ = 0;
     std::vector<float> p_, floor_;      // per bin, in the order of frequency (bin kFft/2 = centre)
     std::vector<float> p1_, p2_, ps_;   // the two ticks before, the sum of the three
-    std::vector<char> on_;
+    std::vector<char> on_, fed_;
     long long ticks_ = 0;
     std::vector<Open> open_;
     std::deque<Seen> seen_;

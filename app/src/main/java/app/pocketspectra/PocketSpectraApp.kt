@@ -4,6 +4,9 @@ package app.pocketspectra
 import android.app.Application
 import app.pocketspectra.sdr.Radio
 
+/** The edition this is: selects the components of assets/licenses.json (the Linux edition has its own value). */
+const val PLATFORM = "android"
+
 /** Application: sets up crash handling, the log, offline maps and the [app.pocketspectra.sdr.Radio] controller before any screen opens. */
 class PocketSpectraApp : Application(), coil.ImageLoaderFactory {
     /** The image loader of the whole app: only the aircraft photos come from the network, through [photoHostGuard]. */
