@@ -7202,5 +7202,9 @@
 [
 "Pocket Spectra hat am {0} nicht mehr reagiert.",
 "Diagnostics.kt:76"
+],
+[
+"Unterbrochen: die App wurde beendet",
+"sdr/AutoRecorder.kt:771"
 ]
 ]
