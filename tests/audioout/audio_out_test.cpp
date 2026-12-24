@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <string>
 #include <thread>
 #include <vector>
 using namespace std::chrono;
@@ -28,9 +29,13 @@ std::mutex m;
 int refuseOpens = 0, refuseStarts = 0;  // the next so many requests fail
 int openTries = 0, closes = 0;
 AAudioStream* live = nullptr;  // the open stream, if any (closed ones are kept: their address stays unique)
+// what the output asked for, in order: o/O open (refused), s/S start (refused), c close
+std::string events;
 
 int tries() { std::lock_guard<std::mutex> l(m); return openTries; }
 int closed() { std::lock_guard<std::mutex> l(m); return closes; }
+std::string eventsSince(size_t from) { std::lock_guard<std::mutex> l(m); return events.substr(std::min(from, events.size())); }
+size_t eventCount() { std::lock_guard<std::mutex> l(m); return events.size(); }
 AAudioStream* stream() { std::lock_guard<std::mutex> l(m); return live; }
 bool running() { std::lock_guard<std::mutex> l(m); return live && live->started; }
 void refuse(int opens, int starts) { std::lock_guard<std::mutex> l(m); refuseOpens = opens; refuseStarts = starts; }
@@ -71,7 +76,8 @@ aaudio_result_t AAudioStreamBuilder_delete(AAudioStreamBuilder* b) { delete b; r
 aaudio_result_t AAudioStreamBuilder_openStream(AAudioStreamBuilder* b, AAudioStream** out) {
     std::lock_guard<std::mutex> l(sys::m);
     sys::openTries++;
-    if (sys::refuseOpens > 0) { sys::refuseOpens--; return AAUDIO_ERROR_INTERNAL; }
+    if (sys::refuseOpens > 0) { sys::refuseOpens--; sys::events += 'O'; return AAUDIO_ERROR_INTERNAL; }
+    sys::events += 'o';
     auto* s = new AAudioStreamStruct();
     s->cfg = *b;
     sys::live = *out = s;
@@ -80,7 +86,8 @@ aaudio_result_t AAudioStreamBuilder_openStream(AAudioStreamBuilder* b, AAudioStr
 int32_t AAudioStream_getSampleRate(AAudioStream* s) { return s->cfg.rate; }
 aaudio_result_t AAudioStream_requestStart(AAudioStream* s) {
     std::lock_guard<std::mutex> l(sys::m);
-    if (sys::refuseStarts > 0) { sys::refuseStarts--; return AAUDIO_ERROR_INTERNAL; }
+    if (sys::refuseStarts > 0) { sys::refuseStarts--; sys::events += 'S'; return AAUDIO_ERROR_INTERNAL; }
+    sys::events += 's';
     s->started = true;
     return AAUDIO_OK;
 }
@@ -88,6 +95,7 @@ aaudio_result_t AAudioStream_requestStop(AAudioStream* s) { std::lock_guard<std:
 aaudio_result_t AAudioStream_close(AAudioStream* s) {
     std::lock_guard<std::mutex> l(sys::m);
     sys::closes++;
+    sys::events += 'c';
     s->started = false;
     if (sys::live == s) sys::live = nullptr;
     return AAUDIO_OK;
@@ -135,16 +143,14 @@ int main() {
         }
 
         // 3) a stream that opens but does not start counts as not opened: closed, tried again
-        before = sys::tries();
-        int closedBefore = sys::closed();
+        // (the order of the calls shows it: nothing is started between the refused start and the next open)
+        size_t mark = sys::eventCount();
         sys::refuse(0, 1);
         if (sys::stream()) sys::fail(sys::stream());
-        std::this_thread::sleep_for(milliseconds(100));
-        const bool silentFirst = !sys::running();
         back = sys::waitFor(sys::running, 3000);
-        CHECK(silentFirst && back && sys::tries() - before == 2 && sys::closed() - closedBefore == 2,
-              "a refused start: that stream is closed and the next try runs (%d tries, %d streams closed, %s)",
-              sys::tries() - before, sys::closed() - closedBefore, back ? "runs" : "not running");
+        const std::string seq = sys::eventsSince(mark);
+        CHECK(back && seq == "coScos", "a refused start: that stream is closed and the next try runs (calls %s, %s)",
+              seq.c_str(), back ? "runs" : "not running");
 
         // 4) an error of a stream that is long gone leaves the current one alone
         before = sys::tries();
@@ -167,23 +173,25 @@ int main() {
         const bool again = a.start(kRate);
         CHECK(n > 1 && n <= 10 && later == n && again && sys::running(), "every open refused: given up after %d tries (%d later), start() opens again: %s", n, later, again ? "yes" : "no");
 
-        // 6) stop() during the pause between two tries: no further try, and stop() does not wait
+        // 6) stop() during the pause between two tries: no further try, and stop() does not wait for
+        // the pause (a reopen that held the lock through it would try again before stop() got it)
+        before = sys::tries();
         sys::refuse(1000, 0);
         sys::fail(sys::stream());
-        std::this_thread::sleep_for(milliseconds(100));
-        const auto t0 = steady_clock::now();
+        sys::waitFor([] { return sys::eventsSince(0).back() == 'O'; }, 3000);  // the first try was refused: the pause
+        const int atStop = sys::tries();
         a.stop();
-        const long stopMs = (long)duration_cast<milliseconds>(steady_clock::now() - t0).count();
-        before = sys::tries();
+        const int duringStop = sys::tries() - atStop;
         std::this_thread::sleep_for(milliseconds(800));
-        CHECK(stopMs < 200 && sys::tries() == before && !sys::stream(), "stop() while the reopen waits: back after %ld ms, %d tries after it", stopMs, sys::tries() - before);
+        CHECK(atStop > before && duringStop == 0 && sys::tries() == atStop && !sys::stream(),
+              "stop() while the reopen waits: %d tries while stop() waited, %d after it", duringStop, sys::tries() - atStop);
 
         // 7) the object goes while a reopen waits: the destructor ends the wait
         sys::refuse(0, 0);
         a.start(kRate);
         sys::refuse(1000, 0);
         sys::fail(sys::stream());
-        std::this_thread::sleep_for(milliseconds(100));
+        sys::waitFor([] { return sys::eventsSince(0).back() == 'O'; }, 3000);
     }
     const int atEnd = sys::tries();
     std::this_thread::sleep_for(milliseconds(800));
