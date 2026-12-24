@@ -7178,5 +7178,9 @@
 [
 "Flugzeug-Transponder (Digital → ADS-B)",
 "data/BandPlan.kt:118"
+],
+[
+"Alle Kanäle gesperrt oder übersprungen",
+"sdr/Scanner.kt:458"
 ]
 ]

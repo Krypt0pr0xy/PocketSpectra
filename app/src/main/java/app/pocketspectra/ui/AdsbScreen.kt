@@ -142,7 +142,7 @@ fun AdsbScreen() {
         }
         if (!sheetUp || view != 0) Text(
             if (active) "${countOf(aircraft.count { !it.stale }, tr("Flugzeug"), tr("Flugzeuge"))} · ${countOf(rate.toInt(), tr("Nachricht"), tr("Nachrichten"))}/s" + (if (gainStick) " · " + tr("Gain auto (Stick)") else autoGain?.let { " · " + tr("Gain auto {0} dB", Math.round(it)) } ?: "") else tr("1090 MHz · ADS-B · Antenne ca. 7 cm, frei am Fenster"),
-            color = TextDim, fontSize = Type.Caption, maxLines = 1,
+            color = TextDim, fontSize = Type.Caption, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
         )
         error?.let { Text(it, color = Bad, modifier = Modifier.padding(horizontal = 16.dp)) }
@@ -315,6 +315,7 @@ fun lastHeard(seenSec: Double): String = tr("Zuletzt gehört vor {0} min", maxOf
 @Composable
 private fun AircraftCard(a: Aircraft, type: String?, selected: Boolean, onClick: () -> Unit) {
     Surface(
+        selected = selected,  // announced, not only drawn
         onClick = onClick,
         color = if (selected) Selected else Surface1, border = selectedBorder(selected),
         shape = RoundedCornerShape(Corner.M),
@@ -381,18 +382,23 @@ private fun AircraftSummary(a: Aircraft, route: app.pocketspectra.sdr.RouteInfo?
                 Spacer(Modifier.weight(1f))
                 a.emergency?.let { Text(it.uppercase(), color = Bad, fontWeight = FontWeight.Bold, fontSize = Type.Caption) }
             }
-            Text(
-                listOfNotNull(
-                    when {
-                        a.onGround -> tr("Boden")
-                        a.altitudeFt != null -> String.format(app.pocketspectra.i18n.I18n.locale, "%,d m", (a.altitudeFt * 0.3048).toInt())
-                        else -> null
-                    },
-                    a.speedKt?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%.0f km/h", it * 1.852) },
-                    a.distanceKm?.let { String.format(app.pocketspectra.i18n.I18n.locale, tr("%.0f km entfernt"), it) },
-                ).joinToString(" · ") + tr("  · Pfeil ▲ für Foto und Details"),
-                color = TextDim, fontSize = Type.Caption, maxLines = 1,
-            )
+            // the hint keeps its room (it says where the details are); the values give way with "…"
+            Row {
+                Text(
+                    listOfNotNull(
+                        when {
+                            a.onGround -> tr("Boden")
+                            a.altitudeFt != null -> String.format(app.pocketspectra.i18n.I18n.locale, "%,d m", (a.altitudeFt * 0.3048).toInt())
+                            else -> null
+                        },
+                        a.speedKt?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%.0f km/h", it * 1.852) },
+                        a.distanceKm?.let { String.format(app.pocketspectra.i18n.I18n.locale, tr("%.0f km entfernt"), it) },
+                    ).joinToString(" · "),
+                    color = TextDim, fontSize = Type.Caption, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Text(tr("  · Pfeil ▲ für Foto und Details"), color = TextDim, fontSize = Type.Caption, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -458,6 +464,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MapView(
                 }
                 items(aircraft, key = { it.hex }) { a ->
                     Surface(
+                        selected = a.hex == selected,  // announced, not only drawn
                         onClick = {
                             onSelect(a.hex)
                             if (a.lat != null && a.lon != null) { focus = a.lat to a.lon; focusKey++ }

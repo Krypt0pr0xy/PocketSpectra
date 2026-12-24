@@ -77,7 +77,8 @@ fun DigitalVoiceScreen() {
     var keypad by rememberSaveable { mutableStateOf(false) }
     var tick by remember { mutableLongStateOf(0L) }
     androidx.compose.runtime.LaunchedEffect(active) { while (active) { tick = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
-    val now = calls.firstOrNull { it.running }
+    // DMR carries a call on each of its two time slots: every running call is shown
+    val now = calls.filter { it.running }
     val scan by Radio.voiceScanner.state.collectAsState()
     val center by Radio.voiceCenter.collectAsState()
     val rate by Radio.voiceRate.collectAsState()
@@ -99,7 +100,7 @@ fun DigitalVoiceScreen() {
                 startLabel = tr("Empfang starten"),
                 onStart = { Radio.startDigitalVoice() },
                 onStop = { Radio.stop() },
-                status = if (active) (if (now != null) tr("Gespräch läuft") else tr("Warte auf Gespräch …")) else null,
+                status = if (active) (if (now.isNotEmpty()) tr("Gespräch läuft") else tr("Warte auf Gespräch …")) else null,
                 trailing = { if (calls.isNotEmpty()) IconButton(onClick = { Radio.voice.clear() }) { Icon(Icons.Default.DeleteSweep, tr("Liste leeren"), tint = TextDim) } },
             )
         }
@@ -161,12 +162,14 @@ fun DigitalVoiceScreen() {
         }
         capacityPlus?.let { c -> if (active && mode == VoiceMode.DMR) item { CapacityPlusCard(c) } }
         nxdnSite?.let { c -> if (active && mode.nxdnBaud > 0) item { NxdnSiteCard(c) } }
-        if (now != null) item { CallCard(now, highlight = true) }
+        val nowKeys = callKeys(now)
+        itemsIndexed(now, key = { i, _ -> "now-${nowKeys[i]}" }) { _, c -> CallCard(c, highlight = true) }
         item { VoiceScanCard(scan, active, mode, freq) }
         if (scan.hits.isNotEmpty()) {
             item { SectionTitle(tr("Gefundene Kanäle ({0})", scan.hits.size)) }
             items(scan.hits, key = { "hit-${it.freq}" }) { h ->
                 Surface(
+                    selected = h.freq == freq,  // announced, not only drawn
                     onClick = { Radio.setVoiceFreq(h.freq) },
                     color = if (h.freq == freq) Selected else Surface1, border = selectedBorder(h.freq == freq),
                     shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),

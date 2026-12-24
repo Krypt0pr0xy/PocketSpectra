@@ -87,16 +87,23 @@ class DigitalSpectrumHeightTest {
     /** Top of the bottom navigation bar (portrait). */
     private fun navTop() = compose.onAllNodesWithText("Extras").onFirst().fetchSemanticsNode().laidOut.top
 
-    @Test fun storedHeightTooLargeIsClamped() {
+    /**
+     * Portrait, in one composition of the app (each one takes seconds): a stored height that is too
+     * large is clamped; the handle dragged up and then as far down as it goes stays on the page;
+     * with the stick connected (no hint on the page) it is there too.
+     */
+    @Test fun storedTooLargeAndDraggedToTheMaximumStayOnThePage() {
         Radio.prefs.setSpectrumHeight("PAGER", 2_000)
-        show(DeviceState.Connected("RTL-SDR Blog V4", listOf(0, 90, 200, 496)))
-        assertOnPage(navTop())
-    }
-
-    @Test fun draggedToTheMaximumStaysOnThePage() {
-        Radio.prefs.setSpectrumHeight("PAGER", 120)
         show(DeviceState.NoDevice)
+        assertOnPage(navTop())
+        compose.onNode(handle).performTouchInput { swipe(center, Offset(center.x, center.y - 100f), 300) }
+        frames()
+        val smaller = compose.onNode(handle).fetchSemanticsNode().laidOut.top
         compose.onNode(handle).performTouchInput { swipe(center, Offset(center.x, center.y + 3_000f), 300) }
+        frames()
+        assertTrue("the drag did not move the handle", compose.onNode(handle).fetchSemanticsNode().laidOut.top > smaller)
+        assertOnPage(navTop())
+        set(Radio, "_device", DeviceState.Connected("RTL-SDR Blog V4", listOf(0, 90, 200, 496)))
         frames()
         assertOnPage(navTop())
     }

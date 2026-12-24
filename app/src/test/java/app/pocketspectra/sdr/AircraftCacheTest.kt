@@ -33,4 +33,14 @@ class AircraftCacheTest {
             assertEquals(listOf("new.json"), dir.list()!!.toList())
         } finally { dir.deleteRecursively() }
     }
+
+    /** Aircraft without a position keep their places in the list, whichever sent last. */
+    @Test fun listOrderDoesNotFollowTheLastMessage() {
+        fun plane(hex: String, seen: Double) = Aircraft(hex, null, null, false, null, null, null, null, null, null, seen, null, null, 1, null)
+        val m = AircraftMemory()
+        val first = m.update(listOf(plane("3c0002", 0.2), plane("3c0001", 5.0), plane("3c0003", 1.0)), 100_000, null).map { it.hex }
+        val later = m.update(listOf(plane("3c0002", 4.0), plane("3c0001", 0.1), plane("3c0003", 9.0)), 101_000, null).map { it.hex }
+        assertEquals(listOf("3c0001", "3c0002", "3c0003"), first)
+        assertEquals(first, later)
+    }
 }
