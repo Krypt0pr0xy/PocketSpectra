@@ -95,12 +95,15 @@ std::string field(const std::string& in, const char* seps) {
 }
 }  // namespace
 static Engine& E() { return Engine::get(); }
-static void voiceRetuned(int64_t hz);  // below, with the voice decoders kept in this file
 // A reset of one of them (switched on, from the UI thread) against the retune notice (under the
 // receiver's lock, which the reset does not hold)
 static std::mutex voiceRetuneMtx;
 
 extern "C" {
+
+// Below, with the voice decoders kept in this file. Declared inside extern "C" like its definition:
+// GCC refuses a C++ declaration followed by a C definition.
+static void voiceRetuned(int64_t hz);
 
 JNIEXPORT jint JNI_OnLoad(JavaVM*, void*) {
     signal(SIGPIPE, SIG_IGN);  // writing to a closed rtl_433 pipe must not kill the app
