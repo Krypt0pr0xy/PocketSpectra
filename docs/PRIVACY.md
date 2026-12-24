@@ -19,7 +19,9 @@ Persönliches).
 
 ## Was auf dem Gerät gespeichert wird
 
-Alles Folgende liegt im privaten Speicher der App und verlässt das Gerät nicht von selbst:
+Alles Folgende liegt im privaten Speicher der App (die Offline-Karten im App-eigenen Ordner des
+gemeinsamen Speichers, `Android/data/app.pocketspectra`, den zum Beispiel ein per USB verbundener
+Computer sehen kann) und verlässt das Gerät nicht von selbst:
 
 - Einstellungen, darunter der zuletzt verwendete Standort, die Adresse eines eingetragenen
   rtl_tcp-Servers und ein eigener Kachelserver,
@@ -33,18 +35,25 @@ Die App nimmt nicht an Androids Sicherung und Geräteübertragung teil: Nichts d
 Cloud gesichert. Du löschst alles, indem du die Daten der App in den Android-Einstellungen löschst
 oder die App deinstallierst; Aufnahmen lassen sich auch einzeln in der App löschen.
 
-Etwas weitergegeben wird nur, wenn du „Teilen“ antippst (eine Aufnahme, ein Bild, die
-Speicherkanäle, den Fehlerbericht) und in Androids Auswahl ein Ziel wählst. Der Fehlerbericht
+Etwas weitergegeben wird nur, wenn du „Teilen“ antippst (eine Aufnahme, ein Bild, den RTTY-Text,
+die Speicherkanäle, den Bericht des Auto-Recorders, den Fehlerbericht) und in Androids Auswahl ein
+Ziel wählst. Der Fehlerbericht
 enthält das Protokoll der App, Absturzursachen und Angaben zu Handy und Stick, aber keinen
 Standort, keine Serveradressen und keine empfangenen Nachrichten.
 
 ## Standort
 
-Der Standort bleibt auf dem Gerät. Die App fragt nur nach dem ungefähren Standort, und nur, wenn du
-ihn verwenden willst: Neu bestimmt wird er einmal, wenn du auf einer Karte „Zum eigenen Standort“
-tippst, über den Standortdienst des Handys (der dafür je nach Einstellung selbst online gehen
-kann). „Bestimmen“ auf der Satellitenseite übernimmt nur den letzten bekannten Standort. Du kannst
-den Standort auch von Hand eintragen oder weglassen.
+Der Standort bleibt auf dem Gerät. Die App fragt nur nach dem ungefähren Standort, und zwar beim
+Start von ADS-B, APRS, Sonden, FT8 und AIS, bei „Zum eigenen Standort“ auf einer Karte und bei
+„Bestimmen“ auf der Satellitenseite; ohne Erlaubnis läuft alles weiter, nur ohne Standort.
+
+Hast du die Erlaubnis gegeben, liest die App den letzten bekannten Standort des Handys (ohne ihn
+neu zu bestimmen) beim Start von ADS-B, APRS, Sonden, FT8 und AIS, beim Öffnen der Satellitenseite
+und für Aufnahmen des Auto-Recorders zu Satellitenüberflügen, und speichert ihn in den
+Einstellungen. Neu bestimmt wird er nur, wenn du auf einer Karte „Zum eigenen Standort“ tippst,
+einmal über den Standortdienst des Handys (der dafür je nach Einstellung selbst online gehen
+kann). „Bestimmen“ auf der Satellitenseite übernimmt den letzten bekannten Standort. Du kannst den
+Standort auch von Hand eintragen; dann verwendet die App diesen, bis du „Bestimmen“ tippst.
 
 ## Internetzugriffe
 
@@ -65,19 +74,24 @@ damit tut, gilt dessen eigene Datenschutzerklärung.
 Im eigenen lokalen Netz sucht die App einmal beim Start ohne Stick und auf Knopfdruck nach
 rtl_tcp-Servern. Diese Suche verlässt das lokale Netz nicht.
 
-Zwei Stellen öffnen auf Tipp den Browser, der dann selbst ins Internet geht: „Pulse online“ in der
-Signalanalyse (triq.org; die Pulsdaten des Signals stehen in der Adresse) und die Adressen unter
+Drei Stellen öffnen auf Tipp den Browser, der dann selbst ins Internet geht: „Pulse online“ in der
+Signalanalyse (triq.org; die Pulsdaten des Signals stehen in der Adresse), der Fotonachweis unter
+einem Flugzeugfoto von planespotters.net (die Seite des Fotos) und die Adressen unter
 Einstellungen → Über → „Lizenzen und Quellcode“ (Projektseiten).
 
 Dieselbe Liste steht in der App unter Einstellungen → Über („Internetzugriffe“).
 
 ## Berechtigungen
 
-- **Internet und Netzwerkstatus:** für die Abrufe oben und den Stick im Netzwerk.
-- **Ungefährer Standort:** nur für „Zum eigenen Standort“ und „Bestimmen“, siehe oben.
+- **Internet, Netzwerkstatus und Netzwerk ändern:** für die Abrufe oben und den Stick im Netzwerk
+  (Android verlangt „Netzwerk ändern“ für den Vordergrunddienst mit einem rtl_tcp-Server; die App
+  ändert damit keine Einstellungen).
+- **WLAN-Multicast:** für die Suche nach rtl_tcp-Servern im lokalen Netz (Android 13 und älter).
+- **Ungefährer Standort:** siehe „Standort“ oben.
 - **Benachrichtigungen, Vordergrunddienst, Wachbleiben:** damit der Empfang bei ausgeschaltetem
   Bildschirm weiterläuft.
 - **Exakte Wecker, Start nach dem Einschalten:** für geplante Aufnahmen.
+- **Pakete installieren:** nur in der Testversion vom Branch `apk`, für das Update in der App.
 
 Die App verlangt keinen Zugriff auf Kontakte, Kamera, Mikrofon, Fotos oder Dateien.
 
@@ -120,7 +134,9 @@ there).
 
 ## What is stored on the device
 
-All of the following is in the app's private storage and does not leave the device by itself:
+All of the following is in the app's private storage (the offline maps in the app's own folder on
+shared storage, `Android/data/app.pocketspectra`, which for example a computer connected over USB
+can see) and does not leave the device by itself:
 
 - settings, including the last position used, the address of an rtl_tcp server you entered, and
   your own tile server,
@@ -134,18 +150,25 @@ The app takes no part in Android's backup and device-to-device transfer: none of
 up to a cloud. You delete everything by clearing the app's data in the Android settings or by
 uninstalling the app; recordings can also be deleted one by one in the app.
 
-Something is passed on only when you tap "Share" (a recording, a picture, the memory channels,
-the error report) and pick a target in Android's share sheet. The error report contains the app's
+Something is passed on only when you tap "Share" (a recording, a picture, the RTTY text, the
+memory channels, the auto recorder's report, the error report) and pick a target in Android's
+share sheet. The error report contains the app's
 log, crash causes and details of the phone and the stick, but no position, no server addresses
 and no received messages.
 
 ## Location
 
-Your position stays on the device. The app asks for the approximate location only, and only when
-you want to use it: it is determined once when you tap "Go to my location" on a map, through the phone's
-location service (which may go online itself, depending on its settings). "Locate" on the
-satellite page only takes the last known position. You can also enter the position by hand or
-leave it out.
+Your position stays on the device. The app asks for the approximate location only, namely when
+ADS-B, APRS, sondes, FT8 or AIS start, on "Go to my location" on a map and on "Locate" on the
+satellite page; without the permission everything goes on, only without a position.
+
+Once you have given the permission, the app reads the phone's last known position (without
+determining it anew) when ADS-B, APRS, sondes, FT8 and AIS start, when the satellite page opens
+and for the auto recorder's recordings of satellite passes, and stores it in the settings. It is
+determined anew only when you tap "Go to my location" on a map, once, through the phone's location
+service (which may go online itself, depending on its settings). "Locate" on the satellite page
+takes the last known position. You can also enter the position by hand; the app then uses that
+one until you tap "Locate".
 
 ## Internet access
 
@@ -166,19 +189,25 @@ with that is covered by its own privacy policy.
 In your own local network the app searches for rtl_tcp servers once at a start without a stick,
 and when you press the button. This search does not leave the local network.
 
-Two places open the browser on a tap, which then goes online itself: "Pulses online" in the signal
-analysis (triq.org; the signal's pulse data is in the address) and the addresses under Settings →
-About → "Licences and source code" (project pages).
+Three places open the browser on a tap, which then goes online itself: "Pulses online" in the
+signal analysis (triq.org; the signal's pulse data is in the address), the credit under an
+aircraft photo from planespotters.net (the photo's page) and the addresses under Settings → About →
+"Licences and source code" (project pages).
 
 The same list is in the app under Settings → About ("Internet access").
 
 ## Permissions
 
-- **Internet and network state:** for the requests above and a stick in the network.
-- **Approximate location:** only for "Go to my location" and "Locate", see above.
+- **Internet, network state and change network state:** for the requests above and a stick in
+  the network (Android requires "change network state" for the foreground service with an rtl_tcp
+  server; the app changes no settings with it).
+- **Wi-Fi multicast:** for the search for rtl_tcp servers in the local network (Android 13 and
+  older).
+- **Approximate location:** see "Location" above.
 - **Notifications, foreground service, wake lock:** so that reception goes on with the screen
   off.
 - **Exact alarms, start after boot:** for scheduled recordings.
+- **Install packages:** only in the test build from the `apk` branch, for the in-app update.
 
 The app asks for no access to contacts, camera, microphone, photos or files.
 
