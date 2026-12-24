@@ -14,6 +14,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -29,6 +32,25 @@ import app.pocketspectra.sdr.Radio
  */
 fun focusZoom(spanHz: Int, channelHz: Int): Float =
     (spanHz / maxOf(channelHz * 2f, 25_000f)).coerceIn(1f, MAX_ZOOM)
+
+/**
+ * Pinch zoom for a spectrum that opens at a zoom of its own ([base], e.g. 240 kHz around the
+ * channel) and has no zoom button: the zoom to show and the `onZoom` for [SpectrumWaterfall].
+ * What two fingers changed is kept as a factor on [base], so the view follows when the base
+ * changes (the channel search at another input rate). Kept across a rotation; a new [key]
+ * (another decoder) starts at [base] again.
+ */
+@Composable
+fun rememberPinchZoom(base: Float, key: Any? = null): Pair<Float, (Float) -> Unit> {
+    var factor by rememberSaveable(key) { mutableFloatStateOf(1f) }
+    return pinchedZoom(base, factor) to { z -> factor = pinchFactor(base, z) }
+}
+
+/** The zoom shown for a spectrum whose own zoom is [base], pinched by [factor]. */
+internal fun pinchedZoom(base: Float, factor: Float): Float = (base.coerceIn(1f, MAX_ZOOM) * factor).coerceIn(1f, MAX_ZOOM)
+
+/** The factor on [base] that shows [zoom] (what the pinch asked for). */
+internal fun pinchFactor(base: Float, zoom: Float): Float = zoom / base.coerceIn(1f, MAX_ZOOM)
 
 /**
  * The button over the spectrum of every demodulator: "Spektrum" shows the whole band the stick

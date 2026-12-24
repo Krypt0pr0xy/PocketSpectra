@@ -21,6 +21,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** The map draws the downloaded street maps (the Linux edition does not, and does not offer them). */
+internal const val OFFLINE_MAPS_DRAWN = true
+
 /**
  * Offline street maps: downloaded once (Android DownloadManager, resumable) into the app's own
  * external files folder, then used without internet. Files are written as *.part and renamed
@@ -81,6 +84,8 @@ class OfflineMapStore(private val ctx: Context, private val scope: CoroutineScop
         failed.remove(r.id)
         File(dir, "${r.id}.map.part").delete()
         val req = DownloadManager.Request(Uri.parse(BASE + r.path))
+            // else the download manager sends its own agent, which names the Android version and the phone model
+            .addRequestHeader("User-Agent", "PocketSpectra-Android")
             .setTitle(tr("Offline-Karte {0}", r.name))
             .setDescription(tr("Pocket Spectra · © OpenStreetMap-Mitwirkende"))
             .setDestinationUri(Uri.fromFile(File(dir, "${r.id}.map.part")))

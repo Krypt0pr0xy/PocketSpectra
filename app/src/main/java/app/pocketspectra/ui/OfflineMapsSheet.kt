@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.data.MAP_REGIONS
+import app.pocketspectra.data.MapRegion
 import app.pocketspectra.data.isOnline
 import app.pocketspectra.sdr.Radio
 import java.util.Locale
@@ -66,12 +67,13 @@ fun OfflineMapsSheet(onDismiss: () -> Unit) {
                 color = TextDim,
                 fontSize = Type.Caption,
             )
+            if (!app.pocketspectra.data.OFFLINE_MAPS_DRAWN) Text(tr("Unter Linux zeichnet die Karte keine Offline-Karten. Geladene Karten kannst du hier löschen."), color = Warn, fontSize = Type.Caption)
             noSpace?.let { Text(tr("Zu wenig freier Speicher für die Karte {0}.", it), color = Bad, fontSize = Type.Caption) }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+            if (app.pocketspectra.data.OFFLINE_MAPS_DRAWN) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                 Text(tr("Nur über WLAN laden"), modifier = Modifier.weight(1f))
                 Switch(checked = wifiOnly, onCheckedChange = { wifiOnly = it })
             }
-            if (!online) Text(tr("Keine Internetverbindung – Downloads starten, sobald eine besteht."), color = Warn, fontSize = Type.Caption)
+            if (app.pocketspectra.data.OFFLINE_MAPS_DRAWN && !online) Text(tr("Keine Internetverbindung – Downloads starten, sobald eine besteht."), color = Warn, fontSize = Type.Caption)
         }
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = 120.dp),
@@ -79,7 +81,7 @@ fun OfflineMapsSheet(onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             var lastGroup = ""
-            items(MAP_REGIONS, key = { it.id }) { r ->
+            items(listedRegions(installed), key = { it.id }) { r ->
                 if (r.group != lastGroup) {
                     lastGroup = r.group
                 }
@@ -105,7 +107,7 @@ fun OfflineMapsSheet(onDismiss: () -> Unit) {
                             when {
                                 have -> TextButton(onClick = { store.delete(r) }) { Text(tr("Löschen"), color = Bad) }
                                 dl != null && !dl.failed -> TextButton(onClick = { store.cancel(r) }) { Text(tr("Abbrechen")) }
-                                else -> TextButton(onClick = {
+                                app.pocketspectra.data.OFFLINE_MAPS_DRAWN -> TextButton(onClick = {
                                     if (!store.download(r, wifiOnly)) noSpace = r.name
                                 }) { Text(tr("Laden")) }
                             }
@@ -124,6 +126,13 @@ fun OfflineMapsSheet(onDismiss: () -> Unit) {
         }
     }
 }
+
+/**
+ * The regions the sheet lists: all of them, or where the map draws no offline maps (Linux) only
+ * the loaded ones, to delete them; there is nothing to download them for.
+ */
+internal fun listedRegions(installed: List<java.io.File>, drawn: Boolean = app.pocketspectra.data.OFFLINE_MAPS_DRAWN): List<MapRegion> =
+    if (drawn) MAP_REGIONS else MAP_REGIONS.filter { r -> installed.any { it.name == "${r.id}.map" } }
 
 /** File size as "12,3 MB". */
 private fun formatSize(b: Long): String = when {

@@ -1,7 +1,7 @@
 #1736
 en Recognises wireless meters (water, heat, electricity) on 868.95 MHz, modes T1 and C1, and counts their telegrams. The app does not read meter numbers, manufacturers or readings.
 es Reconoce contadores inalámbricos (agua, calor, electricidad) en 868,95 MHz, modos T1 y C1, y cuenta sus telegramas. La app no lee números de contador, fabricantes ni lecturas.
-fr Reconnaît les compteurs radio (eau, chaleur, électricité) sur 868,95 MHz, modes T1 et C1, et compte leurs trames. L'app ne lit ni numéros de compteur, ni fabricants, ni relevés.
+fr Reconnaît les compteurs radio (eau, chaleur, électricité) sur 868,95 MHz, modes T1 et C1, et compte leurs trames. L’application ne lit ni numéros de compteur, ni fabricants, ni relevés.
 pt Reconhece contadores sem fios (água, calor, eletricidade) em 868,95 MHz, modos T1 e C1, e conta os seus telegramas. A app não lê números de contador, fabricantes nem leituras.
 zh 识别 868.95 MHz 上的无线计量表（水、热、电），T1 和 C1 模式，并统计其报文。应用不读取表号、制造商或读数。
 #1737
@@ -44,11 +44,11 @@ zh CRC 有效
 en Meter numbers, manufacturers and readings are not read, stored or shown.
 es Los números de contador, fabricantes y lecturas no se leen, guardan ni muestran.
 fr Les numéros de compteur, fabricants et relevés ne sont ni lus, ni enregistrés, ni affichés.
-pt Os números de contador, fabricantes e leituras não são lidos, guardados nem mostrados.
+pt Os números de contador, fabricantes e leituras não são lidos, salvos nem mostrados.
 zh 不读取、不保存、不显示表号、制造商和读数。
 #1744
 en Wireless M-Bus is not recorded: a raw signal would contain the meter numbers and readings.
 es Wireless M-Bus no se graba: una señal en bruto contendría los números de contador y las lecturas.
-fr Wireless M-Bus n'est pas enregistré : un signal brut contiendrait les numéros de compteur et les relevés.
+fr Wireless M-Bus n’est pas enregistré : un signal brut contiendrait les numéros de compteur et les relevés.
 pt O Wireless M-Bus não é gravado: um sinal bruto conteria os números de contador e as leituras.
 zh 不录制无线 M-Bus：原始信号会包含表号和读数。
