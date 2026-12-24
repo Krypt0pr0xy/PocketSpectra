@@ -7182,5 +7182,9 @@
 [
 "Alle Kanäle gesperrt oder übersprungen",
 "sdr/Scanner.kt:458"
+],
+[
+"Kein Zugriff auf den Stick. Stick neu einstecken; hilft das nicht, das Paket neu installieren. Ohne Desktop-Sitzung (SSH): das Konto in die Gruppe plugdev aufnehmen.",
+"sdr/Radio.kt:239"
 ]
 ]
