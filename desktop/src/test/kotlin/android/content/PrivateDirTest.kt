@@ -18,13 +18,13 @@ class PrivateDirTest {
         assertEquals("rwx------", mode(d))
     }
 
-    /** The folder of an earlier version, made under the usual umask. */
-    @Test fun anOpenFolderIsClosed() {
+    /** A folder that exists (opened by its owner, or from an earlier version) keeps its mode. */
+    @Test fun anExistingFolderKeepsItsMode() {
         val d = Files.createTempDirectory("data").toFile().apply { deleteOnExit() }
-        Files.setPosixFilePermissions(d.toPath(), PosixFilePermissions.fromString("rwxr-xr-x"))
+        Files.setPosixFilePermissions(d.toPath(), PosixFilePermissions.fromString("rwxr-x---"))
         File(d, "radio.properties").writeText("a=s:1\n")
         Context.privateDir(d)
-        assertEquals("rwx------", mode(d))
+        assertEquals("rwxr-x---", mode(d))
         assertEquals("a=s:1\n", File(d, "radio.properties").readText())
     }
 }

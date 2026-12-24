@@ -46,7 +46,7 @@ Ein Stick, der vor der Installation angesteckt war, kann einmal ab- und wieder a
 - Kein Standortdienst: Den eigenen Standort (Entfernungen, Überflüge, Knopf „Zum eigenen Standort“ auf den Karten) von Hand eintragen.
 - Offline-Straßenkarten werden unter Linux noch nicht gezeichnet; ohne Internet zeigt die Karte nur die eingebaute Grundkarte.
 - „Teilen“ öffnet den Ordner der Datei im Dateimanager; Text landet in der Zwischenablage.
-- Daten liegen unter `~/.local/share/pocketspectra` (Einstellungen, Aufnahmen, Karten), der Cache unter `~/.cache/pocketspectra`.
+- Daten liegen unter `~/.local/share/pocketspectra` (Einstellungen, Aufnahmen, Karten), der Cache unter `~/.cache/pocketspectra`. Beim ersten Start legt die App beide Ordner nur für das eigene Konto lesbar an (`chmod 700`). Einen Ordner, den es schon gibt, lässt sie, wie er ist: Wer ihn absichtlich geöffnet hat, behält das. Einen Ordner einer früheren Version schliesst `chmod 700 ~/.local/share/pocketspectra ~/.cache/pocketspectra`.
 
 ## Kommandozeile und Headless-Betrieb
 

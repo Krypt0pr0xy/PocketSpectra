@@ -66,4 +66,19 @@ class TileCacheTest {
         pruneTiles(root, now, maxBytes = 3000)
         assertEquals(3, tiles.count { it.exists() }, "within the limit nothing more goes")
     }
+
+    @Test fun offlineTheOldTilesStayUntilTheServerAnswers() {
+        val cache = dir()
+        val now = System.currentTimeMillis()
+        val old = tile(java.io.File(cache, "tiles"), "a/8/1/1.png", 100, 400, now)
+        val up = java.util.concurrent.atomic.AtomicBoolean(false)
+        val tiles = TileCache("", cache) { if (up.get()) ByteArray(8) else throw java.io.IOException("no route") }
+        tiles.get(8, 133, 86)
+        waitFor("the failed request shows") { !tiles.reachable }
+        Thread.sleep(100)
+        assertTrue(old.exists(), "offline nothing is pruned")
+        up.set(true)
+        waitFor("reachable again") { tiles.retry(); tiles.reachable }
+        waitFor("pruned once online") { !old.exists() }
+    }
 }

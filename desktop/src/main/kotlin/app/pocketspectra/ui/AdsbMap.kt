@@ -196,12 +196,15 @@ private fun httpTile(url: String): ByteArray {
     return c.getInputStream().use { it.readBytes() }
 }
 
-private val pruned = java.util.concurrent.atomic.AtomicBoolean()
+/** Tile folders pruned in this run (one per cache folder). */
+private val pruned = ConcurrentHashMap.newKeySet<String>()
 
 /**
  * Keeps the tile folder [root] (all servers) from growing without end: removes the tiles fetched
  * more than [maxAgeMs] ago (a tile is fetched again after 30 days when it is shown, so these were
  * not looked at for a long time) and then, oldest first, what goes beyond [maxBytes].
+ * Runs only once a tile came from the server (see [TileCache]): offline, the old tiles are all
+ * the map there is, however long ago they were fetched.
  */
 internal fun pruneTiles(root: File, now: Long = System.currentTimeMillis(), maxAgeMs: Long = 90L * 86_400_000, maxBytes: Long = 256L shl 20) {
     val files = root.walkTopDown().filter { it.isFile }.map { Triple(it, it.lastModified(), it.length()) }.sortedBy { it.second }.toList()
@@ -219,7 +222,8 @@ internal class TileCache(
     private val fetch: (String) -> ByteArray = ::httpTile,
 ) {
     private val template = if (validTileServer(server)) server else "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-    private val dir = File(cache, "tiles/" + Integer.toHexString(template.hashCode())).apply { mkdirs() }
+    private val root = File(cache, "tiles")
+    private val dir = File(root, Integer.toHexString(template.hashCode())).apply { mkdirs() }
     private val mem = object : LinkedHashMap<String, ImageBitmap>(256, 0.75f, true) {
         override fun removeEldestEntry(e: MutableMap.MutableEntry<String, ImageBitmap>?) = size > 300
     }
@@ -228,11 +232,6 @@ internal class TileCache(
     @Volatile var reachable = true
         private set
     @Volatile private var failed: Triple<Int, Int, Int>? = null
-
-    init {
-        // once per start, behind the first tile requests
-        if (pruned.compareAndSet(false, true)) tilePool.execute { runCatching { pruneTiles(File(cache, "tiles")) } }
-    }
 
     /** Asks again for the tile that failed last: when the server answers, [reachable] is true again. */
     fun retry() { failed?.let { (z, x, y) -> get(z, x, y) } }
@@ -245,7 +244,11 @@ internal class TileCache(
             val bytes = runCatching {
                 if (f.exists() && System.currentTimeMillis() - f.lastModified() < 30L * 86_400_000) f.readBytes()
                 else {
-                    fetch(tileUrl(template, z, x, y)).also { f.parentFile.mkdirs(); f.writeBytes(it); reachable = true }
+                    fetch(tileUrl(template, z, x, y)).also {
+                        f.parentFile.mkdirs(); f.writeBytes(it); reachable = true
+                        // once per start, after the first tile the server sent: the map is online
+                        if (pruned.add(root.path)) tilePool.execute { runCatching { pruneTiles(root) } }
+                    }
                 }
             }.onFailure { if (!f.exists()) { failed = Triple(z, x, y); reachable = false } }.getOrNull() ?: f.takeIf { it.exists() }?.readBytes()
             val img = bytes?.let { runCatching { SkImage.makeFromEncoded(it).toComposeImageBitmap() }.getOrNull() }

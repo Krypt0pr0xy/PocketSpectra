@@ -26,13 +26,17 @@ open class Context {
             File(System.getenv(env)?.takeIf { it.isNotBlank() } ?: (System.getProperty("user.home") + "/" + fallback), "pocketspectra")
 
         /**
-         * Creates [d] if needed and closes it for other accounts (0700), as an app's folders are on
+         * Creates [d] if needed, closed for other accounts (0700) as an app's folders are on
          * Android: the settings hold the own position and server addresses, next to them are the
-         * log and the recordings. Under the usual umask they were readable by every local account.
+         * log and the recordings. Under the usual umask they would be readable by every local
+         * account. A folder that exists keeps its mode: who opened it on purpose keeps it open
+         * (docs/LINUX.md says how to close one).
          */
         fun privateDir(d: File): File {
+            if (!d.exists() && d.mkdirs()) {
+                runCatching { java.nio.file.Files.setPosixFilePermissions(d.toPath(), java.nio.file.attribute.PosixFilePermissions.fromString("rwx------")) }
+            }
             d.mkdirs()
-            runCatching { java.nio.file.Files.setPosixFilePermissions(d.toPath(), java.nio.file.attribute.PosixFilePermissions.fromString("rwx------")) }
             return d
         }
 
