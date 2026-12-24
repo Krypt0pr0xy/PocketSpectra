@@ -1158,7 +1158,9 @@ bool DmrDecoder::capacityPlus(CapacityPlus* out) {
     return true;
 }
 
-void DmrDecoder::retuned() {
+void DmrDecoder::retuned(int64_t hz) {
+    if (std::llabs(hz - tunedHz_) < kChannelHz / 2) return;  // fine tuning: still the same channel
+    tunedHz_ = hz;
     // called between two feed() calls (AnalogRx holds its lock for both): head_ is not moving
     capFrom_ = head_ + kRetuneGuard;
     for (auto& f : capFrag_) f.n = 0;

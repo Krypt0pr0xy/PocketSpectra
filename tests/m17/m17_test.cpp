@@ -115,12 +115,15 @@ struct Opt {
     bool wide = false;      // 1.92 MS/s (channel scan) instead of 240 kS/s
     double leadIn = 0.3, tail = 0.6;  // seconds of noise without carrier before and after
     bool dmr = false, dpmr = false;   // also run these decoders
+    long retuneAt = -1;     // discriminator sample at which the receiver is tuned retuneMove Hz away (-1: never)
+    int retuneMove = 0;
 };
 struct Result {
     std::vector<M17Decoder::Event> ev;
     std::vector<M17Decoder::Trace> tr;
     std::vector<Payload> voice;      // payloads handed to the voice sink (lost frames not)
     int lost = 0, firsts = 0, codec = 0;
+    size_t evBefore = 0, evAt = 0;   // events before the retune, events the retune itself made
     std::vector<int16_t> pcm;        // M17Voice output, 16 bit
     long syncs = 0, dmrSyncs = 0, dpmrSyncs = 0;
     int dmrEvents = 0, dpmrEvents = 0;
@@ -179,7 +182,21 @@ static Result run(const std::vector<int>& sym, const Opt& o) {
         memcpy(x.data(), p, 16);
         r.voice.push_back(x);
     });
-    rx.setSignallingSink([&](const float* x, size_t k) { dec.feed(x, k); });
+    dec.retuned(433000000);
+    long fed = 0;
+    rx.setSignallingSink([&](const float* x, size_t k) {
+        if (o.retuneAt < 0) { dec.feed(x, k); return; }
+        for (size_t i = 0; i < k; i++, fed++) {
+            if (fed == o.retuneAt) {
+                for (auto& e : dec.poll()) r.ev.push_back(e);
+                r.evBefore = r.ev.size();
+                dec.retuned(433000000 + o.retuneMove);
+                for (auto& e : dec.poll()) r.ev.push_back(e);
+                r.evAt = r.ev.size() - r.evBefore;
+            }
+            dec.feed(x + i, 1);
+        }
+    });
     if (o.dmr) rx.setDmrDecoder(true);
     if (o.dpmr) rx.setDpmrDecoder(true);
     for (size_t i = 0; i < cu8.size(); i += 65536) {
@@ -537,6 +554,46 @@ static void ends() {
     }
 }
 
+// A retune in a transmission onto a channel where another one runs, its frames in step with the
+// old ones (the worst case: no frame is missing). Another channel (half the 12.5 kHz spacing or
+// more): the transmission ends there, the frames that follow are one of their own and bring their
+// own callsigns (LICH). Fine tuning: it goes on.
+static void retune() {
+    printf("Umstimmen in der Übertragung\n");
+    m17tx::Lsf la("@ALL", "DL6AAA", m17tx::streamType(2, 0)), lb("@ALL", "DL7BBB", m17tx::streamType(2, 0));
+    auto f = randomFrames(32);
+    for (int move : {12500, -6250, 6249, -300}) {
+        const bool far = std::abs(move) >= 6250;
+        std::vector<int> s;
+        m17tx::preamble(s);
+        m17tx::lsfFrame(la, s);
+        for (int i = 0; i < 12; i++) m17tx::streamFrame(la, i % 6, (uint16_t)i, f[(size_t)i].data(), s);
+        for (int i = 12; i < 32; i++) m17tx::streamFrame(lb, i % 6, (uint16_t)(88 + i), f[(size_t)i].data(), s);
+        m17tx::eot(s);
+        Opt o;
+        o.retuneAt = (long)(o.leadIn * 48000) + (2 + 12) * 1920 + 2880;  // 1.5 frames into the second transmission
+        o.retuneMove = move;
+        Result r = run(s, o);
+        int starts = 0, ends = 0;
+        bool oldAfter = false;
+        for (size_t i = 0; i < r.ev.size(); i++) {
+            starts += r.ev[i].kind == M17Decoder::Event::Start;
+            ends += r.ev[i].kind == M17Decoder::Event::End;
+            if (i > r.evBefore) oldAfter |= r.ev[i].src == "DL6AAA";
+        }
+        const bool before = r.evBefore == 1 && r.ev[0].kind == M17Decoder::Event::Start && r.ev[0].src == "DL6AAA";
+        const bool last = !r.ev.empty() && r.ev.back().kind == M17Decoder::Event::End && r.ev.back().src == "DL7BBB";
+        if (far)
+            CHECK(before && r.evAt == 1 && r.ev[r.evBefore].kind == M17Decoder::Event::End && r.ev[r.evBefore].src == "DL6AAA" && starts == 2 && ends == 2 && !oldAfter && last && r.firsts == 2,
+                  "Kanalwechsel (%d Hz): Ende beim Umstimmen (%zu Ereignis), danach eine eigene Übertragung mit DL7BBB, nie mehr DL6AAA (%d Beginn, %d Ende, Sprache %d mal neu begonnen)",
+                  move, r.evAt, starts, ends, r.firsts);
+        else
+            CHECK(before && r.evAt == 0 && starts == 1 && ends == 1 && last && accepted(r) == 32 && r.lost == 0 && r.firsts == 1,
+                  "Feinabstimmung (%d Hz): kein Ereignis beim Umstimmen (%zu), die Übertragung läuft weiter (%d Beginn, %d Ende, %d von 32 Rahmen, %d verloren)",
+                  move, r.evAt, starts, ends, accepted(r), r.lost);
+    }
+}
+
 // late entry: the receiver starts in frame k (no preamble, no LSF); callsigns after how many frames?
 static void lateEntry() {
     printf("Später Einstieg (LICH)\n");
@@ -768,6 +825,7 @@ int main(int argc, char** argv) {
     if (want("meta")) meta();
     if (want("late")) lateEntry();
     if (want("end")) ends();
+    if (want("retune")) retune();
     if (want("sweep")) sweep();
     if (want("offset")) offsets();
     if (want("wrong")) noWrongCallsigns();

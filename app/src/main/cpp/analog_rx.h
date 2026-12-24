@@ -212,9 +212,19 @@ public:
     // NFM via noise quieting, AM/AM-Sync via carrier coherence; other modes: quality -1.
     const SignalDetector& detector() const { return det_; }
     void rdsReset() { std::lock_guard<std::mutex> l(mtx_); rds_.reset(); }
-    // another station: a dPMR or NXDN call of the old one ends, its IDs are not taken over (the other
-    // voice decoders end a call by themselves within 0.5 s)
-    void voiceRetuned() { std::lock_guard<std::mutex> l(mtx_); dpmr.retuned(); dmr.retuned(); nxdn.retuned(); }
+    // The station is at hz now. Every digital voice decoder is told (also the ones switched off: each
+    // keeps the frequency its channel began at) and decides by its own channel spacing: half of it or
+    // more away is another channel, a running call ends there and its IDs are not taken over; less
+    // is fine tuning and the call goes on. The decoders kept outside this class are told through
+    // the retune sink (called under mtx_, as their feed is).
+    void voiceRetuned(int64_t hz) {
+        std::lock_guard<std::mutex> l(mtx_);
+        dpmr.retuned(hz);
+        dmr.retuned(hz);
+        nxdn.retuned(hz);
+        if (retuneSink_) retuneSink_(hz);
+    }
+    void setRetuneSink(std::function<void(int64_t)> f) { std::lock_guard<std::mutex> l(mtx_); retuneSink_ = std::move(f); }
     // Lines marked by hand, relative to the stick centre: removed from the channel, also inside its
     // passband, but not in the guard around the tuned carrier (automatic lines are never given here,
     // see spur_filter.h). resHz: frequency resolution of the spectrum the lines were measured in.
@@ -321,6 +331,7 @@ private:
     std::vector<float> sondeBuf_;
     std::function<void(const float*, size_t)> discSink_;
     std::function<void(const float*, size_t)> sigSink_;
+    std::function<void(int64_t)> retuneSink_;
     std::function<void(const std::complex<float>*, size_t)> iqSink_;
     std::atomic<float> afcHz_{0};
     cf afcPrev_{0, 0}, afcAcc_{0, 0};

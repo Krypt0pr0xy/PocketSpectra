@@ -484,6 +484,12 @@ void DstarDecoder::endCall() {
     bestCorr_ = 0;
 }
 
+void DstarDecoder::retuned(int64_t hz) {
+    if (std::llabs(hz - tunedHz_) < kChannelHz / 2) return;  // fine tuning: still the same channel
+    tunedHz_ = hz;
+    endCall();  // back to the search: a header, or two data syncs, of the new channel start the next one
+}
+
 std::vector<DstarDecoder::Event> DstarDecoder::poll() {
     std::lock_guard<std::mutex> l(mtx_);
     std::vector<Event> r;
