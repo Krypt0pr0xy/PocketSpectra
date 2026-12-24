@@ -113,6 +113,8 @@ JNIEXPORT void JNICALL FN(setLogFile)(JNIEnv* env, jobject, jstring path) {
 }
 
 JNIEXPORT jint JNICALL FN(open)(JNIEnv*, jobject, jint fd) { return E().open(fd); }
+// HackRF One or rad1o, receive only (hackrf_sdr.h): 0 or a negative error
+JNIEXPORT jint JNICALL FN(openHackRf)(JNIEnv*, jobject, jint fd) { return E().openHackRf(fd); }
 JNIEXPORT jint JNICALL FN(openTcp)(JNIEnv* env, jobject, jstring host, jint port, jint timeoutMs) {
     if (!host) return -1;
     const char* h = env->GetStringUTFChars(host, nullptr);

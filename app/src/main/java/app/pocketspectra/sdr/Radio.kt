@@ -76,8 +76,11 @@ sealed interface DeviceState {
     data object NoDevice : DeviceState
     /** Stick found, Android's USB permission dialog is open. */
     data object WaitingForPermission : DeviceState
-    /** Stick open; [info] is the readable name, [gains] the tuner's gain steps (0.1 dB). */
-    data class Connected(val info: String, val gains: List<Int>) : DeviceState {
+    /**
+     * Stick open; [info] is the readable name, [gains] the tuner's gain steps (0.1 dB). [hackRf]: a
+     * HackRF One or rad1o on the USB port ([HackRf]), not an RTL stick.
+     */
+    data class Connected(val info: String, val gains: List<Int>, val hackRf: Boolean = false) : DeviceState {
         /** [info] for the screen: the engine's German words ("Wiedergabe", tuner "Unbekannt") translated. */
         val shown: String get() = when {
             info.startsWith("Wiedergabe ") -> tr("Wiedergabe {0}", info.removePrefix("Wiedergabe "))
@@ -695,14 +698,19 @@ object Radio : UsbConnector.Listener {
             AppLog.w("USB-Gerät ${usb.describe(d)} ließ sich nicht öffnen")
             return false
         }
-        val r = Engine.open(fd)
+        val hackRf = HackRf.model(d.vendorId, d.productId) != null
+        val r = HackRf.open(d.vendorId, d.productId, fd)
         if (r < 0) {
             AppLog.w("Treiber konnte ${usb.describe(d)} nicht öffnen (Fehler $r)")
             usb.close()
             return false
         }
+        openedHackRf = hackRf
         return true
     }
+
+    /** The USB device [openDevice] opened last is a HackRF ([HackRf]); see [DeviceState.Connected.hackRf]. */
+    @Volatile private var openedHackRf = false
 
     /** Stick is open: apply settings, then resume what was running or requested before. */
     private fun onOpened() {
@@ -712,7 +720,7 @@ object Radio : UsbConnector.Listener {
         syncManualSpurs()
         loadFactoryCal()
         applySettings()
-        _device.value = DeviceState.Connected(Engine.info(), Engine.gains().toList())
+        _device.value = DeviceState.Connected(Engine.info(), Engine.gains().toList(), hackRf = !_source.value.network && openedHackRf)
         // a start asked for long ago (stick plugged in an hour later) is not carried out
         if (System.currentTimeMillis() - pendingSince > PENDING_MS) pendingFunction = null
         AppLog.i("Stick verbunden: ${Engine.info()} · Funktion fortsetzen: $pendingFunction")
@@ -2181,11 +2189,12 @@ object Radio : UsbConnector.Listener {
     }
 
     /**
-     * True if the stick can receive below 24 MHz (RTL-SDR Blog V4, or V3 with direct sampling).
-     * rtl_tcp does not send the stick name: there an R828D tuner is taken as V4.
+     * True if the stick can receive below 24 MHz (RTL-SDR Blog V4, or V3 with direct sampling, or
+     * a HackRF, which tunes from 1 MHz). rtl_tcp does not send the stick name: there an R828D tuner
+     * is taken as V4.
      */
     val hfCapable: Boolean
-        get() = _settings.value.directSampling ||
+        get() = _settings.value.directSampling || (_device.value as? DeviceState.Connected)?.hackRf == true ||
             (_device.value as? DeviceState.Connected)?.info?.let {
                 it.contains("V4") || (_source.value.network && it.contains("R828D"))
             } == true
@@ -2366,8 +2375,8 @@ object Radio : UsbConnector.Listener {
     /** What "Automatisch" runs for the running function now: [GainMode.STICK] or [GainMode.APP] (the app on a tuner without AGC). */
     private fun wantedGainMode(): GainMode = GainMode.effective(_settings.value.gainMode, stickAgc())
 
-    /** The stick's tuner has an AGC that "Stick" can switch on ([GainMode.stickAgc]). */
-    private fun stickAgc(): Boolean = (_device.value as? DeviceState.Connected)?.let { GainMode.stickAgc(it.info) } ?: true
+    /** The stick's tuner has an AGC that "Stick" can switch on ([GainMode.stickAgc]); a HackRF has none. */
+    private fun stickAgc(): Boolean = (_device.value as? DeviceState.Connected)?.let { !it.hackRf && GainMode.stickAgc(it.info) } ?: true
 
     private val _stickAgcMissing = MutableStateFlow(false)
     /** "Stick" would run now, but this tuner has no AGC: the app regulates instead. */

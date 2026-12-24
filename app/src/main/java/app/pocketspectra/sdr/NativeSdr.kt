@@ -33,6 +33,8 @@ object NativeSdr {
     const val RATE_NARROW = 240_000
 
     external fun open(fd: Int): Int
+    /** Opens a HackRF One or rad1o (USB IDs in [HackRf]), receive only. 0 = ok, < 0 = cannot open. */
+    external fun openHackRf(fd: Int): Int
     /**
      * Connects to an rtl_tcp server (blocks up to [timeoutMs]: never on the main thread).
      * Returns the tuner type (>= 0), -1 no connection, -2 the address is not an rtl_tcp server,

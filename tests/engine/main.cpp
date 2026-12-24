@@ -1,5 +1,6 @@
 // Engine host test: USB thread -> ring -> processing thread, stall watchdog and lost-stick handling,
-// plus the rtl_tcp network source against a fake server on localhost.
+// plus the rtl_tcp network source against a fake server on localhost, and a HackRF through the
+// fake libhackrf (tests/hackrf/fake_hackrf.cpp).
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -10,6 +11,7 @@
 #include <thread>
 #include <unistd.h>
 #include "engine.h"
+#include "fake_hackrf.h"
 #include "wmbus_tx.h"
 #include "rtl-sdr.h"
 #include <arpa/inet.h>
@@ -719,6 +721,45 @@ static void wavPositionUnknownTest(const char* fifo) {
     CHECK(got.size() > (1u << 20) && (got.size() - 44) % 4 == 0 && bad == 0, "wav: file position unknown: %zu bytes, %zu frames damaged", got.size(), bad);
 }
 
+// A HackRF One in the engine (fake libhackrf): opened beside the RTL path, named without an RTL
+// tuner, its gain table, every function's rate made from a multiple, the ADC's clipping in the
+// level although the filter took the clipping signal away, Fokus, close.
+static void hackRfTest(Engine& e) {
+    const int closed = fakehrf::closed;
+    fakehrf::realtime = true;
+    fakehrf::set({{300000, 30}, {1500000, 200}}, 1.0);  // a station, and a strong signal outside the band that clips
+    CHECK(e.openHackRf(stickFd()) == 0 && e.isOpen(), "HackRF: opened");
+    CHECK(e.info() == "HackRF One" && e.gains().size() == 59, "HackRF: «%s» without an RTL tuner, %zu gain steps", e.info().c_str(), e.gains().size());
+    e.setMode(Mode::Analog);
+    e.analogTune(100000000);
+    CHECK(fakehrf::rate == 3840000.0 && e.sampleRate() == 1920000, "HackRF radio: the engine at %u S/s, the HackRF at %.0f", e.sampleRate(), fakehrf::rate.load());
+    std::this_thread::sleep_for(milliseconds(600));
+    const int ms = e.msSinceData();
+    CHECK(ms >= 0 && ms < 300, "HackRF: samples arrive (%d ms since the last)", ms);
+    int st[4];
+    e.tunerFilter(st);
+    CHECK(st[0] == -1, "HackRF: no tuner filter to set (state %d)", st[0]);
+    double lv[3];
+    e.takeLevel(lv);
+    std::this_thread::sleep_for(milliseconds(400));
+    e.takeLevel(lv);
+    CHECK(lv[2] > 100000 && lv[0] > 0.3, "HackRF: the level counts the clipping ADC (%.0f %% of %.0f samples)", 100 * lv[0], lv[2]);
+    e.setGain(400);
+    const bool manual = fakehrf::lna == 40 && fakehrf::vga == 0 && fakehrf::amp == 0;
+    e.setGain(-1);
+    CHECK(manual && fakehrf::lna == 16 && fakehrf::vga == 20, "HackRF: gain 40 dB = LNA 40; the tuner's AGC = fixed LNA 16, VGA 20");
+    e.setAnalogNarrow(true, true);
+    e.analogTune(100000000);
+    CHECK(fakehrf::rate == 2160000.0 && e.sampleRate() == 240000, "HackRF Fokus: the engine at %u S/s, the HackRF at %.0f", e.sampleRate(), fakehrf::rate.load());
+    e.setAnalogNarrow(false, true);
+    e.setMode(Mode::Dab);
+    CHECK(fakehrf::rate == 4096000.0, "HackRF DAB+: 2.048 MS/s from %.0f", fakehrf::rate.load());
+    e.close();
+    fakehrf::realtime = false;
+    fakehrf::set({}, 0);
+    CHECK(!e.isOpen() && fakehrf::closed == closed + 1, "HackRF: closed");
+}
+
 int main(int argc, char** argv) {
     const char* fifo = argc > 1 ? argv[1] : "/tmp/engine_test.fifo";
     unlink(fifo);
@@ -1198,6 +1239,8 @@ int main(int argc, char** argv) {
     wmbusCloseTest(e);
     stalledRecordingTest(fifo);
     wavPositionUnknownTest(fifo);
+    // 9) HackRF One / rad1o
+    hackRfTest(e);
     unlink(fifo);
     printf(fails ? "ENGINE TEST FAILED (%d)\n" : "engine: all checks passed\n", fails);
     return fails ? 1 : 0;

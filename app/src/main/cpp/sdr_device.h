@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Sample source for the Engine: either a stick on the phone's USB port (librtlsdr) or a stick on
 // another computer that serves it with rtl_tcp over LAN/WLAN. Both deliver unsigned 8-bit I/Q
-// pairs through the same callback, so everything behind the Engine works unchanged.
+// pairs through the same callback, so everything behind the Engine works unchanged. A HackRF One
+// or rad1o on the USB port (hackrf_sdr.h) delivers the same.
 #pragma once
 #include <atomic>
 #include <climits>
@@ -57,6 +58,13 @@ public:
     virtual int64_t fixedCenterHz() const { return 0; }
     // and so is its sample rate (0: a stick, any rate)
     virtual uint32_t fixedRate() const { return 0; }
+    // False for a receiver without an RTL tuner (HackRF): Engine::info() names no tuner then.
+    virtual bool rtlTuner() const { return true; }
+    // A device that filters and decimates before it hands the samples on (HackRF) counts the
+    // clipped ADC values and all values here, as they come from its ADC: the filter takes away
+    // what clipped outside the band, so the engine's own count of the samples it gets would miss
+    // an overload (Engine::takeLevel). The counters belong to the Engine and outlive the device.
+    virtual void setLevelTap(std::atomic<uint64_t>*, std::atomic<uint64_t>*) {}
 };
 
 // Stick on the phone's USB port.
