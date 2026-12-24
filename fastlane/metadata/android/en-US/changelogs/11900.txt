@@ -1,0 +1,3 @@
+• New: Digital and Analogue are sorted by frequency (LW/MW, shortwave, VHF, UHF, L band). The button with the range or a second tap on the tab opens the overview.
+• Beside it are the bands and decoders of the same range for quick switching.
+• Many small fixes. Thanks to Raven!

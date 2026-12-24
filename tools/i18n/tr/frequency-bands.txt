@@ -1,0 +1,54 @@
+#1799
+en Decoders by frequency
+es Decodificadores por frecuencia
+fr Décodeurs par fréquence
+pt Decodificadores por frequência
+zh 按频率排列的解码器
+#1800
+en Tap Digital again to open or close this overview.
+es Toca Digital otra vez para abrir o cerrar esta vista.
+fr Touche à nouveau Numérique pour ouvrir ou fermer cet aperçu.
+pt Toque em Digital novamente para abrir ou fechar esta visão geral.
+zh 再次点按“数字”可打开或关闭此概览。
+#1801
+en up to 3 MHz
+es hasta 3 MHz
+fr jusqu’à 3 MHz
+pt até 3 MHz
+zh 3 MHz 以下
+#1802
+en Shortwave
+es Onda corta
+fr Ondes courtes
+pt Ondas curtas
+zh 短波
+#1803
+en above 1 GHz
+es más de 1 GHz
+fr plus de 1 GHz
+pt acima de 1 GHz
+zh 1 GHz 以上
+#1804
+en VHF and UHF
+es VHF y UHF
+fr VHF et UHF
+pt VHF e UHF
+zh VHF 和 UHF
+#1805
+en free choice
+es libre
+fr au choix
+pt livre
+zh 自由选择
+#1806
+en Show all by frequency
+es Mostrar todo por frecuencia
+fr Tout afficher par fréquence
+pt Mostrar tudo por frequência
+zh 按频率显示全部
+#1807
+en Quick select by frequency
+es Selección rápida por frecuencia
+fr Sélection rapide par fréquence
+pt Seleção rápida por frequência
+zh 按频率快速选择

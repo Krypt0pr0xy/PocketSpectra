@@ -7194,5 +7194,41 @@
 [
 "Unter Linux zeichnet die Karte keine Offline-Karten. Geladene Karten kannst du hier löschen.",
 "ui/OfflineMapsSheet.kt:69"
+],
+[
+"Decoder nach Frequenz",
+"ui/DigitalScreen.kt:250"
+],
+[
+"Nochmals auf Digital tippen öffnet und schließt diese Übersicht.",
+"ui/DigitalScreen.kt:250"
+],
+[
+"bis 3 MHz",
+"ui/FrequencyBands.kt:61"
+],
+[
+"Kurzwelle",
+"ui/FrequencyBands.kt:62"
+],
+[
+"über 1 GHz",
+"ui/FrequencyBands.kt:65"
+],
+[
+"VHF und UHF",
+"ui/FrequencyBands.kt:67"
+],
+[
+"frei wählbar",
+"ui/FrequencyBands.kt:67"
+],
+[
+"Alle nach Frequenz anzeigen",
+"ui/FrequencyBands.kt:165"
+],
+[
+"Schnellwahl nach Frequenz",
+"ui/RadioScreen.kt:452"
 ]
 ]

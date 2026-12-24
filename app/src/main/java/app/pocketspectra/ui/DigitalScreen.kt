@@ -200,11 +200,12 @@ object DigitalNav {
 
     /** At the start of the app: the stored choice, or the decoder that is receiving. */
     fun load(running: Function) {
+        BandNav.analog.value = false; BandNav.digital.value = false
         _favorites.value = Radio.prefs.digitalFavorites.filter { digitalMode(it) != null || bandFavorite(it) != null }.take(MAX_FAVORITES)
         _mode.value = DIGITAL_MODES.firstOrNull { running in it.fns }?.id ?: digitalMode(Radio.prefs.digitalMode)?.id ?: DIGITAL_MODES[0].id
     }
 
-    fun select(id: String) { _mode.value = id; Radio.prefs.digitalMode = id }
+    fun select(id: String) { _mode.value = id; Radio.prefs.digitalMode = id; BandNav.digital.value = false }
 
     /** Adds or removes [id]; false when it would be one favourite too many. */
     fun toggleFavorite(id: String): Boolean {
@@ -234,7 +235,6 @@ object DigitalNav {
  * Digital: on top the frequency and the spectrum of the chosen decoder, below the row of
  * decoders, then the decoder itself. [fixedId]: a favourite tab, only that decoder, no row.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun DigitalScreen(fixedId: String? = null) {
     val fn by Radio.function.collectAsState()
@@ -242,27 +242,27 @@ fun DigitalScreen(fixedId: String? = null) {
     val m = digitalMode(fixedId ?: chosen) ?: DIGITAL_MODES[0]
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     CompositionLocalProvider(LocalDigitalFrame provides true) {
+        val twoPane = digitalTwoPane(cfg.screenWidthDp, cfg.screenHeightDp, m.id)
+        // all decoders by frequency; a high wide window has them beside the decoder anyway
+        val overview by BandNav.digital.collectAsState()
+        if (overview && fixedId == null && !(twoPane && cfg.screenHeightDp >= WRAP_DECODERS_DP)) {
+            val running = DIGITAL_MODES.firstOrNull { fn in it.fns }
+            BandOverview(
+                tr("Decoder nach Frequenz"), decoderGroups(m, fn), tr("Nochmals auf Digital tippen öffnet und schließt diese Übersicht."),
+                running?.let { it.title to Radio.frequencyOf(it.main) },
+            ) { if (running != null) DigitalNav.select(running.id) else BandNav.digital.value = false }
+            return@CompositionLocalProvider
+        }
         // wide windows (tablet, laptop): the spectrum large on the left, the decoders on the right;
         // the maps (ADS-B, APRS) keep the whole width
-        if (digitalTwoPane(cfg.screenWidthDp, cfg.screenHeightDp, m.id)) {
+        if (twoPane) {
             Row(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1.25f).fillMaxHeight()) { DigitalFrame(m, wide = true) }
                 Column(Modifier.weight(1f).widthIn(max = 640.dp).fillMaxHeight()) {
-                    // a low wide window (a car radio, 1024 x 600): one row that scrolls, as in one
-                    // pane; all the decoders wrapped took about half its height
+                    // a low wide window (a car radio, 1024 x 600): one row, as in one pane; all the
+                    // decoders by range took about half its height
                     if (fixedId == null && cfg.screenHeightDp < WRAP_DECODERS_DP) DecoderRow(m, fn)
-                    else if (fixedId == null) androidx.compose.foundation.layout.FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                    ) {
-                        DIGITAL_MODES.forEach { d ->
-                            FilterChip(
-                                selected = d === m,
-                                onClick = { DigitalNav.select(d.id) },
-                                label = { Text(if (fn in d.fns) "● ${d.title}" else d.title, maxLines = 1, softWrap = false) },
-                            )
-                        }
-                    }
+                    else if (fixedId == null) BandGroupsCompact(decoderGroups(m, fn), Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp))
                     Box(Modifier.weight(1f)) { m.screen() }
                 }
             }
@@ -277,27 +277,10 @@ fun DigitalScreen(fixedId: String? = null) {
     }
 }
 
-/** The decoders as one row of chips that scrolls to the chosen one [m]; "●" marks the one receiving. */
+/** The range of the chosen decoder [m] (tap: all decoders by frequency) and the decoders in it. */
 @Composable
-private fun DecoderRow(m: DigitalMode, fn: Function) {
-    val list = rememberLazyListState()
-    val index = DIGITAL_MODES.indexOf(m)
-    LaunchedEffect(index) { if (index >= 0) list.animateScrollToItem((index - 1).coerceAtLeast(0)) }
-    LazyRow(
-        state = list,
-        contentPadding = PaddingValues(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag(DECODER_ROW_TAG),
-    ) {
-        itemsIndexed(DIGITAL_MODES, key = { _, d -> d.id }) { _, d ->
-            FilterChip(
-                selected = d === m,
-                onClick = { DigitalNav.select(d.id) },
-                label = { Text(if (fn in d.fns) "● ${d.title}" else d.title, maxLines = 1, softWrap = false) },
-            )
-        }
-    }
-}
+private fun DecoderRow(m: DigitalMode, fn: Function) =
+    BandRow(decoderGroups(m, fn), decoderBand(m.id), { BandNav.digital.value = true }, Modifier.padding(start = 12.dp, bottom = 4.dp).testTag(DECODER_ROW_TAG))
 
 /** Two panes: from this window height all the decoders are shown as wrapping chips, below it as one row. */
 internal const val WRAP_DECODERS_DP = 720

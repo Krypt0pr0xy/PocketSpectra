@@ -602,6 +602,8 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         }
     }
     @Test fun digitalTabs() = app(1, "g15f_digital_reiter", Function.VDL2)
+    @Test fun digitalByFrequency() = app(1, "g15g_digital_frequenz", Function.VDL2) { app.pocketspectra.ui.BandNav.digital.value = true }
+    @Test fun analogByFrequency() = app(0, "g01k_radio_frequenz", Function.RADIO) { app.pocketspectra.ui.BandNav.analog.value = true }
     @Test fun radioAmAfc() {
         demo(Function.RADIO)
         setFlow(Radio, "_analog", AnalogState(118_800_000, Demod.AM, 8_330, 8_330, -60f, nr = 2, afc = true))

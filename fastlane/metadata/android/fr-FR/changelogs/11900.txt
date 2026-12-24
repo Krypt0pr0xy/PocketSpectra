@@ -1,0 +1,3 @@
+• Nouveau : Numérique et Analogique sont classés par fréquence (GO/PO, ondes courtes, VHF, UHF, bande L). Le bouton de la plage ou un second toucher en bas ouvre l'aperçu.
+• À côté se trouvent les bandes et décodeurs de la même plage.
+• Nombreuses petites corrections. Merci à Raven !

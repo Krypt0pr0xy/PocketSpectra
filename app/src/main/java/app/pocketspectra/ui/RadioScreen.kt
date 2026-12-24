@@ -66,7 +66,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.pocketspectra.data.BAND_PRESETS
 import app.pocketspectra.data.Demod
 import app.pocketspectra.data.bandAt
 import app.pocketspectra.data.formatBandwidth
@@ -109,6 +108,8 @@ internal fun RadioScreen(ui: RadioUi) {
             .verticalScroll(scroll)
             .padding(horizontal = 16.dp),
     ) {
+        // the range tuned to: its quick-select bands, all of them by frequency behind the button
+        BandRow(presetGroups(), RadioBand.of(a.freq), { BandNav.analog.value = true }, Modifier.padding(top = 4.dp))
         // ---------------------------------------------------------------- frequency
         Surface(color = Surface1, shape = RoundedCornerShape(Corner.L), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Column(Modifier.padding(horizontal = 8.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -203,7 +204,8 @@ internal fun RadioScreen(ui: RadioUi) {
 
         PpmSuggestionCard()
         // ---------------------------------------------------------------- spectrum
-        val defaultH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.3f).coerceIn(230f, 440f).toInt()
+        // 40 dp less than the waterfall's own height: the row of bands above must not push the start button out of view
+        val defaultH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.3f).coerceIn(230f, 440f).toInt() - 40
         Box(Modifier.padding(top = 12.dp)) { SpectrumSizer("analog", defaultH, closedLabel = app.pocketspectra.data.formatFreq(a.freq) + " · " + a.demod.label, maxFraction = 0.45f) {
         Box {
             val markerW = if (a.bandwidth <= 0 && active && sig.wfmWidth > 0) sig.wfmWidth else app.pocketspectra.data.channelWidth(a.bandwidth)
@@ -364,34 +366,6 @@ internal fun RadioScreen(ui: RadioUi) {
             }
         }
 
-        // ---------------------------------------------------------------- presets
-        val own = Radio.userPresets.collectAsState().value.filter { it.decoder == null }
-        SectionTitle(tr("Schnellwahl"))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            (BAND_PRESETS + own).forEach { p ->
-                Surface(
-                    onClick = { Radio.applyPreset(p.freq, p.demod, p.step, p.bandwidth) },
-                    color = Surface1,
-                    shape = RoundedCornerShape(Corner.M),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp)) {
-                        Text(p.name, fontWeight = FontWeight.SemiBold, fontSize = Type.Body)
-                        Text(
-                            listOf(p.hint, p.demod.label, if (p.hf && !hfCapable()) tr("KW-Stick") else "").filter { it.isNotBlank() }.joinToString(" · "),
-                            color = if (p.hf && !hfCapable()) Warn else TextDim,
-                            fontSize = Type.Hint,
-                        )
-                    }
-                    // as its own entry in the navigation, like a digital decoder
-                    FavoriteStar(bandFavoriteKey(p))
-                    }
-                }
-            }
-        }
-
-        Text(tr("Eigene Einträge: Extras → Schnellwahl"), color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 4.dp))
-
         // ---------------------------------------------------------------- memories
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionTitle(tr("Speicherkanäle"), Modifier.weight(1f))
@@ -470,8 +444,16 @@ internal class RadioUi(
 @Composable
 fun AnalogScreen(wide: Boolean) {
     val ui = rememberSaveable(saver = RadioUi.Saver) { RadioUi() }
-    if (wide) RadioProScreen(ui) else RadioScreen(ui)
     val a by Radio.analog.collectAsState()
+    val overview by BandNav.analog.collectAsState()
+    if (wide) RadioProScreen(ui)
+    else if (overview) {
+        val fn by Radio.function.collectAsState()
+        BandOverview(
+            tr("Schnellwahl nach Frequenz"), presetGroups(), tr("Eigene Einträge: Extras → Schnellwahl"),
+            if (fn == Function.RADIO) "${tr("Analog")} · ${a.demod.label}" to a.freq else null,
+        ) { BandNav.analog.value = false }
+    } else RadioScreen(ui)
     if (ui.keypad) {
         FrequencyKeypadDialog(a.freq, onDismiss = { ui.keypad = false }) {
             ui.keypad = false
