@@ -2938,6 +2938,8 @@ object Radio : UsbConnector.Listener {
             var done = false
             var missed = 0  // steps that did not finish in time
             try {
+                // cancelled before it got a thread (ATOMIC still runs it): set nothing up, only the finally below
+                ensureActive()
                 // the old table must not steer or notch what is measured now
                 Engine.spurFactorySet(DoubleArray(0))
                 Engine.setFactoryTable(DoubleArray(0), DoubleArray(0))

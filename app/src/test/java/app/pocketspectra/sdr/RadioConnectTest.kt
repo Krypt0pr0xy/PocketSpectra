@@ -3,6 +3,9 @@ package app.pocketspectra.sdr
 
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -11,6 +14,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Connecting and disconnecting against the fake engine: "Trennen" of the rtl_tcp connection, a
@@ -204,6 +209,37 @@ class RadioConnectTest {
                 assertEquals("start $i: service", false, field("serviceWanted").getBoolean(Radio))
             }
         } finally {
+            Radio.cancelFactoryCal(wait = true)
+            Radio.deleteFactoryCal()
+            listOf("info", "calTune", "calStep").forEach { fake.answers.remove(it) }
+        }
+    }
+
+    /** "Stopp" before the run got a thread: it sets nothing up (no calibration mode, no sweep), it only ends. */
+    @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)  // GlobalScope for the busy threads
+    @Test fun factoryCalibrationStoppedBeforeItRanSetsNothingUp() {
+        fake.answers["info"] = { "Stick A" }
+        fake.answers["calTune"] = { true }
+        fake.answers["calStep"] = { 768_000.0 }
+        // every thread of Dispatchers.IO busy, so the run waits in its queue until "Stopp" has come
+        val threads = maxOf(64, Runtime.getRuntime().availableProcessors())
+        val busy = CountDownLatch(threads)
+        val release = CountDownLatch(1)
+        try {
+            stickOpened()
+            repeat(threads) { GlobalScope.launch(Dispatchers.IO) { busy.countDown(); release.await(10, TimeUnit.SECONDS) } }
+            busy.await(5, TimeUnit.SECONDS)
+            fake.clear()
+            Radio.startFactoryCal()
+            Radio.stop()
+            release.countDown()
+            waitFor(2_000) { !Radio.factoryCalState.value.running }
+            assertEquals(false, Radio.factoryCalState.value.running)
+            assertEquals("calibration started after Stopp", 0, fake.count("calStart"))
+            assertEquals("calibration mode set after Stopp", 0, synchronized(fake.calls) { fake.calls.count { it.name == "setMode" && it.args.firstOrNull() == NativeSdr.MODE_CAL } })
+            assertEquals(false, field("serviceWanted").getBoolean(Radio))
+        } finally {
+            release.countDown()
             Radio.cancelFactoryCal(wait = true)
             Radio.deleteFactoryCal()
             listOf("info", "calTune", "calStep").forEach { fake.answers.remove(it) }
