@@ -4533,7 +4533,7 @@ zh 已找到的信道（{0}）
 @ {0} · zuletzt {1}
 en {0} · last {1}
 es {0} · último {1}
-fr {0} · dernier {1}
+fr {0} · vu à {1}
 pt {0} · última vez {1}
 zh {0} · 最近 {1}
 @ Mal||einmal
@@ -7538,7 +7538,7 @@ zh 干扰载波（未调制）· 已屏蔽
 @ {0}× · zuletzt {1} · max. {2} dB · {3}
 en {0}× · last {1} · max. {2} dB · {3}
 es {0}× · último {1} · máx. {2} dB · {3}
-fr {0}× · dernier {1} · max. {2} dB · {3}
+fr {0}× · vu à {1} · max. {2} dB · {3}
 pt {0}× · última vez {1} · máx. {2} dB · {3}
 zh {0}× · 最近 {1} · 最大 {2} dB · {3}
 @ Freigeben
@@ -8691,7 +8691,7 @@ en Access from
 es Acceso desde
 fr Accès à partir de
 pt Acesso a partir de
-zh 接入门限
+zh 接入阈值
 @ Funkgerät max. {0} dBm
 en radio max. {0} dBm
 es equipo máx. {0} dBm

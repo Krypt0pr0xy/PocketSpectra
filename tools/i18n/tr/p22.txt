@@ -159,7 +159,7 @@ en Access from
 es Acceso desde
 fr Accès à partir de
 pt Acesso a partir de
-zh 接入门限
+zh 接入阈值
 #1166
 en radio max. {0} dBm
 es equipo máx. {0} dBm

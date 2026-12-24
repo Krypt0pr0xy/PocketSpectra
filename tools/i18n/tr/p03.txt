@@ -518,7 +518,7 @@ zh 已找到的信道（{0}）
 #518
 en {0} · last {1}
 es {0} · último {1}
-fr {0} · dernier {1}
+fr {0} · vu à {1}
 pt {0} · última vez {1}
 zh {0} · 最近 {1}
 #519
