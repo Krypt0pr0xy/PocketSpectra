@@ -6,13 +6,10 @@
 // after the first 10 s (until a name is confirmed) no PS shown may mix two names.
 // Also measured: time from the start of RDS to the PI code, and with a gap (samples dropped at
 // 3 s, like a retune of the stick) the groups received in the second after it.
-// RDS_RATE=960000 in the environment: at UKW's input in "Fokus" (AnalogRx::kWfmFocusRate) instead of
-// 1.92 MS/s, the station 200 kHz beside the centre, the noise sigma scaled to the same density.
 #include "analog_rx.h"
 #include <algorithm>
 #include <array>
 #include <cstdio>
-#include <cstdlib>
 #include <random>
 #include <string>
 #include <vector>
@@ -68,9 +65,9 @@ int main(int argc, char** argv) {
   std::vector<int> diff(bits.size()); int prev = 0;
   for (size_t i = 0; i < bits.size(); i++) { prev ^= bits[i]; diff[i] = prev; }
 
-  const double fs = getenv("RDS_RATE") ? atof(getenv("RDS_RATE")) : 1920000, off = fs > 1e6 ? 300000 : 200000, rb = 1187.5;
-  AudioOut ao; AnalogRx rx(ao); rx.setInputRate((int)fs); rx.setOffset(off); rx.setDemod(Demod::WFM, 180000);
-  std::mt19937 rng(7); std::normal_distribution<float> nd(0, (float)(sigma * std::sqrt(fs / 1920000)));
+  const double fs = 1920000, off = 300000, rb = 1187.5;
+  AudioOut ao; AnalogRx rx(ao); rx.setOffset(off); rx.setDemod(Demod::WFM, 180000);
+  std::mt19937 rng(7); std::normal_distribution<float> nd(0, (float)sigma);
   size_t n = (size_t)(secs * fs); std::vector<uint8_t> buf(2 * 65536);
   double ph = 0, smooth = 0, t0 = 0.3;  // RDS starts after 0.3 s (bit clock unrelated to block start)
   size_t bi = 0;
@@ -94,7 +91,7 @@ int main(int argc, char** argv) {
     double mpx = 0.8 * ((L + R) / 2 + (L - R) / 2 * sin(2 * p)) + 0.09 * sin(p) + inj * rds * cos(3 * p);
     ph += 2 * M_PI * (off + terr + 75000 * mpx) / fs;
     if (ph > 2 * M_PI) ph -= 2 * M_PI;
-    static double hist[64]; static int hp = 0; hist[hp] = ph; int echo = (hp + 64 - (fs > 1e6 ? 10 : 5)) % 64; hp = (hp + 1) % 64;  // 5 us echo
+    static double hist[64]; static int hp = 0; hist[hp] = ph; int echo = (hp + 64 - 10) % 64; hp = (hp + 1) % 64;  // 5 us echo
     double re = cos(ph), im = sin(ph);
     if (harsh && harsh != 2) { re += 0.4 * cos(hist[echo] + 1.0); im += 0.4 * sin(hist[echo] + 1.0); }
     buf[bi++] = std::clamp((int)lrint(127.4 + 100 * (re + nd(rng))), 0, 255);

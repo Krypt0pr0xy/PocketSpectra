@@ -1,8 +1,6 @@
 // UKW host test for 1.4: automatic filter width, stereo blend and the carrier offset estimate.
 // Own FM stereo transmitter (1 kHz on the left channel, pilot) plus optional neighbour stations
 // (FM with noise-like audio, full deviation) and receiver noise, as cu8 at 1.92 MS/s through AnalogRx.
-// The checks run once more at 960 kS/s, UKW's input in "Fokus" (AnalogRx::kWfmFocusRate), with the
-// same noise density (the stick's noise per Hz does not change with the rate).
 //   wfm_test           all checks
 //   wfm_test sweep     audio SNR for every fixed width and neighbour case (to tune the thresholds)
 #include "analog_rx.h"
@@ -32,25 +30,20 @@ struct Result {
     int width = 0, widthChanges = 0;
 };
 
-// input rate and the station's place in the band (as Engine::analogTune puts it: 300 kHz beside the
-// centre at 1.92 MS/s, 200 kHz at 960 kS/s)
-static double kFs = 1920000, kOff = 300000;
+static const double kFs = 1920000, kOff = 300000;
 
-// band-limited noise audio for the neighbours (one-pole lowpass ~ 5 kHz, normalised); the same
-// audio at every input rate: the step and the input noise follow kFs
+// band-limited noise audio for the neighbours (one-pole lowpass ~ 5 kHz, normalised)
 struct NoiseAudio {
     std::mt19937 rng;
     std::normal_distribution<double> nd{0, 1};
     double y = 0;
-    const double a = 0.016 * 1920000 / kFs, in = std::sqrt(kFs / 1920000);
     explicit NoiseAudio(int seed) : rng(seed) {}
-    double next() { y += a * (in * nd(rng) - y); return std::clamp(y * 6.0, -1.0, 1.0); }
+    double next() { y += 0.016 * (nd(rng) - y); return std::clamp(y * 6.0, -1.0, 1.0); }
 };
 
 static Result run(const Scene& sc, int bw, bool stereoOn = true, bool blend = true, float squelch = -200.f) {
     AudioOut ao;
     AnalogRx rx(ao);
-    rx.setInputRate((int)kFs);
     rx.setSquelch(squelch);
     rx.setOffset(kOff);
     rx.setDemod(Demod::WFM, bw);
@@ -58,7 +51,7 @@ static Result run(const Scene& sc, int bw, bool stereoOn = true, bool blend = tr
     rx.setStereoBlend(blend);
     size_t n = (size_t)(sc.secs * kFs);
     std::mt19937 rng(11);
-    std::normal_distribution<float> nd(0, (float)(sc.noise * std::sqrt(kFs / 1920000)));  // same density at every rate
+    std::normal_distribution<float> nd(0, (float)sc.noise);
     std::vector<NoiseAudio> na;
     for (size_t k = 0; k < sc.nb.size(); k++) na.emplace_back(100 + (int)k);
     std::vector<double> nph(sc.nb.size(), 0.0);
@@ -67,7 +60,6 @@ static Result run(const Scene& sc, int bw, bool stereoOn = true, bool blend = tr
     std::vector<uint8_t> b(2 * chunk);
     Result r;
     int lastW = -1;
-    size_t settled = 0;  // audio samples out when the width last changed
     for (size_t pos = 0; pos < n; pos += chunk) {
         size_t m = std::min(chunk, n - pos);
         for (size_t i = 0; i < m; i++) {
@@ -86,15 +78,11 @@ static Result run(const Scene& sc, int bw, bool stereoOn = true, bool blend = tr
         }
         rx.onSamples(b.data(), 2 * m);
         int w = rx.wfmBandwidth();
-        if (lastW != -1 && w != lastW) {
-            settled = ao.L.size();
-            if (pos > kFs) r.widthChanges++;  // after the first second
-        }
+        if (lastW != -1 && w != lastW && pos > kFs) r.widthChanges++;  // after the first second
         lastW = w;
     }
-    // audio: last 2 s, or from the last change of the width on if it came later (a station at the
-    // FM threshold may take a few seconds to settle: the sound before it is not the setting's)
-    size_t skip = std::max(ao.L.size() > 96000 ? ao.L.size() - 96000 : 0, settled);
+    // audio: last 2 s
+    size_t skip = ao.L.size() > 96000 ? ao.L.size() - 96000 : 0;
     auto fit = [&](const std::vector<float>& x) {
         double re = 0, im = 0, tot = 0;
         size_t cnt = 0;
@@ -157,10 +145,6 @@ int main(int argc, char** argv) {
         return 0;
     }
 
-  for (double rate : {1920000.0, 960000.0}) {
-    kFs = rate;
-    kOff = rate > 1e6 ? 300000 : 200000;
-    if (rate < 1e6) printf("   --- 960 kS/s (UKW in Fokus)\n");
     // 1. clean strong station at full deviation: stays wide, full stereo, separation intact,
     //    carrier offset measured to a few Hz
     {
@@ -270,7 +254,6 @@ int main(int argc, char** argv) {
               "Squelch 10 dB unter dem Pegel (%.1f dB): Ton unverändert (SNR %.1f/%.1f dB)", open.levelDb, below.snrL, open.snrL);
         CHECK(above.peakLast == 0.0, "Squelch 10 dB über dem Pegel: stumm (Spitze %.4f)", above.peakLast);
     }
-  }
     printf(fails ? "WFM FAIL (%d)\n" : "WFM OK\n", fails);
     return fails ? 1 : 0;
 }

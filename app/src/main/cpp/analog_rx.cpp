@@ -101,7 +101,7 @@ void AnalogRx::feedTap(size_t n) {
 
 void AnalogRx::setInputRate(int rate) {
     std::lock_guard<std::mutex> l(mtx_);
-    inRate_ = rate == kNarrowRate || rate == kWfmFocusRate ? rate : kInputRate;
+    inRate_ = rate == kNarrowRate ? kNarrowRate : kInputRate;
     nco_.setFreq(-(offsetHz_ + afcHz_.load()), inRate_);
     rebuild();
 }
@@ -323,17 +323,13 @@ void AnalogRx::rebuild() {
     // sidebands) and steep enough that a station 200 kHz away does not fold back into the channel
     // (everything above 192 - 75 kHz would alias); narrow modes only need the inner part.
     // Narrow input (kNarrowRate, digital voice on one channel): 240 kHz -> 48 kHz in one step,
-    // flat to +-13 kHz; the channel filter after it does the rest. UKW's input in Fokus
-    // (kWfmFocusRate): the same filters at half the rate, with half the taps (the same response in Hz).
+    // flat to +-13 kHz; the channel filter after it does the rest.
     if (inRate_ == kNarrowRate)
         dec1_.init(kNarrowRate / kAudioRate, 96, 22000.f, (float)kNarrowRate);
-    else {
-        const int k = inRate_ / kMidRate;  // 10 or 5
-        if (demod_ == Demod::WFM)
-            dec1_.init(k, 192 * k / 10, 112000.f, (float)inRate_);
-        else
-            dec1_.init(k, 128 * k / 10, 120000.f, (float)inRate_);
-    }
+    else if (demod_ == Demod::WFM)
+        dec1_.init(10, 192, 112000.f, kInputRate);
+    else
+        dec1_.init(10, 128, 120000.f, kInputRate);
     wfmMon_.setRate(inRate_);
     // channel for the SNR display: the part of the spectrum the demodulator really uses
     {
@@ -413,7 +409,7 @@ ChannelBand AnalogRx::band(float resHz) const {
     const float bw = (float)std::max(bandwidth_, 500);
     switch (demod_) {
         case Demod::WFM: {
-            const float w = inRate_ != kNarrowRate ? (float)wfmBwEff_.load() : 2.f * 23000.f;
+            const float w = inRate_ == kInputRate ? (float)wfmBwEff_.load() : 2.f * 23000.f;
             b.lo = -w / 2; b.hi = w / 2; b.guard = std::max(2000.f, 0.05f * w);
             break;
         }
@@ -447,11 +443,10 @@ void AnalogRx::onSamples(const uint8_t* cu8, size_t nBytes) {
         buf_.resize(n);
         mid_.resize(n / 5 + 16);
         nar_.resize(n / 5 + 16);
-        // the mid rate is 1/10 of the full input, 1/5 of UKW's in Fokus
-        mpx_.resize(n / 5 + 16);
-        diffIn_.resize(n / 5 + 16);
-        mono_.resize(n / 20 + 16);
-        diff_.resize(n / 20 + 16);
+        mpx_.resize(n / 10 + 16);
+        diffIn_.resize(n / 10 + 16);
+        mono_.resize(n / 40 + 16);
+        diff_.resize(n / 40 + 16);
         stereoOut_.resize(2 * (n / 5 + 16));
     }
     cu8ToComplex(cu8, buf_.data(), n);
@@ -465,7 +460,7 @@ void AnalogRx::onSamples(const uint8_t* cu8, size_t nBytes) {
         spur_.process(mid_.data(), m, fsMid, offsetHz_ + afcHz_.load(), band(spurResHz_));
         spursActive_.store(spur_.working());
     }
-    if (demod_ == Demod::WFM && inRate_ != kNarrowRate) {  // UKW needs the full input or kWfmFocusRate
+    if (demod_ == Demod::WFM && inRate_ == kInputRate) {  // UKW needs the full input
         // channel monitor on the wide input; automatic width with hysteresis
         wfmMon_.setPassband(passHalf_.load(std::memory_order_relaxed));
         if (wfmMon_.feed(buf_.data(), n, -offsetHz_)) {

@@ -2,7 +2,7 @@
 # Host tests for all signal paths of Pocket Spectra, using the app's own native code
 # (copied next to stub headers for AAudio/Android log) and host builds of the decoders.
 #   dsp    synthetic FM stereo / NFM / AM / SSB / squelch through AnalogRx; CB FM (+-2 kHz) at the level of 5 kHz FM,
-#          its 10 kHz filter against the neighbour channel; FM stereo also at 960 kS/s (UKW in "Fokus")
+#          its 10 kHz filter against the neighbour channel
 #   dab    real DAB+ recording (Melbourne 9A) through DabRx + welle.io
 #   ism    real sensor recordings through FifoWriter -> rtl_433
 #   adsb   real Mode-S recording, live-paced through a FIFO -> dump1090
@@ -14,8 +14,7 @@
 #          width each function asks for;
 #          the SNR noise floor of WfmMonitor only inside the filter
 #   nr     noise reduction: tone in noise, clean tone, bypass
-#   wfm    UKW: automatic filter width against neighbours, stereo blend, carrier offset for the calibration; every
-#          check also at 960 kS/s (UKW's input in "Fokus")
+#   wfm    UKW: automatic filter width against neighbours, stereo blend, carrier offset for the calibration
 #   snr    global SNR display: true in-channel SNR of FM/AM stations vs. the shown value
 #   tone   tone squelch: CTCSS (all 50 tones) and DCS (104 codes, both polarities) in speech and noise, NFM path;
 #          hum on a carrier (100 Hz, 133.3/200 Hz, tens of Hz of deviation) is no tone
@@ -108,11 +107,11 @@
 #          NFM 20 kHz -> PacketDecoder: frames byte for byte, shared flags, offset, inverted, clock off,
 #          bad CRC, noise sweep (also at 240 kS/s, the input in "Fokus"), filter widths, noise alone; the same bits must decode in multimon-ng's
 #          FSK9600 (independent scrambler and CRC). packet_file replays a recording (not included)
-#   engine USB ring buffer, the R820T's lowest stick centre, stall watchdog, hung-stick close and reconnect (fake driver), rtl_tcp source (fake server), raw recording + playback (also at the three analog rates), WAV
+#   engine USB ring buffer, the R820T's lowest stick centre, stall watchdog, hung-stick close and reconnect (fake driver), rtl_tcp source (fake server), raw recording + playback, WAV
 #   apt    own NOAA APT encoder: WAV import and wide FM through AnalogRx -> AptDecoder
 #   lrpt   own LRPT link-layer transmitter (RS, scrambler, K=7 code, QPSK 72k, Doppler) as
 #          u8 I/Q at 250 kS/s -> meteor_demod -> meteor_decode: sync, Viterbi and RS must succeed
-#   rds    own RDS encoder (0A/2A/4A) in an FM stereo multiplex -> AnalogRx -> RdsDecoder, also at 960 kS/s (UKW in "Fokus")
+#   rds    own RDS encoder (0A/2A/4A) in an FM stereo multiplex -> AnalogRx -> RdsDecoder
 #   ais    own AIS transmitter (real AIVDM payloads, HDLC, NRZI, GMSK) on both channels -> AisRx
 #   acars  own ACARS transmitter (ARINC 618 frames, MSK on AM, both tone conventions) -> AcarsRx
 #   fax    own radiofax transmitter (start tone, phasing, chart, stop tone) in USB -> AnalogRx audio tap -> FaxDecoder:
@@ -422,11 +421,7 @@ for t in $TESTS; do
       # sample gap at 3 s (retune of the stick, USB hiccup): back within a second
       for g in 777 5000; do echo -n "   Lücke $g Samples: "; $D/t 0.01 5 0 0.045 0 $g | tr '\n' ' '; echo; done
       # dynamic PS (name changes in the middle of a cycle, like SRF 1): never a mix of two names
-      for c in "0.01 24 0" "0.3 24 0"; do set -- $c; echo -n "   Wechselnder Sendername, Rauschen $1: "; $D/t $1 $2 $3 0.045 0 0 1 | tr '\n' ' '; echo; done
-      # the same signals at 960 kS/s, UKW's input in "Fokus", with the same noise density
-      for c in "0.01 8 0" "0.3 8 3000" "0.6 10 -2000"; do set -- $c; echo -n "   960 kS/s, Rauschen $1, Ablage $3 Hz: "; RDS_RATE=960000 $D/t $1 $2 $3 | tr '\n' ' '; echo; done
-      for c in "0.01 8 0 0.027 1" "0.2 8 0 0.027 1"; do set -- $c; echo -n "   960 kS/s, Musik + Mehrweg, RDS 2 kHz, Rauschen $1: "; RDS_RATE=960000 $D/t $@ | tr '\n' ' '; echo; done
-      for g in 777 5000; do echo -n "   960 kS/s, Lücke $g Samples: "; RDS_RATE=960000 $D/t 0.01 5 0 0.045 0 $g | tr '\n' ' '; echo; done ;;
+      for c in "0.01 24 0" "0.3 24 0"; do set -- $c; echo -n "   Wechselnder Sendername, Rauschen $1: "; $D/t $1 $2 $3 0.045 0 0 1 | tr '\n' ' '; echo; done ;;
     ais)
       D=$(stage ais dsp.h dsp.cpp ais_rx.h ais_rx.cpp common.h)
       cp $T/ais/ais_test.cpp $D/

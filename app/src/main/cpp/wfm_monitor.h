@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // FM broadcast channel monitor for the automatic bandwidth and the stereo blend.
-// Every 50 ms it takes a 1024-point FFT of the 1.92 MS/s input (512 points of UKW's 960 kS/s in
-// Fokus: the same bins; the wanted station already mixed to 0 Hz) and keeps an averaged power
-// spectrum. From it come:
+// Every 50 ms it takes a 1024-point FFT of the 1.92 MS/s input (the wanted station already mixed
+// to 0 Hz) and keeps an averaged power spectrum. From it come:
 //   cnrDb  carrier to noise: median power density in the own channel (|f| < 60 kHz) against the
 //          noise floor (low percentile 250-600 kHz away, inside the stick's passband and inside the
 //          tuner filter, see setPassband)
@@ -21,12 +20,16 @@
 
 class WfmMonitor {
 public:
-    static constexpr int kN = 1024;  // points per FFT at 1.92 MS/s (and at 240 kS/s); see setRate
+    static constexpr int kN = 1024;
     static constexpr int kRate = 1920000;  // normal input; setRate() for the narrow one
     // selectable FM filter widths, widest first; 200 kHz = no extra channel filter
     static constexpr int kWidths[4] = {200000, 150000, 110000, 80000};
 
-    WfmMonitor() { setPoints(kN); reset(); }
+    WfmMonitor() {
+        win_.resize(kN);
+        for (int i = 0; i < kN; i++) win_[i] = 0.5f - 0.5f * std::cos(2 * 3.14159265f * i / (kN - 1));
+        reset();
+    }
 
     // Channel the SNR is measured over, relative to the station (USB e.g. 0..+2.7 kHz).
     // At least the bin of the station itself is always included.
@@ -40,19 +43,15 @@ public:
     void setPassband(double halfHz) { passHalf_ = halfHz > 0 ? halfHz : 1e12; }
 
     // Input sample rate. The noise floor is then looked for at the same share of the band
-    // (250-600 kHz away at 1.92 MS/s, 31-75 kHz at 240 kS/s). At UKW's input in Fokus (960 kS/s)
-    // the FFT has half the points, so its bins (1875 Hz) and frames (0.53 ms) are those of the full
-    // input, and the floor lies from 250 kHz on as there (beyond the neighbours 200 kHz away) to
-    // 0.4 of the rate: the widths and the stereo blend decide on the same measurements.
+    // (250-600 kHz away at 1.92 MS/s, 31-75 kHz at 240 kS/s).
     void setRate(int rate) {
         if (rate == rate_) return;
         rate_ = rate;
-        setPoints(rate * 2 == kRate ? kN / 2 : kN);
         reset();
     }
 
     void reset() {
-        avg_.assign(n_, 0.f);
+        avg_.assign(kN, 0.f);
         snrDb_ = NAN;
         frames_ = 0;
         fill_ = 0;
@@ -77,13 +76,13 @@ public:
                 i += k;
                 continue;
             }
-            size_t k = std::min(n - i, (size_t)(n_ - fill_));
-            if (frame_.size() < (size_t)n_) frame_.resize(n_);
+            size_t k = std::min(n - i, (size_t)(kN - fill_));
+            if (frame_.size() < (size_t)kN) frame_.resize(kN);
             for (size_t j = 0; j < k; j++) frame_[fill_ + j] = in[i + j] * win_[fill_ + j];
             fill_ += (int)k;
             t_ += (int64_t)k;
             i += k;
-            if (fill_ == n_) {
+            if (fill_ == kN) {
                 analyse(centreOffsetHz);
                 fill_ = 0;
                 since_ = 0;
@@ -147,19 +146,18 @@ private:
     void analyse(double centreOffsetHz) {
         fft(frame_.data());
         const float a = frames_ == 0 ? 1.f : 0.3f;
-        for (int k = 0; k < n_; k++) avg_[k] += a * (std::norm(frame_[k]) - avg_[k]);
+        for (int k = 0; k < kN; k++) avg_[k] += a * (std::norm(frame_[k]) - avg_[k]);
         frames_++;
-        const double df = (double)rate_ / n_;
+        const double df = (double)rate_ / kN;
         const double sc = (double)rate_ / kRate;  // floor region scales with the band
-        const double flLo = sc >= 0.5 ? 250000 : 250000 * sc, flHi = sc >= 0.5 ? std::min(600000.0, 0.4 * rate_) : 600000 * sc;
         own_.clear();
         lo_.clear();
         hi_.clear();
         nlo_.clear();
         nhi_.clear();
         fl_.clear();
-        for (int k = 0; k < n_; k++) {
-            double f = (k < n_ / 2 ? k : k - n_) * df;
+        for (int k = 0; k < kN; k++) {
+            double f = (k < kN / 2 ? k : k - kN) * df;
             double af = std::fabs(f);
             if (af <= 60000)
                 own_.push_back(avg_[k]);
@@ -167,7 +165,7 @@ private:
                 (f > 0 ? nhi_ : nlo_).push_back(avg_[k]);
             else if (af >= 115000 && af <= 185000)
                 (f > 0 ? hi_ : lo_).push_back(avg_[k]);
-            else if (af >= flLo && af <= flHi && std::fabs(f - centreOffsetHz) < std::min(800000 * sc, passHalf_ - 25000))
+            else if (af >= 250000 * sc && af <= 600000 * sc && std::fabs(f - centreOffsetHz) < std::min(800000 * sc, passHalf_ - 25000))
                 fl_.push_back(avg_[k]);
         }
         float own = pct(own_, 0.5f);
@@ -184,8 +182,8 @@ private:
         // kFloorToMean below their mean (measured with the host test, noise only -> 0 dB).
         double sum = 0;
         int nb = 0;
-        for (int k = 0; k < n_; k++) {
-            double f = (k < n_ / 2 ? k : k - n_) * df;
+        for (int k = 0; k < kN; k++) {
+            double f = (k < kN / 2 ? k : k - kN) * df;
             bool in = (f >= chanLo_ - df / 2 && f <= chanHi_ + df / 2) || k == 0;
             if (in) { sum += avg_[k]; nb++; }
         }
@@ -204,26 +202,18 @@ private:
         return v[i];
     }
 
-    // Hann window of [n] points (a power of two) for the frames
-    void setPoints(int n) {
-        n_ = n;
-        win_.resize(n);
-        for (int i = 0; i < n; i++) win_[i] = 0.5f - 0.5f * std::cos(2 * 3.14159265f * i / (n - 1));
-    }
-
-    // in-place radix-2 FFT, n_ points
-    void fft(cf* x) const {
-        const int N = n_;
-        for (int i = 1, j = 0; i < N; i++) {
-            int bit = N >> 1;
+    // in-place radix-2 FFT, kN points
+    static void fft(cf* x) {
+        for (int i = 1, j = 0; i < kN; i++) {
+            int bit = kN >> 1;
             for (; j & bit; bit >>= 1) j ^= bit;
             j ^= bit;
             if (i < j) std::swap(x[i], x[j]);
         }
-        for (int len = 2; len <= N; len <<= 1) {
+        for (int len = 2; len <= kN; len <<= 1) {
             float ang = -2 * 3.14159265358979f / len;
             cf wl(std::cos(ang), std::sin(ang));
-            for (int i = 0; i < N; i += len) {
+            for (int i = 0; i < kN; i += len) {
                 cf w(1, 0);
                 for (int j = 0; j < len / 2; j++) {
                     cf u = x[i + j], v = x[i + j + len / 2] * w;
@@ -243,7 +233,6 @@ private:
     float cnrDb_ = 0, adjDb_ = -60, snrDb_ = NAN;
     float chanLo_ = -60000, chanHi_ = 60000;
     int rate_ = kRate;
-    int n_ = kN;  // points per FFT (setPoints)
     double passHalf_ = 1e12;
     int autoIdx_ = 0, pendIdx_ = 0;
     int64_t pendSince_ = 0;

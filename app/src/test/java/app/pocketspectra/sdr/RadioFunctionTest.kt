@@ -659,7 +659,7 @@ class RadioFunctionTest {
         for (lag in listOf(false, true)) {
             var narrow = false
             var tf = intArrayOf(0, 1_950_000)
-            stickWithBand({ -80.0 }, { 145_000_000L }, rate = { fake.inputRate() ?: 1_920_000 })
+            stickWithBand({ -80.0 }, { 145_000_000L }, rate = { if (fake.last("setAnalogNarrow") == true) 240_000 else 1_920_000 })
             fake.answers["tunerFilter"] = { tf }
             deviceKey.set(Radio, "focus-stick-$lag")
             fun width() = if (narrow) intArrayOf(1, 350_000) else intArrayOf(0, 1_950_000)
@@ -842,7 +842,8 @@ class RadioFunctionTest {
             Radio.setPagerFreq(147_325_000)
             Radio.setPagerWide(true)
             start(Function.PAGER)
-            assertEquals("wideband takes the whole band", NativeSdr.RATE_ANALOG, fake.inputRate())
+            val narrow = synchronized(fake.calls) { fake.calls.lastOrNull { it.name == "setAnalogNarrow" }?.args?.first() }
+            assertEquals("wideband takes the whole band", false, narrow)
         } finally {
             Radio.stop(); idle()
             Radio.setPagerWide(false)
@@ -1515,9 +1516,7 @@ class RadioFunctionTest {
             assertEquals(true, Radio.scanner.running)
             fake.clear()
             Radio.stop(); idle()
-            fun narrowed() = synchronized(fake.calls) {
-                fake.calls.count { (it.name == "setAnalogNarrow" && it.args[0] == true) || (it.name == "setAnalogRate" && it.args[0] != NativeSdr.RATE_ANALOG) }
-            }
+            fun narrowed() = synchronized(fake.calls) { fake.calls.count { it.name == "setAnalogNarrow" && it.args[0] == true } }
             assertEquals("radio: input changed for the function left", 0, narrowed())
             assertEquals("radio: tuned once more", 0, fake.count("analogTune"))
             assertEquals("the user's squelch is back", Radio.analog.value.squelch, fake.last("setSquelch"))
@@ -2058,42 +2057,36 @@ class RadioFunctionTest {
     }, left = { pollingEnded("iridiumPoll") })
 
     /**
-     * "Fokus": the radio takes the narrow input (240 kS/s) in every mode but WFM, which takes the
-     * middle one (960 kS/s), the pager the narrow one too; the tuner filter is narrowed whatever the
-     * switch says; a scan runs on the whole band and goes back to the narrow input when it ends;
-     * "Spektrum" gives the whole band back.
+     * "Fokus": the radio takes the narrow input (240 kS/s) in every mode but WFM, the pager too; the
+     * tuner filter is narrowed whatever the switch says; a scan runs on the whole band and goes back
+     * to the narrow input when it ends; "Spektrum" gives the whole band back.
      */
     @Test fun focusNarrowsInputAndTunerFilter() {
-        fake.answers["sampleRate"] = { fake.inputRate() ?: 1_920_000 }
+        fake.answers["sampleRate"] = { if (fake.last("setAnalogNarrow") == true) 240_000 else 1_920_000 }
         val before = Radio.settings.value.tunerFilter
         try {
             Radio.updateSettings { it.copy(tunerFilter = false) }
             Radio.setDemod(Demod.NFM)
             start(Function.RADIO)
-            assertEquals(NativeSdr.RATE_ANALOG, fake.inputRate())
+            assertEquals(false, fake.last("setAnalogNarrow"))
             Radio.setFocus(true)
-            assertEquals(NativeSdr.RATE_NARROW, fake.inputRate())
+            assertEquals(true, fake.last("setAnalogNarrow"))
             assertEquals(true, fake.last("setTunerFilter"))
             assertEquals(240_000, Radio.analog.value.sampleRate)
             Radio.setDemod(Demod.WFM)
-            assertEquals("WFM takes the middle input", NativeSdr.RATE_WFM_FOCUS, fake.inputRate())
-            assertEquals(960_000, Radio.analog.value.sampleRate)
-            Radio.startScan(listOf(ScanChannel(88_500_000, Demod.WFM, 200_000), ScanChannel(89_000_000, Demod.WFM, 200_000)))
-            assertEquals("a WFM scan sees the whole band", NativeSdr.RATE_ANALOG, fake.inputRate())
-            Radio.stopScan(); idle()
-            assertEquals("back to the middle input after the scan", NativeSdr.RATE_WFM_FOCUS, fake.inputRate())
+            assertEquals("WFM keeps the full input", false, fake.last("setAnalogNarrow"))
             Radio.setDemod(Demod.AM)
-            assertEquals(NativeSdr.RATE_NARROW, fake.inputRate())
+            assertEquals(true, fake.last("setAnalogNarrow"))
             Radio.startScan(listOf(ScanChannel(145_500_000, Demod.NFM, 12_500), ScanChannel(145_600_000, Demod.NFM, 12_500)))
-            assertEquals("the scan sees the whole band", NativeSdr.RATE_ANALOG, fake.inputRate())
+            assertEquals("the scan sees the whole band", false, fake.last("setAnalogNarrow"))
             assertEquals("the tuner filter too", true, fake.last("setTunerFilterWhole"))
             Radio.stopScan(); idle()
-            assertEquals("back to the narrow input after the scan", NativeSdr.RATE_NARROW, fake.inputRate())
+            assertEquals("back to the narrow input after the scan", true, fake.last("setAnalogNarrow"))
             Radio.stop(); idle()
             start(Function.PAGER)
-            assertEquals(NativeSdr.RATE_NARROW, fake.inputRate())
+            assertEquals(true, fake.last("setAnalogNarrow"))
             Radio.setFocus(false)
-            assertEquals(NativeSdr.RATE_ANALOG, fake.inputRate())
+            assertEquals(false, fake.last("setAnalogNarrow"))
             assertEquals(false, fake.last("setTunerFilter"))
         } finally {
             Radio.setFocus(false)
@@ -2623,11 +2616,4 @@ class FakeEngine {
     fun last(name: String): Any? = synchronized(calls) { calls.lastOrNull { it.name == name }?.args?.firstOrNull() }
 
     fun count(name: String) = synchronized(calls) { calls.count { it.name == name } }
-
-    /** The analog input the engine was last asked for (setAnalogNarrow or setAnalogRate), null if neither was called. */
-    fun inputRate(): Int? = synchronized(calls) {
-        calls.lastOrNull { it.name == "setAnalogNarrow" || it.name == "setAnalogRate" }?.let {
-            if (it.name == "setAnalogRate") it.args[0] as Int else if (it.args[0] == true) NativeSdr.RATE_NARROW else NativeSdr.RATE_ANALOG
-        }
-    }
 }

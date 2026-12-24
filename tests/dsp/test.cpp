@@ -35,14 +35,12 @@ template<class Env> static SqRun sqRun(Demod d, int bw, float sqDb, double secs,
   }
   r.openShare = total ? 100.0 * opened / total : 0; return r; }
 static int g_fail = 0;
-// fs 960 kS/s: UKW's input in "Fokus" (AnalogRx::kWfmFocusRate), the station 200 kHz beside the centre
-static void stereo(double aL,double aR,double lev,double fs=1920000){ const double off=fs>1e6?300000:200000; AudioOut ao; AnalogRx rx(ao); rx.setInputRate((int)fs); rx.setOffset(off); rx.setDemod(Demod::WFM,180000);
+static void stereo(double aL,double aR,double lev){ const double fs=1920000, off=300000; AudioOut ao; AnalogRx rx(ao); rx.setOffset(off); rx.setDemod(Demod::WFM,180000);
  double ph=0,last=0; auto b=gen(2.5,fs,[&](double t){ double L=aL*sin(2*M_PI*1000*t), R=aR*sin(2*M_PI*1000*t); double p=2*M_PI*19000*t; double mpx=lev*((L+R)/2 + (L-R)/2*sin(2*p)) + 0.1*sin(p); double dt=t-last; last=t; ph+=2*M_PI*(off+75000*mpx)*dt; return std::complex<float>(cos(ph),sin(ph)); });
  for(size_t i=0;i<b.size();i+=65536) rx.onSamples(b.data()+i,std::min<size_t>(65536,b.size()-i));
- double l=tonePower(ao.L,1000,48000,48000), r=tonePower(ao.R,1000,48000,48000); double sep=20*log10(std::max(l,r)/std::min(l,r)); printf("  aL=%.0f aR=%.0f level=%.2f%s: L=%.3f R=%.3f sep=%.1f dB\n",aL,aR,lev,fs>1e6?"":" (960 kS/s)",l,r,sep);
+ double l=tonePower(ao.L,1000,48000,48000), r=tonePower(ao.R,1000,48000,48000); double sep=20*log10(std::max(l,r)/std::min(l,r)); printf("  aL=%.0f aR=%.0f level=%.2f: L=%.3f R=%.3f sep=%.1f dB\n",aL,aR,lev,l,r,sep);
  bool right = (aL>aR) == (l>r); if (sep < 30 || !right) { printf("FAIL Stereo-Trennung %.1f dB%s\n", sep, right?"":", Seiten vertauscht"); g_fail++; } }
 int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
-  stereo(1,0,0.9,960000); stereo(0,1,0.9,960000); stereo(1,0,0.2,960000);
   const double fs=1920000, off=300000;
   // ---- WFM stereo: 1 kHz only on left channel
   { AudioOut ao; AnalogRx rx(ao); rx.setOffset(off); rx.setDemod(Demod::WFM,180000);

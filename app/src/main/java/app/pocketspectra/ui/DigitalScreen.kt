@@ -100,7 +100,7 @@ class DigitalMode(
     val spectrum: (@Composable () -> Unit)? = null,
     /** where the signal lies from the tuned (dial) frequency: SSB decoders hear it above the dial */
     val dialOffsetHz: () -> Int = { 0 },
-    /** the generic spectrum shows the "Fokus" button: the decoder sits on one channel (Radio.focusRate) */
+    /** the generic spectrum shows the "Fokus" button: the decoder sits on one channel (Radio.narrowInput) */
     val focusable: Boolean = false,
     val screen: @Composable () -> Unit,
 ) {

@@ -37,7 +37,6 @@ interface EngineApi {
     fun setVolume(v: Float)
     fun analogTune(hz: Long): Long
     fun setAnalogNarrow(on: Boolean, restart: Boolean)
-    fun setAnalogRate(rate: Int, restart: Boolean)
     fun setToneSquelch(mode: Int, value: Int)
     fun toneHeard(): IntArray
     fun voiceSyncs(): Long
@@ -180,7 +179,6 @@ object Engine : EngineApi {
     override fun setVolume(v: Float) = impl.setVolume(v)
     override fun analogTune(hz: Long): Long = impl.analogTune(hz)
     override fun setAnalogNarrow(on: Boolean, restart: Boolean) = impl.setAnalogNarrow(on, restart)
-    override fun setAnalogRate(rate: Int, restart: Boolean) = impl.setAnalogRate(rate, restart)
     override fun setToneSquelch(mode: Int, value: Int) = impl.setToneSquelch(mode, value)
     override fun toneHeard(): IntArray = impl.toneHeard()
     override fun voiceSyncs(): Long = impl.voiceSyncs()
@@ -305,7 +303,6 @@ object Engine : EngineApi {
         override fun setVolume(v: Float) = NativeSdr.setVolume(v)
         override fun analogTune(hz: Long): Long = NativeSdr.analogTune(hz)
         override fun setAnalogNarrow(on: Boolean, restart: Boolean) = NativeSdr.setAnalogNarrow(on, restart)
-        override fun setAnalogRate(rate: Int, restart: Boolean) = NativeSdr.setAnalogRate(rate, restart)
         override fun setToneSquelch(mode: Int, value: Int) = NativeSdr.setToneSquelch(mode, value)
         override fun toneHeard(): IntArray = NativeSdr.toneHeard()
         override fun voiceSyncs(): Long = NativeSdr.voiceSyncs()

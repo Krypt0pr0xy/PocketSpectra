@@ -423,13 +423,12 @@ object Radio : UsbConnector.Listener {
      * stick takes only the tuned signal. The radio (all modes but WFM), the pager (on one channel),
      * TETRA, Tetrapol and P25 (on one carrier), MPT1327, HDLC 4800, VDL2, APRS, the sondes (not
      * while they search), SSTV, fax, RTTY and FT8 then run at the narrow input of 240 kS/s instead
-     * of 1.92 MS/s: 1/8 of the USB data, less work for the stick and the phone. WFM takes 960 kS/s
-     * (half): the multiplex up to RDS and the neighbours the automatic width looks at need more than
-     * 240 kHz. The tuner filter is set as narrow as the channel allows (on R820T/R828D sticks,
-     * whatever the switch in the settings says) and the spectrum shows the channel instead of the
-     * whole band: strong signals beside it are kept out by the hardware, before the ADC. A scan, a
-     * search and the pager on several channels keep the full input: they look at the whole band.
-     * Digital voice takes the narrow input on a fixed channel either way.
+     * of 1.92 MS/s: 1/8 of the USB data, less work for the stick and the phone. The tuner filter is
+     * set as narrow as the channel allows (on R820T/R828D sticks, whatever the switch in the
+     * settings says) and the spectrum shows the channel instead of the whole band: strong signals
+     * beside it are kept out by the hardware, before the ADC. WFM keeps the full input (it needs
+     * it), with the filter narrow; so do a scan, a search and the pager on several channels, which
+     * look at the whole band. Digital voice takes the narrow input on a fixed channel either way.
      */
     val focus: StateFlow<Boolean> = _focus
     private val _tunerFilter = MutableStateFlow<TunerFilter?>(null)
@@ -1955,7 +1954,7 @@ object Radio : UsbConnector.Listener {
         Engine.setAfc(a.afc)
         Engine.setCwDecoder(_cw.value.on)
         applyTone()
-        Engine.setAnalogRate(focusRate(), true)
+        Engine.setAnalogNarrow(narrowInput(), true)
         tune(a.freq)
     }
 
@@ -1996,16 +1995,15 @@ object Radio : UsbConnector.Listener {
     }
 
     /**
-     * The input the running function takes now. In Fokus, while it sits on one channel, the narrow
-     * one ([NativeSdr.RATE_NARROW]), for WFM the middle one ([NativeSdr.RATE_WFM_FOCUS]); otherwise
-     * the full input ([NativeSdr.RATE_ANALOG]): also while the radio or the sonde search scans, the
-     * pager decodes several channels, or TETRA, Tetrapol or P25 search. During playback the recording
-     * decides: it was made at its rate.
+     * Whether the running function takes the narrow input now: in Fokus, while it sits on one
+     * channel (never while the radio scans or in WFM, the pager decodes several channels, TETRA,
+     * Tetrapol or P25 search, or the sonde search runs). During playback the recording decides: it
+     * was made with the narrow input or without.
      */
-    private fun focusRate(scanEnded: Boolean = false): Int {
-        _playback.value?.let { return it.sampleRate }
-        val one = _focus.value && when (_function.value) {
-            Function.RADIO -> scanEnded || !scanner.running
+    private fun narrowInput(scanEnded: Boolean = false): Boolean {
+        _playback.value?.let { return it.sampleRate < 1_000_000 }
+        return _focus.value && when (_function.value) {
+            Function.RADIO -> _analog.value.demod != Demod.WFM && (scanEnded || !scanner.running)
             Function.PAGER -> !pagerWideNow()  // several channels need the whole band
             Function.TETRA -> !_tetraSearching.value
             Function.TETRAPOL -> !_tetrapolSearching.value
@@ -2015,20 +2013,14 @@ object Radio : UsbConnector.Listener {
             Function.SSTV, Function.FAX, Function.RTTY, Function.FT8 -> true
             else -> false
         }
-        return when {
-            !one -> NativeSdr.RATE_ANALOG
-            _function.value == Function.RADIO && _analog.value.demod == Demod.WFM -> NativeSdr.RATE_WFM_FOCUS
-            else -> NativeSdr.RATE_NARROW
-        }
     }
 
     /** Whether the pager decodes several channels at once: the switch is on and there is more than one near the frequency. */
     private fun pagerWideNow() = _pagerWide.value && pagerWideChannels(_pagerFreq.value).size > 1
 
     /**
-     * Puts the running function on the input [focusRate] asks for and retunes it there. The
-     * decoders go on: they get the same 48 kHz (192 kHz for WFM) from every input, with the gap of
-     * the stream's restart.
+     * Puts the running function on the input [narrowInput] asks for and retunes it there. The
+     * decoders go on: they get 48 kHz from either input, with the gap of the stream's restart.
      */
     private fun applyFocusInput(scanEnded: Boolean = false) {
         val hz = when (_function.value) {
@@ -2048,9 +2040,9 @@ object Radio : UsbConnector.Listener {
             Function.FT8 -> _ft8Freq.value
             else -> return
         }
-        val rate = focusRate(scanEnded)
-        if (Engine.sampleRate() == rate) return
-        Engine.setAnalogRate(rate, true)
+        val narrow = narrowInput(scanEnded)
+        if (Engine.sampleRate() < 1_000_000 == narrow) return
+        Engine.setAnalogNarrow(narrow, true)
         val center = Engine.analogTune(hz)
         _analog.update { it.copy(center = center, sampleRate = Engine.sampleRate()) }
     }
@@ -2269,7 +2261,7 @@ object Radio : UsbConnector.Listener {
         if (_function.value == Function.RADIO) {
             Engine.setDemod(d.id, bw)
             Engine.setSquelch(_analog.value.squelch)
-            applyFocusInput()  // in Fokus WFM takes the middle input, the others the narrow one
+            applyFocusInput()  // WFM needs the full input, the others take the narrow one in Fokus
             applyToneSignals()  // NFM only
             applyCallSquelch()
         }
@@ -3681,7 +3673,7 @@ object Radio : UsbConnector.Listener {
         Engine.setDemod(Demod.NFM.id, 12_500)
         Engine.setSquelch(-200f)  // data must never be squelched
         Engine.setAudioMuted(!_pagerListen.value)
-        Engine.setAnalogRate(focusRate(), true)
+        Engine.setAnalogNarrow(narrowInput(), true)
         tuneShown(_pagerFreq.value)
         val wide = if (_pagerWide.value) pagerWideChannels(_pagerFreq.value) else emptyList()
         if (wide.size > 1) {
@@ -3734,7 +3726,7 @@ object Radio : UsbConnector.Listener {
         Engine.setSquelch(-200f)
         Engine.setAudioMuted(true)  // the data bursts are loud and unpleasant
         aprsWidthSet = 0  // the receiver may have had another mode or width: set it anew
-        Engine.setAnalogRate(focusRate(), true)  // one channel: the narrow input in Fokus
+        Engine.setAnalogNarrow(narrowInput(), true)  // one channel: the narrow input in Fokus
         applyAprsTuning()
         aprs.start(lastLocation(), _aprsBaud.value)?.let { Engine.setPcmTap(it) }
         RadioService.refresh(app)
@@ -3812,7 +3804,7 @@ object Radio : UsbConnector.Listener {
         switchTo(Function.SONDE)
         Engine.setAfc(true)
         sondeChannelChanged()
-        Engine.setAnalogRate(focusRate(), true)  // one channel: the narrow input in Fokus
+        Engine.setAnalogNarrow(narrowInput(), true)  // one channel: the narrow input in Fokus
         tuneSonde()
         // M10 and M20 are wider than the search filter: switch when their frame starts arrive
         sonde.onPoll = {
@@ -3881,7 +3873,7 @@ object Radio : UsbConnector.Listener {
         AppLog.i("Sondensuche: ${countOf(channels.size, "Kanal", "Kanäle")}")
         startScanWhole {
             // the search looks at the whole band: full input while it runs, also in Fokus
-            if (Engine.sampleRate() != NativeSdr.RATE_ANALOG) Engine.setAnalogRate(NativeSdr.RATE_ANALOG, true)
+            if (Engine.sampleRate() < 1_000_000) Engine.setAnalogNarrow(false, true)
             sondeScanner.start(channels, true, prefs.scanThreshold, 5000, sondeScanHost, sondeActivity)
         }
     }
@@ -3910,7 +3902,7 @@ object Radio : UsbConnector.Listener {
         Engine.setSquelch(-200f)
         Engine.setAudioMuted(true)
         Engine.setAfc(false)
-        Engine.setAnalogRate(focusRate(), true)  // one channel: the narrow input in Fokus
+        Engine.setAnalogNarrow(narrowInput(), true)  // one channel: the narrow input in Fokus
         Engine.analogTune(_vdl2Freq.value)
         vdl2.start(_vdl2Freq.value)
         RadioService.refresh(app)
@@ -3946,7 +3938,7 @@ object Radio : UsbConnector.Listener {
         Engine.setSquelch(-200f)
         Engine.setAudioMuted(true)
         Engine.setAfc(false)
-        Engine.setAnalogRate(focusRate(), true)  // one carrier: the narrow input in Fokus
+        Engine.setAnalogNarrow(narrowInput(), true)  // one carrier: the narrow input in Fokus
         tuneShown(_tetraFreq.value)
         tetra.start(_tetraFreq.value)
         RadioService.refresh(app)
@@ -4070,7 +4062,7 @@ object Radio : UsbConnector.Listener {
         Engine.setSquelch(-200f)
         Engine.setAudioMuted(true)
         Engine.setAfc(false)
-        Engine.setAnalogRate(focusRate(), true)  // one carrier: the narrow input in Fokus
+        Engine.setAnalogNarrow(narrowInput(), true)  // one carrier: the narrow input in Fokus
         tuneShown(_tetrapolFreq.value)
         tetrapol.start(_tetrapolFreq.value)
         RadioService.refresh(app)
@@ -4306,7 +4298,7 @@ object Radio : UsbConnector.Listener {
         Engine.setSquelch(-200f)
         Engine.setAudioMuted(true)
         Engine.setAfc(false)
-        Engine.setAnalogRate(focusRate(), true)  // one carrier: the narrow input in Fokus
+        Engine.setAnalogNarrow(narrowInput(), true)  // one carrier: the narrow input in Fokus
         tuneShown(_p25Freq.value)
         p25.start(_p25Freq.value)
         RadioService.refresh(app)
@@ -4386,7 +4378,7 @@ object Radio : UsbConnector.Listener {
         Engine.setSquelch(-200f)
         Engine.setAudioMuted(true)
         Engine.setAfc(false)
-        Engine.setAnalogRate(focusRate(), true)  // one channel: the narrow input in Fokus
+        Engine.setAnalogNarrow(narrowInput(), true)  // one channel: the narrow input in Fokus
         tuneShown(_mpt1327Freq.value)
         mpt1327.start()
         RadioService.refresh(app)
@@ -4413,7 +4405,7 @@ object Radio : UsbConnector.Listener {
         Engine.setSquelch(-200f)
         Engine.setAudioMuted(true)
         Engine.setAfc(false)
-        Engine.setAnalogRate(focusRate(), true)  // one channel: the narrow input in Fokus
+        Engine.setAnalogNarrow(narrowInput(), true)  // one channel: the narrow input in Fokus
         tuneShown(_hdlc4800Freq.value)
         hdlc4800.start()
         RadioService.refresh(app)
@@ -4690,7 +4682,7 @@ object Radio : UsbConnector.Listener {
         if (!ensureDevice(Function.SSTV)) return
         switchTo(Function.SSTV)
         Engine.setAudioMuted(!_sstvListen.value)
-        Engine.setAnalogRate(focusRate(), true)  // one channel: the narrow input in Fokus
+        Engine.setAnalogNarrow(narrowInput(), true)  // one channel: the narrow input in Fokus
         applySstvTuning()
         sstv.start()
     }
@@ -4733,7 +4725,7 @@ object Radio : UsbConnector.Listener {
         if (!ensureDevice(Function.FT8)) return
         switchTo(Function.FT8)
         Engine.setAudioMuted(!_ft8Listen.value)
-        Engine.setAnalogRate(focusRate(), true)  // one channel: the narrow input in Fokus
+        Engine.setAnalogNarrow(narrowInput(), true)  // one channel: the narrow input in Fokus
         applyFt8Tuning()
         ft8.start(_ft8Mode.value, lastLocation())
     }
@@ -4777,7 +4769,7 @@ object Radio : UsbConnector.Listener {
         if (!ensureDevice(Function.FAX)) return
         switchTo(Function.FAX)
         Engine.setAudioMuted(!_faxListen.value)
-        Engine.setAnalogRate(focusRate(), true)  // one channel: the narrow input in Fokus
+        Engine.setAnalogNarrow(narrowInput(), true)  // one channel: the narrow input in Fokus
         applyFaxTuning()
         fax.label = faxLabel(_faxFreq.value)
         fax.start()
@@ -4818,7 +4810,7 @@ object Radio : UsbConnector.Listener {
         if (!ensureDevice(Function.RTTY)) return
         switchTo(Function.RTTY)
         Engine.setAudioMuted(!_rttyListen.value)
-        Engine.setAnalogRate(focusRate(), true)  // one channel: the narrow input in Fokus
+        Engine.setAnalogNarrow(narrowInput(), true)  // one channel: the narrow input in Fokus
         applyRttyTuning()
         rtty.start(_rtty.value)
     }

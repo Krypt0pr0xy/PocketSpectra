@@ -85,9 +85,6 @@ public:
     // [restart] a running analog stream is switched at once, otherwise it applies to the next
     // setMode().
     void setAnalogNarrow(bool on, bool restart);
-    // The same with the rate: AnalogRx::kInputRate, kWfmFocusRate (UKW in Fokus) or kNarrowRate;
-    // any other rate is taken as kInputRate.
-    void setAnalogRate(int rate, bool restart);
     Mode mode() const { return mode_; }
 
     // analog: picks the stick centre frequency itself and returns it
@@ -249,7 +246,7 @@ private:
     // between 150 and 668 kHz is inside the window of that centre too.)
     bool retune_ = true;
     std::atomic<uint32_t> rate_{1920000};
-    uint32_t analogRate_ = 1920000;  // AnalogRx::kInputRate, kWfmFocusRate or kNarrowRate
+    bool analogNarrow_ = false;
     uint32_t bufLen_ = 65536;
     bool directSampling_ = false;
     int dsActive_ = -1;

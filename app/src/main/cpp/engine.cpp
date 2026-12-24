@@ -553,10 +553,9 @@ int64_t Engine::analogTune(int64_t hz) {
     int64_t off = hz - center_;
     const int64_t edge = (int64_t)(rate_ * 0.40);
     // keep the wanted signal away from the DC spike in the centre and from the band edges
-    // (narrow input: 240 kHz wide, the station sits 50 kHz beside the centre; UKW's input in Fokus:
-    // 960 kHz wide, the station 200 kHz beside the centre, its +-100 kHz clear of the spike and the edge)
-    const bool narrow = rate_ < 500000, half = !narrow && rate_ < 1000000;
-    const int64_t dcGuard = narrow ? 25000 : 150000, margin = narrow ? 15000 : 100000, shift = narrow ? 50000 : half ? 200000 : 300000;
+    // (narrow input: 240 kHz wide, the station sits 50 kHz beside the centre)
+    const bool narrow = rate_ < 1000000;
+    const int64_t dcGuard = narrow ? 25000 : 150000, margin = narrow ? 15000 : 100000, shift = narrow ? 50000 : 300000;
     // below the tuner's lowest centre (direct sampling aside) the stick centre stays at that limit
     // and the station moves down in the band: stations down to the limit minus the NCO's reach work
     const int64_t lowest = tunerLowest();
@@ -581,17 +580,14 @@ int64_t Engine::analogTune(int64_t hz) {
 
 double Engine::analogWindowHalf() const {
     // the part of the band analogTune() lets the NCO use (same limits as there)
-    const bool narrow = rate_ < 500000;
+    const bool narrow = rate_ < 1000000;
     return rate_ * 0.40 - (narrow ? 15000 : 100000);
 }
 
-void Engine::setAnalogNarrow(bool on, bool restart) { setAnalogRate(on ? AnalogRx::kNarrowRate : AnalogRx::kInputRate, restart); }
-
-void Engine::setAnalogRate(int rate, bool restart) {
+void Engine::setAnalogNarrow(bool on, bool restart) {
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
-    const uint32_t r = rate == AnalogRx::kNarrowRate || rate == AnalogRx::kWfmFocusRate ? (uint32_t)rate : (uint32_t)AnalogRx::kInputRate;
-    if (r == analogRate_) return;
-    analogRate_ = r;
+    if (on == analogNarrow_) return;
+    analogNarrow_ = on;
     if (restart && mode_ == Mode::Analog) setMode(Mode::Analog);
 }
 
@@ -609,13 +605,13 @@ void Engine::setMode(Mode m) {
     if (m != Mode::Analog) analog.setPcmTap("");
     switch (m) {
         case Mode::Analog: {
-            // playback: the recording was made with the narrow input, UKW's in Fokus or the full one,
-            // and that decides, not the setting now (a file cannot change its rate: 240 kS/s read as
-            // 1.92 MS/s plays at 1/8 of the speed)
+            // playback: the recording was made with the narrow input or without it, and that decides,
+            // not the setting now (a file cannot change its rate: 240 kS/s read as 1.92 MS/s plays
+            // at 1/8 of the speed)
             const uint32_t file = dev_ ? dev_->fixedRate() : 0;
-            const bool known = file == (uint32_t)AnalogRx::kNarrowRate || file == (uint32_t)AnalogRx::kWfmFocusRate || file == (uint32_t)AnalogRx::kInputRate;
-            rate_ = known ? file : analogRate_;
-            bufLen_ = rate_ == (uint32_t)AnalogRx::kInputRate ? 16 * 4096 : rate_ == (uint32_t)AnalogRx::kWfmFocusRate ? 8 * 4096 : 4 * 4096;  // ~17 ms each
+            const bool narrow = file == (uint32_t)AnalogRx::kNarrowRate || (file != (uint32_t)AnalogRx::kInputRate && analogNarrow_);
+            rate_ = narrow ? AnalogRx::kNarrowRate : AnalogRx::kInputRate;
+            bufLen_ = narrow ? 4 * 4096 : 16 * 4096;  // ~17 ms either way
             analog.setInputRate((int)rate_);
             sink = &analog;
             audio.start(AnalogRx::kAudioRate);

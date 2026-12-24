@@ -17,8 +17,8 @@ import org.robolectric.annotation.Config
  * channel it takes the narrow input (240 kS/s, 1/8 of the USB data), and the full one (1.92 MS/s)
  * while it looks at the band: digital voice, TETRA, Tetrapol and P25 during their searches, the
  * pager on several channels, the sonde search. The decoders of one channel (MPT1327, HDLC 4800,
- * VDL2, APRS, sondes, SSTV, fax, RTTY, FT8) take the narrow input in Fokus. The radio itself
- * (WFM: 960 kS/s) is in RadioFunctionTest.focusNarrowsInputAndTunerFilter.
+ * VDL2, APRS, sondes, SSTV, fax, RTTY, FT8) take the narrow input in Fokus. The radio itself is
+ * in RadioFunctionTest.focusNarrowsInputAndTunerFilter.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class)
@@ -26,7 +26,7 @@ class RadioFocusInputTest {
     private val fake = FakeEngine()
     private var engineBefore: EngineApi? = null
 
-    /** What the engine was told last: the narrow input, the middle one (WFM) or the full one. */
+    /** What the engine was told last: the narrow input or the full one. */
     @Volatile private var rate = NativeSdr.RATE_ANALOG
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
@@ -49,7 +49,6 @@ class RadioFocusInputTest {
         set(Radio, "_device", DeviceState.Connected("fake", listOf(0, 100)))
         rate = NativeSdr.RATE_ANALOG
         fake.answers["setAnalogNarrow"] = { a -> rate = if (a[0] == true) NativeSdr.RATE_NARROW else NativeSdr.RATE_ANALOG; null }
-        fake.answers["setAnalogRate"] = { a -> rate = a[0] as Int; null }
         fake.answers["sampleRate"] = { rate }
         Radio.setFocus(false)
     }
@@ -172,7 +171,7 @@ class RadioFocusInputTest {
                 assertEquals("found", false, Radio.tetraSearching.value)
                 assertEquals(true, Radio.tetra.cell.value.valid)
                 val calls = synchronized(fake.calls) { fake.calls.map { it.name to it.args.firstOrNull() } }
-                val back = calls.indexOfLast { it.first == "setAnalogNarrow" || it.first == "setAnalogRate" }
+                val back = calls.indexOfLast { it.first == "setAnalogNarrow" }
                 expect("Fokus $focus, on the found carrier", focus)
                 if (focus) {
                     assertEquals("decoder left running after the find", -1, calls.drop(back + 1).indexOfFirst { it.first == "setTetraDecoder" })

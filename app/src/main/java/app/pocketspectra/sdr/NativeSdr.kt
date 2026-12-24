@@ -28,10 +28,9 @@ object NativeSdr {
     const val SPECTRUM_BINS = 1024
     /** bins of the searches' spectrum ([searchSpectrumRead]) */
     const val SEARCH_BINS = 4096
-    /** analog input: normal and reduced (one narrow channel, AnalogRx::kNarrowRate; one UKW station in Fokus, kWfmFocusRate) */
+    /** analog input: normal and reduced (one narrow channel, AnalogRx::kNarrowRate) */
     const val RATE_ANALOG = 1_920_000
     const val RATE_NARROW = 240_000
-    const val RATE_WFM_FOCUS = 960_000
 
     external fun open(fd: Int): Int
     /**
@@ -82,8 +81,6 @@ object NativeSdr {
     external fun analogTune(hz: Long): Long
     /** Analog mode at 240 kS/s for one narrow channel ([restart]: switch a running stream now). */
     external fun setAnalogNarrow(on: Boolean, restart: Boolean)
-    /** Analog mode at [rate]: [RATE_ANALOG], [RATE_WFM_FOCUS] or [RATE_NARROW] ([restart]: switch a running stream now). */
-    external fun setAnalogRate(rate: Int, restart: Boolean)
     /** NFM tone squelch: [mode] 0 noise, 1 CTCSS ([value] = tone index), 2 DCS ([value] = code, negative = inverted) */
     external fun setToneSquelch(mode: Int, value: Int)
     /** heard signalling: [CTCSS tone index or -1, DCS code (negative = inverted) or 0] */
