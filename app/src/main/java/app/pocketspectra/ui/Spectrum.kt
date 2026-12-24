@@ -52,10 +52,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.data.bandsIn
+import app.pocketspectra.data.formatFreq
 import app.pocketspectra.sdr.Engine
 import app.pocketspectra.sdr.NativeSdr
 import app.pocketspectra.sdr.Radio
 import java.util.Locale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -230,6 +233,7 @@ fun SpectrumWaterfall(
         // a height chosen with the handle below (SpectrumSizer) wins over the caller's
         (LocalSpectrumHeight.current?.let { Modifier.height(it) } ?: Modifier).then(modifier)
             .testTag(SPECTRUM_TAG)
+            .semantics { contentDescription = tr("Spektrum und Wasserfall, {0} bis {1}", formatFreq(visLo), formatFreq(visHi)) }
             .clip(RoundedCornerShape(Corner.M))
             .background(CanvasBg)
             .pointerInput(Unit) {
@@ -469,6 +473,7 @@ fun NetworkSpectrum(active: Boolean, freq: Long, channelHz: Int, rasterHz: Int, 
     // the stick's centre as the function's start stored it; a centre whose band does not hold the
     // carrier (not started yet) is not used, the carrier stands in
     val center = a.center.takeIf { active && it > 0 && abs(freq - it) < span / 2 } ?: freq
+    val (zoom, onZoom) = rememberPinchZoom(8f)
     SpectrumWaterfall(
         modifier = Modifier.fillMaxWidth().height(130.dp),
         active = active,
@@ -476,7 +481,8 @@ fun NetworkSpectrum(active: Boolean, freq: Long, channelHz: Int, rasterHz: Int, 
         spanHz = span,
         markerHz = freq,
         markerWidthHz = channelHz,
-        zoom = 8f,
+        zoom = zoom,
+        onZoom = onZoom,
         snapToSignal = true,
         snapHz = rasterHz,
         snapFromHz = freq,
