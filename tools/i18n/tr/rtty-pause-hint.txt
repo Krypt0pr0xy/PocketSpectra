@@ -1,4 +1,4 @@
-#1799
+#1809
 en Paused: reception goes on, the new text appears as soon as you tap ▶.
 es En pausa: la recepción sigue, el texto nuevo aparece en cuanto toques ▶.
 fr En pause : la réception continue, le nouveau texte apparaît dès que vous touchez ▶.

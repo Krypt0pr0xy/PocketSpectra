@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -93,7 +94,8 @@ class RotationStateTest {
 
     @Test fun keypadKeepsItsDigits() {
         show(0)
-        compose.onAllNodesWithText(" MHz").onFirst().performTouchInput { click() }
+        // the readout is one node for a screen reader (its digits and " MHz" are not nodes of their own)
+        compose.onAllNodesWithContentDescription(app.pocketspectra.ui.readoutText(100_400_000)).onFirst().performTouchInput { click() }
         compose.waitForIdle()
         listOf("1", "4", "5").forEach { compose.onNode(inDialog(it)).performClick() }
         assertEquals(1, count(inDialog("145")))

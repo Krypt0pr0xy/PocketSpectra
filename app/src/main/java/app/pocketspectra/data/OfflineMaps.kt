@@ -84,6 +84,8 @@ class OfflineMapStore(private val ctx: Context, private val scope: CoroutineScop
         failed.remove(r.id)
         File(dir, "${r.id}.map.part").delete()
         val req = DownloadManager.Request(Uri.parse(BASE + r.path))
+            // else the download manager sends its own agent, which names the Android version and the phone model
+            .addRequestHeader("User-Agent", "PocketSpectra-Android")
             .setTitle(tr("Offline-Karte {0}", r.name))
             .setDescription(tr("Pocket Spectra · © OpenStreetMap-Mitwirkende"))
             .setDestinationUri(Uri.fromFile(File(dir, "${r.id}.map.part")))

@@ -25,6 +25,9 @@ class AutoRecorderTest {
             RecStep(Function.PAGER, 466_075_000, minutes = 5),
             RecStep(Function.RADIO, 100_600_000, Demod.WFM, 3),
             RecStep(Function.WXSAT, minutes = 15, sat = 59051),
+            RecStep(Function.DIGIVOICE, 438_412_500, minutes = 5, mode = VoiceMode.M17.name),
+            RecStep(Function.FT8, 14_080_000, minutes = 5, mode = Ft8Mode.FT4.name),
+            RecStep(Function.SSTV, 14_230_000, Demod.USB, 5),
         ),
         rounds = 2, start = RecStart.PASS, sat = 59051, minElevation = 30, repeat = true, armed = true, nextAt = 1_000, passEnd = 2_000,
     )
@@ -52,6 +55,35 @@ class AutoRecorderTest {
         assertEquals(13 * day + 5_000, AutoRecorder.plannedNext(p.copy(repeat = true), 12 * day + 6_000)!!.nextAt)
         // by hand: never planned
         assertNull(AutoRecorder.plannedNext(p.copy(start = RecStart.NOW), 0))
+    }
+
+    /** A daily start keeps its clock time across the change to summer time and back (a day of 23 or 25 hours). */
+    @Test fun dailyStartKeepsItsClockTime() {
+        val zone = java.util.TimeZone.getDefault()
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/Zurich"))
+        try {
+            fun at(y: Int, m: Int, d: Int, h: Int, min: Int = 0) =
+                java.util.Calendar.getInstance().apply { clear(); set(y, m - 1, d, h, min) }.timeInMillis
+            val p = RecPlan(1, "t", plan.steps, start = RecStart.TIME, at = at(2026, 3, 27, 6), repeat = true)
+            // 29.3.2026: the clocks go forward at 02:00
+            assertEquals(at(2026, 3, 28, 6), AutoRecorder.plannedNext(p, at(2026, 3, 27, 6))!!.nextAt)
+            assertEquals(at(2026, 3, 29, 6), AutoRecorder.plannedNext(p, at(2026, 3, 28, 6, 1))!!.nextAt)
+            assertEquals(at(2026, 3, 30, 6), AutoRecorder.plannedNext(p, at(2026, 3, 29, 6))!!.nextAt)
+            // months later, across the change back (25.10.2026)
+            assertEquals(at(2026, 10, 26, 6), AutoRecorder.plannedNext(p, at(2026, 10, 25, 12))!!.nextAt)
+            // a time the changing night skips (02:30) is back the day after
+            val night = p.copy(at = at(2026, 3, 27, 2, 30))
+            assertEquals(at(2026, 3, 30, 2, 30), AutoRecorder.plannedNext(night, at(2026, 3, 29, 12))!!.nextAt)
+            // a start ahead stays as set
+            assertEquals(p.at, AutoRecorder.plannedNext(p, p.at - 1)!!.nextAt)
+        } finally { java.util.TimeZone.setDefault(zone) }
+    }
+
+    /** The step's label names the kind it is planned for. */
+    @Test fun labelNamesThePlannedKind() {
+        assertTrue(AutoRecorder.stepLabel(plan.steps[4]).startsWith("M17 438"))
+        assertTrue(AutoRecorder.stepLabel(plan.steps[5]).startsWith("FT4 "))
+        assertTrue(AutoRecorder.stepLabel(RecStep(Function.DIGIVOICE, 438_412_500)).startsWith("DMR / dPMR / M17 "))
     }
 
     @Test fun clockInput() {
