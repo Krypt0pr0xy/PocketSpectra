@@ -67,6 +67,7 @@ static Result run(const Scene& sc, int bw, bool stereoOn = true, bool blend = tr
     std::vector<uint8_t> b(2 * chunk);
     Result r;
     int lastW = -1;
+    size_t settled = 0;  // audio samples out when the width last changed
     for (size_t pos = 0; pos < n; pos += chunk) {
         size_t m = std::min(chunk, n - pos);
         for (size_t i = 0; i < m; i++) {
@@ -85,11 +86,15 @@ static Result run(const Scene& sc, int bw, bool stereoOn = true, bool blend = tr
         }
         rx.onSamples(b.data(), 2 * m);
         int w = rx.wfmBandwidth();
-        if (lastW != -1 && w != lastW && pos > kFs) r.widthChanges++;  // after the first second
+        if (lastW != -1 && w != lastW) {
+            settled = ao.L.size();
+            if (pos > kFs) r.widthChanges++;  // after the first second
+        }
         lastW = w;
     }
-    // audio: last 2 s
-    size_t skip = ao.L.size() > 96000 ? ao.L.size() - 96000 : 0;
+    // audio: last 2 s, or from the last change of the width on if it came later (a station at the
+    // FM threshold may take a few seconds to settle: the sound before it is not the setting's)
+    size_t skip = std::max(ao.L.size() > 96000 ? ao.L.size() - 96000 : 0, settled);
     auto fit = [&](const std::vector<float>& x) {
         double re = 0, im = 0, tot = 0;
         size_t cnt = 0;
