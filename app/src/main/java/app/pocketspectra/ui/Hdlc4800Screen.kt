@@ -129,5 +129,5 @@ private fun one(v: Float) = String.format(app.pocketspectra.i18n.I18n.locale, "%
 fun Hdlc4800Spectrum() {
     val active = Radio.function.collectAsState().value == Function.HDLC4800
     val freq by Radio.hdlc4800Freq.collectAsState()
-    NetworkSpectrum(active, freq, 12_500, 12_500, { Radio.hdlc4800Freq.value }) { Radio.setHdlc4800Freq(it) }
+    NetworkSpectrum(active, freq, 12_500, 12_500, { Radio.hdlc4800Freq.value }, focusable = true) { Radio.setHdlc4800Freq(it) }
 }

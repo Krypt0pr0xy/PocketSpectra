@@ -255,6 +255,50 @@ static void noiseTable() {
     CHECK(!wrong, "kein falscher Systemcode, nie mehr gute Codewörter als gesendet");
 }
 
+// FFSK at 1.5 kHz deviation -> u8 I/Q at [fs], the carrier [off] beside the centre, [noise] (per
+// component at kFs) scaled to the same density -> AnalogRx NFM 12.5 kHz. Carrier and noise are
+// turned down together where the noise would pass 35 converter steps, as the gain control keeps
+// the converter out of clipping: the same S/N at both rates, without the clipping of the 8 bits
+// (at 1.92 MS/s the noise of the table would be 2.8 times as high per sample).
+static St fromIqAt(const mpttx::Bits& bits, double fs, double off, float noise) {
+    auto dev = mpttx::ffsk(bits, fs);
+    const double sigma = noise * std::sqrt(fs / kFs), k = std::min(1.0, 0.35 / sigma);
+    std::normal_distribution<float> nd(0, (float)(sigma * k));
+    std::vector<uint8_t> cu8(2 * dev.size());
+    double ph = 0;
+    for (size_t i = 0; i < dev.size(); i++) {
+        ph += 2 * M_PI * (off + 300 + 1500 * dev[i]) / fs;
+        cu8[2 * i] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (0.5 * k * cos(ph) + nd(rng))), 0, 255);
+        cu8[2 * i + 1] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (0.5 * k * sin(ph) + nd(rng))), 0, 255);
+    }
+    AudioOut ao;
+    AnalogRx rx(ao);
+    Mpt1327Decoder dec;
+    rx.setInputRate((int)fs);
+    rx.setOffset(off);
+    rx.setDemod(Demod::NFM, 12500);
+    rx.setSquelch(-200.f);
+    rx.setIqSink([&](const std::complex<float>* p, size_t n) { dec.feed(p, n); });
+    for (size_t i = 0; i < cu8.size(); i += 16384) rx.onSamples(cu8.data() + i, std::min<size_t>(16384, cu8.size() - i));
+    return dec.stats();
+}
+
+// Where the noise table falls off, the narrow input of "Fokus" (240 kS/s) against the full one
+// (1.92 MS/s, without "Fokus"), 100 slots each: at least as many good codewords (2 %-points less at most)
+static void narrowAgainstFull() {
+    printf("-- Rauschen bei 240 kS/s und 1,92 MS/s (100 Zeitschlitze, Anteil guter Codewörter, ohne Übersteuerung)\n");
+    const int sys = 0x3141;
+    bool asGood = true;
+    for (float noise : {0.5f, 0.6f, 0.7f, 0.8f}) {
+        mpttx::Sent s;
+        auto bits = tail(mpttx::controlChannel(sys, 100, s, rng));
+        St n = fromIqAt(bits, kFs, kOff, noise), f = fromIqAt(bits, AnalogRx::kInputRate, -300000, noise);
+        printf("   Rauschen %.1f: 240 kS/s %5.1f %%, 1,92 MS/s %5.1f %%\n", noise, 100.0 * n.good / s.good, 100.0 * f.good / s.good);
+        asGood &= n.good * 100 >= f.good * 100 - 2 * s.good && (n.sys < 0 || n.sys == sys) && (f.sys < 0 || f.sys == sys);
+    }
+    CHECK(asGood, "240 kS/s mindestens wie 1,92 MS/s");
+}
+
 static void notOurs(double noiseSeconds) {
     printf("-- Fremde Signale\n");
     {
@@ -334,6 +378,7 @@ int main(int argc, char** argv) {
     traffic();
     stall();
     noiseTable();
+    narrowAgainstFull();
     notOurs(noiseSeconds);
     long long n = fuzz(fuzzSeconds);
     printf("   OK   Zufallseingaben mit NaN und Unendlich: %lld Blöcke ohne Absturz\n", n);

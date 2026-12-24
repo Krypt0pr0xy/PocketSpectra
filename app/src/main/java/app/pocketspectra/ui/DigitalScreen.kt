@@ -100,6 +100,8 @@ class DigitalMode(
     val spectrum: (@Composable () -> Unit)? = null,
     /** where the signal lies from the tuned (dial) frequency: SSB decoders hear it above the dial */
     val dialOffsetHz: () -> Int = { 0 },
+    /** the generic spectrum shows the "Fokus" button: the decoder sits on one channel (Radio.focusRate) */
+    val focusable: Boolean = false,
     val screen: @Composable () -> Unit,
 ) {
     val title: String get() = label()
@@ -117,20 +119,20 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
         tune = { Radio.setVoiceFreq(it) }, range = 24_000_000L..1_766_000_000L, spectrum = { VoiceSpectrum() },
     ) { DigitalVoiceScreen() },
     DigitalMode("PAGER", { tr("Pager") }, Icons.Default.Notifications, setOf(Function.PAGER), tune = { Radio.setPagerFreq(it) }, spectrum = { PagerSpectrum() }) { PagerScreen() },
-    DigitalMode("SSTV", { "SSTV" }, Icons.Default.Image, setOf(Function.SSTV), channelHz = 3_000, zoom = 8f, tune = { Radio.setSstv(it, Radio.sstvDemod.value) }, dialOffsetHz = { ssbOffset(Radio.sstvDemod.value) }) { SstvScreen() },
-    DigitalMode("FAX", { tr("Fax") }, Icons.Default.Map, setOf(Function.FAX), channelHz = 3_000, zoom = 8f, tune = { Radio.setFax(it) }) { FaxScreen() },
-    DigitalMode("RTTY", { "RTTY" }, Icons.Default.Keyboard, setOf(Function.RTTY), channelHz = 3_000, zoom = 8f, tune = { Radio.setRtty(Radio.rttySettings.value.copy(freq = it)) }) { RttyScreen() },
+    DigitalMode("SSTV", { "SSTV" }, Icons.Default.Image, setOf(Function.SSTV), channelHz = 3_000, zoom = 8f, tune = { Radio.setSstv(it, Radio.sstvDemod.value) }, dialOffsetHz = { ssbOffset(Radio.sstvDemod.value) }, focusable = true) { SstvScreen() },
+    DigitalMode("FAX", { tr("Fax") }, Icons.Default.Map, setOf(Function.FAX), channelHz = 3_000, zoom = 8f, tune = { Radio.setFax(it) }, focusable = true) { FaxScreen() },
+    DigitalMode("RTTY", { "RTTY" }, Icons.Default.Keyboard, setOf(Function.RTTY), channelHz = 3_000, zoom = 8f, tune = { Radio.setRtty(Radio.rttySettings.value.copy(freq = it)) }, focusable = true) { RttyScreen() },
     DigitalMode("SAT", { tr("Satelliten") }, Icons.Default.Satellite, setOf(Function.WXSAT, Function.LRPT), channelHz = 40_000, zoom = 2f) { SatelliteScreen() },
     DigitalMode("AIS", { "AIS" }, Icons.Default.DirectionsBoat, setOf(Function.AIS)) { AisScreen() },
     DigitalMode("ACARS", { "ACARS" }, Icons.Default.FlightTakeoff, setOf(Function.ACARS)) { AcarsScreen() },
     // any frequency (packet radio on CB channels 24/25, 10 m …), the usual ones are chips on the screen
-    DigitalMode("APRS", { "APRS" }, Icons.Default.Place, setOf(Function.APRS), channelHz = 12_500, zoom = 8f, tune = { Radio.setAprsFreq(it) }) { AprsScreen() },
+    DigitalMode("APRS", { "APRS" }, Icons.Default.Place, setOf(Function.APRS), channelHz = 12_500, zoom = 8f, tune = { Radio.setAprsFreq(it) }, focusable = true) { AprsScreen() },
     DigitalMode(
         "SONDE", { tr("Sonden") }, Icons.Default.Air, setOf(Function.SONDE), channelHz = 12_500, zoom = 4f,
-        tune = { Radio.setSondeFreq(it) }, range = 400_000_000L..406_100_000L,
+        tune = { Radio.setSondeFreq(it) }, range = 400_000_000L..406_100_000L, focusable = true,
     ) { SondeScreen() },
-    DigitalMode("VDL2", { "VDL2" }, Icons.AutoMirrored.Filled.Message, setOf(Function.VDL2), channelHz = 25_000, zoom = 4f) { Vdl2Screen() },
-    DigitalMode("FT8", { "FT8" }, Icons.Default.Public, setOf(Function.FT8), channelHz = 3_000, zoom = 8f, tune = { Radio.setFt8(it, Radio.ft8Mode.value) }, dialOffsetHz = { 1_500 }) { Ft8Screen() },
+    DigitalMode("VDL2", { "VDL2" }, Icons.AutoMirrored.Filled.Message, setOf(Function.VDL2), channelHz = 25_000, zoom = 4f, focusable = true) { Vdl2Screen() },
+    DigitalMode("FT8", { "FT8" }, Icons.Default.Public, setOf(Function.FT8), channelHz = 3_000, zoom = 8f, tune = { Radio.setFt8(it, Radio.ft8Mode.value) }, dialOffsetHz = { 1_500 }, focusable = true) { Ft8Screen() },
     DigitalMode("DCF77", { "DCF77" }, Icons.Default.Schedule, setOf(Function.DCF77), zoom = 8f) { Dcf77Screen() },
     DigitalMode(
         "TETRA", { "TETRA" }, Icons.Default.CellTower, setOf(Function.TETRA), tune = { Radio.setTetraFreq(it) },
@@ -436,7 +438,10 @@ fun FavoriteStar(id: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** The stick's band as the engine delivers it, with the decoder's channel marked. */
+/**
+ * The stick's band as the engine delivers it, with the decoder's channel marked. A [DigitalMode.focusable]
+ * decoder shows the "Fokus" button, and in Fokus only its channel.
+ */
 @Composable
 private fun GenericSpectrum(m: DigitalMode, active: Boolean, freq: Long?) {
     val band by produceState(0L to 0, active) {
@@ -448,21 +453,25 @@ private fun GenericSpectrum(m: DigitalMode, active: Boolean, freq: Long?) {
     // tap on a signal puts the dial below it
     val off = m.dialOffsetHz()
     val tune = m.tune?.let { t -> { hz: Long -> t(tapDialHz(hz, off)) } }
-    SpectrumWaterfall(
-        modifier = Modifier.fillMaxWidth().height(110.dp),
-        active = active,
-        centerHz = center,
-        spanHz = span,
-        markerHz = freq?.takeIf { m.channelHz > 0 }?.plus(off),
-        markerWidthHz = m.channelHz,
-        zoom = m.zoom,
-        snapHz = m.rasterHz,
-        snapToSignal = tune != null,
-        snapFromHz = (freq ?: 0L) + off,
-        onTap = if (active && tune != null) tune else null,
-        // a drag moves the dial itself: no offset, or every drag event would shift it by another one
-        onDrag = m.tune?.takeIf { active }?.let { t -> { d: Long -> Radio.frequencyOf(m.main)?.let { t(dragDialHz(it, d)) } } },
-    )
+    val focus = m.focusable && Radio.focus.collectAsState().value
+    Box {
+        SpectrumWaterfall(
+            modifier = Modifier.fillMaxWidth().height(110.dp),
+            active = active,
+            centerHz = center,
+            spanHz = span,
+            markerHz = freq?.takeIf { m.channelHz > 0 }?.plus(off),
+            markerWidthHz = m.channelHz,
+            zoom = if (focus) focusZoom(span, m.channelHz) else m.zoom,
+            snapHz = m.rasterHz,
+            snapToSignal = tune != null,
+            snapFromHz = (freq ?: 0L) + off,
+            onTap = if (active && tune != null) tune else null,
+            // a drag moves the dial itself: no offset, or every drag event would shift it by another one
+            onDrag = m.tune?.takeIf { active }?.let { t -> { d: Long -> Radio.frequencyOf(m.main)?.let { t(dragDialHz(it, d)) } } },
+        )
+        if (m.focusable) FocusChip(Modifier.align(Alignment.TopEnd).padding(6.dp))
+    }
 }
 
 /** Dial frequency for a tap on a signal at [hz]: SSB decoders hear it [offHz] above the dial. */

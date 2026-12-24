@@ -44,6 +44,11 @@ public:
     static constexpr int kInputRate = 1920000;
     // reduced input for one narrow channel (digital voice): 1/8 of the USB data and computing
     static constexpr int kNarrowRate = 240000;
+    // reduced input for one UKW station ("Fokus"): half the USB data, still the whole multiplex with
+    // the outer FM sidebands (+-100 kHz) and the neighbours 200 kHz away the automatic width looks at.
+    // The RTL2832U takes 225001-300000 and 900001-3200000 S/s; 960 kS/s reaches the mid rate in whole
+    // steps (x5), as 1.92 MS/s does (x10).
+    static constexpr int kWfmFocusRate = 960000;
     static constexpr int kMidRate = 192000;
     static constexpr int kAudioRate = 48000;
     // CW: the BFO turns the carrier on the tuned frequency into this tone
@@ -74,7 +79,8 @@ public:
     // Half width of the tuner filter around the stick centre (0 = as wide as the band), for the
     // noise floor of the SNR measurement. Any thread.
     void setTunerPassband(int halfHz) { passHalf_.store(halfHz); }
-    // kInputRate (all modes) or kNarrowRate (narrow modes only); the engine restarts the stream
+    // kInputRate (all modes), kWfmFocusRate (WFM) or kNarrowRate (narrow modes only); the engine
+    // restarts the stream
     void setInputRate(int rate);
     int inputRate() const { return inRate_; }
     // For WFM a bandwidth of 0 means automatic (WfmMonitor picks 200/150/110/80 kHz).

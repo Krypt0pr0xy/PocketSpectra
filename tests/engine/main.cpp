@@ -5,6 +5,7 @@
 #include <cmath>
 #include <vector>
 #include <cstdio>
+#include <cstdlib>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <thread>
@@ -644,10 +645,27 @@ static void playbackRadioTest(Engine& e, const char* fifo) {
     e.analogTune(145050000);
     CHECK(e.sampleRate() == (uint32_t)AnalogRx::kInputRate, "play radio: a 1.92 MS/s recording runs at its rate with Fokus on (%u S/s)", e.sampleRate());
     e.close();
+    // one made with UKW in Fokus (960 kS/s), played with the narrow input set
+    CHECK(e.openFile(wideFile, AnalogRx::kWfmFocusRate, 98000000) == 0, "play radio: UKW recording from Fokus opened");
+    e.setMode(Mode::Analog);
+    e.analogTune(98200000);
+    CHECK(e.sampleRate() == (uint32_t)AnalogRx::kWfmFocusRate && e.analog.inputRate() == AnalogRx::kWfmFocusRate,
+          "play radio: a 960 kS/s recording runs at its rate (%u S/s, receiver %d)", e.sampleRate(), e.analog.inputRate());
+    e.close();
     // back on the stick the setting counts again
     CHECK(e.open(stickFd()) > 0, "play radio: stick again");
     e.setMode(Mode::Analog);
     CHECK(e.sampleRate() == (uint32_t)AnalogRx::kNarrowRate, "play radio: the stick takes the narrow input again (%u S/s)", e.sampleRate());
+    // UKW in Fokus: 960 kS/s on the stick, the station 150-284 kHz beside the centre (its +-100 kHz
+    // clear of the DC spike and of the band's edge); a rate that is none of the three is the full input
+    e.analog.setDemod(Demod::WFM, 0);
+    e.setAnalogRate(AnalogRx::kWfmFocusRate, true);
+    const int64_t c = e.analogTune(98000000), off = 98000000 - c;
+    CHECK(e.sampleRate() == (uint32_t)AnalogRx::kWfmFocusRate && e.analog.inputRate() == AnalogRx::kWfmFocusRate && std::llabs(off) > 150000 && std::llabs(off) < 284000,
+          "play radio: UKW in Fokus takes 960 kS/s (%u S/s), the station %lld kHz beside the centre", e.sampleRate(), (long long)off / 1000);
+    e.setAnalogRate(480000, true);
+    CHECK(e.sampleRate() == (uint32_t)AnalogRx::kInputRate, "play radio: 480 kS/s (not a rate of the stick) is taken as the full input (%u S/s)", e.sampleRate());
+    e.analog.setDemod(Demod::NFM, 12500);
     e.close();
     e.setAnalogNarrow(false, false);
     unlink(narrowFile.c_str());

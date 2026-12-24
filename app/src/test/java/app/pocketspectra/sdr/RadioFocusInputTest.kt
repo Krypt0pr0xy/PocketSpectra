@@ -16,7 +16,9 @@ import org.robolectric.annotation.Config
  * "Fokus" and the stick's input rate, against the fake engine: wherever a function sits on one
  * channel it takes the narrow input (240 kS/s, 1/8 of the USB data), and the full one (1.92 MS/s)
  * while it looks at the band: digital voice, TETRA, Tetrapol and P25 during their searches, the
- * pager on several channels. The radio itself is in RadioFunctionTest.focusNarrowsInputAndTunerFilter.
+ * pager on several channels, the sonde search. The decoders of one channel (MPT1327, HDLC 4800,
+ * VDL2, APRS, sondes, SSTV, fax, RTTY, FT8) take the narrow input in Fokus. The radio itself
+ * (WFM: 960 kS/s) is in RadioFunctionTest.focusNarrowsInputAndTunerFilter.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class)
@@ -24,9 +26,8 @@ class RadioFocusInputTest {
     private val fake = FakeEngine()
     private var engineBefore: EngineApi? = null
 
-    /** What the engine was told last: the narrow input or the full one. */
-    @Volatile private var narrow = false
-    private val rate get() = if (narrow) NativeSdr.RATE_NARROW else NativeSdr.RATE_ANALOG
+    /** What the engine was told last: the narrow input, the middle one (WFM) or the full one. */
+    @Volatile private var rate = NativeSdr.RATE_ANALOG
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
@@ -46,8 +47,9 @@ class RadioFocusInputTest {
         Engine.impl = fake.api
         if (!ready) { Radio.init(ApplicationProvider.getApplicationContext()); ready = true }
         set(Radio, "_device", DeviceState.Connected("fake", listOf(0, 100)))
-        narrow = false
-        fake.answers["setAnalogNarrow"] = { a -> narrow = a[0] as Boolean; null }
+        rate = NativeSdr.RATE_ANALOG
+        fake.answers["setAnalogNarrow"] = { a -> rate = if (a[0] == true) NativeSdr.RATE_NARROW else NativeSdr.RATE_ANALOG; null }
+        fake.answers["setAnalogRate"] = { a -> rate = a[0] as Int; null }
         fake.answers["sampleRate"] = { rate }
         Radio.setFocus(false)
     }
@@ -60,8 +62,9 @@ class RadioFocusInputTest {
 
     /** The input the engine has and the screen was told ([shown]: the rate its spectrum reads). */
     private fun expect(what: String, wantNarrow: Boolean, shown: () -> Int = { Radio.analog.value.sampleRate }) {
-        assertEquals(what, wantNarrow, narrow)
-        assertEquals("$what: rate on the screen", if (wantNarrow) NativeSdr.RATE_NARROW else NativeSdr.RATE_ANALOG, shown())
+        val want = if (wantNarrow) NativeSdr.RATE_NARROW else NativeSdr.RATE_ANALOG
+        assertEquals(what, want, rate)
+        assertEquals("$what: rate on the screen", want, shown())
     }
 
     /**
@@ -169,7 +172,7 @@ class RadioFocusInputTest {
                 assertEquals("found", false, Radio.tetraSearching.value)
                 assertEquals(true, Radio.tetra.cell.value.valid)
                 val calls = synchronized(fake.calls) { fake.calls.map { it.name to it.args.firstOrNull() } }
-                val back = calls.indexOfLast { it.first == "setAnalogNarrow" }
+                val back = calls.indexOfLast { it.first == "setAnalogNarrow" || it.first == "setAnalogRate" }
                 expect("Fokus $focus, on the found carrier", focus)
                 if (focus) {
                     assertEquals("decoder left running after the find", -1, calls.drop(back + 1).indexOfFirst { it.first == "setTetraDecoder" })
@@ -212,6 +215,60 @@ class RadioFocusInputTest {
             Radio.setPagerWide(false)
             Radio.setPagerFreq(freq)
         }
+    }
+
+    /** A decoder of one channel: how it is started and retuned; [shown] is the rate its spectrum reads. */
+    private class One(val f: Function, val start: () -> Unit, val retune: () -> Unit, val shown: () -> Int)
+
+    private val ones = listOf(
+        One(Function.MPT1327, { Radio.startMpt1327() }, { Radio.setMpt1327Freq(Radio.mpt1327Freq.value + 12_500) }) { Radio.analog.value.sampleRate },
+        One(Function.HDLC4800, { Radio.startHdlc4800() }, { Radio.setHdlc4800Freq(Radio.hdlc4800Freq.value + 12_500) }) { Radio.analog.value.sampleRate },
+        // the generic spectrum asks the engine itself
+        One(Function.VDL2, { Radio.startVdl2() }, { Radio.setVdl2Freq(136_725_000) }) { Engine.sampleRate() },
+        One(Function.APRS, { Radio.startAprs() }, { Radio.setAprsFreq(144_800_000) }) { Engine.sampleRate() },
+        One(Function.SONDE, { Radio.startSonde() }, { Radio.setSondeFreq(403_010_000) }) { Engine.sampleRate() },
+        One(Function.SSTV, { Radio.startSstv() }, { Radio.setSstv(145_800_000, Radio.sstvDemod.value) }) { Radio.analog.value.sampleRate },
+        One(Function.FAX, { Radio.startFax() }, { Radio.setFax(Radio.faxFreq.value) }) { Radio.analog.value.sampleRate },
+        One(Function.RTTY, { Radio.startRtty() }, { Radio.setRtty(Radio.rttySettings.value.copy(freq = 10_100_800)) }) { Radio.analog.value.sampleRate },
+        One(Function.FT8, { Radio.startFt8() }, { Radio.setFt8(14_074_000, Radio.ft8Mode.value) }) { Radio.analog.value.sampleRate },
+    )
+
+    /**
+     * MPT1327, HDLC 4800, VDL2, APRS, sondes, SSTV, fax, RTTY and FT8 decode one channel: the narrow
+     * input in Fokus (also after a retune, and at once when Fokus is switched), the full one without.
+     */
+    @Test fun oneChannelDecodersAreNarrowInFokus() {
+        for (focus in listOf(false, true)) for (o in ones) {
+            val what = "${o.f}, Fokus $focus"
+            Radio.setFocus(focus)
+            o.start(); idle()
+            assertEquals(o.f, Radio.function.value)
+            expect("$what, started", focus, o.shown)
+            o.retune(); idle()
+            expect("$what, retuned", focus, o.shown)
+            Radio.setFocus(!focus)
+            expect("$what, Fokus switched", !focus, o.shown)
+            Radio.setFocus(focus)
+            expect("$what, and back", focus, o.shown)
+            Radio.stop(); idle()
+        }
+    }
+
+    /** The sonde search looks at 400-406 MHz: the full input while it runs, also in Fokus; the narrow one again when it ends. */
+    @Test fun sondeSearchIsWideInFokus() {
+        Radio.setFocus(true)
+        Radio.startSonde(); idle()
+        expect("one channel", true) { Engine.sampleRate() }
+        Radio.startSondeScan()
+        assertEquals("searching", true, Radio.sondeScanner.running)
+        expect("search", false) { Engine.sampleRate() }
+        pump(100)
+        Radio.setFocus(false)
+        Radio.setFocus(true)
+        expect("Fokus switched during the search", false) { Engine.sampleRate() }
+        Radio.stopSondeScan(); pump(100)
+        assertEquals("search stopped", false, Radio.sondeScanner.running)
+        expect("after the search", true) { Engine.sampleRate() }
     }
 
     companion object {

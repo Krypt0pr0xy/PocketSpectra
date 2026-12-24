@@ -457,7 +457,7 @@ fun SpectrumWaterfall(
  * Spectrum and waterfall of a network display on the analog receiver (TETRA, Tetrapol, P25): 240 kHz
  * around the carrier, as in the pager. With [focusable] the "Fokus" button is shown, and in Fokus
  * only the carrier (the stick then takes 240 kS/s while the function sits on one carrier,
- * Radio.narrowInput). While the function runs, a tap tunes to the channel there (a
+ * Radio.focusRate). While the function runs, a tap tunes to the channel there (a
  * tap within one channel width of a carrier takes the carrier's strongest bin first) and
  * a drag moves the carrier along, both in steps of [rasterHz] from the tuned carrier (as the step
  * buttons and the search do) and through the function's own [tune], which

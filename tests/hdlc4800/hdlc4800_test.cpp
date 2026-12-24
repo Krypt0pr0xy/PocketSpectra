@@ -272,6 +272,28 @@ static void noiseTable() {
         if (snr == 11.0) CHECK(r.st.recognised, "SNR 11 dB: erkannt");
     }
     CHECK(!wrong, "nie mehr Rahmen als gesendet, keine fremden Längen");
+    // where the table falls off, the same at the full input (1.92 MS/s, without "Fokus", the carrier
+    // 300 kHz beside the centre): the narrow input of "Fokus" counts at least as many frames (2 % less
+    // at most). Carrier and noise are turned down together where the noise would pass 35 converter
+    // steps, as the gain control keeps the converter out of clipping: the same S/N at both rates
+    // without the clipping of the 8 bits (at 1.92 MS/s the noise is 2.8 times as high per sample).
+    printf("-- SNR bei 240 kS/s und 1,92 MS/s (Dauerträger, 10 s, ohne Übersteuerung)\n");
+    bool asGood = true;
+    for (double snr : {8.0, 10.0, 12.0, 14.0}) {
+        htx::Sent s;
+        htx::Burst b = htx::downlink(10, s, rng);
+        b.ferr = 300;
+        auto at = [&](double fs, double off) {
+            const double sigma = htx::sigmaFor(snr, b.amp, fs), k = std::min(1.0, 0.35 / sigma);
+            htx::Burst c = b;
+            c.amp *= k;
+            return receive(htx::render({c}, 10, fs, off, sigma * k, rng), (int)fs, off);
+        };
+        Rx n = at(kFs, kOff), f = at(AnalogRx::kInputRate, -300000);
+        printf("   SNR %4.1f dB: 240 kS/s %5.1f %%, 1,92 MS/s %5.1f %%\n", snr, 100.0 * n.st.frames / s.frames, 100.0 * f.st.frames / s.frames);
+        asGood &= n.st.frames * 100 >= f.st.frames * 100 - 2 * s.frames && n.st.frames <= s.frames && f.st.frames <= s.frames;
+    }
+    CHECK(asGood, "240 kS/s mindestens wie 1,92 MS/s");
 }
 
 static void none(const char* name, const std::vector<uint8_t>& cu8, int rate = (int)kFs, double off = kOff) {
