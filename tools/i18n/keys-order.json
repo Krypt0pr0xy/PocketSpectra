@@ -7184,6 +7184,10 @@
 "sdr/Scanner.kt:458"
 ],
 [
+"Kein Zugriff auf den Stick. Stick neu einstecken; hilft das nicht, das Paket neu installieren. Ohne Desktop-Sitzung (SSH): das Konto in die Gruppe plugdev aufnehmen.",
+"sdr/Radio.kt:239"
+],
+[
 "Pocket Spectra läuft bereits. Bitte das offene Fenster verwenden.",
 "data/Prefs.kt:437"
 ],
