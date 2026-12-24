@@ -217,20 +217,28 @@ class RadioFocusInputTest {
         }
     }
 
-    /** A decoder of one channel: how it is started and retuned; [shown] is the rate its spectrum reads. */
+    /**
+     * A decoder of one channel: how it is started and retuned (to the frequency it has: the next tests
+     * find them as they were); [shown] is the rate its spectrum reads.
+     */
     private class One(val f: Function, val start: () -> Unit, val retune: () -> Unit, val shown: () -> Int)
 
     private val ones = listOf(
-        One(Function.MPT1327, { Radio.startMpt1327() }, { Radio.setMpt1327Freq(Radio.mpt1327Freq.value + 12_500) }) { Radio.analog.value.sampleRate },
-        One(Function.HDLC4800, { Radio.startHdlc4800() }, { Radio.setHdlc4800Freq(Radio.hdlc4800Freq.value + 12_500) }) { Radio.analog.value.sampleRate },
+        One(Function.MPT1327, { Radio.startMpt1327() }, { Radio.setMpt1327Freq(Radio.mpt1327Freq.value) }) { Radio.analog.value.sampleRate },
+        One(Function.HDLC4800, { Radio.startHdlc4800() }, { Radio.setHdlc4800Freq(Radio.hdlc4800Freq.value) }) { Radio.analog.value.sampleRate },
         // the generic spectrum asks the engine itself
-        One(Function.VDL2, { Radio.startVdl2() }, { Radio.setVdl2Freq(136_725_000) }) { Engine.sampleRate() },
-        One(Function.APRS, { Radio.startAprs() }, { Radio.setAprsFreq(144_800_000) }) { Engine.sampleRate() },
-        One(Function.SONDE, { Radio.startSonde() }, { Radio.setSondeFreq(403_010_000) }) { Engine.sampleRate() },
-        One(Function.SSTV, { Radio.startSstv() }, { Radio.setSstv(145_800_000, Radio.sstvDemod.value) }) { Radio.analog.value.sampleRate },
+        One(Function.VDL2, { Radio.startVdl2() }, { Radio.setVdl2Freq(Radio.vdl2Freq.value) }) { Engine.sampleRate() },
+        One(Function.APRS, { Radio.startAprs() }, { Radio.setAprsFreq(Radio.aprsFreq.value) }) { Engine.sampleRate() },
+        One(Function.SONDE, { Radio.startSonde() }, { Radio.setSondeFreq(Radio.sondeFreq.value) }) { Engine.sampleRate() },
+        One(Function.SSTV, { Radio.startSstv() }, { Radio.setSstv(Radio.sstvFreq.value, Radio.sstvDemod.value) }) { Radio.analog.value.sampleRate },
         One(Function.FAX, { Radio.startFax() }, { Radio.setFax(Radio.faxFreq.value) }) { Radio.analog.value.sampleRate },
-        One(Function.RTTY, { Radio.startRtty() }, { Radio.setRtty(Radio.rttySettings.value.copy(freq = 10_100_800)) }) { Radio.analog.value.sampleRate },
-        One(Function.FT8, { Radio.startFt8() }, { Radio.setFt8(14_074_000, Radio.ft8Mode.value) }) { Radio.analog.value.sampleRate },
+        // RTTY retunes only on another frequency: 100 Hz up, and back
+        One(Function.RTTY, { Radio.startRtty() }, {
+            val s = Radio.rttySettings.value
+            Radio.setRtty(s.copy(freq = s.freq + 100))
+            Radio.setRtty(s)
+        }) { Radio.analog.value.sampleRate },
+        One(Function.FT8, { Radio.startFt8() }, { Radio.setFt8(Radio.ft8Freq.value, Radio.ft8Mode.value) }) { Radio.analog.value.sampleRate },
     )
 
     /**
