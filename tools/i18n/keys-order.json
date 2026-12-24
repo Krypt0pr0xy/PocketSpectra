@@ -7196,6 +7196,14 @@
 "ui/OfflineMapsSheet.kt:69"
 ],
 [
+"Pocket Spectra ist am {0} abgestürzt.",
+"Diagnostics.kt:75"
+],
+[
+"Pocket Spectra hat am {0} nicht mehr reagiert.",
+"Diagnostics.kt:76"
+],
+[
 "Unterbrochen: die App wurde beendet",
 "sdr/AutoRecorder.kt:771"
 ]
