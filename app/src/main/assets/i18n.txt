@@ -7636,14 +7636,14 @@ pt  · varredura %.1f s
 zh  · 一轮 %.1f 秒
 @  · {0} gesperrt||Einzahl
 en  · {0} locked
-es  · {0} bloqueada
-fr  · {0} bloquée
+es  · {0} bloqueado
+fr  · {0} bloqué
 pt  · {0} bloqueado
 zh  · 已屏蔽 {0}
 @  · {0} gesperrt
 en  · {0} locked
-es  · {0} bloqueadas
-fr  · {0} bloquées
+es  · {0} bloqueados
+fr  · {0} bloqués
 pt  · {0} bloqueados
 zh  · 已屏蔽 {0}
 @  · Auto {0} dB
@@ -7665,12 +7665,12 @@ es Bloquear
 fr Bloquer
 pt Bloquear
 zh 屏蔽
-@ 1 Kanal vorübergehend übersprungen, wird in einigen Minuten neu geprüft
-en 1 channel skipped for now, checked again in a few minutes
-es 1 canal omitido por ahora, se revisa de nuevo en unos minutos
-fr 1 canal ignoré pour l’instant, revérifié dans quelques minutes
-pt 1 canal ignorado por enquanto, verificado de novo em alguns minutos
-zh 暂时跳过 1 个信道，几分钟后重新检查
+@ {0} Kanal vorübergehend übersprungen, wird in einigen Minuten neu geprüft
+en {0} channel skipped for now, checked again in a few minutes
+es {0} canal omitido por ahora, se revisa de nuevo en unos minutos
+fr {0} canal ignoré pour l’instant, revérifié dans quelques minutes
+pt {0} canal ignorado por enquanto, verificado de novo em alguns minutos
+zh 暂时跳过 {0} 个信道，几分钟后重新检查
 @ {0} Kanäle vorübergehend übersprungen, werden in einigen Minuten neu geprüft
 en {0} channels skipped for now, checked again in a few minutes
 es {0} canales omitidos por ahora, se revisan de nuevo en unos minutos
@@ -8076,24 +8076,24 @@ es No se detectaron líneas de interferencia.
 fr Aucune raie parasite détectée.
 pt Nenhuma linha de interferência detectada.
 zh 未检测到干扰谱线。
-@ 1 Störlinie erkannt
-en 1 interference line detected
-es 1 línea de interferencia detectada
-fr 1 raie parasite détectée
-pt 1 linha de interferência detectada
-zh 检测到 1 条干扰谱线
+@ {0} Störlinie erkannt
+en {0} interference line detected
+es {0} línea de interferencia detectada
+fr {0} raie parasite détectée
+pt {0} linha de interferência detectada
+zh 检测到 {0} 条干扰谱线
 @ {0} Störlinien erkannt
 en {0} interference lines detected
 es {0} líneas de interferencia detectadas
 fr {0} raies parasites détectées
 pt {0} linhas de interferência detectadas
 zh 检测到 {0} 条干扰谱线
-@ 1 Kerbe filtert gerade eine Störlinie heraus
-en 1 notch is filtering out an interference line now
-es 1 filtro de muesca está eliminando ahora una línea de interferencia
-fr 1 filtre coupe-bande supprime en ce moment une raie parasite
-pt 1 filtro notch está removendo agora uma linha de interferência
-zh 1 个陷波器正在滤除一条干扰谱线
+@ {0} Kerbe filtert gerade eine Störlinie heraus
+en {0} notch is filtering out an interference line now
+es {0} filtro de muesca está eliminando ahora una línea de interferencia
+fr {0} filtre coupe-bande supprime en ce moment une raie parasite
+pt {0} filtro notch está removendo agora uma linha de interferência
+zh {0} 个陷波器正在滤除一条干扰谱线
 @ {0} Kerben filtern gerade Störlinien heraus
 en {0} notches are filtering out interference lines now
 es {0} filtros de muesca están eliminando ahora líneas de interferencia
@@ -8297,14 +8297,14 @@ zh {0} · 第 {1} 窗，共 {2} 窗
 en {0} not decoded
 es {0} sin decodificar
 fr {0} non décodée
-pt {0} não decodificada
-zh {0}未解码
+pt {0} sem decodificar
+zh {0} 未解码
 @ {0} nicht dekodiert
 en {0} not decoded
 es {0} sin decodificar
 fr {0} non décodées
-pt {0} não decodificadas
-zh {0}未解码
+pt {0} sem decodificar
+zh {0} 未解码
 @ Träger||Mehrzahl
 en Carriers
 es Portadoras
@@ -8599,12 +8599,12 @@ es Borrar interferencia {0} MHz
 fr Supprimer le parasite {0} MHz
 pt Excluir interferência {0} MHz
 zh 删除干扰 {0} MHz
-@ 1 von Hand markierte Störlinie wird im Empfangskanal entfernt.
-en 1 interference line marked by hand is being removed in the receive channel.
-es Se está eliminando en el canal de recepción 1 línea de interferencia marcada a mano.
-fr 1 raie parasite marquée à la main est supprimée dans le canal de réception.
-pt 1 linha de interferência marcada à mão está sendo removida no canal de recepção.
-zh 接收信道中正在移除 1 条手动标记的干扰谱线。
+@ {0} von Hand markierte Störlinie wird im Empfangskanal entfernt.
+en {0} interference line marked by hand is being removed in the receive channel.
+es Se está eliminando en el canal de recepción {0} línea de interferencia marcada a mano.
+fr {0} raie parasite marquée à la main est supprimée dans le canal de réception.
+pt {0} linha de interferência marcada à mão está sendo removida no canal de recepção.
+zh 接收信道中正在移除 {0} 条手动标记的干扰谱线。
 @ {0} von Hand markierte Störlinien werden im Empfangskanal entfernt.
 en {0} interference lines marked by hand are being removed in the receive channel.
 es Se están eliminando en el canal de recepción {0} líneas de interferencia marcadas a mano.

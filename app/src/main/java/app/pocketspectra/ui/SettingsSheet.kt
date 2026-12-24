@@ -441,10 +441,10 @@ private fun spurText(auto: Int?, removed: Int): String {
     val head = when (auto) {
         null -> null
         0 -> tr("Keine Störlinien erkannt.")
-        else -> trCount(auto, N("1 Störlinie erkannt"), N("{0} Störlinien erkannt"), auto)
+        else -> trCount(auto, N("{0} Störlinie erkannt"), N("{0} Störlinien erkannt"), auto)
     }
     val tail = when {
-        removed >= 1 -> trCount(removed, N("1 Kerbe filtert gerade eine Störlinie heraus"), N("{0} Kerben filtern gerade Störlinien heraus"), removed)
+        removed >= 1 -> trCount(removed, N("{0} Kerbe filtert gerade eine Störlinie heraus"), N("{0} Kerben filtern gerade Störlinien heraus"), removed)
         else -> null
     }
     return listOfNotNull(head, tail).joinToString("\n")

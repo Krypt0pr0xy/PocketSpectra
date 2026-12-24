@@ -7266,5 +7266,21 @@
 [
 "Teilnehmer||Mehrzahl",
 "ui/Vdl2Screen.kt:82"
+],
+[
+"{0} Kanal vorübergehend übersprungen, wird in einigen Minuten neu geprüft",
+"ui/ScannerPanel.kt:370"
+],
+[
+"{0} Störlinie erkannt",
+"ui/SettingsSheet.kt:444"
+],
+[
+"{0} Kerbe filtert gerade eine Störlinie heraus",
+"ui/SettingsSheet.kt:447"
+],
+[
+"{0} von Hand markierte Störlinie wird im Empfangskanal entfernt.",
+"ui/SpurMark.kt:201"
 ]
 ]

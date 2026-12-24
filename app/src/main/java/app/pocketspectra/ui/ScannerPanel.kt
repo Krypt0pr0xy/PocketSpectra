@@ -367,4 +367,4 @@ fun SkippedChannels(st: app.pocketspectra.sdr.ScanState, onRelease: () -> Unit, 
 
 /** One sentence per number: the languages inflect the whole sentence, not only the noun. */
 internal fun skippedText(n: Int): String =
-    trCount(n, N("1 Kanal vorübergehend übersprungen, wird in einigen Minuten neu geprüft"), N("{0} Kanäle vorübergehend übersprungen, werden in einigen Minuten neu geprüft"), n)
+    trCount(n, N("{0} Kanal vorübergehend übersprungen, wird in einigen Minuten neu geprüft"), N("{0} Kanäle vorübergehend übersprungen, werden in einigen Minuten neu geprüft"), n)

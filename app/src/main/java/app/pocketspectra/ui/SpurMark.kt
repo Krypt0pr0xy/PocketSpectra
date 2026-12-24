@@ -198,7 +198,7 @@ fun SpurFilterBadge(freqHz: Long, bandwidth: Int, active: Boolean) {
         title = { Text(tr("Störungen")) },
         text = {
             Column {
-                Text(trCount(n, N("1 von Hand markierte Störlinie wird im Empfangskanal entfernt."), N("{0} von Hand markierte Störlinien werden im Empfangskanal entfernt."), n))
+                Text(trCount(n, N("{0} von Hand markierte Störlinie wird im Empfangskanal entfernt."), N("{0} von Hand markierte Störlinien werden im Empfangskanal entfernt."), n))
                 Spacer(Modifier.height(8.dp))
                 Text(tr("Automatisch gefundene Linien bleiben im Empfangskanal. Markierte wieder hören: ✕."), color = TextDim, fontSize = Type.Caption)
                 Spacer(Modifier.height(8.dp))
