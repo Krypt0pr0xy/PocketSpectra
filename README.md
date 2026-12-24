@@ -78,6 +78,7 @@ kann auch außerhalb des eigenen Netzes stehen. Ohne Stick sucht die App einmal 
 im eigenen privaten Netz nach rtl_tcp-Servern; das bleibt im lokalen Netz. Der Standort bleibt auf dem Gerät; neu bestimmt wird er nur
 auf Tipp auf „Zum eigenen Standort“ auf einer Karte (einmal, über den Standortdienst des Geräts). Keine Werbung,
 kein Tracking, kein Konto. Liste in der App unter *Einstellungen → Über* und in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
+Datenschutzerklärung (deutsch und englisch): [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## Für Entwickler
 

@@ -3,17 +3,15 @@ package app.pocketspectra
 
 import android.app.Application
 import app.pocketspectra.sdr.Radio
+import coil.ImageLoader
+import coil.ImageLoaderFactory
+import okhttp3.OkHttpClient
 
 /** The edition this is: selects the components of assets/licenses.json (the Linux edition has its own value). */
 const val PLATFORM = "android"
 
 /** Application: sets up crash handling, the log, offline maps and the [app.pocketspectra.sdr.Radio] controller before any screen opens. */
-class PocketSpectraApp : Application(), coil.ImageLoaderFactory {
-    /** The image loader of the whole app: only the aircraft photos come from the network, through [photoHostGuard]. */
-    override fun newImageLoader(): coil.ImageLoader = coil.ImageLoader.Builder(this)
-        .okHttpClient { okhttp3.OkHttpClient.Builder().addNetworkInterceptor(photoHostGuard).build() }
-        .build()
-
+class PocketSpectraApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         Diagnostics.install(this)
@@ -29,7 +27,20 @@ class PocketSpectraApp : Application(), coil.ImageLoaderFactory {
         ReportView.impl = AndroidReportView
         app.pocketspectra.sdr.AutoRecorder.load()
     }
+
+    /**
+     * Coil's loader for the aircraft photos: names the app like the other requests, not OkHttp's
+     * default agent, and goes only to known photo hosts ([photoHostGuard], also after a redirect).
+     */
+    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
+        .okHttpClient { appHttpClient().newBuilder().addNetworkInterceptor(photoHostGuard).build() }
+        .build()
 }
+
+/** OkHttp client that sends the identifier "PocketSpectra-Android" instead of OkHttp's own agent. */
+internal fun appHttpClient(): OkHttpClient = OkHttpClient.Builder()
+    .addNetworkInterceptor { chain -> chain.proceed(chain.request().newBuilder().header("User-Agent", "PocketSpectra-Android").build()) }
+    .build()
 
 /**
  * Every request the image loader sends, also one a redirect leads to, goes only to an address
