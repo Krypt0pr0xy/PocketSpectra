@@ -1038,6 +1038,23 @@ class AutoGainTest {
     }
 
     /**
+     * A restart (a small retune, a change of the tuner filter, a scan hopping across the band)
+     * forgets the measured slope: the signal whose product it was measured on may lie elsewhere
+     * now. Holding still does not: settled under such a product the control has nothing to
+     * measure it on, and a slope gone back to 1 by time made it hunt again (10 changes after the
+     * first ten minutes in the cases above, when it fell back after one hold).
+     */
+    @Test
+    fun aRestartForgetsTheSlope() {
+        for (p in listOf(AutoGain.ANALOG, AutoGain.DIGITAL_VOICE)) {
+            val s = hourWithOutside(p, -35.0)
+            assertTrue("${p.name}: ${s.ag.slope} after the hour", s.ag.slope >= 2.0)
+            s.ag.restart(s.t)
+            assertEquals(p.name, 1.0, s.ag.slope, 0.0)
+        }
+    }
+
+    /**
      * The signal outside the filter comes up after the band was acquired quiet (the band's own
      * gain near the top): the first step down is blind, the way back up meets the product. Within
      * the first ten minutes the control settles; after that at most one change, nothing clips.

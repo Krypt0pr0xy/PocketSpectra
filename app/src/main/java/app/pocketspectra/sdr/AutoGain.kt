@@ -374,9 +374,13 @@ class AutoGain(val profile: Profile) {
      * it; only from a step of at least [SLOPE_MIN_STEP_DB] and [SLOPE_STEP_PER_SPREAD] times the
      * spread of their readings, and not when the lower side clipped (its level is unknown). A
      * clipped upper side right after a step up gives a lower bound, used as it is; after a step
-     * down it gives nothing (the clipping may have been a transmission that ended). 1 until then
-     * and after an acquisition. Every jump and step to a level is divided by it, every prediction of the level
-     * higher up ([reach], the band's own level one step up) multiplied by it.
+     * down it gives nothing (the clipping may have been a transmission that ended). 1 until then,
+     * after an acquisition and after a [restart] (a change from outside: what it was measured on
+     * may have gone). Kept while the control holds still: there is nothing to measure it on then,
+     * and a slope that went back to 1 by time would start the hunting again. It goes back to 1 by
+     * itself on the next step that measures it once its cause has gone. Every jump and step to a
+     * level is divided by it, every prediction of the level higher up ([reach], the band's own
+     * level one step up) multiplied by it.
      */
     var slope = 1.0
         private set
@@ -441,6 +445,7 @@ class AutoGain(val profile: Profile) {
     /** Measures anew in the same situation (a small retune, a gain change): the windows start again. */
     fun restart(now: Long) {
         lastGain = Int.MIN_VALUE  // a change from outside: the window before says nothing about the step
+        slope = 1.0               // nor what was measured before it about the situation now
         newWindow(now)
     }
 
