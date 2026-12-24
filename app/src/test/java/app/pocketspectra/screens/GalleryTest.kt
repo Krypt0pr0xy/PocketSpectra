@@ -162,6 +162,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         ))
         setFlow(Radio.scanner, "_state", ScanState())
         setFlow(Radio, "_ppmSuggestion", null)
+        Radio.userPresets.value.forEach { Radio.deleteUserPreset(it) }  // from extrasUserPresets or another test class
         Radio.aprs.clear()
         Radio.aprs.clearFrames()
         Radio.aprs.setPaused(false)
@@ -202,6 +203,12 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setup()
         compose.mainClock.advanceTimeBy(1500)
         captureScreenRoboImage("build/gallery/$dir/$name.png")
+    }
+
+    /** Lets the screen's background work arrive (real time, frame by frame) until [done], at most 5 s. */
+    private fun untilShown(done: () -> Boolean) {
+        val end = System.currentTimeMillis() + 5_000
+        while (!done() && System.currentTimeMillis() < end) { Thread.sleep(10); compose.mainClock.advanceTimeByFrame() }
     }
 
     private fun app(tab: Int, name: String, fn: Function = Function.IDLE, setup: () -> Unit = {}) {
@@ -683,11 +690,17 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     }
     @Test fun extras() = app(4, "g16_extras_bandplan")
     @Test fun extrasRecordings() = app(4, "g17b_extras_aufnahmen") { compose.onNodeWithText("Aufnahmen").performClick() }
-    @Test fun extrasUserPresets() = app(4, "g17c_extras_schnellwahl") {
-        Radio.userPresets.value.forEach { Radio.deleteUserPreset(it) }
-        Radio.saveUserPreset(app.pocketspectra.data.BandPreset("HB9W Brütten", "Relais", 438_412_500, app.pocketspectra.data.Demod.NFM, 12_500, 12_500, custom = true))
-        Radio.saveUserPreset(app.pocketspectra.data.BandPreset("ATIS Zürich", "", 125_725_000, app.pocketspectra.data.Demod.AM, 8_333, custom = true))
-        compose.onNodeWithText("Schnellwahl").performClick()
+    @Test fun extrasUserPresets() {
+        try {
+            app(4, "g17c_extras_schnellwahl") {
+                Radio.saveUserPreset(app.pocketspectra.data.BandPreset("HB9W Brütten", "Relais", 438_412_500, app.pocketspectra.data.Demod.NFM, 12_500, 12_500, custom = true))
+                Radio.saveUserPreset(app.pocketspectra.data.BandPreset("ATIS Zürich", "", 125_725_000, app.pocketspectra.data.Demod.AM, 8_333, custom = true))
+                compose.onNodeWithText("Schnellwahl").performClick()
+            }
+        } finally {
+            // Radio outlives the test: the entries would show in the pictures of later tests and classes
+            Radio.userPresets.value.forEach { Radio.deleteUserPreset(it) }
+        }
     }
     @Test fun extrasAutoRecorder() {
         demo()
@@ -711,7 +724,10 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         java.io.File(dir, "PS_ISM_433920000_250000_433920000_20261123-191000.cu8").writeBytes(ByteArray(500_000))
         java.io.File(dir, "PS_SWR3_20261123-180000.wav").writeBytes(ByteArray(44 + 192_000 * 30).also { it[24] = 0x80.toByte(); it[25] = 0xBB.toByte() })
         setFlow(Radio, "_rec", app.pocketspectra.sdr.RecState(audio = java.io.File(dir, "PS_SWR3_20261123-180000.wav"), started = System.currentTimeMillis() - 95_000, audioBytes = 18_240_000))
-        shot("g18c_aufnahmen") { app.pocketspectra.ui.RecordingsScreen() }
+        // the folder is listed in the background: the picture shows the list, not the moment before it
+        shot("g18c_aufnahmen", setup = { untilShown { compose.onAllNodesWithText("Noch keine Aufnahmen.").fetchSemanticsNodes().isEmpty() } }) {
+            app.pocketspectra.ui.RecordingsScreen()
+        }
         setFlow(Radio, "_rec", app.pocketspectra.sdr.RecState())
     }
     @Test fun settingsNetwork() {

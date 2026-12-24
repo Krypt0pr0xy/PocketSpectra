@@ -7196,6 +7196,14 @@
 "ui/OfflineMapsSheet.kt:69"
 ],
 [
+"Pocket Spectra ist am {0} abgestürzt.",
+"Diagnostics.kt:75"
+],
+[
+"Pocket Spectra hat am {0} nicht mehr reagiert.",
+"Diagnostics.kt:76"
+],
+[
 "Uplink",
 "ui/TetraScreen.kt:192"
 ],
@@ -7309,27 +7317,27 @@
 ],
 [
 "{0} von {1}",
-"ui/TetraScreen.kt:257"
+"ui/TetraScreen.kt:258"
 ],
 [
 "Träger {0}",
-"ui/TetraScreen.kt:269"
-],
-[
-"Zweitträger",
 "ui/TetraScreen.kt:271"
 ],
 [
+"Zweitträger",
+"ui/TetraScreen.kt:273"
+],
+[
 "Die Zelle nennt {0} als Hauptträger.",
-"ui/TetraScreen.kt:276"
+"ui/TetraScreen.kt:278"
 ],
 [
 "Einstellen",
-"ui/TetraScreen.kt:277"
+"ui/TetraScreen.kt:279"
 ],
 [
 "Modulationsfehler (EVM)",
-"ui/TetraScreen.kt:283"
+"ui/TetraScreen.kt:284"
 ],
 [
 "SYNC an ihrer Stelle",
