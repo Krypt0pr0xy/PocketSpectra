@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
+import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
 
 import app.pocketspectra.data.countOf
 
@@ -156,7 +158,7 @@ private fun MessageCard(m: AcarsMessage, onReg: () -> Unit) {
                     String.format(app.pocketspectra.i18n.I18n.locale, "%.3f MHz", m.freq / 1e6),
                     tr("Label {0}", m.label) + (AcarsParser.labelName(m.label)?.let { " · $it" } ?: ""),
                     if (m.more) tr("Fortsetzung folgt") else null,
-                    if (m.parityErrors > 0) tr("{0} Zeichen gestört", m.parityErrors) else null,
+                    if (m.parityErrors > 0) trCount(m.parityErrors, N("{0} Zeichen gestört||Einzahl"), N("{0} Zeichen gestört"), m.parityErrors) else null,
                 ).joinToString(" · "),
                 color = TextDim, fontSize = Type.Hint,
             )

@@ -52,7 +52,9 @@ import androidx.compose.ui.unit.dp
 import app.pocketspectra.ReportView
 import app.pocketspectra.data.Demod
 import app.pocketspectra.i18n.I18n
+import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
 import app.pocketspectra.sat.SATELLITES
 import app.pocketspectra.sdr.AutoRecorder
 import app.pocketspectra.sdr.FT8_BANDS
@@ -141,7 +143,7 @@ fun AutoRecorderScreen() {
                                 ).joinToString(" · "),
                                 fontSize = Type.Caption,
                             )
-                            Text(tr("noch {0} · {1} Resultate", leftText(l.stepEnd - now), l.results), color = TextDim, fontSize = Type.Caption)
+                            Text(trCount(l.results, N("noch {0} · {1} Resultat"), N("noch {0} · {1} Resultate"), leftText(l.stepEnd - now), l.results), color = TextDim, fontSize = Type.Caption)
                         }
                         FilledTonalButton(onClick = { AutoRecorder.stop() }) {
                             Icon(Icons.Default.Stop, null)

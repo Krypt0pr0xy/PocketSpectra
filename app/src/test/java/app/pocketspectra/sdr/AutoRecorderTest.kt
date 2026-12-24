@@ -118,6 +118,6 @@ class AutoRecorderTest {
         assertTrue(html.contains("Stick nicht verbunden"))
         assertTrue(html.contains("Nichts empfangen"))
         assertTrue(html.contains("rtl_tcp 10.0.0.2:1234"))
-        assertTrue(html.contains("1 Resultate insgesamt"))
+        assertTrue(html.contains("1 Resultat insgesamt"))
     }
 }

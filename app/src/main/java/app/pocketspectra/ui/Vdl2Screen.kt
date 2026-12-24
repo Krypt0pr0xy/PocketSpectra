@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
+import app.pocketspectra.data.countOf
 import app.pocketspectra.i18n.tr
 
 import androidx.compose.foundation.layout.Arrangement
@@ -78,7 +79,7 @@ fun Vdl2Screen() {
                 startLabel = tr("Empfang starten"),
                 onStart = { Radio.startVdl2() },
                 onStop = { Radio.stop() },
-                status = if (active) tr("{0} Rahmen · {1} Teilnehmer", messages.size, aircraft) else null,
+                status = if (active) "${countOf(messages.size, tr("Rahmen||Einzahl"), tr("Rahmen"))} · ${countOf(aircraft, tr("Teilnehmer||Einzahl"), tr("Teilnehmer||Mehrzahl"))}" else null,
                 trailing = { if (messages.isNotEmpty()) IconButton(onClick = { Radio.vdl2.clear() }) { Icon(Icons.Default.DeleteSweep, tr("Nachrichten leeren"), tint = TextDim) } },
             )
         }
