@@ -84,4 +84,14 @@ class Rtl433RunnerTest {
         r.clear()
         assertEquals(IsmPackets(), r.packets.value)
     }
+
+    /** A frame that two decoders know gives two "events": the unknown packets of other reports still count. */
+    @Test fun neverMoreDecodedThanReceived() {
+        val r = Rtl433Runner(ApplicationProvider.getApplicationContext())
+        r.handleJson("""{"enabled" : 342, "frames" : {"count" : 2, "fsk" : 0, "events" : 4}, "stats" : []}""")
+        assertEquals(IsmPackets(2, 2), r.packets.value)
+        r.handleJson("""{"enabled" : 342, "frames" : {"count" : 3, "fsk" : 0, "events" : 0}, "stats" : []}""")
+        // 3 unknown packets: the line on the 433 MHz screen (received > decoded) stays
+        assertEquals(IsmPackets(5, 2), r.packets.value)
+    }
 }

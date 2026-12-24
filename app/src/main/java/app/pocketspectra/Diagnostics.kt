@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra
 
+import app.pocketspectra.i18n.I18n
 import app.pocketspectra.i18n.tr
 
 import android.annotation.SuppressLint
@@ -17,6 +18,7 @@ import app.pocketspectra.sdr.Radio
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
+import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -62,10 +64,16 @@ object Diagnostics {
         val e = runCatching { am.getHistoricalProcessExitReasons(app.packageName, 0, 1) }.getOrNull()
             ?.firstOrNull() ?: return null
         if (e.timestamp <= prefs.getLong("seenExit", 0)) return null
-        return when (e.reason) {
+        return abnormalExitText(e.reason, e.timestamp)
+    }
+
+    /** The hint for an exit [reason] at [timestamp], in the app language with its date format; null for a normal end. */
+    internal fun abnormalExitText(reason: Int, timestamp: Long): String? {
+        val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, I18n.locale).format(Date(timestamp))
+        return when (reason) {
             ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE ->
-                "Pocket Spectra ist am ${stamp(e.timestamp)} abgestürzt."
-            ApplicationExitInfo.REASON_ANR -> "Pocket Spectra hat am ${stamp(e.timestamp)} nicht mehr reagiert."
+                tr("Pocket Spectra ist am {0} abgestürzt.", date)
+            ApplicationExitInfo.REASON_ANR -> tr("Pocket Spectra hat am {0} nicht mehr reagiert.", date)
             else -> null
         }
     }

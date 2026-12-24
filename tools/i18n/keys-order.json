@@ -7194,5 +7194,13 @@
 [
 "Unter Linux zeichnet die Karte keine Offline-Karten. Geladene Karten kannst du hier löschen.",
 "ui/OfflineMapsSheet.kt:69"
+],
+[
+"Pocket Spectra ist am {0} abgestürzt.",
+"Diagnostics.kt:75"
+],
+[
+"Pocket Spectra hat am {0} nicht mehr reagiert.",
+"Diagnostics.kt:76"
 ]
 ]
