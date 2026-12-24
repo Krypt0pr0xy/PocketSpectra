@@ -210,7 +210,7 @@ Die Spalte **Gerätetest** steht auf „ja“, wenn es im Gerätetest (`docs/GER
 | Nr | Funktion | Wo | Automatisch geprüft | Gerätetest |
 |---|---|---|---|---|
 | T-01 | Rechenlast aller Signalwege, 10-Minuten-Langlauf UKW (Speicher, Tonlücken) | – | `host:perf` | ja |
-| T-02 | Jeder Text in allen Sprachen vorhanden | – | `junit:I18nTest` `junit:UiTextsTest` | – |
+| T-02 | Jeder Text in allen Sprachen vorhanden | – | `junit:I18nTest` `junit:UiTextsTest` `junit:PluralPairsTest` | – |
 | T-03 | Leere Zustände ohne Absturz (keine Daten, kein Empfang) | alle Bereiche | `galerie:g30_leer_fluege` `galerie:g30_leer_dab` `galerie:g30_leer_dmr` | – |
 | T-04 | Diese Liste stimmt mit den Tests überein; in der Übersicht `docs/FEATURES.md` führen Inhaltsverzeichnis und Verweise zum Ziel, und ihre Modulationen, Gain-Profile und Zeiten der Verstärkungsregelung sind die des Codes | – | `junit:FeatureListTest` `junit:FeaturesDocTest` | – |
 | T-05 | Bedienelemente in der echten Handy-Oberfläche erreichbar | – | `junit:ControlsPresentTest` | – |

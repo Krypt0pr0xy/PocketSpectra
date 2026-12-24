@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
+import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -198,6 +200,6 @@ fun FaxScreen() {
 /** Status line: waiting, start tone heard, or the lines received so far. */
 private fun statusText(s: FaxStatus): String = when (s.state) {
     FaxDecoder.PHASING -> tr("Startton erkannt, warte auf Bild …")
-    FaxDecoder.RECEIVING -> tr("Bild: {0} Zeilen", s.lines) + (if (s.ioc == 288) " · IOC 288" else "") + (if (s.manual) tr(" · von Hand") else "")
+    FaxDecoder.RECEIVING -> trCount(s.lines, N("Bild: {0} Zeile"), N("Bild: {0} Zeilen"), s.lines) + (if (s.ioc == 288) " · IOC 288" else "") + (if (s.manual) tr(" · von Hand") else "")
     else -> tr("warte auf Startton …")
 }

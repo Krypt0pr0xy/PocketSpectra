@@ -7238,5 +7238,105 @@
 [
 "Angehalten: Es wird weiter empfangen, der neue Text erscheint, sobald du ▶ antippst.",
 "ui/RttyScreen.kt:148"
+],
+[
+"Rahmen||Einzahl",
+"sdr/AutoRecorder.kt:587"
+],
+[
+"{0} Resultat insgesamt",
+"sdr/AutoRecorder.kt:668"
+],
+[
+"… und {0} weiteres",
+"sdr/AutoRecorder.kt:686"
+],
+[
+"{0} · {1} Stick-Fenster · Durchlauf ohne Funde ca. {2} s||Einzahl",
+"sdr/VoiceRange.kt:77"
+],
+[
+"{0} Zeichen gestört||Einzahl",
+"ui/AcarsScreen.kt:161"
+],
+[
+"{0} Meldung/min · 161,975 und 162,025 MHz",
+"ui/AisScreen.kt:108"
+],
+[
+" · {0} Meldung",
+"ui/AisScreen.kt:252"
+],
+[
+"{0} Byte",
+"ui/AprsScreen.kt:257"
+],
+[
+"noch {0} · {1} Resultat",
+"ui/AutoRecorderScreen.kt:142"
+],
+[
+"Kanal {0} · {1} Sender gefunden||Einzahl",
+"ui/DabScreen.kt:75"
+],
+[
+"Bild: {0} Zeile",
+"ui/FaxScreen.kt:203"
+],
+[
+"{0} Funksignal, {1} von bekannten Geräten. Unbekannte zeigt die Signalanalyse.",
+"ui/IsmScreen.kt:138"
+],
+[
+"{0} importiert||Einzahl",
+"ui/MemorySheet.kt:92"
+],
+[
+"Letzter Scan: {0} verworfen||Einzahl",
+"ui/ScannerPanel.kt:250"
+],
+[
+", {0} Störträger gesperrt||Einzahl",
+"ui/ScannerPanel.kt:251"
+],
+[
+" · {0} gesperrt||Einzahl",
+"ui/ScannerPanel.kt:323"
+],
+[
+"{0} nicht dekodiert||Einzahl",
+"ui/SondeScreen.kt:140"
+],
+[
+"{0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync||Einzahl",
+"ui/TetrapolScreen.kt:159"
+],
+[
+"{0} Fenster in {1} s, davon {2} Träger in Sync||Einzahl",
+"ui/TetrapolScreen.kt:160"
+],
+[
+"Teilnehmer||Einzahl",
+"ui/Vdl2Screen.kt:82"
+],
+[
+"Teilnehmer||Mehrzahl",
+"ui/Vdl2Screen.kt:82"
+],
+[
+"{0} Kanal vorübergehend übersprungen, wird in einigen Minuten neu geprüft",
+"ui/ScannerPanel.kt:370"
+],
+[
+"{0} Störlinie erkannt",
+"ui/SettingsSheet.kt:444"
+],
+[
+"{0} Kerbe filtert gerade eine Störlinie heraus",
+"ui/SettingsSheet.kt:447"
+],
+[
+"{0} von Hand markierte Störlinie wird im Empfangskanal entfernt.",
+"ui/SpurMark.kt:201"
 ]
 ]
