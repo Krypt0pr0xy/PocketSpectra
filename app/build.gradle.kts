@@ -147,6 +147,9 @@ android {
 // The direct variant runs only its own tests (updater); everything else runs once, in store.
 tasks.register("lintDebug") { dependsOn("lintStoreDebug", "lintDirectDebug") }
 tasks.register("testDebugUnitTest") { dependsOn("testStoreDebugUnitTest", "testDirectDebugUnitTest") }
+// Gradle gives a test JVM 512 MB (org.gradle.jvmargs is the daemon's): the screen tests render
+// many Compose screens in one JVM and ran out of memory on a loaded machine.
+tasks.withType<Test>().configureEach { maxHeapSize = "2g" }
 tasks.withType<Test>().matching { it.name.startsWith("testDirect") }.configureEach {
     filter { includeTestsMatching("app.pocketspectra.update.*") }
 }

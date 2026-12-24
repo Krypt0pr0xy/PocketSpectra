@@ -25,12 +25,12 @@ zh 当前宽度 {0} MHz，按当前功能收窄。频谱中虚线以外的频段
 #1352
 en Now {0} MHz wide: automatic, as wide as the sample rate
 es Ahora {0} MHz de ancho: automático, tan ancho como la frecuencia de muestreo
-fr Actuellement {0} MHz de large : automatique, aussi large que la fréquence d'échantillonnage
+fr Actuellement {0} MHz de large : automatique, aussi large que la fréquence d’échantillonnage
 pt Agora {0} MHz de largura: automático, tão largo quanto a taxa de amostragem
 zh 当前宽度 {0} MHz：自动，与采样率同宽
 #1353
 en The stick did not take the filter width; it is unknown right now.
 es El stick no aceptó el ancho del filtro; ahora mismo es desconocido.
-fr La clé n'a pas pris la largeur du filtre ; elle est inconnue pour le moment.
+fr La clé n’a pas pris la largeur du filtre ; elle est inconnue pour le moment.
 pt O stick não aceitou a largura do filtro; neste momento é desconhecida.
 zh 接收棒未接受滤波器宽度；目前宽度未知。

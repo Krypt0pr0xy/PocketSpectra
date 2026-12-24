@@ -19,7 +19,7 @@ zh 接收器中心
 #1535
 en Sample rate
 es Frecuencia de muestreo
-fr Taux d'échantillonnage
+fr Taux d’échantillonnage
 pt Taxa de amostragem
 zh 采样率
 #1536
