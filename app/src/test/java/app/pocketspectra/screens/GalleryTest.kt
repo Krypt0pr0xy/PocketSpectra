@@ -419,6 +419,22 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         ))
         shot("g12l_iridium") { app.pocketspectra.ui.IridiumScreen() }
     }
+    // DECT band occupancy on a rad1o: counts only (busy slots, share of time, level per carrier)
+    @Test fun dect() {
+        demo(Function.DECT)
+        setFlow(Radio, "_device", DeviceState.Connected("rad1o", (0..116 step 2).map { it * 10 }, hackRf = true))
+        val busy = listOf(0.074f, 0.037f, 0f, 0.002f, 0.11f, 0.037f, 0f, 0f, 0.037f, 0f)
+        val slots = listOf(2f, 1f, 0f, 0f, 3f, 1f, 0f, 0f, 1f, 0f)
+        setFlow(Radio.dect, "_stats", app.pocketspectra.sdr.DectStats(
+            carriers = List(10) { c ->
+                app.pocketspectra.sdr.DectCarrier(c, frames = 480, slotsPerFrame = slots[c], maxSlots = slots[c].toInt() + 1, busyShare = busy[c], busyShareAll = busy[c],
+                    levelDbfs = if (slots[c] > 0) -22f - 4 * c else null, floorDbfs = -49f)
+            },
+            sweeps = 24,
+            history = listOf(7f, 8f, 8f, 9f, 8f, 7f, 7f, 8f, 10f, 9f, 8f, 8f),
+        ))
+        shot("g12m_dect") { app.pocketspectra.ui.DectScreen() }
+    }
     @Test fun satellites() { demo(); shot("g13_satelliten") { app.pocketspectra.ui.SatelliteScreen() } }
     @Test fun ais() { demo(Function.AIS); shot("g14_ais") { app.pocketspectra.ui.AisScreen() } }
     // own-position button while the one current position is being determined, with the dot of the last fix

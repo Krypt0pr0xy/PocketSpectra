@@ -256,6 +256,7 @@ object AutoRecorder {
         Function.HDLC4800 -> "HDLC 4800"
         Function.WMBUS -> "Wireless M-Bus"
         Function.IRIDIUM -> "Iridium"
+        Function.DECT -> "DECT"
         Function.IDLE -> "-"
     }
 
@@ -557,7 +558,7 @@ object AutoRecorder {
             Function.FAX -> { f?.let { Radio.setFax(it) }; Radio.startFax() }
             Function.RTTY -> { f?.let { Radio.setRtty(Radio.rttySettings.value.copy(freq = it)) }; Radio.startRtty() }
             Function.DCF77 -> Radio.startDcf77()
-            Function.WXSAT, Function.LRPT, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.IDLE -> {}
+            Function.WXSAT, Function.LRPT, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.DECT, Function.IDLE -> {}
         }
         return s.fn
     }

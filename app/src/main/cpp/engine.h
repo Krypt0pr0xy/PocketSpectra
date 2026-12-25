@@ -10,6 +10,7 @@
 #include "analog_rx.h"
 #include "audio_out.h"
 #include "dab_rx.h"
+#include "dect.h"
 #include "fifo_writer.h"
 #include "iridium.h"
 #include "recorder.h"
@@ -29,7 +30,8 @@
 // Cal: the factory calibration (spur_cal.h): 1.92 MS/s into FactoryCal, no receiver
 // Wmbus: the Wireless M-Bus recogniser (wmbus.h), 1.2 MS/s
 // Iridium: the Iridium burst recogniser (iridium.h), 2.4 MS/s around 1625.5 MHz
-enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7, Wmbus = 8, Iridium = 9 };
+// Dect: the DECT band occupancy (dect.h), 3.456 MS/s, energy only, HackRF/rad1o only; no raw recording
+enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7, Wmbus = 8, Iridium = 9, Dect = 10 };
 
 // Singleton. Public methods are thread-safe: they lock mtx_ or only read atomics.
 class Engine {
@@ -37,6 +39,8 @@ public:
     static Engine& get();
 
     int open(int fd);  // USB: returns tuner type (>0) or negative error
+    // A HackRF One or rad1o on the USB port (hackrf_sdr.h), receive only: 0 or a negative error.
+    int openHackRf(int fd);
     // Network: connects to an rtl_tcp server (blocks up to timeoutMs, call off the UI thread).
     // Returns tuner type (>= 0) or -1 no connection, -2 not an rtl_tcp server, -3 server busy.
     int openTcp(const std::string& host, int port, int timeoutMs);
@@ -123,6 +127,7 @@ public:
     AcarsRx acars;
     WmbusRx wmbus;
     IridiumRx iridium;
+    DectRx dect;
     RawFifoSink raw;  // rtl_433 (Ism) and dump1090 (Adsb)
     Spectrum spectrum;
     // the signal searches' spectrum: computed only during a dwell a search asked for
@@ -176,6 +181,8 @@ private:
     // input level (processing thread adds, takeLevel() takes)
     std::atomic<uint64_t> lvlClip_{0}, lvlN_{0};
     std::atomic<double> lvlSq_{0};
+    // clipped and all ADC values of a device that decimates itself (SdrDevice::setLevelTap)
+    std::atomic<uint64_t> lvlAdcClip_{0}, lvlAdcN_{0};
     // bytes still to pass unmeasured after a change of gain, frequency or filter width (processing thread counts down),
     // and (rtl_tcp) a time before which nothing is measured
     std::atomic<int64_t> lvlSkip_{0};

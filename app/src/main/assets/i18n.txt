@@ -2674,6 +2674,12 @@ es ráfagas
 fr salves
 pt rajadas
 zh 突发
+@ DECT · {0} Slots belegt
+en DECT · {0} slots busy
+es DECT · {0} slots ocupados
+fr DECT · {0} slots occupés
+pt DECT · {0} slots ocupados
+zh DECT · {0} 个时隙占用
 @ Gestoppt
 en Stopped
 es Detenido
@@ -4452,6 +4458,54 @@ es encontrado
 fr trouvé
 pt encontrado
 zh 已找到
+@ DECT-Belegung
+en DECT occupancy
+es Ocupación DECT
+fr Occupation DECT
+pt Ocupação DECT
+zh DECT 占用
+@ Zeigt, wie belegt die zehn DECT-Kanäle bei 1880–1900 MHz sind: Pegel und Zeitanteil der Bursts und belegte Slots je 10-ms-Rahmen, aus der Energie allein. Nichts wird demoduliert, dekodiert oder aufgenommen: DECT überträgt private Telefonate.
+en Shows how busy the ten DECT channels at 1880–1900 MHz are: level and share of time of the bursts and busy slots per 10 ms frame, from the energy alone. Nothing is demodulated, decoded or recorded: DECT carries private phone calls.
+es Muestra lo ocupados que están los diez canales DECT en 1880–1900 MHz: nivel y fracción de tiempo de las ráfagas y slots ocupados por trama de 10 ms, solo a partir de la energía. No se demodula, decodifica ni graba nada: DECT transporta llamadas telefónicas privadas.
+fr Montre l’occupation des dix canaux DECT à 1880–1900 MHz : niveau et part du temps des salves et slots occupés par trame de 10 ms, à partir de l’énergie seule. Rien n’est démodulé, décodé ni enregistré : le DECT transporte des appels téléphoniques privés.
+pt Mostra quão ocupados estão os dez canais DECT em 1880–1900 MHz: nível e fração do tempo das rajadas e slots ocupados por trama de 10 ms, só a partir da energia. Nada é demodulado, decodificado nem gravado: o DECT transporta chamadas telefónicas privadas.
+zh 显示 1880–1900 MHz 上十个 DECT 信道的占用情况：仅根据能量得出突发的电平、时间占比以及每个 10 ms 帧中被占用的时隙。不解调、不解码、不录制任何内容：DECT 承载的是私人电话。
+@ Nur mit HackRF One oder rad1o: RTL-Sticks empfangen bis 1766 MHz, DECT liegt bei 1880–1900 MHz.
+en Only with a HackRF One or rad1o: RTL sticks receive up to 1766 MHz, DECT lies at 1880–1900 MHz.
+es Solo con un HackRF One o rad1o: los sticks RTL reciben hasta 1766 MHz y DECT está en 1880–1900 MHz.
+fr Uniquement avec un HackRF One ou un rad1o : les clés RTL reçoivent jusqu’à 1766 MHz, le DECT se trouve à 1880–1900 MHz.
+pt Só com um HackRF One ou rad1o: os sticks RTL recebem até 1766 MHz, o DECT fica em 1880–1900 MHz.
+zh 仅限 HackRF One 或 rad1o：RTL 接收棒最高只能接收到 1766 MHz，而 DECT 位于 1880–1900 MHz。
+@ Belegte Slots je Rahmen
+en Busy slots per frame
+es Slots ocupados por trama
+fr Slots occupés par trame
+pt Slots ocupados por trama
+zh 每帧占用时隙
+@ {0} von {1}
+en {0} of {1}
+es {0} de {1}
+fr {0} sur {1}
+pt {0} de {1}
+zh {0} / {1}
+@ Verlauf der letzten Minute
+en History of the last minute
+es Historial del último minuto
+fr Historique de la dernière minute
+pt Histórico do último minuto
+zh 最近一分钟的变化
+@ Je Kanal: Zeitanteil belegt · Slots je Rahmen (von 24) · Pegel der Bursts
+en Per channel: share of time busy · slots per frame (of 24) · level of the bursts
+es Por canal: fracción de tiempo ocupado · slots por trama (de 24) · nivel de las ráfagas
+fr Par canal : part du temps occupé · slots par trame (sur 24) · niveau des salves
+pt Por canal: fração do tempo ocupado · slots por trama (de 24) · nível das rajadas
+zh 每个信道：占用时间比例 · 每帧时隙数（共 24 个）· 突发电平
+@ Gezählt wird Energie über dem Rauschboden. Die App stimmt die fünf Fenster aus je zwei Kanälen reihum ab, je 0,25 s; jeder Wert gilt für das letzte Fenster seines Kanals.
+en Energy above the noise floor is counted. The app tunes the five windows of two channels each in turn, 0.25 s each; every value is that of its channel's last window.
+es Se cuenta la energía por encima del ruido de fondo. La app sintoniza por turnos las cinco ventanas de dos canales cada una, 0,25 s cada una; cada valor es el de la última ventana de su canal.
+fr C’est l’énergie au-dessus du plancher de bruit qui est comptée. L’app règle à tour de rôle les cinq fenêtres de deux canaux chacune, 0,25 s chacune ; chaque valeur est celle de la dernière fenêtre de son canal.
+pt Conta-se a energia acima do ruído de fundo. A app sintoniza à vez as cinco janelas de dois canais cada, 0,25 s cada; cada valor é o da última janela do seu canal.
+zh 统计的是高于噪声底的能量。应用依次调谐五个窗口，每个窗口两个信道，各 0.25 秒；每个数值都来自其信道最近一次所在的窗口。
 @ Stick-AGC
 en Stick AGC
 es AGC del stick

@@ -51,6 +51,13 @@ target_compile_definitions(rtlsdr PRIVATE DETACH_KERNEL_DRIVER=1 rtlsdr_STATIC)
 target_compile_options(rtlsdr PRIVATE -w)
 target_link_libraries(rtlsdr usb1)
 
+# ---------------------------------------------------------------- libhackrf (HackRF One, rad1o; receive only, hackrf_sdr.h)
+add_library(hackrf STATIC ${TP}/hackrf/libhackrf/src/hackrf.c)
+target_include_directories(hackrf PUBLIC ${TP}/hackrf/libhackrf/src)
+target_compile_definitions(hackrf PRIVATE LIBRARY_RELEASE="v2026.01.3")
+target_compile_options(hackrf PRIVATE -w)
+target_link_libraries(hackrf usb1)
+
 # ---------------------------------------------------------------- welle.io DAB backend
 set(W ${TP}/welle.io/src)
 file(GLOB MPG123_SRC
@@ -134,6 +141,7 @@ target_link_libraries(codec2 m)
 add_library(pocketspectra SHARED
     engine.cpp
     sdr_device.cpp
+    hackrf_sdr.cpp
     recorder.cpp
     dsp.cpp
     analog_rx.cpp
@@ -166,6 +174,7 @@ add_library(pocketspectra SHARED
     acars_rx.cpp
     wmbus.cpp
     iridium.cpp
+    dect.cpp
     dab_rx.cpp
     fifo_writer.cpp
     audio_out.cpp
@@ -174,7 +183,7 @@ add_library(pocketspectra SHARED
     spur_filter.cpp
     spur_cal.cpp
     jni.cpp)
-target_link_libraries(pocketspectra rtlsdr welle mbe ft8 codec2 aaudio log android)
+target_link_libraries(pocketspectra rtlsdr hackrf welle mbe ft8 codec2 aaudio log android)
 target_compile_definitions(pocketspectra PRIVATE PS_WITH_MBE)
 target_compile_options(pocketspectra PRIVATE -Wall -Wextra)
 # Only the JNI entry points (JNIEXPORT) are exported: the engine's own code is hidden, the symbols

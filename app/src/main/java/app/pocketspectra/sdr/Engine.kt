@@ -9,6 +9,7 @@ package app.pocketspectra.sdr
  */
 interface EngineApi {
     fun open(fd: Int): Int
+    fun openHackRf(fd: Int): Int
     fun openTcp(host: String, port: Int, timeoutMs: Int): Int
     fun close()
     fun openFile(path: String, rate: Int, centerHz: Long): Int
@@ -70,6 +71,7 @@ interface EngineApi {
     fun hdlc4800Poll(): ByteArray
     fun wmbusPoll(): ByteArray
     fun iridiumPoll(): ByteArray
+    fun dectPoll(): ByteArray
     fun setPacketDecoder(on: Boolean)
     fun packetPoll(): String
     fun sondePoll(): String
@@ -151,6 +153,7 @@ object Engine : EngineApi {
     val loaded: Boolean get() = impl !== Native || NativeSdr.loaded
 
     override fun open(fd: Int): Int = impl.open(fd)
+    override fun openHackRf(fd: Int): Int = impl.openHackRf(fd)
     override fun openTcp(host: String, port: Int, timeoutMs: Int): Int = impl.openTcp(host, port, timeoutMs)
     override fun close() = impl.close()
     override fun openFile(path: String, rate: Int, centerHz: Long): Int = impl.openFile(path, rate, centerHz)
@@ -212,6 +215,7 @@ object Engine : EngineApi {
     override fun hdlc4800Poll(): ByteArray = impl.hdlc4800Poll()
     override fun wmbusPoll(): ByteArray = impl.wmbusPoll()
     override fun iridiumPoll(): ByteArray = impl.iridiumPoll()
+    override fun dectPoll(): ByteArray = impl.dectPoll()
     override fun setPacketDecoder(on: Boolean) = impl.setPacketDecoder(on)
     override fun packetPoll(): String = impl.packetPoll()
     override fun sondePoll(): String = impl.sondePoll()
@@ -275,6 +279,7 @@ object Engine : EngineApi {
 
     private object Native : EngineApi {
         override fun open(fd: Int): Int = NativeSdr.open(fd)
+        override fun openHackRf(fd: Int): Int = NativeSdr.openHackRf(fd)
         override fun openTcp(host: String, port: Int, timeoutMs: Int): Int = NativeSdr.openTcp(host, port, timeoutMs)
         override fun close() = NativeSdr.close()
         override fun openFile(path: String, rate: Int, centerHz: Long): Int = NativeSdr.openFile(path, rate, centerHz)
@@ -336,6 +341,7 @@ object Engine : EngineApi {
         override fun hdlc4800Poll(): ByteArray = NativeSdr.hdlc4800Poll()
         override fun wmbusPoll(): ByteArray = NativeSdr.wmbusPoll()
         override fun iridiumPoll(): ByteArray = NativeSdr.iridiumPoll()
+        override fun dectPoll(): ByteArray = NativeSdr.dectPoll()
         override fun setPacketDecoder(on: Boolean) = NativeSdr.setPacketDecoder(on)
         override fun packetPoll(): String = NativeSdr.packetPoll()
         override fun sondePoll(): String = NativeSdr.sondePoll()

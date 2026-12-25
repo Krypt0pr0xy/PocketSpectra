@@ -69,7 +69,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, HDLC4800, WMBUS, IRIDIUM }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, HDLC4800, WMBUS, IRIDIUM, DECT }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -77,8 +77,11 @@ sealed interface DeviceState {
     data object NoDevice : DeviceState
     /** Stick found, Android's USB permission dialog is open. */
     data object WaitingForPermission : DeviceState
-    /** Stick open; [info] is the readable name, [gains] the tuner's gain steps (0.1 dB). */
-    data class Connected(val info: String, val gains: List<Int>) : DeviceState {
+    /**
+     * Stick open; [info] is the readable name, [gains] the tuner's gain steps (0.1 dB). [hackRf]: a
+     * HackRF One or rad1o on the USB port ([HackRf]), not an RTL stick.
+     */
+    data class Connected(val info: String, val gains: List<Int>, val hackRf: Boolean = false) : DeviceState {
         /** [info] for the screen: the engine's German words ("Wiedergabe", tuner "Unbekannt") translated. */
         val shown: String get() = when {
             info.startsWith("Wiedergabe ") -> tr("Wiedergabe {0}", info.removePrefix("Wiedergabe "))
@@ -357,6 +360,8 @@ object Radio : UsbConnector.Listener {
         private set
     lateinit var iridium: IridiumRunner
         private set
+    lateinit var dect: DectRunner
+        private set
     lateinit var voice: DigitalVoiceRunner
         private set
     lateinit var pager: PagerRunner
@@ -580,6 +585,7 @@ object Radio : UsbConnector.Listener {
         hdlc4800 = Hdlc4800Runner(scope)
         wmbus = WmbusRunner(scope)
         iridium = IridiumRunner(scope)
+        dect = DectRunner(scope)
         voice = DigitalVoiceRunner(scope)
         pager = PagerRunner(app)
         toneSignals = ToneSignalRunner { ToolProcess(app, "multimon") }
@@ -700,14 +706,19 @@ object Radio : UsbConnector.Listener {
             AppLog.w("USB-Gerät ${usb.describe(d)} ließ sich nicht öffnen")
             return false
         }
-        val r = Engine.open(fd)
+        val hackRf = HackRf.model(d.vendorId, d.productId) != null
+        val r = HackRf.open(d.vendorId, d.productId, fd)
         if (r < 0) {
             AppLog.w("Treiber konnte ${usb.describe(d)} nicht öffnen (Fehler $r)")
             usb.close()
             return false
         }
+        openedHackRf = hackRf
         return true
     }
+
+    /** The USB device [openDevice] opened last is a HackRF ([HackRf]); see [DeviceState.Connected.hackRf]. */
+    @Volatile private var openedHackRf = false
 
     /** Stick is open: apply settings, then resume what was running or requested before. */
     private fun onOpened() {
@@ -717,7 +728,7 @@ object Radio : UsbConnector.Listener {
         syncManualSpurs()
         loadFactoryCal()
         applySettings()
-        _device.value = DeviceState.Connected(Engine.info(), Engine.gains().toList())
+        _device.value = DeviceState.Connected(Engine.info(), Engine.gains().toList(), hackRf = !_source.value.network && openedHackRf)
         // a start asked for long ago (stick plugged in an hour later) is not carried out
         if (System.currentTimeMillis() - pendingSince > PENDING_MS) pendingFunction = null
         AppLog.i("Stick verbunden: ${Engine.info()} · Funktion fortsetzen: $pendingFunction")
@@ -750,6 +761,7 @@ object Radio : UsbConnector.Listener {
                 Function.HDLC4800 -> startHdlc4800()
                 Function.WMBUS -> startWmbus()
                 Function.IRIDIUM -> startIridium()
+                Function.DECT -> startDect()
                 Function.IDLE -> {}
             }
             // the search that was asked for with this start
@@ -1208,19 +1220,21 @@ object Radio : UsbConnector.Listener {
         Function.HDLC4800 -> _hdlc4800Freq.value
         Function.WMBUS -> WMBUS_CHANNEL_HZ
         Function.IRIDIUM -> IRIDIUM_CENTER_HZ
+        Function.DECT -> DectRunner.BAND_CENTER_HZ
     }
 
     /**
      * The running function may be recorded raw: not Wireless M-Bus, whose recording would hold every
-     * meter's identity and readings, which the recogniser never hands out.
+     * meter's identity and readings, which the recogniser never hands out, and not DECT, whose
+     * recording would hold private phone calls (its view counts burst energy only).
      */
-    fun rawRecordingAllowed(f: Function = _function.value): Boolean = f != Function.WMBUS
+    fun rawRecordingAllowed(f: Function = _function.value): Boolean = f != Function.WMBUS && f != Function.DECT
 
     /** Records the raw samples of the running function (cu8 with metadata in the file name). */
     fun startRawRecording(): Boolean {
         val f = _function.value
         if (!rawRecordingAllowed(f)) {
-            AppLog.i("Rohsignal-Aufnahme abgelehnt: Wireless M-Bus wird nicht aufgenommen (Zählernummern)")
+            AppLog.i(if (f == Function.DECT) "Rohsignal-Aufnahme abgelehnt: DECT wird nicht aufgenommen (Telefonate)" else "Rohsignal-Aufnahme abgelehnt: Wireless M-Bus wird nicht aufgenommen (Zählernummern)")
             return false
         }
         if (_rec.value.raw != null || f == Function.IDLE || _playback.value != null) return false
@@ -1317,6 +1331,7 @@ object Radio : UsbConnector.Listener {
                 Function.ADSB -> startAdsb()
                 Function.AIS -> startAis()
                 Function.IRIDIUM -> startIridium()
+                Function.DECT -> startDect()
                 Function.ACARS -> startAcars()
                 Function.APRS -> {
                     _aprsFreq.value = r.tunedHz
@@ -1425,6 +1440,7 @@ object Radio : UsbConnector.Listener {
             Function.AIS -> ais.stop()
             Function.WMBUS -> wmbus.stop()
             Function.IRIDIUM -> iridium.stop()
+            Function.DECT -> dect.stop()
             Function.ACARS -> acars.stop()
             Function.APRS -> {
                 aprs.stop()
@@ -1525,6 +1541,7 @@ object Radio : UsbConnector.Listener {
                 Function.HDLC4800 -> NativeSdr.MODE_ANALOG
                 Function.WMBUS -> NativeSdr.MODE_WMBUS
                 Function.IRIDIUM -> NativeSdr.MODE_IRIDIUM
+                Function.DECT -> NativeSdr.MODE_DECT
             },
         )
         if (f == Function.IDLE) {
@@ -1849,6 +1866,7 @@ object Radio : UsbConnector.Listener {
         Function.HDLC4800 -> "HDLC 4800 · ${formatMhz(_hdlc4800Freq.value, 4)}"
         Function.WMBUS -> "Wireless M-Bus · ${countOf(wmbus.stats.value.good, tr("Telegramm"), tr("Telegramme"))}"
         Function.IRIDIUM -> "Iridium · ${countOf(iridium.stats.value.bursts, tr("Burst"), tr("Bursts"))}"
+        Function.DECT -> dect.stats.value.bandSlots?.let { tr("DECT · {0} Slots belegt", Math.round(it)) } ?: "DECT"
         Function.IDLE -> tr("Gestoppt")
     }
 
@@ -2258,11 +2276,12 @@ object Radio : UsbConnector.Listener {
     }
 
     /**
-     * True if the stick can receive below 24 MHz (RTL-SDR Blog V4, or V3 with direct sampling).
-     * rtl_tcp does not send the stick name: there an R828D tuner is taken as V4.
+     * True if the stick can receive below 24 MHz (RTL-SDR Blog V4, or V3 with direct sampling, or
+     * a HackRF, which tunes from 1 MHz). rtl_tcp does not send the stick name: there an R828D tuner
+     * is taken as V4.
      */
     val hfCapable: Boolean
-        get() = _settings.value.directSampling ||
+        get() = _settings.value.directSampling || (_device.value as? DeviceState.Connected)?.hackRf == true ||
             (_device.value as? DeviceState.Connected)?.info?.let {
                 it.contains("V4") || (_source.value.network && it.contains("R828D"))
             } == true
@@ -2446,8 +2465,8 @@ object Radio : UsbConnector.Listener {
     /** What "Automatisch" runs for the running function now: [GainMode.STICK] or [GainMode.APP] (the app on a tuner without AGC). */
     private fun wantedGainMode(): GainMode = GainMode.effective(_settings.value.gainMode, stickAgc())
 
-    /** The stick's tuner has an AGC that "Stick" can switch on ([GainMode.stickAgc]). */
-    private fun stickAgc(): Boolean = (_device.value as? DeviceState.Connected)?.let { GainMode.stickAgc(it.info) } ?: true
+    /** The stick's tuner has an AGC that "Stick" can switch on ([GainMode.stickAgc]); a HackRF has none. */
+    private fun stickAgc(): Boolean = (_device.value as? DeviceState.Connected)?.let { !it.hackRf && GainMode.stickAgc(it.info) } ?: true
 
     private val _stickAgcMissing = MutableStateFlow(false)
     /** "Stick" would run now, but this tuner has no AGC: the app regulates instead. */
@@ -2568,6 +2587,9 @@ object Radio : UsbConnector.Listener {
         val center = Engine.centerFrequency()
         val rate = Engine.sampleRate()
         val filter = tunerFilterWidth()
+        // DECT hops over its five windows all the time: one gain for the band, the hops are no change
+        // (the engine skips the samples from before each one itself)
+        if (f == Function.DECT && rate == autoGainRate && filter == autoGainFilter) autoGainCenter = center
         if (center != autoGainCenter || rate != autoGainRate || filter != autoGainFilter) {
             // the engine skips the samples from before the change itself (flushSettling, restartLevel)
             val far = rate != autoGainRate || (center != autoGainCenter && (f == Function.DAB || kotlin.math.abs(center - autoGainCenter) > GAIN_ACQUIRE_HZ))
@@ -5013,6 +5035,28 @@ object Radio : UsbConnector.Listener {
     private const val AIS_CENTER_HZ = 161_950_000L  // channels A/B at +25/+75 kHz (see ais_rx.h)
     const val WMBUS_CHANNEL_HZ = 868_950_000L  // modes T1 and C1, meter to other device (see wmbus.h)
     private const val WMBUS_OFFSET_HZ = 250_000L    // the channel above the stick centre (WmbusRx::kOffsetHz)
+    // ------------------------------------------------------------------ DECT (band occupancy, energy only)
+
+    /** A HackRF One or rad1o is open: only it reaches the DECT band (RTL sticks end at 1766 MHz). */
+    val dectPossible: Boolean get() = (_device.value as? DeviceState.Connected)?.hackRf == true
+
+    /**
+     * How busy the ten DECT carriers at 1880-1900 MHz are (engine mode DECT, 3.456 MS/s, five
+     * windows in turn): burst energy only. Nothing is demodulated or decoded, no raw recording runs,
+     * and nothing is kept beyond the counters. Only with a HackRF One or rad1o.
+     */
+    fun startDect() {
+        if (!ensureDevice(Function.DECT)) return
+        if (!dectPossible) {
+            AppLog.i("DECT: kein HackRF oder rad1o angeschlossen, RTL-Sticks empfangen 1,9 GHz nicht")
+            return
+        }
+        if (_rec.value.raw != null) stopRawRecording()
+        switchTo(Function.DECT)
+        dect.start()
+        RadioService.refresh(app)
+    }
+
     const val IRIDIUM_CENTER_HZ = 1_625_500_000L  // 1624.4-1626.6 MHz: the simplex channels and the top duplex ones (see iridium.h)
     private const val FT8_BANDWIDTH = 3_400             // USB filter 100-3500 Hz around the FT8 window (200-3000 Hz)
     private const val TONE_RESTART_MS = 300L       // a frequency kept this long gets the tone decoders anew

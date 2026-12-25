@@ -367,6 +367,8 @@ class ControlsPresentTest {
         decoder("HDLC 4800"); see("G-33", "Erkennt Datenfunk mit 4800 bit/s"); see("G-33", "Liest keine Inhalte und keine Adressen"); see("G-28", "Spektrum erscheint"); see("E-13", "Ganzes Spektrum", icon = true)
         decoder("Wireless M-Bus"); see("G-34", "Erkennt Funk-Zähler"); see("G-34", "Zählernummern, Hersteller und Zählerstände liest die App nicht"); see("G-29", "fest")
         decoder("Iridium"); see("G-35", "Erkennt die Bursts der Iridium-Satelliten"); see("G-35", "Liest keine Nachrichten und keine Positionen"); see("G-29", "fest")
+        // an RTL stick here: the entry says why DECT needs a HackRF and offers no start
+        decoder("DECT-Belegung"); see("G-36", "Nur mit HackRF One oder rad1o"); see("G-29", "fest")
         done()
     }
 

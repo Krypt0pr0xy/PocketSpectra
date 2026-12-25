@@ -24,6 +24,8 @@ object NativeSdr {
     const val MODE_WMBUS = 8
     /** Iridium recogniser: 2.4 MS/s around 1625.5 MHz */
     const val MODE_IRIDIUM = 9
+    /** DECT band occupancy: 3.456 MS/s, five windows in turn, burst energy only (HackRF/rad1o) */
+    const val MODE_DECT = 10
 
     const val SPECTRUM_BINS = 1024
     /** bins of the searches' spectrum ([searchSpectrumRead]) */
@@ -33,6 +35,8 @@ object NativeSdr {
     const val RATE_NARROW = 240_000
 
     external fun open(fd: Int): Int
+    /** Opens a HackRF One or rad1o (USB IDs in [HackRf]), receive only. 0 = ok, < 0 = cannot open. */
+    external fun openHackRf(fd: Int): Int
     /**
      * Connects to an rtl_tcp server (blocks up to [timeoutMs]: never on the main thread).
      * Returns the tuner type (>= 0), -1 no connection, -2 the address is not an rtl_tcp server,
@@ -148,6 +152,8 @@ object NativeSdr {
     external fun wmbusPoll(): ByteArray
     /** Iridium recogniser counts (MODE_IRIDIUM), fields separated by 0x1F (see jni.cpp iridiumPoll). */
     external fun iridiumPoll(): ByteArray
+    /** DECT band occupancy counters (MODE_DECT), see jni.cpp dectPoll and DectRunner.handle. */
+    external fun dectPoll(): ByteArray
     /** Sonde frames of all types, one per line: type|serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos (sats, battery empty = not sent) */
     /** 9600 Bd packet radio decoder (G3RUH) on the NFM receiver (25 kHz filter). */
     external fun setPacketDecoder(on: Boolean)
