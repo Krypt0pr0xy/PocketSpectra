@@ -288,16 +288,21 @@ JNIEXPORT void JNICALL FN(setTetraDecoder)(JNIEnv*, jobject, jboolean on) {
 }
 /** Cell and decoder state, fields separated by 0x1F:
  *  valid|mcc|mnc|colour|systemCode|sharing|cellLoad|neighbourBcast|lateEntry|tn|fn|mn|sysinfo|dlHz|la|
- *  bsService|rxlevMin|txMax|ccFlag|hyperframe|syncs|sysinfos|crcErrors|bursts|locked|freqErrHz|quality|slots
+ *  bsService|rxlevMin|txMax|ccFlag|hyperframe|syncs|sysinfos|crcErrors|bursts|locked|freqErrHz|quality|slots|
+ *  band|carrier|offset|duplex|reverse|secondaryCch|accessParam|dlTimeout|extServices|authRequired|class1|class3|
+ *  burstSlots|syncDue|syncHit|bschBlocks|bschBad|bnchBlocks|bnchBad|evm
  *  (hyperframe: 0 when ccFlag is set, the 16 bits are then a cipher key identifier, not passed on) */
 JNIEXPORT jbyteArray JNICALL FN(tetraPoll)(JNIEnv* env, jobject) {
     TetraDecoder::Cell c = tetraRx.cell();
     TetraDecoder::Stats st = tetraRx.stats();
-    char b[512];
-    int n = snprintf(b, sizeof b, "%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%lld\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%ld\x1f%ld\x1f%ld\x1f%ld\x1f%d\x1f%.0f\x1f%.2f\x1f%s",
+    char b[768];
+    int n = snprintf(b, sizeof b, "%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%lld\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%ld\x1f%ld\x1f%ld\x1f%ld\x1f%d\x1f%.0f\x1f%.2f\x1f%s"
+                     "\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%ld\x1f%ld\x1f%ld\x1f%ld\x1f%ld\x1f%ld\x1f%ld\x1f%.4f",
                      c.valid, c.mcc, c.mnc, c.colour, c.systemCode, c.sharing, c.cellLoad, c.neighbourBcast, c.lateEntry,
                      c.tn, c.fn, c.mn, c.sysinfo, c.dlHz, c.la, c.bsService, c.rxlevMin, c.txMax, c.ccFlag, c.hyperframe,
-                     st.syncs, st.sysinfos, st.crcErrors, st.bursts, st.locked, st.freqErrHz, st.quality, st.slots);
+                     st.syncs, st.sysinfos, st.crcErrors, st.bursts, st.locked, st.freqErrHz, st.quality, st.slots,
+                     c.band, c.carrier, c.offset, c.duplex, c.reverse, c.secondaryCch, c.accessParam, c.dlTimeout, c.extServices, c.authRequired, c.class1, c.class3,
+                     st.burstSlots, st.syncDue, st.syncHit, st.bschBlocks, st.bschBad, st.bnchBlocks, st.bnchBad, st.evm);
     n = std::max(0, std::min(n, (int)sizeof b - 1));
     jbyteArray out = env->NewByteArray(n);
     if (!out) return nullptr;  // out of memory: exception pending in Java

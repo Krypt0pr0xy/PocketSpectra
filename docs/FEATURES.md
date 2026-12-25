@@ -123,7 +123,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 
 Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 
-- **TETRA**: Netz (Land, Betreiber), Farbcode, Ortsbereich, Dienste, Verschlüsselung.
+- **TETRA**: Netz (Land, Betreiber), Farbcode, Ortsbereich, Dienste, Verschlüsselung mit der angekündigten Sicherheitsklasse und die übrigen Kenndaten der Zelle (Haupt- und Uplink-Frequenz, Duplexabstand, Zugangs- und Leistungswerte). Zum Prüfen eigener Stationen je Träger: Pegel, SNR, Modulationsfehler (EVM), Anteil empfangener Bursts und SYNC, CRC-Fehler der Rundsendekanäle mit einem Verlauf über 2 Minuten; gefundene Träger je Zelle, ein angekündigter, aber nicht empfangener Hauptträger ist markiert. Nur Rundsendedaten: keine Gespräche, Teilnehmer, Kurznachrichten oder Statusmeldungen.
 - **Tetrapol** (UHF): Netz- und Zellkennung.
 - **P25 Phase 1**: Netzzugangscode, Art des Trägers; vom Steuerkanal einer Station außerdem Netz- und Stationskennung, Kanalplan, Nachbarstationen und Systemdienste.
 - **MPT1327**: ob ein Steuerkanal eingerastet ist, Kanalart, Systemkennung und die Anzahl der Codewörter je Nachrichtenart.

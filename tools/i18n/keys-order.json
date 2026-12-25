@@ -7374,5 +7374,177 @@
 [
 "Schnellwahl nach Frequenz",
 "ui/RadioScreen.kt:453"
+],
+[
+"Uplink",
+"ui/TetraScreen.kt:192"
+],
+[
+"Band {0} · Nr. {1} · Ablage {2}",
+"ui/TetraScreen.kt:195"
+],
+[
+"Duplex {0}",
+"ui/TetraScreen.kt:196"
+],
+[
+"Unverschlüsselte Funkgeräte",
+"ui/TetraScreen.kt:200"
+],
+[
+"zugelassen",
+"ui/TetraScreen.kt:200"
+],
+[
+"nicht zugelassen",
+"ui/TetraScreen.kt:200"
+],
+[
+"Authentisierung",
+"ui/TetraScreen.kt:201"
+],
+[
+"verlangt",
+"ui/TetraScreen.kt:201"
+],
+[
+"nicht verlangt",
+"ui/TetraScreen.kt:201"
+],
+[
+"Zugangsparameter",
+"ui/TetraScreen.kt:204"
+],
+[
+"Weitere Kontrollkanäle",
+"ui/TetraScreen.kt:205"
+],
+[
+"Verbindungsabbruch",
+"ui/TetraScreen.kt:207"
+],
+[
+"nach {0} s ohne Empfang",
+"ui/TetraScreen.kt:208"
+],
+[
+"Trägerbetrieb",
+"ui/TetraScreen.kt:216"
+],
+[
+"Träger geteilt",
+"ui/TetraScreen.kt:217"
+],
+[
+"Kontrollkanal geteilt",
+"ui/TetraScreen.kt:217"
+],
+[
+"Verkehrsträger geteilt",
+"ui/TetraScreen.kt:217"
+],
+[
+"durchgehend",
+"ui/TetraScreen.kt:217"
+],
+[
+"Nachbarzellen",
+"ui/TetraScreen.kt:220"
+],
+[
+"gesendet, auch auf Anfrage",
+"ui/TetraScreen.kt:221"
+],
+[
+"gesendet",
+"ui/TetraScreen.kt:221"
+],
+[
+"auf Anfrage",
+"ui/TetraScreen.kt:221"
+],
+[
+"nicht angekündigt",
+"ui/TetraScreen.kt:221"
+],
+[
+"Alles hier sendet die Zelle offen an jedes Funkgerät. Die Liste der Nachbarzellen und alle anderen Meldungen liest die App nicht.",
+"ui/TetraScreen.kt:235"
+],
+[
+"nein (Klasse 1)",
+"ui/TetraScreen.kt:248"
+],
+[
+"ja, Klasse 2",
+"ui/TetraScreen.kt:249"
+],
+[
+"ja, Klasse 3",
+"ui/TetraScreen.kt:250"
+],
+[
+"ja, Klasse nicht angekündigt",
+"ui/TetraScreen.kt:251"
+],
+[
+"{0} von {1}",
+"ui/TetraScreen.kt:258"
+],
+[
+"Träger {0}",
+"ui/TetraScreen.kt:271"
+],
+[
+"Zweitträger",
+"ui/TetraScreen.kt:273"
+],
+[
+"Die Zelle nennt {0} als Hauptträger.",
+"ui/TetraScreen.kt:278"
+],
+[
+"Einstellen",
+"ui/TetraScreen.kt:279"
+],
+[
+"Modulationsfehler (EVM)",
+"ui/TetraScreen.kt:284"
+],
+[
+"SYNC an ihrer Stelle",
+"ui/TetraScreen.kt:287"
+],
+[
+"CRC-Fehler BSCH",
+"ui/TetraScreen.kt:288"
+],
+[
+"CRC-Fehler BNCH",
+"ui/TetraScreen.kt:289"
+],
+[
+"Ablage",
+"ui/TetraScreen.kt:290"
+],
+[
+"Pegel (dBFS)",
+"ui/TetraScreen.kt:292"
+],
+[
+"EVM (%)",
+"ui/TetraScreen.kt:293"
+],
+[
+"SYNC an ihrer Stelle (%)",
+"ui/TetraScreen.kt:294"
+],
+[
+"Gezählt seit dem Einstellen des Trägers, die Kurven zeigen die letzten 2 Minuten. Pegel in dBFS bei der eingestellten Verstärkung. Die EVM enthält Rauschen, Funkweg und Stick, ist also höchstens so gut wie der Sender.",
+"ui/TetraScreen.kt:297"
+],
+[
+"Hauptträger, angekündigt, nicht empfangen",
+"ui/TetraScreen.kt:347"
 ]
 ]

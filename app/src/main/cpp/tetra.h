@@ -43,6 +43,15 @@ public:
         int hyperframe = 0;                 // hyperframe number, only when ccFlag is false (else 0)
         int cckId = 0;                      // CCK id / key version, only when ccFlag is true (else 0)
         int sysinfoKind = 0;                // optional field flag
+        int secondaryCch = 0;               // common secondary control channels on the main carrier (0-3)
+        int accessParam = 0;                // ACCESS_PARAMETER code: -53 dBm in 2 dB steps
+        int dlTimeout = 0;                  // RADIO_DOWNLINK_TIMEOUT code: 0 off, else n x 144 timeslots
+        // security information of the extended services broadcast (optional field 11, EN 300 392-7
+        // clause A.8.77): only its first three flags, nothing about keys
+        bool extServices = false;           // an extended services broadcast was decoded
+        bool authRequired = false;
+        bool class1 = false;                // security class 1 (no air interface encryption) admitted
+        bool class3 = false;                // with encryption: class 3 (true) or class 2 (false)
     };
     struct Stats {
         long syncs = 0, sysinfos = 0;       // decoded with a good CRC
@@ -50,6 +59,11 @@ public:
         long bnchBlocks = 0;                // blocks 2 channel-decoded: only at the BNCH position
         long dropped = 0;                   // blocks 2 of the shown cell's bursts dropped undecoded by position
         long bursts = 0;                    // bursts with a matching training sequence, counted while locked
+        long burstSlots = 0;                // timeslots passed while locked: the continuous downlink sends a burst in each
+        long syncDue = 0, syncHit = 0;      // BSCH positions of the shown cell passed, and those whose SYNC decoded
+        long bschBlocks = 0, bschBad = 0;   // BSCH blocks channel-decoded, of them with a bad CRC
+        long bnchBad = 0;                   // BNCH blocks with a bad CRC (of bnchBlocks)
+        float evm = 0;                      // RMS error vector magnitude of the symbols (0..1), recent bursts
         bool locked = false;                // kLockRun bursts in a row matched their training sequence
         float freqErrHz = 0;                // carrier offset seen in the training sequences
         float quality = 0;                  // mean training correlation 0..1
@@ -78,6 +92,9 @@ private:
     bool search();
     void burst();
     float trainCorr(long long start, const uint8_t* seq, int bitFrom, int nbits, cf* rot) const;
+    float evm2(long long b0) const;     // squared RMS error vector magnitude of one burst
+    float evmAt(long long b0, float tau) const;
+    cf atFrac(double t) const;          // matched-filter output between samples (cubic interpolation)
     bool parseSync(const std::vector<uint8_t>& b, long long pos);  // true: a SYNC of the shown cell
     // A SYNC with a good CRC is only a candidate: 2^-16 of all noise blocks pass the CRC. A cell is
     // shown once a second SYNC agrees in MCC, MNC and colour code and its timeslot, frame and
@@ -92,6 +109,7 @@ private:
     static constexpr long long kHyper = 4 * 18 * 60;  // slots per hyperframe: TN 1-4, FN 1-18, MN 1-60
     long long now_ = -1;                // slot of the current burst ((MN-1)*18 + FN-1)*4 + TN-1, -1 unknown
     bool bnchSlot() const;              // the current burst is at the BNCH position (equation 9.16)
+    bool bschSlot() const;              // the current burst is at the BSCH position (frame 18, (MN + TN) mod 4 = 3)
     void parseSysinfo(const std::vector<uint8_t>& b);
     cf at(long long i) const { return y_[(size_t)i & kMask]; }
     cf diff(long long i) const { return at(i) * std::conj(at(i - kSps)); }
@@ -106,6 +124,7 @@ private:
     long long burst_ = -1;              // sample of symbol 1 of the next burst, -1 = searching
     int misses_ = 0, slotTn_ = 0;       // timeslot counter after a SYNC (1..4, 0 unknown)
     float qAvg_ = 0;
+    float evmPow_ = -1;                 // mean of EVM^2 over recent bursts, -1 none yet
     mutable std::mutex mtx_;
     Cell cell_;
     Stats st_;

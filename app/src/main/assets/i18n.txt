@@ -8878,12 +8878,6 @@ es Busca desde aquí en pasos de 25 kHz hasta el final de la banda y se detiene 
 fr Cherche à partir d’ici par pas de 25 kHz jusqu’à la fin de la bande et s’arrête à la première cellule.
 pt Procura a partir daqui em passos de 25 kHz até o fim da banda e para na primeira célula.
 zh 从此处以 25 kHz 步进搜索到频段末尾，找到第一个小区即停。
-@ Bursts {0} · SYNC {1} · SYSINFO {2} · CRC-Fehler {3} · Ablage {4} Hz · Güte {5} %
-en Bursts {0} · SYNC {1} · SYSINFO {2} · CRC errors {3} · offset {4} Hz · quality {5} %
-es Ráfagas {0} · SYNC {1} · SYSINFO {2} · errores CRC {3} · desvío {4} Hz · calidad {5} %
-fr Salves {0} · SYNC {1} · SYSINFO {2} · erreurs CRC {3} · décalage {4} Hz · qualité {5} %
-pt Rajadas {0} · SYNC {1} · SYSINFO {2} · erros CRC {3} · desvio {4} Hz · qualidade {5} %
-zh 突发 {0} · SYNC {1} · SYSINFO {2} · CRC 错误 {3} · 偏差 {4} Hz · 质量 {5} %
 @ Gefundene Zellen ({0})
 en Cells found ({0})
 es Celdas encontradas ({0})
@@ -8896,12 +8890,6 @@ es Inicia la recepción, elige una banda y toca «Buscar».
 fr Lancez la réception, choisissez une bande et touchez « Chercher ».
 pt Inicie a recepção, escolha uma banda e toque em “Buscar”.
 zh 开始接收，选择频段，然后点按“搜索”。
-@ Ortsbereich {0}
-en Location area {0}
-es Área de localización {0}
-fr Zone de localisation {0}
-pt Área de localização {0}
-zh 位置区 {0}
 @ Liest nur die offenen Kenndaten der Basisstation, keine Gespräche, Teilnehmer oder Kurznachrichten. Fremde Nachrichten abzuhören oder weiterzugeben ist in vielen Ländern verboten, in Deutschland strafbar (§ 5, § 27 TDDDG).
 en Reads only the base station’s open identity data, no calls, users or short messages. Listening to or passing on messages not meant for you is illegal in many countries, a criminal offence in Germany (§ 5, § 27 TDDDG).
 es Lee solo los datos abiertos de la estación base, sin llamadas, usuarios ni mensajes cortos. Escuchar o difundir mensajes ajenos está prohibido en muchos países y es delito en Alemania (§ 5, § 27 TDDDG).
@@ -8926,6 +8914,60 @@ es Portadora principal
 fr Porteuse principale
 pt Portadora principal
 zh 主载波
+@ Uplink
+en Uplink
+es Enlace ascendente
+fr Liaison montante
+pt Uplink
+zh 上行
+@ Band {0} · Nr. {1} · Ablage {2}
+en Band {0} · no. {1} · offset {2}
+es Banda {0} · n.º {1} · desplazamiento {2}
+fr Bande {0} · n° {1} · décalage {2}
+pt Banda {0} · n.º {1} · deslocamento {2}
+zh 频段 {0} · 编号 {1} · 偏移 {2}
+@ Duplex {0}
+en duplex {0}
+es dúplex {0}
+fr duplex {0}
+pt duplex {0}
+zh 双工间隔 {0}
+@ Unverschlüsselte Funkgeräte
+en Unencrypted radios
+es Equipos sin cifrado
+fr Terminaux non chiffrés
+pt Rádios sem criptografia
+zh 未加密终端
+@ zugelassen
+en admitted
+es admitidos
+fr admis
+pt admitidos
+zh 允许
+@ nicht zugelassen
+en not admitted
+es no admitidos
+fr non admis
+pt não admitidos
+zh 不允许
+@ Authentisierung
+en Authentication
+es Autenticación
+fr Authentification
+pt Autenticação
+zh 鉴权
+@ verlangt
+en required
+es obligatoria
+fr exigée
+pt obrigatória
+zh 必须
+@ nicht verlangt
+en not required
+es no obligatoria
+fr non exigée
+pt não obrigatória
+zh 无需
 @ Zugang ab
 en Access from
 es Acceso desde
@@ -8938,6 +8980,30 @@ es equipo máx. {0} dBm
 fr terminal max. {0} dBm
 pt rádio máx. {0} dBm
 zh 终端最大 {0} dBm
+@ Zugangsparameter
+en Access parameter
+es Parámetro de acceso
+fr Paramètre d’accès
+pt Parâmetro de acesso
+zh 接入参数
+@ Weitere Kontrollkanäle
+en Further control channels
+es Otros canales de control
+fr Autres canaux de contrôle
+pt Outros canais de controle
+zh 附加控制信道
+@ Verbindungsabbruch
+en Link loss
+es Pérdida de enlace
+fr Perte de liaison
+pt Perda de enlace
+zh 链路中断
+@ nach {0} s ohne Empfang
+en after {0} s without reception
+es tras {0} s sin recepción
+fr après {0} s sans réception
+pt após {0} s sem recepção
+zh 无接收 {0} 秒后
 @ Auslastung
 en Load
 es Carga
@@ -8962,6 +9028,66 @@ es alta
 fr élevée
 pt alta
 zh 高
+@ Trägerbetrieb
+en Carrier operation
+es Funcionamiento de la portadora
+fr Fonctionnement de la porteuse
+pt Operação da portadora
+zh 载波工作方式
+@ Träger geteilt
+en carrier shared
+es portadora compartida
+fr porteuse partagée
+pt portadora compartilhada
+zh 共享载波
+@ Kontrollkanal geteilt
+en control channel shared
+es canal de control compartido
+fr canal de contrôle partagé
+pt canal de controle compartilhado
+zh 共享控制信道
+@ Verkehrsträger geteilt
+en traffic carrier shared
+es portadora de tráfico compartida
+fr porteuse de trafic partagée
+pt portadora de tráfego compartilhada
+zh 共享业务载波
+@ durchgehend
+en continuous
+es continuo
+fr continu
+pt contínuo
+zh 连续
+@ Nachbarzellen
+en Neighbour cells
+es Celdas vecinas
+fr Cellules voisines
+pt Células vizinhas
+zh 邻区
+@ gesendet, auch auf Anfrage
+en broadcast, also on request
+es emitidas, también a petición
+fr diffusées, aussi sur demande
+pt transmitidas, também a pedido
+zh 广播，也可按请求
+@ gesendet
+en broadcast
+es emitidas
+fr diffusées
+pt transmitidas
+zh 广播
+@ auf Anfrage
+en on request
+es a petición
+fr sur demande
+pt a pedido
+zh 按请求
+@ nicht angekündigt
+en not announced
+es no anunciadas
+fr non annoncées
+pt não anunciadas
+zh 未通告
 @ Zeitschlitz
 en Time slot
 es Intervalo de tiempo
@@ -8980,6 +9106,127 @@ es Código de sistema {0}
 fr Code système {0}
 pt Código de sistema {0}
 zh 系统码 {0}
+@ Alles hier sendet die Zelle offen an jedes Funkgerät. Die Liste der Nachbarzellen und alle anderen Meldungen liest die App nicht.
+en The cell sends all of this openly to every radio. The app does not read the list of neighbour cells or any other message.
+es La celda envía todo esto abiertamente a cada equipo. La app no lee la lista de celdas vecinas ni ningún otro mensaje.
+fr La cellule envoie tout ceci en clair à chaque terminal. L’app ne lit ni la liste des cellules voisines ni aucun autre message.
+pt A célula envia tudo isto abertamente a cada rádio. O app não lê a lista de células vizinhas nem nenhuma outra mensagem.
+zh 以上内容均由小区公开发送给每台终端。本应用不读取邻区列表，也不读取任何其他消息。
+@ nein (Klasse 1)
+en no (class 1)
+es no (clase 1)
+fr non (classe 1)
+pt não (classe 1)
+zh 否（1 类）
+@ ja, Klasse 2
+en yes, class 2
+es sí, clase 2
+fr oui, classe 2
+pt sim, classe 2
+zh 是，2 类
+@ ja, Klasse 3
+en yes, class 3
+es sí, clase 3
+fr oui, classe 3
+pt sim, classe 3
+zh 是，3 类
+@ ja, Klasse nicht angekündigt
+en yes, class not announced
+es sí, clase no anunciada
+fr oui, classe non annoncée
+pt sim, classe não anunciada
+zh 是，未通告类别
+@ {0} von {1}
+en {0} of {1}
+es {0} de {1}
+fr {0} sur {1}
+pt {0} de {1}
+zh {1} 中的 {0}
+@ Träger {0}
+en Carrier {0}
+es Portadora {0}
+fr Porteuse {0}
+pt Portadora {0}
+zh 载波 {0}
+@ Zweitträger
+en Secondary carrier
+es Portadora secundaria
+fr Porteuse secondaire
+pt Portadora secundária
+zh 辅载波
+@ Die Zelle nennt {0} als Hauptträger.
+en The cell names {0} as its main carrier.
+es La celda indica {0} como portadora principal.
+fr La cellule indique {0} comme porteuse principale.
+pt A célula indica {0} como portadora principal.
+zh 该小区将 {0} 标为主载波。
+@ Einstellen
+en Tune
+es Sintonizar
+fr Régler
+pt Sintonizar
+zh 调谐
+@ Modulationsfehler (EVM)
+en Modulation error (EVM)
+es Error de modulación (EVM)
+fr Erreur de modulation (EVM)
+pt Erro de modulação (EVM)
+zh 调制误差（EVM）
+@ SYNC an ihrer Stelle
+en SYNC in its place
+es SYNC en su posición
+fr SYNC à sa place
+pt SYNC na sua posição
+zh 应在位置的 SYNC
+@ CRC-Fehler BSCH
+en CRC errors BSCH
+es Errores CRC BSCH
+fr Erreurs CRC BSCH
+pt Erros CRC BSCH
+zh BSCH CRC 错误
+@ CRC-Fehler BNCH
+en CRC errors BNCH
+es Errores CRC BNCH
+fr Erreurs CRC BNCH
+pt Erros CRC BNCH
+zh BNCH CRC 错误
+@ Ablage
+en Offset
+es Desvío
+fr Décalage
+pt Desvio
+zh 偏差
+@ Pegel (dBFS)
+en Level (dBFS)
+es Nivel (dBFS)
+fr Niveau (dBFS)
+pt Nível (dBFS)
+zh 电平（dBFS）
+@ EVM (%)
+@ SYNC an ihrer Stelle (%)
+en SYNC in its place (%)
+es SYNC en su posición (%)
+fr SYNC à sa place (%)
+pt SYNC na sua posição (%)
+zh 应在位置的 SYNC（%）
+@ Gezählt seit dem Einstellen des Trägers, die Kurven zeigen die letzten 2 Minuten. Pegel in dBFS bei der eingestellten Verstärkung. Die EVM enthält Rauschen, Funkweg und Stick, ist also höchstens so gut wie der Sender.
+en Counted since the carrier was tuned; the curves show the last 2 minutes. Level in dBFS at the gain set. The EVM includes noise, the radio path and the stick, so it is at best as good as the transmitter.
+es Contado desde que se sintonizó la portadora; las curvas muestran los últimos 2 minutos. Nivel en dBFS con la ganancia ajustada. El EVM incluye el ruido, el trayecto de radio y el stick, así que es como mucho tan bueno como el transmisor.
+fr Compté depuis le réglage de la porteuse ; les courbes montrent les 2 dernières minutes. Niveau en dBFS au gain réglé. L’EVM comprend le bruit, le trajet radio et la clé, il est donc au mieux aussi bon que l’émetteur.
+pt Contado desde que a portadora foi sintonizada; as curvas mostram os últimos 2 minutos. Nível em dBFS com o ganho definido. O EVM inclui o ruído, o percurso de rádio e o stick, portanto é no máximo tão bom quanto o transmissor.
+zh 自调谐到该载波起计数，曲线显示最近 2 分钟。电平为当前增益下的 dBFS。EVM 包含噪声、无线路径和接收棒的误差，因此最多与发射机一样好。
+@ Ortsbereich {0}
+en Location area {0}
+es Área de localización {0}
+fr Zone de localisation {0}
+pt Área de localização {0}
+zh 位置区 {0}
+@ Hauptträger, angekündigt, nicht empfangen
+en Main carrier, announced, not received
+es Portadora principal, anunciada, no recibida
+fr Porteuse principale, annoncée, non reçue
+pt Portadora principal, anunciada, não recebida
+zh 主载波，已通告，未收到
 @ Tetrapol-Netzanzeige: Land, Netz, Ortsbereich, Zelle, Funkparameter. Ohne Gespräche und Teilnehmer.
 en Tetrapol network display: country, network, area, cell, radio parameters. No calls or users.
 es Red Tetrapol: país, red, zona, celda, parámetros de radio. Sin llamadas ni usuarios.
