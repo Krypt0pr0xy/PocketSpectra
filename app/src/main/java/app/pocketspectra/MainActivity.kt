@@ -55,6 +55,18 @@ class MainActivity : ComponentActivity() {
         if (intent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED) Radio.connect()
     }
 
+    /** On screen: "Stopp" in the notification leaves the stick open for the app's own start buttons. */
+    override fun onStart() {
+        super.onStart()
+        Radio.screenShown = true
+    }
+
+    /** Home, Back, screen off: reception goes on in the background. */
+    override fun onStop() {
+        Radio.screenShown = false
+        super.onStop()
+    }
+
     /** Back in the foreground: look for a stick again if none was found before. */
     override fun onResume() {
         super.onResume()

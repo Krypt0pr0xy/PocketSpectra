@@ -660,7 +660,7 @@ object Radio : UsbConnector.Listener {
         val src = _source.value
         // a cancelled attempt may still be inside its open: wait for it in the background
         // (recover joins it) instead of opening a second connection beside it
-        if (!src.network && recoverJob?.isCompleted == false) {
+        if (!src.network && (recoverJob?.isCompleted == false || netClosing?.isCompleted == false)) {
             recover(tr("Warte auf Stick …"), pendingFunction)
             return false
         }
@@ -1098,8 +1098,42 @@ object Radio : UsbConnector.Listener {
         }
     }
 
-    /** The close of [disconnectNet] that may still run; the next connect waits for it. */
+    /** The close of [disconnectNet] or [shutdown] that may still run; the next connect waits for it. */
     private var netClosing: Job? = null
+
+    /** The app's screen is shown (between the activity's onStart and onStop). */
+    @Volatile var screenShown = false
+
+    /**
+     * Ends everything: the app was swiped away in the recent apps, or "Stopp" in the notification
+     * was tapped. A running Auto-Recorder program ends as stopped by hand (an armed one stays
+     * armed: its alarm starts the app anew), reception, a reconnect and a start waiting for the
+     * stick are called off and the service (notification, wake and WLAN locks) goes. With
+     * [release] the stick is let go as well (USB device or rtl_tcp connection closed, a playback
+     * ended), so another app or the next start finds it free; coming back to the app opens it again.
+     */
+    fun shutdown(release: Boolean = true) {
+        AppLog.i("Alles beendet${if (release) ", Stick freigegeben" else ""}")
+        AutoRecorder.stop()
+        val previous = recoverJob
+        stop()
+        previous?.cancel()
+        stopRxService()
+        if (!release) return
+        cancelPark()
+        netParked = false
+        _playback.value = null
+        _device.value = DeviceState.NoDevice
+        val before = netClosing
+        netClosing = scope.launch(Dispatchers.Main) {
+            before?.join()
+            previous?.join()  // a cancelled attempt finishes (and closes) its open first
+            withContext(Dispatchers.IO) {
+                Engine.close()
+                usb.close()
+            }
+        }
+    }
 
     /**
      * The rtl_tcp connection was closed with "Trennen" (the server's stick is for another client

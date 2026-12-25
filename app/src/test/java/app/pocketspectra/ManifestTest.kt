@@ -70,6 +70,8 @@ class ManifestTest {
         val service = children(application, "service").single { it.getAttributeNS(android, "name") == ".RadioService" }
         val types = service.getAttributeNS(android, "foregroundServiceType").split("|").toSet()
         assertEquals(setOf("connectedDevice", "mediaPlayback"), types)
+        // swiping the app away calls onTaskRemoved, which stops everything and lets the stick go
+        assertEquals("false", service.getAttributeNS(android, "stopWithTask"))
         assertTrue("FOREGROUND_SERVICE_CONNECTED_DEVICE", "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" in permissions)
         assertTrue("FOREGROUND_SERVICE_MEDIA_PLAYBACK", "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" in permissions)
         // prerequisite of connectedDevice when no USB permission was granted (rtl_tcp only)

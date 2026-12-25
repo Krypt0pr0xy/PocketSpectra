@@ -13,7 +13,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **A-01** Einstellungen → Sprache → English: alles sofort Englisch; zurück auf Deutsch
 - [ ] **A-02** Stick anstecken: Erlaubnis, „Stick bereit“; Stick kurz ziehen und wieder stecken: verbindet selbst neu. Hängt der Stick (keine Daten, z. B. am schwachen Hub): oben kurz „Stick wird zurückgesetzt …“, danach läuft der Empfang wieder; im Fehlerbericht „USB-Reset des Sticks (1.): ok“
 - [ ] **A-03** Einstellungen → Netzwerk (rtl_tcp) → Verbinden: Radio läuft über WLAN; **(neu)** „Trennen“: Empfang stoppt, rtl_tcp am Server ist frei (ein zweites Gerät kann sich verbinden), „Verbinden“ oder ein Start verbindet wieder
-- [ ] **A-04** Radio starten, Bildschirm sperren: Ton läuft, Sperrbildschirm zeigt Sender und Knöpfe; Kopfhörertaste „weiter“ wechselt den Sender
+- [ ] **A-04** Radio starten, Bildschirm sperren: Ton läuft, Sperrbildschirm zeigt Sender und Knöpfe; Kopfhörertaste „weiter“ wechselt den Sender. Home und Zurück: Ton läuft weiter. App in der Übersicht wegwischen: Ton aus, Benachrichtigung weg; eine andere SDR-App öffnet den Stick; App wieder starten: „Stick bereit“, Radio spielt nach Start. Dasselbe mit „Stopp“ in der Benachrichtigung bei App im Hintergrund, und mit dem Stick im Netzwerk (rtl_tcp)
 - [ ] **A-05** Bei Radio, DAB+ und ADS-B steht oben „SNR … dB“
 - [ ] **A-06** Handy quer drehen: Leiste links, nichts abgeschnitten
 - [ ] **A-07** Update über die alte Version: Speicherkanäle, ppm und Einstellungen sind noch da
