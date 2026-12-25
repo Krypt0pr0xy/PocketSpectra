@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Stick handling and sample routing, see engine.h for the overview.
 #include "engine.h"
+#include "hackrf_sdr.h"
 #include "rtl-sdr.h"
 #include <cerrno>
 #include <chrono>
@@ -61,6 +62,21 @@ int Engine::open(int fd) {
         return r < 0 ? r : -1;
     }
     return attach(std::make_unique<UsbSdr>(d, own));
+}
+
+// The HackRF gets its own duplicate of the descriptor in the same way as an RTL stick (see open()).
+int Engine::openHackRf(int fd) {
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
+    close();
+    int own = fcntl(fd, F_DUPFD_CLOEXEC, 0);
+    if (own < 0) {
+        LOGE("openHackRf: cannot duplicate the USB descriptor: %d", errno);
+        return -1;
+    }
+    int err = -1;
+    HackRfSdr* d = HackRfSdr::open(own, &err);  // closes own when it fails
+    if (!d) return err < 0 ? err : -1;
+    return attach(std::unique_ptr<SdrDevice>(d));
 }
 
 // Connects without holding mtx_ (takes up to timeoutMs), then installs the device like open().
@@ -160,6 +176,7 @@ int Engine::attach(std::unique_ptr<SdrDevice> d) {
     // the USB strings (control transfers), too slow for every tuning step
     upconverts_ = tunerfilter::settable(tuner) &&
         ((dev_->isNetwork() && tuner == tunerfilter::kR828D) || dev_->describe().find("V4") != std::string::npos);
+    dev_->setLevelTap(&lvlAdcClip_, &lvlAdcN_);
     dev_->setGainMode(false);
     dev_->setAgc(false);
     dsActive_ = -1;
@@ -169,7 +186,7 @@ int Engine::attach(std::unique_ptr<SdrDevice> d) {
     tfFailed_ = false;
     updateTunerFilter();
     audio.setBufferMs(dev_->isNetwork() ? 500 : 150);
-    LOGI("RTL-SDR opened (%s), tuner %d", dev_->isNetwork() ? "rtl_tcp" : "USB", tuner);
+    LOGI("%s opened (%s), tuner %d", dev_->rtlTuner() ? "RTL-SDR" : dev_->describe().c_str(), dev_->isNetwork() ? "rtl_tcp" : "USB", tuner);
     return tuner > 0 ? tuner : 0;
 }
 
@@ -224,7 +241,7 @@ std::string Engine::info() {
     static const char* names[] = {"Unbekannt", "E4000", "FC0012", "FC0013", "FC2580", "R820T", "R828D"};
     int t = dev_->tunerType();
     std::string s = dev_->describe();
-    if (!dev_->fixedCenter()) {  // playback: no tuner
+    if (!dev_->fixedCenter() && dev_->rtlTuner()) {  // playback, HackRF: no RTL tuner
         s += ", Tuner ";
         s += (t >= 0 && t <= 6) ? names[t] : "?";
     }
@@ -270,15 +287,20 @@ void Engine::restartLevel(size_t skipBytes) {
     lvlClip_.store(0);
     lvlN_.store(0);
     lvlSq_.store(0);
+    lvlAdcClip_.store(0);
+    lvlAdcN_.store(0);
 }
 
 void Engine::takeLevel(double out[3]) {
     uint64_t n = lvlN_.exchange(0);
     uint64_t clip = lvlClip_.exchange(0);
     double sq = lvlSq_.exchange(0);
+    const uint64_t adcN = lvlAdcN_.exchange(0), adcClip = lvlAdcClip_.exchange(0);
     // n counts bytes (I and Q): one complex sample = two bytes, its power = I^2 + Q^2
     uint64_t samples = n / 2;
     out[0] = n ? (double)clip / (double)n : 0.0;
+    // a HackRF: its ADC clips also on what its filter took away (SdrDevice::setLevelTap)
+    if (n && adcN) out[0] = std::max(out[0], (double)adcClip / (double)adcN);
     out[1] = samples ? 10.0 * std::log10(sq / (double)samples + 1e-12) : -100.0;
     out[2] = (double)samples;
 }

@@ -37,6 +37,8 @@ public:
     static Engine& get();
 
     int open(int fd);  // USB: returns tuner type (>0) or negative error
+    // A HackRF One or rad1o on the USB port (hackrf_sdr.h), receive only: 0 or a negative error.
+    int openHackRf(int fd);
     // Network: connects to an rtl_tcp server (blocks up to timeoutMs, call off the UI thread).
     // Returns tuner type (>= 0) or -1 no connection, -2 not an rtl_tcp server, -3 server busy.
     int openTcp(const std::string& host, int port, int timeoutMs);
@@ -176,6 +178,8 @@ private:
     // input level (processing thread adds, takeLevel() takes)
     std::atomic<uint64_t> lvlClip_{0}, lvlN_{0};
     std::atomic<double> lvlSq_{0};
+    // clipped and all ADC values of a device that decimates itself (SdrDevice::setLevelTap)
+    std::atomic<uint64_t> lvlAdcClip_{0}, lvlAdcN_{0};
     // bytes still to pass unmeasured after a change of gain, frequency or filter width (processing thread counts down),
     // and (rtl_tcp) a time before which nothing is measured
     std::atomic<int64_t> lvlSkip_{0};
