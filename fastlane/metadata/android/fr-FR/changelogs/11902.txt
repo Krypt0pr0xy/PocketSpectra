@@ -1,0 +1,2 @@
+• Balayer l’app pour la fermer arrête la réception et libère la clé ; « Arrêter » dans la notification fait de même. Accueil, Retour et écran éteint : la réception continue.
+Merci à Raven !

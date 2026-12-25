@@ -1,0 +1,2 @@
+• Swiping the app away stops reception and releases the stick; «Stop» in the notification does the same. Home, Back and screen off: reception goes on.
+Thanks to Raven!
