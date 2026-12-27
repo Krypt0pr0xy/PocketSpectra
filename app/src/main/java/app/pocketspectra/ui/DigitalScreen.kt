@@ -265,7 +265,9 @@ fun DigitalScreen(fixedId: String? = null) {
                     // decoders by range took about half its height
                     if (fixedId == null && cfg.screenHeightDp < WRAP_DECODERS_DP) DecoderRow(m, fn)
                     else if (fixedId == null) BandGroupsCompact(decoderGroups(m, fn), Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp))
-                    Box(Modifier.weight(1f)) { m.screen() }
+                    SatTrackLine(m)
+                    SatTrackLine(m)
+            Box(Modifier.weight(1f)) { m.screen() }
                 }
             }
             return@CompositionLocalProvider
@@ -276,6 +278,7 @@ fun DigitalScreen(fixedId: String? = null) {
             val frame = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
             AnimatedVisibility(!sheetUp) { frame.SaveableStateProvider("frame") { DigitalFrame(m) } }
             if (fixedId == null) AnimatedVisibility(!sheetUp) { DecoderRow(m, fn) }
+            SatTrackLine(m)
             Box(Modifier.weight(1f)) { m.screen() }
         }
     }
@@ -467,3 +470,15 @@ internal fun tapDialHz(hz: Long, offHz: Int): Long = hz - offHz
 
 /** Dial frequency after a drag by [d] from the dial [dialHz]: the dial moves by [d] only. */
 internal fun dragDialHz(dialHz: Long, d: Long): Long = dialHz + d
+
+/** Above a decoder that receives a satellite: its name and the Doppler shift being followed. */
+@Composable
+private fun SatTrackLine(m: DigitalMode) {
+    val t = Radio.satTrack.collectAsState().value ?: return
+    if (Radio.satFunction(t.decoder) !in m.fns) return
+    Text(
+        String.format(app.pocketspectra.i18n.I18n.locale, tr("%s · Doppler %+.1f kHz nachgeführt"), t.name, t.dopplerHz / 1000.0),
+        color = Accent, fontSize = Type.Caption, maxLines = 1,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+    )
+}

@@ -9,6 +9,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -171,6 +172,40 @@ class RadioFunctionTest {
      * the receiver: the decoder is not started again (a restart of multimon-ng per drag step lost
      * frames). 1200 Bd on CB uses the 10 kHz raster's width.
      */
+    /**
+     * A satellite downlink with another decoder than it is meant for (ISS APRS as 9600 Bd): the
+     * packet decoder runs at that speed without changing the user's own APRS setting, the receiver
+     * follows the Doppler shift computed from the elements, and a frequency set by hand ends it.
+     */
+    @Test fun satelliteReceptionFollowsTheDoppler() {
+        val before = Radio.aprsFreq.value to Radio.prefs.aprsBaud
+        try {
+            Radio.setManualLocation(47.5, 8.7)
+            Radio.prefs.satDoppler = true
+            val iss = app.pocketspectra.sat.SATELLITES.first { it.catalog == 25544 }
+            val link = iss.links.first { it.decoder == app.pocketspectra.sat.SatDecoder.PACKET_1200 }
+            val until = System.currentTimeMillis() + 60_000
+            assertEquals(Function.APRS, Radio.startSatellite(iss, link, app.pocketspectra.sat.SatDecoder.PACKET_9600, until))
+            idle()
+            assertEquals(9600, Radio.aprsBaud.value)
+            assertEquals("the APRS screen's own speed stays", before.second, Radio.prefs.aprsBaud)
+            waitFor(3_000) { Radio.satTrack.value != null }
+            val t = Radio.satTrack.value!!
+            val tle = Radio.satellites.tles.value.getValue(25544)
+            val want = Radio.dopplerAt(app.pocketspectra.sat.Sgp4(tle), app.pocketspectra.sat.Observer(47.5, 8.7), System.currentTimeMillis(), link.freqHz)
+            assertTrue("shift ${t.dopplerHz} Hz", kotlin.math.abs(t.dopplerHz) in 1..4_000)
+            assertEquals("the receiver sits on the shifted frequency", (link.freqHz + want).toDouble(), (fake.last("analogTune") as Long).toDouble(), 300.0)
+            Radio.setAprsFreq(144_800_000)
+            assertEquals("tuned by hand: no longer followed", null, Radio.satTrack.value)
+            assertEquals(144_800_000L, fake.last("analogTune"))
+        } finally {
+            Radio.stop()
+            Radio.prefs.obsManual = false
+            Radio.setAprsBaud(before.second)
+            Radio.setAprsFreq(before.first)
+        }
+    }
+
     @Test fun aprsRetuneKeepsTheDecoder() {
         val before = Radio.aprsFreq.value to Radio.aprsBaud.value
         try {

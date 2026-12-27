@@ -7546,5 +7546,93 @@
 [
 "Hauptträger, angekündigt, nicht empfangen",
 "ui/TetraScreen.kt:347"
+],
+[
+"Bilder (SSTV)",
+"sat/Satellites.kt:28"
+],
+[
+"Pakete und Telemetrie (AX.25, 1200 Bd AFSK)",
+"sat/Satellites.kt:29"
+],
+[
+"Pakete und Telemetrie (AX.25, 9600 Bd G3RUH)",
+"sat/Satellites.kt:30"
+],
+[
+"Sprechfunk (FM)",
+"sat/Satellites.kt:31"
+],
+[
+"SSTV-Aktionen, APRS und Sprechfunk",
+"sat/Satellites.kt:80"
+],
+[
+"Der Überflug hat schon begonnen: „Jetzt empfangen“ startet ihn.",
+"sdr/AutoRecorder.kt:321"
+],
+[
+"Geplant: {0}, Start {1} (Auto-Recorder)",
+"sdr/AutoRecorder.kt:329"
+],
+[
+"%s · Doppler %+.1f kHz nachgeführt",
+"ui/DigitalScreen.kt:480"
+],
+[
+"Wann welcher Satellit über dir ist. Wetterbilder auf 137 MHz, Amateurfunk auf 145 und 435 MHz; am besten eine Antenne für den Himmel (V-Dipol, QFH, Turnstile) im Freien.",
+"ui/SatelliteScreen.kt:178"
+],
+[
+"{0} · {1}",
+"ui/SatelliteScreen.kt:189"
+],
+[
+"%s, Doppler %+.1f kHz nachgeführt",
+"ui/SatelliteScreen.kt:191"
+],
+[
+"Satelliten wählen ({0})",
+"ui/SatelliteScreen.kt:208"
+],
+[
+"Doppler nachführen: die Frequenz folgt dem Satelliten (braucht Standort und Bahndaten)",
+"ui/SatelliteScreen.kt:242"
+],
+[
+"Decoder",
+"ui/SatelliteScreen.kt:620"
+],
+[
+"Planen",
+"ui/SatelliteScreen.kt:644"
+],
+[
+"Satelliten wählen",
+"ui/SatelliteScreen.kt:671"
+],
+[
+"{0} gewählt||Einzahl",
+"ui/SatelliteScreen.kt:684"
+],
+[
+"{0} gewählt",
+"ui/SatelliteScreen.kt:684"
+],
+[
+"Amateurfunk-Satelliten: SatNOGS (CC BY-SA 4.0), nur Sender, die kürzlich gehört wurden",
+"ui/SatelliteScreen.kt:699"
+],
+[
+"Amateurfunk-Satelliten und ihre Sender: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)",
+"ui/About.kt:84"
+],
+[
+"Beim Öffnen von Digital → Satelliten, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, und über „Abgleichen“. Abgefragt werden die Satellitengruppen (Amateurfunk, Wetter, Stationen, Cubesats) und einzeln die Katalognummern bekannter Satelliten, die darin fehlen.",
+"ui/About.kt:97"
+],
+[
+"Sender||Satellit",
+"ui/SatelliteScreen.kt:608"
 ]
 ]

@@ -1250,12 +1250,30 @@ es imagen meteorológica digital (Meteor)
 fr image météo numérique (Meteor)
 pt imagem meteorológica digital (Meteor)
 zh 数字气象云图（Meteor）
-@ Sprechfunk / SSTV
-en Voice / SSTV
-es Voz / SSTV
-fr Phonie / SSTV
-pt Voz / SSTV
-zh 话音 / SSTV
+@ Bilder (SSTV)
+en Pictures (SSTV)
+es Imágenes (SSTV)
+fr Images (SSTV)
+pt Imagens (SSTV)
+zh 图片（SSTV）
+@ Pakete und Telemetrie (AX.25, 1200 Bd AFSK)
+en Packets and telemetry (AX.25, 1200 Bd AFSK)
+es Paquetes y telemetría (AX.25, 1200 Bd AFSK)
+fr Paquets et télémesure (AX.25, 1200 Bd AFSK)
+pt Pacotes e telemetria (AX.25, 1200 Bd AFSK)
+zh 数据包和遥测（AX.25，1200 Bd AFSK）
+@ Pakete und Telemetrie (AX.25, 9600 Bd G3RUH)
+en Packets and telemetry (AX.25, 9600 Bd G3RUH)
+es Paquetes y telemetría (AX.25, 9600 Bd G3RUH)
+fr Paquets et télémesure (AX.25, 9600 Bd G3RUH)
+pt Pacotes e telemetria (AX.25, 9600 Bd G3RUH)
+zh 数据包和遥测（AX.25，9600 Bd G3RUH）
+@ Sprechfunk (FM)
+en Voice (FM)
+es Voz (FM)
+fr Phonie (FM)
+pt Voz (FM)
+zh 语音（FM）
 @ seit 13.08.2025 abgeschaltet
 en switched off since 13 Aug 2025
 es apagado desde el 13/08/2025
@@ -1274,12 +1292,12 @@ es apagado desde el 06/06/2025
 fr arrêté depuis le 06/06/2025
 pt desligado desde 06/06/2025
 zh 已于 2025-06-06 停用
-@ SSTV-Aktionen und Sprechfunk
-en SSTV events and voice
-es Eventos SSTV y voz
-fr Événements SSTV et phonie
-pt Eventos SSTV e voz
-zh SSTV 活动和话音
+@ SSTV-Aktionen, APRS und Sprechfunk
+en SSTV events, APRS and voice
+es Eventos SSTV, APRS y voz
+fr Événements SSTV, APRS et phonie
+pt Eventos SSTV, APRS e voz
+zh SSTV 活动、APRS 和语音
 @ Leermeldung (Verbindung halten)
 en Idle message (keep link)
 es Mensaje vacío (mantener enlace)
@@ -2019,6 +2037,18 @@ fr Sondes
 pt Sondas
 zh 探空仪
 @ DMR / dPMR / M17
+@ Der Überflug hat schon begonnen: „Jetzt empfangen“ startet ihn.
+en The pass has already begun: “Receive now” starts it.
+es El paso ya ha comenzado: «Recibir ahora» lo inicia.
+fr Le passage a déjà commencé : « Recevoir maintenant » le lance.
+pt A passagem já começou: “Receber agora” inicia-a.
+zh 过境已经开始：“立即接收”可开始接收。
+@ Geplant: {0}, Start {1} (Auto-Recorder)
+en Scheduled: {0}, start {1} (auto recorder)
+es Programado: {0}, inicio {1} (grabadora automática)
+fr Planifié : {0}, début {1} (enregistreur auto)
+pt Agendado: {0}, início {1} (gravador automático)
+zh 已计划：{0}，开始 {1}（自动录制）
 @ Für Überflüge braucht es den Standort (im Satelliten-Bildschirm).
 en Passes need your location (in the satellite screen).
 es Para los pasos se necesita la ubicación (en la pantalla de satélites).
@@ -2987,6 +3017,12 @@ es Datos orbitales de satélites: CelesTrak
 fr Données orbitales des satellites : CelesTrak
 pt Dados orbitais de satélites: CelesTrak
 zh 卫星轨道数据：CelesTrak
+@ Amateurfunk-Satelliten und ihre Sender: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
+en Amateur radio satellites and their transmitters: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
+es Satélites de radioaficionados y sus transmisores: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
+fr Satellites radioamateurs et leurs émetteurs : SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
+pt Satélites de radioamador e os seus transmissores: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
+zh 业余无线电卫星及其发射机：SatNOGS DB，Libre Space Foundation（CC BY-SA 4.0，creativecommons.org/licenses/by-sa/4.0）
 @ Kartenkacheln
 en Map tiles
 es Teselas de mapa
@@ -3005,12 +3041,12 @@ es Datos orbitales de satélites
 fr Données orbitales des satellites
 pt Dados orbitais de satélites
 zh 卫星轨道数据
-@ Beim Öffnen von Digital → Satelliten, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, und über „Abgleichen“. Übertragen werden die Katalognummern der sechs Satelliten.
-en When Digital → Satellites is opened and the stored orbit data is older than 12 hours, and with “Update”. The catalogue numbers of the six satellites are transmitted.
-es Al abrir Digital → Satélites, si los datos orbitales guardados tienen más de 12 horas, y con «Actualizar». Se transmiten los números de catálogo de los seis satélites.
-fr À l’ouverture de Numérique → Satellites, si les données orbitales enregistrées ont plus de 12 heures, et avec « Mettre à jour ». Les numéros de catalogue des six satellites sont transmis.
-pt Ao abrir Digital → Satélites, se os dados orbitais salvos tiverem mais de 12 horas, e com “Atualizar”. São transmitidos os números de catálogo dos seis satélites.
-zh 打开“数字 → 卫星”且已保存的轨道数据超过 12 小时时，以及点按“更新”时。会传输六颗卫星的编目号。
+@ Beim Öffnen von Digital → Satelliten, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, und über „Abgleichen“. Abgefragt werden die Satellitengruppen (Amateurfunk, Wetter, Stationen, Cubesats) und einzeln die Katalognummern bekannter Satelliten, die darin fehlen.
+en When Digital → Satellites is opened and the stored orbital data are older than 12 hours, and on “Update”. Requested are the satellite groups (amateur radio, weather, stations, cubesats) and, one by one, the catalogue numbers of known satellites missing from them.
+es Al abrir Digital → Satélites, si los datos orbitales guardados tienen más de 12 horas, y con «Actualizar». Se consultan los grupos de satélites (radioaficionados, meteorología, estaciones, cubesats) y, uno a uno, los números de catálogo de satélites conocidos que faltan en ellos.
+fr À l’ouverture de Numérique → Satellites, si les données orbitales enregistrées ont plus de 12 heures, et avec « Mettre à jour ». Sont demandés les groupes de satellites (radioamateur, météo, stations, cubesats) et, un par un, les numéros de catalogue des satellites connus qui y manquent.
+pt Ao abrir Digital → Satélites, se os dados orbitais salvos tiverem mais de 12 horas, e com “Atualizar”. São pedidos os grupos de satélites (radioamador, meteorologia, estações, cubesats) e, um a um, os números de catálogo de satélites conhecidos que faltam neles.
+zh 打开“数字 → 卫星”且已保存的轨道数据超过 12 小时时，以及点按“更新”时。请求的是卫星分组（业余无线电、气象、空间站、立方星），以及其中缺少的已知卫星的编目号（逐个请求）。
 @ Flugzeugtyp, Kennzeichen, Route
 en Aircraft type, registration, route
 es Tipo de avión, matrícula, ruta
@@ -4566,6 +4602,12 @@ es Mostrar abajo como favorito
 fr Afficher en bas comme favori
 pt Mostrar embaixo como favorito
 zh 作为收藏显示在下方
+@ %s · Doppler %+.1f kHz nachgeführt
+en %s · Doppler %+.1f kHz tracked
+es %s · Doppler %+.1f kHz corregido
+fr %s · Doppler %+.1f kHz suivi
+pt %s · Doppler %+.1f kHz corrigido
+zh %s · 已跟踪多普勒 %+.1f kHz
 @ Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,0–446,2 MHz). Verschlüsseltes bleibt stumm.
 en Digital voice: DMR repeaters (mostly 438–439 MHz) and dPMR446 (446.0–446.2 MHz). Encrypted calls stay muted.
 es Voz digital: repetidores DMR (sobre todo 438–439 MHz) y dPMR446 (446,0–446,2 MHz). Lo cifrado queda en silencio.
@@ -7264,12 +7306,31 @@ es Compartir texto RTTY
 fr Partager le texte RTTY
 pt Compartilhar texto RTTY
 zh 分享 RTTY 文本
-@ Wann welcher Satellit über dir ist. 137 MHz, am besten V-Dipol oder QFH im Freien.
-en When which satellite is above you. 137 MHz, best with a V dipole or QFH outdoors.
-es Cuándo pasa cada satélite. 137 MHz, mejor con dipolo en V o QFH al aire libre.
-fr Quand chaque satellite passe au-dessus de toi. 137 MHz, idéalement dipôle en V ou QFH dehors.
-pt Quando cada satélite passa sobre você. 137 MHz, de preferência dipolo em V ou QFH ao ar livre.
-zh 哪颗卫星何时经过你上空。137 MHz，最好在室外使用 V 形偶极子或 QFH 天线。
+@ Wann welcher Satellit über dir ist. Wetterbilder auf 137 MHz, Amateurfunk auf 145 und 435 MHz; am besten eine Antenne für den Himmel (V-Dipol, QFH, Turnstile) im Freien.
+en When which satellite is above you. Weather pictures on 137 MHz, amateur radio on 145 and 435 MHz; best with an antenna for the sky (V dipole, QFH, turnstile) outdoors.
+es Cuándo pasa cada satélite sobre ti. Imágenes meteorológicas en 137 MHz, radioaficionados en 145 y 435 MHz; mejor con una antena para el cielo (dipolo en V, QFH, turnstile) al aire libre.
+fr Quand chaque satellite passe au-dessus de vous. Images météo sur 137 MHz, radioamateur sur 145 et 435 MHz ; idéalement avec une antenne pour le ciel (dipôle en V, QFH, turnstile) en extérieur.
+pt Quando cada satélite passa por cima de si. Imagens meteorológicas em 137 MHz, radioamador em 145 e 435 MHz; melhor com uma antena para o céu (dipolo em V, QFH, turnstile) ao ar livre.
+zh 哪颗卫星何时经过你的上空。气象图片在 137 MHz，业余无线电在 145 和 435 MHz；最好在户外使用对天天线（V 形偶极子、QFH、十字天线）。
+@ {0} · {1}
+@ %s, Doppler %+.1f kHz nachgeführt
+en %s, Doppler %+.1f kHz tracked
+es %s, Doppler %+.1f kHz corregido
+fr %s, Doppler %+.1f kHz suivi
+pt %s, Doppler %+.1f kHz corrigido
+zh %s，已跟踪多普勒 %+.1f kHz
+@  · Stopp {0}
+en  · stop {0}
+es  · parada {0}
+fr  · arrêt {0}
+pt  · parada {0}
+zh  · {0} 停止
+@ Satelliten wählen ({0})
+en Choose satellites ({0})
+es Elegir satélites ({0})
+fr Choisir les satellites ({0})
+pt Escolher satélites ({0})
+zh 选择卫星（{0}）
 @ Satellit wählen und sofort empfangen (Stopp von Hand). Beim Überflug startet und stoppt der Knopf selbst.
 en Pick a satellite and receive at once (stop by hand). For a pass, the button starts and stops by itself.
 es Elige un satélite y recibe ya (parada manual). En un pase, el botón empieza y para solo.
@@ -7300,6 +7361,12 @@ es  · ahora no hay pase, solo se recibe con visión directa del satélite
 fr  · pas de passage en ce moment, réception seulement en vue du satellite
 pt  · nenhuma passagem agora, recepção só com visada para o satélite
 zh  · 当前没有过境，只有卫星可见时才能接收
+@ Doppler nachführen: die Frequenz folgt dem Satelliten (braucht Standort und Bahndaten)
+en Track Doppler: the frequency follows the satellite (needs location and orbit data)
+es Corregir Doppler: la frecuencia sigue al satélite (necesita ubicación y datos orbitales)
+fr Suivre le Doppler : la fréquence suit le satellite (nécessite position et données d’orbite)
+pt Corrigir Doppler: a frequência segue o satélite (precisa de localização e dados orbitais)
+zh 跟踪多普勒：频率跟随卫星（需要位置和轨道数据）
 @ Empfange {0}
 en Receiving {0}
 es Recibiendo {0}
@@ -7312,12 +7379,6 @@ es {0} · sincronía {1} %
 fr {0} · synchro {1} %
 pt {0} · sincronia {1} %
 zh {0} · 同步 {1} %
-@  · Stopp {0}
-en  · stop {0}
-es  · parada {0}
-fr  · arrêt {0}
-pt  · parada {0}
-zh  · {0} 停止
 @ Wetterbild
 en Weather image
 es Imagen meteorológica
@@ -7553,24 +7614,54 @@ es Doppler: %+.1f kHz en la salida, %+.1f kHz en la puesta
 fr Doppler : %+.1f kHz au lever, %+.1f kHz au coucher
 pt Doppler: %+.1f kHz no nascer, %+.1f kHz no pôr
 zh 多普勒：升起时 %+.1f kHz，落下时 %+.1f kHz
-@ Für SSTV einstellen
-en Set up for SSTV
-es Ajustar para SSTV
-fr Régler pour la SSTV
-pt Ajustar para SSTV
-zh 设置为 SSTV
-@ APT empfangen
-en Receive APT
-es Recibir APT
-fr Recevoir l’APT
-pt Receber APT
-zh 接收 APT
-@ LRPT empfangen
-en Receive LRPT
-es Recibir LRPT
-fr Recevoir le LRPT
-pt Receber LRPT
-zh 接收 LRPT
+@ Sender||Satellit
+en Transmitters
+es Transmisores
+fr Émetteurs
+pt Transmissores
+zh 发射机
+@ Decoder
+en Decoder
+es Decodificador
+fr Décodeur
+pt Descodificador
+zh 解码器
+@ Planen
+en Schedule
+es Programar
+fr Planifier
+pt Agendar
+zh 计划
+@ Satelliten wählen
+en Choose satellites
+es Elegir satélites
+fr Choisir les satellites
+pt Escolher satélites
+zh 选择卫星
+@ Suchen
+en Search
+es Buscar
+fr Chercher
+pt Buscar
+zh 搜索
+@ {0} gewählt||Einzahl
+en {0} chosen
+es {0} elegido
+fr {0} choisi
+pt {0} escolhido
+zh 已选 {0}
+@ {0} gewählt
+en {0} chosen
+es {0} elegidos
+fr {0} choisis
+pt {0} escolhidos
+zh 已选 {0}
+@ Amateurfunk-Satelliten: SatNOGS (CC BY-SA 4.0), nur Sender, die kürzlich gehört wurden
+en Amateur radio satellites: SatNOGS (CC BY-SA 4.0), only transmitters heard recently
+es Satélites de radioaficionados: SatNOGS (CC BY-SA 4.0), solo transmisores escuchados recientemente
+fr Satellites radioamateurs : SatNOGS (CC BY-SA 4.0), uniquement les émetteurs entendus récemment
+pt Satélites de radioamador: SatNOGS (CC BY-SA 4.0), apenas transmissores ouvidos recentemente
+zh 业余无线电卫星：SatNOGS（CC BY-SA 4.0），仅包括最近收听到的发射机
 @ Kanal A
 en Channel A
 es Canal A
@@ -8428,12 +8519,6 @@ es Seguir buscando
 fr Poursuivre
 pt Continuar buscando
 zh 继续搜索
-@ Suchen
-en Search
-es Buscar
-fr Chercher
-pt Buscar
-zh 搜索
 @ {0} · Fenster {1} von {2}
 en {0} · window {1} of {2}
 es {0} · ventana {1} de {2}

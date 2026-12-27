@@ -11,7 +11,6 @@ import app.pocketspectra.sat.Observer
 import app.pocketspectra.sat.Pass
 import app.pocketspectra.sat.SATELLITES
 import app.pocketspectra.sat.SatInfo
-import app.pocketspectra.sat.SatMode
 import app.pocketspectra.sat.findPasses
 import java.io.File
 import java.io.RandomAccessFile
@@ -314,6 +313,22 @@ object AutoRecorder {
         return if (p.armed && planned == null) armError(p) else null
     }
 
+    /**
+     * A program for one [pass] of [sat]: [link] received with [decoder] from the pass's rise to
+     * its set (the alarm starts it also with the app closed). Returns the text for the user.
+     */
+    fun planPass(sat: SatInfo, link: app.pocketspectra.sat.SatLink, decoder: app.pocketspectra.sat.SatDecoder, pass: Pass): String {
+        if (pass.aos - 60_000 <= System.currentTimeMillis()) return tr("Der Überflug hat schon begonnen: „Jetzt empfangen“ startet ihn.")
+        val step = RecStep(Radio.satFunction(decoder), link.freqHz, minutes = ((pass.los - pass.aos) / 60_000 + 2).toInt().coerceIn(1, 24 * 60), sat = sat.catalog, mode = decoder.name)
+        val p = RecPlan(
+            System.currentTimeMillis(), "${sat.name} · ${decoder.label}", listOf(step), start = RecStart.PASS, sat = sat.catalog,
+            minElevation = pass.maxElevation.toInt().coerceAtLeast(0), armed = true, nextAt = pass.aos - 60_000, passEnd = pass.los,
+        )
+        save((_plans.value + p).sortedBy { it.id })
+        runCatching { alarm.set(p) }
+        return tr("Geplant: {0}, Start {1} (Auto-Recorder)", p.name, java.text.SimpleDateFormat("EEE HH:mm", app.pocketspectra.i18n.I18n.locale).format(java.util.Date(pass.aos)))
+    }
+
     fun deletePlan(id: Long) {
         alarm.cancel(id)
         save(_plans.value.filter { it.id != id })
@@ -467,7 +482,7 @@ object AutoRecorder {
         else now + s.minutes.coerceAtLeast(1) * minuteMs
         _live.value = RecLive(p, round, index, now, end, 0)
         val want = withContext(Dispatchers.Main) { startStep(s, sat, end).also { stepFn = it } }
-        r.freq = sat?.freqHz ?: s.freq
+        r.freq = s.freq ?: sat?.freqHz
         val col = Collector(want, r.start)
         var started = false
         var away = 0
@@ -515,11 +530,10 @@ object AutoRecorder {
     private fun startStep(s: RecStep, sat: SatInfo?, end: Long): Function {
         val f = s.freq
         if (sat != null) {
-            return when (sat.mode) {
-                SatMode.LRPT -> { Radio.startLrpt(sat.freqHz, sat.name, end); Function.LRPT }
-                SatMode.APT -> { Radio.startWx(sat.freqHz, sat.name, false, end); Function.WXSAT }
-                SatMode.FM -> { Radio.setSstv(sat.freqHz, Demod.NFM); Radio.startSstv(); Function.SSTV }
-            }
+            // the step's downlink and decoder (programs from before 1.20: the satellite's main one)
+            val link = sat.links.firstOrNull { it.freqHz == s.freq } ?: sat.main
+            val dec = app.pocketspectra.sat.SatDecoder.byName(s.mode) ?: Radio.satDecoder(sat, link)
+            return Radio.startSatellite(sat, link, dec, end)
         }
         when (s.fn) {
             Function.RADIO -> {

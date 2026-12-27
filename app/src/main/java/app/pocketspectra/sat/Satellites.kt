@@ -18,38 +18,106 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-/** How a satellite transmits pictures and which receiver the app uses for it. */
-enum class SatMode(val label: String, private val descriptionDe: String) {
+/**
+ * The decoder a satellite downlink is read with. [label] is short (the badge of a pass), the
+ * description says what comes out.
+ */
+enum class SatDecoder(val label: String, private val descriptionDe: String) {
     APT("APT", N("analoges Wetterbild (NOAA)")),
     LRPT("LRPT", N("digitales Wetterbild (Meteor)")),
-    FM("FM", N("Sprechfunk / SSTV")),
+    SSTV("SSTV", N("Bilder (SSTV)")),
+    PACKET_1200("1200 Bd", N("Pakete und Telemetrie (AX.25, 1200 Bd AFSK)")),
+    PACKET_9600("9600 Bd", N("Pakete und Telemetrie (AX.25, 9600 Bd G3RUH)")),
+    FM("FM", N("Sprechfunk (FM)")),
     ;
 
     val description: String get() = tr(descriptionDe)
+
+    /** The frequency is followed during the pass (LRPT: its own receiver follows the carrier). */
+    val followsDoppler: Boolean get() = this != LRPT
+
+    companion object {
+        /** The decoders a user can choose for any downlink (the weather picture ones only for their own satellites). */
+        val CHOOSABLE = listOf(SSTV, PACKET_1200, PACKET_9600, FM)
+        fun byName(name: String?): SatDecoder? = entries.firstOrNull { it.name == name }
+    }
 }
 
-/** A satellite the app knows how to receive. */
+/** One downlink of a satellite: its frequency, the decoder it is meant for and what it sends. */
+data class SatLink(val freqHz: Long, val decoder: SatDecoder, val note: String = "")
+
+/** A satellite the app knows how to receive, with its downlinks ([links], the main one first). */
 data class SatInfo(
     val catalog: Int,
     val name: String,
-    val freqHz: Long,
-    val mode: SatMode,
-    val weather: Boolean,
+    val links: List<SatLink>,
+    val weather: Boolean = false,
     val noteDe: String = "",   // e.g. operational status
     val active: Boolean = true,
+    /** from the SatNOGS catalogue (not one of the app's own) */
+    val fromCatalog: Boolean = false,
 ) {
     val note: String get() = if (noteDe.isEmpty()) "" else tr(noteDe)
+    val main: SatLink get() = links.first()
+    val freqHz: Long get() = main.freqHz
+    val mode: SatDecoder get() = main.decoder
 }
 
-/** Satellites shown in the pass list with their downlink frequency. */
-val SATELLITES = listOf(
-    SatInfo(57166, "Meteor-M2-3", 137_100_000, SatMode.LRPT, true),
-    SatInfo(59051, "Meteor-M2-4", 137_900_000, SatMode.LRPT, true),
-    SatInfo(33591, "NOAA 19", 137_100_000, SatMode.APT, true, N("seit 13.08.2025 abgeschaltet"), active = false),
-    SatInfo(25338, "NOAA 15", 137_620_000, SatMode.APT, true, N("seit 19.08.2025 abgeschaltet"), active = false),
-    SatInfo(28654, "NOAA 18", 137_912_500, SatMode.APT, true, N("seit 06.06.2025 abgeschaltet"), active = false),
-    SatInfo(25544, "ISS", 145_800_000, SatMode.FM, false, N("SSTV-Aktionen und Sprechfunk")),
+/** The app's own satellites: the weather satellites and the ISS. */
+val BUILT_IN_SATELLITES = listOf(
+    SatInfo(57166, "Meteor-M2-3", listOf(SatLink(137_100_000, SatDecoder.LRPT)), weather = true),
+    SatInfo(59051, "Meteor-M2-4", listOf(SatLink(137_900_000, SatDecoder.LRPT)), weather = true),
+    SatInfo(33591, "NOAA 19", listOf(SatLink(137_100_000, SatDecoder.APT)), true, N("seit 13.08.2025 abgeschaltet"), active = false),
+    SatInfo(25338, "NOAA 15", listOf(SatLink(137_620_000, SatDecoder.APT)), true, N("seit 19.08.2025 abgeschaltet"), active = false),
+    SatInfo(28654, "NOAA 18", listOf(SatLink(137_912_500, SatDecoder.APT)), true, N("seit 06.06.2025 abgeschaltet"), active = false),
+    SatInfo(
+        25544, "ISS",
+        listOf(
+            SatLink(145_800_000, SatDecoder.SSTV, "SSTV"),
+            SatLink(145_825_000, SatDecoder.PACKET_1200, "APRS-Digipeater"),
+            SatLink(145_800_000, SatDecoder.FM, "Sprechfunk"),
+        ),
+        noteDe = N("SSTV-Aktionen, APRS und Sprechfunk"),
+    ),
 )
+
+/**
+ * All satellites: the app's own, then the amateur satellites of assets/satellites.tsv (built by
+ * scripts/make_satellites.py from the SatNOGS DB, only downlinks heard in the weeks before).
+ */
+object SatCatalog {
+    @Volatile private var extra: List<SatInfo> = emptyList()
+
+    val all: List<SatInfo> get() = BUILT_IN_SATELLITES + extra
+
+    /** Takes the catalogue file's text (tab separated: number, name, frequency, decoder, description). */
+    fun install(tsv: String) { extra = parse(tsv) }
+
+    internal fun parse(tsv: String): List<SatInfo> {
+        val own = BUILT_IN_SATELLITES.map { it.catalog }.toSet()
+        val links = linkedMapOf<Int, Pair<String, MutableList<SatLink>>>()
+        for (line in tsv.lineSequence()) {
+            if (line.isBlank() || line.startsWith("#")) continue
+            val f = line.split('\t')
+            if (f.size < 4) continue
+            val cat = f[0].trim().toIntOrNull() ?: continue
+            val hz = f[2].trim().toLongOrNull() ?: continue
+            val d = SatDecoder.byName(f[3].trim()) ?: continue
+            if (cat in own) continue
+            links.getOrPut(cat) { f[1].trim() to mutableListOf() }.second += SatLink(hz, d, f.getOrNull(4)?.trim().orEmpty())
+        }
+        return links.map { (cat, v) -> SatInfo(cat, v.first, v.second, fromCatalog = true) }.sortedBy { it.name.lowercase() }
+    }
+}
+
+/** CelesTrak groups the elements are downloaded in. */
+internal val TLE_GROUPS = listOf("amateur", "weather", "stations", "cubesat")
+
+/** Satellites shown in the pass list with their downlinks. */
+val SATELLITES: List<SatInfo> get() = SatCatalog.all
+
+/** The satellites shown at first: the active ones of the app's own. */
+val DEFAULT_CHOSEN_SATELLITES: Set<Int> get() = BUILT_IN_SATELLITES.filter { it.active }.map { it.catalog }.toSet()
 
 /**
  * Orbital elements: bundled in the app (assets/tle.txt), with the last download from CelesTrak
@@ -94,11 +162,17 @@ class SatelliteStore(private val ctx: Context, private val scope: CoroutineScope
         scope.launch(Dispatchers.IO) {
             try {
                 val sb = StringBuilder()
-                for (s in SATELLITES) {
-                    val text = get("https://celestrak.org/NORAD/elements/gp.php?CATNR=${s.catalog}&FORMAT=TLE") ?: continue
-                    if (Tle.parseAll(text).isNotEmpty()) sb.append(text.trim()).append('\n')
+                // the CelesTrak groups hold nearly all the satellites (4 requests); one that is
+                // in none of them is asked for by its number
+                val known = SATELLITES.map { it.catalog }.toSet()
+                for (group in TLE_GROUPS) {
+                    get("https://celestrak.org/NORAD/elements/gp.php?GROUP=$group&FORMAT=TLE")?.let { sb.append(it.trim()).append('\n') }
                 }
-                val fresh = Tle.parseAll(sb.toString())
+                val got = Tle.parseAll(sb.toString()).map { it.catalog }.toSet()
+                for (c in known - got) {
+                    get("https://celestrak.org/NORAD/elements/gp.php?CATNR=$c&FORMAT=TLE")?.let { if (Tle.parseAll(it).isNotEmpty()) sb.append(it.trim()).append('\n') }
+                }
+                val fresh = Tle.parseAll(sb.toString()).filter { it.catalog in known }
                 if (fresh.isNotEmpty()) {
                     // keep old elements for satellites the download did not return
                     val merged = _tles.value + fresh.associateBy { it.catalog }

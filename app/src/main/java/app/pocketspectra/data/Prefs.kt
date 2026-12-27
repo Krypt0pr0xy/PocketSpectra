@@ -355,6 +355,18 @@ class Prefs(context: Context) {
     var satMinEl: Int
         get() = p.getInt("satMinEl", 10)
         set(v) = p.edit().putInt("satMinEl", v).apply()
+    /** Satellites in the pass list (catalogue numbers); null: never chosen, the app's own active ones. */
+    var satChosen: Set<Int>?
+        get() = p.getString("satChosen", null)?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.toSet()
+        set(v) = p.edit().putString("satChosen", v?.sorted()?.joinToString(",")).apply()
+    /** Follow the Doppler shift during a satellite pass. */
+    var satDoppler: Boolean
+        get() = p.getBoolean("satDoppler", true)
+        set(v) = p.edit().putBoolean("satDoppler", v).apply()
+    /** The decoder the user chose for a downlink ("catalogue:frequency"), null: the one it is meant for. */
+    fun satDecoder(catalog: Int, freqHz: Long): String? = p.getString("satDecoder.$catalog.$freqHz", null)
+    fun setSatDecoder(catalog: Int, freqHz: Long, decoder: String?) =
+        p.edit().apply { if (decoder == null) remove("satDecoder.$catalog.$freqHz") else putString("satDecoder.$catalog.$freqHz", decoder) }.apply()
 
     /** Look up type, route and photo online (adsbdb.com; photos from the address its answer names): off until the user turns it on. */
     var adsbOnline: Boolean

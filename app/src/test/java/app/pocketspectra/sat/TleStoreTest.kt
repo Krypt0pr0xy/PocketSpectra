@@ -24,7 +24,10 @@ class TleStoreTest {
     }
 
     @Test fun withoutStoredFileTheBundledSetIsUsed() {
-        assertEquals(SATELLITES.map { it.catalog }.toSet(), mergeTles(bundled, null).keys)
+        val keys = mergeTles(bundled, null).keys
+        assertEquals(all.map { it.catalog }.toSet(), keys)
+        // the app's own satellites all have bundled elements (the catalogue's: SatCatalogTest)
+        assertTrue(BUILT_IN_SATELLITES.all { it.catalog in keys })
     }
 
     @Test fun satelliteMissingInTheStoredFileComesFromTheBundledSet() {

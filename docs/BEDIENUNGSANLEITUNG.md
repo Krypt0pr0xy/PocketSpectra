@@ -246,10 +246,13 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 
 **Satelliten:**
 - **Standort:** „Bestimmen“ übernimmt den letzten Standort, den das Handy kennt (ungefähr, es wird nicht neu gemessen), oder eintippen (Süden und Westen negativ: Taste ± neben dem Feld). Er bleibt auf dem Gerät. Ein eingetippter Standort bleibt, auch wenn das Handy einen anderen kennt (z. B. für eine Antenne auf dem Dach oder einen Stick über das Netz); erst „Bestimmen“ nimmt wieder den des Handys. Er gilt auch für Entfernungen bei ADS-B, AIS, APRS, Sonden und FT8.
-- **Überflüge:** Die App zeigt, wann ein Wettersatellit (Meteor-M2-3, Meteor-M2-4) oder die ISS über dir ist, mit Höhe über dem Horizont. Die NOAA-Satelliten 15, 18 und 19 sind seit 2025 abgeschaltet und stehen nur noch als abgeschaltet in der Liste.
+- **Überflüge:** Die App zeigt, wann ein Wettersatellit (Meteor-M2-3, Meteor-M2-4), die ISS oder ein gewählter Amateurfunksatellit über dir ist, mit Höhe über dem Horizont. Die NOAA-Satelliten 15, 18 und 19 sind seit 2025 abgeschaltet und stehen nur noch als abgeschaltet in der Liste.
 - **Empfang:**
   - mit „Empfang starten“ sofort, oder
   - am Überflug mit dem Knopf: Die App startet dann rechtzeitig und stoppt danach selbst.
+  - Ein Überflug antippen: unter „Sender“ die Frequenz wählen (die ISS hat SSTV, APRS und Sprechfunk), unter „Decoder“ einen anderen Decoder, falls der Satellit anders sendet (die Wahl bleibt je Sender). „Planen“ legt ein Auto-Recorder-Programm für diesen Überflug an, „Jetzt empfangen“ startet sofort. SSTV-Bilder und Pakete erscheinen in ihrem Decoder, darüber Satellit und Doppler.
+- **Satelliten wählen:** Liste der Amateurfunksatelliten mit Suche und Filter (Bilder, Pakete, Sprechfunk). Sie stammt aus der SatNOGS-Datenbank (CC BY-SA 4.0) und enthält nur Sender, die in den letzten Wochen gehört wurden. Telemetrie wird als Paket (Rufzeichen und Text bzw. Bytes) gezeigt; die Messwerte einzelner Satelliten rechnet die App nicht um.
+- **Doppler nachführen:** Ein Satellit bewegt sich mit bis zu 7 km/s; seine Frequenz verschiebt sich auf 145 MHz um bis zu ±3,5 kHz, auf 435 MHz um ±10 kHz. Ist der Schalter an (Standard), folgt der Empfänger jede Sekunde der berechneten Frequenz. Braucht Standort und aktuelle Bahndaten.
 - **Wetterbilder:** Meteor-Bilder (LRPT) kommen in die Galerie. NOAA-Bilder (APT) gibt es seit der Abschaltung von NOAA 15, 18 und 19 (2025) nur noch aus älteren Aufnahmen (WAV-Datei). Am besten klappt es bei Überflügen höher als 30° mit einer V-Dipol-Antenne im Freien.
 
 **AIS (Schiffe):** Schiffe auf den beiden AIS-Kanälen (161,975 / 162,025 MHz) mit Name, Typ, Flagge, Kurs, Geschwindigkeit und Ziel auf der Karte. Das funktioniert nur in der Nähe von Küsten, großen Seen oder Flüssen.

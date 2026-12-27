@@ -81,6 +81,7 @@ private val DATA get() = listOf(
     tr("Airlines: OpenFlights (Open Database License 1.0, opendatacommons.org/licenses/odbl/1-0)"),
     tr("Flugzeugtyp, Kennzeichen, Route: adsbdb.com; Fotos von der Adresse, die adsbdb.com nennt"),
     tr("Satelliten-Bahndaten: CelesTrak"),
+    tr("Amateurfunk-Satelliten und ihre Sender: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)"),
 )
 
 private data class Service(val host: String, val use: String, val contacted: String)
@@ -93,7 +94,7 @@ private val SERVICES get() = listOf(
     ),
     Service(
         "celestrak.org", tr("Satelliten-Bahndaten"),
-        tr("Beim Öffnen von Digital → Satelliten, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, und über „Abgleichen“. Übertragen werden die Katalognummern der sechs Satelliten."),
+        tr("Beim Öffnen von Digital → Satelliten, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, und über „Abgleichen“. Abgefragt werden die Satellitengruppen (Amateurfunk, Wetter, Stationen, Cubesats) und einzeln die Katalognummern bekannter Satelliten, die darin fehlen."),
     ),
     Service(
         "adsbdb.com", tr("Flugzeugtyp, Kennzeichen, Route"),

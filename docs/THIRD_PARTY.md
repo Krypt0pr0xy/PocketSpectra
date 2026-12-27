@@ -93,7 +93,8 @@ Die Quellbäume entsprechen dem Upstream-Stand der Tabelle, ohne diese Teile (Re
 ## Online-Dienste
 
 - **OpenStreetMap**-Kacheln (tile.openstreetmap.org) für die Karten (Flugzeuge, Schiffe, APRS, Sonden), nur während eine Karte geöffnet ist und Internet da ist, mit Cache auf dem Gerät und Quellenangabe. Unter Einstellungen → Karten lässt sich stattdessen ein eigener Kachelserver eintragen.
-- **CelesTrak** (celestrak.org) für aktuelle Satelliten-Bahndaten (TLE): beim Öffnen der Satellitenseite, wenn die gespeicherten älter als 12 Stunden sind, und über „Abgleichen“; nie beim App-Start. Gesendet werden die Katalognummern der sechs Satelliten. Eingebaute Bahndaten dienen als Offline-Rückfall.
+- **CelesTrak** (celestrak.org) für aktuelle Satelliten-Bahndaten (TLE): beim Öffnen der Satellitenseite, wenn die gespeicherten älter als 12 Stunden sind, und über „Abgleichen“; nie beim App-Start. Abgefragt werden die Gruppen amateur, weather, stations und cubesat, und einzeln die Katalognummern bekannter Satelliten, die darin fehlen. Eingebaute Bahndaten dienen als Offline-Rückfall.
+- **SatNOGS DB** (db.satnogs.org, Libre Space Foundation, CC BY-SA 4.0): Liste der Amateurfunksatelliten mit Frequenzen und Betriebsart, beim Bau der App eingebaut (`app/src/main/assets/satellites.tsv`, erstellt mit `scripts/make_satellites.py`); die App fragt SatNOGS selbst nie ab.
 - **download.mapsforge.org** für Offline-Straßenkarten, nur auf Wunsch des Nutzers.
 - **triq.org**: Die Signalanalyse (433 MHz) zeigt einen Link auf den Pulse-Viewer von rtl_433. Er öffnet sich nur, wenn du darauf tippst.
 - **adsbdb.com** für Flugzeugtyp, Kennzeichen, Route und Foto-Adresse (die Fotos lädt die App von der Adresse, die adsbdb.com nennt). Ausgeschaltet, bis du es auf der Flugseite einschaltest (Hinweis beim ersten Öffnen oder Schalter in der Radar-Ansicht). Dann werden die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs gesendet.

@@ -83,6 +83,9 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Abstimmhilfe
     - Satelliten
       - Standort · Überflüge
+      - Satelliten wählen (Suche · Art · Liste)
+      - Doppler nachführen
+      - Überflug: Sender · Decoder · Planen · Jetzt empfangen
       - Meteor LRPT
       - WAV dekodieren
     - AIS

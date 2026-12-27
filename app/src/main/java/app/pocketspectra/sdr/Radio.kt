@@ -9,6 +9,13 @@
  */
 package app.pocketspectra.sdr
 
+import app.pocketspectra.sat.Observer
+import app.pocketspectra.sat.SatCatalog
+import app.pocketspectra.sat.SatDecoder
+import app.pocketspectra.sat.SatInfo
+import app.pocketspectra.sat.SatLink
+import app.pocketspectra.sat.Sgp4
+import app.pocketspectra.sat.lookAngle
 import app.pocketspectra.data.BandPreset
 import app.pocketspectra.data.BAND_PRESETS
 import app.pocketspectra.ui.DigitalNav
@@ -592,6 +599,9 @@ object Radio : UsbConnector.Listener {
         fax = FaxRunner(app, scope, prefs.faxSlant)
         rtty = RttyRunner(scope)
         dcf77 = Dcf77Runner(scope)
+        // the amateur satellites of the catalogue (SatNOGS) beside the app's own
+        runCatching { SatCatalog.install(app.assets.open("satellites.tsv").bufferedReader().use { it.readText() }) }
+            .onFailure { AppLog.w("Satellitenkatalog nicht lesbar: ${it.message}") }
         satellites = SatelliteStore(app, scope)  // no download here: the satellite screen asks for it
         apt = AptRunner(app, scope)
         lrpt = LrptRunner(app, scope, apt) {
@@ -1622,6 +1632,7 @@ object Radio : UsbConnector.Listener {
 
     /** Stops reception (also cancels a running reconnect). */
     fun stop() {
+        stopSatTrack()
         // "Stopp" in the notification ends a factory calibration too (it would go on without the service)
         cancelFactoryCal()
         // a start that waits for the stick is called off too
@@ -2278,6 +2289,7 @@ object Radio : UsbConnector.Listener {
 
     /** Tunes the radio (stops a running scan). */
     fun tune(hz: Long) {
+        stopSatTrack()  // tuned by hand: a satellite pass is no longer followed
         if (scanner.running) scanner.stop()
         tuneInternal(hz)
     }
@@ -3774,6 +3786,7 @@ object Radio : UsbConnector.Listener {
      * multimon-ng each time would lose frames).
      */
     fun setAprsFreq(hz: Long) {
+        stopSatTrack()  // tuned by hand: a satellite pass is no longer followed
         _aprsFreq.value = hz
         prefs.aprsFreq = hz
         if (_function.value == Function.APRS) applyAprsTuning()
@@ -4728,6 +4741,7 @@ object Radio : UsbConnector.Listener {
 
     /** SSTV frequency and mode (NFM on VHF/UHF e.g. ISS, USB on shortwave). */
     fun setSstv(freq: Long, demod: Demod) {
+        stopSatTrack()  // tuned by hand: a satellite pass is no longer followed
         _sstvFreq.value = freq
         _sstvDemod.value = demod
         prefs.sstvFreq = freq
@@ -4974,6 +4988,102 @@ object Radio : UsbConnector.Listener {
         RadioService.refresh(app)
     }
 
+    // ------------------------------------------------------------------ satellites: any decoder, Doppler followed
+
+    /** A satellite reception the Doppler shift is followed for: the downlink and the shift now. */
+    data class SatTrack(val name: String, val catalog: Int, val freqHz: Long, val decoder: SatDecoder, val dopplerHz: Int, val until: Long?)
+
+    private val _satTrack = MutableStateFlow<SatTrack?>(null)
+    /** The satellite being received with its Doppler shift (null: none, or not followed). */
+    val satTrack: StateFlow<SatTrack?> = _satTrack
+    private var satTrackJob: Job? = null
+    private var satStopJob: Job? = null
+
+    /** The decoder the user chose for [link] of [sat], else the one it is meant for. */
+    fun satDecoder(sat: SatInfo, link: SatLink): SatDecoder =
+        SatDecoder.byName(prefs.satDecoder(sat.catalog, link.freqHz)) ?: link.decoder
+
+    /** Function a satellite decoder runs as. */
+    internal fun satFunction(d: SatDecoder): Function = when (d) {
+        SatDecoder.APT -> Function.WXSAT
+        SatDecoder.LRPT -> Function.LRPT
+        SatDecoder.SSTV -> Function.SSTV
+        SatDecoder.PACKET_1200, SatDecoder.PACKET_9600 -> Function.APRS
+        SatDecoder.FM -> Function.RADIO
+    }
+
+    /**
+     * Receives [link] of [sat] with [decoder]: tunes and starts it, follows the Doppler shift from
+     * the stored orbital elements and the location (when on and the decoder needs it), and with
+     * [until] stops after the pass. Returns the function started.
+     */
+    fun startSatellite(
+        sat: SatInfo, link: SatLink,
+        decoder: SatDecoder = satDecoder(sat, link), until: Long? = null, northbound: Boolean = false,
+    ): Function {
+        if (passOver(until)) return _function.value
+        stopSatTrack()
+        val f = link.freqHz
+        when (decoder) {
+            SatDecoder.APT -> startWx(f, sat.name, northbound, until)
+            SatDecoder.LRPT -> startLrpt(f, sat.name, until)
+            SatDecoder.SSTV -> { setSstv(f, Demod.NFM); startSstv() }
+            SatDecoder.PACKET_1200, SatDecoder.PACKET_9600 -> {
+                val baud = if (decoder == SatDecoder.PACKET_9600) 9600 else 1200
+                _aprsBaud.value = baud  // not stored: the APRS screen keeps the user's own speed
+                _aprsFreq.value = f
+                startAprs()
+            }
+            SatDecoder.FM -> applyPreset(f, Demod.NFM, 5_000, 12_500)
+        }
+        val fn = satFunction(decoder)
+        if (_function.value != fn) return _function.value  // no stick: nothing to follow
+        // APT and LRPT stop by themselves; the others here
+        if (until != null && decoder != SatDecoder.APT && decoder != SatDecoder.LRPT) {
+            satStopJob = scope.launch {
+                delay((until - System.currentTimeMillis()).coerceAtLeast(0))
+                withContext(Dispatchers.Main) { if (_function.value == fn) stop() }
+            }
+        }
+        val tle = satellites.tles.value[sat.catalog]
+        val loc = lastLocation()
+        if (prefs.satDoppler && decoder.followsDoppler && tle != null && loc != null) {
+            val sgp = Sgp4(tle)
+            val obs = Observer(loc.first, loc.second)
+            satTrackJob = scope.launch {
+                var applied = Long.MIN_VALUE
+                while (isActive) {
+                    val now = System.currentTimeMillis()
+                    if (until != null && now > until) break
+                    val shift = dopplerAt(sgp, obs, now, f)
+                    val ok = withContext(Dispatchers.Main) {
+                        if (_function.value != fn) return@withContext false
+                        // the receiver only, not the decoder's stored frequency: retuned by the NCO,
+                        // a step under 50 Hz is left out
+                        if (kotlin.math.abs(shift - applied) >= DOPPLER_STEP_HZ) { Engine.analogTune(f + shift); applied = shift }
+                        _satTrack.value = SatTrack(sat.name, sat.catalog, f, decoder, shift.toInt(), until)
+                        true
+                    }
+                    if (!ok) break
+                    delay(DOPPLER_PERIOD_MS)
+                }
+                withContext(Dispatchers.Main) { _satTrack.value = null }
+            }
+        }
+        return fn
+    }
+
+    /** Ends the Doppler following and the stop at the end of the pass (a new start or Stopp). */
+    internal fun stopSatTrack() {
+        satTrackJob?.cancel(); satTrackJob = null
+        satStopJob?.cancel(); satStopJob = null
+        _satTrack.value = null
+    }
+
+    /** Doppler shift (Hz, rounded) of a downlink at [freqHz] at [millis]. */
+    internal fun dopplerAt(sgp: Sgp4, obs: Observer, millis: Long, freqHz: Long): Long =
+        Math.round(lookAngle(sgp, obs, millis).doppler(freqHz))
+
     // ------------------------------------------------------------------ AIS (ships)
 
     /** Both AIS channels at once (engine mode AIS, 288 kS/s around 161.95 MHz). */
@@ -5019,6 +5129,8 @@ object Radio : UsbConnector.Listener {
         RadioService.refresh(app)
     }
 
+    private const val DOPPLER_STEP_HZ = 50L         // a satellite's shift is applied in steps of this at least
+    private const val DOPPLER_PERIOD_MS = 1000L     // and looked at this often (at 437 MHz it moves up to about 100 Hz/s)
     private const val AIS_CENTER_HZ = 161_950_000L  // channels A/B at +25/+75 kHz (see ais_rx.h)
     const val WMBUS_CHANNEL_HZ = 868_950_000L  // modes T1 and C1, meter to other device (see wmbus.h)
     private const val WMBUS_OFFSET_HZ = 250_000L    // the channel above the stick centre (WmbusRx::kOffsetHz)
