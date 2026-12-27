@@ -81,6 +81,7 @@ private val DATA get() = listOf(
     tr("Airlines: OpenFlights (Open Database License 1.0, opendatacommons.org/licenses/odbl/1-0)"),
     tr("Flugzeugtyp, Kennzeichen, Route: adsbdb.com; Fotos von der Adresse, die adsbdb.com nennt"),
     tr("Satelliten-Bahndaten: CelesTrak"),
+    tr("Amateurfunk-Bandplan: Bandplan DL von Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me"),
     tr("Amateurfunk-Satelliten und ihre Sender: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)"),
 )
 

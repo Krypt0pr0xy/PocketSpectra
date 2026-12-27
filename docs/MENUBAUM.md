@@ -18,6 +18,7 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Spektrum / Fokus
       - Störung markieren
       - Bandplan-Leiste
+      - Ebenen (Amateurfunk DL · CB · PMR446 · Freenet · LPD · Seefunk)
     - Modulation
       - WFM · NFM · AM · AM-Sync
       - USB · LSB · CW · DSB
@@ -160,6 +161,8 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Kachelserver
     - Gespeicherte Daten
       - DAB+-Liste löschen
+    - Ebenen im Spektrum
+      - Amateurfunk DL · CB · PMR446 · Freenet · LPD · Seefunk
     - Darstellung
       - Theme · Hell / Dunkel
     - Sprache

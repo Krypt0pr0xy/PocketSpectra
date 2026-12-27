@@ -32,7 +32,7 @@ zh SSTV 活动、APRS 和语音
 en The pass has already begun: “Receive now” starts it.
 es El paso ya ha comenzado: «Recibir ahora» lo inicia.
 fr Le passage a déjà commencé : « Recevoir maintenant » le lance.
-pt A passagem já começou: “Receber agora” inicia-a.
+pt A passagem já começou: “Receber agora” a inicia.
 zh 过境已经开始：“立即接收”可开始接收。
 #1893
 en Scheduled: {0}, start {1} (auto recorder)
@@ -50,7 +50,7 @@ zh %s · 已跟踪多普勒 %+.1f kHz
 en When which satellite is above you. Weather pictures on 137 MHz, amateur radio on 145 and 435 MHz; best with an antenna for the sky (V dipole, QFH, turnstile) outdoors.
 es Cuándo pasa cada satélite sobre ti. Imágenes meteorológicas en 137 MHz, radioaficionados en 145 y 435 MHz; mejor con una antena para el cielo (dipolo en V, QFH, turnstile) al aire libre.
 fr Quand chaque satellite passe au-dessus de vous. Images météo sur 137 MHz, radioamateur sur 145 et 435 MHz ; idéalement avec une antenne pour le ciel (dipôle en V, QFH, turnstile) en extérieur.
-pt Quando cada satélite passa por cima de si. Imagens meteorológicas em 137 MHz, radioamador em 145 e 435 MHz; melhor com uma antena para o céu (dipolo em V, QFH, turnstile) ao ar livre.
+pt Quando cada satélite passa sobre você. Imagens meteorológicas em 137 MHz, radioamador em 145 e 435 MHz; melhor com uma antena para o céu (dipolo em V, QFH, turnstile) ao ar livre.
 zh 哪颗卫星何时经过你的上空。气象图片在 137 MHz，业余无线电在 145 和 435 MHz；最好在户外使用对天天线（V 形偶极子、QFH、十字天线）。
 #1896 =
 #1897
@@ -75,7 +75,7 @@ zh 跟踪多普勒：频率跟随卫星（需要位置和轨道数据）
 en Decoder
 es Decodificador
 fr Décodeur
-pt Descodificador
+pt Decodificador
 zh 解码器
 #1901
 en Schedule
@@ -111,7 +111,7 @@ zh 业余无线电卫星：SatNOGS（CC BY-SA 4.0），仅包括最近收听到�
 en Amateur radio satellites and their transmitters: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
 es Satélites de radioaficionados y sus transmisores: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
 fr Satellites radioamateurs et leurs émetteurs : SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
-pt Satélites de radioamador e os seus transmissores: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
+pt Satélites de radioamador e seus transmissores: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
 zh 业余无线电卫星及其发射机：SatNOGS DB，Libre Space Foundation（CC BY-SA 4.0，creativecommons.org/licenses/by-sa/4.0）
 #1907
 en When Digital → Satellites is opened and the stored orbital data are older than 12 hours, and on “Update”. Requested are the satellite groups (amateur radio, weather, stations, cubesats) and, one by one, the catalogue numbers of known satellites missing from them.

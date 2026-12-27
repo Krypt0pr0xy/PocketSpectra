@@ -337,6 +337,157 @@ es Longitud para cable; aquí el factor de velocidad del cable sustituye al de l
 fr Longueur pour câble ; ici le coefficient de vélocité du câble remplace celui de l’antenne.
 pt Comprimento para cabo; aqui o fator de velocidade do cabo substitui o da antena.
 zh 电缆长度；此处用电缆的速度因子代替天线的缩短系数。
+@ CW
+@ Schmalband · Digimodes
+en Narrow band · digimodes
+es Banda estrecha · modos digitales
+fr Bande étroite · modes numériques
+pt Banda estreita · modos digitais
+zh 窄带 · 数字模式
+@ Digimodes · automatische Stationen
+en Digimodes · automatic stations
+es Modos digitales · estaciones automáticas
+fr Modes numériques · stations automatiques
+pt Modos digitais · estações automáticas
+zh 数字模式 · 自动电台
+@ Alle Modes · Phonie (SSB)
+en All modes · phone (SSB)
+es Todos los modos · fonía (SSB)
+fr Tous modes · phonie (BLU)
+pt Todos os modos · fonia (SSB)
+zh 所有模式 · 话音（SSB）
+@ All Mode inkl. FM
+en All mode incl. FM
+es Todos los modos incl. FM
+fr Tous modes, FM comprise
+pt Todos os modos incl. FM
+zh 所有模式（含 FM）
+@ FM Simplex
+en FM simplex
+es FM símplex
+fr FM simplex
+pt FM simplex
+zh FM 单工
+@ Relais · kein Simplex
+en Repeaters · no simplex
+es Repetidores · sin símplex
+fr Relais · pas de simplex
+pt Repetidores · sem simplex
+zh 中继 · 无单工
+@ Daten · keine Sprache
+en Data · no voice
+es Datos · sin voz
+fr Données · pas de phonie
+pt Dados · sem voz
+zh 数据 · 无话音
+@ Sonstige Nutzung
+en Other use
+es Otros usos
+fr Autre usage
+pt Outra utilização
+zh 其他用途
+@ Schutzband
+en Guard band
+es Banda de guarda
+fr Bande de garde
+pt Banda de guarda
+zh 保护频带
+@ Baken · nicht senden
+en Beacons · do not transmit
+es Balizas · no transmitir
+fr Balises · ne pas émettre
+pt Balizas · não transmitir
+zh 信标 · 请勿发射
+@ Satellit · kein Erdfunk
+en Satellite · no terrestrial use
+es Satélite · sin uso terrestre
+fr Satellite · pas de trafic terrestre
+pt Satélite · sem uso terrestre
+zh 卫星 · 禁止地面通信
+@ Amateurfunk-Bandplan DL
+en Amateur radio band plan (Germany)
+es Plan de bandas de radioaficionado (Alemania)
+fr Plan de bandes radioamateur (Allemagne)
+pt Plano de bandas de radioamador (Alemanha)
+zh 业余无线电频段规划（德国）
+@ Teilbänder und Anruffrequenzen von 160 m bis 23 cm (IARU Region 1, AFuV). Daten: Bandplan DL von DM6AX (MIT)
+en Sub-bands and calling frequencies from 160 m to 23 cm (IARU Region 1, AFuV). Data: Bandplan DL by DM6AX (MIT)
+es Subbandas y frecuencias de llamada de 160 m a 23 cm (IARU Región 1, AFuV). Datos: Bandplan DL de DM6AX (MIT)
+fr Sous-bandes et fréquences d’appel de 160 m à 23 cm (IARU Région 1, AFuV). Données : Bandplan DL de DM6AX (MIT)
+pt Sub-bandas e frequências de chamada de 160 m a 23 cm (IARU Região 1, AFuV). Dados: Bandplan DL de DM6AX (MIT)
+zh 160 m 至 23 cm 的子频段和呼叫频率（IARU 第一区，AFuV）。数据：DM6AX 的 Bandplan DL（MIT）
+@ CB-Funk-Kanäle
+en CB radio channels
+es Canales de CB
+fr Canaux CB
+pt Canais de CB
+zh CB 频道
+@ Kanäle 1–80 nach deutscher Zuteilung (26,565–27,405 MHz)
+en Channels 1–80 as allocated in Germany (26.565–27.405 MHz)
+es Canales 1–80 según la asignación alemana (26,565–27,405 MHz)
+fr Canaux 1–80 selon l’attribution allemande (26,565–27,405 MHz)
+pt Canais 1–80 segundo a atribuição alemã (26,565–27,405 MHz)
+zh 德国分配的 1–80 频道（26.565–27.405 MHz）
+@ PMR446-Kanäle
+en PMR446 channels
+es Canales PMR446
+fr Canaux PMR446
+pt Canais PMR446
+zh PMR446 频道
+@ Kanäle 1–16 (446,00625–446,19375 MHz)
+en Channels 1–16 (446.00625–446.19375 MHz)
+es Canales 1–16 (446,00625–446,19375 MHz)
+fr Canaux 1–16 (446,00625–446,19375 MHz)
+pt Canais 1–16 (446,00625–446,19375 MHz)
+zh 1–16 频道（446.00625–446.19375 MHz）
+@ Freenet-Kanäle
+en Freenet channels
+es Canales Freenet
+fr Canaux Freenet
+pt Canais Freenet
+zh Freenet 频道
+@ Kanäle 1–6 (149,025–149,0875 MHz)
+en Channels 1–6 (149.025–149.0875 MHz)
+es Canales 1–6 (149,025–149,0875 MHz)
+fr Canaux 1–6 (149,025–149,0875 MHz)
+pt Canais 1–6 (149,025–149,0875 MHz)
+zh 1–6 频道（149.025–149.0875 MHz）
+@ LPD-Kanäle (433 MHz)
+en LPD channels (433 MHz)
+es Canales LPD (433 MHz)
+fr Canaux LPD (433 MHz)
+pt Canais LPD (433 MHz)
+zh LPD 频道（433 MHz）
+@ Kanäle 1–69 (433,075–434,775 MHz)
+en Channels 1–69 (433.075–434.775 MHz)
+es Canales 1–69 (433,075–434,775 MHz)
+fr Canaux 1–69 (433,075–434,775 MHz)
+pt Canais 1–69 (433,075–434,775 MHz)
+zh 1–69 频道（433.075–434.775 MHz）
+@ Seefunk-Kanäle
+en Marine channels
+es Canales marítimos
+fr Canaux marine
+pt Canais marítimos
+zh 海事频道
+@ UKW-Kanäle mit der Frequenz, die man hört (Küstenfunk bei Duplex), AIS
+en VHF channels at the frequency you hear (coast station for duplex), AIS
+es Canales VHF en la frecuencia que se oye (estación costera en dúplex), AIS
+fr Canaux VHF à la fréquence entendue (station côtière en duplex), AIS
+pt Canais VHF na frequência que se ouve (estação costeira em duplex), AIS
+zh VHF 频道按收听到的频率标注（双工时为岸台频率），AIS
+@ K16 Not- und Anruf
+en Ch16 distress and calling
+es C16 socorro y llamada
+fr C16 détresse et appel
+pt C16 socorro e chamada
+zh 16 频道 遇险和呼叫
+@ K70 DSC (digitaler Selektivruf)
+en Ch70 DSC (digital selective calling)
+es C70 LSD (llamada selectiva digital)
+fr C70 ASN (appel sélectif numérique)
+pt C70 DSC (chamada seletiva digital)
+zh 70 频道 DSC（数字选择性呼叫）
 @ Rundfunk
 en Broadcast
 es Radiodifusión
@@ -846,6 +997,534 @@ es Comunicación por satélite, necesita antena de parche + LNA
 fr Communication par satellite, nécessite une antenne patch + LNA
 pt Comunicação por satélite, precisa de antena patch + LNA
 zh 卫星通信，需要贴片天线 + LNA
+@ Schmalband
+en Narrow band
+es Banda estrecha
+fr Bande étroite
+pt Banda estreita
+zh 窄带
+@ Digimodes
+en Digimodes
+es Modos digitales
+fr Modes numériques
+pt Modos digitais
+zh 数字模式
+@ Alle Modes · SSB
+en All modes · SSB
+es Todos los modos · SSB
+fr Tous modes · BLU
+pt Todos os modos · SSB
+zh 所有模式 · SSB
+@ CW · DX-Vorrang
+en CW · DX priority
+es CW · prioridad DX
+fr CW · priorité DX
+pt CW · prioridade DX
+zh CW · DX 优先
+@ CW · Contest bevorzugt
+en CW · contest preferred
+es CW · preferente para concursos
+fr CW · contest de préférence
+pt CW · preferencial para concursos
+zh CW · 优先比赛
+@ Digimodes (200 Hz)
+en Digimodes (200 Hz)
+es Modos digitales (200 Hz)
+fr Modes numériques (200 Hz)
+pt Modos digitais (200 Hz)
+zh 数字模式（200 Hz）
+@ Digimodes · automatisch
+en Digimodes · automatic
+es Modos digitales · automáticos
+fr Modes numériques · automatiques
+pt Modos digitais · automáticos
+zh 数字模式 · 自动
+@ Alle Modes · auch Digimodes
+en All modes · also digimodes
+es Todos los modos · también digitales
+fr Tous modes · aussi numériques
+pt Todos os modos · também digitais
+zh 所有模式 · 也含数字模式
+@ SSB · DX-Vorrang
+en SSB · DX priority
+es SSB · prioridad DX
+fr BLU · priorité DX
+pt SSB · prioridade DX
+zh SSB · DX 优先
+@ CW · Schmalband
+en CW · narrow band
+es CW · banda estrecha
+fr CW · bande étroite
+pt CW · banda estreita
+zh CW · 窄带
+@ Alle Modes · USB
+en All modes · USB
+es Todos los modos · USB
+fr Tous modes · BLU sup.
+pt Todos os modos · USB
+zh 所有模式 · USB
+@ Weak Signal (20 Hz)
+@ Alle Modes · bevorzugt Digimodes
+en All modes · digimodes preferred
+es Todos los modos · preferentemente digitales
+fr Tous modes · numériques de préférence
+pt Todos os modos · preferencialmente digitais
+zh 所有模式 · 优先数字模式
+@ IBP-Baken
+en IBP beacons
+es Balizas IBP
+fr Balises IBP
+pt Balizas IBP
+zh IBP 信标
+@ Alle Modes
+en All modes
+es Todos los modos
+fr Tous modes
+pt Todos os modos
+zh 所有模式
+@ IBP- und Dauerbaken
+en IBP and permanent beacons
+es Balizas IBP y permanentes
+fr Balises IBP et permanentes
+pt Balizas IBP e permanentes
+zh IBP 和常设信标
+@ Bakenbereich (alle Modes)
+en Beacon range (all modes)
+es Zona de balizas (todos los modos)
+fr Zone des balises (tous modes)
+pt Zona de balizas (todos os modos)
+zh 信标区（所有模式）
+@ Alle Modes · auch AM/FM
+en All modes · also AM/FM
+es Todos los modos · también AM/FM
+fr Tous modes · aussi AM/FM
+pt Todos os modos · também AM/FM
+zh 所有模式 · 也含 AM/FM
+@ FM Simplex · 10-kHz-Raster
+en FM simplex · 10 kHz raster
+es FM símplex · canalización de 10 kHz
+fr FM simplex · pas de 10 kHz
+pt FM simplex · canalização de 10 kHz
+zh FM 单工 · 10 kHz 间隔
+@ Schutzkanal
+en Guard channel
+es Canal de guarda
+fr Canal de garde
+pt Canal de guarda
+zh 保护信道
+@ Relais-Eingaben RH1–RH8
+en Repeater inputs RH1–RH8
+es Entradas de repetidores RH1–RH8
+fr Entrées de relais RH1–RH8
+pt Entradas de repetidores RH1–RH8
+zh 中继输入 RH1–RH8
+@ FM-Anrufkanal
+en FM calling channel
+es Canal de llamada FM
+fr Canal d’appel FM
+pt Canal de chamada FM
+zh FM 呼叫信道
+@ Simplex-Papagei 29,610
+en Simplex parrot 29.610
+es Loro símplex 29,610
+fr Perroquet simplex 29,610
+pt Papagaio simplex 29,610
+zh 单工复读机 29.610
+@ Relais-Ausgaben RH1–RH8
+en Repeater outputs RH1–RH8
+es Salidas de repetidores RH1–RH8
+fr Sorties de relais RH1–RH8
+pt Saídas de repetidores RH1–RH8
+zh 中继输出 RH1–RH8
+@ Synchron-Baken
+en Synchronised beacons
+es Balizas sincronizadas
+fr Balises synchronisées
+pt Balizas sincronizadas
+zh 同步信标
+@ CW exklusiv
+en CW exclusive
+es Solo CW
+fr CW exclusivement
+pt Apenas CW
+zh 仅 CW
+@ SSB/CW · Interkontinental
+en SSB/CW · intercontinental
+es SSB/CW · intercontinental
+fr BLU/CW · intercontinental
+pt SSB/CW · intercontinental
+zh SSB/CW · 洲际
+@ SSB/CW · International
+en SSB/CW · international
+es SSB/CW · internacional
+fr BLU/CW · international
+pt SSB/CW · internacional
+zh SSB/CW · 国际
+@ SSB/CW · allgemein
+en SSB/CW · general
+es SSB/CW · general
+fr BLU/CW · général
+pt SSB/CW · geral
+zh SSB/CW · 一般
+@ MGM · Digimodes
+en MGM · digimodes
+es MGM · modos digitales
+fr MGM · modes numériques
+pt MGM · modos digitais
+zh MGM · 数字模式
+@ Baken exklusiv
+en Beacons exclusive
+es Solo balizas
+fr Balises exclusivement
+pt Apenas balizas
+zh 仅信标
+@ All Mode · Digital
+en All mode · digital
+es Todos los modos · digital
+fr Tous modes · numérique
+pt Todos os modos · digital
+zh 所有模式 · 数字
+@ Relais-Ausgaben
+en Repeater outputs
+es Salidas de repetidores
+fr Sorties de relais
+pt Saídas de repetidores
+zh 中继输出
+@ Breitband-Experimente
+en Wideband experiments
+es Experimentos de banda ancha
+fr Expériences large bande
+pt Experiências de banda larga
+zh 宽带实验
+@ Relais-Eingaben
+en Repeater inputs
+es Entradas de repetidores
+fr Entrées de relais
+pt Entradas de repetidores
+zh 中继输入
+@ FM/DV Simplex
+en FM/DV simplex
+es FM/DV símplex
+fr FM/DV simplex
+pt FM/DV simplex
+zh FM/DV 单工
+@ All Mode
+en All mode
+es Todos los modos
+fr Tous modes
+pt Todos os modos
+zh 所有模式
+@ Satelliten-Downlinks
+en Satellite downlinks
+es Enlaces descendentes de satélites
+fr Liaisons descendantes satellites
+pt Enlaces de descida de satélites
+zh 卫星下行
+@ CW & MGM · EME
+en CW & MGM · EME
+es CW y MGM · EME
+fr CW et MGM · EME
+pt CW e MGM · EME
+zh CW 和 MGM · EME
+@ SSB · CW · MGM
+en SSB · CW · MGM
+es SSB · CW · MGM
+fr BLU · CW · MGM
+pt SSB · CW · MGM
+zh SSB · CW · MGM
+@ Experimentelle MGM-Baken
+en Experimental MGM beacons
+es Balizas MGM experimentales
+fr Balises MGM expérimentales
+pt Balizas MGM experimentais
+zh 实验性 MGM 信标
+@ All Mode · nur Simplex
+en All mode · simplex only
+es Todos los modos · solo símplex
+fr Tous modes · simplex uniquement
+pt Todos os modos · apenas simplex
+zh 所有模式 · 仅单工
+@ Digitale Kommunikation
+en Digital communication
+es Comunicación digital
+fr Communication numérique
+pt Comunicação digital
+zh 数字通信
+@ Raumfahrt · ISS-Uplink
+en Space · ISS uplink
+es Espacio · enlace ascendente ISS
+fr Espace · liaison montante ISS
+pt Espaço · enlace de subida ISS
+zh 航天 · ISS 上行
+@ Raumfahrt · ISS-Downlink
+en Space · ISS downlink
+es Espacio · enlace descendente ISS
+fr Espace · liaison descendante ISS
+pt Espaço · enlace de descida ISS
+zh 航天 · ISS 下行
+@ Satelliten exklusiv
+en Satellites exclusive
+es Solo satélites
+fr Satellites exclusivement
+pt Apenas satélites
+zh 仅卫星
+@ Relais-Eingaben (7,6 MHz) · Packet · Links
+en Repeater inputs (7.6 MHz) · packet · links
+es Entradas de repetidores (7,6 MHz) · packet · enlaces
+fr Entrées de relais (7,6 MHz) · packet · liaisons
+pt Entradas de repetidores (7,6 MHz) · packet · enlaces
+zh 中继输入（7.6 MHz）· 分组 · 链路
+@ Schmalband · CW bevorzugt
+en Narrow band · CW preferred
+es Banda estrecha · preferente CW
+fr Bande étroite · CW de préférence
+pt Banda estreita · preferencialmente CW
+zh 窄带 · 优先 CW
+@ Schmalband · SSB · FT8
+en Narrow band · SSB · FT8
+es Banda estrecha · SSB · FT8
+fr Bande étroite · BLU · FT8
+pt Banda estreita · SSB · FT8
+zh 窄带 · SSB · FT8
+@ APRS · Transponder
+en APRS · transponder
+es APRS · transpondedor
+fr APRS · transpondeur
+pt APRS · transponder
+zh APRS · 转发器
+@ Relais-Eingaben (2 MHz)
+en Repeater inputs (2 MHz)
+es Entradas de repetidores (2 MHz)
+fr Entrées de relais (2 MHz)
+pt Entradas de repetidores (2 MHz)
+zh 中继输入（2 MHz）
+@ Relais-Eingaben (1,6 MHz)
+en Repeater inputs (1.6 MHz)
+es Entradas de repetidores (1,6 MHz)
+fr Entrées de relais (1,6 MHz)
+pt Entradas de repetidores (1,6 MHz)
+zh 中继输入（1.6 MHz）
+@ Digital · LoRa · Experimente
+en Digital · LoRa · experiments
+es Digital · LoRa · experimentos
+fr Numérique · LoRa · expériences
+pt Digital · LoRa · experiências
+zh 数字 · LoRa · 实验
+@ All Mode · DATV/Digital
+en All mode · DATV/digital
+es Todos los modos · DATV/digital
+fr Tous modes · DATV/numérique
+pt Todos os modos · DATV/digital
+zh 所有模式 · DATV/数字
+@ Relais-Ausgaben (1,6/2 MHz)
+en Repeater outputs (1.6/2 MHz)
+es Salidas de repetidores (1,6/2 MHz)
+fr Sorties de relais (1,6/2 MHz)
+pt Saídas de repetidores (1,6/2 MHz)
+zh 中继输出（1.6/2 MHz）
+@ Digitale Kommunikation · Packet
+en Digital communication · packet
+es Comunicación digital · packet
+fr Communication numérique · packet
+pt Comunicação digital · packet
+zh 数字通信 · 分组
+@ Relais-Ausgaben (−7,6 MHz)
+en Repeater outputs (−7.6 MHz)
+es Salidas de repetidores (−7,6 MHz)
+fr Sorties de relais (−7,6 MHz)
+pt Saídas de repetidores (−7,6 MHz)
+zh 中继输出（−7.6 MHz）
+@ Digital-Links · Funkruf
+en Digital links · paging
+es Enlaces digitales · radiobúsqueda
+fr Liaisons numériques · radiomessagerie
+pt Enlaces digitais · radiochamada
+zh 数字链路 · 寻呼
+@ Digitale Kommunikation · Reserve Schmalband
+en Digital communication · narrow band reserve
+es Comunicación digital · reserva de banda estrecha
+fr Communication numérique · réserve bande étroite
+pt Comunicação digital · reserva de banda estreita
+zh 数字通信 · 窄带预留
+@ Relais-Ausgaben RS1–RS28 · Digital
+en Repeater outputs RS1–RS28 · digital
+es Salidas de repetidores RS1–RS28 · digital
+fr Sorties de relais RS1–RS28 · numérique
+pt Saídas de repetidores RS1–RS28 · digital
+zh 中继输出 RS1–RS28 · 数字
+@ ATV · Digital-ATV
+en ATV · digital ATV
+es ATV · ATV digital
+fr ATV · ATV numérique
+pt ATV · ATV digital
+zh ATV · 数字 ATV
+@ Relais-Eingaben RS1–RS28 · Digital
+en Repeater inputs RS1–RS28 · digital
+es Entradas de repetidores RS1–RS28 · digital
+fr Entrées de relais RS1–RS28 · numérique
+pt Entradas de repetidores RS1–RS28 · digital
+zh 中继输入 RS1–RS28 · 数字
+@ FM/DV-Relais-Eingaben RM0–RM19
+en FM/DV repeater inputs RM0–RM19
+es Entradas de repetidores FM/DV RM0–RM19
+fr Entrées de relais FM/DV RM0–RM19
+pt Entradas de repetidores FM/DV RM0–RM19
+zh FM/DV 中继输入 RM0–RM19
+@ All Modes · DATV-Relais-Eingaben
+en All modes · DATV repeater inputs
+es Todos los modos · entradas de repetidores DATV
+fr Tous modes · entrées de relais DATV
+pt Todos os modos · entradas de repetidores DATV
+zh 所有模式 · DATV 中继输入
+@ CW · MGM · EME
+en CW · MGM · EME
+es CW · MGM · EME
+fr CW · MGM · EME
+pt CW · MGM · EME
+zh CW · MGM · EME
+@ FM/DV-Relais-Ausgaben RM0–RM19
+en FM/DV repeater outputs RM0–RM19
+es Salidas de repetidores FM/DV RM0–RM19
+fr Sorties de relais FM/DV RM0–RM19
+pt Saídas de repetidores FM/DV RM0–RM19
+zh FM/DV 中继输出 RM0–RM19
+@ FM/DV Simplex SM20–SM39
+en FM/DV simplex SM20–SM39
+es FM/DV símplex SM20–SM39
+fr FM/DV simplex SM20–SM39
+pt FM/DV simplex SM20–SM39
+zh FM/DV 单工 SM20–SM39
+@ All Mode · 25-kHz-Kanäle
+en All mode · 25 kHz channels
+es Todos los modos · canales de 25 kHz
+fr Tous modes · canaux de 25 kHz
+pt Todos os modos · canais de 25 kHz
+zh 所有模式 · 25 kHz 信道
+@ Highspeed-Daten · 5 × 150 kHz
+en High-speed data · 5 × 150 kHz
+es Datos de alta velocidad · 5 × 150 kHz
+fr Données haut débit · 5 × 150 kHz
+pt Dados de alta velocidade · 5 × 150 kHz
+zh 高速数据 · 5 × 150 kHz
+@ FM/DV · 8 Kanäle
+en FM/DV · 8 channels
+es FM/DV · 8 canales
+fr FM/DV · 8 canaux
+pt FM/DV · 8 canais
+zh FM/DV · 8 个信道
+@ CW QRP
+@ FT8
+@ CW QRS
+@ Digital Voice
+@ SSB QRP
+@ Notfunk DL
+en Emergency DL
+es Emergencias DL
+fr Urgence DL
+pt Emergência DL
+zh 德国应急通信
+@ SSTV/Bild
+en SSTV/image
+es SSTV/imagen
+fr SSTV/image
+pt SSTV/imagem
+zh SSTV/图像
+@ Notfunk R1
+en Emergency R1
+es Emergencias R1
+fr Urgence R1
+pt Emergência R1
+zh 第一区应急通信
+@ Notfunk
+en Emergency
+es Emergencias
+fr Urgence
+pt Emergência
+zh 应急通信
+@ IBP-Bake
+en IBP beacon
+es Baliza IBP
+fr Balise IBP
+pt Baliza IBP
+zh IBP 信标
+@ DXpeditionen ±5
+en DXpeditions ±5
+es DXpediciones ±5
+fr DXpéditions ±5
+pt DXpedições ±5
+zh DX 远征 ±5
+@ Notfunk (global)
+en Emergency (global)
+es Emergencias (global)
+fr Urgence (mondial)
+pt Emergência (global)
+zh 应急通信（全球）
+@ FM-Anruf
+en FM calling
+es Llamada FM
+fr Appel FM
+pt Chamada FM
+zh FM 呼叫
+@ CW-Zentrum
+en CW centre
+es Centro CW
+fr Centre CW
+pt Centro CW
+zh CW 中心
+@ CW DX
+@ DX-Anruf, nicht innerhalb EU
+en DX calling, not within the EU
+es Llamada DX, no dentro de la UE
+fr Appel DX, pas à l’intérieur de l’UE
+pt Chamada DX, não dentro da UE
+zh DX 呼叫，不用于欧盟内部
+@ SSB-Anruf
+en SSB calling
+es Llamada SSB
+fr Appel BLU
+pt Chamada SSB
+zh SSB 呼叫
+@ DV-Anruf
+en DV calling
+es Llamada DV
+fr Appel DV
+pt Chamada DV
+zh DV 呼叫
+@ CW-Anruf
+en CW calling
+es Llamada CW
+fr Appel CW
+pt Chamada CW
+zh CW 呼叫
+@ Notfunk USB (DL)
+en Emergency USB (DL)
+es Emergencias USB (DL)
+fr Urgence BLU sup. (DL)
+pt Emergência USB (DL)
+zh 应急 USB（德国）
+@ SSTV
+@ APRS
+@ Notfunk = FM-Anruf
+en Emergency = FM calling
+es Emergencias = llamada FM
+fr Urgence = appel FM
+pt Emergência = chamada FM
+zh 应急 = FM 呼叫
+@ LoRa APRS
+@ POCSAG
+@ EME 1296,000–1296,025
+@ CW/SSB-Anruf
+en CW/SSB calling
+es Llamada CW/SSB
+fr Appel CW/BLU
+pt Chamada CW/SSB
+zh CW/SSB 呼叫
+@ Schmalband-Daten
+en Narrow band data
+es Datos de banda estrecha
+fr Données bande étroite
+pt Dados de banda estreita
+zh 窄带数据
 @ UKW-Rundfunk (Breitband-FM, Stereo)
 en FM broadcast (wideband FM, stereo)
 es Radio FM (FM de banda ancha, estéreo)
@@ -2041,7 +2720,7 @@ zh 探空仪
 en The pass has already begun: “Receive now” starts it.
 es El paso ya ha comenzado: «Recibir ahora» lo inicia.
 fr Le passage a déjà commencé : « Recevoir maintenant » le lance.
-pt A passagem já começou: “Receber agora” inicia-a.
+pt A passagem já começou: “Receber agora” a inicia.
 zh 过境已经开始：“立即接收”可开始接收。
 @ Geplant: {0}, Start {1} (Auto-Recorder)
 en Scheduled: {0}, start {1} (auto recorder)
@@ -3017,11 +3696,17 @@ es Datos orbitales de satélites: CelesTrak
 fr Données orbitales des satellites : CelesTrak
 pt Dados orbitais de satélites: CelesTrak
 zh 卫星轨道数据：CelesTrak
+@ Amateurfunk-Bandplan: Bandplan DL von Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me
+en Amateur radio band plan: Bandplan DL by Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me
+es Plan de bandas de radioaficionado: Bandplan DL de Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me
+fr Plan de bandes radioamateur : Bandplan DL de Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me
+pt Plano de bandas de radioamador: Bandplan DL de Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me
+zh 业余无线电频段规划：Max Sammet（DM6AX）的 Bandplan DL（MIT），bandplan-dl.sammet.me
 @ Amateurfunk-Satelliten und ihre Sender: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
 en Amateur radio satellites and their transmitters: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
 es Satélites de radioaficionados y sus transmisores: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
 fr Satellites radioamateurs et leurs émetteurs : SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
-pt Satélites de radioamador e os seus transmissores: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
+pt Satélites de radioamador e seus transmissores: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
 zh 业余无线电卫星及其发射机：SatNOGS DB，Libre Space Foundation（CC BY-SA 4.0，creativecommons.org/licenses/by-sa/4.0）
 @ Kartenkacheln
 en Map tiles
@@ -4163,6 +4848,30 @@ es Aplicar
 fr Appliquer
 pt Aplicar
 zh 应用
+@ Ebenen
+en Layers
+es Capas
+fr Calques
+pt Camadas
+zh 图层
+@ Ebenen im Spektrum
+en Layers on the spectrum
+es Capas en el espectro
+fr Calques sur le spectre
+pt Camadas no espectro
+zh 频谱图层
+@ Die Ebenen zeigen, wofür ein Bereich gedacht ist; verbindlich sind nur die gesetzlichen Zuteilungen.
+en The layers show what a range is meant for; only the legal allocations are binding.
+es Las capas muestran para qué está pensado un rango; solo las asignaciones legales son vinculantes.
+fr Les calques montrent à quoi une plage est destinée ; seules les attributions légales font foi.
+pt As camadas mostram a que se destina uma faixa; só as atribuições legais são vinculantes.
+zh 图层显示某个频段的用途；只有法定分配才具有约束力。
+@ Fertig
+en Done
+es Listo
+fr Terminé
+pt Concluído
+zh 完成
 @ Vereinfachter Bandplan für Deutschland / IARU Region 1. Tippen stellt Frequenz und Modulation im Radio ein.
 en Simplified band plan for Germany / IARU Region 1. A tap sets frequency and modulation in the radio.
 es Plan de bandas simplificado para Alemania / IARU Región 1. Al tocar se ajustan frecuencia y modulación en la radio.
@@ -7310,7 +8019,7 @@ zh 分享 RTTY 文本
 en When which satellite is above you. Weather pictures on 137 MHz, amateur radio on 145 and 435 MHz; best with an antenna for the sky (V dipole, QFH, turnstile) outdoors.
 es Cuándo pasa cada satélite sobre ti. Imágenes meteorológicas en 137 MHz, radioaficionados en 145 y 435 MHz; mejor con una antena para el cielo (dipolo en V, QFH, turnstile) al aire libre.
 fr Quand chaque satellite passe au-dessus de vous. Images météo sur 137 MHz, radioamateur sur 145 et 435 MHz ; idéalement avec une antenne pour le ciel (dipôle en V, QFH, turnstile) en extérieur.
-pt Quando cada satélite passa por cima de si. Imagens meteorológicas em 137 MHz, radioamador em 145 e 435 MHz; melhor com uma antena para o céu (dipolo em V, QFH, turnstile) ao ar livre.
+pt Quando cada satélite passa sobre você. Imagens meteorológicas em 137 MHz, radioamador em 145 e 435 MHz; melhor com uma antena para o céu (dipolo em V, QFH, turnstile) ao ar livre.
 zh 哪颗卫星何时经过你的上空。气象图片在 137 MHz，业余无线电在 145 和 435 MHz；最好在户外使用对天天线（V 形偶极子、QFH、十字天线）。
 @ {0} · {1}
 @ %s, Doppler %+.1f kHz nachgeführt
@@ -7624,7 +8333,7 @@ zh 发射机
 en Decoder
 es Decodificador
 fr Décodeur
-pt Descodificador
+pt Decodificador
 zh 解码器
 @ Planen
 en Schedule

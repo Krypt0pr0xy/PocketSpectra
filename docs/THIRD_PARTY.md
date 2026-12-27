@@ -90,6 +90,10 @@ Die Quellbäume entsprechen dem Upstream-Stand der Tabelle, ohne diese Teile (Re
 - Codec 2: alles außer dem Sprachcodec. Übernommen sind `COPYING`, `README.md`, `cmake/version.h.in`, aus `src` die 42 Dateien, die der Codec selbst braucht (Kodierer und Dekodierer, KISS FFT, `generate_codebook.c`), und aus `src/codebook` die Eingaben der benutzten Tabellen. Weggelassen: FreeDV-API, Modems (FDMDV, COHPSK, OFDM, FSK), LDPC, Kommandozeilenprogramme, `octave`, `stm32`, `unittest`, `demo`, `doc`, `raw`, `wav`
 - Robot36: der ganze Baum; die benutzten Decoder-Klassen liegen unverändert in `app/src/main/java/xdsopl/robot36/` (mit `LICENSE-robot36.txt`)
 
+## Daten
+
+- **Bandplan DL** von Max Sammet, DM6AX (MIT, https://github.com/mooxle/bandplan-dl, Stand e72787d): Teilbänder und Anruffrequenzen des deutschen Amateurfunk-Bandplans für die Ebene im Spektrum, umgewandelt mit `scripts/make_bandplan_dl.py` nach `app/src/main/java/app/pocketspectra/data/BandPlanDl.kt`.
+
 ## Online-Dienste
 
 - **OpenStreetMap**-Kacheln (tile.openstreetmap.org) für die Karten (Flugzeuge, Schiffe, APRS, Sonden), nur während eine Karte geöffnet ist und Internet da ist, mit Cache auf dem Gerät und Quellenangabe. Unter Einstellungen → Karten lässt sich stattdessen ein eigener Kachelserver eintragen.

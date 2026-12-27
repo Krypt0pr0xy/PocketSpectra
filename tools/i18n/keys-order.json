@@ -7634,5 +7634,521 @@
 [
 "Sender||Satellit",
 "ui/SatelliteScreen.kt:608"
+],
+[
+"CW",
+"data/BandLayers.kt:10"
+],
+[
+"Schmalband · Digimodes",
+"data/BandLayers.kt:11"
+],
+[
+"Digimodes · automatische Stationen",
+"data/BandLayers.kt:12"
+],
+[
+"Alle Modes · Phonie (SSB)",
+"data/BandLayers.kt:13"
+],
+[
+"All Mode inkl. FM",
+"data/BandLayers.kt:14"
+],
+[
+"FM Simplex",
+"data/BandLayers.kt:15"
+],
+[
+"Relais · kein Simplex",
+"data/BandLayers.kt:16"
+],
+[
+"Daten · keine Sprache",
+"data/BandLayers.kt:17"
+],
+[
+"Sonstige Nutzung",
+"data/BandLayers.kt:18"
+],
+[
+"Schutzband",
+"data/BandLayers.kt:19"
+],
+[
+"Baken · nicht senden",
+"data/BandLayers.kt:20"
+],
+[
+"Satellit · kein Erdfunk",
+"data/BandLayers.kt:21"
+],
+[
+"Amateurfunk-Bandplan DL",
+"data/BandLayers.kt:54"
+],
+[
+"Teilbänder und Anruffrequenzen von 160 m bis 23 cm (IARU Region 1, AFuV). Daten: Bandplan DL von DM6AX (MIT)",
+"data/BandLayers.kt:54"
+],
+[
+"CB-Funk-Kanäle",
+"data/BandLayers.kt:55"
+],
+[
+"Kanäle 1–80 nach deutscher Zuteilung (26,565–27,405 MHz)",
+"data/BandLayers.kt:55"
+],
+[
+"PMR446-Kanäle",
+"data/BandLayers.kt:56"
+],
+[
+"Kanäle 1–16 (446,00625–446,19375 MHz)",
+"data/BandLayers.kt:56"
+],
+[
+"Freenet-Kanäle",
+"data/BandLayers.kt:57"
+],
+[
+"Kanäle 1–6 (149,025–149,0875 MHz)",
+"data/BandLayers.kt:57"
+],
+[
+"LPD-Kanäle (433 MHz)",
+"data/BandLayers.kt:58"
+],
+[
+"Kanäle 1–69 (433,075–434,775 MHz)",
+"data/BandLayers.kt:58"
+],
+[
+"Seefunk-Kanäle",
+"data/BandLayers.kt:59"
+],
+[
+"UKW-Kanäle mit der Frequenz, die man hört (Küstenfunk bei Duplex), AIS",
+"data/BandLayers.kt:59"
+],
+[
+"K16 Not- und Anruf",
+"data/BandLayers.kt:107"
+],
+[
+"K70 DSC (digitaler Selektivruf)",
+"data/BandLayers.kt:108"
+],
+[
+"Schmalband",
+"data/BandPlanDl.kt:12"
+],
+[
+"Digimodes",
+"data/BandPlanDl.kt:13"
+],
+[
+"Alle Modes · SSB",
+"data/BandPlanDl.kt:14"
+],
+[
+"CW · DX-Vorrang",
+"data/BandPlanDl.kt:15"
+],
+[
+"CW · Contest bevorzugt",
+"data/BandPlanDl.kt:16"
+],
+[
+"Digimodes (200 Hz)",
+"data/BandPlanDl.kt:18"
+],
+[
+"Digimodes · automatisch",
+"data/BandPlanDl.kt:20"
+],
+[
+"Alle Modes · auch Digimodes",
+"data/BandPlanDl.kt:21"
+],
+[
+"SSB · DX-Vorrang",
+"data/BandPlanDl.kt:23"
+],
+[
+"CW · Schmalband",
+"data/BandPlanDl.kt:24"
+],
+[
+"Alle Modes · USB",
+"data/BandPlanDl.kt:25"
+],
+[
+"Weak Signal (20 Hz)",
+"data/BandPlanDl.kt:26"
+],
+[
+"Alle Modes · bevorzugt Digimodes",
+"data/BandPlanDl.kt:30"
+],
+[
+"IBP-Baken",
+"data/BandPlanDl.kt:39"
+],
+[
+"Alle Modes",
+"data/BandPlanDl.kt:41"
+],
+[
+"IBP- und Dauerbaken",
+"data/BandPlanDl.kt:66"
+],
+[
+"Bakenbereich (alle Modes)",
+"data/BandPlanDl.kt:67"
+],
+[
+"Alle Modes · auch AM/FM",
+"data/BandPlanDl.kt:70"
+],
+[
+"FM Simplex · 10-kHz-Raster",
+"data/BandPlanDl.kt:71"
+],
+[
+"Schutzkanal",
+"data/BandPlanDl.kt:74"
+],
+[
+"Relais-Eingaben RH1–RH8",
+"data/BandPlanDl.kt:75"
+],
+[
+"FM-Anrufkanal",
+"data/BandPlanDl.kt:76"
+],
+[
+"Simplex-Papagei 29,610",
+"data/BandPlanDl.kt:77"
+],
+[
+"Relais-Ausgaben RH1–RH8",
+"data/BandPlanDl.kt:78"
+],
+[
+"Synchron-Baken",
+"data/BandPlanDl.kt:79"
+],
+[
+"CW exklusiv",
+"data/BandPlanDl.kt:80"
+],
+[
+"SSB/CW · Interkontinental",
+"data/BandPlanDl.kt:81"
+],
+[
+"SSB/CW · International",
+"data/BandPlanDl.kt:82"
+],
+[
+"SSB/CW · allgemein",
+"data/BandPlanDl.kt:83"
+],
+[
+"MGM · Digimodes",
+"data/BandPlanDl.kt:84"
+],
+[
+"Baken exklusiv",
+"data/BandPlanDl.kt:85"
+],
+[
+"All Mode · Digital",
+"data/BandPlanDl.kt:86"
+],
+[
+"Relais-Ausgaben",
+"data/BandPlanDl.kt:87"
+],
+[
+"Breitband-Experimente",
+"data/BandPlanDl.kt:88"
+],
+[
+"Relais-Eingaben",
+"data/BandPlanDl.kt:89"
+],
+[
+"FM/DV Simplex",
+"data/BandPlanDl.kt:90"
+],
+[
+"All Mode",
+"data/BandPlanDl.kt:91"
+],
+[
+"Satelliten-Downlinks",
+"data/BandPlanDl.kt:93"
+],
+[
+"CW & MGM · EME",
+"data/BandPlanDl.kt:95"
+],
+[
+"SSB · CW · MGM",
+"data/BandPlanDl.kt:96"
+],
+[
+"Experimentelle MGM-Baken",
+"data/BandPlanDl.kt:98"
+],
+[
+"All Mode · nur Simplex",
+"data/BandPlanDl.kt:99"
+],
+[
+"Digitale Kommunikation",
+"data/BandPlanDl.kt:100"
+],
+[
+"Raumfahrt · ISS-Uplink",
+"data/BandPlanDl.kt:103"
+],
+[
+"Raumfahrt · ISS-Downlink",
+"data/BandPlanDl.kt:107"
+],
+[
+"Satelliten exklusiv",
+"data/BandPlanDl.kt:108"
+],
+[
+"Relais-Eingaben (7,6 MHz) · Packet · Links",
+"data/BandPlanDl.kt:109"
+],
+[
+"Schmalband · CW bevorzugt",
+"data/BandPlanDl.kt:110"
+],
+[
+"Schmalband · SSB · FT8",
+"data/BandPlanDl.kt:111"
+],
+[
+"APRS · Transponder",
+"data/BandPlanDl.kt:113"
+],
+[
+"Relais-Eingaben (2 MHz)",
+"data/BandPlanDl.kt:114"
+],
+[
+"Relais-Eingaben (1,6 MHz)",
+"data/BandPlanDl.kt:115"
+],
+[
+"Digital · LoRa · Experimente",
+"data/BandPlanDl.kt:117"
+],
+[
+"All Mode · DATV/Digital",
+"data/BandPlanDl.kt:118"
+],
+[
+"Relais-Ausgaben (1,6/2 MHz)",
+"data/BandPlanDl.kt:119"
+],
+[
+"Digitale Kommunikation · Packet",
+"data/BandPlanDl.kt:121"
+],
+[
+"Relais-Ausgaben (−7,6 MHz)",
+"data/BandPlanDl.kt:122"
+],
+[
+"Digital-Links · Funkruf",
+"data/BandPlanDl.kt:123"
+],
+[
+"Digitale Kommunikation · Reserve Schmalband",
+"data/BandPlanDl.kt:124"
+],
+[
+"Relais-Ausgaben RS1–RS28 · Digital",
+"data/BandPlanDl.kt:125"
+],
+[
+"ATV · Digital-ATV",
+"data/BandPlanDl.kt:126"
+],
+[
+"Relais-Eingaben RS1–RS28 · Digital",
+"data/BandPlanDl.kt:128"
+],
+[
+"FM/DV-Relais-Eingaben RM0–RM19",
+"data/BandPlanDl.kt:130"
+],
+[
+"All Modes · DATV-Relais-Eingaben",
+"data/BandPlanDl.kt:131"
+],
+[
+"CW · MGM · EME",
+"data/BandPlanDl.kt:132"
+],
+[
+"FM/DV-Relais-Ausgaben RM0–RM19",
+"data/BandPlanDl.kt:135"
+],
+[
+"FM/DV Simplex SM20–SM39",
+"data/BandPlanDl.kt:136"
+],
+[
+"All Mode · 25-kHz-Kanäle",
+"data/BandPlanDl.kt:137"
+],
+[
+"Highspeed-Daten · 5 × 150 kHz",
+"data/BandPlanDl.kt:138"
+],
+[
+"FM/DV · 8 Kanäle",
+"data/BandPlanDl.kt:139"
+],
+[
+"CW QRP",
+"data/BandPlanDl.kt:144"
+],
+[
+"FT8",
+"data/BandPlanDl.kt:145"
+],
+[
+"CW QRS",
+"data/BandPlanDl.kt:146"
+],
+[
+"Digital Voice",
+"data/BandPlanDl.kt:149"
+],
+[
+"SSB QRP",
+"data/BandPlanDl.kt:150"
+],
+[
+"Notfunk DL",
+"data/BandPlanDl.kt:151"
+],
+[
+"SSTV/Bild",
+"data/BandPlanDl.kt:152"
+],
+[
+"Notfunk R1",
+"data/BandPlanDl.kt:153"
+],
+[
+"Notfunk",
+"data/BandPlanDl.kt:159"
+],
+[
+"IBP-Bake",
+"data/BandPlanDl.kt:166"
+],
+[
+"DXpeditionen ±5",
+"data/BandPlanDl.kt:168"
+],
+[
+"Notfunk (global)",
+"data/BandPlanDl.kt:171"
+],
+[
+"FM-Anruf",
+"data/BandPlanDl.kt:198"
+],
+[
+"CW-Zentrum",
+"data/BandPlanDl.kt:199"
+],
+[
+"CW DX",
+"data/BandPlanDl.kt:200"
+],
+[
+"DX-Anruf, nicht innerhalb EU",
+"data/BandPlanDl.kt:201"
+],
+[
+"SSB-Anruf",
+"data/BandPlanDl.kt:202"
+],
+[
+"DV-Anruf",
+"data/BandPlanDl.kt:204"
+],
+[
+"CW-Anruf",
+"data/BandPlanDl.kt:206"
+],
+[
+"Notfunk USB (DL)",
+"data/BandPlanDl.kt:208"
+],
+[
+"SSTV",
+"data/BandPlanDl.kt:210"
+],
+[
+"APRS",
+"data/BandPlanDl.kt:211"
+],
+[
+"Notfunk = FM-Anruf",
+"data/BandPlanDl.kt:214"
+],
+[
+"LoRa APRS",
+"data/BandPlanDl.kt:222"
+],
+[
+"POCSAG",
+"data/BandPlanDl.kt:223"
+],
+[
+"EME 1296,000–1296,025",
+"data/BandPlanDl.kt:224"
+],
+[
+"CW/SSB-Anruf",
+"data/BandPlanDl.kt:226"
+],
+[
+"Schmalband-Daten",
+"data/BandPlanDl.kt:228"
+],
+[
+"Ebenen",
+"ui/BandLayerState.kt:52"
+],
+[
+"Ebenen im Spektrum",
+"ui/BandLayerState.kt:64"
+],
+[
+"Die Ebenen zeigen, wofür ein Bereich gedacht ist; verbindlich sind nur die gesetzlichen Zuteilungen.",
+"ui/BandLayerState.kt:80"
+],
+[
+"Fertig",
+"ui/BandLayerState.kt:85"
+],
+[
+"Amateurfunk-Bandplan: Bandplan DL von Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me",
+"ui/About.kt:84"
 ]
 ]

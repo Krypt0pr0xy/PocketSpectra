@@ -45,6 +45,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 ## Spektrum und Wasserfall
 
 - Spektrum und Wasserfall mit **Bandplan-Streifen** und Bandname.
+- **Ebenen im Spektrum**: Amateurfunk-Bandplan DL (Teilbänder, Anruf-, FT8-, Notfunkfrequenzen; Daten: Bandplan DL von DM6AX, MIT), CB-Kanäle 1–80 (DL), PMR446, Freenet, LPD und Seefunk-Kanäle, einzeln einblendbar.
 - **Zoom** per Lupe und zwei Fingern; großes Spektrum im Querformat und auf Tablets.
 - Hinweis „… empfohlen“, wenn die Modulation nicht zum Band passt.
 

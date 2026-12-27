@@ -68,6 +68,8 @@ Unter jedem Spektrum liegt ein **Griff**: Ziehen macht das Spektrum größer ode
 
 **Pegelskala:** In jedem Spektrum zeigen gestrichelte Linien mit Zahlen rechts den Pegel in dB (bezogen auf den Vollausschlag des Sticks, alle 10 dB, in einem flachen Spektrum alle 20 dB). Die Skala richtet sich nach dem Rauschen: Unten liegt immer etwa das Grundrauschen, die Zahlen wandern mit. Den Abstand eines Signals zum Rauschen liest man als Differenz ab.
 
+**Ebenen:** Der Knopf mit den Lagen (oben rechts im Spektrum, Radio und Profi-Ansicht) blendet unter dem Bandstreifen Ebenen ein: den Amateurfunk-Bandplan DL (Teilbänder wie CW, Digimodes, SSB, Relais in Farbe, dazu Anruf-, FT8-, QRP- und Notfunkfrequenzen), die CB-Kanäle 1–80 nach deutscher Zuteilung, PMR446, Freenet, LPD (433 MHz) und die Seefunk-Kanäle (bei Duplex mit der Frequenz der Küstenfunkstelle, dazu AIS). Jede Ebene lässt sich einzeln ein- und ausschalten, dort oder unter Einstellungen → Ebenen im Spektrum. Ist Platz, steht der Name an der Linie, sonst die Kanalnummer; beim Hineinzoomen erscheinen mehr Namen. Verbindlich sind nur die gesetzlichen Zuteilungen (AFuV). Die Amateurfunk-Daten stammen aus dem Bandplan DL von Max Sammet, DM6AX (bandplan-dl.sammet.me, MIT).
+
 **Spektrum zoomen:** mit zwei Fingern auseinander- oder zusammenziehen (bis 16-fach), oder die Lupe oben rechts antippen (1×, 2×, 4×, 8×). Ist das Filter im Tuner eng gestellt (Einstellungen → Störungen), zeigen zwei gestrichelte graue Linien seine Kanten; außerhalb davon ist das Band gedämpft.
 
 **Modulation:** WFM (UKW-Radio), NFM (Funkgeräte, Amateurfunk), AM (Flugfunk, Mittelwelle), AM-Sync, USB/LSB (Kurzwelle, Amateurfunk), CW (Morse), DSB. Passt die Modulation nicht zum Band, schlägt die App die richtige vor („… empfohlen“).

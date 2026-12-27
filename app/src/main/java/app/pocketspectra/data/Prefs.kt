@@ -359,6 +359,10 @@ class Prefs(context: Context) {
     var satChosen: Set<Int>?
         get() = p.getString("satChosen", null)?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.toSet()
         set(v) = p.edit().putString("satChosen", v?.sorted()?.joinToString(",")).apply()
+    /** Band plan layers shown on the spectrum (names of [BandLayer]); null = the defaults. */
+    var bandLayers: Set<String>?
+        get() = p.getString("bandLayers", null)?.split(',')?.filter { it.isNotBlank() }?.toSet()
+        set(v) = p.edit().putString("bandLayers", v?.sorted()?.joinToString(",")).apply()
     /** Follow the Doppler shift during a satellite pass. */
     var satDoppler: Boolean
         get() = p.getBoolean("satDoppler", true)

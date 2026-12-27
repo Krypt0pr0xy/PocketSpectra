@@ -230,9 +230,11 @@ internal fun RadioScreen(ui: RadioUi) {
                 onTap = { Radio.tuneOrStart(it) },
                 onDrag = { Radio.tuneBy(it) },
             )
-            Row(Modifier.align(Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // below the band plan layers when they are shown
+            Row(Modifier.align(Alignment.TopEnd).padding(start = 6.dp, end = 6.dp, bottom = 6.dp, top = 6.dp + layersBelow()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 // mark the signal at the tuned frequency as interference
                 if (active) MarkSpurButton(a.freq, app.pocketspectra.data.channelWidth(a.bandwidth))
+                LayersChip()
                 FocusChip()
                 // the zoom belongs to the whole spectrum; Fokus sets its own
                 if (!focus) Surface(

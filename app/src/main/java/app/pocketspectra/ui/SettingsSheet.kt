@@ -289,6 +289,13 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 )
             }
 
+            SectionTitle(tr("Ebenen im Spektrum"))
+            val layers by BandLayerState.on.collectAsState()
+            for (l in app.pocketspectra.data.BandLayer.entries) {
+                SwitchRow(l.label, l.note, l in layers) { v -> BandLayerState.set(l, v) }
+            }
+            Text(tr("Die Ebenen zeigen, wofür ein Bereich gedacht ist; verbindlich sind nur die gesetzlichen Zuteilungen."), color = TextDim, fontSize = Type.Caption)
+
             SectionTitle(tr("Darstellung"))
             ThemePicker()
 

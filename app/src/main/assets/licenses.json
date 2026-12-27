@@ -612,6 +612,17 @@
       "notice": "Two-line element sets of the weather satellites, the ISS and the amateur satellites of the catalogue from CelesTrak, as an offline fallback. CelesTrak makes the data freely available and states no licence."
     },
     {
+      "id": "bandplan-dl",
+      "name": "Bandplan DL (amateur radio band plan, BandPlanDl.kt)",
+      "version": "e72787d",
+      "url": "https://github.com/mooxle/bandplan-dl",
+      "kind": "data",
+      "path": "app/src/main/java/app/pocketspectra/data/BandPlanDl.kt",
+      "license": "MIT",
+      "copyright": ["2026 Max Sammet (DM6AX)"],
+      "notice": "Sub-bands and marked frequencies of the German amateur radio band plan from assets/data.js of Bandplan DL (https://bandplan-dl.sammet.me), converted to Kotlin with scripts/make_bandplan_dl.py. Sources there: IARU Region 1 HF band plan and VHF handbook, AFuV Anlage 1, DARC. Not an official band plan: only the AFuV allocations are binding."
+    },
+    {
       "id": "satnogs-db",
       "name": "SatNOGS DB satellite transmitters (satellites.tsv)",
       "version": "–",
