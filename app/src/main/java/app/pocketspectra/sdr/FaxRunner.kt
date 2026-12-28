@@ -62,7 +62,7 @@ data class FaxStatus(val state: Int = -1, val lines: Int = 0, val manual: Boolea
  * it again. Pictures are saved as greyscale PNG.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class FaxRunner(ctx: Context, private val scope: CoroutineScope, slantPpm: Float) {
+class FaxRunner(ctx: Context, private val scope: CoroutineScope, slantPpm: Float, private val freqHz: () -> Long = { 0L }) {
     private val dir = File(ctx.filesDir, "fax").apply { mkdirs() }
     // decoder and pictures are only touched from this one thread
     private val worker = Dispatchers.Default.limitedParallelism(1)
@@ -221,10 +221,11 @@ class FaxRunner(ctx: Context, private val scope: CoroutineScope, slantPpm: Float
         if (p !== shown) _phase.value = 0
         shown = p
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        val f = File(dir, "$stamp-${label.replace(' ', '_')}.png")
+        val hz = freqHz()
+        val f = File(dir, pictureFileName(stamp, label, hz))
         write(p, f)
         AppLog.i("Fax-Bild empfangen: ${p.lines(0, 0.0)} Zeilen, IOC ${p.ioc} → ${f.name}")
-        val img = SstvImage(f, label, System.currentTimeMillis())
+        val img = SstvImage(f, label, System.currentTimeMillis(), hz)
         shownImage = img
         _adjustable.value = true
         _live.value = render(p, 2)
@@ -255,10 +256,7 @@ class FaxRunner(ctx: Context, private val scope: CoroutineScope, slantPpm: Float
     /** Lists the saved pictures, newest first. */
     private fun loadImages(): List<SstvImage> = dir.listFiles { f -> f.name.endsWith(".png") }
         ?.sortedByDescending { it.name }
-        ?.map { f ->
-            val name = f.nameWithoutExtension.substringAfter('-').substringAfter('-').replace('_', ' ')
-            SstvImage(f, name, f.lastModified())
-        } ?: emptyList()
+        ?.map(::pictureFromFile) ?: emptyList()
 
     companion object {
         const val RATE = 48000

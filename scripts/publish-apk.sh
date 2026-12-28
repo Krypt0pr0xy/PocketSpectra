@@ -25,8 +25,25 @@ cp "$APK" "$TMP/PocketSpectra.apk"
 SHA=$( (sha256sum "$APK" 2>/dev/null || shasum -a 256 "$APK") | cut -d' ' -f1)
 SIZE=$(wc -c < "$APK" | tr -d ' ')
 [[ "$SHA" =~ ^[0-9a-f]{64}$ && "$SIZE" -gt 0 ]] || { echo "cannot hash $APK" >&2; exit 1; }
-printf '{"versionCode":%s,"versionName":"%s","commit":"%s","sha256":"%s","size":%s,"url":"https://raw.githubusercontent.com/Krypt0pr0xy/PocketSpectra/apk/PocketSpectra.apk?sha=%s"}\n' \
-  "$CODE" "$VER" "$REV" "$SHA" "$SIZE" "${SHA:0:16}" > "$TMP/version.json"
+# what is new, shown in the app's update dialog: the store changelog of this versionCode per
+# language (optional; an older app ignores the field)
+NOTES=$(python3 -I - "$CODE" <<'PY'
+import json, os, sys
+code = sys.argv[1]
+langs = {"de": "de-DE", "en": "en-US", "es": "es-ES", "fr": "fr-FR", "pt": "pt-BR", "zh": "zh-CN"}
+notes = {}
+for k, d in langs.items():
+    f = f"fastlane/metadata/android/{d}/changelogs/{code}.txt"
+    if os.path.isfile(f):
+        t = open(f, encoding="utf-8").read().strip()
+        if t:
+            notes[k] = t
+print(json.dumps(notes, ensure_ascii=False))
+PY
+)
+[ "$NOTES" != "{}" ] || echo "note: no changelog for $CODE, the update dialog shows no summary" >&2
+printf '{"versionCode":%s,"versionName":"%s","commit":"%s","sha256":"%s","size":%s,"url":"https://raw.githubusercontent.com/Krypt0pr0xy/PocketSpectra/apk/PocketSpectra.apk?sha=%s","notes":%s}\n' \
+  "$CODE" "$VER" "$REV" "$SHA" "$SIZE" "${SHA:0:16}" "$NOTES" > "$TMP/version.json"
 printf 'PocketSpectra %s (Commit %s)\n\nDownload: https://github.com/Krypt0pr0xy/PocketSpectra/raw/apk/PocketSpectra.apk\n' "$VER" "$REV" > "$TMP/README.md"
 git -C "$TMP" add -A
 git -C "$TMP" -c user.name="$(git config user.name)" -c user.email="$(git config user.email)" commit -qm "APK $VER ($REV)"

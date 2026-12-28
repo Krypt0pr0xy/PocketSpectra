@@ -184,7 +184,7 @@ fun LazyListScope.pictureGrid(images: List<SstvImage>, onOpen: (SstvImage) -> Un
             row.forEach { img ->
                 AsyncImage(
                     model = img.file,
-                    contentDescription = img.mode,
+                    contentDescription = listOfNotNull(img.mode, img.freqHz.takeIf { it > 0 }?.let { app.pocketspectra.data.formatFreq(it) }).joinToString(", "),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .weight(1f)
@@ -217,8 +217,12 @@ fun PictureDialog(img: SstvImage, shareTitle: String, onDelete: () -> Unit, onDi
                     modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).clickable { zoom = true },
                 )
                 Text(tr("Antippen: Vollbild, mit zwei Fingern zoomen"), color = TextDim, fontSize = Type.Hint)
+                // where and when it was received (the frequency is not known for pictures of older versions)
                 Text(
-                    java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.MEDIUM, app.pocketspectra.i18n.I18n.locale).format(Date(img.time)),
+                    listOfNotNull(
+                        img.freqHz.takeIf { it > 0 }?.let { app.pocketspectra.data.formatFreq(it) },
+                        java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.MEDIUM, app.pocketspectra.i18n.I18n.locale).format(Date(img.time)),
+                    ).joinToString(" · "),
                     color = TextDim,
                     fontSize = Type.Caption,
                     modifier = Modifier.padding(top = 6.dp),

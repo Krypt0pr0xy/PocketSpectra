@@ -1,0 +1,2 @@
+• SSTV and fax pictures keep the frequency they were received on (picture view, auto recorder report)
+• The update dialog briefly shows what is new

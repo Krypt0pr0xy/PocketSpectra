@@ -10763,6 +10763,12 @@ es Actualización disponible
 fr Mise à jour disponible
 pt Atualização disponível
 zh 有可用更新
+@ Neu in {0}:
+en New in {0}:
+es Novedades de {0}:
+fr Nouveautés de {0} :
+pt Novidades da {0}:
+zh {0} 新功能：
 @ Version {0} ({1}) liegt auf GitHub, {2} MB. „Installieren“ lädt sie herunter und prüft, ob sie mit demselben Schlüssel signiert ist wie diese App; danach fragt Android.
 en Version {0} ({1}) is on GitHub, {2} MB. “Install” downloads it and checks that it is signed with the same key as this app; then Android asks.
 es La versión {0} ({1}) está en GitHub, {2} MB. «Instalar» la descarga y comprueba que esté firmada con la misma clave que esta app; después pregunta Android.

@@ -1,0 +1,2 @@
+• Las imágenes SSTV y de fax guardan la frecuencia de recepción (vista de imagen, informe de la grabadora automática)
+• El diálogo de actualización muestra brevemente las novedades

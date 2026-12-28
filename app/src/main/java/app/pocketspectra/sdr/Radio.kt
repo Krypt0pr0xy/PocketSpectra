@@ -594,9 +594,9 @@ object Radio : UsbConnector.Listener {
         pager = PagerRunner(app)
         toneSignals = ToneSignalRunner { ToolProcess(app, "multimon") }
         aircraftDb = AircraftDb(app, scope).apply { enabled = prefs.adsbOnline }
-        sstv = SstvRunner(app, scope)
+        sstv = SstvRunner(app, scope) { _sstvFreq.value }
         ft8 = Ft8Runner(scope)
-        fax = FaxRunner(app, scope, prefs.faxSlant)
+        fax = FaxRunner(app, scope, prefs.faxSlant) { _faxFreq.value }
         rtty = RttyRunner(scope)
         dcf77 = Dcf77Runner(scope)
         // the amateur satellites of the catalogue (SatNOGS) beside the app's own

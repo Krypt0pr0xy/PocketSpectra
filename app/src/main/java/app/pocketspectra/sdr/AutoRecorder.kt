@@ -601,7 +601,7 @@ object AutoRecorder {
             Function.P25 -> listOf(Src(Radio.p25.seen, { (it as P25Seen).let { t -> "${t.nac}/${t.tunedHz}" } }, { (it as P25Seen).last }, { describe(it) }))
             Function.DIGIVOICE -> listOf(Src(Radio.voice.calls, { (it as VoiceCall).let { c -> "${c.mode}/${c.start}/${c.slot}/${c.freq}" } }, { (it as VoiceCall).start }, { describe(it) }))
             Function.FT8 -> listOf(Src(Radio.ft8.messages, { it.toString() }, { (it as Ft8Message).time }, { describe(it) }))
-            Function.SSTV -> listOf(Src(Radio.sstv.images, { (it as SstvImage).file.path }, { (it as SstvImage).time }, { "SSTV " + (it as SstvImage).mode }, { (it as SstvImage).file }))
+            Function.SSTV -> listOf(Src(Radio.sstv.images, { (it as SstvImage).file.path }, { (it as SstvImage).time }, { (it as SstvImage).let { i -> "SSTV " + i.mode + (if (i.freqHz > 0) " · " + app.pocketspectra.data.formatFreq(i.freqHz) else "") } }, { (it as SstvImage).file }))
             Function.FAX -> listOf(Src(Radio.fax.images, { (it as SstvImage).file.path }, { (it as SstvImage).time }, { tr("Fax") + " " + (it as SstvImage).mode }, { (it as SstvImage).file }))
             Function.WXSAT, Function.LRPT -> listOf(Src(Radio.apt.images, { (it as WxImage).file.path }, { (it as WxImage).time }, { (it as WxImage).title }, { (it as WxImage).file }))
             else -> emptyList()

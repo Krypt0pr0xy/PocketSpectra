@@ -119,3 +119,9 @@ fr par {0}, il y a {1} min
 pt por {0}, há {1} min
 zh 由 {0} 报告，{1} 分钟前
 #2058 =
+#2059
+en New in {0}:
+es Novedades de {0}:
+fr Nouveautés de {0} :
+pt Novidades da {0}:
+zh {0} 新功能：
