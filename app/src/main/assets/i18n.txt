@@ -476,6 +476,18 @@ es Canales VHF en la frecuencia que se oye (estación costera en dúplex), AIS
 fr Canaux VHF à la fréquence entendue (station côtière en duplex), AIS
 pt Canais VHF na frequência que se ouve (estação costeira em duplex), AIS
 zh VHF 频道按收听到的频率标注（双工时为岸台频率），AIS
+@ DX-Spots
+en DX spots
+es Spots DX
+fr Spots DX
+pt Spots DX
+zh DX 报告
+@ Wer gerade wo gehört wird, aus dem DX-Cluster (nur wenn unter Extras → DX-Cluster der Abruf an ist)
+en Who is being heard where, from the DX cluster (only when the fetch is on under Extras → DX-Cluster)
+es Quién se escucha y dónde, del DX cluster (solo si la consulta está activada en Extras → DX-Cluster)
+fr Qui est entendu et où, depuis le DX cluster (seulement si la récupération est activée dans Extras → DX-Cluster)
+pt Quem está sendo ouvido e onde, do DX cluster (só se a consulta estiver ligada em Extras → DX-Cluster)
+zh 来自 DX 集群：谁正在哪个频率被收听到（仅当“工具 → DX-Cluster”中已开启获取时）
 @ K16 Not- und Anruf
 en Ch16 distress and calling
 es C16 socorro y llamada
@@ -1525,6 +1537,24 @@ es Datos de banda estrecha
 fr Données bande étroite
 pt Dados de banda estreita
 zh 窄带数据
+@ Phonie
+en Phone
+es Fonía
+fr Phonie
+pt Fonia
+zh 话音
+@ keine Verbindung
+en no connection
+es sin conexión
+fr pas de connexion
+pt sem conexão
+zh 无连接
+@ unerwartete Antwort
+en unexpected answer
+es respuesta inesperada
+fr réponse inattendue
+pt resposta inesperada
+zh 意外的响应
 @ UKW-Rundfunk (Breitband-FM, Stereo)
 en FM broadcast (wideband FM, stereo)
 es Radio FM (FM de banda ancha, estéreo)
@@ -3702,6 +3732,12 @@ es Plan de bandas de radioaficionado: Bandplan DL de Max Sammet, DM6AX (MIT), ba
 fr Plan de bandes radioamateur : Bandplan DL de Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me
 pt Plano de bandas de radioamador: Bandplan DL de Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me
 zh 业余无线电频段规划：Max Sammet（DM6AX）的 Bandplan DL（MIT），bandplan-dl.sammet.me
+@ DX-Cluster-Spots: DX Summit (dxsummit.fi, OH8X)
+en DX cluster spots: DX Summit (dxsummit.fi, OH8X)
+es Spots del DX cluster: DX Summit (dxsummit.fi, OH8X)
+fr Spots du DX cluster : DX Summit (dxsummit.fi, OH8X)
+pt Spots do DX cluster: DX Summit (dxsummit.fi, OH8X)
+zh DX 集群报告：DX Summit（dxsummit.fi，OH8X）
 @ Amateurfunk-Satelliten und ihre Sender: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
 en Amateur radio satellites and their transmitters: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
 es Satélites de radioaficionados y sus transmisores: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
@@ -3732,6 +3768,18 @@ es Al abrir Digital → Satélites, si los datos orbitales guardados tienen más
 fr À l’ouverture de Numérique → Satellites, si les données orbitales enregistrées ont plus de 12 heures, et avec « Mettre à jour ». Sont demandés les groupes de satellites (radioamateur, météo, stations, cubesats) et, un par un, les numéros de catalogue des satellites connus qui y manquent.
 pt Ao abrir Digital → Satélites, se os dados orbitais salvos tiverem mais de 12 horas, e com “Atualizar”. São pedidos os grupos de satélites (radioamador, meteorologia, estações, cubesats) e, um a um, os números de catálogo de satélites conhecidos que faltam neles.
 zh 打开“数字 → 卫星”且已保存的轨道数据超过 12 小时时，以及点按“更新”时。请求的是卫星分组（业余无线电、气象、空间站、立方星），以及其中缺少的已知卫星的编目号（逐个请求）。
+@ DX-Cluster-Spots
+en DX cluster spots
+es Spots del DX cluster
+fr Spots du DX cluster
+pt Spots do DX cluster
+zh DX 集群报告
+@ Ausgeschaltet, bis du unter Extras → DX-Cluster den Abruf einschaltest. Dann alle 2 Minuten, solange die Seite oder die Ebene „DX-Spots“ zu sehen ist. Übertragen wird nur die Anfrage selbst: kein Rufzeichen, kein Standort, keine Anmeldung.
+en Off until you switch the fetch on under Extras → DX-Cluster. Then every 2 minutes while the page or the “DX spots” layer is shown. Only the request itself is sent: no call sign, no location, no login.
+es Desactivado hasta que actives la consulta en Extras → DX-Cluster. Después, cada 2 minutos mientras se vea la página o la capa «Spots DX». Solo se envía la petición: sin indicativo, sin ubicación, sin inicio de sesión.
+fr Désactivé jusqu’à ce que vous activiez la récupération dans Extras → DX-Cluster. Ensuite toutes les 2 minutes tant que la page ou le calque « Spots DX » est affiché. Seule la requête est envoyée : pas d’indicatif, pas de position, pas de connexion.
+pt Desligado até você ativar a consulta em Extras → DX-Cluster. Depois, a cada 2 minutos enquanto a página ou a camada “Spots DX” estiver visível. Só a própria requisição é enviada: sem indicativo, sem localização, sem login.
+zh 在“工具 → DX-Cluster”中开启获取之前保持关闭。开启后，只要该页面或“DX 报告”图层可见，每 2 分钟获取一次。只发送请求本身：不发送呼号、位置，也不登录。
 @ Flugzeugtyp, Kennzeichen, Route
 en Aircraft type, registration, route
 es Tipo de avión, matrícula, ruta
@@ -5665,6 +5713,78 @@ es firmado
 fr signé
 pt assinado
 zh 已签名
+@ Spots aus dem DX-Cluster: wer gerade auf welcher Frequenz gehört wird, gemeldet von Funkamateuren weltweit. Nur lesen: die App meldet sich nirgends an und sendet nichts außer dem Abruf selbst (dabei sieht der Server deine IP-Adresse).
+en Spots from the DX cluster: who is being heard on which frequency right now, reported by radio amateurs worldwide. Read only: the app logs in nowhere and sends nothing but the request itself (the server sees your IP address).
+es Spots del DX cluster: quién se escucha ahora en qué frecuencia, reportado por radioaficionados de todo el mundo. Solo lectura: la app no inicia sesión en ningún sitio y no envía nada salvo la propia petición (el servidor ve tu dirección IP).
+fr Spots du DX cluster : qui est entendu en ce moment sur quelle fréquence, signalé par des radioamateurs du monde entier. Lecture seule : l’application ne se connecte nulle part et n’envoie rien d’autre que la requête (le serveur voit votre adresse IP).
+pt Spots do DX cluster: quem está sendo ouvido agora em qual frequência, informado por radioamadores do mundo todo. Somente leitura: o app não faz login em lugar nenhum e não envia nada além da própria requisição (o servidor vê seu endereço IP).
+zh DX 集群报告：全球业余无线电爱好者报告的、此刻在哪个频率上收听到的电台。只读：应用不登录任何地方，除请求本身外不发送任何内容（服务器会看到你的 IP 地址）。
+@ Spots abrufen
+en Fetch spots
+es Obtener spots
+fr Récupérer les spots
+pt Obter spots
+zh 获取报告
+@ Von dxsummit.fi, alle 2 Minuten, solange diese Seite oder die Ebene „DX-Spots“ zu sehen ist
+en From dxsummit.fi, every 2 minutes while this page or the “DX spots” layer is shown
+es De dxsummit.fi, cada 2 minutos mientras se vea esta página o la capa «Spots DX»
+fr Depuis dxsummit.fi, toutes les 2 minutes tant que cette page ou le calque « Spots DX » est affiché
+pt De dxsummit.fi, a cada 2 minutos enquanto esta página ou a camada “Spots DX” estiver visível
+zh 来自 dxsummit.fi，只要此页面或“DX 报告”图层可见，每 2 分钟一次
+@ Im Spektrum zeigen
+en Show on the spectrum
+es Mostrar en el espectro
+fr Afficher sur le spectre
+pt Mostrar no espectro
+zh 在频谱中显示
+@ Ebene „DX-Spots“: Rufzeichen an der Frequenz
+en “DX spots” layer: call signs at their frequency
+es Capa «Spots DX»: indicativos en su frecuencia
+fr Calque « Spots DX » : indicatifs à leur fréquence
+pt Camada “Spots DX”: indicativos na sua frequência
+zh “DX 报告”图层：在频率处显示呼号
+@ Alle Betriebsarten
+en All modes
+es Todos los modos
+fr Tous les modes
+pt Todos os modos
+zh 所有模式
+@ Daten: DX Summit (dxsummit.fi, OH8X). Antippen stellt Frequenz und Modulation im Radio ein; auf Kurzwelle braucht es einen KW-fähigen Stick.
+en Data: DX Summit (dxsummit.fi, OH8X). A tap sets frequency and modulation in the radio; shortwave needs an HF-capable stick.
+es Datos: DX Summit (dxsummit.fi, OH8X). Al tocar se ajustan frecuencia y modulación en la radio; la onda corta necesita un stick apto para HF.
+fr Données : DX Summit (dxsummit.fi, OH8X). Un appui règle fréquence et modulation dans la radio ; les ondes courtes nécessitent une clé compatible HF.
+pt Dados: DX Summit (dxsummit.fi, OH8X). Um toque ajusta frequência e modulação no rádio; ondas curtas precisam de um stick compatível com HF.
+zh 数据：DX Summit（dxsummit.fi，OH8X）。点按可在收音机中设置频率和调制方式；短波需要支持 HF 的接收棒。
+@ Noch nicht abgerufen
+en Not fetched yet
+es Aún no obtenido
+fr Pas encore récupéré
+pt Ainda não obtido
+zh 尚未获取
+@ Wird abgerufen …
+en Fetching …
+es Obteniendo …
+fr Récupération …
+pt Obtendo …
+zh 正在获取…
+@ {0} Spots der letzten Stunde, abgerufen {1}
+en {0} spots of the last hour, fetched {1}
+es {0} spots de la última hora, obtenidos a las {1}
+fr {0} spots de la dernière heure, récupérés à {1}
+pt {0} spots da última hora, obtidos às {1}
+zh 最近一小时 {0} 条报告，获取于 {1}
+@ Abruf um {0} fehlgeschlagen ({1}); neuer Versuch später
+en Fetch at {0} failed ({1}); trying again later
+es La consulta de las {0} falló ({1}); se reintentará más tarde
+fr La récupération de {0} a échoué ({1}) ; nouvel essai plus tard
+pt A consulta das {0} falhou ({1}); nova tentativa mais tarde
+zh {0} 的获取失败（{1}）；稍后重试
+@ von {0}, vor {1} min
+en by {0}, {1} min ago
+es por {0}, hace {1} min
+fr par {0}, il y a {1} min
+pt por {0}, há {1} min
+zh 由 {0} 报告，{1} 分钟前
 @ Bandplan
 en Band plan
 es Plan de bandas
@@ -5689,6 +5809,7 @@ es Grabador automático
 fr Enregistreur auto
 pt Gravador automático
 zh 自动录制
+@ DX-Cluster
 @ Wettersat.
 en Weather sat.
 es Sat. meteo

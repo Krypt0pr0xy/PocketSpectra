@@ -18,7 +18,7 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Spektrum / Fokus
       - Störung markieren
       - Bandplan-Leiste
-      - Ebenen (Amateurfunk DL · CB · PMR446 · Freenet · LPD · Seefunk)
+      - Ebenen (Amateurfunk DL · CB · PMR446 · Freenet · LPD · Seefunk · DX-Spots)
     - Modulation
       - WFM · NFM · AM · AM-Sync
       - USB · LSB · CW · DSB
@@ -137,6 +137,10 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
         - Schritte (Funktion, Frequenz, Modulation, Satellit, Minuten) · Durchläufe · Start: von Hand / Uhrzeit / Satelliten-Überflug
       - Läuft: Schritt, Restzeit, Resultate · Stopp
       - Berichte: Öffnen · PDF · Teilen · Löschen
+    - DX-Cluster
+      - Spots abrufen · Im Spektrum zeigen
+      - Filter Band · Betriebsart
+      - Spot antippen → Radio
   - **Einstellungen**
     - Verstärkung (Gain)
       - Automatisch · fest
@@ -162,7 +166,7 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - Gespeicherte Daten
       - DAB+-Liste löschen
     - Ebenen im Spektrum
-      - Amateurfunk DL · CB · PMR446 · Freenet · LPD · Seefunk
+      - Amateurfunk DL · CB · PMR446 · Freenet · LPD · Seefunk · DX-Spots
     - Darstellung
       - Theme · Hell / Dunkel
     - Sprache

@@ -1,0 +1,2 @@
+• DX cluster en Extras: spots de DX Summit, solo lectura (desactivado de fábrica), filtro por banda y modo, al tocar se sintoniza la radio
+• Nueva capa «Spots DX» en el espectro

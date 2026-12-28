@@ -45,7 +45,8 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 ## Spektrum und Wasserfall
 
 - Spektrum und Wasserfall mit **Bandplan-Streifen** und Bandname.
-- **Ebenen im Spektrum**: Amateurfunk-Bandplan DL (Teilbänder, Anruf-, FT8-, Notfunkfrequenzen; Daten: Bandplan DL von DM6AX, MIT), CB-Kanäle 1–80 (DL), PMR446, Freenet, LPD und Seefunk-Kanäle, einzeln einblendbar.
+- **Ebenen im Spektrum**: Amateurfunk-Bandplan DL (Teilbänder, Anruf-, FT8-, Notfunkfrequenzen; Daten: Bandplan DL von DM6AX, MIT), CB-Kanäle 1–80 (DL), PMR446, Freenet, LPD, Seefunk-Kanäle und DX-Spots, einzeln einblendbar.
+- **DX-Cluster** (Extras): Spots von DX Summit, nur lesen, ab Werk aus; Filter nach Band und Betriebsart, Antippen stellt das Radio ein.
 - **Zoom** per Lupe und zwei Fingern; großes Spektrum im Querformat und auf Tablets.
 - Hinweis „… empfohlen“, wenn die Modulation nicht zum Band passt.
 
@@ -164,7 +165,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 ## Offline und Datenschutz
 
 - Kein Konto, kein Tracking, keine Werbung.
-- Alle Decoder laufen auf dem Gerät. Ins Internet geht die App nur für Kartenkacheln, Satelliten-Bahndaten, Offline-Karten, – erst nach dem Einschalten – die Flugzeugabfrage, auf Tipp „Pulse online“ (triq.org im Browser, mit den Pulsdaten in der Adresse) den rtl_tcp-Server, den du einträgst oder antippst, und auf Tipp Projektseiten unter „Lizenzen und Quellcode“ (im Browser); die Testversion vom Branch `apk` prüft außerdem beim Start auf Updates (abschaltbar). Im eigenen lokalen Netz sucht die App einmal beim Start ohne Stick und auf Knopfdruck nach rtl_tcp-Servern. Welche Dienste wann was erhalten, steht in der App unter *Einstellungen → Über*.
+- Alle Decoder laufen auf dem Gerät. Ins Internet geht die App nur für Kartenkacheln, Satelliten-Bahndaten, Offline-Karten, – erst nach dem Einschalten – die Flugzeugabfrage und die DX-Cluster-Spots, auf Tipp „Pulse online“ (triq.org im Browser, mit den Pulsdaten in der Adresse) den rtl_tcp-Server, den du einträgst oder antippst, und auf Tipp Projektseiten unter „Lizenzen und Quellcode“ (im Browser); die Testversion vom Branch `apk` prüft außerdem beim Start auf Updates (abschaltbar). Im eigenen lokalen Netz sucht die App einmal beim Start ohne Stick und auf Knopfdruck nach rtl_tcp-Servern. Welche Dienste wann was erhalten, steht in der App unter *Einstellungen → Über*.
 - Der Standort bleibt auf dem Gerät; neu bestimmt wird er nur auf Tipp auf „Zum eigenen Standort“ auf einer Karte (einmal, über den Standortdienst des Geräts, ungefähr).
 - Fehlerbericht nur auf Knopfdruck und ohne Standort, Serveradressen und Nachrichten.
 - Quelloffen (GPL), alle Fremdbibliotheken mit Lizenz unter *Einstellungen → Über → Lizenzen*.

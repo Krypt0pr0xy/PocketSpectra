@@ -38,6 +38,7 @@ enum class MarkKind(val color: Color) {
     BEACON(Color(0xFFD9C35A)),
     INFO(Color(0xFF9AA7B4)),
     CHANNEL(Color(0xFFF2A541)),
+    DX(Color(0xFF38C6D9)),
 }
 
 /**
@@ -57,6 +58,7 @@ enum class BandLayer(private val labelDe: String, private val noteDe: String, va
     FREENET(N("Freenet-Kanäle"), N("Kanäle 1–6 (149,025–149,0875 MHz)"), true),
     LPD433(N("LPD-Kanäle (433 MHz)"), N("Kanäle 1–69 (433,075–434,775 MHz)"), false),
     MARINE(N("Seefunk-Kanäle"), N("UKW-Kanäle mit der Frequenz, die man hört (Küstenfunk bei Duplex), AIS"), true),
+    DX_SPOTS(N("DX-Spots"), N("Wer gerade wo gehört wird, aus dem DX-Cluster (nur wenn unter Extras → DX-Cluster der Abruf an ist)"), false),
     ;
 
     val label: String get() = tr(labelDe)
@@ -70,6 +72,7 @@ enum class BandLayer(private val labelDe: String, private val noteDe: String, va
             FREENET -> (0 until 6).map { channel(149_025_000L + it * 12_500L, "Freenet ${it + 1}", "${it + 1}") }
             LPD433 -> (0 until 69).map { channel(433_075_000L + it * 25_000L, "LPD ${it + 1}", "${it + 1}") }
             MARINE -> MARINE_CHANNELS
+            DX_SPOTS -> emptyList()  // changing: see layerMarksIn
         }
     }
 }
@@ -115,7 +118,7 @@ internal val MARINE_CHANNELS: List<PlanMark> = buildList {
 
 /** The marks and sub-bands of the switched-on layers between [start] and [end]. */
 fun layerMarksIn(layers: Set<BandLayer>, start: Long, end: Long): List<PlanMark> =
-    layers.flatMap { l -> l.marks.filter { it.hz in start..end } }.sortedBy { it.hz }
+    layers.flatMap { l -> (if (l == BandLayer.DX_SPOTS) DxSpots.marks() else l.marks).filter { it.hz in start..end } }.sortedBy { it.hz }
 
 fun layerSegmentsIn(layers: Set<BandLayer>, start: Long, end: Long): List<PlanSegment> =
     layers.flatMap { l -> l.segments.filter { it.end > start && it.start < end } }

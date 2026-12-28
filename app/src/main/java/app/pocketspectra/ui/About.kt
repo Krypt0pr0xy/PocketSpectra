@@ -82,6 +82,7 @@ private val DATA get() = listOf(
     tr("Flugzeugtyp, Kennzeichen, Route: adsbdb.com; Fotos von der Adresse, die adsbdb.com nennt"),
     tr("Satelliten-Bahndaten: CelesTrak"),
     tr("Amateurfunk-Bandplan: Bandplan DL von Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me"),
+    tr("DX-Cluster-Spots: DX Summit (dxsummit.fi, OH8X)"),
     tr("Amateurfunk-Satelliten und ihre Sender: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)"),
 )
 
@@ -96,6 +97,10 @@ private val SERVICES get() = listOf(
     Service(
         "celestrak.org", tr("Satelliten-Bahndaten"),
         tr("Beim Öffnen von Digital → Satelliten, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, und über „Abgleichen“. Abgefragt werden die Satellitengruppen (Amateurfunk, Wetter, Stationen, Cubesats) und einzeln die Katalognummern bekannter Satelliten, die darin fehlen."),
+    ),
+    Service(
+        "www.dxsummit.fi", tr("DX-Cluster-Spots"),
+        tr("Ausgeschaltet, bis du unter Extras → DX-Cluster den Abruf einschaltest. Dann alle 2 Minuten, solange die Seite oder die Ebene „DX-Spots“ zu sehen ist. Übertragen wird nur die Anfrage selbst: kein Rufzeichen, kein Standort, keine Anmeldung."),
     ),
     Service(
         "adsbdb.com", tr("Flugzeugtyp, Kennzeichen, Route"),

@@ -716,6 +716,30 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         shot("g17d_extras_autorecorder") { app.pocketspectra.ui.AutoRecorderScreen() }
         rec.plans.value.forEach { rec.deletePlan(it.id) }
     }
+    @Test fun extrasDxCluster() {
+        demo()
+        val dx = app.pocketspectra.data.DxSpots
+        val now = System.currentTimeMillis()
+        fun spot(id: Long, min: Int, khz: Double, call: String, de: String, info: String, country: String) =
+            app.pocketspectra.data.DxSpot(id, now - min * 60_000L, (khz * 1000).toLong(), call, de, info, country)
+        dx.merge(listOf(
+            spot(1, 1, 14_074.0, "JA1ABC", "DL2XY", "FT8 -12 dB", "Japan"),
+            spot(2, 3, 7_187.0, "SV2HJQ", "ZL1DO", "tnx 58", "Greece"),
+            spot(3, 4, 14_025.5, "OZ0JX", "DL1ABC", "", "Denmark"),
+            spot(4, 7, 21_295.0, "PY2XYZ", "EA4ABC", "CQ DX", "Brazil"),
+            spot(5, 12, 50_313.0, "EA8ZZ", "G4ABC", "FT8 Es", "Canary Islands"),
+        ), now)
+        // no fetch in the test: the next one is not due
+        dx.javaClass.getDeclaredField("nextAt").apply { isAccessible = true }.setLong(dx, Long.MAX_VALUE)
+        setFlow(dx, "_status", app.pocketspectra.data.DxSpots.Status.Ok(now))
+        Radio.prefs.dxOnline = true
+        try {
+            shot("g17e_extras_dxcluster") { app.pocketspectra.ui.DxClusterScreen {} }
+        } finally {
+            Radio.prefs.dxOnline = false
+            dx.clear()
+        }
+    }
     @Test fun antenna() = app(4, "g17_extras_antennen") { compose.onNodeWithText("Antennen").performClick() }
     @Test fun settings() { demo(); shot("g18_einstellungen") { app.pocketspectra.ui.SettingsSheet {} } }
     @Test fun recordings() {

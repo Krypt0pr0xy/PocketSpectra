@@ -1,0 +1,2 @@
+• DX cluster dans Extras : spots de DX Summit, lecture seule (désactivé par défaut), filtre par bande et mode, un appui règle la radio
+• Nouveau calque « Spots DX » sur le spectre

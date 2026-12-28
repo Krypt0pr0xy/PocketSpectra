@@ -8150,5 +8150,89 @@
 [
 "Amateurfunk-Bandplan: Bandplan DL von Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me",
 "ui/About.kt:84"
+],
+[
+"DX-Spots",
+"data/BandLayers.kt:61"
+],
+[
+"Wer gerade wo gehört wird, aus dem DX-Cluster (nur wenn unter Extras → DX-Cluster der Abruf an ist)",
+"data/BandLayers.kt:61"
+],
+[
+"Phonie",
+"data/DxSpots.kt:20"
+],
+[
+"keine Verbindung",
+"data/DxSpots.kt:114"
+],
+[
+"unerwartete Antwort",
+"data/DxSpots.kt:117"
+],
+[
+"DX-Cluster-Spots: DX Summit (dxsummit.fi, OH8X)",
+"ui/About.kt:85"
+],
+[
+"DX-Cluster-Spots",
+"ui/About.kt:102"
+],
+[
+"Ausgeschaltet, bis du unter Extras → DX-Cluster den Abruf einschaltest. Dann alle 2 Minuten, solange die Seite oder die Ebene „DX-Spots“ zu sehen ist. Übertragen wird nur die Anfrage selbst: kein Rufzeichen, kein Standort, keine Anmeldung.",
+"ui/About.kt:103"
+],
+[
+"Spots aus dem DX-Cluster: wer gerade auf welcher Frequenz gehört wird, gemeldet von Funkamateuren weltweit. Nur lesen: die App meldet sich nirgends an und sendet nichts außer dem Abruf selbst (dabei sieht der Server deine IP-Adresse).",
+"ui/DxClusterScreen.kt:74"
+],
+[
+"Spots abrufen",
+"ui/DxClusterScreen.kt:78"
+],
+[
+"Von dxsummit.fi, alle 2 Minuten, solange diese Seite oder die Ebene „DX-Spots“ zu sehen ist",
+"ui/DxClusterScreen.kt:79"
+],
+[
+"Im Spektrum zeigen",
+"ui/DxClusterScreen.kt:87"
+],
+[
+"Ebene „DX-Spots“: Rufzeichen an der Frequenz",
+"ui/DxClusterScreen.kt:88"
+],
+[
+"Alle Betriebsarten",
+"ui/DxClusterScreen.kt:98"
+],
+[
+"Daten: DX Summit (dxsummit.fi, OH8X). Antippen stellt Frequenz und Modulation im Radio ein; auf Kurzwelle braucht es einen KW-fähigen Stick.",
+"ui/DxClusterScreen.kt:111"
+],
+[
+"Noch nicht abgerufen",
+"ui/DxClusterScreen.kt:119"
+],
+[
+"Wird abgerufen …",
+"ui/DxClusterScreen.kt:120"
+],
+[
+"{0} Spots der letzten Stunde, abgerufen {1}",
+"ui/DxClusterScreen.kt:121"
+],
+[
+"Abruf um {0} fehlgeschlagen ({1}); neuer Versuch später",
+"ui/DxClusterScreen.kt:122"
+],
+[
+"von {0}, vor {1} min",
+"ui/DxClusterScreen.kt:139"
+],
+[
+"DX-Cluster",
+"ui/ExtrasScreen.kt:59"
 ]
 ]

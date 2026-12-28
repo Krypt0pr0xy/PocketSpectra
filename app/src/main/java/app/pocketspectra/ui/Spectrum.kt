@@ -195,6 +195,14 @@ fun SpectrumWaterfall(
     // band plan layers (sub-bands, calling frequencies, channels) below the band strip
     val layers by BandLayerState.on.collectAsState()
     val layersOn = showBands && layers.isNotEmpty()
+    // the DX spots layer fetches the spots while it is shown (when the fetch is switched on)
+    val dxShown = showBands && app.pocketspectra.data.BandLayer.DX_SPOTS in layers
+    LaunchedEffect(dxShown) {
+        while (dxShown) {
+            if (Radio.prefs.dxOnline) app.pocketspectra.data.DxSpots.refreshIfDue()
+            delay(10_000)
+        }
+    }
     LaunchedEffect(active) {
         if (!active) { spurs = emptyList(); return@LaunchedEffect }
         while (true) { spurs = Radio.spurLines(); delay(1000) }

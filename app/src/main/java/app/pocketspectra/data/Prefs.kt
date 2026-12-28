@@ -359,6 +359,10 @@ class Prefs(context: Context) {
     var satChosen: Set<Int>?
         get() = p.getString("satChosen", null)?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.toSet()
         set(v) = p.edit().putString("satChosen", v?.sorted()?.joinToString(",")).apply()
+    /** Read the spots of the DX cluster (DX Summit); off on a new installation. */
+    var dxOnline: Boolean
+        get() = p.getBoolean("dxOnline", false)
+        set(v) = p.edit().putBoolean("dxOnline", v).apply()
     /** Band plan layers shown on the spectrum (names of [BandLayer]); null = the defaults. */
     var bandLayers: Set<String>?
         get() = p.getString("bandLayers", null)?.split(',')?.filter { it.isNotBlank() }?.toSet()
