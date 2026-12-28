@@ -298,6 +298,14 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
 
             SectionTitle(tr("Darstellung"))
             ThemePicker()
+            ScreenRotation.apply?.let { apply ->
+                var r180 by remember { mutableStateOf(Radio.prefs.rotate180) }
+                SwitchRow(
+                    tr("Auch kopfüber drehen (180°)"),
+                    tr("Der Bildschirm dreht sich in alle vier Richtungen mit, z. B. wenn das Kabel des Sticks oben besser liegt. Die Sperre „Automatisch drehen“ von Android gilt weiter."),
+                    r180,
+                ) { v -> r180 = v; Radio.prefs.rotate180 = v; apply(v) }
+            }
 
             SectionTitle(tr("Sprache") + if (app.pocketspectra.i18n.I18n.lang != "en") " · Language" else "")
             LanguagePicker()

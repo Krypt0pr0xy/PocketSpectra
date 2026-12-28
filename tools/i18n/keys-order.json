@@ -8238,5 +8238,13 @@
 [
 "Neu in {0}:",
 "../../../../direct/java/app/pocketspectra/ui/UpdateDialog.kt:110"
+],
+[
+"Auch kopfüber drehen (180°)",
+"ui/SettingsSheet.kt:304"
+],
+[
+"Der Bildschirm dreht sich in alle vier Richtungen mit, z. B. wenn das Kabel des Sticks oben besser liegt. Die Sperre „Automatisch drehen“ von Android gilt weiter.",
+"ui/SettingsSheet.kt:305"
 ]
 ]

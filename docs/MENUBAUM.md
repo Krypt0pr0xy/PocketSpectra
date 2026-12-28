@@ -169,6 +169,7 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Amateurfunk DL · CB · PMR446 · Freenet · LPD · Seefunk · DX-Spots
     - Darstellung
       - Theme · Hell / Dunkel
+      - Auch kopfüber drehen (180°)
     - Sprache
     - Hilfe
       - Einführung

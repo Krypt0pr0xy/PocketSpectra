@@ -406,11 +406,14 @@ class ControlsPresentTest {
     }
 
     @Test fun settingsFeatures() {
+        // the activity offers the rotation (the switch only shows where it is offered)
+        app.pocketspectra.ui.ScreenRotation.apply = {}
         start(Function.IDLE, Demod.WFM, 0)
         compose.onAllNodes(hasContentDescription("Einstellungen") and hasClickAction())[0].performClick()
         compose.waitForIdle()
         see("A-01", "Sprache")
         see("A-12", "Darstellung")
+        see("E-16", "Auch kopfüber drehen (180°)")
         for (t in listOf("Standard", "Kontrast", "Feuilleton", "Magazin", "Terminal", "System", "Hell", "Dunkel")) see("A-12", t)
         see("A-03", "Netzwerk (rtl_tcp)")
         see("E-01", "Verstärkung")

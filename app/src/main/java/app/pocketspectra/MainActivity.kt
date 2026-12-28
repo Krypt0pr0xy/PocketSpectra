@@ -30,6 +30,14 @@ class MainActivity : ComponentActivity() {
         app.pocketspectra.ui.AppTheme.systemDark =
             (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         applySystemBars()
+        // all four directions on request (fullUser keeps Android's rotation lock), else as usual
+        val self = java.lang.ref.WeakReference(this)  // the setting outlives a recreated activity
+        val rotate = { all: Boolean ->
+            self.get()?.requestedOrientation = if (all) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+            else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+        app.pocketspectra.ui.ScreenRotation.apply = rotate
+        rotate(Radio.prefs.rotate180)
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {

@@ -9022,6 +9022,18 @@ es Apariencia
 fr Apparence
 pt Aparência
 zh 外观
+@ Auch kopfüber drehen (180°)
+en Also turn upside down (180°)
+es Girar también boca abajo (180°)
+fr Pivoter aussi à l’envers (180°)
+pt Girar também de cabeça para baixo (180°)
+zh 也可倒转显示（180°）
+@ Der Bildschirm dreht sich in alle vier Richtungen mit, z. B. wenn das Kabel des Sticks oben besser liegt. Die Sperre „Automatisch drehen“ von Android gilt weiter.
+en The screen turns in all four directions, e.g. when the stick's cable fits better at the top. Android's “Auto-rotate” lock still applies.
+es La pantalla gira en las cuatro direcciones, p. ej. cuando el cable del stick queda mejor arriba. El bloqueo «Girar automáticamente» de Android sigue vigente.
+fr L’écran pivote dans les quatre sens, par ex. quand le câble de la clé est mieux placé en haut. Le verrouillage « Rotation automatique » d’Android s’applique toujours.
+pt A tela gira nas quatro direções, por exemplo quando o cabo do stick fica melhor em cima. O bloqueio “Girar automaticamente” do Android continua valendo.
+zh 屏幕可朝四个方向旋转，例如接收棒的线缆朝上更方便时。Android 的“自动旋转”锁定仍然有效。
 @ Sprache
 en Language
 es Idioma

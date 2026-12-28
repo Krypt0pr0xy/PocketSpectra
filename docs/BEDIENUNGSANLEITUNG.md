@@ -288,6 +288,7 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - **Automatisch kalibrieren** (an): Während du UKW mit RDS oder DAB+ hörst, misst die App nebenbei, wie weit der Stick danebenliegt, und korrigiert ab 1 ppm. UKW-Sender liegen exakt auf ihrem Raster, DAB-Kanäle auf festen Frequenzen; Internet ist dafür nicht nötig. Darunter steht, woran zuletzt gemessen wurde.
 - **UKW:** Stereo ein/aus, Deemphasis 50 µs (Europa) oder 75 µs (USA).
 - **Bias-Tee:** versorgt einen aktiven Antennenverstärker über das Antennenkabel. Nur einschalten, wenn einer angeschlossen ist.
+- **Auch kopfüber drehen (180°)** (Darstellung): der Bildschirm dreht sich in alle vier Richtungen mit, z. B. wenn das Kabel des Sticks oben besser liegt. Die Sperre „Automatisch drehen“ von Android gilt weiter. Ab Werk aus.
 - **Direct Sampling:** Kurzwelle mit dem V3 ohne Konverter.
 - **Gespeicherte Daten:** DAB+-Senderliste löschen.
 - **Einführung anzeigen:** die Einführung vom ersten Start.
