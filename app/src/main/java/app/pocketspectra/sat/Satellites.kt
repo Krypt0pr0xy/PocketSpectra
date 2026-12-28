@@ -14,6 +14,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -144,8 +146,13 @@ class SatelliteStore(private val ctx: Context, private val scope: CoroutineScope
     fun ageDays(now: Long = System.currentTimeMillis()): Double =
         _tles.value.values.maxOfOrNull { it.ageDays(now) } ?: 999.0
 
+    /** The satellite with the oldest element set (its name as the elements give it). */
+    fun oldest(now: Long = System.currentTimeMillis()): Tle? = _tles.value.values.maxByOrNull { it.ageDays(now) }
+
     private var lastAttempt = 0L
     private val RETRY_MS = 2 * 3_600_000L
+    /** Satellites asked for one by one at the same time. */
+    private val CATNR_PARALLEL = 4
 
     /** Downloads fresh elements if online and the stored ones are older than [maxAgeHours] (one request per satellite). */
     fun syncIfNeeded(force: Boolean = false, maxAgeHours: Int = 12) {
@@ -169,9 +176,15 @@ class SatelliteStore(private val ctx: Context, private val scope: CoroutineScope
                     get("https://celestrak.org/NORAD/elements/gp.php?GROUP=$group&FORMAT=TLE")?.let { sb.append(it.trim()).append('\n') }
                 }
                 val got = Tle.parseAll(sb.toString()).map { it.catalog }.toSet()
-                for (c in known - got) {
-                    get("https://celestrak.org/NORAD/elements/gp.php?CATNR=$c&FORMAT=TLE")?.let { if (Tle.parseAll(it).isNotEmpty()) sb.append(it.trim()).append('\n') }
+                // the rest one by one, four at a time (about 20 of them: one after the other took
+                // half a minute on a phone)
+                val single = (known - got).toList()
+                val answers = kotlinx.coroutines.coroutineScope {
+                    single.chunked(CATNR_PARALLEL).flatMap { part ->
+                        part.map { c -> async { get("https://celestrak.org/NORAD/elements/gp.php?CATNR=$c&FORMAT=TLE") } }.awaitAll()
+                    }
                 }
+                answers.filterNotNull().forEach { if (Tle.parseAll(it).isNotEmpty()) sb.append(it.trim()).append('\n') }
                 val fresh = Tle.parseAll(sb.toString()).filter { it.catalog in known }
                 if (fresh.isNotEmpty()) {
                     // keep old elements for satellites the download did not return

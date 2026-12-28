@@ -1,0 +1,1 @@
+• Satélites: actualización de datos orbitales mucho más rápida; indicación más clara cuando CelesTrak no tiene datos más nuevos de un satélite; Linux: fecha de la actualización bien formateada

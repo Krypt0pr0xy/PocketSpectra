@@ -1,0 +1,1 @@
+• Satellites: orbital data sync much faster; clearer display when CelesTrak has no newer data for a satellite; Linux: date of the sync formatted properly

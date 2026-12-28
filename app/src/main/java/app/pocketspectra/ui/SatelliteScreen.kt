@@ -324,17 +324,20 @@ fun SatelliteScreen() {
         // ---- orbital elements
         item {
             val age = Radio.satellites.ageDays(now)
+            // just synced: an old set is CelesTrak's newest (some satellites get new elements only
+            // every few days), not a failed download
+            val fresh = lastSync > 0 && now - lastSync < 12 * 3_600_000L
             Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(tr("Bahndaten"), color = TextDim, fontSize = Type.Hint)
                         Text(
-                            String.format(app.pocketspectra.i18n.I18n.locale, tr("%.1f Tage alt"), age) +
+                            String.format(app.pocketspectra.i18n.I18n.locale, tr("älteste %.1f Tage"), age) +
                                 if (lastSync > 0) tr(" · Abgleich ") + localFmt("ddMMHHmm").format(Date(lastSync)) else tr(" · eingebaut"),
                             fontWeight = FontWeight.SemiBold,
                             color = when {
                                 age > 14 -> Bad
-                                age > 5 -> Warn
+                                age > 5 && !fresh -> Warn
                                 else -> Good
                             },
                         )
@@ -342,6 +345,7 @@ fun SatelliteScreen() {
                             when {
                                 syncing -> tr("wird abgeglichen …")
                                 !online -> tr("Offline: gespeicherte Bahndaten, Zeiten werden mit dem Alter ungenauer")
+                                age > 5 && fresh -> tr("Abgeglichen. Die neuesten Bahndaten von {0} sind so alt; CelesTrak hat keine neueren.", Radio.satellites.oldest(now)?.name?.trim() ?: "?")
                                 age > 5 -> tr("Bitte abgleichen, Vorhersage wird ungenau")
                                 else -> tr("Vorhersage genau (± wenige Sekunden)")
                             },

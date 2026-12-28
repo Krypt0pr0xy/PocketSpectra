@@ -1,0 +1,1 @@
+• Satelliten: Bahndaten-Abgleich deutlich schneller; klarere Anzeige, wenn CelesTrak für einen Satelliten keine neueren Daten hat; Linux: Datum des Abgleichs richtig formatiert

@@ -8264,12 +8264,12 @@ es Datos orbitales
 fr Données orbitales
 pt Dados orbitais
 zh 轨道数据
-@ %.1f Tage alt
-en %.1f days old
-es de hace %.1f días
-fr vieilles de %.1f jours
-pt com %.1f dias
-zh %.1f 天前的数据
+@ älteste %.1f Tage
+en oldest %.1f days
+es la más antigua %.1f días
+fr la plus ancienne %.1f jours
+pt a mais antiga %.1f dias
+zh 最旧 %.1f 天
 @  · Abgleich 
 en  · updated 
 es  · actualizado 
@@ -8294,6 +8294,12 @@ es Sin conexión: datos orbitales guardados, las horas pierden precisión con el
 fr Hors ligne : données orbitales enregistrées, les horaires deviennent moins précis avec l’âge
 pt Offline: dados orbitais salvos, os horários ficam menos precisos com o tempo
 zh 离线：使用已保存的轨道数据，时间越久越不准确
+@ Abgeglichen. Die neuesten Bahndaten von {0} sind so alt; CelesTrak hat keine neueren.
+en Synced. The newest orbital data of {0} are this old; CelesTrak has none newer.
+es Actualizado. Los datos orbitales más recientes de {0} tienen esta antigüedad; CelesTrak no tiene otros más nuevos.
+fr Synchronisé. Les données d’orbite les plus récentes de {0} ont cet âge ; CelesTrak n’en a pas de plus récentes.
+pt Atualizado. Os dados orbitais mais recentes de {0} têm essa idade; o CelesTrak não tem mais novos.
+zh 已同步。{0} 的最新轨道数据就是这么旧；CelesTrak 没有更新的数据。
 @ Bitte abgleichen, Vorhersage wird ungenau
 en Please update, forecast is getting inaccurate
 es Actualiza, la previsión pierde precisión

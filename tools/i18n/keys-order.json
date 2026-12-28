@@ -8246,5 +8246,13 @@
 [
 "Der Bildschirm dreht sich in alle vier Richtungen mit, z. B. wenn das Kabel des Sticks oben besser liegt. Die Sperre „Automatisch drehen“ von Android gilt weiter.",
 "ui/SettingsSheet.kt:305"
+],
+[
+"älteste %.1f Tage",
+"ui/SatelliteScreen.kt:335"
+],
+[
+"Abgeglichen. Die neuesten Bahndaten von {0} sind so alt; CelesTrak hat keine neueren.",
+"ui/SatelliteScreen.kt:348"
 ]
 ]

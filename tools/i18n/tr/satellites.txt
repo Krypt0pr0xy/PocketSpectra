@@ -125,3 +125,15 @@ es Transmisores
 fr Émetteurs
 pt Transmissores
 zh 发射机
+#2062
+en oldest %.1f days
+es la más antigua %.1f días
+fr la plus ancienne %.1f jours
+pt a mais antiga %.1f dias
+zh 最旧 %.1f 天
+#2063
+en Synced. The newest orbital data of {0} are this old; CelesTrak has none newer.
+es Actualizado. Los datos orbitales más recientes de {0} tienen esta antigüedad; CelesTrak no tiene otros más nuevos.
+fr Synchronisé. Les données d’orbite les plus récentes de {0} ont cet âge ; CelesTrak n’en a pas de plus récentes.
+pt Atualizado. Os dados orbitais mais recentes de {0} têm essa idade; o CelesTrak não tem mais novos.
+zh 已同步。{0} 的最新轨道数据就是这么旧；CelesTrak 没有更新的数据。
