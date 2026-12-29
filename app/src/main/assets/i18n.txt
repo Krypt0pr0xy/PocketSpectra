@@ -3618,6 +3618,24 @@ es Como máximo {0} canales: rango menor o separación mayor.
 fr Au plus {0} canaux : plage plus petite ou espacement plus large.
 pt No máximo {0} canais: faixa menor ou espaçamento maior.
 zh 最多 {0} 个信道：缩小范围或加大间隔。
+@ Durchlauf ohne Funde über {0} s: Bereich kleiner wählen.
+en Pass without finds over {0} s: choose a smaller range.
+es Pasada sin hallazgos de más de {0} s: elegir un rango menor.
+fr Passage sans trouvaille de plus de {0} s : choisir une plage plus petite.
+pt Passada sem achados de mais de {0} s: escolher uma faixa menor.
+zh 无发现时一轮超过 {0} 秒：请缩小范围。
+@ Frei · {0} Stick-Fenster · Durchlauf ohne Funde ca. {1} s||Einzahl
+en Free · {0} stick window · pass without finds approx. {1} s
+es Libre · {0} ventana del stick · pasada sin hallazgos aprox. {1} s
+fr Libre · {0} fenêtre de la clé · passage sans trouvaille env. {1} s
+pt Livre · {0} janela do stick · passada sem achados aprox. {1} s
+zh 自由 · {0} 个接收器窗口 · 无发现时一轮约 {1} 秒
+@ Frei · {0} Stick-Fenster · Durchlauf ohne Funde ca. {1} s
+en Free · {0} stick windows · pass without finds approx. {1} s
+es Libre · {0} ventanas del stick · pasada sin hallazgos aprox. {1} s
+fr Libre · {0} fenêtres de la clé · passage sans trouvaille env. {1} s
+pt Livre · {0} janelas do stick · passada sem achados aprox. {1} s
+zh 自由 · {0} 个接收器窗口 · 无发现时一轮约 {1} 秒
 @ {0} · {1} Stick-Fenster · Durchlauf ohne Funde ca. {2} s||Einzahl
 en {0} · {1} stick window · pass without finds approx. {2} s
 es {0} · {1} ventana del stick · pasada sin hallazgos aprox. {2} s
@@ -5618,6 +5636,18 @@ es Separación
 fr Espacement
 pt Espaçamento
 zh 间隔
+@ Frei||Raster
+en Free
+es Libre
+fr Libre
+pt Livre
+zh 自由
+@ Frei: findet Signale überall im Bereich, auch neben jedem Raster, und prüft jedes an seiner gemessenen Mitte. Belegter Kanal: kurze Prüfung, ein Gespräch so lange es dauert.
+en Free: finds signals anywhere in the range, also beside any grid, and checks each at its measured centre. Busy channel: short check, a call as long as it lasts.
+es Libre: encuentra señales en cualquier punto del rango, también fuera de toda rejilla, y comprueba cada una en su centro medido. Canal ocupado: comprobación breve, una conversación lo que dure.
+fr Libre : trouve les signaux partout dans la plage, même à côté de toute grille, et vérifie chacun à son centre mesuré. Canal occupé : brève vérification, une conversation le temps qu’elle dure.
+pt Livre: encontra sinais em qualquer ponto da faixa, também fora de qualquer grade, e verifica cada um no seu centro medido. Canal ocupado: verificação breve, uma conversa o tempo que durar.
+zh 自由：在范围内任意位置查找信号，也包括任何栅格之外的信号，并在测得的中心逐一检查。占用信道：短暂检查，通话则持续多久就占多久。
 @ Belegter Kanal: kurze Prüfung, ein Gespräch so lange es dauert. Der Anfang legt das Raster fest: auf den ersten Kanal setzen.
 en Busy channel: short check, a call as long as it lasts. The start sets the grid: put it on the first channel.
 es Canal ocupado: comprobación breve, una conversación lo que dure. El inicio fija la rejilla: ponerlo en el primer canal.

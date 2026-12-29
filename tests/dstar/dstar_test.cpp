@@ -17,6 +17,7 @@ constexpr int kBw = 8000;  // the app's "Auto" for D-STAR (Radio.kt voiceFilter)
 struct Heard {
     std::vector<DstarDecoder::Event> ev;
     long syncs = 0;
+    float dcHz = 0;  // syncDc() in Hz: the carrier's offset at the last sync
     Others others;
     const DstarDecoder::Event* last(DstarDecoder::Event::Kind k) const {
         for (size_t i = ev.size(); i-- > 0;) if (ev[i].kind == k) return &ev[i];
@@ -29,6 +30,7 @@ static Heard hear(const std::vector<uint8_t>& cu8, int bw = kBw, bool others = f
     Heard h;
     receive(cu8, bw, [&](const float* x, size_t n) { dec.feed(x, n); }, [&] { for (auto& e : dec.poll()) h.ev.push_back(e); }, others ? &h.others : nullptr);
     h.syncs = dec.syncs();
+    h.dcHz = dec.syncDc() * 10000.f;
     return h;
 }
 
@@ -329,6 +331,7 @@ int main(int argc, char** argv) {
         Heard h = hear(fmIq(gmsk(transmission(kHdr, blocks, 8), kFs), ferr, 0.05f, rng));
         const auto* end = h.last(DstarDecoder::Event::End);
         CHECK(!h.ev.empty() && isHdr(h.ev[0]) && end && end->text == kText && end->position, "Ablage %+.0f Hz: Kopf, Text, Position", ferr);
+        CHECK(std::fabs(h.dcHz - ferr) <= 150, "Ablage %+.0f Hz: der Decoder misst %+.0f Hz (freie Kanalsuche)", ferr, h.dcHz);
     }
     {
         Heard h = hear(fmIq(gmsk(transmission(kHdr, blocks, 8), kFs, 0.5, true), 0, 0.05f, rng));

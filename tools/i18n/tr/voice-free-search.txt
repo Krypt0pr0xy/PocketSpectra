@@ -1,0 +1,30 @@
+#2161
+en Pass without finds over {0} s: choose a smaller range.
+es Pasada sin hallazgos de más de {0} s: elegir un rango menor.
+fr Passage sans trouvaille de plus de {0} s : choisir une plage plus petite.
+pt Passada sem achados de mais de {0} s: escolher uma faixa menor.
+zh 无发现时一轮超过 {0} 秒：请缩小范围。
+#2162
+en Free · {0} stick window · pass without finds approx. {1} s
+es Libre · {0} ventana del stick · pasada sin hallazgos aprox. {1} s
+fr Libre · {0} fenêtre de la clé · passage sans trouvaille env. {1} s
+pt Livre · {0} janela do stick · passada sem achados aprox. {1} s
+zh 自由 · {0} 个接收器窗口 · 无发现时一轮约 {1} 秒
+#2163
+en Free · {0} stick windows · pass without finds approx. {1} s
+es Libre · {0} ventanas del stick · pasada sin hallazgos aprox. {1} s
+fr Libre · {0} fenêtres de la clé · passage sans trouvaille env. {1} s
+pt Livre · {0} janelas do stick · passada sem achados aprox. {1} s
+zh 自由 · {0} 个接收器窗口 · 无发现时一轮约 {1} 秒
+#2164
+en Free
+es Libre
+fr Libre
+pt Livre
+zh 自由
+#2165
+en Free: finds signals anywhere in the range, also beside any grid, and checks each at its measured centre. Busy channel: short check, a call as long as it lasts.
+es Libre: encuentra señales en cualquier punto del rango, también fuera de toda rejilla, y comprueba cada una en su centro medido. Canal ocupado: comprobación breve, una conversación lo que dure.
+fr Libre : trouve les signaux partout dans la plage, même à côté de toute grille, et vérifie chacun à son centre mesuré. Canal occupé : brève vérification, une conversation le temps qu’elle dure.
+pt Livre: encontra sinais em qualquer ponto da faixa, também fora de qualquer grade, e verifica cada um no seu centro medido. Canal ocupado: verificação breve, uma conversa o tempo que durar.
+zh 自由：在范围内任意位置查找信号，也包括任何栅格之外的信号，并在测得的中心逐一检查。占用信道：短暂检查，通话则持续多久就占多久。

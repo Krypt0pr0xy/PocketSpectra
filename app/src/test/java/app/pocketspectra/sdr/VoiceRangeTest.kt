@@ -11,7 +11,8 @@ import org.junit.Test
 /**
  * The own range of the channel search: which channels it visits (edges, raster, a raster with an
  * offset), what it refuses and why, how the channels fall into stick windows, the estimate of one
- * pass and the stored form. Synthetic frequencies only.
+ * pass and the stored form; «Frei» ([VoiceRange.FREE]) without a channel count, limited by the
+ * time of one pass. Synthetic frequencies only.
  */
 class VoiceRangeTest {
     @Before fun german() = app.pocketspectra.i18n.I18n.setForTest("de", emptyMap())
@@ -124,5 +125,35 @@ class VoiceRangeTest {
             val d = VoiceRange.default(VoiceMode.DMR, f)
             assertNull("default from $f", VoiceRange.check(d.from, d.to, d.raster))
         }
+    }
+
+    /** «Frei»: no channels and no channel limit, gap-free windows, a pass that is too long is refused on the connection in use. */
+    @Test fun freeHasNoChannelLimitButAPassTimeLimit() {
+        val wide = VoiceRange(380_000_000, 430_000_000, VoiceRange.FREE)
+        assertTrue(wide.free)
+        // 50 MHz in 6.25 kHz steps would be 8001 channels: «Frei» counts none
+        assertNull(VoiceRange.check(wide.from, wide.to, VoiceRange.FREE))
+        assertEquals("Raster wählen.", VoiceRange.check(430_000_000, 430_500_000, 10_000))
+        assertEquals(planSearchWindows(wide.from, wide.to, NativeSdr.RATE_ANALOG).size, VoiceRange.windows(wide))
+        // DMR outside the bursty bands: 120 ms per window
+        val usb = VoiceRange.passMs(wide, network = false, VoiceMode.DMR)
+        assertEquals(VoiceRange.windows(wide) * (VoiceRange.FREE_SETTLE_MS + SearchProfile.SHORT_DWELL_MS).toLong(), usb)
+        assertNull(VoiceRange.freeProblem(wide, network = false, VoiceMode.DMR))
+        // over the network 600 ms per retune: 50 MHz is too long, 5 MHz is not
+        assertEquals("Durchlauf ohne Funde über 35 s: Bereich kleiner wählen.", VoiceRange.freeProblem(wide, network = true, VoiceMode.DMR))
+        assertNull(VoiceRange.freeProblem(VoiceRange(420_000_000, 425_000_000, VoiceRange.FREE), network = true, VoiceMode.DMR))
+        // 420-480 MHz: 1 s per window in 440-470 for DMR (Capacity Plus beacons), the short dwell for D-STAR
+        val pmr = VoiceRange(420_000_000, 480_000_000, VoiceRange.FREE)
+        assertTrue(VoiceRange.freeProblem(pmr, network = false, VoiceMode.DMR) != null)
+        assertNull(VoiceRange.freeProblem(pmr, network = false, VoiceMode.DSTAR))
+        // a range with a raster is never refused by this rule
+        assertNull(VoiceRange.freeProblem(VoiceRange(430_000_000, 450_000_000, 25_000), network = true, VoiceMode.DMR))
+        assertEquals(
+            "Frei · 1 Stick-Fenster · Durchlauf ohne Funde ca. 0,2 s",
+            VoiceRange.summary(VoiceRange(430_000_000, 430_500_000, VoiceRange.FREE), network = false, VoiceMode.DMR),
+        )
+        assertEquals(wide, VoiceRange.decode(wide.encode()))
+        // the default stays a raster search
+        assertTrue(VoiceMode.entries.none { VoiceRange.default(it, 430_000_000).free })
     }
 }

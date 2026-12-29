@@ -41,6 +41,7 @@ interface EngineApi {
     fun setToneSquelch(mode: Int, value: Int)
     fun toneHeard(): IntArray
     fun voiceSyncs(): Long
+    fun voiceOffsetHz(decoder: Int): Float
     fun setHwFrequency(hz: Long)
     fun centerFrequency(): Long
     fun sampleRate(): Int
@@ -184,6 +185,7 @@ object Engine : EngineApi {
     override fun setToneSquelch(mode: Int, value: Int) = impl.setToneSquelch(mode, value)
     override fun toneHeard(): IntArray = impl.toneHeard()
     override fun voiceSyncs(): Long = impl.voiceSyncs()
+    override fun voiceOffsetHz(decoder: Int): Float = impl.voiceOffsetHz(decoder)
     override fun setHwFrequency(hz: Long) = impl.setHwFrequency(hz)
     override fun centerFrequency(): Long = impl.centerFrequency()
     override fun sampleRate(): Int = impl.sampleRate()
@@ -309,6 +311,7 @@ object Engine : EngineApi {
         override fun setToneSquelch(mode: Int, value: Int) = NativeSdr.setToneSquelch(mode, value)
         override fun toneHeard(): IntArray = NativeSdr.toneHeard()
         override fun voiceSyncs(): Long = NativeSdr.voiceSyncs()
+        override fun voiceOffsetHz(decoder: Int): Float = NativeSdr.voiceOffsetHz(decoder)
         override fun setHwFrequency(hz: Long) = NativeSdr.setHwFrequency(hz)
         override fun centerFrequency(): Long = NativeSdr.centerFrequency()
         override fun sampleRate(): Int = NativeSdr.sampleRate()

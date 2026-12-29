@@ -39,7 +39,10 @@ data class ScanHit(
     val unverified: Boolean = false,
     /** how far beside [freq] the signal was found, in Hz (see [Scanner.Activity.hit]) */
     val offsetHz: Int = 0,
-)
+) {
+    /** Where the signal is: [freq] corrected by [offsetHz]. */
+    val heardHz: Long get() = freq + offsetHz
+}
 
 /**
  * [hits] with [ch] added or refreshed at the top (at most 100). A hit that was recognised once
@@ -237,6 +240,11 @@ class Scanner(private val scope: CoroutineScope) {
      */
     private val skips = java.util.concurrent.ConcurrentHashMap<Long, SkipState>()
     @Volatile private var sweep = 0L
+    /** «Frei»: [skips] and lock-outs hold for a signal within [FREE_SAME_HZ] (see [key]) */
+    @Volatile private var freeKeys = false
+
+    /** The key [freq] has in [skips]: itself, with «Frei» one within [FREE_SAME_HZ] already there. */
+    private fun key(freq: Long): Long = if (freeKeys) freeKey(skips.keys, freq) else freq
     /** first skip (tests shorten it) */
     internal var skipBaseMs = SKIP_BASE_MS
 
@@ -249,6 +257,7 @@ class Scanner(private val scope: CoroutineScope) {
     fun start(channels: List<ScanChannel>, auto: Boolean, thresholdDb: Float, hangMs: Int, host: Host, activity: Activity? = null) {
         stop()
         this.activity = activity
+        freeKeys = false
         skips.clear()
         sweep = 0
         _state.update { it.copy(skipped = emptySet()) }
@@ -256,15 +265,43 @@ class Scanner(private val scope: CoroutineScope) {
         val sorted = channels.distinctBy { it.freq }.sortedBy { it.freq }
         // what was learnt (carriers, false alarm level) stays while the settings stay the same
         if (squelch.auto != auto || (!auto)) squelch = AutoSquelch(auto, thresholdDb)
+        launchScan(sorted.size, auto, host, "Scanner: ${countOf(sorted.size, "Kanal", "Kanäle")}, Schwelle ${if (auto) "automatisch" else "$thresholdDb dB"}, Nachlauf $hangMs ms") {
+            run(sorted, thresholdDb, hangMs, host)
+        }
+    }
+
+    /**
+     * «Frei» (SCANNER.md step 5): searches [free] without a raster. The range is swept in gap-free
+     * stick windows; per window one look at the searches' spectrum ([FreeRange.look]) gives every
+     * signal of the profile's width ([findSignals]), and each is checked once, at its measured
+     * centre, by [activity] (known hits first, then strongest first: [freeCandidates]), then
+     * listened to like a raster channel until it has been quiet for [hangMs]. The skip rule and
+     * the lock-outs hold for a signal within [FREE_SAME_HZ], as its centre moves a little from
+     * look to look.
+     */
+    fun startFree(free: FreeRange, hangMs: Int, host: Host, activity: Activity) {
+        stop()
+        this.activity = activity
+        freeKeys = true
+        skips.clear()
+        sweep = 0
+        _state.update { it.copy(skipped = emptySet()) }
+        launchScan(0, true, host, "Scanner: frei ${free.fromHz / 1000}–${free.toHz / 1000} kHz, Nachlauf $hangMs ms") {
+            runFree(free, hangMs, host)
+        }
+    }
+
+    /** Starts the scan coroutine running [body] for a search over [channels] channels (0: «Frei»). */
+    private fun launchScan(channels: Int, auto: Boolean, host: Host, log: String, body: suspend CoroutineScope.() -> Unit) {
         // before the state: from here on the scan stopped above no longer writes its end over this one
         val stopped = java.util.concurrent.atomic.AtomicBoolean(false)
         stopFlag = stopped
         this.host = host
-        _state.update { it.copy(running = true, status = tr("Starte …"), current = null, hold = false, channels = sorted.size, auto = auto) }
-        AppLog.i("Scanner: ${countOf(sorted.size, "Kanal", "Kanäle")}, Schwelle ${if (auto) "automatisch" else "$thresholdDb dB"}, Nachlauf $hangMs ms")
+        _state.update { it.copy(running = true, status = tr("Starte …"), current = null, hold = false, channels = channels, auto = auto) }
+        AppLog.i(log)
         job = scope.launch(RunFlag(stopped)) {
             try {
-                run(sorted, thresholdDb, hangMs, host)
+                body()
             } finally {
                 // a scan started meanwhile (a second tap on "Scannen") has its own state: the end
                 // of this one is not written over it
@@ -488,31 +525,96 @@ class Scanner(private val scope: CoroutineScope) {
 
             val ch = best.first
             val r = try { listen(ch, center, rate, thr, hangMs, host) } finally { signal = false }
-            when (r.outcome) {
-                Outcome.FOUND -> return  // the caller's finally block hands over to the host
-                Outcome.FALSE_ALARM -> if (activity == null) {
-                    squelch.onFalseAlarm(System.currentTimeMillis())
-                    _state.update { it.copy(falseAlarms = squelch.falseAlarms) }
-                }  // with an activity check: just another kind of signal, the threshold stays
-                Outcome.ENDLESS -> {
-                    AppLog.i("Scanner: Dauersignal auf ${ch.freq} Hz gesperrt")
-                    _state.update { it.copy(locked = it.locked + ch.freq) }
-                }
-                Outcome.SKIPPED -> {
-                    val until = skips[ch.freq]?.until ?: 0
-                    AppLog.i("Scanner: ${ch.freq} Hz übersprungen bis in ${(until - System.currentTimeMillis()) / 1000} s (Prüfung gescheitert)")
-                    _state.update { it.copy(skipped = it.skipped + ch.freq) }
-                }
-                else -> if (r.detector) when (squelch.onListenEnd(ch.freq, r.unmodulatedMs, r.modulated)) {
-                    AutoSquelch.Verdict.LOCK_CARRIER -> lockCarrier(ch.freq, "unmoduliert")
-                    else -> {}
-                }
-            }
+            if (afterListen(ch, r)) return  // the caller's finally block hands over to the host
             // the window is examined again right away for other active channels (not this one)
             heardInVisit += best.first.freq
             if (heardInVisit.size < MAX_PER_VISIT) {
                 revisit = true
                 idx = (idx - 1 + windows.size) % windows.size
+            }
+        }
+    }
+
+    /** What follows a listen to [ch] that ended with [r]; true when the scan ends there (a hit with [Activity.stopOnHit]). */
+    private fun afterListen(ch: ScanChannel, r: ListenResult): Boolean {
+        when (r.outcome) {
+            Outcome.FOUND -> return true
+            Outcome.FALSE_ALARM -> if (activity == null) {
+                squelch.onFalseAlarm(System.currentTimeMillis())
+                _state.update { it.copy(falseAlarms = squelch.falseAlarms) }
+            }  // with an activity check: just another kind of signal, the threshold stays
+            Outcome.ENDLESS -> {
+                AppLog.i("Scanner: Dauersignal auf ${ch.freq} Hz gesperrt")
+                _state.update { it.copy(locked = it.locked + ch.freq) }
+            }
+            Outcome.SKIPPED -> {
+                val k = key(ch.freq)
+                val until = skips[k]?.until ?: 0
+                AppLog.i("Scanner: $k Hz übersprungen bis in ${(until - System.currentTimeMillis()) / 1000} s (Prüfung gescheitert)")
+                _state.update { it.copy(skipped = it.skipped + k) }
+            }
+            else -> if (r.detector) when (squelch.onListenEnd(ch.freq, r.unmodulatedMs, r.modulated)) {
+                AutoSquelch.Verdict.LOCK_CARRIER -> lockCarrier(ch.freq, "unmoduliert")
+                else -> {}
+            }
+        }
+        return false
+    }
+
+    /**
+     * Scan loop of «Frei» ([startFree]): pass after pass over the gap-free windows of the range;
+     * per window one look, then every candidate of that look in turn (no new look between them).
+     * A recording that is played back keeps its own centre: a centre already looked at in this
+     * pass is not looked at again.
+     */
+    private suspend fun kotlinx.coroutines.CoroutineScope.runFree(free: FreeRange, hangMs: Int, host: Host) {
+        mute(true)
+        retune { Engine.setSquelch(-200f) }  // the scanner mutes by itself, as in [run]
+        val rate = Engine.sampleRate()
+        if (rate < MIN_SEARCH_RATE) {
+            AppLog.i("Scanner: Abtastrate $rate zu klein für die freie Suche")
+            return
+        }
+        val windows = planSearchWindows(free.fromHz, free.toHz, rate)
+        val edge = scanEdgeHz(rate)
+        _state.update { it.copy(windows = windows.size) }
+        var sweepStart = System.currentTimeMillis()
+        while (isActive) {
+            if (++sweep > 1 && windows.size > 1) {
+                val now = System.currentTimeMillis()
+                _state.update { it.copy(sweepMs = now - sweepStart) }
+                sweepStart = now
+            }
+            val looked = HashSet<Long>()
+            for ((i, w) in windows.withIndex()) {
+                if (!isActive) return
+                val nowMs = System.currentTimeMillis()
+                val skippedNow = skips.filterValues { it.until > nowMs }.keys.toSet()
+                if (skippedNow != _state.value.skipped) _state.update { it.copy(skipped = skippedNow) }
+                val center = retune {
+                    Engine.setHwFrequency(w)
+                    (Engine.centerFrequency().takeIf { it > 0 } ?: w).also { host.onWindow(it) }
+                }
+                _state.update {
+                    it.copy(
+                        current = null, snr = 0f, window = i + 1,
+                        status = tr("Suche {0} – ", app.pocketspectra.data.formatFreq(maxOf(free.fromHz, w - edge))) +
+                            app.pocketspectra.data.formatFreq(minOf(free.toHz, w + edge)),
+                    )
+                }
+                if (!looked.add(center)) continue
+                val look = free.look(center, free.profile.dwellMs(center))
+                if (look == null) { delay(50); continue }
+                val (mean, max) = look
+                val signals = findSignals(mean, max, rate.toDouble() / mean.size, free.profile, stickLines(center, rate / 2L, free.ppm))
+                val candidates = freeCandidates(signals, center, free.profile, free.fromHz, free.toHz, free.bandwidth, _state.value.hits.map { it.freq })
+                for ((ch, level) in candidates) {
+                    if (!isActive) return
+                    if (_state.value.locked.any { abs(it - ch.freq) <= FREE_SAME_HZ }) continue
+                    if ((skips[key(ch.freq)]?.until ?: 0) > System.currentTimeMillis()) continue
+                    val r = try { listen(ch, center, rate, level, hangMs, host) } finally { signal = false }
+                    if (afterListen(ch, r)) return
+                }
             }
         }
     }
@@ -550,11 +652,12 @@ class Scanner(private val scope: CoroutineScope) {
                 // a line that is always there and never the wanted signal (the stick's own clock
                 // harmonics, a charger) would stop the search in every sweep: after failed checks
                 // in consecutive sweeps it is skipped for a while (see [skips])
-                val next = failedCheck(skips[ch.freq], sweep, ext.failsToSkip, System.currentTimeMillis(), skipBaseMs, SKIP_MAX_MS)
-                skips[ch.freq] = next
+                val k = key(ch.freq)
+                val next = failedCheck(skips[k], sweep, ext.failsToSkip, System.currentTimeMillis(), skipBaseMs, SKIP_MAX_MS)
+                skips[k] = next
                 return ListenResult(if (next.fails == 0) Outcome.SKIPPED else Outcome.FALSE_ALARM)
             }
-            skips.remove(ch.freq)
+            skips.remove(key(ch.freq))
         }
         if (useDet) {
             _state.update { it.copy(current = ch, status = tr("Prüfe …")) }

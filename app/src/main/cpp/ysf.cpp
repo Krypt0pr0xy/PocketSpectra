@@ -161,6 +161,7 @@ bool YsfDecoder::decodeDch(const float* soft, int dibits, uint8_t* out) {
 }
 
 void YsfDecoder::reset() {
+    syncDc_.store(0, std::memory_order_relaxed);
     fir_.resize(kFirTaps);
     double sum = 0;
     for (int n = 0; n < kFirTaps; n++) sum += rrc((double)(n - kFirDelay) / kSps, 0.2);
@@ -263,6 +264,7 @@ void YsfDecoder::processFrame(int64_t se, float dc, float unit, float mu) {
     uint8_t f[4];
     if (!decodeFich(soft, f)) return;
     syncs_++;
+    syncDc_.store(dc, std::memory_order_relaxed);
     lastFrame_ = se;
     const int fi = f[0] >> 6, cm = (f[0] >> 2) & 3, fn = (f[1] >> 3) & 7, dt = f[2] & 3;
     if (inCall_ && fi == 0) {  // a header while a call runs: the next transmission

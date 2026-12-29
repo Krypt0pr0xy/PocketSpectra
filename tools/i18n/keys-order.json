@@ -8642,5 +8642,25 @@
 [
 "Wach halten geht nicht: {0}",
 "ui/AutoRecorderScreen.kt:175"
+],
+[
+"Durchlauf ohne Funde über {0} s: Bereich kleiner wählen.",
+"sdr/VoiceRange.kt:95"
+],
+[
+"Frei · {0} Stick-Fenster · Durchlauf ohne Funde ca. {1} s||Einzahl",
+"sdr/VoiceRange.kt:101"
+],
+[
+"Frei · {0} Stick-Fenster · Durchlauf ohne Funde ca. {1} s",
+"sdr/VoiceRange.kt:101"
+],
+[
+"Frei||Raster",
+"ui/DigitalVoiceScreen.kt:347"
+],
+[
+"Frei: findet Signale überall im Bereich, auch neben jedem Raster, und prüft jedes an seiner gemessenen Mitte. Belegter Kanal: kurze Prüfung, ein Gespräch so lange es dauert.",
+"ui/DigitalVoiceScreen.kt:352"
 ]
 ]

@@ -60,6 +60,9 @@ public:
     std::vector<Event> poll();
     // frames with a valid FICH so far (the channel scan asks for it)
     int64_t syncs() const { return syncs_.load(std::memory_order_relaxed); }
+    // DC of the discriminator at the last counted sync (AnalogRx: 1.0 = 10 kHz): how far the
+    // carrier sits beside the tuned frequency (positive: above). 0 before the first.
+    float syncDc() const { return syncDc_.load(std::memory_order_relaxed); }
 
     // shared with the host test
     static const int8_t kSync[20];                  // the sync as symbols +-1, +-3
@@ -94,4 +97,5 @@ private:
     // events wait here until poll(); at most 256 (nobody polling must not grow it without end)
     void pushOut(const Event& e) { if (out_.size() >= 256) out_.erase(out_.begin()); out_.push_back(e); }
     std::atomic<int64_t> syncs_{0};  // written by the receive thread, read by the JNI thread
+    std::atomic<float> syncDc_{0};  // see syncDc()
 };
