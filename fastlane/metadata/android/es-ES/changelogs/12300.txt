@@ -1,0 +1,1 @@
+• Nuevo: Digital → Ocupación DECT (solo con HackRF One o rad1o): muestra lo ocupados que están los diez canales DECT; solo energía, no se decodifica nada

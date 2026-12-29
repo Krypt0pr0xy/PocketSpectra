@@ -1,0 +1,1 @@
+• Nouveau : Numérique → Occupation DECT (HackRF One ou rad1o uniquement) – montre l’occupation des dix canaux DECT ; énergie seule, rien n’est décodé

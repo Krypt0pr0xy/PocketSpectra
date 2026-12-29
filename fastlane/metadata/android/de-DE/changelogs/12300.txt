@@ -1,0 +1,1 @@
+• Neu: Digital → DECT-Belegung (nur mit HackRF One oder rad1o) – zeigt, wie belegt die zehn DECT-Kanäle sind; nur Energie, nichts wird dekodiert

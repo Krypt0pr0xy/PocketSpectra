@@ -143,6 +143,12 @@ bool Engine::recordIq(const std::string& path) {
         LOGI("raw recording refused: Wireless M-Bus");
         return false;
     }
+    // DECT carries private phone calls: its view counts burst energy only (dect.h), and no raw
+    // recording is made while it runs, nor while a change to it waits for the lock
+    if (mode_.load() == Mode::Dect || (!locked && modeTarget_.load() == Mode::Dect)) {
+        LOGI("raw recording refused: DECT");
+        return false;
+    }
     // the file keeps the whole band: the automatic width is set before the first sample, and what
     // was taken before the change (and while the tuner settles) does not go into the file
     rawRec_ = true;
@@ -461,6 +467,8 @@ void Engine::flushSettling(int64_t hz) {
     const size_t before = bytesBeforeChange();
     spectrum.flush((int)(before / 2), hz);
     searchSpectrum.flush((int)(before / 2));
+    // the DECT view starts its window at hz after the same samples (nothing outside Mode::Dect)
+    if (mode_.load() == Mode::Dect) dect.retuned(hz, before);
     restartLevel(before);
 }
 
@@ -690,6 +698,17 @@ void Engine::setMode(Mode m) {
             bufLen_ = 16 * 4096;
             sink = &iridium;
             iridium.reset();
+            audio.stop();
+            break;
+        case Mode::Dect:
+            // no raw recording of the DECT band (see recordIq)
+            iqRec.stop();
+            rawRec_ = false;
+            recSkip_ = 0;
+            rate_ = DectRx::kInputRate;
+            bufLen_ = 16 * 4096;
+            sink = &dect;
+            dect.reset();
             audio.stop();
             break;
         case Mode::Cal:
