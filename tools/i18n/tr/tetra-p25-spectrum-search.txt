@@ -1,28 +1,28 @@
-#2161
+#2172
 en no P25 frames found
 es no se encontraron tramas P25
 fr aucune trame P25 trouvée
 pt nenhum quadro P25 encontrado
 zh 未发现 P25 帧
-#2162
+#2173
 en P25 carrier, no control channel
 es Portadora P25, sin canal de control
 fr Porteuse P25, pas de canal de contrôle
 pt Portadora P25, sem canal de controle
 zh P25 载波，非控制信道
-#2163
+#2174
 en Control channel, site not confirmed
 es Canal de control, estación no confirmada
 fr Canal de contrôle, station non confirmée
 pt Canal de controle, estação não confirmada
 zh 控制信道，站点未确认
-#2164
+#2175
 en no TETRA signal found
 es no se encontró señal TETRA
 fr aucun signal TETRA trouvé
 pt nenhum sinal TETRA encontrado
 zh 未发现 TETRA 信号
-#2165
+#2176
 en TETRA bursts, no identity read
 es Ráfagas TETRA, identidad no leída
 fr Salves TETRA, identité non lue

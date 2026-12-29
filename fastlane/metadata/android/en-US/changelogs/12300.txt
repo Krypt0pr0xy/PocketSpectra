@@ -1,0 +1,1 @@
+• New: Digital → DECT occupancy (HackRF One or rad1o only) – shows how busy the ten DECT carriers are; energy only, nothing is decoded

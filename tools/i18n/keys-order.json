@@ -8644,6 +8644,50 @@
 "ui/AutoRecorderScreen.kt:175"
 ],
 [
+"DECT · {0} Slots belegt",
+"sdr/Radio.kt:1880"
+],
+[
+"DECT-Belegung",
+"ui/DectScreen.kt:59"
+],
+[
+"Zeigt, wie belegt die zehn DECT-Kanäle bei 1880–1900 MHz sind: Pegel und Zeitanteil der Bursts und belegte Slots je 10-ms-Rahmen, aus der Energie allein. Nichts wird demoduliert, dekodiert oder aufgenommen: DECT überträgt private Telefonate.",
+"ui/DectScreen.kt:60"
+],
+[
+"Nur mit HackRF One oder rad1o: RTL-Sticks empfangen bis 1766 MHz, DECT liegt bei 1880–1900 MHz.",
+"ui/DectScreen.kt:74"
+],
+[
+"Belegte Slots je Rahmen",
+"ui/DectScreen.kt:91"
+],
+[
+"Verlauf der letzten Minute",
+"ui/DectScreen.kt:94"
+],
+[
+"Je Kanal: Zeitanteil belegt · Slots je Rahmen (von 24) · Pegel der Bursts",
+"ui/DectScreen.kt:121"
+],
+[
+"Gezählt wird Energie über dem Rauschboden. Die App stimmt die fünf Fenster aus je zwei Kanälen reihum ab, je 0,25 s; jeder Wert gilt für das letzte Fenster seines Kanals.",
+"ui/DectScreen.kt:123"
+],
+[
+"Ein Durchlauf ohne Funde dauert ca. {0} s, höchstens {1} s: Bereich kleiner.",
+"sdr/VoiceRange.kt:80"
+],
+[
+"D-STAR und YSF: Rufzeichen, Relais und Sprache.",
+"ui/DigitalVoiceScreen.kt:97"
+],
+[
+"Funksensoren (433/868 MHz), DMR, dPMR, M17, D-STAR und YSF, Pager, SSTV-Bilder, Wetterfax, RTTY, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25",
+"ui/Onboarding.kt:74"
+],
+[
 "kein P25-Rahmen erkannt",
 "ui/P25Screen.kt:309"
 ],
