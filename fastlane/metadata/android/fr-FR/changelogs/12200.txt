@@ -1,0 +1,2 @@
+• Nouveau : Extras → Guide – l’essentiel expliqué en bref, sous forme de fiches dépliables avec recherche
+• Enregistreur auto : une minute avant un démarrage planifié, l’app demande si vous recevez quelque chose ; « Passer » saute ce seul démarrage

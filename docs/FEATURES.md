@@ -47,6 +47,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - Spektrum und Wasserfall mit **Bandplan-Streifen** und Bandname.
 - **Ebenen im Spektrum**: Amateurfunk-Bandplan DL (Teilbänder, Anruf-, FT8-, Notfunkfrequenzen; Daten: Bandplan DL von DM6AX, MIT), CB-Kanäle 1–80 (DL), PMR446, Freenet, LPD, Seefunk-Kanäle und DX-Spots, einzeln einblendbar.
 - **DX-Cluster** (Extras): Spots von DX Summit, nur lesen, ab Werk aus; Filter nach Band und Betriebsart, Antippen stellt das Radio ein.
+- **Anleitung** (Extras): die wichtigsten Abläufe als aufklappbare Themenkarten mit Suche, in allen sechs Sprachen.
 - **Zoom** per Lupe und zwei Fingern; großes Spektrum im Querformat und auf Tablets.
 - Hinweis „… empfohlen“, wenn die Modulation nicht zum Band passt.
 
@@ -142,7 +143,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 - **Aufnahmen**: Ton (WAV) und Rohsignal, Speicherplatz, Teilen, Löschen.
 - **Rohsignal abspielen**, als wäre der Stick angeschlossen.
 - **Eigene Schnellwahl**: eigene Einträge (Frequenz, Modulation, Bandbreite, Schritt) für Analog und Pro, auch als Favorit unten; ebenso Frequenz-Einträge für die einstellbaren Digital-Decoder.
-- **Auto-Recorder**: Programme aus Schritten (Analog oder Decoder, Frequenz, Minuten, Satellit), von Hand, zu einer Uhrzeit oder beim nächsten Satelliten-Überflug gestartet, im Hintergrund; am Ende ein Bericht (HTML, als PDF druckbar) mit allen Resultaten.
+- **Auto-Recorder**: Programme aus Schritten (Analog oder Decoder, Frequenz, Minuten, Satellit), von Hand, zu einer Uhrzeit oder beim nächsten Satelliten-Überflug gestartet, im Hintergrund; eine Minute vor einem geplanten Start ein Hinweis mit „Überspringen“, wenn gerade etwas läuft; am Ende ein Bericht (HTML, als PDF druckbar) mit allen Resultaten.
 
 ## Einstellungen
 

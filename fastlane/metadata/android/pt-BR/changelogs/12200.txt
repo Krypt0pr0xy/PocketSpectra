@@ -1,0 +1,2 @@
+• Novo: Extras → Guia – as principais tarefas explicadas em resumo, em cartões expansíveis com busca
+• Gravador automático: um minuto antes de um início agendado o app pergunta se você está recebendo algo; “Pular” deixa de fora só esse início

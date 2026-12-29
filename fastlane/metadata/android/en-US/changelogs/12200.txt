@@ -1,0 +1,2 @@
+• New: Extras → Guide – the main tasks explained briefly, as topic cards that open, with search
+• Auto recorder: a minute before a planned start the app asks if you are receiving something; “Skip” leaves out this one start

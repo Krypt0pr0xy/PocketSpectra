@@ -148,6 +148,8 @@ object AutoRecorder {
         override fun set(plan: RecPlan) {
             cancel(plan.id)
             jobs[plan.id] = Radio.scope.launch {
+                val warnIn = plan.nextAt - WARN_BEFORE_MS - System.currentTimeMillis()
+                if (warnIn > 0) { delay(warnIn); warn(plan.id) }
                 delay((plan.nextAt - System.currentTimeMillis()).coerceAtLeast(0))
                 fire(plan.id)
             }
@@ -156,6 +158,46 @@ object AutoRecorder {
     }
 
     var alarm: Alarm = CoroutineAlarm
+
+    /** A planned start coming up while something else is received: shown so it can be skipped. */
+    data class Upcoming(val id: Long, val name: String, val at: Long)
+    private val _upcoming = MutableStateFlow<Upcoming?>(null)
+    val upcoming: StateFlow<Upcoming?> = _upcoming
+    /** Shows or (null) removes the notice outside the app (Android: a notification with "Überspringen"). */
+    var notifier: ((Upcoming?) -> Unit)? = null
+    /** The start the user skipped: program id and its start time. */
+    @Volatile private var skipped: Pair<Long, Long>? = null
+    /** How long before a planned start the notice comes. */
+    const val WARN_BEFORE_MS = 60_000L
+
+    /**
+     * A minute before a planned start: when the user is receiving something (not a program),
+     * the start would end it; the notice offers to skip this start.
+     */
+    fun warn(id: Long) {
+        val p = _plans.value.firstOrNull { it.id == id } ?: return
+        if (!p.armed || p.nextAt <= 0 || _live.value != null) return
+        if (Radio.function.value == Function.IDLE) return  // nothing to end: no question
+        val u = Upcoming(p.id, p.name, p.nextAt)
+        _upcoming.value = u
+        runCatching { notifier?.invoke(u) }
+        AppLog.i("Auto-Recorder: ${p.name} startet in einer Minute, Hinweis gezeigt")
+    }
+
+    /** Skips the coming start of [id] (the notice's "Überspringen"); a repeating program stays planned. */
+    fun skip(id: Long) {
+        val u = _upcoming.value
+        if (u != null && u.id == id) skipped = id to u.at
+        _upcoming.value = null
+        runCatching { notifier?.invoke(null) }
+        AppLog.i("Auto-Recorder: nächster Start übersprungen")
+    }
+
+    /** The notice was read and the start may come ("OK"). */
+    fun dismissUpcoming() {
+        _upcoming.value = null
+        runCatching { notifier?.invoke(null) }
+    }
 
     private val _plans = MutableStateFlow<List<RecPlan>>(emptyList())
     val plans: StateFlow<List<RecPlan>> = _plans
@@ -386,9 +428,16 @@ object AutoRecorder {
     fun fire(id: Long) {
         val p = _plans.value.firstOrNull { it.id == id } ?: return
         if (!p.armed) return
+        val skip = skipped?.let { it.first == id && it.second == p.nextAt } == true
+        skipped = null
+        dismissUpcoming()
         val next = if (p.repeat) plannedNext(p, maxOf(System.currentTimeMillis(), p.passEnd) + 60_000) else null
         save(_plans.value.map { if (it.id == id) next ?: it.copy(armed = false, nextAt = 0) else it })
         next?.let { runCatching { alarm.set(it) } }
+        if (skip) {
+            AppLog.i("Auto-Recorder: ${p.name} übersprungen")
+            return
+        }
         if (_live.value != null) {
             AppLog.w("Auto-Recorder: ${p.name} nicht gestartet, es läuft schon ein Programm")
             return

@@ -8254,5 +8254,381 @@
 [
 "Abgeglichen. Die neuesten Bahndaten von {0} sind so alt; CelesTrak hat keine neueren.",
 "ui/SatelliteScreen.kt:348"
+],
+[
+"Auto-Recorder startet um {0}",
+"ui/AutoRecUpcoming.kt:25"
+],
+[
+"Das Programm „{0}“ beendet dann den laufenden Empfang. Überspringen lässt diesen einen Start aus; ein wiederholtes Programm bleibt geplant.",
+"ui/AutoRecUpcoming.kt:26"
+],
+[
+"OK",
+"ui/AutoRecUpcoming.kt:27"
+],
+[
+"Anleitung",
+"ui/ExtrasScreen.kt:60"
+],
+[
+"Erste Schritte",
+"ui/GuideScreen.kt:68"
+],
+[
+"RTL-SDR-Stick per USB-OTG ans Handy",
+"ui/GuideScreen.kt:69"
+],
+[
+"Den Stick über einen OTG-Adapter ans Handy stecken.",
+"ui/GuideScreen.kt:70"
+],
+[
+"Die Frage, ob Pocket Spectra den Stick benutzen darf, mit OK beantworten. Oben steht dann „Stick bereit“.",
+"ui/GuideScreen.kt:71"
+],
+[
+"Trennt das Handy den Stick nach einigen Minuten: die OTG-Abschaltung und die Akku-Optimierung für die App ausschalten.",
+"ui/GuideScreen.kt:72"
+],
+[
+"Der Empfang läuft im Hintergrund weiter. „Stopp“ in der Benachrichtigung beendet ihn.",
+"ui/GuideScreen.kt:73"
+],
+[
+"Kurzwelle unter 24 MHz geht mit dem V4 oder beim V3 mit „Direct Sampling“.",
+"ui/GuideScreen.kt:74"
+],
+[
+"Ein Stick an einem anderen Rechner (rtl_tcp)",
+"ui/GuideScreen.kt:75"
+],
+[
+"Einstellungen → Stick-Anschluss → „Netzwerk (rtl_tcp)“ wählen.",
+"ui/GuideScreen.kt:76"
+],
+[
+"„Server im Netzwerk suchen“ tippen oder IP-Adresse und Port eintragen.",
+"ui/GuideScreen.kt:77"
+],
+[
+"„Verbinden“ tippen. Alle Funktionen arbeiten dann wie mit dem Stick am Handy.",
+"ui/GuideScreen.kt:78"
+],
+[
+"rtl_tcp nur im eigenen Netz betreiben, nie offen ins Internet.",
+"ui/GuideScreen.kt:79"
+],
+[
+"Aufbau der App",
+"ui/GuideScreen.kt:80"
+],
+[
+"Analog, Digital, Favoriten und Extras",
+"ui/GuideScreen.kt:80"
+],
+[
+"Analog: der Empfänger für alle Bänder, mit Spektrum, Speicher und Scanner.",
+"ui/GuideScreen.kt:81"
+],
+[
+"Digital: alle Decoder nach Frequenz geordnet, z. B. DAB+, ADS-B, Pager und Satelliten.",
+"ui/GuideScreen.kt:82"
+],
+[
+"Der Stern legt einen Decoder oder ein Band unten als Favorit ab (höchstens drei).",
+"ui/GuideScreen.kt:83"
+],
+[
+"Extras: Bandplan, Antennen, Aufnahmen, Schnellwahl, Auto-Recorder, DX-Cluster und diese Anleitung.",
+"ui/GuideScreen.kt:84"
+],
+[
+"Radio hören",
+"ui/GuideScreen.kt:88"
+],
+[
+"Frequenz einstellen und starten",
+"ui/GuideScreen.kt:88"
+],
+[
+"▶ unter dem Spektrum startet, ■ stoppt.",
+"ui/GuideScreen.kt:89"
+],
+[
+"Auf die große Frequenz tippen und eintippen, einzelne Ziffern hoch- oder runterwischen oder mit ‹ › einen Schritt weiter.",
+"ui/GuideScreen.kt:90"
+],
+[
+"Im Spektrum auf ein Signal tippen oder seitlich ziehen; zwei Finger zoomen.",
+"ui/GuideScreen.kt:91"
+],
+[
+"Passt die Modulation nicht zum Band, schlägt die App die richtige vor.",
+"ui/GuideScreen.kt:92"
+],
+[
+"Die Rauschsperre (Squelch) hält den Ton stumm, bis ein Signal über der Schwelle liegt.",
+"ui/GuideScreen.kt:93"
+],
+[
+"Speicher und Scanner",
+"ui/GuideScreen.kt:94"
+],
+[
+"Kanäle merken und Bänder absuchen",
+"ui/GuideScreen.kt:94"
+],
+[
+"Das Lesezeichen neben der Modulation speichert Frequenz und Modulation.",
+"ui/GuideScreen.kt:95"
+],
+[
+"„Scanner“ sucht das Spektrum, den Speicher, ein Band oder einen freien Bereich ab.",
+"ui/GuideScreen.kt:96"
+],
+[
+"Bei einem Fund: Weiter, Halten, Sperren oder Stopp. Treffer lassen sich speichern.",
+"ui/GuideScreen.kt:97"
+],
+[
+"Bandplan, CB, PMR446 und DX-Spots einblenden",
+"ui/GuideScreen.kt:99"
+],
+[
+"Der Knopf mit den Lagen oben rechts im Spektrum blendet Ebenen ein.",
+"ui/GuideScreen.kt:100"
+],
+[
+"Zur Wahl stehen der Amateurfunk-Bandplan DL, CB, PMR446, Freenet, LPD, Seefunk und die DX-Spots.",
+"ui/GuideScreen.kt:101"
+],
+[
+"Die Auswahl gilt auch unter Einstellungen → „Ebenen im Spektrum“.",
+"ui/GuideScreen.kt:102"
+],
+[
+"Digitale Decoder",
+"ui/GuideScreen.kt:104"
+],
+[
+"Text, Bilder und Daten aus dem Äther",
+"ui/GuideScreen.kt:104"
+],
+[
+"Unter Digital den Bereich wählen (z. B. VHF) und dann den Decoder.",
+"ui/GuideScreen.kt:105"
+],
+[
+"Frequenz antippen, wo sie frei wählbar ist; sonst ist sie fest.",
+"ui/GuideScreen.kt:106"
+],
+[
+"SSTV- und Faxbilder werden mit Frequenz und Zeit gespeichert.",
+"ui/GuideScreen.kt:107"
+],
+[
+"Viele Decoder brauchen ein sauberes Signal: SNR oben grün (ab 15 dB) ist ideal.",
+"ui/GuideScreen.kt:108"
+],
+[
+"Flugzeuge (ADS-B)",
+"ui/GuideScreen.kt:109"
+],
+[
+"Flugzeuge auf der Karte",
+"ui/GuideScreen.kt:109"
+],
+[
+"Unter Digital „ADS-B“ starten; die Flugzeuge erscheinen auf der Karte.",
+"ui/GuideScreen.kt:110"
+],
+[
+"Ein Flugzeug antippen zeigt Rufzeichen, Höhe, Kurs und Geschwindigkeit.",
+"ui/GuideScreen.kt:111"
+],
+[
+"Eine kurze Antenne (etwa 7 cm pro Element) möglichst hoch und frei aufstellen.",
+"ui/GuideScreen.kt:112"
+],
+[
+"Überflüge, Bilder und Doppler",
+"ui/GuideScreen.kt:114"
+],
+[
+"Den Standort setzen; die App berechnet die nächsten Überflüge.",
+"ui/GuideScreen.kt:115"
+],
+[
+"„Jetzt empfangen“ startet einen laufenden Überflug, die Frequenz folgt dem Doppler.",
+"ui/GuideScreen.kt:116"
+],
+[
+"Ein künftiger Überflug lässt sich im Auto-Recorder planen.",
+"ui/GuideScreen.kt:117"
+],
+[
+"„Abgleichen“ bei den Bahndaten holt aktuelle Daten (Internet nötig).",
+"ui/GuideScreen.kt:118"
+],
+[
+"Programme, die zu einer Zeit von selbst starten",
+"ui/GuideScreen.kt:122"
+],
+[
+"Ein Programm besteht aus Schritten: Analog, ein Decoder oder ein Satellit, je für einige Minuten.",
+"ui/GuideScreen.kt:123"
+],
+[
+"Start von Hand, zu einer Uhrzeit (auch täglich) oder bei einem Überflug.",
+"ui/GuideScreen.kt:124"
+],
+[
+"Eine Minute vor dem Start fragt die App, wenn du gerade etwas empfängst: „Überspringen“ lässt diesen einen Start aus.",
+"ui/GuideScreen.kt:125"
+],
+[
+"Am Ende steht ein Bericht mit allem, was empfangen wurde, Bilder eingeschlossen.",
+"ui/GuideScreen.kt:126"
+],
+[
+"Geplante Programme bleiben auch nach einem Update oder Neustart geplant.",
+"ui/GuideScreen.kt:127"
+],
+[
+"Ton und Rohsignal aufnehmen und abspielen",
+"ui/GuideScreen.kt:128"
+],
+[
+"Der rote Punkt nimmt den Ton als WAV auf; das Rohsignal nimmt alles vom Stick auf.",
+"ui/GuideScreen.kt:129"
+],
+[
+"▶ spielt ein Rohsignal ab, als wäre der Stick angeschlossen.",
+"ui/GuideScreen.kt:130"
+],
+[
+"Teilen schickt die Datei an andere Apps.",
+"ui/GuideScreen.kt:131"
+],
+[
+"Rohsignale sind groß: das Radio braucht etwa 230 MB pro Minute.",
+"ui/GuideScreen.kt:132"
+],
+[
+"Antennenrechner",
+"ui/GuideScreen.kt:133"
+],
+[
+"Die richtige Länge für jede Frequenz",
+"ui/GuideScreen.kt:133"
+],
+[
+"Frequenz eingeben oder aus der Schnellwahl wählen.",
+"ui/GuideScreen.kt:134"
+],
+[
+"Die App rechnet Dipol, Groundplane, 5/8 λ, V-Dipol, J-Pole und Koax-Viertelwelle.",
+"ui/GuideScreen.kt:135"
+],
+[
+"Lieber etwas länger zuschneiden und dann kürzen.",
+"ui/GuideScreen.kt:136"
+],
+[
+"Wer gerade wo gehört wird",
+"ui/GuideScreen.kt:138"
+],
+[
+"„Spots abrufen“ einschalten; die App holt die Spots alle 2 Minuten.",
+"ui/GuideScreen.kt:139"
+],
+[
+"Ein Spot antippen stellt seine Frequenz im Radio ein.",
+"ui/GuideScreen.kt:140"
+],
+[
+"Die App liest nur; sie sendet nichts an den Cluster.",
+"ui/GuideScreen.kt:141"
+],
+[
+"Wichtige Einstellungen",
+"ui/GuideScreen.kt:145"
+],
+[
+"Gain, Frequenzkorrektur, Darstellung",
+"ui/GuideScreen.kt:145"
+],
+[
+"Verstärkung „Automatisch“ ist für den Anfang richtig; bei starken Sendern in der Nähe einen kleineren Wert wählen.",
+"ui/GuideScreen.kt:146"
+],
+[
+"Liegen Sender neben der Anzeige: kurz UKW mit RDS oder DAB+ hören, die App kalibriert sich selbst.",
+"ui/GuideScreen.kt:147"
+],
+[
+"Darstellung: Stil, hell oder dunkel und „Auch kopfüber drehen (180°)“.",
+"ui/GuideScreen.kt:148"
+],
+[
+"Probleme und Lösungen",
+"ui/GuideScreen.kt:150"
+],
+[
+"Kein Stick, nur Rauschen, verzerrt",
+"ui/GuideScreen.kt:150"
+],
+[
+"„Kein Stick“: OTG einschalten, anderen Adapter probieren, „Erneut suchen“ tippen.",
+"ui/GuideScreen.kt:151"
+],
+[
+"Nur Rauschen: Antenne auf die Frequenz abstimmen, ans Fenster oder nach draußen gehen.",
+"ui/GuideScreen.kt:152"
+],
+[
+"UKW verzerrt, viele Geistersignale: die Verstärkung verringern.",
+"ui/GuideScreen.kt:153"
+],
+[
+"Die App stürzt ab: Einstellungen → „Fehlerbericht teilen“.",
+"ui/GuideScreen.kt:154"
+],
+[
+"Was du hören und weitergeben darfst",
+"ui/GuideScreen.kt:156"
+],
+[
+"Viele Länder verbieten, Aussendungen abzuhören, die nicht für dich bestimmt sind.",
+"ui/GuideScreen.kt:157"
+],
+[
+"Auch wo der Empfang erlaubt ist, darfst du den Inhalt oft weder verwenden noch weitergeben.",
+"ui/GuideScreen.kt:158"
+],
+[
+"Mehr dazu in den Einstellungen unter „Über“.",
+"ui/GuideScreen.kt:159"
+],
+[
+"Kurz erklärt: Thema antippen zum Aufklappen.",
+"ui/GuideScreen.kt:183"
+],
+[
+"Thema suchen",
+"ui/GuideScreen.kt:188"
+],
+[
+"Suche leeren",
+"ui/GuideScreen.kt:191"
+],
+[
+"Nichts gefunden.",
+"ui/GuideScreen.kt:197"
+],
+[
+"„{0}“ beendet den laufenden Empfang.",
+"AutoRecAlarm.kt:81"
 ]
 ]

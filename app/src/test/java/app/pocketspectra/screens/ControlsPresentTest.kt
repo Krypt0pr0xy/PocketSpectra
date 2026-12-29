@@ -402,6 +402,7 @@ class ControlsPresentTest {
         see("X-01", "Bandplan")
         click("Antennen"); see("X-02", "Wellenlänge"); see("X-02", "Dipol"); see("X-02", "J-Pole")
         click("Aufnahmen"); see("X-03", "Aufnahmen")
+        click("Anleitung"); see("X-08", "Stick anschließen"); see("X-08", "Probleme und Lösungen")
         done()
     }
 

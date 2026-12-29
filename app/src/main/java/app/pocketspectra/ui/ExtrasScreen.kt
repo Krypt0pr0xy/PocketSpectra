@@ -42,7 +42,7 @@ import app.pocketspectra.data.AntennaDesign
 import app.pocketspectra.sdr.Radio
 import java.util.Locale
 
-/** Extras: band plan, antenna calculator (no stick needed), the recordings, the user's own quick-select entries, the auto recorder and the DX cluster spots. */
+/** Extras: band plan, antenna calculator (no stick needed), the recordings, the user's own quick-select entries, the auto recorder, the DX cluster spots and a short guide. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExtrasScreen(onOpenRadio: () -> Unit = {}) {
@@ -57,6 +57,7 @@ fun ExtrasScreen(onOpenRadio: () -> Unit = {}) {
             Tab(selected = page == 3, onClick = { page = 3 }, text = { Text(tr("Schnellwahl"), maxLines = 1, softWrap = false) })
             Tab(selected = page == 4, onClick = { page = 4 }, text = { Text(tr("Auto-Recorder"), maxLines = 1, softWrap = false) })
             Tab(selected = page == 5, onClick = { page = 5 }, text = { Text(tr("DX-Cluster"), maxLines = 1, softWrap = false) })
+            Tab(selected = page == 6, onClick = { page = 6 }, text = { Text(tr("Anleitung"), maxLines = 1, softWrap = false) })
         }
         when (page) {
             0 -> BandPlanList(a.freq, onPicked = onOpenRadio)
@@ -64,7 +65,8 @@ fun ExtrasScreen(onOpenRadio: () -> Unit = {}) {
             2 -> RecordingsScreen()
             3 -> UserPresetsScreen()
             4 -> AutoRecorderScreen()
-            else -> DxClusterScreen(onPicked = onOpenRadio)
+            5 -> DxClusterScreen(onPicked = onOpenRadio)
+            else -> GuideScreen()
         }
     }
 }

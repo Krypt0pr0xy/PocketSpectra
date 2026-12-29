@@ -247,6 +247,7 @@ internal fun App() {
     if (showSettings) SettingsSheet(onIntro = { showSettings = false; intro = true }) { showSettings = false }
     if (intro) app.pocketspectra.ui.OnboardingDialog { intro = false; Radio.prefs.onboardingDone = true }
     else app.pocketspectra.ui.UpdateCheck(auto = true)
+    app.pocketspectra.ui.AutoRecUpcomingDialog()
 }
 
 /** App name plus the SNR of the running function; on a narrow bar the name gives way first. */

@@ -740,6 +740,10 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
             dx.clear()
         }
     }
+    @Test fun extrasGuide() {
+        demo()
+        shot("g17f_extras_anleitung") { app.pocketspectra.ui.GuideScreen(initiallyOpen = "stick") }
+    }
     @Test fun antenna() = app(4, "g17_extras_antennen") { compose.onNodeWithText("Antennen").performClick() }
     @Test fun settings() { demo(); shot("g18_einstellungen") { app.pocketspectra.ui.SettingsSheet {} } }
     @Test fun recordings() {

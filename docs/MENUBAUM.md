@@ -136,11 +136,14 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Programme: Neues Programm · Starten · Bearbeiten · Löschen · Schalter „geplant“
         - Schritte (Funktion, Frequenz, Modulation, Satellit, Minuten) · Durchläufe · Start: von Hand / Uhrzeit / Satelliten-Überflug
       - Läuft: Schritt, Restzeit, Resultate · Stopp
+      - Eine Minute vor einem geplanten Start (während etwas läuft): Hinweis · Überspringen · OK
       - Berichte: Öffnen · PDF · Teilen · Löschen
     - DX-Cluster
       - Spots abrufen · Im Spektrum zeigen
       - Filter Band · Betriebsart
       - Spot antippen → Radio
+    - Anleitung
+      - Suche · Themenkarten (Erste Schritte, Empfangen, Extras, Hilfe) aufklappen
   - **Einstellungen**
     - Verstärkung (Gain)
       - Automatisch · fest
