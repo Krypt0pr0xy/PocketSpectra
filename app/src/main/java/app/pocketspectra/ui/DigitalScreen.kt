@@ -115,7 +115,7 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
     DigitalMode("DAB", { "DAB+" }, Icons.Default.Radio, setOf(Function.DAB), channelHz = 1_536_000) { DabScreen() },
     DigitalMode("ADSB", { "ADS-B" }, Icons.Default.Flight, setOf(Function.ADSB)) { AdsbScreen() },
     DigitalMode(
-        "VOICE", { tr("DMR / dPMR / M17") }, Icons.AutoMirrored.Filled.Chat, setOf(Function.DIGIVOICE),
+        "VOICE", { tr("Digitale Sprache") }, Icons.AutoMirrored.Filled.Chat, setOf(Function.DIGIVOICE),
         tune = { Radio.setVoiceFreq(it) }, range = 24_000_000L..1_766_000_000L, spectrum = { VoiceSpectrum() },
     ) { DigitalVoiceScreen() },
     DigitalMode("PAGER", { tr("Pager") }, Icons.Default.Notifications, setOf(Function.PAGER), tune = { Radio.setPagerFreq(it) }, spectrum = { PagerSpectrum() }) { PagerScreen() },

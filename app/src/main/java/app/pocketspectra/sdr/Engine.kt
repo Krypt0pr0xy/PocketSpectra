@@ -58,6 +58,8 @@ interface EngineApi {
     fun setSignallingDecoder(which: Int)
     fun setM17Decoder(on: Boolean)
     fun digitalVoicePoll(): String
+    fun setVoiceAuto(mask: Int)
+    fun voiceAutoPoll(): FloatArray
     fun vdl2Poll(): ByteArray
     fun setTetraDecoder(on: Boolean)
     fun tetraPoll(): ByteArray
@@ -201,6 +203,8 @@ object Engine : EngineApi {
     override fun setSignallingDecoder(which: Int) = impl.setSignallingDecoder(which)
     override fun setM17Decoder(on: Boolean) = impl.setM17Decoder(on)
     override fun digitalVoicePoll(): String = impl.digitalVoicePoll()
+    override fun setVoiceAuto(mask: Int) = impl.setVoiceAuto(mask)
+    override fun voiceAutoPoll(): FloatArray = impl.voiceAutoPoll()
     override fun vdl2Poll(): ByteArray = impl.vdl2Poll()
     override fun setTetraDecoder(on: Boolean) = impl.setTetraDecoder(on)
     override fun tetraPoll(): ByteArray = impl.tetraPoll()
@@ -326,6 +330,8 @@ object Engine : EngineApi {
         override fun setSignallingDecoder(which: Int) = NativeSdr.setSignallingDecoder(which)
         override fun setM17Decoder(on: Boolean) = NativeSdr.setM17Decoder(on)
         override fun digitalVoicePoll(): String = NativeSdr.digitalVoicePoll()
+        override fun setVoiceAuto(mask: Int) = NativeSdr.setVoiceAuto(mask)
+        override fun voiceAutoPoll(): FloatArray = NativeSdr.voiceAutoPoll()
         override fun vdl2Poll(): ByteArray = NativeSdr.vdl2Poll()
         override fun setTetraDecoder(on: Boolean) = NativeSdr.setTetraDecoder(on)
         override fun tetraPoll(): ByteArray = NativeSdr.tetraPoll()

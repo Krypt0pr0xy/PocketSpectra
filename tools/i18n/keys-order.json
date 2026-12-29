@@ -8642,5 +8642,93 @@
 [
 "Wach halten geht nicht: {0}",
 "ui/AutoRecorderScreen.kt:175"
+],
+[
+"Digitale Sprache",
+"data/Recordings.kt:107"
+],
+[
+"TETRA · Amateurfunk-Band",
+"sdr/DigitalVoice.kt:76"
+],
+[
+"TETRA-Netz",
+"sdr/DigitalVoice.kt:76"
+],
+[
+"Auto erkennt bei jeder Sendung DMR, dPMR, NXDN, D-STAR, YSF und M17; TETRA, Tetrapol und P25 nur als Netzart. Oder eine Betriebsart fest wählen.",
+"ui/DigitalVoiceScreen.kt:109"
+],
+[
+"D-STAR und YSF: zeigt, wer sendet.",
+"ui/DigitalVoiceScreen.kt:112"
+],
+[
+"{0} erkannt",
+"ui/DigitalVoiceScreen.kt:118"
+],
+[
+"Sucht die Betriebsart …",
+"ui/DigitalVoiceScreen.kt:119"
+],
+[
+"Auto: 12,5 kHz beim Suchen (dPMR, NXDN48 und D-STAR mit eigenem 8-kHz-Filter daneben), dann das Filter der gefundenen Betriebsart.",
+"ui/DigitalVoiceScreen.kt:148"
+],
+[
+"Betriebsart: {0}",
+"ui/DigitalVoiceScreen.kt:232"
+],
+[
+"erkennt die Betriebsart jeder Sendung",
+"ui/DigitalVoiceScreen.kt:257"
+],
+[
+"NXDN48 und NXDN96, Rate erkannt",
+"ui/DigitalVoiceScreen.kt:258"
+],
+[
+"Sprache bei {0} wird noch nicht wiedergegeben.",
+"ui/DigitalVoiceScreen.kt:268"
+],
+[
+"Pegel {0} dB",
+"ui/DigitalVoiceScreen.kt:284"
+],
+[
+"SNR {0} dB",
+"ui/DigitalVoiceScreen.kt:285"
+],
+[
+"{0} Bursts/s",
+"ui/DigitalVoiceScreen.kt:286"
+],
+[
+"zuletzt vor {0} s",
+"ui/DigitalVoiceScreen.kt:287"
+],
+[
+"Direktmodus von Funkgerät zu Funkgerät: nur erkannt, nichts dekodiert.",
+"ui/DigitalVoiceScreen.kt:292"
+],
+[
+"Nur die Netzart wird erkannt, keine Sprache und kein Verkehr.",
+"ui/DigitalVoiceScreen.kt:293"
+],
+[
+"Netzanzeige öffnen",
+"ui/DigitalVoiceScreen.kt:297"
+],
+[
+"Auto hört auf dem eingestellten Kanal. Für die Kanalsuche oben eine Betriebsart wählen.",
+"ui/DigitalVoiceScreen.kt:309"
+],
+[
+"Sprechfunk digital",
+"ui/FrequencyBands.kt:61"
+],
+[
+"Sprache und Netze",
+"ui/FrequencyBands.kt:61"
 ]
 ]
