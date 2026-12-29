@@ -291,6 +291,10 @@ class Prefs(context: Context) {
     /** Stored channels (memory list with groups). An entry that cannot be read is left out, the others stay. */
     /** The user's own quick-select entries (Extras → Schnellwahl), in their order. */
     /** Programs of the auto recorder (JSON, see AutoRecorder.plansToJson). */
+    /** Linux: keep the computer from sleeping (also with the lid closed) while a program is planned or runs. */
+    var recKeepAwake: Boolean
+        get() = p.getBoolean("recKeepAwake", false)
+        set(v) = p.edit().putBoolean("recKeepAwake", v).apply()
     var recPlans: String
         get() = p.getString("recPlans", "[]") ?: "[]"
         set(v) = p.edit().putString("recPlans", v).apply()

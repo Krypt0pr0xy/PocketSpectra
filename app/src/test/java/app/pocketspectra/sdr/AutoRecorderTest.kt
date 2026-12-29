@@ -89,6 +89,16 @@ class AutoRecorderTest {
         assertTrue(AutoRecorder.tooLate(pass, 1_000_000 + 15 * 60_000))
     }
 
+    /** Linux keeps the computer awake only with the switch on and a program planned or running. */
+    @Test fun awakeWhilePlanned() {
+        val armed = plan.copy(armed = true, nextAt = 5_000)
+        assertFalse(AutoRecorder.wantAwake(false, listOf(armed), null))
+        assertTrue(AutoRecorder.wantAwake(true, listOf(armed), null))
+        assertFalse(AutoRecorder.wantAwake(true, listOf(armed.copy(armed = false)), null))
+        assertFalse(AutoRecorder.wantAwake(true, emptyList(), null))
+        assertTrue(AutoRecorder.wantAwake(true, emptyList(), RecLive(plan, 1, 0, 0, 0, 0)))
+    }
+
     /** The step's label names the kind it is planned for. */
     @Test fun labelNamesThePlannedKind() {
         assertTrue(AutoRecorder.stepLabel(plan.steps[4]).startsWith("M17 438"))

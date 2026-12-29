@@ -163,6 +163,18 @@ fun AutoRecorderScreen() {
                 }
             }
         }
+        if (AutoRecorder.keepAwake != null) item {
+            val on by AutoRecorder.keepAwakeOn.collectAsState()
+            val err by AutoRecorder.awakeError.collectAsState()
+            Column {
+                SwitchRow(
+                    tr("Wach bleiben, solange ein Programm geplant ist"),
+                    tr("Im Ruhezustand (z. B. Laptop zugeklappt) startet kein Programm. Eingeschaltet schläft der Rechner nicht ein, solange ein Programm geplant ist oder läuft; das braucht in dieser Zeit Akku."),
+                    on,
+                ) { AutoRecorder.setKeepAwake(it) }
+                err?.let { Text(tr("Wach halten geht nicht: {0}", it), color = Warn, fontSize = Type.Caption) }
+            }
+        }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Programme"), fontWeight = FontWeight.Bold, fontSize = Type.Title, modifier = Modifier.weight(1f))
