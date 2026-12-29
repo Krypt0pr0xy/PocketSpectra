@@ -1,0 +1,6 @@
+#2169
+en A pass without finds takes approx. {0} s, at most {1} s: smaller range.
+es Una pasada sin hallazgos dura aprox. {0} s, como máximo {1} s: rango menor.
+fr Un passage sans trouvaille dure env. {0} s, au plus {1} s : plage plus petite.
+pt Uma passada sem achados dura aprox. {0} s, no máximo {1} s: faixa menor.
+zh 无发现时一轮约需 {0} 秒，最多 {1} 秒：请缩小范围。
