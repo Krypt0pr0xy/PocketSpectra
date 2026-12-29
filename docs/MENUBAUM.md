@@ -46,6 +46,19 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - Bereich ▾ → Decoder nach Frequenz (LW / MW · Kurzwelle · VHF · UHF · L-Band · VHF und UHF); auch beim zweiten Tipp auf „Digital“
     - Oben: Frequenz (Tastenfeld, wo abstimmbar) · Stern = Favorit unten · Spektrum
     - Darunter: Bereich ▾ und seine Decoder
+    - **Sprechfunk digital** (Gruppe über den Daten-Decodern)
+      - Digitale Sprache
+        - Betriebsart ▾: Auto · DMR · dPMR · NXDN · D-STAR · YSF · M17
+        - Auto: gefundene Betriebsart („Auto · DMR“); TETRA, TETRA DMO, Tetrapol, P25 nur erkannt → Netzanzeige öffnen
+        - Filter
+        - Rauschsperre
+        - Kanalsuche (mit fester Betriebsart)
+          - 70 cm · 2 m · PMR446 · Eigener Bereich
+        - Spektrum: Tippen, Ziehen
+        - Gesprächsliste
+      - TETRA · Tetrapol · P25
+        - Netzanzeige · Suchen
+        - Spektrum: Tippen, Ziehen
     - Sensoren
       - Geräte erkennen
       - Band 433,92 · 868,3 · 315 · 915 MHz
@@ -61,13 +74,6 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Radar
       - Flugdetail (Foto, Route online)
       - Offline-Karten
-    - DMR / dPMR / NXDN48 / NXDN96 / M17
-      - Filter
-      - Rauschsperre
-      - Kanalsuche
-        - 70 cm · 2 m · PMR446 · Eigener Bereich
-      - Spektrum: Tippen, Ziehen
-      - Gesprächsliste (auch D-STAR, YSF)
     - Pager
       - POCSAG · FLEX
       - Mehrere Kanäle gleichzeitig (Pegel je Kanal)
@@ -112,9 +118,6 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Stationen
     - DCF77
       - Uhrzeit · Mithören
-    - TETRA · Tetrapol · P25
-      - Netzanzeige · Suchen
-      - Spektrum: Tippen, Ziehen
     - MPT1327
       - Kanalanzeige · Frequenz in 12,5-kHz-Schritten
       - Spektrum: Tippen, Ziehen
