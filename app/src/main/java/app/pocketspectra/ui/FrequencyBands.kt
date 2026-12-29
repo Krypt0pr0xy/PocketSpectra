@@ -79,7 +79,7 @@ internal fun decoderBand(id: String): RadioBand = when (id) {
     "FAX", "RTTY", "FT8", "SSTV" -> RadioBand.HF
     "DAB", "ACARS", "VDL2", "SAT", "AIS", "APRS" -> RadioBand.VHF
     "ISM", "SONDE", "TETRA", "TETRAPOL", "WMBUS" -> RadioBand.UHF
-    "ADSB", "IRIDIUM" -> RadioBand.L
+    "ADSB", "IRIDIUM", "DECT" -> RadioBand.L
     else -> RadioBand.ANY
 }
 

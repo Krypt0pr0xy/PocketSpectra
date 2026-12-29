@@ -185,7 +185,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sudo apt-get install -y -qq --no-install-recommends libarchive-tools >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libarchive-tools >/dev/null
           python3 -I src/scripts/make-repos.py . repos
           for d in repos/*/; do
             r=$(basename "$d")
