@@ -173,3 +173,28 @@ jobs:
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
             gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "$TAG" --notes "Pocket Spectra $TAG"
           gh release upload "$TAG" *.deb *.pkg.tar.zst -R "$GITHUB_REPOSITORY" --clobber
+      # The package sources (docs/LINUX.md, "Updates"): one release per source (repo-x86_64,
+      # repo-aarch64 for pacman, repo-apt for apt), marked as pre-release so "latest" stays the
+      # version. Each holds only the newest packages: new files first, then the index, then the
+      # old files go, so a system updating meanwhile finds what its index names.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src
+          sparse-checkout: scripts
+      - name: Paketquellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get install -y -qq --no-install-recommends libarchive-tools >/dev/null
+          python3 -I src/scripts/make-repos.py . repos
+          for d in repos/*/; do
+            r=$(basename "$d")
+            gh release view "$r" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+              gh release create "$r" -R "$GITHUB_REPOSITORY" --prerelease --latest=false --title "Paketquelle $r" \
+                --notes "Paketquelle für Updates der Linux-Ausgabe (docs/LINUX.md, Abschnitt Updates). Nicht zum Herunterladen von Hand."
+            pk=$(ls "$d" | grep -E '\.(pkg\.tar\.zst|deb)$'); ix=$(ls "$d" | grep -vE '\.(pkg\.tar\.zst|deb)$')
+            (cd "$d" && gh release upload "$r" $pk -R "$GITHUB_REPOSITORY" --clobber && gh release upload "$r" $ix -R "$GITHUB_REPOSITORY" --clobber)
+            for old in $(gh release view "$r" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'); do
+              [ -e "$d$old" ] || gh release delete-asset "$r" "$old" -R "$GITHUB_REPOSITORY" -y
+            done
+          done
