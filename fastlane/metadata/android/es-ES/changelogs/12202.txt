@@ -1,0 +1,1 @@
+• Grabador automático (Linux): nuevo interruptor «Mantener activo mientras haya un programa planificado»: el portátil no entra en suspensión, ni siquiera cerrado

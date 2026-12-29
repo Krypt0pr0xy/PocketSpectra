@@ -1,0 +1,1 @@
+• Auto-Recorder (Linux): nach dem Ruhezustand (Laptop zugeklappt) startet ein geplantes Programm nicht mehr zu spät; ein kurz verpasster Start wird nachgeholt

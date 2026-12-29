@@ -1,0 +1,1 @@
+• Auto recorder (Linux): new switch “Stay awake while a programme is planned” – the laptop then does not sleep, even with the lid closed

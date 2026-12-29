@@ -1,0 +1,1 @@
+• Enregistreur auto (Linux) : nouvel interrupteur « Rester éveillé tant qu’un programme est planifié » – le portable ne se met plus en veille, même fermé

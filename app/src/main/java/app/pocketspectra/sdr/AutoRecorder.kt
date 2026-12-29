@@ -24,6 +24,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -148,16 +150,80 @@ object AutoRecorder {
         override fun set(plan: RecPlan) {
             cancel(plan.id)
             jobs[plan.id] = Radio.scope.launch {
-                val warnIn = plan.nextAt - WARN_BEFORE_MS - System.currentTimeMillis()
-                if (warnIn > 0) { delay(warnIn); warn(plan.id) }
-                delay((plan.nextAt - System.currentTimeMillis()).coerceAtLeast(0))
-                fire(plan.id)
+                if (plan.nextAt - WARN_BEFORE_MS > System.currentTimeMillis()) { waitUntil(plan.nextAt - WARN_BEFORE_MS); warn(plan.id) }
+                waitUntil(plan.nextAt)
+                if (tooLate(plan, System.currentTimeMillis())) missed(plan.id) else fire(plan.id)
             }
         }
         override fun cancel(id: Long) { jobs.remove(id)?.cancel() }
+
+        /**
+         * Waits for the wall clock in short steps: [delay] counts a monotonic clock that stands still
+         * while the computer sleeps (lid closed), so one long delay would come late by the sleep.
+         */
+        private suspend fun waitUntil(t: Long) {
+            while (true) {
+                val left = t - System.currentTimeMillis()
+                if (left <= 0) return
+                delay(minOf(left, WAKE_STEP_MS))
+            }
+        }
+    }
+
+    /** How often a waiting start looks at the clock (after the computer woke up, it starts within this). */
+    private const val WAKE_STEP_MS = 15_000L
+    /** A start missed by more than this (the computer slept) is left out; a pass counts until its end. */
+    internal const val LATE_MAX_MS = 10 * 60_000L
+
+    /** Whether the start of [p] is too late at [now] to still run. */
+    internal fun tooLate(p: RecPlan, now: Long): Boolean =
+        if (p.start == RecStart.PASS && p.passEnd > 0) now >= p.passEnd - 60_000 else now - p.nextAt > LATE_MAX_MS
+
+    /** A start that came too late (the computer slept through it): left out, a repeating program planned again. */
+    internal fun missed(id: Long) {
+        val p = _plans.value.firstOrNull { it.id == id } ?: return
+        if (!p.armed) return
+        AppLog.w("Auto-Recorder: ${p.name} verpasst (Rechner im Ruhezustand?)")
+        skipped = id to p.nextAt
+        fire(id)
     }
 
     var alarm: Alarm = CoroutineAlarm
+
+    /**
+     * Keeps the computer awake (true) or lets it sleep again (false); returns an error text when it
+     * cannot. Set by the Linux edition (systemd-inhibit); null where the system wakes the app
+     * itself (Android's alarm): no switch then.
+     */
+    var keepAwake: ((Boolean) -> String?)? = null
+    private val _awakeError = MutableStateFlow<String?>(null)
+    /** Why the computer cannot be kept awake (null: it is, or the switch is off). */
+    val awakeError: StateFlow<String?> = _awakeError
+    private val _keepAwakeOn = MutableStateFlow(false)
+    val keepAwakeOn: StateFlow<Boolean> = _keepAwakeOn
+    private var awakeJob: Job? = null
+
+    /** The switch "Wach bleiben, solange ein Programm geplant ist". */
+    fun setKeepAwake(on: Boolean) {
+        Radio.prefs.recKeepAwake = on
+        _keepAwakeOn.value = on
+    }
+
+    /** Whether the computer should stay awake: the switch is on and a program is planned or runs. */
+    internal fun wantAwake(on: Boolean, plans: List<RecPlan>, live: RecLive?): Boolean =
+        on && (live != null || plans.any { it.armed && it.nextAt > 0 })
+
+    /** Follows the programs and the switch and holds the computer awake while [wantAwake]. */
+    fun watchAwake() {
+        val hold = keepAwake ?: return
+        _keepAwakeOn.value = Radio.prefs.recKeepAwake
+        awakeJob?.cancel()
+        awakeJob = Radio.scope.launch {
+            combine(_keepAwakeOn, _plans, _live) { on, plans, live -> wantAwake(on, plans, live) }
+                .distinctUntilChanged()
+                .collect { want -> _awakeError.value = runCatching { hold(want) }.getOrElse { it.message ?: it.toString() } }
+        }
+    }
 
     /** A planned start coming up while something else is received: shown so it can be skipped. */
     data class Upcoming(val id: Long, val name: String, val at: Long)

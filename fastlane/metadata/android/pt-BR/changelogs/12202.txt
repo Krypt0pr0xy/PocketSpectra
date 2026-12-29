@@ -1,0 +1,1 @@
+• Gravador automático (Linux): nova chave “Manter acordado enquanto houver um programa agendado” – o notebook não entra em suspensão, mesmo fechado

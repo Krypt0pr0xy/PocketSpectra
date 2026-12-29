@@ -54,6 +54,8 @@ fun main(args: Array<String>) {
     PocketSpectraApp.start(ctx)
     app.pocketspectra.ReportView.impl = DesktopReportView
     app.pocketspectra.sdr.AutoRecorder.load()
+    app.pocketspectra.sdr.AutoRecorder.keepAwake = SleepInhibitor::hold
+    app.pocketspectra.sdr.AutoRecorder.watchAwake()
     AppTheme.load(Radio.prefs)
     AppTheme.systemDark = desktopPrefersDark()
     application {

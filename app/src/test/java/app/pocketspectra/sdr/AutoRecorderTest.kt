@@ -79,6 +79,26 @@ class AutoRecorderTest {
         } finally { java.util.TimeZone.setDefault(zone) }
     }
 
+    /** After the computer slept through a start: a few minutes late still runs, hours late not; a pass runs until its end. */
+    @Test fun lateStartAfterSleep() {
+        val t = RecPlan(1, "t", plan.steps, start = RecStart.TIME, at = 1_000_000, armed = true, nextAt = 1_000_000)
+        assertFalse(AutoRecorder.tooLate(t, 1_000_000 + 5 * 60_000))
+        assertTrue(AutoRecorder.tooLate(t, 1_000_000 + 11 * 60_000))
+        val pass = t.copy(start = RecStart.PASS, passEnd = 1_000_000 + 15 * 60_000)
+        assertFalse(AutoRecorder.tooLate(pass, 1_000_000 + 12 * 60_000))
+        assertTrue(AutoRecorder.tooLate(pass, 1_000_000 + 15 * 60_000))
+    }
+
+    /** Linux keeps the computer awake only with the switch on and a program planned or running. */
+    @Test fun awakeWhilePlanned() {
+        val armed = plan.copy(armed = true, nextAt = 5_000)
+        assertFalse(AutoRecorder.wantAwake(false, listOf(armed), null))
+        assertTrue(AutoRecorder.wantAwake(true, listOf(armed), null))
+        assertFalse(AutoRecorder.wantAwake(true, listOf(armed.copy(armed = false)), null))
+        assertFalse(AutoRecorder.wantAwake(true, emptyList(), null))
+        assertTrue(AutoRecorder.wantAwake(true, emptyList(), RecLive(plan, 1, 0, 0, 0, 0)))
+    }
+
     /** The step's label names the kind it is planned for. */
     @Test fun labelNamesThePlannedKind() {
         assertTrue(AutoRecorder.stepLabel(plan.steps[4]).startsWith("M17 438"))

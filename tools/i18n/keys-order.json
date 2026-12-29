@@ -8632,6 +8632,18 @@
 "AutoRecAlarm.kt:81"
 ],
 [
+"Wach bleiben, solange ein Programm geplant ist",
+"ui/AutoRecorderScreen.kt:171"
+],
+[
+"Im Ruhezustand (z. B. Laptop zugeklappt) startet kein Programm. Eingeschaltet schläft der Rechner nicht ein, solange ein Programm geplant ist oder läuft; das braucht in dieser Zeit Akku.",
+"ui/AutoRecorderScreen.kt:172"
+],
+[
+"Wach halten geht nicht: {0}",
+"ui/AutoRecorderScreen.kt:175"
+],
+[
 "DECT · {0} Slots belegt",
 "sdr/Radio.kt:1880"
 ],

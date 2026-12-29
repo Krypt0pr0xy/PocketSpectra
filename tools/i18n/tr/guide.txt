@@ -557,3 +557,21 @@ es «{0}» terminará la recepción actual.
 fr « {0} » mettra fin à la réception en cours.
 pt “{0}” vai encerrar a recepção atual.
 zh “{0}”将结束当前接收。
+#2158
+en Stay awake while a programme is planned
+es Mantener activo mientras haya un programa planificado
+fr Rester éveillé tant qu’un programme est planifié
+pt Manter acordado enquanto houver um programa agendado
+zh 有计划的程序时保持唤醒
+#2159
+en In sleep (e.g. laptop lid closed) no programme starts. When on, the computer does not go to sleep while a programme is planned or running; this uses battery during that time.
+es En suspensión (p. ej. con el portátil cerrado) no se inicia ningún programa. Activado, el ordenador no entra en suspensión mientras haya un programa planificado o en marcha; eso gasta batería durante ese tiempo.
+fr En veille (p. ex. portable fermé), aucun programme ne démarre. Activé, l’ordinateur ne se met pas en veille tant qu’un programme est planifié ou en cours ; cela consomme de la batterie pendant ce temps.
+pt Na suspensão (p. ex. notebook fechado) nenhum programa começa. Ativado, o computador não entra em suspensão enquanto houver um programa agendado ou em andamento; isso gasta bateria nesse período.
+zh 休眠时（如合上笔记本）不会启动任何程序。开启后，只要有程序已计划或正在运行，电脑就不会休眠；这段时间会耗电。
+#2160
+en Cannot keep awake: {0}
+es No se puede mantener activo: {0}
+fr Impossible de rester éveillé : {0}
+pt Não é possível manter acordado: {0}
+zh 无法保持唤醒：{0}
