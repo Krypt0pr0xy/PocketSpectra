@@ -8642,5 +8642,13 @@
 [
 "Wach halten geht nicht: {0}",
 "ui/AutoRecorderScreen.kt:175"
+],
+[
+"D-STAR und YSF: Rufzeichen, Relais und Sprache.",
+"ui/DigitalVoiceScreen.kt:97"
+],
+[
+"Funksensoren (433/868 MHz), DMR, dPMR, M17, D-STAR und YSF, Pager, SSTV-Bilder, Wetterfax, RTTY, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25",
+"ui/Onboarding.kt:74"
 ]
 ]

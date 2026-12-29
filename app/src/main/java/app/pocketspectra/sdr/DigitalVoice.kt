@@ -11,8 +11,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Digital voice standard. [filter] = channel filter chosen by "Auto" (best in the host tests),
- * [raster] = channel spacing, [speech] = the voice is decoded; of D-STAR and System Fusion (YSF)
- * only the signalling is read (callsigns, text, position), their output is silent; M17 speaks
+ * [raster] = channel spacing, [speech] = the voice is decoded. D-STAR speaks with AMBE, System
+ * Fusion (YSF) with AMBE+2 (V/D mode 1 and 2) or IMBE (Voice FR), both through mbelib; M17 speaks
  * with Codec 2. NXDN in its two rates: NXDN48 (4800 bit/s, 6.25 kHz) and NXDN96 (9600 bit/s,
  * 12.5 kHz), AMBE+2 like DMR.
  */
@@ -21,8 +21,8 @@ enum class VoiceMode(val label: String, val filter: Int, val raster: Int, val sp
     DPMR("dPMR", 8_000, 6_250, true),
     NXDN48("NXDN48", 8_000, 6_250, true),
     NXDN96("NXDN96", 12_500, 12_500, true),
-    DSTAR("D-STAR", 8_000, 12_500, false),
-    YSF("YSF", 12_500, 12_500, false),
+    DSTAR("D-STAR", 8_000, 12_500, true),
+    YSF("YSF", 12_500, 12_500, true),
     M17("M17", 10_000, 12_500, true),
 }
 
@@ -42,7 +42,7 @@ data class VoiceCall(
     val position: String = "", // DMR, D-STAR, M17: "latitude, longitude" in degrees the radio sent with its voice
     val via: List<String> = emptyList(),  // D-STAR RPT1, RPT2 / YSF downlink, uplink / M17 sender and reflector of a repeated stream ("" = not sent)
     val text: String = "",     // D-STAR: the 20-character message, M17: the text message of the transmission
-    val info: String = "",     // YSF: kind of transmission (V/D 1, V/D 2, Voice FR, Data FR) and DG-ID; NXDN: "EFR" (full rate vocoder, not played)
+    val info: String = "",     // YSF: kind of transmission (V/D 1, V/D 2, Voice FR, Data FR: no voice) and DG-ID; NXDN: "EFR" (full rate vocoder, not played)
     val streamType: Char = ' ', // M17: V voice (3200), W voice + data (1600), D data, P packet, ' ' not yet known
     val can: Int = -1,         // M17 channel access number
     val signed: Boolean = false, // M17: signed stream (the signature is not checked)

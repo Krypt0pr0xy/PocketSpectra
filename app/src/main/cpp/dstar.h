@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// D-STAR (JARL, amateur digital voice) signalling decoder: who transmits, without the voice.
+// D-STAR (JARL, amateur digital voice) decoder: who transmits, and the voice frames for the codec.
 // GMSK 4800 bit/s on the NFM discriminator at 48 kHz (10 samples per bit). The AMBE voice bits
-// are skipped; nothing here needs a voice codec.
+// go to a callback in mbelib's layout (speech synthesis is not part of this class).
 //   - a transmission starts with bit sync (1010..., 64 bits and more; the last 17 are searched
 //     together with the frame sync), the 15-bit frame sync 111011001010000 and
 //     the radio header: 41 octets (3 flags, RPT2, RPT1, UR, MY of 8 characters, 4 characters of
@@ -21,16 +21,29 @@
 //     3x GPS text: NMEA sentences ($GPGGA / $GPRMC, XOR checksum) and the D-PRS line
 //     ("$$CRCxxxx," + an APRS packet, CRC as above over the packet and its CR; of its position
 //     formats the uncompressed one is read). 66 is filler,
+//   - voice: the 72 bits of a frame are AMBE 3600x2400: three words of 24 bits (A, B, C) whose
+//     bits are sent in turn, a bit of A, of B, of C, ... with A and B alternating between their
+//     first and second half (place p in the frame as MMDVMHost counts it: p mod 6 = 0/1 A,
+//     2/3 B, 4/5 C; bit p/6 of the first half for even p, of the second for odd p), octets low bit
+//     first. A is Golay(24,12) (C0), B Golay(24,12) scrambled with a sequence seeded by A's data
+//     (C1, mbelib removes it), C the rest. In mbelib's frame A, the first 23 bits of B, then B's
+//     parity bit and C follow each other in rows 0..3, highest column first (mbelib reads no
+//     bit of B's parity). A frame is handed over at its end once the transmission counts (header
+//     with a correct CRC, or two data syncs), unless the header marks data (flag 1 bit 7) or the
+//     slow data block the frame belongs to is fast data (types 0x80-0x9C: the voice bits then
+//     carry data, Icom "DV fast data"),
 //   - end: the pattern 32 x 10 + 000100110101111 + 0, or two data syncs missing in a row,
 //   - polarity: the references agree on "1 = lower frequency"; both polarities are accepted
 //     since the specification itself was not at hand.
 // Constants were checked against MMDVM (DStarRX/DStarTX/DStarDefines: sync words, interleave
 // and scramble tables, code, CRC), MMDVMHost (DStarSlowData, DStarDefines: slow data types,
-// scrambler octets, header offsets), ircDDBGateway (APRSCollector: GPS lines, D-PRS CRC) and
+// scrambler octets, header offsets, fast data types; AMBEFEC: the A/B/C places of the voice
+// bits), dsd and dsd-fme (dstar_const.h dW/dX: the same places in mbelib's frame), ircDDBGateway (APRSCollector: GPS lines, D-PRS CRC) and
 // the sync strings of dsd-fme; all read as references, the code here is written for this app.
 #pragma once
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -47,6 +60,11 @@ public:
         bool position = false;         // from a GPS line with a correct checksum
         double latitude = 0, longitude = 0;  // degrees, north and east positive
     };
+
+    // One voice frame of 20 ms in mbelib's layout (mbe_processAmbe3600x2400Frame); first: the first of
+    // a transmission (the codec state starts anew). Called from feed().
+    using VoiceSink = std::function<void(const char frame[4][24], bool first)>;
+    void setVoiceSink(VoiceSink s) { sink_ = std::move(s); }
 
     // clears sync and pending events; feed(): discriminator samples at 48 kHz
     void reset();
@@ -76,6 +94,10 @@ public:
     static bool decodeHeader(const float* soft, uint8_t out[41]);
     // one line of GPS slow data without its line end -> position; false: not a position or checksum wrong
     static bool gpsLine(const std::string& line, double* lat, double* lon);
+    // the 72 voice bits of a frame as sent (one per entry) -> mbelib's frame
+    static void voiceFrame(const uint8_t bits[72], char frame[4][24]);
+    // slow data types whose blocks make the voice bits data (fast data)
+    static bool fastData(uint8_t type) { return (type & 0xE0) == 0x80 && type <= 0x9C; }
 
 private:
     float sampleAt(double pos) const;
@@ -105,6 +127,9 @@ private:
     uint32_t data_ = 0;
     uint64_t endReg_ = 0;
     bool started_ = false, half_ = false;
+    uint8_t vbits_[72];
+    bool fast_ = false, voiceFirst_ = true;  // the current slow data block is fast data; no frame handed over yet
+    VoiceSink sink_;
     uint8_t blk_[6], hdr_[41], textBuf_[20];
     int hdrLen_ = 0;
     unsigned textHave_ = 0;

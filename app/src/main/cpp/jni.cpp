@@ -16,6 +16,7 @@
 #include "ft8_rx.h"
 #include "packet.h"
 #include "dstar.h"
+#include "dmr_voice.h"
 #include "ysf.h"
 #include "m17.h"
 #include "m17_voice.h"
@@ -263,17 +264,33 @@ JNIEXPORT void JNICALL FN(setDmrDecoder)(JNIEnv*, jobject, jboolean on) { E().an
 JNIEXPORT void JNICALL FN(setDpmrDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setDpmrDecoder(on); }
 // NXDN: baud 2400 (NXDN48), 4800 (NXDN96), 0 off
 JNIEXPORT void JNICALL FN(setNxdnDecoder)(JNIEnv*, jobject, jint baud) { E().analog.setNxdnDecoder(baud); }
-// D-STAR and System Fusion: only the signalling is read (callsigns, text, position), no voice.
-// The decoders are kept here and fed through the receiver's signalling sink.
+// D-STAR and System Fusion: callsigns, text, position and the voice. The decoders and their speech
+// synthesis (mbelib) are kept here and fed through the receiver's signalling sink; the speech goes to
+// the same output as DMR's (voicePcm, then level, 48 kHz and playout buffer).
 static DstarDecoder dstarRx;
 static YsfDecoder ysfRx;
+static DmrVoice dvVoice;  // used only on the processing thread, inside the sink
 JNIEXPORT void JNICALL FN(setSignallingDecoder)(JNIEnv*, jobject, jint which) {  // 0 off, 1 D-STAR, 2 System Fusion
     E().analog.setSignallingSink(nullptr);  // waits for a feed() in progress
     if (which == 1) {
         { std::lock_guard<std::mutex> l(voiceRetuneMtx); dstarRx.reset(); }
+        dstarRx.setVoiceSink([](const char f[4][24], bool first) {
+            if (first) dvVoice.reset();  // the codec state belongs to one speaker
+            float pcm[160];
+            dvVoice.dstar(f, pcm);
+            E().analog.voicePcm(1, pcm);
+        });
         E().analog.setSignallingSink([](const float* x, size_t n) { dstarRx.feed(x, n); });
     } else if (which == 2) {
         { std::lock_guard<std::mutex> l(voiceRetuneMtx); ysfRx.reset(); }
+        ysfRx.setVoiceSink([](const YsfDecoder::Voice& v) {
+            if (v.first) dvVoice.reset();
+            float pcm[160];
+            if (v.codec == YsfDecoder::kAmbe) dvVoice.frame(v.ambe, pcm);
+            else if (v.codec == YsfDecoder::kAmbeData) dvVoice.ambeData(v.data, v.repaired, pcm);
+            else dvVoice.imbe(v.imbe, pcm);
+            E().analog.voicePcm(1, pcm);
+        });
         E().analog.setSignallingSink([](const float* x, size_t n) { ysfRx.feed(x, n); });
     }
 }
