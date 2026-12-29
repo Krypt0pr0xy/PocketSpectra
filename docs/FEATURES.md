@@ -26,7 +26,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **Werksabgleich**: mit 50-Ω-Abschluss statt Antenne fährt der Stick seinen ganzen Bereich ab und merkt sich seine eigenen Störlinien. Die App legt danach die Stick-Mitte so, dass das Tunerfilter sie fernhält, und filtert feste Linien heraus, ohne ein Signal zu verlieren (nie auf einem Träger, nie wenn dort etwas Stärkeres liegt).
 - **Umstimm-Prüfung**: im Dialog von „Störung“ prüft die App, ob eine Linie von außen kommt oder vom Empfänger selbst: Sie stimmt den Stick kurz um etwa die halbe Bandbreite um und wieder zurück. Was mit der Mitte wandert oder verschwindet und zurück wieder da ist, macht der Empfänger (eigene Linien, Spiegel, Übersteuerung); was an seiner Frequenz bleibt, ist kein Spiegel und keine eigene Linie des Sticks (ein Signal, eine Störung aus der Nähe oder ein Mischprodukt starker Sender). Kurze Sendungen werden nicht geprüft.
 - **SNR-Anzeige** (Signal-Rausch-Abstand) der laufenden Funktion oben in der App und in der Benachrichtigung.
-- **Empfang im Hintergrund** mit Benachrichtigung, Sperrbildschirm-Steuerung, Kopfhörer- und Autotasten.
+- **Empfang im Hintergrund** mit Benachrichtigung, Sperrbildschirm-Steuerung, Kopfhörer- und Autotasten. Beenden: App in der Übersicht wegwischen oder „Stopp“ in der Benachrichtigung; das stoppt alles und gibt den Stick frei.
 
 ## Radio (UKW, AM, Kurzwelle)
 
@@ -45,6 +45,9 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 ## Spektrum und Wasserfall
 
 - Spektrum und Wasserfall mit **Bandplan-Streifen** und Bandname.
+- **Ebenen im Spektrum**: Amateurfunk-Bandplan DL (Teilbänder, Anruf-, FT8-, Notfunkfrequenzen; Daten: Bandplan DL von DM6AX, MIT), CB-Kanäle 1–80 (DL), PMR446, Freenet, LPD, Seefunk-Kanäle und DX-Spots, einzeln einblendbar.
+- **DX-Cluster** (Extras): Spots von DX Summit, nur lesen, ab Werk aus; Filter nach Band und Betriebsart, Antippen stellt das Radio ein.
+- **Anleitung** (Extras): die wichtigsten Abläufe als aufklappbare Themenkarten mit Suche, in allen sechs Sprachen.
 - **Zoom** per Lupe und zwei Fingern; großes Spektrum im Querformat und auf Tablets.
 - Hinweis „… empfohlen“, wenn die Modulation nicht zum Band passt.
 
@@ -103,6 +106,8 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **NOAA-Wetterbilder (APT)** aus WAV-Aufnahmen; die NOAA-Satelliten selbst sind seit August 2025 abgeschaltet.
 - **Meteor-Wetterbilder (LRPT)**.
 - **Automatischer Empfang am Überflug** (Meteor): startet rechtzeitig und stoppt selbst.
+- **Amateurfunk-Satelliten** aus der SatNOGS-Datenbank (nur kürzlich gehörte Sender): wählen, je Sender Decoder (SSTV, Pakete 1200/9600 Bd, FM) mit eigener Wahl, Überflug mit dem Auto-Recorder planen.
+- **Doppler-Nachführung**: Der Empfänger folgt dem Satelliten jede Sekunde (SGP4), Anzeige der Verschiebung über dem Decoder.
 
 ## Radiosonden
 
@@ -123,7 +128,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 
 Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 
-- **TETRA**: Netz (Land, Betreiber), Farbcode, Ortsbereich, Dienste, Verschlüsselung.
+- **TETRA**: Netz (Land, Betreiber), Farbcode, Ortsbereich, Dienste, Verschlüsselung mit der angekündigten Sicherheitsklasse und die übrigen Kenndaten der Zelle (Haupt- und Uplink-Frequenz, Duplexabstand, Zugangs- und Leistungswerte). Zum Prüfen eigener Stationen je Träger: Pegel, SNR, Modulationsfehler (EVM), Anteil empfangener Bursts und SYNC, CRC-Fehler der Rundsendekanäle mit einem Verlauf über 2 Minuten; gefundene Träger je Zelle, ein angekündigter, aber nicht empfangener Hauptträger ist markiert. Nur Rundsendedaten: keine Gespräche, Teilnehmer, Kurznachrichten oder Statusmeldungen.
 - **Tetrapol** (UHF): Netz- und Zellkennung.
 - **P25 Phase 1**: Netzzugangscode, Art des Trägers; vom Steuerkanal einer Station außerdem Netz- und Stationskennung, Kanalplan, Nachbarstationen und Systemdienste.
 - **MPT1327**: ob ein Steuerkanal eingerastet ist, Kanalart, Systemkennung und die Anzahl der Codewörter je Nachrichtenart.
@@ -139,7 +144,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 - **Aufnahmen**: Ton (WAV) und Rohsignal, Speicherplatz, Teilen, Löschen.
 - **Rohsignal abspielen**, als wäre der Stick angeschlossen.
 - **Eigene Schnellwahl**: eigene Einträge (Frequenz, Modulation, Bandbreite, Schritt) für Analog und Pro, auch als Favorit unten; ebenso Frequenz-Einträge für die einstellbaren Digital-Decoder.
-- **Auto-Recorder**: Programme aus Schritten (Analog oder Decoder, Frequenz, Minuten, Satellit), von Hand, zu einer Uhrzeit oder beim nächsten Satelliten-Überflug gestartet, im Hintergrund; am Ende ein Bericht (HTML, als PDF druckbar) mit allen Resultaten.
+- **Auto-Recorder**: Programme aus Schritten (Analog oder Decoder, Frequenz, Minuten, Satellit), von Hand, zu einer Uhrzeit oder beim nächsten Satelliten-Überflug gestartet, im Hintergrund; eine Minute vor einem geplanten Start ein Hinweis mit „Überspringen“, wenn gerade etwas läuft; am Ende ein Bericht (HTML, als PDF druckbar) mit allen Resultaten.
 
 ## Einstellungen
 
@@ -162,7 +167,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 ## Offline und Datenschutz
 
 - Kein Konto, kein Tracking, keine Werbung.
-- Alle Decoder laufen auf dem Gerät. Ins Internet geht die App nur für Kartenkacheln, Satelliten-Bahndaten, Offline-Karten, – erst nach dem Einschalten – die Flugzeugabfrage, auf Tipp „Pulse online“ (triq.org im Browser, mit den Pulsdaten in der Adresse) den rtl_tcp-Server, den du einträgst oder antippst, und auf Tipp Projektseiten unter „Lizenzen und Quellcode“ (im Browser); die Testversion vom Branch `apk` prüft außerdem beim Start auf Updates (abschaltbar). Im eigenen lokalen Netz sucht die App einmal beim Start ohne Stick und auf Knopfdruck nach rtl_tcp-Servern. Welche Dienste wann was erhalten, steht in der App unter *Einstellungen → Über*.
+- Alle Decoder laufen auf dem Gerät. Ins Internet geht die App nur für Kartenkacheln, Satelliten-Bahndaten, Offline-Karten, – erst nach dem Einschalten – die Flugzeugabfrage und die DX-Cluster-Spots, auf Tipp „Pulse online“ (triq.org im Browser, mit den Pulsdaten in der Adresse) den rtl_tcp-Server, den du einträgst oder antippst, und auf Tipp Projektseiten unter „Lizenzen und Quellcode“ (im Browser); die Testversion vom Branch `apk` prüft außerdem beim Start auf Updates (abschaltbar). Im eigenen lokalen Netz sucht die App einmal beim Start ohne Stick und auf Knopfdruck nach rtl_tcp-Servern. Welche Dienste wann was erhalten, steht in der App unter *Einstellungen → Über*.
 - Der Standort bleibt auf dem Gerät; neu bestimmt wird er nur auf Tipp auf „Zum eigenen Standort“ auf einer Karte (einmal, über den Standortdienst des Geräts, ungefähr).
 - Fehlerbericht nur auf Knopfdruck und ohne Standort, Serveradressen und Nachrichten.
 - Quelloffen (GPL), alle Fremdbibliotheken mit Lizenz unter *Einstellungen → Über → Lizenzen*.

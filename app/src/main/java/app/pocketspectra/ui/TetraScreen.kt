@@ -2,6 +2,8 @@
 package app.pocketspectra.ui
 
 import app.pocketspectra.i18n.tr
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -30,6 +33,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,7 +44,11 @@ import app.pocketspectra.data.formatMhz
 import app.pocketspectra.sdr.Function
 import app.pocketspectra.sdr.Radio
 import app.pocketspectra.sdr.TetraCell
+import app.pocketspectra.sdr.TetraQuality
+import app.pocketspectra.sdr.TetraSeenCell
 import app.pocketspectra.sdr.TetraService
+import app.pocketspectra.sdr.TetraStats
+import app.pocketspectra.sdr.tetraCellsOnAir
 import java.text.SimpleDateFormat
 
 /** TETRA downlink bands in Europe: public safety 390-395 MHz, private networks 420-430 and 460-470 MHz. */
@@ -80,6 +90,8 @@ fun TetraScreen() {
     val cell by Radio.tetra.cell.collectAsState()
     val st by Radio.tetra.stats.collectAsState()
     val seen by Radio.tetra.seen.collectAsState()
+    val quality by Radio.tetra.quality.collectAsState()
+    val cells = tetraCellsOnAir(seen)
     val active = fn == Function.TETRA
     var keypad by rememberSaveable { mutableStateOf(false) }
     val band = TETRA_BANDS.firstOrNull { freq in it.first..it.second }
@@ -137,41 +149,18 @@ fun TetraScreen() {
                 else OutlinedButton(onClick = { band?.let { Radio.searchTetra(it.second, it.first) } ?: Radio.searchTetra(freq + 5_000_000) }) { Text(tr("Suchen")) }
             }
         }
+        if (active) item { CarrierCard(freq, cell, st, quality) }
         if (cell.valid) item { CellCard(cell) }
-        if (active) {
-            item {
-                Text(
-                    tr("Bursts {0} · SYNC {1} · SYSINFO {2} · CRC-Fehler {3} · Ablage {4} Hz · Güte {5} %", st.bursts, st.syncs, st.sysinfos, st.crcErrors, st.freqErrHz, (st.quality * 100).toInt()),
-                    color = TextDim, fontSize = Type.Hint,
-                )
-            }
-        }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle(tr("Gefundene Zellen ({0})", seen.size), Modifier.weight(1f))
+                SectionTitle(tr("Gefundene Zellen ({0})", cells.size), Modifier.weight(1f))
                 if (seen.isNotEmpty()) IconButton(onClick = { Radio.tetra.clear() }) { Icon(Icons.Default.DeleteSweep, tr("Liste leeren"), tint = TextDim) }
             }
         }
         if (seen.isEmpty()) {
             item { Text(tr("Starte den Empfang, wähle ein Band und tippe auf „Suchen“."), color = TextDim, fontSize = Type.Body) }
         }
-        items(seen, key = { "${it.mcc}-${it.mnc}-${it.colour}-${it.tunedHz}" }) { c ->
-            Surface(
-                onClick = { Radio.setTetraFreq(c.tunedHz) },
-                color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(12.dp)) {
-                    Row {
-                        Text("${c.mcc}-${c.mnc} · ${formatMhz(c.tunedHz, 4)}", fontWeight = FontWeight.SemiBold, fontSize = Type.Body, modifier = Modifier.weight(1f))
-                        Text(SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale).format(c.last), color = TextDim, fontSize = Type.Caption)
-                    }
-                    Text(
-                        listOfNotNull(country(c.mcc), tr("Farbcode {0}", c.colour), tr("Ortsbereich {0}", c.la), if (c.encrypted) tr("verschlüsselt") else null).joinToString(" · "),
-                        color = TextDim, fontSize = Type.Caption,
-                    )
-                }
-            }
-        }
+        items(cells, key = { "${it.mcc}-${it.mnc}-${it.colour}-${it.dlHz}" }) { c -> SeenCellCard(c, freq) }
         item {
             Text(
                 tr("Liest nur die offenen Kenndaten der Basisstation, keine Gespräche, Teilnehmer oder Kurznachrichten. Fremde Nachrichten abzuhören oder weiterzugeben ist in vielen Ländern verboten, in Deutschland strafbar (§ 5, § 27 TDDDG)."),
@@ -188,7 +177,7 @@ fun TetraScreen() {
     }
 }
 
-/** The cell's identity, carrier and services. */
+/** The cell's identity, carriers, announced parameters, services and security. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CellCard(c: TetraCell) {
@@ -200,13 +189,36 @@ private fun CellCard(c: TetraCell) {
             if (c.sysinfo) {
                 InfoRow(tr("Ortsbereich"), "${c.la}")
                 if (c.dlHz > 0) InfoRow(tr("Hauptträger"), formatMhz(c.dlHz, 4))
-                InfoRow(tr("Verschlüsselung"), if (c.encrypted) tr("ja") else tr("nein"))
+                c.ulHz?.let { InfoRow(tr("Uplink"), formatMhz(it, 4)) }
+                InfoRow(
+                    tr("Kanal"),
+                    tr("Band {0} · Nr. {1} · Ablage {2}", c.band, c.carrier, offsetText(c.offsetHz)) +
+                        (c.duplexHz?.let { " · " + tr("Duplex {0}", formatMhz(it, if (it % 1_000_000 == 0L) 0 else 1)) } ?: "") +
+                        if (c.reverse) " · " + tr("umgekehrt") else "",
+                )
+                InfoRow(tr("Verschlüsselung"), encryptionText(c))
+                if (c.encrypted && c.extServices) InfoRow(tr("Unverschlüsselte Funkgeräte"), if (c.class1) tr("zugelassen") else tr("nicht zugelassen"))
+                if (c.extServices) InfoRow(tr("Authentisierung"), if (c.authRequired) tr("verlangt") else tr("nicht verlangt"))
                 InfoRow(tr("Zugang ab"), "${c.rxlevMinDbm} dBm")
                 c.txMaxDbm?.let { Text(tr("Funkgerät max. {0} dBm", it), color = TextDim, fontSize = Type.Caption, modifier = Modifier.align(Alignment.End)) }
+                InfoRow(tr("Zugangsparameter"), "${c.accessDbm} dBm")
+                InfoRow(tr("Weitere Kontrollkanäle"), "${c.secondaryCch}")
+                InfoRow(
+                    tr("Verbindungsabbruch"),
+                    c.dlTimeoutS?.let { tr("nach {0} s ohne Empfang", String.format(app.pocketspectra.i18n.I18n.locale, "%.1f", it)) } ?: tr("aus"),
+                )
             }
             InfoRow(
                 tr("Auslastung"),
                 when (c.cellLoad) { 1 -> tr("niedrig"); 2 -> tr("mittel"); 3 -> tr("hoch"); else -> tr("unbekannt") },
+            )
+            InfoRow(
+                tr("Trägerbetrieb"),
+                when (c.sharing) { 1 -> tr("Träger geteilt"); 2 -> tr("Kontrollkanal geteilt"); 3 -> tr("Verkehrsträger geteilt"); else -> tr("durchgehend") },
+            )
+            InfoRow(
+                tr("Nachbarzellen"),
+                when (c.neighbourBcast) { 3 -> tr("gesendet, auch auf Anfrage"); 2 -> tr("gesendet"); 1 -> tr("auf Anfrage"); else -> tr("nicht angekündigt") },
             )
             InfoRow(tr("Zeitschlitz"), "${c.tn} · " + tr("Rahmen {0} · Multirahmen {1}", c.fn, c.mn))
             if (c.sysinfo) {
@@ -219,6 +231,141 @@ private fun CellCard(c: TetraCell) {
                 }
             }
             Text(tr("Systemcode {0}", c.systemCode), color = TextDim, fontSize = Type.Caption, fontFamily = FontFamily.Monospace)
+            Text(
+                tr("Alles hier sendet die Zelle offen an jedes Funkgerät. Die Liste der Nachbarzellen und alle anderen Meldungen liest die App nicht."),
+                color = TextDim, fontSize = Type.Hint,
+            )
+        }
+    }
+}
+
+/** Carrier offset for the channel line: 0, +6,25, -6,25 or +12,5 kHz. */
+private fun offsetText(hz: Int) =
+    if (hz == 0) "0 kHz" else String.format(app.pocketspectra.i18n.I18n.locale, if (hz % 1000 == 0 || hz % 500 == 0) "%+.1f kHz" else "%+.2f kHz", hz / 1000.0)
+
+/** What the cell announces about air interface encryption: offered or not, and the security class. */
+private fun encryptionText(c: TetraCell) = when (c.securityClass) {
+    1 -> tr("nein (Klasse 1)")
+    2 -> tr("ja, Klasse 2")
+    3 -> tr("ja, Klasse 3")
+    else -> if (c.encrypted) tr("ja, Klasse nicht angekündigt") else tr("nein")
+}
+
+private fun pct(v: Float) = String.format(app.pocketspectra.i18n.I18n.locale, "%.0f %%", v * 100)
+private fun pct1(v: Float) = String.format(app.pocketspectra.i18n.I18n.locale, "%.1f %%", v * 100)
+private fun db1(v: Float) = String.format(app.pocketspectra.i18n.I18n.locale, "%.1f", v)
+// one decimal, rounded down: 2100 of 2104 is 99,8 %, never 100 % while something is missing
+private fun share(n: Long, of: Long) = tr("{0} von {1}", n, of) +
+    if (of > 0) " (" + String.format(app.pocketspectra.i18n.I18n.locale, "%.1f %%", kotlin.math.floor(1000.0 * n / of) / 10) + ")" else ""
+
+/**
+ * The tuned carrier: whether it is the cell's main carrier, its level, SNR and modulation quality,
+ * how many of its bursts, SYNC and broadcast blocks came through, and the last two minutes of it.
+ */
+@Composable
+private fun CarrierCard(freq: Long, cell: TetraCell, st: TetraStats, history: List<TetraQuality>) {
+    val q = history.lastOrNull()
+    Surface(color = Surface1, shape = RoundedCornerShape(Corner.L), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Träger {0}", formatMhz(freq, 4)), fontSize = Type.Title, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                if (cell.sysinfo && cell.dlHz > 0) {
+                    Text(if (cell.isMainCarrier(freq)) tr("Hauptträger") else tr("Zweitträger"), color = TextDim, fontSize = Type.Caption)
+                }
+            }
+            if (cell.sysinfo && cell.dlHz > 0 && !cell.isMainCarrier(freq)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("Die Zelle nennt {0} als Hauptträger.", formatMhz(cell.dlHz, 4)), color = TextDim, fontSize = Type.Caption, modifier = Modifier.weight(1f))
+                    OutlinedButton(onClick = { Radio.setTetraFreq(cell.dlHz) }) { Text(tr("Einstellen")) }
+                }
+            }
+            InfoRow(tr("Pegel"), q?.levelDb?.let { db1(it) + " dBFS" } ?: "–")
+            InfoRow("SNR", q?.snrDb?.let { db1(it) + " dB" } ?: "–")
+            InfoRow(tr("Modulationsfehler (EVM)"), if (st.bursts > 0) pct1(st.evm) else "–")
+            InfoRow("MER", if (st.bursts > 0 && st.evm > 0f) db1(-20f * kotlin.math.log10(st.evm)) + " dB" else "–")
+            InfoRow(tr("Bursts"), share(st.bursts, st.burstSlots))
+            InfoRow(tr("SYNC an ihrer Stelle"), share(st.syncHit, st.syncDue))
+            InfoRow(tr("CRC-Fehler BSCH"), share(st.bschBad, st.bschBlocks))
+            InfoRow(tr("CRC-Fehler BNCH"), share(st.bnchBad, st.bnchBlocks))
+            InfoRow(tr("Ablage"), "${st.freqErrHz} Hz")
+            if (history.size >= 2) {
+                HistoryGraph(tr("Pegel (dBFS)"), history.map { it.levelDb }, Accent) { db1(it) }
+                HistoryGraph(tr("EVM (%)"), history.map { it.evm?.times(100f) }, Warn) { String.format(app.pocketspectra.i18n.I18n.locale, "%.1f", it) }
+                HistoryGraph(tr("SYNC an ihrer Stelle (%)"), history.map { it.syncRate?.times(100f) }, Good, fixedMin = 0f, fixedMax = 100f) { String.format(app.pocketspectra.i18n.I18n.locale, "%.0f", it) }
+            }
+            Text(
+                tr("Gezählt seit dem Einstellen des Trägers, die Kurven zeigen die letzten 2 Minuten. Pegel in dBFS bei der eingestellten Verstärkung. Die EVM enthält Rauschen, Funkweg und Stick, ist also höchstens so gut wie der Sender."),
+                color = TextDim, fontSize = Type.Hint,
+            )
+        }
+    }
+}
+
+/** A small line of [values] over time (null: nothing measured then), with its last, lowest and highest value. */
+@Composable
+private fun HistoryGraph(label: String, values: List<Float?>, color: Color, fixedMin: Float? = null, fixedMax: Float? = null, fmt: (Float) -> String) {
+    val known = values.filterNotNull()
+    if (known.isEmpty()) return
+    val lo = fixedMin ?: known.min()
+    val hi = (fixedMax ?: known.max()).let { if (it - lo < 1e-3f) lo + 1f else it }
+    Column {
+        Row {
+            Text(label, color = TextDim, fontSize = Type.Caption, modifier = Modifier.weight(1f))
+            Text(fmt(known.last()) + "  (" + fmt(known.min()) + " – " + fmt(known.max()) + ")", fontSize = Type.Caption, fontFamily = FontFamily.Monospace)
+        }
+        Canvas(Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(Corner.S)).background(CanvasBg)) {
+            val n = values.size
+            if (n < 2) return@Canvas
+            fun x(i: Int) = size.width * i / (n - 1)
+            fun y(v: Float) = size.height * (1f - (v - lo) / (hi - lo)).coerceIn(0f, 1f)
+            for (i in 1 until n) {
+                val a = values[i - 1] ?: continue
+                val b = values[i] ?: continue
+                drawLine(color, Offset(x(i - 1), y(a)), Offset(x(i), y(b)), strokeWidth = 1.5.dp.toPx())
+            }
+        }
+    }
+}
+
+/**
+ * A cell of the list with the carriers it was received on: tap one to tune it again. The main
+ * carrier the cell announces is listed too; while it was not received it is marked.
+ */
+@Composable
+private fun SeenCellCard(c: TetraSeenCell, tuned: Long) {
+    Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row {
+                Text("${c.mcc}-${c.mnc} · " + tr("Farbcode {0}", c.colour), fontWeight = FontWeight.SemiBold, fontSize = Type.Body, modifier = Modifier.weight(1f))
+                Text(SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale).format(c.last), color = TextDim, fontSize = Type.Caption)
+            }
+            Text(
+                listOfNotNull(country(c.mcc), tr("Ortsbereich {0}", c.la), if (c.encrypted) tr("verschlüsselt") else null).joinToString(" · "),
+                color = TextDim, fontSize = Type.Caption,
+            )
+            if (c.dlHz > 0 && !c.mainSeen) {
+                CarrierRow(formatMhz(c.dlHz, 4), tr("Hauptträger, angekündigt, nicht empfangen"), Warn, c.dlHz == tuned) { Radio.setTetraFreq(c.dlHz) }
+            }
+            c.carriers.forEach { k ->
+                val role = if (c.dlHz <= 0) null else if (c.isMain(k)) tr("Hauptträger") else tr("Zweitträger")
+                val info = listOfNotNull(
+                    role,
+                    k.levelDb?.let { db1(it) + " dBFS" },
+                    k.evm?.let { "EVM " + pct1(it) },
+                    k.syncRate?.let { "SYNC " + pct(it) },
+                ).joinToString(" · ")
+                CarrierRow(formatMhz(k.tunedHz, 4), info, TextDim, k.tunedHz == tuned) { Radio.setTetraFreq(k.tunedHz) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CarrierRow(freq: String, info: String, infoColor: Color, tuned: Boolean, onClick: () -> Unit) {
+    Surface(onClick = onClick, color = if (tuned) Selected else Surface2, shape = RoundedCornerShape(Corner.S), modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(freq, fontSize = Type.Caption, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(end = 8.dp))
+            Text(info, color = infoColor, fontSize = Type.Caption, modifier = Modifier.weight(1f))
         }
     }
 }

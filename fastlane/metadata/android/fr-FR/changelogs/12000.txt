@@ -1,0 +1,5 @@
+• Satellites : choisir des satellites radioamateurs (SatNOGS), décodeur par émetteur, planifier un passage, suivi Doppler
+• Calques sur le spectre : plan de bandes radioamateur allemand, CB 1–80, PMR446, Freenet, LPD, marine ; aussi dans les réglages
+• HackRF One et rad1o en USB (réception seule)
+• TETRA : contrôle des stations par porteuse et cellule
+Merci à Raven et DM6AX (Bandplan DL) !

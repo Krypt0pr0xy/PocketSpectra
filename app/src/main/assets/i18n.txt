@@ -162,6 +162,30 @@ es Cerrar
 fr Fermer
 pt Fechar
 zh 关闭
+@ Auto-Recorder
+en Auto recorder
+es Grabador automático
+fr Enregistreur auto
+pt Gravador automático
+zh 自动录制
+@ Auto-Recorder startet um {0}
+en Auto recorder starts at {0}
+es El grabador automático empieza a las {0}
+fr L’enregistreur auto démarre à {0}
+pt O gravador automático começa às {0}
+zh 自动录制将于 {0} 开始
+@ „{0}“ beendet den laufenden Empfang.
+en “{0}” will end the current reception.
+es «{0}» terminará la recepción actual.
+fr « {0} » mettra fin à la réception en cours.
+pt “{0}” vai encerrar a recepção atual.
+zh “{0}”将结束当前接收。
+@ Überspringen
+en Skip
+es Omitir
+fr Passer
+pt Pular
+zh 跳过
 @ Pocket Spectra ist am {0} abgestürzt.
 en Pocket Spectra crashed on {0}.
 es Pocket Spectra se cerró inesperadamente el {0}.
@@ -337,6 +361,169 @@ es Longitud para cable; aquí el factor de velocidad del cable sustituye al de l
 fr Longueur pour câble ; ici le coefficient de vélocité du câble remplace celui de l’antenne.
 pt Comprimento para cabo; aqui o fator de velocidade do cabo substitui o da antena.
 zh 电缆长度；此处用电缆的速度因子代替天线的缩短系数。
+@ CW
+@ Schmalband · Digimodes
+en Narrow band · digimodes
+es Banda estrecha · modos digitales
+fr Bande étroite · modes numériques
+pt Banda estreita · modos digitais
+zh 窄带 · 数字模式
+@ Digimodes · automatische Stationen
+en Digimodes · automatic stations
+es Modos digitales · estaciones automáticas
+fr Modes numériques · stations automatiques
+pt Modos digitais · estações automáticas
+zh 数字模式 · 自动电台
+@ Alle Modes · Phonie (SSB)
+en All modes · phone (SSB)
+es Todos los modos · fonía (SSB)
+fr Tous modes · phonie (BLU)
+pt Todos os modos · fonia (SSB)
+zh 所有模式 · 话音（SSB）
+@ All Mode inkl. FM
+en All mode incl. FM
+es Todos los modos incl. FM
+fr Tous modes, FM comprise
+pt Todos os modos incl. FM
+zh 所有模式（含 FM）
+@ FM Simplex
+en FM simplex
+es FM símplex
+fr FM simplex
+pt FM simplex
+zh FM 单工
+@ Relais · kein Simplex
+en Repeaters · no simplex
+es Repetidores · sin símplex
+fr Relais · pas de simplex
+pt Repetidores · sem simplex
+zh 中继 · 无单工
+@ Daten · keine Sprache
+en Data · no voice
+es Datos · sin voz
+fr Données · pas de phonie
+pt Dados · sem voz
+zh 数据 · 无话音
+@ Sonstige Nutzung
+en Other use
+es Otros usos
+fr Autre usage
+pt Outra utilização
+zh 其他用途
+@ Schutzband
+en Guard band
+es Banda de guarda
+fr Bande de garde
+pt Banda de guarda
+zh 保护频带
+@ Baken · nicht senden
+en Beacons · do not transmit
+es Balizas · no transmitir
+fr Balises · ne pas émettre
+pt Balizas · não transmitir
+zh 信标 · 请勿发射
+@ Satellit · kein Erdfunk
+en Satellite · no terrestrial use
+es Satélite · sin uso terrestre
+fr Satellite · pas de trafic terrestre
+pt Satélite · sem uso terrestre
+zh 卫星 · 禁止地面通信
+@ Amateurfunk-Bandplan DL
+en Amateur radio band plan (Germany)
+es Plan de bandas de radioaficionado (Alemania)
+fr Plan de bandes radioamateur (Allemagne)
+pt Plano de bandas de radioamador (Alemanha)
+zh 业余无线电频段规划（德国）
+@ Teilbänder und Anruffrequenzen von 160 m bis 23 cm (IARU Region 1, AFuV). Daten: Bandplan DL von DM6AX (MIT)
+en Sub-bands and calling frequencies from 160 m to 23 cm (IARU Region 1, AFuV). Data: Bandplan DL by DM6AX (MIT)
+es Subbandas y frecuencias de llamada de 160 m a 23 cm (IARU Región 1, AFuV). Datos: Bandplan DL de DM6AX (MIT)
+fr Sous-bandes et fréquences d’appel de 160 m à 23 cm (IARU Région 1, AFuV). Données : Bandplan DL de DM6AX (MIT)
+pt Sub-bandas e frequências de chamada de 160 m a 23 cm (IARU Região 1, AFuV). Dados: Bandplan DL de DM6AX (MIT)
+zh 160 m 至 23 cm 的子频段和呼叫频率（IARU 第一区，AFuV）。数据：DM6AX 的 Bandplan DL（MIT）
+@ CB-Funk-Kanäle
+en CB radio channels
+es Canales de CB
+fr Canaux CB
+pt Canais de CB
+zh CB 频道
+@ Kanäle 1–80 nach deutscher Zuteilung (26,565–27,405 MHz)
+en Channels 1–80 as allocated in Germany (26.565–27.405 MHz)
+es Canales 1–80 según la asignación alemana (26,565–27,405 MHz)
+fr Canaux 1–80 selon l’attribution allemande (26,565–27,405 MHz)
+pt Canais 1–80 segundo a atribuição alemã (26,565–27,405 MHz)
+zh 德国分配的 1–80 频道（26.565–27.405 MHz）
+@ PMR446-Kanäle
+en PMR446 channels
+es Canales PMR446
+fr Canaux PMR446
+pt Canais PMR446
+zh PMR446 频道
+@ Kanäle 1–16 (446,00625–446,19375 MHz)
+en Channels 1–16 (446.00625–446.19375 MHz)
+es Canales 1–16 (446,00625–446,19375 MHz)
+fr Canaux 1–16 (446,00625–446,19375 MHz)
+pt Canais 1–16 (446,00625–446,19375 MHz)
+zh 1–16 频道（446.00625–446.19375 MHz）
+@ Freenet-Kanäle
+en Freenet channels
+es Canales Freenet
+fr Canaux Freenet
+pt Canais Freenet
+zh Freenet 频道
+@ Kanäle 1–6 (149,025–149,0875 MHz)
+en Channels 1–6 (149.025–149.0875 MHz)
+es Canales 1–6 (149,025–149,0875 MHz)
+fr Canaux 1–6 (149,025–149,0875 MHz)
+pt Canais 1–6 (149,025–149,0875 MHz)
+zh 1–6 频道（149.025–149.0875 MHz）
+@ LPD-Kanäle (433 MHz)
+en LPD channels (433 MHz)
+es Canales LPD (433 MHz)
+fr Canaux LPD (433 MHz)
+pt Canais LPD (433 MHz)
+zh LPD 频道（433 MHz）
+@ Kanäle 1–69 (433,075–434,775 MHz)
+en Channels 1–69 (433.075–434.775 MHz)
+es Canales 1–69 (433,075–434,775 MHz)
+fr Canaux 1–69 (433,075–434,775 MHz)
+pt Canais 1–69 (433,075–434,775 MHz)
+zh 1–69 频道（433.075–434.775 MHz）
+@ Seefunk-Kanäle
+en Marine channels
+es Canales marítimos
+fr Canaux marine
+pt Canais marítimos
+zh 海事频道
+@ UKW-Kanäle mit der Frequenz, die man hört (Küstenfunk bei Duplex), AIS
+en VHF channels at the frequency you hear (coast station for duplex), AIS
+es Canales VHF en la frecuencia que se oye (estación costera en dúplex), AIS
+fr Canaux VHF à la fréquence entendue (station côtière en duplex), AIS
+pt Canais VHF na frequência que se ouve (estação costeira em duplex), AIS
+zh VHF 频道按收听到的频率标注（双工时为岸台频率），AIS
+@ DX-Spots
+en DX spots
+es Spots DX
+fr Spots DX
+pt Spots DX
+zh DX 报告
+@ Wer gerade wo gehört wird, aus dem DX-Cluster (nur wenn unter Extras → DX-Cluster der Abruf an ist)
+en Who is being heard where, from the DX cluster (only when the fetch is on under Extras → DX-Cluster)
+es Quién se escucha y dónde, del DX cluster (solo si la consulta está activada en Extras → DX-Cluster)
+fr Qui est entendu et où, depuis le DX cluster (seulement si la récupération est activée dans Extras → DX-Cluster)
+pt Quem está sendo ouvido e onde, do DX cluster (só se a consulta estiver ligada em Extras → DX-Cluster)
+zh 来自 DX 集群：谁正在哪个频率被收听到（仅当“工具 → DX-Cluster”中已开启获取时）
+@ K16 Not- und Anruf
+en Ch16 distress and calling
+es C16 socorro y llamada
+fr C16 détresse et appel
+pt C16 socorro e chamada
+zh 16 频道 遇险和呼叫
+@ K70 DSC (digitaler Selektivruf)
+en Ch70 DSC (digital selective calling)
+es C70 LSD (llamada selectiva digital)
+fr C70 ASN (appel sélectif numérique)
+pt C70 DSC (chamada seletiva digital)
+zh 70 频道 DSC（数字选择性呼叫）
 @ Rundfunk
 en Broadcast
 es Radiodifusión
@@ -846,6 +1033,552 @@ es Comunicación por satélite, necesita antena de parche + LNA
 fr Communication par satellite, nécessite une antenne patch + LNA
 pt Comunicação por satélite, precisa de antena patch + LNA
 zh 卫星通信，需要贴片天线 + LNA
+@ Schmalband
+en Narrow band
+es Banda estrecha
+fr Bande étroite
+pt Banda estreita
+zh 窄带
+@ Digimodes
+en Digimodes
+es Modos digitales
+fr Modes numériques
+pt Modos digitais
+zh 数字模式
+@ Alle Modes · SSB
+en All modes · SSB
+es Todos los modos · SSB
+fr Tous modes · BLU
+pt Todos os modos · SSB
+zh 所有模式 · SSB
+@ CW · DX-Vorrang
+en CW · DX priority
+es CW · prioridad DX
+fr CW · priorité DX
+pt CW · prioridade DX
+zh CW · DX 优先
+@ CW · Contest bevorzugt
+en CW · contest preferred
+es CW · preferente para concursos
+fr CW · contest de préférence
+pt CW · preferencial para concursos
+zh CW · 优先比赛
+@ Digimodes (200 Hz)
+en Digimodes (200 Hz)
+es Modos digitales (200 Hz)
+fr Modes numériques (200 Hz)
+pt Modos digitais (200 Hz)
+zh 数字模式（200 Hz）
+@ Digimodes · automatisch
+en Digimodes · automatic
+es Modos digitales · automáticos
+fr Modes numériques · automatiques
+pt Modos digitais · automáticos
+zh 数字模式 · 自动
+@ Alle Modes · auch Digimodes
+en All modes · also digimodes
+es Todos los modos · también digitales
+fr Tous modes · aussi numériques
+pt Todos os modos · também digitais
+zh 所有模式 · 也含数字模式
+@ SSB · DX-Vorrang
+en SSB · DX priority
+es SSB · prioridad DX
+fr BLU · priorité DX
+pt SSB · prioridade DX
+zh SSB · DX 优先
+@ CW · Schmalband
+en CW · narrow band
+es CW · banda estrecha
+fr CW · bande étroite
+pt CW · banda estreita
+zh CW · 窄带
+@ Alle Modes · USB
+en All modes · USB
+es Todos los modos · USB
+fr Tous modes · BLU sup.
+pt Todos os modos · USB
+zh 所有模式 · USB
+@ Weak Signal (20 Hz)
+@ Alle Modes · bevorzugt Digimodes
+en All modes · digimodes preferred
+es Todos los modos · preferentemente digitales
+fr Tous modes · numériques de préférence
+pt Todos os modos · preferencialmente digitais
+zh 所有模式 · 优先数字模式
+@ IBP-Baken
+en IBP beacons
+es Balizas IBP
+fr Balises IBP
+pt Balizas IBP
+zh IBP 信标
+@ Alle Modes
+en All modes
+es Todos los modos
+fr Tous modes
+pt Todos os modos
+zh 所有模式
+@ IBP- und Dauerbaken
+en IBP and permanent beacons
+es Balizas IBP y permanentes
+fr Balises IBP et permanentes
+pt Balizas IBP e permanentes
+zh IBP 和常设信标
+@ Bakenbereich (alle Modes)
+en Beacon range (all modes)
+es Zona de balizas (todos los modos)
+fr Zone des balises (tous modes)
+pt Zona de balizas (todos os modos)
+zh 信标区（所有模式）
+@ Alle Modes · auch AM/FM
+en All modes · also AM/FM
+es Todos los modos · también AM/FM
+fr Tous modes · aussi AM/FM
+pt Todos os modos · também AM/FM
+zh 所有模式 · 也含 AM/FM
+@ FM Simplex · 10-kHz-Raster
+en FM simplex · 10 kHz raster
+es FM símplex · canalización de 10 kHz
+fr FM simplex · pas de 10 kHz
+pt FM simplex · canalização de 10 kHz
+zh FM 单工 · 10 kHz 间隔
+@ Schutzkanal
+en Guard channel
+es Canal de guarda
+fr Canal de garde
+pt Canal de guarda
+zh 保护信道
+@ Relais-Eingaben RH1–RH8
+en Repeater inputs RH1–RH8
+es Entradas de repetidores RH1–RH8
+fr Entrées de relais RH1–RH8
+pt Entradas de repetidores RH1–RH8
+zh 中继输入 RH1–RH8
+@ FM-Anrufkanal
+en FM calling channel
+es Canal de llamada FM
+fr Canal d’appel FM
+pt Canal de chamada FM
+zh FM 呼叫信道
+@ Simplex-Papagei 29,610
+en Simplex parrot 29.610
+es Loro símplex 29,610
+fr Perroquet simplex 29,610
+pt Papagaio simplex 29,610
+zh 单工复读机 29.610
+@ Relais-Ausgaben RH1–RH8
+en Repeater outputs RH1–RH8
+es Salidas de repetidores RH1–RH8
+fr Sorties de relais RH1–RH8
+pt Saídas de repetidores RH1–RH8
+zh 中继输出 RH1–RH8
+@ Synchron-Baken
+en Synchronised beacons
+es Balizas sincronizadas
+fr Balises synchronisées
+pt Balizas sincronizadas
+zh 同步信标
+@ CW exklusiv
+en CW exclusive
+es Solo CW
+fr CW exclusivement
+pt Apenas CW
+zh 仅 CW
+@ SSB/CW · Interkontinental
+en SSB/CW · intercontinental
+es SSB/CW · intercontinental
+fr BLU/CW · intercontinental
+pt SSB/CW · intercontinental
+zh SSB/CW · 洲际
+@ SSB/CW · International
+en SSB/CW · international
+es SSB/CW · internacional
+fr BLU/CW · international
+pt SSB/CW · internacional
+zh SSB/CW · 国际
+@ SSB/CW · allgemein
+en SSB/CW · general
+es SSB/CW · general
+fr BLU/CW · général
+pt SSB/CW · geral
+zh SSB/CW · 一般
+@ MGM · Digimodes
+en MGM · digimodes
+es MGM · modos digitales
+fr MGM · modes numériques
+pt MGM · modos digitais
+zh MGM · 数字模式
+@ Baken exklusiv
+en Beacons exclusive
+es Solo balizas
+fr Balises exclusivement
+pt Apenas balizas
+zh 仅信标
+@ All Mode · Digital
+en All mode · digital
+es Todos los modos · digital
+fr Tous modes · numérique
+pt Todos os modos · digital
+zh 所有模式 · 数字
+@ Relais-Ausgaben
+en Repeater outputs
+es Salidas de repetidores
+fr Sorties de relais
+pt Saídas de repetidores
+zh 中继输出
+@ Breitband-Experimente
+en Wideband experiments
+es Experimentos de banda ancha
+fr Expériences large bande
+pt Experiências de banda larga
+zh 宽带实验
+@ Relais-Eingaben
+en Repeater inputs
+es Entradas de repetidores
+fr Entrées de relais
+pt Entradas de repetidores
+zh 中继输入
+@ FM/DV Simplex
+en FM/DV simplex
+es FM/DV símplex
+fr FM/DV simplex
+pt FM/DV simplex
+zh FM/DV 单工
+@ All Mode
+en All mode
+es Todos los modos
+fr Tous modes
+pt Todos os modos
+zh 所有模式
+@ Satelliten-Downlinks
+en Satellite downlinks
+es Enlaces descendentes de satélites
+fr Liaisons descendantes satellites
+pt Enlaces de descida de satélites
+zh 卫星下行
+@ CW & MGM · EME
+en CW & MGM · EME
+es CW y MGM · EME
+fr CW et MGM · EME
+pt CW e MGM · EME
+zh CW 和 MGM · EME
+@ SSB · CW · MGM
+en SSB · CW · MGM
+es SSB · CW · MGM
+fr BLU · CW · MGM
+pt SSB · CW · MGM
+zh SSB · CW · MGM
+@ Experimentelle MGM-Baken
+en Experimental MGM beacons
+es Balizas MGM experimentales
+fr Balises MGM expérimentales
+pt Balizas MGM experimentais
+zh 实验性 MGM 信标
+@ All Mode · nur Simplex
+en All mode · simplex only
+es Todos los modos · solo símplex
+fr Tous modes · simplex uniquement
+pt Todos os modos · apenas simplex
+zh 所有模式 · 仅单工
+@ Digitale Kommunikation
+en Digital communication
+es Comunicación digital
+fr Communication numérique
+pt Comunicação digital
+zh 数字通信
+@ Raumfahrt · ISS-Uplink
+en Space · ISS uplink
+es Espacio · enlace ascendente ISS
+fr Espace · liaison montante ISS
+pt Espaço · enlace de subida ISS
+zh 航天 · ISS 上行
+@ Raumfahrt · ISS-Downlink
+en Space · ISS downlink
+es Espacio · enlace descendente ISS
+fr Espace · liaison descendante ISS
+pt Espaço · enlace de descida ISS
+zh 航天 · ISS 下行
+@ Satelliten exklusiv
+en Satellites exclusive
+es Solo satélites
+fr Satellites exclusivement
+pt Apenas satélites
+zh 仅卫星
+@ Relais-Eingaben (7,6 MHz) · Packet · Links
+en Repeater inputs (7.6 MHz) · packet · links
+es Entradas de repetidores (7,6 MHz) · packet · enlaces
+fr Entrées de relais (7,6 MHz) · packet · liaisons
+pt Entradas de repetidores (7,6 MHz) · packet · enlaces
+zh 中继输入（7.6 MHz）· 分组 · 链路
+@ Schmalband · CW bevorzugt
+en Narrow band · CW preferred
+es Banda estrecha · preferente CW
+fr Bande étroite · CW de préférence
+pt Banda estreita · preferencialmente CW
+zh 窄带 · 优先 CW
+@ Schmalband · SSB · FT8
+en Narrow band · SSB · FT8
+es Banda estrecha · SSB · FT8
+fr Bande étroite · BLU · FT8
+pt Banda estreita · SSB · FT8
+zh 窄带 · SSB · FT8
+@ APRS · Transponder
+en APRS · transponder
+es APRS · transpondedor
+fr APRS · transpondeur
+pt APRS · transponder
+zh APRS · 转发器
+@ Relais-Eingaben (2 MHz)
+en Repeater inputs (2 MHz)
+es Entradas de repetidores (2 MHz)
+fr Entrées de relais (2 MHz)
+pt Entradas de repetidores (2 MHz)
+zh 中继输入（2 MHz）
+@ Relais-Eingaben (1,6 MHz)
+en Repeater inputs (1.6 MHz)
+es Entradas de repetidores (1,6 MHz)
+fr Entrées de relais (1,6 MHz)
+pt Entradas de repetidores (1,6 MHz)
+zh 中继输入（1.6 MHz）
+@ Digital · LoRa · Experimente
+en Digital · LoRa · experiments
+es Digital · LoRa · experimentos
+fr Numérique · LoRa · expériences
+pt Digital · LoRa · experiências
+zh 数字 · LoRa · 实验
+@ All Mode · DATV/Digital
+en All mode · DATV/digital
+es Todos los modos · DATV/digital
+fr Tous modes · DATV/numérique
+pt Todos os modos · DATV/digital
+zh 所有模式 · DATV/数字
+@ Relais-Ausgaben (1,6/2 MHz)
+en Repeater outputs (1.6/2 MHz)
+es Salidas de repetidores (1,6/2 MHz)
+fr Sorties de relais (1,6/2 MHz)
+pt Saídas de repetidores (1,6/2 MHz)
+zh 中继输出（1.6/2 MHz）
+@ Digitale Kommunikation · Packet
+en Digital communication · packet
+es Comunicación digital · packet
+fr Communication numérique · packet
+pt Comunicação digital · packet
+zh 数字通信 · 分组
+@ Relais-Ausgaben (−7,6 MHz)
+en Repeater outputs (−7.6 MHz)
+es Salidas de repetidores (−7,6 MHz)
+fr Sorties de relais (−7,6 MHz)
+pt Saídas de repetidores (−7,6 MHz)
+zh 中继输出（−7.6 MHz）
+@ Digital-Links · Funkruf
+en Digital links · paging
+es Enlaces digitales · radiobúsqueda
+fr Liaisons numériques · radiomessagerie
+pt Enlaces digitais · radiochamada
+zh 数字链路 · 寻呼
+@ Digitale Kommunikation · Reserve Schmalband
+en Digital communication · narrow band reserve
+es Comunicación digital · reserva de banda estrecha
+fr Communication numérique · réserve bande étroite
+pt Comunicação digital · reserva de banda estreita
+zh 数字通信 · 窄带预留
+@ Relais-Ausgaben RS1–RS28 · Digital
+en Repeater outputs RS1–RS28 · digital
+es Salidas de repetidores RS1–RS28 · digital
+fr Sorties de relais RS1–RS28 · numérique
+pt Saídas de repetidores RS1–RS28 · digital
+zh 中继输出 RS1–RS28 · 数字
+@ ATV · Digital-ATV
+en ATV · digital ATV
+es ATV · ATV digital
+fr ATV · ATV numérique
+pt ATV · ATV digital
+zh ATV · 数字 ATV
+@ Relais-Eingaben RS1–RS28 · Digital
+en Repeater inputs RS1–RS28 · digital
+es Entradas de repetidores RS1–RS28 · digital
+fr Entrées de relais RS1–RS28 · numérique
+pt Entradas de repetidores RS1–RS28 · digital
+zh 中继输入 RS1–RS28 · 数字
+@ FM/DV-Relais-Eingaben RM0–RM19
+en FM/DV repeater inputs RM0–RM19
+es Entradas de repetidores FM/DV RM0–RM19
+fr Entrées de relais FM/DV RM0–RM19
+pt Entradas de repetidores FM/DV RM0–RM19
+zh FM/DV 中继输入 RM0–RM19
+@ All Modes · DATV-Relais-Eingaben
+en All modes · DATV repeater inputs
+es Todos los modos · entradas de repetidores DATV
+fr Tous modes · entrées de relais DATV
+pt Todos os modos · entradas de repetidores DATV
+zh 所有模式 · DATV 中继输入
+@ CW · MGM · EME
+en CW · MGM · EME
+es CW · MGM · EME
+fr CW · MGM · EME
+pt CW · MGM · EME
+zh CW · MGM · EME
+@ FM/DV-Relais-Ausgaben RM0–RM19
+en FM/DV repeater outputs RM0–RM19
+es Salidas de repetidores FM/DV RM0–RM19
+fr Sorties de relais FM/DV RM0–RM19
+pt Saídas de repetidores FM/DV RM0–RM19
+zh FM/DV 中继输出 RM0–RM19
+@ FM/DV Simplex SM20–SM39
+en FM/DV simplex SM20–SM39
+es FM/DV símplex SM20–SM39
+fr FM/DV simplex SM20–SM39
+pt FM/DV simplex SM20–SM39
+zh FM/DV 单工 SM20–SM39
+@ All Mode · 25-kHz-Kanäle
+en All mode · 25 kHz channels
+es Todos los modos · canales de 25 kHz
+fr Tous modes · canaux de 25 kHz
+pt Todos os modos · canais de 25 kHz
+zh 所有模式 · 25 kHz 信道
+@ Highspeed-Daten · 5 × 150 kHz
+en High-speed data · 5 × 150 kHz
+es Datos de alta velocidad · 5 × 150 kHz
+fr Données haut débit · 5 × 150 kHz
+pt Dados de alta velocidade · 5 × 150 kHz
+zh 高速数据 · 5 × 150 kHz
+@ FM/DV · 8 Kanäle
+en FM/DV · 8 channels
+es FM/DV · 8 canales
+fr FM/DV · 8 canaux
+pt FM/DV · 8 canais
+zh FM/DV · 8 个信道
+@ CW QRP
+@ FT8
+@ CW QRS
+@ Digital Voice
+@ SSB QRP
+@ Notfunk DL
+en Emergency DL
+es Emergencias DL
+fr Urgence DL
+pt Emergência DL
+zh 德国应急通信
+@ SSTV/Bild
+en SSTV/image
+es SSTV/imagen
+fr SSTV/image
+pt SSTV/imagem
+zh SSTV/图像
+@ Notfunk R1
+en Emergency R1
+es Emergencias R1
+fr Urgence R1
+pt Emergência R1
+zh 第一区应急通信
+@ Notfunk
+en Emergency
+es Emergencias
+fr Urgence
+pt Emergência
+zh 应急通信
+@ IBP-Bake
+en IBP beacon
+es Baliza IBP
+fr Balise IBP
+pt Baliza IBP
+zh IBP 信标
+@ DXpeditionen ±5
+en DXpeditions ±5
+es DXpediciones ±5
+fr DXpéditions ±5
+pt DXpedições ±5
+zh DX 远征 ±5
+@ Notfunk (global)
+en Emergency (global)
+es Emergencias (global)
+fr Urgence (mondial)
+pt Emergência (global)
+zh 应急通信（全球）
+@ FM-Anruf
+en FM calling
+es Llamada FM
+fr Appel FM
+pt Chamada FM
+zh FM 呼叫
+@ CW-Zentrum
+en CW centre
+es Centro CW
+fr Centre CW
+pt Centro CW
+zh CW 中心
+@ CW DX
+@ DX-Anruf, nicht innerhalb EU
+en DX calling, not within the EU
+es Llamada DX, no dentro de la UE
+fr Appel DX, pas à l’intérieur de l’UE
+pt Chamada DX, não dentro da UE
+zh DX 呼叫，不用于欧盟内部
+@ SSB-Anruf
+en SSB calling
+es Llamada SSB
+fr Appel BLU
+pt Chamada SSB
+zh SSB 呼叫
+@ DV-Anruf
+en DV calling
+es Llamada DV
+fr Appel DV
+pt Chamada DV
+zh DV 呼叫
+@ CW-Anruf
+en CW calling
+es Llamada CW
+fr Appel CW
+pt Chamada CW
+zh CW 呼叫
+@ Notfunk USB (DL)
+en Emergency USB (DL)
+es Emergencias USB (DL)
+fr Urgence BLU sup. (DL)
+pt Emergência USB (DL)
+zh 应急 USB（德国）
+@ SSTV
+@ APRS
+@ Notfunk = FM-Anruf
+en Emergency = FM calling
+es Emergencias = llamada FM
+fr Urgence = appel FM
+pt Emergência = chamada FM
+zh 应急 = FM 呼叫
+@ LoRa APRS
+@ POCSAG
+@ EME 1296,000–1296,025
+@ CW/SSB-Anruf
+en CW/SSB calling
+es Llamada CW/SSB
+fr Appel CW/BLU
+pt Chamada CW/SSB
+zh CW/SSB 呼叫
+@ Schmalband-Daten
+en Narrow band data
+es Datos de banda estrecha
+fr Données bande étroite
+pt Dados de banda estreita
+zh 窄带数据
+@ Phonie
+en Phone
+es Fonía
+fr Phonie
+pt Fonia
+zh 话音
+@ keine Verbindung
+en no connection
+es sin conexión
+fr pas de connexion
+pt sem conexão
+zh 无连接
+@ unerwartete Antwort
+en unexpected answer
+es respuesta inesperada
+fr réponse inattendue
+pt resposta inesperada
+zh 意外的响应
 @ UKW-Rundfunk (Breitband-FM, Stereo)
 en FM broadcast (wideband FM, stereo)
 es Radio FM (FM de banda ancha, estéreo)
@@ -1250,12 +1983,30 @@ es imagen meteorológica digital (Meteor)
 fr image météo numérique (Meteor)
 pt imagem meteorológica digital (Meteor)
 zh 数字气象云图（Meteor）
-@ Sprechfunk / SSTV
-en Voice / SSTV
-es Voz / SSTV
-fr Phonie / SSTV
-pt Voz / SSTV
-zh 话音 / SSTV
+@ Bilder (SSTV)
+en Pictures (SSTV)
+es Imágenes (SSTV)
+fr Images (SSTV)
+pt Imagens (SSTV)
+zh 图片（SSTV）
+@ Pakete und Telemetrie (AX.25, 1200 Bd AFSK)
+en Packets and telemetry (AX.25, 1200 Bd AFSK)
+es Paquetes y telemetría (AX.25, 1200 Bd AFSK)
+fr Paquets et télémesure (AX.25, 1200 Bd AFSK)
+pt Pacotes e telemetria (AX.25, 1200 Bd AFSK)
+zh 数据包和遥测（AX.25，1200 Bd AFSK）
+@ Pakete und Telemetrie (AX.25, 9600 Bd G3RUH)
+en Packets and telemetry (AX.25, 9600 Bd G3RUH)
+es Paquetes y telemetría (AX.25, 9600 Bd G3RUH)
+fr Paquets et télémesure (AX.25, 9600 Bd G3RUH)
+pt Pacotes e telemetria (AX.25, 9600 Bd G3RUH)
+zh 数据包和遥测（AX.25，9600 Bd G3RUH）
+@ Sprechfunk (FM)
+en Voice (FM)
+es Voz (FM)
+fr Phonie (FM)
+pt Voz (FM)
+zh 语音（FM）
 @ seit 13.08.2025 abgeschaltet
 en switched off since 13 Aug 2025
 es apagado desde el 13/08/2025
@@ -1274,12 +2025,12 @@ es apagado desde el 06/06/2025
 fr arrêté depuis le 06/06/2025
 pt desligado desde 06/06/2025
 zh 已于 2025-06-06 停用
-@ SSTV-Aktionen und Sprechfunk
-en SSTV events and voice
-es Eventos SSTV y voz
-fr Événements SSTV et phonie
-pt Eventos SSTV e voz
-zh SSTV 活动和话音
+@ SSTV-Aktionen, APRS und Sprechfunk
+en SSTV events, APRS and voice
+es Eventos SSTV, APRS y voz
+fr Événements SSTV, APRS et phonie
+pt Eventos SSTV, APRS e voz
+zh SSTV 活动、APRS 和语音
 @ Leermeldung (Verbindung halten)
 en Idle message (keep link)
 es Mensaje vacío (mantener enlace)
@@ -2019,6 +2770,18 @@ fr Sondes
 pt Sondas
 zh 探空仪
 @ DMR / dPMR / M17
+@ Der Überflug hat schon begonnen: „Jetzt empfangen“ startet ihn.
+en The pass has already begun: “Receive now” starts it.
+es El paso ya ha comenzado: «Recibir ahora» lo inicia.
+fr Le passage a déjà commencé : « Recevoir maintenant » le lance.
+pt A passagem já começou: “Receber agora” a inicia.
+zh 过境已经开始：“立即接收”可开始接收。
+@ Geplant: {0}, Start {1} (Auto-Recorder)
+en Scheduled: {0}, start {1} (auto recorder)
+es Programado: {0}, inicio {1} (grabadora automática)
+fr Planifié : {0}, début {1} (enregistreur auto)
+pt Agendado: {0}, início {1} (gravador automático)
+zh 已计划：{0}，开始 {1}（自动录制）
 @ Für Überflüge braucht es den Standort (im Satelliten-Bildschirm).
 en Passes need your location (in the satellite screen).
 es Para los pasos se necesita la ubicación (en la pantalla de satélites).
@@ -2993,6 +3756,24 @@ es Datos orbitales de satélites: CelesTrak
 fr Données orbitales des satellites : CelesTrak
 pt Dados orbitais de satélites: CelesTrak
 zh 卫星轨道数据：CelesTrak
+@ Amateurfunk-Bandplan: Bandplan DL von Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me
+en Amateur radio band plan: Bandplan DL by Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me
+es Plan de bandas de radioaficionado: Bandplan DL de Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me
+fr Plan de bandes radioamateur : Bandplan DL de Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me
+pt Plano de bandas de radioamador: Bandplan DL de Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me
+zh 业余无线电频段规划：Max Sammet（DM6AX）的 Bandplan DL（MIT），bandplan-dl.sammet.me
+@ DX-Cluster-Spots: DX Summit (dxsummit.fi, OH8X)
+en DX cluster spots: DX Summit (dxsummit.fi, OH8X)
+es Spots del DX cluster: DX Summit (dxsummit.fi, OH8X)
+fr Spots du DX cluster : DX Summit (dxsummit.fi, OH8X)
+pt Spots do DX cluster: DX Summit (dxsummit.fi, OH8X)
+zh DX 集群报告：DX Summit（dxsummit.fi，OH8X）
+@ Amateurfunk-Satelliten und ihre Sender: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
+en Amateur radio satellites and their transmitters: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
+es Satélites de radioaficionados y sus transmisores: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
+fr Satellites radioamateurs et leurs émetteurs : SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
+pt Satélites de radioamador e seus transmissores: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
+zh 业余无线电卫星及其发射机：SatNOGS DB，Libre Space Foundation（CC BY-SA 4.0，creativecommons.org/licenses/by-sa/4.0）
 @ Kartenkacheln
 en Map tiles
 es Teselas de mapa
@@ -3011,12 +3792,24 @@ es Datos orbitales de satélites
 fr Données orbitales des satellites
 pt Dados orbitais de satélites
 zh 卫星轨道数据
-@ Beim Öffnen von Digital → Satelliten, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, und über „Abgleichen“. Übertragen werden die Katalognummern der sechs Satelliten.
-en When Digital → Satellites is opened and the stored orbit data is older than 12 hours, and with “Update”. The catalogue numbers of the six satellites are transmitted.
-es Al abrir Digital → Satélites, si los datos orbitales guardados tienen más de 12 horas, y con «Actualizar». Se transmiten los números de catálogo de los seis satélites.
-fr À l’ouverture de Numérique → Satellites, si les données orbitales enregistrées ont plus de 12 heures, et avec « Mettre à jour ». Les numéros de catalogue des six satellites sont transmis.
-pt Ao abrir Digital → Satélites, se os dados orbitais salvos tiverem mais de 12 horas, e com “Atualizar”. São transmitidos os números de catálogo dos seis satélites.
-zh 打开“数字 → 卫星”且已保存的轨道数据超过 12 小时时，以及点按“更新”时。会传输六颗卫星的编目号。
+@ Beim Öffnen von Digital → Satelliten, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, und über „Abgleichen“. Abgefragt werden die Satellitengruppen (Amateurfunk, Wetter, Stationen, Cubesats) und einzeln die Katalognummern bekannter Satelliten, die darin fehlen.
+en When Digital → Satellites is opened and the stored orbital data are older than 12 hours, and on “Update”. Requested are the satellite groups (amateur radio, weather, stations, cubesats) and, one by one, the catalogue numbers of known satellites missing from them.
+es Al abrir Digital → Satélites, si los datos orbitales guardados tienen más de 12 horas, y con «Actualizar». Se consultan los grupos de satélites (radioaficionados, meteorología, estaciones, cubesats) y, uno a uno, los números de catálogo de satélites conocidos que faltan en ellos.
+fr À l’ouverture de Numérique → Satellites, si les données orbitales enregistrées ont plus de 12 heures, et avec « Mettre à jour ». Sont demandés les groupes de satellites (radioamateur, météo, stations, cubesats) et, un par un, les numéros de catalogue des satellites connus qui y manquent.
+pt Ao abrir Digital → Satélites, se os dados orbitais salvos tiverem mais de 12 horas, e com “Atualizar”. São pedidos os grupos de satélites (radioamador, meteorologia, estações, cubesats) e, um a um, os números de catálogo de satélites conhecidos que faltam neles.
+zh 打开“数字 → 卫星”且已保存的轨道数据超过 12 小时时，以及点按“更新”时。请求的是卫星分组（业余无线电、气象、空间站、立方星），以及其中缺少的已知卫星的编目号（逐个请求）。
+@ DX-Cluster-Spots
+en DX cluster spots
+es Spots del DX cluster
+fr Spots du DX cluster
+pt Spots do DX cluster
+zh DX 集群报告
+@ Ausgeschaltet, bis du unter Extras → DX-Cluster den Abruf einschaltest. Dann alle 2 Minuten, solange die Seite oder die Ebene „DX-Spots“ zu sehen ist. Übertragen wird nur die Anfrage selbst: kein Rufzeichen, kein Standort, keine Anmeldung.
+en Off until you switch the fetch on under Extras → DX-Cluster. Then every 2 minutes while the page or the “DX spots” layer is shown. Only the request itself is sent: no call sign, no location, no login.
+es Desactivado hasta que actives la consulta en Extras → DX-Cluster. Después, cada 2 minutos mientras se vea la página o la capa «Spots DX». Solo se envía la petición: sin indicativo, sin ubicación, sin inicio de sesión.
+fr Désactivé jusqu’à ce que vous activiez la récupération dans Extras → DX-Cluster. Ensuite toutes les 2 minutes tant que la page ou le calque « Spots DX » est affiché. Seule la requête est envoyée : pas d’indicatif, pas de position, pas de connexion.
+pt Desligado até você ativar a consulta em Extras → DX-Cluster. Depois, a cada 2 minutos enquanto a página ou a camada “Spots DX” estiver visível. Só a própria requisição é enviada: sem indicativo, sem localização, sem login.
+zh 在“工具 → DX-Cluster”中开启获取之前保持关闭。开启后，只要该页面或“DX 报告”图层可见，每 2 分钟获取一次。只发送请求本身：不发送呼号、位置，也不登录。
 @ Flugzeugtyp, Kennzeichen, Route
 en Aircraft type, registration, route
 es Tipo de avión, matrícula, ruta
@@ -3797,6 +4590,13 @@ es a %.1f km
 fr à %.1f km
 pt a %.1f km
 zh 距离 %.1f km
+@ Das Programm „{0}“ beendet dann den laufenden Empfang. Überspringen lässt diesen einen Start aus; ein wiederholtes Programm bleibt geplant.
+en The programme “{0}” will then end the current reception. Skip leaves out this one start; a repeating programme stays planned.
+es El programa «{0}» terminará entonces la recepción actual. Omitir salta solo este inicio; un programa repetido sigue planificado.
+fr Le programme « {0} » mettra alors fin à la réception en cours. Passer saute ce seul démarrage ; un programme répété reste planifié.
+pt O programa “{0}” vai então encerrar a recepção atual. Pular deixa de fora só este início; um programa repetido continua agendado.
+zh 届时程序“{0}”将结束当前接收。“跳过”只略过这一次启动；重复的程序仍保持计划。
+@ OK
 @ jeder Überflug
 en every pass
 es cada paso
@@ -4133,6 +4933,30 @@ es Aplicar
 fr Appliquer
 pt Aplicar
 zh 应用
+@ Ebenen
+en Layers
+es Capas
+fr Calques
+pt Camadas
+zh 图层
+@ Ebenen im Spektrum
+en Layers on the spectrum
+es Capas en el espectro
+fr Calques sur le spectre
+pt Camadas no espectro
+zh 频谱图层
+@ Die Ebenen zeigen, wofür ein Bereich gedacht ist; verbindlich sind nur die gesetzlichen Zuteilungen.
+en The layers show what a range is meant for; only the legal allocations are binding.
+es Las capas muestran para qué está pensado un rango; solo las asignaciones legales son vinculantes.
+fr Les calques montrent à quoi une plage est destinée ; seules les attributions légales font foi.
+pt As camadas mostram a que se destina uma faixa; só as atribuições legais são vinculantes.
+zh 图层显示某个频段的用途；只有法定分配才具有约束力。
+@ Fertig
+en Done
+es Listo
+fr Terminé
+pt Concluído
+zh 完成
 @ Vereinfachter Bandplan für Deutschland / IARU Region 1. Tippen stellt Frequenz und Modulation im Radio ein.
 en Simplified band plan for Germany / IARU Region 1. A tap sets frequency and modulation in the radio.
 es Plan de bandas simplificado para Alemania / IARU Región 1. Al tocar se ajustan frecuencia y modulación en la radio.
@@ -4487,7 +5311,7 @@ en {0} of {1}
 es {0} de {1}
 fr {0} sur {1}
 pt {0} de {1}
-zh {0} / {1}
+zh {1} 中的 {0}
 @ Verlauf der letzten Minute
 en History of the last minute
 es Historial del último minuto
@@ -4620,6 +5444,12 @@ es Mostrar abajo como favorito
 fr Afficher en bas comme favori
 pt Mostrar embaixo como favorito
 zh 作为收藏显示在下方
+@ %s · Doppler %+.1f kHz nachgeführt
+en %s · Doppler %+.1f kHz tracked
+es %s · Doppler %+.1f kHz corregido
+fr %s · Doppler %+.1f kHz suivi
+pt %s · Doppler %+.1f kHz corrigido
+zh %s · 已跟踪多普勒 %+.1f kHz
 @ Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,0–446,2 MHz). Verschlüsseltes bleibt stumm.
 en Digital voice: DMR repeaters (mostly 438–439 MHz) and dPMR446 (446.0–446.2 MHz). Encrypted calls stay muted.
 es Voz digital: repetidores DMR (sobre todo 438–439 MHz) y dPMR446 (446,0–446,2 MHz). Lo cifrado queda en silencio.
@@ -4968,6 +5798,78 @@ es firmado
 fr signé
 pt assinado
 zh 已签名
+@ Spots aus dem DX-Cluster: wer gerade auf welcher Frequenz gehört wird, gemeldet von Funkamateuren weltweit. Nur lesen: die App meldet sich nirgends an und sendet nichts außer dem Abruf selbst (dabei sieht der Server deine IP-Adresse).
+en Spots from the DX cluster: who is being heard on which frequency right now, reported by radio amateurs worldwide. Read only: the app logs in nowhere and sends nothing but the request itself (the server sees your IP address).
+es Spots del DX cluster: quién se escucha ahora en qué frecuencia, reportado por radioaficionados de todo el mundo. Solo lectura: la app no inicia sesión en ningún sitio y no envía nada salvo la propia petición (el servidor ve tu dirección IP).
+fr Spots du DX cluster : qui est entendu en ce moment sur quelle fréquence, signalé par des radioamateurs du monde entier. Lecture seule : l’application ne se connecte nulle part et n’envoie rien d’autre que la requête (le serveur voit votre adresse IP).
+pt Spots do DX cluster: quem está sendo ouvido agora em qual frequência, informado por radioamadores do mundo todo. Somente leitura: o app não faz login em lugar nenhum e não envia nada além da própria requisição (o servidor vê seu endereço IP).
+zh DX 集群报告：全球业余无线电爱好者报告的、此刻在哪个频率上收听到的电台。只读：应用不登录任何地方，除请求本身外不发送任何内容（服务器会看到你的 IP 地址）。
+@ Spots abrufen
+en Fetch spots
+es Obtener spots
+fr Récupérer les spots
+pt Obter spots
+zh 获取报告
+@ Von dxsummit.fi, alle 2 Minuten, solange diese Seite oder die Ebene „DX-Spots“ zu sehen ist
+en From dxsummit.fi, every 2 minutes while this page or the “DX spots” layer is shown
+es De dxsummit.fi, cada 2 minutos mientras se vea esta página o la capa «Spots DX»
+fr Depuis dxsummit.fi, toutes les 2 minutes tant que cette page ou le calque « Spots DX » est affiché
+pt De dxsummit.fi, a cada 2 minutos enquanto esta página ou a camada “Spots DX” estiver visível
+zh 来自 dxsummit.fi，只要此页面或“DX 报告”图层可见，每 2 分钟一次
+@ Im Spektrum zeigen
+en Show on the spectrum
+es Mostrar en el espectro
+fr Afficher sur le spectre
+pt Mostrar no espectro
+zh 在频谱中显示
+@ Ebene „DX-Spots“: Rufzeichen an der Frequenz
+en “DX spots” layer: call signs at their frequency
+es Capa «Spots DX»: indicativos en su frecuencia
+fr Calque « Spots DX » : indicatifs à leur fréquence
+pt Camada “Spots DX”: indicativos na sua frequência
+zh “DX 报告”图层：在频率处显示呼号
+@ Alle Betriebsarten
+en All modes
+es Todos los modos
+fr Tous les modes
+pt Todos os modos
+zh 所有模式
+@ Daten: DX Summit (dxsummit.fi, OH8X). Antippen stellt Frequenz und Modulation im Radio ein; auf Kurzwelle braucht es einen KW-fähigen Stick.
+en Data: DX Summit (dxsummit.fi, OH8X). A tap sets frequency and modulation in the radio; shortwave needs an HF-capable stick.
+es Datos: DX Summit (dxsummit.fi, OH8X). Al tocar se ajustan frecuencia y modulación en la radio; la onda corta necesita un stick apto para HF.
+fr Données : DX Summit (dxsummit.fi, OH8X). Un appui règle fréquence et modulation dans la radio ; les ondes courtes nécessitent une clé compatible HF.
+pt Dados: DX Summit (dxsummit.fi, OH8X). Um toque ajusta frequência e modulação no rádio; ondas curtas precisam de um stick compatível com HF.
+zh 数据：DX Summit（dxsummit.fi，OH8X）。点按可在收音机中设置频率和调制方式；短波需要支持 HF 的接收棒。
+@ Noch nicht abgerufen
+en Not fetched yet
+es Aún no obtenido
+fr Pas encore récupéré
+pt Ainda não obtido
+zh 尚未获取
+@ Wird abgerufen …
+en Fetching …
+es Obteniendo …
+fr Récupération …
+pt Obtendo …
+zh 正在获取…
+@ {0} Spots der letzten Stunde, abgerufen {1}
+en {0} spots of the last hour, fetched {1}
+es {0} spots de la última hora, obtenidos a las {1}
+fr {0} spots de la dernière heure, récupérés à {1}
+pt {0} spots da última hora, obtidos às {1}
+zh 最近一小时 {0} 条报告，获取于 {1}
+@ Abruf um {0} fehlgeschlagen ({1}); neuer Versuch später
+en Fetch at {0} failed ({1}); trying again later
+es La consulta de las {0} falló ({1}); se reintentará más tarde
+fr La récupération de {0} a échoué ({1}) ; nouvel essai plus tard
+pt A consulta das {0} falhou ({1}); nova tentativa mais tarde
+zh {0} 的获取失败（{1}）；稍后重试
+@ von {0}, vor {1} min
+en by {0}, {1} min ago
+es por {0}, hace {1} min
+fr par {0}, il y a {1} min
+pt por {0}, há {1} min
+zh 由 {0} 报告，{1} 分钟前
 @ Bandplan
 en Band plan
 es Plan de bandas
@@ -4986,12 +5888,13 @@ es Grabaciones
 fr Enregistrements
 pt Gravações
 zh 录音
-@ Auto-Recorder
-en Auto recorder
-es Grabador automático
-fr Enregistreur auto
-pt Gravador automático
-zh 自动录制
+@ DX-Cluster
+@ Anleitung
+en Guide
+es Guía
+fr Guide
+pt Guia
+zh 使用指南
 @ Wettersat.
 en Weather sat.
 es Sat. meteo
@@ -5382,6 +6285,552 @@ es en pausa
 fr en pause
 pt em pausa
 zh 已暂停
+@ Erste Schritte
+en Getting started
+es Primeros pasos
+fr Premiers pas
+pt Primeiros passos
+zh 入门
+@ Stick anschließen
+en Connect the stick
+es Conectar el stick
+fr Brancher la clé
+pt Conectar o stick
+zh 连接接收器
+@ RTL-SDR-Stick per USB-OTG ans Handy
+en RTL-SDR stick on the phone via USB OTG
+es Stick RTL-SDR en el móvil por USB OTG
+fr Clé RTL-SDR sur le téléphone via USB OTG
+pt Stick RTL-SDR no celular via USB OTG
+zh 通过 USB OTG 将 RTL-SDR 接收器连接到手机
+@ Den Stick über einen OTG-Adapter ans Handy stecken.
+en Plug the stick into the phone with an OTG adapter.
+es Conecta el stick al móvil con un adaptador OTG.
+fr Branchez la clé sur le téléphone avec un adaptateur OTG.
+pt Conecte o stick ao celular com um adaptador OTG.
+zh 用 OTG 转接头将接收器插到手机上。
+@ Die Frage, ob Pocket Spectra den Stick benutzen darf, mit OK beantworten. Oben steht dann „Stick bereit“.
+en Answer OK when asked whether Pocket Spectra may use the stick. “Stick ready” then shows at the top.
+es Responde OK cuando se pregunte si Pocket Spectra puede usar el stick. Arriba aparece entonces «Stick listo».
+fr Répondez OK quand on vous demande si Pocket Spectra peut utiliser la clé. « Clé prête » s’affiche alors en haut.
+pt Responda OK quando perguntar se o Pocket Spectra pode usar o stick. No topo aparece então “Stick pronto”.
+zh 询问是否允许 Pocket Spectra 使用接收器时点“确定”。顶部随后显示“接收器就绪”。
+@ Trennt das Handy den Stick nach einigen Minuten: die OTG-Abschaltung und die Akku-Optimierung für die App ausschalten.
+en If the phone disconnects the stick after a few minutes: turn off the OTG timeout and battery optimisation for the app.
+es Si el móvil desconecta el stick tras unos minutos: desactiva el apagado de OTG y la optimización de batería para la app.
+fr Si le téléphone déconnecte la clé après quelques minutes : désactivez l’arrêt automatique de l’OTG et l’optimisation de batterie pour l’app.
+pt Se o celular desconectar o stick após alguns minutos: desative o desligamento do OTG e a otimização de bateria para o app.
+zh 如果手机几分钟后断开接收器：关闭 OTG 自动关闭和本应用的电池优化。
+@ Der Empfang läuft im Hintergrund weiter. „Stopp“ in der Benachrichtigung beendet ihn.
+en Reception goes on in the background. “Stop” in the notification ends it.
+es La recepción sigue en segundo plano. «Detener» en la notificación la termina.
+fr La réception continue en arrière-plan. « Arrêt » dans la notification y met fin.
+pt A recepção continua em segundo plano. “Parar” na notificação a encerra.
+zh 接收会在后台继续。点通知中的“停止”结束。
+@ Kurzwelle unter 24 MHz geht mit dem V4 oder beim V3 mit „Direct Sampling“.
+en Shortwave below 24 MHz works with the V4, or with the V3 using “Direct sampling”.
+es La onda corta por debajo de 24 MHz funciona con el V4, o con el V3 usando «Direct sampling».
+fr Les ondes courtes sous 24 MHz fonctionnent avec la V4, ou avec la V3 en « Direct sampling ».
+pt Ondas curtas abaixo de 24 MHz funcionam com o V4, ou com o V3 usando “Direct sampling”.
+zh 24 MHz 以下的短波需要 V4，或在 V3 上使用“直接采样”。
+@ Ein Stick an einem anderen Rechner (rtl_tcp)
+en A stick on another computer (rtl_tcp)
+es Un stick en otro ordenador (rtl_tcp)
+fr Une clé sur un autre ordinateur (rtl_tcp)
+pt Um stick em outro computador (rtl_tcp)
+zh 接在另一台电脑上的接收器（rtl_tcp）
+@ Einstellungen → Stick-Anschluss → „Netzwerk (rtl_tcp)“ wählen.
+en Settings → Stick connection → choose “Network (rtl_tcp)”.
+es Ajustes → Conexión del stick → elige «Red (rtl_tcp)».
+fr Paramètres → Connexion de la clé → choisissez « Réseau (rtl_tcp) ».
+pt Configurações → Conexão do stick → escolha “Rede (rtl_tcp)”.
+zh 设置 → 接收器连接 → 选择“网络（rtl_tcp）”。
+@ „Server im Netzwerk suchen“ tippen oder IP-Adresse und Port eintragen.
+en Tap “Search the network for servers” or enter the IP address and port.
+es Toca «Buscar servidores en la red» o introduce la dirección IP y el puerto.
+fr Touchez « Rechercher des serveurs sur le réseau » ou saisissez l’adresse IP et le port.
+pt Toque em “Procurar servidores na rede” ou digite o endereço IP e a porta.
+zh 点“在网络中搜索服务器”，或输入 IP 地址和端口。
+@ „Verbinden“ tippen. Alle Funktionen arbeiten dann wie mit dem Stick am Handy.
+en Tap “Connect”. All functions then work as with the stick on the phone.
+es Toca «Conectar». Todas las funciones trabajan entonces como con el stick en el móvil.
+fr Touchez « Connecter ». Toutes les fonctions marchent alors comme avec la clé sur le téléphone.
+pt Toque em “Conectar”. Todas as funções passam a funcionar como com o stick no celular.
+zh 点“连接”。所有功能随后与接收器直接接在手机上时一样工作。
+@ rtl_tcp nur im eigenen Netz betreiben, nie offen ins Internet.
+en Run rtl_tcp only in your own network, never open to the internet.
+es Usa rtl_tcp solo en tu propia red, nunca abierto a Internet.
+fr N’utilisez rtl_tcp que dans votre propre réseau, jamais ouvert sur Internet.
+pt Use o rtl_tcp só na sua própria rede, nunca aberto para a internet.
+zh rtl_tcp 只能在自己的网络中运行，切勿对互联网开放。
+@ Aufbau der App
+en How the app is laid out
+es Estructura de la app
+fr Organisation de l’app
+pt Estrutura do app
+zh 应用结构
+@ Analog, Digital, Favoriten und Extras
+en Analogue, Digital, Favourites and Extras
+es Analógico, Digital, Favoritos y Extras
+fr Analogique, Numérique, Favoris et Extras
+pt Analógico, Digital, Favoritos e Extras
+zh 模拟、数字、收藏和工具
+@ Analog: der Empfänger für alle Bänder, mit Spektrum, Speicher und Scanner.
+en Analogue: the receiver for all bands, with spectrum, memory and scanner.
+es Analógico: el receptor para todas las bandas, con espectro, memoria y escáner.
+fr Analogique : le récepteur pour toutes les bandes, avec spectre, mémoire et scanner.
+pt Analógico: o receptor para todas as bandas, com espectro, memória e scanner.
+zh 模拟：适用于所有频段的接收机，带频谱、存储和扫描。
+@ Digital: alle Decoder nach Frequenz geordnet, z. B. DAB+, ADS-B, Pager und Satelliten.
+en Digital: all decoders ordered by frequency, e.g. DAB+, ADS-B, pager and satellites.
+es Digital: todos los decodificadores ordenados por frecuencia, p. ej. DAB+, ADS-B, buscapersonas y satélites.
+fr Numérique : tous les décodeurs classés par fréquence, p. ex. DAB+, ADS-B, pager et satellites.
+pt Digital: todos os decodificadores organizados por frequência, p. ex. DAB+, ADS-B, pager e satélites.
+zh 数字：按频率排列的所有解码器，例如 DAB+、ADS-B、寻呼和卫星。
+@ Der Stern legt einen Decoder oder ein Band unten als Favorit ab (höchstens drei).
+en The star puts a decoder or band at the bottom as a favourite (three at most).
+es La estrella coloca un decodificador o una banda abajo como favorito (tres como máximo).
+fr L’étoile place un décodeur ou une bande en bas comme favori (trois au plus).
+pt A estrela coloca um decodificador ou uma banda embaixo como favorito (no máximo três).
+zh 星标把解码器或频段作为收藏放到底部（最多三个）。
+@ Extras: Bandplan, Antennen, Aufnahmen, Schnellwahl, Auto-Recorder, DX-Cluster und diese Anleitung.
+en Extras: band plan, antennas, recordings, quick select, auto recorder, DX cluster and this guide.
+es Extras: plan de bandas, antenas, grabaciones, selección rápida, grabador automático, DX cluster y esta guía.
+fr Extras : plan de bandes, antennes, enregistrements, sélection rapide, enregistreur auto, DX cluster et ce guide.
+pt Extras: plano de bandas, antenas, gravações, seleção rápida, gravador automático, DX cluster e este guia.
+zh 工具：频段规划、天线、录音、快速选择、自动录制、DX 集群和本指南。
+@ Radio hören
+en Listening to the radio
+es Escuchar la radio
+fr Écouter la radio
+pt Ouvir rádio
+zh 收听电台
+@ Frequenz einstellen und starten
+en Set the frequency and start
+es Ajustar la frecuencia e iniciar
+fr Régler la fréquence et démarrer
+pt Ajustar a frequência e iniciar
+zh 设置频率并开始
+@ ▶ unter dem Spektrum startet, ■ stoppt.
+en ▶ below the spectrum starts, ■ stops.
+es ▶ debajo del espectro inicia, ■ detiene.
+fr ▶ sous le spectre démarre, ■ arrête.
+pt ▶ abaixo do espectro inicia, ■ para.
+zh 频谱下方的 ▶ 开始，■ 停止。
+@ Auf die große Frequenz tippen und eintippen, einzelne Ziffern hoch- oder runterwischen oder mit ‹ › einen Schritt weiter.
+en Tap the large frequency and type it, swipe single digits up or down, or step on with ‹ ›.
+es Toca la frecuencia grande y escríbela, desliza dígitos sueltos hacia arriba o abajo, o avanza un paso con ‹ ›.
+fr Touchez la grande fréquence et saisissez-la, faites glisser un chiffre vers le haut ou le bas, ou avancez d’un pas avec ‹ ›.
+pt Toque na frequência grande e digite, deslize dígitos para cima ou para baixo, ou avance um passo com ‹ ›.
+zh 点大号频率直接输入，上下滑动单个数字，或用 ‹ › 前进一步。
+@ Im Spektrum auf ein Signal tippen oder seitlich ziehen; zwei Finger zoomen.
+en Tap a signal in the spectrum or drag sideways; two fingers zoom.
+es Toca una señal en el espectro o arrastra hacia un lado; dos dedos hacen zoom.
+fr Touchez un signal dans le spectre ou faites glisser latéralement ; deux doigts zooment.
+pt Toque em um sinal no espectro ou arraste para o lado; dois dedos dão zoom.
+zh 在频谱中点一个信号或左右拖动；双指缩放。
+@ Passt die Modulation nicht zum Band, schlägt die App die richtige vor.
+en If the modulation does not suit the band, the app suggests the right one.
+es Si la modulación no encaja con la banda, la app propone la adecuada.
+fr Si la modulation ne convient pas à la bande, l’app propose la bonne.
+pt Se a modulação não combinar com a banda, o app sugere a correta.
+zh 如果调制方式与频段不符，应用会建议合适的方式。
+@ Die Rauschsperre (Squelch) hält den Ton stumm, bis ein Signal über der Schwelle liegt.
+en The squelch keeps the sound muted until a signal is above the threshold.
+es El squelch mantiene el sonido en silencio hasta que una señal supera el umbral.
+fr Le squelch coupe le son jusqu’à ce qu’un signal dépasse le seuil.
+pt O squelch mantém o som mudo até um sinal passar do limiar.
+zh 静噪会让声音保持静音，直到信号超过门限。
+@ Speicher und Scanner
+en Memory and scanner
+es Memoria y escáner
+fr Mémoire et scanner
+pt Memória e scanner
+zh 存储与扫描
+@ Kanäle merken und Bänder absuchen
+en Remember channels and search bands
+es Guardar canales y explorar bandas
+fr Mémoriser des canaux et balayer des bandes
+pt Salvar canais e varrer bandas
+zh 保存信道并搜索频段
+@ Das Lesezeichen neben der Modulation speichert Frequenz und Modulation.
+en The bookmark next to the modulation stores frequency and modulation.
+es El marcador junto a la modulación guarda la frecuencia y la modulación.
+fr Le signet à côté de la modulation enregistre fréquence et modulation.
+pt O marcador ao lado da modulação salva frequência e modulação.
+zh 调制方式旁的书签会保存频率和调制方式。
+@ „Scanner“ sucht das Spektrum, den Speicher, ein Band oder einen freien Bereich ab.
+en “Scanner” searches the spectrum, the memory, a band or a free range.
+es «Escáner» explora el espectro, la memoria, una banda o un rango libre.
+fr « Scanner » balaie le spectre, la mémoire, une bande ou une plage libre.
+pt “Scanner” varre o espectro, a memória, uma banda ou uma faixa livre.
+zh “扫描”可搜索频谱、存储、一个频段或自定义范围。
+@ Bei einem Fund: Weiter, Halten, Sperren oder Stopp. Treffer lassen sich speichern.
+en On a find: Continue, Hold, Lock out or Stop. Hits can be saved.
+es Al encontrar algo: Continuar, Retener, Bloquear o Detener. Los hallazgos se pueden guardar.
+fr À chaque trouvaille : Continuer, Maintenir, Bloquer ou Arrêt. Les résultats peuvent être enregistrés.
+pt Ao encontrar algo: Continuar, Manter, Bloquear ou Parar. Os achados podem ser salvos.
+zh 找到信号时：继续、保持、屏蔽或停止。结果可以保存。
+@ Bandplan, CB, PMR446 und DX-Spots einblenden
+en Show band plan, CB, PMR446 and DX spots
+es Mostrar plan de bandas, CB, PMR446 y spots DX
+fr Afficher plan de bandes, CB, PMR446 et spots DX
+pt Mostrar plano de bandas, CB, PMR446 e spots DX
+zh 显示频段规划、CB、PMR446 和 DX 报告
+@ Der Knopf mit den Lagen oben rechts im Spektrum blendet Ebenen ein.
+en The button with the layers at the top right of the spectrum shows layers.
+es El botón de las capas arriba a la derecha del espectro muestra capas.
+fr Le bouton des calques en haut à droite du spectre affiche des calques.
+pt O botão de camadas no canto superior direito do espectro mostra camadas.
+zh 频谱右上角的图层按钮可显示图层。
+@ Zur Wahl stehen der Amateurfunk-Bandplan DL, CB, PMR446, Freenet, LPD, Seefunk und die DX-Spots.
+en To choose from: the German amateur band plan, CB, PMR446, Freenet, LPD, marine radio and the DX spots.
+es Para elegir: el plan de bandas de radioaficionados alemán, CB, PMR446, Freenet, LPD, radio marítima y los spots DX.
+fr Au choix : le plan de bandes radioamateur allemand, CB, PMR446, Freenet, LPD, radio maritime et les spots DX.
+pt Para escolher: o plano de bandas de radioamador alemão, CB, PMR446, Freenet, LPD, rádio marítimo e os spots DX.
+zh 可选：德国业余无线电频段规划、CB、PMR446、Freenet、LPD、海事通信和 DX 报告。
+@ Die Auswahl gilt auch unter Einstellungen → „Ebenen im Spektrum“.
+en The choice is also under Settings → “Layers on the spectrum”.
+es La selección también está en Ajustes → «Capas en el espectro».
+fr Le choix se trouve aussi sous Paramètres → « Calques sur le spectre ».
+pt A escolha também está em Configurações → “Camadas no espectro”.
+zh 也可在 设置 → “频谱图层” 中选择。
+@ Digitale Decoder
+en Digital decoders
+es Decodificadores digitales
+fr Décodeurs numériques
+pt Decodificadores digitais
+zh 数字解码器
+@ Text, Bilder und Daten aus dem Äther
+en Text, pictures and data from the air
+es Texto, imágenes y datos del aire
+fr Texte, images et données venus des ondes
+pt Texto, imagens e dados pelo ar
+zh 来自空中的文字、图片和数据
+@ Unter Digital den Bereich wählen (z. B. VHF) und dann den Decoder.
+en Under Digital, pick the range (e.g. VHF) and then the decoder.
+es En Digital, elige el rango (p. ej. VHF) y luego el decodificador.
+fr Sous Numérique, choisissez la plage (p. ex. VHF) puis le décodeur.
+pt Em Digital, escolha a faixa (p. ex. VHF) e depois o decodificador.
+zh 在“数字”下先选范围（如 VHF），再选解码器。
+@ Frequenz antippen, wo sie frei wählbar ist; sonst ist sie fest.
+en Tap the frequency where it can be chosen freely; otherwise it is fixed.
+es Toca la frecuencia donde se puede elegir libremente; si no, es fija.
+fr Touchez la fréquence là où elle est libre ; sinon elle est fixe.
+pt Toque na frequência onde ela pode ser escolhida; caso contrário, é fixa.
+zh 可自由选择频率时点频率修改；否则频率固定。
+@ SSTV- und Faxbilder werden mit Frequenz und Zeit gespeichert.
+en SSTV and fax pictures are saved with frequency and time.
+es Las imágenes SSTV y de fax se guardan con frecuencia y hora.
+fr Les images SSTV et fax sont enregistrées avec fréquence et heure.
+pt As imagens SSTV e de fax são salvas com frequência e hora.
+zh SSTV 和传真图片会连同频率和时间一起保存。
+@ Viele Decoder brauchen ein sauberes Signal: SNR oben grün (ab 15 dB) ist ideal.
+en Many decoders need a clean signal: SNR green at the top (15 dB and more) is ideal.
+es Muchos decodificadores necesitan una señal limpia: SNR verde arriba (desde 15 dB) es ideal.
+fr Beaucoup de décodeurs ont besoin d’un signal propre : un SNR vert en haut (dès 15 dB) est idéal.
+pt Muitos decodificadores precisam de um sinal limpo: SNR verde no topo (a partir de 15 dB) é o ideal.
+zh 许多解码器需要干净的信号：顶部 SNR 为绿色（15 dB 以上）最理想。
+@ Flugzeuge (ADS-B)
+en Aircraft (ADS-B)
+es Aviones (ADS-B)
+fr Avions (ADS-B)
+pt Aviões (ADS-B)
+zh 飞机（ADS-B）
+@ Flugzeuge auf der Karte
+en Aircraft on the map
+es Aviones en el mapa
+fr Avions sur la carte
+pt Aviões no mapa
+zh 地图上的飞机
+@ Unter Digital „ADS-B“ starten; die Flugzeuge erscheinen auf der Karte.
+en Start “ADS-B” under Digital; the aircraft appear on the map.
+es Inicia «ADS-B» en Digital; los aviones aparecen en el mapa.
+fr Lancez « ADS-B » sous Numérique ; les avions apparaissent sur la carte.
+pt Inicie “ADS-B” em Digital; os aviões aparecem no mapa.
+zh 在“数字”下启动“ADS-B”；飞机会出现在地图上。
+@ Ein Flugzeug antippen zeigt Rufzeichen, Höhe, Kurs und Geschwindigkeit.
+en Tapping an aircraft shows call sign, altitude, track and speed.
+es Al tocar un avión se ven indicativo, altitud, rumbo y velocidad.
+fr Toucher un avion affiche indicatif, altitude, cap et vitesse.
+pt Tocar em um avião mostra indicativo, altitude, rumo e velocidade.
+zh 点一架飞机可查看呼号、高度、航向和速度。
+@ Eine kurze Antenne (etwa 7 cm pro Element) möglichst hoch und frei aufstellen.
+en Put a short antenna (about 7 cm per element) as high and clear as possible.
+es Coloca una antena corta (unos 7 cm por elemento) lo más alta y despejada posible.
+fr Placez une antenne courte (environ 7 cm par élément) aussi haut et dégagée que possible.
+pt Coloque uma antena curta (cerca de 7 cm por elemento) o mais alta e livre possível.
+zh 将短天线（每个振子约 7 厘米）尽量架高并避开遮挡。
+@ Überflüge, Bilder und Doppler
+en Passes, pictures and Doppler
+es Pasos, imágenes y Doppler
+fr Passages, images et Doppler
+pt Passagens, imagens e Doppler
+zh 过境、图片和多普勒
+@ Den Standort setzen; die App berechnet die nächsten Überflüge.
+en Set your location; the app works out the next passes.
+es Fija tu ubicación; la app calcula los próximos pasos.
+fr Indiquez votre position ; l’app calcule les prochains passages.
+pt Defina sua localização; o app calcula as próximas passagens.
+zh 设置位置后，应用会计算接下来的过境。
+@ „Jetzt empfangen“ startet einen laufenden Überflug, die Frequenz folgt dem Doppler.
+en “Receive now” starts a pass in progress; the frequency follows the Doppler shift.
+es «Recibir ahora» inicia un paso en curso; la frecuencia sigue el Doppler.
+fr « Recevoir maintenant » lance un passage en cours ; la fréquence suit le Doppler.
+pt “Receber agora” inicia uma passagem em andamento; a frequência acompanha o Doppler.
+zh “立即接收”开始正在进行的过境；频率会跟随多普勒频移。
+@ Ein künftiger Überflug lässt sich im Auto-Recorder planen.
+en A future pass can be planned in the auto recorder.
+es Un paso futuro se puede planificar en el grabador automático.
+fr Un passage futur peut être planifié dans l’enregistreur auto.
+pt Uma passagem futura pode ser agendada no gravador automático.
+zh 未来的过境可在自动录制中计划。
+@ „Abgleichen“ bei den Bahndaten holt aktuelle Daten (Internet nötig).
+en “Update” next to the orbit data fetches current data (needs internet).
+es «Actualizar» junto a los datos orbitales obtiene datos actuales (requiere Internet).
+fr « Mettre à jour » à côté des données orbitales récupère des données actuelles (Internet requis).
+pt “Atualizar” ao lado dos dados orbitais busca dados atuais (precisa de internet).
+zh 轨道数据旁的“更新”会获取最新数据（需要联网）。
+@ Programme, die zu einer Zeit von selbst starten
+en Programmes that start on their own at a set time
+es Programas que se inician solos a una hora
+fr Des programmes qui démarrent seuls à une heure donnée
+pt Programas que começam sozinhos em um horário
+zh 在设定时间自动启动的程序
+@ Ein Programm besteht aus Schritten: Analog, ein Decoder oder ein Satellit, je für einige Minuten.
+en A programme is made of steps: analogue, a decoder or a satellite, each for a few minutes.
+es Un programa consta de pasos: analógico, un decodificador o un satélite, cada uno durante unos minutos.
+fr Un programme se compose d’étapes : analogique, un décodeur ou un satellite, chacune pendant quelques minutes.
+pt Um programa é feito de etapas: analógico, um decodificador ou um satélite, cada uma por alguns minutos.
+zh 程序由若干步骤组成：模拟、某个解码器或卫星，每步持续几分钟。
+@ Start von Hand, zu einer Uhrzeit (auch täglich) oder bei einem Überflug.
+en Start by hand, at a time of day (also daily) or with a pass.
+es Inicio manual, a una hora (también a diario) o con un paso.
+fr Démarrage manuel, à une heure (aussi chaque jour) ou lors d’un passage.
+pt Início manual, em um horário (também diário) ou com uma passagem.
+zh 手动启动、在某个时间启动（也可每天），或随过境启动。
+@ Eine Minute vor dem Start fragt die App, wenn du gerade etwas empfängst: „Überspringen“ lässt diesen einen Start aus.
+en A minute before the start the app asks if you are receiving something: “Skip” leaves out this one start.
+es Un minuto antes del inicio la app pregunta si estás recibiendo algo: «Omitir» salta solo este inicio.
+fr Une minute avant le démarrage, l’app demande si vous recevez quelque chose : « Passer » saute ce seul démarrage.
+pt Um minuto antes do início o app pergunta se você está recebendo algo: “Pular” deixa de fora só este início.
+zh 启动前一分钟，如果你正在接收，应用会询问：“跳过”只略过这一次启动。
+@ Am Ende steht ein Bericht mit allem, was empfangen wurde, Bilder eingeschlossen.
+en At the end there is a report with everything received, pictures included.
+es Al final hay un informe con todo lo recibido, imágenes incluidas.
+fr À la fin, un rapport contient tout ce qui a été reçu, images comprises.
+pt No final há um relatório com tudo o que foi recebido, imagens incluídas.
+zh 结束时会生成报告，包含所有接收内容，包括图片。
+@ Geplante Programme bleiben auch nach einem Update oder Neustart geplant.
+en Planned programmes stay planned after an update or restart.
+es Los programas planificados siguen planificados tras una actualización o un reinicio.
+fr Les programmes planifiés le restent après une mise à jour ou un redémarrage.
+pt Programas agendados continuam agendados após uma atualização ou reinício.
+zh 已计划的程序在更新或重启后仍保持计划。
+@ Ton und Rohsignal aufnehmen und abspielen
+en Record and play back sound and raw signal
+es Grabar y reproducir sonido y señal en bruto
+fr Enregistrer et lire le son et le signal brut
+pt Gravar e reproduzir som e sinal bruto
+zh 录制并回放声音和原始信号
+@ Der rote Punkt nimmt den Ton als WAV auf; das Rohsignal nimmt alles vom Stick auf.
+en The red dot records the sound as WAV; the raw signal records everything from the stick.
+es El punto rojo graba el sonido en WAV; la señal en bruto graba todo lo del stick.
+fr Le point rouge enregistre le son en WAV ; le signal brut enregistre tout ce que donne la clé.
+pt O ponto vermelho grava o som em WAV; o sinal bruto grava tudo do stick.
+zh 红点将声音录为 WAV；原始信号会录下接收器的全部数据。
+@ ▶ spielt ein Rohsignal ab, als wäre der Stick angeschlossen.
+en ▶ plays a raw signal as if the stick were connected.
+es ▶ reproduce una señal en bruto como si el stick estuviera conectado.
+fr ▶ lit un signal brut comme si la clé était branchée.
+pt ▶ reproduz um sinal bruto como se o stick estivesse conectado.
+zh ▶ 播放原始信号，就像接收器已连接一样。
+@ Teilen schickt die Datei an andere Apps.
+en Share sends the file to other apps.
+es Compartir envía el archivo a otras apps.
+fr Partager envoie le fichier à d’autres apps.
+pt Compartilhar envia o arquivo para outros apps.
+zh “分享”会把文件发送给其他应用。
+@ Rohsignale sind groß: das Radio braucht etwa 230 MB pro Minute.
+en Raw signals are big: the radio needs about 230 MB per minute.
+es Las señales en bruto son grandes: la radio necesita unos 230 MB por minuto.
+fr Les signaux bruts sont volumineux : la radio prend environ 230 Mo par minute.
+pt Sinais brutos são grandes: o rádio precisa de cerca de 230 MB por minuto.
+zh 原始信号很大：收音机约每分钟 230 MB。
+@ Antennenrechner
+en Antenna calculator
+es Calculadora de antenas
+fr Calculateur d’antennes
+pt Calculadora de antenas
+zh 天线计算器
+@ Die richtige Länge für jede Frequenz
+en The right length for every frequency
+es La longitud correcta para cada frecuencia
+fr La bonne longueur pour chaque fréquence
+pt O comprimento certo para cada frequência
+zh 每个频率的合适长度
+@ Frequenz eingeben oder aus der Schnellwahl wählen.
+en Enter a frequency or pick one from the quick select.
+es Introduce una frecuencia o elige una de la selección rápida.
+fr Saisissez une fréquence ou choisissez-en une dans la sélection rapide.
+pt Digite uma frequência ou escolha uma na seleção rápida.
+zh 输入频率，或从快速选择中挑选。
+@ Die App rechnet Dipol, Groundplane, 5/8 λ, V-Dipol, J-Pole und Koax-Viertelwelle.
+en The app works out dipole, ground plane, 5/8 λ, V dipole, J-pole and coax quarter wave.
+es La app calcula dipolo, plano de tierra, 5/8 λ, dipolo en V, J-pole y cuarto de onda de coaxial.
+fr L’app calcule dipôle, ground plane, 5/8 λ, dipôle en V, J-pole et quart d’onde en coaxial.
+pt O app calcula dipolo, plano terra, 5/8 λ, dipolo em V, J-pole e quarto de onda em coaxial.
+zh 应用可计算偶极子、地网天线、5/8 λ、V 型偶极子、J 型天线和同轴四分之一波长。
+@ Lieber etwas länger zuschneiden und dann kürzen.
+en Better cut a little long and then shorten.
+es Mejor cortar un poco más largo y luego acortar.
+fr Mieux vaut couper un peu plus long puis raccourcir.
+pt É melhor cortar um pouco mais comprido e depois encurtar.
+zh 最好先剪长一点，再慢慢剪短。
+@ Wer gerade wo gehört wird
+en Who is being heard where right now
+es Quién se oye ahora y dónde
+fr Qui est entendu où en ce moment
+pt Quem está sendo ouvido e onde agora
+zh 此刻谁在哪里被收听到
+@ „Spots abrufen“ einschalten; die App holt die Spots alle 2 Minuten.
+en Turn on “Fetch spots”; the app fetches the spots every 2 minutes.
+es Activa «Obtener spots»; la app obtiene los spots cada 2 minutos.
+fr Activez « Récupérer les spots » ; l’app récupère les spots toutes les 2 minutes.
+pt Ative “Obter spots”; o app busca os spots a cada 2 minutos.
+zh 打开“获取报告”；应用每 2 分钟获取一次报告。
+@ Ein Spot antippen stellt seine Frequenz im Radio ein.
+en Tapping a spot sets its frequency in the radio.
+es Al tocar un spot su frecuencia se ajusta en la radio.
+fr Toucher un spot règle sa fréquence dans la radio.
+pt Tocar em um spot ajusta a frequência dele no rádio.
+zh 点一条报告即可在收音机中设到其频率。
+@ Die App liest nur; sie sendet nichts an den Cluster.
+en The app only reads; it sends nothing to the cluster.
+es La app solo lee; no envía nada al cluster.
+fr L’app ne fait que lire ; elle n’envoie rien au cluster.
+pt O app só lê; não envia nada ao cluster.
+zh 应用只读取，不向集群发送任何内容。
+@ Hilfe
+en Help
+es Ayuda
+fr Aide
+pt Ajuda
+zh 帮助
+@ Wichtige Einstellungen
+en Important settings
+es Ajustes importantes
+fr Réglages importants
+pt Configurações importantes
+zh 重要设置
+@ Gain, Frequenzkorrektur, Darstellung
+en Gain, frequency correction, appearance
+es Ganancia, corrección de frecuencia, apariencia
+fr Gain, correction de fréquence, apparence
+pt Ganho, correção de frequência, aparência
+zh 增益、频率校正、外观
+@ Verstärkung „Automatisch“ ist für den Anfang richtig; bei starken Sendern in der Nähe einen kleineren Wert wählen.
+en Gain “Automatic” is right to begin with; with strong transmitters nearby, choose a smaller value.
+es La ganancia «Automática» es adecuada para empezar; con emisoras fuertes cerca, elige un valor menor.
+fr Le gain « Automatique » convient pour commencer ; avec des émetteurs puissants à proximité, choisissez une valeur plus faible.
+pt O ganho “Automático” é o certo para começar; com transmissores fortes por perto, escolha um valor menor.
+zh 起初使用“自动”增益即可；附近有强发射台时，选择较小的值。
+@ Liegen Sender neben der Anzeige: kurz UKW mit RDS oder DAB+ hören, die App kalibriert sich selbst.
+en If stations sit beside the display: listen briefly to FM with RDS or DAB+; the app calibrates itself.
+es Si las emisoras aparecen desplazadas: escucha un momento FM con RDS o DAB+; la app se calibra sola.
+fr Si les stations sont décalées par rapport à l’affichage : écoutez brièvement la FM avec RDS ou le DAB+ ; l’app se calibre seule.
+pt Se as estações ficarem ao lado da indicação: ouça um pouco de FM com RDS ou DAB+; o app se calibra sozinho.
+zh 如果电台偏离显示的频率：短暂收听带 RDS 的 FM 或 DAB+，应用会自动校准。
+@ Darstellung: Stil, hell oder dunkel und „Auch kopfüber drehen (180°)“.
+en Appearance: style, light or dark, and “Also turn upside down (180°)”.
+es Apariencia: estilo, claro u oscuro, y «Girar también boca abajo (180°)».
+fr Apparence : style, clair ou sombre, et « Pivoter aussi à l’envers (180°) ».
+pt Aparência: estilo, claro ou escuro, e “Girar também de cabeça para baixo (180°)”.
+zh 外观：样式、浅色或深色，以及“也可倒转显示（180°）”。
+@ Probleme und Lösungen
+en Problems and solutions
+es Problemas y soluciones
+fr Problèmes et solutions
+pt Problemas e soluções
+zh 问题与解决
+@ Kein Stick, nur Rauschen, verzerrt
+en No stick, only noise, distorted
+es Sin stick, solo ruido, distorsión
+fr Pas de clé, que du bruit, distorsion
+pt Sem stick, só ruído, distorção
+zh 无接收器、只有噪声、失真
+@ „Kein Stick“: OTG einschalten, anderen Adapter probieren, „Erneut suchen“ tippen.
+en “No stick”: turn on OTG, try another adapter, tap “Search again”.
+es «Sin stick»: activa OTG, prueba otro adaptador, toca «Buscar de nuevo».
+fr « Pas de clé » : activez l’OTG, essayez un autre adaptateur, touchez « Rechercher à nouveau ».
+pt “Sem stick”: ative o OTG, tente outro adaptador, toque em “Procurar novamente”.
+zh “无接收器”：打开 OTG，换一个转接头，点“重新搜索”。
+@ Nur Rauschen: Antenne auf die Frequenz abstimmen, ans Fenster oder nach draußen gehen.
+en Only noise: tune the antenna to the frequency, go to the window or outdoors.
+es Solo ruido: ajusta la antena a la frecuencia, acércate a la ventana o sal al exterior.
+fr Que du bruit : accordez l’antenne sur la fréquence, allez près de la fenêtre ou dehors.
+pt Só ruído: ajuste a antena para a frequência, vá para perto da janela ou para fora.
+zh 只有噪声：把天线调到该频率，靠近窗户或到室外。
+@ UKW verzerrt, viele Geistersignale: die Verstärkung verringern.
+en FM distorted, many ghost signals: lower the gain.
+es FM distorsionada, muchas señales fantasma: reduce la ganancia.
+fr FM distordue, nombreux signaux fantômes : baissez le gain.
+pt FM distorcida, muitos sinais fantasmas: reduza o ganho.
+zh FM 失真、很多虚假信号：降低增益。
+@ Die App stürzt ab: Einstellungen → „Fehlerbericht teilen“.
+en The app crashes: Settings → “Share error report”.
+es La app se cierra: Ajustes → «Compartir informe de errores».
+fr L’app plante : Paramètres → « Partager le rapport d’erreur ».
+pt O app trava: Configurações → “Compartilhar relatório de erros”.
+zh 应用崩溃：设置 → “分享错误报告”。
+@ Was du hören und weitergeben darfst
+en What you may listen to and pass on
+es Qué puedes escuchar y compartir
+fr Ce que vous pouvez écouter et transmettre
+pt O que você pode ouvir e repassar
+zh 可以收听和转发什么
+@ Viele Länder verbieten, Aussendungen abzuhören, die nicht für dich bestimmt sind.
+en Many countries forbid listening to transmissions not meant for you.
+es Muchos países prohíben escuchar transmisiones que no están destinadas a ti.
+fr Beaucoup de pays interdisent d’écouter des émissions qui ne vous sont pas destinées.
+pt Muitos países proíbem ouvir transmissões que não são destinadas a você.
+zh 许多国家禁止收听并非发给你的通信。
+@ Auch wo der Empfang erlaubt ist, darfst du den Inhalt oft weder verwenden noch weitergeben.
+en Even where reception is allowed, you often may neither use nor pass on the content.
+es Incluso donde la recepción está permitida, a menudo no puedes usar ni compartir el contenido.
+fr Même là où la réception est permise, vous ne pouvez souvent ni utiliser ni transmettre le contenu.
+pt Mesmo onde a recepção é permitida, muitas vezes você não pode usar nem repassar o conteúdo.
+zh 即使允许接收，通常也不得使用或转发其内容。
+@ Mehr dazu in den Einstellungen unter „Über“.
+en More on this in the settings under “About”.
+es Más información en los ajustes, en «Acerca de».
+fr Plus d’informations dans les paramètres, sous « À propos ».
+pt Mais sobre isso nas configurações, em “Sobre”.
+zh 详见设置中的“关于”。
+@ Kurz erklärt: Thema antippen zum Aufklappen.
+en In short: tap a topic to open it.
+es En breve: toca un tema para abrirlo.
+fr En bref : touchez un sujet pour l’ouvrir.
+pt Em resumo: toque em um tema para abri-lo.
+zh 简要说明：点主题即可展开。
+@ Thema suchen
+en Search topics
+es Buscar temas
+fr Rechercher un sujet
+pt Buscar temas
+zh 搜索主题
+@ Suche leeren
+en Clear search
+es Borrar búsqueda
+fr Effacer la recherche
+pt Limpar busca
+zh 清除搜索
+@ Nichts gefunden.
+en Nothing found.
+es No se encontró nada.
+fr Rien trouvé.
+pt Nada encontrado.
+zh 未找到任何内容。
 @ Erkennt Datenfunk mit 4800 bit/s und HDLC-Rahmen auf einem 12,5-kHz-Kanal und zählt die Rahmen. Liest keine Inhalte und keine Adressen.
 en Recognises data radio at 4800 bit/s with HDLC frames on a 12.5 kHz channel and counts the frames. Reads no contents and no addresses.
 es Reconoce radio de datos a 4800 bit/s con tramas HDLC en un canal de 12,5 kHz y cuenta las tramas. No lee contenidos ni direcciones.
@@ -6228,12 +7677,6 @@ es Consejo: pon el móvil en horizontal en la radio y verás el espectro en gran
 fr Astuce : tenez le téléphone à l’horizontale dans la radio pour voir le spectre en grand.
 pt Dica: segure o celular na horizontal no rádio – assim você vê o espectro em tamanho grande.
 zh 提示：在收音机页面横握手机，即可看到大尺寸频谱。
-@ Stick anschließen
-en Connect the stick
-es Conectar el stick
-fr Brancher la clé
-pt Conectar o stick
-zh 连接接收器
 @ Stick anstecken, am Handy per USB-OTG-Adapter; unter Android die Frage mit „OK“ bestätigen.
 en Plug the stick in, on a phone with a USB OTG adapter; on Android confirm the prompt with “OK”.
 es Conecta el stick, en el móvil con un adaptador USB OTG; en Android confirma la pregunta con «Aceptar».
@@ -6306,12 +7749,6 @@ es Si hay problemas: Ajustes → «Compartir informe de errores». Solo tú env�
 fr En cas de problème : Paramètres → « Partager le rapport d’erreur ». Vous seul envoyez le rapport.
 pt Em caso de problemas: Configurações → “Compartilhar relatório de erros”. Só você envia o relatório.
 zh 遇到问题时：设置 → “分享错误报告”。报告只由你自己发送。
-@ Überspringen
-en Skip
-es Omitir
-fr Passer
-pt Pular
-zh 跳过
 @ Zurück
 en Back
 es Atrás
@@ -7318,12 +8755,31 @@ es Compartir texto RTTY
 fr Partager le texte RTTY
 pt Compartilhar texto RTTY
 zh 分享 RTTY 文本
-@ Wann welcher Satellit über dir ist. 137 MHz, am besten V-Dipol oder QFH im Freien.
-en When which satellite is above you. 137 MHz, best with a V dipole or QFH outdoors.
-es Cuándo pasa cada satélite. 137 MHz, mejor con dipolo en V o QFH al aire libre.
-fr Quand chaque satellite passe au-dessus de toi. 137 MHz, idéalement dipôle en V ou QFH dehors.
-pt Quando cada satélite passa sobre você. 137 MHz, de preferência dipolo em V ou QFH ao ar livre.
-zh 哪颗卫星何时经过你上空。137 MHz，最好在室外使用 V 形偶极子或 QFH 天线。
+@ Wann welcher Satellit über dir ist. Wetterbilder auf 137 MHz, Amateurfunk auf 145 und 435 MHz; am besten eine Antenne für den Himmel (V-Dipol, QFH, Turnstile) im Freien.
+en When which satellite is above you. Weather pictures on 137 MHz, amateur radio on 145 and 435 MHz; best with an antenna for the sky (V dipole, QFH, turnstile) outdoors.
+es Cuándo pasa cada satélite sobre ti. Imágenes meteorológicas en 137 MHz, radioaficionados en 145 y 435 MHz; mejor con una antena para el cielo (dipolo en V, QFH, turnstile) al aire libre.
+fr Quand chaque satellite passe au-dessus de vous. Images météo sur 137 MHz, radioamateur sur 145 et 435 MHz ; idéalement avec une antenne pour le ciel (dipôle en V, QFH, turnstile) en extérieur.
+pt Quando cada satélite passa sobre você. Imagens meteorológicas em 137 MHz, radioamador em 145 e 435 MHz; melhor com uma antena para o céu (dipolo em V, QFH, turnstile) ao ar livre.
+zh 哪颗卫星何时经过你的上空。气象图片在 137 MHz，业余无线电在 145 和 435 MHz；最好在户外使用对天天线（V 形偶极子、QFH、十字天线）。
+@ {0} · {1}
+@ %s, Doppler %+.1f kHz nachgeführt
+en %s, Doppler %+.1f kHz tracked
+es %s, Doppler %+.1f kHz corregido
+fr %s, Doppler %+.1f kHz suivi
+pt %s, Doppler %+.1f kHz corrigido
+zh %s，已跟踪多普勒 %+.1f kHz
+@  · Stopp {0}
+en  · stop {0}
+es  · parada {0}
+fr  · arrêt {0}
+pt  · parada {0}
+zh  · {0} 停止
+@ Satelliten wählen ({0})
+en Choose satellites ({0})
+es Elegir satélites ({0})
+fr Choisir les satellites ({0})
+pt Escolher satélites ({0})
+zh 选择卫星（{0}）
 @ Satellit wählen und sofort empfangen (Stopp von Hand). Beim Überflug startet und stoppt der Knopf selbst.
 en Pick a satellite and receive at once (stop by hand). For a pass, the button starts and stops by itself.
 es Elige un satélite y recibe ya (parada manual). En un pase, el botón empieza y para solo.
@@ -7354,6 +8810,12 @@ es  · ahora no hay pase, solo se recibe con visión directa del satélite
 fr  · pas de passage en ce moment, réception seulement en vue du satellite
 pt  · nenhuma passagem agora, recepção só com visada para o satélite
 zh  · 当前没有过境，只有卫星可见时才能接收
+@ Doppler nachführen: die Frequenz folgt dem Satelliten (braucht Standort und Bahndaten)
+en Track Doppler: the frequency follows the satellite (needs location and orbit data)
+es Corregir Doppler: la frecuencia sigue al satélite (necesita ubicación y datos orbitales)
+fr Suivre le Doppler : la fréquence suit le satellite (nécessite position et données d’orbite)
+pt Corrigir Doppler: a frequência segue o satélite (precisa de localização e dados orbitais)
+zh 跟踪多普勒：频率跟随卫星（需要位置和轨道数据）
 @ Empfange {0}
 en Receiving {0}
 es Recibiendo {0}
@@ -7366,12 +8828,6 @@ es {0} · sincronía {1} %
 fr {0} · synchro {1} %
 pt {0} · sincronia {1} %
 zh {0} · 同步 {1} %
-@  · Stopp {0}
-en  · stop {0}
-es  · parada {0}
-fr  · arrêt {0}
-pt  · parada {0}
-zh  · {0} 停止
 @ Wetterbild
 en Weather image
 es Imagen meteorológica
@@ -7427,12 +8883,12 @@ es Datos orbitales
 fr Données orbitales
 pt Dados orbitais
 zh 轨道数据
-@ %.1f Tage alt
-en %.1f days old
-es de hace %.1f días
-fr vieilles de %.1f jours
-pt com %.1f dias
-zh %.1f 天前的数据
+@ älteste %.1f Tage
+en oldest %.1f days
+es la más antigua %.1f días
+fr la plus ancienne %.1f jours
+pt a mais antiga %.1f dias
+zh 最旧 %.1f 天
 @  · Abgleich 
 en  · updated 
 es  · actualizado 
@@ -7457,6 +8913,12 @@ es Sin conexión: datos orbitales guardados, las horas pierden precisión con el
 fr Hors ligne : données orbitales enregistrées, les horaires deviennent moins précis avec l’âge
 pt Offline: dados orbitais salvos, os horários ficam menos precisos com o tempo
 zh 离线：使用已保存的轨道数据，时间越久越不准确
+@ Abgeglichen. Die neuesten Bahndaten von {0} sind so alt; CelesTrak hat keine neueren.
+en Synced. The newest orbital data of {0} are this old; CelesTrak has none newer.
+es Actualizado. Los datos orbitales más recientes de {0} tienen esta antigüedad; CelesTrak no tiene otros más nuevos.
+fr Synchronisé. Les données d’orbite les plus récentes de {0} ont cet âge ; CelesTrak n’en a pas de plus récentes.
+pt Atualizado. Os dados orbitais mais recentes de {0} têm essa idade; o CelesTrak não tem mais novos.
+zh 已同步。{0} 的最新轨道数据就是这么旧；CelesTrak 没有更新的数据。
 @ Bitte abgleichen, Vorhersage wird ungenau
 en Please update, forecast is getting inaccurate
 es Actualiza, la previsión pierde precisión
@@ -7607,24 +9069,54 @@ es Doppler: %+.1f kHz en la salida, %+.1f kHz en la puesta
 fr Doppler : %+.1f kHz au lever, %+.1f kHz au coucher
 pt Doppler: %+.1f kHz no nascer, %+.1f kHz no pôr
 zh 多普勒：升起时 %+.1f kHz，落下时 %+.1f kHz
-@ Für SSTV einstellen
-en Set up for SSTV
-es Ajustar para SSTV
-fr Régler pour la SSTV
-pt Ajustar para SSTV
-zh 设置为 SSTV
-@ APT empfangen
-en Receive APT
-es Recibir APT
-fr Recevoir l’APT
-pt Receber APT
-zh 接收 APT
-@ LRPT empfangen
-en Receive LRPT
-es Recibir LRPT
-fr Recevoir le LRPT
-pt Receber LRPT
-zh 接收 LRPT
+@ Sender||Satellit
+en Transmitters
+es Transmisores
+fr Émetteurs
+pt Transmissores
+zh 发射机
+@ Decoder
+en Decoder
+es Decodificador
+fr Décodeur
+pt Decodificador
+zh 解码器
+@ Planen
+en Schedule
+es Programar
+fr Planifier
+pt Agendar
+zh 计划
+@ Satelliten wählen
+en Choose satellites
+es Elegir satélites
+fr Choisir les satellites
+pt Escolher satélites
+zh 选择卫星
+@ Suchen
+en Search
+es Buscar
+fr Chercher
+pt Buscar
+zh 搜索
+@ {0} gewählt||Einzahl
+en {0} chosen
+es {0} elegido
+fr {0} choisi
+pt {0} escolhido
+zh 已选 {0}
+@ {0} gewählt
+en {0} chosen
+es {0} elegidos
+fr {0} choisis
+pt {0} escolhidos
+zh 已选 {0}
+@ Amateurfunk-Satelliten: SatNOGS (CC BY-SA 4.0), nur Sender, die kürzlich gehört wurden
+en Amateur radio satellites: SatNOGS (CC BY-SA 4.0), only transmitters heard recently
+es Satélites de radioaficionados: SatNOGS (CC BY-SA 4.0), solo transmisores escuchados recientemente
+fr Satellites radioamateurs : SatNOGS (CC BY-SA 4.0), uniquement les émetteurs entendus récemment
+pt Satélites de radioamador: SatNOGS (CC BY-SA 4.0), apenas transmissores ouvidos recentemente
+zh 业余无线电卫星：SatNOGS（CC BY-SA 4.0），仅包括最近收听到的发射机
 @ Kanal A
 en Channel A
 es Canal A
@@ -8155,18 +9647,24 @@ es Apariencia
 fr Apparence
 pt Aparência
 zh 外观
+@ Auch kopfüber drehen (180°)
+en Also turn upside down (180°)
+es Girar también boca abajo (180°)
+fr Pivoter aussi à l’envers (180°)
+pt Girar também de cabeça para baixo (180°)
+zh 也可倒转显示（180°）
+@ Der Bildschirm dreht sich in alle vier Richtungen mit, z. B. wenn das Kabel des Sticks oben besser liegt. Die Sperre „Automatisch drehen“ von Android gilt weiter.
+en The screen turns in all four directions, e.g. when the stick's cable fits better at the top. Android's “Auto-rotate” lock still applies.
+es La pantalla gira en las cuatro direcciones, p. ej. cuando el cable del stick queda mejor arriba. El bloqueo «Girar automáticamente» de Android sigue vigente.
+fr L’écran pivote dans les quatre sens, par ex. quand le câble de la clé est mieux placé en haut. Le verrouillage « Rotation automatique » d’Android s’applique toujours.
+pt A tela gira nas quatro direções, por exemplo quando o cabo do stick fica melhor em cima. O bloqueio “Girar automaticamente” do Android continua valendo.
+zh 屏幕可朝四个方向旋转，例如接收棒的线缆朝上更方便时。Android 的“自动旋转”锁定仍然有效。
 @ Sprache
 en Language
 es Idioma
 fr Langue
 pt Idioma
 zh 语言
-@ Hilfe
-en Help
-es Ayuda
-fr Aide
-pt Ajuda
-zh 帮助
 @ Einführung anzeigen (Stick, Antennen, Offline)
 en Show introduction (stick, antennas, offline)
 es Mostrar introducción (stick, antenas, sin conexión)
@@ -8482,12 +9980,6 @@ es Seguir buscando
 fr Poursuivre
 pt Continuar buscando
 zh 继续搜索
-@ Suchen
-en Search
-es Buscar
-fr Chercher
-pt Buscar
-zh 搜索
 @ {0} · Fenster {1} von {2}
 en {0} · window {1} of {2}
 es {0} · ventana {1} de {2}
@@ -8932,12 +10424,6 @@ es Busca desde aquí en pasos de 25 kHz hasta el final de la banda y se detiene 
 fr Cherche à partir d’ici par pas de 25 kHz jusqu’à la fin de la bande et s’arrête à la première cellule.
 pt Procura a partir daqui em passos de 25 kHz até o fim da banda e para na primeira célula.
 zh 从此处以 25 kHz 步进搜索到频段末尾，找到第一个小区即停。
-@ Bursts {0} · SYNC {1} · SYSINFO {2} · CRC-Fehler {3} · Ablage {4} Hz · Güte {5} %
-en Bursts {0} · SYNC {1} · SYSINFO {2} · CRC errors {3} · offset {4} Hz · quality {5} %
-es Ráfagas {0} · SYNC {1} · SYSINFO {2} · errores CRC {3} · desvío {4} Hz · calidad {5} %
-fr Salves {0} · SYNC {1} · SYSINFO {2} · erreurs CRC {3} · décalage {4} Hz · qualité {5} %
-pt Rajadas {0} · SYNC {1} · SYSINFO {2} · erros CRC {3} · desvio {4} Hz · qualidade {5} %
-zh 突发 {0} · SYNC {1} · SYSINFO {2} · CRC 错误 {3} · 偏差 {4} Hz · 质量 {5} %
 @ Gefundene Zellen ({0})
 en Cells found ({0})
 es Celdas encontradas ({0})
@@ -8950,12 +10436,6 @@ es Inicia la recepción, elige una banda y toca «Buscar».
 fr Lancez la réception, choisissez une bande et touchez « Chercher ».
 pt Inicie a recepção, escolha uma banda e toque em “Buscar”.
 zh 开始接收，选择频段，然后点按“搜索”。
-@ Ortsbereich {0}
-en Location area {0}
-es Área de localización {0}
-fr Zone de localisation {0}
-pt Área de localização {0}
-zh 位置区 {0}
 @ Liest nur die offenen Kenndaten der Basisstation, keine Gespräche, Teilnehmer oder Kurznachrichten. Fremde Nachrichten abzuhören oder weiterzugeben ist in vielen Ländern verboten, in Deutschland strafbar (§ 5, § 27 TDDDG).
 en Reads only the base station’s open identity data, no calls, users or short messages. Listening to or passing on messages not meant for you is illegal in many countries, a criminal offence in Germany (§ 5, § 27 TDDDG).
 es Lee solo los datos abiertos de la estación base, sin llamadas, usuarios ni mensajes cortos. Escuchar o difundir mensajes ajenos está prohibido en muchos países y es delito en Alemania (§ 5, § 27 TDDDG).
@@ -8980,6 +10460,60 @@ es Portadora principal
 fr Porteuse principale
 pt Portadora principal
 zh 主载波
+@ Uplink
+en Uplink
+es Enlace ascendente
+fr Liaison montante
+pt Uplink
+zh 上行
+@ Band {0} · Nr. {1} · Ablage {2}
+en Band {0} · no. {1} · offset {2}
+es Banda {0} · n.º {1} · desplazamiento {2}
+fr Bande {0} · n° {1} · décalage {2}
+pt Banda {0} · n.º {1} · deslocamento {2}
+zh 频段 {0} · 编号 {1} · 偏移 {2}
+@ Duplex {0}
+en duplex {0}
+es dúplex {0}
+fr duplex {0}
+pt duplex {0}
+zh 双工间隔 {0}
+@ Unverschlüsselte Funkgeräte
+en Unencrypted radios
+es Equipos sin cifrado
+fr Terminaux non chiffrés
+pt Rádios sem criptografia
+zh 未加密终端
+@ zugelassen
+en admitted
+es admitidos
+fr admis
+pt admitidos
+zh 允许
+@ nicht zugelassen
+en not admitted
+es no admitidos
+fr non admis
+pt não admitidos
+zh 不允许
+@ Authentisierung
+en Authentication
+es Autenticación
+fr Authentification
+pt Autenticação
+zh 鉴权
+@ verlangt
+en required
+es obligatoria
+fr exigée
+pt obrigatória
+zh 必须
+@ nicht verlangt
+en not required
+es no obligatoria
+fr non exigée
+pt não obrigatória
+zh 无需
 @ Zugang ab
 en Access from
 es Acceso desde
@@ -8992,6 +10526,30 @@ es equipo máx. {0} dBm
 fr terminal max. {0} dBm
 pt rádio máx. {0} dBm
 zh 终端最大 {0} dBm
+@ Zugangsparameter
+en Access parameter
+es Parámetro de acceso
+fr Paramètre d’accès
+pt Parâmetro de acesso
+zh 接入参数
+@ Weitere Kontrollkanäle
+en Further control channels
+es Otros canales de control
+fr Autres canaux de contrôle
+pt Outros canais de controle
+zh 附加控制信道
+@ Verbindungsabbruch
+en Link loss
+es Pérdida de enlace
+fr Perte de liaison
+pt Perda de enlace
+zh 链路中断
+@ nach {0} s ohne Empfang
+en after {0} s without reception
+es tras {0} s sin recepción
+fr après {0} s sans réception
+pt após {0} s sem recepção
+zh 无接收 {0} 秒后
 @ Auslastung
 en Load
 es Carga
@@ -9016,6 +10574,66 @@ es alta
 fr élevée
 pt alta
 zh 高
+@ Trägerbetrieb
+en Carrier operation
+es Funcionamiento de la portadora
+fr Fonctionnement de la porteuse
+pt Operação da portadora
+zh 载波工作方式
+@ Träger geteilt
+en carrier shared
+es portadora compartida
+fr porteuse partagée
+pt portadora compartilhada
+zh 共享载波
+@ Kontrollkanal geteilt
+en control channel shared
+es canal de control compartido
+fr canal de contrôle partagé
+pt canal de controle compartilhado
+zh 共享控制信道
+@ Verkehrsträger geteilt
+en traffic carrier shared
+es portadora de tráfico compartida
+fr porteuse de trafic partagée
+pt portadora de tráfego compartilhada
+zh 共享业务载波
+@ durchgehend
+en continuous
+es continuo
+fr continu
+pt contínuo
+zh 连续
+@ Nachbarzellen
+en Neighbour cells
+es Celdas vecinas
+fr Cellules voisines
+pt Células vizinhas
+zh 邻区
+@ gesendet, auch auf Anfrage
+en broadcast, also on request
+es emitidas, también a petición
+fr diffusées, aussi sur demande
+pt transmitidas, também a pedido
+zh 广播，也可按请求
+@ gesendet
+en broadcast
+es emitidas
+fr diffusées
+pt transmitidas
+zh 广播
+@ auf Anfrage
+en on request
+es a petición
+fr sur demande
+pt a pedido
+zh 按请求
+@ nicht angekündigt
+en not announced
+es no anunciadas
+fr non annoncées
+pt não anunciadas
+zh 未通告
 @ Zeitschlitz
 en Time slot
 es Intervalo de tiempo
@@ -9034,6 +10652,121 @@ es Código de sistema {0}
 fr Code système {0}
 pt Código de sistema {0}
 zh 系统码 {0}
+@ Alles hier sendet die Zelle offen an jedes Funkgerät. Die Liste der Nachbarzellen und alle anderen Meldungen liest die App nicht.
+en The cell sends all of this openly to every radio. The app does not read the list of neighbour cells or any other message.
+es La celda envía todo esto abiertamente a cada equipo. La app no lee la lista de celdas vecinas ni ningún otro mensaje.
+fr La cellule envoie tout ceci en clair à chaque terminal. L’app ne lit ni la liste des cellules voisines ni aucun autre message.
+pt A célula envia tudo isto abertamente a cada rádio. O app não lê a lista de células vizinhas nem nenhuma outra mensagem.
+zh 以上内容均由小区公开发送给每台终端。本应用不读取邻区列表，也不读取任何其他消息。
+@ nein (Klasse 1)
+en no (class 1)
+es no (clase 1)
+fr non (classe 1)
+pt não (classe 1)
+zh 否（1 类）
+@ ja, Klasse 2
+en yes, class 2
+es sí, clase 2
+fr oui, classe 2
+pt sim, classe 2
+zh 是，2 类
+@ ja, Klasse 3
+en yes, class 3
+es sí, clase 3
+fr oui, classe 3
+pt sim, classe 3
+zh 是，3 类
+@ ja, Klasse nicht angekündigt
+en yes, class not announced
+es sí, clase no anunciada
+fr oui, classe non annoncée
+pt sim, classe não anunciada
+zh 是，未通告类别
+@ Träger {0}
+en Carrier {0}
+es Portadora {0}
+fr Porteuse {0}
+pt Portadora {0}
+zh 载波 {0}
+@ Zweitträger
+en Secondary carrier
+es Portadora secundaria
+fr Porteuse secondaire
+pt Portadora secundária
+zh 辅载波
+@ Die Zelle nennt {0} als Hauptträger.
+en The cell names {0} as its main carrier.
+es La celda indica {0} como portadora principal.
+fr La cellule indique {0} comme porteuse principale.
+pt A célula indica {0} como portadora principal.
+zh 该小区将 {0} 标为主载波。
+@ Einstellen
+en Tune
+es Sintonizar
+fr Régler
+pt Sintonizar
+zh 调谐
+@ Modulationsfehler (EVM)
+en Modulation error (EVM)
+es Error de modulación (EVM)
+fr Erreur de modulation (EVM)
+pt Erro de modulação (EVM)
+zh 调制误差（EVM）
+@ SYNC an ihrer Stelle
+en SYNC in its place
+es SYNC en su posición
+fr SYNC à sa place
+pt SYNC na sua posição
+zh 应在位置的 SYNC
+@ CRC-Fehler BSCH
+en CRC errors BSCH
+es Errores CRC BSCH
+fr Erreurs CRC BSCH
+pt Erros CRC BSCH
+zh BSCH CRC 错误
+@ CRC-Fehler BNCH
+en CRC errors BNCH
+es Errores CRC BNCH
+fr Erreurs CRC BNCH
+pt Erros CRC BNCH
+zh BNCH CRC 错误
+@ Ablage
+en Offset
+es Desvío
+fr Décalage
+pt Desvio
+zh 偏差
+@ Pegel (dBFS)
+en Level (dBFS)
+es Nivel (dBFS)
+fr Niveau (dBFS)
+pt Nível (dBFS)
+zh 电平（dBFS）
+@ EVM (%)
+@ SYNC an ihrer Stelle (%)
+en SYNC in its place (%)
+es SYNC en su posición (%)
+fr SYNC à sa place (%)
+pt SYNC na sua posição (%)
+zh 应在位置的 SYNC（%）
+@ Gezählt seit dem Einstellen des Trägers, die Kurven zeigen die letzten 2 Minuten. Pegel in dBFS bei der eingestellten Verstärkung. Die EVM enthält Rauschen, Funkweg und Stick, ist also höchstens so gut wie der Sender.
+en Counted since the carrier was tuned; the curves show the last 2 minutes. Level in dBFS at the gain set. The EVM includes noise, the radio path and the stick, so it is at best as good as the transmitter.
+es Contado desde que se sintonizó la portadora; las curvas muestran los últimos 2 minutos. Nivel en dBFS con la ganancia ajustada. El EVM incluye el ruido, el trayecto de radio y el stick, así que es como mucho tan bueno como el transmisor.
+fr Compté depuis le réglage de la porteuse ; les courbes montrent les 2 dernières minutes. Niveau en dBFS au gain réglé. L’EVM comprend le bruit, le trajet radio et la clé, il est donc au mieux aussi bon que l’émetteur.
+pt Contado desde que a portadora foi sintonizada; as curvas mostram os últimos 2 minutos. Nível em dBFS com o ganho definido. O EVM inclui o ruído, o percurso de rádio e o stick, portanto é no máximo tão bom quanto o transmissor.
+zh 自调谐到该载波起计数，曲线显示最近 2 分钟。电平为当前增益下的 dBFS。EVM 包含噪声、无线路径和接收棒的误差，因此最多与发射机一样好。
+@ Ortsbereich {0}
+en Location area {0}
+es Área de localización {0}
+fr Zone de localisation {0}
+pt Área de localização {0}
+zh 位置区 {0}
+@ Hauptträger, angekündigt, nicht empfangen
+en Main carrier, announced, not received
+es Portadora principal, anunciada, no recibida
+fr Porteuse principale, annoncée, non reçue
+pt Portadora principal, anunciada, não recebida
+zh 主载波，已通告，未收到
 @ Tetrapol-Netzanzeige: Land, Netz, Ortsbereich, Zelle, Funkparameter. Ohne Gespräche und Teilnehmer.
 en Tetrapol network display: country, network, area, cell, radio parameters. No calls or users.
 es Red Tetrapol: país, red, zona, celda, parámetros de radio. Sin llamadas ni usuarios.
@@ -9655,6 +11388,12 @@ es Actualización disponible
 fr Mise à jour disponible
 pt Atualização disponível
 zh 有可用更新
+@ Neu in {0}:
+en New in {0}:
+es Novedades de {0}:
+fr Nouveautés de {0} :
+pt Novidades da {0}:
+zh {0} 新功能：
 @ Version {0} ({1}) liegt auf GitHub, {2} MB. „Installieren“ lädt sie herunter und prüft, ob sie mit demselben Schlüssel signiert ist wie diese App; danach fragt Android.
 en Version {0} ({1}) is on GitHub, {2} MB. “Install” downloads it and checks that it is signed with the same key as this app; then Android asks.
 es La versión {0} ({1}) está en GitHub, {2} MB. «Instalar» la descarga y comprueba que esté firmada con la misma clave que esta app; después pregunta Android.

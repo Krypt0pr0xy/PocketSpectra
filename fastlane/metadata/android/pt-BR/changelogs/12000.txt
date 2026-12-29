@@ -1,0 +1,5 @@
+• Satélites: escolher satélites de radioamador (SatNOGS), decodificador por transmissor, agendar uma passagem, correção Doppler
+• Camadas no espectro: plano de bandas de radioamador alemão, CB 1–80, PMR446, Freenet, LPD, marítimo; também nas configurações
+• HackRF One e rad1o via USB (só recepção)
+• TETRA: verificação de estações por portadora e célula
+Obrigado a Raven e DM6AX (Bandplan DL)!

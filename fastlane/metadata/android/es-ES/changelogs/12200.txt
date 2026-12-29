@@ -1,0 +1,2 @@
+• Nuevo: Extras → Guía – las tareas principales explicadas en breve, como tarjetas desplegables con búsqueda
+• Grabador automático: un minuto antes de un inicio planificado la app pregunta si estás recibiendo algo; «Omitir» salta solo ese inicio

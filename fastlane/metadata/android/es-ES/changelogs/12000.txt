@@ -1,0 +1,5 @@
+• Satélites: elegir satélites de radioaficionado (SatNOGS), decodificador por transmisor, programar un paso, corrección Doppler
+• Capas en el espectro: plan de bandas de radioaficionado alemán, CB 1–80, PMR446, Freenet, LPD, marítimo; también en Ajustes
+• HackRF One y rad1o por USB (solo recepción)
+• TETRA: comprobación de estaciones por portadora y celda
+¡Gracias a Raven y DM6AX (Bandplan DL)!

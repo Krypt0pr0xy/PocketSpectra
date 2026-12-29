@@ -1,0 +1,2 @@
+• Deslizar la app para cerrarla detiene la recepción y libera el stick; «Detener» en la notificación hace lo mismo. Inicio, Atrás y pantalla apagada: la recepción continúa.
+¡Gracias a Raven!

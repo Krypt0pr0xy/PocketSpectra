@@ -61,6 +61,19 @@ class UpdateRulesTest {
         assertEquals(release, UpdateRules.parse(json()))
     }
 
+    @Test fun notesArePerLanguageAndOptional() {
+        val base = json().trimEnd().removeSuffix("}")
+        val r = UpdateRules.parse(base + ""","notes":{"de":"• Neu","en":"• New","xx1":"no","fr":""}}""")
+        assertEquals(mapOf("de" to "• Neu", "en" to "• New"), r.notes)
+        assertEquals("• Neu", r.notesFor("de"))
+        assertEquals("• New", r.notesFor("zh"))  // English when the language has none
+        assertEquals(null, UpdateRules.parse(json()).notesFor("de"))
+        // a broken notes field does not stop the update
+        assertEquals(emptyMap<String, String>(), UpdateRules.parse(base + ""","notes":"x"}""").notes)
+        val long = UpdateRules.parse(base + ""","notes":{"de":"${"a".repeat(2000)}"}}""")
+        assertEquals(UpdateRules.MAX_NOTES, long.notes["de"]!!.length)
+    }
+
     @Test fun missingOrMalformedFieldsAreErrors() {
         for (k in listOf("versionCode", "versionName", "commit", "sha256", "size", "url")) refused { UpdateRules.parse(json(drop = k)) }
         refused { UpdateRules.parse(json(set = arrayOf("sha256" to ""))) }

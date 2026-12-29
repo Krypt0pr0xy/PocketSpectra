@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.data.bandsIn
+import app.pocketspectra.data.layerMarksIn
+import app.pocketspectra.data.layerSegmentsIn
 import app.pocketspectra.data.formatFreq
 import app.pocketspectra.sdr.Engine
 import app.pocketspectra.sdr.NativeSdr
@@ -190,6 +192,17 @@ fun SpectrumWaterfall(
 
     // interference lines the engine lists (found automatically or marked by hand), for the marks
     var spurs by remember { mutableStateOf(emptyList<Radio.SpurLine>()) }
+    // band plan layers (sub-bands, calling frequencies, channels) below the band strip
+    val layers by BandLayerState.on.collectAsState()
+    val layersOn = showBands && layers.isNotEmpty()
+    // the DX spots layer fetches the spots while it is shown (when the fetch is switched on)
+    val dxShown = showBands && app.pocketspectra.data.BandLayer.DX_SPOTS in layers
+    LaunchedEffect(dxShown) {
+        while (dxShown) {
+            if (Radio.prefs.dxOnline) app.pocketspectra.data.DxSpots.refreshIfDue()
+            delay(10_000)
+        }
+    }
     LaunchedEffect(active) {
         if (!active) { spurs = emptyList(); return@LaunchedEffect }
         while (true) { spurs = Radio.spurLines(); delay(1000) }
@@ -335,7 +348,7 @@ fun SpectrumWaterfall(
             // the numbers move with it; a line every 10 dB (20 dB in a low view), labels on the right
             if (active) {
                 val lo = floor - 5f
-                val top = if (showBands) 17.dp.toPx() else 2.dp.toPx()
+                val top = (if (layersOn) 42.dp else if (showBands) 17.dp else 2.dp).toPx()
                 val stepDb = if (specH < 90.dp.toPx()) 20 else 10
                 var db = (kotlin.math.ceil(lo / stepDb) * stepDb).toInt()
                 while (db <= lo + DB_RANGE + 10f) {
@@ -391,7 +404,7 @@ fun SpectrumWaterfall(
             // that is not removed now; an outlined triangle with a dashed line down to the scale for
             // one found automatically (only reported). Lines that stay are visible and audible.
             if (spurs.isNotEmpty()) {
-                val top = if (showBands) 17.dp.toPx() else 2.dp.toPx()
+                val top = (if (layersOn) 42.dp else if (showBands) 17.dp else 2.dp).toPx()
                 val half = 5.dp.toPx()
                 val tip = top + 8.dp.toPx()
                 val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
@@ -427,6 +440,49 @@ fun SpectrumWaterfall(
                     val layout = measurer.measure(b.name, bandStyle, maxLines = 1)
                     if (layout.size.width + 6 < x1 - x0) {
                         drawText(layout, topLeft = Offset(x0 + (x1 - x0 - layout.size.width) / 2f, (stripH - layout.size.height) / 2f))
+                    }
+                }
+            }
+
+            // band plan layers: the sub-bands as a second strip, the marked frequencies (calling,
+            // FT8, channels) as faint lines with their name where there is room, else the short
+            // name (channel number), else only the line
+            if (layersOn) {
+                val stripH = 15.dp.toPx()
+                val segTop = stripH + 1.dp.toPx()
+                val segH = 11.dp.toPx()
+                val labelY = segTop + segH + 1.dp.toPx()
+                val segStyle = TextStyle(color = BandText, fontSize = Type.Tiny)
+                val end = viewStart + viewSpan
+                for (sg in layerSegmentsIn(layers, viewStart, end)) {
+                    val x0 = ((sg.start - viewStart).toFloat() / viewSpan * w).coerceIn(0f, w)
+                    val x1 = ((sg.end - viewStart).toFloat() / viewSpan * w).coerceIn(0f, w)
+                    if (x1 - x0 < 1f) continue
+                    drawRect(sg.kind.color.copy(alpha = 0.5f), Offset(x0, segTop), Size(x1 - x0, segH))
+                    drawLine(Bg, Offset(x0, segTop), Offset(x0, segTop + segH), 1f)
+                    val layout = measurer.measure(sg.label, segStyle, maxLines = 1)
+                    if (layout.size.width + 6 < x1 - x0) {
+                        drawText(layout, topLeft = Offset(x0 + (x1 - x0 - layout.size.width) / 2f, segTop + (segH - layout.size.height) / 2f))
+                    }
+                }
+                val marks = layerMarksIn(layers, viewStart, end)
+                val dash = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()))
+                var lastX = -10f
+                var labelEnd = -1f
+                for (m in marks) {
+                    val x = ((m.hz - viewStart).toFloat() / viewSpan) * w
+                    if (x - lastX < 2f) continue  // same frequency or too close: one line
+                    lastX = x
+                    drawLine(m.kind.color.copy(alpha = 0.45f), Offset(x, labelY), Offset(x, specH), 1f, pathEffect = dash)
+                    val style = TextStyle(color = m.kind.color, fontSize = Type.Tiny)
+                    val layout = listOf(m.label, m.shortLabel).distinct().map { measurer.measure(it, style, maxLines = 1) }
+                        .firstOrNull { x - it.size.width / 2f > labelEnd + 3f }
+                    if (layout != null) {
+                        val lx = (x - layout.size.width / 2f).coerceIn(0f, max(0f, w - layout.size.width))
+                        if (lx > labelEnd + 3f) {
+                            drawText(layout, topLeft = Offset(lx, labelY))
+                            labelEnd = lx + layout.size.width
+                        }
                     }
                 }
             }

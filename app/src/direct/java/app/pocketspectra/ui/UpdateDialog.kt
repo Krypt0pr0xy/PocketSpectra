@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
@@ -102,7 +104,17 @@ fun UpdateCheck(auto: Boolean) {
             title = { Text(tr("Update verfügbar")) },
             text = {
                 val mb = String.format(I18n.locale, "%.1f", s.r.size / 1e6)
-                Text(tr("Version {0} ({1}) liegt auf GitHub, {2} MB. „Installieren“ lädt sie herunter und prüft, ob sie mit demselben Schlüssel signiert ist wie diese App; danach fragt Android.", s.r.versionName, s.r.commit, mb))
+                Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    // what is new, in the app's language
+                    s.r.notesFor(I18n.lang)?.let { n ->
+                        Text(tr("Neu in {0}:", s.r.versionName), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                        Text(n, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+                    }
+                    Text(
+                        tr("Version {0} ({1}) liegt auf GitHub, {2} MB. „Installieren“ lädt sie herunter und prüft, ob sie mit demselben Schlüssel signiert ist wie diese App; danach fragt Android.", s.r.versionName, s.r.commit, mb),
+                        color = TextDim, fontSize = Type.Caption,
+                    )
+                }
             },
             confirmButton = {
                 TextButton(onClick = {

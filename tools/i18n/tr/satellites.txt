@@ -1,0 +1,139 @@
+#1887
+en Pictures (SSTV)
+es Imágenes (SSTV)
+fr Images (SSTV)
+pt Imagens (SSTV)
+zh 图片（SSTV）
+#1888
+en Packets and telemetry (AX.25, 1200 Bd AFSK)
+es Paquetes y telemetría (AX.25, 1200 Bd AFSK)
+fr Paquets et télémesure (AX.25, 1200 Bd AFSK)
+pt Pacotes e telemetria (AX.25, 1200 Bd AFSK)
+zh 数据包和遥测（AX.25，1200 Bd AFSK）
+#1889
+en Packets and telemetry (AX.25, 9600 Bd G3RUH)
+es Paquetes y telemetría (AX.25, 9600 Bd G3RUH)
+fr Paquets et télémesure (AX.25, 9600 Bd G3RUH)
+pt Pacotes e telemetria (AX.25, 9600 Bd G3RUH)
+zh 数据包和遥测（AX.25，9600 Bd G3RUH）
+#1890
+en Voice (FM)
+es Voz (FM)
+fr Phonie (FM)
+pt Voz (FM)
+zh 语音（FM）
+#1891
+en SSTV events, APRS and voice
+es Eventos SSTV, APRS y voz
+fr Événements SSTV, APRS et phonie
+pt Eventos SSTV, APRS e voz
+zh SSTV 活动、APRS 和语音
+#1892
+en The pass has already begun: “Receive now” starts it.
+es El paso ya ha comenzado: «Recibir ahora» lo inicia.
+fr Le passage a déjà commencé : « Recevoir maintenant » le lance.
+pt A passagem já começou: “Receber agora” a inicia.
+zh 过境已经开始：“立即接收”可开始接收。
+#1893
+en Scheduled: {0}, start {1} (auto recorder)
+es Programado: {0}, inicio {1} (grabadora automática)
+fr Planifié : {0}, début {1} (enregistreur auto)
+pt Agendado: {0}, início {1} (gravador automático)
+zh 已计划：{0}，开始 {1}（自动录制）
+#1894
+en %s · Doppler %+.1f kHz tracked
+es %s · Doppler %+.1f kHz corregido
+fr %s · Doppler %+.1f kHz suivi
+pt %s · Doppler %+.1f kHz corrigido
+zh %s · 已跟踪多普勒 %+.1f kHz
+#1895
+en When which satellite is above you. Weather pictures on 137 MHz, amateur radio on 145 and 435 MHz; best with an antenna for the sky (V dipole, QFH, turnstile) outdoors.
+es Cuándo pasa cada satélite sobre ti. Imágenes meteorológicas en 137 MHz, radioaficionados en 145 y 435 MHz; mejor con una antena para el cielo (dipolo en V, QFH, turnstile) al aire libre.
+fr Quand chaque satellite passe au-dessus de vous. Images météo sur 137 MHz, radioamateur sur 145 et 435 MHz ; idéalement avec une antenne pour le ciel (dipôle en V, QFH, turnstile) en extérieur.
+pt Quando cada satélite passa sobre você. Imagens meteorológicas em 137 MHz, radioamador em 145 e 435 MHz; melhor com uma antena para o céu (dipolo em V, QFH, turnstile) ao ar livre.
+zh 哪颗卫星何时经过你的上空。气象图片在 137 MHz，业余无线电在 145 和 435 MHz；最好在户外使用对天天线（V 形偶极子、QFH、十字天线）。
+#1896 =
+#1897
+en %s, Doppler %+.1f kHz tracked
+es %s, Doppler %+.1f kHz corregido
+fr %s, Doppler %+.1f kHz suivi
+pt %s, Doppler %+.1f kHz corrigido
+zh %s，已跟踪多普勒 %+.1f kHz
+#1898
+en Choose satellites ({0})
+es Elegir satélites ({0})
+fr Choisir les satellites ({0})
+pt Escolher satélites ({0})
+zh 选择卫星（{0}）
+#1899
+en Track Doppler: the frequency follows the satellite (needs location and orbit data)
+es Corregir Doppler: la frecuencia sigue al satélite (necesita ubicación y datos orbitales)
+fr Suivre le Doppler : la fréquence suit le satellite (nécessite position et données d’orbite)
+pt Corrigir Doppler: a frequência segue o satélite (precisa de localização e dados orbitais)
+zh 跟踪多普勒：频率跟随卫星（需要位置和轨道数据）
+#1900
+en Decoder
+es Decodificador
+fr Décodeur
+pt Decodificador
+zh 解码器
+#1901
+en Schedule
+es Programar
+fr Planifier
+pt Agendar
+zh 计划
+#1902
+en Choose satellites
+es Elegir satélites
+fr Choisir les satellites
+pt Escolher satélites
+zh 选择卫星
+#1903
+en {0} chosen
+es {0} elegido
+fr {0} choisi
+pt {0} escolhido
+zh 已选 {0}
+#1904
+en {0} chosen
+es {0} elegidos
+fr {0} choisis
+pt {0} escolhidos
+zh 已选 {0}
+#1905
+en Amateur radio satellites: SatNOGS (CC BY-SA 4.0), only transmitters heard recently
+es Satélites de radioaficionados: SatNOGS (CC BY-SA 4.0), solo transmisores escuchados recientemente
+fr Satellites radioamateurs : SatNOGS (CC BY-SA 4.0), uniquement les émetteurs entendus récemment
+pt Satélites de radioamador: SatNOGS (CC BY-SA 4.0), apenas transmissores ouvidos recentemente
+zh 业余无线电卫星：SatNOGS（CC BY-SA 4.0），仅包括最近收听到的发射机
+#1906
+en Amateur radio satellites and their transmitters: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
+es Satélites de radioaficionados y sus transmisores: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
+fr Satellites radioamateurs et leurs émetteurs : SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
+pt Satélites de radioamador e seus transmissores: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)
+zh 业余无线电卫星及其发射机：SatNOGS DB，Libre Space Foundation（CC BY-SA 4.0，creativecommons.org/licenses/by-sa/4.0）
+#1907
+en When Digital → Satellites is opened and the stored orbital data are older than 12 hours, and on “Update”. Requested are the satellite groups (amateur radio, weather, stations, cubesats) and, one by one, the catalogue numbers of known satellites missing from them.
+es Al abrir Digital → Satélites, si los datos orbitales guardados tienen más de 12 horas, y con «Actualizar». Se consultan los grupos de satélites (radioaficionados, meteorología, estaciones, cubesats) y, uno a uno, los números de catálogo de satélites conocidos que faltan en ellos.
+fr À l’ouverture de Numérique → Satellites, si les données orbitales enregistrées ont plus de 12 heures, et avec « Mettre à jour ». Sont demandés les groupes de satellites (radioamateur, météo, stations, cubesats) et, un par un, les numéros de catalogue des satellites connus qui y manquent.
+pt Ao abrir Digital → Satélites, se os dados orbitais salvos tiverem mais de 12 horas, e com “Atualizar”. São pedidos os grupos de satélites (radioamador, meteorologia, estações, cubesats) e, um a um, os números de catálogo de satélites conhecidos que faltam neles.
+zh 打开“数字 → 卫星”且已保存的轨道数据超过 12 小时时，以及点按“更新”时。请求的是卫星分组（业余无线电、气象、空间站、立方星），以及其中缺少的已知卫星的编目号（逐个请求）。
+#1908
+en Transmitters
+es Transmisores
+fr Émetteurs
+pt Transmissores
+zh 发射机
+#2062
+en oldest %.1f days
+es la más antigua %.1f días
+fr la plus ancienne %.1f jours
+pt a mais antiga %.1f dias
+zh 最旧 %.1f 天
+#2063
+en Synced. The newest orbital data of {0} are this old; CelesTrak has none newer.
+es Actualizado. Los datos orbitales más recientes de {0} tienen esta antigüedad; CelesTrak no tiene otros más nuevos.
+fr Synchronisé. Les données d’orbite les plus récentes de {0} ont cet âge ; CelesTrak n’en a pas de plus récentes.
+pt Atualizado. Os dados orbitais mais recentes de {0} têm essa idade; o CelesTrak não tem mais novos.
+zh 已同步。{0} 的最新轨道数据就是这么旧；CelesTrak 没有更新的数据。

@@ -1,0 +1,2 @@
+• Wegwischen der App beendet den Empfang und gibt den Stick frei; „Stopp“ in der Benachrichtigung ebenso. Home, Zurück und Bildschirm aus: Empfang läuft weiter.
+Danke an Raven!

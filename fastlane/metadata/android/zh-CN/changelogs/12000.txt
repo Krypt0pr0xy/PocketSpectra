@@ -1,0 +1,5 @@
+• 卫星：选择业余无线电卫星（SatNOGS），每个发射机可选解码器，计划过境，多普勒跟踪
+• 频谱图层：德国业余无线电频段规划、CB 1–80、PMR446、Freenet、LPD、海事频道；也可在设置中开关
+• 通过 USB 支持 HackRF One 和 rad1o（仅接收）
+• TETRA：按载波和小区的基站检查
+感谢 Raven 和 DM6AX（Bandplan DL）！

@@ -1,0 +1,5 @@
+• Satellites: choose amateur satellites (SatNOGS), decoder per transmitter, schedule a pass, Doppler tracking
+• Layers on the spectrum: German amateur band plan, CB 1–80, PMR446, Freenet, LPD, marine; also in Settings
+• HackRF One and rad1o on USB (receive only)
+• TETRA: station checks per carrier and cell
+Thanks to Raven and DM6AX (Bandplan DL)!

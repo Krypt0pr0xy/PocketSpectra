@@ -64,8 +64,9 @@ damit tut, gilt dessen eigene Datenschutzerklärung.
 | Dienst | Wann | Was gesendet wird |
 |---|---|---|
 | tile.openstreetmap.org (oder der Kachelserver aus Einstellungen → Karten) | solange eine Karte geöffnet ist | welcher Kartenausschnitt angezeigt wird |
-| celestrak.org | beim Öffnen der Satellitenseite, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, und über „Abgleichen“ | die Katalognummern der Satelliten aus der Liste der App |
+| celestrak.org | beim Öffnen der Satellitenseite, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, und über „Abgleichen“ | die Gruppen „amateur“, „weather“, „stations“ und „cubesat“, dazu einzeln die Katalognummern bekannter Satelliten, die darin fehlen |
 | download.mapsforge.org | wenn du die Liste der Offline-Karten öffnest oder eine Karte lädst | welche Karte geladen wird |
+| www.dxsummit.fi | **nur wenn du unter Extras → DX-Cluster den Abruf einschaltest** (ab Werk aus); dann alle 2 Minuten, solange die Seite oder die Ebene „DX-Spots“ zu sehen ist | nur die Anfrage nach den neuesten Spots; kein Rufzeichen, kein Standort, keine Anmeldung |
 | adsbdb.com | **nur wenn du die Abfrage auf der Flugseite einschaltest** (ab Werk aus) | die 24-Bit-Adresse (ICAO-Hexcode) und das Rufzeichen jedes empfangenen Flugzeugs; daraus lässt sich ungefähr ableiten, wo dein Empfänger steht |
 | die Fotoadresse, die adsbdb.com nennt, sonst planespotters.net | wie oben, für das Foto | die Fotoadresse; an planespotters.net die ICAO-Adresse |
 | der rtl_tcp-Server, den du einträgst oder in der Suche antippst | während des Empfangs über das Netz | Steuerbefehle für den Stick (Frequenz, Verstärkung); der Server kann auch außerhalb des eigenen Netzes stehen |
@@ -179,8 +180,9 @@ with that is covered by its own privacy policy.
 | Service | When | What is sent |
 |---|---|---|
 | tile.openstreetmap.org (or the tile server from Settings → Maps) | while a map is open | which part of the map is shown |
-| celestrak.org | when the satellite page is opened and the stored orbital elements are older than 12 hours, and on "Update" | the catalogue numbers of the satellites in the app's list |
+| celestrak.org | when the satellite page is opened and the stored orbital elements are older than 12 hours, and on "Update" | the groups "amateur", "weather", "stations" and "cubesat", plus single catalogue numbers of known satellites missing from them |
 | download.mapsforge.org | when you open the list of offline maps or download a map | which map is downloaded |
+| www.dxsummit.fi | **only if you switch the fetch on** under Extras → DX-Cluster (off by default); then every 2 minutes while the page or the "DX-Spots" layer is shown | only the request for the latest spots; no call sign, no location, no login |
 | adsbdb.com | **only if you switch the lookup on** on the aircraft page (off by default) | the 24-bit address (ICAO hex code) and the callsign of every received aircraft; from these, roughly where your receiver is can be worked out |
 | the photo address that adsbdb.com names, otherwise planespotters.net | as above, for the photo | the photo address; to planespotters.net the ICAO address |
 | the rtl_tcp server you enter or tap in the search | while receiving over the network | control commands for the stick (frequency, gain); the server may be outside your own network |

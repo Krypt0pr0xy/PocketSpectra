@@ -1,0 +1,2 @@
+• Neu: Extras → Anleitung – die wichtigsten Abläufe kurz erklärt, als aufklappbare Themenkarten mit Suche
+• Auto-Recorder: eine Minute vor einem geplanten Start fragt die App, wenn du gerade etwas empfängst; „Überspringen“ lässt diesen einen Start aus

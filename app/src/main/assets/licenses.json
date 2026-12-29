@@ -21,6 +21,7 @@
     "source": "https://github.com/Krypt0pr0xy/PocketSpectra"
   },
   "texts": {
+    "CC-BY-SA-4.0": "CC-BY-SA-4.0.txt",
     "GPL-2.0-or-later": "GPL-2.0-or-later.txt",
     "GPL-2.0-only": "GPL-2.0-or-later.txt",
     "GPL-3.0-or-later": "GPL-3.0-or-later.txt",
@@ -608,7 +609,29 @@
       "path": "app/src/main/assets/tle.txt",
       "license": "LicenseRef-NoLicenceStated",
       "copyright": [],
-      "notice": "Two-line element sets of a few weather satellites and the ISS from CelesTrak, as an offline fallback. CelesTrak makes the data freely available and states no licence."
+      "notice": "Two-line element sets of the weather satellites, the ISS and the amateur satellites of the catalogue from CelesTrak, as an offline fallback. CelesTrak makes the data freely available and states no licence."
+    },
+    {
+      "id": "bandplan-dl",
+      "name": "Bandplan DL (amateur radio band plan, BandPlanDl.kt)",
+      "version": "e72787d",
+      "url": "https://github.com/mooxle/bandplan-dl",
+      "kind": "data",
+      "path": "app/src/main/java/app/pocketspectra/data/BandPlanDl.kt",
+      "license": "MIT",
+      "copyright": ["2026 Max Sammet (DM6AX)"],
+      "notice": "Sub-bands and marked frequencies of the German amateur radio band plan from assets/data.js of Bandplan DL (https://bandplan-dl.sammet.me), converted to Kotlin with scripts/make_bandplan_dl.py. Sources there: IARU Region 1 HF band plan and VHF handbook, AFuV Anlage 1, DARC. Not an official band plan: only the AFuV allocations are binding."
+    },
+    {
+      "id": "satnogs-db",
+      "name": "SatNOGS DB satellite transmitters (satellites.tsv)",
+      "version": "–",
+      "url": "https://db.satnogs.org",
+      "kind": "data",
+      "path": "app/src/main/assets/satellites.tsv",
+      "license": "CC-BY-SA-4.0",
+      "copyright": ["Libre Space Foundation and SatNOGS DB contributors"],
+      "notice": "Contains data from SatNOGS DB (https://db.satnogs.org) by the Libre Space Foundation and its contributors, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). The file is an extract (catalogue number, name, downlink frequency, the app's decoder, shortened description) of active transmitters heard by the SatNOGS network in the last 60 days, made with scripts/make_satellites.py; the extract is shared under the same licence."
     },
     {
       "id": "openjdk",

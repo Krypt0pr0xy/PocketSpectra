@@ -7376,8 +7376,1264 @@
 "ui/RadioScreen.kt:453"
 ],
 [
+"Uplink",
+"ui/TetraScreen.kt:192"
+],
+[
+"Band {0} · Nr. {1} · Ablage {2}",
+"ui/TetraScreen.kt:195"
+],
+[
+"Duplex {0}",
+"ui/TetraScreen.kt:196"
+],
+[
+"Unverschlüsselte Funkgeräte",
+"ui/TetraScreen.kt:200"
+],
+[
+"zugelassen",
+"ui/TetraScreen.kt:200"
+],
+[
+"nicht zugelassen",
+"ui/TetraScreen.kt:200"
+],
+[
+"Authentisierung",
+"ui/TetraScreen.kt:201"
+],
+[
+"verlangt",
+"ui/TetraScreen.kt:201"
+],
+[
+"nicht verlangt",
+"ui/TetraScreen.kt:201"
+],
+[
+"Zugangsparameter",
+"ui/TetraScreen.kt:204"
+],
+[
+"Weitere Kontrollkanäle",
+"ui/TetraScreen.kt:205"
+],
+[
+"Verbindungsabbruch",
+"ui/TetraScreen.kt:207"
+],
+[
+"nach {0} s ohne Empfang",
+"ui/TetraScreen.kt:208"
+],
+[
+"Trägerbetrieb",
+"ui/TetraScreen.kt:216"
+],
+[
+"Träger geteilt",
+"ui/TetraScreen.kt:217"
+],
+[
+"Kontrollkanal geteilt",
+"ui/TetraScreen.kt:217"
+],
+[
+"Verkehrsträger geteilt",
+"ui/TetraScreen.kt:217"
+],
+[
+"durchgehend",
+"ui/TetraScreen.kt:217"
+],
+[
+"Nachbarzellen",
+"ui/TetraScreen.kt:220"
+],
+[
+"gesendet, auch auf Anfrage",
+"ui/TetraScreen.kt:221"
+],
+[
+"gesendet",
+"ui/TetraScreen.kt:221"
+],
+[
+"auf Anfrage",
+"ui/TetraScreen.kt:221"
+],
+[
+"nicht angekündigt",
+"ui/TetraScreen.kt:221"
+],
+[
+"Alles hier sendet die Zelle offen an jedes Funkgerät. Die Liste der Nachbarzellen und alle anderen Meldungen liest die App nicht.",
+"ui/TetraScreen.kt:235"
+],
+[
+"nein (Klasse 1)",
+"ui/TetraScreen.kt:248"
+],
+[
+"ja, Klasse 2",
+"ui/TetraScreen.kt:249"
+],
+[
+"ja, Klasse 3",
+"ui/TetraScreen.kt:250"
+],
+[
+"ja, Klasse nicht angekündigt",
+"ui/TetraScreen.kt:251"
+],
+[
+"{0} von {1}",
+"ui/TetraScreen.kt:258"
+],
+[
+"Träger {0}",
+"ui/TetraScreen.kt:271"
+],
+[
+"Zweitträger",
+"ui/TetraScreen.kt:273"
+],
+[
+"Die Zelle nennt {0} als Hauptträger.",
+"ui/TetraScreen.kt:278"
+],
+[
+"Einstellen",
+"ui/TetraScreen.kt:279"
+],
+[
+"Modulationsfehler (EVM)",
+"ui/TetraScreen.kt:284"
+],
+[
+"SYNC an ihrer Stelle",
+"ui/TetraScreen.kt:287"
+],
+[
+"CRC-Fehler BSCH",
+"ui/TetraScreen.kt:288"
+],
+[
+"CRC-Fehler BNCH",
+"ui/TetraScreen.kt:289"
+],
+[
+"Ablage",
+"ui/TetraScreen.kt:290"
+],
+[
+"Pegel (dBFS)",
+"ui/TetraScreen.kt:292"
+],
+[
+"EVM (%)",
+"ui/TetraScreen.kt:293"
+],
+[
+"SYNC an ihrer Stelle (%)",
+"ui/TetraScreen.kt:294"
+],
+[
+"Gezählt seit dem Einstellen des Trägers, die Kurven zeigen die letzten 2 Minuten. Pegel in dBFS bei der eingestellten Verstärkung. Die EVM enthält Rauschen, Funkweg und Stick, ist also höchstens so gut wie der Sender.",
+"ui/TetraScreen.kt:297"
+],
+[
+"Hauptträger, angekündigt, nicht empfangen",
+"ui/TetraScreen.kt:347"
+],
+[
+"Bilder (SSTV)",
+"sat/Satellites.kt:28"
+],
+[
+"Pakete und Telemetrie (AX.25, 1200 Bd AFSK)",
+"sat/Satellites.kt:29"
+],
+[
+"Pakete und Telemetrie (AX.25, 9600 Bd G3RUH)",
+"sat/Satellites.kt:30"
+],
+[
+"Sprechfunk (FM)",
+"sat/Satellites.kt:31"
+],
+[
+"SSTV-Aktionen, APRS und Sprechfunk",
+"sat/Satellites.kt:80"
+],
+[
+"Der Überflug hat schon begonnen: „Jetzt empfangen“ startet ihn.",
+"sdr/AutoRecorder.kt:321"
+],
+[
+"Geplant: {0}, Start {1} (Auto-Recorder)",
+"sdr/AutoRecorder.kt:329"
+],
+[
+"%s · Doppler %+.1f kHz nachgeführt",
+"ui/DigitalScreen.kt:480"
+],
+[
+"Wann welcher Satellit über dir ist. Wetterbilder auf 137 MHz, Amateurfunk auf 145 und 435 MHz; am besten eine Antenne für den Himmel (V-Dipol, QFH, Turnstile) im Freien.",
+"ui/SatelliteScreen.kt:178"
+],
+[
+"{0} · {1}",
+"ui/SatelliteScreen.kt:189"
+],
+[
+"%s, Doppler %+.1f kHz nachgeführt",
+"ui/SatelliteScreen.kt:191"
+],
+[
+"Satelliten wählen ({0})",
+"ui/SatelliteScreen.kt:208"
+],
+[
+"Doppler nachführen: die Frequenz folgt dem Satelliten (braucht Standort und Bahndaten)",
+"ui/SatelliteScreen.kt:242"
+],
+[
+"Decoder",
+"ui/SatelliteScreen.kt:620"
+],
+[
+"Planen",
+"ui/SatelliteScreen.kt:644"
+],
+[
+"Satelliten wählen",
+"ui/SatelliteScreen.kt:671"
+],
+[
+"{0} gewählt||Einzahl",
+"ui/SatelliteScreen.kt:684"
+],
+[
+"{0} gewählt",
+"ui/SatelliteScreen.kt:684"
+],
+[
+"Amateurfunk-Satelliten: SatNOGS (CC BY-SA 4.0), nur Sender, die kürzlich gehört wurden",
+"ui/SatelliteScreen.kt:699"
+],
+[
+"Amateurfunk-Satelliten und ihre Sender: SatNOGS DB, Libre Space Foundation (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0)",
+"ui/About.kt:84"
+],
+[
+"Beim Öffnen von Digital → Satelliten, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, und über „Abgleichen“. Abgefragt werden die Satellitengruppen (Amateurfunk, Wetter, Stationen, Cubesats) und einzeln die Katalognummern bekannter Satelliten, die darin fehlen.",
+"ui/About.kt:97"
+],
+[
+"Sender||Satellit",
+"ui/SatelliteScreen.kt:608"
+],
+[
+"CW",
+"data/BandLayers.kt:10"
+],
+[
+"Schmalband · Digimodes",
+"data/BandLayers.kt:11"
+],
+[
+"Digimodes · automatische Stationen",
+"data/BandLayers.kt:12"
+],
+[
+"Alle Modes · Phonie (SSB)",
+"data/BandLayers.kt:13"
+],
+[
+"All Mode inkl. FM",
+"data/BandLayers.kt:14"
+],
+[
+"FM Simplex",
+"data/BandLayers.kt:15"
+],
+[
+"Relais · kein Simplex",
+"data/BandLayers.kt:16"
+],
+[
+"Daten · keine Sprache",
+"data/BandLayers.kt:17"
+],
+[
+"Sonstige Nutzung",
+"data/BandLayers.kt:18"
+],
+[
+"Schutzband",
+"data/BandLayers.kt:19"
+],
+[
+"Baken · nicht senden",
+"data/BandLayers.kt:20"
+],
+[
+"Satellit · kein Erdfunk",
+"data/BandLayers.kt:21"
+],
+[
+"Amateurfunk-Bandplan DL",
+"data/BandLayers.kt:54"
+],
+[
+"Teilbänder und Anruffrequenzen von 160 m bis 23 cm (IARU Region 1, AFuV). Daten: Bandplan DL von DM6AX (MIT)",
+"data/BandLayers.kt:54"
+],
+[
+"CB-Funk-Kanäle",
+"data/BandLayers.kt:55"
+],
+[
+"Kanäle 1–80 nach deutscher Zuteilung (26,565–27,405 MHz)",
+"data/BandLayers.kt:55"
+],
+[
+"PMR446-Kanäle",
+"data/BandLayers.kt:56"
+],
+[
+"Kanäle 1–16 (446,00625–446,19375 MHz)",
+"data/BandLayers.kt:56"
+],
+[
+"Freenet-Kanäle",
+"data/BandLayers.kt:57"
+],
+[
+"Kanäle 1–6 (149,025–149,0875 MHz)",
+"data/BandLayers.kt:57"
+],
+[
+"LPD-Kanäle (433 MHz)",
+"data/BandLayers.kt:58"
+],
+[
+"Kanäle 1–69 (433,075–434,775 MHz)",
+"data/BandLayers.kt:58"
+],
+[
+"Seefunk-Kanäle",
+"data/BandLayers.kt:59"
+],
+[
+"UKW-Kanäle mit der Frequenz, die man hört (Küstenfunk bei Duplex), AIS",
+"data/BandLayers.kt:59"
+],
+[
+"K16 Not- und Anruf",
+"data/BandLayers.kt:107"
+],
+[
+"K70 DSC (digitaler Selektivruf)",
+"data/BandLayers.kt:108"
+],
+[
+"Schmalband",
+"data/BandPlanDl.kt:12"
+],
+[
+"Digimodes",
+"data/BandPlanDl.kt:13"
+],
+[
+"Alle Modes · SSB",
+"data/BandPlanDl.kt:14"
+],
+[
+"CW · DX-Vorrang",
+"data/BandPlanDl.kt:15"
+],
+[
+"CW · Contest bevorzugt",
+"data/BandPlanDl.kt:16"
+],
+[
+"Digimodes (200 Hz)",
+"data/BandPlanDl.kt:18"
+],
+[
+"Digimodes · automatisch",
+"data/BandPlanDl.kt:20"
+],
+[
+"Alle Modes · auch Digimodes",
+"data/BandPlanDl.kt:21"
+],
+[
+"SSB · DX-Vorrang",
+"data/BandPlanDl.kt:23"
+],
+[
+"CW · Schmalband",
+"data/BandPlanDl.kt:24"
+],
+[
+"Alle Modes · USB",
+"data/BandPlanDl.kt:25"
+],
+[
+"Weak Signal (20 Hz)",
+"data/BandPlanDl.kt:26"
+],
+[
+"Alle Modes · bevorzugt Digimodes",
+"data/BandPlanDl.kt:30"
+],
+[
+"IBP-Baken",
+"data/BandPlanDl.kt:39"
+],
+[
+"Alle Modes",
+"data/BandPlanDl.kt:41"
+],
+[
+"IBP- und Dauerbaken",
+"data/BandPlanDl.kt:66"
+],
+[
+"Bakenbereich (alle Modes)",
+"data/BandPlanDl.kt:67"
+],
+[
+"Alle Modes · auch AM/FM",
+"data/BandPlanDl.kt:70"
+],
+[
+"FM Simplex · 10-kHz-Raster",
+"data/BandPlanDl.kt:71"
+],
+[
+"Schutzkanal",
+"data/BandPlanDl.kt:74"
+],
+[
+"Relais-Eingaben RH1–RH8",
+"data/BandPlanDl.kt:75"
+],
+[
+"FM-Anrufkanal",
+"data/BandPlanDl.kt:76"
+],
+[
+"Simplex-Papagei 29,610",
+"data/BandPlanDl.kt:77"
+],
+[
+"Relais-Ausgaben RH1–RH8",
+"data/BandPlanDl.kt:78"
+],
+[
+"Synchron-Baken",
+"data/BandPlanDl.kt:79"
+],
+[
+"CW exklusiv",
+"data/BandPlanDl.kt:80"
+],
+[
+"SSB/CW · Interkontinental",
+"data/BandPlanDl.kt:81"
+],
+[
+"SSB/CW · International",
+"data/BandPlanDl.kt:82"
+],
+[
+"SSB/CW · allgemein",
+"data/BandPlanDl.kt:83"
+],
+[
+"MGM · Digimodes",
+"data/BandPlanDl.kt:84"
+],
+[
+"Baken exklusiv",
+"data/BandPlanDl.kt:85"
+],
+[
+"All Mode · Digital",
+"data/BandPlanDl.kt:86"
+],
+[
+"Relais-Ausgaben",
+"data/BandPlanDl.kt:87"
+],
+[
+"Breitband-Experimente",
+"data/BandPlanDl.kt:88"
+],
+[
+"Relais-Eingaben",
+"data/BandPlanDl.kt:89"
+],
+[
+"FM/DV Simplex",
+"data/BandPlanDl.kt:90"
+],
+[
+"All Mode",
+"data/BandPlanDl.kt:91"
+],
+[
+"Satelliten-Downlinks",
+"data/BandPlanDl.kt:93"
+],
+[
+"CW & MGM · EME",
+"data/BandPlanDl.kt:95"
+],
+[
+"SSB · CW · MGM",
+"data/BandPlanDl.kt:96"
+],
+[
+"Experimentelle MGM-Baken",
+"data/BandPlanDl.kt:98"
+],
+[
+"All Mode · nur Simplex",
+"data/BandPlanDl.kt:99"
+],
+[
+"Digitale Kommunikation",
+"data/BandPlanDl.kt:100"
+],
+[
+"Raumfahrt · ISS-Uplink",
+"data/BandPlanDl.kt:103"
+],
+[
+"Raumfahrt · ISS-Downlink",
+"data/BandPlanDl.kt:107"
+],
+[
+"Satelliten exklusiv",
+"data/BandPlanDl.kt:108"
+],
+[
+"Relais-Eingaben (7,6 MHz) · Packet · Links",
+"data/BandPlanDl.kt:109"
+],
+[
+"Schmalband · CW bevorzugt",
+"data/BandPlanDl.kt:110"
+],
+[
+"Schmalband · SSB · FT8",
+"data/BandPlanDl.kt:111"
+],
+[
+"APRS · Transponder",
+"data/BandPlanDl.kt:113"
+],
+[
+"Relais-Eingaben (2 MHz)",
+"data/BandPlanDl.kt:114"
+],
+[
+"Relais-Eingaben (1,6 MHz)",
+"data/BandPlanDl.kt:115"
+],
+[
+"Digital · LoRa · Experimente",
+"data/BandPlanDl.kt:117"
+],
+[
+"All Mode · DATV/Digital",
+"data/BandPlanDl.kt:118"
+],
+[
+"Relais-Ausgaben (1,6/2 MHz)",
+"data/BandPlanDl.kt:119"
+],
+[
+"Digitale Kommunikation · Packet",
+"data/BandPlanDl.kt:121"
+],
+[
+"Relais-Ausgaben (−7,6 MHz)",
+"data/BandPlanDl.kt:122"
+],
+[
+"Digital-Links · Funkruf",
+"data/BandPlanDl.kt:123"
+],
+[
+"Digitale Kommunikation · Reserve Schmalband",
+"data/BandPlanDl.kt:124"
+],
+[
+"Relais-Ausgaben RS1–RS28 · Digital",
+"data/BandPlanDl.kt:125"
+],
+[
+"ATV · Digital-ATV",
+"data/BandPlanDl.kt:126"
+],
+[
+"Relais-Eingaben RS1–RS28 · Digital",
+"data/BandPlanDl.kt:128"
+],
+[
+"FM/DV-Relais-Eingaben RM0–RM19",
+"data/BandPlanDl.kt:130"
+],
+[
+"All Modes · DATV-Relais-Eingaben",
+"data/BandPlanDl.kt:131"
+],
+[
+"CW · MGM · EME",
+"data/BandPlanDl.kt:132"
+],
+[
+"FM/DV-Relais-Ausgaben RM0–RM19",
+"data/BandPlanDl.kt:135"
+],
+[
+"FM/DV Simplex SM20–SM39",
+"data/BandPlanDl.kt:136"
+],
+[
+"All Mode · 25-kHz-Kanäle",
+"data/BandPlanDl.kt:137"
+],
+[
+"Highspeed-Daten · 5 × 150 kHz",
+"data/BandPlanDl.kt:138"
+],
+[
+"FM/DV · 8 Kanäle",
+"data/BandPlanDl.kt:139"
+],
+[
+"CW QRP",
+"data/BandPlanDl.kt:144"
+],
+[
+"FT8",
+"data/BandPlanDl.kt:145"
+],
+[
+"CW QRS",
+"data/BandPlanDl.kt:146"
+],
+[
+"Digital Voice",
+"data/BandPlanDl.kt:149"
+],
+[
+"SSB QRP",
+"data/BandPlanDl.kt:150"
+],
+[
+"Notfunk DL",
+"data/BandPlanDl.kt:151"
+],
+[
+"SSTV/Bild",
+"data/BandPlanDl.kt:152"
+],
+[
+"Notfunk R1",
+"data/BandPlanDl.kt:153"
+],
+[
+"Notfunk",
+"data/BandPlanDl.kt:159"
+],
+[
+"IBP-Bake",
+"data/BandPlanDl.kt:166"
+],
+[
+"DXpeditionen ±5",
+"data/BandPlanDl.kt:168"
+],
+[
+"Notfunk (global)",
+"data/BandPlanDl.kt:171"
+],
+[
+"FM-Anruf",
+"data/BandPlanDl.kt:198"
+],
+[
+"CW-Zentrum",
+"data/BandPlanDl.kt:199"
+],
+[
+"CW DX",
+"data/BandPlanDl.kt:200"
+],
+[
+"DX-Anruf, nicht innerhalb EU",
+"data/BandPlanDl.kt:201"
+],
+[
+"SSB-Anruf",
+"data/BandPlanDl.kt:202"
+],
+[
+"DV-Anruf",
+"data/BandPlanDl.kt:204"
+],
+[
+"CW-Anruf",
+"data/BandPlanDl.kt:206"
+],
+[
+"Notfunk USB (DL)",
+"data/BandPlanDl.kt:208"
+],
+[
+"SSTV",
+"data/BandPlanDl.kt:210"
+],
+[
+"APRS",
+"data/BandPlanDl.kt:211"
+],
+[
+"Notfunk = FM-Anruf",
+"data/BandPlanDl.kt:214"
+],
+[
+"LoRa APRS",
+"data/BandPlanDl.kt:222"
+],
+[
+"POCSAG",
+"data/BandPlanDl.kt:223"
+],
+[
+"EME 1296,000–1296,025",
+"data/BandPlanDl.kt:224"
+],
+[
+"CW/SSB-Anruf",
+"data/BandPlanDl.kt:226"
+],
+[
+"Schmalband-Daten",
+"data/BandPlanDl.kt:228"
+],
+[
+"Ebenen",
+"ui/BandLayerState.kt:52"
+],
+[
+"Ebenen im Spektrum",
+"ui/BandLayerState.kt:64"
+],
+[
+"Die Ebenen zeigen, wofür ein Bereich gedacht ist; verbindlich sind nur die gesetzlichen Zuteilungen.",
+"ui/BandLayerState.kt:80"
+],
+[
+"Fertig",
+"ui/BandLayerState.kt:85"
+],
+[
+"Amateurfunk-Bandplan: Bandplan DL von Max Sammet, DM6AX (MIT), bandplan-dl.sammet.me",
+"ui/About.kt:84"
+],
+[
+"DX-Spots",
+"data/BandLayers.kt:61"
+],
+[
+"Wer gerade wo gehört wird, aus dem DX-Cluster (nur wenn unter Extras → DX-Cluster der Abruf an ist)",
+"data/BandLayers.kt:61"
+],
+[
+"Phonie",
+"data/DxSpots.kt:20"
+],
+[
+"keine Verbindung",
+"data/DxSpots.kt:114"
+],
+[
+"unerwartete Antwort",
+"data/DxSpots.kt:117"
+],
+[
+"DX-Cluster-Spots: DX Summit (dxsummit.fi, OH8X)",
+"ui/About.kt:85"
+],
+[
+"DX-Cluster-Spots",
+"ui/About.kt:102"
+],
+[
+"Ausgeschaltet, bis du unter Extras → DX-Cluster den Abruf einschaltest. Dann alle 2 Minuten, solange die Seite oder die Ebene „DX-Spots“ zu sehen ist. Übertragen wird nur die Anfrage selbst: kein Rufzeichen, kein Standort, keine Anmeldung.",
+"ui/About.kt:103"
+],
+[
+"Spots aus dem DX-Cluster: wer gerade auf welcher Frequenz gehört wird, gemeldet von Funkamateuren weltweit. Nur lesen: die App meldet sich nirgends an und sendet nichts außer dem Abruf selbst (dabei sieht der Server deine IP-Adresse).",
+"ui/DxClusterScreen.kt:74"
+],
+[
+"Spots abrufen",
+"ui/DxClusterScreen.kt:78"
+],
+[
+"Von dxsummit.fi, alle 2 Minuten, solange diese Seite oder die Ebene „DX-Spots“ zu sehen ist",
+"ui/DxClusterScreen.kt:79"
+],
+[
+"Im Spektrum zeigen",
+"ui/DxClusterScreen.kt:87"
+],
+[
+"Ebene „DX-Spots“: Rufzeichen an der Frequenz",
+"ui/DxClusterScreen.kt:88"
+],
+[
+"Alle Betriebsarten",
+"ui/DxClusterScreen.kt:98"
+],
+[
+"Daten: DX Summit (dxsummit.fi, OH8X). Antippen stellt Frequenz und Modulation im Radio ein; auf Kurzwelle braucht es einen KW-fähigen Stick.",
+"ui/DxClusterScreen.kt:111"
+],
+[
+"Noch nicht abgerufen",
+"ui/DxClusterScreen.kt:119"
+],
+[
+"Wird abgerufen …",
+"ui/DxClusterScreen.kt:120"
+],
+[
+"{0} Spots der letzten Stunde, abgerufen {1}",
+"ui/DxClusterScreen.kt:121"
+],
+[
+"Abruf um {0} fehlgeschlagen ({1}); neuer Versuch später",
+"ui/DxClusterScreen.kt:122"
+],
+[
+"von {0}, vor {1} min",
+"ui/DxClusterScreen.kt:139"
+],
+[
+"DX-Cluster",
+"ui/ExtrasScreen.kt:59"
+],
+[
+"Neu in {0}:",
+"../../../../direct/java/app/pocketspectra/ui/UpdateDialog.kt:110"
+],
+[
+"Auch kopfüber drehen (180°)",
+"ui/SettingsSheet.kt:304"
+],
+[
+"Der Bildschirm dreht sich in alle vier Richtungen mit, z. B. wenn das Kabel des Sticks oben besser liegt. Die Sperre „Automatisch drehen“ von Android gilt weiter.",
+"ui/SettingsSheet.kt:305"
+],
+[
+"älteste %.1f Tage",
+"ui/SatelliteScreen.kt:335"
+],
+[
+"Abgeglichen. Die neuesten Bahndaten von {0} sind so alt; CelesTrak hat keine neueren.",
+"ui/SatelliteScreen.kt:348"
+],
+[
+"Auto-Recorder startet um {0}",
+"ui/AutoRecUpcoming.kt:25"
+],
+[
+"Das Programm „{0}“ beendet dann den laufenden Empfang. Überspringen lässt diesen einen Start aus; ein wiederholtes Programm bleibt geplant.",
+"ui/AutoRecUpcoming.kt:26"
+],
+[
+"OK",
+"ui/AutoRecUpcoming.kt:27"
+],
+[
+"Anleitung",
+"ui/ExtrasScreen.kt:60"
+],
+[
+"Erste Schritte",
+"ui/GuideScreen.kt:68"
+],
+[
+"RTL-SDR-Stick per USB-OTG ans Handy",
+"ui/GuideScreen.kt:69"
+],
+[
+"Den Stick über einen OTG-Adapter ans Handy stecken.",
+"ui/GuideScreen.kt:70"
+],
+[
+"Die Frage, ob Pocket Spectra den Stick benutzen darf, mit OK beantworten. Oben steht dann „Stick bereit“.",
+"ui/GuideScreen.kt:71"
+],
+[
+"Trennt das Handy den Stick nach einigen Minuten: die OTG-Abschaltung und die Akku-Optimierung für die App ausschalten.",
+"ui/GuideScreen.kt:72"
+],
+[
+"Der Empfang läuft im Hintergrund weiter. „Stopp“ in der Benachrichtigung beendet ihn.",
+"ui/GuideScreen.kt:73"
+],
+[
+"Kurzwelle unter 24 MHz geht mit dem V4 oder beim V3 mit „Direct Sampling“.",
+"ui/GuideScreen.kt:74"
+],
+[
+"Ein Stick an einem anderen Rechner (rtl_tcp)",
+"ui/GuideScreen.kt:75"
+],
+[
+"Einstellungen → Stick-Anschluss → „Netzwerk (rtl_tcp)“ wählen.",
+"ui/GuideScreen.kt:76"
+],
+[
+"„Server im Netzwerk suchen“ tippen oder IP-Adresse und Port eintragen.",
+"ui/GuideScreen.kt:77"
+],
+[
+"„Verbinden“ tippen. Alle Funktionen arbeiten dann wie mit dem Stick am Handy.",
+"ui/GuideScreen.kt:78"
+],
+[
+"rtl_tcp nur im eigenen Netz betreiben, nie offen ins Internet.",
+"ui/GuideScreen.kt:79"
+],
+[
+"Aufbau der App",
+"ui/GuideScreen.kt:80"
+],
+[
+"Analog, Digital, Favoriten und Extras",
+"ui/GuideScreen.kt:80"
+],
+[
+"Analog: der Empfänger für alle Bänder, mit Spektrum, Speicher und Scanner.",
+"ui/GuideScreen.kt:81"
+],
+[
+"Digital: alle Decoder nach Frequenz geordnet, z. B. DAB+, ADS-B, Pager und Satelliten.",
+"ui/GuideScreen.kt:82"
+],
+[
+"Der Stern legt einen Decoder oder ein Band unten als Favorit ab (höchstens drei).",
+"ui/GuideScreen.kt:83"
+],
+[
+"Extras: Bandplan, Antennen, Aufnahmen, Schnellwahl, Auto-Recorder, DX-Cluster und diese Anleitung.",
+"ui/GuideScreen.kt:84"
+],
+[
+"Radio hören",
+"ui/GuideScreen.kt:88"
+],
+[
+"Frequenz einstellen und starten",
+"ui/GuideScreen.kt:88"
+],
+[
+"▶ unter dem Spektrum startet, ■ stoppt.",
+"ui/GuideScreen.kt:89"
+],
+[
+"Auf die große Frequenz tippen und eintippen, einzelne Ziffern hoch- oder runterwischen oder mit ‹ › einen Schritt weiter.",
+"ui/GuideScreen.kt:90"
+],
+[
+"Im Spektrum auf ein Signal tippen oder seitlich ziehen; zwei Finger zoomen.",
+"ui/GuideScreen.kt:91"
+],
+[
+"Passt die Modulation nicht zum Band, schlägt die App die richtige vor.",
+"ui/GuideScreen.kt:92"
+],
+[
+"Die Rauschsperre (Squelch) hält den Ton stumm, bis ein Signal über der Schwelle liegt.",
+"ui/GuideScreen.kt:93"
+],
+[
+"Speicher und Scanner",
+"ui/GuideScreen.kt:94"
+],
+[
+"Kanäle merken und Bänder absuchen",
+"ui/GuideScreen.kt:94"
+],
+[
+"Das Lesezeichen neben der Modulation speichert Frequenz und Modulation.",
+"ui/GuideScreen.kt:95"
+],
+[
+"„Scanner“ sucht das Spektrum, den Speicher, ein Band oder einen freien Bereich ab.",
+"ui/GuideScreen.kt:96"
+],
+[
+"Bei einem Fund: Weiter, Halten, Sperren oder Stopp. Treffer lassen sich speichern.",
+"ui/GuideScreen.kt:97"
+],
+[
+"Bandplan, CB, PMR446 und DX-Spots einblenden",
+"ui/GuideScreen.kt:99"
+],
+[
+"Der Knopf mit den Lagen oben rechts im Spektrum blendet Ebenen ein.",
+"ui/GuideScreen.kt:100"
+],
+[
+"Zur Wahl stehen der Amateurfunk-Bandplan DL, CB, PMR446, Freenet, LPD, Seefunk und die DX-Spots.",
+"ui/GuideScreen.kt:101"
+],
+[
+"Die Auswahl gilt auch unter Einstellungen → „Ebenen im Spektrum“.",
+"ui/GuideScreen.kt:102"
+],
+[
+"Digitale Decoder",
+"ui/GuideScreen.kt:104"
+],
+[
+"Text, Bilder und Daten aus dem Äther",
+"ui/GuideScreen.kt:104"
+],
+[
+"Unter Digital den Bereich wählen (z. B. VHF) und dann den Decoder.",
+"ui/GuideScreen.kt:105"
+],
+[
+"Frequenz antippen, wo sie frei wählbar ist; sonst ist sie fest.",
+"ui/GuideScreen.kt:106"
+],
+[
+"SSTV- und Faxbilder werden mit Frequenz und Zeit gespeichert.",
+"ui/GuideScreen.kt:107"
+],
+[
+"Viele Decoder brauchen ein sauberes Signal: SNR oben grün (ab 15 dB) ist ideal.",
+"ui/GuideScreen.kt:108"
+],
+[
+"Flugzeuge (ADS-B)",
+"ui/GuideScreen.kt:109"
+],
+[
+"Flugzeuge auf der Karte",
+"ui/GuideScreen.kt:109"
+],
+[
+"Unter Digital „ADS-B“ starten; die Flugzeuge erscheinen auf der Karte.",
+"ui/GuideScreen.kt:110"
+],
+[
+"Ein Flugzeug antippen zeigt Rufzeichen, Höhe, Kurs und Geschwindigkeit.",
+"ui/GuideScreen.kt:111"
+],
+[
+"Eine kurze Antenne (etwa 7 cm pro Element) möglichst hoch und frei aufstellen.",
+"ui/GuideScreen.kt:112"
+],
+[
+"Überflüge, Bilder und Doppler",
+"ui/GuideScreen.kt:114"
+],
+[
+"Den Standort setzen; die App berechnet die nächsten Überflüge.",
+"ui/GuideScreen.kt:115"
+],
+[
+"„Jetzt empfangen“ startet einen laufenden Überflug, die Frequenz folgt dem Doppler.",
+"ui/GuideScreen.kt:116"
+],
+[
+"Ein künftiger Überflug lässt sich im Auto-Recorder planen.",
+"ui/GuideScreen.kt:117"
+],
+[
+"„Abgleichen“ bei den Bahndaten holt aktuelle Daten (Internet nötig).",
+"ui/GuideScreen.kt:118"
+],
+[
+"Programme, die zu einer Zeit von selbst starten",
+"ui/GuideScreen.kt:122"
+],
+[
+"Ein Programm besteht aus Schritten: Analog, ein Decoder oder ein Satellit, je für einige Minuten.",
+"ui/GuideScreen.kt:123"
+],
+[
+"Start von Hand, zu einer Uhrzeit (auch täglich) oder bei einem Überflug.",
+"ui/GuideScreen.kt:124"
+],
+[
+"Eine Minute vor dem Start fragt die App, wenn du gerade etwas empfängst: „Überspringen“ lässt diesen einen Start aus.",
+"ui/GuideScreen.kt:125"
+],
+[
+"Am Ende steht ein Bericht mit allem, was empfangen wurde, Bilder eingeschlossen.",
+"ui/GuideScreen.kt:126"
+],
+[
+"Geplante Programme bleiben auch nach einem Update oder Neustart geplant.",
+"ui/GuideScreen.kt:127"
+],
+[
+"Ton und Rohsignal aufnehmen und abspielen",
+"ui/GuideScreen.kt:128"
+],
+[
+"Der rote Punkt nimmt den Ton als WAV auf; das Rohsignal nimmt alles vom Stick auf.",
+"ui/GuideScreen.kt:129"
+],
+[
+"▶ spielt ein Rohsignal ab, als wäre der Stick angeschlossen.",
+"ui/GuideScreen.kt:130"
+],
+[
+"Teilen schickt die Datei an andere Apps.",
+"ui/GuideScreen.kt:131"
+],
+[
+"Rohsignale sind groß: das Radio braucht etwa 230 MB pro Minute.",
+"ui/GuideScreen.kt:132"
+],
+[
+"Antennenrechner",
+"ui/GuideScreen.kt:133"
+],
+[
+"Die richtige Länge für jede Frequenz",
+"ui/GuideScreen.kt:133"
+],
+[
+"Frequenz eingeben oder aus der Schnellwahl wählen.",
+"ui/GuideScreen.kt:134"
+],
+[
+"Die App rechnet Dipol, Groundplane, 5/8 λ, V-Dipol, J-Pole und Koax-Viertelwelle.",
+"ui/GuideScreen.kt:135"
+],
+[
+"Lieber etwas länger zuschneiden und dann kürzen.",
+"ui/GuideScreen.kt:136"
+],
+[
+"Wer gerade wo gehört wird",
+"ui/GuideScreen.kt:138"
+],
+[
+"„Spots abrufen“ einschalten; die App holt die Spots alle 2 Minuten.",
+"ui/GuideScreen.kt:139"
+],
+[
+"Ein Spot antippen stellt seine Frequenz im Radio ein.",
+"ui/GuideScreen.kt:140"
+],
+[
+"Die App liest nur; sie sendet nichts an den Cluster.",
+"ui/GuideScreen.kt:141"
+],
+[
+"Wichtige Einstellungen",
+"ui/GuideScreen.kt:145"
+],
+[
+"Gain, Frequenzkorrektur, Darstellung",
+"ui/GuideScreen.kt:145"
+],
+[
+"Verstärkung „Automatisch“ ist für den Anfang richtig; bei starken Sendern in der Nähe einen kleineren Wert wählen.",
+"ui/GuideScreen.kt:146"
+],
+[
+"Liegen Sender neben der Anzeige: kurz UKW mit RDS oder DAB+ hören, die App kalibriert sich selbst.",
+"ui/GuideScreen.kt:147"
+],
+[
+"Darstellung: Stil, hell oder dunkel und „Auch kopfüber drehen (180°)“.",
+"ui/GuideScreen.kt:148"
+],
+[
+"Probleme und Lösungen",
+"ui/GuideScreen.kt:150"
+],
+[
+"Kein Stick, nur Rauschen, verzerrt",
+"ui/GuideScreen.kt:150"
+],
+[
+"„Kein Stick“: OTG einschalten, anderen Adapter probieren, „Erneut suchen“ tippen.",
+"ui/GuideScreen.kt:151"
+],
+[
+"Nur Rauschen: Antenne auf die Frequenz abstimmen, ans Fenster oder nach draußen gehen.",
+"ui/GuideScreen.kt:152"
+],
+[
+"UKW verzerrt, viele Geistersignale: die Verstärkung verringern.",
+"ui/GuideScreen.kt:153"
+],
+[
+"Die App stürzt ab: Einstellungen → „Fehlerbericht teilen“.",
+"ui/GuideScreen.kt:154"
+],
+[
+"Was du hören und weitergeben darfst",
+"ui/GuideScreen.kt:156"
+],
+[
+"Viele Länder verbieten, Aussendungen abzuhören, die nicht für dich bestimmt sind.",
+"ui/GuideScreen.kt:157"
+],
+[
+"Auch wo der Empfang erlaubt ist, darfst du den Inhalt oft weder verwenden noch weitergeben.",
+"ui/GuideScreen.kt:158"
+],
+[
+"Mehr dazu in den Einstellungen unter „Über“.",
+"ui/GuideScreen.kt:159"
+],
+[
+"Kurz erklärt: Thema antippen zum Aufklappen.",
+"ui/GuideScreen.kt:183"
+],
+[
+"Thema suchen",
+"ui/GuideScreen.kt:188"
+],
+[
+"Suche leeren",
+"ui/GuideScreen.kt:191"
+],
+[
+"Nichts gefunden.",
+"ui/GuideScreen.kt:197"
+],
+[
+"„{0}“ beendet den laufenden Empfang.",
+"AutoRecAlarm.kt:81"
+],
+[
 "DECT · {0} Slots belegt",
-"sdr/Radio.kt:1835"
+"sdr/Radio.kt:1880"
 ],
 [
 "DECT-Belegung",
@@ -7393,10 +8649,6 @@
 ],
 [
 "Belegte Slots je Rahmen",
-"ui/DectScreen.kt:91"
-],
-[
-"{0} von {1}",
 "ui/DectScreen.kt:91"
 ],
 [

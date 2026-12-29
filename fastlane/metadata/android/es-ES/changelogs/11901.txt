@@ -1,0 +1,2 @@
+• Linux: el motor vuelve a compilarse (error de 1.19.0). Android, .deb y el paquete de Arch vuelven a tener la misma versión.
+• Incluye todo lo de 1.19.0: Digital y Analógico ordenados por frecuencia, con vista general.

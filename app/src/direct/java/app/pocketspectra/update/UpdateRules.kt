@@ -12,7 +12,14 @@ import java.security.MessageDigest
 class UpdateException(message: String) : Exception(message)
 
 /** A release announced in version.json. Every field is required. */
-data class Release(val versionCode: Long, val versionName: String, val commit: String, val sha256: String, val size: Long, val url: String)
+data class Release(
+    val versionCode: Long, val versionName: String, val commit: String, val sha256: String, val size: Long, val url: String,
+    /** What is new, per language ("de", "en", ...): optional, plain text, short. */
+    val notes: Map<String, String> = emptyMap(),
+) {
+    /** The notes in [lang], else English, else German; null when there are none. */
+    fun notesFor(lang: String): String? = notes[lang] ?: notes["en"] ?: notes["de"]
+}
 
 /**
  * What identifies an APK: package, version and signing certificates (SHA-256 of each, hex).
@@ -35,6 +42,8 @@ fun interface Fetcher { fun get(url: URL): Fetched }
 object UpdateRules {
     const val MAX_BYTES = 100L * 1024 * 1024
     private const val MAX_JSON = 64 * 1024
+    /** Longest note shown per language (the store changelogs allow 500). */
+    const val MAX_NOTES = 600
     private const val MAX_REDIRECTS = 5
     /** GitHub's own hosts: the branch, its raw files and the CDN hosts GitHub redirects to. */
     val HOSTS = setOf("github.com", "raw.githubusercontent.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com")
@@ -48,7 +57,13 @@ object UpdateRules {
         val j = runCatching { JSONObject(json) }.getOrElse { throw UpdateException("version.json unreadable") }
         fun str(k: String) = j.optString(k, "").takeIf { j.has(k) && it.isNotEmpty() } ?: throw UpdateException("version.json: $k missing")
         fun num(k: String) = (j.opt(k) as? Number)?.toLong()?.takeIf { it > 0 } ?: throw UpdateException("version.json: $k missing")
-        val r = Release(num("versionCode"), str("versionName"), str("commit"), str("sha256").lowercase(), num("size"), str("url"))
+        // the notes are optional: a version.json without them (or with a bad entry) still works
+        val notes = j.optJSONObject("notes")?.let { o ->
+            o.keys().asSequence().filter { Regex("[a-z]{2}").matches(it) }
+                .mapNotNull { k -> o.optString(k, "").trim().takeIf { it.isNotEmpty() }?.let { k to it.take(MAX_NOTES) } }
+                .toMap()
+        } ?: emptyMap()
+        val r = Release(num("versionCode"), str("versionName"), str("commit"), str("sha256").lowercase(), num("size"), str("url"), notes)
         if (!Regex("[0-9A-Za-z.+-]{1,32}").matches(r.versionName)) throw UpdateException("version.json: versionName malformed")
         if (!Regex("[0-9a-f]{7,40}").matches(r.commit)) throw UpdateException("version.json: commit malformed")
         if (!Regex("[0-9a-f]{64}").matches(r.sha256)) throw UpdateException("version.json: sha256 malformed")

@@ -2,6 +2,12 @@
 package app.pocketspectra.ui
 
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
+import app.pocketspectra.i18n.N
+import app.pocketspectra.data.formatMhz
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 
 import app.pocketspectra.data.countOf
 
@@ -64,7 +70,9 @@ import app.pocketspectra.sat.Observer
 import app.pocketspectra.sat.Pass
 import app.pocketspectra.sat.SATELLITES
 import app.pocketspectra.sat.SatInfo
-import app.pocketspectra.sat.SatMode
+import app.pocketspectra.sat.SatDecoder
+import app.pocketspectra.sat.SatLink
+import app.pocketspectra.sat.DEFAULT_CHOSEN_SATELLITES
 import app.pocketspectra.sat.Sgp4
 import app.pocketspectra.sat.compass
 import app.pocketspectra.sat.findPasses
@@ -86,11 +94,14 @@ import kotlinx.coroutines.withContext
 private data class SatPass(val sat: SatInfo, val pass: Pass)
 
 /** Starts reception of [sat]; with a pass the receiver stops by itself after it. */
-private fun startReception(sat: SatInfo, pass: Pass?, northbound: Boolean = false) {
-    when (sat.mode) {
-        SatMode.FM -> Radio.setSstv(sat.freqHz, Demod.NFM)
-        SatMode.APT -> Radio.startWx(sat.freqHz, sat.name, northbound, pass?.let { it.los + 60_000 })
-        SatMode.LRPT -> Radio.startLrpt(sat.freqHz, sat.name, pass?.let { it.los + 30_000 })
+private fun startReception(sat: SatInfo, pass: Pass?, northbound: Boolean = false, link: SatLink = sat.main) {
+    val dec = Radio.satDecoder(sat, link)
+    val fn = Radio.startSatellite(sat, link, until = pass?.let { it.los + if (dec == SatDecoder.APT) 60_000 else 30_000 }, northbound = northbound)
+    // the pictures and packets show on their decoder's screen (with the satellite and its Doppler
+    // above); the weather pictures here, the voice in the radio
+    when {
+        fn == app.pocketspectra.sdr.Function.SSTV && dec == SatDecoder.SSTV -> DigitalNav.select("SSTV")
+        fn == app.pocketspectra.sdr.Function.APRS -> DigitalNav.select("APRS")
     }
 }
 
@@ -123,7 +134,12 @@ fun SatelliteScreen() {
     val lrpt by Radio.lrpt.status.collectAsState()
     var lrptRate by remember { mutableIntStateOf(Radio.prefs.lrptRate) }
     var wxShow by remember { mutableStateOf<app.pocketspectra.sdr.WxImage?>(null) }
-    var manualSat by remember { mutableIntStateOf(SATELLITES.first { it.active }.catalog) }
+    var chosenSats by remember { mutableStateOf(Radio.prefs.satChosen ?: DEFAULT_CHOSEN_SATELLITES) }
+    var picker by remember { mutableStateOf(false) }
+    var doppler by remember { mutableStateOf(Radio.prefs.satDoppler) }
+    val track by Radio.satTrack.collectAsState()
+    val shown = SATELLITES.filter { it.catalog in chosenSats && (showInactive || it.active) }
+    var manualSat by remember { mutableIntStateOf(shown.firstOrNull()?.catalog ?: SATELLITES.first { it.active }.catalog) }
     val receiving = fn == app.pocketspectra.sdr.Function.WXSAT || fn == app.pocketspectra.sdr.Function.LRPT
     val wavPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -144,12 +160,12 @@ fun SatelliteScreen() {
     }
     // recompute passes when inputs change (and every 10 minutes)
     val tick = now / 600_000
-    LaunchedEffect(tles, location, showInactive, minEl, tick) {
+    LaunchedEffect(tles, location, showInactive, minEl, tick, chosenSats) {
         val loc = location ?: return@LaunchedEffect
         val obs = Observer(loc.first, loc.second)
         passes = withContext(Dispatchers.Default) {
             val start = System.currentTimeMillis() - 20 * 60_000L  // include a pass in progress
-            SATELLITES.filter { showInactive || it.active }.flatMap { s ->
+            SATELLITES.filter { it.catalog in chosenSats && (showInactive || it.active) }.flatMap { s ->
                 val tle = tles[s.catalog] ?: return@flatMap emptyList()
                 findPasses(tle, obs, start, hours = 36, minElevation = minEl.toDouble()).map { SatPass(s, it) }
             }.filter { it.pass.los > System.currentTimeMillis() }.sortedBy { it.pass.aos }
@@ -159,17 +175,38 @@ fun SatelliteScreen() {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Text(
-                tr("Wann welcher Satellit über dir ist. 137 MHz, am besten V-Dipol oder QFH im Freien."),
+                tr("Wann welcher Satellit über dir ist. Wetterbilder auf 137 MHz, Amateurfunk auf 145 und 435 MHz; am besten eine Antenne für den Himmel (V-Dipol, QFH, Turnstile) im Freien."),
                 color = TextDim,
                 fontSize = Type.Label,
             )
+        }
+        // ---- the satellite being followed: its Doppler shift
+        track?.let { t ->
+            item {
+                Surface(color = Selected, border = selectedBorder(true), shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(tr("{0} · {1}", t.name, t.decoder.label), fontWeight = FontWeight.Bold)
+                            Text(
+                                String.format(app.pocketspectra.i18n.I18n.locale, tr("%s, Doppler %+.1f kHz nachgeführt"), formatFreq(t.freqHz), t.dopplerHz / 1000.0) +
+                                    (t.until?.let { tr(" · Stopp {0}", timeFmt.format(Date(it))) } ?: ""),
+                                color = TextDim, fontSize = Type.Caption,
+                            )
+                        }
+                        TextButton(onClick = { Radio.stop() }) { Text(tr("Stopp"), color = Bad) }
+                    }
+                }
+            }
         }
         // ---- manual start: any satellite, now
         if (!receiving) {
             item {
                 Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
-                        Text(tr("Empfang starten"), fontWeight = FontWeight.Bold, fontSize = Type.Title)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(tr("Empfang starten"), fontWeight = FontWeight.Bold, fontSize = Type.Title, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { picker = true }) { Text(tr("Satelliten wählen ({0})", chosenSats.size)) }
+                        }
                         Text(
                             tr("Satellit wählen und sofort empfangen (Stopp von Hand). Beim Überflug startet und stoppt der Knopf selbst."),
                             color = TextDim, fontSize = Type.Caption,
@@ -178,11 +215,11 @@ fun SatelliteScreen() {
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.padding(vertical = 6.dp),
                         ) {
-                            SATELLITES.filter { showInactive || it.active }.forEach { sat ->
+                            shown.forEach { sat ->
                                 FilterChip(
                                     selected = manualSat == sat.catalog,
                                     onClick = { manualSat = sat.catalog },
-                                    label = { Text("${sat.name} · ${sat.mode.label}", maxLines = 1, softWrap = false) },
+                                    label = { Text("${sat.name} · ${Radio.satDecoder(sat, sat.main).label}", maxLines = 1, softWrap = false) },
                                 )
                             }
                         }
@@ -195,10 +232,17 @@ fun SatelliteScreen() {
                         )
                         if (chosen != null) {
                             Text(
-                                String.format(app.pocketspectra.i18n.I18n.locale, "%.4f MHz · %s", chosen.freqHz / 1e6, chosen.mode.description) +
+                                String.format(app.pocketspectra.i18n.I18n.locale, "%.4f MHz · %s", chosen.freqHz / 1e6, Radio.satDecoder(chosen, chosen.main).description) +
                                     if (running != null) tr(" · Überflug läuft gerade") else tr(" · gerade kein Überflug, Empfang nur bei Sicht zum Satelliten"),
                                 color = if (running != null) Good else TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 4.dp),
                             )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                            Text(
+                                tr("Doppler nachführen: die Frequenz folgt dem Satelliten (braucht Standort und Bahndaten)"),
+                                color = TextDim, fontSize = Type.Caption, modifier = Modifier.weight(1f),
+                            )
+                            androidx.compose.material3.Switch(checked = doppler, onCheckedChange = { doppler = it; Radio.prefs.satDoppler = it })
                         }
                     }
                 }
@@ -280,17 +324,20 @@ fun SatelliteScreen() {
         // ---- orbital elements
         item {
             val age = Radio.satellites.ageDays(now)
+            // just synced: an old set is CelesTrak's newest (some satellites get new elements only
+            // every few days), not a failed download
+            val fresh = lastSync > 0 && now - lastSync < 12 * 3_600_000L
             Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(tr("Bahndaten"), color = TextDim, fontSize = Type.Hint)
                         Text(
-                            String.format(app.pocketspectra.i18n.I18n.locale, tr("%.1f Tage alt"), age) +
+                            String.format(app.pocketspectra.i18n.I18n.locale, tr("älteste %.1f Tage"), age) +
                                 if (lastSync > 0) tr(" · Abgleich ") + localFmt("ddMMHHmm").format(Date(lastSync)) else tr(" · eingebaut"),
                             fontWeight = FontWeight.SemiBold,
                             color = when {
                                 age > 14 -> Bad
-                                age > 5 -> Warn
+                                age > 5 && !fresh -> Warn
                                 else -> Good
                             },
                         )
@@ -298,6 +345,7 @@ fun SatelliteScreen() {
                             when {
                                 syncing -> tr("wird abgeglichen …")
                                 !online -> tr("Offline: gespeicherte Bahndaten, Zeiten werden mit dem Alter ungenauer")
+                                age > 5 && fresh -> tr("Abgeglichen. Die neuesten Bahndaten von {0} sind so alt; CelesTrak hat keine neueren.", Radio.satellites.oldest(now)?.name?.trim() ?: "?")
                                 age > 5 -> tr("Bitte abgleichen, Vorhersage wird ungenau")
                                 else -> tr("Vorhersage genau (± wenige Sekunden)")
                             },
@@ -426,6 +474,10 @@ fun SatelliteScreen() {
         )
     }
     detail?.let { sp -> PassDetailDialog(sp, location!!, tles[sp.sat.catalog]!!, passStartable(sp.pass, now, receiving)) { detail = null } }
+    if (picker) SatPickerDialog(chosenSats, tles.keys, onDismiss = { picker = false }) {
+        chosenSats = it
+        Radio.prefs.satChosen = it
+    }
 }
 
 // per use, in the date order of the language (the language may change while the app runs)
@@ -457,7 +509,8 @@ private fun PassCard(sp: SatPass, now: Long, receiving: Boolean, onClick: () -> 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(sp.sat.name, fontWeight = FontWeight.Bold, fontSize = Type.Title)
                     Text("  ", fontSize = Type.Tiny)
-                    Badge(sp.sat.mode.label, if (sp.sat.mode == SatMode.FM) Accent else Warn)
+                    val dec = Radio.satDecoder(sp.sat, sp.sat.main)
+                    Badge(dec.label, if (sp.sat.weather) Warn else Accent)
                 }
                 Text(
                     "${dayFmt.format(Date(p.aos))} ${timeFmt.format(Date(p.aos))}–${timeFmt.format(Date(p.los))} · " +
@@ -496,9 +549,11 @@ internal fun skyPlotRadius(w: Float, h: Float, labelW: Float, labelH: Float, gap
     min(w / 2f - labelW, h / 2f - labelH) - 2 * gap
 
 /**
- * Sky track of a pass (polar plot, green = rise, red = set) and, if it is [startable] (as on its
- * card), the button to receive it; setting the frequency of an FM satellite is always offered.
+ * Sky track of a pass (polar plot, green = rise, red = set), the satellite's downlinks and the
+ * decoder (the one a downlink is meant for, or another the user takes, kept per downlink);
+ * "Planen" hands the pass to the auto-recorder, "Jetzt empfangen" starts it if [startable].
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun PassDetailDialog(sp: SatPass, loc: Pair<Double, Double>, tle: app.pocketspectra.sat.Tle, startable: Boolean, onDismiss: () -> Unit) {
     val obs = Observer(loc.first, loc.second)
@@ -508,12 +563,16 @@ private fun PassDetailDialog(sp: SatPass, loc: Pair<Double, Double>, tle: app.po
     val tca = lookAngle(sgp, obs, sp.pass.tca)
     val los = lookAngle(sgp, obs, sp.pass.los)
     val measurer = rememberTextMeasurer()
+    val ctx = LocalContext.current
+    var link by remember(sp) { mutableStateOf(sp.sat.main) }
+    // the decoder: the one the user chose for this downlink, or the one it is meant for
+    var decoder by remember(sp, link) { mutableStateOf(Radio.satDecoder(sp.sat, link)) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Surface1,
-        title = { Text("${sp.sat.name} · ${formatFreq(sp.sat.freqHz)}") },
+        title = { Text("${sp.sat.name} · ${formatFreq(link.freqHz)}") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 // polar sky plot: centre = zenith, edge = horizon, north up
                 Canvas(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(Corner.M)).background(Bg)) {
                     // sizes in dp and from the measured labels: in pixels the letters were cut off on dense screens
@@ -543,37 +602,111 @@ private fun PassDetailDialog(sp: SatPass, loc: Pair<Double, Double>, tle: app.po
                 }
                 Text(
                     tr("Aufgang {0} im {1} ({2}°)\nHöchster Punkt {3}: {4}° im {5}\nUntergang {6} im {7} ({8}°)\n", timeFmt.format(Date(sp.pass.aos)), compass(aos.azimuth), aos.azimuth.toInt(), timeFmt.format(Date(sp.pass.tca)), tca.elevation.toInt(), compass(tca.azimuth), timeFmt.format(Date(sp.pass.los)), compass(sp.pass.losAzimuth), sp.pass.losAzimuth.toInt()) +
-                        String.format(app.pocketspectra.i18n.I18n.locale, tr("Doppler: %+.1f kHz beim Aufgang, %+.1f kHz beim Untergang"), aos.doppler(sp.sat.freqHz) / 1000, los.doppler(sp.sat.freqHz) / 1000),
+                        String.format(app.pocketspectra.i18n.I18n.locale, tr("Doppler: %+.1f kHz beim Aufgang, %+.1f kHz beim Untergang"), aos.doppler(link.freqHz) / 1000, los.doppler(link.freqHz) / 1000),
                     fontSize = Type.Label,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                Text("${sp.sat.mode.label}: ${sp.sat.mode.description}" + if (sp.sat.note.isNotEmpty()) " · ${sp.sat.note}" else "", color = TextDim, fontSize = Type.Caption, modifier = Modifier.padding(top = 4.dp))
+                if (sp.sat.note.isNotEmpty()) Text(sp.sat.note, color = TextDim, fontSize = Type.Caption, modifier = Modifier.padding(top = 4.dp))
+                // the downlinks: frequency and what it sends
+                if (sp.sat.links.size > 1) {
+                    Text(tr("Sender||Satellit"), color = TextDim, fontSize = Type.Caption, modifier = Modifier.padding(top = 8.dp))
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        sp.sat.links.forEach { l ->
+                            FilterChip(
+                                selected = l == link, onClick = { link = l },
+                                label = { Text(listOf(formatMhz(l.freqHz, 3), l.decoder.label).joinToString(" · "), maxLines = 1, softWrap = false) },
+                            )
+                        }
+                    }
+                }
+                if (link.note.isNotEmpty()) Text(link.note, color = TextDim, fontSize = Type.Hint)
+                // the decoder: the one the downlink is meant for, or another the user takes
+                Text(tr("Decoder"), color = TextDim, fontSize = Type.Caption, modifier = Modifier.padding(top = 8.dp))
+                val choices = (listOf(link.decoder) + SatDecoder.CHOOSABLE).distinct()
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    choices.forEach { d ->
+                        FilterChip(
+                            selected = d == decoder,
+                            onClick = {
+                                decoder = d
+                                Radio.prefs.setSatDecoder(sp.sat.catalog, link.freqHz, d.name.takeIf { d != link.decoder })
+                            },
+                            label = { Text(d.label + if (d == link.decoder) " ✓" else "", maxLines = 1, softWrap = false) },
+                        )
+                    }
+                }
+                Text(decoder.description, color = TextDim, fontSize = Type.Hint)
             }
         },
         confirmButton = {
-            if (startable || sp.sat.mode == SatMode.FM) TextButton(onClick = {
-                when (sp.sat.mode) {
-                    SatMode.FM -> Radio.setSstv(sp.sat.freqHz, Demod.NFM)
-                    // northbound passes rise in the south; their pictures are rotated by 180°
-                    SatMode.APT -> Radio.startWx(sp.sat.freqHz, sp.sat.name, aos.azimuth in 90.0..270.0, sp.pass.los + 60_000)
-                    SatMode.LRPT -> Radio.startLrpt(sp.sat.freqHz, sp.sat.name, sp.pass.los + 30_000)
-                }
-                onDismiss()
-            }) {
-                Text(
-                    when (sp.sat.mode) {
-                        SatMode.FM -> tr("Für SSTV einstellen")
-                        SatMode.APT -> tr("APT empfangen")
-                        SatMode.LRPT -> tr("LRPT empfangen")
-                    },
-                )
+            Row {
+                // plan: the auto-recorder starts it at the pass and stops after it, also with the app closed
+                TextButton(onClick = {
+                    val msg = app.pocketspectra.sdr.AutoRecorder.planPass(sp.sat, link, decoder, sp.pass)
+                    android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_LONG).show()
+                    onDismiss()
+                }) { Text(tr("Planen")) }
+                if (startable) TextButton(onClick = {
+                    startReception(sp.sat, sp.pass, aos.azimuth in 90.0..270.0, link)
+                    onDismiss()
+                }) { Text(tr("Jetzt empfangen")) }
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Schließen")) } },
     )
 }
 
-/** Full-screen picture with channel choice (A/B/both, APT pictures only), rotation and sharing. */
+/**
+ * Which satellites the pass list shows: the app's own and the amateur satellites of the
+ * catalogue, with a search by name and the kind of downlink.
+ */
+@Composable
+private fun SatPickerDialog(chosen: Set<Int>, withElements: Set<Int>, onDismiss: () -> Unit, onChange: (Set<Int>) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf<SatDecoder?>(null) }
+    var sel by remember { mutableStateOf(chosen) }
+    val all = SATELLITES.filter { it.catalog in withElements }
+    val list = all.filter { s ->
+        (query.isBlank() || s.name.contains(query.trim(), ignoreCase = true)) && (kind == null || s.links.any { it.decoder == kind })
+    }
+    AlertDialog(
+        onDismissRequest = { onChange(sel); onDismiss() },
+        containerColor = Surface1,
+        title = { Text(tr("Satelliten wählen")) },
+        text = {
+            Column {
+                androidx.compose.material3.OutlinedTextField(
+                    value = query, onValueChange = { query = it }, singleLine = true,
+                    label = { Text(tr("Suchen")) }, modifier = Modifier.fillMaxWidth(),
+                )
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = kind == null, onClick = { kind = null }, label = { Text(tr("Alle"), maxLines = 1, softWrap = false) })
+                    SatDecoder.entries.filter { d -> all.any { s -> s.links.any { it.decoder == d } } }.forEach { d ->
+                        FilterChip(selected = kind == d, onClick = { kind = d }, label = { Text(d.label, maxLines = 1, softWrap = false) })
+                    }
+                }
+                Text(trCount(sel.size, N("{0} gewählt||Einzahl"), N("{0} gewählt"), sel.size), color = TextDim, fontSize = Type.Hint)
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    items(list, key = { it.catalog }) { s ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { sel = if (s.catalog in sel) sel - s.catalog else sel + s.catalog }.padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.Checkbox(checked = s.catalog in sel, onCheckedChange = null)
+                            Column(Modifier.padding(start = 8.dp)) {
+                                Text(s.name + if (!s.active) " · " + s.note else "", fontWeight = FontWeight.SemiBold, fontSize = Type.Body, color = if (s.active) androidx.compose.ui.graphics.Color.Unspecified else TextDim)
+                                Text(s.links.joinToString(" · ") { formatMhz(it.freqHz, 3) + " " + it.decoder.label }, color = TextDim, fontSize = Type.Hint)
+                            }
+                        }
+                    }
+                }
+                Text(tr("Amateurfunk-Satelliten: SatNOGS (CC BY-SA 4.0), nur Sender, die kürzlich gehört wurden"), color = TextDim, fontSize = Type.Hint, modifier = Modifier.padding(top = 4.dp))
+            }
+        },
+        confirmButton = { TextButton(onClick = { onChange(sel); onDismiss() }) { Text("OK") } },
+    )
+}
+
 @Composable
 private fun WxImageDialog(img: app.pocketspectra.sdr.WxImage, onDismiss: () -> Unit) {
     val ctx = LocalContext.current

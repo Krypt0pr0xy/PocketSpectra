@@ -172,6 +172,7 @@ void TetraDecoder::reset() {
     now_ = -1;
     cand_ = last_ = SyncSeen();
     qAvg_ = 0;
+    evmPow_ = -1;
     std::lock_guard<std::mutex> l(mtx_);
     cell_ = Cell();
     st_ = Stats();
@@ -216,6 +217,83 @@ float TetraDecoder::trainCorr(long long start, const uint8_t* seq, int bitFrom, 
     }
     if (rot) *rot = std::abs(sum) > 0 ? sum / std::abs(sum) : cf(1, 0);
     return norm > 0 ? std::abs(sum) / norm : 0.f;
+}
+
+TetraDecoder::cf TetraDecoder::atFrac(double t) const {
+    // Catmull-Rom between the samples around t (4 samples per symbol: the error stays far below 1 %)
+    const long long i = (long long)std::floor(t);
+    const float mu = (float)(t - (double)i);
+    const cf p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+    return p1 + 0.5f * mu * ((p2 - p0) + mu * ((2.f * p0 - 5.f * p1 + 4.f * p2 - p3) + mu * (3.f * (p1 - p2) + p3 - p0)));
+}
+
+// Squared RMS error vector magnitude of the burst at b0 sampled tau samples later. The carrier's
+// turn per symbol is taken from the symbols themselves (each step is an odd multiple of pi/4, its
+// 4th power leaves -1 turned by 4 times the carrier's step), the absolute phase per block of kEvmBlock symbols
+// (from the 8th power of the symbols, which maps all eight pi/4-DQPSK points to one), and so is
+// which of the two alternating QPSK grids the even symbols are on; each symbol is measured against
+// the nearest point of its grid, the vectors scaled to the burst's RMS amplitude.
+float TetraDecoder::evmAt(long long b0, float tau) const {
+    constexpr int kEvmBlock = 15;  // 17 blocks per burst
+    cf s[kSlotSyms];
+    float pow = 0;
+    cf d4(0, 0);
+    for (int j = 0; j < kSlotSyms; j++) {
+        s[j] = atFrac((double)b0 + (double)kSps * j + tau);
+        pow += std::norm(s[j]);
+        if (j) {
+            cf d = s[j] * std::conj(s[j - 1]);
+            const float a = std::abs(d);
+            if (a > 0) { d /= a; d *= d; d4 -= d * d; }
+        }
+    }
+    const float w = std::arg(d4) / 4;
+    for (int j = 0; j < kSlotSyms; j++) s[j] *= std::polar(1.f, -w * (float)j);
+    const float r = std::sqrt(pow / kSlotSyms);
+    if (!(r > 0)) return 1.f;
+    float err = 0;
+    for (int b = 0; b < kSlotSyms; b += kEvmBlock) {
+        const int e = std::min(kSlotSyms, b + kEvmBlock);
+        cf s8(0, 0);
+        for (int j = b; j < e; j++) {
+            const float a = std::abs(s[j]);
+            if (!(a > 0)) continue;
+            cf u = s[j] / a;
+            u *= u; u *= u; u *= u;
+            s8 += u;
+        }
+        const float th = std::arg(s8) / 8;
+        const cf r0 = std::polar(1.f / r, -th), r1 = std::polar(1.f / r, -th - kPi / 4);
+        float bestH = 1e30f;
+        for (int h = 0; h < 2; h++) {
+            float sum = 0;
+            for (int j = b; j < e; j++) {
+                const cf v = s[j] * (((j + h) & 1) ? r1 : r0);
+                const cf ideal = std::fabs(v.real()) >= std::fabs(v.imag()) ? cf(v.real() >= 0 ? 1.f : -1.f, 0) : cf(0, v.imag() >= 0 ? 1.f : -1.f);
+                sum += std::norm(v - ideal);
+            }
+            bestH = std::min(bestH, sum);
+        }
+        err += bestH;
+    }
+    return err / kSlotSyms;
+}
+
+// Modulation quality of a burst as a measuring receiver takes it: sampling instant, carrier
+// frequency and phase fitted, then the error vectors. Noise, interference and the stick's own
+// errors all add to it. The instant is searched to 1/16 sample (1/64 symbol: an error of that
+// size alone gives about 1 %) around the burst's timing from its training sequence.
+float TetraDecoder::evm2(long long b0) const {
+    float tau = 0, best = evmAt(b0, 0.f);
+    for (float step : {0.25f, 0.125f, 0.0625f}) {
+        const float t0 = tau;
+        for (float t : {t0 - 2 * step, t0 - step, t0 + step, t0 + 2 * step}) {
+            if (t < -0.75f || t > 0.75f) continue;
+            const float e = evmAt(b0, t);
+            if (e < best) { best = e; tau = t; }
+        }
+    }
+    return best;
 }
 
 bool TetraDecoder::search() {
@@ -269,8 +347,14 @@ void TetraDecoder::burst() {
     burst_ = b0 + (long long)kSps * kSlotSyms;
     if (slotTn_) slotTn_ = slotTn_ % 4 + 1;
     if (now_ >= 0) now_ = (now_ + 1) % kHyper;
+    const bool due = cell().valid && bschSlot();  // a SYNC of the shown cell belongs here
     if (!type) {
         run_ = 0;
+        {
+            std::lock_guard<std::mutex> l(mtx_);
+            if (st_.locked) st_.burstSlots++;
+            if (due) st_.syncDue++;
+        }
         if (++misses_ > 12) {
             burst_ = -1;
             scan_ = b0;
@@ -300,13 +384,15 @@ void TetraDecoder::burst() {
         soft[2 * j] = -z[j].real() / mag;
     }
     const float ferr = std::arg(rot) / (2 * kPi) * kSymRate;
-    bool sync = false, sysinfo = false;
-    int crcBad = 0, bnch = 0, dropped = 0;
+    const float e2 = evm2(b0);
+    evmPow_ = evmPow_ < 0 ? e2 : evmPow_ + 0.1f * (e2 - evmPow_);
+    bool sync = false, sysinfo = false, hit = false;
+    int bschBad = 0, bnchBad = 0, bnch = 0, dropped = 0;
     std::vector<uint8_t> t1;
     Cell c = cell();
     if (type == 1) {  // block 1 of a synchronization burst is always the BSCH (table 9.27)
-        if (decodeBlock(soft + 95, 120, 0, t1)) { parseSync(t1, b0); sync = true; c = cell(); }
-        else crcBad++;
+        if (decodeBlock(soft + 95, 120, 0, t1)) { hit = parseSync(t1, b0) && due; sync = true; c = cell(); }
+        else bschBad++;
     }
     // Block 2 (bits 283-498 of both burst types) is decoded only at the position the standard
     // reserves for the BNCH: frame 18, (MN + TN) mod 4 = 1 (equation 9.16), with the position counted
@@ -319,7 +405,7 @@ void TetraDecoder::burst() {
             bnch = 1;
             const uint32_t ecc = extendedColour(c.mcc, c.mnc, c.colour);
             if (decodeBlock(soft + 283, 216, ecc, t1)) { if (bitsAt(t1, 0, 4) == 0x8) { parseSysinfo(t1); sysinfo = true; } }
-            else crcBad++;
+            else bnchBad++;
         } else {
             dropped = 1;
         }
@@ -327,12 +413,18 @@ void TetraDecoder::burst() {
     std::lock_guard<std::mutex> l(mtx_);
     // noise matches a training sequence now and then, never several slots in a row
     if (run_ >= kLockRun) st_.locked = true;
-    if (st_.locked) st_.bursts++;
+    if (st_.locked) { st_.bursts++; st_.burstSlots++; }
+    if (due) st_.syncDue++;
+    if (hit) st_.syncHit++;
     st_.quality = qAvg_;
+    st_.evm = std::sqrt(evmPow_);
     st_.freqErrHz += 0.2f * (ferr - st_.freqErrHz);
     if (sync) st_.syncs++;
     if (sysinfo) st_.sysinfos++;
-    st_.crcErrors += crcBad;
+    st_.crcErrors += bschBad + bnchBad;
+    st_.bschBlocks += type == 1;
+    st_.bschBad += bschBad;
+    st_.bnchBad += bnchBad;
     st_.bnchBlocks += bnch;
     st_.dropped += dropped;
     if (slotTn_ >= 1 && slotTn_ <= 4) st_.slots[slotTn_ - 1] = type == 1 ? 'S' : type == 3 ? 'B' : 'T';
@@ -352,6 +444,12 @@ bool TetraDecoder::bnchSlot() const {
     if (now_ < 0) return false;
     const long long tn = now_ % 4 + 1, fn = now_ / 4 % 18 + 1, mn = now_ / (4 * 18) + 1;
     return fn == 18 && (mn + tn) % 4 == 1;
+}
+
+bool TetraDecoder::bschSlot() const {
+    if (now_ < 0) return false;
+    const long long tn = now_ % 4 + 1, fn = now_ / 4 % 18 + 1, mn = now_ / (4 * 18) + 1;
+    return fn == 18 && (mn + tn) % 4 == 3;
 }
 
 bool TetraDecoder::parseSync(const std::vector<uint8_t>& b, long long pos) {
@@ -403,13 +501,26 @@ void TetraDecoder::parseSysinfo(const std::vector<uint8_t>& b) {
     c.offset = bitsAt(b, 20, 2);
     c.duplex = bitsAt(b, 22, 3);
     c.reverse = b[25] != 0;
+    c.secondaryCch = bitsAt(b, 26, 2);
     c.txMax = bitsAt(b, 28, 3);
     c.rxlevMin = bitsAt(b, 31, 4);
+    c.accessParam = bitsAt(b, 35, 4);
+    c.dlTimeout = bitsAt(b, 39, 4);
     c.ccFlag = b[43] != 0;
     // the 16 bits after the flag are either the hyperframe number or the cipher key identifier
     c.hyperframe = c.ccFlag ? 0 : bitsAt(b, 44, 16);
     c.cckId = c.ccFlag ? bitsAt(b, 44, 16) : 0;
     c.sysinfoKind = bitsAt(b, 60, 2);
+    if (c.sysinfoKind == 3) {
+        // extended services broadcast (table 21.67): its security information starts with
+        // authentication required, class 1 supported, class 2 (0) or 3 (1); the 5 bits after them
+        // (key numbers, DCK and GCK details) and the other services are not read. A cell that sends
+        // other optional fields in between keeps the last one.
+        c.extServices = true;
+        c.authRequired = b[62] != 0;
+        c.class1 = b[63] != 0;
+        c.class3 = b[64] != 0;
+    }
     c.la = bitsAt(b, 82, 14);
     c.bsService = bitsAt(b, 112, 12);
     static const int offHz[4] = {0, 6250, -6250, 12500};

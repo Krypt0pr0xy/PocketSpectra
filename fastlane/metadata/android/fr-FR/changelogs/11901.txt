@@ -1,0 +1,2 @@
+• Linux : le moteur se compile à nouveau (erreur de 1.19.0). Android, .deb et paquet Arch sont de nouveau à la même version.
+• Contient tout 1.19.0 : Numérique et Analogique triés par fréquence, avec vue d’ensemble.

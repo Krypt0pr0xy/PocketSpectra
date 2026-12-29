@@ -1,0 +1,2 @@
+• Deslizar o app para fechar encerra a recepção e libera o stick; "Parar" na notificação faz o mesmo. Início, Voltar e tela desligada: a recepção continua.
+Obrigado ao Raven!

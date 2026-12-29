@@ -22,14 +22,26 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import xdsopl.robot36.SstvBridge
 
-/** A received SSTV picture with the detected mode. */
-data class SstvImage(val file: File, val mode: String, val time: Long)
+/** A received SSTV (or fax) picture with the detected mode and the frequency it came in on (0: not known, older pictures). */
+data class SstvImage(val file: File, val mode: String, val time: Long, val freqHz: Long = 0)
+
+/** File name of a picture: time, mode (or label) and, after "~", the frequency in Hz. */
+internal fun pictureFileName(stamp: String, mode: String, freqHz: Long): String =
+    "$stamp-${mode.replace(' ', '_').replace('~', '-')}" + (if (freqHz > 0) "~$freqHz" else "") + ".png"
+
+/** A saved picture read back from its [pictureFileName]. */
+internal fun pictureFromFile(f: File): SstvImage {
+    val base = f.nameWithoutExtension
+    val hz = base.substringAfterLast('~', "").toLongOrNull() ?: 0
+    val mode = base.substringBeforeLast('~').substringAfter('-').substringAfter('-').replace('_', ' ')
+    return SstvImage(f, mode, f.lastModified(), hz)
+}
 
 /**
  * SSTV reception: the native receiver hands its demodulated audio (48 kHz, before squelch) to the
  * Robot36 decoder, which detects the mode from the VIS header. Finished pictures are saved as PNG.
  */
-class SstvRunner(ctx: Context, private val scope: CoroutineScope) {
+class SstvRunner(ctx: Context, private val scope: CoroutineScope, private val freqHz: () -> Long = { 0L }) {
     private val dir = File(ctx.filesDir, "sstv").apply { mkdirs() }
     private val _live = MutableStateFlow<ImageBitmap?>(null)
     val live: StateFlow<ImageBitmap?> = _live
@@ -138,21 +150,19 @@ class SstvRunner(ctx: Context, private val scope: CoroutineScope) {
         val mode = b.modeName()
         val bmp = Bitmap.createBitmap(b.pixels(), 0, b.width(), b.width(), lines.coerceIn(1, b.height()), Bitmap.Config.ARGB_8888)
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        val f = File(dir, "$stamp-${mode.replace(' ', '_')}.png")
+        val hz = freqHz()
+        val f = File(dir, pictureFileName(stamp, mode, hz))
         runCatching { f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } }
             .onFailure { AppLog.w("SSTV-Bild nicht gespeichert: ${it.message}") }
         AppLog.i("SSTV-Bild empfangen: $mode → ${f.name}")
-        _images.update { (listOf(SstvImage(f, mode, System.currentTimeMillis())) + it).take(MAX_IMAGES) }
+        _images.update { (listOf(SstvImage(f, mode, System.currentTimeMillis(), hz)) + it).take(MAX_IMAGES) }
         dir.listFiles()?.sortedByDescending { it.name }?.drop(MAX_IMAGES)?.forEach { it.delete() }
     }
 
     /** Lists the saved pictures, newest first. */
     private fun loadImages(): List<SstvImage> = dir.listFiles { f -> f.name.endsWith(".png") }
         ?.sortedByDescending { it.name }
-        ?.map { f ->
-            val mode = f.nameWithoutExtension.substringAfter('-').substringAfter('-').replace('_', ' ')
-            SstvImage(f, mode, f.lastModified())
-        } ?: emptyList()
+        ?.map(::pictureFromFile) ?: emptyList()
 
     private companion object {
         const val RATE = 48000

@@ -1,0 +1,2 @@
+• DX cluster under Extras: spots from DX Summit, read only (off by default), filter by band and mode, a tap tunes the radio
+• New “DX spots” layer on the spectrum

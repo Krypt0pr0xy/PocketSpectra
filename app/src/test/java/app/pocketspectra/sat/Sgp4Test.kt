@@ -34,7 +34,9 @@ class Sgp4Test {
     /** Bundled TLEs: plausible NOAA/Meteor/ISS passes over Berlin. */
     @Test
     fun passesOverBerlin() {
-        val tles = Tle.parseAll(File("src/main/assets/tle.txt").readText())
+        // the app's own six (weather satellites and the ISS); the amateur catalogue is tested apart
+        val own = BUILT_IN_SATELLITES.map { it.catalog }.toSet()
+        val tles = Tle.parseAll(File("src/main/assets/tle.txt").readText()).filter { it.catalog in own }
         assertEquals(6, tles.size)
         val obs = Observer(52.52, 13.40, 40.0)
         val start = ((tles[0].epochJd - 2440587.5) * 86_400_000).toLong()

@@ -289,8 +289,23 @@ fun SettingsSheet(onIntro: () -> Unit = {}, onDismiss: () -> Unit) {
                 )
             }
 
+            SectionTitle(tr("Ebenen im Spektrum"))
+            val layers by BandLayerState.on.collectAsState()
+            for (l in app.pocketspectra.data.BandLayer.entries) {
+                SwitchRow(l.label, l.note, l in layers) { v -> BandLayerState.set(l, v) }
+            }
+            Text(tr("Die Ebenen zeigen, wofür ein Bereich gedacht ist; verbindlich sind nur die gesetzlichen Zuteilungen."), color = TextDim, fontSize = Type.Caption)
+
             SectionTitle(tr("Darstellung"))
             ThemePicker()
+            ScreenRotation.apply?.let { apply ->
+                var r180 by remember { mutableStateOf(Radio.prefs.rotate180) }
+                SwitchRow(
+                    tr("Auch kopfüber drehen (180°)"),
+                    tr("Der Bildschirm dreht sich in alle vier Richtungen mit, z. B. wenn das Kabel des Sticks oben besser liegt. Die Sperre „Automatisch drehen“ von Android gilt weiter."),
+                    r180,
+                ) { v -> r180 = v; Radio.prefs.rotate180 = v; apply(v) }
+            }
 
             SectionTitle(tr("Sprache") + if (app.pocketspectra.i18n.I18n.lang != "en") " · Language" else "")
             LanguagePicker()

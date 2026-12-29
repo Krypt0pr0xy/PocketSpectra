@@ -129,6 +129,53 @@ class AutoRecorderRunTest {
         assertFalse(Function.ADSB in seen)
     }
 
+    /**
+     * A minute before a planned start the user is asked only while receiving something; a skipped
+     * start leaves the user's reception alone, and a daily program stays planned for the next day.
+     */
+    @Test fun upcomingStartCanBeSkipped() {
+        val set = mutableListOf<RecPlan>()
+        val before = AutoRecorder.alarm
+        AutoRecorder.alarm = object : AutoRecorder.Alarm {
+            override fun set(plan: RecPlan) { set += plan }
+            override fun cancel(id: Long) {}
+        }
+        val shown = mutableListOf<AutoRecorder.Upcoming?>()
+        AutoRecorder.notifier = { shown += it }
+        try {
+            // fired on time (the next start counts from a minute after the alarm)
+            val at = System.currentTimeMillis() + 30_000
+            val p = RecPlan(9001, "Täglich", listOf(RecStep(Function.ADSB, minutes = 1)), start = RecStart.TIME, at = at, repeat = true, armed = true)
+            assertNull(AutoRecorder.savePlan(p))
+            // nothing received: no question
+            AutoRecorder.warn(p.id)
+            assertNull(AutoRecorder.upcoming.value)
+            // receiving by hand: the notice comes, inside and outside the app
+            Radio.startAis(); idle()
+            AutoRecorder.warn(p.id)
+            assertEquals(p.id, AutoRecorder.upcoming.value?.id)
+            assertNotNull(shown.lastOrNull())
+            AutoRecorder.skip(p.id)
+            assertNull(AutoRecorder.upcoming.value)
+            assertNull(shown.last())
+            AutoRecorder.fire(p.id); idle()
+            assertNull("the skipped start ran", AutoRecorder.live.value)
+            assertEquals(Function.AIS, Radio.function.value)
+            val next = AutoRecorder.plans.value.first { it.id == p.id }
+            assertTrue(next.armed)
+            assertEquals(at + 86_400_000, next.nextAt)
+            assertEquals(next, set.last())
+            // "OK": the start comes
+            AutoRecorder.warn(p.id)
+            AutoRecorder.dismissUpcoming()
+            assertNull(AutoRecorder.upcoming.value)
+        } finally {
+            AutoRecorder.deletePlan(9001)
+            AutoRecorder.alarm = before
+            AutoRecorder.notifier = null
+        }
+    }
+
     /** What the user starts by hand while a program runs ends the program, and keeps running. */
     @Test fun functionStartedByHandIsLeftRunning() {
         AutoRecorder.start(plan(RecStep(Function.ADSB, minutes = 200), RecStep(Function.PAGER, minutes = 1)))

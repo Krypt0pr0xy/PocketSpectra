@@ -368,7 +368,7 @@ class ControlsPresentTest {
         decoder("Wireless M-Bus"); see("G-34", "Erkennt Funk-Zähler"); see("G-34", "Zählernummern, Hersteller und Zählerstände liest die App nicht"); see("G-29", "fest")
         decoder("Iridium"); see("G-35", "Erkennt die Bursts der Iridium-Satelliten"); see("G-35", "Liest keine Nachrichten und keine Positionen"); see("G-29", "fest")
         // an RTL stick here: the entry says why DECT needs a HackRF and offers no start
-        decoder("DECT-Belegung"); see("G-36", "Nur mit HackRF One oder rad1o"); see("G-29", "fest")
+        decoder("DECT-Belegung"); see("G-37", "Nur mit HackRF One oder rad1o"); see("G-29", "fest")
         done()
     }
 
@@ -404,15 +404,19 @@ class ControlsPresentTest {
         see("X-01", "Bandplan")
         click("Antennen"); see("X-02", "Wellenlänge"); see("X-02", "Dipol"); see("X-02", "J-Pole")
         click("Aufnahmen"); see("X-03", "Aufnahmen")
+        click("Anleitung"); see("X-08", "Stick anschließen"); see("X-08", "Probleme und Lösungen")
         done()
     }
 
     @Test fun settingsFeatures() {
+        // the activity offers the rotation (the switch only shows where it is offered)
+        app.pocketspectra.ui.ScreenRotation.apply = {}
         start(Function.IDLE, Demod.WFM, 0)
         compose.onAllNodes(hasContentDescription("Einstellungen") and hasClickAction())[0].performClick()
         compose.waitForIdle()
         see("A-01", "Sprache")
         see("A-12", "Darstellung")
+        see("E-16", "Auch kopfüber drehen (180°)")
         for (t in listOf("Standard", "Kontrast", "Feuilleton", "Magazin", "Terminal", "System", "Hell", "Dunkel")) see("A-12", t)
         see("A-03", "Netzwerk (rtl_tcp)")
         see("E-01", "Verstärkung")

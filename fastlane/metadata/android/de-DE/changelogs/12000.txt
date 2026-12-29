@@ -1,0 +1,5 @@
+• Satelliten: Amateurfunk-Satelliten (SatNOGS) wählen, Decoder je Sender änderbar, Überflug planen, Doppler-Nachführung
+• Ebenen im Spektrum: Amateurfunk-Bandplan DL, CB 1–80, PMR446, Freenet, LPD, Seefunk; auch in den Einstellungen
+• HackRF One und rad1o am USB (nur Empfang)
+• TETRA: Stationsprüfung je Träger und Zelle
+Danke an Raven und DM6AX (Bandplan DL)!

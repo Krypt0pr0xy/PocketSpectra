@@ -1,0 +1,2 @@
+• Linux: the engine builds again (error in 1.19.0). Android, .deb and Arch package are on the same version again.
+• Includes everything from 1.19.0: Digital and Analogue sorted by frequency, with an overview.
