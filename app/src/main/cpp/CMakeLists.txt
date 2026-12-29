@@ -176,6 +176,7 @@ add_library(pocketspectra SHARED
     acars_rx.cpp
     wmbus.cpp
     iridium.cpp
+    dect.cpp
     dab_rx.cpp
     fifo_writer.cpp
     audio_out.cpp
