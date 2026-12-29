@@ -38,7 +38,7 @@ Was jede Funktion kann, kurz. Details und Testbezug: [FUNKTIONSLISTE.md](FUNKTIO
 | ADS-B | Flugzeuge in Liste, Karte und Radar. | Start; Flugzeug antippen für Details. | Foto/Route online erst nach „Einschalten“. Notfall-Codes rot. |
 | Offline-Karten | Straßenkarten ohne Internet. | Karten → laden. | – |
 | Sensoren | Erkennt über 250 Funksensoren (rtl_433). | Band wählen → „Geräte erkennen“; „Signalanalyse“ für Unbekanntes. | 433,92 / 868,3 / 315 / 915 MHz. |
-| DMR / dPMR / M17 | Sprache und Kennungen, auch NXDN, D-STAR und YSF. | Frequenz oder Kanalsuche (70 cm, 2 m, PMR446, eigener Bereich mit Raster); ins Spektrum tippen oder ziehen. | Verschlüsseltes bleibt stumm. Eigener Bereich: höchstens 2000 Kanäle. |
+| DMR / dPMR / M17 | Sprache und Kennungen, auch NXDN, D-STAR und YSF. | Frequenz oder Kanalsuche (70 cm, 2 m, PMR446, eigener Bereich mit Raster); ins Spektrum tippen oder ziehen. | Verschlüsseltes bleibt stumm. Eigener Bereich: ein Durchlauf ohne Funde höchstens 35 s. |
 | Pager | POCSAG 512/1200/2400 und FLEX. | Bekannten Kanal wählen; ins Spektrum tippen oder ziehen. | – |
 | SSTV | Bilder mit automatischer Moduserkennung. | Frequenz wählen, Galerie. | – |
 | Fax | Wetterfax 120 Zeilen/min. | DWD oder Northwood; Start/Stopp automatisch oder von Hand. | Kurzwelle. |
