@@ -8642,5 +8642,9 @@
 [
 "Wach halten geht nicht: {0}",
 "ui/AutoRecorderScreen.kt:175"
+],
+[
+"Ein Durchlauf ohne Funde dauert ca. {0} s, höchstens {1} s: Bereich kleiner.",
+"sdr/VoiceRange.kt:80"
 ]
 ]

@@ -22,13 +22,22 @@ data class VoiceRange(val from: Long, val to: Long, val raster: Int) {
         /** Lowest frequency: the same as the frequency keypad of the screen (the tuner's range; no direct sampling here). */
         const val MIN_HZ = 24_000_000L
         const val MAX_HZ = MAX_FREQ_HZ
-        /** At most this many channels in one range. */
-        const val MAX_CHANNELS = 2_000
+        /**
+         * Longest estimated pass without hits ([passMs]) a range may take, in ms. The pass time
+         * follows the width of the range (stick windows), not the number of channels in it. 35 s
+         * keeps every range the earlier limit of 2000 channels allowed searchable on both
+         * connections (50 MHz in 25 kHz steps: 54 windows, 32.4 s over rtl_tcp).
+         */
+        const val MAX_PASS_MS = 35_000L
         /** Estimated time per stick window: retune, then two fresh spectra at 25 per second (rtl_tcp: buffered samples are skipped first). */
         const val WINDOW_MS = 150L
         const val WINDOW_NET_MS = 600L
 
-        /** Reads what [encode] wrote; null if it is not a usable range. */
+        /**
+         * Reads what [encode] wrote; null if it is not a usable range. Checked as over USB (the
+         * faster connection): a range stored there stays stored over rtl_tcp, where the screen
+         * says why it is too wide.
+         */
         fun decode(s: String?): VoiceRange? {
             val p = s?.split(',')?.mapNotNull { it.trim().toLongOrNull() } ?: return null
             if (p.size != 3) return null
@@ -48,32 +57,47 @@ data class VoiceRange(val from: Long, val to: Long, val raster: Int) {
         fun channels(from: Long, to: Long, raster: Int): List<Long> =
             if (raster <= 0 || to < from) emptyList() else (0 until count(from, to, raster)).map { from + it * raster }
 
-        /** Why the range cannot be searched (one sentence for the screen), null if it can. */
-        fun check(from: Long?, to: Long?, raster: Int): String? = when {
+        /**
+         * Why the range cannot be searched (one sentence for the screen), null if it can; [network]:
+         * over rtl_tcp (slower windows, see [passProblem]).
+         */
+        fun check(from: Long?, to: Long?, raster: Int, network: Boolean = false): String? = when {
             from == null || to == null -> tr("In MHz eingeben, z. B. 430,000.")
             from < MIN_HZ || to > MAX_HZ ->
                 tr("Stick-Bereich: {0} bis {1}.", formatMhz(MIN_HZ, 0).removeSuffix(" MHz"), formatMhz(MAX_HZ, 0))
             from >= to -> tr("Ende muss über dem Anfang liegen.")
             raster !in RASTERS -> tr("Raster wählen.")
-            count(from, to, raster) > MAX_CHANNELS ->
-                tr("Höchstens {0} Kanäle: Bereich kleiner oder Raster gröber.", MAX_CHANNELS)
-            else -> null
+            else -> passProblem(VoiceRange(from, to, raster), network)
         }
 
-        /** Stick windows one pass over the range needs (as the search groups the channels). */
-        fun windows(r: VoiceRange): Int = planScanWindows(
-            channels(r.from, r.to, r.raster).map { ScanChannel(it, app.pocketspectra.data.Demod.NFM, r.raster) },
-            NativeSdr.RATE_ANALOG,
-        ).size
+        /**
+         * Why one pass over [r] without hits is too long on this connection ([network]: rtl_tcp),
+         * null if it takes at most [MAX_PASS_MS].
+         */
+        fun passProblem(r: VoiceRange, network: Boolean): String? {
+            val ms = passMs(r, network)
+            if (ms <= MAX_PASS_MS) return null
+            return tr("Ein Durchlauf ohne Funde dauert ca. {0} s, höchstens {1} s: Bereich kleiner.", seconds(ms), MAX_PASS_MS / 1000)
+        }
+
+        /**
+         * Stick windows one pass over the range needs (as the search groups the channels). Counted
+         * on the raster without building the channels: cheap for any range the fields accept.
+         */
+        fun windows(r: VoiceRange): Int =
+            countScanWindows(count(r.from, r.to, r.raster).toInt(), { r.from + it.toLong() * r.raster }, NativeSdr.RATE_ANALOG)
 
         /** Rough time of one pass in which no channel is busy, in ms. */
         fun passMs(r: VoiceRange, network: Boolean): Long = windows(r) * if (network) WINDOW_NET_MS else WINDOW_MS
 
+        /** [ms] in seconds with one decimal, as the screen shows them ("0,3"). */
+        private fun seconds(ms: Long) = String.format(app.pocketspectra.i18n.I18n.locale, "%.1f", ms / 1000.0)
+
         /** "121 Kanäle · 2 Stick-Fenster · Durchlauf ohne Funde ca. 0,3 s" */
         fun summary(r: VoiceRange, network: Boolean): String {
             val n = count(r.from, r.to, r.raster).toInt()
-            val s = String.format(app.pocketspectra.i18n.I18n.locale, "%.1f", passMs(r, network) / 1000.0)
             val w = windows(r)
+            val s = seconds(w * if (network) WINDOW_NET_MS else WINDOW_MS)
             return trCount(w, N("{0} · {1} Stick-Fenster · Durchlauf ohne Funde ca. {2} s||Einzahl"), N("{0} · {1} Stick-Fenster · Durchlauf ohne Funde ca. {2} s"), countOf(n, tr("Kanal"), tr("Kanäle")), w, s)
         }
     }
