@@ -45,10 +45,16 @@ AnalogRx::AnalogRx(AudioOut& audio) : audio_(audio) {
         voice->frame(f, pcm);
         voicePcm(slot, pcm);
     };
-    dmr.setVoiceSink(sink);
-    dpmr.setVoiceSink(sink);
-    nxdn.setVoiceSink(sink);
+    // in the automatic voice choice only the mode that won speaks (setVoiceAuto)
+    auto gated = [this, sink](int kind) {
+        return [this, sink, kind](int slot, const char f[4][24]) { if (!autoPlays_ || autoPlays_(kind)) sink(slot, f); };
+    };
+    dmr.setVoiceSink(gated(0));
+    dpmr.setVoiceSink(gated(1));
+    nxdn.setVoiceSink(gated(2));
+    nxdnHi.setVoiceSink(gated(3));
 #endif
+    nxdnHi.setRate(4800);
     std::lock_guard<std::mutex> l(mtx_);
     rebuild();
 }
@@ -628,6 +634,9 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     float p = 0;
     // sondes: the fine tuning also looks at the signal before the channel filter (see afcUpdate)
     const bool afcWide = afcOn_.load(std::memory_order_relaxed) && sondeOn_.load(std::memory_order_relaxed) && demod_ == Demod::NFM;
+    // the automatic voice choice also looks at the channel before the filter (its narrow filter, TETRA)
+    const bool autoOn = autoSink_ && demod_ == Demod::NFM;
+    if (autoOn) autoPre_.assign(nar_.begin(), nar_.begin() + (long)m);
     for (size_t i = 0; i < m; i++) {
         if (afcWide) {
             afcWide_.push_back(std::arg(nar_[i] * std::conj(afcWidePrev_)));
@@ -692,7 +701,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     const bool tap = tapOn_.load() && demod_ == Demod::NFM;
     if (tap && tapIn_.size() < m) tapIn_.resize(m);
     const bool muted = audioMuted_.load();
-    const bool digitalVoice = dmrOn_.load() || dpmrOn_.load() || nxdnOn_.load() || sigSink_;
+    const bool digitalVoice = dmrOn_.load() || dpmrOn_.load() || nxdnOn_.load() || sigSink_ || autoOn;
     // tone squelch: decided per block (the detector itself works in 0.1 s steps)
     const int tm = demod_ == Demod::NFM ? toneMode_.load() : 0, tv = toneValue_.load();
     // DCS: the same bit stream has two names (023 inverted = 047 normal), the detector knows one
@@ -813,9 +822,13 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
             m10.feed(sondeBuf_.data(), sondeBuf_.size());
             m20.feed(sondeBuf_.data(), sondeBuf_.size());
         }
-        if (dmrOn_.load()) dmr.feed(sondeBuf_.data(), sondeBuf_.size());
-        if (dpmrOn_.load()) dpmr.feed(sondeBuf_.data(), sondeBuf_.size());
-        if (nxdnOn_.load()) nxdn.feed(sondeBuf_.data(), sondeBuf_.size());
+        if (autoOn) {
+            autoSink_(autoPre_.data(), nar_.data(), sondeBuf_.data(), sondeBuf_.size(), bandwidth_);
+        } else {
+            if (dmrOn_.load()) dmr.feed(sondeBuf_.data(), sondeBuf_.size());
+            if (dpmrOn_.load()) dpmr.feed(sondeBuf_.data(), sondeBuf_.size());
+            if (nxdnOn_.load()) nxdn.feed(sondeBuf_.data(), sondeBuf_.size());
+        }
         if (discSink_) discSink_(sondeBuf_.data(), sondeBuf_.size());
         if (sigSink_) sigSink_(sondeBuf_.data(), sondeBuf_.size());
     }

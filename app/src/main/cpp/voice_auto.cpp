@@ -1,0 +1,284 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Automatic choice of the digital voice mode, see voice_auto.h.
+#include "voice_auto.h"
+#include "dmr.h"
+#include "dpmr.h"
+#include "dstar.h"
+#include "m17.h"
+#include "nxdn.h"
+#include "p25.h"
+#include "tetra.h"
+#include "tetrapol.h"
+#include "ysf.h"
+#include <algorithm>
+
+namespace {
+constexpr int64_t kNetOpen = VoiceAuto::kRate * 3;          // a network decoder runs this long after the last candidate window
+constexpr int64_t kNarrowWait = VoiceAuto::kRate * 3 / 10;  // a constant envelope this long without a voice mode: Tetrapol, P25
+constexpr int64_t kSysHold = VoiceAuto::kRate * 3;          // a system is shown this long after its last sign
+constexpr int64_t kDmoHold = VoiceAuto::kRate * 10;         // Direct Mode: between transmissions too
+constexpr int64_t kDmoWin = VoiceAuto::kRate / 2;
+// FM discriminator scale of the receiver: 1.0 = 10 kHz
+constexpr float kDiscScale = (float)VoiceAuto::kRate / (2 * dsp::kPi * 10000.f);
+}
+
+void VoiceAuto::start(unsigned mask, const Decoders& d) {
+    d_ = d;
+    begun_ = false;
+    retuned_.store(false);
+    kind_.store(-1);
+    system_.store(NoSystem);
+    dmoRate_.store(0);
+    dmoLast_.store(-1);
+    nowPub_.store(0);
+    mask_.store(mask);
+}
+
+void VoiceAuto::begin() {
+    const unsigned mask = mask_.load();
+    now_ = 0;
+    for (int k = 0; k < kKinds; k++) {
+        seen_[k] = 0;
+        nHits_[k] = 0;
+        lastHit_[k] = 0;
+        fedAt_[k] = -1;
+        if (mask & (1u << k)) {
+            resetKind(k);
+            seen_[k] = evidence(k);
+        }
+    }
+    if (d_.tetra) d_.tetra->setRecogniseOnly(true);  // no block of any burst is decoded here
+    tetraBursts_ = tetraSlots_ = 0;
+    narrow_.init(1, 127, kNarrowHz / 2.f, (float)kRate);
+    narrowPrev_ = cf(1, 0);
+    wide25_.init(1, 127, 12500.f, (float)kRate);
+    dmo_.reset();
+    ePre_ = ePre4_ = eChan_ = 0;
+    nCheck_ = 0;
+    lastKappa_ = lastShare_ = 0;
+    tetraFed_ = netFed_ = false;
+    p25Syncs_ = 0;
+    dmoSeen_ = 0;
+    lastFed_ = 0;
+    restart();
+    begun_ = true;
+}
+
+void VoiceAuto::restart() {
+    kind_.store(-1);
+    system_.store(NoSystem);
+    for (int k = 0; k < kKinds; k++) nHits_[k] = 0;
+    for (int s = 0; s < kSystems; s++) { sysAt_[s] = 0; sysSeen_[s] = false; }
+    tetraUntil_ = netUntil_ = narrowSince_ = -1;
+    std::fill(std::begin(dmoWin_), std::end(dmoWin_), 0);
+    dmoWinStart_ = now_;
+    dmoWinPos_ = 0;
+    dmoRate_.store(0);
+    dmoLast_.store(-1);
+}
+
+long long VoiceAuto::evidence(int k) const {
+    switch (k) {
+        case Dmr: return d_.dmr ? d_.dmr->checked() : 0;
+        case Dpmr: return d_.dpmr ? d_.dpmr->syncs() : 0;
+        case Nxdn48: return d_.nxdn48 ? d_.nxdn48->syncs() : 0;
+        case Nxdn96: return d_.nxdn96 ? d_.nxdn96->syncs() : 0;
+        case Dstar: return d_.dstar ? d_.dstar->syncs() : 0;
+        case Ysf: return d_.ysf ? d_.ysf->syncs() : 0;
+        case M17: return d_.m17 ? d_.m17->syncs() : 0;
+        default: return 0;
+    }
+}
+
+void VoiceAuto::resetKind(int k) {
+    switch (k) {
+        case Dmr: if (d_.dmr) d_.dmr->reset(); break;
+        case Dpmr: if (d_.dpmr) d_.dpmr->reset(); break;
+        case Nxdn48: if (d_.nxdn48) d_.nxdn48->setRate(2400); break;
+        case Nxdn96: if (d_.nxdn96) d_.nxdn96->setRate(4800); break;
+        case Dstar: if (d_.dstar) d_.dstar->reset(); break;
+        case Ysf: if (d_.ysf) d_.ysf->reset(); break;
+        case M17: if (d_.m17) d_.m17->reset(); break;
+        default: break;
+    }
+}
+
+VoiceAuto::State VoiceAuto::state() const {
+    State s;
+    s.kind = kind_.load();
+    s.system = system_.load();
+    s.dmoPerSecond = dmoRate_.load();
+    const long long last = dmoLast_.load();
+    s.dmoAgeMs = last < 0 ? -1 : (nowPub_.load() - last) * 1000 / kRate;
+    return s;
+}
+
+void VoiceAuto::feed(const cf* pre, const cf* chan, const float* disc, size_t n, int chanHz) {
+    const unsigned mask = mask_.load();
+    if (!mask || n == 0) return;
+    if (!begun_) begin();
+    if (retuned_.exchange(false)) restart();
+    const int w = kind_.load();
+    const bool quietW = w >= 0 && now_ - lastHit_[w] > quiet(w);
+    unsigned fed = 0;
+    for (int k = 0; k < kKinds; k++)
+        if ((mask & (1u << k)) && (w < 0 || quietW || k == w)) fed |= 1u << k;
+    // the narrow modes' own filter, while the receiver's is wider
+    bool narrow = false;
+    if (narrowPath_ && chanHz > kNarrowHz + 500)
+        for (int k = 0; k < kKinds; k++) narrow = narrow || ((fed & (1u << k)) && filterHz(k) == kNarrowHz);
+    if (narrow) {
+        if (narrowDisc_.size() < n) narrowDisc_.resize(n);
+        if (wideBuf_.size() < n) wideBuf_.resize(n);
+        narrow_.process(pre, n, wideBuf_.data());
+        for (size_t i = 0; i < n; i++) {
+            const cf d = wideBuf_[i] * std::conj(narrowPrev_);
+            narrowPrev_ = wideBuf_[i];
+            const float v = dsp::fastAtan2(d.imag(), d.real()) * kDiscScale;
+            narrowDisc_[i] = std::isfinite(v) ? v : 0.f;
+        }
+    }
+    const int64_t end = now_ + (int64_t)n;
+    for (int k = 0; k < kKinds; k++) {
+        if (!(fed & (1u << k))) continue;
+        if (fedAt_[k] >= 0 && now_ - fedAt_[k] > kResume) {
+            // not fed for a while: what it holds is of another transmission
+            resetKind(k);
+            seen_[k] = evidence(k);
+        }
+        fedAt_[k] = end;
+        const float* x = narrow && filterHz(k) == kNarrowHz ? narrowDisc_.data() : disc;
+        switch (k) {
+            case Dmr: if (d_.dmr) d_.dmr->feed(x, n); break;
+            case Dpmr: if (d_.dpmr) d_.dpmr->feed(x, n); break;
+            case Nxdn48: if (d_.nxdn48) d_.nxdn48->feed(x, n); break;
+            case Nxdn96: if (d_.nxdn96) d_.nxdn96->feed(x, n); break;
+            case Dstar: if (d_.dstar) d_.dstar->feed(x, n); break;
+            case Ysf: if (d_.ysf) d_.ysf->feed(x, n); break;
+            case M17: if (d_.m17) d_.m17->feed(x, n); break;
+            default: break;
+        }
+    }
+    now_ = end;
+    // the checks counted in this block
+    for (int k = 0; k < kKinds; k++) {
+        if (!(fed & (1u << k))) continue;
+        const long long e = evidence(k);
+        for (long long c = seen_[k]; c < e && c < seen_[k] + 4; c++) {
+            hits_[k][nHits_[k] % 4] = now_;
+            nHits_[k]++;
+        }
+        if (e > seen_[k]) lastHit_[k] = now_;
+        seen_[k] = e;
+    }
+    int best = -1, bestCount = 0;
+    for (int k = 0; k < kKinds; k++) {
+        if (!(fed & (1u << k)) || k == w) continue;
+        int c = 0;
+        for (int j = 0; j < std::min(nHits_[k], 4); j++) c += now_ - hits_[k][j] <= kWinWindow;
+        if (c >= needed(k) && c > bestCount) { best = k; bestCount = c; }
+    }
+    if (best >= 0) {
+        kind_.store(best);
+        system_.store(NoSystem);
+    } else if (w >= 0 && now_ - lastHit_[w] > hold(w)) {
+        kind_.store(-1);
+    }
+    lastFed_ = fed;
+
+    if (mask & kNetworks) {
+        for (size_t i = 0; i < n; i++) {
+            const float p = std::norm(pre[i]);
+            ePre_ += p;
+            ePre4_ += (double)p * p;
+            eChan_ += std::norm(chan[i]);
+        }
+        nCheck_ += (int)n;
+        if (nCheck_ >= kCheckWin) {
+            const double m2 = ePre_ / nCheck_;
+            lastKappa_ = m2 > 1e-20 ? (float)(ePre4_ / nCheck_ / (m2 * m2)) : 0.f;
+            lastShare_ = ePre_ > 1e-20 ? (float)(eChan_ / ePre_) : 0.f;
+            ePre_ = ePre4_ = eChan_ = 0;
+            nCheck_ = 0;
+            if (wideCandidate(lastKappa_, lastShare_)) {
+                if (!tetraFed_ && d_.tetra) { d_.tetra->reset(); tetraBursts_ = tetraSlots_ = 0; }
+                tetraUntil_ = now_ + kNetOpen;
+            }
+            if (narrowCandidate(lastKappa_, lastShare_)) {
+                if (narrowSince_ < 0) narrowSince_ = now_;
+            } else {
+                narrowSince_ = -1;
+            }
+            if (narrowSince_ >= 0 && now_ - narrowSince_ >= kNarrowWait && kind_.load() < 0) {
+                if (!netFed_) {
+                    if (d_.tetrapol) d_.tetrapol->reset();
+                    if (d_.p25) d_.p25->reset();
+                    p25Syncs_ = 0;
+                }
+                netUntil_ = now_ + kNetOpen;
+            }
+        }
+        const bool voice = kind_.load() >= 0;
+        unsigned netFed = 0;
+        tetraFed_ = !voice && now_ < tetraUntil_;
+        if (tetraFed_) {
+            if (wideBuf_.size() < n) wideBuf_.resize(n);
+            wide25_.process(pre, n, wideBuf_.data());
+            if (d_.tetra) d_.tetra->feed(wideBuf_.data(), n);
+            dmo_.feed(wideBuf_.data(), n);
+            netFed |= 1u << (8 + Tetra) | 1u << (8 + TetraDmo);
+        }
+        netFed_ = !voice && now_ < netUntil_;
+        if (netFed_) {
+            if (d_.tetrapol) d_.tetrapol->feed(chan, n);
+            if (d_.p25) d_.p25->feed(chan, n);
+            netFed |= 1u << (8 + Tetrapol) | 1u << (8 + P25);
+        }
+        lastFed_ |= netFed;
+        if (nCheck_ == 0) netDecide();
+    }
+    nowPub_.store(now_);
+}
+
+void VoiceAuto::netDecide() {
+    if (tetraFed_ && d_.tetra) {
+        // a base station's main carrier sends a burst in every timeslot; Direct Mode radios in one
+        // or two of four, which the decoder may also lock to
+        const TetraDecoder::Stats st = d_.tetra->stats();
+        const long bursts = st.bursts - tetraBursts_, slots = st.burstSlots - tetraSlots_;
+        if (st.locked && slots >= 8 && bursts * 10 >= slots * 7) { sysAt_[Tetra] = now_; sysSeen_[Tetra] = true; }
+        if (slots >= 8 || !st.locked) { tetraBursts_ = st.bursts; tetraSlots_ = st.burstSlots; }
+    }
+    const auto& ds = dmo_.stats();
+    const long long bursts = ds.dsbs + ds.dnbs;
+    if (bursts > dmoSeen_) {
+        if (ds.dsbs >= 2 || (ds.dsbs >= 1 && ds.dnbs >= 2)) { sysAt_[TetraDmo] = now_; sysSeen_[TetraDmo] = true; }
+        dmoLast_.store(now_);
+    }
+    // bursts per second over the last ten half-second windows
+    if (now_ - dmoWinStart_ >= kDmoWin) {
+        dmoWinPos_ = (dmoWinPos_ + 1) % 10;
+        dmoWin_[dmoWinPos_] = 0;
+        dmoWinStart_ = now_;
+    }
+    dmoWin_[dmoWinPos_] += bursts - dmoSeen_;
+    long long sum = 0;
+    for (long long v : dmoWin_) sum += v;
+    dmoRate_.store((float)sum / 5.f);
+    dmoSeen_ = bursts;
+    if (netFed_) {
+        if (d_.tetrapol && d_.tetrapol->stats().locked) { sysAt_[Tetrapol] = now_; sysSeen_[Tetrapol] = true; }
+        const long long s = d_.p25 ? d_.p25->stats().syncs : 0;
+        if (s > p25Syncs_ && s >= 2) { sysAt_[P25] = now_; sysSeen_[P25] = true; }
+        p25Syncs_ = s;
+    }
+    if (kind_.load() >= 0) { system_.store(NoSystem); return; }
+    int sys = NoSystem;
+    int64_t latest = -1;
+    for (int s = 0; s < kSystems; s++) {
+        if (!sysSeen_[s] || now_ - sysAt_[s] > (s == TetraDmo ? kDmoHold : kSysHold)) continue;
+        if (s == TetraDmo && sys == Tetra) continue;  // a trunked main carrier has these bursts too
+        if (s == Tetra || sysAt_[s] > latest) { sys = s; latest = sysAt_[s]; }
+    }
+    system_.store(sys);
+}

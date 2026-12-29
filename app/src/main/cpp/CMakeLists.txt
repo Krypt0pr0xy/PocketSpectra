@@ -158,6 +158,8 @@ add_library(pocketspectra SHARED
     tetra.cpp
     tetrapol.cpp
     p25.cpp
+    tetra_dmo.cpp
+    voice_auto.cpp
     mpt1327.cpp
     hdlc4800.cpp
     dmr.cpp
