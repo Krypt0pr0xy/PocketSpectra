@@ -22,10 +22,9 @@
 //     ("$$CRCxxxx," + an APRS packet, CRC as above over the packet and its CR; of its position
 //     formats the uncompressed one is read). 66 is filler,
 //   - voice: the 72 bits of a frame are AMBE 3600x2400: three words of 24 bits (A, B, C) whose
-//     bits are sent in turn, a bit of A, of B, of C, ... with A and B alternating between their
-//     first and second half (place p in the frame as MMDVMHost counts it: p mod 6 = 0/1 A,
-//     2/3 B, 4/5 C; bit p/6 of the first half for even p, of the second for odd p), octets low bit
-//     first. A is Golay(24,12) (C0), B Golay(24,12) scrambled with a sequence seeded by A's data
+//     bits are sent in turn, each word alternating between its first and second half (place p in
+//     the frame as MMDVMHost counts it: p mod 6 = 0/1 A, 2/3 B, 4/5 C; bit p/6 of the first half
+//     for even p, of the second for odd p), octets low bit first. A is Golay(24,12) (C0), B Golay(24,12) scrambled with a sequence seeded by A's data
 //     (C1, mbelib removes it), C the rest. In mbelib's frame A, the first 23 bits of B, then B's
 //     parity bit and C follow each other in rows 0..3, highest column first (mbelib reads no
 //     bit of B's parity). A frame is handed over at its end once the transmission counts (header
@@ -38,8 +37,9 @@
 // Constants were checked against MMDVM (DStarRX/DStarTX/DStarDefines: sync words, interleave
 // and scramble tables, code, CRC), MMDVMHost (DStarSlowData, DStarDefines: slow data types,
 // scrambler octets, header offsets, fast data types; AMBEFEC: the A/B/C places of the voice
-// bits), dsd and dsd-fme (dstar_const.h dW/dX: the same places in mbelib's frame), ircDDBGateway (APRSCollector: GPS lines, D-PRS CRC) and
-// the sync strings of dsd-fme; all read as references, the code here is written for this app.
+// bits), dsd and dsd-fme (dstar_const.h dW/dX: the same places in mbelib's frame; sync strings),
+// ircDDBGateway (APRSCollector: GPS lines, D-PRS CRC); all read as references, the code here is
+// written for this app.
 #pragma once
 #include <atomic>
 #include <cstdint>
