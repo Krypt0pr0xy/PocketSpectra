@@ -3618,12 +3618,12 @@ es Elige una separación de canales.
 fr Choisissez un espacement des canaux.
 pt Escolha um espaçamento de canais.
 zh 请选择信道间隔。
-@ Höchstens {0} Kanäle: Bereich kleiner oder Raster gröber.
-en At most {0} channels: smaller range or wider spacing.
-es Como máximo {0} canales: rango menor o separación mayor.
-fr Au plus {0} canaux : plage plus petite ou espacement plus large.
-pt No máximo {0} canais: faixa menor ou espaçamento maior.
-zh 最多 {0} 个信道：缩小范围或加大间隔。
+@ Ein Durchlauf ohne Funde dauert ca. {0} s, höchstens {1} s: Bereich kleiner.
+en A pass without finds takes approx. {0} s, at most {1} s: smaller range.
+es Una pasada sin hallazgos dura aprox. {0} s, como máximo {1} s: rango menor.
+fr Un passage sans trouvaille dure env. {0} s, au plus {1} s : plage plus petite.
+pt Uma passada sem achados dura aprox. {0} s, no máximo {1} s: faixa menor.
+zh 无发现时一轮约需 {0} 秒，最多 {1} 秒：请缩小范围。
 @ {0} · {1} Stick-Fenster · Durchlauf ohne Funde ca. {2} s||Einzahl
 en {0} · {1} stick window · pass without finds approx. {2} s
 es {0} · {1} ventana del stick · pasada sin hallazgos aprox. {2} s
@@ -9177,6 +9177,12 @@ es Rango
 fr Plage
 pt Faixa
 zh 范围
+@ Höchstens {0} Kanäle: Bereich kleiner oder Raster gröber.
+en At most {0} channels: smaller range or wider spacing.
+es Como máximo {0} canales: rango menor o separación mayor.
+fr Au plus {0} canaux : plage plus petite ou espacement plus large.
+pt No máximo {0} canais: faixa menor ou espaçamento maior.
+zh 最多 {0} 个信道：缩小范围或加大间隔。
 @ Der Scanner läuft – Bedienung direkt unter dem Spektrum.
 en The scanner is running – controls directly below the spectrum.
 es El escáner está funcionando: los controles están justo debajo del espectro.

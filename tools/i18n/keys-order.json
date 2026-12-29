@@ -8674,5 +8674,9 @@
 [
 "Gezählt wird Energie über dem Rauschboden. Die App stimmt die fünf Fenster aus je zwei Kanälen reihum ab, je 0,25 s; jeder Wert gilt für das letzte Fenster seines Kanals.",
 "ui/DectScreen.kt:123"
+],
+[
+"Ein Durchlauf ohne Funde dauert ca. {0} s, höchstens {1} s: Bereich kleiner.",
+"sdr/VoiceRange.kt:80"
 ]
 ]

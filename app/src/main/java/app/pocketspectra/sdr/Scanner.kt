@@ -91,25 +91,55 @@ internal class ScanWindow(val center: Long, val channels: List<ScanChannel>)
 internal const val SCAN_HOLE_HZ = 151_000L
 internal fun scanEdgeHz(rate: Int): Long = (rate * 0.40).toLong() - 101_000
 
-/** Groups sorted channels so each window needs one retune, avoiding the DC spike and band edges. */
+/** Groups the channels (sorted by frequency) so each window needs one retune, avoiding the DC spike and band edges. */
 internal fun planScanWindows(channels: List<ScanChannel>, rate: Int): List<ScanWindow> {
+    val sorted = channels.sortedBy { it.freq }
+    val out = mutableListOf<ScanWindow>()
+    var inWin = ArrayList<ScanChannel>()
+    planWindows(sorted.size, { sorted[it].freq }, rate, { center ->
+        inWin = ArrayList()
+        out += ScanWindow(center, inWin)
+    }) { inWin += sorted[it] }
+    return out
+}
+
+/** How many windows [planScanWindows] makes of [n] sorted frequencies [freq] (without building them). */
+internal inline fun countScanWindows(n: Int, freq: (Int) -> Long, rate: Int): Int {
+    var windows = 0
+    planWindows(n, freq, rate, { windows++ }) {}
+    return windows
+}
+
+/**
+ * The planning of [planScanWindows] on [n] frequencies sorted upwards: [window] gets each centre,
+ * then [member] the index of each channel measured there. Each window starts at the lowest channel
+ * not yet planned and only looks from there to its upper edge, so this stays linear in [n] (the
+ * whole tuner range in 6.25 kHz steps takes milliseconds).
+ */
+internal inline fun planWindows(n: Int, freq: (Int) -> Long, rate: Int, window: (Long) -> Unit, member: (Int) -> Unit) {
     val edge = scanEdgeHz(rate)
     val hole = SCAN_HOLE_HZ
     // below about 630 kS/s no channel fits between hole and edge: the loop would never end
     require(edge > hole + 1_000) { "Abtastrate $rate zu klein für den Suchlauf" }
-    val remaining = channels.toMutableList()
-    val out = mutableListOf<ScanWindow>()
-    while (remaining.isNotEmpty()) {
-        val first = remaining.first().freq
+    val planned = BooleanArray(n)
+    var low = 0  // the lowest channel not yet in a window (all below it are)
+    while (low < n) {
+        val first = freq(low)
         // the window sits above its first channel; near the top of the tuner it moves down so the
         // stick is never tuned past MAX_FREQ_HZ (below the first channel when that is in the top hole)
         var center = minOf(first + edge - 1_000, MAX_FREQ_HZ)
         if (first > center - hole) center = first - hole - 1_000
-        val inWin = remaining.filter { abs(it.freq - center) in hole until edge }
-        out += ScanWindow(center, inWin)
-        remaining.removeAll(inWin.toSet())
+        window(center)
+        var i = low
+        while (i < n && freq(i) < center + edge) {
+            if (!planned[i] && abs(freq(i) - center) in hole until edge) {
+                planned[i] = true
+                member(i)
+            }
+            i++
+        }
+        while (low < n && planned[low]) low++
     }
-    return out
 }
 
 /** Noise floor of a spectrum: the lower quartile of all bins (busy channels do not raise it); [sorted] is scratch space. */
