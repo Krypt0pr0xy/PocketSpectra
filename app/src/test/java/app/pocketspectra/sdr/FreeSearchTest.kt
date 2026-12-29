@@ -161,7 +161,10 @@ class FreeSearchTest {
         s.startFree(free, 100, host, activity)
         assertTrue("other skipped: ${s.state.value}", waitFor(10_000) { s.state.value.skipped.isNotEmpty() })
         assertTrue(waitFor(5_000) { looks >= 4 })
-        val st = s.state.value  // (a stop forgets what was skipped)
+        // both before the stop: it forgets what was skipped, and the scan may still tune
+        // a released candidate before it sees the stop
+        val st = s.state.value
+        val seen = synchronized(tuned) { tuned.toList() }
         s.stop()
         assertEquals(st.hits.toString(), 1, st.hits.size)
         val hit = st.hits.single()
@@ -170,16 +173,16 @@ class FreeSearchTest {
         assertEquals(hit.freq + 140, hit.heardHz)
         assertTrue("one window, gap-free plan", st.windows == 1)
         // checked where they are, never on a raster position beside them
-        assertTrue("tuned $tuned", tuned.all { abs(it - station) <= 600 || abs(it - other) <= 900 })
+        assertTrue("tuned $seen", seen.all { abs(it - station) <= 600 || abs(it - other) <= 900 })
         // pass 1: the stronger first; from pass 2 the known hit first, under its frequency
-        assertTrue(abs(tuned[0] - other) <= 900)
-        assertTrue(abs(tuned[1] - station) <= 600)
-        assertEquals(hit.freq, tuned[2])
+        assertTrue(abs(seen[0] - other) <= 900)
+        assertTrue(abs(seen[1] - station) <= 600)
+        assertEquals(hit.freq, seen[2])
         // skipped once, under one key, after two failed passes; not checked again meanwhile
         val skipped = st.skipped.single()
         assertTrue(abs(skipped - other) <= 900)
-        val others = tuned.filter { abs(it - other) <= 900 }
-        assertEquals(tuned.toString(), 2, others.size)
+        val others = seen.filter { abs(it - other) <= 900 }
+        assertEquals(seen.toString(), 2, others.size)
         assertTrue("the centre moved: $others", others[0] != others[1])
     }
 }
