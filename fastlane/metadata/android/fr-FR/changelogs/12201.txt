@@ -1,0 +1,1 @@
+• Enregistreur auto (Linux) : après la mise en veille (portable fermé), un programme planifié ne démarre plus en retard ; un démarrage manqué de quelques minutes est rattrapé

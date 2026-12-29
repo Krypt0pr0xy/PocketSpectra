@@ -63,7 +63,7 @@ pocketspectra autorec adsb:10,pager@466.075M:10,radio@100.6M:5   # Auto-Recorder
 pocketspectra help                                        # alle Optionen
 ```
 
-- **Auto-Recorder:** `autorec` nimmt die Schritte `funktion[@frequenz]:minuten` nacheinander auf (auch mit `--server`, `--name`) und gibt am Ende den Pfad des HTML-Berichts aus (im Profil `cli`, Ordner `files/autorec`). Programme mit Startzeit oder Satelliten-Überflug plant das Fenster (Extras → Auto-Recorder); dort läuft der Start, solange das Fenster offen ist.
+- **Auto-Recorder:** `autorec` nimmt die Schritte `funktion[@frequenz]:minuten` nacheinander auf (auch mit `--server`, `--name`) und gibt am Ende den Pfad des HTML-Berichts aus (im Profil `cli`, Ordner `files/autorec`). Programme mit Startzeit oder Satelliten-Überflug plant das Fenster (Extras → Auto-Recorder); dort läuft der Start, solange das Fenster offen ist und der Rechner wach bleibt. Im Ruhezustand (z. B. Laptop zugeklappt) läuft nichts; nach dem Aufwachen holt die App einen Start nach, der höchstens 10 Minuten zurückliegt (einen Überflug bis zu seinem Ende), ältere lässt sie aus und plant ein wiederholtes Programm neu.
 
 - **Ausgabe:** Jedes neue oder geänderte Ergebnis (Sensor, Funkruf, Flugzeug, Schiff, APRS-Paket, RDS, DAB+-Zustand …) ist eine Zeile auf der Standardausgabe; mit `--json` ein JSON-Objekt je Zeile (`t`, `type`, `data`). Ein Flugzeug erscheint einmal, wenn es zum ersten Mal gehört wird.
 - **Status:** Alle 10 s (`--status <n>`, 0 = aus) eine Zeile auf der Fehlerausgabe: Funktion, Stick, Mitte, Abtastrate, Pegel, Übersteuerung, Gain, SNR, Überläufe. Die Fehlerausgabe enthält auch das Protokoll.

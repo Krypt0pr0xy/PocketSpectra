@@ -1,0 +1,1 @@
+• Grabador automático (Linux): tras la suspensión (portátil cerrado) un programa planificado ya no empieza tarde; un inicio perdido por pocos minutos se recupera

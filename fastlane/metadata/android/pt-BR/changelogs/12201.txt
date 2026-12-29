@@ -1,0 +1,1 @@
+• Gravador automático (Linux): após a suspensão (notebook fechado) um programa agendado não começa mais atrasado; um início perdido por poucos minutos é recuperado

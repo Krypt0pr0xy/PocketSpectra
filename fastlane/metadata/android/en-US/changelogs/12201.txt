@@ -1,0 +1,1 @@
+• Auto recorder (Linux): after sleep (laptop lid closed) a planned programme no longer starts late; a start missed by a few minutes is made up
