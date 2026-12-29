@@ -6,7 +6,7 @@
 //   DMR     a burst with a Golay slot type or a QR-coded EMB (DmrDecoder::checked), twice
 //   dPMR    a frame whose CCH passed Hamming and CRC-7 or carried the channel code (DpmrDecoder::syncs)
 //   NXDN    a frame with a valid LICH and a SACCH/FACCH1/CAC CRC (NxdnDecoder::syncs), each rate
-//   D-STAR  a header with its CRC or a data sync confirmed by the next one (DstarDecoder::syncs)
+//   D-STAR  a header with its CRC or a data sync confirmed by the next one (DstarDecoder::syncs), three
 //   YSF     a FICH through Golay and CRC (YsfDecoder::syncs)
 //   M17     an LSF with its CRC or a stream frame that passed its checks (M17Decoder::syncs)
 // Then only the winner is fed (and its voice played); when it has counted nothing for kQuiet the
@@ -96,10 +96,12 @@ public:
     State state() const;
     // the channel filter each kind is best with (the same as VoiceMode.filter)
     static int filterHz(int k) { return k == Dpmr || k == Nxdn48 || k == Dstar ? 8000 : k == M17 ? 10000 : 12500; }
-    // checks a kind needs within kWinWindow to win
-    static int needed(int k) { return k == Dmr ? 2 : 1; }
+    // checks a kind needs within window(k) to win. D-STAR three: its data sync is short (24 bits,
+    // three may be wrong) and two in their 420 ms rhythm also come from some other signals; a
+    // third, or a header with its CRC and a data sync, does not
+    static int needed(int k) { return k == Dmr ? 2 : k == Dstar ? 3 : 1; }
+    static int64_t window(int k) { return k == Dstar ? kRate * 3 / 2 : kRate; }
     static constexpr int kNarrowHz = 8000;
-    static constexpr int64_t kWinWindow = kRate;           // 1 s
     static constexpr int64_t kResume = kRate * 3 / 10;     // a decoder not fed this long starts afresh
     static int64_t quiet(int k) { return k == Dstar ? kRate : kRate * 4 / 10; }       // others listen again
     static int64_t hold(int k) { return k == Dstar ? kRate * 2 : kRate * 3 / 2; }     // let go

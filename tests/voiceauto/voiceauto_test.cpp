@@ -196,7 +196,8 @@ static void eachModeAlone(const std::vector<std::string>& dmrFiles) {
         for (int k = 0; k < VoiceAuto::kKinds; k++) printf("%8d", count[k]);
         printf("   %.2f s\n", h.firstAt);
         CHECK(h.kindSet == std::set<int>{s.kind} && h.sysSet.empty(), "%s: nur %s erkannt (%s)", s.name.c_str(), kKind[s.kind], names(h.kindSet, kKind).c_str());
-        CHECK(h.firstAt >= 0 && h.firstAt < 1.0, "%s: in %.2f s erkannt", s.name.c_str(), h.firstAt);
+        const double limit = s.kind == VoiceAuto::Dstar ? 1.5 : 1.0;  // D-STAR: three checks
+        CHECK(h.firstAt >= 0 && h.firstAt < limit, "%s: in %.2f s erkannt", s.name.c_str(), h.firstAt);
         CHECK(h.events[s.kind] > 0, "%s: sein Decoder meldet das Gespräch (%zu Ereignisse)", s.name.c_str(), h.events[s.kind]);
         size_t others = 0;
         for (int k = 0; k < VoiceAuto::kKinds; k++) if (k != s.kind) others += h.events[k];
@@ -213,6 +214,19 @@ static void nothing() {
     sigs.push_back({"Analoges FM 10 s", fmIq(analogDev(10), 0, 0.02f, rng)});
     sigs.push_back({"Analoges FM verrauscht 10 s", fmIq(analogDev(10), 0, 0.2f, rng)});
     sigs.push_back({"Träger ohne Modulation 5 s", fmIq(silence(5), 0, 0.02f, rng)});
+    {
+        // 4800 bit/s GMSK of random bits with two D-STAR data syncs in their 420 ms rhythm and
+        // nothing else of D-STAR: what some other data signals look like to the D-STAR decoder
+        DstarTx tx;
+        static const uint8_t sync[3] = {0x55, 0x2D, 0x16};
+        auto noise = [&](int n) { for (int i = 0; i < n; i++) tx.bits.push_back((uint8_t)(rng() & 1)); };
+        noise(2400);
+        tx.frame(sync);
+        noise(21 * 96 - 96);
+        tx.frame(sync);
+        noise(4800);
+        sigs.push_back({"GMSK mit zwei D-STAR-Datensyncs", fmIq(gmsk(tx.bits, kFs), 0, 0.02f, rng)});
+    }
     for (auto& s : sigs) {
         Heard h = listen(s.iq);
         CHECK(h.kindSet.empty() && h.sysSet.empty(), "%s: nichts erkannt (%s / %s)", s.name.c_str(), names(h.kindSet, kKind).c_str(), names(h.sysSet, kSys).c_str());

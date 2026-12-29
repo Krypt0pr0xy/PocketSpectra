@@ -175,7 +175,7 @@ void VoiceAuto::feed(const cf* pre, const cf* chan, const float* disc, size_t n,
     for (int k = 0; k < kKinds; k++) {
         if (!(fed & (1u << k)) || k == w) continue;
         int c = 0;
-        for (int j = 0; j < std::min(nHits_[k], 4); j++) c += now_ - hits_[k][j] <= kWinWindow;
+        for (int j = 0; j < std::min(nHits_[k], 4); j++) c += now_ - hits_[k][j] <= window(k);
         if (c >= needed(k) && c > bestCount) { best = k; bestCount = c; }
     }
     if (best >= 0) {
