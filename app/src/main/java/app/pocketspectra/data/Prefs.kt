@@ -205,6 +205,12 @@ class Prefs(context: Context) {
     var tetrapolStepSearch: Boolean
         get() = p.getBoolean("tetrapolStepSearch", false)
         set(v) = p.edit().putBoolean("tetrapolStepSearch", v).apply()
+    var tetraStepSearch: Boolean
+        get() = p.getBoolean("tetraStepSearch", false)
+        set(v) = p.edit().putBoolean("tetraStepSearch", v).apply()
+    var p25StepSearch: Boolean
+        get() = p.getBoolean("p25StepSearch", false)
+        set(v) = p.edit().putBoolean("p25StepSearch", v).apply()
     var p25Freq: Long
         get() = p.getLong("p25Freq", 380_000_000)
         set(v) = p.edit().putLong("p25Freq", v).apply()

@@ -7731,6 +7731,18 @@ es Red P25 (Fase 1): código de acceso, tipo de portadora, datos de red. Sin lla
 fr Réseau P25 (Phase 1) : code d’accès, type de porteuse, données du réseau. Sans appels ni abonnés.
 pt Rede P25 (Fase 1): código de acesso, tipo de portadora, dados da rede. Sem chamadas nem usuários.
 zh P25 网络显示（第一阶段）：网络接入码、载波类型、网络数据。不含通话和用户。
+@ Suche läuft · prüfe {0}
+en Searching · checking {0}
+es Buscando · comprobando {0}
+fr Recherche · vérification de {0}
+pt Procurando · verificando {0}
+zh 正在搜索 · 检查 {0}
+@ Suche läuft · Fenster {0} von {1}
+en Searching · window {0} of {1}
+es Buscando · ventana {0} de {1}
+fr Recherche · fenêtre {0} sur {1}
+pt Procurando · janela {0} de {1}
+zh 正在搜索 · 窗口 {0}/{1}
 @ Suche läuft · {0}
 en Searching · {0}
 es Buscando · {0}
@@ -7767,6 +7779,54 @@ es Separación de canales
 fr Espacement des canaux
 pt Espaçamento de canais
 zh 信道间隔
+@ Suche
+en Search
+es Búsqueda
+fr Recherche
+pt Busca
+zh 搜索
+@ Schrittweise
+en Step by step
+es Paso a paso
+fr Pas à pas
+pt Passo a passo
+zh 逐步
+@ Sieht sich den Bereich im Spektrum an, prüft jeden Träger einmal mit dem Decoder und listet alle.
+en Looks at the range in the spectrum, checks every carrier once with the decoder and lists them all.
+es Mira el rango en el espectro, comprueba cada portadora una vez con el decodificador y las lista todas.
+fr Examine la plage dans le spectre, vérifie chaque porteuse une fois avec le décodeur et les liste toutes.
+pt Examina a faixa no espectro, verifica cada portadora uma vez com o decodificador e lista todas.
+zh 在频谱中查看该范围，用解码器逐一检查每个载波一次，并全部列出。
+@ Gefundene Träger ({0})
+en Carriers found ({0})
+es Portadoras encontradas ({0})
+fr Porteuses trouvées ({0})
+pt Portadoras encontradas ({0})
+zh 已发现的载波（{0}）
+@ {0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync||Einzahl
+en {0} windows ({1} not measured) in {2} s, {3} carrier in sync
+es {0} ventanas ({1} sin medir) en {2} s, {3} portadora sincronizada
+fr {0} fenêtres ({1} non mesurées) en {2} s, {3} porteuse synchronisée
+pt {0} janelas ({1} sem medição) em {2} s, {3} portadora sincronizada
+zh {0} 个窗口（{1} 个未测量），用时 {2} 秒，{3} 个载波已同步
+@ {0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync
+en {0} windows ({1} not measured) in {2} s, {3} carriers in sync
+es {0} ventanas ({1} sin medir) en {2} s, {3} portadoras sincronizadas
+fr {0} fenêtres ({1} non mesurées) en {2} s, {3} porteuses synchronisées
+pt {0} janelas ({1} sem medição) em {2} s, {3} portadoras sincronizadas
+zh {0} 个窗口（{1} 个未测量），用时 {2} 秒，{3} 个载波已同步
+@ {0} Fenster in {1} s, davon {2} Träger in Sync||Einzahl
+en {0} windows in {1} s, {2} carrier in sync
+es {0} ventanas en {1} s, {2} portadora sincronizada
+fr {0} fenêtres en {1} s, {2} porteuse synchronisée
+pt {0} janelas em {1} s, {2} portadora sincronizada
+zh {0} 个窗口，用时 {1} 秒，{2} 个载波已同步
+@ {0} Fenster in {1} s, davon {2} Träger in Sync
+en {0} windows in {1} s, {2} carriers in sync
+es {0} ventanas en {1} s, {2} portadoras sincronizadas
+fr {0} fenêtres en {1} s, {2} porteuses synchronisées
+pt {0} janelas em {1} s, {2} portadoras sincronizadas
+zh {0} 个窗口，用时 {1} 秒，{2} 个载波已同步
 @ Kanalplan ({0})
 en Channel plan ({0})
 es Plan de canales ({0})
@@ -7851,6 +7911,24 @@ es Lee solo las difusiones del canal de control. Sin asignaciones, identificador
 fr Lit seulement les diffusions du canal de contrôle. Ni attributions, identifiants, clés ni voix. La liste n’est pas enregistrée ; ce qui n’a pas été entendu depuis 30 minutes disparaît.
 pt Lê só as difusões do canal de controle. Sem atribuições, IDs, chaves ou voz. A lista não é salva; o que não é ouvido por 30 minutos desaparece.
 zh 只读取控制信道的广播。不解码分配、标识、密钥或语音。列表不会保存；30 分钟未收到的条目会消失。
+@ kein P25-Rahmen erkannt
+en no P25 frames found
+es no se encontraron tramas P25
+fr aucune trame P25 trouvée
+pt nenhum quadro P25 encontrado
+zh 未发现 P25 帧
+@ P25-Träger, kein Steuerkanal
+en P25 carrier, no control channel
+es Portadora P25, sin canal de control
+fr Porteuse P25, pas de canal de contrôle
+pt Portadora P25, sem canal de controle
+zh P25 载波，非控制信道
+@ Steuerkanal, Station nicht bestätigt
+en Control channel, site not confirmed
+es Canal de control, estación no confirmada
+fr Canal de contrôle, station non confirmée
+pt Canal de controle, estação não confirmada
+zh 控制信道，站点未确认
 @ Netzzugangscode (NAC)
 en Network access code (NAC)
 es Código de acceso a la red (NAC)
@@ -10406,6 +10484,36 @@ es Lee solo los datos abiertos de la estación base, sin llamadas, usuarios ni m
 fr Lit seulement les données ouvertes de la station de base, ni appels, ni abonnés, ni SMS. Écouter ou transmettre des messages qui ne te sont pas destinés est interdit dans beaucoup de pays, punissable en Allemagne (§ 5, § 27 TDDDG).
 pt Lê só os dados abertos da estação base, sem chamadas, usuários ou mensagens curtas. Ouvir ou repassar mensagens alheias é proibido em muitos países e crime na Alemanha (§ 5, § 27 TDDDG).
 zh 只读取基站公开的标识数据，不读取通话、用户或短消息。在许多国家收听或转发不是发给你的消息是违法的，在德国属于犯罪（TDDDG 第 5、27 条）。
+@ kein TETRA-Signal erkannt
+en no TETRA signal found
+es no se encontró señal TETRA
+fr aucun signal TETRA trouvé
+pt nenhum sinal TETRA encontrado
+zh 未发现 TETRA 信号
+@ TETRA-Bursts, keine Kennung gelesen
+en TETRA bursts, no identity read
+es Ráfagas TETRA, identidad no leída
+fr Salves TETRA, identité non lue
+pt Rajadas TETRA, identidade não lida
+zh TETRA 突发，未读取到标识
+@ Ortsbereich {0}
+en Location area {0}
+es Área de localización {0}
+fr Zone de localisation {0}
+pt Área de localização {0}
+zh 位置区 {0}
+@ Hauptträger
+en Main carrier
+es Portadora principal
+fr Porteuse principale
+pt Portadora principal
+zh 主载波
+@ Zweitträger
+en Secondary carrier
+es Portadora secundaria
+fr Porteuse secondaire
+pt Portadora secundária
+zh 辅载波
 @ Farbcode
 en Colour code
 es Código de color
@@ -10418,12 +10526,6 @@ es Área de localización
 fr Zone de localisation
 pt Área de localização
 zh 位置区
-@ Hauptträger
-en Main carrier
-es Portadora principal
-fr Porteuse principale
-pt Portadora principal
-zh 主载波
 @ Uplink
 en Uplink
 es Enlace ascendente
@@ -10658,12 +10760,6 @@ es Portadora {0}
 fr Porteuse {0}
 pt Portadora {0}
 zh 载波 {0}
-@ Zweitträger
-en Secondary carrier
-es Portadora secundaria
-fr Porteuse secondaire
-pt Portadora secundária
-zh 辅载波
 @ Die Zelle nennt {0} als Hauptträger.
 en The cell names {0} as its main carrier.
 es La celda indica {0} como portadora principal.
@@ -10725,12 +10821,6 @@ es Contado desde que se sintonizó la portadora; las curvas muestran los último
 fr Compté depuis le réglage de la porteuse ; les courbes montrent les 2 dernières minutes. Niveau en dBFS au gain réglé. L’EVM comprend le bruit, le trajet radio et la clé, il est donc au mieux aussi bon que l’émetteur.
 pt Contado desde que a portadora foi sintonizada; as curvas mostram os últimos 2 minutos. Nível em dBFS com o ganho definido. O EVM inclui o ruído, o percurso de rádio e o stick, portanto é no máximo tão bom quanto o transmissor.
 zh 自调谐到该载波起计数，曲线显示最近 2 分钟。电平为当前增益下的 dBFS。EVM 包含噪声、无线路径和接收棒的误差，因此最多与发射机一样好。
-@ Ortsbereich {0}
-en Location area {0}
-es Área de localización {0}
-fr Zone de localisation {0}
-pt Área de localização {0}
-zh 位置区 {0}
 @ Hauptträger, angekündigt, nicht empfangen
 en Main carrier, announced, not received
 es Portadora principal, anunciada, no recibida
@@ -10743,18 +10833,6 @@ es Red Tetrapol: país, red, zona, celda, parámetros de radio. Sin llamadas ni 
 fr Réseau Tetrapol : pays, réseau, zone, cellule, paramètres radio. Sans appels ni abonnés.
 pt Rede Tetrapol: país, rede, área, célula, parâmetros de rádio. Sem chamadas nem usuários.
 zh Tetrapol 网络显示：国家、网络、区域、小区、无线参数。不含通话和用户。
-@ Suche läuft · prüfe {0}
-en Searching · checking {0}
-es Buscando · comprobando {0}
-fr Recherche · vérification de {0}
-pt Procurando · verificando {0}
-zh 正在搜索 · 检查 {0}
-@ Suche läuft · Fenster {0} von {1}
-en Searching · window {0} of {1}
-es Buscando · ventana {0} de {1}
-fr Recherche · fenêtre {0} sur {1}
-pt Procurando · janela {0} de {1}
-zh 正在搜索 · 窗口 {0}/{1}
 @ Zelle im Inselbetrieb
 en Cell in isolated operation
 es Celda en funcionamiento aislado
@@ -10773,54 +10851,6 @@ es Sin portadora Tetrapol
 fr Pas de porteuse Tetrapol
 pt Sem portadora Tetrapol
 zh 无 Tetrapol 载波
-@ Suche
-en Search
-es Búsqueda
-fr Recherche
-pt Busca
-zh 搜索
-@ Schrittweise
-en Step by step
-es Paso a paso
-fr Pas à pas
-pt Passo a passo
-zh 逐步
-@ Sieht sich den Bereich im Spektrum an, prüft jeden Träger einmal mit dem Decoder und listet alle.
-en Looks at the range in the spectrum, checks every carrier once with the decoder and lists them all.
-es Mira el rango en el espectro, comprueba cada portadora una vez con el decodificador y las lista todas.
-fr Examine la plage dans le spectre, vérifie chaque porteuse une fois avec le décodeur et les liste toutes.
-pt Examina a faixa no espectro, verifica cada portadora uma vez com o decodificador e lista todas.
-zh 在频谱中查看该范围，用解码器逐一检查每个载波一次，并全部列出。
-@ Gefundene Träger ({0})
-en Carriers found ({0})
-es Portadoras encontradas ({0})
-fr Porteuses trouvées ({0})
-pt Portadoras encontradas ({0})
-zh 已发现的载波（{0}）
-@ {0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync||Einzahl
-en {0} windows ({1} not measured) in {2} s, {3} carrier in sync
-es {0} ventanas ({1} sin medir) en {2} s, {3} portadora sincronizada
-fr {0} fenêtres ({1} non mesurées) en {2} s, {3} porteuse synchronisée
-pt {0} janelas ({1} sem medição) em {2} s, {3} portadora sincronizada
-zh {0} 个窗口（{1} 个未测量），用时 {2} 秒，{3} 个载波已同步
-@ {0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync
-en {0} windows ({1} not measured) in {2} s, {3} carriers in sync
-es {0} ventanas ({1} sin medir) en {2} s, {3} portadoras sincronizadas
-fr {0} fenêtres ({1} non mesurées) en {2} s, {3} porteuses synchronisées
-pt {0} janelas ({1} sem medição) em {2} s, {3} portadoras sincronizadas
-zh {0} 个窗口（{1} 个未测量），用时 {2} 秒，{3} 个载波已同步
-@ {0} Fenster in {1} s, davon {2} Träger in Sync||Einzahl
-en {0} windows in {1} s, {2} carrier in sync
-es {0} ventanas en {1} s, {2} portadora sincronizada
-fr {0} fenêtres en {1} s, {2} porteuse synchronisée
-pt {0} janelas em {1} s, {2} portadora sincronizada
-zh {0} 个窗口，用时 {1} 秒，{2} 个载波已同步
-@ {0} Fenster in {1} s, davon {2} Träger in Sync
-en {0} windows in {1} s, {2} carriers in sync
-es {0} ventanas en {1} s, {2} portadoras sincronizadas
-fr {0} fenêtres en {1} s, {2} porteuses synchronisées
-pt {0} janelas em {1} s, {2} portadoras sincronizadas
-zh {0} 个窗口，用时 {1} 秒，{2} 个载波已同步
 @ {0} Rahmen · {1} Systeminformationen · {2} Prüfsummenfehler · Ablage {3} Hz
 en {0} frames · {1} system information · {2} checksum errors · offset {3} Hz
 es {0} tramas · {1} informaciones de sistema · {2} errores de suma de control · desvío {3} Hz

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
+import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -41,6 +44,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.data.formatFreq
 import app.pocketspectra.data.formatMhz
+import app.pocketspectra.sdr.CarrierState
+import app.pocketspectra.sdr.FoundCarrier
 import app.pocketspectra.sdr.Function
 import app.pocketspectra.sdr.Radio
 import app.pocketspectra.sdr.TetraCell
@@ -95,6 +100,15 @@ fun TetraScreen() {
     val active = fn == Function.TETRA
     var keypad by rememberSaveable { mutableStateOf(false) }
     val band = TETRA_BANDS.firstOrNull { freq in it.first..it.second }
+    val stepSearch by Radio.tetraStepSearch.collectAsState()
+    val carriers by Radio.tetraCarriers.collectAsState()
+    val progress by Radio.tetraSearchProgress.collectAsState()
+    // what runs, or would run on «Suchen»: a search chosen as spectrum search goes step by step
+    // during playback and at a low rate (the same rule as the start)
+    val spectrumRunning by Radio.tetraSearchSpectrum.collectAsState()
+    val playing = Radio.playback.collectAsState().value != null
+    val rate = Radio.analog.collectAsState().value.sampleRate
+    val spectrum = if (searching) spectrumRunning else !stepSearch && Radio.spectrumSearchPossible(playing, rate)
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
         item {
@@ -108,6 +122,9 @@ fun TetraScreen() {
                 onStop = { Radio.stop() },
                 status = when {
                     !active -> null
+                    searching && spectrum -> progress?.let { p ->
+                        p.checkingHz?.let { tr("Suche läuft · prüfe {0}", formatMhz(it, 4)) } ?: tr("Suche läuft · Fenster {0} von {1}", p.window, p.windows)
+                    } ?: tr("Suche läuft · {0}", formatMhz(freq, 4))
                     searching -> tr("Suche läuft · {0}", formatMhz(freq, 4))
                     cell.valid -> tr("Zelle {0}-{1}", cell.mcc, cell.mnc)
                     st.locked -> tr("TETRA-Träger, warte auf Kennung …")
@@ -140,14 +157,48 @@ fun TetraScreen() {
                     }
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                Text(tr("Suche"), color = TextDim, fontSize = Type.Caption, modifier = Modifier.weight(1f))
+                listOf(false to tr("Spektrum"), true to tr("Schrittweise")).forEach { (step, label) ->
+                    val sel = stepSearch == step
+                    Surface(
+                        selected = sel,  // announced, not only drawn
+                        onClick = { Radio.setTetraStepSearch(step) }, enabled = !searching,
+                        color = if (sel) Selected else Surface1, border = selectedBorder(sel),
+                        shape = RoundedCornerShape(Corner.S), modifier = Modifier.alpha(if (searching) 0.5f else 1f),
+                    ) {
+                        Text(label, fontSize = Type.Caption, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                    }
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                 Text(
-                    tr("Sucht ab hier in 25-kHz-Schritten bis Bandende und hält bei der ersten Zelle."),
+                    if (spectrum) tr("Sieht sich den Bereich im Spektrum an, prüft jeden Träger einmal mit dem Decoder und listet alle.")
+                    else tr("Sucht ab hier in 25-kHz-Schritten bis Bandende und hält bei der ersten Zelle."),
                     color = TextDim, fontSize = Type.Hint, modifier = Modifier.weight(1f),
                 )
-                if (searching) OutlinedButton(onClick = { Radio.setTetraFreq(freq) }) { Text(tr("Stopp")) }
-                else OutlinedButton(onClick = { band?.let { Radio.searchTetra(it.second, it.first) } ?: Radio.searchTetra(freq + 5_000_000) }) { Text(tr("Suchen")) }
+                // the spectrum search goes through the whole band, the step-by-step one from the tuned carrier to its end
+                if (searching) OutlinedButton(onClick = { Radio.stopTetraSearch() }) { Text(tr("Stopp")) }
+                else OutlinedButton(onClick = { band?.let { Radio.searchTetraChosen(it.first, it.second) } ?: Radio.searchTetraChosen(freq, freq + 5_000_000) }) { Text(tr("Suchen")) }
             }
+        }
+        if (spectrum && (carriers.isNotEmpty() || progress != null)) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SectionTitle(tr("Gefundene Träger ({0})", carriers.size), Modifier.weight(1f))
+                    if (carriers.isNotEmpty() && !searching) IconButton(onClick = { Radio.clearTetraCarriers() }) { Icon(Icons.Default.DeleteSweep, tr("Liste leeren"), tint = TextDim) }
+                }
+                progress?.takeIf { it.done }?.let { p ->
+                    val s = (p.elapsedMs + 500) / 1000
+                    val inSync = carriers.count { it.state != CarrierState.NO_SYNC }
+                    Text(
+                        if (p.skipped > 0) trCount(inSync, N("{0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync||Einzahl"), N("{0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync"), p.windows, p.skipped, s, inSync)
+                        else trCount(inSync, N("{0} Fenster in {1} s, davon {2} Träger in Sync||Einzahl"), N("{0} Fenster in {1} s, davon {2} Träger in Sync"), p.windows, s, inSync),
+                        color = TextDim, fontSize = Type.Hint,
+                    )
+                }
+            }
+            items(carriers, key = { "c${it.measuredHz}" }) { c -> FoundCarrierRow(c, c.freqHz == freq && active && !searching) }
         }
         if (active) item { CarrierCard(freq, cell, st, quality) }
         if (cell.valid) item { CellCard(cell) }
@@ -174,6 +225,41 @@ fun TetraScreen() {
             keypad = false
             Radio.setTetraFreq(it)
         }
+    }
+}
+
+/** One carrier of the spectrum search: frequency, level and what the decoder made of it; a tap tunes to it. */
+@Composable
+private fun FoundCarrierRow(c: FoundCarrier<TetraCell>, tuned: Boolean) {
+    Surface(
+        selected = tuned,  // announced, not only drawn
+        onClick = { Radio.setTetraFreq(c.freqHz) },
+        color = if (tuned) Selected else Surface1, border = selectedBorder(tuned), shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Row {
+                Text(formatMhz(c.freqHz, 4), fontWeight = FontWeight.SemiBold, fontSize = Type.Body, modifier = Modifier.weight(1f))
+                Text("%.0f dB".format(app.pocketspectra.i18n.I18n.locale, c.levelDb), color = TextDim, fontSize = Type.Caption)
+            }
+            Text(tetraCarrierText(c), color = if (c.state == CarrierState.NO_SYNC) TextDim else Color.Unspecified, fontSize = Type.Caption)
+        }
+    }
+}
+
+/**
+ * What the decoder made of a carrier of the spectrum search, in one line: only what the cell
+ * broadcasts about itself (network, colour code, location area, main or second carrier).
+ */
+internal fun tetraCarrierText(c: FoundCarrier<TetraCell>): String {
+    val cell = c.info
+    return when {
+        c.state == CarrierState.NO_SYNC -> tr("kein TETRA-Signal erkannt")
+        cell == null -> tr("TETRA-Bursts, keine Kennung gelesen")
+        else -> listOfNotNull(
+            tr("Zelle {0}-{1}", cell.mcc, cell.mnc), tr("Farbcode {0}", cell.colour),
+            if (cell.sysinfo) tr("Ortsbereich {0}", cell.la) else null,
+            if (!cell.sysinfo || cell.dlHz <= 0) null else if (cell.isMainCarrier(c.freqHz)) tr("Hauptträger") else tr("Zweitträger"),
+        ).joinToString(" · ")
     }
 }
 

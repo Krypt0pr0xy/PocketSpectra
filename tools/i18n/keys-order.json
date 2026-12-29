@@ -8642,5 +8642,25 @@
 [
 "Wach halten geht nicht: {0}",
 "ui/AutoRecorderScreen.kt:175"
+],
+[
+"kein P25-Rahmen erkannt",
+"ui/P25Screen.kt:309"
+],
+[
+"P25-Träger, kein Steuerkanal",
+"ui/P25Screen.kt:310"
+],
+[
+"Steuerkanal, Station nicht bestätigt",
+"ui/P25Screen.kt:311"
+],
+[
+"kein TETRA-Signal erkannt",
+"ui/TetraScreen.kt:256"
+],
+[
+"TETRA-Bursts, keine Kennung gelesen",
+"ui/TetraScreen.kt:257"
 ]
 ]
