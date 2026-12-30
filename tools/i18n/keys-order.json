@@ -8706,5 +8706,265 @@
 [
 "TETRA-Bursts, keine Kennung gelesen",
 "ui/TetraScreen.kt:257"
+],
+[
+"(reserved #2177)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2178)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2179)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2180)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2181)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2182)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2183)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2184)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2185)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2186)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2187)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2188)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2189)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2190)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2191)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2192)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2193)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2194)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2195)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2196)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2197)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2198)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2199)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2200)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2201)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2202)",
+"open pull requests #206 to #208"
+],
+[
+"(reserved #2203)",
+"open pull requests #206 to #208"
+],
+[
+"Sonstiges",
+"sdr/NavtexRunner.kt:39"
+],
+[
+"Navigationswarnung",
+"sdr/NavtexRunner.kt:44"
+],
+[
+"Wetterwarnung",
+"sdr/NavtexRunner.kt:44"
+],
+[
+"Eisbericht",
+"sdr/NavtexRunner.kt:44"
+],
+[
+"Suche und Rettung",
+"sdr/NavtexRunner.kt:44"
+],
+[
+"Wettervorhersage",
+"sdr/NavtexRunner.kt:45"
+],
+[
+"Lotsendienst",
+"sdr/NavtexRunner.kt:45"
+],
+[
+"AIS-Dienst",
+"sdr/NavtexRunner.kt:45"
+],
+[
+"LORAN",
+"sdr/NavtexRunner.kt:45"
+],
+[
+"Satellitennavigation",
+"sdr/NavtexRunner.kt:46"
+],
+[
+"Andere Funknavigation",
+"sdr/NavtexRunner.kt:46"
+],
+[
+"Navigationswarnung (Zusatz)",
+"sdr/NavtexRunner.kt:46"
+],
+[
+"Keine Nachricht vorhanden",
+"sdr/NavtexRunner.kt:47"
+],
+[
+"Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS-Auswertung, Packet Radio mit 9600 Bd (G3RUH), Radiosonden (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, die Netzanzeigen für TETRA, Tetrapol und P25, NOAA-APT, Morse, RTTY, PSK31, NAVTEX, Wetterfax, DCF77, rtl_tcp-Anbindung und der Antennenrechner. Zum Abgleich von Konstanten und Rahmenaufbau wurden dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 und die Sonden-Decoder von rs1729 gelesen (keines davon ist enthalten).",
+"ui/About.kt:160"
+],
+[
+"Warnungen und Wetterberichte der Küstenstationen für die Schifffahrt, als Text auf Mittelwelle.",
+"ui/NavtexScreen.kt:74"
+],
+[
+"518 kHz (englisch)",
+"ui/NavtexScreen.kt:85"
+],
+[
+"490 kHz (Landessprache)",
+"ui/NavtexScreen.kt:85"
+],
+[
+"Jede Station sendet alle 4 Stunden etwa 10 Minuten lang, abends und nachts reicht der Empfang am weitesten. Braucht eine lange Drahtantenne oder eine Aktivantenne.",
+"ui/NavtexScreen.kt:92"
+],
+[
+"Starte den Empfang. Jede Nachricht erscheint hier, sobald sie ganz da ist.",
+"ui/NavtexScreen.kt:108"
+],
+[
+"Kurzwelle (Seesicherheit)",
+"ui/NavtexScreen.kt:115"
+],
+[
+"Gleiche Sendeart (SITOR-B), für die hohe See. Ein * steht für ein unlesbares Zeichen. Nachrichten und Text bleiben bis zum Schließen der App. Nicht zur Navigation verwenden.",
+"ui/NavtexScreen.kt:125"
+],
+[
+"Station {0}",
+"ui/NavtexScreen.kt:156"
+],
+[
+"unvollständig",
+"ui/NavtexScreen.kt:157"
+],
+[
+"Gleichlauf, Ablage {0} Hz, Güte {1} %",
+"ui/NavtexScreen.kt:181"
+],
+[
+"Zwei Töne im Abstand 170 Hz gefunden, suche den Zeichentakt …",
+"ui/NavtexScreen.kt:182"
+],
+[
+"Kein Sender zu hören. Die Stationen wechseln sich ab, zwischendurch ist es still.",
+"ui/NavtexScreen.kt:183"
+],
+[
+"Warte auf Sender …",
+"ui/NavtexScreen.kt:194"
+],
+[
+"Funksensoren (433/868 MHz), DMR, dPMR und M17, D-STAR und YSF ohne Sprache, Pager, SSTV-Bilder, Wetterfax, RTTY, PSK31, NAVTEX, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25",
+"ui/Onboarding.kt:74"
+],
+[
+"Geschriebene Funkgespräche der Funkamateure auf Kurzwelle, sehr schmal und auch bei schwachem Signal lesbar.",
+"ui/PskScreen.kt:58"
+],
+[
+"Mitte des Signals. Empfang in USB auf {0} (1 kHz darunter).",
+"ui/PskScreen.kt:74"
+],
+[
+"Bänder",
+"ui/PskScreen.kt:84"
+],
+[
+"Art",
+"ui/PskScreen.kt:98"
+],
+[
+"Üblich ist PSK31, in Wettbewerben auch PSK63. Am meisten los ist tagsüber auf 20 m. Der Text bleibt bis zum Schließen der App.",
+"ui/PskScreen.kt:102"
+],
+[
+"Signal {0} Hz neben der Mitte, Güte {1} %",
+"ui/PskScreen.kt:129"
+],
+[
+"Jede schmale Spitze kann ein Gespräch sein. Tippe darauf, um sie zu lesen.",
+"ui/PskScreen.kt:130"
+],
+[
+"Signal gefunden, warte auf Text …",
+"ui/PskScreen.kt:139"
+],
+[
+"Text teilen",
+"ui/TextModeParts.kt:132"
+],
+[
+"Funksensoren (433/868 MHz), DMR, dPMR, M17, D-STAR und YSF, Pager, SSTV-Bilder, Wetterfax, RTTY, PSK31, NAVTEX, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25",
+"ui/Onboarding.kt:74"
 ]
 ]

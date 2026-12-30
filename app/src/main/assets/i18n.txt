@@ -3196,6 +3196,79 @@ es Categoría libre o reservada
 fr Catégorie libre ou réservée
 pt Categoria livre ou reservada
 zh 备用或保留类别
+@ Sonstiges
+en Other
+es Otros
+fr Autre
+pt Outros
+zh 其他
+@ Navigationswarnung
+en Navigational warning
+es Aviso a la navegación
+fr Avertissement de navigation
+pt Aviso à navegação
+zh 航行警告
+@ Wetterwarnung
+en Weather warning
+es Aviso meteorológico
+fr Avis météo
+pt Alerta meteorológico
+zh 气象警告
+@ Eisbericht
+en Ice report
+es Informe de hielos
+fr Bulletin des glaces
+pt Boletim de gelo
+zh 冰情报告
+@ Suche und Rettung
+en Search and rescue
+es Búsqueda y salvamento
+fr Recherche et sauvetage
+pt Busca e salvamento
+zh 搜索与救助
+@ Wettervorhersage
+en Weather forecast
+es Pronóstico del tiempo
+fr Prévisions météo
+pt Previsão do tempo
+zh 天气预报
+@ Lotsendienst
+en Pilot service
+es Servicio de practicaje
+fr Service de pilotage
+pt Serviço de praticagem
+zh 引航服务
+@ AIS-Dienst
+en AIS service
+es Servicio AIS
+fr Service AIS
+pt Serviço AIS
+zh AIS 服务
+@ LORAN
+@ Satellitennavigation
+en Satellite navigation
+es Navegación por satélite
+fr Navigation par satellite
+pt Navegação por satélite
+zh 卫星导航
+@ Andere Funknavigation
+en Other radio navigation
+es Otra radionavegación
+fr Autre radionavigation
+pt Outra radionavegação
+zh 其他无线电导航
+@ Navigationswarnung (Zusatz)
+en Navigational warning (additional)
+es Aviso a la navegación (adicional)
+fr Avertissement de navigation (complément)
+pt Aviso à navegação (adicional)
+zh 航行警告（补充）
+@ Keine Nachricht vorhanden
+en No message on hand
+es Sin mensajes
+fr Aucun message à diffuser
+pt Nenhuma mensagem disponível
+zh 无电文
 @ Ton
 en Tone
 es Tono
@@ -3912,12 +3985,12 @@ es Licencias y código fuente
 fr Licences et code source
 pt Licenças e código-fonte
 zh 许可证与源代码
-@ Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS-Auswertung, Packet Radio mit 9600 Bd (G3RUH), Radiosonden (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, die Netzanzeigen für TETRA, Tetrapol und P25, NOAA-APT, Morse, RTTY, Wetterfax, DCF77, rtl_tcp-Anbindung und der Antennenrechner. Zum Abgleich von Konstanten und Rahmenaufbau wurden dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 und die Sonden-Decoder von rs1729 gelesen (keines davon ist enthalten).
-en Own decoders in the app: radio DSP with RDS, automatic FM bandwidth, stereo blending, noise reduction, auto fine tuning and stick calibration, AIS, ACARS, VDL2, APRS parsing, 9600 Bd packet radio (G3RUH), radiosondes (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, the network displays for TETRA, Tetrapol and P25, NOAA APT, Morse, RTTY, weather fax, DCF77, rtl_tcp connection and the antenna calculator. Constants and frame layouts were checked against dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 and the sonde decoders by rs1729 (read only, none of them included).
-es Decodificadores propios de la app: DSP de radio con RDS, ancho de banda FM automático, transición estéreo, reducción de ruido, sintonía fina automática y calibración del stick, AIS, ACARS, VDL2, análisis APRS, packet radio a 9600 Bd (G3RUH), radiosondas (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, las indicaciones de red de TETRA, Tetrapol y P25, NOAA APT, Morse, RTTY, radiofax meteorológico, DCF77, conexión rtl_tcp y la calculadora de antenas. Las constantes y la estructura de tramas se contrastaron con dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 y los decodificadores de sondas de rs1729 (solo leídos, ninguno incluido).
-fr Décodeurs propres à l’application : DSP radio avec RDS, bande passante FM automatique, fondu stéréo, réduction du bruit, accord fin automatique et calibrage de la clé, AIS, ACARS, VDL2, analyse APRS, packet radio à 9600 Bd (G3RUH), radiosondes (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, les affichages réseau TETRA, Tetrapol et P25, NOAA APT, Morse, RTTY, fax météo, DCF77, connexion rtl_tcp et calculateur d’antenne. Les constantes et la structure des trames ont été vérifiées par rapport à dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 et aux décodeurs de sondes de rs1729 (seulement lus, aucun n’est inclus).
-pt Decodificadores próprios do app: DSP de rádio com RDS, largura de banda FM automática, transição estéreo, redução de ruído, sintonia fina automática e calibração do stick, AIS, ACARS, VDL2, análise APRS, packet radio a 9600 Bd (G3RUH), radiossondas (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, as exibições de rede TETRA, Tetrapol e P25, NOAA APT, Morse, RTTY, fax meteorológico, DCF77, conexão rtl_tcp e a calculadora de antenas. Constantes e estrutura de quadros foram conferidas com dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 e os decodificadores de sondas de rs1729 (apenas lidos, nenhum incluído).
-zh 应用自带解码器：带 RDS 的收音机 DSP、FM 自动带宽、立体声渐变、降噪、自动微调与接收器校准、AIS、ACARS、VDL2、APRS 解析、9600 Bd 分组无线电（G3RUH）、探空仪（RS41、DFM、M10、M20）、DMR、dPMR、D-STAR、System Fusion、M17、TETRA/Tetrapol/P25 网络显示、NOAA APT、莫尔斯、RTTY、气象传真、DCF77、rtl_tcp 连接以及天线计算器。常量和帧结构对照了 dumpvdl2、dsd-fme、SDRTrunk、OP25、tetrapol-kit、MMDVM/MMDVMHost、ircDDBGateway、libm17 以及 rs1729 的探空仪解码器（仅阅读，均未包含其代码）。
+@ Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS-Auswertung, Packet Radio mit 9600 Bd (G3RUH), Radiosonden (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, die Netzanzeigen für TETRA, Tetrapol und P25, NOAA-APT, Morse, RTTY, PSK31, NAVTEX, Wetterfax, DCF77, rtl_tcp-Anbindung und der Antennenrechner. Zum Abgleich von Konstanten und Rahmenaufbau wurden dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 und die Sonden-Decoder von rs1729 gelesen (keines davon ist enthalten).
+en Own decoders in the app: radio DSP with RDS, automatic FM bandwidth, stereo blending, noise reduction, auto fine tuning and stick calibration, AIS, ACARS, VDL2, APRS parsing, 9600 Bd packet radio (G3RUH), radiosondes (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, the network displays for TETRA, Tetrapol and P25, NOAA APT, Morse, RTTY, PSK31, NAVTEX, weather fax, DCF77, rtl_tcp connection and the antenna calculator. Constants and frame layouts were checked against dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 and the sonde decoders by rs1729 (read only, none of them included).
+es Decodificadores propios de la app: DSP de radio con RDS, ancho de banda FM automático, transición estéreo, reducción de ruido, sintonía fina automática y calibración del stick, AIS, ACARS, VDL2, análisis APRS, packet radio a 9600 Bd (G3RUH), radiosondas (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, las indicaciones de red de TETRA, Tetrapol y P25, NOAA APT, Morse, RTTY, PSK31, NAVTEX, radiofax meteorológico, DCF77, conexión rtl_tcp y la calculadora de antenas. Las constantes y la estructura de tramas se contrastaron con dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 y los decodificadores de sondas de rs1729 (solo leídos, ninguno incluido).
+fr Décodeurs propres à l’application : DSP radio avec RDS, bande passante FM automatique, fondu stéréo, réduction du bruit, accord fin automatique et calibrage de la clé, AIS, ACARS, VDL2, analyse APRS, packet radio à 9600 Bd (G3RUH), radiosondes (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, les affichages réseau TETRA, Tetrapol et P25, NOAA APT, Morse, RTTY, PSK31, NAVTEX, fax météo, DCF77, connexion rtl_tcp et calculateur d’antenne. Les constantes et la structure des trames ont été vérifiées par rapport à dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 et aux décodeurs de sondes de rs1729 (seulement lus, aucun n’est inclus).
+pt Decodificadores próprios do app: DSP de rádio com RDS, largura de banda FM automática, transição estéreo, redução de ruído, sintonia fina automática e calibração do stick, AIS, ACARS, VDL2, análise APRS, packet radio a 9600 Bd (G3RUH), radiossondas (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, as exibições de rede TETRA, Tetrapol e P25, NOAA APT, Morse, RTTY, PSK31, NAVTEX, fax meteorológico, DCF77, conexão rtl_tcp e a calculadora de antenas. Constantes e estrutura de quadros foram conferidas com dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 e os decodificadores de sondas de rs1729 (apenas lidos, nenhum incluído).
+zh 应用自带解码器：带 RDS 的收音机 DSP、FM 自动带宽、立体声渐变、降噪、自动微调与接收器校准、AIS、ACARS、VDL2、APRS 解析、9600 Bd 分组无线电（G3RUH）、探空仪（RS41、DFM、M10、M20）、DMR、dPMR、D-STAR、System Fusion、M17、TETRA/Tetrapol/P25 网络显示、NOAA APT、莫尔斯、RTTY、PSK31、NAVTEX、气象传真、DCF77、rtl_tcp 连接以及天线计算器。常量和帧结构对照了 dumpvdl2、dsd-fme、SDRTrunk、OP25、tetrapol-kit、MMDVM/MMDVMHost、ircDDBGateway、libm17 以及 rs1729 的探空仪解码器（仅阅读，均未包含其代码）。
 @ Enthaltene Software
 en Included software
 es Software incluido
@@ -7479,6 +7552,90 @@ es Palabras de código de datos (no leídas)
 fr Mots de code de données (non lus)
 pt Palavras de código de dados (não lidas)
 zh 数据码字（未读取）
+@ Warnungen und Wetterberichte der Küstenstationen für die Schifffahrt, als Text auf Mittelwelle.
+en Warnings and weather reports from coast stations for shipping, as text on medium wave.
+es Avisos y partes meteorológicos de las estaciones costeras para la navegación, como texto en onda media.
+fr Avertissements et bulletins météo des stations côtières pour la navigation, sous forme de texte en ondes moyennes.
+pt Avisos e boletins meteorológicos das estações costeiras para a navegação, como texto em ondas médias.
+zh 海岸电台为船舶播发的警告和天气报告，以文本形式在中波发送。
+@ 518 kHz (englisch)
+en 518 kHz (English)
+es 518 kHz (inglés)
+fr 518 kHz (anglais)
+pt 518 kHz (inglês)
+zh 518 kHz（英语）
+@ 490 kHz (Landessprache)
+en 490 kHz (local language)
+es 490 kHz (idioma local)
+fr 490 kHz (langue locale)
+pt 490 kHz (idioma local)
+zh 490 kHz（当地语言）
+@ Jede Station sendet alle 4 Stunden etwa 10 Minuten lang, abends und nachts reicht der Empfang am weitesten. Braucht eine lange Drahtantenne oder eine Aktivantenne.
+en Each station transmits for about 10 minutes every 4 hours; reception reaches furthest in the evening and at night. Needs a long wire antenna or an active antenna.
+es Cada estación emite unos 10 minutos cada 4 horas; la recepción llega más lejos al anochecer y de noche. Necesita una antena de hilo largo o una antena activa.
+fr Chaque station émet environ 10 minutes toutes les 4 heures ; la portée est la plus grande le soir et la nuit. Il faut une longue antenne filaire ou une antenne active.
+pt Cada estação transmite por cerca de 10 minutos a cada 4 horas; a recepção vai mais longe ao anoitecer e à noite. Precisa de uma antena de fio longo ou de uma antena ativa.
+zh 每个电台每 4 小时发送约 10 分钟，傍晚和夜间接收距离最远。需要长线天线或有源天线。
+@ Starte den Empfang. Jede Nachricht erscheint hier, sobald sie ganz da ist.
+en Start receiving. Each message appears here as soon as it is complete.
+es Inicia la recepción. Cada mensaje aparece aquí en cuanto está completo.
+fr Démarrez la réception. Chaque message apparaît ici dès qu’il est complet.
+pt Inicie a recepção. Cada mensagem aparece aqui assim que estiver completa.
+zh 开始接收。每条电文完整收到后会显示在这里。
+@ Kurzwelle (Seesicherheit)
+en Short wave (maritime safety)
+es Onda corta (seguridad marítima)
+fr Ondes courtes (sécurité maritime)
+pt Ondas curtas (segurança marítima)
+zh 短波（海上安全）
+@ Gleiche Sendeart (SITOR-B), für die hohe See. Ein * steht für ein unlesbares Zeichen. Nachrichten und Text bleiben bis zum Schließen der App. Nicht zur Navigation verwenden.
+en Same transmission type (SITOR-B), for the high seas. A * stands for an unreadable character. Messages and text stay until the app is closed. Do not use for navigation.
+es El mismo tipo de emisión (SITOR-B), para alta mar. Un * indica un carácter ilegible. Los mensajes y el texto se conservan hasta cerrar la app. No usar para la navegación.
+fr Même type d’émission (SITOR-B), pour la haute mer. Un * remplace un caractère illisible. Les messages et le texte restent jusqu’à la fermeture de l’appli. Ne pas utiliser pour la navigation.
+pt Mesmo tipo de transmissão (SITOR-B), para alto-mar. Um * indica um caractere ilegível. As mensagens e o texto ficam até o app ser fechado. Não use para navegação.
+zh 相同的发送方式（SITOR-B），用于远海。* 表示无法识别的字符。电文和文本保留到应用关闭为止。请勿用于导航。
+@ Station {0}
+en Station {0}
+es Estación {0}
+fr Station {0}
+pt Estação {0}
+zh 电台 {0}
+@ unvollständig
+en incomplete
+es incompleto
+fr incomplet
+pt incompleta
+zh 不完整
+@ Gleichlauf, Ablage {0} Hz, Güte {1} %
+en In sync, offset {0} Hz, quality {1} %
+es Sincronizado, desviación {0} Hz, calidad {1} %
+fr Synchronisé, écart {0} Hz, qualité {1} %
+pt Sincronizado, desvio {0} Hz, qualidade {1} %
+zh 已同步，偏差 {0} Hz，质量 {1} %
+@ Zwei Töne im Abstand 170 Hz gefunden, suche den Zeichentakt …
+en Two tones 170 Hz apart found, looking for the character timing …
+es Encontrados dos tonos separados 170 Hz, buscando el ritmo de los caracteres …
+fr Deux tons espacés de 170 Hz trouvés, recherche du rythme des caractères …
+pt Dois tons com 170 Hz de distância encontrados, procurando o ritmo dos caracteres …
+zh 已找到相隔 170 Hz 的两个音调，正在寻找字符定时 …
+@ Kein Sender zu hören. Die Stationen wechseln sich ab, zwischendurch ist es still.
+en No station to be heard. The stations take turns; in between it is quiet.
+es No se oye ninguna estación. Las estaciones se turnan; entre una y otra hay silencio.
+fr Aucune station audible. Les stations émettent à tour de rôle ; entre-temps, c’est le silence.
+pt Nenhuma estação audível. As estações se revezam; nos intervalos há silêncio.
+zh 听不到电台。各电台轮流发送，其间没有信号。
+@ Text kommt
+en Text coming in
+es Llega texto
+fr Texte en réception
+pt Recebendo texto
+zh 正在接收文本
+@ Warte auf Sender …
+en Waiting for a station …
+es Esperando una estación …
+fr En attente d’une station …
+pt Aguardando uma estação …
+zh 正在等待电台 …
 @ Straßenkarten für offline (Mapsforge, © OpenStreetMap). Einmal laden. Belegt: {0}.
 en Street maps for offline use (Mapsforge, © OpenStreetMap). Download once. Used: {0}.
 es Mapas de calles sin conexión (Mapsforge, © OpenStreetMap). Descargar una vez. Ocupado: {0}.
@@ -7659,12 +7816,12 @@ es FM con RDS, banda aérea, radioaficionados, onda corta, memorias, escáner, C
 fr FM avec RDS, bande aviation, radioamateur, ondes courtes, mémoires, scanner, CTCSS/DCS
 pt FM com RDS, banda aérea, radioamador, ondas curtas, memórias, scanner, CTCSS/DCS
 zh 带 RDS 的调频广播、航空频段、业余无线电、短波、存储、扫描、CTCSS/DCS
-@ Funksensoren (433/868 MHz), DMR, dPMR, M17, D-STAR und YSF, Pager, SSTV-Bilder, Wetterfax, RTTY, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25
-en Radio sensors (433/868 MHz), DMR, dPMR, M17, D-STAR and YSF, pagers, SSTV images, weather fax, RTTY, weather satellites, ships (AIS), ACARS, APRS, weather balloons, VDL2, FT8, DCF77 and the network displays for TETRA, Tetrapol and P25
-es Sensores de radio (433/868 MHz), DMR, dPMR, M17, D-STAR y YSF, buscapersonas, imágenes SSTV, radiofax meteorológico, RTTY, satélites meteorológicos, barcos (AIS), ACARS, APRS, globos meteorológicos, VDL2, FT8, DCF77 y las indicaciones de red de TETRA, Tetrapol y P25
-fr Capteurs radio (433/868 MHz), DMR, dPMR, M17, D-STAR et YSF, pagers, images SSTV, fax météo, RTTY, satellites météo, navires (AIS), ACARS, APRS, ballons-sondes, VDL2, FT8, DCF77 et les affichages réseau TETRA, Tetrapol et P25
-pt Sensores de rádio (433/868 MHz), DMR, dPMR, M17, D-STAR e YSF, pagers, imagens SSTV, fax meteorológico, RTTY, satélites meteorológicos, navios (AIS), ACARS, APRS, balões meteorológicos, VDL2, FT8, DCF77 e as exibições de rede TETRA, Tetrapol e P25
-zh 无线传感器（433/868 MHz）、DMR、dPMR、M17、D-STAR 和 YSF、寻呼、SSTV 图像、气象传真、RTTY、气象卫星、船舶（AIS）、ACARS、APRS、气象气球、VDL2、FT8、DCF77，以及 TETRA、Tetrapol、P25 网络显示
+@ Funksensoren (433/868 MHz), DMR, dPMR, M17, D-STAR und YSF, Pager, SSTV-Bilder, Wetterfax, RTTY, PSK31, NAVTEX, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25
+en Radio sensors (433/868 MHz), DMR, dPMR, M17, D-STAR and YSF, pagers, SSTV images, weather fax, RTTY, PSK31, NAVTEX, weather satellites, ships (AIS), ACARS, APRS, weather balloons, VDL2, FT8, DCF77 and the network displays for TETRA, Tetrapol and P25
+es Sensores de radio (433/868 MHz), DMR, dPMR, M17, D-STAR y YSF, buscapersonas, imágenes SSTV, radiofax meteorológico, RTTY, PSK31, NAVTEX, satélites meteorológicos, barcos (AIS), ACARS, APRS, globos meteorológicos, VDL2, FT8, DCF77 y las indicaciones de red de TETRA, Tetrapol y P25
+fr Capteurs radio (433/868 MHz), DMR, dPMR, M17, D-STAR et YSF, pagers, images SSTV, fax météo, RTTY, PSK31, NAVTEX, satellites météo, navires (AIS), ACARS, APRS, ballons-sondes, VDL2, FT8, DCF77 et les affichages réseau TETRA, Tetrapol et P25
+pt Sensores de rádio (433/868 MHz), DMR, dPMR, M17, D-STAR e YSF, pagers, imagens SSTV, fax meteorológico, RTTY, PSK31, NAVTEX, satélites meteorológicos, navios (AIS), ACARS, APRS, balões meteorológicos, VDL2, FT8, DCF77 e as exibições de rede TETRA, Tetrapol e P25
+zh 无线传感器（433/868 MHz）、DMR、dPMR、M17、D-STAR 和 YSF、寻呼、SSTV 图像、气象传真、RTTY、PSK31、NAVTEX、气象卫星、船舶（AIS）、ACARS、APRS、气象气球、VDL2、FT8、DCF77，以及 TETRA、Tetrapol、P25 网络显示
 @ Digitalradio mit Senderliste, Favoriten und Slideshow
 en Digital radio with station list, favourites and slideshow
 es Radio digital con lista de emisoras, favoritos y diapositivas
@@ -8172,6 +8329,60 @@ es fuera
 fr hors bande
 pt fora
 zh 超出范围
+@ Geschriebene Funkgespräche der Funkamateure auf Kurzwelle, sehr schmal und auch bei schwachem Signal lesbar.
+en Typed conversations of radio amateurs on short wave, very narrow and readable even with a weak signal.
+es Conversaciones escritas de radioaficionados en onda corta, muy estrechas y legibles incluso con señal débil.
+fr Conversations écrites de radioamateurs en ondes courtes, très étroites et lisibles même avec un signal faible.
+pt Conversas digitadas de radioamadores em ondas curtas, muito estreitas e legíveis mesmo com sinal fraco.
+zh 业余无线电爱好者在短波上的键盘通信，带宽极窄，信号很弱也能读出。
+@ Mitte des Signals. Empfang in USB auf {0} (1 kHz darunter).
+en Middle of the signal. Received in USB on {0} (1 kHz below).
+es Centro de la señal. Recepción en USB en {0} (1 kHz por debajo).
+fr Milieu du signal. Réception en USB sur {0} (1 kHz en dessous).
+pt Centro do sinal. Recepção em USB em {0} (1 kHz abaixo).
+zh 信号中心。以 USB 在 {0} 接收（低 1 kHz）。
+@ Bänder
+en Bands
+es Bandas
+fr Bandes
+pt Bandas
+zh 波段
+@ Art
+en Type
+es Tipo
+fr Type
+pt Tipo
+zh 类型
+@ Üblich ist PSK31, in Wettbewerben auch PSK63. Am meisten los ist tagsüber auf 20 m. Der Text bleibt bis zum Schließen der App.
+en PSK31 is usual, in contests also PSK63. It is busiest on 20 m during the day. The text stays until the app is closed.
+es Lo habitual es PSK31, en concursos también PSK63. De día, la mayor actividad está en 20 m. El texto se conserva hasta cerrar la app.
+fr PSK31 est le plus courant, PSK63 aussi lors des concours. En journée, c’est sur 20 m qu’il y a le plus d’activité. Le texte reste jusqu’à la fermeture de l’appli.
+pt O comum é PSK31, em concursos também PSK63. Durante o dia, a maior atividade é em 20 m. O texto fica até o app ser fechado.
+zh 常用的是 PSK31，比赛中也用 PSK63。白天 20 米波段最活跃。文本保留到应用关闭为止。
+@ Signal {0} Hz neben der Mitte, Güte {1} %
+en Signal {0} Hz off the middle, quality {1} %
+es Señal a {0} Hz del centro, calidad {1} %
+fr Signal à {0} Hz du milieu, qualité {1} %
+pt Sinal a {0} Hz do centro, qualidade {1} %
+zh 信号偏离中心 {0} Hz，质量 {1} %
+@ Jede schmale Spitze kann ein Gespräch sein. Tippe darauf, um sie zu lesen.
+en Any narrow peak may be a conversation. Tap it to read it.
+es Cualquier pico estrecho puede ser una conversación. Tócalo para leerla.
+fr Chaque pic étroit peut être une conversation. Touchez-le pour la lire.
+pt Qualquer pico estreito pode ser uma conversa. Toque nele para lê-la.
+zh 每个窄峰都可能是一段通信。点按它即可读取。
+@ Signal gefunden, warte auf Text …
+en Signal found, waiting for text …
+es Señal encontrada, esperando texto …
+fr Signal trouvé, en attente de texte …
+pt Sinal encontrado, aguardando texto …
+zh 已找到信号，正在等待文本 …
+@ Suche Signal …
+en Looking for a signal …
+es Buscando señal …
+fr Recherche d’un signal …
+pt Procurando sinal …
+zh 正在寻找信号 …
 @ Verkleinern
 en Zoom out
 es Alejar
@@ -8713,30 +8924,6 @@ es Radioaficionados {0}: modos digitales de {1} a {2}.
 fr Radioamateur {0} : modes numériques de {1} à {2}.
 pt Radioamador {0}: modos digitais de {1} a {2}.
 zh 业余无线电 {0}：数字模式 {1} 至 {2}。
-@ Kopieren
-en Copy
-es Copiar
-fr Copier
-pt Copiar
-zh 复制
-@ Warte auf Text …
-en Waiting for text …
-es Esperando texto …
-fr En attente de texte …
-pt Aguardando texto …
-zh 等待文本 …
-@ Starte den Empfang, um Text zu sehen.
-en Start receiving to see text.
-es Inicia la recepción para ver texto.
-fr Lancez la réception pour voir du texte.
-pt Inicie a recepção para ver texto.
-zh 开始接收即可看到文本。
-@ Angehalten: Es wird weiter empfangen, der neue Text erscheint, sobald du ▶ antippst.
-en Paused: reception goes on, the new text appears as soon as you tap ▶.
-es En pausa: la recepción sigue, el texto nuevo aparece en cuanto toques ▶.
-fr En pause : la réception continue, le nouveau texte apparaît dès que vous touchez ▶.
-pt Em pausa: a recepção continua, o texto novo aparece assim que tocar em ▶.
-zh 已暂停：接收继续进行，点 ▶ 后显示新文本。
 @ Deutscher Wetterdienst (50 Baud)
 en German weather service DWD (50 baud)
 es Servicio meteorológico alemán DWD (50 baudios)
@@ -8821,30 +9008,12 @@ es normal
 fr normale
 pt normal
 zh 正常
-@ Text kommt
-en Text coming in
-es Llega texto
-fr Texte en réception
-pt Recebendo texto
-zh 正在接收文本
 @ Töne gefunden, warte auf Text …
 en Tones found, waiting for text …
 es Tonos encontrados, esperando texto …
 fr Tonalités trouvées, en attente de texte …
 pt Tons encontrados, aguardando texto …
 zh 已找到音调，等待文本 …
-@ Suche Signal …
-en Looking for a signal …
-es Buscando señal …
-fr Recherche d’un signal …
-pt Procurando sinal …
-zh 正在寻找信号 …
-@ RTTY-Text teilen
-en Share RTTY text
-es Compartir texto RTTY
-fr Partager le texte RTTY
-pt Compartilhar texto RTTY
-zh 分享 RTTY 文本
 @ Wann welcher Satellit über dir ist. Wetterbilder auf 137 MHz, Amateurfunk auf 145 und 435 MHz; am besten eine Antenne für den Himmel (V-Dipol, QFH, Turnstile) im Freien.
 en When which satellite is above you. Weather pictures on 137 MHz, amateur radio on 145 and 435 MHz; best with an antenna for the sky (V dipole, QFH, turnstile) outdoors.
 es Cuándo pasa cada satélite sobre ti. Imágenes meteorológicas en 137 MHz, radioaficionados en 145 y 435 MHz; mejor con una antena para el cielo (dipolo en V, QFH, turnstile) al aire libre.
@@ -11061,6 +11230,36 @@ es Aleatorización {0}
 fr Embrouillage {0}
 pt Embaralhamento {0}
 zh 加扰 {0}
+@ Kopieren
+en Copy
+es Copiar
+fr Copier
+pt Copiar
+zh 复制
+@ Warte auf Text …
+en Waiting for text …
+es Esperando texto …
+fr En attente de texte …
+pt Aguardando texto …
+zh 等待文本 …
+@ Starte den Empfang, um Text zu sehen.
+en Start receiving to see text.
+es Inicia la recepción para ver texto.
+fr Lancez la réception pour voir du texte.
+pt Inicie a recepção para ver texto.
+zh 开始接收即可看到文本。
+@ Angehalten: Es wird weiter empfangen, der neue Text erscheint, sobald du ▶ antippst.
+en Paused: reception goes on, the new text appears as soon as you tap ▶.
+es En pausa: la recepción sigue, el texto nuevo aparece en cuanto toques ▶.
+fr En pause : la réception continue, le nouveau texte apparaît dès que vous touchez ▶.
+pt Em pausa: a recepção continua, o texto novo aparece assim que tocar em ▶.
+zh 已暂停：接收继续进行，点 ▶ 后显示新文本。
+@ Text teilen
+en Share text
+es Compartir texto
+fr Partager le texte
+pt Compartilhar texto
+zh 分享文本
 @ Standard||Theme
 en Standard
 es Estándar

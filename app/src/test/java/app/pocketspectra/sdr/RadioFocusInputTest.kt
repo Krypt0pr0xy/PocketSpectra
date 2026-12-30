@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
  * channel it takes the narrow input (240 kS/s, 1/8 of the USB data), and the full one (1.92 MS/s)
  * while it looks at the band: digital voice, TETRA, Tetrapol and P25 during their searches, the
  * pager on several channels, the sonde search. The decoders of one channel (MPT1327, HDLC 4800,
- * VDL2, APRS, sondes, SSTV, fax, RTTY, FT8) take the narrow input in Fokus. The radio itself is
+ * VDL2, APRS, sondes, SSTV, fax, RTTY, PSK31, NAVTEX, FT8) take the narrow input in Fokus. The radio itself is
  * in RadioFunctionTest.focusNarrowsInputAndTunerFilter.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -237,11 +237,21 @@ class RadioFocusInputTest {
             Radio.setRtty(s.copy(freq = s.freq + 100))
             Radio.setRtty(s)
         }) { Radio.analog.value.sampleRate },
+        One(Function.PSK, { Radio.startPsk() }, {
+            val s = Radio.pskSettings.value
+            Radio.setPsk(s.copy(freq = s.freq + 100))
+            Radio.setPsk(s)
+        }) { Radio.analog.value.sampleRate },
+        One(Function.NAVTEX, { Radio.startNavtex() }, {
+            val f = Radio.navtexFreq.value
+            Radio.setNavtex(f + 100)
+            Radio.setNavtex(f)
+        }) { Radio.analog.value.sampleRate },
         One(Function.FT8, { Radio.startFt8() }, { Radio.setFt8(Radio.ft8Freq.value, Radio.ft8Mode.value) }) { Radio.analog.value.sampleRate },
     )
 
     /**
-     * MPT1327, HDLC 4800, VDL2, APRS, sondes, SSTV, fax, RTTY and FT8 decode one channel: the narrow
+     * MPT1327, HDLC 4800, VDL2, APRS, sondes, SSTV, fax, RTTY, PSK31, NAVTEX and FT8 decode one channel: the narrow
      * input in Fokus (also after a retune, and at once when Fokus is switched), the full one without.
      */
     @Test fun oneChannelDecodersAreNarrowInFokus() {

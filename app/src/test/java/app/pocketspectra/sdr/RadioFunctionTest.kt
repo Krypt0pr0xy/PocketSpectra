@@ -43,6 +43,7 @@ class RadioFunctionTest {
     private val starts: Map<Function, () -> Unit> = mapOf(
         Function.RADIO to { Radio.startRadio() }, Function.DCF77 to { Radio.startDcf77() }, Function.PAGER to { Radio.startPager() },
         Function.SSTV to { Radio.startSstv() }, Function.FAX to { Radio.startFax() }, Function.RTTY to { Radio.startRtty() },
+        Function.PSK to { Radio.startPsk() }, Function.NAVTEX to { Radio.startNavtex() },
         Function.FT8 to { Radio.startFt8() }, Function.APRS to { Radio.startAprs() }, Function.SONDE to { Radio.startSonde() },
         Function.VDL2 to { Radio.startVdl2() }, Function.TETRA to { Radio.startTetra() }, Function.DIGIVOICE to { Radio.startDigitalVoice() },
         Function.AIS to { Radio.startAis() }, Function.ACARS to { Radio.startAcars() }, Function.ISM to { Radio.startIsm() },
@@ -78,13 +79,13 @@ class RadioFunctionTest {
     /**
      * The frequency above the digital decoders, its keypad and a drag in its spectrum tune what
      * is shown: tuning to the shown frequency leaves the decoder where it was. Fax shows the
-     * assigned frequency and RTTY the centre between the tones, as their station lists do; both
-     * receive 1.9 kHz and 1 kHz below in USB.
+     * assigned frequency, RTTY, PSK31 and NAVTEX the middle of the signal, as their station lists do;
+     * they receive 1.9 kHz and 1 kHz below in USB.
      */
     @Test fun digitalFrameTunesWhatItShows() {
         Radio.setFax(7_880_000L)
         Radio.setRtty(Radio.rttySettings.value.copy(freq = 10_100_800L))
-        for (id in listOf("FAX", "RTTY", "SSTV", "FT8")) {
+        for (id in listOf("FAX", "RTTY", "PSK", "NAVTEX", "SSTV", "FT8")) {
             val m = app.pocketspectra.ui.digitalMode(id)!!
             val shown = Radio.frequencyOf(m.main)!!
             m.tune!!(shown)

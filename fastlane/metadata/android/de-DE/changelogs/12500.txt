@@ -1,0 +1,3 @@
+• Neu: PSK31 (auch PSK63/125) – geschriebene Funkgespräche auf Kurzwelle mitlesen, Signal einfach antippen
+• Neu: NAVTEX – Warnungen und Wetterberichte der Küstenstationen auf 518 und 490 kHz, jede Nachricht mit Art und Station
+• Beide auch im Auto-Recorder

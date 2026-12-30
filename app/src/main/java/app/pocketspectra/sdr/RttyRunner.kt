@@ -1,16 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.sdr
 
+import app.pocketspectra.rtty.AudioBaseband
 import app.pocketspectra.rtty.RttyDecoder
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 
 /**
  * What the RTTY decoder listens for. [freq] is the centre frequency of the signal (half way between
@@ -62,13 +57,9 @@ object RttyStations {
         RttySegment("10 m", 28_070_000, 28_120_000),
     )
 
-    /** The receiver runs in USB this far below the centre frequency: the tones come out around 1000 Hz. */
-    const val AUDIO_CENTER = 1_000L
+    const val BANDWIDTH = TextRunner.BANDWIDTH
 
-    /** Filter of the receiver: 100-1900 Hz, the tones of any shift with room for the search. */
-    const val BANDWIDTH = 1_800
-
-    fun dialHz(center: Long): Long = center - AUDIO_CENTER
+    fun dialHz(center: Long): Long = TextRunner.dialHz(center)
 
     /** Station with this frequency, or null. */
     fun stationAt(freq: Long): RttyStation? = DWD.firstOrNull { it.freq == freq }
@@ -88,87 +79,28 @@ class RttyTuning(
     val open: Boolean = false,
 )
 
-/**
- * RTTY reception: the USB audio of the analog receiver (48 kHz audio tap, before squelch) goes to
- * [RttyDecoder]. The text is kept in memory only (cleared with [clear], gone when the app ends);
- * [paused] freezes what is shown while decoding goes on.
- */
-@OptIn(ExperimentalCoroutinesApi::class)
-class RttyRunner(private val scope: CoroutineScope) {
-    private val worker = Dispatchers.Default.limitedParallelism(1)
-    private val _text = MutableStateFlow("")
-    val text: StateFlow<String> = _text
+/** RTTY reception with [RttyDecoder]. */
+class RttyRunner(scope: CoroutineScope) : TextRunner<RttyDecoder>(scope) {
     private val _tuning = MutableStateFlow(RttyTuning())
     val tuning: StateFlow<RttyTuning> = _tuning
-    private val _paused = MutableStateFlow(false)
-    val paused: StateFlow<Boolean> = _paused
 
-    private var job: Job? = null
-    private var decoder: RttyDecoder? = null
-    private val buffer = StringBuilder()  // everything received, also while paused
-
-    /** Starts reading the audio tap and decoding. */
-    fun start(s: RttySettings) {
-        stop()
-        Engine.setAudioTap(true)
-        job = scope.launch(worker) {
-            val d = RttyDecoder(RATE.toDouble())
-            decoder = d
-            applied = null
-            apply(d, s)
-            val buf = FloatArray(BLOCK)
-            var lastShow = 0L
-            try {
-                while (isActive) {
-                    val got = Engine.readAudioTap(buf)
-                    if (got == 0) {
-                        delay(15)
-                        continue
-                    }
-                    d.process(buf, 0, got)
-                    append(d.takeText())
-                    val now = System.currentTimeMillis()
-                    if (now - lastShow > 200) {
-                        lastShow = now
-                        val spec = FloatArray(RttyDecoder.SPEC_BINS)
-                        d.spectrum(spec)
-                        _tuning.value = RttyTuning(spec, d.markHz(), d.spaceHz(), d.offsetHz(), d.reversed(), d.quality(), d.open())
-                    }
-                }
-            } finally {
-                if (decoder === d) decoder = null
-            }
-        }
-    }
-
-    /** Stops decoding and the audio tap; the text stays. */
-    fun stop() {
-        job?.cancel()
-        job = null
-        Engine.setAudioTap(false)
-        _tuning.value = RttyTuning()
+    fun start(s: RttySettings) = run {
+        applied = null
+        RttyDecoder(RATE.toDouble()).also { apply(it, s) }
     }
 
     /** New settings for the running decoder; after a new frequency ([retuned]) the tones are searched afresh. */
-    fun configure(s: RttySettings, retuned: Boolean) {
-        scope.launch(worker) {
-            decoder?.let {
-                if (retuned) it.setCenter(RttyDecoder.CENTER)
-                apply(it, s)
-            }
-        }
+    fun configure(s: RttySettings, retuned: Boolean) = change {
+        if (retuned) it.setCenter(AudioBaseband.CENTER)
+        apply(it, s)
     }
 
-    fun clear() {
-        scope.launch(worker) {
-            buffer.setLength(0)
-            _text.value = ""
-        }
+    override fun show(d: RttyDecoder) {
+        _tuning.value = RttyTuning(spectrumOf(d), d.markHz(), d.spaceHz(), d.offsetHz(), d.reversed(), d.quality(), d.open())
     }
 
-    fun setPaused(on: Boolean) {
-        _paused.value = on
-        if (!on) scope.launch(worker) { _text.value = buffer.toString() }
+    override fun showIdle() {
+        _tuning.value = RttyTuning()
     }
 
     private var applied: Pair<Double, Int>? = null  // baud rate and shift the decoder has (worker thread)
@@ -178,22 +110,5 @@ class RttyRunner(private val scope: CoroutineScope) {
         applied = s.baud to s.shift
         d.setPolarity(s.polarity)
         d.setUnshiftOnSpace(s.unshiftOnSpace)
-    }
-
-    private fun append(t: String) {
-        if (t.isEmpty()) return
-        buffer.append(t)
-        if (buffer.length > MAX_TEXT) {
-            // cut at a line start so the first line shown is whole
-            val cut = buffer.indexOf("\n", buffer.length - MAX_TEXT * 3 / 4).let { if (it < 0) buffer.length - MAX_TEXT * 3 / 4 else it + 1 }
-            buffer.delete(0, cut)
-        }
-        if (!_paused.value) _text.value = buffer.toString()
-    }
-
-    companion object {
-        const val RATE = 48000
-        const val BLOCK = 4096
-        const val MAX_TEXT = 20_000
     }
 }

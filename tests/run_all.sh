@@ -145,6 +145,10 @@
 #   rtty   own RTTY transmitter (ITA2 with shifts, start/stop bits, two-tone FSK) in USB -> AnalogRx audio tap ->
 #          RttyDecoder: 45.45/170 and 50/450, polarity, tuning and baud error, weak or fading tone, noise sweep,
 #          noise only and a carrier give no text; the plain signal and two noise levels at 1.92 MS/s and 240 kS/s
+#   psk    own PSK31 transmitter (Varicode, shaped reversals) in USB -> AnalogRx audio tap -> PskDecoder: PSK31/63/125,
+#          tuning and baud error, drift, fading, a second signal beside it, noise sweep; noise, a carrier and idle give no text
+#   navtex own NAVTEX transmitter (SITOR-B, 7-unit code, phasing) the same way -> NavtexDecoder: tuning and baud error,
+#          tones reversed, weak tone, gaps, short phasing, noise sweep; noise, a carrier and phasing give no text
 #   dcf77  own DCF77 transmitter (time code from UTC, 15 % reductions, phase modulation) at 240 kS/s -> AnalogRx
 #          CW, raw audio tap -> Dcf77Decoder: year/month ends, 29 February, CET/CEST changes, leap second,
 #          ±20/50 Hz off, fading, impulses, loss and return, sample clock error, weak signal; noise and a plain
@@ -153,7 +157,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium mbelib selcall}
+TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium mbelib selcall}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -689,6 +693,56 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       report "nur Rauschen, 5 min, 450 Hz: " java -cp $D/java RttyTest $D/noise-usb.f32 $D/noise.txt expect=none baud=50 shift=450
       rt carrier "Träger in der Mitte" "parts=carrier seconds=60" 10 expect=none
       rt carrierm "Träger auf dem Mark-Ton" "parts=carrier seconds=60 tune=85" 10 expect=none ;;
+    psk | navtex)
+      D=$(stage $t dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
+      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $(rxlib plain -O2) -pthread
+      mkdir -p $D/java
+      javac -nowarn -d $D/java $ROOT/app/src/main/java/app/pocketspectra/rtty/*.java $T/psk/TextTest.java
+      # SNR as for rtty: the tap's argument plus 10 dB is the signal over the noise in 3 kHz
+      tt() { # name label "transmitter options" tap_snr [test options ...]
+        local n=$1 l=$2 g=$3 snr=$4; shift 4
+        python3 -I $T/$t/gen_$t.py $D/$n.f32 $D/$n.txt $g >/dev/null
+        $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr 1800 $(case $n in (plain) ;; (*_full) echo full-agc ;; (*) echo narrow ;; esac)
+        report "$l: " java -Dstdout.encoding=UTF-8 -cp $D/java TextTest $t $D/$n-usb.f32 $D/$n.txt "$@"
+      }
+      if [ $t = psk ]; then
+        # a character may be wrong where the transmitter switches off
+        tt plain "PSK31" "" 20 cer=0.01 offset=0
+        tt t25 "25 Hz zu hoch" "tune=25" 20 cer=0.01 offset=25
+        tt t_25 "25 Hz zu tief" "tune=-25" 20 cer=0.01 offset=-25
+        tt drift "wandert um 20 Hz" "drift=20" 20 cer=0.01 offset=20
+        tt b1 "Baudrate +0,5 %" "bauderr=0.5" 20 cer=0.01
+        tt b_1 "Baudrate -0,5 %" "bauderr=-0.5" 20 cer=0.01
+        tt fade "schwindet um bis zu 20 dB" "fade=20" 20 cer=0.01
+        tt other "zweites Signal 70 Hz höher" "other=70" 20 cer=0.01 offset=0
+        tt other2 "zweites Signal 100 Hz tiefer" "other=-100" 20 cer=0.01 offset=0
+        tt b63 "PSK63" "baud=62.5" 20 baud=62.5 cer=0.01
+        tt b125 "PSK125" "baud=125" 20 baud=125 cer=0.015
+        tt pause "30 s Rauschen, Text, 120 s Rauschen" "lead=30 tail=120" -6 cer=0.01
+        tt n-15 "SNR -5 dB in 3 kHz" "repeat=2" -15 cer=0.01
+        tt n-18 "SNR -8 dB in 3 kHz" "repeat=2" -18 cer=0.03
+        tt n-20 "SNR -10 dB in 3 kHz" "repeat=2" -20 cer=0.08
+        tt n-18_full "SNR -8 dB in 3 kHz, 1,92 MS/s" "repeat=2" -18 cer=0.03
+        tt idle "Umtastung ohne Text" "parts=idle seconds=60" 10 expect=none
+      else
+        tt plain "NAVTEX" "" 20 offset=0
+        tt t50 "50 Hz zu hoch" "tune=50" 20 offset=50 tol=8
+        tt t_90 "90 Hz zu tief" "tune=-90" 20 offset=-90 tol=8
+        tt rev "Töne umgekehrt" "reverse=1" 20 reversed=1
+        tt b1 "Baudrate +0,3 %" "bauderr=0.3" 20
+        tt b_1 "Baudrate -0,3 %" "bauderr=-0.3" 20
+        tt weak "oberer Ton 10 dB schwächer" "weak=10" 20
+        tt burst "alle 2 s 0,2 s weg" "burst=200" 20
+        tt short "nur 2 s Gleichlauf" "phasing=2" 20
+        tt pause "30 s Rauschen, Text, 120 s Rauschen" "lead=30 tail=120" -6
+        tt n-14 "SNR -4 dB in 3 kHz" "" -14 cer=0.01
+        tt n-16 "SNR -6 dB in 3 kHz" "" -16 cer=0.02
+        tt n-16_full "SNR -6 dB in 3 kHz, 1,92 MS/s" "" -16 cer=0.02
+        tt phasing "Gleichlauf ohne Text" "parts=phasing seconds=60" 10 expect=none
+      fi
+      tt noise "nur Rauschen, 10 min" "parts=none seconds=600" 0 expect=none
+      tt carrier "Träger" "parts=carrier seconds=60" 10 expect=none ;;
     dcf77)
       D=$(stage dcf77 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dcf77/dcf77_rx.cpp $D/

@@ -77,7 +77,7 @@ Beispiele:
     private val LIVE = setOf(
         Function.RADIO, Function.DAB, Function.ISM, Function.ADSB, Function.PAGER, Function.APRS, Function.SONDE,
         Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.DIGIVOICE, Function.AIS,
-        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM,
+        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.NAVTEX, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM,
         Function.MPT1327,
     )
 
@@ -422,6 +422,8 @@ Beispiele:
             Function.SSTV -> { f?.let { Radio.setSstv(it, Radio.sstvDemod.value) }; Radio.startSstv() }
             Function.FAX -> { f?.let { Radio.setFax(it) }; Radio.startFax() }
             Function.RTTY -> Radio.startRtty()
+            Function.PSK -> { f?.let { Radio.setPsk(Radio.pskSettings.value.copy(freq = it)) }; Radio.startPsk() }
+            Function.NAVTEX -> { f?.let { Radio.setNavtex(it) }; Radio.startNavtex() }
             else -> fail("${o.fn.name.lowercase()} gibt es in der Kommandozeile noch nicht")
         }
     }
@@ -517,6 +519,7 @@ Beispiele:
             Function.TETRAPOL -> listOf(src("tetrapol", Radio.tetrapol.seen))
             Function.P25 -> listOf(src("p25", Radio.p25.seen))
             Function.DIGIVOICE -> listOf(src("call", Radio.voice.calls))
+            Function.NAVTEX -> listOf(src("navtex", Radio.navtex.messages))
             Function.FT8 -> listOf(src("ft8", Radio.ft8.messages))
             Function.SSTV -> listOf(src("image", Radio.sstv.images))
             Function.FAX -> listOf(src("image", Radio.fax.images))
