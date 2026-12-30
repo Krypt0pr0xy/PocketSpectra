@@ -205,7 +205,7 @@ fun AircraftMap(
                 fontSize = Type.Hint,
                 color = TextDim,
                 // end padding keeps the note clear of the "Karten" button in the top-right corner
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp, end = 104.dp).background(Bg.copy(alpha = 0.75f), RoundedCornerShape(Corner.S))
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp, end = 104.dp).background(Bg.copy(alpha = 0.92f), RoundedCornerShape(Corner.S))
                     .padding(horizontal = 6.dp, vertical = 2.dp),
             )
         }

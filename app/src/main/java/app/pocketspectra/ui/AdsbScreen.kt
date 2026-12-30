@@ -187,7 +187,7 @@ fun AdsbScreen() {
                             Text(tr("Fotos & Details online"), fontSize = Type.Body)
                             Text(tr("Sendet ICAO-Adresse und Rufzeichen an adsbdb.com (Typ, Kennzeichen, Route, Foto), ohne Foto dort die ICAO-Adresse an planespotters.net"), color = TextDim, fontSize = Type.Hint)
                         }
-                        Switch(checked = online, onCheckedChange = setOnline)
+                        Switch(checked = online, modifier = Modifier.padding(start = 12.dp), onCheckedChange = setOnline)
                     }
             }
                 // the number of the status line: aircraft heard in the last minute (the faded rows are not counted)

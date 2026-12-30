@@ -3,7 +3,6 @@ package app.pocketspectra.ui
 
 import app.pocketspectra.i18n.tr
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -54,9 +53,9 @@ fun ToneSquelchControls(compact: Boolean = false) {
     var pick by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (!compact) Text(tr("Squelch-Typ"), color = TextDim, fontSize = Type.Label)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        ScrollRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             listOf(tr("Rauschen"), "CTCSS", "DCS").forEachIndexed { i, label ->
-                FilterChip(selected = t.mode == i, onClick = { Radio.setTone(t.copy(mode = i)) }, label = { Text(label, maxLines = 1, softWrap = false) })
+                FilterChip(selected = t.mode == i, modifier = Modifier.keepVisible(t.mode == i), onClick = { Radio.setTone(t.copy(mode = i)) }, label = { Text(label, maxLines = 1, softWrap = false) })
             }
             if (t.mode == 1) TextButton(onClick = { pick = true }) { Text(ctcssLabel(t.ctcss), maxLines = 1, softWrap = false) }
             if (t.mode == 2) {

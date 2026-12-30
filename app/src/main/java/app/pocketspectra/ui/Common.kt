@@ -82,7 +82,7 @@ fun ScreenHeader(
                     status ?: "",
                     color = if (running) Good else TextDim,
                     fontSize = Type.Caption,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(start = 12.dp),
                 )
@@ -95,7 +95,7 @@ fun ScreenHeader(
 /** "Mithören" switch used next to the start button. */
 @Composable
 fun ListenSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.padding(start = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Switch(checked = checked, onCheckedChange = onChange)
         Text(tr("Mithören"), color = TextDim, fontSize = Type.Hint)
     }
@@ -127,8 +127,9 @@ fun FitText(
     color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
     fontWeight: FontWeight? = null,
     textAlign: androidx.compose.ui.text.style.TextAlign? = null,
+    alignment: Alignment = Alignment.Center,
 ) {
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier, contentAlignment = alignment) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         val style = androidx.compose.material3.LocalTextStyle.current.copy(fontWeight = fontWeight)
         val maxPx = constraints.maxWidth

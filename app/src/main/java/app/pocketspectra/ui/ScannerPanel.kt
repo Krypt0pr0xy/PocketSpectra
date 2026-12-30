@@ -7,7 +7,6 @@ import app.pocketspectra.i18n.trCount
 
 import app.pocketspectra.data.countOf
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
@@ -102,9 +100,9 @@ fun ScannerPanel() {
                 )
             } else {
                 // ---- what to scan
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState())) {
+                ScrollRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
                     ScanSource.entries.forEach { s ->
-                        FilterChip(selected = source == s, onClick = { source = s }, label = { Text(s.label, maxLines = 1, softWrap = false) }, enabled = !st.running)
+                        FilterChip(selected = source == s, modifier = Modifier.keepVisible(source == s), onClick = { source = s }, label = { Text(s.label, maxLines = 1, softWrap = false) }, enabled = !st.running)
                     }
                 }
                 when (source) {
@@ -119,10 +117,10 @@ fun ScannerPanel() {
                     }
                     ScanSource.MEMORY -> {
                         val n = Radio.memoryChannels(group).size
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilterChip(selected = group == null, onClick = { group = null }, label = { Text(tr("Alle"), maxLines = 1, softWrap = false) }, enabled = !st.running)
+                        ScrollRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilterChip(selected = group == null, modifier = Modifier.keepVisible(group == null), onClick = { group = null }, label = { Text(tr("Alle"), maxLines = 1, softWrap = false) }, enabled = !st.running)
                             Radio.memoryGroups.filter { g -> memories.any { it.group == g } }.forEach { g ->
-                                FilterChip(selected = group == g, onClick = { group = g }, label = { Text(app.pocketspectra.data.Memory.groupLabel(g), maxLines = 1, softWrap = false) }, enabled = !st.running)
+                                FilterChip(selected = group == g, modifier = Modifier.keepVisible(group == g), onClick = { group = g }, label = { Text(app.pocketspectra.data.Memory.groupLabel(g), maxLines = 1, softWrap = false) }, enabled = !st.running)
                             }
                         }
                         Text(
@@ -138,7 +136,7 @@ fun ScannerPanel() {
                             AssistChip(
                                 onClick = { open = true },
                                 enabled = !st.running,
-                                label = { Text("${b.name} · ${formatFreq(b.start)}–${formatFreq(b.end)} · ${b.demod.label}") },
+                                label = { FitText("${b.name} · ${formatFreq(b.start)}–${formatFreq(b.end)} · ${b.demod.label}") },
                             )
                             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                                 SCAN_BANDS.forEachIndexed { i, band ->
@@ -168,9 +166,9 @@ fun ScannerPanel() {
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             )
                         }
-                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ScrollRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(5_000, 8_333, 10_000, 12_500, 25_000, 100_000).forEach { s ->
-                                FilterChip(selected = step == s, onClick = { step = s }, label = { Text(formatBandwidth(s), maxLines = 1, softWrap = false) }, enabled = !st.running)
+                                FilterChip(selected = step == s, modifier = Modifier.keepVisible(step == s), onClick = { step = s }, label = { Text(formatBandwidth(s), maxLines = 1, softWrap = false) }, enabled = !st.running)
                             }
                         }
                         Text(tr("Modulation: {0} (oben wählbar)", a.demod.label), color = TextDim, fontSize = Type.Caption)
@@ -183,7 +181,7 @@ fun ScannerPanel() {
 
                 // ---- sensitivity
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-                    Text(tr("Schwelle"), fontSize = Type.Label, modifier = Modifier.width(78.dp))
+                    FitText(tr("Schwelle"), maxSize = Type.Label, modifier = Modifier.width(78.dp).padding(end = 8.dp), alignment = Alignment.CenterStart)
                     FilterChip(selected = autoSq, onClick = { autoSq = true; Radio.prefs.scanAuto = true }, label = { Text(tr("Auto"), maxLines = 1, softWrap = false) })
                     Spacer(Modifier.width(6.dp))
                     FilterChip(selected = !autoSq, onClick = { autoSq = false; Radio.prefs.scanAuto = false }, label = { Text(tr("Von Hand"), maxLines = 1, softWrap = false) })
@@ -201,7 +199,7 @@ fun ScannerPanel() {
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr("Nachlauf"), fontSize = Type.Label, modifier = Modifier.width(78.dp))
+                    FitText(tr("Nachlauf"), maxSize = Type.Label, modifier = Modifier.width(78.dp).padding(end = 8.dp), alignment = Alignment.CenterStart)
                     Slider(
                         value = hang,
                         onValueChange = { hang = it; Radio.prefs.scanHangMs = (it * 1000).toInt() },
@@ -316,14 +314,14 @@ fun ScanBar(modifier: Modifier = Modifier) {
                 fontWeight = FontWeight.SemiBold,
                 color = if (cur != null && st.status != tr("Prüfe …")) Good else TextMain,
                 fontSize = Type.Body,
-                maxLines = 1,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             Text(
                 (if (cur != null) st.status + " · " else "") + "${countOf(st.channels, tr("Kanal"), tr("Kanäle"))}" +
                     (if (st.sweepMs > 0) String.format(app.pocketspectra.i18n.I18n.locale, tr(" · Durchlauf %.1f s"), st.sweepMs / 1000.0) else "") +
                     (if (st.locked.isNotEmpty()) trCount(st.locked.size, N(" · {0} gesperrt||Einzahl"), N(" · {0} gesperrt"), st.locked.size) else "") +
                     (if (st.auto && st.threshold > 0f) tr(" · Auto {0} dB", st.threshold.toInt()) else ""),
-                color = TextDim, fontSize = Type.Hint, maxLines = 1,
+                color = TextDim, fontSize = Type.Hint, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 ScanBarButton(tr("Stopp"), Modifier.weight(1f), danger = true) { Radio.stopScan() }

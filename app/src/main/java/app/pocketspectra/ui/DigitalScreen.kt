@@ -296,7 +296,7 @@ fun DigitalScreen(fixedId: String? = null) {
 /** The range of the chosen decoder [m] (tap: all decoders by frequency) and the decoders in it. */
 @Composable
 private fun DecoderRow(m: DigitalMode, fn: Function) =
-    BandRow(decoderGroups(m, fn), decoderBand(m.id), { BandNav.digital.value = true }, Modifier.padding(start = 12.dp, bottom = 4.dp).testTag(DECODER_ROW_TAG))
+    BandRow(decoderGroups(m, fn), decoderBand(m.id), { BandNav.digital.value = true }, Modifier.padding(start = 16.dp, bottom = 4.dp).testTag(DECODER_ROW_TAG))
 
 /** Two panes: from this window height all the decoders are shown as wrapping chips, below it as one row. */
 internal const val WRAP_DECODERS_DP = 720
@@ -336,7 +336,7 @@ private fun DigitalFrame(m: DigitalMode, wide: Boolean = false) {
     val low = heightDp < LOW_WINDOW_DP
     if (wide) {
         // two panes: the spectrum fills the left column to its bottom, at any window size
-        Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
                 Surface(
                     color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.weight(1f)
@@ -355,7 +355,7 @@ private fun DigitalFrame(m: DigitalMode, wide: Boolean = false) {
             }
         }
     } else {
-        Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp)) {
             // closed: only a line with the frequency, the decoder (a map, a list) gets the room
             SpectrumSizer(
                 key = m.id,
@@ -398,7 +398,8 @@ private fun DigitalFrame(m: DigitalMode, wide: Boolean = false) {
 private fun DecoderPresets(m: DigitalMode, freq: Long?, modifier: Modifier = Modifier) {
     val own = Radio.userPresets.collectAsState().value.filter { it.decoder == m.id }
     var edit by rememberSaveable { mutableStateOf(false) }
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier) {
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    LazyRow(state = list, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier.fadingEdges({ list.canScrollBackward }, { list.canScrollForward })) {
         itemsIndexed(own, key = { _, p -> p.nameDe }) { _, p ->
             FilterChip(
                 selected = freq == p.freq,
@@ -462,6 +463,7 @@ private fun GenericSpectrum(m: DigitalMode, active: Boolean, freq: Long?) {
             markerHz = freq?.takeIf { m.channelHz > 0 }?.plus(off),
             markerWidthHz = m.channelHz,
             zoom = if (focus) focusZoom(span, m.channelHz) else zoom,
+            chipsTop = if (m.focusable) 6.dp else null,
             onZoom = if (focus) null else onZoom,  // Fokus sets its own view
             snapHz = m.rasterHz,
             snapToSignal = tune != null,

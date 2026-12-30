@@ -415,7 +415,7 @@ internal fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChan
             Text(title, fontSize = Type.Lead)
             Text(subtitle, color = TextDim, fontSize = Type.Caption)
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, modifier = Modifier.padding(start = 12.dp), onCheckedChange = onChange)
     }
 }
 

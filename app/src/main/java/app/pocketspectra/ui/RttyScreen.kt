@@ -69,7 +69,7 @@ fun RttyScreen() {
                 FrequencyField(formatFreq(s.freq)) { keypad = true }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(-1000L, -100L, 100L, 1000L).forEach { d ->
-                        OutlinedButton(onClick = { Radio.setRtty(s.copy(freq = s.freq + d)) }, contentPadding = PaddingValues(horizontal = 4.dp), modifier = Modifier.weight(1f)) {
+                        OutlinedButton(onClick = { Radio.setRtty(s.copy(freq = s.freq + d)) }, contentPadding = PaddingValues(horizontal = 8.dp), modifier = Modifier.weight(1f)) {
                             FitText((if (d > 0) "+" else "−") + if (kotlin.math.abs(d) >= 1000) "${kotlin.math.abs(d) / 1000} kHz" else "${kotlin.math.abs(d)} Hz")
                         }
                     }
@@ -133,7 +133,7 @@ fun RttyScreen() {
                         Text(tr("Nach Leerzeichen Buchstaben"), fontSize = Type.Label)
                         Text(tr("„Unshift on Space“: Leerzeichen schaltet auf Buchstaben. Aus, falls danach Buchstaben statt Zahlen erscheinen."), color = TextDim, fontSize = Type.Hint)
                     }
-                    Switch(checked = s.unshiftOnSpace, onCheckedChange = { Radio.setRtty(s.copy(unshiftOnSpace = it)) })
+                    Switch(checked = s.unshiftOnSpace, modifier = Modifier.padding(start = 12.dp), onCheckedChange = { Radio.setRtty(s.copy(unshiftOnSpace = it)) })
                 }
             }
         }

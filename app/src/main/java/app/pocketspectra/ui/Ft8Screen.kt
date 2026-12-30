@@ -7,8 +7,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -119,10 +117,10 @@ fun Ft8Screen() {
                     }
                     Text("USB", color = TextDim, fontSize = Type.Label)
                 }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ScrollRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FT8_BANDS.forEach { b ->
                         val f = b.freq(mode) ?: return@forEach
-                        FilterChip(selected = freq == f, onClick = { Radio.setFt8(f, mode) }, label = { Text(b.name, maxLines = 1, softWrap = false) })
+                        FilterChip(selected = freq == f, modifier = Modifier.keepVisible(freq == f), onClick = { Radio.setFt8(f, mode) }, label = { Text(b.name, maxLines = 1, softWrap = false) })
                     }
                 }
                 if (freq < 24_000_000 && !hfCapable()) {

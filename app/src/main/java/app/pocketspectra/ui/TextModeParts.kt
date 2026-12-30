@@ -10,7 +10,6 @@ import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -88,9 +87,9 @@ internal fun LazyListScope.decodedText(ctx: Context, name: String, runner: TextR
 /** A label and one chip per choice. */
 @Composable
 internal fun <T> ChipRow(label: String, choices: List<T>, selected: T, name: (T) -> String, onPick: (T) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    ScrollRow(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, color = TextDim, fontSize = Type.Label)
-        choices.forEach { c -> FilterChip(selected = c == selected, onClick = { onPick(c) }, label = { Text(name(c), maxLines = 1, softWrap = false) }) }
+        choices.forEach { c -> FilterChip(selected = c == selected, modifier = Modifier.keepVisible(c == selected), onClick = { onPick(c) }, label = { Text(name(c), maxLines = 1, softWrap = false) }) }
     }
 }
 

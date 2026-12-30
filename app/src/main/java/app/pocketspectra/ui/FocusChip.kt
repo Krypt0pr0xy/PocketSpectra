@@ -62,7 +62,7 @@ fun FocusChip(modifier: Modifier = Modifier) {
     val label = if (on) tr("Fokus") else tr("Spektrum")
     Surface(
         onClick = { Radio.setFocus(!on) },
-        color = if (on) AccentDim else Bg.copy(alpha = 0.7f),
+        color = if (on) AccentDim else Bg.copy(alpha = 0.85f),
         shape = RoundedCornerShape(Corner.S),
         modifier = modifier.semantics {
             contentDescription = if (on) tr("Fokus an: nur das eingestellte Signal. Antippen zeigt das ganze Spektrum.")
@@ -74,7 +74,7 @@ fun FocusChip(modifier: Modifier = Modifier) {
                 if (on) Icons.Default.CenterFocusStrong else Icons.Default.Panorama, null, Modifier.size(16.dp),
                 tint = if (on) TextMain else TextDim,
             )
-            Text(" $label", fontSize = Type.Caption, color = if (on) TextMain else TextDim)
+            Text(" $label", fontSize = Type.Caption, color = if (on) TextMain else TextDim, maxLines = 1, softWrap = false)
         }
     }
 }

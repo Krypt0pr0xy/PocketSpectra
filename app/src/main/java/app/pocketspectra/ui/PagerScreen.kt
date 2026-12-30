@@ -184,7 +184,7 @@ private fun PagerWideRow(freq: Long, active: Boolean) {
                         color = TextDim, fontSize = Type.Caption,
                     )
                 }
-                androidx.compose.material3.Switch(checked = wide, onCheckedChange = { Radio.setPagerWide(it) })
+                androidx.compose.material3.Switch(checked = wide, modifier = Modifier.padding(start = 12.dp), onCheckedChange = { Radio.setPagerWide(it) })
             }
             if (wide && chosen.size > 1) {
                 androidx.compose.foundation.layout.FlowRow(
@@ -259,6 +259,7 @@ fun PagerSpectrum() {
                 // two fingers zoom as in the radio; Fokus sets its own view
                 zoom = if (focus) focusZoom(a.sampleRate, 12_500) else zoom,
                 onZoom = if (focus) null else onZoom,
+                chipsTop = if (active || !several) 6.dp else null,
                 // a tap within 12.5 kHz of a signal takes the signal's strongest bin; then it goes
                 // to 2.5 kHz steps from the tuned frequency (pager channels have no common raster,
                 // and a tap on the marker of a 6.25 kHz channel leaves it where it is)

@@ -5,7 +5,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -116,8 +115,8 @@ fun LoraScreen() {
                     if (active) heard(stats) else tr("LoRa-Netze · Meshtastic und MeshCore"),
                     fontWeight = FontWeight.SemiBold, fontSize = Type.Lead, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
-                if (active && stats.tooSlow) Text(tr("Handy zu langsam, Daten gehen verloren"), color = Warn, fontSize = Type.Hint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                else if (active && stats.starts > 0) Text(quality(stats), color = TextDim, fontSize = Type.Hint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (active && stats.tooSlow) Text(tr("Handy zu langsam, Daten gehen verloren"), color = Warn, fontSize = Type.Hint, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                else if (active && stats.starts > 0) Text(quality(stats), color = TextDim, fontSize = Type.Hint, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         if (!big) Chips {
@@ -149,12 +148,12 @@ fun LoraScreen() {
 
 @Composable
 private fun Chips(content: @Composable () -> Unit) {
-    Row(Modifier.padding(horizontal = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    ScrollRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
 
 @Composable
 private fun Chip(on: Boolean, label: String, onClick: () -> Unit) =
-    FilterChip(selected = on, onClick = onClick, label = { Text(label, fontSize = Type.Caption, maxLines = 1, softWrap = false) })
+    FilterChip(selected = on, modifier = Modifier.keepVisible(on), onClick = onClick, label = { Text(label, fontSize = Type.Caption, maxLines = 1, softWrap = false) })
 
 /** The networks heard since the start, the busiest first. */
 private fun heard(s: LoraStats): String =
@@ -306,10 +305,11 @@ private fun NodeMap(nodes: List<MeshNode>, selected: String?, big: Boolean, onBi
                 onSelect = { if (it == null) onSelect(null) }, offlineMaps = offline, focus = focus, focusKey = focusKey,
                 extra = layer, rings = intArrayOf(5, 10, 25),
             )
-            MapButtons(offline.size, onMaps = { maps = true }) { focus = it; focusKey++ }
-            Surface(onClick = onBig, color = Surface1.copy(alpha = 0.92f), shape = RoundedCornerShape(Corner.M), modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)) {
-                Icon(if (big) Icons.Default.FullscreenExit else Icons.Default.Fullscreen, if (big) tr("Karte verkleinern") else tr("Karte vergrößern"), tint = TextMain, modifier = Modifier.padding(8.dp).size(24.dp))
-            }
+            MapButtons(offline.size, onMaps = { maps = true }, beside = {
+                Surface(onClick = onBig, color = Surface1.copy(alpha = 0.92f), shape = RoundedCornerShape(Corner.M)) {
+                    Icon(if (big) Icons.Default.FullscreenExit else Icons.Default.Fullscreen, if (big) tr("Karte verkleinern") else tr("Karte vergrößern"), modifier = Modifier.padding(6.dp).size(20.dp))
+                }
+            }) { focus = it; focusKey++ }
         }
     }
     if (maps) OfflineMapsSheet { maps = false }

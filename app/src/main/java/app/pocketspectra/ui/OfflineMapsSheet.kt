@@ -71,7 +71,7 @@ fun OfflineMapsSheet(onDismiss: () -> Unit) {
             noSpace?.let { Text(tr("Zu wenig freier Speicher für die Karte {0}.", it), color = Bad, fontSize = Type.Caption) }
             if (app.pocketspectra.data.OFFLINE_MAPS_DRAWN) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                 Text(tr("Nur über WLAN laden"), modifier = Modifier.weight(1f))
-                Switch(checked = wifiOnly, onCheckedChange = { wifiOnly = it })
+                Switch(checked = wifiOnly, modifier = Modifier.padding(start = 12.dp), onCheckedChange = { wifiOnly = it })
             }
             if (app.pocketspectra.data.OFFLINE_MAPS_DRAWN && !online) Text(tr("Keine Internetverbindung – Downloads starten, sobald eine besteht."), color = Warn, fontSize = Type.Caption)
         }

@@ -132,6 +132,7 @@ fun SpectrumWaterfall(
     snapToSignal: Boolean = false,
     snapFromHz: Long = 0,
     dialHz: Long? = null,  // where the tuning line is drawn if not in the middle of the marked band (SSB)
+    chipsTop: androidx.compose.ui.unit.Dp? = null,  // top padding of the buttons drawn over the right side: the level scale leaves them free
 ) {
     val bins = remember { FloatArray(N) }
     val smooth = remember { FloatArray(N) { -120f } }
@@ -333,6 +334,7 @@ fun SpectrumWaterfall(
             val tick = niceTick(viewSpan)
             var t = ((viewStart / tick) + 1) * tick
             val labelStyle = TextStyle(color = ScaleText, fontSize = Type.Tiny)
+            val scaleW = if (active) measurer.measure("-100 dB", labelStyle).size.width + 6f else 0f
             while (t < viewStart + viewSpan) {
                 val x = ((t - viewStart).toFloat() / viewSpan) * w
                 drawLine(GridLine, Offset(x, 0f), Offset(x, specH), 1f)
@@ -340,7 +342,8 @@ fun SpectrumWaterfall(
                 val layout = measurer.measure(label, labelStyle)
                 // centred on the grid line, but kept inside the view at both edges
                 val lx = (x - layout.size.width / 2f).coerceIn(0f, max(0f, w - layout.size.width))
-                drawText(layout, topLeft = Offset(lx, specH - layout.size.height - 2f))
+                // the level scale stands at the right edge
+                if (lx + layout.size.width <= w - scaleW) drawText(layout, topLeft = Offset(lx, specH - layout.size.height - 2f))
                 t += tick
             }
 
@@ -354,9 +357,11 @@ fun SpectrumWaterfall(
                 while (db <= lo + DB_RANGE + 10f) {
                     val y = specH - 14f - (db - lo) / (DB_RANGE + 10f) * (specH - 18f)
                     if (y > top + 4f && y < specH - 16f) {
-                        drawLine(GridLine, Offset(0f, y), Offset(w, y), 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx())))
                         val layout = measurer.measure("$db dB", labelStyle)
-                        drawText(layout, topLeft = Offset(w - layout.size.width - 2f, y - layout.size.height))
+                        // no label half hidden behind the buttons (28 dp high in a touch area of 48 dp)
+                        val hidden = chipsTop != null && y > (chipsTop + 8.dp).toPx() && y - layout.size.height < (chipsTop + 40.dp).toPx()
+                        drawLine(GridLine, Offset(0f, y), Offset(w, y), 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx())))
+                        if (!hidden) drawText(layout, topLeft = Offset(w - layout.size.width - 2f, y - layout.size.height))
                     }
                     db += stepDb
                 }
@@ -543,6 +548,7 @@ fun NetworkSpectrum(active: Boolean, freq: Long, channelHz: Int, rasterHz: Int, 
             markerWidthHz = channelHz,
             zoom = if (focus) networkZoom(span, channelHz, true) else zoom,
             onZoom = if (focus) null else onZoom,  // Fokus sets its own view
+            chipsTop = if (focusable) 6.dp else null,
             snapToSignal = true,
             snapHz = rasterHz,
             snapFromHz = freq,
