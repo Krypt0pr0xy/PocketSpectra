@@ -1,0 +1,3 @@
+• TETRA y P25: la búsqueda recorre todo el espectro y muestra todas las estaciones encontradas
+• Voz digital: la búsqueda de canales en el rango propio admite rangos más amplios; ahora se limita la duración de una pasada (35 s), no el número de canales
+• Escáner: tras «Detener», la búsqueda ya no salta un momento a un canal omitido
