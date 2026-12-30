@@ -2697,7 +2697,8 @@ class RadioFunctionTest {
 class FakeEngine {
     data class Call(val name: String, val args: List<Any?>)
 
-    val calls = java.util.Collections.synchronizedList(mutableListOf<Call>())
+    // read by the test while the app's threads still add: iterating must work on a snapshot
+    val calls = java.util.concurrent.CopyOnWriteArrayList<Call>()
     /** Answers for single functions, e.g. answers["openTcp"] = { 5 }. */
     val answers = mutableMapOf<String, (List<Any?>) -> Any?>()
 
