@@ -309,17 +309,16 @@ private fun ownVoiceRange(mode: VoiceMode, enabled: Boolean): app.pocketspectra.
     var raster by rememberSaveable(mode) { mutableIntStateOf(stored.raster) }
     val from = parseFrequency(fromText, 6)
     val to = parseFrequency(toText, 6)
+    // the pass may take longer over rtl_tcp: checked on the connection in use («Frei»: with the mode's dwell)
     val network = Radio.source.collectAsState().value.network
-    // «Frei» has no channel count: a range is too large when one pass would take too long
-    val error = app.pocketspectra.sdr.VoiceRange.check(from, to, raster)
-        ?: app.pocketspectra.sdr.VoiceRange(from!!, to!!, raster).let { app.pocketspectra.sdr.VoiceRange.freeProblem(it, network, mode) }
+    val error = app.pocketspectra.sdr.VoiceRange.check(from, to, raster, network, mode)
     val range = if (error == null && from != null && to != null) app.pocketspectra.sdr.VoiceRange(from, to, raster) else null
     // only what the user entered is stored, not the default shown before
     var edited by rememberSaveable(mode) { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(range, edited) { if (edited) range?.let { Radio.setVoiceRange(it) } }
     // the message belongs to the field it is about (announced by TalkBack with the field)
     val fromBad = error != null && (from == null || from < app.pocketspectra.sdr.VoiceRange.MIN_HZ || from > app.pocketspectra.sdr.VoiceRange.MAX_HZ)
-    // the rest is about the end (unreadable, above the stick's range, not above the start, too many channels)
+    // the rest is about the end (unreadable, above the stick's range, not above the start, a pass too long)
     val toBad = error != null && !fromBad && (raster in app.pocketspectra.sdr.VoiceRange.RASTERS || raster == app.pocketspectra.sdr.VoiceRange.FREE)
     val msgOn = if (fromBad) 0 else if (toBad) 1 else -1
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

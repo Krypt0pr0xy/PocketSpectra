@@ -1,9 +1,3 @@
-#2177
-en Pass without finds over {0} s: choose a smaller range.
-es Pasada sin hallazgos de más de {0} s: elegir un rango menor.
-fr Passage sans trouvaille de plus de {0} s : choisir une plage plus petite.
-pt Passada sem achados de mais de {0} s: escolher uma faixa menor.
-zh 无发现时一轮超过 {0} 秒：请缩小范围。
 #2178
 en Free · {0} stick window · pass without finds approx. {1} s
 es Libre · {0} ventana del stick · pasada sin hallazgos aprox. {1} s

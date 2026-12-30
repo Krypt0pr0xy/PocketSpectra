@@ -4662,11 +4662,11 @@ object Radio : UsbConnector.Listener {
 
     /** The own range of the search for the current mode: the one the user stored for it, else 1 MHz from the frequency. */
     fun voiceRange(): VoiceRange =
-        VoiceRange.decode(prefs.voiceRange(_voiceMode.value.name)) ?: VoiceRange.default(_voiceMode.value, _voiceFreq.value)
+        VoiceRange.decode(prefs.voiceRange(_voiceMode.value.name), _voiceMode.value) ?: VoiceRange.default(_voiceMode.value, _voiceFreq.value)
 
     /** Stores [r] as the own range of the current mode (only a range that can be searched). */
     fun setVoiceRange(r: VoiceRange) {
-        if (VoiceRange.check(r.from, r.to, r.raster) == null) prefs.setVoiceRange(_voiceMode.value.name, r.encode())
+        if (VoiceRange.check(r.from, r.to, r.raster, mode = _voiceMode.value) == null) prefs.setVoiceRange(_voiceMode.value.name, r.encode())
     }
 
     /** The own range as a band for [startVoiceScan] (raster [VoiceRange.FREE]: «Frei»). */
