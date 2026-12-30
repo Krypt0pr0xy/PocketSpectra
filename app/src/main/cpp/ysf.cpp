@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// System Fusion signalling decoder, see ysf.h.
+// System Fusion decoder, see ysf.h.
 #include "ysf.h"
+#include "dmr.h"  // the AMBE+2 frame layout of mbelib (rW/rX/rY/rZ), the same 72 bits in a V/D mode 1 VCH
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -160,7 +161,48 @@ bool YsfDecoder::decodeDch(const float* soft, int dibits, uint8_t* out) {
     return true;
 }
 
+void YsfDecoder::vd1Voice(const float* soft, char ambe[4][24]) {
+    memset(ambe, 0, sizeof(char[4][24]));
+    for (int k = 0; k < 36; k++) {
+        ambe[DmrDecoder::rW[k]][DmrDecoder::rX[k]] = soft[2 * k] > 0;
+        ambe[DmrDecoder::rY[k]][DmrDecoder::rZ[k]] = soft[2 * k + 1] > 0;
+    }
+}
+
+int YsfDecoder::vd2Voice(const float* soft, char data[49]) {
+    uint8_t w[13];
+    whitening(w, 13);
+    uint8_t v[104];
+    for (int i = 0; i < 104; i++) {
+        const int at = 4 * (i % 26) + i / 26;  // interleaved 26 x 4
+        v[i] = (uint8_t)((soft[at] > 0) ^ ((w[i >> 3] >> (7 - (i & 7))) & 1));
+    }
+    int repaired = 0;
+    for (int t = 0; t < 27; t++) {
+        const int n = v[3 * t] + v[3 * t + 1] + v[3 * t + 2];
+        data[t] = n >= 2;
+        repaired += n == 1 || n == 2;
+    }
+    for (int j = 0; j < 22; j++) data[27 + j] = (char)v[81 + j];
+    return repaired;
+}
+
+void YsfDecoder::frVoice(const float* soft, char imbe[8][23]) {
+    memset(imbe, 0, sizeof(char[8][23]));
+    for (int i = 0; i < 144; i++) {
+        // place of bit i: rows of 24 (r), in each pairs (k) at 12 k + r and 12 k + 6 + (r ^ 1)
+        const int r = i / 24, k = i % 24 / 2;
+        const int at = 12 * k + (i % 2 ? 6 + (r ^ 1) : r);
+        const char b = soft[at] > 0;
+        // in mbelib's frame: 4 x 23 (Golay), 3 x 15 (Hamming), 7, each from its highest column
+        if (i < 92) imbe[i / 23][22 - i % 23] = b;
+        else if (i < 137) imbe[4 + (i - 92) / 15][14 - (i - 92) % 15] = b;
+        else imbe[7][6 - (i - 137)] = b;
+    }
+}
+
 void YsfDecoder::reset() {
+    syncDc_.store(0, std::memory_order_relaxed);
     fir_.resize(kFirTaps);
     double sum = 0;
     for (int n = 0; n < kFirTaps; n++) sum += rrc((double)(n - kFirDelay) / kSps, 0.2);
@@ -172,6 +214,7 @@ void YsfDecoder::reset() {
     bestCorr_ = 0;
     pending_.clear();
     inCall_ = false;
+    lastCodec_ = -1;
     call_ = Event();
     std::lock_guard<std::mutex> l(mtx_);
     out_.clear();
@@ -263,14 +306,15 @@ void YsfDecoder::processFrame(int64_t se, float dc, float unit, float mu) {
     uint8_t f[4];
     if (!decodeFich(soft, f)) return;
     syncs_++;
+    syncDc_.store(dc, std::memory_order_relaxed);
     lastFrame_ = se;
-    const int fi = f[0] >> 6, cm = (f[0] >> 2) & 3, fn = (f[1] >> 3) & 7, dt = f[2] & 3;
+    const int fi = f[0] >> 6, cm = (f[0] >> 2) & 3, fn = (f[1] >> 3) & 7, ft = f[1] & 7, dt = f[2] & 3;
     if (inCall_ && fi == 0) {  // a header while a call runs: the next transmission
         inCall_ = false;
         emit(Event::End);
     }
     Event was = call_;
-    if (!inCall_) call_ = Event();
+    if (!inCall_) { call_ = Event(); lastCodec_ = -1; }
     call_.dataType = dt;
     call_.callMode = cm;
     call_.narrow = (f[2] & 0x40) != 0;
@@ -305,6 +349,21 @@ void YsfDecoder::processFrame(int64_t se, float dc, float unit, float mu) {
     } else if (call_.dst != was.dst || call_.src != was.src || call_.down != was.down || call_.up != was.up || call_.rem12 != was.rem12 ||
                call_.rem34 != was.rem34 || call_.dataType != was.dataType || call_.callMode != was.callMode || call_.squelch != was.squelch) {
         emit(Event::Update);
+    }
+    // the voice of a communication frame: V/D mode 1 or 2, Voice FR (Data FR carries none)
+    if (sink_ && fi == 1 && dt != 1) {
+        Voice v;
+        v.codec = dt == 0 ? kAmbe : dt == 2 ? kAmbeData : kImbe;
+        const int from = dt == 0 ? 36 : dt == 2 ? 20 : 0;  // after the DCH of each block
+        for (int b = dt == 3 && fn == 0 && ft == 1 ? 3 : 0; b < 5; b++) {
+            const float* s = payload + 2 * (72 * b + from);
+            if (dt == 0) vd1Voice(s, v.ambe);
+            else if (dt == 2) v.repaired = vd2Voice(s, v.data);
+            else frVoice(s, v.imbe);
+            v.first = lastCodec_ != (int)v.codec;
+            lastCodec_ = (int)v.codec;
+            sink_(v);
+        }
     }
     if (fi == 2) {
         inCall_ = false;

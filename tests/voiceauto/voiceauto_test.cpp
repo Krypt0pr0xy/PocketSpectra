@@ -4,6 +4,8 @@
 // Radio.kt sets it) -> VoiceAuto with every voice decoder and the network displays.
 //   - each mode alone (DMR repeater and late entry, dPMR, NXDN48, NXDN96, D-STAR, YSF, M17): Auto
 //     picks it and never another mode (the cross-mode matrix), its decoder reports the call,
+//   - D-STAR and YSF speech (kept outside AnalogRx, as jni.cpp's sinks): through VoiceAuto::speaks
+//     only once Auto picked that mode, the synthesis started afresh then; silent while it searches,
 //   - noise, analog FM speech, an unmodulated carrier: nothing,
 //   - TETRA main carrier, TETRA Direct Mode, Tetrapol, P25: the system type, no voice mode, silent,
 //   - a sequence of different modes on one channel: each one in turn,
@@ -40,7 +42,8 @@ struct Heard {
 
 // u8 I/Q -> the app's receiver with the automatic choice (mask); the channel filter follows what
 // was found as in the app
-static Heard listen(const std::vector<uint8_t>& cu8, unsigned mask = kAuto, bool narrowPath = true) {
+static Heard listen(const std::vector<uint8_t>& cu8, unsigned mask = kAuto, bool narrowPath = true,
+                    const std::function<void(DstarDecoder&, YsfDecoder&, VoiceAuto&)>& sinks = nullptr) {
     AudioOut ao;
     AnalogRx rx(ao);
     DstarDecoder ds;
@@ -60,6 +63,7 @@ static Heard listen(const std::vector<uint8_t>& cu8, unsigned mask = kAuto, bool
     d.dmr = &rx.dmr; d.dpmr = &rx.dpmr; d.nxdn48 = &rx.nxdn; d.nxdn96 = &rx.nxdnHi;
     d.dstar = &ds; d.ysf = &ys; d.m17 = &m17; d.tetra = &te; d.tetrapol = &tp; d.p25 = &p25;
     va.start(mask, d);
+    if (sinks) sinks(ds, ys, va);
     rx.setVoiceAuto([&](const cf* pre, const cf* chan, const float* disc, size_t n, int hz) { va.feed(pre, chan, disc, n, hz); },
                     [&](int k) { return va.plays(k); });
     Heard h;
@@ -202,6 +206,41 @@ static void eachModeAlone(const std::vector<std::string>& dmrFiles) {
         size_t others = 0;
         for (int k = 0; k < VoiceAuto::kKinds; k++) if (k != s.kind) others += h.events[k];
         CHECK(others == 0, "%s: kein anderer Decoder meldet etwas (%zu)", s.name.c_str(), others);
+    }
+}
+
+// D-STAR's and YSF's speech as jni.cpp hands it on (dstarSpeech, ysfSpeech): the frames their
+// decoders give, through VoiceAuto::speaks
+static void dvSpeech(const std::vector<std::string>& dmrFiles) {
+    printf("Sprache von D-STAR und YSF (Auto): Rahmen gespielt / zurückgehalten\n");
+    struct Count { int played = 0, held = 0, firsts = 0, wrong = 0; bool firstPlayedFirst = false; };
+    for (auto& s : voiceSignals(dmrFiles, 0.02f)) {
+        Count c[2];  // 0 D-STAR, 1 YSF
+        auto take = [&](VoiceAuto& va, int i, int kind, bool first) {
+            if (!va.speaks(kind, first)) { c[i].held++; return; }
+            if (c[i].played == 0) c[i].firstPlayedFirst = first;
+            c[i].played++;
+            if (first) c[i].firsts++;
+            if (va.state().kind != kind) c[i].wrong++;  // played while another mode won or none
+        };
+        listen(s.iq, kAuto, true, [&](DstarDecoder& ds, YsfDecoder& ys, VoiceAuto& va) {
+            ds.setVoiceSink([&](const char[4][24], bool first) { take(va, 0, VoiceAuto::Dstar, first); });
+            ys.setVoiceSink([&](const YsfDecoder::Voice& v) { take(va, 1, VoiceAuto::Ysf, v.first); });
+        });
+        printf("   %-26s D-STAR %d / %d, YSF %d / %d\n", s.name.c_str(), c[0].played, c[0].held, c[1].played, c[1].held);
+        for (int i = 0; i < 2; i++) {
+            const int kind = i == 0 ? VoiceAuto::Dstar : VoiceAuto::Ysf;
+            const char* n = kKind[kind];
+            CHECK(c[i].wrong == 0, "%s: %s spricht nur, solange Auto %s gewählt hat (%d Rahmen sonst)", s.name.c_str(), n, n, c[i].wrong);
+            if (s.kind == kind) {
+                CHECK(c[i].played > 0, "%s: die Sprache wird gespielt, sobald Auto die Betriebsart gewählt hat (%d Rahmen)", s.name.c_str(), c[i].played);
+                CHECK(c[i].firstPlayedFirst && c[i].firsts == 1, "%s: die Sprachausgabe beginnt mit dem ersten gespielten Rahmen neu (%d Neuanfänge)", s.name.c_str(), c[i].firsts);
+            } else {
+                CHECK(c[i].played == 0, "%s: %s bleibt stumm (%d Rahmen)", s.name.c_str(), n, c[i].played);
+            }
+        }
+        if (s.kind == VoiceAuto::Dstar)
+            CHECK(c[0].held > 0, "D-STAR: Rahmen, bevor Auto D-STAR gewählt hat, bleiben stumm (%d zurückgehalten)", c[0].held);
     }
 }
 
@@ -436,6 +475,7 @@ int main(int argc, char** argv) {
     std::vector<std::string> dmrFiles;
     for (int i = 1; i < argc; i++) dmrFiles.push_back(argv[i]);
     eachModeAlone(dmrFiles);
+    dvSpeech(dmrFiles);
     nothing();
     networks();
     sequence(dmrFiles);

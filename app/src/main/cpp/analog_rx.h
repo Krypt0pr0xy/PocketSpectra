@@ -182,7 +182,7 @@ public:
     // Digital voice decoders kept outside this class (in jni.cpp: D-STAR, System Fusion, M17) get the
     // discriminator samples (48 kHz, unsquelched, not DC-blocked) here, called from onSamples() under
     // mtx_. While a sink is set the output plays what voicePcm() is given, as for DMR/dPMR: M17 hands
-    // over its Codec 2 speech, D-STAR and System Fusion (signalling only) hand over none and stay silent.
+    // over its Codec 2 speech, D-STAR and System Fusion theirs from mbelib.
     void setSignallingSink(std::function<void(const float*, size_t)> f) { std::lock_guard<std::mutex> l(mtx_); sigSink_ = std::move(f); }
     // Audio tap for decoders running in Kotlin/Java (SSTV): demodulated 48 kHz mono audio,
     // taken before squelch and mute. Read with readAudioTap() from one consumer thread.

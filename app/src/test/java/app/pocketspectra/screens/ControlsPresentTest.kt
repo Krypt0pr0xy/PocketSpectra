@@ -217,7 +217,7 @@ class ControlsPresentTest {
         done()
     }
 
-    /** D-13: one drop-down for all voice modes, Auto first; what Auto found, a mode not played yet; D-14: systems recognised only. */
+    /** D-13: one drop-down for all voice modes, Auto first; what Auto found (D-STAR, which speaks); D-14: systems recognised only. */
     @Test fun voiceChoiceAndRecognised() {
         start(Function.DIGIVOICE, Demod.NFM, 1)
         set(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.AUTO)
@@ -229,7 +229,9 @@ class ControlsPresentTest {
         set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DSTAR)
         set(Radio.voice, "_found", app.pocketspectra.sdr.VoiceFound(app.pocketspectra.sdr.VoiceMode.DSTAR, null))
         see("D-13", "Auto · D-STAR")
-        see("D-13", "Sprache bei D-STAR wird noch nicht wiedergegeben")
+        // D-STAR speaks (#207): no note that its speech is not played
+        compose.waitForIdle()
+        check(compose.onAllNodes(hasText("wird noch nicht wiedergegeben", substring = true)).fetchSemanticsNodes().isEmpty()) { "not-played note shown for D-STAR" }
         set(Radio.voice, "_found", app.pocketspectra.sdr.VoiceFound(null, app.pocketspectra.sdr.VoiceSystem.TETRA))
         see("D-14", "TETRA · Amateurfunk-Band")
         see("D-14", "Netzanzeige öffnen")
@@ -477,16 +479,15 @@ class ControlsPresentTest {
         done()
     }
 
-    /** D-STAR and System Fusion are read without voice: the screen says so instead of offering a squelch for the sound. */
-    @Test fun signallingModesSayNoVoice() {
+    /** D-STAR and System Fusion speak like the other modes: the squelch for the sound is offered, no note that the voice is not decoded. */
+    @Test fun dstarAndYsfOfferTheSquelch() {
         start(Function.DIGIVOICE, Demod.NFM, 1)
         for ((c, m) in listOf(app.pocketspectra.sdr.VoiceChoice.DSTAR to app.pocketspectra.sdr.VoiceMode.DSTAR, app.pocketspectra.sdr.VoiceChoice.YSF to app.pocketspectra.sdr.VoiceMode.YSF)) {
             set(Radio, "_voiceChoice", c)
             set(Radio, "_voiceMode", m)
             compose.waitForIdle()
-            scrollTo("wird noch nicht wiedergegeben")
-            exists("Sprache bei ${m.label} wird noch nicht wiedergegeben")
-            check(compose.onAllNodes(hasText("Rauschsperre (Squelch)", substring = true)).fetchSemanticsNodes().isEmpty()) { "squelch shown for ${m.label}" }
+            scrollTo("Rauschsperre (Squelch)")
+            check(compose.onAllNodes(hasText("wird noch nicht wiedergegeben", substring = true)).fetchSemanticsNodes().isEmpty()) { "not-played note shown for ${m.label}" }
         }
         set(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.AUTO)
         set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)

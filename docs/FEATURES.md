@@ -67,14 +67,14 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 
 ## Digitaler Sprechfunk
 
-- **Digitale Sprache, Auto** (ab Werk): erkennt bei jeder Sendung, ob DMR, dPMR, NXDN48, NXDN96, D-STAR, YSF oder M17 sendet (alle Decoder suchen nebeneinander, eine Betriebsart gilt erst mit Sync und bestandener Prüfung), dann nur ihr Decoder mit ihrem Filter; gemischte Relais und geteilte Kanäle Sendung für Sendung. TETRA (Basisstation; im 70-cm-Band als Amateurfunk), TETRA DMO (Direktmodus), Tetrapol und P25 nur nach der Netzart, ohne Sprache und Verkehr, mit Sprung in die Netzanzeige. Oder eine Betriebsart fest wählen; „NXDN“ erkennt die Rate.
+- **Digitale Sprache, Auto** (ab Werk): erkennt bei jeder Sendung, ob DMR, dPMR, NXDN48, NXDN96, D-STAR, YSF oder M17 sendet (alle Decoder suchen nebeneinander, eine Betriebsart gilt erst mit Sync und bestandener Prüfung), dann nur ihr Decoder mit ihrem Filter und ihrer Sprache; gemischte Relais und geteilte Kanäle Sendung für Sendung. TETRA (Basisstation; im 70-cm-Band als Amateurfunk), TETRA DMO (Direktmodus), Tetrapol und P25 nur nach der Netzart, ohne Sprache und Verkehr, mit Sprung in die Netzanzeige. Oder eine Betriebsart fest wählen; „NXDN“ erkennt die Rate.
 - **DMR** mit Sprache: Zeitschlitze, Sprechgruppe, Teilnehmer-ID, Farbcode, Sprecher-Alias und Position; verschlüsselte Gespräche werden gekennzeichnet und stumm geschaltet.
 - **DMR Capacity Plus** (Motorola): erkennt „Capacity Plus“ und „Linked Capacity Plus“ und zeigt Ruhekanal, Standort, Nachbarstandorte und die belegten Kanäle mit Sprechgruppe oder Ziel-ID; folgt dem Ruhekanal nicht.
 - **dPMR** mit Sprache, die 32 dPMR446-Kanäle in 446,0–446,2 MHz; dekodiert schon ab etwa 10–12 dB Signal-Rausch-Abstand.
 - **NXDN48 und NXDN96** mit Sprache: Quelle, Ziel (Sprechgruppe oder Einzelruf), RAN; verschlüsselte Rufe stumm; auf dem Steuerkanal System- und Standortcode.
 - **M17** mit Sprache (Codec 2): Rufzeichen, Text, Position, Reflektor.
-- **D-STAR** und **System Fusion (YSF)**: wer sendet (Rufzeichen, Ziel, Text, Position), ohne Sprache.
-- **Kanalsuche** auf 70 cm, 2 m, PMR446 oder in einem eigenen Bereich (Anfang, Ende, Raster 6,25/12,5/25 kHz, je Betriebsart gespeichert, mit Dauer eines Durchlaufs) mit Trefferliste; Gesprächsliste mit Frequenz, Dauer und Zeitschlitz.
+- **D-STAR** und **System Fusion (YSF)** mit Sprache: wer sendet (Rufzeichen, Ziel, Text, Position); YSF in V/D-Modus 1 und 2 („DN“) und Voice FR („VW“); Fast Data und Data FR bleiben stumm.
+- **Kanalsuche** auf 70 cm, 2 m, PMR446 oder in einem eigenen Bereich (Anfang, Ende, Raster 6,25/12,5/25 kHz oder „Frei“ ohne Raster, je Betriebsart gespeichert, mit Dauer eines Durchlaufs) mit Trefferliste; Gesprächsliste mit Frequenz, Dauer und Zeitschlitz.
 - Filter Auto oder 6,25–25 kHz.
 
 ## Flugzeuge

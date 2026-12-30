@@ -91,6 +91,11 @@ object NativeSdr {
     external fun toneHeard(): IntArray
     /** Sync words of the digital voice decoders found so far: DMR, dPMR, D-STAR, System Fusion; M17 and NXDN frames that passed their checks (channel scan) */
     external fun voiceSyncs(): Long
+    /**
+     * How far beside the tuned frequency the carrier was at the last sync of [decoder] (Hz,
+     * positive: above; 0 before one): 0 DMR, 1 dPMR, 2 NXDN, 3 D-STAR, 4 System Fusion, 5 M17.
+     */
+    external fun voiceOffsetHz(decoder: Int): Float
     external fun setHwFrequency(hz: Long)
     external fun centerFrequency(): Long
     external fun sampleRate(): Int
@@ -114,7 +119,7 @@ object NativeSdr {
     external fun setDpmrDecoder(on: Boolean)
     /** NXDN decoder on the NFM discriminator: [baud] 2400 (NXDN48), 4800 (NXDN96), 0 off; its speech replaces the FM audio. */
     external fun setNxdnDecoder(baud: Int)
-    /** Signalling decoder on the NFM discriminator, without voice: 0 off, 1 D-STAR, 2 System Fusion (YSF). */
+    /** D-STAR or System Fusion decoder on the NFM discriminator: 0 off, 1 D-STAR, 2 System Fusion (YSF); its speech (mbelib) replaces the FM audio. */
     external fun setSignallingDecoder(which: Int)
     /** M17 decoder on the NFM discriminator; its Codec 2 speech replaces the FM audio. */
     external fun setM17Decoder(on: Boolean)

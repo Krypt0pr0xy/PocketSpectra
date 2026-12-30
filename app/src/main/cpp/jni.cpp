@@ -16,6 +16,7 @@
 #include "ft8_rx.h"
 #include "packet.h"
 #include "dstar.h"
+#include "dmr_voice.h"
 #include "ysf.h"
 #include "m17.h"
 #include "m17_voice.h"
@@ -265,17 +266,43 @@ JNIEXPORT void JNICALL FN(setDmrDecoder)(JNIEnv*, jobject, jboolean on) { E().an
 JNIEXPORT void JNICALL FN(setDpmrDecoder)(JNIEnv*, jobject, jboolean on) { E().analog.setDpmrDecoder(on); }
 // NXDN: baud 2400 (NXDN48), 4800 (NXDN96), 0 off
 JNIEXPORT void JNICALL FN(setNxdnDecoder)(JNIEnv*, jobject, jint baud) { E().analog.setNxdnDecoder(baud); }
-// D-STAR and System Fusion: only the signalling is read (callsigns, text, position), no voice.
-// The decoders are kept here and fed through the receiver's signalling sink.
+// D-STAR and System Fusion: callsigns, text, position and the voice. The decoders and their speech
+// synthesis (mbelib) are kept here and fed through the receiver's signalling sink; the speech goes to
+// the same output as DMR's (voicePcm, then level, 48 kHz and playout buffer).
 static DstarDecoder dstarRx;
 static YsfDecoder ysfRx;
+static DmrVoice dvVoice;  // used only on the processing thread, inside the sink
+// The automatic choice of the digital voice mode (voice_auto.h): all voice decoders side by side,
+// and TETRA, Tetrapol and P25 recognised by their type
+static VoiceAuto voiceAuto;
+// D-STAR's and System Fusion's speech to the output; in the automatic choice only once that mode
+// has won (VoiceAuto::speaks: the codec starts afresh then, as at the first frame of a call)
+static void dstarSpeech(const char f[4][24], bool first) {
+    if (!voiceAuto.speaks(VoiceAuto::Dstar, first)) return;
+    if (first) dvVoice.reset();  // the codec state belongs to one speaker
+    float pcm[160];
+    dvVoice.dstar(f, pcm);
+    E().analog.voicePcm(1, pcm);
+}
+static void ysfSpeech(const YsfDecoder::Voice& v) {
+    bool first = v.first;
+    if (!voiceAuto.speaks(VoiceAuto::Ysf, first)) return;
+    if (first) dvVoice.reset();
+    float pcm[160];
+    if (v.codec == YsfDecoder::kAmbe) dvVoice.frame(v.ambe, pcm);
+    else if (v.codec == YsfDecoder::kAmbeData) dvVoice.ambeData(v.data, v.repaired, pcm);
+    else dvVoice.imbe(v.imbe, pcm);
+    E().analog.voicePcm(1, pcm);
+}
 JNIEXPORT void JNICALL FN(setSignallingDecoder)(JNIEnv*, jobject, jint which) {  // 0 off, 1 D-STAR, 2 System Fusion
     E().analog.setSignallingSink(nullptr);  // waits for a feed() in progress
     if (which == 1) {
         { std::lock_guard<std::mutex> l(voiceRetuneMtx); dstarRx.reset(); }
+        dstarRx.setVoiceSink(dstarSpeech);
         E().analog.setSignallingSink([](const float* x, size_t n) { dstarRx.feed(x, n); });
     } else if (which == 2) {
         { std::lock_guard<std::mutex> l(voiceRetuneMtx); ysfRx.reset(); }
+        ysfRx.setVoiceSink(ysfSpeech);
         E().analog.setSignallingSink([](const float* x, size_t n) { ysfRx.feed(x, n); });
     }
 }
@@ -470,9 +497,6 @@ static M17Decoder m17Rx;
 static M17Voice m17Voice;  // used only on the processing thread, inside the sink
 // Every frequency change of the receiver (AnalogRx::voiceRetuned, under its lock): the decoders
 // kept here end a call when it is another channel, as the ones inside AnalogRx do
-// The automatic choice of the digital voice mode (voice_auto.h): all voice decoders side by side,
-// and TETRA, Tetrapol and P25 recognised by their type
-static VoiceAuto voiceAuto;
 static void voiceRetuned(int64_t hz) {
     std::lock_guard<std::mutex> l(voiceRetuneMtx);
     dstarRx.retuned(hz);
@@ -501,7 +525,9 @@ JNIEXPORT void JNICALL FN(setVoiceAuto)(JNIEnv*, jobject, jint mask) {
     E().analog.setVoiceAuto(nullptr, nullptr);  // waits for a feed() in progress
     if (mask == 0) { voiceAuto.stop(); return; }
     E().analog.setSignallingSink(nullptr);
-    m17Rx.setVoiceSink(m17Speech);  // nothing feeds M17 now
+    m17Rx.setVoiceSink(m17Speech);  // nothing feeds M17, D-STAR or YSF now
+    dstarRx.setVoiceSink(dstarSpeech);
+    ysfRx.setVoiceSink(ysfSpeech);
     VoiceAuto::Decoders d;
     d.dmr = &E().analog.dmr;
     d.dpmr = &E().analog.dpmr;
@@ -629,6 +655,15 @@ JNIEXPORT void JNICALL FN(setVolume)(JNIEnv*, jobject, jfloat v) { E().audio.set
 // Sync words of the digital voice decoders found so far (the channel scan checks whether a
 // channel carries the chosen mode); M17 counts frames that passed their checks
 JNIEXPORT jlong JNICALL FN(voiceSyncs)(JNIEnv*, jobject) { return E().analog.dmr.syncs() + E().analog.dpmr.syncs() + E().analog.nxdn.syncs() + E().analog.nxdnHi.syncs() + dstarRx.syncs() + ysfRx.syncs() + m17Rx.syncs(); }
+// How far beside the tuned frequency the carrier was at the last sync of a decoder (Hz, positive:
+// above): 0 DMR, 1 dPMR, 2 NXDN (the NXDN96 one when the automatic choice found NXDN96), 3 D-STAR,
+// 4 System Fusion, 5 M17; the discriminator's DC there
+JNIEXPORT jfloat JNICALL FN(voiceOffsetHz)(JNIEnv*, jobject, jint decoder) {
+    const NxdnDecoder& nxdn = voiceAuto.on() && voiceAuto.plays(VoiceAuto::Nxdn96) ? E().analog.nxdnHi : E().analog.nxdn;
+    const float dc = decoder == 0 ? E().analog.dmr.syncDc() : decoder == 1 ? E().analog.dpmr.syncDc() : decoder == 2 ? nxdn.syncDc()
+                   : decoder == 3 ? dstarRx.syncDc() : decoder == 4 ? ysfRx.syncDc() : decoder == 5 ? m17Rx.syncDc() : 0.f;
+    return dc * 10000.f;  // nfmScale: 1.0 = 10 kHz
+}
 // NFM tone squelch: mode 0 noise, 1 CTCSS (tone index), 2 DCS (code, negative = inverted)
 JNIEXPORT void JNICALL FN(setToneSquelch)(JNIEnv*, jobject, jint mode, jint value) { E().analog.setToneSquelch(mode, value); }
 // heard signalling: [CTCSS index or -1, DCS code (negative = inverted) or 0]

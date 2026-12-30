@@ -22,12 +22,6 @@ es Auto detecta DMR, dPMR, NXDN, D-STAR, YSF y M17 en cada transmisión; TETRA, 
 fr Auto détecte DMR, dPMR, NXDN, D-STAR, YSF et M17 à chaque émission ; TETRA, Tetrapol et P25 seulement comme type de réseau. Ou choisissez un mode fixe.
 pt O Auto deteta DMR, dPMR, NXDN, D-STAR, YSF e M17 em cada transmissão; TETRA, Tetrapol e P25 só como tipo de rede. Ou escolha um modo fixo.
 zh 自动模式在每次发射中识别 DMR、dPMR、NXDN、D-STAR、YSF 和 M17；TETRA、Tetrapol 和 P25 只识别网络类型。也可固定选择一种模式。
-#2186
-en D-STAR and YSF: shows who transmits.
-es D-STAR y YSF: muestra quién transmite.
-fr D-STAR et YSF : montre qui émet.
-pt D-STAR e YSF: mostra quem transmite.
-zh D-STAR 和 YSF：显示谁在发射。
 #2187
 en {0} recognised
 es {0} reconocido

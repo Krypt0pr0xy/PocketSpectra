@@ -27,6 +27,7 @@ void VoiceAuto::start(unsigned mask, const Decoders& d) {
     begun_ = false;
     retuned_.store(false);
     kind_.store(-1);
+    spoke_.store(-1);
     system_.store(NoSystem);
     dmoRate_.store(0);
     dmoLast_.store(-1);

@@ -87,6 +87,15 @@ public:
     void feed(const cf* pre, const cf* chan, const float* disc, size_t n, int chanHz);
     // voice frames of kind k may go to speech now: the mode that won (always true when off)
     bool plays(int k) const { return mask_.load() == 0 || kind_.load() == k; }
+    // plays(k) for D-STAR and YSF, which share one speech synthesis (mbelib) outside AnalogRx: true
+    // when a frame of kind k may go to speech now; sets first when the synthesis must start afresh
+    // (the decoder's first frame of a call, or another kind spoke last, e.g. Auto found D-STAR in
+    // the middle of a call). Called on the thread that feeds the decoders.
+    bool speaks(int k, bool& first) {
+        if (!plays(k)) return false;
+        if (spoke_.exchange(k) != k) first = true;
+        return true;
+    }
     struct State {
         int kind = -1;            // the voice mode that won, -1: none
         int system = NoSystem;    // a network system recognised (only while no voice mode won)
@@ -133,6 +142,7 @@ private:
     Decoders d_;
     std::atomic<unsigned> mask_{0};
     std::atomic<int> kind_{-1}, system_{NoSystem};
+    std::atomic<int> spoke_{-1};            // the kind speaks() last let through, -1: none since start()
     int64_t now_ = 0;                       // samples fed since start()
     long long seen_[kKinds] = {};           // evidence count at the last block
     int64_t hits_[kKinds][4] = {};          // sample of the last checks (ring of 4)

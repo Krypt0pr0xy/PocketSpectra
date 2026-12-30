@@ -72,8 +72,9 @@ import java.util.Locale
  * (NXDN with its rate detected). DMR, dPMR and NXDN: digital radio voice (amateur repeaters,
  * professional users, digital PMR446): who talks (talk group / target, radio ID, time slot, colour
  * code), call log, speech through the phone speaker. Encrypted calls stay silent. D-STAR and System
- * Fusion (YSF): who transmits (callsigns, repeaters, text, position). M17, the open amateur mode:
- * callsigns, text, position, speech with Codec 2. A mode whose speech is not played yet says so.
+ * Fusion (YSF): who transmits (callsigns, repeaters, text, position) and the speech through mbelib.
+ * M17, the open amateur mode: callsigns, text, position, speech with Codec 2. A mode whose speech
+ * is not played says so.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -109,7 +110,7 @@ fun DigitalVoiceScreen() {
                 description = tr("Auto erkennt bei jeder Sendung DMR, dPMR, NXDN, D-STAR, YSF und M17; TETRA, Tetrapol und P25 nur als Netzart. Oder eine Betriebsart fest wählen.") +
                     " " + tr("Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,0–446,2 MHz). Verschlüsseltes bleibt stumm.") +
                     " " + tr("NXDN48 (6,25 kHz) und NXDN96 (12,5 kHz): wer mit wem spricht, RAN und Sprache.") +
-                    " " + tr("D-STAR und YSF: zeigt, wer sendet.") +
+                    " " + tr("D-STAR und YSF: Rufzeichen, Relais und Sprache.") +
                     " " + tr("M17: Rufzeichen, Text, Position und Sprache."),
                 running = active,
                 startLabel = tr("Empfang starten"),
@@ -182,13 +183,14 @@ fun DigitalVoiceScreen() {
             item { SectionTitle(tr("Gefundene Kanäle ({0})", scan.hits.size)) }
             items(scan.hits, key = { "hit-${it.freq}" }) { h ->
                 Surface(
-                    selected = h.freq == freq,  // announced, not only drawn
-                    onClick = { Radio.setVoiceFreq(h.freq) },
-                    color = if (h.freq == freq) Selected else Surface1, border = selectedBorder(h.freq == freq),
+                    // where the signal is: a hit of «Frei» carries the decoder's frequency error
+                    selected = h.freq == freq || h.heardHz == freq,  // announced, not only drawn
+                    onClick = { Radio.setVoiceFreq(h.heardHz) },
+                    color = if (h.freq == freq || h.heardHz == freq) Selected else Surface1, border = selectedBorder(h.freq == freq || h.heardHz == freq),
                     shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(formatMhz(h.freq, 5), fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+                        Text(formatMhz(h.heardHz, 5), fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
                         Text(
                             tr("{0} · zuletzt {1}", countOf(h.count, tr("Mal||einmal"), tr("Mal")), callTime.format(Date(h.lastSeen))),
                             color = TextDim, fontSize = Type.Caption, maxLines = 1, softWrap = false,
@@ -413,9 +415,9 @@ private fun ownVoiceRange(mode: VoiceMode, enabled: Boolean): app.pocketspectra.
     var raster by rememberSaveable(mode) { mutableIntStateOf(stored.raster) }
     val from = parseFrequency(fromText, 6)
     val to = parseFrequency(toText, 6)
-    // the pass may take longer over rtl_tcp: checked on the connection in use
+    // the pass may take longer over rtl_tcp: checked on the connection in use («Frei»: with the mode's dwell)
     val network = Radio.source.collectAsState().value.network
-    val error = app.pocketspectra.sdr.VoiceRange.check(from, to, raster, network)
+    val error = app.pocketspectra.sdr.VoiceRange.check(from, to, raster, network, mode)
     val range = if (error == null && from != null && to != null) app.pocketspectra.sdr.VoiceRange(from, to, raster) else null
     // only what the user entered is stored, not the default shown before
     var edited by rememberSaveable(mode) { mutableStateOf(false) }
@@ -423,7 +425,7 @@ private fun ownVoiceRange(mode: VoiceMode, enabled: Boolean): app.pocketspectra.
     // the message belongs to the field it is about (announced by TalkBack with the field)
     val fromBad = error != null && (from == null || from < app.pocketspectra.sdr.VoiceRange.MIN_HZ || from > app.pocketspectra.sdr.VoiceRange.MAX_HZ)
     // the rest is about the end (unreadable, above the stick's range, not above the start, a pass too long)
-    val toBad = error != null && !fromBad && raster in app.pocketspectra.sdr.VoiceRange.RASTERS
+    val toBad = error != null && !fromBad && (raster in app.pocketspectra.sdr.VoiceRange.RASTERS || raster == app.pocketspectra.sdr.VoiceRange.FREE)
     val msgOn = if (fromBad) 0 else if (toBad) 1 else -1
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
@@ -446,11 +448,14 @@ private fun ownVoiceRange(mode: VoiceMode, enabled: Boolean): app.pocketspectra.
         app.pocketspectra.sdr.VoiceRange.RASTERS.forEach { r ->
             FilterChip(selected = raster == r, enabled = enabled, onClick = { raster = r; edited = true }, label = { Text(rasterLabel(r), maxLines = 1, softWrap = false) })
         }
+        val free = app.pocketspectra.sdr.VoiceRange.FREE
+        FilterChip(selected = raster == free, enabled = enabled, onClick = { raster = free; edited = true }, label = { Text(tr("Frei||Raster"), maxLines = 1, softWrap = false) })
     }
     if (range != null) {
-        Text(app.pocketspectra.sdr.VoiceRange.summary(range, network), color = TextDim, fontSize = Type.Caption)
+        Text(app.pocketspectra.sdr.VoiceRange.summary(range, network, mode), color = TextDim, fontSize = Type.Caption)
         Text(
-            tr("Belegter Kanal: kurze Prüfung, ein Gespräch so lange es dauert. Der Anfang legt das Raster fest: auf den ersten Kanal setzen."),
+            if (range.free) tr("Frei: findet Signale überall im Bereich, auch neben jedem Raster, und prüft jedes an seiner gemessenen Mitte. Belegter Kanal: kurze Prüfung, ein Gespräch so lange es dauert.")
+            else tr("Belegter Kanal: kurze Prüfung, ein Gespräch so lange es dauert. Der Anfang legt das Raster fest: auf den ersten Kanal setzen."),
             color = TextDim, fontSize = Type.Hint,
         )
     } else if (msgOn < 0 && error != null) {
@@ -490,7 +495,7 @@ internal fun CallCard(c: VoiceCall, highlight: Boolean) {
                     "${c.seconds} s",
                     c.mode.label,
                     c.info.ifEmpty { null },
-                    if (!c.mode.speech || (c.mode.nxdnBaud > 0 && c.info == "EFR")) tr("ohne Sprache") else null,
+                    if (!c.mode.speech || (c.mode.nxdnBaud > 0 && c.info == "EFR") || (c.mode == VoiceMode.YSF && c.info.startsWith("Data FR"))) tr("ohne Sprache") else null,
                     if (c.mode == VoiceMode.DMR && c.slot > 0) tr("Zeitschlitz {0}", c.slot) else null,
                     if (c.colorCode < 0) null else if (c.mode.nxdnBaud > 0) "RAN ${c.colorCode}" else tr("Farbcode {0}", c.colorCode),
                 ).plus(m17Details(c)).joinToString(" · "),

@@ -87,6 +87,9 @@ public:
     std::vector<Event> poll();
     // frames that passed their checks (the channel scan asks for it)
     int64_t syncs() const { return syncs_.load(std::memory_order_relaxed); }
+    // DC of the discriminator at the last counted sync (AnalogRx: 1.0 = 10 kHz): how far the
+    // carrier sits beside the tuned frequency (positive: above). 0 before the first.
+    float syncDc() const { return syncDc_.load(std::memory_order_relaxed); }
     // True if a control channel CAC with a Location ID came since the last call and the site has
     // been seen at least twice; *out = what is known of it (thread-safe)
     bool site(Site* out);
@@ -175,6 +178,8 @@ private:
     std::vector<Event> out_;
     void pushOut(const Event& e) { if (out_.size() >= 256) out_.erase(out_.begin()); out_.push_back(e); }
     std::atomic<int64_t> syncs_{0};
+    std::atomic<float> syncDc_{0};  // see syncDc()
+    float frameDc_ = 0;  // DC of the frame being read (processFrame), for syncDc()
     Site site_;          // guarded by mtx_
     bool siteFresh_ = false;
     int64_t tunedHz_ = 0;   // receive thread: where the channel was last taken as new (retuned())
