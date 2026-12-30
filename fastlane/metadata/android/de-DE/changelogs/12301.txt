@@ -1,0 +1,1 @@
+• Digitaler Sprechfunk: Die Kanalsuche im eigenen Bereich erlaubt breitere Bereiche; begrenzt ist jetzt die Dauer eines Durchlaufs (35 s) statt der Kanalzahl

@@ -1,0 +1,1 @@
+• Voz digital: la búsqueda de canales en el rango propio admite rangos más amplios; ahora se limita la duración de una pasada (35 s), no el número de canales
