@@ -60,7 +60,7 @@ public:
         std::vector<uint8_t> data;
     };
     struct Stats {
-        long long preambles = 0;                 // frames whose start (sync word, down chirps) was found
+        long long preambles = 0;                 // frames begun: right header, or a wrong one with clear symbols (noise alone is none)
         long long headers = 0;                   // of them with a right header
         long long good = 0, bad = 0;             // packets with a right / wrong CRC (none sent: good)
     };
@@ -83,7 +83,8 @@ public:
     void reset();
     std::vector<Packet> take();                  // the packets since the last call
     Stats stats() const;
-    // For the app: "preambles|headers|good|bad", then per packet
+    // For the app: "preambles|headers|good|bad|notes"
+    // (notes: what became of clear preambles that gave no packet, for the log), then per packet
     // "hz|bw|sf|cr|sync|crc|SNR dB|offset Hz|hex"; fields separated by 0x1F, records by 0x1E
     std::string poll();
 
@@ -99,7 +100,10 @@ private:
     void rebuild();
     Fft& fft(int n);
 
-    mutable std::mutex mtx_;                     // want_, dirty_, queue_, st_
+    void note(const Setting& s, long long at, const char* what);
+    std::string notes_;                          // since the last poll, at most kMaxNotes characters
+    static constexpr size_t kMaxNotes = 1500;
+    mutable std::mutex mtx_;                     // want_, dirty_, queue_, st_, notes_
     std::vector<Setting> want_;
     bool dirty_ = true;
     std::deque<Packet> queue_;

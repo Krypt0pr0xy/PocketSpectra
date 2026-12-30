@@ -1,0 +1,6 @@
+• LoRa-Karte: ragt nicht mehr über die Knöpfe, lässt sich vergrößern
+• LoRa: Rauschen zählt nicht mehr als „abgebrochen“
+• Neu: LoRa – Meshtastic, MeshCore und LoRa-APRS gleichzeitig mithören, das Netz wird von selbst erkannt
+• Nachrichten der öffentlichen Kanäle, Geräte in Liste und Karte, alle Pakete
+• Eigene Kanäle mit Name und Schlüssel oder per Link eintragen
+• 868 und 433 MHz, USA oder eigene Frequenz; auch im Auto-Recorder
