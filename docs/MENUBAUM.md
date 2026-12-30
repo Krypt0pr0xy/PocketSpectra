@@ -89,6 +89,11 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - 518 / 490 kHz · Kurzwelle
       - Nachrichten
       - Abstimmhilfe
+    - LoRa
+      - 868 · 433 MHz · USA · Eigene Frequenz
+      - Nachrichten · Geräte · Karte · Kanäle · Pakete
+      - Alle Netze · Meshtastic · MeshCore · LoRa-APRS
+      - Kanal hinzufügen (Netz · Name oder Link · Schlüssel)
     - Satelliten
       - Standort · Überflüge
       - Satelliten wählen (Suche · Art · Liste)

@@ -77,7 +77,7 @@ Beispiele:
     private val LIVE = setOf(
         Function.RADIO, Function.DAB, Function.ISM, Function.ADSB, Function.PAGER, Function.APRS, Function.SONDE,
         Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.DIGIVOICE, Function.AIS,
-        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.NAVTEX, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM,
+        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.NAVTEX, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.LORA,
         Function.MPT1327,
     )
 
@@ -417,6 +417,7 @@ Beispiele:
             Function.AIS -> Radio.startAis()
             Function.WMBUS -> Radio.startWmbus()
             Function.IRIDIUM -> Radio.startIridium()
+            Function.LORA -> Radio.startLora()
             Function.ACARS -> Radio.startAcars()
             Function.FT8 -> { f?.let { Radio.setFt8(it, Radio.ft8Mode.value) }; Radio.startFt8() }
             Function.SSTV -> { f?.let { Radio.setSstv(it, Radio.sstvDemod.value) }; Radio.startSstv() }
@@ -450,6 +451,9 @@ Beispiele:
         // counts only: the recogniser hands out no meter identity
         if (Radio.function.value == Function.WMBUS) Radio.wmbus.stats.value.let {
             parts += "wmbus_recognised=${it.recognised} synced=${it.synced} good=${it.good} t1=${it.modeT} c1=${it.modeC} per_s=${"%.2f".format(Locale.ROOT, it.perSecond)}"
+        }
+        if (Radio.function.value == Function.LORA) Radio.lora.stats.value.let {
+            parts += "lora_starts=${it.starts} headers=${it.headers} good=${it.good} bad=${it.bad} " + it.nets.entries.joinToString(" ") { (n, c) -> "${n.name.lowercase()}=$c" }
         }
         if (Radio.function.value == Function.IRIDIUM) Radio.iridium.stats.value.let {
             parts += "iridium_recognised=${it.recognised} bursts=${it.bursts} on_grid=${it.onGrid} other=${it.other} per_s=${"%.2f".format(Locale.ROOT, it.perSecond)} channels=${it.channels}"
@@ -520,6 +524,7 @@ Beispiele:
             Function.P25 -> listOf(src("p25", Radio.p25.seen))
             Function.DIGIVOICE -> listOf(src("call", Radio.voice.calls))
             Function.NAVTEX -> listOf(src("navtex", Radio.navtex.messages))
+            Function.LORA -> listOf(src("lora", Radio.lora.packets) { (it as app.pocketspectra.sdr.MeshPacket).id.toString() }, src("device", Radio.lora.nodes) { (it as app.pocketspectra.sdr.MeshNode).key })
             Function.FT8 -> listOf(src("ft8", Radio.ft8.messages))
             Function.SSTV -> listOf(src("image", Radio.sstv.images))
             Function.FAX -> listOf(src("image", Radio.fax.images))

@@ -387,6 +387,7 @@ double Engine::usedHalfSpan() {
         case Mode::Ais: return channels({161975000, 162025000}, 15000);
         case Mode::Acars: return channels(acars.channels(), 15000);
         case Mode::Wmbus: return channels({WmbusRx::kChannelHz}, 150000);
+        case Mode::Lora: return lora.channels().empty() ? whole : channels(lora.channels(), lora.widest() / 2 + 30000);
         default: return whole;  // ADS-B pulses and 433 MHz sensors may be anywhere in the band
     }
 }
@@ -476,6 +477,7 @@ void Engine::flushSettling(int64_t hz) {
 void Engine::applyFrequency(int64_t hz) {
     if (dev_ && dev_->fixedCenter()) hz = dev_->fixedCenterHz();
     center_ = hz;
+    lora.setCenter(hz);
     analog.setStickCenter(hz);
     if (!usable()) return;
     // RTL-SDR Blog V3 style direct sampling (Q branch) for HF below 24 MHz
@@ -700,6 +702,14 @@ void Engine::setMode(Mode m) {
             iridium.reset();
             audio.stop();
             break;
+        case Mode::Lora:
+            rate_ = LoraRx::kInputRate;
+            bufLen_ = 16 * 4096;
+            sink = &lora;
+            lora.setCenter(center_);
+            lora.reset();
+            audio.stop();
+            break;
         case Mode::Dect:
             // no raw recording of the DECT band (see recordIq)
             iqRec.stop();
@@ -880,6 +890,12 @@ std::vector<std::pair<double, double>> Engine::occupied(Mode m, int64_t center) 
         case Mode::Acars: {
             std::vector<std::pair<double, double>> o;
             for (int64_t f : acars.channels()) o.push_back({(double)(f - center) - 15e3, (double)(f - center) + 15e3});
+            return o;
+        }
+        case Mode::Lora: {
+            std::vector<std::pair<double, double>> o;
+            const double w = 0.5 * lora.widest() + 10e3;
+            for (int64_t f : lora.channels()) o.push_back({(double)(f - center) - w, (double)(f - center) + w});
             return o;
         }
         case Mode::Wmbus: return {{(double)(WmbusRx::kChannelHz - center) - 150e3, (double)(WmbusRx::kChannelHz - center) + 150e3}};

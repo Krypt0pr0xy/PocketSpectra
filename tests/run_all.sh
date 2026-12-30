@@ -137,6 +137,10 @@
 #          slot, noise sweep (also at 240 kS/s, the input in "Fokus"), empty band, wrong clock, consecutive slots,
 #          lost samples. ft8_file replays a
 #          recording of a slot the same way (tests/ft8/compare.py against WSJT-X lists; recordings not included)
+#   lora   own LoRa transmitter (all SF 7-12, BW 62.5-500 kHz, CR 4/5-4/8, header, CRC, low data rate mode) -> LoraRx at
+#          2 MS/s: every combination and length, several networks at once, frequency and clock error, broken CRC and
+#          header, sensitivity table; noise, a carrier and FSK give no packet.
+#          lora_file replays a recording the same way; it prints the bytes only when asked (recordings not included)
 #   rtty   own RTTY transmitter (ITA2 with shifts, start/stop bits, two-tone FSK) in USB -> AnalogRx audio tap ->
 #          RttyDecoder: 45.45/170 and 50/450, polarity, tuning and baud error, weak or fading tone, noise sweep,
 #          noise only and a carrier give no text; the plain signal and two noise levels at 1.92 MS/s and 240 kS/s
@@ -152,7 +156,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium mbelib selcall}
+TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -358,6 +362,16 @@ for t in $TESTS; do
       g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/welle.io/src -o $D/iridium_file $D/iridium_file.cpp $D/iridium.cpp $D/dsp.cpp $KF/kiss_fft.c -pthread
       $D/t
       echo "mit AddressSanitizer und UndefinedBehaviorSanitizer (kurz):"; $D/ta quick ;;
+    lora)
+      D=$(stage lora dsp.h dsp.cpp lora.h lora.cpp common.h)
+      cp $T/lora/lora_tx.h $T/lora/lora_test.cpp $T/lora/lora_file.cpp $D/
+      KF=$ROOT/third_party/welle.io/src/libs/kiss_fft
+      # as with iridium: the tables with the plain build, then every part once more, short, with the sanitizers
+      g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/welle.io/src -o $D/t $D/lora_test.cpp $D/lora.cpp $D/dsp.cpp $KF/kiss_fft.c -pthread
+      g++ $ASAN -std=c++17 -I$D -I$ROOT/third_party/welle.io/src -o $D/ta $D/lora_test.cpp $D/lora.cpp $D/dsp.cpp $KF/kiss_fft.c -pthread
+      g++ -O2 -std=c++17 -I$D -I$ROOT/third_party/welle.io/src -o $D/lora_file $D/lora_file.cpp $D/lora.cpp $D/dsp.cpp $KF/kiss_fft.c -pthread
+      $D/t
+      echo "mit AddressSanitizer und UndefinedBehaviorSanitizer (kurz):"; $D/ta quick ;;
     dmr)
       D=$(stage dmr dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dmr/dmr_test.cpp $D/
@@ -446,7 +460,7 @@ for t in $TESTS; do
       g++ -O2 -std=c++17 -I$D -o $D/t $D/acars_test.cpp $D/dsp.cpp $D/acars_rx.cpp -pthread
       for c in "0.01 0 0" "0.01 1 0" "0.15 1 -200" "0.5 0 200"; do set -- $c; echo -n "   Rauschen $1, Konvention $2, Bitrate $3 ppm: "; $D/t $1 $2 $3; done ;;
     engine)
-      D=$(stage engine engine.h engine.cpp hackrf_sdr.h hackrf_sdr.cpp hackrf_util.h dect.h dect.cpp tuner_filter.h spur_cal.h spur_cal.cpp sdr_device.h sdr_device.cpp recorder.h recorder.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp ais_rx.h ais_rx.cpp acars_rx.h acars_rx.cpp wmbus.h wmbus.cpp iridium.h iridium.cpp dsp.h dsp.cpp spectrum.h spectrum.cpp search_spectrum.h search_spectrum.cpp fifo_writer.h fifo_writer.cpp common.h)
+      D=$(stage engine engine.h engine.cpp hackrf_sdr.h hackrf_sdr.cpp hackrf_util.h dect.h dect.cpp tuner_filter.h spur_cal.h spur_cal.cpp sdr_device.h sdr_device.cpp recorder.h recorder.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp ais_rx.h ais_rx.cpp acars_rx.h acars_rx.cpp wmbus.h wmbus.cpp iridium.h iridium.cpp lora.h lora.cpp dsp.h dsp.cpp spectrum.h spectrum.cpp search_spectrum.h search_spectrum.cpp fifo_writer.h fifo_writer.cpp common.h)
       cp $T/engine/*.h $T/engine/*.cpp $T/wmbus/wmbus_tx.h $T/hackrf/fake_hackrf.h $T/hackrf/fake_hackrf.cpp $D/
       KF=$ROOT/third_party/welle.io/src/libs/kiss_fft
       HRF=$ROOT/third_party/hackrf/libhackrf/src
@@ -456,7 +470,7 @@ for t in $TESTS; do
       # the DECT band occupancy (energy only) on its own, then in the engine with the HackRF
       g++ -O2 -std=c++17 -I$D -I$HRF -o $D/dect_test $T/dect/dect_test.cpp $D/dect.cpp $D/hackrf_sdr.cpp $D/fake_hackrf.cpp -pthread
       $D/dect_test $ROOT 2>&1 | grep -v "^PocketSpectra"
-      g++ -O2 -std=c++17 -I$D -I$HRF -I$ROOT/third_party/welle.io/src -o $D/t $D/main.cpp $D/engine.cpp $D/hackrf_sdr.cpp $D/dect.cpp $D/fake_hackrf.cpp $D/spur_cal.cpp $D/sdr_device.cpp $D/recorder.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/ais_rx.cpp $D/acars_rx.cpp $D/wmbus.cpp $D/iridium.cpp $D/dsp.cpp $D/spectrum.cpp $D/search_spectrum.cpp $D/fifo_writer.cpp $D/fake_rtlsdr.cpp $KF/kiss_fft.c -pthread
+      g++ -O2 -std=c++17 -I$D -I$HRF -I$ROOT/third_party/welle.io/src -o $D/t $D/main.cpp $D/engine.cpp $D/hackrf_sdr.cpp $D/dect.cpp $D/fake_hackrf.cpp $D/spur_cal.cpp $D/sdr_device.cpp $D/recorder.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/ais_rx.cpp $D/acars_rx.cpp $D/wmbus.cpp $D/iridium.cpp $D/lora.cpp $D/dsp.cpp $D/spectrum.cpp $D/search_spectrum.cpp $D/fifo_writer.cpp $D/fake_rtlsdr.cpp $KF/kiss_fft.c -pthread
       $D/t $D/fifo 2>&1 | grep -v "^PocketSpectra"
       # the real audio_out.cpp (the engine test above has a stub) against a scripted AAudio:
       # reopening after a stream error

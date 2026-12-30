@@ -20,6 +20,7 @@
 #include "spur_cal.h"
 #include "spur_filter.h"
 #include "tuner_filter.h"
+#include "lora.h"
 #include "wmbus.h"
 #include <memory>
 #include <mutex>
@@ -30,8 +31,9 @@
 // Cal: the factory calibration (spur_cal.h): 1.92 MS/s into FactoryCal, no receiver
 // Wmbus: the Wireless M-Bus recogniser (wmbus.h), 1.2 MS/s
 // Iridium: the Iridium burst recogniser (iridium.h), 2.4 MS/s around 1625.5 MHz
+// Lora: LoRa packets on several radio settings at once (lora.h), 2.0 MS/s
 // Dect: the DECT band occupancy (dect.h), 3.456 MS/s, energy only, HackRF/rad1o only; no raw recording
-enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7, Wmbus = 8, Iridium = 9, Dect = 10 };
+enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7, Wmbus = 8, Iridium = 9, Dect = 10, Lora = 11 };
 
 // Singleton. Public methods are thread-safe: they lock mtx_ or only read atomics.
 class Engine {
@@ -128,6 +130,7 @@ public:
     WmbusRx wmbus;
     IridiumRx iridium;
     DectRx dect;
+    LoraRx lora;
     RawFifoSink raw;  // rtl_433 (Ism) and dump1090 (Adsb)
     Spectrum spectrum;
     // the signal searches' spectrum: computed only during a dwell a search asked for

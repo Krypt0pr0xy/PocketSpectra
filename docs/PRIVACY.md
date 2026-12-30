@@ -24,7 +24,7 @@ gemeinsamen Speichers, `Android/data/app.pocketspectra`, den zum Beispiel ein pe
 Computer sehen kann) und verlässt das Gerät nicht von selbst:
 
 - Einstellungen, darunter der zuletzt verwendete Standort, die Adresse eines eingetragenen
-  rtl_tcp-Servers und ein eigener Kachelserver,
+  rtl_tcp-Servers, ein eigener Kachelserver und die Namen und Schlüssel eingetragener LoRa-Kanäle,
 - Speicherkanäle, Aufnahmen (Ton und Rohdaten), empfangene Bilder und Protokolle der Decoder
   (zum Beispiel das Pager-Protokoll),
 - heruntergeladene Daten: Kartenkacheln (Zwischenspeicher, höchstens 150 MB), Offline-Karten,
@@ -44,11 +44,11 @@ Standort, keine Serveradressen und keine empfangenen Nachrichten.
 ## Standort
 
 Der Standort bleibt auf dem Gerät. Die App fragt nur nach dem ungefähren Standort, und zwar beim
-Start von ADS-B, APRS, Sonden, FT8 und AIS, bei „Zum eigenen Standort“ auf einer Karte und bei
+Start von ADS-B, APRS, LoRa, Sonden, FT8 und AIS, bei „Zum eigenen Standort“ auf einer Karte und bei
 „Bestimmen“ auf der Satellitenseite; ohne Erlaubnis läuft alles weiter, nur ohne Standort.
 
 Hast du die Erlaubnis gegeben, liest die App den letzten bekannten Standort des Handys (ohne ihn
-neu zu bestimmen) beim Start von ADS-B, APRS, Sonden, FT8 und AIS, beim Öffnen der Satellitenseite
+neu zu bestimmen) beim Start von ADS-B, APRS, LoRa, Sonden, FT8 und AIS, beim Öffnen der Satellitenseite
 und für Aufnahmen des Auto-Recorders zu Satellitenüberflügen, und speichert ihn in den
 Einstellungen. Neu bestimmt wird er nur, wenn du auf einer Karte „Zum eigenen Standort“ tippst,
 einmal über den Standortdienst des Handys (der dafür je nach Einstellung selbst online gehen
@@ -139,8 +139,8 @@ All of the following is in the app's private storage (the offline maps in the ap
 shared storage, `Android/data/app.pocketspectra`, which for example a computer connected over USB
 can see) and does not leave the device by itself:
 
-- settings, including the last position used, the address of an rtl_tcp server you entered, and
-  your own tile server,
+- settings, including the last position used, the address of an rtl_tcp server you entered, your own
+  tile server, and the names and keys of the LoRa channels you added,
 - memory channels, recordings (audio and raw data), received pictures and decoder logs (for
   example the pager log),
 - downloaded data: map tiles (a cache of at most 150 MB), offline maps, satellite orbital
@@ -160,11 +160,11 @@ and no received messages.
 ## Location
 
 Your position stays on the device. The app asks for the approximate location only, namely when
-ADS-B, APRS, sondes, FT8 or AIS start, on "Go to my location" on a map and on "Locate" on the
+ADS-B, APRS, LoRa, sondes, FT8 or AIS start, on "Go to my location" on a map and on "Locate" on the
 satellite page; without the permission everything goes on, only without a position.
 
 Once you have given the permission, the app reads the phone's last known position (without
-determining it anew) when ADS-B, APRS, sondes, FT8 and AIS start, when the satellite page opens
+determining it anew) when ADS-B, APRS, LoRa, sondes, FT8 and AIS start, when the satellite page opens
 and for the auto recorder's recordings of satellite passes, and stores it in the settings. It is
 determined anew only when you tap "Go to my location" on a map, once, through the phone's location
 service (which may go online itself, depending on its settings). "Locate" on the satellite page

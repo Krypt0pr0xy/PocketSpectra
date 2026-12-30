@@ -71,6 +71,8 @@ interface EngineApi {
     fun hdlc4800Poll(): ByteArray
     fun wmbusPoll(): ByteArray
     fun iridiumPoll(): ByteArray
+    fun loraPoll(): ByteArray
+    fun loraConfig(settings: String)
     fun dectPoll(): ByteArray
     fun setPacketDecoder(on: Boolean)
     fun packetPoll(): String
@@ -215,6 +217,8 @@ object Engine : EngineApi {
     override fun hdlc4800Poll(): ByteArray = impl.hdlc4800Poll()
     override fun wmbusPoll(): ByteArray = impl.wmbusPoll()
     override fun iridiumPoll(): ByteArray = impl.iridiumPoll()
+    override fun loraPoll(): ByteArray = impl.loraPoll()
+    override fun loraConfig(settings: String) = impl.loraConfig(settings)
     override fun dectPoll(): ByteArray = impl.dectPoll()
     override fun setPacketDecoder(on: Boolean) = impl.setPacketDecoder(on)
     override fun packetPoll(): String = impl.packetPoll()
@@ -341,6 +345,8 @@ object Engine : EngineApi {
         override fun hdlc4800Poll(): ByteArray = NativeSdr.hdlc4800Poll()
         override fun wmbusPoll(): ByteArray = NativeSdr.wmbusPoll()
         override fun iridiumPoll(): ByteArray = NativeSdr.iridiumPoll()
+        override fun loraPoll(): ByteArray = NativeSdr.loraPoll()
+        override fun loraConfig(settings: String) = NativeSdr.loraConfig(settings)
         override fun dectPoll(): ByteArray = NativeSdr.dectPoll()
         override fun setPacketDecoder(on: Boolean) = NativeSdr.setPacketDecoder(on)
         override fun packetPoll(): String = NativeSdr.packetPoll()
