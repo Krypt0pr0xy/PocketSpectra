@@ -70,6 +70,8 @@ class SmallUiFixesTest {
         assertEquals(7_880_000L - 1_900L, dialOf(Function.FAX, 7_880_000L))
         assertEquals(RttyStations.dialHz(10_100_800L), dialOf(Function.RTTY, 10_100_800L))
         assertTrue(dialOf(Function.RTTY, 10_100_800L)!! < 10_100_800L)
+        assertEquals(14_070_000L, dialOf(Function.PSK, 14_071_000L))
+        assertEquals(517_000L, dialOf(Function.NAVTEX, 518_000L))
         assertEquals(14_074_000L, dialOf(Function.FT8, 14_074_000L))
         assertEquals(null, dialOf(Function.FAX, null))
     }

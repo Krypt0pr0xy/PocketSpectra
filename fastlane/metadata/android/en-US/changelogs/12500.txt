@@ -1,0 +1,3 @@
+• New: PSK31 (also PSK63/125) – read typed amateur radio conversations on short wave, just tap a signal
+• New: NAVTEX – warnings and weather reports from coast stations on 518 and 490 kHz, each message with its subject and station
+• Both also in the auto recorder

@@ -1,0 +1,3 @@
+• Nuevo: PSK31 (también PSK63/125): lee conversaciones escritas de radioaficionados en onda corta, basta con tocar una señal
+• Nuevo: NAVTEX: avisos y partes meteorológicos de estaciones costeras en 518 y 490 kHz, cada mensaje con su tema y estación
+• Ambos también en la grabadora automática

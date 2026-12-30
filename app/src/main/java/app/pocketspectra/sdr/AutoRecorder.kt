@@ -286,15 +286,20 @@ object AutoRecorder {
     val STEP_FUNCTIONS: List<Function> = listOf(
         Function.RADIO, Function.ADSB, Function.PAGER, Function.ISM, Function.DAB, Function.AIS, Function.ACARS,
         Function.VDL2, Function.APRS, Function.SONDE, Function.DIGIVOICE, Function.TETRA, Function.TETRAPOL,
-        Function.P25, Function.MPT1327, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.DCF77,
+        Function.P25, Function.MPT1327, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK,
+        Function.NAVTEX, Function.DCF77,
         Function.WXSAT,
     )
+
+    /** Functions whose result is one running text. */
+    private val TEXT = setOf(Function.RTTY, Function.PSK, Function.NAVTEX)
 
     /** Functions whose frequency the step sets (the others listen on fixed channels). */
     fun tunable(fn: Function): Boolean = fn in TUNABLE
     private val TUNABLE = setOf(
         Function.RADIO, Function.PAGER, Function.ISM, Function.APRS, Function.SONDE, Function.DIGIVOICE, Function.TETRA,
         Function.TETRAPOL, Function.P25, Function.MPT1327, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY,
+        Function.PSK, Function.NAVTEX,
     )
 
     /** A usual start frequency for a new step of [fn]. */
@@ -316,6 +321,8 @@ object AutoRecorder {
         Function.SSTV -> Radio.sstvFreq.value
         Function.FAX -> Radio.faxFreq.value
         Function.RTTY -> Radio.rttySettings.value.freq
+        Function.PSK -> Radio.pskSettings.value.freq
+        Function.NAVTEX -> Radio.navtexFreq.value
         else -> null
     }?.takeIf { it > 0 }
 
@@ -334,6 +341,8 @@ object AutoRecorder {
         Function.SSTV -> 145_800_000
         Function.FAX -> 3_855_000
         Function.RTTY -> 147_300
+        Function.PSK -> 14_071_000
+        Function.NAVTEX -> NavtexFreqs.INTERNATIONAL
         else -> null
     }
 
@@ -347,6 +356,8 @@ object AutoRecorder {
         Function.SSTV -> "SSTV"
         Function.FAX -> tr("Fax")
         Function.RTTY -> "RTTY"
+        Function.PSK -> "PSK31"
+        Function.NAVTEX -> "NAVTEX"
         Function.DCF77 -> "DCF77"
         Function.WXSAT, Function.LRPT -> tr("Satellit")
         Function.AIS -> "AIS"
@@ -686,6 +697,8 @@ object AutoRecorder {
             }
             Function.FAX -> { f?.let { Radio.setFax(it) }; Radio.startFax() }
             Function.RTTY -> { f?.let { Radio.setRtty(Radio.rttySettings.value.copy(freq = it)) }; Radio.startRtty() }
+            Function.PSK -> { f?.let { Radio.setPsk(Radio.pskSettings.value.copy(freq = it)) }; Radio.startPsk() }
+            Function.NAVTEX -> { f?.let { Radio.setNavtex(it) }; Radio.startNavtex() }
             Function.DCF77 -> Radio.startDcf77()
             Function.WXSAT, Function.LRPT, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.DECT, Function.IDLE -> {}
         }
@@ -696,7 +709,7 @@ object AutoRecorder {
 
     /** Takes what a function's result lists hold that is new since the step started. */
     private class Collector(val fn: Function, val since: Long) {
-        private var rttyLen = -1
+        private var textLen = -1
         private var lastRds = ""
         private val dcfSeen = HashSet<Long>()
 
@@ -747,14 +760,14 @@ object AutoRecorder {
                         if (line != lastRds) { lastRds = line; r.items.getOrPut("rds:$line") { RecItem(now, "RDS $line") } }
                     }
                 }
-                Function.RTTY -> {
-                    val t = Radio.rtty.text.value
-                    if (rttyLen < 0) rttyLen = t.length
-                    else if (t.length != rttyLen) {
-                        val add = if (t.length > rttyLen) t.substring(rttyLen) else t
-                        rttyLen = t.length
-                        val cur = r.items["rtty"]
-                        if (cur == null) r.items["rtty"] = RecItem(now, add) else cur.text = (cur.text + add).takeLast(200_000)
+                in TEXT -> {
+                    val t = (when (fn) { Function.PSK -> Radio.psk; Function.NAVTEX -> Radio.navtex; else -> Radio.rtty }).text.value
+                    if (textLen < 0) textLen = t.length
+                    else if (t.length != textLen) {
+                        val add = if (t.length > textLen) t.substring(textLen) else t
+                        textLen = t.length
+                        val cur = r.items["text"]
+                        if (cur == null) r.items["text"] = RecItem(now, add) else cur.text = (cur.text + add).takeLast(200_000)
                     }
                 }
                 Function.DCF77 -> {
@@ -958,7 +971,7 @@ object AutoRecorder {
         if (r.summary.isNotBlank()) h.append("<p>").append(esc(r.summary)).append("</p>")
         r.notes.forEach { h.append("<p class=\"note\">").append(esc(it)).append("</p>") }
         if (r.items.isEmpty()) h.append("<p class=\"dim\">").append(esc(tr("Nichts empfangen"))).append("</p>")
-        else if (r.step.fn == Function.RTTY) r.items.values.forEach { h.append("<pre>").append(esc(it.text)).append("</pre>") }
+        else if (r.step.fn in TEXT) r.items.values.forEach { h.append("<pre>").append(esc(it.text)).append("</pre>") }
         else {
             h.append("<table><tr><th>").append(esc(tr("Zeit"))).append("</th><th>").append(esc(tr("Inhalt"))).append("</th></tr>")
             r.items.values.sortedBy { it.time }.take(5_000).forEach { item ->
