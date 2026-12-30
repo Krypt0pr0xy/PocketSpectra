@@ -2276,6 +2276,10 @@ class RadioFunctionTest {
     private fun foundNow(mode: VoiceMode?, sys: VoiceSystem? = null) {
         fake.answers["voiceAutoPoll"] = { floatArrayOf((mode?.ordinal ?: -1) + 1f, (sys?.ordinal ?: -1) + 1f, 0f, -1f) }
         Radio.voice.found(VoiceFound(mode, sys))
+        // the runner's poll (every 200 ms, on its own thread) may have read the old answer just before and
+        // apply it after this: once it has, the same report again puts the new one back
+        Thread.sleep(250)
+        Radio.voice.found(VoiceFound(mode, sys))
     }
 
     @Test fun nxdnModesStartTheirDecoder() {
