@@ -4803,7 +4803,7 @@ object Radio : UsbConnector.Listener {
 
     // ------------------------------------------------------------------ DMR / dPMR / NXDN / D-STAR / YSF / M17 (own decoders, mbelib, codec2)
 
-    /** Functions whose sound the user listens to; D-STAR and System Fusion are read without voice and stay silent. */
+    /** Functions whose sound the user listens to: digital voice only in a mode whose speech is played (VoiceMode.speech). */
     fun playsAudio(f: Function) = f == Function.RADIO || f == Function.DAB || (f == Function.DIGIVOICE && _voiceMode.value.speech)
 
     /** Plays something now: the listening functions, and the data functions with "listen" on (they keep receiving when another app takes the sound). */
