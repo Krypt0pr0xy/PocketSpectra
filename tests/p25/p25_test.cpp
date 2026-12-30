@@ -11,6 +11,9 @@
 //   - what a subscriber unit sends inbound (the same opcodes carry its address there) is not
 //     decoded: neither back to back with inbound status symbols nor as single transmissions,
 //   - two stations on one channel: values are kept per NAC, never mixed,
+//   - the spectrum search's check: sync, trunking data and the site within its times at the
+//     centre the search measured, weak and strong, beside a neighbour and a line; voice carriers
+//     in sync without trunking data; no sync on a line, noise or 4FSK,
 //   - noise alone, the other digital signals against every decoder, random input.
 // Usage: p25_test [DMR samples from dmr_test --samples] [--fuzz seconds (4200 rounds each)] [--noise seconds]
 #define NETID_P25
@@ -365,6 +368,156 @@ static void noiseTable() {
     }
 }
 
+// The spectrum search's check of one carrier (P25.kt P25Check, P25CheckTiming): the decoder is
+// started on the centre the search spectrum measured, up to about 1 kHz beside the carrier,
+// beside a neighbour 12.5 kHz away and a line, at any point of the control channel's cycle of
+// broadcasts. Measured here, read every 100 ms like the search does: when the first frame sync
+// came, when the first trunking data unit (TSDU) came and when the site was shown (its network or
+// RFSS status twice alike). The search gives kCheckLockMs for a frame sync (a control channel
+// sends one every 75 ms, a voice carrier every 180 ms), then kCheckTsduMs for a TSDU (a voice
+// or data carrier sends none: listed as a carrier in sync), then kCheckSiteMs for the site. The
+// control channel here sends each of its broadcasts once a second among grants and other blocks
+// (the test transmitter's excluded kinds); the site's time allows a broadcast missed or two.
+static constexpr int kCheckLockMs = 600, kCheckTsduMs = 1000, kCheckSiteMs = 3500;
+
+struct BandSignal { std::vector<double> dev; double off; double amp; };  // dev empty: an unmodulated line
+
+// several FM signals and noise -> u8 I/Q at kFs, as the stick delivers them
+static std::vector<uint8_t> bandIq(const std::vector<BandSignal>& sigs, size_t n, float noise) {
+    std::normal_distribution<float> nd(0, noise);
+    std::vector<double> re(n), im(n);
+    for (const auto& s : sigs) {
+        double ph = 0;
+        for (size_t i = 0; i < n; i++) {
+            ph += 2 * M_PI * (s.off + (i < s.dev.size() ? s.dev[i] : 0)) / kFs;
+            re[i] += s.amp * cos(ph);
+            im[i] += s.amp * sin(ph);
+        }
+    }
+    std::vector<uint8_t> cu8(2 * n);
+    for (size_t i = 0; i < n; i++) {
+        cu8[2 * i] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (re[i] + nd(rng))), 0, 255);
+        cu8[2 * i + 1] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (im[i] + nd(rng))), 0, 255);
+    }
+    return cu8;
+}
+
+// ms after the start of the decoder: first frame sync, first TSDU, site shown (-1 = not within the samples)
+struct CheckTimes { int lock = -1, tsdu = -1, site = -1; P25Decoder::Site s; };
+
+static CheckTimes checkTimes(const std::vector<uint8_t>& cu8) {
+    AudioOut ao;
+    AnalogRx rx(ao);
+    P25Decoder dec;
+    rx.setInputRate(AnalogRx::kNarrowRate);
+    rx.setOffset(kOff);
+    rx.setDemod(Demod::NFM, 12500);
+    rx.setSquelch(-200.f);
+    rx.setIqSink([&](const std::complex<float>* p, size_t n) { dec.feed(p, n); });
+    CheckTimes t;
+    const size_t step = 2 * (size_t)(kFs / 10);  // 100 ms
+    for (size_t i = 0; i < cu8.size(); i += step) {
+        rx.onSamples(cu8.data() + i, std::min(step, cu8.size() - i));
+        const int ms = (int)((i + step) / 2 * 1000 / (size_t)kFs);
+        const auto st = dec.stats();
+        if (t.lock < 0 && (st.locked || st.syncs > 0)) t.lock = ms;
+        if (t.tsdu < 0 && st.du[P25Decoder::DuTsdu] > 0) t.tsdu = ms;
+        if (t.site < 0 && dec.site().valid) { t.site = ms; t.s = dec.site(); }
+    }
+    return t;
+}
+
+// A busy control channel: TSDUs of three TSBKs back to back, a broadcast every fifth block (each of
+// the site's eight broadcasts about once a second), grants and the other excluded kinds between them;
+// the samples start `skip` TSDUs into it.
+static std::vector<double> busyControl(const p25tx::SiteCfg& s, double seconds, int skip) {
+    p25tx::Carrier c;
+    c.rng.seed(rng());
+    const auto bc = p25tx::broadcasts(s);
+    const int tsdus = (int)(seconds / 0.075) + skip + 2;
+    int k = 0, ex = 0;
+    size_t next = 0;
+    for (int t = 0; t < tsdus; t++) {
+        std::vector<std::vector<uint8_t>> blocks;
+        for (int i = 0; i < 3; i++, k++) blocks.push_back(k % 5 == 0 ? bc[next++ % bc.size()] : p25tx::excluded(ex++ % p25tx::ExcludedCount));
+        c.tsdu(s.nac, blocks);
+    }
+    p25tx::Dibits d(c.d.begin() + (long)skip * 360, c.d.end());  // 360 dibits per TSDU of three blocks
+    return p25tx::c4fm(d, kFs, 0, 0, 0);
+}
+
+// a voice carrier: header and LDU1/LDU2 for the whole time
+static std::vector<double> voiceCarrier(double seconds) {
+    p25tx::Carrier c;
+    c.rng.seed(rng());
+    c.other(0x2A5, 0, 648);
+    for (int i = 0; i < (int)(seconds / 0.18) + 2; i++) c.other(0x2A5, i % 2 ? 10 : 5, 1568);
+    return p25tx::c4fm(c.d, kFs, 0, 0, 0);
+}
+
+static void searchCheck() {
+    printf("Prüfung eines Trägers in der Spektrumsuche (Decoder auf der gemessenen Mitte; Sync bis %d ms, TSDU bis %d ms danach, Station bis %d ms danach):\n",
+           kCheckLockMs, kCheckTsduMs, kCheckSiteMs);
+    const double seconds = (kCheckLockMs + kCheckTsduMs + kCheckSiteMs + 400) / 1000.0;
+    const size_t n = (size_t)(kFs * seconds);
+    struct Case { const char* name; double err; float noise; bool neighbour; bool weak; };
+    const Case cases[] = {
+        {"stark, Mitte genau", 0, 0.05f, false, false},
+        {"stark, Mitte +1 kHz daneben", 1000, 0.05f, false, false},
+        {"18 dB, Mitte -1 kHz daneben", -1000, 0.2f, false, false},
+        {"Nachbar 12,5 kHz daneben 6 dB stärker, Linie 9 kHz daneben", 500, 0.06f, true, false},
+        {"12 dB, Mitte +600 Hz", 600, 0.4f, false, true},
+    };
+    p25tx::SiteCfg cfg;
+    for (const Case& k : cases) {
+        int worstLock = 0, worstTsdu = 0, worstSite = 0, ok = 0, runs = 0, synced = 0;
+        bool idOk = true;
+        for (int skip = 0; skip < 27; skip += 5, runs++) {
+            // the band's sum stays below full scale: with the neighbour the control channel is lower
+            std::vector<BandSignal> sigs = {{busyControl(cfg, seconds, skip), kOff + k.err, k.neighbour ? 0.25 : 0.5}};
+            if (k.neighbour) {
+                sigs.push_back({voiceCarrier(seconds), kOff + k.err + 12500, 0.5});
+                sigs.push_back({{}, kOff + k.err + 9000, 0.12});
+            }
+            const CheckTimes t = checkTimes(bandIq(sigs, n, k.noise));
+            ok += t.lock >= 0 && t.lock <= kCheckLockMs && t.tsdu >= 0 && t.tsdu - t.lock <= kCheckTsduMs && t.site >= 0 && t.site - t.tsdu <= kCheckSiteMs;
+            synced += t.lock >= 0 && t.lock <= kCheckLockMs;
+            idOk &= t.site < 0 || (t.s.nac == cfg.nac && (!t.s.nsb || (t.s.wacn == cfg.wacn && t.s.sysid == cfg.sysid)) && (!t.s.rfssValid || t.s.site == cfg.site));
+            worstLock = std::max(worstLock, t.lock < 0 ? 99999 : t.lock);
+            worstTsdu = std::max(worstTsdu, t.tsdu < 0 ? 99999 : t.tsdu - std::max(0, t.lock));
+            worstSite = std::max(worstSite, t.site < 0 ? 99999 : t.site - std::max(0, t.tsdu));
+        }
+        CHECK((k.weak ? synced == runs && 2 * ok >= runs : ok == runs) && idOk,
+              "Steuerkanal %s: %d/%d in Sync, %d/%d mit Station in der Zeit, längstens Sync %d ms, TSDU %d ms danach, Station %d ms danach",
+              k.name, synced, runs, ok, runs, worstLock, worstTsdu, worstSite);
+    }
+    // a voice carrier: in sync, never a TSDU; also weak and off-centre
+    for (const Case& k : {Case{"stark", 0, 0.05f, false, false}, Case{"schwach (12 dB), Mitte +800 Hz", 800, 0.4f, false, false}}) {
+        int worstLock = 0, ok = 0, runs = 3;
+        for (int r = 0; r < runs; r++) {
+            const CheckTimes t = checkTimes(bandIq({{voiceCarrier(seconds), kOff + k.err, 0.5}}, (size_t)(kFs * (kCheckLockMs + kCheckTsduMs + 400) / 1000), k.noise));
+            ok += t.lock >= 0 && t.lock <= kCheckLockMs && t.tsdu < 0 && t.site < 0;
+            worstLock = std::max(worstLock, t.lock < 0 ? 99999 : t.lock);
+        }
+        CHECK(ok == runs, "Sprachträger %s: %d/%d in Sync ohne TSDU, längstens Sync %d ms", k.name, ok, runs, worstLock);
+    }
+    // what is no P25 carrier: no sync within the check's first part (DMR's 4FSK has the same symbol rate)
+    {
+        const size_t m = (size_t)(kFs * kCheckLockMs / 1000);
+        const CheckTimes line = checkTimes(bandIq({{{}, kOff + 300, 0.5}}, m, 0.05f));
+        const CheckTimes noise = checkTimes(bandIq({}, m, 0.3f));
+        std::vector<double> fsk(m);  // 4FSK 4800 Bd like DMR, ±648/±1944 Hz
+        double d = 648;
+        for (size_t i = 0; i < m; i++) {
+            if (i % 50 == 0) d = (rng() % 2 ? 1 : -1) * (rng() % 2 ? 648.0 : 1944.0);
+            fsk[i] = d;
+        }
+        const CheckTimes other = checkTimes(bandIq({{fsk, kOff, 0.5}}, m, 0.05f));
+        CHECK(line.lock < 0 && noise.lock < 0 && other.lock < 0, "unmodulierte Linie, Rauschen, 4FSK: kein Sync in %d ms (%d, %d, %d)",
+              kCheckLockMs, line.lock, noise.lock, other.lock);
+    }
+}
+
 static void noiseAlone(double seconds) {
     std::normal_distribution<float> nd(0, 0.3f);
     std::vector<uint8_t> cu8((size_t)(2 * kFs * seconds));
@@ -468,6 +621,7 @@ int main(int argc, char** argv) {
     uplink();
     twoSites();
     noiseTable();
+    searchCheck();
     noiseAlone(noiseSeconds);
     matrix(dmrFiles);
     long long n = fuzz(fuzzSeconds);

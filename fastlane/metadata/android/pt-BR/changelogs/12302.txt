@@ -1,0 +1,2 @@
+• Voz digital: a busca de canais na faixa própria aceita faixas mais largas; agora o limite é a duração de uma passagem (35 s), não o número de canais
+• Scanner: após “Parar”, a busca não pula mais por um instante para um canal ignorado

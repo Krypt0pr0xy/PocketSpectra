@@ -74,4 +74,67 @@ class P25RunnerTest {
         r.handle("1\u001f659", 1000)
         assertFalse(r.site.value.valid)
     }
+
+    /**
+     * The spectrum search starts the decoder on one carrier after the other. A read of the carrier
+     * before that is still in the engine when the next start resets the state must not land in it
+     * (it would give the next carrier the neighbour's site).
+     */
+    @Test fun lateRecordOfTheCarrierBeforeIsDropped() {
+        val fake = FakeEngine()
+        val engineBefore = Engine.impl
+        val inRead = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val first = java.util.concurrent.atomic.AtomicBoolean(true)
+        fake.answers["p25Poll"] = { _ ->
+            if (first.getAndSet(false)) {
+                inRead.countDown()
+                release.await(2, java.util.concurrent.TimeUnit.SECONDS)
+                record(1, 0x293).toByteArray(Charsets.ISO_8859_1)
+            } else {
+                ByteArray(0)
+            }
+        }
+        Engine.impl = fake.api
+        try {
+            val r = P25Runner(CoroutineScope(Dispatchers.Default))
+            r.start(851_312_500, 20)
+            assertTrue("first read not started", inRead.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            r.start(851_325_000, 20)  // the next carrier, the first one's read still running
+            release.countDown()
+            Thread.sleep(300)
+            assertFalse("the carrier before's site", r.site.value.valid)
+            assertFalse(r.stats.value.locked)
+            assertTrue(r.seen.value.isEmpty())
+            r.stop()
+        } finally {
+            Engine.impl = engineBefore
+        }
+    }
+
+    /**
+     * The search confirms a site at the carrier's measured centre and then tunes its listed
+     * frequency a few hundred Hz away: one entry, at the frequency tuned last. The same NAC on
+     * another channel (12.5 kHz away) is another entry.
+     */
+    @Test fun oneEntryPerNacAndChannel() {
+        val fake = FakeEngine()
+        val engineBefore = Engine.impl
+        Engine.impl = fake.api  // its polls return nothing; the records come from handle()
+        try {
+            val r = P25Runner(CoroutineScope(Dispatchers.Unconfined))
+            r.start(851_313_100, 60_000)
+            r.handle(record(1, 0x293), 1000)
+            r.start(851_312_500, 60_000)
+            r.handle(record(1, 0x293), 2000)
+            assertEquals(listOf(851_312_500L), r.seen.value.map { it.tunedHz })
+            assertEquals(1000L, r.seen.value.single().first)
+            r.start(851_325_000, 60_000)
+            r.handle(record(1, 0x293), 3000)
+            assertEquals(listOf(851_325_000L, 851_312_500L), r.seen.value.map { it.tunedHz })
+            r.stop()
+        } finally {
+            Engine.impl = engineBefore
+        }
+    }
 }

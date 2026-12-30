@@ -177,4 +177,61 @@ class TetraRunnerTest {
         val tetra = java.io.File("src/main/cpp/tetra.cpp").readText() + header
         for (word in listOf("AudioOut", "VoiceOut", "audio", "fifo", "fopen", "write(")) assertFalse(word, tetra.contains(word))
     }
+
+    /**
+     * The spectrum search starts the decoder on one carrier after the other. A read of the carrier
+     * before that is still in the engine when the next start resets the state must not land in it
+     * (it would give the next carrier the neighbour's cell).
+     */
+    @Test fun lateRecordOfTheCarrierBeforeIsDropped() {
+        val fake = FakeEngine()
+        val engineBefore = Engine.impl
+        val inRead = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val first = java.util.concurrent.atomic.AtomicBoolean(true)
+        fake.answers["tetraPoll"] = { _ ->
+            if (first.getAndSet(false)) {
+                inRead.countDown()
+                release.await(2, java.util.concurrent.TimeUnit.SECONDS)
+                record(1, 262, 1001, 17, 1, 0x002).toByteArray(Charsets.ISO_8859_1)
+            } else {
+                ByteArray(0)
+            }
+        }
+        Engine.impl = fake.api
+        try {
+            val r = TetraRunner(CoroutineScope(Dispatchers.Default))
+            r.start(392_500_000, 20)
+            assertTrue("first read not started", inRead.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            r.start(392_525_000, 20)  // the next carrier, the first one's read still running
+            release.countDown()
+            Thread.sleep(300)
+            assertFalse("the carrier before's cell", r.cell.value.valid)
+            assertFalse(r.stats.value.locked)
+            assertTrue(r.seen.value.isEmpty())
+            r.stop()
+        } finally {
+            Engine.impl = engineBefore
+        }
+    }
+
+    /**
+     * The search confirms a cell at the carrier's measured centre and then tunes its listed
+     * frequency a few hundred Hz away: one entry, at the frequency tuned last. The same cell on the
+     * next carrier (25 kHz away) is another carrier of it.
+     */
+    @Test fun oneEntryPerCellAndCarrier() {
+        val r = TetraRunner(CoroutineScope(Dispatchers.Unconfined))
+        r.retune(392_512_900)
+        r.handle(record(1, 262, 1001, 17, 1, 0x002), 1000)
+        r.retune(392_512_500)
+        r.handle(record(1, 262, 1001, 17, 1, 0x002), 2000)
+        assertEquals(listOf(392_512_500L), r.seen.value.map { it.tunedHz })
+        assertEquals(1000L, r.seen.value.single().first)
+        assertEquals(2000L, r.seen.value.single().last)
+        r.retune(392_537_500)
+        r.handle(record(1, 262, 1001, 17, 1, 0x002), 3000)
+        assertEquals(listOf(392_537_500L, 392_512_500L), r.seen.value.map { it.tunedHz })
+        assertEquals(1, tetraCellsOnAir(r.seen.value).size)
+    }
 }

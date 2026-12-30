@@ -1,0 +1,3 @@
+• TETRA et P25 : la recherche parcourt tout le spectre et liste toutes les stations trouvées
+• Voix numérique : la recherche de canaux dans votre plage accepte des plages plus larges ; la limite porte sur la durée d’un passage (35 s), plus sur le nombre de canaux
+• Scanner : après « Arrêt », la recherche ne passe plus brièvement sur un canal ignoré

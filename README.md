@@ -25,13 +25,13 @@
 | | |
 |---|---|
 | 📻 **Radio** | UKW-Stereo mit RDS (Sendername meist nach unter 1 s, Radiotext, Verkehrsfunk), NFM, AM, AM-Sync, USB, LSB, CW, DSB; Lang-, Mittel- und Kurzwelle mit RTL-SDR Blog V4 oder Direct Sampling |
-| 📈 **Spektrum & Wasserfall** | Mit dB-Skala und Bandplan-Streifen, Zwei-Finger-Zoom, großes Spektrum im Querformat; Filter im Tuner so eng wie nötig (R820T/R828D); Störlinien von Hand oder per Werksabgleich herausfiltern |
+| 📈 **Spektrum & Wasserfall** | Mit dB-Skala, Bandplan-Streifen und einblendbaren Ebenen (Amateurfunk-Bandplan DL, CB, PMR446, Freenet, LPD, Seefunk, DX-Spots), Zwei-Finger-Zoom, großes Spektrum im Querformat; Filter im Tuner so eng wie nötig (R820T/R828D); Störlinien von Hand oder per Werksabgleich herausfiltern |
 | 🔎 **Scanner** | Sichtbares Spektrum, Speicherkanäle, Bänder und Bereiche, mit automatischer Rauschsperre; CTCSS und DCS; Tonsignale DTMF, Fünftonruf und Doppelton |
 | 🎶 **DAB+** | Sendersuchlauf 5A–13F, Favoriten, Radiotext und Slideshow |
 | ✈️ **Flugzeuge** | ADS-B auf 1090 MHz mit Karte, Flugspuren, Radar, Foto, Airline und Route; ACARS (4 Kanäle) und VDL2 |
 | 🌡️ **Funksensoren** | Über 250 Sensortypen auf 433 / 868 / 315 / 915 MHz (rtl_433), dazu Signalanalyse mit Rohsignal |
 | 🎙️ **Digitaler Sprechfunk** | DMR, dPMR, NXDN und M17 mit Sprache; D-STAR und System Fusion: wer sendet |
-| 🛰️ **Satelliten & Wetter** | Überflugvorhersage, Meteor-LRPT, automatischer Empfang am Überflug; Radiosonden (RS41, DFM, M10/M20) mit Flugbahn und Landeschätzung |
+| 🛰️ **Satelliten & Wetter** | Überflugvorhersage, Meteor-LRPT, Amateurfunk-Satelliten mit Doppler-Nachführung, automatischer Empfang am Überflug; Radiosonden (RS41, DFM, M10/M20) mit Flugbahn und Landeschätzung |
 | 🚢 **Schiffe & APRS** | AIS auf beiden Kanälen, APRS 1200/9600 Bd mit Karte und Paket-Monitor |
 | 📟 **Digitale Betriebsarten** | Pager (POCSAG, FLEX), SSTV, Wetterfax, RTTY, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25, MPT1327-Kanalanzeige, Erkennung von HDLC-Datenfunk mit 4800 bit/s, Erkennung von Funk-Zählern (Wireless M-Bus), Erkennung der Iridium-Satelliten, DECT-Belegung (mit HackRF/rad1o), Morse-Decoder |
 | 📶 **SNR-Anzeige** | Signal-Rausch-Abstand der laufenden Funktion oben in der App und in der Benachrichtigung |
@@ -39,7 +39,7 @@
 | 🔌 **Stabil am USB** | Verbindet nach Wackelkontakt selbst neu; ein hängender Stick wird zurückgesetzt wie Ab- und Anstecken |
 | ⭐ **Favoriten-Leiste** | Jede Funktion, auch DAB+ oder ADS-B, und eigene Frequenzen als Favorit unten in der Leiste |
 | 🌐 **Stick im Netzwerk** | Stick an einem Raspberry Pi oder BeagleBone mit rtl_tcp; die App sucht Server im eigenen WLAN und bietet sie an, verbunden wird nur auf Tipp |
-| 📐 **Extras** | Bandplan, Antennenrechner (startet mit der Frequenz der aktuellen Funktion), Aufnahmen als WAV und Rohsignal, Auto-Recorder (Programme im Hintergrund, geplant oder beim Satelliten-Überflug, Bericht als HTML/PDF) |
+| 📐 **Extras** | Bandplan, Antennenrechner (startet mit der Frequenz der aktuellen Funktion), Aufnahmen als WAV und Rohsignal, Auto-Recorder (Programme im Hintergrund, geplant oder beim Satelliten-Überflug, Bericht als HTML/PDF), DX-Cluster (nur lesen, ab Werk aus), Anleitung mit Suche |
 | 🎨 **5 Designs** | Standard, Kontrast, Feuilleton, Magazin, Terminal, jeweils hell und dunkel, gleich wie in allen Pocket-Apps |
 | 🌍 **6 Sprachen** | Englisch, Deutsch, Spanisch, Französisch, Portugiesisch, Chinesisch; Handy und Tablet, hoch und quer |
 | ⬆️ **Update in der App** | Testversion vom Branch `apk`: *Einstellungen → Nach Updates suchen* lädt die neue Version und prüft Paket, Version und Signatur, bevor Android installiert |
@@ -63,6 +63,8 @@ Die neueste Version ist immer die APK oben. Die [Releases](https://github.com/Kr
 
 ### Linux (Debian, Ubuntu, Raspberry Pi, Arch, CachyOS)
 
+Am einfachsten über die **Paketquelle** für pacman oder apt: einmal einrichten, danach kommt jede neue Version mit dem System-Update. Anleitung: [docs/LINUX.md, „Updates“](docs/LINUX.md#updates).
+
 Die gleiche App lässt sich als .deb für PC (amd64) und Raspberry Pi (arm64) bauen: `scripts/build-linux.sh`, dann `sudo apt install ./build/linux/pocketspectra_<version>_<arch>.deb`; für Arch und CachyOS entsteht daneben ein pacman-Paket (`sudo pacman -U ./pocketspectra-<version>-1-x86_64.pkg.tar.zst`). Fertige Pakete hängen ab dem ersten Versions-Tag mit Linux-Build an den [Releases](https://github.com/Krypt0pr0xy/PocketSpectra/releases). Unter Linux gibt es zusätzlich eine Kommandozeile ohne Fenster (`pocketspectra run adsb --json`, auch als Dienst auf einem Pi ohne Bildschirm). Mehr dazu in [docs/LINUX.md](docs/LINUX.md).
 
 ## Offline und Datenschutz
@@ -70,7 +72,7 @@ Die gleiche App lässt sich als .deb für PC (amd64) und Raspberry Pi (arm64) ba
 Alles funktioniert ohne Internet. Mit Internet kommen dazu: Kartenkacheln, solange eine Karte offen ist
 (tile.openstreetmap.org oder ein eigener Kachelserver), aktuelle Satelliten-Bahndaten beim Öffnen der
 Satellitenseite (celestrak.org), auf Wunsch Offline-Straßenkarten (download.mapsforge.org), nur wenn
-eingeschaltet Flugzeugtyp und -route (adsbdb.com) und das Foto von der Adresse, die adsbdb.com nennt (ohne Foto dort: planespotters.net, nur mit der ICAO-Adresse), und in der Testversion die
+eingeschaltet Flugzeugtyp und -route (adsbdb.com) und das Foto von der Adresse, die adsbdb.com nennt (ohne Foto dort: planespotters.net, nur mit der ICAO-Adresse), nur wenn eingeschaltet die DX-Cluster-Spots (dxsummit.fi), und in der Testversion die
 Update-Prüfung bei GitHub (beim Start, abschaltbar). „Pulse online“ in der Signalanalyse öffnet nur auf Tipp
 triq.org im Browser, die Pulsdaten des Signals stehen in der Adresse; ebenso öffnet ein Tipp auf eine Adresse
 unter „Lizenzen und Quellcode“ die Projektseite im Browser. Ein rtl_tcp-Server, den du einträgst,

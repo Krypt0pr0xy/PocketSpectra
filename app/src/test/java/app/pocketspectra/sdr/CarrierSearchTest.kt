@@ -18,11 +18,11 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
- * The carrier search (CarrierSearch.kt) and the Tetrapol check: which signals of a window are
- * checked, how the list is built, when the check decides; and one pass over a synthetic band of
- * Tetrapol carriers (on and off the raster, weak and strong, neighbours 12.5 kHz apart) with an
- * unmodulated spur, a wide signal and a carrier outside the range, against a decoder that knows
- * the band.
+ * The carrier search (CarrierSearch.kt) and the Tetrapol, TETRA and P25 checks: which signals of a
+ * window are checked, how the list is built, when the checks decide; and one pass per system over
+ * a synthetic band of its carriers (on and off the raster, weak and strong, close neighbours) with
+ * an unmodulated spur, signals of the other systems' widths and a carrier outside the range,
+ * against a decoder that knows the band.
  */
 class CarrierSearchTest {
     private val profile = SearchProfile.TETRAPOL
@@ -167,6 +167,98 @@ class CarrierSearchTest {
         }
     }
 
+    @Test fun hostTestsUseTheTetraAndP25CheckTimes() {
+        val tetra = Regex("""kCheckLockMs = (\d+), kCheckCellMs = (\d+), kCheckInfoMs = (\d+);""").find(java.io.File("../tests/tetra/tetra_test.cpp").readText())
+        val t = TetraCheckTiming()
+        assertEquals(listOf(t.lockMs, t.cellMs, t.infoMs), tetra!!.groupValues.drop(1).map { it.toLong() })
+        val p25 = Regex("""kCheckLockMs = (\d+), kCheckTsduMs = (\d+), kCheckSiteMs = (\d+);""").find(java.io.File("../tests/p25/p25_test.cpp").readText())
+        val p = P25CheckTiming()
+        assertEquals(listOf(p.lockMs, p.tsduMs, p.siteMs), p25!!.groupValues.drop(1).map { it.toLong() })
+    }
+
+    /** TETRA and P25 stay only on a control channel: a carrier in sync without one can carry calls. */
+    @Test fun bestCarrierWithoutInSync() {
+        fun c(hz: Long, level: Float, state: CarrierState, info: String? = null) = FoundCarrier(hz, hz, level, state, info)
+        assertNull(bestCarrier(listOf(c(1, 40f, CarrierState.NO_SYNC), c(2, 30f, CarrierState.IN_SYNC)), inSync = false))
+        assertEquals(3L, bestCarrier(listOf(c(2, 30f, CarrierState.IN_SYNC), c(3, 10f, CarrierState.CONTROL)), inSync = false)?.freqHz)
+    }
+
+    @Test fun tetraCheckDecidesAsSoonAsItCan() {
+        val t = TetraCheckTiming(lockMs = 1_000, cellMs = 1_500, infoMs = 1_200)
+        val none = TetraStats()
+        val bursts = TetraStats(bursts = 40, locked = true, freqErrHz = 310)
+        val sync = TetraCell(valid = true, mcc = 901, mnc = 77, colour = 5)
+        val cell = sync.copy(sysinfo = true, la = 12, dlHz = 425_512_500)
+        // nothing: no bursts after lockMs, not before
+        TetraCheck(t).let { k ->
+            assertNull(k.step(900, none, TetraCell()))
+            assertEquals(CarrierState.NO_SYNC, k.step(1_000, none, TetraCell())?.state)
+        }
+        // bursts, never a cell: cellMs after the bursts (not after the start)
+        TetraCheck(t).let { k ->
+            assertNull(k.step(800, bursts, TetraCell()))
+            assertNull(k.step(2_200, bursts, TetraCell()))
+            val r = k.step(2_300, bursts, TetraCell())
+            assertEquals(CarrierState.IN_SYNC, r?.state)
+            assertNull(r?.info)
+            assertEquals(310, r?.freqErrHz)
+        }
+        // the cell with its SYSINFO: at once, with it
+        TetraCheck(t).let { k ->
+            assertNull(k.step(300, bursts, TetraCell()))
+            assertNull(k.step(1_300, bursts, sync))
+            val r = k.step(1_600, bursts, cell)
+            assertEquals(CarrierState.CONTROL, r?.state)
+            assertEquals(cell, r?.info)
+        }
+        // a cell whose SYSINFO does not come: infoMs after the cell, with what the SYNC gave
+        TetraCheck(t).let { k ->
+            assertNull(k.step(300, bursts, sync))
+            assertNull(k.step(1_400, bursts, sync))
+            val r = k.step(1_500, bursts, sync)
+            assertEquals(CarrierState.CONTROL, r?.state)
+            assertEquals(sync, r?.info)
+        }
+    }
+
+    @Test fun p25CheckDecidesAsSoonAsItCan() {
+        val t = P25CheckTiming(lockMs = 500, tsduMs = 800, siteMs = 2_000)
+        val none = P25Stats()
+        val voice = P25Stats(syncs = 5, du = listOf(1L, 0L, 4L, 0L, 0L, 0L), freqErrHz = -120)
+        val control = P25Stats(syncs = 20, du = listOf(0L, 0L, 0L, 20L, 0L, 0L), locked = true, freqErrHz = 75)
+        val site = P25Site(valid = true, nac = 0x293, wacn = 0xBEE07, sysid = 0x3A1, rfss = 4, site = 17)
+        // nothing: no sync after lockMs, not before
+        P25Check(t).let { k ->
+            assertNull(k.step(400, none, P25Site()))
+            assertEquals(CarrierState.NO_SYNC, k.step(500, none, P25Site())?.state)
+        }
+        // a voice carrier: frames, never trunking data, tsduMs after the first frame
+        P25Check(t).let { k ->
+            assertNull(k.step(300, voice, P25Site(nac = 0x2A5)))
+            assertNull(k.step(1_000, voice, P25Site(nac = 0x2A5)))
+            val r = k.step(1_100, voice, P25Site(nac = 0x2A5))
+            assertEquals(CarrierState.IN_SYNC, r?.state)
+            assertNull("nothing of a voice carrier is kept", r?.info)
+            assertEquals(-120, r?.freqErrHz)
+        }
+        // a control channel: the site at once when shown
+        P25Check(t).let { k ->
+            assertNull(k.step(100, control, P25Site(nac = 0x293)))
+            val r = k.step(2_100, control, site)
+            assertEquals(CarrierState.CONTROL, r?.state)
+            assertEquals(site, r?.info)
+        }
+        // trunking data, the site not shown in time: control channel without one, siteMs after the first TSDU
+        P25Check(t).let { k ->
+            assertNull(k.step(100, voice, P25Site()))
+            assertNull(k.step(300, control, P25Site(nac = 0x293)))
+            assertNull(k.step(2_200, control, P25Site(nac = 0x293)))
+            val r = k.step(2_300, control, P25Site(nac = 0x293))
+            assertEquals(CarrierState.CONTROL, r?.state)
+            assertNull(r?.info)
+        }
+    }
+
     /** What the decoder says on a carrier of the band: control channels carry a name. */
     private data class OnAir(val hz: Long, val snrDb: Double, val name: String?)
 
@@ -233,6 +325,87 @@ class CarrierSearchTest {
         assertTrue(level(421_402_600) > level(421_118_000) && level(421_118_000) > level(420_906_900))
         assertEquals("A", bestCarrier(list)?.info)
     }
+
+    /**
+     * One pass of [profile] over [from]..[to] against a fake decoder that is in sync within 1.5 kHz
+     * of a carrier of [onAir] and names the control channels; returns the list and the checks.
+     */
+    private fun pass(profile: SearchProfile, band: SyntheticBand, onAir: List<OnAir>, from: Long, to: Long): Pair<List<FoundCarrier<String>>, List<Long>> = runBlocking {
+        val checks = mutableListOf<Long>()
+        var looks = 0
+        val host = object : CarrierSearch.Host<String> {
+            override suspend fun look(centerHz: Long, dwellMs: Int) = band.searchSpectrum(centerHz, dwellMs, ++looks)
+            override suspend fun check(hz: Long): CarrierCheck<String> {
+                checks += hz
+                val near = onAir.filter { abs(it.hz - hz) <= 1_500 }.minByOrNull { abs(it.hz - hz) } ?: return CarrierCheck(CarrierState.NO_SYNC)
+                return CarrierCheck(if (near.name != null) CarrierState.CONTROL else CarrierState.IN_SYNC, near.name, (near.hz - hz).toInt())
+            }
+            override fun update(progress: CarrierSearchProgress, carriers: List<FoundCarrier<String>>) {}
+            override fun now(): Long = 0
+        }
+        CarrierSearch(profile, host).run(from, to, band.rate) to checks
+    }
+
+    /** Every carrier of [onAir] listed once at [listed], with what the decoder said; nothing else, one check each. */
+    private fun assertListed(list: List<FoundCarrier<String>>, checks: List<Long>, onAir: List<OnAir>, listed: (Long) -> Long) {
+        for (t in onAir) {
+            val found = list.filter { abs(it.freqHz - t.hz) <= 1_000 }
+            assertEquals("${t.hz}: ${list.map { it.freqHz }}", 1, found.size)
+            assertEquals("${t.hz} listed at", listed(t.hz), found.single().freqHz)
+            assertTrue("${t.hz} measured at ${found.single().measuredHz}", abs(found.single().measuredHz - t.hz) <= 1_000)
+            assertEquals(if (t.name != null) CarrierState.CONTROL else CarrierState.IN_SYNC, found.single().state)
+            assertEquals(t.name, found.single().info)
+        }
+        assertEquals(list.map { it.freqHz }.toString(), onAir.size, list.size)
+        assertEquals("one check per carrier: $checks", onAir.size, checks.size)
+    }
+
+    /**
+     * TETRA over 425.0-427.0 MHz: carriers with each offset of the 6.25 kHz grid and beside it,
+     * from 10 to 30 dB, two neighbours in adjacent channels (one 8 dB stronger); a Tetrapol and a P25
+     * carrier (too narrow), a line, and a TETRA carrier just outside the range. Every TETRA carrier
+     * once, named on the 6.25 kHz grid; the narrow ones and the line are not checked.
+     */
+    @Test fun tetraPassListsEveryTetraCarrierOnce() {
+        val tetra = listOf(
+            OnAir(425_212_500, 25.0, "A"),       // a 25 kHz channel with +12.5 kHz offset
+            OnAir(425_500_000, 22.0, "B"),       // neighbours 25 kHz apart
+            OnAir(425_525_000, 14.0, null),      // a second carrier of B
+            OnAir(426_106_250, 18.0, "C"),       // +6.25 kHz offset
+            OnAir(426_437_500, 10.0, null),      // weak
+            OnAir(426_734_400, 30.0, "D"),       // off the grid (3.1 kHz from it)
+        )
+        val band = SyntheticBand(seed = 11)
+        tetra.forEach { band.carriers += SyntheticBand.Carrier(it.hz, SyntheticBand.Kind.TETRA, it.snrDb) }
+        band.carriers += SyntheticBand.Carrier(425_800_000, SyntheticBand.Kind.GMSK, 25.0)
+        band.carriers += SyntheticBand.Carrier(425_900_000, SyntheticBand.Kind.C4FM, 25.0)
+        band.carriers += SyntheticBand.Carrier(426_000_000, SyntheticBand.Kind.CW, 25.0)
+        band.carriers += SyntheticBand.Carrier(427_080_000, SyntheticBand.Kind.TETRA, 25.0)
+        val (list, checks) = pass(SearchProfile.TETRA, band, tetra, 425_000_000, 427_000_000)
+        assertListed(list, checks, tetra) { hz -> if (hz % 6_250 == 0L) hz else (hz + 50) / 100 * 100 }
+    }
+
+    /**
+     * P25 over 851.0-853.0 MHz: C4FM carriers on and off the 12.5 kHz raster, from 10 to 30 dB, two
+     * 12.5 kHz apart; a TETRA carrier (too wide), a line, and a P25 carrier just outside the range.
+     */
+    @Test fun p25PassListsEveryP25CarrierOnce() {
+        val p25 = listOf(
+            OnAir(851_312_500, 26.0, "S1"),      // control channel on the raster
+            OnAir(851_612_500, 18.0, null),      // neighbours 12.5 kHz apart (voice carriers)
+            OnAir(851_625_000, 12.0, null),
+            OnAir(852_003_900, 22.0, "S2"),      // off the raster
+            OnAir(852_437_500, 10.0, null),      // weak
+        )
+        val band = SyntheticBand(seed = 13)
+        p25.forEach { band.carriers += SyntheticBand.Carrier(it.hz, SyntheticBand.Kind.C4FM, it.snrDb) }
+        band.carriers += SyntheticBand.Carrier(851_900_000, SyntheticBand.Kind.TETRA, 25.0)
+        band.carriers += SyntheticBand.Carrier(852_200_000, SyntheticBand.Kind.CW, 25.0)
+        band.carriers += SyntheticBand.Carrier(853_060_000, SyntheticBand.Kind.C4FM, 25.0)
+        val (list, checks) = pass(SearchProfile.P25, band, p25, 851_000_000, 853_000_000)
+        assertListed(list, checks, p25) { hz -> if (hz % 12_500 == 0L) hz else (hz + 50) / 100 * 100 }
+        assertEquals("S1", bestCarrier(list, inSync = false)?.info)
+    }
 }
 
 /**
@@ -250,6 +423,10 @@ internal class SyntheticBand(val rate: Int = 1_920_000, private val seed: Int = 
         CW,
         /** About 22 kHz wide (TETRA-like): 4-level FSK at 18 ksym/s, ±3 and ±9 kHz. */
         WIDE,
+        /** TETRA: pi/4-DQPSK at 18 ksym/s with root raised cosine pulses (roll-off 0.35), about 22 kHz at -10 dB. */
+        TETRA,
+        /** P25 phase 1: C4FM, 4800 sym/s at ±600 and ±1800 Hz, each transition smoothed over a symbol; about 8 kHz. */
+        C4FM,
     }
 
     /** One carrier: [snrDb] in 12.5 kHz of noise. */
@@ -268,10 +445,13 @@ internal class SyntheticBand(val rate: Int = 1_920_000, private val seed: Int = 
             val off = (c.hz - centerHz).toDouble()
             if (kotlin.math.abs(off) > rate / 2.0) continue
             val amp = sqrt(10.0.pow(c.snrDb / 10) * 2 * sigma * sigma * 12_500 / rate)
+            if (c.kind == Kind.TETRA) { linear(off, amp, rnd, re, im); continue }
             val (symRate, devs) = when (c.kind) {
                 Kind.GMSK -> 8000.0 to doubleArrayOf(-2000.0, 2000.0)
                 Kind.CW -> 1.0 to doubleArrayOf(0.0)
                 Kind.WIDE -> 18_000.0 to doubleArrayOf(-9000.0, -3000.0, 3000.0, 9000.0)
+                Kind.C4FM -> 4800.0 to doubleArrayOf(-1800.0, -600.0, 600.0, 1800.0)
+                Kind.TETRA -> error("linear")
             }
             val sps = rate / symRate
             var ph = rnd.nextDouble() * 2 * PI
@@ -292,6 +472,54 @@ internal class SyntheticBand(val rate: Int = 1_920_000, private val seed: Int = 
         fun gauss() = sqrt(-2 * ln(g.nextDouble().coerceAtLeast(1e-300))) * cos(2 * PI * g.nextDouble())
         fun q(v: Double): Float = ((127.4 + 128 * v + 128 * sigma * gauss()).roundToInt().coerceIn(0, 255) - 127.4f) / 128f
         return FloatArray(samples) { q(re[it]) } to FloatArray(samples) { q(im[it]) }
+    }
+
+    /**
+     * A TETRA carrier at [off] into [re]/[im]: pi/4-DQPSK symbols at 18 ksym/s, each a root raised
+     * cosine pulse (roll-off 0.35, 4 symbols to each side) of mean power [amp]².
+     */
+    private fun linear(off: Double, amp: Double, rnd: Random, re: DoubleArray, im: DoubleArray) {
+        val sps = rate / 18_000.0
+        val span = 4
+        val first = -span - 1
+        val count = (re.size / sps).toInt() + 2 * span + 2
+        var ph = rnd.nextDouble() * 2 * PI
+        val sr = DoubleArray(count)
+        val si = DoubleArray(count)
+        for (k in 0 until count) {
+            ph += (2 * rnd.nextInt(4) + 1) * PI / 4
+            sr[k] = cos(ph); si[k] = sin(ph)
+        }
+        val t0 = rnd.nextDouble() * sps
+        val a = 0.35
+        fun rrc(t: Double): Double = when {
+            abs(t) < 1e-9 -> 1 - a + 4 * a / PI
+            abs(abs(t) - 1 / (4 * a)) < 1e-6 -> a / sqrt(2.0) * ((1 + 2 / PI) * sin(PI / (4 * a)) + (1 - 2 / PI) * cos(PI / (4 * a)))
+            else -> (sin(PI * t * (1 - a)) + 4 * a * t * cos(PI * t * (1 + a))) / (PI * t * (1 - 16 * a * a * t * t))
+        }
+        // the pulse in steps of 1/16 sample, the nearest one taken
+        val res = 16
+        val table = DoubleArray((2 * span + 1) * sps.toInt() * res + 2 * res) { rrc((it.toDouble() / res - (span + 0.5) * sps) / sps) }
+        for (i in re.indices) {
+            val pos = (i - t0) / sps                 // symbol time of this sample
+            val k0 = kotlin.math.floor(pos).toInt()
+            var vr = 0.0
+            var vi = 0.0
+            for (k in k0 - span..k0 + span) {
+                val idx = k - first
+                if (idx !in 0 until count) continue
+                val d = (pos - k) * sps + (span + 0.5) * sps   // samples from the table's start
+                val ti = (d * res).roundToInt()
+                if (ti !in table.indices) continue
+                vr += sr[idx] * table[ti]
+                vi += si[idx] * table[ti]
+            }
+            val w = 2 * PI * off * i / rate
+            val cw = cos(w)
+            val sw = sin(w)
+            re[i] += amp * (vr * cw - vi * sw)
+            im[i] += amp * (vr * sw + vi * cw)
+        }
     }
 
     /** The searches' spectrum of a window centred on [centerHz] over [dwellMs]: mean and maximum in dB, DC in the middle. */
