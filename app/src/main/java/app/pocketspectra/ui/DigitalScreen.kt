@@ -25,7 +25,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Message
+import androidx.compose.material.icons.filled.Anchor
 import androidx.compose.material.icons.filled.CellTower
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Flight
 import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.material.icons.filled.Image
@@ -123,6 +125,8 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
     DigitalMode("SSTV", { "SSTV" }, Icons.Default.Image, setOf(Function.SSTV), channelHz = 3_000, zoom = 8f, tune = { Radio.setSstv(it, Radio.sstvDemod.value) }, dialOffsetHz = { ssbOffset(Radio.sstvDemod.value) }, focusable = true) { SstvScreen() },
     DigitalMode("FAX", { tr("Fax") }, Icons.Default.Map, setOf(Function.FAX), channelHz = 3_000, zoom = 8f, tune = { Radio.setFax(it) }, focusable = true) { FaxScreen() },
     DigitalMode("RTTY", { "RTTY" }, Icons.Default.Keyboard, setOf(Function.RTTY), channelHz = 3_000, zoom = 8f, tune = { Radio.setRtty(Radio.rttySettings.value.copy(freq = it)) }, focusable = true) { RttyScreen() },
+    DigitalMode("PSK", { "PSK31" }, Icons.Default.Forum, setOf(Function.PSK), channelHz = 3_000, zoom = 8f, tune = { Radio.setPsk(Radio.pskSettings.value.copy(freq = it)) }, focusable = true) { PskScreen() },
+    DigitalMode("NAVTEX", { "NAVTEX" }, Icons.Default.Anchor, setOf(Function.NAVTEX), channelHz = 3_000, zoom = 8f, tune = { Radio.setNavtex(it) }, focusable = true) { NavtexScreen() },
     DigitalMode("SAT", { tr("Satelliten") }, Icons.Default.Satellite, setOf(Function.WXSAT, Function.LRPT), channelHz = 40_000, zoom = 2f) { SatelliteScreen() },
     DigitalMode("AIS", { "AIS" }, Icons.Default.DirectionsBoat, setOf(Function.AIS)) { AisScreen() },
     DigitalMode("ACARS", { "ACARS" }, Icons.Default.FlightTakeoff, setOf(Function.ACARS)) { AcarsScreen() },

@@ -315,6 +315,45 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         )
         shot("g12c_rtty") { app.pocketspectra.ui.RttyScreen() }
     }
+
+    // PSK31: three conversations side by side, the middle one tuned and read
+    @Test fun psk() {
+        demo(Function.PSK)
+        val n = app.pocketspectra.rtty.AudioBaseband.SPEC_BINS
+        val spec = FloatArray(n) { i ->
+            val hz = (i + 0.5) * app.pocketspectra.rtty.AudioBaseband.SPEC_SPAN / n - 900
+            fun peak(at: Int, db: Int) = db * kotlin.math.exp(-(hz - at) * (hz - at) / 900.0)
+            (3 + peak(0, 24) + peak(-420, 15) + peak(385, 19)).toFloat()
+        }
+        setFlow(Radio, "_psk", app.pocketspectra.sdr.PskSettings())
+        setFlow(Radio.psk, "_tuning", app.pocketspectra.sdr.PskTuning(spec, true, 3.0, 0.93f, true))
+        setFlow(
+            Radio.psk, "_text",
+            "CQ CQ CQ de DL0XYZ DL0XYZ DL0XYZ pse k\nHB9XYZ de DL0XYZ = Guten Tag! UR RST 599 599,\nQTH Musterstadt (JN47), name is Max. 73\n",
+        )
+        shot("g12d_psk31") { app.pocketspectra.ui.PskScreen() }
+    }
+
+    // NAVTEX: a warning received whole, a forecast with two unreadable characters and no end
+    @Test fun navtex() {
+        demo(Function.NAVTEX)
+        val n = app.pocketspectra.rtty.AudioBaseband.SPEC_BINS
+        val spec = FloatArray(n) { i ->
+            val hz = (i + 0.5) * app.pocketspectra.rtty.AudioBaseband.SPEC_SPAN / n - 900
+            (3 + 22 * kotlin.math.exp(-(hz - 85) * (hz - 85) / 900.0) + 20 * kotlin.math.exp(-(hz + 85) * (hz + 85) / 900.0)).toFloat()
+        }
+        setFlow(Radio, "_navtexFreq", 518_000L)
+        setFlow(Radio.navtex, "_tuning", app.pocketspectra.sdr.NavtexTuning(spec, true, 2.0, 0.97f, true))
+        val t = System.currentTimeMillis() - 15 * 60_000L
+        setFlow(
+            Radio.navtex, "_messages",
+            listOf(
+                app.pocketspectra.sdr.NavtexMessage(t, 518_000L, 'S', 'A', "47", "301130 UTC DEC 26\nGERMAN BIGHT. NAVIGATIONAL WARNING NO. 512\nLIGHTBUOY 'E3' 54-04.5N 007-25.8E UNLIT.", true),
+                app.pocketspectra.sdr.NavtexMessage(t - 240_000L, 518_000L, 'S', 'E', "12", "WEATHER FORECAST NORTH SEA\nFISHER: SOUTHWEST 6 TO 7, SHO*ER SQUALLS, SEA 3 ME*RE.", false),
+            ),
+        )
+        shot("g12e_navtex") { app.pocketspectra.ui.NavtexScreen() }
+    }
     // DCF77 on the day summer time begins: time confirmed, change announced, minute half read, one unclear second
     @Test fun dcf77() {
         demo(Function.DCF77)

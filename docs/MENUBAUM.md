@@ -88,6 +88,13 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Baud · Shift · Polarität
       - DWD-Sender
       - Abstimmhilfe
+    - PSK31
+      - Bänder · PSK31/63/125
+      - Abstimmhilfe
+    - NAVTEX
+      - 518 / 490 kHz · Kurzwelle
+      - Nachrichten
+      - Abstimmhilfe
     - Satelliten
       - Standort · Überflüge
       - Satelliten wählen (Suche · Art · Liste)

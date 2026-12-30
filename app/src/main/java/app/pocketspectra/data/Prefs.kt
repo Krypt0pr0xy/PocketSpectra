@@ -342,6 +342,15 @@ class Prefs(context: Context) {
         }
         set(v) = p.edit().putLong("rttyFreq", v.freq).putInt("rttyBaud100", Math.round(v.baud * 100).toInt()).putInt("rttyShift", v.shift)
             .putInt("rttyPolarity", v.polarity).putBoolean("rttyUsos", v.unshiftOnSpace).apply()
+    /** PSK31 frequency and baud rate (in hundredths). */
+    var psk: app.pocketspectra.sdr.PskSettings
+        get() = app.pocketspectra.sdr.PskSettings().let { d ->
+            app.pocketspectra.sdr.PskSettings(p.getLong("pskFreq", d.freq), p.getInt("pskBaud100", Math.round(d.baud * 100).toInt()) / 100.0)
+        }
+        set(v) = p.edit().putLong("pskFreq", v.freq).putInt("pskBaud100", Math.round(v.baud * 100).toInt()).apply()
+    var navtexFreq: Long
+        get() = p.getLong("navtexFreq", app.pocketspectra.sdr.NavtexFreqs.INTERNATIONAL)
+        set(v) = p.edit().putLong("navtexFreq", v).apply()
 
     /** Last known position (degrees), kept for offline use; NaN = unknown. */
     /** The observer position was entered by hand: the phone's fix does not replace it. */

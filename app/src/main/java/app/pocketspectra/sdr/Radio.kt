@@ -76,7 +76,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, HDLC4800, WMBUS, IRIDIUM, DECT }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, PSK, NAVTEX, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, HDLC4800, WMBUS, IRIDIUM, DECT }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -383,6 +383,8 @@ object Radio : UsbConnector.Listener {
     lateinit var ft8: Ft8Runner
     lateinit var fax: FaxRunner
     lateinit var rtty: RttyRunner
+    lateinit var psk: PskRunner
+    lateinit var navtex: NavtexRunner
         private set
     lateinit var dcf77: Dcf77Runner
         private set
@@ -443,7 +445,7 @@ object Radio : UsbConnector.Listener {
      * Spectrum button "Fokus" (on) or "Spektrum" (off), the same for every demodulator: on, the
      * stick takes only the tuned signal. The radio (all modes but WFM), the pager (on one channel),
      * TETRA, Tetrapol and P25 (on one carrier), MPT1327, HDLC 4800, VDL2, APRS, the sondes (not
-     * while they search), SSTV, fax, RTTY and FT8 then run at the narrow input of 240 kS/s instead
+     * while they search), SSTV, fax, RTTY, PSK31, NAVTEX and FT8 then run at the narrow input of 240 kS/s instead
      * of 1.92 MS/s: 1/8 of the USB data, less work for the stick and the phone. The tuner filter is
      * set as narrow as the channel allows (on R820T/R828D sticks, whatever the switch in the
      * settings says) and the spectrum shows the channel instead of the whole band: strong signals
@@ -520,6 +522,15 @@ object Radio : UsbConnector.Listener {
     val rttySettings: StateFlow<RttySettings> = _rtty
     private val _rttyListen = MutableStateFlow(false)
     val rttyListen: StateFlow<Boolean> = _rttyListen
+    private val _psk = MutableStateFlow(PskSettings())
+    val pskSettings: StateFlow<PskSettings> = _psk
+    private val _pskListen = MutableStateFlow(false)
+    val pskListen: StateFlow<Boolean> = _pskListen
+    private val _navtexFreq = MutableStateFlow(NavtexFreqs.INTERNATIONAL)
+    /** Assigned frequency of the NAVTEX signal: the middle between its tones. */
+    val navtexFreq: StateFlow<Long> = _navtexFreq
+    private val _navtexListen = MutableStateFlow(false)
+    val navtexListen: StateFlow<Boolean> = _navtexListen
     private val _dcf77Listen = MutableStateFlow(false)
     val dcf77Listen: StateFlow<Boolean> = _dcf77Listen
 
@@ -601,6 +612,8 @@ object Radio : UsbConnector.Listener {
         ft8 = Ft8Runner(scope)
         fax = FaxRunner(app, scope, prefs.faxSlant) { _faxFreq.value }
         rtty = RttyRunner(scope)
+        psk = PskRunner(scope)
+        navtex = NavtexRunner(scope) { _navtexFreq.value }
         dcf77 = Dcf77Runner(scope)
         // the amateur satellites of the catalogue (SatNOGS) beside the app's own
         runCatching { SatCatalog.install(app.assets.open("satellites.tsv").bufferedReader().use { it.readText() }) }
@@ -661,6 +674,8 @@ object Radio : UsbConnector.Listener {
         _ft8Mode.value = if (prefs.ft8Ft4) Ft8Mode.FT4 else Ft8Mode.FT8
         _faxFreq.value = prefs.faxFreq
         _rtty.value = prefs.rtty
+        _psk.value = prefs.psk
+        _navtexFreq.value = prefs.navtexFreq
     }
 
     // ------------------------------------------------------------------ device
@@ -758,6 +773,8 @@ object Radio : UsbConnector.Listener {
                 Function.SSTV -> startSstv()
                 Function.FAX -> startFax()
                 Function.RTTY -> startRtty()
+                Function.PSK -> startPsk()
+                Function.NAVTEX -> startNavtex()
                 Function.DCF77 -> startDcf77()
                 Function.WXSAT -> wxTarget?.let { startWx(it.freq, it.name, it.northbound, it.until) }
                 Function.LRPT -> wxTarget?.let { startLrpt(it.freq, it.name, it.until) }
@@ -1204,8 +1221,8 @@ object Radio : UsbConnector.Listener {
     /**
      * The frequency of [f] (the one it receives on, or would, started now) as the user sets it;
      * shown above the digital decoders, where the keypad and the spectrum tune it again. Fax: the
-     * assigned frequency of the station lists, RTTY: the centre between the tones; both receive
-     * in USB below it (FaxStations.dialHz, RttyStations.dialHz).
+     * assigned frequency of the station lists, RTTY, PSK31 and NAVTEX: the middle of the signal; all
+     * receive in USB below it (FaxStations.dialHz, TextRunner.dialHz).
      */
     fun frequencyOf(f: Function): Long? = when (f) {
         Function.IDLE, Function.RADIO -> _analog.value.freq
@@ -1217,6 +1234,8 @@ object Radio : UsbConnector.Listener {
         Function.SSTV -> _sstvFreq.value
         Function.FAX -> _faxFreq.value
         Function.RTTY -> _rtty.value.freq
+        Function.PSK -> _psk.value.freq
+        Function.NAVTEX -> _navtexFreq.value
         Function.DCF77 -> DCF77_HZ
         Function.WXSAT -> wxTarget?.freq ?: 137_500_000L
         Function.LRPT -> wxTarget?.freq ?: 137_900_000L
@@ -1437,6 +1456,14 @@ object Radio : UsbConnector.Listener {
                 rtty.stop()
                 Engine.setAudioMuted(false)
             }
+            Function.PSK -> {
+                psk.stop()
+                Engine.setAudioMuted(false)
+            }
+            Function.NAVTEX -> {
+                navtex.stop()
+                Engine.setAudioMuted(false)
+            }
             Function.DCF77 -> {
                 dcf77.stop()
                 Engine.setAudioMuted(false)
@@ -1538,6 +1565,7 @@ object Radio : UsbConnector.Listener {
                 Function.SSTV -> NativeSdr.MODE_ANALOG
                 Function.FAX -> NativeSdr.MODE_ANALOG
                 Function.RTTY -> NativeSdr.MODE_ANALOG
+                Function.PSK, Function.NAVTEX -> NativeSdr.MODE_ANALOG
                 Function.DCF77 -> NativeSdr.MODE_ANALOG
                 Function.WXSAT -> NativeSdr.MODE_ANALOG
                 Function.LRPT -> NativeSdr.MODE_ISM  // raw 250 kS/s I/Q into a FIFO
@@ -1717,7 +1745,7 @@ object Radio : UsbConnector.Listener {
                         lastOverruns = ov
                         lastOverrunLog = System.currentTimeMillis()
                     }
-                    if (_function.value == Function.RADIO || _function.value == Function.PAGER || _function.value == Function.SSTV || _function.value == Function.FAX || _function.value == Function.RTTY || _function.value == Function.WXSAT || _function.value == Function.DIGIVOICE) {
+                    if (_function.value == Function.RADIO || _function.value == Function.PAGER || _function.value == Function.SSTV || _function.value == Function.FAX || _function.value == Function.RTTY || _function.value == Function.PSK || _function.value == Function.NAVTEX || _function.value == Function.WXSAT || _function.value == Function.DIGIVOICE) {
                         val afc = Engine.afcHz()
                         val wfm = if (_analog.value.demod == Demod.WFM) Engine.wfmStatus() else null
                         _signal.value = SignalState(
@@ -1779,7 +1807,7 @@ object Radio : UsbConnector.Listener {
      * DAB+ takes welle.io's value while in sync, ADS-B the mean message level over the noise floor. Rounded to 1 dB so the flow does not fire on noise.
      */
     private fun currentSnr(): Float? = when (_function.value) {
-        Function.RADIO, Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.DCF77, Function.WXSAT, Function.APRS, Function.SONDE,
+        Function.RADIO, Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.NAVTEX, Function.DCF77, Function.WXSAT, Function.APRS, Function.SONDE,
         Function.VDL2, Function.DIGIVOICE, Function.FT8, Function.TETRA, Function.TETRAPOL, Function.P25, Function.MPT1327, Function.HDLC4800 -> Engine.channelSnr().takeIf { !it.isNaN() }
         Function.DAB -> _dab.value.takeIf { it.sync }?.snr
         Function.ADSB -> adsb.snr.value?.toFloat()
@@ -1864,6 +1892,8 @@ object Radio : UsbConnector.Listener {
         Function.SSTV -> "SSTV · ${formatFreq(_sstvFreq.value)}"
         Function.FAX -> tr("Wetterfax · {0}", formatFreq(_faxFreq.value))
         Function.RTTY -> "RTTY · ${formatFreq(_rtty.value.freq)}"
+        Function.PSK -> "PSK · ${formatFreq(_psk.value.freq)}"
+        Function.NAVTEX -> "NAVTEX · ${formatFreq(_navtexFreq.value)}"
         Function.DCF77 -> tr("Zeitzeichen DCF77")
         Function.WXSAT -> tr("Wettersatellit · {0} · {1}", wxTarget?.name ?: "", countOf(apt.lines.value, tr("Zeile"), tr("Zeilen")))
         Function.LRPT -> tr("Meteor LRPT · {0}", wxTarget?.name ?: "")
@@ -2098,7 +2128,7 @@ object Radio : UsbConnector.Listener {
             Function.P25 -> !_p25Searching.value
             Function.SONDE -> scanEnded || !sondeScanner.running
             Function.MPT1327, Function.HDLC4800, Function.VDL2, Function.APRS,
-            Function.SSTV, Function.FAX, Function.RTTY, Function.FT8 -> true
+            Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.NAVTEX, Function.FT8 -> true
             else -> false
         }
     }
@@ -2125,6 +2155,8 @@ object Radio : UsbConnector.Listener {
             Function.SSTV -> _sstvFreq.value
             Function.FAX -> FaxStations.dialHz(_faxFreq.value)
             Function.RTTY -> RttyStations.dialHz(_rtty.value.freq)
+            Function.PSK -> TextRunner.dialHz(_psk.value.freq)
+            Function.NAVTEX -> TextRunner.dialHz(_navtexFreq.value)
             Function.FT8 -> _ft8Freq.value
             else -> return
         }
@@ -4766,7 +4798,8 @@ object Radio : UsbConnector.Listener {
     /** Plays something now: the listening functions, and the data functions with "listen" on (they keep receiving when another app takes the sound). */
     private fun wantsFocus(f: Function) = playsAudio(f) ||
         (f == Function.PAGER && _pagerListen.value) || (f == Function.SSTV && _sstvListen.value) || (f == Function.FT8 && _ft8Listen.value) ||
-        (f == Function.FAX && _faxListen.value) || (f == Function.RTTY && _rttyListen.value) || (f == Function.DCF77 && _dcf77Listen.value)
+        (f == Function.FAX && _faxListen.value) || (f == Function.RTTY && _rttyListen.value) ||
+        (f == Function.PSK && _pskListen.value) || (f == Function.NAVTEX && _navtexListen.value) || (f == Function.DCF77 && _dcf77Listen.value)
 
     private val _playsSound = MutableStateFlow(false)
 
@@ -5230,11 +5263,13 @@ object Radio : UsbConnector.Listener {
         updateFocus()
     }
 
-    /** USB 1 kHz below the centre frequency, 100-1900 Hz, no squelch. */
-    private fun applyRttyTuning() {
-        Engine.setDemod(Demod.USB.id, RttyStations.BANDWIDTH)
+    private fun applyRttyTuning() = applyTextTuning(_rtty.value.freq)
+
+    /** The text modes: USB 1 kHz below the middle of the signal at [freq], 100-1900 Hz, no squelch. */
+    private fun applyTextTuning(freq: Long) {
+        Engine.setDemod(Demod.USB.id, TextRunner.BANDWIDTH)
         Engine.setSquelch(-200f)
-        val center = Engine.analogTune(RttyStations.dialHz(_rtty.value.freq))
+        val center = Engine.analogTune(TextRunner.dialHz(freq))
         _analog.update { it.copy(center = center, sampleRate = Engine.sampleRate()) }
         RadioService.refresh(app)
     }
@@ -5247,6 +5282,63 @@ object Radio : UsbConnector.Listener {
         Engine.setAnalogNarrow(narrowInput(), true)  // one channel: the narrow input in Fokus
         applyRttyTuning()
         rtty.start(_rtty.value)
+    }
+
+    // ------------------------------------------------------------------ PSK31 (own decoder)
+
+    /** Frequency (middle of the signal) and baud rate. */
+    fun setPsk(settings: PskSettings) {
+        val s = settings.copy(freq = settings.freq.coerceIn(MIN_FREQ_HZ, MAX_FREQ_HZ))
+        val retune = s.freq != _psk.value.freq
+        _psk.value = s
+        prefs.psk = s
+        if (_function.value != Function.PSK) return
+        psk.configure(s)
+        if (retune) applyTextTuning(s.freq)
+    }
+
+    /** Whether the signal is audible while decoding (off by default). */
+    fun setPskListen(on: Boolean) {
+        _pskListen.value = on
+        if (_function.value == Function.PSK) Engine.setAudioMuted(!on)
+        updateFocus()
+    }
+
+    fun startPsk() {
+        if (!ensureDevice(Function.PSK)) return
+        switchTo(Function.PSK)
+        Engine.setAudioMuted(!_pskListen.value)
+        Engine.setAnalogNarrow(narrowInput(), true)
+        applyTextTuning(_psk.value.freq)
+        psk.start(_psk.value)
+    }
+
+    // ------------------------------------------------------------------ NAVTEX (own decoder)
+
+    fun setNavtex(freq: Long) {
+        val f = freq.coerceIn(MIN_FREQ_HZ, MAX_FREQ_HZ)
+        if (f == _navtexFreq.value) return
+        _navtexFreq.value = f
+        prefs.navtexFreq = f
+        if (_function.value != Function.NAVTEX) return
+        navtex.retuned()
+        applyTextTuning(f)
+    }
+
+    /** Whether the tones are audible while decoding (off by default). */
+    fun setNavtexListen(on: Boolean) {
+        _navtexListen.value = on
+        if (_function.value == Function.NAVTEX) Engine.setAudioMuted(!on)
+        updateFocus()
+    }
+
+    fun startNavtex() {
+        if (!ensureDevice(Function.NAVTEX)) return
+        switchTo(Function.NAVTEX)
+        Engine.setAudioMuted(!_navtexListen.value)
+        Engine.setAnalogNarrow(narrowInput(), true)
+        applyTextTuning(_navtexFreq.value)
+        navtex.start()
     }
 
     // ------------------------------------------------------------------ DCF77 time signal (own decoder)
