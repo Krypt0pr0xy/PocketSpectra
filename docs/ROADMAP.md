@@ -1,6 +1,8 @@
 # Projektplan Pocket Spectra
 
-Stand: 04.12.2026 · aktuelle Version 1.19.0 (24.12.2026)
+Stand: 30.12.2026 · aktuelle Version 1.23.0 (29.12.2026)
+
+Was seit 1.19 dazukam, steht je Version in den [Releases](https://github.com/Krypt0pr0xy/PocketSpectra/releases): Amateurfunk-Satelliten mit Doppler-Nachführung und Ebenen im Spektrum (1.20), DX-Cluster (1.21), Anleitung in der App und Hinweis vor geplanten Starts (1.22), DECT-Belegung mit HackRF One oder rad1o (1.23).
 
 Grundsätze für jede Etappe:
 1. **Offline zuerst.** Jede Funktion muss ohne Internet laufen. Online-Daten (Kartenkacheln, Bahndaten, Fotos) sind ein Zusatz, werden gespeichert und bei Verbindung aufgefrischt.

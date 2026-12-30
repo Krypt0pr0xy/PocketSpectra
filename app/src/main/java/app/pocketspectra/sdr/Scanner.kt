@@ -333,8 +333,6 @@ class Scanner(private val scope: CoroutineScope) {
     fun stop() {
         val j = job ?: return
         job = null
-        skips.clear()
-        _state.update { it.copy(skipped = emptySet()) }
         // under the lock of [mute]: a mute the scan is just making lands before this unmute
         val restore = synchronized(muteLock) {
             (stopFlag?.getAndSet(true) == false && j.isActive).also { r ->
@@ -342,6 +340,10 @@ class Scanner(private val scope: CoroutineScope) {
                 if (r) Engine.setAudioMuted(false)
             }
         }
+        // only now that the scan can no longer retune: released before, the skipped channels were
+        // looked at once more by the scan that was still running
+        skips.clear()
+        _state.update { it.copy(skipped = emptySet()) }
         if (restore) host?.onScanStopped()
     }
 

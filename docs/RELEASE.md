@@ -89,6 +89,11 @@ Branch `apk` lag.
      --notes-file fastlane/metadata/android/en-US/changelogs/11700.txt
    ```
 
+   Danach bringt derselbe Workflow die Paketquellen für pacman und apt auf die neue Version
+   (`scripts/make-repos.py`, Vorab-Releases `repo-x86_64`, `repo-aarch64`, `repo-apt`; sie dürfen nie
+   „latest“ sein). Scheitert nur dieser Schritt, hängen die Pakete trotzdem am Release, aber
+   `pacman -Syu` und `apt upgrade` sehen die neue Version nicht: Lauf prüfen.
+
    Ein kleiner Wettlauf bleibt: Mit Dateien legt `gh release create` das Release zuerst als
    Entwurf an, lädt hoch und veröffentlicht erst dann; einen Entwurf findet die Abfrage nach dem
    Tag nicht (die API liefert dort nur veröffentlichte Releases). Fällt der Linux-Workflow genau in

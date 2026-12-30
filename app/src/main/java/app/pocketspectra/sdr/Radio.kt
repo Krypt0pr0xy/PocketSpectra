@@ -637,11 +637,13 @@ object Radio : UsbConnector.Listener {
         _sondeFreq.value = prefs.sondeFreq
         _vdl2Freq.value = prefs.vdl2Freq
         _tetraFreq.value = prefs.tetraFreq
+        _tetraStepSearch.value = prefs.tetraStepSearch
         _tetrapolFreq.value = prefs.tetrapolFreq
         _tetrapolRaster.value = if (prefs.tetrapolRaster == 10_000) 10_000 else 12_500
         _tetrapolStepSearch.value = prefs.tetrapolStepSearch
         _p25Freq.value = prefs.p25Freq
         _p25Raster.value = if (prefs.p25Raster == 6_250) 6_250 else 12_500
+        _p25StepSearch.value = prefs.p25StepSearch
         _mpt1327Freq.value = prefs.mpt1327Freq
         _hdlc4800Freq.value = prefs.hdlc4800Freq
         _voiceFreq.value = prefs.voiceFreq
@@ -4056,6 +4058,7 @@ object Radio : UsbConnector.Listener {
         if (_function.value != Function.TETRA) startTetra()
         if (!runsOrWaits(Function.TETRA) { searchTetra(toHz, fromHz) }) return
         tetraSearch?.cancel()
+        _tetraSearchSpectrum.value = false
         _tetraSearching.value = true
         syncTunerWhole()
         applyFocusInput()  // the search steps through the band: full input while it runs, also in Fokus
@@ -4113,6 +4116,178 @@ object Radio : UsbConnector.Listener {
     internal fun searchStartHz(tuned: Long, onCell: Boolean, step: Long, fromHz: Long, toHz: Long): Long {
         if (!onCell || step <= 0 || tuned !in fromHz..toHz) return fromHz
         return (fromHz + ((tuned - fromHz) / step + 1) * step).let { if (it > toHz) fromHz else it }
+    }
+
+    private val _tetraStepSearch = MutableStateFlow(false)
+    /**
+     * The search tunes every 25 kHz step and stops at the first cell ([searchTetra], the former
+     * search) instead of the spectrum search ([searchTetraSpectrum]); kept until the spectrum
+     * search is confirmed on devices.
+     */
+    val tetraStepSearch: StateFlow<Boolean> = _tetraStepSearch
+
+    fun setTetraStepSearch(on: Boolean) {
+        _tetraStepSearch.value = on
+        prefs.tetraStepSearch = on
+    }
+
+    private val _tetraCarriers = MutableStateFlow<List<FoundCarrier<TetraCell>>>(emptyList())
+    /** The carriers the last TETRA spectrum search found (kept until the next one or [clearTetraCarriers]). */
+    val tetraCarriers: StateFlow<List<FoundCarrier<TetraCell>>> = _tetraCarriers
+    private val _tetraSearchProgress = MutableStateFlow<CarrierSearchProgress?>(null)
+    /** Where the TETRA spectrum search is, or how the last one ended; null before the first. */
+    val tetraSearchProgress: StateFlow<CarrierSearchProgress?> = _tetraSearchProgress
+    private val _tetraSearchSpectrum = MutableStateFlow(false)
+    /** The TETRA search running (or last run) is the spectrum search, not the step-by-step one. */
+    val tetraSearchSpectrum: StateFlow<Boolean> = _tetraSearchSpectrum
+
+    /** The decoder's time per carrier in the TETRA spectrum search (shorter in the tests). */
+    internal var tetraCheckTiming = TetraCheckTiming()
+
+    fun clearTetraCarriers() {
+        _tetraCarriers.value = emptyList()
+        _tetraSearchProgress.value = null
+    }
+
+    /**
+     * The search the user chose over [fromHz]..[toHz]: the spectrum search, or with
+     * [tetraStepSearch] the step-by-step search from the tuned carrier to [toHz].
+     */
+    fun searchTetraChosen(fromHz: Long, toHz: Long) =
+        if (_tetraStepSearch.value) searchTetra(toHz, fromHz) else searchTetraSpectrum(fromHz, toHz)
+
+    /**
+     * «Stopp» during a TETRA search: stays on the carrier, at the frequency the list names it by
+     * (the spectrum search checks a carrier at its measured centre, up to about 1 kHz beside it).
+     */
+    fun stopTetraSearch() {
+        val hz = _tetraFreq.value
+        val listed = if (!_tetraSearching.value || !_tetraSearchSpectrum.value) null
+        else _tetraCarriers.value.firstOrNull { it.measuredHz == hz }?.freqHz
+            ?: hz.takeIf { it == _tetraSearchProgress.value?.checkingHz }?.let { SearchProfile.TETRA.name(it.toDouble()) }
+        setTetraFreq(listed ?: hz)
+    }
+
+    /**
+     * Spectrum search (SCANNER.md step 4) for TETRA: as [searchTetrapolSpectrum], with the signals of
+     * TETRA's width ([SearchProfile.TETRA]) and the TETRA decoder's check ([TetraCheck]): no TETRA
+     * bursts, bursts without a cell, or the cell with what it broadcasts about itself (network,
+     * colour code, location area, main carrier). Every carrier goes into [tetraCarriers]. Afterwards
+     * the decoder stays on the strongest main carrier of a cell, else the strongest carrier with a
+     * cell, or goes back to where it was; never on a carrier without one. During playback of a
+     * recording, or below [MIN_SEARCH_RATE], the search goes step by step ([searchTetra]).
+     */
+    fun searchTetraSpectrum(fromHz: Long, toHz: Long) {
+        if (_function.value != Function.TETRA) startTetra()
+        if (!runsOrWaits(Function.TETRA) { searchTetraSpectrum(fromHz, toHz) }) return
+        if (!spectrumSearchPossible()) {
+            AppLog.i("TETRA: ${if (_playback.value != null) "Wiedergabe einer Aufnahme" else "Abtastrate ${Engine.sampleRate()} zu klein"}, Suche Schritt für Schritt statt im Spektrum")
+            clearTetraCarriers()
+            searchTetra(toHz, fromHz)
+            return
+        }
+        tetraSearch?.cancel()
+        _tetraSearchSpectrum.value = true
+        _tetraSearching.value = true
+        syncTunerWhole()
+        applyFocusInput()  // the windows are as wide as the full input, also in Fokus
+        val rate = Engine.sampleRate()
+        val before = _tetraFreq.value
+        val ppm = _settings.value.ppm
+        val network = _source.value.network
+        val timing = tetraCheckTiming
+        _tetraCarriers.value = emptyList()
+        tetraSearch = scope.launch {
+            val list = spectrumSearchPass(
+                Function.TETRA, "TETRA", SearchProfile.TETRA, fromHz, toHz, rate, ppm, network, timing.pollMs,
+                stop = { tetra.stop() },
+                start = { hz ->
+                    _tetraFreq.value = hz
+                    tuneShown(hz)
+                    tetra.start(hz, timing.pollMs)
+                },
+                newCheck = { TetraCheck(timing).let { k -> { ms: Long -> k.step(ms, tetra.stats.value, tetra.cell.value) } } },
+                update = { progress, carriers ->
+                    _tetraSearchProgress.value = progress
+                    _tetraCarriers.value = carriers
+                },
+            )
+            AppLog.i("TETRA: Spektrumsuche ${fromHz / 1000}–${toHz / 1000} kHz: ${list.size} Träger, ${list.count { it.state != CarrierState.NO_SYNC }} mit TETRA-Bursts, ${list.count { it.state == CarrierState.CONTROL }} mit Zelle")
+            withContext(Dispatchers.Main) {
+                if (!isActive) return@withContext  // the canceller reset the state already
+                _tetraSearching.value = false
+                syncTunerWhole()
+                tetraSearch = null
+                val stay = (list.filter { it.state == CarrierState.CONTROL && it.info?.isMainCarrier(it.freqHz) == true }.maxByOrNull { it.levelDb }
+                    ?: bestCarrier(list, inSync = false))?.freqHz ?: before
+                _tetraFreq.value = stay
+                prefs.tetraFreq = stay
+                if (_function.value == Function.TETRA) startTetra()
+            }
+        }
+    }
+
+    /**
+     * Whether a spectrum search of a network display can run now, or would go step by step: during
+     * playback of a recording (it keeps its own centre, the windows' retunes would not move it) and
+     * below [MIN_SEARCH_RATE] (a window must reach past the DC hole). The narrow input of Fokus on
+     * one carrier does not count: the search takes the full input itself. The screens use the same rule.
+     */
+    fun spectrumSearchPossible(playing: Boolean = _playback.value != null, rate: Int = Engine.sampleRate()): Boolean =
+        !playing && (rate >= MIN_SEARCH_RATE || rate == NativeSdr.RATE_NARROW)
+
+    /**
+     * One pass of a network display's spectrum search ([CarrierSearch]) on the stick: per window
+     * the decoder is stopped, the stick retuned to the window's centre and the searches' spectrum
+     * taken; per carrier [start] tunes the decoder there (inside the window only the NCO moves,
+     * unless a factory calibration table has a line where the channel would sit: then
+     * Engine::analogTune retunes the stick) and a fresh check from [newCheck] is fed the elapsed
+     * time every [pollMs] until it decides. [stop] and [start] run on the main thread, where
+     * leaving [fn] cancels the search: a step either runs before that or not at all (never retunes
+     * the next function); after [fn] was left the pass ends with a CancellationException.
+     */
+    private suspend fun <C> spectrumSearchPass(
+        fn: Function, tag: String, profile: SearchProfile, fromHz: Long, toHz: Long, rate: Int, ppm: Int, network: Boolean, pollMs: Long,
+        stop: () -> Unit, start: (Long) -> Unit, newCheck: () -> (Long) -> CarrierCheck<C>?,
+        update: (CarrierSearchProgress, List<FoundCarrier<C>>) -> Unit,
+    ): List<FoundCarrier<C>> {
+        suspend fun onMain(step: () -> Unit) {
+            val done = withContext(Dispatchers.Main) {
+                if (!isActive || _function.value != fn) return@withContext false
+                step()
+                true
+            }
+            if (!done) throw kotlinx.coroutines.CancellationException("$tag verlassen")
+        }
+        val mean = FloatArray(NativeSdr.SEARCH_BINS)
+        val max = FloatArray(NativeSdr.SEARCH_BINS)
+        val host = object : CarrierSearch.Host<C> {
+            override suspend fun look(centerHz: Long, dwellMs: Int): Pair<FloatArray, FloatArray>? {
+                onMain {
+                    stop()  // nothing to decode while the stick is looked at
+                    Engine.setHwFrequency(centerHz)
+                    _analog.update { it.copy(center = centerHz) }
+                }
+                lookOnce(mean, max, dwellMs, network)?.let { return it }
+                AppLog.i("$tag: Fenster ${centerHz / 1000} kHz nicht gemessen")
+                return null
+            }
+
+            override suspend fun check(hz: Long): CarrierCheck<C> {
+                onMain { start(hz) }
+                val check = newCheck()
+                val t0 = System.currentTimeMillis()
+                while (true) {
+                    delay(pollMs)
+                    check(System.currentTimeMillis() - t0)?.let { return it }
+                }
+            }
+
+            override fun update(progress: CarrierSearchProgress, carriers: List<FoundCarrier<C>>) = update(progress, carriers)
+
+            override fun now(): Long = System.currentTimeMillis()
+        }
+        return CarrierSearch(profile, host).run(fromHz, toHz, rate, ppm)
     }
 
     // ------------------------------------------------------------------ Tetrapol (own decoder, network display)
@@ -4259,14 +4434,8 @@ object Radio : UsbConnector.Listener {
     fun searchTetrapolChosen(fromHz: Long, toHz: Long) =
         if (_tetrapolStepSearch.value) searchTetrapol(fromHz, toHz) else searchTetrapolSpectrum(fromHz, toHz)
 
-    /**
-     * Whether a spectrum search can run now, or would go step by step: during playback of a
-     * recording (it keeps its own centre, the windows' retunes would not move it) and below
-     * [MIN_SEARCH_RATE] (a window must reach past the DC hole). The narrow input of Fokus on one
-     * carrier does not count: the search takes the full input itself. The screen uses the same rule.
-     */
-    fun tetrapolSpectrumPossible(playing: Boolean = _playback.value != null, rate: Int = Engine.sampleRate()): Boolean =
-        !playing && (rate >= MIN_SEARCH_RATE || rate == NativeSdr.RATE_NARROW)
+    /** Whether the Tetrapol spectrum search can run now ([spectrumSearchPossible]). */
+    fun tetrapolSpectrumPossible(playing: Boolean = _playback.value != null, rate: Int = Engine.sampleRate()): Boolean = spectrumSearchPossible(playing, rate)
 
     /**
      * Spectrum search (SCANNER.md step 3): sweeps [fromHz]..[toHz] in gap-free stick windows, takes
@@ -4283,7 +4452,7 @@ object Radio : UsbConnector.Listener {
     fun searchTetrapolSpectrum(fromHz: Long, toHz: Long) {
         if (_function.value != Function.TETRAPOL) startTetrapol()
         if (!runsOrWaits(Function.TETRAPOL) { searchTetrapolSpectrum(fromHz, toHz) }) return
-        if (!tetrapolSpectrumPossible()) {
+        if (!spectrumSearchPossible()) {
             AppLog.i("Tetrapol: ${if (_playback.value != null) "Wiedergabe einer Aufnahme" else "Abtastrate ${Engine.sampleRate()} zu klein"}, Suche Schritt für Schritt statt im Spektrum")
             clearTetrapolCarriers()
             searchTetrapol(fromHz, toHz)
@@ -4302,54 +4471,20 @@ object Radio : UsbConnector.Listener {
         val timing = tetrapolCheckTiming
         _tetrapolCarriers.value = emptyList()
         tetrapolSearch = scope.launch {
-            // each step on the main thread, where leaving Tetrapol cancels the search: a step either
-            // runs before that or not at all (never retunes the next function)
-            suspend fun onMain(step: () -> Unit) {
-                val done = withContext(Dispatchers.Main) {
-                    if (!isActive || _function.value != Function.TETRAPOL) return@withContext false
-                    step()
-                    true
-                }
-                if (!done) throw kotlinx.coroutines.CancellationException("Tetrapol verlassen")
-            }
-            val mean = FloatArray(NativeSdr.SEARCH_BINS)
-            val max = FloatArray(NativeSdr.SEARCH_BINS)
-            val host = object : CarrierSearch.Host<TetrapolCell> {
-                override suspend fun look(centerHz: Long, dwellMs: Int): Pair<FloatArray, FloatArray>? {
-                    onMain {
-                        tetrapol.stop()  // nothing to decode while the stick is looked at
-                        Engine.setHwFrequency(centerHz)
-                        _analog.update { it.copy(center = centerHz) }
-                    }
-                    lookOnce(mean, max, dwellMs, network)?.let { return it }
-                    AppLog.i("Tetrapol: Fenster ${centerHz / 1000} kHz nicht gemessen")
-                    return null
-                }
-
-                override suspend fun check(hz: Long): CarrierCheck<TetrapolCell> {
-                    onMain {
-                        _tetrapolFreq.value = hz
-                        // inside the window only the NCO moves, unless a factory calibration table
-                        // has a line where the channel would sit: then Engine::analogTune retunes the stick
-                        tuneShown(hz)
-                        tetrapol.start(hz, timing.pollMs)
-                    }
-                    val check = TetrapolCheck(timing)
-                    val t0 = System.currentTimeMillis()
-                    while (true) {
-                        delay(timing.pollMs)
-                        check.step(System.currentTimeMillis() - t0, tetrapol.stats.value, tetrapol.cell.value)?.let { return it }
-                    }
-                }
-
-                override fun update(progress: CarrierSearchProgress, carriers: List<FoundCarrier<TetrapolCell>>) {
+            val list = spectrumSearchPass(
+                Function.TETRAPOL, "Tetrapol", profile, fromHz, toHz, rate, ppm, network, timing.pollMs,
+                stop = { tetrapol.stop() },
+                start = { hz ->
+                    _tetrapolFreq.value = hz
+                    tuneShown(hz)
+                    tetrapol.start(hz, timing.pollMs)
+                },
+                newCheck = { TetrapolCheck(timing).let { k -> { ms: Long -> k.step(ms, tetrapol.stats.value, tetrapol.cell.value) } } },
+                update = { progress, carriers ->
                     _tetrapolSearchProgress.value = progress
                     _tetrapolCarriers.value = carriers
-                }
-
-                override fun now(): Long = System.currentTimeMillis()
-            }
-            val list = CarrierSearch(profile, host).run(fromHz, toHz, rate, ppm)
+                },
+            )
             AppLog.i("Tetrapol: Spektrumsuche ${fromHz / 1000}–${toHz / 1000} kHz: ${list.size} Träger, ${list.count { it.state != CarrierState.NO_SYNC }} in Sync, ${list.count { it.state == CarrierState.CONTROL }} Steuerkanäle")
             withContext(Dispatchers.Main) {
                 if (!isActive) return@withContext  // the canceller reset the state already
@@ -4419,6 +4554,7 @@ object Radio : UsbConnector.Listener {
         if (_function.value != Function.P25) startP25()
         if (!runsOrWaits(Function.P25) { searchP25(fromHz, toHz) }) return
         p25Search?.cancel()
+        _p25SearchSpectrum.value = false
         _p25Searching.value = true
         syncTunerWhole()
         applyFocusInput()  // the search steps through the band: full input while it runs, also in Fokus
@@ -4456,6 +4592,114 @@ object Radio : UsbConnector.Listener {
                 syncTunerWhole()
                 applyFocusInput()  // on the found carrier: the narrow input again in Fokus
                 p25Search = null
+            }
+        }
+    }
+
+    private val _p25StepSearch = MutableStateFlow(false)
+    /**
+     * The search tunes every raster step and stops at the first site ([searchP25], the former
+     * search) instead of the spectrum search ([searchP25Spectrum]); kept until the spectrum search
+     * is confirmed on devices.
+     */
+    val p25StepSearch: StateFlow<Boolean> = _p25StepSearch
+
+    fun setP25StepSearch(on: Boolean) {
+        _p25StepSearch.value = on
+        prefs.p25StepSearch = on
+    }
+
+    private val _p25Carriers = MutableStateFlow<List<FoundCarrier<P25Site>>>(emptyList())
+    /** The carriers the last P25 spectrum search found (kept until the next one or [clearP25Carriers]). */
+    val p25Carriers: StateFlow<List<FoundCarrier<P25Site>>> = _p25Carriers
+    private val _p25SearchProgress = MutableStateFlow<CarrierSearchProgress?>(null)
+    /** Where the P25 spectrum search is, or how the last one ended; null before the first. */
+    val p25SearchProgress: StateFlow<CarrierSearchProgress?> = _p25SearchProgress
+    private val _p25SearchSpectrum = MutableStateFlow(false)
+    /** The P25 search running (or last run) is the spectrum search, not the step-by-step one. */
+    val p25SearchSpectrum: StateFlow<Boolean> = _p25SearchSpectrum
+
+    /** The decoder's time per carrier in the P25 spectrum search (shorter in the tests). */
+    internal var p25CheckTiming = P25CheckTiming()
+
+    fun clearP25Carriers() {
+        _p25Carriers.value = emptyList()
+        _p25SearchProgress.value = null
+    }
+
+    /** The search the user chose: spectrum search, or the step-by-step search with [p25StepSearch]. */
+    fun searchP25Chosen(fromHz: Long, toHz: Long) =
+        if (_p25StepSearch.value) searchP25(fromHz, toHz) else searchP25Spectrum(fromHz, toHz)
+
+    /**
+     * «Stopp» during a P25 search: stays on the carrier, at the frequency the list names it by
+     * (the spectrum search checks a carrier at its measured centre, up to about 1 kHz beside it).
+     */
+    fun stopP25Search() {
+        val hz = _p25Freq.value
+        val listed = if (!_p25Searching.value || !_p25SearchSpectrum.value) null
+        else _p25Carriers.value.firstOrNull { it.measuredHz == hz }?.freqHz
+            ?: hz.takeIf { it == _p25SearchProgress.value?.checkingHz }
+                ?.let { SearchProfile.P25.copy(rasterHz = _p25Raster.value).name(it.toDouble()) }
+        setP25Freq(listed ?: hz)
+    }
+
+    /**
+     * Spectrum search (SCANNER.md step 4) for P25: as [searchTetrapolSpectrum], with the signals of
+     * P25's width ([SearchProfile.P25], named on the chosen raster) and the P25 decoder's check
+     * ([P25Check]): no P25 frames, frames without trunking data (a voice or data carrier), or a
+     * control channel with the site it announces (NAC, WACN, system, RFSS, site). Every carrier
+     * goes into [p25Carriers]. Afterwards the decoder stays on the strongest control channel with
+     * its site, else the strongest control channel, or goes back to where it was; never on a voice
+     * or data carrier. During playback of a recording, or below [MIN_SEARCH_RATE], the search goes
+     * step by step ([searchP25]).
+     */
+    fun searchP25Spectrum(fromHz: Long, toHz: Long) {
+        if (_function.value != Function.P25) startP25()
+        if (!runsOrWaits(Function.P25) { searchP25Spectrum(fromHz, toHz) }) return
+        if (!spectrumSearchPossible()) {
+            AppLog.i("P25: ${if (_playback.value != null) "Wiedergabe einer Aufnahme" else "Abtastrate ${Engine.sampleRate()} zu klein"}, Suche Schritt für Schritt statt im Spektrum")
+            clearP25Carriers()
+            searchP25(fromHz, toHz)
+            return
+        }
+        p25Search?.cancel()
+        _p25SearchSpectrum.value = true
+        _p25Searching.value = true
+        syncTunerWhole()
+        applyFocusInput()  // the windows are as wide as the full input, also in Fokus
+        val rate = Engine.sampleRate()
+        val before = _p25Freq.value
+        val profile = SearchProfile.P25.copy(rasterHz = _p25Raster.value)
+        val ppm = _settings.value.ppm
+        val network = _source.value.network
+        val timing = p25CheckTiming
+        _p25Carriers.value = emptyList()
+        p25Search = scope.launch {
+            val list = spectrumSearchPass(
+                Function.P25, "P25", profile, fromHz, toHz, rate, ppm, network, timing.pollMs,
+                stop = { p25.stop() },
+                start = { hz ->
+                    _p25Freq.value = hz
+                    tuneShown(hz)
+                    p25.start(hz, timing.pollMs)
+                },
+                newCheck = { P25Check(timing).let { k -> { ms: Long -> k.step(ms, p25.stats.value, p25.site.value) } } },
+                update = { progress, carriers ->
+                    _p25SearchProgress.value = progress
+                    _p25Carriers.value = carriers
+                },
+            )
+            AppLog.i("P25: Spektrumsuche ${fromHz / 1000}–${toHz / 1000} kHz: ${list.size} Träger, ${list.count { it.state != CarrierState.NO_SYNC }} in Sync, ${list.count { it.state == CarrierState.CONTROL }} Steuerkanäle")
+            withContext(Dispatchers.Main) {
+                if (!isActive) return@withContext  // the canceller reset the state already
+                _p25Searching.value = false
+                syncTunerWhole()
+                p25Search = null
+                val stay = bestCarrier(list, inSync = false)?.freqHz ?: before
+                _p25Freq.value = stay
+                prefs.p25Freq = stay
+                if (_function.value == Function.P25) startP25()
             }
         }
     }

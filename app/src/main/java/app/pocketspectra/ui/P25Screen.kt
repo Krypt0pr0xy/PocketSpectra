@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
+import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.i18n.trCount
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -31,11 +33,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.data.formatFreq
 import app.pocketspectra.data.formatMhz
+import app.pocketspectra.sdr.CarrierState
+import app.pocketspectra.sdr.FoundCarrier
 import app.pocketspectra.sdr.Function
 import app.pocketspectra.sdr.P25Site
 import app.pocketspectra.sdr.P25Stats
@@ -66,6 +71,15 @@ fun P25Screen() {
     val st by Radio.p25.stats.collectAsState()
     val seen by Radio.p25.seen.collectAsState()
     val active = fn == Function.P25
+    val stepSearch by Radio.p25StepSearch.collectAsState()
+    val carriers by Radio.p25Carriers.collectAsState()
+    val progress by Radio.p25SearchProgress.collectAsState()
+    // what runs, or would run on «Suchen»: a search chosen as spectrum search goes step by step
+    // during playback and at a low rate (the same rule as the start)
+    val spectrumRunning by Radio.p25SearchSpectrum.collectAsState()
+    val playing = Radio.playback.collectAsState().value != null
+    val rate = Radio.analog.collectAsState().value.sampleRate
+    val spectrum = if (searching) spectrumRunning else !stepSearch && Radio.spectrumSearchPossible(playing, rate)
     var keypad by rememberSaveable { mutableStateOf(0) }
     var from by rememberSaveable { mutableLongStateOf(p25Range?.first ?: (freq - 1_000_000)) }
     var to by rememberSaveable { mutableLongStateOf(p25Range?.second ?: (freq + 1_000_000)) }
@@ -83,6 +97,9 @@ fun P25Screen() {
                 onStop = { Radio.stop() },
                 status = when {
                     !active -> null
+                    searching && spectrum -> progress?.let { p ->
+                        p.checkingHz?.let { tr("Suche läuft · prüfe {0}", formatMhz(it, 4)) } ?: tr("Suche läuft · Fenster {0} von {1}", p.window, p.windows)
+                    } ?: tr("Suche läuft · {0}", formatMhz(freq, 4))
                     searching -> tr("Suche läuft · {0}", formatMhz(freq, 4))
                     site.valid && site.sysid != null -> tr("System {0} · NAC {1}", hex(site.sysid!!, 3), hex(site.nac, 3))
                     st.locked && site.nac >= 0 -> tr("P25-Träger · NAC {0}", hex(site.nac, 3))
@@ -117,10 +134,45 @@ fun P25Screen() {
             }
         }
         item {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(tr("Suche"), color = TextDim, fontSize = Type.Caption, modifier = Modifier.weight(1f))
+                listOf(false to tr("Spektrum"), true to tr("Schrittweise")).forEach { (step, label) ->
+                    val sel = stepSearch == step
+                    Surface(
+                        selected = sel,  // announced, not only drawn
+                        onClick = { Radio.setP25StepSearch(step) }, enabled = !searching,
+                        color = if (sel) Selected else Surface1, border = selectedBorder(sel),
+                        shape = RoundedCornerShape(Corner.S), modifier = Modifier.alpha(if (searching) 0.5f else 1f),
+                    ) {
+                        Text(label, fontSize = Type.Caption, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                    }
+                }
+            }
+        }
+        item {
             SearchRange(
                 from, to, searching, onFrom = { keypad = 2 }, onTo = { keypad = 3 }, onAround = { from = freq - 1_000_000; to = freq + 1_000_000 },
-                onSearch = { Radio.searchP25(from, to) }, onStop = { Radio.setP25Freq(freq) },
+                onSearch = { Radio.searchP25Chosen(from, to) }, onStop = { Radio.stopP25Search() },
+                hint = if (!spectrum) null else tr("Sieht sich den Bereich im Spektrum an, prüft jeden Träger einmal mit dem Decoder und listet alle."),
             )
+        }
+        if (spectrum && (carriers.isNotEmpty() || progress != null)) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SectionTitle(tr("Gefundene Träger ({0})", carriers.size), Modifier.weight(1f))
+                    if (carriers.isNotEmpty() && !searching) IconButton(onClick = { Radio.clearP25Carriers() }) { Icon(Icons.Default.DeleteSweep, tr("Liste leeren"), tint = TextDim) }
+                }
+                progress?.takeIf { it.done }?.let { p ->
+                    val s = (p.elapsedMs + 500) / 1000
+                    val inSync = carriers.count { it.state != CarrierState.NO_SYNC }
+                    Text(
+                        if (p.skipped > 0) trCount(inSync, N("{0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync||Einzahl"), N("{0} Fenster ({1} ohne Messung) in {2} s, davon {3} Träger in Sync"), p.windows, p.skipped, s, inSync)
+                        else trCount(inSync, N("{0} Fenster in {1} s, davon {2} Träger in Sync||Einzahl"), N("{0} Fenster in {1} s, davon {2} Träger in Sync"), p.windows, s, inSync),
+                        color = TextDim, fontSize = Type.Hint,
+                    )
+                }
+            }
+            items(carriers, key = { "c${it.measuredHz}" }) { c -> FoundCarrierRow(c, c.freqHz == freq && active && !searching) }
         }
         if (active && st.syncs > 0) item { CarrierCard(site, st) }
         if (site.valid) item { SiteCard(site) }
@@ -226,6 +278,41 @@ fun P25Screen() {
             to = it
             if (from > it) from = it
         }
+    }
+}
+
+/** One carrier of the spectrum search: frequency, level and what the decoder made of it; a tap tunes to it. */
+@Composable
+private fun FoundCarrierRow(c: FoundCarrier<P25Site>, tuned: Boolean) {
+    Surface(
+        selected = tuned,  // announced, not only drawn
+        onClick = { Radio.setP25Freq(c.freqHz) },
+        color = if (tuned) Selected else Surface1, border = selectedBorder(tuned), shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Row {
+                Text(formatMhz(c.freqHz, 4), fontWeight = FontWeight.SemiBold, fontSize = Type.Body, modifier = Modifier.weight(1f))
+                Text("%.0f dB".format(app.pocketspectra.i18n.I18n.locale, c.levelDb), color = TextDim, fontSize = Type.Caption)
+            }
+            Text(p25CarrierText(c), color = if (c.state == CarrierState.NO_SYNC) TextDim else androidx.compose.ui.graphics.Color.Unspecified, fontSize = Type.Caption)
+        }
+    }
+}
+
+/**
+ * What the decoder made of a carrier of the spectrum search, in one line: on a control channel
+ * only what the site broadcasts about itself; of any other P25 carrier nothing but that it is one.
+ */
+internal fun p25CarrierText(c: FoundCarrier<P25Site>): String {
+    val s = c.info
+    return when {
+        c.state == CarrierState.NO_SYNC -> tr("kein P25-Rahmen erkannt")
+        c.state == CarrierState.IN_SYNC -> tr("P25-Träger, kein Steuerkanal")
+        s == null -> tr("Steuerkanal, Station nicht bestätigt")
+        else -> listOfNotNull(
+            tr("Steuerkanal") + " NAC ${hex(s.nac, 3)}", s.wacn?.let { "WACN ${hex(it, 5)}" }, s.sysid?.let { tr("System {0}", hex(it, 3)) },
+            if (s.rfss != null && s.site != null) tr("RFSS {0} · Station {1}", s.rfss, s.site) else null,
+        ).joinToString(" · ")
     }
 }
 

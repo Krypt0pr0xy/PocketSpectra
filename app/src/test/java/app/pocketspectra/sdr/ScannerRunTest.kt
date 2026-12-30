@@ -22,8 +22,9 @@ import java.util.concurrent.TimeUnit
 
 /**
  * The scan loop against a fake engine: a pass with nothing to measure waits, the pass time is that
- * of a whole pass, a stop or a second start is not overtaken by the scan that was running, the
- * level is measured at the centre the stick really has, and [Scanner.signal] follows what is heard.
+ * of a whole pass, a stop or a second start is not overtaken by the scan that was running, a stop
+ * does not let the scan tune a skipped channel once more, the level is measured at the centre the
+ * stick really has, and [Scanner.signal] follows what is heard.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class)
@@ -134,6 +135,60 @@ class ScannerRunTest {
         assertEquals("stopped", events.last())
         assertEquals(1, events.count { it == "stopped" })
         assertEquals(1, fake.count("setHwFrequency"))
+    }
+
+    /** The scanner's skip table: once [armed], its next clear() runs [onClear] right after it (the moment a stop releases the skipped channels). */
+    private class ClearHook(val onClear: () -> Unit) : java.util.concurrent.ConcurrentHashMap<Long, SkipState>() {
+        @Volatile var armed: Thread? = null
+        override fun clear() {
+            super.clear()
+            if (Thread.currentThread() === armed) { armed = null; onClear() }
+        }
+    }
+
+    /**
+     * A stop while a channel is skipped: the scan never tunes that channel again. The stop used to
+     * release the skipped channels before it stopped the scan, and the scan, still running, then
+     * looked at the skipped channel once more. The test lets the scan run on at that moment.
+     */
+    @Test fun aStopDoesNotLetTheScanTuneASkippedChannel() {
+        val tuned = java.util.concurrent.atomic.AtomicLong()
+        fake.answers["setHwFrequency"] = { args -> tuned.set(args[0] as Long) }
+        // a line only in the window of [a]: its check fails, so it is skipped; [b]'s window is empty
+        val atB = CountDownLatch(1)
+        val go = CountDownLatch(1)
+        val hold = java.util.concurrent.atomic.AtomicBoolean(false)
+        fake.answers["peekSpectrum"] = { args ->
+            val out = args[0] as FloatArray
+            val n = out.size
+            val line = if (tuned.get() == planned(a)) ((a - planned(a)) / (rate.toDouble() / n) + n / 2).toInt() else -100
+            for (i in out.indices) out[i] = if (kotlin.math.abs(i - line) <= 3) -60f else -100f
+            // the scan measures [b]'s window: it waits there until the stop has released the skipped channels
+            if (tuned.get() == planned(b) && hold.getAndSet(false)) { atB.countDown(); go.await(5, TimeUnit.SECONDS) }
+            ++frame
+        }
+        val s = Scanner(scope)
+        val mark = java.util.concurrent.atomic.AtomicInteger(-1)
+        val hook = ClearHook {
+            go.countDown()
+            // the scan has the time to look at the next window (or has ended)
+            waitFor(2_000) { tunedSince(mark.get(), a) || !s.state.value.running }
+        }
+        Scanner::class.java.getDeclaredField("skips").apply { isAccessible = true }.set(s, hook)
+        s.start(listOf(nfm(a), nfm(b)), true, 10f, 500, host, never(fails = 1))
+        assertTrue("skipped", waitFor(10_000) { s.state.value.skipped == setOf(a) })
+        hold.set(true)
+        assertTrue("at b", atB.await(5, TimeUnit.SECONDS))
+        mark.set(fake.calls.size)
+        hook.armed = Thread.currentThread()
+        s.stop()
+        assertTrue(waitFor(2_000) { !s.state.value.running })
+        assertFalse("the skipped channel was tuned after the stop", tunedSince(mark.get(), a))
+    }
+
+    /** Whether the scan tuned to [ch] (its window or the channel itself) in a call after the first [from]. */
+    private fun tunedSince(from: Int, ch: Long) = from >= 0 && synchronized(fake.calls) {
+        fake.calls.drop(from).any { (it.name == "setHwFrequency" && it.args[0] == planned(ch)) || (it.name == "analogTune" && it.args[0] == ch) }
     }
 
     /** "Scannen" twice: the end of the first scan is not written over the second. */

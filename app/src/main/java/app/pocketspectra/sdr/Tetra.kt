@@ -208,17 +208,32 @@ class TetraRunner(private val scope: CoroutineScope) {
     private var snrSum = 0.0
     private var snrN = 0
 
-    /** Starts the decoder (fresh state) on [freqHz]. */
-    fun start(freqHz: Long) {
+    /**
+     * Which start a poll belongs to. Cancelling the poll loop does not stop a read already in the
+     * engine: without this, a late record of the carrier before would land after the reset and
+     * could give the next carrier its neighbour's cell (the spectrum search checks one carrier
+     * after the other). Changed and compared under [lock] with the state it guards.
+     */
+    private var generation = 0
+    private val lock = Any()
+
+    /** Starts the decoder (fresh state) on [freqHz]; reads its state every [pollMs]. */
+    fun start(freqHz: Long, pollMs: Long = POLL_MS) {
         stop()
-        retune(freqHz)
+        val gen = synchronized(lock) {
+            retune(freqHz)
+            ++generation
+        }
         Engine.setTetraDecoder(true)
         job = scope.launch {
             while (isActive) {
                 pollRound("TETRA") {
-                    handle(String(Engine.tetraPoll(), Charsets.ISO_8859_1), System.currentTimeMillis(), Engine.signalDb(), Engine.channelSnr().takeIf { !it.isNaN() })
+                    val raw = String(Engine.tetraPoll(), Charsets.ISO_8859_1)
+                    val level = Engine.signalDb()
+                    val snr = Engine.channelSnr().takeIf { !it.isNaN() }
+                    synchronized(lock) { if (gen == generation) handle(raw, System.currentTimeMillis(), level, snr) }
                 }
-                delay(400)
+                delay(pollMs)
             }
         }
     }
@@ -232,10 +247,11 @@ class TetraRunner(private val scope: CoroutineScope) {
         windowT = 0
     }
 
-    /** Stops polling. */
+    /** Stops polling; a read still running is dropped. */
     fun stop() {
         job?.cancel()
         job = null
+        synchronized(lock) { generation++ }
         if (Engine.loaded) Engine.setTetraDecoder(false)
     }
 
@@ -267,15 +283,27 @@ class TetraRunner(private val scope: CoroutineScope) {
         _stats.value = st
         if (c.valid && c.sysinfo) {
             val list = _seen.value
-            val idx = list.indexOfFirst { it.mcc == c.mcc && it.mnc == c.mnc && it.colour == c.colour && it.tunedHz == freq }
+            val idx = list.indexOfFirst { same(it, c) }
             _seen.value = if (idx >= 0) {
-                list.toMutableList().also { it[idx] = it[idx].copy(last = now, la = c.la, dlHz = c.dlHz, encrypted = c.encrypted) }
+                // every entry it merges with becomes this one, at the frequency tuned last (two of
+                // them would otherwise end on the same frequency, the same key twice on the screen)
+                val merged = list[idx].copy(
+                    first = list.filter { same(it, c) }.minOf { it.first }, last = now, la = c.la, dlHz = c.dlHz, encrypted = c.encrypted, tunedHz = freq,
+                )
+                list.filterIndexed { i, it -> i == idx || !same(it, c) }.map { if (it === list[idx]) merged else it }
             } else {
                 listOf(TetraSeen(c.mcc, c.mnc, c.colour, c.la, freq, c.dlHz, c.encrypted, now, now)) + list
             }
         }
         window(c, st, now, levelDb, snrDb)
     }
+
+    /**
+     * One entry per cell and carrier: the same network and colour code tuned up to [CARRIER_MERGE_HZ]
+     * away (the spectrum search checks at the measured centre, then tunes the listed frequency) is
+     * the same entry; carriers are 25 kHz apart, their offsets 6.25 kHz.
+     */
+    private fun same(e: TetraSeen, c: TetraCell) = e.mcc == c.mcc && e.mnc == c.mnc && e.colour == c.colour && abs(e.tunedHz - freq) <= CARRIER_MERGE_HZ
 
     /** Collects the poll into the current window; a full window becomes a point of [quality]. */
     private fun window(c: TetraCell, st: TetraStats, now: Long, levelDb: Float?, snrDb: Float?) {
@@ -298,7 +326,7 @@ class TetraRunner(private val scope: CoroutineScope) {
         // the carrier's entry in the list keeps its last measurement
         if (c.valid && c.sysinfo) {
             val list = _seen.value
-            val idx = list.indexOfFirst { it.mcc == c.mcc && it.mnc == c.mnc && it.colour == c.colour && it.tunedHz == freq }
+            val idx = list.indexOfFirst { same(it, c) }
             if (idx >= 0) {
                 _seen.value = list.toMutableList().also {
                     it[idx] = it[idx].copy(levelDb = q.levelDb ?: it[idx].levelDb, evm = q.evm ?: it[idx].evm, syncRate = q.syncRate ?: it[idx].syncRate)
@@ -312,5 +340,48 @@ class TetraRunner(private val scope: CoroutineScope) {
         const val WINDOW_MS = 2_000L
         /** Points kept: two minutes. */
         const val HISTORY = 60
+        /** The decoder's state is read this often while it runs on a carrier the user chose. */
+        const val POLL_MS = 400L
+    }
+}
+
+/**
+ * How long the spectrum search gives the decoder on one carrier ([TetraCheck]), in ms from the
+ * decoder's start. The decoder finds the bursts only by the training sequence of the
+ * synchronization burst, which a carrier sends once per multiframe (1.02 s, in frame 18); that
+ * burst carries the first SYNC, the cell is shown with the second SYNC a multiframe later, and
+ * the BNCH with the SYSINFO follows in frame 18 of the same or the next multiframe. Each time
+ * allows one missed burst (host test `tetra`: up to 1.6 s for the bursts, 1.0 s for the cell and
+ * 1.0 s for the SYSINFO on carriers of 12 dB and more, 1 kHz beside the centre; the first
+ * synchronization burst is missed in about one start in ten):
+ *  - [lockMs] for the bursts (two synchronization bursts);
+ *  - after them [cellMs] for the cell (its second SYNC);
+ *  - after the cell [infoMs] for its SYSINFO.
+ * A carrier without TETRA bursts so costs [lockMs], a cell about 2 to 3 s.
+ * [pollMs]: how often the decoder's state is read meanwhile.
+ */
+data class TetraCheckTiming(val lockMs: Long = 2_200, val cellMs: Long = 2_300, val infoMs: Long = 2_200, val pollMs: Long = 100)
+
+/**
+ * The check of one carrier: fed the decoder's state as it comes in ([step]), it decides as soon as
+ * it can. No bursts within [TetraCheckTiming.lockMs]: [CarrierState.NO_SYNC]. Bursts, no cell
+ * within [TetraCheckTiming.cellMs] of them: [CarrierState.IN_SYNC]. A cell with its SYSINFO:
+ * [CarrierState.CONTROL] with it; a cell whose SYSINFO did not come in time: CONTROL with the
+ * cell as its SYNC gave it (network and colour code, no location area or main carrier).
+ */
+class TetraCheck(private val t: TetraCheckTiming = TetraCheckTiming()) {
+    private var lockedAt = -1L
+    private var cellAt = -1L
+
+    /** The verdict at [elapsedMs] after the decoder's start, or null while it is still open. */
+    fun step(elapsedMs: Long, st: TetraStats, cell: TetraCell): CarrierCheck<TetraCell>? {
+        if (cell.valid && cell.sysinfo) return CarrierCheck(CarrierState.CONTROL, cell, st.freqErrHz)
+        if (lockedAt < 0 && (st.locked || st.bursts > 0 || cell.valid)) lockedAt = elapsedMs
+        if (cellAt < 0 && cell.valid) cellAt = elapsedMs
+        return when {
+            lockedAt < 0 -> if (elapsedMs >= t.lockMs) CarrierCheck(CarrierState.NO_SYNC) else null
+            cellAt >= 0 -> if (elapsedMs - cellAt >= t.infoMs) CarrierCheck(CarrierState.CONTROL, cell.takeIf { it.valid }, st.freqErrHz) else null
+            else -> if (elapsedMs - lockedAt >= t.cellMs) CarrierCheck(CarrierState.IN_SYNC, null, st.freqErrHz) else null
+        }
     }
 }

@@ -1,0 +1,2 @@
+• Digital voice: the channel search in your own range allows wider ranges; the time of a pass (35 s) is limited now, not the number of channels
+• Scanner: after “Stop” the scan no longer jumps briefly to a skipped channel
