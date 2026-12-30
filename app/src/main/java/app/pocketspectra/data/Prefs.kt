@@ -351,6 +351,10 @@ class Prefs(context: Context) {
     var navtexFreq: Long
         get() = p.getLong("navtexFreq", app.pocketspectra.sdr.NavtexFreqs.INTERNATIONAL)
         set(v) = p.edit().putLong("navtexFreq", v).apply()
+    /** LoRa: band, own setting and the channels with their keys (JSON). */
+    var loraConfig: app.pocketspectra.mesh.LoraConfig
+        get() = runCatching { app.pocketspectra.mesh.LoraConfig.fromJson(p.getString("loraConfig", "")!!) }.getOrDefault(app.pocketspectra.mesh.LoraConfig())
+        set(v) = p.edit().putString("loraConfig", v.toJson()).apply()
 
     /** Last known position (degrees), kept for offline use; NaN = unknown. */
     /** The observer position was entered by hand: the phone's fix does not replace it. */

@@ -27,6 +27,7 @@
 #include "mpt1327.h"
 #include "hdlc4800.h"
 #include "wmbus.h"
+#include "lora.h"
 #include "iridium.h"
 #include "dect.h"
 #include <algorithm>
@@ -478,6 +479,21 @@ JNIEXPORT jbyteArray JNICALL FN(wmbusPoll)(JNIEnv* env, jobject) {
 // DECT band occupancy (engine mode Dect): counters of burst energy only, see DectRx::record
 JNIEXPORT jbyteArray JNICALL FN(dectPoll)(JNIEnv* env, jobject) {
     const std::string r = DectRx::record(E().dect.stats());
+    jbyteArray out = env->NewByteArray((jsize)r.size());
+    if (!out) return nullptr;  // out of memory: exception pending in Java
+    env->SetByteArrayRegion(out, 0, (jsize)r.size(), reinterpret_cast<const jbyte*>(r.data()));
+    return out;
+}
+// LoRa receiver (engine mode Lora): what to receive, "hz,bw,sf;hz,bw,sf"
+JNIEXPORT void JNICALL FN(loraConfig)(JNIEnv* env, jobject, jstring s) {
+    const char* c = env->GetStringUTFChars(s, nullptr);
+    if (!c) return;
+    E().lora.configure(LoraRx::parse(c));
+    env->ReleaseStringUTFChars(s, c);
+}
+// its counts and the packets since the last call, see LoraRx::poll for the fields
+JNIEXPORT jbyteArray JNICALL FN(loraPoll)(JNIEnv* env, jobject) {
+    const std::string r = E().lora.poll();
     jbyteArray out = env->NewByteArray((jsize)r.size());
     if (!out) return nullptr;  // out of memory: exception pending in Java
     env->SetByteArrayRegion(out, 0, (jsize)r.size(), reinterpret_cast<const jbyte*>(r.data()));

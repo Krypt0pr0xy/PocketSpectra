@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -476,6 +477,24 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         ))
         shot("g12l_iridium") { app.pocketspectra.ui.IridiumScreen() }
     }
+    // LoRa: Meshtastic and MeshCore at once, the lists as the runner builds them from the engine's records
+    private fun loraDemo() {
+        demo(Function.LORA)
+        fun rec(hex: String, sync: Int, set: String, snr: String) = "${set.replace(',', '\u001f')}\u001f1\u001f$sync\u001f1\u001f$snr\u001f120\u001f$hex"
+        val v = app.pocketspectra.mesh.MeshVectors
+        val mt = "869525000,250000,11"
+        val mc = "869618000,62500,8"
+        Radio.lora.clear()
+        setFlow(Radio.lora, "_stats", app.pocketspectra.sdr.LoraStats())
+        Radio.lora.handle(listOf(
+            "31\u001f30\u001f27\u001f2", rec(v.MT_NODE, 0x2B, mt, "-4.2"), rec(v.MT_POSITION, 0x2B, mt, "-4.0"), rec(v.MT_TELEMETRY, 0x2B, mt, "-5.1"),
+            rec(v.MC_ADVERT, 0x12, mc, "6.3"), rec(v.MT_TEXT, 0x2B, mt, "-4.4"), rec(v.MC_DIRECT, 0x12, mc, "3.0"), rec(v.MC_PUBLIC, 0x12, mc, "5.8"),
+        ).joinToString("\u001e"), 1_790_000_000_000)
+    }
+    @Test fun lora() { loraDemo(); shot("g12n_lora") { app.pocketspectra.ui.LoraScreen() } }
+    @Test fun loraNodes() { loraDemo(); shot("g12o_lora_geraete", { compose.onNodeWithText("Geräte").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.mainClock.advanceTimeByFrame(); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }) { app.pocketspectra.ui.LoraScreen() } }
+    @Test fun loraPackets() { loraDemo(); shot("g12p_lora_pakete", { compose.onNodeWithText("Pakete").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.mainClock.advanceTimeByFrame(); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }) { app.pocketspectra.ui.LoraScreen() } }
+    @Test fun loraChannels() { loraDemo(); shot("g12q_lora_kanaele", { compose.onNodeWithText("Kanäle").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.mainClock.advanceTimeByFrame(); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }) { app.pocketspectra.ui.LoraScreen() } }
     // DECT band occupancy on a rad1o: counts only (busy slots, share of time, level per carrier)
     @Test fun dect() {
         demo(Function.DECT)

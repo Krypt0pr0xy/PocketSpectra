@@ -1928,6 +1928,120 @@ es Señal en bruto
 fr Signal brut
 pt Sinal bruto
 zh 原始信号
+@ 868 MHz (Europa)
+en 868 MHz (Europe)
+es 868 MHz (Europa)
+fr 868 MHz (Europe)
+pt 868 MHz (Europa)
+zh 868 MHz（欧洲）
+@ 433 MHz (Europa)
+en 433 MHz (Europe)
+es 433 MHz (Europa)
+fr 433 MHz (Europe)
+pt 433 MHz (Europa)
+zh 433 MHz（欧洲）
+@ Meshtastic USA (906,875)
+en Meshtastic USA (906.875)
+es Meshtastic EE. UU. (906,875)
+fr Meshtastic États-Unis (906,875)
+pt Meshtastic EUA (906,875)
+zh Meshtastic 美国（906.875）
+@ MeshCore USA (910,525)
+en MeshCore USA (910.525)
+es MeshCore EE. UU. (910,525)
+fr MeshCore États-Unis (910,525)
+pt MeshCore EUA (910,525)
+zh MeshCore 美国（910.525）
+@ Eigene
+en Custom
+es Propia
+fr Personnalisée
+pt Personalizada
+zh 自定义
+@ Repeater
+en Repeater
+es Repetidor
+fr Répéteur
+pt Repetidor
+zh 中继
+@ Raum-Server
+en Room server
+es Servidor de sala
+fr Serveur de salon
+pt Servidor de sala
+zh 房间服务器
+@ Sensor
+en Sensor
+es Sensor
+fr Capteur
+pt Sensor
+zh 传感器
+@ Daten
+en Data
+es Datos
+fr Données
+pt Dados
+zh 数据
+@ unbekannter Kanal {0}
+en unknown channel {0}
+es canal desconocido {0}
+fr canal inconnu {0}
+pt canal desconhecido {0}
+zh 未知频道 {0}
+@ Anwendung {0}
+en Application {0}
+es Aplicación {0}
+fr Application {0}
+pt Aplicação {0}
+zh 应用 {0}
+@ auf {0} km genau
+en accurate to {0} km
+es precisión de {0} km
+fr précision de {0} km
+pt precisão de {0} km
+zh 精度 {0} km
+@ auf {0} m genau
+en accurate to {0} m
+es precisión de {0} m
+fr précision de {0} m
+pt precisão de {0} m
+zh 精度 {0} m
+@ Netzbetrieb
+en Mains powered
+es Alimentación de red
+fr Sur secteur
+pt Alimentação da rede
+zh 外接电源
+@ Akku {0} %
+en Battery {0} %
+es Batería {0} %
+fr Batterie {0} %
+pt Bateria {0} %
+zh 电量 {0} %
+@ Kanal belegt {0} %
+en Channel busy {0} %
+es Canal ocupado {0} %
+fr Canal occupé {0} %
+pt Canal ocupado {0} %
+zh 信道占用 {0} %
+@ Router
+en Router
+es Router
+fr Routeur
+pt Roteador
+zh 路由器
+@ Tracker
+en Tracker
+es Rastreador
+fr Traceur
+pt Rastreador
+zh 追踪器
+@ Fundsache
+en Lost and found
+es Objeto perdido
+fr Objet perdu
+pt Achados e perdidos
+zh 失物招领
 @ N||Himmelsrichtung
 en N
 es N
@@ -3526,6 +3640,12 @@ es ráfagas
 fr salves
 pt rajadas
 zh 突发
+@ Paket
+en Packet
+es Paquete
+fr Paquet
+pt Pacote
+zh 数据包
 @ DECT · {0} Slots belegt
 en DECT · {0} slots busy
 es DECT · {0} slots ocupados
@@ -4013,12 +4133,12 @@ es Licencias y código fuente
 fr Licences et code source
 pt Licenças e código-fonte
 zh 许可证与源代码
-@ Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS-Auswertung, Packet Radio mit 9600 Bd (G3RUH), Radiosonden (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, die Netzanzeigen für TETRA, Tetrapol und P25, NOAA-APT, Morse, RTTY, PSK31, NAVTEX, Wetterfax, DCF77, rtl_tcp-Anbindung und der Antennenrechner. Zum Abgleich von Konstanten und Rahmenaufbau wurden dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 und die Sonden-Decoder von rs1729 gelesen (keines davon ist enthalten).
-en Own decoders in the app: radio DSP with RDS, automatic FM bandwidth, stereo blending, noise reduction, auto fine tuning and stick calibration, AIS, ACARS, VDL2, APRS parsing, 9600 Bd packet radio (G3RUH), radiosondes (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, the network displays for TETRA, Tetrapol and P25, NOAA APT, Morse, RTTY, PSK31, NAVTEX, weather fax, DCF77, rtl_tcp connection and the antenna calculator. Constants and frame layouts were checked against dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 and the sonde decoders by rs1729 (read only, none of them included).
-es Decodificadores propios de la app: DSP de radio con RDS, ancho de banda FM automático, transición estéreo, reducción de ruido, sintonía fina automática y calibración del stick, AIS, ACARS, VDL2, análisis APRS, packet radio a 9600 Bd (G3RUH), radiosondas (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, las indicaciones de red de TETRA, Tetrapol y P25, NOAA APT, Morse, RTTY, PSK31, NAVTEX, radiofax meteorológico, DCF77, conexión rtl_tcp y la calculadora de antenas. Las constantes y la estructura de tramas se contrastaron con dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 y los decodificadores de sondas de rs1729 (solo leídos, ninguno incluido).
-fr Décodeurs propres à l’application : DSP radio avec RDS, bande passante FM automatique, fondu stéréo, réduction du bruit, accord fin automatique et calibrage de la clé, AIS, ACARS, VDL2, analyse APRS, packet radio à 9600 Bd (G3RUH), radiosondes (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, les affichages réseau TETRA, Tetrapol et P25, NOAA APT, Morse, RTTY, PSK31, NAVTEX, fax météo, DCF77, connexion rtl_tcp et calculateur d’antenne. Les constantes et la structure des trames ont été vérifiées par rapport à dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 et aux décodeurs de sondes de rs1729 (seulement lus, aucun n’est inclus).
-pt Decodificadores próprios do app: DSP de rádio com RDS, largura de banda FM automática, transição estéreo, redução de ruído, sintonia fina automática e calibração do stick, AIS, ACARS, VDL2, análise APRS, packet radio a 9600 Bd (G3RUH), radiossondas (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, as exibições de rede TETRA, Tetrapol e P25, NOAA APT, Morse, RTTY, PSK31, NAVTEX, fax meteorológico, DCF77, conexão rtl_tcp e a calculadora de antenas. Constantes e estrutura de quadros foram conferidas com dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 e os decodificadores de sondas de rs1729 (apenas lidos, nenhum incluído).
-zh 应用自带解码器：带 RDS 的收音机 DSP、FM 自动带宽、立体声渐变、降噪、自动微调与接收器校准、AIS、ACARS、VDL2、APRS 解析、9600 Bd 分组无线电（G3RUH）、探空仪（RS41、DFM、M10、M20）、DMR、dPMR、D-STAR、System Fusion、M17、TETRA/Tetrapol/P25 网络显示、NOAA APT、莫尔斯、RTTY、PSK31、NAVTEX、气象传真、DCF77、rtl_tcp 连接以及天线计算器。常量和帧结构对照了 dumpvdl2、dsd-fme、SDRTrunk、OP25、tetrapol-kit、MMDVM/MMDVMHost、ircDDBGateway、libm17 以及 rs1729 的探空仪解码器（仅阅读，均未包含其代码）。
+@ Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS-Auswertung, Packet Radio mit 9600 Bd (G3RUH), Radiosonden (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, die Netzanzeigen für TETRA, Tetrapol und P25, NOAA-APT, Morse, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore, LoRa-APRS), Wetterfax, DCF77, rtl_tcp-Anbindung und der Antennenrechner. Zum Abgleich von Konstanten und Rahmenaufbau wurden dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 und die Sonden-Decoder von rs1729 gelesen (keines davon ist enthalten).
+en Own decoders in the app: radio DSP with RDS, automatic FM bandwidth, stereo blending, noise reduction, auto fine tuning and stick calibration, AIS, ACARS, VDL2, APRS parsing, 9600 Bd packet radio (G3RUH), radiosondes (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, the network displays for TETRA, Tetrapol and P25, NOAA APT, Morse, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore, LoRa-APRS), weather fax, DCF77, rtl_tcp connection and the antenna calculator. Constants and frame layouts were checked against dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 and the sonde decoders by rs1729 (read only, none of them included).
+es Decodificadores propios de la app: DSP de radio con RDS, ancho de banda FM automático, transición estéreo, reducción de ruido, sintonía fina automática y calibración del stick, AIS, ACARS, VDL2, análisis APRS, packet radio a 9600 Bd (G3RUH), radiosondas (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, las indicaciones de red de TETRA, Tetrapol y P25, NOAA APT, Morse, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore, LoRa-APRS), radiofax meteorológico, DCF77, conexión rtl_tcp y la calculadora de antenas. Las constantes y la estructura de tramas se contrastaron con dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 y los decodificadores de sondas de rs1729 (solo leídos, ninguno incluido).
+fr Décodeurs propres à l’application : DSP radio avec RDS, bande passante FM automatique, fondu stéréo, réduction du bruit, accord fin automatique et calibrage de la clé, AIS, ACARS, VDL2, analyse APRS, packet radio à 9600 Bd (G3RUH), radiosondes (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, les affichages réseau TETRA, Tetrapol et P25, NOAA APT, Morse, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore, LoRa-APRS), fax météo, DCF77, connexion rtl_tcp et calculateur d’antenne. Les constantes et la structure des trames ont été vérifiées par rapport à dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 et aux décodeurs de sondes de rs1729 (seulement lus, aucun n’est inclus).
+pt Decodificadores próprios do app: DSP de rádio com RDS, largura de banda FM automática, transição estéreo, redução de ruído, sintonia fina automática e calibração do stick, AIS, ACARS, VDL2, análise APRS, packet radio a 9600 Bd (G3RUH), radiossondas (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, as exibições de rede TETRA, Tetrapol e P25, NOAA APT, Morse, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore, LoRa-APRS), fax meteorológico, DCF77, conexão rtl_tcp e a calculadora de antenas. Constantes e estrutura de quadros foram conferidas com dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 e os decodificadores de sondas de rs1729 (apenas lidos, nenhum incluído).
+zh 应用自带解码器：带 RDS 的收音机 DSP、FM 自动带宽、立体声渐变、降噪、自动微调与接收器校准、AIS、ACARS、VDL2、APRS 解析、9600 Bd 分组无线电（G3RUH）、探空仪（RS41、DFM、M10、M20）、DMR、dPMR、D-STAR、System Fusion、M17、TETRA/Tetrapol/P25 网络显示、NOAA APT、莫尔斯、RTTY、PSK31、NAVTEX、LoRa（Meshtastic、MeshCore、LoRa-APRS）、气象传真、DCF77、rtl_tcp 连接以及天线计算器。常量和帧结构对照了 dumpvdl2、dsd-fme、SDRTrunk、OP25、tetrapol-kit、MMDVM/MMDVMHost、ircDDBGateway、libm17 以及 rs1729 的探空仪解码器（仅阅读，均未包含其代码）。
 @ Enthaltene Software
 en Included software
 es Software incluido
@@ -4583,12 +4703,6 @@ es 432,500 (70 cm)
 fr 432,500 (70 cm)
 pt 432,500 (70 cm)
 zh 432.500（70 厘米）
-@ Paket
-en Packet
-es Paquete
-fr Paquet
-pt Pacote
-zh 数据包
 @ APRS · Amateurfunk-Positionen
 en APRS · amateur radio positions
 es APRS · posiciones de radioaficionados
@@ -6001,12 +6115,6 @@ es Voz + datos 1600
 fr Voix + données 1600
 pt Voz + dados 1600
 zh 语音 + 数据 1600
-@ Daten
-en Data
-es Datos
-fr Données
-pt Dados
-zh 数据
 @ Reflektor {0}
 en Reflector {0}
 es Reflector {0}
@@ -7472,6 +7580,318 @@ es Texto de la licencia {0}
 fr Texte de la licence {0}
 pt Texto da licença {0}
 zh 许可证全文 {0}
+@ Geräte
+en Devices
+es Dispositivos
+fr Appareils
+pt Dispositivos
+zh 设备
+@ LoRa-Netze · Meshtastic und MeshCore
+en LoRa networks · Meshtastic and MeshCore
+es Redes LoRa · Meshtastic y MeshCore
+fr Réseaux LoRa · Meshtastic et MeshCore
+pt Redes LoRa · Meshtastic e MeshCore
+zh LoRa 网络 · Meshtastic 和 MeshCore
+@ Eigene Frequenz …
+en Custom frequency …
+es Frecuencia propia …
+fr Fréquence personnalisée …
+pt Frequência personalizada …
+zh 自定义频率 …
+@ Alle Netze
+en All networks
+es Todas las redes
+fr Tous les réseaux
+pt Todas as redes
+zh 所有网络
+@ Paket gut
+en good packet
+es paquete correcto
+fr paquet correct
+pt pacote correto
+zh 个正确数据包
+@ Pakete gut
+en good packets
+es paquetes correctos
+fr paquets corrects
+pt pacotes corretos
+zh 个正确数据包
+@ {0} gestört
+en {0} damaged
+es {0} dañados
+fr {0} abîmés
+pt {0} danificados
+zh {0} 个损坏
+@ {0} abgebrochen
+en {0} cut off
+es {0} interrumpidos
+fr {0} interrompus
+pt {0} interrompidos
+zh {0} 个中断
+@ direkt
+en direct
+es directo
+fr direct
+pt direto
+zh 直接
+@ über {0} Station
+en via {0} station
+es vía {0} estación
+fr via {0} station
+pt via {0} estação
+zh 经 {0} 个站
+@ über {0} Stationen
+en via {0} stations
+es vía {0} estaciones
+fr via {0} stations
+pt via {0} estações
+zh 经 {0} 个站
+@ Noch keine lesbare Nachricht. Lesbar sind die öffentlichen Kanäle und die, deren Schlüssel unter „Kanäle“ steht. Direktnachrichten bleiben immer verschlüsselt.
+en No readable message yet. Readable are the public channels and those whose key is under “Channels”. Direct messages always stay encrypted.
+es Aún no hay ningún mensaje legible. Se pueden leer los canales públicos y aquellos cuya clave está en «Canales». Los mensajes directos siempre permanecen cifrados.
+fr Pas encore de message lisible. Sont lisibles les canaux publics et ceux dont la clé figure sous « Canaux ». Les messages directs restent toujours chiffrés.
+pt Ainda não há mensagem legível. É possível ler os canais públicos e aqueles cuja chave está em “Canais”. Mensagens diretas sempre permanecem criptografadas.
+zh 尚无可读消息。可读的是公共频道以及密钥已填在“频道”下的频道。私信始终保持加密。
+@ Empfang starten. Die Netze im gewählten Band werden gleichzeitig empfangen und von selbst erkannt.
+en Start reception. The networks in the chosen band are received at the same time and recognised automatically.
+es Inicia la recepción. Las redes de la banda elegida se reciben a la vez y se reconocen solas.
+fr Démarrez la réception. Les réseaux de la bande choisie sont reçus en même temps et reconnus automatiquement.
+pt Inicie a recepção. As redes da faixa escolhida são recebidas ao mesmo tempo e reconhecidas automaticamente.
+zh 请开始接收。所选频段内的网络会同时接收并自动识别。
+@ an {0}
+en to {0}
+es para {0}
+fr à {0}
+pt para {0}
+zh 发给 {0}
+@ Noch kein Gerät gehört. Viele melden sich nur alle paar Stunden.
+en No device heard yet. Many announce themselves only every few hours.
+es Aún no se ha oído ningún dispositivo. Muchos solo se anuncian cada pocas horas.
+fr Aucun appareil entendu pour l’instant. Beaucoup ne s’annoncent que toutes les quelques heures.
+pt Nenhum dispositivo ouvido ainda. Muitos só se anunciam a cada poucas horas.
+zh 尚未收到任何设备。许多设备每隔几小时才发送一次信息。
+@ Empfang starten, um Geräte zu sehen
+en Start reception to see devices
+es Inicia la recepción para ver dispositivos
+fr Démarrez la réception pour voir des appareils
+pt Inicie a recepção para ver dispositivos
+zh 开始接收以查看设备
+@ Alles leeren
+en Clear everything
+es Vaciar todo
+fr Tout effacer
+pt Limpar tudo
+zh 全部清空
+@ {0}× gehört
+en heard {0}×
+es oído {0}×
+fr entendu {0}×
+pt ouvido {0}×
+zh 收到 {0} 次
+@ aus dem Internet
+en from the internet
+es desde Internet
+fr depuis Internet
+pt da internet
+zh 来自互联网
+@ Vorstellung
+en Introduction
+es Presentación
+fr Présentation
+pt Apresentação
+zh 设备介绍
+@ Position
+en Position
+es Posición
+fr Position
+pt Posição
+zh 位置
+@ Messwerte
+en Readings
+es Mediciones
+fr Mesures
+pt Medições
+zh 测量值
+@ Wegpunkt
+en Waypoint
+es Punto de ruta
+fr Point de passage
+pt Ponto de rota
+zh 航点
+@ Netzsteuerung
+en Network control
+es Control de red
+fr Contrôle du réseau
+pt Controle da rede
+zh 网络控制
+@ Anfrage
+en Request
+es Petición
+fr Demande
+pt Solicitação
+zh 请求
+@ Verschlüsselt
+en Encrypted
+es Cifrado
+fr Chiffré
+pt Criptografado
+zh 已加密
+@ Noch kein Gerät mit Position gehört
+en No device with a position heard yet
+es Aún no se ha oído ningún dispositivo con posición
+fr Aucun appareil avec position entendu pour l’instant
+pt Nenhum dispositivo com posição ouvido ainda
+zh 尚未收到带位置的设备
+@ {0} Gerät mit Position
+en {0} device with a position
+es {0} dispositivo con posición
+fr {0} appareil avec position
+pt {0} dispositivo com posição
+zh {0} 个带位置的设备
+@ {0} Geräte mit Position
+en {0} devices with a position
+es {0} dispositivos con posición
+fr {0} appareils avec position
+pt {0} dispositivos com posição
+zh {0} 个带位置的设备
+@ Ohne Namen (heißt wie die Voreinstellung)
+en No name (called like the preset)
+es Sin nombre (se llama como el preajuste)
+fr Sans nom (porte celui du préréglage)
+pt Sem nome (usa o nome da predefinição)
+zh 无名称（与预设同名）
+@ Liegt außerhalb des gewählten Bands
+en Outside the chosen band
+es Fuera de la banda elegida
+fr Hors de la bande choisie
+pt Fora da faixa escolhida
+zh 不在所选频段内
+@ Dorthin wechseln
+en Go there
+es Cambiar allí
+fr Y aller
+pt Ir para lá
+zh 切换到该频率
+@ Immer dabei: der öffentliche Kanal von Meshtastic (jede Voreinstellung) und „Public“ von MeshCore.
+en Always included: the public channel of Meshtastic (every preset) and “Public” of MeshCore.
+es Siempre incluidos: el canal público de Meshtastic (todos los preajustes) y «Public» de MeshCore.
+fr Toujours inclus : le canal public de Meshtastic (tous les préréglages) et « Public » de MeshCore.
+pt Sempre incluídos: o canal público do Meshtastic (todas as predefinições) e o “Public” do MeshCore.
+zh 始终包含：Meshtastic 的公共频道（所有预设）和 MeshCore 的“Public”。
+@ Gib nur Schlüssel ein, die du kennen darfst. Sie bleiben auf diesem Gerät.
+en Enter only keys you are allowed to know. They stay on this device.
+es Introduce solo claves que puedas conocer legítimamente. Se quedan en este dispositivo.
+fr N’entrez que des clés que vous avez le droit de connaître. Elles restent sur cet appareil.
+pt Insira apenas chaves que você tem permissão para conhecer. Elas ficam neste dispositivo.
+zh 只输入您有权知道的密钥。密钥仅保存在本设备上。
+@ ohne Schlüssel
+en no key
+es sin clave
+fr sans clé
+pt sem chave
+zh 无密钥
+@ öffentlicher Schlüssel
+en public key
+es clave pública
+fr clé publique
+pt chave pública
+zh 公开密钥
+@ Schon in der Liste
+en Already in the list
+es Ya está en la lista
+fr Déjà dans la liste
+pt Já está na lista
+zh 已在列表中
+@ {0} Kanal hinzugefügt
+en {0} channel added
+es {0} canal añadido
+fr {0} canal ajouté
+pt {0} canal adicionado
+zh 已添加 {0} 个频道
+@ {0} Kanäle hinzugefügt
+en {0} channels added
+es {0} canales añadidos
+fr {0} canaux ajoutés
+pt {0} canais adicionados
+zh 已添加 {0} 个频道
+@ Der Link enthält keinen lesbaren Kanal.
+en The link contains no readable channel.
+es El enlace no contiene ningún canal legible.
+fr Le lien ne contient aucun canal lisible.
+pt O link não contém nenhum canal legível.
+zh 该链接不包含可读的频道。
+@ Schlüssel fehlt oder ist falsch: 32 Hex-Zeichen, Base64, oder leer bei einem Namen mit #.
+en Key missing or wrong: 32 hex characters, Base64, or empty for a name with #.
+es Falta la clave o es incorrecta: 32 caracteres hexadecimales, Base64, o vacía si el nombre lleva #.
+fr Clé absente ou incorrecte : 32 caractères hexadécimaux, Base64, ou vide pour un nom avec #.
+pt Chave ausente ou incorreta: 32 caracteres hexadecimais, Base64, ou vazia para um nome com #.
+zh 密钥缺失或有误：32 个十六进制字符、Base64；名称带 # 时可留空。
+@ Der Schlüssel ist falsch: Base64 wie in der Meshtastic-App, Hex, „default“ oder „none“.
+en The key is wrong: Base64 as in the Meshtastic app, hex, “default” or “none”.
+es La clave es incorrecta: Base64 como en la app de Meshtastic, hexadecimal, «default» o «none».
+fr La clé est incorrecte : Base64 comme dans l’application Meshtastic, hexadécimal, « default » ou « none ».
+pt A chave está incorreta: Base64 como no app Meshtastic, hexadecimal, “default” ou “none”.
+zh 密钥有误：使用 Meshtastic 应用中的 Base64、十六进制、“default”或“none”。
+@ Name fehlt
+en Name missing
+es Falta el nombre
+fr Nom manquant
+pt Nome ausente
+zh 缺少名称
+@ Kanal hinzufügen
+en Add channel
+es Añadir canal
+fr Ajouter un canal
+pt Adicionar canal
+zh 添加频道
+@ Kanalname oder Kanal-Link
+en Channel name or channel link
+es Nombre o enlace del canal
+fr Nom ou lien du canal
+pt Nome ou link do canal
+zh 频道名称或频道链接
+@ Schlüssel
+en Key
+es Clave
+fr Clé
+pt Chave
+zh 密钥
+@ Leer heißt öffentlicher Schlüssel. Ein Link (https://meshtastic.org/e/#…) bringt Name, Schlüssel und Funk-Voreinstellung mit.
+en Empty means the public key. A link (https://meshtastic.org/e/#…) brings name, key and radio preset with it.
+es Vacío significa clave pública. Un enlace (https://meshtastic.org/e/#…) trae el nombre, la clave y el preajuste de radio.
+fr Vide signifie clé publique. Un lien (https://meshtastic.org/e/#…) apporte le nom, la clé et le préréglage radio.
+pt Vazio significa chave pública. Um link (https://meshtastic.org/e/#…) traz nome, chave e predefinição de rádio.
+zh 留空表示公开密钥。链接（https://meshtastic.org/e/#…）自带名称、密钥和无线电预设。
+@ Bei Namen mit # (z. B. #test) ergibt sich der Schlüssel von selbst. Auch Links (meshcore://channel/add?…) gehen.
+en For names with # (e.g. #test) the key follows from the name. Links (meshcore://channel/add?…) work too.
+es En los nombres con # (p. ej., #test) la clave sale del nombre. También valen los enlaces (meshcore://channel/add?…).
+fr Pour les noms avec # (p. ex. #test), la clé découle du nom. Les liens (meshcore://channel/add?…) fonctionnent aussi.
+pt Em nomes com # (ex.: #test), a chave vem do próprio nome. Links (meshcore://channel/add?…) também funcionam.
+zh 名称带 #（例如 #test）时，密钥由名称得出。也可使用链接（meshcore://channel/add?…）。
+@ Hinzufügen
+en Add
+es Añadir
+fr Ajouter
+pt Adicionar
+zh 添加
+@ Eigene Frequenz
+en Custom frequency
+es Frecuencia propia
+fr Fréquence personnalisée
+pt Frequência personalizada
+zh 自定义频率
+@ Spreizfaktor
+en Spreading factor
+es Factor de ensanchamiento
+fr Facteur d’étalement
+pt Fator de espalhamento
+zh 扩频因子
+@ Es wird nur diese Einstellung empfangen, dazu die deiner Kanäle in der Nähe.
+en Only this setting is received, plus those of your channels nearby.
+es Solo se recibe este ajuste, además de los de tus canales cercanos en frecuencia.
+fr Seul ce réglage est reçu, ainsi que ceux de vos canaux proches en fréquence.
+pt Só esta configuração é recebida, além das dos seus canais próximos em frequência.
+zh 仅接收此设置，以及频率相近的您的频道的设置。
 @ Kein Standort bekannt. Eingeben: Digital → Satelliten → Standort.
 en No location known. Enter it: Digital → Satellites → Location.
 es Ninguna ubicación conocida. Introducirla: Digital → Satélites → Ubicación.
@@ -7964,12 +8384,12 @@ es FM con RDS, banda aérea, radioaficionados, onda corta, memorias, escáner, C
 fr FM avec RDS, bande aviation, radioamateur, ondes courtes, mémoires, scanner, CTCSS/DCS
 pt FM com RDS, banda aérea, radioamador, ondas curtas, memórias, scanner, CTCSS/DCS
 zh 带 RDS 的调频广播、航空频段、业余无线电、短波、存储、扫描、CTCSS/DCS
-@ Funksensoren (433/868 MHz), DMR, dPMR, M17, D-STAR und YSF, Pager, SSTV-Bilder, Wetterfax, RTTY, PSK31, NAVTEX, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25
-en Radio sensors (433/868 MHz), DMR, dPMR, M17, D-STAR and YSF, pagers, SSTV images, weather fax, RTTY, PSK31, NAVTEX, weather satellites, ships (AIS), ACARS, APRS, weather balloons, VDL2, FT8, DCF77 and the network displays for TETRA, Tetrapol and P25
-es Sensores de radio (433/868 MHz), DMR, dPMR, M17, D-STAR y YSF, buscapersonas, imágenes SSTV, radiofax meteorológico, RTTY, PSK31, NAVTEX, satélites meteorológicos, barcos (AIS), ACARS, APRS, globos meteorológicos, VDL2, FT8, DCF77 y las indicaciones de red de TETRA, Tetrapol y P25
-fr Capteurs radio (433/868 MHz), DMR, dPMR, M17, D-STAR et YSF, pagers, images SSTV, fax météo, RTTY, PSK31, NAVTEX, satellites météo, navires (AIS), ACARS, APRS, ballons-sondes, VDL2, FT8, DCF77 et les affichages réseau TETRA, Tetrapol et P25
-pt Sensores de rádio (433/868 MHz), DMR, dPMR, M17, D-STAR e YSF, pagers, imagens SSTV, fax meteorológico, RTTY, PSK31, NAVTEX, satélites meteorológicos, navios (AIS), ACARS, APRS, balões meteorológicos, VDL2, FT8, DCF77 e as exibições de rede TETRA, Tetrapol e P25
-zh 无线传感器（433/868 MHz）、DMR、dPMR、M17、D-STAR 和 YSF、寻呼、SSTV 图像、气象传真、RTTY、PSK31、NAVTEX、气象卫星、船舶（AIS）、ACARS、APRS、气象气球、VDL2、FT8、DCF77，以及 TETRA、Tetrapol、P25 网络显示
+@ Funksensoren (433/868 MHz), DMR, dPMR, M17, D-STAR und YSF, Pager, SSTV-Bilder, Wetterfax, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25
+en Radio sensors (433/868 MHz), DMR, dPMR, M17, D-STAR and YSF, pagers, SSTV images, weather fax, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), weather satellites, ships (AIS), ACARS, APRS, weather balloons, VDL2, FT8, DCF77 and the network displays for TETRA, Tetrapol and P25
+es Sensores de radio (433/868 MHz), DMR, dPMR, M17, D-STAR y YSF, buscapersonas, imágenes SSTV, radiofax meteorológico, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), satélites meteorológicos, barcos (AIS), ACARS, APRS, globos meteorológicos, VDL2, FT8, DCF77 y las indicaciones de red de TETRA, Tetrapol y P25
+fr Capteurs radio (433/868 MHz), DMR, dPMR, M17, D-STAR et YSF, pagers, images SSTV, fax météo, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), satellites météo, navires (AIS), ACARS, APRS, ballons-sondes, VDL2, FT8, DCF77 et les affichages réseau TETRA, Tetrapol et P25
+pt Sensores de rádio (433/868 MHz), DMR, dPMR, M17, D-STAR e YSF, pagers, imagens SSTV, fax meteorológico, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), satélites meteorológicos, navios (AIS), ACARS, APRS, balões meteorológicos, VDL2, FT8, DCF77 e as exibições de rede TETRA, Tetrapol e P25
+zh 无线传感器（433/868 MHz）、DMR、dPMR、M17、D-STAR 和 YSF、寻呼、SSTV 图像、气象传真、RTTY、PSK31、NAVTEX、LoRa（Meshtastic、MeshCore）、气象卫星、船舶（AIS）、ACARS、APRS、气象气球、VDL2、FT8、DCF77，以及 TETRA、Tetrapol、P25 网络显示
 @ Digitalradio mit Senderliste, Favoriten und Slideshow
 en Digital radio with station list, favourites and slideshow
 es Radio digital con lista de emisoras, favoritos y diapositivas
@@ -10579,12 +10999,6 @@ es Aquí está el pico de continua del propio stick; ya se oculta.
 fr C’est le pic continu de la clé elle-même ; il est déjà masqué.
 pt Aqui fica o pico DC do próprio stick; ele já é ocultado.
 zh 这里是接收器自身的直流尖峰，已被隐藏。
-@ Schon in der Liste
-en Already in the list
-es Ya está en la lista
-fr Déjà dans la liste
-pt Já está na lista
-zh 已在列表中
 @ Dieses Störsignal wird bereits gefiltert.
 en This interference is already being filtered.
 es Esta interferencia ya se está filtrando.

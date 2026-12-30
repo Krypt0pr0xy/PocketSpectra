@@ -26,6 +26,8 @@ object NativeSdr {
     const val MODE_IRIDIUM = 9
     /** DECT band occupancy: 3.456 MS/s, five windows in turn, burst energy only (HackRF/rad1o) */
     const val MODE_DECT = 10
+    /** LoRa receiver: 2.0 MS/s, the settings of loraConfig */
+    const val MODE_LORA = 11
 
     const val SPECTRUM_BINS = 1024
     /** bins of the searches' spectrum ([searchSpectrumRead]) */
@@ -164,6 +166,10 @@ object NativeSdr {
     external fun wmbusPoll(): ByteArray
     /** Iridium recogniser counts (MODE_IRIDIUM), fields separated by 0x1F (see jni.cpp iridiumPoll). */
     external fun iridiumPoll(): ByteArray
+    /** What the LoRa receiver (MODE_LORA) listens to: "hz,bandwidth,SF;…". */
+    external fun loraConfig(settings: String)
+    /** LoRa counts and the packets since the last call, records separated by 0x1E, fields by 0x1F (see lora.h). */
+    external fun loraPoll(): ByteArray
     /** DECT band occupancy counters (MODE_DECT), see jni.cpp dectPoll and DectRunner.handle. */
     external fun dectPoll(): ByteArray
     /** Sonde frames of all types, one per line: type|serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos (sats, battery empty = not sent) */

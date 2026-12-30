@@ -8964,7 +8964,291 @@
 "ui/TextModeParts.kt:132"
 ],
 [
-"Funksensoren (433/868 MHz), DMR, dPMR, M17, D-STAR und YSF, Pager, SSTV-Bilder, Wetterfax, RTTY, PSK31, NAVTEX, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25",
+"868 MHz (Europa)",
+"mesh/LoraPlan.kt:32"
+],
+[
+"433 MHz (Europa)",
+"mesh/LoraPlan.kt:33"
+],
+[
+"Meshtastic USA (906,875)",
+"mesh/LoraPlan.kt:34"
+],
+[
+"MeshCore USA (910,525)",
+"mesh/LoraPlan.kt:35"
+],
+[
+"Eigene",
+"mesh/LoraPlan.kt:36"
+],
+[
+"Repeater",
+"mesh/MeshCore.kt:89"
+],
+[
+"Raum-Server",
+"mesh/MeshCore.kt:90"
+],
+[
+"Sensor",
+"mesh/MeshCore.kt:91"
+],
+[
+"unbekannter Kanal {0}",
+"mesh/MeshCore.kt:122"
+],
+[
+"Anwendung {0}",
+"mesh/Meshtastic.kt:132"
+],
+[
+"auf {0} km genau",
+"mesh/Meshtastic.kt:148"
+],
+[
+"auf {0} m genau",
+"mesh/Meshtastic.kt:148"
+],
+[
+"Netzbetrieb",
+"mesh/Meshtastic.kt:159"
+],
+[
+"Akku {0} %",
+"mesh/Meshtastic.kt:159"
+],
+[
+"Kanal belegt {0} %",
+"mesh/Meshtastic.kt:161"
+],
+[
+"Router",
+"mesh/Meshtastic.kt:180"
+],
+[
+"Tracker",
+"mesh/Meshtastic.kt:182"
+],
+[
+"Fundsache",
+"mesh/Meshtastic.kt:185"
+],
+[
+"Eigene Decoder in der App: Radio-DSP mit RDS, automatischer UKW-Bandbreite, Stereo-Überblendung, Rauschunterdrückung, Auto-Feinabstimmung und Stick-Kalibrierung, AIS, ACARS, VDL2, APRS-Auswertung, Packet Radio mit 9600 Bd (G3RUH), Radiosonden (RS41, DFM, M10, M20), DMR, dPMR, D-STAR, System Fusion, M17, die Netzanzeigen für TETRA, Tetrapol und P25, NOAA-APT, Morse, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore, LoRa-APRS), Wetterfax, DCF77, rtl_tcp-Anbindung und der Antennenrechner. Zum Abgleich von Konstanten und Rahmenaufbau wurden dumpvdl2, dsd-fme, SDRTrunk, OP25, tetrapol-kit, MMDVM/MMDVMHost, ircDDBGateway, libm17 und die Sonden-Decoder von rs1729 gelesen (keines davon ist enthalten).",
+"ui/About.kt:160"
+],
+[
+"Geräte",
+"ui/LoraScreen.kt:75"
+],
+[
+"LoRa-Netze · Meshtastic und MeshCore",
+"ui/LoraScreen.kt:109"
+],
+[
+"Eigene Frequenz …",
+"ui/LoraScreen.kt:117"
+],
+[
+"Alle Netze",
+"ui/LoraScreen.kt:125"
+],
+[
+"Paket gut",
+"ui/LoraScreen.kt:156"
+],
+[
+"Pakete gut",
+"ui/LoraScreen.kt:156"
+],
+[
+"{0} gestört",
+"ui/LoraScreen.kt:157"
+],
+[
+"{0} abgebrochen",
+"ui/LoraScreen.kt:158"
+],
+[
+"direkt",
+"ui/LoraScreen.kt:167"
+],
+[
+"über {0} Station",
+"ui/LoraScreen.kt:168"
+],
+[
+"über {0} Stationen",
+"ui/LoraScreen.kt:168"
+],
+[
+"Noch keine lesbare Nachricht. Lesbar sind die öffentlichen Kanäle und die, deren Schlüssel unter „Kanäle“ steht. Direktnachrichten bleiben immer verschlüsselt.",
+"ui/LoraScreen.kt:177"
+],
+[
+"Empfang starten. Die Netze im gewählten Band werden gleichzeitig empfangen und von selbst erkannt.",
+"ui/LoraScreen.kt:178"
+],
+[
+"an {0}",
+"ui/LoraScreen.kt:190"
+],
+[
+"Noch kein Gerät gehört. Viele melden sich nur alle paar Stunden.",
+"ui/LoraScreen.kt:199"
+],
+[
+"Empfang starten, um Geräte zu sehen",
+"ui/LoraScreen.kt:199"
+],
+[
+"Alles leeren",
+"ui/LoraScreen.kt:225"
+],
+[
+"{0}× gehört",
+"ui/LoraScreen.kt:242"
+],
+[
+"aus dem Internet",
+"ui/LoraScreen.kt:242"
+],
+[
+"Vorstellung",
+"ui/LoraScreen.kt:254"
+],
+[
+"Position",
+"ui/LoraScreen.kt:255"
+],
+[
+"Messwerte",
+"ui/LoraScreen.kt:256"
+],
+[
+"Wegpunkt",
+"ui/LoraScreen.kt:257"
+],
+[
+"Netzsteuerung",
+"ui/LoraScreen.kt:258"
+],
+[
+"Anfrage",
+"ui/LoraScreen.kt:259"
+],
+[
+"Verschlüsselt",
+"ui/LoraScreen.kt:260"
+],
+[
+"Noch kein Gerät mit Position gehört",
+"ui/LoraScreen.kt:292"
+],
+[
+"{0} Gerät mit Position",
+"ui/LoraScreen.kt:292"
+],
+[
+"{0} Geräte mit Position",
+"ui/LoraScreen.kt:292"
+],
+[
+"Ohne Namen (heißt wie die Voreinstellung)",
+"ui/LoraScreen.kt:313"
+],
+[
+"Liegt außerhalb des gewählten Bands",
+"ui/LoraScreen.kt:316"
+],
+[
+"Dorthin wechseln",
+"ui/LoraScreen.kt:317"
+],
+[
+"Immer dabei: der öffentliche Kanal von Meshtastic (jede Voreinstellung) und „Public“ von MeshCore.",
+"ui/LoraScreen.kt:325"
+],
+[
+"Gib nur Schlüssel ein, die du kennen darfst. Sie bleiben auf diesem Gerät.",
+"ui/LoraScreen.kt:326"
+],
+[
+"ohne Schlüssel",
+"ui/LoraScreen.kt:332"
+],
+[
+"öffentlicher Schlüssel",
+"ui/LoraScreen.kt:333"
+],
+[
+"{0} Kanal hinzugefügt",
+"ui/LoraScreen.kt:351"
+],
+[
+"{0} Kanäle hinzugefügt",
+"ui/LoraScreen.kt:351"
+],
+[
+"Der Link enthält keinen lesbaren Kanal.",
+"ui/LoraScreen.kt:358"
+],
+[
+"Schlüssel fehlt oder ist falsch: 32 Hex-Zeichen, Base64, oder leer bei einem Namen mit #.",
+"ui/LoraScreen.kt:359"
+],
+[
+"Der Schlüssel ist falsch: Base64 wie in der Meshtastic-App, Hex, „default“ oder „none“.",
+"ui/LoraScreen.kt:359"
+],
+[
+"Name fehlt",
+"ui/LoraScreen.kt:360"
+],
+[
+"Kanal hinzufügen",
+"ui/LoraScreen.kt:367"
+],
+[
+"Kanalname oder Kanal-Link",
+"ui/LoraScreen.kt:369"
+],
+[
+"Schlüssel",
+"ui/LoraScreen.kt:371"
+],
+[
+"Leer heißt öffentlicher Schlüssel. Ein Link (https://meshtastic.org/e/#…) bringt Name, Schlüssel und Funk-Voreinstellung mit.",
+"ui/LoraScreen.kt:375"
+],
+[
+"Bei Namen mit # (z. B. #test) ergibt sich der Schlüssel von selbst. Auch Links (meshcore://channel/add?…) gehen.",
+"ui/LoraScreen.kt:376"
+],
+[
+"Hinzufügen",
+"ui/LoraScreen.kt:379"
+],
+[
+"Eigene Frequenz",
+"ui/LoraScreen.kt:394"
+],
+[
+"Spreizfaktor",
+"ui/LoraScreen.kt:399"
+],
+[
+"Es wird nur diese Einstellung empfangen, dazu die deiner Kanäle in der Nähe.",
+"ui/LoraScreen.kt:400"
+],
+[
+"Funksensoren (433/868 MHz), DMR, dPMR und M17, D-STAR und YSF ohne Sprache, Pager, SSTV-Bilder, Wetterfax, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25",
+"ui/Onboarding.kt:74"
+],
+[
+"Funksensoren (433/868 MHz), DMR, dPMR, M17, D-STAR und YSF, Pager, SSTV-Bilder, Wetterfax, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25",
 "ui/Onboarding.kt:74"
 ]
 ]

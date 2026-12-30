@@ -175,6 +175,7 @@ add_library(pocketspectra SHARED
     ais_rx.cpp
     acars_rx.cpp
     wmbus.cpp
+    lora.cpp
     iridium.cpp
     dect.cpp
     dab_rx.cpp
