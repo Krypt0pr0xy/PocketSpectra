@@ -1,0 +1,4 @@
+• Nuevo: LoRa: escucha Meshtastic, MeshCore y LoRa-APRS a la vez, la red se reconoce sola
+• Mensajes de los canales públicos, dispositivos en lista y mapa, todos los paquetes
+• Añade tus canales con nombre y clave o mediante enlace
+• 868 y 433 MHz, EE. UU. o frecuencia propia; también en la grabadora automática

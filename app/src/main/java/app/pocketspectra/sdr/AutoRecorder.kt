@@ -287,7 +287,7 @@ object AutoRecorder {
         Function.RADIO, Function.ADSB, Function.PAGER, Function.ISM, Function.DAB, Function.AIS, Function.ACARS,
         Function.VDL2, Function.APRS, Function.SONDE, Function.DIGIVOICE, Function.TETRA, Function.TETRAPOL,
         Function.P25, Function.MPT1327, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK,
-        Function.NAVTEX, Function.DCF77,
+        Function.NAVTEX, Function.LORA, Function.DCF77,
         Function.WXSAT,
     )
 
@@ -374,6 +374,7 @@ object AutoRecorder {
         Function.HDLC4800 -> "HDLC 4800"
         Function.WMBUS -> "Wireless M-Bus"
         Function.IRIDIUM -> "Iridium"
+        Function.LORA -> "LoRa"
         Function.DECT -> "DECT"
         Function.IDLE -> "-"
     }
@@ -699,6 +700,7 @@ object AutoRecorder {
             Function.RTTY -> { f?.let { Radio.setRtty(Radio.rttySettings.value.copy(freq = it)) }; Radio.startRtty() }
             Function.PSK -> { f?.let { Radio.setPsk(Radio.pskSettings.value.copy(freq = it)) }; Radio.startPsk() }
             Function.NAVTEX -> { f?.let { Radio.setNavtex(it) }; Radio.startNavtex() }
+            Function.LORA -> Radio.startLora()
             Function.DCF77 -> Radio.startDcf77()
             Function.WXSAT, Function.LRPT, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.DECT, Function.IDLE -> {}
         }
@@ -721,6 +723,10 @@ object AutoRecorder {
             Function.PAGER -> listOf(Src(Radio.pager.messages, { it.toString() }, { (it as PagerMessage).time }, { describe(it) }))
             Function.ISM -> listOf(Src(Radio.rtl433.devices, { (it as IsmDevice).key }, { (it as IsmDevice).lastSeen }, { describe(it) }))
             Function.APRS -> listOf(Src(Radio.aprs.frames, { (it as Ax25Frame).let { f -> "${f.id}/${f.time}" } }, { (it as Ax25Frame).time }, { describe(it) }))
+            Function.LORA -> listOf(
+                Src(Radio.lora.packets, { (it as MeshPacket).let { p -> "${p.id}/${p.time}" } }, { (it as MeshPacket).time }, { describe(it) }),
+                Src(Radio.lora.nodes, { (it as MeshNode).let { n -> "${n.net}/${n.key}" } }, { (it as MeshNode).lastSeen }, { describe(it) }),
+            )
             Function.SONDE -> listOf(Src(Radio.sonde.sondes, { (it as Sonde).let { s -> s.type + s.serial } }, { (it as Sonde).lastSeen }, { describe(it) }))
             Function.VDL2 -> listOf(Src(Radio.vdl2.messages, { it.toString() }, { (it as Vdl2Message).time }, { describe(it) }))
             Function.ACARS -> listOf(Src(Radio.acars.messages, { it.toString() }, { (it as AcarsMessage).time }, { describe(it) }))
@@ -820,6 +826,13 @@ object AutoRecorder {
                 item.squawk?.let { "Squawk $it" }, item.distanceKm?.let { "${f1(it)} km" }, "${item.messages} msg",
             ).joinToString(" · ")
         }
+        is MeshPacket -> listOfNotNull(
+            item.net.label, item.channel, (item.fromName ?: item.from)?.let { f -> f + (item.to?.let { " → " + (item.toName ?: it) } ?: "") },
+            item.kind.name.lowercase(), item.text, "${f1(item.snrDb.toDouble())} dB",
+        ).joinToString(" · ")
+        is MeshNode -> listOfNotNull(
+            item.net.label, item.title, item.role, item.lat?.let { "%.5f, %.5f".format(java.util.Locale.ROOT, it, item.lon) }, "${item.packets} Pakete",
+        ).joinToString(" · ")
         is Ax25Frame -> item.tnc2() ?: "${item.source}>${item.dest}: ${item.text}"
         is Sonde -> listOfNotNull(item.type, item.serial.ifEmpty { null }, item.altM?.let { "${it.toInt()} m" },
             if (item.lat != null && item.lon != null) String.format(Locale.ROOT, "%.4f, %.4f", item.lat, item.lon) else null,

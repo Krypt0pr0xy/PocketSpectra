@@ -9,6 +9,7 @@
  */
 package app.pocketspectra.sdr
 
+import app.pocketspectra.mesh.LoraConfig
 import app.pocketspectra.sat.Observer
 import app.pocketspectra.sat.SatCatalog
 import app.pocketspectra.sat.SatDecoder
@@ -76,7 +77,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, PSK, NAVTEX, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, HDLC4800, WMBUS, IRIDIUM, DECT }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, PSK, NAVTEX, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, HDLC4800, WMBUS, IRIDIUM, DECT, LORA }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -366,6 +367,7 @@ object Radio : UsbConnector.Listener {
     lateinit var wmbus: WmbusRunner
         private set
     lateinit var iridium: IridiumRunner
+    lateinit var lora: LoraRunner
         private set
     lateinit var dect: DectRunner
         private set
@@ -531,6 +533,9 @@ object Radio : UsbConnector.Listener {
     val navtexFreq: StateFlow<Long> = _navtexFreq
     private val _navtexListen = MutableStateFlow(false)
     val navtexListen: StateFlow<Boolean> = _navtexListen
+    private val _loraConfig = MutableStateFlow(LoraConfig())
+    /** Band, own radio setting and channel keys of the LoRa receiver. */
+    val loraConfig: StateFlow<LoraConfig> = _loraConfig
     private val _dcf77Listen = MutableStateFlow(false)
     val dcf77Listen: StateFlow<Boolean> = _dcf77Listen
 
@@ -603,6 +608,7 @@ object Radio : UsbConnector.Listener {
         hdlc4800 = Hdlc4800Runner(scope)
         wmbus = WmbusRunner(scope)
         iridium = IridiumRunner(scope)
+        lora = LoraRunner(scope) { _loraConfig.value }
         dect = DectRunner(scope)
         voice = DigitalVoiceRunner(scope)
         pager = PagerRunner(app)
@@ -674,6 +680,7 @@ object Radio : UsbConnector.Listener {
         _rtty.value = prefs.rtty
         _psk.value = prefs.psk
         _navtexFreq.value = prefs.navtexFreq
+        _loraConfig.value = prefs.loraConfig
     }
 
     // ------------------------------------------------------------------ device
@@ -790,6 +797,7 @@ object Radio : UsbConnector.Listener {
                 Function.HDLC4800 -> startHdlc4800()
                 Function.WMBUS -> startWmbus()
                 Function.IRIDIUM -> startIridium()
+                Function.LORA -> startLora()
                 Function.DECT -> startDect()
                 Function.IDLE -> {}
             }
@@ -1251,6 +1259,7 @@ object Radio : UsbConnector.Listener {
         Function.HDLC4800 -> _hdlc4800Freq.value
         Function.WMBUS -> WMBUS_CHANNEL_HZ
         Function.IRIDIUM -> IRIDIUM_CENTER_HZ
+        Function.LORA -> _loraConfig.value.let { it.plan().firstOrNull()?.hz ?: it.centerHz }
         Function.DECT -> DectRunner.BAND_CENTER_HZ
     }
 
@@ -1362,6 +1371,7 @@ object Radio : UsbConnector.Listener {
                 Function.ADSB -> startAdsb()
                 Function.AIS -> startAis()
                 Function.IRIDIUM -> startIridium()
+                Function.LORA -> startLora()
                 Function.DECT -> startDect()
                 Function.ACARS -> startAcars()
                 Function.APRS -> {
@@ -1479,6 +1489,7 @@ object Radio : UsbConnector.Listener {
             Function.AIS -> ais.stop()
             Function.WMBUS -> wmbus.stop()
             Function.IRIDIUM -> iridium.stop()
+            Function.LORA -> lora.stop()
             Function.DECT -> dect.stop()
             Function.ACARS -> acars.stop()
             Function.APRS -> {
@@ -1581,6 +1592,7 @@ object Radio : UsbConnector.Listener {
                 Function.HDLC4800 -> NativeSdr.MODE_ANALOG
                 Function.WMBUS -> NativeSdr.MODE_WMBUS
                 Function.IRIDIUM -> NativeSdr.MODE_IRIDIUM
+                Function.LORA -> NativeSdr.MODE_LORA
                 Function.DECT -> NativeSdr.MODE_DECT
             },
         )
@@ -1810,7 +1822,7 @@ object Radio : UsbConnector.Listener {
         Function.DAB -> _dab.value.takeIf { it.sync }?.snr
         Function.ADSB -> adsb.snr.value?.toFloat()
         // no channel measurement of their own: the strongest line of the spectrum over its noise floor
-        Function.ISM, Function.AIS, Function.ACARS, Function.LRPT, Function.WMBUS, Function.IRIDIUM -> spectrumSnr()
+        Function.ISM, Function.AIS, Function.ACARS, Function.LRPT, Function.WMBUS, Function.IRIDIUM, Function.LORA -> spectrumSnr()
         else -> null
     }?.let { Math.round(it.coerceIn(0f, 60f)).toFloat() }
 
@@ -1909,6 +1921,7 @@ object Radio : UsbConnector.Listener {
         Function.HDLC4800 -> "HDLC 4800 · ${formatMhz(_hdlc4800Freq.value, 4)}"
         Function.WMBUS -> "Wireless M-Bus · ${countOf(wmbus.stats.value.good, tr("Telegramm"), tr("Telegramme"))}"
         Function.IRIDIUM -> "Iridium · ${countOf(iridium.stats.value.bursts, tr("Burst"), tr("Bursts"))}"
+        Function.LORA -> "LoRa · ${countOf(lora.stats.value.nets.values.sum(), tr("Paket"), tr("Pakete"))}"
         Function.DECT -> dect.stats.value.bandSlots?.let { tr("DECT · {0} Slots belegt", Math.round(it)) } ?: "DECT"
         Function.IDLE -> tr("Gestoppt")
     }
@@ -5492,6 +5505,31 @@ object Radio : UsbConnector.Listener {
         Engine.setHwFrequency(IRIDIUM_CENTER_HZ)
         iridium.start()
         RadioService.refresh(app)
+    }
+
+    // ------------------------------------------------------------------ LoRa (own receiver: Meshtastic, MeshCore, LoRa-APRS)
+
+    /** Every setting of the chosen band at once (engine mode LORA, 2.0 MS/s). */
+    fun startLora() {
+        if (!ensureDevice(Function.LORA)) return
+        switchTo(Function.LORA)
+        applyLora()
+        lora.start(lastLocation())
+        RadioService.refresh(app)
+    }
+
+    /** New band, setting or keys; a running receiver goes on with them, the keys count for the packets from now on. */
+    fun setLora(c: LoraConfig) {
+        val retune = c.plan() != _loraConfig.value.plan() || c.centerHz != _loraConfig.value.centerHz
+        _loraConfig.value = c
+        prefs.loraConfig = c
+        if (retune && _function.value == Function.LORA) applyLora()
+    }
+
+    private fun applyLora() {
+        val c = _loraConfig.value
+        Engine.loraConfig(c.plan().joinToString(";") { "${it.hz},${it.bw},${it.sf}" })
+        Engine.setHwFrequency(c.centerHz)
     }
 
     // ------------------------------------------------------------------ ACARS

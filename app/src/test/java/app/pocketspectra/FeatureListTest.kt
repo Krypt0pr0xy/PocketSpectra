@@ -34,7 +34,7 @@ class FeatureListTest {
     private val hostTests = Regex("""TESTS=\$\{\*:-([^}]*)}""").find(File(root, "tests/run_all.sh").readText())!!.groupValues[1].split(" ").filter { it.isNotBlank() }
     // src/test and the tests of one distribution only (src/testStore, src/testDirect)
     private val junitClasses = File("src").listFiles { f -> f.name.startsWith("test") }!!.flatMap { File(it, "java").walkTopDown() }
-        .filter { it.extension == "kt" }.map { it.nameWithoutExtension }.toSet()
+        .filter { it.extension == "kt" && "@Test" in it.readText() }.map { it.nameWithoutExtension }.toSet()
     // tests of the Linux edition (desktop/src/test, run with: cd desktop && ../gradlew -p . test)
     private val linuxClasses = File(root, "desktop/src/test/kotlin").walkTopDown()
         .filter { it.extension == "kt" }.map { it.nameWithoutExtension }.toSet()

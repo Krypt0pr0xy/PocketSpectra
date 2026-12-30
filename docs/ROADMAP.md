@@ -33,7 +33,7 @@ Grundsätze für jede Etappe:
 | 2.4 | Offline-Betrieb: eingebaute Grundkarte, Airline-Tabelle | ✅ 0.5.1 |
 | **2.5** | **Wettersatelliten** (Details unten) | ✅ 0.6.0 – 0.6.2 |
 | 2.6 | Karte überarbeiten (Details unten) | ✅ 0.7.0 |
-| **2.7** | **Zusatz-Decoder:** RDS (UKW), AIS (Schiffe auf der Karte), ACARS (Flugzeug-Textnachrichten), LoRa/Meshtastic | ✅ 0.7.1–0.7.7 (LoRa/Meshtastic zurückgestellt) |
+| **2.7** | **Zusatz-Decoder:** RDS (UKW), AIS (Schiffe auf der Karte), ACARS (Flugzeug-Textnachrichten), LoRa/Meshtastic | ✅ 0.7.1–0.7.7 (LoRa/Meshtastic zurückgestellt, seit 1.26.0 da: 13.14) |
 | 2.8 | Neuer App-Name **Pocket Spectra** (Logo bleibt; vorgezogen) | ✅ 0.7.4 |
 | 2.9 | **Querformat-Profimodus** im Radio: großes Spektrum/Wasserfall über die ganze Breite, daneben Frequenz, Modulation, Bandbreite, Schritt, Squelch; Abstimmen per Tippen/Ziehen im Spektrum | ✅ 0.8.0 (Wunsch vom 20.11.2026) |
 
@@ -56,12 +56,12 @@ Schritte: **2.5a** Bahnvorhersage ✅ 0.6.0 · **2.5b** NOAA-APT-Decoder ✅ 0.6
 
 ### 2.7 Zusatz-Decoder
 
-Schritte: **2.7a** RDS ✅ 0.7.1 · **2.7b** AIS ✅ 0.7.2 · **2.7c** ACARS ✅ 0.7.7 · **2.7d** LoRa/Meshtastic ⏸ zurückgestellt (Entscheidung des Nutzers, 20.11.2026)
+Schritte: **2.7a** RDS ✅ 0.7.1 · **2.7b** AIS ✅ 0.7.2 · **2.7c** ACARS ✅ 0.7.7 · **2.7d** LoRa/Meshtastic ⏸ zurückgestellt (Entscheidung des Nutzers, 20.11.2026), umgesetzt in 1.26.0 (13.14)
 
 - **RDS** (UKW): eigener Decoder im WFM-Empfänger (57-kHz-Hilfsträger, Costas-Schleife, Biphase, Blocksynchronisation mit Fehlerkorrektur). Anzeige von Sendername (PS), Radiotext, Programmart, Verkehrsfunk (TP/TA), Senderzeit, Alternativfrequenzen. Sendername wird beim Speichern als Name vorgeschlagen. Test: eigener RDS-Sender im kompletten Stereo-Multiplex (`tests/run_all.sh rds`).
 - **AIS** (161,975 / 162,025 MHz): eigener Decoder, beide Kanäle gleichzeitig (Stick auf 161,95 MHz, 288 kS/s), GMSK 9600 Bd, NRZI, HDLC, CRC; Frequenzfehler des Sticks wird automatisch gelernt. Schiffe, Landstationen und Seezeichen mit Name, Typ, Flagge, Kurs, Fahrt, Ziel auf der Karte (Digital → AIS) und in einer Liste. Funktioniert offline. Tests: eigener AIS-Sender mit echten AIVDM-Nutzdaten (`tests/run_all.sh ais`), Parser gegen die gpsd-Beispielmeldungen (JUnit).
 - **ACARS** (131,525 / 131,725 / 131,825 / 131,850 MHz): eigener Decoder, alle vier europäischen Kanäle gleichzeitig (Stick auf 131,675 MHz, 960 kS/s), AM → MSK 2400 Bit/s → ARINC-618-Rahmen mit Parität und CRC. Rahmen- und CRC-Konventionen mit dem Quellcode von acarsdec abgeglichen (nur gelesen); die Ton/Bit-Zuordnung wird in beiden Varianten parallel dekodiert, die CRC entscheidet. Anzeige: Kennzeichen, Flugnummer, Richtung, Label mit Erklärung, Text, Suche, Leermeldungen ausblendbar (Digital → ACARS). Tests: eigener ACARS-Sender (`tests/run_all.sh acars`), Parser (JUnit). Verknüpfung mit der Flugzeugkarte ist nicht möglich, solange ein Stick nur eine Funktion gleichzeitig kann.
-- **LoRa/Meshtastic** – *zurückgestellt:* mit dem Stick nur Mithören, deutlich unempfindlicher als ein LoRa-Chip, großer Aufwand (eigener LoRa-Decoder mit Fehlerkorrektur, Entschlüsselung, Protobuf), Nutzen nur bei Meshtastic-Knoten in der Nähe. Ursprünglicher Plan: (869,525 MHz, EU): LoRa-Empfang (Long Fast), Meshtastic-Pakete des öffentlichen Standardkanals entschlüsseln: Textnachrichten, Knoten und Positionen auf der Karte.
+- **LoRa/Meshtastic** – *zunächst zurückgestellt, seit 1.26.0 umgesetzt (13.14):* mit dem Stick nur Mithören, deutlich unempfindlicher als ein LoRa-Chip, großer Aufwand (eigener LoRa-Decoder mit Fehlerkorrektur, Entschlüsselung, Protobuf), Nutzen nur bei Meshtastic-Knoten in der Nähe. Ursprünglicher Plan: (869,525 MHz, EU): LoRa-Empfang (Long Fast), Meshtastic-Pakete des öffentlichen Standardkanals entschlüsseln: Textnachrichten, Knoten und Positionen auf der Karte.
 
 **Rückmeldungen nach Gerätetest (0.7.3):** RDS zeigte am echten Sender keinen Text → UKW-Empfangsfilter war zu eng (beschnitt den 57-kHz-Bereich), jetzt breiter, Stereo-Trennung neu abgeglichen (~50 dB), Radiotext nimmt halbe Blöcke an, Test mit Musik + Mehrweg ergänzt. DAB+: Suchlauf ergänzt die Liste statt sie zu ersetzen und speichert nach jedem Kanal, Favoriten, Suchfeld, Löschen in den Einstellungen. Flugzeuge/Schiffe: Kopfzeile zweizeilig, ausgewähltes Flugzeug eingeklappt nur als Kurzinfo, Pfeil zum Auf-/Zuklappen, Liste unten nicht mehr abgeschnitten. Satelliten: sichtbarer Empfangsknopf (Karte „Empfang starten“ und am Überflug).
 
@@ -267,6 +267,7 @@ Pull Requests #12–#23 vom 30.11. und 01.12.2026, jeder mit eigenem Decoder und
 | 13.11 | Störlinienfilter: automatische Erkennung von Störkämmen (Netzteile, Ladegeräte) und Quarz-Oberwellen im Spektrum, Entfernen im Empfangskanal per Nachbildung aus einer Bezugslinie oder phasengeregelter Kerbe, Schutz der Sender (E-09) | ✅ 1.11.0, Gerätetest offen |
 | 13.12 | Tunerfilter statt Störlinienfilter: Störungen nur noch in der Hardware unterdrücken. Kerben im Analogkanal und auf dem Rohband, Linienerkennung, Markieren von Hand, Marken im Spektrum, „FILTER n“ und das Glätten der DC-Spitze entfernt (E-09, E-10); das ZF-Filter des R820T/R828D so eng, wie die Funktion braucht (E-12) | ✅, Gerätetest offen |
 | 13.13 | PSK31/63/125 und NAVTEX (SITOR-B): eigene Decoder, gemeinsamer Eingang mit RTTY (G-40, G-41) | ✅ 1.25.0, Gerätetest offen |
+| 13.14 | LoRa: eigener Empfänger für mehrere Einstellungen zugleich, Meshtastic, MeshCore und LoRa-APRS mit selbsttätiger Erkennung des Netzes, eigene Kanäle per Schlüssel oder Link (G-42) | ✅ 1.26.0, Gerätetest offen |
 
 ### 1.6.1 – RDS schneller, globale SNR-Anzeige
 
