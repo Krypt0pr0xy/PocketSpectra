@@ -210,6 +210,153 @@ static bool fieldsOk(const TetraDecoder::Cell& c, const CellCfg& e) {
            c.band == e.band && c.carrier == e.carrier && c.bsService == e.bs && c.systemCode == 3 && c.cellLoad == 1 && c.lateEntry;
 }
 
+// The spectrum search's check of one carrier (Tetra.kt TetraCheck, TetraCheckTiming): the decoder
+// is started on the centre the search spectrum measured, which can be up to about 1 kHz beside the
+// carrier, among neighbours 25 kHz away and the stick's lines, at any point of the multiframe.
+// Measured here, read every 100 ms like the search does: when the decoder is in step with the
+// bursts, when the cell is shown and when its SYSINFO came. The decoder finds the bursts only by
+// the training sequence of the synchronization burst, which a carrier sends once per multiframe
+// (1.02 s, frame 18); that burst carries the first SYNC, the cell is shown with the second one a
+// multiframe later, and the BNCH follows in frame 18 of the same or the next multiframe. Each of
+// the three times so allows one missed synchronization burst or BNCH: kCheckLockMs for the
+// bursts, then kCheckCellMs for the cell, then kCheckInfoMs for the SYSINFO. The decoder misses
+// the first synchronization burst now and then also on a clean carrier (in about one start in
+// ten here, twice in a row in about one in a hundred): such a carrier is listed without TETRA
+// bursts. So per case one of the start positions may come too late; at 12 dB half of them.
+static constexpr int kCheckLockMs = 2200, kCheckCellMs = 2300, kCheckInfoMs = 2200;
+
+struct BandCarrier { std::vector<std::complex<double>> sym; double off; double amp; };  // sym empty: an unmodulated line
+
+// carriers (pi/4-DQPSK with root raised cosine pulses) and noise -> u8 I/Q at 240 kS/s, the input
+// of "Fokus" (the search itself reads the whole band; the decoder works alike at both, see above)
+static std::vector<uint8_t> bandIq(const std::vector<BandCarrier>& cs, double seconds, double noise, std::mt19937& rng, double* snrDb = nullptr) {
+    const double fs = AnalogRx::kNarrowRate, sps = fs / 18000.0;
+    const size_t ns = (size_t)(seconds * fs);
+    std::vector<std::complex<double>> x(ns);
+    const int span = 8;
+    double p0 = 0;
+    for (size_t k = 0; k < cs.size(); k++) {
+        const auto& c = cs[k];
+        std::vector<std::complex<double>> bb(ns);
+        if (c.sym.empty()) {
+            for (size_t i = 0; i < ns; i++) bb[i] = 1;
+        } else {
+            for (size_t s = 0; s < c.sym.size(); s++) {
+                const double ctr = s * sps;
+                if (ctr - span * sps >= (double)ns) break;
+                for (long i = (long)(ctr - span * sps); i <= (long)(ctr + span * sps); i++)
+                    if (i >= 0 && i < (long)ns) bb[(size_t)i] += c.sym[s] * rrc((i - ctr) / sps);
+            }
+        }
+        double p = 0;
+        for (size_t i = 0; i < ns; i++) {
+            const std::complex<double> v = bb[i] * c.amp * std::polar(1.0, 2 * M_PI * c.off * i / fs);
+            x[i] += v;
+            p += std::norm(v);
+        }
+        if (k == 0) p0 = p / ns;
+    }
+    // the first carrier's power over the noise in its 25 kHz channel
+    if (snrDb) *snrDb = 10 * std::log10(p0 / (2 * noise * noise * 25000 / fs));
+    std::vector<uint8_t> cu8(2 * ns);
+    for (size_t i = 0; i < ns; i++) {
+        cu8[2 * i] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (x[i].real() + noise * gauss(rng))), 0, 255);
+        cu8[2 * i + 1] = (uint8_t)std::clamp((int)lrint(127.4 + 100 * (x[i].imag() + noise * gauss(rng))), 0, 255);
+    }
+    return cu8;
+}
+
+// ms after the start of the decoder: in step with the bursts, cell shown, SYSINFO read (-1 = not within the samples)
+struct CheckTimes { int lock = -1, cell = -1, info = -1; TetraDecoder::Cell c; };
+
+static CheckTimes checkTimes(const std::vector<uint8_t>& cu8, double tuneOff) {
+    AudioOut ao;
+    AnalogRx rx(ao);
+    TetraDecoder dec;
+    rx.setInputRate(AnalogRx::kNarrowRate);
+    rx.setOffset(tuneOff);
+    rx.setDemod(Demod::AM, 25000);
+    rx.setSquelch(-200);
+    rx.setIqSink([&](const std::complex<float>* p, size_t n) { dec.feed(p, n); });
+    CheckTimes t;
+    const size_t step = 2 * (size_t)(AnalogRx::kNarrowRate / 10);  // 100 ms
+    for (size_t i = 0; i < cu8.size(); i += step) {
+        rx.onSamples(cu8.data() + i, std::min(step, cu8.size() - i));
+        const int ms = (int)((i + step) / 2 * 1000 / (size_t)AnalogRx::kNarrowRate);
+        const auto st = dec.stats();
+        const auto c = dec.cell();
+        if (t.lock < 0 && (st.locked || st.bursts > 0)) t.lock = ms;
+        if (t.cell < 0 && c.valid) t.cell = ms;
+        if (t.info < 0 && c.valid && c.sysinfo) { t.info = ms; t.c = c; }
+    }
+    return t;
+}
+
+static void searchCheck() {
+    printf("Prüfung eines Trägers in der Spektrumsuche (Decoder auf der gemessenen Mitte; Bursts bis %d ms, Zelle bis %d ms danach, SYSINFO bis %d ms danach):\n",
+           kCheckLockMs, kCheckCellMs, kCheckInfoMs);
+    const double seconds = (kCheckLockMs + kCheckCellMs + kCheckInfoMs + 400) / 1000.0, off = -50000;
+    const CellCfg a{262, 1001, 17, 4711, 3, 3700, 0, 0x8E2};
+    const CellCfg b{232, 5, 42, 300, 4, 1240, 1, 0x4C0};
+    std::mt19937 rng(31);
+    // a carrier of cell c whose samples start `first` slots (and 100 symbols) into its multiframes
+    auto carrierFrom = [&](const CellCfg& c, int first, int spoilEvery = 0) {
+        std::vector<std::complex<double>> sym;
+        carrier(sym, c, first + (int)(seconds * 18000 / 255) + 2, rng, spoilEvery);
+        sym.erase(sym.begin(), sym.begin() + (long)first * 255 + 100);
+        return sym;
+    };
+    struct Case { const char* name; double err; double noise; bool neighbour; bool weak; };
+    const Case cases[] = {
+        {"stark, Mitte genau", 0, 0.01, false, false},
+        {"stark, Mitte +1 kHz daneben", 1000, 0.01, false, false},
+        {"18 dB, Mitte -1 kHz daneben", -1000, 0.0316, false, false},
+        {"Nachbar 25 kHz daneben 6 dB stärker, Linie 9 kHz daneben", 500, 0.02, true, false},
+        {"12 dB, Mitte +600 Hz", 600, 0.063, false, true},
+    };
+    for (const Case& k : cases) {
+        int worstLock = 0, worstCell = 0, worstInfo = 0, ok = 0, runs = 0, locked = 0;
+        bool idOk = true;
+        double snr = 0;
+        // every twelfth slot of the multiframe (72 slots), so the SYNC and BNCH positions come early and late
+        for (int first = 0; first < 72; first += 12, runs++) {
+            std::vector<BandCarrier> cs = {{carrierFrom(a, first), off + k.err, k.neighbour ? 0.06 : 0.12}};
+            if (k.neighbour) {
+                cs.push_back({carrierFrom(b, (first + 30) % 72), off + k.err + 25000, 0.12});
+                cs.push_back({{}, off + k.err + 9000, 0.03});
+            }
+            const CheckTimes t = checkTimes(bandIq(cs, seconds, k.noise, rng, &snr), off);
+            const bool in = t.lock >= 0 && t.lock <= kCheckLockMs && t.cell >= 0 && t.cell - t.lock <= kCheckCellMs && t.info >= 0 && t.info - t.cell <= kCheckInfoMs;
+            ok += in;
+            locked += t.lock >= 0 && t.lock <= kCheckLockMs;
+            idOk &= t.info < 0 || (t.c.mcc == a.mcc && t.c.mnc == a.mnc && t.c.colour == a.cc && t.c.la == a.la);
+            worstLock = std::max(worstLock, t.lock < 0 ? 99999 : t.lock);
+            worstCell = std::max(worstCell, t.cell < 0 ? 99999 : t.cell - std::max(0, t.lock));
+            worstInfo = std::max(worstInfo, t.info < 0 ? 99999 : t.info - std::max(0, t.cell));
+        }
+        CHECK((k.weak ? 2 * ok >= runs : ok >= runs - 1) && idOk,
+              "%s (%.0f dB im Kanal): %d/%d in Tritt, %d/%d mit Zelle und SYSINFO in der Zeit, längstens Bursts %d ms, Zelle %d ms danach, SYSINFO %d ms danach",
+              k.name, snr, locked, runs, ok, runs, worstLock, worstCell, worstInfo);
+    }
+    // bursts without a readable SYNC (every SYNC spoiled): in step, never a cell
+    {
+        int ok = 0, runs = 4, worstLock = 0;
+        for (int r = 0; r < runs; r++) {
+            const CheckTimes t = checkTimes(bandIq({{carrierFrom(a, 17 * r, 1), off, 0.12}}, seconds, 0.01, rng), off);
+            ok += t.lock >= 0 && t.lock <= kCheckLockMs && t.cell < 0;
+            worstLock = std::max(worstLock, t.lock < 0 ? 99999 : t.lock);
+        }
+        CHECK(ok == runs, "Bursts ohne lesbare SYNC: %d/%d in Tritt ohne Zelle, längstens Bursts %d ms", ok, runs, worstLock);
+    }
+    // what is no TETRA carrier: not in step within the check's first part
+    {
+        const double s = kCheckLockMs / 1000.0;
+        const CheckTimes line = checkTimes(bandIq({{{}, off + 300, 0.12}}, s, 0.01, rng), off);
+        const CheckTimes noise = checkTimes(bandIq({}, s, 0.3, rng), off);
+        CHECK(line.lock < 0 && noise.lock < 0, "unmodulierte Linie, Rauschen: nicht in Tritt in %d ms (%d, %d)", kCheckLockMs, line.lock, noise.lock);
+    }
+}
+
 int main() {
     // The transmitter above codes its blocks with the decoder's own encodeBlock(): a mistake there
     // would cancel on both sides. For its CRC there is a value published outside this project:
@@ -486,6 +633,7 @@ int main() {
         auto st = dec.stats();
         CHECK(st.bursts == 0 && lockedPolls == 0 && !dec.cell().valid, "gefiltertes Rauschen, 3 min: %ld Bursts, synchron in %d von %d Abfragen", st.bursts, lockedPolls, polls);
     }
+    searchCheck();
     printf(fails ? "TETRA TEST FAILED (%d)\n" : "tetra: all checks passed\n", fails);
     return fails ? 1 : 0;
 }

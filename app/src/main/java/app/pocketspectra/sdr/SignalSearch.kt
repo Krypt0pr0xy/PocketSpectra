@@ -27,8 +27,9 @@ enum class SignalKind { CANDIDATE, CARRIER, TOO_WIDE }
 
 /**
  * What one search looks for. A signal [minWidthHz]..[maxWidthHz] wide (at -10 dB) is a candidate,
- * narrower a carrier, wider not this mode. Power over [minWidthHz] at least [thresholdDb] above the
- * floor finds a signal (findSignals raises it where the floor is noisier).
+ * narrower a carrier, wider not this mode. Power over [smoothHz] (normally [minWidthHz]) at least
+ * [thresholdDb] above the floor finds a signal (findSignals raises it where the floor is noisier);
+ * a [smoothHz] below the channel width keeps the gap between neighbours in adjacent channels.
  * With a [rasterHz], a centre within [snapHz] of a raster position is named by that position.
  * [removeLines]: narrow lines far above their surroundings are taken out before modulated signals
  * are looked for. Right where such a line is a spur beside or on a digital signal, and for 2FSK
@@ -46,6 +47,7 @@ data class SearchProfile(
     val snapHz: Int = 1_000,
     val removeLines: Boolean = true,
     val burstyDwell: Boolean = false,
+    val smoothHz: Int = minWidthHz,
 ) {
     fun classify(s: FoundSignal): SignalKind = when {
         s.widthHz < minWidthHz -> SignalKind.CARRIER
@@ -90,9 +92,23 @@ data class SearchProfile(
         const val NARROW_MAX_HZ = 18_000
         /** GMSK 8 kbit/s, BT 0.25, h 0.5: about 7 kHz occupied, in 10/12.5 kHz channels. Min: stick. */
         val TETRAPOL = SearchProfile(4_000, NARROW_MAX_HZ, rasterHz = 12_500)
-        /** pi/4-DQPSK 18 ksym/s, root-raised cosine 0.35: 24.3 kHz occupied, 25 kHz channels. Min: stick. */
-        val TETRA = SearchProfile(12_000, 30_000, rasterHz = 25_000)
-        /** Phase 1 C4FM 4800 sym/s, ±1.8 kHz: about 8 kHz; CQPSK about 6 kHz; 12.5 kHz channels. Min: stick. */
+        /**
+         * pi/4-DQPSK 18 ksym/s, root-raised cosine 0.35: 24.3 kHz occupied, about 22 kHz at -10 dB
+         * (base stations on recordings measured 20 to 22.5 kHz), 25 kHz channels. The carriers sit
+         * on a 6.25 kHz grid (a 25 kHz channel and an offset of 0, ±6.25 or +12.5 kHz), which names
+         * them. Min: above a Tetrapol or P25 carrier (under 10 kHz). At least 6 dB over the floor:
+         * the decoder needs about 10 dB, and a check of a carrier without TETRA bursts costs 2.2 s;
+         * on recordings the band edges of a window showed wide humps of 2.5 to 5 dB in some dwells.
+         * Power summed over 4 kHz, not the minimum width: carriers in adjacent channels have only
+         * the root raised cosine's gap of under 1 kHz between them, which 12 kHz would fill, and a
+         * weaker one beside a stronger one would be measured as one signal twice as wide.
+         */
+        val TETRA = SearchProfile(12_000, 30_000, thresholdDb = 6f, rasterHz = 6_250, smoothHz = 4_000)
+        /**
+         * Phase 1 C4FM 4800 sym/s, ±1.8 kHz outer: about 8 kHz at -10 dB; CQPSK about 6 kHz; 6.25
+         * or 12.5 kHz raster (the screen's choice names them). The upper limit as for the other
+         * narrow modes. Min: stick.
+         */
         val P25 = SearchProfile(4_000, NARROW_MAX_HZ, rasterHz = 12_500)
         /** DMR: 4FSK 4800 sym/s, ±1944 Hz, root-raised cosine: about 8.5 kHz in 12.5 kHz channels. Bursty: Capacity Plus beacons (186 ms every 1.92 s), idle repeaters. */
         val DMR = SearchProfile(4_000, NARROW_MAX_HZ, rasterHz = 12_500, burstyDwell = true)
@@ -212,7 +228,7 @@ private const val WIDTH_DB = 10f
  *    signal of its own; for what follows it is replaced by the level around it, so a line on or
  *    beside a modulated signal neither hides it nor splits it. Only with
  *    [SearchProfile.removeLines]; otherwise only lines on the stick's own ([stickLines]).
- * 2. Modulated signals: the power is summed over the profile's minimum width at every bin (a
+ * 2. Modulated signals: the power is summed over the profile's [SearchProfile.smoothHz] at every bin (a
  *    channel measurement at every position, not only on the raster), against the floor (the lower
  *    quartile of that trace, so a busy window does not raise it) and a threshold of [SIGMA_K] times
  *    the floor's spread, at least the profile's
@@ -233,7 +249,7 @@ fun findSignals(mean: FloatArray, max: FloatArray, binHz: Double, profile: Searc
     // hole sits the DC spike, and either would raise the spread and with it the threshold
     val inSpan = (0 until n).filter { usable((it - n / 2) * binHz) }.toIntArray()
     if (inSpan.size < 4 * LINE_AROUND) return emptyList()
-    val w = max(4, (profile.minWidthHz / binHz).roundToInt()) or 1  // odd, at least 5 bins
+    val w = max(4, (profile.smoothHz / binHz).roundToInt()) or 1  // odd, at least 5 bins
     val lin = DoubleArray(n) { 10.0.pow(mean[it] / 10.0) }
     val linMax = DoubleArray(n) { 10.0.pow(max[it] / 10.0) }
 

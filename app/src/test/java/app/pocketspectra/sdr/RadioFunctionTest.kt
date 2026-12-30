@@ -1803,6 +1803,290 @@ class RadioFunctionTest {
         } finally { fake.answers.remove("sampleRate") }
     }
 
+    /**
+     * A TETRA decoder record (jni.cpp tetraPoll): with [cell] a cell with its SYSINFO (made-up
+     * network 901-77, colour code 5, location area 12, main carrier [dlHz]), else none; [locked]
+     * with bursts; offset [errHz].
+     */
+    private fun tetraRecord(cell: Boolean, locked: Boolean, errHz: Long, dlHz: Long = 0): ByteArray {
+        val f = MutableList<Any>(48) { 0 }
+        f[27] = "----"
+        if (cell) { f[0] = 1; f[1] = 901; f[2] = 77; f[3] = 5; f[12] = 1; f[13] = dlHz; f[14] = 12; f[20] = 3; f[21] = 1 }
+        if (locked) { f[23] = 100; f[24] = 1 }
+        f[25] = "$errHz"
+        return f.joinToString("\u001f").toByteArray(Charsets.ISO_8859_1)
+    }
+
+    /**
+     * A P25 decoder record (jni.cpp p25Poll): [control] a control channel whose site is shown
+     * (NAC 293, made-up WACN, system, RFSS 4, site 17), [voice] frames of a voice carrier only
+     * (NAC 2A5), else nothing; offset [errHz].
+     */
+    private fun p25Record(control: Boolean, voice: Boolean, errHz: Long): ByteArray {
+        val on = control || voice
+        return listOf(
+            if (control) 1 else 0, if (control) 0x293 else if (voice) 0x2A5 else -1, if (control) 1 else 0, 0xBEE07, 0x3A1, 0x12, 0x1123, 0x70,
+            if (control) 1 else 0, 4, 17, 0x3A1, 0x12, 0x1123, 0x70, 1, 0, 0, 0, 0, 0L,
+            if (on) 40L else 0L, if (on) 40L else 0L, 0L, 0L, if (voice) 30L else 0L, if (control) 40L else 0L, 0L, 0L,
+            if (control) 120L else 0L, 0L, if (control) 60L else 0L, 0L, 0L, 0L, if (on) 1 else 0, 0, "$errHz",
+        ).joinToString("\u001f").toByteArray(Charsets.ISO_8859_1)
+    }
+
+    /**
+     * The fake engine for a spectrum search over [band]: the stick's centre follows setHwFrequency,
+     * the searches' spectrum of each window comes from the band, and [poll] (the decoder's record)
+     * from what is on the air where the search tuned the receiver. Returns the number of looks so far.
+     */
+    private fun spectrumSearchEngine(band: SyntheticBand, poll: String, record: (Long) -> ByteArray): () -> Int {
+        var centre = 0L
+        var tuned = 0L
+        var looks = 0
+        fake.answers["sampleRate"] = { 1_920_000 }
+        fake.answers["setHwFrequency"] = { a -> centre = a[0] as Long; null }
+        fake.answers["analogTune"] = { a ->
+            tuned = a[0] as Long
+            if (abs(tuned - centre) !in SCAN_HOLE_HZ..scanEdgeHz(1_920_000)) centre = tuned - 300_000
+            centre
+        }
+        fake.answers["searchSpectrumBegin"] = { ++looks }
+        fake.answers["searchSpectrumRead"] = { a ->
+            val (mean, max) = band.searchSpectrum(centre, SearchProfile.SHORT_DWELL_MS, a[0] as Int)
+            mean.copyInto(a[1] as FloatArray)
+            max.copyInto(a[2] as FloatArray)
+            1
+        }
+        fake.answers[poll] = { _ -> record(tuned) }
+        return { looks }
+    }
+
+    private fun removeSpectrumSearchEngine(poll: String) =
+        listOf("sampleRate", "setHwFrequency", "analogTune", "searchSpectrumBegin", "searchSpectrumRead", poll).forEach { fake.answers.remove(it) }
+
+    /** Runs the main looper until [searching] is false (at most a minute). */
+    private fun waitForSearch(searching: () -> Boolean) {
+        val end = System.currentTimeMillis() + 60_000
+        pump(100)
+        while (searching() && System.currentTimeMillis() < end) pump(50)
+        assertEquals("search ended", false, searching())
+    }
+
+    /**
+     * The TETRA spectrum search through Radio, against the fake engine: a main carrier of a cell
+     * and a carrier with bursts but no cell, both on the 6.25 kHz grid but off the 25 kHz steps,
+     * and a line. The whole band is set before the first window and given back; both carriers are
+     * listed once (the cell with what it broadcasts), the line is not; the decoder stays on the
+     * main carrier, and «Gefundene Zellen» has one entry for it.
+     */
+    @Test fun tetraSpectrumSearchListsTheCarriers() {
+        val band = SyntheticBand(seed = 17)
+        val main = 425_212_500L
+        val other = 425_593_750L
+        band.carriers += SyntheticBand.Carrier(main, SyntheticBand.Kind.TETRA, 25.0)
+        band.carriers += SyntheticBand.Carrier(other, SyntheticBand.Kind.TETRA, 16.0)
+        band.carriers += SyntheticBand.Carrier(425_700_000, SyntheticBand.Kind.CW, 25.0)
+        val looks = spectrumSearchEngine(band, "tetraPoll") { tuned ->
+            when {
+                abs(tuned - main) <= 1_500 -> tetraRecord(true, true, main - tuned, main)
+                abs(tuned - other) <= 1_500 -> tetraRecord(false, true, other - tuned)
+                else -> tetraRecord(false, false, 0)
+            }
+        }
+        val timing = Radio.tetraCheckTiming
+        Radio.tetraCheckTiming = TetraCheckTiming(lockMs = 150, cellMs = 300, infoMs = 300, pollMs = 20)
+        try {
+            start(Function.TETRA)
+            Radio.setTetraStepSearch(false)
+            Radio.tetra.clear()
+            fake.clear()
+            Radio.searchTetraChosen(425_000_000, 426_000_000)
+            waitForSearch { Radio.tetraSearching.value }
+            val calls = synchronized(fake.calls) { fake.calls.map { it.name to it.args.firstOrNull() } }
+            val whole = calls.indexOfFirst { it.first == "setTunerFilterWhole" && it.second == true }
+            assert(whole in 0 until calls.indexOfFirst { it.first == "setHwFrequency" }) { "whole band not set before the first window" }
+            assertEquals("whole band given back", false, calls.last { it.first == "setTunerFilterWhole" }.second)
+            assertEquals("every window looked at once", planSearchWindows(425_000_000, 426_000_000, 1_920_000).size, looks())
+            val list = Radio.tetraCarriers.value
+            assertEquals(list.toString(), listOf(main, other), list.map { it.freqHz })
+            assertEquals(listOf(CarrierState.CONTROL, CarrierState.IN_SYNC), list.map { it.state })
+            assertEquals(901, list[0].info?.mcc)
+            assertEquals(12, list[0].info?.la)
+            assertEquals(true, Radio.tetraSearchProgress.value?.done)
+            assertEquals("stays on the main carrier", main, Radio.tetraFreq.value)
+            assertEquals("decoder tuned there", main, calls.last { it.first == "analogTune" }.second)
+            pump(TetraRunner.POLL_MS + 300)
+            assertEquals("one entry for the cell, at the listed frequency", listOf(main), Radio.tetra.seen.value.map { it.tunedHz })
+        } finally {
+            Radio.tetraCheckTiming = timing
+            removeSpectrumSearchEngine("tetraPoll")
+        }
+    }
+
+    /**
+     * The P25 spectrum search through Radio: a control channel and a voice carrier off the raster,
+     * a line. Both listed once, the control channel with its site, the voice carrier with nothing
+     * but that it is one; the decoder stays on the control channel. With only the voice carrier on
+     * the air it goes back to where it was, not onto the voice carrier.
+     */
+    @Test fun p25SpectrumSearchListsTheCarriers() {
+        val band = SyntheticBand(seed = 19)
+        val control = 851_316_300L
+        val voice = 851_612_500L
+        band.carriers += SyntheticBand.Carrier(control, SyntheticBand.Kind.C4FM, 26.0)
+        band.carriers += SyntheticBand.Carrier(voice, SyntheticBand.Kind.C4FM, 15.0)
+        band.carriers += SyntheticBand.Carrier(851_700_000, SyntheticBand.Kind.CW, 25.0)
+        var controlOn = true
+        val looks = spectrumSearchEngine(band, "p25Poll") { tuned ->
+            when {
+                controlOn && abs(tuned - control) <= 1_500 -> p25Record(true, false, control - tuned)
+                abs(tuned - voice) <= 1_500 -> p25Record(false, true, voice - tuned)
+                else -> p25Record(false, false, 0)
+            }
+        }
+        val timing = Radio.p25CheckTiming
+        Radio.p25CheckTiming = P25CheckTiming(lockMs = 150, tsduMs = 300, siteMs = 300, pollMs = 20)
+        try {
+            Radio.setP25Raster(12_500)
+            Radio.setP25Freq(851_000_000)
+            start(Function.P25)
+            Radio.setP25StepSearch(false)
+            Radio.p25.clear()
+            fake.clear()
+            Radio.searchP25Chosen(851_000_000, 852_000_000)
+            waitForSearch { Radio.p25Searching.value }
+            assertEquals("every window looked at once", planSearchWindows(851_000_000, 852_000_000, 1_920_000).size, looks())
+            val list = Radio.p25Carriers.value
+            assertEquals(list.toString(), listOf(control, voice), list.map { it.freqHz })
+            assertEquals(listOf(CarrierState.CONTROL, CarrierState.IN_SYNC), list.map { it.state })
+            assertEquals(0x293, list[0].info?.nac)
+            assertEquals(17, list[0].info?.site)
+            assertEquals("nothing of the voice carrier is kept", null, list[1].info)
+            assertEquals("stays on the control channel", control, Radio.p25Freq.value)
+            pump(P25Runner.POLL_MS + 300)
+            assertEquals("one entry for the site, at the listed frequency", listOf(control), Radio.p25.seen.value.map { it.tunedHz })
+
+            // only the voice carrier on the air: back to where it was
+            controlOn = false
+            band.carriers.removeAt(0)
+            Radio.setP25Freq(851_000_000)
+            Radio.searchP25Chosen(851_000_000, 852_000_000)
+            waitForSearch { Radio.p25Searching.value }
+            assertEquals(listOf(CarrierState.IN_SYNC), Radio.p25Carriers.value.map { it.state })
+            assertEquals("not onto the voice carrier", 851_000_000L, Radio.p25Freq.value)
+        } finally {
+            Radio.p25CheckTiming = timing
+            removeSpectrumSearchEngine("p25Poll")
+            Radio.clearP25Carriers()
+        }
+    }
+
+    /** The step-by-step searches of TETRA and P25 stay reachable: chosen, they tune raster steps and look at no spectrum. */
+    @Test fun tetraAndP25StepSearchStayReachable() {
+        fake.answers["sampleRate"] = { 1_920_000 }
+        try {
+            for ((f, search) in listOf<Pair<Function, () -> Unit>>(
+                Function.TETRA to { Radio.setTetraStepSearch(true); Radio.searchTetraChosen(392_000_000, 393_000_000) },
+                Function.P25 to { Radio.setP25StepSearch(true); Radio.searchP25Chosen(380_000_000, 381_000_000) },
+            )) {
+                start(f)
+                fake.clear()
+                search()
+                pump(300)
+                assert(fake.count("analogTune") > 0) { "$f: no step tuned" }
+                assertEquals("$f looked at the spectrum", 0, fake.count("searchSpectrumBegin"))
+                assertEquals(false, if (f == Function.TETRA) Radio.tetraSearchSpectrum.value else Radio.p25SearchSpectrum.value)
+            }
+        } finally {
+            Radio.setTetraStepSearch(false)
+            Radio.setP25StepSearch(false)
+            Radio.setTetraFreq(392_500_000)
+            Radio.setP25Freq(380_000_000)
+            fake.answers.remove("sampleRate")
+        }
+    }
+
+    /** During playback of a recording the TETRA and P25 spectrum searches go step by step and drop the list of an earlier one. */
+    @Test fun tetraAndP25SearchDuringPlaybackGoStepByStep() {
+        fake.answers["sampleRate"] = { 1_920_000 }
+        try {
+            start(Function.TETRA)
+            set(Radio, "_playback", app.pocketspectra.data.Recording(java.io.File("PS_TETRA_392000000_1920000_392000000_20261215-120000.cu8")))
+            set(Radio, "_tetraCarriers", listOf(FoundCarrier<TetraCell>(392_100_000, 392_100_000, 20f, CarrierState.IN_SYNC)))
+            fake.clear()
+            Radio.searchTetraSpectrum(392_000_000, 393_000_000)
+            pump(300)
+            assertEquals(0, fake.count("searchSpectrumBegin") + fake.count("setHwFrequency"))
+            assert(fake.count("analogTune") > 0) { "TETRA: no step tuned" }
+            assertEquals(false, Radio.tetraSearchSpectrum.value)
+            assertEquals(emptyList<FoundCarrier<TetraCell>>(), Radio.tetraCarriers.value)
+            set(Radio, "_playback", null)
+            start(Function.P25)
+            set(Radio, "_playback", app.pocketspectra.data.Recording(java.io.File("PS_P25_380000000_1920000_380000000_20261215-120000.cu8")))
+            set(Radio, "_p25Carriers", listOf(FoundCarrier<P25Site>(380_100_000, 380_100_000, 20f, CarrierState.IN_SYNC)))
+            fake.clear()
+            Radio.searchP25Spectrum(380_000_000, 381_000_000)
+            pump(300)
+            assertEquals(0, fake.count("searchSpectrumBegin") + fake.count("setHwFrequency"))
+            assert(fake.count("analogTune") > 0) { "P25: no step tuned" }
+            assertEquals(false, Radio.p25SearchSpectrum.value)
+            assertEquals(emptyList<FoundCarrier<P25Site>>(), Radio.p25Carriers.value)
+        } finally {
+            set(Radio, "_playback", null)
+            Radio.setTetraFreq(392_500_000)
+            Radio.setP25Freq(380_000_000)
+            fake.answers.remove("sampleRate")
+        }
+    }
+
+    /** Leaving TETRA or P25 while its spectrum search waits for a window: it neither retunes nor starts its decoder again. */
+    @Test fun tetraAndP25SpectrumSearchStopWithTheFunction() {
+        fake.answers["sampleRate"] = { 1_920_000 }
+        try {
+            for ((f, decoder) in listOf(Function.TETRA to "setTetraDecoder", Function.P25 to "setP25Decoder")) {
+                start(f)
+                if (f == Function.TETRA) Radio.searchTetraSpectrum(392_000_000, 393_000_000) else Radio.searchP25Spectrum(380_000_000, 381_000_000)
+                pump(100)
+                assert(fake.count("searchSpectrumBegin") > 0) { "$f: no window asked for" }
+                start(Function.RADIO)
+                fake.clear()
+                pump(1_000)
+                assertEquals("$f decoder started after leaving $f", 0, startsOf(decoder))
+                assertEquals("retuned by the search after leaving $f", 0, fake.count("setHwFrequency") + fake.count("analogTune"))
+                assertEquals(false, if (f == Function.TETRA) Radio.tetraSearching.value else Radio.p25Searching.value)
+            }
+        } finally { fake.answers.remove("sampleRate") }
+    }
+
+    /** «Stopp» during the TETRA or P25 spectrum search stays on the carrier at the frequency the list names it by. */
+    @Test fun tetraAndP25SearchStopStaysOnTheListedFrequency() {
+        try {
+            start(Function.TETRA)
+            // checked at its measured centre 600 Hz off the 6.25 kHz grid: named by the grid
+            set(Radio, "_tetraFreq", 425_213_100L)
+            set(Radio, "_tetraSearchSpectrum", true)
+            set(Radio, "_tetraSearching", true)
+            set(Radio, "_tetraSearchProgress", CarrierSearchProgress(1, 3, 425_213_100L))
+            Radio.stopTetraSearch()
+            assertEquals(425_212_500L, Radio.tetraFreq.value)
+            assertEquals(false, Radio.tetraSearching.value)
+            start(Function.P25)
+            Radio.setP25Raster(12_500)
+            // after its check: the frequency of its row
+            set(Radio, "_p25Carriers", listOf(FoundCarrier<P25Site>(851_312_500, 851_311_800, 20f, CarrierState.CONTROL)))
+            set(Radio, "_p25Freq", 851_311_800L)
+            set(Radio, "_p25SearchSpectrum", true)
+            set(Radio, "_p25Searching", true)
+            set(Radio, "_p25SearchProgress", CarrierSearchProgress(2, 3))
+            Radio.stopP25Search()
+            assertEquals(851_312_500L, Radio.p25Freq.value)
+            assertEquals(false, Radio.p25Searching.value)
+        } finally {
+            Radio.clearTetraCarriers()
+            Radio.clearP25Carriers()
+            Radio.setTetraFreq(392_500_000)
+            Radio.setP25Freq(380_000_000)
+        }
+    }
+
     /** How often the engine was told to switch [decoder] on (a decoder switched on and off again counts). */
     private fun startsOf(decoder: String) = synchronized(fake.calls) { fake.calls.count { it.name == decoder && it.args[0] == true } }
 
