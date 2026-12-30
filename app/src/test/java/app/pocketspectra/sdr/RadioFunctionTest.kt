@@ -52,6 +52,7 @@ class RadioFunctionTest {
         Function.HDLC4800 to { Radio.startHdlc4800() },
         Function.WMBUS to { Radio.startWmbus() },
         Function.IRIDIUM to { Radio.startIridium() },
+        Function.LORA to { Radio.startLora() },
         // only a HackRF reaches the DECT band: the start takes one
         Function.DECT to { set(Radio, "_device", DeviceState.Connected("HackRF One", listOf(0, 100), hackRf = true)); Radio.startDect() },
     )
@@ -2456,6 +2457,34 @@ class RadioFunctionTest {
         assertEquals(NativeSdr.MODE_IRIDIUM, fake.last("setMode"))
         assertEquals(1_625_500_000L, fake.last("setHwFrequency"))
     }, left = { pollingEnded("iridiumPoll") })
+
+    /**
+     * LoRa: its own engine mode around the band's centre with every setting of the band at once; a
+     * channel added while it runs brings its own setting, another band retunes, the same config does not.
+     */
+    @Test fun loraRunsInItsOwnModeAndKeepsPolling() {
+        val before = Radio.loraConfig.value
+        try {
+            Radio.setLora(app.pocketspectra.mesh.LoraConfig())
+            pollSurvivesAFailingRound(Function.LORA, "loraPoll", running = {
+                assertEquals(NativeSdr.MODE_LORA, fake.last("setMode"))
+                assertEquals(869_200_000L, fake.last("setHwFrequency"))
+                val plan = fake.last("loraConfig") as String
+                assertTrue("Meshtastic LongFast", "869525000,250000,11" in plan.split(";"))
+                assertTrue("MeshCore", "869618000,62500,8" in plan.split(";"))
+                val c = Radio.loraConfig.value
+                val n = fake.count("loraConfig")
+                val key = app.pocketspectra.mesh.Bytes(ByteArray(16))
+                Radio.setLora(c.copy(channels = listOf(app.pocketspectra.mesh.MeshChannel(app.pocketspectra.mesh.MeshNet.MESHTASTIC, "Verein", key))))
+                assertEquals("a key alone changes nothing at the receiver", n, fake.count("loraConfig"))
+                val own = app.pocketspectra.mesh.LoraSetting(868_500_000, 125_000, 9)
+                Radio.setLora(c.copy(channels = listOf(app.pocketspectra.mesh.MeshChannel(app.pocketspectra.mesh.MeshNet.MESHTASTIC, "Verein", key, own))))
+                assertTrue("868500000,125000,9" in (fake.last("loraConfig") as String).split(";"))
+                Radio.setLora(c.copy(window = app.pocketspectra.mesh.LoraWindow.EU433))
+                assertEquals(433_250_000L, fake.last("setHwFrequency"))
+            }, left = { pollingEnded("loraPoll") })
+        } finally { Radio.setLora(before) }
+    }
 
     /**
      * "Fokus": the radio takes the narrow input (240 kS/s) in every mode but WFM, the pager too; the

@@ -289,7 +289,7 @@ private fun StationDetail(s: AprsStation) {
 }
 
 /** Colour by kind: moving (vehicles) orange, weather blue, digipeaters/gateways green, others teal. */
-private fun stationColor(s: AprsStation): Int = when (s.symbol) {
+internal fun stationColor(s: AprsStation): Int = when (s.symbol) {
     '>', '<', 'k', 'u', 'v', 'j', 'R', 'U', 'b', '[', '^', '\'', 'X', 's', 'Y', 'O', 'a', 'f', '!' -> 0xFFF08C00.toInt()
     '_' -> 0xFF4DABF7.toInt()
     '#', '&', 'r', '`' -> 0xFF51CF66.toInt()
@@ -297,7 +297,7 @@ private fun stationColor(s: AprsStation): Int = when (s.symbol) {
 }
 
 /** Stations as dots with call sign, tracks of moving stations. */
-private class AprsOverlay(private val density: Float) : Overlay() {
+internal class AprsOverlay(private val density: Float) : Overlay() {
     var stations: List<AprsStation> = emptyList()
     var tracks: Map<String, List<Pair<Double, Double>>> = emptyMap()
     var selected: String? = null

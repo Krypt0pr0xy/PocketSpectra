@@ -1,0 +1,4 @@
+• New: LoRa – listen to Meshtastic, MeshCore and LoRa-APRS at the same time, the network is recognised automatically
+• Messages of the public channels, devices in a list and on the map, all packets
+• Add your own channels with name and key or by link
+• 868 and 433 MHz, USA or a custom frequency; also in the auto recorder

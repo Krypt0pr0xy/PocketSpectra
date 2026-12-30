@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Anchor
 import androidx.compose.material.icons.filled.CellTower
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Flight
 import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.material.icons.filled.Image
@@ -160,6 +161,7 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
         spectrum = { Hdlc4800Spectrum() },
     ) { Hdlc4800Screen() },
     DigitalMode("WMBUS", { "Wireless M-Bus" }, Icons.Default.Speed, setOf(Function.WMBUS), channelHz = 200_000, zoom = 2f) { WmbusScreen() },
+    DigitalMode("LORA", { "LoRa" }, Icons.Default.Hub, setOf(Function.LORA), channelHz = 250_000, zoom = 2f) { LoraScreen() },
     DigitalMode("IRIDIUM", { "Iridium" }, Icons.Default.SatelliteAlt, setOf(Function.IRIDIUM), channelHz = 41_667) { IridiumScreen() },
     // only with a HackRF One or rad1o (the screen says so otherwise); the ten carriers in place of a spectrum
     DigitalMode("DECT", { tr("DECT-Belegung") }, Icons.Default.Phone, setOf(Function.DECT), spectrum = { DectBandBars() }) { DectScreen() },
