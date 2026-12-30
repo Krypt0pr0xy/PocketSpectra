@@ -7,8 +7,8 @@ import kotlin.math.abs
 import kotlin.math.roundToLong
 
 /*
- * Search for the continuous carriers of a trunked network (Tetrapol first; TETRA and P25 can use
- * the same code with their own profile and check): instead of tuning every raster step and
+ * Search for the continuous carriers of a trunked network (Tetrapol, TETRA and P25, each with its
+ * own profile and decoder check): instead of tuning every raster step and
  * waiting for the decoder, the range is swept in gap-free stick windows ([planSearchWindows]),
  * each looked at once with the searches' spectrum, and every carrier of the profile's width
  * ([findSignals]) is checked once by the decoder at its own centre. The result is a list of all
@@ -48,7 +48,7 @@ data class CarrierSearchProgress(val window: Int, val windows: Int, val checking
 /** The spectrum search needs windows that reach past the DC hole: below this rate a search goes step by step. */
 const val MIN_SEARCH_RATE = 1_000_000
 
-/** Two carriers closer than this are one (Tetrapol channels are 10 or 12.5 kHz apart, findSignals joins runs within 3 kHz). */
+/** Two carriers closer than this are one (Tetrapol channels are 10 or 12.5 kHz apart, P25 6.25 or 12.5, TETRA 25; findSignals joins runs within 3 kHz). */
 const val CARRIER_MERGE_HZ = 3_000L
 
 /** The decoder's frequency error is taken for the listed frequency only up to this (beyond, the check found something else). */
@@ -92,12 +92,14 @@ fun <C> addCarrier(list: List<FoundCarrier<C>>, candidate: CarrierCandidate, che
 
 /**
  * The carrier to stay on after a search: the strongest control channel with its broadcast read,
- * else the strongest control channel, else the strongest carrier in sync; null if none is in sync.
+ * else the strongest control channel, else (with [inSync]) the strongest carrier in sync; null if
+ * there is none. TETRA and P25 leave [inSync] off: there a carrier in sync without a control
+ * channel can be one that carries calls, and the search does not go there by itself.
  */
-fun <C> bestCarrier(list: List<FoundCarrier<C>>): FoundCarrier<C>? =
+fun <C> bestCarrier(list: List<FoundCarrier<C>>, inSync: Boolean = true): FoundCarrier<C>? =
     list.filter { it.state == CarrierState.CONTROL && it.info != null }.maxByOrNull { it.levelDb }
         ?: list.filter { it.state == CarrierState.CONTROL }.maxByOrNull { it.levelDb }
-        ?: list.filter { it.state == CarrierState.IN_SYNC }.maxByOrNull { it.levelDb }
+        ?: list.filter { inSync && it.state == CarrierState.IN_SYNC }.maxByOrNull { it.levelDb }
 
 /**
  * One pass over a range. The [Host] owns the stick and the decoder; this class only decides what

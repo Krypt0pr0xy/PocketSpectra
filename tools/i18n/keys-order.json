@@ -8686,5 +8686,25 @@
 [
 "Funksensoren (433/868 MHz), DMR, dPMR, M17, D-STAR und YSF, Pager, SSTV-Bilder, Wetterfax, RTTY, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25",
 "ui/Onboarding.kt:74"
+],
+[
+"kein P25-Rahmen erkannt",
+"ui/P25Screen.kt:309"
+],
+[
+"P25-Träger, kein Steuerkanal",
+"ui/P25Screen.kt:310"
+],
+[
+"Steuerkanal, Station nicht bestätigt",
+"ui/P25Screen.kt:311"
+],
+[
+"kein TETRA-Signal erkannt",
+"ui/TetraScreen.kt:256"
+],
+[
+"TETRA-Bursts, keine Kennung gelesen",
+"ui/TetraScreen.kt:257"
 ]
 ]

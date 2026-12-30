@@ -80,25 +80,41 @@ class P25Runner(private val scope: CoroutineScope) {
     private var job: Job? = null
     private var freq = 0L
 
-    /** Starts the decoder (fresh state) on [freqHz]. */
-    fun start(freqHz: Long) {
+    /**
+     * Which start a poll belongs to. Cancelling the poll loop does not stop a read already in the
+     * engine: without this, a late record of the carrier before would land after the reset and
+     * could give the next carrier its neighbour's site (the spectrum search checks one carrier
+     * after the other). Changed and compared under [lock] with the state it guards.
+     */
+    private var generation = 0
+    private val lock = Any()
+
+    /** Starts the decoder (fresh state) on [freqHz]; reads its state every [pollMs]. */
+    fun start(freqHz: Long, pollMs: Long = POLL_MS) {
         stop()
-        freq = freqHz
-        _site.value = P25Site()
-        _stats.value = P25Stats()
+        val gen = synchronized(lock) {
+            freq = freqHz
+            _site.value = P25Site()
+            _stats.value = P25Stats()
+            ++generation
+        }
         Engine.setP25Decoder(true)
         job = scope.launch {
             while (isActive) {
-                pollRound("P25") { handle(String(Engine.p25Poll(), Charsets.ISO_8859_1), System.currentTimeMillis()) }
-                delay(400)
+                pollRound("P25") {
+                    val raw = String(Engine.p25Poll(), Charsets.ISO_8859_1)
+                    synchronized(lock) { if (gen == generation) handle(raw, System.currentTimeMillis()) }
+                }
+                delay(pollMs)
             }
         }
     }
 
-    /** Stops polling. */
+    /** Stops polling; a read still running is dropped. */
     fun stop() {
         job?.cancel()
         job = null
+        synchronized(lock) { generation++ }
         if (Engine.loaded) Engine.setP25Decoder(false)
     }
 
@@ -146,9 +162,16 @@ class P25Runner(private val scope: CoroutineScope) {
         _seen.value = if (!s.valid) {
             list
         } else {
-            val idx = list.indexOfFirst { it.nac == s.nac && it.tunedHz == freq }
+            // one entry per NAC and channel: the same NAC tuned up to [CARRIER_MERGE_HZ] away (the
+            // spectrum search checks at the measured centre, then tunes the listed frequency) is the
+            // same entry, at the frequency tuned last; every entry it merges with becomes this one
+            fun same(it: P25Seen) = it.nac == s.nac && kotlin.math.abs(it.tunedHz - freq) <= CARRIER_MERGE_HZ
+            val idx = list.indexOfFirst { same(it) }
             if (idx >= 0) {
-                list.toMutableList().also { it[idx] = it[idx].copy(wacn = s.wacn, sysid = s.sysid, rfss = s.rfss, site = s.site, last = now) }
+                val merged = list[idx].copy(
+                    wacn = s.wacn, sysid = s.sysid, rfss = s.rfss, site = s.site, first = list.filter { same(it) }.minOf { it.first }, last = now, tunedHz = freq,
+                )
+                list.filterIndexed { i, it -> i == idx || !same(it) }.map { if (it === list[idx]) merged else it }
             } else {
                 listOf(P25Seen(s.nac, s.wacn, s.sysid, s.rfss, s.site, freq, now, now)) + list
             }
@@ -158,5 +181,47 @@ class P25Runner(private val scope: CoroutineScope) {
     companion object {
         /** Entries not heard for 30 minutes leave the list. */
         const val KEEP_MS = 30 * 60_000L
+        /** The decoder's state is read this often while it runs on a carrier the user chose. */
+        const val POLL_MS = 400L
+    }
+}
+
+/**
+ * How long the spectrum search gives the decoder on one carrier ([P25Check]), in ms from the
+ * decoder's start (host test `p25`, read every 100 ms):
+ *  - [lockMs] for a frame sync: a control channel sends one every 75 ms, a voice carrier every
+ *    180 ms; measured up to 0.5 s at 12 dB and 1 kHz beside the centre;
+ *  - after it [tsduMs] for trunking data (a TSDU): on a control channel it comes with the first
+ *    sync, a voice or data carrier sends none;
+ *  - after the first TSDU [siteMs] for the site: the decoder shows it when its network or RFSS
+ *    status came twice alike, 2 s on a control channel that sends each broadcast once a second
+ *    (up to 4.1 s at 12 dB, one broadcast missed).
+ * A carrier without P25 frames so costs [lockMs], a voice carrier [lockMs] + [tsduMs] at most, a
+ * control channel about 2 to 4 s.
+ * [pollMs]: how often the decoder's state is read meanwhile.
+ */
+data class P25CheckTiming(val lockMs: Long = 600, val tsduMs: Long = 1_000, val siteMs: Long = 3_500, val pollMs: Long = 100)
+
+/**
+ * The check of one carrier: fed the decoder's state as it comes in ([step]), it decides as soon as
+ * it can. No frame sync within [P25CheckTiming.lockMs]: [CarrierState.NO_SYNC]. Frames, no
+ * trunking data within [P25CheckTiming.tsduMs] of the first: [CarrierState.IN_SYNC] (a voice or
+ * data carrier). A site shown: [CarrierState.CONTROL] with it; trunking data, no site in time:
+ * CONTROL without one.
+ */
+class P25Check(private val t: P25CheckTiming = P25CheckTiming()) {
+    private var lockedAt = -1L
+    private var tsduAt = -1L
+
+    /** The verdict at [elapsedMs] after the decoder's start, or null while it is still open. */
+    fun step(elapsedMs: Long, st: P25Stats, site: P25Site): CarrierCheck<P25Site>? {
+        if (site.valid) return CarrierCheck(CarrierState.CONTROL, site, st.freqErrHz)
+        if (lockedAt < 0 && (st.locked || st.syncs > 0)) lockedAt = elapsedMs
+        if (tsduAt < 0 && st.controlChannel) tsduAt = elapsedMs
+        return when {
+            lockedAt < 0 -> if (elapsedMs >= t.lockMs) CarrierCheck(CarrierState.NO_SYNC) else null
+            tsduAt >= 0 -> if (elapsedMs - tsduAt >= t.siteMs) CarrierCheck(CarrierState.CONTROL, null, st.freqErrHz) else null
+            else -> if (elapsedMs - lockedAt >= t.tsduMs) CarrierCheck(CarrierState.IN_SYNC, null, st.freqErrHz) else null
+        }
     }
 }

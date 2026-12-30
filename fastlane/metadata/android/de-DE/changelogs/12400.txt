@@ -1,0 +1,3 @@
+• TETRA und P25: Die Suche geht über das ganze Spektrum und listet alle gefundenen Stationen
+• Digitaler Sprechfunk: Die Kanalsuche im eigenen Bereich erlaubt breitere Bereiche; begrenzt ist jetzt die Dauer eines Durchlaufs (35 s) statt der Kanalzahl
+• Scanner: Nach „Stopp“ springt die Suche nicht mehr kurz auf einen übersprungenen Kanal
