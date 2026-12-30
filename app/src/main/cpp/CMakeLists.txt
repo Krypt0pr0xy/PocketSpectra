@@ -98,7 +98,7 @@ target_compile_definitions(welle PUBLIC KISSFFT DABLIN_AAC_FAAD2 PRIVATE OPT_GEN
 target_compile_options(welle PRIVATE -w)
 
 # ---------------------------------------------------------------- our engine
-# ---------------------------------------------------------------- mbelib (AMBE+2 speech for DMR/dPMR, ISC)
+# ---------------------------------------------------------------- mbelib (speech for DMR/dPMR/NXDN, D-STAR, System Fusion, ISC)
 add_library(mbe STATIC
     ${TP}/mbelib/ecc.c ${TP}/mbelib/mbelib.c ${TP}/mbelib/ambe3600x2400.c ${TP}/mbelib/ambe3600x2450.c
     ${TP}/mbelib/imbe7200x4400.c ${TP}/mbelib/imbe7100x4400.c)

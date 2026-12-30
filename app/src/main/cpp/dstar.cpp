@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// D-STAR signalling decoder, see dstar.h.
+// D-STAR decoder, see dstar.h.
 #include "dstar.h"
 #include <algorithm>
 #include <cmath>
@@ -116,6 +116,19 @@ bool DstarDecoder::decodeHeader(const float* soft, uint8_t out[41]) {
     return out[39] == (want & 0xFF) && out[40] == (want >> 8);
 }
 
+void DstarDecoder::voiceFrame(const uint8_t bits[72], char frame[4][24]) {
+    for (int s = 0; s < 72; s++) {
+        const int p = 8 * (s / 8) + 7 - s % 8;                   // MMDVMHost's place: octets high bit first
+        const int word = p % 6 / 2, j = (p % 2 ? 12 : 0) + p / 6;  // A, B, C and the bit in it, highest first
+        const int q = 24 * word + j;                             // in A B C one after the other
+        const char b = (char)(bits[s] & 1);
+        if (q < 24) frame[0][23 - q] = b;
+        else if (q < 47) frame[1][22 - (q - 24)] = b;
+        else if (q < 58) frame[2][10 - (q - 47)] = b;
+        else frame[3][13 - (q - 58)] = b;
+    }
+}
+
 bool DstarDecoder::gpsLine(const std::string& line, double* lat, double* lon) {
     if (line.rfind("$$CRC", 0) == 0) {
         // D-PRS: "$$CRC" + 4 hex digits + "," + APRS packet; the CRC covers the packet and its CR
@@ -196,6 +209,8 @@ void DstarDecoder::reset() {
     bestEnd_ = -1;
     bestCorr_ = 0;
     started_ = false;
+    fast_ = false;
+    voiceFirst_ = true;
     call_ = Event();
     pend_.clear();
     step_ = kSps;
@@ -279,6 +294,7 @@ void DstarDecoder::checkSync(int64_t end) {
         textHave_ = 0;
         gps_.clear();
         nmeaHave_ = false;
+        fast_ = false;
         if (frame) {
             state_ = Header;
             soft_.clear();
@@ -342,17 +358,28 @@ void DstarDecoder::takeBit() {
 void DstarDecoder::voiceBit(int bit) {
     endReg_ = (endReg_ << 1 | (uint64_t)bit) & 0xFFFFFFFFFFFFULL;
     if (__builtin_popcountll(endReg_ ^ kEndSync) <= 2) { endCall(); return; }
-    if (fbit_ >= 72) data_ |= (uint32_t)bit << (fbit_ - 72);
+    if (fbit_ < 72) vbits_[fbit_] = (uint8_t)bit;
+    else data_ |= (uint32_t)bit << (fbit_ - 72);
     if (++fbit_ < 96) return;
     fbit_ = 0;
     if (frame_ == 0) {
         syncFrame();
     } else {
         uint8_t b[3] = {(uint8_t)data_, (uint8_t)(data_ >> 8), (uint8_t)(data_ >> 16)};
+        // the first half of a block names its type: fast data makes the voice bits of the block data
+        if (!half_) fast_ = fastData(b[0] ^ kSlowScramble[0]);
         slowData(b);
     }
     data_ = 0;
     frame_ = (frame_ + 1) % 21;
+    // the voice of the frame, once the transmission counts and nothing marks it as data
+    if (sink_ && state_ == Voice && started_ && !fast_ && !(call_.header && (call_.flag[0] & 0x80))) {
+        char f[4][24];
+        memset(f, 0, sizeof f);
+        voiceFrame(vbits_, f);
+        sink_(f, voiceFirst_);
+        voiceFirst_ = false;
+    }
 }
 
 // The data sync is due: its last bit was taken at nextBit_ - step_. It is looked for up to
@@ -482,6 +509,8 @@ void DstarDecoder::emit(Event::Kind k) {
 void DstarDecoder::endCall() {
     if (started_) emit(Event::End);
     started_ = false;
+    fast_ = false;
+    voiceFirst_ = true;
     call_ = Event();
     state_ = Idle;
     bestEnd_ = -1;

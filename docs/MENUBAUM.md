@@ -61,13 +61,13 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Radar
       - Flugdetail (Foto, Route online)
       - Offline-Karten
-    - DMR / dPMR / NXDN48 / NXDN96 / M17
+    - DMR / dPMR / NXDN48 / NXDN96 / D-STAR / YSF / M17
       - Filter
       - Rauschsperre
       - Kanalsuche
         - 70 cm · 2 m · PMR446 · Eigener Bereich
       - Spektrum: Tippen, Ziehen
-      - Gesprächsliste (auch D-STAR, YSF)
+      - Gesprächsliste
     - Pager
       - POCSAG · FLEX
       - Mehrere Kanäle gleichzeitig (Pegel je Kanal)

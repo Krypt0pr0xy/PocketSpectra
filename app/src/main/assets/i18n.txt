@@ -5492,12 +5492,12 @@ es NXDN48 (6,25 kHz) y NXDN96 (12,5 kHz): quién habla con quién, RAN y voz.
 fr NXDN48 (6,25 kHz) et NXDN96 (12,5 kHz) : qui parle à qui, RAN et voix.
 pt NXDN48 (6,25 kHz) e NXDN96 (12,5 kHz): quem fala com quem, RAN e voz.
 zh NXDN48（6.25 kHz）和 NXDN96（12.5 kHz）：谁与谁通话、RAN 和语音。
-@ D-STAR und YSF: zeigt, wer sendet (ohne Sprache).
-en D-STAR and YSF: shows who is transmitting (no voice).
-es D-STAR y YSF: muestra quién transmite (sin voz).
-fr D-STAR et YSF : affiche qui émet (sans voix).
-pt D-STAR e YSF: mostra quem transmite (sem voz).
-zh D-STAR 和 YSF：显示谁在发射（无语音）。
+@ D-STAR und YSF: Rufzeichen, Relais und Sprache.
+en D-STAR and YSF: callsign, repeater and voice.
+es D-STAR y YSF: indicativo, repetidor y voz.
+fr D-STAR et YSF : indicatif, relais et voix.
+pt D-STAR e YSF: indicativo, repetidora e voz.
+zh D-STAR 和 YSF：呼号、中继和语音。
 @ M17: Rufzeichen, Text, Position und Sprache.
 en M17: callsign, text, position and voice.
 es M17: indicativo, texto, posición y voz.
@@ -5540,12 +5540,6 @@ es Canal PMR446
 fr Canal PMR446
 pt Canal PMR446
 zh PMR446 信道
-@ {0}: Rufzeichen, Relais, Text, Position. Keine Sprache, Ton stumm.
-en {0}: callsign, repeater, text, position. No voice, audio muted.
-es {0}: indicativo, repetidor, texto, posición. Sin voz, audio en silencio.
-fr {0} : indicatif, relais, texte, position. Pas de voix, son coupé.
-pt {0}: indicativo, repetidora, texto, posição. Sem voz, áudio mudo.
-zh {0}：呼号、中继、文本、位置。不解码语音，静音。
 @ Kanalsuche: Stick empfängt 1,92 MHz auf einmal
 en Channel scan: the stick receives 1.92 MHz at once
 es Búsqueda de canales: el stick recibe 1,92 MHz a la vez
@@ -7689,12 +7683,12 @@ es FM con RDS, banda aérea, radioaficionados, onda corta, memorias, escáner, C
 fr FM avec RDS, bande aviation, radioamateur, ondes courtes, mémoires, scanner, CTCSS/DCS
 pt FM com RDS, banda aérea, radioamador, ondas curtas, memórias, scanner, CTCSS/DCS
 zh 带 RDS 的调频广播、航空频段、业余无线电、短波、存储、扫描、CTCSS/DCS
-@ Funksensoren (433/868 MHz), DMR, dPMR und M17, D-STAR und YSF ohne Sprache, Pager, SSTV-Bilder, Wetterfax, RTTY, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25
-en Radio sensors (433/868 MHz), DMR, dPMR and M17, D-STAR and YSF without voice, pagers, SSTV images, weather fax, RTTY, weather satellites, ships (AIS), ACARS, APRS, weather balloons, VDL2, FT8, DCF77 and the network displays for TETRA, Tetrapol and P25
-es Sensores de radio (433/868 MHz), DMR, dPMR y M17, D-STAR y YSF sin voz, buscapersonas, imágenes SSTV, radiofax meteorológico, RTTY, satélites meteorológicos, barcos (AIS), ACARS, APRS, globos meteorológicos, VDL2, FT8, DCF77 y las indicaciones de red de TETRA, Tetrapol y P25
-fr Capteurs radio (433/868 MHz), DMR, dPMR et M17, D-STAR et YSF sans la voix, pagers, images SSTV, fax météo, RTTY, satellites météo, navires (AIS), ACARS, APRS, ballons-sondes, VDL2, FT8, DCF77 et les affichages réseau TETRA, Tetrapol et P25
-pt Sensores de rádio (433/868 MHz), DMR, dPMR e M17, D-STAR e YSF sem voz, pagers, imagens SSTV, fax meteorológico, RTTY, satélites meteorológicos, navios (AIS), ACARS, APRS, balões meteorológicos, VDL2, FT8, DCF77 e as exibições de rede TETRA, Tetrapol e P25
-zh 无线传感器（433/868 MHz）、DMR、dPMR 和 M17、D-STAR 和 YSF（无语音）、寻呼、SSTV 图像、气象传真、RTTY、气象卫星、船舶（AIS）、ACARS、APRS、气象气球、VDL2、FT8、DCF77，以及 TETRA、Tetrapol、P25 网络显示
+@ Funksensoren (433/868 MHz), DMR, dPMR, M17, D-STAR und YSF, Pager, SSTV-Bilder, Wetterfax, RTTY, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25
+en Radio sensors (433/868 MHz), DMR, dPMR, M17, D-STAR and YSF, pagers, SSTV images, weather fax, RTTY, weather satellites, ships (AIS), ACARS, APRS, weather balloons, VDL2, FT8, DCF77 and the network displays for TETRA, Tetrapol and P25
+es Sensores de radio (433/868 MHz), DMR, dPMR, M17, D-STAR y YSF, buscapersonas, imágenes SSTV, radiofax meteorológico, RTTY, satélites meteorológicos, barcos (AIS), ACARS, APRS, globos meteorológicos, VDL2, FT8, DCF77 y las indicaciones de red de TETRA, Tetrapol y P25
+fr Capteurs radio (433/868 MHz), DMR, dPMR, M17, D-STAR et YSF, pagers, images SSTV, fax météo, RTTY, satellites météo, navires (AIS), ACARS, APRS, ballons-sondes, VDL2, FT8, DCF77 et les affichages réseau TETRA, Tetrapol et P25
+pt Sensores de rádio (433/868 MHz), DMR, dPMR, M17, D-STAR e YSF, pagers, imagens SSTV, fax meteorológico, RTTY, satélites meteorológicos, navios (AIS), ACARS, APRS, balões meteorológicos, VDL2, FT8, DCF77 e as exibições de rede TETRA, Tetrapol e P25
+zh 无线传感器（433/868 MHz）、DMR、dPMR、M17、D-STAR 和 YSF、寻呼、SSTV 图像、气象传真、RTTY、气象卫星、船舶（AIS）、ACARS、APRS、气象气球、VDL2、FT8、DCF77，以及 TETRA、Tetrapol、P25 网络显示
 @ Digitalradio mit Senderliste, Favoriten und Slideshow
 en Digital radio with station list, favourites and slideshow
 es Radio digital con lista de emisoras, favoritos y diapositivas

@@ -40,7 +40,7 @@ Unten (bzw. auf Tablets und im Querformat links) liegen drei Bereiche, dazu bis 
 | Bereich | Inhalt |
 |---|---|
 | **Analog** | UKW, Flugfunk, Amateurfunk, PMR, Kurzwelle … mit Spektrum, Speicher, Scanner und CTCSS/DCS |
-| **Digital** | Übersicht aller Decoder nach Frequenz; nach der Auswahl oben Frequenz und Spektrum, darunter der Bereich mit seinen Decodern: Sensoren (Funksensoren und Signalanalyse), DAB+ (Digitalradio), ADS-B (Flugzeuge auf der Karte), DMR / dPMR / NXDN / M17 mit D-STAR und YSF (Anzeige, wer sendet, ohne Sprache), Pager, SSTV-Bilder, Wetterfax, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25 |
+| **Digital** | Übersicht aller Decoder nach Frequenz; nach der Auswahl oben Frequenz und Spektrum, darunter der Bereich mit seinen Decodern: Sensoren (Funksensoren und Signalanalyse), DAB+ (Digitalradio), ADS-B (Flugzeuge auf der Karte), DMR / dPMR / NXDN / M17 mit D-STAR und YSF (Sprache und wer sendet), Pager, SSTV-Bilder, Wetterfax, RTTY-Text, Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25 |
 | **Favoriten** | Der Stern neben der Frequenz (Digital, bei zugeklapptem Spektrum rechts in der Leiste) oder an einem Band der Schnellwahl (Analog) legt den Decoder bzw. das Band als eigenen Bereich unten ab (zusammen höchstens drei); nochmal tippen nimmt ihn weg. Der Stern bedeutet immer „unten anzeigen“; Speicherkanäle haben ein Lesezeichen |
 | **Extras** | Bandplan, Antennenrechner, Aufnahmen, Schnellwahl, Auto-Recorder, DX-Cluster und eine kurze Anleitung; Bandplan, Antennen und Anleitung auch ohne Stick |
 
@@ -52,7 +52,7 @@ Unter jedem Spektrum liegt ein **Griff**: Ziehen macht das Spektrum größer ode
 
 ## 2. Analog und DMR / dPMR / M17
 
-**Analog** ist der Empfänger für alle Bänder. **DMR / dPMR / M17** (digitaler Sprechfunk; dort auch D-STAR und YSF, bei denen die App anzeigt, wer sendet) liegt unter **Digital** im Bereich „VHF und UHF“. Über jedem Decoder stehen seine Frequenz (antippen zum Eingeben, wo sie frei wählbar ist; sonst „fest“) und das Spektrum.
+**Analog** ist der Empfänger für alle Bänder. **DMR / dPMR / M17** (digitaler Sprechfunk; dort auch NXDN, D-STAR und YSF) liegt unter **Digital** im Bereich „VHF und UHF“. Über jedem Decoder stehen seine Frequenz (antippen zum Eingeben, wo sie frei wählbar ist; sonst „fest“) und das Spektrum.
 
 ### Analog
 
@@ -142,12 +142,12 @@ Als vierte Wahl neben den Rastern sucht **Frei** ohne Kanalraster: Die Suche sch
 
 Die Sprache wird ab 1.7 mit 120 ms Puffer, gleichmäßiger Lautstärkeregelung und sauberem Filter ausgegeben (vorher klang sie rau und abgehackt).
 
-**D-STAR und YSF (System Fusion, C4FM)** sind die beiden anderen digitalen Systeme der Funkamateure. Bei ihnen zeigt die App, **wer sendet – die Sprache wird nicht dekodiert, der Ton bleibt stumm.** Die Sprache dieser beiden Systeme dekodiert die App nicht; Rufzeichen, Text und Position sind offene Protokolldaten und brauchen keinen Sprachcodec. Betriebsart D-STAR oder YSF wählen, Frequenz des Relais oder der Direktfrequenz eintippen, Empfang starten:
+**D-STAR und YSF (System Fusion, C4FM)** sind die beiden anderen digitalen Systeme der Funkamateure. Die App zeigt, wer sendet, und die Sprache kommt aus dem Lautsprecher wie bei DMR (mbelib: AMBE bei D-STAR; bei YSF AMBE+2 in den V/D-Betriebsarten, „DN“, und IMBE bei Voice FR, „VW“). Betriebsart D-STAR oder YSF wählen, Frequenz des Relais oder der Direktfrequenz eintippen, Empfang starten:
 
-- **D-STAR:** Rufzeichen der Station mit ihrem Zusatz (z. B. `DL1ABC/ID51`), Ziel (`CQCQCQ` für einen allgemeinen Anruf oder ein Rufzeichen), die beiden Relaisfelder RPT1 und RPT2, dazu der Text (20 Zeichen) und die Position, wenn die Station sie mitsendet (GPS-Daten als NMEA oder D-PRS). Schaltest du mitten in einer Sendung ein, erscheint das Gespräch nach knapp einer Sekunde zuerst ohne Rufzeichen; sie kommen nach, sobald die Station ihren Kopf in den Begleitdaten wiederholt.
-- **YSF:** Quelle, Ziel (`ALL` bei einem Gruppenruf), Downlink und Uplink (das Relais), die Art der Sendung (V/D 1, V/D 2, Voice FR, Data FR) und die DG-ID, wenn eine gesetzt ist. In den V/D-Betriebsarten stehen die Rufzeichen auch mitten in der Sendung nach weniger als einer Sekunde da; bei Voice FR („VW“) nur am Anfang und am Ende der Sendung. Die Position, die Yaesu-Geräte mitsenden können, wird nicht gelesen: Ihr Format ist nicht veröffentlicht.
+- **D-STAR:** Rufzeichen der Station mit ihrem Zusatz (z. B. `DL1ABC/ID51`), Ziel (`CQCQCQ` für einen allgemeinen Anruf oder ein Rufzeichen), die beiden Relaisfelder RPT1 und RPT2, dazu der Text (20 Zeichen) und die Position, wenn die Station sie mitsendet (GPS-Daten als NMEA oder D-PRS). Schaltest du mitten in einer Sendung ein, erscheint das Gespräch nach knapp einer Sekunde zuerst ohne Rufzeichen, mit der Sprache; die Rufzeichen kommen nach, sobald die Station ihren Kopf in den Begleitdaten wiederholt. Überträgt ein Gerät Daten statt Sprache (Fast Data) oder meldet der Kopf eine Datensendung, bleibt der Ton stumm.
+- **YSF:** Quelle, Ziel (`ALL` bei einem Gruppenruf), Downlink und Uplink (das Relais), die Art der Sendung (V/D 1, V/D 2, Voice FR, Data FR) und die DG-ID, wenn eine gesetzt ist. In den V/D-Betriebsarten stehen die Rufzeichen auch mitten in der Sendung nach weniger als einer Sekunde da; bei Voice FR („VW“) nur am Anfang und am Ende der Sendung. Die Sprache beginnt mitten in einer Sendung mit dem nächsten ganzen Rahmen (0,1 s); Data FR (Bilder, Dateien) hat keine. Die Position, die Yaesu-Geräte mitsenden können, wird nicht gelesen: Ihr Format ist nicht veröffentlicht.
 
-Angezeigt wird nur, was seine Prüfsumme bestanden hat; der D-STAR-Text hat im Protokoll keine und kann bei schwachem Empfang falsche Zeichen enthalten. Der Filter steht für D-STAR auf 8 kHz und für YSF auf 12,5 kHz (Auto). Die Kanalsuche bietet für beide die Amateurfunk-Bereiche 70 cm und 2 m sowie ±500 kHz um die Frequenz und hält nur bei Signalen der gewählten Betriebsart. Statt der Rauschsperre steht bei diesen beiden Betriebsarten der Hinweis, dass die Sprache nicht dekodiert wird.
+Angezeigt wird nur, was seine Prüfsumme bestanden hat; der D-STAR-Text hat im Protokoll keine und kann bei schwachem Empfang falsche Zeichen enthalten. Gespielt wird bei YSF nur die Sprache von Rahmen, deren Kopfteil (FICH) seine Prüfsumme bestanden hat, bei D-STAR erst, wenn die Sendung erkannt ist (Kopf mit richtiger Prüfsumme oder zwei Synchronworte). Der Filter steht für D-STAR auf 8 kHz und für YSF auf 12,5 kHz (Auto). Die Kanalsuche bietet für beide die Amateurfunk-Bereiche 70 cm und 2 m sowie ±500 kHz um die Frequenz und hält nur bei Signalen der gewählten Betriebsart. Die Rauschsperre stummt schwache Sendungen wie bei DMR.
 
 ## 3. DAB+
 
