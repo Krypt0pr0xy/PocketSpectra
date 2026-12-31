@@ -2588,7 +2588,7 @@ class RadioFunctionTest {
         try {
             set(Radio, "_device", DeviceState.Connected("HackRF One", listOf(0, 100), hackRf = true))
             Radio.setDvbt2(Dvbt2Settings(DvbtSettings.channelHz(36)))
-            start(Function.DVBT2)
+            Radio.startDvbt2(); idle()
             assertEquals(NativeSdr.MODE_DVBT2, fake.last("setMode"))
             assertEquals(594_000_000L, fake.last("setHwFrequency"))
             assertEquals(listOf(10_000_000, 8_000_000, 0, -1), fake.calls.last { it.name == "dvbt2Config" }.args.toList())
