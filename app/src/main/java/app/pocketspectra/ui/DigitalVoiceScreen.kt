@@ -61,7 +61,7 @@ import java.util.Locale
  * DMR, dPMR and NXDN: digital radio voice (amateur repeaters, professional users, digital PMR446).
  * Who talks (talk group / target, radio ID, time slot, colour code), call log, speech through the
  * phone speaker. Encrypted calls stay silent. D-STAR and System Fusion (YSF), the other two
- * amateur systems: who transmits (callsigns, repeaters, text, position); their voice is not decoded.
+ * amateur systems: who transmits (callsigns, repeaters, text, position) and the speech through mbelib.
  * M17, the open amateur mode: callsigns, text, position, speech with Codec 2.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -92,7 +92,7 @@ fun DigitalVoiceScreen() {
                 title = tr("DMR / dPMR / M17"),
                 description = tr("Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,0–446,2 MHz). Verschlüsseltes bleibt stumm.") +
                     " " + tr("NXDN48 (6,25 kHz) und NXDN96 (12,5 kHz): wer mit wem spricht, RAN und Sprache.") +
-                    " " + tr("D-STAR und YSF: zeigt, wer sendet (ohne Sprache).") +
+                    " " + tr("D-STAR und YSF: Rufzeichen, Relais und Sprache.") +
                     " " + tr("M17: Rufzeichen, Text, Position und Sprache."),
                 running = active,
                 startLabel = tr("Empfang starten"),
@@ -139,14 +139,7 @@ fun DigitalVoiceScreen() {
                     }
                 }
             }
-            if (mode.speech) {
-                VoiceSquelch(active, scan.running)
-            } else {
-                Text(
-                    tr("{0}: Rufzeichen, Relais, Text, Position. Keine Sprache, Ton stumm.", mode.label),
-                    color = Warn, fontSize = Type.Hint, modifier = Modifier.padding(top = 8.dp),
-                )
-            }
+            VoiceSquelch(active, scan.running)
         }
         item {
             if (!LocalDigitalFrame.current) VoiceSpectrum()
@@ -383,7 +376,7 @@ internal fun CallCard(c: VoiceCall, highlight: Boolean) {
                     "${c.seconds} s",
                     c.mode.label,
                     c.info.ifEmpty { null },
-                    if (!c.mode.speech || (c.mode.nxdnBaud > 0 && c.info == "EFR")) tr("ohne Sprache") else null,
+                    if (!c.mode.speech || (c.mode.nxdnBaud > 0 && c.info == "EFR") || (c.mode == VoiceMode.YSF && c.info.startsWith("Data FR"))) tr("ohne Sprache") else null,
                     if (c.mode == VoiceMode.DMR && c.slot > 0) tr("Zeitschlitz {0}", c.slot) else null,
                     if (c.colorCode < 0) null else if (c.mode.nxdnBaud > 0) "RAN ${c.colorCode}" else tr("Farbcode {0}", c.colorCode),
                 ).plus(m17Details(c)).joinToString(" · "),

@@ -2252,7 +2252,9 @@ class RadioFunctionTest {
     @Test fun focusFollowsWhatPlays() {
         Radio.setVoiceMode(VoiceMode.DSTAR)
         start(Function.DIGIVOICE)
-        assertEquals("D-STAR is silent", false, holdsFocus())
+        assertEquals("D-STAR speaks", true, holdsFocus())
+        Radio.setVoiceMode(VoiceMode.YSF)
+        assertEquals("YSF speaks", true, holdsFocus())
         Radio.setVoiceMode(VoiceMode.DMR)
         assertEquals("DMR speaks", true, holdsFocus())
         Radio.stop(); idle()
@@ -2306,8 +2308,10 @@ class RadioFunctionTest {
         Radio.setVoiceMode(VoiceMode.DMR)
         start(Function.DIGIVOICE)
         assertEquals(true, Radio.playsSound.value)
-        Radio.setVoiceMode(VoiceMode.DSTAR)
-        assertEquals(false, Radio.playsSound.value)
+        for (m in VoiceMode.entries) {  // every mode speaks, D-STAR and YSF too
+            Radio.setVoiceMode(m)
+            assertEquals(m.label, true, Radio.playsSound.value)
+        }
         Radio.setVoiceMode(VoiceMode.DMR)
         Radio.stop(); idle()
         assertEquals(false, Radio.playsSound.value)

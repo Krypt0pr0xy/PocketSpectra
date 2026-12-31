@@ -3,7 +3,9 @@
 // tables, the header with all fields, slow data (text, header for late entry, GPS lines), the
 // end of a transmission, frequency offset, both polarities, clock error, noise (table), bit
 // errors in the header (never a wrong callsign), noise alone, and that DMR and dPMR signals do
-// not start it and its signal does not start their decoders.
+// not start it and its signal does not start their decoders. The voice: every frame's 72 bits reach
+// the codec callback in mbelib's frame as dsd-fme lays them out, with the header and on late entry;
+// fast data and a header marked as data hand over nothing.
 // Usage: dstar_test [DMR recordings]     (.wav / .f32 written by tests/dmr/dmr_test --samples <dir>)
 //        dstar_test --filters [Hz [n]]   header success by channel filter width and noise
 //        dstar_test --noise <minutes>    syncs and events in noise alone
@@ -32,16 +34,50 @@ static Heard hear(const std::vector<uint8_t>& cu8, int bw = kBw, bool others = f
     return h;
 }
 
-// A whole transmission as bits: [bit sync, frame sync, header,] superframes with slow data, [end]
+// A whole transmission as bits: [bit sync, frame sync, header,] superframes with slow data, [end];
+// the voice bits of its frames into *voice
 static std::vector<uint8_t> transmission(const std::vector<uint8_t>& hdr, const std::vector<uint8_t>& blocks, int superframes, bool withHeader = true,
-                                         bool withEnd = true) {
+                                         bool withEnd = true, std::vector<std::array<uint8_t, 72>>* voice = nullptr) {
     DstarTx tx;
     tx.rng.seed(rng());
     if (withHeader) { tx.bitSync(); tx.frameSync(); tx.sendHeader(hdr); }
     size_t at = 0;
     tx.superframes(superframes, blocks, &at);
     if (withEnd) tx.end();
+    if (voice) *voice = tx.voice;
     return tx.bits;
+}
+
+// dsd-fme / dsd dstar_const.h: voice bit i as sent goes to mbelib's ambe_fr[dW[i]][dX[i]]
+static const int kDW[72] = {0, 0, 3, 2, 1, 1, 0, 0, 1, 1, 0, 0, 3, 2, 1, 1, 3, 2, 1, 1, 0, 0, 3, 2, 0, 0, 3, 2, 1, 1, 0, 0, 1, 1, 0, 0,
+                            3, 2, 1, 1, 3, 2, 1, 1, 0, 0, 3, 2, 0, 0, 3, 2, 1, 1, 0, 0, 1, 1, 0, 0, 3, 2, 1, 1, 3, 3, 2, 1, 0, 0, 3, 3};
+static const int kDX[72] = {10, 22, 11, 9, 10, 22, 11, 23, 8, 20, 9, 21, 10, 8, 9, 21, 8, 6, 7, 19, 8, 20, 9, 7, 6, 18, 7, 5, 6, 18, 7, 19, 4, 16, 5, 17,
+                            6, 4, 5, 17, 4, 2, 3, 15, 4, 16, 5, 3, 2, 14, 3, 1, 2, 14, 3, 15, 0, 12, 1, 13, 2, 0, 1, 13, 0, 12, 10, 11, 0, 12, 1, 13};
+using Frame = std::array<char, 96>;
+static Frame refFrame(const std::array<uint8_t, 72>& v) {
+    Frame f{};
+    for (int i = 0; i < 72; i++) f[(size_t)(24 * kDW[i] + kDX[i])] = (char)v[(size_t)i];
+    return f;
+}
+struct Spoken { std::vector<Frame> frames; int firsts = 0; bool firstAtStart = false; };
+// the frames the decoder hands to the codec for a signal
+static Spoken speak(const std::vector<uint8_t>& cu8) {
+    DstarDecoder dec;
+    Spoken out;
+    dec.setVoiceSink([&](const char f[4][24], bool first) {
+        Frame x;
+        memcpy(x.data(), f, 96);
+        if (first) { out.firsts++; out.firstAtStart = out.frames.empty(); }
+        out.frames.push_back(x);
+    });
+    receive(cu8, kBw, [&](const float* x, size_t n) { dec.feed(x, n); }, [&] { dec.poll(); });
+    return out;
+}
+// the frames handed over are sent[from..] (each as dsd-fme lays it out), in order, nothing else
+static bool sameFrames(const Spoken& s, const std::vector<std::array<uint8_t, 72>>& sent, size_t from) {
+    if (from + s.frames.size() > sent.size()) return false;
+    for (size_t i = 0; i < s.frames.size(); i++) if (s.frames[i] != refFrame(sent[from + i])) return false;
+    return true;
 }
 
 static std::string nmea(const std::string& body) {
@@ -274,6 +310,48 @@ int main(int argc, char** argv) {
         bool none = !h.ev.empty();
         for (auto& e : h.ev) none = none && !e.header;
         CHECK(none, "Kopf im Slow Data mit falschem CRC: Gespräch ohne Rufzeichen");
+    }
+    // ---- the voice: known bits in, the same bits out to the codec callback
+    {
+        bool ok = true;
+        for (int i = 0; i < 72; i++) {  // one bit at a time: it lands where dsd-fme puts it and nowhere else
+            std::array<uint8_t, 72> one{};
+            one[(size_t)i] = 1;
+            char f[4][24];
+            memset(f, 0, sizeof f);
+            DstarDecoder::voiceFrame(one.data(), f);
+            Frame got;
+            memcpy(got.data(), f, 96);
+            ok = ok && got == refFrame(one);
+        }
+        CHECK(ok, "Sprachrahmen: jedes der 72 Bits an seinem Platz in mbelibs Rahmen wie dsd-fme dW/dX (und wie MMDVMHost AMBEFEC: A, B, C abwechselnd)");
+        std::vector<std::array<uint8_t, 72>> sent;
+        Spoken s = speak(fmIq(gmsk(transmission(kHdr, blocks, 4, true, true, &sent), kFs), 0, 0.02f, rng));
+        CHECK(s.frames.size() == 84 && sent.size() == 84 && sameFrames(s, sent, 0) && s.firsts == 1 && s.firstAtStart,
+              "Sprache mit Kopf: %zu von 84 Rahmen an den Codec, Bit für Bit wie gesendet, der erste als Beginn markiert", s.frames.size());
+        s = speak(fmIq(gmsk(transmission(kHdr, blocks, 4, false, true, &sent), kFs), 0, 0.02f, rng));
+        CHECK(s.frames.size() == 63 && sameFrames(s, sent, 21) && s.firsts == 1 && s.firstAtStart,
+              "Sprache bei Späteinstieg: ab dem zweiten Daten-Sync, %zu von 63 Rahmen Bit für Bit wie gesendet", s.frames.size());
+        // fast data (Icom): blocks of type 0x80-0x9C make the voice bits of their frames data
+        std::vector<uint8_t> fast(60, 0x66);
+        for (int b = 0; b < 10; b++) {
+            fast.push_back((uint8_t)(0x85));
+            for (int i = 0; i < 5; i++) fast.push_back((uint8_t)(0x30 + b + i));
+        }
+        s = speak(fmIq(gmsk(transmission(kHdr, fast, 3, true, true, &sent), kFs), 0, 0.02f, rng));
+        bool fastOk = s.frames.size() == 42 && sent.size() == 63;
+        for (size_t i = 0; fastOk && i < 22; i++) fastOk = s.frames[i] == refFrame(sent[i]);           // superframe 1 and the sync frame of 2
+        for (size_t i = 22; fastOk && i < 42; i++) fastOk = s.frames[i] == refFrame(sent[i + 21]);     // superframe 3 after its sync frame
+        CHECK(fastOk && DstarDecoder::fastData(0x80) && DstarDecoder::fastData(0x9C) && !DstarDecoder::fastData(0x9D) && !DstarDecoder::fastData(0x66),
+              "Fast Data (Blocktyp 0x80-0x9C): die Rahmen dieser Blöcke gehen nicht an den Codec (%zu von 63 Rahmen gespielt, 42 erwartet)", s.frames.size());
+        // a header marked as data (flag 1, bit 7)
+        s = speak(fmIq(gmsk(transmission(DstarTx::header("DB0XYZ G", "DB0XYZ B", "CQCQCQ  ", "N0CALL  ", "ID51", 0xC0), {}, 2), kFs), 0, 0.02f, rng));
+        CHECK(s.frames.empty(), "Kopf als Daten markiert (Flag 1 Bit 7): %zu Rahmen an den Codec", s.frames.size());
+        // noise alone and a header whose CRC fails before one data sync: nothing
+        std::vector<uint8_t> t = transmission(kHdr, {}, 1, true, true, &sent);
+        for (size_t i = 64 + 15 + 100; i < 64 + 15 + 400; i++) t[i] ^= (uint8_t)(i % 2);  // the header destroyed
+        s = speak(fmIq(gmsk(t, kFs), 0, 0.02f, rng));
+        CHECK(s.frames.empty(), "Kopf mit falschem CRC und nur ein Daten-Sync: %zu Rahmen an den Codec", s.frames.size());
     }
     // the transmitter just stops (no end pattern): the call ends when two data syncs are missing
     {

@@ -439,7 +439,8 @@ mbe_decodeImbe4400Parms (char *imbe_d, mbe_parms * cur_mp, mbe_parms * prev_mp)
       fprintf (stderr,"deltal: %e ", deltal[l]);
 #endif
       // eq 77
-      Sum77 = Sum77 + ((((float) 1 - deltal[l]) * prev_mp->log2Ml[intkl[l]]) + (deltal[l] * prev_mp->log2Ml[intkl[l] + 1]));
+      // Pocket Spectra: index 57 is past log2Ml[57] (its weight deltal is 0 there, or a rounding error), not read
+      Sum77 = Sum77 + ((((float) 1 - deltal[l]) * prev_mp->log2Ml[intkl[l]]) + (intkl[l] < 56 ? deltal[l] * prev_mp->log2Ml[intkl[l] + 1] : 0));
     }
   Sum77 = ((rho / (float) cur_mp->L) * Sum77);
 
@@ -451,7 +452,7 @@ mbe_decodeImbe4400Parms (char *imbe_d, mbe_parms * cur_mp, mbe_parms * prev_mp)
   for (l = 1; l <= cur_mp->L; l++)
     {
       c1 = (rho * ((float) 1 - deltal[l]) * prev_mp->log2Ml[intkl[l]]);
-      c2 = (rho * deltal[l] * prev_mp->log2Ml[intkl[l] + 1]);
+      c2 = intkl[l] < 56 ? (rho * deltal[l] * prev_mp->log2Ml[intkl[l] + 1]) : 0;  // Pocket Spectra: see Sum77
       cur_mp->log2Ml[l] = Tl[l] + c1 + c2 - Sum77;
       cur_mp->Ml[l] = powf (2, cur_mp->log2Ml[l]);
 #ifdef IMBE_DEBUG

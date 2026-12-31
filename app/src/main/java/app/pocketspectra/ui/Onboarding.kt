@@ -71,7 +71,7 @@ fun OnboardingDialog(onDone: () -> Unit) {
             LanguagePicker()
             Para(tr("Pocket Spectra macht dein Gerät mit einem RTL-SDR-Stick zum Funkempfänger:"))
             Bullet(tr("Analog"), tr("UKW mit RDS, Flugfunk, Amateurfunk, Kurzwelle, Speicher, Scanner, CTCSS/DCS"))
-            Bullet(tr("Digital"), tr("Funksensoren (433/868 MHz), DMR, dPMR und M17, D-STAR und YSF ohne Sprache, Pager, SSTV-Bilder, Wetterfax, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25"))
+            Bullet(tr("Digital"), tr("Funksensoren (433/868 MHz), DMR, dPMR, M17, D-STAR und YSF, Pager, SSTV-Bilder, Wetterfax, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25"))
             Bullet("DAB+", tr("Digitalradio mit Senderliste, Favoriten und Slideshow"))
             Bullet("ADS-B", tr("Flugzeuge auf der Karte mit Foto und Route"))
             Bullet(tr("Extras"), tr("Bandplan und Antennenrechner – auch ohne Stick"))

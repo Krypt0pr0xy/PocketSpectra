@@ -2,12 +2,14 @@
 // and payload with real data channels (whitening, CRC, code, interleaver) between random voice
 // dibits; header, V/D mode 1, V/D mode 2, Voice FR and terminator frames; C4FM as 4FSK through a
 // root raised cosine filter (roll-off 0.2) at +-900 / +-2700 Hz. Written from the layout
-// verified for ysf.h with its own coder; the whitening sequence is the published table.
+// verified for ysf.h with its own coder; the whitening sequence is the published table. The voice
+// channels are random unless voiceOf gives their dibits (the test's own voice coder).
 #pragma once
 #include "ysf.h"
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <random>
 #include <string>
 #include <vector>
@@ -15,6 +17,8 @@
 struct YsfTx {
     std::vector<int> sym;  // dibits in the order sent
     std::mt19937 rng{5};
+    // the dibits of the voice channel of block `block` (0..4) of a frame of data type dt; empty: random
+    std::function<std::vector<int>(int dt, int fn, int ft, int block)> voiceOf;
 
     static void bitsOf(std::vector<uint8_t>& out, uint32_t v, int n) { for (int i = n - 1; i >= 0; i--) out.push_back((v >> i) & 1); }
     // bits + 4 tail zeros -> rate 1/2, constraint length 5 -> dibits, interleaved in rows of 20
@@ -67,16 +71,19 @@ struct YsfTx {
         return d;
     }
 
-    // one frame: sync, FICH, payload of 5 x 72 dibits (random where no data channel is)
-    void frame(const std::vector<int>& fichDibits, const std::vector<int>& dch1, int per1, const std::vector<int>& dch2 = {}, int per2 = 0) {
+    // one frame: sync, FICH, payload of 5 x 72 dibits (the voice channel where no data channel is)
+    void frame(const std::vector<int>& fichDibits, const std::vector<int>& dch1, int per1, const std::vector<int>& dch2 = {}, int per2 = 0,
+               int dt = -1, int fn = 0, int ft = 0) {
         static const uint8_t sync[5] = {0xD4, 0x71, 0xC9, 0x63, 0x4D};
         for (uint8_t b : sync) for (int i = 6; i >= 0; i -= 2) sym.push_back((b >> i) & 3);
         sym.insert(sym.end(), fichDibits.begin(), fichDibits.end());
         for (int b = 0; b < 5; b++) {
+            const std::vector<int> v = dt >= 0 && voiceOf ? voiceOf(dt, fn, ft, b) : std::vector<int>();
             for (int i = 0; i < 72; i++) {
+                const int k = i - per1 - per2;
                 if (i < per1) sym.push_back(dch1[(size_t)(per1 * b + i)]);
                 else if (i < per1 + per2) sym.push_back(dch2[(size_t)(per2 * b + i - per1)]);
-                else sym.push_back((int)(rng() & 3));
+                else sym.push_back(k < (int)v.size() ? v[(size_t)k] : (int)(rng() & 3));
             }
         }
     }
@@ -89,21 +96,25 @@ struct YsfTx {
     // V/D mode 1 frame fn (0..7): 20 octets of data channel
     void vd1(const Call& c, int fn) {
         std::vector<uint8_t> d = fn == 0 ? two(c.dst, c.src) : fn == 1 ? two(c.down, c.up) : fn == 2 ? two(c.rem12, c.rem34) : std::vector<uint8_t>(20, (uint8_t)(0x20 + fn));
-        frame(fich(1, c.cm, fn, 7, 0, c.dev, c.sq), dch(d.data(), 20), 36);
+        frame(fich(1, c.cm, fn, 7, 0, c.dev, c.sq), dch(d.data(), 20), 36, {}, 0, 0, fn, 7);
     }
     // V/D mode 2 frame fn (0..7): 10 octets of data channel
     void vd2(const Call& c, int fn) {
         const std::string* f[6] = {&c.dst, &c.src, &c.down, &c.up, &c.rem12, &c.rem34};
         std::vector<uint8_t> d = fn < 6 ? two(*f[fn], "") : std::vector<uint8_t>(20, (uint8_t)(0x20 + fn));
-        frame(fich(1, c.cm, fn, 7, 2, c.dev, c.sq), dch(d.data(), 10), 20);
+        frame(fich(1, c.cm, fn, 7, 2, c.dev, c.sq), dch(d.data(), 10), 20, {}, 0, 2, fn, 7);
     }
-    // Voice FR frame: no data channel
-    void voiceFr(const Call& c, int fn) { frame(fich(1, c.cm, fn, 7, 3, c.dev, c.sq), {}, 0); }
-    // a whole transmission in V/D mode 1 or 2 (dt 0 / 2) or Voice FR (dt 3)
+    // Voice FR frame: no data channel (the frame after the header with FN 0 and FT 1 has a third
+    // callsign block in blocks 0-2: voiceOf leaves them random)
+    void voiceFr(const Call& c, int fn, int ft = 7) { frame(fich(1, c.cm, fn, ft, 3, c.dev, c.sq), {}, 0, {}, 0, 3, fn, ft); }
+    // Data FR frame: data channels only (random here)
+    void dataFr(const Call& c, int fn) { frame(fich(1, c.cm, fn, 7, 1, c.dev, c.sq), {}, 0, {}, 0, 1, fn, 7); }
+    // a whole transmission in V/D mode 1 or 2 (dt 0 / 2), Data FR (dt 1) or Voice FR (dt 3)
     void call(const Call& c, int dt, int frames, bool header = true, bool terminator = true) {
         if (header) edge(c, 0, dt);
         for (int i = 0; i < frames; i++) {
             if (dt == 0) vd1(c, i % 8);
+            else if (dt == 1) dataFr(c, i % 8);
             else if (dt == 2) vd2(c, i % 8);
             else voiceFr(c, i % 8);
         }

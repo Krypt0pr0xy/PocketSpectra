@@ -448,15 +448,14 @@ class ControlsPresentTest {
         done()
     }
 
-    /** D-STAR and System Fusion are read without voice: the screen says so instead of offering a squelch for the sound. */
-    @Test fun signallingModesSayNoVoice() {
+    /** D-STAR and System Fusion speak like the other modes: the squelch for the sound is offered, no note that the voice is not decoded. */
+    @Test fun dstarAndYsfOfferTheSquelch() {
         start(Function.DIGIVOICE, Demod.NFM, 1)
         for (m in listOf(app.pocketspectra.sdr.VoiceMode.DSTAR, app.pocketspectra.sdr.VoiceMode.YSF)) {
             set(Radio, "_voiceMode", m)
             compose.waitForIdle()
-            scrollTo("Keine Sprache, Ton stumm")
-            exists("${m.label}: Rufzeichen")
-            check(compose.onAllNodes(hasText("Rauschsperre (Squelch)", substring = true)).fetchSemanticsNodes().isEmpty()) { "squelch shown for ${m.label}" }
+            scrollTo("Rauschsperre (Squelch)")
+            check(compose.onAllNodes(hasText("Keine Sprache", substring = true)).fetchSemanticsNodes().isEmpty()) { "no-voice note shown for ${m.label}" }
         }
         set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
     }

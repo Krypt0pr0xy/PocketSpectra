@@ -78,8 +78,9 @@
 #   dmr    own DMR repeater transmitter (two slots, LC header/terminator, voice superframes with EMB and
 #          embedded LC) -> DmrDecoder, also at 240 kS/s; late entry, encrypted calls, 20 s calls with clock
 #          offset and noise; speech output (voice_out.h): gaps, clicks, images against the former output
-#   mbelib the AMBE+2 speech synthesis (third_party/mbelib, local patch): two frames of the lowest
-#          pitch in a row must not read past the amplitude table (ASan/UBSan)
+#   mbelib the speech synthesis (third_party/mbelib, local patch): two frames of the lowest pitch in a
+#          row must not read past the amplitude table, nor may random frames through every decoder the
+#          app uses (AMBE+2 frame and 49 bits, D-STAR's AMBE, IMBE) (ASan/UBSan)
 #   dpmr   own dPMR transmitter (header with FS1, FS2 frames, CCH with IDs, channel code, AMBE frames, end with
 #          FS3) -> DpmrDecoder: sensitivity table 20-8 dB, noise/analogue FM/DMR/random 4FSK give no frame
 #   nxdn   NXDN against NXDN TS 1-A (FSW, scrambler, LICH table, CRCs, convolutional code, puncturing,
@@ -92,11 +93,15 @@
 #   dstar  own D-STAR transmitter (header with code, interleaver, scrambler and CRC; voice frames with slow
 #          data: text, header again, NMEA and D-PRS lines; GMSK) -> AnalogRx NFM -> DstarDecoder behind the
 #          signalling sink: all fields, late entry, end, offset, both polarities, clock off, bit errors, noise
-#          table, noise alone; constants against the references' tables; DMR and dPMR signals must not start it
+#          table, noise alone; constants against the references' tables; DMR and dPMR signals must not start it;
+#          the voice bits of every frame reach the codec callback in mbelib's layout (dsd-fme's table), with the
+#          header and on late entry, none of fast data or of a header marked as data
 #   ysf    own System Fusion transmitter (FICH with Golay and code, data channels with whitening and CRC;
 #          header, V/D mode 1 and 2, Voice FR, terminator; C4FM) -> AnalogRx NFM -> YsfDecoder: callsigns,
 #          late entry, offset, half deviation, clock off, bit errors, noise table, noise alone; DMR, dPMR and
-#          D-STAR signals must not start it. dv_file replays a recording through both (none included)
+#          D-STAR signals must not start it; known voice frames of V/D mode 1 and 2 and Voice FR, coded with
+#          MMDVMHost's tables, reach the codec callback unchanged (also on late entry), none of Data FR or of
+#          a frame whose FICH fails. dv_file replays a recording through both (none included)
 #   m17    constants against the M17 specification and libm17's vectors; own M17 transmitter (LSF,
 #          stream frames with LICH, Codec 2 speech from codec2's encoder) -> AnalogRx -> M17Decoder
 #          -> codec2: payload bit-exact, speech as codec2's decoder, late entry, noise sweep,

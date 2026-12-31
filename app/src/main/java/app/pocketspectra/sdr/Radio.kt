@@ -4801,9 +4801,9 @@ object Radio : UsbConnector.Listener {
         RadioService.refresh(app)
     }
 
-    // ------------------------------------------------------------------ DMR / dPMR / M17 (own decoders, mbelib, codec2), D-STAR / YSF (signalling only)
+    // ------------------------------------------------------------------ DMR / dPMR / NXDN / D-STAR / YSF / M17 (own decoders, mbelib, codec2)
 
-    /** Functions whose sound the user listens to; D-STAR and System Fusion are read without voice and stay silent. */
+    /** Functions whose sound the user listens to: digital voice only in a mode whose speech is played (VoiceMode.speech). */
     fun playsAudio(f: Function) = f == Function.RADIO || f == Function.DAB || (f == Function.DIGIVOICE && _voiceMode.value.speech)
 
     /** Plays something now: the listening functions, and the data functions with "listen" on (they keep receiving when another app takes the sound). */
@@ -4860,7 +4860,7 @@ object Radio : UsbConnector.Listener {
         if (_function.value == Function.DIGIVOICE) {
             voiceScanner.stop()
             startDigitalVoice()
-            updateFocus()  // D-STAR/YSF are silent, DMR/dPMR/M17 speak: switchTo did not run
+            updateFocus()  // the mode decides whether sound plays (VoiceMode.speech): switchTo did not run
         }
     }
 
@@ -4910,7 +4910,7 @@ object Radio : UsbConnector.Listener {
         _voiceRate.value = Engine.sampleRate()
     }
 
-    /** NFM (channel filter by mode) with the decoder on the discriminator; speech via mbelib (DMR/dPMR/NXDN) or codec2 (M17), D-STAR/YSF silent. */
+    /** NFM (channel filter by mode) with the decoder on the discriminator; speech via mbelib (DMR/dPMR/NXDN, D-STAR, YSF) or codec2 (M17). */
     fun startDigitalVoice() {
         if (!ensureDevice(Function.DIGIVOICE)) return
         switchTo(Function.DIGIVOICE)
