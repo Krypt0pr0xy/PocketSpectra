@@ -233,7 +233,7 @@ fun AprsScreen() {
 
 /**
  * Packet monitor: every AX.25 frame heard, newest first, with pause and clear. At 1200 Bd the
- * decoder reports APRS frames (UI) only; at 9600 Bd every frame type.
+ * decoder reports APRS frames (UI) and frames with FX.25 or IL2P only; at 9600 Bd every frame type.
  */
 @Composable
 internal fun PacketMonitor(frames: List<Ax25Frame>, paused: Boolean, active: Boolean, baud: Int) {
@@ -246,7 +246,7 @@ internal fun PacketMonitor(frames: List<Ax25Frame>, paused: Boolean, active: Boo
         },
         fontSize = Type.Label, color = TextDim,
     )
-    if (baud == 1200) Text(tr("1200 Bd zeigt nur APRS-Pakete (UI); 9600 Bd alle Rahmenarten."), fontSize = Type.Hint, color = TextDim)
+    if (baud == 1200) Text(tr("1200 Bd zeigt nur APRS-Pakete (UI) und alles mit FX.25 oder IL2P; 9600 Bd alle Rahmenarten."), fontSize = Type.Hint, color = TextDim)
     val clock = remember { SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale) }
     LazyColumn(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         items(frames, key = { it.id }) { f ->
@@ -261,6 +261,8 @@ internal fun PacketMonitor(frames: List<Ax25Frame>, paused: Boolean, active: Boo
                             clock.format(Date(f.time)),
                             f.path.takeIf { it.isNotEmpty() }?.let { tr("über {0}", it) },
                             "${f.baud} Bd",
+                            f.fec,
+                            if (f.fixed > 0) trCount(f.fixed, N("{0} Byte korrigiert"), N("{0} Bytes korrigiert"), f.fixed) else null,
                             f.pidText,
                             trCount(f.info.size, N("{0} Byte"), N("{0} Bytes"), f.info.size),
                         ).joinToString(" · "),

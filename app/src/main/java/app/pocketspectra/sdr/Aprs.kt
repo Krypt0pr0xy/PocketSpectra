@@ -282,8 +282,9 @@ object AprsParser {
  * APRS and packet radio. 1200 Bd (AFSK): multimon-ng in APRS mode on the NFM discriminator tap,
  * like the pager; it reports UI frames without layer 3 only. 9600 Bd (G3RUH): the engine's own
  * decoder, which hands over every AX.25 frame. 300 Bd (shortwave, SSB): [HfPacketDecoder] on the
- * audio tap, every frame too. Keeps the stations heard in this session, newest
- * first, with a short track per station, and the frames heard for the packet monitor.
+ * audio tap, every frame too. Frames with FX.25 or IL2P come from the engine at every speed. Keeps
+ * the stations heard in this session, newest first, with a short track per station, and the frames
+ * heard for the packet monitor.
  */
 class AprsRunner(ctx: Context, private val scope: CoroutineScope) {
     private val tool = ToolProcess(ctx, "multimon")
@@ -318,6 +319,7 @@ class AprsRunner(ctx: Context, private val scope: CoroutineScope) {
         this.baud = baud
         _error.value = null
         if (baud == 300) {
+            Engine.setPacketDecoder(300)
             Engine.setAudioTap(true)
             job = scope.launch(Dispatchers.Default) {
                 val d = HfPacketDecoder(TextRunner.RATE.toDouble())
@@ -330,18 +332,14 @@ class AprsRunner(ctx: Context, private val scope: CoroutineScope) {
                     }
                     d.process(buf, 0, got)
                     d.takeFrames().forEach { f -> handleFrame(f.joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }, 300) }
+                    for (i in 0 until HfPacketDecoder.BRANCHES) d.takeBits(i)?.let { Engine.packetBits(i, it) }
+                    pollEngine(300)
                 }
             }
             return null
         }
         if (baud == 9600) {
-            Engine.setPacketDecoder(true)
-            job = scope.launch {
-                while (isActive) {
-                    pollRound("APRS") { Engine.packetPoll().lineSequence().filter { it.isNotBlank() }.forEach { handleFrame(it) } }
-                    delay(300)
-                }
-            }
+            startEngine(9600)
             return null
         }
         val fifo = try {
@@ -354,18 +352,35 @@ class AprsRunner(ctx: Context, private val scope: CoroutineScope) {
             listOf("-q", "-t", "raw", "-A", fifo), onStdout = ::handleLine,
             onExit = { msg -> if (msg != null) _error.value = msg },
         )
-        return if (_error.value == null) fifo else null
+        if (_error.value != null) return null
+        startEngine(1200)
+        return fifo
     }
 
-    /** Stops the decoder process and the 9600 Bd decoder. */
+    /** The engine's decoder: every frame at 9600 Bd, those with error correction at 1200 Bd. */
+    private fun startEngine(speed: Int) {
+        Engine.setPacketDecoder(speed)
+        job = scope.launch {
+            while (isActive) {
+                pollRound("APRS") { pollEngine(speed) }
+                delay(300)
+            }
+        }
+    }
+
+    private fun pollEngine(speed: Int) = Engine.packetPoll().lineSequence().filter { it.isNotBlank() }.forEach { handleFrame(it, speed) }
+
+    /** Stops the decoder process and the engine's decoder. */
     fun stop() {
         tool.stop()  // first: its end is then not taken for a crash
         Engine.setPcmTap(null)
         if (job != null) {
             job?.cancel()
             job = null
-            if (baud == 300) Engine.setAudioTap(false) else Engine.setPacketDecoder(false)
+            if (baud == 300) Engine.setAudioTap(false)
+            Engine.setPacketDecoder(0)
         }
+        synchronized(this) { recent.clear() }
     }
 
     /** Holds or continues the packet monitor. */
@@ -374,12 +389,38 @@ class AprsRunner(ctx: Context, private val scope: CoroutineScope) {
     /** Empties the packet monitor. */
     fun clearFrames() { _frames.value = emptyList() }
 
-    /** One frame of the 9600 or 300 Bd decoder (hex digits): into the monitor, APRS frames to the stations. */
+    /**
+     * One frame of the engine or of the 300 Bd decoder ([Ax25Frame.parseLine]): into the monitor, APRS
+     * frames to the stations.
+     */
     @Synchronized
-    internal fun handleFrame(hex: String, speed: Int = 9600) {
-        val f = Ax25Frame.parseHex(hex, speed, System.currentTimeMillis(), ++frameId) ?: return
+    internal fun handleFrame(line: String, speed: Int = 9600) {
+        val f = Ax25Frame.parseLine(line, speed, System.currentTimeMillis(), ++frameId) ?: return
+        if (heardTwice(f)) return
         log(f)
         f.tnc2()?.let { station("APRS: $it") }
+    }
+
+    /** Frames of the last seconds at 1200 and 300 Bd that the other decoder may still report. */
+    private val recent = ArrayList<Ax25Frame>()
+
+    /**
+     * An FX.25 packet holds the plain frame too, and at 1200 and 300 Bd another decoder reads that (at
+     * 9600 Bd the engine has sorted it out). The plain one normally comes first, at most a block (255
+     * bytes) before the end of the FX.25 packet: it stays in its place in the list and is marked.
+     */
+    private fun heardTwice(f: Ax25Frame): Boolean {
+        if (f.baud == 9600 || f.fec != null && f.fec != "FX.25") return false
+        val block = 255 * 8 * 1000L / f.baud.coerceAtLeast(300) + 2000
+        recent.removeAll { f.time - it.time > (if (it.fec == null) block else 2000L) }
+        val twin = recent.firstOrNull { (it.fec == null) != (f.fec == null) && it.sameAs(f) }
+        if (twin == null) {
+            recent.add(f)
+            return false
+        }
+        recent.remove(twin)
+        if (f.fec != null) _frames.value = _frames.value.map { if (it.id == twin.id) it.withFec(f.fec, f.fixed) else it }
+        return true
     }
 
     private fun log(f: Ax25Frame) {
@@ -397,7 +438,10 @@ class AprsRunner(ctx: Context, private val scope: CoroutineScope) {
     @Synchronized
     internal fun handleLine(line: String) {
         if (line.startsWith("APRS:")) {
-            Ax25Frame.fromTnc2(line.removePrefix("APRS:").trim(), baud, System.currentTimeMillis(), ++frameId)?.let(::log)
+            Ax25Frame.fromTnc2(line.removePrefix("APRS:").trim(), 1200, System.currentTimeMillis(), ++frameId)?.let {
+                if (heardTwice(it)) return
+                log(it)
+            }
         }
         station(line)
     }

@@ -214,7 +214,7 @@ class RadioFunctionTest {
     @Test fun aprsRetuneKeepsTheDecoder() {
         val before = Radio.aprsFreq.value to Radio.aprsBaud.value
         try {
-            Radio.setAprsBaud(9600)  // the engine's own decoder: its start shows as setPacketDecoder(true)
+            Radio.setAprsBaud(9600)  // the engine's own decoder: its start shows as setPacketDecoder(9600)
             Radio.setAprsFreq(432_500_000)
             start(Function.APRS)
             val starts = fake.count("setPacketDecoder")
@@ -250,6 +250,7 @@ class RadioFunctionTest {
             assertEquals("the middle of the tones comes out at 1000 Hz", 10_148_300L, fake.last("analogTune"))
             assertEquals(listOf(Demod.USB.id, 1_800), fake.calls.last { it.name == "setDemod" }.args.toList())
             assertEquals(true, fake.last("setAudioTap"))
+            assertEquals("FX.25 and IL2P from the engine", 300, fake.last("setPacketDecoder"))
             Radio.setAprsChannel(144_800_000, 1200)
             assertEquals("back on 2 m the audio tap is off", false, fake.last("setAudioTap"))
             assertEquals(144_800_000L, fake.last("analogTune"))

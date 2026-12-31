@@ -154,6 +154,7 @@ add_library(pocketspectra SHARED
     m10.cpp
     m20.cpp
     packet.cpp
+    packet_fec.cpp
     vdl2.cpp
     tetra.cpp
     tetrapol.cpp

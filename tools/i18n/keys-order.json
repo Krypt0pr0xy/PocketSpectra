@@ -9350,5 +9350,17 @@
 [
 "{0} Träger",
 "data/Models.kt:206"
+],
+[
+"1200 Bd zeigt nur APRS-Pakete (UI) und alles mit FX.25 oder IL2P; 9600 Bd alle Rahmenarten.",
+"ui/AprsScreen.kt:249"
+],
+[
+"{0} Byte korrigiert",
+"ui/AprsScreen.kt:265"
+],
+[
+"{0} Bytes korrigiert",
+"ui/AprsScreen.kt:265"
 ]
 ]

@@ -14,12 +14,13 @@ import java.util.List;
  * filter hears the other tone at 0.41, so tones levelled to their own peaks would decide worse when
  * one of them is weak; bit clock from the changes; NRZI; HDLC with bit stuffing.
  * A frame counts when its CRC-16/X.25 fits and it starts with an AX.25 address field.
+ * The bits of every receiver are handed on ([#takeBits]) to the engine, which reads FX.25 and IL2P in them.
  *
  * Pure Java (no Android classes) so it can be tested on a PC.
  */
 public final class HfPacketDecoder extends AudioBaseband {
     public static final double BAUD = 300, SHIFT = 200;
-    static final int BRANCHES = 9;
+    public static final int BRANCHES = 9;
     static final double STEP = 25;               // +-100 Hz in all
     private static final int MAX_FRAME = 340;    // octets with the CRC: 10 addresses, control, PID, 256 of data
     private static final double SAME_S = 0.2;    // the branches end one frame within this time
@@ -38,6 +39,15 @@ public final class HfPacketDecoder extends AudioBaseband {
     public List<byte[]> takeFrames() {
         List<byte[]> r = new ArrayList<>(frames);
         frames.clear();
+        return r;
+    }
+
+    /** Bits (0 or 1, as sent on the air) of one receiver since the last call, null when there are none. */
+    public byte[] takeBits(int branch) {
+        Branch b = branches[branch];
+        if (b.rawLen == 0) return null;
+        byte[] r = java.util.Arrays.copyOf(b.raw, b.rawLen);
+        b.rawLen = 0;
         return r;
     }
 
@@ -90,6 +100,8 @@ public final class HfPacketDecoder extends AudioBaseband {
         private int shift, octet, bits, len;
         private boolean inFrame;
         private final byte[] buf = new byte[MAX_FRAME];
+        private byte[] raw = new byte[64];       // bits not yet taken
+        private int rawLen;
 
         Branch(double offset) {
             up = new Tone(offset + SHIFT / 2, n);
@@ -108,6 +120,8 @@ public final class HfPacketDecoder extends AudioBaseband {
                 boolean now = prev + (v - prev) * (spb / 2 - before) / (t - before) > 0;
                 bit(now == level ? 1 : 0);       // NRZI: no change is a one
                 level = now;
+                if (rawLen == raw.length && rawLen < 4096) raw = java.util.Arrays.copyOf(raw, 2 * rawLen);
+                if (rawLen < raw.length) raw[rawLen++] = (byte) (now ? 1 : 0);
             }
             if (t >= spb) t -= spb;
             prev = v;

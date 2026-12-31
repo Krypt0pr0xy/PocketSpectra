@@ -116,7 +116,7 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Karte
         - Zum eigenen Standort
       - Stationen
-      - Pakete
+      - Pakete (auch FX.25 und IL2P)
       - 300 / 1200 / 9600 Bd
     - Sonden
       - Suche 400–406 MHz

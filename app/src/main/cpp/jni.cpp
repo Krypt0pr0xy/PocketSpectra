@@ -224,22 +224,41 @@ JNIEXPORT jstring JNICALL FN(cwPoll)(JNIEnv* env, jobject) { return javaString(e
 JNIEXPORT jint JNICALL FN(cwWpm)(JNIEnv*, jobject) { return E().analog.cw.wpm(); }
 // 9600 Bd packet radio (G3RUH) on the NFM discriminator; kept here, fed through the receiver's sink
 static PacketDecoder packetRx;
-JNIEXPORT void JNICALL FN(setPacketDecoder)(JNIEnv*, jobject, jboolean on) {
+// FX.25 and IL2P beside the plain frames that multimon-ng (1200 Bd) and HfPacketDecoder (300 Bd) read
+static AfskFecDecoder packetAfsk;
+static HfFecDecoder packetHf;
+/** 9600: all frames; 1200: those with FEC; 300: those with FEC, from packetBits(); 0: off. */
+JNIEXPORT void JNICALL FN(setPacketDecoder)(JNIEnv*, jobject, jint baud) {
     E().analog.setDiscriminatorSink(nullptr);  // waits for a feed() in progress
-    if (!on) return;
-    packetRx.reset();
-    E().analog.setDiscriminatorSink([](const float* x, size_t n) { packetRx.feed(x, n); });
+    packetRx.reset();  // all of them: nothing of the speed before may come out at the new one
+    packetAfsk.reset();
+    packetHf.reset();
+    if (baud == 9600) E().analog.setDiscriminatorSink([](const float* x, size_t n) { packetRx.feed(x, n); });
+    else if (baud == 1200) E().analog.setDiscriminatorSink([](const float* x, size_t n) { packetAfsk.feed(x, n); });
 }
-/** AX.25 frames since the last call, one per line, as hex digits (without the CRC). */
+/** The next bits (bytes 0 or 1) of one of HfPacketDecoder's receivers. */
+JNIEXPORT void JNICALL FN(packetBits)(JNIEnv* env, jobject, jint branch, jbyteArray bits) {
+    std::vector<uint8_t> b((size_t)env->GetArrayLength(bits));
+    env->GetByteArrayRegion(bits, 0, (jsize)b.size(), (jbyte*)b.data());
+    packetHf.bits(branch, b.data(), b.size());
+}
+/** AX.25 frames since the last call, one per line: hex digits (without the CRC), then for frames with
+ *  FEC " F" (FX.25), " I" (IL2P) or " C" (IL2P with CRC) and the number of bytes corrected. */
 JNIEXPORT jstring JNICALL FN(packetPoll)(JNIEnv* env, jobject) {
     std::string s;
-    for (auto& f : packetRx.poll()) {
-        for (uint8_t b : f) {
-            s += "0123456789ABCDEF"[b >> 4];
-            s += "0123456789ABCDEF"[b & 15];
+    auto put = [&s](const std::vector<PacketFrame>& frames) {
+        for (auto& f : frames) {
+            for (uint8_t b : f.data) {
+                s += "0123456789ABCDEF"[b >> 4];
+                s += "0123456789ABCDEF"[b & 15];
+            }
+            if (f.kind != PacketFrame::Plain) s = s + ' ' + " FIC"[f.kind] + ' ' + std::to_string(f.fixed);
+            s += '\n';
         }
-        s += '\n';
-    }
+    };
+    put(packetRx.poll());
+    put(packetAfsk.poll());
+    put(packetHf.poll());
     return javaString(env, s);
 }
 JNIEXPORT void JNICALL FN(setVdl2Decoder)(JNIEnv*, jobject, jboolean on) { E().analog.setVdl2Decoder(on); }

@@ -174,9 +174,14 @@ object NativeSdr {
     /** DECT band occupancy counters (MODE_DECT), see jni.cpp dectPoll and DectRunner.handle. */
     external fun dectPoll(): ByteArray
     /** Sonde frames of all types, one per line: type|serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos (sats, battery empty = not sent) */
-    /** 9600 Bd packet radio decoder (G3RUH) on the NFM receiver (25 kHz filter). */
-    external fun setPacketDecoder(on: Boolean)
-    /** AX.25 frames since the last call, one per line as hex digits (without the CRC). */
+    /**
+     * Packet radio on the NFM receiver: 9600 Bd (G3RUH) every frame, 1200 Bd (AFSK) those with FX.25
+     * or IL2P; 300 those with FX.25 or IL2P among the bits given to [packetBits]; 0 off.
+     */
+    external fun setPacketDecoder(baud: Int)
+    /** The next bits (0 or 1) of one receiver of HfPacketDecoder, receiver 0 first. */
+    external fun packetBits(branch: Int, bits: ByteArray)
+    /** AX.25 frames since the last call, one per line, see [Ax25Frame.parseLine]. */
     external fun packetPoll(): String
     external fun sondePoll(): String
     /** Frame starts of sondes found so far, all sonde decoders together (frequency search) */

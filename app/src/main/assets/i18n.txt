@@ -4859,18 +4859,30 @@ es Inicia la recepción para ver paquetes
 fr Démarrez la réception pour voir les paquets
 pt Inicie a recepção para ver pacotes
 zh 开始接收以查看数据包
-@ 1200 Bd zeigt nur APRS-Pakete (UI); 9600 Bd alle Rahmenarten.
-en 1200 Bd shows APRS packets (UI) only; 9600 Bd all frame types.
-es 1200 Bd solo muestra paquetes APRS (UI); 9600 Bd todos los tipos de trama.
-fr 1200 Bd n’affiche que les paquets APRS (UI) ; 9600 Bd tous les types de trames.
-pt 1200 Bd mostra apenas pacotes APRS (UI); 9600 Bd todos os tipos de quadro.
-zh 1200 Bd 仅显示 APRS 数据包（UI）；9600 Bd 显示所有帧类型。
+@ 1200 Bd zeigt nur APRS-Pakete (UI) und alles mit FX.25 oder IL2P; 9600 Bd alle Rahmenarten.
+en 1200 Bd shows APRS packets (UI) and everything with FX.25 or IL2P only; 9600 Bd all frame types.
+es 1200 Bd solo muestra paquetes APRS (UI) y todo lo que lleva FX.25 o IL2P; 9600 Bd todos los tipos de trama.
+fr 1200 Bd n’affiche que les paquets APRS (UI) et tout ce qui utilise FX.25 ou IL2P ; 9600 Bd tous les types de trames.
+pt 1200 Bd mostra apenas pacotes APRS (UI) e tudo com FX.25 ou IL2P; 9600 Bd todos os tipos de quadro.
+zh 1200 Bd 仅显示 APRS 数据包（UI）以及带 FX.25 或 IL2P 的帧；9600 Bd 显示所有帧类型。
 @ über {0}
 en via {0}
 es vía {0}
 fr via {0}
 pt via {0}
 zh 经由 {0}
+@ {0} Byte korrigiert
+en {0} byte corrected
+es {0} byte corregido
+fr {0} octet corrigé
+pt {0} byte corrigido
+zh 已纠正 {0} 字节
+@ {0} Bytes korrigiert
+en {0} bytes corrected
+es {0} bytes corregidos
+fr {0} octets corrigés
+pt {0} bytes corrigidos
+zh 已纠正 {0} 字节
 @ {0} Byte
 en {0} byte
 es {0} byte

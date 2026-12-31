@@ -77,7 +77,8 @@ interface EngineApi {
     fun loraPoll(): ByteArray
     fun loraConfig(settings: String)
     fun dectPoll(): ByteArray
-    fun setPacketDecoder(on: Boolean)
+    fun setPacketDecoder(baud: Int)
+    fun packetBits(branch: Int, bits: ByteArray)
     fun packetPoll(): String
     fun sondePoll(): String
     fun sondeSyncs(): Long
@@ -226,7 +227,8 @@ object Engine : EngineApi {
     override fun loraPoll(): ByteArray = impl.loraPoll()
     override fun loraConfig(settings: String) = impl.loraConfig(settings)
     override fun dectPoll(): ByteArray = impl.dectPoll()
-    override fun setPacketDecoder(on: Boolean) = impl.setPacketDecoder(on)
+    override fun setPacketDecoder(baud: Int) = impl.setPacketDecoder(baud)
+    override fun packetBits(branch: Int, bits: ByteArray) = impl.packetBits(branch, bits)
     override fun packetPoll(): String = impl.packetPoll()
     override fun sondePoll(): String = impl.sondePoll()
     override fun sondeSyncs(): Long = impl.sondeSyncs()
@@ -357,7 +359,8 @@ object Engine : EngineApi {
         override fun loraPoll(): ByteArray = NativeSdr.loraPoll()
         override fun loraConfig(settings: String) = NativeSdr.loraConfig(settings)
         override fun dectPoll(): ByteArray = NativeSdr.dectPoll()
-        override fun setPacketDecoder(on: Boolean) = NativeSdr.setPacketDecoder(on)
+        override fun setPacketDecoder(baud: Int) = NativeSdr.setPacketDecoder(baud)
+        override fun packetBits(branch: Int, bits: ByteArray) = NativeSdr.packetBits(branch, bits)
         override fun packetPoll(): String = NativeSdr.packetPoll()
         override fun sondePoll(): String = NativeSdr.sondePoll()
         override fun sondeSyncs(): Long = NativeSdr.sondeSyncs()

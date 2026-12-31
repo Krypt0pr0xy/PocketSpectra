@@ -4,6 +4,7 @@
 # usage: gen_hfpacket.py <out.f32> <out.txt> [key=value ...]
 #   tune=Hz spread=Hz (each packet at another place within +-spread) swap=1 (tones the other way round)
 #   bauderr=% weak=dB (upper tone weaker) repeat=n parts=frames|none|carrier|badcrc seconds=s
+#   bits=file (a packet for each line of 0 and 1, as sent on the air, in place of the frames)
 import random, sys
 import numpy as np
 
@@ -51,6 +52,9 @@ def tones(body, f0, rnd):
     for b in bits:
         if not b: l = -l
         lev.append(l)
+    return keyed(lev, f0, rnd)
+
+def keyed(lev, f0, rnd):
     baud = 300 * (1 + num('bauderr') / 100)
     k = (np.arange(int(len(lev) * FS / baud)) * baud / FS).astype(int)
     x = np.array(lev, float)[k] * (-1 if opt.get('swap') else 1)
@@ -63,6 +67,11 @@ if parts == 'none':
     out = [np.zeros(int(num('seconds', 60) * FS))]
 elif parts == 'carrier':
     out = [np.cos(2 * np.pi * (CENTER + num('tune')) * np.arange(int(num('seconds', 60) * FS)) / FS)]
+elif 'bits' in opt:
+    for l in open(opt['bits']):
+        s = num('spread')
+        out += [keyed([1 if c == '1' else -1 for c in l.strip()], CENTER + num('tune') + rnd.uniform(-s, s), rnd), np.zeros(int(FS * rnd.uniform(0.3, 0.9)))]
+    out.append(np.zeros(FS))
 else:
     for _ in range(int(num('repeat', 1))):
         for f in FRAMES:

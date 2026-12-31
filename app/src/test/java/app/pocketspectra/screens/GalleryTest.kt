@@ -560,6 +560,24 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
             }
         }
     }
+    /** Packet monitor at 1200 Bd: plain frames beside FX.25 and IL2P with their corrections. */
+    @Test fun aprsPacketsWithFec() {
+        demo(Function.APRS)
+        Radio.aprs.clearFrames()
+        fun addr(call: String, ssid: Int = 0, last: Boolean = false) =
+            (call.padEnd(6).map { it.code shl 1 } + (0x60 or (ssid shl 1) or (if (last) 1 else 0))).joinToString("") { "%02X".format(it) }
+        fun hex(s: String) = s.toByteArray().joinToString("") { "%02X".format(it) }
+        Radio.aprs.handleLine("APRS: DL1ABC-9>APRS,WIDE1-1:!4903.50N/07201.75W-Test 123")
+        Radio.aprs.handleFrame(addr("APRS") + addr("HB9XYZ", 7) + addr("WIDE1", 1, last = true) + "03F0" + hex("!4708.25N/00827.10E>FX.25") + " F 5", 1200)
+        Radio.aprs.handleFrame(addr("DB0XYZ", 7) + addr("DO1WX", last = true) + "00F0" + hex("Hallo Mailbox\r") + " C 1", 1200)
+        Radio.aprs.handleFrame(addr("APRS") + addr("N0CALL", 9, last = true) + "03F0" + hex(">IL2P ohne CRC") + " I 0", 1200)
+        val frames = Radio.aprs.frames.value
+        shot("g13b_pakete_fehlerkorrektur") {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(12.dp)) {
+                app.pocketspectra.ui.PacketMonitor(frames, paused = false, active = true, baud = 1200)
+            }
+        }
+    }
     @Test fun sonde() { demo(Function.SONDE); shot("g15c_sonden") { app.pocketspectra.ui.SondeScreen() } }
     // below the open spectrum the map is reached by scrolling the screen
     @Test fun sondeInFrame() { demo(Function.SONDE); shot("g15c_sonden_rahmen") { app.pocketspectra.ui.DigitalScreen() ; app.pocketspectra.ui.DigitalNav.select("SONDE") } }

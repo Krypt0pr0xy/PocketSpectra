@@ -99,7 +99,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 
 - **AIS** auf beiden Kanälen, Schiffe auf der Karte.
 - **APRS** mit 1200 und 9600 Baud, auf Kurzwelle mit 300 Baud (30 m, Network 105 auf 20 m), alle Formate (auch Mic-E), Karte mit Spur; Packet-Radio auch auf CB-Kanal 24/25 (27,235/27,245 MHz) und jeder anderen Frequenz über das Frequenzfeld.
-- **Packet-Radio**-Monitor: jeder AX.25-Rahmen mit Rufzeichen, Weg und Text; Frequenzen u. a. für die ISS.
+- **Packet-Radio**-Monitor: jeder AX.25-Rahmen mit Rufzeichen, Weg und Text, auch mit Fehlerkorrektur gesendete (FX.25, IL2P); Frequenzen u. a. für die ISS.
 
 ## Satelliten und Wetter
 

@@ -125,9 +125,13 @@
 #          NFM 20 kHz -> PacketDecoder: frames byte for byte, shared flags, offset, inverted, clock off,
 #          bad CRC, noise sweep (also at 240 kS/s, the input in "Fokus"), filter widths, noise alone; the same bits must decode in multimon-ng's
 #          FSK9600 (independent scrambler and CRC). packet_file replays a recording (not included)
+#          packet_fec_test: FX.25 (all 11 tags) and IL2P (with and without CRC, both FEC levels) from an own transmitter
+#          with as many wrong bytes as they correct and one more; at 9600 and 1200 Bd through AnalogRx: once each, noise
+#          table against plain AX.25, deviation and pre-emphasis, noise alone
 #   hfpacket own 300 Bd packet transmitter (AX.25, CRC, bit stuffing, NRZI, two tones 200 Hz apart) in USB -> AnalogRx
 #          audio tap -> HfPacketDecoder: frames byte for byte, tuning and baud error, tones the other way round, a weak
-#          tone, bad CRC, noise sweep (also at 1.92 MS/s); noise and a carrier give no frame, no frame comes twice
+#          tone, bad CRC, noise sweep (also at 1.92 MS/s); noise and a carrier give no frame, no frame comes twice;
+#          FX.25 and IL2P at 300 Bd: the receivers' bits through the C++ decoder, noise alone
 #   engine USB ring buffer, the R820T's lowest stick centre, stall watchdog, hung-stick close and reconnect (fake driver), rtl_tcp source (fake server), raw recording + playback, WAV;
 #          HackRF One / rad1o (fake libhackrf): USB IDs against libhackrf, every function's rate from a multiple >= 2 MS/s,
 #          the decimation filter (flat to 0.42, 60 dB from 0.58 of the rate), stations kept and signals outside not folded
@@ -193,7 +197,7 @@ stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
 # sources, the headers, the stubs, the flags and the compiler's version: a later run builds the
 # library again only when one of them changed. It is built beside its place and moved there when
 # complete, so two runs at once do not see each other's half. The tests stage the same headers.
-RXLIB="dsp analog_rx pager_multi spur_filter cw noise_reduction rs41 sonde_fsk dfm m10 m20 vdl2 dmr dpmr nxdn rds fifo_writer tetra tetrapol p25 dstar ysf m17 packet mpt1327 hdlc4800 tetra_dmo voice_auto"
+RXLIB="dsp analog_rx pager_multi spur_filter cw noise_reduction rs41 sonde_fsk dfm m10 m20 vdl2 dmr dpmr nxdn rds fifo_writer tetra tetrapol p25 dstar ysf m17 packet packet_fec mpt1327 hdlc4800 tetra_dmo voice_auto"
 ASAN="-O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
 rxlib() { # name flags... -> prints the library's path (nothing when it did not build)
   local n=$1 f key d tmp; shift
@@ -366,7 +370,7 @@ for t in $TESTS; do
       g++ -O2 -std=c++17 -I$D -o $D/mpt1327_file $D/mpt1327_file.cpp $(rxlib plain -O2) -pthread
       $D/t ;;
     hdlc4800)
-      D=$(stage hdlc4800 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h dstar.h dstar.cpp ysf.h ysf.cpp m17.h m17.cpp tetra.h tetra.cpp tetrapol.h tetrapol.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp packet.h packet.cpp hdlc4800.h hdlc4800.cpp)
+      D=$(stage hdlc4800 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h dstar.h dstar.cpp ysf.h ysf.cpp m17.h m17.cpp tetra.h tetra.cpp tetrapol.h tetrapol.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp packet.h packet.cpp packet_fec.h packet_fec.cpp hdlc4800.h hdlc4800.cpp)
       cp $T/dsp/audio_out.h $T/dstar/dv_signal.h $T/dstar/dstar_tx.h $T/ysf/ysf_tx.h $T/m17/m17_tx.h $T/tetrapol/netid_signals.h $T/tetrapol/tetrapol_tx.h $T/p25/p25_tx.h $T/mpt1327/mpt1327_tx.h $T/packet/packet_tx.h $T/hdlc4800/hdlc4800_tx.h $T/hdlc4800/hdlc4800_test.cpp $T/hdlc4800/hdlc4800_file.cpp $T/dmr/dmr_test.cpp $D/
       g++ $ASAN -std=c++17 -I$D -o $D/t $D/hdlc4800_test.cpp $(rxlib asan $ASAN) -pthread
       g++ -O2 -std=c++17 -I$D -o $D/hdlc4800_file $D/hdlc4800_file.cpp $(rxlib plain -O2) -pthread
@@ -608,17 +612,19 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
     packet)
       host_tools
       # the decoder is fed through AnalogRx's discriminator sink, so only this test stages it
-      D=$(stage packet dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h packet.h packet.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
-      cp $T/dsp/audio_out.h $T/packet/packet_tx.h $T/packet/packet_test.cpp $T/packet/packet_file.cpp $D/
+      D=$(stage packet dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h packet.h packet.cpp packet_fec.h packet_fec.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      cp $T/dsp/audio_out.h $T/packet/packet_tx.h $T/packet/packet_fec_tx.h $T/packet/packet_test.cpp $T/packet/packet_fec_test.cpp $T/packet/packet_file.cpp $D/
       g++ -O2 -std=c++17 -I$D -o $D/packet_test $D/packet_test.cpp $(rxlib plain -O2) -pthread
-      g++ -O2 -std=c++17 -I$D -o $D/packet_file $D/packet_file.cpp $D/packet.cpp
+      g++ -O2 -std=c++17 -I$D -o $D/packet_file $D/packet_file.cpp $D/packet.cpp $D/packet_fec.cpp
       # the test transmitter against an independent decoder: multimon-ng must read all five frames
       $D/packet_test bits $D/bits.raw
       $H/multimon/multimon-ng -q -t raw -a FSK9600 $D/bits.raw > $D/multimon.txt 2>/dev/null
       N=$(grep -c "^FSK9600: fm " $D/multimon.txt || true)
       echo "   Testsender gegen multimon-ng FSK9600: $N von 5 Rahmen"
       [ "$N" = 5 ] && grep -q "fm N0CALL-9 to APRS-0 via DB0XYZ-0,WIDE2-1 UI" $D/multimon.txt && grep -q "fm DB0XYZ-7 to N0CALL-0 I22" $D/multimon.txt || { echo "   PACKET FAIL"; exit 1; }
-      $D/packet_test ;;
+      $D/packet_test
+      g++ -O2 -std=c++17 -I$D -o $D/packet_fec_test $D/packet_fec_test.cpp $(rxlib plain -O2) -pthread
+      $D/packet_fec_test ;;
     sstv)
       # PySSTV test card over FM (ISS) and USB (shortwave) -> AnalogRx audio tap -> Robot36 decoder
       D=$(stage sstv dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
@@ -730,7 +736,7 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       rt carrier "Träger in der Mitte" "parts=carrier seconds=60" 10 expect=none
       rt carrierm "Träger auf dem Mark-Ton" "parts=carrier seconds=60 tune=85" 10 expect=none ;;
     hfpacket)
-      D=$(stage hfpacket dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      D=$(stage hfpacket dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp packet.h packet.cpp packet_fec.h packet_fec.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
       g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $(rxlib plain -O2) -pthread
       mkdir -p $D/java
@@ -754,7 +760,23 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       hp n-6 "SNR 4 dB in 3 kHz" "repeat=6 spread=90" -6 min=0.9
       hp n-6_full "SNR 4 dB in 3 kHz, 1,92 MS/s" "repeat=6 spread=90" -6 min=0.9
       hp noise "nur Rauschen, 5 min" "parts=none seconds=300" 0
-      hp carrier "Träger" "parts=carrier seconds=60" 10 ;;
+      hp carrier "Träger" "parts=carrier seconds=60" 10
+      # FX.25 and IL2P: the bits of the nine receivers go to the C++ decoder, as in the app
+      cp $T/packet/packet_tx.h $T/packet/packet_fec_tx.h $T/packet/packet_fec_test.cpp $D/
+      g++ -O2 -std=c++17 -I$D -o $D/packet_fec_test $D/packet_fec_test.cpp $(rxlib plain -O2) -pthread
+      $D/packet_fec_test hftx $D/fec.tx $D/fec.want
+      hf() { # name label "transmitter options" tap_snr [share]
+        python3 -I $T/hfpacket/gen_hfpacket.py $D/$1.f32 $D/none.txt bits=$D/fec.tx $3 >/dev/null
+        $D/tap $D/$1.f32 $D/$1-usb.f32 usb $4 1800 narrow
+        java -cp $D/java HfPacketTest $D/$1-usb.f32 $D/none.txt min=0 bits=$D/$1.bits >/dev/null || true  # the plain frames in FX.25 are not in the list
+        report "$2: " $D/packet_fec_test hfrx $D/$1.bits $D/fec.want ${5:-1}
+      }
+      hf fec "FX.25 und IL2P" "spread=90" 20
+      hf fecswap "FX.25 und IL2P, Töne umgekehrt" "swap=1 tune=-60" 20
+      hf fec-8 "FX.25 und IL2P, SNR 2 dB in 3 kHz" "spread=90" -8 0.95
+      hf fec-10 "FX.25 und IL2P, SNR 0 dB in 3 kHz" "spread=90" -10 0.75
+      java -cp $D/java HfPacketTest $D/noise-usb.f32 $D/none.txt bits=$D/noise.bits >/dev/null
+      report "FX.25 und IL2P, nur Rauschen, 5 min: " $D/packet_fec_test hfrx $D/noise.bits $D/none.txt ;;
     psk | navtex)
       D=$(stage $t dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
