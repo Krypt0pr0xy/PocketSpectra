@@ -9460,156 +9460,36 @@
 "ui/TextModeParts.kt:150"
 ],
 [
+"Zugriff auf den Stick in der App erlauben",
+"Widgets.kt:126"
+],
+[
+"Empfang läuft",
+"Widgets.kt:132"
+],
+[
+"Auto-Recorder läuft: {0}",
+"Widgets.kt:185"
+],
+[
+"Auto-Recorder {0}: {1}",
+"Widgets.kt:187"
+],
+[
+"Nächste Überflüge",
+"Widgets.kt:205"
+],
+[
+"Standort fehlt: antippen und eingeben",
+"Widgets.kt:207"
+],
+[
+"Kein Überflug in den nächsten 36 Stunden",
+"Widgets.kt:208"
+],
+[
 "Analog-TV",
 "sdr/AutoRecorder.kt:385"
-],
-[
-"Digitales Amateurfunk-Fernsehen über DVB-S und DVB-S2: der Breitbandtransponder von QO-100 und Relais auf 23 und 13 cm. Norm, Modulation und Coderate erkennt die App selbst.",
-"ui/DvbsScreen.kt:69"
-],
-[
-"Symbolrate",
-"ui/DvbsScreen.kt:77"
-],
-[
-"andere …",
-"ui/DvbsScreen.kt:77"
-],
-[
-"LNB-Oszillator",
-"ui/DvbsScreen.kt:81"
-],
-[
-"Suchbereich",
-"ui/DvbsScreen.kt:84"
-],
-[
-"Der Stick müsste auf {0} empfangen, das kann er nicht. Stimmt der LNB-Oszillator?",
-"ui/DvbsScreen.kt:88"
-],
-[
-"Der Stick empfängt auf {0}.",
-"ui/DvbsScreen.kt:89"
-],
-[
-"Ohne LNB: Der Stick empfängt genau diese Frequenz.",
-"ui/DvbsScreen.kt:90"
-],
-[
-"Das Bild erscheint hier.",
-"ui/DvbsScreen.kt:100"
-],
-[
-"Das Signal trägt andere Daten, kein Fernsehen.",
-"ui/DvbsScreen.kt:101"
-],
-[
-"Warten auf ein Bild …",
-"ui/DvbsScreen.kt:102"
-],
-[
-"ohne",
-"ui/DvbsScreen.kt:124"
-],
-[
-"Suche ein Signal …",
-"ui/DvbsScreen.kt:127"
-],
-[
-"Signal mit {0}, noch nicht erkannt",
-"ui/DvbsScreen.kt:128"
-],
-[
-"Reserve",
-"ui/DvbsScreen.kt:141"
-],
-[
-"kurz",
-"ui/DvbsScreen.kt:142"
-],
-[
-"mit Piloten",
-"ui/DvbsScreen.kt:142"
-],
-[
-"Bitfehler vor der Korrektur",
-"ui/DvbsScreen.kt:144"
-],
-[
-"Fehlerhafte Blöcke",
-"ui/DvbsScreen.kt:145"
-],
-[
-"Datenrate",
-"ui/DvbsScreen.kt:146"
-],
-[
-"Das Handy ist für diese Symbolrate zu langsam: Teile des Signals gehen verloren.",
-"ui/DvbsScreen.kt:152"
-],
-[
-"Konstellation",
-"ui/DvbsScreen.kt:163"
-],
-[
-"Verschlüsselt: Dieses Programm lässt sich nicht zeigen.",
-"ui/TsPlayerView.kt:73"
-],
-[
-"Nur Ton",
-"ui/TsPlayerView.kt:74"
-],
-[
-"Für {0} gibt es keinen Decoder.",
-"ui/TsPlayerView.kt:75"
-],
-[
-"{0}: Die Linux-Ausgabe zeigt hier kein Bild.",
-"ui/TsPlayerView.kt:76"
-],
-[
-"Das Handy kann dieses Bild nicht dekodieren ({0}).",
-"ui/TsPlayerView.kt:77"
-],
-[
-"Fernsehbild",
-"ui/TsPlayerView.kt:84"
-],
-[
-"Kein Programm im Datenstrom",
-"ui/TsPlayerView.kt:104"
-],
-[
-"Programm",
-"ui/TsPlayerView.kt:105"
-],
-[
-"Anbieter",
-"ui/TsPlayerView.kt:106"
-],
-[
-"Bild",
-"ui/TsPlayerView.kt:108"
-],
-[
-"keins",
-"ui/TsPlayerView.kt:108"
-],
-[
-"keiner",
-"ui/TsPlayerView.kt:109"
-],
-[
-"ohne Decoder",
-"ui/TsPlayerView.kt:109"
-],
-[
-"Lücken",
-"ui/TsPlayerView.kt:111"
-],
-[
-"Programm {0}",
-"ui/TsPlayerView.kt:118"
 ],
 [
 "Bild und Ton von analogem Fernsehen: Amateurfunk-Fernsehen (ATV) in FM und Fernsehsender in AM. Zeilenzahl, PAL oder NTSC, Polarität und Tonträger erkennt die App selbst.",
@@ -9660,6 +9540,18 @@
 "ui/TvScreen.kt:114"
 ],
 [
+"Fernsehbild",
+"ui/TvScreen.kt:121"
+],
+[
+"Warten auf ein Bild …",
+"ui/TvScreen.kt:124"
+],
+[
+"Das Bild erscheint hier.",
+"ui/TvScreen.kt:124"
+],
+[
 "Norm",
 "ui/TvScreen.kt:139"
 ],
@@ -9676,8 +9568,144 @@
 "ui/TvScreen.kt:144"
 ],
 [
+"keiner",
+"ui/TvScreen.kt:144"
+],
+[
 "Ablage des Bildträgers",
 "ui/TvScreen.kt:145"
+],
+[
+"Digitales Amateurfunk-Fernsehen über DVB-S und DVB-S2: der Breitbandtransponder von QO-100 und Relais auf 23 und 13 cm. Norm, Modulation und Coderate erkennt die App selbst.",
+"ui/DvbsScreen.kt:70"
+],
+[
+"Symbolrate",
+"ui/DvbsScreen.kt:78"
+],
+[
+"andere …",
+"ui/DvbsScreen.kt:78"
+],
+[
+"LNB-Oszillator",
+"ui/DvbsScreen.kt:82"
+],
+[
+"Suchbereich",
+"ui/DvbsScreen.kt:85"
+],
+[
+"Der Stick müsste auf {0} empfangen, das kann er nicht. Stimmt der LNB-Oszillator?",
+"ui/DvbsScreen.kt:89"
+],
+[
+"Der Stick empfängt auf {0}.",
+"ui/DvbsScreen.kt:90"
+],
+[
+"Ohne LNB: Der Stick empfängt genau diese Frequenz.",
+"ui/DvbsScreen.kt:91"
+],
+[
+"Das Signal trägt andere Daten, kein Fernsehen.",
+"ui/DvbsScreen.kt:102"
+],
+[
+"ohne",
+"ui/DvbsScreen.kt:136"
+],
+[
+"Suche ein Signal …",
+"ui/DvbsScreen.kt:139"
+],
+[
+"Signal mit {0}, noch nicht erkannt",
+"ui/DvbsScreen.kt:140"
+],
+[
+"Reserve",
+"ui/DvbsScreen.kt:153"
+],
+[
+"kurz",
+"ui/DvbsScreen.kt:154"
+],
+[
+"mit Piloten",
+"ui/DvbsScreen.kt:154"
+],
+[
+"Bitfehler vor der Korrektur",
+"ui/DvbsScreen.kt:156"
+],
+[
+"Fehlerhafte Blöcke",
+"ui/DvbsScreen.kt:157"
+],
+[
+"Datenrate",
+"ui/DvbsScreen.kt:158"
+],
+[
+"Das Handy ist für diese Symbolrate zu langsam: Teile des Signals gehen verloren.",
+"ui/DvbsScreen.kt:164"
+],
+[
+"Konstellation",
+"ui/DvbsScreen.kt:175"
+],
+[
+"Verschlüsselt: Dieses Programm lässt sich nicht zeigen.",
+"ui/TsPlayerView.kt:73"
+],
+[
+"Nur Ton",
+"ui/TsPlayerView.kt:74"
+],
+[
+"Für {0} gibt es keinen Decoder.",
+"ui/TsPlayerView.kt:75"
+],
+[
+"{0}: Die Linux-Ausgabe zeigt hier kein Bild.",
+"ui/TsPlayerView.kt:76"
+],
+[
+"Das Handy kann dieses Bild nicht dekodieren ({0}).",
+"ui/TsPlayerView.kt:77"
+],
+[
+"Kein Programm im Datenstrom",
+"ui/TsPlayerView.kt:104"
+],
+[
+"Programm",
+"ui/TsPlayerView.kt:105"
+],
+[
+"Anbieter",
+"ui/TsPlayerView.kt:106"
+],
+[
+"Bild",
+"ui/TsPlayerView.kt:108"
+],
+[
+"keins",
+"ui/TsPlayerView.kt:108"
+],
+[
+"ohne Decoder",
+"ui/TsPlayerView.kt:109"
+],
+[
+"Lücken",
+"ui/TsPlayerView.kt:111"
+],
+[
+"Programm {0}",
+"ui/TsPlayerView.kt:118"
 ],
 [
 "Digitales Antennenfernsehen über DVB-T: Fernsehsender, wo es sie noch gibt, und schmale Aussendungen von Funkamateuren. Modulation, Coderate und Schutzabstand erkennt die App selbst.",
