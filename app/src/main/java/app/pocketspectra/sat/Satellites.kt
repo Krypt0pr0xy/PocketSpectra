@@ -31,6 +31,7 @@ enum class SatDecoder(val label: String, private val descriptionDe: String) {
     PACKET_1200("1200 Bd", N("Pakete und Telemetrie (AX.25, 1200 Bd AFSK)")),
     PACKET_9600("9600 Bd", N("Pakete und Telemetrie (AX.25, 9600 Bd G3RUH)")),
     FM("FM", N("Sprechfunk (FM)")),
+    CW("CW", N("Telegrafie-Bake (Morsezeichen)")),
     ;
 
     val description: String get() = tr(descriptionDe)
@@ -40,7 +41,7 @@ enum class SatDecoder(val label: String, private val descriptionDe: String) {
 
     companion object {
         /** The decoders a user can choose for any downlink (the weather picture ones only for their own satellites). */
-        val CHOOSABLE = listOf(SSTV, PACKET_1200, PACKET_9600, FM)
+        val CHOOSABLE = listOf(SSTV, PACKET_1200, PACKET_9600, FM, CW)
         fun byName(name: String?): SatDecoder? = entries.firstOrNull { it.name == name }
     }
 }

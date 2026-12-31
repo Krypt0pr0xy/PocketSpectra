@@ -2121,6 +2121,12 @@ es Voz (FM)
 fr Phonie (FM)
 pt Voz (FM)
 zh 语音（FM）
+@ Telegrafie-Bake (Morsezeichen)
+en CW beacon (Morse code)
+es Baliza CW (código Morse)
+fr Balise CW (code Morse)
+pt Baliza CW (código Morse)
+zh CW 信标（莫尔斯电码）
 @ seit 13.08.2025 abgeschaltet
 en switched off since 13 Aug 2025
 es apagado desde el 13/08/2025

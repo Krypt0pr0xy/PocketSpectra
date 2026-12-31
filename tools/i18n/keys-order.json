@@ -9258,5 +9258,9 @@
 [
 "Handy zu langsam, Daten gehen verloren",
 "ui/LoraScreen.kt:119"
+],
+[
+"Telegrafie-Bake (Morsezeichen)",
+"sat/Satellites.kt:34"
 ]
 ]
