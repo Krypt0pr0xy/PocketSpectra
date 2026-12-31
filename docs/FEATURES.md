@@ -104,7 +104,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 ## Satelliten und Wetter
 
 - **Sat-Telemetrie** in BPSK (1200 bis 9600 Baud): Akku, Solarstrom, Temperaturen und Nachrichten der FUNcube-Satelliten (FUNcube-1, JY1SAT) und AX.25-Pakete von TEVEL2, ITASAT-1 und anderen, mit Doppler-Nachführung.
-- **Überflugvorhersage** (SGP4) für den eigenen Standort, Bahndaten eingebaut; Abgleich mit CelesTrak beim Öffnen der Satellitenseite (höchstens alle 12 Stunden) und über „Abgleichen“.
+- **Überflugvorhersage** (SGP4) für den eigenen Standort, Bahndaten eingebaut; Abgleich mit CelesTrak beim Öffnen der Satellitenseite und durch den Auto-Recorder bei Satelliten-Programmen (höchstens alle 12 Stunden) und über „Abgleichen“.
 - **NOAA-Wetterbilder (APT)** aus WAV-Aufnahmen; die NOAA-Satelliten selbst sind seit August 2025 abgeschaltet.
 - **Meteor-Wetterbilder (LRPT)**.
 - **Automatischer Empfang am Überflug** (Meteor): startet rechtzeitig und stoppt selbst.
