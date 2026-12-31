@@ -9400,6 +9400,66 @@
 "ui/SstvScreen.kt:92"
 ],
 [
+"Beim Öffnen von Digital → Satelliten, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, ebenso wenn der Auto-Recorder ein Programm mit Satellit plant oder startet, und über „Abgleichen“. Abgefragt werden die Satellitengruppen (Amateurfunk, Wetter, Stationen, Cubesats) und einzeln die Katalognummern bekannter Satelliten, die darin fehlen.",
+"ui/About.kt:99"
+],
+[
+"Verlauf der belegten Slots je Rahmen: zuletzt {0}, zwischen {1} und {2}",
+"ui/DectScreen.kt:188"
+],
+[
+"{0}: noch nicht gemessen",
+"ui/DectScreen.kt:193"
+],
+[
+"Pegel {0} dBFS",
+"ui/DectScreen.kt:194"
+],
+[
+"kein Burst im letzten Fenster",
+"ui/DectScreen.kt:194"
+],
+[
+"{0}: Zeitanteil belegt {1} %, {2} Slots je Rahmen, {3}",
+"ui/DectScreen.kt:195"
+],
+[
+"DECT-Kanäle: noch nicht gemessen",
+"ui/DectScreen.kt:201"
+],
+[
+"DECT-Kanäle: keiner belegt",
+"ui/DectScreen.kt:203"
+],
+[
+"DECT-Kanäle: {0} von {1} belegt, am meisten Kanal {2} mit {3} %",
+"ui/DectScreen.kt:205"
+],
+[
+"Bahn am Himmel von {0} über {1} nach {2}, höchster Punkt {3}°",
+"ui/SatelliteScreen.kt:592"
+],
+[
+"Nächstes Signal höher",
+"ui/Spectrum.kt:258"
+],
+[
+"Nächstes Signal tiefer",
+"ui/Spectrum.kt:258"
+],
+[
+"Stärkstes Signal in die Mitte holen",
+"ui/TextModeParts.kt:118"
+],
+[
+"Tonspektrum, kein Signal",
+"ui/TextModeParts.kt:149"
+],
+[
+"Tonspektrum, stärkstes Signal {0} Hz neben der Mitte",
+"ui/TextModeParts.kt:150"
+],
+[
 "Geschriebene Funkgespräche der Funkamateure, langsam, aber noch lesbar, wenn das Signal im Rauschen kaum zu hören ist. Auch Contestia.",
 "ui/OliviaScreen.kt:58"
 ],

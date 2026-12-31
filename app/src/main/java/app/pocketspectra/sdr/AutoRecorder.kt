@@ -26,6 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -238,6 +239,8 @@ object AutoRecorder {
     @Volatile private var skipped: Pair<Long, Long>? = null
     /** How long before a planned start the notice comes. */
     const val WARN_BEFORE_MS = 60_000L
+    /** A start nearer than this is not moved any more: its notice may be showing. */
+    private const val SHIFT_MIN_MS = 3 * 60_000L
 
     /**
      * A minute before a planned start: when the user is receiving something (not a program),
@@ -404,6 +407,8 @@ object AutoRecorder {
             _plans.value = runCatching { plansFromJson(Radio.prefs.recPlans) }.getOrDefault(emptyList())
             if (_live.value == null) closeInterrupted()
             refreshReports()
+            // fresh orbital elements move the planned passes by some seconds
+            Radio.scope.launch(Dispatchers.Default) { Radio.satellites.tles.drop(1).collect { shiftPasses() } }
         }
         rearm()
     }
@@ -436,7 +441,7 @@ object AutoRecorder {
         if (!plan.armed) runCatching { alarm.cancel(p.id) }
         val list = _plans.value.filter { it.id != plan.id } + plan
         save(list.sortedBy { it.id })
-        if (plan.armed) runCatching { alarm.set(plan) }
+        if (plan.armed) { runCatching { alarm.set(plan) }; refreshOrbits(plan) }
         return if (p.armed && planned == null) armError(p) else null
     }
 
@@ -453,6 +458,7 @@ object AutoRecorder {
         )
         save((_plans.value + p).sortedBy { it.id })
         runCatching { alarm.set(p) }
+        refreshOrbits(p)
         return tr("Geplant: {0}, Start {1} (Auto-Recorder)", p.name, java.text.SimpleDateFormat("EEE HH:mm", app.pocketspectra.i18n.I18n.locale).format(java.util.Date(pass.aos)))
     }
 
@@ -522,6 +528,38 @@ object AutoRecorder {
         }.getOrNull()
     }
 
+    /**
+     * A program with a satellite gets fresh orbital elements when it is planned and when it starts,
+     * if there is internet and the stored ones are older than 12 hours: a program that follows
+     * every pass for weeks would otherwise reckon with ever older ones. Offline nothing changes.
+     */
+    private fun refreshOrbits(p: RecPlan) {
+        if (p.start == RecStart.PASS || p.steps.any { it.sat != null }) Radio.satellites.syncIfNeeded()
+    }
+
+    /** Moves the planned passes to their times by the present elements. */
+    internal suspend fun shiftPasses(now: Long = System.currentTimeMillis()) {
+        val (lat, lon) = Radio.lastLocation() ?: return
+        for (p in _plans.value) {
+            if (!p.armed || p.start != RecStart.PASS || p.nextAt - now < SHIFT_MIN_MS) continue
+            val tle = Radio.satellites.tles.value[p.sat ?: continue] ?: continue
+            val passes = runCatching { findPasses(tle, Observer(lat, lon), p.nextAt - 3_600_000, 4, 0.0) }.getOrNull() ?: continue
+            val moved = movedTo(p, passes) ?: continue
+            if (moved.nextAt - now < WARN_BEFORE_MS || kotlin.math.abs(moved.nextAt - p.nextAt) < 1_000 && kotlin.math.abs(moved.passEnd - p.passEnd) < 1_000) continue
+            withContext(Dispatchers.Main) {
+                // unless it was changed, skipped or started meanwhile
+                if (_plans.value.none { it === p }) return@withContext
+                save(_plans.value.map { if (it === p) moved else it })
+                runCatching { alarm.set(moved) }
+                AppLog.i("Auto-Recorder: ${p.name} nach neuen Bahndaten um ${(moved.nextAt - p.nextAt) / 1000} s verschoben")
+            }
+        }
+    }
+
+    /** [p] planned for the one of [passes] that is the pass it was planned for (they overlap), or null. */
+    internal fun movedTo(p: RecPlan, passes: List<Pass>): RecPlan? =
+        passes.firstOrNull { it.aos < p.passEnd && it.los > p.nextAt + 60_000 }?.let { p.copy(nextAt = it.aos - 60_000, passEnd = it.los) }
+
     /** Called by the alarm: starts the program (unless another one runs) and plans its next start. */
     fun fire(id: Long) {
         val p = _plans.value.firstOrNull { it.id == id } ?: return
@@ -552,6 +590,7 @@ object AutoRecorder {
         reportDir().listFiles { f -> f.name.endsWith(PART) || f.name.endsWith(".tmp") }?.forEach { it.delete() }
         val t0 = System.currentTimeMillis()
         _live.value = RecLive(p, 1, 0, t0, t0, 0)
+        refreshOrbits(p)
         job = Radio.scope.launch(Dispatchers.Default) { run(p, passEnd, t0) }
     }
 
