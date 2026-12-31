@@ -186,6 +186,10 @@ int Engine::attach(std::unique_ptr<SdrDevice> d) {
     dev_->setGainMode(false);
     dev_->setAgc(false);
     dsActive_ = -1;
+    // the tuner's AGC (setGainMode above) until the app sets a gain: the squelch compares as measured
+    gainTenth_ = kGainAuto;
+    sqGainDue_.store(false);
+    analog.setGainDb(NAN);
     retune_ = true;  // a new stick has not been tuned yet
     tfSent_ = 0;     // a new stick starts with the automatic width
     tfForce_ = false;
@@ -275,6 +279,14 @@ void Engine::setGain(int tenthDb) {
         if (usable()) timed(lost_, "gain", [&] { return dev_->setGain(tenthDb); });
     }
     if (usable()) restartLevel(bytesBeforeChange());  // the gain control measures the new gain only
+    gainTenth_ = tenthDb;
+    queueSquelchGain();
+}
+
+void Engine::queueSquelchGain() {
+    const bool known = gainTenth_ != kGainAuto && dsActive_ <= 0 && dev_ && !dev_->gains().empty();
+    sqGainNext_.store(known ? gainTenth_ / 10.f : NAN);
+    sqGainDue_.store(true);
 }
 
 size_t Engine::bytesBeforeChange() {
@@ -482,15 +494,18 @@ void Engine::applyFrequency(int64_t hz) {
     if (!usable()) return;
     // RTL-SDR Blog V3 style direct sampling (Q branch) for HF below 24 MHz
     int ds = (directSampling_ && hz < 24000000) ? 2 : 0;
+    bool dsChanged = false;
     if (ds != dsActive_) {
         timed(lost_, "direct sampling", [&] { return dev_->setDirectSampling(ds); });
         // leaving direct sampling sets the tuner up anew (librtlsdr: tuner init, fixed IF), which
         // forgets its filter; entering it takes the tuner out of the path
         if (dsActive_ > 0 && ds == 0) tfForce_ = true;
         dsActive_ = ds;
+        dsChanged = true;
     }
     if (usable()) timed(lost_, "set frequency", [&] { return dev_->setFrequency((uint32_t)hz); });
     flushSettling(hz);
+    if (dsChanged) queueSquelchGain();  // no tuner gain in direct sampling (after the samples from before)
 }
 
 bool Engine::calTune(int64_t hz) {
@@ -936,6 +951,8 @@ void Engine::processLoop() {
             // still from before a change of gain, frequency or filter width: not measured
             lvlSkip_.fetch_sub((int64_t)chunk, std::memory_order_relaxed);
         } else {
+            // the samples from before a gain change have passed: the squelch takes the new gain
+            if (sqGainDue_.exchange(false)) analog.setGainDb(sqGainNext_.load());
             // input level for the gain control: clipped samples and mean power
             uint64_t clip = 0;
             double sq = 0;

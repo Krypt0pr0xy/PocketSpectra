@@ -782,6 +782,71 @@ static void hackRfTest(Engine& e) {
     CHECK(!e.isOpen() && fakehrf::closed == closed + 1, "HackRF: closed");
 }
 
+// The squelch refers the channel level to the gain (issue #55, AnalogRx::setGainDb). A gain change
+// reaches the receiver only once the samples taken before it have passed (the 40 ms of tuner settling
+// the level measurement skips, more over rtl_tcp): those are not judged with the new gain. The tuner's
+// AGC, direct sampling and playback leave the level as measured; so does a stick just opened.
+static void squelchGainTest(Engine& e, const char* fifo) {
+    // the receiver's offset now: squelch level minus channel level = 30 dB - gain
+    auto off = [&] { return e.analog.squelchLevelDb() - e.analog.signalDb(); };
+    auto settled = [&] { std::this_thread::sleep_for(milliseconds(400)); return off(); };
+    fake::txFreq = 100050000;  // a steady carrier in the channel
+    CHECK(e.open(stickFd()) > 0, "squelch gain: open");
+    e.setMode(Mode::Analog);
+    e.analog.setDemod(Demod::NFM, 12500);
+    e.analogTune(100050000);
+    const float fresh = settled();
+    e.setGain(300);
+    const float at30 = settled();
+    // 20 dB: while fewer samples than those 40 ms have come since the change, the old offset holds.
+    // Counted by the bytes the fake stick delivered (read before the change; it adds a buffer after
+    // handing it over, so one buffer more may already be in the ring), not by the clock
+    const int64_t settle = 2 * (int64_t)e.sampleRate() / 25, buf = 65536;
+    const int64_t d0 = (int64_t)fake::delivered.load();
+    e.setGain(200);
+    float early = 0;
+    int reads = 0;
+    for (;;) {
+        const float o = off();
+        if ((int64_t)fake::delivered.load() + buf - d0 >= settle) break;
+        early = std::max(early, std::fabs(o - at30));
+        reads++;
+    }
+    const float at20 = settled();
+    CHECK(std::fabs(fresh) < 1.5 && std::fabs(at30) < 1.5 && std::fabs(at20 - 10) < 1.5,
+          "squelch gain: a stick just opened %+.1f dB, at 30 dB %+.1f dB, at 20 dB %+.1f dB (level referred to 30 dB)", fresh, at30, at20);
+    CHECK(reads == 0 || early < 1.5, "squelch gain: the samples from before the change keep the old gain (%d reads, at most %.1f dB off)", reads, early);
+    e.setGain(-1);
+    const float agc = settled();
+    e.setGain(400);
+    const float at40 = settled();
+    e.setDirectSampling(true);
+    e.analogTune(7100000);
+    const float direct = settled();
+    e.setDirectSampling(false);
+    const float tuner = settled();
+    e.analogTune(100050000);
+    CHECK(std::fabs(agc) < 1.5 && std::fabs(at40 + 10) < 1.5 && std::fabs(direct) < 1.5 && std::fabs(tuner + 10) < 1.5,
+          "squelch gain: the tuner's AGC %+.1f dB, 40 dB %+.1f dB, direct sampling %+.1f dB, the tuner again %+.1f dB", agc, at40, direct, tuner);
+    e.close();
+    fake::txFreq = 0;
+    // a recording: no gain steps, whatever value the app sets
+    const std::string file = std::string(fifo) + ".sq.cu8";
+    {
+        std::vector<uint8_t> z(400000, 127);
+        FILE* f = fopen(file.c_str(), "wb");
+        if (f) { fwrite(z.data(), 1, z.size(), f); fclose(f); }
+    }
+    CHECK(e.openFile(file, AnalogRx::kInputRate, 100000000) == 0, "squelch gain: recording opened");
+    e.setMode(Mode::Analog);
+    e.analogTune(100050000);
+    e.setGain(400);
+    const float play = settled();
+    CHECK(std::fabs(play) < 0.01, "squelch gain: playback at a set 40 dB %+.2f dB (as measured)", play);
+    e.close();
+    unlink(file.c_str());
+}
+
 int main(int argc, char** argv) {
     const char* fifo = argc > 1 ? argv[1] : "/tmp/engine_test.fifo";
     unlink(fifo);
@@ -1258,6 +1323,7 @@ int main(int argc, char** argv) {
     // 8) recordings and playback
     recordingTests(e, fifo);
     playbackRadioTest(e, fifo);
+    squelchGainTest(e, fifo);
     wmbusCloseTest(e);
     stalledRecordingTest(fifo);
     wavPositionUnknownTest(fifo);
