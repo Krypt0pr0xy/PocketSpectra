@@ -66,7 +66,7 @@ fun RttyScreen() {
                 status = if (active) statusText(tuning) else null,
                 trailing = { ListenSwitch(listen) { Radio.setRttyListen(it) } },
             ) {
-                FrequencyField(formatFreq(s.freq)) { keypad = true }
+                FrequencyField(formatFreq(s.freq), s.freq) { keypad = true }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(-1000L, -100L, 100L, 1000L).forEach { d ->
                         OutlinedButton(onClick = { Radio.setRtty(s.copy(freq = s.freq + d)) }, contentPadding = PaddingValues(horizontal = 8.dp), modifier = Modifier.weight(1f)) {

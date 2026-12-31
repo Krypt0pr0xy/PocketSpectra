@@ -616,7 +616,7 @@ object Radio : UsbConnector.Listener {
         iridium = IridiumRunner(scope)
         lora = LoraRunner(scope) { _loraConfig.value }
         dect = DectRunner(scope)
-        voice = DigitalVoiceRunner(scope)
+        voice = DigitalVoiceRunner(scope).apply { onFound = { f, other -> onVoiceFound(f, other) } }
         pager = PagerRunner(app)
         toneSignals = ToneSignalRunner { ToolProcess(app, "multimon") }
         aircraftDb = AircraftDb(app, scope).apply { enabled = prefs.adsbOnline }
@@ -678,7 +678,9 @@ object Radio : UsbConnector.Listener {
         _tone.value = ToneSetting(prefs.toneMode, prefs.toneCtcss.coerceIn(0, CTCSS_TONES.size - 1), prefs.toneDcs)
         _toneSystems.value = prefs.toneSystems
         _toneCall.value = prefs.toneCall
-        _voiceMode.value = runCatching { VoiceMode.valueOf(prefs.voiceMode) }.getOrDefault(VoiceMode.DMR)
+        // a former mode name stays as it was stored: NXDN48 and NXDN96 are the choice NXDN with that rate to begin with
+        _voiceChoice.value = VoiceChoice.of(prefs.voiceMode) ?: VoiceChoice.AUTO
+        _voiceMode.value = VoiceMode.entries.firstOrNull { it.name == prefs.voiceMode } ?: _voiceChoice.value.modes.first()
         _sstvFreq.value = prefs.sstvFreq
         _sstvDemod.value = prefs.sstvDemod
         _ft8Freq.value = prefs.ft8Freq
@@ -733,6 +735,7 @@ object Radio : UsbConnector.Listener {
             return false
         }
         if (openDevice(d)) {
+            lastUsbRecovery = 0L  // opened by the user, not by a reconnect: its first failure reopens first
             onOpened()
             return true
         }
@@ -868,6 +871,7 @@ object Radio : UsbConnector.Listener {
             RadioService.refresh(app)
             val started = System.currentTimeMillis()
             var usbResets = 0  // a stick that does not come back is not reset endlessly
+            var afterReset = false  // the last reset worked: the next attempt opens the stick
             var attempt = 0
             var askedPermission = false
             while (isActive && System.currentTimeMillis() - started < timeout) {
@@ -908,7 +912,7 @@ object Radio : UsbConnector.Listener {
                 // recovery ladder (as in rtl-tcp-android): first a plain reopen; when that fails, or
                 // the stick failed again shortly after one, a USB port reset (USBDEVFS_RESET) first,
                 // which brought a stick back that stayed on the bus but delivered nothing
-                if (usbResetDue(initial, resetFirst, attempt, usbResets)) {
+                if (usbResetDue(initial, resetFirst, attempt, usbResets, afterReset)) {
                     resetFirst = false
                     usbResets++
                     val r = withContext(NonCancellable + Dispatchers.IO) {
@@ -916,8 +920,14 @@ object Radio : UsbConnector.Listener {
                         if (fd < 0) -1 else Engine.usbReset(fd).also { usb.close() }
                     }
                     AppLog.w("USB-Reset des Sticks (${usbResets}.): ${if (r == 0) "ok" else "Fehler $r"}")
-                    if (r == 0) { _device.value = DeviceState.Reconnecting(attempt, tr("Stick wird zurückgesetzt …")); delay(1_500); continue }
+                    if (r == 0) {
+                        afterReset = true
+                        _device.value = DeviceState.Reconnecting(attempt, tr("Stick wird zurückgesetzt …"))
+                        delay(1_500)
+                        continue
+                    }
                 }
+                afterReset = false
                 _device.value = DeviceState.Reconnecting(attempt, reason)
                 // cancelled meanwhile: do not keep the stick open (closed inside the block, see above)
                 val opened = withContext(NonCancellable + Dispatchers.IO) {
@@ -926,7 +936,9 @@ object Radio : UsbConnector.Listener {
                 }
                 if (opened) {
                     AppLog.i("wieder verbunden nach $attempt Versuch(en), ${(System.currentTimeMillis() - started)} ms")
-                    lastUsbRecovery = System.currentTimeMillis()
+                    // only a plain reopen makes a new failure soon after start with a reset: a stick
+                    // that was reset in this reconnect is opened first the next time
+                    lastUsbRecovery = if (usbResets == 0) System.currentTimeMillis() else 0L
                     handOver(self, usbToo = true)
                     return@launch
                 }
@@ -1783,7 +1795,8 @@ object Radio : UsbConnector.Listener {
                             _cw.update { it.append(more, wpm) }
                         }
                         if (_function.value == Function.RADIO) applyCallSquelch()
-                        if (_function.value == Function.RADIO && _analog.value.demod == Demod.NFM) {
+                        // and Digitale Sprache while Auto plays analogue FM
+                        if ((_function.value == Function.RADIO && _analog.value.demod == Demod.NFM) || (_function.value == Function.DIGIVOICE && voice.found.value?.fm == true)) {
                             val h = Engine.toneHeard()
                             val heard = ToneHeard(h[0], h[1])
                             if (heard != _toneHeard.value) _toneHeard.value = heard
@@ -1927,7 +1940,7 @@ object Radio : UsbConnector.Listener {
         Function.APRS -> "APRS · ${countOf(aprs.stations.value.size, tr("Station"), tr("Stationen"))}"
         Function.SONDE -> tr("Radiosonde · {0}", formatMhz(_sondeFreq.value, 3))
         Function.VDL2 -> "VDL2 · ${countOf(vdl2.messages.value.size, tr("Nachricht"), tr("Nachrichten"))}"
-        Function.DIGIVOICE -> "${_voiceMode.value.label} · ${formatMhz(_voiceFreq.value, 4)}"
+        Function.DIGIVOICE -> "${voiceTitle()} · ${formatMhz(_voiceFreq.value, 4)}"
         Function.FT8 -> "${_ft8Mode.value.label} · ${formatFreq(_ft8Freq.value)}"
         Function.TETRA -> "TETRA · ${formatMhz(_tetraFreq.value, 4)}"
         Function.TETRAPOL -> "Tetrapol · ${formatMhz(_tetrapolFreq.value, 4)}"
@@ -4817,10 +4830,13 @@ object Radio : UsbConnector.Listener {
         RadioService.refresh(app)
     }
 
-    // ------------------------------------------------------------------ DMR / dPMR / M17 (own decoders, mbelib, codec2), D-STAR / YSF (signalling only)
+    // ------------------------------------------------------------------ DMR / dPMR / NXDN / D-STAR / YSF / M17 (own decoders, mbelib, codec2)
 
-    /** Functions whose sound the user listens to; D-STAR and System Fusion are read without voice and stay silent. */
-    fun playsAudio(f: Function) = f == Function.RADIO || f == Function.DAB || (f == Function.DIGIVOICE && _voiceMode.value.speech)
+    /**
+     * Functions whose sound the user listens to: digital voice when the choice holds a mode whose
+     * speech is played (VoiceMode.speech; Auto may find one, and it plays analogue FM too).
+     */
+    fun playsAudio(f: Function) = f == Function.RADIO || f == Function.DAB || (f == Function.DIGIVOICE && _voiceChoice.value.modes.any { it.speech })
 
     /** Plays something now: the listening functions, and the data functions with "listen" on (they keep receiving when another app takes the sound). */
     private fun wantsFocus(f: Function) = playsAudio(f) ||
@@ -4849,7 +4865,38 @@ object Radio : UsbConnector.Listener {
     private val _voiceFreq = MutableStateFlow(438_000_000L)
     val voiceFreq: StateFlow<Long> = _voiceFreq
     private val _voiceMode = MutableStateFlow(VoiceMode.DMR)
+    /**
+     * The voice mode in effect: the one chosen, or with a detecting choice (Auto, NXDN) the one found
+     * last (DMR, or the first of the choice, before anything was found).
+     */
     val voiceMode: StateFlow<VoiceMode> = _voiceMode
+    private val _voiceChoice = MutableStateFlow(VoiceChoice.AUTO)
+    /** What the user picked: Auto, or one standard (NXDN with its rate detected). */
+    val voiceChoice: StateFlow<VoiceChoice> = _voiceChoice
+
+    /** What a detecting choice found right now (null for a single mode or while stopped). */
+    val voiceFound: StateFlow<VoiceFound?> get() = voice.found
+
+    /** "Auto · DMR", "Auto · FM (analog)", "Auto", "NXDN96", "DMR": the choice and what it found. */
+    fun voiceTitle(): String {
+        val c = _voiceChoice.value
+        val f = voice.found.value
+        if (!c.detects) return _voiceMode.value.label
+        val what = f?.mode?.label ?: f?.system?.title(_voiceFreq.value) ?: if (f?.fm == true) fmLabel() else null
+        return if (c == VoiceChoice.AUTO) listOfNotNull(c.label, what).joinToString(" · ") else what ?: c.label
+    }
+
+    /**
+     * The automatic choice found [f]: the mode in effect and, for another mode or system ([other]),
+     * its channel filter follow (not during the channel scan). FM starting or ending sets nothing:
+     * setting the filter starts the receiver's signal detector afresh, and FM would end with it.
+     */
+    private fun onVoiceFound(f: VoiceFound?, other: Boolean) {
+        if (_function.value != Function.DIGIVOICE || !_voiceChoice.value.detects) return
+        f?.mode?.let { _voiceMode.value = it }
+        if (other && !voiceScanner.running) Engine.setDemod(Demod.NFM.id, voiceFilter())
+        RadioService.refresh(app)
+    }
 
     private val _voiceCenter = MutableStateFlow(0L)
     /** Stick centre and sample rate while DMR/dPMR runs (for the spectrum). */
@@ -4868,16 +4915,40 @@ object Radio : UsbConnector.Listener {
         }
     }
 
-    /** Switches between DMR, dPMR, NXDN48, NXDN96, D-STAR, System Fusion and M17. */
-    fun setVoiceMode(m: VoiceMode) {
-        _voiceMode.value = m
-        prefs.voiceMode = m.name
+    /** Switches to [m]: its choice (NXDN48 and NXDN96 are NXDN, which starts with that rate); stored as the mode's name. */
+    fun setVoiceMode(m: VoiceMode) = setVoiceChoice(VoiceChoice.of(m), m, m.name)
+
+    /**
+     * Switches between Auto, DMR, dPMR, NXDN, D-STAR, System Fusion and M17. [first] = the mode a
+     * detecting choice starts with until it finds one (the one in effect if it belongs to [c]).
+     */
+    fun setVoiceChoice(c: VoiceChoice, first: VoiceMode? = null, stored: String = c.name) {
+        _voiceChoice.value = c
+        _voiceMode.value = first?.takeIf { it in c.modes } ?: _voiceMode.value.takeIf { it in c.modes } ?: c.modes.first()
+        prefs.voiceMode = stored
         voiceScanner.releaseSkipped()  // a channel without DMR sync may well carry dPMR or M17
         if (_function.value == Function.DIGIVOICE) {
             voiceScanner.stop()
             startDigitalVoice()
-            updateFocus()  // D-STAR/YSF are silent, DMR/dPMR/M17 speak: switchTo did not run
+            updateFocus()  // the mode decides whether sound plays (VoiceMode.speech): switchTo did not run
         }
+    }
+
+    /** Auto recognised TETRA, Tetrapol or P25 on [freq]: its network display takes over on that frequency. */
+    fun openNetworkDisplay(f: Function, freq: Long) {
+        when (f) {
+            Function.TETRA -> { setTetraFreq(freq); startTetra() }
+            Function.TETRAPOL -> { setTetrapolFreq(freq); startTetrapol() }
+            Function.P25 -> { setP25Freq(freq); startP25() }
+            else -> {}
+        }
+    }
+
+    /** A stored mode or choice name (Auto Recorder step): a former mode name keeps its rate, an unknown one changes nothing. */
+    fun setVoiceSetting(name: String) {
+        val m = VoiceMode.entries.firstOrNull { it.name == name }
+        if (m != null) { if (m != _voiceMode.value || VoiceChoice.of(m) != _voiceChoice.value) setVoiceMode(m) }
+        else VoiceChoice.of(name)?.let { if (it != _voiceChoice.value) setVoiceChoice(it) }
     }
 
     private val _voiceSquelch = MutableStateFlow(-100f)
@@ -4902,7 +4973,14 @@ object Radio : UsbConnector.Listener {
      * 12.5 kHz, D-STAR 8 kHz, M17 10 kHz, System Fusion 12.5 kHz (best in the host tests: narrower cuts the signal, above all one
      * that is off its frequency; wider lets in noise and neighbours).
      */
-    fun voiceFilter() = _voiceBw.value.takeIf { it > 0 } ?: _voiceMode.value.filter
+    fun voiceFilter() = _voiceBw.value.takeIf { it > 0 } ?: autoFilterNow()
+
+    /**
+     * The filter "Auto" uses now: the mode's; while a detecting choice searches 12.5 kHz (the
+     * engine gives the 6.25 kHz modes a narrow filter of their own beside it), then the found one's.
+     */
+    fun autoFilterNow(): Int =
+        if (_voiceChoice.value.detects && _function.value == Function.DIGIVOICE && voice.found.value?.mode == null) 12_500 else _voiceMode.value.filter
 
     /** The channel filter "Auto" picks for [m]. */
     fun autoFilter(m: VoiceMode) = m.filter
@@ -4926,7 +5004,7 @@ object Radio : UsbConnector.Listener {
         _voiceRate.value = Engine.sampleRate()
     }
 
-    /** NFM (channel filter by mode) with the decoder on the discriminator; speech via mbelib (DMR/dPMR/NXDN) or codec2 (M17), D-STAR/YSF silent. */
+    /** NFM (channel filter by mode) with the decoder on the discriminator; speech via mbelib (DMR/dPMR/NXDN, D-STAR, YSF) or codec2 (M17). */
     fun startDigitalVoice() {
         if (!ensureDevice(Function.DIGIVOICE)) return
         switchTo(Function.DIGIVOICE)
@@ -4934,8 +5012,8 @@ object Radio : UsbConnector.Listener {
         Engine.setSquelch(voiceSquelchNative())
         Engine.setAudioMuted(false)
         voice.freq = _voiceFreq.value
-        tuneVoice()
-        voice.start(m)
+        tuneVoice()  // a detecting choice searches with 12.5 kHz (nothing found yet)
+        voice.start(_voiceChoice.value, m)
         RadioService.refresh(app)
     }
 
@@ -4968,14 +5046,14 @@ object Radio : UsbConnector.Listener {
 
     /** The own range of the search for the current mode: the one the user stored for it, else 1 MHz from the frequency. */
     fun voiceRange(): VoiceRange =
-        VoiceRange.decode(prefs.voiceRange(_voiceMode.value.name)) ?: VoiceRange.default(_voiceMode.value, _voiceFreq.value)
+        VoiceRange.decode(prefs.voiceRange(_voiceMode.value.name), _voiceMode.value) ?: VoiceRange.default(_voiceMode.value, _voiceFreq.value)
 
     /** Stores [r] as the own range of the current mode (only a range that can be searched). */
     fun setVoiceRange(r: VoiceRange) {
-        if (VoiceRange.check(r.from, r.to, r.raster) == null) prefs.setVoiceRange(_voiceMode.value.name, r.encode())
+        if (VoiceRange.check(r.from, r.to, r.raster, mode = _voiceMode.value) == null) prefs.setVoiceRange(_voiceMode.value.name, r.encode())
     }
 
-    /** The own range as a band for [startVoiceScan]. */
+    /** The own range as a band for [startVoiceScan] (raster [VoiceRange.FREE]: «Frei»). */
     fun voiceRangeBand(r: VoiceRange) = VoiceBand(tr("Eigener Bereich"), r.from, r.to, r.raster)
 
     val voiceScanner by lazy { Scanner(scope) }
@@ -5037,14 +5115,42 @@ object Radio : UsbConnector.Listener {
     }
 
     /**
+     * «Frei»: the same check as [voiceActivity]; a hit is listed with the decoder's frequency error
+     * at its last sync ([Engine.voiceOffsetHz]), so the list shows where the signal really is when
+     * the spectrum's estimate of its centre was a little off.
+     */
+    private val voiceFreeActivity = object : Scanner.Activity {
+        override suspend fun verify(): Boolean = voiceActivity.verify()
+        override fun active(): Boolean = voiceActivity.active()
+        override fun hit(ch: ScanChannel): Pair<ScanChannel, Int> =
+            ch to freeOffsetHz(Engine.voiceOffsetHz(voiceDecoder(_voiceMode.value)))
+    }
+
+    /**
      * Channel scan over [band]: the stick returns to the full 1.92 MHz, the scanner looks at all
      * channels of a window in the spectrum and stops on channels that carry sync words of the chosen mode.
-     * It listens until the channel has been quiet for 2 s, then goes on.
+     * It listens until the channel has been quiet for 2 s, then goes on. A band with the raster
+     * [VoiceRange.FREE] is searched without a raster ([Scanner.startFree]): every signal of the
+     * mode's width ([VoiceRange.freeProfile]) the searches' spectrum shows in the range is checked
+     * at its own centre.
      */
     fun startVoiceScan(band: VoiceBand) {
         if (_function.value != Function.DIGIVOICE) {
             startDigitalVoice()
             if (!runsOrWaits(Function.DIGIVOICE) { startVoiceScan(band) }) return
+        }
+        if (band.raster == VoiceRange.FREE) {
+            Engine.setAnalogNarrow(false, true)
+            _voiceRate.value = Engine.sampleRate()
+            val network = _source.value.network
+            val mean = FloatArray(NativeSdr.SEARCH_BINS)
+            val max = FloatArray(NativeSdr.SEARCH_BINS)
+            val free = FreeRange(band.from, band.to, VoiceRange.freeProfile(_voiceMode.value), voiceFilter(), _settings.value.ppm) { _, dwellMs ->
+                lookOnce(mean, max, dwellMs, network)
+            }
+            AppLog.i("Kanalsuche ${_voiceMode.value.label} ${band.name}: frei, ${band.from / 1000}–${band.to / 1000} kHz")
+            startScanWhole { voiceScanner.startFree(free, 2000, voiceScanHost, voiceFreeActivity) }
+            return
         }
         val channels = VoiceRange.channels(band.from, band.to, band.raster).map { ScanChannel(it, Demod.NFM, voiceFilter()) }
         Engine.setAnalogNarrow(false, true)
@@ -5630,10 +5736,12 @@ object Radio : UsbConnector.Listener {
     /**
      * Whether this attempt of a reconnect resets the USB stick (#97): never on the first connection,
      * else after a failed plain reopen ([attempt] 2 on) or at once ([resetFirst], the stick failed
-     * again soon after the last reconnect); at most [MAX_USB_RESETS] times per reconnect.
+     * again soon after the last reconnect); at most [MAX_USB_RESETS] times per reconnect. Never
+     * right after a reset that worked ([afterReset]): the stick is opened first, and only when that
+     * open fails is it reset again, so resets never follow each other without an open between them.
      */
-    internal fun usbResetDue(initial: Boolean, resetFirst: Boolean, attempt: Int, resets: Int): Boolean =
-        !initial && (resetFirst || attempt >= 2) && resets < MAX_USB_RESETS
+    internal fun usbResetDue(initial: Boolean, resetFirst: Boolean, attempt: Int, resets: Int, afterReset: Boolean = false): Boolean =
+        !initial && !afterReset && (resetFirst || attempt >= 2) && resets < MAX_USB_RESETS
 }
 
 /**

@@ -66,7 +66,7 @@ import app.pocketspectra.sdr.RecPlan
 import app.pocketspectra.sdr.RecReport
 import app.pocketspectra.sdr.RecStart
 import app.pocketspectra.sdr.RecStep
-import app.pocketspectra.sdr.VoiceMode
+import app.pocketspectra.sdr.VoiceChoice
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -406,7 +406,8 @@ private fun StepDialog(s: RecStep, onDismiss: () -> Unit, onDone: (RecStep) -> U
     var mhz by remember { mutableStateOf((s.freq ?: AutoRecorder.defaultFreq(s.fn))?.let { mhzOf(it) } ?: "") }
     var demod by remember { mutableStateOf(s.demod.takeIf { s.fn == Function.RADIO } ?: Demod.WFM) }
     // the kind a decoder step runs with: as planned, for a new step what is set now
-    var voiceMode by remember { mutableStateOf(s.voiceMode ?: Radio.voiceMode.value) }
+    // a new step searches with Auto; a stored one keeps its choice (NXDN48/NXDN96 show as NXDN)
+    var voiceChoice by remember { mutableStateOf(s.voiceChoice ?: VoiceChoice.AUTO) }
     var ft8Mode by remember { mutableStateOf(s.ft8Mode ?: Radio.ft8Mode.value) }
     var sstvDemod by remember { mutableStateOf(s.demod.takeIf { s.fn == Function.SSTV } ?: Radio.sstvDemod.value) }
     var minutes by remember { mutableStateOf(s.minutes.toString()) }
@@ -437,7 +438,7 @@ private fun StepDialog(s: RecStep, onDismiss: () -> Unit, onDone: (RecStep) -> U
                         }
                     }
                 }
-                if (tunable) OutlinedTextField(
+                if (tunable) MhzTextField(
                     mhz, { mhz = it }, label = { Text(tr("Frequenz (MHz)")) }, singleLine = true, isError = !ok && min != null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
@@ -452,8 +453,8 @@ private fun StepDialog(s: RecStep, onDismiss: () -> Unit, onDone: (RecStep) -> U
                 if (fn == Function.DIGIVOICE || fn == Function.FT8) {
                     Text(tr("Modus"), color = TextDim, fontSize = Type.Caption)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (fn == Function.DIGIVOICE) VoiceMode.entries.forEach { m ->
-                            FilterChip(selected = voiceMode == m, onClick = { voiceMode = m }, label = { Text(m.label, fontSize = Type.Caption) })
+                        if (fn == Function.DIGIVOICE) VoiceChoice.entries.forEach { m ->
+                            FilterChip(selected = voiceChoice == m, onClick = { voiceChoice = m }, label = { Text(m.label, fontSize = Type.Caption) })
                         } else Ft8Mode.entries.forEach { m ->
                             FilterChip(selected = ft8Mode == m, onClick = {
                                 // a band's frequency follows the kind, as in the FT8 screen
@@ -490,7 +491,8 @@ private fun StepDialog(s: RecStep, onDismiss: () -> Unit, onDone: (RecStep) -> U
                         fn, if (tunable) freq else null,
                         when (fn) { Function.RADIO -> demod; Function.SSTV -> sstvDemod; else -> null }, min ?: 10,
                         if (fn == Function.WXSAT) sat else null,
-                        when (fn) { Function.DIGIVOICE -> voiceMode.name; Function.FT8 -> ft8Mode.name; else -> null },
+                        // the same choice keeps what was stored (a former NXDN96 stays NXDN96)
+                        when (fn) { Function.DIGIVOICE -> if (voiceChoice == s.voiceChoice) s.mode else voiceChoice.name; Function.FT8 -> ft8Mode.name; else -> null },
                     ),
                 )
             }) { Text(tr("Übernehmen")) }

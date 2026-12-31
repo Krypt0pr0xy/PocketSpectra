@@ -816,6 +816,10 @@ static bool receiver(int baud, double ferr, float noise, bool print) {
     if (print)
         CHECK(ok, "%s, Rauschen %.3f, Ablage %+.0f Hz: %d von %zu AMBE-Rahmen bitgenau (%zu empfangen), %u -> TG %u, RAN %d, Ende %s",
               baud == 2400 ? "NXDN48" : "NXDN96", noise, ferr, exact, sent.size(), got.size(), s.src, s.dst, s.ran, s.ended ? "ja" : "nein");
+    // the carrier's offset as the decoder measures it at its syncs (the free channel search lists it)
+    const float dcHz = rx.nxdn.syncDc() * 10000.f;
+    if (print && ok)
+        CHECK(std::fabs(dcHz - ferr) <= 150, "%s, Ablage %+.0f Hz: der Decoder misst %+.0f Hz (freie Kanalsuche)", baud == 2400 ? "NXDN48" : "NXDN96", ferr, dcHz);
     return ok;
 }
 

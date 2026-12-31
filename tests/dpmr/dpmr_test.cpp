@@ -335,6 +335,7 @@ struct Rx {
     std::vector<DpmrDecoder::Event> ev;
     std::vector<double> evAt;  // seconds
     int64_t syncs = 0;
+    float dcHz = 0;  // syncDc() in Hz: the carrier's offset at the last counted frame
     DpmrDecoder::Stats st;
 };
 static Rx receive(const std::vector<double>& devHz, double snr, unsigned seed, double txOff = 0) {
@@ -364,6 +365,7 @@ static Rx receive(const std::vector<double>& devHz, double snr, unsigned seed, d
         for (auto& e : rx.dpmr.poll()) { out.ev.push_back(e); out.evAt.push_back((double)(i + 9600) / 2 / fs); }
     }
     out.syncs = rx.dpmr.syncs();
+    out.dcHz = rx.dpmr.syncDc() * 10000.f;
     out.st = rx.dpmr.stats();
     return out;
 }
@@ -393,7 +395,11 @@ static void snrTest() {
                 randomSymbols(sym, 2400);
                 std::vector<double> dev = deviation(sym, 240000, 2400, 350, srrc);
                 for (size_t i = 0; i < dev.size(); i++) if (i / 100 < on || i / 100 >= offAt) dev[i] = NAN;  // carrier from 300 symbols before
-                Rx r = receive(dev, snr, 77 + c);
+                // the first call of the strongest row 400 Hz above the channel: the decoder measures that offset
+                const double txOff = c == 0 && snr == 20 ? 400 : 0;
+                Rx r = receive(dev, snr, 77 + c, txOff);
+                if (txOff != 0)
+                    CHECK(r.syncs > 0 && std::fabs(r.dcHz - txOff) <= 150, "Ablage %+.0f Hz: der Decoder misst %+.0f Hz (freie Kanalsuche)", txOff, r.dcHz);
                 bool st = false;
                 for (size_t k = 0; k < r.ev.size(); k++) {
                     st |= r.ev[k].kind == DpmrDecoder::Event::VoiceStart;

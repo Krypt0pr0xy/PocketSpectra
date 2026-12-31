@@ -66,7 +66,7 @@ fun Mpt1327Screen() {
             )
         }
         item {
-            FrequencyField(formatFreq(freq)) { keypad = true }
+            FrequencyField(formatFreq(freq), freq) { keypad = true }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 OutlinedButton(onClick = { Radio.setMpt1327Freq(freq - 12_500) }, modifier = Modifier.weight(1f)) { Text("−12,5 kHz") }
                 OutlinedButton(onClick = { Radio.setMpt1327Freq(freq + 12_500) }, modifier = Modifier.weight(1f)) { Text("+12,5 kHz") }

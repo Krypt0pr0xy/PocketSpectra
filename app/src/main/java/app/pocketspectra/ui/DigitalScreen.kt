@@ -120,7 +120,7 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
     DigitalMode("DAB", { "DAB+" }, Icons.Default.Radio, setOf(Function.DAB), channelHz = 1_536_000) { DabScreen() },
     DigitalMode("ADSB", { "ADS-B" }, Icons.Default.Flight, setOf(Function.ADSB)) { AdsbScreen() },
     DigitalMode(
-        "VOICE", { tr("DMR / dPMR / M17") }, Icons.AutoMirrored.Filled.Chat, setOf(Function.DIGIVOICE),
+        "VOICE", { tr("Digitale Sprache") }, Icons.AutoMirrored.Filled.Chat, setOf(Function.DIGIVOICE),
         tune = { Radio.setVoiceFreq(it) }, range = 24_000_000L..1_766_000_000L, spectrum = { VoiceSpectrum() },
     ) { DigitalVoiceScreen() },
     DigitalMode("PAGER", { tr("Pager") }, Icons.Default.Notifications, setOf(Function.PAGER), tune = { Radio.setPagerFreq(it) }, spectrum = { PagerSpectrum() }) { PagerScreen() },
@@ -342,7 +342,7 @@ private fun DigitalFrame(m: DigitalMode, wide: Boolean = false) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
                 Surface(
                     color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.weight(1f)
-                        .then(if (m.tune != null) Modifier.clickable { keypad = true } else Modifier),
+                        .headerFrequency(freq, m.tune != null) { keypad = true },
                 ) {
                     Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(freq?.let { formatFreq(it) } ?: "–", fontSize = Type.Large, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
@@ -370,7 +370,7 @@ private fun DigitalFrame(m: DigitalMode, wide: Boolean = false) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
                         Surface(
                             color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.weight(1.3f)
-                                .then(if (m.tune != null) Modifier.clickable { keypad = true } else Modifier),
+                                .headerFrequency(freq, m.tune != null) { keypad = true },
                         ) {
                             Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(freq?.let { formatFreq(it) } ?: "–", fontSize = Type.Large, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
@@ -494,4 +494,12 @@ private fun SatTrackLine(m: DigitalMode) {
         color = Accent, fontSize = Type.Caption, maxLines = 1,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
     )
+}
+
+/** The decoder's frequency line: a tap opens the keypad (when it can be tuned), a long press copies the frequency. */
+internal fun Modifier.headerFrequency(freq: Long?, tunable: Boolean, onTap: () -> Unit): Modifier = when {
+    freq != null && tunable -> frequencyClickable(freq, onClick = onTap)
+    freq != null -> copyableFrequency(freq)
+    tunable -> clickable(onClick = onTap)
+    else -> this
 }
