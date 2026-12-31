@@ -54,6 +54,7 @@ class RadioFunctionTest {
         Function.WMBUS to { Radio.startWmbus() },
         Function.IRIDIUM to { Radio.startIridium() },
         Function.LORA to { Radio.startLora() },
+        Function.TV to { Radio.startTv() },
         // only a HackRF reaches the DECT band: the start takes one
         Function.DECT to { set(Radio, "_device", DeviceState.Connected("HackRF One", listOf(0, 100), hackRf = true)); Radio.startDect() },
     )
@@ -2516,6 +2517,34 @@ class RadioFunctionTest {
         } finally {
             fake.answers.remove("recordIq")
             Radio.stopRecordings()
+        }
+    }
+
+    /** Television: FM on the signal itself, AM with the vision carrier low in the band; an RTL stick is always tuned for AM; above its range only a HackRF. */
+    @Test fun televisionTunesForItsModulation() {
+        fake.answers["tvStatus"] = { intArrayOf(625, 1, 1, 1, 0, 314, 9, 5_500_000, 0, 1) }
+        try {
+            set(Radio, "_device", DeviceState.Connected("HackRF One", listOf(0, 100), hackRf = true))
+            Radio.setTv(app.pocketspectra.sdr.TvSettings(5_665_000_000L))
+            start(Function.TV)
+            assertEquals(NativeSdr.MODE_TV, fake.last("setMode"))
+            assertEquals(5_665_000_000L, fake.last("setHwFrequency"))
+            waitFor(3_000) { Radio.tv.stats.value.picture }
+            assertEquals(app.pocketspectra.sdr.TvColour.PAL, Radio.tv.stats.value.colour)
+            assertEquals(31.4f, Radio.tv.stats.value.snrDb, 0.01f)
+            Radio.setTv(Radio.tvSettings.value.copy(freq = 1_279_000_000L, fm = false)); idle()
+            assertEquals(listOf(false, true), fake.calls.last { it.name == "tvConfig" }.args.toList())
+            assertEquals("the vision carrier 2.25 MHz below the centre", 1_281_250_000L, fake.last("setHwFrequency"))
+            Radio.stop(); idle()
+            val n = fake.count("tvStatus"); pump(600)
+            assertEquals(n, fake.count("tvStatus"))
+            set(Radio, "_device", DeviceState.Connected("R820T", listOf(0, 100)))
+            Radio.setTv(Radio.tvSettings.value.copy(freq = 471_250_000L, fm = true))
+            start(Function.TV)
+            assertEquals("RTL stick: AM whatever is set", 471_950_000L, fake.last("setHwFrequency"))
+        } finally {
+            fake.answers.remove("tvStatus")
+            Radio.setTv(app.pocketspectra.sdr.TvSettings(1_280_000_000L))
         }
     }
 

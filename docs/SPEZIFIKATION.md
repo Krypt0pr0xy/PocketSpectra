@@ -46,6 +46,7 @@ Was jede Funktion kann, kurz. Details und Testbezug: [FUNKTIONSLISTE.md](FUNKTIO
 | PSK31 | BPSK 31/63/125 Baud. | Band wählen; Spitze in der Abstimmhilfe antippen. | Kurzwelle, USB. |
 | NAVTEX | Warnungen und Wetter für die Schifffahrt (SITOR-B). | Frequenz wählen und laufen lassen. | 518 / 490 kHz; Sendezeiten alle 4 h. |
 | LoRa | Meshtastic, MeshCore und LoRa-APRS zugleich, Netz wird erkannt. | Band wählen und starten; eigene Kanäle unter „Kanäle“. | 868 / 433 MHz; nur öffentliche Kanäle und solche mit eingegebenem Schlüssel. |
+| Analog-TV | ATV in FM und Fernsehsender in AM, PAL und NTSC, mit Ton. | Frequenz eingeben (FM: Mitte, AM: Bildträger), starten; Bild antippen: Vollbild. | FM nur mit HackRF One oder rad1o; RTL-Stick: AM ohne Farbe und Ton. |
 | Satelliten | Überflüge, Meteor-Bilder (LRPT). | Standort setzen; Empfang startet zum Überflug. | NOAA seit 08/2025 aus. |
 | AIS | Schiffe auf der Karte. | Start. | – |
 | ACARS / VDL2 | Flugzeug-Datenfunk, 4 Kanäle. | Start; Suche, Filter je Flugzeug. | – |

@@ -413,6 +413,7 @@ class ControlsPresentTest {
         decoder("Iridium"); see("G-35", "Erkennt die Bursts der Iridium-Satelliten"); see("G-35", "Liest keine Nachrichten und keine Positionen"); see("G-29", "fest")
         decoder("LoRa"); for (t in listOf("868 MHz (Europa)", "433 MHz (Europa)", "Eigene Frequenz", "Nachrichten", "Geräte", "Karte", "Pakete")) see("G-42", t)
         click("Kanäle"); see("G-42", "Kanal hinzufügen"); see("G-42", "Kanalname oder Kanal-Link"); see("G-42", "Schlüssel"); see("G-42", "Immer dabei: der öffentliche Kanal")
+        decoder("Analog-TV"); see("G-53", "Amateurfunk-Fernsehen (ATV)"); see("G-53", "FM (ATV)"); see("G-53", "FM braucht 16 MHz Bandbreite"); see("G-53", "Das Bild erscheint hier.")
         // an RTL stick here: the entry says why DECT needs a HackRF and offers no start
         decoder("DECT-Belegung"); see("G-37", "Nur mit HackRF One oder rad1o"); see("G-29", "fest")
         done()

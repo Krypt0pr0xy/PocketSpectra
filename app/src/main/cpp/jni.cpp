@@ -484,6 +484,30 @@ JNIEXPORT jbyteArray JNICALL FN(dectPoll)(JNIEnv* env, jobject) {
     env->SetByteArrayRegion(out, 0, (jsize)r.size(), reinterpret_cast<const jbyte*>(r.data()));
     return out;
 }
+// Analogue television (engine mode Tv): FM or AM, de-emphasis
+JNIEXPORT void JNICALL FN(tvConfig)(JNIEnv*, jobject, jboolean fm, jboolean deemph) {
+    E().tv.setDeemphasis(deemph);
+    E().setTv(fm);
+}
+// its state: [lines (0: no line sync), fields, colour, interlaced, inverted, SNR in tenths of a dB,
+// pictures, sound carrier in Hz (0: none), carrier's offset in Hz (AM), FM]
+JNIEXPORT jintArray JNICALL FN(tvStatus)(JNIEnv* env, jobject) {
+    const Cvbs::Status s = E().tv.video.status();
+    const jint v[10] = {s.locked ? s.lines : 0, s.fields, s.colour, s.interlaced, s.inverted, (jint)(10 * s.snrDb), (jint)s.frames,
+                        E().tv.soundHz(), (jint)E().tv.carrierHz(), E().tv.fm()};
+    jintArray out = env->NewIntArray(10);
+    if (out) env->SetIntArrayRegion(out, 0, 10, v);
+    return out;
+}
+// The last picture into px (720 x 576, ARGB) when newer than seq: number * 1000 + height; else 0
+JNIEXPORT jlong JNICALL FN(tvPicture)(JNIEnv* env, jobject, jintArray px, jlong seq) {
+    static thread_local std::vector<uint32_t> buf;
+    uint32_t s = (uint32_t)seq;
+    int h = 0;
+    if (!E().tv.video.picture(buf, &h, &s) || env->GetArrayLength(px) < (jsize)buf.size()) return 0;
+    env->SetIntArrayRegion(px, 0, (jsize)buf.size(), reinterpret_cast<const jint*>(buf.data()));
+    return (jlong)s * 1000 + h;
+}
 // LoRa receiver (engine mode Lora): what to receive, "hz,bw,sf;hz,bw,sf"
 JNIEXPORT void JNICALL FN(loraConfig)(JNIEnv* env, jobject, jstring s) {
     const char* c = env->GetStringUTFChars(s, nullptr);

@@ -74,6 +74,9 @@ interface EngineApi {
     fun hdlc4800Poll(): ByteArray
     fun wmbusPoll(): ByteArray
     fun iridiumPoll(): ByteArray
+    fun tvConfig(fm: Boolean, deemphasis: Boolean)
+    fun tvStatus(): IntArray
+    fun tvPicture(px: IntArray, seq: Long): Long
     fun loraPoll(): ByteArray
     fun loraConfig(settings: String)
     fun dectPoll(): ByteArray
@@ -223,6 +226,9 @@ object Engine : EngineApi {
     override fun hdlc4800Poll(): ByteArray = impl.hdlc4800Poll()
     override fun wmbusPoll(): ByteArray = impl.wmbusPoll()
     override fun iridiumPoll(): ByteArray = impl.iridiumPoll()
+    override fun tvConfig(fm: Boolean, deemphasis: Boolean) = impl.tvConfig(fm, deemphasis)
+    override fun tvStatus(): IntArray = impl.tvStatus()
+    override fun tvPicture(px: IntArray, seq: Long): Long = impl.tvPicture(px, seq)
     override fun loraPoll(): ByteArray = impl.loraPoll()
     override fun loraConfig(settings: String) = impl.loraConfig(settings)
     override fun dectPoll(): ByteArray = impl.dectPoll()
@@ -354,6 +360,9 @@ object Engine : EngineApi {
         override fun hdlc4800Poll(): ByteArray = NativeSdr.hdlc4800Poll()
         override fun wmbusPoll(): ByteArray = NativeSdr.wmbusPoll()
         override fun iridiumPoll(): ByteArray = NativeSdr.iridiumPoll()
+        override fun tvConfig(fm: Boolean, deemphasis: Boolean) = NativeSdr.tvConfig(fm, deemphasis)
+        override fun tvStatus(): IntArray = NativeSdr.tvStatus()
+        override fun tvPicture(px: IntArray, seq: Long): Long = NativeSdr.tvPicture(px, seq)
         override fun loraPoll(): ByteArray = NativeSdr.loraPoll()
         override fun loraConfig(settings: String) = NativeSdr.loraConfig(settings)
         override fun dectPoll(): ByteArray = NativeSdr.dectPoll()

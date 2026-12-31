@@ -218,6 +218,15 @@ class Prefs(context: Context) {
     var mpt1327Freq: Long
         get() = p.getLong("mpt1327Freq", 170_000_000)
         set(v) = p.edit().putLong("mpt1327Freq", v).apply()
+    var tvFreq: Long
+        get() = p.getLong("tvFreq", 1_280_000_000)
+        set(v) = p.edit().putLong("tvFreq", v).apply()
+    var tvFm: Boolean
+        get() = p.getBoolean("tvFm", true)
+        set(v) = p.edit().putBoolean("tvFm", v).apply()
+    var tvDeemphasis: Boolean
+        get() = p.getBoolean("tvDeemphasis", true)
+        set(v) = p.edit().putBoolean("tvDeemphasis", v).apply()
     var hdlc4800Freq: Long
         get() = p.getLong("hdlc4800Freq", 424_000_000)
         set(v) = p.edit().putLong("hdlc4800Freq", v).apply()

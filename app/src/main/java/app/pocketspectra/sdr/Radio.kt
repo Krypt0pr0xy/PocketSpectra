@@ -77,7 +77,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, PSK, NAVTEX, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, HDLC4800, WMBUS, IRIDIUM, DECT, LORA }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, PSK, NAVTEX, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, HDLC4800, WMBUS, IRIDIUM, DECT, TV, LORA }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -370,6 +370,7 @@ object Radio : UsbConnector.Listener {
     lateinit var lora: LoraRunner
         private set
     lateinit var dect: DectRunner
+    lateinit var tv: TvRunner
         private set
     lateinit var voice: DigitalVoiceRunner
         private set
@@ -533,6 +534,9 @@ object Radio : UsbConnector.Listener {
     val navtexFreq: StateFlow<Long> = _navtexFreq
     private val _navtexListen = MutableStateFlow(false)
     val navtexListen: StateFlow<Boolean> = _navtexListen
+    private val _tvSettings = MutableStateFlow(TvSettings(1_280_000_000))
+    /** Frequency (FM: middle, AM: vision carrier), modulation and de-emphasis of the television receiver. */
+    val tvSettings: StateFlow<TvSettings> = _tvSettings
     private val _loraConfig = MutableStateFlow(LoraConfig())
     /** Band, own radio setting and channel keys of the LoRa receiver. */
     val loraConfig: StateFlow<LoraConfig> = _loraConfig
@@ -609,6 +613,7 @@ object Radio : UsbConnector.Listener {
         wmbus = WmbusRunner(scope)
         iridium = IridiumRunner(scope)
         lora = LoraRunner(scope) { _loraConfig.value }
+        tv = TvRunner(java.io.File(app.filesDir, "tv"), scope)
         dect = DectRunner(scope)
         voice = DigitalVoiceRunner(scope).apply { onFound = { f, other -> onVoiceFound(f, other) } }
         pager = PagerRunner(app)
@@ -665,6 +670,7 @@ object Radio : UsbConnector.Listener {
         _p25StepSearch.value = prefs.p25StepSearch
         _mpt1327Freq.value = prefs.mpt1327Freq
         _hdlc4800Freq.value = prefs.hdlc4800Freq
+        _tvSettings.value = TvSettings(prefs.tvFreq, prefs.tvFm, prefs.tvDeemphasis)
         _voiceFreq.value = prefs.voiceFreq
         _voiceBw.value = prefs.voiceBw
         _voiceSquelch.value = prefs.voiceSquelch
@@ -798,6 +804,7 @@ object Radio : UsbConnector.Listener {
                 Function.P25 -> startP25()
                 Function.MPT1327 -> startMpt1327()
                 Function.HDLC4800 -> startHdlc4800()
+                Function.TV -> startTv()
                 Function.WMBUS -> startWmbus()
                 Function.IRIDIUM -> startIridium()
                 Function.LORA -> startLora()
@@ -1269,6 +1276,7 @@ object Radio : UsbConnector.Listener {
         Function.P25 -> _p25Freq.value
         Function.MPT1327 -> _mpt1327Freq.value
         Function.HDLC4800 -> _hdlc4800Freq.value
+        Function.TV -> _tvSettings.value.freq
         Function.WMBUS -> WMBUS_CHANNEL_HZ
         Function.IRIDIUM -> IRIDIUM_CENTER_HZ
         Function.LORA -> _loraConfig.value.let { it.plan().firstOrNull()?.hz ?: it.centerHz }
@@ -1301,6 +1309,7 @@ object Radio : UsbConnector.Listener {
             Function.P25 -> _p25Freq.value
             Function.MPT1327 -> _mpt1327Freq.value
             Function.HDLC4800 -> _hdlc4800Freq.value
+            Function.TV -> _tvSettings.value.freq
             Function.IRIDIUM -> IRIDIUM_CENTER_HZ
             Function.DIGIVOICE -> _voiceFreq.value
             Function.FT8 -> _ft8Freq.value
@@ -1385,6 +1394,10 @@ object Radio : UsbConnector.Listener {
                 Function.IRIDIUM -> startIridium()
                 Function.LORA -> startLora()
                 Function.DECT -> startDect()
+                Function.TV -> {
+                    _tvSettings.update { it.copy(freq = r.tunedHz) }
+                    startTv()
+                }
                 Function.ACARS -> startAcars()
                 Function.APRS -> {
                     _aprsFreq.value = r.tunedHz
@@ -1503,6 +1516,7 @@ object Radio : UsbConnector.Listener {
             Function.IRIDIUM -> iridium.stop()
             Function.LORA -> lora.stop()
             Function.DECT -> dect.stop()
+            Function.TV -> tv.stop()
             Function.ACARS -> acars.stop()
             Function.APRS -> {
                 aprs.stop()
@@ -1606,6 +1620,7 @@ object Radio : UsbConnector.Listener {
                 Function.IRIDIUM -> NativeSdr.MODE_IRIDIUM
                 Function.LORA -> NativeSdr.MODE_LORA
                 Function.DECT -> NativeSdr.MODE_DECT
+                Function.TV -> NativeSdr.MODE_TV
             },
         )
         if (f == Function.IDLE) {
@@ -1836,6 +1851,7 @@ object Radio : UsbConnector.Listener {
         Function.ADSB -> adsb.snr.value?.toFloat()
         // no channel measurement of their own: the strongest line of the spectrum over its noise floor
         Function.ISM, Function.AIS, Function.ACARS, Function.LRPT, Function.WMBUS, Function.IRIDIUM, Function.LORA -> spectrumSnr()
+        Function.TV -> tv.stats.value.takeIf { it.picture }?.snrDb
         else -> null
     }?.let { Math.round(it.coerceIn(0f, 60f)).toFloat() }
 
@@ -1936,6 +1952,7 @@ object Radio : UsbConnector.Listener {
         Function.IRIDIUM -> "Iridium · ${countOf(iridium.stats.value.bursts, tr("Burst"), tr("Bursts"))}"
         Function.LORA -> "LoRa · ${countOf(lora.stats.value.nets.values.sum(), tr("Paket"), tr("Pakete"))}"
         Function.DECT -> dect.stats.value.bandSlots?.let { tr("DECT · {0} Slots belegt", Math.round(it)) } ?: "DECT"
+        Function.TV -> "${tr("Analog-TV")} · ${formatMhz(_tvSettings.value.freq, 2)}"
         Function.IDLE -> tr("Gestoppt")
     }
 
@@ -5627,6 +5644,45 @@ object Radio : UsbConnector.Listener {
     private const val AIS_CENTER_HZ = 161_950_000L  // channels A/B at +25/+75 kHz (see ais_rx.h)
     const val WMBUS_CHANNEL_HZ = 868_950_000L  // modes T1 and C1, meter to other device (see wmbus.h)
     private const val WMBUS_OFFSET_HZ = 250_000L    // the channel above the stick centre (WmbusRx::kOffsetHz)
+    // ------------------------------------------------------------------ analogue television (own receiver)
+
+    /**
+     * The device takes a television channel whole (a HackRF, or a recording of one): needed for FM.
+     * null: no device yet.
+     */
+    val tvWide: Boolean?
+        get() = _playback.value?.let { it.rate == TvRunner.RATE_WIDE }
+            ?: (_device.value as? DeviceState.Connected)?.hackRf
+
+    /** Where the stick is tuned for [s]: FM on the signal, AM so that the vision carrier lies low in the band. */
+    fun tvCentre(s: TvSettings = _tvSettings.value): Long =
+        if (tvWide != false && s.fm) s.freq else s.freq + TvRunner.amBelow(tvWide != false)
+
+    /** Television on [tvSettings] (engine mode TV); an RTL stick receives AM whatever is set. */
+    fun startTv() {
+        if (!ensureDevice(Function.TV)) return
+        val s = _tvSettings.value
+        Engine.tvConfig(s.fm, s.deemphasis)
+        switchTo(Function.TV)
+        Engine.setHwFrequency(tvCentre(s))
+        tv.start()
+        RadioService.refresh(app)
+    }
+
+    /** New frequency, modulation or de-emphasis; a running receiver goes on with them. */
+    fun setTv(new: TvSettings) {
+        val old = _tvSettings.value
+        val s = new.copy(freq = new.freq.coerceIn(MIN_FREQ_HZ, TvRunner.HACKRF_MAX_HZ))
+        _tvSettings.value = s
+        prefs.tvFreq = s.freq
+        prefs.tvFm = s.fm
+        prefs.tvDeemphasis = s.deemphasis
+        if (_function.value != Function.TV) return
+        if (s.fm != old.fm || s.deemphasis != old.deemphasis) Engine.tvConfig(s.fm, s.deemphasis)
+        if (s.freq != old.freq || s.fm != old.fm) Engine.setHwFrequency(tvCentre(s))
+        RadioService.refresh(app)
+    }
+
     // ------------------------------------------------------------------ DECT (band occupancy, energy only)
 
     /** A HackRF One or rad1o is open: only it reaches the DECT band (RTL sticks end at 1766 MHz). */

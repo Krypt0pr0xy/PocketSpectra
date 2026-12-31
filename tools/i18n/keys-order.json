@@ -9350,5 +9350,93 @@
 [
 "{0} Träger",
 "data/Models.kt:206"
+],
+[
+"Analog-TV",
+"sdr/AutoRecorder.kt:382"
+],
+[
+"Bild und Ton von analogem Fernsehen: Amateurfunk-Fernsehen (ATV) in FM und Fernsehsender in AM. Zeilenzahl, PAL oder NTSC, Polarität und Tonträger erkennt die App selbst.",
+"ui/TvScreen.kt:78"
+],
+[
+"Deemphase",
+"ui/TvScreen.kt:86"
+],
+[
+"FM braucht 16 MHz Bandbreite und damit einen HackRF One oder rad1o. Dieser Stick empfängt nur AM, ohne Farbe und Ton.",
+"ui/TvScreen.kt:88"
+],
+[
+"Diese Frequenz erreicht nur ein HackRF One oder rad1o.",
+"ui/TvScreen.kt:89"
+],
+[
+"Frequenz: Mitte des Signals.",
+"ui/TvScreen.kt:90"
+],
+[
+"Frequenz: Bildträger.",
+"ui/TvScreen.kt:91"
+],
+[
+"Bild speichern",
+"ui/TvScreen.kt:98"
+],
+[
+"Fernsehbild teilen",
+"ui/TvScreen.kt:108"
+],
+[
+"Kein Fernsehsignal",
+"ui/TvScreen.kt:113"
+],
+[
+"Zeilen erkannt, noch kein Bild",
+"ui/TvScreen.kt:114"
+],
+[
+"{0} Zeilen",
+"ui/TvScreen.kt:115"
+],
+[
+"ohne Farbe",
+"ui/TvScreen.kt:115"
+],
+[
+"Fernsehbild",
+"ui/TvScreen.kt:122"
+],
+[
+"Warten auf ein Bild …",
+"ui/TvScreen.kt:125"
+],
+[
+"Das Bild erscheint hier.",
+"ui/TvScreen.kt:125"
+],
+[
+"Norm",
+"ui/TvScreen.kt:140"
+],
+[
+"Zeilensprung",
+"ui/TvScreen.kt:141"
+],
+[
+"Bild-SNR",
+"ui/TvScreen.kt:143"
+],
+[
+"Tonträger",
+"ui/TvScreen.kt:145"
+],
+[
+"keiner",
+"ui/TvScreen.kt:145"
+],
+[
+"Ablage des Bildträgers",
+"ui/TvScreen.kt:146"
 ]
 ]

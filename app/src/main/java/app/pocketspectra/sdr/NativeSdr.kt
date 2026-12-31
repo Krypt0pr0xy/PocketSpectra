@@ -28,6 +28,8 @@ object NativeSdr {
     const val MODE_DECT = 10
     /** LoRa receiver: 2.0 MS/s, the settings of loraConfig */
     const val MODE_LORA = 11
+    /** analogue television: 16 MS/s with a HackRF, 2.4 MS/s (AM only) with an RTL stick */
+    const val MODE_TV = 12
 
     const val SPECTRUM_BINS = 1024
     /** bins of the searches' spectrum ([searchSpectrumRead]) */
@@ -167,6 +169,12 @@ object NativeSdr {
     external fun wmbusPoll(): ByteArray
     /** Iridium recogniser counts (MODE_IRIDIUM), fields separated by 0x1F (see jni.cpp iridiumPoll). */
     external fun iridiumPoll(): ByteArray
+    /** Television (MODE_TV): FM or AM, FM with de-emphasis; a running receiver starts anew. */
+    external fun tvConfig(fm: Boolean, deemphasis: Boolean)
+    /** State of the television receiver, ten numbers (see jni.cpp tvStatus and TvStats). */
+    external fun tvStatus(): IntArray
+    /** The last picture into [px] (720 x 576 ARGB) if newer than [seq]: number * 1000 + height, else 0. */
+    external fun tvPicture(px: IntArray, seq: Long): Long
     /** What the LoRa receiver (MODE_LORA) listens to: "hz,bandwidth,SF;…". */
     external fun loraConfig(settings: String)
     /** LoRa counts and the packets since the last call, records separated by 0x1E, fields by 0x1F (see lora.h). */
