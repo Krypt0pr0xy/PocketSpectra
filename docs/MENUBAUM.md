@@ -91,6 +91,10 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - PSK31
       - Bänder · PSK31/63/125
       - Abstimmhilfe
+    - MFSK
+      - Shortwave Radiogram · Bänder · Auto/MFSK8/16/32/64
+      - Abstimmhilfe
+      - Empfangene Bilder
     - NAVTEX
       - 518 / 490 kHz · Kurzwelle
       - Nachrichten

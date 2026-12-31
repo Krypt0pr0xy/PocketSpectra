@@ -223,6 +223,13 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - **Art:** PSK31 ist üblich, PSK63 und PSK125 hört man vor allem in Wettbewerben; sie sind doppelt und viermal so breit.
 - **Text** und „Mithören“ wie bei RTTY.
 
+**MFSK:** Mit dieser Betriebsart schickt die Sendung „Shortwave Radiogram“ über die Rundfunksender WINB und WRMI (USA) jede Woche Nachrichten und Bilder auf Kurzwelle; Funkamateure schreiben sich damit. Auch hier brauchst du einen V4 oder einen V3 mit Direct Sampling und eine Kurzwellenantenne.
+- **Shortwave Radiogram:** Tippe auf die Frequenz der laufenden Sendung und auf „Empfangen“. Der Sendeplan steht auf swradiogram.net und ändert sich; für Europa ist meist 15 770 kHz am besten. Eine Sendung dauert 30 Minuten und beginnt mit gesprochener Ansage. Eine andere Frequenz gibst du im Tastenfeld 1,5 kHz höher ein als angekündigt (für 9265 kHz also 9266,5 kHz).
+- **Bilder** erscheinen über dem Text, während sie kommen, und werden danach unter „Empfangene Bilder“ gespeichert; dort kannst du sie vergrößern, teilen und löschen. Ein Bild mit 320×240 Punkten in Farbe dauert knapp 4 Minuten. „Bild beenden“ schließt eines ab, dessen Signal weg ist; sonst merkt die App das nach etwa 15 Sekunden selbst. Ist das Bild schräg, geht die Uhr des Senders oder des Sticks etwas falsch.
+- **Art:** „Auto“ erkennt MFSK16, MFSK32 und MFSK64 von selbst, auch wenn Text und Bilder verschiedene Arten haben. MFSK8 stellst du von Hand ein. MFSK128 liest die App nicht.
+- **Abstimmhilfe:** Die beiden Linien zeigen, wie breit das Signal ist. Tippe auf seine Mitte; bis etwa 60 Hz daneben findet die App es selbst.
+- **Text** und „Mithören“ wie bei RTTY. Der Text kommt mit einigen Sekunden Verzögerung (MFSK16 etwa 6, MFSK64 etwa 2 Sekunden).
+
 **NAVTEX:** Küstenstationen senden Navigations- und Sturmwarnungen, Wetterberichte und Suchmeldungen als Text auf Mittelwelle: international auf Englisch auf 518 kHz, in der Landessprache auf 490 kHz. Nötig sind ein V4 oder ein V3 mit Direct Sampling und eine lange Drahtantenne oder eine Aktivantenne; mit der kleinen Stabantenne ist auf dieser Frequenz kaum etwas zu hören.
 - **Laufen lassen:** Alle Stationen teilen sich dieselbe Frequenz und wechseln sich ab, jede hat alle 4 Stunden etwa 10 Minuten. Am besten lässt du die App abends oder über Nacht laufen, auch als Schritt im Auto-Recorder.
 - **Nachrichten:** Jede Nachricht wird eine Karte mit Art, Kennung, Zeit und Station. Die Kennung (z. B. SA47) besteht aus Stationsbuchstabe, Art und Nummer. Eine Station sendet dieselbe Nachricht mehrmals; die App behält davon die am besten empfangene. Warnungen und Suchmeldungen sind gelb.

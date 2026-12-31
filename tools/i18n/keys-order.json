@@ -9350,5 +9350,33 @@
 [
 "{0} Träger",
 "data/Models.kt:206"
+],
+[
+"Texte und Bilder auf Kurzwelle: die Sendung „Shortwave Radiogram“ der Rundfunksender WINB und WRMI, dazu geschriebene Gespräche der Funkamateure (MFSK8 bis MFSK64).",
+"ui/MfskScreen.kt:72"
+],
+[
+"Bild",
+"ui/MfskScreen.kt:102"
+],
+[
+"Der Knopf stellt die Mitte der Töne ein, 1,5 kHz über der Sendefrequenz. Sendezeiten: swradiogram.net.",
+"ui/MfskScreen.kt:130"
+],
+[
+"„Auto“ erkennt MFSK16, MFSK32 und MFSK64, auch wenn sie sich in einer Sendung abwechseln. MFSK8 stellst du von Hand ein.",
+"ui/MfskScreen.kt:152"
+],
+[
+"Bild teilen",
+"ui/MfskScreen.kt:172"
+],
+[
+"Tippe auf die Mitte des Signals; bis etwa 60 Hz daneben findet die App es selbst.",
+"ui/MfskScreen.kt:188"
+],
+[
+"Bild: Zeile {0} von {1}",
+"ui/MfskScreen.kt:196"
 ]
 ]

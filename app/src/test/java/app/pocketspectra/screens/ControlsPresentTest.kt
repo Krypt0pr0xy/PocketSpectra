@@ -394,6 +394,7 @@ class ControlsPresentTest {
         decoder("RTTY"); see("G-22", "Polarität"); see("G-22", "Nach Leerzeichen Buchstaben"); see("G-22", "Pause", icon = true); see("E-13", "Ganzes Spektrum", icon = true)
         see("G-23", "Deutscher Wetterdienst"); see("G-23", "10100,8 kHz"); see("G-23", "20 m")
         decoder("PSK31"); see("G-40", "20 m"); see("G-40", "PSK63"); see("G-40", "Pause", icon = true); see("G-40", "Mithören"); see("E-13", "Ganzes Spektrum", icon = true)
+        decoder("MFSK"); see("G-47", "Shortwave Radiogram"); see("G-47", "20 m"); see("G-47", "MFSK32"); see("G-47", "Pause", icon = true); see("G-47", "Mithören"); see("G-47", "Empfangene Bilder")
         decoder("NAVTEX"); see("G-41", "518 kHz"); see("G-41", "490 kHz"); see("G-41", "Nachrichten"); see("G-41", "Kurzwelle (Seesicherheit)"); see("E-13", "Ganzes Spektrum", icon = true)
         decoder("Satelliten"); see("G-04", "Standort"); see("G-07", "Beim Überflug"); see("G-05", "NOAA"); see("G-06", "Meteor")
         decoder("AIS"); see("G-08", "Schiffe"); see("F-10", "Zum eigenen Standort", icon = true)

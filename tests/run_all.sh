@@ -164,6 +164,9 @@
 #          noise only and a carrier give no text; the plain signal and two noise levels at 1.92 MS/s and 240 kS/s
 #   psk    own PSK31 transmitter (Varicode, shaped reversals) in USB -> AnalogRx audio tap -> PskDecoder: PSK31/63/125,
 #          tuning and baud error, drift, fading, a second signal beside it, noise sweep; noise, a carrier and idle give no text
+#   mfsk   own MFSK transmitter (varicode, convolutional code, pictures as FM) the same way -> MfskReceiver: MFSK8 to 64,
+#          tuning and clock error, drift, fading, colour and grey pictures, MFSK32 text with an MFSK64 picture between,
+#          a picture cut short, noise sweep; 10 min of noise, a carrier and idle give no text
 #   navtex own NAVTEX transmitter (SITOR-B, 7-unit code, phasing) the same way -> NavtexDecoder: tuning and baud error,
 #          tones reversed, weak tone, gaps, short phasing, noise sweep; noise, a carrier and phasing give no text
 #   dcf77  own DCF77 transmitter (time code from UTC, 15 % reductions, phase modulation) at 240 kS/s -> AnalogRx
@@ -174,7 +177,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
+TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk mfsk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -726,6 +729,44 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       report "nur Rauschen, 5 min, 450 Hz: " java -cp $D/java RttyTest $D/noise-usb.f32 $D/noise.txt expect=none baud=50 shift=450
       rt carrier "Träger in der Mitte" "parts=carrier seconds=60" 10 expect=none
       rt carrierm "Träger auf dem Mark-Ton" "parts=carrier seconds=60 tune=85" 10 expect=none ;;
+    mfsk)
+      D=$(stage $t dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
+      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $(rxlib plain -O2) -pthread
+      mkdir -p $D/java
+      javac -nowarn -d $D/java $ROOT/app/src/main/java/app/pocketspectra/rtty/*.java $T/mfsk/MfskTest.java
+      # SNR as for rtty: the tap's argument plus 10 dB is the signal over the noise in 3 kHz
+      mf() { # name label "transmitter options" tap_snr [test options ...]
+        local n=$1 l=$2 g=$3 snr=$4; shift 4
+        python3 -I $T/mfsk/gen_mfsk.py $D/$n.f32 $D/$n.txt $g >/dev/null
+        $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr 1800 $(case $n in (plain) ;; (*_full) echo full-agc ;; (*) echo narrow ;; esac)
+        report "$l: " java -Dstdout.encoding=UTF-8 -cp $D/java MfskTest $D/$n-usb.f32 $D/$n.txt "$@"
+        rm -f $D/$n.f32 $D/$n-usb.f32
+      }
+      mf plain "MFSK32" "" 20 offset=0
+      mf m16 "MFSK16, 40 Hz zu hoch" "kind=16 tune=40" 20 offset=40
+      mf m64 "MFSK64, 50 Hz zu tief" "kind=64 tune=-50" 20 offset=-50 tol=5
+      mf m8 "MFSK8, 30 Hz zu hoch" "kind=8 tune=30" 20 kind=8 offset=30
+      mf drift "MFSK16 wandert um 15 Hz" "kind=16 drift=15" 10
+      mf b1 "Takt +0,02 %" "bauderr=0.02 repeat=2" 10
+      mf fade "schwindet um bis zu 20 dB" "fade=20 repeat=2" 10 cer=0.01
+      mf pause "60 s Rauschen, dann Text" "lead=60" -12 cer=0.01
+      mf p32 "Farbbild in MFSK32, 20 Hz zu hoch" "pic=60x40C tune=20" 20 rms=25
+      mf p16 "Graubild in MFSK16" "kind=16 pic=60x40" 20 rms=30
+      mf p64 "Bild in MFSK64 zwischen Text in MFSK32" "pic=80x60C pickind=64" 10 rms=25
+      mf p4 "Bild mit halber Punktdauer in MFSK64" "kind=64 pic=80x60Cp4" 20 rms=35
+      mf pcut "Sender geht im Bild aus" "kind=64 pic=80x240C cut=0.5" 10 rms=30 part=0.5
+      mf n16 "MFSK16, SNR -10 dB in 3 kHz" "kind=16 repeat=2" -20 cer=0.03
+      mf n32 "MFSK32, SNR -7 dB in 3 kHz" "repeat=2" -17 cer=0.03
+      mf n32_full "MFSK32, SNR -7 dB in 3 kHz, 1,92 MS/s" "repeat=2" -17 cer=0.03
+      mf n64 "MFSK64, SNR -4 dB in 3 kHz" "kind=64 repeat=2" -14 cer=0.03
+      mf idle "Sendung ohne Text" "parts=idle seconds=60" 10 expect=none
+      mf carrier "Träger" "parts=carrier seconds=60" 10 expect=none
+      mf noise "10 min Rauschen" "parts=none seconds=600" 0 expect=none
+      python3 -I $T/mfsk/gen_mfsk.py $D/n8.f32 $D/n8.txt parts=none seconds=600 >/dev/null
+      $D/tap $D/n8.f32 $D/n8-usb.f32 usb 0 1800 narrow
+      report "10 min Rauschen, MFSK8: " java -Dstdout.encoding=UTF-8 -cp $D/java MfskTest $D/n8-usb.f32 $D/n8.txt kind=8 expect=none
+      rm -f $D/n8*.f32 ;;
     psk | navtex)
       D=$(stage $t dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/

@@ -335,6 +335,34 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         shot("g12d_psk31") { app.pocketspectra.ui.PskScreen() }
     }
 
+    // MFSK: a picture of Shortwave Radiogram coming in, two thirds there
+    @Test fun mfsk() {
+        demo(Function.MFSK)
+        val n = app.pocketspectra.rtty.AudioBaseband.SPEC_BINS
+        val spec = FloatArray(n) { i ->
+            val hz = (i + 0.5) * app.pocketspectra.rtty.AudioBaseband.SPEC_SPAN / n - 900
+            (3 + 1.5 * kotlin.math.sin(i * 2.1) + if (kotlin.math.abs(hz + 12) < 480) 17 + 3 * kotlin.math.cos((hz + 12) / 62.5 * 6.283) else 0.0).toFloat()
+        }
+        val w = 160
+        val h = 120
+        val px = IntArray(w * h) { i ->
+            val x = i % w
+            val y = i / w
+            val hill = 78 - 26 * kotlin.math.sin(x / 26.0) - 7 * kotlin.math.sin(x / 7.0)
+            when {
+                y >= 82 -> 0
+                (x - 118) * (x - 118) + (y - 24) * (y - 24) < 130 -> 0xFFFFE9A0.toInt()
+                y > hill -> android.graphics.Color.rgb(30 + x / 4, 90 + y / 2, 60)
+                else -> android.graphics.Color.rgb(90 + y, 140 + y / 2, 225 - y / 3)
+            }
+        }
+        setFlow(Radio, "_mfsk", app.pocketspectra.sdr.MfskSettings(15_771_500L))
+        setFlow(Radio.mfsk, "_tuning", app.pocketspectra.sdr.MfskTuning(spec, -12.0, 0.93f, true, 64, 937.5))
+        setFlow(Radio.mfsk, "_live", app.pocketspectra.sdr.MfskPicture(android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap(), 82, h))
+        setFlow(Radio.mfsk, "_text", "Welcome to the test programme\n\nThis picture shows a hill in the evening\n\nSending Pic:160x120C;")
+        shot("g13c_mfsk") { app.pocketspectra.ui.MfskScreen() }
+    }
+
     // NAVTEX: a warning received whole, a forecast with two unreadable characters and no end
     @Test fun navtex() {
         demo(Function.NAVTEX)
