@@ -1,0 +1,126 @@
+#2182
+en Digital voice
+es Voz digital
+fr Voix numérique
+pt Voz digital
+zh 数字语音
+#2183
+en TETRA · amateur radio band
+es TETRA · banda de radioaficionados
+fr TETRA · bande radioamateur
+pt TETRA · banda de radioamador
+zh TETRA · 业余无线电频段
+#2184
+en TETRA network
+es Red TETRA
+fr Réseau TETRA
+pt Rede TETRA
+zh TETRA 网络
+#2185
+en Auto detects DMR, dPMR, NXDN, D-STAR, YSF and M17 in every transmission; TETRA, Tetrapol and P25 only as the kind of network. Or pick one mode.
+es Auto detecta DMR, dPMR, NXDN, D-STAR, YSF y M17 en cada transmisión; TETRA, Tetrapol y P25 solo como tipo de red. O elige un modo fijo.
+fr Auto détecte DMR, dPMR, NXDN, D-STAR, YSF et M17 à chaque émission ; TETRA, Tetrapol et P25 seulement comme type de réseau. Ou choisissez un mode fixe.
+pt O Auto deteta DMR, dPMR, NXDN, D-STAR, YSF e M17 em cada transmissão; TETRA, Tetrapol e P25 só como tipo de rede. Ou escolha um modo fixo.
+zh 自动模式在每次发射中识别 DMR、dPMR、NXDN、D-STAR、YSF 和 M17；TETRA、Tetrapol 和 P25 只识别网络类型。也可固定选择一种模式。
+#2187
+en {0} recognised
+es {0} reconocido
+fr {0} reconnu
+pt {0} reconhecido
+zh 已识别 {0}
+#2188
+en Looking for the mode …
+es Buscando el modo …
+fr Recherche du mode …
+pt A procurar o modo …
+zh 正在识别模式……
+#2189
+en Auto: 12.5 kHz while searching (dPMR, NXDN48 and D-STAR with their own 8 kHz filter beside it), then the filter of the mode found.
+es Auto: 12,5 kHz al buscar (dPMR, NXDN48 y D-STAR con su propio filtro de 8 kHz al lado), luego el filtro del modo encontrado.
+fr Auto : 12,5 kHz pendant la recherche (dPMR, NXDN48 et D-STAR avec leur propre filtre de 8 kHz à côté), puis le filtre du mode trouvé.
+pt Auto: 12,5 kHz ao procurar (dPMR, NXDN48 e D-STAR com o seu próprio filtro de 8 kHz ao lado), depois o filtro do modo encontrado.
+zh 自动：搜索时 12.5 kHz（dPMR、NXDN48 和 D-STAR 另有各自的 8 kHz 滤波器），之后使用所找到模式的滤波器。
+#2190
+en Mode: {0}
+es Modo: {0}
+fr Mode : {0}
+pt Modo: {0}
+zh 模式：{0}
+#2191
+en detects the mode of every transmission
+es detecta el modo de cada transmisión
+fr détecte le mode de chaque émission
+pt deteta o modo de cada transmissão
+zh 识别每次发射的模式
+#2192
+en NXDN48 and NXDN96, rate detected
+es NXDN48 y NXDN96, velocidad detectada
+fr NXDN48 et NXDN96, débit détecté
+pt NXDN48 e NXDN96, taxa detetada
+zh NXDN48 和 NXDN96，自动识别速率
+#2193
+en Speech in {0} is not played yet.
+es La voz de {0} todavía no se reproduce.
+fr La voix en {0} n’est pas encore restituée.
+pt A voz em {0} ainda não é reproduzida.
+zh {0} 的语音暂不播放。
+#2194
+en Level {0} dB
+es Nivel {0} dB
+fr Niveau {0} dB
+pt Nível {0} dB
+zh 电平 {0} dB
+#2195
+en SNR {0} dB
+es SNR {0} dB
+fr SNR {0} dB
+pt SNR {0} dB
+zh 信噪比 {0} dB
+#2196
+en {0} bursts/s
+es {0} ráfagas/s
+fr {0} salves/s
+pt {0} rajadas/s
+zh {0} 突发/秒
+#2197
+en last {0} s ago
+es último hace {0} s
+fr dernier il y a {0} s
+pt último há {0} s
+zh 最近一次在 {0} 秒前
+#2198
+en Direct mode from radio to radio: recognised only, nothing decoded.
+es Modo directo de radio a radio: solo reconocido, nada decodificado.
+fr Mode direct de poste à poste : seulement reconnu, rien de décodé.
+pt Modo direto de rádio para rádio: só reconhecido, nada descodificado.
+zh 电台之间的直通模式：仅识别，不解码任何内容。
+#2199
+en Only the kind of network is recognised, no speech and no traffic.
+es Solo se reconoce el tipo de red, sin voz ni tráfico.
+fr Seul le type de réseau est reconnu, ni voix ni trafic.
+pt Só se reconhece o tipo de rede, sem voz nem tráfego.
+zh 只识别网络类型，不涉及语音和业务数据。
+#2200
+en Open network display
+es Abrir vista de red
+fr Ouvrir l’affichage du réseau
+pt Abrir vista da rede
+zh 打开网络显示
+#2201
+en Auto listens on the channel set. For the channel search, pick a mode above.
+es Auto escucha en el canal ajustado. Para la búsqueda de canales, elige un modo arriba.
+fr Auto écoute sur le canal réglé. Pour la recherche de canaux, choisissez un mode ci-dessus.
+pt O Auto escuta no canal definido. Para a pesquisa de canais, escolha um modo acima.
+zh 自动模式只在当前频道收听。要搜索频道，请在上方选择一种模式。
+#2202
+en Digital voice radio
+es Radio de voz digital
+fr Radio vocale numérique
+pt Rádio de voz digital
+zh 数字语音通信
+#2203
+en Voice and networks
+es Voz y redes
+fr Voix et réseaux
+pt Voz e redes
+zh 语音和网络

@@ -8728,92 +8728,92 @@
 "ui/DigitalVoiceScreen.kt:352"
 ],
 [
-"(reserved #2182)",
-"open pull requests #206 to #208"
+"Digitale Sprache",
+"data/Recordings.kt:107"
 ],
 [
-"(reserved #2183)",
-"open pull requests #206 to #208"
+"TETRA · Amateurfunk-Band",
+"sdr/DigitalVoice.kt:76"
 ],
 [
-"(reserved #2184)",
-"open pull requests #206 to #208"
+"TETRA-Netz",
+"sdr/DigitalVoice.kt:76"
 ],
 [
-"(reserved #2185)",
-"open pull requests #206 to #208"
+"Auto erkennt bei jeder Sendung DMR, dPMR, NXDN, D-STAR, YSF und M17; TETRA, Tetrapol und P25 nur als Netzart. Oder eine Betriebsart fest wählen.",
+"ui/DigitalVoiceScreen.kt:109"
 ],
 [
-"(reserved #2186)",
-"open pull requests #206 to #208"
+"D-STAR und YSF: zeigt, wer sendet.",
+"ui/DigitalVoiceScreen.kt:112"
 ],
 [
-"(reserved #2187)",
-"open pull requests #206 to #208"
+"{0} erkannt",
+"ui/DigitalVoiceScreen.kt:118"
 ],
 [
-"(reserved #2188)",
-"open pull requests #206 to #208"
+"Sucht die Betriebsart …",
+"ui/DigitalVoiceScreen.kt:119"
 ],
 [
-"(reserved #2189)",
-"open pull requests #206 to #208"
+"Auto: 12,5 kHz beim Suchen (dPMR, NXDN48 und D-STAR mit eigenem 8-kHz-Filter daneben), dann das Filter der gefundenen Betriebsart.",
+"ui/DigitalVoiceScreen.kt:148"
 ],
 [
-"(reserved #2190)",
-"open pull requests #206 to #208"
+"Betriebsart: {0}",
+"ui/DigitalVoiceScreen.kt:232"
 ],
 [
-"(reserved #2191)",
-"open pull requests #206 to #208"
+"erkennt die Betriebsart jeder Sendung",
+"ui/DigitalVoiceScreen.kt:257"
 ],
 [
-"(reserved #2192)",
-"open pull requests #206 to #208"
+"NXDN48 und NXDN96, Rate erkannt",
+"ui/DigitalVoiceScreen.kt:258"
 ],
 [
-"(reserved #2193)",
-"open pull requests #206 to #208"
+"Sprache bei {0} wird noch nicht wiedergegeben.",
+"ui/DigitalVoiceScreen.kt:268"
 ],
 [
-"(reserved #2194)",
-"open pull requests #206 to #208"
+"Pegel {0} dB",
+"ui/DigitalVoiceScreen.kt:284"
 ],
 [
-"(reserved #2195)",
-"open pull requests #206 to #208"
+"SNR {0} dB",
+"ui/DigitalVoiceScreen.kt:285"
 ],
 [
-"(reserved #2196)",
-"open pull requests #206 to #208"
+"{0} Bursts/s",
+"ui/DigitalVoiceScreen.kt:286"
 ],
 [
-"(reserved #2197)",
-"open pull requests #206 to #208"
+"zuletzt vor {0} s",
+"ui/DigitalVoiceScreen.kt:287"
 ],
 [
-"(reserved #2198)",
-"open pull requests #206 to #208"
+"Direktmodus von Funkgerät zu Funkgerät: nur erkannt, nichts dekodiert.",
+"ui/DigitalVoiceScreen.kt:292"
 ],
 [
-"(reserved #2199)",
-"open pull requests #206 to #208"
+"Nur die Netzart wird erkannt, keine Sprache und kein Verkehr.",
+"ui/DigitalVoiceScreen.kt:293"
 ],
 [
-"(reserved #2200)",
-"open pull requests #206 to #208"
+"Netzanzeige öffnen",
+"ui/DigitalVoiceScreen.kt:297"
 ],
 [
-"(reserved #2201)",
-"open pull requests #206 to #208"
+"Auto hört auf dem eingestellten Kanal. Für die Kanalsuche oben eine Betriebsart wählen.",
+"ui/DigitalVoiceScreen.kt:309"
 ],
 [
-"(reserved #2202)",
-"open pull requests #206 to #208"
+"Sprechfunk digital",
+"ui/FrequencyBands.kt:61"
 ],
 [
-"(reserved #2203)",
-"open pull requests #206 to #208"
+"Sprache und Netze",
+"ui/FrequencyBands.kt:61"
 ],
 [
 "Sonstiges",

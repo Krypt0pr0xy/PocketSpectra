@@ -189,6 +189,7 @@ class ControlsPresentTest {
 
     @Test fun dmrFeatures() {
         start(Function.DIGIVOICE, Demod.NFM, 1)
+        set(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.DMR)  // the channel search is for one mode
         see("D-01", "DMR")
         see("D-02", "dPMR")
         see("D-03", "Filter")
@@ -212,6 +213,38 @@ class ControlsPresentTest {
             if (compose.onAllNodes(hasText(r) and hasClickAction()).fetchSemanticsNodes().isEmpty()) missing += "D-11: chip $r"
         }
         see("D-11", "Stick-Fenster")
+        set(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.AUTO)
+        done()
+    }
+
+    /** D-13: one drop-down for all voice modes, Auto first; what Auto found (D-STAR, which speaks); D-14: systems recognised only. */
+    @Test fun voiceChoiceAndRecognised() {
+        start(Function.DIGIVOICE, Demod.NFM, 1)
+        set(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.AUTO)
+        set(Radio, "_voiceFreq", 438_112_500L)
+        see("D-13", "Auto")
+        see("D-13", "Auto hört auf dem eingestellten Kanal")
+        // the drop-down's anchor names the choice (its entries are in VoiceChoiceTest: menus open in a popup)
+        see("D-13", "Betriebsart: Auto", icon = true)
+        set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DSTAR)
+        set(Radio.voice, "_found", app.pocketspectra.sdr.VoiceFound(app.pocketspectra.sdr.VoiceMode.DSTAR, null))
+        see("D-13", "Auto · D-STAR")
+        // D-STAR speaks (#207): no note that its speech is not played
+        compose.waitForIdle()
+        check(compose.onAllNodes(hasText("wird noch nicht wiedergegeben", substring = true)).fetchSemanticsNodes().isEmpty()) { "not-played note shown for D-STAR" }
+        set(Radio.voice, "_found", app.pocketspectra.sdr.VoiceFound(null, app.pocketspectra.sdr.VoiceSystem.TETRA))
+        see("D-14", "TETRA · Amateurfunk-Band")
+        see("D-14", "Netzanzeige öffnen")
+        see("D-14", "keine Sprache und kein Verkehr")
+        set(Radio.voice, "_found", app.pocketspectra.sdr.VoiceFound(null, app.pocketspectra.sdr.VoiceSystem.TETRA_DMO, 17.6f, 2_000))
+        see("D-14", "TETRA DMO")
+        see("D-14", "17,6 Bursts/s")
+        see("D-14", "zuletzt vor 2 s")
+        set(Radio.voice, "_found", app.pocketspectra.sdr.VoiceFound(null, app.pocketspectra.sdr.VoiceSystem.P25))
+        see("D-14", "P25 erkannt")
+        set(Radio.voice, "_found", null)
+        set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
+        set(Radio, "_voiceFreq", 438_000_000L)
         done()
     }
 
@@ -268,7 +301,7 @@ class ControlsPresentTest {
         start(Function.IDLE, Demod.WFM, 1)
         compose.onNode(hasContentDescription("Alle nach Frequenz anzeigen")).performClick()
         compose.waitForIdle()
-        for (t in listOf("LW / MW", "Kurzwelle", "VHF", "UHF", "L-Band", "VHF und UHF")) see("G-13", t)
+        for (t in listOf("Sprechfunk digital", "LW / MW", "Kurzwelle", "VHF", "UHF", "L-Band", "VHF und UHF")) see("G-13", t)
         app.pocketspectra.ui.DIGITAL_MODES.forEach { see("G-13", it.title) }
         click("VDL2")
         check(app.pocketspectra.ui.DigitalNav.mode.value == "VDL2")
@@ -301,10 +334,12 @@ class ControlsPresentTest {
 
     @Test fun channelSearchShowsSkippedChannels() {
         start(Function.DIGIVOICE, Demod.NFM, 1)
+        set(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.DMR)  // the channel search is for one mode
         set(Radio.voiceScanner, "_state", ScanState(skipped = setOf(144_000_000L, 145_000_000L)))
         see("V-14", "2 Kanäle vorübergehend übersprungen")
         click("Freigeben")
         check(Radio.voiceScanner.state.value.skipped.isEmpty()) { "channel search: not released" }
+        set(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.AUTO)
         done()
     }
 
@@ -451,12 +486,14 @@ class ControlsPresentTest {
     /** D-STAR and System Fusion speak like the other modes: the squelch for the sound is offered, no note that the voice is not decoded. */
     @Test fun dstarAndYsfOfferTheSquelch() {
         start(Function.DIGIVOICE, Demod.NFM, 1)
-        for (m in listOf(app.pocketspectra.sdr.VoiceMode.DSTAR, app.pocketspectra.sdr.VoiceMode.YSF)) {
+        for ((c, m) in listOf(app.pocketspectra.sdr.VoiceChoice.DSTAR to app.pocketspectra.sdr.VoiceMode.DSTAR, app.pocketspectra.sdr.VoiceChoice.YSF to app.pocketspectra.sdr.VoiceMode.YSF)) {
+            set(Radio, "_voiceChoice", c)
             set(Radio, "_voiceMode", m)
             compose.waitForIdle()
             scrollTo("Rauschsperre (Squelch)")
-            check(compose.onAllNodes(hasText("Keine Sprache", substring = true)).fetchSemanticsNodes().isEmpty()) { "no-voice note shown for ${m.label}" }
+            check(compose.onAllNodes(hasText("wird noch nicht wiedergegeben", substring = true)).fetchSemanticsNodes().isEmpty()) { "not-played note shown for ${m.label}" }
         }
+        set(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.AUTO)
         set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
     }
 

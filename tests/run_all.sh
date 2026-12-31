@@ -40,6 +40,12 @@
 #          at 1.92 MS/s and at 240 kS/s (the input in "Fokus") with a noise sweep at both
 #   tetra  own TETRA base station (SYNC/SYSINFO, RCPC, interleaving, scrambling, pi/4-DQPSK) -> TetraDecoder (network display),
 #          also at 240 kS/s (the input in "Fokus" on one carrier)
+#          then voiceauto: the automatic choice of the digital voice mode (voice_auto.h): each mode alone through AnalogRx at
+#          240 kS/s picks only itself (cross-mode matrix: DMR repeater and late entry, dPMR, NXDN48, NXDN96, D-STAR, YSF,
+#          M17), noise, analog FM and a bare carrier give nothing, own TETRA main carrier and TETRA Direct Mode
+#          transmitters (DM synchronization and normal bursts), Tetrapol and P25 give their system type only and stay
+#          silent, a sequence of modes on one channel is found in turn, NXDN alone finds the rate, the 8 kHz filter of
+#          the 6.25 kHz modes against the 12.5 kHz channel, computing cost of detecting
 #   tetrapol  own Tetrapol base station (D_SYSTEM_INFO in HDLC/DU, multi-block frames, CRC, convolutional code, UHF
 #          interleaving and precoding, scrambling, GMSK) -> AnalogRx NFM 12.5 kHz -> TetrapolDecoder: frames published
 #          with tetrapol-kit, all fields, offset, clock, polarity, SCR, BSC mode; paging, RACH answers, signalling and
@@ -177,7 +183,7 @@ stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
 # sources, the headers, the stubs, the flags and the compiler's version: a later run builds the
 # library again only when one of them changed. It is built beside its place and moved there when
 # complete, so two runs at once do not see each other's half. The tests stage the same headers.
-RXLIB="dsp analog_rx pager_multi spur_filter cw noise_reduction rs41 sonde_fsk dfm m10 m20 vdl2 dmr dpmr nxdn rds fifo_writer tetra tetrapol p25 dstar ysf m17 packet mpt1327 hdlc4800"
+RXLIB="dsp analog_rx pager_multi spur_filter cw noise_reduction rs41 sonde_fsk dfm m10 m20 vdl2 dmr dpmr nxdn rds fifo_writer tetra tetrapol p25 dstar ysf m17 packet mpt1327 hdlc4800 tetra_dmo voice_auto"
 ASAN="-O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
 rxlib() { # name flags... -> prints the library's path (nothing when it did not build)
   local n=$1 f key d tmp; shift
@@ -324,7 +330,13 @@ for t in $TESTS; do
       D=$(stage tetra dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp tetra.h tetra.cpp)
       cp $T/dsp/audio_out.h $T/tetra/tetra_test.cpp $D/
       g++ -O2 -std=c++17 -I$D -o $D/t $D/tetra_test.cpp $(rxlib plain -O2) -pthread
-      $D/t ;;
+      $D/t
+      # the automatic voice choice, with TETRA main carrier and Direct Mode recognition
+      D=$(stage voiceauto dsp.h dsp.cpp analog_rx.h pager_multi.h spur_filter.h cw.h dfm.h m10.h m20.h sonde_fsk.h dstar.h ysf.h m17.h tetra.h tetrapol.h p25.h tetra_dmo.h voice_auto.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h rs41.h vdl2.h dmr.h dpmr.h nxdn.h rds.h common.h fifo_writer.h)
+      cp $T/dsp/audio_out.h $T/dstar/dv_signal.h $T/dstar/dstar_tx.h $T/ysf/ysf_tx.h $T/m17/m17_tx.h $T/tetrapol/netid_signals.h $T/tetrapol/tetrapol_tx.h $T/p25/p25_tx.h $T/nxdn/nxdn_tx.h $T/voiceauto/tetra_dmo_tx.h $T/voiceauto/voiceauto_test.cpp $D/
+      g++ -O2 -std=c++17 -DNETID_P25 -I$D -o $D/t $D/voiceauto_test.cpp $(rxlib plain -O2) -pthread
+      S=$(samples dmr)
+      $D/t $S/dmr_repeater.f32 $S/dmr_late_entry.f32 ;;
     tetrapol)
       D=$(stage tetrapol dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h dstar.h dstar.cpp ysf.h ysf.cpp m17.h m17.cpp tetra.h tetra.cpp tetrapol.h tetrapol.cpp p25.h p25.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dstar/dv_signal.h $T/dstar/dstar_tx.h $T/ysf/ysf_tx.h $T/m17/m17_tx.h $T/tetrapol/netid_signals.h $T/tetrapol/tetrapol_tx.h $T/tetrapol/tetrapol_test.cpp $T/p25/p25_tx.h $T/dmr/dmr_test.cpp $D/

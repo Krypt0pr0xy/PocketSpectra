@@ -120,19 +120,23 @@ data class VoiceRange(val from: Long, val to: Long, val raster: Int) {
         }
 
         /**
-         * What «Frei» looks for in [mode]: the mode's width limits ([SearchProfile]). dPMR and NXDN
-         * 4800 are about 4 kHz wide, the others 5 to 10 kHz in 12.5 kHz channels. Its raster names
-         * no signal ([freeCandidates] lists each at its measured centre), it only sets how far past
-         * the ends of the range a centre may lie.
+         * What «Frei» looks for in [mode]: the mode's width limits ([SearchProfile]). dPMR is about
+         * 4 kHz wide, the others 5 to 10 kHz in 12.5 kHz channels. NXDN runs as the choice «NXDN»,
+         * which detects the rate ([VoiceChoice.NXDN]): both rates' signals are looked for, NXDN 4800
+         * as narrow as dPMR (about 4 kHz) and NXDN 9600 as wide as M17, with dPMR's raster and
+         * dwell. Its raster names no signal ([freeCandidates] lists each at its measured centre), it
+         * only sets how far past the ends of the range a centre may lie.
          */
         fun freeProfile(mode: VoiceMode): SearchProfile = when (mode) {
             VoiceMode.DMR -> SearchProfile.DMR
-            VoiceMode.DPMR, VoiceMode.NXDN48 -> SearchProfile.DPMR
-            // 4FSK 4800 sym/s, ±2.4 kHz outer: as wide as M17
-            VoiceMode.NXDN96 -> SearchProfile.M17
+            VoiceMode.DPMR -> SearchProfile.DPMR
+            VoiceMode.NXDN48, VoiceMode.NXDN96 -> FREE_NXDN
             VoiceMode.DSTAR -> SearchProfile.DSTAR
             VoiceMode.YSF -> SearchProfile.YSF
             VoiceMode.M17 -> SearchProfile.M17
         }
+
+        /** «Frei» for the choice NXDN: NXDN48's lower limit (dPMR's), NXDN96's upper one (M17's). */
+        private val FREE_NXDN = SearchProfile.DPMR.copy(maxWidthHz = SearchProfile.M17.maxWidthHz)
     }
 }

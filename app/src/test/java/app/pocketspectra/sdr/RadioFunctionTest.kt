@@ -2267,33 +2267,85 @@ class RadioFunctionTest {
     }
 
     /**
-     * D-12: NXDN48 and NXDN96 start the NXDN decoder at their rate with their channel filter (and
-     * only it: DMR and dPMR off), switching to DMR stops it; the channel scan bands follow the raster.
+     * D-12/D-13: NXDN (also from a stored NXDN48 or NXDN96) runs both rates in the engine's automatic
+     * choice and only them (DMR, dPMR and the single NXDN decoder off), with 12.5 kHz while it
+     * searches; the rate found sets the mode, its channel filter and the scan raster; switching to
+     * DMR runs DMR alone again.
      */
+    /** What the engine's automatic choice reports from now on (its poll answers the same, so it does not undo it). */
+    private fun foundNow(mode: VoiceMode?, sys: VoiceSystem? = null) {
+        fake.answers["voiceAutoPoll"] = { floatArrayOf((mode?.ordinal ?: -1) + 1f, (sys?.ordinal ?: -1) + 1f, 0f, -1f) }
+        Radio.voice.found(VoiceFound(mode, sys))
+        // the runner's poll (every 200 ms, on its own thread) may have read the old answer just before and
+        // apply it after this: once it has, the same report again puts the new one back
+        Thread.sleep(250)
+        Radio.voice.found(VoiceFound(mode, sys))
+    }
+
     @Test fun nxdnModesStartTheirDecoder() {
         val before = Radio.voiceMode.value
         try {
-            for ((m, baud, filter) in listOf(Triple(VoiceMode.NXDN48, 2400, 8_000), Triple(VoiceMode.NXDN96, 4800, 12_500))) {
+            for ((m, filter) in listOf(VoiceMode.NXDN48 to 8_000, VoiceMode.NXDN96 to 12_500)) {
                 Radio.setVoiceMode(m)
+                assertEquals(VoiceChoice.NXDN, Radio.voiceChoice.value)
                 start(Function.DIGIVOICE)
-                assertEquals(baud, fake.last("setNxdnDecoder"))
+                assertEquals(1 shl VoiceMode.NXDN48.ordinal or (1 shl VoiceMode.NXDN96.ordinal), fake.last("setVoiceAuto"))
+                assertEquals(0, fake.last("setNxdnDecoder"))
                 assertEquals(false, fake.last("setDmrDecoder"))
                 assertEquals(false, fake.last("setDpmrDecoder"))
-                val demod = synchronized(fake.calls) { fake.calls.last { it.name == "setDemod" } }
-                assertEquals(filter, demod.args[1])
+                fun lastFilter() = synchronized(fake.calls) { fake.calls.last { it.name == "setDemod" } }.args[1]
+                assertEquals(12_500, lastFilter())
                 assertEquals("NXDN speaks", true, holdsFocus())
+                foundNow(m)
+                assertEquals(m, Radio.voiceMode.value)
+                assertEquals(filter, lastFilter())
+                assertEquals(m.label, Radio.voiceTitle())
                 val bands = Radio.voiceBands()
                 org.junit.Assert.assertTrue(bands.any { it.name == "70 cm" })
                 org.junit.Assert.assertTrue("${m.label}: ${bands.map { it.raster }}", bands.all { it.raster == m.raster })
                 Radio.stop(); idle()
-                assertEquals(0, fake.last("setNxdnDecoder"))
+                assertEquals(0, fake.last("setVoiceAuto"))
+                fake.answers.remove("voiceAutoPoll")
             }
             Radio.setVoiceMode(VoiceMode.DMR)
             start(Function.DIGIVOICE)
+            assertEquals(0, fake.last("setVoiceAuto"))
             assertEquals(0, fake.last("setNxdnDecoder"))
             assertEquals(true, fake.last("setDmrDecoder"))
             Radio.stop(); idle()
         } finally { Radio.setVoiceMode(before) }
+    }
+
+    /**
+     * D-13/D-14: Auto runs every voice mode and the network recognition, searches with 12.5 kHz, takes
+     * the filter and the title of what it found ("Auto · D-STAR"), shows a recognised system by its
+     * type, and plays sound (a mode it finds may speak); the stored choice is AUTO.
+     */
+    @Test fun autoRunsAllModesAndFollowsWhatItFound() {
+        val before = Radio.voiceMode.value
+        try {
+            Radio.setVoiceChoice(VoiceChoice.AUTO)
+            assertEquals("AUTO", Radio.prefs.voiceMode)
+            start(Function.DIGIVOICE)
+            assertEquals(0xFF, fake.last("setVoiceAuto"))
+            assertEquals(false, fake.last("setDmrDecoder"))
+            assertEquals(0, fake.last("setSignallingDecoder"))
+            fun lastFilter() = synchronized(fake.calls) { fake.calls.last { it.name == "setDemod" } }.args[1]
+            assertEquals(12_500, lastFilter())
+            assertEquals(true, Radio.playsSound.value)
+            assertEquals("Auto", Radio.voiceTitle())
+            foundNow(VoiceMode.DSTAR)
+            assertEquals(VoiceMode.DSTAR, Radio.voiceMode.value)
+            assertEquals(8_000, lastFilter())
+            assertEquals("Auto · D-STAR", Radio.voiceTitle())
+            foundNow(null)
+            assertEquals(12_500, lastFilter())
+            Radio.setVoiceFreq(438_100_000)
+            foundNow(null, VoiceSystem.TETRA)
+            assertEquals("Auto · TETRA · Amateurfunk-Band", Radio.voiceTitle())
+            Radio.stop(); idle()
+            assertEquals(0, fake.last("setVoiceAuto"))
+        } finally { fake.answers.remove("voiceAutoPoll"); Radio.setVoiceMode(before) }
     }
 
     /** playsSound follows the function, the voice mode and the listen switches (what a media service type must follow). */
