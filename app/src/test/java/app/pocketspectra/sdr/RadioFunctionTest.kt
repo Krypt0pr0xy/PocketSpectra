@@ -240,6 +240,26 @@ class RadioFunctionTest {
         }
     }
 
+    @Test fun hfPacketListensInSsbBelowTheTones() {
+        val before = Radio.aprsFreq.value to Radio.aprsBaud.value
+        try {
+            Radio.setAprsChannel(10_149_300, 300)
+            assertEquals(300, Radio.prefs.aprsBaud)
+            start(Function.APRS)
+            assertEquals("the middle of the tones comes out at 1000 Hz", 10_148_300L, fake.last("analogTune"))
+            assertEquals(listOf(Demod.USB.id, 1_800), fake.calls.last { it.name == "setDemod" }.args.toList())
+            assertEquals(true, fake.last("setAudioTap"))
+            Radio.setAprsChannel(144_800_000, 1200)
+            assertEquals("back on 2 m the audio tap is off", false, fake.last("setAudioTap"))
+            assertEquals(144_800_000L, fake.last("analogTune"))
+            assertEquals(Demod.NFM.id, fake.calls.last { it.name == "setDemod" }.args[0])
+        } finally {
+            Radio.stop(); idle()
+            Radio.setAprsBaud(before.second)
+            Radio.setAprsFreq(before.first)
+        }
+    }
+
     @Test fun gainControlFollowsTheReceiver() {
         set(Radio, "_device", DeviceState.Connected("fake", r820t))
         deviceKey.set(Radio, null)  // no stored gain (another test may have left its stick)

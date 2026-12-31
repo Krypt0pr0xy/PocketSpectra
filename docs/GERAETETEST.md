@@ -105,7 +105,7 @@ Ein Punkt pro Funktion aus `docs/FUNKTIONSLISTE.md` (gleiche Nummer). Bei kleine
 - [ ] **G-09** ACARS: Nachrichten kommen, Suche filtert
 - [ ] **G-10** APRS 144,800 MHz: Stationen auf der Karte
 - [ ] **G-31** APRS: Karte füllt fast den Bildschirm, mit einem Finger verschieben und mit zwei zoomen; Blatt unten mit dem Pfeil auf- und zuklappen; Station antippen → Details im Blatt
-- [ ] **G-19** APRS mit 9600 Bd (432,500 MHz oder ein Satellit mit 9600-Bd-Bake): Pakete erscheinen unter „Pakete“; zurück auf 1200 Bd kommen die Stationen auf 144,800 MHz wie vorher
+- [ ] **G-19** APRS mit 9600 Bd (432,500 MHz oder ein Satellit mit 9600-Bd-Bake): Pakete erscheinen unter „Pakete“; zurück auf 1200 Bd kommen die Stationen auf 144,800 MHz wie vorher; „10,1493 (APRS 30 m)“ (Stick mit Kurzwelle, Antenne dafür): Geschwindigkeit springt auf 300 Bd, unter „Pakete“ erscheinen Rahmen
 - [ ] **G-11** Radiosonde zur Startzeit: Position und Höhe
 - [ ] **G-12** VDL2 136,975 MHz: Nachrichten
 - [ ] **G-15** Radiosonde eines anderen Typs (DFM, M10, M20), falls in Reichweite: Typ steht in der Liste, Position erscheint; DFM zeigt nach einigen Sekunden die Seriennummer
