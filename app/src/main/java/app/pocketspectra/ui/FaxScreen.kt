@@ -81,7 +81,7 @@ fun FaxScreen() {
                 status = if (active) statusText(status) else null,
                 trailing = { ListenSwitch(listen) { Radio.setFaxListen(it) } },
             ) {
-                FrequencyField(formatFreq(freq)) { keypad = true }
+                FrequencyField(formatFreq(freq), freq) { keypad = true }
                 Text(
                     tr("Empfang in USB auf {0} (1,9 kHz unter der Sendefrequenz)", formatFreq(FaxStations.dialHz(freq))),
                     color = TextDim,

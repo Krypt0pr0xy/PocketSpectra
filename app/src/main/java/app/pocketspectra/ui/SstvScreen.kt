@@ -104,7 +104,7 @@ fun SstvScreen() {
                 status = if (active) (if (progress >= 0) "$mode · ${(progress * 100).toInt()} %" else tr("warte auf Bild …")) else null,
                 trailing = { ListenSwitch(listen) { Radio.setSstvListen(it) } },
             ) {
-                FrequencyField(formatFreq(freq)) { keypad = true }
+                FrequencyField(formatFreq(freq), freq) { keypad = true }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     SSTV_PRESETS.forEach { p ->
                         FilterChip(

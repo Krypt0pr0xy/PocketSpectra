@@ -43,6 +43,9 @@ public:
     std::vector<Event> poll();
     // frames that passed their checks (the channel scan asks for it)
     int64_t syncs() const { return syncs_.load(std::memory_order_relaxed); }
+    // DC of the discriminator at the last counted sync (AnalogRx: 1.0 = 10 kHz): how far the
+    // carrier sits beside the tuned frequency (positive: above). 0 before the first.
+    float syncDc() const { return syncDc_.load(std::memory_order_relaxed); }
     // what the receive side saw, for the host tests (receive thread only)
     struct Stats { int64_t syncs = 0, headers = 0, crc = 0, ccOnly = 0, ends = 0; };
     const Stats& stats() const { return stats_; }
@@ -117,4 +120,5 @@ private:
     // events wait here until poll(); at most 256 (nobody polling must not grow it without end)
     void pushOut(const Event& e) { if (out_.size() >= 256) out_.erase(out_.begin()); out_.push_back(e); }
     std::atomic<int64_t> syncs_{0};  // written by the receive thread, read by the JNI thread
+    std::atomic<float> syncDc_{0};  // see syncDc()
 };

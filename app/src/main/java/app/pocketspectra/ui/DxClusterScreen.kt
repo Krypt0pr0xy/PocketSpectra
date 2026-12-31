@@ -124,7 +124,7 @@ private fun clock(ms: Long): String = java.text.DateFormat.getTimeInstance(java.
 
 @Composable
 private fun SpotRow(s: DxSpot, now: Long, onClick: () -> Unit) {
-    Surface(onClick = onClick, color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
+    FrequencySurface(s.hz, onClick = onClick, color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -175,6 +175,7 @@ int M17Decoder::interleave(int i) { return (int)((45L * i + 92L * i * i) % 368);
 M17Decoder::M17Decoder() { reset(); }
 
 void M17Decoder::reset() {
+    syncDc_.store(0, std::memory_order_relaxed);
     fir_.resize(kFirTaps);
     double sum = 0;
     for (int n = 0; n < kFirTaps; n++) sum += rrc((double)(n - kFirDelay) / kSps, 0.5);
@@ -416,6 +417,7 @@ bool M17Decoder::tryLsf(const float v[184], const Pending& p, bool inv) {
     }
     if (!ok) return false;
     syncs_++;
+    syncDc_.store(p.dc, std::memory_order_relaxed);
     const bool stream = lsf[13] & 1;
     // a new transmission: the one followed so far is over, its frames still queued are not read
     if (inCall_) endCall();
@@ -570,6 +572,7 @@ void M17Decoder::process(const Pending& p) {
         if (!probation_) {
             t.accepted = true;
             syncs_++;
+            syncDc_.store(p.dc, std::memory_order_relaxed);
             startCall();
         }
         if (trace_) trace_(t);
@@ -592,6 +595,7 @@ void M17Decoder::process(const Pending& p) {
         }
         probation_ = false;
         syncs_++;  // the first frame, confirmed now
+        syncDc_.store(p.dc, std::memory_order_relaxed);
         startCall();
     }
     if (!ok) {
@@ -602,6 +606,7 @@ void M17Decoder::process(const Pending& p) {
     t.accepted = true;
     if (trace_) trace_(t);
     syncs_++;
+    syncDc_.store(p.dc, std::memory_order_relaxed);
     misses_ = 0;
     dc_ = p.dc;
     level_ = p.level;

@@ -125,7 +125,8 @@ fun MemorySheet(currentFreq: Long, onDismiss: () -> Unit) {
                 }
             }
             items(list, key = { it.id }) { m ->
-                Surface(
+                FrequencySurface(
+                    m.freq,
                     selected = m.freq == currentFreq,  // announced, not only drawn
                     onClick = { Radio.tuneMemory(m); onDismiss() },
                     color = if (m.freq == currentFreq) Selected else Surface2, border = selectedBorder(m.freq == currentFreq),

@@ -3,6 +3,7 @@ package app.pocketspectra.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -71,6 +74,36 @@ internal fun Squeezable(modifier: Modifier = Modifier, content: @Composable () -
 
         override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = 0
     })
+}
+
+/**
+ * A screen with a map and its sheet below what stands above it ([header]: the start button, the
+ * frequency, chips). The map takes the height the header leaves, but at least [least] (the
+ * sheet's closed part and [MapMinHeight] of map above it). Where that does not fit (in Digital
+ * below the open spectrum, a phone held sideways, a large font) the screen scrolls, so the map can
+ * be reached; before, the closed sheet covered the map and there was nothing to scroll.
+ */
+@Composable
+internal fun MapBelowHeader(
+    least: Dp,
+    header: @Composable ColumnScope.() -> Unit,
+    map: @Composable ColumnScope.() -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val window = constraints
+        val scroll = rememberScrollState()
+        Layout(
+            content = { Column(content = header); Column(content = map) },
+            // only where there is something to scroll: else a drag on the map stays the map's
+            modifier = Modifier.fillMaxWidth().verticalScroll(scroll, enabled = scroll.maxValue > 0),
+        ) { parts, c ->
+            val top = parts[0].measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+            val room = if (window.hasBoundedHeight) window.maxHeight - top.height else 0
+            val h = maxOf(room, least.roundToPx())
+            val bottom = parts[1].measure(Constraints.fixed(c.maxWidth, h))
+            layout(c.maxWidth, top.height + h) { top.place(0, 0); bottom.place(0, top.height) }
+        }
+    }
 }
 
 /** Height of the map above its closed sheet that keeps the buttons in its corners free. */

@@ -41,6 +41,7 @@ interface EngineApi {
     fun setToneSquelch(mode: Int, value: Int)
     fun toneHeard(): IntArray
     fun voiceSyncs(): Long
+    fun voiceOffsetHz(decoder: Int): Float
     fun setHwFrequency(hz: Long)
     fun centerFrequency(): Long
     fun sampleRate(): Int
@@ -58,6 +59,8 @@ interface EngineApi {
     fun setSignallingDecoder(which: Int)
     fun setM17Decoder(on: Boolean)
     fun digitalVoicePoll(): String
+    fun setVoiceAuto(mask: Int)
+    fun voiceAutoPoll(): FloatArray
     fun vdl2Poll(): ByteArray
     fun setTetraDecoder(on: Boolean)
     fun tetraPoll(): ByteArray
@@ -187,6 +190,7 @@ object Engine : EngineApi {
     override fun setToneSquelch(mode: Int, value: Int) = impl.setToneSquelch(mode, value)
     override fun toneHeard(): IntArray = impl.toneHeard()
     override fun voiceSyncs(): Long = impl.voiceSyncs()
+    override fun voiceOffsetHz(decoder: Int): Float = impl.voiceOffsetHz(decoder)
     override fun setHwFrequency(hz: Long) = impl.setHwFrequency(hz)
     override fun centerFrequency(): Long = impl.centerFrequency()
     override fun sampleRate(): Int = impl.sampleRate()
@@ -204,6 +208,8 @@ object Engine : EngineApi {
     override fun setSignallingDecoder(which: Int) = impl.setSignallingDecoder(which)
     override fun setM17Decoder(on: Boolean) = impl.setM17Decoder(on)
     override fun digitalVoicePoll(): String = impl.digitalVoicePoll()
+    override fun setVoiceAuto(mask: Int) = impl.setVoiceAuto(mask)
+    override fun voiceAutoPoll(): FloatArray = impl.voiceAutoPoll()
     override fun vdl2Poll(): ByteArray = impl.vdl2Poll()
     override fun setTetraDecoder(on: Boolean) = impl.setTetraDecoder(on)
     override fun tetraPoll(): ByteArray = impl.tetraPoll()
@@ -315,6 +321,7 @@ object Engine : EngineApi {
         override fun setToneSquelch(mode: Int, value: Int) = NativeSdr.setToneSquelch(mode, value)
         override fun toneHeard(): IntArray = NativeSdr.toneHeard()
         override fun voiceSyncs(): Long = NativeSdr.voiceSyncs()
+        override fun voiceOffsetHz(decoder: Int): Float = NativeSdr.voiceOffsetHz(decoder)
         override fun setHwFrequency(hz: Long) = NativeSdr.setHwFrequency(hz)
         override fun centerFrequency(): Long = NativeSdr.centerFrequency()
         override fun sampleRate(): Int = NativeSdr.sampleRate()
@@ -332,6 +339,8 @@ object Engine : EngineApi {
         override fun setSignallingDecoder(which: Int) = NativeSdr.setSignallingDecoder(which)
         override fun setM17Decoder(on: Boolean) = NativeSdr.setM17Decoder(on)
         override fun digitalVoicePoll(): String = NativeSdr.digitalVoicePoll()
+        override fun setVoiceAuto(mask: Int) = NativeSdr.setVoiceAuto(mask)
+        override fun voiceAutoPoll(): FloatArray = NativeSdr.voiceAutoPoll()
         override fun vdl2Poll(): ByteArray = NativeSdr.vdl2Poll()
         override fun setTetraDecoder(on: Boolean) = NativeSdr.setTetraDecoder(on)
         override fun tetraPoll(): ByteArray = NativeSdr.tetraPoll()

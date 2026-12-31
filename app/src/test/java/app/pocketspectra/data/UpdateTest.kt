@@ -73,6 +73,25 @@ class UpdateTest {
         assertEquals("ADSB", Prefs(ctx).digitalMode)
     }
 
+    /**
+     * Digitale Sprache (1.23): a stored voice mode stays as it was, the former NXDN48/NXDN96 are the
+     * choice NXDN starting at that rate, Auto Recorder steps keep theirs; a new install is on Auto.
+     */
+    @Test fun storedVoiceModesStay() {
+        val prefs = ctx.getSharedPreferences("pocketspectra", Context.MODE_PRIVATE)
+        assertEquals("AUTO", Prefs(ctx).voiceMode)
+        assertEquals(app.pocketspectra.sdr.VoiceChoice.AUTO, app.pocketspectra.sdr.VoiceChoice.of(Prefs(ctx).voiceMode))
+        for ((stored, choice) in listOf("DMR" to "DMR", "DPMR" to "DPMR", "NXDN48" to "NXDN", "NXDN96" to "NXDN", "DSTAR" to "DSTAR", "YSF" to "YSF", "M17" to "M17")) {
+            prefs.edit().clear().putString("voiceMode", stored).commit()
+            val p = Prefs(ctx)
+            assertEquals(stored, p.voiceMode)  // not rewritten
+            assertEquals(stored, choice, app.pocketspectra.sdr.VoiceChoice.of(p.voiceMode)?.name)
+        }
+        val step = app.pocketspectra.sdr.RecStep(app.pocketspectra.sdr.Function.DIGIVOICE, 438_412_500, mode = "NXDN48")
+        assertEquals(app.pocketspectra.sdr.VoiceChoice.NXDN, step.voiceChoice)
+        assertEquals("NXDN48", step.mode)
+    }
+
     @Test fun memoriesSurviveExportAndImport() {
         val list = Demod.entries.mapIndexed { i, d ->
             Memory(1000L + i, "Kanal ${d.label} „ä“", 100_000_000L + i * 12_500, d, d.bandwidths.last(), if (i % 2 == 0) "Flugfunk" else "Allgemein", i % 3 != 0)
