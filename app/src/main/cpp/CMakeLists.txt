@@ -212,7 +212,7 @@ add_library(pocketspectra SHARED
     spur_filter.cpp
     spur_cal.cpp
     jni.cpp)
-target_link_libraries(pocketspectra rtlsdr hackrf welle mbe ft8 codec2 aaudio log android)
+target_link_libraries(pocketspectra rtlsdr hackrf welle mbe ft8 codec2 rade aaudio log android)
 target_compile_definitions(pocketspectra PRIVATE PS_WITH_MBE)
 target_compile_options(pocketspectra PRIVATE -Wall -Wextra)
 # Only the JNI entry points (JNIEXPORT) are exported: the engine's own code is hidden, the symbols
