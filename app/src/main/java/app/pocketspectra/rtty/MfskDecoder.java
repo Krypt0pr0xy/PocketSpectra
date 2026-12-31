@@ -613,7 +613,7 @@ public final class MfskDecoder extends AudioBaseband {
 
     /** Whether text is let through. */
     public boolean open() {
-        return open;
+        return open && best.count >= best.held;
     }
 
     /** How well the bits fit the code, 0..1. */

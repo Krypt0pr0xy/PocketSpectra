@@ -62,14 +62,15 @@ class MfskDecoderTest {
         }
     }
 
-    private fun decode(x: FloatArray, vararg kinds: Int, watch: (MfskReceiver) -> Unit = {}): String {
+    private fun decode(x: FloatArray, vararg kinds: Int, watch: (MfskReceiver, String) -> Unit = { _, _ -> }): String {
         val d = MfskReceiver(8000.0)
         if (kinds.isNotEmpty()) d.configure(*kinds)
         val sb = StringBuilder()
         for (i in x.indices step 1024) {
             d.process(x, i, minOf(1024, x.size - i))
-            sb.append(d.takeText())
-            watch(d)
+            val new = d.takeText()
+            sb.append(new)
+            watch(d, new)
         }
         return sb.toString()
     }
@@ -77,7 +78,7 @@ class MfskDecoderTest {
     @Test fun kindIsFound() {
         for (kind in listOf(16, 32, 64)) {
             var seen = 0
-            assertEquals("CQ CQ\nDE", decode(audio(over("CQ CQ\nDE", kind))) { if (it.open()) seen = it.kind() })
+            assertEquals("CQ CQ\nDE", decode(audio(over("CQ CQ\nDE", kind))) { d, new -> if (new.isNotEmpty()) seen = d.kind() })
             assertEquals(kind, seen)
         }
     }
@@ -87,7 +88,7 @@ class MfskDecoderTest {
     @Test fun offTuneIsFound() {
         for (off in listOf(-45.0, 60.0)) {
             var hz = 0.0
-            assertEquals("CQ CQ", decode(audio(over("CQ CQ", 32), off)) { if (it.open()) hz = it.signalHz() })
+            assertEquals("CQ CQ", decode(audio(over("CQ CQ", 32), off)) { d, new -> if (new.isNotEmpty()) hz = d.signalHz() })
             assertEquals(off, hz, 2.0)
         }
     }
@@ -98,9 +99,9 @@ class MfskDecoderTest {
         val sent = IntArray(w * h * 3) { i -> val x = i % w; val y = i / w / 3; when (i / w % 3) { 0 -> x * 6; 1 -> y * 12; else -> 255 - x * 6 } }
         var live = false
         var got: MfskDecoder.Picture? = null
-        val text = decode(audio(over("Pic:40x20C;", 64, sent))) {
-            live = live || it.livePicture() != null
-            it.takePicture()?.let { p -> got = p }
+        val text = decode(audio(over("Pic:40x20C;", 64, sent))) { d, _ ->
+            live = live || d.livePicture() != null
+            d.takePicture()?.let { p -> got = p }
         }
         assertEquals("Pic:40x20C;", text)
         assertTrue(live)
