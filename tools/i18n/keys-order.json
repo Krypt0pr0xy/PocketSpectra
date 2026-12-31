@@ -9352,6 +9352,58 @@
 "data/Models.kt:206"
 ],
 [
+"Das ist keine Programm-Datei des Auto-Recorders, oder ein Komma oder eine Klammer stimmt nicht.",
+"sdr/AutoRecorderFile.kt:121"
+],
+[
+"Programm {0}: {1}",
+"sdr/AutoRecorderFile.kt:130"
+],
+[
+"Schritt {0}: {1}",
+"sdr/AutoRecorderFile.kt:148"
+],
+[
+"„{0}“ gibt es nicht",
+"sdr/AutoRecorderFile.kt:237"
+],
+[
+"„{0}“ fehlt",
+"sdr/AutoRecorderFile.kt:240"
+],
+[
+"„{0}“ stimmt nicht: {1}",
+"sdr/AutoRecorderFile.kt:241"
+],
+[
+"Datei konnte nicht geschrieben werden",
+"ui/AutoRecorderScreen.kt:263"
+],
+[
+"Export schreibt die Programme in eine Textdatei: was, auf welcher Frequenz, wie lange und wann. Du kannst sie bearbeiten und wieder importieren. Ohne eigene Programme stehen Beispiele darin.",
+"ui/AutoRecorderScreen.kt:272"
+],
+[
+"Programme aus der Datei",
+"ui/AutoRecorderScreen.kt:285"
+],
+[
+"startet von selbst",
+"ui/AutoRecorderScreen.kt:292"
+],
+[
+"ersetzt das Programm mit diesem Namen",
+"ui/AutoRecorderScreen.kt:293"
+],
+[
+"Teilbild",
+"ui/SstvScreen.kt:92"
+],
+[
+"Beim Öffnen von Digital → Satelliten, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, ebenso wenn der Auto-Recorder ein Programm mit Satellit plant oder startet, und über „Abgleichen“. Abgefragt werden die Satellitengruppen (Amateurfunk, Wetter, Stationen, Cubesats) und einzeln die Katalognummern bekannter Satelliten, die darin fehlen.",
+"ui/About.kt:99"
+],
+[
 "Verlauf der belegten Slots je Rahmen: zuletzt {0}, zwischen {1} und {2}",
 "ui/DectScreen.kt:188"
 ],
