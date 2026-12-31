@@ -7,6 +7,9 @@
 #include <cstdlib>
 #include <cstring>
 
+// the names the build gives to ft8_lib's copy of KISS FFT, see CMakeLists.txt
+#define kiss_fft ft8_kiss_fft
+#define kiss_fft_alloc ft8_kiss_fft_alloc
 extern "C" {
 #include <fft/kiss_fft.h>
 #include <fft/kiss_fftr.h>
@@ -28,7 +31,7 @@ constexpr int kFreqOsr = 2;       // bins of the spectra per symbol rate
 constexpr double kLoHz = 150, kHiHz = 3300;  // what an SSB receiver passes
 constexpr float kClip = 20;       // times the noise: more says nothing about a symbol, it may be interference
 constexpr float kMinSync = 4.5f;  // standard deviations a synchronization must stand out
-constexpr int kMaxCandidates = 12;
+constexpr int kMaxCandidates = 100, kMaxFailures = 12;  // a strong signal is a candidate at each of its tones
 constexpr int kIterations = 60;
 constexpr int kMaxAverage = 8;    // slots, older ones fade out
 
@@ -85,6 +88,8 @@ struct Decoder::Impl {
     kiss_fft_cfg symFft;
     std::vector<float> grid;    // [rows][cols], noise = 1
     std::vector<float> base;    // noise per column
+    std::vector<float> level;   // average per column
+    float noiseBeside = 1;      // what symbolEnergy took as noise, in units of base
     std::vector<float> avg[2];  // slots with an even and an odd number: the two stations of a contact take turns
     std::vector<int> count[2];  // how many of them, per column
     int64_t lastSlot[2] = {-1, -1};
@@ -126,6 +131,7 @@ struct Decoder::Impl {
                 mean[(size_t)i] += g[i] / (float)rows;
             }
         }
+        level = mean;
         // the noise around each column: signals are narrow or present for a small part of the time
         base.resize((size_t)cols);
         const int around = std::max(20, (int)(60 / mode.baud() * kFreqOsr));
@@ -252,7 +258,7 @@ struct Decoder::Impl {
 
     // Energy of a symbol in units of the noise density: the tones that were sent with as much of their
     // surroundings as Doppler has spread them over, against the bins beside.
-    double symbolEnergy(const std::vector<float>& s3, const int* word) const {
+    double symbolEnergy(const std::vector<float>& s3, const int* word) {
         const int width = binsPerSymbol(), most = std::min(kTones / 2, 4 << mode.submode);
         std::vector<double> ring((size_t)most + 1, 0.0);  // by distance from the tone
         double total = 0;
@@ -271,6 +277,7 @@ struct Decoder::Impl {
             if (es - 2 * std::sqrt((double)bins / kData) > sure) {
                 sure = es - 2 * std::sqrt((double)bins / kData);
                 best = es;
+                noiseBeside = (float)noise;
             }
         }
         return best;
@@ -350,11 +357,24 @@ struct Decoder::Impl {
         for (const Place& p : places) {
             energies(x, n, p.freq, p.start, s3);
             if (!decodeSymbols(s3, 1, out)) continue;
+            if (out.snr + 10 * std::log10(2500 / mode.baud()) > 20) out.snr += strongCorrection(c.bin);
             out.freq = (float)p.freq;
             out.dt = (float)((double)p.start / kRate - mode.start());
             return true;
         }
         return false;
+    }
+
+    // A strong signal raises the noise it is measured against: its symbols leak into the bins beside. dB to add,
+    // from the noise beside the whole signal.
+    float strongCorrection(int bin) const {
+        const int around = std::max(20, (int)(100 / mode.baud() * kFreqOsr)), gap = 4 + spacing, end = bin + 65 * spacing + gap;
+        std::vector<float> beside;
+        for (int i = std::max(0, bin - gap - around); i < bin - gap; i++) beside.push_back(level[(size_t)i]);
+        for (int i = end; i < std::min(cols, end + around); i++) beside.push_back(level[(size_t)i]);
+        if (beside.size() < 20) return 0;
+        const float in = quantile({base.begin() + bin, base.begin() + std::min(cols, bin + 65 * spacing)}, 0.5);
+        return std::max(0.f, 10 * std::log10(noiseBeside * in / (quantile(beside, 0.4) + 1e-12f)));
     }
 
     // Columns a signal at [bin] takes up.
@@ -380,11 +400,14 @@ struct Decoder::Impl {
         auto taken = [&](const Candidate& c) {
             return std::any_of(done.begin(), done.end(), [&](const std::pair<int, int>& s) { return c.bin >= s.first && c.bin < s.second; });
         };
+        int failures = 0;
         for (const Candidate& c : search(grid)) {
             if (cancel) return {};
+            if (failures >= kMaxFailures) break;
             if (taken(c)) continue;
             Decode d;
             if (decodeSingle(audio, want, c, d)) add(c, d);
+            else failures++;
         }
 
         // averaging: a pause of a few minutes ends it, and so does a message that was read
@@ -402,12 +425,17 @@ struct Decoder::Impl {
         }
         forget(0);
         if (*std::max_element(cnt.begin(), cnt.end()) < 2) return out;
+        failures = 0;
         for (const Candidate& c : search(a)) {
+            if (failures >= kMaxFailures) break;
             if (cnt[(size_t)c.bin] < 2 || taken(c)) continue;
             Decode d;
             std::vector<float> s3;
             energies(a, c, s3);
-            if (!decodeSymbols(s3, cnt[(size_t)c.bin], d)) continue;
+            if (!decodeSymbols(s3, cnt[(size_t)c.bin], d)) {
+                failures++;
+                continue;
+            }
             d.freq = (float)((c.bin + lo) * mode.baud() / kFreqOsr);
             d.dt = (float)((double)c.row * hop / kRate - mode.start());
             const size_t from = done.size();
