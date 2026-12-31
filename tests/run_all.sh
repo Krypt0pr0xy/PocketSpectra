@@ -49,8 +49,9 @@
 #          speech-like analogue FM (low deviation, CTCSS and DCS, the tone found; hit rates over 8 runs at the edge)
 #          plays as FM, back soon after a 60/120 ms fade or a filter set again, no noise at the end of a call, data or
 #          DMR after a short gap never as FM, a retune ends it at once, right after P25/Tetrapol/TETRA DMO it plays;
-#          continuous 2FSK/4FSK, data bursts on a carrier, a weak bare carrier, every voice mode and TETRA/Tetrapol/P25
-#          never do, FM-DMR-FM on one channel and DMR right after FM, manual choices never;
+#          continuous 2FSK/4FSK, POCSAG-, FLEX- and GMSK-like data, AFSK, data bursts on a carrier, bursts and a bare
+#          carrier with noise up to 1.2 (the carrier quiets the discriminator too little), every voice mode and
+#          TETRA/Tetrapol/P25 never do, FM-DMR-FM on one channel and DMR right after FM, manual choices never;
 #          computing cost of detecting
 #   tetrapol  own Tetrapol base station (D_SYSTEM_INFO in HDLC/DU, multi-block frames, CRC, convolutional code, UHF
 #          interleaving and precoding, scrambling, GMSK) -> AnalogRx NFM 12.5 kHz -> TetrapolDecoder: frames published

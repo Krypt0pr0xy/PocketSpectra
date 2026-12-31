@@ -150,6 +150,7 @@ void AnalogRx::resetDetector() {
     SignalDetector::Kind k = demod_ == Demod::NFM ? SignalDetector::kFm
         : (demod_ == Demod::AM || demod_ == Demod::SAM) ? SignalDetector::kAm : SignalDetector::kNone;
     det_.reset(k, bandwidth_);
+    detResetSeq_ = det_.seq();
     sqPrev_ = {0, 0};
     sqLp_ = sqHf_ = 0;
     sqHfN_ = sqNoiseWins_ = 0;
@@ -805,14 +806,29 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
         const int hd = tone_.dcs();
         heardDcs_.store(tm == 2 && hd != 0 && hd == tone_.dcsName(tv) ? tv : hd);
     }
+    // the automatic voice choice: a carrier is there when the squelch is open and the signal detector
+    // sees one; right after the detector started afresh (a new channel filter) and before its first
+    // decision, when the squelch's noise windows have not seen it go
+    const bool autoCarrier = autoOn && open && (det_.present() || (det_.seq() == detResetSeq_ && sqNoiseWins_ == 0));
     if (digitalVoice) {
         // digital voice replaces the (noise of the) FM audio; the squelch mutes weak signals, the
         // decoder keeps running so the call list still shows who talks. The automatic choice may
-        // find analogue FM only: then the FM audio stays
+        // find analogue FM only: then the FM audio stays, while the carrier is there and this very
+        // block's discriminator is quieted (no burst of noise at the end of a call)
         if (voiceTmp_.size() < m) voiceTmp_.resize(m);
         voiceOut_.pull(voiceTmp_.data(), m);
-        // (and only while the signal detector sees the carrier: no noise at the end of a call)
-        if (!(autoOn && autoFm_ && autoFm_() && open && det_.present()))
+        bool fmPlays = autoCarrier && autoFm_ && autoFm_();
+        if (fmPlays) {
+            double hf = 0;
+            for (float d : sondeBuf_) {
+                const float hz = d * 10000.f;  // nfmScale: 1.0 = 10 kHz
+                autoHfLp_ += 0.65f * (hz - autoHfLp_);  // as the squelch's noise windows: above ~8 kHz
+                hf += (double)(hz - autoHfLp_) * (hz - autoHfLp_);
+            }
+            const double rms = std::sqrt(hf / (double)std::max<size_t>(sondeBuf_.size(), 1));
+            fmPlays = 20 * std::log10(0.3 * std::max(bandwidth_, 1000) / 2 / (rms + 1e-3)) >= kAutoFmQuietDb;
+        }
+        if (!fmPlays)
             for (size_t i = 0; i < m; i++) stereoOut_[2 * i] = stereoOut_[2 * i + 1] = open ? voiceTmp_[i] : 0.f;
         if (samplesIn_ - dmrLastVoice_ > kAudioRate) dmrPlaySlot_.store(0);
     }
@@ -826,7 +842,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
             m20.feed(sondeBuf_.data(), sondeBuf_.size());
         }
         if (autoOn) {
-            autoSink_(autoPre_.data(), nar_.data(), sondeBuf_.data(), sondeBuf_.size(), bandwidth_, open && det_.present());
+            autoSink_(autoPre_.data(), nar_.data(), sondeBuf_.data(), sondeBuf_.size(), bandwidth_, autoCarrier);
         } else {
             if (dmrOn_.load()) dmr.feed(sondeBuf_.data(), sondeBuf_.size());
             if (dpmrOn_.load()) dpmr.feed(sondeBuf_.data(), sondeBuf_.size());

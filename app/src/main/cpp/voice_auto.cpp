@@ -252,7 +252,7 @@ void VoiceAuto::feed(const cf* pre, const cf* chan, const float* disc, size_t n,
         lastFed_ |= netFed;
         if (nCheck_ == 0) netDecide();
     }
-    if (mask & kFm) fmFeed(disc, n, carrier);
+    if (mask & kFm) fmFeed(disc, n, chanHz, carrier);
     nowPub_.store(now_);
 }
 
@@ -260,7 +260,7 @@ void VoiceAuto::fmReset() {
     fm_.store(false);
     fmCarrier_ = fmNet_ = false;
     fmRun_ = 0;
-    fmDc_ = fmHp1_ = fmHp2_ = fmLp1_ = fmLp2_ = fmSym1_ = fmSym2_ = fmEnv_ = fmLevel_ = 0;
+    fmDc_ = fmHp1_ = fmHp2_ = fmLp1_ = fmLp2_ = fmSym1_ = fmSym2_ = fmEnv_ = fmLevel_ = fmQLp_ = fmQHf_ = 0;
     fmGone_ = 0;
     fmPos_ = fmCount_ = fmNext_ = fmAfter_ = 0;
     std::memset(fmMom_[0], 0, sizeof fmMom_[0]);
@@ -268,7 +268,7 @@ void VoiceAuto::fmReset() {
 }
 
 // after feed() has decided on the voice modes and systems of this block (now_ is its end)
-void VoiceAuto::fmFeed(const float* disc, size_t n, bool carrier) {
+void VoiceAuto::fmFeed(const float* disc, size_t n, int chanHz, bool carrier) {
     if (!carrier) {
         if (!fmCarrier_) return;
         // FM stops at once: what comes after the gap may be something else and has to pass the
@@ -279,7 +279,7 @@ void VoiceAuto::fmFeed(const float* disc, size_t n, bool carrier) {
         if (fmAfter_ > 0 || fmPos_ > 0) {
             fmAfter_ = 0;
             fmPos_ = 0;  // the piece begun before the gap is dropped
-            fmLevel_ = 0;
+            fmLevel_ = fmQHf_ = 0;
             std::memset(fmMom_[fmNext_], 0, sizeof fmMom_[fmNext_]);
         }
         if ((fmGone_ += (int64_t)n) >= kFmGone) fmReset();
@@ -301,6 +301,9 @@ void VoiceAuto::fmFeed(const float* disc, size_t n, bool carrier) {
         fmLp1_ += kFmLpK * (h1 - fmHp2_ - fmLp1_);
         fmLp2_ += kFmLpK * (fmLp1_ - fmLp2_);
         fmLevel_ += std::fabs(fmLp2_);
+        const float hz = x * 10000.f;  // as AnalogRx's signal detector: the FM noise above ~8 kHz
+        fmQLp_ += 0.65f * (hz - fmQLp_);
+        fmQHf_ += (hz - fmQLp_) * (hz - fmQLp_);
         fmSym1_ += kFmSymK * (x - fmDc_ - fmSym1_);
         fmSym2_ += kFmSymK * (fmSym1_ - fmSym2_);
         fmEnv_ += kFmEnvK * (std::fabs(fmSym2_) - fmEnv_);
@@ -309,6 +312,8 @@ void VoiceAuto::fmFeed(const float* disc, size_t n, bool carrier) {
         m[0] += y; m[1] += y2; m[2] += y2 * y; m[3] += y2 * y2;
         if (++fmPos_ < kFmPiece) continue;
         fmPieces_[fmNext_] = fmLevel_ / kFmPiece;
+        fmQuiet_[fmNext_] = 20.f * std::log10(0.3f * (float)std::max(chanHz, 1000) / 2.f / (std::sqrt(fmQHf_ / kFmPiece) + 1e-3f));
+        fmQHf_ = 0;
         fmNext_ = (fmNext_ + 1) % kFmPieces;
         fmCount_ = std::min(fmCount_ + 1, kFmPieces);
         fmAfter_ = std::min(fmAfter_ + 1, kFmPieces);
@@ -359,6 +364,14 @@ float VoiceAuto::fmKurtosis(int last, float from) const {
 }
 
 bool VoiceAuto::fmSpeech() {
+    // a carrier strong enough: how far it quiets the discriminator in its best fifth of the pieces
+    // (the speech pauses: speech itself leaks into the measure), at least kFmQuiet
+    float q[kFmPieces];
+    std::copy(fmQuiet_, fmQuiet_ + kFmPieces, q);
+    std::sort(q, q + kFmPieces);
+    fmQuietLast_ = q[kFmPieces * 4 / 5];
+    fmDepthLast_ = fmKurtLast_ = 0;
+    if (fmQuietLast_ < kFmQuiet) return false;
     float p[kFmPieces];
     std::copy(fmPieces_, fmPieces_ + kFmPieces, p);
     std::sort(p, p + kFmPieces);

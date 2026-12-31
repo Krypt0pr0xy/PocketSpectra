@@ -33,7 +33,10 @@
 // tone detection): while a carrier is there (the receiver's squelch open and its signal detector
 // sees the discriminator quieted) for kFmWait, no decoder counted a check within its window, no
 // system was recognised in this transmission (one still shown from the one before does not
-// count, and is forgotten once FM plays), and the discriminator looks like speech, not data:
+// count, and is forgotten once FM plays), the carrier is strong enough (it quiets the
+// discriminator by kFmQuiet in the best fifth of the last second's pieces, the speech pauses: a
+// weak signal's noise would make any data look like speech), and the discriminator looks like
+// speech, not data:
 //   - its level moves as speech does: the mean magnitude of 10 ms pieces (300 Hz-3 kHz, so a CTCSS
 //     tone or DCS code does not fill the speech pauses; the magnitude, not the power, so the clicks
 //     of a weak carrier move it little) over the last second, 80th percentile against the 20th,
@@ -159,6 +162,10 @@ public:
     static constexpr int kFmPiece = kRate / 100;
     static constexpr int kFmPieces = 100;
     static constexpr int64_t kFmWait = kRate;
+    // dB the carrier quiets the discriminator (AnalogRx's signal detector measure, the best fifth of
+    // the pieces): speech at the edge of the host test 18.2 and more (1.5 kHz deviation at noise
+    // 0.5), data in bursts and a bare carrier from noise 0.8 on 13.0 and less
+    static constexpr float kFmQuiet = 15.5f;
     static constexpr float kFmDepth = 2.f;
     static constexpr int kFmAfterGap = 20;  // pieces after a gap of the carrier before FM may play again (200 ms)
     static constexpr float kFmDataAfterGap = 2.f;  // kurtosis of all of them under this: data
@@ -167,6 +174,7 @@ public:
     // host test: what the speech check measured last (level depth, smallest kurtosis; 0: not measured)
     float lastFmDepth() const { return fmDepthLast_; }
     float lastFmKurtosis() const { return fmKurtLast_; }
+    float lastFmQuiet() const { return fmQuietLast_; }
     // host test: what the pre-check measured over the last window
     float lastKappa() const { return lastKappa_; }
     float lastInChannel() const { return lastShare_; }
@@ -181,7 +189,7 @@ private:
     void begin();      // the first feed() after start()
     void restart();    // after a retune
     void netDecide();
-    void fmFeed(const float* disc, size_t n, bool carrier);
+    void fmFeed(const float* disc, size_t n, int chanHz, bool carrier);
     void fmReset();     // a transmission ended: FM and its measures start afresh
     bool fmSpeech();    // the speech check over the last kFmPieces pieces
     float fmKurtosis(int last, float from) const;
@@ -237,5 +245,7 @@ private:
     int fmAfter_ = 0;                         // pieces since the carrier came or came back after a gap
     float fmPieces_[kFmPieces] = {};
     float fmMom_[kFmPieces][kFmBins][4] = {};  // per piece and phase: sums of y, y^2, y^3, y^4 (y: below 4 kHz, clipped)
-    float fmDepthLast_ = 0, fmKurtLast_ = 0;
+    float fmQuiet_[kFmPieces] = {};            // per piece: dB the carrier quiets the discriminator
+    float fmQLp_ = 0, fmQHf_ = 0;
+    float fmDepthLast_ = 0, fmKurtLast_ = 0, fmQuietLast_ = 0;
 };

@@ -353,6 +353,11 @@ private:
     std::function<bool(int)> autoPlays_;
     std::function<bool()> autoFm_;
     std::vector<cf> autoPre_;  // the channel samples before the channel filter, for autoSink_
+    float autoHfLp_ = 0;       // the FM noise of the block, while the automatic choice plays FM
+    // the automatic choice's FM plays only in blocks quieted this much (dB, as the squelch's noise
+    // windows: noise alone 0-1 dB, the end of a call within a block no more than a few)
+    static constexpr float kAutoFmQuietDb = 6.f;
+    int detResetSeq_ = 0;      // det_.seq() when the detector started afresh
     std::function<void(const std::complex<float>*, size_t)> iqSink_;
     std::atomic<float> afcHz_{0};
     cf afcPrev_{0, 0}, afcAcc_{0, 0};
