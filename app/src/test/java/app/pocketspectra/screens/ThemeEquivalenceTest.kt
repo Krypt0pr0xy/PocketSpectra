@@ -11,7 +11,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import app.pocketspectra.data.Demod
@@ -139,13 +138,7 @@ class ThemeEquivalenceTest {
 
     private fun click(text: String, icon: Boolean = false) {
         val m = if (icon) hasContentDescription(text) else hasText(text)
-        val node = compose.onAllNodes(m and hasClickAction())[0]
-        // an entry of the overview may lie below the window's edge; elsewhere nothing scrolls
-        if (runCatching { node.performScrollTo() }.isSuccess) {
-            compose.mainClock.advanceTimeBy(600)
-            compose.waitForIdle()
-        }
-        node.performClick()
+        compose.onAllNodes(m and hasClickAction())[0].performClick()
         compose.waitForIdle()
     }
 
