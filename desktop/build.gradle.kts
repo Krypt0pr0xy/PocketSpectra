@@ -33,6 +33,7 @@ val androidOnly = listOf(
     "app/pocketspectra/data/OfflineMaps.kt",
     "app/pocketspectra/data/CurrentLocation.kt",
     "app/pocketspectra/ui/AdsbMap.kt",
+    "app/pocketspectra/ui/TsVideoSurface.kt",
     "app/pocketspectra/AutoRecAlarm.kt",
 )
 
