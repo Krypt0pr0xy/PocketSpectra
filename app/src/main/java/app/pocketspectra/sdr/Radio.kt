@@ -5651,7 +5651,7 @@ object Radio : UsbConnector.Listener {
      * null: no device yet.
      */
     val tvWide: Boolean?
-        get() = _playback.value?.let { it.rate == TvRunner.RATE_WIDE }
+        get() = _playback.value?.let { it.sampleRate == TvRunner.RATE_WIDE }
             ?: (_device.value as? DeviceState.Connected)?.hackRf
 
     /** Where the stick is tuned for [s]: FM on the signal, AM so that the vision carrier lies low in the band. */
