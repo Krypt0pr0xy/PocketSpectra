@@ -597,8 +597,8 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         try {
             shot("g13h_fst4") { app.pocketspectra.ui.Ft8Screen() }
         } finally {
-            Radio.setFt8Period(120)
             demo()
+            Radio.setFt8Period(120)
             Radio.setFt8(old, app.pocketspectra.sdr.Ft8Mode.FT8)
             Radio.ft8.mode = app.pocketspectra.sdr.Ft8Mode.FT8
         }
