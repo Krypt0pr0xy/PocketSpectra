@@ -99,7 +99,7 @@ class FrequencyTextTest {
         assertEquals(446_006_250L, parsePastedFrequency("PMR446: 446.00625"))
         // the first of several frequencies
         assertEquals(144_000_000L, parsePastedFrequency("144.000 MHz – 146.000 MHz"))
-        // without any unit, the first number
+        // without any unit, the first number with a decimal part
         assertEquals(145_500_000L, parsePastedFrequency("Freq 145.5, Ton 88.5"))
         // line breaks and tabs from a table
         assertEquals(145_500_000L, parsePastedFrequency("Name\tFrequenz\nAnruf\t145.500 MHz\n"))
@@ -134,33 +134,159 @@ class FrequencyTextTest {
         assertEquals("1766", frequencyFieldText(1_766_000_000))
     }
 
-    @Test fun fieldKeepsWhatIsTyped() {
-        // one character at a time, also when the number is not complete or not in the range yet
-        assertEquals("1", frequencyFieldEdit("", "1", 6, stick))
-        assertEquals("145,", frequencyFieldEdit("145", "145,", 6, stick))
-        assertEquals("17660", frequencyFieldEdit("1766", "17660", 6, stick))
-        assertEquals("14", frequencyFieldEdit("145", "14", 6, stick))
-        assertEquals("", frequencyFieldEdit("1", "", 6, stick))
-        // a pasted number the field reads by itself stays as pasted
-        assertEquals("145.500", frequencyFieldEdit("144.000", "145.500", 6, stick, ','))
-        assertEquals("145.5", frequencyFieldEdit("", "145.5", 6, stick, ','))
+    // Review cases: each case of the review's list with the result in the stick's range (MHz field)
+    private fun stick(text: String) = parsePastedFrequency(text, 6, stick)
+
+    @Test fun groupedNumbersKeepTheirDecimals() {
+        // Swiss: apostrophes
+        assertEquals(1_090_000_000L, stick("1'090.000 MHz"))
+        assertEquals(14_074_500L, stick("14'074.5 kHz"))
+        assertEquals(14_074_500L, stick("14’074,5 kHz"))
+        // French: spaces, narrow no-break spaces, no-break spaces
+        assertEquals(14_074_500L, stick("14 074,5 kHz"))
+        assertEquals(14_074_500L, stick("14\u202F074,5 kHz"))
+        assertEquals(14_074_500L, stick("14\u00A0074,5 kHz"))
+        assertEquals(1_234_500L, stick("1 234,5 kHz"))
+        assertEquals(145_500_000L, stick("145 500,000 kHz"))
+        assertEquals(1_090_000_000L, stick("1 090,000 MHz"))
+        // decimals grouped as well
+        assertEquals(446_006_250L, stick("446,006 25"))
+        assertEquals(446_006_250L, stick("446,006 25 MHz"))
+        // without a range too
+        assertEquals(1_090_000_000L, parsePastedFrequency("1 090,000 MHz"))
+        assertEquals(14_074_500L, parsePastedFrequency("14'074.5 kHz"))
     }
 
-    @Test fun fieldTurnsAPastedFrequencyIntoItsUnit() {
-        assertEquals("145,5", frequencyFieldEdit("", "145.500 MHz", 6, stick, ','))
-        assertEquals("145.5", frequencyFieldEdit("", "145.500 MHz", 6, stick, '.'))
-        assertEquals("145,5", frequencyFieldEdit("", "Freq: 145.500 MHz", 6, stick, ','))
-        assertEquals("145,5", frequencyFieldEdit("", "145500 kHz", 6, stick, ','))
-        assertEquals("145,5", frequencyFieldEdit("", "145 500 000 Hz", 6, stick, ','))
-        assertEquals("446,00625", frequencyFieldEdit("", " 446.00625 ", 6, stick, ','))
-        assertEquals("0,0775", frequencyFieldEdit("", "77.5 kHz", 6, stick, ','))
-        // a plain number from a Hz list, pasted over the old value
-        assertEquals("145,5", frequencyFieldEdit("144.000", "145500000", 6, stick, ','))
+    @Test fun channelBandAndTimeNumbersAreNoFrequency() {
+        assertEquals(446_006_250L, stick("Kanal 1: 446,00625"))
+        assertEquals(446_006_250L, stick("Kanal 1: 446,00625 MHz"))
+        assertEquals(145_500_000L, stick("2 m 145.500"))
+        assertEquals(28_500_000L, stick("10m 28.500"))
+        assertEquals(433_500_000L, stick("70cm 433.500"))
+        assertEquals(145_500_000L, stick("12:30 145.500"))
+        // a channel word: the number after it does not group what follows
+        assertEquals(446_031_250L, stick("CH 3 446.03125 MHz"))
+        assertEquals(446_000_000L, stick("CH 3 446 MHz"))
+        assertEquals(446_000_000L, stick("Kanal 12 446 MHz"))
+        // without one: a group that leads outside the range was two numbers, the decimal one wins
+        assertEquals(446_500_000L, stick("4 446.5"))
+        // without any range the group is read as written
+        assertEquals(4_446_500_000L, parsePastedFrequency("4 446.5"))
     }
 
-    @Test fun fieldKeepsAPasteWithoutFrequency() {
-        // the field then shows its own error
-        assertEquals("Kein Signal", frequencyFieldEdit("", "Kein Signal", 6, stick, ','))
-        assertEquals("1.2.3", frequencyFieldEdit("", "1.2.3", 6, stick, ','))
+    @Test fun unitsAboveHzComeFirst() {
+        assertEquals(145_500_000L, stick("CTCSS 88.5 Hz 145.500 MHz"))
+        assertEquals(145_500_000L, parsePastedFrequency("CTCSS 88.5 Hz 145.500 MHz"))
+        assertEquals(145_000_000L, stick("145 MHz 2 kHz"))
+        assertEquals(1_447_100_000L, stick("1447100 kHz"))
+    }
+
+    @Test fun rangeGivesItsStart() {
+        assertEquals(87_500_000L, stick("87,5–108 MHz"))
+        assertEquals(144_000_000L, stick("144-146 MHz"))
+        assertEquals(7_000_000L, stick("7.000-7.200 MHz"))
+        assertEquals(430_000_000L, stick("430 bis 440 MHz"))
+        assertEquals(144_000_000L, stick("144 – 146 MHz"))
+    }
+
+    @Test fun pointsAndCommasByContext() {
+        assertEquals(1_200_000L, stick("1.200 MHz"))
+        assertEquals(1_200_000L, stick("1.200.000 Hz"))
+        assertEquals(145_500_000L, stick("145,500"))
+        assertEquals(1_200_000L, stick("1,200,000"))
+        assertEquals(446_006_250L, stick("446.00625"))
+        // 7.1 kHz is below the stick: 7100 kHz
+        assertEquals(7_100_000L, stick("7.100 kHz"))
+        assertEquals(7_100L, parsePastedFrequency("7.100 kHz"))
+        assertEquals(77_500L, stick("0.0775 MHz"))
+        assertEquals(145_500_000L, stick("145.500.000"))
+        assertEquals(118_008_330L, stick("118.00833"))
+        // a leading zero never groups thousands
+        assertEquals(500_000L, stick("0.500"))
+        assertEquals(500_000L, stick("0,500 MHz"))
+        assertEquals(500_000L, parsePastedFrequency("0.500 MHz", 6, 400_000_000L..406_000_000L))
+    }
+
+    @Test fun wholeNumberWithoutUnitBySize() {
+        // from 1 000 000 Hz, from 1 000 kHz, once the field's own unit is outside
+        assertEquals(1_200_000L, stick("1200000"))
+        assertEquals(531_000_000L, stick("531000"))
+        assertEquals(145_500_000L, stick("145500"))
+        assertEquals(145_000_000L, stick("145"))
+    }
+
+    @Test fun signsExponentsAndGluedLettersAreRejected() {
+        assertNull(stick("-145.5"))
+        assertNull(stick("−145.5"))
+        assertNull(stick("Ablage -0.600 MHz"))
+        assertEquals(145_500_000L, stick("145.500 MHz Ablage -0.600 MHz"))
+        assertEquals(145_500_000L, stick("Ablage -0.600 MHz, 145.500 MHz"))
+        assertNull(stick("1e6"))
+        assertNull(stick("1.2e8"))
+        assertNull(stick("145.5abc"))
+        assertNull(stick("145.5MHzX"))
+        assertNull(stick("144.000145.500 MHz"))
+        assertNull(stick("123 456 789 012 345 678 901 MHz"))
+    }
+
+    @Test fun otherScriptsAndSpacing() {
+        assertEquals(145_500_000L, stick("145.500 MHz\u00A0"))
+        assertEquals(446_000_000L, stick("٤٤٦"))
+        assertEquals(145_500_000L, stick("１４５．５ MHz"))
+        assertEquals(145_500_000L, stick("145.5 Mhz."))
+        assertEquals(433_920_000L, stick("433.92MHz"))
+        assertEquals(145_500_000L, stick("Freq 145.5, Ton 88.5"))
+    }
+
+    @Test fun hzStayExact() {
+        // the kHz keypad: decimals that are no whole Hz in kHz are MHz, never rounded
+        assertEquals(446_006_250L, parsePastedFrequency("446.00625", 3, stick))
+        assertEquals(446_006_250L, parsePastedFrequency("446.00625", 3))
+        assertEquals(446_006_250L, parsePastedFrequency("446006.25 kHz", 3, stick))
+        assertNull(parsePastedFrequency("145.5000005 MHz", 6, stick))
+        assertEquals(77_500L, parsePastedFrequency("77.5", 3, stick))
+    }
+
+    @Test fun pasteOverTheWholeFieldIsRead() {
+        // empty field
+        assertEquals("145,5", pastedFieldText("", 0, 0, "145.500 MHz", 6, stick, ','))
+        assertEquals("145.5", pastedFieldText("", 0, 0, "145.500 MHz", 6, stick, '.'))
+        assertEquals("145,5", pastedFieldText("", 0, 0, "Freq: 145.500 MHz", 6, stick, ','))
+        assertEquals("145,5", pastedFieldText("", 0, 0, "145500 kHz", 6, stick, ','))
+        assertEquals("145,5", pastedFieldText("", 0, 0, "145 500 000 Hz", 6, stick, ','))
+        assertEquals("446,00625", pastedFieldText("", 0, 0, " 446.00625 ", 6, stick, ','))
+        assertEquals("0,0775", pastedFieldText("", 0, 0, "77.5 kHz", 6, stick, ','))
+        // everything selected (either direction)
+        assertEquals("145,5", pastedFieldText("144.000", 0, 7, "145500000", 6, stick, ','))
+        assertEquals("7,1", pastedFieldText("144.000", 7, 0, "7100 kHz", 6, stick, ','))
+    }
+
+    @Test fun everythingElseStaysAsTyped() {
+        // typing one character, also a space
+        assertNull(pastedFieldText("", 0, 0, "1", 6, stick, ','))
+        assertNull(pastedFieldText("145.5", 5, 5, "145.5 ", 6, stick, ','))
+        assertNull(pastedFieldText("7100", 4, 4, "7100 ", 6, stick, ','))
+        assertNull(pastedFieldText("1766", 4, 4, "17660", 6, stick, ','))
+        // inserting behind or into what is there
+        assertNull(pastedFieldText("145", 3, 3, "1457100 kHz", 6, stick, ','))
+        assertNull(pastedFieldText("144.000", 0, 3, "145.500 MHz.000", 6, stick, ','))
+        // deleting, also a selection
+        assertNull(pastedFieldText("145.500", 7, 7, "145.50", 6, stick, ','))
+        assertNull(pastedFieldText("145.500", 3, 7, "145", 6, stick, ','))
+        assertNull(pastedFieldText("145.500", 0, 7, "", 6, stick, ','))
+        // a pasted number the field reads by itself inside its range
+        assertNull(pastedFieldText("144.000", 0, 7, "145.500", 6, stick, ','))
+        assertNull(pastedFieldText("", 0, 0, "145.5", 6, stick, ','))
+        // no frequency: the field shows its own error
+        assertNull(pastedFieldText("", 0, 0, "Kein Signal", 6, stick, ','))
+        assertNull(pastedFieldText("", 0, 0, "1.2.3", 6, stick, ','))
+    }
+
+    @Test fun pasteUsesTheFieldsRange() {
+        // radiosondes 400-406 MHz: "405500" is kHz there
+        val sonde = 400_000_000L..406_100_000L
+        assertEquals("405,5", pastedFieldText("", 0, 0, "405500", 6, sonde, ','))
+        // outside: the first reading, the field says it is outside
+        assertEquals("145,5", pastedFieldText("", 0, 0, "145.500 MHz", 6, sonde, ','))
     }
 }

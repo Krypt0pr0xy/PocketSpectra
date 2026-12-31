@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
@@ -58,7 +59,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Large frequency readout "100,300 000 MHz". Tap opens the keypad, swiping a digit
- * up or down changes exactly that digit.
+ * up or down changes exactly that digit, a long press on "MHz" copies the frequency.
  */
 @Composable
 fun FrequencyDisplay(freqHz: Long, onDelta: (Long) -> Unit, onTap: () -> Unit, compact: Boolean = false) {
@@ -124,9 +125,10 @@ private fun FrequencyDigits(freqHz: Long, onDelta: (Long) -> Unit, onTap: () -> 
         verticalAlignment = Alignment.Bottom,
         // For a screen reader the readout is one button: it says the frequency instead of single
         // digits, a double tap opens the keypad, and the swipes on the digits are in its actions menu.
-        // A long press copies the frequency (double tap and hold with the screen reader).
+        // A long press on "MHz" copies the frequency, not one on the digits: a finger that rests on a
+        // digit before it swipes tunes (double tap and hold copies with the screen reader).
         modifier = Modifier
-            .pointerInput(Unit) { detectTapGestures(onLongPress = { copyFrequency(ctx, clipboard, curFreq) }) { curTap() } }
+            .pointerInput(Unit) { detectTapGestures { curTap() } }
             .clearAndSetSemantics {
                 contentDescription = readoutText(freqHz)
                 role = Role.Button
@@ -161,7 +163,9 @@ private fun FrequencyDigits(freqHz: Long, onDelta: (Long) -> Unit, onTap: () -> 
             color = TextDim,
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.padding(bottom = (bigDp * 0.2f).dp),
+            modifier = Modifier
+                .pointerInput(Unit) { detectTapGestures(onLongPress = { copyFrequency(ctx, clipboard, curFreq) }) { curTap() } }
+                .padding(bottom = (bigDp * 0.2f).dp),
         )
     }
 }
@@ -203,6 +207,10 @@ fun FrequencyKeypadDialog(
                     FilterChip(selected = unitMhz, onClick = { unitMhz = true }, label = { Text("MHz", maxLines = 1, softWrap = false) })
                     FilterChip(selected = !unitMhz, onClick = { unitMhz = false }, label = { Text("kHz", maxLines = 1, softWrap = false) })
                     Spacer(Modifier.weight(1f))
+                    // the frequency typed, else the one set: for another app or another field
+                    IconButton(onClick = { copyFrequency(ctx, clipboard, parsed?.takeIf { valid } ?: initialHz) }) {
+                        Icon(Icons.Default.ContentCopy, copyFrequencyLabel(), tint = Accent)
+                    }
                     // a frequency from another app or a long press in this one: "145.500 MHz", "Freq: 446.00625", "145500 kHz"
                     IconButton(onClick = {
                         val shift = if (unitMhz) 6 else 3

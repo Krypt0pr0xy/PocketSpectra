@@ -10,7 +10,16 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Surface
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
@@ -95,12 +104,43 @@ fun FrequencySurface(
 internal fun clipboardText(clipboard: ClipboardManager): String? = runCatching { clipboard.getText()?.text }.getOrNull()
 
 /**
- * The new text of a MHz input field: what is typed stays, a pasted frequency the field cannot
- * read on its own ("145.500 MHz", "Freq: 145.5", "145500000") becomes MHz with the decimal mark
- * of the app language. Use as `onValueChange = { text = pastedMhz(text, it) }`.
+ * Text field for a frequency in MHz. Typing stays as typed; a paste that replaces the whole field
+ * (empty or all selected) with a frequency the field cannot read on its own ("145.500 MHz",
+ * "Freq: 145.5", "145500000") becomes MHz with the decimal mark of the app language
+ * ([app.pocketspectra.data.pastedFieldText]). [range] is the range the field accepts.
  */
-internal fun pastedMhz(old: String, new: String, range: LongRange = app.pocketspectra.sdr.MIN_FREQ_HZ..app.pocketspectra.sdr.MAX_FREQ_HZ): String =
-    app.pocketspectra.data.frequencyFieldEdit(
-        old, new, 6, range,
-        java.text.DecimalFormatSymbols.getInstance(app.pocketspectra.i18n.I18n.locale).decimalSeparator,
+@Composable
+internal fun MhzTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    range: LongRange = app.pocketspectra.sdr.MIN_FREQ_HZ..app.pocketspectra.sdr.MAX_FREQ_HZ,
+    enabled: Boolean = true,
+    isError: Boolean = false,
+    supportingText: (@Composable () -> Unit)? = null,
+    suffix: (@Composable () -> Unit)? = null,
+    singleLine: Boolean = true,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+) {
+    // the selection is needed to tell a paste over everything from typing
+    var state by remember { mutableStateOf(TextFieldValue(value)) }
+    val shown = state.copy(text = value)
+    OutlinedTextField(
+        value = shown,
+        onValueChange = { n ->
+            val mark = java.text.DecimalFormatSymbols.getInstance(app.pocketspectra.i18n.I18n.locale).decimalSeparator
+            val pasted = app.pocketspectra.data.pastedFieldText(shown.text, shown.selection.start, shown.selection.end, n.text, 6, range, mark)
+            state = if (pasted != null) TextFieldValue(pasted, TextRange(pasted.length)) else n
+            if (state.text != value) onValueChange(state.text)
+        },
+        label = label,
+        modifier = modifier,
+        enabled = enabled,
+        isError = isError,
+        supportingText = supportingText,
+        suffix = suffix,
+        singleLine = singleLine,
+        keyboardOptions = keyboardOptions,
     )
+}

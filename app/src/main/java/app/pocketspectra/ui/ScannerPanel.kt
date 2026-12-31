@@ -155,13 +155,13 @@ fun ScannerPanel() {
                     }
                     ScanSource.RANGE -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = startMhz, onValueChange = { startMhz = pastedMhz(startMhz, it) }, label = { Text(tr("von MHz")) },
+                            MhzTextField(
+                                value = startMhz, onValueChange = { startMhz = it }, label = { Text(tr("von MHz")) },
                                 singleLine = true, enabled = !st.running, modifier = Modifier.weight(1f),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             )
-                            OutlinedTextField(
-                                value = endMhz, onValueChange = { endMhz = pastedMhz(endMhz, it) }, label = { Text(tr("bis MHz")) },
+                            MhzTextField(
+                                value = endMhz, onValueChange = { endMhz = it }, label = { Text(tr("bis MHz")) },
                                 singleLine = true, enabled = !st.running, modifier = Modifier.weight(1f),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             )

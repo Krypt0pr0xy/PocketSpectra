@@ -314,14 +314,14 @@ private fun ownVoiceRange(mode: VoiceMode, enabled: Boolean): app.pocketspectra.
     val toBad = error != null && !fromBad && (raster in app.pocketspectra.sdr.VoiceRange.RASTERS || raster == app.pocketspectra.sdr.VoiceRange.FREE)
     val msgOn = if (fromBad) 0 else if (toBad) 1 else -1
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = fromText, onValueChange = { fromText = pastedMhz(fromText, it); edited = true }, label = { Text(tr("von MHz"), maxLines = 1) },
+        MhzTextField(
+            value = fromText, onValueChange = { fromText = it; edited = true }, label = { Text(tr("von MHz"), maxLines = 1) },
             singleLine = true, enabled = enabled, modifier = Modifier.weight(1f), isError = fromBad,
             supportingText = if (msgOn == 0) ({ Text(error!!) }) else null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
-        OutlinedTextField(
-            value = toText, onValueChange = { toText = pastedMhz(toText, it); edited = true }, label = { Text(tr("bis MHz"), maxLines = 1) },
+        MhzTextField(
+            value = toText, onValueChange = { toText = it; edited = true }, label = { Text(tr("bis MHz"), maxLines = 1) },
             singleLine = true, enabled = enabled, modifier = Modifier.weight(1f), isError = toBad,
             supportingText = if (msgOn == 1) ({ Text(error!!) }) else null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

@@ -159,8 +159,8 @@ internal fun UserPresetDialog(p: BandPreset, old: BandPreset?, onDismiss: () -> 
                     supportingText = if (taken) { { Text(tr("Diesen Namen hat schon ein anderer Eintrag.")) } } else null,
                 )
                 OutlinedTextField(hint, { hint = it }, label = { Text(tr("Hinweis (optional)")) }, singleLine = true)
-                OutlinedTextField(
-                    mhz, { mhz = pastedMhz(mhz, it) }, label = { Text(tr("Frequenz (MHz)")) }, singleLine = true,
+                MhzTextField(
+                    mhz, { mhz = it }, label = { Text(tr("Frequenz (MHz)")) }, range = range, singleLine = true,
                     isError = freq == null || freq !in range,
                     supportingText = if (freq != null && freq !in range) { { Text(tr("Bereich: {0} – {1} MHz", rangeMhz(range.first), rangeMhz(range.last))) } } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

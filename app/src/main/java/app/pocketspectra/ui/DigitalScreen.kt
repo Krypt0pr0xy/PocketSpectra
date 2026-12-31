@@ -495,7 +495,7 @@ private fun SatTrackLine(m: DigitalMode) {
 }
 
 /** The decoder's frequency line: a tap opens the keypad (when it can be tuned), a long press copies the frequency. */
-private fun Modifier.headerFrequency(freq: Long?, tunable: Boolean, onTap: () -> Unit): Modifier = when {
+internal fun Modifier.headerFrequency(freq: Long?, tunable: Boolean, onTap: () -> Unit): Modifier = when {
     freq != null && tunable -> frequencyClickable(freq, onClick = onTap)
     freq != null -> copyableFrequency(freq)
     tunable -> clickable(onClick = onTap)
