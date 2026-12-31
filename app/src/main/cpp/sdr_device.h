@@ -51,6 +51,9 @@ public:
     virtual bool isNetwork() const { return false; }
     // Samples already received but not yet handed to the Engine (socket buffer).
     virtual size_t inFlightBytes() { return 0; }
+    // What of that was sampled before a command that lands now, on average (Engine::queueSquelchGain):
+    // a transfer being filled counts half
+    virtual size_t averageInFlightBytes() { return inFlightBytes(); }
     // All bytes received from the network so far (data rate display), 0 for USB.
     virtual uint64_t bytesReceived() const { return 0; }
     // Playback of a recording: the centre frequency is that of the recording and cannot change.

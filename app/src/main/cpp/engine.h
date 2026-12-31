@@ -204,6 +204,9 @@ private:
     std::atomic<bool> sqGainDue_{false};
     // queues the gain for the squelch as it is now (caller holds mtx_)
     void queueSquelchGain();
+    // stock rtl_tcp reads its stick in transfers of this many bytes (librtlsdr's default buffer
+    // length) and sends each once it is full: the server holds part of one at any time
+    static constexpr size_t kRtlTcpTransfer = 16 * 16384;
     static constexpr int64_t kNetLevelSkipMs = 400; // rtl_tcp: no level measured this long after a change
     // Samples still to come from before a change of frequency, gain or filter width, in bytes: what
     // waits in the ring and (network) in the socket, plus the tuner's settling (40 ms) or the

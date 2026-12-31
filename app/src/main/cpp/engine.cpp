@@ -291,11 +291,15 @@ void Engine::queueSquelchGain() {
         else if (dev_->fixedAgcTenthDb() != SdrDevice::kNoFixedAgc) g = dev_->fixedAgcTenthDb() / 10.f;
     }
     // the first sample taken with it comes after what waits in the ring and in the device (rtl_tcp:
-    // the socket and the reader's part buffer; HackRF: its transfer); of an RTL stick's USB transfer
-    // being filled, on average half was sampled before. No clock: the server's own queue (rtl_tcp)
-    // is not seen
+    // the socket and the reader's part buffer; HackRF: its own buffer and half its transfer), and of
+    // the transfer being filled, on average half was sampled before: an RTL stick's on USB (bufLen_),
+    // the stick's behind an rtl_tcp server (kRtlTcpTransfer). No clock
     size_t at = rHead_.load(std::memory_order_acquire);
-    if (dev_) at += dev_->inFlightBytes() + (dev_->rtlTuner() && !dev_->isNetwork() ? bufLen_ / 2 : 0);
+    if (dev_) {
+        at += dev_->averageInFlightBytes();
+        if (dev_->isNetwork()) at += kRtlTcpTransfer / 2;
+        else if (dev_->rtlTuner()) at += bufLen_ / 2;
+    }
     std::lock_guard<std::mutex> l(sqGainMtx_);
     sqGainNext_ = g;
     sqGainAt_ = at;

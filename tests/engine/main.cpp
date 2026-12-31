@@ -30,10 +30,13 @@ struct FakeRtlTcp {
     std::thread th;
     std::atomic<bool> quit{false}, garbage{false};
     // > 0: a tone on this frequency (from the centre and rate the client sent) with noise instead of
-    // the counter, both scaled by the last gain command (30 dB = amplitude 40, noise 2)
+    // the counter, both scaled by the last gain command (30 dB = amplitude 10, noise 2); like rtl_tcp it sends whole transfers
     int64_t toneHz = 0;
     std::atomic<int64_t> centre{0}, rate{2048000};
     std::atomic<int> gain{300};
+    static constexpr size_t kTransfer = 16 * 16384;  // rtl_tcp's transfer
+    std::vector<uint8_t> transfer;                   // server thread: the one being filled
+    std::atomic<size_t> filled{0};
     std::mutex m;
     std::vector<std::pair<int, uint32_t>> cmds;
     bool has(int c, uint32_t v) { std::lock_guard<std::mutex> l(m); for (auto& x : cmds) if (x.first == c && x.second == v) return true; return false; }
@@ -65,16 +68,22 @@ struct FakeRtlTcp {
             double ph = 0;
             while (!quit) {
                 if (toneHz > 0) {
+                    // as rtl_tcp: the stick's samples fill a transfer, sent once it is full
                     const double gf = std::pow(10.0, (gain - 300) / 200.0), w = 2 * M_PI * (double)(toneHz - centre) / (double)rate;
                     for (size_t i = 0; i + 1 < sizeof buf; i += 2) {
                         ph += w;
-                        buf[i] = (uint8_t)std::clamp(std::lround(127.5 + gf * (40 * std::cos(ph) + noise(rng))), 0L, 255L);
-                        buf[i + 1] = (uint8_t)std::clamp(std::lround(127.5 + gf * (40 * std::sin(ph) + noise(rng))), 0L, 255L);
+                        transfer.push_back((uint8_t)std::clamp(std::lround(127.5 + gf * (10 * std::cos(ph) + noise(rng))), 0L, 255L));
+                        transfer.push_back((uint8_t)std::clamp(std::lround(127.5 + gf * (10 * std::sin(ph) + noise(rng))), 0L, 255L));
                     }
+                    if (transfer.size() >= kTransfer) {
+                        if (send(c, transfer.data(), transfer.size(), MSG_NOSIGNAL) <= 0) break;
+                        transfer.clear();
+                    }
+                    filled = transfer.size();
                 } else {
                     for (auto& b : buf) b = k++;
+                    if (send(c, buf, sizeof buf, MSG_NOSIGNAL) <= 0) break;
                 }
-                if (send(c, buf, sizeof buf, MSG_NOSIGNAL) <= 0) break;
                 pollfd p{c, POLLIN, 0};
                 while (poll(&p, 1, 0) == 1 && recv(c, cb + cbn, 5 - cbn, MSG_DONTWAIT) > 0) {
                     // command bytes may arrive split, collect 5 at a time
@@ -821,34 +830,28 @@ static void hackRfTest(Engine& e) {
 // noise, so the referred level must stay put through a step; the time it is off counts in the bytes
 // the stick delivered, not by the clock. The tuner's AGC, direct sampling and playback leave the
 // level as measured; so does a stick just opened.
-struct GainStep { float early = 0, late = 0; int badBlocks = 0; uint64_t badBytes = 0; float ref = 0; };
-// steps the gain to [to] from a settled [from]: how far the referred level went off, in how many of the
-// receiver's blocks (each gives a new level) it was more than 3 dB off, and over how many bytes (by
-// [bytes]). One block that holds samples of both gains lies between the two levels.
-template<class Bytes> static GainStep gainStep(Engine& e, int from, int to, Bytes bytes) {
+struct GainStep { float early = 0, late = 0; int badBlocks = 0; float ref = 0; };
+// steps the gain to [to] from a settled [from] ([sync] runs just before the step): how far the
+// referred level went off and in how many of the receiver's blocks (each gives a new level) it was
+// more than 3 dB off. A block that holds samples of both gains lies between the two levels.
+template<class Sync> static GainStep gainStep(Engine& e, int from, int to, Sync sync) {
     GainStep r;
     e.setGain(from);
-    std::this_thread::sleep_for(milliseconds(500));
+    std::this_thread::sleep_for(milliseconds(600));
     r.ref = e.analog.squelchLevelDb();
+    sync();
     e.setGain(to);
-    uint64_t first = 0, last = 0;
     float prev = r.ref;
     const auto end = steady_clock::now() + milliseconds(700);
     while (steady_clock::now() < end) {
         const float lv = e.analog.squelchLevelDb(), d = lv - r.ref;
-        const uint64_t b = bytes();
         // the new gain is lower: a level too high is the old offset's lack (early), too low a late one
         const float early = to < from ? d : -d;
         r.early = std::max(r.early, early);
         r.late = std::max(r.late, -early);
-        if (std::fabs(d) > 3) {
-            if (lv != prev) r.badBlocks++;
-            if (!first) first = b;
-            last = b;
-        }
+        if (std::fabs(d) > 3 && lv != prev) r.badBlocks++;
         prev = lv;
     }
-    r.badBytes = first ? last - first : 0;
     return r;
 }
 
@@ -868,14 +871,15 @@ static void squelchGainTest(Engine& e, const char* fifo) {
     const float at40 = settled();
     CHECK(std::fabs(fresh) < 1.5 && std::fabs(at20) < 1.5 && std::fabs(at40 + 10) < 1.5,
           "squelch gain: a stick just opened %+.1f dB, at 20 dB %+.1f dB (nothing under 30 dB), at 40 dB %+.1f dB", fresh, at20, at40);
-    // a 10 dB step down and up on USB, the stick's samples at the new gain from the next transfer on
+    // a 10 dB step down and up on USB. The fake stick hands on whole transfers: the gain lands in the
+    // middle of the next one, whose first half was sampled before (what the engine allows for). The
+    // squelch must take it at that sample: an immediate hand-over is two blocks early, the first
+    // version's wait for the level measurement (40 ms and the backlog) about nine blocks late
     fake::gainActs = true;
-    const uint64_t bound = 65536 + 2 * 16384;  // a transfer and two of the engine's chunks
     for (auto [from, to] : {std::pair{400, 300}, std::pair{300, 400}}) {
-        const GainStep g = gainStep(e, from, to, [] { return fake::delivered.load(); });
-        CHECK(g.badBlocks <= 3 && g.badBytes <= bound,
-              "squelch gain USB %d -> %d dB: the referred level stays but for %d blocks over %llu bytes (at most 3 and %llu; at most %.1f dB early, %.1f dB late)",
-              from / 10, to / 10, g.badBlocks, (unsigned long long)g.badBytes, (unsigned long long)bound, g.early, g.late);
+        const GainStep g = gainStep(e, from, to, [] {});
+        CHECK(g.badBlocks <= 1, "squelch gain USB %d -> %d dB: the referred level is off in %d blocks (at most 1; %.1f dB early, %.1f dB late at most)",
+              from / 10, to / 10, g.badBlocks, g.early, g.late);
     }
     fake::gainActs = false;
     e.setGain(-1);
@@ -915,12 +919,18 @@ static void squelchGainTest(Engine& e, const char* fifo) {
     e.analog.setDemod(Demod::NFM, 12500);
     e.analogTune(100050000);
     std::this_thread::sleep_for(milliseconds(500));
-    const uint64_t netBound = 2 * 16384 + 2 * 8192;  // two chunks and two of the server's sends
+    // the server sends a transfer (256 kB) once it is full; the step lands when it holds a little under
+    // half of one, so with its next send's worth on top half a transfer of old samples follows (what
+    // the engine allows for): an immediate hand-over is eight blocks early, the first version's 400 ms
+    // wait dozens of blocks late
+    auto halfFull = [&] {
+        const auto give = steady_clock::now() + seconds(2);
+        while (srv.filled.load() != 15 * 8192 && steady_clock::now() < give) std::this_thread::yield();
+    };
     for (auto [from, to] : {std::pair{400, 300}, std::pair{300, 400}}) {
-        const GainStep g = gainStep(e, from, to, [&] { return e.netBytes(); });
-        CHECK(g.badBlocks <= 3 && g.badBytes <= netBound,
-              "squelch gain rtl_tcp %d -> %d dB: the referred level stays but for %d blocks over %llu bytes (at most 3 and %llu; at most %.1f dB early, %.1f dB late)",
-              from / 10, to / 10, g.badBlocks, (unsigned long long)g.badBytes, (unsigned long long)netBound, g.early, g.late);
+        const GainStep g = gainStep(e, from, to, halfFull);
+        CHECK(g.badBlocks <= 1, "squelch gain rtl_tcp %d -> %d dB: the referred level is off in %d blocks (at most 1; %.1f dB early, %.1f dB late at most)",
+              from / 10, to / 10, g.badBlocks, g.early, g.late);
     }
     e.close();
     srv.stop();
