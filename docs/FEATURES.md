@@ -27,6 +27,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **Umstimm-Prüfung**: im Dialog von „Störung“ prüft die App, ob eine Linie von außen kommt oder vom Empfänger selbst: Sie stimmt den Stick kurz um etwa die halbe Bandbreite um und wieder zurück. Was mit der Mitte wandert oder verschwindet und zurück wieder da ist, macht der Empfänger (eigene Linien, Spiegel, Übersteuerung); was an seiner Frequenz bleibt, ist kein Spiegel und keine eigene Linie des Sticks (ein Signal, eine Störung aus der Nähe oder ein Mischprodukt starker Sender). Kurze Sendungen werden nicht geprüft.
 - **SNR-Anzeige** (Signal-Rausch-Abstand) der laufenden Funktion oben in der App und in der Benachrichtigung.
 - **Empfang im Hintergrund** mit Benachrichtigung, Sperrbildschirm-Steuerung, Kopfhörer- und Autotasten. Beenden: App in der Übersicht wegwischen oder „Stopp“ in der Benachrichtigung; das stoppt alles und gibt den Stick frei.
+- **Widgets** (Android): Radio mit Start, Stopp und Senderwechsel auch bei geschlossener App; die nächsten Satelliten-Überflüge mit dem nächsten Start des Auto-Recorders.
 
 ## Radio (UKW, AM, Kurzwelle)
 
@@ -103,7 +104,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 
 ## Satelliten und Wetter
 
-- **Überflugvorhersage** (SGP4) für den eigenen Standort, Bahndaten eingebaut; Abgleich mit CelesTrak beim Öffnen der Satellitenseite (höchstens alle 12 Stunden) und über „Abgleichen“.
+- **Überflugvorhersage** (SGP4) für den eigenen Standort, Bahndaten eingebaut; Abgleich mit CelesTrak beim Öffnen der Satellitenseite und durch den Auto-Recorder bei Satelliten-Programmen (höchstens alle 12 Stunden) und über „Abgleichen“.
 - **NOAA-Wetterbilder (APT)** aus WAV-Aufnahmen; die NOAA-Satelliten selbst sind seit August 2025 abgeschaltet.
 - **Meteor-Wetterbilder (LRPT)**.
 - **Automatischer Empfang am Überflug** (Meteor): startet rechtzeitig und stoppt selbst.
