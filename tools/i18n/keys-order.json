@@ -9460,6 +9460,34 @@
 "ui/TextModeParts.kt:150"
 ],
 [
+"Zugriff auf den Stick in der App erlauben",
+"Widgets.kt:126"
+],
+[
+"Empfang läuft",
+"Widgets.kt:132"
+],
+[
+"Auto-Recorder läuft: {0}",
+"Widgets.kt:185"
+],
+[
+"Auto-Recorder {0}: {1}",
+"Widgets.kt:187"
+],
+[
+"Nächste Überflüge",
+"Widgets.kt:205"
+],
+[
+"Standort fehlt: antippen und eingeben",
+"Widgets.kt:207"
+],
+[
+"Kein Überflug in den nächsten 36 Stunden",
+"Widgets.kt:208"
+],
+[
 "Sat-Telemetrie",
 "data/Recordings.kt:108"
 ],
