@@ -165,8 +165,9 @@ class HellRunner(scope: CoroutineScope) : TextRunner<HellDecoder>(scope) {
         val h = all.size * (HellLine.HEIGHT + gap)
         val px = IntArray(HellLine.WIDTH * h) { -1 }
         all.forEachIndexed { i, l -> l.pixels(0xFF000000.toInt(), -1, px, i * (HellLine.HEIGHT + gap) * HellLine.WIDTH) }
-        val bmp = Bitmap.createBitmap(px, HellLine.WIDTH, h, Bitmap.Config.ARGB_8888)
-        val wide = Bitmap.createScaledBitmap(bmp, HellLine.WIDTH * HellLine.STRETCH, h, true)
+        // stretched by hand: the Linux edition's Bitmap does not scale
+        val w = HellLine.WIDTH * HellLine.STRETCH
+        val wide = Bitmap.createBitmap(IntArray(w * h) { px[it / w * HellLine.WIDTH + it % w / HellLine.STRETCH] }, w, h, Bitmap.Config.ARGB_8888)
         f.parentFile?.mkdirs()
         f.outputStream().use { wide.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
