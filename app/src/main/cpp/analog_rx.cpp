@@ -811,7 +811,8 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
         // find analogue FM only: then the FM audio stays
         if (voiceTmp_.size() < m) voiceTmp_.resize(m);
         voiceOut_.pull(voiceTmp_.data(), m);
-        if (!(autoOn && autoFm_ && autoFm_()))
+        // (and only while the signal detector sees the carrier: no noise at the end of a call)
+        if (!(autoOn && autoFm_ && autoFm_() && open && det_.present()))
             for (size_t i = 0; i < m; i++) stereoOut_[2 * i] = stereoOut_[2 * i + 1] = open ? voiceTmp_[i] : 0.f;
         if (samplesIn_ - dmrLastVoice_ > kAudioRate) dmrPlaySlot_.store(0);
     }

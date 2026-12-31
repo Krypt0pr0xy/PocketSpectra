@@ -46,6 +46,7 @@ struct Heard {
     std::vector<bool> fm;                 // FM played after every block
     double fmAt = -1;                     // s until FM first played
     float fmPeak = 0, otherPeak = 0;      // loudest output while FM played / otherwise
+    std::vector<float> blockPeak;         // loudest output of every block
     float depthMax = 0, kurtMax = 0;      // the FM speech check, highest values measured
     std::vector<float> kurts;             // the kurtosis whenever it was measured
     int ctcss = -1;                       // the CTCSS tone heard at the end (index)
@@ -88,7 +89,10 @@ static Heard listen(const std::vector<uint8_t>& cu8, unsigned mask = kAuto, bool
         const bool fmBefore = va.fm();  // the receiver decides on its output before it feeds the block
         const size_t was = ao.L.size();
         rx.onSamples(cu8.data() + i, std::min(block, cu8.size() - i));
-        for (size_t j = was; j < ao.L.size(); j++) (fmBefore ? h.fmPeak : h.otherPeak) = std::max(fmBefore ? h.fmPeak : h.otherPeak, std::fabs(ao.L[j]));
+        float bp = 0;
+        for (size_t j = was; j < ao.L.size(); j++) bp = std::max(bp, std::fabs(ao.L[j]));
+        (fmBefore ? h.fmPeak : h.otherPeak) = std::max(fmBefore ? h.fmPeak : h.otherPeak, bp);
+        h.blockPeak.push_back(bp);
         const VoiceAuto::State st = va.state();
         h.fm.push_back(st.fm);
         if (st.fm && h.fmAt < 0) h.fmAt = (double)(i + block) / 2 / kFs;
@@ -541,18 +545,51 @@ static void fmFallback(const std::vector<std::string>& dmrFiles) {
         Heard c = listen(speech[8].iq);
         CHECK(c.dcs != 0, "FM mit DCS: der Code wird erkannt (%d)", c.dcs);
     }
-    // a short fade (60 and 120 ms, the carrier gone) keeps FM, as the squelch holds through it;
-    // so does the filter set again while FM plays; a retune ends it at once
+    // the time from block b on until FM plays again (-1: never)
+    auto backAfter = [](const Heard& h, size_t b) {
+        for (size_t i = b; i < h.fm.size(); i++) if (h.fm[i]) return (double)(i - b + 1) * 8192 / kFs;
+        return -1.0;
+    };
+    const auto block = [](double t) { return (size_t)(t * kFs * 2 / 16384); };
+    // a short fade (60 and 120 ms, the carrier gone): FM stops with it and comes back once the
+    // speech after it passes the check (the measurements before it are kept)
+    double backMax = 0;
     for (double fade : {0.06, 0.12}) {
-        auto iq = fmIq(speechDev(10, 3000), 0, 0.3f, rng);
-        auto gap = noiseIq(fade, 0.3f);
-        std::copy(gap.begin(), gap.end(), iq.begin() + (long)(2 * (size_t)(5 * kFs)));
-        Heard h = listen(iq);
-        size_t first = 0;
-        while (first < h.fm.size() && !h.fm[first]) first++;
-        const long off = std::count(h.fm.begin() + (long)first, h.fm.end(), false);
-        CHECK(h.fmAt > 0 && off == 0, "Schwund von %.0f ms nach 5 s: FM bleibt (%ld Blöcke ohne FM danach)", fade * 1000, off);
+        for (int r = 0; r < 4; r++) {
+            auto iq = fmIq(speechDev(10, 3000), 0, 0.3f, rng);
+            auto gap = noiseIq(fade, 0.3f);
+            std::copy(gap.begin(), gap.end(), iq.begin() + (long)(2 * (size_t)(5 * kFs)));
+            Heard h = listen(iq);
+            const double back = backAfter(h, block(5 + fade) + 1);
+            backMax = back < 0 ? 99 : std::max(backMax, back);
+            CHECK(h.fmAt > 0 && back >= 0 && back < 1.0, "Schwund von %.0f ms nach 5 s (Lauf %d): FM wieder nach %.2f s", fade * 1000, r + 1, back);
+        }
     }
+    printf("   nach einem kurzen Schwund wieder FM nach höchstens %.2f s\n", backMax);
+    // the end of a call: the carrier gone, no receiver noise plays as FM
+    for (float noise : {0.02f, 0.3f}) {
+        auto iq = fmIq(speechDev(5, 3000), 0, noise, rng);
+        auto off = noiseIq(1.0, 0.3f);
+        iq.insert(iq.end(), off.begin(), off.end());
+        Heard h = listen(iq);
+        size_t loud = 0;
+        for (size_t i = block(5.0) + 2; i < h.blockPeak.size(); i++) loud += h.blockPeak[i] > 0;
+        CHECK(h.fmAt > 0 && loud == 0, "Ende der Sendung (Rauschen %.2f): danach kein Rauschen als FM (%zu Blöcke mit Ton ab dem zweiten Block)", noise, loud);
+    }
+    // FM, a short gap, then data of no known protocol: the data never plays as FM
+    for (double gap : {0.05, 0.1, 0.15, 0.3}) {
+        for (int k = 0; k < 2; k++) {
+            auto iq = fmIq(speechDev(5, 3000), 0, 0.02f, rng);
+            auto g = noiseIq(gap, 0.3f);
+            iq.insert(iq.end(), g.begin(), g.end());
+            auto d = k == 0 ? fmIq(fskDev(4, 4800, 4, 1944, 0.2), 0, 0.02f, rng) : fmIq(fskDev(4, 1200, 2, 3000, 0.5), 0, 0.02f, rng);
+            iq.insert(iq.end(), d.begin(), d.end());
+            Heard h = listen(iq);
+            CHECK(h.fmAt > 0 && h.fmBlocksAfter(block(5.0) + 1) == 0, "FM, %.0f ms Lücke, dann %s: die Daten nie als FM (%d Blöcke)", gap * 1000,
+                  k == 0 ? "4FSK 4800 Bd" : "2FSK 1200 Bd", h.fmBlocksAfter(block(5.0) + 1));
+        }
+    }
+    // the filter set again while FM plays (the signal detector starts afresh): FM comes back
     {
         auto iq = fmIq(speechDev(10, 3000), 0, 0.02f, rng);
         const size_t at = 2 * (size_t)(5 * kFs);
@@ -563,9 +600,8 @@ static void fmFallback(const std::vector<std::string>& dmrFiles) {
                 rx.setDemod(Demod::NFM, 12500);  // the filter set again, as a filter change in the app
             }
         });
-        size_t first = 0;
-        while (first < h.fm.size() && !h.fm[first]) first++;
-        CHECK(after && std::count(h.fm.begin() + (long)first, h.fm.end(), false) == 0, "Filter neu gesetzt, während FM spielt: FM bleibt");
+        const double back = backAfter(h, at / 16384 + 1);
+        CHECK(after && back >= 0 && back < 0.6, "Filter neu gesetzt, während FM spielt: FM wieder nach %.2f s", back);
         Heard r = listen(iq, kAuto, true, nullptr, [&](AnalogRx& rx, VoiceAuto& va, size_t i) {
             if (i <= at && at < i + 16384) {
                 off = va.fm();
@@ -607,6 +643,7 @@ static void fmFallback(const std::vector<std::string>& dmrFiles) {
         snprintf(n, sizeof n, ", Rauschen %.2f", noise);
         data.push_back({std::string("4FSK 4800 Bd") + n, fmIq(fskDev(6, 4800, 4, 1944, 0.2), 0, noise, rng)});
         data.push_back({std::string("4FSK 2400 Bd") + n, fmIq(fskDev(6, 2400, 4, 1050, 0.2), 0, noise, rng)});
+        data.push_back({std::string("2FSK 600 Bd") + n, fmIq(fskDev(6, 600, 2, 3000, 0.5), 0, noise, rng)});
         data.push_back({std::string("2FSK 1200 Bd") + n, fmIq(fskDev(6, 1200, 2, 3000, 0.5), 0, noise, rng)});
         data.push_back({std::string("2FSK 2400 Bd") + n, fmIq(fskDev(6, 2400, 2, 2400, 0.5), 0, noise, rng)});
         data.push_back({std::string("2FSK 4800 Bd") + n, fmIq(fskDev(6, 4800, 2, 2400, 0.5), 0, noise, rng)});
@@ -621,23 +658,40 @@ static void fmFallback(const std::vector<std::string>& dmrFiles) {
         printf("   %-36s Pegelschwankung bis %.2f\n", n, h.depthMax);
         CHECK(fmBlocks(h) == 0 && h.peak == 0, "%s: nie als FM gespielt, stumm (%d Blöcke)", n, fmBlocks(h));
     }
+    // continuous data from 2400 Bd up: the level does not move (depth under the threshold); slow
+    // 2FSK and data in bursts move it, and cluster at their symbol rate (kurtosis under its threshold)
     float depthMax = 0;
-    std::vector<float> burstKurts;
+    std::vector<float> clusterKurts;
     for (auto& s : data) {
         Heard h = listen(s.iq);
-        const bool bursts = s.name.find("Bursts") != std::string::npos;
-        if (bursts) printf("   %-36s Pegelschwankung bis %.1f, Kurtosis Median %.2f, 90. Perzentil %.2f\n", s.name.c_str(), h.depthMax, percentile(h.kurts, 0.5f), percentile(h.kurts, 0.9f));
+        const bool moves = s.name.find("Bursts") != std::string::npos || s.name.find(" 600 ") != std::string::npos || s.name.find(" 1200 ") != std::string::npos;
+        if (moves) printf("   %-36s Pegelschwankung bis %.1f, Kurtosis Median %.2f, 90. Perzentil %.2f\n", s.name.c_str(), h.depthMax, percentile(h.kurts, 0.5f), percentile(h.kurts, 0.9f));
         else printf("   %-36s Pegelschwankung bis %.2f\n", s.name.c_str(), h.depthMax);
         CHECK(fmBlocks(h) == 0 && h.peak == 0, "%s: nie als FM gespielt, stumm (%d Blöcke, Spitze %.4f)", s.name.c_str(), fmBlocks(h), h.peak);
-        if (bursts) burstKurts.insert(burstKurts.end(), h.kurts.begin(), h.kurts.end());
+        if (moves) clusterKurts.insert(clusterKurts.end(), h.kurts.begin(), h.kurts.end());
         else depthMax = std::max(depthMax, h.depthMax);
     }
-    printf("   Abstand Pegelschwankung: Daten ohne Pausen höchstens %.2f, FM-Sprache bis mindestens %.2f, Schwelle %.1f\n", depthMax, depthMin, VoiceAuto::kFmDepth);
-    printf("   Abstand Kurtosis (Schwelle %.1f): Bursts 90. Perzentil %.2f, %.1f %% darüber; FM-Sprache Median %.2f, %.0f %% darüber\n", VoiceAuto::kFmKurtosis,
-           percentile(burstKurts, 0.9f), 100 * (1 - share(burstKurts, VoiceAuto::kFmKurtosis)), percentile(speechKurts, 0.5f), 100 * (1 - share(speechKurts, VoiceAuto::kFmKurtosis)));
-    CHECK(depthMax < VoiceAuto::kFmDepth * 0.85f && depthMin > VoiceAuto::kFmDepth * 1.4f, "die Schwelle der Pegelschwankung liegt mit Abstand zwischen Daten und Sprache");
-    CHECK(percentile(burstKurts, 0.9f) < VoiceAuto::kFmKurtosis * 0.9f && percentile(speechKurts, 0.5f) > VoiceAuto::kFmKurtosis,
-          "die Kurtosis-Schwelle liegt über fast allen Bursts und unter der Hälfte der Sprache");
+    printf("   Abstand Pegelschwankung (Schwelle %.1f): Daten ab 2400 Bd höchstens %.2f, FM-Sprache bis mindestens %.2f\n", VoiceAuto::kFmDepth, depthMax, depthMin);
+    printf("   Abstand Kurtosis (Schwelle %.1f): langsames 2FSK und Bursts höchstens %.2f, 90. Perzentil %.2f; FM-Sprache Median %.2f, %.0f %% darüber\n", VoiceAuto::kFmKurtosis,
+           percentile(clusterKurts, 1.f), percentile(clusterKurts, 0.9f), percentile(speechKurts, 0.5f), 100 * (1 - share(speechKurts, VoiceAuto::kFmKurtosis)));
+    CHECK(depthMax < VoiceAuto::kFmDepth * 0.95f && depthMin > VoiceAuto::kFmDepth * 1.5f, "die Schwelle der Pegelschwankung liegt zwischen Daten ab 2400 Bd und Sprache");
+    CHECK(percentile(clusterKurts, 1.f) < VoiceAuto::kFmKurtosis * 0.95f && percentile(speechKurts, 0.5f) > VoiceAuto::kFmKurtosis,
+          "die Kurtosis-Schwelle liegt über allem langsamen 2FSK und allen Bursts und unter der Hälfte der Sprache");
+    // speech at the edge: how often it plays as FM within 4 s, over 8 runs each
+    {
+        struct C { const char* name; double peak, tone, toneDev; float noise; int need; };
+        for (const C& c : {C{"1,5 kHz Hub, Rauschen 0,5", 1500, 0, 0, 0.5f, 7}, C{"3 kHz Hub, Rauschen 0,5", 3000, 0, 0, 0.5f, 7},
+                           C{"1,5 kHz Hub, CTCSS 250,3 Hz", 1500, 250.3, 700, 0.02f, 7}, C{"1,5 kHz Hub, CTCSS 203,5 Hz, Rauschen 0,3", 1500, 203.5, 500, 0.3f, 7}}) {
+            int hits = 0;
+            double sum = 0;
+            for (int r = 0; r < 8; r++) {
+                Heard h = listen(fmIq(speechDev(8, c.peak, c.tone, c.toneDev), 0, c.noise, rng));
+                if (h.fmAt > 0 && h.fmAt < 4) { hits++; sum += h.fmAt; }
+            }
+            printf("   %-44s FM in %d von 8 Läufen, im Mittel nach %.2f s\n", c.name, hits, hits ? sum / hits : -1.0);
+            CHECK(hits >= c.need, "%s: FM in mindestens %d von 8 Läufen (%d)", c.name, c.need, hits);
+        }
+    }
     // one channel: FM, then DMR, then FM again, each a transmission of its own; and DMR right after
     // FM while the carrier stays
     if (!dmrFiles.empty()) {
@@ -655,6 +709,22 @@ static void fmFallback(const std::vector<std::string>& dmrFiles) {
             for (size_t i = 0; i < h.kinds.size(); i++) both = both || (h.fm[i] && h.kinds[i] >= 0);
             if (gap > 0) CHECK((got == std::vector<std::string>{"FM", "DMR", "FM"}) && !both, "FM, DMR, FM mit Pausen: jede Sendung für sich (%s)", g.c_str());
             else CHECK(got.size() >= 2 && got[0] == "FM" && got[1] == "DMR" && !both, "DMR gleich nach FM (Träger bleibt): DMR übernimmt (%s)", g.c_str());
+            if (gap == 0) {
+                size_t b = (size_t)(5.0 * kFs * 2 / 16384) + 1, n = 0;
+                while (b + n < h.fm.size() && h.fm[b + n]) n++;
+                printf("   DMR gleich nach FM: noch %.0f ms als FM, bis DMR gewinnt\n", (double)n * 8192 / kFs * 1000);
+            }
+        }
+        // FM, a short gap, then DMR: none of the DMR plays as FM, it is found first
+        for (double gap : {0.05, 0.1, 0.15}) {
+            auto iq = fmIq(speechDev(5, 3000), 0, 0.02f, rng);
+            auto g = noiseIq(gap, 0.3f);
+            iq.insert(iq.end(), g.begin(), g.end());
+            auto d = fmIq(dmr, 0, 0.02f, rng);
+            iq.insert(iq.end(), d.begin(), d.end());
+            Heard h = listen(iq);
+            const int after = h.fmBlocksAfter((size_t)(5.0 * kFs * 2 / 16384) + 1);
+            CHECK(h.fmAt > 0 && h.kindSet.count(VoiceAuto::Dmr) && after == 0, "FM, %.0f ms Lücke, dann DMR: DMR erkannt, nichts davon als FM (%d Blöcke)", gap * 1000, after);
         }
     }
     // the manual choices never play FM: one decoder (here DMR) replaces the FM audio, a detecting

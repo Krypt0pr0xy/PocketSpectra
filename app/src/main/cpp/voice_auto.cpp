@@ -262,7 +262,7 @@ void VoiceAuto::fmReset() {
     fmRun_ = 0;
     fmDc_ = fmHp1_ = fmHp2_ = fmLp1_ = fmLp2_ = fmSym1_ = fmSym2_ = fmEnv_ = fmLevel_ = 0;
     fmGone_ = 0;
-    fmPos_ = fmCount_ = fmNext_ = 0;
+    fmPos_ = fmCount_ = fmNext_ = fmAfter_ = 0;
     std::memset(fmMom_[0], 0, sizeof fmMom_[0]);
     fmDepthLast_ = fmKurtLast_ = 0;
 }
@@ -270,9 +270,19 @@ void VoiceAuto::fmReset() {
 // after feed() has decided on the voice modes and systems of this block (now_ is its end)
 void VoiceAuto::fmFeed(const float* disc, size_t n, bool carrier) {
     if (!carrier) {
-        // a short fade (the squelch holds through it) keeps what was measured; a carrier gone for
-        // longer ends the transmission: the next one is detected anew
-        if (fmCarrier_ && (fmGone_ += (int64_t)n) >= kFmGone) fmReset();
+        if (!fmCarrier_) return;
+        // FM stops at once: what comes after the gap may be something else and has to pass the
+        // speech check on its own. A short gap (a fade) keeps what was measured before it; a
+        // carrier gone for longer ends the transmission: the next one is detected anew
+        fm_.store(false);
+        fmRun_ = 0;
+        if (fmAfter_ > 0 || fmPos_ > 0) {
+            fmAfter_ = 0;
+            fmPos_ = 0;  // the piece begun before the gap is dropped
+            fmLevel_ = 0;
+            std::memset(fmMom_[fmNext_], 0, sizeof fmMom_[fmNext_]);
+        }
+        if ((fmGone_ += (int64_t)n) >= kFmGone) fmReset();
         return;
     }
     fmGone_ = 0;
@@ -280,8 +290,7 @@ void VoiceAuto::fmFeed(const float* disc, size_t n, bool carrier) {
     if (kind_.load() >= 0) { fm_.store(false); fmRun_ = 0; }
     // TETRA, Tetrapol, P25 seen in this transmission: never FM in it (one still shown from the
     // transmission before does not count)
-    const int sys = system_.load();
-    if (sys != NoSystem && sysSeen_[sys] && sysAt_[sys] >= fmSince_) fmNet_ = true;
+    for (int k = 0; k < kSystems; k++) fmNet_ = fmNet_ || (sysSeen_[k] && sysAt_[k] >= fmSince_);
     if (fmNet_) { fm_.store(false); fmRun_ = 0; }
     for (size_t i = 0; i < n; i++) {
         const float x = disc[i];
@@ -302,6 +311,7 @@ void VoiceAuto::fmFeed(const float* disc, size_t n, bool carrier) {
         fmPieces_[fmNext_] = fmLevel_ / kFmPiece;
         fmNext_ = (fmNext_ + 1) % kFmPieces;
         fmCount_ = std::min(fmCount_ + 1, kFmPieces);
+        fmAfter_ = std::min(fmAfter_ + 1, kFmPieces);
         std::memset(fmMom_[fmNext_], 0, sizeof fmMom_[fmNext_]);
         fmLevel_ = 0;
         fmPos_ = 0;
@@ -319,24 +329,19 @@ void VoiceAuto::fmFeed(const float* disc, size_t n, bool carrier) {
     }
 }
 
-bool VoiceAuto::fmSpeech() {
-    float p[kFmPieces];
-    std::copy(fmPieces_, fmPieces_ + kFmPieces, p);
-    std::sort(p, p + kFmPieces);
-    const float lo = p[kFmPieces / 5], hi = p[kFmPieces * 4 / 5];
-    fmDepthLast_ = hi * hi / std::max(lo * lo, 1e-20f);  // as a ratio of powers
-    fmKurtLast_ = 0;
-    if (fmDepthLast_ < kFmDepth) return false;
-    // the loudest fifth: do its samples cluster at some phase of a symbol period?
+// the smallest kurtosis over the phases of the symbol periods, of the last `last` complete pieces
+// whose level is at least `from`
+float VoiceAuto::fmKurtosis(int last, float from) const {
     double acc[kFmBins][4] = {};
     int pieces = 0;
-    for (int j = 0; j < kFmPieces; j++) {
-        if (j == fmNext_ || fmPieces_[j] < hi) continue;  // fmNext_: the piece being filled
+    for (int i = 0; i < last; i++) {
+        const int j = (fmNext_ - 1 - i + kFmPieces) % kFmPieces;
+        if (fmPieces_[j] < from) continue;
         pieces++;
         for (int b = 0; b < kFmBins; b++)
             for (int q = 0; q < 4; q++) acc[b][q] += fmMom_[j][b][q];
     }
-    if (pieces == 0) return false;
+    if (pieces == 0) return 0;
     double kmin = 1e9;
     for (int period : {5, 10, 20, 40}) {
         const double count = (double)pieces * (kFmPiece / kFmBins) * (kFmBins / period);
@@ -350,8 +355,28 @@ bool VoiceAuto::fmSpeech() {
             kmin = std::min(kmin, var > 1e-12 ? m4 / (var * var) : 1.0);
         }
     }
-    fmKurtLast_ = (float)kmin;
-    return kmin >= kFmKurtosis;
+    return (float)kmin;
+}
+
+bool VoiceAuto::fmSpeech() {
+    float p[kFmPieces];
+    std::copy(fmPieces_, fmPieces_ + kFmPieces, p);
+    std::sort(p, p + kFmPieces);
+    const float lo = p[kFmPieces / 5], hi = p[kFmPieces * 4 / 5];
+    fmDepthLast_ = hi * hi / std::max(lo * lo, 1e-20f);  // as a ratio of powers
+    fmKurtLast_ = 0;
+    if (fmDepthLast_ < kFmDepth) return false;
+    // the loudest fifth: do its samples cluster at some phase of a symbol period?
+    // (not fmNext_, the piece being filled)
+    fmKurtLast_ = fmKurtosis(kFmPieces - 1, hi);
+    if (fmKurtLast_ < kFmKurtosis) return false;
+    // after a gap of the carrier within the second: what came after it is no data of its own
+    // (all of it, not only the loud part: data after a fade has a constant level)
+    if (fmAfter_ < kFmPieces - 1) {
+        if (fmAfter_ < kFmAfterGap) return false;
+        if (fmKurtosis(fmAfter_, 0.f) < kFmDataAfterGap) return false;
+    }
+    return true;
 }
 
 void VoiceAuto::netDecide() {
