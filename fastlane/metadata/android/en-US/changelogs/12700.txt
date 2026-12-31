@@ -1,0 +1,5 @@
+• D-STAR and System Fusion (YSF): the voice can now be heard
+• LoRa: Meshtastic packets from real devices were rejected at the sync word and never read – fixed
+• Whole app: button rows fade out at the edge instead of sliding behind buttons, the chosen one is always visible
+• Spectrum: buttons and dB scale no longer overlap
+• New: LoRa – listen to Meshtastic, MeshCore and LoRa-APRS at the same time, the network is recognised automatically
