@@ -6,6 +6,7 @@
 //   mode=THOR_16     DominoEX and Thor: decoder setting
 //   second=<text>    DominoEX and Thor: what the second alphabet must have shown
 //   cer=<max>        highest character error rate allowed (default 0: exact)
+//   junk=<n>         up to n characters before and n after the text do not count (transmitter on and off)
 //   offset=<Hz>      tuning error the frequency search must have found (+-tol, default 4 Hz)
 //   reversed=1       NAVTEX: the tones must have been found the other way round
 //   expect=none      noise, carrier or idle: at most maxchars=<n> characters (default 0) may come out
@@ -26,6 +27,17 @@ import java.util.Locale;
 import java.util.Map;
 
 public class TextTest {
+    /** The text without up to [junk] characters at either end, cut where it fits what was sent best. */
+    static String trimmed(String got, String ref, int junk) {
+        String best = got;
+        for (int a = 0; a <= junk; a++)
+            for (int b = 0; b <= junk && a + b <= got.length(); b++) {
+                String s = got.substring(a, got.length() - b);
+                if (distance(s, ref) < distance(best, ref)) best = s;
+            }
+        return best;
+    }
+
     static int distance(String a, String b) {
         int[] prev = new int[b.length() + 1], cur = new int[b.length() + 1];
         for (int j = 0; j <= b.length(); j++) prev[j] = j;
@@ -83,6 +95,8 @@ public class TextTest {
             what = String.format(Locale.ROOT, "%d Zeichen in %.0f s (höchstens %d)", got.length(), audio.length / 48000.0, max);
             if (!got.isEmpty()) what += " \"" + got.replace("\n", "\\n") + "\"";
         } else {
+            int junk = Integer.parseInt(o.getOrDefault("junk", "0"));
+            if (junk > 0) got = trimmed(got, ref, junk);
             double cer = distance(got, ref) / (double) ref.length();
             if (o.containsKey("table")) {
                 System.out.printf(Locale.ROOT, "%.4f%n", cer);

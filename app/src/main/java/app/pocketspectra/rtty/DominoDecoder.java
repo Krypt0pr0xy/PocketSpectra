@@ -509,9 +509,12 @@ public final class DominoDecoder extends AudioBaseband {
             int a = constraint > 7 ? 044735 : 0x6d, b = constraint > 7 ? 063057 : 0x4f;
             first = new byte[2 * states];
             second = new byte[2 * states];
-            for (int r = 0; r < 2 * states; r++) {
-                first[r] = (byte) (Integer.bitCount(r & a) & 1);
-                second[r] = (byte) (Integer.bitCount(r & b) & 1);
+            // not with Integer.bitCount: OpenJDK 21.0.13 fills such a table of bytes wrongly once the loop runs hot
+            // (right with -XX:-UseSuperWord), and long Thor texts came out as nonsense on the PC
+            for (int r = 1; r < 2 * states; r++) {
+                int bit = Integer.numberOfTrailingZeros(r), rest = r & (r - 1);
+                first[r] = (byte) (first[rest] ^ a >> bit & 1);
+                second[r] = (byte) (second[rest] ^ b >> bit & 1);
             }
             metric = new float[states];
             other = new float[states];
@@ -531,27 +534,22 @@ public final class DominoDecoder extends AudioBaseband {
             long[] way = from[at];
             seen[at][0] = x;
             seen[at][1] = y;
+            Arrays.fill(way, 0);
             float max = -1e30f;
             int state = 0;
-            // the ways of 64 states are gathered in a local variable: written as "way[s >> 6] |= ..." in one loop
-            // over all states, OpenJDK 21 vectorises it wrongly once it runs hot (right with -XX:-UseSuperWord)
-            for (int w = 0; w < way.length; w++) {
-                long ways = 0;
-                for (int s = w << 6, end = Math.min(states, s + 64); s < end; s++) {
-                    int r1 = s | states;
-                    float m0 = metric[s >> 1] + (first[s] != 0 ? x : -x) + (second[s] != 0 ? y : -y);
-                    float m1 = metric[r1 >> 1] + (first[r1] != 0 ? x : -x) + (second[r1] != 0 ? y : -y);
-                    if (m1 > m0) {
-                        ways |= 1L << s;
-                        m0 = m1;
-                    }
-                    other[s] = m0;
-                    if (m0 > max) {
-                        max = m0;
-                        state = s;
-                    }
+            for (int s = 0; s < states; s++) {
+                int r1 = s | states;
+                float m0 = metric[s >> 1] + (first[s] != 0 ? x : -x) + (second[s] != 0 ? y : -y);
+                float m1 = metric[r1 >> 1] + (first[r1] != 0 ? x : -x) + (second[r1] != 0 ? y : -y);
+                if (m1 > m0) {
+                    way[s >> 6] |= 1L << s;
+                    m0 = m1;
                 }
-                way[w] = ways;
+                other[s] = m0;
+                if (m0 > max) {
+                    max = m0;
+                    state = s;
+                }
             }
             for (int s = 0; s < states; s++) other[s] -= max;
             float[] t = metric;

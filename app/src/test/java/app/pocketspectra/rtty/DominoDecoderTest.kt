@@ -73,10 +73,10 @@ class DominoDecoderTest {
         for (m in symbols.keys) check(m, decode(audio(m), m))
     }
 
-    /** Again and again: a loop of the Viterbi decoder once went wrong when the JVM had compiled it fully. */
+    /** Again and again: the table of the convolutional code once came out wrong when the JVM had compiled its loop fully. */
     @Test fun sameTextWhenTheCodeRunsHot() {
         val x = audio(Mode.THOR_50X1)
-        repeat(8) { check(Mode.THOR_50X1, decode(x, Mode.THOR_50X1)) }
+        repeat(30) { check(Mode.THOR_50X1, decode(x, Mode.THOR_50X1)) }
     }
 
     @Test fun offTuneIsFound() {
