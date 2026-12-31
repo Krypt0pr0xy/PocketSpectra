@@ -5,7 +5,7 @@ import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
 import app.pocketspectra.i18n.trCount
 
-import app.pocketspectra.data.countOf
+import app.pocketspectra.data.countMessages
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,7 +76,7 @@ fun AcarsScreen() {
                 startLabel = tr("Empfang starten"),
                 onStart = { Radio.startAcars() },
                 onStop = { Radio.stop() },
-                status = if (active) "${countOf(messages.size, tr("Nachricht"), tr("Nachrichten"))}" else null,
+                status = if (active) countMessages(messages.size) else null,
                 trailing = { if (messages.isNotEmpty()) IconButton(onClick = { Radio.acars.clear() }) { Icon(Icons.Default.DeleteSweep, tr("Nachrichten leeren"), tint = TextDim) } },
             )
         }

@@ -9288,15 +9288,79 @@
 "ui/FrequencyInput.kt:213"
 ],
 [
+"{0} Nachricht",
+"data/Models.kt:199"
+],
+[
+"{0} Nachrichten",
+"data/Models.kt:199"
+],
+[
+"{0} Flugzeug",
+"data/Models.kt:200"
+],
+[
+"{0} Flugzeuge",
+"data/Models.kt:200"
+],
+[
+"{0} Station",
+"data/Models.kt:201"
+],
+[
+"{0} Stationen",
+"data/Models.kt:201"
+],
+[
+"{0} Paket",
+"data/Models.kt:202"
+],
+[
+"{0} Pakete",
+"data/Models.kt:202"
+],
+[
+"{0} Schiff",
+"data/Models.kt:203"
+],
+[
+"{0} Schiffe",
+"data/Models.kt:203"
+],
+[
+"{0} Sonde",
+"data/Models.kt:204"
+],
+[
+"{0} Sonden",
+"data/Models.kt:204"
+],
+[
+"{0} Kanal",
+"data/Models.kt:205"
+],
+[
+"{0} Kanäle",
+"data/Models.kt:205"
+],
+[
+"{0} Träger||Einzahl",
+"data/Models.kt:206"
+],
+[
+"{0} Träger",
+"data/Models.kt:206"
+],
+[
 "Notruf",
 "sdr/DigitalVoice.kt:479"
 ],
 [
 "Auto erkennt bei jeder Sendung DMR, dPMR, NXDN, D-STAR, YSF, M17 und P25; TETRA, Tetrapol und P25-Steuerkanäle nur als Netzart. Oder eine Betriebsart fest wählen.",
-"ui/DigitalVoiceScreen.kt:110"
+"ui/DigitalVoiceScreen.kt:111"
 ],
 [
 "P25 (Phase 1): Sprechgruppe, Kennungen und Sprache.",
-"ui/DigitalVoiceScreen.kt:116"
+"ui/DigitalVoiceScreen.kt:117"
 ]
 ]
