@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** What the DominoEX and Thor decoder listens for: [freq] is the middle of the signal, [mode] kind and speed. */
-data class DominoSettings(val freq: Long = 14_074_500, val mode: DominoDecoder.Mode = DominoDecoder.Mode.DOMINO_11)
+data class DominoSettings(val freq: Long = 14_073_500, val mode: DominoDecoder.Mode = DominoDecoder.Mode.DOMINO_11)
 
 /** A usual frequency (middle of the signal). */
 data class DominoBand(val band: String, val freq: Long)
@@ -16,15 +16,16 @@ object DominoBands {
     /**
      * The middle of the usual stretches (3 kHz) for DominoEX and Thor, from the table at
      * www.qsl.net/ew2ww/infoham/digi_en.html (IARU Region 1).
+     * On 20 m and 15 m FT8 fills the stretch from its first kHz on, so there the free kHz below is taken.
      */
     val HAM = listOf(
         DominoBand("160 m", 1_841_500),
         DominoBand("80 m", 3_584_500),
         DominoBand("40 m", 7_044_500),
         DominoBand("30 m", 10_143_500),
-        DominoBand("20 m", 14_074_500),
+        DominoBand("20 m", 14_073_500),
         DominoBand("17 m", 18_101_500),
-        DominoBand("15 m", 21_074_500),
+        DominoBand("15 m", 21_073_500),
         DominoBand("12 m", 24_923_500),
         DominoBand("10 m", 28_124_500),
     )
