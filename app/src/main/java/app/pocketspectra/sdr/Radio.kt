@@ -5516,13 +5516,16 @@ object Radio : UsbConnector.Listener {
         val tle = satellites.tles.value[sat.catalog]
         val loc = lastLocation()
         if (prefs.satDoppler && decoder.followsDoppler && tle != null && loc != null) {
-            val sgp = Sgp4(tle)
+            var used: app.pocketspectra.sat.Tle = tle
+            var sgp = Sgp4(tle)
             val obs = Observer(loc.first, loc.second)
             satTrackJob = scope.launch {
                 var applied = Long.MIN_VALUE
                 while (isActive) {
                     val now = System.currentTimeMillis()
                     if (until != null && now > until) break
+                    // fresh elements downloaded during the pass count at once
+                    satellites.tles.value[sat.catalog]?.let { if (it !== used) { used = it; sgp = Sgp4(it) } }
                     val shift = dopplerAt(sgp, obs, now, f)
                     val ok = withContext(Dispatchers.Main) {
                         if (_function.value != fn) return@withContext false
