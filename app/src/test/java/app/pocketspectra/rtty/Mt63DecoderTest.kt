@@ -13,7 +13,7 @@ import kotlin.math.sin
  * Python): text at every bandwidth and interleave, tuning error, other sample rate; noise gives no text.
  */
 class Mt63DecoderTest {
-    private val shape = doubleArrayOf(0.497565, 0.416434, 0.210799, 0.045966, 0.034483, 0.043677, 0.010955, -0.004581, -0.005125, -0.001095, 0.000101, -0.000407)
+    private val shape = doubleArrayOf(0.2487825, 0.416434, 0.210799, 0.045966, 0.034483, 0.043677, 0.010955, -0.004581, -0.005125, -0.001095, 0.000101, -0.000407)
 
     private fun audio(codes: List<Int>, bw: Int, long: Boolean, off: Double = 0.0, rate: Int = 8000): FloatArray {
         val length = if (long) 64 else 32

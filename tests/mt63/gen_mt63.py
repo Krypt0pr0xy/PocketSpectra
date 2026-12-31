@@ -24,7 +24,7 @@ num = lambda k, d=0.0: float(opt.get(k, d))
 BW, LENGTH = num("bw", 1000), 64 if opt.get("long", "1") == "1" else 32
 CENTER = num("center", 1500) + num("tune")
 SPACING, SYMBOL = BW / CARRIERS, 100 / BW
-SHAPE = [0.497565, 0.416434, 0.210799, 0.045966, 0.034483, 0.043677, 0.010955, -0.004581, -0.005125, -0.001095, 0.000101, -0.000407]
+SHAPE = [0.2487825, 0.416434, 0.210799, 0.045966, 0.034483, 0.043677, 0.010955, -0.004581, -0.005125, -0.001095, 0.000101, -0.000407]
 STEP = [1 + i if LENGTH == 64 else 4 + i % 4 for i in range(CARRIERS)]  # each carrier that many symbols earlier than the one below
 LATE = [-sum(STEP[:i]) % LENGTH for i in range(CARRIERS)]
 

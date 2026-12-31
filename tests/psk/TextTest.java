@@ -64,11 +64,13 @@ public class TextTest {
         AudioBaseband d = psk ? p : mt != null ? mt : nav;
         StringBuilder text = new StringBuilder();
         double offset = 0;
+        float clearest = 0;
         boolean reversed = false;
         for (int i = 0; i < audio.length; i += 4096) {
             d.process(audio, i, Math.min(4096, audio.length - i));
             text.append(d.takeText());
-            if (psk ? p.open() : mt != null ? mt.open() : nav.open()) {
+            if (psk ? p.open() : mt != null ? mt.open() && mt.quality() >= clearest : nav.open()) {
+                if (mt != null) clearest = mt.quality();  // MT63: where the text was clearest
                 offset = mt != null ? mt.signalHz() : d.offsetHz();
                 reversed = nav != null && nav.reversed();
             }

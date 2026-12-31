@@ -31,9 +31,9 @@ public final class Mt63Decoder extends AudioBaseband {
     private static final int ROWS = 64;                            // symbols kept: the longest interleave
     private static final int WINDOW = 17, HALF = WINDOW / 2;       // characters averaged; the middle one is given out
     /** The symbol shape as a sum of cosines, 0 in the middle; it lasts 4 periods of the carriers' spacing. */
-    private static final double[] SHAPE = {0.497565, 0.416434, 0.210799, 0.045966, 0.034483, 0.043677, 0.010955, -0.004581, -0.005125, -0.001095, 0.000101, -0.000407};
+    private static final double[] SHAPE = {0.2487825, 0.416434, 0.210799, 0.045966, 0.034483, 0.043677, 0.010955, -0.004581, -0.005125, -0.001095, 0.000101, -0.000407};
 
-    // Figure of a place where nothing is: 2.6, and 2.9 for the best of all places (3.2 at most in an hour); without noise a signal reaches 8
+    // Figure of a place where nothing is: 2.6, and 2.9 for the best of all places (at most 3.1 in 2000 s); without noise a signal reaches 8
     private static final float NOISE = 2.6f;
     private static final float OPEN = NOISE + 0.7f, CLOSE = NOISE + 0.5f;
     private static final float HALF_OPEN = NOISE + 0.25f;          // the characters before and those after, each alone
@@ -44,7 +44,6 @@ public final class Mt63Decoder extends AudioBaseband {
     private final int[] age = new int[CARRIERS];         // symbols after the first that the bit of a carrier goes out
     private int win, hop;                                // samples of the window and of an eighth of a symbol
     private float[] shape;
-    private float alike;                                 // how much the noise of a symbol resembles that of the one before
     // resampling to 8 kHz
     private double when;
     private final double[] xRe = new double[4], xIm = new double[4];
@@ -57,14 +56,12 @@ public final class Mt63Decoder extends AudioBaseband {
     private final float[] level = new float[BINS];
     private final float[] rotRe = new float[BINS], rotIm = new float[BINS];
     private final float[][] twiceRe = new float[STEPS][OFFSETS], twiceIm = new float[STEPS][OFFSETS];
-    private final float[][] clear = new float[STEPS][OFFSETS];    // share of the signal in the power, 0..1
     private final byte[][][] soft = new byte[STEPS][OFFSETS][ROWS * CARRIERS];
     private final float[][][] fit = new float[STEPS][OFFSETS][WINDOW];
     private final byte[][][] chars = new byte[STEPS][OFFSETS][WINDOW];
     private final float[] walsh = new float[CARRIERS];
     private final float[] comb = new float[OFFSETS];     // power on the carriers' places
     private int found;                                   // the best character of the last [decode]
-    private float height;                                // and how much it has of what it could have
     private long printed;
     private int bestStep, bestOffset;
     private float best;
@@ -95,12 +92,6 @@ public final class Mt63Decoder extends AudioBaseband {
             for (int k = 1; k < SHAPE.length; k++) v += SHAPE[k] * Math.cos(2 * Math.PI * k * (i - win / 2) / win);
             shape[i] = (float) v;
         }
-        double same = 0, all = 0;                        // the windows of neighbouring symbols overlap
-        for (int i = 0; i < win; i++) {
-            all += shape[i] * shape[i];
-            if (i >= hop * STEPS) same += shape[i] * shape[i - hop * STEPS];
-        }
-        alike = (float) (same / all);
         hRe = new float[2 * win];
         hIm = new float[2 * win];
         fRe = new double[2 * win];
@@ -134,7 +125,6 @@ public final class Mt63Decoder extends AudioBaseband {
             java.util.Arrays.fill(turnIm[p], 0);
             java.util.Arrays.fill(twiceRe[p], 0);
             java.util.Arrays.fill(twiceIm[p], 0);
-            java.util.Arrays.fill(clear[p], 0);
             for (byte[] s : soft[p]) java.util.Arrays.fill(s, (byte) 0);
             for (float[] f : fit[p]) java.util.Arrays.fill(f, NOISE);
         }
@@ -188,7 +178,12 @@ public final class Mt63Decoder extends AudioBaseband {
         phases(p);
         symbol(p, (int) (step / STEPS % ROWS), (int) (step / STEPS % WINDOW));
         if (p == STEPS - 1) choose();
-        if (p == bestStep && step - printed >= STEPS / 2) give((int) (step / STEPS % WINDOW));
+        long due = (step - printed + STEPS / 2) / STEPS;
+        if (p == bestStep && due > 0) {
+            // two when the best place moved past its turn in between
+            if (due > 1) give((int) (step / STEPS - 1 + WINDOW) % WINDOW);
+            give((int) (step / STEPS % WINDOW));
+        }
         step++;
     }
 
@@ -221,11 +216,9 @@ public final class Mt63Decoder extends AudioBaseband {
         int early = (p + STEPS / 2) % STEPS;             // every second carrier runs half a symbol ahead of the others
         for (int o = 0; o < OFFSETS; o++) {
             float c2 = 0, s2 = 0;
-            // noise alone seems to turn little from one symbol to the next: without this it reads as "@"
-            float still = alike * (1 - clear[p][o]);
             for (int i = 0; i < CARRIERS; i++) {
                 int q = (i & 1) == 0 ? early : p, b = o + i * FINE;
-                float re = turnRe[q][b] - still, im = turnIm[q][b], m = re * re + im * im;
+                float re = turnRe[q][b], im = turnIm[q][b], m = re * re + im * im;
                 float g = m > 1 ? 1 / m : 1;             // a crash of static counts no more than a symbol
                 c2 += (re * re - im * im) * g;
                 s2 += 2 * re * im * g;
@@ -238,11 +231,10 @@ public final class Mt63Decoder extends AudioBaseband {
             byte[] to = soft[p][o];
             for (int i = 0; i < CARRIERS; i++) {
                 int q = (i & 1) == 0 ? early : p, b = o + i * FINE;
-                to[row * CARRIERS + i] = (byte) Math.max(-127, Math.min(127, (turnRe[q][b] - still) * cs + turnIm[q][b] * sn));
+                to[row * CARRIERS + i] = (byte) Math.max(-127, Math.min(127, turnRe[q][b] * cs + turnIm[q][b] * sn));
             }
             fit[p][o][slot] = decode(to, row);
             chars[p][o][slot] = (byte) found;
-            clear[p][o] += (Math.max(0, Math.min(1, (height - 0.24f) / 0.76f)) - clear[p][o]) / 16;
         }
     }
 
@@ -265,7 +257,6 @@ public final class Mt63Decoder extends AudioBaseband {
         int at = 0;
         for (int i = 1; i < CARRIERS; i++) if (Math.abs(walsh[i]) > Math.abs(walsh[at])) at = i;
         found = walsh[at] > 0 ? at + CARRIERS : at;
-        height = Math.abs(walsh[at]) / (100 * CARRIERS);
         return power > 0 ? (float) (Math.abs(walsh[at]) / Math.sqrt(power)) : NOISE;
     }
 
@@ -281,7 +272,7 @@ public final class Mt63Decoder extends AudioBaseband {
             for (int i = 0; i < CARRIERS; i++) comb[o] += level[o + i * FINE];
         }
         float top = 0;
-        int before = bestOffset;
+        int before = bestOffset, stepBefore = bestStep;
         for (int o = 0; o < OFFSETS; o++) {
             // the comb repeats every FINE places: at the edges it goes on from the other side
             float least = Float.MAX_VALUE, all = 0, uneven = 0;
@@ -296,7 +287,7 @@ public final class Mt63Decoder extends AudioBaseband {
             for (int p = 0; p < STEPS; p++) {
                 float m = 0;
                 for (int i = 0; i < WINDOW; i++) m += odd(chars[p][o][i]) ? NOISE : fit[p][o][i];
-                float score = (m / WINDOW - NOISE) * even;
+                float score = (m / WINDOW - NOISE) * even * (p == stepBefore ? 1.05f : 1);
                 if (score > top) {
                     top = score;
                     best = m / WINDOW;
@@ -330,7 +321,9 @@ public final class Mt63Decoder extends AudioBaseband {
         }
         middle %= WINDOW;
         // the characters on both sides must stand out too, or the station was not there yet or just went off
-        if (open && Math.min(before, after) / HALF > HALF_OPEN && f[middle] > NOISE + 0.25f * (best - NOISE)) character(chars[bestStep][bestOffset][middle]);
+        // where one side is much clearer than the other the station just began or ended, and half a character is noise
+        float least = NOISE + 0.1f * (best - NOISE) + 0.6f * Math.abs(after - before) / HALF;
+        if (open && Math.min(before, after) / HALF > HALF_OPEN && f[middle] > least) character(chars[bestStep][bestOffset][middle]);
     }
 
     private void character(int c) {

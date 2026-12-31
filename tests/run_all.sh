@@ -763,17 +763,18 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
         tt n-18_full "SNR -8 dB in 3 kHz, 1,92 MS/s" "repeat=2" -18 cer=0.03
         tt idle "Umtastung ohne Text" "parts=idle seconds=60" 10 expect=none
       elif [ $t = mt63 ]; then
+        # a character may be wrong where the transmitter begins
         for b in 500 1000 2000; do for i in 0 1; do
-          tt m$b-$i "$b Hz, $([ $i = 1 ] && echo lang || echo kurz)" "bw=$b long=$i" 20 bw=$b long=$i offset=0
+          tt m$b-$i "$b Hz, $([ $i = 1 ] && echo lang || echo kurz)" "bw=$b long=$i" 20 bw=$b long=$i offset=0 cer=0.01
         done; done
-        tt t45 "500 Hz, 45 Hz zu hoch" "bw=500 tune=45" 20 bw=500 offset=45
-        tt t_90 "1000 Hz, 90 Hz zu tief" "tune=-90" 20 offset=-90
-        tt t150 "2000 Hz, 150 Hz zu hoch" "bw=2000 tune=150" 20 bw=2000 offset=150
-        tt utf "Umlaute (UTF-8)" "text=utf8" 20
-        tt latin "Umlaute (Latin-1)" "text=latin1" 20
+        tt t45 "500 Hz, 45 Hz zu hoch" "bw=500 tune=45" 20 bw=500 offset=45 cer=0.01
+        tt t_90 "1000 Hz, 90 Hz zu tief" "tune=-90" 20 offset=-90 cer=0.01
+        tt t150 "2000 Hz, 150 Hz zu hoch" "bw=2000 tune=150" 20 bw=2000 offset=150 cer=0.01
+        tt utf "Umlaute (UTF-8)" "text=utf8" 20 cer=0.01
+        tt latin "Umlaute (Latin-1)" "text=latin1" 20 cer=0.01
         tt drift "wandert um 5 Hz" "drift=5" 5 cer=0.01
-        tt b1 "Takt +0,05 %" "bauderr=0.05" 5
-        tt b_1 "Takt -0,05 %" "bauderr=-0.05" 5
+        tt b1 "Takt +0,05 %" "bauderr=0.05" 5 cer=0.01
+        tt b_1 "Takt -0,05 %" "bauderr=-0.05" 5 cer=0.01
         tt fade "schwindet um bis zu 15 dB" "fade=15" 10 cer=0.01
         tt selective "Lücke von 30 dB wandert durch das Signal" "selective=30" 10 cer=0.01
         tt tone "Träger im Signal, 10 dB stärker" "carrier=10" 10 cer=0.01
