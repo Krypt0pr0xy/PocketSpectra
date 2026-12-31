@@ -6524,12 +6524,12 @@ es Todo el espectro. Toca para enfocar la señal y filtrar en el sintonizador.
 fr Tout le spectre. Touchez pour faire le focus sur le signal et filtrer dans le tuner.
 pt Todo o espectro. Toque para focar o sinal e filtrar no sintonizador.
 zh 整个频谱。点按聚焦到信号并在调谐器中滤波。
-@ Sucht FreeDV 1600, 700C, 700D und 700E. Bis dahin ist der Kanal als SSB zu hören.
-en Searching for FreeDV 1600, 700C, 700D and 700E. Until then the channel plays as SSB.
-es Busca FreeDV 1600, 700C, 700D y 700E. Hasta entonces el canal se oye como SSB.
-fr Recherche de FreeDV 1600, 700C, 700D et 700E. En attendant, le canal s'entend en SSB.
-pt Procura FreeDV 1600, 700C, 700D e 700E. Até lá, o canal ouve-se como SSB.
-zh 正在搜索 FreeDV 1600、700C、700D 和 700E。在此之前，该信道按 SSB 播放。
+@ Sucht FreeDV: RADE V1 und V2, 700C, 700D, 700E und 1600. Bis dahin ist der Kanal als SSB zu hören.
+en Searching for FreeDV: RADE V1 and V2, 700C, 700D, 700E and 1600. Until then the channel plays as SSB.
+es Busca FreeDV: RADE V1 y V2, 700C, 700D, 700E y 1600. Hasta entonces el canal se oye como SSB.
+fr Recherche de FreeDV : RADE V1 et V2, 700C, 700D, 700E et 1600. En attendant, le canal s'entend en SSB.
+pt Procura FreeDV: RADE V1 e V2, 700C, 700D, 700E e 1600. Até lá, o canal ouve-se como SSB.
+zh 正在搜索 FreeDV：RADE V1 和 V2、700C、700D、700E 和 1600。在此之前，该信道按 SSB 播放。
 @ Digitale Sprache wird gespielt.
 en Digital voice is playing.
 es Se reproduce voz digital.

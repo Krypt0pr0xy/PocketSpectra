@@ -14,7 +14,9 @@ extern "C" {
 }
 static int bad = 0;
 static void check(bool ok, const char* what) { printf("   %s   %s\n", ok ? "OK" : "FEHLER", what); if (!ok) bad++; }
-static const char* kName[4] = {"1600", "700C", "700D", "700E"};
+static const char* kName[6] = {"1600", "700C", "700D", "700E", "RADE V1", "RADE V2"};
+static const char* dataDir = "tests/data";
+static constexpr int kModes = 6, kRest = 6;
 static const int kApi[4] = {FREEDV_MODE_1600, FREEDV_MODE_700C, FREEDV_MODE_700D, FREEDV_MODE_700E};
 static int txPos;
 static char nextChar(void*) { static const char t[] = "ON99XX TEST\r"; const char c = t[txPos++ % 12]; return c; }
@@ -34,6 +36,19 @@ static std::vector<short> voice(int n) {
 }
 // complex modem signal at 8 kHz
 static std::vector<std::complex<float>> tx(int m, double sec) {
+    if (m >= FreedvReceiver::RadeV1) {
+        // RADE: recorded from its own transmitter (tests/data, 10 s of the same voice at 16 kHz)
+        char p[300];
+        snprintf(p, sizeof p, "%s/rade_v%d_8k.cs8", dataDir, m - FreedvReceiver::RadeV1 + 1);
+        std::vector<std::complex<float>> o;
+        if (FILE* g = fopen(p, "rb")) {
+            int8_t q[2];
+            while (fread(q, 1, 2, g) == 2) o.push_back({(float)q[0], (float)q[1]});
+            fclose(g);
+        }
+        if (o.empty()) { printf("   FEHLER   %s fehlt\n", p); exit(1); }
+        return o;
+    }
     struct freedv* f = freedv_open(kApi[m]);
     txPos = 0;
     freedv_set_callback_txt(f, nullptr, nextChar, nullptr);
@@ -82,8 +97,22 @@ static std::vector<float> channel(std::vector<std::complex<float>> x, double snr
     }
     return o;
 }
-struct Out { int mode = -1; double share = 0; std::string text; float snr = 0; double firstS = -1; };
-static Out run(const std::vector<float>& a, unsigned mask = 15) {
+struct Out { int mode = -1; double share = 0; std::string text; float snr = 0; double firstS = -1, beat = 0; };
+// the voice sent swells three times a second: how much of that is in the speech received (0.5: all)
+static double beat3(const std::vector<int16_t>& s, int rate) {
+    const size_t k = (size_t)rate / 50;
+    std::complex<double> c = 0;
+    double sum = 0;
+    for (size_t i = 0; (i + 1) * k <= s.size(); i++) {
+        double e = 0;
+        for (size_t j = 0; j < k; j++) e += (double)s[i * k + j] * s[i * k + j];
+        e = std::sqrt(e / (double)k);
+        sum += e;
+        c += e * std::polar(1., -2 * M_PI * 3 * (double)i / 50);
+    }
+    return sum > 0 ? std::abs(c) / sum : 0;
+}
+static Out run(const std::vector<float>& a, unsigned mask = 63) {
     FreedvReceiver r;
     r.start(mask);
     Out o;
@@ -93,7 +122,9 @@ static Out run(const std::vector<float>& a, unsigned mask = 15) {
         auto st = r.state();
         if (st.mode >= 0) { if (o.firstS < 0) o.firstS = (double)i / 48000; o.mode = st.mode; o.snr = st.snrDb; if (!st.text.empty()) o.text = st.text; }
     }
-    o.share = (double)s.size() / 8000 / ((double)a.size() / 48000);
+    const int rate = r.wide() ? 16000 : 8000;
+    o.beat = beat3(s, rate);
+    o.share = (double)s.size() / rate / ((double)a.size() / 48000);
     return o;
 }
 // the whole way: IQ of the stick at 240 kS/s -> AnalogRx in USB -> FreeDV -> speech at the output
@@ -124,17 +155,18 @@ static void receiver(int m) {
     a.setOffset(off);
     a.setSquelch(-200);
     FreedvReceiver r;
-    r.start(15);
+    r.start(63);
     std::vector<int16_t> s;
     int seen = -1;
     size_t speech = 0;
     a.setSsbVoice([&](const float* y, size_t k) {
         r.feed(y, k, s);
         size_t i = 0;
-        for (; s.size() - i >= 160; i += 160) {
-            float f[160];
-            for (int j = 0; j < 160; j++) f[j] = s[i + (size_t)j];
-            a.voicePcm(1, f);
+        const size_t fr = r.wide() ? 320 : 160;
+        for (; s.size() - i >= fr; i += fr) {
+            float f[320];
+            for (size_t j = 0; j < fr; j++) f[j] = s[i + j];
+            if (r.wide()) a.voicePcm16(f); else a.voicePcm(1, f);
             speech += 160;
         }
         s.erase(s.begin(), s.begin() + (long)i);
@@ -147,25 +179,26 @@ static void receiver(int m) {
     snprintf(b, sizeof b, "%s durch AnalogRx (USB, 240 kS/s): erkannt %s, %.1f s Sprache, %ld Luecken, danach frei %s", kName[m], seen < 0 ? "-" : kName[seen], (double)speech / 8000, a.voiceUnderruns(), r.state().mode < 0 ? "ja" : "nein");
     check(seen == m && speech > 8000 * 5 && a.voiceUnderruns() == 0 && r.state().mode < 0, b);
 }
-// [0-3]: that mode only, [4]: the rest; without: all
+// [0-5]: that mode only, [6]: the rest; without: all. Then the folder of the RADE signals
 int main(int argc, char** argv) {
     const int part = argc > 1 ? atoi(argv[1]) : -1;
+    if (argc > 2) dataDir = argv[2];
     char b[200];
-    for (int m = 0; m < 4; m++) {
+    for (int m = 0; m < kModes; m++) {
         if (part >= 0 && part != m) continue;
         receiver(m);
         const auto x = tx(m, 12);
-        for (double off : {0., 40., -40.}) {
+        for (double off : m == FreedvReceiver::RadeV2 ? std::vector<double>{0., 25., -25.} : std::vector<double>{0., 40., -40.}) {
             Out o = run(channel(x, 15, off, false, 1));
-            snprintf(b, sizeof b, "%s, 15 dB, %+.0f Hz: erkannt %s nach %.1f s, Sprache %.0f %%, SNR %.0f, Text \"%s\"", kName[m], off, o.mode < 0 ? "-" : kName[o.mode], o.firstS, 100 * o.share, o.snr, o.text.c_str());
-            check(o.mode == m && o.share > 0.75, b);
+            snprintf(b, sizeof b, "%s, 15 dB, %+.0f Hz: erkannt %s nach %.1f s, Sprache %.0f %%, SNR %.0f, Text \"%s\", Sprachtakt %.2f", kName[m], off, o.mode < 0 ? "-" : kName[o.mode], o.firstS, 100 * o.share, o.snr, o.text.c_str(), o.beat);
+            check(o.mode == m && o.share > 0.75 && o.beat > 0.2, b);
         }
-        for (double snr : {8., 4., 2., 0., -2.}) {
+        for (double snr : {8., 4., 2., 0., -2., -4.}) {
             Out o = run(channel(x, snr, 10, false, 2)), q = run(channel(x, snr, 10, true, 3));
             printf("        %s, %+.0f dB: %s %.0f %%; mit Schwund: %s %.0f %%\n", kName[m], snr, o.mode < 0 ? "-" : kName[o.mode], 100 * o.share, q.mode < 0 ? "-" : kName[q.mode], 100 * q.share);
         }
     }
-    if (part >= 0 && part != 4) return bad != 0;
+    if (part >= 0 && part != kRest) return bad != 0;
     {
         auto a = channel(tx(FreedvReceiver::M700D, 8), 15, 10, false, 4);
         for (float g : {1e-5f, 8.f}) {
@@ -177,7 +210,7 @@ int main(int argc, char** argv) {
         }
         // another station right after: the old mode is let go at once, the new one is found
         FreedvReceiver r;
-        r.start(15);
+        r.start(63);
         std::vector<int16_t> s;
         r.feed(a.data(), 48000 * 4, s);
         const bool had = r.state().mode == FreedvReceiver::M700D;
@@ -187,7 +220,7 @@ int main(int argc, char** argv) {
         r.feed(c.data(), c.size(), s);
         check(had && gone && r.state().mode == FreedvReceiver::M1600, "Frequenzwechsel: 700D sofort los, dann 1600 erkannt");
         FreedvReceiver q;
-        q.start(15);
+        q.start(63);
         std::vector<float> z(48000 * 20);
         std::mt19937 g(9);
         std::normal_distribution<float> N(0, 0.1f);
@@ -195,7 +228,7 @@ int main(int argc, char** argv) {
         const auto t0 = std::chrono::steady_clock::now();
         q.feed(z.data(), z.size(), s);
         const double t = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        printf("        alle vier suchen: %.1f %% eines Kerns\n", 100 * t / 20);
+        printf("        alle suchen: %.1f %% eines Kerns\n", 100 * t / 20);
     }
     int wrong = 0;
     for (unsigned s = 0; s < 4; s++) {
@@ -205,6 +238,15 @@ int main(int argc, char** argv) {
         if (o.mode >= 0) printf("        Rauschen %u: %s nach %.1f s, %.1f %%\n", s, kName[o.mode], o.firstS, 100 * o.share);
     }
     check(wrong == 0, "2 Minuten Rauschen: keine Betriebsart");
+    // ordinary SSB speech is none of them
+    {
+        auto v = voice(8000 * 40);
+        std::vector<std::complex<float>> z(v.size());
+        for (size_t i = 0; i < v.size(); i++) z[i] = (float)v[i];
+        Out o = run(channel(z, 20, 0, false, 20));
+        snprintf(b, sizeof b, "40 s Sprache in SSB: keine Betriebsart (%s)", o.mode < 0 ? "-" : kName[o.mode]);
+        check(o.mode < 0, b);
+    }
     std::vector<float> nan(48000, NAN);
     run(nan);
     check(true, "NaN-Eingang");

@@ -175,6 +175,8 @@ class ControlsPresentTest {
     @Test fun freedvFeatures() {
         start(Function.RADIO, Demod.USB, 0, bandwidth = 2_700)
         see("D-17", "FreeDV")
+        set(Radio, "_freedv", app.pocketspectra.sdr.FreedvState(on = true, mode = "RADE V1", snrDb = 3))
+        see("D-18", "RADE V1", substring = true)
         done()
     }
 

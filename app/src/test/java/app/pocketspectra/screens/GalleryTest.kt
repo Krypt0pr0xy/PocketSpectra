@@ -749,6 +749,15 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         Radio.prefs.lastTab = 0
         shot("g12y_radio_freedv") { app.pocketspectra.App() }
     }
+    // LSB with RADE, which sends no text
+    @Test fun radioRade() {
+        demo(Function.RADIO)
+        setFlow(Radio, "_analog", AnalogState(7_177_000, Demod.LSB, 2_700, 100, -100f))
+        setFlow(Radio, "_signal", SignalState(-84f))
+        setFlow(Radio, "_freedv", app.pocketspectra.sdr.FreedvState(on = true, mode = "RADE V1", snrDb = 3))
+        Radio.prefs.lastTab = 0
+        shot("g12z_radio_rade") { app.pocketspectra.App() }
+    }
     // CW with the Morse decoder writing
     @Test fun radioCw() {
         demo(Function.RADIO)

@@ -151,7 +151,7 @@ data class FreedvState(val on: Boolean = false, val mode: String? = null, val sn
     }
 
     companion object {
-        val MODES = listOf("1600", "700C", "700D", "700E")
+        val MODES = listOf("1600", "700C", "700D", "700E", "RADE V1", "RADE V2")
     }
 }
 

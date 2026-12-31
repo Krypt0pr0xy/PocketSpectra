@@ -37,7 +37,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **Auto-Feinabstimmung (AFC)** und Einrasten beim Tippen.
 - **Rauschunterdrückung** in drei Stufen (Leicht, Mittel, Stark).
 - **Morse-Decoder** bei CW: schreibt den Text mit und zeigt das Tempo (WPM).
-- **FreeDV** bei USB/LSB: digitale Sprache der Funkamateure auf Kurzwelle (1600, 700C, 700D, 700E), von selbst erkannt, mit SNR und dem Text der Station; sonst bleibt der SSB-Ton.
+- **FreeDV** bei USB/LSB: digitale Sprache der Funkamateure auf Kurzwelle (RADE V1 und V2, 700C, 700D, 700E, 1600), von selbst erkannt, mit SNR und dem Text der Station; sonst bleibt der SSB-Ton.
 - **CB-Funk** in NFM mit 10 kHz Bandbreite (Kanalraster) und auf ±2 kHz Hub abgestimmter Lautstärke, so laut wie andere FM-Kanäle.
 - **Tonsignale** bei NFM: DTMF, Fünftonfolgen (ZVEI1/2/3, DZVEI, PZVEI, CCIR, EEA, EIA) und Doppeltöne (TR-BOS), einzeln oder mehrere zugleich; Liste mit Zeit, Frequenz, Norm und Folge (der Wiederholton als die Ziffer davor), auch beim Scannen; auf Wunsch bleibt der Ton stumm bis zur eigenen Adresse oder zum DTMF-Code (Selektivruf-Sperre).
 - **Aufnahme** als WAV.

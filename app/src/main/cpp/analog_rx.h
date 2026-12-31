@@ -146,6 +146,7 @@ public:
     // Decoded digital speech (160 samples at 8 kHz) of time slot [slot] for the output; the
     // slot that talks first is played until it has been quiet for 0.5 s.
     void voicePcm(int slot, const float* pcm8k);
+    void voicePcm16(const float* pcm16k) { voiceOut_.pushWide(pcm16k); }  // 320 samples, from setSsbVoice()'s f
     long voiceUnderruns() const { return voiceOut_.underruns(); }
     // DMR decoder on the NFM discriminator; voice frames go to dmr's voice sink.
     void setDmrDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !dmrOn_.load()) dmr.reset(); dmrOn_.store(on); }

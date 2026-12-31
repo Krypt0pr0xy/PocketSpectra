@@ -25,7 +25,7 @@ Was jede Funktion kann, kurz. Details und Testbezug: [FUNKTIONSLISTE.md](FUNKTIO
 | AFC | Rastet auf den Träger ein, schlägt ppm vor. | Schalter; Tippen ins Spektrum rastet ein. | – |
 | UKW | Automatische Bandbreite, Stereo mit weicher Überblendung, RDS (Name, Radiotext, PTY, TP/TA, AF, Zeit). | WFM wählen. | – |
 | Morse | Schreibt CW mit, zeigt WPM. | CW wählen. | Folgt Ton ±100 Hz; schreibt ohne klaren Ton nichts. |
-| FreeDV | Digitale Sprache in USB/LSB: 1600, 700C, 700D, 700E; Betriebsart, SNR, Text. | USB oder LSB wählen, Schalter FreeDV. | Ohne FreeDV-Signal bleibt der SSB-Ton. |
+| FreeDV | Digitale Sprache in USB/LSB: RADE V1/V2, 700C, 700D, 700E, 1600; Betriebsart, SNR, Text. | USB oder LSB wählen, Schalter FreeDV. | Ohne FreeDV-Signal bleibt der SSB-Ton. |
 | Speicher | Kanäle mit Gruppen, Scan-Haken, Export/Import. | Stern; „Alle verwalten“. | – |
 | Scanner | Sucht Signale in Spektrum, Speicher, Band oder Bereich. | Schwelle Auto oder von Hand; Stopp, Weiter, Halten, Sperren; Treffer speichern. | Störträger werden nach 4 s verlassen, beim zweiten Mal gesperrt. |
 | Aufnahme | Ton als WAV, Rohsignal als .cu8. | „● REC“. | Rohsignal ca. 230 MB/min. |

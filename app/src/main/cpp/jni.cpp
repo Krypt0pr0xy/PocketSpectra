@@ -548,17 +548,20 @@ JNIEXPORT void JNICALL FN(setFreedvDecoder)(JNIEnv*, jobject, jboolean on) {
     E().analog.setSsbVoice([speech = std::vector<int16_t>(), pos = (size_t)0](const float* x, size_t n) mutable {
         if (freedvRetuned.exchange(false)) { freedvRx.retuned(); speech.clear(); pos = 0; }
         freedvRx.feed(x, n, speech);
-        for (; speech.size() - pos >= 160; pos += 160) {
-            float pcm[160];
-            for (int i = 0; i < 160; i++) pcm[i] = speech[pos + i];
-            E().analog.voicePcm(1, pcm);
+        // 20 ms at a time: 8 kHz, of RADE 16 kHz
+        const size_t frame = freedvRx.wide() ? 320 : 160;
+        for (; speech.size() - pos >= frame; pos += frame) {
+            float pcm[320];
+            for (size_t i = 0; i < frame; i++) pcm[i] = speech[pos + i];
+            if (frame == 320) E().analog.voicePcm16(pcm); else E().analog.voicePcm(1, pcm);
         }
         speech.erase(speech.begin(), speech.begin() + (long)pos);
         pos = 0;
+        if (freedvRx.state().mode < 0) speech.clear();
         return freedvRx.state().mode >= 0;
     });
 }
-// "mode|SNR in dB|text of the station", mode: 0 1600, 1 700C, 2 700D, 3 700E; empty while none is held
+// "mode|SNR in dB|text of the station", mode: 0 1600, 1 700C, 2 700D, 3 700E, 4 RADE V1, 5 RADE V2; empty while none is held
 JNIEXPORT jstring JNICALL FN(freedvState)(JNIEnv* env, jobject) {
     const FreedvReceiver::State s = freedvRx.state();
     if (s.mode < 0) return javaString(env, "");

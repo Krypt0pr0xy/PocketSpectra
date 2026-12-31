@@ -152,6 +152,17 @@ target_compile_definitions(codec2 PUBLIC CODEC2_MODE_EN_DEFAULT=0 CODEC2_MODE_32
 target_compile_options(codec2 PRIVATE -w -ffunction-sections -fdata-sections)
 target_link_libraries(codec2 m)
 
+# ---------------------------------------------------------------- RADE receiver (FreeDV, BSD)
+# RADE's receivers and, from Opus, the FARGAN vocoder and the neural network code
+# (scripts/rade_sources.py). config.h stands for the one of Opus's build.
+set(RADE ${TP}/rade)
+file(GLOB RADE_SRC ${RADE}/src/*.c ${RADE}/opus/dnn/*.c)
+add_library(rade STATIC ${RADE_SRC})
+target_include_directories(rade PUBLIC ${RADE} ${RADE}/opus/include ${RADE}/opus/dnn ${RADE}/opus/celt ${RADE}/opus/silk ${RADE}/opus ${RADE}/src)
+target_compile_definitions(rade PRIVATE HAVE_CONFIG_H)
+target_compile_options(rade PRIVATE -w -O3 -ffunction-sections -fdata-sections)
+target_link_libraries(rade m)
+
 add_library(pocketspectra SHARED
     engine.cpp
     sdr_device.cpp

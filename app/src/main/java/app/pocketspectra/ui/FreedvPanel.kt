@@ -47,7 +47,7 @@ fun FreedvPanel(modifier: Modifier = Modifier, overlay: Boolean = false) {
             }
             if (f.on) {
                 if (f.mode == null) {
-                    Text(tr("Sucht FreeDV 1600, 700C, 700D und 700E. Bis dahin ist der Kanal als SSB zu hören."), color = TextDim, fontSize = Type.Caption)
+                    Text(tr("Sucht FreeDV: RADE V1 und V2, 700C, 700D, 700E und 1600. Bis dahin ist der Kanal als SSB zu hören."), color = TextDim, fontSize = Type.Caption)
                 } else if (f.text.isNotEmpty()) {
                     Text(f.text, fontFamily = FontFamily.Monospace, fontSize = Type.Body)
                 } else {
