@@ -9438,5 +9438,197 @@
 [
 "Ablage des Bildträgers",
 "ui/TvScreen.kt:146"
+],
+[
+"Digitales Amateurfunk-Fernsehen über DVB-S und DVB-S2: der Breitbandtransponder von QO-100 und Relais auf 23 und 13 cm. Norm, Modulation und Coderate erkennt die App selbst.",
+"ui/DvbsScreen.kt:69"
+],
+[
+"Symbolrate",
+"ui/DvbsScreen.kt:77"
+],
+[
+"andere …",
+"ui/DvbsScreen.kt:77"
+],
+[
+"LNB-Oszillator",
+"ui/DvbsScreen.kt:81"
+],
+[
+"Suchbereich",
+"ui/DvbsScreen.kt:84"
+],
+[
+"Der Stick müsste auf {0} empfangen, das kann er nicht. Stimmt der LNB-Oszillator?",
+"ui/DvbsScreen.kt:88"
+],
+[
+"Der Stick empfängt auf {0}.",
+"ui/DvbsScreen.kt:89"
+],
+[
+"Ohne LNB: Der Stick empfängt genau diese Frequenz.",
+"ui/DvbsScreen.kt:90"
+],
+[
+"Das Signal trägt andere Daten, kein Fernsehen.",
+"ui/DvbsScreen.kt:101"
+],
+[
+"ohne",
+"ui/DvbsScreen.kt:124"
+],
+[
+"Suche ein Signal …",
+"ui/DvbsScreen.kt:127"
+],
+[
+"Signal mit {0}, noch nicht erkannt",
+"ui/DvbsScreen.kt:128"
+],
+[
+"Reserve",
+"ui/DvbsScreen.kt:141"
+],
+[
+"kurz",
+"ui/DvbsScreen.kt:142"
+],
+[
+"mit Piloten",
+"ui/DvbsScreen.kt:142"
+],
+[
+"Bitfehler vor der Korrektur",
+"ui/DvbsScreen.kt:144"
+],
+[
+"Fehlerhafte Blöcke",
+"ui/DvbsScreen.kt:145"
+],
+[
+"Datenrate",
+"ui/DvbsScreen.kt:146"
+],
+[
+"Das Handy ist für diese Symbolrate zu langsam: Teile des Signals gehen verloren.",
+"ui/DvbsScreen.kt:152"
+],
+[
+"Konstellation",
+"ui/DvbsScreen.kt:163"
+],
+[
+"Verschlüsselt: Dieses Programm lässt sich nicht zeigen.",
+"ui/TsPlayerView.kt:73"
+],
+[
+"Nur Ton",
+"ui/TsPlayerView.kt:74"
+],
+[
+"Für {0} gibt es keinen Decoder.",
+"ui/TsPlayerView.kt:75"
+],
+[
+"{0}: Die Linux-Ausgabe zeigt hier kein Bild.",
+"ui/TsPlayerView.kt:76"
+],
+[
+"Das Handy kann dieses Bild nicht dekodieren ({0}).",
+"ui/TsPlayerView.kt:77"
+],
+[
+"Kein Programm im Datenstrom",
+"ui/TsPlayerView.kt:104"
+],
+[
+"Programm",
+"ui/TsPlayerView.kt:105"
+],
+[
+"Anbieter",
+"ui/TsPlayerView.kt:106"
+],
+[
+"Bild",
+"ui/TsPlayerView.kt:108"
+],
+[
+"keins",
+"ui/TsPlayerView.kt:108"
+],
+[
+"ohne Decoder",
+"ui/TsPlayerView.kt:109"
+],
+[
+"Lücken",
+"ui/TsPlayerView.kt:111"
+],
+[
+"Programm {0}",
+"ui/TsPlayerView.kt:118"
+],
+[
+"Digitales Antennenfernsehen über DVB-T: Fernsehsender, wo es sie noch gibt, und schmale Aussendungen von Funkamateuren. Modulation, Coderate und Schutzabstand erkennt die App selbst.",
+"ui/DvbtScreen.kt:47"
+],
+[
+"Kanalbreite",
+"ui/DvbtScreen.kt:54"
+],
+[
+"UHF-Kanal",
+"ui/DvbtScreen.kt:55"
+],
+[
+"Programmstrom",
+"ui/DvbtScreen.kt:56"
+],
+[
+"zweiter, empfindlicher",
+"ui/DvbtScreen.kt:56"
+],
+[
+"erster, robuster",
+"ui/DvbtScreen.kt:56"
+],
+[
+"Frequenz: Mitte des Kanals.",
+"ui/DvbtScreen.kt:58"
+],
+[
+"Kanäle über 2 MHz Breite und Frequenzen über 1766 MHz brauchen einen HackRF One oder rad1o.",
+"ui/DvbtScreen.kt:58"
+],
+[
+"DVB-T-Signal gefunden, Kennung noch nicht gelesen",
+"ui/DvbtScreen.kt:74"
+],
+[
+"zu schwach oder gestört",
+"ui/DvbtScreen.kt:75"
+],
+[
+"Schutzabstand",
+"ui/DvbtScreen.kt:86"
+],
+[
+"Echos bis",
+"ui/DvbtScreen.kt:87"
+],
+[
+"Fehlerhafte Pakete",
+"ui/DvbtScreen.kt:88"
+],
+[
+"Sender-Kennung",
+"ui/DvbtScreen.kt:90"
+],
+[
+"Das Handy ist für diesen Kanal zu langsam: Teile des Signals gehen verloren.",
+"ui/DvbtScreen.kt:92"
 ]
 ]

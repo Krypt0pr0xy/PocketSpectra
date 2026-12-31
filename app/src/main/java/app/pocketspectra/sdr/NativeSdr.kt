@@ -30,6 +30,10 @@ object NativeSdr {
     const val MODE_LORA = 11
     /** analogue television: 16 MS/s with a HackRF, 2.4 MS/s (AM only) with an RTL stick */
     const val MODE_TV = 12
+    /** DVB-S/S2 television: input rate by symbol rate (DvbsSettings.inputRate) */
+    const val MODE_DVBS = 13
+    /** DVB-T television: input rate by channel width (DvbtSettings.inputRate) */
+    const val MODE_DVBT = 14
 
     const val SPECTRUM_BINS = 1024
     /** bins of the searches' spectrum ([searchSpectrumRead]) */
@@ -175,6 +179,29 @@ object NativeSdr {
     external fun tvStatus(): IntArray
     /** The last picture into [px] (720 x 576 ARGB) if newer than [seq]: number * 1000 + height, else 0. */
     external fun tvPicture(px: IntArray, seq: Long): Long
+    /** DVB-S/S2 (MODE_DVBS): input rate, symbol rate (0: automatic), the signal's place from the stick's centre, how far around it to look. A running receiver starts anew. */
+    external fun dvbsConfig(rate: Int, symbolRate: Int, offsetHz: Int, rangeHz: Int)
+    /** State of the DVB-S/S2 receiver, fields separated by 0x1F (dvbs_rx.h, DvbsStats). */
+    external fun dvbsPoll(): ByteArray
+    /** Some symbols after the carrier recovery: x, y, x, y … */
+    external fun dvbsPoints(): FloatArray
+    /** DVB-T (MODE_DVBT): input rate, channel width, the channel's middle from the stick's centre, the second stream of a hierarchical signal. A running receiver starts anew. */
+    external fun dvbtConfig(rate: Int, widthHz: Int, offsetHz: Int, low: Boolean)
+    /** State of the DVB-T receiver, fields separated by 0x1F (dvbt_rx.h, DvbtStats). */
+    external fun dvbtPoll(): ByteArray
+    /** State of the transport stream player (ts_player.h, TsInfo), UTF-8. */
+    external fun tsPoll(): ByteArray
+    /** Programme to play, 0: the first one with a picture. */
+    external fun tsSelect(service: Int)
+    /**
+     * The next H.264 or H.265 access unit into the direct buffer; [info]: stream type, time stamp in
+     * 90 kHz, 1 with parameter sets (2: first after a gap), width, height. Its size, 0: none, -size: too large.
+     */
+    external fun tsVideoUnit(buf: java.nio.ByteBuffer, info: LongArray): Int
+    /** System.nanoTime() of the time stamp 0. */
+    external fun tsClock(): Long
+    /** The MPEG-1/2 picture due now (ARGB), null: no new one; [info]: width, height, pixel aspect w, h. */
+    external fun tsPicture(info: IntArray): IntArray?
     /** What the LoRa receiver (MODE_LORA) listens to: "hz,bandwidth,SF;…". */
     external fun loraConfig(settings: String)
     /** LoRa counts and the packets since the last call, records separated by 0x1E, fields by 0x1F (see lora.h). */

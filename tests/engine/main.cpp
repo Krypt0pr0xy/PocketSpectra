@@ -784,6 +784,17 @@ static void hackRfTest(Engine& e) {
           "HackRF television: %.0f S/s, filter %u Hz, %.0f MHz", fakehrf::rate.load(), fakehrf::filterHz.load(), (double)fakehrf::freq / 1e6);
     const int msTv = e.msSinceData();
     CHECK(msTv >= 0 && msTv < 300 && !e.tv.video.status().fields, "television: samples arrive (%d ms), no picture from noise", msTv);
+    // digital television: the input rate asked for, no signal from noise; the player runs and stops with it
+    for (int rate : {2400000, 10000000}) {
+        e.setDvbs(rate, rate > 6000000 ? 5000000 : 333000, 0, 100000);
+        e.setMode(Mode::Dvbs);
+        e.setHwFrequency(741500000);
+        std::this_thread::sleep_for(milliseconds(500));
+        CHECK(e.sampleRate() == rate && fakehrf::rate == (rate < 6000000 ? 2.0 * rate : rate) && e.msSinceData() < 300 && e.dvbs.status().phase == 0 && e.dvbs.status().dropped == 0,
+              "HackRF DVB-S: %d S/s (device %.0f), searching", (int)e.sampleRate(), fakehrf::rate.load());
+    }
+    e.setTv(true);
+    e.setMode(Mode::Tv);
     e.setTv(false);
     CHECK(!e.tv.fm() && e.mode() == Mode::Tv, "television: AM");
     e.setMode(Mode::Idle);

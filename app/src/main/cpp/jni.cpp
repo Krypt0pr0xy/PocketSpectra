@@ -508,6 +508,56 @@ JNIEXPORT jlong JNICALL FN(tvPicture)(JNIEnv* env, jobject, jintArray px, jlong 
     env->SetIntArrayRegion(px, 0, (jsize)buf.size(), reinterpret_cast<const jint*>(buf.data()));
     return (jlong)s * 1000 + h;
 }
+// DVB-S/S2 (engine mode Dvbs): input rate, symbol rate (0: automatic), the signal's place from the
+// stick's centre, how far around it to look
+JNIEXPORT void JNICALL FN(dvbsConfig)(JNIEnv*, jobject, jint rate, jint symbolRate, jint offsetHz, jint rangeHz) { E().setDvbs(rate, symbolRate, offsetHz, rangeHz); }
+static jbyteArray bytesOf(JNIEnv* env, const std::string& r) {
+    jbyteArray out = env->NewByteArray((jsize)r.size());
+    if (out) env->SetByteArrayRegion(out, 0, (jsize)r.size(), reinterpret_cast<const jbyte*>(r.data()));
+    return out;
+}
+// its state, fields separated by 0x1F (DvbsRx::state)
+JNIEXPORT jbyteArray JNICALL FN(dvbsPoll)(JNIEnv* env, jobject) { return bytesOf(env, E().dvbs.state()); }
+// some symbols after the carrier recovery: x, y, x, y ...
+JNIEXPORT jfloatArray JNICALL FN(dvbsPoints)(JNIEnv* env, jobject) {
+    const std::vector<cf> p = E().dvbs.points();
+    jfloatArray out = env->NewFloatArray((jsize)(2 * p.size()));
+    if (out) env->SetFloatArrayRegion(out, 0, (jsize)(2 * p.size()), reinterpret_cast<const jfloat*>(p.data()));
+    return out;
+}
+// DVB-T (engine mode Dvbt): input rate, channel width, the channel's middle from the stick's centre,
+// the second stream of a hierarchical signal
+JNIEXPORT void JNICALL FN(dvbtConfig)(JNIEnv*, jobject, jint rate, jint widthHz, jint offsetHz, jboolean low) { E().setDvbt(rate, widthHz, offsetHz, low); }
+JNIEXPORT jbyteArray JNICALL FN(dvbtPoll)(JNIEnv* env, jobject) { return bytesOf(env, E().dvbt.state()); }
+// The transport stream player (ts_player.h), for every receiver that feeds it
+JNIEXPORT jbyteArray JNICALL FN(tsPoll)(JNIEnv* env, jobject) { return bytesOf(env, E().ts.state()); }
+JNIEXPORT void JNICALL FN(tsSelect)(JNIEnv*, jobject, jint service) { E().ts.select(service); }
+// The next access unit of H.264 or H.265 into the direct buffer; info: [stream type, time stamp in
+// 90 kHz (tsClock() says when that is), 1 parameter sets in it (2: first after a gap), width, height]. Returns its size, 0: none, -size: too large.
+JNIEXPORT jint JNICALL FN(tsVideoUnit)(JNIEnv* env, jobject, jobject buf, jlongArray info) {
+    uint8_t* p = static_cast<uint8_t*>(env->GetDirectBufferAddress(buf));
+    if (!p) return 0;
+    TsPlayer::Unit u;
+    const long n = E().ts.videoUnit(p, (size_t)env->GetDirectBufferCapacity(buf), &u);
+    if (n > 0) {
+        const jlong v[5] = {u.codec, u.pts, u.key, u.size.w, u.size.h};
+        env->SetLongArrayRegion(info, 0, 5, v);
+    }
+    return (jint)n;
+}
+// Monotonic time in ns of the time stamp 0
+JNIEXPORT jlong JNICALL FN(tsClock)(JNIEnv*, jobject) { return E().ts.showAt(0); }
+// The MPEG-1/2 picture due now as ARGB, null: no new one; info: [width, height, pixel aspect w, h]
+JNIEXPORT jintArray JNICALL FN(tsPicture)(JNIEnv* env, jobject, jintArray info) {
+    static thread_local std::vector<uint32_t> buf;
+    Mpeg2Video::Size s;
+    if (!E().ts.picture(buf, &s)) return nullptr;
+    const jint v[4] = {s.w, s.h, s.parW, s.parH};
+    env->SetIntArrayRegion(info, 0, 4, v);
+    jintArray out = env->NewIntArray((jsize)buf.size());
+    if (out) env->SetIntArrayRegion(out, 0, (jsize)buf.size(), reinterpret_cast<const jint*>(buf.data()));
+    return out;
+}
 // LoRa receiver (engine mode Lora): what to receive, "hz,bw,sf;hz,bw,sf"
 JNIEXPORT void JNICALL FN(loraConfig)(JNIEnv* env, jobject, jstring s) {
     const char* c = env->GetStringUTFChars(s, nullptr);

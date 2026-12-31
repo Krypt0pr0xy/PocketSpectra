@@ -76,6 +76,16 @@ interface EngineApi {
     fun iridiumPoll(): ByteArray
     fun tvConfig(fm: Boolean, deemphasis: Boolean)
     fun tvStatus(): IntArray
+    fun dvbsConfig(rate: Int, symbolRate: Int, offsetHz: Int, rangeHz: Int)
+    fun dvbsPoll(): ByteArray
+    fun dvbsPoints(): FloatArray
+    fun dvbtConfig(rate: Int, widthHz: Int, offsetHz: Int, low: Boolean)
+    fun dvbtPoll(): ByteArray
+    fun tsPoll(): ByteArray
+    fun tsSelect(service: Int)
+    fun tsVideoUnit(buf: java.nio.ByteBuffer, info: LongArray): Int
+    fun tsClock(): Long
+    fun tsPicture(info: IntArray): IntArray?
     fun tvPicture(px: IntArray, seq: Long): Long
     fun loraPoll(): ByteArray
     fun loraConfig(settings: String)
@@ -228,6 +238,16 @@ object Engine : EngineApi {
     override fun iridiumPoll(): ByteArray = impl.iridiumPoll()
     override fun tvConfig(fm: Boolean, deemphasis: Boolean) = impl.tvConfig(fm, deemphasis)
     override fun tvStatus(): IntArray = impl.tvStatus()
+    override fun dvbsConfig(rate: Int, symbolRate: Int, offsetHz: Int, rangeHz: Int) = impl.dvbsConfig(rate, symbolRate, offsetHz, rangeHz)
+    override fun dvbsPoll(): ByteArray = impl.dvbsPoll()
+    override fun dvbsPoints(): FloatArray = impl.dvbsPoints()
+    override fun dvbtConfig(rate: Int, widthHz: Int, offsetHz: Int, low: Boolean) = impl.dvbtConfig(rate, widthHz, offsetHz, low)
+    override fun dvbtPoll(): ByteArray = impl.dvbtPoll()
+    override fun tsPoll(): ByteArray = impl.tsPoll()
+    override fun tsSelect(service: Int) = impl.tsSelect(service)
+    override fun tsVideoUnit(buf: java.nio.ByteBuffer, info: LongArray): Int = impl.tsVideoUnit(buf, info)
+    override fun tsClock(): Long = impl.tsClock()
+    override fun tsPicture(info: IntArray): IntArray? = impl.tsPicture(info)
     override fun tvPicture(px: IntArray, seq: Long): Long = impl.tvPicture(px, seq)
     override fun loraPoll(): ByteArray = impl.loraPoll()
     override fun loraConfig(settings: String) = impl.loraConfig(settings)
@@ -362,6 +382,16 @@ object Engine : EngineApi {
         override fun iridiumPoll(): ByteArray = NativeSdr.iridiumPoll()
         override fun tvConfig(fm: Boolean, deemphasis: Boolean) = NativeSdr.tvConfig(fm, deemphasis)
         override fun tvStatus(): IntArray = NativeSdr.tvStatus()
+        override fun dvbsConfig(rate: Int, symbolRate: Int, offsetHz: Int, rangeHz: Int) = NativeSdr.dvbsConfig(rate, symbolRate, offsetHz, rangeHz)
+        override fun dvbsPoll(): ByteArray = NativeSdr.dvbsPoll()
+        override fun dvbsPoints(): FloatArray = NativeSdr.dvbsPoints()
+        override fun dvbtConfig(rate: Int, widthHz: Int, offsetHz: Int, low: Boolean) = NativeSdr.dvbtConfig(rate, widthHz, offsetHz, low)
+        override fun dvbtPoll(): ByteArray = NativeSdr.dvbtPoll()
+        override fun tsPoll(): ByteArray = NativeSdr.tsPoll()
+        override fun tsSelect(service: Int) = NativeSdr.tsSelect(service)
+        override fun tsVideoUnit(buf: java.nio.ByteBuffer, info: LongArray): Int = NativeSdr.tsVideoUnit(buf, info)
+        override fun tsClock(): Long = NativeSdr.tsClock()
+        override fun tsPicture(info: IntArray): IntArray? = NativeSdr.tsPicture(info)
         override fun tvPicture(px: IntArray, seq: Long): Long = NativeSdr.tvPicture(px, seq)
         override fun loraPoll(): ByteArray = NativeSdr.loraPoll()
         override fun loraConfig(settings: String) = NativeSdr.loraConfig(settings)

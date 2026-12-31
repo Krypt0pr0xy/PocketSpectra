@@ -521,9 +521,42 @@ const Puncture& puncture(int rate) {
 
 void Viterbi::reset() {
     memset(m_, 0, sizeof m_);
-    dec_.assign(kBlock + kTrace, 0);
+    dec_.assign((size_t)(kBlock + kTrace) * 64, 0);
     fill_ = 0;
 }
+
+namespace {
+typedef uint8_t u8x16 __attribute__((vector_size(16)));  // GCC and Clang: SSE2, NEON
+inline u8x16 load16(const uint8_t* p) { u8x16 v; memcpy(&v, p, 16); return v; }
+inline void store16(uint8_t* p, u8x16 v) { memcpy(p, &v, 16); }
+// every other byte of the two
+inline u8x16 evens(u8x16 a, u8x16 b) {
+#if defined(__clang__)
+    return __builtin_shufflevector(a, b, 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30);
+#else
+    typedef uint16_t u16x8 __attribute__((vector_size(16)));
+#if defined(__SSE2__)
+    return (u8x16)__builtin_ia32_packuswb128((__v8hi)((u16x8)a & 255), (__v8hi)((u16x8)b & 255));
+#else
+    return __builtin_shuffle(a, b, u8x16{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30});
+#endif
+#endif
+}
+inline u8x16 odds(u8x16 a, u8x16 b) {
+#if defined(__clang__)
+    return __builtin_shufflevector(a, b, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31);
+#else
+    typedef uint16_t u16x8 __attribute__((vector_size(16)));
+#if defined(__SSE2__)
+    return (u8x16)__builtin_ia32_packuswb128((__v8hi)((u16x8)a >> 8), (__v8hi)((u16x8)b >> 8));
+#else
+    return __builtin_shuffle(a, b, u8x16{1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31});
+#endif
+#endif
+}
+inline u8x16 every(uint8_t x) { return u8x16{} + x; }
+inline u8x16 smaller(u8x16 a, u8x16 b, u8x16 m) { return (a & ~m) | (b & m); }
+}  // namespace
 
 void Viterbi::decode(const uint8_t* xy, size_t n, std::vector<uint8_t>& bits) {
     // state = the last 6 bits, the newest in bit 5. Predecessors of s: (s << 1 & 63) | 0/1, input bit s >> 5.
@@ -531,58 +564,57 @@ void Viterbi::decode(const uint8_t* xy, size_t n, std::vector<uint8_t>& bits) {
     static const auto br = [] {
         struct T { alignas(16) uint8_t x[32], y[32]; } t;
         for (unsigned i = 0; i < 32; i++) {  // register (bit 0, state 2i): both generators have their end taps set
-            t.x[i] = parity(2 * i & kX) ? 255 : 0;
-            t.y[i] = parity(2 * i & kY) ? 255 : 0;
+            t.x[i] = parity(2 * i & kX) ? 127 : 0;
+            t.y[i] = parity(2 * i & kY) ? 127 : 0;
         }
         return t;
     }();
+    const u8x16 bx[2] = {load16(br.x), load16(br.x + 16)}, by[2] = {load16(br.y), load16(br.y + 16)};
+    const size_t steps = (size_t)(kBlock + kTrace);
     size_t at = 0;
     while (at < n) {
-        const size_t todo = std::min(n - at, dec_.size() - fill_);
+        const size_t todo = std::min(n - at, steps - fill_);
+        u8x16 m[4] = {load16(m_), load16(m_ + 16), load16(m_ + 32), load16(m_ + 48)};
         for (size_t k = 0; k < todo; k++) {
-            const uint8_t x = xy[2 * (at + k)], y = xy[2 * (at + k) + 1];
-            alignas(32) uint8_t a[32], b[32], n0[32], n1[32], d0[32], d1[32], c0[32], c1[32];
-            for (int i = 0; i < 32; i++) { a[i] = m_[2 * i]; b[i] = m_[2 * i + 1]; }
-            for (int i = 0; i < 32; i++) {
-                // distance to the branch's code bits, 0..63 for both together
-                const uint8_t dx = br.x[i] ^ x, dy = br.y[i] ^ y;
-                c0[i] = (uint8_t)((uint8_t)((dx >> 1) + (dy >> 1)) >> 2);
-                c1[i] = (uint8_t)(63 - c0[i]);
+            // distance to the branch's code bits, 0..63 for both together
+            const int sx = xy[2 * (at + k)] >> 1, sy = xy[2 * (at + k) + 1] >> 1;
+            const u8x16 vx = every((uint8_t)sx), vy = every((uint8_t)sy);
+            u8x16 nm[4];
+            uint8_t* d = &dec_[(fill_ + k) * 64];
+            for (int h = 0; h < 2; h++) {
+                const u8x16 c0 = (u8x16)(((bx[h] ^ vx) + (by[h] ^ vy)) >> 2), c1 = 63 - c0;
+                const u8x16 a = evens(m[2 * h], m[2 * h + 1]), b = odds(m[2 * h], m[2 * h + 1]);
+                const u8x16 p0 = a + c0, p1 = b + c1, q0 = a + c1, q1 = b + c0;
+                const u8x16 dp = (u8x16)(p1 < p0), dq = (u8x16)(q1 < q0);
+                nm[h] = smaller(p0, p1, dp);
+                nm[h + 2] = smaller(q0, q1, dq);
+                store16(d + 16 * h, dp);
+                store16(d + 32 + 16 * h, dq);
             }
-            for (int i = 0; i < 32; i++) {
-                const uint8_t p0 = (uint8_t)(a[i] + c0[i]), p1 = (uint8_t)(b[i] + c1[i]);
-                const uint8_t q0 = (uint8_t)(a[i] + c1[i]), q1 = (uint8_t)(b[i] + c0[i]);
-                n0[i] = std::min(p0, p1); d0[i] = p1 < p0;
-                n1[i] = std::min(q0, q1); d1[i] = q1 < q0;
-            }
-            uint8_t mn = 255;
-            for (int i = 0; i < 32; i++) mn = std::min(mn, std::min(n0[i], n1[i]));
-            for (int i = 0; i < 32; i++) {
-                // at most 190 so that adding 63 stays in range; metrics of this code spread less (6 x 63 / 2)
-                m_[i] = std::min<uint8_t>((uint8_t)(n0[i] - mn), 190);
-                m_[i + 32] = std::min<uint8_t>((uint8_t)(n1[i] - mn), 190);
-            }
-            uint64_t d = 0;
-            for (int j = 0; j < 4; j++) {
-                uint64_t w0, w1;
-                memcpy(&w0, d0 + 8 * j, 8);
-                memcpy(&w1, d1 + 8 * j, 8);
-                d |= (w0 * 0x0102040810204080ull >> 56) << (8 * j);
-                d |= (w1 * 0x0102040810204080ull >> 56) << (8 * j + 32);
-            }
-            dec_[fill_++] = d;
+            // The metrics spread less than 6 x 63 / 2 and grow by at most 63: taking the least off every
+            // time is needed only once one of them is high.
+            u8x16 l = smaller(nm[0], nm[1], (u8x16)(nm[1] < nm[0])), l2 = smaller(nm[2], nm[3], (u8x16)(nm[3] < nm[2]));
+            l = smaller(l, l2, (u8x16)(l2 < l));
+            uint64_t w[2];
+            memcpy(w, &l, 16);
+            uint8_t q[8], mn = 255;
+            for (int i = 0; i < 2; i++) { memcpy(q, &w[i], 8); for (uint8_t v : q) mn = std::min(mn, v); }
+            const u8x16 vm = every(mn), top = every(190);
+            for (int i = 0; i < 4; i++) { const u8x16 v = nm[i] - vm; m[i] = smaller(v, top, (u8x16)(top < v)); }
         }
+        for (int i = 0; i < 4; i++) store16(m_ + 16 * i, m[i]);
+        fill_ += todo;
         at += todo;
-        if (fill_ < dec_.size()) break;
+        if (fill_ < steps) break;
         int s = 0;
         for (int i = 1; i < 64; i++) if (m_[i] < m_[s]) s = i;
         const size_t o = bits.size();
         bits.resize(o + kBlock);
-        for (size_t i = dec_.size(); i-- > 0;) {
+        for (size_t i = steps; i-- > 0;) {
             if (i < kBlock) bits[o + i] = (uint8_t)(s >> 5);
-            s = (s << 1 & 63) | (int)(dec_[i] >> s & 1);
+            s = (s << 1 & 63) | (dec_[i * 64 + (size_t)s] & 1);
         }
-        memmove(dec_.data(), dec_.data() + kBlock, kTrace * sizeof(uint64_t));
+        memmove(dec_.data(), dec_.data() + kBlock * 64, (size_t)kTrace * 64);
         fill_ = kTrace;
     }
 }
