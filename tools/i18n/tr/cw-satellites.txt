@@ -1,4 +1,4 @@
-#2322
+#2338
 en CW beacon (Morse code)
 es Baliza CW (código Morse)
 fr Balise CW (code Morse)

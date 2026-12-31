@@ -9288,6 +9288,70 @@
 "ui/FrequencyInput.kt:213"
 ],
 [
+"{0} Nachricht",
+"data/Models.kt:199"
+],
+[
+"{0} Nachrichten",
+"data/Models.kt:199"
+],
+[
+"{0} Flugzeug",
+"data/Models.kt:200"
+],
+[
+"{0} Flugzeuge",
+"data/Models.kt:200"
+],
+[
+"{0} Station",
+"data/Models.kt:201"
+],
+[
+"{0} Stationen",
+"data/Models.kt:201"
+],
+[
+"{0} Paket",
+"data/Models.kt:202"
+],
+[
+"{0} Pakete",
+"data/Models.kt:202"
+],
+[
+"{0} Schiff",
+"data/Models.kt:203"
+],
+[
+"{0} Schiffe",
+"data/Models.kt:203"
+],
+[
+"{0} Sonde",
+"data/Models.kt:204"
+],
+[
+"{0} Sonden",
+"data/Models.kt:204"
+],
+[
+"{0} Kanal",
+"data/Models.kt:205"
+],
+[
+"{0} Kanäle",
+"data/Models.kt:205"
+],
+[
+"{0} Träger||Einzahl",
+"data/Models.kt:206"
+],
+[
+"{0} Träger",
+"data/Models.kt:206"
+],
+[
 "Telegrafie-Bake (Morsezeichen)",
 "sat/Satellites.kt:34"
 ]
