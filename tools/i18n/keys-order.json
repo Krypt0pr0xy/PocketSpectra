@@ -9334,5 +9334,13 @@
 [
 "Tonspektrum, stärkstes Signal {0} Hz neben der Mitte",
 "ui/TextModeParts.kt:150"
+],
+[
+"Nächstes Signal höher",
+"ui/Spectrum.kt:258"
+],
+[
+"Nächstes Signal tiefer",
+"ui/Spectrum.kt:258"
 ]
 ]

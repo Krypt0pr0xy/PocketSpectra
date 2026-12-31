@@ -11035,6 +11035,18 @@ es Espectro y cascada, de {0} a {1}
 fr Spectre et cascade, de {0} à {1}
 pt Espectro e cascata, de {0} a {1}
 zh 频谱和瀑布图，{0} 至 {1}
+@ Nächstes Signal höher
+en Next signal up
+es Siguiente señal más arriba
+fr Signal suivant plus haut
+pt Próximo sinal acima
+zh 上方的下一个信号
+@ Nächstes Signal tiefer
+en Next signal down
+es Siguiente señal más abajo
+fr Signal suivant plus bas
+pt Próximo sinal abaixo
+zh 下方的下一个信号
 @ Spektrum erscheint, sobald der Empfang läuft
 en The spectrum appears as soon as reception is running
 es El espectro aparece en cuanto se inicia la recepción

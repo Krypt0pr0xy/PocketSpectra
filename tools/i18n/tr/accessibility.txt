@@ -112,3 +112,15 @@ es Espectro de audio, señal más fuerte a {0} Hz del centro
 fr Spectre audio, signal le plus fort à {0} Hz du centre
 pt Espectro de áudio, sinal mais forte a {0} Hz do centro
 zh 音频频谱，最强信号偏离中心 {0} Hz
+#2334
+en Next signal up
+es Siguiente señal más arriba
+fr Signal suivant plus haut
+pt Próximo sinal acima
+zh 上方的下一个信号
+#2335
+en Next signal down
+es Siguiente señal más abajo
+fr Signal suivant plus bas
+pt Próximo sinal abaixo
+zh 下方的下一个信号
