@@ -490,9 +490,11 @@ internal fun CallCard(c: VoiceCall, highlight: Boolean) {
                 )
                 // takes the free width; next to a badge on a narrow phone a long callsign wraps instead of pushing the badge out
                 Text(tr("von ") + c.source.ifEmpty { "?" }, fontFamily = FontFamily.Monospace, color = Accent, maxLines = 2, modifier = Modifier.weight(1f))
-                if (c.encrypted) Badge(tr("VERSCHLÜSSELT"), Warn)
+                if (c.encrypted && !c.running) Badge(tr("VERSCHLÜSSELT"), Warn)
                 if (c.running) Badge(tr("SPRICHT"), Good)
             }
+            // both badges side by side would leave a narrow phone no room for the caller
+            if (c.encrypted && c.running) Badge(tr("VERSCHLÜSSELT"), Warn)
             Text(
                 listOfNotNull(
                     c.alias.ifEmpty { null },
