@@ -725,7 +725,7 @@ void P25Phase2Decoder::user(Talk& t, int service, bool group, uint32_t dst, uint
     if (dst) { t.call.dst = dst; t.call.group = group; }
     if (src) t.call.src = src;
     t.call.emergency = service & 0x80;
-    if (service & 0x40) t.call.encrypted = true;
+    if (service & 0x40 && t.call.algorithm < 0) t.call.encrypted = true;  // later the algorithm tells
     emit(t, Event::Update);
 }
 

@@ -233,11 +233,11 @@ int main() {
         Tx t(0xBEE00, 0x4A2, 0x3A1);
         auto a = t.speech(180);
         t.begin(0, 0x80, 0, a);
-        for (int i = 0; i < 96; i++) t.send(t.burstNo == 11 ? Tx::mac(Tx::active(0, 6, (t.superframe & 3) == 3 ? 999 : 100), false) : Tx::Bits());
+        for (int i = 0; i < 96; i++) t.send(t.burstNo == 11 ? Tx::mac(Tx::active(0x40, 6, (t.superframe & 3) == 3 ? 999 : 100), false) : Tx::Bits());
         Got g = run(receive(t.signal()));
         bool never = true;
         for (auto& e : g.ev) never = never && e.src != 999;
-        check(never && last(g, 1).src == 100 && last(g, 1).dst == 6, "Sprecher des Uplinks im vierten Superrahmen wird nicht genommen");
+        check(never && last(g, 1).src == 100 && last(g, 1).dst == 6 && !last(g, 1).encrypted && g.v[0].size() > 100, "Sprecher des Uplinks im vierten Superrahmen wird nicht genommen; Algorithmus „unverschlüsselt“ gilt vor der Dienstangabe");
     }
     {   // false alarms
         std::mt19937 g(5);
