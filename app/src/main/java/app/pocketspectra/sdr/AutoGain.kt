@@ -236,6 +236,9 @@ class AutoGain(val profile: Profile) {
         /** ... and at least this many times the spread of the readings on its two sides. */
         const val SLOPE_STEP_PER_SPREAD = 2.0
 
+        /** On the top step a band's level may lie this far under the window and still be where the band belongs ([bandMeasured]). */
+        const val TOP_UNDER_DB = 2.0
+
         /** [Profile.name] for the screen. */
         fun label(name: String): String = when (name) {
             "Pakete" -> tr("Pakete")
@@ -632,21 +635,20 @@ class AutoGain(val profile: Profile) {
     }
 
     /**
-     * The band's level [lvl] at [current] (clipping [clip]) tells where the band belongs: inside the
-     * window, or under it by less than one step of [sorted] (the next one up; on the top step the one
-     * under it), where acquisition and the way up stop short of the window and where a band just
-     * under it rests on the top step. The ADC's floor lies further under every window than the
-     * largest step of a tuner table (13 dB and more against FC0013's 11.2 dB).
+     * The window just measured at [current] (clipping [clip]) tells where the band belongs: its
+     * level (median) at most the window's upper edge, and every reading of it, the quietest too, inside
+     * the window or under it by less than the next step up of [sorted], where acquisition and the
+     * way up stop short of the window. On the top step at most [TOP_UNDER_DB] under it: a band that
+     * rests just under the window there, not an offset or a spur that does not follow the gain.
+     * The quietest reading keeps out a window that holds the start or end of an over (half floor,
+     * half over has a median inside the window). The ADC's floor lies further under every window
+     * than the largest step of a tuner table (13 dB and more against FC0013's 11.2 dB).
      */
-    private fun belongs(lvl: Double, clip: Double, current: Int, sorted: List<Int>): Boolean {
-        if (clip > profile.clipDown || lvl > profile.highDbfs) return false
+    private fun belongs(clip: Double, current: Int, sorted: List<Int>): Boolean {
+        if (levels.isEmpty() || clip > profile.clipDown || level() > profile.highDbfs) return false
         val i = sorted.indexOf(nearest(sorted, current))
-        val gap = when {
-            i + 1 < sorted.size -> sorted[i + 1] - current
-            i > 0 -> current - sorted[i - 1]
-            else -> 0
-        } / 10.0
-        return lvl >= profile.lowDbfs - gap
+        val gap = if (i + 1 < sorted.size) (sorted[i + 1] - current) / 10.0 else TOP_UNDER_DB
+        return levels.min() >= profile.lowDbfs - gap
     }
 
     /** The gain goes from [current] to [g]: a new window; a step up is watched. */
@@ -718,7 +720,7 @@ class AutoGain(val profile: Profile) {
                 bandTenth = if (downOnly) minOf(band, g) else if (upOnly) maxOf(band, g) else g
                 // measured: stepped down from a level over the window or clipping, or the level here
                 // tells; a last jump up is measured by the first slow decision there
-                if (g < current && bandTenth == g || g == current && bandTenth == g && belongs(level(), clipShare, current, sorted)) measuredTenth = g
+                if (g < current && bandTenth == g || g == current && bandTenth == g && belongs(clipShare, current, sorted)) measuredTenth = g
                 downOnly = false
                 upOnly = false
             }
@@ -778,7 +780,7 @@ class AutoGain(val profile: Profile) {
         bandIfClipped = null
         band = bandTenth ?: band
         limit = minOf(limit, bound(sorted, now))
-        if (current == band && belongs(level(), clipped, current, sorted)) measuredTenth = band
+        if (current == band && belongs(clipped, current, sorted)) measuredTenth = band
         // too loud by level only for LOUD_WINDOWS windows in a row: an over of a few seconds that
         // fills one window is not the band's level (it would pump down and up again)
         loudWindows = if (level() > p.highDbfs) loudWindows + 1 else 0
