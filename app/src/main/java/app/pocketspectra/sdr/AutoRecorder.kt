@@ -379,6 +379,7 @@ object AutoRecorder {
         Function.IRIDIUM -> "Iridium"
         Function.LORA -> "LoRa"
         Function.DECT -> "DECT"
+        Function.TV -> tr("Analog-TV")
         Function.IDLE -> "-"
     }
 
@@ -705,7 +706,7 @@ object AutoRecorder {
             Function.NAVTEX -> { f?.let { Radio.setNavtex(it) }; Radio.startNavtex() }
             Function.LORA -> Radio.startLora()
             Function.DCF77 -> Radio.startDcf77()
-            Function.WXSAT, Function.LRPT, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.DECT, Function.IDLE -> {}
+            Function.WXSAT, Function.LRPT, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.DECT, Function.TV, Function.IDLE -> {}
         }
         return s.fn
     }

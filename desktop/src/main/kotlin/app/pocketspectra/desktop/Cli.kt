@@ -77,7 +77,7 @@ Beispiele:
     private val LIVE = setOf(
         Function.RADIO, Function.DAB, Function.ISM, Function.ADSB, Function.PAGER, Function.APRS, Function.SONDE,
         Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.DIGIVOICE, Function.AIS,
-        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.NAVTEX, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.LORA,
+        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.NAVTEX, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.LORA, Function.TV,
         Function.MPT1327,
     )
 
@@ -418,6 +418,7 @@ Beispiele:
             Function.WMBUS -> Radio.startWmbus()
             Function.IRIDIUM -> Radio.startIridium()
             Function.LORA -> Radio.startLora()
+            Function.TV -> { f?.let { Radio.setTv(Radio.tvSettings.value.copy(freq = it)) }; Radio.startTv() }
             Function.ACARS -> Radio.startAcars()
             Function.FT8 -> { f?.let { Radio.setFt8(it, Radio.ft8Mode.value) }; Radio.startFt8() }
             Function.SSTV -> { f?.let { Radio.setSstv(it, Radio.sstvDemod.value) }; Radio.startSstv() }
@@ -451,6 +452,9 @@ Beispiele:
         // counts only: the recogniser hands out no meter identity
         if (Radio.function.value == Function.WMBUS) Radio.wmbus.stats.value.let {
             parts += "wmbus_recognised=${it.recognised} synced=${it.synced} good=${it.good} t1=${it.modeT} c1=${it.modeC} per_s=${"%.2f".format(Locale.ROOT, it.perSecond)}"
+        }
+        if (Radio.function.value == Function.TV) Radio.tv.stats.value.let {
+            parts += "tv_lines=${it.lines} picture=${it.picture} colour=${it.colour} snr_db=${"%.1f".format(Locale.ROOT, it.snrDb)} pictures=${it.pictures} sound_hz=${it.soundHz}"
         }
         if (Radio.function.value == Function.LORA) Radio.lora.stats.value.let {
             parts += "lora_starts=${it.starts} headers=${it.headers} good=${it.good} bad=${it.bad} " + it.nets.entries.joinToString(" ") { (n, c) -> "${n.name.lowercase()}=$c" }

@@ -512,6 +512,17 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         ))
         shot("g12m_dect") { app.pocketspectra.ui.DectScreen() }
     }
+    // television with a HackRF: colour bars and grey steps, as the test transmitter sends them
+    @Test fun television() {
+        demo(Function.TV)
+        setFlow(Radio, "_device", DeviceState.Connected("HackRF One", (0..116 step 2).map { it * 10 }, hackRf = true))
+        val bars = intArrayOf(0xFFFFFF, 0xBFBF00, 0x00BFBF, 0x00BF00, 0xBF00BF, 0xBF0000, 0x0000BF, 0x000000)
+        val px = IntArray(720 * 576) { i -> val x = i % 720; val y = i / 720; 0xFF000000.toInt() or (if (y < 400) bars[x / 90] else (x / 90 * 36).let { (it shl 16) or (it shl 8) or it }) }
+        val bmp = android.graphics.Bitmap.createBitmap(px, 720, 576, android.graphics.Bitmap.Config.ARGB_8888)
+        setFlow(Radio.tv, "_picture", app.pocketspectra.sdr.TvPicture(bmp.asImageBitmap(), 576))
+        setFlow(Radio.tv, "_stats", app.pocketspectra.sdr.TvStats(lines = 625, picture = true, colour = app.pocketspectra.sdr.TvColour.PAL, interlaced = true, snrDb = 34f, pictures = 812, soundHz = 5_500_000))
+        shot("g13k_analog_tv") { app.pocketspectra.ui.TvScreen() }
+    }
     @Test fun satellites() { demo(); shot("g13_satelliten") { app.pocketspectra.ui.SatelliteScreen() } }
     @Test fun ais() { demo(Function.AIS); shot("g14_ais") { app.pocketspectra.ui.AisScreen() } }
     // own-position button while the one current position is being determined, with the dot of the last fix

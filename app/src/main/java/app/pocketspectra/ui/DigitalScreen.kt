@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Satellite
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.SatelliteAlt
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Speed
@@ -163,6 +164,11 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
     DigitalMode("WMBUS", { "Wireless M-Bus" }, Icons.Default.Speed, setOf(Function.WMBUS), channelHz = 200_000, zoom = 2f) { WmbusScreen() },
     DigitalMode("LORA", { "LoRa" }, Icons.Default.Hub, setOf(Function.LORA), channelHz = 250_000, zoom = 2f) { LoraScreen() },
     DigitalMode("IRIDIUM", { "Iridium" }, Icons.Default.SatelliteAlt, setOf(Function.IRIDIUM), channelHz = 41_667) { IridiumScreen() },
+    // FM (ATV) needs a HackRF, AM runs on every stick; its frequencies go up to the HackRF's 6 GHz
+    DigitalMode(
+        "TV", { tr("Analog-TV") }, Icons.Default.Tv, setOf(Function.TV), tune = { hz -> Radio.setTv(Radio.tvSettings.value.copy(freq = hz)) },
+        range = 40_000_000L..app.pocketspectra.sdr.TvRunner.HACKRF_MAX_HZ, spectrum = { TvSpectrum() },
+    ) { TvScreen() },
     // only with a HackRF One or rad1o (the screen says so otherwise); the ten carriers in place of a spectrum
     DigitalMode("DECT", { tr("DECT-Belegung") }, Icons.Default.Phone, setOf(Function.DECT), spectrum = { DectBandBars() }) { DectScreen() },
 )
