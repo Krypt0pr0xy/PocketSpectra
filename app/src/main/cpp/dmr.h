@@ -102,6 +102,9 @@ public:
     // header/voice/end events since the last call (thread-safe)
     std::vector<Event> poll();
     int64_t syncs() const { return syncs_.load(std::memory_order_relaxed); }
+    // DC of the discriminator at the last counted sync (AnalogRx: 1.0 = 10 kHz): how far the
+    // carrier sits beside the tuned frequency (positive: above). 0 before the first.
+    float syncDc() const { return syncDc_.load(std::memory_order_relaxed); }
 
     // Motorola Capacity Plus (single site trunking; Linked Capacity Plus joins several sites),
     // as the repeater broadcasts it about itself. Only what passed BPTC and CRC counts.
@@ -268,6 +271,7 @@ private:
     // events wait here until poll(); at most 256 (nobody polling must not grow it without end)
     void pushOut(const Event& e) { if (out_.size() >= 256) out_.erase(out_.begin()); out_.push_back(e); }
     std::atomic<int64_t> syncs_{0};  // written by the receive thread, read by the JNI thread
+    std::atomic<float> syncDc_{0};  // see syncDc()
     CapacityPlus cap_;  // guarded by mtx_
     bool capFresh_ = false;  // a CSBK of it since the last capacityPlus()
     // a site status being joined, per time slot (receive thread)

@@ -1394,6 +1394,9 @@ int main(int argc, char** argv) {
         CHECK(match == (int)sent.size() && otherSlot == 0 && hdr && start && end,
               "%sRauschen %.3f, Ablage %.0f Hz: %d von %zu AMBE-Rahmen bitgenau, %d im falschen Zeitschlitz, Kopf TG 262/ID 2621234/CC 5: %s, Beginn %s, Ende %s",
               narrow ? "240 kS/s, " : "", noise, ferr, match, sent.size(), otherSlot, hdr ? "ja" : "nein", start ? "ja" : "nein", end ? "ja" : "nein");
+        // the carrier's offset as the decoder measures it at its syncs (the free channel search lists it)
+        const float dcHz = rx.dmr.syncDc() * 10000.f;
+        CHECK(std::fabs(dcHz - ferr) <= 150, "%sAblage %.0f Hz: der Decoder misst %+.0f Hz (freie Kanalsuche)", narrow ? "240 kS/s, " : "", ferr, dcHz);
         if (closed) {
             float peak = 0; for (float v : ao.L) peak = std::max(peak, std::fabs(v));
             CHECK(peak == 0.f && !pushes.empty(), "Squelch 0 dB über dem Signal: Ton stumm (Spitze %.3f), Decoder lief weiter (%zu Sprachrahmen)", peak, pushes.size());

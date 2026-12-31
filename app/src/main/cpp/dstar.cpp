@@ -193,6 +193,7 @@ bool DstarDecoder::plausible(bool crcLine, double la, double lo) {
 }
 
 void DstarDecoder::reset() {
+    syncDc_.store(0, std::memory_order_relaxed);
     // receive filter: Gaussian low-pass of 0.6 x the bit rate (the transmitter's is 0.5), gain 1 at 0 Hz
     fir_.resize(kTaps);
     double sum = 0;
@@ -344,6 +345,7 @@ void DstarDecoder::takeBit() {
         if (decodeHeader(soft_.data(), h)) {
             syncs_ += unconfirmed_;
             unconfirmed_ = 0;
+            syncDc_.store(dc_, std::memory_order_relaxed);
             setHeader(h);
             started_ = true;
             emit(Event::Start);
@@ -412,6 +414,7 @@ void DstarDecoder::syncFrame() {
         misses_ = 0;
         syncs_ += 1 + unconfirmed_;
         unconfirmed_ = 0;
+        syncDc_.store(dc_, std::memory_order_relaxed);
         if (++goodSyncs_ >= 2 && !started_) {
             started_ = true;
             emit(Event::Start);
@@ -443,6 +446,7 @@ void DstarDecoder::block(const uint8_t b[6]) {
         bool changed = setHeader(hdr_);
         syncs_ += unconfirmed_;
         unconfirmed_ = 0;
+        syncDc_.store(dc_, std::memory_order_relaxed);
         if (!started_) {
             started_ = true;
             emit(Event::Start);

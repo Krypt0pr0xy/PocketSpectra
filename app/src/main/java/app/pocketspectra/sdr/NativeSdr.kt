@@ -93,6 +93,11 @@ object NativeSdr {
     external fun toneHeard(): IntArray
     /** Sync words of the digital voice decoders found so far: DMR, dPMR, D-STAR, System Fusion; M17 and NXDN frames that passed their checks (channel scan) */
     external fun voiceSyncs(): Long
+    /**
+     * How far beside the tuned frequency the carrier was at the last sync of [decoder] (Hz,
+     * positive: above; 0 before one): 0 DMR, 1 dPMR, 2 NXDN, 3 D-STAR, 4 System Fusion, 5 M17.
+     */
+    external fun voiceOffsetHz(decoder: Int): Float
     external fun setHwFrequency(hz: Long)
     external fun centerFrequency(): Long
     external fun sampleRate(): Int
