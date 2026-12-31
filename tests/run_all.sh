@@ -146,6 +146,8 @@
 #          noise only and a carrier give no text; the plain signal and two noise levels at 1.92 MS/s and 240 kS/s
 #   psk    own PSK31 transmitter (Varicode, shaped reversals) in USB -> AnalogRx audio tap -> PskDecoder: PSK31/63/125,
 #          tuning and baud error, drift, fading, a second signal beside it, noise sweep; noise, a carrier and idle give no text
+#   hell   own Hellschreiber transmitter the same way -> HellDecoder, the printed strip read by comparing it with the
+#          font: Feld-Hell, Slow-Hell, X5, FSK-Hell and Hell 80, tuning and clock error, fading, noise; noise prints nothing
 #   navtex own NAVTEX transmitter (SITOR-B, 7-unit code, phasing) the same way -> NavtexDecoder: tuning and baud error,
 #          tones reversed, weak tone, gaps, short phasing, noise sweep; noise, a carrier and phasing give no text
 #   dcf77  own DCF77 transmitter (time code from UTC, 15 % reductions, phase modulation) at 240 kS/s -> AnalogRx
@@ -156,7 +158,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
+TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk hell navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -752,6 +754,49 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       fi
       tt noise "nur Rauschen, 10 min" "parts=none seconds=600" 0 expect=none
       tt carrier "Träger" "parts=carrier seconds=60" 10 expect=none ;;
+    hell)
+      D=$(stage hell dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
+      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $(rxlib plain -O2) -pthread
+      mkdir -p $D/java
+      javac -nowarn -d $D/java $ROOT/app/src/main/java/app/pocketspectra/rtty/*.java $T/hell/HellTest.java
+      # SNR as for rtty: the tap's argument plus 10 dB is the full tone over the noise in 3 kHz.
+      # Each run on its own, as many at once as there are cores; the output in order at the end.
+      he() { # name mode label "transmitter options" tap_snr [test options ...]
+        local n=$1 m=$2 l=$3 g=$4 snr=$5; shift 5
+        python3 -I $T/hell/gen_hell.py $D/$n.f32 $D/$n.txt mode=$m $g >/dev/null
+        $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr 1800 $(case $n in (*_full) echo full-agc ;; (*) echo narrow ;; esac)
+        report "$l: " java -Dstdout.encoding=UTF-8 -cp $D/java HellTest $D/$n-usb.f32 $D/$n.txt mode=$m "$@"
+      }
+      rm -f $D/*.good
+      O= R=0 C=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
+      hell() {
+        while [ $(jobs -rp | wc -l) -ge $C ]; do wait -n || true; done
+        (he "$@") > $D/$1.log 2>&1 && touch $D/$1.good &
+        O="$O $1"
+      }
+      hell plain FELD "Feld-Hell" "" 20 pgm=$D/plain.pgm
+      hell t30 FELD "Feld-Hell, 30 Hz zu hoch" "tune=30" 20
+      hell t_40 FELD "Feld-Hell, 40 Hz zu tief" "tune=-40" 20
+      hell clock FELD "Feld-Hell, Takt +0,1 %" "clock=0.1" 20 pgm=$D/clock.pgm
+      hell fade FELD "Feld-Hell, schwindet um bis zu 12 dB" "fade=12" 20
+      hell n-10 FELD "Feld-Hell, SNR 0 dB in 3 kHz" "repeat=2" -10 cer=0.02 pgm=$D/n-10.pgm
+      hell n-13 FELD "Feld-Hell, SNR -3 dB in 3 kHz" "repeat=2" -13 cer=0.1 pgm=$D/n-13.pgm
+      hell n-10_full FELD "Feld-Hell, SNR 0 dB in 3 kHz, 1,92 MS/s" "repeat=2" -10 cer=0.03
+      hell slow SLOW "Slow-Hell, SNR -9 dB in 3 kHz" "text=DL0XYZ" -19 cer=0.2
+      hell x5 X5 "Hell X5" "repeat=3" 20
+      hell f105 FSK105 "FSK-Hell 105" "" 20 pgm=$D/f105.pgm
+      hell f105n FSK105 "FSK-Hell 105, SNR 0 dB in 3 kHz" "repeat=2" -10 cer=0.05 pgm=$D/f105n.pgm
+      hell f245 FSK245 "FSK-Hell 245" "" 20
+      hell f245s FSK245 "FSK-Hell 245 mit 122,5 Hz Shift, 20 Hz zu hoch" "shift=122.5 tune=20" 20
+      hell f245i FSK245 "FSK-Hell 245, Töne umgekehrt" "invert=1" 20 invert=1
+      hell h80 HELL80 "Hell 80" "repeat=2" 20
+      hell noise FELD "nur Rauschen, 10 min, Feld-Hell" "parts=none seconds=600" 0 expect=none
+      hell noisef FSK105 "nur Rauschen, 10 min, FSK-Hell 105" "parts=none seconds=600" 0 expect=none
+      hell noise8 HELL80 "nur Rauschen, 10 min, Hell 80" "parts=none seconds=600" 0 expect=none
+      wait
+      for n in $O; do cat $D/$n.log; [ -f $D/$n.good ] || R=1; done
+      [ $R = 0 ] ;;
     dcf77)
       D=$(stage dcf77 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/dcf77/dcf77_rx.cpp $D/

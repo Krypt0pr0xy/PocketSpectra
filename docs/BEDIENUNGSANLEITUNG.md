@@ -215,6 +215,13 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - **Art:** PSK31 ist üblich, PSK63 und PSK125 hört man vor allem in Wettbewerben; sie sind doppelt und viermal so breit.
 - **Text** und „Mithören“ wie bei RTTY.
 
+**Hellschreiber:** Fernschreiben als Bild, erfunden 1929 von Rudolf Hell und bei Funkamateuren bis heute beliebt. Die Buchstaben kommen Punkt für Punkt an und werden auf einen Papierstreifen gedruckt; lesen tust du sie selbst, auch wenn einzelne Punkte fehlen. Nötig sind ein V4 oder ein V3 mit Direct Sampling und eine Kurzwellenantenne.
+- **Band wählen:** Die Knöpfe unten stellen die Frequenzen ein, die der Feld Hell Club vorschlägt. Dort wird im Bereich ein paar kHz darüber gesendet; am ehesten ist auf 20 m ab 14 063 kHz etwas zu hören, vor allem in Wettbewerben.
+- **Signal wählen:** Tippe in der Abstimmhilfe auf die Spitze; bis etwa 50 Hz daneben stellt die App bei Feld-Hell selbst nach, bei FSK-Hell auf die Mitte.
+- **Streifen:** Jede Zeile wird zweimal übereinander gedruckt, denn niemand sagt dem Empfänger, wo ein Buchstabe unten anfängt; eine der beiden ist immer ganz. Läuft die Schrift langsam nach oben oder unten, geht die Uhr des Senders etwas anders, das macht nichts. „Teilen“ gibt den Streifen als Bild weiter. Gespeichert wird er nicht: Er bleibt, bis du ihn löschst oder die App schließt.
+- **Art:** Feld-Hell ist mit Abstand am häufigsten. Slow-Hell ist achtmal so langsam, Hell X5 fünfmal so schnell. Bei FSK-Hell und Hell 80 sind Schwarz und Weiß zwei Töne; erscheint die Schrift weiß auf schwarz, schalte „Umkehren“ um.
+- **Rauschsperre:** Gedruckt wird nur, wenn ein Signal da ist, mit den 3 Sekunden davor. Ausgeschaltet läuft der Streifen immer.
+
 **NAVTEX:** Küstenstationen senden Navigations- und Sturmwarnungen, Wetterberichte und Suchmeldungen als Text auf Mittelwelle: international auf Englisch auf 518 kHz, in der Landessprache auf 490 kHz. Nötig sind ein V4 oder ein V3 mit Direct Sampling und eine lange Drahtantenne oder eine Aktivantenne; mit der kleinen Stabantenne ist auf dieser Frequenz kaum etwas zu hören.
 - **Laufen lassen:** Alle Stationen teilen sich dieselbe Frequenz und wechseln sich ab, jede hat alle 4 Stunden etwa 10 Minuten. Am besten lässt du die App abends oder über Nacht laufen, auch als Schritt im Auto-Recorder.
 - **Nachrichten:** Jede Nachricht wird eine Karte mit Art, Kennung, Zeit und Station. Die Kennung (z. B. SA47) besteht aus Stationsbuchstabe, Art und Nummer. Eine Station sendet dieselbe Nachricht mehrmals; die App behält davon die am besten empfangene. Warnungen und Suchmeldungen sind gelb.

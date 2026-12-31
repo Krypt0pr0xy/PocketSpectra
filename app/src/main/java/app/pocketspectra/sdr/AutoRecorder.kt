@@ -357,6 +357,7 @@ object AutoRecorder {
         Function.FAX -> tr("Fax")
         Function.RTTY -> "RTTY"
         Function.PSK -> "PSK31"
+        Function.HELL -> "Hellschreiber"
         Function.NAVTEX -> "NAVTEX"
         Function.DCF77 -> "DCF77"
         Function.WXSAT, Function.LRPT -> tr("Satellit")
@@ -702,7 +703,7 @@ object AutoRecorder {
             Function.NAVTEX -> { f?.let { Radio.setNavtex(it) }; Radio.startNavtex() }
             Function.LORA -> Radio.startLora()
             Function.DCF77 -> Radio.startDcf77()
-            Function.WXSAT, Function.LRPT, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.DECT, Function.IDLE -> {}
+            Function.WXSAT, Function.LRPT, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.DECT, Function.HELL, Function.IDLE -> {}
         }
         return s.fn
     }

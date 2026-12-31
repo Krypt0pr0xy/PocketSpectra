@@ -9258,5 +9258,61 @@
 [
 "Handy zu langsam, Daten gehen verloren",
 "ui/LoraScreen.kt:119"
+],
+[
+"Fernschreiben als Bild: Die Buchstaben kommen als Punkte an und werden gedruckt, lesen tust du sie selbst. Funkamateure auf Kurzwelle.",
+"ui/HellScreen.kt:84"
+],
+[
+"Umkehren",
+"ui/HellScreen.kt:127"
+],
+[
+"Schwarz und Weiß tauschen",
+"ui/HellScreen.kt:127"
+],
+[
+"Rauschsperre",
+"ui/HellScreen.kt:128"
+],
+[
+"Nur drucken, wenn ein Signal da ist",
+"ui/HellScreen.kt:128"
+],
+[
+"Jede Zeile wird zweimal übereinander gedruckt, eine davon ist immer ganz. Üblich ist Feld-Hell. Läuft die Schrift bei FSK-Hell weiß auf schwarz, schalte „Umkehren“ um. Der Streifen bleibt bis zum Schließen der App.",
+"ui/HellScreen.kt:132"
+],
+[
+"Signal {0} Hz neben der Mitte",
+"ui/HellScreen.kt:162"
+],
+[
+"Tippe auf die Mitte des Signals, bei Feld-Hell auf die Spitze.",
+"ui/HellScreen.kt:163"
+],
+[
+"Es wird gedruckt",
+"ui/HellScreen.kt:171"
+],
+[
+"Papierstreifen",
+"ui/HellScreen.kt:179"
+],
+[
+"Warte auf ein Signal …",
+"ui/HellScreen.kt:193"
+],
+[
+"Starte den Empfang, um den Streifen zu sehen.",
+"ui/HellScreen.kt:193"
+],
+[
+"Angehalten: Es wird weiter empfangen, der Rest erscheint, sobald du ▶ antippst.",
+"ui/HellScreen.kt:207"
+],
+[
+"Papierstreifen teilen",
+"ui/HellScreen.kt:236"
 ]
 ]

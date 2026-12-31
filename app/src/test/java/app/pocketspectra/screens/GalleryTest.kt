@@ -332,6 +332,34 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         shot("g12d_psk31") { app.pocketspectra.ui.PskScreen() }
     }
 
+    // Hellschreiber: a line and a half of Feld-Hell with a little noise, one letter column by column
+    @Test fun hell() {
+        demo(Function.HELL)
+        val font = mapOf(
+            'C' to " ### |#   #|#    |#    |#    |#   #| ### ", 'Q' to " ### |#   #|#   #|#   #|# # #|#  # | ## #",
+            'D' to "#### |#   #|#   #|#   #|#   #|#   #|#### ", 'E' to "#####|#    |#    |#### |#    |#    |#####",
+            'L' to "#    |#    |#    |#    |#    |#    |#####", '0' to " ### |#   #|#  ##|# # #|##  #|#   #| ### ",
+            'X' to "#   #|#   #| # # |  #  | # # |#   #|#   #", 'Y' to "#   #|#   #| # # |  #  |  #  |  #  |  #  ",
+            'Z' to "#####|    #|   # |  #  | #   |#    |#####", ' ' to "     |     |     |     |     |     |     ",
+        )
+        val rows = app.pocketspectra.rtty.HellDecoder.ROWS
+        val rnd = java.util.Random(4)
+        val cols = "CQ CQ CQ DE DL0XYZ DL0XYZ DL0XYZ CQ CQ DE DL0XYZ".flatMap { c ->
+            val r = font.getValue(c).split("|")
+            (-1..5).map { x -> ByteArray(rows) { y -> (if (x in 0..4 && r[6 - y / 4][x] == '#') 225 + rnd.nextInt(30) else rnd.nextInt(70)).toByte() } }
+        }.fold(ByteArray(9)) { a, b -> a + b }.let { it.copyOf(it.size / rows * rows) }
+        val lines = cols.toList().chunked(app.pocketspectra.sdr.HellLine.WIDTH * rows).mapIndexed { i, l -> app.pocketspectra.sdr.HellLine(i + 1L, l.toByteArray()) }
+        val n = app.pocketspectra.rtty.AudioBaseband.SPEC_BINS
+        val spec = FloatArray(n) { i ->
+            val hz = (i + 0.5) * app.pocketspectra.rtty.AudioBaseband.SPEC_SPAN / n - 900
+            (3 + 1.5 * kotlin.math.sin(i * 2.1) + 14 * kotlin.math.exp(-hz * hz / 12000) + 10 * kotlin.math.exp(-hz * hz / 200)).toFloat()
+        }
+        setFlow(Radio, "_hell", app.pocketspectra.sdr.HellSettings())
+        setFlow(Radio.hell, "_tuning", app.pocketspectra.sdr.HellTuning(spec, 4.0, true))
+        setFlow(Radio.hell, "_lines", lines)
+        shot("g12t_hell") { app.pocketspectra.ui.HellScreen() }
+    }
+
     // NAVTEX: a warning received whole, a forecast with two unreadable characters and no end
     @Test fun navtex() {
         demo(Function.NAVTEX)

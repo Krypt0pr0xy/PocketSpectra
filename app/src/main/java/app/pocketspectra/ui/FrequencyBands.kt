@@ -76,7 +76,7 @@ enum class RadioBand(private val titleDe: String, private val rangeDe: String, v
 /** Where a decoder is usually received. */
 internal fun decoderBand(id: String): RadioBand = when (id) {
     "DCF77", "NAVTEX" -> RadioBand.LOW
-    "FAX", "RTTY", "PSK", "FT8", "SSTV" -> RadioBand.HF
+    "FAX", "RTTY", "PSK", "HELL", "FT8", "SSTV" -> RadioBand.HF
     "DAB", "ACARS", "VDL2", "SAT", "AIS", "APRS" -> RadioBand.VHF
     "ISM", "SONDE", "TETRA", "TETRAPOL", "WMBUS", "LORA" -> RadioBand.UHF
     "ADSB", "IRIDIUM", "DECT" -> RadioBand.L

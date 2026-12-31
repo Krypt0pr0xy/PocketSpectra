@@ -347,6 +347,17 @@ class Prefs(context: Context) {
             app.pocketspectra.sdr.PskSettings(p.getLong("pskFreq", d.freq), p.getInt("pskBaud100", Math.round(d.baud * 100).toInt()) / 100.0)
         }
         set(v) = p.edit().putLong("pskFreq", v.freq).putInt("pskBaud100", Math.round(v.baud * 100).toInt()).apply()
+    /** Hellschreiber frequency, mode, polarity and squelch. */
+    var hell: app.pocketspectra.sdr.HellSettings
+        get() = app.pocketspectra.sdr.HellSettings().let { d ->
+            app.pocketspectra.sdr.HellSettings(
+                p.getLong("hellFreq", d.freq),
+                app.pocketspectra.rtty.HellDecoder.Mode.values().firstOrNull { it.name == p.getString("hellMode", null) } ?: d.mode,
+                p.getBoolean("hellInverted", d.inverted),
+                p.getBoolean("hellSquelch", d.squelch),
+            )
+        }
+        set(v) = p.edit().putLong("hellFreq", v.freq).putString("hellMode", v.mode.name).putBoolean("hellInverted", v.inverted).putBoolean("hellSquelch", v.squelch).apply()
     var navtexFreq: Long
         get() = p.getLong("navtexFreq", app.pocketspectra.sdr.NavtexFreqs.INTERNATIONAL)
         set(v) = p.edit().putLong("navtexFreq", v).apply()
