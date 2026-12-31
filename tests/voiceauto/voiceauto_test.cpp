@@ -366,7 +366,8 @@ static std::vector<Sig> voiceSignals(const std::vector<std::string>& dmrFiles, f
     sigs.push_back({"D-STAR", fmIq(netid::dstarDev(rng), 0, noise, rng), VoiceAuto::Dstar, -1});
     sigs.push_back({"YSF", fmIq(netid::ysfDev(rng), 0, noise, rng), VoiceAuto::Ysf, -1});
     sigs.push_back({"M17", fmIq(netid::m17Dev(rng), 0, noise, rng), VoiceAuto::M17, -1});
-    sigs.push_back({"P25", fmIq(p25VoiceDev(), 0, noise, rng), VoiceAuto::P25Voice, -1});
+    std::mt19937 own(12);  // its own generator: the random signals of the tests behind stay what they were
+    sigs.push_back({"P25", fmIq(p25VoiceDev(), 0, noise, own), VoiceAuto::P25Voice, -1});
     return sigs;
 }
 
@@ -965,7 +966,7 @@ static void cost(const std::vector<std::string>& dmrFiles) {
         printf("   DMR-Signal: DMR allein %.1f ms/s, Auto (DMR gefunden) %.1f ms/s\n", dmrOnly, locked);
         CHECK(locked < dmrOnly * 1.6 + 2, "gefunden kostet Auto kaum mehr als der eine Decoder");
     }
-    printf("   Rauschen: nur NFM %.1f ms/s, DMR allein %.1f ms/s, Auto suchend (7 Decoder, Vorprüfung) %.1f ms/s\n", fm, one, detect);
+    printf("   Rauschen: nur NFM %.1f ms/s, DMR allein %.1f ms/s, Auto suchend (8 Decoder, Vorprüfung) %.1f ms/s\n", fm, one, detect);
     CHECK(detect < 1000 * 0.25, "suchend unter einem Viertel der Echtzeit auf diesem Rechner");
 }
 
