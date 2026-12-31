@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// FT8 / FT4: time slot collector and decoding with ft8_lib, see ft8_rx.h.
+// FT8 / FT4 / MSK144: time slot collector and decoding with ft8_lib, see ft8_rx.h.
 #include "ft8_rx.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <map>
@@ -104,10 +105,48 @@ int snrDb(const ftx_waterfall_t& wf, const ftx_candidate_t& c, const uint8_t* to
 }
 }  // namespace
 
-void Ft8Rx::start(bool ft4) {
+// European VHF contests (type 5): both callsigns by their hash, report and serial number, locator of six characters,
+// "<PA3XYZ> <G4ABC/P> R 590003 IO91NP". ft8_lib does not know it.
+static bool unpackEuVhf(const uint8_t* p, std::string& text) {
+    auto bits = [&](int at, int n) {
+        uint32_t v = 0;
+        for (int i = at; i < at + n; i++) v = v << 1 | (p[i / 8] >> (7 - i % 8) & 1u);
+        return v;
+    };
+    uint32_t g = bits(49, 25);
+    if (g >= 18u * 18 * 100 * 24 * 24) return false;
+    char to[12], de[12], end[32], grid[7] = {};
+    if (!lookupHash(FTX_CALLSIGN_HASH_12_BITS, bits(0, 12), to)) strcpy(to, "...");
+    if (!lookupHash(FTX_CALLSIGN_HASH_22_BITS, bits(12, 22), de)) strcpy(de, "...");
+    grid[5] = (char)('A' + g % 24); g /= 24;
+    grid[4] = (char)('A' + g % 24); g /= 24;
+    grid[3] = (char)('0' + g % 10); g /= 10;
+    grid[2] = (char)('0' + g % 10); g /= 10;
+    grid[1] = (char)('A' + g % 18);
+    grid[0] = (char)('A' + g / 18);
+    snprintf(end, sizeof end, " %u%04u %s", 52 + bits(35, 3), bits(38, 11), grid);
+    text = std::string("<") + to + "> <" + de + ">" + (bits(34, 1) ? " R" : "") + end;
+    return true;
+}
+
+bool Ft8Rx::unpack(const uint8_t* payload, std::string& text) {
+    ftx_message_t msg = {};
+    memcpy(msg.payload, payload, sizeof msg.payload);
+    if (ftx_message_get_i3(&msg) == 5) return unpackEuVhf(payload, text);
+    char t[FTX_MAX_MESSAGE_LENGTH + 1] = {0};
+    ftx_message_offsets_t offsets;
+    if (ftx_message_decode(&msg, &g_hashIf, t, &offsets) != FTX_MESSAGE_RC_OK) return false;
+    text = t;
+    return !text.empty() && text[0] != ' ';
+}
+
+void Ft8Rx::start(int mode) {
     std::lock_guard<std::mutex> d(decodeMtx_);
     std::lock_guard<std::mutex> l(mtx_);
-    ft4_ = ft4;
+    mode_ = mode;
+    msk_.reset();
+    fill_.clear();
+    blocks_.clear();
     dec_.init(4, 95, 4500.f, 48000.f);  // 48 -> 12 kHz, flat to 3.3 kHz, down at 9 kHz where aliases start
     buf_.assign((size_t)(slotMs() * kRate / 1000), 0.f);
     pos_ = -1;
@@ -120,6 +159,7 @@ bool Ft8Rx::feed(const float* audio48k, size_t n, int64_t utcMs) {
     if (buf_.empty() || n == 0) return false;
     if (tmp_.size() < n / 4 + 1) tmp_.resize(n / 4 + 1);
     const long m = (long)dec_.process(audio48k, n, tmp_.data());
+    if (mode_ == MSK144) return feedMsk(tmp_.data(), m, utcMs - m * 1000 / kRate);
     const long len = (long)buf_.size();
     const int64_t slot = slotMs();
     bool ready = false;
@@ -158,6 +198,36 @@ bool Ft8Rx::feed(const float* audio48k, size_t n, int64_t utcMs) {
     return ready;
 }
 
+bool Ft8Rx::feedMsk(const float* x, long n, int64_t firstMs) {
+    const int64_t want = firstMs * (kRate / 1000);
+    // lost samples or a clock step: a new block from here, the rest of the old one is dropped
+    if (fill_.empty() || std::llabs(want - (fillStart_ + (int64_t)fill_.size())) > kRate / 5) {
+        fill_.clear();
+        fillStart_ = want;
+    }
+    fill_.insert(fill_.end(), x, x + n);
+    bool ready = false;
+    while (fill_.size() >= (size_t)msk144::kBlock) {
+        if (blocks_.size() >= 50) blocks_.erase(blocks_.begin());  // 15 s behind: the phone does not keep up
+        blocks_.push_back({fillStart_ / (kRate / 1000), std::vector<float>(fill_.begin(), fill_.begin() + msk144::kBlock)});
+        fill_.erase(fill_.begin(), fill_.begin() + msk144::kStep);
+        fillStart_ += msk144::kStep;
+        ready = true;
+    }
+    return ready;
+}
+
+int64_t Ft8Rx::decodeMsk(std::vector<Message>& out) {
+    std::vector<Block> blocks;
+    {
+        std::lock_guard<std::mutex> l(mtx_);
+        blocks.swap(blocks_);
+    }
+    for (const Block& b : blocks)
+        for (const msk144::Decode& d : msk_.block(b.audio.data())) out.push_back({d.snr, d.at + (float)(b.start - blocks[0].start) / 1000, d.freq, d.text});
+    return blocks.empty() ? -1 : blocks[0].start;
+}
+
 int64_t Ft8Rx::decode(std::vector<Message>& out) {
     std::lock_guard<std::mutex> d(decodeMtx_);
     out.clear();
@@ -165,12 +235,16 @@ int64_t Ft8Rx::decode(std::vector<Message>& out) {
     int64_t start;
     bool ft4;
     {
-        std::lock_guard<std::mutex> l(mtx_);
+        std::unique_lock<std::mutex> l(mtx_);
+        if (mode_ == MSK144) {
+            l.unlock();
+            return decodeMsk(out);
+        }
         if (!hasReady_) return -1;
         s.swap(ready_);
         start = readyStart_;
         hasReady_ = false;
-        ft4 = ft4_;
+        ft4 = mode_ == FT4;
     }
     monitor_config_t cfg = {};
     cfg.f_min = 200;
