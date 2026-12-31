@@ -324,8 +324,10 @@ struct LoraRx::Demod {
             std::vector<float> a;
             lines(at - (2.0 - k) * L * step, true, 1, a);
             const int b = (int)(std::max_element(a.begin(), a.end()) - a.begin());
-            const int v = (b + 4) / 8;
-            if (std::abs(b - 8 * v) > 1 || v > 15 || v == 0) {  // 0: still the preamble
+            // 8 bins per step. The chips send a nibble as a signed number, so 8 to 15 lie below 0 (0x2B: 16
+            // and N - 40); software transmitters count on upwards (88), with SF7 the two are the same.
+            const int at8 = (b + 4) / 8, v = at8 > 15 ? at8 - N / 8 + 16 : at8;
+            if (std::abs(b - 8 * at8) > 1 || v < (at8 > 15 ? 8 : 1) || v > 15) {  // 0: still the preamble
                 snprintf(why, sizeof why, "sync symbol %d at %d, %+.0f Hz", k, b, cfo * set.bw / N);
                 return false;
             }

@@ -105,7 +105,7 @@ fun Ft8Screen() {
                 status = if (active) countOf(stations.size, tr("Station"), tr("Stationen")) else null,
                 trailing = { ListenSwitch(listen) { Radio.setFt8Listen(it) } },
             ) {
-                FrequencyField(formatFreq(freq)) { keypad = true }
+                FrequencyField(formatFreq(freq), freq) { keypad = true }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Ft8Mode.entries.forEach { m ->
                         FilterChip(

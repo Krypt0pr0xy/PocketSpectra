@@ -1,11 +1,13 @@
 // D-STAR test transmitter: bit sync, frame sync, radio header (CRC, rate 1/2 code, interleaver,
 // scrambler), voice frames with random voice bits and real slow data (text, header, GPS lines),
-// end pattern; GMSK with BT 0.5 at +-1200 Hz. Written from the layout verified for dstar.h, with
+// end pattern; GMSK with BT 0.5 at +-1200 Hz. The voice bits of every frame are kept (voice) for
+// the test of what the decoder hands to the codec. Written from the layout verified for dstar.h, with
 // its own coder and its own form of the interleaver (place in the sent order computed, not
 // looked up); the decoder's constants are checked against the references' tables in the test.
 #pragma once
 #include "dstar.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -15,6 +17,7 @@
 
 struct DstarTx {
     std::vector<uint8_t> bits;  // in the order sent
+    std::vector<std::array<uint8_t, 72>> voice;  // the voice bits of each frame sent, in the order sent
     std::mt19937 rng{7};
 
     void word(uint64_t w, int n) { for (int i = n - 1; i >= 0; i--) bits.push_back((w >> i) & 1); }
@@ -68,7 +71,8 @@ struct DstarTx {
 
     // one frame: 72 random voice bits and three octets of data
     void frame(const uint8_t data[3]) {
-        for (int i = 0; i < 72; i++) bits.push_back((uint8_t)(rng() & 1));
+        voice.emplace_back();
+        for (int i = 0; i < 72; i++) bits.push_back(voice.back()[(size_t)i] = (uint8_t)(rng() & 1));
         octets(data, 3);
     }
     // n superframes (21 frames each): the data sync, then the slow data blocks of `blocks` from

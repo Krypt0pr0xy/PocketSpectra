@@ -11,7 +11,8 @@ import org.junit.Test
 /**
  * The own range of the channel search: which channels it visits (edges, raster, a raster with an
  * offset), what it refuses and why, how the channels fall into stick windows, the estimate of one
- * pass and the stored form. Synthetic frequencies only.
+ * pass and the stored form; «Frei» ([VoiceRange.FREE]) without a channel count, limited by the
+ * time of one pass. Synthetic frequencies only.
  */
 class VoiceRangeTest {
     @Before fun german() = app.pocketspectra.i18n.I18n.setForTest("de", emptyMap())
@@ -238,5 +239,46 @@ class VoiceRangeTest {
             val d = VoiceRange.default(VoiceMode.DMR, f)
             assertNull("default from $f", VoiceRange.check(d.from, d.to, d.raster))
         }
+    }
+
+    /** «Frei»: no channels and no channel limit, gap-free windows, a pass that is too long is refused on the connection in use. */
+    @Test fun freeHasNoChannelLimitButAPassTimeLimit() {
+        val wide = VoiceRange(380_000_000, 430_000_000, VoiceRange.FREE)
+        assertTrue(wide.free)
+        // 50 MHz in 6.25 kHz steps would be 8001 channels: «Frei» counts none
+        assertNull(VoiceRange.check(wide.from, wide.to, VoiceRange.FREE))
+        assertEquals("Raster wählen.", VoiceRange.check(430_000_000, 430_500_000, 10_000))
+        assertEquals(planSearchWindows(wide.from, wide.to, NativeSdr.RATE_ANALOG).size, VoiceRange.windows(wide))
+        // DMR outside the bursty bands: 120 ms per window
+        val usb = VoiceRange.passMs(wide, network = false, VoiceMode.DMR)
+        assertEquals(VoiceRange.windows(wide) * (VoiceRange.FREE_SETTLE_MS + SearchProfile.SHORT_DWELL_MS).toLong(), usb)
+        assertNull(VoiceRange.passProblem(wide, network = false, VoiceMode.DMR))
+        // over the network 600 ms per retune: 50 MHz is too long, 5 MHz is not; the same limit and text as with a raster
+        val net = VoiceRange.passMs(wide, network = true, VoiceMode.DMR)
+        assertTrue(net > VoiceRange.MAX_PASS_MS)
+        val tooLong = String.format(app.pocketspectra.i18n.I18n.locale, "Ein Durchlauf ohne Funde dauert ca. %.1f s, höchstens 35 s: Bereich kleiner.", net / 1000.0)
+        assertEquals(tooLong, VoiceRange.passProblem(wide, network = true, VoiceMode.DMR))
+        assertEquals(tooLong, VoiceRange.check(wide.from, wide.to, VoiceRange.FREE, network = true, mode = VoiceMode.DMR))
+        assertNull(VoiceRange.check(420_000_000, 425_000_000, VoiceRange.FREE, network = true, mode = VoiceMode.DMR))
+        // 420-480 MHz: 1 s per window in 440-470 for DMR (Capacity Plus beacons), the short dwell for D-STAR
+        val pmr = VoiceRange(420_000_000, 480_000_000, VoiceRange.FREE)
+        assertTrue(VoiceRange.check(pmr.from, pmr.to, VoiceRange.FREE, mode = VoiceMode.DMR) != null)
+        assertNull(VoiceRange.check(pmr.from, pmr.to, VoiceRange.FREE, mode = VoiceMode.DSTAR))
+        // 146-174 MHz with DMR's 1 s dwell: fits over USB, refused over rtl_tcp
+        assertNull(VoiceRange.check(146_000_000, 174_000_000, VoiceRange.FREE, network = false, mode = VoiceMode.DMR))
+        assertTrue(VoiceRange.check(146_000_000, 174_000_000, VoiceRange.FREE, network = true, mode = VoiceMode.DMR) != null)
+        // stored for D-STAR it reads back for D-STAR, not for DMR
+        assertEquals(pmr, VoiceRange.decode(pmr.encode(), VoiceMode.DSTAR))
+        assertNull(VoiceRange.decode(pmr.encode(), VoiceMode.DMR))
+        // with a raster the mode does not count
+        val raster = VoiceRange(430_000_000, 450_000_000, 25_000)
+        assertEquals(VoiceRange.passMs(raster, network = true), VoiceRange.passMs(raster, network = true, VoiceMode.DSTAR))
+        assertEquals(
+            "Frei · 1 Stick-Fenster · Durchlauf ohne Funde ca. 0,2 s",
+            VoiceRange.summary(VoiceRange(430_000_000, 430_500_000, VoiceRange.FREE), network = false, VoiceMode.DMR),
+        )
+        assertEquals(wide, VoiceRange.decode(wide.encode()))
+        // the default stays a raster search
+        assertTrue(VoiceMode.entries.none { VoiceRange.default(it, 430_000_000).free })
     }
 }

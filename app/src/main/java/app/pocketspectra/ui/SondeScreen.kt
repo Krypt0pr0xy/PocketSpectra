@@ -110,121 +110,124 @@ fun SondeScreen() {
     val found = scan.hits.count { !it.unverified }
     val undecoded = scan.hits.size - found
 
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            BigActionButton(if (active) tr("Stopp") else tr("Empfang starten"), active, onClick = { if (active) Radio.stop() else start() })
-            Text(
-                if (active && sondes.isNotEmpty()) (if (sondes.size == 1) tr("1 Sonde") else "${countOf(sondes.size, tr("Sonde"), tr("Sonden"))}") else tr("Radiosonden"),
-                fontWeight = FontWeight.SemiBold, fontSize = Type.Lead, maxLines = 1,
-                modifier = Modifier.weight(1f).padding(start = 12.dp),
-            )
-        }
-        // own line: next to the two buttons the text was squeezed into a narrow column
-        Text(
-            tr("Wetterballons (RS41, DFM, M10, M20)"), color = TextDim, fontSize = Type.Caption,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
-        )
-        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (!LocalDigitalFrame.current) Surface(onClick = { keypad = true }, color = Surface2, shape = RoundedCornerShape(Corner.M)) {
-                Text(formatMhz(freq, 3), fontSize = Type.Lead, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+    val peek = mapSheetPeek(sel != null)
+    // the 6 dp: the gap above the map
+    MapBelowHeader(peek + MapMinHeight + 6.dp, header = {
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                BigActionButton(if (active) tr("Stopp") else tr("Empfang starten"), active, onClick = { if (active) Radio.stop() else start() })
+                Text(
+                    if (active && sondes.isNotEmpty()) (if (sondes.size == 1) tr("1 Sonde") else "${countOf(sondes.size, tr("Sonde"), tr("Sonden"))}") else tr("Radiosonden"),
+                    fontWeight = FontWeight.SemiBold, fontSize = Type.Lead, maxLines = 1,
+                    modifier = Modifier.weight(1f).padding(start = 12.dp),
+                )
             }
-            if (scan.running) OutlinedButton(onClick = { Radio.stopSondeScan() }) { Text(tr("Abbrechen"), maxLines = 1, softWrap = false) }
-            else OutlinedButton(onClick = { search() }) { Text(if (found > 0) tr("Weitersuchen") else tr("Suchen"), maxLines = 1, softWrap = false) }
-            // how far beside the frequency the sonde really sits (the receiver follows it by itself)
-            if (active && !scan.running && kotlin.math.abs(sig.afcHz) >= 500f) Badge(afcLabel(sig.afcHz), Accent)
-        }
-        if (scan.running) {
-            // what the search does right now: the range of the window, or the channel it checks for a sonde
+            // own line: next to the two buttons the text was squeezed into a narrow column
             Text(
-                (scan.current?.let { "${scan.status} · ${formatMhz(it.freq, 3)}" } ?: if (scan.window > 0) tr("{0} · Fenster {1} von {2}", scan.status, scan.window, scan.windows) else scan.status) +
-                    if (undecoded > 0) " · " + trCount(undecoded, N("{0} nicht dekodiert||Einzahl"), N("{0} nicht dekodiert"), countOf(undecoded, tr("Träger"), tr("Träger||Mehrzahl"))) else "",
-                color = if (scan.current != null) Good else TextMain, fontSize = Type.Label,
+                tr("Wetterballons (RS41, DFM, M10, M20)"), color = TextDim, fontSize = Type.Caption,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
             )
-        }
-        SkippedChannels(scan, { Radio.sondeScanner.releaseSkipped() }, Modifier.padding(horizontal = 16.dp))
-        val scaffold = rememberBottomSheetScaffoldState()
-        BottomSheetScaffold(
-            scaffoldState = scaffold,
-            modifier = Modifier.weight(1f).padding(top = 6.dp),
-            sheetPeekHeight = mapSheetPeek(sel != null),
-            sheetContainerColor = Surface1,
-            containerColor = Bg,
-            sheetContent = {
-                Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(horizontal = 12.dp)) {
-                    if (sel == null) {
-                        Text(
-                            if (scan.running) tr("Sucht 400–406 MHz und hält bei der ersten Sonde. Starts meist 30–45 min vor 0 und 12 Uhr UTC.")
-                            else if (active) tr("Warte auf eine Sonde … Frequenz unbekannt? „Suchen“ geht 400–406 MHz durch. Starts meist 30–45 min vor 0 und 12 Uhr UTC.")
-                            else tr("„Suchen“ findet die Sonde selbst, oder Frequenz oben eingeben. Antenne ca. 17 cm senkrecht."),
-                            fontSize = Type.Label, color = TextDim,
-                        )
-                    } else {
-                        SondeDetail(sel)
-                    }
-                    LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        items(sondes, key = { it.serial }) { s ->
-                            Surface(
-                                selected = s.serial == sel?.serial,  // announced, not only drawn
-                                onClick = {
-                                    selected = s.serial
-                                    if (s.lat != null && s.lon != null) { focus = s.lat to s.lon; focusKey++ }
-                                },
-                                color = if (s.serial == sel?.serial) Selected else Surface2, border = selectedBorder(s.serial == sel?.serial),
-                                shape = RoundedCornerShape(Corner.M),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(s.serial.ifEmpty { tr("Seriennummer folgt") }, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp))
-                                    Text(s.type, color = TextDim, fontSize = Type.Label, modifier = Modifier.weight(1f))
-                                    Text(s.altM?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%,.0f m", it) } ?: tr("ohne Position"), fontSize = Type.Label)
-                                }
-                            }
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!LocalDigitalFrame.current) Surface(onClick = { keypad = true }, color = Surface2, shape = RoundedCornerShape(Corner.M)) {
+                    Text(formatMhz(freq, 3), fontSize = Type.Lead, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                }
+                if (scan.running) OutlinedButton(onClick = { Radio.stopSondeScan() }) { Text(tr("Abbrechen"), maxLines = 1, softWrap = false) }
+                else OutlinedButton(onClick = { search() }) { Text(if (found > 0) tr("Weitersuchen") else tr("Suchen"), maxLines = 1, softWrap = false) }
+                // how far beside the frequency the sonde really sits (the receiver follows it by itself)
+                if (active && !scan.running && kotlin.math.abs(sig.afcHz) >= 500f) Badge(afcLabel(sig.afcHz), Accent)
+            }
+            if (scan.running) {
+                // what the search does right now: the range of the window, or the channel it checks for a sonde
+                Text(
+                    (scan.current?.let { "${scan.status} · ${formatMhz(it.freq, 3)}" } ?: if (scan.window > 0) tr("{0} · Fenster {1} von {2}", scan.status, scan.window, scan.windows) else scan.status) +
+                        if (undecoded > 0) " · " + trCount(undecoded, N("{0} nicht dekodiert||Einzahl"), N("{0} nicht dekodiert"), countOf(undecoded, tr("Träger"), tr("Träger||Mehrzahl"))) else "",
+                    color = if (scan.current != null) Good else TextMain, fontSize = Type.Label,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
+                )
+            }
+            SkippedChannels(scan, { Radio.sondeScanner.releaseSkipped() }, Modifier.padding(horizontal = 16.dp))
+    }) {
+            val scaffold = rememberBottomSheetScaffoldState()
+            BottomSheetScaffold(
+                scaffoldState = scaffold,
+                modifier = Modifier.weight(1f).padding(top = 6.dp),
+                sheetPeekHeight = peek,
+                sheetContainerColor = Surface1,
+                containerColor = Bg,
+                sheetContent = {
+                    Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(horizontal = 12.dp)) {
+                        if (sel == null) {
+                            Text(
+                                if (scan.running) tr("Sucht 400–406 MHz und hält bei der ersten Sonde. Starts meist 30–45 min vor 0 und 12 Uhr UTC.")
+                                else if (active) tr("Warte auf eine Sonde … Frequenz unbekannt? „Suchen“ geht 400–406 MHz durch. Starts meist 30–45 min vor 0 und 12 Uhr UTC.")
+                                else tr("„Suchen“ findet die Sonde selbst, oder Frequenz oben eingeben. Antenne ca. 17 cm senkrecht."),
+                                fontSize = Type.Label, color = TextDim,
+                            )
+                        } else {
+                            SondeDetail(sel)
                         }
-                        // what the search found: tap to tune. Carriers without frames are other sonde types or interference
-                        if (scan.hits.isNotEmpty()) {
-                            item(key = "hits") {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    SectionTitle(tr("Gefundene Frequenzen ({0})", scan.hits.size), Modifier.weight(1f))
-                                    if (!scan.running) TextButton(onClick = { Radio.sondeScanner.clearHits() }) { Text(tr("Liste leeren")) }
-                                }
-                            }
-                            items(scan.hits, key = { "hit-${it.freq}" }) { h ->
+                        LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            items(sondes, key = { it.serial }) { s ->
                                 Surface(
-                                    selected = h.freq == freq,  // announced, not only drawn
-                                    onClick = { Radio.setSondeFreq(h.freq) },
-                                    color = if (h.freq == freq) Selected else Surface2, border = selectedBorder(h.freq == freq),
-                                    shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),
+                                    selected = s.serial == sel?.serial,  // announced, not only drawn
+                                    onClick = {
+                                        selected = s.serial
+                                        if (s.lat != null && s.lon != null) { focus = s.lat to s.lon; focusKey++ }
+                                    },
+                                    color = if (s.serial == sel?.serial) Selected else Surface2, border = selectedBorder(s.serial == sel?.serial),
+                                    shape = RoundedCornerShape(Corner.M),
+                                    modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(formatMhz(h.freq, 3), fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-                                        Text(
-                                            tr(
-                                                "{0} · zuletzt {1}",
-                                                if (h.unverified) tr("Träger, nicht dekodiert")
-                                                // found beside the raster frequency: sonde or stick off frequency
-                                                else tr("Sonde") + if (kotlin.math.abs(h.offsetHz) >= 500) String.format(app.pocketspectra.i18n.I18n.locale, " %+.1f kHz", h.offsetHz / 1000f) else "",
-                                                SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale).format(Date(h.lastSeen)),
-                                            ),
-                                            color = if (h.unverified) TextDim else Good, fontSize = Type.Caption, maxLines = 1, softWrap = false,
-                                        )
+                                        Text(s.serial.ifEmpty { tr("Seriennummer folgt") }, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp))
+                                        Text(s.type, color = TextDim, fontSize = Type.Label, modifier = Modifier.weight(1f))
+                                        Text(s.altM?.let { String.format(app.pocketspectra.i18n.I18n.locale, "%,.0f m", it) } ?: tr("ohne Position"), fontSize = Type.Label)
+                                    }
+                                }
+                            }
+                            // what the search found: tap to tune. Carriers without frames are other sonde types or interference
+                            if (scan.hits.isNotEmpty()) {
+                                item(key = "hits") {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        SectionTitle(tr("Gefundene Frequenzen ({0})", scan.hits.size), Modifier.weight(1f))
+                                        if (!scan.running) TextButton(onClick = { Radio.sondeScanner.clearHits() }) { Text(tr("Liste leeren")) }
+                                    }
+                                }
+                                items(scan.hits, key = { "hit-${it.freq}" }) { h ->
+                                    Surface(
+                                        selected = h.freq == freq,  // announced, not only drawn
+                                        onClick = { Radio.setSondeFreq(h.freq) },
+                                        color = if (h.freq == freq) Selected else Surface2, border = selectedBorder(h.freq == freq),
+                                        shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text(formatMhz(h.freq, 3), fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+                                            Text(
+                                                tr(
+                                                    "{0} · zuletzt {1}",
+                                                    if (h.unverified) tr("Träger, nicht dekodiert")
+                                                    // found beside the raster frequency: sonde or stick off frequency
+                                                    else tr("Sonde") + if (kotlin.math.abs(h.offsetHz) >= 500) String.format(app.pocketspectra.i18n.I18n.locale, " %+.1f kHz", h.offsetHz / 1000f) else "",
+                                                    SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale).format(Date(h.lastSeen)),
+                                                ),
+                                                color = if (h.unverified) TextDim else Good, fontSize = Type.Caption, maxLines = 1, softWrap = false,
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
+                },
+            ) { pad ->
+                Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
+                    AircraftMap(
+                        Modifier.matchParentSize(), emptyList(), emptyMap(), Radio.sonde.home, null,
+                        onSelect = { }, offlineMaps = offline, focus = focus, focusKey = focusKey,
+                        extra = layer, rings = intArrayOf(50, 100, 200),
+                    )
+                    MapButtons(offline.size, onMaps = { mapsSheet = true }) { focus = it; focusKey++ }
                 }
-            },
-        ) { pad ->
-            Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
-                AircraftMap(
-                    Modifier.matchParentSize(), emptyList(), emptyMap(), Radio.sonde.home, null,
-                    onSelect = { }, offlineMaps = offline, focus = focus, focusKey = focusKey,
-                    extra = layer, rings = intArrayOf(50, 100, 200),
-                )
-                MapButtons(offline.size, onMaps = { mapsSheet = true }) { focus = it; focusKey++ }
             }
-        }
     }
     if (mapsSheet) OfflineMapsSheet { mapsSheet = false }
     // radiosondes send between 400 and 406.1 MHz: the dialog says so instead of ignoring the input

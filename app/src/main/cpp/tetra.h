@@ -73,6 +73,10 @@ public:
     TetraDecoder();
     void reset();
     void feed(const cf* x, size_t n);
+    // Only recognise the carrier: bursts are found and counted by their training sequences (lock,
+    // bursts, burstSlots), but no block is channel-decoded at all, not even the BSCH and the BNCH
+    // (the automatic voice choice, voice_auto.h, shows the type of system only). Before feed().
+    void setRecogniseOnly(bool on) { recogniseOnly_ = on; }
     Cell cell() const { std::lock_guard<std::mutex> l(mtx_); return cell_; }
     Stats stats() const { std::lock_guard<std::mutex> l(mtx_); return st_; }
 
@@ -127,5 +131,6 @@ private:
     float evmPow_ = -1;                 // mean of EVM^2 over recent bursts, -1 none yet
     mutable std::mutex mtx_;
     Cell cell_;
+    bool recogniseOnly_ = false;
     Stats st_;
 };

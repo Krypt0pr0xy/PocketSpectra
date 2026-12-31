@@ -8,11 +8,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import app.pocketspectra.i18n.tr
 
 /**
  * Digital voice standard. [filter] = channel filter chosen by "Auto" (best in the host tests),
- * [raster] = channel spacing, [speech] = the voice is decoded; of D-STAR and System Fusion (YSF)
- * only the signalling is read (callsigns, text, position), their output is silent; M17 speaks
+ * [raster] = channel spacing, [speech] = the voice is decoded. D-STAR speaks with AMBE, System
+ * Fusion (YSF) with AMBE+2 (V/D mode 1 and 2) or IMBE (Voice FR), both through mbelib; M17 speaks
  * with Codec 2. NXDN in its two rates: NXDN48 (4800 bit/s, 6.25 kHz) and NXDN96 (9600 bit/s,
  * 12.5 kHz), AMBE+2 like DMR.
  */
@@ -21,9 +22,94 @@ enum class VoiceMode(val label: String, val filter: Int, val raster: Int, val sp
     DPMR("dPMR", 8_000, 6_250, true),
     NXDN48("NXDN48", 8_000, 6_250, true),
     NXDN96("NXDN96", 12_500, 12_500, true),
-    DSTAR("D-STAR", 8_000, 12_500, false),
-    YSF("YSF", 12_500, 12_500, false),
+    DSTAR("D-STAR", 8_000, 12_500, true),
+    YSF("YSF", 12_500, 12_500, true),
     M17("M17", 10_000, 12_500, true),
+}
+
+/**
+ * What the user picks in Digitale Sprache: [AUTO] detects the voice mode of every transmission
+ * (all of them side by side, see app/src/main/cpp/voice_auto.h) and recognises TETRA, Tetrapol
+ * and P25 by their type; [NXDN] detects its rate; every other choice runs only its decoder with its
+ * filter. [modes] = the decoders it runs. Stored by its name; the former names NXDN48 and NXDN96
+ * (stored settings, Auto Recorder programs) are [NXDN].
+ */
+enum class VoiceChoice(val label: String, val modes: List<VoiceMode>) {
+    AUTO("Auto", VoiceMode.entries),
+    DMR("DMR", listOf(VoiceMode.DMR)),
+    DPMR("dPMR", listOf(VoiceMode.DPMR)),
+    NXDN("NXDN", listOf(VoiceMode.NXDN48, VoiceMode.NXDN96)),
+    DSTAR("D-STAR", listOf(VoiceMode.DSTAR)),
+    YSF("YSF", listOf(VoiceMode.YSF)),
+    M17("M17", listOf(VoiceMode.M17));
+
+    /** More than one decoder: the engine detects which one (Engine.setVoiceAuto). */
+    val detects: Boolean get() = modes.size > 1
+
+    /**
+     * The mask for Engine.setVoiceAuto: bit = VoiceMode ordinal, bit 7 = recognise TETRA, Tetrapol and
+     * P25, bit 8 = a channel with analogue FM only plays as FM (Auto only); 0 = one decoder.
+     */
+    val mask: Int get() = if (!detects) 0 else modes.fold(0) { m, v -> m or (1 shl v.ordinal) } or (if (this == AUTO) NETWORKS or FM else 0)
+
+    companion object {
+        const val NETWORKS = 1 shl 7
+        const val FM = 1 shl 8
+
+        /** The choice a stored name means (a VoiceChoice or a former VoiceMode name), null if none. */
+        fun of(name: String?): VoiceChoice? = when (name) {
+            null -> null
+            VoiceMode.NXDN48.name, VoiceMode.NXDN96.name -> NXDN
+            else -> entries.firstOrNull { it.name == name }
+        }
+
+        /** The choice that runs [m]. */
+        fun of(m: VoiceMode): VoiceChoice = entries.first { it != AUTO && m in it.modes }
+    }
+}
+
+/**
+ * Systems Auto recognises without decoding them (no voice, no traffic): shown by their type only,
+ * with a way into their network display where the app has one ([function]).
+ */
+enum class VoiceSystem(val function: Function?) {
+    TETRA(Function.TETRA), TETRA_DMO(null), TETRAPOL(Function.TETRAPOL), P25(Function.P25);
+
+    /** The name shown; a TETRA main carrier in 430–440 MHz is an amateur radio repeater. */
+    fun title(freq: Long): String = when (this) {
+        TETRA -> if (freq in AMATEUR_70CM) tr("TETRA · Amateurfunk-Band") else tr("TETRA-Netz")
+        TETRA_DMO -> "TETRA DMO"
+        TETRAPOL -> "Tetrapol"
+        P25 -> "P25"
+    }
+
+    companion object {
+        /** The 70 cm amateur band (DL), where TETRA repeaters and Direct Mode are amateur radio. */
+        val AMATEUR_70CM = 430_000_000L..440_000_000L
+    }
+}
+
+/** What Auto shows while it plays a channel with analogue FM only. */
+fun fmLabel(): String = tr("FM (analog)")
+
+/**
+ * What the automatic choice found ([Engine.voiceAutoPoll]): the voice mode that won, or (only while
+ * none did) a recognised system; for TETRA Direct Mode its activity: bursts per second over the
+ * last 5 s and how long ago the last one came (-1 = none). [fm]: neither, the channel carries
+ * analogue FM only and Auto plays it as FM.
+ */
+data class VoiceFound(val mode: VoiceMode?, val system: VoiceSystem?, val dmoPerSecond: Float = 0f, val dmoAgeMs: Long = -1, val fm: Boolean = false) {
+    companion object {
+        /** [mode ordinal + 1 or 0, system ordinal + 1 or 0, DMO bursts/s, ms since the last DMO burst or -1, 1 FM or 0] -> what was found. */
+        fun parse(v: FloatArray?): VoiceFound {
+            if (v == null || v.size < 4) return VoiceFound(null, null)
+            val m = (v[0].toInt() - 1).takeIf { it in VoiceMode.entries.indices }?.let { VoiceMode.entries[it] }
+            val s = if (m != null) null else (v[1].toInt() - 1).takeIf { it in VoiceSystem.entries.indices }?.let { VoiceSystem.entries[it] }
+            val dmo = s == VoiceSystem.TETRA_DMO
+            val fm = m == null && s == null && v.size >= 5 && v[4] > 0.5f
+            return VoiceFound(m, s, if (dmo) v[2].coerceAtLeast(0f) else 0f, if (dmo && v[3].isFinite() && v[3] >= 0) v[3].toLong() else -1, fm)
+        }
+    }
 }
 
 /** One call: who called whom, when, on which slot; [end] = 0 while it is running. */
@@ -42,7 +128,7 @@ data class VoiceCall(
     val position: String = "", // DMR, D-STAR, M17: "latitude, longitude" in degrees the radio sent with its voice
     val via: List<String> = emptyList(),  // D-STAR RPT1, RPT2 / YSF downlink, uplink / M17 sender and reflector of a repeated stream ("" = not sent)
     val text: String = "",     // D-STAR: the 20-character message, M17: the text message of the transmission
-    val info: String = "",     // YSF: kind of transmission (V/D 1, V/D 2, Voice FR, Data FR) and DG-ID; NXDN: "EFR" (full rate vocoder, not played)
+    val info: String = "",     // YSF: kind of transmission (V/D 1, V/D 2, Voice FR, Data FR: no voice) and DG-ID; NXDN: "EFR" (full rate vocoder, not played)
     val streamType: Char = ' ', // M17: V voice (3200), W voice + data (1600), D data, P packet, ' ' not yet known
     val can: Int = -1,         // M17 channel access number
     val signed: Boolean = false, // M17: signed stream (the signature is not checked)
@@ -160,6 +246,17 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
     private var generation = 0
     private val lock = Any()
     private var mode = VoiceMode.DMR
+    /** The engine detects the mode of each transmission among those of the choice ([found]). */
+    private var detecting = false
+    private val _found = MutableStateFlow<VoiceFound?>(null)
+    /** What the engine's automatic choice found while [VoiceChoice.detects]; null otherwise. */
+    val found: StateFlow<VoiceFound?> = _found
+    /**
+     * Called on the poll's thread when [found] names another mode or system ([other] true: Radio sets
+     * the channel filter), or when only FM starts or ends ([other] false: the filter stays, and the
+     * receiver's signal detector with it, which tells VoiceAuto that the carrier is still there).
+     */
+    var onFound: ((f: VoiceFound?, other: Boolean) -> Unit)? = null
     private val lastHeader = mutableMapOf<Int, VoiceCall>()
     private val _capacityPlus = MutableStateFlow<CapacityPlus?>(null)
     /** DMR: the Capacity Plus system the carrier belongs to, null if none was heard (see [CapacityPlus]). */
@@ -186,26 +283,72 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
             field = v
         }
 
-    /** Starts polling the native DMR/dPMR/NXDN decoder for [m]. */
-    fun start(m: VoiceMode) {
+    /** Starts polling the native decoder of [m] alone. */
+    fun start(m: VoiceMode) = start(VoiceChoice.of(m), m, single = true)
+
+    /**
+     * Starts the decoders of [c] and polls them: one mode as before, or with [VoiceChoice.detects]
+     * all of its modes side by side in the engine's automatic choice. [m] = the mode a single choice
+     * runs (for a detecting one only where calls are logged until one is found); [single] runs [m]
+     * alone whatever the choice.
+     */
+    fun start(c: VoiceChoice, m: VoiceMode, single: Boolean = false) {
         stop()
+        detecting = c.detects && !single
         mode = m
-        Engine.setDmrDecoder(m == VoiceMode.DMR)
-        Engine.setDpmrDecoder(m == VoiceMode.DPMR)
-        Engine.setNxdnDecoder(m.nxdnBaud)
-        if (m == VoiceMode.M17) Engine.setM17Decoder(true)  // each of the two sets the one sink, the last call counts
-        else Engine.setSignallingDecoder(if (m == VoiceMode.DSTAR) 1 else if (m == VoiceMode.YSF) 2 else 0)
+        val detects = detecting
+        if (detects) {
+            Engine.setDmrDecoder(false)
+            Engine.setDpmrDecoder(false)
+            Engine.setNxdnDecoder(0)
+            Engine.setSignallingDecoder(0)
+            Engine.setM17Decoder(false)
+            Engine.setVoiceAuto(c.mask)
+            _found.value = VoiceFound(null, null)
+        } else {
+            Engine.setVoiceAuto(0)
+            Engine.setDmrDecoder(m == VoiceMode.DMR)
+            Engine.setDpmrDecoder(m == VoiceMode.DPMR)
+            Engine.setNxdnDecoder(m.nxdnBaud)
+            if (m == VoiceMode.M17) Engine.setM17Decoder(true)  // each of the two sets the one sink, the last call counts
+            else Engine.setSignallingDecoder(if (m == VoiceMode.DSTAR) 1 else if (m == VoiceMode.YSF) 2 else 0)
+        }
         val gen = synchronized(lock) { ++generation }
         job = scope.launch {
             while (isActive) {
                 pollRound("Digitalfunk") {
                     val polledAt = clock()
                     val lines = Engine.digitalVoicePoll().lineSequence().filter { it.isNotBlank() }.toList()
-                    synchronized(lock) { if (gen == generation) lines.forEach { handle(it, polledAt = polledAt) } }
+                    val f = if (detects) VoiceFound.parse(Engine.voiceAutoPoll()) else null
+                    synchronized(lock) {
+                        if (gen == generation) {
+                            lines.forEach { handle(it, polledAt = polledAt) }
+                            if (f != null) found(f, clock())
+                        }
+                    }
                 }
                 expire()
                 delay(200)
             }
+        }
+    }
+
+    /**
+     * The automatic choice reports [f]: another mode that won ends the calls of the others still
+     * shown as running (their decoders were no longer fed, an end may not have come), and from then
+     * on it is the mode new calls of an unclear record go to.
+     */
+    internal fun found(f: VoiceFound, now: Long = System.currentTimeMillis()) {
+        val before = _found.value
+        if (f.mode != null && f.mode != before?.mode) {
+            mode = f.mode
+            _calls.value = _calls.value.map { if (it.running && it.mode != f.mode) it.copy(end = now) else it }
+        }
+        if (f != before) {
+            _found.value = f
+            // the activity of Direct Mode changes with every poll: only another mode or system counts
+            val other = f.mode != before?.mode || f.system != before?.system
+            if (other || f.fm != before?.fm) onFound?.invoke(f, other)
         }
     }
 
@@ -214,6 +357,7 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         job?.cancel()
         job = null
         if (Engine.loaded) {
+            Engine.setVoiceAuto(0)
             Engine.setDmrDecoder(false)
             Engine.setDpmrDecoder(false)
             Engine.setNxdnDecoder(0)
@@ -226,6 +370,7 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
             _calls.value = _calls.value.map { if (it.running) it.copy(end = now) else it }
             _capacityPlus.value = null
             _nxdnSite.value = null
+            _found.value = null
         }
     }
 
@@ -254,11 +399,11 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         val p = line.split('|')
         if (p.size < 2) return
         if (p[0] == "C") {
-            if (mode == VoiceMode.DMR && polledAt >= freqChangedAt + CapacityPlus.SETTLE_MS) CapacityPlus.parse(p, now)?.let { _capacityPlus.value = it }
+            if ((mode == VoiceMode.DMR || detecting) && polledAt >= freqChangedAt + CapacityPlus.SETTLE_MS) CapacityPlus.parse(p, now)?.let { _capacityPlus.value = it }
             return
         }
         if (p[0] == "Q") {
-            if (mode.nxdnBaud > 0 && polledAt >= freqChangedAt + CapacityPlus.SETTLE_MS) NxdnSite.parse(p, now)?.let { _nxdnSite.value = it }
+            if ((mode.nxdnBaud > 0 || detecting) && polledAt >= freqChangedAt + CapacityPlus.SETTLE_MS) NxdnSite.parse(p, now)?.let { _nxdnSite.value = it }
             return
         }
         val list = _calls.value.toMutableList()
@@ -292,9 +437,10 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
                 "E" -> if (i >= 0) list[i] = list[i].copy(end = now, target = p[2].ifEmpty { list[i].target }, source = p[3].ifEmpty { list[i].source })
             }
         } else if (p[0] == "N" && p.size >= 8) {
-            // N|kind|RAN|source|destination|group|encrypted|EFR: each record tells all that is known
-            // of the transmission so far (RAN -1 and IDs 0 = not yet)
-            val m = if (mode == VoiceMode.NXDN96) VoiceMode.NXDN96 else VoiceMode.NXDN48
+            // N|kind|RAN|source|destination|group|encrypted|EFR|baud: each record tells all that is
+            // known of the transmission so far (RAN -1 and IDs 0 = not yet); the baud names the rate
+            // (older engines sent none: the mode decides)
+            val m = when (p.getOrNull(8)) { "4800" -> VoiceMode.NXDN96; "2400" -> VoiceMode.NXDN48; else -> if (mode == VoiceMode.NXDN96) VoiceMode.NXDN96 else VoiceMode.NXDN48 }
             val ran = p[2].toIntOrNull()?.takeIf { it in 0..63 } ?: -1
             val src = p[3].takeIf { it != "0" && it.all(Char::isDigit) } ?: ""
             val dst = p[4].takeIf { it != "0" && it.all(Char::isDigit) } ?: ""

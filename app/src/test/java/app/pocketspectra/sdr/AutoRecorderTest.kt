@@ -103,7 +103,7 @@ class AutoRecorderTest {
     @Test fun labelNamesThePlannedKind() {
         assertTrue(AutoRecorder.stepLabel(plan.steps[4]).startsWith("M17 438"))
         assertTrue(AutoRecorder.stepLabel(plan.steps[5]).startsWith("FT4 "))
-        assertTrue(AutoRecorder.stepLabel(RecStep(Function.DIGIVOICE, 438_412_500)).startsWith("DMR / dPMR / M17 "))
+        assertTrue(AutoRecorder.stepLabel(RecStep(Function.DIGIVOICE, 438_412_500)).startsWith("Digitale Sprache "))
     }
 
     @Test fun clockInput() {

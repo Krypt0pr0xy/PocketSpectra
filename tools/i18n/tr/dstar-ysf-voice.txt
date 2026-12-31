@@ -1,0 +1,12 @@
+#2170
+en D-STAR and YSF: callsign, repeater and voice.
+es D-STAR y YSF: indicativo, repetidor y voz.
+fr D-STAR et YSF : indicatif, relais et voix.
+pt D-STAR e YSF: indicativo, repetidora e voz.
+zh D-STAR 和 YSF：呼号、中继和语音。
+#2315
+en Radio sensors (433/868 MHz), DMR, dPMR, M17, D-STAR and YSF, pagers, SSTV images, weather fax, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), weather satellites, ships (AIS), ACARS, APRS, weather balloons, VDL2, FT8, DCF77 and the network displays for TETRA, Tetrapol and P25
+es Sensores de radio (433/868 MHz), DMR, dPMR, M17, D-STAR y YSF, buscapersonas, imágenes SSTV, radiofax meteorológico, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), satélites meteorológicos, barcos (AIS), ACARS, APRS, globos meteorológicos, VDL2, FT8, DCF77 y las indicaciones de red de TETRA, Tetrapol y P25
+fr Capteurs radio (433/868 MHz), DMR, dPMR, M17, D-STAR et YSF, pagers, images SSTV, fax météo, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), satellites météo, navires (AIS), ACARS, APRS, ballons-sondes, VDL2, FT8, DCF77 et les affichages réseau TETRA, Tetrapol et P25
+pt Sensores de rádio (433/868 MHz), DMR, dPMR, M17, D-STAR e YSF, pagers, imagens SSTV, fax meteorológico, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), satélites meteorológicos, navios (AIS), ACARS, APRS, balões meteorológicos, VDL2, FT8, DCF77 e as exibições de rede TETRA, Tetrapol e P25
+zh 无线传感器（433/868 MHz）、DMR、dPMR、M17、D-STAR 和 YSF、寻呼、SSTV 图像、气象传真、RTTY、PSK31、NAVTEX、LoRa（Meshtastic、MeshCore）、气象卫星、船舶（AIS）、ACARS、APRS、气象气球、VDL2、FT8、DCF77，以及 TETRA、Tetrapol、P25 网络显示

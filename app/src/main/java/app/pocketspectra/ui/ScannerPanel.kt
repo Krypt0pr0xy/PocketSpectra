@@ -155,12 +155,12 @@ fun ScannerPanel() {
                     }
                     ScanSource.RANGE -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
+                            MhzTextField(
                                 value = startMhz, onValueChange = { startMhz = it }, label = { Text(tr("von MHz")) },
                                 singleLine = true, enabled = !st.running, modifier = Modifier.weight(1f),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             )
-                            OutlinedTextField(
+                            MhzTextField(
                                 value = endMhz, onValueChange = { endMhz = it }, label = { Text(tr("bis MHz")) },
                                 singleLine = true, enabled = !st.running, modifier = Modifier.weight(1f),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -260,7 +260,8 @@ fun ScannerPanel() {
                 }
                 val fmt = SimpleDateFormat("HH:mm:ss", app.pocketspectra.i18n.I18n.locale)
                 st.hits.take(30).forEach { h ->
-                    Surface(
+                    FrequencySurface(
+                        h.freq,
                         selected = st.current?.freq == h.freq,  // announced, not only drawn
                         onClick = { Radio.applyPreset(h.freq, h.demod, a.step, h.bandwidth) },
                         color = if (st.current?.freq == h.freq) Selected else Surface2, border = selectedBorder(st.current?.freq == h.freq),
