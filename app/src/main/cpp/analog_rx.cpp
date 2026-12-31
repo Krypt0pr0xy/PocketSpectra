@@ -541,9 +541,10 @@ void AnalogRx::processWfm(const cf* in, size_t n) {
     // squelch with 3 dB hysteresis like the narrow modes (off = -200 dB), on the level referred to
     // the reference gain (setGainDb)
     {
-        const float lvl = db - sqGainOffDb_.load(std::memory_order_relaxed);
+        float lvl = db - sqGainOffDb_.load(std::memory_order_relaxed);
         sqLevelDb_.store(lvl);
         float sq = squelchDb_.load();
+        if (sq <= kSqOffDb) lvl = db;  // off: open at every gain
         bool open = sqOpen_.load();
         if (open && lvl < sq - 1.5f) open = false;
         else if (!open && lvl > sq + 1.5f) open = true;
@@ -671,9 +672,10 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     //        falls kSqStepDb or more under its own recent level in a block or two.
     // USB, LSB, CW and DSB close at the first block under the threshold, as before.
     // All on the level referred to the reference gain (setGainDb): a gain step moves nothing here.
-    const float lvl = db - sqGainOffDb_.load(std::memory_order_relaxed);
+    float lvl = db - sqGainOffDb_.load(std::memory_order_relaxed);
     sqLevelDb_.store(lvl);
     float sq = squelchDb_.load();
+    if (sq <= kSqOffDb) lvl = db;  // off: open at every gain (the noise of a HackRF at 90 dB lies far under -100)
     bool open = sqOpen_.load();
     if (!open) {
         if (lvl > sq + 1.5f) {
