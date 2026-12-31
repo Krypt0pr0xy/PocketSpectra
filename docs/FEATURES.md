@@ -118,7 +118,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 ## Digitale Betriebsarten
 
 - **Pager**: POCSAG 512/1200/2400 und FLEX, Liste bekannter Kanäle, mehrere Kanäle gleichzeitig (Breitband).
-- **SSTV** mit automatischer Moduserkennung und Galerie.
+- **SSTV** mit automatischer Moduserkennung und Galerie: Robot (auch Schwarzweiß), Martin 1–4, Scottie 1–4 und DX, PD, Wraase SC2, Pasokon und die MMSSTV-Modi MP, MR und ML.
 - **Wetterfax** (Kurzwelle, DWD und Northwood) mit automatischem Start und Stopp, Galerie.
 - **RTTY**: 45,45/50/75 Baud, alle üblichen Shifts, Abstimmhilfe, Sender des DWD.
 - **PSK31** (auch PSK63 und PSK125): geschriebene Funkgespräche auf Kurzwelle, Spitze antippen und mitlesen.
