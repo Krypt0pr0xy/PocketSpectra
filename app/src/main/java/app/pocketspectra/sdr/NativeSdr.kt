@@ -245,7 +245,7 @@ object NativeSdr {
     external fun readAudioTap(out: FloatArray): Int
 
     /** FT8 (or FT4) slot collector on the audio tap: starts with an empty slot. */
-    external fun ft8Start(ft4: Boolean)
+    external fun ft8Start(mode: Int)
     /** Files the audio received since the last call into the time slot of [utcMs] (now). True: a slot is ready for [ft8Decode]. */
     external fun ft8Pump(utcMs: Long): Boolean
     /** Decodes the ready slot, off the pump's thread. "" if none; else the slot start (UTC ms) and one line "snr|dt|freq|text" per message. */

@@ -12,10 +12,14 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** FT8 (15 s time slots) and FT4 (7.5 s), both starting at the full minute UTC. */
+/**
+ * FT8 (15 s time slots) and FT4 (7.5 s), both starting at the full minute UTC, and WSPR (beacons,
+ * 2 minutes from every even one). The order is the engine's number of the mode.
+ */
 enum class Ft8Mode(val label: String, val slotMs: Long) {
     FT8("FT8", 15_000),
-    FT4("FT4", 7_500);
+    FT4("FT4", 7_500),
+    WSPR("WSPR", 120_000);
 
     /** Start (UTC ms) of the slot [nowMs] lies in. */
     fun slotStart(nowMs: Long): Long = nowMs - Math.floorMod(nowMs, slotMs)
@@ -24,28 +28,34 @@ enum class Ft8Mode(val label: String, val slotMs: Long) {
     fun slotProgress(nowMs: Long): Float = Math.floorMod(nowMs, slotMs).toFloat() / slotMs
 }
 
-/** Dial frequencies (USB) of one amateur band; FT4 has none on 160 m. */
-data class Ft8Band(val name: String, val ft8: Long, val ft4: Long?) {
-    fun freq(mode: Ft8Mode): Long? = if (mode == Ft8Mode.FT8) ft8 else ft4
+/** Dial frequencies (USB) of one amateur band; FT4 has none on 160 m, on 630 and 60 m only WSPR is listed. */
+data class Ft8Band(val name: String, val ft8: Long?, val ft4: Long?, val wspr: Long) {
+    fun freq(mode: Ft8Mode): Long? = when (mode) {
+        Ft8Mode.FT8 -> ft8
+        Ft8Mode.FT4 -> ft4
+        Ft8Mode.WSPR -> wspr
+    }
 }
 
 /**
  * Standard working frequencies 160 m to 6 m and 2 m: the default frequency list of WSJT-X
  * (models/FrequencyList.cpp, FrequencyList_v2_101, entries for all IARU regions; of the two
- * FT8 frequencies on 6 m the general one).
+ * FT8 frequencies on 6 m the general one). WSPR: the same list; its 200 Hz lie 1400 to 1600 Hz above.
  */
 val FT8_BANDS = listOf(
-    Ft8Band("160 m", 1_840_000, null),
-    Ft8Band("80 m", 3_573_000, 3_575_000),
-    Ft8Band("40 m", 7_074_000, 7_047_500),
-    Ft8Band("30 m", 10_136_000, 10_140_000),
-    Ft8Band("20 m", 14_074_000, 14_080_000),
-    Ft8Band("17 m", 18_100_000, 18_104_000),
-    Ft8Band("15 m", 21_074_000, 21_140_000),
-    Ft8Band("12 m", 24_915_000, 24_919_000),
-    Ft8Band("10 m", 28_074_000, 28_180_000),
-    Ft8Band("6 m", 50_313_000, 50_318_000),
-    Ft8Band("2 m", 144_174_000, 144_170_000),
+    Ft8Band("630 m", null, null, 474_200),
+    Ft8Band("160 m", 1_840_000, null, 1_836_600),
+    Ft8Band("80 m", 3_573_000, 3_575_000, 3_568_600),
+    Ft8Band("60 m", null, null, 5_364_700),
+    Ft8Band("40 m", 7_074_000, 7_047_500, 7_038_600),
+    Ft8Band("30 m", 10_136_000, 10_140_000, 10_138_700),
+    Ft8Band("20 m", 14_074_000, 14_080_000, 14_095_600),
+    Ft8Band("17 m", 18_100_000, 18_104_000, 18_104_600),
+    Ft8Band("15 m", 21_074_000, 21_140_000, 21_094_600),
+    Ft8Band("12 m", 24_915_000, 24_919_000, 24_924_600),
+    Ft8Band("10 m", 28_074_000, 28_180_000, 28_124_600),
+    Ft8Band("6 m", 50_313_000, 50_318_000, 50_293_000),
+    Ft8Band("2 m", 144_174_000, 144_170_000, 144_489_000),
 )
 
 /** One decoded message: [time] is the start of its slot, [freq] the audio frequency above the dial frequency. */
@@ -113,6 +123,12 @@ object Ft8Parser {
     /** "RR73" has the form of a locator but ends a contact. */
     private fun grid(token: String): String? = token.takeIf { gridRe.matches(it) && it != "RR73" }
 
+    /** A WSPR message: "CALL GRID dBm", "PREFIX/CALL dBm" or "<CALL> GRID6 dBm". */
+    fun parseWspr(text: String): Parsed {
+        val t = text.split(' ')
+        return Parsed(t[0].removeSurrounding("<", ">").takeIf { it != "..." }, t.getOrNull(1)?.takeIf { t.size == 3 && Maidenhead.toLatLon(it) != null }, false)
+    }
+
     fun parse(text: String): Parsed {
         val t = text.trim().split(' ').filter { it.isNotEmpty() }
         if (t.size !in 2..4) return Parsed(null, null, false)
@@ -126,8 +142,8 @@ object Ft8Parser {
 }
 
 /**
- * FT8/FT4 reception: the native side collects the audio of the USB receiver per time slot
- * and decodes it with ft8_lib (Engine.ft8Pump / ft8Decode). This class runs the pump, turns
+ * FT8/FT4/WSPR reception: the native side collects the audio of the USB receiver per time slot
+ * and decodes it with ft8_lib or, for WSPR, its own decoder (Engine.ft8Pump / ft8Decode). This class runs the pump, turns
  * the decoder's lines into messages and keeps the list of stations heard. [clock] is the
  * phone's UTC time: the slots follow it.
  */
@@ -146,14 +162,16 @@ class Ft8Runner(private val scope: CoroutineScope, val clock: () -> Long = Syste
     val paused: StateFlow<Boolean> = _paused
     var home: Pair<Double, Double>? = null
         internal set
+    private var mode = Ft8Mode.FT8
     private var job: Job? = null
 
     /** Starts collecting slots; [home] (the phone's position) gives distance and bearing. */
     fun start(mode: Ft8Mode, home: Pair<Double, Double>?) {
         stop()
         this.home = home
+        this.mode = mode
         _slots.value = 0
-        Engine.ft8Start(mode == Ft8Mode.FT4)
+        Engine.ft8Start(mode.ordinal)
         Engine.setAudioTap(true)
         job = scope.launch(Dispatchers.Default) {
             while (isActive) {
@@ -199,12 +217,12 @@ class Ft8Runner(private val scope: CoroutineScope, val clock: () -> Long = Syste
         val msgs = lines.drop(1).mapNotNull { line ->
             val f = line.split('|', limit = 4)
             if (f.size < 4) return@mapNotNull null
-            val p = Ft8Parser.parse(f[3])
+            val p = if (mode == Ft8Mode.WSPR) Ft8Parser.parseWspr(f[3]) else Ft8Parser.parse(f[3])
             val pos = p.grid?.let(Maidenhead::toLatLon)
             val db = if (pos != null) home?.let { AdsbRunner.distanceBearing(it.first, it.second, pos.first, pos.second) } else null
             Ft8Message(
                 time, f[0].toIntOrNull() ?: return@mapNotNull null, f[1].toFloatOrNull() ?: 0f, f[2].toFloatOrNull()?.roundToInt() ?: 0,
-                f[3], p.call, p.grid, p.cq, db?.first, db?.second?.roundToInt(),
+                if (mode == Ft8Mode.WSPR) "${f[3]} dBm" else f[3], p.call, p.grid, p.cq, db?.first, db?.second?.roundToInt(),
             )
         }.sortedBy { it.freq }
         if (_paused.value) return msgs.size

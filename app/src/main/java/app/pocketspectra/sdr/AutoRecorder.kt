@@ -38,7 +38,7 @@ import org.json.JSONObject
  * time. [sat] (a catalogue number) makes it a satellite reception; in a program that starts at a
  * pass of that satellite the step lasts until the satellite has set. [demod] is the modulation
  * of an analog or SSTV step, [mode] the kind of a digital voice step (a [VoiceMode] name) or
- * FT8/FT4 (a [Ft8Mode] name); a step without one runs with what is set when it starts.
+ * FT8/FT4/WSPR (a [Ft8Mode] name); a step without one runs with what is set when it starts.
  */
 data class RecStep(
     val fn: Function,

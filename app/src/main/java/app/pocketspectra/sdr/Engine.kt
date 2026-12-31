@@ -120,7 +120,7 @@ interface EngineApi {
     fun setAudioTap(on: Boolean)
     fun setAudioTapRaw(on: Boolean)
     fun readAudioTap(out: FloatArray): Int
-    fun ft8Start(ft4: Boolean)
+    fun ft8Start(mode: Int)
     fun ft8Pump(utcMs: Long): Boolean
     fun ft8Decode(): String
     fun dabTune(hz: Long, scan: Boolean)
@@ -265,7 +265,7 @@ object Engine : EngineApi {
     override fun setAudioTap(on: Boolean) = impl.setAudioTap(on)
     override fun setAudioTapRaw(on: Boolean) = impl.setAudioTapRaw(on)
     override fun readAudioTap(out: FloatArray): Int = impl.readAudioTap(out)
-    override fun ft8Start(ft4: Boolean) = impl.ft8Start(ft4)
+    override fun ft8Start(mode: Int) = impl.ft8Start(mode)
     override fun ft8Pump(utcMs: Long): Boolean = impl.ft8Pump(utcMs)
     override fun ft8Decode(): String = impl.ft8Decode()
     override fun dabTune(hz: Long, scan: Boolean) = impl.dabTune(hz, scan)
@@ -393,7 +393,7 @@ object Engine : EngineApi {
         override fun setAudioTap(on: Boolean) = NativeSdr.setAudioTap(on)
         override fun setAudioTapRaw(on: Boolean) = NativeSdr.setAudioTapRaw(on)
         override fun readAudioTap(out: FloatArray): Int = NativeSdr.readAudioTap(out)
-        override fun ft8Start(ft4: Boolean) = NativeSdr.ft8Start(ft4)
+        override fun ft8Start(mode: Int) = NativeSdr.ft8Start(mode)
         override fun ft8Pump(utcMs: Long): Boolean = NativeSdr.ft8Pump(utcMs)
         override fun ft8Decode(): String = NativeSdr.ft8Decode()
         override fun dabTune(hz: Long, scan: Boolean) = NativeSdr.dabTune(hz, scan)
