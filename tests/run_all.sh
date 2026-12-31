@@ -155,6 +155,9 @@
 #          slot, noise sweep (also at 240 kS/s, the input in "Fokus"), empty band, wrong clock, consecutive slots,
 #          lost samples. ft8_file replays a
 #          recording of a slot the same way (tests/ft8/compare.py against WSJT-X lists; recordings not included)
+#   q65    coder against transmissions of WSJT-X (tests/q65/vectors.txt, made with its q65sim), own transmitter: all 17
+#          slot lengths and submodes, noise and Doppler tables, averaging over several slots, two stations taking turns,
+#          90 min of noise, three slots over USB carrier -> AnalogRx -> Ft8Rx
 #   lora   own LoRa transmitter (all SF 7-12, BW 62.5-500 kHz, CR 4/5-4/8, header, CRC, low data rate mode) -> LoraRx at
 #          2 MS/s: every combination and length, several networks at once, frequency and clock error, broken CRC and
 #          header, sensitivity table; noise, a carrier and FSK give no packet.
@@ -174,7 +177,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
+TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 q65 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -827,7 +830,7 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
         python3 -I $T/lrpt/check.py $D/dec$esn0.txt "Es/N0 $esn0 dB"
       done ;;
     ft8)
-      D=$(stage ft8 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp ft8_rx.h ft8_rx.cpp)
+      D=$(stage ft8 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp ft8_rx.h ft8_rx.cpp q65.h q65.cpp)
       F=$ROOT/third_party/ft8_lib
       cp $T/dsp/audio_out.h $T/ft8/ft8_path.h $T/ft8/ft8_test.cpp $T/ft8/ft8_file.cpp $D/
       # ft8_lib as in app/src/main/cpp/CMakeLists.txt: quiet, its KISS FFT under its own names
@@ -836,10 +839,30 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
         gcc -O2 -w -I$F "-DLOG_PRINTF(...)=((void)0)" -Dkiss_fft=ft8_kiss_fft -Dkiss_fft_alloc=ft8_kiss_fft_alloc -Dkiss_fft_stride=ft8_kiss_fft_stride \
           -Dkiss_fft_cleanup=ft8_kiss_fft_cleanup -Dkiss_fft_next_fast_size=ft8_kiss_fft_next_fast_size -c $c -o $D/lib/$(basename $c .c).o
       done
+      for c in q65 qracodes pdmath npfwht qra15_65_64_irr_e23; do gcc -O2 -w -c $ROOT/third_party/q65/$c.c -o $D/lib/code_$c.o; done
       for p in ft8_test ft8_file; do
-        g++ -O2 -std=c++17 -I$D -I$F -o $D/$p $D/$p.cpp $D/ft8_rx.cpp $(rxlib plain -O2) $D/lib/*.o -pthread
+        g++ -O2 -std=c++17 -I$D -I$F -I$ROOT/third_party -o $D/$p $D/$p.cpp $D/ft8_rx.cpp $D/q65.cpp $(rxlib plain -O2) $D/lib/*.o -pthread
       done
       $D/ft8_test ;;
+    q65)
+      D=$(stage q65 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp ft8_rx.h ft8_rx.cpp q65.h q65.cpp)
+      F=$ROOT/third_party/ft8_lib
+      cp $T/dsp/audio_out.h $T/ft8/ft8_path.h $T/q65/q65_test.cpp $D/
+      # ft8_lib as in app/src/main/cpp/CMakeLists.txt: quiet, its KISS FFT under its own names
+      mkdir -p $D/lib
+      for c in $F/ft8/*.c $F/common/monitor.c $F/fft/*.c; do
+        gcc -O2 -w -I$F "-DLOG_PRINTF(...)=((void)0)" -Dkiss_fft=ft8_kiss_fft -Dkiss_fft_alloc=ft8_kiss_fft_alloc -Dkiss_fft_stride=ft8_kiss_fft_stride \
+          -Dkiss_fft_cleanup=ft8_kiss_fft_cleanup -Dkiss_fft_next_fast_size=ft8_kiss_fft_next_fast_size -c $c -o $D/lib/$(basename $c .c).o
+      done
+      for c in q65 qracodes pdmath npfwht qra15_65_64_irr_e23; do gcc -O2 -w -c $ROOT/third_party/q65/$c.c -o $D/lib/code_$c.o; done
+      g++ -O2 -std=c++17 -I$D -I$F -I$ROOT/third_party -o $D/q65_test $D/q65_test.cpp $D/ft8_rx.cpp $D/q65.cpp $(rxlib plain -O2) $D/lib/*.o -pthread
+      # the parts have nothing to do with each other: side by side, their output in order
+      P=
+      for p in 1 2 3 4; do $D/q65_test $p $T/q65/vectors.txt > $D/part$p.txt & P="$P $!"; done
+      R=0
+      for p in $P; do wait $p || R=1; done
+      cat $D/part?.txt
+      [ $R = 0 ] ;;
     pager)
       host_tools
       D=$(stage pager dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)

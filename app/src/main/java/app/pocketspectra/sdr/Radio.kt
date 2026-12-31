@@ -513,6 +513,9 @@ object Radio : UsbConnector.Listener {
     val ft8Freq: StateFlow<Long> = _ft8Freq
     private val _ft8Mode = MutableStateFlow(Ft8Mode.FT8)
     val ft8Mode: StateFlow<Ft8Mode> = _ft8Mode
+    private val _q65 = MutableStateFlow(Q65Setup())
+    /** Slot length and submode of Q65. */
+    val q65: StateFlow<Q65Setup> = _q65
     private val _ft8Listen = MutableStateFlow(false)
     val ft8Listen: StateFlow<Boolean> = _ft8Listen
     private val _faxFreq = MutableStateFlow(7_880_000L)
@@ -677,7 +680,8 @@ object Radio : UsbConnector.Listener {
         _sstvFreq.value = prefs.sstvFreq
         _sstvDemod.value = prefs.sstvDemod
         _ft8Freq.value = prefs.ft8Freq
-        _ft8Mode.value = if (prefs.ft8Ft4) Ft8Mode.FT4 else Ft8Mode.FT8
+        _ft8Mode.value = Ft8Mode.entries.firstOrNull { it.name == prefs.ft8Mode } ?: Ft8Mode.FT8
+        _q65.value = Q65Setup.parse(prefs.q65) ?: Q65Setup()
         _faxFreq.value = prefs.faxFreq
         _rtty.value = prefs.rtty
         _psk.value = prefs.psk
@@ -1926,7 +1930,7 @@ object Radio : UsbConnector.Listener {
         Function.SONDE -> tr("Radiosonde · {0}", formatMhz(_sondeFreq.value, 3))
         Function.VDL2 -> "VDL2 · ${countOf(vdl2.messages.value.size, tr("Nachricht"), tr("Nachrichten"))}"
         Function.DIGIVOICE -> "${voiceTitle()} · ${formatMhz(_voiceFreq.value, 4)}"
-        Function.FT8 -> "${_ft8Mode.value.label} · ${formatFreq(_ft8Freq.value)}"
+        Function.FT8 -> "${ft8Label()} · ${formatFreq(_ft8Freq.value)}"
         Function.TETRA -> "TETRA · ${formatMhz(_tetraFreq.value, 4)}"
         Function.TETRAPOL -> "Tetrapol · ${formatMhz(_tetrapolFreq.value, 4)}"
         Function.P25 -> "P25 · ${formatMhz(_p25Freq.value, 4)}"
@@ -5185,7 +5189,10 @@ object Radio : UsbConnector.Listener {
         sstv.start()
     }
 
-    // ------------------------------------------------------------------ FT8 / FT4 (ft8_lib decoder)
+    // ------------------------------------------------------------------ FT8 / FT4 (ft8_lib decoder), Q65
+
+    /** The mode, for Q65 with slot length and submode ("Q65-30A"). */
+    fun ft8Label(): String = if (_ft8Mode.value == Ft8Mode.Q65) "Q65-${_q65.value.label}" else _ft8Mode.value.label
 
     /** Dial frequency and mode; a running reception goes on with them (another mode starts with a new slot). */
     fun setFt8(freq: Long, mode: Ft8Mode) {
@@ -5193,10 +5200,20 @@ object Radio : UsbConnector.Listener {
         _ft8Freq.value = freq
         _ft8Mode.value = mode
         prefs.ft8Freq = freq
-        prefs.ft8Ft4 = mode == Ft8Mode.FT4
+        prefs.ft8Mode = mode.name
         if (_function.value != Function.FT8) return
-        if (modeChanged) ft8.start(mode, ft8.home)
+        if (modeChanged) ft8.start(mode, ft8.home, _q65.value)
         applyFt8Tuning()
+    }
+
+    /** Slot length and submode of Q65; a running reception starts anew with them. */
+    fun setQ65(setup: Q65Setup) {
+        if (setup == _q65.value) return
+        _q65.value = setup
+        prefs.q65 = setup.label
+        if (_function.value != Function.FT8 || _ft8Mode.value != Ft8Mode.Q65) return
+        ft8.start(Ft8Mode.Q65, ft8.home, setup)
+        RadioService.refresh(app)
     }
 
     /** Whether the band is audible while decoding (off by default: 15 s of whistling at a time). */
@@ -5225,7 +5242,7 @@ object Radio : UsbConnector.Listener {
         Engine.setAudioMuted(!_ft8Listen.value)
         Engine.setAnalogNarrow(narrowInput(), true)  // one channel: the narrow input in Fokus
         applyFt8Tuning()
-        ft8.start(_ft8Mode.value, lastLocation())
+        ft8.start(_ft8Mode.value, lastLocation(), _q65.value)
     }
 
     // ------------------------------------------------------------------ HF radiofax (own decoder)

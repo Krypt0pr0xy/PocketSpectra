@@ -9,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** FT8/FT4 in Kotlin: who sent a message, locator to position, time slots, list of stations heard. */
+/** FT8/FT4/Q65 in Kotlin: who sent a message, locator to position, time slots, list of stations heard. */
 class Ft8Test {
     private fun p(text: String) = Ft8Parser.parse(text)
 
@@ -71,14 +71,41 @@ class Ft8Test {
     }
 
     @Test fun workingFrequenciesOfTheBands() {
-        assertEquals(11, FT8_BANDS.size)
+        assertEquals(13, FT8_BANDS.size)
         assertEquals(14_074_000L, FT8_BANDS.first { it.name == "20 m" }.freq(Ft8Mode.FT8))
         assertEquals(7_047_500L, FT8_BANDS.first { it.name == "40 m" }.freq(Ft8Mode.FT4))
         assertNull(FT8_BANDS.first { it.name == "160 m" }.freq(Ft8Mode.FT4))
+        assertEquals(50_275_000L, FT8_BANDS.first { it.name == "6 m" }.freq(Ft8Mode.Q65))
+        assertEquals(1_296_065_000L, FT8_BANDS.first { it.name == "23 cm" }.freq(Ft8Mode.Q65))
+        assertNull(FT8_BANDS.first { it.name == "20 m" }.freq(Ft8Mode.Q65))
+        assertNull(FT8_BANDS.first { it.name == "70 cm" }.freq(Ft8Mode.FT8))
         for (m in Ft8Mode.entries) {
             val f = FT8_BANDS.mapNotNull { it.freq(m) }
             assertEquals("ascending, each once", f.sorted().distinct(), f)
         }
+    }
+
+    @Test fun q65Setups() {
+        assertEquals(Q65Setup(60, 'C'), Q65Setup.parse("60C"))
+        for (bad in listOf("", "A", "60", "15D", "30E", "300A", "60F", "x0A")) assertNull(bad, Q65Setup.parse(bad))
+        assertEquals("30D", Q65Setup.of(30, 'E').label)  // 65 tones of E do not fit into the audio of 30 s slots
+        assertEquals("120B", Q65Setup.of(120, 'B').label)
+        assertEquals(17, Q65Setup.PERIODS.sumOf { Q65Setup.submodes(it).count() })
+        // as ft8_rx.cpp takes it apart: mode, submode, length
+        val id = Q65Setup(120, 'E').id
+        assertEquals(listOf(4, 4, 120), listOf(id and 15, id shr 4 and 15, id shr 8))
+        val minute = 1_700_000_040_000L
+        assertEquals(0.25f, Ft8Mode.progress(minute + 15_000, Q65Setup(60).slotMs), 1e-6f)
+        assertEquals(0.5f, Ft8Mode.progress(minute + 60_000, Q65Setup(120).slotMs), 1e-6f)
+    }
+
+    @Test fun q65MessagesTellTheAveraging() {
+        val r = runner().apply { mode = Ft8Mode.Q65 }
+        assertEquals(2, r.handle("$now\n-24|0.3|1040.2|1|CQ K1ABC FN42\n-27|2.5|1700|3|HB9XYZ DL1ABC -21\n-20|0.1|900|K1ABC W9XYZ 73\n"))
+        val (a, b) = r.messages.value
+        assertEquals("K1ABC" to 1, a.call to a.slots)
+        assertEquals("HB9XYZ DL1ABC -21" to 3, b.text to b.slots)
+        assertEquals(listOf("DL1ABC", "K1ABC"), r.stations.value.map { it.call }.sorted())
     }
 
     private var now = 1_700_000_040_000L

@@ -3994,6 +3994,12 @@ es Decodificación de voz DMR/dPMR (AMBE+2)
 fr Décodage de la voix DMR/dPMR (AMBE+2)
 pt Decodificação de voz DMR/dPMR (AMBE+2)
 zh DMR/dPMR 语音解码（AMBE+2）
+@ Q65-Code (WSJT-X)
+en Q65 code (WSJT-X)
+es Código de Q65 (WSJT-X)
+fr Code de Q65 (WSJT-X)
+pt Código do Q65 (WSJT-X)
+zh Q65 编码（WSJT-X）
 @ Sprachdekodierung M17 (Codec 2)
 en Voice decoding M17 (Codec 2)
 es Decodificación de voz M17 (Codec 2)
@@ -6716,12 +6722,24 @@ es Sintonizar
 fr Accorder
 pt Sintonizar
 zh 调谐
-@ Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). Geräteuhr auf ±1 s genau.
-en Amateur digital mode: callsign, locator, report in 15 s (FT8) or 7.5 s slots (FT4). Device clock within ±1 s.
-es Modo digital de radioaficionados: indicativo, locator, reporte en ranuras de 15 s (FT8) o 7,5 s (FT4). Reloj del dispositivo con ±1 s.
-fr Mode numérique radioamateur : indicatif, locator, report en créneaux de 15 s (FT8) ou 7,5 s (FT4). Horloge de l’appareil à ±1 s.
-pt Modo digital de radioamador: indicativo, locator, relatório em janelas de 15 s (FT8) ou 7,5 s (FT4). Relógio do aparelho com ±1 s.
-zh 业余无线电数字模式：呼号、网格、信号报告，时隙 15 秒（FT8）或 7.5 秒（FT4）。设备时钟误差需在 ±1 秒内。
+@ Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). Q65: schwache Signale ab 6 m, Streuausbreitung und Mondecho. Geräteuhr auf ±1 s genau.
+en Amateur digital mode: callsign, locator, report in 15 s (FT8) or 7.5 s slots (FT4). Q65: weak signals from 6 m up, scatter and moon bounce. Device clock within ±1 s.
+es Modo digital de radioaficionados: indicativo, locator, reporte en ranuras de 15 s (FT8) o 7,5 s (FT4). Q65: señales débiles desde 6 m, dispersión y rebote lunar. Reloj del dispositivo con ±1 s.
+fr Mode numérique radioamateur : indicatif, locator, report en créneaux de 15 s (FT8) ou 7,5 s (FT4). Q65 : signaux faibles dès 6 m, diffusion et réflexion lunaire. Horloge de l’appareil à ±1 s.
+pt Modo digital de radioamador: indicativo, locator, relatório em janelas de 15 s (FT8) ou 7,5 s (FT4). Q65: sinais fracos a partir de 6 m, dispersão e reflexão lunar. Relógio do aparelho com ±1 s.
+zh 业余无线电数字模式：呼号、网格、信号报告，时隙 15 秒（FT8）或 7.5 秒（FT4）。Q65：6 米及更高波段的微弱信号，散射与月面反射。设备时钟误差需在 ±1 秒内。
+@ Zeitschlitz
+en Time slot
+es Intervalo de tiempo
+fr Intervalle de temps
+pt Slot de tempo
+zh 时隙
+@ Tonabstand (Submodus)
+en Tone spacing (submode)
+es Separación de tonos (submodo)
+fr Écart des tons (sous-mode)
+pt Espaçamento dos tons (submodo)
+zh 音调间隔（子模式）
 @ Nachrichten ({0})
 en Messages ({0})
 es Mensajes ({0})
@@ -6746,6 +6764,12 @@ es en pausa
 fr en pause
 pt em pausa
 zh 已暂停
+@ {0}× gemittelt
+en averaged {0}×
+es promediado {0}×
+fr moyenné {0}×
+pt média de {0}×
+zh {0} 次平均
 @ Erste Schritte
 en Getting started
 es Primeros pasos
@@ -11623,12 +11647,6 @@ es no anunciadas
 fr non annoncées
 pt não anunciadas
 zh 未通告
-@ Zeitschlitz
-en Time slot
-es Intervalo de tiempo
-fr Intervalle de temps
-pt Slot de tempo
-zh 时隙
 @ Rahmen {0} · Multirahmen {1}
 en frame {0} · multiframe {1}
 es trama {0} · multitrama {1}

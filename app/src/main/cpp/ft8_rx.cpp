@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// FT8 / FT4: time slot collector and decoding with ft8_lib, see ft8_rx.h.
+// FT8 / FT4 / Q65: time slot collector and decoding with ft8_lib, see ft8_rx.h.
 #include "ft8_rx.h"
 #include <algorithm>
 #include <cmath>
@@ -104,10 +104,21 @@ int snrDb(const ftx_waterfall_t& wf, const ftx_candidate_t& c, const uint8_t* to
 }
 }  // namespace
 
-void Ft8Rx::start(bool ft4) {
+void Ft8Rx::start(int mode) {
+    {
+        // a decode of Q65 that still runs is of no use any more
+        std::lock_guard<std::mutex> l(mtx_);
+        if (q65_) q65_->cancel();
+    }
     std::lock_guard<std::mutex> d(decodeMtx_);
     std::lock_guard<std::mutex> l(mtx_);
-    ft4_ = ft4;
+    mode_ = mode & 15;
+    q65_.reset();
+    if (mode_ == Q65) {
+        q65::Mode m{mode >> 8, mode >> 4 & 15};
+        if (!m.valid()) m = {30, 0};
+        q65_ = std::make_shared<q65::Decoder>(m);
+    }
     dec_.init(4, 95, 4500.f, 48000.f);  // 48 -> 12 kHz, flat to 3.3 kHz, down at 9 kHz where aliases start
     buf_.assign((size_t)(slotMs() * kRate / 1000), 0.f);
     pos_ = -1;
@@ -164,13 +175,26 @@ int64_t Ft8Rx::decode(std::vector<Message>& out) {
     std::vector<float> s;
     int64_t start;
     bool ft4;
+    std::shared_ptr<q65::Decoder> q65;
     {
         std::lock_guard<std::mutex> l(mtx_);
         if (!hasReady_) return -1;
         s.swap(ready_);
         start = readyStart_;
         hasReady_ = false;
-        ft4 = ft4_;
+        ft4 = mode_ == FT4;
+        q65 = q65_;
+    }
+    if (q65) {
+        for (const q65::Decode& d : q65->decode(s.data(), s.size(), start)) {
+            ftx_message_t msg = {};
+            std::copy(d.payload.begin(), d.payload.end(), msg.payload);
+            char text[FTX_MAX_MESSAGE_LENGTH + 1] = {0};
+            ftx_message_offsets_t offsets;
+            if (ftx_message_decode(&msg, &g_hashIf, text, &offsets) != FTX_MESSAGE_RC_OK || !text[0]) continue;
+            out.push_back({(int)std::lround(d.snr), d.dt, d.freq, std::to_string(d.periods) + "|" + text});
+        }
+        return start;
     }
     monitor_config_t cfg = {};
     cfg.f_min = 200;

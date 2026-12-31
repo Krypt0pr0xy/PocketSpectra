@@ -125,7 +125,8 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - VDL2
       - Nur ACARS
     - FT8
-      - FT8 / FT4
+      - FT8 / FT4 / Q65
+        - Q65: Zeitschlitz, Tonabstand
       - Bänder
       - Stationen
     - DCF77

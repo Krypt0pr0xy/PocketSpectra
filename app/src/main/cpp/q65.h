@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -42,12 +43,17 @@ class Decoder {
 public:
     explicit Decoder(Mode mode);
     ~Decoder();
+    Mode mode() const { return mode_; }
+    // Ends a decode() that runs in another thread, and every later one, without a result.
+    void cancel() { cancel_ = true; }
     // Decodes the slot that started at [slotMs] (UTC, ms): audio at 12 kHz. What does not decode is kept and
     // averaged with the slots two periods apart: a station sends in every second one.
     std::vector<Decode> decode(const float* audio, size_t n, int64_t slotMs);
 
 private:
     struct Impl;
+    const Mode mode_;
+    std::atomic<bool> cancel_{false};
     std::unique_ptr<Impl> p_;
 };
 

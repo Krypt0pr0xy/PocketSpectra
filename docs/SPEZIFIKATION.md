@@ -52,6 +52,7 @@ Was jede Funktion kann, kurz. Details und Testbezug: [FUNKTIONSLISTE.md](FUNKTIO
 | APRS | Positionen auf Karte, Stationen, Paketmonitor. | 1200 oder 9600 Bd. | – |
 | Sonden | RS41, DFM, M10, M20: Position, Höhe, Landeplatz. | „Suchen“ 400–406 MHz. | – |
 | FT8 / FT4 | Dekodiert je Zeitschlitz, Entfernung zur Station. | Band wählen. | Handy-Uhr muss stimmen; Kurzwelle. |
+| Q65 | Schwache Signale ab 6 m (Streuung, Mondecho), Mittelung über mehrere Durchgänge. | Zeitschlitz und Tonabstand wie die Gegenstation. | Im Bereich FT8; Handy-Uhr muss stimmen. |
 | DCF77 | Uhrzeit und Datum vom Zeitzeichen. | Start; Mithören. | Kurzwelle-fähiger Stick. |
 | TETRA / Tetrapol / P25 | Netzanzeige ohne Sprache. | „Suchen“; ins Spektrum tippen oder ziehen. | Keine Sprache, kein Entschlüsseln. |
 

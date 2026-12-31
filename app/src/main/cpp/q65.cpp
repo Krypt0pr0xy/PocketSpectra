@@ -10,7 +10,10 @@
 extern "C" {
 #include <fft/kiss_fft.h>
 #include <fft/kiss_fftr.h>
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-function"
 #include <q65/q65.h>
+#pragma GCC diagnostic pop
 #include <q65/qra15_65_64_irr_e23.h>
 }
 
@@ -45,6 +48,9 @@ float quantile(std::vector<float> v, double q) {
     return *at;
 }
 
+// For the synchronization: more than kClip counts little, but a strong signal keeps its peak in time and frequency.
+float soften(float v) { return v <= kClip ? v : kClip * (1 + std::log(v / kClip)); }
+
 bool isSync(int symbol) { return std::binary_search(kSyncAt, kSyncAt + kSync, symbol); }
 
 // "CQ" as the first word of a standard message: the 29 bits of it and the message type
@@ -69,6 +75,7 @@ struct CqMask {
 
 struct Decoder::Impl {
     const Mode mode;
+    const std::atomic<bool>& cancel;
     const int sym, hop, spacing;  // samples per symbol, samples per row, bins between two tones
     const int lo, hi, cols;       // bins of half the symbol rate
     const int first, last;        // rows the first symbol may start in
@@ -82,8 +89,8 @@ struct Decoder::Impl {
     std::vector<int> count[2];  // how many of them, per column
     int64_t lastSlot[2] = {-1, -1};
 
-    explicit Impl(Mode m)
-        : mode(m), sym(m.symbol()), hop(sym / kTimeOsr), spacing(kFreqOsr << m.submode),
+    Impl(Mode m, const std::atomic<bool>& stop)
+        : mode(m), cancel(stop), sym(m.symbol()), hop(sym / kTimeOsr), spacing(kFreqOsr << m.submode),
           lo((int)(kLoHz / m.baud() * kFreqOsr)), hi((int)(kHiHz / m.baud() * kFreqOsr)), cols(hi - lo),
           first((int)std::max(0.0, (m.start() - 1.0) * kRate / hop)),
           // moon bounce arrives 2.5 s late; the shortest slot has no room for it
@@ -135,7 +142,7 @@ struct Decoder::Impl {
         std::vector<Candidate> all;
         std::vector<float> mean((size_t)cols, 0.f), sum((size_t)cols), run((size_t)cols + 1);
         for (int r = 0; r < rows; r++)
-            for (int i = 0; i < cols; i++) mean[(size_t)i] += std::min(g[(size_t)r * (size_t)cols + (size_t)i], kClip) / (float)rows;
+            for (int i = 0; i < cols; i++) mean[(size_t)i] += soften(g[(size_t)r * (size_t)cols + (size_t)i]) / (float)rows;
         const int widths[3] = {1, 1 + spacing, 1 + spacing * 2};
         // highest place of the lowest tone: a little of the upper end may be cut off
         const int top = std::min(cols, (int)(std::max(1700.0, 3200 - 0.9 * mode.width()) / mode.baud() * kFreqOsr) - lo);
@@ -151,7 +158,7 @@ struct Decoder::Impl {
                 const int row = r + k * kTimeOsr;
                 if (row >= rows) continue;
                 const float* s = &g[(size_t)row * (size_t)cols];
-                for (int i = 0; i < cols; i++) sum[(size_t)i] += std::min(s[i], kClip) - mean[(size_t)i];
+                for (int i = 0; i < cols; i++) sum[(size_t)i] += soften(s[i]) - mean[(size_t)i];
             }
             run[0] = 0;
             for (int i = 0; i < cols; i++) run[(size_t)i + 1] = run[(size_t)i] + sum[(size_t)i];
@@ -243,6 +250,32 @@ struct Decoder::Impl {
                 for (int d = 0; d < kData; d++) s3[(size_t)(d * width + j)] = 1;
     }
 
+    // Energy of a symbol in units of the noise density: the tones that were sent with as much of their
+    // surroundings as Doppler has spread them over, against the bins beside.
+    double symbolEnergy(const std::vector<float>& s3, const int* word) const {
+        const int width = binsPerSymbol(), most = std::min(kTones / 2, 4 << mode.submode);
+        std::vector<double> ring((size_t)most + 1, 0.0);  // by distance from the tone
+        double total = 0;
+        for (float v : s3) total += v;
+        for (int d = 0; d < kData; d++) {
+            const float* tone = &s3[(size_t)(d * width + kTones + (word[d] << mode.submode))];
+            ring[0] += tone[0];
+            for (int k = 1; k <= most; k++) ring[(size_t)k] += tone[k] + tone[-k];
+        }
+        double in = 0, best = 0, sure = -1e9;
+        for (int side = 0; side <= most; side++) {
+            in += ring[(size_t)side];
+            if (side == 0) continue;
+            const int bins = 2 * side + 1;
+            const double noise = (total - in) / ((double)kData * (width - bins)), es = in / kData / noise - bins;
+            if (es - 2 * std::sqrt((double)bins / kData) > sure) {
+                sure = es - 2 * std::sqrt((double)bins / kData);
+                best = es;
+            }
+        }
+        return best;
+    }
+
     // Tries the code on the energies of [periods] averaged slots.
     bool decodeSymbols(const std::vector<float>& raw, int periods, Decode& out) {
         static const CqMask cq;
@@ -251,7 +284,7 @@ struct Decoder::Impl {
         float ix[kTones * kData];
         int word[kData], msg[13];
         for (const float spread : kSpread) {
-            if (spread > 6.f * (float)(1 << mode.submode)) break;
+            if (spread > 6.f * (float)(1 << mode.submode) || cancel) break;
             if (q65_intrinsics_fastfading(&codec, ix, s3.data(), mode.submode, spread, 1) < 0) return false;
             // the slots are independent: their probabilities multiply
             if (periods > 1)
@@ -266,12 +299,7 @@ struct Decoder::Impl {
                 out.payload.fill(0);
                 for (int b = 0; b < 77; b++)
                     if (msg[b / 6] >> (5 - b % 6) & 1) out.payload[(size_t)(b / 8)] |= (uint8_t)(0x80 >> (b % 8));
-                // strength: what the sent tones and their surroundings hold above the noise
-                const int width = binsPerSymbol(), side = spread < 1 ? 1 : (int)std::ceil(spread * 0.75f);
-                double es = 0;
-                for (int d = 0; d < kData; d++)
-                    for (int j = -side; j <= side; j++) es += raw[(size_t)(d * width + kTones + (word[d] << mode.submode) + j)] - 1;
-                out.snr = (float)(10 * std::log10(std::max(es / kData, 0.1)) - 10 * std::log10(2500 / mode.baud()));
+                out.snr = (float)(10 * std::log10(std::max(symbolEnergy(raw, word), 0.1)) - 10 * std::log10(2500 / mode.baud()));
                 out.periods = periods;
                 return true;
             }
@@ -306,8 +334,9 @@ struct Decoder::Impl {
         const double f0 = (c.bin + lo) * mode.baud() / kFreqOsr;
         const long t0 = (long)c.row * hop;
         if (c.width == 1) {
+            const int around = c.sync > 12 ? 4 : 1;  // the limit in the spectra blurs the place of a strong signal
             for (int df = -1; df <= 1; df++)
-                for (int dt = -1; dt <= 1; dt++) {
+                for (int dt = -around; dt <= around; dt++) {
                     const double f = f0 + df * 0.25 * mode.baud();
                     const long t = t0 + dt * hop / 2;
                     places.push_back({f, t, syncPower(x, n, f, t)});
@@ -352,6 +381,7 @@ struct Decoder::Impl {
             return std::any_of(done.begin(), done.end(), [&](const std::pair<int, int>& s) { return c.bin >= s.first && c.bin < s.second; });
         };
         for (const Candidate& c : search(grid)) {
+            if (cancel) return {};
             if (taken(c)) continue;
             Decode d;
             if (decodeSingle(audio, want, c, d)) add(c, d);
@@ -388,7 +418,7 @@ struct Decoder::Impl {
     }
 };
 
-Decoder::Decoder(Mode mode) : p_(new Impl(mode)) {}
+Decoder::Decoder(Mode mode) : mode_(mode), p_(new Impl(mode, cancel_)) {}
 Decoder::~Decoder() = default;
 std::vector<Decode> Decoder::decode(const float* audio, size_t n, int64_t slotMs) { return p_->decode(audio, n, slotMs); }
 

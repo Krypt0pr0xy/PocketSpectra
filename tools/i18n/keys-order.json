@@ -9350,5 +9350,21 @@
 [
 "{0} Träger",
 "data/Models.kt:206"
+],
+[
+"Q65-Code (WSJT-X)",
+"ui/About.kt:62"
+],
+[
+"Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). Q65: schwache Signale ab 6 m, Streuausbreitung und Mondecho. Geräteuhr auf ±1 s genau.",
+"ui/Ft8Screen.kt:103"
+],
+[
+"Tonabstand (Submodus)",
+"ui/Ft8Screen.kt:131"
+],
+[
+"{0}× gemittelt",
+"ui/Ft8Screen.kt:234"
 ]
 ]

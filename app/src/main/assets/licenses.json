@@ -230,6 +230,19 @@
       "noticeFile": "notices/ft8_lib.txt"
     },
     {
+      "id": "q65",
+      "name": "Q65 code (qracodes, from WSJT-X)",
+      "version": "WSJT-X 2.7.0 (2b9d654)",
+      "url": "https://wsjt.sourceforge.io",
+      "kind": "app",
+      "path": "third_party/q65",
+      "license": "GPL-3.0-or-later",
+      "copyright": [
+        "(c) 2016-2020 Nico Palermo, IV3NWV - Microtelecom Srl, Italy"
+      ],
+      "notice": "Error correcting code and symbol metrics of Q65, unchanged. The receiver itself (synchronization, averaging) is Pocket Spectra's own, written after WSJT-X by Joe Taylor K1JT, Steve Franke K9AN, Nico Palermo IV3NWV and the WSJT Development Group."
+    },
+    {
       "id": "codec2",
       "name": "Codec 2 (speech codec, M17 voice)",
       "version": "1.2.0 (06d4c11)",

@@ -306,6 +306,12 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - **Kurzwelle:** Unter 24 MHz braucht es einen RTL-SDR Blog V4 oder beim V3 „Direct Sampling“ (Einstellungen) und eine lange Drahtantenne. 6 m und 2 m gehen mit jedem Stick.
 - **Grenzen:** Die App empfängt nur. Sehr schwache Signale (unter etwa −18 dB bei FT8) und einige Contest-Meldungen dekodiert sie nicht.
 
+**Q65** (im selben Bereich, Knopf „Q65“): Für Signale, die für das Ohr längst im Rauschen liegen, vor allem auf 6 m und höher: Streuung an der Ionosphäre, am Regen oder an der Troposphäre und Funk über den Mond. Die Meldungen sehen aus wie bei FT8.
+- **Zeitschlitz und Tonabstand:** Beide müssen so stehen wie bei der Gegenstation; am Signal erkennt die App sie nicht. „Q65-30A“ heißt 30 s und Submodus A. Üblich sind 30A auf 6 m, 60A oder 60B auf 2 m und 70 cm, 60C auf 23 cm und 60D oder 120D auf 10 GHz. Je weiter Bewegung das Signal verbreitert, desto größer der Abstand. Nicht jeder Submodus passt bei kurzen Zeitschlitzen in den Kanal, deshalb fehlen dort die letzten.
+- **Mittelung:** Reicht ein Durchgang nicht, zählt die App den nächsten derselben Station dazu (jeder zweite Zeitschlitz) und schreibt „3× gemittelt“ dazu. Das hilft nur, solange die Station dasselbe sendet und die Frequenz hält. Nach einer Pause oder einer gelesenen Meldung beginnt es von vorn.
+- **Frequenzen:** Die Knöpfe stellen die Anruffrequenzen von WSJT-X ein (6 m 50,275 MHz, 2 m 144,116 MHz, 70 cm 432,065 MHz, 23 cm 1296,065 MHz). Auf 6 m wird auch 50,211 MHz benutzt; Verabredungen und höhere Bänder stellst du über das Frequenzfeld ein. Die Frequenz des Sticks sollte ruhig stehen: Bei 60 s darf sie sich in einer Minute nur um 1 bis 2 Hz bewegen, also erst warm laufen lassen, auf 23 cm am besten mit TCXO.
+- **Grenzen:** Nur Empfang. Zur Hälfte gelesen werden Signale mit etwa −21 dB (15A), −24 dB (30A), −27 dB (60A) und −30 dB (120A), gemittelt noch schwächere. Zeitschlitze von 300 s und eine Nachführung der Frequenz (Doppler) gibt es nicht. Bekannte Rufzeichen als Hilfe wie in WSJT-X nutzt die App nicht, nur „CQ“.
+
 **ACARS:** Kurze Textnachrichten zwischen Flugzeugen und Bodenstationen. Alle vier europäischen Kanäle werden gleichzeitig empfangen. Das Suchfeld filtert nach Kennzeichen, Flug oder Text. Das Filter-Symbol an einer Nachricht zeigt nur dieses Flugzeug.
 
 ---

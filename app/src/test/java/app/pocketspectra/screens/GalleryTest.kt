@@ -582,6 +582,28 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     }
     @Test fun vdl2() { demo(Function.VDL2); shot("g15d_vdl2") { app.pocketspectra.ui.Vdl2Screen() } }
     @Test fun ft8() { demo(Function.FT8); shot("g15h_ft8") { app.pocketspectra.ui.Ft8Screen() } }
+    @Test fun q65() {
+        demo()  // nothing runs yet: another mode would start the receiver
+        val old = Radio.ft8Freq.value to Radio.q65.value
+        Radio.setFt8(144_116_000, app.pocketspectra.sdr.Ft8Mode.Q65)
+        Radio.setQ65(app.pocketspectra.sdr.Q65Setup(60, 'B'))
+        demo(Function.FT8)
+        Radio.ft8.clear()
+        Radio.ft8.mode = app.pocketspectra.sdr.Ft8Mode.Q65
+        val now = System.currentTimeMillis()
+        val t = now - now % 60_000 - 180_000
+        Radio.ft8.handle("$t\n-22|2.5|1012|1|CQ DL1ABC JN48\n")
+        Radio.ft8.handle("${t + 60_000}\n-24|2.6|1015|1|DL1ABC HB9XYZ JN47\n-19|0.2|1690|1|CQ OE3KAB JN88\n")
+        Radio.ft8.handle("${t + 120_000}\n-28|2.5|1012|3|HB9XYZ DL1ABC -24\n")
+        try {
+            shot("g13f_q65") { app.pocketspectra.ui.Ft8Screen() }
+        } finally {
+            demo()
+            Radio.setFt8(old.first, app.pocketspectra.sdr.Ft8Mode.FT8)
+            Radio.setQ65(old.second)
+            Radio.ft8.mode = app.pocketspectra.sdr.Ft8Mode.FT8
+        }
+    }
     @Test fun digitalVoice() { demo(Function.DIGIVOICE); shot("g15e_dmr") { app.pocketspectra.ui.DigitalVoiceScreen() } }
     private fun signallingCalls(now: Long): List<app.pocketspectra.sdr.VoiceCall> {
         val d = app.pocketspectra.sdr.VoiceMode.DSTAR
