@@ -172,6 +172,12 @@ class ControlsPresentTest {
         }
     }
 
+    @Test fun freedvFeatures() {
+        start(Function.RADIO, Demod.USB, 0, bandwidth = 2_700)
+        see("D-17", "FreeDV")
+        done()
+    }
+
     @Test fun cwFeatures() {
         start(Function.RADIO, Demod.CW, 0, bandwidth = 500)
         see("V-19", "Morse-Decoder")

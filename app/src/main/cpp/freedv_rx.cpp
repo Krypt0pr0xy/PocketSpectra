@@ -55,6 +55,7 @@ void FreedvReceiver::start(unsigned mask) {
     phase_ = 0;
     won_ = -1;
     now_ = lost_ = 0;
+    level_ = 0;
     for (int m = 0; m < kModes; m++) {
         if (!(mask >> m & 1)) continue;
         std::unique_ptr<Rx> r(new Rx);
@@ -71,6 +72,19 @@ void FreedvReceiver::start(unsigned mask) {
     st_ = State();
 }
 
+void FreedvReceiver::retuned() {
+    for (auto& r : rx_) {
+        r->in.clear();
+        r->line.clear();
+        r->synced = 0;
+        if (r->mode == M700D || r->mode == M700E) freedv_set_sync(r->f, FREEDV_SYNC_UNSYNC);
+    }
+    won_ = -1;
+    level_ = 0;
+    std::lock_guard<std::mutex> l(mtx_);
+    st_ = State();
+}
+
 void FreedvReceiver::feed(const float* x, size_t n, std::vector<int16_t>& out) {
     for (size_t i = 0; i < n; i++) {
         hist_[pos_] = std::isfinite(x[i]) ? x[i] : 0.f;
@@ -80,7 +94,10 @@ void FreedvReceiver::feed(const float* x, size_t n, std::vector<int16_t>& out) {
         now_++;
         float v = 0;
         for (size_t k = 0, p = pos_; k < fir_.size(); k++) { v += fir_[k] * hist_[p]; if (++p == hist_.size()) p = 0; }
-        const short s = (short)std::max(-32767.f, std::min(32767.f, v * 16384));
+        // the modems take 16-bit samples: a slow level control keeps a weak signal clear of the rounding
+        // and follows no symbol; at the start it takes the level as it is
+        level_ += (v * v - level_) * (level_ < v * v * 0.02f ? 0.05f : 1.f / 4000);
+        const short s = (short)std::max(-32767.f, std::min(32767.f, v * 3000 / std::sqrt(level_ + 1e-14f)));
         for (auto& r : rx_) {
             if (won_ >= 0 && won_ != r->mode) continue;
             r->in.push_back(s);
@@ -91,6 +108,8 @@ void FreedvReceiver::feed(const float* x, size_t n, std::vector<int16_t>& out) {
             int sync = 0;
             float snr = 0;
             freedv_get_modem_stats(r->f, &sync, &snr);
+            // the modem of 1600 finds its short sync word in noise again and again: its SNR tells
+            if (r->mode == M1600 && !(snr > 0)) sync = 0;
             r->synced = sync ? r->synced + need : 0;
             if (won_ < 0 && r->synced >= kWin[r->mode]) {
                 won_ = r->mode;

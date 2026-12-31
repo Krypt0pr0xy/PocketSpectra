@@ -9286,5 +9286,13 @@
 [
 "Frequenz einfügen",
 "ui/FrequencyInput.kt:213"
+],
+[
+"Sucht FreeDV 1600, 700C, 700D und 700E. Bis dahin ist der Kanal als SSB zu hören.",
+"ui/FreedvPanel.kt:50"
+],
+[
+"Digitale Sprache wird gespielt.",
+"ui/FreedvPanel.kt:54"
 ]
 ]

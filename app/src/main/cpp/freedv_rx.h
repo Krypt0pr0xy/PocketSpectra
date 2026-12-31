@@ -26,7 +26,9 @@ public:
     FreedvReceiver& operator=(const FreedvReceiver&) = delete;
     // mask: bit k = Mode k is a candidate; starts afresh
     void start(unsigned mask);
-    // audio at 48 kHz (about +-1); speech (8 kHz, 16-bit scale) is appended to out
+    // another frequency: let go of the mode at once, all listen again (cheap, unlike start())
+    void retuned();
+    // audio at 48 kHz, any level up to about +-1; speech (8 kHz, 16-bit scale) is appended to out
     void feed(const float* x, size_t n, std::vector<int16_t>& out);
     struct State {
         int mode = -1;        // the mode that won, -1: none
@@ -43,6 +45,7 @@ private:
     size_t pos_ = 0;
     int phase_ = 0, won_ = -1;
     long long now_ = 0, lost_ = 0;
+    float level_ = 0;  // power of the audio, about 0.5 s back
     mutable std::mutex mtx_;
     State st_;
 };

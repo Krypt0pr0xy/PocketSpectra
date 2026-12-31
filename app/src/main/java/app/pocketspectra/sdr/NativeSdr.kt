@@ -114,6 +114,10 @@ object NativeSdr {
     external fun cwPoll(): String
     /** Speed of the last characters in words per minute, 0 while nothing is decoded. */
     external fun cwWpm(): Int
+    /** FreeDV on the USB/LSB audio of the radio: its speech plays while a mode is held. */
+    external fun setFreedvDecoder(on: Boolean)
+    /** "mode|SNR in dB|text of the station" (mode: 0 1600, 1 700C, 2 700D, 3 700E), empty while none is held. */
+    external fun freedvState(): String
     /** VDL2 decoder on the AM channel (25 kHz). */
     external fun setVdl2Decoder(on: Boolean)
     /** DMR / dPMR decoders on the NFM discriminator; their speech replaces the FM audio. */

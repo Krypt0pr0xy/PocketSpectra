@@ -20,6 +20,7 @@
 #include "ysf.h"
 #include "m17.h"
 #include "m17_voice.h"
+#include "freedv_rx.h"
 #include "tetra.h"
 #include "tetrapol.h"
 #include "p25.h"
@@ -510,6 +511,8 @@ JNIEXPORT jbyteArray JNICALL FN(iridiumPoll)(JNIEnv* env, jobject) {
 // M17: decoder and Codec 2 speech kept here, fed through the receiver's signalling sink; the
 // speech goes to the same output as DMR's (voicePcm, then level, 48 kHz and playout buffer)
 static M17Decoder m17Rx;
+static FreedvReceiver freedvRx;
+static std::atomic<bool> freedvRetuned{false};
 static M17Voice m17Voice;  // used only on the processing thread, inside the sink
 // Every frequency change of the receiver (AnalogRx::voiceRetuned, under its lock): the decoders
 // kept here end a call when it is another channel, as the ones inside AnalogRx do
@@ -518,6 +521,7 @@ static void voiceRetuned(int64_t hz) {
     dstarRx.retuned(hz);
     ysfRx.retuned(hz);
     m17Rx.retuned(hz);
+    freedvRetuned = true;
     voiceAuto.retuned(hz);
 }
 // M17's Codec 2 speech to the output; in the automatic choice only once M17 has won
@@ -534,6 +538,33 @@ JNIEXPORT void JNICALL FN(setM17Decoder)(JNIEnv*, jobject, jboolean on) {
     { std::lock_guard<std::mutex> l(voiceRetuneMtx); m17Rx.reset(); }
     m17Rx.setVoiceSink(m17Speech);
     E().analog.setSignallingSink([](const float* x, size_t n) { m17Rx.feed(x, n); });
+}
+// FreeDV on the USB/LSB audio of the radio. Its speech plays while a mode is held, the SSB audio else.
+JNIEXPORT void JNICALL FN(setFreedvDecoder)(JNIEnv*, jobject, jboolean on) {
+    E().analog.setSsbVoice(nullptr);  // waits for a feed() in progress
+    if (!on) { freedvRx.start(0); return; }
+    freedvRx.start((1u << FreedvReceiver::kModes) - 1);
+    freedvRetuned = false;
+    E().analog.setSsbVoice([speech = std::vector<int16_t>(), pos = (size_t)0](const float* x, size_t n) mutable {
+        if (freedvRetuned.exchange(false)) { freedvRx.retuned(); speech.clear(); pos = 0; }
+        freedvRx.feed(x, n, speech);
+        for (; speech.size() - pos >= 160; pos += 160) {
+            float pcm[160];
+            for (int i = 0; i < 160; i++) pcm[i] = speech[pos + i];
+            E().analog.voicePcm(1, pcm);
+        }
+        speech.erase(speech.begin(), speech.begin() + (long)pos);
+        pos = 0;
+        return freedvRx.state().mode >= 0;
+    });
+}
+// "mode|SNR in dB|text of the station", mode: 0 1600, 1 700C, 2 700D, 3 700E; empty while none is held
+JNIEXPORT jstring JNICALL FN(freedvState)(JNIEnv* env, jobject) {
+    const FreedvReceiver::State s = freedvRx.state();
+    if (s.mode < 0) return javaString(env, "");
+    char b[128];
+    snprintf(b, sizeof b, "%d|%.0f|%s", s.mode, s.snrDb, s.text.c_str());
+    return javaString(env, b);
 }
 // mask: bit k = the voice mode of ordinal k (DMR, dPMR, NXDN48, NXDN96, D-STAR, YSF, M17) is a
 // candidate, bit 7 = recognise TETRA, Tetrapol and P25, bit 8 = play analogue FM when the channel

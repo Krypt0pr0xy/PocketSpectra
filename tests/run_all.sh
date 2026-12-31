@@ -115,6 +115,8 @@
 #          D-STAR signals must not start it; known voice frames of V/D mode 1 and 2 and Voice FR, coded with
 #          MMDVMHost's tables, reach the codec callback unchanged (also on late entry), none of Data FR or of
 #          a frame whose FICH fails. dv_file replays a recording through both (none included)
+#   freedv codec2's own FreeDV transmitter (1600, 700C, 700D, 700E) -> noise, frequency offset, fading ->
+#          FreedvReceiver and AnalogRx USB: mode found, speech without gaps, text, retune, weak input; noise gives nothing
 #   m17    constants against the M17 specification and libm17's vectors; own M17 transmitter (LSF,
 #          stream frames with LICH, Codec 2 speech from codec2's encoder) -> AnalogRx -> M17Decoder
 #          -> codec2: payload bit-exact, speech as codec2's decoder, late entry, noise sweep,
@@ -174,7 +176,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
+TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax freedv rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -726,6 +728,17 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       report "nur Rauschen, 5 min, 450 Hz: " java -cp $D/java RttyTest $D/noise-usb.f32 $D/noise.txt expect=none baud=50 shift=450
       rt carrier "Träger in der Mitte" "parts=carrier seconds=60" 10 expect=none
       rt carrierm "Träger auf dem Mark-Ton" "parts=carrier seconds=60 tune=85" 10 expect=none ;;
+    freedv)
+      D=$H/freedv; mkdir -p $D
+      # codec2 as the app builds it (CMakeLists.txt), with the FreeDV modems
+      C2=$ROOT/third_party/codec2
+      C2DEF="-DCODEC2_MODE_EN_DEFAULT=0 -DCODEC2_MODE_3200_EN=1 -DCODEC2_MODE_1600_EN=1 -DCODEC2_MODE_1300_EN=1 -DCODEC2_MODE_700C_EN=1 -DFREEDV_MODE_EN_DEFAULT=0 -DFREEDV_MODE_1600_EN=1 -DFREEDV_MODE_700C_EN=1 -DFREEDV_MODE_700D_EN=1 -DFREEDV_MODE_700E_EN=1"
+      grep -o '[$]{C2}/[a-z]*/[A-Za-z0-9_]*[.]c' $APP/CMakeLists.txt | sed 's/^[$]{C2}.//; s/[.]c$//' | xargs -P "$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)" -I{} sh -c 'gcc -O2 -w '"$C2DEF"' -DGIT_HASH=\"1.2.0\" -I'$C2'/src -I'$C2'/generated -c '$C2'/{}.c -o '$D'/c2_$(basename {}).o'
+      L=$(rxlib plain -O2)
+      g++ -O2 -std=c++17 -I$(dirname $L) -I$C2/src -I$C2/generated -o $D/t $T/freedv/freedv_test.cpp $APP/freedv_rx.cpp $L $D/c2_*.o -pthread -lm
+      # one process per mode and one for the rest, side by side
+      printf '%s\n' 0 1 2 3 4 | xargs -P "$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)" -I{} sh -c "$D/t {} > $D/{}.txt || echo failed >> $D/{}.txt"
+      cat $D/[0-4].txt; ! grep -q '^failed' $D/[0-4].txt ;;
     psk | navtex)
       D=$(stage $t dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/

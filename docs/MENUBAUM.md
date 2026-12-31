@@ -32,6 +32,7 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - Tonsignale (nur NFM)
       - Aus · DTMF · ZVEI1/2/3 · DZVEI · PZVEI · CCIR · EEA · EIA · Doppelton
     - Morse-Decoder (nur CW)
+    - FreeDV (nur USB/LSB)
     - Speicher
       - Stern, Gruppen, Bearbeiten
       - Export / Import

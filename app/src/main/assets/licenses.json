@@ -231,7 +231,7 @@
     },
     {
       "id": "codec2",
-      "name": "Codec 2 (speech codec, M17 voice)",
+      "name": "Codec 2 (speech codec and FreeDV modems)",
       "version": "1.2.0 (06d4c11)",
       "url": "https://github.com/drowe67/codec2",
       "kind": "app",
@@ -250,7 +250,7 @@
         "Copyright (C) 2017 Tomas Härdin",
         "Copyright Thomas Kurin and Stefan Erhardt 2018"
       ],
-      "notice": "Decoder of the modes 3200 and 1600 for M17 speech, linked into libpocketspectra.so. The codebook tables are generated from codec2's own sources (scripts/codec2_generated.sh). Its KISS FFT is listed separately.",
+      "notice": "Decoder of the modes 3200 and 1600 for M17 speech, and the modems and speech of FreeDV 1600, 700C, 700D and 700E, linked into libpocketspectra.so. The codebook tables are generated from codec2's own sources (scripts/codec2_generated.sh). Its KISS FFT is listed separately.",
       "noticeFile": "notices/codec2.txt"
     },
     {

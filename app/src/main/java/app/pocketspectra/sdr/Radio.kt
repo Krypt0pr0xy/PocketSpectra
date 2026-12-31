@@ -141,6 +141,20 @@ data class AnalogState(
     val afc: Boolean = false,
 )
 
+/** FreeDV on USB/LSB: switch, the mode held (null: none), its SNR in 3 kHz and the station's text. */
+data class FreedvState(val on: Boolean = false, val mode: String? = null, val snrDb: Int = 0, val text: String = "") {
+    /** [s] as NativeSdr.freedvState() gives it. */
+    fun with(s: String): FreedvState {
+        val p = s.split('|', limit = 3)
+        val m = p[0].toIntOrNull()?.let { MODES.getOrNull(it) } ?: return FreedvState(on)
+        return FreedvState(on, m, p.getOrNull(1)?.toIntOrNull() ?: 0, p.getOrNull(2)?.trim().orEmpty())
+    }
+
+    companion object {
+        val MODES = listOf("1600", "700C", "700D", "700E")
+    }
+}
+
 /** Morse decoder of the CW mode: switch, decoded text (the newest [CwState.MAX_TEXT] characters) and speed. */
 data class CwState(val on: Boolean = false, val text: String = "", val wpm: Int = 0) {
     /** Adds newly decoded text; old text beyond [MAX_TEXT] is dropped at a word boundary where there is one. */
@@ -437,6 +451,8 @@ object Radio : UsbConnector.Listener {
     private val _toneCallState = MutableStateFlow(ToneCallState.OFF)
     /** What the selcall/DTMF squelch does now: off, waiting for the call, open after it, or open because it cannot work. */
     val toneCallState: StateFlow<ToneCallState> = _toneCallState
+    private val _freedv = MutableStateFlow(FreedvState())
+    val freedv: StateFlow<FreedvState> = _freedv
     private val _cw = MutableStateFlow(CwState())
     val cw: StateFlow<CwState> = _cw
     private val _snr = MutableStateFlow<Float?>(null)
@@ -637,6 +653,7 @@ object Radio : UsbConnector.Listener {
         val d = prefs.lastDemod
         _analog.value = AnalogState(prefs.lastFreq, d, prefs.bandwidthFor(d), prefs.step, prefs.squelchFor(d), nr = prefs.noiseReduction, afc = prefs.afc)
         _cw.value = CwState(on = prefs.cwDecode)
+        _freedv.value = FreedvState(on = prefs.freedv)
         _memories.value = prefs.memories
         _userPresets.value = prefs.userPresets
         _focus.value = prefs.focus
@@ -1438,6 +1455,9 @@ object Radio : UsbConnector.Listener {
             stopLeaving(scanner)
             // the Morse decoder belongs to the radio: DCF77 uses the same CW receiver
             if (Engine.loaded) Engine.setCwDecoder(false)
+            // and FreeDV: FT8 and others use the same SSB receiver
+            if (Engine.loaded && _freedv.value.on) Engine.setFreedvDecoder(false)
+            _freedv.update { FreedvState(it.on) }
             // a retune check muted the radio: the next function starts from its own mute state
             if (Engine.loaded && _lineChecking.value) Engine.setAudioMuted(false)
         }
@@ -1780,6 +1800,10 @@ object Radio : UsbConnector.Listener {
                             val wpm = Engine.cwWpm()
                             _cw.update { it.append(more, wpm) }
                         }
+                        if (_function.value == Function.RADIO && _freedv.value.on) {
+                            val s = if (_analog.value.demod == Demod.USB || _analog.value.demod == Demod.LSB) Engine.freedvState() else ""
+                            _freedv.update { it.with(s) }
+                        }
                         if (_function.value == Function.RADIO) applyCallSquelch()
                         // and Digitale Sprache while Auto plays analogue FM
                         if ((_function.value == Function.RADIO && _analog.value.demod == Demod.NFM) || (_function.value == Function.DIGIVOICE && voice.found.value?.fm == true)) {
@@ -2095,6 +2119,7 @@ object Radio : UsbConnector.Listener {
         Engine.setNoiseReduction(a.nr)
         Engine.setAfc(a.afc)
         Engine.setCwDecoder(_cw.value.on)
+        if (_freedv.value.on) Engine.setFreedvDecoder(true)
         applyTone()
         Engine.setAnalogNarrow(narrowInput(), true)
         tune(a.freq)
@@ -2442,6 +2467,14 @@ object Radio : UsbConnector.Listener {
         prefs.cwDecode = on
         _cw.update { it.copy(on = on, wpm = 0) }
         if (_function.value == Function.RADIO) Engine.setCwDecoder(on)
+    }
+
+    /** Switches FreeDV on USB/LSB (remembered). */
+    fun setFreedv(on: Boolean) {
+        if (_freedv.value.on == on) return
+        prefs.freedv = on
+        _freedv.value = FreedvState(on)
+        if (_function.value == Function.RADIO) Engine.setFreedvDecoder(on)
     }
 
     fun clearCwText() = _cw.update { it.copy(text = "") }

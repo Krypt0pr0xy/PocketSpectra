@@ -253,6 +253,7 @@ internal fun RadioScreen(ui: RadioUi) {
         } }
 
         if (a.demod == Demod.CW) CwPanel(Modifier.padding(top = 8.dp))
+        if (a.demod == Demod.USB || a.demod == Demod.LSB) FreedvPanel(Modifier.padding(top = 8.dp))
 
         // scanner controls directly under the spectrum, so the waterfall stays in view while scanning
         if (scan.running) ScanBar(Modifier.padding(top = 8.dp))

@@ -118,9 +118,11 @@ target_compile_definitions(ft8 PRIVATE "LOG_PRINTF(...)=((void)0)"
     kiss_fft_cleanup=ft8_kiss_fft_cleanup kiss_fft_next_fast_size=ft8_kiss_fft_next_fast_size)
 target_compile_options(ft8 PRIVATE -w)
 
-# ---------------------------------------------------------------- codec2 (Codec 2 speech for M17, LGPL-2.1)
-# The codec core only. M17 uses the modes 3200 and 1600; the code of the others stays in
-# codec2.c, so their tables are needed to link. The codebook tables codec2's own build generates
+# ---------------------------------------------------------------- codec2 (Codec 2 speech for M17, FreeDV, LGPL-2.1)
+# The codec core and the FreeDV modems. M17 uses the codec's modes 3200 and 1600, FreeDV 1300 and
+# 700C; the code of the others stays in codec2.c, so their tables are needed to link. The same goes
+# for FreeDV: freedv_api.c names every modem and ldpc_codes.c every code; what is never called or
+# read is dropped by the linker (--gc-sections) as far as it can tell. The codebook tables codec2's own build generates
 # are checked in under generated/ (scripts/codec2_generated.sh). Its KISS FFT gets a prefix:
 # welle.io has a copy of its own.
 set(C2 ${TP}/codec2)
@@ -129,13 +131,25 @@ add_library(codec2 STATIC
     ${C2}/src/mbest.c ${C2}/src/newamp1.c ${C2}/src/nlp.c ${C2}/src/pack.c ${C2}/src/phase.c
     ${C2}/src/postfilter.c ${C2}/src/quantise.c ${C2}/src/sine.c ${C2}/src/kiss_fft.c ${C2}/src/kiss_fftr.c
     ${C2}/generated/codebook.c ${C2}/generated/codebookd.c ${C2}/generated/codebookjmv.c
-    ${C2}/generated/codebookge.c ${C2}/generated/codebooknewamp1.c ${C2}/generated/codebooknewamp1_energy.c)
+    ${C2}/generated/codebookge.c ${C2}/generated/codebooknewamp1.c ${C2}/generated/codebooknewamp1_energy.c
+    # FreeDV
+    ${C2}/src/codec2_fifo.c ${C2}/src/cohpsk.c ${C2}/src/dump.c ${C2}/src/fdmdv.c ${C2}/src/filter.c
+    ${C2}/src/fm.c ${C2}/src/fmfsk.c ${C2}/src/freedv_1600.c ${C2}/src/freedv_2020.c ${C2}/src/freedv_700.c
+    ${C2}/src/freedv_api.c ${C2}/src/freedv_data_channel.c ${C2}/src/freedv_fsk.c ${C2}/src/freedv_vhf_framing.c
+    ${C2}/src/fsk.c ${C2}/src/golay23.c ${C2}/src/gp_interleaver.c ${C2}/src/interldpc.c ${C2}/src/ldpc_codes.c
+    ${C2}/src/linreg.c ${C2}/src/modem_stats.c ${C2}/src/mpdecode_core.c ${C2}/src/ofdm.c ${C2}/src/ofdm_mode.c
+    ${C2}/src/phi0.c ${C2}/src/varicode.c ${C2}/src/HRA_112_112.c ${C2}/src/HRA_56_56.c
+    ${C2}/src/HRAa_1536_512.c ${C2}/src/HRAb_396_504.c ${C2}/src/H_1024_2048_4f.c ${C2}/src/H_128_256_5.c
+    ${C2}/src/H_16200_9720.c ${C2}/src/H_2064_516_sparse.c ${C2}/src/H_212_158.c ${C2}/src/H_256_512_4.c
+    ${C2}/src/H_256_768_22.c ${C2}/src/H_4096_8192_3d.c)
 target_include_directories(codec2 PUBLIC ${C2}/src ${C2}/generated)
 target_compile_definitions(codec2 PUBLIC CODEC2_MODE_EN_DEFAULT=0 CODEC2_MODE_3200_EN=1 CODEC2_MODE_1600_EN=1
-    PRIVATE kiss_fft=c2_kiss_fft kiss_fft_alloc=c2_kiss_fft_alloc kiss_fft_stride=c2_kiss_fft_stride
+    CODEC2_MODE_1300_EN=1 CODEC2_MODE_700C_EN=1 FREEDV_MODE_EN_DEFAULT=0 FREEDV_MODE_1600_EN=1 FREEDV_MODE_700C_EN=1
+    FREEDV_MODE_700D_EN=1 FREEDV_MODE_700E_EN=1
+    PRIVATE GIT_HASH="1.2.0" kiss_fft=c2_kiss_fft kiss_fft_alloc=c2_kiss_fft_alloc kiss_fft_stride=c2_kiss_fft_stride
     kiss_fft_cleanup=c2_kiss_fft_cleanup kiss_fft_next_fast_size=c2_kiss_fft_next_fast_size
     kiss_fftr=c2_kiss_fftr kiss_fftr_alloc=c2_kiss_fftr_alloc kiss_fftri=c2_kiss_fftri)
-target_compile_options(codec2 PRIVATE -w)
+target_compile_options(codec2 PRIVATE -w -ffunction-sections -fdata-sections)
 target_link_libraries(codec2 m)
 
 add_library(pocketspectra SHARED
@@ -171,6 +185,7 @@ add_library(pocketspectra SHARED
     ft8_rx.cpp
     m17.cpp
     m17_voice.cpp
+    freedv_rx.cpp
     rds.cpp
     ais_rx.cpp
     acars_rx.cpp

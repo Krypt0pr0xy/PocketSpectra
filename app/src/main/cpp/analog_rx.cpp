@@ -718,6 +718,8 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     sondeBuf_.clear();
     const bool cwDec = cwOn_.load(std::memory_order_relaxed) && demod_ == Demod::CW;
     cwBuf_.clear();
+    const bool ssb = ssbVoice_ && (demod_ == Demod::USB || demod_ == Demod::LSB);
+    ssbBuf_.clear();
     for (size_t i = 0; i < m; i++) {
         cf x = nar_[i];
         float y = 0, pre = 0;  // pre: before the AGC (raw audio tap)
@@ -745,6 +747,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
             case Demod::USB:
             case Demod::LSB:
                 pre = x.real();
+                if (ssb) ssbBuf_.push_back(pre);
                 y = agc(pre);
                 break;
             case Demod::CW: {
@@ -831,6 +834,11 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
         if (!fmPlays)
             for (size_t i = 0; i < m; i++) stereoOut_[2 * i] = stereoOut_[2 * i + 1] = open ? voiceTmp_[i] : 0.f;
         if (samplesIn_ - dmrLastVoice_ > kAudioRate) dmrPlaySlot_.store(0);
+    }
+    if (ssb && ssbVoice_(ssbBuf_.data(), ssbBuf_.size())) {
+        if (voiceTmp_.size() < m) voiceTmp_.resize(m);
+        voiceOut_.pull(voiceTmp_.data(), m);
+        for (size_t i = 0; i < m; i++) stereoOut_[2 * i] = stereoOut_[2 * i + 1] = open && !muted ? voiceTmp_[i] : 0.f;
     }
     audio_.write(stereoOut_.data(), m);
     if (tap) feedTap(m);

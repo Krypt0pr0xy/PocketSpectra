@@ -982,6 +982,19 @@ class RadioFunctionTest {
         Radio.setAfc(false)
     }
 
+    /** FreeDV follows its switch in the radio and is off while FT8 uses the SSB receiver. */
+    @Test fun freedvOffUnderFt8() {
+        start(Function.RADIO)
+        Radio.setFreedv(true)
+        assertEquals(true, fake.last("setFreedvDecoder"))
+        start(Function.FT8)
+        assertEquals(false, fake.last("setFreedvDecoder"))
+        start(Function.RADIO)
+        assertEquals(true, fake.last("setFreedvDecoder"))
+        Radio.setFreedv(false)
+        assertEquals(false, fake.last("setFreedvDecoder"))
+    }
+
     /** The Morse decoder is off while DCF77 uses the CW receiver, and on again back in the radio. */
     @Test fun morseDecoderOffUnderDcf77() {
         Radio.setCwDecode(true)

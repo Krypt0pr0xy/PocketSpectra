@@ -51,6 +51,8 @@ interface EngineApi {
     fun setSondeDecoder(on: Boolean)
     fun setCwDecoder(on: Boolean)
     fun cwPoll(): String
+    fun setFreedvDecoder(on: Boolean)
+    fun freedvState(): String
     fun cwWpm(): Int
     fun setVdl2Decoder(on: Boolean)
     fun setDmrDecoder(on: Boolean)
@@ -200,6 +202,8 @@ object Engine : EngineApi {
     override fun setSondeDecoder(on: Boolean) = impl.setSondeDecoder(on)
     override fun setCwDecoder(on: Boolean) = impl.setCwDecoder(on)
     override fun cwPoll(): String = impl.cwPoll()
+    override fun setFreedvDecoder(on: Boolean) = impl.setFreedvDecoder(on)
+    override fun freedvState(): String = impl.freedvState()
     override fun cwWpm(): Int = impl.cwWpm()
     override fun setVdl2Decoder(on: Boolean) = impl.setVdl2Decoder(on)
     override fun setDmrDecoder(on: Boolean) = impl.setDmrDecoder(on)
@@ -331,6 +335,8 @@ object Engine : EngineApi {
         override fun setSondeDecoder(on: Boolean) = NativeSdr.setSondeDecoder(on)
         override fun setCwDecoder(on: Boolean) = NativeSdr.setCwDecoder(on)
         override fun cwPoll(): String = NativeSdr.cwPoll()
+        override fun setFreedvDecoder(on: Boolean) = NativeSdr.setFreedvDecoder(on)
+        override fun freedvState(): String = NativeSdr.freedvState()
         override fun cwWpm(): Int = NativeSdr.cwWpm()
         override fun setVdl2Decoder(on: Boolean) = NativeSdr.setVdl2Decoder(on)
         override fun setDmrDecoder(on: Boolean) = NativeSdr.setDmrDecoder(on)

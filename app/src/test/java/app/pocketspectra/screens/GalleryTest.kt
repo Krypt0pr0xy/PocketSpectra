@@ -740,6 +740,15 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         Radio.prefs.lastTab = 0
         shot("g01b_radio_am_afc") { app.pocketspectra.App() }
     }
+    // USB with FreeDV holding a station
+    @Test fun radioFreedv() {
+        demo(Function.RADIO)
+        setFlow(Radio, "_analog", AnalogState(14_236_000, Demod.USB, 2_700, 100, -100f))
+        setFlow(Radio, "_signal", SignalState(-78f))
+        setFlow(Radio, "_freedv", app.pocketspectra.sdr.FreedvState(on = true, mode = "700D", snrDb = 7, text = "N0CALL JN47 Pocket Spectra Test"))
+        Radio.prefs.lastTab = 0
+        shot("g12y_radio_freedv") { app.pocketspectra.App() }
+    }
     // CW with the Morse decoder writing
     @Test fun radioCw() {
         demo(Function.RADIO)

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // FreeDV: codec2's own transmitter -> offset, noise, fading -> 48 kHz audio -> FreedvReceiver.
 #include "freedv_rx.h"
+#include "analog_rx.h"
+#include <chrono>
 #include <cmath>
 #include <complex>
 #include <cstdio>
@@ -94,9 +96,64 @@ static Out run(const std::vector<float>& a, unsigned mask = 15) {
     o.share = (double)s.size() / 8000 / ((double)a.size() / 48000);
     return o;
 }
-int main() {
+// the whole way: IQ of the stick at 240 kS/s -> AnalogRx in USB -> FreeDV -> speech at the output
+static void receiver(int m) {
+    auto x = tx(m, 8);
+    double p = 0;
+    for (auto& c : x) p += std::norm(c);
+    const float amp = (float)(4 / std::sqrt(p / (double)x.size()));  // 4 of 127 steps: a weak signal
+    std::mt19937 g(5);
+    std::normal_distribution<float> N(0, 2);
+    std::vector<uint8_t> iq;
+    const int off = 40000;
+    std::complex<float> last = 0;
+    long n = 0;
+    x.resize(x.size() + 8000 * 4);  // then the carrier is gone
+    for (auto c : x) {
+        for (int k = 0; k < 30; k++, n++) {
+            const auto v = (last + (c - last) * ((float)(k + 1) / 30)) * amp * std::polar(1.f, (float)(2 * M_PI * (double)(n * off % 240000) / 240000));
+            iq.push_back((uint8_t)std::lround(std::clamp(127.5f + v.real() + N(g), 0.f, 255.f)));
+            iq.push_back((uint8_t)std::lround(std::clamp(127.5f + v.imag() + N(g), 0.f, 255.f)));
+        }
+        last = c;
+    }
+    AudioOut ao;
+    AnalogRx a(ao);
+    a.setInputRate(240000);
+    a.setDemod(Demod::USB, 2700);
+    a.setOffset(off);
+    a.setSquelch(-200);
+    FreedvReceiver r;
+    r.start(15);
+    std::vector<int16_t> s;
+    int seen = -1;
+    size_t speech = 0;
+    a.setSsbVoice([&](const float* y, size_t k) {
+        r.feed(y, k, s);
+        size_t i = 0;
+        for (; s.size() - i >= 160; i += 160) {
+            float f[160];
+            for (int j = 0; j < 160; j++) f[j] = s[i + (size_t)j];
+            a.voicePcm(1, f);
+            speech += 160;
+        }
+        s.erase(s.begin(), s.begin() + (long)i);
+        const int w = r.state().mode;
+        if (w >= 0) seen = w;
+        return w >= 0;
+    });
+    for (size_t i = 0; i < iq.size(); i += 16384) a.onSamples(iq.data() + i, std::min<size_t>(16384, iq.size() - i));
+    char b[200];
+    snprintf(b, sizeof b, "%s durch AnalogRx (USB, 240 kS/s): erkannt %s, %.1f s Sprache, %ld Luecken, danach frei %s", kName[m], seen < 0 ? "-" : kName[seen], (double)speech / 8000, a.voiceUnderruns(), r.state().mode < 0 ? "ja" : "nein");
+    check(seen == m && speech > 8000 * 5 && a.voiceUnderruns() == 0 && r.state().mode < 0, b);
+}
+// [0-3]: that mode only, [4]: the rest; without: all
+int main(int argc, char** argv) {
+    const int part = argc > 1 ? atoi(argv[1]) : -1;
     char b[200];
     for (int m = 0; m < 4; m++) {
+        if (part >= 0 && part != m) continue;
+        receiver(m);
         const auto x = tx(m, 12);
         for (double off : {0., 40., -40.}) {
             Out o = run(channel(x, 15, off, false, 1));
@@ -107,6 +164,38 @@ int main() {
             Out o = run(channel(x, snr, 10, false, 2)), q = run(channel(x, snr, 10, true, 3));
             printf("        %s, %+.0f dB: %s %.0f %%; mit Schwund: %s %.0f %%\n", kName[m], snr, o.mode < 0 ? "-" : kName[o.mode], 100 * o.share, q.mode < 0 ? "-" : kName[q.mode], 100 * q.share);
         }
+    }
+    if (part >= 0 && part != 4) return bad != 0;
+    {
+        auto a = channel(tx(FreedvReceiver::M700D, 8), 15, 10, false, 4);
+        for (float g : {1e-5f, 8.f}) {
+            auto y = a;
+            for (float& v : y) v *= g;
+            Out o = run(y);
+            snprintf(b, sizeof b, "Pegel x %g: erkannt %s, Sprache %.0f %%", g, o.mode < 0 ? "-" : kName[o.mode], 100 * o.share);
+            check(o.mode == FreedvReceiver::M700D && o.share > 0.75, b);
+        }
+        // another station right after: the old mode is let go at once, the new one is found
+        FreedvReceiver r;
+        r.start(15);
+        std::vector<int16_t> s;
+        r.feed(a.data(), 48000 * 4, s);
+        const bool had = r.state().mode == FreedvReceiver::M700D;
+        r.retuned();
+        const bool gone = r.state().mode < 0;
+        auto c = channel(tx(FreedvReceiver::M1600, 5), 15, 10, false, 5);
+        r.feed(c.data(), c.size(), s);
+        check(had && gone && r.state().mode == FreedvReceiver::M1600, "Frequenzwechsel: 700D sofort los, dann 1600 erkannt");
+        FreedvReceiver q;
+        q.start(15);
+        std::vector<float> z(48000 * 20);
+        std::mt19937 g(9);
+        std::normal_distribution<float> N(0, 0.1f);
+        for (float& v : z) v = N(g);
+        const auto t0 = std::chrono::steady_clock::now();
+        q.feed(z.data(), z.size(), s);
+        const double t = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        printf("        alle vier suchen: %.1f %% eines Kerns\n", 100 * t / 20);
     }
     int wrong = 0;
     for (unsigned s = 0; s < 4; s++) {
