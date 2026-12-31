@@ -9352,91 +9352,199 @@
 "data/Models.kt:206"
 ],
 [
+"Das ist keine Programm-Datei des Auto-Recorders, oder ein Komma oder eine Klammer stimmt nicht.",
+"sdr/AutoRecorderFile.kt:121"
+],
+[
+"Programm {0}: {1}",
+"sdr/AutoRecorderFile.kt:130"
+],
+[
+"Schritt {0}: {1}",
+"sdr/AutoRecorderFile.kt:148"
+],
+[
+"„{0}“ gibt es nicht",
+"sdr/AutoRecorderFile.kt:237"
+],
+[
+"„{0}“ fehlt",
+"sdr/AutoRecorderFile.kt:240"
+],
+[
+"„{0}“ stimmt nicht: {1}",
+"sdr/AutoRecorderFile.kt:241"
+],
+[
+"Datei konnte nicht geschrieben werden",
+"ui/AutoRecorderScreen.kt:263"
+],
+[
+"Export schreibt die Programme in eine Textdatei: was, auf welcher Frequenz, wie lange und wann. Du kannst sie bearbeiten und wieder importieren. Ohne eigene Programme stehen Beispiele darin.",
+"ui/AutoRecorderScreen.kt:272"
+],
+[
+"Programme aus der Datei",
+"ui/AutoRecorderScreen.kt:285"
+],
+[
+"startet von selbst",
+"ui/AutoRecorderScreen.kt:292"
+],
+[
+"ersetzt das Programm mit diesem Namen",
+"ui/AutoRecorderScreen.kt:293"
+],
+[
+"Teilbild",
+"ui/SstvScreen.kt:92"
+],
+[
+"Beim Öffnen von Digital → Satelliten, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, ebenso wenn der Auto-Recorder ein Programm mit Satellit plant oder startet, und über „Abgleichen“. Abgefragt werden die Satellitengruppen (Amateurfunk, Wetter, Stationen, Cubesats) und einzeln die Katalognummern bekannter Satelliten, die darin fehlen.",
+"ui/About.kt:99"
+],
+[
+"Verlauf der belegten Slots je Rahmen: zuletzt {0}, zwischen {1} und {2}",
+"ui/DectScreen.kt:188"
+],
+[
+"{0}: noch nicht gemessen",
+"ui/DectScreen.kt:193"
+],
+[
+"Pegel {0} dBFS",
+"ui/DectScreen.kt:194"
+],
+[
+"kein Burst im letzten Fenster",
+"ui/DectScreen.kt:194"
+],
+[
+"{0}: Zeitanteil belegt {1} %, {2} Slots je Rahmen, {3}",
+"ui/DectScreen.kt:195"
+],
+[
+"DECT-Kanäle: noch nicht gemessen",
+"ui/DectScreen.kt:201"
+],
+[
+"DECT-Kanäle: keiner belegt",
+"ui/DectScreen.kt:203"
+],
+[
+"DECT-Kanäle: {0} von {1} belegt, am meisten Kanal {2} mit {3} %",
+"ui/DectScreen.kt:205"
+],
+[
+"Bahn am Himmel von {0} über {1} nach {2}, höchster Punkt {3}°",
+"ui/SatelliteScreen.kt:592"
+],
+[
+"Nächstes Signal höher",
+"ui/Spectrum.kt:258"
+],
+[
+"Nächstes Signal tiefer",
+"ui/Spectrum.kt:258"
+],
+[
+"Stärkstes Signal in die Mitte holen",
+"ui/TextModeParts.kt:118"
+],
+[
+"Tonspektrum, kein Signal",
+"ui/TextModeParts.kt:149"
+],
+[
+"Tonspektrum, stärkstes Signal {0} Hz neben der Mitte",
+"ui/TextModeParts.kt:150"
+],
+[
 "Analog-TV",
-"sdr/AutoRecorder.kt:382"
+"sdr/AutoRecorder.kt:385"
 ],
 [
 "Bild und Ton von analogem Fernsehen: Amateurfunk-Fernsehen (ATV) in FM und Fernsehsender in AM. Zeilenzahl, PAL oder NTSC, Polarität und Tonträger erkennt die App selbst.",
-"ui/TvScreen.kt:78"
+"ui/TvScreen.kt:77"
 ],
 [
 "Deemphase",
-"ui/TvScreen.kt:86"
+"ui/TvScreen.kt:85"
 ],
 [
 "FM braucht 16 MHz Bandbreite und damit einen HackRF One oder rad1o. Dieser Stick empfängt nur AM, ohne Farbe und Ton.",
-"ui/TvScreen.kt:88"
+"ui/TvScreen.kt:87"
 ],
 [
 "Diese Frequenz erreicht nur ein HackRF One oder rad1o.",
-"ui/TvScreen.kt:89"
+"ui/TvScreen.kt:88"
 ],
 [
 "Frequenz: Mitte des Signals.",
-"ui/TvScreen.kt:90"
+"ui/TvScreen.kt:89"
 ],
 [
 "Frequenz: Bildträger.",
-"ui/TvScreen.kt:91"
+"ui/TvScreen.kt:90"
 ],
 [
 "Bild speichern",
-"ui/TvScreen.kt:98"
+"ui/TvScreen.kt:97"
 ],
 [
 "Fernsehbild teilen",
-"ui/TvScreen.kt:108"
+"ui/TvScreen.kt:107"
 ],
 [
 "Kein Fernsehsignal",
-"ui/TvScreen.kt:113"
+"ui/TvScreen.kt:112"
 ],
 [
 "Zeilen erkannt, noch kein Bild",
-"ui/TvScreen.kt:114"
+"ui/TvScreen.kt:113"
 ],
 [
 "{0} Zeilen",
-"ui/TvScreen.kt:115"
+"ui/TvScreen.kt:114"
 ],
 [
 "ohne Farbe",
-"ui/TvScreen.kt:115"
+"ui/TvScreen.kt:114"
 ],
 [
 "Fernsehbild",
-"ui/TvScreen.kt:122"
+"ui/TvScreen.kt:121"
 ],
 [
 "Warten auf ein Bild …",
-"ui/TvScreen.kt:125"
+"ui/TvScreen.kt:124"
 ],
 [
 "Das Bild erscheint hier.",
-"ui/TvScreen.kt:125"
+"ui/TvScreen.kt:124"
 ],
 [
 "Norm",
-"ui/TvScreen.kt:140"
+"ui/TvScreen.kt:139"
 ],
 [
 "Zeilensprung",
-"ui/TvScreen.kt:141"
+"ui/TvScreen.kt:140"
 ],
 [
 "Bild-SNR",
-"ui/TvScreen.kt:143"
+"ui/TvScreen.kt:142"
 ],
 [
 "Tonträger",
-"ui/TvScreen.kt:145"
+"ui/TvScreen.kt:144"
 ],
 [
 "keiner",
-"ui/TvScreen.kt:145"
+"ui/TvScreen.kt:144"
 ],
 [
 "Ablage des Bildträgers",
-"ui/TvScreen.kt:146"
+"ui/TvScreen.kt:145"
 ]
 ]
