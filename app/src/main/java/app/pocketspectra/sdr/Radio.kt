@@ -725,6 +725,7 @@ object Radio : UsbConnector.Listener {
             return false
         }
         if (openDevice(d)) {
+            lastUsbRecovery = 0L  // opened by the user, not by a reconnect: its first failure reopens first
             onOpened()
             return true
         }
@@ -859,6 +860,7 @@ object Radio : UsbConnector.Listener {
             RadioService.refresh(app)
             val started = System.currentTimeMillis()
             var usbResets = 0  // a stick that does not come back is not reset endlessly
+            var afterReset = false  // the last reset worked: the next attempt opens the stick
             var attempt = 0
             var askedPermission = false
             while (isActive && System.currentTimeMillis() - started < timeout) {
@@ -899,7 +901,7 @@ object Radio : UsbConnector.Listener {
                 // recovery ladder (as in rtl-tcp-android): first a plain reopen; when that fails, or
                 // the stick failed again shortly after one, a USB port reset (USBDEVFS_RESET) first,
                 // which brought a stick back that stayed on the bus but delivered nothing
-                if (usbResetDue(initial, resetFirst, attempt, usbResets)) {
+                if (usbResetDue(initial, resetFirst, attempt, usbResets, afterReset)) {
                     resetFirst = false
                     usbResets++
                     val r = withContext(NonCancellable + Dispatchers.IO) {
@@ -907,8 +909,14 @@ object Radio : UsbConnector.Listener {
                         if (fd < 0) -1 else Engine.usbReset(fd).also { usb.close() }
                     }
                     AppLog.w("USB-Reset des Sticks (${usbResets}.): ${if (r == 0) "ok" else "Fehler $r"}")
-                    if (r == 0) { _device.value = DeviceState.Reconnecting(attempt, tr("Stick wird zurückgesetzt …")); delay(1_500); continue }
+                    if (r == 0) {
+                        afterReset = true
+                        _device.value = DeviceState.Reconnecting(attempt, tr("Stick wird zurückgesetzt …"))
+                        delay(1_500)
+                        continue
+                    }
                 }
+                afterReset = false
                 _device.value = DeviceState.Reconnecting(attempt, reason)
                 // cancelled meanwhile: do not keep the stick open (closed inside the block, see above)
                 val opened = withContext(NonCancellable + Dispatchers.IO) {
@@ -917,7 +925,9 @@ object Radio : UsbConnector.Listener {
                 }
                 if (opened) {
                     AppLog.i("wieder verbunden nach $attempt Versuch(en), ${(System.currentTimeMillis() - started)} ms")
-                    lastUsbRecovery = System.currentTimeMillis()
+                    // only a plain reopen makes a new failure soon after start with a reset: a stick
+                    // that was reset in this reconnect is opened first the next time
+                    lastUsbRecovery = if (usbResets == 0) System.currentTimeMillis() else 0L
                     handOver(self, usbToo = true)
                     return@launch
                 }
@@ -5585,10 +5595,12 @@ object Radio : UsbConnector.Listener {
     /**
      * Whether this attempt of a reconnect resets the USB stick (#97): never on the first connection,
      * else after a failed plain reopen ([attempt] 2 on) or at once ([resetFirst], the stick failed
-     * again soon after the last reconnect); at most [MAX_USB_RESETS] times per reconnect.
+     * again soon after the last reconnect); at most [MAX_USB_RESETS] times per reconnect. Never
+     * right after a reset that worked ([afterReset]): the stick is opened first, and only when that
+     * open fails is it reset again, so resets never follow each other without an open between them.
      */
-    internal fun usbResetDue(initial: Boolean, resetFirst: Boolean, attempt: Int, resets: Int): Boolean =
-        !initial && (resetFirst || attempt >= 2) && resets < MAX_USB_RESETS
+    internal fun usbResetDue(initial: Boolean, resetFirst: Boolean, attempt: Int, resets: Int, afterReset: Boolean = false): Boolean =
+        !initial && !afterReset && (resetFirst || attempt >= 2) && resets < MAX_USB_RESETS
 }
 
 /**
