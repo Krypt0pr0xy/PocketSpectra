@@ -12,30 +12,47 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** FT8 (15 s time slots) and FT4 (7.5 s), both starting at the full minute UTC. */
-enum class Ft8Mode(val label: String, val slotMs: Long) {
-    FT8("FT8", 15_000),
-    FT4("FT4", 7_500);
+/**
+ * FT8 (15 s time slots) and FT4 (7.5 s), both starting at the full minute UTC, and the slow modes for long
+ * and medium wave, FST4 (contacts) and FST4W (beacons like WSPR), whose stations agree on one of several
+ * slot lengths ([periods], s; [slotMs] is the one offered first). All slots count from midnight UTC.
+ * [id] is the engine's number of the mode.
+ */
+enum class Ft8Mode(val label: String, val slotMs: Long, val id: Int, val periods: List<Int> = emptyList()) {
+    FT8("FT8", 15_000, 0),
+    FT4("FT4", 7_500, 1),
+    FST4("FST4", 60_000, 6, listOf(15, 30, 60, 120, 300, 900, 1800)),
+    FST4W("FST4W", 120_000, 7, listOf(120, 300, 900, 1800));
+
+    /** Length of a slot with the chosen period ([periodS], only for a mode that has several). */
+    fun slotMs(periodS: Int): Long = if (periodS in periods) periodS * 1000L else slotMs
 
     /** Start (UTC ms) of the slot [nowMs] lies in. */
-    fun slotStart(nowMs: Long): Long = nowMs - Math.floorMod(nowMs, slotMs)
+    fun slotStart(nowMs: Long, periodS: Int = 0): Long = nowMs - Math.floorMod(nowMs, slotMs(periodS))
 
     /** How far the slot of [nowMs] has run, 0..1. */
-    fun slotProgress(nowMs: Long): Float = Math.floorMod(nowMs, slotMs).toFloat() / slotMs
+    fun slotProgress(nowMs: Long, periodS: Int = 0): Float = Math.floorMod(nowMs, slotMs(periodS)).toFloat() / slotMs(periodS)
 }
 
-/** Dial frequencies (USB) of one amateur band; FT4 has none on 160 m. */
-data class Ft8Band(val name: String, val ft8: Long, val ft4: Long?) {
-    fun freq(mode: Ft8Mode): Long? = if (mode == Ft8Mode.FT8) ft8 else ft4
+/** Dial frequencies (USB) of one amateur band; FT4 has none on 160 m, FST4 and FST4W only have the lowest three bands. */
+data class Ft8Band(val name: String, val ft8: Long?, val ft4: Long?, val fst4: Long? = null, val fst4w: Long? = null) {
+    fun freq(mode: Ft8Mode): Long? = when (mode) {
+        Ft8Mode.FT8 -> ft8
+        Ft8Mode.FT4 -> ft4
+        Ft8Mode.FST4 -> fst4
+        Ft8Mode.FST4W -> fst4w
+    }
 }
 
 /**
- * Standard working frequencies 160 m to 6 m and 2 m: the default frequency list of WSJT-X
+ * Standard working frequencies 160 m to 6 m and 2 m, for FST4 and FST4W 2200 m to 160 m: the default frequency list of WSJT-X
  * (models/FrequencyList.cpp, FrequencyList_v2_101, entries for all IARU regions; of the two
  * FT8 frequencies on 6 m the general one).
  */
 val FT8_BANDS = listOf(
-    Ft8Band("160 m", 1_840_000, null),
+    Ft8Band("2200 m", null, null, 136_000, 136_000),
+    Ft8Band("630 m", null, null, 474_200, 474_200),
+    Ft8Band("160 m", 1_840_000, null, 1_839_000, 1_836_800),
     Ft8Band("80 m", 3_573_000, 3_575_000),
     Ft8Band("40 m", 7_074_000, 7_047_500),
     Ft8Band("30 m", 10_136_000, 10_140_000),
@@ -113,6 +130,13 @@ object Ft8Parser {
     /** "RR73" has the form of a locator but ends a contact. */
     private fun grid(token: String): String? = token.takeIf { gridRe.matches(it) && it != "RR73" }
 
+    /** A beacon of FST4W: "CALL GRID dBm", "PREFIX/CALL dBm" or "<CALL> GRID6"; [Pair.second]: the text with the unit of the power. */
+    fun parseBeacon(text: String): Pair<Parsed, String> {
+        val t = text.split(' ')
+        val grid = t.getOrNull(1)?.takeIf { Maidenhead.toLatLon(it) != null }
+        return Parsed(t[0].removeSurrounding("<", ">").takeIf { it != "..." }, grid, false) to if (t.last().toIntOrNull() != null) "$text dBm" else text
+    }
+
     fun parse(text: String): Parsed {
         val t = text.trim().split(' ').filter { it.isNotEmpty() }
         if (t.size !in 2..4) return Parsed(null, null, false)
@@ -126,8 +150,8 @@ object Ft8Parser {
 }
 
 /**
- * FT8/FT4 reception: the native side collects the audio of the USB receiver per time slot
- * and decodes it with ft8_lib (Engine.ft8Pump / ft8Decode). This class runs the pump, turns
+ * FT8/FT4/FST4 reception: the native side collects the audio of the USB receiver per time slot
+ * and decodes it with ft8_lib or, for FST4 and FST4W, its own decoder (Engine.ft8Pump / ft8Decode). This class runs the pump, turns
  * the decoder's lines into messages and keeps the list of stations heard. [clock] is the
  * phone's UTC time: the slots follow it.
  */
@@ -146,14 +170,17 @@ class Ft8Runner(private val scope: CoroutineScope, val clock: () -> Long = Syste
     val paused: StateFlow<Boolean> = _paused
     var home: Pair<Double, Double>? = null
         internal set
+    /** What is received; [start] sets it. */
+    internal var mode = Ft8Mode.FT8
     private var job: Job? = null
 
-    /** Starts collecting slots; [home] (the phone's position) gives distance and bearing. */
-    fun start(mode: Ft8Mode, home: Pair<Double, Double>?) {
+    /** Starts collecting slots; [home] (the phone's position) gives distance and bearing, [periodS] is the slot length of FST4 and FST4W. */
+    fun start(mode: Ft8Mode, home: Pair<Double, Double>?, periodS: Int = 0) {
         stop()
         this.home = home
+        this.mode = mode
         _slots.value = 0
-        Engine.ft8Start(mode == Ft8Mode.FT4)
+        Engine.ft8Start(mode.id, periodS)
         Engine.setAudioTap(true)
         job = scope.launch(Dispatchers.Default) {
             while (isActive) {
@@ -163,7 +190,7 @@ class Ft8Runner(private val scope: CoroutineScope, val clock: () -> Long = Syste
                     val n = handle(Engine.ft8Decode())
                     val ms = (System.nanoTime() - t0) / 1_000_000
                     // the first slot shows what the phone needs; later only a decode that takes too long
-                    if (n >= 0 && (_slots.value == 1 || ms > mode.slotMs / 4)) AppLog.i("${mode.label}: Slot mit $n Nachrichten in $ms ms dekodiert")
+                    if (n >= 0 && (_slots.value == 1 || ms > mode.slotMs(periodS) / 4)) AppLog.i("${mode.label}: Slot mit $n Nachrichten in $ms ms dekodiert")
                 }
                 delay(PUMP_MS)
             }
@@ -199,12 +226,12 @@ class Ft8Runner(private val scope: CoroutineScope, val clock: () -> Long = Syste
         val msgs = lines.drop(1).mapNotNull { line ->
             val f = line.split('|', limit = 4)
             if (f.size < 4) return@mapNotNull null
-            val p = Ft8Parser.parse(f[3])
+            val (p, text) = if (mode == Ft8Mode.FST4W) Ft8Parser.parseBeacon(f[3]) else Ft8Parser.parse(f[3]) to f[3]
             val pos = p.grid?.let(Maidenhead::toLatLon)
             val db = if (pos != null) home?.let { AdsbRunner.distanceBearing(it.first, it.second, pos.first, pos.second) } else null
             Ft8Message(
                 time, f[0].toIntOrNull() ?: return@mapNotNull null, f[1].toFloatOrNull() ?: 0f, f[2].toFloatOrNull()?.roundToInt() ?: 0,
-                f[3], p.call, p.grid, p.cq, db?.first, db?.second?.roundToInt(),
+                text, p.call, p.grid, p.cq, db?.first, db?.second?.roundToInt(),
             )
         }.sortedBy { it.freq }
         if (_paused.value) return msgs.size

@@ -230,6 +230,19 @@
       "noticeFile": "notices/ft8_lib.txt"
     },
     {
+      "id": "wsjtx-fst4",
+      "name": "WSJT-X (FST4 and FST4W: code tables, method of the decoder)",
+      "version": "2.7.0",
+      "url": "https://wsjt.sourceforge.io/wsjtx.html",
+      "kind": "app",
+      "path": "app/src/main/cpp/fst4_tables.h",
+      "license": "GPL-3.0-or-later",
+      "copyright": [
+        "(C) 2001-2024 by Joe Taylor, K1JT, Bill Somerville, G4WJS, Steve Franke, K9AN, Nico Palermo, IV3NWV and others (WSJT Development Group)"
+      ],
+      "notice": "fst4_tables.h holds the LDPC codes of FST4 and FST4W from lib/fst4/ldpc_240_*.f90; fst4.cpp and fst4.h are Pocket Spectra's own C++ after lib/fst4_decode.f90 and lib/fst4/*.f90. These three files are under the GPL, version 3 or later."
+    },
+    {
       "id": "codec2",
       "name": "Codec 2 (speech codec, M17 voice)",
       "version": "1.2.0 (06d4c11)",

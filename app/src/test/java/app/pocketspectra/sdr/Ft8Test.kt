@@ -67,18 +67,36 @@ class Ft8Test {
         assertEquals(0.5f, Ft8Mode.FT8.slotProgress(minute + 52_500), 1e-6f)
         assertEquals(0f, Ft8Mode.FT4.slotProgress(minute + 52_500), 1e-6f)
         assertEquals(0.2f, Ft8Mode.FT4.slotProgress(minute + 9_000), 1e-6f)
+        assertEquals(minute - minute % 1_800_000, Ft8Mode.FST4W.slotStart(minute, 1800))
+        assertEquals(minute, Ft8Mode.FST4.slotStart(minute + 59_999))  // no period given: the usual one
+        assertEquals(0.25f, Ft8Mode.FST4.slotProgress(minute - minute % 300_000 + 75_000, 300), 1e-6f)
+        assertEquals(120_000L, Ft8Mode.FST4W.slotMs(15))  // FST4W has no short slots
         assertEquals(-15_000L, Ft8Mode.FT8.slotStart(-1))  // before 1970 as well
     }
 
     @Test fun workingFrequenciesOfTheBands() {
-        assertEquals(11, FT8_BANDS.size)
+        assertEquals(13, FT8_BANDS.size)
         assertEquals(14_074_000L, FT8_BANDS.first { it.name == "20 m" }.freq(Ft8Mode.FT8))
         assertEquals(7_047_500L, FT8_BANDS.first { it.name == "40 m" }.freq(Ft8Mode.FT4))
         assertNull(FT8_BANDS.first { it.name == "160 m" }.freq(Ft8Mode.FT4))
+        assertEquals(listOf(136_000L, 474_200L, 1_836_800L), FT8_BANDS.mapNotNull { it.freq(Ft8Mode.FST4W) })
+        assertEquals(1_839_000L, FT8_BANDS.first { it.name == "160 m" }.freq(Ft8Mode.FST4))
         for (m in Ft8Mode.entries) {
             val f = FT8_BANDS.mapNotNull { it.freq(m) }
             assertEquals("ascending, each once", f.sorted().distinct(), f)
         }
+    }
+
+    @Test fun beaconsOfFst4w() {
+        assertEquals(Ft8Parser.Parsed("DL0HOT", "JO60", false) to "DL0HOT JO60 30 dBm", Ft8Parser.parseBeacon("DL0HOT JO60 30"))
+        assertEquals(Ft8Parser.Parsed("PJ4/K1ABC", null, false) to "PJ4/K1ABC 37 dBm", Ft8Parser.parseBeacon("PJ4/K1ABC 37"))
+        assertEquals(Ft8Parser.Parsed("PJ4/K1ABC", "FK52UD", false) to "<PJ4/K1ABC> FK52UD", Ft8Parser.parseBeacon("<PJ4/K1ABC> FK52UD"))
+        assertEquals(Ft8Parser.Parsed(null, "FK52UD", false) to "<...> FK52UD", Ft8Parser.parseBeacon("<...> FK52UD"))
+        val r = runner().apply { mode = Ft8Mode.FST4W }
+        r.handle("$now\n-44|0.4|1433|DL0HOT JO60 30\n")
+        assertEquals("DL0HOT JO60 30 dBm", r.messages.value.single().text)
+        assertEquals("JO60", r.stations.value.single().grid)
+        assertEquals(-44, r.stations.value.single().bestSnr)
     }
 
     private var now = 1_700_000_040_000L

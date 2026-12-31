@@ -513,6 +513,9 @@ object Radio : UsbConnector.Listener {
     val ft8Freq: StateFlow<Long> = _ft8Freq
     private val _ft8Mode = MutableStateFlow(Ft8Mode.FT8)
     val ft8Mode: StateFlow<Ft8Mode> = _ft8Mode
+    private val _ft8Period = MutableStateFlow(0)
+    /** Length of the time slots in seconds where the mode has several ([Ft8Mode.periods]), else 0. */
+    val ft8Period: StateFlow<Int> = _ft8Period
     private val _ft8Listen = MutableStateFlow(false)
     val ft8Listen: StateFlow<Boolean> = _ft8Listen
     private val _faxFreq = MutableStateFlow(7_880_000L)
@@ -677,7 +680,8 @@ object Radio : UsbConnector.Listener {
         _sstvFreq.value = prefs.sstvFreq
         _sstvDemod.value = prefs.sstvDemod
         _ft8Freq.value = prefs.ft8Freq
-        _ft8Mode.value = if (prefs.ft8Ft4) Ft8Mode.FT4 else Ft8Mode.FT8
+        _ft8Mode.value = Ft8Mode.entries.firstOrNull { it.name == prefs.ft8Mode } ?: Ft8Mode.FT8
+        _ft8Period.value = ft8PeriodOf(_ft8Mode.value)
         _faxFreq.value = prefs.faxFreq
         _rtty.value = prefs.rtty
         _psk.value = prefs.psk
@@ -5185,18 +5189,31 @@ object Radio : UsbConnector.Listener {
         sstv.start()
     }
 
-    // ------------------------------------------------------------------ FT8 / FT4 (ft8_lib decoder)
+    // ------------------------------------------------------------------ FT8 / FT4 (ft8_lib decoder), FST4 / FST4W
 
     /** Dial frequency and mode; a running reception goes on with them (another mode starts with a new slot). */
     fun setFt8(freq: Long, mode: Ft8Mode) {
         val modeChanged = mode != _ft8Mode.value
         _ft8Freq.value = freq
         _ft8Mode.value = mode
+        _ft8Period.value = ft8PeriodOf(mode)
         prefs.ft8Freq = freq
-        prefs.ft8Ft4 = mode == Ft8Mode.FT4
+        prefs.ft8Mode = mode.name
         if (_function.value != Function.FT8) return
-        if (modeChanged) ft8.start(mode, ft8.home)
+        if (modeChanged) ft8.start(mode, ft8.home, _ft8Period.value)
         applyFt8Tuning()
+    }
+
+    /** The slot length last chosen for [mode], its usual one at first; 0 for a mode with only one. */
+    private fun ft8PeriodOf(mode: Ft8Mode): Int = prefs.ft8Period(mode.name).takeIf { it in mode.periods } ?: if (mode.periods.isEmpty()) 0 else (mode.slotMs / 1000).toInt()
+
+    /** Slot length of FST4 or FST4W; a running reception starts anew with it. */
+    fun setFt8Period(seconds: Int) {
+        val mode = _ft8Mode.value
+        if (seconds !in mode.periods || seconds == _ft8Period.value) return
+        _ft8Period.value = seconds
+        prefs.setFt8Period(mode.name, seconds)
+        if (_function.value == Function.FT8) ft8.start(mode, ft8.home, seconds)
     }
 
     /** Whether the band is audible while decoding (off by default: 15 s of whistling at a time). */
@@ -5225,7 +5242,7 @@ object Radio : UsbConnector.Listener {
         Engine.setAudioMuted(!_ft8Listen.value)
         Engine.setAnalogNarrow(narrowInput(), true)  // one channel: the narrow input in Fokus
         applyFt8Tuning()
-        ft8.start(_ft8Mode.value, lastLocation())
+        ft8.start(_ft8Mode.value, lastLocation(), _ft8Period.value)
     }
 
     // ------------------------------------------------------------------ HF radiofax (own decoder)

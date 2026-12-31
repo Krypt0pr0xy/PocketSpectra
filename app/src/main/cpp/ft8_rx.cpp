@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// FT8 / FT4: time slot collector and decoding with ft8_lib, see ft8_rx.h.
+// FT8 / FT4 / FST4 / FST4W: time slot collector and decoding with ft8_lib, see ft8_rx.h.
 #include "ft8_rx.h"
 #include <algorithm>
 #include <cmath>
@@ -104,12 +104,22 @@ int snrDb(const ftx_waterfall_t& wf, const ftx_candidate_t& c, const uint8_t* to
 }
 }  // namespace
 
-void Ft8Rx::start(bool ft4) {
+void Ft8Rx::start(int mode, int periodS) {
     std::lock_guard<std::mutex> d(decodeMtx_);
     std::lock_guard<std::mutex> l(mtx_);
-    ft4_ = ft4;
+    mode_ = mode;
+    periodS_ = fst4::period(periodS, mode == FST4W) ? periodS : 120;
+    rate_ = kRate;
+    width_ = 1;
+    if (slow()) {
+        front_.init(periodS_, mode == FST4W);
+        rate_ = front_.rate();
+        width_ = 2;
+    }
     dec_.init(4, 95, 4500.f, 48000.f);  // 48 -> 12 kHz, flat to 3.3 kHz, down at 9 kHz where aliases start
-    buf_.assign((size_t)(slotMs() * kRate / 1000), 0.f);
+    buf_.assign((size_t)((int64_t)slotMs() * rate_ / 1000 * width_), 0.f);
+    ready_ = {};
+    heardW_.clear();
     pos_ = -1;
     hasReady_ = false;
     g_calls.clear();
@@ -119,23 +129,31 @@ bool Ft8Rx::feed(const float* audio48k, size_t n, int64_t utcMs) {
     std::lock_guard<std::mutex> l(mtx_);
     if (buf_.empty() || n == 0) return false;
     if (tmp_.size() < n / 4 + 1) tmp_.resize(n / 4 + 1);
-    const long m = (long)dec_.process(audio48k, n, tmp_.data());
-    const long len = (long)buf_.size();
+    long m = (long)dec_.process(audio48k, n, tmp_.data());
+    const float* in = tmp_.data();
+    double delay = 0;  // of the narrow filter, s
+    if (slow()) {
+        if (narrow_.size() < (size_t)m + 1) narrow_.resize((size_t)m + 1);
+        m = (long)front_.process(tmp_.data(), (size_t)m, narrow_.data());
+        in = reinterpret_cast<const float*>(narrow_.data());
+        delay = front_.delay();
+    }
+    const long len = (long)buf_.size() / width_;
     const int64_t slot = slotMs();
     bool ready = false;
     auto finish = [&] {
         ready_.swap(buf_);
         readyStart_ = slotStart_;
         hasReady_ = ready = true;
-        buf_.assign((size_t)len, 0.f);
+        buf_.assign((size_t)(len * width_), 0.f);
         slotStart_ += slot;
         pos_ = 0;
     };
     // where the clock puts the first of these samples
-    const int64_t firstMs = utcMs - m * 1000 / kRate;
+    const int64_t firstMs = utcMs - m * 1000 / rate_ - (int64_t)std::lround(delay * 1000);
     if (pos_ >= 0) {
-        const long want = (long)((firstMs - slotStart_) * kRate / 1000);
-        if (std::labs(want - pos_) > kRate / 5) {
+        const long want = (long)((firstMs - slotStart_) * rate_ / 1000);
+        if (std::labs(want - pos_) > rate_ / 5) {
             // a gap or a clock step inside the slot: go on at the right place, the slot may still
             // decode; anything bigger starts a new slot from the clock
             if (want > pos_ && want < len) pos_ = want;
@@ -145,12 +163,12 @@ bool Ft8Rx::feed(const float* audio48k, size_t n, int64_t utcMs) {
     }
     if (pos_ < 0) {
         slotStart_ = firstMs - ((firstMs % slot) + slot) % slot;
-        pos_ = (long)((firstMs - slotStart_) * kRate / 1000);
+        pos_ = (long)((firstMs - slotStart_) * rate_ / 1000);
         std::fill(buf_.begin(), buf_.end(), 0.f);
     }
     for (long i = 0; i < m;) {
         const long take = std::min(len - pos_, m - i);
-        std::copy(tmp_.begin() + i, tmp_.begin() + i + take, buf_.begin() + pos_);
+        std::copy(in + i * width_, in + (i + take) * width_, buf_.begin() + pos_ * width_);
         pos_ += take;
         i += take;
         if (pos_ >= len) finish();
@@ -163,15 +181,34 @@ int64_t Ft8Rx::decode(std::vector<Message>& out) {
     out.clear();
     std::vector<float> s;
     int64_t start;
-    bool ft4;
+    int mode, periodS;
+    fst4::Front front;
     {
         std::lock_guard<std::mutex> l(mtx_);
         if (!hasReady_) return -1;
         s.swap(ready_);
         start = readyStart_;
         hasReady_ = false;
-        ft4 = ft4_;
+        mode = mode_;
+        periodS = periodS_;
+        if (slow()) front = front_;
     }
+    if (mode == FST4 || mode == FST4W) {
+        auto unpack = [&](const uint8_t* bits, std::string& text) {
+            if (mode == FST4W) return fst4::unpackW(bits, text, g_calls);
+            ftx_message_t msg = {};
+            memcpy(msg.payload, bits, sizeof msg.payload);
+            char t[FTX_MAX_MESSAGE_LENGTH + 1] = {0};
+            ftx_message_offsets_t offsets;
+            if (ftx_message_decode(&msg, &g_hashIf, t, &offsets) != FTX_MESSAGE_RC_OK) return false;
+            text = t;
+            return true;
+        };
+        for (const fst4::Decode& f : fst4::decode(s, front, periodS, mode == FST4W, unpack, heardW_))
+            out.push_back({(int)std::lround(f.snr), f.dt, f.freq, f.text});
+        return start;
+    }
+    const bool ft4 = mode == FT4;
     monitor_config_t cfg = {};
     cfg.f_min = 200;
     cfg.f_max = 3000;

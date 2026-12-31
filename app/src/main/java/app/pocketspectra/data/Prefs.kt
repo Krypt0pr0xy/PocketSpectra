@@ -323,9 +323,13 @@ class Prefs(context: Context) {
     var ft8Freq: Long
         get() = p.getLong("ft8Freq", 14_074_000)
         set(v) = p.edit().putLong("ft8Freq", v).apply()
-    var ft8Ft4: Boolean
-        get() = p.getBoolean("ft8Ft4", false)
-        set(v) = p.edit().putBoolean("ft8Ft4", v).apply()
+    /** Name of the Ft8Mode; at first there was only a switch for FT4. */
+    var ft8Mode: String
+        get() = p.getString("ft8Mode", null) ?: if (p.getBoolean("ft8Ft4", false)) "FT4" else "FT8"
+        set(v) = p.edit().putString("ft8Mode", v).apply()
+    /** Seconds of a time slot of FST4 and of FST4W ([mode]: name of the Ft8Mode); 0: never set. */
+    fun ft8Period(mode: String): Int = p.getInt("ft8Period$mode", 0)
+    fun setFt8Period(mode: String, s: Int) = p.edit().putInt("ft8Period$mode", s).apply()
     var faxFreq: Long
         get() = p.getLong("faxFreq", 7_880_000)
         set(v) = p.edit().putLong("faxFreq", v).apply()

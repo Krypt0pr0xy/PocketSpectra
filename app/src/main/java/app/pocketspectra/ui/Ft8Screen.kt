@@ -67,7 +67,7 @@ private fun distance(km: Double?, bearing: Int?): String? =
     km?.let { String.format(I18n.locale, "%.0f km", it) + (bearing?.let { b -> " · $b°" } ?: "") }
 
 /**
- * FT8 / FT4 sub-screen: dial frequency with the working frequencies of the bands, the UTC clock
+ * FT8 / FT4 / FST4 sub-screen: dial frequency with the working frequencies of the bands, the UTC clock
  * with the running time slot, the decoded messages per slot and the stations heard.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -77,6 +77,7 @@ fun Ft8Screen() {
     val fn by Radio.function.collectAsState()
     val freq by Radio.ft8Freq.collectAsState()
     val mode by Radio.ft8Mode.collectAsState()
+    val period by Radio.ft8Period.collectAsState()
     val listen by Radio.ft8Listen.collectAsState()
     val msgs by Radio.ft8.messages.collectAsState()
     val stations by Radio.ft8.stations.collectAsState()
@@ -97,8 +98,8 @@ fun Ft8Screen() {
         item {
             ScreenHeader(
                 icon = Icons.Default.Public,
-                title = "FT8 / FT4",
-                description = tr("Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). Geräteuhr auf ±1 s genau."),
+                title = "FT8 / FT4 / FST4",
+                description = tr("Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). FST4 und FST4W (Baken): Lang- und Mittelwelle. Geräteuhr auf ±1 s genau."),
                 running = active,
                 startLabel = tr("Empfangen"),
                 onStart = { start() },
@@ -107,7 +108,7 @@ fun Ft8Screen() {
                 trailing = { ListenSwitch(listen) { Radio.setFt8Listen(it) } },
             ) {
                 FrequencyField(formatFreq(freq), freq) { keypad = true }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ScrollRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Ft8Mode.entries.forEach { m ->
                         FilterChip(
                             selected = mode == m,
@@ -117,6 +118,11 @@ fun Ft8Screen() {
                         )
                     }
                     Text("USB", color = TextDim, fontSize = Type.Label)
+                }
+                if (mode.periods.isNotEmpty()) ScrollRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    mode.periods.forEach { s ->
+                        FilterChip(selected = period == s, modifier = Modifier.keepVisible(period == s), onClick = { Radio.setFt8Period(s) }, label = { Text(periodName(s), maxLines = 1, softWrap = false) })
+                    }
                 }
                 ScrollRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FT8_BANDS.forEach { b ->
@@ -129,7 +135,7 @@ fun Ft8Screen() {
                 }
             }
         }
-        if (active) item { SlotClock(mode) }
+        if (active) item { SlotClock(mode, period) }
         item {
             // wraps on narrow phones and with large fonts
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -173,9 +179,12 @@ fun Ft8Screen() {
     }
 }
 
-/** UTC clock and how far the running slot is: decoding happens when the bar is full. */
+/** A slot length: "60 s", from two minutes on "5 min". */
+private fun periodName(s: Int) = if (s < 120) "$s s" else "${s / 60} min"
+
+/** UTC clock and how far the running slot is: decoding happens when the bar is full. Slots of a minute and more show what is left of them. */
 @Composable
-private fun SlotClock(mode: Ft8Mode) {
+private fun SlotClock(mode: Ft8Mode, period: Int) {
     var now by remember { mutableLongStateOf(Radio.ft8.clock()) }
     val paused by Radio.ft8.paused.collectAsState()
     LaunchedEffect(Unit) {
@@ -187,14 +196,17 @@ private fun SlotClock(mode: Ft8Mode) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("${utc(now)} UTC", fontFamily = FontFamily.Monospace, fontSize = Type.Label, maxLines = 1, softWrap = false)
         LinearProgressIndicator(
-            progress = { mode.slotProgress(now) },
+            progress = { mode.slotProgress(now, period) },
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp).height(6.dp),
             color = Accent,
             trackColor = Surface2,
             drawStopIndicator = {},
             gapSize = 0.dp,
         )
-        Text(if (paused) tr("angehalten") else mode.label, color = if (paused) Warn else TextDim, fontSize = Type.Caption, maxLines = 1)
+        val slot = mode.slotMs(period)
+        val left = (slot - (now - mode.slotStart(now, period)) + 999) / 1000
+        val label = if (slot < 60_000) mode.label else mode.label + String.format(Locale.US, " −%d:%02d", left / 60, left % 60)
+        Text(if (paused) tr("angehalten") else label, color = if (paused) Warn else TextDim, fontSize = Type.Caption, maxLines = 1)
     }
 }
 

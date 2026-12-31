@@ -582,6 +582,27 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     }
     @Test fun vdl2() { demo(Function.VDL2); shot("g15d_vdl2") { app.pocketspectra.ui.Vdl2Screen() } }
     @Test fun ft8() { demo(Function.FT8); shot("g15h_ft8") { app.pocketspectra.ui.Ft8Screen() } }
+    @Test fun fst4() {
+        demo()  // nothing runs yet: another mode would start the receiver
+        val old = Radio.ft8Freq.value
+        val m = app.pocketspectra.sdr.Ft8Mode.FST4W
+        Radio.setFt8(474_200, m)
+        Radio.setFt8Period(1800)
+        demo(Function.FT8)
+        Radio.ft8.clear()
+        Radio.ft8.mode = m
+        val t = m.slotStart(System.currentTimeMillis(), 1800)
+        Radio.ft8.handle("${t - 3_600_000}\n-41|0.3|1433|DL0HOT JO60 30\n-29|0.1|1502|HB9XYZ/P 23\n")
+        Radio.ft8.handle("${t - 1_800_000}\n-44|0.3|1433|DL0HOT JO60 30\n-37|0.2|1467|G4ABC IO91 37\n-22|0.0|1511|<HB9XYZ/P> JN47EK\n")
+        try {
+            shot("g13h_fst4") { app.pocketspectra.ui.Ft8Screen() }
+        } finally {
+            Radio.setFt8Period(120)
+            demo()
+            Radio.setFt8(old, app.pocketspectra.sdr.Ft8Mode.FT8)
+            Radio.ft8.mode = app.pocketspectra.sdr.Ft8Mode.FT8
+        }
+    }
     @Test fun digitalVoice() { demo(Function.DIGIVOICE); shot("g15e_dmr") { app.pocketspectra.ui.DigitalVoiceScreen() } }
     private fun signallingCalls(now: Long): List<app.pocketspectra.sdr.VoiceCall> {
         val d = app.pocketspectra.sdr.VoiceMode.DSTAR
