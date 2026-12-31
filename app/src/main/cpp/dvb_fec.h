@@ -131,7 +131,7 @@ public:
 private:
     static constexpr int kBlock = 512, kTrace = 160;
     alignas(32) uint8_t m_[64];
-    std::vector<uint64_t> dec_;  // decisions, circular
+    std::vector<uint8_t> dec_;   // decisions, a byte per state
     size_t fill_ = 0;
 };
 
