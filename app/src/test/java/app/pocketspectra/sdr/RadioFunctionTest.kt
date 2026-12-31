@@ -1590,7 +1590,7 @@ class RadioFunctionTest {
             fun narrowed() = synchronized(fake.calls) { fake.calls.count { it.name == "setAnalogNarrow" && it.args[0] == true } }
             assertEquals("radio: input changed for the function left", 0, narrowed())
             assertEquals("radio: tuned once more", 0, fake.count("analogTune"))
-            assertEquals("the user's squelch is back", Radio.analog.value.squelch, fake.last("setSquelch"))
+            assertEquals("the user's squelch is back", Radio.squelchNative(Radio.analog.value.squelch), fake.last("setSquelch"))
 
             start(Function.DIGIVOICE)
             Radio.startVoiceScan(Radio.VoiceBand("Test", 430_000_000, 431_000_000, 12_500))

@@ -86,6 +86,7 @@ internal fun RadioScreen(ui: RadioUi) {
     val fn by Radio.function.collectAsState()
     val sig by Radio.signal.collectAsState()
     val toneHeard by Radio.toneHeard.collectAsState()
+    val followsGain by Radio.squelchFollowsGain.collectAsState()
     val rec by Radio.rec.collectAsState()
     val rds by Radio.rds.collectAsState()
     val memories by Radio.memories.collectAsState()
@@ -191,7 +192,7 @@ internal fun RadioScreen(ui: RadioUi) {
                     )
                 }
                 if (active && a.demod == Demod.WFM && rds.hasData) RdsPanel(rds)
-                SignalMeter(if (active) sig.db else -120f, a.squelch)
+                SignalMeter(if (active) sig.squelchDb else Float.NaN, a.squelch)
                 Text(
                     tr("Tippen zum Eingeben · Ziffern hoch/runter wischen"),
                     color = TextDim,
@@ -339,6 +340,7 @@ internal fun RadioScreen(ui: RadioUi) {
                 modifier = Modifier.widthIn(min = 64.dp).padding(start = 8.dp),
             )
         }
+        squelchGainHint(followsGain, a.squelch)?.let { Text(it, color = TextDim, fontSize = Type.Caption) }
         if (a.demod == Demod.WFM) {
             Text(
                 tr("Schaltet schwache oder verrauschte Sender stumm, z. B. beim Durchstimmen. UKW hat einen eigenen Wert."),
@@ -546,12 +548,23 @@ internal val NR_LEVELS get() = listOf(tr("Aus"), tr("Leicht"), tr("Mittel"), tr(
 /** Squelch slider range: UKW stations reach 0 dBFS, radio traffic stays far below. */
 internal fun squelchRange(d: Demod) = if (d == Demod.WFM) -100f..0f else -100f..-10f
 
-/** Bar from -80 to 0 dBFS (strong UKW stations reach about -5) with optional squelch marker. */
+/**
+ * The line under a squelch slider that is on while the gain is not known ([Radio.squelchFollowsGain]):
+ * the threshold then moves with the stick's gain. Null otherwise.
+ */
+internal fun squelchGainHint(followsGain: Boolean, squelch: Float): String? =
+    if (followsGain && squelch > -99f) tr("Verstärkung unbekannt (Stick-AGC, Direct Sampling oder Wiedergabe): die Schwelle folgt der Verstärkung des Sticks.") else null
+
+/**
+ * Bar from -100 to 0 dB (strong UKW stations reach about -5) with optional squelch marker, on the
+ * squelch's scale (referred to 30 dB of gain, so it reaches lower than dBFS at a high gain); NaN: not
+ * receiving.
+ */
 @Composable
 internal fun SignalMeter(db: Float, squelch: Float?) {
-    val lo = -80f
+    val lo = -100f
     val hi = 0f
-    val frac = ((db - lo) / (hi - lo)).coerceIn(0f, 1f)
+    val frac = if (db.isNaN()) 0f else ((db - lo) / (hi - lo)).coerceIn(0f, 1f)
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(tr("Signal"), color = TextDim, fontSize = Type.Hint, maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = 44.dp).padding(end = 6.dp))
         Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(Corner.XS)).background(Surface2)) {
@@ -575,7 +588,7 @@ internal fun SignalMeter(db: Float, squelch: Float?) {
             }
         }
         Text(
-            if (db <= -119f) "–" else "${db.toInt()} dB",
+            if (db.isNaN()) "–" else "${db.toInt()} dB",
             color = TextDim,
             fontSize = Type.Hint,
             maxLines = 1,

@@ -9286,5 +9286,9 @@
 [
 "Frequenz einfügen",
 "ui/FrequencyInput.kt:213"
+],
+[
+"Verstärkung unbekannt (Stick-AGC, Direct Sampling oder Wiedergabe): die Schwelle folgt der Verstärkung des Sticks.",
+"ui/RadioScreen.kt:556"
 ]
 ]

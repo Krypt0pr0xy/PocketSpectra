@@ -93,6 +93,10 @@ size_t HackRfSdr::inFlightBytes() {
     return ((size_t)hackrf_get_transfer_buffer_size(d_) + 32768) / (size_t)std::max(1, k_.load());
 }
 
+size_t HackRfSdr::averageInFlightBytes() {
+    return ((size_t)hackrf_get_transfer_buffer_size(d_) / 2 + 32768) / (size_t)std::max(1, k_.load());
+}
+
 void HackRfSdr::setLevelTap(std::atomic<uint64_t>* clipped, std::atomic<uint64_t>* seen) {
     std::lock_guard<std::mutex> l(decMtx_);
     dec_.setTap(clipped, seen);

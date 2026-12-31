@@ -1,0 +1,6 @@
+#2322
+en Gain unknown (stick AGC, direct sampling or playback): the threshold follows the stick's gain.
+es Ganancia desconocida (AGC del stick, muestreo directo o reproducción): el umbral sigue la ganancia del stick.
+fr Gain inconnu (CAG de la clé, échantillonnage direct ou lecture) : le seuil suit le gain de la clé.
+pt Ganho desconhecido (AGC do stick, amostragem direta ou reprodução): o limiar acompanha o ganho do stick.
+zh 增益未知（接收器 AGC、直接采样或回放）：阈值随接收器的增益变化。

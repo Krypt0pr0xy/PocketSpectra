@@ -278,6 +278,8 @@ data class SignalState(
     /** UKW: filter width in use (also when automatic) and stereo share of the blend (0 = mono) */
     val wfmWidth: Int = 0,
     val stereoShare: Float = 1f,
+    /** The level as the squelch compares it: [db] referred to 30 dB of gain where the gain is known (the meter and its threshold mark) */
+    val squelchDb: Float = db,
 )
 
 /**
@@ -1772,7 +1774,7 @@ object Radio : UsbConnector.Listener {
                         val wfm = if (_analog.value.demod == Demod.WFM) Engine.wfmStatus() else null
                         _signal.value = SignalState(
                             Engine.signalDb(), Engine.stereoLocked(), Engine.squelchOpen(), afc,
-                            wfmWidth = wfm?.get(0)?.toInt() ?: 0, stereoShare = wfm?.get(1) ?: 1f,
+                            wfmWidth = wfm?.get(0)?.toInt() ?: 0, stereoShare = wfm?.get(1) ?: 1f, squelchDb = Engine.squelchLevelDb(),
                         )
                         if (_function.value == Function.RADIO) trackPpm(afc, _signal.value.squelchOpen)
                         if (_function.value == Function.RADIO && _analog.value.demod == Demod.CW && _cw.value.on) {
@@ -2090,7 +2092,7 @@ object Radio : UsbConnector.Listener {
         val a = _analog.value
         Engine.setAudioMuted(false)  // nothing a data function or a scan left behind
         Engine.setDemod(a.demod.id, a.bandwidth)
-        Engine.setSquelch(a.squelch)
+        Engine.setSquelch(squelchNative(a.squelch))
         // noise reduction and AFC may have been changed while another function was running
         Engine.setNoiseReduction(a.nr)
         Engine.setAfc(a.afc)
@@ -2406,7 +2408,7 @@ object Radio : UsbConnector.Listener {
         // the other functions share this receiver with their own settings: startRadio() applies it later
         if (_function.value == Function.RADIO) {
             Engine.setDemod(d.id, bw)
-            Engine.setSquelch(_analog.value.squelch)
+            Engine.setSquelch(squelchNative(_analog.value.squelch))
             applyFocusInput()  // WFM needs the full input, the others take the narrow one in Fokus
             applyToneSignals()  // NFM only
             applyCallSquelch()
@@ -2540,6 +2542,14 @@ object Radio : UsbConnector.Listener {
     /** The stick's tuner has an AGC that "Stick" can switch on ([GainMode.stickAgc]); a HackRF has none. */
     private fun stickAgc(): Boolean = (_device.value as? DeviceState.Connected)?.let { !it.hackRf && GainMode.stickAgc(it.info) } ?: true
 
+    private val _squelchFollowsGain = MutableStateFlow(false)
+    /**
+     * The gain is not known (the tuner's AGC, direct sampling, playback): the squelch compares the
+     * level as measured and moves with the stick's gain. Otherwise the engine refers it to 30 dB of
+     * gain (Engine.setGain hands each value on), and a set threshold means the same signal at every gain.
+     */
+    val squelchFollowsGain: StateFlow<Boolean> = _squelchFollowsGain
+
     private val _stickAgcMissing = MutableStateFlow(false)
     /** "Stick" would run now, but this tuner has no AGC: the app regulates instead. */
     val stickAgcMissing: StateFlow<Boolean> = _stickAgcMissing
@@ -2584,6 +2594,10 @@ object Radio : UsbConnector.Listener {
             gainEffective = null
             _gainStick.value = false
             _stickAgcMissing.value = false
+            // the engine's rule (queueSquelchGain): no gain known for the AGC, direct sampling and a device
+            // without steps; a HackRF's AGC setting is a fixed gain, and it has no direct sampling
+            val hackRf = (_device.value as? DeviceState.Connected)?.hackRf == true
+            _squelchFollowsGain.value = (s.gain == Engine.GAIN_AUTO && !hackRf) || gains.isEmpty() || _playback.value != null || (autoGainDirect && !hackRf)
             Engine.setGain(s.gain)
             return
         }
@@ -2597,6 +2611,7 @@ object Radio : UsbConnector.Listener {
             gainEffective = GainMode.STICK
             _gainStick.value = true
             _stickAgcMissing.value = false
+            _squelchFollowsGain.value = true
             Engine.setGain(Engine.GAIN_AUTO)
             return
         }
@@ -2605,6 +2620,7 @@ object Radio : UsbConnector.Listener {
         _stickAgcMissing.value = missing
         gainEffective = GainMode.APP
         _gainStick.value = false
+        _squelchFollowsGain.value = false
         val where = autoGainWhere(f)
         if (autoGain?.profile == profile && autoGainWhere == where) { Engine.setGain(autoGainTenth); return }
         autoGain = AutoGain(profile).also { it.acquire(gainClock()) }
@@ -3314,8 +3330,15 @@ object Radio : UsbConnector.Listener {
     fun setSquelch(db: Float) {
         prefs.setSquelchFor(_analog.value.demod, db)
         _analog.update { it.copy(squelch = db) }
-        if (_function.value == Function.RADIO && !scanner.running) Engine.setSquelch(db)
+        if (_function.value == Function.RADIO && !scanner.running) Engine.setSquelch(squelchNative(db))
     }
+
+    /**
+     * What the engine's squelch gets for a slider value: «Aus» (-100 and under) is -200, open at every
+     * gain. The engine refers the level to 30 dB of gain, and a HackRF at 90 dB puts a quiet channel
+     * far under -100: «Aus» sent as -100 would close it.
+     */
+    internal fun squelchNative(db: Float) = if (db <= -99f) -200f else db
 
     /** Sets frequency, mode, step and bandwidth at once (band plan entry, memory channel). */
     fun applyPreset(freq: Long, demod: Demod, step: Int, bw: Int) {
@@ -3327,7 +3350,7 @@ object Radio : UsbConnector.Listener {
         _analog.update { it.copy(demod = demod, bandwidth = bandwidth, step = step, squelch = prefs.squelchFor(demod)) }
         if (_function.value == Function.RADIO) {
             Engine.setDemod(demod.id, bandwidth)
-            Engine.setSquelch(_analog.value.squelch)
+            Engine.setSquelch(squelchNative(_analog.value.squelch))
         }
         tuneOrStart(freq)
     }
@@ -3455,7 +3478,7 @@ object Radio : UsbConnector.Listener {
             val a = _analog.value
             if (_function.value == Function.RADIO) {
                 Engine.setDemod(a.demod.id, a.bandwidth)
-                Engine.setSquelch(a.squelch)
+                Engine.setSquelch(squelchNative(a.squelch))
                 if (leaving) {  // the radio is being left: nothing to tune or to decode any more
                     scanToneHz = null
                     return
@@ -4939,7 +4962,7 @@ object Radio : UsbConnector.Listener {
     /** DMR/dPMR squelch threshold in dB (-100 = off): mutes the speech of weak signals */
     val voiceSquelch: StateFlow<Float> = _voiceSquelch
 
-    private fun voiceSquelchNative() = _voiceSquelch.value.let { if (it <= -99f) -200f else it }
+    private fun voiceSquelchNative() = squelchNative(_voiceSquelch.value)
 
     /** Sets the DMR/dPMR squelch; applies at once on a fixed channel (the channel scan mutes by itself). */
     fun setVoiceSquelch(db: Float) {

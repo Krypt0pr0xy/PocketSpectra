@@ -34,6 +34,7 @@ public:
     ~HackRfSdr() override;
     int tunerType() override { return 0; }  // not an RTL tuner
     bool rtlTuner() const override { return false; }
+    int fixedAgcTenthDb() const override { return hackrf::autoGain().db() * 10; }
     std::string describe() override { return name_; }
     std::vector<int> gains() override { return hackrf::gains(); }
     int setGainMode(bool manual) override;
@@ -57,6 +58,8 @@ public:
     // The transfer being filled when a command lands, and the HackRF's own buffer: from before it
     // (in bytes at the engine's rate)
     size_t inFlightBytes() override;
+    // the HackRF's own buffer and half the transfer being filled (inFlightBytes counts all of it)
+    size_t averageInFlightBytes() override;
     void setLevelTap(std::atomic<uint64_t>* clipped, std::atomic<uint64_t>* seen) override;
 
 private:

@@ -51,6 +51,9 @@ public:
     virtual bool isNetwork() const { return false; }
     // Samples already received but not yet handed to the Engine (socket buffer).
     virtual size_t inFlightBytes() { return 0; }
+    // What of that was sampled before a command that lands now, on average (Engine::queueSquelchGain):
+    // a transfer being filled counts half
+    virtual size_t averageInFlightBytes() { return inFlightBytes(); }
     // All bytes received from the network so far (data rate display), 0 for USB.
     virtual uint64_t bytesReceived() const { return 0; }
     // Playback of a recording: the centre frequency is that of the recording and cannot change.
@@ -60,6 +63,10 @@ public:
     virtual uint32_t fixedRate() const { return 0; }
     // False for a receiver without an RTL tuner (HackRF): Engine::info() names no tuner then.
     virtual bool rtlTuner() const { return true; }
+    // The gain (tenths of a dB) that the tuner's AGC setting (setGainMode(false)) stands for where it
+    // is a fixed one (HackRF), kNoFixedAgc where a real AGC runs and the gain is not known.
+    static constexpr int kNoFixedAgc = INT_MIN;
+    virtual int fixedAgcTenthDb() const { return kNoFixedAgc; }
     // A device that filters and decimates before it hands the samples on (HackRF) counts the
     // clipped ADC values and all values here, as they come from its ADC: the filter takes away
     // what clipped outside the band, so the engine's own count of the samples it gets would miss
@@ -189,4 +196,5 @@ private:
     // samples still on their way at the old rate are dropped after a rate change
     std::atomic<int64_t> discardUntilMs_{0};
     std::atomic<uint64_t> bytesIn_{0};
+    std::atomic<size_t> accBytes_{0};  // received, not yet a whole buffer handed on (inFlightBytes)
 };

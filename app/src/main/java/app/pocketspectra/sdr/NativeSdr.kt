@@ -190,6 +190,8 @@ object NativeSdr {
     external fun setStereo(on: Boolean)
     external fun setDeemphasis(us: Float)
     external fun signalDb(): Float
+    /** The channel level as the squelch compares it: [signalDb] referred to 30 dB of gain where the gain is known. */
+    external fun squelchLevelDb(): Float
     external fun stereoLocked(): Boolean
     /** UKW: [width Hz, stereo share, CNR dB, neighbour 200k dB, neighbour 100k dB, carrier Hz (NaN), counter] */
     external fun wfmStatus(): FloatArray

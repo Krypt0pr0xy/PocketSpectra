@@ -80,6 +80,14 @@ public:
     // For WFM a bandwidth of 0 means automatic (WfmMonitor picks 200/150/110/80 kHz).
     void setDemod(Demod d, int bandwidthHz);
     void setSquelch(float db) { squelchDb_.store(db); }
+    // The stick's gain (dB), NaN where it is not known (the tuner's AGC, direct sampling, playback).
+    // The squelch compares the channel level referred to kSqRefGainDb of gain, db - (gain - 30), so
+    // a set threshold means the same signal at every gain; unknown: the level as measured. Below
+    // 30 dB nothing is taken off: there an RTL stick's channel noise stays at the ADC's floor
+    // instead of falling with the gain (a quiet 12.5 kHz channel at 433 MHz: -58.5 dB at 19.7 dB,
+    // -56.6 at 29.7, -48.0 at 40.2, -41.3 at 49.6), and referred to the gain it would open the
+    // squelch. A squelch that is off (kSqOffDb) is always open, at every gain.
+    void setGainDb(double db) { sqGainOffDb_.store(std::isnan(db) ? 0.f : (float)(std::max(db, kSqRefGainDb) - kSqRefGainDb)); }
     // Peak deviation (Hz) the NFM speaker audio is scaled for: 5 kHz everywhere, 2 kHz for CB FM
     // (nfmDeviationAt). Only the speaker: the taps and decoders keep the 5 kHz scale.
     void setNfmDeviation(float hz) { nfmAudioGain_.store(5000.f / std::max(hz, 500.f)); }
@@ -201,6 +209,8 @@ public:
         return audioTap_.read(out, max);
     }
     float signalDb() const { return signalDb_.load(); }
+    // the channel level as the squelch compares it: signalDb() referred to kSqRefGainDb (setGainDb)
+    float squelchLevelDb() const { return sqLevelDb_.load(); }
     bool stereoLocked() const { return stereoLocked_.load(); }
     // WFM: filter width in use (also when automatic), stereo share 0..1 of the blend,
     // carrier to noise and neighbour level from the monitor
@@ -408,6 +418,9 @@ private:
     std::vector<float> audioTapTmp_;
 
     std::atomic<float> squelchDb_{-200.f}, signalDb_{-120.f};
+    static constexpr double kSqRefGainDb = 30;  // setGainDb: the gain a threshold refers to
+    static constexpr float kSqOffDb = -150.f;   // a threshold at or under this is off (the app sends -200)
+    std::atomic<float> sqGainOffDb_{0.f}, sqLevelDb_{-120.f};  // setGainDb, squelchLevelDb
     std::atomic<float> nfmAudioGain_{1.f};  // setNfmDeviation
     float wfmSqGain_ = 1.f;  // WFM squelch fades over ~10 ms instead of clicking
     std::atomic<bool> audioMuted_{false}, callClosed_{false};

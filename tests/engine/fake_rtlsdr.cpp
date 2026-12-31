@@ -1,5 +1,6 @@
 // Fake librtlsdr for the engine host test: delivers synthetic samples from its own thread and can
 // simulate a stalled or lost stick, so the engine's watchdog and reconnect paths can be tested.
+#include <algorithm>
 #include <cstring>
 #include <atomic>
 #include <mutex>
@@ -23,6 +24,15 @@ std::atomic<bool> slowControl{false};
 std::atomic<int64_t> txFreq{0};
 std::atomic<int64_t> tx2Freq{0};  // a second, weaker tone (a whistle beside the carrier)
 std::atomic<int> tx2Amp{12};
+// the tuner's gain acts on the tone signal (txFreq): amplitude and noise scale with the last
+// rtlsdr_set_tuner_gain, 30 dB = as without it. A stick samples into a transfer and hands it on
+// when it is full: a gain set between two transfers lands in the middle of the one being filled,
+// whose first half was sampled before (the half the engine allows for, on average)
+std::atomic<bool> gainActs{false};
+std::atomic<int> gainTenth{300};
+std::mutex genMtx;      // held while a transfer is made and handed on; a gain lands between two
+int gainNext = 300;     // under genMtx: from the middle of the next transfer
+bool gainSplit = false;
 std::atomic<int64_t> relHz{0};  // a weak line made "inside the stick": this far from the tuned frequency, whatever it is
 std::atomic<int64_t> lastFreq{-1};  // last frequency sent to the stick
 std::atomic<bool> hang{false};
@@ -82,7 +92,16 @@ int rtlsdr_get_usb_strings(rtlsdr_dev_t*, char* m, char* p, char*) {
 }
 int rtlsdr_get_tuner_gains(rtlsdr_dev_t*, int* g) { if (g) g[0] = 0; return 1; }
 int rtlsdr_set_tuner_gain_mode(rtlsdr_dev_t*, int) { return ctl(); }
-int rtlsdr_set_tuner_gain(rtlsdr_dev_t*, int) { return ctl(); }
+int rtlsdr_set_tuner_gain(rtlsdr_dev_t*, int g) {
+    if (fake::gainActs) {
+        std::lock_guard<std::mutex> l(fake::genMtx);
+        fake::gainNext = g;
+        fake::gainSplit = true;
+    } else {
+        fake::gainTenth = g;
+    }
+    return ctl();
+}
 int rtlsdr_set_agc_mode(rtlsdr_dev_t*, int) { return ctl(); }
 int rtlsdr_set_freq_correction(rtlsdr_dev_t*, int) { return ctl(); }
 int rtlsdr_get_freq_correction(rtlsdr_dev_t*) { return 1; }
@@ -117,21 +136,28 @@ int rtlsdr_read_async(rtlsdr_dev_t* d, rtlsdr_read_async_cb_t cb, void* ctx, uin
             std::this_thread::sleep_for(milliseconds(20));
             continue;
         }
+        std::unique_lock<std::mutex> gl(fake::genMtx, std::defer_lock);
+        if (fake::gainActs) gl.lock();
         if (fake::txFreq > 0) {
             static std::mt19937 rng(1);
             std::normal_distribution<float> noise(0.f, 2.f);
             double w = 2 * M_PI * (double)(fake::txFreq - d->freq) / d->rate;
-            // the stick's anti-alias filter: a tone outside the sampled band does not fold back in
-            const double a1 = std::llabs(fake::txFreq - d->freq) < (int64_t)d->rate / 2 ? 40 : 0;
+            const double gfFirst = fake::gainActs ? std::pow(10.0, (fake::gainTenth - 300) / 200.0) : 1.0;
+            const double gfNext = fake::gainSplit ? std::pow(10.0, (fake::gainNext - 300) / 200.0) : gfFirst;
+            // the stick's anti-alias filter: a tone outside the sampled band does not fold back in;
+            // with the gain acting a weaker tone, so that 40 dB stays clear of the ADC's ends
+            const double a1 = std::llabs(fake::txFreq - d->freq) < (int64_t)d->rate / 2 ? (fake::gainActs ? 10 : 40) : 0;
             double w2 = 2 * M_PI * (double)(fake::tx2Freq - d->freq) / d->rate, a2 = fake::tx2Freq ? fake::tx2Amp.load() : 0;
             double w3 = 2 * M_PI * (double)fake::relHz.load() / d->rate, a3 = fake::relHz ? 6 : 0;
             for (size_t i = 0; i + 1 < buf.size(); i += 2) {
+                const double gf = i < buf.size() / 2 ? gfFirst : gfNext;
                 d->ph += w;
                 d->ph2 += w2;
                 d->ph3 += w3;
-                buf[i] = (uint8_t)std::lround(127.5 + a1 * std::cos(d->ph) + a2 * std::cos(d->ph2) + a3 * std::cos(d->ph3) + noise(rng));
-                buf[i + 1] = (uint8_t)std::lround(127.5 + a1 * std::sin(d->ph) + a2 * std::sin(d->ph2) + a3 * std::sin(d->ph3) + noise(rng));
+                buf[i] = (uint8_t)std::clamp(std::lround(127.5 + gf * (a1 * std::cos(d->ph) + a2 * std::cos(d->ph2) + a3 * std::cos(d->ph3) + noise(rng))), 0L, 255L);
+                buf[i + 1] = (uint8_t)std::clamp(std::lround(127.5 + gf * (a1 * std::sin(d->ph) + a2 * std::sin(d->ph2) + a3 * std::sin(d->ph3) + noise(rng))), 0L, 255L);
             }
+            if (fake::gainSplit) { fake::gainTenth = fake::gainNext; fake::gainSplit = false; }
         } else {
             if (fake::fillBefore >= 0) {
                 for (auto& b : buf) {
@@ -145,6 +171,7 @@ int rtlsdr_read_async(rtlsdr_dev_t* d, rtlsdr_read_async_cb_t cb, void* ctx, uin
         }
         cb(buf.data(), len, ctx);
         fake::delivered += len;
+        if (gl.owns_lock()) gl.unlock();
         t += period;
         std::this_thread::sleep_until(t);
     }

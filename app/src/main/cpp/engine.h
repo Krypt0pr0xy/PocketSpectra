@@ -191,6 +191,22 @@ private:
     std::atomic<int64_t> lvlSkip_{0};
     std::atomic<int64_t> lvlSkipUntil_{0};
     static constexpr int kGainAuto = -1;            // setGain: the tuner's AGC
+    // The gain the squelch refers its level to (AnalogRx::setGainDb): the last setGain() value and
+    // direct sampling in the signal path (both under mtx_). The processing thread hands it to the
+    // receiver at the chunk that holds mostly samples taken with it: sqGainAt_ is the ring position
+    // (rHead_'s count) of the first of them. NaN where the gain is not known: the tuner's AGC (a
+    // HackRF's fixed setting is known), direct sampling, a device without gain steps (playback).
+    int gainTenth_ = kGainAuto;
+    bool dsInPath_ = false;
+    std::mutex sqGainMtx_;
+    float sqGainNext_ = NAN;  // under sqGainMtx_
+    size_t sqGainAt_ = 0;     // under sqGainMtx_
+    std::atomic<bool> sqGainDue_{false};
+    // queues the gain for the squelch as it is now (caller holds mtx_)
+    void queueSquelchGain();
+    // stock rtl_tcp reads its stick in transfers of this many bytes (librtlsdr's default buffer
+    // length) and sends each once it is full: the server holds part of one at any time
+    static constexpr size_t kRtlTcpTransfer = 16 * 16384;
     static constexpr int64_t kNetLevelSkipMs = 400; // rtl_tcp: no level measured this long after a change
     // Samples still to come from before a change of frequency, gain or filter width, in bytes: what
     // waits in the ring and (network) in the socket, plus the tuner's settling (40 ms) or the

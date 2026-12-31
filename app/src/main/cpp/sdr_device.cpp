@@ -340,6 +340,7 @@ void TcpSdr::readerLoop() {
             uint8_t last = tmp[n - 1];
             acc.clear();
             if (total & 1) acc.push_back(last);
+            accBytes_.store(acc.size(), std::memory_order_relaxed);
             continue;
         }
         acc.insert(acc.end(), tmp.begin(), tmp.begin() + n);
@@ -349,6 +350,7 @@ void TcpSdr::readerLoop() {
             off += bufLen_;
         }
         if (off) acc.erase(acc.begin(), acc.begin() + (ptrdiff_t)off);
+        accBytes_.store(acc.size(), std::memory_order_relaxed);
     }
     dead_.store(true);
     std::lock_guard<std::mutex> l(cbMtx_);
@@ -358,7 +360,7 @@ void TcpSdr::readerLoop() {
 size_t TcpSdr::inFlightBytes() {
     int n = 0;
     if (ioctl(fd_, FIONREAD, &n) != 0 || n < 0) n = 0;
-    return (size_t)n;
+    return (size_t)n + accBytes_.load(std::memory_order_relaxed);
 }
 
 int TcpSdr::readAsync(SampleCallback cb, void* ctx, uint32_t bufLen) {

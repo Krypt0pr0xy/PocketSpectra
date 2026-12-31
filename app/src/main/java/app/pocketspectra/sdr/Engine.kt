@@ -87,6 +87,7 @@ interface EngineApi {
     fun setStereo(on: Boolean)
     fun setDeemphasis(us: Float)
     fun signalDb(): Float
+    fun squelchLevelDb(): Float
     fun stereoLocked(): Boolean
     fun wfmStatus(): FloatArray
     fun channelSnr(): Float
@@ -236,6 +237,7 @@ object Engine : EngineApi {
     override fun setStereo(on: Boolean) = impl.setStereo(on)
     override fun setDeemphasis(us: Float) = impl.setDeemphasis(us)
     override fun signalDb(): Float = impl.signalDb()
+    override fun squelchLevelDb(): Float = impl.squelchLevelDb()
     override fun stereoLocked(): Boolean = impl.stereoLocked()
     override fun wfmStatus(): FloatArray = impl.wfmStatus()
     override fun channelSnr(): Float = impl.channelSnr()
@@ -367,6 +369,7 @@ object Engine : EngineApi {
         override fun setStereo(on: Boolean) = NativeSdr.setStereo(on)
         override fun setDeemphasis(us: Float) = NativeSdr.setDeemphasis(us)
         override fun signalDb(): Float = NativeSdr.signalDb()
+        override fun squelchLevelDb(): Float = NativeSdr.squelchLevelDb()
         override fun stereoLocked(): Boolean = NativeSdr.stereoLocked()
         override fun wfmStatus(): FloatArray = NativeSdr.wfmStatus()
         override fun channelSnr(): Float = NativeSdr.channelSnr()
