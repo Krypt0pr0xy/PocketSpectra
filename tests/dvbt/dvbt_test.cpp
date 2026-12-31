@@ -118,19 +118,47 @@ int main(int argc, char** argv) {
         run({.name = "8K 16QAM 1/2, Echo 0,5 dB, Gleichwellennetz", .k8 = true, .guard = 4, .bits = 4, .rate = 0, .cn = 22, .echo = {{0.5, cd(0, 0.944)}}});
         run({.name = "2 MHz breit mit 2,4 MS/s, QPSK 1/2", .k8 = false, .guard = 32, .bits = 2, .rate = 0, .cn = 12, .secs = 1.6, .offs = 9000, .ppm = 20, .bw = 2e6, .fs = 2.4e6});
         run({.name = "333 kHz breit mit 1,142857 MS/s, QPSK 1/2", .k8 = false, .guard = 8, .bits = 2, .rate = 0, .cn = 12, .secs = 4, .offs = -3000, .ppm = 5, .bw = 333333.333, .fs = 1142857});
+    } else if (part == "change") {
+        // the sender changes its mode, stops, and comes back; decoding on the receiver's own thread
+        DvbtRx rx;
+        rx.setup(DvbtRx::elementary(8e6), 8e6);
+        std::map<std::string, int> idx;
+        size_t right = 0, wrong = 0, per[3] = {0, 0, 0};
+        rx.onPacket = [&](const uint8_t* p, bool bad) { if (bad) return; auto it = idx.find(std::string(p, p + 188)); if (it == idx.end()) wrong++; else { right++; per[it->second]++; } };
+        std::vector<std::vector<uint8_t>> cu(3);
+        for (int k = 0; k < 3; k++) {
+            DvbtTx tx(k != 1, k == 1 ? 16 : 4, k == 1 ? 4 : 2, k, 0, 0);
+            tx.rng.seed(100 + (unsigned)k);
+            while (cu[(size_t)k].size() < 2 * 4000000) for (auto v : tx.symbol()) { cu[(size_t)k].push_back((uint8_t)std::lround(127.4 + 30 * v.real())); cu[(size_t)k].push_back((uint8_t)std::lround(127.4 + 30 * v.imag())); }
+            for (auto& q : tx.sent[0]) idx[std::string(q.begin(), q.end())] = k;
+        }
+        rx.startThread();
+        for (int k = 0; k < 3; k++) {
+            for (size_t i = 0; i + 65536 <= cu[(size_t)k].size(); i += 65536) { rx.onSamples(&cu[(size_t)k][i], 65536); if (i % (65536 * 8) == 0) std::this_thread::sleep_for(std::chrono::milliseconds(5)); }
+            std::vector<uint8_t> none(65536, 127);
+            if (k == 1) for (int i = 0; i < 40; i++) rx.onSamples(none.data(), none.size());
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        rx.stopThread();
+        const bool ok = wrong == 0 && per[0] > 500 && per[1] > 1000 && per[2] > 500;
+        printf("%s Senderwechsel: %zu, %zu und %zu Pakete richtig, %zu falsch\n", ok ? "   OK  " : "   FAIL", per[0], per[1], per[2], wrong);
+        if (!ok) fails++;
+    } else if (part == "quick") {
+        run({.name = "2K 1/8 16QAM 3/4", .k8 = false, .guard = 8, .bits = 4, .rate = 2, .cn = 20, .secs = 0.14, .offs = 20000, .ppm = 10});
+        run({.name = "8K 1/32 64QAM 7/8", .k8 = true, .guard = 32, .bits = 6, .rate = 4, .secs = 0.17});
     } else if (part == "noise") {
         // the standard's values for a quasi error free picture without echoes, and the margin allowed here
         struct { const char* n; int bits, rate; double cn; } t[] = {{"QPSK 1/2", 2, 0, 3.1}, {"QPSK 3/4", 2, 2, 5.9}, {"16QAM 1/2", 4, 0, 8.8}, {"16QAM 3/4", 4, 2, 12.5}, {"64QAM 2/3", 6, 1, 16.5}, {"64QAM 3/4", 6, 2, 18.0}, {"64QAM 7/8", 6, 4, 20.1}};
         const int from = argc > 2 ? atoi(argv[2]) : 0, to = argc > 3 ? atoi(argv[3]) : 7;
         for (int i = from; i < to; i++) {
             double lim = 99;
-            for (double m = 3.0; m > 0; m -= 0.5) {
+            for (double m = 1.5; m > 0; m -= 0.5) {
                 char nm[80]; snprintf(nm, sizeof nm, "8K 1/8 %s bei C/N %.1f dB", t[i].n, t[i].cn + m);
                 Case c{.name = nm, .k8 = true, .guard = 8, .bits = t[i].bits, .rate = t[i].rate, .cn = t[i].cn + m, .secs = 0.7, .level = 0.2};
                 if (!run(c, false)) break;
                 lim = m;
             }
-            const bool ok = lim <= 2.5;
+            const bool ok = lim <= 1.5;
             printf("%s %s: fehlerfrei ab %.1f dB (Norm %.1f)\n", ok ? "   OK  " : "   FAIL", t[i].n, t[i].cn + lim, t[i].cn);
             if (!ok) fails++;
         }

@@ -92,6 +92,9 @@
 #          sound carrier; FM with pre-emphasis, AM with vestigial sideband) -> AtvRx/Cvbs: standard, polarity,
 #          colours, place and steadiness of an edge, sound carrier and tone, tuning error, clock; FM table over
 #          the carrier to noise ratio, AM with a stick's 2.4 MS/s, noise alone gives no picture
+#   dvbt   own DVB-T transmitter (packets, dispersal, RS, interleavers, convolutional code, pilots, TPS, 2K and 8K,
+#          hierarchical modes, narrow channels) -> DvbtRx: every packet compared; tuning and clock error, echoes up
+#          to 80 % of the guard interval, change of the sender, C/N against the standard's values, noise alone
 #   dmr    own DMR repeater transmitter (two slots, LC header/terminator, voice superframes with EMB and
 #          embedded LC) -> DmrDecoder, also at 240 kS/s; late entry, encrypted calls, 20 s calls with clock
 #          offset and noise; speech output (voice_out.h): gaps, clicks, images against the former output
@@ -178,7 +181,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall atv}
+TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall atv dvbt}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -619,6 +622,19 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       wait $a
       $D/atv_test rtl
       $D/atv_test noise ;;
+    dvbt)
+      D=$(stage dvbt common.h dvb_fec.h dvb_fec.cpp dvbt_rx.h dvbt_rx.cpp)
+      cp $T/dvbt/dvbt_tx.h $T/dvbt/dvbt_test.cpp $D/
+      echo '#include "common.h"' > $D/lut.cpp; echo 'const U8Lut kU8;' >> $D/lut.cpp
+      KF=$ROOT/third_party/welle.io/src/libs/kiss_fft
+      INC="-I$D -I$KF -I$ROOT/third_party/welle.io/src -I$ROOT/third_party/xdsopl-ldpc"
+      gcc -O3 -ffast-math -I$KF -c -o $D/kiss.o $KF/kiss_fft.c
+      for f in dvb_fec dvbt_rx; do g++ -O3 -ffast-math -fno-finite-math-only -std=c++17 $INC -c -o $D/$f.o $D/$f.cpp & done; wait
+      g++ -O2 -std=c++20 $INC -o $D/t $D/dvbt_test.cpp $D/lut.cpp $D/dvb_fec.o $D/dvbt_rx.o $D/kiss.o -pthread
+      g++ $ASAN -std=c++20 $INC -o $D/ta $D/dvbt_test.cpp $D/lut.cpp $D/dvb_fec.cpp $D/dvbt_rx.cpp $D/kiss.o -pthread
+      # independent parts, three at a time
+      printf '%s\n' "noise 0 2" "noise 2 4" "noise 4 5" "noise 5 6" "noise 6 7" modes channel change false | xargs -P 3 -I{} sh -c "$D/t {}"
+      echo "mit AddressSanitizer und UndefinedBehaviorSanitizer (kurz):"; $D/ta quick ;;
     packet)
       host_tools
       # the decoder is fed through AnalogRx's discriminator sink, so only this test stages it
