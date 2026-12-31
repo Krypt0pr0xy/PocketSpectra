@@ -59,6 +59,7 @@ import app.pocketspectra.sdr.VoiceChoice
 import app.pocketspectra.sdr.VoiceFound
 import app.pocketspectra.sdr.VoiceMode
 import app.pocketspectra.sdr.VoiceSystem
+import app.pocketspectra.sdr.fmLabel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -82,6 +83,7 @@ fun DigitalVoiceScreen() {
     val mode by Radio.voiceMode.collectAsState()
     val choice by Radio.voiceChoice.collectAsState()
     val found by Radio.voiceFound.collectAsState()
+    val toneHeard by Radio.toneHeard.collectAsState()
     val freq by Radio.voiceFreq.collectAsState()
     val active = fn == Function.DIGIVOICE
     // while a detecting choice searches, nothing is known of the mode yet
@@ -106,6 +108,7 @@ fun DigitalVoiceScreen() {
                 icon = Icons.AutoMirrored.Filled.Message,
                 title = tr("Digitale Sprache"),
                 description = tr("Auto erkennt bei jeder Sendung DMR, dPMR, NXDN, D-STAR, YSF und M17; TETRA, Tetrapol und P25 nur als Netzart. Oder eine Betriebsart fest wählen.") +
+                    " " + tr("Ohne Digitalfunk spielt Auto den Kanal als analoges FM.") +
                     " " + tr("Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,0–446,2 MHz). Verschlüsseltes bleibt stumm.") +
                     " " + tr("NXDN48 (6,25 kHz) und NXDN96 (12,5 kHz): wer mit wem spricht, RAN und Sprache.") +
                     " " + tr("D-STAR und YSF: Rufzeichen, Relais und Sprache.") +
@@ -115,6 +118,7 @@ fun DigitalVoiceScreen() {
                 onStart = { Radio.startDigitalVoice() },
                 onStop = { Radio.stop() },
                 status = if (!active) null else if (now.isNotEmpty()) tr("Gespräch läuft") else found?.system?.let { tr("{0} erkannt", it.title(freq)) }
+                    ?: (if (found?.fm == true) listOfNotNull(tr("{0} erkannt", fmLabel()), heardLabel(toneHeard)).joinToString(" · ") else null)
                     ?: if (searching) tr("Sucht die Betriebsart …") else tr("Warte auf Gespräch …"),
                 trailing = { if (calls.isNotEmpty()) IconButton(onClick = { Radio.voice.clear() }) { Icon(Icons.Default.DeleteSweep, tr("Liste leeren"), tint = TextDim) } },
             )
@@ -223,7 +227,7 @@ fun DigitalVoiceScreen() {
 @Composable
 internal fun VoiceChoiceMenu(choice: VoiceChoice, found: VoiceFound?, freq: Long) {
     var open by remember { mutableStateOf(false) }
-    val what = found?.mode?.label ?: found?.system?.title(freq)
+    val what = found?.mode?.label ?: found?.system?.title(freq) ?: if (found?.fm == true) fmLabel() else null
     val label = if (!choice.detects || what == null) choice.label else if (choice == VoiceChoice.AUTO) "${choice.label} · $what" else what
     androidx.compose.foundation.layout.Box {
         Surface(

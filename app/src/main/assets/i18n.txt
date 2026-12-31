@@ -3188,6 +3188,12 @@ es Red TETRA
 fr Réseau TETRA
 pt Rede TETRA
 zh TETRA 网络
+@ FM (analog)
+en FM (analogue)
+es FM (analógica)
+fr FM (analogique)
+pt FM (analógico)
+zh FM（模拟）
 @ FIFO-Fehler: {0}
 en FIFO error: {0}
 es Error de FIFO: {0}
@@ -5689,6 +5695,12 @@ es Auto detecta DMR, dPMR, NXDN, D-STAR, YSF y M17 en cada transmisión; TETRA, 
 fr Auto détecte DMR, dPMR, NXDN, D-STAR, YSF et M17 à chaque émission ; TETRA, Tetrapol et P25 seulement comme type de réseau. Ou choisissez un mode fixe.
 pt O Auto deteta DMR, dPMR, NXDN, D-STAR, YSF e M17 em cada transmissão; TETRA, Tetrapol e P25 só como tipo de rede. Ou escolha um modo fixo.
 zh 自动模式在每次发射中识别 DMR、dPMR、NXDN、D-STAR、YSF 和 M17；TETRA、Tetrapol 和 P25 只识别网络类型。也可固定选择一种模式。
+@ Ohne Digitalfunk spielt Auto den Kanal als analoges FM.
+en Without digital radio, Auto plays the channel as analogue FM.
+es Sin radio digital, Auto reproduce el canal como FM analógica.
+fr Sans radio numérique, Auto diffuse le canal en FM analogique.
+pt Sem rádio digital, o Auto reproduz o canal como FM analógico.
+zh 没有数字通信时，自动模式按模拟 FM 播放该频道。
 @ Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,0–446,2 MHz). Verschlüsseltes bleibt stumm.
 en Digital voice: DMR repeaters (mostly 438–439 MHz) and dPMR446 (446.0–446.2 MHz). Encrypted calls stay muted.
 es Voz digital: repetidores DMR (sobre todo 438–439 MHz) y dPMR446 (446,0–446,2 MHz). Lo cifrado queda en silencio.

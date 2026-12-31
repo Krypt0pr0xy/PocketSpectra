@@ -46,11 +46,15 @@ enum class VoiceChoice(val label: String, val modes: List<VoiceMode>) {
     /** More than one decoder: the engine detects which one (Engine.setVoiceAuto). */
     val detects: Boolean get() = modes.size > 1
 
-    /** The mask for Engine.setVoiceAuto: bit = VoiceMode ordinal, bit 7 = recognise TETRA, Tetrapol and P25; 0 = one decoder. */
-    val mask: Int get() = if (!detects) 0 else modes.fold(0) { m, v -> m or (1 shl v.ordinal) } or (if (this == AUTO) NETWORKS else 0)
+    /**
+     * The mask for Engine.setVoiceAuto: bit = VoiceMode ordinal, bit 7 = recognise TETRA, Tetrapol and
+     * P25, bit 8 = a channel with analogue FM only plays as FM (Auto only); 0 = one decoder.
+     */
+    val mask: Int get() = if (!detects) 0 else modes.fold(0) { m, v -> m or (1 shl v.ordinal) } or (if (this == AUTO) NETWORKS or FM else 0)
 
     companion object {
         const val NETWORKS = 1 shl 7
+        const val FM = 1 shl 8
 
         /** The choice a stored name means (a VoiceChoice or a former VoiceMode name), null if none. */
         fun of(name: String?): VoiceChoice? = when (name) {
@@ -85,20 +89,25 @@ enum class VoiceSystem(val function: Function?) {
     }
 }
 
+/** What Auto shows while it plays a channel with analogue FM only. */
+fun fmLabel(): String = tr("FM (analog)")
+
 /**
  * What the automatic choice found ([Engine.voiceAutoPoll]): the voice mode that won, or (only while
  * none did) a recognised system; for TETRA Direct Mode its activity: bursts per second over the
- * last 5 s and how long ago the last one came (-1 = none).
+ * last 5 s and how long ago the last one came (-1 = none). [fm]: neither, the channel carries
+ * analogue FM only and Auto plays it as FM.
  */
-data class VoiceFound(val mode: VoiceMode?, val system: VoiceSystem?, val dmoPerSecond: Float = 0f, val dmoAgeMs: Long = -1) {
+data class VoiceFound(val mode: VoiceMode?, val system: VoiceSystem?, val dmoPerSecond: Float = 0f, val dmoAgeMs: Long = -1, val fm: Boolean = false) {
     companion object {
-        /** [mode ordinal + 1 or 0, system ordinal + 1 or 0, DMO bursts/s, ms since the last DMO burst or -1] -> what was found. */
+        /** [mode ordinal + 1 or 0, system ordinal + 1 or 0, DMO bursts/s, ms since the last DMO burst or -1, 1 FM or 0] -> what was found. */
         fun parse(v: FloatArray?): VoiceFound {
             if (v == null || v.size < 4) return VoiceFound(null, null)
             val m = (v[0].toInt() - 1).takeIf { it in VoiceMode.entries.indices }?.let { VoiceMode.entries[it] }
             val s = if (m != null) null else (v[1].toInt() - 1).takeIf { it in VoiceSystem.entries.indices }?.let { VoiceSystem.entries[it] }
             val dmo = s == VoiceSystem.TETRA_DMO
-            return VoiceFound(m, s, if (dmo) v[2].coerceAtLeast(0f) else 0f, if (dmo && v[3].isFinite() && v[3] >= 0) v[3].toLong() else -1)
+            val fm = m == null && s == null && v.size >= 5 && v[4] > 0.5f
+            return VoiceFound(m, s, if (dmo) v[2].coerceAtLeast(0f) else 0f, if (dmo && v[3].isFinite() && v[3] >= 0) v[3].toLong() else -1, fm)
         }
     }
 }
@@ -242,7 +251,7 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
     private val _found = MutableStateFlow<VoiceFound?>(null)
     /** What the engine's automatic choice found while [VoiceChoice.detects]; null otherwise. */
     val found: StateFlow<VoiceFound?> = _found
-    /** Called on the poll's thread when [found] names another mode or system (Radio sets the channel filter). */
+    /** Called on the poll's thread when [found] names another mode or system, or FM starts or ends (Radio sets the channel filter). */
     var onFound: ((VoiceFound?) -> Unit)? = null
     private val lastHeader = mutableMapOf<Int, VoiceCall>()
     private val _capacityPlus = MutableStateFlow<CapacityPlus?>(null)
@@ -334,7 +343,7 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         if (f != before) {
             _found.value = f
             // the activity of Direct Mode changes with every poll: only another mode or system counts
-            if (f.mode != before?.mode || f.system != before?.system) onFound?.invoke(f)
+            if (f.mode != before?.mode || f.system != before?.system || f.fm != before?.fm) onFound?.invoke(f)
         }
     }
 

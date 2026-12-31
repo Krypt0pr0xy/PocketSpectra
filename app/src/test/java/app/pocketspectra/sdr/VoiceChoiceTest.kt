@@ -13,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The choice in Digitale Sprache (D-13, D-14): Auto and the standards, what the engine is told,
+ * The choice in Digitale Sprache (D-13, D-14, D-15): Auto and the standards, what the engine is told,
  * stored names (also the former NXDN48/NXDN96 and Auto Recorder steps), what the engine found,
  * the line for a mode whose speech is not played, and the call list when the mode changes.
  */
@@ -21,8 +21,10 @@ class VoiceChoiceTest {
     @Test fun choicesAndTheirMasks() {
         assertEquals(listOf("Auto", "DMR", "dPMR", "NXDN", "D-STAR", "YSF", "M17"), VoiceChoice.entries.map { it.label })
         assertEquals(VoiceMode.entries, VoiceChoice.AUTO.modes)
-        // every mode, plus the recognition of TETRA, Tetrapol and P25
-        assertEquals(0x7F or VoiceChoice.NETWORKS, VoiceChoice.AUTO.mask)
+        // every mode, plus the recognition of TETRA, Tetrapol and P25, plus analogue FM (D-15: Auto only)
+        assertEquals(0x7F or VoiceChoice.NETWORKS or VoiceChoice.FM, VoiceChoice.AUTO.mask)
+        assertEquals(1 shl 8, VoiceChoice.FM)
+        assertEquals(0, VoiceChoice.NXDN.mask and VoiceChoice.FM)
         assertEquals(1 shl VoiceMode.NXDN48.ordinal or (1 shl VoiceMode.NXDN96.ordinal), VoiceChoice.NXDN.mask)
         for (c in VoiceChoice.entries.filter { it != VoiceChoice.AUTO && it != VoiceChoice.NXDN }) {
             assertFalse(c.detects)
@@ -64,6 +66,12 @@ class VoiceChoiceTest {
         assertEquals(VoiceFound(null, VoiceSystem.P25), VoiceFound.parse(floatArrayOf(0f, 4f, 0f, -1f)))
         assertEquals(VoiceFound(null, null), VoiceFound.parse(floatArrayOf(99f, 99f, 0f, -1f)))
         assertEquals(VoiceFound(null, null), VoiceFound.parse(null))
+        // D-15: analogue FM, only while neither a mode nor a system was found; the former 4 values: none
+        assertEquals(VoiceFound(null, null, fm = true), VoiceFound.parse(floatArrayOf(0f, 0f, 0f, -1f, 1f)))
+        assertEquals(VoiceFound(VoiceMode.DMR, null), VoiceFound.parse(floatArrayOf(1f, 0f, 0f, -1f, 1f)))
+        assertEquals(VoiceFound(null, VoiceSystem.P25), VoiceFound.parse(floatArrayOf(0f, 4f, 0f, -1f, 1f)))
+        assertEquals(VoiceFound(null, null), VoiceFound.parse(floatArrayOf(0f, 0f, 0f, -1f)))
+        assertEquals("FM (analog)", fmLabel())
         // TETRA: amateur radio in 430-440 MHz, a network elsewhere; DMO has no network display
         assertEquals("TETRA · Amateurfunk-Band", VoiceSystem.TETRA.title(438_112_500))
         assertEquals("TETRA-Netz", VoiceSystem.TETRA.title(392_512_500))
@@ -104,6 +112,10 @@ class VoiceChoiceTest {
         seen = null
         r.found(VoiceFound(VoiceMode.M17, null), now = 2100)
         assertNull("no change, no call", seen)
+        // FM starts and ends: told, the calls stay as they are
+        r.found(VoiceFound(null, null, fm = true), now = 2150)
+        assertEquals(true, seen?.fm)
+        seen = null
         r.found(VoiceFound(null, VoiceSystem.TETRA_DMO, 12f, 100), now = 2200)
         assertEquals(VoiceSystem.TETRA_DMO, seen?.system)
         seen = null

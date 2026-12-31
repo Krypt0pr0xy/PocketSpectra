@@ -217,7 +217,7 @@ class ControlsPresentTest {
         done()
     }
 
-    /** D-13: one drop-down for all voice modes, Auto first; what Auto found (D-STAR, which speaks); D-14: systems recognised only. */
+    /** D-13: one drop-down for all voice modes, Auto first; what Auto found (D-STAR, which speaks); D-14: systems recognised only; D-15: analogue FM. */
     @Test fun voiceChoiceAndRecognised() {
         start(Function.DIGIVOICE, Demod.NFM, 1)
         set(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.AUTO)
@@ -242,6 +242,13 @@ class ControlsPresentTest {
         see("D-14", "zuletzt vor 2 s")
         set(Radio.voice, "_found", app.pocketspectra.sdr.VoiceFound(null, app.pocketspectra.sdr.VoiceSystem.P25))
         see("D-14", "P25 erkannt")
+        // D-15: a channel with analogue FM only plays as FM, with the tone heard
+        see("D-15", "Ohne Digitalfunk spielt Auto den Kanal als analoges FM.")
+        set(Radio, "_toneHeard", app.pocketspectra.sdr.ToneHeard(8, 0))
+        set(Radio.voice, "_found", app.pocketspectra.sdr.VoiceFound(null, null, fm = true))
+        see("D-15", "Auto · FM (analog)")
+        see("D-15", "FM (analog) erkannt · CTCSS 88,5 Hz")
+        set(Radio, "_toneHeard", app.pocketspectra.sdr.ToneHeard())
         set(Radio.voice, "_found", null)
         set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
         set(Radio, "_voiceFreq", 438_000_000L)

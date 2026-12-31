@@ -1771,7 +1771,8 @@ object Radio : UsbConnector.Listener {
                             _cw.update { it.append(more, wpm) }
                         }
                         if (_function.value == Function.RADIO) applyCallSquelch()
-                        if (_function.value == Function.RADIO && _analog.value.demod == Demod.NFM) {
+                        // and Digitale Sprache while Auto plays analogue FM
+                        if ((_function.value == Function.RADIO && _analog.value.demod == Demod.NFM) || (_function.value == Function.DIGIVOICE && voice.found.value?.fm == true)) {
                             val h = Engine.toneHeard()
                             val heard = ToneHeard(h[0], h[1])
                             if (heard != _toneHeard.value) _toneHeard.value = heard
@@ -4805,8 +4806,13 @@ object Radio : UsbConnector.Listener {
 
     // ------------------------------------------------------------------ DMR / dPMR / NXDN / D-STAR / YSF / M17 (own decoders, mbelib, codec2)
 
-    /** Functions whose sound the user listens to: digital voice when the choice holds a mode whose speech is played (VoiceMode.speech; Auto may find one). */
-    fun playsAudio(f: Function) = f == Function.RADIO || f == Function.DAB || (f == Function.DIGIVOICE && _voiceChoice.value.modes.any { it.speech })
+    /**
+     * Functions whose sound the user listens to: digital voice when the choice holds a mode whose
+     * speech is played (VoiceMode.speech; Auto may find one) and always in Auto, which plays a channel
+     * with analogue FM only as FM.
+     */
+    fun playsAudio(f: Function) = f == Function.RADIO || f == Function.DAB ||
+        (f == Function.DIGIVOICE && (_voiceChoice.value == VoiceChoice.AUTO || _voiceChoice.value.modes.any { it.speech }))
 
     /** Plays something now: the listening functions, and the data functions with "listen" on (they keep receiving when another app takes the sound). */
     private fun wantsFocus(f: Function) = playsAudio(f) ||
@@ -4847,12 +4853,12 @@ object Radio : UsbConnector.Listener {
     /** What a detecting choice found right now (null for a single mode or while stopped). */
     val voiceFound: StateFlow<VoiceFound?> get() = voice.found
 
-    /** "Auto · DMR", "Auto", "NXDN96", "DMR": the choice and what it found. */
+    /** "Auto · DMR", "Auto · FM (analog)", "Auto", "NXDN96", "DMR": the choice and what it found. */
     fun voiceTitle(): String {
         val c = _voiceChoice.value
         val f = voice.found.value
         if (!c.detects) return _voiceMode.value.label
-        val what = f?.mode?.label ?: f?.system?.title(_voiceFreq.value)
+        val what = f?.mode?.label ?: f?.system?.title(_voiceFreq.value) ?: if (f?.fm == true) fmLabel() else null
         return if (c == VoiceChoice.AUTO) listOfNotNull(c.label, what).joinToString(" · ") else what ?: c.label
     }
 
