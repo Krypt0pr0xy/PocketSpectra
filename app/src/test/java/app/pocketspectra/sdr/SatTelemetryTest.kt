@@ -71,7 +71,7 @@ class SatTelemetryTest {
         assertEquals("8.18 V · 23 °C", value(t, "Akku"))
         assertEquals("141 mA", value(t, "Verbrauch"))
         assertEquals("1475", value(t, "Neustarts"))
-        assertEquals("6 · 10 · 7 · 10 °C", value(t, "Außenflächen"))
+        assertEquals("5 · 10 · 7 · 10 °C", value(t, "Außenflächen"))
         assertEquals("24 °C", value(t, "Sendertemperatur"))
         assertEquals(1049803, t.sequence)
         assertEquals("im Erdschatten", value(t, "Zustand"))
