@@ -3278,6 +3278,42 @@ es Stick USB
 fr Clé USB
 pt Stick USB
 zh USB 接收棒
+@ Das ist keine Programm-Datei des Auto-Recorders, oder ein Komma oder eine Klammer stimmt nicht.
+en This is not an auto recorder program file, or a comma or bracket is wrong.
+es No es un archivo de programas de la grabadora automática, o hay una coma o un paréntesis incorrecto.
+fr Ce n’est pas un fichier de programmes de l’enregistreur automatique, ou une virgule ou une parenthèse est incorrecte.
+pt Este não é um arquivo de programas do gravador automático, ou há uma vírgula ou um parêntese errado.
+zh 这不是自动录制的程序文件，或者有逗号或括号错误。
+@ Programm {0}: {1}
+en Program {0}: {1}
+es Programa {0}: {1}
+fr Programme {0} : {1}
+pt Programa {0}: {1}
+zh 程序 {0}：{1}
+@ Schritt {0}: {1}
+en Step {0}: {1}
+es Paso {0}: {1}
+fr Étape {0} : {1}
+pt Etapa {0}: {1}
+zh 步骤 {0}：{1}
+@ „{0}“ gibt es nicht
+en “{0}” does not exist
+es «{0}» no existe
+fr « {0} » n’existe pas
+pt “{0}” não existe
+zh “{0}”不存在
+@ „{0}“ fehlt
+en “{0}” is missing
+es Falta «{0}»
+fr « {0} » manque
+pt Falta “{0}”
+zh 缺少“{0}”
+@ „{0}“ stimmt nicht: {1}
+en “{0}” is not right: {1}
+es «{0}» no es correcto: {1}
+fr « {0} » est incorrect : {1}
+pt “{0}” não está correto: {1}
+zh “{0}”不正确：{1}
 @ TETRA · Amateurfunk-Band
 en TETRA · amateur radio band
 es TETRA · banda de radioaficionados
@@ -5082,6 +5118,60 @@ es ¿Eliminar programa?
 fr Supprimer le programme ?
 pt Excluir programa?
 zh 删除程序？
+@ Datei konnte nicht gelesen werden
+en File could not be read
+es No se pudo leer el archivo
+fr Impossible de lire le fichier
+pt Não foi possível ler o arquivo
+zh 无法读取文件
+@ Datei konnte nicht geschrieben werden
+en Could not write the file
+es No se pudo escribir el archivo
+fr Impossible d’écrire le fichier
+pt Não foi possível gravar o arquivo
+zh 无法写入文件
+@ Import
+en Import
+es Importar
+fr Importer
+pt Importar
+zh 导入
+@ Export
+en Export
+es Exportar
+fr Exporter
+pt Exportar
+zh 导出
+@ Export schreibt die Programme in eine Textdatei: was, auf welcher Frequenz, wie lange und wann. Du kannst sie bearbeiten und wieder importieren. Ohne eigene Programme stehen Beispiele darin.
+en Export writes the programs to a text file: what, on which frequency, for how long and when. You can edit it and import it again. Without programs of your own it holds examples.
+es Exportar escribe los programas en un archivo de texto: qué, en qué frecuencia, cuánto tiempo y cuándo. Puedes editarlo y volver a importarlo. Sin programas propios contiene ejemplos.
+fr L’exportation écrit les programmes dans un fichier texte : quoi, sur quelle fréquence, combien de temps et quand. Tu peux le modifier et le réimporter. Sans programmes à toi, il contient des exemples.
+pt Exportar grava os programas em um arquivo de texto: o quê, em qual frequência, por quanto tempo e quando. Você pode editá-lo e importá-lo de novo. Sem programas próprios, ele contém exemplos.
+zh 导出会把程序写入文本文件：录什么、在哪个频率、多长时间以及何时。你可以编辑后再导入。没有自己的程序时，文件中是示例。
+@ Programme aus der Datei
+en Programs from the file
+es Programas del archivo
+fr Programmes du fichier
+pt Programas do arquivo
+zh 文件中的程序
+@ startet von selbst
+en starts by itself
+es se inicia solo
+fr démarre tout seul
+pt inicia sozinho
+zh 自动启动
+@ ersetzt das Programm mit diesem Namen
+en replaces the program with this name
+es sustituye al programa con este nombre
+fr remplace le programme portant ce nom
+pt substitui o programa com este nome
+zh 替换同名程序
+@ Übernehmen
+en Apply
+es Aplicar
+fr Appliquer
+pt Aplicar
+zh 应用
 @ Öffnen
 en Open
 es Abrir
@@ -5256,12 +5346,6 @@ es En un programa «Paso de satélite» el paso dura todo el paso del satélite.
 fr Dans un programme « Passage de satellite », l’étape dure tout le passage.
 pt Num programa “Passagem de satélite” a etapa dura a passagem inteira.
 zh 在“卫星过境”程序中，该步骤持续整个过境。
-@ Übernehmen
-en Apply
-es Aplicar
-fr Appliquer
-pt Aplicar
-zh 应用
 @ Ebenen
 en Layers
 es Capas
@@ -8102,12 +8186,6 @@ es {0} importados
 fr {0} importés
 pt {0} importados
 zh 已导入 {0}
-@ Datei konnte nicht gelesen werden
-en File could not be read
-es No se pudo leer el archivo
-fr Impossible de lire le fichier
-pt Não foi possível ler o arquivo
-zh 无法读取文件
 @ Speicherkanäle
 en Memory channels
 es Canales de memoria
@@ -8132,18 +8210,6 @@ es ☑ = incluido en el escaneo de memorias
 fr ☑ = inclus dans le balayage des mémoires
 pt ☑ = incluído na varredura de memórias
 zh ☑ = 参与存储信道扫描
-@ Import
-en Import
-es Importar
-fr Importer
-pt Importar
-zh 导入
-@ Export
-en Export
-es Exportar
-fr Exporter
-pt Exportar
-zh 导出
 @ Kanal speichern
 en Save channel
 es Guardar canal
@@ -11281,6 +11347,12 @@ es Las líneas automáticas quedan en el canal recibido. Para volver a oír una 
 fr Les raies trouvées automatiquement restent dans le canal reçu. Pour réentendre une raie marquée : ✕.
 pt Linhas automáticas ficam no canal recebido. Para ouvir de novo uma marcada: ✕.
 zh 自动发现的干扰线在接收信道中保留。要重新听到已标记的线：✕。
+@ Teilbild
+en Partial picture
+es Imagen parcial
+fr Image partielle
+pt Imagem parcial
+zh 部分图像
 @ Slow-Scan-TV (Robot, Martin, Scottie, PD, Wraase), Modus automatisch. ISS zu Anlässen auf 145,800 MHz.
 en Slow-scan TV (Robot, Martin, Scottie, PD, Wraase), mode detected. ISS on special occasions on 145.800 MHz.
 es TV de barrido lento (Robot, Martin, Scottie, PD, Wraase), modo automático. La ISS en ocasiones en 145,800 MHz.
