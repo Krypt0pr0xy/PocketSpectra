@@ -1916,7 +1916,12 @@ es Radiosonda
 fr Radiosonde
 pt Radiossonda
 zh 探空仪
-@ DMR/dPMR
+@ Digitale Sprache
+en Digital voice
+es Voz digital
+fr Voix numérique
+pt Voz digital
+zh 数字语音
 @ Rohsignal
 en Raw signal
 es Señal en bruto
@@ -2883,7 +2888,6 @@ es Sondas
 fr Sondes
 pt Sondas
 zh 探空仪
-@ DMR / dPMR / M17
 @ Der Überflug hat schon begonnen: „Jetzt empfangen“ startet ihn.
 en The pass has already begun: “Receive now” starts it.
 es El paso ya ha comenzado: «Recibir ahora» lo inicia.
@@ -3172,6 +3176,24 @@ es Stick USB
 fr Clé USB
 pt Stick USB
 zh USB 接收棒
+@ TETRA · Amateurfunk-Band
+en TETRA · amateur radio band
+es TETRA · banda de radioaficionados
+fr TETRA · bande radioamateur
+pt TETRA · banda de radioamador
+zh TETRA · 业余无线电频段
+@ TETRA-Netz
+en TETRA network
+es Red TETRA
+fr Réseau TETRA
+pt Rede TETRA
+zh TETRA 网络
+@ FM (analog)
+en FM (analogue)
+es FM (analógica)
+fr FM (analogique)
+pt FM (analógico)
+zh FM（模拟）
 @ FIFO-Fehler: {0}
 en FIFO error: {0}
 es Error de FIFO: {0}
@@ -3817,6 +3839,18 @@ es Una pasada sin hallazgos dura aprox. {0} s, como máximo {1} s: rango menor.
 fr Un passage sans trouvaille dure env. {0} s, au plus {1} s : plage plus petite.
 pt Uma passada sem achados dura aprox. {0} s, no máximo {1} s: faixa menor.
 zh 无发现时一轮约需 {0} 秒，最多 {1} 秒：请缩小范围。
+@ Frei · {0} Stick-Fenster · Durchlauf ohne Funde ca. {1} s||Einzahl
+en Free · {0} stick window · pass without finds approx. {1} s
+es Libre · {0} ventana del stick · pasada sin hallazgos aprox. {1} s
+fr Libre · {0} fenêtre de la clé · passage sans trouvaille env. {1} s
+pt Livre · {0} janela do stick · passada sem achados aprox. {1} s
+zh 自由 · {0} 个接收器窗口 · 无发现时一轮约 {1} 秒
+@ Frei · {0} Stick-Fenster · Durchlauf ohne Funde ca. {1} s
+en Free · {0} stick windows · pass without finds approx. {1} s
+es Libre · {0} ventanas del stick · pasada sin hallazgos aprox. {1} s
+fr Libre · {0} fenêtres de la clé · passage sans trouvaille env. {1} s
+pt Livre · {0} janelas do stick · passada sem achados aprox. {1} s
+zh 自由 · {0} 个接收器窗口 · 无发现时一轮约 {1} 秒
 @ {0} · {1} Stick-Fenster · Durchlauf ohne Funde ca. {2} s||Einzahl
 en {0} · {1} stick window · pass without finds approx. {2} s
 es {0} · {1} ventana del stick · pasada sin hallazgos aprox. {2} s
@@ -5655,6 +5689,18 @@ es %s · Doppler %+.1f kHz corregido
 fr %s · Doppler %+.1f kHz suivi
 pt %s · Doppler %+.1f kHz corrigido
 zh %s · 已跟踪多普勒 %+.1f kHz
+@ Auto erkennt bei jeder Sendung DMR, dPMR, NXDN, D-STAR, YSF und M17; TETRA, Tetrapol und P25 nur als Netzart. Oder eine Betriebsart fest wählen.
+en Auto detects DMR, dPMR, NXDN, D-STAR, YSF and M17 in every transmission; TETRA, Tetrapol and P25 only as the kind of network. Or pick one mode.
+es Auto detecta DMR, dPMR, NXDN, D-STAR, YSF y M17 en cada transmisión; TETRA, Tetrapol y P25 solo como tipo de red. O elige un modo fijo.
+fr Auto détecte DMR, dPMR, NXDN, D-STAR, YSF et M17 à chaque émission ; TETRA, Tetrapol et P25 seulement comme type de réseau. Ou choisissez un mode fixe.
+pt O Auto deteta DMR, dPMR, NXDN, D-STAR, YSF e M17 em cada transmissão; TETRA, Tetrapol e P25 só como tipo de rede. Ou escolha um modo fixo.
+zh 自动模式在每次发射中识别 DMR、dPMR、NXDN、D-STAR、YSF 和 M17；TETRA、Tetrapol 和 P25 只识别网络类型。也可固定选择一种模式。
+@ Ohne Digitalfunk spielt Auto den Kanal als analoges FM.
+en Without digital radio, Auto plays the channel as analogue FM.
+es Sin radio digital, Auto reproduce el canal como FM analógica.
+fr Sans radio numérique, Auto diffuse le canal en FM analogique.
+pt Sem rádio digital, o Auto reproduz o canal como FM analógico.
+zh 没有数字通信时，自动模式按模拟 FM 播放该频道。
 @ Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,0–446,2 MHz). Verschlüsseltes bleibt stumm.
 en Digital voice: DMR repeaters (mostly 438–439 MHz) and dPMR446 (446.0–446.2 MHz). Encrypted calls stay muted.
 es Voz digital: repetidores DMR (sobre todo 438–439 MHz) y dPMR446 (446,0–446,2 MHz). Lo cifrado queda en silencio.
@@ -5667,12 +5713,12 @@ es NXDN48 (6,25 kHz) y NXDN96 (12,5 kHz): quién habla con quién, RAN y voz.
 fr NXDN48 (6,25 kHz) et NXDN96 (12,5 kHz) : qui parle à qui, RAN et voix.
 pt NXDN48 (6,25 kHz) e NXDN96 (12,5 kHz): quem fala com quem, RAN e voz.
 zh NXDN48（6.25 kHz）和 NXDN96（12.5 kHz）：谁与谁通话、RAN 和语音。
-@ D-STAR und YSF: zeigt, wer sendet (ohne Sprache).
-en D-STAR and YSF: shows who is transmitting (no voice).
-es D-STAR y YSF: muestra quién transmite (sin voz).
-fr D-STAR et YSF : affiche qui émet (sans voix).
-pt D-STAR e YSF: mostra quem transmite (sem voz).
-zh D-STAR 和 YSF：显示谁在发射（无语音）。
+@ D-STAR und YSF: Rufzeichen, Relais und Sprache.
+en D-STAR and YSF: callsign, repeater and voice.
+es D-STAR y YSF: indicativo, repetidor y voz.
+fr D-STAR et YSF : indicatif, relais et voix.
+pt D-STAR e YSF: indicativo, repetidora e voz.
+zh D-STAR 和 YSF：呼号、中继和语音。
 @ M17: Rufzeichen, Text, Position und Sprache.
 en M17: callsign, text, position and voice.
 es M17: indicativo, texto, posición y voz.
@@ -5685,6 +5731,18 @@ es Llamada en curso
 fr Appel en cours
 pt Chamada em andamento
 zh 通话中
+@ {0} erkannt
+en {0} recognised
+es {0} reconocido
+fr {0} reconnu
+pt {0} reconhecido
+zh 已识别 {0}
+@ Sucht die Betriebsart …
+en Looking for the mode …
+es Buscando el modo …
+fr Recherche du mode …
+pt A procurar o modo …
+zh 正在识别模式……
 @ Warte auf Gespräch …
 en Waiting for a call …
 es Esperando una llamada …
@@ -5697,6 +5755,12 @@ es Filtro
 fr Filtre
 pt Filtro
 zh 滤波器
+@ Auto: 12,5 kHz beim Suchen (dPMR, NXDN48 und D-STAR mit eigenem 8-kHz-Filter daneben), dann das Filter der gefundenen Betriebsart.
+en Auto: 12.5 kHz while searching (dPMR, NXDN48 and D-STAR with their own 8 kHz filter beside it), then the filter of the mode found.
+es Auto: 12,5 kHz al buscar (dPMR, NXDN48 y D-STAR con su propio filtro de 8 kHz al lado), luego el filtro del modo encontrado.
+fr Auto : 12,5 kHz pendant la recherche (dPMR, NXDN48 et D-STAR avec leur propre filtre de 8 kHz à côté), puis le filtre du mode trouvé.
+pt Auto: 12,5 kHz ao procurar (dPMR, NXDN48 e D-STAR com o seu próprio filtro de 8 kHz ao lado), depois o filtro do modo encontrado.
+zh 自动：搜索时 12.5 kHz（dPMR、NXDN48 和 D-STAR 另有各自的 8 kHz 滤波器），之后使用所找到模式的滤波器。
 @ Auto: {0} kHz, am besten für {1}. Schmaler gegen starke Nachbarn, breiter bei Versatz.
 en Auto: {0} kHz, best for {1}. Narrower against strong neighbours, wider for an offset station.
 es Auto: {0} kHz, ideal para {1}. Más estrecho contra vecinos fuertes, más ancho si hay desvío.
@@ -5715,12 +5779,6 @@ es Canal PMR446
 fr Canal PMR446
 pt Canal PMR446
 zh PMR446 信道
-@ {0}: Rufzeichen, Relais, Text, Position. Keine Sprache, Ton stumm.
-en {0}: callsign, repeater, text, position. No voice, audio muted.
-es {0}: indicativo, repetidor, texto, posición. Sin voz, audio en silencio.
-fr {0} : indicatif, relais, texte, position. Pas de voix, son coupé.
-pt {0}: indicativo, repetidora, texto, posição. Sem voz, áudio mudo.
-zh {0}：呼号、中继、文本、位置。不解码语音，静音。
 @ Kanalsuche: Stick empfängt 1,92 MHz auf einmal
 en Channel scan: the stick receives 1.92 MHz at once
 es Búsqueda de canales: el stick recibe 1,92 MHz a la vez
@@ -5781,6 +5839,84 @@ es Toca la frecuencia arriba, elige el modo e inicia la recepción.
 fr Touchez la fréquence en haut, choisissez le mode et démarrez la réception.
 pt Toque na frequência acima, escolha o modo e inicie a recepção.
 zh 点按上方频率，选择模式后开始接收。
+@ Betriebsart: {0}
+en Mode: {0}
+es Modo: {0}
+fr Mode : {0}
+pt Modo: {0}
+zh 模式：{0}
+@ erkennt die Betriebsart jeder Sendung
+en detects the mode of every transmission
+es detecta el modo de cada transmisión
+fr détecte le mode de chaque émission
+pt deteta o modo de cada transmissão
+zh 识别每次发射的模式
+@ NXDN48 und NXDN96, Rate erkannt
+en NXDN48 and NXDN96, rate detected
+es NXDN48 y NXDN96, velocidad detectada
+fr NXDN48 et NXDN96, débit détecté
+pt NXDN48 e NXDN96, taxa detetada
+zh NXDN48 和 NXDN96，自动识别速率
+@ Sprache bei {0} wird noch nicht wiedergegeben.
+en Speech in {0} is not played yet.
+es La voz de {0} todavía no se reproduce.
+fr La voix en {0} n’est pas encore restituée.
+pt A voz em {0} ainda não é reproduzida.
+zh {0} 的语音暂不播放。
+@ Pegel {0} dB
+en Level {0} dB
+es Nivel {0} dB
+fr Niveau {0} dB
+pt Nível {0} dB
+zh 电平 {0} dB
+@ SNR {0} dB
+en SNR {0} dB
+es SNR {0} dB
+fr SNR {0} dB
+pt SNR {0} dB
+zh 信噪比 {0} dB
+@ {0} Bursts/s
+en {0} bursts/s
+es {0} ráfagas/s
+fr {0} salves/s
+pt {0} rajadas/s
+zh {0} 突发/秒
+@ zuletzt vor {0} s
+en last {0} s ago
+es último hace {0} s
+fr dernier il y a {0} s
+pt último há {0} s
+zh 最近一次在 {0} 秒前
+@ Direktmodus von Funkgerät zu Funkgerät: nur erkannt, nichts dekodiert.
+en Direct mode from radio to radio: recognised only, nothing decoded.
+es Modo directo de radio a radio: solo reconocido, nada decodificado.
+fr Mode direct de poste à poste : seulement reconnu, rien de décodé.
+pt Modo direto de rádio para rádio: só reconhecido, nada descodificado.
+zh 电台之间的直通模式：仅识别，不解码任何内容。
+@ Nur die Netzart wird erkannt, keine Sprache und kein Verkehr.
+en Only the kind of network is recognised, no speech and no traffic.
+es Solo se reconoce el tipo de red, sin voz ni tráfico.
+fr Seul le type de réseau est reconnu, ni voix ni trafic.
+pt Só se reconhece o tipo de rede, sem voz nem tráfego.
+zh 只识别网络类型，不涉及语音和业务数据。
+@ Netzanzeige öffnen
+en Open network display
+es Abrir vista de red
+fr Ouvrir l’affichage du réseau
+pt Abrir vista da rede
+zh 打开网络显示
+@ Kanalsuche
+en Channel scan
+es Búsqueda de canales
+fr Recherche de canaux
+pt Busca de canais
+zh 信道搜索
+@ Auto hört auf dem eingestellten Kanal. Für die Kanalsuche oben eine Betriebsart wählen.
+en Auto listens on the channel set. For the channel search, pick a mode above.
+es Auto escucha en el canal ajustado. Para la búsqueda de canales, elige un modo arriba.
+fr Auto écoute sur le canal réglé. Pour la recherche de canaux, choisissez un mode ci-dessus.
+pt O Auto escuta no canal definido. Para a pesquisa de canais, escolha um modo acima.
+zh 自动模式只在当前频道收听。要搜索频道，请在上方选择一种模式。
 @ Rauschsperre (Squelch)
 en Squelch
 es Silenciador (squelch)
@@ -5805,12 +5941,6 @@ es Silencia el sonido de señales débiles y distorsionadas. La búsqueda de can
 fr Coupe le son des signaux faibles et déformés. La recherche de canaux a sa propre détection.
 pt Silencia o som de sinais fracos e distorcidos. A busca de canais tem sua própria detecção.
 zh 在信号弱、语音失真时关闭声音。信道搜索有自己的检测方式。
-@ Kanalsuche
-en Channel scan
-es Búsqueda de canales
-fr Recherche de canaux
-pt Busca de canais
-zh 信道搜索
 @ Sucht {0}-Kanäle, hält bei Gesprächen, 2 s nach Ende weiter.
 en Searches for {0} channels, stops on calls, continues 2 s after the end.
 es Busca canales {0}, se detiene en llamadas y sigue 2 s después.
@@ -5859,6 +5989,18 @@ es Separación
 fr Espacement
 pt Espaçamento
 zh 间隔
+@ Frei||Raster
+en Free
+es Libre
+fr Libre
+pt Livre
+zh 自由
+@ Frei: findet Signale überall im Bereich, auch neben jedem Raster, und prüft jedes an seiner gemessenen Mitte. Belegter Kanal: kurze Prüfung, ein Gespräch so lange es dauert.
+en Free: finds signals anywhere in the range, also beside any grid, and checks each at its measured centre. Busy channel: short check, a call as long as it lasts.
+es Libre: encuentra señales en cualquier punto del rango, también fuera de toda rejilla, y comprueba cada una en su centro medido. Canal ocupado: comprobación breve, una conversación lo que dure.
+fr Libre : trouve les signaux partout dans la plage, même à côté de toute grille, et vérifie chacun à son centre mesuré. Canal occupé : brève vérification, une conversation le temps qu’elle dure.
+pt Livre: encontra sinais em qualquer ponto da faixa, também fora de qualquer grade, e verifica cada um no seu centro medido. Canal ocupado: verificação breve, uma conversa o tempo que durar.
+zh 自由：在范围内任意位置查找信号，也包括任何栅格之外的信号，并在测得的中心逐一检查。占用信道：短暂检查，通话则持续多久就占多久。
 @ Belegter Kanal: kurze Prüfung, ein Gespräch so lange es dauert. Der Anfang legt das Raster fest: auf den ersten Kanal setzen.
 en Busy channel: short check, a call as long as it lasts. The start sets the grid: put it on the first channel.
 es Canal ocupado: comprobación breve, una conversación lo que dure. El inicio fija la rejilla: ponerlo en el primer canal.
@@ -6382,6 +6524,18 @@ es Todo el espectro. Toca para enfocar la señal y filtrar en el sintonizador.
 fr Tout le spectre. Touchez pour faire le focus sur le signal et filtrer dans le tuner.
 pt Todo o espectro. Toque para focar o sinal e filtrar no sintonizador.
 zh 整个频谱。点按聚焦到信号并在调谐器中滤波。
+@ Sprechfunk digital
+en Digital voice radio
+es Radio de voz digital
+fr Radio vocale numérique
+pt Rádio de voz digital
+zh 数字语音通信
+@ Sprache und Netze
+en Voice and networks
+es Voz y redes
+fr Voix et réseaux
+pt Voz e redes
+zh 语音和网络
 @ bis 3 MHz
 en up to 3 MHz
 es hasta 3 MHz
@@ -6424,6 +6578,18 @@ es Mostrar todo por frecuencia
 fr Tout afficher par fréquence
 pt Mostrar tudo por frequência
 zh 按频率显示全部
+@ Frequenz kopieren
+en Copy frequency
+es Copiar frecuencia
+fr Copier la fréquence
+pt Copiar frequência
+zh 复制频率
+@ {0} kopiert
+en {0} copied
+es {0} copiada
+fr {0} copiée
+pt {0} copiada
+zh 已复制 {0}
 @ Frequenz eingeben
 en Enter frequency
 es Introducir frecuencia
@@ -6442,6 +6608,18 @@ es {0} más abajo
 fr {0} plus bas
 pt {0} abaixo
 zh 调低 {0}
+@ Keine Frequenz in der Zwischenablage
+en No frequency on the clipboard
+es No hay ninguna frecuencia en el portapapeles
+fr Aucune fréquence dans le presse-papiers
+pt Nenhuma frequência na área de transferência
+zh 剪贴板中没有频率
+@ Frequenz einfügen
+en Paste frequency
+es Pegar frecuencia
+fr Coller la fréquence
+pt Colar frequência
+zh 粘贴频率
 @ Bereich: {0} – {1} MHz
 en Range: {0} – {1} MHz
 es Rango: {0} – {1} MHz
@@ -8368,12 +8546,12 @@ es FM con RDS, banda aérea, radioaficionados, onda corta, memorias, escáner, C
 fr FM avec RDS, bande aviation, radioamateur, ondes courtes, mémoires, scanner, CTCSS/DCS
 pt FM com RDS, banda aérea, radioamador, ondas curtas, memórias, scanner, CTCSS/DCS
 zh 带 RDS 的调频广播、航空频段、业余无线电、短波、存储、扫描、CTCSS/DCS
-@ Funksensoren (433/868 MHz), DMR, dPMR und M17, D-STAR und YSF ohne Sprache, Pager, SSTV-Bilder, Wetterfax, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25
-en Radio sensors (433/868 MHz), DMR, dPMR and M17, D-STAR and YSF without voice, pagers, SSTV images, weather fax, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), weather satellites, ships (AIS), ACARS, APRS, weather balloons, VDL2, FT8, DCF77 and the network displays for TETRA, Tetrapol and P25
-es Sensores de radio (433/868 MHz), DMR, dPMR y M17, D-STAR y YSF sin voz, buscapersonas, imágenes SSTV, radiofax meteorológico, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), satélites meteorológicos, barcos (AIS), ACARS, APRS, globos meteorológicos, VDL2, FT8, DCF77 y las indicaciones de red de TETRA, Tetrapol y P25
-fr Capteurs radio (433/868 MHz), DMR, dPMR et M17, D-STAR et YSF sans la voix, pagers, images SSTV, fax météo, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), satellites météo, navires (AIS), ACARS, APRS, ballons-sondes, VDL2, FT8, DCF77 et les affichages réseau TETRA, Tetrapol et P25
-pt Sensores de rádio (433/868 MHz), DMR, dPMR e M17, D-STAR e YSF sem voz, pagers, imagens SSTV, fax meteorológico, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), satélites meteorológicos, navios (AIS), ACARS, APRS, balões meteorológicos, VDL2, FT8, DCF77 e as exibições de rede TETRA, Tetrapol e P25
-zh 无线传感器（433/868 MHz）、DMR、dPMR 和 M17、D-STAR 和 YSF（无语音）、寻呼、SSTV 图像、气象传真、RTTY、PSK31、NAVTEX、LoRa（Meshtastic、MeshCore）、气象卫星、船舶（AIS）、ACARS、APRS、气象气球、VDL2、FT8、DCF77，以及 TETRA、Tetrapol、P25 网络显示
+@ Funksensoren (433/868 MHz), DMR, dPMR, M17, D-STAR und YSF, Pager, SSTV-Bilder, Wetterfax, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25
+en Radio sensors (433/868 MHz), DMR, dPMR, M17, D-STAR and YSF, pagers, SSTV images, weather fax, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), weather satellites, ships (AIS), ACARS, APRS, weather balloons, VDL2, FT8, DCF77 and the network displays for TETRA, Tetrapol and P25
+es Sensores de radio (433/868 MHz), DMR, dPMR, M17, D-STAR y YSF, buscapersonas, imágenes SSTV, radiofax meteorológico, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), satélites meteorológicos, barcos (AIS), ACARS, APRS, globos meteorológicos, VDL2, FT8, DCF77 y las indicaciones de red de TETRA, Tetrapol y P25
+fr Capteurs radio (433/868 MHz), DMR, dPMR, M17, D-STAR et YSF, pagers, images SSTV, fax météo, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), satellites météo, navires (AIS), ACARS, APRS, ballons-sondes, VDL2, FT8, DCF77 et les affichages réseau TETRA, Tetrapol et P25
+pt Sensores de rádio (433/868 MHz), DMR, dPMR, M17, D-STAR e YSF, pagers, imagens SSTV, fax meteorológico, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), satélites meteorológicos, navios (AIS), ACARS, APRS, balões meteorológicos, VDL2, FT8, DCF77 e as exibições de rede TETRA, Tetrapol e P25
+zh 无线传感器（433/868 MHz）、DMR、dPMR、M17、D-STAR 和 YSF、寻呼、SSTV 图像、气象传真、RTTY、PSK31、NAVTEX、LoRa（Meshtastic、MeshCore）、气象卫星、船舶（AIS）、ACARS、APRS、气象气球、VDL2、FT8、DCF77，以及 TETRA、Tetrapol、P25 网络显示
 @ Digitalradio mit Senderliste, Favoriten und Slideshow
 en Digital radio with station list, favourites and slideshow
 es Radio digital con lista de emisoras, favoritos y diapositivas

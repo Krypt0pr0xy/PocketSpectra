@@ -64,7 +64,7 @@ fun Hdlc4800Screen() {
             )
         }
         item {
-            FrequencyField(formatFreq(freq)) { keypad = true }
+            FrequencyField(formatFreq(freq), freq) { keypad = true }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 OutlinedButton(onClick = { Radio.setHdlc4800Freq(freq - 12_500) }, modifier = Modifier.weight(1f)) { Text("−12,5 kHz") }
                 OutlinedButton(onClick = { Radio.setHdlc4800Freq(freq + 12_500) }, modifier = Modifier.weight(1f)) { Text("+12,5 kHz") }

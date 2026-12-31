@@ -37,7 +37,7 @@ import org.json.JSONObject
  * One step of a recording program: a function (analog radio or a decoder) on a frequency for a
  * time. [sat] (a catalogue number) makes it a satellite reception; in a program that starts at a
  * pass of that satellite the step lasts until the satellite has set. [demod] is the modulation
- * of an analog or SSTV step, [mode] the kind of a digital voice step (a [VoiceMode] name) or
+ * of an analog or SSTV step, [mode] the kind of a digital voice step (a [VoiceChoice] name or a former [VoiceMode] name) or
  * FT8/FT4 (a [Ft8Mode] name); a step without one runs with what is set when it starts.
  */
 data class RecStep(
@@ -48,7 +48,10 @@ data class RecStep(
     val sat: Int? = null,
     val mode: String? = null,
 ) {
-    val voiceMode: VoiceMode? get() = if (fn == Function.DIGIVOICE) VoiceMode.entries.firstOrNull { it.name == mode } else null
+    /** The voice choice of a digital voice step: Auto, a standard, or a former mode name (NXDN48/NXDN96: NXDN). */
+    val voiceChoice: VoiceChoice? get() = if (fn == Function.DIGIVOICE) VoiceChoice.of(mode) else null
+    /** Its label: a former mode name keeps its own (NXDN96), else the choice's. */
+    val voiceLabel: String? get() = if (fn != Function.DIGIVOICE) null else VoiceMode.entries.firstOrNull { it.name == mode }?.label ?: voiceChoice?.label
     val ft8Mode: Ft8Mode? get() = if (fn == Function.FT8) Ft8Mode.entries.firstOrNull { it.name == mode } else null
 }
 
@@ -366,7 +369,7 @@ object AutoRecorder {
         Function.APRS -> "APRS"
         Function.SONDE -> tr("Sonden")
         Function.VDL2 -> "VDL2"
-        Function.DIGIVOICE -> tr("DMR / dPMR / M17")
+        Function.DIGIVOICE -> tr("Digitale Sprache")
         Function.FT8 -> "FT8"
         Function.TETRA -> "TETRA"
         Function.TETRAPOL -> "Tetrapol"
@@ -388,7 +391,7 @@ object AutoRecorder {
     }
 
     /** The function's name, or the kind the step is planned for (DMR, FT4 …). */
-    private fun fnLabel(s: RecStep): String = s.voiceMode?.label ?: s.ft8Mode?.label ?: label(s.fn)
+    private fun fnLabel(s: RecStep): String = s.voiceLabel ?: s.ft8Mode?.label ?: label(s.fn)
 
     private fun reportDir(): File = File(Radio.filesDir, "autorec").apply { mkdirs() }
 
@@ -681,7 +684,7 @@ object AutoRecorder {
             Function.P25 -> { f?.let { Radio.setP25Freq(it) }; Radio.startP25() }
             Function.MPT1327 -> { f?.let { Radio.setMpt1327Freq(it) }; Radio.startMpt1327() }
             Function.DIGIVOICE -> {
-                s.voiceMode?.let { if (it != Radio.voiceMode.value) Radio.setVoiceMode(it) }
+                if (s.voiceChoice != null) s.mode?.let { Radio.setVoiceSetting(it) }
                 f?.let { Radio.setVoiceFreq(it) }
                 Radio.startDigitalVoice()
             }

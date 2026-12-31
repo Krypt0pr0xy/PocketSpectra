@@ -133,7 +133,7 @@ fun TetraScreen() {
             )
         }
         item {
-            FrequencyField(formatFreq(freq)) { keypad = true }
+            FrequencyField(formatFreq(freq), freq) { keypad = true }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 OutlinedButton(onClick = { Radio.setTetraFreq(freq - 25_000) }, modifier = Modifier.weight(1f)) { Text("−25 kHz") }
                 OutlinedButton(onClick = { Radio.setTetraFreq(freq + 25_000) }, modifier = Modifier.weight(1f)) { Text("+25 kHz") }
@@ -231,7 +231,8 @@ fun TetraScreen() {
 /** One carrier of the spectrum search: frequency, level and what the decoder made of it; a tap tunes to it. */
 @Composable
 private fun FoundCarrierRow(c: FoundCarrier<TetraCell>, tuned: Boolean) {
-    Surface(
+    FrequencySurface(
+        c.freqHz,
         selected = tuned,  // announced, not only drawn
         onClick = { Radio.setTetraFreq(c.freqHz) },
         color = if (tuned) Selected else Surface1, border = selectedBorder(tuned), shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),
@@ -430,7 +431,7 @@ private fun SeenCellCard(c: TetraSeenCell, tuned: Long) {
                 color = TextDim, fontSize = Type.Caption,
             )
             if (c.dlHz > 0 && !c.mainSeen) {
-                CarrierRow(formatMhz(c.dlHz, 4), tr("Hauptträger, angekündigt, nicht empfangen"), Warn, c.dlHz == tuned) { Radio.setTetraFreq(c.dlHz) }
+                CarrierRow(c.dlHz, formatMhz(c.dlHz, 4), tr("Hauptträger, angekündigt, nicht empfangen"), Warn, c.dlHz == tuned) { Radio.setTetraFreq(c.dlHz) }
             }
             c.carriers.forEach { k ->
                 val role = if (c.dlHz <= 0) null else if (c.isMain(k)) tr("Hauptträger") else tr("Zweitträger")
@@ -440,15 +441,15 @@ private fun SeenCellCard(c: TetraSeenCell, tuned: Long) {
                     k.evm?.let { "EVM " + pct1(it) },
                     k.syncRate?.let { "SYNC " + pct(it) },
                 ).joinToString(" · ")
-                CarrierRow(formatMhz(k.tunedHz, 4), info, TextDim, k.tunedHz == tuned) { Radio.setTetraFreq(k.tunedHz) }
+                CarrierRow(k.tunedHz, formatMhz(k.tunedHz, 4), info, TextDim, k.tunedHz == tuned) { Radio.setTetraFreq(k.tunedHz) }
             }
         }
     }
 }
 
 @Composable
-private fun CarrierRow(freq: String, info: String, infoColor: Color, tuned: Boolean, onClick: () -> Unit) {
-    Surface(onClick = onClick, color = if (tuned) Selected else Surface2, shape = RoundedCornerShape(Corner.S), modifier = Modifier.fillMaxWidth()) {
+private fun CarrierRow(hz: Long, freq: String, info: String, infoColor: Color, tuned: Boolean, onClick: () -> Unit) {
+    FrequencySurface(hz, onClick = onClick, color = if (tuned) Selected else Surface2, shape = RoundedCornerShape(Corner.S), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(freq, fontSize = Type.Caption, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(end = 8.dp))
             Text(info, color = infoColor, fontSize = Type.Caption, modifier = Modifier.weight(1f))

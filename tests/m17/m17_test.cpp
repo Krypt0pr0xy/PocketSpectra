@@ -126,6 +126,7 @@ struct Result {
     size_t evBefore = 0, evAt = 0;   // events before the retune, events the retune itself made
     std::vector<int16_t> pcm;        // M17Voice output, 16 bit
     long syncs = 0, dmrSyncs = 0, dpmrSyncs = 0;
+    float dcHz = 0;                  // syncDc() in Hz: the carrier's offset at the last sync
     int dmrEvents = 0, dpmrEvents = 0;
     double seconds = 0;
 };
@@ -206,6 +207,7 @@ static Result run(const std::vector<int>& sym, const Opt& o) {
         r.dpmrEvents += (int)rx.dpmr.poll().size();
     }
     r.syncs = dec.syncs();
+    r.dcHz = dec.syncDc() * 10000.f;
     r.dmrSyncs = rx.dmr.syncs();
     r.dpmrSyncs = rx.dpmr.syncs();
     return r;
@@ -701,6 +703,7 @@ static void offsets() {
         o.foff = fo;
         Result r = run(s, o);
         CHECK(sameFrames(r, f) == 100 && lastInfo(r).src == "DL4OFF", "Ablage %+.0f Hz, Rauschen 0,2: %d von 100 Rahmen fehlerfrei", fo, sameFrames(r, f));
+        CHECK(std::fabs(r.dcHz - fo) <= 150, "Ablage %+.0f Hz: der Decoder misst %+.0f Hz (freie Kanalsuche)", fo, r.dcHz);
     }
     for (double ppm : {-500.0, -100.0, 100.0, 500.0}) {
         Opt o;

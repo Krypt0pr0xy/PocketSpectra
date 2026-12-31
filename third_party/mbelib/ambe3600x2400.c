@@ -213,29 +213,41 @@ mbe_decodeAmbe2400Parms (char *ambe_d, mbe_parms * cur_mp, mbe_parms * prev_mp)
     b2 |= ambe_d[17];      //v0 1   a guess based on data
     // the order of the last 3 bits may really be 17,44,45 not 44,45,17 as above
 
+#ifdef AMBE_DEBUG  // Pocket Spectra: not printed outside debugging (tone frames come with noise too)
     fprintf(stderr,"Tone volume: %d; ", b2);
+#endif
     if (b1 < 5)
     {
+#ifdef AMBE_DEBUG
       fprintf(stderr, "index: %d, was <5, invalid!\n", b1);
+#endif
       silence = 1;
     }
     else if ((b1 >= 5) && (b1 <= 122))
     {
+#ifdef AMBE_DEBUG
       fprintf(stderr, "index: %d, Single tone hz: %f\n", b1, (float)b1*31.25);
+#endif
     }
     else if ((b1 > 122) && (b1 < 128))
     {
+#ifdef AMBE_DEBUG
       fprintf(stderr, "index: %d, was >122 and <128, invalid!\n", b1);
+#endif
       silence = 1;
     }
     else if ((b1 >= 128) && (b1 <= 163))
     {
+#ifdef AMBE_DEBUG
       fprintf(stderr, "index: %d, Dual tone\n", b1);
+#endif
 	  // note: dual tone index is different on ambe(dstar) and ambe2+
     }
     else
     {
+#ifdef AMBE_DEBUG
       fprintf(stderr, "index: %d, was >163, invalid!\n", b1);
+#endif
       silence = 1;
     }
 
@@ -574,7 +586,8 @@ mbe_decodeAmbe2400Parms (char *ambe_d, mbe_parms * cur_mp, mbe_parms * prev_mp)
       fprintf (stderr,"delta%i: %f ", l, deltal[l]);
 #endif
       // eq 43
-      Sum43 = Sum43 + ((((float) 1 - deltal[l]) * prev_mp->log2Ml[intkl[l]]) + (deltal[l] * prev_mp->log2Ml[intkl[l] + 1]));
+      // Pocket Spectra: index 57 is past log2Ml[57] (its weight deltal is 0 there, or a rounding error), not read
+      Sum43 = Sum43 + ((((float) 1 - deltal[l]) * prev_mp->log2Ml[intkl[l]]) + (intkl[l] < 56 ? deltal[l] * prev_mp->log2Ml[intkl[l] + 1] : 0));
     }
   Sum43 = (((float) 0.65 / (float) cur_mp->L) * Sum43);
 #ifdef AMBE_DEBUG
@@ -596,7 +609,7 @@ mbe_decodeAmbe2400Parms (char *ambe_d, mbe_parms * cur_mp, mbe_parms * prev_mp)
   for (l = 1; l <= cur_mp->L; l++)
     {
       c1 = ((float) 0.65 * ((float) 1 - deltal[l]) * prev_mp->log2Ml[intkl[l]]);
-      c2 = ((float) 0.65 * deltal[l] * prev_mp->log2Ml[intkl[l] + 1]);
+      c2 = intkl[l] < 56 ? ((float) 0.65 * deltal[l] * prev_mp->log2Ml[intkl[l] + 1]) : 0;  // Pocket Spectra: see Sum43
       cur_mp->log2Ml[l] = Tl[l] + c1 + c2 - Sum43 + BigGamma;
       // inverse log to generate spectral amplitudes
       if (cur_mp->Vl[l] == 1)

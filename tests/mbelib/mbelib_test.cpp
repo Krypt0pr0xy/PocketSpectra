@@ -2,11 +2,15 @@
 // docs/THIRD_PARTY.md): two frames in a row with the lowest pitch (b0 = 119, L = 56 harmonics).
 // The spectral amplitudes of the frame before are interpolated at l * L(prev) / L(cur); for l = L
 // that is index 56 with weight 0 for the next one, index 57, which is past the end of log2Ml[57].
-// In the struct the next float is PHIl[0]: set to NaN here, the result must stay finite. Built
-// with AddressSanitizer and UndefinedBehaviorSanitizer by run_all.sh.
+// In the struct the next float is PHIl[0]: set to NaN here, the result must stay finite. The same
+// read happens when the factor L(prev) / L(cur) rounds l = L to just above 56 (weight not 0 but a
+// rounding error), and in the AMBE decoder of D-STAR and the IMBE decoder of System Fusion Voice FR:
+// random frames through every decoder the app uses (as noise on the air gives them). Built with
+// AddressSanitizer and UndefinedBehaviorSanitizer by run_all.sh, which stop at the first bad read.
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <random>
 extern "C" {
 #include "mbelib.h"
 }
@@ -30,6 +34,30 @@ int main() {
     bool ok = r == 0 && cur.L == 56 && finite;
     printf("   %s lowest pitch twice: L = %d, spectral amplitudes %s\n", ok ? "OK  " : "FAIL", cur.L, finite ? "finite" : "not finite (read past log2Ml)");
     fails += !ok;
+    // random frames: DMR/dPMR/NXDN and YSF V/D mode 1 (AMBE+2 frame), YSF V/D mode 2 (its 49 bits),
+    // D-STAR (AMBE 3600x2400), YSF Voice FR (IMBE 7200x4400)
+    std::mt19937 rng(1);
+    static const char* kinds[4] = {"AMBE+2 3600x2450", "AMBE+2 2450 (49 Bits)", "AMBE 3600x2400", "IMBE 7200x4400"};
+    for (int kind = 0; kind < 4; kind++) {
+        mbe_initMbeParms(&cur, &prev, &enh);
+        int notFinite = 0;
+        const int n = 20000;
+        for (int i = 0; i < n; i++) {
+            float pcm[160];
+            int errs = 0, errs2 = 0;
+            char es[64], ad[49], id[88], a[4][24], m[8][23];
+            for (auto& row : a) for (auto& b : row) b = (char)(rng() & 1);
+            for (auto& row : m) for (auto& b : row) b = (char)(rng() & 1);
+            for (auto& b : ad) b = (char)(rng() & 1);
+            if (kind == 0) mbe_processAmbe3600x2450Framef(pcm, &errs, &errs2, es, a, ad, &cur, &prev, &enh, 3);
+            else if (kind == 1) { errs2 = (int)(rng() % 28); mbe_processAmbe2450Dataf(pcm, &errs, &errs2, es, ad, &cur, &prev, &enh, 3); }
+            else if (kind == 2) mbe_processAmbe3600x2400Framef(pcm, &errs, &errs2, es, a, ad, &cur, &prev, &enh, 3);
+            else mbe_processImbe7200x4400Framef(pcm, &errs, &errs2, es, m, id, &cur, &prev, &enh, 3);
+            for (float v : pcm) if (!std::isfinite(v)) { notFinite++; break; }
+        }
+        printf("   %s %d Zufallsrahmen %s: %d nicht endlich\n", notFinite ? "FAIL" : "OK  ", n, kinds[kind], notFinite);
+        fails += notFinite != 0;
+    }
     printf(fails ? "MBELIB TEST FAILED (%d)\n" : "mbelib: all checks passed\n", fails);
     return fails ? 1 : 0;
 }
