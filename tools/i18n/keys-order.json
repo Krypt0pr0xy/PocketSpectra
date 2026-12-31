@@ -9356,90 +9356,6 @@
 "sdr/AutoRecorder.kt:382"
 ],
 [
-"Bild und Ton von analogem Fernsehen: Amateurfunk-Fernsehen (ATV) in FM und Fernsehsender in AM. Zeilenzahl, PAL oder NTSC, Polarität und Tonträger erkennt die App selbst.",
-"ui/TvScreen.kt:78"
-],
-[
-"Deemphase",
-"ui/TvScreen.kt:86"
-],
-[
-"FM braucht 16 MHz Bandbreite und damit einen HackRF One oder rad1o. Dieser Stick empfängt nur AM, ohne Farbe und Ton.",
-"ui/TvScreen.kt:88"
-],
-[
-"Diese Frequenz erreicht nur ein HackRF One oder rad1o.",
-"ui/TvScreen.kt:89"
-],
-[
-"Frequenz: Mitte des Signals.",
-"ui/TvScreen.kt:90"
-],
-[
-"Frequenz: Bildträger.",
-"ui/TvScreen.kt:91"
-],
-[
-"Bild speichern",
-"ui/TvScreen.kt:98"
-],
-[
-"Fernsehbild teilen",
-"ui/TvScreen.kt:108"
-],
-[
-"Kein Fernsehsignal",
-"ui/TvScreen.kt:113"
-],
-[
-"Zeilen erkannt, noch kein Bild",
-"ui/TvScreen.kt:114"
-],
-[
-"{0} Zeilen",
-"ui/TvScreen.kt:115"
-],
-[
-"ohne Farbe",
-"ui/TvScreen.kt:115"
-],
-[
-"Fernsehbild",
-"ui/TvScreen.kt:122"
-],
-[
-"Warten auf ein Bild …",
-"ui/TvScreen.kt:125"
-],
-[
-"Das Bild erscheint hier.",
-"ui/TvScreen.kt:125"
-],
-[
-"Norm",
-"ui/TvScreen.kt:140"
-],
-[
-"Zeilensprung",
-"ui/TvScreen.kt:141"
-],
-[
-"Bild-SNR",
-"ui/TvScreen.kt:143"
-],
-[
-"Tonträger",
-"ui/TvScreen.kt:145"
-],
-[
-"keiner",
-"ui/TvScreen.kt:145"
-],
-[
-"Ablage des Bildträgers",
-"ui/TvScreen.kt:146"
-],
-[
 "Digitales Amateurfunk-Fernsehen über DVB-S und DVB-S2: der Breitbandtransponder von QO-100 und Relais auf 23 und 13 cm. Norm, Modulation und Coderate erkennt die App selbst.",
 "ui/DvbsScreen.kt:69"
 ],
@@ -9472,8 +9388,16 @@
 "ui/DvbsScreen.kt:90"
 ],
 [
+"Das Bild erscheint hier.",
+"ui/DvbsScreen.kt:100"
+],
+[
 "Das Signal trägt andere Daten, kein Fernsehen.",
 "ui/DvbsScreen.kt:101"
+],
+[
+"Warten auf ein Bild …",
+"ui/DvbsScreen.kt:102"
 ],
 [
 "ohne",
@@ -9540,6 +9464,10 @@
 "ui/TsPlayerView.kt:77"
 ],
 [
+"Fernsehbild",
+"ui/TsPlayerView.kt:84"
+],
+[
 "Kein Programm im Datenstrom",
 "ui/TsPlayerView.kt:104"
 ],
@@ -9560,6 +9488,10 @@
 "ui/TsPlayerView.kt:108"
 ],
 [
+"keiner",
+"ui/TsPlayerView.kt:109"
+],
+[
 "ohne Decoder",
 "ui/TsPlayerView.kt:109"
 ],
@@ -9570,6 +9502,74 @@
 [
 "Programm {0}",
 "ui/TsPlayerView.kt:118"
+],
+[
+"Bild und Ton von analogem Fernsehen: Amateurfunk-Fernsehen (ATV) in FM und Fernsehsender in AM. Zeilenzahl, PAL oder NTSC, Polarität und Tonträger erkennt die App selbst.",
+"ui/TvScreen.kt:77"
+],
+[
+"Deemphase",
+"ui/TvScreen.kt:85"
+],
+[
+"FM braucht 16 MHz Bandbreite und damit einen HackRF One oder rad1o. Dieser Stick empfängt nur AM, ohne Farbe und Ton.",
+"ui/TvScreen.kt:87"
+],
+[
+"Diese Frequenz erreicht nur ein HackRF One oder rad1o.",
+"ui/TvScreen.kt:88"
+],
+[
+"Frequenz: Mitte des Signals.",
+"ui/TvScreen.kt:89"
+],
+[
+"Frequenz: Bildträger.",
+"ui/TvScreen.kt:90"
+],
+[
+"Bild speichern",
+"ui/TvScreen.kt:97"
+],
+[
+"Fernsehbild teilen",
+"ui/TvScreen.kt:107"
+],
+[
+"Kein Fernsehsignal",
+"ui/TvScreen.kt:112"
+],
+[
+"Zeilen erkannt, noch kein Bild",
+"ui/TvScreen.kt:113"
+],
+[
+"{0} Zeilen",
+"ui/TvScreen.kt:114"
+],
+[
+"ohne Farbe",
+"ui/TvScreen.kt:114"
+],
+[
+"Norm",
+"ui/TvScreen.kt:139"
+],
+[
+"Zeilensprung",
+"ui/TvScreen.kt:140"
+],
+[
+"Bild-SNR",
+"ui/TvScreen.kt:142"
+],
+[
+"Tonträger",
+"ui/TvScreen.kt:144"
+],
+[
+"Ablage des Bildträgers",
+"ui/TvScreen.kt:145"
 ],
 [
 "Digitales Antennenfernsehen über DVB-T: Fernsehsender, wo es sie noch gibt, und schmale Aussendungen von Funkamateuren. Modulation, Coderate und Schutzabstand erkennt die App selbst.",
