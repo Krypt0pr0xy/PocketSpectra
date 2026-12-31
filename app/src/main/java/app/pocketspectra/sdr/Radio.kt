@@ -2092,7 +2092,7 @@ object Radio : UsbConnector.Listener {
         val a = _analog.value
         Engine.setAudioMuted(false)  // nothing a data function or a scan left behind
         Engine.setDemod(a.demod.id, a.bandwidth)
-        Engine.setSquelch(a.squelch)
+        Engine.setSquelch(squelchNative(a.squelch))
         // noise reduction and AFC may have been changed while another function was running
         Engine.setNoiseReduction(a.nr)
         Engine.setAfc(a.afc)
@@ -2408,7 +2408,7 @@ object Radio : UsbConnector.Listener {
         // the other functions share this receiver with their own settings: startRadio() applies it later
         if (_function.value == Function.RADIO) {
             Engine.setDemod(d.id, bw)
-            Engine.setSquelch(_analog.value.squelch)
+            Engine.setSquelch(squelchNative(_analog.value.squelch))
             applyFocusInput()  // WFM needs the full input, the others take the narrow one in Fokus
             applyToneSignals()  // NFM only
             applyCallSquelch()
@@ -2594,8 +2594,10 @@ object Radio : UsbConnector.Listener {
             gainEffective = null
             _gainStick.value = false
             _stickAgcMissing.value = false
-            // the engine's rule (queueSquelchGain): no gain known for the AGC, direct sampling and a device without steps
-            _squelchFollowsGain.value = s.gain == Engine.GAIN_AUTO || gains.isEmpty() || _playback.value != null || autoGainDirect
+            // the engine's rule (queueSquelchGain): no gain known for the AGC, direct sampling and a device
+            // without steps; a HackRF's AGC setting is a fixed gain, and it has no direct sampling
+            val hackRf = (_device.value as? DeviceState.Connected)?.hackRf == true
+            _squelchFollowsGain.value = (s.gain == Engine.GAIN_AUTO && !hackRf) || gains.isEmpty() || _playback.value != null || (autoGainDirect && !hackRf)
             Engine.setGain(s.gain)
             return
         }
@@ -3328,8 +3330,15 @@ object Radio : UsbConnector.Listener {
     fun setSquelch(db: Float) {
         prefs.setSquelchFor(_analog.value.demod, db)
         _analog.update { it.copy(squelch = db) }
-        if (_function.value == Function.RADIO && !scanner.running) Engine.setSquelch(db)
+        if (_function.value == Function.RADIO && !scanner.running) Engine.setSquelch(squelchNative(db))
     }
+
+    /**
+     * What the engine's squelch gets for a slider value: «Aus» (-100 and under) is -200, open at every
+     * gain. The engine refers the level to 30 dB of gain, and a HackRF at 90 dB puts a quiet channel
+     * far under -100: «Aus» sent as -100 would close it.
+     */
+    internal fun squelchNative(db: Float) = if (db <= -99f) -200f else db
 
     /** Sets frequency, mode, step and bandwidth at once (band plan entry, memory channel). */
     fun applyPreset(freq: Long, demod: Demod, step: Int, bw: Int) {
@@ -3341,7 +3350,7 @@ object Radio : UsbConnector.Listener {
         _analog.update { it.copy(demod = demod, bandwidth = bandwidth, step = step, squelch = prefs.squelchFor(demod)) }
         if (_function.value == Function.RADIO) {
             Engine.setDemod(demod.id, bandwidth)
-            Engine.setSquelch(_analog.value.squelch)
+            Engine.setSquelch(squelchNative(_analog.value.squelch))
         }
         tuneOrStart(freq)
     }
@@ -3469,7 +3478,7 @@ object Radio : UsbConnector.Listener {
             val a = _analog.value
             if (_function.value == Function.RADIO) {
                 Engine.setDemod(a.demod.id, a.bandwidth)
-                Engine.setSquelch(a.squelch)
+                Engine.setSquelch(squelchNative(a.squelch))
                 if (leaving) {  // the radio is being left: nothing to tune or to decode any more
                     scanToneHz = null
                     return
@@ -4953,7 +4962,7 @@ object Radio : UsbConnector.Listener {
     /** DMR/dPMR squelch threshold in dB (-100 = off): mutes the speech of weak signals */
     val voiceSquelch: StateFlow<Float> = _voiceSquelch
 
-    private fun voiceSquelchNative() = _voiceSquelch.value.let { if (it <= -99f) -200f else it }
+    private fun voiceSquelchNative() = squelchNative(_voiceSquelch.value)
 
     /** Sets the DMR/dPMR squelch; applies at once on a fixed channel (the channel scan mutes by itself). */
     fun setVoiceSquelch(db: Float) {

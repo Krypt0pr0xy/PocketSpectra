@@ -118,6 +118,36 @@ class SquelchGainTest {
         assertNull(squelchGainHint(false, -60f))
     }
 
+    /** «Aus» reaches the engine as -200 (open at every gain), in the radio, in WFM and in digital voice. */
+    @Test fun offIsOpenAtEveryGain() {
+        Radio.updateSettings { it.copy(gain = 400) }
+        Radio.startRadio(); idle()
+        Radio.setSquelch(-100f)
+        assertEquals(-200f, fake.last("setSquelch"))
+        Radio.setSquelch(-70f)
+        assertEquals(-70f, fake.last("setSquelch"))
+        Radio.setDemod(Demod.WFM)
+        Radio.setSquelch(-100f)
+        assertEquals("WFM", -200f, fake.last("setSquelch"))
+        Radio.setDemod(Demod.NFM)
+        Radio.startDigitalVoice(); idle()
+        Radio.setVoiceSquelch(-100f)
+        assertEquals("digital voice", -200f, fake.last("setSquelch"))
+    }
+
+    /** A HackRF's «tuner AGC» is a fixed 36 dB, and it has no direct sampling: its gain stays known. */
+    @Test fun aHackRfKeepsItsGainKnown() {
+        set("_device", DeviceState.Connected("HackRF One", listOf(0, 200, 400, 600), hackRf = true))
+        // below 24 MHz with the switch on: on an RTL stick no tuner gain, on a HackRF the same gain
+        Radio.updateSettings { it.copy(gain = Engine.GAIN_AUTO, directSampling = true) }
+        Radio.startRadio(); idle()
+        assertEquals(Engine.GAIN_AUTO, fake.last("setGain"))
+        assertFalse("HackRF: its AGC setting and the direct sampling switch leave the gain known", Radio.squelchFollowsGain.value)
+        set("_device", DeviceState.Connected("fake", listOf(0, 100, 200, 300, 400)))
+        Radio.updateSettings { it.copy(gain = 300) }
+        assertTrue("an RTL stick in direct sampling", Radio.squelchFollowsGain.value)
+    }
+
     /** The meter and its threshold mark use the level the squelch compares, not the raw channel level. */
     @Test fun theMeterShowsTheLevelTheSquelchCompares() {
         assertEquals("without one, the squelch level is the level", -42f, SignalState(-42f).squelchDb)

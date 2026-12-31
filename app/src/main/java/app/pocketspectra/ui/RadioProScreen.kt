@@ -166,7 +166,7 @@ internal fun RadioProScreen(ui: RadioUi) {
                         }
                     }
                     StepSelector(a.step)
-                    SignalMeter(if (active) sig.squelchDb else -120f, a.squelch)
+                    SignalMeter(if (active) sig.squelchDb else Float.NaN, a.squelch)
                 }
             }
 
