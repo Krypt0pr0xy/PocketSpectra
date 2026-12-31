@@ -17,6 +17,7 @@ using Bytes = std::vector<uint8_t>;
 struct Tx {
     double hz = 869525000, centre = 869200000, fs = 2e6;
     int bw = 250000, sf = 11, cr = 1, preamble = 16, sync = 0x2B;
+    bool signedSync = true;  // nibbles from 8 on below the carrier, as measured on a Meshtastic device; false: 8 bins per step upwards
     bool crc = true, breakCrc = false, breakHeader = false;
     double ppm = 0;       // of the transmitter's crystal against the receiver's
     double amp = 0.1;
@@ -95,8 +96,7 @@ inline double transmit(std::vector<cf>& x, double at, const Tx& t, const Bytes& 
     const int N = 1 << t.sf;
     std::vector<Chirp> c;
     for (int i = 0; i < t.preamble; i++) c.push_back({0, 1, 1});
-    c.push_back({(double)((t.sync >> 4) * 8), 1, 1});
-    c.push_back({(double)((t.sync & 15) * 8), 1, 1});
+    for (int v : {t.sync >> 4, t.sync & 15}) c.push_back({(double)(v > 7 && t.signedSync ? N - 8 * (16 - v) : 8 * v), 1, 1});
     for (int i = 0; i < 3; i++) c.push_back({(double)N, -1, i < 2 ? 1 : 0.25});
     for (int s : symbols(t, d)) c.push_back({(double)s, 1, 1});
     const double clk = 1 + t.ppm * 1e-6;

@@ -46,7 +46,8 @@ static void formats(std::mt19937& rng) {
         Tx t;
         t.bw = bw; t.sf = sf; t.cr = cr;
         t.preamble = 8 + rng() % 25;
-        t.sync = (int[]){0x2B, 0x12, 0x34}[rng() % 3];
+        t.sync = (int[]){0x2B, 0x12, 0x34, 0xF8}[rng() % 4];
+        t.signedSync = rng() % 4 != 0;
         t.ppm = (int)(rng() % 21) - 10;
         t.phase = rng() % 6;
         const Bytes d = randomData(1 + rng() % (sf > 10 ? 40 : 255), rng);
