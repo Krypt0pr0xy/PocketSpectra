@@ -104,7 +104,10 @@ class FreeSearchTest {
         assertTrue(inner.toString(), inner.size == 1 && abs(inner[0].first.freq - 430_250_000) <= 600)
     }
 
-    /** dPMR and NXDN 4800 are about 4 kHz wide: «Frei» for them leaves out a 12.5 kHz signal, the other modes take it. */
+    /**
+     * dPMR is about 4 kHz wide: «Frei» for it leaves out a 10 kHz signal, the other modes take it.
+     * NXDN (the choice that detects the rate) takes both: NXDN 4800 is as narrow as dPMR.
+     */
     @Test fun widthLimitsFollowTheMode() {
         val centre = 430_666_000L
         val (m, x) = spectra(listOf(sig(centre, 430_100_000, 3_400.0, 25.0), sig(centre, 430_300_000, 10_000.0, 25.0)), 2)
@@ -112,9 +115,9 @@ class FreeSearchTest {
             val p = VoiceRange.freeProfile(mode)
             return freeCandidates(findSignals(m, x, binHz, p), centre, p, 430_000_000, 430_400_000, mode.filter).map { (it.first.freq + 5_000) / 10_000 * 10_000 }.sorted()
         }
-        for (mode in listOf(VoiceMode.DPMR, VoiceMode.NXDN48)) assertEquals(mode.label, listOf(430_100_000L), found(mode))
-        for (mode in listOf(VoiceMode.DMR, VoiceMode.NXDN96, VoiceMode.YSF, VoiceMode.M17)) assertEquals(mode.label, listOf(430_300_000L), found(mode))
-        assertEquals(listOf(430_100_000L, 430_300_000L), found(VoiceMode.DSTAR))
+        assertEquals(listOf(430_100_000L), found(VoiceMode.DPMR))
+        for (mode in listOf(VoiceMode.DMR, VoiceMode.YSF, VoiceMode.M17)) assertEquals(mode.label, listOf(430_300_000L), found(mode))
+        for (mode in listOf(VoiceMode.DSTAR, VoiceMode.NXDN48, VoiceMode.NXDN96)) assertEquals(mode.label, listOf(430_100_000L, 430_300_000L), found(mode))
     }
 
     @Test fun keysAndOffsets() {

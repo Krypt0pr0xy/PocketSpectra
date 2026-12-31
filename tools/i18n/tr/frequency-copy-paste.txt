@@ -1,22 +1,22 @@
-#2316
+#2318
 en Copy frequency
 es Copiar frecuencia
 fr Copier la fréquence
 pt Copiar frequência
 zh 复制频率
-#2317
+#2319
 en {0} copied
 es {0} copiada
 fr {0} copiée
 pt {0} copiada
 zh 已复制 {0}
-#2318
+#2320
 en No frequency on the clipboard
 es No hay ninguna frecuencia en el portapapeles
 fr Aucune fréquence dans le presse-papiers
 pt Nenhuma frequência na área de transferência
 zh 剪贴板中没有频率
-#2319
+#2321
 en Paste frequency
 es Pegar frecuencia
 fr Coller la fréquence

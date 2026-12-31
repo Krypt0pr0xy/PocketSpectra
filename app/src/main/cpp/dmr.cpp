@@ -595,7 +595,11 @@ void DmrDecoder::processBurst(const Pending& q) {
     const int slot = type < 0 ? q.slot : slotOf(se, type);
     if (type >= 0) mu_ += kTimingGain * timingError(se);
     Burst tr{Burst::Voice, se - kFirDelay, type, q.origin, slot};
-    auto done = [&](Burst::Result r) { tr.result = r; if (trace_) trace_(tr); };
+    auto done = [&](Burst::Result r) {
+        tr.result = r;
+        if (r != Burst::SlotTypeBad && (r != Burst::Voice || tr.emb >= Burst::EmbFixed)) checked_++;
+        if (trace_) trace_(tr);
+    };
     if (q.voice) {
         // Voice chain: a burst A with a found sync starts a superframe as ever, and its bursts
         // B-F are taken at their time and handed out whatever they hold. But the transmission

@@ -24,7 +24,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Message
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,17 +55,25 @@ import app.pocketspectra.sdr.NxdnSite
 import app.pocketspectra.sdr.nxdnBaud
 import app.pocketspectra.sdr.Radio
 import app.pocketspectra.sdr.VoiceCall
+import app.pocketspectra.sdr.VoiceChoice
+import app.pocketspectra.sdr.VoiceFound
 import app.pocketspectra.sdr.VoiceMode
+import app.pocketspectra.sdr.VoiceSystem
+import app.pocketspectra.sdr.fmLabel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /**
- * DMR, dPMR and NXDN: digital radio voice (amateur repeaters, professional users, digital PMR446).
- * Who talks (talk group / target, radio ID, time slot, colour code), call log, speech through the
- * phone speaker. Encrypted calls stay silent. D-STAR and System Fusion (YSF), the other two
- * amateur systems: who transmits (callsigns, repeaters, text, position) and the speech through mbelib.
- * M17, the open amateur mode: callsigns, text, position, speech with Codec 2.
+ * Digitale Sprache: every digital voice mode in one place. "Auto" (the default) detects the mode
+ * of each transmission (DMR, dPMR, NXDN48/96, D-STAR, System Fusion, M17) and recognises TETRA,
+ * Tetrapol and P25 by their type only; a standard picked in the drop-down runs only its decoder
+ * (NXDN with its rate detected). DMR, dPMR and NXDN: digital radio voice (amateur repeaters,
+ * professional users, digital PMR446): who talks (talk group / target, radio ID, time slot, colour
+ * code), call log, speech through the phone speaker. Encrypted calls stay silent. D-STAR and System
+ * Fusion (YSF): who transmits (callsigns, repeaters, text, position) and the speech through mbelib.
+ * M17, the open amateur mode: callsigns, text, position, speech with Codec 2. A mode whose speech
+ * is not played says so.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -70,8 +81,14 @@ fun DigitalVoiceScreen() {
     val fn by Radio.function.collectAsState()
     val calls by Radio.voice.calls.collectAsState()
     val mode by Radio.voiceMode.collectAsState()
+    val choice by Radio.voiceChoice.collectAsState()
+    val found by Radio.voiceFound.collectAsState()
+    val toneHeard by Radio.toneHeard.collectAsState()
     val freq by Radio.voiceFreq.collectAsState()
     val active = fn == Function.DIGIVOICE
+    // while a detecting choice searches, nothing is known of the mode yet
+    val searching = active && choice.detects && found?.mode == null
+    val filterNow = if (searching) 12_500 else mode.filter
     var keypad by rememberSaveable { mutableStateOf(false) }
     var tick by remember { mutableLongStateOf(0L) }
     androidx.compose.runtime.LaunchedEffect(active) { while (active) { tick = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
@@ -89,8 +106,10 @@ fun DigitalVoiceScreen() {
         item {
             ScreenHeader(
                 icon = Icons.AutoMirrored.Filled.Message,
-                title = tr("DMR / dPMR / M17"),
-                description = tr("Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,0–446,2 MHz). Verschlüsseltes bleibt stumm.") +
+                title = tr("Digitale Sprache"),
+                description = tr("Auto erkennt bei jeder Sendung DMR, dPMR, NXDN, D-STAR, YSF und M17; TETRA, Tetrapol und P25 nur als Netzart. Oder eine Betriebsart fest wählen.") +
+                    " " + tr("Ohne Digitalfunk spielt Auto den Kanal als analoges FM.") +
+                    " " + tr("Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,0–446,2 MHz). Verschlüsseltes bleibt stumm.") +
                     " " + tr("NXDN48 (6,25 kHz) und NXDN96 (12,5 kHz): wer mit wem spricht, RAN und Sprache.") +
                     " " + tr("D-STAR und YSF: Rufzeichen, Relais und Sprache.") +
                     " " + tr("M17: Rufzeichen, Text, Position und Sprache."),
@@ -98,7 +117,9 @@ fun DigitalVoiceScreen() {
                 startLabel = tr("Empfang starten"),
                 onStart = { Radio.startDigitalVoice() },
                 onStop = { Radio.stop() },
-                status = if (active) (if (now.isNotEmpty()) tr("Gespräch läuft") else tr("Warte auf Gespräch …")) else null,
+                status = if (!active) null else if (now.isNotEmpty()) tr("Gespräch läuft") else found?.system?.let { tr("{0} erkannt", it.title(freq)) }
+                    ?: (if (found?.fm == true) listOfNotNull(tr("{0} erkannt", fmLabel()), heardLabel(toneHeard)).joinToString(" · ") else null)
+                    ?: if (searching) tr("Sucht die Betriebsart …") else tr("Warte auf Gespräch …"),
                 trailing = { if (calls.isNotEmpty()) IconButton(onClick = { Radio.voice.clear() }) { Icon(Icons.Default.DeleteSweep, tr("Liste leeren"), tint = TextDim) } },
             )
         }
@@ -108,7 +129,7 @@ fun DigitalVoiceScreen() {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                VoiceMode.entries.forEach { m -> FilterChip(selected = mode == m, onClick = { Radio.setVoiceMode(m) }, label = { Text(m.label, maxLines = 1, softWrap = false) }) }
+                VoiceChoiceMenu(choice, found, freq)
                 if (!LocalDigitalFrame.current) FrequencySurface(freq, onClick = { keypad = true }, color = Surface2, shape = RoundedCornerShape(Corner.M)) {
                     Text(formatMhz(freq, 5), fontSize = Type.Lead, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
                 }
@@ -127,7 +148,8 @@ fun DigitalVoiceScreen() {
                 }
             }
             Text(
-                if (bw == 0) tr("Auto: {0} kHz, am besten für {1}. Schmaler gegen starke Nachbarn, breiter bei Versatz.", when (mode.filter) { 12_500 -> app.pocketspectra.data.localDecimal("12,5"); 10_000 -> "10"; else -> "8" }, mode.label)
+                if (bw == 0 && searching) tr("Auto: 12,5 kHz beim Suchen (dPMR, NXDN48 und D-STAR mit eigenem 8-kHz-Filter daneben), dann das Filter der gefundenen Betriebsart.")
+                else if (bw == 0) tr("Auto: {0} kHz, am besten für {1}. Schmaler gegen starke Nachbarn, breiter bei Versatz.", when (mode.filter) { 12_500 -> app.pocketspectra.data.localDecimal("12,5"); 10_000 -> "10"; else -> "8" }, mode.label)
                 else tr("Gilt sofort und auch für die Kanalsuche."),
                 color = TextDim, fontSize = Type.Hint,
             )
@@ -139,8 +161,10 @@ fun DigitalVoiceScreen() {
                     }
                 }
             }
-            VoiceSquelch(active, scan.running)
+            if (choice.modes.any { it.speech }) VoiceSquelch(active, scan.running)
+            notPlayedLine(choice, found, mode)?.let { Text(it, color = Warn, fontSize = Type.Hint, modifier = Modifier.padding(top = 8.dp)) }
         }
+        found?.system?.let { s -> if (active) item { RecognisedCard(s, found!!, freq) } }
         item {
             if (!LocalDigitalFrame.current) VoiceSpectrum()
             if (active) {
@@ -155,7 +179,8 @@ fun DigitalVoiceScreen() {
         nxdnSite?.let { c -> if (active && mode.nxdnBaud > 0) item { NxdnSiteCard(c) } }
         val nowKeys = callKeys(now)
         itemsIndexed(now, key = { i, _ -> "now-${nowKeys[i]}" }) { _, c -> CallCard(c, highlight = true) }
-        item { VoiceScanCard(scan, active, mode, freq) }
+        // Auto listens on the channel set; the channel search looks for one mode (Auto there comes later)
+        item { if (choice == VoiceChoice.AUTO) AutoScanHint() else VoiceScanCard(scan, active, mode, freq) }
         if (scan.hits.isNotEmpty()) {
             item { SectionTitle(tr("Gefundene Kanäle ({0})", scan.hits.size)) }
             items(scan.hits, key = { "hit-${it.freq}" }) { h ->
@@ -197,6 +222,98 @@ fun DigitalVoiceScreen() {
         Radio.setVoiceFreq(it)
     }
     if (tick < 0) Text("")  // reading tick refreshes the running call duration
+}
+
+/** The choice as a drop-down: "Auto ▾" (with what it found, "Auto · DMR") and the standards. */
+@Composable
+internal fun VoiceChoiceMenu(choice: VoiceChoice, found: VoiceFound?, freq: Long) {
+    var open by remember { mutableStateOf(false) }
+    val what = found?.mode?.label ?: found?.system?.title(freq) ?: if (found?.fm == true) fmLabel() else null
+    val label = if (!choice.detects || what == null) choice.label else if (choice == VoiceChoice.AUTO) "${choice.label} · $what" else what
+    androidx.compose.foundation.layout.Box {
+        Surface(
+            onClick = { open = true }, color = Surface2, shape = RoundedCornerShape(Corner.M),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Accent),
+            modifier = Modifier.semantics { contentDescription = tr("Betriebsart: {0}", label) },
+        ) {
+            Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, fontSize = Type.Lead, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                Icon(Icons.Default.ArrowDropDown, null, tint = Accent)
+            }
+        }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            VoiceChoice.entries.forEach { c ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(c.label, fontWeight = if (c == choice) FontWeight.Bold else FontWeight.Normal)
+                            choiceHint(c)?.let { Text(it, color = TextDim, fontSize = Type.Caption) }
+                        }
+                    },
+                    onClick = { open = false; if (c != choice) Radio.setVoiceChoice(c) },
+                )
+            }
+        }
+    }
+}
+
+/** The second line of a choice in the drop-down. */
+internal fun choiceHint(c: VoiceChoice): String? = when (c) {
+    VoiceChoice.AUTO -> tr("erkennt die Betriebsart jeder Sendung")
+    VoiceChoice.NXDN -> tr("NXDN48 und NXDN96, Rate erkannt")
+    else -> null
+}
+
+/**
+ * The line for a mode whose speech the app does not play yet ([VoiceMode.speech] false), for the mode
+ * in effect: the one chosen, or the one a detecting choice found; null when it speaks.
+ */
+internal fun notPlayedLine(choice: VoiceChoice, found: VoiceFound?, mode: VoiceMode): String? {
+    val m = if (choice.detects) found?.mode else mode
+    return if (m == null || m.speech) null else tr("Sprache bei {0} wird noch nicht wiedergegeben.", m.label)
+}
+
+/**
+ * A system Auto recognised without decoding it: its type, level and SNR (TETRA Direct Mode: its
+ * bursts per second and when the last came), and where the app has one, a way into its network display.
+ */
+@Composable
+internal fun RecognisedCard(s: VoiceSystem, f: VoiceFound, freq: Long) {
+    val sig by Radio.signal.collectAsState()
+    val snr by Radio.snr.collectAsState()
+    Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(s.title(freq), fontWeight = FontWeight.SemiBold, fontSize = Type.Lead)
+            Text(
+                listOfNotNull(
+                    tr("Pegel {0} dB", sig.db.toInt()),
+                    snr?.let { tr("SNR {0} dB", it.toInt()) },
+                    if (s == VoiceSystem.TETRA_DMO) tr("{0} Bursts/s", app.pocketspectra.data.localDecimal(String.format(java.util.Locale.ROOT, "%.1f", f.dmoPerSecond).replace('.', ','))) else null,
+                    if (s == VoiceSystem.TETRA_DMO && f.dmoAgeMs >= 0) tr("zuletzt vor {0} s", f.dmoAgeMs / 1000) else null,
+                ).joinToString(" · "),
+                fontSize = Type.Body,
+            )
+            Text(
+                if (s == VoiceSystem.TETRA_DMO) tr("Direktmodus von Funkgerät zu Funkgerät: nur erkannt, nichts dekodiert.")
+                else tr("Nur die Netzart wird erkannt, keine Sprache und kein Verkehr."),
+                color = TextDim, fontSize = Type.Hint,
+            )
+            s.function?.let { fn ->
+                OutlinedButton(onClick = { Radio.openNetworkDisplay(fn, freq); DigitalNav.select(fn.name) }) { Text(tr("Netzanzeige öffnen")) }
+            }
+        }
+    }
+}
+
+/** Auto: the channel search needs one mode. */
+@Composable
+private fun AutoScanHint() {
+    Surface(color = Surface1, shape = RoundedCornerShape(Corner.L), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(tr("Kanalsuche"), fontWeight = FontWeight.SemiBold, fontSize = Type.Lead)
+            Text(tr("Auto hört auf dem eingestellten Kanal. Für die Kanalsuche oben eine Betriebsart wählen."), color = TextDim, fontSize = Type.Hint)
+        }
+    }
 }
 
 /** Level squelch: mutes the speech of weak (garbled) signals; the call list keeps running. */
@@ -472,6 +589,9 @@ fun VoiceSpectrum() {
     val rate by Radio.voiceRate.collectAsState()
     val raster = mode.raster
     val filterBw by Radio.voiceBw.collectAsState()
+    val choice by Radio.voiceChoice.collectAsState()
+    val found by Radio.voiceFound.collectAsState()
+    val autoBw = if (active && choice.detects && found?.mode == null) 12_500 else mode.filter
           val focus by Radio.focus.collectAsState()
           // two fingers zoom as in the radio (also during the channel search); Fokus sets its own view
           val (zoom, onZoom) = rememberPinchZoom((rate / 240_000f).coerceAtLeast(1f))
@@ -483,8 +603,8 @@ fun VoiceSpectrum() {
                 centerHz = if (active && center > 0) center else freq,
                 spanHz = rate,
                 markerHz = freq,
-                markerWidthHz = if (filterBw > 0) filterBw else mode.filter,
-                zoom = if (focus) focusZoom(rate, if (filterBw > 0) filterBw else mode.filter) else zoom,
+                markerWidthHz = if (filterBw > 0) filterBw else autoBw,
+                zoom = if (focus) focusZoom(rate, if (filterBw > 0) filterBw else autoBw) else zoom,
                 onZoom = if (focus) null else onZoom,
                 chipsTop = 6.dp,
                 snapHz = raster,
@@ -493,7 +613,7 @@ fun VoiceSpectrum() {
                 onDrag = if (active && !scan.running) ({ d -> Radio.setVoiceFreq(Radio.voiceFreq.value + d) }) else null,
             )
             Row(Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (active && !scan.running) MarkSpurButton(freq, if (filterBw > 0) filterBw else mode.filter)
+                if (active && !scan.running) MarkSpurButton(freq, if (filterBw > 0) filterBw else autoBw)
                 FocusChip()
             }
           }
