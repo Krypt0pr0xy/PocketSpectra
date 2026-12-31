@@ -144,8 +144,54 @@ void AtvRx::process(const cf* z, size_t n) {
             for (size_t i = 0; i < m; i++) y[i] += h * x[i];
         }
         lx_.erase(lx_.begin(), lx_.end() - (long)(nt - 1));
-        video.feed(f_.data(), m);
-    } else if (!v_.empty()) video.feed(v_.data(), v_.size());
+        picture(f_);
+    } else if (!v_.empty()) picture(v_);
+}
+
+void AtvRx::startThread() {
+    stopThread();
+    run_ = true;
+    th_ = std::thread([this] {
+        std::vector<float> v;
+        for (;;) {
+            {
+                std::unique_lock<std::mutex> l(qm_);
+                if (!v.empty()) spare_.push_back(std::move(v));
+                qc_.wait(l, [this] { return !q_.empty() || !run_; });
+                if (!run_) return;
+                v = std::move(q_.front());
+                q_.pop_front();
+            }
+            video.feed(v.data(), v.size());
+        }
+    });
+}
+
+void AtvRx::stopThread() {
+    if (!th_.joinable()) return;
+    {
+        std::lock_guard<std::mutex> l(qm_);
+        run_ = false;
+    }
+    qc_.notify_all();
+    th_.join();
+    q_.clear();
+    spare_.clear();
+}
+
+void AtvRx::picture(const std::vector<float>& v) {
+    if (!th_.joinable()) { video.feed(v.data(), v.size()); return; }
+    std::unique_lock<std::mutex> l(qm_);
+    // the picture behind by a tenth of a second: a hole in it rather than one in the samples
+    if (q_.size() > 200) return;
+    std::vector<float> b;
+    if (!spare_.empty()) { b = std::move(spare_.back()); spare_.pop_back(); }
+    l.unlock();
+    b.assign(v.begin(), v.end());
+    l.lock();
+    q_.push_back(std::move(b));
+    l.unlock();
+    qc_.notify_one();
 }
 
 void AtvRx::discriminate(const cf* z, size_t n) {

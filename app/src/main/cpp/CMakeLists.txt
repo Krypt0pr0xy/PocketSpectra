@@ -178,6 +178,8 @@ add_library(pocketspectra SHARED
     lora.cpp
     iridium.cpp
     dect.cpp
+    cvbs.cpp
+    atv_rx.cpp
     dab_rx.cpp
     fifo_writer.cpp
     audio_out.cpp

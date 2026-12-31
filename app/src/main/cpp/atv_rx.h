@@ -20,7 +20,10 @@
 #include "common.h"
 #include "cvbs.h"
 #include <atomic>
+#include <condition_variable>
+#include <deque>
 #include <functional>
+#include <thread>
 #include <vector>
 
 class AtvRx : public SampleSink {
@@ -37,6 +40,11 @@ public:
     // Between streams only (the engine's mode change).
     void setup(int rate, bool fm);
     void setDeemphasis(bool on) { deemph_.store(on); }
+    // The picture on a thread of its own: demodulation and picture each take about a third of a
+    // phone's fast core. stopThread() before setup().
+    void startThread();
+    void stopThread();
+    ~AtvRx() override { stopThread(); }
     void onSamples(const uint8_t* cu8, size_t nBytes) override;
     void process(const cf* z, size_t n);
 
@@ -56,6 +64,14 @@ private:
     void sound();
     void pictureFilter(int sound);
     struct Sub { int hz = 0, period = 0; std::vector<float> c, s; };
+
+    void picture(const std::vector<float>& v);
+    std::thread th_;
+    std::mutex qm_;
+    std::condition_variable qc_;
+    std::deque<std::vector<float>> q_;
+    std::vector<std::vector<float>> spare_;
+    bool run_ = false;
 
     int fs_ = kWideRate;
     bool fm_ = true;
