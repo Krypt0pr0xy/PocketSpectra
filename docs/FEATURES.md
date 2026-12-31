@@ -103,7 +103,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 
 ## Satelliten und Wetter
 
-- **Überflugvorhersage** (SGP4) für den eigenen Standort, Bahndaten eingebaut; Abgleich mit CelesTrak beim Öffnen der Satellitenseite (höchstens alle 12 Stunden) und über „Abgleichen“.
+- **Überflugvorhersage** (SGP4) für den eigenen Standort, Bahndaten eingebaut; Abgleich mit CelesTrak beim Öffnen der Satellitenseite und durch den Auto-Recorder bei Satelliten-Programmen (höchstens alle 12 Stunden) und über „Abgleichen“.
 - **NOAA-Wetterbilder (APT)** aus WAV-Aufnahmen; die NOAA-Satelliten selbst sind seit August 2025 abgeschaltet.
 - **Meteor-Wetterbilder (LRPT)**.
 - **Automatischer Empfang am Überflug** (Meteor): startet rechtzeitig und stoppt selbst.
@@ -119,7 +119,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 ## Digitale Betriebsarten
 
 - **Pager**: POCSAG 512/1200/2400 und FLEX, Liste bekannter Kanäle, mehrere Kanäle gleichzeitig (Breitband).
-- **SSTV** mit automatischer Moduserkennung und Galerie: Robot (auch Schwarzweiß), Martin 1–4, Scottie 1–4 und DX, PD, Wraase SC2, Pasokon und die MMSSTV-Modi MP, MR und ML.
+- **SSTV** mit automatischer Moduserkennung und Galerie: Robot (auch Schwarzweiß), Martin 1–4, Scottie 1–4 und DX, PD, Wraase SC2, Pasokon und die MMSSTV-Modi MP, MR und ML; auch Teilbilder, wenn der Anfang fehlt oder im Rauschen liegt.
 - **Wetterfax** (Kurzwelle, DWD und Northwood) mit automatischem Start und Stopp, Galerie.
 - **RTTY**: 45,45/50/75 Baud, alle üblichen Shifts, Abstimmhilfe, Sender des DWD.
 - **PSK31** (auch PSK63 und PSK125): geschriebene Funkgespräche auf Kurzwelle, Spitze antippen und mitlesen.
@@ -152,7 +152,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 - **Aufnahmen**: Ton (WAV) und Rohsignal, Speicherplatz, Teilen, Löschen.
 - **Rohsignal abspielen**, als wäre der Stick angeschlossen.
 - **Eigene Schnellwahl**: eigene Einträge (Frequenz, Modulation, Bandbreite, Schritt) für Analog und Pro, auch als Favorit unten; ebenso Frequenz-Einträge für die einstellbaren Digital-Decoder.
-- **Auto-Recorder**: Programme aus Schritten (Analog oder Decoder, Frequenz, Minuten, Satellit), von Hand, zu einer Uhrzeit oder beim nächsten Satelliten-Überflug gestartet, im Hintergrund; eine Minute vor einem geplanten Start ein Hinweis mit „Überspringen“, wenn gerade etwas läuft; am Ende ein Bericht (HTML, als PDF druckbar) mit allen Resultaten.
+- **Auto-Recorder**: Programme aus Schritten (Analog oder Decoder, Frequenz, Minuten, Satellit), von Hand, zu einer Uhrzeit oder beim nächsten Satelliten-Überflug gestartet, im Hintergrund; eine Minute vor einem geplanten Start ein Hinweis mit „Überspringen“, wenn gerade etwas läuft; am Ende ein Bericht (HTML, als PDF druckbar) mit allen Resultaten; Programme als Datei exportieren, bearbeiten und importieren ([Regeln](AUTORECORDER-DATEI.md)).
 
 ## Einstellungen
 
