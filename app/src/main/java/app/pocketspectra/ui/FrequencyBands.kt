@@ -57,6 +57,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The frequency ranges the choices in Analog and Digital are sorted by, from low to high. */
 enum class RadioBand(private val titleDe: String, private val rangeDe: String, val fromHz: Long) {
+    /** Digital: the voice decoders and the trunked networks above the data decoders (no range of frequencies). */
+    VOICE(N("Sprechfunk digital"), N("Sprache und Netze"), Long.MAX_VALUE),
     LOW("LW / MW", N("bis 3 MHz"), 0),
     HF(N("Kurzwelle"), "3–30 MHz", 3_000_000),
     VHF("VHF", "30–300 MHz", 30_000_000),
@@ -69,16 +71,17 @@ enum class RadioBand(private val titleDe: String, private val rangeDe: String, v
     val range: String get() = tr(rangeDe)
 
     companion object {
-        fun of(hz: Long): RadioBand = entries.last { it != ANY && hz >= it.fromHz }
+        fun of(hz: Long): RadioBand = entries.last { it != ANY && it != VOICE && hz >= it.fromHz }
     }
 }
 
-/** Where a decoder is usually received. */
+/** Where a decoder is usually received; the digital voice and the network displays are a group of their own. */
 internal fun decoderBand(id: String): RadioBand = when (id) {
+    "VOICE", "TETRA", "TETRAPOL", "P25" -> RadioBand.VOICE
     "DCF77", "NAVTEX" -> RadioBand.LOW
     "FAX", "RTTY", "PSK", "FT8", "SSTV" -> RadioBand.HF
     "DAB", "ACARS", "VDL2", "SAT", "AIS", "APRS", "SATTLM" -> RadioBand.VHF
-    "ISM", "SONDE", "TETRA", "TETRAPOL", "WMBUS", "LORA" -> RadioBand.UHF
+    "ISM", "SONDE", "WMBUS", "LORA" -> RadioBand.UHF
     "ADSB", "IRIDIUM", "DECT" -> RadioBand.L
     else -> RadioBand.ANY
 }

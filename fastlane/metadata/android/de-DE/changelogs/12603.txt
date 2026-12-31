@@ -1,0 +1,6 @@
+• LoRa: Meshtastic-Pakete echter Geräte wurden am Synchronwort verworfen und nie gelesen – behoben
+• Ganze App: Knopfreihen laufen am Rand weich aus statt hinter Knöpfe zu rutschen, das Gewählte ist immer sichtbar
+• Spektrum: Knöpfe und dB-Skala überdecken sich nicht mehr
+• LoRa-Karte: ragt nicht mehr über die Knöpfe, lässt sich vergrößern
+• LoRa: Rauschen zählt nicht mehr als „abgebrochen“
+• Neu: LoRa – Meshtastic, MeshCore und LoRa-APRS gleichzeitig mithören, das Netz wird von selbst erkannt

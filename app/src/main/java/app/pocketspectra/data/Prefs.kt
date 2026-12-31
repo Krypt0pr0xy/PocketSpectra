@@ -183,8 +183,9 @@ class Prefs(context: Context) {
     var voiceFreq: Long
         get() = p.getLong("voiceFreq", 438_000_000)
         set(v) = p.edit().putLong("voiceFreq", v).apply()
+    /** Digitale Sprache: a VoiceChoice name, or a former VoiceMode name kept as stored (NXDN48, NXDN96); new installs Auto. */
     var voiceMode: String
-        get() = p.getString("voiceMode", "DMR") ?: "DMR"
+        get() = p.getString("voiceMode", "AUTO") ?: "AUTO"
         set(v) = p.edit().putString("voiceMode", v).apply()
     /** The own range of the channel search per voice mode ([mode] = VoiceMode name), "from,to,raster"; null = none entered yet. */
     fun voiceRange(mode: String): String? = p.getString("voiceRange_$mode", null)

@@ -54,7 +54,8 @@ inline void receive(const std::vector<uint8_t>& cu8, int bw, const std::function
         if (others) { others->dmrEvents += rx.dmr.poll().size(); others->dpmrEvents += rx.dpmr.poll().size(); }
     }
     if (others) { others->dmrSyncs = rx.dmr.syncs(); others->dpmrSyncs = rx.dpmr.syncs(); }
-    // the output of these modes is silent: nothing of the signal may reach the loudspeaker
+    // behind the signalling sink the output plays only the speech handed to voicePcm() (none here):
+    // nothing of the FM audio may reach the loudspeaker
     float peak = 0;
     for (float v : ao.L) peak = std::max(peak, std::fabs(v));
     if (peak > 0) { printf("   FAIL Ton nicht stumm (Spitze %.3f)\n", peak); fails++; }

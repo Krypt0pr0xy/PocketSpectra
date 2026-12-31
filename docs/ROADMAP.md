@@ -267,7 +267,7 @@ Pull Requests #12–#23 vom 30.11. und 01.12.2026, jeder mit eigenem Decoder und
 | 13.11 | Störlinienfilter: automatische Erkennung von Störkämmen (Netzteile, Ladegeräte) und Quarz-Oberwellen im Spektrum, Entfernen im Empfangskanal per Nachbildung aus einer Bezugslinie oder phasengeregelter Kerbe, Schutz der Sender (E-09) | ✅ 1.11.0, Gerätetest offen |
 | 13.12 | Tunerfilter statt Störlinienfilter: Störungen nur noch in der Hardware unterdrücken. Kerben im Analogkanal und auf dem Rohband, Linienerkennung, Markieren von Hand, Marken im Spektrum, „FILTER n“ und das Glätten der DC-Spitze entfernt (E-09, E-10); das ZF-Filter des R820T/R828D so eng, wie die Funktion braucht (E-12) | ✅, Gerätetest offen |
 | 13.13 | PSK31/63/125 und NAVTEX (SITOR-B): eigene Decoder, gemeinsamer Eingang mit RTTY (G-40, G-41) | ✅ 1.25.0, Gerätetest offen |
-| 13.14 | LoRa: eigener Empfänger für mehrere Einstellungen zugleich, Meshtastic, MeshCore und LoRa-APRS mit selbsttätiger Erkennung des Netzes, eigene Kanäle per Schlüssel oder Link (G-42) | ✅ 1.26.0, Gerätetest offen |
+| 13.14 | LoRa: eigener Empfänger für mehrere Einstellungen zugleich, Meshtastic, MeshCore und LoRa-APRS mit selbsttätiger Erkennung des Netzes, eigene Kanäle per Schlüssel oder Link (G-42) | ✅ 1.26.0, auf dem Gerät bestätigt mit 1.26.3 |
 
 ### 1.6.1 – RDS schneller, globale SNR-Anzeige
 

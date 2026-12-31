@@ -390,7 +390,7 @@ void TetraDecoder::burst() {
     int bschBad = 0, bnchBad = 0, bnch = 0, dropped = 0;
     std::vector<uint8_t> t1;
     Cell c = cell();
-    if (type == 1) {  // block 1 of a synchronization burst is always the BSCH (table 9.27)
+    if (type == 1 && !recogniseOnly_) {  // block 1 of a synchronization burst is always the BSCH (table 9.27)
         if (decodeBlock(soft + 95, 120, 0, t1)) { hit = parseSync(t1, b0) && due; sync = true; c = cell(); }
         else bschBad++;
     }
@@ -400,7 +400,7 @@ void TetraDecoder::burst() {
     // decoding. Block 2 of a synchronization burst elsewhere is SCH/HD on a control channel (table
     // 9.29), and the half slots of normal bursts carry any downlink signalling (addresses, call set-
     // up): none of them is ever turned into plain bits. A full slot (training sequence 1) is never a BNCH.
-    if (c.valid && (type == 1 || type == 3)) {
+    if (c.valid && !recogniseOnly_ && (type == 1 || type == 3)) {
         if (bnchSlot()) {
             bnch = 1;
             const uint32_t ecc = extendedColour(c.mcc, c.mnc, c.colour);
@@ -422,7 +422,7 @@ void TetraDecoder::burst() {
     if (sync) st_.syncs++;
     if (sysinfo) st_.sysinfos++;
     st_.crcErrors += bschBad + bnchBad;
-    st_.bschBlocks += type == 1;
+    st_.bschBlocks += type == 1 && !recogniseOnly_;  // channel-decoded ones only
     st_.bschBad += bschBad;
     st_.bnchBad += bnchBad;
     st_.bnchBlocks += bnch;

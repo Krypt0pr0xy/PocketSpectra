@@ -101,7 +101,7 @@ fun TetrapolScreen() {
             )
         }
         item {
-            FrequencyField(formatFreq(freq)) { keypad = 1 }
+            FrequencyField(formatFreq(freq), freq) { keypad = 1 }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 val step = if (raster == 10_000) "10 kHz" else "12,5 kHz"
                 OutlinedButton(onClick = { Radio.setTetrapolFreq(freq - raster) }, modifier = Modifier.weight(1f)) { Text("−$step") }
@@ -185,7 +185,8 @@ fun TetrapolScreen() {
             item { Text(tr("Starte den Empfang, gib einen Bereich ein und tippe auf „Suchen“."), color = TextDim, fontSize = Type.Body) }
         }
         items(seen, key = { "${it.countryCode}-${it.network}-${it.bnId}-${it.rswId}-${it.bsId}-${it.tunedHz}" }) { c ->
-            Surface(
+            FrequencySurface(
+                c.tunedHz,
                 onClick = { Radio.setTetrapolFreq(c.tunedHz) },
                 color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),
             ) {
@@ -260,7 +261,7 @@ internal fun SearchRange(
 /** One end of the search range: label and frequency, a tap opens the keypad. */
 @Composable
 private fun RangeEnd(label: String, hz: Long, onClick: () -> Unit, modifier: Modifier) {
-    Surface(onClick = onClick, color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = modifier) {
+    FrequencySurface(hz, onClick = onClick, color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = modifier) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Text(label, color = TextDim, fontSize = Type.Caption, maxLines = 1)
             Text(formatMhz(hz, 4).substringBefore(" MHz"), fontSize = Type.Body, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -271,7 +272,8 @@ private fun RangeEnd(label: String, hz: Long, onClick: () -> Unit, modifier: Mod
 /** One carrier of the spectrum search: frequency, level and what the decoder made of it; a tap tunes to it. */
 @Composable
 private fun CarrierRow(c: FoundCarrier<TetrapolCell>, tuned: Boolean) {
-    Surface(
+    FrequencySurface(
+        c.freqHz,
         selected = tuned,  // announced, not only drawn
         onClick = { Radio.setTetrapolFreq(c.freqHz) },
         color = if (tuned) Selected else Surface1, border = selectedBorder(tuned), shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),
