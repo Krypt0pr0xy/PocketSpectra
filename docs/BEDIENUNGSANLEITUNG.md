@@ -100,6 +100,10 @@ Unter jedem Spektrum liegt ein **Griff**: Ziehen macht das Spektrum größer ode
 
 **Sperrbildschirm, Kopfhörer, Auto:** Bei Radio und DAB+ zeigt die Benachrichtigung – auch auf dem Sperrbildschirm – Sendername und Radiotext mit den Knöpfen **Leiser**, **Sender zurück**, **Stopp**, **Sender weiter** und **Lauter**. „Sender weiter/zurück“ springt im Radio durch die Speicherkanäle (ohne gespeicherte Kanäle einen Schritt weiter), bei DAB+ durch die Favoriten (ohne Favoriten durch alle Sender). Die Tasten von Bluetooth-Kopfhörern und Lenkrad funktionieren genauso.
 
+**Widgets (Startbildschirm):** Lange auf eine freie Stelle des Startbildschirms drücken → Widgets → Pocket Spectra.
+- **Radio** zeigt den Sender oder die Frequenz. ▶ startet, was zuletzt lief (Radio oder DAB+), auch bei geschlossener App; der Stick muss angesteckt und erlaubt sein. ■ stoppt jeden Empfang und auch ein laufendes Auto-Recorder-Programm. Zurück und weiter wechseln durch die gespeicherten Sender.
+- **Nächste Satelliten-Überflüge** zeigt die nächsten drei Überflüge der gewählten Satelliten mit Zeit, größter Höhe und Richtung, darunter den nächsten Start des Auto-Recorders. Es rechnet auf dem Handy mit dem gespeicherten Standort und den gespeicherten Bahndaten. Tippen öffnet die Satelliten.
+
 **Aufnehmen:** Der rote Punkt neben „Scanner“ nimmt den Ton als WAV-Datei auf, ein zweites Tippen beendet die Aufnahme. Solange sie läuft, steht oben „● REC“. Alle Aufnahmen stehen unter Extras → Aufnahmen.
 
 **Speicher:** Das **Lesezeichen** neben der Modulation speichert die aktuelle Frequenz samt Modulation (gefüllt: schon gespeichert, Antippen öffnet den Speicher). „Speicher“ zeigt alle Kanäle nach Gruppen. Der runde Knopf ● daneben nimmt den Ton auf (WAV, Extras → Aufnahmen). Dort kannst du Kanäle bearbeiten, für den Scanner an- und abhaken sowie exportieren und importieren.
