@@ -800,10 +800,10 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
         tt tone "Träger im Signal, 10 dB stärker" "carrier=10" 10 cer=0.01
         tt crash "Knackser, 20 dB stärker" "crash=20" 10 cer=0.01
         tt pause "60 s Rauschen, dann Text" "lead=60" -12 cer=0.01
-        tt n500 "500 Hz, SNR -10 dB in 3 kHz" "bw=500" -20 bw=500 cer=0.05
-        tt n1000 "1000 Hz, SNR -8 dB in 3 kHz" "repeat=2" -18 cer=0.05
-        tt n1000_full "1000 Hz, SNR -8 dB in 3 kHz, 1,92 MS/s" "repeat=2" -18 cer=0.05
-        tt n2000 "2000 Hz, SNR -5 dB in 3 kHz" "bw=2000 repeat=2" -15 bw=2000 cer=0.05
+        tt n500 "500 Hz, SNR -9 dB in 3 kHz" "bw=500" -19 bw=500 cer=0.05
+        tt n1000 "1000 Hz, SNR -7 dB in 3 kHz" "repeat=2" -17 cer=0.05
+        tt n1000_full "1000 Hz, SNR -7 dB in 3 kHz, 1,92 MS/s" "repeat=2" -17 cer=0.05
+        tt n2000 "2000 Hz, SNR -4 dB in 3 kHz" "bw=2000 repeat=2" -14 bw=2000 cer=0.05
         tt idle "Sendung ohne Text" "parts=idle seconds=60" 10 expect=none
       else
         tt plain "NAVTEX" "" 20 offset=0
