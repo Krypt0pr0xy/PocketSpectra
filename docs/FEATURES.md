@@ -167,7 +167,7 @@ Zeigt nur, welches Netz sendet (keine Gespräche, keine Inhalte):
 - Handy und Tablet, Hoch- und Querformat, große Schrift.
 - Einführung beim ersten Start, jederzeit wieder aufrufbar.
 - Laufende Funktion im Reiter markiert.
-- **Frequenzen kopieren und einfügen**: langer Druck auf eine Frequenz kopiert sie („145.500 MHz“), Tastenfeld und Frequenzfelder lesen eingefügte Frequenzen in den üblichen Schreibweisen (MHz, kHz, Hz, GHz, Komma oder Punkt, Tausendertrennung, Text drumherum).
+- **Frequenzen kopieren und einfügen**: langer Druck auf eine Frequenz (in der großen Anzeige auf „MHz“) kopiert sie („145.500 MHz“), Tastenfeld und Frequenzfelder lesen eingefügte Frequenzen in den üblichen Schreibweisen (MHz, kHz, Hz, GHz, Komma oder Punkt, Tausender mit Leerzeichen oder Apostroph, Text drumherum, Bereiche).
 
 ## Offline und Datenschutz
 
