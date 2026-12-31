@@ -807,10 +807,12 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     }
     if (digitalVoice) {
         // digital voice replaces the (noise of the) FM audio; the squelch mutes weak signals, the
-        // decoder keeps running so the call list still shows who talks
+        // decoder keeps running so the call list still shows who talks. The automatic choice may
+        // find analogue FM only: then the FM audio stays
         if (voiceTmp_.size() < m) voiceTmp_.resize(m);
         voiceOut_.pull(voiceTmp_.data(), m);
-        for (size_t i = 0; i < m; i++) stereoOut_[2 * i] = stereoOut_[2 * i + 1] = open ? voiceTmp_[i] : 0.f;
+        if (!(autoOn && autoFm_ && autoFm_()))
+            for (size_t i = 0; i < m; i++) stereoOut_[2 * i] = stereoOut_[2 * i + 1] = open ? voiceTmp_[i] : 0.f;
         if (samplesIn_ - dmrLastVoice_ > kAudioRate) dmrPlaySlot_.store(0);
     }
     audio_.write(stereoOut_.data(), m);
@@ -823,7 +825,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
             m20.feed(sondeBuf_.data(), sondeBuf_.size());
         }
         if (autoOn) {
-            autoSink_(autoPre_.data(), nar_.data(), sondeBuf_.data(), sondeBuf_.size(), bandwidth_);
+            autoSink_(autoPre_.data(), nar_.data(), sondeBuf_.data(), sondeBuf_.size(), bandwidth_, open && det_.present());
         } else {
             if (dmrOn_.load()) dmr.feed(sondeBuf_.data(), sondeBuf_.size());
             if (dpmrOn_.load()) dpmr.feed(sondeBuf_.data(), sondeBuf_.size());

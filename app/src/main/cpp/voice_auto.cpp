@@ -11,6 +11,7 @@
 #include "tetrapol.h"
 #include "ysf.h"
 #include <algorithm>
+#include <cstring>
 
 namespace {
 constexpr int64_t kNetOpen = VoiceAuto::kRate * 3;          // a network decoder runs this long after the last candidate window
@@ -20,6 +21,13 @@ constexpr int64_t kDmoHold = VoiceAuto::kRate * 10;         // Direct Mode: betw
 constexpr int64_t kDmoWin = VoiceAuto::kRate / 2;
 // FM discriminator scale of the receiver: 1.0 = 10 kHz
 constexpr float kDiscScale = (float)VoiceAuto::kRate / (2 * dsp::kPi * 10000.f);
+// FM speech check: DC (below ~20 Hz) and what lies above ~3 kHz (FM noise) are left out of the level
+const float kFmDcK = 1.f - std::exp(-2 * dsp::kPi * 20.f / VoiceAuto::kRate);
+const float kFmLpK = 1.f - std::exp(-2 * dsp::kPi * 3000.f / VoiceAuto::kRate);
+// the symbol levels below ~4 kHz: the FM noise above them would hide the clusters of a weak signal;
+// clipped at 4 times their mean magnitude of the last ~5 ms (clicks of a weak carrier)
+const float kFmSymK = 1.f - std::exp(-2 * dsp::kPi * 4000.f / VoiceAuto::kRate);
+const float kFmEnvK = 1.f - std::exp(-1.f / (0.005f * VoiceAuto::kRate));
 }
 
 void VoiceAuto::start(unsigned mask, const Decoders& d) {
@@ -32,6 +40,7 @@ void VoiceAuto::start(unsigned mask, const Decoders& d) {
     dmoRate_.store(0);
     dmoLast_.store(-1);
     nowPub_.store(0);
+    fm_.store(false);
     mask_.store(mask);
 }
 
@@ -76,6 +85,7 @@ void VoiceAuto::restart() {
     dmoWinPos_ = 0;
     dmoRate_.store(0);
     dmoLast_.store(-1);
+    fmReset();
 }
 
 long long VoiceAuto::evidence(int k) const {
@@ -111,10 +121,11 @@ VoiceAuto::State VoiceAuto::state() const {
     s.dmoPerSecond = dmoRate_.load();
     const long long last = dmoLast_.load();
     s.dmoAgeMs = last < 0 ? -1 : (nowPub_.load() - last) * 1000 / kRate;
+    s.fm = fm_.load();
     return s;
 }
 
-void VoiceAuto::feed(const cf* pre, const cf* chan, const float* disc, size_t n, int chanHz) {
+void VoiceAuto::feed(const cf* pre, const cf* chan, const float* disc, size_t n, int chanHz, bool carrier) {
     const unsigned mask = mask_.load();
     if (!mask || n == 0) return;
     if (!begun_) begin();
@@ -238,7 +249,91 @@ void VoiceAuto::feed(const cf* pre, const cf* chan, const float* disc, size_t n,
         lastFed_ |= netFed;
         if (nCheck_ == 0) netDecide();
     }
+    if (mask & kFm) fmFeed(disc, n, carrier);
     nowPub_.store(now_);
+}
+
+void VoiceAuto::fmReset() {
+    fm_.store(false);
+    fmCarrier_ = fmNet_ = false;
+    fmRun_ = 0;
+    fmDc_ = fmLp1_ = fmLp2_ = fmSym1_ = fmSym2_ = fmEnv_ = fmLevel_ = 0;
+    fmPos_ = fmCount_ = fmNext_ = 0;
+    std::memset(fmMom_[0], 0, sizeof fmMom_[0]);
+    fmDepthLast_ = fmKurtLast_ = 0;
+}
+
+// after feed() has decided on the voice modes and systems of this block (now_ is its end)
+void VoiceAuto::fmFeed(const float* disc, size_t n, bool carrier) {
+    if (!carrier) {
+        if (fmCarrier_) fmReset();  // the transmission ended: the next one is detected anew
+        return;
+    }
+    if (!fmCarrier_) { fmCarrier_ = true; fmSince_ = now_ - (int64_t)n; }
+    if (kind_.load() >= 0) { fm_.store(false); fmRun_ = 0; }
+    if (system_.load() != NoSystem) fmNet_ = true;  // TETRA, Tetrapol, P25: never FM in this transmission
+    if (fmNet_) { fm_.store(false); fmRun_ = 0; }
+    for (size_t i = 0; i < n; i++) {
+        const float x = disc[i];
+        fmDc_ += kFmDcK * (x - fmDc_);
+        fmLp1_ += kFmLpK * (x - fmDc_ - fmLp1_);
+        fmLp2_ += kFmLpK * (fmLp1_ - fmLp2_);
+        fmLevel_ += std::fabs(fmLp2_);
+        fmSym1_ += kFmSymK * (x - fmDc_ - fmSym1_);
+        fmSym2_ += kFmSymK * (fmSym1_ - fmSym2_);
+        fmEnv_ += kFmEnvK * (std::fabs(fmSym2_) - fmEnv_);
+        const float y = std::clamp(fmSym2_, -4 * fmEnv_, 4 * fmEnv_), y2 = y * y;
+        float* m = fmMom_[fmNext_][fmPos_ % kFmBins];
+        m[0] += y; m[1] += y2; m[2] += y2 * y; m[3] += y2 * y2;
+        if (++fmPos_ < kFmPiece) continue;
+        fmPieces_[fmNext_] = fmLevel_ / kFmPiece;
+        fmNext_ = (fmNext_ + 1) % kFmPieces;
+        fmCount_ = std::min(fmCount_ + 1, kFmPieces);
+        std::memset(fmMom_[fmNext_], 0, sizeof fmMom_[fmNext_]);
+        fmLevel_ = 0;
+        fmPos_ = 0;
+        if (fm_.load() || fmNet_ || kind_.load() >= 0) continue;
+        // no decoder counted a check within its window: the sync search found nothing
+        bool checked = false;
+        for (int k = 0; k < kKinds; k++) checked = checked || (nHits_[k] > 0 && now_ - lastHit_[k] <= window(k));
+        if (checked || now_ - fmSince_ < kFmWait || fmCount_ < kFmPieces || !fmSpeech()) { fmRun_ = 0; continue; }
+        if (++fmRun_ >= kFmRun) fm_.store(true);
+    }
+}
+
+bool VoiceAuto::fmSpeech() {
+    float p[kFmPieces];
+    std::copy(fmPieces_, fmPieces_ + kFmPieces, p);
+    std::sort(p, p + kFmPieces);
+    const float lo = p[kFmPieces / 5], hi = p[kFmPieces * 4 / 5];
+    fmDepthLast_ = hi * hi / std::max(lo * lo, 1e-20f);  // as a ratio of powers
+    fmKurtLast_ = 0;
+    if (fmDepthLast_ < kFmDepth) return false;
+    // the loudest fifth: do its samples cluster at some phase of a symbol period?
+    double acc[kFmBins][4] = {};
+    int pieces = 0;
+    for (int j = 0; j < kFmPieces; j++) {
+        if (j == fmNext_ || fmPieces_[j] < hi) continue;  // fmNext_: the piece being filled
+        pieces++;
+        for (int b = 0; b < kFmBins; b++)
+            for (int q = 0; q < 4; q++) acc[b][q] += fmMom_[j][b][q];
+    }
+    if (pieces == 0) return false;
+    double kmin = 1e9;
+    for (int period : {5, 10, 20, 40}) {
+        const double count = (double)pieces * (kFmPiece / kFmBins) * (kFmBins / period);
+        for (int r = 0; r < period; r++) {
+            double s[4] = {};
+            for (int b = r; b < kFmBins; b += period)
+                for (int q = 0; q < 4; q++) s[q] += acc[b][q];
+            const double mu = s[0] / count, e2 = s[1] / count, e3 = s[2] / count, e4 = s[3] / count;
+            const double var = e2 - mu * mu;
+            const double m4 = e4 - 4 * mu * e3 + 6 * mu * mu * e2 - 3 * mu * mu * mu * mu;
+            kmin = std::min(kmin, var > 1e-12 ? m4 / (var * var) : 1.0);
+        }
+    }
+    fmKurtLast_ = (float)kmin;
+    return kmin >= kFmKurtosis;
 }
 
 void VoiceAuto::netDecide() {

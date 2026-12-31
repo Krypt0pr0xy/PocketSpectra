@@ -536,7 +536,8 @@ JNIEXPORT void JNICALL FN(setM17Decoder)(JNIEnv*, jobject, jboolean on) {
     E().analog.setSignallingSink([](const float* x, size_t n) { m17Rx.feed(x, n); });
 }
 // mask: bit k = the voice mode of ordinal k (DMR, dPMR, NXDN48, NXDN96, D-STAR, YSF, M17) is a
-// candidate, bit 7 = recognise TETRA, Tetrapol and P25; 0 = off (the decoder switches apply)
+// candidate, bit 7 = recognise TETRA, Tetrapol and P25, bit 8 = play analogue FM when the channel
+// carries no digital signal; 0 = off (the decoder switches apply)
 JNIEXPORT void JNICALL FN(setVoiceAuto)(JNIEnv*, jobject, jint mask) {
     E().analog.setVoiceAuto(nullptr, nullptr);  // waits for a feed() in progress
     if (mask == 0) { voiceAuto.stop(); return; }
@@ -556,17 +557,18 @@ JNIEXPORT void JNICALL FN(setVoiceAuto)(JNIEnv*, jobject, jint mask) {
     d.tetrapol = &tetrapolRx;
     d.p25 = &p25Rx;
     voiceAuto.start((unsigned)mask, d);
-    E().analog.setVoiceAuto([](const cf* pre, const cf* chan, const float* disc, size_t n, int hz) { voiceAuto.feed(pre, chan, disc, n, hz); },
-                            [](int k) { return voiceAuto.plays(k); });
+    E().analog.setVoiceAuto([](const cf* pre, const cf* chan, const float* disc, size_t n, int hz, bool carrier) { voiceAuto.feed(pre, chan, disc, n, hz, carrier); },
+                            [](int k) { return voiceAuto.plays(k); }, [] { return voiceAuto.fm(); });
 }
 /** What the automatic choice found: [voice mode ordinal + 1 or 0 for none, system + 1 (1 TETRA,
- *  2 TETRA DMO, 3 Tetrapol, 4 P25) or 0, DMO bursts per second, ms since the last DMO burst or -1] */
+ *  2 TETRA DMO, 3 Tetrapol, 4 P25) or 0, DMO bursts per second, ms since the last DMO burst or -1,
+ *  1 analogue FM plays or 0] */
 JNIEXPORT jfloatArray JNICALL FN(voiceAutoPoll)(JNIEnv* env, jobject) {
     const VoiceAuto::State st = voiceAuto.state();
-    jfloat v[4] = {(jfloat)(st.kind + 1), (jfloat)(st.system + 1), st.dmoPerSecond, (jfloat)st.dmoAgeMs};
-    jfloatArray r = env->NewFloatArray(4);
+    jfloat v[5] = {(jfloat)(st.kind + 1), (jfloat)(st.system + 1), st.dmoPerSecond, (jfloat)st.dmoAgeMs, st.fm ? 1.f : 0.f};
+    jfloatArray r = env->NewFloatArray(5);
     if (!r) return nullptr;  // out of memory: exception pending in Java
-    env->SetFloatArrayRegion(r, 0, 4, v);
+    env->SetFloatArrayRegion(r, 0, 5, v);
     return r;
 }
 /** Digital voice events, one per line. DMR: D|kind(H/V/E)|slot|cc|src|dst|group|encrypted|latitude|longitude|talker alias
