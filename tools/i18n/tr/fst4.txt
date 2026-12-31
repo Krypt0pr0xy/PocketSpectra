@@ -1,4 +1,4 @@
-#2338
+#2372
 en Amateur digital mode: callsign, locator, report in 15 s (FT8) or 7.5 s slots (FT4). FST4 and FST4W (beacons): long and medium wave. Device clock within ±1 s.
 es Modo digital de radioaficionados: indicativo, locator, reporte en ranuras de 15 s (FT8) o 7,5 s (FT4). FST4 y FST4W (balizas): onda larga y media. Reloj del dispositivo con ±1 s.
 fr Mode numérique radioamateur : indicatif, locator, report en créneaux de 15 s (FT8) ou 7,5 s (FT4). FST4 et FST4W (balises) : ondes longues et moyennes. Horloge de l’appareil à ±1 s.
