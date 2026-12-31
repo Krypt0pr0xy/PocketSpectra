@@ -9352,8 +9352,116 @@
 "data/Models.kt:206"
 ],
 [
+"Das ist keine Programm-Datei des Auto-Recorders, oder ein Komma oder eine Klammer stimmt nicht.",
+"sdr/AutoRecorderFile.kt:121"
+],
+[
+"Programm {0}: {1}",
+"sdr/AutoRecorderFile.kt:130"
+],
+[
+"Schritt {0}: {1}",
+"sdr/AutoRecorderFile.kt:148"
+],
+[
+"„{0}“ gibt es nicht",
+"sdr/AutoRecorderFile.kt:237"
+],
+[
+"„{0}“ fehlt",
+"sdr/AutoRecorderFile.kt:240"
+],
+[
+"„{0}“ stimmt nicht: {1}",
+"sdr/AutoRecorderFile.kt:241"
+],
+[
+"Datei konnte nicht geschrieben werden",
+"ui/AutoRecorderScreen.kt:263"
+],
+[
+"Export schreibt die Programme in eine Textdatei: was, auf welcher Frequenz, wie lange und wann. Du kannst sie bearbeiten und wieder importieren. Ohne eigene Programme stehen Beispiele darin.",
+"ui/AutoRecorderScreen.kt:272"
+],
+[
+"Programme aus der Datei",
+"ui/AutoRecorderScreen.kt:285"
+],
+[
+"startet von selbst",
+"ui/AutoRecorderScreen.kt:292"
+],
+[
+"ersetzt das Programm mit diesem Namen",
+"ui/AutoRecorderScreen.kt:293"
+],
+[
+"Teilbild",
+"ui/SstvScreen.kt:92"
+],
+[
+"Beim Öffnen von Digital → Satelliten, wenn die gespeicherten Bahndaten älter als 12 Stunden sind, ebenso wenn der Auto-Recorder ein Programm mit Satellit plant oder startet, und über „Abgleichen“. Abgefragt werden die Satellitengruppen (Amateurfunk, Wetter, Stationen, Cubesats) und einzeln die Katalognummern bekannter Satelliten, die darin fehlen.",
+"ui/About.kt:99"
+],
+[
+"Verlauf der belegten Slots je Rahmen: zuletzt {0}, zwischen {1} und {2}",
+"ui/DectScreen.kt:188"
+],
+[
+"{0}: noch nicht gemessen",
+"ui/DectScreen.kt:193"
+],
+[
+"Pegel {0} dBFS",
+"ui/DectScreen.kt:194"
+],
+[
+"kein Burst im letzten Fenster",
+"ui/DectScreen.kt:194"
+],
+[
+"{0}: Zeitanteil belegt {1} %, {2} Slots je Rahmen, {3}",
+"ui/DectScreen.kt:195"
+],
+[
+"DECT-Kanäle: noch nicht gemessen",
+"ui/DectScreen.kt:201"
+],
+[
+"DECT-Kanäle: keiner belegt",
+"ui/DectScreen.kt:203"
+],
+[
+"DECT-Kanäle: {0} von {1} belegt, am meisten Kanal {2} mit {3} %",
+"ui/DectScreen.kt:205"
+],
+[
+"Bahn am Himmel von {0} über {1} nach {2}, höchster Punkt {3}°",
+"ui/SatelliteScreen.kt:592"
+],
+[
+"Nächstes Signal höher",
+"ui/Spectrum.kt:258"
+],
+[
+"Nächstes Signal tiefer",
+"ui/Spectrum.kt:258"
+],
+[
+"Stärkstes Signal in die Mitte holen",
+"ui/TextModeParts.kt:118"
+],
+[
+"Tonspektrum, kein Signal",
+"ui/TextModeParts.kt:149"
+],
+[
+"Tonspektrum, stärkstes Signal {0} Hz neben der Mitte",
+"ui/TextModeParts.kt:150"
+],
+[
 "Analog-TV",
-"sdr/AutoRecorder.kt:382"
+"sdr/AutoRecorder.kt:385"
 ],
 [
 "Digitales Amateurfunk-Fernsehen über DVB-S und DVB-S2: der Breitbandtransponder von QO-100 und Relais auf 23 und 13 cm. Norm, Modulation und Coderate erkennt die App selbst.",
