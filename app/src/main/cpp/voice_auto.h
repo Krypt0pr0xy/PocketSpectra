@@ -32,12 +32,14 @@
 // With kFm a channel that carries only analogue FM plays as FM (fm(); AnalogRx's own NFM audio and
 // tone detection): while a carrier is there (the receiver's squelch open and its signal detector
 // sees the discriminator quieted) for kFmWait, no decoder counted a check within its window, no
-// system was recognised in this transmission, and the discriminator looks like speech, not data:
-//   - its level moves as speech does: the mean magnitude of 10 ms pieces (DC removed, below 3 kHz;
-//     the magnitude, not the power, so the clicks of a weak carrier move it little) over the last
-//     second, 80th percentile against the 20th, squared, at least kFmDepth. 2FSK and 4FSK send a
-//     constant level whatever the data (and noise is constant too): about 1.1-1.5 in the host
-//     test, speech 4 and far more;
+// system was recognised in this transmission (one still shown from the one before does not
+// count, and is forgotten once FM plays), and the discriminator looks like speech, not data:
+//   - its level moves as speech does: the mean magnitude of 10 ms pieces (300 Hz-3 kHz, so a CTCSS
+//     tone or DCS code does not fill the speech pauses; the magnitude, not the power, so the clicks
+//     of a weak carrier move it little) over the last second, 80th percentile against the 20th,
+//     squared, at least kFmDepth. 2FSK and 4FSK send a nearly constant level whatever the data, and
+//     noise is constant too: 1.3-1.8 in the host test, up to 2.4 for 2FSK at 1200 Bd (its runs of
+//     one symbol fall below 300 Hz); speech 4.4 and far more;
 //   - and the loudest fifth of those pieces does not cluster on a few levels at a symbol rate (data
 //     sent in bursts on an otherwise unmodulated carrier moves the level too): below 4 kHz (and
 //     clipped at 4 times the mean magnitude of the last 5 ms, against clicks), the samples taken
@@ -45,7 +47,8 @@
 //     moment against their squared variance of at least kFmKurtosis at every phase. 2FSK sampled
 //     at its symbol centres gives about 1, 4FSK about 1.5-2 (more with noise), speech 2.5 and more.
 // kFmRun pieces in a row must pass.
-// FM stays on until the carrier ends or a voice mode wins; then everything starts afresh.
+// FM stays on until the carrier ends (gone for 200 ms, the squelch's hang time: a shorter fade
+// keeps it) or a voice mode wins; then everything starts afresh. A retune to another channel ends it.
 //
 // Threads: feed() on the receiver's thread under its lock (AnalogRx::mtx_, as the decoders' own
 // feeds and retunes), start() and stop() while nothing feeds; plays(), fm(), state() and retuned()
@@ -98,7 +101,10 @@ public:
     // decoders handle the retune themselves)
     void retuned(int64_t hz) {
         const int64_t was = tunedHz_.exchange(hz);
-        if (was == INT64_MIN || std::llabs(hz - was) >= 3125) retuned_.store(true);
+        if (was == INT64_MIN || std::llabs(hz - was) >= 3125) {
+            retuned_.store(true);
+            fm_.store(false);  // the receiver's next block is of the new channel: no FM before it is checked
+        }
         else tunedHz_.store(was);  // fine tuning: the channel stays where it began
     }
     // One block of n samples: pre = complex channel samples (48 kHz) before the receiver's channel
@@ -148,7 +154,7 @@ public:
     static constexpr int kFmPiece = kRate / 100;
     static constexpr int kFmPieces = 100;
     static constexpr int64_t kFmWait = kRate;
-    static constexpr float kFmDepth = 2.f;
+    static constexpr float kFmDepth = 3.f;
     static constexpr float kFmKurtosis = 2.4f;
     static constexpr int kFmRun = 5;  // pieces in a row that pass the check (50 ms)
     // host test: what the speech check measured last (level depth, smallest kurtosis; 0: not measured)
@@ -215,7 +221,8 @@ private:
     bool fmCarrier_ = false, fmNet_ = false;  // carrier, a system recognised in this transmission
     int64_t fmSince_ = 0;                     // start of the carrier
     int fmRun_ = 0;
-    float fmDc_ = 0, fmLp1_ = 0, fmLp2_ = 0, fmSym1_ = 0, fmSym2_ = 0, fmEnv_ = 0;
+    float fmDc_ = 0, fmHp1_ = 0, fmHp2_ = 0, fmLp1_ = 0, fmLp2_ = 0, fmSym1_ = 0, fmSym2_ = 0, fmEnv_ = 0;
+    int64_t fmGone_ = 0;                      // since the carrier went (a fade, or the end)
     float fmLevel_ = 0;
     int fmPos_ = 0;                           // sample in the current piece
     int fmCount_ = 0, fmNext_ = 0;            // pieces kept, the next to write

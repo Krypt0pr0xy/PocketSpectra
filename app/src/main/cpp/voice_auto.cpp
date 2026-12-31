@@ -21,9 +21,12 @@ constexpr int64_t kDmoHold = VoiceAuto::kRate * 10;         // Direct Mode: betw
 constexpr int64_t kDmoWin = VoiceAuto::kRate / 2;
 // FM discriminator scale of the receiver: 1.0 = 10 kHz
 constexpr float kDiscScale = (float)VoiceAuto::kRate / (2 * dsp::kPi * 10000.f);
-// FM speech check: DC (below ~20 Hz) and what lies above ~3 kHz (FM noise) are left out of the level
+// FM speech check: the level only between ~300 Hz and ~3 kHz: no DC, no CTCSS tone or DCS code
+// (they would raise the floor of the speech pauses), no FM noise above
 const float kFmDcK = 1.f - std::exp(-2 * dsp::kPi * 20.f / VoiceAuto::kRate);
+const float kFmHpK = 1.f - std::exp(-2 * dsp::kPi * 300.f / VoiceAuto::kRate);
 const float kFmLpK = 1.f - std::exp(-2 * dsp::kPi * 3000.f / VoiceAuto::kRate);
+constexpr int64_t kFmGone = VoiceAuto::kRate / 5;  // the carrier gone this long ends the transmission (AnalogRx's squelch hang)
 // the symbol levels below ~4 kHz: the FM noise above them would hide the clusters of a weak signal;
 // clipped at 4 times their mean magnitude of the last ~5 ms (clicks of a weak carrier)
 const float kFmSymK = 1.f - std::exp(-2 * dsp::kPi * 4000.f / VoiceAuto::kRate);
@@ -257,7 +260,8 @@ void VoiceAuto::fmReset() {
     fm_.store(false);
     fmCarrier_ = fmNet_ = false;
     fmRun_ = 0;
-    fmDc_ = fmLp1_ = fmLp2_ = fmSym1_ = fmSym2_ = fmEnv_ = fmLevel_ = 0;
+    fmDc_ = fmHp1_ = fmHp2_ = fmLp1_ = fmLp2_ = fmSym1_ = fmSym2_ = fmEnv_ = fmLevel_ = 0;
+    fmGone_ = 0;
     fmPos_ = fmCount_ = fmNext_ = 0;
     std::memset(fmMom_[0], 0, sizeof fmMom_[0]);
     fmDepthLast_ = fmKurtLast_ = 0;
@@ -266,17 +270,26 @@ void VoiceAuto::fmReset() {
 // after feed() has decided on the voice modes and systems of this block (now_ is its end)
 void VoiceAuto::fmFeed(const float* disc, size_t n, bool carrier) {
     if (!carrier) {
-        if (fmCarrier_) fmReset();  // the transmission ended: the next one is detected anew
+        // a short fade (the squelch holds through it) keeps what was measured; a carrier gone for
+        // longer ends the transmission: the next one is detected anew
+        if (fmCarrier_ && (fmGone_ += (int64_t)n) >= kFmGone) fmReset();
         return;
     }
+    fmGone_ = 0;
     if (!fmCarrier_) { fmCarrier_ = true; fmSince_ = now_ - (int64_t)n; }
     if (kind_.load() >= 0) { fm_.store(false); fmRun_ = 0; }
-    if (system_.load() != NoSystem) fmNet_ = true;  // TETRA, Tetrapol, P25: never FM in this transmission
+    // TETRA, Tetrapol, P25 seen in this transmission: never FM in it (one still shown from the
+    // transmission before does not count)
+    const int sys = system_.load();
+    if (sys != NoSystem && sysSeen_[sys] && sysAt_[sys] >= fmSince_) fmNet_ = true;
     if (fmNet_) { fm_.store(false); fmRun_ = 0; }
     for (size_t i = 0; i < n; i++) {
         const float x = disc[i];
         fmDc_ += kFmDcK * (x - fmDc_);
-        fmLp1_ += kFmLpK * (x - fmDc_ - fmLp1_);
+        fmHp1_ += kFmHpK * (x - fmHp1_);
+        const float h1 = x - fmHp1_;
+        fmHp2_ += kFmHpK * (h1 - fmHp2_);
+        fmLp1_ += kFmLpK * (h1 - fmHp2_ - fmLp1_);
         fmLp2_ += kFmLpK * (fmLp1_ - fmLp2_);
         fmLevel_ += std::fabs(fmLp2_);
         fmSym1_ += kFmSymK * (x - fmDc_ - fmSym1_);
@@ -297,7 +310,12 @@ void VoiceAuto::fmFeed(const float* disc, size_t n, bool carrier) {
         bool checked = false;
         for (int k = 0; k < kKinds; k++) checked = checked || (nHits_[k] > 0 && now_ - lastHit_[k] <= window(k));
         if (checked || now_ - fmSince_ < kFmWait || fmCount_ < kFmPieces || !fmSpeech()) { fmRun_ = 0; continue; }
-        if (++fmRun_ >= kFmRun) fm_.store(true);
+        if (++fmRun_ >= kFmRun) {
+            fm_.store(true);
+            // a system still shown from the transmission before is not on the channel now
+            for (int k = 0; k < kSystems; k++) sysSeen_[k] = false;
+            system_.store(NoSystem);
+        }
     }
 }
 

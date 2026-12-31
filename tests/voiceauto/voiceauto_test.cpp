@@ -49,12 +49,16 @@ struct Heard {
     float depthMax = 0, kurtMax = 0;      // the FM speech check, highest values measured
     std::vector<float> kurts;             // the kurtosis whenever it was measured
     int ctcss = -1;                       // the CTCSS tone heard at the end (index)
+    int dcs = 0;                          // the DCS code heard at the end
+    int fmBlocksAfter(size_t b) const;    // blocks with FM from block b on
 };
 
 // u8 I/Q -> the app's receiver with the automatic choice (mask); the channel filter follows what
 // was found as in the app
+// each: called after every block (i = its first byte) to act as the app does (retune, set the filter)
 static Heard listen(const std::vector<uint8_t>& cu8, unsigned mask = kAuto, bool narrowPath = true,
-                    const std::function<void(DstarDecoder&, YsfDecoder&, VoiceAuto&)>& sinks = nullptr) {
+                    const std::function<void(DstarDecoder&, YsfDecoder&, VoiceAuto&)>& sinks = nullptr,
+                    const std::function<void(AnalogRx&, VoiceAuto&, size_t)>& each = nullptr) {
     AudioOut ao;
     AnalogRx rx(ao);
     DstarDecoder ds;
@@ -78,6 +82,7 @@ static Heard listen(const std::vector<uint8_t>& cu8, unsigned mask = kAuto, bool
     rx.setVoiceAuto([&](const cf* pre, const cf* chan, const float* disc, size_t n, int hz, bool carrier) { va.feed(pre, chan, disc, n, hz, carrier); },
                     [&](int k) { return va.plays(k); }, [&] { return va.fm(); });
     Heard h;
+    int lastKind = -1, lastSys = VoiceAuto::NoSystem;
     const size_t block = 16384;
     for (size_t i = 0; i < cu8.size(); i += block) {
         const bool fmBefore = va.fm();  // the receiver decides on its output before it feeds the block
@@ -98,8 +103,14 @@ static Heard listen(const std::vector<uint8_t>& cu8, unsigned mask = kAuto, bool
         h.dmoRate = std::max(h.dmoRate, st.dmoPerSecond);
         h.kappa.push_back(va.lastKappa());
         h.share.push_back(va.lastInChannel());
-        const int want = st.kind >= 0 ? VoiceAuto::filterHz(st.kind) : 12500;
-        if (want != bw) { bw = want; rx.setDemod(Demod::NFM, bw); }
+        // as Radio.onVoiceFound: another mode or system (not FM starting or ending) sets the filter again
+        if (st.kind != lastKind || st.system != lastSys) {
+            bw = st.kind >= 0 ? VoiceAuto::filterHz(st.kind) : 12500;
+            rx.setDemod(Demod::NFM, bw);
+            lastKind = st.kind;
+            lastSys = st.system;
+        }
+        if (each) each(rx, va, i);
         h.events[VoiceAuto::Dmr] += rx.dmr.poll().size();
         h.events[VoiceAuto::Dpmr] += rx.dpmr.poll().size();
         h.events[VoiceAuto::Nxdn48] += rx.nxdn.poll().size();
@@ -111,9 +122,11 @@ static Heard listen(const std::vector<uint8_t>& cu8, unsigned mask = kAuto, bool
     for (float v : ao.L) h.peak = std::max(h.peak, std::fabs(v));
     h.seconds = (double)cu8.size() / 2 / kFs;
     h.ctcss = rx.heardCtcss();
+    h.dcs = rx.heardDcs();
     return h;
 }
 static int fmBlocks(const Heard& h) { return (int)std::count(h.fm.begin(), h.fm.end(), true); }
+int Heard::fmBlocksAfter(size_t b) const { return b >= fm.size() ? 0 : (int)std::count(fm.begin() + (long)b, fm.end(), true); }
 // the share of v below x
 static float share(std::vector<float> v, float x) { return v.empty() ? 0.f : (float)std::count_if(v.begin(), v.end(), [&](float a) { return a < x; }) / (float)v.size(); }
 static float percentile(std::vector<float> v, float p) {
@@ -165,8 +178,8 @@ static std::vector<double> analogDev(double seconds) {
 static std::vector<double> silence(double seconds) { return std::vector<double>((size_t)(seconds * kFs), 0.0); }
 // speech-like FM: glottal pulses (pitch 100-220 Hz) through three formants that move with every
 // syllable, syllables of 0.12-0.37 s with pauses between them, pre-emphasis, a limiter at the peak
-// deviation and the transmitter's 3 kHz lowpass; a CTCSS tone of ctcssDev Hz beside it
-static std::vector<double> speechDev(double seconds, double peak, double ctcss = 0, double ctcssDev = 0) {
+// deviation and the transmitter's 3 kHz lowpass; a CTCSS tone or a DCS code of ctcssDev Hz beside it
+static std::vector<double> speechDev(double seconds, double peak, double ctcss = 0, double ctcssDev = 0, int dcs = 0) {
     const size_t n = (size_t)(seconds * kFs);
     std::uniform_real_distribution<double> u(0, 1);
     auto res = [](double in, double f, double bw, double* st) {
@@ -204,6 +217,15 @@ static std::vector<double> speechDev(double seconds, double peak, double ctcss =
         a += k * (std::clamp(raw[i] / rms * peak * 0.25, -peak, peak) - a);
         b += k * (a - b);
         d[i] = b + ctcssDev * sin(2 * M_PI * ctcss * (double)i / kFs);
+    }
+    if (dcs) {  // a DCS code instead: NRZ at 134.4 bit/s, LSB first, lowpassed as a transmitter does
+        const uint32_t w = ToneSquelch::encode(dcs, false);
+        double lp = 0;
+        for (size_t i = 0; i < n; i++) {
+            const int bit = (int)((double)i * ToneSquelch::kDcsBaud / kFs) % 23;
+            lp += (((w >> bit & 1) ? 1.0 : -1.0) - lp) * (2 * M_PI * 300 / kFs);
+            d[i] += ctcssDev * lp;
+        }
     }
     return d;
 }
@@ -493,6 +515,10 @@ static void fmFallback(const std::vector<std::string>& dmrFiles) {
     speech.push_back({"FM-Sprache stark verrauscht 10 s", fmIq(speechDev(10, 3000), 0, 0.5f, rng)});
     speech.push_back({"FM-Sprache 1,5 kHz Hub 10 s", fmIq(speechDev(10, 1500), 0, 0.02f, rng)});
     speech.push_back({"FM-Sprache mit CTCSS 88,5 Hz", fmIq(speechDev(10, 2500, 88.5, 500), 0, 0.02f, rng)});
+    speech.push_back({"1,5 kHz Hub, CTCSS 67 Hz", fmIq(speechDev(10, 1500, 67.0, 500), 0, 0.02f, rng)});
+    speech.push_back({"2 kHz Hub, CTCSS 250,3 Hz", fmIq(speechDev(10, 2000, 250.3, 600), 0, 0.02f, rng)});
+    speech.push_back({"1,5 kHz Hub, DCS 023 verrauscht", fmIq(speechDev(10, 1500, 0, 600, 23), 0, 0.3f, rng)});
+    speech.push_back({"2 kHz Hub, DCS 023", fmIq(speechDev(10, 2000, 0, 600, 23), 0, 0.02f, rng)});
     float depthMin = 1e9f;
     std::vector<float> speechKurts;
     for (auto& s : speech) {
@@ -512,6 +538,67 @@ static void fmFallback(const std::vector<std::string>& dmrFiles) {
     {
         Heard h = listen(speech[4].iq);
         CHECK(h.ctcss >= 0 && ToneSquelch::kTones[h.ctcss] == 88.5f, "FM mit CTCSS: der Ton wird erkannt (%.1f Hz)", h.ctcss >= 0 ? ToneSquelch::kTones[h.ctcss] : 0.f);
+        Heard c = listen(speech[8].iq);
+        CHECK(c.dcs != 0, "FM mit DCS: der Code wird erkannt (%d)", c.dcs);
+    }
+    // a short fade (60 and 120 ms, the carrier gone) keeps FM, as the squelch holds through it;
+    // so does the filter set again while FM plays; a retune ends it at once
+    for (double fade : {0.06, 0.12}) {
+        auto iq = fmIq(speechDev(10, 3000), 0, 0.3f, rng);
+        auto gap = noiseIq(fade, 0.3f);
+        std::copy(gap.begin(), gap.end(), iq.begin() + (long)(2 * (size_t)(5 * kFs)));
+        Heard h = listen(iq);
+        size_t first = 0;
+        while (first < h.fm.size() && !h.fm[first]) first++;
+        const long off = std::count(h.fm.begin() + (long)first, h.fm.end(), false);
+        CHECK(h.fmAt > 0 && off == 0, "Schwund von %.0f ms nach 5 s: FM bleibt (%ld Blöcke ohne FM danach)", fade * 1000, off);
+    }
+    {
+        auto iq = fmIq(speechDev(10, 3000), 0, 0.02f, rng);
+        const size_t at = 2 * (size_t)(5 * kFs);
+        bool off = false, after = false;
+        Heard h = listen(iq, kAuto, true, nullptr, [&](AnalogRx& rx, VoiceAuto& va, size_t i) {
+            if (i <= at && at < i + 16384) {
+                after = va.fm();
+                rx.setDemod(Demod::NFM, 12500);  // the filter set again, as a filter change in the app
+            }
+        });
+        size_t first = 0;
+        while (first < h.fm.size() && !h.fm[first]) first++;
+        CHECK(after && std::count(h.fm.begin() + (long)first, h.fm.end(), false) == 0, "Filter neu gesetzt, während FM spielt: FM bleibt");
+        Heard r = listen(iq, kAuto, true, nullptr, [&](AnalogRx& rx, VoiceAuto& va, size_t i) {
+            if (i <= at && at < i + 16384) {
+                off = va.fm();
+                va.retuned(446'006'250);  // another channel
+                rx.voiceRetuned(446'006'250);
+                off = off && !va.fm();
+            }
+        });
+        // the first block after the retune: its output is not FM (fm() read before the block)
+        size_t blk = at / 16384 + 1;
+        CHECK(off && blk < r.fm.size() && !r.fm[blk], "Umstimmen auf einen anderen Kanal: FM endet sofort, der nächste Block ist kein FM");
+        CHECK(r.fmBlocksAfter(blk) > 0, "auf dem neuen Kanal (dasselbe Signal) wieder FM nach der Erkennung");
+    }
+    // a system recognised in the transmission before (still shown 3 s, TETRA DMO 10 s) does not keep
+    // the next analogue call from playing as FM
+    {
+        struct Before { std::string name; std::vector<uint8_t> iq; int system; };
+        std::vector<Before> before;
+        before.push_back({"P25", fmIq(p25Dev(), 0, 0.03f, rng), VoiceAuto::P25});
+        before.push_back({"Tetrapol", fmIq(tetrapolDev(), 0, 0.03f, rng), VoiceAuto::Tetrapol});
+        before.push_back({"TETRA DMO", dmoIq(3, 0.02f), VoiceAuto::TetraDmo});
+        for (auto& b : before) {
+            std::vector<uint8_t> iq = b.iq;
+            auto gap = noiseIq(b.system == VoiceAuto::TetraDmo ? 2.0 : 1.0, 0.3f);
+            iq.insert(iq.end(), gap.begin(), gap.end());
+            auto fm = fmIq(speechDev(6, 3000), 0, 0.02f, rng);
+            iq.insert(iq.end(), fm.begin(), fm.end());
+            Heard h = listen(iq);
+            bool both = false;
+            for (size_t i = 0; i < h.fm.size(); i++) both = both || (h.fm[i] && h.systems[i] >= 0);
+            CHECK(h.sysSet.count(b.system) && fmBlocks(h) > 0 && !both, "%s, dann gleich ein analoger Ruf: erst %s, dann FM (%d Blöcke), nie beides zugleich",
+                  b.name.c_str(), kSys[b.system], fmBlocks(h));
+        }
     }
     // data of no known protocol, continuous or in bursts: never FM
     std::vector<S> data;
@@ -548,7 +635,7 @@ static void fmFallback(const std::vector<std::string>& dmrFiles) {
     printf("   Abstand Pegelschwankung: Daten ohne Pausen höchstens %.2f, FM-Sprache bis mindestens %.2f, Schwelle %.1f\n", depthMax, depthMin, VoiceAuto::kFmDepth);
     printf("   Abstand Kurtosis (Schwelle %.1f): Bursts 90. Perzentil %.2f, %.1f %% darüber; FM-Sprache Median %.2f, %.0f %% darüber\n", VoiceAuto::kFmKurtosis,
            percentile(burstKurts, 0.9f), 100 * (1 - share(burstKurts, VoiceAuto::kFmKurtosis)), percentile(speechKurts, 0.5f), 100 * (1 - share(speechKurts, VoiceAuto::kFmKurtosis)));
-    CHECK(depthMax < VoiceAuto::kFmDepth * 0.8f && depthMin > VoiceAuto::kFmDepth * 1.5f, "die Schwelle der Pegelschwankung liegt mit Abstand zwischen Daten und Sprache");
+    CHECK(depthMax < VoiceAuto::kFmDepth * 0.85f && depthMin > VoiceAuto::kFmDepth * 1.4f, "die Schwelle der Pegelschwankung liegt mit Abstand zwischen Daten und Sprache");
     CHECK(percentile(burstKurts, 0.9f) < VoiceAuto::kFmKurtosis * 0.9f && percentile(speechKurts, 0.5f) > VoiceAuto::kFmKurtosis,
           "die Kurtosis-Schwelle liegt über fast allen Bursts und unter der Hälfte der Sprache");
     // one channel: FM, then DMR, then FM again, each a transmission of its own; and DMR right after
