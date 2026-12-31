@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Host test of the DVB-T2 receiver with its own transmitter (dvbt2_tx.h).
 //   dvbt2_test            the test run (every third of the frame shapes)
-//   dvbt2_test all        with every shape; or one part: tables shapes special lite offsets echoes nothing threads
+//   dvbt2_test all        with every shape; or one part: tables shapes [3: every third] special lite offsets echoes nothing threads
 //   dvbt2_test sens       block errors over C/N for some usual settings
 //   dvbt2_test load [n]   processor time per stage with n FEC threads
 #include "dvbt2_frame.h"
@@ -467,7 +467,7 @@ int main(int argc, char** argv) {
     if (mode == "sens") { sensitivity(); return 0; }
     if (mode == "load") { load(argc > 2 ? atoi(argv[2]) : 2); return 0; }
     if (is("tables")) tables();
-    if (is("shapes")) shapes(mode == "shapes" || mode == "all");
+    if (is("shapes")) shapes((mode == "shapes" && argc < 3) || mode == "all");
     if (is("special")) special();
     if (is("lite")) lite();
     if (is("offsets")) offsets();

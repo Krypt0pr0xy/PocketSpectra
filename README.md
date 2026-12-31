@@ -100,7 +100,7 @@ scripts/publish-apk.sh                # Testversion bauen und auf Branch apk ver
 ### Tests
 
 ```
-tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex lora dcf77 tetra tetrapol p25 mbelib atv ts dvbs
+tests/run_all.sh                                   # Signalpfade: dsp wfm snr tone scan tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex lora dcf77 tetra tetrapol p25 mbelib atv ts dvbs dvbt2
 ./gradlew :app:testDebugUnitTest                    # JUnit (Parser, Antennenrechner, …) beider Ausgaben (store, direct)
 ./gradlew :app:testStoreDebugUnitTest --tests '*Gallery*' -Proborazzi.test.record=true
                                                    # Bildschirmfotos aller Ansichten in 4 Größen + Schrift 130 % -> app/build/gallery

@@ -58,6 +58,7 @@ class RadioFunctionTest {
         Function.DVBS to { Radio.startDvbs() },
         // a channel every stick receives
         Function.DVBT to { Radio.setDvbt(DvbtSettings(436_000_000L, 2_000_000)); Radio.startDvbt() },
+        Function.DVBT2 to { Radio.setDvbt2(Dvbt2Settings(436_000_000L, 1_700_000)); Radio.startDvbt2() },
         // only a HackRF reaches the DECT band: the start takes one
         Function.DECT to { set(Radio, "_device", DeviceState.Connected("HackRF One", listOf(0, 100), hackRf = true)); Radio.startDect() },
     )
@@ -2578,6 +2579,35 @@ class RadioFunctionTest {
         } finally {
             fake.answers.remove("dvbtPoll")
             Radio.setDvbt(DvbtSettings())
+        }
+    }
+
+    /** DVB-T2: wide channels only with a HackRF, T2-Lite with every stick; the chosen stream holds until another channel is set. */
+    @Test fun dvbt2FollowsWidthAndStream() {
+        fake.answers["dvbt2Poll"] = { _ -> "3\u001f32768\u001f1/16\u001f2\u001f1\u001f0\u001f0\u001f4711\u001f12290\u001f1\u001f21.4\u001f-1250\u001f3.5\u001f0.0\u001f6.0\u001f12000\u001f3\u001f99\u001f0\u001f22400000\u001f0\u001f0:1:64-QAM:2/3:1:1:0:0:90;1:1:QPSK:1/2:1:1:0:0:9".toByteArray() }
+        try {
+            set(Radio, "_device", DeviceState.Connected("HackRF One", listOf(0, 100), hackRf = true))
+            Radio.setDvbt2(Dvbt2Settings(DvbtSettings.channelHz(36)))
+            start(Function.DVBT2)
+            assertEquals(NativeSdr.MODE_DVBT2, fake.last("setMode"))
+            assertEquals(594_000_000L, fake.last("setHwFrequency"))
+            assertEquals(listOf(10_000_000, 8_000_000, 0, -1), fake.calls.last { it.name == "dvbt2Config" }.args.toList())
+            waitFor(3_000) { Radio.dvbt2.stats.value.locked }
+            assertEquals("64QAM 2/3", Radio.dvbt2.stats.value.mode)
+            Radio.setDvbt2(Radio.dvbt2Settings.value.copy(plp = 1)); idle()
+            assertEquals(listOf(10_000_000, 8_000_000, 0, 1), fake.calls.last { it.name == "dvbt2Config" }.args.toList())
+            Radio.setDvbt2(Radio.dvbt2Settings.value.copy(freq = 436_000_000L, widthHz = 1_700_000)); idle()
+            assertEquals("another channel: its first stream", listOf(2_400_000, 1_700_000, 0, -1), fake.calls.last { it.name == "dvbt2Config" }.args.toList())
+            set(Radio, "_device", DeviceState.Connected("R820T", listOf(0, 100)))
+            Radio.setDvbt2(Radio.dvbt2Settings.value.copy(widthHz = 8_000_000)); idle()
+            assertEquals("8 MHz with an RTL stick", Function.IDLE, Radio.function.value)
+            Radio.startDvbt2(); idle()
+            assertEquals(Function.IDLE, Radio.function.value)
+            val n = fake.count("dvbt2Poll") + fake.count("tsPoll"); pump(900)
+            assertEquals(n, fake.count("dvbt2Poll") + fake.count("tsPoll"))
+        } finally {
+            fake.answers.remove("dvbt2Poll")
+            Radio.setDvbt2(Dvbt2Settings())
         }
     }
 

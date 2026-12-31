@@ -415,6 +415,7 @@ class ControlsPresentTest {
         click("Kanäle"); see("G-42", "Kanal hinzufügen"); see("G-42", "Kanalname oder Kanal-Link"); see("G-42", "Schlüssel"); see("G-42", "Immer dabei: der öffentliche Kanal")
         decoder("DVB-S/S2"); see("G-55", "Breitbandtransponder von QO-100"); see("G-55", "Symbolrate"); see("G-55", "Automatisch"); see("G-55", "LNB-Oszillator"); see("G-55", "Suchbereich"); see("G-55", "Der Stick empfängt auf 741,500 MHz."); see("G-55", "Das Bild erscheint hier.")
         decoder("DVB-T"); see("G-54", "Digitales Antennenfernsehen"); see("G-54", "Kanalbreite"); see("G-54", "UHF-Kanal"); see("G-54", "Kanäle über 2 MHz Breite"); see("G-54", "Das Bild erscheint hier.")
+        decoder("DVB-T2"); see("G-56", "Digitales Antennenfernsehen über DVB-T2"); see("G-56", "Kanalbreite"); see("G-56", "UHF-Kanal"); see("G-56", "Kanäle über 2 MHz Breite"); see("G-56", "Das Bild erscheint hier.")
         decoder("Analog-TV"); see("G-53", "Amateurfunk-Fernsehen (ATV)"); see("G-53", "FM (ATV)"); see("G-53", "FM braucht 16 MHz Bandbreite"); see("G-53", "Das Bild erscheint hier.")
         // an RTL stick here: the entry says why DECT needs a HackRF and offers no start
         decoder("DECT-Belegung"); see("G-37", "Nur mit HackRF One oder rad1o"); see("G-29", "fest")

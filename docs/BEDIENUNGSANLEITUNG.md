@@ -294,6 +294,13 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - **Anzeige:** Modulation, Coderate, SNR und Schutzabstand. „Echos bis“ zeigt, wie weit Umwege und andere Sender desselben Netzes auseinanderliegen.
 - **Bild und Ton** laufen wie bei DVB-S/S2.
 
+**DVB-T2:** Digitales Antennenfernsehen der zweiten Generation, in Deutschland und vielen anderen Ländern der heutige Stand, dazu **T2-Lite** in 1,7 MHz breiten Kanälen.
+- **Kanalbreite:** 8 MHz (UHF) oder 7 MHz (VHF) in Europa, 6 und 5 MHz anderswo, mit HackRF One oder rad1o an USB. 1,7 MHz empfängt auch ein RTL-Stick.
+- **UHF-Kanal** stellt die Mitte des Kanals ein; jede andere Frequenz gibst du oben ein. FFT-Größe, Schutzabstand, Pilotmuster, Modulation und Coderate erkennt die App selbst, das dauert etwa eine Sekunde.
+- **Datenstrom (PLP)** erscheint, wenn ein Signal mehrere enthält, oft einen robusten und einen schnellen. Die App beginnt mit dem ersten.
+- **Rechenlast:** Ein voller 8-MHz-Kanal mit 40 Mbit/s fordert mehrere Kerne. Erscheint „zu langsam“, ist das Handy zu schwach dafür; schmalere Kanäle brauchen deutlich weniger.
+- **Verschlüsselte Programme** (in Deutschland die meisten Privatsender) zeigt die App nicht. Bild und Ton laufen sonst wie bei DVB-S/S2; H.265 muss das Handy selbst dekodieren können.
+
 **DECT-Belegung:** Zeigt, wie belegt die zehn DECT-Träger bei 1880–1900 MHz sind (Träger c bei 1897,344 − c × 1,728 MHz, c = 0…9; schnurlose Telefone und ihre Basen). Nur mit einem HackRF One oder rad1o: RTL-Sticks empfangen bis 1766 MHz, ohne HackRF steht unter dem Eintrag nur dieser Hinweis. Die App stimmt reihum fünf Fenster aus je zwei Trägern ab, je 0,25 s, und zählt in jedem 10-ms-Rahmen die Bursts, deren Energie mindestens 10 dB über dem Rauschboden des Trägers liegt: ein Burst eines vollen Slots zählt 1, ein doppelter 2. Oben stehen die zehn Träger als Balken (Zeitanteil belegt, tiefe Frequenzen links), darunter die belegten Slots je Rahmen für das ganze Band (von 240) mit ihrem Verlauf und je Träger Zeitanteil, Slots je Rahmen (von 24) und Pegel der Bursts im letzten Fenster. Eine Basis sendet auch ohne Gespräch in einem Slot je Rahmen; ein Gespräch belegt zwei (Hin- und Rückrichtung). Fokus gilt hier nicht.
 - Die App liest nur die Energie: Sie demoduliert und dekodiert nichts (kein Feld eines Bursts, keine Kennung einer Basis, kein Gespräch), nimmt in dieser Funktion kein Rohsignal auf (eine laufende Aufnahme endet beim Start) und speichert nichts außer den Zählern, die mit dem Stopp stehen bleiben und beim nächsten Start neu beginnen.
 

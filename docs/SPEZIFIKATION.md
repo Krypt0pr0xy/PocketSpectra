@@ -48,7 +48,8 @@ Was jede Funktion kann, kurz. Details und Testbezug: [FUNKTIONSLISTE.md](FUNKTIO
 | LoRa | Meshtastic, MeshCore und LoRa-APRS zugleich, Netz wird erkannt. | Band wählen und starten; eigene Kanäle unter „Kanäle“. | 868 / 433 MHz; nur öffentliche Kanäle und solche mit eingegebenem Schlüssel. |
 | Analog-TV | ATV in FM und Fernsehsender in AM, PAL und NTSC, mit Ton. | Frequenz eingeben (FM: Mitte, AM: Bildträger), starten; Bild antippen: Vollbild. | FM nur mit HackRF One oder rad1o; RTL-Stick: AM ohne Farbe und Ton. |
 | DVB-S/S2 | Digitales Amateurfunk-Fernsehen (QO-100, Relais) mit Bild und Ton. | Frequenz, Symbolrate (oder automatisch) und LNB-Oszillator wählen, starten; Bild antippen: Vollbild. | RTL-Stick bis 2 MS/s; verschlüsselte Programme werden nicht gezeigt. |
-| DVB-T | Digitales Antennenfernsehen und schmale Amateurfunk-Aussendungen mit Bild und Ton. | Kanalbreite und UHF-Kanal oder Frequenz wählen, starten; Bild antippen: Vollbild. | Über 2 MHz Breite nur mit HackRF One/rad1o und schnellem Handy; kein DVB-T2; verschlüsselte Programme werden nicht gezeigt. |
+| DVB-T | Digitales Antennenfernsehen und schmale Amateurfunk-Aussendungen mit Bild und Ton. | Kanalbreite und UHF-Kanal oder Frequenz wählen, starten; Bild antippen: Vollbild. | Über 2 MHz Breite nur mit HackRF One/rad1o und schnellem Handy; verschlüsselte Programme werden nicht gezeigt. |
+| DVB-T2 / T2-Lite | Digitales Antennenfernsehen der zweiten Generation mit Bild und Ton. | Kanalbreite und UHF-Kanal oder Frequenz wählen, starten; bei mehreren Datenströmen (PLP) einen wählen. | Über 1,7 MHz Breite nur mit HackRF One/rad1o und schnellem Handy; kein MISO, kein TFS; verschlüsselte Programme werden nicht gezeigt. |
 | Satelliten | Überflüge, Meteor-Bilder (LRPT). | Standort setzen; Empfang startet zum Überflug. | NOAA seit 08/2025 aus. |
 | AIS | Schiffe auf der Karte. | Start. | – |
 | ACARS / VDL2 | Flugzeug-Datenfunk, 4 Kanäle. | Start; Suche, Filter je Flugzeug. | – |

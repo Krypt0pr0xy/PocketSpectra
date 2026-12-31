@@ -793,6 +793,17 @@ static void hackRfTest(Engine& e) {
         CHECK(e.sampleRate() == rate && fakehrf::rate == (rate < 6000000 ? 2.0 * rate : rate) && e.msSinceData() < 300 && e.dvbs.status().phase == 0 && e.dvbs.status().dropped == 0,
               "HackRF DVB-S: %d S/s (device %.0f), searching", (int)e.sampleRate(), fakehrf::rate.load());
     }
+    for (int rate : {2400000, 10000000}) {
+        e.setDvbt2(rate, rate > 6000000 ? 8000000 : 1700000, 0, -1);
+        e.setMode(Mode::Dvbt2);
+        e.setHwFrequency(594000000);
+        std::this_thread::sleep_for(milliseconds(500));
+        const auto s = e.dvbt2.status();
+        CHECK(e.sampleRate() == rate && e.msSinceData() < 300 && !s.p1 && !s.packets && !s.dropped && s.bandwidth == (rate > 6000000 ? dvb::DvbT2Rx::k8 : dvb::DvbT2Rx::k1_7),
+              "HackRF DVB-T2: %d S/s, searching", (int)e.sampleRate());
+        e.setDvbt2(rate, rate > 6000000 ? 8000000 : 1700000, 0, 1);  // another stream while it runs
+        CHECK(e.mode() == Mode::Dvbt2 && !e.dvbt2.state().empty(), "DVB-T2: another stream");
+    }
     e.setTv(true);
     e.setMode(Mode::Tv);
     e.setTv(false);

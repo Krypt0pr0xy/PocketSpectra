@@ -128,6 +128,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **Analog-TV**: Amateurfunk-Fernsehen (ATV) in FM mit HackRF One oder rad1o bis 6 GHz und Fernsehsender in AM, Bild in Farbe (PAL, NTSC) mit Ton; 625 und 525 Zeilen, Polarität und Tonträger erkennt die App selbst. Vollbild, Standbild speichern und teilen. Ein RTL-Stick ist für FM zu schmal; AM zeigt er ohne Farbe und Ton.
 - **DVB-S/S2**: digitales Amateurfunk-Fernsehen vom Breitbandtransponder auf QO-100 und von Relais, mit RTL-Stick bis 2 MS/s, mit HackRF One oder rad1o darüber. Findet Signal und Symbolrate selbst, zeigt Coderate, MER und Reserve, spielt Bild und Ton (H.264, H.265, MPEG-2; AAC, MPEG-Audio) mit Programmwahl und Vollbild.
 - **DVB-T**: digitales Antennenfernsehen in 8, 7, 6 und 5 MHz breiten Kanälen mit HackRF One oder rad1o, schmale Amateurfunk-Aussendungen (2 MHz bis 150 kHz) auch mit RTL-Stick. Erkennt 2K/8K, Schutzabstand, Modulation und Coderate, verträgt Echos, spielt Bild und Ton wie DVB-S/S2.
+- **DVB-T2** und **T2-Lite**: digitales Antennenfernsehen der zweiten Generation in 8, 7, 6 und 5 MHz breiten Kanälen mit HackRF One oder rad1o, 1,7 MHz auch mit RTL-Stick. Erkennt 1K bis 32K, alle Schutzabstände und Pilotmuster, QPSK bis 256QAM, mehrere Datenströme (PLP) mit Auswahl; spielt Bild und Ton wie DVB-S/S2.
 - **FT8 und FT4**: Dekodierung jedes Zeitschlitzes, Rufzeichen und Locator mit Entfernung und Richtung, Liste gehörter Stationen; Arbeitsfrequenzen 160 m bis 2 m.
 - **DCF77-Zeitzeichen** auf 77,5 kHz: Uhrzeit, Datum, MEZ/MESZ, Ankündigungen.
 

@@ -537,6 +537,18 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         shot("g13l_dvb_t") { app.pocketspectra.ui.DvbtScreen() }
     }
 
+    // DVB-T2 channel with two streams, with a HackRF
+    @Test fun dvbt2() {
+        demo(Function.DVBT2)
+        setFlow(Radio, "_device", DeviceState.Connected("HackRF One", (0..116 step 2).map { it * 10 }, hackRf = true))
+        setFlow(Radio, "_dvbt2Settings", app.pocketspectra.sdr.Dvbt2Settings(app.pocketspectra.sdr.DvbtSettings.channelHz(36)))
+        val a = app.pocketspectra.sdr.TsService(1, "Testkanal HD", "Testsender", false, "H.265", "AAC")
+        setFlow(Radio.ts, "_info", app.pocketspectra.sdr.TsInfo(packets = 90000, bitrate = 22_400_000, service = 1, video = "H.265", width = 1920, height = 1080, parW = 1, parH = 1, fps = 50f, audio = "AAC", audioRate = 48000, channels = 2, services = listOf(a, a.copy(id = 2, name = "Testkanal 2 HD"))))
+        val plps = listOf(app.pocketspectra.sdr.Dvbt2Plp(0, 1, "64QAM", "2/3"), app.pocketspectra.sdr.Dvbt2Plp(1, 2, "QPSK", "1/2"))
+        setFlow(Radio.dvbt2, "_stats", app.pocketspectra.sdr.Dvbt2Stats(3, 32768, "1/16", 2, true, cell = 4711, network = 12290, snrDb = 21.4f, offsetHz = -1250, echoUs = 31f, blocks = 90000, bad = 3, bitrate = 22_400_000, plp = 0, plps = plps))
+        shot("g13o_dvb_t2") { app.pocketspectra.ui.Dvbt2Screen() }
+    }
+
     // television with a HackRF: colour bars and grey steps, as the test transmitter sends them
     @Test fun television() {
         demo(Function.TV)
