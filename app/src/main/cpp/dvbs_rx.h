@@ -5,12 +5,13 @@
 //                      amplitude, then DvbFront (dvbs_demod.h) -> symbols
 //   demodulator thread S2Demod or S1Demod
 //   LDPC threads       one or two; the frames leave in their order
-// The transport stream waits in a ring until the app fetches it (readTs()).
+// Transport stream packets go to onTs, one call at a time.
 #pragma once
 #include "common.h"
 #include "dvbs_demod.h"
 #include <condition_variable>
 #include <deque>
+#include <functional>
 #include <map>
 #include <mutex>
 #include <string>
@@ -20,11 +21,6 @@ class DvbsRx : public SampleSink {
 public:
     // Symbol rates used on QO-100 and the terrestrial repeaters
     static const std::vector<int>& commonRates();
-    // The input rate for a symbol rate (0 = automatic: any rate up to about 60 % of the input rate).
-    // wide: a HackRF, whose rate may go up to 20 MS/s; an RTL stick ends at 2.8 MS/s.
-    static uint32_t inputRate(int symbolRate, bool wide);
-    // the signal sits this far beside the stick's centre, where there is room: off its DC line
-    static int offset(int symbolRate, uint32_t rate);
 
     DvbsRx();
     ~DvbsRx() override;
@@ -34,8 +30,9 @@ public:
     void reset();   // ends the threads and forgets everything; the stream must be stopped
     void onSamples(const uint8_t* cu8, size_t nBytes) override;
 
-    // transport stream packets, whole ones
-    size_t readTs(uint8_t* out, size_t max);
+    // Transport stream packets of 188 bytes; onNew: another signal begins. From the decoder threads.
+    std::function<void(const uint8_t* p, size_t packets)> onTs;
+    std::function<void()> onNew;
     // state for the app, fields separated by 0x1F, in the order of Status
     std::string state();
     std::vector<cf> points();
@@ -73,7 +70,7 @@ private:
     void demodLoop();
     void fecLoop();
     void deliver(Done&& d);            // under outMtx_
-    void packet(const uint8_t* p);
+    void packet(int gen, const uint8_t* p);
     void startThreads();
     void stopThreads();
 
@@ -118,8 +115,8 @@ private:
     uint64_t outSeq_ = 0;
     int outGen_ = -1;
     dvb::BbDeframer bb_;
-    SpscRing<uint8_t> ts_{1 << 22};
-    std::mutex tsWrite_, tsRead_;
+    std::mutex tsWrite_;
+    int tsGen_ = -1;
 
     std::vector<std::thread> threads_;
     std::atomic<bool> run_{false};

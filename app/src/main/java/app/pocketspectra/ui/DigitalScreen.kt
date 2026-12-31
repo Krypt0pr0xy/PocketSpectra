@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Satellite
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.SatelliteAlt
 import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Speed
@@ -169,6 +170,11 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
         "TV", { tr("Analog-TV") }, Icons.Default.Tv, setOf(Function.TV), tune = { hz -> Radio.setTv(Radio.tvSettings.value.copy(freq = hz)) },
         range = 40_000_000L..app.pocketspectra.sdr.TvRunner.HACKRF_MAX_HZ, spectrum = { TvSpectrum() },
     ) { TvScreen() },
+    // frequencies on the air: a converter's oscillator lies between them and the stick
+    DigitalMode(
+        "DVBS", { "DVB-S/S2" }, Icons.Default.LiveTv, setOf(Function.DVBS), tune = { hz -> Radio.setDvbs(Radio.dvbsSettings.value.copy(freq = hz)) },
+        range = 40_000_000L..app.pocketspectra.sdr.DvbsSettings.MAX_HZ, spectrum = { DvbsSpectrum() },
+    ) { DvbsScreen() },
     // only with a HackRF One or rad1o (the screen says so otherwise); the ten carriers in place of a spectrum
     DigitalMode("DECT", { tr("DECT-Belegung") }, Icons.Default.Phone, setOf(Function.DECT), spectrum = { DectBandBars() }) { DectScreen() },
 )

@@ -512,6 +512,20 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         ))
         shot("g12m_dect") { app.pocketspectra.ui.DectScreen() }
     }
+    // DVB-S2 with an MPEG-2 picture (the phone's decoder draws no picture in a test)
+    @Test fun dvbS2() {
+        demo(Function.DVBS)
+        val bars = intArrayOf(0xFFFFFF, 0xBFBF00, 0x00BFBF, 0x00BF00, 0xBF00BF, 0xBF0000, 0x0000BF, 0x000000)
+        val px = IntArray(720 * 576) { i -> val x = i % 720; val y = i / 720; 0xFF000000.toInt() or (if (y < 400) bars[x / 90] else (x / 90 * 36).let { (it shl 16) or (it shl 8) or it }) }
+        setFlow(Radio.ts, "_picture", android.graphics.Bitmap.createBitmap(px, 720, 576, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap())
+        val a = app.pocketspectra.sdr.TsService(1, "Testbild HD", "Relais", false, "MPEG-2", "AAC")
+        setFlow(Radio.ts, "_info", app.pocketspectra.sdr.TsInfo(packets = 9000, bitrate = 1_480_000, service = 1, video = "MPEG-2", width = 720, height = 576, parW = 64, parH = 45, fps = 25f, audio = "AAC", audioRate = 48000, channels = 2, services = listOf(a, a.copy(id = 2, name = "Info"))))
+        setFlow(Radio.dvbs, "_stats", app.pocketspectra.sdr.DvbsStats(phase = app.pocketspectra.sdr.DvbsPhase.LOCKED, standard = 2, mode = "8PSK 3/4", pilots = true, rolloff = 20, symbolRate = 666_000, offsetHz = 520_300, merDb = 11.4f, marginDb = 3.5f, frames = 812, kind = 1, bitrate = 1_480_000))
+        val r = java.util.Random(3)
+        setFlow(Radio.dvbs, "_points", FloatArray(800).also { p -> for (i in 0 until 400) { val w = Math.PI / 4 * (i % 8); p[2 * i] = (Math.cos(w) + 0.1 * r.nextGaussian()).toFloat(); p[2 * i + 1] = (Math.sin(w) + 0.1 * r.nextGaussian()).toFloat() } })
+        shot("g13m_dvb_s2") { app.pocketspectra.ui.DvbsScreen() }
+    }
+
     // television with a HackRF: colour bars and grey steps, as the test transmitter sends them
     @Test fun television() {
         demo(Function.TV)
