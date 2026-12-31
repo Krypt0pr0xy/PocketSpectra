@@ -126,6 +126,7 @@ private:
     std::vector<Peak> peaks_;
     double f_ = 0;          // cycles per symbol
     double fCoarse_ = 0, fN_ = 0;
+    int sure_ = 0;          // frames whose frequency was checked against the data
     int pls_ = -1;
     int miss_ = 0;
     float snrDb_ = 0, merDb_ = 0, n0_ = 0, q_ = 1;
@@ -169,6 +170,7 @@ private:
     size_t done_ = 0;
     Viterbi vit_;
     DvbSOuter outer_;
+    size_t rest_ = 0;          // symbols to let pass before the next search
     float merDb_ = 0, ber_ = 0;
     int bad_ = 0;
 };

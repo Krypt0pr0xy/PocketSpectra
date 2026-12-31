@@ -218,6 +218,18 @@ class Prefs(context: Context) {
     var mpt1327Freq: Long
         get() = p.getLong("mpt1327Freq", 170_000_000)
         set(v) = p.edit().putLong("mpt1327Freq", v).apply()
+    var dvbsFreq: Long
+        get() = p.getLong("dvbsFreq", 10_491_500_000)
+        set(v) = p.edit().putLong("dvbsFreq", v).apply()
+    var dvbsLo: Long
+        get() = p.getLong("dvbsLo", 9_750_000_000)
+        set(v) = p.edit().putLong("dvbsLo", v).apply()
+    var dvbsRate: Int
+        get() = p.getInt("dvbsRate", 0)
+        set(v) = p.edit().putInt("dvbsRate", v).apply()
+    var dvbsRange: Int
+        get() = p.getInt("dvbsRange", 250_000)
+        set(v) = p.edit().putInt("dvbsRange", v).apply()
     var tvFreq: Long
         get() = p.getLong("tvFreq", 1_280_000_000)
         set(v) = p.edit().putLong("tvFreq", v).apply()

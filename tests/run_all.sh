@@ -92,6 +92,12 @@
 #          sound carrier; FM with pre-emphasis, AM with vestigial sideband) -> AtvRx/Cvbs: standard, polarity,
 #          colours, place and steadiness of an edge, sound carrier and tone, tuning error, clock; FM table over
 #          the carrier to noise ratio, AM with a stick's 2.4 MS/s, noise alone gives no picture
+#   ts     transport stream player (ts_demux.h, ts_decode.h, ts_player.h) on three small streams made with ffmpeg
+#          (MPEG-2 with layer II, H.264 with AAC in ADTS, H.265 with AAC in LATM): names, sizes, colours, the tone;
+#          two programmes, scrambled packets, missing and wrong bytes; in bursts at real pace: sound and pictures in time
+#   dvbs   DVB-S/S2: every LDPC and BCH code of S2 and T2, Reed-Solomon; symbols made by gr-dtv and leandvbtx;
+#          own transmitter (dvbs_tx.h) with offset, clock error, phase noise and mirrored band -> DvbsRx: symbol rate
+#          found or given, every packet compared; table over Es/N0; noise alone gives no lock (dvbs_test table: longer)
 #   dvbt   own DVB-T transmitter (packets, dispersal, RS, interleavers, convolutional code, pilots, TPS, 2K and 8K,
 #          hierarchical modes, narrow channels) -> DvbtRx: every packet compared; tuning and clock error, echoes up
 #          to 80 % of the guard interval, change of the sender, C/N against the standard's values, noise alone
@@ -181,7 +187,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall atv dvbt}
+TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall atv ts dvbs dvbt}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -189,6 +195,25 @@ stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
   mkdir -p $d/android; cp $T/android/log.h $d/android/
   for f in "$@"; do cp $APP/$f $d/; done
   echo $d
+}
+
+# The libraries behind ts_decode.cpp as one archive, with the app's options: libmpeg2, and mpg123 and faad2 of
+# welle.io. Prints its path; built once for the tests ts and engine.
+TS_INC="-I$ROOT/third_party/xdsopl-ldpc -I$ROOT/third_party/libmpeg2/include -I$ROOT/third_party/welle.io/src/libs/mpg123/include -I$ROOT/third_party/welle.io/src/libs/faad2/include"
+ts_libs() {
+  local o=$H/tslibs M=$ROOT/third_party/libmpeg2 L=$ROOT/third_party/welle.io/src/libs f
+  if [ ! -f $o/libts.a ]; then
+    rm -rf $o; mkdir -p $o/a
+    ( cd $o/a
+      gcc -O2 -w -I$M/pocketspectra -I$M/include -I$M/libmpeg2 -c $M/libmpeg2/*.c
+      for f in parse frame format dct64 equalizer id3 icy icy2utf8 optimize readers tabinit libmpg123 lfs_wrap index layer1 layer2 layer3 dither feature synth synth_real ntom synth_8bit synth_s32 stringbuf; do
+        gcc -O2 -w -DOPT_GENERIC -DHAVE_CONFIG_H -I$L/mpg123 -I$L/mpg123/include -c $L/mpg123/libmpg123/$f.c -o mpg_$f.o
+      done
+      gcc -O2 -w -DHAVE_CONFIG_H -I$L/mpg123 -I$L/mpg123/include -c $L/mpg123/compat/*.c
+      for f in $L/faad2/libfaad/*.c; do gcc -O2 -w -DHAVE_CONFIG_H -I$L/faad2 -I$L/mpg123 -I$L/faad2/include -I$L/faad2/libfaad -I$L/faad2/libfaad/codebook -c $f -o faad_$(basename $f .c).o; done
+      ar rcs ../new.a *.o && mv ../new.a ../libts.a ) 1>&2 || return 1
+  fi
+  echo $o/libts.a
 }
 
 # The receiver behind AnalogRx and the decoders at its sinks: compiled once per flag set into
@@ -491,7 +516,7 @@ for t in $TESTS; do
       g++ -O2 -std=c++17 -I$D -o $D/t $D/acars_test.cpp $D/dsp.cpp $D/acars_rx.cpp -pthread
       for c in "0.01 0 0" "0.01 1 0" "0.15 1 -200" "0.5 0 200"; do set -- $c; echo -n "   Rauschen $1, Konvention $2, Bitrate $3 ppm: "; $D/t $1 $2 $3; done ;;
     engine)
-      D=$(stage engine engine.h engine.cpp hackrf_sdr.h hackrf_sdr.cpp hackrf_util.h dect.h dect.cpp cvbs.h cvbs.cpp atv_rx.h atv_rx.cpp tuner_filter.h spur_cal.h spur_cal.cpp sdr_device.h sdr_device.cpp recorder.h recorder.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp ais_rx.h ais_rx.cpp acars_rx.h acars_rx.cpp wmbus.h wmbus.cpp iridium.h iridium.cpp lora.h lora.cpp dsp.h dsp.cpp spectrum.h spectrum.cpp search_spectrum.h search_spectrum.cpp fifo_writer.h fifo_writer.cpp common.h)
+      D=$(stage engine dvb_fec.h dvb_fec.cpp dvbs_demod.h dvbs_demod.cpp dvbs_rx.h dvbs_rx.cpp ts_demux.h ts_demux.cpp ts_decode.h ts_decode.cpp ts_player.h ts_player.cpp engine.h engine.cpp hackrf_sdr.h hackrf_sdr.cpp hackrf_util.h dect.h dect.cpp cvbs.h cvbs.cpp atv_rx.h atv_rx.cpp tuner_filter.h spur_cal.h spur_cal.cpp sdr_device.h sdr_device.cpp recorder.h recorder.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp ais_rx.h ais_rx.cpp acars_rx.h acars_rx.cpp wmbus.h wmbus.cpp iridium.h iridium.cpp lora.h lora.cpp dsp.h dsp.cpp spectrum.h spectrum.cpp search_spectrum.h search_spectrum.cpp fifo_writer.h fifo_writer.cpp common.h)
       cp $T/engine/*.h $T/engine/*.cpp $T/wmbus/wmbus_tx.h $T/hackrf/fake_hackrf.h $T/hackrf/fake_hackrf.cpp $D/
       KF=$ROOT/third_party/welle.io/src/libs/kiss_fft
       HRF=$ROOT/third_party/hackrf/libhackrf/src
@@ -501,7 +526,7 @@ for t in $TESTS; do
       # the DECT band occupancy (energy only) on its own, then in the engine with the HackRF
       g++ -O2 -std=c++17 -I$D -I$HRF -o $D/dect_test $T/dect/dect_test.cpp $D/dect.cpp $D/hackrf_sdr.cpp $D/fake_hackrf.cpp -pthread
       $D/dect_test $ROOT 2>&1 | grep -v "^PocketSpectra"
-      g++ -O2 -std=c++17 -I$D -I$HRF -I$ROOT/third_party/welle.io/src -o $D/t $D/main.cpp $D/engine.cpp $D/hackrf_sdr.cpp $D/dect.cpp $D/cvbs.cpp $D/atv_rx.cpp $D/fake_hackrf.cpp $D/spur_cal.cpp $D/sdr_device.cpp $D/recorder.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/ais_rx.cpp $D/acars_rx.cpp $D/wmbus.cpp $D/iridium.cpp $D/lora.cpp $D/dsp.cpp $D/spectrum.cpp $D/search_spectrum.cpp $D/fifo_writer.cpp $D/fake_rtlsdr.cpp $KF/kiss_fft.c -pthread
+      g++ -O2 -std=c++17 -I$D -I$HRF -I$ROOT/third_party/welle.io/src -I$KF $TS_INC -o $D/t $D/main.cpp $D/engine.cpp $D/hackrf_sdr.cpp $D/dect.cpp $D/cvbs.cpp $D/atv_rx.cpp $D/fake_hackrf.cpp $D/spur_cal.cpp $D/sdr_device.cpp $D/recorder.cpp $D/analog_rx.cpp $D/pager_multi.cpp $D/spur_filter.cpp $D/cw.cpp $D/noise_reduction.cpp $D/rs41.cpp $D/sonde_fsk.cpp $D/dfm.cpp $D/m10.cpp $D/m20.cpp $D/vdl2.cpp $D/dmr.cpp $D/dpmr.cpp $D/nxdn.cpp $D/rds.cpp $D/ais_rx.cpp $D/acars_rx.cpp $D/wmbus.cpp $D/iridium.cpp $D/lora.cpp $D/dvb_fec.cpp $D/dvbs_demod.cpp $D/dvbs_rx.cpp $D/ts_demux.cpp $D/ts_decode.cpp $D/ts_player.cpp $D/dsp.cpp $D/spectrum.cpp $D/search_spectrum.cpp $D/fifo_writer.cpp $D/fake_rtlsdr.cpp $KF/kiss_fft.c $(ts_libs) -pthread
       $D/t $D/fifo 2>&1 | grep -v "^PocketSpectra"
       # the real audio_out.cpp (the engine test above has a stub) against a scripted AAudio:
       # reopening after a stream error
@@ -622,6 +647,25 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       wait $a
       $D/atv_test rtl
       $D/atv_test noise ;;
+    ts)
+      D=$(stage ts common.h ts_demux.h ts_demux.cpp ts_decode.h ts_decode.cpp ts_player.h ts_player.cpp)
+      g++ -O2 -std=c++17 -I$D $TS_INC -o $D/ts_test $T/ts/ts_test.cpp $D/ts_demux.cpp $D/ts_decode.cpp $D/ts_player.cpp $(ts_libs) -pthread
+      $D/ts_test $T/ts/streams ;;
+    dvbs)
+      D=$(stage dvbs common.h dvb_fec.h dvb_fec.cpp dvbs_demod.h dvbs_demod.cpp dvbs_rx.h dvbs_rx.cpp)
+      cp $T/dvbs/dvbs_tx.h $T/dvbs/dvbs_test.cpp $D/
+      echo '#include "common.h"' > $D/lut.cpp; echo 'const U8Lut kU8;' >> $D/lut.cpp
+      KF=$ROOT/third_party/welle.io/src/libs/kiss_fft
+      # the options of the app's build
+      for f in dvb_fec dvbs_demod dvbs_rx; do g++ -O3 -ffast-math -fno-finite-math-only -std=c++17 -I$D -I$KF $TS_INC -c -o $D/$f.o $D/$f.cpp; done
+      gcc -O3 -ffast-math -w -c -o $D/kiss_fft.o $KF/kiss_fft.c
+      g++ -O2 -std=c++17 -I$D -I$KF $TS_INC -o $D/dvbs_test $D/dvbs_test.cpp $D/lut.cpp $D/dvb_fec.o $D/dvbs_demod.o $D/dvbs_rx.o $D/kiss_fft.o -pthread
+      $D/dvbs_test fec
+      $D/dvbs_test vectors $T/dvbs/vectors
+      $D/dvbs_test rx & a=$!
+      $D/dvbs_test noise
+      wait $a
+      $D/dvbs_test table ;;
     dvbt)
       D=$(stage dvbt common.h dvb_fec.h dvb_fec.cpp dvbt_rx.h dvbt_rx.cpp)
       cp $T/dvbt/dvbt_tx.h $T/dvbt/dvbt_test.cpp $D/

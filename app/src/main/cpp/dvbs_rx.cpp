@@ -17,22 +17,6 @@ const std::vector<int>& DvbsRx::commonRates() {
     return r;
 }
 
-uint32_t DvbsRx::inputRate(int rs, bool wide) {
-    // The signal takes 1.2 to 1.35 times its symbol rate. Below 6 MS/s a HackRF's samples are
-    // filtered down (hackrf_util.h): 84 % of the band is flat; from there on nearly all of it.
-    if (!wide) return rs <= 1600000 ? 2400000 : 2800000;
-    if (rs == 0) return 5000000;
-    if (rs <= 1500000) return 2400000;
-    for (uint32_t r : {4000000u, 5000000u}) if (0.84 * r >= 1.35 * rs) return r;
-    for (uint32_t r : {6000000u, 8000000u, 10000000u, 12500000u, 16000000u}) if (r >= 1.45 * rs) return r;
-    return 20000000;
-}
-
-int DvbsRx::offset(int rs, uint32_t rate) {
-    const double half = 0.42 * rate, need = 0.7 * (rs ? rs : 0.2 * rate);
-    return need * 2 + 50000 < half ? (int)(need + 50000) : 0;
-}
-
 DvbsRx::DvbsRx() = default;
 DvbsRx::~DvbsRx() { stopThreads(); }
 
@@ -67,7 +51,7 @@ void DvbsRx::reset() {
     psd_.clear(); fftIn_.clear(); psdN_ = 0; skip_ = 0; cands_.clear(); candAt_ = 0;
     gen_++;
     header_ = false; good_ = 0; goodSeen_ = 0; goodGen_ = -1; carrierHz_ = 0; rolloff_ = 0; pkts_ = 0;
-    { std::lock_guard<std::mutex> l(tsRead_); ts_.clear(); }
+    tsGen_ = -1;
     std::lock_guard<std::mutex> l(stMtx_);
     rateT_ = 0; rateP_ = 0;
     st_ = Status();
@@ -101,7 +85,7 @@ void DvbsRx::onSamples(const uint8_t* u8, size_t nBytes) {
             const size_t got = b.s.size();
             {
                 std::unique_lock<std::mutex> l(symMtx_);
-                if (lossless_) symSpace_.wait(l, [&] { return syms_.size() < 16 || !run_; });
+                if (lossless_) symSpace_.wait(l, [&] { return syms_.size() < 3 || !run_; });
                 // about a second of symbols may wait
                 size_t wait = 0;
                 for (auto& x : syms_) wait += x.s.size();
@@ -325,7 +309,7 @@ void DvbsRx::track(size_t n) {
     }
     if (ph_ == Try) {
         // DVB-S2 needs two headers, up to 33282 symbols apart, then a whole frame
-        const size_t most = rs < 6e5 ? 170000 : 120000;
+        const size_t most = (size_t)200000;
         if (trySyms_ > (header_ ? 3 * most : most)) next();
     } else if (trySyms_ - lastGood_ > std::max<size_t>(400000, (size_t)rs)) {
         // gone: once more at the same place, then the search
@@ -358,7 +342,7 @@ void DvbsRx::demodLoop() {
     };
     s1.onPacket = [&](const uint8_t* p, bool bad) {
         if (gen != gen_) return;
-        packet(p);
+        packet(gen, p);
         if (!bad) { goodGen_ = gen; good_++; }
     };
     for (;;) {
@@ -468,7 +452,7 @@ void DvbsRx::deliver(Done&& d) {
     if (d.gen != outGen_) {
         outGen_ = d.gen;
         bb_.reset();
-        bb_.onPacket = [this](const uint8_t* p, bool) { packet(p); };
+        bb_.onPacket = [this](const uint8_t* p, bool) { packet(outGen_, p); };
     }
     bool ok = d.ok;
     if (ok) ok = bb_.frame(d.bits.data(), d.kbch); else bb_.lost();
@@ -488,19 +472,14 @@ void DvbsRx::deliver(Done&& d) {
     st_.iterations += st_.frames == 1 ? (float)d.iters : 0.1f * ((float)d.iters - st_.iterations);
 }
 
-void DvbsRx::packet(const uint8_t* p) {
+void DvbsRx::packet(int gen, const uint8_t* p) {
     std::lock_guard<std::mutex> l(tsWrite_);
     pkts_++;
-    if (ts_.free() < 188) return;  // nobody fetches it
-    ts_.write(p, 188);
+    if (gen != tsGen_) { tsGen_ = gen; if (onNew) onNew(); }
+    if (onTs) onTs(p, 1);
 }
 
 // ---------------------------------------------------------------- for the app
-
-size_t DvbsRx::readTs(uint8_t* out, size_t max) {
-    std::lock_guard<std::mutex> l(tsRead_);
-    return ts_.read(out, std::min(max, ts_.available()) / 188 * 188);
-}
 
 DvbsRx::Status DvbsRx::status() {
     std::lock_guard<std::mutex> l(stMtx_);

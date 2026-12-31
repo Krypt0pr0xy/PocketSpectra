@@ -8,8 +8,8 @@ Die Quellen aller nativen Bibliotheken liegen vollständig in `third_party/` (ve
 | rtl-sdr | https://gitea.osmocom.org/sdr/rtl-sdr.git | 797f814 | GPL-2.0-or-later | RTL2832U-Treiber |
 | libhackrf | https://github.com/greatscottgadgets/hackrf.git, nur `host/libhackrf/src` | 1cfe7df (v2026.01.3) | BSD-3-Clause (Dateiköpfe; das HackRF-Repository als Ganzes GPL-2.0, `COPYING` liegt bei) | HackRF One, rad1o (nur Empfang) |
 | welle.io | https://github.com/AlbrechtL/welle.io.git | 512558d (2.7) | GPL-2.0-or-later, die aus DABlin übernommenen Dateien (`dab_decoder`, `dabplus_decoder`, `pad_decoder`, `mot_manager`, `tools`, `subchannel_sink`) GPL-3.0-or-later | DAB/DAB+ |
-| – FAAD2 | in welle.io, `src/libs/faad2` | 2.11.3 | GPL-2.0-or-later, mit dem Hinweis „Code from FAAD2 is copyright (c) Nero AG, www.nero.com“ | AAC-Decoder (DAB+) |
-| – mpg123 | in welle.io, `src/libs/mpg123` | 1.34.1 | LGPL-2.1-only, `icy2utf8.c` MirOS | MP2-Decoder (DAB) |
+| – FAAD2 | in welle.io, `src/libs/faad2` | 2.11.3 | GPL-2.0-or-later, mit dem Hinweis „Code from FAAD2 is copyright (c) Nero AG, www.nero.com“ | AAC-Decoder (DAB+, digitales Fernsehen) |
+| – mpg123 | in welle.io, `src/libs/mpg123` | 1.34.1 | LGPL-2.1-only, `icy2utf8.c` MirOS | MP2-Decoder (DAB, digitales Fernsehen) |
 | – KISS FFT | in welle.io, `src/libs/kiss_fft` | 1.3.0 | BSD-3-Clause | FFT |
 | – libfec (KA9Q) | in welle.io, `src/libs/fec` | – | LGPL-2.1-or-later (Dateiköpfe: „LGPL“ ohne Version, README: 2.1) | Reed-Solomon |
 | – PortAudio-Ringpuffer | in welle.io, `src/various/ringbuffer.h` | – | MIT | Ringpuffer |
@@ -23,6 +23,8 @@ Die Quellen aller nativen Bibliotheken liegen vollständig in `third_party/` (ve
 | meteor_decode | https://github.com/dbdexter-dev/meteor_decode.git | e7ca456 (1.1.2) | MIT | Meteor-LRPT-Decoder (Bild als BMP) |
 | Robot36 | https://github.com/xdsopl/robot36.git | 2af2390 (2.17) | 0BSD | SSTV-Decoder (Java, Klassen in `app/src/main/java/xdsopl/robot36/`) |
 | mbelib | https://github.com/lwvmobile/mbelib.git | 34adf9f (1.3.0) | ISC | Sprachsynthese für DMR/dPMR/NXDN (AMBE+2), D-STAR (AMBE) und System Fusion (AMBE+2, IMBE) (in `libpocketspectra` gelinkt). Hinweis: Nach dem Patenthinweis von mbelib können daraus gebaute Programme von Patenten erfasst sein (Wortlaut in `notices/mbelib.txt`); geprüft ist das nicht. Seit 1.8.2 sind veröffentlichte APKs mit mbelib im Umlauf; ob es in Store-Ausgaben bleibt oder entfernt wird, ist noch nicht entschieden |
+| libmpeg2 | http://libmpeg2.sourceforge.net/ (`mpeg2dec-0.5.1`, nur `libmpeg2` ohne Prozessorroutinen) | 0.5.1 | GPL-2.0-or-later | MPEG-2-Bild im digitalen Fernsehen (in `libpocketspectra` gelinkt) |
+| LDPC-Tabellen | https://github.com/xdsopl/LDPC.git, nur `dvb_s2_tables.hh` und `dvb_t2_tables.hh` | 32357d8 | 0BSD (Wortlaut mit Urheberzeile, `LICENSE` liegt bei) | Prüfbit-Adressen der Fehlerkorrektur von DVB-S2 und DVB-T2; der Decoder ist eigener Code |
 | ft8_lib | https://github.com/kgoba/ft8_lib.git | 9fec6ca (2.0 + 1 Commit) | MIT | FT8/FT4-Decoder (in `libpocketspectra` gelinkt) |
 | – KISS FFT | in ft8_lib, `fft` | – | BSD-3-Clause | FFT mit reeller Eingabe (fehlt in der Kopie von welle.io) |
 | Codec 2 | https://github.com/drowe67/codec2.git | 06d4c11 (1.2.0) | LGPL-2.1-only | Sprachsynthese für M17, Betriebsarten 3200 und 1600 (in `libpocketspectra` gelinkt) |
@@ -39,7 +41,7 @@ Die Quellen aller nativen Bibliotheken liegen vollständig in `third_party/` (ve
 
 Die vollständige Liste mit Urheberzeilen und Hinweisen ist `app/src/main/assets/licenses.json`; die App zeigt sie unter Einstellungen → „Über Pocket Spectra“ → „Lizenzen und Quellcode“. Die Lizenztexte liegen in `LICENSES/` (Dateiname = SPDX-Kennung) und werden beim Bauen als Assets in die App gepackt; die Hinweistexte der Komponenten stehen wörtlich in `app/src/main/assets/notices/`. `LicensesTest` prüft, dass jedes Verzeichnis, aus dem `app/src/main/cpp/CMakeLists.txt` und `scripts/build_tools.sh` bauen, und jede Abhängigkeit aus `app/build.gradle.kts` in der Liste steht.
 
-Die fünf Programme rtl_433, dump1090, multimon-ng, meteor_demod und meteor_decode sind eigene ausführbare Dateien, die die App startet. In `libpocketspectra.so` gelinkt sind libusb, rtl-sdr, libhackrf, welle.io mit seinen Bibliotheken, mbelib, ft8_lib und Codec 2. Die LGPL-2.1 von Codec 2 (wie die von libusb und mpg123) ist mit der GPL-3.0-or-later der App vereinbar: Abschnitt 3 der LGPL-2.1 erlaubt, den Code unter der GPL (Version 2 oder später) weiterzugeben, und die Quellen liegen vollständig bei.
+Die fünf Programme rtl_433, dump1090, multimon-ng, meteor_demod und meteor_decode sind eigene ausführbare Dateien, die die App startet. In `libpocketspectra.so` gelinkt sind libusb, rtl-sdr, libhackrf, welle.io mit seinen Bibliotheken, mbelib, ft8_lib, Codec 2 und libmpeg2. Die LGPL-2.1 von Codec 2 (wie die von libusb und mpg123) ist mit der GPL-3.0-or-later der App vereinbar: Abschnitt 3 der LGPL-2.1 erlaubt, den Code unter der GPL (Version 2 oder später) weiterzugeben, und die Quellen liegen vollständig bei.
 
 Die eingecheckten Programme in `app/src/main/jniLibs` sind die, die der GitHub-Runner (Ubuntu, NDK für Linux) mit `scripts/build_tools.sh` aus diesen Quellen baut; die CI baut sie bei jedem Lauf neu und vergleicht Bit für Bit. Das Ergebnis hängt nicht vom Verzeichnis ab, in dem gebaut wird. Das NDK für macOS liefert denselben Code mit einer anderen Build-ID (seine Laufzeitobjekte nennen einen anderen Compiler-Stand), ein Build auf dem Mac weicht deshalb in 20 Bytes je Programm ab.
 

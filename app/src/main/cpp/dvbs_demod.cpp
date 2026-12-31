@@ -402,6 +402,7 @@ bool S2Demod::hunt() {
                     b_.erase(b_.begin(), b_.begin() + (long)p.pos);
                     f_ = fCoarse_ = (p.f + g) / 2;
                     fN_ = 2;
+                    sure_ = 0;
                     inv_ = p.inv;
                     track_ = true;
                     miss_ = 0;
@@ -540,6 +541,63 @@ void S2Demod::frame(size_t len, int pls) {
     const double gam = 1 / n0;
     snrDb_ = (float)(10 * std::log10(gam));
 
+    // How well data symbols fit the constellation when turned by a phase line; more is better.
+    auto fit = [&](size_t from, size_t n, double ph, double w) {
+        cf r = std::polar(1.f, (float)-ph);
+        const cf st = cis(-w / (2 * M_PI));
+        float sum = 0;
+        for (size_t i = from; i < from + n; i++, r *= st) {
+            const cf v = s[i] * r;
+            if (mc.bits == 2) { sum += std::fabs(v.real()) + std::fabs(v.imag()); continue; }
+            float bd = 1e9f;
+            for (const cf& c : con) bd = std::min(bd, std::norm(v - c));
+            sum -= bd;
+        }
+        return sum;
+    };
+    auto turnAll = [&](double df) {
+        const cf st = cis(-df), pc((float)std::sqrt(0.5), (float)std::sqrt(0.5));
+        cf r = 1;
+        for (size_t i = 0; i < total; i++) { s[i] *= r; r *= st; if ((i & 255) == 255) r /= std::abs(r); }
+        for (auto& k : kn) {
+            k.z = 0;
+            for (size_t i = 0; i < k.n; i++) k.z += s[k.at + i] * std::conj(k.at == 0 || k.at == len ? H.h[pls][i] : pc);
+        }
+        f_ += df;
+    };
+    // The first frames: a header alone gives the frequency to some 4e-4 of the symbol rate at 2 dB,
+    // the frame needs a hundredth of that. With pilots it is one of the lines 1/1476 apart that
+    // join them, without one of a grid from either header into the frame: the data tell which.
+    if (sure_ < 3) {
+        double df = 0;
+        float best = -1e30f;
+        if (pil) {
+            cf d = 0;
+            for (size_t k = 1; k + 2 < kn.size(); k++) d += kn[k + 1].z * std::conj(kn[k].z);
+            const double b0 = std::arg(d) / (2 * M_PI) / 1476;
+            const size_t gaps = std::min<size_t>(6, kn.size() - 2);
+            for (int j = -4; j <= 4; j++) {
+                const double g = b0 + j / 1476.0;
+                float v = 0;
+                for (size_t k = 1; k <= gaps && kn[k].at + 1476 < len; k++) {
+                    // the line through this pilot block and the next, with this many turns
+                    const double p0 = std::arg(kn[k].z), w = 2 * M_PI * g + wrapPi((float)std::remainder(std::arg(kn[k + 1].z) - p0 - 2 * M_PI * g * 1476, 2 * M_PI)) / 1476;
+                    v += k + 2 < kn.size() ? fit(kn[k].at + 36, 1440, p0 + w * 18.5, w) : 0;
+                }
+                if (v > best) { best = v; df = g; }
+            }
+        } else {
+            const size_t L = 1200;
+            const double p0 = std::arg(kn[0].z), p1 = std::arg(kn.back().z), m1 = (double)len + 0.5 * (double)(kn.back().n - 1);
+            for (int j = -20; j <= 20; j++) {
+                const double g = j * 5e-5, w = 2 * M_PI * g;
+                const float v = fit(90, L, p0 + w * 45.5, w) + fit(len - L, L, p1 - w * (m1 - (double)(len - L)), w);
+                if (v > best) { best = v; df = g; }
+            }
+        }
+        turnAll(df);
+        sure_++;
+    }
     // Frequency error against f_: with pilots from block to block, which is exact but has several
     // answers; the header average picks one.
     if (pil) {
@@ -549,19 +607,8 @@ void S2Demod::frame(size_t len, int pls) {
         const double want = fCoarse_ - f_;
         // only while the header average is far from what is tracked
         const double jump = std::round((want - df) * 1476);
-        const double sure = fN_ < 5 ? 1.2 : fN_ < 12 ? 0.8 : 0.6;
-        if (std::fabs(want - df) > sure / 1476 && jump != 0) df += jump / 1476;
-        if (std::fabs(df) > 1e-9 && (std::fabs(df) > 0.1 / 1476 || jump != 0)) {
-            const cf st = cis(-df);
-            cf r = 1;
-            for (size_t i = 0; i < total; i++) { s[i] *= r; r *= st; if ((i & 255) == 255) r /= std::abs(r); }
-            const cf pc((float)std::sqrt(0.5), (float)std::sqrt(0.5));
-            for (auto& k : kn) {
-                k.z = 0;
-                for (size_t i = 0; i < k.n; i++) k.z += s[k.at + i] * std::conj(k.at == 0 || k.at == len ? H.h[pls][i] : pc);
-            }
-            f_ += df;
-        }
+        if (fN_ > 12 && std::fabs(want - df) > 0.8 / 1476 && jump != 0) { df += jump / 1476; sure_ = 0; }
+        if (std::fabs(df) > 0.1 / 1476) turnAll(df);
     }
 
     // Phase over the frame: a Kalman filter forwards from this header and one backwards from the
@@ -630,7 +677,7 @@ void S2Demod::frame(size_t len, int pls) {
         double ph = std::arg(k0.z), w = 0;
         double p00 = 1 / (2 * gam * (double)k0.n), p01 = 0, p11;
         // without pilots the frequency comes from the frames before; its error shrinks as they pass
-        p11 = std::pow(2 * M_PI * (pil ? 2e-5 : fN_ < 4 ? 4e-4 : fN_ < 10 ? 1e-4 : 2e-5), 2);
+        p11 = std::pow(2 * M_PI * (pil ? 2e-5 : fN_ < 6 ? 4e-5 : 2e-5), 2);
         o[first] = {(float)ph, (float)p00};
         double at = (double)k0.at + 0.5 * (double)(k0.n - 1);
         for (size_t c = 1; c < nb; c++) {
@@ -711,7 +758,7 @@ void S2Demod::frame(size_t len, int pls) {
         f_ += (fN_ < 8 ? 0.8 : 0.4) * df;
         // caught on a neighbouring frequency (a whole number of quarter turns a frame) the header
         // average shows it
-        if (fN_ >= 8 && std::fabs(fCoarse_ - f_) > 1.5e-3) f_ = fCoarse_;
+        if (fN_ >= 8 && std::fabs(fCoarse_ - f_) > 1.0e-3) { f_ = fCoarse_; sure_ = 0; }
     } else {
         double sum = 0;
         for (size_t i = 1; i < nb; i++) sum += wrapPi(ph[i] - ph[i - 1]);
@@ -770,7 +817,7 @@ void S1Demod::reset(double rs) {
     xy_.clear(); bits_.clear(); prevXy_.clear(); done_ = 0;
     vit_.reset(); outer_.reset();
     outer_.onPacket = [this](const uint8_t* p, bool bad) { if (onPacket) onPacket(p, bad); };
-    merDb_ = ber_ = 0; bad_ = 0;
+    merDb_ = ber_ = 0; bad_ = 0; rest_ = 0;
     points.clear();
 }
 
@@ -904,6 +951,7 @@ void S1Demod::feed(const cf* s, size_t n) {
         points.clear();
         carrier(s, n);
     }
+    if (rest_) { rest_ -= std::min(rest_, n); sym_.clear(); return; }
     decode();
 }
 
@@ -914,6 +962,7 @@ void S1Demod::decode() {
             search();
             if (hyps_.empty()) {
                 sym_.clear();
+                rest_ = 16384;  // a search takes time: not at every chance
                 if (++bad_ > 3) { car_ = false; bad_ = 0; }  // locked onto nothing: look at the carrier again
                 return;
             }
