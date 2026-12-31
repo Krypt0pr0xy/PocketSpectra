@@ -808,9 +808,9 @@ JNIEXPORT jint JNICALL FN(readAudioTap)(JNIEnv* env, jobject, jfloatArray out) {
     return (jint)n;
 }
 
-// ---- FT8 / FT4 on the audio tap
+// ---- FT8 / FT4 / JS8 on the audio tap
 static Ft8Rx g_ft8;  // fed from the audio tap of the analog receiver; the engine does not know it
-JNIEXPORT void JNICALL FN(ft8Start)(JNIEnv*, jobject, jboolean ft4) { g_ft8.start(ft4); }
+JNIEXPORT void JNICALL FN(ft8Start)(JNIEnv*, jobject, jint mode) { g_ft8.start(mode); }
 /** Moves what the audio tap holds into the time slot of [utcMs] (the clock now); true: a slot waits for ft8Decode. */
 JNIEXPORT jboolean JNICALL FN(ft8Pump)(JNIEnv*, jobject, jlong utcMs) {
     // Usually one caller, the pump loop; but a restarted pump may overlap the old one for a moment
@@ -826,7 +826,7 @@ JNIEXPORT jboolean JNICALL FN(ft8Pump)(JNIEnv*, jobject, jlong utcMs) {
     }
     return n > 0 && g_ft8.feed(buf.data(), n, utcMs);
 }
-/** Decodes the finished slot (takes a while: worker thread). "slotStartMs" or "" when none waits, then one line per message: snr|dt|freq|text */
+/** Decodes the finished slot (takes a while: worker thread). "slotStartMs" or "" when none waits, then one line per message: snr|dt|freq|text (JS8: snr|dt|freq|speed|slotStartMs|bits|frame) */
 JNIEXPORT jstring JNICALL FN(ft8Decode)(JNIEnv* env, jobject) {
     std::vector<Ft8Rx::Message> msgs;
     const int64_t start = g_ft8.decode(msgs);

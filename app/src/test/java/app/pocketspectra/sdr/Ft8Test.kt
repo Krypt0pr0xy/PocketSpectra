@@ -75,6 +75,7 @@ class Ft8Test {
         assertEquals(14_074_000L, FT8_BANDS.first { it.name == "20 m" }.freq(Ft8Mode.FT8))
         assertEquals(7_047_500L, FT8_BANDS.first { it.name == "40 m" }.freq(Ft8Mode.FT4))
         assertNull(FT8_BANDS.first { it.name == "160 m" }.freq(Ft8Mode.FT4))
+        assertEquals(7_078_000L, FT8_BANDS.first { it.name == "40 m" }.freq(Ft8Mode.JS8))
         for (m in Ft8Mode.entries) {
             val f = FT8_BANDS.mapNotNull { it.freq(m) }
             assertEquals("ascending, each once", f.sorted().distinct(), f)
@@ -82,7 +83,7 @@ class Ft8Test {
     }
 
     private var now = 1_700_000_040_000L
-    private fun runner() = Ft8Runner(CoroutineScope(Dispatchers.Unconfined)) { now }.apply { home = 48.5 to 9.0 }
+    private fun runner() = Ft8Runner(CoroutineScope(Dispatchers.Unconfined), { "" }) { now }.apply { home = 48.5 to 9.0 }
 
     @Test fun decodedSlotBecomesMessages() {
         val r = runner()

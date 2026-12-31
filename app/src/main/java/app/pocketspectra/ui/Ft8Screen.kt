@@ -51,6 +51,7 @@ import app.pocketspectra.sdr.Ft8Message
 import app.pocketspectra.sdr.Ft8Mode
 import app.pocketspectra.sdr.Ft8Station
 import app.pocketspectra.sdr.Function
+import app.pocketspectra.sdr.Js8Speed
 import app.pocketspectra.sdr.Radio
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -66,7 +67,7 @@ private fun distance(km: Double?, bearing: Int?): String? =
     km?.let { String.format(I18n.locale, "%.0f km", it) + (bearing?.let { b -> " · $b°" } ?: "") }
 
 /**
- * FT8 / FT4 sub-screen: dial frequency with the working frequencies of the bands, the UTC clock
+ * FT8 / FT4 / JS8 sub-screen: dial frequency with the working frequencies of the bands, the UTC clock
  * with the running time slot, the decoded messages per slot and the stations heard.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -83,7 +84,7 @@ fun Ft8Screen() {
     val active = fn == Function.FT8
     var keypad by rememberSaveable { mutableStateOf(false) }
     var showStations by rememberSaveable { mutableStateOf(false) }
-    val keys = uniqueKeys(msgs) { "${it.time}-${it.freq}-${it.text}" }
+    val keys = uniqueKeys(msgs) { if (it.speed == null) "${it.time}-${it.freq}-${it.text}" else it.id }
 
     // the position only gives distance and bearing; reception works without it
     val locLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { Radio.startFt8() }
@@ -96,8 +97,8 @@ fun Ft8Screen() {
         item {
             ScreenHeader(
                 icon = Icons.Default.Public,
-                title = "FT8 / FT4",
-                description = tr("Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). Geräteuhr auf ±1 s genau."),
+                title = "FT8 / FT4 / JS8",
+                description = tr("Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). JS8: Unterhaltungen im Klartext. Geräteuhr auf ±1 s genau."),
                 running = active,
                 startLabel = tr("Empfangen"),
                 onStart = { start() },
@@ -197,6 +198,14 @@ private fun SlotClock(mode: Ft8Mode) {
     }
 }
 
+/** The speed of a JS8 station with the length of its time slots. */
+private fun speedName(s: Js8Speed): String = when (s) {
+    Js8Speed.SLOW -> tr("Langsam")
+    Js8Speed.NORMAL -> tr("Normal")
+    Js8Speed.FAST -> tr("Schnell")
+    Js8Speed.TURBO -> "Turbo"
+} + " ${s.slotMs / 1000} s"
+
 /** One message: SNR (dB), audio frequency (Hz), text; below it distance and bearing when it carries a locator. */
 @Composable
 private fun MessageRow(m: Ft8Message) {
@@ -210,10 +219,12 @@ private fun MessageRow(m: Ft8Message) {
                 Text(
                     m.text,
                     color = if (m.cq) Good else TextMain, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = Type.Label,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp),
+                    // a message of JS8 runs over many time slots
+                    maxLines = if (m.speed == null) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp),
                 )
             }
-            distance(m.distanceKm, m.bearing)?.let { Text(it, color = TextDim, fontSize = Type.Hint, maxLines = 1) }
+            val more = listOfNotNull(distance(m.distanceKm, m.bearing), m.speed?.let { speedName(it) }, if (m.done) null else tr("läuft noch"))
+            if (more.isNotEmpty()) Text(more.joinToString(" · "), color = TextDim, fontSize = Type.Hint, maxLines = 1)
         }
     }
 }

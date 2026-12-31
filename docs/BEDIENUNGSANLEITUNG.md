@@ -298,6 +298,11 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - **Kurzwelle:** Unter 24 MHz braucht es einen RTL-SDR Blog V4 oder beim V3 „Direct Sampling“ (Einstellungen) und eine lange Drahtantenne. 6 m und 2 m gehen mit jedem Stick.
 - **Grenzen:** Die App empfängt nur. Sehr schwache Signale (unter etwa −18 dB bei FT8) und einige Contest-Meldungen dekodiert sie nicht.
 
+**JS8** (im selben Bereich, Knopf „JS8“): Unterhaltungen im Klartext mit der Technik von FT8, bekannt durch das Programm JS8Call. Eine Nachricht läuft über mehrere Zeitschlitze; sie steht als eine Zeile in der Liste und wächst, bis ihr letzter Teil da ist („läuft noch“). Fehlt ein Teil, steht dort „…“.
+- **Geschwindigkeiten:** Langsam (30 s), Normal (15 s), Schnell (10 s) und Turbo (6 s) empfängt die App gleichzeitig; du musst nichts wählen. Der Balken zeigt den 15-s-Schlitz.
+- **Lesen:** „DL1ABC: HB9XYZ SNR -12“ heißt: DL1ABC sagt HB9XYZ, dass er ihn mit −12 dB hört. „@ALLCALL“ geht an alle, „@HB HEARTBEAT“ ist eine Bake: Wer sie hört, darf antworten. Ein „?“ hinter einem Befehl fragt etwas ab („GRID?“, „SNR?“).
+- **Grenzen:** Nur Empfang, die App antwortet nicht. Gelesen werden Normal bis etwa −19 dB, Langsam −22 dB, Schnell −17 dB und Turbo −14 dB. Auf den JS8-Frequenzen ist weniger los als bei FT8; am ehesten abends auf 40 m und tagsüber auf 20 m.
+
 **ACARS:** Kurze Textnachrichten zwischen Flugzeugen und Bodenstationen. Alle vier europäischen Kanäle werden gleichzeitig empfangen. Das Suchfeld filtert nach Kennzeichen, Flug oder Text. Das Filter-Symbol an einer Nachricht zeigt nur dieses Flugzeug.
 
 ---

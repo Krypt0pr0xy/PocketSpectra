@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 #include "dsp.h"
+#include "js8.h"
 #include <cstdint>
 #include <mutex>
 #include <string>
 #include <vector>
 
-// FT8 / FT4 reception on the audio of the SSB receiver (USB, dial frequency = 0 Hz audio).
+// FT8 / FT4 / JS8 reception on the audio of the SSB receiver (USB, dial frequency = 0 Hz audio).
 // feed() takes the 48 kHz audio tap, resamples it to 12 kHz and files it into the time slot
 // the wall clock says (FT8: 15 s from :00/:15/:30/:45 UTC, FT4: 7.5 s). A finished slot waits
 // for decode(), which runs ft8_lib on it; call decode() from a worker thread, it takes a while.
+// JS8 has four speeds with slots of their own; all of them are received at once, each slot from half a second before
+// its start (js8.h).
 class Ft8Rx {
 public:
     static constexpr int kRate = 12000;
@@ -17,12 +20,13 @@ public:
         int snr;      // dB in 2500 Hz, like WSJT-X
         float dt;     // s, start against the nominal start (0.5 s into the slot)
         float freq;   // Hz, lowest tone above the dial frequency
-        std::string text;
+        std::string text;  // JS8: speed|slot start (UTC ms)|bits|frame, see Js8Text.kt
     };
 
+    enum Mode { FT8 = 0, FT4 = 1, JS8 = 3 };  // as in Ft8Mode (Kotlin)
     // Starts with an empty slot and an empty callsign table.
-    void start(bool ft4);
-    int slotMs() const { return ft4_ ? 7500 : 15000; }
+    void start(int mode);
+    int slotMs() const { return mode_ == FT4 ? 7500 : 15000; }
     // [n] samples at 48 kHz; [utcMs] is the wall clock at the end of the block. Samples are
     // counted from the first block on; the clock only corrects when it disagrees by more than
     // 0.2 s (lost samples, clock set). True when a slot became ready for decode().
@@ -33,7 +37,19 @@ public:
 private:
     std::mutex mtx_;        // slot buffers, between feed() and decode()
     std::mutex decodeMtx_;  // one decode at a time
-    bool ft4_ = false;
+    // JS8: the last 30 s, and the slots cut out of them
+    struct Js8Slot {
+        const js8::Speed* speed;
+        int64_t start;  // UTC ms
+        std::vector<float> audio;
+    };
+    int64_t decodeJs8(std::vector<Message>& out);
+    bool feedJs8(const float* x, long n, int64_t firstMs);
+    std::vector<float> ring_;
+    int64_t at_ = -1, since_ = 0;  // time of the next sample and of the oldest good one, in samples since 1970
+    std::vector<Js8Slot> js8Ready_;
+
+    int mode_ = FT8;
     dsp::DecimatorR dec_;
     std::vector<float> tmp_, buf_, ready_;
     int64_t slotStart_ = 0, readyStart_ = 0;
