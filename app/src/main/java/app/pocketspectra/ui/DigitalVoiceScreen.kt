@@ -322,7 +322,8 @@ private fun VoiceSquelch(active: Boolean, scanning: Boolean) {
     val sq by Radio.voiceSquelch.collectAsState()
     val sig by Radio.signal.collectAsState()
     Text(tr("Rauschsperre (Squelch)"), color = TextDim, fontSize = Type.Caption, modifier = Modifier.padding(top = 8.dp))
-    SignalMeter(if (active && !scanning) sig.db else -120f, sq)
+    val followsGain by Radio.squelchFollowsGain.collectAsState()
+    SignalMeter(if (active && !scanning) sig.squelchDb else -120f, sq)
     Row(verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.material3.Slider(value = sq, onValueChange = { Radio.setVoiceSquelch(it) }, valueRange = -100f..-10f, modifier = Modifier.weight(1f))
         Text(
@@ -331,6 +332,7 @@ private fun VoiceSquelch(active: Boolean, scanning: Boolean) {
             modifier = Modifier.width(64.dp).padding(start = 8.dp),
         )
     }
+    squelchGainHint(followsGain, sq)?.let { Text(it, color = TextDim, fontSize = Type.Hint) }
     Text(
         if (active && sq > -99f && !sig.squelchOpen && !scanning) tr("Signal unter der Schwelle: Ton stumm, die Gesprächsliste läuft weiter.")
         else tr("Schaltet den Ton bei schwachen, verstümmelten Signalen ab. Die Kanalsuche hat ihre eigene Erkennung."),

@@ -278,6 +278,8 @@ data class SignalState(
     /** UKW: filter width in use (also when automatic) and stereo share of the blend (0 = mono) */
     val wfmWidth: Int = 0,
     val stereoShare: Float = 1f,
+    /** The level as the squelch compares it: [db] referred to 30 dB of gain where the gain is known (the meter and its threshold mark) */
+    val squelchDb: Float = db,
 )
 
 /**
@@ -1772,7 +1774,7 @@ object Radio : UsbConnector.Listener {
                         val wfm = if (_analog.value.demod == Demod.WFM) Engine.wfmStatus() else null
                         _signal.value = SignalState(
                             Engine.signalDb(), Engine.stereoLocked(), Engine.squelchOpen(), afc,
-                            wfmWidth = wfm?.get(0)?.toInt() ?: 0, stereoShare = wfm?.get(1) ?: 1f,
+                            wfmWidth = wfm?.get(0)?.toInt() ?: 0, stereoShare = wfm?.get(1) ?: 1f, squelchDb = Engine.squelchLevelDb(),
                         )
                         if (_function.value == Function.RADIO) trackPpm(afc, _signal.value.squelchOpen)
                         if (_function.value == Function.RADIO && _analog.value.demod == Demod.CW && _cw.value.on) {
@@ -2540,6 +2542,14 @@ object Radio : UsbConnector.Listener {
     /** The stick's tuner has an AGC that "Stick" can switch on ([GainMode.stickAgc]); a HackRF has none. */
     private fun stickAgc(): Boolean = (_device.value as? DeviceState.Connected)?.let { !it.hackRf && GainMode.stickAgc(it.info) } ?: true
 
+    private val _squelchFollowsGain = MutableStateFlow(false)
+    /**
+     * The gain is not known (the tuner's AGC, direct sampling, playback): the squelch compares the
+     * level as measured and moves with the stick's gain. Otherwise the engine refers it to 30 dB of
+     * gain (Engine.setGain hands each value on), and a set threshold means the same signal at every gain.
+     */
+    val squelchFollowsGain: StateFlow<Boolean> = _squelchFollowsGain
+
     private val _stickAgcMissing = MutableStateFlow(false)
     /** "Stick" would run now, but this tuner has no AGC: the app regulates instead. */
     val stickAgcMissing: StateFlow<Boolean> = _stickAgcMissing
@@ -2584,6 +2594,8 @@ object Radio : UsbConnector.Listener {
             gainEffective = null
             _gainStick.value = false
             _stickAgcMissing.value = false
+            // the engine's rule (queueSquelchGain): no gain known for the AGC, direct sampling and a device without steps
+            _squelchFollowsGain.value = s.gain == Engine.GAIN_AUTO || gains.isEmpty() || _playback.value != null || autoGainDirect
             Engine.setGain(s.gain)
             return
         }
@@ -2597,6 +2609,7 @@ object Radio : UsbConnector.Listener {
             gainEffective = GainMode.STICK
             _gainStick.value = true
             _stickAgcMissing.value = false
+            _squelchFollowsGain.value = true
             Engine.setGain(Engine.GAIN_AUTO)
             return
         }
@@ -2605,6 +2618,7 @@ object Radio : UsbConnector.Listener {
         _stickAgcMissing.value = missing
         gainEffective = GainMode.APP
         _gainStick.value = false
+        _squelchFollowsGain.value = false
         val where = autoGainWhere(f)
         if (autoGain?.profile == profile && autoGainWhere == where) { Engine.setGain(autoGainTenth); return }
         autoGain = AutoGain(profile).also { it.acquire(gainClock()) }

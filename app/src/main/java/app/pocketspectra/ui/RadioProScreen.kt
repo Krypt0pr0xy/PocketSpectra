@@ -61,6 +61,7 @@ internal fun RadioProScreen(ui: RadioUi) {
     val fn by Radio.function.collectAsState()
     val sig by Radio.signal.collectAsState()
     val toneHeard by Radio.toneHeard.collectAsState()
+    val followsGain by Radio.squelchFollowsGain.collectAsState()
     val cw by Radio.cw.collectAsState()
     val toneSystems by Radio.toneSystems.collectAsState()
     val rec by Radio.rec.collectAsState()
@@ -165,7 +166,7 @@ internal fun RadioProScreen(ui: RadioUi) {
                         }
                     }
                     StepSelector(a.step)
-                    SignalMeter(if (active) sig.db else -120f, a.squelch)
+                    SignalMeter(if (active) sig.squelchDb else -120f, a.squelch)
                 }
             }
 
@@ -202,6 +203,7 @@ internal fun RadioProScreen(ui: RadioUi) {
                 color = TextDim, fontSize = Type.Caption,
             )
             Slider(value = a.squelch, onValueChange = { Radio.setSquelch(it) }, valueRange = squelchRange(a.demod))
+            squelchGainHint(followsGain, a.squelch)?.let { Text(it, color = TextDim, fontSize = Type.Caption) }
             if (a.demod != Demod.WFM) {
                 if (a.demod == Demod.NFM) {
                     ToneSquelchControls(compact = true)

@@ -706,6 +706,7 @@ JNIEXPORT void JNICALL FN(setSquelch)(JNIEnv*, jobject, jfloat db) { E().analog.
 JNIEXPORT void JNICALL FN(setStereo)(JNIEnv*, jobject, jboolean on) { E().analog.setStereo(on); }
 JNIEXPORT void JNICALL FN(setDeemphasis)(JNIEnv*, jobject, jfloat us) { E().analog.setDeemphasis(us); }
 JNIEXPORT jfloat JNICALL FN(signalDb)(JNIEnv*, jobject) { return E().analog.signalDb(); }
+JNIEXPORT jfloat JNICALL FN(squelchLevelDb)(JNIEnv*, jobject) { return E().analog.squelchLevelDb(); }
 JNIEXPORT jboolean JNICALL FN(stereoLocked)(JNIEnv*, jobject) { return E().analog.stereoLocked(); }
 // Scanner: [quality 0..1 (-1 = no detector for this mode), present 0/1, modulated 0/1, decision counter]
 JNIEXPORT jfloatArray JNICALL FN(scanDetect)(JNIEnv* env, jobject) {
