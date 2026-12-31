@@ -103,7 +103,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 
 ## Satelliten und Wetter
 
-- **Überflugvorhersage** (SGP4) für den eigenen Standort, Bahndaten eingebaut; Abgleich mit CelesTrak beim Öffnen der Satellitenseite (höchstens alle 12 Stunden) und über „Abgleichen“.
+- **Überflugvorhersage** (SGP4) für den eigenen Standort, Bahndaten eingebaut; Abgleich mit CelesTrak beim Öffnen der Satellitenseite und durch den Auto-Recorder bei Satelliten-Programmen (höchstens alle 12 Stunden) und über „Abgleichen“.
 - **NOAA-Wetterbilder (APT)** aus WAV-Aufnahmen; die NOAA-Satelliten selbst sind seit August 2025 abgeschaltet.
 - **Meteor-Wetterbilder (LRPT)**.
 - **Automatischer Empfang am Überflug** (Meteor): startet rechtzeitig und stoppt selbst.
