@@ -106,6 +106,9 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio, "_tone", app.pocketspectra.sdr.ToneSetting())
         setFlow(Radio, "_voiceBw", 0)
         setFlow(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
+        // the screens of one mode show it chosen; the Auto screens set Auto themselves
+        setFlow(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.DMR)
+        setFlow(Radio.voice, "_found", null)
         setFlow(Radio.voice, "_nxdnSite", null)
         setFlow(Radio, "_toneHeard", app.pocketspectra.sdr.ToneHeard())
         setFlow(Radio, "_cw", app.pocketspectra.sdr.CwState())
@@ -558,6 +561,8 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         }
     }
     @Test fun sonde() { demo(Function.SONDE); shot("g15c_sonden") { app.pocketspectra.ui.SondeScreen() } }
+    // below the open spectrum the map is reached by scrolling the screen
+    @Test fun sondeInFrame() { demo(Function.SONDE); shot("g15c_sonden_rahmen") { app.pocketspectra.ui.DigitalScreen() ; app.pocketspectra.ui.DigitalNav.select("SONDE") } }
     // frequency search running: status line, a sonde found earlier and a carrier it could not decode
     @Test fun sondeSearch() {
         demo(Function.SONDE)
@@ -592,6 +597,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     @Test fun digitalVoiceDstar() {
         demo(Function.DIGIVOICE)
         setFlow(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DSTAR)
+        setFlow(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.DSTAR)
         setFlow(Radio, "_voiceFreq", 438_500_000L)
         setFlow(Radio.voice, "_calls", signallingCalls(System.currentTimeMillis()))
         shot("g15h_dstar") { app.pocketspectra.ui.DigitalVoiceScreen() }
@@ -599,6 +605,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     @Test fun digitalVoiceYsf() {
         demo(Function.DIGIVOICE)
         setFlow(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.YSF)
+        setFlow(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.YSF)
         setFlow(Radio, "_voiceFreq", 439_000_000L)
         setFlow(Radio.voice, "_calls", signallingCalls(System.currentTimeMillis()).drop(3))
         shot("g15i_ysf") { app.pocketspectra.ui.DigitalVoiceScreen() }
@@ -619,6 +626,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         val now = System.currentTimeMillis()
         val m = app.pocketspectra.sdr.VoiceMode.M17
         setFlow(Radio, "_voiceMode", m)
+        setFlow(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.M17)
         setFlow(Radio, "_voiceFreq", 438_500_000L)
         setFlow(Radio.voice, "_calls", listOf(
             app.pocketspectra.sdr.VoiceCall(m, now - 7_000, source = "N0CALL", target = "@ALL", streamType = 'V', can = 0, text = "Gruesse aus der Testbank", position = "47.37690, 8.54170", freq = 438_500_000),
@@ -628,6 +636,27 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
             app.pocketspectra.sdr.VoiceCall(m, now - 400_000, now - 380_000, source = "N0CALL", target = "@ALL", streamType = 'V', can = 0, encrypted = true, freq = 438_500_000),
         ))
     }
+    // Auto: a DMR call found ("Auto · DMR"), a TETRA repeater in the 70 cm band and TETRA Direct Mode recognised only
+    private fun autoDemo(found: app.pocketspectra.sdr.VoiceFound, freq: Long) {
+        demo(Function.DIGIVOICE)
+        setFlow(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.AUTO)
+        found.mode?.let { setFlow(Radio, "_voiceMode", it) }
+        setFlow(Radio, "_voiceFreq", freq)
+        setFlow(Radio.voice, "_found", found)
+        if (found.system != null) setFlow(Radio.voice, "_calls", emptyList<app.pocketspectra.sdr.VoiceCall>())
+    }
+    @Test fun digitalVoiceAuto() {
+        autoDemo(app.pocketspectra.sdr.VoiceFound(app.pocketspectra.sdr.VoiceMode.DMR, null), 438_212_500L)
+        shot("g15n_auto_dmr") { app.pocketspectra.ui.DigitalVoiceScreen() }
+    }
+    @Test fun digitalVoiceAutoTetra() {
+        autoDemo(app.pocketspectra.sdr.VoiceFound(null, app.pocketspectra.sdr.VoiceSystem.TETRA), 438_112_500L)
+        shot("g15o_auto_tetra") { app.pocketspectra.ui.DigitalVoiceScreen() }
+    }
+    @Test fun digitalVoiceAutoDmo() {
+        autoDemo(app.pocketspectra.sdr.VoiceFound(null, app.pocketspectra.sdr.VoiceSystem.TETRA_DMO, 17.6f, 1_000), 438_112_500L)
+        shot("g15p_auto_dmo") { app.pocketspectra.ui.DigitalVoiceScreen() }
+    }
     @Test fun digitalVoiceM17() { m17Demo(); shot("g15k_m17") { app.pocketspectra.ui.DigitalVoiceScreen() } }
     // NXDN48: a running group call with its RAN, an individual encrypted call, a group call not known yet;
     // the site of a control channel (shown on a fixed channel only)
@@ -636,6 +665,8 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         val now = System.currentTimeMillis()
         val m = app.pocketspectra.sdr.VoiceMode.NXDN48
         setFlow(Radio, "_voiceMode", m)
+        setFlow(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.NXDN)
+        setFlow(Radio.voice, "_found", app.pocketspectra.sdr.VoiceFound(m, null))
         setFlow(Radio, "_voiceFreq", 438_206_250L)
         setFlow(Radio.voice, "_calls", listOf(
             app.pocketspectra.sdr.VoiceCall(m, now - 5_000, colorCode = 17, source = "4321", target = "77", freq = 438_206_250),

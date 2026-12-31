@@ -116,9 +116,13 @@ fun AircraftMap(
             // the own-position button then only moves the dot
             val slop = android.view.ViewConfiguration.get(ctx).scaledTouchSlop
             var downX = 0f; var downY = 0f; var moved = false
-            setOnTouchListener { _, e ->
+            setOnTouchListener { v, e ->
                 when (e.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; moved = false }
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = e.x; downY = e.y; moved = false
+                        // a drag on the map pans it, also where the screen around it scrolls (MapBelowHeader)
+                        v.parent?.requestDisallowInterceptTouchEvent(true)
+                    }
                     MotionEvent.ACTION_POINTER_DOWN -> if (!moved) { moved = true; OwnPosition.userMoved() }
                     MotionEvent.ACTION_MOVE -> if (!moved && hypot(e.x - downX, e.y - downY) > slop) { moved = true; OwnPosition.userMoved() }
                 }

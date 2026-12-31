@@ -166,13 +166,29 @@ public:
         nxdnOn_.store(baud > 0);
     }
     NxdnDecoder nxdn;
+    // the second NXDN decoder of the automatic voice choice: NXDN96 beside nxdn at NXDN48
+    NxdnDecoder nxdnHi;
+    // The automatic choice of the digital voice mode (voice_auto.h, kept in jni.cpp) gets every NFM
+    // block here instead of the decoder switches above: the channel samples before and after the
+    // channel filter, the discriminator (as the decoders get it), the filter width and whether a
+    // carrier is there (squelch open, the signal detector sees one). plays(kind) says whether the
+    // speech of DMR (0), dPMR (1), NXDN48 (2, nxdn) or NXDN96 (3, nxdnHi) may be played: only the
+    // mode that won speaks. fm() true: the channel carries analogue FM only, and the NFM audio plays
+    // as without a decoder. All are called under mtx_; null sink = off.
+    using VoiceBlockSink = std::function<void(const cf* pre, const cf* chan, const float* disc, size_t n, int chanHz, bool carrier)>;
+    void setVoiceAuto(VoiceBlockSink sink, std::function<bool(int)> plays, std::function<bool()> fm = nullptr) {
+        std::lock_guard<std::mutex> l(mtx_);
+        autoSink_ = std::move(sink);
+        autoPlays_ = std::move(plays);
+        autoFm_ = std::move(fm);
+    }
     // Morse decoder on the CW audio before the AGC; text is taken with cw.poll().
     void setCwDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !cwOn_.load()) cw.reset(); cwOn_.store(on); }
     CwDecoder cw{kCwPitch};
     // Digital voice decoders kept outside this class (in jni.cpp: D-STAR, System Fusion, M17) get the
     // discriminator samples (48 kHz, unsquelched, not DC-blocked) here, called from onSamples() under
     // mtx_. While a sink is set the output plays what voicePcm() is given, as for DMR/dPMR: M17 hands
-    // over its Codec 2 speech, D-STAR and System Fusion (signalling only) hand over none and stay silent.
+    // over its Codec 2 speech, D-STAR and System Fusion theirs from mbelib.
     void setSignallingSink(std::function<void(const float*, size_t)> f) { std::lock_guard<std::mutex> l(mtx_); sigSink_ = std::move(f); }
     // Audio tap for decoders running in Kotlin/Java (SSTV): demodulated 48 kHz mono audio,
     // taken before squelch and mute. Read with readAudioTap() from one consumer thread.
@@ -225,6 +241,7 @@ public:
         dpmr.retuned(hz);
         dmr.retuned(hz);
         nxdn.retuned(hz);
+        nxdnHi.retuned(hz);
         if (retuneSink_) retuneSink_(hz);
     }
     void setRetuneSink(std::function<void(int64_t)> f) { std::lock_guard<std::mutex> l(mtx_); retuneSink_ = std::move(f); }
@@ -335,6 +352,15 @@ private:
     std::function<void(const float*, size_t)> discSink_;
     std::function<void(const float*, size_t)> sigSink_;
     std::function<void(int64_t)> retuneSink_;
+    VoiceBlockSink autoSink_;
+    std::function<bool(int)> autoPlays_;
+    std::function<bool()> autoFm_;
+    std::vector<cf> autoPre_;  // the channel samples before the channel filter, for autoSink_
+    float autoHfLp_ = 0;       // the FM noise of the block, while the automatic choice plays FM
+    // the automatic choice's FM plays only in blocks quieted this much (dB, as the squelch's noise
+    // windows: noise alone 0-1 dB, the end of a call within a block no more than a few)
+    static constexpr float kAutoFmQuietDb = 6.f;
+    int detResetSeq_ = 0;      // det_.seq() when the detector started afresh
     std::function<void(const std::complex<float>*, size_t)> iqSink_;
     std::atomic<float> afcHz_{0};
     cf afcPrev_{0, 0}, afcAcc_{0, 0};

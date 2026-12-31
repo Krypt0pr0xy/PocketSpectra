@@ -109,7 +109,7 @@ fun P25Screen() {
             )
         }
         item {
-            FrequencyField(formatFreq(freq)) { keypad = 1 }
+            FrequencyField(formatFreq(freq), freq) { keypad = 1 }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 val step = app.pocketspectra.data.localDecimal(if (raster == 6_250) "6,25 kHz" else "12,5 kHz")
                 OutlinedButton(onClick = { Radio.setP25Freq(freq - raster) }, modifier = Modifier.weight(1f)) { Text("−$step") }
@@ -236,7 +236,8 @@ fun P25Screen() {
             item { Text(tr("Starte den Empfang, gib einen Bereich ein und tippe auf „Suchen“."), color = TextDim, fontSize = Type.Body) }
         }
         items(seen, key = { "${it.nac}-${it.tunedHz}" }) { c ->
-            Surface(
+            FrequencySurface(
+                c.tunedHz,
                 onClick = { Radio.setP25Freq(c.tunedHz) },
                 color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),
             ) {
@@ -284,7 +285,8 @@ fun P25Screen() {
 /** One carrier of the spectrum search: frequency, level and what the decoder made of it; a tap tunes to it. */
 @Composable
 private fun FoundCarrierRow(c: FoundCarrier<P25Site>, tuned: Boolean) {
-    Surface(
+    FrequencySurface(
+        c.freqHz,
         selected = tuned,  // announced, not only drawn
         onClick = { Radio.setP25Freq(c.freqHz) },
         color = if (tuned) Selected else Surface1, border = selectedBorder(tuned), shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth(),

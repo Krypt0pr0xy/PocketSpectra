@@ -1,0 +1,5 @@
+• D-STAR e System Fusion (YSF): agora é possível ouvir a voz
+• LoRa: pacotes Meshtastic de aparelhos reais eram descartados e nunca lidos – corrigido
+• Todo o app: as fileiras de botões somem suavemente na borda em vez de passar atrás de outros; o escolhido fica sempre visível
+• Espectro: os botões não cobrem mais a escala dB
+• Novo: LoRa – ouça Meshtastic, MeshCore e LoRa-APRS ao mesmo tempo, a rede é reconhecida automaticamente

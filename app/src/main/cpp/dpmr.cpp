@@ -72,6 +72,7 @@ std::string DpmrDecoder::idString(uint32_t id) {
 }
 
 void DpmrDecoder::reset() {
+    syncDc_.store(0, std::memory_order_relaxed);
     hist_.assign(kHist, 0.f);
     std::fill(std::begin(avg_), std::end(avg_), 0.f);
     avgSum_ = 0;
@@ -387,6 +388,7 @@ void DpmrDecoder::processFrame(const Cand& c) {
         if (!checked && !same(callCode_, kCode)) return;  // a sync where the frame should be, but not its frame
         if (!checked) stats_.ccOnly++;
         syncs_++;
+        syncDc_.store(dc_, std::memory_order_relaxed);
         callLevel_ = level_;
         callDc_ = dc_;
         callMu_ = mu_;
@@ -469,6 +471,7 @@ void DpmrDecoder::startCall(const Voice* first, const Voice& v, int frames, int 
     callMu_ = mu_;
     inCall_ = true;
     syncs_ += frames;  // the channel scan counts frames that passed their checks
+    syncDc_.store(dc_, std::memory_order_relaxed);
     {
         std::lock_guard<std::mutex> l(mtx_);
         pushOut({Event::VoiceStart, called_, calling_});

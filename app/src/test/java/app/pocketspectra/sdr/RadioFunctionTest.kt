@@ -7,6 +7,7 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -2289,7 +2290,9 @@ class RadioFunctionTest {
     @Test fun focusFollowsWhatPlays() {
         Radio.setVoiceMode(VoiceMode.DSTAR)
         start(Function.DIGIVOICE)
-        assertEquals("D-STAR is silent", false, holdsFocus())
+        assertEquals("D-STAR speaks", true, holdsFocus())
+        Radio.setVoiceMode(VoiceMode.YSF)
+        assertEquals("YSF speaks", true, holdsFocus())
         Radio.setVoiceMode(VoiceMode.DMR)
         assertEquals("DMR speaks", true, holdsFocus())
         Radio.stop(); idle()
@@ -2302,33 +2305,99 @@ class RadioFunctionTest {
     }
 
     /**
-     * D-12: NXDN48 and NXDN96 start the NXDN decoder at their rate with their channel filter (and
-     * only it: DMR and dPMR off), switching to DMR stops it; the channel scan bands follow the raster.
+     * D-12/D-13: NXDN (also from a stored NXDN48 or NXDN96) runs both rates in the engine's automatic
+     * choice and only them (DMR, dPMR and the single NXDN decoder off), with 12.5 kHz while it
+     * searches; the rate found sets the mode, its channel filter and the scan raster; switching to
+     * DMR runs DMR alone again.
      */
+    /** What the engine's automatic choice reports from now on (its poll answers the same, so it does not undo it). */
+    private fun foundNow(mode: VoiceMode?, sys: VoiceSystem? = null, fm: Boolean = false) {
+        fake.answers["voiceAutoPoll"] = { floatArrayOf((mode?.ordinal ?: -1) + 1f, (sys?.ordinal ?: -1) + 1f, 0f, -1f, if (fm) 1f else 0f) }
+        Radio.voice.found(VoiceFound(mode, sys, fm = fm))
+        // the runner's poll (every 200 ms, on its own thread) may have read the old answer just before and
+        // apply it after this: once it has, the same report again puts the new one back
+        Thread.sleep(250)
+        Radio.voice.found(VoiceFound(mode, sys, fm = fm))
+    }
+
     @Test fun nxdnModesStartTheirDecoder() {
         val before = Radio.voiceMode.value
         try {
-            for ((m, baud, filter) in listOf(Triple(VoiceMode.NXDN48, 2400, 8_000), Triple(VoiceMode.NXDN96, 4800, 12_500))) {
+            for ((m, filter) in listOf(VoiceMode.NXDN48 to 8_000, VoiceMode.NXDN96 to 12_500)) {
                 Radio.setVoiceMode(m)
+                assertEquals(VoiceChoice.NXDN, Radio.voiceChoice.value)
                 start(Function.DIGIVOICE)
-                assertEquals(baud, fake.last("setNxdnDecoder"))
+                assertEquals(1 shl VoiceMode.NXDN48.ordinal or (1 shl VoiceMode.NXDN96.ordinal), fake.last("setVoiceAuto"))
+                assertEquals(0, fake.last("setNxdnDecoder"))
                 assertEquals(false, fake.last("setDmrDecoder"))
                 assertEquals(false, fake.last("setDpmrDecoder"))
-                val demod = synchronized(fake.calls) { fake.calls.last { it.name == "setDemod" } }
-                assertEquals(filter, demod.args[1])
+                fun lastFilter() = synchronized(fake.calls) { fake.calls.last { it.name == "setDemod" } }.args[1]
+                assertEquals(12_500, lastFilter())
                 assertEquals("NXDN speaks", true, holdsFocus())
+                foundNow(m)
+                assertEquals(m, Radio.voiceMode.value)
+                assertEquals(filter, lastFilter())
+                assertEquals(m.label, Radio.voiceTitle())
                 val bands = Radio.voiceBands()
                 org.junit.Assert.assertTrue(bands.any { it.name == "70 cm" })
                 org.junit.Assert.assertTrue("${m.label}: ${bands.map { it.raster }}", bands.all { it.raster == m.raster })
                 Radio.stop(); idle()
-                assertEquals(0, fake.last("setNxdnDecoder"))
+                assertEquals(0, fake.last("setVoiceAuto"))
+                fake.answers.remove("voiceAutoPoll")
             }
             Radio.setVoiceMode(VoiceMode.DMR)
             start(Function.DIGIVOICE)
+            assertEquals(0, fake.last("setVoiceAuto"))
             assertEquals(0, fake.last("setNxdnDecoder"))
             assertEquals(true, fake.last("setDmrDecoder"))
             Radio.stop(); idle()
         } finally { Radio.setVoiceMode(before) }
+    }
+
+    /**
+     * D-13/D-14/D-15: Auto runs every voice mode, the network recognition and the FM fallback, searches
+     * with 12.5 kHz, takes the filter and the title of what it found ("Auto · D-STAR"), shows a
+     * recognised system by its type, analogue FM with the tone heard (without setting the filter
+     * again), and plays sound (a mode it finds may speak); the stored choice is AUTO.
+     */
+    @Test fun autoRunsAllModesAndFollowsWhatItFound() {
+        val before = Radio.voiceMode.value
+        try {
+            Radio.setVoiceChoice(VoiceChoice.AUTO)
+            assertEquals("AUTO", Radio.prefs.voiceMode)
+            start(Function.DIGIVOICE)
+            assertEquals(0x1FF, fake.last("setVoiceAuto"))  // every mode, TETRA/Tetrapol/P25, FM
+            assertEquals(false, fake.last("setDmrDecoder"))
+            assertEquals(0, fake.last("setSignallingDecoder"))
+            fun lastFilter() = synchronized(fake.calls) { fake.calls.last { it.name == "setDemod" } }.args[1]
+            assertEquals(12_500, lastFilter())
+            assertEquals(true, Radio.playsSound.value)
+            assertEquals("Auto", Radio.voiceTitle())
+            foundNow(VoiceMode.DSTAR)
+            assertEquals(VoiceMode.DSTAR, Radio.voiceMode.value)
+            assertEquals(8_000, lastFilter())
+            assertEquals("Auto · D-STAR", Radio.voiceTitle())
+            foundNow(null)
+            assertEquals(12_500, lastFilter())
+            Radio.setVoiceFreq(438_100_000)
+            foundNow(null, VoiceSystem.TETRA)
+            assertEquals("Auto · TETRA · Amateurfunk-Band", Radio.voiceTitle())
+            // D-15: analogue FM only: the title says so, the CTCSS tone heard is shown, and the filter is
+            // not set again (that would start the receiver's signal detector afresh and end FM)
+            foundNow(null)
+            fun demods() = synchronized(fake.calls) { fake.calls.count { it.name == "setDemod" } }
+            val demodsBefore = demods()
+            fake.answers["toneHeard"] = { intArrayOf(8, 0) }
+            foundNow(null, fm = true)
+            assertEquals("Auto · FM (analog)", Radio.voiceTitle())
+            assertEquals("FM starting sets no filter", demodsBefore, demods())
+            waitFor(3_000) { Radio.toneHeard.value == ToneHeard(8, 0) }
+            assertEquals(ToneHeard(8, 0), Radio.toneHeard.value)
+            foundNow(VoiceMode.DMR)
+            assertEquals("Auto · DMR", Radio.voiceTitle())
+            Radio.stop(); idle()
+            assertEquals(0, fake.last("setVoiceAuto"))
+        } finally { fake.answers.remove("voiceAutoPoll"); fake.answers.remove("toneHeard"); Radio.setVoiceMode(before) }
     }
 
     /** playsSound follows the function, the voice mode and the listen switches (what a media service type must follow). */
@@ -2343,8 +2412,10 @@ class RadioFunctionTest {
         Radio.setVoiceMode(VoiceMode.DMR)
         start(Function.DIGIVOICE)
         assertEquals(true, Radio.playsSound.value)
-        Radio.setVoiceMode(VoiceMode.DSTAR)
-        assertEquals(false, Radio.playsSound.value)
+        for (m in VoiceMode.entries) {  // every mode speaks, D-STAR and YSF too
+            Radio.setVoiceMode(m)
+            assertEquals(m.label, true, Radio.playsSound.value)
+        }
         Radio.setVoiceMode(VoiceMode.DMR)
         Radio.stop(); idle()
         assertEquals(false, Radio.playsSound.value)
@@ -3037,6 +3108,50 @@ class RadioFunctionTest {
         assertEquals(true, Radio.usbResetDue(initial = false, resetFirst = false, attempt = 2, resets = 0))
         assertEquals(true, Radio.usbResetDue(initial = false, resetFirst = true, attempt = 1, resets = 0))  // failed again soon
         assertEquals(false, Radio.usbResetDue(initial = false, resetFirst = false, attempt = 9, resets = Radio.MAX_USB_RESETS))
+    }
+
+    /**
+     * The attempts of one reconnect as the loop in Radio.recover makes them, for a stick that never
+     * opens: "R" a USB reset, "O" an open. A reset that worked goes round again without an open, a
+     * failed one falls through to the open of the same attempt.
+     */
+    private fun usbAttempts(resetFirst: Boolean, resetWorks: Boolean, attempts: Int = 12): String {
+        var first = resetFirst
+        var resets = 0
+        var afterReset = false
+        val order = StringBuilder()
+        for (attempt in 1..attempts) {
+            if (Radio.usbResetDue(initial = false, resetFirst = first, attempt = attempt, resets = resets, afterReset = afterReset)) {
+                first = false
+                resets++
+                order.append('R')
+                if (resetWorks) { afterReset = true; continue }
+            }
+            afterReset = false
+            order.append('O')
+        }
+        return order.toString()
+    }
+
+    /** After a USB reset that worked the stick is opened; it is reset again only when that open failed. */
+    @Test fun usbResetThenOpen() {
+        assertEquals("ORORORO", usbAttempts(resetFirst = false, resetWorks = true, attempts = 7))
+        assertEquals("ROROROO", usbAttempts(resetFirst = true, resetWorks = true, attempts = 7))
+        for (first in listOf(false, true)) for (works in listOf(false, true)) {
+            val order = usbAttempts(first, works)
+            assertFalse("two resets without an open between them: $order", "RR" in order)
+        }
+        // right after a reset that worked, nothing asks for another one, not even a recent reconnect
+        assertEquals(false, Radio.usbResetDue(initial = false, resetFirst = true, attempt = 3, resets = 1, afterReset = true))
+    }
+
+    /** However the resets go, one reconnect resets the stick at most [Radio.MAX_USB_RESETS] times. */
+    @Test fun usbResetLimitHolds() {
+        for (first in listOf(false, true)) for (works in listOf(false, true)) {
+            val order = usbAttempts(first, works, attempts = 40)
+            assertEquals(order, Radio.MAX_USB_RESETS, order.count { it == 'R' })
+            assertTrue(order, order.endsWith("O".repeat(20)))
+        }
     }
 }
 
