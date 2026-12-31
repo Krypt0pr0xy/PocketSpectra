@@ -610,7 +610,7 @@ object Radio : UsbConnector.Listener {
         iridium = IridiumRunner(scope)
         lora = LoraRunner(scope) { _loraConfig.value }
         dect = DectRunner(scope)
-        voice = DigitalVoiceRunner(scope).apply { onFound = { onVoiceFound(it) } }
+        voice = DigitalVoiceRunner(scope).apply { onFound = { f, other -> onVoiceFound(f, other) } }
         pager = PagerRunner(app)
         toneSignals = ToneSignalRunner { ToolProcess(app, "multimon") }
         aircraftDb = AircraftDb(app, scope).apply { enabled = prefs.adsbOnline }
@@ -4808,11 +4808,9 @@ object Radio : UsbConnector.Listener {
 
     /**
      * Functions whose sound the user listens to: digital voice when the choice holds a mode whose
-     * speech is played (VoiceMode.speech; Auto may find one) and always in Auto, which plays a channel
-     * with analogue FM only as FM.
+     * speech is played (VoiceMode.speech; Auto may find one, and it plays analogue FM too).
      */
-    fun playsAudio(f: Function) = f == Function.RADIO || f == Function.DAB ||
-        (f == Function.DIGIVOICE && (_voiceChoice.value == VoiceChoice.AUTO || _voiceChoice.value.modes.any { it.speech }))
+    fun playsAudio(f: Function) = f == Function.RADIO || f == Function.DAB || (f == Function.DIGIVOICE && _voiceChoice.value.modes.any { it.speech })
 
     /** Plays something now: the listening functions, and the data functions with "listen" on (they keep receiving when another app takes the sound). */
     private fun wantsFocus(f: Function) = playsAudio(f) ||
@@ -4862,11 +4860,15 @@ object Radio : UsbConnector.Listener {
         return if (c == VoiceChoice.AUTO) listOfNotNull(c.label, what).joinToString(" · ") else what ?: c.label
     }
 
-    /** The automatic choice found [f]: the mode in effect and its channel filter follow (not during the channel scan). */
-    private fun onVoiceFound(f: VoiceFound?) {
+    /**
+     * The automatic choice found [f]: the mode in effect and, for another mode or system ([other]),
+     * its channel filter follow (not during the channel scan). FM starting or ending sets nothing:
+     * setting the filter starts the receiver's signal detector afresh, and FM would end with it.
+     */
+    private fun onVoiceFound(f: VoiceFound?, other: Boolean) {
         if (_function.value != Function.DIGIVOICE || !_voiceChoice.value.detects) return
         f?.mode?.let { _voiceMode.value = it }
-        if (!voiceScanner.running) Engine.setDemod(Demod.NFM.id, voiceFilter())
+        if (other && !voiceScanner.running) Engine.setDemod(Demod.NFM.id, voiceFilter())
         RadioService.refresh(app)
     }
 

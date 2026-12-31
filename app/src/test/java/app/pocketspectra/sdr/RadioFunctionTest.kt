@@ -2319,8 +2319,8 @@ class RadioFunctionTest {
     /**
      * D-13/D-14/D-15: Auto runs every voice mode, the network recognition and the FM fallback, searches
      * with 12.5 kHz, takes the filter and the title of what it found ("Auto · D-STAR"), shows a
-     * recognised system by its type, analogue FM with the tone heard, and plays sound (a mode it finds
-     * may speak, FM does); the stored choice is AUTO.
+     * recognised system by its type, analogue FM with the tone heard (without setting the filter
+     * again), and plays sound (a mode it finds may speak); the stored choice is AUTO.
      */
     @Test fun autoRunsAllModesAndFollowsWhatItFound() {
         val before = Radio.voiceMode.value
@@ -2344,12 +2344,15 @@ class RadioFunctionTest {
             Radio.setVoiceFreq(438_100_000)
             foundNow(null, VoiceSystem.TETRA)
             assertEquals("Auto · TETRA · Amateurfunk-Band", Radio.voiceTitle())
-            // D-15: analogue FM only: the title says so, the filter stays, sound plays, the CTCSS tone heard is shown
+            // D-15: analogue FM only: the title says so, the CTCSS tone heard is shown, and the filter is
+            // not set again (that would start the receiver's signal detector afresh and end FM)
+            foundNow(null)
+            fun demods() = synchronized(fake.calls) { fake.calls.count { it.name == "setDemod" } }
+            val demodsBefore = demods()
             fake.answers["toneHeard"] = { intArrayOf(8, 0) }
             foundNow(null, fm = true)
             assertEquals("Auto · FM (analog)", Radio.voiceTitle())
-            assertEquals(12_500, lastFilter())
-            assertEquals(true, Radio.playsSound.value)
+            assertEquals("FM starting sets no filter", demodsBefore, demods())
             waitFor(3_000) { Radio.toneHeard.value == ToneHeard(8, 0) }
             assertEquals(ToneHeard(8, 0), Radio.toneHeard.value)
             foundNow(VoiceMode.DMR)

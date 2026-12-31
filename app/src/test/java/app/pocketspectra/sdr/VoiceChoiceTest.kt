@@ -102,7 +102,8 @@ class VoiceChoiceTest {
         r.handle("D|V|1|0|0|0|1", now = 1000)
         assertTrue(r.calls.value.single().running)
         var seen: VoiceFound? = null
-        r.onFound = { seen = it }
+        var other: Boolean? = null
+        r.onFound = { f, o -> seen = f; other = o }
         r.found(VoiceFound(VoiceMode.DMR, null), now = 1500)
         assertTrue("the same mode keeps its call", r.calls.value.single().running)
         r.found(VoiceFound(VoiceMode.M17, null), now = 2000)
@@ -112,9 +113,12 @@ class VoiceChoiceTest {
         seen = null
         r.found(VoiceFound(VoiceMode.M17, null), now = 2100)
         assertNull("no change, no call", seen)
-        // FM starts and ends: told, the calls stay as they are
+        // FM starts and ends: told, the calls stay as they are; only FM changing is not another mode
+        r.found(VoiceFound(null, null), now = 2120)
+        assertEquals("M17 let go: another mode", true, other)
         r.found(VoiceFound(null, null, fm = true), now = 2150)
         assertEquals(true, seen?.fm)
+        assertEquals("only FM started: the filter stays", false, other)
         seen = null
         r.found(VoiceFound(null, VoiceSystem.TETRA_DMO, 12f, 100), now = 2200)
         assertEquals(VoiceSystem.TETRA_DMO, seen?.system)

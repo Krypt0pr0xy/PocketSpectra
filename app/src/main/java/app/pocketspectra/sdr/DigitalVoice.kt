@@ -251,8 +251,12 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
     private val _found = MutableStateFlow<VoiceFound?>(null)
     /** What the engine's automatic choice found while [VoiceChoice.detects]; null otherwise. */
     val found: StateFlow<VoiceFound?> = _found
-    /** Called on the poll's thread when [found] names another mode or system, or FM starts or ends (Radio sets the channel filter). */
-    var onFound: ((VoiceFound?) -> Unit)? = null
+    /**
+     * Called on the poll's thread when [found] names another mode or system ([other] true: Radio sets
+     * the channel filter), or when only FM starts or ends ([other] false: the filter stays, and the
+     * receiver's signal detector with it, which tells VoiceAuto that the carrier is still there).
+     */
+    var onFound: ((f: VoiceFound?, other: Boolean) -> Unit)? = null
     private val lastHeader = mutableMapOf<Int, VoiceCall>()
     private val _capacityPlus = MutableStateFlow<CapacityPlus?>(null)
     /** DMR: the Capacity Plus system the carrier belongs to, null if none was heard (see [CapacityPlus]). */
@@ -343,7 +347,8 @@ class DigitalVoiceRunner(private val scope: CoroutineScope) {
         if (f != before) {
             _found.value = f
             // the activity of Direct Mode changes with every poll: only another mode or system counts
-            if (f.mode != before?.mode || f.system != before?.system || f.fm != before?.fm) onFound?.invoke(f)
+            val other = f.mode != before?.mode || f.system != before?.system
+            if (other || f.fm != before?.fm) onFound?.invoke(f, other)
         }
     }
 
