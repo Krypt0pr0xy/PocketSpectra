@@ -7,6 +7,7 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -3070,6 +3071,50 @@ class RadioFunctionTest {
         assertEquals(true, Radio.usbResetDue(initial = false, resetFirst = false, attempt = 2, resets = 0))
         assertEquals(true, Radio.usbResetDue(initial = false, resetFirst = true, attempt = 1, resets = 0))  // failed again soon
         assertEquals(false, Radio.usbResetDue(initial = false, resetFirst = false, attempt = 9, resets = Radio.MAX_USB_RESETS))
+    }
+
+    /**
+     * The attempts of one reconnect as the loop in Radio.recover makes them, for a stick that never
+     * opens: "R" a USB reset, "O" an open. A reset that worked goes round again without an open, a
+     * failed one falls through to the open of the same attempt.
+     */
+    private fun usbAttempts(resetFirst: Boolean, resetWorks: Boolean, attempts: Int = 12): String {
+        var first = resetFirst
+        var resets = 0
+        var afterReset = false
+        val order = StringBuilder()
+        for (attempt in 1..attempts) {
+            if (Radio.usbResetDue(initial = false, resetFirst = first, attempt = attempt, resets = resets, afterReset = afterReset)) {
+                first = false
+                resets++
+                order.append('R')
+                if (resetWorks) { afterReset = true; continue }
+            }
+            afterReset = false
+            order.append('O')
+        }
+        return order.toString()
+    }
+
+    /** After a USB reset that worked the stick is opened; it is reset again only when that open failed. */
+    @Test fun usbResetThenOpen() {
+        assertEquals("ORORORO", usbAttempts(resetFirst = false, resetWorks = true, attempts = 7))
+        assertEquals("ROROROO", usbAttempts(resetFirst = true, resetWorks = true, attempts = 7))
+        for (first in listOf(false, true)) for (works in listOf(false, true)) {
+            val order = usbAttempts(first, works)
+            assertFalse("two resets without an open between them: $order", "RR" in order)
+        }
+        // right after a reset that worked, nothing asks for another one, not even a recent reconnect
+        assertEquals(false, Radio.usbResetDue(initial = false, resetFirst = true, attempt = 3, resets = 1, afterReset = true))
+    }
+
+    /** However the resets go, one reconnect resets the stick at most [Radio.MAX_USB_RESETS] times. */
+    @Test fun usbResetLimitHolds() {
+        for (first in listOf(false, true)) for (works in listOf(false, true)) {
+            val order = usbAttempts(first, works, attempts = 40)
+            assertEquals(order, Radio.MAX_USB_RESETS, order.count { it == 'R' })
+            assertTrue(order, order.endsWith("O".repeat(20)))
+        }
     }
 }
 
