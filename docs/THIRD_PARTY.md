@@ -78,7 +78,7 @@ Die Java-Laufzeit steht unter der GPL-2.0 (mit Classpath-Ausnahme). Abschnitt 3 
 - **meteor_demod / meteor_decode** `CMakeLists.txt`: `-march=native` nur noch außerhalb von Android, bei meteor_demod `pthread` unter Android nicht extra gelinkt (steckt in der bionic libc).
 - **Q65-Code**: unverändert; Baum `third_party/q65`.
 - **ft8_lib**: unverändert. `app/src/main/cpp/CMakeLists.txt` gibt den fünf Funktionen, die seine KISS-FFT-Kopie und die von welle.io beide definieren (`kiss_fft`, `kiss_fft_alloc`, `kiss_fft_stride`, `kiss_fft_cleanup`, `kiss_fft_next_fast_size`), beim Übersetzen die Vorsilbe `ft8_` und schaltet die Meldungen auf stderr ab (`LOG_PRINTF`).
-- **Robot36**: nur die Decoder-Klassen (ohne Activity/Audioquellen) übernommen. Geändert ist `Decoder.java`: `finish()`, dazu die eigenen weiteren Modi aus `MoreModes.java` und der 16-Bit-VIS-Code von MMSSTV. Neu ist `SstvBridge.java` als öffentliche Schnittstelle, weil die Decoder-Klassen paketintern sind.
+- **Robot36**: nur die Decoder-Klassen (ohne Activity/Audioquellen) übernommen. Geändert ist `Decoder.java`: `finish()`, Teilbilder ohne Kopf (Beginn mitten im Bild am Zeilentakt), dazu die eigenen weiteren Modi aus `MoreModes.java` und der 16-Bit-VIS-Code von MMSSTV. Neu ist `SstvBridge.java` als öffentliche Schnittstelle, weil die Decoder-Klassen paketintern sind.
 
 ## Gekürzt (nicht gebaut, nicht getestet)
 
